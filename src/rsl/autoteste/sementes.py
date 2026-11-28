@@ -4,22 +4,19 @@ arquivo ausente termina com CONFIGURACAO. Os casos de campo ausente e de campo d
 saem do esquema declarado na gramática, não de uma lista daqui.
 
 Dado não obtido ou juízo não feito (DOI ausente, facetas vazias, semente sem âncora) não
-reprova: a cópia tem de ser aprovada e `projeto pendencias` tem de relatá-la. A evidência
-bruta de semente inexistente reprova `dados conferir`."""
+reprova: a cópia tem de ser aprovada e `projeto pendencias` tem de relatá-la."""
 
 import contextlib
 import io
 import pathlib
-import tempfile
 
 from .. import doi as _doi
 from .. import gramatica as G
 from ..config import Configuracao
 from ..coerencia import conferir
 from ..contexto import Contexto
-from ..procedimentos import gera_base, registro_de_execucao
-from ..dados import (SUBPASTA_CROSSREF, SUBPASTA_OPENALEX, SUBPASTA_REFERENCIAS, pendencias_sementes,
-                     problemas_evidencia)
+from ..procedimentos import gera_base, sondagens_registradas
+from ..dados import pendencias_sementes
 from ..saida import Saida
 from . import resultado
 from .textos import itens_toml, toml_de
@@ -151,7 +148,6 @@ def casos(ctx, g):
                                               for m in msgs), f"{cod.name} {msgs[:1]}")
 
     _aprovam_com_pendencia(ctx, g, itens, com, d)
-    _evidencia(ctx, g, itens)
 
 
 def _aprovam_com_pendencia(ctx, g, itens, com, d):
@@ -168,10 +164,10 @@ def _aprovam_com_pendencia(ctx, g, itens, com, d):
         de `procedimentos gerar`."""
         cx = ctx.com_sementes(mutante)
         dx = cx.protocolo()
-        # Com o registro de execução, como `procedimentos gerar`: o roteiro traz os
+        # Com o arquivo de sondagens, como `procedimentos gerar`: o roteiro traz os
         # resultados de sondagem registrados.
-        reg = registro_de_execucao(cx)
-        return cx.com_procedimentos({b["sigla"]: gera_base(cx, dx, b["sigla"], registro=reg)[2]
+        reg = sondagens_registradas(cx)
+        return cx.com_procedimentos({b["sigla"]: gera_base(cx, dx, b["sigla"], resultados=reg)[2]
                               for b in dx["bases"]})
 
     def aprova_e_relata(nome, mutante, ident, trecho, relata=True):
@@ -210,76 +206,6 @@ def _aprovam_com_pendencia(ctx, g, itens, com, d):
     aprova_e_relata("semente sem alinhamento",
                     com(k_val, **{c_al: {}}), ident, "sem faceta âncora", relata=False)
     _referencia_curta(ctx, g, itens, com, aprova_e_relata, regenerado)
-
-
-def _evidencia(ctx, g, itens):
-    """Evidência `SEn_…` de semente que não está no arquivo reprova `dados conferir`,
-    nomeando o arquivo; a de semente presente, não. Numa pasta temporária, gerada do
-    último `id` lido. Só a subpasta de referências é conferida: o mesmo arquivo noutra
-    subpasta da evidência não reprova."""
-    ultimo = itens[-1][G.C_ID.chave]
-    sem_ultimo = ctx.com_sementes(toml_de(itens[:-1], CHAVE)).protocolo()
-    with tempfile.TemporaryDirectory() as tmp:
-        arq = pathlib.Path(tmp) / SUBPASTA_REFERENCIAS / f"{ultimo}_autoteste.json"
-        fora = pathlib.Path(tmp) / f"outra_{SUBPASTA_REFERENCIAS}" / arq.name
-        for x in (arq, fora):
-            x.parent.mkdir()
-            x.write_text("{}", encoding="utf-8")
-        presente = problemas_evidencia(ctx.protocolo(), tmp)
-        retirada = problemas_evidencia(sem_ultimo, tmp)
-    g.testa(f"evidência de semente presente ({ultimo}) não reprova", not presente,
-            f"{presente[:1]}")
-    g.testa(f"reprovou: evidência de semente retirada ({arq.name})",
-            any(f"{SUBPASTA_REFERENCIAS}/{arq.name}" in p for p in retirada),
-            "aprovou indevidamente")
-    g.testa(f"evidência fora de {SUBPASTA_REFERENCIAS}/ não é conferida",
-            not any(fora.parent.name in p for p in retirada), f"{retirada}")
-    _evidencia_openalex(ctx, g, itens)
-
-
-def _evidencia_openalex(ctx, g, itens):
-    """Resposta da OpenAlex de DOI que não está no arquivo reprova `dados conferir`,
-    nomeando o arquivo; a de DOI presente, não, nem depois de renumerar as sementes."""
-    d = ctx.protocolo()
-    com_doi = [e for e in d["sementes"] if e.get("doi")]
-    if len(com_doi) < 2:
-        g.nao_executa("menos de duas sementes com DOI", quantos=3)
-        return
-    with tempfile.TemporaryDirectory() as tmp:
-        pasta = pathlib.Path(tmp) / SUBPASTA_OPENALEX
-        pasta.mkdir()
-        for e in com_doi:
-            (pasta / _doi.nome_arquivo(e["doi"])).write_text("{}", encoding="utf-8")
-        presente = problemas_evidencia(d, tmp)
-        inexistente = pasta / _doi.nome_arquivo("10.9999/autoteste.inexistente")
-        inexistente.write_text("{}", encoding="utf-8")
-        injetado = problemas_evidencia(d, tmp)
-        inexistente.unlink()
-        cruz = pathlib.Path(tmp) / SUBPASTA_CROSSREF
-        cruz.mkdir()
-        marca = cruz / "10.9999_autoteste.inexistente.404"
-        marca.write_text("HTTP 404", encoding="utf-8")
-        marcado = problemas_evidencia(d, tmp)
-        marca.unlink()
-        # Semente do meio retirada e as seguintes renumeradas: as outras respostas continuam
-        # valendo sem renomear, e só a da retirada reprova.
-        meio = len(itens) // 2
-        renumeradas = [dict(x, **{G.C_ID.chave: f"{G.I_SE.prefixo}{k + 1}"})
-                       for k, x in enumerate(itens[:meio] + itens[meio + 1:])]
-        dr = ctx.com_sementes(toml_de(renumeradas, CHAVE)).protocolo()
-        renum = problemas_evidencia(dr, tmp)
-    g.testa("resposta da OpenAlex de DOI presente não reprova", not presente, f"{presente[:1]}")
-    g.testa(f"reprovou: resposta da OpenAlex de DOI inexistente ({inexistente.name})",
-            any(f"{SUBPASTA_OPENALEX}/{inexistente.name}" in p for p in injetado),
-            "aprovou indevidamente")
-    g.testa(f"reprovou: marcador de 404 do Crossref de DOI inexistente ({marca.name})",
-            any(f"{SUBPASTA_CROSSREF}/{marca.name}" in p for p in marcado),
-            "aprovou indevidamente")
-    retirado = itens[meio].get(G.C_DOI.chave)
-    esperado = [_doi.nome_arquivo(retirado)] if retirado else []
-    g.testa("renumeração não exige renomear resposta da OpenAlex: só a da retirada reprova",
-            sorted(p.split(f"{SUBPASTA_OPENALEX}/")[1].split(" ")[0] for p in renum)
-            == esperado, f"{renum}")
 
 
 def ensaio(ctx, g):

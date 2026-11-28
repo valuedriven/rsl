@@ -39,7 +39,9 @@ Também **não é amostra** nem portfólio, e não se usa para estimar nada.
 ## 3. Composição, em duas etapas
 
 A primeira indica candidatos; a segunda confere cada um em fonte e decide. O estado
-de conferência de cada referência fica registrado — ver `conferir-referencia`.
+de conferência de cada referência fica registrado no campo `verificacao` do arquivo de
+sementes (§4), declarado pelo pesquisador, sem registro de onde e como se conferiu — ver
+`conferir-referencia`.
 
 Três exigências de qualificação:
 
@@ -109,13 +111,11 @@ trabalho:
 
 1. **tirar a tabela `[[sementes]]` e renumerar as seguintes** — retirar SE3 faz SE4 a SE10
    passarem a SE3 a SE9. Substituir uma semente no mesmo `id` não renumera;
-2. **evidência bruta** em `data/evidencia/`: remover os arquivos `SEn_…` da semente
-   retirada e renomear os das renumeradas para o `id` novo. `python3 -m rsl
-   dados conferir` reprova evidência de `id` inexistente, mas **não** detecta arquivo de
-   renumerada esquecido com um `id` que ainda existe: esse fica atribuído à semente
-   errada sem que nada reprove, e a renomeação tem de ser conferida a olho. A resposta da
-   OpenAlex (`openalex/`) é nomeada pelo DOI: a das renumeradas não muda, e a da retirada
-   se remove — `dados conferir` reprova a que ficar;
+2. **nenhuma evidência a remover nem a renomear**: a semente não tem arquivo versionado
+   além da sua tabela. As respostas da OpenAlex e do Crossref são cache
+   (`[dados] metadados`, na pasta de temporários), nomeadas pelo DOI e lidas só para os DOIs
+   do arquivo de sementes: a da retirada não entra em cálculo nenhum, a das renumeradas não
+   muda, e o cache não se confere — pode ficar ou ser apagado com a pasta de temporários;
 3. **`data/pendencias.json`**: atualizar as menções aos `id` renumerados;
 4. **`data/historico.md`**: registrar a retirada — data, `id`, referência, motivo — e a
    **correspondência entre `id` antigo e novo**. As entradas anteriores não se reescrevem:

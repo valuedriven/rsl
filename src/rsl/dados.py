@@ -11,11 +11,9 @@ com REPROVADO; procedimento de busca fora da gramática, com PROTOCOLO_ILEGIVEL,
 
 import json
 import pathlib
-import re
 
-from . import doi as _doi
 from . import gramatica as G
-from .config import relativo
+from .config import RAIZ, relativo
 from .coerencia import Problema, Resultado, imprime_problemas, problemas_bases
 from .erros import DadosInvalidos, ProtocoloInvalido
 from .derivado import base_derivada
@@ -28,13 +26,6 @@ CMD_REGISTRAR = "python3 -m rsl busca registrar"
 CMD_EXPORTAR = "python3 -m rsl termos exportar"
 CMD_VALIDAR = "python3 -m rsl termos validar"
 STATUS_EXECUCAO = ("valida", "divergente_justificada")
-# Subpasta de `[dados] evidencia` com a evidência bruta das referências das sementes,
-# nomeada `SEn_…`; só ela é conferida contra o arquivo de sementes (D6).
-SUBPASTA_REFERENCIAS = "referencias"
-# Respostas brutas da OpenAlex, nomeadas pelo DOI (`sementes metadados`).
-SUBPASTA_OPENALEX = "openalex"
-# Respostas brutas do Crossref, complemento do resumo (`sementes metadados --fonte crossref`).
-SUBPASTA_CROSSREF = "crossref"
 
 
 def le_json(caminho):
@@ -56,8 +47,15 @@ def exige_json(caminho):
     return dado
 
 
+Obrigatorios = ("id", "identificador", "expressao", "texto", "filtros", "data_hora",
+                "retorno", "registros_lidos", "colecao_zotero", "duplicatas_removidas")
+RETIRADOS = ("forma", "mede", "origem", "arquivo", "vinculo", "edicao", "observacao")
+# Esquema fechado da base do registro das execuções: qualquer outra chave reprova.
+CHAVES_DA_BASE = frozenset(("base", "execucoes"))
+
+
 def problemas_registro(ctx, dado, bds):
-    """Confere o registro documental e as execuções que declaram arquivo exportado.
+    """Confere o registro das execuções: campos de D2, cache e coleção de cada execução.
 
     `bds` são os identificadores da tabela de bases do protocolo.
     """
@@ -76,7 +74,14 @@ def problemas_registro(ctx, dado, bds):
     problemas = []
     for bd in bds:
         base = bases[bd]
-        execucoes = base.get("execucoes", [] if "sondagens" in base else None)
+        if not isinstance(base, dict):
+            problemas.append(f"{nome}: {bd} não é um objeto")
+            continue
+        alheias = sorted(set(base) - CHAVES_DA_BASE)
+        if alheias:
+            problemas.append(f"{nome}: {bd} traz chave fora do esquema da base {alheias}; a "
+                             f"base do registro das execuções tem só {sorted(CHAVES_DA_BASE)}")
+        execucoes = base.get("execucoes")
         if not isinstance(execucoes, list):
             problemas.append(f"{nome}: {bd} sem a lista `execucoes`")
             continue
@@ -88,16 +93,40 @@ def problemas_registro(ctx, dado, bds):
             if not isinstance(e, dict):
                 problemas.append(f"{nome}: {bd} com execução que não é objeto")
                 continue
-            arq = str(e.get("arquivo") or "").strip()
-            if not arq and not str(e.get("identificador") or "").strip():
+            faltam = [c for c in Obrigatorios if c not in e]
+            if faltam:
+                problemas.append(f"{nome}: {bd}/{e.get('id')} sem {faltam}")
                 continue
+            if G.e_id_de_sondagem(e.get("id")):
+                problemas.append(f"{nome}: {bd}/{e.get('id')}: id na forma reservada aos "
+                                 f"resultados de sondagem ({G.ID_RES_SONDAGEM.pattern})")
+            retirados = [c for c in RETIRADOS if c in e]
+            if retirados:
+                problemas.append(f"{nome}: {bd}/{e.get('id')} traz campo retirado "
+                                 f"{retirados}")
+            if not isinstance(e.get("filtros"), dict) or not e["filtros"]:
+                problemas.append(f"{nome}: {bd}/{e.get('id')} sem `filtros` declarados")
+            if not isinstance(e.get("retorno"), int) or isinstance(e.get("retorno"), bool):
+                problemas.append(f"{nome}: {bd}/{e.get('id')} com `retorno` que não é inteiro")
+            if not isinstance(e.get("registros_lidos"), int) \
+                    or isinstance(e.get("registros_lidos"), bool):
+                problemas.append(f"{nome}: {bd}/{e.get('id')} com `registros_lidos` que não "
+                                 f"é inteiro")
+            if not isinstance(e.get("duplicatas_removidas"), int) \
+                    or isinstance(e.get("duplicatas_removidas"), bool):
+                problemas.append(f"{nome}: {bd}/{e.get('id')} com `duplicatas_removidas` que "
+                                 f"não é inteiro")
+            if not isinstance(e.get("duplicatas"), list):
+                problemas.append(f"{nome}: {bd}/{e.get('id')} sem a lista `duplicatas`")
+            if not str(e.get("texto") or "").strip():
+                problemas.append(f"{nome}: {bd}/{e.get('id')} sem `texto`")
+            if not str(e.get("colecao_zotero") or "").strip():
+                problemas.append(f"{nome}: {bd}/{e.get('id')} sem `colecao_zotero`")
             caminho = exportacao(ctx.config, {**e, "base": sigla_de.get(bd, bd)})
             if not caminho.exists():
-                problemas.append(f"{nome}: " + falta_exportacao(e, caminho,
-                                                                f"{bd}/{e.get('id')}"))
-            if not isinstance(e.get("registros_lidos"), int):
-                problemas.append(f"{nome}: {bd}/{e.get('id')} declara arquivo sem "
-                                 f"`registros_lidos` inteiro")
+                problemas.append(f"{nome}: " + falta_exportacao(
+                    e, caminho, f"{bd}/{e.get('id')} — reobter com  python3 -m rsl busca "
+                                f"obter {sigla_de.get(bd, bd)} {e.get('expressao')}"))
             status = e.get("status")
             if status and status not in STATUS_EXECUCAO:
                 problemas.append(f"{nome}: {bd}/{e.get('id')} com status {status!r} "
@@ -105,17 +134,15 @@ def problemas_registro(ctx, dado, bds):
     return problemas
 
 
-def _ids_do_registro(registro):
-    """{BDn: ids de `execucoes` e de `sondagens`} do registro de execução."""
+def _ids(arquivo, chave):
+    """{BDn: ids da lista `chave` de cada base} de um arquivo alimentado (registro das
+    execuções ou arquivo de sondagens): cada arquivo responde só pelas suas citações."""
     ids = {}
-    if isinstance(registro, dict) and isinstance(registro.get("bases"), dict):
-        for bd, base in registro["bases"].items():
-            if not isinstance(base, dict):
-                continue
-            for chave in ("execucoes", "sondagens"):
-                if isinstance(base.get(chave), list):
-                    ids.setdefault(bd, set()).update(
-                        e.get("id") for e in base[chave] if isinstance(e, dict))
+    if isinstance(arquivo, dict) and isinstance(arquivo.get("bases"), dict):
+        for bd, base in arquivo["bases"].items():
+            if isinstance(base, dict) and isinstance(base.get(chave), list):
+                ids.setdefault(bd, set()).update(
+                    e.get("id") for e in base[chave] if isinstance(e, dict))
     return ids
 
 
@@ -141,16 +168,11 @@ def _textos_da_fonte(ctx, d, sigla):
     return fonte, saida
 
 
-def problemas_citacoes_registro(ctx, d, registro):
-    """Citação do registro de execução sem lastro, por base, em toda a fonte.
-
-    Toda menção ao caminho do registro nomeia a execução ou a sondagem na forma
-    `BDn/<id>`, com `BDn` da própria base e o id presente em `execucoes` ou em `sondagens`;
-    toda citação tem esse lastro. Sem o registro, a citação já é sem lastro. As fontes vêm
-    do contexto, que pode trazer cópias alteradas (autoteste).
-    """
-    caminho = str(ctx.config.valor("dados.registro"))
-    ids = _ids_do_registro(registro)
+def _problemas_citacoes(ctx, d, caminho, ids, do_arquivo, nome_lista):
+    """Citações de um só arquivo alimentado, por base, em toda a fonte: a menção a `caminho`
+    sem citação deste arquivo, e a citação deste arquivo (`do_arquivo(id)`) com `BDn` de
+    outra base ou sem lastro em `ids`. Sem o arquivo, `ids` é vazio e a citação já é sem
+    lastro. As fontes vêm do contexto, que pode trazer cópias alteradas (autoteste)."""
     problemas = []
     for b in d["bases"]:
         sigla, bd = b["sigla"], b["id"]
@@ -160,13 +182,14 @@ def problemas_citacoes_registro(ctx, d, registro):
             problemas.append(Problema(f"{sigla}: {e}", e.codigo))
             continue
         for onde, texto in textos:
-            citacoes = G.F_CITACAO.padrao.findall(texto)
+            citacoes = [(cb, ident) for cb, ident in G.F_CITACAO.padrao.findall(texto)
+                        if do_arquivo(ident)]
             if caminho not in texto and not citacoes:
                 continue
             where = f"{sigla}: fonte {fonte['pasta']} ({onde})"
             if not citacoes:
-                problemas.append(f"{where}: menção ao registro sem identificador "
-                                 f"`BDn/<id>`")
+                problemas.append(f"{where}: menção a `{caminho}` sem identificador "
+                                 f"`BDn/<id>` de {nome_lista}")
                 continue
             for cit_bd, ident in citacoes:
                 ref = f"{cit_bd}/{ident}"
@@ -174,30 +197,43 @@ def problemas_citacoes_registro(ctx, d, registro):
                     problemas.append(f"{where}: cita {ref}, de outra base; a citação tem de "
                                      f"ser de {bd}")
                 elif ident not in ids.get(bd, set()):
-                    if registro is None:
-                        problemas.append(f"{where}: cita {ref} sem lastro — registro de "
-                                         f"execução ausente")
-                    else:
-                        problemas.append(f"{where}: cita {ref}, inexistente em `execucoes` e "
-                                         f"em `sondagens` do registro")
+                    problemas.append(f"{where}: cita {ref}, inexistente em {nome_lista} de "
+                                     f"`{caminho}`")
     return [p if isinstance(p, Problema) else Problema(p) for p in problemas]
 
 
-def problemas_sondagens_registradas(ctx, d, registro):
-    """(problemas, relatos) dos resultados de `bases.BDn.sondagens`: campos, id único,
-    sondagem existente na fonte, leitura declarada; e o resultado ainda não levado à
-    fonte (relato)."""
-    problemas, relatos = [], []
-    if not isinstance(registro, dict) or not isinstance(registro.get("bases"), dict):
-        return problemas, relatos
+def problemas_citacoes_execucoes(ctx, d, registro):
+    """Citação de execução sem lastro: a de `id` fora da forma de resultado de sondagem
+    resolve só em `execucoes` do registro das execuções; não lê o arquivo de sondagens."""
+    return _problemas_citacoes(ctx, d, str(ctx.config.valor("dados.registro")),
+                               _ids(registro, "execucoes"),
+                               lambda ident: not G.e_id_de_sondagem(ident), "`execucoes`")
+
+
+def problemas_citacoes_sondagens(ctx, d, sondagens):
+    """Citação de sondagem sem lastro: a de `id` na forma de resultado de sondagem resolve só
+    em `sondagens` do arquivo de sondagens; não lê o registro das execuções."""
+    return _problemas_citacoes(ctx, d, str(ctx.config.valor("dados.sondagens")),
+                               _ids(sondagens, "sondagens"), G.e_id_de_sondagem,
+                               "`sondagens`")
+
+
+def problemas_sondagens_registradas(ctx, d, sondagens):
+    """Problemas dos resultados de `bases.BDn.sondagens` do arquivo de sondagens: campo
+    exigido ausente, `id` repetido, sondagem repetida ou inexistente na fonte, leitura não
+    inteira ou fora das declaradas; e o resultado ainda não levado à fonte."""
+    problemas = []
+    if not isinstance(sondagens, dict) or not isinstance(sondagens.get("bases"), dict):
+        return problemas
     exigidos = [c.chave for c in G.T_RES_SONDAGEM.campos if c.exigido]
     for b in d["bases"]:
         sigla, bd = b["sigla"], b["id"]
-        lista = (registro["bases"].get(bd) or {}).get("sondagens")
+        lista = (sondagens["bases"].get(bd) or {}).get("sondagens")
         if lista is None:
             continue
         if not isinstance(lista, list):
-            problemas.append(f"{sigla}: `bases.{bd}.sondagens` não é lista")
+            problemas.append(f"{sigla}: `bases.{bd}.sondagens` do arquivo de sondagens não é "
+                             f"lista")
             continue
         try:
             fonte = le_fonte(ctx, d, sigla)
@@ -206,6 +242,7 @@ def problemas_sondagens_registradas(ctx, d, registro):
         situacao = {s["elemento"]: s for s in fonte["dado"]["sintaxe"]}
         situacao.update({r["texto"]: r for r in fonte["dado"].get("regras_de_montagem", [])})
         vistos = set()
+        sondagens_vistas = set()
         for r in lista:
             if not isinstance(r, dict):
                 problemas.append(f"{sigla}: resultado de sondagem que não é objeto")
@@ -215,17 +252,24 @@ def problemas_sondagens_registradas(ctx, d, registro):
             if faltam:
                 problemas.append(f"{sigla}: sondagem registrada {rid!r} sem {faltam}")
                 continue
+            if not G.e_id_de_sondagem(rid):
+                problemas.append(f"{sigla}: resultado {rid!r} em {bd} fora da forma de "
+                                 f"resultado de sondagem ({G.ID_RES_SONDAGEM.pattern})")
             if rid in vistos:
                 problemas.append(f"{sigla}: sondagem registrada {rid!r} repetida em {bd}")
             vistos.add(rid)
+            if r["sondagem"] in sondagens_vistas:
+                problemas.append(f"{sigla}: sondagem {r['sondagem']!r} repetida em {bd} — uma "
+                                 f"entrada por base e sondagem")
+            sondagens_vistas.add(r["sondagem"])
             sd = fonte["sondagens"].get(r["sondagem"])
             if sd is None:
                 problemas.append(f"{sigla}: resultado {rid!r} da sondagem {r['sondagem']!r}, "
                                  f"que não existe na fonte")
                 continue
-            leitura = r["leitura"] if isinstance(r["leitura"], dict) else {}
-            k = leitura.get("numero")
-            if not isinstance(k, int) or not 1 <= k <= len(sd["leituras"]):
+            k = r["leitura"]
+            if not isinstance(k, int) or isinstance(k, bool) \
+                    or not 1 <= k <= len(sd["leituras"]):
                 problemas.append(f"{sigla}: resultado {rid!r}: leitura {k!r} não é nenhuma "
                                  f"das {len(sd['leituras'])} declaradas em {r['sondagem']}")
                 continue
@@ -235,57 +279,35 @@ def problemas_sondagens_registradas(ctx, d, registro):
                 cit = f"{bd}/{rid}"
                 if item and (item["situacao"] != estado or (
                         estado == G.SITUACAO_MEDICAO and item.get("citacao") != cit)):
-                    relatos.append(f"{sigla}: resultado {cit} ({r['sondagem']}, leitura {k}) "
-                                   f"ainda não levado à fonte — {el!r}: situacao = "
-                                   f"{estado!r}" + (f", citacao = {cit!r}"
-                                                    if estado == G.SITUACAO_MEDICAO else ""))
-    return problemas, relatos
-
-
-def _evidencia_por_doi(d, pasta):
-    """Resposta ou marcador de 404 da OpenAlex ou do Crossref (`pasta/openalex/`,
-    `pasta/crossref/`, nome derivado do DOI) cujo DOI não está no arquivo de sementes: a
-    semente foi retirada e a evidência ficou. Reprova, nomeando o arquivo. Renumerar semente
-    não muda o nome: a evidência é do DOI, não do `id`."""
-    esperados = set()
-    for e in d["sementes"]:
-        if e.get("doi"):
-            nome = _doi.nome_arquivo(e["doi"])
-            esperados |= {nome, nome[:-len(".json")] + ".404"}
-    problemas = []
-    for sub in (SUBPASTA_OPENALEX, SUBPASTA_CROSSREF):
-        alvo = pathlib.Path(pasta) / sub
-        if not alvo.is_dir():
-            continue
-        problemas += [f"evidência {relativo(arq)} é de um DOI que não está no arquivo de "
-                      f"sementes — remover a resposta da semente retirada"
-                      for arq in sorted(x for x in alvo.iterdir() if x.is_file())
-                      if arq.name not in esperados]
+                    problemas.append(f"{sigla}: resultado {cit} ({r['sondagem']}, leitura {k}) "
+                                     f"ainda não levado à fonte — {el!r}: situacao = "
+                                     f"{estado!r}" + (f", citacao = {cit!r}"
+                                                      if estado == G.SITUACAO_MEDICAO else ""))
     return problemas
 
 
-def problemas_evidencia(d, pasta):
-    """Evidência bruta de semente que não está no arquivo de sementes (D6).
-
-    Todo arquivo sob `pasta/referencias/` (`pasta` é `[dados] evidencia`) cujo nome comece
-    por `SEn_` pertence à semente `SEn`. Se o `id` não está no arquivo de sementes, a
-    semente foi retirada (ou renumerada) e a evidência ficou: reprova, nomeando o arquivo.
-    As outras subpastas da evidência não são conferidas. Não confere se a evidência de um
-    `id` existente é mesmo daquela semente.
-    """
-    problemas = _evidencia_por_doi(d, pasta)
-    pasta = pathlib.Path(pasta) / SUBPASTA_REFERENCIAS
+def evidencias_orfas(ctx, sondagens):
+    """Caminhos relativos, sob `[dados] evidencia/sondagens/`, que nenhum resultado vigente do
+    arquivo de sondagens cita. Relato para expurgo, não reprovação; sem o arquivo de
+    sondagens, não há resultado vigente com que comparar e nada se relata."""
+    if not isinstance(sondagens, dict) or not isinstance(sondagens.get("bases"), dict):
+        return []
+    pasta = ctx.config.caminho("dados.evidencia") / "sondagens"
     if not pasta.is_dir():
-        return problemas
-    ids = {e["id"] for e in d["sementes"]}
-    padrao = re.compile(rf"({G.I_SE.padrao.pattern})_")
-    for arq in sorted(x for x in pasta.rglob("*") if x.is_file()):
-        m = padrao.match(arq.name)
-        if m and m.group(1) not in ids:
-            problemas.append(f"evidência {relativo(arq)} é da semente {m.group(1)}, que não "
-                             f"está no arquivo de sementes — remover a evidência da semente "
-                             f"retirada, ou renomeá-la para o id novo (renumeração)")
-    return problemas
+        return []
+    citados = set()
+    for base in sondagens["bases"].values():
+        if not isinstance(base, dict):
+            continue
+        for r in base.get("sondagens") or []:
+            if not isinstance(r, dict):
+                continue
+            for e in r.get("evidencia") or []:
+                if isinstance(e, str):
+                    arq = pathlib.Path(e)
+                    citados.add((arq if arq.is_absolute() else RAIZ / arq).resolve())
+    return [relativo(arq) for arq in sorted(pasta.rglob("*"))
+            if arq.is_file() and arq.resolve() not in citados]
 
 
 def conferir_dados(ctx):
@@ -300,13 +322,22 @@ def conferir_dados(ctx):
         problemas += [Problema(x) for x in problemas_registro(
             ctx, registro, [b["id"] for b in d["bases"]])]
 
-    problemas += [Problema(x) for x in problemas_evidencia(
-        d, ctx.config.caminho("dados.evidencia"))]
+    # Arquivo de sondagens ausente não reprova: base ausente é base sem resultado.
+    sondagens, erro_sondagens = le_json(ctx.config.caminho("dados.sondagens"))
+    if erro_sondagens and not erro_sondagens.endswith(" ausente"):
+        problemas.append(Problema(erro_sondagens, Saida.DADOS))
+
     problemas += problemas_bases(ctx, d, igualdade=False)
-    problemas += problemas_citacoes_registro(ctx, d, registro)
-    sond, relatos = problemas_sondagens_registradas(ctx, d, registro)
-    problemas += [Problema(x) for x in sond]
-    avisos += relatos
+    # Cada arquivo confere as suas citações, sem ler o do outro; a fonte ilegível sairia nas
+    # duas, e se relata uma vez.
+    vistos = set(problemas)
+    for p in (problemas_citacoes_execucoes(ctx, d, registro)
+              + problemas_citacoes_sondagens(ctx, d, sondagens)):
+        if p not in vistos:
+            vistos.add(p)
+            problemas.append(p)
+    problemas += [Problema(x) for x in problemas_sondagens_registradas(ctx, d, sondagens)]
+    avisos += evidencias_orfas(ctx, sondagens)
     return problemas, avisos
 
 
@@ -402,12 +433,16 @@ def cmd_pendencias(ctx, a=None):
             for e in base.get("execucoes") or []:
                 if not isinstance(e, dict):
                     continue
-                if e.get("arquivo"):
+                if e.get("identificador"):
                     com_arquivo += 1
                     if e.get("status") not in STATUS_EXECUCAO:
                         linhas.append(
                             f"[{bd} {e.get('id')}] execução registrada com status "
                             f"{e.get('status')!r} — reconferir ou reregistrar")
+                    if not e.get("colecao_zotero"):
+                        linhas.append(
+                            f"[{bd} {e.get('id')}] execução sem `colecao_zotero` — "
+                            f"reregistrar com {CMD_REGISTRAR}")
         if not com_arquivo:
             linhas.append(f"[registro] nenhuma execução com exportação registrada — use  "
                           f"{CMD_REGISTRAR}")

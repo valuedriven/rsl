@@ -22,7 +22,7 @@
 | Vocabulário controlado de assunto | vocabulario_controlado | **Não verificado** | — | sem sondagem: verificação documental: a BRAPCI não foi conferida quanto a vocabulário de assunto; nenhuma consulta depende dele |
 | Idioma do título, do resumo e das palavras-chave indexados | idioma_indexacao | **Não verificado** | — | SD9 |
 
-Sintaxe não documentada em fonte alguma: **não verificada por medição** — sondar pelas sondagens abaixo e registrar cada uma.
+Sintaxe não documentada em fonte alguma.
 
 **Regra de execução, para toda consulta deste procedimento de busca.**
 

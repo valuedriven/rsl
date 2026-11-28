@@ -87,9 +87,15 @@ def relatorio(ctx, d):
         L.append(f"  zotero: coleção das buscas ausente  [{cfg.nome}: [zotero] "
                  f"search_collection, sem padrão — entra depois de o pesquisador criar a "
                  f"coleção]")
+    L.append(f"  arquivos alimentados: registro {cfg.valor('dados.registro')} e sondagens "
+             f"{cfg.valor('dados.sondagens')}  [{cfg.nome}: [dados] registro, "
+             f"[dados] sondagens]")
     L.append(f"  temporários: {cfg.valor('dados.temporarios')}  [{cfg.nome}: [dados] "
              f"temporarios, fora do controle de versão]; cache das exportações "
              f"{cfg.valor('dados.execucoes')}  [{cfg.nome}: [dados] execucoes]")
+    L.append(f"  temporários das sementes: respostas da OpenAlex e do Crossref "
+             f"{cfg.valor('dados.metadados')}  [{cfg.nome}: [dados] metadados]; pontos de "
+             f"restauração {cfg.valor('dados.restauracao')}  [{cfg.nome}: [dados] restauracao]")
     L.append(f"  cópia da coleção em uso: versão {d['zotero']['versao']}, lida em "
              f"{d['zotero']['lida_em']}; {len(d['zotero']['fora'])} item(ns) fora do arquivo "
              f"de sementes")

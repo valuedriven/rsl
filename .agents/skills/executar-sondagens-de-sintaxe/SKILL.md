@@ -16,10 +16,10 @@ então se executa. Sondagem desenhada depois do resultado justifica o resultado,
 
 ## 1. O que apurar em cada base
 
-Cada elemento de sintaxe é uma entrada de `[[sintaxe]]` da fonte do procedimento da base, com
-**categoria** (as categorias mínimas estão no domínio da gramática; toda base tem ao menos um
-elemento de cada) e **situação**. Elementos a apurar, todos — o que a base não tiver se
-registra como inexistente, com a fonte da ausência:
+Cada elemento de sintaxe fica na fonte do procedimento da base, com categoria e situação; o
+esquema, as categorias mínimas e o que reprova estão em `python3 -m rsl documentos
+gramatica`. Elementos a apurar, todos — o que a base não tiver se registra como inexistente,
+com a fonte da ausência:
 
 - **campos**: rótulo ou *tag*, o que cada um cobre (título, resumo, palavras-chave de autor,
   palavras-chave atribuídas, descritor controlado), e se a restrição de campo funciona de
@@ -34,14 +34,14 @@ registra como inexistente, com a fonte da ausência:
   (correspondência exata mesmo sem aspas), e se o curinga é aceito dentro de locução entre
   aspas;
 - **lematização**: plural regular, irregular, idiomas em que é documentada — e, até ser
-  **medida** por sondagem registrada (`declarar-flexao-por-base`), o elemento é
-  `nao_verificado` e a fonte declara `plural = "explícito"`;
+  **medida** por sondagem registrada (`declarar-flexao-por-base`), o elemento fica não
+  verificado e a fonte declara o plural explícito;
 - **diacríticos**: não presumir que `ontolog*` recupere `ontología`, nem que `prática` e
   `pratica` sejam equivalentes; testar com semente conhecida em cada língua;
 - **proximidade**: operador, distância padrão, se aceita grupos de cada lado;
 - **agrupamento**: parênteses, mistura de campos num grupo, grupo isolado;
-- **limites**: teto de caracteres da consulta — que alimenta `teto` em `[cobertura]` —, de
-  operadores booleanos (que pode variar com o campo pesquisado), de conjuntos por sessão, de
+- **limites**: teto de caracteres da consulta — que alimenta o teto da cobertura da base —,
+  de operadores booleanos (que pode variar com o campo pesquisado), de conjuntos por sessão, de
   **retorno exibido** e de **exportação**;
 - **filtros**: ano, idioma, tipo documental, revisão por pares, texto completo — e para cada
   um **se vai na consulta ou só na interface**, e se convive com o resto da sintaxe;
@@ -64,38 +64,27 @@ erro**, e isso se diz expressamente a quem for delegada a leitura. Executar cons
 segue as regras de acesso do `AGENTS.md` §9 (§7 desta skill). Página que não abriu
 é pendência registrada, nunca "a base não tem".
 
-## 3. Situação de cada elemento e evidência exigida
+## 3. Situação de cada elemento
 
-| Situação | Evidência exigida |
-| --- | --- |
-| `oficial` | página de ajuda ou documentação do provedor; em `fonte`, o título da página |
-| `secundaria` | material de terceiro — treinamento, guia de biblioteca |
-| `medicao` | sondagem ou execução registrada, citada em `citacao = "BDn/<id>"` da própria base |
-| `nao_verificado` | com `sondagem = "SDn"` do roteiro, ou `sem_sondagem` com o motivo |
-| `inexistente` | a fonte da ausência; não localizar não é não existir |
+A situação diz **como** o elemento foi apurado: pela documentação oficial, por material de
+terceiro, por medição registrada, ainda não verificado, ou inexistente. Cada situação exige
+a sua evidência, e a gramática diz qual. Duas regras de método valem acima da forma:
 
-**Toda menção ao registro de execução nomeia a execução ou a sondagem** `(BDn/<id>)`, com
-`BDn` da própria base e o `id` existente no registro; a conferência dos dados reprova a fonte
-sem esse lastro, e só aquela base. Instrução que apenas manda registrar diz "registro de
-execução", sem o caminho.
+- medição só se afirma com a citação da sondagem ou da execução registrada **da própria
+  base**; a conferência dos dados reprova a citação sem lastro, e só naquela base;
+- inexistente exige a fonte da ausência: não localizar não é não existir.
 
 ## 4. O roteiro
 
-Todo elemento `nao_verificado` que se possa testar ganha uma sondagem em `[[sondagens]]` da
-fonte: objetivo, pré-requisitos, consultas de controle e de teste, passos, o que observar,
-leituras (uma delas inconclusiva) e evidência, desenhados como nas seções 5 e 6. Regra de
-montagem que a composição pressupõe vai a `[[regras_de_montagem]]`, com a mesma exigência de
-situação.
+Todo elemento não verificado que se possa testar ganha uma sondagem no roteiro da fonte,
+desenhada como nas seções 5 e 6. Regra de montagem que a composição pressupõe é apurada do
+mesmo modo, com a mesma exigência de situação.
 
-Cada consulta do roteiro sai pronta para colar. É literal (`texto`) ou referência a uma
-expressão (`expressao = "EBn"`), quando a sondagem mede a própria consulta da busca, como o
-comprimento máximo. Na referência, `consulta` escolhe uma das consultas da expressão (o id
-ou `mais_longa`), e as transformações fechadas montam o controle na composição:
-`sem_proximidade` troca o operador de proximidade por AND, e `metade` mantém metade dos
-termos de uma faceta. O gerador escreve o texto e o número de caracteres, sempre iguais aos
-da seção 4. `texto` que aponte outro trecho do procedimento ("o bloco de EB4", a cor de uma
-faceta) reprova a base: a consulta seria prosa, e quem a executa teria de montá-la à mão.
-Esquema em `python3 -m rsl documentos gramatica`.
+Cada consulta do roteiro sai pronta para colar. Quando a sondagem mede a própria consulta da
+busca (o comprimento máximo, a proximidade entre grupos), o roteiro aponta a expressão em
+vez de copiar o texto, e o gerador escreve o texto igual ao da seção 4: copiado à mão, ele
+divergiria na alteração seguinte do quadro terminológico. Consulta descrita em prosa ("o
+bloco de EB4") não é consulta: quem a executa teria de montá-la à mão, e a fonte reprova.
 
 O roteiro se executa antes da primeira execução numa base, na ordem das dependências. Afirmação
 feita de memória — que a ERIC não trunca (`ontolog*` devolve 0), que a BRAPCI tem teto de 1.000
@@ -176,9 +165,17 @@ a sondagem, e a interrupção se registra.
 ## 8. Do resultado à situação
 
 Registrado o resultado, o elemento passa à situação da leitura observada, com a citação do
-registro. O registro imprime a mudança a aplicar na fonte do procedimento; aplicá-la e
-regenerar o procedimento. Elemento que continua não verificado mantém a sondagem no roteiro, ou ganha o
-motivo de não a ter.
+resultado. O comando imprime a mudança a aplicar na fonte do procedimento; aplicá-la e
+regenerar o procedimento. Até a fonte aplicar a mudança, a conferência dos dados reprova a
+base: o resultado registrado e não aplicado é estado intermediário, não estado válido. A
+situação continua editada na fonte, porque passar de uma leitura a uma situação pode exigir
+juízo do pesquisador (a leitura inconclusiva, o resultado que contradiz a estratégia).
+Elemento que continua não verificado mantém a sondagem no roteiro, ou ganha o motivo de não
+a ter.
+
+Sondagem refeita substitui o resultado anterior; a citação na fonte acompanha o resultado
+vigente. A evidência que nenhum resultado vigente cita é relatada pela conferência dos
+dados, e o expurgo é ato do pesquisador.
 
 Elemento sem sondagem precisa de motivo escrito: verificação documental, recurso que
 nenhuma consulta usa, recurso que não se localiza na interface. Não localizar não é não

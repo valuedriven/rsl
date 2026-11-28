@@ -22,9 +22,9 @@
 | Curinga `*` dentro de `{}` | truncamento | Verificado por medição (BD2/sd9-2026-11-25); afirmado sem fonte na skill `auditoria-das-strings` até 2026-11-23: a frase exata não admite truncamento; conferir também na documentação oficial | — | SD9 |
 | Limite de operadores por consulta | limite_consulta | Verificado por medição (BD2/sd4-2026-11-25); não documentado; a consulta de EB4, com 104 operadores, é aceita; o limite não foi medido | — | SD4 |
 | Comprimento máximo da consulta | limite_consulta | Verificado por medição (BD2/sd4-2026-11-25); a consulta de EB4, com 2.655 caracteres, é aceita; o máximo não foi medido; a maior consulta executável é medida por `python3 -m rsl documentos conferir`, no relato do teto de caracteres | — | SD4 |
-| Lematização do plural entre `""`, em inglês | lematizacao | Verificado por medição (BD2/sd3-2026-11-25-2); as aspas casam singular e plural; medido só em `"conceptual model"` | — | SD3 |
-| Lematização do plural entre `""`, em português | lematizacao | Verificado por medição (BD2/sd3-2026-11-25-2); as aspas não casam o plural; plural explícito necessário; medido só em `"modelo conceitual"` | — | SD3 |
-| Lematização do plural entre `""`, em espanhol | lematizacao | Verificado por medição (BD2/sd3-2026-11-25-2); as aspas não casam o plural; plural explícito necessário; medido só em `"modelo conceptual"` | — | SD3 |
+| Lematização do plural entre `""`, em inglês | lematizacao | Verificado por medição (BD2/sd3-2026-11-25); as aspas casam singular e plural; medido só em `"conceptual model"` | — | SD3 |
+| Lematização do plural entre `""`, em português | lematizacao | Verificado por medição (BD2/sd11-2026-11-25); as aspas não casam o plural; plural explícito necessário; medido só em `"modelo conceitual"` | — | SD11 |
+| Lematização do plural entre `""`, em espanhol | lematizacao | Verificado por medição (BD2/sd12-2026-11-25); as aspas não casam o plural; plural explícito necessário; medido só em `"modelo conceptual"` | — | SD12 |
 | Tratamento de diacríticos | idioma_indexacao | Verificado por medição (BD2/sd5-2026-11-25); medido só em `"educação"`/`"educacao"`, entre aspas; as strings trazem só a grafia acentuada | — | SD5 |
 | Teto de retorno exibido | limite_retorno | Verificado por medição (BD2/sd6-2026-11-25); a navegação chega só ao registro 2.000; a exportação não fica limitada a ele (BD2/sd7-2026-11-25) | — | SD6 |
 | Teto de exportação por lote | limite_exportacao | Verificado por medição (BD2/sd7-2026-11-25); lote de 6.625 registros aceito, igual ao retorno; teto acima disso não medido; conferir na interface antes de exportar | — | SD7 |
@@ -91,7 +91,6 @@ TITLE-ABS-KEY(ontology OR (taxonomy AND education))
 
 **Resultados registrados.**
 
-- (BD2/sd1-2026-11-25) 2026-11-25T19:30: leitura 1
 - (BD2/sd1-2026-11-25-2) 2026-11-25T19:37: leitura 1
 
 #### SD2 — saber se a interface aceita `W/5` entre os grupos inteiros das duas âncoras
@@ -138,9 +137,9 @@ TITLE-ABS-KEY(("vocabulário controlado" OR "vocabulários controlados" OR "taxo
 
 - (BD2/sd2-2026-11-25) 2026-11-25T19:47: leitura 1
 
-#### SD3 — saber se a frase aproximada entre aspas casa o plural da locução sem que a consulta o traga, em inglês, português e espanhol
+#### SD3 — saber se a frase aproximada entre aspas casa o plural da locução em inglês sem que a consulta o traga
 
-**Elementos verificados:** Lematização do plural entre `""`, em inglês (Verificado por medição); Lematização do plural entre `""`, em português (Verificado por medição); Lematização do plural entre `""`, em espanhol (Verificado por medição).
+**Elementos verificados:** Lematização do plural entre `""`, em inglês (Verificado por medição).
 
 **Pré-requisitos.**
 
@@ -158,34 +157,10 @@ TITLE-ABS-KEY("conceptual model")
 TITLE-ABS-KEY("conceptual models")
 ```
 
-**Consulta 3 — controle**, em busca avançada.
-
-```
-TITLE-ABS-KEY("modelo conceitual")
-```
-
-**Consulta 4 — teste**, em busca avançada. Muda em relação ao controle: o plural português entre aspas.
-
-```
-TITLE-ABS-KEY("modelos conceituais")
-```
-
-**Consulta 5 — controle**, em busca avançada.
-
-```
-TITLE-ABS-KEY("modelo conceptual")
-```
-
-**Consulta 6 — teste**, em busca avançada. Muda em relação ao controle: o plural espanhol entre aspas.
-
-```
-TITLE-ABS-KEY("modelos conceptuales")
-```
-
 **Passos.**
 
-1. submeter cada consulta, uma por vez, na mesma sessão, e anotar o retorno e a mensagem, se houver
-2. comparar cada teste com o controle do mesmo idioma, imediatamente acima dele
+1. submeter as duas consultas, uma por vez, na mesma sessão, e anotar o retorno e a mensagem, se houver
+2. comparar o teste com o controle
 
 **Observar.**
 
@@ -194,9 +169,9 @@ TITLE-ABS-KEY("modelos conceptuales")
 
 | # | Resultado | Conclusão | Estado |
 | :---: | :--- | :--- | :--- |
-| 1 | nos três idiomas, teste = controle > 0, sem mensagem | as aspas casam singular e plural da locução em inglês, português e espanhol | Verificado por medição |
-| 2 | nos três idiomas, 0 < teste ≠ controle, sem mensagem | as aspas não casam o plural em nenhum dos três idiomas; o plural explícito é necessário | Verificado por medição |
-| 3 | teste = controle num idioma e ≠ noutro, algum retorno = 0, ou mensagem de erro | inconclusiva para o elemento como um todo; levar ao pesquisador, que decide se o elemento se divide por idioma | Não verificado |
+| 1 | teste = controle > 0, sem mensagem | as aspas casam singular e plural da locução em inglês | Verificado por medição |
+| 2 | 0 < teste ≠ controle, sem mensagem | as aspas não casam o plural em inglês; o plural explícito é necessário | Verificado por medição |
+| 3 | algum retorno = 0, ou mensagem de erro | inconclusiva; o elemento continua não verificado | Não verificado |
 
 **Evidência a registrar.**
 
@@ -204,8 +179,7 @@ TITLE-ABS-KEY("modelos conceptuales")
 
 **Resultados registrados.**
 
-- (BD2/sd3-2026-11-25) 2026-11-25T19:47: leitura 2
-- (BD2/sd3-2026-11-25-2) 2026-11-25T20:05: leitura 3
+- (BD2/sd3-2026-11-25) 2026-11-25T20:05: leitura 1
 
 #### SD4 — saber se a interface aceita inteira a consulta de EB4
 
@@ -504,6 +478,94 @@ TITLE-ABS-KEY(("vocabulário controlado" OR "vocabulários controlados" OR "taxo
 **Evidência a registrar.**
 
 - captura da tela do histórico de busca, com as quatro consultas e os retornos visíveis
+
+#### SD11 — saber se a frase aproximada entre aspas casa o plural da locução em português sem que a consulta o traga
+
+**Elementos verificados:** Lematização do plural entre `""`, em português (Verificado por medição).
+
+**Pré-requisitos.**
+
+- busca avançada da Scopus aberta no navegador do pesquisador
+
+**Consulta 1 — controle**, em busca avançada.
+
+```
+TITLE-ABS-KEY("modelo conceitual")
+```
+
+**Consulta 2 — teste**, em busca avançada. Muda em relação ao controle: o plural português entre aspas.
+
+```
+TITLE-ABS-KEY("modelos conceituais")
+```
+
+**Passos.**
+
+1. submeter as duas consultas, uma por vez, na mesma sessão, e anotar o retorno e a mensagem, se houver
+2. comparar o teste com o controle
+
+**Observar.**
+
+- retorno exibido de cada consulta
+- mensagem de erro, se houver
+
+| # | Resultado | Conclusão | Estado |
+| :---: | :--- | :--- | :--- |
+| 1 | teste = controle > 0, sem mensagem | as aspas casam singular e plural da locução em português | Verificado por medição |
+| 2 | 0 < teste ≠ controle, sem mensagem | as aspas não casam o plural em português; o plural explícito é necessário | Verificado por medição |
+| 3 | algum retorno = 0, ou mensagem de erro | inconclusiva; o elemento continua não verificado | Não verificado |
+
+**Evidência a registrar.**
+
+- captura da tela de cada consulta, com a consulta e o retorno visíveis
+
+**Resultados registrados.**
+
+- (BD2/sd11-2026-11-25) 2026-11-25T20:05: leitura 2
+
+#### SD12 — saber se a frase aproximada entre aspas casa o plural da locução em espanhol sem que a consulta o traga
+
+**Elementos verificados:** Lematização do plural entre `""`, em espanhol (Verificado por medição).
+
+**Pré-requisitos.**
+
+- busca avançada da Scopus aberta no navegador do pesquisador
+
+**Consulta 1 — controle**, em busca avançada.
+
+```
+TITLE-ABS-KEY("modelo conceptual")
+```
+
+**Consulta 2 — teste**, em busca avançada. Muda em relação ao controle: o plural espanhol entre aspas.
+
+```
+TITLE-ABS-KEY("modelos conceptuales")
+```
+
+**Passos.**
+
+1. submeter as duas consultas, uma por vez, na mesma sessão, e anotar o retorno e a mensagem, se houver
+2. comparar o teste com o controle
+
+**Observar.**
+
+- retorno exibido de cada consulta
+- mensagem de erro, se houver
+
+| # | Resultado | Conclusão | Estado |
+| :---: | :--- | :--- | :--- |
+| 1 | teste = controle > 0, sem mensagem | as aspas casam singular e plural da locução em espanhol | Verificado por medição |
+| 2 | 0 < teste ≠ controle, sem mensagem | as aspas não casam o plural em espanhol; o plural explícito é necessário | Verificado por medição |
+| 3 | algum retorno = 0, ou mensagem de erro | inconclusiva; o elemento continua não verificado | Não verificado |
+
+**Evidência a registrar.**
+
+- captura da tela de cada consulta, com a consulta e o retorno visíveis
+
+**Resultados registrados.**
+
+- (BD2/sd12-2026-11-25) 2026-11-25T20:05: leitura 2
 
 ---
 

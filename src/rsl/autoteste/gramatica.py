@@ -259,8 +259,8 @@ def _casos_toml(ctx, g, d, e):
     else:
         mut["bases"][bd]["sondagens"] = {"nao": "lista"}
         trecho = "não é lista"
-    antes, _ = problemas_sondagens_registradas(ctx, d, reg)
-    depois, _ = problemas_sondagens_registradas(ctx, d, mut)
+    antes = problemas_sondagens_registradas(ctx, d, reg)
+    depois = problemas_sondagens_registradas(ctx, d, mut)
     g.testa(f"reprovou: {e.rotulo} [{sigla}] retirado ou deformado",
             not antes and any(trecho in x for x in depois),
             f"antes {antes[:1]}, depois {depois[:1]}")

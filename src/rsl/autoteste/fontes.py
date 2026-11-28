@@ -43,7 +43,7 @@ def base_com(ctx, d, condicao):
 def _inconclusiva(dado):
     """A primeira sondagem com elemento, todos ainda dados como não verificados pela fonte: o
     resultado de leitura inconclusiva dela não tem nada a levar à fonte. Sondagem já medida
-    não serve: o resultado inconclusivo contradiria a fonte e seria relatado."""
+    não serve: o resultado inconclusivo contradiria a fonte e seria reprovado."""
     situacao = {s["elemento"]: s["situacao"] for s in dado["sintaxe"]}
     situacao.update({r["texto"]: r["situacao"] for r in dado.get("regras_de_montagem", [])})
     return next((s for s in dado.get("sondagens", [])
@@ -53,8 +53,9 @@ def _inconclusiva(dado):
 
 
 def registro_com_sondagem(ctx, d):
-    """(sigla, registro) com um resultado válido da primeira sondagem ainda não verificada
-    da primeira base que a tenha: leitura inconclusiva, sem elemento a levar à fonte."""
+    """(sigla, arquivo de sondagens) com um resultado válido da primeira sondagem ainda não
+    verificada da primeira base que a tenha: leitura inconclusiva, sem elemento a levar à
+    fonte."""
     sigla = base_com(ctx, d, lambda x: _inconclusiva(x) is not None)
     if sigla is None:
         return None, None
@@ -70,9 +71,8 @@ def registro_com_sondagem(ctx, d):
         # referência (sem `texto`) basta como marcador.
         "consultas": [{"texto": c.get("texto") or c["expressao"], "retorno": 1}
                       for c in s["consultas"]],
-        "leitura": {"numero": k, "resultado": s["leituras"][k - 1]["resultado"],
-                    "estado": s["leituras"][k - 1]["estado"]},
+        "leitura": k,
         "evidencia": ["autoteste.png"], "observacao": "",
     }
-    return sigla, {"bases": {bd["id"]: {"base": bd["nome"], "execucoes": [],
+    return sigla, {"bases": {bd["id"]: {"base": bd["nome"],
                                         "sondagens": [resultado]}}}

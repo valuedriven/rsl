@@ -15,11 +15,12 @@ import tempfile
 
 from .. import gramatica as G
 from ..config import Configuracao
-from ..dados import problemas_registro, problemas_sondagens_registradas
+from ..dados import (evidencias_orfas, problemas_citacoes_execucoes,
+                     problemas_citacoes_sondagens, problemas_sondagens_registradas)
 from ..erros import ErroRSL
 from ..flexao import Indecidivel, le_excecoes, orfas, plural_por_regra
 from ..fonte import le_fonte
-from ..procedimentos import gera, gera_base, inicia, problemas_igualdade, registro_de_execucao
+from ..procedimentos import gera, gera_base, inicia, problemas_igualdade, sondagens_registradas
 from ..saida import Saida
 from ..sondagens import registra
 from .fontes import base_com, com_fonte, fonte_de, registro_com_sondagem
@@ -253,7 +254,7 @@ def geracao(ctx, g):
         g.testa(f"ensaio não grava [{alvo}]", not arq.exists() and "Ensaio" in texto,
                 texto[-120:])
         _codigo(lambda: gera(cx, [alvo], gravar=True))
-        _, _, esperado = gera_base(cx, dx, alvo, registro=registro_de_execucao(cx))
+        _, _, esperado = gera_base(cx, dx, alvo, resultados=sondagens_registradas(cx))
         g.testa(f"gravado é o gerado [{alvo}]",
                 arq.is_file() and arq.read_text(encoding="utf-8") == esperado)
         g.testa(f"procedimento em dia não reprova na igualdade [{alvo}]",
@@ -294,7 +295,7 @@ def sondagens(ctx, g):
     sd = dado["sondagens"][0]
     n = len(sd["consultas"])
     with tempfile.TemporaryDirectory() as tmp:
-        reg = pathlib.Path(tmp) / "registro.json"
+        reg = pathlib.Path(tmp) / "sondagens.json"
         ev = pathlib.Path(tmp) / "evidencia.png"
         ev.write_bytes(b"autoteste")
         quando = "2026-01-01T10:00"
@@ -319,58 +320,64 @@ def sondagens(ctx, g):
                                               quando, [str(ev)], caminho=reg))
         g.testa("registro recusado: sondagem inexistente na fonte",
                 cod == P and not reg.exists(), f"{cod.name} {texto[-120:]}")
-        for _ in range(2):
-            _codigo(lambda: registra(ctx, alvo, sd["id"], [1] * n, 1, quando, [str(ev)],
-                                     caminho=reg))
-        ids = []
-        if reg.exists():
-            r = json.loads(reg.read_text(encoding="utf-8"))
-            bd = next(b["id"] for b in d["bases"] if b["sigla"] == alvo)
-            ids = [x["id"] for x in r["bases"][bd]["sondagens"]]
-        raiz = f"{sd['id'].lower()}-2026-01-01"
-        g.testa("registro grava o resultado e dá sufixo ao id repetido",
-                ids == [raiz, f"{raiz}-2"], f"{ids}")
-        # Registro criado pelo comando: aceito pela conferência do registro, com todas as
-        # bases do protocolo (contraprova: o mesmo registro sem uma das outras bases reprova).
-        bds = [b["id"] for b in d["bases"]]
-        if reg.exists() and len(bds) > 1:
-            r = json.loads(reg.read_text(encoding="utf-8"))
-            outra = next(x for x in bds if x != bd)
-            sem = copy.deepcopy(r)
-            sem["bases"].pop(outra, None)
-            g.testa("registro criado por `sondagens registrar` traz todas as bases e é aceito",
-                    not problemas_registro(ctx, r, bds)
-                    and any("sem as bases" in x for x in problemas_registro(ctx, sem, bds)),
-                    f"{problemas_registro(ctx, r, bds)[:1]}")
+        bd = next(b["id"] for b in d["bases"] if b["sigla"] == alvo)
+        raiz1 = f"{sd['id'].lower()}-2026-01-01"
+        raiz2 = f"{sd['id'].lower()}-2026-01-02"
 
-    # Conferência do resultado registrado (`dados conferir`), sobre um registro válido.
+        def le():
+            return json.loads(reg.read_text(encoding="utf-8")) if reg.exists() else {"bases": {}}
+
+        _codigo(lambda: registra(ctx, alvo, sd["id"], [1] * n, 1, quando, [str(ev)],
+                                 caminho=reg))
+        r = le()
+        g.testa("registro criado traz só a base registrada",
+                list(r["bases"]) == [bd], f"{list(r['bases'])}")
+        # Forma aceita pela conferência: o único problema é o resultado ainda não levado à
+        # fonte (D1), que é o estado intermediário esperado logo depois do registro.
+        pr = problemas_sondagens_registradas(ctx, d, r)
+        g.testa("registro criado por `sondagens registrar` é aceito pela conferência, salvo "
+                "o resultado ainda não levado à fonte",
+                all(f"{bd}/{raiz1}" in x and "ainda não levado à fonte" in x for x in pr),
+                f"{pr[:1]}")
+        _codigo(lambda: registra(ctx, alvo, sd["id"], [1] * n, 1, quando, [str(ev)],
+                                 caminho=reg))
+        ids = [x["id"] for x in le()["bases"][bd]["sondagens"]]
+        g.testa("registro substitui a mesma sondagem no mesmo dia, com o mesmo id",
+                ids == [raiz1], f"{ids}")
+        _codigo(lambda: registra(ctx, alvo, sd["id"], [1] * n, 1, "2026-01-02T10:00",
+                                 [str(ev)], caminho=reg))
+        ids = [x["id"] for x in le()["bases"][bd]["sondagens"]]
+        g.testa("sondagem refeita em outro dia substitui a anterior, com id novo",
+                ids == [raiz2], f"{ids}")
+
+    # Conferência do resultado registrado (`dados conferir`), sobre um arquivo válido.
     sigla, reg0 = registro_com_sondagem(ctx, d)
     if reg0 is None:
-        g.falha("mutação não aplicada: nenhum registro de sondagem montável")
+        g.falha("mutação não aplicada: nenhum resultado de sondagem montável")
         return
     bd0 = next(b["id"] for b in d["bases"] if b["sigla"] == sigla)
-    antes, rel0 = problemas_sondagens_registradas(ctx, d, reg0)
-    g.testa(f"resultado registrado válido aprova, sem relato [{sigla}]",
-            not antes and not rel0, f"{antes[:1]} {rel0[:1]}")
+    antes = problemas_sondagens_registradas(ctx, d, reg0)
+    g.testa(f"resultado registrado válido aprova [{sigla}]", not antes, f"{antes[:1]}")
 
-    def confere(nome, mutar, trecho, relato=False):
+    def confere(nome, mutar, trecho):
         mut = copy.deepcopy(reg0)
         mutar(mut["bases"][bd0]["sondagens"])
-        probs, rels = problemas_sondagens_registradas(ctx, d, mut)
-        alvo_lista, outra = (rels, probs) if relato else (probs, rels)
-        g.testa(f"{'relatou' if relato else 'reprovou'}: {nome} [{sigla}]",
-                any(trecho in x for x in alvo_lista) and (not relato or not probs),
-                f"problemas {probs[:1]}, relatos {rels[:1]}")
+        probs = problemas_sondagens_registradas(ctx, d, mut)
+        g.testa(f"reprovou: {nome} [{sigla}]",
+                any(trecho in x for x in probs), f"problemas {probs[:1]}")
 
     def inexistente(lista):
         lista[0]["sondagem"] = f"{G.I_SD.prefixo}999"
     confere("resultado de sondagem inexistente na fonte", inexistente, "não existe na fonte")
     confere("id de resultado repetido na base",
             lambda lista: lista.append(copy.deepcopy(lista[0])), "repetida")
-
-    def leitura_fora(lista):
-        lista[0]["leitura"]["numero"] = 99
-    confere("leitura que não é nenhuma das declaradas", leitura_fora, "leitura 99")
+    confere("mesma sondagem repetida na base",
+            lambda lista: lista.append(dict(copy.deepcopy(lista[0]), id="outro-id")),
+            "uma entrada por base e sondagem")
+    confere("leitura que não é inteiro",
+            lambda lista: lista[0].update(leitura="um"), "leitura 'um'")
+    confere("leitura que não é nenhuma das declaradas",
+            lambda lista: lista[0].update(leitura=99), "leitura 99")
 
     dado_r, _, _ = fonte_de(ctx, d, sigla)
     id_r = reg0["bases"][bd0]["sondagens"][0]["sondagem"]
@@ -381,9 +388,66 @@ def sondagens(ctx, g):
         g.falha(f"mutação não aplicada: {sd_r['id']} sem leitura de medição")
     else:
         def medicao(lista):
-            lista[0]["leitura"].update(numero=k_med, estado=G.SITUACAO_MEDICAO)
-        confere("resultado ainda não levado à fonte", medicao, "ainda não levado à fonte",
-                relato=True)
+            lista[0]["leitura"] = k_med
+        confere("resultado ainda não levado à fonte", medicao, "ainda não levado à fonte")
+
+    confere("id fora da forma de resultado de sondagem",
+            lambda lista: lista[0].update(id="EX9"), "fora da forma")
+
+    # Citação de sondagem: resolve só no arquivo de sondagens, roteada pela forma do id; a
+    # de execução, só no registro das execuções. Dados sintéticos: sem o registro real.
+    rid = reg0["bases"][bd0]["sondagens"][0]["id"]
+    outra = next((b["id"] for b in d["bases"] if b["id"] != bd0), f"{G.I_BD.prefixo}99")
+    sem_sondagens = {"bases": {}}
+
+    def na_nota(linha, funcao, *arquivos):
+        """Problemas de `funcao` só na nota injetada (as demais citações da fonte real não
+        têm lastro nos dados sintéticos e não entram)."""
+        dado, frag, arqs = fonte_de(ctx, d, sigla)
+        dado["sintaxe"][0]["nota"] = linha
+        cx = com_fonte(ctx, sigla, dado, frag, arqs)
+        return [x for x in funcao(cx, d, *arquivos) if "(sintaxe[1].nota)" in x]
+
+    cs = problemas_citacoes_sondagens
+    g.testa(f"citação de sondagem registrada aprova, sem o registro das execuções [{sigla}]",
+            not na_nota(f"medido ({bd0}/{rid})", cs, reg0),
+            f"{na_nota(f'medido ({bd0}/{rid})', cs, reg0)[:1]}")
+    g.testa(f"reprovou: citação de sondagem inexistente no arquivo de sondagens [{sigla}]",
+            bool(na_nota(f"medido ({bd0}/sd99-2026-01-01)", cs, reg0)))
+    g.testa(f"reprovou: citação de sondagem de outra base [{sigla}]",
+            any("outra base" in x for x in na_nota(f"medido ({outra}/{rid})", cs, reg0)))
+    caminho_s = str(ctx.config.valor("dados.sondagens"))
+    g.testa(f"reprovou: menção ao arquivo de sondagens sem citação [{sigla}]",
+            bool(na_nota(f"medido, ver `{caminho_s}`", cs, reg0)))
+    so_exec = {"bases": {bd0: {"base": "x", "execucoes": [{"id": rid}]}}}
+    g.testa(f"reprovou: citação de sondagem existente só no registro das execuções [{sigla}]",
+            bool(na_nota(f"medido ({bd0}/{rid})", cs, sem_sondagens))
+            and not na_nota(f"medido ({bd0}/{rid})", problemas_citacoes_execucoes, so_exec))
+    g.testa(f"citação de sondagem não é procurada no registro das execuções [{sigla}]",
+            not na_nota(f"medido ({bd0}/{rid})", problemas_citacoes_execucoes, {"bases": {}}))
+    g.testa(f"citação de execução não é procurada no arquivo de sondagens [{sigla}]",
+            not na_nota(f"medido ({bd0}/EX-autoteste)", cs, sem_sondagens))
+    so_sond = {"bases": {bd0: {"sondagens": [{"id": "EX-autoteste"}]}}}
+    g.testa(f"reprovou: citação de execução existente só no arquivo de sondagens [{sigla}]",
+            bool(na_nota(f"medido ({bd0}/EX-autoteste)", problemas_citacoes_execucoes,
+                         {"bases": {}}))
+            and not na_nota(f"medido ({bd0}/EX-autoteste)", cs, so_sond))
+
+    # Evidência sem resultado vigente: relatada para expurgo; a citada, não. Sem o arquivo
+    # de sondagens, nada se relata (não há resultado vigente com que comparar).
+    with tempfile.TemporaryDirectory() as tmp:
+        pasta = pathlib.Path(tmp) / "sondagens" / "base"
+        pasta.mkdir(parents=True)
+        citada, orfa = pasta / "citada.md", pasta / "orfa.md"
+        for x in (citada, orfa):
+            x.write_text("autoteste\n", encoding="utf-8")
+        cx = _com_config(ctx, **{"dados.evidencia": tmp})
+        arq = {"bases": {bd0: {"sondagens": [{"evidencia": [str(citada)]}]}}}
+        relato = evidencias_orfas(cx, arq)
+        g.testa("evidência sem resultado vigente é relatada, e a citada não",
+                len(relato) == 1 and relato[0].endswith("orfa.md"), f"{relato}")
+        g.testa("sem o arquivo de sondagens, nenhuma evidência é relatada",
+                evidencias_orfas(cx, None) == [], f"{evidencias_orfas(cx, None)}")
 
     # Ordem do roteiro por dependência.
     _, _, texto = gera_base(ctx, d, alvo)

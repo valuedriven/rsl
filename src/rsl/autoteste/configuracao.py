@@ -101,11 +101,19 @@ def casos(ctx, g):
           "`[zotero] acesso`")
     for via in C.ACESSOS:
         passa(f"`[zotero] acesso = {via!r}`", valida(cfg.com("zotero.acesso", via)))
-    testa("cache das exportações em data/",
-          valida(cfg.com("dados.execucoes", "data/execucoes")), "`[dados] execucoes`")
-    passa("cache das exportações dentro da pasta de temporários",
-          valida(cfg.com("dados.execucoes",
-                         f"{cfg.valor('dados.temporarios')}/execucoes")))
+    # Cada cache fora da pasta de temporários reprova nomeando a própria chave; o controle de
+    # cada um é a mesma configuração com a chave dentro da pasta.
+    fora_de_temporarios = {"execucoes": "data/execucoes", "zotero": "data/zotero_sementes.json",
+                           "metadados": "data/evidencia", "restauracao": "data/evidencia/zotero"}
+    g.testa("autoteste cobre cada chave que tem de ficar em `[dados] temporarios`",
+            set(fora_de_temporarios) == set(C.DENTRO_DE_TEMPORARIOS),
+            f"{sorted(set(C.DENTRO_DE_TEMPORARIOS) ^ set(fora_de_temporarios))}")
+    for chave, valor in fora_de_temporarios.items():
+        testa(f"`[dados] {chave}` em data/",
+              valida(cfg.com(f"dados.{chave}", valor)), f"`[dados] {chave}`")
+        passa(f"`[dados] {chave}` dentro da pasta de temporários",
+              valida(cfg.com(f"dados.{chave}",
+                             f"{cfg.valor('dados.temporarios')}/{pathlib.Path(valor).name}")))
     pasta = cfg.valor("dados.temporarios").strip("/")
     with tempfile.TemporaryDirectory() as tmp:
         sem = pathlib.Path(tmp) / ".gitignore"
@@ -119,7 +127,8 @@ def casos(ctx, g):
         # Pasta fora da raiz dispensa o .gitignore; o caso acima, com o mesmo .gitignore e a
         # pasta dentro da raiz, é o controle que mostra que a dispensa não é geral.
         fora = cfg.com("dados.temporarios", str(pathlib.Path(tmp) / "tmp"))
-        fora["dados"]["execucoes"] = str(pathlib.Path(tmp) / "tmp" / "execucoes")
+        for chave in C.DENTRO_DE_TEMPORARIOS:
+            fora["dados"][chave] = str(pathlib.Path(tmp) / "tmp" / chave)
         passa("pasta de temporários fora da raiz do projeto, sem linha no .gitignore",
               lambda: C.valida(fora, cfg.nome, sem))
         # `nome/` no .gitignore só casa com pasta: não protege o arquivo `.env`.

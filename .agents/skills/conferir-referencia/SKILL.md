@@ -23,9 +23,11 @@ Em ordem de preferência:
 5. o **próprio documento**, quando em mãos.
 
 Captura de tela ou a resposta bruta da consulta ficam anexadas. **Conferência sem evidência
-não é conferência.** Exceção: no conjunto-semente, a declaração do pesquisador
-(`verificacao = true`) basta, sem evidência anexada; a conferência feita pelo agente guarda
-a evidência como em qualquer instrumento.
+não é conferência.** Exceção: no conjunto-semente, a conferência é a declaração do
+pesquisador (`verificacao = true`), que basta, sem evidência anexada nem registro de onde e
+como se conferiu; a semente não tem arquivo de evidência versionado. Quando o agente confere
+uma semente, a pedido, relata ao pesquisador a fonte consultada e o que bateu ou divergiu,
+campo a campo, sem gravar a resposta; a declaração continua sendo do pesquisador.
 
 ## O que NÃO conta como fonte
 
@@ -58,8 +60,8 @@ fica ao lado dele e muda à medida que a consulta ocorra.
 3. Registrar na fonte única: os dados conferidos, o estado e onde se conferiu. No
    conjunto-semente, o dado se corrige **no item do Zotero** e chega aos comandos por
    `python3 -m rsl sementes copiar`, que relata o que mudou; o estado é `verificacao = true`
-   (conferida) ou `false` (pendente) no arquivo de sementes, sem exigir registro de onde e
-   como se conferiu.
+   (conferida) ou `false` (pendente) no arquivo de sementes, declarado pelo pesquisador, sem
+   registro de onde e como se conferiu e sem evidência gravada.
 4. Atualizar o instrumento correspondente e conferir o texto final nele.
 5. Havendo divergência com o que estava escrito, **retificar explicitamente** no relato ao
    pesquisador. Não corrigir em silêncio.

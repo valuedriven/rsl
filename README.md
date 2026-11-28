@@ -78,12 +78,15 @@ Os registros recuperados nas bases ficam na coleção das buscas, cujo nome é
 `[zotero] search_collection`, na raiz da biblioteca de `[zotero] library` (sem ela, na de
 `[zotero] biblioteca`). A biblioteca vale como `groups/<id>` ou pelo endereço da biblioteca
 de grupo no site. Dentro da coleção, há uma subcoleção por base, nomeada pela sigla, e,
-dentro dela, uma coleção por execução, cujo nome começa pelo identificador da execução. As
-duas chaves não têm padrão e entram no `config.toml` depois de o pesquisador criar a
-coleção. O subcomando que precisa da coleção e não tem `search_collection` sai com
-CONFIGURACAO; a coleção ausente na raiz, ou duas com o mesmo nome, saem com DADOS. Os subcomandos de análise e de conferência não consultam o Zotero: leem a
-exportação de cada execução do cache em `[dados] execucoes` ou, na execução registrada só
-com o caminho do arquivo, desse caminho. Exportação ausente no disco sai com DADOS.
+dentro dela, uma coleção por execução, cujo nome começa pelo identificador da execução; as
+duplicatas movidas pelo script ficam na subcoleção `duplicatas`. As duas chaves não têm
+padrão e entram no `config.toml` depois de o pesquisador criar a coleção. O subcomando que
+precisa da coleção e não tem `search_collection` sai com CONFIGURACAO; a coleção ausente na
+raiz, ou duas com o mesmo nome, saem com DADOS. `busca registrar` importa a exportação para a
+coleção da execução e grava o cache da exportação original em `[dados] execucoes`. Os
+subcomandos de análise e de conferência não consultam o Zotero: leem esse cache. Cache
+ausente no disco sai com DADOS e se recompõe com `busca obter`, que reúne a coleção viva e os
+itens movidos para `duplicatas`.
 
 ### Códigos de saída
 
@@ -125,17 +128,16 @@ chave, não pelo caminho.
 | `docs/catalogo_de_apoio.md` | catálogo de apoio: skills e comandos por passo, por skill e por comando, e cobertura por etapa; saída de geração, não se edita à mão | `catalogo gerar --gravar`, a partir do guia de procedimentos |
 | `data/historico.md` | decisões arquiteturais, inclusive emendas | pesquisador; agente, a pedido |
 | `data/pendencias.json` | ações ainda a executar, `PDnn` | pesquisador; agente, a pedido |
-| `data/registro_execucao.json` (`[dados] registro`) — *sob demanda* | resultados das consultas nas bases, por base: execuções (`execucoes`) e sondagens de sintaxe (`sondagens`) | pesquisador, `busca registrar` e `sondagens registrar` |
-| `data/execucoes/<base>/` — *sob demanda* | exportações intactas das bases, das execuções registradas só com o caminho do arquivo (campo `arquivo` do registro), lidas desse caminho até migrarem para o Zotero | pesquisador |
+| `data/execucoes.json` (`[dados] registro`) — *sob demanda* | execuções das bases: por base e por execução, identificador, expressão, texto completo, filtros, data e hora, retorno, registros lidos e coleção do Zotero | pesquisador, `busca registrar` |
+| `data/sondagens.json` (`[dados] sondagens`) — *sob demanda* | resultados das sondagens de sintaxe, por base e sondagem, com data e hora, leitura e evidência | `sondagens registrar` |
 | `tmp/` (`[dados] temporarios`) — *sob demanda* | cache do que se obtém do Zotero e saídas regeneráveis; fora do controle de versão (listada no `.gitignore`, ou a configuração reprova) e regenerável a partir do Zotero | subcomandos que obtêm do Zotero |
-| `tmp/execucoes/<sigla>/<identificador>.ris` (`[dados] execucoes`) — *sob demanda* | cache da exportação de cada execução que tem coleção no Zotero, obtida dela em RIS; tem de ficar dentro de `[dados] temporarios`, ou a configuração reprova | obtenção do Zotero |
+| `tmp/execucoes/<sigla>/<identificador>.ris` (`[dados] execucoes`) — *sob demanda* | cache da exportação original de cada execução, gravado no registro e recomposto por `busca obter`; tem de ficar dentro de `[dados] temporarios`, ou a configuração reprova | `busca registrar`; `busca obter` |
+| `tmp/zotero_sementes.json` (`[dados] zotero`) — *sob demanda* | cópia da coleção de sementes do Zotero: resposta bruta, lida pela via de `[zotero] acesso`, com biblioteca, coleção, versão da biblioteca, via e data e hora da leitura; os comandos de análise a leem em vez de consultar o Zotero; tem de ficar dentro de `[dados] temporarios`, ou a configuração reprova | `sementes copiar`; `sementes completar --gravar` |
+| `tmp/metadados/openalex/` e `tmp/metadados/crossref/` (`[dados] metadados`) — *sob demanda* | cache das respostas brutas da OpenAlex e do Crossref por semente, `<DOI normalizado>.json` (ou o marcador `.404`), nomeadas pelo DOI e não pelo `id`; tem de ficar dentro de `[dados] temporarios`, ou a configuração reprova | `sementes metadados` |
+| `tmp/restauracao/` (`[dados] restauracao`) — *sob demanda* | pontos de restauração da coleção de sementes, gravados antes da primeira escrita de `sementes completar --gravar`; tem de ficar dentro de `[dados] temporarios`, ou a configuração reprova | `sementes completar --gravar` |
 | `data/validacao_terminologica.toml` (`[dados] validacao`) — *sob demanda* | decisões do ReT, uma tabela `[[decisoes]]` por termo, idioma e instrumento do protocolo; a decisão de termo retirado é removida na sincronização | pesquisador, só os campos `decisao_ReT`, `justificativa_ReT` e `data_decisao`; `termos exportar` e `termos importar` normalizam o arquivo |
 | `data/consulta_terminologica.json` (`[dados] consulta_terminologica`) — *sob demanda* | resultado técnico: uma linha por chave consultada, com a resposta do instrumento e o caminho da evidência; a ausência significa "aguardando consulta" | `termos validar`, `termos exportar` e `termos importar`; não se edita à mão |
 | `data/evidencia/<instrumento>/` (`[dados] evidencia`) — *sob demanda* | resposta bruta da consulta vigente de cada termo do protocolo, `<16 hex>.json`; a de termo retirado é expurgada | `termos validar`; expurgo por `termos exportar` e `termos importar` |
-| `data/evidencia/referencias/` | resposta bruta da conferência de referências, `SEn_…` pelo `id` da semente | agente, a pedido |
-| `data/evidencia/openalex/` | resposta bruta da OpenAlex por semente, `<DOI normalizado>.json`, nomeada pelo DOI e não pelo `id` | `sementes metadados` |
-| `data/evidencia/zotero/` | pontos de restauração da coleção de sementes, gravados antes de cada escrita no Zotero | `sementes completar --gravar`; agente, a pedido |
-| `data/zotero_sementes.json` (`[dados] zotero`) | cópia da coleção de sementes do Zotero: resposta bruta, lida pela via de `[zotero] acesso`, com biblioteca, coleção, versão da biblioteca, via (nas cópias gravadas a partir do registro da via) e data e hora da leitura; os comandos de análise a leem em vez de consultar o Zotero | `sementes copiar`; `sementes completar --gravar` |
 | `data/registros.csv`, `data/contagens_busca.csv`, `data/ordem_triagem.csv` (`[saidas]`) — *sob demanda* | registros com pertinência e marcas, contagens por base e expressão, ordem da 1ª filtragem | `busca derivar` |
 | `data/fidelidade_<base>_<expressao>.csv` (`[saidas] fidelidade`) — *sob demanda* | divergências entre derivação e execução direta | `conferencia fidelidade` |
 | `data/sensibilidade_<base>.csv` (`[saidas] sensibilidade`) — *sob demanda* | perda da sonda e amostra a classificar; preserva a coluna `elegivel` | `conferencia sensibilidade`; classificação pelo pesquisador |
@@ -157,12 +159,16 @@ Os demais instrumentos do RS Banyan e o portfólio não integram este repositór
 | --- | --- | --- |
 | `data/historico.md` | só **decisões arquiteturais** da revisão — questão, escopo, critérios, método, estratégia de busca e emendas do protocolo —, em entrada curta: data, decisão, alcance e fundamento | decisão de instrumento, de ferramenta ou de redação; curadoria e manutenção de artefatos; correção de defeito; ação por fazer; resultado de consulta ou de sondagem, ainda que confirme ou derrube uma regra do procedimento de busca, quando nenhuma expressão muda; constatação de estado — que decisões anteriores já estão aplicadas, que uma etapa terminou, que nada falta —; encerramento de pendência sem decisão arquitetural nova; contagem — de termos, de sementes, de caracteres, de casos — e resultado de conferência ou de autoteste |
 | `data/pendencias.json` | **ações ainda a executar**, e só elas, com `id`, `origem`, o que bloqueia, ação sugerida e responsável | ação concluída ou descartada; decisão; resultado de consulta |
-| `data/registro_execucao.json` | **resultados da execução das consultas** nas bases — sondagens de sintaxe (`bases.BDn.sondagens`, por `sondagens registrar`), retornos, exportações e conferências | decisão; ação por fazer |
+| `data/execucoes.json` | **resultados da execução das consultas** nas bases: identificador, expressão, texto, filtros, data e hora, retorno, registros lidos e coleção de cada execução | decisão; ação por fazer |
+| `data/sondagens.json` | **resultados das sondagens de sintaxe** — `bases.BDn.sondagens`, por `sondagens registrar` | decisão; ação por fazer |
 
-A cópia da coleção do Zotero (`[dados] zotero`) e as respostas da OpenAlex
-(`data/evidencia/openalex/`) não são registro de decisão nem de execução das buscas: são dado
-de semente lido de fonte externa, versionado para que os comandos funcionem sem rede e o
-resultado se reproduza. Nenhum dos três registros os transcreve.
+A cópia da coleção do Zotero (`[dados] zotero`) e as respostas da OpenAlex e do Crossref
+(`[dados] metadados`) não são registro de decisão nem de execução das buscas: são cache de
+dado de semente lido de fonte externa, na pasta de temporários, fora do controle de versão.
+O Zotero é a fonte; clone novo refaz a cópia com `sementes copiar` e as respostas com
+`sementes metadados`, e as análises imprimem a versão e a data e hora da cópia lida. Do
+conjunto-semente, só o juízo do pesquisador (`[documentos] sementes`) é versionado. Nenhum dos
+três registros os transcreve.
 
 - **Nenhum artefato guarda registro histórico** em cabeçalho ou comentário (quem aprovou,
   quando, o que se retirou): o artefato traz só o conteúdo vigente.
@@ -195,9 +201,10 @@ resultado se reproduza. Nenhum dos três registros os transcreve.
   só quando o protocolo não o declara, e trecho presente e ilegível reprova, sem cair no
   padrão. Os parâmetros estruturais só existem no protocolo e no arquivo de sementes.
 - O **histórico** é o único lugar das decisões; `data/pendencias.json`, das ações por
-  fazer; `data/registro_execucao.json`, dos resultados das consultas nas bases.
+  fazer; `data/execucoes.json`, dos resultados das consultas nas bases; `data/sondagens.json`,
+  dos resultados das sondagens.
 - A data **oficial** de execução consta **exclusivamente do cronograma**, que não integra
-  este repositório; `data/registro_execucao.json` registra data e hora operacionais, como
+  este repositório; `data/execucoes.json` registra data e hora operacionais, como
   rastro técnico.
 - Altera-se a fonte, não a saída: as planilhas e CSVs gravados pelos subcomandos se
   regeneram. Os registros da validação não são saída de geração: o arquivo de decisões é
@@ -217,7 +224,9 @@ resultado se reproduza. Nenhum dos três registros os transcreve.
   (`docs/procedimentos/<sigla>/`), o arquivo de exceções ou o de sementes, e regenera-se.
   Procedimento editado à mão, ou defasado da fonte, reprova em `documentos conferir`. O
   resultado de uma sondagem se registra por `sondagens registrar`, que não altera a fonte: a
-  mudança que ele imprime aplica-se na fonte, e regenera-se.
+  mudança que ele imprime aplica-se na fonte, e regenera-se. A situação de cada elemento é a
+  da fonte, e não a do resultado registrado; enquanto a fonte não aplica o resultado,
+  `dados conferir` reprova a base. Sondagem refeita substitui o resultado anterior.
 - O **catálogo de apoio** é saída de geração do guia de procedimentos. Altera-se o guia —
   ou cria-se, renomeia-se ou retira-se uma skill ou um comando —, e a ordem é guia →
   `catalogo gerar` (ensaio e conferência) → `catalogo gerar --gravar`. Catálogo editado à

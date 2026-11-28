@@ -174,7 +174,8 @@ def _parser():
          "zotero", "cmd_copiar")
     p = novo("sementes", "metadados", "consulta a OpenAlex (ou, com --fonte crossref, o "
              "Crossref) pelo DOI das sementes ainda sem resultado registrado, uma por vez, e "
-             "grava a resposta bruta em [dados] evidencia/<fonte>/; 404 deixa marcador de "
+             "grava a resposta bruta no cache [dados] metadados/<fonte>/, dentro da pasta de "
+             "temporários; 404 deixa marcador de "
              "\"sem registro\", e outra falha interrompe sem nova tentativa nem outra fonte",
              "metadados", "cmd_metadados")
     p.add_argument("--fonte", choices=("openalex", "crossref"), default="openalex",
@@ -215,15 +216,31 @@ def _parser():
                                        "resultado, sem padrão")
 
     grupo("busca", "registro das execuções e derivação das expressões")
-    p = novo("busca", "registrar", "registra uma execução e confere o retorno declarado "
+    p = novo("busca", "registrar", "registra uma execução, importa a exportação para a "
+             "coleção da execução no Zotero e grava o cache; confere o retorno declarado "
              "contra o arquivo", "busca.execucao", "cmd_registrar")
     p.add_argument("base", metavar="BASE")
     p.add_argument("expressao", metavar="EXPRESSAO")
     p.add_argument("arquivo", metavar="ARQUIVO")
     p.add_argument("--retorno", type=int, required=True, help="retorno que a base exibiu")
     p.add_argument("--data-hora", help="data e hora da consulta, ISO 8601 (padrão: agora)")
+    p.add_argument("--texto", help="texto completo submetido, quando difere do vigente na "
+                                   "fonte da base")
+    p.add_argument("--filtro", action="append", default=[], metavar="CHAVE=VALOR",
+                   help="filtro aplicado (ano, idioma, tipo documental…); obrigatório ao "
+                        "menos um, repetível")
     p.add_argument("--justificar", default="",
                    help="motivo aceito para retorno declarado divergente do arquivo")
+    p = novo("busca", "obter", "recompõe o cache da execução a partir da coleção viva e dos "
+             "itens que a deduplicação moveu", "busca.execucao", "cmd_obter")
+    p.add_argument("base", metavar="BASE")
+    p.add_argument("expressao", metavar="EXPRESSAO")
+    p.add_argument("--execucao", help="id da execução, quando há mais de uma da expressão")
+    p = novo("busca", "deduplicar", "planeja a deduplicação das coleções de execução; sem "
+             "--gravar, nada é movido nem gravado", "busca.deduplicacao", "cmd_deduplicar")
+    p.add_argument("--gravar", action="store_true",
+                   help="move as duplicatas para a subcoleção `duplicatas` e grava as "
+                        "contagens")
     novo("busca", "derivar", "deriva as expressões não executadas, as contagens e a ordem "
          "de triagem", "busca.derivacao", "cmd_derivar")
 

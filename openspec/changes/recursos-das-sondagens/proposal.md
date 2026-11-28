@@ -28,6 +28,10 @@ diverge na alteração seguinte.
   Zotero) decide-se no design.
 - Revisar a skill `executar-sondagens-de-sintaxe` e as notas de sintaxe da fonte de cada
   base, eliminando o excesso.
+- **Isolamento**: o arquivo de sondagens e o registro das execuções não dependem um do outro.
+  A citação `BDn/sd<n>-<data>` resolve só no arquivo de sondagens, e a conferência das
+  sondagens não lê o registro das execuções. A forma desse registro, inclusive a recusa de
+  chave que não seja dele, é da change `fluxo-da-execucao-de-busca`.
 
 Fora do escopo: o registro das execuções (change 3), que fica dono de `data/execucoes.json`.
 Esta change não gera entrada no `data/historico.md`.
@@ -47,7 +51,8 @@ ordem em relação à change 3.
   `[[sintaxe]]`.
 - `gramatica-do-protocolo`: forma da fonte, se `[[sintaxe]]` mudar.
 - `geracao-dos-procedimentos`: o procedimento gerado passa a ler o resultado do arquivo novo.
-- `cobertura-por-base`: elemento não verificado remete à sondagem registrada no arquivo novo.
+- `cobertura-por-base`: a citação de sondagem resolve só no arquivo de sondagens (requisito
+  novo); a parte das execuções do requisito existente é da change `fluxo-da-execucao-de-busca`.
 
 ## Impact
 

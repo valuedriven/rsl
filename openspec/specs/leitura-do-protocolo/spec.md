@@ -666,7 +666,7 @@ repetido; base fora da tabela de bases, com outra grafia ou repetida; chave de
 - alinhamento sem nenhuma faceta marcada `Sim` em "Âncora obrigatória", enquanto o
   pesquisador não decide a regra; com o alinhamento vazio, só "alinhamento a informar";
 - item do Zotero sem resumo ou sem palavras-chave na cópia da coleção;
-- semente sem registro na OpenAlex.
+- semente sem registro na OpenAlex, quando o cache das respostas tem resultado da OpenAlex.
 
 #### Scenario: Alinhamento a informar
 - **WHEN** a semente SE3 não traz `alinhamento_facetas`
@@ -686,28 +686,9 @@ repetido; base fora da tabela de bases, com outra grafia ou repetida; chave de
 - **WHEN** o item do Zotero da semente SE5 não tem resumo na cópia da coleção
 - **THEN** a leitura aprova, e `projeto pendencias` relata SE5 com resumo ausente
 
-### Requirement: Semente retirada não deixa resto na evidência
-Semente retirada SHALL sair do arquivo de sementes e das saídas regeneradas. `dados
-conferir` MUST reprovar arquivo da subpasta `referencias/` de `[dados] evidencia` nomeado
-com um `SEn` que não está no arquivo de sementes, e arquivo das subpastas `openalex/` e
-`crossref/` — resposta ou marcador de 404 — cujo DOI não está no arquivo de sementes,
-nomeando o arquivo. As outras subpastas da evidência MUST
-NOT ser conferidas por essa regra.
-
-#### Scenario: Evidência de semente retirada
-- **WHEN** SE10 é retirada do arquivo e `SE10_crossref.json` continua em
-  `data/evidencia/referencias/`
-- **THEN** `dados conferir` reprova, nomeando `SE10_crossref.json`
-
-#### Scenario: Resposta da OpenAlex de semente retirada
-- **WHEN** a semente de DOI `10.5753/wetie.2023.236130` é retirada e a resposta da OpenAlex
-  desse DOI continua em `data/evidencia/openalex/`
-- **THEN** `dados conferir` reprova, nomeando o arquivo
-
-#### Scenario: Renumeração sem renomear evidência
-- **WHEN** SE15 é retirada e as seguintes são renumeradas
-- **THEN** nenhum arquivo de `data/evidencia/openalex/` precisa ser renomeado, e `dados
-  conferir` aprova
+#### Scenario: Sem cache das respostas
+- **WHEN** o cache das respostas da OpenAlex não existe
+- **THEN** a leitura aprova, e `projeto pendencias` não relata semente sem registro na OpenAlex
 
 ### Requirement: Autoteste prova a reprovação do esquema mínimo
 O autoteste SHALL injetar numa cópia do arquivo de sementes, a partir das sementes lidas,
@@ -726,8 +707,7 @@ intermediário.
 
 ### Requirement: Autoteste prova a reprovação da junção com o Zotero
 O autoteste SHALL injetar numa cópia da coleção o item de uma semente sem título, e retirar
-dela o item de outra semente, e exigir a reprovação em cada caso. SHALL também exigir que
-`dados conferir` reprove a evidência de semente inexistente.
+dela o item de outra semente, e exigir a reprovação em cada caso.
 
 #### Scenario: Item sem título
 - **WHEN** o autoteste esvazia o título do item de uma semente numa cópia da coleção

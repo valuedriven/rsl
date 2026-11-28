@@ -27,8 +27,8 @@ ESQUEMA = {
                 "divergencia_fidelidade"),
     "conferencia": ("dimensoes_criterio", "dimensao_recorte"),
     "busca": ("ano_recencia", "amostra_sensibilidade"),
-    "dados": ("registro", "validacao", "consulta_terminologica", "execucoes", "evidencia",
-              "zotero", "temporarios"),
+    "dados": ("registro", "sondagens", "validacao", "consulta_terminologica", "execucoes",
+              "evidencia", "zotero", "metadados", "restauracao", "temporarios"),
     "saidas": ("pasta", "registros", "contagens", "ordem_triagem", "fidelidade",
                "sensibilidade", "anatomia", "anatomia_consultas", "candidatos"),
     "documentos": ("procedimento", "procedimento_fonte", "flexoes", "sementes"),
@@ -130,13 +130,24 @@ def linha_ignorada(gitignore, nome, pasta=False):
                for l in gitignore.read_text(encoding="utf-8").splitlines())
 
 
+# Chaves de `[dados]` que têm de ficar dentro da pasta de `[dados] temporarios`, com o que
+# cada uma guarda, para a mensagem: caches regeneráveis a partir do Zotero e das fontes.
+DENTRO_DE_TEMPORARIOS = {
+    "execucoes": "o cache das exportações",
+    "zotero": "a cópia da coleção de sementes",
+    "metadados": "o cache das respostas da OpenAlex e do Crossref",
+    "restauracao": "os pontos de restauração",
+}
+
+
 def _temporarios(dado, nome, gitignore):
-    """A pasta de temporários fica fora do controle de versão, e o cache das exportações
-    dentro dela: impedido na carga, e não detectado depois de gravado em `data/`. A exigência
-    do `.gitignore` só vale para pasta dentro da raiz: fora dela, a pasta não entra no controle
-    de versão, e o `.gitignore` da raiz não a alcança."""
-    temporarios, execucoes = dado["dados"]["temporarios"], dado["dados"]["execucoes"]
-    for chave, valor in (("temporarios", temporarios), ("execucoes", execucoes)):
+    """A pasta de temporários fica fora do controle de versão, e os caches
+    (`DENTRO_DE_TEMPORARIOS`) dentro dela: impedido na carga, e não detectado depois de
+    gravado em `data/`. A exigência do `.gitignore` só vale para pasta dentro da raiz: fora
+    dela, a pasta não entra no controle de versão, e o `.gitignore` da raiz não a alcança."""
+    temporarios = dado["dados"]["temporarios"]
+    for chave in ("temporarios", *DENTRO_DE_TEMPORARIOS):
+        valor = dado["dados"][chave]
         if not isinstance(valor, str) or not valor.strip():
             raise ConfiguracaoInvalida(f"{nome}: `[dados] {chave}` vazia ou de outro tipo")
     pasta = (RAIZ / temporarios).resolve()
@@ -149,11 +160,12 @@ def _temporarios(dado, nome, gitignore):
             f"{nome}: a pasta de `[dados] temporarios` ({temporarios!r}) não está listada no "
             f"{pathlib.Path(gitignore).name} da raiz: o cache iria ao controle de versão. "
             f"Acrescentar `{relativa.as_posix()}/` ao .gitignore")
-    if not (RAIZ / execucoes).resolve().is_relative_to(pasta):
-        raise ConfiguracaoInvalida(
-            f"{nome}: `[dados] execucoes` ({execucoes!r}) fora de `[dados] temporarios` "
-            f"({temporarios!r}): o cache das exportações não se grava fora da pasta de "
-            f"temporários")
+    for chave, conteudo in DENTRO_DE_TEMPORARIOS.items():
+        valor = dado["dados"][chave]
+        if not (RAIZ / valor).resolve().is_relative_to(pasta):
+            raise ConfiguracaoInvalida(
+                f"{nome}: `[dados] {chave}` ({valor!r}) fora de `[dados] temporarios` "
+                f"({temporarios!r}): {conteudo} não se grava fora da pasta de temporários")
 
 
 def valida(dado, nome=NOME, gitignore=None):

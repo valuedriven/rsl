@@ -493,15 +493,16 @@ def _fragmento(fonte, nome):
     return [texto, ""] if texto else []
 
 
-def _resultados(registro, bd, sd):
-    if not registro:
-        return []
-    base = (registro.get("bases") or {}).get(bd) or {}
-    return [r for r in base.get("sondagens") or [] if isinstance(r, dict)
-            and r.get("sondagem") == sd]
+def _resultado(sondagens, bd, sd):
+    """A entrada única do resultado da sondagem `sd` da base `bd`, ou None."""
+    if not sondagens:
+        return None
+    base = (sondagens.get("bases") or {}).get(bd) or {}
+    return next((r for r in base.get("sondagens") or [] if isinstance(r, dict)
+                 and r.get("sondagem") == sd), None)
 
 
-def roteiro(fonte, comp, registro=None):
+def roteiro(fonte, comp, resultados=None):
     """Linhas da subseção de sondagens, na ordem de `depende_de` e do id. O texto de cada
     consulta vem da composição: o literal, ou a consulta da expressão referida, com a origem
     e o número de caracteres na linha que precede o bloco."""
@@ -532,15 +533,15 @@ def roteiro(fonte, comp, registro=None):
                        G.SITUACAO_TEXTO[l["estado"]].strip("*"))
                       for k, l in enumerate(s["leituras"], 1)], centro=(0,)) + [""]
         L += ["**Evidência a registrar.**", ""] + [f"- {x}" for x in s["evidencia"]] + [""]
-        feitos = _resultados(registro, fonte["bd"], sd)
+        feitos = _resultado(resultados, fonte["bd"], sd)
         if feitos:
             L += ["**Resultados registrados.**", ""] + [
-                f"- ({fonte['bd']}/{r.get('id')}) {r.get('data_hora')}: leitura "
-                f"{(r.get('leitura') or {}).get('numero')}" for r in feitos] + [""]
+                f"- ({fonte['bd']}/{feitos.get('id')}) {feitos.get('data_hora')}: leitura "
+                f"{feitos.get('leitura')}"] + [""]
     return L
 
 
-def texto_procedimento(ctx, d, fonte, comp, registro=None):
+def texto_procedimento(ctx, d, fonte, comp, resultados=None):
     """O procedimento inteiro, como texto."""
     E, T, dado = G.ESQUELETO, G.TEXTO_FIXO, fonte["dado"]
     sigla, executada, sonda = fonte["sigla"], d["executada"], d["sonda"]
@@ -553,7 +554,7 @@ def texto_procedimento(ctx, d, fonte, comp, registro=None):
                                     s.get("fonte") or "—", _sondagem_celula(s))
                                    for s in dado["sintaxe"]]) + [""]
     L += _fragmento(fonte, "notas_sintaxe.md")
-    L += roteiro(fonte, comp, registro)
+    L += roteiro(fonte, comp, resultados)
     L += [E["separador"], ""]
 
     # §2
@@ -676,17 +677,17 @@ def composicao_da_base(ctx, d, sigla, flexao=True):
     return fonte, comp
 
 
-def gera_base(ctx, d, sigla, flexao=True, registro=None):
+def gera_base(ctx, d, sigla, flexao=True, resultados=None):
     """(fonte, composição, texto) da base; ProtocoloInvalido ou Reprovado sobem."""
     fonte, comp = composicao_da_base(ctx, d, sigla, flexao=flexao)
-    return fonte, comp, texto_procedimento(ctx, d, fonte, comp, registro)
+    return fonte, comp, texto_procedimento(ctx, d, fonte, comp, resultados)
 
 
-def registro_de_execucao(ctx):
-    """O registro de execução (`[dados] registro`) lido, ou None se ausente ou ilegível: os
-    resultados de sondagem que o roteiro traz."""
+def sondagens_registradas(ctx):
+    """O arquivo de sondagens (`[dados] sondagens`) lido, ou None se ausente ou ilegível: os
+    resultados que o roteiro traz."""
     import json                                                     # noqa: PLC0415
-    caminho = ctx.config.caminho("dados.registro")
+    caminho = ctx.config.caminho("dados.sondagens")
     try:
         return json.loads(caminho.read_text(encoding="utf-8")) if caminho.exists() else None
     except (OSError, ValueError):
@@ -741,10 +742,11 @@ def problemas_igualdade(ctx, d):
     """[(sigla, texto)] do procedimento gravado que difere da geração ou não existe. A base
     cuja fonte não se lê não entra aqui: já reprova pela leitura."""
     saida = []
+    resultados = sondagens_registradas(ctx)
     for b in d["bases"]:
         sigla = b["sigla"]
         try:
-            _, _, novo = gera_base(ctx, d, sigla, registro=registro_de_execucao(ctx))
+            _, _, novo = gera_base(ctx, d, sigla, resultados=resultados)
         except (ProtocoloInvalido, Reprovado):
             continue
         atual = ctx.procedimento(sigla, b["procedimento"])
@@ -784,12 +786,12 @@ def gera(ctx, siglas=None, gravar=False, saida=print):
     todas = [b["sigla"] for b in d["bases"]]
     siglas = siglas or todas
     codigo = Saida.OK
-    registro = registro_de_execucao(ctx)
+    resultados = sondagens_registradas(ctx)
     for sigla in siglas:
         b = next(x for x in d["bases"] if x["sigla"] == sigla)
         saida(f"== {sigla} ({b['procedimento']})")
         try:
-            fonte, comp, novo = gera_base(ctx, d, sigla, registro=registro)
+            fonte, comp, novo = gera_base(ctx, d, sigla, resultados=resultados)
         except (ProtocoloInvalido, Reprovado) as e:
             saida(f"  {e}")
             saida("  Nada foi gravado para esta base.")
@@ -809,7 +811,7 @@ def gera(ctx, siglas=None, gravar=False, saida=print):
             codigo = mais_grave(codigo, Saida.REPROVADO)
             continue
         # Relê as fontes imediatamente antes de gravar: fonte que mudou recusa a gravação.
-        _, _, de_novo = gera_base(releitura(ctx), d, sigla, registro=registro)
+        _, _, de_novo = gera_base(releitura(ctx), d, sigla, resultados=resultados)
         if de_novo != novo:
             saida("  Gravação recusada: a fonte mudou durante a execução. Nada foi gravado.")
             codigo = Saida.REPROVADO

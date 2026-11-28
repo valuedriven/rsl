@@ -81,11 +81,18 @@ O que vem depois não é desta skill:
 
 ## Registrar
 
-Contagens, data, base, edição da base, texto submetido e capturas vão para
-`data/registro_execucao.json`, na base correspondente. Troca de vínculo institucional vai
-para as **contagens da busca**, por poder alterar o que a base entrega. Os procedimentos de busca de `docs/` são
-operacionais: carregam a sintaxe verificada, as strings, as expressões, a forma de execução
-e as variantes vigentes — sem registro, estado, histórico nem justificativa de decisão.
+Contagens, data, base, edição da base, texto efetivamente submetido, filtros e exportação vão
+para `data/execucoes.json`, na base e na execução correspondentes. O comando
+`busca registrar` confere o retorno declarado contra o arquivo, importa os registros para a
+coleção da execução no Zotero e grava o cache da exportação original em `[dados] execucoes`.
+`--retorno` e ao menos um `--filtro CHAVE=VALOR` são obrigatórios; `--texto` registra o texto
+submetido quando difere do vigente na fonte da base. Se o cache se perder, `busca obter`
+recompõe a partir da coleção e dos itens movidos pela deduplicação.
+
+Troca de vínculo institucional vai para as **contagens da busca**, por poder alterar o que a
+base entrega. Os procedimentos de busca de `docs/` são operacionais: carregam a sintaxe
+verificada, as strings, as expressões, a forma de execução e as variantes vigentes — sem
+registro, estado, histórico nem justificativa de decisão.
 
 Medida nova que entre em documento é **calculada a partir dos dados**, nunca transcrita da
 conversa — ver `AGENTS.md` §7. Retenção de proximidade medida em par mínimo é **limite inferior**:

@@ -1,8 +1,9 @@
 """Registro do resultado de uma sondagem do roteiro de uma base.
 
-`sondagens registrar <sigla> <SDn>` acrescenta o resultado a `bases.BDn.sondagens[]` do
-registro de execução, de forma atômica, e exibe a citação `BDn/<id>` e, por elemento da
-sondagem, a situação e a citação a aplicar na fonte. NÃO altera a fonte: a fonte se edita
+`sondagens registrar <sigla> <SDn>` grava o resultado em `bases.BDn.sondagens[]` do arquivo
+de sondagens (`[dados] sondagens`), de forma atômica, com no máximo uma entrada por base e
+sondagem: a sondagem refeita substitui a anterior. Exibe a citação `BDn/<id>` e, por elemento
+da sondagem, a situação e a citação a aplicar na fonte. NÃO altera a fonte: a fonte se edita
 pelo agente ou pelo pesquisador (a biblioteca padrão não escreve TOML preservando
 comentários).
 
@@ -83,34 +84,35 @@ def registra(ctx, sigla, sd, retornos, leitura, data_hora, evidencias, submetido
             raise Uso(f"--submetido {k}: {sd} tem as consultas 1 a {len(textos)}")
         textos[idx - 1] = texto
 
-    caminho = pathlib.Path(caminho) if caminho else ctx.config.caminho("dados.registro")
+    caminho = pathlib.Path(caminho) if caminho else ctx.config.caminho("dados.sondagens")
     if caminho.exists():
         try:
-            registro = json.loads(caminho.read_text(encoding="utf-8"))
+            arquivo = json.loads(caminho.read_text(encoding="utf-8"))
         except json.JSONDecodeError as e:
             raise DadosInvalidos(f"{relativo(caminho)} ilegível: {e}") from None
+        if not isinstance(arquivo, dict):
+            raise DadosInvalidos(f"{relativo(caminho)} não é um objeto")
     else:
-        # Registro novo: com todas as bases do protocolo, para que `dados conferir` e
-        # `busca registrar` o aceitem nas demais bases.
-        registro = {"bases": {x["id"]: {"base": x["nome"], "execucoes": []}
-                              for x in d["bases"]}}
-    base = registro.setdefault("bases", {}).setdefault(b["id"], {"base": b["nome"],
-                                                                 "execucoes": []})
+        # Arquivo novo: só a base registrada; base ausente é base sem resultado.
+        arquivo = {"bases": {}}
+    base = arquivo.setdefault("bases", {}).setdefault(
+        b["id"], {"base": b["nome"], "sondagens": []})
     lista = base.setdefault("sondagens", [])
-    raiz = f"{sd.lower()}-{quando.date().isoformat()}"
-    existentes = {r.get("id") for r in lista if isinstance(r, dict)}
-    rid, n = raiz, 2
-    while rid in existentes:
-        rid, n = f"{raiz}-{n}", n + 1
+    if not isinstance(lista, list):
+        raise DadosInvalidos(f"{relativo(caminho)}: `bases.{b['id']}.sondagens` não é lista")
+    # Uma entrada por base e sondagem: a refeita substitui a anterior. Mesma data mantém o
+    # id; data nova troca o id.
+    lista[:] = [r for r in lista
+                if not (isinstance(r, dict) and r.get("sondagem") == sd)]
+    rid = f"{sd.lower()}-{quando.date().isoformat()}"
     escolhida = s["leituras"][leitura - 1]
     lista.append({
         "id": rid, "sondagem": sd, "data_hora": quando.isoformat(timespec="minutes"),
         "consultas": [{"texto": t, "retorno": r} for t, r in zip(textos, retornos)],
-        "leitura": {"numero": leitura, "resultado": escolhida["resultado"],
-                    "estado": escolhida["estado"]},
+        "leitura": leitura,
         "evidencia": caminhos, "observacao": observacao,
     })
-    os_texto = json.dumps(registro, ensure_ascii=False, indent=2) + "\n"
+    os_texto = json.dumps(arquivo, ensure_ascii=False, indent=2) + "\n"
     caminho.parent.mkdir(parents=True, exist_ok=True)
     grava_atomico(caminho, os_texto)
     citacao = f"{b['id']}/{rid}"

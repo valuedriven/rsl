@@ -123,7 +123,7 @@ nota = "a consulta de EB4, com 2.655 caracteres, é aceita; o máximo não foi m
 elemento = "Lematização do plural entre `\"\"`, em inglês"
 categoria = "lematizacao"
 situacao = "medicao"
-citacao = "BD2/sd3-2026-11-25-2"
+citacao = "BD2/sd3-2026-11-25"
 sondagem = "SD3"
 nota = "as aspas casam singular e plural; medido só em `\"conceptual model\"`"
 
@@ -131,16 +131,16 @@ nota = "as aspas casam singular e plural; medido só em `\"conceptual model\"`"
 elemento = "Lematização do plural entre `\"\"`, em português"
 categoria = "lematizacao"
 situacao = "medicao"
-citacao = "BD2/sd3-2026-11-25-2"
-sondagem = "SD3"
+citacao = "BD2/sd11-2026-11-25"
+sondagem = "SD11"
 nota = "as aspas não casam o plural; plural explícito necessário; medido só em `\"modelo conceitual\"`"
 
 [[sintaxe]]
 elemento = "Lematização do plural entre `\"\"`, em espanhol"
 categoria = "lematizacao"
 situacao = "medicao"
-citacao = "BD2/sd3-2026-11-25-2"
-sondagem = "SD3"
+citacao = "BD2/sd12-2026-11-25"
+sondagem = "SD12"
 nota = "as aspas não casam o plural; plural explícito necessário; medido só em `\"modelo conceptual\"`"
 
 [[sintaxe]]
@@ -386,10 +386,10 @@ estado = "nao_verificado"
 
 [[sondagens]]
 id = "SD3"
-elementos = ["Lematização do plural entre `\"\"`, em inglês", "Lematização do plural entre `\"\"`, em português", "Lematização do plural entre `\"\"`, em espanhol"]
-objetivo = "saber se a frase aproximada entre aspas casa o plural da locução sem que a consulta o traga, em inglês, português e espanhol"
+elementos = ["Lematização do plural entre `\"\"`, em inglês"]
+objetivo = "saber se a frase aproximada entre aspas casa o plural da locução em inglês sem que a consulta o traga"
 pre_requisitos = ["busca avançada da Scopus aberta no navegador do pesquisador"]
-passos = ["submeter cada consulta, uma por vez, na mesma sessão, e anotar o retorno e a mensagem, se houver", "comparar cada teste com o controle do mesmo idioma, imediatamente acima dele"]
+passos = ["submeter as duas consultas, uma por vez, na mesma sessão, e anotar o retorno e a mensagem, se houver", "comparar o teste com o controle"]
 observar = ["retorno exibido de cada consulta", "mensagem de erro, se houver"]
 evidencia = ["captura da tela de cada consulta, com a consulta e o retorno visíveis"]
 
@@ -404,41 +404,19 @@ texto = "TITLE-ABS-KEY(\"conceptual models\")"
 onde = "busca avançada"
 muda = "o plural inglês entre aspas"
 
-[[sondagens.consultas]]
-papel = "controle"
-texto = "TITLE-ABS-KEY(\"modelo conceitual\")"
-onde = "busca avançada"
-
-[[sondagens.consultas]]
-papel = "teste"
-texto = "TITLE-ABS-KEY(\"modelos conceituais\")"
-onde = "busca avançada"
-muda = "o plural português entre aspas"
-
-[[sondagens.consultas]]
-papel = "controle"
-texto = "TITLE-ABS-KEY(\"modelo conceptual\")"
-onde = "busca avançada"
-
-[[sondagens.consultas]]
-papel = "teste"
-texto = "TITLE-ABS-KEY(\"modelos conceptuales\")"
-onde = "busca avançada"
-muda = "o plural espanhol entre aspas"
-
 [[sondagens.leituras]]
-resultado = "nos três idiomas, teste = controle > 0, sem mensagem"
-conclusao = "as aspas casam singular e plural da locução em inglês, português e espanhol"
+resultado = "teste = controle > 0, sem mensagem"
+conclusao = "as aspas casam singular e plural da locução em inglês"
 estado = "medicao"
 
 [[sondagens.leituras]]
-resultado = "nos três idiomas, 0 < teste ≠ controle, sem mensagem"
-conclusao = "as aspas não casam o plural em nenhum dos três idiomas; o plural explícito é necessário"
+resultado = "0 < teste ≠ controle, sem mensagem"
+conclusao = "as aspas não casam o plural em inglês; o plural explícito é necessário"
 estado = "medicao"
 
 [[sondagens.leituras]]
-resultado = "teste = controle num idioma e ≠ noutro, algum retorno = 0, ou mensagem de erro"
-conclusao = "inconclusiva para o elemento como um todo; levar ao pesquisador, que decide se o elemento se divide por idioma"
+resultado = "algum retorno = 0, ou mensagem de erro"
+conclusao = "inconclusiva; o elemento continua não verificado"
 estado = "nao_verificado"
 
 [[sondagens]]
@@ -673,4 +651,74 @@ estado = "nao_verificado"
 [[sondagens.leituras]]
 resultado = "retornos fora das relações da primeira leitura, ou controle = 0"
 conclusao = "inconclusiva: levar ao pesquisador"
+estado = "nao_verificado"
+
+[[sondagens]]
+id = "SD11"
+elementos = ["Lematização do plural entre `\"\"`, em português"]
+objetivo = "saber se a frase aproximada entre aspas casa o plural da locução em português sem que a consulta o traga"
+pre_requisitos = ["busca avançada da Scopus aberta no navegador do pesquisador"]
+passos = ["submeter as duas consultas, uma por vez, na mesma sessão, e anotar o retorno e a mensagem, se houver", "comparar o teste com o controle"]
+observar = ["retorno exibido de cada consulta", "mensagem de erro, se houver"]
+evidencia = ["captura da tela de cada consulta, com a consulta e o retorno visíveis"]
+
+[[sondagens.consultas]]
+papel = "controle"
+texto = "TITLE-ABS-KEY(\"modelo conceitual\")"
+onde = "busca avançada"
+
+[[sondagens.consultas]]
+papel = "teste"
+texto = "TITLE-ABS-KEY(\"modelos conceituais\")"
+onde = "busca avançada"
+muda = "o plural português entre aspas"
+
+[[sondagens.leituras]]
+resultado = "teste = controle > 0, sem mensagem"
+conclusao = "as aspas casam singular e plural da locução em português"
+estado = "medicao"
+
+[[sondagens.leituras]]
+resultado = "0 < teste ≠ controle, sem mensagem"
+conclusao = "as aspas não casam o plural em português; o plural explícito é necessário"
+estado = "medicao"
+
+[[sondagens.leituras]]
+resultado = "algum retorno = 0, ou mensagem de erro"
+conclusao = "inconclusiva; o elemento continua não verificado"
+estado = "nao_verificado"
+
+[[sondagens]]
+id = "SD12"
+elementos = ["Lematização do plural entre `\"\"`, em espanhol"]
+objetivo = "saber se a frase aproximada entre aspas casa o plural da locução em espanhol sem que a consulta o traga"
+pre_requisitos = ["busca avançada da Scopus aberta no navegador do pesquisador"]
+passos = ["submeter as duas consultas, uma por vez, na mesma sessão, e anotar o retorno e a mensagem, se houver", "comparar o teste com o controle"]
+observar = ["retorno exibido de cada consulta", "mensagem de erro, se houver"]
+evidencia = ["captura da tela de cada consulta, com a consulta e o retorno visíveis"]
+
+[[sondagens.consultas]]
+papel = "controle"
+texto = "TITLE-ABS-KEY(\"modelo conceptual\")"
+onde = "busca avançada"
+
+[[sondagens.consultas]]
+papel = "teste"
+texto = "TITLE-ABS-KEY(\"modelos conceptuales\")"
+onde = "busca avançada"
+muda = "o plural espanhol entre aspas"
+
+[[sondagens.leituras]]
+resultado = "teste = controle > 0, sem mensagem"
+conclusao = "as aspas casam singular e plural da locução em espanhol"
+estado = "medicao"
+
+[[sondagens.leituras]]
+resultado = "0 < teste ≠ controle, sem mensagem"
+conclusao = "as aspas não casam o plural em espanhol; o plural explícito é necessário"
+estado = "medicao"
+
+[[sondagens.leituras]]
+resultado = "algum retorno = 0, ou mensagem de erro"
+conclusao = "inconclusiva; o elemento continua não verificado"
 estado = "nao_verificado"

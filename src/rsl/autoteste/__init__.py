@@ -20,7 +20,10 @@ Sem os arquivos alimentados, os casos que dependem deles não rodam: o resultado
 nunca OK.
 """
 
+import pathlib
+
 from ..coerencia import conferir
+from ..config import DENTRO_DE_TEMPORARIOS
 from ..erros import ErroRSL
 from ..saida import Saida
 
@@ -93,6 +96,19 @@ class Grupo:
             self.ok(f"reprovou ({cod.name}): {nome} — {achados[0][:88] if achados else ''}")
 
 
+def temporarios_em(dado, pasta, **nomes):
+    """Aponta, na configuração `dado` (já copiada), a pasta de `[dados] temporarios` e cada
+    cache que tem de ficar dentro dela para `pasta`, mantendo o nome atual de cada um, ou o
+    nome dado em `nomes` (chave → nome). Devolve `dado`. A configuração reprova cache fora
+    da pasta de temporários: o caso que grava num diretório temporário move a pasta inteira."""
+    pasta = pathlib.Path(pasta)
+    dado["dados"]["temporarios"] = str(pasta)
+    for chave in DENTRO_DE_TEMPORARIOS:
+        nome = nomes.get(chave, pathlib.Path(dado["dados"][chave]).name)
+        dado["dados"][chave] = str(pasta / nome)
+    return dado
+
+
 def resultado(funcao):
     """(código, mensagens) de uma conferência ou leitura: o Resultado devolvido, ou a
     exceção tipada levantada."""
@@ -146,6 +162,7 @@ def grupos():
         ("exportação do cache, sem consultar o Zotero", busca.exportacao_do_cache),
         ("leitura RIS do original e da reexportação do Zotero", busca.leitor_ris),
         ("identificador da execução", busca.identificador),
+        ("registro, importação e deduplicação", busca.registro_e_dedup),
         ("gramática do protocolo", gramatica.casos),
         ("catálogo de apoio", catalogo.casos),
         ("nomes antigos recusados", nomes_antigos.casos),

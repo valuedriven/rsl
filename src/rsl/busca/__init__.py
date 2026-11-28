@@ -23,17 +23,18 @@ O que este pacote NÃO faz: não exclui registro algum, não decide inclusão e 
 o teste de fidelidade. As contagens que produz são DERIVADAS e devem ser declaradas como tal
 nas contagens da busca e no relatório.
 
-Entradas (caminhos do config.toml): o protocolo; o registro de execuções (`[dados]
-registro`), escrito por `busca registrar`; o arquivo de sementes (`[documentos]
-sementes`); a cópia da coleção do Zotero (`[dados] zotero`); o arquivo de cada execução
-registrada, intacto, onde estiver.
+Entradas (caminhos do config.toml): o protocolo; o registro das execuções (`[dados]
+registro`), escrito por `busca registrar`; o cache da exportação de cada execução
+(`[dados] execucoes`); o arquivo de sementes (`[documentos] sementes`); a cópia da coleção
+do Zotero (`[dados] zotero`).
 
 Saídas (`[saidas]` do config.toml): registros, contagens da busca, ordem de triagem,
 fidelidade por expressão e sensibilidade por base.
 
-Deduplicação: registro com o mesmo DOI — ou, na falta dele, o mesmo título normalizado — é
-marcado em `duplicata_de` com o identificador da primeira ocorrência. Nada é apagado; as
-contagens usam os registros únicos e o número bruto sai ao lado.
+Deduplicação: `busca deduplicar` move as repetições das coleções de execução para a
+subcoleção `duplicatas` do Zotero, por DOI ou título normalizado, e grava a contagem em
+`duplicatas_removidas`. As análises continuam marcando `duplicata_de` na primeira ocorrência
+do corpus; nada é apagado do acervo.
 """
 
 import datetime

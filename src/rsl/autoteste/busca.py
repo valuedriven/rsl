@@ -9,10 +9,15 @@ import io
 import json
 import pathlib
 import re
+import shutil
 import tempfile
+import urllib.parse
 
 from .. import gramatica as G
+from .. import zotero as Z
 from ..busca import Busca
+from ..busca import deduplicacao as D
+from ..busca import execucao as E
 from ..busca.aderencia import (VIA_AMBOS, VIA_DOI, avalia_aderencia, casa_sementes,
                                casa_titulo, chave_titulo, recupera_sementes,
                                registros_unicos, wilson)
@@ -21,18 +26,20 @@ from ..busca.composicao import grupos_em_facetas, prova_da_composicao, satisfaz_
 from ..busca.derivacao import (carrega_facetas, derivar, facetas_atingidas, padrao,
                                texto_do, vocabulario_da_base)
 from ..busca.fidelidade import fidelidade
-from ..busca.leitores import SEPARADOR_VALORES, TIPOS_RIS, le_ris, le_wos_txt
+from ..busca.leitores import SEPARADOR_VALORES, TIPOS_RIS, le_ris, le_wos_txt, ris_de
 from ..busca.registro import OBTER_DO_ZOTERO, chave_dedup, identificador_execucao
 from ..busca.sensibilidade import sensibilidade
 from ..busca.simulacao import analisa, valida_termos
 from ..busca.simulacao import candidatos as candidatos_da_amostra
 from ..config import Configuracao
-from ..erros import ErroRSL
+from ..dados import problemas_registro
+from ..erros import ErroRSL, FonteExterna, Uso
 from ..flexao import formas_de_numero
 from ..leitura import papeis
 from ..markdown import normaliza
 from ..saida import Saida
 from ..procedimentos import composicao_da_base, idiomas_do_termo
+from . import temporarios_em
 from .fontes import com_fonte, fonte_de
 
 
@@ -1027,14 +1034,19 @@ def exportacao_do_cache(ctx, g):
                               for x in b.d["bases"]}}
         registro["bases"][bd]["execucoes"] = [
             {"id": "EX1", "expressao": b.executada, "identificador": ids["EX1"],
-             "registros_lidos": len(executados), "status": "valida"},
+             "texto": "T", "filtros": {"ano": str(b.ano_min)}, "data_hora": "2026-01-01T00:00",
+             "retorno": len(executados), "registros_lidos": len(executados),
+             "colecao_zotero": "COL1", "duplicatas_removidas": 0, "duplicatas": [],
+             "status": "valida"},
             {"id": "EX2", "expressao": b.sonda, "identificador": ids["EX2"],
-             "registros_lidos": len(executados), "status": "valida"}]
+             "texto": "T", "filtros": {"ano": str(b.ano_min)}, "data_hora": "2026-01-01T00:00",
+             "retorno": len(executados), "registros_lidos": len(executados),
+             "colecao_zotero": "COL2", "duplicatas_removidas": 0, "duplicatas": [],
+             "status": "valida"}]
         (pasta / "registro.json").write_text(json.dumps(registro), encoding="utf-8")
         dado = copy.deepcopy(ctx.config.dado)
-        dado["dados"].update(registro=str(pasta / "registro.json"),
-                             temporarios=str(pasta / "tmp"),
-                             execucoes=str(pasta / "tmp" / "execucoes"))
+        dado["dados"]["registro"] = str(pasta / "registro.json")
+        temporarios_em(dado, pasta / "tmp")
         dado["saidas"]["pasta"] = str(pasta / "saidas")
         cfg = Configuracao(dado, ctx.config.arquivo)
         cx = ctx.com_config(cfg)
@@ -1124,3 +1136,199 @@ def identificador(ctx, g):
                                    regs + regs[:1]) != base)
     g.testa("identificador muda com a mesma lista em outra data e hora",
             identificador_execucao("wos", "EB4", "2026-11-26T20:54:46-03:00", regs) != base)
+
+
+class _FakeZotero:
+    """Coleções e itens em memória, com os mesmos caminhos e respostas que o cliente lê."""
+
+    via, chave = "web", None
+
+    def __init__(self):
+        self.cols = {"BUSCAS": ("buscas", None)}
+        self.itens, self.n = {}, 0
+        self.pedidos = []
+
+    def rotulo(self, metodo, caminho):
+        return f"{metodo} {caminho}"
+
+    def _recusa(self, metodo, condicao, rotulo, extra=""):
+        return FonteExterna(f"{condicao} em {rotulo}{extra}")
+
+    def pedido(self, metodo, caminho, corpo=None, cabecalhos=None):
+        p = urllib.parse.urlparse(caminho)
+        q = urllib.parse.parse_qs(p.query)
+        path = p.path.strip("/")
+        if path.startswith("groups/"):
+            path = "/".join(path.split("/")[2:])
+        self.pedidos.append((metodo, path, corpo))
+        if metodo == "GET" and path == "collections/top":
+            fs = [{"key": k, "data": {"key": k, "name": n, "parentCollection": m}}
+                  for k, (n, m) in self.cols.items() if m is None]
+            return 200, {"total-results": str(len(fs)),
+                         "last-modified-version": "1"}, json.dumps(fs)
+        if metodo == "GET" and path.startswith("collections/") \
+                and path.endswith("/collections"):
+            mae = path.split("/")[1]
+            fs = [{"key": k, "data": {"key": k, "name": n, "parentCollection": mae}}
+                  for k, (n, m) in self.cols.items() if m == mae]
+            return 200, {"total-results": str(len(fs)),
+                         "last-modified-version": "1"}, json.dumps(fs)
+        if metodo == "POST" and path == "collections":
+            k = f"C{len(self.cols)}"
+            self.cols[k] = (corpo[0]["name"], corpo[0].get("parentCollection"))
+            return 200, {}, json.dumps({"successful": {"0": {"key": k}},
+                                        "success": {"0": k}, "failed": {}})
+        if metodo == "GET" and path.startswith("collections/") \
+                and path.endswith("/items/top"):
+            col = path.split("/")[1]
+            its = [i for i in self.itens.values()
+                   if col in i["data"].get("collections", [])]
+            if q.get("format", ["json"])[0] == "ris":
+                return 200, {"total-results": str(len(its))}, ris_de(
+                    [self._reg(i["data"]) for i in its])
+            return 200, {"total-results": str(len(its)),
+                         "last-modified-version": "1"}, json.dumps(its)
+        if metodo == "GET" and path.startswith("items/"):
+            i = self.itens[path.split("/")[1]]
+            return 200, {"total-results": "1"}, ris_de([self._reg(i["data"])])
+        if metodo == "POST" and path == "items":
+            item = copy.deepcopy(corpo[0])
+            k = f"I{self.n:04d}"
+            self.n += 1
+            self.itens[k] = {"key": k, "version": 1, "data": item,
+                             "meta": {"parsedDate": (item.get("date") or "2020") + "-01-01"}}
+            return 200, {}, json.dumps({"successful": {"0": {"key": k}},
+                                        "success": {"0": k}, "failed": {}})
+        if metodo == "PATCH" and path.startswith("items/"):
+            k = path.split("/")[1]
+            self.itens[k]["data"]["collections"] = corpo["collections"]
+            self.itens[k]["version"] += 1
+            return 204, {}, ""
+        raise AssertionError(f"pedido não tratado: {metodo} {caminho}")
+
+    @staticmethod
+    def _reg(dado):
+        return {"titulo": dado.get("title", ""), "doi": dado.get("DOI", ""),
+                "ano": dado.get("date", ""), "tipo": "JOUR",
+                "autores": ", ".join(c.get("lastName", "") for c in dado.get("creators", [])),
+                "fonte": dado.get("publicationTitle", ""),
+                "idioma": dado.get("language", "")}
+
+
+def registro_e_dedup(ctx, g):
+    """Registro novo, importação, cache e deduplicação, com cliente simulado.
+
+    O caso exige o comportamento observável de cada etapa: campos do registro, cache com os
+    registros originais, ensaio seco sem escrita, movimento de uma duplicata, contagem e
+    recomposição do cache. Prova também que a falta de filtro é USO antes de qualquer pedido.
+    """
+    b, sigla, motivos = _base_que_compoe(ctx)
+    if sigla is None:
+        g.nao_executa("nenhuma base com composição legível — " + "; ".join(motivos),
+                      quantos=7)
+        return
+    registros = [(f"Estudo sintético {k}", 2020 + k, doi)
+                 for k, doi in enumerate(("10.0000/autoteste.dedup.1",
+                                          "10.0000/autoteste.dedup.1",
+                                          "10.0000/autoteste.dedup.3"))]
+    with tempfile.TemporaryDirectory() as tmp:
+        pasta = pathlib.Path(tmp)
+        arquivo = pasta / "execucao.ris"
+        arquivo.write_text("".join(
+            f"TY  - JOUR\nTI  - {t}\nAB  - Resumo sintético\nKW  - ontology\n"
+            f"PY  - {ano}\nDO  - {doi}\nAU  - Silva, Ana\nJO  - Revista sintética\n"
+            f"LA  - por\nER  - \n\n" for t, ano, doi in registros), encoding="utf-8")
+        dado = copy.deepcopy(ctx.config.dado)
+        temporarios_em(dado, pasta / "tmp")
+        (pasta / "tmp").mkdir(parents=True, exist_ok=True)
+        shutil.copy(ctx.config.caminho("dados.zotero"),
+                    pasta / "tmp" / pathlib.Path(dado["dados"]["zotero"]).name)
+        dado["dados"]["registro"] = str(pasta / "execucoes.json")
+        dado["dados"]["sondagens"] = str(pasta / "sondagens.json")
+        dado["saidas"]["pasta"] = str(pasta / "saidas")
+        cx = ctx.com_config(Configuracao(dado, ctx.config.arquivo))
+        b = Busca(cx)
+        fake = _FakeZotero()
+        cod, _, erro = _roda_analise(lambda: E.registrar(
+            b, sigla, b.executada, arquivo, len(registros),
+            data_hora="2026-01-01T10:00:00-03:00", filtros={"ano": "2020-2026"},
+            cliente=fake))
+        doc = json.loads((pasta / "execucoes.json").read_text(encoding="utf-8")) \
+            if (pasta / "execucoes.json").exists() else {}
+        ex = (doc.get("bases", {}).get(b.bd_de[sigla], {}).get("execucoes") or [{}])[0]
+        g.testa("registro: execução com identificador, filtros, texto e coleção",
+                cod == Saida.OK and ex.get("identificador") and ex.get("filtros")
+                and ex.get("texto") and ex.get("colecao_zotero")
+                and ex.get("registros_lidos") == len(registros), f"{cod.name} {erro[:100]}")
+        cache = cx.config.caminho("dados.execucoes") / sigla / f"{ex.get('identificador')}.ris"
+        g.testa("registro: cache com os registros originais",
+                cache.exists() and sum(1 for x in cache.read_text(encoding="utf-8")
+                                       .splitlines() if x.startswith("ER  -")) == len(registros),
+                str(cache))
+        g.testa("importação: a coleção tem um item por registro",
+                len(fake.itens) == len(registros), str(len(fake.itens)))
+        item = next(iter(fake.itens.values()))["data"]
+        g.testa("importação: título, DOI, ano, autores, etiquetas, idioma e tipo no item",
+                item.get("title") and item.get("DOI") and item.get("date")
+                and item.get("creators") and item.get("tags") and item.get("language")
+                and item.get("itemType") == "journalArticle", str(item)[:160])
+        todos = [x["id"] for x in b.d["bases"]]
+        g.testa("registro novo: `dados conferir` não reprova",
+                not problemas_registro(cx, doc, todos),
+                str(problemas_registro(cx, doc, todos)[:1]))
+        copia = copy.deepcopy(doc)
+        copia["bases"][b.bd_de[sigla]]["execucoes"][0].pop("filtros")
+        g.testa("registro novo: execução sem `filtros` reprova",
+                bool(problemas_registro(cx, copia, todos)))
+        n_itens = len(fake.itens)
+        _roda_analise(lambda: E.registrar(
+            b, sigla, b.executada, arquivo, len(registros),
+            data_hora="2026-01-01T10:00:00-03:00", filtros={"ano": "2020-2026"},
+            cliente=fake))
+        g.testa("retomada: repetir o mesmo registro não importa item de novo nem duplica a "
+                "execução",
+                len(fake.itens) == n_itens
+                and len(json.loads((pasta / "execucoes.json").read_text(
+                    encoding="utf-8"))["bases"][b.bd_de[sigla]]["execucoes"]) == 1,
+                str(len(fake.itens)))
+        n_patch = sum(1 for m, _, _ in fake.pedidos if m == "PATCH")
+        cod, _, erro = _roda_analise(lambda: D.deduplicar(b, gravar=False, cliente=fake))
+        g.testa("deduplicação sem --gravar: relata a duplicata e não escreve",
+                cod == Saida.OK and n_patch == sum(1 for m, _, _ in fake.pedidos
+                                                   if m == "PATCH"), erro[:100])
+        cod, _, erro = _roda_analise(lambda: D.deduplicar(b, gravar=True, cliente=fake))
+        ex = json.loads((pasta / "execucoes.json").read_text(
+            encoding="utf-8"))["bases"][b.bd_de[sigla]]["execucoes"][0]
+        g.testa("deduplicação --gravar: move uma duplicata e grava a contagem",
+                cod == Saida.OK and ex.get("duplicatas_removidas") == 1
+                and len(ex.get("duplicatas") or []) == 1, f"{cod.name} {erro[:100]}")
+        n_patch = sum(1 for m, _, _ in fake.pedidos if m == "PATCH")
+        cod, _, erro = _roda_analise(lambda: D.deduplicar(b, gravar=True, cliente=fake))
+        ex2 = json.loads((pasta / "execucoes.json").read_text(
+            encoding="utf-8"))["bases"][b.bd_de[sigla]]["execucoes"][0]
+        g.testa("deduplicação repetida: não move de novo nem soma a contagem",
+                cod == Saida.OK and ex2.get("duplicatas_removidas") == 1
+                and n_patch == sum(1 for m, _, _ in fake.pedidos if m == "PATCH"),
+                f"{cod.name} {erro[:100]}")
+        n_itens = len(fake.itens)
+        cod, _, erro = _roda_analise(lambda: E.registrar(
+            b, sigla, b.executada, arquivo, len(registros),
+            data_hora="2026-01-01T10:00:00-03:00", filtros={"ano": "2020-2026"},
+            cliente=fake))
+        g.testa("execução já deduplicada: reregistrar reprova sem reimportar a duplicata",
+                cod == Saida.DADOS and len(fake.itens) == n_itens, f"{cod.name} {erro[:100]}")
+        cod, _, erro = _roda_analise(lambda: E.obter(b, sigla, b.executada, cliente=fake))
+        g.testa("reobtenção: recompõe o cache com os registros movidos",
+                cod == Saida.OK and sum(1 for x in cache.read_text(encoding="utf-8")
+                                       .splitlines() if x.startswith("ER  -"))
+                == len(registros), f"{cod.name} {erro[:100]}")
+        cod, _, erro = _roda_analise(lambda: derivar(b))
+        saida_reg = cx.config.saida("registros")
+        g.testa("derivação lê o registro novo e o cache, com os três registros",
+                cod == Saida.OK and saida_reg.exists()
+                and len(_linhas_csv(saida_reg)) == len(registros), f"{cod.name} {erro[:100]}")
+        n_itens = len(fake.itens)
+        cod, _, _ = _roda_analise(lambda: E.registrar(
+            b, sigla, b.executada, arquivo, len(registros), cliente=fake))
+        g.testa("registro sem --filtro: USO antes de qualquer pedido ao Zotero",
+                cod == Saida.USO and len(fake.itens) == n_itens, cod.name)

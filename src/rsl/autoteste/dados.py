@@ -12,8 +12,8 @@ import pathlib
 import tempfile
 
 from .. import gramatica as G
-from ..config import Configuracao, relativo
-from ..dados import (CMD_REGISTRAR, cmd_pendencias, le_json, problemas_citacoes_registro,
+from ..config import Configuracao
+from ..dados import (CMD_REGISTRAR, cmd_pendencias, le_json, problemas_citacoes_execucoes,
                      problemas_registro)
 from .fontes import com_fonte, fonte_de
 
@@ -45,17 +45,37 @@ def casos(ctx, g):
     caminho_reg = str(cfg.valor("dados.registro"))
     reg = None
 
-    def registro_reprova(transforma):
+    def registro_reprova(transforma, trecho=None):
+        """Com `trecho`, exige um problema novo que o contenha: o registro corrente pode já
+        reprovar por outro motivo, e então qualquer problema aprovaria o caso."""
         def caso():
             copia = copy.deepcopy(reg)
             transforma(copia)
-            return bool(problemas_registro(ctx, copia, bds))
+            probs = problemas_registro(ctx, copia, bds)
+            if trecho is None:
+                return bool(probs)
+            novos = set(probs) - set(problemas_registro(ctx, reg, bds))
+            return any(trecho in x for x in novos)
         return caso
 
-    def execucao_extra(arquivo, lidos, **extra):
+    def execucao_extra(cache, lidos, **extra):
         return lambda c: c["bases"][bds[0]]["execucoes"].append({
-            "id": "EX-autoteste", "expressao": d["executada"], "arquivo": arquivo,
-            "registros_lidos": lidos, "status": "valida", **extra})
+            "id": "EX-autoteste", "identificador": "autoteste0000",
+            "expressao": d["executada"], "texto": "T", "filtros": {"ano": "2020"},
+            "data_hora": "2026-01-01T00:00", "retorno": lidos,
+            "registros_lidos": lidos, "colecao_zotero": "COL",
+            "duplicatas_removidas": 0, "duplicatas": [],
+            "status": "valida", **extra})
+
+    def execucao_sem(campo):
+        return lambda c: c["bases"][bds[0]]["execucoes"].append({
+            "id": "EX-sem", "expressao": d["executada"], **{
+                k: v for k, v in {
+                    "identificador": "autoteste0001", "texto": "T",
+                    "filtros": {"ano": "2020"}, "data_hora": "2026-01-01T00:00",
+                    "retorno": 1, "registros_lidos": 1, "colecao_zotero": "COL",
+                    "duplicatas_removidas": 0, "duplicatas": [], "status": "valida"}.items()
+                if k != campo}})
 
     def so_a_base(alvo, linha):
         """A citação injetada na fonte de `alvo` (nota do primeiro elemento de sintaxe)
@@ -63,7 +83,7 @@ def casos(ctx, g):
         def caso():
             dado, frag, arqs = fonte_de(ctx, d, alvo)
             dado["sintaxe"][0]["nota"] = linha
-            p = problemas_citacoes_registro(com_fonte(ctx, alvo, dado, frag, arqs), d, reg)
+            p = problemas_citacoes_execucoes(com_fonte(ctx, alvo, dado, frag, arqs), d, reg)
             return bool(p) and not [x for x in p if not x.startswith(alvo + ":")]
         return caso
 
@@ -85,18 +105,16 @@ def casos(ctx, g):
     lista = [
         ("registro sem uma das bases",
          lambda: registro_reprova(lambda c: c["bases"].pop(bds[0]))()),
-        ("execução apontando arquivo de exportação ausente",
-         lambda: registro_reprova(execucao_extra(
-             f"{cfg.valor('dados.execucoes')}/ausente-autoteste.ris", 1))()),
-        # Com `identificador`, a exportação é a do cache em `[dados] execucoes`, ainda que
-        # `arquivo` aponte arquivo existente: o registro do próprio projeto.
         ("execução com identificador e exportação ausente do cache de `[dados] execucoes`",
-         lambda: registro_reprova(execucao_extra(
-             relativo(cfg.caminho("dados.registro")), 1,
-             identificador="autoteste0000"))()),
+         lambda: registro_reprova(execucao_extra(None, 1))()),
+        ("execução sem `filtros`",
+         lambda: registro_reprova(execucao_sem("filtros"))()),
         ("execução com `registros_lidos` que não é inteiro",
-         lambda: registro_reprova(execucao_extra(relativo(cfg.caminho("dados.registro")),
-                                                 "um"))()),
+         lambda: registro_reprova(execucao_extra(None, "um"))()),
+        ("execução sem `colecao_zotero`",
+         lambda: registro_reprova(execucao_sem("colecao_zotero"))()),
+        ("execução com campo retirado `arquivo`",
+         lambda: registro_reprova(execucao_extra(None, 1, arquivo="data/execucoes/x.ris"))()),
         (f"citação do registro sem identificador de execução ({alvo[0]})",
          lambda: so_a_base(alvo[0], f"Verificado por medição — `{caminho_reg}` "
                                     f"({bd_de[alvo[0]]})")()),
@@ -117,6 +135,21 @@ def casos(ctx, g):
         (f"citação de outra base na linha Lematização, sem o caminho ({alvo[1]})",
          lambda: so_a_base(alvo[1], f"Lematização verificada por medição "
                                     f"({outra_bd(alvo[1])}/de-outra-base)")()),
+        # Esquema fechado da base: a chave `sondagens` reprova como qualquer chave alheia,
+        # sem regra própria (o registro das execuções não conhece as sondagens).
+        ("registro das execuções com a chave `sondagens` numa base",
+         lambda: registro_reprova(lambda c: c["bases"][bds[0]].update(sondagens=[]),
+                                  "fora do esquema da base ['sondagens']")()),
+        ("registro das execuções com uma chave alheia qualquer numa base",
+         lambda: registro_reprova(lambda c: c["bases"][bds[0]].update(observacao="x"),
+                                  "fora do esquema da base ['observacao']")()),
+        ("registro das execuções com uma base só com `sondagens`",
+         lambda: registro_reprova(lambda c: c["bases"].__setitem__(
+             bds[0], {"base": c["bases"][bds[0]].get("base"), "sondagens": []}),
+             "sem a lista `execucoes`")()),
+        ("execução com id na forma reservada às sondagens",
+         lambda: registro_reprova(execucao_extra(None, 1, id="sd1-2026-01-01"),
+                                  "forma reservada")()),
     ]
 
     reg, erro_r = le_json(cfg.caminho("dados.registro"))

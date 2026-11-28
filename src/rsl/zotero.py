@@ -65,7 +65,6 @@ METODOS_ESCRITA = ("POST", "PUT", "PATCH", "DELETE")
 TIMEOUT = 45
 POR_PAGINA = 100
 UA = "rsl-sementes/1.0"
-SUBPASTA_RESTAURACAO = "zotero"
 CMD_COPIAR = "python3 -m rsl sementes copiar"
 # Tipo da etiqueta automática no Zotero (a manual é 0).
 ETIQUETA_AUTOMATICA = 1
@@ -696,9 +695,10 @@ def _interrompe(feitas, motivo):
 
 
 def ponto_de_restauracao(ctx, destino):
-    """Guarda a cópia corrente em `[dados] evidencia`/zotero/, antes da primeira gravação."""
+    """Guarda a cópia corrente em `[dados] restauracao`, dentro da pasta de temporários,
+    antes da primeira gravação."""
     agora = datetime.datetime.now().strftime("%Y%m%dT%H%M%S")
-    pasta = ctx.config.caminho("dados.evidencia") / SUBPASTA_RESTAURACAO
+    pasta = ctx.config.caminho("dados.restauracao")
     pasta.mkdir(parents=True, exist_ok=True)
     alvo = pasta / f"{pathlib.Path(destino).stem}_antes_{agora}.json"
     shutil.copyfile(destino, alvo)
@@ -727,7 +727,8 @@ def confere_retirar(ctx, retirar, doc=None):
 def completa(ctx, cliente, retirar=(), gravar=False):
     """Imprime o plano e, com `gravar`, aplica-o e regrava a cópia. Não devolve nada: o
     plano, para inspeção, é `plano()`."""
-    from .metadados import respostas_gravadas                       # noqa: PLC0415
+    from .metadados import CMD as CMD_METADADOS                     # noqa: PLC0415
+    from .metadados import CROSSREF, OPENALEX, respostas_gravadas, tem_resultado  # noqa: PLC0415
     biblioteca, colecao = _configurado(ctx)
     destino = ctx.config.caminho("dados.zotero")
     doc = le_copia(destino)
@@ -743,9 +744,19 @@ def completa(ctx, cliente, retirar=(), gravar=False):
                              f"rodar  {CMD_COPIAR}  pela via {cliente.via}. Nada foi pedido ao "
                              f"Zotero")
     dois, retirar = confere_retirar(ctx, retirar, doc)
-    respostas = respostas_gravadas(ctx, dois)
+    sementes = [e for e in ctx.protocolo()["sementes"] if e.get("doi")]
+    sem_cache = not any(tem_resultado(ctx, f, sementes) for f in (OPENALEX, CROSSREF))
+    # Cache ausente não é "nada a completar": relata a falta, e o plano não traz resumo nem
+    # palavras-chave. A retirada não depende das respostas e segue valendo.
+    respostas = {} if sem_cache else respostas_gravadas(ctx, dois)
     acoes, fora = plano(doc, dois, respostas, retirar)
     print(f"Cópia lida: versão {doc['versao']}, lida em {doc['lida_em']}.")
+    if sem_cache:
+        print(f"Nenhuma resposta da OpenAlex nem do Crossref no cache "
+              f"{relativo(ctx.config.caminho('dados.metadados'))} ([dados] metadados) para as "
+              f"sementes: o plano não completa resumo nem palavras-chave. Rodar  "
+              f"{CMD_METADADOS}  antes."
+              + (" Só a retirada pedida com --retirar entra no plano." if retirar else ""))
     imprime_plano(acoes, fora, retirar)
     if not gravar:
         print("Sem --gravar: nada foi gravado no Zotero.")

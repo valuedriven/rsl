@@ -35,8 +35,6 @@
 | Operador de proximidade | proximidade | **Não verificado** | — | sem sondagem: verificação documental antes de sondagem: o painel *Advanced Search Tips* não foi conferido quanto a proximidade; nenhuma expressão depende dele |
 | Idioma do título e do resumo indexados | idioma_indexacao | Verificado por medição (BD3/sd16-2026-11-26); os registros lidos traziam título e resumo em inglês; os termos em inglês alcançam o documento em outro idioma | — | SD16 |
 
-Nomes de campo verificados no painel *Advanced Search Tips* de `eric.ed.gov/?advanced`; comportamento **não verificado** — medir pelas sondagens abaixo e registrar cada uma.
-
 ### Sondagens a executar
 
 Uma consulta por vez, sem nova tentativa automática; parar diante de captcha, aviso de atividade atípica ou bloqueio, e registrar.
@@ -417,7 +415,6 @@ title:on*
 
 **Resultados registrados.**
 
-- (BD3/sd8-2026-11-26) 2026-11-26T13:22: leitura 2
 - (BD3/sd8-2026-11-26-2) 2026-11-26T16:16: leitura 2
 
 #### SD9 — saber se as aspas exigem a sequência exata das palavras

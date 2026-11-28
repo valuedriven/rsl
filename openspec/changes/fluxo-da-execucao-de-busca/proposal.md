@@ -11,26 +11,30 @@ ao Zotero.
 ## What Changes
 
 - Cada exportação de uma execução vira uma coleção no Zotero, nomeada com o identificador da
-  execução. A importação (manual no desktop, com o script conferindo e vinculando, ou
-  automática) decide-se no design.
+  execução. A importação é automática pela API, com a exportação convertida em item do
+  Zotero.
 - **BREAKING**: o registro das execuções sai de `data/registro_execucao.json` para
   `data/execucoes.json`. Por base e por execução, ele guarda o identificador, a expressão,
   o texto completo da consulta, os filtros, a data e hora, o retorno, os registros lidos e a
   coleção do Zotero. Deixam de existir `forma`, `mede`, `origem`, o caminho de arquivo e as
   observações em prosa.
+- `data/execucoes.json` é de uso exclusivo do fluxo de execução: a base do registro tem só
+  `base` e `execucoes` (esquema fechado), e a citação de execução resolve só nele. As
+  sondagens ficam em `data/sondagens.json`, da change `recursos-das-sondagens`, que nenhum
+  passo desta change lê nem altera.
 - O mínimo não fica abaixo do que o PRISMA-S exige para relatar a busca (base, plataforma,
   data, string completa, filtros, número de resultados).
-- **BREAKING**: a deduplicação passa a ser feita no Zotero, pelo Zoplicate ou por outro
-  recurso configurável na ferramenta. O script confere o resultado (por exemplo, DOI ainda
-  duplicado) em vez de deduplicar. `registros_lidos` se grava antes da deduplicação, para
-  que o número de duplicatas removidas se calcule.
+- **BREAKING**: a deduplicação passa a ser feita por script próprio, que move a duplicata
+  para a subcoleção `duplicatas` e registra a contagem. `registros_lidos` se grava antes da
+  deduplicação, para que o número de duplicatas removidas se calcule.
 - Migração das 8 exportações atuais (WoS e Scopus, EB2 a EB5) para o Zotero. Depois dela,
   remoção de `data/execucoes/`.
 - Revisar as skills `executar-expressoes-de-busca` e `controlar-duplicatas`.
 
-Sondagem antes do design: conferir, numa coleção de teste, como a mesclagem do Zoplicate
-trata a pertença do item às coleções. Se o item mesclado mantém a união das coleções, a chave
-do item no Zotero vira a identidade do registro nas análises. A sondagem só roda com
+Sondagem antes da implementação: conferir, numa coleção de teste, se a via configurada cria
+item. A sondagem da change anterior mostrou que a API local aceitou criar coleção e recusou
+`POST items` com 401, sem causa apurada. Se a via local continuar recusando, a importação usa
+a via `web`, escolhida pelo pesquisador, sem troca automática. A sondagem só roda com
 autorização do pesquisador.
 
 Fora do escopo: o registro das sondagens (change 5) e as saídas das análises (change 6).

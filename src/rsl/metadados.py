@@ -3,11 +3,13 @@ como complemento só do resumo, o Crossref.
 
 `sementes metadados` consulta a OpenAlex; `sementes metadados --fonte crossref` consulta o
 Crossref só para as sementes ainda sem resumo em fonte nenhuma. Cada resposta 200 se grava
-bruta em `[dados] evidencia`/<fonte>/<DOI normalizado>.json; o 404 deixa o marcador
-`<DOI normalizado>.404`, com a data e hora, para que "sem registro" não se confunda com "não
-consultada" nem com "consulta interrompida". O nome vem do DOI, não do `id`: retirar ou
-renumerar semente não exige renomear evidência. Por padrão, só se consulta o DOI sem
-resultado registrado na fonte; `--todas` refaz todas.
+bruta no cache `[dados] metadados`/<fonte>/<DOI normalizado>.json, dentro da pasta de
+temporários (fora do controle de versão); o 404 deixa o marcador `<DOI normalizado>.404`, com
+a data e hora, para que "sem registro" não se confunda com "não consultada" nem com "consulta
+interrompida". O nome vem do DOI, não do `id`, e só se leem as respostas dos DOIs do arquivo
+de sementes: a de semente retirada não entra em cálculo nenhum. Por padrão, só se consulta o
+DOI sem resultado registrado na fonte; `--todas` refaz todas. Cache ausente é refeito por
+`sementes metadados`.
 
 Acesso (AGENTS.md §9): sem e-mail nem identificação pessoal (agente de usuário genérico);
 uma consulta por vez, com pausa; qualquer resposta que não 200 ou 404, corpo fora de JSON ou
@@ -31,7 +33,6 @@ import urllib.request
 
 from . import doi as _doi
 from .config import relativo
-from .dados import SUBPASTA_CROSSREF, SUBPASTA_OPENALEX
 from .erros import FonteExterna
 from .saida import Saida
 
@@ -39,6 +40,10 @@ UA = "rsl-sementes/1.0"
 TIMEOUT = 45
 PAUSA = 1.0
 OPENALEX, CROSSREF = "openalex", "crossref"
+# Subpastas de `[dados] metadados`: respostas brutas da OpenAlex e do Crossref (complemento do
+# resumo), nomeadas pelo DOI.
+SUBPASTA_OPENALEX = "openalex"
+SUBPASTA_CROSSREF = "crossref"
 FONTES = {
     OPENALEX: {"nome": "OpenAlex", "da": "da", "na": "na", "url": "https://api.openalex.org/works/doi:{doi}",
                "subpasta": SUBPASTA_OPENALEX},
@@ -49,7 +54,8 @@ CMD = "python3 -m rsl sementes metadados"
 
 
 def pasta(ctx, fonte=OPENALEX):
-    return ctx.config.caminho("dados.evidencia") / FONTES[fonte]["subpasta"]
+    """Subpasta da fonte no cache `[dados] metadados`."""
+    return ctx.config.caminho("dados.metadados") / FONTES[fonte]["subpasta"]
 
 
 def marcador(nome_json):
@@ -161,8 +167,22 @@ def elegiveis_crossref(ctx, sementes):
     return saida
 
 
+def tem_resultado(ctx, fonte, sementes):
+    """O cache tem resultado da fonte (resposta ou marcador de 404) de alguma das sementes."""
+    return any(estado(ctx, fonte, e["doi"])[0] != "não consultada"
+               for e in sementes if e.get("doi"))
+
+
 def pendencias(ctx, d):
-    """Linhas de `projeto pendencias`, calculadas das respostas, dos marcadores e da cópia."""
+    """Linhas de `projeto pendencias`, calculadas das respostas, dos marcadores e da cópia.
+    Sem resultado da OpenAlex de semente nenhuma, o cache é tratado como ausente, e não como
+    consulta interrompida para todas: nenhuma pendência que dependa dela se relata, e só o
+    resumo ausente no item, calculado da cópia."""
+    if not tem_resultado(ctx, OPENALEX, d["sementes"]):
+        return [f"[semente {e['id']} {e['chave']}] dados: resumo ausente no item do Zotero — "
+                f"{CMD} consulta as fontes"
+                for e in d["sementes"]
+                if e.get("doi") and not (e.get("zotero") or {}).get("resumo")]
     no_zotero = resumos_do_zotero(ctx)
     linhas = []
     for e in d["sementes"]:

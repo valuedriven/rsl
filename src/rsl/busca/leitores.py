@@ -132,6 +132,30 @@ def le_tabela(caminho, delim):
     return regs
 
 
+def ris_de(regs):
+    """Os registros na forma RIS, para o cache de uma execução sem exportação RIS original.
+
+    Só os campos que o leitor lê; tag repetida para autores e palavras-chave. O tipo entra na
+    forma canônica de `TIPOS_RIS`, que `le_ris` reconhece."""
+    linhas = []
+    for r in regs:
+        linhas.append(f"TY  - {r.get('tipo') or 'JOUR'}")
+        for tag, campo in (("TI", "titulo"), ("AB", "resumo")):
+            if (r.get(campo) or "").strip():
+                linhas.append(f"{tag}  - {r[campo].strip()}")
+        for valor in (r.get("palavras_chave") or "").split(SEPARADOR_VALORES):
+            if valor.strip():
+                linhas.append(f"KW  - {valor.strip()}")
+        for tag, campo in (("PY", "ano"), ("DO", "doi"), ("JO", "fonte"), ("LA", "idioma")):
+            if (r.get(campo) or "").strip():
+                linhas.append(f"{tag}  - {r[campo].strip()}")
+        for valor in (r.get("autores") or "").split(SEPARADOR_VALORES):
+            if valor.strip():
+                linhas.append(f"AU  - {valor.strip()}")
+        linhas.append("ER  - ")
+    return "\n".join(linhas) + ("\n" if linhas else "")
+
+
 def le_arquivo(caminho):
     caminho = pathlib.Path(caminho)
     ext = caminho.suffix.lower()

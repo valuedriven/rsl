@@ -61,7 +61,15 @@ amostra_sensibilidade = 50
 
 [dados]
 # Arquivos alimentados e pastas de entrada. Caminhos relativos à raiz do projeto.
-registro = "data/registro_execucao.json"
+# Registro das execuções (JSON, escrito só por `busca registrar`): uma entrada por base e
+# execução, com o identificador, a expressão, o texto completo da consulta, os filtros, a
+# data e hora, o retorno, os registros lidos e a coleção do Zotero. O resultado das sondagens
+# fica no arquivo de `sondagens`, abaixo.
+registro = "data/execucoes.json"
+# Resultado das sondagens de sintaxe (JSON, escrito só por `sondagens registrar`): uma
+# entrada por base e sondagem, com data e hora, retornos e o número da leitura observada.
+# Sondagem refeita substitui a anterior. Base ausente é base sem resultado.
+sondagens = "data/sondagens.json"
 # Arquivo de decisões do ReT sobre o controle terminológico (TOML, editado pelo pesquisador:
 # só os campos decisao_ReT, justificativa_ReT e data_decisao). A chave de cada tabela é a
 # faceta, o idioma, o termo e o instrumento.
@@ -82,8 +90,18 @@ evidencia = "data/evidencia"
 # Cópia da coleção de sementes do Zotero (resposta bruta, lida pela via de [zotero] acesso,
 # com biblioteca, coleção, versão, via e data e hora da leitura). Gravada só por
 # `sementes copiar` (e regravada por `sementes completar --gravar`); os demais subcomandos a
-# leem, sem acessar o Zotero.
-zotero = "data/zotero_sementes.json"
+# leem, sem acessar o Zotero. É cache: tem de ficar dentro de `temporarios`, ou a
+# configuração reprova; ausente, `sementes copiar` a refaz a partir do Zotero.
+zotero = "tmp/zotero_sementes.json"
+# Cache das respostas brutas da OpenAlex e do Crossref às consultas pelo DOI das sementes
+# (<metadados>/openalex/ e <metadados>/crossref/, um arquivo por DOI normalizado), gravado por
+# `sementes metadados` e lido por `sementes completar` e `projeto pendencias`. Tem de ficar
+# dentro de `temporarios`, ou a configuração reprova; ausente, `sementes metadados` o refaz.
+metadados = "tmp/metadados"
+# Pontos de restauração: a cópia corrente da coleção, guardada por `sementes completar
+# --gravar` antes da primeira escrita no Zotero. Tem de ficar dentro de `temporarios`, ou a
+# configuração reprova.
+restauracao = "tmp/restauracao"
 
 [saidas]
 # Arquivos derivados, regeráveis, gravados em `pasta`. Nomes em snake_case, em português,

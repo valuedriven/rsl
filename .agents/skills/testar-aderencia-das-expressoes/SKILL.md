@@ -14,7 +14,7 @@ Mede uma coisa só: **a busca recupera os estudos que tinha obrigação de recup
 python3 -m rsl aderencia medir
 ```
 
-Lê o conjunto-semente e, de `data/registro_execucao.json`, só as execuções da expressão
+Lê o conjunto-semente e, de `data/execucoes.json`, só as execuções da expressão
 executada (a sonda e as execuções diretas de conferência ficam de fora), casa por título
 normalizado e pelo DOI, relatando por qual dos dois casou, e, na falta de ambos, procura
 candidato por prefixo de título; imprime um **relato único** sobre o
@@ -35,8 +35,8 @@ alinhamento das facetas, juízo do pesquisador, é o contraponto da anatomia da 
 alinhada a uma faceta sem termo dela no título, nas palavras-chave ou no resumo aponta lacuna
 de vocabulário. Semente retirada
 muda o denominador; recall de antes e de depois só se comparam com o registro da retirada
-em `data/historico.md` (ver `definir-conjunto-semente`, §4). As exportações das bases são a
-única entrada externa, depositam-se em `data/execucoes/<base>/` e se registram com
+em `data/historico.md` (ver `definir-conjunto-semente`, §4). As exportações das bases são a única entrada externa: a importação leva cada uma à coleção
+da execução no Zotero, o cache fica em `[dados] execucoes` e a execução se registra com
 `busca registrar` antes do teste; sinopse em `docs/procedimentos.md`, M3/E2, e caminhos no
 `README.md`, seção Mapa.
 

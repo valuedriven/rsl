@@ -1,4 +1,4 @@
-Sintaxe não documentada em fonte alguma: **não verificada por medição** — sondar pelas sondagens abaixo e registrar cada uma.
+Sintaxe não documentada em fonte alguma.
 
 **Regra de execução, para toda consulta deste procedimento de busca.**
 

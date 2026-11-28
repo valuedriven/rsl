@@ -1,0 +1,172 @@
+# Spec Delta
+
+## Purpose
+
+Produzir um dossiê de avaliação do projeto, com índice de consistência verificável por seção,
+a partir de uma rubrica declarada e das verificações que o projeto já executa.
+
+## ADDED Requirements
+
+### Requirement: Rubrica declarada em fonte única
+A rubrica SHALL ser lida de `docs/avaliacao.toml`, fonte editada pelo pesquisador, com
+versão, faixas, seções, critérios, tipo de verificação e pesos. Nenhum subcomando SHALL
+gravar esse arquivo. Ausente, a avaliação termina com DADOS; fora da gramática, com
+PROTOCOLO_ILEGIVEL.
+
+#### Scenario: Rubrica lida
+- **WHEN** o arquivo existe com seções e critérios
+- **THEN** o dossiê lista cada seção declarada, na ordem da rubrica
+
+#### Scenario: Arquivo ausente
+- **WHEN** `docs/avaliacao.toml` não existe
+- **THEN** a avaliação termina com DADOS, nomeando o arquivo
+
+#### Scenario: Fora da gramática
+- **WHEN** uma seção não declara `peso`
+- **THEN** a leitura termina com PROTOCOLO_ILEGIVEL, nomeando a seção e o campo
+
+### Requirement: Rubrica validada contra o projeto
+A avaliação SHALL reprovar, com REPROVADO, critério que cite componente inexistente no
+protocolo, verificação inexistente no registro de verificações, peso negativo, seção sem
+critério ou faixa fora de ordem. A mensagem MUST nomear o critério e o elemento inválido.
+
+#### Scenario: Componente inexistente
+- **WHEN** uma seção cita o componente `FCT9`, que não existe no protocolo
+- **THEN** a avaliação termina com REPROVADO, nomeando `FCT9` e a seção
+
+#### Scenario: Verificação inexistente
+- **WHEN** um critério cita uma verificação que o código não implementa
+- **THEN** a avaliação termina com REPROVADO, nomeando o critério e a verificação
+
+#### Scenario: Peso inválido
+- **WHEN** uma seção tem peso zero ou negativo
+- **THEN** a avaliação termina com REPROVADO, nomeando a seção
+
+#### Scenario: Rubrica válida
+- **WHEN** todos os componentes e verificações existem e os pesos são válidos
+- **THEN** a avaliação prossegue e produz o índice
+
+### Requirement: Índice de consistência por seção
+O índice de uma seção SHALL ser a razão entre o peso dos critérios atendidos e o peso dos
+critérios com estado determinado, considerando só verificação automática e medida com dado.
+Seção sem critério determinado SHALL ser `não avaliada` e não entra no índice global.
+
+#### Scenario: Seção com critérios determinados
+- **WHEN** três quintos do peso da seção foram atendidos
+- **THEN** o índice da seção é 0,6 e o diagnóstico vem da faixa declarada
+
+#### Scenario: Seção sem dado
+- **WHEN** todos os critérios da seção estão `sem dado`
+- **THEN** a seção sai como `não avaliada` e não entra no índice global
+
+#### Scenario: Critério manual
+- **WHEN** um critério tem verificação manual
+- **THEN** ele é listado como pergunta ao revisor e não entra no índice
+
+### Requirement: Índice global e cobertura
+O índice global SHALL ser a média dos índices das seções avaliadas, ponderada pelo peso da
+seção. A cobertura SHALL ser a fração do peso total representada pelos critérios com estado
+determinado, e MUST acompanhar todo índice exibido.
+
+#### Scenario: Índice global
+- **WHEN** duas seções são avaliadas
+- **THEN** o índice global é a média ponderada e a cobertura aparece ao lado do número
+
+#### Scenario: Cobertura parcial
+- **WHEN** metade dos critérios está sem dado
+- **THEN** o índice é exibido com a cobertura de 50%, e não como se fosse completo
+
+#### Scenario: Nenhuma seção avaliada
+- **WHEN** nenhum critério tem estado determinado
+- **THEN** o índice global sai como `não avaliado` e o relatório lista o que falta
+
+### Requirement: Estados sem dado e não aplicável
+Critério cuja entrada não existe SHALL ser `sem dado`; critério de etapa ainda não alcançada
+SHALL ser `não aplicável`. Nenhum dos dois conta como atendido nem entra no índice, e ambos
+MUST ser listados no relatório.
+
+#### Scenario: Aderência sem execução
+- **WHEN** não há execução registrada
+- **THEN** o critério de aderência é `sem dado`, e o relatório diz que não foi medido
+
+#### Scenario: Extração antes da seleção
+- **WHEN** o projeto ainda não alcançou a extração
+- **THEN** os critérios de extração são `não aplicável`, e não reprovados
+
+#### Scenario: Sem dado não é aprovação
+- **WHEN** uma métrica não tem valor
+- **THEN** o índice da seção não sobe por causa da ausência
+
+### Requirement: Dossiê simples, detalhado e JSON
+`projeto avaliar` SHALL imprimir o dossiê e MUST NOT gravar arquivo. Sem opção, a saída é
+simples: índice global, tabela por seção, achados prioritários e o que não foi medido. Com
+`--detalhado`, acrescenta critério, evidência, métricas e impacto. Com `--json`, emite a
+mesma informação legível por máquina. `--secao` restringe a uma seção.
+
+#### Scenario: Saída simples
+- **WHEN** se executa `projeto avaliar` sem opção
+- **THEN** imprime índice global, tabela por seção, achados prioritários e a lista do que não
+  foi medido, e não grava arquivo
+
+#### Scenario: Saída detalhada
+- **WHEN** se executa `projeto avaliar --detalhado`
+- **THEN** cada seção mostra os critérios com estado e evidência
+
+#### Scenario: Saída JSON
+- **WHEN** se executa `projeto avaliar --json`
+- **THEN** a saída traz seções, critérios, métricas e achados em estrutura legível por máquina
+
+#### Scenario: Filtro por seção
+- **WHEN** se executa `projeto avaliar --secao controle-terminologico`
+- **THEN** só essa seção aparece, com o seu índice e a sua cobertura
+
+### Requirement: Achados e backlog propostos
+Cada problema relatado SHALL virar achado com identificador local `A01`, componente,
+evidência, classe de conserto e dependentes impactados. O relatório MUST declarar que a
+prioridade é proposta e que a promoção a `PDnn` é decisão do pesquisador; nenhum subcomando
+SHALL gravar `data/pendencias.json`.
+
+#### Scenario: Achado com evidência
+- **WHEN** uma conferência reprova
+- **THEN** o achado nomeia o comando e o componente que ele atinge
+
+#### Scenario: Backlog não registrado
+- **WHEN** o relatório lista `A01`
+- **THEN** `data/pendencias.json` permanece inalterado
+
+#### Scenario: Status epistêmico
+- **WHEN** o achado vem de critério manual
+- **THEN** ele é marcado como manual, e não como medido
+
+### Requirement: Métricas de qualidade com limiar e origem
+O relatório SHALL exibir aderência, fidelidade, sensibilidade e cobertura de campo com valor,
+limiar, origem e data, lidos de onde já estão. Métrica sem medição SHALL sair como
+`não medido`, e nenhuma nota SHALL ser calculada de métrica sem limiar.
+
+#### Scenario: Aderência medida
+- **WHEN** a aderência foi medida
+- **THEN** o relatório mostra a taxa observada, o intervalo e a data da execução
+
+#### Scenario: Sensibilidade parcial
+- **WHEN** a amostra da sensibilidade está parcialmente classificada
+- **THEN** o relatório diz `parcial` e informa a fração classificada
+
+#### Scenario: Métrica sem limiar
+- **WHEN** uma métrica não tem limiar declarado
+- **THEN** ela é exibida como valor, sem contribuir para o índice
+
+### Requirement: Autoteste da avaliação
+Toda verificação nova da avaliação SHALL ter caso de autoteste que injeta o defeito e exige a
+reprovação com o código esperado; com a verificação desligada, o caso MUST falhar.
+
+#### Scenario: Verificação inexistente no autoteste
+- **WHEN** o autoteste injeta um critério com verificação desconhecida
+- **THEN** o caso reprova com REPROVADO; com a verificação desligada, o caso falha
+
+#### Scenario: Seção sem peso no autoteste
+- **WHEN** o autoteste injeta uma seção de peso zero
+- **THEN** o caso reprova com REPROVADO; com a verificação desligada, o caso falha
+
+#### Scenario: Sem dado não conta no autoteste
+- **WHEN** o autoteste remove a execução e mantém o critério de aderência
+- **THEN** o índice não sobe, e o caso passa só quando a regra está ligada

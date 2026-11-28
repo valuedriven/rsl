@@ -16,9 +16,8 @@ STATUS_VALIDOS = ("valida", "divergente_justificada")
 ESTADOS_EXCLUIDOS = ("vencido", "nao executado")
 
 
-# Indicação de quem obtém a exportação do cache. O comando de obtenção ainda não existe; a
-# indicação passa a nomeá-lo quando existir.
-OBTER_DO_ZOTERO = "obter a exportação do Zotero (coleção da execução)"
+# Indicação de quem obtém a exportação do cache.
+OBTER_DO_ZOTERO = "reobter com  python3 -m rsl busca obter <base> <expressao>"
 
 
 def exportacao(cfg, c):
@@ -26,11 +25,16 @@ def exportacao(cfg, c):
 
     `c` é a execução do registro, com a sigla da base em `base`. Com `identificador`, a
     exportação é a do cache: `<[dados] execucoes>/<sigla>/<identificador>.ris`. Sem ele, é o
-    caminho declarado em `arquivo`, relativo à raiz (absoluto vale como está)."""
+    caminho declarado em `arquivo`, relativo à raiz (absoluto vale como está), para o registro
+    antigo durante a migração."""
     ident = str(c.get("identificador") or "").strip()
     if ident:
         return cfg.caminho("dados.execucoes") / str(c.get("base") or "") / f"{ident}.ris"
-    p = pathlib.Path(str(c.get("arquivo") or "").strip())
+    declarado = str(c.get("arquivo") or "").strip()
+    if not declarado:
+        raise DadosInvalidos(f"execução {c.get('id') or '?'} sem identificador e sem arquivo: "
+                             f"reregistre-a com  {CMD_REGISTRAR}")
+    p = pathlib.Path(declarado)
     return p if p.is_absolute() else RAIZ / p
 
 
@@ -76,8 +80,10 @@ def consultas_do_registro(b, dado):
                 "data_hora": e.get("data_hora") or e.get("data") or "",
                 "retorno_declarado": e.get("retorno"),
                 "registros_lidos": e.get("registros_lidos"),
+                "duplicatas_removidas": int(e.get("duplicatas_removidas") or 0),
                 "arquivo": arq,
                 "identificador": ident,
+                "colecao_zotero": e.get("colecao_zotero", ""),
                 "exportacao": exportacao(b.config, {**e, "base": nome}),
                 "status": status,
                 "justificativa_divergencia": e.get("justificativa_divergencia", ""),

@@ -105,7 +105,8 @@ desde a última leitura, e essa edição é o ponto de partida:
 3. O protocolo de informações gerais: recorte e objeto, para os critérios de domínio.
 4. O histórico: decisões já tomadas sobre esta base — reduções, variantes adotadas, defeitos
    que já ocorreram.
-5. O registro de execução da base: sondagens medidas, estado da interface, retornos.
+5. Os resultados registrados das sondagens da base, no arquivo de sondagens, e o registro
+   das execuções dela: estado da interface, retornos.
 6. A fonte atual da base, se existir, e **a de outra base** como referência de estrutura —
    sem lhe copiar a sintaxe. O procedimento gerado mostra o resultado, não o que se edita.
 

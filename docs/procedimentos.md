@@ -201,8 +201,9 @@ limiar não se transcrevem: o valor em uso e a origem saem de `python3 -m rsl co
     a chave vem de `ZOTERO_API_KEY` ou do `.env` da raiz (listado no `.gitignore`) e nunca
     se imprime
   - Script principal: `python3 -m rsl sementes metadados` — consulta a OpenAlex pelo DOI das
-    sementes ainda sem resultado, uma por vez, e grava a resposta bruta em
-    `[dados] evidencia`/openalex/ (o 404 deixa marcador de "sem registro"); erro interrompe,
+    sementes ainda sem resultado, uma por vez, e grava a resposta bruta no cache
+    `[dados] metadados`/openalex/, na pasta de temporários (o 404 deixa marcador de "sem
+    registro"); erro interrompe,
     sem nova tentativa nem outra fonte. Com `--fonte crossref`, complemento do resumo, só para
     as sementes sem resumo na OpenAlex nem no Zotero; a que fica sem resumo em todas as fontes
     é pendência do pesquisador, que preenche o resumo no Zotero
@@ -255,8 +256,9 @@ limiar não se transcrevem: o valor em uso e a origem saem de `python3 -m rsl co
     consulta declarada, na ordem; `--leitura`: número da leitura observada; `--data-hora`: ISO
     8601, obrigatória, sem padrão; `--evidencia`: arquivo existente, obrigatório;
     `--submetido`: o texto da consulta K, quando o submetido difere do roteiro. Grava em
-    `[dados] registro` o texto de cada consulta como está no roteiro (a consulta por
-    referência a uma expressão, já resolvida) e exibe a citação e a mudança a aplicar na
+    `[dados] sondagens` o texto de cada consulta como está no roteiro (a consulta por
+    referência a uma expressão, já resolvida), substituindo o resultado anterior da mesma
+    sondagem, e exibe a citação e a mudança a aplicar na
     fonte, que não altera; aplicá-la na fonte e regenerar o procedimento
   - Skill principal: `executar-sondagens-de-sintaxe`
   - Skill: `executar-expressoes-de-busca`
@@ -283,11 +285,15 @@ limiar não se transcrevem: o valor em uso e a origem saem de `python3 -m rsl co
   - Fonte: `docs/03_protocolo_estrategia_pesquisa.md` §Expressões de busca e §Notas
     explicativas; procedimento de busca de cada base §4 (Como executar, Variantes previstas) e §6
   - Script principal: `python3 -m rsl busca registrar --retorno RETORNO [--data-hora DATA_HORA]
-    [--justificar JUSTIFICAR] BASE EXPRESSAO ARQUIVO` — `BASE`: sigla da tabela de bases;
-    `EXPRESSAO`: identificador da expressão no protocolo; `ARQUIVO`: exportação intacta;
-    `--retorno`: retorno que a base exibiu;
-    `--data-hora`: ISO 8601, padrão agora; `--justificar`: motivo aceito para retorno
-    divergente do arquivo
+    [--texto TEXTO] [--filtro CHAVE=VALOR ...] [--justificar JUSTIFICAR] BASE EXPRESSAO
+    ARQUIVO` — `BASE`: sigla da tabela de bases; `EXPRESSAO`: identificador da expressão no
+    protocolo; `ARQUIVO`: exportação intacta; `--retorno`: retorno que a base exibiu;
+    `--data-hora`: ISO 8601, padrão agora; `--texto`: texto completo submetido, quando difere
+    do vigente na fonte; `--filtro`: filtro aplicado, obrigatório ao menos um e repetível;
+    `--justificar`: motivo aceito para retorno divergente do arquivo. A exportação é
+    importada para a coleção da execução no Zotero, e o cache fica em `[dados] execucoes`
+  - Script: `python3 -m rsl busca obter [--execucao ID] BASE EXPRESSAO` — recompõe o cache
+    da execução a partir da coleção viva e dos itens que a deduplicação moveu
   - Skill principal: `executar-expressoes-de-busca`
 - Avaliar a pertinência e a relevância dos resultados
   - Fonte: `docs/03_protocolo_estrategia_pesquisa.md` §Notas explicativas; plano §6.2
@@ -305,6 +311,9 @@ limiar não se transcrevem: o valor em uso e a origem saem de `python3 -m rsl co
 - Exportar metadados dos resultados
   - Fonte: `docs/03_protocolo_estrategia_pesquisa.md` §Procedimentos; exportações intactas
     no caminho `[dados] execucoes` (mapa no `README.md`)
+  - Script principal: `python3 -m rsl busca obter [--execucao ID] BASE EXPRESSAO` —
+    recompõe o cache da execução a partir da coleção viva e dos itens que a deduplicação
+    moveu, exigindo os `registros_lidos` do registro
   - Skill: `executar-expressoes-de-busca`
 - Criar alertas de busca nas bases
   - Fonte: plano §3.1
@@ -359,6 +368,9 @@ Concordância entre revisores e contagens do fluxo PRISMA são da seleção (M3/
   - Fonte: `docs/03_protocolo_estrategia_pesquisa.md` §Procedimentos; plano §6.2 (dupla
     passagem de deduplicação); marca `duplicata_de` em `[saidas] registros`
   - Skill principal: `controlar-duplicatas`
+  - Script principal: `python3 -m rsl busca deduplicar [--gravar]` — planeja a deduplicação
+    por DOI ou título normalizado nas coleções de execução; sem `--gravar`, nada é movido;
+    com `--gravar`, move as repetições para a subcoleção `duplicatas` e grava as contagens
   - Script: `python3 -m rsl busca derivar` — grava os registros com a marca `duplicata_de` da
     primeira passagem, por identificador
 - Analisar as listas de referências dos estudos selecionados e registrar no IO 2

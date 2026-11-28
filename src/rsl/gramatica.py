@@ -25,7 +25,7 @@ PROTOCOLO = "protocolo"
 FONTE = "fonte do procedimento de busca"
 SEMENTES = "arquivo de sementes"
 FLEXOES = "arquivo de exceções de flexão"
-SONDAGEM = "resultado de sondagem no registro de execução"
+SONDAGEM = "resultado de sondagem no arquivo de sondagens"
 DOCUMENTOS = (PROTOCOLO, FONTE, SEMENTES, FLEXOES, SONDAGEM)
 # O procedimento de busca de cada base é saída de geração: não tem grupo no contrato.
 PROCEDIMENTO = "procedimento de busca"
@@ -907,11 +907,13 @@ FR_FRAGMENTOS = FrasePadrao(
               "`####` fora de variantes.md e a linha `- Execução:` reprovam a base")
 F_CITACAO = FrasePadrao(
     "fonte.citacao_execucao", F, None,
-    "BDn/<id>  (no texto, `(BDn/<id>)`) em toda menção ao registro de execução",
+    "BDn/<id>  (no texto, `(BDn/<id>)`) em toda menção ao registro das execuções ou ao "
+    "arquivo de sondagens",
     r"\b(BD\d+)/([A-Za-z0-9][\w.-]*)", exigencia=OPCIONAL,
-    descricao="menção ao registro sem a citação, ou citação com BDn de outra base ou com "
-              "id ausente de `execucoes` e de `sondagens`, reprova a base "
-              "(python3 -m rsl dados conferir)")
+    descricao="menção ao arquivo sem a citação, ou citação com BDn de outra base ou com id "
+              "ausente do seu arquivo, reprova a base: id na forma de resultado de sondagem "
+              "resolve só em `sondagens` do arquivo de sondagens, e outro, só em "
+              "`execucoes` do registro das execuções (python3 -m rsl dados conferir)")
 
 # Esqueleto e texto fixo do procedimento gerado (saída; não tem leitura).
 ESQUELETO = {
@@ -1030,17 +1032,31 @@ CampoFonte(T_EXCECOES, "origem", "texto", descricao="fonte ou decisão que suste
 
 # ======================================================= resultado de sondagem registrado
 R = SONDAGEM
-T_RES_SONDAGEM = TabelaFonte("registro.sondagens", R, "bases.BDn.sondagens", multipla=True,
-                             minimo=0, descricao="gravado por `sondagens registrar`; id "
-                                                 "repetido na base reprova")
-CampoFonte(T_RES_SONDAGEM, "id", "texto", descricao="`sd<n>-<data>`, com sufixo quando "
-                                                    "se repete")
+# Forma do `id` de resultado de sondagem: `sd<n>-<data>`; o sufixo `-<k>` só nos migrados do
+# arquivo misto. Roteia a citação `BDn/<id>`: nessa forma, resolve só no arquivo de
+# sondagens; fora dela, só no registro das execuções, cujo `id` não pode tê-la.
+ID_RES_SONDAGEM = re.compile(r"sd\d+-\d{4}-\d{2}-\d{2}(?:-\d+)?")
+
+
+def e_id_de_sondagem(ident):
+    """O `id` tem a forma de resultado de sondagem (citação que resolve no arquivo de
+    sondagens)."""
+    return isinstance(ident, str) and ID_RES_SONDAGEM.fullmatch(ident) is not None
+
+
+T_RES_SONDAGEM = TabelaFonte("sondagens.bases.BDn.sondagens", R, "bases.BDn.sondagens",
+                             multipla=True, minimo=0,
+                             descricao="gravado por `sondagens registrar`; uma por base e "
+                                       "sondagem, e a repetida reprova")
+CampoFonte(T_RES_SONDAGEM, "id", "texto",
+           descricao=f"`sd<n>-<data>` (forma {ID_RES_SONDAGEM.pattern}); fora dela reprova, e "
+                     f"a citação nessa forma resolve só no arquivo de sondagens")
 CampoFonte(T_RES_SONDAGEM, "sondagem", "texto", descricao="SDn existente na fonte da base")
 CampoFonte(T_RES_SONDAGEM, "data_hora", "texto", descricao="ISO 8601")
 CampoFonte(T_RES_SONDAGEM, "consultas", "lista de tabelas",
            descricao="lista de {texto, retorno}, na ordem das consultas declaradas")
-CampoFonte(T_RES_SONDAGEM, "leitura", "tabela",
-           descricao="{numero, resultado, estado}: uma das leituras declaradas")
+CampoFonte(T_RES_SONDAGEM, "leitura", "inteiro", descricao="uma por base e sondagem: uma das "
+                                                          "leituras declaradas na fonte")
 CampoFonte(T_RES_SONDAGEM, "evidencia", "lista de textos", descricao="caminhos relativos")
 CampoFonte(T_RES_SONDAGEM, "observacao", "texto", OPCIONAL)
 
