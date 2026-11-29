@@ -2,7 +2,7 @@
 
 ## 1. Fonte e gramática
 
-- [ ] 1.1 Criar `docs/avaliacao.toml` com `versao`, `[faixas]`, `[[componentes]]`, `[[arestas]]`,
+- [ ] 1.1 Acrescentar `[documentos] avaliacao` ao esquema e ao `config.toml` (verificar com `configuracao mostrar` e com a reprovação de arquivo ausente de `documentos conferir`) e criar `docs/avaliacao.toml` com `versao`, `[faixas]`, `[[componentes]]`, `[[arestas]]`,
   `[[secoes]]` e `[[secoes.criterios]]`, cobrindo os componentes do protocolo e as arestas de
   construção, conferência e manuais; verificar que `documentos gramatica` exibe o grupo e que
   a rubrica valida contra o protocolo.
@@ -63,7 +63,7 @@
   grafo); verificar que o caminho aparece uma vez e que a seção de precedência remete ao
   arquivo.
 - [ ] 4.3 Atualizar `docs/procedimentos.md` (conferências transversais e passo de
-  `registrar-decisao`) e regenerar `docs/catalogo_de_apoio.md`; verificar que
+  `registrar-decisao`) e regenerar o bloco do catálogo no guia; verificar que
   `catalogo gerar` sai OK e que nenhum comando novo fica sem citação.
 - [ ] 4.4 Atualizar a skill `revisar-projeto` para ler o dossiê e responder os critérios
   manuais; verificar que ela cita os comandos e que `catalogo gerar` continua OK.

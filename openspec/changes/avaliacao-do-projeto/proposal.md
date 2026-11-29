@@ -17,7 +17,7 @@ e um índice de qualidade pode ser lido como avaliação científica quando mede
 
 ## What Changes
 
-- **Fonte nova `docs/avaliacao.toml`**: grafo de componentes e arestas (`construcao`,
+- **Fonte nova `docs/avaliacao.toml`**, localizada por `[documentos] avaliacao`: grafo de componentes e arestas (`construcao`,
   `conferencia`, `manual`) e rubrica por seção, com critérios, tipo de verificação e pesos.
   O arquivo é editado pelo pesquisador; o script não o grava.
 - **`projeto avaliar [--detalhado] [--json] [--secao ID]`**: dossiê somente leitura com
@@ -57,7 +57,8 @@ O que a change **não** faz:
 ### Modified Capabilities
 
 - `interface-de-comando`: os subcomandos canônicos passam a incluir `projeto avaliar`,
-  `projeto impacto` e `projeto cascata`.
+  `projeto impacto` e `projeto cascata`; o arquivo de avaliação é localizado por
+  `[documentos] avaliacao`.
 - `gramatica-do-protocolo`: o contrato exibido por `documentos gramatica` ganha o grupo do
   arquivo `docs/avaliacao.toml`, com tabelas, campos, tipos e exigências.
 
@@ -66,11 +67,13 @@ O que a change **não** faz:
 - **Código**: `src/rsl/__main__.py` (três subcomandos), módulos novos de avaliação e de
   cascata, `src/rsl/gramatica.py` (grupo novo), autoteste correspondente.
 - **Documentos**: `docs/avaliacao.toml` (novo, fonte), `README.md` (mapa e precedência),
-  `docs/procedimentos.md` (passo e tabela de conferências transversais),
-  `docs/catalogo_de_apoio.md` (regenerado).
+  `docs/procedimentos.md` (passo, tabela de conferências transversais e bloco gerado do
+  catálogo, regenerado).
 - **Skills**: `revisar-projeto` e `registrar-decisao`.
-- **Configuração**: nenhuma chave nova; caminhos e limiares continuam vindo do `config.toml`
-  e do protocolo. O caminho de `docs/avaliacao.toml` é o único literal novo, porque o arquivo
-  é fonte estrutural.
-- **Dependências**: nenhuma bloqueante. Se `avaliacao-dos-resultados-da-busca` mover as
-  saídas para `analise/` e `tmp/`, o dossiê lê os caminhos da configuração e não fixa pasta.
+- **Configuração**: chave nova `[documentos] avaliacao`, na regra de
+  `caminhos-e-nomes-dos-artefatos` (nenhum documento localizado por caminho fixo no código);
+  caminhos e limiares continuam vindo do `config.toml` e do protocolo.
+- **Dependências**: implementar depois de `caminhos-e-nomes-dos-artefatos`,
+  `guia-unico-de-procedimentos`, `procedimentos-por-base-enxutos` e
+  `sensibilidade-em-toml-com-proposta`. O dossiê lê os caminhos da configuração, o catálogo
+  do bloco gerado do guia e a classificação da sensibilidade do TOML da amostra.

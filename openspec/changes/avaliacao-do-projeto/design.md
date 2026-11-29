@@ -49,7 +49,7 @@ revisor, registrado no parecer.
 
 ### 2. Rubrica e grafo no mesmo arquivo
 
-`docs/avaliacao.toml` reúne `versao`, `[faixas]`, `[[componentes]]`, `[[arestas]]`,
+`docs/avaliacao.toml` (chave `[documentos] avaliacao`) reúne `versao`, `[faixas]`, `[[componentes]]`, `[[arestas]]`,
 `[[secoes]]` e `[[secoes.criterios]]`.
 
 - **Por quê.** Compartilham o vocabulário de componentes; um arquivo permite uma validação
@@ -150,7 +150,7 @@ desconhecido termina com USO e lista os conhecidos.
 2. Acrescentar o esquema à gramática e o grupo a `documentos gramatica`.
 3. Implementar `projeto avaliar`, `projeto impacto` e `projeto cascata` com o registro de
    verificações; incluir os autotestes.
-4. Atualizar `README.md` e `docs/procedimentos.md`; regenerar `docs/catalogo_de_apoio.md`.
+4. Atualizar `README.md` e `docs/procedimentos.md`; regenerar o bloco do catálogo no guia.
 5. Ajustar as skills `revisar-projeto` e `registrar-decisao`.
 6. Rodar `projeto autoteste`, `documentos conferir`, `catalogo gerar` e `projeto avaliar`.
 

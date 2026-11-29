@@ -8,7 +8,8 @@ a análise de impacto prospectiva e o estado retrospectivo das arestas.
 ## ADDED Requirements
 
 ### Requirement: Grafo declarado em fonte única
-O grafo SHALL ser lido de `docs/avaliacao.toml`, com componentes e arestas que declaram `de`,
+O grafo SHALL ser lido do arquivo de `[documentos] avaliacao` (no projeto,
+`docs/avaliacao.toml`), com componentes e arestas que declaram `de`,
 `para`, `tipo` (`construcao`, `conferencia` ou `manual`), a verificação e a ação. O grafo MUST
 ser acíclico, e todo componente citado MUST existir no protocolo.
 

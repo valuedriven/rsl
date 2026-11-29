@@ -8,7 +8,8 @@ a partir de uma rubrica declarada e das verificações que o projeto já executa
 ## ADDED Requirements
 
 ### Requirement: Rubrica declarada em fonte única
-A rubrica SHALL ser lida de `docs/avaliacao.toml`, fonte editada pelo pesquisador, com
+A rubrica SHALL ser lida do arquivo de `[documentos] avaliacao` (no projeto,
+`docs/avaliacao.toml`), fonte editada pelo pesquisador, com
 versão, faixas, seções, critérios, tipo de verificação e pesos. Nenhum subcomando SHALL
 gravar esse arquivo. Ausente, a avaliação termina com DADOS; fora da gramática, com
 PROTOCOLO_ILEGIVEL.
