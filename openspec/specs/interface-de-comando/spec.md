@@ -200,7 +200,7 @@ gravam SHALL seguir estas regras:
 - o nome é o substantivo do conteúdo;
 - quando há um arquivo por chave (expressão, base), o sufixo é a chave em minúsculas, e
   com duas chaves, a base antes da expressão (`fidelidade_wos_eb2.csv`,
-  `sensibilidade_wos.csv`).
+  `sensibilidade_wos.toml`).
 
 O nome de cada arquivo de entrada e de saída SHALL vir do `config.toml`: o das saídas
 regeneráveis, de `[saidas]`; o do juízo do pesquisador sobre os resultados, de `[analise]`.
@@ -221,8 +221,13 @@ regeneráveis, de `[saidas]`; o do juízo do pesquisador sobre os resultados, de
 
 #### Scenario: Arquivo de sensibilidade
 - **WHEN** `conferencia sensibilidade wos` grava a amostra da WoS
-- **THEN** o arquivo se chama `sensibilidade_wos.csv` e o nome vem de `[analise]
+- **THEN** o arquivo se chama `sensibilidade_wos.toml` e o nome vem de `[analise]
   sensibilidade`
+
+#### Scenario: Saídas da sensibilidade
+- **WHEN** `conferencia sensibilidade wos` roda
+- **THEN** a visão de leitura se chama `leitura_sensibilidade_wos.md` e a perda
+  `perda_wos.csv`, com os nomes de `[saidas] leitura_sensibilidade` e `[saidas] perda`
 
 ### Requirement: Configuração dos registros da validação
 `[dados] validacao` e `[dados] consulta_terminologica` SHALL constar do `config.toml` e
@@ -285,7 +290,7 @@ dela. A configuração MUST reprovar com CONFIGURACAO quando `[analise] pasta` f
 
 #### Scenario: Configuração do projeto
 - **WHEN** a configuração do projeto é lida
-- **THEN** `[analise] sensibilidade` da Scopus resolve `analise/sensibilidade_scopus.csv`
+- **THEN** `[analise] sensibilidade` da Scopus resolve `analise/sensibilidade_scopus.toml`
 
 #### Scenario: Juízo nos temporários
 - **WHEN** `[analise] pasta = "tmp/analise"` e `[dados] temporarios = "tmp"`
