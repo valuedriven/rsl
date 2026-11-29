@@ -75,8 +75,8 @@ RETIRADAS = {
                        "exportação usada numa sondagem fica em `[dados] temporarios`" + _RETIRAR,
     "saidas.sensibilidade": "o arquivo de sensibilidade carrega a classificação do "
                             "pesquisador (campo `elegivel`) e é versionado: a chave passou "
-                            "a `[analise] sensibilidade`; movê-la para `[analise]`, mantendo "
-                            "o valor",
+                            "a `[analise] sensibilidade`; movê-la para `[analise]`, "
+                            "ajustando a extensão do arquivo para `.toml`",
     "saidas.aderencia": "a planilha de aderência foi retirada: a indexação declarada é o "
                         "campo `bases` do arquivo de sementes, a recuperação se calcula com "
                         "`aderencia medir` e o ensaio seco é `aderencia ensaiar`" + _RETIRAR,

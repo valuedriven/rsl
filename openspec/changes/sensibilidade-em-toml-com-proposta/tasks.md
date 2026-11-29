@@ -23,8 +23,9 @@
 ## 4. Integração
 
 - [x] 4.1 Rodar `projeto autoteste`, `dados conferir`, `conferencia sensibilidade` e `conferencia simular scopus` e registrar os códigos de saída e a concordância relatada da Scopus neste item
-  - Códigos de saída: `projeto autoteste` 0 (988 casos, nenhuma falha); `dados conferir` 0; `conferencia sensibilidade` 0 (Scopus 30/53 = 56,6%; WoS 0/52); `conferencia simular scopus` 0.
+  - Códigos de saída: `projeto autoteste` 0 (991 casos, nenhuma falha); `dados conferir` 0; `conferencia sensibilidade` 0 (Scopus 30/53 = 56,6%; WoS 0/52); `conferencia simular scopus` 0.
   - Concordância relatada da Scopus: AUC 0,77; elegíveis por terço 14/17, 10/18, 6/18; amostra de 53.
+- [x] 4.2 Aplicar os achados da verificação: exceção da sensibilidade em `Saídas preservadas`, cenário da amostra de uma só classe, teste da sonda não registrada e mensagem de migração com `.toml`; verificar com `projeto autoteste` e `openspec validate --strict`
 
 ## Workflow follow-up
 

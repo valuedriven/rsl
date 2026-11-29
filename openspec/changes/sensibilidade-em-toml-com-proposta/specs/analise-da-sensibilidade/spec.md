@@ -143,3 +143,8 @@ depender desse número.
 #### Scenario: Amostra incompleta
 - **WHEN** a amostra da WoS não está inteira classificada
 - **THEN** a saída não traz concordância e diz quantas entradas faltam
+
+#### Scenario: Amostra de uma só classe
+- **WHEN** as 53 entradas da Scopus estão classificadas, todas como `sim`
+- **THEN** a saída traz a AUC como não definida, e não `0,00`, com os elegíveis por terço e o
+  tamanho da amostra

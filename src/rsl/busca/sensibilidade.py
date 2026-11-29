@@ -355,7 +355,8 @@ def elegivel_de(item):
 def concordancia(entradas, notas):
     """(AUC, elegíveis por terço, tamanho) da ordem de leitura contra `elegivel`, ou None
     com a amostra incompleta. A AUC usa a semelhança (ou a posição, sem sementes) e trata
-    empate como 0,5."""
+    empate como 0,5; é None quando a amostra não tem as duas classes, porque a AUC é
+    indefinida nesse caso."""
     valores = [elegivel_de(x) for x in entradas]
     if any(v is None for v in valores):
         return None
@@ -369,7 +370,7 @@ def concordancia(entradas, notas):
                     ganho += 1
                 elif escores[i] == escores[j]:
                     ganho += 0.5
-    auc = ganho / pares if pares else 0.0
+    auc = ganho / pares if pares else None
     n = len(entradas)
     tercos = []
     for t in range(3):
@@ -391,8 +392,10 @@ def relata_concordancia(entradas, notas):
         return
     auc, tercos, n = c
     tam = [len(entradas[t * n // 3:(t + 1) * n // 3]) for t in range(3)]
+    valor_auc = (f"{auc:.2f}" if auc is not None
+                 else "não definida (a amostra não tem as duas classes)")
     print(f"\n  CONCORDÂNCIA — amostra de {n} registros")
-    print(f"    AUC da ordem de leitura contra `elegivel`: {auc:.2f}")
+    print(f"    AUC da ordem de leitura contra `elegivel`: {valor_auc}")
     print(f"    elegíveis por terço da ordem: {tercos[0]}/{tam[0]}, {tercos[1]}/{tam[1]}, "
           f"{tercos[2]}/{tam[2]}")
     print("    Mede o sinal de leitura NESTA amostra, não a elegibilidade; as sementes podem "

@@ -180,8 +180,8 @@ def casos(ctx, g):
                 "`[analise] pasta` nos temporários e no .gitignore passam (os casos falhariam)",
                 desligadas == [Saida.OK] * 3, f"{[c.name for c in desligadas]}")
     sens_antiga = cfg.com("saidas.sensibilidade", "sensibilidade_{base}.csv")
-    testa("chave retirada `[saidas] sensibilidade`, com a nova nomeada",
-          valida(sens_antiga), "`[analise] sensibilidade`")
+    testa("chave retirada `[saidas] sensibilidade`, com a nova nomeada e a extensão `.toml`",
+          valida(sens_antiga), ("`[analise] sensibilidade`", ".toml"))
     retiradas = dict(C.RETIRADAS)
     C.RETIRADAS.pop("saidas.sensibilidade")
     try:

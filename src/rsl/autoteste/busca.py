@@ -1057,6 +1057,17 @@ def sensibilidade_analise(ctx, g):
                 len(_linhas_csv(perda_csv)) == 4 and len(dado["amostra"]) == 4,
                 f"{len(_linhas_csv(perda_csv))} linhas")
 
+        # O arquivo versionado fica em `[analise] pasta`; nada da amostra se grava em data/,
+        # nem com o juízo do pesquisador, que é o que o arquivo carrega.
+        dados = pasta / "data"
+        dados.mkdir()
+        dado_d = cfg.com("dados.pasta", str(dados))
+        dado_d["analise"]["pasta"] = str(pasta / "analise_dados")
+        cfg_dados = Configuracao(dado_d, cfg.arquivo)
+        _roda_analise(lambda: sensibilidade(Busca(ctx.com_config(cfg_dados)), sigla))
+        g.testa("nada da amostra se grava em data/",
+                not list(dados.iterdir()), str([x.name for x in dados.iterdir()]))
+
         # Valor fora do domínio: DADOS, nomeando a chave e os valores aceitos, sem gravar.
         dado_bad = le(rel)
         chave_bad = dado_bad["amostra"][0]["chave"]
@@ -1249,6 +1260,19 @@ def sensibilidade_analise(ctx, g):
                 and "AUC" not in texto, f"{cod.name} {texto[-200:]}")
         rel.write_bytes(classificado)
 
+        # Amostra inteira numa só classe: a AUC é indefinida, e não 0,00, que sugeriria a
+        # ordem invertida.
+        dado_u = le(classificado)
+        for x in dado_u["amostra"]:
+            x["elegivel"] = "sim"
+        rel.write_text(S.texto_sensibilidade(sigla, dado_u["amostra"]), encoding="utf-8")
+        cod, texto, erro = _roda_analise(lambda: sensibilidade(bx, sigla))
+        g.testa("amostra de uma só classe: AUC não definida, e não 0,00",
+                cod == Saida.OK and "AUC da ordem de leitura" in texto
+                and "não definida" in texto and "0.00" not in texto,
+                f"{cod.name} {texto[-200:]}")
+        rel.write_bytes(classificado)
+
         # Arquivo só no lugar antigo (`data/`): a simulação não o lê.
         antiga_pasta = pasta / "data"
         antiga_pasta.mkdir(parents=True, exist_ok=True)
@@ -1263,6 +1287,21 @@ def sensibilidade_analise(ctx, g):
                 cod == Saida.DADOS and str(rel.name) in erro
                 and "[analise] sensibilidade" in erro, f"{cod.name} {erro[:140]}")
         rel.write_bytes(classificado)
+
+        # Sonda não registrada: a análise exige as duas execuções e nomeia a que falta.
+        registro_sem_sonda = copy.deepcopy(registro)
+        execucoes = registro_sem_sonda["bases"][b.bd_de[sigla]]["execucoes"]
+        registro_sem_sonda["bases"][b.bd_de[sigla]]["execucoes"] = [
+            e for e in execucoes if e["expressao"] == b.executada]
+        (pasta / "registro_sem_sonda.json").write_text(
+            json.dumps(registro_sem_sonda), encoding="utf-8")
+        dado5 = cfg.com("dados.registro", str(pasta / "registro_sem_sonda.json"))
+        cfg5 = Configuracao(dado5, cfg.arquivo)
+        cod, _, erro = _roda_analise(lambda: analisa(Busca(ctx.com_config(cfg5)), sigla))
+        g.testa("sonda não registrada: `conferencia simular` sai com DADOS, nomeando a sonda "
+                "e a base",
+                cod == Saida.DADOS and b.sonda in erro and sigla in erro,
+                f"{cod.name} {erro[:160]}")
 
 @contextlib.contextmanager
 def _sem_zotero(chamadas):

@@ -21,7 +21,11 @@ Ficam fora dessa exigência só estas exceções:
 - os registros lidos pela derivação, pela fidelidade e pela aderência, que passam a ser só
   os da executada, e as contagens, a ordem de triagem e a aderência que deles dependem;
 - na aderência, a semente cujo DOI aparece na exportação, que passa a contar como
-  recuperada mesmo sem casamento exato de título.
+  recuperada mesmo sem casamento exato de título;
+- a sensibilidade, que passa a gravar `sensibilidade_<base>.toml` só com a amostra, em
+  ordem de leitura, com a perda completa e a visão de leitura em `tmp/`; a classificação
+  do pesquisador é preservada pela regravação, e o conteúdo do CSV anterior (a perda
+  inteira) não se compara.
 
 #### Scenario: Mesmo resultado
 - **WHEN** a prova da composição, as deriváveis e o mapa de bases são calculados antes e
@@ -34,12 +38,12 @@ Ficam fora dessa exigência só estas exceções:
   intervalo e o indício por prefixo são a forma atual
 
 #### Scenario: Mesmo conteúdo com outro nome
-- **WHEN** a derivação, a fidelidade e a sensibilidade rodam antes e depois da mudança sobre
-  as mesmas exportações sintéticas
+- **WHEN** a derivação e a fidelidade rodam antes e depois da mudança sobre as mesmas
+  exportações sintéticas
 - **THEN** cada arquivo de saída tem conteúdo idêntico byte a byte ao correspondente
   anterior, que pode ter outro nome
 
 #### Scenario: Sensibilidade preservada
-- **WHEN** a sensibilidade roda antes e depois do casamento pelos termos da base e da
-  restrição do corpus, sobre as mesmas exportações
-- **THEN** `sensibilidade_<base>.toml` tem conteúdo idêntico byte a byte
+- **WHEN** a sensibilidade roda sobre as mesmas exportações, com a mesma cópia das sementes
+- **THEN** o arquivo é `sensibilidade_<base>.toml`, só com a amostra, e a classificação das
+  chaves que continuam na perda é preservada
