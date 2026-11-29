@@ -1062,10 +1062,11 @@ CampoFonte(T_RES_SONDAGEM, "sondagem", "texto", descricao="SDn existente na font
 CampoFonte(T_RES_SONDAGEM, "data_hora", "texto", descricao="ISO 8601")
 CampoFonte(T_RES_SONDAGEM, "consultas", "lista de tabelas",
            descricao="lista de {texto, retorno}, na ordem das consultas declaradas")
-CampoFonte(T_RES_SONDAGEM, "leitura", "inteiro", descricao="uma por base e sondagem: uma das "
-                                                          "leituras declaradas na fonte")
+CampoFonte(T_RES_SONDAGEM, "leitura", "inteiro",
+           descricao="número de uma das leituras declaradas na sondagem da fonte")
 CampoFonte(T_RES_SONDAGEM, "evidencia", "lista de textos", descricao="caminhos relativos")
-CampoFonte(T_RES_SONDAGEM, "observacao", "texto", OPCIONAL)
+CampoFonte(T_RES_SONDAGEM, "observacao", "texto",
+           descricao="gravada por `sondagens registrar`, vazia quando não há observação")
 
 
 def exigidos(documento=None):

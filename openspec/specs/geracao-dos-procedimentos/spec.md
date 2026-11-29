@@ -22,7 +22,8 @@ correção se faz na fonte, no protocolo ou no arquivo de sementes.
 ### Requirement: Origem de cada parte do procedimento
 O conteúdo de cada parte do procedimento gerado SHALL vir só da origem que a gramática
 declara para ela: o protocolo, o arquivo de sementes filtrado pela base, a fonte da base, o
-arquivo de exceções ou o texto fixo. Os cenários dão a correspondência.
+arquivo de exceções, o arquivo de sondagens ou o texto fixo. Os cenários dão a
+correspondência.
 
 #### Scenario: Correspondência das partes
 - **WHEN** se gera o procedimento de qualquer base
@@ -32,6 +33,7 @@ arquivo de exceções ou o texto fixo. Os cenários dão a correspondência.
   | --- | --- |
   | título | nome da base na tabela de bases do protocolo |
   | §1 tabela, roteiro de sondagens, notas | `[[sintaxe]]`, `[[sondagens]]`, `notas_sintaxe.md` |
+  | §1 resultado registrado de cada sondagem | `[dados] sondagens`, com a leitura lida da fonte |
   | §2 | `[[criterios]]`, com os IDs conferidos contra o protocolo |
   | §3 mapa, declaração, redução | facetas do protocolo, `[cobertura]`, `[[reducao]]` |
   | §3 blocos de string | STR do protocolo, `[cobertura]`, `[composicao]`, `[[subconjuntos]]`, `[[radical]]` e flexão |
@@ -46,6 +48,12 @@ arquivo de exceções ou o texto fixo. Os cenários dão a correspondência.
 #### Scenario: Semente com DOI no arquivo de sementes
 - **WHEN** a SE1 tem `doi` no arquivo de sementes e `bases = ["brapci"]`
 - **THEN** a linha da SE1 no procedimento da BRAPCI traz o DOI
+
+#### Scenario: Resultado registrado sem o registro das execuções
+- **WHEN** a SD1 da Scopus tem resultado em `data/sondagens.json` e `data/execucoes.json`
+  não existe
+- **THEN** o roteiro da Scopus traz a citação e a data do resultado: o gerador não lê o
+  registro das execuções
 
 ### Requirement: Esqueleto único
 Todo procedimento gerado SHALL ter o mesmo esqueleto, declarado na gramática:

@@ -38,7 +38,7 @@ declarações. O contrato vem agrupado por documento:
 - fonte do procedimento de busca;
 - arquivo de sementes;
 - arquivo de exceções de flexão;
-- resultado de sondagem no registro de execução.
+- resultado de sondagem no arquivo de sondagens.
 
 Para cada elemento, o contrato mostra o que é exigido, o que é opcional e o que reprova. O
 grupo da fonte do procedimento SHALL trazer as tabelas e campos de `procedimento.toml`, com
@@ -72,6 +72,12 @@ ao subcomando.
 - **WHEN** se executa `rsl documentos gramatica`
 - **THEN** não há grupo de forma do markdown do procedimento de busca, e a saída diz que ele
   é gerado por `procedimentos gerar`
+
+#### Scenario: Resultado de sondagem no contrato
+- **WHEN** se executa `rsl documentos gramatica`
+- **THEN** o grupo do resultado de sondagem traz `bases.BDn.sondagens`, com `leitura` do
+  tipo inteiro e a forma do `id` (`sd<n>-<data>`), e não traz os campos `resultado` e
+  `estado`, que vêm da fonte
 
 ### Requirement: Gramática descreve a forma, não o conteúdo
 A gramática SHALL declarar só a forma: nomes de seção, colunas, rótulos, marcadores e
@@ -128,11 +134,17 @@ campo desconhecido. Os campos declarados SHALL ser os do esquema estruturado: `i
 ### Requirement: Esquema da fonte do procedimento na gramática
 A gramática SHALL declarar a forma da fonte do procedimento (esquema de `procedimento.toml`,
 fragmentos admitidos e categorias mínimas), o esqueleto e o texto fixo do procedimento
-gerado, o esquema do arquivo de exceções de flexão e o do resultado de sondagem. O leitor e o
-gerador MUST usar essas declarações, sem repetir o literal. O autoteste MUST gerar delas os
-casos de campo ausente, campo desconhecido e valor fora do domínio.
+gerado, o esquema do arquivo de exceções de flexão e o do resultado de sondagem no arquivo
+de sondagens. O leitor e o gerador MUST usar essas declarações, sem repetir o literal. O
+autoteste MUST gerar delas os casos de campo ausente, campo desconhecido e valor fora do
+domínio.
 
 #### Scenario: Campo novo na fonte
 - **WHEN** uma change acrescenta um campo obrigatório a `[[sondagens]]`
 - **THEN** `rsl documentos gramatica` o exibe, e o autoteste passa a gerar o caso de campo
   ausente
+
+#### Scenario: Campo novo no resultado de sondagem
+- **WHEN** uma change acrescenta um campo obrigatório ao resultado de sondagem
+- **THEN** `rsl documentos gramatica` o exibe no grupo do arquivo de sondagens, e o
+  autoteste passa a gerar o caso de campo ausente desse arquivo

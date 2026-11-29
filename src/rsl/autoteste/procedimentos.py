@@ -401,6 +401,11 @@ def sondagens(ctx, g):
     confere("mesma sondagem repetida na base",
             lambda lista: lista.append(dict(copy.deepcopy(lista[0]), id="outro-id")),
             "uma entrada por base e sondagem")
+    def retirado(lista):
+        lista[0]["estado"] = G.SITUACAO_MEDICAO
+    confere("campo retirado `estado`, que vem da fonte", retirado, "fora do esquema")
+    desligada("recusa de campo fora do esquema", DA, "campos_fora_do_esquema",
+              lambda *a: [], retirado, "fora do esquema")
     confere("leitura que não é inteiro",
             lambda lista: lista[0].update(leitura="um"), "leitura 'um'")
     confere("leitura que não é nenhuma das declaradas",

@@ -45,6 +45,13 @@
 - [x] 7.2 Nomear as validações que o autoteste desliga (`dados.nao_incorporado`, `sondagens.exige_evidencia`, `gramatica.e_id_de_sondagem`) e acrescentar os casos "desligada". Verificação: com cada uma desligada, o defeito correspondente passa (o caso falharia).
 - [x] 7.3 Em `sondagens_registradas`, recusar com DADOS o arquivo de sondagens que existe e é ilegível, em vez de gerar o roteiro sem os resultados. Verificação: `projeto autoteste` prova a recusa com o arquivo ilegível e a geração com o arquivo ausente.
 
+## 8. Correções da segunda verificação
+
+- [x] 8.1 Em `problemas_sondagens_registradas`, reprovar o campo fora do esquema do resultado de sondagem pelo predicado nomeado `dados.campos_fora_do_esquema`, que lê os campos de `T_RES_SONDAGEM`. Verificação: `projeto autoteste` reprova o campo retirado `estado` e o campo desconhecido gerado da declaração, e, com o predicado desligado, o defeito passa.
+- [x] 8.2 Corrigir a descrição de `leitura` em `T_RES_SONDAGEM`, que repetia a regra da tabela. Verificação: `documentos gramatica` descreve `leitura` como o número de uma das leituras declaradas.
+- [x] 8.3 Declarar `observacao` exigido em `T_RES_SONDAGEM`, como o requisito "Forma do resultado registrado" pede e `sondagens registrar` já grava. Verificação: `projeto autoteste` gera o caso de `observacao` ausente; `dados conferir` não reprova o arquivo real.
+- [x] 8.4 Reescrever a `observacao` das entradas SD3, SD11 e SD12 da BD2 em `data/sondagens.json`, que citava, na forma de citação, o `id` extinto `sd3-2026-11-25-2`. Verificação: o `id` não consta do arquivo.
+
 ## Workflow follow-up
 
 - Arquivar a change depois da revisão do pesquisador e sincronizar as specs `sondagens-por-base`, `fonte-do-procedimento`, `gramatica-do-protocolo`, `geracao-dos-procedimentos` e `cobertura-por-base`.

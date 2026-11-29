@@ -226,10 +226,18 @@ def nao_incorporado(item, estado, citacao):
         estado == G.SITUACAO_MEDICAO and item.get("citacao") != citacao)
 
 
+def campos_fora_do_esquema(resultado):
+    """Chaves do resultado de sondagem que a gramática não declara (inclusive `resultado` e
+    `estado`, retirados porque vêm da fonte). Nomeada para que o autoteste a desligue e prove
+    que o caso falharia."""
+    return sorted(set(resultado) - {c.chave for c in G.T_RES_SONDAGEM.campos})
+
+
 def problemas_sondagens_registradas(ctx, d, sondagens):
     """Problemas dos resultados de `bases.BDn.sondagens` do arquivo de sondagens: campo
-    exigido ausente, `id` repetido, sondagem repetida ou inexistente na fonte, leitura não
-    inteira ou fora das declaradas; e o resultado ainda não levado à fonte."""
+    exigido ausente, campo fora do esquema, `id` repetido, sondagem repetida ou inexistente
+    na fonte, leitura não inteira ou fora das declaradas; e o resultado ainda não levado à
+    fonte."""
     problemas = []
     if not isinstance(sondagens, dict) or not isinstance(sondagens.get("bases"), dict):
         return problemas
@@ -260,6 +268,11 @@ def problemas_sondagens_registradas(ctx, d, sondagens):
             if faltam:
                 problemas.append(f"{sigla}: sondagem registrada {rid!r} sem {faltam}")
                 continue
+            alheios = campos_fora_do_esquema(r)
+            if alheios:
+                problemas.append(f"{sigla}: resultado {rid!r} em {bd} com campo fora do "
+                                 f"esquema {alheios}; o resultado de sondagem tem só "
+                                 f"{[c.chave for c in G.T_RES_SONDAGEM.campos]}")
             if not G.e_id_de_sondagem(rid):
                 problemas.append(f"{sigla}: resultado {rid!r} em {bd} fora da forma de "
                                  f"resultado de sondagem ({G.FORMA_ID_RES_SONDAGEM})")

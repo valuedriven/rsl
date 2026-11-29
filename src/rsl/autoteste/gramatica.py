@@ -264,6 +264,18 @@ def _casos_toml(ctx, g, d, e):
     g.testa(f"reprovou: {e.rotulo} [{sigla}] retirado ou deformado",
             not antes and any(trecho in x for x in depois),
             f"antes {antes[:1]}, depois {depois[:1]}")
+    if isinstance(e, G.TabelaFonte):
+        # Esquema fechado: campo que a declaração não traz reprova.
+        declarados = {c.chave for c in e.campos}
+        desconhecido = next(n for n in (f"campo_fora_do_esquema_{k}" for k in range(1000))
+                            if n not in declarados)
+        mut = copy.deepcopy(reg)
+        mut["bases"][bd]["sondagens"][0][desconhecido] = FORA_DA_FORMA
+        depois = problemas_sondagens_registradas(ctx, d, mut)
+        g.testa(f"reprovou: campo desconhecido em {e.rotulo} [{sigla}]",
+                not antes and any("fora do esquema" in x and desconhecido in x
+                                  for x in depois),
+                f"antes {antes[:1]}, depois {depois[:1]}")
 
 
 def casos(ctx, g):
