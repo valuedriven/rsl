@@ -16,7 +16,7 @@
 
 ## 3. Migração dos dados e das saídas
 
-- [x] 3.1 Migrar `bases.BDn.sondagens` de `data/registro_execucao.json` para `data/sondagens.json`, guardando por (base, sondagem) só a entrada de maior `data_hora` e convertendo `leitura` para o número; remover a chave `sondagens` de cada base do registro. Verificação: BD1 fica com 8 entradas, BD2 com 9 (SD1 e SD3 com o `id` `-2`), BD3 com 21 (SD8 com o `id` `-2`) e BD4 com 0; `dados conferir` não reprova citação sem lastro nem resultado repetido.
+- [x] 3.1 Migrar `bases.BDn.sondagens` de `data/registro_execucao.json` para `data/sondagens.json`, guardando por (base, sondagem) só a entrada de maior `data_hora` e convertendo `leitura` para o número; remover a chave `sondagens` de cada base do registro. Verificação: BD1 fica com 8 entradas, BD2 com 9 (SD1 e SD3 com o `id` `-2`), BD3 com 21 (SD8 com o `id` `-2`) e BD4 com 0; `dados conferir` não reprova citação sem lastro nem resultado repetido. Depois da migração, o pesquisador decidiu dividir a SD3 da Scopus por idioma (SD3, SD11 e SD12, com os retornos e a evidência de 2026-11-25T20:05): BD2 passa a 11 entradas, e o `id` `sd3-2026-11-25-2` sai; só SD1 da BD2 e SD8 da BD3 ficam com o sufixo.
 - [x] 3.2 Regenerar os quatro procedimentos de busca com `procedimentos gerar --gravar` e conferir a igualdade. Verificação: `python3 -m rsl documentos conferir` passa; os procedimentos da WoS, da Scopus e da ERIC mostram uma única linha de resultado nas sondagens que foram refeitas.
 - [x] 3.3 Rodar o relato de evidência órfã e expurgar o que ele nomear, sem remover arquivo citado por qualquer entrada vigente. Verificação: `python3 -m rsl dados conferir` não relata evidência órfã, e cada arquivo removido não consta de nenhuma evidência do arquivo de sondagens; a evidência das três refeitas continua no disco, porque é compartilhada.
 
@@ -38,6 +38,12 @@
 
 - [x] 6.1 Rodar as conferências do projeto com a configuração real: `projeto autoteste`, `documentos conferir`, `dados conferir` e `procedimentos gerar` (ensaio). Verificação: `projeto autoteste` sem falha e sem caso de sondagem não executado; `documentos conferir` com OK; `dados conferir` sem problema de sondagem (o problema do registro das execuções é da change `fluxo-da-execucao-de-busca`); ensaio de geração sem diferença nas quatro bases.
 - [x] 6.2 Rodar `openspec validate recursos-das-sondagens --strict` e reler os deltas contra o implementado. Verificação: sem erro nem aviso, e cada requisito MODIFIED corresponde ao comportamento observado.
+
+## 7. Correções da verificação
+
+- [x] 7.1 Restringir em `src/rsl/gramatica.py` o sufixo `-<k>` aos `id` migrados, enumerados e congelados (`IDS_MIGRADOS_COM_SUFIXO`), em vez de admiti-lo em qualquer resultado. Verificação: `projeto autoteste` reprova `id` com sufixo fora dos migrados e aceita os migrados; `dados conferir` não reprova o arquivo real.
+- [x] 7.2 Nomear as validações que o autoteste desliga (`dados.nao_incorporado`, `sondagens.exige_evidencia`, `gramatica.e_id_de_sondagem`) e acrescentar os casos "desligada". Verificação: com cada uma desligada, o defeito correspondente passa (o caso falharia).
+- [x] 7.3 Em `sondagens_registradas`, recusar com DADOS o arquivo de sondagens que existe e é ilegível, em vez de gerar o roteiro sem os resultados. Verificação: `projeto autoteste` prova a recusa com o arquivo ilegível e a geração com o arquivo ausente.
 
 ## Workflow follow-up
 

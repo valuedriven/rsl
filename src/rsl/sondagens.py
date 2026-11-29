@@ -38,6 +38,13 @@ def _data(texto):
         raise Uso(f"--data-hora {texto!r} não é ISO 8601 (AAAA-MM-DDTHH:MM)") from None
 
 
+def exige_evidencia(evidencias):
+    """Recusa o registro sem evidência: sondagem sem evidência não é sondagem. Nomeada para
+    que o autoteste a desligue e prove que o caso falharia."""
+    if not evidencias:
+        raise Uso("falta --evidencia: sondagem sem evidência não se registra")
+
+
 def registra(ctx, sigla, sd, retornos, leitura, data_hora, evidencias, submetidos=(),
              observacao="", caminho=None, saida=print):
     d = ctx.protocolo()
@@ -48,8 +55,7 @@ def registra(ctx, sigla, sd, retornos, leitura, data_hora, evidencias, submetido
     if not data_hora:
         raise Uso("falta --data-hora: obrigatório, sem padrão, porque o registro costuma ser "
                   "posterior à sondagem")
-    if not evidencias:
-        raise Uso("falta --evidencia: sondagem sem evidência não se registra")
+    exige_evidencia(evidencias)
     quando = _data(data_hora)
     fonte = le_fonte(ctx, d, sigla)
     s = fonte["sondagens"].get(sd)

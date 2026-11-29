@@ -1032,16 +1032,23 @@ CampoFonte(T_EXCECOES, "origem", "texto", descricao="fonte ou decisão que suste
 
 # ======================================================= resultado de sondagem registrado
 R = SONDAGEM
-# Forma do `id` de resultado de sondagem: `sd<n>-<data>`; o sufixo `-<k>` só nos migrados do
-# arquivo misto. Roteia a citação `BDn/<id>`: nessa forma, resolve só no arquivo de
+# Forma do `id` de resultado de sondagem: `sd<n>-<data>`. O sufixo `-<k>` só existe nos
+# migrados do arquivo misto, enumerados e congelados: `sondagens registrar` não o gera, e
+# nenhum se acrescenta. Roteia a citação `BDn/<id>`: nessa forma, resolve só no arquivo de
 # sondagens; fora dela, só no registro das execuções, cujo `id` não pode tê-la.
-ID_RES_SONDAGEM = re.compile(r"sd\d+-\d{4}-\d{2}-\d{2}(?:-\d+)?")
+ID_RES_SONDAGEM = re.compile(r"sd\d+-\d{4}-\d{2}-\d{2}")
+IDS_MIGRADOS_COM_SUFIXO = frozenset({"sd1-2026-11-25-2", "sd8-2026-11-26-2"})
 
 
 def e_id_de_sondagem(ident):
     """O `id` tem a forma de resultado de sondagem (citação que resolve no arquivo de
-    sondagens)."""
-    return isinstance(ident, str) and ID_RES_SONDAGEM.fullmatch(ident) is not None
+    sondagens): `sd<n>-<data>`, ou um dos migrados com sufixo."""
+    return isinstance(ident, str) and (ID_RES_SONDAGEM.fullmatch(ident) is not None
+                                       or ident in IDS_MIGRADOS_COM_SUFIXO)
+
+
+FORMA_ID_RES_SONDAGEM = (f"`sd<n>-<data>` ({ID_RES_SONDAGEM.pattern}); com sufixo, só os "
+                         f"migrados {sorted(IDS_MIGRADOS_COM_SUFIXO)}")
 
 
 T_RES_SONDAGEM = TabelaFonte("sondagens.bases.BDn.sondagens", R, "bases.BDn.sondagens",
@@ -1049,8 +1056,8 @@ T_RES_SONDAGEM = TabelaFonte("sondagens.bases.BDn.sondagens", R, "bases.BDn.sond
                              descricao="gravado por `sondagens registrar`; uma por base e "
                                        "sondagem, e a repetida reprova")
 CampoFonte(T_RES_SONDAGEM, "id", "texto",
-           descricao=f"`sd<n>-<data>` (forma {ID_RES_SONDAGEM.pattern}); fora dela reprova, e "
-                     f"a citação nessa forma resolve só no arquivo de sondagens")
+           descricao=f"forma {FORMA_ID_RES_SONDAGEM}; fora dela reprova, e a citação nessa "
+                     f"forma resolve só no arquivo de sondagens")
 CampoFonte(T_RES_SONDAGEM, "sondagem", "texto", descricao="SDn existente na fonte da base")
 CampoFonte(T_RES_SONDAGEM, "data_hora", "texto", descricao="ISO 8601")
 CampoFonte(T_RES_SONDAGEM, "consultas", "lista de tabelas",

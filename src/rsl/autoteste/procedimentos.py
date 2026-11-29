@@ -22,6 +22,8 @@ from ..flexao import Indecidivel, le_excecoes, orfas, plural_por_regra
 from ..fonte import le_fonte
 from ..procedimentos import gera, gera_base, inicia, problemas_igualdade, sondagens_registradas
 from ..saida import Saida
+from .. import dados as DA
+from .. import sondagens as SO
 from ..sondagens import registra
 from .fontes import base_com, com_fonte, fonte_de, registro_com_sondagem
 
@@ -311,6 +313,17 @@ def sondagens(ctx, g):
             reg.unlink(missing_ok=True)
 
         tenta("sem evidência", U, evidencias=[])
+        # Recusa desligada: o registro sem evidência passaria (o caso falharia).
+        original = SO.exige_evidencia
+        SO.exige_evidencia = lambda *a: None
+        try:
+            cod, texto = _codigo(lambda: registra(ctx, alvo, sd["id"], [1] * n, 1, quando, [],
+                                                  caminho=reg))
+        finally:
+            SO.exige_evidencia = original
+        g.testa("com a recusa sem evidência desligada, o registro sem evidência passa (o caso "
+                "falharia)", cod == Saida.OK and reg.exists(), f"{cod.name} {texto[-120:]}")
+        reg.unlink(missing_ok=True)
         tenta("sem data e hora", U, data_hora=None)
         tenta("retornos em número diferente das consultas", U, retornos=[1] * (n + 1))
         tenta("leitura inexistente", U, leitura=len(sd["leituras"]) + 1)
@@ -366,6 +379,20 @@ def sondagens(ctx, g):
         g.testa(f"reprovou: {nome} [{sigla}]",
                 any(trecho in x for x in probs), f"problemas {probs[:1]}")
 
+    def desligada(nome, modulo, funcao, substituta, mutar, trecho):
+        """Com a validação `modulo.funcao` trocada por `substituta` (desligada), o mesmo
+        defeito passa: o caso falharia."""
+        mut = copy.deepcopy(reg0)
+        mutar(mut["bases"][bd0]["sondagens"])
+        original = getattr(modulo, funcao)
+        setattr(modulo, funcao, substituta)
+        try:
+            probs = problemas_sondagens_registradas(ctx, d, mut)
+        finally:
+            setattr(modulo, funcao, original)
+        g.testa(f"com a {nome} desligada, o defeito passa (o caso falharia) [{sigla}]",
+                not any(trecho in x for x in probs), f"problemas {probs[:1]}")
+
     def inexistente(lista):
         lista[0]["sondagem"] = f"{G.I_SD.prefixo}999"
     confere("resultado de sondagem inexistente na fonte", inexistente, "não existe na fonte")
@@ -390,9 +417,19 @@ def sondagens(ctx, g):
         def medicao(lista):
             lista[0]["leitura"] = k_med
         confere("resultado ainda não levado à fonte", medicao, "ainda não levado à fonte")
+        desligada("reprovação do resultado não levado à fonte", DA, "nao_incorporado",
+                  lambda *a: False, medicao, "ainda não levado à fonte")
 
     confere("id fora da forma de resultado de sondagem",
             lambda lista: lista[0].update(id="EX9"), "fora da forma")
+    desligada("forma do id", G, "e_id_de_sondagem", lambda *a: True,
+              lambda lista: lista[0].update(id="EX9"), "fora da forma")
+    sufixado = f"{reg0['bases'][bd0]['sondagens'][0]['id'].split('-')[0]}-2026-01-01-7"
+    confere("id com sufixo fora dos migrados",
+            lambda lista: lista[0].update(id=sufixado), "fora da forma")
+    nao_aceitos = [i for i in sorted(G.IDS_MIGRADOS_COM_SUFIXO) if not G.e_id_de_sondagem(i)]
+    g.testa("os ids migrados com sufixo têm a forma de resultado de sondagem",
+            not nao_aceitos, f"{nao_aceitos}")
 
     # Citação de sondagem: resolve só no arquivo de sondagens, roteada pela forma do id; a
     # de execução, só no registro das execuções. Dados sintéticos: sem o registro real.
@@ -448,6 +485,20 @@ def sondagens(ctx, g):
                 len(relato) == 1 and relato[0].endswith("orfa.md"), f"{relato}")
         g.testa("sem o arquivo de sondagens, nenhuma evidência é relatada",
                 evidencias_orfas(cx, None) == [], f"{evidencias_orfas(cx, None)}")
+        # Arquivo de sondagens ilegível: a geração recusa com DADOS, em vez de gerar o roteiro
+        # sem os resultados; ausente, gera sem eles.
+        ilegivel = pathlib.Path(tmp) / "sondagens.json"
+        ilegivel.write_text("{ ilegível", encoding="utf-8")
+        cod, texto = _codigo(lambda: gera(_com_config(ctx, **{"dados.sondagens":
+                                                              str(ilegivel)}), [alvo]))
+        g.testa(f"arquivo de sondagens ilegível recusa a geração com DADOS [{alvo}]",
+                cod == DADOS, f"{cod.name} {texto[-120:]}")
+        ilegivel.unlink()
+        cod, texto = _codigo(lambda: gera(_com_config(ctx, **{"dados.sondagens":
+                                                              str(ilegivel)}), [alvo]))
+        g.testa(f"arquivo de sondagens ausente não impede a geração [{alvo}]",
+                cod in (Saida.OK, Saida.REPROVADO) and "ilegível" not in texto,
+                f"{cod.name} {texto[-120:]}")
 
     # Ordem do roteiro por dependência.
     _, _, texto = gera_base(ctx, d, alvo)

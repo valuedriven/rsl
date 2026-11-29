@@ -17,8 +17,8 @@ import re
 import string
 
 from . import gramatica as G
-from .config import RAIZ
-from .erros import ProtocoloInvalido, Reprovado, Uso
+from .config import RAIZ, relativo
+from .erros import DadosInvalidos, ProtocoloInvalido, Reprovado, Uso
 from .flexao import Indecidivel, formas, formas_de_numero, le_excecoes
 from .fonte import le_fonte, ordem_das_sondagens
 from .geracao import grava_atomico
@@ -684,14 +684,20 @@ def gera_base(ctx, d, sigla, flexao=True, resultados=None):
 
 
 def sondagens_registradas(ctx):
-    """O arquivo de sondagens (`[dados] sondagens`) lido, ou None se ausente ou ilegível: os
-    resultados que o roteiro traz."""
+    """O arquivo de sondagens (`[dados] sondagens`) lido, ou None se ausente: os resultados
+    que o roteiro traz. Ilegível recusa com DADOS: tratá-lo como ausente geraria o roteiro
+    sem os resultados, em silêncio."""
     import json                                                     # noqa: PLC0415
     caminho = ctx.config.caminho("dados.sondagens")
-    try:
-        return json.loads(caminho.read_text(encoding="utf-8")) if caminho.exists() else None
-    except (OSError, ValueError):
+    if not caminho.exists():
         return None
+    try:
+        arquivo = json.loads(caminho.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        raise DadosInvalidos(f"{relativo(caminho)} ilegível: {e}") from None
+    if not isinstance(arquivo, dict):
+        raise DadosInvalidos(f"{relativo(caminho)} não é um objeto")
+    return arquivo
 
 
 def secao_de(linhas, idx):

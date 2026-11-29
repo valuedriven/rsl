@@ -99,7 +99,7 @@ def problemas_registro(ctx, dado, bds):
                 continue
             if G.e_id_de_sondagem(e.get("id")):
                 problemas.append(f"{nome}: {bd}/{e.get('id')}: id na forma reservada aos "
-                                 f"resultados de sondagem ({G.ID_RES_SONDAGEM.pattern})")
+                                 f"resultados de sondagem ({G.FORMA_ID_RES_SONDAGEM})")
             retirados = [c for c in RETIRADOS if c in e]
             if retirados:
                 problemas.append(f"{nome}: {bd}/{e.get('id')} traz campo retirado "
@@ -218,6 +218,14 @@ def problemas_citacoes_sondagens(ctx, d, sondagens):
                                "`sondagens`")
 
 
+def nao_incorporado(item, estado, citacao):
+    """O elemento da fonte não aplica o resultado: situação diferente da leitura, ou, na
+    leitura de `medicao`, citação diferente da do resultado. Nomeada para que o autoteste a
+    desligue e prove que o caso falharia."""
+    return item["situacao"] != estado or (
+        estado == G.SITUACAO_MEDICAO and item.get("citacao") != citacao)
+
+
 def problemas_sondagens_registradas(ctx, d, sondagens):
     """Problemas dos resultados de `bases.BDn.sondagens` do arquivo de sondagens: campo
     exigido ausente, `id` repetido, sondagem repetida ou inexistente na fonte, leitura não
@@ -254,7 +262,7 @@ def problemas_sondagens_registradas(ctx, d, sondagens):
                 continue
             if not G.e_id_de_sondagem(rid):
                 problemas.append(f"{sigla}: resultado {rid!r} em {bd} fora da forma de "
-                                 f"resultado de sondagem ({G.ID_RES_SONDAGEM.pattern})")
+                                 f"resultado de sondagem ({G.FORMA_ID_RES_SONDAGEM})")
             if rid in vistos:
                 problemas.append(f"{sigla}: sondagem registrada {rid!r} repetida em {bd}")
             vistos.add(rid)
@@ -277,8 +285,7 @@ def problemas_sondagens_registradas(ctx, d, sondagens):
             for el in sd["elementos"]:
                 item = situacao.get(el)
                 cit = f"{bd}/{rid}"
-                if item and (item["situacao"] != estado or (
-                        estado == G.SITUACAO_MEDICAO and item.get("citacao") != cit)):
+                if item and nao_incorporado(item, estado, cit):
                     problemas.append(f"{sigla}: resultado {cit} ({r['sondagem']}, leitura {k}) "
                                      f"ainda não levado à fonte — {el!r}: situacao = "
                                      f"{estado!r}" + (f", citacao = {cit!r}"
