@@ -70,7 +70,7 @@ O registro é dividido pelo critério de quem o edita:
   `instrumento` e, quando houver, `decisao_ReT`, `justificativa_ReT` e `data_decisao`. É o
   único arquivo que se edita à mão, e só nesses três campos de decisão. A regravação
   normaliza o arquivo e descarta comentários escritos à mão.
-- **`data/consulta_terminologica.json`** (`[dados] consulta_terminologica`): o resultado
+- **`data/consultas_terminologicas.json`** (`[dados] consulta_terminologica`): o resultado
   técnico, um objeto por chave consultada (ou interrompida), com a resposta do instrumento e
   a **evidência embutida**: o campo `evidencia` (`recuperado_em` e `payload`, a resposta
   bruta da consulta vigente). Não se edita à mão; a ausência de um objeto significa

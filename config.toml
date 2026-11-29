@@ -15,14 +15,14 @@
 # exceções de flexão (seções, colunas, rótulos, tabelas, campos) é a gramática do leitor,
 # exibida por `python3 -m rsl documentos gramatica`, e também não entra aqui. As chaves antigas
 # (`padroes.composicao`, `padroes.ancoras`, `padroes.executada`, `padroes.sonda`, `cores`,
-# `fichas`, `instrumentos`, `idiomas`, `[expressoes]`) e qualquer chave fora do esquema
-# reprovam a configuração.
+# `fichas`, `instrumentos`, `idiomas`, `[expressoes]`, `[documentos] flexoes`, que passou a
+# `[dados] flexoes`) e qualquer chave fora do esquema reprovam a configuração.
 #
 # Este arquivo é editado pelo pesquisador; nenhum subcomando o grava.
 
 # Documento do protocolo a ser lido. O protocolo não sobrescreve este parâmetro: é ele que
 # localiza o protocolo. Caminho relativo à raiz do projeto.
-protocolo = "docs/03_protocolo_estrategia_pesquisa.md"
+protocolo = "docs/protocolo_geral.md"
 
 # ------------------------------------------------------------------ padrões sobrescritos
 # Valores usados só quando o protocolo não declara o parâmetro.
@@ -69,11 +69,12 @@ pasta = "data"
 # o histórico de decisões (Markdown, editado pelo pesquisador e pelo agente) e as
 # pendências (JSON, editado pelo agente e conferido por `projeto pendencias`).
 reservados = ["historico.md", "pendencias.json"]
-# Registro das execuções (JSON, escrito só por `busca registrar`): uma entrada por base e
+# Registro das execuções, isto é, das consultas às bases (JSON, escrito só por
+# `busca registrar`): uma entrada por base e
 # execução, com o identificador, a expressão, o texto completo da consulta, os filtros, a
 # data e hora, o retorno, os registros lidos e a coleção do Zotero. O resultado das sondagens
 # fica no arquivo de `sondagens`, abaixo.
-registro = "data/execucoes.json"
+registro = "data/consulta_bases.json"
 # Resultado das sondagens de sintaxe (JSON, escrito só por `sondagens registrar`): uma
 # entrada por base e sondagem, com data e hora, retornos e o número da leitura observada.
 # Sondagem refeita substitui a anterior. Base ausente é base sem resultado.
@@ -84,7 +85,12 @@ sondagens = "data/sondagens.json"
 validacao = "data/validacao_terminologica.toml"
 # Resultado técnico das consultas aos instrumentos (JSON, escrito só pelo script e não
 # editado à mão): uma linha por chave consultada, com a resposta e a evidência.
-consulta_terminologica = "data/consulta_terminologica.json"
+consulta_terminologica = "data/consultas_terminologicas.json"
+# Exceções de flexão de número (TOML, editado pelo pesquisador: irregular, não contável,
+# vetada), por termo e idioma, cada uma com a origem que a sustenta. É dado alimentado, e por
+# isso fica na pasta dos registros, e não com os documentos. Esquema em
+# `python3 -m rsl documentos gramatica`.
+flexoes = "data/flexoes.toml"
 # Pasta dos temporários: o que se obtém do Zotero para leitura local e as saídas
 # regeneráveis. Fica fora do controle de versão: tem de estar listada no .gitignore da raiz,
 # ou a configuração reprova. Nada temporário se grava em data/.
@@ -134,6 +140,15 @@ pasta = "analise"
 sensibilidade = "sensibilidade_{base}.csv"
 
 [documentos]
+# Documentos do projeto, com caminho relativo à raiz. Nenhum subcomando os localiza por
+# caminho fixo, e `documentos conferir` reprova a chave que aponta arquivo ausente.
+# Plano da revisão.
+plano = "docs/plano.md"
+# Informações gerais do protocolo; a estratégia de pesquisa é o protocolo da chave
+# `protocolo`, na raiz deste arquivo.
+informacoes_gerais = "docs/informacoes_gerais.md"
+# Guia de procedimentos: a fonte do catálogo de apoio, lido por `catalogo gerar`.
+guia = "docs/procedimentos.md"
 # Procedimento de busca de cada base, localizado pela sigla da tabela "Bases de dados" do
 # protocolo; tem de conter {sigla}. Caminho relativo à raiz do projeto. É SAÍDA de
 # `python3 -m rsl procedimentos gerar <sigla> --gravar`: não se edita.
@@ -142,9 +157,6 @@ procedimento = "docs/procedimentos_busca_{sigla}.md"
 # fragmentos de prosa; tem de conter {sigla}. É o que se edita. Esquema em
 # `python3 -m rsl documentos gramatica`.
 procedimento_fonte = "docs/procedimentos/{sigla}"
-# Exceções de flexão de número (irregular, não contável, vetada), por termo e idioma, cada
-# uma com a origem que a sustenta.
-flexoes = "docs/flexoes.toml"
 # Arquivo do conjunto-semente (TOML, uma tabela [[sementes]] por estudo, com o controle e o
 # juízo do pesquisador: DOI, referência curta, bases, alinhamento das facetas, verificação e
 # nota), editado pelo pesquisador. Os dados bibliográficos, o resumo e as palavras-chave

@@ -50,7 +50,7 @@ correspondência.
 - **THEN** a linha da SE1 no procedimento da BRAPCI traz o DOI
 
 #### Scenario: Resultado registrado sem o registro das execuções
-- **WHEN** a SD1 da Scopus tem resultado em `data/sondagens.json` e `data/execucoes.json`
+- **WHEN** a SD1 da Scopus tem resultado em `data/sondagens.json` e `data/consulta_bases.json`
   não existe
 - **THEN** o roteiro da Scopus traz a citação e a data do resultado: o gerador não lê o
   registro das execuções

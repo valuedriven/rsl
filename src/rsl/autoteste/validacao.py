@@ -660,8 +660,8 @@ def registros(ctx, g):
 
     with tempfile.TemporaryDirectory() as tmp:
         tmp = pathlib.Path(tmp)
-        dec = tmp / "validacao_terminologica.toml"
-        res = tmp / "consulta_terminologica.json"
+        dec = tmp / pathlib.Path(ctx.config.valor("dados.validacao")).name
+        res = tmp / pathlib.Path(ctx.config.valor("dados.consulta_terminologica")).name
         dado = ctx.config.com("dados.validacao", str(dec))
         dado["dados"]["consulta_terminologica"] = str(res)
         cfg = Configuracao(dado, ctx.config.arquivo)

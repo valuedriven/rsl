@@ -1,7 +1,7 @@
 # Guia de procedimentos — módulos, etapas e passos
 
 O que se faz, em que ordem e com que apoio. A revisão segue o **RS Banyan** (plano,
-`docs/01_plano.md` §1.4): quatro módulos, catorze etapas e 63 passos do modelo, mais quatro
+`docs/plano.md` §1.4): quatro módulos, catorze etapas e 63 passos do modelo, mais quatro
 passos de adaptação do projeto — a geração das STRs, a definição do conjunto-semente, a
 geração dos procedimentos de busca e as sondagens de sintaxe —, totalizando 67. Os passos de adaptação levam a marca `(adaptação
 do projeto)`. Os títulos de módulo e de etapa são os do plano §1.4;
@@ -54,7 +54,7 @@ limiar não se transcrevem: o valor em uso e a origem saem de `python3 -m rsl co
   - Apoio: manual — busca exploratória do pesquisador, anterior às expressões de busca e sem
     procedimento sistemático
 - Consultar biblioteca especializada no tema
-  - Fonte: `docs/02_protocolo_informacoes_gerais.md` §Bibliotecas especializadas; papel VT
+  - Fonte: `docs/informacoes_gerais.md` §Bibliotecas especializadas; papel VT
     no plano §4.2
   - Apoio: manual — consulta do pesquisador às bibliotecas, fora do repositório
 - Decidir sobre a execução da revisão
@@ -64,7 +64,7 @@ limiar não se transcrevem: o valor em uso e a origem saem de `python3 -m rsl co
 ### E3 — Viabilização dos instrumentos operacionais
 
 - Preparar o protocolo de revisão (IO 1)
-  - Fonte: `docs/02_protocolo_informacoes_gerais.md`; `docs/03_protocolo_estrategia_pesquisa.md`
+  - Fonte: `docs/informacoes_gerais.md`; `docs/protocolo_geral.md`
   - Script principal: `python3 -m rsl documentos gramatica` — o contrato de forma que o leitor
     exige; consultar ao redigir ou reestruturar o protocolo, um procedimento de busca ou o
     arquivo de sementes. Conferências na seção
@@ -76,7 +76,7 @@ limiar não se transcrevem: o valor em uso e a origem saem de `python3 -m rsl co
   - Fonte: plano §1.4 (método de apresentação) e §6.3
   - Skill: `redigir-relatorio`
 - Preparar o formulário de fichamento (IO 4)
-  - Fonte: protocolo §Instrumentos; `docs/parametros_complementares.md`
+  - Fonte: protocolo §Instrumentos
   - Skill: `coletar-dados-dos-estudos`
 - Preparar o glossário (IO 5)
   - Fonte: plano §2.3
@@ -118,32 +118,32 @@ limiar não se transcrevem: o valor em uso e a origem saem de `python3 -m rsl co
 ### E1 — Identificação de tópicos preliminares
 
 - Consultar obras de referência da área
-  - Fonte: `docs/02_protocolo_informacoes_gerais.md` §Obras de referência a consultar
+  - Fonte: `docs/informacoes_gerais.md` §Obras de referência a consultar
   - Skill: `conferir-referencia`
 - Consultar biblioteca especializada no tema
-  - Fonte: `docs/02_protocolo_informacoes_gerais.md` §Bibliotecas especializadas
+  - Fonte: `docs/informacoes_gerais.md` §Bibliotecas especializadas
   - Apoio: manual — consulta do pesquisador às bibliotecas, fora do repositório
 - Verificar estudos iniciais sobre o tema
-  - Fonte: `docs/02_protocolo_informacoes_gerais.md` §Estudos inicialmente consultados acerca
+  - Fonte: `docs/informacoes_gerais.md` §Estudos inicialmente consultados acerca
     do tema da revisão
   - Skill: `conferir-referencia`
 
 ### E2 — Delimitação do assunto
 
 - Especificar a temática da revisão
-  - Fonte: `docs/02_protocolo_informacoes_gerais.md` §Especificação da temática da revisão
+  - Fonte: `docs/informacoes_gerais.md` §Especificação da temática da revisão
   - Skill: `redigir-questoes-de-revisao`
 - Delimitar a abordagem sobre a temática
-  - Fonte: `docs/02_protocolo_informacoes_gerais.md` §Delimitação da abordagem sobre a temática
+  - Fonte: `docs/informacoes_gerais.md` §Delimitação da abordagem sobre a temática
   - Skill: `redigir-questoes-de-revisao`
 - Identificar o objeto de estudo da revisão
-  - Fonte: `docs/02_protocolo_informacoes_gerais.md` §Objeto de estudo da revisão
+  - Fonte: `docs/informacoes_gerais.md` §Objeto de estudo da revisão
   - Skill: `redigir-questoes-de-revisao`
 - Especificar o objeto de estudo da revisão
-  - Fonte: `docs/02_protocolo_informacoes_gerais.md` §Objeto da revisão
+  - Fonte: `docs/informacoes_gerais.md` §Objeto da revisão
   - Skill: `redigir-questoes-de-revisao`
 - Redigir as questões de revisão e registrá-las no protocolo (IO 1)
-  - Fonte: `docs/03_protocolo_estrategia_pesquisa.md` §Questão de revisão
+  - Fonte: `docs/protocolo_geral.md` §Questão de revisão
   - Skill principal: `redigir-questoes-de-revisao`
 
 ---
@@ -153,10 +153,10 @@ limiar não se transcrevem: o valor em uso e a origem saem de `python3 -m rsl co
 ### E1 — Elaboração das estratégias de pesquisa
 
 - Destacar as palavras significativas da questão de revisão
-  - Fonte: `docs/03_protocolo_estrategia_pesquisa.md` §Facetas da questão de revisão
+  - Fonte: `docs/protocolo_geral.md` §Facetas da questão de revisão
   - Skill principal: `destacar-termos-da-questao`
 - Estabelecer o controle terminológico
-  - Fonte: `docs/03_protocolo_estrategia_pesquisa.md` §Controle terminológico e
+  - Fonte: `docs/protocolo_geral.md` §Controle terminológico e
     §Instrumentos para controle terminológico
   - Script principal: `python3 -m rsl termos sondar` — consulta de prova em cada endereço
     resolvido dos instrumentos `Automático`, um por idioma; não grava. Executar antes de
@@ -172,7 +172,7 @@ limiar não se transcrevem: o valor em uso e a origem saem de `python3 -m rsl co
   - Skill principal: `estabelecer-controle-terminologico`
   - Skill: `gerar-strings-de-busca`
 - Gerar as strings de busca por faceta a partir do quadro terminológico (adaptação do projeto)
-  - Fonte: `docs/03_protocolo_estrategia_pesquisa.md` §Controle terminológico; a tabela
+  - Fonte: `docs/protocolo_geral.md` §Controle terminológico; a tabela
     §Strings de busca por faceta é saída de geração e não se edita à mão
   - Script principal: `python3 -m rsl strings gerar` — ensaio: exibe, por faceta, os termos a
     acrescentar e a retirar e os subsumidos; não grava
@@ -182,18 +182,18 @@ limiar não se transcrevem: o valor em uso e a origem saem de `python3 -m rsl co
   - Skill principal: `gerar-strings-de-busca`
   - Skill: `destacar-termos-da-questao`
 - Elaborar as expressões de busca
-  - Fonte: `docs/03_protocolo_estrategia_pesquisa.md` §Strings de busca por faceta,
+  - Fonte: `docs/protocolo_geral.md` §Strings de busca por faceta,
     §Expressões de busca e §Notas explicativas
   - Skill principal: `elaborar-expressoes-de-busca`
 - Definir os critérios de elegibilidade
-  - Fonte: `docs/03_protocolo_estrategia_pesquisa.md` §Critérios de elegibilidade
+  - Fonte: `docs/protocolo_geral.md` §Critérios de elegibilidade
   - Skill principal: `definir-criterios-de-elegibilidade`
 - Avaliar e definir as fontes de pesquisa
-  - Fonte: `docs/03_protocolo_estrategia_pesquisa.md` §Fontes de informação (§Bases de
+  - Fonte: `docs/protocolo_geral.md` §Fontes de informação (§Bases de
     dados, §Acervos especiais, §Acervos pessoais)
   - Apoio: manual — escolha das fontes pelo pesquisador, registrada no protocolo
 - Definir conjunto semente (adaptação do projeto)
-  - Fonte: `docs/03_protocolo_estrategia_pesquisa.md` §Conjunto-semente e §Acervos pessoais;
+  - Fonte: `docs/protocolo_geral.md` §Conjunto-semente e §Acervos pessoais;
     arquivo de sementes (`[documentos] sementes` do `config.toml`); coleção de sementes do
     Zotero (`[zotero]`), lida da cópia em `[dados] zotero`; plano §6.2
   - Script principal: `python3 -m rsl sementes copiar` — lê pela API web do Zotero a
@@ -216,10 +216,10 @@ limiar não se transcrevem: o valor em uso e a origem saem de `python3 -m rsl co
     `documentos conferir`
   - Skill principal: `definir-conjunto-semente`
 - Definir a ferramenta de gestão bibliográfica
-  - Fonte: `docs/03_protocolo_estrategia_pesquisa.md` §Ferramentas e §Procedimentos
+  - Fonte: `docs/protocolo_geral.md` §Ferramentas e §Procedimentos
   - Apoio: manual — decisão de gestão do pesquisador
 - Montar o protocolo de revisão (IO 1)
-  - Fonte: `docs/02_protocolo_informacoes_gerais.md`; `docs/03_protocolo_estrategia_pesquisa.md`;
+  - Fonte: `docs/informacoes_gerais.md`; `docs/protocolo_geral.md`;
     LOG_IA como apêndice, plano §8.3
   - Script: `python3 -m rsl documentos conferir`; `python3 -m rsl dados conferir`;
     `python3 -m rsl projeto autoteste` (ver [Conferências transversais](#conferências-transversais))
@@ -227,7 +227,7 @@ limiar não se transcrevem: o valor em uso e a origem saem de `python3 -m rsl co
 - Gerar o procedimento de busca de cada base a partir da fonte (adaptação do projeto)
   - Fonte: fonte do procedimento de cada base (`[documentos] procedimento_fonte`: o
     `procedimento.toml` e os fragmentos de prosa); arquivo de exceções de flexão
-    (`[documentos] flexoes`); o procedimento de busca é saída de geração e não se edita à mão
+    (`[dados] flexoes`); o procedimento de busca é saída de geração e não se edita à mão
   - Script principal: `python3 -m rsl procedimentos iniciar SIGLA` — base nova: cria a fonte
     da base já registrada no protocolo, com o derivável preenchido e o resto marcado
     `PENDENTE`; não sobrescreve fonte existente
@@ -267,7 +267,7 @@ limiar não se transcrevem: o valor em uso e a origem saem de `python3 -m rsl co
   - Skill principal: `executar-sondagens-de-sintaxe`
   - Skill: `executar-expressoes-de-busca`
 - Realizar teste de aderência das expressões de busca
-  - Fonte: `docs/03_protocolo_estrategia_pesquisa.md` §Conjunto-semente e §Acervos pessoais;
+  - Fonte: `docs/protocolo_geral.md` §Conjunto-semente e §Acervos pessoais;
     arquivo de sementes (`[documentos] sementes` do `config.toml`); plano §6.2
   - Script principal: `python3 -m rsl aderencia ensaiar` — ensaio seco: imprime os termos de
     cada faceta no título, nas palavras-chave e no resumo de cada semente, com o campo onde
@@ -281,12 +281,12 @@ limiar não se transcrevem: o valor em uso e a origem saem de `python3 -m rsl co
   - Skill principal: `testar-aderencia-das-expressoes`
   - Skill: `definir-conjunto-semente`
 - Acessar as fontes de pesquisa na ordem predefinida
-  - Fonte: `docs/03_protocolo_estrategia_pesquisa.md` §Bases de dados (ordem e via de
+  - Fonte: `docs/protocolo_geral.md` §Bases de dados (ordem e via de
     acesso); procedimento de busca de cada base §1 (estado de verificação da sintaxe); plano §7
   - Skill: `executar-expressoes-de-busca`
 
 - Executar expressões de busca
-  - Fonte: `docs/03_protocolo_estrategia_pesquisa.md` §Expressões de busca e §Notas
+  - Fonte: `docs/protocolo_geral.md` §Expressões de busca e §Notas
     explicativas; procedimento de busca de cada base §4 (Como executar, Variantes previstas) e §6
   - Script principal: `python3 -m rsl busca registrar --retorno RETORNO [--data-hora DATA_HORA]
     [--texto TEXTO] [--filtro CHAVE=VALOR ...] [--justificar JUSTIFICAR] BASE EXPRESSAO
@@ -300,7 +300,7 @@ limiar não se transcrevem: o valor em uso e a origem saem de `python3 -m rsl co
     da execução a partir da coleção viva e dos itens que a deduplicação moveu
   - Skill principal: `executar-expressoes-de-busca`
 - Avaliar a pertinência e a relevância dos resultados
-  - Fonte: `docs/03_protocolo_estrategia_pesquisa.md` §Notas explicativas; plano §6.2
+  - Fonte: `docs/protocolo_geral.md` §Notas explicativas; plano §6.2
   - Script principal: `python3 -m rsl busca derivar` — deriva as expressões não executadas, as
     contagens e a ordem de triagem
   - Script principal: `python3 -m rsl conferencia fidelidade BASE EXPRESSAO [ARQUIVO]` —
@@ -313,7 +313,7 @@ limiar não se transcrevem: o valor em uso e a origem saem de `python3 -m rsl co
     com `--termo`, a executada ampliada sobre os registros da perda
   - Skill principal: `avaliar-resultados-da-busca`; índices na tabela abaixo
 - Exportar metadados dos resultados
-  - Fonte: `docs/03_protocolo_estrategia_pesquisa.md` §Procedimentos; exportações intactas
+  - Fonte: `docs/protocolo_geral.md` §Procedimentos; exportações intactas
     no caminho `[dados] execucoes` (mapa no `README.md`)
   - Script principal: `python3 -m rsl busca obter [--execucao ID] BASE EXPRESSAO` —
     recompõe o cache da execução a partir da coleção viva e dos itens que a deduplicação
@@ -354,22 +354,22 @@ Concordância entre revisores e contagens do fluxo PRISMA são da seleção (M3/
 ### E3 — Seleção dos estudos
 
 - Analisar os títulos dos registros (1ª filtragem) e registrar no IO 2
-  - Fonte: `docs/03_protocolo_estrategia_pesquisa.md` §Procedimentos; ordem de leitura em
+  - Fonte: `docs/protocolo_geral.md` §Procedimentos; ordem de leitura em
     `[saidas] ordem_triagem`
   - Skill principal: `filtrar-estudos`
   - Script: `python3 -m rsl busca derivar` — grava a ordem de leitura em `[saidas]
     ordem_triagem`
 - Analisar os resumos (2ª filtragem) e registrar no IO 2
-  - Fonte: `docs/03_protocolo_estrategia_pesquisa.md` §Procedimentos
+  - Fonte: `docs/protocolo_geral.md` §Procedimentos
   - Skill: `filtrar-estudos`
 - Analisar os textos completos (3ª filtragem) e registrar no IO 2
-  - Fonte: `docs/03_protocolo_estrategia_pesquisa.md` §Procedimentos; plano §6.3
+  - Fonte: `docs/protocolo_geral.md` §Procedimentos; plano §6.3
   - Skill: `filtrar-estudos`
 - Aplicar os critérios de elegibilidade e registrar no IO 2
-  - Fonte: `docs/03_protocolo_estrategia_pesquisa.md` §Critérios de elegibilidade
+  - Fonte: `docs/protocolo_geral.md` §Critérios de elegibilidade
   - Skill: `definir-criterios-de-elegibilidade`; `filtrar-estudos`
 - Controlar duplicatas e registrar no IO 2
-  - Fonte: `docs/03_protocolo_estrategia_pesquisa.md` §Procedimentos; plano §6.2 (dupla
+  - Fonte: `docs/protocolo_geral.md` §Procedimentos; plano §6.2 (dupla
     passagem de deduplicação); marca `duplicata_de` em `[saidas] registros`
   - Skill principal: `controlar-duplicatas`
   - Script principal: `python3 -m rsl busca deduplicar [--gravar]` — planeja a deduplicação
@@ -378,16 +378,16 @@ Concordância entre revisores e contagens do fluxo PRISMA são da seleção (M3/
   - Script: `python3 -m rsl busca derivar` — grava os registros com a marca `duplicata_de` da
     primeira passagem, por identificador
 - Analisar as listas de referências dos estudos selecionados e registrar no IO 2
-  - Fonte: `docs/03_protocolo_estrategia_pesquisa.md` §Procedimentos e §Acervos especiais;
+  - Fonte: `docs/protocolo_geral.md` §Procedimentos e §Acervos especiais;
     plano §3.3 e §7
   - Skill: `conferir-referencia`
 - Incluir estudos de acervos especiais e pessoais e registrar no IO 2
-  - Fonte: `docs/03_protocolo_estrategia_pesquisa.md` §Acervos especiais e §Acervos pessoais
+  - Fonte: `docs/protocolo_geral.md` §Acervos especiais e §Acervos pessoais
     (nenhum dos dois é fonte autônoma de inclusão: o acervo pessoal compõe o conjunto-semente;
     a ausência de busca nos acervos especiais é limitação declarada no relato)
   - Skill: `definir-conjunto-semente`; `redigir-relatorio`
 - Confirmar a seleção por avaliação dupla independente e registrar no IO 2
-  - Fonte: `docs/03_protocolo_estrategia_pesquisa.md` §Procedimentos (concordância e
+  - Fonte: `docs/protocolo_geral.md` §Procedimentos (concordância e
     terceiro revisor); plano §6.1 e §6.2 (kappa)
   - Skill: `filtrar-estudos`
 
@@ -400,8 +400,7 @@ Concordância entre revisores e contagens do fluxo PRISMA são da seleção (M3/
   - Fonte: `README.md` §Convenções
   - Apoio: manual — gestão de arquivos pela convenção do README
 - Coletar dados com o formulário de fichamento (IO 4)
-  - Fonte: `docs/03_protocolo_estrategia_pesquisa.md` §Procedimentos e §Instrumentos;
-    `docs/parametros_complementares.md`; uso de IA no plano §8
+  - Fonte: `docs/protocolo_geral.md` §Procedimentos e §Instrumentos; uso de IA no plano §8
   - Skill principal: `coletar-dados-dos-estudos`
   - Skill: `conferir-referencia`
 
@@ -412,11 +411,10 @@ Concordância entre revisores e contagens do fluxo PRISMA são da seleção (M3/
 ### E1 — Interpretação do conhecimento
 
 - Realizar a análise bibliométrica dos estudos
-  - Fonte: plano §3.1; `docs/03_protocolo_estrategia_pesquisa.md` §Bases de dados
+  - Fonte: plano §3.1; `docs/protocolo_geral.md` §Bases de dados
   - Skill: `analisar-conteudo-dos-estudos`
 - Realizar a análise de conteúdo dos estudos
-  - Fonte: `docs/03_protocolo_estrategia_pesquisa.md` §Procedimentos;
-    `docs/parametros_complementares.md`
+  - Fonte: `docs/protocolo_geral.md` §Procedimentos
   - Skill principal: `analisar-conteudo-dos-estudos`
 
 ### E2 — Registro e validação do conteúdo

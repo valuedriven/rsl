@@ -185,7 +185,7 @@ subcomando MUST sair com USO antes de ler qualquer arquivo, e nada é registrado
 
 #### Scenario: Retorno no arquivo novo
 - **WHEN** `busca registrar` conclui uma execução com `--retorno 49`
-- **THEN** a entrada em `data/execucoes.json` traz `retorno` igual a 49
+- **THEN** a entrada em `data/consulta_bases.json` traz `retorno` igual a 49
 
 ### Requirement: Registro de execução ausente remete à primeira execução registrada
 Quando `[dados] registro` não existe, `projeto pendencias` SHALL relatar a ausência e orientar o
@@ -193,7 +193,7 @@ registro da primeira execução com `busca registrar`. A orientação MUST NOT m
 reconstituir o registro a partir dos procedimentos de busca ou da memória.
 
 #### Scenario: Registro ausente
-- **WHEN** `projeto pendencias` é executado sem `data/execucoes.json`
+- **WHEN** `projeto pendencias` é executado sem `data/consulta_bases.json`
 - **THEN** a linha da ausência nomeia `busca registrar` e não contém "reconstitua"
 
 ### Requirement: Casamento local pelos termos da base

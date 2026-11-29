@@ -424,7 +424,7 @@ ser atribuído às sondagens. O `id` de cada resultado SHALL ter a forma de resu
 sondagem que a gramática declara; fora dela, reprova só aquela base.
 
 #### Scenario: Registro das execuções ausente
-- **WHEN** `data/execucoes.json` não existe e o arquivo de sondagens está em dia com as
+- **WHEN** `data/consulta_bases.json` não existe e o arquivo de sondagens está em dia com as
   fontes
 - **THEN** `dados conferir` não relata problema de sondagem; o único problema é a falta do
   registro das execuções

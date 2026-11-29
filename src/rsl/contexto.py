@@ -84,7 +84,7 @@ class Contexto:
     def texto_flexoes(self):
         """Texto do arquivo de exceções de flexão; None se não existe (nenhuma exceção)."""
         if self._flexoes is None:
-            arquivo = self.config.caminho("documentos.flexoes")
+            arquivo = self.config.caminho("dados.flexoes")
             self._flexoes = arquivo.read_text(encoding="utf-8") if arquivo.exists() else ""
         return self._flexoes
 

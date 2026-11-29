@@ -52,7 +52,7 @@ termo. A flexão MUST NOT escolher uma das formas possíveis.
   adjetivo que segue o núcleo numa locução (`modelo conceitual`) não é recusado
 
 ### Requirement: Exceções declaradas pelo pesquisador
-O arquivo de exceções, localizado por `[documentos] flexoes` do `config.toml`, SHALL
+O arquivo de exceções, localizado por `[dados] flexoes` do `config.toml`, SHALL
 declarar, por termo e idioma, uma de três exceções: `irregular`, com as formas de plural;
 `nao_contavel`, sem plural; ou `vetada`, com a forma que a regra produziria e que não se
 usa. Toda exceção SHALL ter `origem`, que é a fonte ou a decisão que a sustenta. A exceção

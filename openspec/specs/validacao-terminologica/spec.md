@@ -114,7 +114,7 @@ e quantos termos ficaram sem consulta.
 Os caminhos e nomes dos dois registros da validação SHALL vir do `config.toml`:
 `[dados] validacao`, para as decisões, e `[dados] consulta_terminologica`, para o resultado
 técnico. No projeto, eles são `data/validacao_terminologica.toml` e
-`data/consulta_terminologica.json`.
+`data/consultas_terminologicas.json`.
 
 #### Scenario: Arquivo de decisões
 - **WHEN** a configuração é a do projeto
@@ -122,7 +122,7 @@ técnico. No projeto, eles são `data/validacao_terminologica.toml` e
 
 #### Scenario: Resultado técnico
 - **WHEN** a configuração é a do projeto
-- **THEN** o resultado técnico se chama `consulta_terminologica.json`
+- **THEN** o resultado técnico se chama `consultas_terminologicas.json`
 
 #### Scenario: Grafia corrigida
 - **WHEN** se procura `termologica` em `src/`, no `config.toml`, no README e nas skills

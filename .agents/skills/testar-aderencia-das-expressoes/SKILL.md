@@ -14,7 +14,7 @@ Mede uma coisa só: **a busca recupera os estudos que tinha obrigação de recup
 python3 -m rsl aderencia medir
 ```
 
-Lê o conjunto-semente e, de `data/execucoes.json`, só as execuções da expressão
+Lê o conjunto-semente e, de `data/consulta_bases.json`, só as execuções da expressão
 executada (a sonda e as execuções diretas de conferência ficam de fora), casa por título
 normalizado e pelo DOI, relatando por qual dos dois casou, e, na falta de ambos, procura
 candidato por prefixo de título; imprime um **relato único** sobre o

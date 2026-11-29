@@ -28,12 +28,13 @@ ESQUEMA = {
     "conferencia": ("dimensoes_criterio", "dimensao_recorte"),
     "busca": ("ano_recencia", "amostra_sensibilidade"),
     "dados": ("pasta", "reservados", "registro", "sondagens", "validacao",
-              "consulta_terminologica", "execucoes", "zotero", "metadados", "restauracao",
-              "temporarios"),
+              "consulta_terminologica", "flexoes", "execucoes", "zotero", "metadados",
+              "restauracao", "temporarios"),
     "saidas": ("pasta", "registros", "contagens", "ordem_triagem", "fidelidade",
                "anatomia", "anatomia_consultas", "candidatos"),
     "analise": ("pasta", "sensibilidade"),
-    "documentos": ("procedimento", "procedimento_fonte", "flexoes", "sementes"),
+    "documentos": ("plano", "informacoes_gerais", "guia", "procedimento", "procedimento_fonte",
+                   "sementes"),
     "zotero": ("biblioteca", "colecao", "acesso", "library", "search_collection"),
 }
 # Chaves do esquema que podem faltar: a coleção das buscas só existe depois de o pesquisador
@@ -61,6 +62,9 @@ RETIRADAS = {
     "conferencia.minimo_termos_string": "o mínimo de termos por string foi retirado, e o "
                                         "tamanho da STR resulta do controle terminológico "
                                         "(decisão de 2026-11-24)" + _RETIRAR,
+    "documentos.flexoes": "o arquivo de exceções de flexão é dado alimentado pelo "
+                          "pesquisador: a chave passou a `[dados] flexoes`; movê-la para "
+                          "`[dados]`, mantendo o arquivo na pasta dos registros",
     "documentos.ficha": "renomeada para `[documentos] procedimento`; renomeá-la, mantendo "
                         "o valor",
     "dados.evidencia": "a pasta de evidência foi retirada: a evidência dos termos é o campo "

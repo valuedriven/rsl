@@ -146,7 +146,7 @@ def registra(ctx, sigla, sd, retornos, leitura, data_hora, evidencias=(), submet
     if comp.indecidiveis and any("expressao" in c for c in s["consultas"]):
         raise Reprovado(f"{sigla}: flexão indecidível — o texto de {sd} por referência não "
                         f"se resolve; declarar a exceção em "
-                        f"`{ctx.config.valor('documentos.flexoes')}`")
+                        f"`{ctx.config.valor('dados.flexoes')}`")
     textos = [r["texto"] for r in comp.sondagens[sd]]
     for k, texto in submetidos:
         textos[_consulta(k, len(textos), "--submetido", sd) - 1] = texto

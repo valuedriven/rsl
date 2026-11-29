@@ -46,7 +46,14 @@ def execucao_dos_procedimentos(ctx, d):
 
 
 def relatorio(ctx, d):
-    L = [f"  protocolo: {ctx.caminho_protocolo}  (chave `protocolo` do {ctx.config.nome})"]
+    cfg = ctx.config
+    L = [f"  protocolo: {ctx.caminho_protocolo}  (chave `protocolo` do {cfg.nome})"]
+    L.append("  documentos: " + "; ".join(
+        f"{rotulo} {cfg.valor(f'documentos.{k}')}" for k, rotulo in
+        (("plano", "plano"), ("informacoes_gerais", "informações gerais"), ("guia", "guia")))
+        + f"  [{cfg.nome}: [documentos] plano, informacoes_gerais, guia]")
+    L.append(f"  exceções de flexão: {cfg.valor('dados.flexoes')}  [{cfg.nome}: "
+             f"[dados] flexoes]")
     L.append(f"  questão: 1 geral, {len(d['questoes']['questoes_especificas'])} específicas")
     for f in d["tabelas"]:
         n_string = len(d["strings"][f["id"]]["termos"])
@@ -68,7 +75,6 @@ def relatorio(ctx, d):
     L.append(f"  sementes: {len(d['sementes'])}  "
              f"incidências: {dist['incidencias']}  "
              f"por base: " + ", ".join(f"{b} {v}" for b, v in dist["por_base"].items()))
-    cfg = ctx.config
     L.append(f"  zotero: biblioteca {cfg.biblioteca()}, coleção "
              f"{cfg.valor('zotero.colecao')}  [{cfg.nome}: [zotero]]; cópia "
              f"{cfg.valor('dados.zotero')}  [{cfg.nome}: [dados] zotero]")

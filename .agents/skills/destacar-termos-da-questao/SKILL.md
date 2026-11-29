@@ -28,7 +28,7 @@ de exclusão.
 
 ## 2. Três linhas pela natureza do termo, três idiomas
 
-Cada faceta tem uma tabela sob `### CTn (FCTn)` em `docs/03_protocolo_estrategia_pesquisa.md`,
+Cada faceta tem uma tabela sob `### CTn (FCTn)` em `docs/protocolo_geral.md`,
 com o cabeçalho `| Termo | pt | en | es |` e as linhas "Termo livre", "Descritores correspondentes" e "Termos sinônimos ou
 relacionados" (`livre` · `descritores` · `relacionados`), em `pt`, `en`, `es`. A forma exata
 está em `python3 -m rsl documentos gramatica`.

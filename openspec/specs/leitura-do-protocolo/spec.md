@@ -31,7 +31,7 @@ como se fossem do código.
 
 #### Scenario: Busca por valor fixado
 - **WHEN** se procura em `src/` por constante de parâmetro (ex.: `0.80`, `2017`, `"EB4"`,
-  `"tbci"`, `"wos"`, `"pt"`, `"SE10"`, `"execucoes.json"`)
+  `"tbci"`, `"wos"`, `"pt"`, `"SE10"`, `"consulta_bases.json"`)
 - **THEN** não há ocorrência, inclusive no autoteste
 
 #### Scenario: Emenda legítima não quebra o autoteste

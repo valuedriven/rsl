@@ -164,7 +164,7 @@ PROTOCOLO_ILEGIVEL, DADOS, FONTE_EXTERNA, REPROVADO, PARCIAL.
 - **THEN** qualquer subcomando sai com CONFIGURACAO, e a mensagem nomeia o arquivo
 
 #### Scenario: Arquivo alimentado ausente
-- **WHEN** `data/execucoes.json` não existe e se executa `busca derivar`
+- **WHEN** `data/consulta_bases.json` não existe e se executa `busca derivar`
 - **THEN** a saída tem o código DADOS, e a mensagem nomeia o arquivo
 
 #### Scenario: Autoteste parcial
@@ -212,7 +212,7 @@ regeneráveis, de `[saidas]`; o do juízo do pesquisador sobre os resultados, de
 #### Scenario: Planilha de validação
 - **WHEN** a configuração é a do projeto
 - **THEN** o arquivo de decisões se chama `validacao_terminologica.toml` e o resultado
-  técnico se chama `consulta_terminologica.json`
+  técnico se chama `consultas_terminologicas.json`
 
 #### Scenario: Ação nominal recusada
 - **WHEN** se tenta registrar um comando cuja ação é substantivo, como a sonda do grupo
@@ -330,3 +330,40 @@ seja o de uma dessas chaves.
 #### Scenario: Conferência desligada
 - **WHEN** a reprovação de arquivo fora das chaves é desligada no autoteste
 - **THEN** o caso da leitura de apoio em `data/` falha
+
+### Requirement: Documentos do projeto localizados pela configuração
+O protocolo SHALL ser localizado pela chave `protocolo` da raiz do `config.toml`; o plano,
+as informações gerais e o guia de procedimentos, pelas chaves `[documentos] plano`,
+`informacoes_gerais` e `guia`, com caminho relativo à raiz. Nenhum subcomando SHALL localizar esses
+documentos por caminho fixo no código. No projeto, eles são `docs/plano.md`,
+`docs/informacoes_gerais.md`, `docs/protocolo_geral.md` e `docs/procedimentos.md`.
+
+#### Scenario: Guia localizado pela chave
+- **WHEN** `[documentos] guia` aponta outro arquivo, numa cópia, e se executa `catalogo gerar`
+- **THEN** o catálogo é derivado desse arquivo
+
+#### Scenario: Nomes do projeto
+- **WHEN** a configuração é a do projeto
+- **THEN** o protocolo lido é `docs/protocolo_geral.md`
+
+### Requirement: Chave de documento com arquivo ausente reprova
+`documentos conferir` MUST reprovar toda chave de `[documentos]` que aponte arquivo ou pasta
+ausente, nomeando a chave e o caminho. O autoteste SHALL provar a reprovação numa cópia, e o
+caso MUST falhar com a conferência desligada.
+
+#### Scenario: Plano renomeado sem atualizar a chave
+- **WHEN** `[documentos] plano` aponta `docs/01_plano.md` e o arquivo não existe
+- **THEN** `documentos conferir` reprova, nomeando `[documentos] plano` e o caminho
+
+#### Scenario: Conferência desligada
+- **WHEN** a reprovação de documento ausente é desligada no autoteste
+- **THEN** o caso do plano ausente falha
+
+### Requirement: Chave de flexões fora de documentos
+A chave `[documentos] flexoes` MUST reprovar a configuração com CONFIGURACAO, e a mensagem
+SHALL dizer que o arquivo de exceções é localizado por `[dados] flexoes`.
+
+#### Scenario: Configuração antiga
+- **WHEN** o `config.toml` traz `[documentos] flexoes`
+- **THEN** qualquer subcomando que lê a configuração sai com CONFIGURACAO, nomeando
+  `[dados] flexoes`

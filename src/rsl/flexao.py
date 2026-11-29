@@ -4,7 +4,7 @@ pesquisador e recusa do que a regra não decide.
 A regra é conservadora de propósito: a terminação que admite mais de um plural (o -ão do
 português, o -s final, o -f do inglês), a palavra de classe adjetiva, o gerúndio e o termo
 com conjunção são indecidíveis, e a flexão NÃO escolhe uma das formas. O indecidível reprova
-a geração até haver exceção declarada no arquivo de exceções (`[documentos] flexoes`), com a
+a geração até haver exceção declarada no arquivo de exceções (`[dados] flexoes`), com a
 origem que a sustenta. A exceção prevalece sobre a regra.
 
 Regra por idioma:
@@ -154,11 +154,11 @@ def plural_por_regra(termo, idioma):
 
 # ------------------------------------------------------------------- exceções
 def le_excecoes(ctx):
-    """{(termo, idioma): exceção}, do arquivo `[documentos] flexoes`; vazio sem o arquivo.
+    """{(termo, idioma): exceção}, do arquivo `[dados] flexoes`; vazio sem o arquivo.
     Exceção sem `origem`, de tipo fora do domínio ou repetida reprova com
     PROTOCOLO_ILEGIVEL."""
     texto = ctx.texto_flexoes
-    doc = f"{G.FLEXOES} ({ctx.config.valor('documentos.flexoes')})"
+    doc = f"{G.FLEXOES} ({ctx.config.valor('dados.flexoes')})"
     if not texto.strip():
         return {}
     try:

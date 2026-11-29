@@ -1,9 +1,9 @@
 """Catálogo de apoio: deriva do guia de procedimentos as visões por passo, por skill e por
 comando, e confere a integridade das citações.
 
-A fonte é `docs/procedimentos.md`. O catálogo `docs/catalogo_de_apoio.md` é saída de
-geração: `catalogo gerar --gravar` o regrava, e `catalogo gerar` reprova quando ele está
-defasado. Não existe segundo arquivo de mapeamento.
+A fonte é o guia de procedimentos, localizado por `[documentos] guia`. O catálogo
+`docs/catalogo_de_apoio.md` é saída de geração: `catalogo gerar --gravar` o regrava, e
+`catalogo gerar` reprova quando ele está defasado. Não existe segundo arquivo de mapeamento.
 
 Gramática de leitura do guia (a forma do guia é contrato):
 
@@ -41,7 +41,6 @@ from . import config as _config
 from .erros import DadosInvalidos
 from .saida import Saida
 
-GUIA = "docs/procedimentos.md"
 CATALOGO = "docs/catalogo_de_apoio.md"
 SKILLS = ".agents/skills"
 COMANDO = "python3 -m rsl catalogo gerar --gravar"
@@ -78,6 +77,7 @@ class Entradas:
     grupos: frozenset     # prefixos de caminho que são grupo, como tuplas
     comandos: dict        # caminho (tupla) → Comando, só as folhas
     gravado: str | None   # texto do catálogo gravado, ou None
+    nome_guia: str = "[documentos] guia"   # caminho do guia lido, para as mensagens
 
 
 def arvore(ap):
@@ -101,13 +101,17 @@ def arvore(ap):
     return frozenset(grupos), comandos
 
 
-def carrega(raiz=None):
-    """As entradas do projeto, lidas do disco."""
+def carrega(cfg=None, raiz=None):
+    """As entradas do projeto, lidas do disco. O guia é o de `[documentos] guia` de `cfg`
+    (a configuração do projeto, sem `cfg`)."""
     from .__main__ import _parser                                   # noqa: PLC0415
+    cfg = cfg or _config.carrega()
     raiz = raiz or _config.RAIZ
-    guia = raiz / GUIA
+    guia = cfg.caminho("documentos.guia")
+    nome = cfg.valor("documentos.guia")
     if not guia.is_file():
-        raise DadosInvalidos(f"guia de procedimentos ausente: {GUIA}")
+        raise DadosInvalidos(f"guia de procedimentos ausente: {nome} "
+                             f"(`[documentos] guia` do {cfg.nome})")
     skills = {}
     pasta = raiz / SKILLS
     if pasta.is_dir():
@@ -120,7 +124,7 @@ def carrega(raiz=None):
     return Entradas(
         guia=guia.read_text(encoding="utf-8"), skills=skills, grupos=grupos,
         comandos=comandos,
-        gravado=cat.read_text(encoding="utf-8") if cat.is_file() else None)
+        gravado=cat.read_text(encoding="utf-8") if cat.is_file() else None, nome_guia=nome)
 
 
 # ---------------------------------------------------------------------- leitura do guia
@@ -210,7 +214,7 @@ def _celulas(linha):
     return [c.strip() for c in linha.strip().strip("|").split("|")]
 
 
-def le_guia(texto, grupos, comandos):
+def le_guia(texto, grupos, comandos, arquivo="[documentos] guia"):
     """O guia lido pela gramática do módulo. Forma ilegível levanta DadosInvalidos com a
     linha e o passo."""
     passos, modulos, etapas = [], [], []
@@ -220,7 +224,7 @@ def le_guia(texto, grupos, comandos):
     pendentes = []         # (passo, rótulo, valor, linha) a fechar no fim
 
     def erro(n, msg):
-        raise DadosInvalidos(f"{GUIA}, linha {n}: {msg}")
+        raise DadosInvalidos(f"{arquivo}, linha {n}: {msg}")
 
     for n, linha in enumerate(texto.split("\n"), 1):
         if linha.startswith("## "):
@@ -368,7 +372,7 @@ def _apoio(valor):
 
 def confere(e, g=None, desligadas=frozenset()):
     """Lista de (regra, mensagem). `g` é o guia já lido; `desligadas`, regras puladas."""
-    g = g or le_guia(e.guia, e.grupos, e.comandos)
+    g = g or le_guia(e.guia, e.grupos, e.comandos, e.nome_guia)
     problemas = []
 
     def acusa(regra, msg):
@@ -379,7 +383,7 @@ def confere(e, g=None, desligadas=frozenset()):
     n_mod = sum(p.origem == "modelo" for p in g.passos)
     n_ad = sum(p.origem == "adaptação" for p in g.passos)
     if g.declarada is None:
-        acusa("contagem", f"{GUIA} não declara a contagem (`<n> passos do modelo … "
+        acusa("contagem", f"{e.nome_guia} não declara a contagem (`<n> passos do modelo … "
                           f"totalizando <t>`)")
     else:
         dm, dt = g.declarada
@@ -611,7 +615,7 @@ def renderiza(e, g):
     out = [
         "# Catálogo de apoio — skills e comandos por passo",
         "",
-        f"Gerado de `{GUIA}` por `{COMANDO}`. **Não editar à mão**: altera-se o guia e "
+        f"Gerado de `{e.nome_guia}` por `{COMANDO}`. **Não editar à mão**: altera-se o guia e "
         "regenera-se. A conferência `python3 -m rsl catalogo gerar` reprova este arquivo "
         "quando ele está defasado.",
         "",
@@ -673,9 +677,9 @@ def gera(e, gravar=False, como_json=False, caminho=None, saida=print):
 
     Devolve o código de saída. Com `gravar`, a regra de catálogo defasado não se aplica
     (é o que se vai corrigir); qualquer outro problema recusa a gravação."""
-    g = le_guia(e.guia, e.grupos, e.comandos) if e.guia is not None else None
+    g = le_guia(e.guia, e.grupos, e.comandos, e.nome_guia) if e.guia is not None else None
     if g is None:
-        raise DadosInvalidos(f"guia de procedimentos ausente: {GUIA}")
+        raise DadosInvalidos(f"guia de procedimentos ausente: {e.nome_guia}")
     problemas = confere(e, g, desligadas=frozenset({"defasado"}) if gravar else frozenset())
     lacunas = [(p, _apoio(a)[1]) for p in g.passos for a in p.apoio
                if _apoio(a)[0] == "lacuna"]
@@ -708,6 +712,6 @@ def gera(e, gravar=False, como_json=False, caminho=None, saida=print):
     return Saida.OK
 
 
-def cmd_gerar(_ctx, a):
-    return gera(carrega(), gravar=getattr(a, "gravar", False),
+def cmd_gerar(ctx, a):
+    return gera(carrega(ctx.config if ctx else None), gravar=getattr(a, "gravar", False),
                 como_json=getattr(a, "json", False))

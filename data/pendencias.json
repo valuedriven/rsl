@@ -11,7 +11,7 @@
       "id": "PD04",
       "categoria": "validacao-terminologica",
       "descricao": "TBCI em en/es: o servidor TemaTres pt (`/tbci/br/services.php`) liga o termo ao vocabulário em espanhol (`/tbci/es/`, serviço próprio, 1.098 termos) por `fetchTargetTerms` — `ontologias` → `ontologías`, marca `eq`. O endereço `/tbci/en/` respondeu 404; isso não prova que não haja inglês, só que não está nesse endereço. Até a decisão, o TBCI vale só para o português.",
-      "origem": "docs/03_protocolo_estrategia_pesquisa.md, tabela 'Instrumentos para controle terminológico', linha tbci",
+      "origem": "docs/protocolo_geral.md, tabela 'Instrumentos para controle terminológico', linha tbci",
       "bloqueia": "uso do TBCI em es",
       "acao_sugerida": "decidir se o TBCI passa a valer em es; se sim, emenda da tabela de instrumentos (Idiomas e endereço do serviço es) e change no cliente TemaTres para consultar o vocabulário es ou seguir `fetchTargetTerms`; en: conferir com o IBICT se há versão em inglês publicada",
       "responsavel": "pesquisador"
@@ -78,7 +78,7 @@
       "id": "PD34",
       "categoria": "dados",
       "descricao": "As execuções EX1 a EX4 da WoS (BD1) não registram quais índices da Core Collection (SCI-EXPANDED, SSCI, A&HCI, ESCI, CPCI etc.) estavam ativos sob o vínculo CAFe; o pesquisador não localizou a informação na interface.",
-      "origem": "data/registro_execucao.json (removido em 2026-11-29 na migração para data/execucoes.json; versão no commit 9c559da), bases.BD1.execucoes, campo edicao",
+      "origem": "data/registro_execucao.json (removido em 2026-11-29 na migração para o registro das execuções, `[dados] registro`; versão no commit 9c559da), bases.BD1.execucoes, campo edicao",
       "bloqueia": "reprodutibilidade das contagens da WoS e explicação de divergência em reexecução",
       "acao_sugerida": "na busca avançada, abrir o seletor de coleção/edições (\"Editions\") ou a página de detalhes de assinatura da Core Collection e anotar os índices e os anos cobertos; sem acesso à informação, consultar a biblioteca ou o Portal de Periódicos CAPES sobre a assinatura",
       "responsavel": "pesquisador"
@@ -116,7 +116,7 @@
       "id": "PD42",
       "categoria": "dados",
       "descricao": "Os itens das coleções de execução no Zotero foram mesclados automaticamente por plugin (mesclagem não intencional, segundo o pesquisador) depois da importação de 2026-11-29: o item mestre ficou com as coleções de várias execuções, os absorvidos foram para a lixeira com a coleção original, e ao menos um mestre herdou campo (DOI) que a exportação original da base não trazia. O Zotero deixou de ser o retrato de cada execução; o cache das exportações não foi afetado. Com isso, `busca deduplicar --gravar` moveria itens que são, ao mesmo tempo, o item mantido, e o plano diverge da derivação num registro.",
-      "origem": "ensaio seco de `busca deduplicar` em 2026-11-29 (reproduzível pelo mesmo comando); campo `relations.dc:replaces` e `deleted` dos itens das coleções `colecao_zotero` de data/execucoes.json; design D5 da change arquivada fluxo-da-execucao-de-busca, que rejeita a mesclagem",
+      "origem": "ensaio seco de `busca deduplicar` em 2026-11-29 (reproduzível pelo mesmo comando); campo `relations.dc:replaces` e `deleted` dos itens das coleções `colecao_zotero` de data/consulta_bases.json; design D5 da change arquivada fluxo-da-execucao-de-busca, que rejeita a mesclagem",
       "bloqueia": "`busca deduplicar --gravar` (não executar até resolver) e `busca obter`, que recomporia o cache com os metadados mesclados; não bloqueia a derivação nem as análises, que leem o cache",
       "acao_sugerida": "desativar a mesclagem automática do plugin no Zotero; depois decidir entre desfazer a mesclagem (tirar da lixeira os absorvidos e devolver a cada mestre só a coleção e os campos originais, com ensaio seco e um pedido por vez) ou aceitá-la, adaptando o script e as specs; em qualquer caso, acrescentar a `busca deduplicar --gravar` a recusa de item presente em mais de uma coleção de execução, para que o defeito não volte",
       "responsavel": "pesquisador"

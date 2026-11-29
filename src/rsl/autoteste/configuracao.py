@@ -53,6 +53,13 @@ def casos(ctx, g):
     # A correção indicada é renomear, não retirar: retirada, a chave canônica faltaria.
     testa("chave antiga `[documentos] ficha` indica renomear, não retirar", valida(antiga),
           "renomeá-la")
+    # Chave movida de seção: a antiga reprova e nomeia a nova seção.
+    movida = cfg.sem("dados.flexoes")
+    movida["documentos"]["flexoes"] = cfg.valor("dados.flexoes")
+    testa("chave antiga `[documentos] flexoes` no lugar de `[dados] flexoes`", valida(movida),
+          ("`documentos.flexoes`", "`[dados] flexoes`"))
+    for chave in ("documentos.plano", "documentos.informacoes_gerais", "documentos.guia"):
+        testa(f"documento do projeto sem chave ({chave})", valida(cfg.sem(chave)), chave)
     for marca in C.MARCADORES["saidas.fidelidade"]:
         sem_marca = cfg.valor("saidas.fidelidade").replace(marca, "")
         testa(f"saída de fidelidade sem o marcador {marca}",
@@ -228,3 +235,33 @@ def casos(ctx, g):
             com_url.buscas() == ("groups/6781444", "buscas"), f"{com_url.buscas()}")
     g.testa("sem `library`, a coleção das buscas fica na biblioteca de `[zotero] biblioteca`",
             sem_lib.buscas() == (sem_lib.biblioteca(), "buscas"), f"{sem_lib.buscas()}")
+    _documentos_ausentes(ctx, g)
+
+
+def _documentos_ausentes(ctx, g):
+    """`documentos conferir` reprova chave de `[documentos]` com arquivo ausente, nomeando a
+    chave e o caminho; com a regra desligada, o caso falha. O caminho ausente deriva do
+    corrente (o mesmo nome, com prefixo do autoteste), e não de literal."""
+    from .. import coerencia                                        # noqa: PLC0415
+    cfg = ctx.config
+    chaves = [k for k in C.ESQUEMA["documentos"] if f"documentos.{k}" not in C.MARCADORES]
+    g.testa("a regra de documento ausente cobre plano, informações gerais e guia",
+            {"plano", "informacoes_gerais", "guia"} <= set(chaves), f"{chaves}")
+    for chave in chaves:
+        completa = f"documentos.{chave}"
+        atual = pathlib.PurePosixPath(cfg.valor(completa))
+        ausente = str(atual.with_name(f"ausente_autoteste_{atual.name}"))
+        copia = ctx.com_config(C.Configuracao(cfg.com(completa, ausente), cfg.arquivo))
+        trechos = (f"`[documentos] {chave}`", ausente)
+        g.espera(f"`[documentos] {chave}` com arquivo ausente", copia, ctx,
+                 coerencia.conferir, Saida.REPROVADO, trechos)
+        original = coerencia.problemas_documentos
+        coerencia.problemas_documentos = lambda c, ligada=True: original(c, ligada=False)
+        try:
+            cod, msgs = resultado(lambda: coerencia.conferir(copia))
+        finally:
+            coerencia.problemas_documentos = original
+        g.testa(f"com a regra de documento ausente desligada, o caso falha: "
+                f"`[documentos] {chave}`",
+                not any(all(t in m for t in trechos) for m in msgs),
+                f"ainda acusa: {msgs[:1]}")

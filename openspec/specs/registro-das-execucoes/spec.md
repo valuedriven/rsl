@@ -17,7 +17,7 @@ nem observação em prosa.
 
 #### Scenario: Execução registrada
 - **WHEN** `busca registrar` conclui uma execução da WoS para a EB4
-- **THEN** `data/execucoes.json` traz a execução em `bases.BD1.execucoes[]` com os campos
+- **THEN** `data/consulta_bases.json` traz a execução em `bases.BD1.execucoes[]` com os campos
   exigidos
 
 #### Scenario: Campo retirado
@@ -36,7 +36,7 @@ que a gramática declara. O registro das execuções é de uso exclusivo do flux
 os resultados de sondagem ficam no arquivo de sondagens (`[dados] sondagens`).
 
 #### Scenario: Resultado de sondagem no registro das execuções
-- **WHEN** `data/execucoes.json` tem `bases.BD1.sondagens`
+- **WHEN** `data/consulta_bases.json` tem `bases.BD1.sondagens`
 - **THEN** `dados conferir` reprova o registro, nomeando BD1 e a chave `sondagens`
 
 #### Scenario: Chave alheia qualquer

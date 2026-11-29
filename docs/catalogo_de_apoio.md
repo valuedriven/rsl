@@ -20,17 +20,17 @@ Passos: 63 do modelo + 4 de adaptação do projeto = 67.
 | Passo | Origem | Fonte | Skills | Comandos | Apoio |
 | --- | --- | --- | --- | --- | --- |
 | Pesquisar revisões sistemáticas anteriores | modelo | — | — | — | manual — busca exploratória do pesquisador, anterior às expressões de busca e sem procedimento sistemático |
-| Consultar biblioteca especializada no tema | modelo | `docs/02_protocolo_informacoes_gerais.md` §Bibliotecas especializadas; papel VT no plano §4.2 | — | — | manual — consulta do pesquisador às bibliotecas, fora do repositório |
+| Consultar biblioteca especializada no tema | modelo | `docs/informacoes_gerais.md` §Bibliotecas especializadas; papel VT no plano §4.2 | — | — | manual — consulta do pesquisador às bibliotecas, fora do repositório |
 | Decidir sobre a execução da revisão | modelo | plano §1.1 e §2.2 | `registrar-decisao` | — | — |
 
 ### M1 — Planejamento (exequibilidade da revisão) › E3 — Viabilização dos instrumentos operacionais
 
 | Passo | Origem | Fonte | Skills | Comandos | Apoio |
 | --- | --- | --- | --- | --- | --- |
-| Preparar o protocolo de revisão (IO 1) | modelo | `docs/02_protocolo_informacoes_gerais.md`; `docs/03_protocolo_estrategia_pesquisa.md` | — | `documentos gramatica` (principal) | — |
+| Preparar o protocolo de revisão (IO 1) | modelo | `docs/informacoes_gerais.md`; `docs/protocolo_geral.md` | — | `documentos gramatica` (principal) | — |
 | Preparar a tabela de composição do portfólio (IO 2) | modelo | plano §2.3 | `redigir-relatorio` | — | — |
 | Preparar o fluxograma da revisão (IO 3) | modelo | plano §1.4 (método de apresentação) e §6.3 | `redigir-relatorio` | — | — |
-| Preparar o formulário de fichamento (IO 4) | modelo | protocolo §Instrumentos; `docs/parametros_complementares.md` | `coletar-dados-dos-estudos` | — | — |
+| Preparar o formulário de fichamento (IO 4) | modelo | protocolo §Instrumentos | `coletar-dados-dos-estudos` | — | — |
 | Preparar o glossário (IO 5) | modelo | plano §2.3 | `coletar-dados-dos-estudos` | — | — |
 | Definir a ferramenta de gestão de dados bibliográficos | modelo | protocolo §Ferramentas; plano §4.1 | — | — | manual — decisão de gestão do pesquisador |
 | Definir as ferramentas de visualização da informação | modelo | — | — | — | manual — decisão de gestão do pesquisador |
@@ -55,34 +55,34 @@ Passos: 63 do modelo + 4 de adaptação do projeto = 67.
 
 | Passo | Origem | Fonte | Skills | Comandos | Apoio |
 | --- | --- | --- | --- | --- | --- |
-| Consultar obras de referência da área | modelo | `docs/02_protocolo_informacoes_gerais.md` §Obras de referência a consultar | `conferir-referencia` | — | — |
-| Consultar biblioteca especializada no tema | modelo | `docs/02_protocolo_informacoes_gerais.md` §Bibliotecas especializadas | — | — | manual — consulta do pesquisador às bibliotecas, fora do repositório |
-| Verificar estudos iniciais sobre o tema | modelo | `docs/02_protocolo_informacoes_gerais.md` §Estudos inicialmente consultados acerca do tema da revisão | `conferir-referencia` | — | — |
+| Consultar obras de referência da área | modelo | `docs/informacoes_gerais.md` §Obras de referência a consultar | `conferir-referencia` | — | — |
+| Consultar biblioteca especializada no tema | modelo | `docs/informacoes_gerais.md` §Bibliotecas especializadas | — | — | manual — consulta do pesquisador às bibliotecas, fora do repositório |
+| Verificar estudos iniciais sobre o tema | modelo | `docs/informacoes_gerais.md` §Estudos inicialmente consultados acerca do tema da revisão | `conferir-referencia` | — | — |
 
 ### M2 — Questão de revisão (direcionamento) › E2 — Delimitação do assunto
 
 | Passo | Origem | Fonte | Skills | Comandos | Apoio |
 | --- | --- | --- | --- | --- | --- |
-| Especificar a temática da revisão | modelo | `docs/02_protocolo_informacoes_gerais.md` §Especificação da temática da revisão | `redigir-questoes-de-revisao` | — | — |
-| Delimitar a abordagem sobre a temática | modelo | `docs/02_protocolo_informacoes_gerais.md` §Delimitação da abordagem sobre a temática | `redigir-questoes-de-revisao` | — | — |
-| Identificar o objeto de estudo da revisão | modelo | `docs/02_protocolo_informacoes_gerais.md` §Objeto de estudo da revisão | `redigir-questoes-de-revisao` | — | — |
-| Especificar o objeto de estudo da revisão | modelo | `docs/02_protocolo_informacoes_gerais.md` §Objeto da revisão | `redigir-questoes-de-revisao` | — | — |
-| Redigir as questões de revisão e registrá-las no protocolo (IO 1) | modelo | `docs/03_protocolo_estrategia_pesquisa.md` §Questão de revisão | `redigir-questoes-de-revisao` (principal) | — | — |
+| Especificar a temática da revisão | modelo | `docs/informacoes_gerais.md` §Especificação da temática da revisão | `redigir-questoes-de-revisao` | — | — |
+| Delimitar a abordagem sobre a temática | modelo | `docs/informacoes_gerais.md` §Delimitação da abordagem sobre a temática | `redigir-questoes-de-revisao` | — | — |
+| Identificar o objeto de estudo da revisão | modelo | `docs/informacoes_gerais.md` §Objeto de estudo da revisão | `redigir-questoes-de-revisao` | — | — |
+| Especificar o objeto de estudo da revisão | modelo | `docs/informacoes_gerais.md` §Objeto da revisão | `redigir-questoes-de-revisao` | — | — |
+| Redigir as questões de revisão e registrá-las no protocolo (IO 1) | modelo | `docs/protocolo_geral.md` §Questão de revisão | `redigir-questoes-de-revisao` (principal) | — | — |
 
 ### M3 — Pesquisa bibliográfica (busca e avaliação da evidência) › E1 — Elaboração das estratégias de pesquisa
 
 | Passo | Origem | Fonte | Skills | Comandos | Apoio |
 | --- | --- | --- | --- | --- | --- |
-| Destacar as palavras significativas da questão de revisão | modelo | `docs/03_protocolo_estrategia_pesquisa.md` §Facetas da questão de revisão | `destacar-termos-da-questao` (principal) | — | — |
-| Estabelecer o controle terminológico | modelo | `docs/03_protocolo_estrategia_pesquisa.md` §Controle terminológico e §Instrumentos para controle terminológico | `estabelecer-controle-terminologico` (principal); `gerar-strings-de-busca` | `termos sondar` (principal); `termos exportar` (principal); `termos validar` (principal); `termos importar` (principal) | — |
-| Gerar as strings de busca por faceta a partir do quadro terminológico | adaptação | `docs/03_protocolo_estrategia_pesquisa.md` §Controle terminológico; a tabela §Strings de busca por faceta é saída de geração e não se edita à mão | `gerar-strings-de-busca` (principal); `destacar-termos-da-questao` | `strings gerar` (principal); `strings gerar` (principal) | — |
-| Elaborar as expressões de busca | modelo | `docs/03_protocolo_estrategia_pesquisa.md` §Strings de busca por faceta, §Expressões de busca e §Notas explicativas | `elaborar-expressoes-de-busca` (principal) | — | — |
-| Definir os critérios de elegibilidade | modelo | `docs/03_protocolo_estrategia_pesquisa.md` §Critérios de elegibilidade | `definir-criterios-de-elegibilidade` (principal) | — | — |
-| Avaliar e definir as fontes de pesquisa | modelo | `docs/03_protocolo_estrategia_pesquisa.md` §Fontes de informação (§Bases de dados, §Acervos especiais, §Acervos pessoais) | — | — | manual — escolha das fontes pelo pesquisador, registrada no protocolo |
-| Definir conjunto semente | adaptação | `docs/03_protocolo_estrategia_pesquisa.md` §Conjunto-semente e §Acervos pessoais; arquivo de sementes (`[documentos] sementes` do `config.toml`); coleção de sementes do Zotero (`[zotero]`), lida da cópia em `[dados] zotero`; plano §6.2 | `definir-conjunto-semente` (principal) | `sementes copiar` (principal); `sementes metadados` (principal); `sementes completar` (principal) | — |
-| Definir a ferramenta de gestão bibliográfica | modelo | `docs/03_protocolo_estrategia_pesquisa.md` §Ferramentas e §Procedimentos | — | — | manual — decisão de gestão do pesquisador |
-| Montar o protocolo de revisão (IO 1) | modelo | `docs/02_protocolo_informacoes_gerais.md`; `docs/03_protocolo_estrategia_pesquisa.md`; LOG_IA como apêndice, plano §8.3 | `revisar-projeto` | `documentos conferir`; `dados conferir`; `projeto autoteste` | — |
-| Gerar o procedimento de busca de cada base a partir da fonte | adaptação | fonte do procedimento de cada base (`[documentos] procedimento_fonte`: o `procedimento.toml` e os fragmentos de prosa); arquivo de exceções de flexão (`[documentos] flexoes`); o procedimento de busca é saída de geração e não se edita à mão | `gerar-procedimento-de-busca` (principal); `declarar-flexao-por-base`; `executar-sondagens-de-sintaxe` | `procedimentos iniciar` (principal); `procedimentos gerar` (principal); `procedimentos gerar` (principal) | — |
+| Destacar as palavras significativas da questão de revisão | modelo | `docs/protocolo_geral.md` §Facetas da questão de revisão | `destacar-termos-da-questao` (principal) | — | — |
+| Estabelecer o controle terminológico | modelo | `docs/protocolo_geral.md` §Controle terminológico e §Instrumentos para controle terminológico | `estabelecer-controle-terminologico` (principal); `gerar-strings-de-busca` | `termos sondar` (principal); `termos exportar` (principal); `termos validar` (principal); `termos importar` (principal) | — |
+| Gerar as strings de busca por faceta a partir do quadro terminológico | adaptação | `docs/protocolo_geral.md` §Controle terminológico; a tabela §Strings de busca por faceta é saída de geração e não se edita à mão | `gerar-strings-de-busca` (principal); `destacar-termos-da-questao` | `strings gerar` (principal); `strings gerar` (principal) | — |
+| Elaborar as expressões de busca | modelo | `docs/protocolo_geral.md` §Strings de busca por faceta, §Expressões de busca e §Notas explicativas | `elaborar-expressoes-de-busca` (principal) | — | — |
+| Definir os critérios de elegibilidade | modelo | `docs/protocolo_geral.md` §Critérios de elegibilidade | `definir-criterios-de-elegibilidade` (principal) | — | — |
+| Avaliar e definir as fontes de pesquisa | modelo | `docs/protocolo_geral.md` §Fontes de informação (§Bases de dados, §Acervos especiais, §Acervos pessoais) | — | — | manual — escolha das fontes pelo pesquisador, registrada no protocolo |
+| Definir conjunto semente | adaptação | `docs/protocolo_geral.md` §Conjunto-semente e §Acervos pessoais; arquivo de sementes (`[documentos] sementes` do `config.toml`); coleção de sementes do Zotero (`[zotero]`), lida da cópia em `[dados] zotero`; plano §6.2 | `definir-conjunto-semente` (principal) | `sementes copiar` (principal); `sementes metadados` (principal); `sementes completar` (principal) | — |
+| Definir a ferramenta de gestão bibliográfica | modelo | `docs/protocolo_geral.md` §Ferramentas e §Procedimentos | — | — | manual — decisão de gestão do pesquisador |
+| Montar o protocolo de revisão (IO 1) | modelo | `docs/informacoes_gerais.md`; `docs/protocolo_geral.md`; LOG_IA como apêndice, plano §8.3 | `revisar-projeto` | `documentos conferir`; `dados conferir`; `projeto autoteste` | — |
+| Gerar o procedimento de busca de cada base a partir da fonte | adaptação | fonte do procedimento de cada base (`[documentos] procedimento_fonte`: o `procedimento.toml` e os fragmentos de prosa); arquivo de exceções de flexão (`[dados] flexoes`); o procedimento de busca é saída de geração e não se edita à mão | `gerar-procedimento-de-busca` (principal); `declarar-flexao-por-base`; `executar-sondagens-de-sintaxe` | `procedimentos iniciar` (principal); `procedimentos gerar` (principal); `procedimentos gerar` (principal) | — |
 | Validar o protocolo com pesquisador expert | modelo | plano §6.1 (validação do protocolo por revisor expert) | `validar-protocolo` (principal); `registrar-decisao` | — | — |
 
 ### M3 — Pesquisa bibliográfica (busca e avaliação da evidência) › E2 — Localização dos estudos
@@ -90,11 +90,11 @@ Passos: 63 do modelo + 4 de adaptação do projeto = 67.
 | Passo | Origem | Fonte | Skills | Comandos | Apoio |
 | --- | --- | --- | --- | --- | --- |
 | Executar as sondagens de sintaxe pelo roteiro de cada base | adaptação | procedimento de busca de cada base §1, "Sondagens a executar", na ordem das dependências | `executar-sondagens-de-sintaxe` (principal); `executar-expressoes-de-busca` | `sondagens registrar` (principal) | — |
-| Realizar teste de aderência das expressões de busca | modelo | `docs/03_protocolo_estrategia_pesquisa.md` §Conjunto-semente e §Acervos pessoais; arquivo de sementes (`[documentos] sementes` do `config.toml`); plano §6.2 | `testar-aderencia-das-expressoes` (principal); `definir-conjunto-semente` | `aderencia ensaiar` (principal); `aderencia medir` (principal); `aderencia diagnosticar` (principal) | — |
-| Acessar as fontes de pesquisa na ordem predefinida | modelo | `docs/03_protocolo_estrategia_pesquisa.md` §Bases de dados (ordem e via de acesso); procedimento de busca de cada base §1 (estado de verificação da sintaxe); plano §7 | `executar-expressoes-de-busca` | — | — |
-| Executar expressões de busca | modelo | `docs/03_protocolo_estrategia_pesquisa.md` §Expressões de busca e §Notas explicativas; procedimento de busca de cada base §4 (Como executar, Variantes previstas) e §6 | `executar-expressoes-de-busca` (principal) | `busca registrar` (principal); `busca obter` | — |
-| Avaliar a pertinência e a relevância dos resultados | modelo | `docs/03_protocolo_estrategia_pesquisa.md` §Notas explicativas; plano §6.2 | `avaliar-resultados-da-busca` (principal) | `busca derivar` (principal); `conferencia fidelidade` (principal); `conferencia sensibilidade` (principal); `conferencia simular` (principal) | — |
-| Exportar metadados dos resultados | modelo | `docs/03_protocolo_estrategia_pesquisa.md` §Procedimentos; exportações intactas no caminho `[dados] execucoes` (mapa no `README.md`) | `executar-expressoes-de-busca` | `busca obter` (principal) | — |
+| Realizar teste de aderência das expressões de busca | modelo | `docs/protocolo_geral.md` §Conjunto-semente e §Acervos pessoais; arquivo de sementes (`[documentos] sementes` do `config.toml`); plano §6.2 | `testar-aderencia-das-expressoes` (principal); `definir-conjunto-semente` | `aderencia ensaiar` (principal); `aderencia medir` (principal); `aderencia diagnosticar` (principal) | — |
+| Acessar as fontes de pesquisa na ordem predefinida | modelo | `docs/protocolo_geral.md` §Bases de dados (ordem e via de acesso); procedimento de busca de cada base §1 (estado de verificação da sintaxe); plano §7 | `executar-expressoes-de-busca` | — | — |
+| Executar expressões de busca | modelo | `docs/protocolo_geral.md` §Expressões de busca e §Notas explicativas; procedimento de busca de cada base §4 (Como executar, Variantes previstas) e §6 | `executar-expressoes-de-busca` (principal) | `busca registrar` (principal); `busca obter` | — |
+| Avaliar a pertinência e a relevância dos resultados | modelo | `docs/protocolo_geral.md` §Notas explicativas; plano §6.2 | `avaliar-resultados-da-busca` (principal) | `busca derivar` (principal); `conferencia fidelidade` (principal); `conferencia sensibilidade` (principal); `conferencia simular` (principal) | — |
+| Exportar metadados dos resultados | modelo | `docs/protocolo_geral.md` §Procedimentos; exportações intactas no caminho `[dados] execucoes` (mapa no `README.md`) | `executar-expressoes-de-busca` | `busca obter` (principal) | — |
 | Criar alertas de busca nas bases | modelo | plano §3.1 | `executar-expressoes-de-busca` | — | — |
 | Registrar os resultados quantitativos na tabela de composição do portfólio (IO 2) | modelo | plano §6.2; contagens em `[saidas] contagens`, gravadas por `busca derivar` | `redigir-relatorio` | `busca derivar` | — |
 
@@ -102,14 +102,14 @@ Passos: 63 do modelo + 4 de adaptação do projeto = 67.
 
 | Passo | Origem | Fonte | Skills | Comandos | Apoio |
 | --- | --- | --- | --- | --- | --- |
-| Analisar os títulos dos registros (1ª filtragem) e registrar no IO 2 | modelo | `docs/03_protocolo_estrategia_pesquisa.md` §Procedimentos; ordem de leitura em `[saidas] ordem_triagem` | `filtrar-estudos` (principal) | `busca derivar` | — |
-| Analisar os resumos (2ª filtragem) e registrar no IO 2 | modelo | `docs/03_protocolo_estrategia_pesquisa.md` §Procedimentos | `filtrar-estudos` | — | — |
-| Analisar os textos completos (3ª filtragem) e registrar no IO 2 | modelo | `docs/03_protocolo_estrategia_pesquisa.md` §Procedimentos; plano §6.3 | `filtrar-estudos` | — | — |
-| Aplicar os critérios de elegibilidade e registrar no IO 2 | modelo | `docs/03_protocolo_estrategia_pesquisa.md` §Critérios de elegibilidade | `definir-criterios-de-elegibilidade`; `filtrar-estudos` | — | — |
-| Controlar duplicatas e registrar no IO 2 | modelo | `docs/03_protocolo_estrategia_pesquisa.md` §Procedimentos; plano §6.2 (dupla passagem de deduplicação); marca `duplicata_de` em `[saidas] registros` | `controlar-duplicatas` (principal) | `busca deduplicar` (principal); `busca derivar` | — |
-| Analisar as listas de referências dos estudos selecionados e registrar no IO 2 | modelo | `docs/03_protocolo_estrategia_pesquisa.md` §Procedimentos e §Acervos especiais; plano §3.3 e §7 | `conferir-referencia` | — | — |
-| Incluir estudos de acervos especiais e pessoais e registrar no IO 2 | modelo | `docs/03_protocolo_estrategia_pesquisa.md` §Acervos especiais e §Acervos pessoais (nenhum dos dois é fonte autônoma de inclusão: o acervo pessoal compõe o conjunto-semente; a ausência de busca nos acervos especiais é limitação declarada no relato) | `definir-conjunto-semente`; `redigir-relatorio` | — | — |
-| Confirmar a seleção por avaliação dupla independente e registrar no IO 2 | modelo | `docs/03_protocolo_estrategia_pesquisa.md` §Procedimentos (concordância e terceiro revisor); plano §6.1 e §6.2 (kappa) | `filtrar-estudos` | — | — |
+| Analisar os títulos dos registros (1ª filtragem) e registrar no IO 2 | modelo | `docs/protocolo_geral.md` §Procedimentos; ordem de leitura em `[saidas] ordem_triagem` | `filtrar-estudos` (principal) | `busca derivar` | — |
+| Analisar os resumos (2ª filtragem) e registrar no IO 2 | modelo | `docs/protocolo_geral.md` §Procedimentos | `filtrar-estudos` | — | — |
+| Analisar os textos completos (3ª filtragem) e registrar no IO 2 | modelo | `docs/protocolo_geral.md` §Procedimentos; plano §6.3 | `filtrar-estudos` | — | — |
+| Aplicar os critérios de elegibilidade e registrar no IO 2 | modelo | `docs/protocolo_geral.md` §Critérios de elegibilidade | `definir-criterios-de-elegibilidade`; `filtrar-estudos` | — | — |
+| Controlar duplicatas e registrar no IO 2 | modelo | `docs/protocolo_geral.md` §Procedimentos; plano §6.2 (dupla passagem de deduplicação); marca `duplicata_de` em `[saidas] registros` | `controlar-duplicatas` (principal) | `busca deduplicar` (principal); `busca derivar` | — |
+| Analisar as listas de referências dos estudos selecionados e registrar no IO 2 | modelo | `docs/protocolo_geral.md` §Procedimentos e §Acervos especiais; plano §3.3 e §7 | `conferir-referencia` | — | — |
+| Incluir estudos de acervos especiais e pessoais e registrar no IO 2 | modelo | `docs/protocolo_geral.md` §Acervos especiais e §Acervos pessoais (nenhum dos dois é fonte autônoma de inclusão: o acervo pessoal compõe o conjunto-semente; a ausência de busca nos acervos especiais é limitação declarada no relato) | `definir-conjunto-semente`; `redigir-relatorio` | — | — |
+| Confirmar a seleção por avaliação dupla independente e registrar no IO 2 | modelo | `docs/protocolo_geral.md` §Procedimentos (concordância e terceiro revisor); plano §6.1 e §6.2 (kappa) | `filtrar-estudos` | — | — |
 
 ### M3 — Pesquisa bibliográfica (busca e avaliação da evidência) › E4 — Extração de dados
 
@@ -117,14 +117,14 @@ Passos: 63 do modelo + 4 de adaptação do projeto = 67.
 | --- | --- | --- | --- | --- | --- |
 | Organizar os arquivos do portfólio definitivo | modelo | convenção de nomeação no `README.md` §Convenções | — | — | manual — gestão de arquivos pela convenção do README |
 | Padronizar os arquivos de fichamento | modelo | `README.md` §Convenções | — | — | manual — gestão de arquivos pela convenção do README |
-| Coletar dados com o formulário de fichamento (IO 4) | modelo | `docs/03_protocolo_estrategia_pesquisa.md` §Procedimentos e §Instrumentos; `docs/parametros_complementares.md`; uso de IA no plano §8 | `coletar-dados-dos-estudos` (principal); `conferir-referencia` | — | — |
+| Coletar dados com o formulário de fichamento (IO 4) | modelo | `docs/protocolo_geral.md` §Procedimentos e §Instrumentos; uso de IA no plano §8 | `coletar-dados-dos-estudos` (principal); `conferir-referencia` | — | — |
 
 ### M4 — Discussão e redação › E1 — Interpretação do conhecimento
 
 | Passo | Origem | Fonte | Skills | Comandos | Apoio |
 | --- | --- | --- | --- | --- | --- |
-| Realizar a análise bibliométrica dos estudos | modelo | plano §3.1; `docs/03_protocolo_estrategia_pesquisa.md` §Bases de dados | `analisar-conteudo-dos-estudos` | — | — |
-| Realizar a análise de conteúdo dos estudos | modelo | `docs/03_protocolo_estrategia_pesquisa.md` §Procedimentos; `docs/parametros_complementares.md` | `analisar-conteudo-dos-estudos` (principal) | — | — |
+| Realizar a análise bibliométrica dos estudos | modelo | plano §3.1; `docs/protocolo_geral.md` §Bases de dados | `analisar-conteudo-dos-estudos` | — | — |
+| Realizar a análise de conteúdo dos estudos | modelo | `docs/protocolo_geral.md` §Procedimentos | `analisar-conteudo-dos-estudos` (principal) | — | — |
 
 ### M4 — Discussão e redação › E2 — Registro e validação do conteúdo
 

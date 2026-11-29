@@ -185,7 +185,7 @@ campo ou a linha e a referência, nestes casos:
   as demais bases não são afetadas
 
 #### Scenario: Citação em prosa
-- **WHEN** `notas_execucao.md` da Scopus diz "medido, ver `data/execucoes.json`"
+- **WHEN** `notas_execucao.md` da Scopus diz "medido, ver `data/consulta_bases.json`"
 - **THEN** `dados conferir` reprova a Scopus pela falta do identificador, e as demais bases
   não são afetadas
 
@@ -211,7 +211,7 @@ campo ou a linha e a referência, nestes casos:
   de sondagens
 
 #### Scenario: Registro ausente
-- **WHEN** a fonte cita uma execução e `data/execucoes.json` não existe
+- **WHEN** a fonte cita uma execução e `data/consulta_bases.json` não existe
 - **THEN** `dados conferir` reprova aquela base pela citação sem lastro, além de relatar o
   arquivo ausente
 
@@ -235,7 +235,7 @@ o registro das execuções, esses casos SHALL constar como não executados, com 
 - **THEN** a conferência da WoS reprova e as das demais bases não reprovam
 
 #### Scenario: Registro ausente no autoteste
-- **WHEN** o autoteste roda sem `data/execucoes.json`
+- **WHEN** o autoteste roda sem `data/consulta_bases.json`
 - **THEN** os casos desta exigência constam como não executados e não contam como
   resultado esperado
 
@@ -481,7 +481,7 @@ conferência MUST reprovar só aquela base, nomeando a referência, nos casos do
 - **THEN** `dados conferir` reprova aquela base pela citação sem lastro
 
 #### Scenario: Registro das execuções ausente
-- **WHEN** `data/execucoes.json` não existe e toda citação de sondagem da fonte resolve no
+- **WHEN** `data/consulta_bases.json` não existe e toda citação de sondagem da fonte resolve no
   arquivo de sondagens
 - **THEN** nenhuma citação de sondagem reprova; a falta do registro das execuções é problema
   do registro, relatado por ele

@@ -161,7 +161,7 @@ Três regras que saíram de defeito real:
 
 Os procedimentos de busca, um por base, ficam em `docs/` com a expressão executável e o
 estado de verificação da sintaxe; são gerados da fonte de cada base e não se editam. O
-**registro de execução** fica em `data/execucoes.json`, uma entrada por base e execução; as
+**registro de execução** fica em `data/consulta_bases.json`, uma entrada por base e execução; as
 sondagens ficam em `data/sondagens.json`.
 **Nunca ditar uma expressão de memória nem reescrevê-la na conversa** — se o procedimento
 estiver defasado, corrigir a fonte e regenerar.

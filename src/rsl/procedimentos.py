@@ -672,7 +672,7 @@ def composicao_da_base(ctx, d, sigla, flexao=True):
     if comp.indecidiveis:
         raise Reprovado(f"{sigla}: flexão indecidível — " + "; ".join(
             f"{e.termo!r} ({e.idioma}): {e.motivo}" for e in comp.indecidiveis)
-            + f"; declarar a exceção em `{ctx.config.valor('documentos.flexoes')}`")
+            + f"; declarar a exceção em `{ctx.config.valor('dados.flexoes')}`")
     return fonte, comp
 
 

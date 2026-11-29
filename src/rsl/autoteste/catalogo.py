@@ -14,6 +14,7 @@ import re
 import tempfile
 
 from .. import catalogo as C
+from .. import config
 from .. import geracao
 from ..saida import Saida
 from . import resultado
@@ -105,7 +106,7 @@ def _casos_ancora(g, e, g0, t):
     m = dataclasses.replace(e, guia=_apos_linha(t, p0.linha, f"  - Skill (principal): "
                                                           f"`{principal}`"))
     g.espera("rótulo `Skill (principal):` fora da forma", m, e,
-             lambda x: C.le_guia(x.guia, x.grupos, x.comandos), D,
+             lambda x: C.le_guia(x.guia, x.grupos, x.comandos, x.nome_guia), D,
              f"passo '{p0.nome}': subitem 'Skill (principal)'")
 
     # papel
@@ -185,15 +186,42 @@ def _casos_ancora(g, e, g0, t):
           f"comando `{tcmd}`, declarado transversal, marcado como principal")
 
 
-def casos(_ctx, g):
-    e0 = C.carrega()
-    g0 = C.le_guia(e0.guia, e0.grupos, e0.comandos)
+def _guia_pela_chave(ctx, g, t, g0):
+    """O guia é o de `[documentos] guia`: apontada a chave para uma cópia, numa configuração
+    em memória, o catálogo deriva da cópia. A cópia difere do guia corrente no nome do
+    primeiro passo, e o catálogo gerado traz o nome alterado."""
+    p0 = g0.passos[0]
+    linha = t.split("\n")[p0.linha - 1]
+    novo = f"{p0.nome} (cópia do autoteste)"
+    with tempfile.TemporaryDirectory() as tmp:
+        copia = os.path.join(tmp, "guia_autoteste.md")
+        with open(copia, "w", encoding="utf-8") as fh:
+            fh.write(_troca_linha(t, p0.linha, linha.replace(p0.nome, novo, 1)))
+        cfg = config.Configuracao(ctx.config.com("documentos.guia", copia), ctx.config.arquivo)
+        e2 = C.carrega(cfg)
+        g2 = C.le_guia(e2.guia, e2.grupos, e2.comandos, e2.nome_guia)
+        texto = C.renderiza(e2, g2)
+        g.testa("guia apontado por `[documentos] guia` noutra cópia é o lido",
+                e2.nome_guia == copia and novo in texto and copia in texto,
+                f"lido {e2.nome_guia!r}")
+    cfg = config.Configuracao(ctx.config.com("documentos.guia", "guia-ausente-autoteste.md"),
+                              ctx.config.arquivo)
+    cod, msgs = resultado(lambda: C.carrega(cfg))
+    g.testa("`[documentos] guia` que aponta arquivo ausente sai com DADOS, nomeando o caminho",
+            cod == D and any("guia-ausente-autoteste.md" in m for m in msgs),
+            f"código {cod.name}, {msgs[:1]}")
+
+
+def casos(ctx, g):
+    e0 = C.carrega(ctx.config)
+    g0 = C.le_guia(e0.guia, e0.grupos, e0.comandos, e0.nome_guia)
     e = dataclasses.replace(e0, gravado=C.renderiza(e0, g0))
     t = e.guia
 
     corrente = _executa()(e)
     g.testa("o guia corrente é aprovado pelas conferências do catálogo", not corrente,
             f"{corrente[:2]}")
+    _guia_pela_chave(ctx, g, t, g0)
 
     # skills
     n_skill = _primeira(t, "  - Skill:")
@@ -300,7 +328,7 @@ def casos(_ctx, g):
              lambda x: C.gera(x, saida=lambda *_: None), D, "fora da gramática")
     m = dataclasses.replace(e, guia=None)
     g.espera("guia ausente", m, e, lambda x: C.gera(x, saida=lambda *_: None), D,
-             C.GUIA)
+             e.nome_guia)
 
     # gravação
     fd, caminho = tempfile.mkstemp(prefix="rsl_autoteste_", suffix=".md")

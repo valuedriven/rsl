@@ -8,6 +8,7 @@ reprova só a sua base, como problema de código PROTOCOLO_ILEGIVEL; as demais b
 conferidas. O procedimento gravado é saída: confere-se por igualdade com a geração.
 """
 
+from . import config as _config
 from . import gramatica as G
 from .cobertura import listas_a_mao, cobertura_base, maior_consulta, subsumidos_na_base
 from .erros import DadosInvalidos, ProtocoloInvalido
@@ -165,6 +166,26 @@ def problemas_classificacao(ctx, d):
     return saida
 
 
+def problemas_documentos(cfg, ligada=True):
+    """Chave de `[documentos]` que aponta arquivo ou pasta ausente, nomeando a chave e o
+    caminho. É o que impede a renomeação de um documento de deixar a chave órfã em silêncio,
+    inclusive a dos documentos que nenhum subcomando lê. As chaves com marcador (`{sigla}`)
+    são padrão de caminho, e não um arquivo: a falta do arquivo de uma base reprova aquela
+    base, na conferência do procedimento e da fonte. `ligada=False` desliga a regra (para o
+    autoteste provar que o caso falha sem ela)."""
+    if not ligada:
+        return []
+    saida = []
+    for chave in _config.ESQUEMA["documentos"]:
+        completa = f"documentos.{chave}"
+        if completa in _config.MARCADORES:
+            continue
+        if not cfg.caminho(completa).exists():
+            saida.append(Problema(f"`[documentos] {chave}` aponta {cfg.valor(completa)!r}, "
+                                  f"que não existe; corrigir o caminho no {cfg.nome}"))
+    return saida
+
+
 def conferir(ctx):
     """Problemas encontrados (Resultado). ProtocoloInvalido sobe: é outro código."""
     d = ctx.protocolo()
@@ -243,6 +264,7 @@ def conferir(ctx):
                              f"{referencia_curta_sugerida(e['zotero'])!r}")
 
     resultado = Resultado(Problema(p) for p in problemas)
+    resultado += problemas_documentos(ctx.config)
     resultado += problemas_classificacao(ctx, d)
     # A forma de cada base é parte da coerência do documento: procedimento de busca ilegível
     # ou fora do protocolo reprova só a sua base.

@@ -111,21 +111,21 @@ DADOS, FONTE_EXTERNA, REPROVADO, PARCIAL.
 
 Cada caminho aparece uma vez. Caminho marcado *sob demanda* é criado quando o primeiro
 arquivo chega. Os caminhos de `data/` vêm de `[dados]`; os de `analise/`, de `[analise]`; os
-de `tmp/`, de `[dados] temporarios`, dos caches de `[dados]` e de `[saidas]`; e os documentos
-de sementes e procedimentos de busca, de `[documentos]`, todos do `config.toml`. Os documentos
+de `tmp/`, de `[dados] temporarios`, dos caches de `[dados]` e de `[saidas]`; o protocolo, da
+chave `protocolo`; e o plano, as informações gerais, o guia de procedimentos, as sementes e os
+procedimentos de busca, de `[documentos]`, todos do `config.toml`. `documentos conferir`
+reprova a chave de `[documentos]` que aponta arquivo ausente. Os documentos
 citam esses arquivos pela chave, não pelo caminho.
 
 | Caminho | O que contém | Quem escreve |
 | --- | --- | --- |
-| `docs/01_plano.md` | plano: contexto, objetivos, base metodológica, escopo, cronograma, recursos, custos, qualidade, riscos e uso de IA | pesquisador |
-| `docs/02_protocolo_informacoes_gerais.md` | protocolo, informações gerais: tópicos preliminares, delimitação do assunto e objeto | pesquisador |
-| `docs/03_protocolo_estrategia_pesquisa.md` (`protocolo`) | protocolo, estratégias de pesquisa: questão, facetas, controle terminológico, strings, expressões, critérios, fontes, conjunto-semente, procedimentos, instrumentos e ferramentas; fonte única dos parâmetros que declara | pesquisador; a tabela "Strings de busca por faceta", `strings gerar --gravar`, a partir do quadro terminológico |
+| `docs/plano.md` (`[documentos] plano`) | plano: contexto, objetivos, base metodológica, escopo, cronograma, recursos, custos, qualidade, riscos e uso de IA | pesquisador |
+| `docs/informacoes_gerais.md` (`[documentos] informacoes_gerais`) | protocolo, informações gerais: tópicos preliminares, delimitação do assunto e objeto | pesquisador |
+| `docs/protocolo_geral.md` (`protocolo`) | protocolo, estratégias de pesquisa: questão, facetas, controle terminológico, strings, expressões, critérios, fontes, conjunto-semente, procedimentos, instrumentos e ferramentas; fonte única dos parâmetros que declara | pesquisador; a tabela "Strings de busca por faceta", `strings gerar --gravar`, a partir do quadro terminológico |
 | `docs/conjunto_semente.toml` (`[documentos] sementes`) | conjunto-semente, uma tabela `[[sementes]]` por estudo, com o controle e o juízo do pesquisador; os dados de cada semente ficam no Zotero, ligados pelo DOI | pesquisador; nenhum subcomando grava |
 | `docs/procedimentos/<sigla>/` (`[documentos] procedimento_fonte`) | fonte do procedimento de busca de cada base: `procedimento.toml` (sintaxe e roteiro de sondagens, critérios, declaração de cobertura com `plural` e `teto`, composição, execução, regras de montagem, sementes, ressalvas) e fragmentos de prosa de nome fixo; esquema em `documentos gramatica` | pesquisador e agente, a pedido; base nova começa por `procedimentos iniciar` |
 | `docs/procedimentos_busca_<sigla>.md` (`[documentos] procedimento`) | procedimento de busca de cada base, inteiro: sintaxe e roteiro de sondagens, critérios, strings, expressões, execução, conjunto-semente e ressalvas; saída de geração, não se edita à mão | `procedimentos gerar --gravar`, a partir da fonte, do protocolo, do arquivo de sementes e do de exceções |
-| `docs/flexoes.toml` (`[documentos] flexoes`) | exceções de flexão de número dos termos das STR, por idioma (irregular, não contável, vetada), cada uma com a origem | pesquisador; agente, a pedido, com revisão antes de gravar |
-| `docs/parametros_complementares.md` | instrumento de extração e síntese: grupos de extração, cobertura conceitual, granularidade e grau de formalização | pesquisador |
-| `docs/procedimentos.md` | guia de procedimentos: módulos, etapas e passos, com fonte, script, skill e apoio; fonte do catálogo de apoio | pesquisador e agente, a pedido |
+| `docs/procedimentos.md` (`[documentos] guia`) | guia de procedimentos: módulos, etapas e passos, com fonte, script, skill e apoio; fonte do catálogo de apoio | pesquisador e agente, a pedido |
 | `docs/catalogo_de_apoio.md` | catálogo de apoio: skills e comandos por passo, por skill e por comando, e cobertura por etapa; saída de geração, não se edita à mão | `catalogo gerar --gravar`, a partir do guia de procedimentos |
 | `config.toml` | configuração dos scripts | pesquisador; nenhum subcomando grava |
 | `src/rsl/` | pacote de execução | — |
@@ -149,10 +149,11 @@ fora do seu lugar:
 | --- | --- | --- | --- |
 | `data/historico.md` (`[dados] reservados`) | registro | decisões arquiteturais, inclusive emendas | pesquisador; agente, a pedido |
 | `data/pendencias.json` (`[dados] reservados`) | registro | ações ainda a executar, `PDnn` | pesquisador; agente, a pedido |
-| `data/execucoes.json` (`[dados] registro`) — *sob demanda* | registro | execuções das bases: por base e por execução, identificador, expressão, texto completo, filtros, data e hora, retorno, registros lidos e coleção do Zotero | pesquisador, `busca registrar` |
+| `data/consulta_bases.json` (`[dados] registro`) — *sob demanda* | registro | execuções das bases: por base e por execução, identificador, expressão, texto completo, filtros, data e hora, retorno, registros lidos e coleção do Zotero | pesquisador, `busca registrar` |
 | `data/sondagens.json` (`[dados] sondagens`) — *sob demanda* | registro | resultados das sondagens de sintaxe, por base e sondagem: consultas, retornos, mensagem da interface, data e hora, leitura, observação e, quando há, a exportação (nome, SHA-256 e contagens); o resultado registrado é a evidência da sondagem | `sondagens registrar` |
 | `data/validacao_terminologica.toml` (`[dados] validacao`) — *sob demanda* | registro | decisões do ReT, uma tabela `[[decisoes]]` por termo, idioma e instrumento do protocolo; a decisão de termo retirado é removida na sincronização | pesquisador, só os campos `decisao_ReT`, `justificativa_ReT` e `data_decisao`; `termos exportar` e `termos importar` normalizam o arquivo |
-| `data/consulta_terminologica.json` (`[dados] consulta_terminologica`) — *sob demanda* | registro | resultado técnico: uma linha por chave consultada do protocolo, com a resposta do instrumento e a evidência embutida (`evidencia`: a resposta bruta da consulta vigente); a ausência significa "aguardando consulta", e a linha de termo retirado sai com a evidência | `termos validar`, `termos exportar` e `termos importar`; não se edita à mão |
+| `data/consultas_terminologicas.json` (`[dados] consulta_terminologica`) — *sob demanda* | registro | resultado técnico: uma linha por chave consultada do protocolo, com a resposta do instrumento e a evidência embutida (`evidencia`: a resposta bruta da consulta vigente); a ausência significa "aguardando consulta", e a linha de termo retirado sai com a evidência | `termos validar`, `termos exportar` e `termos importar`; não se edita à mão |
+| `data/flexoes.toml` (`[dados] flexoes`) | registro | exceções de flexão de número dos termos das STR, por idioma (irregular, não contável, vetada), cada uma com a origem | pesquisador; agente, a pedido, com revisão antes de gravar |
 | `analise/sensibilidade_<base>.csv` (`[analise] sensibilidade`) — *sob demanda* | juízo | perda da sonda e amostra a classificar, com a coluna `elegivel`; a regravação preserva a classificação das chaves que continuam na perda e relata a das que saíram | `conferencia sensibilidade`; classificação pelo pesquisador, na coluna `elegivel` |
 | `tmp/` (`[dados] temporarios`) — *sob demanda* | saída e cache | o que se obtém do Zotero, as saídas regeneráveis e as exportações usadas nas sondagens; regenerável, fora do controle de versão | subcomandos que obtêm do Zotero ou gravam saídas |
 | `tmp/execucoes/<sigla>/<identificador>.ris` (`[dados] execucoes`) — *sob demanda* | cache | exportação original de cada execução, gravada no registro e recomposta por `busca obter` | `busca registrar`; `busca obter` |
@@ -177,7 +178,7 @@ Os demais instrumentos do RS Banyan e o portfólio não integram este repositór
 | --- | --- | --- |
 | `data/historico.md` | só **decisões arquiteturais** da revisão — questão, escopo, critérios, método, estratégia de busca e emendas do protocolo —, em entrada curta: data, decisão, alcance e fundamento | decisão de instrumento, de ferramenta ou de redação; curadoria e manutenção de artefatos; correção de defeito; ação por fazer; resultado de consulta ou de sondagem, ainda que confirme ou derrube uma regra do procedimento de busca, quando nenhuma expressão muda; constatação de estado — que decisões anteriores já estão aplicadas, que uma etapa terminou, que nada falta —; encerramento de pendência sem decisão arquitetural nova; contagem — de termos, de sementes, de caracteres, de casos — e resultado de conferência ou de autoteste |
 | `data/pendencias.json` | **ações ainda a executar**, e só elas, com `id`, `origem`, o que bloqueia, ação sugerida e responsável | ação concluída ou descartada; decisão; resultado de consulta |
-| `data/execucoes.json` | **resultados da execução das consultas** nas bases: identificador, expressão, texto, filtros, data e hora, retorno, registros lidos e coleção de cada execução | decisão; ação por fazer |
+| `data/consulta_bases.json` | **resultados da execução das consultas** nas bases: identificador, expressão, texto, filtros, data e hora, retorno, registros lidos e coleção de cada execução | decisão; ação por fazer |
 | `data/sondagens.json` | **resultados das sondagens de sintaxe** — `bases.BDn.sondagens`, por `sondagens registrar` | decisão; ação por fazer |
 
 A cópia da coleção do Zotero (`[dados] zotero`) e as respostas da OpenAlex e do Crossref
@@ -212,17 +213,17 @@ três registros os transcreve.
   flexão, do arquivo de exceções; o conjunto-semente, do arquivo de sementes; o resto, do
   `config.toml`. Não há cópia intermediária nem valor de parâmetro no
   código.
-- O **protocolo** — `docs/02_protocolo_informacoes_gerais.md` e
-  `docs/03_protocolo_estrategia_pesquisa.md` — prevalece sobre qualquer formulação feita em
+- O **protocolo** — `docs/informacoes_gerais.md` e
+  `docs/protocolo_geral.md` — prevalece sobre qualquer formulação feita em
   outro documento; o plano remete a ele.
 - Sobre o `config.toml`, o protocolo prevalece em todo parâmetro que declara; o padrão vale
   só quando o protocolo não o declara, e trecho presente e ilegível reprova, sem cair no
   padrão. Os parâmetros estruturais só existem no protocolo e no arquivo de sementes.
 - O **histórico** é o único lugar das decisões; `data/pendencias.json`, das ações por
-  fazer; `data/execucoes.json`, dos resultados das consultas nas bases; `data/sondagens.json`,
+  fazer; `data/consulta_bases.json`, dos resultados das consultas nas bases; `data/sondagens.json`,
   dos resultados das sondagens.
 - A data **oficial** de execução consta **exclusivamente do cronograma**, que não integra
-  este repositório; `data/execucoes.json` registra data e hora operacionais, como
+  este repositório; `data/consulta_bases.json` registra data e hora operacionais, como
   rastro técnico.
 - Altera-se a fonte, não a saída: as planilhas e CSVs gravados pelos subcomandos se
   regeneram. Os registros da validação não são saída de geração: o arquivo de decisões é
@@ -271,4 +272,4 @@ três registros os transcreve.
 
 A assistência de inteligência artificial é declarada e registrada ação a ação no LOG_IA,
 apêndice do protocolo. A IA **não é autora**, conforme ICMJE e COPE. As regras de uso estão em
-`docs/01_plano.md`, seção 8.
+`docs/plano.md`, seção 8.
