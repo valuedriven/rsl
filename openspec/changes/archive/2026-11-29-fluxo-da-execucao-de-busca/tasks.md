@@ -2,8 +2,8 @@
 
 ## 1. Sondagem da criação de item (só com autorização do pesquisador)
 
-- [ ] 1.1 Com o Zotero aberto e a via de `[zotero] acesso`, criar um item mínimo de teste numa coleção de teste e apagá-lo ao fim, um pedido por vez, parando em qualquer recusa. Verificação: status HTTP, via e corpo relevante registrados em `design.md`, em "Resultados das sondagens"; nenhuma coleção de teste fica para trás sem o pesquisador saber.
-- [ ] 1.2 Se a via local recusar `POST items`, apresentar ao pesquisador a alternativa da via `web` e registrar a decisão dele em `design.md`. Verificação: `configuracao mostrar` exibe a via escolhida para a importação, e o design diz que a troca não é automática.
+- [x] 1.1 Com o Zotero aberto e a via de `[zotero] acesso`, criar um item mínimo de teste numa coleção de teste e apagá-lo ao fim, um pedido por vez, parando em qualquer recusa. Verificação: status HTTP, via e corpo relevante registrados em `design.md`, em "Resultados das sondagens"; nenhuma coleção de teste fica para trás sem o pesquisador saber.
+- [x] 1.2 Se a via local recusar `POST items`, apresentar ao pesquisador a alternativa da via `web` e registrar a decisão dele em `design.md`. Verificação: `configuracao mostrar` exibe a via escolhida para a importação, e o design diz que a troca não é automática.
 
 ## 2. Configuração e registro das execuções
 
@@ -36,9 +36,9 @@
 
 ## 6. Migração das 8 execuções atuais
 
-- [ ] 6.1 Registrar as 8 execuções (WoS e Scopus, EB2 a EB5) com `busca registrar`, usando o `data_hora` e os filtros do registro antigo e os arquivos de `data/execucoes/`. Verificação: as 8 entradas existem em `data/execucoes.json`, com `registros_lidos` igual ao do registro antigo e coleção no Zotero.
-- [ ] 6.2 Conferir a migração contra a derivação atual: contagens por base, identificadores e soma das duplicatas. Verificação: `busca derivar` (ensaio) e `dados conferir` passam; a diferença contra o resultado anterior é zero ou está explicada por um caso concreto.
-- [ ] 6.3 Depois de 6.1 e 6.2, remover `data/execucoes/` e apagar `data/registro_execucao.json`, o arquivo misto, que deixa de existir. As sondagens já foram migradas para `data/sondagens.json` pela change `recursos-das-sondagens`, e este passo não toca nesse arquivo. Verificação: `dados conferir` não relata problema do registro das execuções; `sondagens registrar` continua funcionando; `git status` mostra os dois removidos e `data/sondagens.json` intacto.
+- [x] 6.1 Registrar as 8 execuções (WoS e Scopus, EB2 a EB5) com `busca registrar`, usando o `data_hora` e os filtros do registro antigo e os arquivos de `data/execucoes/`. Verificação: as 8 entradas existem em `data/execucoes.json`, com `registros_lidos` igual ao do registro antigo e coleção no Zotero.
+- [x] 6.2 Conferir a migração contra a derivação atual: contagens por base, identificadores e soma das duplicatas. Verificação: `busca derivar` (ensaio) e `dados conferir` passam; a diferença contra o resultado anterior é zero ou está explicada por um caso concreto.
+- [x] 6.3 Depois de 6.1 e 6.2, remover `data/execucoes/` e apagar `data/registro_execucao.json`, o arquivo misto, que deixa de existir. As sondagens já foram migradas para `data/sondagens.json` pela change `recursos-das-sondagens`, e este passo não toca nesse arquivo. Verificação: `dados conferir` não relata problema do registro das execuções; `sondagens registrar` continua funcionando; `git status` mostra os dois removidos e `data/sondagens.json` intacto.
 
 ## 7. Skills, README e guia
 
@@ -48,11 +48,11 @@
 
 ## 8. Integração
 
-- [ ] 8.1 Rodar `projeto autoteste`, `documentos conferir`, `dados conferir` e `busca derivar` com a configuração do projeto. Verificação: os quatro passam, sem caso não executado por falta de registro.
+- [x] 8.1 Rodar `projeto autoteste`, `documentos conferir`, `dados conferir` e `busca derivar` com a configuração do projeto. Verificação: os quatro passam, sem caso não executado por falta de registro.
 - [x] 8.2 Rodar `openspec validate fluxo-da-execucao-de-busca --strict`. Verificação: sem erro nem aviso.
 
 ## Workflow follow-up
 
-- Arquivar a change depois da revisão do pesquisador e sincronizar as specs `registro-das-execucoes`, `controle-de-duplicatas`, `cobertura-por-base`, `derivacao-das-expressoes` e `interface-de-comando`.
+- Arquivar a change depois da revisão do pesquisador e sincronizar as specs `registro-das-execucoes`, `controle-de-duplicatas`, `cobertura-por-base`, `derivacao-das-expressoes`, `interface-de-comando` e `leitura-do-protocolo`.
 - Revalidar as changes dependentes (`fluxo-das-sementes`, `avaliacao-dos-resultados-da-busca`, `recursos-das-sondagens`) contra `data/execucoes.json` e `[dados] sondagens`.
 - Sem entrada em `data/historico.md` (decisão de ferramenta).

@@ -1,0 +1,133 @@
+# controle-de-duplicatas Specification
+
+## Purpose
+
+Decidir quais registros recuperados são o mesmo estudo, retirar as repetições das coleções de
+execução para uma coleção própria e fornecer a contagem de duplicatas que o fluxograma PRISMA
+exige.
+
+## Requirements
+
+### Requirement: Identidade por identificador exato
+A duplicata SHALL ser reconhecida pela chave de deduplicação: o DOI normalizado quando houver;
+sem DOI, o título normalizado. Dois registros com DOI diferente MUST NOT ser tratados como o
+mesmo estudo, ainda que o título coincida. Registro sem DOI e sem título MUST NOT ser
+agrupado com outro; fica como registro distinto e é relatado.
+
+#### Scenario: Mesmo DOI em duas bases
+- **WHEN** a WoS e a Scopus trazem o mesmo DOI
+- **THEN** os dois registros são o mesmo estudo, e o segundo é duplicata
+
+#### Scenario: Sem DOI, mesmo título
+- **WHEN** dois registros não têm DOI e têm o mesmo título normalizado
+- **THEN** são o mesmo estudo, e o segundo é duplicata
+
+#### Scenario: Títulos iguais, DOIs diferentes
+- **WHEN** dois registros têm o mesmo título e DOIs diferentes
+- **THEN** não são fundidos, e o par fica como dois registros
+
+#### Scenario: Sem DOI e sem título
+- **WHEN** um registro não tem DOI nem título
+- **THEN** ele não é agrupado com outro registro e o relato o nomeia
+
+### Requirement: Corpus da deduplicação
+O corpus da deduplicação SHALL ser o mesmo da derivação: só as execuções da expressão que o
+protocolo declara executada, com status válido e estado não excluído. As execuções da sonda
+e as execuções diretas das expressões de conferência MUST NOT ser lidas, movidas nem
+contadas, e o relato SHALL nomeá-las como deixadas de fora.
+
+#### Scenario: Sonda fora do corpus
+- **WHEN** o mesmo estudo aparece na execução da executada e na da sonda
+- **THEN** a sonda não é lida nem tocada no Zotero, o item da executada permanece, e os
+  registros lidos da sonda não entram na contagem dos únicos
+
+### Requirement: Primeira ocorrência permanece
+A ordem do corpus SHALL ser a das bases na tabela do protocolo e, dentro de cada base, a das
+execuções no registro. Em cada grupo de registros com a mesma chave, a primeira ocorrência
+SHALL permanecer na coleção da execução e as demais SHALL ser movidas para a coleção de
+duplicatas.
+
+#### Scenario: WoS antes da Scopus
+- **WHEN** o mesmo estudo aparece na WoS e na Scopus
+- **THEN** o item da WoS permanece e o da Scopus é movido
+
+#### Scenario: Duas execuções da mesma base
+- **WHEN** o mesmo estudo aparece em duas execuções da executada na WoS
+- **THEN** o da execução registrada primeiro permanece e o da outra é movido
+
+### Requirement: Duplicata movida, nunca apagada
+A coleção de duplicatas SHALL ser a subcoleção `duplicatas` da coleção das buscas, criada
+quando a primeira duplicata for movida. O item duplicado SHALL sair da coleção da execução e
+entrar na coleção de duplicatas; ele MUST NOT ser apagado da biblioteca. O registro da
+execução SHALL guardar a chave do item movido e a chave do item que permaneceu.
+
+#### Scenario: Item movido
+- **WHEN** um item da coleção da execução é duplicata
+- **THEN** ele deixa de pertencer à coleção da execução e passa a pertencer à coleção de
+  duplicatas, e a biblioteca continua com o item
+
+#### Scenario: Coleção de duplicatas ausente
+- **WHEN** não existe a subcoleção `duplicatas` e há duplicata a mover
+- **THEN** o comando a cria antes do primeiro movimento
+
+#### Scenario: Item referenciado noutra coleção
+- **WHEN** o item duplicado também pertence a outra coleção
+- **THEN** só a pertença à coleção da execução é retirada; as demais são preservadas
+
+### Requirement: Contagem das duplicatas
+O registro de cada execução SHALL guardar `duplicatas_removidas`, o número de itens dela
+movidos. O relato SHALL calcular os registros únicos como a soma de `registros_lidos` menos a
+soma de `duplicatas_removidas`, e SHALL declarar esse número como o que segue para a primeira
+filtragem.
+
+#### Scenario: Contagem depois do movimento
+- **WHEN** `busca deduplicar --gravar` move duplicatas
+- **THEN** o relato impresso ao fim traz as removidas já gravadas, e não as anteriores ao
+  movimento
+
+#### Scenario: Contagem por execução
+- **WHEN** duas execuções movem, respectivamente, 3 e 5 duplicatas
+- **THEN** o relato soma 8 removidas e subtrai 8 do total lido
+
+#### Scenario: Nenhuma duplicata
+- **WHEN** nenhum par tem a mesma chave
+- **THEN** `duplicatas_removidas` é zero em todas as execuções e os únicos são iguais aos
+  lidos
+
+### Requirement: Ensaio seco por padrão
+`busca deduplicar` SHALL, sem `--gravar`, listar os grupos de duplicatas, o item que
+permanece e o item que seria movido, sem escrever no Zotero nem no registro. Com `--gravar`,
+SHALL aplicar os movimentos e gravar as contagens.
+
+#### Scenario: Sem gravar
+- **WHEN** `busca deduplicar` é executado sem `--gravar`
+- **THEN** o plano é impresso e nenhuma coleção e nenhuma entrada do registro mudam
+
+#### Scenario: Com gravar
+- **WHEN** `busca deduplicar --gravar` é executado
+- **THEN** os itens do plano são movidos e as contagens são gravadas
+
+#### Scenario: Ajuda
+- **WHEN** `busca deduplicar -h` é executado
+- **THEN** a ajuda mostra `--gravar` e diz que, sem ele, nada é gravado
+
+### Requirement: Repetição sem mover de novo
+Repetir `busca deduplicar` SHALL ser idempotente: item já movido para a coleção de
+duplicatas MUST NOT ser movido outra vez, e a contagem MUST NOT ser somada de novo.
+
+#### Scenario: Segunda execução
+- **WHEN** `busca deduplicar --gravar` é executado duas vezes sem mudança no Zotero
+- **THEN** a segunda execução não move item algum e as contagens permanecem as da primeira
+
+### Requirement: Conferência depois da deduplicação
+Depois de `busca deduplicar --gravar`, a conferência SHALL reprovar, com REPROVADO, se duas
+entradas das coleções de execução ainda tiverem a mesma chave. A reprovação SHALL nomear as
+duas entradas e as coleções.
+
+#### Scenario: Repetição remanescente
+- **WHEN** dois itens das coleções de execução continuam com o mesmo DOI
+- **THEN** a conferência reprova e nomeia os dois itens
+
+#### Scenario: Par duvidoso mantido
+- **WHEN** dois registros têm o mesmo título e DOIs diferentes
+- **THEN** a conferência não os reprova como duplicata

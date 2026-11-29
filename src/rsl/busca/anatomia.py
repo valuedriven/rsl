@@ -152,7 +152,7 @@ def leitura_registrada(b, sigla, nivel, validas):
     consultas = execucoes_da_expressao(b, sigla, nivel["expressao"], validas)
     return {"origem": ", ".join(c["execucao"] for c in consultas),
             "registros": regs,
-            "arquivos": [c.get("arquivo", "") for c in consultas],
+            "arquivos": [relativo(c["exportacao"]) for c in consultas],
             "datas": [c.get("data_hora", "") for c in consultas if c.get("data_hora")]}
 
 

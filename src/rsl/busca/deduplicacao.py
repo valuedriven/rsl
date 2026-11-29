@@ -1,62 +1,107 @@
 """Deduplicação dos registros recuperados, feita sobre as coleções de execução do Zotero.
 
+O corpus é o mesmo da derivação: só as execuções da expressão que o protocolo declara
+executada, com status válido e estado não excluído. A sonda e as execuções diretas das
+expressões de conferência ficam de fora e não são tocadas no Zotero.
+
 A identidade é a mesma das análises: DOI normalizado ou, sem DOI, título normalizado. A
-primeira ocorrência na ordem do corpus permanece na coleção da execução; as demais são
-movidas para a subcoleção `duplicatas` da coleção das buscas. Nada é apagado da biblioteca,
-e a contagem de removidas fica no registro da execução.
+primeira ocorrência na ordem do corpus (bases na ordem da tabela do protocolo; execuções na
+ordem do registro) permanece na coleção da execução; as demais são movidas para a
+subcoleção `duplicatas` da coleção das buscas. Nada é apagado da biblioteca, e a contagem de
+removidas fica no registro da execução. Registro sem DOI e sem título não se agrupa, e título
+igual com DOI diferente é par duvidoso: os dois ficam, e o relato os nomeia.
 """
+
+from dataclasses import dataclass, field
 
 from .. import zotero as Z
 from ..config import relativo
 from ..erros import DadosInvalidos, FonteExterna
+from ..markdown import normaliza
 from ..saida import Saida
 from . import Busca
 from .execucao import _grava_registro
 from .importacao import chave_vazia
-from .registro import chave_dedup, le_registro
+from .registro import (STATUS_VALIDOS, chave_dedup, consultas_do_registro, le_registro,
+                       selecao_do_corpus)
 
 NOME_DUPLICATAS = "duplicatas"
 
 
-def _entradas(b, cliente, registro):
-    """Os itens das coleções de execução, na ordem do corpus (bases do protocolo, execuções
-    do registro), com a coleção de onde vieram."""
+def corpus(b, registro):
+    """As execuções do corpus, na ordem do corpus, com o relato das deixadas de fora; DADOS
+    se nenhuma execução da executada está registrada."""
+    validas = [c for c in consultas_do_registro(b, registro)
+               if c.get("status") in STATUS_VALIDOS]
+    lidas, fora = selecao_do_corpus(b, validas)
+    ordem = {x["sigla"]: k for k, x in enumerate(b.d["bases"])}
+    lidas.sort(key=lambda c: ordem.get(c["base"], len(ordem)))
+    print(f"Execuções deduplicadas (expressão executada, {b.executada}):")
+    for c in lidas:
+        print(f"  {c['execucao']}  {c['base']} {c['expressao']}")
+    if fora:
+        print("Execuções registradas deixadas de fora (não tocadas no Zotero):")
+        for c, motivo in fora:
+            print(f"  {c['execucao']}  {c['base']} {c['expressao']} — {motivo}")
+    if not lidas:
+        raise DadosInvalidos(f"nenhuma execução de {b.executada} (a executada) registrada em "
+                             f"{relativo(b.registro)}: não há corpus a deduplicar")
+    return lidas
+
+
+def _entradas(b, cliente, consultas):
+    """Os itens das coleções de execução do corpus, na ordem dele, com a coleção de onde
+    vieram."""
     biblioteca, busca = Z.colecao_das_buscas(b.ctx, cliente)
-    entradas = []
-    for base in b.d["bases"]:
-        bd, sigla = base["id"], base["sigla"]
-        execucoes = ((registro.get("bases") or {}).get(bd) or {}).get("execucoes") or []
-        if not execucoes:
-            continue
-        base_col = Z.subcolecao(cliente, biblioteca, busca, sigla)
-        for e in execucoes:
-            if not isinstance(e, dict) or not e.get("identificador"):
-                continue
-            col = Z.subcolecao(cliente, biblioteca, base_col, "",
-                               identificador=e["identificador"])
-            doc = Z.le_colecao(cliente, biblioteca, col)
-            for item in doc["itens"]:
-                campos = Z.campos(item)
-                entradas.append({
-                    "bd": bd, "base": sigla, "execucao": e.get("id"),
-                    "identificador": e["identificador"], "colecao": col,
-                    "item": item, "campos": campos,
-                })
+    entradas, bases = [], {}
+    for c in consultas:
+        bd, execucao = c["execucao"].split("/", 1)
+        if c["base"] not in bases:
+            bases[c["base"]] = Z.subcolecao(cliente, biblioteca, busca, c["base"])
+        col = Z.subcolecao(cliente, biblioteca, bases[c["base"]], "",
+                           identificador=c["identificador"])
+        for item in Z.le_colecao(cliente, biblioteca, col)["itens"]:
+            entradas.append({
+                "bd": bd, "base": c["base"], "execucao": execucao,
+                "identificador": c["identificador"], "colecao": col,
+                "item": item, "campos": Z.campos(item),
+            })
     return entradas
 
 
+@dataclass
+class Plano:
+    """Grupos a mover [(mantido, movido, chave)], entradas sem chave e pares duvidosos."""
+    grupos: list = field(default_factory=list)
+    vazios: list = field(default_factory=list)
+    duvidosos: list = field(default_factory=list)
+
+
+def _reg(e):
+    return {"doi": e["campos"]["doi"], "titulo": e["campos"]["titulo"]}
+
+
 def plano(entradas):
-    """[(mantido, movido, chave)]: a primeira ocorrência fica, as demais são duplicatas."""
-    vistos, grupos = {}, []
+    """A primeira ocorrência de cada chave fica, as demais são duplicatas. Registro sem DOI e
+    sem título não se agrupa; título igual com DOI diferente é par duvidoso, não duplicata."""
+    p, vistos = Plano(), {}
     for e in entradas:
-        if chave_vazia({"doi": e["campos"]["doi"], "titulo": e["campos"]["titulo"]}):
+        if chave_vazia(_reg(e)):
+            p.vazios.append(e)
             continue
-        k = chave_dedup({"doi": e["campos"]["doi"], "titulo": e["campos"]["titulo"]})
+        k = chave_dedup(_reg(e))
         if k in vistos:
-            grupos.append((vistos[k], e, k))
+            p.grupos.append((vistos[k], e, k))
         else:
             vistos[k] = e
-    return grupos
+    por_titulo = {}
+    for e in vistos.values():
+        if e["campos"]["doi"] and normaliza(e["campos"]["titulo"]):
+            por_titulo.setdefault(normaliza(e["campos"]["titulo"]), []).append(e)
+    for titulo, mesmas in por_titulo.items():
+        for outra in mesmas[1:]:
+            p.duvidosos.append((mesmas[0], outra, titulo))
+    return p
 
 
 def _execucao(registro, bd, ident):
@@ -102,41 +147,64 @@ def aplica(b, cliente, grupos, registro):
     return feitos
 
 
-def _relato(grupos, registro, b):
-    print(f"Duplicatas encontradas: {len(grupos)}.")
-    for mantido, movido, chave in grupos:
-        print(f"  {chave}: fica {mantido['campos']['chave_item']} "
-              f"({mantido['base']} {mantido['execucao']}); moveria "
-              f"{movido['campos']['chave_item']} ({movido['base']} {movido['execucao']})")
+def _nome(e):
+    c = e["campos"]
+    return f"{c['chave_item']} ({e['base']} {e['execucao']}, coleção {e['colecao']})"
+
+
+def contagem(registro, consultas):
+    """(lidos, removidas) das execuções do corpus."""
     lidos = removidas = 0
-    for base in (registro.get("bases") or {}).values():
-        for e in base.get("execucoes") or []:
-            if isinstance(e, dict):
-                lidos += int(e.get("registros_lidos") or 0)
-                removidas += int(e.get("duplicatas_removidas") or 0)
-    print(f"Registros lidos: {lidos}; duplicatas removidas: {removidas}; "
-          f"únicos: {lidos - removidas}.")
+    for c in consultas:
+        bd, execucao = c["execucao"].split("/", 1)
+        e = _execucao(registro, bd, execucao) or {}
+        lidos += int(e.get("registros_lidos") or 0)
+        removidas += int(e.get("duplicatas_removidas") or 0)
+    return lidos, removidas
+
+
+def _relato(p, registro, consultas, verbo):
+    print(f"Duplicatas: {len(p.grupos)}.")
+    for mantido, movido, chave in p.grupos:
+        print(f"  {chave}: fica {_nome(mantido)}; {verbo} {_nome(movido)}")
+    if p.vazios:
+        print(f"Registros sem DOI e sem título, fora de qualquer grupo: {len(p.vazios)}.")
+        for e in p.vazios:
+            print(f"  {_nome(e)}")
+    if p.duvidosos:
+        print(f"Pares duvidosos (mesmo título, DOI diferente), mantidos como dois registros: "
+              f"{len(p.duvidosos)}.")
+        for a, d, titulo in p.duvidosos:
+            print(f"  {titulo[:60]!r}: {_nome(a)} [{a['campos']['doi']}] e {_nome(d)} "
+                  f"[{d['campos']['doi']}]")
+    lidos, removidas = contagem(registro, consultas)
+    print(f"Registros lidos: {lidos}; duplicatas removidas: {removidas}; únicos: "
+          f"{lidos - removidas} — o número que segue para a primeira filtragem.")
 
 
 def deduplicar(b, gravar=False, cliente=None):
     registro = le_registro(b)
+    consultas = corpus(b, registro)
     cliente = cliente or Z.cliente(b.ctx)
-    entradas = _entradas(b, cliente, registro)
-    grupos = plano(entradas)
-    _relato(grupos, registro, b)
+    p = plano(_entradas(b, cliente, consultas))
     if not gravar:
+        _relato(p, registro, consultas, "moveria")
+        if p.grupos:
+            lidos, removidas = contagem(registro, consultas)
+            print(f"Com o plano aplicado, os únicos seriam {lidos - removidas - len(p.grupos)}.")
         print("Ensaio seco: nada foi movido nem gravado. Repita com --gravar.")
         return Saida.OK
-    if not grupos:
+    if p.grupos:
+        print(f"Movendo {len(p.grupos)} duplicata(s) para `{NOME_DUPLICATAS}`:")
+        aplica(b, cliente, p.grupos, registro)
+        p = plano(_entradas(b, cliente, consultas))
+    else:
         print("Nenhuma duplicata a mover.")
-        return Saida.OK
-    aplica(b, cliente, grupos, registro)
-    restantes = plano(_entradas(b, cliente, registro))
-    if restantes:
-        _relato(restantes, registro, b)
+    _relato(p, registro, consultas, "restou")
+    if p.grupos:
         print("REPROVADO: restaram duplicatas nas coleções de execução.")
         return Saida.REPROVADO
-    print(f"Registro atualizado em {relativo(b.registro)}.")
+    print(f"Registro: {relativo(b.registro)}.")
     return Saida.OK
 
 

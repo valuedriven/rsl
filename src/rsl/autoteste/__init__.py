@@ -162,6 +162,7 @@ def grupos():
         ("exportação do cache, sem consultar o Zotero", busca.exportacao_do_cache),
         ("leitura RIS do original e da reexportação do Zotero", busca.leitor_ris),
         ("identificador da execução", busca.identificador),
+        ("plano de duplicatas", busca.plano_de_duplicatas),
         ("registro, importação e deduplicação", busca.registro_e_dedup),
         ("gramática do protocolo", gramatica.casos),
         ("catálogo de apoio", catalogo.casos),

@@ -23,7 +23,7 @@ projeto. Os subcomandos canônicos SHALL ser estes:
 - `catalogo gerar`;
 - `aderencia ensaiar` e `aderencia medir`;
 - `sementes copiar`, `sementes metadados` e `sementes completar`;
-- `busca registrar` e `busca derivar`;
+- `busca registrar`, `busca obter`, `busca deduplicar` e `busca derivar`;
 - `conferencia fidelidade` e `conferencia sensibilidade`.
 
 Os nomes antigos definidos na change `namespace-de-comandos-e-skills` MUST NOT ser aceitos,
@@ -36,8 +36,8 @@ planilha de aderência foi retirada.
 
 #### Scenario: Ajuda
 - **WHEN** se executa `python3 -m rsl` sem subcomando
-- **THEN** a ajuda lista apenas os subcomandos canônicos, inclusive `procedimentos` e `sondagens`, e a
-  saída tem o código USO
+- **THEN** a ajuda lista apenas os subcomandos canônicos, inclusive `procedimentos`, `sondagens` e
+  `busca`, e a saída tem o código USO
 
 #### Scenario: Ajuda do subcomando de geração
 - **WHEN** se executa `python3 -m rsl strings gerar -h`
@@ -53,6 +53,19 @@ planilha de aderência foi retirada.
 - **WHEN** se executa `python3 -m rsl procedimentos iniciar -h`
 - **THEN** a ajuda diz que o comando cria a fonte de uma base já registrada no protocolo, com
   os campos não deriváveis marcados `PENDENTE`, e que não sobrescreve fonte existente
+
+#### Scenario: Ajuda do registro da execução
+- **WHEN** se executa `python3 -m rsl busca registrar -h`
+- **THEN** a ajuda mostra `--retorno`, `--data-hora` e `--filtro`, e diz que a execução é
+  importada para a coleção do Zotero
+
+#### Scenario: Ajuda da reobtenção da exportação
+- **WHEN** se executa `python3 -m rsl busca obter -h`
+- **THEN** a ajuda diz que a exportação é reobtida da coleção da execução e gravada no cache
+
+#### Scenario: Ajuda da deduplicação
+- **WHEN** se executa `python3 -m rsl busca deduplicar -h`
+- **THEN** a ajuda mostra a opção `--gravar` e diz que, sem ela, nada é movido nem gravado
 
 #### Scenario: Script antigo
 - **WHEN** se procura `src/protocolo.py` ou `src/gen_semente.py`
@@ -151,7 +164,7 @@ PROTOCOLO_ILEGIVEL, DADOS, FONTE_EXTERNA, REPROVADO, PARCIAL.
 - **THEN** qualquer subcomando sai com CONFIGURACAO, e a mensagem nomeia o arquivo
 
 #### Scenario: Arquivo alimentado ausente
-- **WHEN** `data/registro_execucao.json` não existe e se executa `busca derivar`
+- **WHEN** `data/execucoes.json` não existe e se executa `busca derivar`
 - **THEN** a saída tem o código DADOS, e a mensagem nomeia o arquivo
 
 #### Scenario: Autoteste parcial

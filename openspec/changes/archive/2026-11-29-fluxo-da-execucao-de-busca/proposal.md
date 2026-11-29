@@ -57,6 +57,8 @@ Depende de: `zotero-como-fonte-unica`.
   remeter a `data/execucoes.json`.
 - `interface-de-comando`: subcomandos de registro da execução e de conferência da
   deduplicação.
+- `leitura-do-protocolo`: o exemplo de nome de arquivo fixado passa a ser o do registro
+  novo.
 
 ## Impact
 

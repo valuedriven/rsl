@@ -1,6 +1,6 @@
 # Amostra da sonda de sensibilidade — Web of Science
 
-Lista de leitura dos 52 registros com `amostra = sim` em `data/sensibilidade_wos.csv`, na ordem do arquivo, com título e resumo da exportação da EB5 (`data/execucoes/wos/wos-eb5.ris`). A classificação se escreve na coluna `elegivel` do CSV (`sim` ou `não`), pela chave; este arquivo é só apoio à leitura e pode ser apagado depois.
+Lista de leitura dos 52 registros com `amostra = sim` em `data/sensibilidade_wos.csv`, na ordem do arquivo, com título e resumo da exportação da EB5 (execução `BD1/EX4` de `data/execucoes.json`, lida do cache da execução). A classificação se escreve na coluna `elegivel` do CSV (`sim` ou `não`), pela chave; este arquivo é só apoio à leitura e pode ser apagado depois.
 
 ## 1. A Blockchain-based Conceptual Model to Address Educational Certificate Verification Challenges in Tanzania
 

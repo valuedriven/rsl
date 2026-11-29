@@ -77,7 +77,10 @@ def _conteudo_original(caminho, regs):
     """O texto RIS a guardar no cache: o original quando já é RIS; senão, os registros
     relidos na forma RIS."""
     if caminho.suffix.lower() == ".ris":
-        return caminho.read_text(encoding="utf-8")
+        # newline="": sem tradução de fim de linha, o CR isolado que a WoS usa entre os
+        # valores de um mesmo campo chega ao cache como veio, e o cache é o original.
+        with caminho.open(encoding="utf-8", newline="") as fh:
+            return fh.read()
     return ris_de(regs)
 
 
@@ -188,6 +191,9 @@ def _ris_do_item(cliente, biblioteca, item):
     caminho = f"{biblioteca}/items/{item}?format=ris"
     status, h, texto = cliente.pedido("GET", caminho)
     rotulo = cliente.rotulo("GET", caminho)
+    if status == 404:
+        raise DadosInvalidos(f"item {item}, registrado em `duplicatas`, não existe mais na "
+                             f"biblioteca ({rotulo}); o cache não foi alterado")
     if status != 200:
         raise Z.FonteExterna(f"resposta HTTP {status} em {rotulo}")
     Z._sem_espera(h, rotulo)

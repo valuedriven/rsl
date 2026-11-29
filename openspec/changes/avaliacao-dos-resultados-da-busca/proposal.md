@@ -24,9 +24,10 @@ que não precisa estar nele.
   sobrescreve juízo existente ao regenerar.
 - Formato de cada arquivo pelo critério de quem o edita: o que o pesquisador edita fica num
   formato confortável de editar; o que só o script lê vai para JSON ou `tmp/`.
-- Identidade do registro nas análises: passa à chave do item no Zotero se a sondagem da
-  change 3 confirmar que a mesclagem preserva as coleções; senão, continua na chave de
-  deduplicação atual.
+- Identidade do registro nas análises: continua na chave de deduplicação (DOI normalizado ou,
+  sem DOI, título normalizado), a mesma de `busca deduplicar`. O fluxo de execução retira a
+  duplicata da coleção para `duplicatas` em vez de mesclar itens, e a chave do item no Zotero
+  não identifica o estudo.
 - O pesquisador decide o destino de `data/leitura_sensibilidade_wos.md` (`analise/` ou
   expurgo).
 - Revisar as skills `avaliar-resultados-da-busca` e `testar-aderencia-das-expressoes`.

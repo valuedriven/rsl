@@ -3,10 +3,9 @@ deduplicação e recorte temporal."""
 
 import hashlib
 import json
-import pathlib
 import re
 
-from ..config import RAIZ, relativo
+from ..config import relativo
 from ..dados import CMD_REGISTRAR
 from ..erros import DadosInvalidos
 from ..markdown import normaliza
@@ -23,27 +22,20 @@ OBTER_DO_ZOTERO = "reobter com  python3 -m rsl busca obter <base> <expressao>"
 def exportacao(cfg, c):
     """O ponto único de resolução da exportação de uma execução, sem consultar o Zotero.
 
-    `c` é a execução do registro, com a sigla da base em `base`. Com `identificador`, a
-    exportação é a do cache: `<[dados] execucoes>/<sigla>/<identificador>.ris`. Sem ele, é o
-    caminho declarado em `arquivo`, relativo à raiz (absoluto vale como está), para o registro
-    antigo durante a migração."""
+    `c` é a execução do registro, com a sigla da base em `base`. A exportação é a do cache:
+    `<[dados] execucoes>/<sigla>/<identificador>.ris`. Execução sem `identificador` é DADOS:
+    o registro das execuções não guarda caminho de arquivo."""
     ident = str(c.get("identificador") or "").strip()
-    if ident:
-        return cfg.caminho("dados.execucoes") / str(c.get("base") or "") / f"{ident}.ris"
-    declarado = str(c.get("arquivo") or "").strip()
-    if not declarado:
-        raise DadosInvalidos(f"execução {c.get('id') or '?'} sem identificador e sem arquivo: "
-                             f"reregistre-a com  {CMD_REGISTRAR}")
-    p = pathlib.Path(declarado)
-    return p if p.is_absolute() else RAIZ / p
+    if not ident:
+        raise DadosInvalidos(f"execução {c.get('id') or '?'} sem identificador: reregistre-a "
+                             f"com  {CMD_REGISTRAR}")
+    return cfg.caminho("dados.execucoes") / str(c.get("base") or "") / f"{ident}.ris"
 
 
-def falta_exportacao(c, caminho, execucao):
-    """A mensagem da exportação ausente no disco, nomeando a execução e o que a obtém."""
-    if str(c.get("identificador") or "").strip():
-        return (f"execução {execucao}: exportação {relativo(caminho)} ausente no cache — "
-                f"{OBTER_DO_ZOTERO}")
-    return f"execução {execucao}: arquivo ausente {c.get('arquivo')}"
+def falta_exportacao(caminho, execucao):
+    """A mensagem da exportação ausente no cache, nomeando a execução e o que a obtém."""
+    return (f"execução {execucao}: exportação {relativo(caminho)} ausente no cache — "
+            f"{OBTER_DO_ZOTERO}")
 
 
 def exige_exportacao(c):
@@ -51,29 +43,29 @@ def exige_exportacao(c):
     caminho = c["exportacao"]
     if not caminho.exists():
         raise DadosInvalidos(f"consulta {c.get('id')}: "
-                             + falta_exportacao(c, caminho, c.get("execucao")))
+                             + falta_exportacao(caminho, c.get("execucao")))
     return caminho
 
 
 def consultas_do_registro(b, dado):
-    """Execuções com exportação declarada, lidas do registro documental por base."""
+    """Execuções do registro, por base, com a exportação resolvida no cache; execução sem
+    `identificador` é DADOS."""
     consultas = []
     for bd, base in (dado.get("bases") or {}).items():
         if not isinstance(base, dict):
             continue
         nome = b.sigla_de_bd.get(bd, base.get("base") or bd)
         for e in base.get("execucoes") or []:
-            arq = str(e.get("arquivo") or "").strip()
-            ident = str(e.get("identificador") or "").strip()
-            if not arq and not ident:
+            if not isinstance(e, dict):
                 continue
+            ident = str(e.get("identificador") or "").strip()
             if normaliza(e.get("estado")) in ESTADOS_EXCLUIDOS:
                 continue
             status = e.get("status") or "valida"
             if status not in STATUS_VALIDOS:
                 continue
             consultas.append({
-                "id": f"{nome}-{e.get('expressao')}-{ident or pathlib.Path(arq).stem}",
+                "id": f"{nome}-{e.get('expressao')}-{ident}",
                 "execucao": f"{bd}/{e.get('id') or '?'}",
                 "base": nome,
                 "expressao": e.get("expressao"),
@@ -81,7 +73,6 @@ def consultas_do_registro(b, dado):
                 "retorno_declarado": e.get("retorno"),
                 "registros_lidos": e.get("registros_lidos"),
                 "duplicatas_removidas": int(e.get("duplicatas_removidas") or 0),
-                "arquivo": arq,
                 "identificador": ident,
                 "colecao_zotero": e.get("colecao_zotero", ""),
                 "exportacao": exportacao(b.config, {**e, "base": nome}),

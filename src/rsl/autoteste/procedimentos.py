@@ -297,7 +297,7 @@ def sondagens(ctx, g):
     sd = dado["sondagens"][0]
     n = len(sd["consultas"])
     with tempfile.TemporaryDirectory() as tmp:
-        reg = pathlib.Path(tmp) / "sondagens.json"
+        reg = pathlib.Path(tmp) / pathlib.Path(ctx.config.valor("dados.sondagens")).name
         ev = pathlib.Path(tmp) / "evidencia.png"
         ev.write_bytes(b"autoteste")
         quando = "2026-01-01T10:00"
@@ -492,7 +492,7 @@ def sondagens(ctx, g):
                 evidencias_orfas(cx, None) == [], f"{evidencias_orfas(cx, None)}")
         # Arquivo de sondagens ilegível: a geração recusa com DADOS, em vez de gerar o roteiro
         # sem os resultados; ausente, gera sem eles.
-        ilegivel = pathlib.Path(tmp) / "sondagens.json"
+        ilegivel = pathlib.Path(tmp) / pathlib.Path(ctx.config.valor("dados.sondagens")).name
         ilegivel.write_text("{ ilegível", encoding="utf-8")
         cod, texto = _codigo(lambda: gera(_com_config(ctx, **{"dados.sondagens":
                                                               str(ilegivel)}), [alvo]))

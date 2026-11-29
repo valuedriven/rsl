@@ -122,11 +122,13 @@ def problemas_registro(ctx, dado, bds):
                 problemas.append(f"{nome}: {bd}/{e.get('id')} sem `texto`")
             if not str(e.get("colecao_zotero") or "").strip():
                 problemas.append(f"{nome}: {bd}/{e.get('id')} sem `colecao_zotero`")
-            caminho = exportacao(ctx.config, {**e, "base": sigla_de.get(bd, bd)})
-            if not caminho.exists():
+            if not str(e.get("identificador") or "").strip():
+                problemas.append(f"{nome}: {bd}/{e.get('id')} sem `identificador`")
+            elif not (caminho := exportacao(ctx.config,
+                                            {**e, "base": sigla_de.get(bd, bd)})).exists():
                 problemas.append(f"{nome}: " + falta_exportacao(
-                    e, caminho, f"{bd}/{e.get('id')} — reobter com  python3 -m rsl busca "
-                                f"obter {sigla_de.get(bd, bd)} {e.get('expressao')}"))
+                    caminho, f"{bd}/{e.get('id')} — reobter com  python3 -m rsl busca "
+                             f"obter {sigla_de.get(bd, bd)} {e.get('expressao')}"))
             status = e.get("status")
             if status and status not in STATUS_EXECUCAO:
                 problemas.append(f"{nome}: {bd}/{e.get('id')} com status {status!r} "

@@ -30,6 +30,17 @@ agrupado com outro; fica como registro distinto e é relatado.
 - **WHEN** um registro não tem DOI nem título
 - **THEN** ele não é agrupado com outro registro e o relato o nomeia
 
+### Requirement: Corpus da deduplicação
+O corpus da deduplicação SHALL ser o mesmo da derivação: só as execuções da expressão que o
+protocolo declara executada, com status válido e estado não excluído. As execuções da sonda
+e as execuções diretas das expressões de conferência MUST NOT ser lidas, movidas nem
+contadas, e o relato SHALL nomeá-las como deixadas de fora.
+
+#### Scenario: Sonda fora do corpus
+- **WHEN** o mesmo estudo aparece na execução da executada e na da sonda
+- **THEN** a sonda não é lida nem tocada no Zotero, o item da executada permanece, e os
+  registros lidos da sonda não entram na contagem dos únicos
+
 ### Requirement: Primeira ocorrência permanece
 A ordem do corpus SHALL ser a das bases na tabela do protocolo e, dentro de cada base, a das
 execuções no registro. Em cada grupo de registros com a mesma chave, a primeira ocorrência
@@ -41,7 +52,7 @@ duplicatas.
 - **THEN** o item da WoS permanece e o da Scopus é movido
 
 #### Scenario: Duas execuções da mesma base
-- **WHEN** o mesmo estudo aparece em duas execuções da WoS
+- **WHEN** o mesmo estudo aparece em duas execuções da executada na WoS
 - **THEN** o da execução registrada primeiro permanece e o da outra é movido
 
 ### Requirement: Duplicata movida, nunca apagada
@@ -68,6 +79,11 @@ O registro de cada execução SHALL guardar `duplicatas_removidas`, o número de
 movidos. O relato SHALL calcular os registros únicos como a soma de `registros_lidos` menos a
 soma de `duplicatas_removidas`, e SHALL declarar esse número como o que segue para a primeira
 filtragem.
+
+#### Scenario: Contagem depois do movimento
+- **WHEN** `busca deduplicar --gravar` move duplicatas
+- **THEN** o relato impresso ao fim traz as removidas já gravadas, e não as anteriores ao
+  movimento
 
 #### Scenario: Contagem por execução
 - **WHEN** duas execuções movem, respectivamente, 3 e 5 duplicatas

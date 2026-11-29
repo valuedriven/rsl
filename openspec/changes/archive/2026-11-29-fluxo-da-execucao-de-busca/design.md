@@ -177,8 +177,11 @@ perda do `tmp/` não apague a proveniência nem a contagem de duplicatas.
 
 ### D5. Deduplicação por script próprio, com movimento para `duplicatas`
 
-`busca deduplicar` reúne os itens das coleções de execução na ordem do corpus (bases na
-ordem da tabela do protocolo; execuções na ordem do registro), calcula `chave_dedup` de cada
+`busca deduplicar` reúne os itens das coleções de execução do corpus, na ordem dele (bases na
+ordem da tabela do protocolo; execuções na ordem do registro). O corpus é o da derivação: só
+as execuções da expressão executada, com status válido e estado não excluído; a sonda e as
+execuções diretas de conferência ficam de fora e não são tocadas no Zotero (decisão do
+pesquisador, 2026-11-29). O comando calcula `chave_dedup` de cada
 um e, para cada chave repetida, mantém a primeira ocorrência e move as demais para a
 subcoleção `duplicatas` da coleção das buscas. O movimento é um `PATCH` do item com a lista
 de `collections` sem a coleção de execução e com a coleção de duplicatas; as outras
@@ -307,6 +310,28 @@ não resolve. As duas citam o comando, não o plugin.
 Reversão: restaurar `config.toml`, o registro antigo e as chaves do esquema. As coleções
 criadas no Zotero ficam; apagá-las é decisão do pesquisador. Nenhuma entrada em
 `data/historico.md`: são decisões de ferramenta.
+
+## Resultados das sondagens
+
+Sondagem do grupo 1 (tarefa 1.1), feita em 2026-11-29T07:35-03:00 com autorização do
+pesquisador, pela via `local` (`[zotero] acesso`), na biblioteca `groups/6781444`, dentro da
+coleção `buscas` (`GSHTCVXN`). Um pedido por vez, com o cliente `zotero.Cliente` e as
+credenciais locais de escrita; nenhuma nova tentativa.
+
+| Passo | Pedido | Status | Corpo relevante |
+| --- | --- | --- | --- |
+| 1 | `POST collections` (`sondagem-teste`, filha de `buscas`) | 200 | `successful.0.key = LGDTAGLI`, versão 171 |
+| 2 | `POST items` (`journalArticle`, só título, na coleção de teste) | 200 | `successful.0.key = UZVQKH8H`, versão 172; `failed` vazio |
+| 3 | `DELETE items/UZVQKH8H` (`If-Unmodified-Since-Version: 172`) | 204 | vazio |
+| 4 | `DELETE collections/LGDTAGLI` (`If-Unmodified-Since-Version: 171`) | 204 | vazio |
+| 5 | `GET` do item e da coleção apagados | 404 e 404 | nada ficou para trás |
+
+Resultado: a via local **cria item**. A recusa com HTTP 401 da sondagem anterior não se
+repetiu com as credenciais locais de escrita (`Zotero-API-Key` local e `Zotero-Server-ID`);
+a causa daquela recusa não foi apurada além disso. A importação segue pela via `local`, a de
+`[zotero] acesso`. A tarefa 1.2 não se aplica, porque não houve recusa. Se uma recusa ocorrer
+na importação, a troca para a via `web` continua sendo decisão do pesquisador: nenhum caminho
+de código troca de via sozinho.
 
 ## Open Questions
 

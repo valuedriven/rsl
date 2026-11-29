@@ -1,6 +1,6 @@
 # Histórico
 
-Linha do tempo das decisões arquiteturais da revisão (questão, escopo, critérios, método, estratégia de busca), inclusive as emendas, em entradas curtas com data, alcance e fundamento. Entradas mais recentes ao final. As ações por fazer ficam em `data/pendencias.json`; os resultados das consultas nas bases, em `data/registro_execucao.json`.
+Linha do tempo das decisões arquiteturais da revisão (questão, escopo, critérios, método, estratégia de busca), inclusive as emendas, em entradas curtas com data, alcance e fundamento. Entradas mais recentes ao final. As ações por fazer ficam em `data/pendencias.json`; os resultados das consultas nas bases, em `data/execucoes.json` (execuções) e `data/sondagens.json` (sondagens).
 
 ## 2026-11-17 — Emenda de busca (versão 2 do protocolo)
 
