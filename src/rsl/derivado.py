@@ -60,7 +60,7 @@ def base_derivada(ctx, d, sigla, flexao=True, composicao=None):
                        key=lambda x: int(x[len(G.I_CE.prefixo):]))
     return {
         "base": {"id": b["id"], "sigla": sigla, "nome": b["nome"], "procedimento": b["procedimento"],
-                 "fonte": fonte["pasta"], "execucao_declarada": dado["execucao"]["forma"]},
+                 "fonte": fonte["arquivo"], "execucao_declarada": dado["execucao"]["forma"]},
         "facetas": facetas,
         "criterios": criterios,
         "expressoes": expressoes,

@@ -12,7 +12,7 @@ declarações. O contrato vem agrupado por documento:
 - resultado de sondagem no arquivo de sondagens.
 
 Para cada elemento, o contrato mostra o que é exigido, o que é opcional e o que reprova. O
-grupo da fonte do procedimento SHALL trazer as tabelas e campos de `procedimento.toml`, com
+grupo da fonte do procedimento SHALL trazer as tabelas e campos do arquivo da fonte (`docs/procedimentos/<sigla>.toml`), com
 tipo, exigência e domínio, e os campos admitidos de `[prosa]`, com a forma exigida de cada
 um. O
 procedimento gerado MUST NOT ter grupo próprio, porque é saída.

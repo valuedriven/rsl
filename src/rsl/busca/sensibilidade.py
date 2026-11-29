@@ -1,15 +1,402 @@
 """Sonda de sensibilidade: a fração da sonda que a executada não recupera, com a amostra
-a classificar à mão."""
+a classificar à mão.
+
+O arquivo versionado (`[analise] sensibilidade`) guarda só a amostra, em TOML: o que o
+pesquisador preenche (`elegivel`, `nota`) vem primeiro e o que se calcula (título, ano, DOI)
+vem depois. A perda completa e a visão de leitura são saídas regeneráveis em `[saidas]`.
+
+A ordem das entradas é a de leitura — a semelhança com as sementes da cópia do Zotero —, e
+não uma proposta de classificação; a seleção da amostra é sistemática sobre a perda ordenada
+por título e não depende dessa ordem. Sem a cópia, a ordem é a do título e o relato nomeia
+`sementes copiar`.
+"""
 
 import csv
+import json
+import math
+import os
+import pathlib
+import tempfile
+import tomllib
+from collections import Counter
 
+from .. import zotero as Z
 from ..config import relativo
 from ..erros import DadosInvalidos
 from ..markdown import normaliza
 from ..saida import Saida
 from . import Busca
+from .derivacao import texto_do
 from .leitores import le_arquivo
 from .registro import carrega_consultas, chave_dedup, exige_exportacao
+
+# Ordem dos campos de cada tabela: o que se edita vem primeiro.
+CAMPOS = ("chave", "elegivel", "nota", "titulo", "ano", "doi")
+TABELAS = ("amostra", "fora_da_amostra")
+VALORES_ELEGIVEL = ("", "sim", "não")
+CABECALHO = """# Sensibilidade da base {base} — amostra da sonda a classificar à mão.
+#
+# Edite só `elegivel` (vazio, "sim" ou "não") e `nota` (texto livre) de cada [[amostra]].
+# `chave`, `titulo`, `ano` e `doi` são calculados, e a ordem é a de leitura (ou a do título,
+# sem a cópia das sementes): a regravação a refaz e preserva só a classificação das chaves
+# que continuam na perda.
+# `[[fora_da_amostra]]` guarda a classificação de chave que deixou a amostra sem deixar a
+# perda; não se edita.
+"""
+# Palavras vazias dos três idiomas do quadro, normalizadas: não separam um registro do outro.
+VAZIAS = frozenset(normaliza(p) for p in """
+a aí ainda além ambos anos ao aos após aquela aquelas aquele aqueles aqui as assim até com
+como da das de dela delas dele deles demais depois desde dessa desse desta deste deve devem
+do dos e ela elas ele eles em entre era eram essa essas esse esses esta está estas estava
+este estes eu foi for foram há isso isto já lá lhe lhes mais mas me mesmo meu meus minha
+minhas muito muita muitos muitas na não nas nem no nos nós o os ou para pela pelas pelo
+pelos por porque qual quando que quem se sem ser seu seus sua suas são só também te tem
+têm ter teu teus tu tua tuas um uma umas uns você vocês
+about above after again against all also am an and any are as at be because been before
+being below between both but by can did do does doing down during each few for from further
+had has have having he her here hers herself him himself his how i if in into is it its
+itself just me more most my myself no nor not now of off on once only or other our ours
+ourselves out over own same she should so some such than that the their theirs them
+themselves then there these they this those through to too under until up very was we were
+what when where which while who whom why will with you your yours yourself yourselves
+al algo algunas algunos ante antes como con contra cual cuando de del desde donde dos el
+ella ellas ellos en entre era es esa esas ese esos esta estaba estas este esto estos fue
+ha hasta la las le les lo los más me mi mis mucho muy nada ni no nos nosotros o os otra
+otro para pero poco por porque que quien se sin sobre su sus te tiene todo tu tus un una
+unas uno unos y ya
+""".split())
+
+
+# ---------------------------------------------------------------------- entrada TOML
+def _texto(item, campo, onde):
+    valor = item.get(campo, "")
+    if not isinstance(valor, str):
+        raise DadosInvalidos(f"{onde}: `{campo}` não é texto")
+    return valor.strip()
+
+
+def confere_elegivel(item, onde):
+    """`elegivel` aceita vazio, `sim` ou `não`; outro valor sai com DADOS, nomeando a chave.
+    Nomeada para que o autoteste a desligue e prove que o caso falharia."""
+    valor = item.get("elegivel", "")
+    if not isinstance(valor, str):
+        raise DadosInvalidos(f"{onde}: `elegivel` não é texto")
+    if valor.strip() not in VALORES_ELEGIVEL:
+        raise DadosInvalidos(
+            f"{onde} (chave {item.get('chave')!r}): `elegivel` = {valor!r} fora dos valores "
+            f"aceitos: vazio, \"sim\" e \"não\"")
+
+
+def le_arquivo_sensibilidade(rel):
+    """`{"amostra": [...], "fora_da_amostra": [...]}` do arquivo; DADOS se ilegível ou fora
+    da forma. A chave é única nas duas tabelas; o campo fora da lista reprova nomeando-o."""
+    try:
+        with pathlib.Path(rel).open("rb") as fh:
+            dado = tomllib.load(fh)
+    except (tomllib.TOMLDecodeError, UnicodeDecodeError) as e:
+        raise DadosInvalidos(f"{relativo(rel)} não é TOML válido ({e}): corrigir a sintaxe; "
+                             f"nada foi gravado") from None
+    except OSError as e:
+        raise DadosInvalidos(f"{relativo(rel)} ilegível ({e})") from None
+    if not isinstance(dado, dict):
+        raise DadosInvalidos(f"{relativo(rel)}: o arquivo não é um objeto TOML")
+    desconhecidas = sorted(set(dado) - set(TABELAS))
+    if desconhecidas:
+        raise DadosInvalidos(f"{relativo(rel)}: tabela desconhecida {desconhecidas}; as "
+                             f"tabelas são {list(TABELAS)}")
+    if "amostra" not in dado:
+        raise DadosInvalidos(f"{relativo(rel)}: falta a tabela `[[amostra]]`")
+    saida = {}
+    vistas = {}
+    for tabela in TABELAS:
+        itens = dado.get(tabela, [])
+        if not isinstance(itens, list):
+            raise DadosInvalidos(f"{relativo(rel)}: `[[{tabela}]]` não é lista de tabelas")
+        lista = []
+        for i, item in enumerate(itens, 1):
+            onde = f"{relativo(rel)}: {tabela}[{i}]"
+            if not isinstance(item, dict):
+                raise DadosInvalidos(f"{onde}: não é tabela")
+            fora = sorted(set(item) - set(CAMPOS))
+            if fora:
+                raise DadosInvalidos(f"{onde}: campo desconhecido {fora} (admitidos: "
+                                     f"{list(CAMPOS)})")
+            chave = _texto(item, "chave", onde)
+            if not chave:
+                raise DadosInvalidos(f"{onde}: falta `chave`")
+            if chave in vistas:
+                raise DadosInvalidos(f"{onde}: chave repetida {chave!r} (também em "
+                                     f"{vistas[chave]})")
+            vistas[chave] = onde
+            confere_elegivel(item, onde)
+            ano = item.get("ano", "")
+            if isinstance(ano, bool) or not isinstance(ano, (int, str)):
+                raise DadosInvalidos(f"{onde}: `ano` não é número nem texto")
+            lista.append({"chave": chave,
+                          "elegivel": item.get("elegivel", "").strip(),
+                          "nota": _texto(item, "nota", onde),
+                          "titulo": _texto(item, "titulo", onde),
+                          "ano": ano,
+                          "doi": _texto(item, "doi", onde)})
+        saida[tabela] = lista
+    return saida
+
+
+def classificacao_anterior(rel):
+    """({chave: entrada} da amostra, {chave: entrada} de fora da amostra) do arquivo
+    existente; vazio quando o arquivo não existe. É o que preserva a classificação do
+    pesquisador na regravação: a amostra é dele, não do script."""
+    if not rel.exists():
+        return {}, {}
+    dado = le_arquivo_sensibilidade(rel)
+    return ({x["chave"]: x for x in dado["amostra"]},
+            {x["chave"]: x for x in dado["fora_da_amostra"]})
+
+
+def recusa_csv_antigo(rel):
+    """Arquivo no formato antigo, sem o TOML, é DADOS: converter antes de regravar, para a
+    classificação não se perder em silêncio."""
+    antigo = pathlib.Path(rel).with_suffix(".csv")
+    if not pathlib.Path(rel).exists() and antigo.exists():
+        raise DadosInvalidos(
+            f"{relativo(antigo)} é do formato antigo (CSV) e {pathlib.Path(rel).name} ainda "
+            f"não existe: converter a classificação para o TOML antes de regravar; nada foi "
+            f"gravado")
+
+
+def relata_descartadas(anterior, chaves_perda, onde):
+    """Relata, antes da regravação, as chaves classificadas que saíram da perda, com a
+    classificação: o arquivo regravado não as traz, e o valor anterior fica só no histórico
+    do git. Devolve as chaves relatadas."""
+    fora = sorted(k for k, v in anterior.items()
+                  if (v.get("elegivel") or v.get("nota")) and k not in chaves_perda)
+    if fora:
+        print(f"  {len(fora)} chave(s) classificada(s) em {onde} saíram da perda e não ficam "
+              f"no arquivo regravado (o valor anterior fica no histórico do git):")
+        for k in fora:
+            valor = f"elegivel = {anterior[k].get('elegivel', '')!r}"
+            if anterior[k].get("nota"):
+                valor += f", nota = {anterior[k]['nota']!r}"
+            print(f"    - {k}: {valor}")
+    return fora
+
+
+def guarda_fora_da_amostra(anterior_amostra, anterior_fora, amostra, perda):
+    """Entradas de `[[fora_da_amostra]]`: a classificação de chave que continua na perda e
+    deixou a amostra. Nomeada para que o autoteste a desligue e prove que o caso falharia."""
+    saida = []
+    for k, item in {**anterior_fora, **anterior_amostra}.items():
+        if k in amostra or k not in perda:
+            continue
+        if not (item.get("elegivel") or item.get("nota")):
+            continue
+        r = perda[k]
+        saida.append({"chave": k, "elegivel": item.get("elegivel", ""),
+                      "nota": item.get("nota", ""), "titulo": r.get("titulo", ""),
+                      "ano": r.get("ano", ""), "doi": r.get("doi", "")})
+    saida.sort(key=lambda x: (normaliza(x.get("titulo") or ""), x["chave"]))
+    return saida
+
+
+# ------------------------------------------------------------------------ gravação
+def _string(valor):
+    """String básica TOML: os escapes do JSON são válidos em TOML."""
+    return json.dumps(str(valor), ensure_ascii=False)
+
+
+def _ano_texto(ano):
+    if isinstance(ano, int) and not isinstance(ano, bool):
+        return str(ano)
+    return _string(ano or "")
+
+
+def texto_sensibilidade(base, amostra, fora=()):
+    """Texto TOML determinístico: cabeçalho fixo e, por tabela, os campos na ordem de
+    `CAMPOS`."""
+    partes = [CABECALHO.format(base=base)]
+    for tabela, itens in (("amostra", amostra), ("fora_da_amostra", fora)):
+        for item in itens:
+            linhas = [f"[[{tabela}]]"]
+            for campo in CAMPOS:
+                if campo == "ano":
+                    linhas.append(f"ano = {_ano_texto(item.get('ano'))}")
+                else:
+                    linhas.append(f"{campo} = {_string(item.get(campo, ''))}")
+            partes.append("\n".join(linhas))
+    return "\n\n".join(partes) + "\n"
+
+
+def grava_atomico(caminho, texto):
+    """Grava num temporário do mesmo diretório e renomeia: falha no meio não toca o arquivo."""
+    caminho = pathlib.Path(caminho)
+    caminho.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=caminho.parent, prefix=".tmp_", suffix=".toml")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="") as fh:
+            fh.write(texto)
+        try:
+            os.chmod(tmp, os.stat(caminho).st_mode & 0o7777)
+        except FileNotFoundError:
+            pass
+        os.replace(tmp, caminho)
+    except BaseException:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+        raise
+
+
+# ----------------------------------------------------------------- ordem de leitura
+def _tokens(texto):
+    return [t for t in normaliza(texto).split() if len(t) > 1 and t not in VAZIAS]
+
+
+def _tfidf(textos):
+    """Vetores TF-IDF (tf = frequência no documento, idf = log suavizado) dos textos."""
+    contagens = [Counter(_tokens(t)) for t in textos]
+    documentos = len(contagens)
+    frequencia = Counter(t for c in contagens for t in c)
+    idf = {t: math.log((1 + documentos) / (1 + n)) + 1 for t, n in frequencia.items()}
+    vetores = []
+    for c in contagens:
+        total = sum(c.values()) or 1
+        vetor = {t: (n / total) * idf[t] for t, n in c.items()}
+        norma = math.sqrt(sum(v * v for v in vetor.values()))
+        vetores.append({t: v / norma for t, v in vetor.items()} if norma else {})
+    return vetores
+
+
+def sementes_de_texto(caminho):
+    """Textos das sementes da cópia: título, resumo e palavras-chave de cada item."""
+    doc = Z.le_copia(caminho)
+    textos = []
+    for item in doc.get("itens") or []:
+        c = Z.campos(item)
+        texto = " ".join([c["titulo"], c["resumo"], " ".join(c["palavras_chave"])])
+        if _tokens(texto):
+            textos.append(texto)
+    return textos
+
+
+def ordem_de_leitura(registros, caminho_zotero):
+    """([(registro, semelhança)] em ordem decrescente, motivo) — ou (None, motivo) quando a
+    cópia não existe ou não traz semente com texto, e a ordem fica a do título."""
+    caminho = pathlib.Path(caminho_zotero)
+    if not caminho.exists():
+        return None, (f"a cópia de `[dados] zotero` ({relativo(caminho)}) não existe; a "
+                      f"ordem fica a do título. Para ordenar por semelhança, rodar "
+                      f"{Z.CMD_COPIAR}")
+    sementes = sementes_de_texto(caminho)
+    if not sementes:
+        return None, (f"a cópia de `[dados] zotero` não traz semente com texto; a ordem fica "
+                      f"a do título. Para refazê-la, rodar {Z.CMD_COPIAR}")
+    textos = [texto_do(r) for r in registros]
+    vetores = _tfidf(sementes + textos)
+    sementes_v, registros_v = vetores[:len(sementes)], vetores[len(sementes):]
+    notas = []
+    for r, v in zip(registros, registros_v):
+        nota = max((sum(x * s.get(t, 0.0) for t, x in v.items()) for s in sementes_v),
+                   default=0.0)
+        notas.append((r, nota))
+    notas.sort(key=lambda x: (-x[1], normaliza(x[0].get("titulo") or ""),
+                              chave_dedup(x[0])))
+    return notas, None
+
+
+def amostra_sistematica(ordenados, passo):
+    """Chaves da amostra: um a cada `passo` na perda ordenada por título. Nomeada para que o
+    autoteste prove que a seleção não usa a ordem de leitura."""
+    return {chave_dedup(r) for i, r in enumerate(ordenados) if i % passo == 0}
+
+
+# ---------------------------------------------------------------- saídas e relato
+def grava_leitura(b, sigla, notas, motivo):
+    """`[saidas] leitura_sensibilidade`: título, ano, DOI, palavras-chave, resumo e
+    semelhança, na ordem de leitura. Fica em temporários."""
+    rel = b.config.saida("leitura_sensibilidade", base=sigla)
+    rel.parent.mkdir(parents=True, exist_ok=True)
+    linhas = [f"# Leitura da amostra de sensibilidade — {sigla}", "",
+              "Ordem de leitura por semelhança com as sementes; a ordem não é proposta de "
+              "classificação.", ""]
+    if motivo:
+        linhas += [f"_{motivo}_", ""]
+    for i, (r, nota) in enumerate(notas, 1):
+        linhas += [f"## {i}. {r.get('titulo') or '(sem título)'}", "",
+                   f"- Ano: {r.get('ano') or '—'}",
+                   f"- DOI: {r.get('doi') or '—'}",
+                   f"- Palavras-chave: {r.get('palavras_chave') or '—'}",
+                   f"- Semelhança com as sementes: {nota:.3f}" if nota is not None
+                   else "- Semelhança com as sementes: —",
+                   "", r.get("resumo") or "_(sem resumo)_", ""]
+    rel.write_text("\n".join(linhas), encoding="utf-8")
+    return rel
+
+
+def grava_perda(b, sigla, perdidos):
+    """`[saidas] perda`: todos os registros da perda, na ordem do título."""
+    rel = b.config.saida("perda", base=sigla)
+    rel.parent.mkdir(parents=True, exist_ok=True)
+    with rel.open("w", encoding="utf-8-sig", newline="") as fh:
+        w = csv.writer(fh, delimiter=";")
+        w.writerow(["chave", "ano", "titulo", "doi"])
+        for r in perdidos:
+            w.writerow([chave_dedup(r), r.get("ano", ""), r.get("titulo", ""),
+                        r.get("doi", "")])
+    return rel
+
+
+def elegivel_de(item):
+    """A classificação da entrada como booleano; vazio é None."""
+    valor = (item.get("elegivel") or "").strip()
+    if not valor:
+        return None
+    return valor == "sim"
+
+
+def concordancia(entradas, notas):
+    """(AUC, elegíveis por terço, tamanho) da ordem de leitura contra `elegivel`, ou None
+    com a amostra incompleta. A AUC usa a semelhança (ou a posição, sem sementes) e trata
+    empate como 0,5."""
+    valores = [elegivel_de(x) for x in entradas]
+    if any(v is None for v in valores):
+        return None
+    escores = [n if n is not None else -i for i, (_, n) in enumerate(zip(entradas, notas))]
+    ganho = pares = 0
+    for i, a in enumerate(valores):
+        for j, b in enumerate(valores):
+            if a and not b:
+                pares += 1
+                if escores[i] > escores[j]:
+                    ganho += 1
+                elif escores[i] == escores[j]:
+                    ganho += 0.5
+    auc = ganho / pares if pares else 0.0
+    n = len(entradas)
+    tercos = []
+    for t in range(3):
+        inicio, fim = t * n // 3, (t + 1) * n // 3
+        tercos.append(sum(1 for v in valores[inicio:fim] if v))
+    return auc, tercos, n
+
+
+def relata_concordancia(entradas, notas):
+    """Relata a concordância só com a amostra inteira classificada; incompleta diz quanto
+    falta e não traz número."""
+    if not entradas:
+        return
+    c = concordancia(entradas, notas)
+    if c is None:
+        faltam = sum(1 for x in entradas if elegivel_de(x) is None)
+        print(f"  concordância não relatada: faltam {faltam} de {len(entradas)} entradas "
+              f"classificadas.")
+        return
+    auc, tercos, n = c
+    tam = [len(entradas[t * n // 3:(t + 1) * n // 3]) for t in range(3)]
+    print(f"\n  CONCORDÂNCIA — amostra de {n} registros")
+    print(f"    AUC da ordem de leitura contra `elegivel`: {auc:.2f}")
+    print(f"    elegíveis por terço da ordem: {tercos[0]}/{tam[0]}, {tercos[1]}/{tam[1]}, "
+          f"{tercos[2]}/{tam[2]}")
+    print("    Mede o sinal de leitura NESTA amostra, não a elegibilidade; as sementes podem "
+          "ter influenciado o juízo. Nenhuma decisão depende deste número.")
 
 
 def registros_da_expressao(base, ident, validas):
@@ -25,31 +412,6 @@ def registros_da_expressao(base, ident, validas):
                 chaves.add(k)
                 registros.append(r)
     return registros
-
-
-def classificacao_anterior(rel):
-    """`elegivel` de cada chave do arquivo de sensibilidade existente (vazio quando o arquivo
-    não existe). É o que preserva a classificação do pesquisador na regravação: a amostra é
-    dele, não do script."""
-    anterior = {}
-    if rel.exists():
-        with rel.open(encoding="utf-8-sig", newline="") as fh:
-            for linha in csv.DictReader(fh, delimiter=";"):
-                anterior[linha.get("chave", "")] = linha.get("elegivel", "") or ""
-    return anterior
-
-
-def relata_descartadas(anterior, chaves_perda, onde):
-    """Relata, antes da regravação, as chaves classificadas que saíram da perda, com o valor
-    de `elegivel`: o arquivo regravado não as traz, e o valor anterior fica só no histórico do
-    git. Devolve as chaves relatadas."""
-    fora = sorted(k for k, v in anterior.items() if v.strip() and k not in chaves_perda)
-    if fora:
-        print(f"  {len(fora)} chave(s) classificada(s) em {onde} saíram da perda e não ficam "
-              f"no arquivo regravado (o valor anterior fica no histórico do git):")
-        for k in fora:
-            print(f"    - {k}: elegivel = {anterior[k].strip()!r}")
-    return fora
 
 
 def sensibilidade(b, base=None):
@@ -99,34 +461,61 @@ def sensibilidade(b, base=None):
         # O juízo do pesquisador só se grava em `[analise]`, versionada: é o único caminho
         # que o código conhece para a sensibilidade.
         rel = b.config.analise("sensibilidade", base=sigla)
-        rel.parent.mkdir(parents=True, exist_ok=True)
+        recusa_csv_antigo(rel)
+        anterior_amostra, anterior_fora = classificacao_anterior(rel)
+        relata_descartadas({**anterior_fora, **anterior_amostra},
+                           {chave_dedup(r) for r in perdidos}, relativo(rel))
+
         passo = max(1, len(perdidos) // amostra_alvo)
-        ordenados = sorted(perdidos, key=lambda x: normaliza(x["titulo"]))
-        anterior = classificacao_anterior(rel)
-        relata_descartadas(anterior, {chave_dedup(r) for r in perdidos}, relativo(rel))
-        amostra = {chave_dedup(r) for i, r in enumerate(ordenados) if i % passo == 0}
-        with rel.open("w", encoding="utf-8-sig", newline="") as fh:
-            w = csv.writer(fh, delimiter=";")
-            w.writerow(["chave", "ano", "titulo", "doi", "amostra", "elegivel"])
-            for r in ordenados:
-                k = chave_dedup(r)
-                w.writerow([k, r["ano"], r["titulo"], r["doi"],
-                            "sim" if k in amostra else "", anterior.get(k, "")])
+        ordenados = sorted(perdidos, key=lambda x: (normaliza(x.get("titulo") or ""),
+                                                    chave_dedup(x)))
+        amostra = amostra_sistematica(ordenados, passo)
+        da_amostra = [r for r in ordenados if chave_dedup(r) in amostra]
+        perda_por_chave = {chave_dedup(r): r for r in perdidos}
+        notas, motivo = ordem_de_leitura(da_amostra, b.config.caminho("dados.zotero"))
+        if notas is None:
+            notas = [(r, None) for r in da_amostra]
+            print(f"  ordem de leitura: {motivo}")
+        else:
+            print("  amostra em ordem de leitura (semelhança com as sementes); a ordem não é "
+                  "proposta de classificação.")
+
+        entradas = []
+        for r, _ in notas:
+            k = chave_dedup(r)
+            previa = anterior_amostra.get(k) or anterior_fora.get(k) or {}
+            entradas.append({"chave": k,
+                             "elegivel": previa.get("elegivel", ""),
+                             "nota": previa.get("nota", ""),
+                             "titulo": r.get("titulo", ""),
+                             "ano": r.get("ano", ""),
+                             "doi": r.get("doi", "")})
+        fora = guarda_fora_da_amostra(anterior_amostra, anterior_fora, amostra,
+                                      perda_por_chave)
+        if fora:
+            print(f"  {len(fora)} classificação(ões) de chave(s) que deixaram a amostra sem "
+                  f"deixar a perda ficam em `[[fora_da_amostra]]`: "
+                  f"{', '.join(x['chave'] for x in fora)}")
+        grava_atomico(rel, texto_sensibilidade(sigla, entradas, fora))
         onde = relativo(rel)
 
+        leitura = grava_leitura(b, sigla, notas, motivo)
+        perda_rel = grava_perda(b, sigla, ordenados)
+        print(f"  perda completa em {relativo(perda_rel)}; visão de leitura em "
+              f"{relativo(leitura)}.")
+
         baixo, alto = b.limite_sensibilidade
-        if not amostra:
+        if not entradas:
             print(f"  amostra em {onde}: nenhuma perda a classificar.")
         else:
-            respondidos = [anterior.get(k, "").strip() for k in amostra
-                           if anterior.get(k, "").strip()]
-            if len(respondidos) < len(amostra):
-                print(f"  amostra em {onde}: {len(respondidos)} de {len(amostra)} "
+            respondidos = [x for x in entradas if x["elegivel"].strip()]
+            if len(respondidos) < len(entradas):
+                print(f"  amostra em {onde}: {len(respondidos)} de {len(entradas)} "
                       f"classificados — a decisão exige a amostra inteira.")
             else:
-                sim = sum(1 for v in respondidos if v.lower() in ("sim", "s", "1", "true"))
-                frac_eleg = sim / len(amostra)
-                print(f"  fração ELEGÍVEL na amostra: {sim}/{len(amostra)} = {frac_eleg:.1%}")
+                sim = sum(1 for x in entradas if elegivel_de(x))
+                frac_eleg = sim / len(entradas)
+                print(f"  fração ELEGÍVEL na amostra: {sim}/{len(entradas)} = {frac_eleg:.1%}")
                 # Regra de decisão da nota da executada no protocolo (N3).
                 if frac_eleg < baixo:
                     print(f"  {frac_eleg:.1%} < {baixo:.0%}: favorece a manutenção de "
@@ -138,6 +527,7 @@ def sensibilidade(b, base=None):
                     print(f"  {frac_eleg:.1%} na faixa {baixo:.0%}–{alto:.0%}: INCONCLUSIVO — "
                           f"requer análise qualitativa dos elegíveis, das razões de não "
                           f"recuperação e da viabilidade de ampliar {b.executada}.")
+        relata_concordancia(entradas, [n for _, n in notas])
         print("  Mudança na expressão executada se registra como emenda ao protocolo.")
     return codigo
 

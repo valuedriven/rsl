@@ -223,14 +223,14 @@ def _casos_toml(ctx, g, d, e):
     sondagem."""
     if e.documento == G.F:
         alvo = next((b["sigla"] for b in d["bases"]
-                     if _primeiro(fonte_de(ctx, d, b["sigla"])[0],
+                     if _primeiro(fonte_de(ctx, d, b["sigla"]),
                                   getattr(e, "tabela", e) if not isinstance(e, G.Identificador)
                                   else G.T_SONDAGENS, cria=False) is not None),
                     d["bases"][0]["sigla"])
-        dado, frag, arqs = fonte_de(ctx, d, alvo)
+        dado = fonte_de(ctx, d, alvo)
         mutante = defeito_toml(e, dado)
         def executa(m):
-            return conferir(com_fonte(ctx, alvo, m, frag, arqs))
+            return conferir(com_fonte(ctx, alvo, m))
         g.espera(f"{e.rotulo} [{alvo}] retirado ou deformado", mutante, dado, executa,
                  Saida.PROTOCOLO_ILEGIVEL, (e.rotulo,))
         return

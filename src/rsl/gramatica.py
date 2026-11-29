@@ -29,6 +29,53 @@ SONDAGEM = "resultado de sondagem no arquivo de sondagens"
 DOCUMENTOS = (PROTOCOLO, FONTE, SEMENTES, FLEXOES, SONDAGEM)
 # O procedimento de busca de cada base é saída de geração: não tem grupo no contrato.
 PROCEDIMENTO = "procedimento de busca"
+# O guia de procedimentos é lido pelo catálogo (`catalogo.py`), e a sua forma é o contrato
+# que o leitor usa; o guia não a repete em prosa.
+GUIA = "guia de procedimentos"
+
+TITULO_MODULO = re.compile(r"^## (M\d+) — (.+)$")
+TITULO_ETAPA = re.compile(r"^### (E\d+) — (.+)$")
+TITULO_PROSA = "#### "
+SUBITEM_GUIA = re.compile(r"^  - ([^:]+):\s?(.*)$")
+ROTULOS_GUIA = ("Fonte", "Script principal", "Script", "Skill principal", "Skill", "Apoio",
+                "Ordem")
+MARCA_ADAPTACAO = "(adaptação do projeto)"
+BLOCO_INICIO = "<!-- catalogo: gerado por catalogo gerar --gravar; não editar -->"
+BLOCO_FIM = "<!-- catalogo: fim -->"
+
+_DESCRICAO_ROTULO = {
+    "Fonte": "documento e seção onde a decisão está; prevalece sobre o guia",
+    "Script principal": "comando que executa a atividade do passo, na forma `python3 -m rsl …`",
+    "Script": "comando de apoio a um passo cuja atividade é de outro",
+    "Skill principal": "skill que conduz a atividade do passo; no máximo uma por passo",
+    "Skill": "skill de apoio ao passo",
+    "Apoio": "`manual — <razão>` ou `lacuna — <razão>`, só no passo sem skill nem script",
+    "Ordem": "sequência de execução dos comandos do passo",
+}
+
+
+def forma_guia():
+    """O contrato de forma do guia, gerado das mesmas declarações que o leitor usa."""
+    linhas = [
+        ("nível de título — módulo", "## M<n> — <título>",
+         "outro título `## ` encerra a leitura dos passos"),
+        ("nível de título — etapa", "### E<n> — <título>", "título de etapa dentro do módulo"),
+        ("nível de título — prosa da etapa", "#### <título>",
+         "abre trecho de prosa e tabela da etapa, sem passos, até o próximo `###` ou `##`"),
+        ("passo", "- <passo>",
+         "na coluna 0, dentro de uma etapa; a marca `(adaptação do projeto)` no fim declara o "
+         "passo de adaptação; sem ela, o passo é do modelo"),
+    ]
+    linhas += [("rótulo de subitem", f"  - {r}: <valor>",
+                _DESCRICAO_ROTULO.get(r, "rótulo de subitem do passo"))
+               for r in ROTULOS_GUIA]
+    linhas += [
+        ("marcador — início do bloco gerado", BLOCO_INICIO,
+         "o bloco gerado começa aqui; o leitor dos passos não o lê"),
+        ("marcador — fim do bloco gerado", BLOCO_FIM,
+         "encerra o bloco gerado; ausente, repetido ou fora de ordem termina com DADOS"),
+    ]
+    return linhas
 
 EXIGIDO = "exigido"
 OPCIONAL = "opcional"
@@ -515,8 +562,8 @@ F_DOI = FrasePadrao("doi", A, None, "10.<prefixo>/<sufixo>  (no campo doi, sem `
 # ======================================================== fonte do procedimento de busca
 # O procedimento de busca de cada base (`[documentos] procedimento`) é SAÍDA de
 # `procedimentos gerar` e não tem gramática de leitura. O que se lê e se edita é a fonte da
-# base (`[documentos] procedimento_fonte`): `procedimento.toml`, de esquema fechado, e os
-# fragmentos de prosa de nome fixo. Nenhum valor de base entra aqui: só a forma.
+# base (`[documentos] procedimento_fonte`): um arquivo TOML de esquema fechado, com a prosa
+# na tabela `[prosa]`. Nenhum valor de base entra aqui: só a forma.
 F = FONTE
 
 
@@ -619,7 +666,7 @@ class CampoFonte(Elemento):
         return False
 
 
-# Marca do que ainda não foi apurado: valor de campo ou linha de fragmento.
+# Marca do que ainda não foi apurado: valor de campo ou linha de campo de `[prosa]`.
 PENDENTE = "PENDENTE"
 
 # Situação de um elemento de sintaxe, de uma regra de montagem e estado de uma leitura de
@@ -893,23 +940,42 @@ CampoFonte(T_SOND_LEITURAS, "conclusao", "texto")
 CampoFonte(T_SOND_LEITURAS, "estado", "texto", dominio=SITUACOES,
            descricao="a situação que o elemento passa a ter")
 
-# Fragmentos de prosa: nome → (posição no procedimento, admite `####`).
-FRAGMENTOS = {
-    "notas_sintaxe.md": ("§1, depois da tabela", False),
-    "estrategia_de_proximidade.md": ("§4, subseção \"Estratégia de proximidade\"", False),
-    "como_executar.md": ("§4, subseção \"Como executar\" (obrigatório)", False),
-    "variantes.md": ("§4, subseção \"Variantes previstas\"", True),
-    "notas_execucao.md": ("§4, depois das linhas fixas de execução", False),
-    "notas_sementes.md": ("§5, depois do limiar", False),
+# Prosa da fonte: a tabela `[prosa]`, no próprio arquivo da fonte. Cada campo é texto em
+# markdown, de várias linhas (string literal `'''`, sem escape); campo → (posição no
+# procedimento, admite `####`).
+PROSA = {
+    "notas_sintaxe": ("§1, depois da tabela", False),
+    "estrategia_de_proximidade": ("§4, subseção \"Estratégia de proximidade\"", False),
+    "como_executar": ("§4, subseção \"Como executar\" (obrigatório)", False),
+    "variantes": ("§4, subseção \"Variantes previstas\"", True),
+    "notas_execucao": ("§4, depois das linhas fixas de execução", False),
+    "notas_sementes": ("§5, depois do limiar", False),
 }
-FRAGMENTO_OBRIGATORIO = "como_executar.md"
+PROSA_OBRIGATORIA = "como_executar"
 LINHA_EXECUCAO = "- Execução:"
-FR_FRAGMENTOS = FrasePadrao(
-    "fonte.fragmentos", F, None,
-    "; ".join(f"{n} ({p})" for n, (p, _) in FRAGMENTOS.items()),
+T_PROSA = TabelaFonte("fonte.prosa", F, "prosa",
+                      descricao="campo de nome desconhecido ou falta de `como_executar` "
+                                "reprova a base, nomeando o campo e os admitidos")
+for _nome, (_posicao, _quatro) in PROSA.items():
+    CampoFonte(T_PROSA, _nome, "texto",
+               EXIGIDO if _nome == PROSA_OBRIGATORIA else OPCIONAL,
+               descricao=f"markdown de várias linhas; {_posicao}"
+                         f"{'; admite `####`' if _quatro else ''}")
+FR_PROSA = FrasePadrao(
+    "fonte.prosa.forma", F, None,
+    "markdown sem título de nível 1 a 3; `####` só em `[prosa] variantes`; sem a linha "
+    "`- Execução:`; a linha PENDENTE marca o que falta apurar",
     r"^(#{1,4})\s", exigencia=OPCIONAL,
-    descricao="nome desconhecido, falta de como_executar.md, título de nível 1 a 3, "
-              "`####` fora de variantes.md e a linha `- Execução:` reprovam a base")
+    descricao="título de nível 1 a 3 em qualquer campo de `[prosa]`, `####` fora de "
+              "`[prosa] variantes` e a linha `- Execução:` reprovam a base, nomeando "
+              "`[prosa].<campo>` e a linha dentro dele")
+# Pasta com o nome da sigla ao lado do arquivo da fonte: a fonte antiga, deixada para trás.
+FR_PASTA_ANTIGA = FrasePadrao(
+    "fonte.pasta_antiga", F, None,
+    "nenhuma pasta com o nome da sigla ao lado do arquivo da fonte",
+    r".*", exigencia=OPCIONAL,
+    descricao="pasta com o nome da sigla ao lado de `<sigla>.toml` reprova a base, nomeando "
+              "a pasta: a fonte é uma só")
 F_CITACAO = FrasePadrao(
     "fonte.citacao_execucao", F, None,
     "BDn/<id>  (no texto, `(BDn/<id>)`) em toda menção ao registro das execuções ou ao "
@@ -926,6 +992,9 @@ ESQUELETO = {
     "s1": "## 1. Estado de verificação da sintaxe",
     "s1_colunas": ("Elemento", "Categoria", "Situação", "Fonte", "Sondagem"),
     "s1_sondagens": "### Sondagens a executar",
+    "s1_registradas": "### Sondagens registradas",
+    "s1_registradas_colunas": ("Sondagem", "Objetivo", "Leitura", "Conclusão", "Estado",
+                               "Citação"),
     "s2": "## 2. Critérios de elegibilidade",
     "s2_colunas": ("Critério", "ID", "Na consulta?", "Como"),
     "s3": "## 3. Strings por faceta",
@@ -949,6 +1018,9 @@ TEXTO_FIXO = {
     "s3_declaracao": "Declarada em `{fonte}`, `[cobertura]`; conferida por `python3 -m rsl "
                      "documentos conferir`.",
     "s3_reducao": "**Redução desta base.**",
+    "s1_registradas": "Uma linha por sondagem com resultado registrado vigente. O roteiro "
+                      "completo de uma delas, para refazê-la, sai impresso, sem gravar, por "
+                      "`python3 -m rsl procedimentos gerar {sigla} --sondagem SDn`.",
     "s1_seguranca": "Uma consulta por vez, sem nova tentativa automática; parar diante de "
                     "captcha, aviso de atividade atípica ou bloqueio, e registrar.",
     "fidelidade": "- **Fidelidade:** divergência acima de `divergencia_fidelidade` "
@@ -1012,7 +1084,10 @@ disjuncao = "{pendente}"
 [execucao]
 forma = "{pendente}"
 {expressoes}
-{sementes}'''
+{sementes}
+[prosa]
+como_executar = "{pendente}"
+'''
 
 
 # ============================================================ arquivo de exceções de flexão
@@ -1100,6 +1175,11 @@ def contrato():
             if e.descricao:
                 linhas.append(f"      reprova: {e.descricao}")
         linhas.append("")
+    linhas.append(f"{'=' * 8} {GUIA}")
+    for tipo, forma, descricao in forma_guia():
+        linhas.append(f"  [{'exigido':<8}] {tipo}: {forma}")
+        linhas.append(f"      reprova: {descricao}")
+    linhas.append("")
     linhas.append(f"O {PROCEDIMENTO} de cada base não tem grupo: é saída de `python3 -m rsl "
                   f"procedimentos gerar`, gerado da fonte, do protocolo e do arquivo de "
                   f"sementes; edita-se a fonte. Categorias mínimas de [[sintaxe]]: "

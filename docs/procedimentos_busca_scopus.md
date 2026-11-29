@@ -1,6 +1,6 @@
 # Strings de busca — Scopus
 
-<!-- Gerado por `python3 -m rsl procedimentos gerar scopus --gravar` a partir de `docs/procedimentos/scopus`, do protocolo e do arquivo de sementes. Não editar: a edição à mão reprova em `documentos conferir`. -->
+<!-- Gerado por `python3 -m rsl procedimentos gerar scopus --gravar` a partir de `docs/procedimentos/scopus.toml`, do protocolo e do arquivo de sementes. Não editar: a edição à mão reprova em `documentos conferir`. -->
 
 ## 1. Estado de verificação da sintaxe
 
@@ -37,358 +37,6 @@ Todas as facetas vão entre parênteses explícitos; nenhuma expressão depende 
 ### Sondagens a executar
 
 Uma consulta por vez, sem nova tentativa automática; parar diante de captcha, aviso de atividade atípica ou bloqueio, e registrar.
-
-#### SD1 — saber se os parênteses agrupam dentro de `TITLE-ABS-KEY()` como booleanos
-
-**Elementos verificados:** Parênteses para agrupamento (Verificado por medição).
-
-**Pré-requisitos.**
-
-- busca avançada da Scopus aberta no navegador do pesquisador, com o acesso institucional dele
-
-**Consulta 1 — controle**, em busca avançada.
-
-```
-TITLE-ABS-KEY(ontology OR taxonomy)
-```
-
-**Consulta 2 — teste**, em busca avançada. Muda em relação ao controle: grupo entre parênteses com condição.
-
-```
-TITLE-ABS-KEY((ontology OR taxonomy) AND education)
-```
-
-**Consulta 3 — teste**, em busca avançada. Muda em relação ao controle: sem parênteses, pela precedência.
-
-```
-TITLE-ABS-KEY(ontology OR taxonomy AND education)
-```
-
-**Consulta 4 — teste**, em busca avançada. Muda em relação ao controle: parênteses contra a precedência: só agrupando o retorno difere do segundo teste.
-
-```
-TITLE-ABS-KEY(ontology OR (taxonomy AND education))
-```
-
-**Passos.**
-
-1. submeter cada consulta, uma por vez, e anotar o retorno exibido
-
-**Observar.**
-
-- retorno exibido de cada consulta
-- mensagem de erro, se houver
-
-| # | Resultado | Conclusão | Estado |
-| :---: | :--- | :--- | :--- |
-| 1 | 0 < primeiro teste ≤ controle, segundo teste = primeiro teste, e primeiro teste < terceiro teste ≤ controle | os parênteses agrupam, também contra a precedência; a precedência documentada (`OR` antes de `AND`) se confirma | Verificado por medição |
-| 2 | 0 < primeiro teste ≤ controle, e terceiro teste = segundo teste, sem mensagem | os parênteses são aceitos mas não alteram a precedência; levar ao pesquisador | Não verificado |
-| 3 | algum teste = 0, primeiro teste > controle, terceiro teste > controle, ou mensagem de erro | inconclusiva: o agrupamento não se confirma; levar ao pesquisador | Não verificado |
-
-**Resultados registrados.**
-
-- (BD2/sd1-2026-11-25-2) 2026-11-25T19:37: leitura 1
-
-#### SD2 — saber se a interface aceita `W/5` entre os grupos inteiros das duas âncoras
-
-**Elementos verificados:** `W/5` entre os grupos inteiros das duas âncoras (Verificado por medição).
-**Depende de:** SD1.
-
-**Pré-requisitos.**
-
-- SD1 registrada com os parênteses verificados
-
-**Consulta 1 — controle**, em busca avançada. Texto de EB5, sem proximidade, 1.264 caracteres.
-
-```
-TITLE-ABS-KEY(("vocabulário controlado" OR "vocabulários controlados" OR "taxonomia" OR "taxonomias" OR "thesaurus" OR "thesauri" OR "tesauro" OR "tesauros" OR "esquema de classificação" OR "esquemas de classificação" OR "ontologia" OR "ontologias" OR "modelo conceitual" OR "modelos conceituais" OR "modelo semântico" OR "modelos semânticos" OR "framework conceitual" OR "frameworks conceituais" OR "representação do conhecimento" OR "organização do conhecimento" OR "knowledge representation" OR "knowledge representations" OR "knowledge organization" OR "knowledge organizations" OR "conceptual model" OR "conceptual models" OR "ontology" OR "ontologies" OR "representación del conocimiento" OR "organización del conocimiento" OR "modelo conceptual" OR "modelos conceptuales" OR "ontología" OR "ontologías") AND ("educacional" OR "educacionais" OR "educacionales" OR "ensino" OR "aprendizagem" OR "ensino-aprendizagem" OR "educação" OR "educational" OR "teaching" OR "learning" OR "teaching-learning" OR "education" OR "enseñanza" OR "aprendizaje" OR "enseñanza-aprendizaje" OR "educación")) AND PUBYEAR > 2016 AND PUBYEAR < 2027 AND (LANGUAGE(portuguese) OR LANGUAGE(english) OR LANGUAGE(spanish)) AND (DOCTYPE(ar) OR DOCTYPE(re) OR DOCTYPE(cp) OR DOCTYPE(ch))
-```
-
-**Consulta 2 — teste**, em busca avançada. Texto de EB5, 1.264 caracteres. Muda em relação ao controle: `W/5` entre os grupos inteiros.
-
-```
-TITLE-ABS-KEY(("vocabulário controlado" OR "vocabulários controlados" OR "taxonomia" OR "taxonomias" OR "thesaurus" OR "thesauri" OR "tesauro" OR "tesauros" OR "esquema de classificação" OR "esquemas de classificação" OR "ontologia" OR "ontologias" OR "modelo conceitual" OR "modelos conceituais" OR "modelo semântico" OR "modelos semânticos" OR "framework conceitual" OR "frameworks conceituais" OR "representação do conhecimento" OR "organização do conhecimento" OR "knowledge representation" OR "knowledge representations" OR "knowledge organization" OR "knowledge organizations" OR "conceptual model" OR "conceptual models" OR "ontology" OR "ontologies" OR "representación del conocimiento" OR "organización del conocimiento" OR "modelo conceptual" OR "modelos conceptuales" OR "ontología" OR "ontologías") W/5 ("educacional" OR "educacionais" OR "educacionales" OR "ensino" OR "aprendizagem" OR "ensino-aprendizagem" OR "educação" OR "educational" OR "teaching" OR "learning" OR "teaching-learning" OR "education" OR "enseñanza" OR "aprendizaje" OR "enseñanza-aprendizaje" OR "educación")) AND PUBYEAR > 2016 AND PUBYEAR < 2027 AND (LANGUAGE(portuguese) OR LANGUAGE(english) OR LANGUAGE(spanish)) AND (DOCTYPE(ar) OR DOCTYPE(re) OR DOCTYPE(cp) OR DOCTYPE(ch))
-```
-
-**Passos.**
-
-1. submeter o controle e anotar o retorno
-2. submeter o teste e anotar o retorno e a mensagem, se houver
-
-**Observar.**
-
-- retorno exibido
-- mensagem de erro ou de recusa, se houver
-
-| # | Resultado | Conclusão | Estado |
-| :---: | :--- | :--- | :--- |
-| 1 | teste aceito, com 0 < teste ≤ controle | `W/5` entre os grupos inteiros funciona | Verificado por medição |
-| 2 | teste recusado, = 0, ou > controle | `W/5` entre grupos não se confirma; levar ao pesquisador (variante "Forma ampla, sem proximidade") | Não verificado |
-
-**Resultados registrados.**
-
-- (BD2/sd2-2026-11-25) 2026-11-25T19:47: leitura 1
-
-#### SD3 — saber se a frase aproximada entre aspas casa o plural da locução em inglês sem que a consulta o traga
-
-**Elementos verificados:** Lematização do plural entre `""`, em inglês (Verificado por medição).
-
-**Pré-requisitos.**
-
-- busca avançada da Scopus aberta no navegador do pesquisador
-
-**Consulta 1 — controle**, em busca avançada.
-
-```
-TITLE-ABS-KEY("conceptual model")
-```
-
-**Consulta 2 — teste**, em busca avançada. Muda em relação ao controle: o plural inglês entre aspas.
-
-```
-TITLE-ABS-KEY("conceptual models")
-```
-
-**Passos.**
-
-1. submeter as duas consultas, uma por vez, na mesma sessão, e anotar o retorno e a mensagem, se houver
-2. comparar o teste com o controle
-
-**Observar.**
-
-- retorno exibido de cada consulta
-- mensagem de erro, se houver
-
-| # | Resultado | Conclusão | Estado |
-| :---: | :--- | :--- | :--- |
-| 1 | teste = controle > 0, sem mensagem | as aspas casam singular e plural da locução em inglês | Verificado por medição |
-| 2 | 0 < teste ≠ controle, sem mensagem | as aspas não casam o plural em inglês; o plural explícito é necessário | Verificado por medição |
-| 3 | algum retorno = 0, ou mensagem de erro | inconclusiva; o elemento continua não verificado | Não verificado |
-
-**Resultados registrados.**
-
-- (BD2/sd3-2026-11-25) 2026-11-25T20:05: leitura 1
-
-#### SD4 — saber se a interface aceita inteira a consulta de EB4
-
-**Elementos verificados:** Comprimento máximo da consulta (Verificado por medição); Limite de operadores por consulta (Verificado por medição).
-**Depende de:** SD2.
-
-**Pré-requisitos.**
-
-- SD2 registrada com `W/5` entre grupos verificado
-
-**Consulta 1 — teste**, em busca avançada. Texto de EB4, 3.672 caracteres.
-
-```
-TITLE-ABS-KEY(("vocabulário controlado" OR "vocabulários controlados" OR "taxonomia" OR "taxonomias" OR "thesaurus" OR "thesauri" OR "tesauro" OR "tesauros" OR "esquema de classificação" OR "esquemas de classificação" OR "ontologia" OR "ontologias" OR "modelo conceitual" OR "modelos conceituais" OR "modelo semântico" OR "modelos semânticos" OR "framework conceitual" OR "frameworks conceituais" OR "representação do conhecimento" OR "organização do conhecimento" OR "knowledge representation" OR "knowledge representations" OR "knowledge organization" OR "knowledge organizations" OR "conceptual model" OR "conceptual models" OR "ontology" OR "ontologies" OR "representación del conocimiento" OR "organización del conocimiento" OR "modelo conceptual" OR "modelos conceptuales" OR "ontología" OR "ontologías") W/5 ("educacional" OR "educacionais" OR "educacionales" OR "ensino" OR "aprendizagem" OR "ensino-aprendizagem" OR "educação" OR "educational" OR "teaching" OR "learning" OR "teaching-learning" OR "education" OR "enseñanza" OR "aprendizaje" OR "enseñanza-aprendizaje" OR "educación")) AND (TITLE-ABS-KEY("prática de ensino" OR "práticas de ensino" OR "prática educacional" OR "práticas educacionais" OR "prática instrucional" OR "práticas instrucionais" OR "prática docente" OR "práticas docentes" OR "técnica de ensino" OR "técnicas de ensino" OR "técnica instrucional" OR "técnicas instrucionais" OR "técnica docente" OR "técnicas docentes" OR "atividade de ensino" OR "atividades de ensino" OR "atividade educacional" OR "atividades educacionais" OR "atividade instrucional" OR "atividades instrucionais" OR "atividade docente" OR "atividades docentes" OR "intervenção de ensino" OR "intervenções de ensino" OR "intervenção educacional" OR "intervenções educacionais" OR "intervenção instrucional" OR "intervenções instrucionais" OR "intervenção docente" OR "intervenções docentes" OR "métodos de ensino" OR "método de ensino" OR "teaching practice" OR "teaching practices" OR "instructional practice" OR "instructional practices" OR "teacher practice" OR "teacher practices" OR "teaching technique" OR "teaching techniques" OR "instructional technique" OR "instructional techniques" OR "educational practices" OR "educational practice" OR "teaching methods" OR "teaching method" OR "práctica de enseñanza" OR "prácticas de enseñanza" OR "práctica instruccional" OR "prácticas instruccionales" OR "práctica docente" OR "prácticas docentes" OR "técnica de enseñanza" OR "técnicas de enseñanza" OR "técnica instruccional" OR "técnicas instruccionales" OR "método de enseñanza" OR "métodos de enseñanza") OR TITLE-ABS-KEY("contexto educacional" OR "contextos educacionais" OR "contexto de aprendizagem" OR "contextos de aprendizagem" OR "fator contextual" OR "fatores contextuais" OR "fator situacional" OR "fatores situacionais" OR "ambiente educacional" OR "ambientes educacionais" OR "ambientes educacionales" OR "fatores de rendimento escolar" OR "fator de rendimento escolar" OR "educational context" OR "educational contexts" OR "learning context" OR "learning contexts" OR "contextual factor" OR "contextual factors" OR "situational factor" OR "situational factors" OR "educational environment" OR "educational environments" OR "contexto educativo" OR "contextos educativos" OR "contexto de aprendizaje" OR "contextos de aprendizaje" OR "factor contextual" OR "factores contextuales" OR "factor situacional" OR "factores situacionales" OR "entorno educativo" OR "entornos educativos")) AND PUBYEAR > 2016 AND PUBYEAR < 2027 AND (LANGUAGE(portuguese) OR LANGUAGE(english) OR LANGUAGE(spanish)) AND (DOCTYPE(ar) OR DOCTYPE(re) OR DOCTYPE(cp) OR DOCTYPE(ch))
-```
-
-**Passos.**
-
-1. anotar o número de caracteres, que está na linha que precede a consulta, e o de operadores
-2. submeter a consulta e anotar o retorno e a mensagem, se houver
-
-**Observar.**
-
-- retorno exibido
-- mensagem de erro ou de recusa, se houver
-
-| # | Resultado | Conclusão | Estado |
-| :---: | :--- | :--- | :--- |
-| 1 | aceita, com retorno > 0 | a interface aceita o comprimento e o número de operadores da consulta de EB4 | Verificado por medição |
-| 2 | recusa por extensão ou por operadores, ou retorno = 0 | a consulta passa do limite; levar ao pesquisador (variante "Redução por recusa da interface") | Não verificado |
-
-**Resultados registrados.**
-
-- (BD2/sd4-2026-11-25) 2026-11-25T20:26: leitura 1
-
-#### SD5 — saber se a base ignora diacríticos
-
-**Elementos verificados:** Tratamento de diacríticos (Verificado por medição).
-
-**Pré-requisitos.**
-
-- busca avançada da Scopus aberta no navegador do pesquisador
-
-**Consulta 1 — controle**, em busca avançada.
-
-```
-TITLE-ABS-KEY("educação")
-```
-
-**Consulta 2 — teste**, em busca avançada. Muda em relação ao controle: sem diacrítico.
-
-```
-TITLE-ABS-KEY("educacao")
-```
-
-**Passos.**
-
-1. submeter cada consulta, uma por vez, e anotar o retorno
-
-**Observar.**
-
-- retorno exibido de cada consulta
-
-| # | Resultado | Conclusão | Estado |
-| :---: | :--- | :--- | :--- |
-| 1 | teste = controle > 0 | a base ignora diacríticos | Verificado por medição |
-| 2 | teste ≠ controle, ambos > 0 | a base distingue diacríticos; as duas grafias são necessárias | Verificado por medição |
-| 3 | controle = 0 | não se distingue o tratamento; levar ao pesquisador | Não verificado |
-
-**Resultados registrados.**
-
-- (BD2/sd5-2026-11-25) 2026-11-25T20:05: leitura 1
-
-#### SD6 — saber se a base exibe e deixa percorrer o retorno inteiro de uma busca larga
-
-**Elementos verificados:** Teto de retorno exibido (Verificado por medição).
-
-**Pré-requisitos.**
-
-- busca avançada da Scopus aberta no navegador do pesquisador
-
-**Consulta 1 — teste**, em busca avançada.
-
-```
-TITLE-ABS-KEY(education)
-```
-
-**Passos.**
-
-1. submeter a consulta e anotar o retorno exibido
-2. ir à última página de resultados pela navegação da interface, sem rastejar, e anotar a posição do último registro acessível
-
-**Observar.**
-
-- retorno exibido
-- posição do último registro acessível
-- aviso de limite, se houver
-
-| # | Resultado | Conclusão | Estado |
-| :---: | :--- | :--- | :--- |
-| 1 | o último registro acessível tem a posição igual ao retorno exibido | não há teto de retorno exibido até esse tamanho | Verificado por medição |
-| 2 | o último registro acessível tem posição menor que o retorno, ou há aviso de limite | há teto de retorno exibido, na posição anotada | Verificado por medição |
-| 3 | a navegação não chega à última página | não se distingue o teto; levar ao pesquisador | Não verificado |
-
-**Resultados registrados.**
-
-- (BD2/sd6-2026-11-25) 2026-11-25T20:26: leitura 2
-
-#### SD7 — saber quantos registros a base exporta de uma vez em RIS com todos os campos
-
-**Elementos verificados:** Teto de exportação por lote (Verificado por medição); Exportação em RIS com todos os campos (Verificado por medição).
-
-**Pré-requisitos.**
-
-- busca avançada da Scopus aberta no navegador do pesquisador
-
-**Consulta 1 — teste**, em busca avançada.
-
-```
-TITLE-ABS-KEY(ontology AND education)
-```
-
-**Passos.**
-
-1. submeter a consulta e anotar o retorno
-2. abrir a exportação em RIS com todos os campos e anotar o número máximo de registros que ela aceita
-3. exportar uma vez e contar os registros do arquivo
-
-**Observar.**
-
-- número máximo oferecido pela exportação
-- número de registros no arquivo
-- campos presentes no arquivo (resumo, palavras-chave)
-- o arquivo exportado, guardado em `[dados] temporarios` e informado em `--exportacao` de `sondagens registrar`
-
-| # | Resultado | Conclusão | Estado |
-| :---: | :--- | :--- | :--- |
-| 1 | o arquivo traz o número de registros pedido, com resumo e palavras-chave, e a exportação anuncia o máximo | a exportação em RIS com todos os campos funciona, com o teto anotado | Verificado por medição |
-| 2 | a exportação falha, o arquivo vem sem resumo ou o número não corresponde ao pedido | não se confirma a exportação; levar ao pesquisador | Não verificado |
-
-**Resultados registrados.**
-
-- (BD2/sd7-2026-11-25) 2026-11-25T20:26: leitura 1
-
-#### SD8 — saber se o curinga trunca dentro da frase aproximada entre aspas
-
-**Elementos verificados:** Curinga `*` dentro de `""` (Verificado por medição).
-
-**Pré-requisitos.**
-
-- busca avançada da Scopus aberta no navegador do pesquisador
-
-**Consulta 1 — controle**, em busca avançada.
-
-```
-TITLE-ABS-KEY("conceptual model")
-```
-
-**Consulta 2 — teste**, em busca avançada. Muda em relação ao controle: curinga no fim da locução entre aspas.
-
-```
-TITLE-ABS-KEY("conceptual model*")
-```
-
-**Passos.**
-
-1. submeter cada consulta, uma por vez, na mesma sessão, e anotar o retorno e a mensagem, se houver
-
-**Observar.**
-
-- retorno exibido de cada consulta
-- mensagem de erro ou de recusa, se houver
-
-| # | Resultado | Conclusão | Estado |
-| :---: | :--- | :--- | :--- |
-| 1 | teste > controle, sem mensagem | o curinga trunca dentro das aspas, na forma testada | Verificado por medição |
-| 2 | 0 < teste ≤ controle, sem mensagem, ou consulta recusada com mensagem | o curinga não trunca dentro das aspas | Verificado por medição |
-| 3 | teste = 0 sem mensagem, ou controle = 0 | inconclusiva: o zero não distingue recusa silenciosa de ausência do termo | Não verificado |
-
-**Resultados registrados.**
-
-- (BD2/sd8-2026-11-25) 2026-11-25T20:05: leitura 1
-
-#### SD9 — saber se o curinga trunca dentro da frase exata entre chaves
-
-**Elementos verificados:** Curinga `*` dentro de `{}` (Verificado por medição).
-
-**Pré-requisitos.**
-
-- busca avançada da Scopus aberta no navegador do pesquisador
-
-**Consulta 1 — controle**, em busca avançada.
-
-```
-TITLE-ABS-KEY({conceptual model})
-```
-
-**Consulta 2 — teste**, em busca avançada. Muda em relação ao controle: curinga no fim da locução entre chaves.
-
-```
-TITLE-ABS-KEY({conceptual model*})
-```
-
-**Passos.**
-
-1. submeter cada consulta, uma por vez, na mesma sessão, e anotar o retorno e a mensagem, se houver
-
-**Observar.**
-
-- retorno exibido de cada consulta
-- mensagem de erro ou de recusa, se houver
-
-| # | Resultado | Conclusão | Estado |
-| :---: | :--- | :--- | :--- |
-| 1 | teste > controle, sem mensagem | o curinga trunca dentro das chaves, na forma testada | Verificado por medição |
-| 2 | 0 < teste ≤ controle, sem mensagem, ou consulta recusada com mensagem | o curinga não trunca dentro das chaves | Verificado por medição |
-| 3 | teste = 0 sem mensagem, ou controle = 0 | inconclusiva: o zero não distingue recusa silenciosa de ausência do termo | Não verificado |
-
-**Resultados registrados.**
-
-- (BD2/sd9-2026-11-25) 2026-11-25T20:05: leitura 2
 
 #### SD10 — medir o retorno de EB5 com a proximidade declarada, com distância 15 e sem proximidade entre as âncoras, e a parcela de ruído da forma sem proximidade
 
@@ -439,85 +87,23 @@ TITLE-ABS-KEY(("vocabulário controlado" OR "vocabulários controlados" OR "taxo
 | 2 | alguma consulta recusada ou com mensagem | a forma recusada não se mede; levar ao pesquisador | Não verificado |
 | 3 | retornos fora das relações da primeira leitura, ou controle = 0 | inconclusiva: levar ao pesquisador | Não verificado |
 
-#### SD11 — saber se a frase aproximada entre aspas casa o plural da locução em português sem que a consulta o traga
+### Sondagens registradas
 
-**Elementos verificados:** Lematização do plural entre `""`, em português (Verificado por medição).
+Uma linha por sondagem com resultado registrado vigente. O roteiro completo de uma delas, para refazê-la, sai impresso, sem gravar, por `python3 -m rsl procedimentos gerar scopus --sondagem SDn`.
 
-**Pré-requisitos.**
-
-- busca avançada da Scopus aberta no navegador do pesquisador
-
-**Consulta 1 — controle**, em busca avançada.
-
-```
-TITLE-ABS-KEY("modelo conceitual")
-```
-
-**Consulta 2 — teste**, em busca avançada. Muda em relação ao controle: o plural português entre aspas.
-
-```
-TITLE-ABS-KEY("modelos conceituais")
-```
-
-**Passos.**
-
-1. submeter as duas consultas, uma por vez, na mesma sessão, e anotar o retorno e a mensagem, se houver
-2. comparar o teste com o controle
-
-**Observar.**
-
-- retorno exibido de cada consulta
-- mensagem de erro, se houver
-
-| # | Resultado | Conclusão | Estado |
-| :---: | :--- | :--- | :--- |
-| 1 | teste = controle > 0, sem mensagem | as aspas casam singular e plural da locução em português | Verificado por medição |
-| 2 | 0 < teste ≠ controle, sem mensagem | as aspas não casam o plural em português; o plural explícito é necessário | Verificado por medição |
-| 3 | algum retorno = 0, ou mensagem de erro | inconclusiva; o elemento continua não verificado | Não verificado |
-
-**Resultados registrados.**
-
-- (BD2/sd11-2026-11-25) 2026-11-25T20:05: leitura 2
-
-#### SD12 — saber se a frase aproximada entre aspas casa o plural da locução em espanhol sem que a consulta o traga
-
-**Elementos verificados:** Lematização do plural entre `""`, em espanhol (Verificado por medição).
-
-**Pré-requisitos.**
-
-- busca avançada da Scopus aberta no navegador do pesquisador
-
-**Consulta 1 — controle**, em busca avançada.
-
-```
-TITLE-ABS-KEY("modelo conceptual")
-```
-
-**Consulta 2 — teste**, em busca avançada. Muda em relação ao controle: o plural espanhol entre aspas.
-
-```
-TITLE-ABS-KEY("modelos conceptuales")
-```
-
-**Passos.**
-
-1. submeter as duas consultas, uma por vez, na mesma sessão, e anotar o retorno e a mensagem, se houver
-2. comparar o teste com o controle
-
-**Observar.**
-
-- retorno exibido de cada consulta
-- mensagem de erro, se houver
-
-| # | Resultado | Conclusão | Estado |
-| :---: | :--- | :--- | :--- |
-| 1 | teste = controle > 0, sem mensagem | as aspas casam singular e plural da locução em espanhol | Verificado por medição |
-| 2 | 0 < teste ≠ controle, sem mensagem | as aspas não casam o plural em espanhol; o plural explícito é necessário | Verificado por medição |
-| 3 | algum retorno = 0, ou mensagem de erro | inconclusiva; o elemento continua não verificado | Não verificado |
-
-**Resultados registrados.**
-
-- (BD2/sd12-2026-11-25) 2026-11-25T20:05: leitura 2
+| Sondagem | Objetivo | Leitura | Conclusão | Estado | Citação |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| SD1 | saber se os parênteses agrupam dentro de `TITLE-ABS-KEY()` como booleanos | 1 | os parênteses agrupam, também contra a precedência; a precedência documentada (`OR` antes de `AND`) se confirma | Verificado por medição | (BD2/sd1-2026-11-25-2) |
+| SD2 | saber se a interface aceita `W/5` entre os grupos inteiros das duas âncoras | 1 | `W/5` entre os grupos inteiros funciona | Verificado por medição | (BD2/sd2-2026-11-25) |
+| SD3 | saber se a frase aproximada entre aspas casa o plural da locução em inglês sem que a consulta o traga | 1 | as aspas casam singular e plural da locução em inglês | Verificado por medição | (BD2/sd3-2026-11-25) |
+| SD4 | saber se a interface aceita inteira a consulta de EB4 | 1 | a interface aceita o comprimento e o número de operadores da consulta de EB4 | Verificado por medição | (BD2/sd4-2026-11-25) |
+| SD5 | saber se a base ignora diacríticos | 1 | a base ignora diacríticos | Verificado por medição | (BD2/sd5-2026-11-25) |
+| SD6 | saber se a base exibe e deixa percorrer o retorno inteiro de uma busca larga | 2 | há teto de retorno exibido, na posição anotada | Verificado por medição | (BD2/sd6-2026-11-25) |
+| SD7 | saber quantos registros a base exporta de uma vez em RIS com todos os campos | 1 | a exportação em RIS com todos os campos funciona, com o teto anotado | Verificado por medição | (BD2/sd7-2026-11-25) |
+| SD8 | saber se o curinga trunca dentro da frase aproximada entre aspas | 1 | o curinga trunca dentro das aspas, na forma testada | Verificado por medição | (BD2/sd8-2026-11-25) |
+| SD9 | saber se o curinga trunca dentro da frase exata entre chaves | 2 | o curinga não trunca dentro das chaves | Verificado por medição | (BD2/sd9-2026-11-25) |
+| SD11 | saber se a frase aproximada entre aspas casa o plural da locução em português sem que a consulta o traga | 2 | as aspas não casam o plural em português; o plural explícito é necessário | Verificado por medição | (BD2/sd11-2026-11-25) |
+| SD12 | saber se a frase aproximada entre aspas casa o plural da locução em espanhol sem que a consulta o traga | 2 | as aspas não casam o plural em espanhol; o plural explícito é necessário | Verificado por medição | (BD2/sd12-2026-11-25) |
 
 ---
 
@@ -541,7 +127,7 @@ TITLE-ABS-KEY("modelos conceptuales")
 
 ### Declaração de cobertura
 
-Declarada em `docs/procedimentos/scopus/procedimento.toml`, `[cobertura]`; conferida por `python3 -m rsl documentos conferir`.
+Declarada em `docs/procedimentos/scopus.toml`, `[cobertura]`; conferida por `python3 -m rsl documentos conferir`.
 
 | Parâmetro | Valor |
 | :--- | :--- |
@@ -641,7 +227,7 @@ TITLE-ABS-KEY(("vocabulário controlado" OR "vocabulários controlados" OR "taxo
 3. Submeter sempre a partir de arquivo, nunca recuperando o texto da interface.
 4. Exportar em RIS, com todos os campos.
 5. Conferir o retorno da exportação contra o da tela e o recorte temporal dentro do arquivo.
-6. Registrar EB4 e EB5: `python3 -m rsl busca registrar scopus EB4 <arquivo> --retorno <n>` e o mesmo com `EB5`; rodar `busca derivar` e `conferencia sensibilidade`.
+6. Registrar EB4 e EB5: `python3 -m rsl busca registrar scopus EB4 <arquivo> --retorno <n> --filtro <CHAVE>=<VALOR>`, com um `--filtro` por filtro aplicado, e o mesmo com `EB5`; rodar `busca derivar` e `conferencia sensibilidade`.
 7. Medir a aderência (seção 5). Semente esperada não recuperada: diagnosticar a causa com `python3 -m rsl aderencia diagnosticar scopus`.
 8. Na primeira execução, conferir se o retorno de EB4 tem a mesma ordem de grandeza do da Web of Science; discrepância indica problema de agrupamento.
 

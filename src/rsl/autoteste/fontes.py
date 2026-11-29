@@ -1,7 +1,7 @@
 """Apoio do autoteste: cópias em memória da fonte do procedimento de busca de uma base.
 
-A fonte vem da pasta corrente (`[documentos] procedimento_fonte`), lida como dado; o defeito
-se injeta na cópia e se lê por `Contexto.com_fontes`, sem tocar a pasta.
+A fonte vem do arquivo corrente (`[documentos] procedimento_fonte`), lida como dado; o
+defeito se injeta na cópia e se lê por `Contexto.com_fontes`, sem tocar o arquivo.
 """
 
 import copy
@@ -11,28 +11,25 @@ from .. import gramatica as G
 
 
 def fonte_de(ctx, d, sigla):
-    """(dado, fragmentos, arquivos) da fonte corrente de `sigla`, como cópia editável."""
+    """O dado da fonte corrente de `sigla` (com a prosa em `[prosa]`), como cópia editável."""
     bruta = ctx.fonte_bruta(sigla, ctx.config.fonte(sigla))
     if bruta is None:
         raise LookupError(f"fonte de {sigla!r} inexistente")
     dado = bruta["toml"]
-    dado = copy.deepcopy(dado) if isinstance(dado, dict) else tomllib.loads(dado)
-    return dado, dict(bruta["fragmentos"]), list(bruta["arquivos"])
+    return copy.deepcopy(dado) if isinstance(dado, dict) else tomllib.loads(dado)
 
 
-def com_fonte(ctx, sigla, dado, fragmentos, arquivos=None):
-    """Contexto com a fonte de `sigla` trocada pela cópia."""
-    if arquivos is None:
-        arquivos = ["procedimento.toml"] + sorted(fragmentos)
-    return ctx.com_fontes({sigla: {"toml": dado, "fragmentos": dict(fragmentos),
-                                   "arquivos": list(arquivos)}})
+def com_fonte(ctx, sigla, dado, pasta_antiga=None):
+    """Contexto com a fonte de `sigla` trocada pela cópia; `pasta_antiga` simula a pasta com
+    o nome da sigla deixada ao lado do arquivo."""
+    return ctx.com_fontes({sigla: {"toml": dado, "pasta_antiga": pasta_antiga}})
 
 
 def base_com(ctx, d, condicao):
     """Sigla da primeira base cuja fonte satisfaz `condicao(dado)`; None se nenhuma."""
     for b in d["bases"]:
         try:
-            dado, _, _ = fonte_de(ctx, d, b["sigla"])
+            dado = fonte_de(ctx, d, b["sigla"])
         except LookupError:
             continue
         if condicao(dado):
@@ -59,7 +56,7 @@ def registro_com_sondagem(ctx, d):
     sigla = base_com(ctx, d, lambda x: _inconclusiva(x) is not None)
     if sigla is None:
         return None, None
-    dado, _, _ = fonte_de(ctx, d, sigla)
+    dado = fonte_de(ctx, d, sigla)
     s = _inconclusiva(dado)
     k = next(i for i, x in enumerate(s["leituras"], 1)
              if x["estado"] == G.SITUACAO_NAO_VERIFICADO)

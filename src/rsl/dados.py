@@ -17,7 +17,7 @@ from .config import RAIZ, relativo
 from .coerencia import Problema, Resultado, imprime_problemas, problemas_bases
 from .erros import DadosInvalidos, ProtocoloInvalido
 from .derivado import base_derivada
-from .fonte import le_fonte
+from .fonte import le_fonte, linhas_da_prosa
 from .markdown import normaliza
 from .saida import Saida
 
@@ -149,14 +149,18 @@ def _ids(arquivo, chave):
 
 
 def _textos_da_fonte(ctx, d, sigla):
-    """[(onde, texto)] de toda a fonte da base: cada campo de texto de `procedimento.toml`
-    e cada linha dos fragmentos."""
+    """[(onde, texto)] de toda a fonte da base: cada campo de texto e, nos campos de
+    `[prosa]`, cada linha."""
     fonte = le_fonte(ctx, d, sigla)
     saida = []
 
     def percorre(valor, caminho):
         if isinstance(valor, str):
-            saida.append((caminho, valor))
+            if caminho.startswith(f"{G.T_PROSA.chave}."):
+                saida.extend((f"{caminho}:{n}", linha)
+                             for n, linha in enumerate(linhas_da_prosa(valor), 1))
+            else:
+                saida.append((caminho, valor))
         elif isinstance(valor, list):
             for i, x in enumerate(valor, 1):
                 percorre(x, f"{caminho}[{i}]")
@@ -164,9 +168,6 @@ def _textos_da_fonte(ctx, d, sigla):
             for k, v in valor.items():
                 percorre(v, f"{caminho}.{k}" if caminho else k)
     percorre(fonte["dado"], "")
-    for nome, texto in sorted(fonte["fragmentos"].items()):
-        for n, linha in enumerate(texto.splitlines(), 1):
-            saida.append((f"{nome}:{n}", linha))
     return fonte, saida
 
 
@@ -188,7 +189,7 @@ def _problemas_citacoes(ctx, d, caminho, ids, do_arquivo, nome_lista):
                         if do_arquivo(ident)]
             if caminho not in texto and not citacoes:
                 continue
-            where = f"{sigla}: fonte {fonte['pasta']} ({onde})"
+            where = f"{sigla}: fonte {fonte['arquivo']} ({onde})"
             if not citacoes:
                 problemas.append(f"{where}: menção a `{caminho}` sem identificador "
                                  f"`BDn/<id>` de {nome_lista}")

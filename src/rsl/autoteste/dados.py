@@ -131,9 +131,9 @@ def casos(ctx, g):
         """A citação injetada na fonte de `alvo` (nota do primeiro elemento de sintaxe)
         reprova só essa base."""
         def caso():
-            dado, frag, arqs = fonte_de(ctx, d, alvo)
+            dado = fonte_de(ctx, d, alvo)
             dado["sintaxe"][0]["nota"] = linha
-            p = problemas_citacoes_execucoes(com_fonte(ctx, alvo, dado, frag, arqs), d, reg)
+            p = problemas_citacoes_execucoes(com_fonte(ctx, alvo, dado), d, reg)
             return bool(p) and not [x for x in p if not x.startswith(alvo + ":")]
         return caso
 

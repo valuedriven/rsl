@@ -86,12 +86,12 @@
     {
       "id": "PD38",
       "categoria": "conferencias-da-busca",
-      "descricao": "Amostra da sonda de sensibilidade da WoS a classificar: data/sensibilidade_wos.csv, gravada por `conferencia sensibilidade wos`, sem nenhum registro classificado.",
+      "descricao": "Amostra da sonda de sensibilidade da WoS a classificar: analise/sensibilidade_wos.toml, gravada por `conferencia sensibilidade wos`, sem nenhum registro classificado.",
       "origem": "python3 -m rsl conferencia sensibilidade wos",
       "bloqueia": "nada por ora: o bloqueio anterior, a decisão da sensibilidade da WoS, caiu com a decisão de 2026-11-26 que manteve a EB4 (data/historico.md)",
-      "acao_sugerida": "decidir o destino da classificação: se o relato for declarar a sensibilidade da WoS, classificar a amostra de data/leitura_sensibilidade_wos.md e preencher `elegivel`; se não, encerrar a pendência",
+      "acao_sugerida": "decidir o destino da classificação: se o relato for declarar a sensibilidade da WoS, ler a visão de leitura em tmp/leitura_sensibilidade_wos.md e preencher `elegivel` (e, se quiser, `nota`) em cada `[[amostra]]` do TOML; se não, encerrar a pendência",
       "responsavel": "pesquisador",
-      "atualizacao": "2026-11-26: lista de leitura com título e resumo dos 52 registros em data/leitura_sensibilidade_wos.md; a classificação vai à coluna `elegivel` do CSV, com `;` como separador."
+      "atualizacao": "2026-11-26: lista de leitura com título e resumo dos 52 registros; a classificação vai ao campo `elegivel` do arquivo de sensibilidade. 2026-11-29: o arquivo passou a TOML (analise/sensibilidade_wos.toml) e a visão de leitura, com resumo, a tmp/leitura_sensibilidade_wos.md."
     },
     {
       "id": "PD40",

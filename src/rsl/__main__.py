@@ -65,8 +65,8 @@ def _parser():
         p.set_defaults(executa=_cmd(modulo, funcao, contexto))
         return p
 
-    grupo("documentos", "protocolo, fontes dos procedimentos de busca e sementes: "
-          "conferência e gramática")
+    grupo("documentos", "protocolo, fontes dos procedimentos de busca, sementes e guia de "
+          "procedimentos: conferência e gramática")
     novo("documentos", "conferir", "lê o protocolo e a fonte de cada procedimento de busca, "
          "confere o procedimento gravado contra a geração e relata problemas de coerência",
          "coerencia", "cmd_conferir")
@@ -127,6 +127,10 @@ def _parser():
                    help="substitui o procedimento inteiro, de forma atômica, depois de reler "
                         "as fontes; recusado com leitura reprovada, flexão indecidível ou "
                         "fonte alterada durante a execução")
+    p.add_argument("--sondagem", metavar="SDn", default=None,
+                   help="imprime o roteiro completo da sondagem SDn da base SIGLA, com o "
+                        "resultado registrado vigente, para refazê-la; nada é gravado. Exige "
+                        "SIGLA e não se combina com --gravar")
     p = novo("procedimentos", "iniciar", "cria a fonte do procedimento de busca de uma base "
              "já registrada no protocolo, com o derivável preenchido e os campos não "
              "deriváveis marcados PENDENTE; não sobrescreve fonte existente",
@@ -164,11 +168,11 @@ def _parser():
           "procedimentos")
     p = novo("catalogo", "gerar", "deriva do guia de procedimentos o catálogo de skills e "
              "comandos por passo, imprime-o e confere as citações, a cobertura, a contagem "
-             "de passos e o catálogo gravado; sem --gravar, nada é gravado",
+             "de passos e o bloco gerado do guia; sem --gravar, nada é gravado",
              "catalogo", "cmd_gerar", contexto=False)
     p.add_argument("--gravar", action="store_true",
-                   help="grava docs/catalogo_de_apoio.md de forma atômica; recusado se "
-                        "alguma conferência reprovar")
+                   help="regrava o bloco gerado do guia de procedimentos, de forma atômica; "
+                        "recusado se alguma conferência reprovar")
     p.add_argument("--json", action="store_true",
                    help="emite o catálogo e os problemas em JSON")
 

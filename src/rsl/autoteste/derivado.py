@@ -96,23 +96,20 @@ def casos(ctx, g):
                 f"{correntes[reprovadas[0]][1][:1]}")
         return
 
-    def so_a_base(nome, alvo, mutar, codigo, trechos, composicao=None, frags=None):
+    def so_a_base(nome, alvo, mutar, codigo, trechos, composicao=None):
         """Mutação na fonte de `alvo` (ou compositor errado): reprova `alvo` com o código e
         os trechos esperados, e nenhuma outra base."""
         if alvo is None:
             g.falha(f"mutação não aplicada: {nome} (nenhuma base com a condição)")
             return
-        dado, frag, arqs = fonte_de(ctx, d, alvo)
+        dado = fonte_de(ctx, d, alvo)
         original = copy.deepcopy(dado)
         if mutar:
             mutar(dado)
-            if dado == original and frags is None:
+            if dado == original:
                 g.falha(f"mutação não aplicada: {nome}")
                 return
-        if frags is not None:
-            frag = frags(frag)
-            arqs = ["procedimento.toml"] + sorted(frag)
-        cx = com_fonte(ctx, alvo, dado, frag, arqs)
+        cx = com_fonte(ctx, alvo, dado)
         cod, msgs = _problemas(cx, d, alvo, composicao)
         outras = {s: _problemas(cx, d, s)[0] for s in siglas if s != alvo}
         trechos = (trechos,) if isinstance(trechos, str) else tuple(trechos)
@@ -161,7 +158,7 @@ def casos(ctx, g):
     multi = base_com(ctx, d, lambda x: len({i for v in x["cobertura"]["idiomas"].values()
                                            for i in v}) > 1)
     if multi:
-        dado_m, _, _ = fonte_de(ctx, d, multi)
+        dado_m = fonte_de(ctx, d, multi)
         idiomas_m = sorted({i for v in dado_m["cobertura"]["idiomas"].values() for i in v})
         so_a_base("plural por idioma sem um dos idiomas", multi,
                   lambda x: x["cobertura"].update(
@@ -182,7 +179,7 @@ def casos(ctx, g):
     so_a_base("plural pela lematização sem lematização medida", primeira,
               lematizacao_nao_medida, R, (G.PLURAL_LEMATIZACAO,))
     bd1 = d["bases"][0]["id"]
-    dado, frag, arqs = fonte_de(ctx, d, primeira)
+    dado = fonte_de(ctx, d, primeira)
     dado["cobertura"]["plural"] = G.PLURAL_LEMATIZACAO
     for s in dado["sintaxe"]:
         if s["categoria"] == G.CATEGORIA_LEMATIZACAO:
@@ -194,7 +191,7 @@ def casos(ctx, g):
         lem = {s["elemento"] for s in dado["sintaxe"]
                if s["categoria"] == G.CATEGORIA_LEMATIZACAO}
         sd["elementos"] = [e for e in sd["elementos"] if e not in lem] or sd["elementos"]
-    cod, msgs = _problemas(com_fonte(ctx, primeira, dado, frag, arqs), d, primeira)
+    cod, msgs = _problemas(com_fonte(ctx, primeira, dado), d, primeira)
     g.testa(f"plural pela lematização com lematização medida e citada não reprova "
             f"essa dimensão [{primeira}]",
             not any(G.PLURAL_LEMATIZACAO in m for m in msgs), f"{cod.name} {msgs[:1]}")
@@ -206,7 +203,7 @@ def casos(ctx, g):
     fid_c = next((f for f in sorted(d["strings"]) if _termo_regular(d, f, "en")), None)
     if alvo_c and fid_c:
         termo = _termo_regular(d, fid_c, "en")
-        dado_c, _, _ = fonte_de(ctx, d, alvo_c)
+        dado_c = fonte_de(ctx, d, alvo_c)
         if "en" not in dado_c["cobertura"]["idiomas"].get(fid_c, []):
             alvo_c = None
     if alvo_c and fid_c:
@@ -217,12 +214,12 @@ def casos(ctx, g):
                              "facetas": sorted(set(ancoras + [fid_c]))}]
         so_a_base("termo só no singular na forma curada", alvo_c, curada, R,
                   (repr(termo), fid_c, "en"))
-        dado, frag, arqs = fonte_de(ctx, d, alvo_c)
+        dado = fonte_de(ctx, d, alvo_c)
         curada(dado)
         exc = (ctx.texto_flexoes.rstrip("\n") + "\n\n[[excecoes]]\n"
                f'termo = "{termo}"\nidioma = "en"\ntipo = "nao_contavel"\n'
                'origem = "autoteste"\n')
-        cx = com_fonte(ctx, alvo_c, dado, frag, arqs).com_flexoes(exc)
+        cx = com_fonte(ctx, alvo_c, dado).com_flexoes(exc)
         _, msgs = _problemas(cx, d, alvo_c)
         g.testa(f"termo só no singular declarado não contável não reprova [{alvo_c}]",
                 not any("só no singular" in m and repr(termo) in m for m in msgs),
@@ -236,7 +233,7 @@ def casos(ctx, g):
               None, R, ("não está no bloco",), composicao=_omite(fid_omite, executada))
     com_teto = base_com(ctx, d, lambda x: isinstance(x["cobertura"]["teto"], int))
     if com_teto:
-        teto = fonte_de(ctx, d, com_teto)[0]["cobertura"]["teto"]
+        teto = fonte_de(ctx, d, com_teto)["cobertura"]["teto"]
         so_a_base("compositor deixa consulta acima do teto", com_teto, None, R,
                   (f"acima do teto de caracteres declarado ({teto})",),
                   composicao=_alonga(executada, teto))
@@ -247,14 +244,14 @@ def casos(ctx, g):
     so_a_base("compositor esquece a flexão", com_explicito, None, R, ("não está no bloco",),
               composicao=_sem_flexao)
 
-    # Estratégia de proximidade: bloco cercado no fragmento não entra no derivado.
+    # Estratégia de proximidade: bloco cercado no campo de `[prosa]` não entra no derivado.
     prox = base_com(ctx, d, lambda x: isinstance(x["composicao"]["proximidade"], dict))
     if prox:
-        dado, frag, arqs = fonte_de(ctx, d, prox)
+        dado = fonte_de(ctx, d, prox)
         antes = base_derivada(ctx, d, prox)
-        frag2 = dict(frag, **{"estrategia_de_proximidade.md":
-                              "Discussão.\n\n```\nTS=(a NEAR/2 b)\n```\n"})
-        cx = com_fonte(ctx, prox, dado, frag2, ["procedimento.toml"] + sorted(frag2))
+        dado[G.T_PROSA.chave]["estrategia_de_proximidade"] = \
+            "Discussão.\n\n```\nTS=(a NEAR/2 b)\n```\n"
+        cx = com_fonte(ctx, prox, dado)
         depois = base_derivada(cx, d, prox)
         _, _, texto = gera_base(cx, d, prox)
         g.testa(f"bloco cercado na estratégia de proximidade não entra no derivado [{prox}]",

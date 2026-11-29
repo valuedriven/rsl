@@ -1,11 +1,11 @@
 """Leitura da fonte do procedimento de busca de cada base.
 
-A fonte (`[documentos] procedimento_fonte`) é o que se edita: `procedimento.toml`, de esquema
-fechado declarado na gramática, e os fragmentos de prosa de nome fixo. O procedimento de
+A fonte (`[documentos] procedimento_fonte`) é o que se edita: um arquivo TOML por base, de
+esquema fechado declarado na gramática, com a prosa na tabela `[prosa]`. O procedimento de
 busca é saída de `procedimentos gerar` e não se lê.
 
 A validação reprova a base com PROTOCOLO_ILEGIVEL, nomeando a base, a tabela e o campo, ou o
-fragmento e a linha; as demais bases não são afetadas. A marca PENDENTE reprova antes de
+campo de `[prosa]` e a linha dentro dele; as demais bases não são afetadas. A marca PENDENTE reprova antes de
 tudo, com a lista completa das marcas numa só mensagem. Nenhum valor de base está aqui: o
 que difere de base para base vem da fonte.
 """
@@ -19,18 +19,23 @@ from .erros import ProtocoloInvalido
 _PENDENTE = re.compile(rf"\b{G.PENDENTE}\b")
 
 
-def documento(sigla, pasta):
-    return f"{G.FONTE} de {sigla} ({pasta})"
+def documento(sigla, arquivo):
+    return f"{G.FONTE} de {sigla} ({arquivo})"
 
 
 # ------------------------------------------------------------------- marca PENDENTE
-def pendentes(dado, fragmentos):
-    """Todas as marcas PENDENTE: ["tabela.campo" ou "fragmento:linha"], na ordem do texto."""
+def pendentes(dado):
+    """Todas as marcas PENDENTE: ["tabela.campo"; "prosa.campo:linha" nos campos de
+    `[prosa]`], na ordem do texto."""
     saida = []
 
     def percorre(valor, caminho):
         if isinstance(valor, str):
-            if _PENDENTE.search(valor):
+            if caminho.startswith(f"{G.T_PROSA.chave}."):
+                for n, linha in enumerate(linhas_da_prosa(valor), 1):
+                    if _PENDENTE.search(linha):
+                        saida.append(f"{caminho}:{n}")
+            elif _PENDENTE.search(valor):
                 saida.append(caminho)
         elif isinstance(valor, list):
             for i, x in enumerate(valor):
@@ -40,11 +45,13 @@ def pendentes(dado, fragmentos):
             for k, v in valor.items():
                 percorre(v, f"{caminho}.{k}" if caminho else k)
     percorre(dado, "")
-    for nome in sorted(fragmentos):
-        for n, linha in enumerate(fragmentos[nome].splitlines(), 1):
-            if _PENDENTE.search(linha):
-                saida.append(f"{nome}:{n}")
     return saida
+
+
+def linhas_da_prosa(texto):
+    """As linhas de um campo de `[prosa]`, numeradas a partir de 1 na primeira linha do
+    texto: a quebra que abre a string literal de várias linhas não conta."""
+    return texto.splitlines()
 
 
 # ------------------------------------------------------------------- esquema fechado
@@ -319,26 +326,15 @@ def _valida_consultas_de_sondagem(sondagens, d, por_faceta, prox, doc):
                                             f"({sorted(por_faceta)})", doc)
 
 
-def _valida_fragmentos(fonte_bruta, doc):
-    admitidos = sorted(G.FRAGMENTOS)
-    fragmentos = fonte_bruta.get("fragmentos", {})
-    for nome in fonte_bruta.get("arquivos", sorted(fragmentos)) or []:
-        if nome == "procedimento.toml":
-            continue
-        if nome not in G.FRAGMENTOS:
-            raise ProtocoloInvalido(G.FR_FRAGMENTOS, f"arquivo {nome!r} não é fragmento "
-                                                     f"admitido ({admitidos})", doc)
-    for nome in fragmentos:
-        if nome not in G.FRAGMENTOS:
-            raise ProtocoloInvalido(G.FR_FRAGMENTOS, f"fragmento {nome!r} não é admitido "
-                                                     f"({admitidos})", doc)
-    if G.FRAGMENTO_OBRIGATORIO not in fragmentos:
-        raise ProtocoloInvalido(G.FR_FRAGMENTOS, f"falta o fragmento "
-                                                 f"{G.FRAGMENTO_OBRIGATORIO!r}", doc)
-    for nome, texto in fragmentos.items():
-        quatro = G.FRAGMENTOS[nome][1]
+def _valida_prosa(prosa, doc):
+    """A forma de cada campo de `[prosa]` (o nome e a presença de `como_executar` já vêm do
+    esquema): título de nível 1 a 3, `####` fora de `variantes` e a linha `- Execução:`
+    reprovam, nomeando o campo e a linha dentro dele."""
+    for nome, texto in prosa.items():
+        quatro = G.PROSA[nome][1]
+        onde = f"[{G.T_PROSA.chave}].{nome}"
         cercado = False
-        for n, linha in enumerate(texto.splitlines(), 1):
+        for n, linha in enumerate(linhas_da_prosa(texto), 1):
             if linha.strip().startswith("```"):
                 cercado = not cercado
                 continue
@@ -346,14 +342,22 @@ def _valida_fragmentos(fonte_bruta, doc):
                 continue
             m = re.match(r"^(#{1,6})\s", linha)
             if m and (len(m.group(1)) <= 3 or (len(m.group(1)) == 4 and not quatro)):
-                raise ProtocoloInvalido(G.FR_FRAGMENTOS, f"{nome}:{n}: título "
-                                                         f"{linha.strip()[:60]!r} quebraria o "
-                                                         f"esqueleto", doc)
+                raise ProtocoloInvalido(G.FR_PROSA, f"{onde}, linha {n}: título "
+                                                    f"{linha.strip()[:60]!r} quebraria o "
+                                                    f"esqueleto", doc)
             if linha.strip().startswith(G.LINHA_EXECUCAO):
-                raise ProtocoloInvalido(G.FR_FRAGMENTOS, f"{nome}:{n}: a linha "
-                                                         f"`{G.LINHA_EXECUCAO}` só vem da "
-                                                         f"fonte (`[execucao] forma`)", doc)
-    return fragmentos
+                raise ProtocoloInvalido(G.FR_PROSA, f"{onde}, linha {n}: a linha "
+                                                    f"`{G.LINHA_EXECUCAO}` só vem da fonte "
+                                                    f"(`[execucao] forma`)", doc)
+    return prosa
+
+
+def _valida_pasta_antiga(bruta, doc):
+    """A pasta com o nome da sigla ao lado do arquivo: a fonte antiga, deixada para trás."""
+    if bruta.get("pasta_antiga"):
+        raise ProtocoloInvalido(G.FR_PASTA_ANTIGA, f"pasta {bruta['pasta_antiga']} ao lado do "
+                                                   f"arquivo da fonte: a fonte é uma só — "
+                                                   f"retirar a pasta", doc)
 
 
 def _plural(cobertura, idiomas_base, doc):
@@ -390,28 +394,28 @@ def le_fonte(ctx, d, sigla, sem_pendente=True):
     if b is None:
         raise ProtocoloInvalido(G.T_BASES, f"base {sigla!r} não consta da tabela "
                                            f"({[x['sigla'] for x in d['bases']]})")
-    pasta = ctx.config.fonte(sigla)
-    doc = documento(sigla, pasta)
-    bruta = ctx.fonte_bruta(sigla, pasta)
+    arquivo = ctx.config.fonte(sigla)
+    doc = documento(sigla, arquivo)
+    bruta = ctx.fonte_bruta(sigla, arquivo)
     if bruta is None:
         raise ProtocoloInvalido(G.T_RAIZ, f"{b['id']} {sigla!r}: fonte inexistente — "
-                                          f"procurado {pasta}/procedimento.toml "
+                                          f"procurado {arquivo} "
                                           f"(`documentos.procedimento_fonte` do "
                                           f"{ctx.config.nome})", doc)
+    _valida_pasta_antiga(bruta, doc)
     dado = bruta["toml"]
     if isinstance(dado, str):
         try:
             dado = tomllib.loads(dado)
         except tomllib.TOMLDecodeError as e:
-            raise ProtocoloInvalido(G.T_RAIZ, f"procedimento.toml não é TOML válido: {e}",
+            raise ProtocoloInvalido(G.T_RAIZ, f"{arquivo} não é TOML válido: {e}",
                                     doc) from None
-    fragmentos = dict(bruta.get("fragmentos", {}))
-    marcas = pendentes(dado, fragmentos)
+    marcas = pendentes(dado)
     if marcas and sem_pendente:
         raise ProtocoloInvalido(G.T_RAIZ, f"{len(marcas)} marca(s) {G.PENDENTE} — "
                                           f"{', '.join(marcas)}", doc)
     valida_esquema(dado, doc)
-    fragmentos = _valida_fragmentos(bruta, doc)
+    prosa = _valida_prosa(dado[G.T_PROSA.chave], doc)
     bd = b["id"]
 
     # Facetas, idiomas e expressões do protocolo: a fonte não declara o que não existe.
@@ -558,8 +562,8 @@ def le_fonte(ctx, d, sigla, sem_pendente=True):
             raise ProtocoloInvalido(G.T_SEMENTES_F, f"semente {s['id']!r} não tem {sigla!r} em "
                                                     f"`bases` no arquivo de sementes", doc)
 
-    return {"sigla": sigla, "bd": bd, "nome": b["nome"], "pasta": pasta, "doc": doc,
-            "dado": dado, "fragmentos": fragmentos, "sondagens": sondagens,
+    return {"sigla": sigla, "bd": bd, "nome": b["nome"], "arquivo": arquivo, "doc": doc,
+            "dado": dado, "prosa": prosa, "sondagens": sondagens,
             "plural": plural, "teto": teto, "idiomas_base": idiomas_base,
             "proximidade": prox, "composicao": por_faceta, "extras": extras,
             "doi": modelo_doi, "pendentes": marcas}

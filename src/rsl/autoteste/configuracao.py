@@ -192,11 +192,19 @@ def casos(ctx, g):
     g.testa("sem a recusa da chave retirada, `[saidas] sensibilidade` não nomearia "
             "`[analise] sensibilidade` (o caso falharia)",
             "`[analise] sensibilidade`" not in " ".join(msgs), f"{cod.name} {msgs[:1]}")
-    g.testa("`[analise] sensibilidade` resolve analise/sensibilidade_<base>.csv",
+    g.testa("`[analise] sensibilidade` resolve analise/sensibilidade_<base>.toml",
             C.relativo(cfg.analise("sensibilidade", base=sigla))
             == f"{cfg.valor('analise.pasta')}/"
                f"{cfg.valor('analise.sensibilidade').format(base=sigla.lower())}",
             C.relativo(cfg.analise("sensibilidade", base=sigla)))
+    g.testa("as saídas da sensibilidade resolvem em `[saidas] pasta`",
+            C.relativo(cfg.saida("leitura_sensibilidade", base=sigla))
+            == f"{cfg.valor('saidas.pasta')}/"
+               f"{cfg.valor('saidas.leitura_sensibilidade').format(base=sigla.lower())}"
+            and C.relativo(cfg.saida("perda", base=sigla))
+            == f"{cfg.valor('saidas.pasta')}/"
+               f"{cfg.valor('saidas.perda').format(base=sigla.lower())}",
+            C.relativo(cfg.saida("perda", base=sigla)))
     testa("chave retirada `[dados] evidencia`, dizendo onde fica cada evidência",
           valida(cfg.com("dados.evidencia", "data/evidencia")),
           ("`dados.evidencia`", "resultado técnico",

@@ -128,16 +128,24 @@ fidelidade = "fidelidade_{base}_{expressao}.csv"
 anatomia = "anatomia_{base}.csv"
 anatomia_consultas = "anatomia_consultas_{base}.csv"
 candidatos = "candidatos_{base}.csv"
+# Visão de leitura da amostra da sonda de sensibilidade, por base (Markdown): título, ano,
+# DOI, palavras-chave, resumo e semelhança com as sementes, na ordem de leitura. Regenerável,
+# com o resumo fora do arquivo versionado.
+leitura_sensibilidade = "leitura_sensibilidade_{base}.md"
+# Perda completa da sonda para a executada, por base (CSV): todos os registros da perda, com
+# chave, ano, título e DOI, na ordem do título. Regenerável.
+perda = "perda_{base}.csv"
 
 [analise]
 # Juízo do pesquisador sobre os resultados, versionado: `pasta` não pode ficar dentro de
 # `[dados] temporarios` nem constar do .gitignore, ou a configuração reprova.
 pasta = "analise"
-# Amostra da sonda de sensibilidade, por base (CSV): a parte calculada (chave, ano, título,
-# DOI, marca de amostra) é gravada por `conferencia sensibilidade`, que preserva a
-# classificação já feita; a coluna `elegivel` é preenchida pelo pesquisador e lida por
-# `conferencia simular`.
-sensibilidade = "sensibilidade_{base}.csv"
+# Amostra da sonda de sensibilidade, por base (TOML): uma tabela `[[amostra]]` por registro
+# da amostra, com `chave`, `elegivel` e `nota` (do pesquisador) e título, ano e DOI
+# (calculados). A parte calculada é gravada por `conferencia sensibilidade`, que preserva a
+# classificação já feita e guarda em `[[fora_da_amostra]]` a de chave que deixou a amostra
+# sem deixar a perda; `elegivel` aceita vazio, `sim` ou `não` e é lido por `conferencia simular`.
+sensibilidade = "sensibilidade_{base}.toml"
 
 [documentos]
 # Documentos do projeto, com caminho relativo à raiz. Nenhum subcomando os localiza por
@@ -147,16 +155,17 @@ plano = "docs/plano.md"
 # Informações gerais do protocolo; a estratégia de pesquisa é o protocolo da chave
 # `protocolo`, na raiz deste arquivo.
 informacoes_gerais = "docs/informacoes_gerais.md"
-# Guia de procedimentos: a fonte do catálogo de apoio, lido por `catalogo gerar`.
+# Guia de procedimentos: a fonte do catálogo de apoio, cujo bloco gerado fica no fim do
+# próprio guia; lido por `catalogo gerar`.
 guia = "docs/procedimentos.md"
 # Procedimento de busca de cada base, localizado pela sigla da tabela "Bases de dados" do
 # protocolo; tem de conter {sigla}. Caminho relativo à raiz do projeto. É SAÍDA de
 # `python3 -m rsl procedimentos gerar <sigla> --gravar`: não se edita.
 procedimento = "docs/procedimentos_busca_{sigla}.md"
-# Fonte do procedimento de busca de cada base: pasta com `procedimento.toml` e os
-# fragmentos de prosa; tem de conter {sigla}. É o que se edita. Esquema em
+# Fonte do procedimento de busca de cada base: um arquivo TOML, com a prosa na tabela
+# `[prosa]`; tem de conter {sigla}. É o que se edita. Esquema em
 # `python3 -m rsl documentos gramatica`.
-procedimento_fonte = "docs/procedimentos/{sigla}"
+procedimento_fonte = "docs/procedimentos/{sigla}.toml"
 # Arquivo do conjunto-semente (TOML, uma tabela [[sementes]] por estudo, com o controle e o
 # juízo do pesquisador: DOI, referência curta, bases, alinhamento das facetas, verificação e
 # nota), editado pelo pesquisador. Os dados bibliográficos, o resumo e as palavras-chave

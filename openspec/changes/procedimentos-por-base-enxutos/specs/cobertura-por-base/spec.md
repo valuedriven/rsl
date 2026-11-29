@@ -27,7 +27,7 @@ campo ou a linha e a referência, nestes casos:
   as demais bases não são afetadas
 
 #### Scenario: Citação em prosa
-- **WHEN** `notas_execucao.md` da Scopus diz "medido, ver `data/consulta_bases.json`"
+- **WHEN** `[prosa] notas_execucao` da Scopus diz "medido, ver `data/consulta_bases.json`"
 - **THEN** `dados conferir` reprova a Scopus pela falta do identificador, e as demais bases
   não são afetadas
 

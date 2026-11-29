@@ -488,8 +488,8 @@ def _facetas_da_expressao(comp, ident):
     return " AND ".join(partes)
 
 
-def _fragmento(fonte, nome):
-    texto = fonte["fragmentos"].get(nome, "").strip("\n")
+def _prosa(fonte, nome):
+    texto = fonte["prosa"].get(nome, "").strip("\n")
     return [texto, ""] if texto else []
 
 
@@ -502,41 +502,83 @@ def _resultado(sondagens, bd, sd):
                  and r.get("sondagem") == sd), None)
 
 
-def roteiro(fonte, comp, resultados=None):
-    """Linhas da subseção de sondagens, na ordem de `depende_de` e do id. O texto de cada
-    consulta vem da composição: o literal, ou a consulta da expressão referida, com a origem
-    e o número de caracteres na linha que precede o bloco."""
-    sondagens = fonte["sondagens"]
-    if not sondagens:
-        return []
+def _situacoes(fonte):
     situacao = {s["elemento"]: s["situacao"] for s in fonte["dado"]["sintaxe"]}
     situacao.update({r["texto"]: r["situacao"]
                      for r in fonte["dado"].get("regras_de_montagem", [])})
-    L = [G.ESQUELETO["s1_sondagens"], "", G.TEXTO_FIXO["s1_seguranca"], ""]
-    for sd in ordem_das_sondagens(sondagens):
-        s = sondagens[sd]
-        L += [f"#### {sd} — {s['objetivo']}", ""]
-        L.append("**Elementos verificados:** " + "; ".join(
-            f"{e} ({G.SITUACAO_TEXTO[situacao[e]].strip('*')})" for e in s["elementos"]) + ".")
-        if s.get("depende_de"):
-            L.append(f"**Depende de:** {', '.join(s['depende_de'])}.")
-        L += ["", "**Pré-requisitos.**", ""] + [f"- {x}" for x in s["pre_requisitos"]] + [""]
-        for k, (c, r) in enumerate(zip(s["consultas"], comp.sondagens[sd]), 1):
-            origem = f" Texto de {r['origem']}." if r["origem"] else ""
-            muda = f" Muda em relação ao controle: {c['muda']}." if c.get("muda") else ""
-            L += [f"**Consulta {k} — {c['papel']}**, em {c['onde']}.{origem}{muda}", "",
-                  "```", r["texto"], "```", ""]
-        L += ["**Passos.**", ""] + [f"{k}. {x}" for k, x in enumerate(s["passos"], 1)] + [""]
-        L += ["**Observar.**", ""] + [f"- {x}" for x in s["observar"]] + [""]
-        L += _tabela(("#", "Resultado", "Conclusão", "Estado"),
-                     [(str(k), l["resultado"], l["conclusao"],
-                       G.SITUACAO_TEXTO[l["estado"]].strip("*"))
-                      for k, l in enumerate(s["leituras"], 1)], centro=(0,)) + [""]
-        feitos = _resultado(resultados, fonte["bd"], sd)
-        if feitos:
-            L += ["**Resultados registrados.**", ""] + [
-                f"- ({fonte['bd']}/{feitos.get('id')}) {feitos.get('data_hora')}: leitura "
-                f"{feitos.get('leitura')}"] + [""]
+    return situacao
+
+
+def roteiro_da_sondagem(fonte, comp, sd, resultados=None, com_resultado=False):
+    """Linhas do roteiro completo de uma sondagem, `#### SDn — <objetivo>`. A dependência de
+    sondagem com resultado registrado vem marcada "(registrada)". O texto de cada consulta
+    vem da composição: o literal, ou a consulta da expressão referida, com a origem e o
+    número de caracteres na linha que precede o bloco. `com_resultado` acrescenta o
+    resultado registrado vigente (só no roteiro impresso por `--sondagem`)."""
+    s = fonte["sondagens"][sd]
+    situacao = _situacoes(fonte)
+    L = [f"#### {sd} — {s['objetivo']}", ""]
+    L.append("**Elementos verificados:** " + "; ".join(
+        f"{e} ({G.SITUACAO_TEXTO[situacao[e]].strip('*')})" for e in s["elementos"]) + ".")
+    if s.get("depende_de"):
+        L.append("**Depende de:** " + ", ".join(
+            f"{x} (registrada)" if _resultado(resultados, fonte["bd"], x) else x
+            for x in s["depende_de"]) + ".")
+    L += ["", "**Pré-requisitos.**", ""] + [f"- {x}" for x in s["pre_requisitos"]] + [""]
+    for k, (c, r) in enumerate(zip(s["consultas"], comp.sondagens[sd]), 1):
+        origem = f" Texto de {r['origem']}." if r["origem"] else ""
+        muda = f" Muda em relação ao controle: {c['muda']}." if c.get("muda") else ""
+        L += [f"**Consulta {k} — {c['papel']}**, em {c['onde']}.{origem}{muda}", "",
+              "```", r["texto"], "```", ""]
+    L += ["**Passos.**", ""] + [f"{k}. {x}" for k, x in enumerate(s["passos"], 1)] + [""]
+    L += ["**Observar.**", ""] + [f"- {x}" for x in s["observar"]] + [""]
+    L += _tabela(("#", "Resultado", "Conclusão", "Estado"),
+                 [(str(k), l["resultado"], l["conclusao"],
+                   G.SITUACAO_TEXTO[l["estado"]].strip("*"))
+                  for k, l in enumerate(s["leituras"], 1)], centro=(0,)) + [""]
+    feitos = _resultado(resultados, fonte["bd"], sd) if com_resultado else None
+    if feitos:
+        L += ["**Resultados registrados.**", ""] + [
+            f"- ({fonte['bd']}/{feitos.get('id')}) {feitos.get('data_hora')}: leitura "
+            f"{feitos.get('leitura')}"] + [""]
+    return L
+
+
+def _linha_registrada(fonte, sd, feitos):
+    """(sondagem, objetivo, leitura, conclusão, estado, citação) de uma sondagem com
+    resultado registrado. Leitura fora das declaradas não se lê aqui: `dados conferir` a
+    reprova, e a linha a mostra sem conclusão."""
+    s = fonte["sondagens"][sd]
+    k = feitos.get("leitura")
+    leitura = s["leituras"][k - 1] if isinstance(k, int) and not isinstance(k, bool) \
+        and 1 <= k <= len(s["leituras"]) else None
+    return (sd, s["objetivo"], str(k),
+            leitura["conclusao"] if leitura else "—",
+            G.SITUACAO_TEXTO[leitura["estado"]].strip("*") if leitura else "—",
+            f"({fonte['bd']}/{feitos.get('id')})")
+
+
+def roteiro(fonte, comp, resultados=None):
+    """Linhas das subseções de sondagens da §1, na ordem de `depende_de` e do id: o roteiro
+    completo só das sondagens sem resultado registrado vigente; a tabela das registradas,
+    uma linha por sondagem."""
+    sondagens = fonte["sondagens"]
+    if not sondagens:
+        return []
+    ordem = ordem_das_sondagens(sondagens)
+    feitas = {sd: _resultado(resultados, fonte["bd"], sd) for sd in ordem}
+    a_executar = [sd for sd in ordem if not feitas[sd]]
+    registradas = [sd for sd in ordem if feitas[sd]]
+    L = []
+    if a_executar:
+        L += [G.ESQUELETO["s1_sondagens"], "", G.TEXTO_FIXO["s1_seguranca"], ""]
+        for sd in a_executar:
+            L += roteiro_da_sondagem(fonte, comp, sd, resultados)
+    if registradas:
+        L += [G.ESQUELETO["s1_registradas"], "",
+              G.TEXTO_FIXO["s1_registradas"].format(sigla=fonte["sigla"]), ""]
+        L += _tabela(G.ESQUELETO["s1_registradas_colunas"],
+                     [_linha_registrada(fonte, sd, feitas[sd]) for sd in registradas]) + [""]
     return L
 
 
@@ -545,14 +587,14 @@ def texto_procedimento(ctx, d, fonte, comp, resultados=None):
     E, T, dado = G.ESQUELETO, G.TEXTO_FIXO, fonte["dado"]
     sigla, executada, sonda = fonte["sigla"], d["executada"], d["sonda"]
     L = [E["titulo"].format(nome=fonte["nome"]), "",
-         T["aviso"].format(sigla=sigla, fonte=fonte["pasta"]), ""]
+         T["aviso"].format(sigla=sigla, fonte=fonte["arquivo"]), ""]
 
     # §1
     L += [E["s1"], ""]
     L += _tabela(E["s1_colunas"], [(s["elemento"], s["categoria"], _situacao(s),
                                     s.get("fonte") or "—", _sondagem_celula(s))
                                    for s in dado["sintaxe"]]) + [""]
-    L += _fragmento(fonte, "notas_sintaxe.md")
+    L += _prosa(fonte, "notas_sintaxe")
     L += roteiro(fonte, comp, resultados)
     L += [E["separador"], ""]
 
@@ -566,7 +608,7 @@ def texto_procedimento(ctx, d, fonte, comp, resultados=None):
     # §3
     mapa = " · ".join(f"**{f['id']}**{_cor(fonte, f['id'])}" for f in d["facetas"])
     L += [E["s3"], "", T["s3_intro"].format(mapa=mapa), "", E["s3_declaracao"], "",
-          T["s3_declaracao"].format(fonte=f"{fonte['pasta']}/procedimento.toml"), ""]
+          T["s3_declaracao"].format(fonte=fonte["arquivo"]), ""]
     cob = dado["cobertura"]
     plural = cob["plural"] if isinstance(cob["plural"], str) else \
         "; ".join(f"{i}: {v}" for i, v in cob["plural"].items())
@@ -622,14 +664,14 @@ def texto_procedimento(ctx, d, fonte, comp, resultados=None):
         L.append(T["sensibilidade"].format(sonda=sonda, executada=executada))
     L.append(T["retorno_zero"].format(sonda=sonda, executada=executada))
     L.append("")
-    L += _fragmento(fonte, "notas_execucao.md")
+    L += _prosa(fonte, "notas_execucao")
     if dado.get("regras_de_montagem"):
         L += [E["s4_montagem"], ""]
         L += _tabela(("Regra", "Situação", "Sondagem"),
                      [(r["texto"], _situacao(r), _sondagem_celula(r))
                       for r in dado["regras_de_montagem"]]) + [""]
-    if fonte["fragmentos"].get("estrategia_de_proximidade.md"):
-        L += [E["s4_proximidade"], ""] + _fragmento(fonte, "estrategia_de_proximidade.md")
+    if fonte["prosa"].get("estrategia_de_proximidade"):
+        L += [E["s4_proximidade"], ""] + _prosa(fonte, "estrategia_de_proximidade")
     titulos = {e["id"]: e["titulo"] for e in dado["execucao"]["expressoes"]}
     for ident in sorted(comp.expressoes, key=lambda x: int(x[2:])):
         e = comp.expressoes[ident]
@@ -641,9 +683,9 @@ def texto_procedimento(ctx, d, fonte, comp, resultados=None):
             if not unica:
                 L += [f"**Consulta {c['id']} — {c['rotulo']}**", ""]
             L += ["```", c["texto"], "```", ""]
-    L += [E["s4_como"], ""] + _fragmento(fonte, "como_executar.md")
-    if fonte["fragmentos"].get("variantes.md"):
-        L += [E["s4_variantes"], ""] + _fragmento(fonte, "variantes.md")
+    L += [E["s4_como"], ""] + _prosa(fonte, "como_executar")
+    if fonte["prosa"].get("variantes"):
+        L += [E["s4_variantes"], ""] + _prosa(fonte, "variantes")
     L += [E["separador"], ""]
 
     # §5
@@ -654,7 +696,7 @@ def texto_procedimento(ctx, d, fonte, comp, resultados=None):
                    obs.get(s["id"], "—")) for s in d["sementes"] if sigla in s["bases"]],
                  centro=(0,)) + [""]
     L += [T["s5_procedimento"].format(executada=executada), "", T["s5_limiar"], ""]
-    L += _fragmento(fonte, "notas_sementes.md")
+    L += _prosa(fonte, "notas_sementes")
     L += [E["separador"], ""]
 
     # §6
@@ -830,11 +872,30 @@ def gera(ctx, siglas=None, gravar=False, saida=print):
     return codigo
 
 
+def imprime_sondagem(ctx, sigla, sd, saida=print):
+    """O roteiro completo da sondagem `sd` da base, com o resultado vigente; nada se grava.
+    Sondagem inexistente na fonte da base sai com USO."""
+    d = ctx.protocolo()
+    b = next(x for x in d["bases"] if x["sigla"] == sigla)
+    fonte, comp = composicao_da_base(ctx, d, sigla)
+    if sd not in fonte["sondagens"]:
+        raise Uso(f"sondagem {sd!r} não existe na fonte de {b['id']} {sigla!r} "
+                  f"({sorted(fonte['sondagens'], key=lambda x: int(x[2:]))})")
+    resultados = sondagens_registradas(ctx)
+    for linha in roteiro_da_sondagem(fonte, comp, sd, resultados, com_resultado=True):
+        saida(linha)
+    return Saida.OK
+
+
 def cmd_gerar(ctx, a):
     d = ctx.protocolo()
     todas = [b["sigla"] for b in d["bases"]]
     if a.sigla and a.sigla not in todas:
         raise Uso(f"base {a.sigla!r} não consta da tabela de bases do protocolo ({todas})")
+    if getattr(a, "sondagem", None):
+        if not a.sigla or a.gravar:
+            raise Uso("`--sondagem` exige SIGLA e não se combina com `--gravar`")
+        return imprime_sondagem(ctx, a.sigla, a.sondagem)
     return gera(ctx, [a.sigla] if a.sigla else None, gravar=a.gravar)
 
 
@@ -844,7 +905,7 @@ def _toml_texto(v):
 
 
 def texto_inicio(d, sigla):
-    """O texto de `procedimento.toml` de uma base nova, pelo modelo da gramática."""
+    """O texto da fonte de uma base nova, pelo modelo da gramática."""
     b = next(x for x in d["bases"] if x["sigla"] == sigla)
     P = _toml_texto(G.PENDENTE)
     sintaxe = "\n".join(
@@ -876,22 +937,13 @@ def inicia(ctx, sigla, saida=print):
     if sigla not in todas:
         raise Uso(f"base {sigla!r} não consta da tabela de bases do protocolo ({todas}): base "
                   f"nova é decisão de escopo e precisa primeiro ser registrada no protocolo")
-    pasta = RAIZ / ctx.config.fonte(sigla)
-    if pasta.exists():
+    arquivo = RAIZ / ctx.config.fonte(sigla)
+    if arquivo.exists():
         raise Uso(f"a fonte {ctx.config.fonte(sigla)} já existe; nada foi gravado")
-    texto = texto_inicio(d, sigla)
-    temporaria = pasta.parent / f".tmp_{sigla}"
-    os.makedirs(temporaria, exist_ok=False)
-    try:
-        (temporaria / "procedimento.toml").write_text(texto, encoding="utf-8")
-        (temporaria / G.FRAGMENTO_OBRIGATORIO).write_text(G.PENDENTE + "\n", encoding="utf-8")
-        os.rename(temporaria, pasta)
-    except BaseException:
-        import shutil                                               # noqa: PLC0415
-        shutil.rmtree(temporaria, ignore_errors=True)
-        raise
-    saida(f"Criada a fonte {ctx.config.fonte(sigla)}: procedimento.toml e "
-          f"{G.FRAGMENTO_OBRIGATORIO}. Os campos {G.PENDENTE} são a lista de trabalho; a base "
+    os.makedirs(arquivo.parent, exist_ok=True)
+    grava_atomico(arquivo, texto_inicio(d, sigla))
+    saida(f"Criada a fonte {ctx.config.fonte(sigla)}, com `[{G.T_PROSA.chave}] "
+          f"{G.PROSA_OBRIGATORIA}`. Os campos {G.PENDENTE} são a lista de trabalho; a base "
           f"fica reprovada até não restar nenhum (`python3 -m rsl documentos conferir`).")
     return Saida.OK
 

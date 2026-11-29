@@ -31,7 +31,8 @@ ESQUEMA = {
               "consulta_terminologica", "flexoes", "execucoes", "zotero", "metadados",
               "restauracao", "temporarios"),
     "saidas": ("pasta", "registros", "contagens", "ordem_triagem", "fidelidade",
-               "anatomia", "anatomia_consultas", "candidatos"),
+               "anatomia", "anatomia_consultas", "candidatos", "leitura_sensibilidade",
+               "perda"),
     "analise": ("pasta", "sensibilidade"),
     "documentos": ("plano", "informacoes_gerais", "guia", "procedimento", "procedimento_fonte",
                    "sementes"),
@@ -73,7 +74,7 @@ RETIRADAS = {
                        "registrado (`[dados] sondagens`), sem arquivo de evidência versionado; a "
                        "exportação usada numa sondagem fica em `[dados] temporarios`" + _RETIRAR,
     "saidas.sensibilidade": "o arquivo de sensibilidade carrega a classificação do "
-                            "pesquisador (coluna `elegivel`) e é versionado: a chave passou "
+                            "pesquisador (campo `elegivel`) e é versionado: a chave passou "
                             "a `[analise] sensibilidade`; movê-la para `[analise]`, mantendo "
                             "o valor",
     "saidas.aderencia": "a planilha de aderência foi retirada: a indexação declarada é o "
@@ -97,7 +98,9 @@ MARCADORES = {"documentos.procedimento": "{sigla}",
               "analise.sensibilidade": "{base}",
               "saidas.anatomia": "{base}",
               "saidas.anatomia_consultas": "{base}",
-              "saidas.candidatos": "{base}"}
+              "saidas.candidatos": "{base}",
+              "saidas.leitura_sensibilidade": "{base}",
+              "saidas.perda": "{base}"}
 
 
 def caminho_padrao():
@@ -314,8 +317,8 @@ class Configuracao:
             MARCADORES["documentos.procedimento"], sigla)
 
     def fonte(self, sigla):
-        """Pasta da fonte do procedimento de busca de uma base, relativa à raiz, pelo padrão
-        `[documentos] procedimento_fonte`."""
+        """Arquivo da fonte do procedimento de busca de uma base, relativo à raiz, pelo
+        padrão `[documentos] procedimento_fonte`."""
         return self.valor("documentos.procedimento_fonte").replace(
             MARCADORES["documentos.procedimento_fonte"], sigla)
 

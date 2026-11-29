@@ -22,7 +22,7 @@ from . import Busca
 from .aderencia import wilson
 from .derivacao import carrega_facetas, facetas_atingidas, padrao, segmentos_do
 from .registro import carrega_consultas, chave_dedup
-from .sensibilidade import registros_da_expressao
+from .sensibilidade import le_arquivo_sensibilidade, registros_da_expressao
 
 SIM = ("sim", "s", "1", "true")
 NAO = ("não", "nao", "n", "0", "false")
@@ -40,24 +40,22 @@ def elegivel(linha):
 
 
 def le_amostra(b, sigla):
-    """Linhas da amostra (coluna `amostra = sim`), todas classificadas; DADOS se faltar."""
+    """Entradas de `[[amostra]]` do TOML, todas classificadas; DADOS se faltar."""
     rel = b.config.analise("sensibilidade", base=sigla)
     if not rel.exists():
         raise DadosInvalidos(f"{relativo(rel)} não existe (`[analise] sensibilidade`): rode "
                              f"`python3 -m rsl conferencia sensibilidade {sigla}` e "
                              f"classifique a amostra nele")
-    with rel.open(encoding="utf-8-sig", newline="") as fh:
-        linhas = list(csv.DictReader(fh, delimiter=";"))
-    amostra = [x for x in linhas if (x.get("amostra") or "").strip().lower() == "sim"]
+    amostra = le_arquivo_sensibilidade(rel)["amostra"]
     if not amostra:
-        raise DadosInvalidos(f"{relativo(rel)}: nenhuma linha com `amostra = sim`; não há "
+        raise DadosInvalidos(f"{relativo(rel)}: nenhuma tabela `[[amostra]]`; não há "
                              f"amostra a analisar")
     faltam = [x for x in amostra if not (x.get("elegivel") or "").strip()]
     if faltam:
         raise DadosInvalidos(
-            f"{relativo(rel)}: {len(amostra) - len(faltam)} de {len(amostra)} linhas da "
-            f"amostra classificadas — a análise exige a amostra inteira. Classifique a "
-            f"coluna `elegivel` (primeira pendente: {faltam[0].get('chave')!r})")
+            f"{relativo(rel)}: {len(amostra) - len(faltam)} de {len(amostra)} entradas da "
+            f"amostra classificadas — a análise exige a amostra inteira. Preencha "
+            f"`elegivel` com `sim` ou `não` (primeira pendente: {faltam[0].get('chave')!r})")
     return amostra
 
 

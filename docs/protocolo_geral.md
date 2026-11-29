@@ -78,7 +78,7 @@ A estrutura da questão foi adaptada do protocolo PICo e acrescida do desfecho o
 
 | ID | Expressão de busca | Função protocolar |
 | :-- | :-- | :-- |
-| EB1 | STR1 AND STR2 AND STR3 AND STR4 | Calibração e precisão (N1). |
+| EB1 | STR1 AND STR2 AND STR3 AND STR4 | Calibração e caracterização da interseção (N1). |
 | EB2 | STR1 AND STR2 AND STR3 | Análise de sensibilidade; Teste de fidelidade da derivação local (N2). |
 | EB3 | STR1 AND STR2 AND STR4 | Análise de sensibilidade; Teste de fidelidade da derivação local (N2). |
 | EB4 | STR1 AND STR2 AND (STR3 OR STR4) | Busca definitiva para definição do corpus (N3). |
@@ -98,7 +98,7 @@ A estrutura da questão foi adaptada do protocolo PICo e acrescida do desfecho o
 | CE1 | Intervalo temporal | Incluir | Documentos publicados a partir de 1º de janeiro de 2017 — isto é, após o ano 2016 — até a data de execução da busca em cada base, com o ano de 2026 parcialmente coberto conforme a data de consulta e a atualização de cada fonte. |  | Decisão de projeto, por restrição de prazo e de equipe, que fixa o início pela capacidade de triagem no prazo disponível. Não é marco técnico-conceitual: o marco anterior, 2012, apoiava-se na difusão da noção de knowledge graph e na maturidade dos padrões da Web Semântica, razão que sai do protocolo com a faceta de instanciação. O teto não é o ano de 2026 fechado, e sim a data de execução: publicação posterior à consulta fica fora, e o ano em curso entra parcialmente. |
 | CE2 | Intervalo temporal| Excluir | Documentos publicados antes do ano 2017 ou após a data de execução da busca na base. |  | Decisão de projeto, e não por mérito. A perda é declarada como limitação no relatório: os documentos de 2012 a 2016 — e as obras seminais anteriores, incluindo as especificações fundadoras de metadados educacionais — são recuperados exclusivamente por backward search sobre os estudos incluídos e utilizados como fundamentação teórica, sem integrar o cômputo do portfólio. |
 | CE3 | Idioma | Incluir | Documentos publicados nos idiomas português, inglês e espanhol. |  | idiomas de domínio da equipe de revisão, que cobrem a produção internacional dominante do campo e a produção nacional e ibero-americana em Ciência da Informação e em Informática na Educação, dispensando tradução automática e o risco de erro interpretativo dela decorrente. |
-| CE4 | Tipo documental | Incluir | Artigos de periódicos revisados por pares; trabalhos completos em anais de eventos; teses e dissertações; capítulos de livro; relatórios técnicos e especificações de ontologias e vocabulários. Itens obtidos de literatura cinzenta serão contados no conjunto suplementar. |  | A literatura sobre artefatos de representação circula de modo relevante em anais de eventos (FOIS, ESWC, ISKO, AIED) e em especificações técnicas, de sorte que a restrição a periódicos produziria viés de disseminação. |
+| CE4 | Tipo documental | Incluir | Artigos de periódicos revisados por pares; trabalhos completos em anais de eventos; teses e dissertações; capítulos de livro; relatórios técnicos e especificações de ontologias e vocabulários que constituam fontes primárias de descrição ou formalização do artefato e atendam aos demais critérios. | | A condição de literatura cinzenta não exclui, por si só, uma fonte primária elegível. Outras publicações de literatura cinzenta serão tratadas como material suplementar. |
 | CE5 | Tipo documental | Excluir | Revisões sistemáticas e de escopo. |  | Decisão de projeto: revisões anteriores são elegíveis como fonte de backward search, não como evidência primária. São contadas no conjunto suplementar, com contagem própria, e não integram o portfólio de evidência primária. |
 | CE6 | Adequação temática | Incluir | Estudos que propõem, especificam, aplicam ou avaliam artefatos de representação e organização do conhecimento destinados a estruturar conceitos, relações ou propriedades relativos às práticas do processo de ensino-aprendizagem e/ou aos fatores situacionais associados à sua aplicação no domínio educacional. |  | Regra única de inclusão, convertida da questão geral de revisão (dimensão I do PICo). Sem prática nem fator situacional, o estudo não responde a QER2 nem a QER3; a disjunção é decisão de projeto — é da comparação entre soluções parciais que se enunciam as lacunas de integração. Como formalização pode ser entendido um modelo conceitual ou ontologia que descreve práticas e/ou fatores.|
 | CE7 | Domínio de aplicação | Incluir | Artefatos propostos para, aplicados a ou avaliados no domínio educacional, em qualquer nível ou modalidade de ensino — educação básica, superior, profissional e tecnológica, educação a distância e aprendizagem em ambientes digitais. |  | As lacunas a serem enunciadas ao final endereçam esse domínio e precisam ser constatadas por comparação entre as soluções nele existentes, e não inferidas por ausência. |
@@ -111,9 +111,9 @@ A estrutura da questão foi adaptada do protocolo PICo e acrescida do desfecho o
 
 | ID Base |  Sigla | Nome da base  |  Justificativa |
 | :---- | :----- |  :---- | :---- |
-| BD1 | wos | Web of Science (Core Collection) | Cobertura multidisciplinar consolidada e indexação de citações, que viabiliza o backward search e a análise bibliométrica. 
-| BD2 | scopus | Scopus | Maior cobertura de anais de computação e engenharia (LNCS/LNAI, IEEE, ACM), absorvendo as fontes de Web Semântica e Engenharia de Ontologias não consultadas isoladamente.
-| BD3 | eric |ERIC | Base de referência do domínio educacional, com vocabulário controlado próprio (ERIC Thesaurus), tomado como referência documental dos descritores do domínio educacional nos termos da regra única de validação terminológica da seção Controle terminológico. 
+| BD1 | wos | Web of Science (Core Collection) | Cobertura multidisciplinar consolidada e indexação de citações, que viabiliza o backward search e a análise bibliométrica. |
+| BD2 | scopus | Scopus | Maior cobertura de anais de computação e engenharia (LNCS/LNAI, IEEE, ACM), absorvendo as fontes de Web Semântica e Engenharia de Ontologias não consultadas isoladamente. |
+| BD3 | eric |ERIC | Base de referência do domínio educacional, com vocabulário controlado próprio (ERIC Thesaurus), tomado como referência documental dos descritores do domínio educacional nos termos da regra única de validação terminológica da seção Controle terminológico. |
 | BD4 | brapci |BRAPCI | Produção nacional em Ciência da Informação, pouco indexada nas bases internacionais; assegura a literatura em português sobre organização do conhecimento. |
 
 Ordem de execução: Web of Science, Scopus, ERIC e BRAPCI, nesta sequência. Via de acesso: Web of Science (Core Collection) e Scopus pelo Portal de Periódicos da CAPES, com autenticação federada CAFe pelo vínculo do ReT com a UFMG (doutorado) ou, alternativamente, com a PUC Minas (docência); ERIC e BRAPCI de acesso livre, sem credencial.
@@ -123,112 +123,55 @@ Ordem de execução: Web of Science, Scopus, ERIC e BRAPCI, nesta sequência. Vi
 Não se aplica como fonte autônoma de inclusão. Especificação técnica publicada fora de periódico e de anais pode não estar indexada em nenhuma das quatro bases e só chega ao portfólio se um estudo incluído a citar: a ausência de busca direta nos repositórios dessas especificações é LIMITAÇÃO METODOLÓGICA declarada no relato, e o backward search de uma geração é mitigação parcial.
 
 #### Acervos pessoais
-
-Não se aplica como fonte autônoma de inclusão. Os itens de acervo pessoal — biblioteca Zotero do grupo de pesquisa e referências citadas no projeto — são empregados na composição do conjunto-semente do teste de aderência (Módulo 3, Etapa 2, teste de aderência das expressões de busca), cuja função é aferir o recall das expressões de busca, e não ampliar o portfólio.
+Não se aplica como fonte autônoma de inclusão. Os itens de acervo pessoal — biblioteca Zotero do grupo de pesquisa e referências citadas no projeto — são empregados na composição do conjunto-semente do teste de aderência (Módulo 3, Etapa 2, teste de aderência das expressões de busca), cuja função é estimar a taxa observada de recuperação das expressões de busca, e não ampliar o portfólio.
 
 #### Conjunto-semente
 
-- Regra de ajuste: recuperação inferior a 80% das sementes obriga a revisar o controle terminológico antes de prosseguir, com emenda registrada. O limiar é decisão deste projeto, não norma da literatura, e consta como tal no relato. Todo o conjunto-semente é de validação, e decide a fração das sementes recuperadas, sobre a união das bases, relatada com o intervalo de Wilson a 95%: semente que a base não indexa sai do denominador daquela base e registra-se como cobertura, não como falha da busca.
-- Fórmula de recuperação: `R = sementes recuperadas / sementes elegíveis e indexadas na fonte × 100`. A elegibilidade e a indexação de cada semente deverão ser confirmadas e documentadas. A recuperação será avaliada tanto por identificador bibliográfico quanto por correspondência de referência, considerando variações de metadados.
+O conjunto-semente será utilizado para verificar se a EB4 recupera referências previamente identificadas como elegíveis e indexadas nas bases.
+
+- **Taxa por base:** sementes recuperadas / sementes elegíveis e indexadas na base × 100.
+- **Taxa da união:** referências únicas elegíveis e indexadas em pelo menos uma base, recuperadas pela EB4 em pelo menos uma base.
+- Sementes não indexadas em uma base não integram o denominador daquela base. As não indexadas em nenhuma base não integram o denominador da união.
+- Confirmar a correspondência por identificadores bibliográficos e metadados; registrar as verificações.
+- Apresentar taxas observadas por base e para a união, sem interpretá-las como recall absoluto.
+- Regra de ajuste: recuperação inferior a 80% na união exige revisão da estratégia antes da busca definitiva e registro de emenda. O limiar é parâmetro deste projeto.
+- Caracterizar as sementes por tipo de artefato, objeto representado, domínio, tipo documental, período e idioma.
 
 ## Procedimentos
 
 | ID | Etapa | Ação operacional | Responsável | Registro | Ferramenta |
 | :-- | :-- | :-- | :-- | :-- | :-- |
-| P1 | Gestão de referências | Criar biblioteca de grupo e coleções por base, expressão de busca e etapa; preservar exportações brutas; exportar chaves estáveis de citação. | Equipe de gestão | I5 | F1, F2 |
-| P2 | Deduplicação | Executar antes da triagem; combinar DOI, PMID ou outros identificadores, metadados e verificação manual; IA pode sugerir pares, mas a fusão é decidida por humano. | Equipe de gestão | I4 | F1, F4, F5 |
-| P3 | 1ª filtragem — título | Manter se houver artefato de representação plausível, domínio educacional e ao menos uma dimensão do objeto (práticas ou fatores situacionais); na dúvida, manter. Dois revisores cegos; LLM em paralelo não exclui. Divergência IA-humano vai para leitura humana, sem revelar classificações antes da decisão do revisor. | Dois revisores humanos | I3 | F3, F4, F5 |
-| P4 | 2ª filtragem — título, resumo e metadados | Aplicar critérios decidíveis sem texto completo: recorte temporal, idioma, tipo documental e exclusões temáticas manifestas. Mesmos revisores, em modo cego. Documento sem texto completo localizado após tentativas documentadas, não exclusão temática. | Dois revisores humanos | I3 | F3 |
-| P5 | 3ª filtragem — texto completo | Confirmar elegibilidade com CE6 (adequação temática) e CE7–CE9. Registrar exclusão individual pelo critério aplicável. Dois revisores independentes, sem IA na elegibilidade. Divergência remanescente vai ao VT. | Dois revisores humanos; VT | I3 | F3 |
-| P6 | Concordância | Calcular Cohen’s Kappa sobre decisões independentes anteriores à discussão; registrar concordância percentual e tabelas de contingência; apresentar por etapa e, se aplicável, por estrato E1/E2; registrar fórmula, software e versão. IA não é avaliadora. | Responsável metodológico | I6 | F6 |
-| P7 | VT — validação/terceiro revisor | Resolver divergência não solucionada por discussão. Receber registro, critérios e justificativas independentes; não receber classificação automatizada como evidência decisória. Pode solicitar nova leitura ou informação. Registrar decisão, motivo e critério. | VT | I3 | F3 |
-| P8 | Assistência de IA | Usar para expansão terminológica, sugestão de duplicatas, pré-preenchimento do formulário, agrupamento preliminar de glossário e revisão de clareza. Registrar modelo, versão, data, tarefa, prompt/instrução, entrada, saída relevante, intervenção humana e conferência. | Revisor designado | I5 | F4, F5 |
-| P9 | Extração | Testar formulário em conjunto inicial de estudos elegíveis; ajustar por emenda antes da extração definitiva. Distinguir informação declarada, inferência do revisor e não identificado. Registrar localização da evidência. Extração por IA é preliminar e será conferida. | Revisores de extração | I2 | F7 |
-| P10 | Análise e síntese | Realizar caracterização individual, comparação e identificação de capacidades/lacunas. Separar achados relatados, comparação dos revisores e lacunas inferidas. Apresentar frequência como descrição do corpus, não como qualidade. | Revisores de síntese | I7 | F7 |
-| P11 | Busca complementar | Executar backward citation searching limitado a uma geração, apenas sobre os estudos incluídos, e busca de documentos técnicos e de versões atualizadas. Registrar fonte, data, documento de origem, geração, elegibilidade e relação com registro existente. Ampliação de geração = emenda. Não misturar documentos suplementares ao corpus principal. | Revisor designado | I5 | F1, F7 |
-| P12 | Registro e relato | Preservar estratégias, datas, filtros, arquivos brutos, registros deduplicados, decisões, não recuperados, protocolo/emendas, formulário, LOG_IA e planilhas. Relatar fluxo conforme PRISMA 2020, distinguindo registros, relatórios e estudos. | Equipe do protocolo | I1, I5, I8 | F7 |
+| P1 | Gestão de referências | Criar biblioteca de grupo e coleções por base e expressão de busca. Preservar exportações originais, metadados, data da busca e identificação da fonte. | Equipe de gestão | I5 | F1, F2 |
+| P2 | Deduplicação | Identificar duplicatas por DOI, outros identificadores e metadados, com conferência humana. Registrar pares examinados, decisões e justificativas. IA pode sugerir pares, mas a decisão de fusão é humana. Distinguir duplicatas bibliográficas de publicações diferentes sobre o mesmo artefato. | Equipe de gestão | I4 | F1, F4, F5 |
+| P3 | Calibração e triagem inicial | Realizar rodada inicial de triagem por título. Dois revisores avaliam independentemente. Manter casos duvidosos para a etapa seguinte |
+| P4 | Triagem por título e resumo | Aplicar os critérios decidíveis nessa etapa. Dois revisores avaliam independentemente. Registrar documentos não recuperados separadamente das exclusões temáticas |
+| P5 | Avaliação do texto completo | Aplicar os critérios de elegibilidade e registrar um motivo principal para cada exclusão. Encaminhar divergências ao terceiro revisor |
+| P6 | Concordância entre revisores | Calcular Kappa de Cohen e concordância percentual a partir das decisões independentes, antes da conciliação. Apresentar tabelas de contingência, etapa, fórmula e software utilizado |
+| P7 | Terceiro revisor | Examinar o documento, os critérios e as justificativas dos revisores. Registrar a decisão final e sua justificativa |
+
 
 ## Instrumentos
 
 | ID | Instrumento | Conteúdo mínimo |
 | :-- | :-- | :-- |
 | I1 | Protocolo e registro de emendas | Versão, data, alteração, justificativa e responsável. |
-| I2 | Formulário de extração | Grupos G1–G7; localização da evidência; distinção declarado/inferido/não identificado. |
-| I3 | Registro de triagem e decisões | Etapa, estrato, revisor, decisão, critério, justificativa, divergência e decisão do VT. |
-| I4 | Registro de deduplicação | Critérios, quantidades, pares sugeridos, decisão humana e justificativa. |
-| I5 | LOG_IA e registro geral | Dados de uso de IA; buscas; não recuperados; versões; arquivos brutos. |
-| I6 | Planilha de concordância | Tabelas de contingência, Kappa, concordância percentual, fórmula, software e versão. |
-| I7 | Matriz de síntese | Caracterização individual, comparação e lacunas. |
-| I8 | Checklist e fluxo PRISMA 2020 | Registros, relatórios, estudos e não recuperados. |
+| I4 | Registro de deduplicação | Critérios, quantidades, pares examinados, decisão humana e justificativa. |
+| I5 | LOG_IA e registro geral | Registros de buscas, exportações, versões e ações de IA relacionadas à gestão e à deduplicação. |
 
 ## Ferramentas
 
 | ID | Ferramenta | Uso previsto | Controle |
 | :-- | :-- | :-- | :-- |
-| F1 | Zotero | Gestão de referências e coleções. | Preservar exportações brutas. |
-| F2 | Better BibTeX | Estabilidade de chaves e exportação. | Registrar versão. |
-| F3 | Rayyan | Triagem cega por pares. | Preservar decisões e justificativas. |
-| F4 | Claude.ai | Apoio assistido conforme P8. | Registrar no LOG_IA; não decide. |
-| F5 | Agente de IA com instruções, skills e MCPs versionados | Apoio assistido conforme P8. | Registrar versão, prompt, saída e conferência. |
-| F6 | Software de cálculo do Cohen’s Kappa | Cálculo de Kappa, percentual e tabelas. | Registrar fórmula, software e versão. |
-| F7 | Editor de texto e planilhas | Organização de registros, planilhas e matrizes. | Preservar versões dos arquivos. |
+| F1 | Zotero | Gestão de referências, coleções e deduplicação inicial. | Preservar exportações brutas e registrar decisões de deduplicação. |
+| F2 | Better BibTeX | Estabilidade de chaves e exportação. | Registrar versão e preservar identificadores. |
+| F4 | Claude.ai | Sugestão auxiliar de possíveis duplicatas, quando utilizada. | Registrar no LOG_IA; não decide fusões. |
+| F5 | Agente de IA com instruções, skills e MCPs versionados | Sugestão auxiliar de possíveis duplicatas, quando utilizado. | Registrar versão, instruções, saída e conferência humana. |
 
+## Extração dos dados
 
-## Parametros complementares
+Utilizar o formulário de extração G1–G7. Testar o formulário inicialmente e registrar os ajustes.
 
-### Estrutura de extração recomendada
-
-Grupo	Dimensão	Informações a extrair
-G1	Identificação e caracterização	Referência, ano, autores, tipo documental, objetivo e domínio de aplicação.
-G2	Caracterização do artefato	Nome, tipo, finalidade, escopo, origem, versão e situação de desenvolvimento.
-G3	Representação das práticas	Conceitos, definições, categorias, granularidade e relações entre práticas.
-G4	Representação dos fatores situacionais	Tipos de fatores, propriedades, categorias e relações com práticas, inclusive a população-alvo e os recursos disponíveis declarados no artefato como fatores situacionais.
-G5	Formalização e estrutura semântica	Linguagem, formalismo, modelos, axiomas, restrições, hierarquias e relações semânticas.
-G6	Integração e interoperabilidade	Integração entre práticas e contextos, alinhamentos, reutilização, dependências e compatibilidade.
-G7	Limitações e avaliação	Limitações relatadas, lacunas identificadas, validação, aplicação, avaliação e evidências de utilização.
-
-### Cobertura conceitual
-
-- Práticas educacionais.
-- Estratégias.
-- Métodos.
-- Atividades.
-- Características dos alunos.
-- Recursos.
-- Condições institucionais.
-- Restrições contextuais.
-
-
-### Granularidade
-
-Representação genérica de práticas pedagógicas.
-Representação de categorias específicas de práticas.
-Representação de práticas individuais.
-Representação de práticas com propriedades, condições e relações detalhadas.
-
-### Grau de formalização
-
-Nível	Caracterização
-F1	Representação textual ou descritiva estruturada.
-F2	Representação conceitual com categorias e relações explícitas.
-F3	Representação formal estruturada, com semântica definida.
-F4	Formalização computacional com restrições, axiomas ou regras verificáveis.
-
-### Parâmetros para operacionalização da QER4 
-
-- Ausência de conceitos relevantes.
-- Ausência de relações entre conceitos.
-- Ausência de representação dos fatores situacionais.
-- Baixa granularidade.
-- Insuficiência de formalização.
-- Incompatibilidade entre modelos.
-- Ausência de mecanismos de validação.
-
-### Tratamento de categorias de documento 
-
-Categoria - Tratamento
-Estudos primários elegíveis	- Corpus principal
-Revisões anteriores	- Fontes suplementares
-Especificações técnicas	- Corpus principal ou suplementar, conforme regra explícita
-Obras seminais anteriores a 2017	- Fundamentação teórica
-Versões preliminares de estudos	- Substituídas pela versão mais completa
+Para cada informação, indicar a localização da evidência e classificá-la como:
+- declarada no documento;
+- inferida pelos revisores;
+- não identificada.

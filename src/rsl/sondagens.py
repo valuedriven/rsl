@@ -191,7 +191,7 @@ def registra(ctx, sigla, sd, retornos, leitura, data_hora, evidencias=(), submet
     grava_atomico(caminho, os_texto)
     citacao = f"{b['id']}/{rid}"
     saida(f"Registrado em {relativo(caminho)}: {citacao}.")
-    saida(f"Mudança a aplicar na fonte {fonte['pasta']}/procedimento.toml (o comando não a "
+    saida(f"Mudança a aplicar na fonte {fonte['arquivo']} (o comando não a "
           f"altera):")
     for el in s["elementos"]:
         extra = f', citacao = "{citacao}"' if escolhida["estado"] == G.SITUACAO_MEDICAO else ""

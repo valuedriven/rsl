@@ -52,12 +52,18 @@ exportações da executada da mesma base. A comparação é de conjuntos (regist
 de contagens. A sonda de EB5 se mede à parte, por `conferencia sensibilidade`, e não se
 confunde com fidelidade.
 
-A amostra da sonda se classifica na coluna `elegivel` do próprio arquivo de sensibilidade,
-`analise/sensibilidade_<base>.csv` (`[analise] sensibilidade`), que é versionado porque
-guarda o juízo do pesquisador; `conferencia simular` a lê dele. Regravar o arquivo preserva
-a classificação das chaves que continuam na perda e relata, com o valor, a de chave que saiu
-dela. As demais saídas das conferências (fidelidade, candidatos, registros, contagens, ordem
-de triagem, anatomia) são regeneráveis: ficam em `[saidas] pasta`, dentro de
+A amostra da sonda se classifica no próprio arquivo de sensibilidade,
+`analise/sensibilidade_<base>.toml` (`[analise] sensibilidade`), versionado porque guarda o
+juízo do pesquisador: preencha `elegivel` (vazio, `sim` ou `não`) e, se quiser, `nota` em
+cada `[[amostra]]`; `conferencia simular` a lê dele. A ordem das entradas é só **ordem de
+leitura** (semelhança com as sementes), não uma proposta de classificação, e não muda quais
+registros estão na amostra. A visão de leitura, com título, ano, DOI, palavras-chave, resumo e
+semelhança, fica em `tmp/leitura_sensibilidade_<base>.md`, e a perda completa em
+`tmp/perda_<base>.csv`; nenhum dos dois se versiona. Regravar o arquivo preserva a
+classificação das chaves que continuam na perda, guarda em `[[fora_da_amostra]]` a de chave
+que deixou a amostra sem deixar a perda e relata, com o valor, a de chave que saiu dela. As
+demais saídas das conferências (fidelidade, candidatos, registros, contagens, ordem de
+triagem, anatomia) são regeneráveis: ficam em `[saidas] pasta`, dentro de
 `[dados] temporarios` (`tmp/`), e não se versionam nem se editam.
 
 **Limiar: a divergência simétrica máxima `divergencia_fidelidade`** — o valor que o

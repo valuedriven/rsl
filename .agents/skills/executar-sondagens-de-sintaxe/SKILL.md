@@ -181,7 +181,10 @@ Elemento que continua não verificado mantém a sondagem no roteiro, ou ganha o 
 a ter.
 
 Sondagem refeita substitui o resultado anterior; a citação na fonte acompanha o resultado
-vigente.
+vigente. O procedimento gerado traz o roteiro completo só das sondagens sem resultado
+registrado; a registrada vai à tabela "Sondagens registradas", com a leitura, a conclusão e a
+citação. Para refazê-la, `python3 -m rsl procedimentos gerar <sigla> --sondagem SDn` imprime o
+roteiro completo, com o resultado vigente, sem gravar.
 
 Elemento sem sondagem precisa de motivo escrito: verificação documental, recurso que
 nenhuma consulta usa, recurso que não se localiza na interface. Não localizar não é não

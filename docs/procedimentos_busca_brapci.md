@@ -1,6 +1,6 @@
 # Strings de busca — BRAPCI
 
-<!-- Gerado por `python3 -m rsl procedimentos gerar brapci --gravar` a partir de `docs/procedimentos/brapci`, do protocolo e do arquivo de sementes. Não editar: a edição à mão reprova em `documentos conferir`. -->
+<!-- Gerado por `python3 -m rsl procedimentos gerar brapci --gravar` a partir de `docs/procedimentos/brapci.toml`, do protocolo e do arquivo de sementes. Não editar: a edição à mão reprova em `documentos conferir`. -->
 
 ## 1. Estado de verificação da sintaxe
 
@@ -402,7 +402,7 @@ educação
 
 ### Declaração de cobertura
 
-Declarada em `docs/procedimentos/brapci/procedimento.toml`, `[cobertura]`; conferida por `python3 -m rsl documentos conferir`.
+Declarada em `docs/procedimentos/brapci.toml`, `[cobertura]`; conferida por `python3 -m rsl documentos conferir`.
 
 | Parâmetro | Valor |
 | :--- | :--- |
@@ -492,11 +492,11 @@ EB5 = #1 AND #2                    (sonda de sensibilidade)
 ### Como executar
 
 1. Aplicar a regra de execução da seção 1.
-2. **Sondar o comprimento.** Submeter o bloco de EB5 da seção 4 e conferir que foi aceito inteiro, comparando o retorno com o da faceta 🟦 partida em metades, cada metade com a faceta 🟨. Registrar a sondagem.
+2. **Comprimento.** Executar antes a SD4 da seção 1 e registrá-la; a consulta longa não aceita inteira vai ao pesquisador, conforme a leitura da SD4.
 3. Executar o bloco de EB4 como está. Retorno de exatamente 1.000: partir, conforme as variantes.
 4. Executar EB5 uma única vez, na mesma data.
 5. Exportar em RIS ou BibTeX; sem exportação, registrar os metadados no Zotero e anotar a entrada manual como risco de transcrição.
-6. Registrar: `python3 -m rsl busca registrar brapci EB4 <arquivo> --retorno <n>` e o mesmo com `EB5`, com a justificativa do teto de 1.000 quando for o caso; rodar `busca derivar` e `conferencia sensibilidade`.
+6. Registrar: `python3 -m rsl busca registrar brapci EB4 <arquivo> --retorno <n> --filtro <CHAVE>=<VALOR>`, com um `--filtro` por filtro aplicado, e o mesmo com `EB5`, com a justificativa do teto de 1.000 quando for o caso; rodar `busca derivar` e `conferencia sensibilidade`.
 7. Medir a aderência (seção 5). Semente não recuperada: `python3 -m rsl aderencia diagnosticar brapci`, que exige `[composicao] doi` na fonte.
 
 ### Variantes previstas

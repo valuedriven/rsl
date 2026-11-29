@@ -1,9 +1,6 @@
 # Fonte do procedimento de busca da BRAPCI (BD4). O procedimento
 # `docs/procedimentos_busca_brapci.md` é gerado daqui por
 # `python3 -m rsl procedimentos gerar brapci --gravar`. Esquema: `python3 -m rsl documentos gramatica`.
-#
-# Migração de 2026-11-23 (change `geracao-das-fichas-de-busca`): transcrição do procedimento
-# anterior; elementos novos das categorias mínimas entram como `nao_verificado`.
 
 ressalvas = [
   "Alterar as consultas exige repetir as sondagens pertinentes da seção 1.",
@@ -507,3 +504,63 @@ estado = "medicao"
 resultado = "teste = 0, ou registros só em português"
 conclusao = "não se confirma a indexação em inglês; levar ao pesquisador"
 estado = "nao_verificado"
+
+[prosa]
+notas_sintaxe = '''
+Sintaxe não documentada em fonte alguma.
+
+**Regra de execução, para toda consulta deste procedimento de busca.**
+
+1. Aplicar o filtro de ano **antes** de executar.
+2. Manter **Local de pesquisa = Todos os campos**.
+3. Usar o método de busca **ponderado**; registrar o método, o Local de pesquisa e o limite de resultados (1.000 a 5.000).
+4. Não usar o filtro de tipo de publicação.
+5. Anotar o retorno de cada consulta.
+6. Retorno de 1.000: consulta truncada; partir conforme a variante "Partição".
+
+**Outros campos do seletor**, só como instrumento: *Título*, para precisão e partição; *Resumo* e *Palavras-chave*, para medir onde a base indexa; *Autor*, para *backward search* e conferência de duplicatas.
+'''
+como_executar = '''
+1. Aplicar a regra de execução da seção 1.
+2. **Comprimento.** Executar antes a SD4 da seção 1 e registrá-la; a consulta longa não aceita inteira vai ao pesquisador, conforme a leitura da SD4.
+3. Executar o bloco de EB4 como está. Retorno de exatamente 1.000: partir, conforme as variantes.
+4. Executar EB5 uma única vez, na mesma data.
+5. Exportar em RIS ou BibTeX; sem exportação, registrar os metadados no Zotero e anotar a entrada manual como risco de transcrição.
+6. Registrar: `python3 -m rsl busca registrar brapci EB4 <arquivo> --retorno <n> --filtro <CHAVE>=<VALOR>`, com um `--filtro` por filtro aplicado, e o mesmo com `EB5`, com a justificativa do teto de 1.000 quando for o caso; rodar `busca derivar` e `conferencia sensibilidade`.
+7. Medir a aderência (seção 5). Semente não recuperada: `python3 -m rsl aderencia diagnosticar brapci`, que exige `[composicao] doi` na fonte.
+'''
+variantes = '''
+#### Partição — por comprimento ou pelo teto de 1.000
+
+Disparo: consulta recusada ou truncada pelo comprimento, ou retorno de exatamente 1.000. Forma, em ordem: (1) executar os blocos literais de EB2 e de EB3; (2) partir a faceta 🟦 em português e em inglês, com o resto idêntico; (3) subintervalos de anos. Unir por deduplicação, nunca por soma. Registrar a partição como adaptação. A emenda declara `- Execução: particionada` e escreve as partes literais.
+
+#### Varredura da faceta 🟦 isolada — fora do corpus
+
+Disparo: medir o custo da âncora 🟨 nesta base. Forma: a string da faceta 🟦 sozinha, com o filtro de ano, uma única vez. Amostrar e classificar à mão os registros da faceta 🟦 fora de EB5; fração elegível acima do limite superior da faixa `sensibilidade` (`python3 -m rsl configuracao mostrar`) leva a emenda.
+
+#### Partição por *Título*
+
+Disparo: consulta que encosta no teto de 1.000 mesmo com o recorte temporal. Forma: repetir em *Título* para estimar o ruído do excedente. Nunca é forma de execução.
+
+'''
+notas_execucao = '''
+**Forma de execução.** Submeter o bloco de EB4 da seção 4 como está, sem definir conjunto.
+
+**Retorno zero.** EB4 = 0 ou EB5 = 0 é defeito de execução até provado que a consulta longa foi aceita inteira. Contagem derivada nula, com execução válida, registra-se como achado; não relaxar a âncora 🟦 por causa dela.
+'''
+notas_sementes = '''
+**Se a SE5 não aparecer.** Consultar `Duque` em *Local de pesquisa* = **Autor**, abrir o registro e ler resumo e palavras-chave.
+
+| Achado | Leitura |
+| :--- | :--- |
+| o resumo ou as palavras-chave trazem `ontologia` | falha de campo, não de vocabulário |
+| nem o resumo nem as palavras-chave trazem o termo | falha de vocabulário da faceta 🟦 |
+| a consulta por `Duque` devolve zero | opção *Autor* inoperante ou registro não indexado: registrar antes de usar o campo no *backward search* |
+
+**Anatomia da perda.** A causa da perda não se atribui a olho:
+`python3 -m rsl aderencia diagnosticar <sigla>` monta, da composição desta base, as
+consultas por nível com os DOIs das sementes não recuperadas, lê da execução registrada os
+níveis que já a têm e atribui a causa pelo primeiro nível em que o DOI desaparece — não
+indexada, filtro, âncoras, proximidade ou faceta não âncora. O comando exige que a fonte
+declare `[composicao] doi`; sem a declaração, recusa e nomeia o campo.
+'''

@@ -1,0 +1,425 @@
+# Sensibilidade da base wos — amostra da sonda a classificar à mão.
+#
+# Edite só `elegivel` (vazio, "sim" ou "não") e `nota` (texto livre) de cada [[amostra]].
+# `chave`, `titulo`, `ano` e `doi` são calculados, e a ordem é a de leitura (ou a do título,
+# sem a cópia das sementes): a regravação a refaz e preserva só a classificação das chaves
+# que continuam na perda.
+# `[[fora_da_amostra]]` guarda a classificação de chave que deixou a amostra sem deixar a
+# perda; não se edita.
+
+
+[[amostra]]
+chave = "doi:10.1504/ijkl.2023.134099"
+elegivel = ""
+nota = ""
+titulo = "Quality education from the student's perspective: a qualitative study on two HEIs of Karachi"
+ano = "2023"
+doi = "10.1504/IJKL.2023.134099"
+
+[[amostra]]
+chave = "ti:learning experiences design integration of e learning environments"
+elegivel = ""
+nota = ""
+titulo = "Learning Experiences Design: Integration of e-Learning Environments"
+ano = "2017"
+doi = ""
+
+[[amostra]]
+chave = "doi:10.1016/j.ijme.2024.100959"
+elegivel = ""
+nota = ""
+titulo = "Enhancing business education through video: A conceptual model and research directions based on a systematic review"
+ano = "2024"
+doi = "10.1016/j.ijme.2024.100959"
+
+[[amostra]]
+chave = "doi:10.1109/rita.2021.3126583"
+elegivel = ""
+nota = ""
+titulo = "Curriculum Design Assistant System Based on Automatically-Generated Educational Ontologies"
+ano = "2021"
+doi = "10.1109/RITA.2021.3126583"
+
+[[amostra]]
+chave = "ti:a model of identification and adaptation of learning styles based on cognitive inference"
+elegivel = ""
+nota = ""
+titulo = "A model of identification and adaptation of learning styles based on cognitive inference"
+ano = "2017"
+doi = ""
+
+[[amostra]]
+chave = "doi:10.1080/00223891.2016.1195393"
+elegivel = ""
+nota = ""
+titulo = "Model-Based Approaches for Teaching and Practicing Personality Assessment"
+ano = "2017"
+doi = "10.1080/00223891.2016.1195393"
+
+[[amostra]]
+chave = "ti:analysis identifying the influential factors in the use of e learning among teachers in the case of the moroccan ministr"
+elegivel = ""
+nota = ""
+titulo = "ANALYSIS IDENTIFYING THE INFLUENTIAL FACTORS IN THE USE OF E-LEARNING AMONG TEACHERS IN THE CASE OF THE MOROCCAN MINISTRY OF EDUCATION"
+ano = "2017"
+doi = ""
+
+[[amostra]]
+chave = "doi:10.3233/jifs-169363"
+elegivel = ""
+nota = ""
+titulo = "Magnitude preserving based ontology regularization algorithm"
+ano = "2017"
+doi = "10.3233/JIFS-169363"
+
+[[amostra]]
+chave = "doi:10.1093/ptj/pzae145"
+elegivel = ""
+nota = ""
+titulo = "National Study Examining Excellence and Value in Physical Therapist Residency Education: Part 2-A Call to Action"
+ano = "2024"
+doi = "10.1093/ptj/pzae145"
+
+[[amostra]]
+chave = "doi:10.3390/info15100600"
+elegivel = ""
+nota = ""
+titulo = "Towards a QBLM-Based Qualification-Management Methodology Supporting Human-Resource Management and Development"
+ano = "2024"
+doi = "10.3390/info15100600"
+
+[[amostra]]
+chave = "doi:10.1145/3290511.3290546"
+elegivel = ""
+nota = ""
+titulo = "Developing Educational Ontology: A Case Study in Physics"
+ano = "2018"
+doi = "10.1145/3290511.3290546"
+
+[[amostra]]
+chave = "doi:10.1007/978-981-99-7353-8_21"
+elegivel = ""
+nota = ""
+titulo = "Ontology for Open Digital Educational Credentials: A Step Towards Decentralized Learning Paths"
+ano = "2023"
+doi = "10.1007/978-981-99-7353-8_21"
+
+[[amostra]]
+chave = "doi:10.1080/17439884.2023.2262382"
+elegivel = ""
+nota = ""
+titulo = "Digital education utopia"
+ano = "2024"
+doi = "10.1080/17439884.2023.2262382"
+
+[[amostra]]
+chave = "doi:10.5093/psed2025a19"
+elegivel = ""
+nota = ""
+titulo = "Classroom Climate: Empirical Validation and Educational Implications of a Conceptual Model. A Multilevel Study"
+ano = "2025"
+doi = "10.5093/psed2025a19"
+
+[[amostra]]
+chave = "doi:10.1108/ijem-02-2022-0065"
+elegivel = ""
+nota = ""
+titulo = "Forced transition to technology: role of self-efficacy and big five personality variables in the adoption of technology"
+ano = "2022"
+doi = "10.1108/IJEM-02-2022-0065"
+
+[[amostra]]
+chave = "doi:10.3390/systems14081001"
+elegivel = ""
+nota = ""
+titulo = "Systems Thinking in Higher Education: A Conceptual Model of the Micro-Credentials Ecosystem"
+ano = "2026"
+doi = "10.3390/systems14081001"
+
+[[amostra]]
+chave = "doi:10.1007/978-981-13-7763-1_5"
+elegivel = ""
+nota = ""
+titulo = "Conceptual Model of \"Global Higher Education Shared Community\""
+ano = "2019"
+doi = "10.1007/978-981-13-7763-1_5"
+
+[[amostra]]
+chave = "doi:10.1080/07294360.2020.1811644"
+elegivel = ""
+nota = ""
+titulo = "The complexity of leadership in South African universities"
+ano = "2021"
+doi = "10.1080/07294360.2020.1811644"
+
+[[amostra]]
+chave = "doi:10.1177/0950422218770937"
+elegivel = ""
+nota = ""
+titulo = "Opportunities and challenges for big data analytics in US higher education: A conceptual model for implementation"
+ano = "2018"
+doi = "10.1177/0950422218770937"
+
+[[amostra]]
+chave = "doi:10.1177/1541344618792823"
+elegivel = ""
+nota = ""
+titulo = "Transformative Sustainability Learning Within a Material-Discursive Ontology"
+ano = "2018"
+doi = "10.1177/1541344618792823"
+
+[[amostra]]
+chave = "ti:three ontologies of stem education an apolitical curricular trend eurocentric economic policy and discursive episteme"
+elegivel = ""
+nota = ""
+titulo = "Three Ontologies of STEM Education? An Apolitical Curricular Trend, Eurocentric Economic Policy, and Discursive Episteme"
+ano = "2017"
+doi = ""
+
+[[amostra]]
+chave = "doi:10.1057/s41599-025-06253-1"
+elegivel = ""
+nota = ""
+titulo = "Exploring trust in generative AI for higher education institutions: a systematic literature review focused on educators"
+ano = "2025"
+doi = "10.1057/s41599-025-06253-1"
+
+[[amostra]]
+chave = "doi:10.1108/et-10-2018-0210"
+elegivel = ""
+nota = ""
+titulo = "Becoming a professional A longitudinal qualitative study of the graduate transition in BSc Psychology"
+ano = "2019"
+doi = "10.1108/ET-10-2018-0210"
+
+[[amostra]]
+chave = "doi:10.1155/2022/2172817"
+elegivel = ""
+nota = ""
+titulo = "Construction of Educational Resource Metadata Management Platform Based on Service-Oriented Architecture"
+ano = "2022"
+doi = "10.1155/2022/2172817"
+
+[[amostra]]
+chave = "doi:10.1080/00958964.2025.2542938"
+elegivel = ""
+nota = ""
+titulo = "Ontological alternatives in higher education: Case study of the Ecoversities Alliance"
+ano = "2025"
+doi = "10.1080/00958964.2025.2542938"
+
+[[amostra]]
+chave = "doi:10.1007/s11165-018-9744-5"
+elegivel = ""
+nota = ""
+titulo = "The Effect of Multiple Representations of Physical and Chemical Changes on the Development of Primary Pre-service Teachers Cognitive Structures"
+ano = "2020"
+doi = "10.1007/s11165-018-9744-5"
+
+[[amostra]]
+chave = "doi:10.1177/0895904817745378"
+elegivel = ""
+nota = ""
+titulo = "Researching Collective Bargaining Agreements: Building Conceptual Understanding in an Era of Declining Union Power"
+ano = "2018"
+doi = "10.1177/0895904817745378"
+
+[[amostra]]
+chave = "doi:10.3991/ijep.v13i3.36109"
+elegivel = ""
+nota = ""
+titulo = "Integrative Technology for Creating Electronic Educational Resources"
+ano = "2023"
+doi = "10.3991/ijep.v13i3.36109"
+
+[[amostra]]
+chave = "doi:10.3390/heritage9090358"
+elegivel = ""
+nota = ""
+titulo = "Artificial Intelligence and Virtual Reality Convergence for Sustainable Cultural Heritage Management: An Exploratory Conceptual Model Based on Multi-Case Analysis"
+ano = "2026"
+doi = "10.3390/heritage9090358"
+
+[[amostra]]
+chave = "doi:10.1080/09500693.2026.2693811"
+elegivel = ""
+nota = ""
+titulo = "Unveiling the explanatory problem in nature of science research: a critical epistemological assessment"
+ano = "2026"
+doi = "10.1080/09500693.2026.2693811"
+
+[[amostra]]
+chave = "doi:10.1007/978-3-319-63321-3_4"
+elegivel = ""
+nota = ""
+titulo = "A Semantic Recommender System for iDTV Based on Educational Competencies"
+ano = "2017"
+doi = "10.1007/978-3-319-63321-3_4"
+
+[[amostra]]
+chave = "ti:ontology based education industry collaboration modeling opportunities and challenges"
+elegivel = ""
+nota = ""
+titulo = "Ontology Based Education/Industry Collaboration Modeling: Opportunities and Challenges"
+ano = "2017"
+doi = ""
+
+[[amostra]]
+chave = "doi:10.17583/qre.10048"
+elegivel = ""
+nota = ""
+titulo = "Dropout in Rural Higher Education: Analysis of Causes from Systemic Thinking"
+ano = "2022"
+doi = "10.17583/qre.10048"
+
+[[amostra]]
+chave = "doi:10.30466/ijltr.2026.57671.3492"
+elegivel = ""
+nota = ""
+titulo = "Preparing EMI Content Teachers for Global Englishes in Tunisia: Implications for Global South Higher Education"
+ano = "2026"
+doi = "10.30466/ijltr.2026.57671.3492"
+
+[[amostra]]
+chave = "doi:10.1177/1053825917740155"
+elegivel = ""
+nota = ""
+titulo = "Educational Approaches and Contexts in the Development of a Heritage Museum"
+ano = "2018"
+doi = "10.1177/1053825917740155"
+
+[[amostra]]
+chave = "doi:10.1007/s10805-022-09448-2"
+elegivel = ""
+nota = ""
+titulo = "An Analysis of the Perceptions of Incivility in Higher Education"
+ano = "2023"
+doi = "10.1007/s10805-022-09448-2"
+
+[[amostra]]
+chave = "doi:10.3390/educsci13090936"
+elegivel = ""
+nota = ""
+titulo = "Adjusting the ChildProgramming Methodology to Educational Robotics Teaching and Debugging"
+ano = "2023"
+doi = "10.3390/educsci13090936"
+
+[[amostra]]
+chave = "ti:the role of ontologies through the lifecycle of virtual reality based training vrt development process a review study"
+elegivel = ""
+nota = ""
+titulo = "The Role of Ontologies through the Lifecycle of Virtual Reality based Training (VRT) Development Process: A Review Study"
+ano = "2021"
+doi = ""
+
+[[amostra]]
+chave = "doi:10.1080/1360080x.2019.1596867"
+elegivel = ""
+nota = ""
+titulo = "Building local research capacity in higher education: a conceptual model"
+ano = "2019"
+doi = "10.1080/1360080X.2019.1596867"
+
+[[amostra]]
+chave = "doi:10.3390/infrastructures8090127"
+elegivel = ""
+nota = ""
+titulo = "An Infrastructure Management Humanistic Approach for Smart Cities Development, Evolution, and Sustainability"
+ano = "2023"
+doi = "10.3390/infrastructures8090127"
+
+[[amostra]]
+chave = "ti:generation of visual representations for multi modal mathematical knowledge"
+elegivel = ""
+nota = ""
+titulo = "Generation of Visual Representations for Multi-Modal Mathematical Knowledge"
+ano = "2024"
+doi = ""
+
+[[amostra]]
+chave = "doi:10.1111/edth.12532"
+elegivel = ""
+nota = ""
+titulo = "HEIDEGGER'S HAMMER: ONTOLOGY, AESTHETICS,AND THE INSTRUMENTAL IN EDUCATION"
+ano = "2022"
+doi = "10.1111/edth.12532"
+
+[[amostra]]
+chave = "doi:10.32598/rj.26.4.1179.2"
+elegivel = ""
+nota = ""
+titulo = "A Conceptual Model of Rehabilitation Education in Iran Based on the Grounded Theory"
+ano = "2026"
+doi = "10.32598/RJ.26.4.1179.2"
+
+[[amostra]]
+chave = "doi:10.3390/su151914044"
+elegivel = ""
+nota = ""
+titulo = "Serial Mediation Model Linking Returnee Entrepreneurship Education and Green Returnee Entrepreneurial Behavior: An Analysis of Environmental Improvement"
+ano = "2023"
+doi = "10.3390/su151914044"
+
+[[amostra]]
+chave = "doi:10.48084/etasr.6170"
+elegivel = ""
+nota = ""
+titulo = "A Blockchain-based Conceptual Model to Address Educational Certificate Verification Challenges in Tanzania"
+ano = "2023"
+doi = "10.48084/etasr.6170"
+
+[[amostra]]
+chave = "ti:the innovative model for interactivity in bulgarian museums"
+elegivel = ""
+nota = ""
+titulo = "THE INNOVATIVE MODEL FOR INTERACTIVITY IN BULGARIAN MUSEUMS"
+ano = "2017"
+doi = ""
+
+[[amostra]]
+chave = "doi:10.3390/ijerph18041604"
+elegivel = ""
+nota = ""
+titulo = "Impact of Environmental Moral Education on Pro-Environmental Behaviour: Do Psychological Empowerment and Islamic Religiosity Matter?"
+ano = "2021"
+doi = "10.3390/ijerph18041604"
+
+[[amostra]]
+chave = "doi:10.1080/00221546.2021.1912552"
+elegivel = ""
+nota = ""
+titulo = "Why Policymakers in Georgia and Indiana Barred Incarcerated College Students from State Financial Aid"
+ano = "2021"
+doi = "10.1080/00221546.2021.1912552"
+
+[[amostra]]
+chave = "doi:10.14201/fde.23203"
+elegivel = ""
+nota = ""
+titulo = "Spiritual Intelligence as a Structuring Dimension in Environmental Education: Towards Reconnection with the Self, Others, and Nature"
+ano = "2025"
+doi = "10.14201/fde.23203"
+
+[[amostra]]
+chave = "doi:10.3390/su131810188"
+elegivel = ""
+nota = ""
+titulo = "Evaluating the Impact of Environmental Education on Ecologically Friendly Behavior of University Students in Pakistan: The Roles of Environmental Responsibility and Islamic Values"
+ano = "2021"
+doi = "10.3390/su131810188"
+
+[[amostra]]
+chave = "doi:10.1177/00178969251319745"
+elegivel = ""
+nota = ""
+titulo = "We are real: Sexuality, gender and the problem of ontology in US health education"
+ano = "2025"
+doi = "10.1177/00178969251319745"
+
+[[amostra]]
+chave = "doi:10.1108/jstpm-05-2023-0064"
+elegivel = ""
+nota = ""
+titulo = "Is ChatGPT a source to enhance firms' strategic value and business sustainability?"
+ano = "2025"
+doi = "10.1108/JSTPM-05-2023-0064"

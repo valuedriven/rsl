@@ -16,6 +16,7 @@ import tempfile
 from .. import catalogo as C
 from .. import config
 from .. import geracao
+from .. import gramatica as G
 from ..saida import Saida
 from . import resultado
 
@@ -215,7 +216,7 @@ def _guia_pela_chave(ctx, g, t, g0):
 def casos(ctx, g):
     e0 = C.carrega(ctx.config)
     g0 = C.le_guia(e0.guia, e0.grupos, e0.comandos, e0.nome_guia)
-    e = dataclasses.replace(e0, gravado=C.renderiza(e0, g0))
+    e = dataclasses.replace(e0, guia=C._com_bloco(e0.guia, C.renderiza_bloco(e0, g0)))
     t = e.guia
 
     corrente = _executa()(e)
@@ -318,9 +319,53 @@ def casos(ctx, g):
     _caso(g, "marcador de apoio em passo que já tem skill ou script", m, e, "cobertura",
           f"`Apoio:` em passo que já tem skill ou script: {com.onde}")
 
-    # catálogo gravado
-    m = dataclasses.replace(e, gravado=e.gravado + "\nlinha editada à mão\n")
-    _caso(g, "catálogo gravado defasado", m, e, "defasado", f"{C.CATALOGO} defasado")
+    # bloco gerado do guia
+    ini, fim, _erro = C._marcadores(t)
+    n_conta = _primeira(t, "Passos:")
+    conta = t.split("\n")[n_conta - 1]
+    m = dataclasses.replace(e, guia=_troca_linha(
+        t, n_conta, conta.replace("Passos:", "Passos: editado", 1)))
+    _caso(g, "bloco gerado editado à mão", m, e, "defasado",
+          f"bloco gerado de {e.nome_guia} defasado")
+
+    alvo = next(p for p in g0.passos if p.skills)
+    linha_passo = t.split("\n")[alvo.linha - 1]
+    m = dataclasses.replace(e, guia=_troca_linha(
+        t, alvo.linha, linha_passo.replace(alvo.nome, alvo.nome + " (alterado)", 1)))
+    _caso(g, "passo alterado sem regravar o bloco", m, e, "defasado",
+          f"bloco gerado de {e.nome_guia} defasado")
+
+    # o bloco não é lido: uma citação dentro dele não conta como âncora
+    cmd_fantasma = next(" ".join(c.caminho) for p in g0.passos for c in p.scripts
+                        if c.principal)
+    dentro = _apos_linha(t, fim, "- Passo fantasma do bloco gerado\n"
+                                  f"  - Script principal: `python3 -m rsl {cmd_fantasma}`")
+    g1 = C.le_guia(dentro, e.grupos, e.comandos, e.nome_guia)
+    fantasma = [p for p in g1.passos if "fantasma" in p.nome]
+    ancoras = C._comando_principal_em(g1).get(tuple(cmd_fantasma.split()), [])
+    g.testa("citação de comando dentro do bloco não é lida nem conta como âncora",
+            not fantasma and len(g1.passos) == len(g0.passos)
+            and len(ancoras) == 1, f"{len(fantasma)} passo(s), {len(ancoras)} âncora(s)")
+
+    # marcador ausente, repetido ou fora de ordem: DADOS, sem gravar
+    def _caso_marcador(nome, mutante, trecho):
+        g.espera(nome, mutante, e, lambda x: C.gera(x, gravar=True, saida=lambda *_: None),
+                 D, trecho)
+        _cod, msgs = resultado(lambda: _executa({"marcador"})(mutante))
+        g.testa(f"com a conferência 'marcador' desligada, o caso falha: {nome}",
+                not any(trecho in x for x in msgs), f"ainda acusa: {msgs[:1]}")
+
+    m = dataclasses.replace(e, guia=_troca_linha(t, fim + 1, None))
+    _caso_marcador("marcador de fim ausente", m, G.BLOCO_FIM)
+
+    m = dataclasses.replace(e, guia=_apos_linha(t, ini + 1, G.BLOCO_INICIO))
+    _caso_marcador("marcador de início repetido", m, "marcador de início do bloco gerado "
+                                                     "repetido")
+
+    linhas = t.split("\n")
+    linhas[ini], linhas[fim] = linhas[fim], linhas[ini]
+    m = dataclasses.replace(e, guia="\n".join(linhas))
+    _caso_marcador("marcadores fora de ordem", m, "antes do de início")
 
     # forma do guia
     m = dataclasses.replace(e, guia=_apos_linha(t, primeiro.linha, "  - Rotulo-errado: x"))
@@ -330,6 +375,21 @@ def casos(ctx, g):
     g.espera("guia ausente", m, e, lambda x: C.gera(x, saida=lambda *_: None), D,
              e.nome_guia)
 
+    # contrato de forma na gramática
+    linhas = G.contrato()
+    g.testa("documentos gramatica traz o grupo do guia, com títulos, rótulos e marcadores",
+            all(x in linhas for x in (G.GUIA, "## M<n> — ", "### E<n> — ",
+                                      *G.ROTULOS_GUIA, G.BLOCO_INICIO, G.BLOCO_FIM)),
+            "falta um literal do grupo")
+    original = G.ROTULOS_GUIA
+    try:
+        G.ROTULOS_GUIA = original + ("Rótulo novo",)
+        novo = G.contrato()
+    finally:
+        G.ROTULOS_GUIA = original
+    g.testa("rótulo acrescentado ao leitor aparece na gramática sem editar o guia",
+            "  - Rótulo novo: <valor>" in novo, "não apareceu")
+
     # gravação
     fd, caminho = tempfile.mkstemp(prefix="rsl_autoteste_", suffix=".md")
     try:
@@ -338,18 +398,47 @@ def casos(ctx, g):
         ruim = dataclasses.replace(e, guia=_troca_subitem(t, n_apoio, None))
         cod, _x = _grava_em(ruim, caminho)
         with open(caminho, encoding="utf-8") as fh:
-            g.testa("conferência reprovada durante --gravar deixa o arquivo anterior intacto",
+            g.testa("conferência reprovada durante --gravar deixa o guia anterior intacto",
                     cod == R and fh.read() == "anterior\n", f"código {cod}")
         cod, erro = _grava_em(e, caminho, interrompe=True)
         with open(caminho, encoding="utf-8") as fh:
-            g.testa("gravação interrompida deixa o arquivo anterior intacto",
+            g.testa("gravação interrompida deixa o guia anterior intacto",
                     erro is not None and fh.read() == "anterior\n", f"código {cod}")
-        cod, _x = _grava_em(e, caminho)
+        saidas = []
+        cod, _x = C.gera(e, gravar=True, caminho=caminho, saida=saidas.append), None
         with open(caminho, encoding="utf-8") as fh:
-            depois = dataclasses.replace(e, gravado=fh.read())
+            novo = fh.read()
+        fora = C.sem_bloco(novo)
+        g.testa("--gravar grava só o bloco: o texto autoral fica idêntico byte a byte",
+                cod == OK and fora == C.sem_bloco(t), f"fora difere em "
+                f"{len(fora)} × {len(C.sem_bloco(t))} bytes")
+        g.testa("o guia gravado não traz a visão por passo nem a cobertura por etapa",
+                "## Por passo" not in novo and "## Cobertura por etapa" not in novo,
+                "visão por passo ou cobertura no guia")
+        g.testa("a visão por passo e a cobertura saem na saída impressa de --gravar",
+                "## Por passo" in "\n".join(saidas)
+                and "## Cobertura por etapa" in "\n".join(saidas), "faltam na saída")
+        depois = dataclasses.replace(e, guia=novo)
         resto = _executa()(depois)
         g.testa("gravação seguida de conferência sai OK", cod == OK and not resto,
                 f"código {cod}, {resto[:1]}")
+    finally:
+        os.unlink(caminho)
+
+    # primeira gravação: sem marcadores, o bloco é acrescentado no fim
+    fd, caminho = tempfile.mkstemp(prefix="rsl_autoteste_", suffix=".md")
+    autoral = C.sem_bloco(t)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(autoral)
+        sem = dataclasses.replace(e, guia=autoral)
+        cod, _x = _grava_em(sem, caminho)
+        with open(caminho, encoding="utf-8") as fh:
+            novo = fh.read()
+        g.testa("guia sem marcadores recebe o bloco no fim, com os dois marcadores",
+                cod == OK and novo.startswith(autoral)
+                and novo.count(G.BLOCO_INICIO) == 1 and novo.count(G.BLOCO_FIM) == 1,
+                f"código {cod}")
     finally:
         os.unlink(caminho)
 
@@ -357,11 +446,12 @@ def casos(ctx, g):
     cod = C.gera(e, como_json=True, saida=saidas.append)
     try:
         v = json.loads(saidas[0])
-        ok = all(k in v for k in ("passos", "skills", "comandos")) and len(v["passos"]) == \
-            len(g0.passos)
+        ok = all(k in v for k in ("passos", "skills", "comandos", "cobertura")) and \
+            len(v["passos"]) == len(g0.passos)
     except (ValueError, IndexError):
         ok = False
-    g.testa("--json emite passos, skills e comandos", ok and cod == OK, f"código {cod}")
+    g.testa("--json emite passos, skills, comandos e cobertura", ok and cod == OK,
+            f"código {cod}")
 
     # passo com skill e comando aparece nas três visões
     ambos = next((p for p in g0.passos if p.skills and any(not c.erro for c in p.scripts)),

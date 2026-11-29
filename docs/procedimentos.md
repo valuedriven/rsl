@@ -11,19 +11,12 @@ conferida na tese.**
 
 Cada passo é uma linha na forma genérica, válida para o modelo e para a prática do
 projeto. O que é específico do projeto não está aqui: está na fonte indicada sob o passo.
-Sob cada passo, quando houver:
-
-- **Fonte** — documento e seção onde a decisão está; prevalece sobre este guia.
-- **Script principal** e **Script** — sinopse do comando, transcrita de
-  `python3 -m rsl <subcomando> -h`, que é a fonte dos parâmetros. Como executar, o mapa dos
-  caminhos e os códigos de saída: `README.md`. O comando marcado principal é o que executa a
-  atividade do passo; sem a marca, apoia um passo cuja atividade é de outro.
-- **Skill principal** e **Skill** — competência em `.agents/skills/` que orienta a execução. A
-  skill principal é a que conduz a atividade do passo, no máximo uma por passo; as demais
-  são de apoio. O papel de cada skill está em [Papel das skills](#papel-das-skills).
-- **Apoio** — só no passo sem skill nem script: `manual — <razão>` quando a atividade é do
-  pesquisador, de gestão ou está fora do repositório; `lacuna — <razão>` quando falta uma
-  skill ou um script e a decisão está pendente.
+A forma deste guia — títulos de módulo, etapa e prosa, passo, subitens e marcadores do bloco
+gerado — e o significado de cada rótulo estão em `python3 -m rsl documentos gramatica`; a
+sinopse de cada comando é transcrita de `python3 -m rsl <subcomando> -h`, que é a fonte dos
+parâmetros. Como executar, o mapa dos caminhos e os códigos de saída: `README.md`.
+O papel de cada skill — principal, subordinada ou transversal — está em
+[Papel das skills](#papel-das-skills).
 
 Os passos não são numerados, e os demais documentos citam um passo pelo módulo, pela etapa
 e pelo nome da atividade, nunca pelo ordinal. Valores de parâmetro e
@@ -225,8 +218,8 @@ limiar não se transcrevem: o valor em uso e a origem saem de `python3 -m rsl co
     `python3 -m rsl projeto autoteste` (ver [Conferências transversais](#conferências-transversais))
   - Skill: `revisar-projeto`
 - Gerar o procedimento de busca de cada base a partir da fonte (adaptação do projeto)
-  - Fonte: fonte do procedimento de cada base (`[documentos] procedimento_fonte`: o
-    `procedimento.toml` e os fragmentos de prosa); arquivo de exceções de flexão
+  - Fonte: fonte do procedimento de cada base (`[documentos] procedimento_fonte`: um arquivo
+    TOML por base, com a prosa em `[prosa]`); arquivo de exceções de flexão
     (`[dados] flexoes`); o procedimento de busca é saída de geração e não se edita à mão
   - Script principal: `python3 -m rsl procedimentos iniciar SIGLA` — base nova: cria a fonte
     da base já registrada no protocolo, com o derivável preenchido e o resto marcado
@@ -249,7 +242,9 @@ limiar não se transcrevem: o valor em uso e a origem saem de `python3 -m rsl co
 
 - Executar as sondagens de sintaxe pelo roteiro de cada base (adaptação do projeto)
   - Fonte: procedimento de busca de cada base §1, "Sondagens a executar", na ordem das
-    dependências
+    dependências; a sondagem já registrada está em "Sondagens registradas"
+  - Script: `python3 -m rsl procedimentos gerar SIGLA --sondagem SDn` — imprime o roteiro
+    completo de uma sondagem, com o resultado vigente, para refazê-la; não grava
   - Script principal: `python3 -m rsl sondagens registrar SIGLA SDn --retorno RETORNO
     … --leitura LEITURA --data-hora DATA_HORA [--mensagem K TEXTO] [--exportacao ARQUIVO]
     [--submetido K TEXTO] [--observacao OBSERVACAO]` — `SDn`: sondagem do roteiro da base;
@@ -344,8 +339,8 @@ origem saem de `python3 -m rsl configuracao mostrar`. Saídas em `[saidas]`, na 
 | Aderência | recall da busca sobre o conjunto-semente, que decide a passagem | sementes recuperadas por título exato ou pelo DOI / sementes do conjunto; indexação declarada no campo `bases` do arquivo de sementes; com intervalo de Wilson a 95% | `limiar_aderencia`: regra de ajuste em protocolo §Conjunto-semente | `aderencia medir` (terminal) | terminal |
 | Indício por prefixo | semente com título casado só por prefixo e sem o DOI dela na exportação | contagem; fora do numerador | conferência humana obrigatória | `aderencia medir` (terminal) e manual | terminal |
 | Divergência da fidelidade | quanto a derivação local difere da execução direta da mesma expressão | (só na direta + só na derivada) / união | `divergencia_fidelidade` | `conferencia fidelidade` | `[saidas] fidelidade` |
-| Perda da sonda | registros da sonda que a executada não recupera, por base | só na sonda / registros da sonda | sem limiar: tamanho da perda, não decide | `conferencia sensibilidade` | terminal; `[saidas] sensibilidade` |
-| Fração elegível da amostra | quanto da perda da sonda seria elegível | elegíveis / amostra sistemática (tamanho-alvo `[busca] amostra_sensibilidade`) | `sensibilidade`: faixa nas notas explicativas citadas pela executada | manual (coluna `elegivel`); o cálculo sai de `conferencia sensibilidade` reexecutada com a amostra inteira classificada | `[saidas] sensibilidade` |
+| Perda da sonda | registros da sonda que a executada não recupera, por base | só na sonda / registros da sonda | sem limiar: tamanho da perda, não decide | `conferencia sensibilidade` | terminal; `[analise] sensibilidade`; perda completa em `[saidas] perda` |
+| Fração elegível da amostra | quanto da perda da sonda seria elegível | elegíveis / amostra sistemática (tamanho-alvo `[busca] amostra_sensibilidade`) | `sensibilidade`: faixa nas notas explicativas citadas pela executada | manual (campo `elegivel` de `[[amostra]]`); o cálculo sai de `conferencia sensibilidade` reexecutada com a amostra inteira classificada | `[analise] sensibilidade` |
 | Cobertura de campo | registros sem palavras-chave ou sem resumo, que cegam a aderência | registros sem o campo / registros da exportação, por base | fração declarada por base (plano §6.2) | manual | relato, como limitação da base |
 | Coerência entre expressões | se as relações de continência do protocolo se verificam no retorno de cada base | relações do protocolo §Expressões de busca | relações do protocolo (plano §6.2) | manual | registro de execução |
 
@@ -456,7 +451,7 @@ quando executar e o que relatam.
 | `python3 -m rsl projeto autoteste` | após alterar o código, a configuração ou a gramática | se cada conferência reprova os defeitos injetados com o código esperado |
 | `python3 -m rsl configuracao mostrar` | antes de citar um parâmetro ou limiar | o que foi lido e os parâmetros em uso, com a origem |
 | `python3 -m rsl projeto pendencias` | ao revisar o estado do projeto | pendências encontradas nos artefatos, sem escrever |
-| `python3 -m rsl catalogo gerar` | após alterar este guia, uma skill ou um comando; `--gravar` regrava o catálogo | citações de skill e de comando, cobertura de apoio, contagem de passos e catálogo defasado |
+| `python3 -m rsl catalogo gerar` | após alterar este guia, uma skill ou um comando; `--gravar` regrava o bloco gerado do guia | citações de skill e de comando, cobertura de apoio, contagem de passos e bloco gerado defasado |
 
 Promover um achado de `projeto pendencias` a pendência registrada em `data/pendencias.json` é
 decisão do pesquisador. Decisão que altere questão, facetas, critérios ou busca é emenda:
@@ -464,31 +459,13 @@ altera-se a fonte e registra-se em `data/historico.md` (skill `registrar-decisao
 
 ## Catálogo de apoio
 
-Este guia é a fonte do mapeamento passo → skill e comando; `docs/catalogo_de_apoio.md` é a
-visão derivada dele, por passo, por skill e por comando, com a cobertura por etapa. O
-catálogo é saída de geração (`python3 -m rsl catalogo gerar --gravar`) e não se edita à
-mão: altera-se este guia e regenera-se.
-
-A forma deste guia é o contrato que o catálogo lê: módulo em `## M<n> — `, etapa em
-`### E<n> — `, passo em `- ` na coluna 0 e os subitens `Fonte`, `Script principal`, `Script`,
-`Skill principal`, `Skill`, `Apoio` e `Ordem` indentados sob o passo. A conferência do
-catálogo exige:
-
-- **contagem** — os passos sem marca são do modelo e têm de ser 63, o número do RS Banyan;
-  os marcados `(adaptação do projeto)` são do projeto; o total declarado no topo é a soma;
-- **apoio** — todo passo cita skill ou comando, ou declara `Apoio: manual` ou
-  `Apoio: lacuna` com a razão; `lacuna` é relatada, mas não reprova;
-- **citações** — toda skill citada existe e tem o `name` igual à pasta; toda skill existente
-  é citada num passo ou declarada transversal em [Papel das skills](#papel-das-skills); todo
-  comando e opção citados existem no parser; todo comando do parser é citado num passo ou
-  na tabela de conferências transversais;
-- **papel e âncora das skills** — toda skill tem um papel; a principal é principal em
-  exatamente um passo; o passo tem no máximo uma skill principal; a subordinada declara a
-  principal que complementa e é citada no passo dela; subordinada e transversal nunca são
-  principais;
-- **âncora dos comandos** — todo comando citado é principal em exatamente um passo ou está na
-  tabela de conferências transversais, e não as duas coisas; um passo pode ter mais de um
-  comando principal.
+Este guia é a fonte do mapeamento passo → skill e comando. No fim dele, entre os marcadores
+do bloco gerado, ficam a contagem de passos e os índices por skill e por comando; o bloco é
+saída de geração (`python3 -m rsl catalogo gerar --gravar`) e não se edita à mão: altera-se
+este guia e regenera-se. A visão por passo, a cobertura por etapa e os passos sem skill nem
+comando saem só na execução de `python3 -m rsl catalogo gerar`, que também confere as
+citações, os papéis e as âncoras; as regras da conferência estão na spec `catalogo-de-apoio`.
+A forma do guia e o significado dos rótulos estão em `python3 -m rsl documentos gramatica`.
 
 ## Papel das skills
 
@@ -511,3 +488,73 @@ O passo da subordinada é o passo em que a sua principal é principal.
 | Subordinada | Principal que complementa |
 | --- | --- |
 | `declarar-flexao-por-base` | `gerar-procedimento-de-busca` |
+<!-- catalogo: gerado por catalogo gerar --gravar; não editar -->
+
+## Catálogo de apoio — índices por skill e por comando
+
+Gerado de `docs/procedimentos.md` por `python3 -m rsl catalogo gerar --gravar`. **Não editar à mão**: altera-se o guia e regenera-se.
+
+Passos: 63 do modelo + 4 de adaptação do projeto = 67.
+
+### Por skill
+
+| Skill | Papel | Principal em | Apoio em | Comandos dos mesmos passos | Estado |
+| --- | --- | --- | --- | --- | --- |
+| `analisar-conteudo-dos-estudos` | principal | M4/E1 › Realizar a análise de conteúdo dos estudos | M4/E1 › Realizar a análise bibliométrica dos estudos; M4/E2 › Redigir o texto final | — | citada |
+| `avaliar-resultados-da-busca` | principal | M3/E2 › Avaliar a pertinência e a relevância dos resultados | — | `busca derivar`; `conferencia fidelidade`; `conferencia sensibilidade`; `conferencia simular` | citada |
+| `coletar-dados-dos-estudos` | principal | M3/E4 › Coletar dados com o formulário de fichamento (IO 4) | M1/E3 › Preparar o formulário de fichamento (IO 4); M1/E3 › Preparar o glossário (IO 5) | — | citada |
+| `conferir-referencia` | transversal | — | M2/E1 › Consultar obras de referência da área; M2/E1 › Verificar estudos iniciais sobre o tema; M3/E3 › Analisar as listas de referências dos estudos selecionados e registrar no IO 2; M3/E4 › Coletar dados com o formulário de fichamento (IO 4); M4/E2 › Revisar o conteúdo do texto final; M4/E3 › Normalizar e formatar o relatório | — | citada |
+| `controlar-duplicatas` | principal | M3/E3 › Controlar duplicatas e registrar no IO 2 | — | `busca deduplicar`; `busca derivar` | citada |
+| `declarar-flexao-por-base` | subordinada de `gerar-procedimento-de-busca` | — | M3/E1 › Gerar o procedimento de busca de cada base a partir da fonte | `procedimentos gerar`; `procedimentos iniciar` | citada |
+| `definir-conjunto-semente` | principal | M3/E1 › Definir conjunto semente | M3/E2 › Realizar teste de aderência das expressões de busca; M3/E3 › Incluir estudos de acervos especiais e pessoais e registrar no IO 2 | `aderencia diagnosticar`; `aderencia ensaiar`; `aderencia medir`; `sementes completar`; `sementes copiar`; `sementes metadados` | citada |
+| `definir-criterios-de-elegibilidade` | principal | M3/E1 › Definir os critérios de elegibilidade | M3/E3 › Aplicar os critérios de elegibilidade e registrar no IO 2 | — | citada |
+| `destacar-termos-da-questao` | principal | M3/E1 › Destacar as palavras significativas da questão de revisão | M3/E1 › Gerar as strings de busca por faceta a partir do quadro terminológico | `strings gerar` | citada |
+| `elaborar-expressoes-de-busca` | principal | M3/E1 › Elaborar as expressões de busca | — | — | citada |
+| `estabelecer-controle-terminologico` | principal | M3/E1 › Estabelecer o controle terminológico | — | `termos exportar`; `termos importar`; `termos sondar`; `termos validar` | citada |
+| `executar-expressoes-de-busca` | principal | M3/E2 › Executar expressões de busca | M3/E2 › Executar as sondagens de sintaxe pelo roteiro de cada base; M3/E2 › Acessar as fontes de pesquisa na ordem predefinida; M3/E2 › Exportar metadados dos resultados; M3/E2 › Criar alertas de busca nas bases | `busca obter`; `busca registrar`; `procedimentos gerar`; `sondagens registrar` | citada |
+| `executar-sondagens-de-sintaxe` | principal | M3/E2 › Executar as sondagens de sintaxe pelo roteiro de cada base | M3/E1 › Gerar o procedimento de busca de cada base a partir da fonte | `procedimentos gerar`; `procedimentos iniciar`; `sondagens registrar` | citada |
+| `filtrar-estudos` | principal | M3/E3 › Analisar os títulos dos registros (1ª filtragem) e registrar no IO 2 | M3/E3 › Analisar os resumos (2ª filtragem) e registrar no IO 2; M3/E3 › Analisar os textos completos (3ª filtragem) e registrar no IO 2; M3/E3 › Aplicar os critérios de elegibilidade e registrar no IO 2; M3/E3 › Confirmar a seleção por avaliação dupla independente e registrar no IO 2 | `busca derivar` | citada |
+| `gerar-procedimento-de-busca` | principal | M3/E1 › Gerar o procedimento de busca de cada base a partir da fonte | — | `procedimentos gerar`; `procedimentos iniciar` | citada |
+| `gerar-strings-de-busca` | principal | M3/E1 › Gerar as strings de busca por faceta a partir do quadro terminológico | M3/E1 › Estabelecer o controle terminológico | `strings gerar`; `termos exportar`; `termos importar`; `termos sondar`; `termos validar` | citada |
+| `redigir-questoes-de-revisao` | principal | M2/E2 › Redigir as questões de revisão e registrá-las no protocolo (IO 1) | M1/E1 › Elaborar os objetivos da revisão; M2/E2 › Especificar a temática da revisão; M2/E2 › Delimitar a abordagem sobre a temática; M2/E2 › Identificar o objeto de estudo da revisão; M2/E2 › Especificar o objeto de estudo da revisão | — | citada |
+| `redigir-relatorio` | principal | M4/E2 › Redigir o texto final | M1/E3 › Preparar a tabela de composição do portfólio (IO 2); M1/E3 › Preparar o fluxograma da revisão (IO 3); M3/E2 › Registrar os resultados quantitativos na tabela de composição do portfólio (IO 2); M3/E3 › Incluir estudos de acervos especiais e pessoais e registrar no IO 2; M4/E2 › Formatar as seções do relatório; M4/E2 › Revisar o conteúdo do texto final; M4/E3 › Normalizar e formatar o relatório | `busca derivar` | citada |
+| `registrar-decisao` | transversal | — | M1/E2 › Decidir sobre a execução da revisão; M3/E1 › Validar o protocolo com pesquisador expert | — | citada |
+| `revisar-projeto` | transversal | — | M3/E1 › Montar o protocolo de revisão (IO 1) | `dados conferir`; `documentos conferir`; `projeto autoteste` | citada |
+| `testar-aderencia-das-expressoes` | principal | M3/E2 › Realizar teste de aderência das expressões de busca | — | `aderencia diagnosticar`; `aderencia ensaiar`; `aderencia medir` | citada |
+| `validar-protocolo` | principal | M3/E1 › Validar o protocolo com pesquisador expert | — | — | citada |
+
+### Por comando
+
+Caminhos lidos do parser; a ajuda é a do próprio comando (`-h`).
+
+| Comando | Ajuda | Principal em | Apoio em | Skills dos mesmos passos | Estado |
+| --- | --- | --- | --- | --- | --- |
+| `aderencia diagnosticar` | anatomia da perda: monta as consultas por nível com o DOI das sementes não recuperadas; sem --retorno, imprime o roteiro e não grava | M3/E2 › Realizar teste de aderência das expressões de busca | — | `definir-conjunto-semente`; `testar-aderencia-das-expressoes` | principal |
+| `aderencia ensaiar` | ensaio seco: imprime os termos de cada faceta no título, nas palavras-chave e no resumo de cada semente, com o campo onde apareceram; não grava arquivo | M3/E2 › Realizar teste de aderência das expressões de busca | — | `definir-conjunto-semente`; `testar-aderencia-das-expressoes` | principal |
+| `aderencia medir` | teste de aderência ao conjunto-semente | M3/E2 › Realizar teste de aderência das expressões de busca | — | `definir-conjunto-semente`; `testar-aderencia-das-expressoes` | principal |
+| `busca deduplicar` | planeja a deduplicação das coleções de execução; sem --gravar, nada é movido nem gravado | M3/E3 › Controlar duplicatas e registrar no IO 2 | — | `controlar-duplicatas` | principal |
+| `busca derivar` | deriva as expressões não executadas, as contagens e a ordem de triagem | M3/E2 › Avaliar a pertinência e a relevância dos resultados | M3/E2 › Registrar os resultados quantitativos na tabela de composição do portfólio (IO 2); M3/E3 › Analisar os títulos dos registros (1ª filtragem) e registrar no IO 2; M3/E3 › Controlar duplicatas e registrar no IO 2 | `avaliar-resultados-da-busca`; `controlar-duplicatas`; `filtrar-estudos`; `redigir-relatorio` | principal |
+| `busca obter` | recompõe o cache da execução a partir da coleção viva e dos itens que a deduplicação moveu | M3/E2 › Exportar metadados dos resultados | M3/E2 › Executar expressões de busca | `executar-expressoes-de-busca` | principal |
+| `busca registrar` | registra uma execução, importa a exportação para a coleção da execução no Zotero e grava o cache; confere o retorno declarado contra o arquivo | M3/E2 › Executar expressões de busca | — | `executar-expressoes-de-busca` | principal |
+| `catalogo gerar` | deriva do guia de procedimentos o catálogo de skills e comandos por passo, imprime-o e confere as citações, a cobertura, a contagem de passos e o bloco gerado do guia; sem --gravar, nada é gravado | — | — | — | transversal |
+| `conferencia fidelidade` | compara o conjunto derivado com a execução direta | M3/E2 › Avaliar a pertinência e a relevância dos resultados | — | `avaliar-resultados-da-busca` | principal |
+| `conferencia sensibilidade` | mede a perda da sonda para a executada e grava a amostra a classificar | M3/E2 › Avaliar a pertinência e a relevância dos resultados | — | `avaliar-resultados-da-busca` | principal |
+| `conferencia simular` | analisa a perda da sensibilidade: facetas reconhecidas na amostra, termos candidatos e, com --termo, a executada ampliada | M3/E2 › Avaliar a pertinência e a relevância dos resultados | — | `avaliar-resultados-da-busca` | principal |
+| `configuracao mostrar` | resume o que foi lido e os parâmetros em uso, com a origem | — | — | — | transversal |
+| `dados conferir` | confere os arquivos alimentados contra o protocolo | — | M3/E1 › Montar o protocolo de revisão (IO 1) | `revisar-projeto` | transversal |
+| `documentos conferir` | lê o protocolo e a fonte de cada procedimento de busca, confere o procedimento gravado contra a geração e relata problemas de coerência | — | M3/E1 › Montar o protocolo de revisão (IO 1) | `revisar-projeto` | transversal |
+| `documentos gramatica` | exibe o contrato de forma que o leitor exige do protocolo, da fonte dos procedimentos de busca, do arquivo de sementes, do arquivo de exceções de flexão e do resultado de sondagem | M1/E3 › Preparar o protocolo de revisão (IO 1) | — | — | principal |
+| `procedimentos gerar` | gera o procedimento de busca da base SIGLA (sem sigla, de todas as bases da tabela do protocolo) e exibe a diferença para o gravado, por seção, com as formas de número e a sua origem; sem --gravar, nada é gravado. O procedimento é saída: edita-se a fonte (`[documentos] procedimento_fonte`), nunca o procedimento | M3/E1 › Gerar o procedimento de busca de cada base a partir da fonte | M3/E2 › Executar as sondagens de sintaxe pelo roteiro de cada base | `declarar-flexao-por-base`; `executar-expressoes-de-busca`; `executar-sondagens-de-sintaxe`; `gerar-procedimento-de-busca` | principal |
+| `procedimentos iniciar` | cria a fonte do procedimento de busca de uma base já registrada no protocolo, com o derivável preenchido e os campos não deriváveis marcados PENDENTE; não sobrescreve fonte existente | M3/E1 › Gerar o procedimento de busca de cada base a partir da fonte | — | `declarar-flexao-por-base`; `executar-sondagens-de-sintaxe`; `gerar-procedimento-de-busca` | principal |
+| `projeto autoteste` | injeta defeitos em cópias e exige que cada conferência os reprove com o código esperado | — | M3/E1 › Montar o protocolo de revisão (IO 1) | `revisar-projeto` | transversal |
+| `projeto pendencias` | relata as pendências dos artefatos, sem escrever | — | — | — | transversal |
+| `sementes completar` | imprime o que gravaria no Zotero a partir das respostas da OpenAlex, do Crossref e da cópia: resumo (o da OpenAlex ou, na falta, o do Crossref) só onde está vazio, palavras-chave como etiquetas automáticas novas, e os itens fora do arquivo de sementes; sem --gravar, nada é gravado no Zotero | M3/E1 › Definir conjunto semente | — | `definir-conjunto-semente` | principal |
+| `sementes copiar` | lê pela API web do Zotero os itens de topo da coleção de [zotero], relata o que mudou em relação à cópia anterior e grava a cópia em [dados] zotero; a chave vem de ZOTERO_API_KEY ou do .env da raiz e nunca se imprime | M3/E1 › Definir conjunto semente | — | `definir-conjunto-semente` | principal |
+| `sementes metadados` | consulta a OpenAlex (ou, com --fonte crossref, o Crossref) pelo DOI das sementes ainda sem resultado registrado, uma por vez, e grava a resposta bruta no cache [dados] metadados/<fonte>/, dentro da pasta de temporários; 404 deixa marcador de "sem registro", e outra falha interrompe sem nova tentativa nem outra fonte | M3/E1 › Definir conjunto semente | — | `definir-conjunto-semente` | principal |
+| `sondagens registrar` | grava no registro de execução o resultado da sondagem SDn da base SIGLA e exibe a citação e a mudança a aplicar na fonte; não altera a fonte | M3/E2 › Executar as sondagens de sintaxe pelo roteiro de cada base | — | `executar-expressoes-de-busca`; `executar-sondagens-de-sintaxe` | principal |
+| `strings gerar` | calcula cada STR a partir do quadro terminológico e exibe a diferença para a tabela do protocolo; sem --gravar, nada é gravado | M3/E1 › Gerar as strings de busca por faceta a partir do quadro terminológico | — | `destacar-termos-da-questao`; `gerar-strings-de-busca` | principal |
+| `termos exportar` | reconstrói os registros da validação a partir do protocolo (decisões em TOML e resultado técnico em JSON), sem rede, reabrindo as linhas que deixaram de valer | M3/E1 › Estabelecer o controle terminológico | — | `estabelecer-controle-terminologico`; `gerar-strings-de-busca` | principal |
+| `termos importar` | reconcilia os registros com o protocolo, preservando as decisões e retirando a linha técnica órfã | M3/E1 › Estabelecer o controle terminológico | — | `estabelecer-controle-terminologico`; `gerar-strings-de-busca` | principal |
+| `termos sondar` | consulta de prova em cada endereço resolvido dos instrumentos Automático, um por idioma; não grava | M3/E1 › Estabelecer o controle terminológico | — | `estabelecer-controle-terminologico`; `gerar-strings-de-busca` | principal |
+| `termos validar` | consulta, no endereço resolvido do instrumento Automático de sigla SIGLA (ou de todos: `todos`), os termos ainda sem estatuto | M3/E1 › Estabelecer o controle terminológico | — | `estabelecer-controle-terminologico`; `gerar-strings-de-busca` | principal |
+<!-- catalogo: fim -->

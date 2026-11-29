@@ -27,10 +27,11 @@ Nos documentos, os comandos aparecem como `python3 -m rsl …`, com `src/` no ca
 importação. A configuração é `config.toml`, na raiz; a variável de ambiente `RSL_CONFIG`
 aponta outro arquivo, para ensaio e autoteste. O que cada chave significa está nos
 comentários do próprio `config.toml`; a forma que o leitor exige do protocolo, dos procedimentos de busca e
-do arquivo de sementes, em `python3 -m rsl documentos gramatica`; o valor em uso de cada parâmetro e a
-sua origem, em `python3 -m rsl configuracao mostrar`. O mapeamento de cada passo do guia às skills e aos
-comandos, conferido contra as skills e o parser, sai de `python3 -m rsl catalogo gerar`
-(ensaio; `--gravar` regrava o catálogo).
+do arquivo de sementes, do guia de procedimentos, em `python3 -m rsl documentos gramatica`; o
+valor em uso de cada parâmetro e a
+sua origem, em `python3 -m rsl configuracao mostrar`. O mapeamento de cada passo do guia às
+skills e aos comandos, conferido contra as skills e o parser, sai de
+`python3 -m rsl catalogo gerar` (ensaio; `--gravar` regrava o bloco gerado no fim do guia).
 
 Os dados das sementes ficam na coleção do Zotero de `[zotero]` (biblioteca e coleção), e
 só `sementes copiar` e `sementes completar` acessam o Zotero. A via de acesso, para ler e para
@@ -123,10 +124,9 @@ citam esses arquivos pela chave, não pelo caminho.
 | `docs/informacoes_gerais.md` (`[documentos] informacoes_gerais`) | protocolo, informações gerais: tópicos preliminares, delimitação do assunto e objeto | pesquisador |
 | `docs/protocolo_geral.md` (`protocolo`) | protocolo, estratégias de pesquisa: questão, facetas, controle terminológico, strings, expressões, critérios, fontes, conjunto-semente, procedimentos, instrumentos e ferramentas; fonte única dos parâmetros que declara | pesquisador; a tabela "Strings de busca por faceta", `strings gerar --gravar`, a partir do quadro terminológico |
 | `docs/conjunto_semente.toml` (`[documentos] sementes`) | conjunto-semente, uma tabela `[[sementes]]` por estudo, com o controle e o juízo do pesquisador; os dados de cada semente ficam no Zotero, ligados pelo DOI | pesquisador; nenhum subcomando grava |
-| `docs/procedimentos/<sigla>/` (`[documentos] procedimento_fonte`) | fonte do procedimento de busca de cada base: `procedimento.toml` (sintaxe e roteiro de sondagens, critérios, declaração de cobertura com `plural` e `teto`, composição, execução, regras de montagem, sementes, ressalvas) e fragmentos de prosa de nome fixo; esquema em `documentos gramatica` | pesquisador e agente, a pedido; base nova começa por `procedimentos iniciar` |
+| `docs/procedimentos/<sigla>.toml` (`[documentos] procedimento_fonte`) | fonte do procedimento de busca de cada base, num só arquivo: sintaxe e roteiro de sondagens, critérios, declaração de cobertura com `plural` e `teto`, composição, execução, regras de montagem, sementes, ressalvas e, em `[prosa]`, o texto em markdown de nome fixo (`como_executar`, obrigatório, e os opcionais); esquema em `documentos gramatica` | pesquisador e agente, a pedido; base nova começa por `procedimentos iniciar` |
 | `docs/procedimentos_busca_<sigla>.md` (`[documentos] procedimento`) | procedimento de busca de cada base, inteiro: sintaxe e roteiro de sondagens, critérios, strings, expressões, execução, conjunto-semente e ressalvas; saída de geração, não se edita à mão | `procedimentos gerar --gravar`, a partir da fonte, do protocolo, do arquivo de sementes e do de exceções |
-| `docs/procedimentos.md` (`[documentos] guia`) | guia de procedimentos: módulos, etapas e passos, com fonte, script, skill e apoio; fonte do catálogo de apoio | pesquisador e agente, a pedido |
-| `docs/catalogo_de_apoio.md` | catálogo de apoio: skills e comandos por passo, por skill e por comando, e cobertura por etapa; saída de geração, não se edita à mão | `catalogo gerar --gravar`, a partir do guia de procedimentos |
+| `docs/procedimentos.md` (`[documentos] guia`) | guia de procedimentos: módulos, etapas e passos, com fonte, script, skill e apoio; fonte do catálogo de apoio, que fica no bloco gerado no fim do arquivo | pesquisador e agente, a pedido; o bloco gerado, `catalogo gerar --gravar` |
 | `config.toml` | configuração dos scripts | pesquisador; nenhum subcomando grava |
 | `src/rsl/` | pacote de execução | — |
 | `openspec/specs/` | requisitos dos scripts | — |
@@ -154,7 +154,7 @@ fora do seu lugar:
 | `data/validacao_terminologica.toml` (`[dados] validacao`) — *sob demanda* | registro | decisões do ReT, uma tabela `[[decisoes]]` por termo, idioma e instrumento do protocolo; a decisão de termo retirado é removida na sincronização | pesquisador, só os campos `decisao_ReT`, `justificativa_ReT` e `data_decisao`; `termos exportar` e `termos importar` normalizam o arquivo |
 | `data/consultas_terminologicas.json` (`[dados] consulta_terminologica`) — *sob demanda* | registro | resultado técnico: uma linha por chave consultada do protocolo, com a resposta do instrumento e a evidência embutida (`evidencia`: a resposta bruta da consulta vigente); a ausência significa "aguardando consulta", e a linha de termo retirado sai com a evidência | `termos validar`, `termos exportar` e `termos importar`; não se edita à mão |
 | `data/flexoes.toml` (`[dados] flexoes`) | registro | exceções de flexão de número dos termos das STR, por idioma (irregular, não contável, vetada), cada uma com a origem | pesquisador; agente, a pedido, com revisão antes de gravar |
-| `analise/sensibilidade_<base>.csv` (`[analise] sensibilidade`) — *sob demanda* | juízo | perda da sonda e amostra a classificar, com a coluna `elegivel`; a regravação preserva a classificação das chaves que continuam na perda e relata a das que saíram | `conferencia sensibilidade`; classificação pelo pesquisador, na coluna `elegivel` |
+| `analise/sensibilidade_<base>.toml` (`[analise] sensibilidade`) — *sob demanda* | juízo | amostra da sonda a classificar: uma tabela `[[amostra]]` por registro, com `chave`, `elegivel` e `nota` (do pesquisador) e título, ano e DOI (calculados), em ordem de leitura; `[[fora_da_amostra]]` guarda a classificação de chave que deixou a amostra sem deixar a perda; a regravação preserva a classificação das chaves que continuam na perda e relata a das que saíram | `conferencia sensibilidade`; classificação pelo pesquisador, nos campos `elegivel` e `nota` |
 | `tmp/` (`[dados] temporarios`) — *sob demanda* | saída e cache | o que se obtém do Zotero, as saídas regeneráveis e as exportações usadas nas sondagens; regenerável, fora do controle de versão | subcomandos que obtêm do Zotero ou gravam saídas |
 | `tmp/execucoes/<sigla>/<identificador>.ris` (`[dados] execucoes`) — *sob demanda* | cache | exportação original de cada execução, gravada no registro e recomposta por `busca obter` | `busca registrar`; `busca obter` |
 | `tmp/zotero_sementes.json` (`[dados] zotero`) — *sob demanda* | cache | cópia da coleção de sementes do Zotero: resposta bruta, lida pela via de `[zotero] acesso`, com biblioteca, coleção, versão da biblioteca, via e data e hora da leitura; os comandos de análise a leem em vez de consultar o Zotero | `sementes copiar`; `sementes completar --gravar` |
@@ -164,6 +164,8 @@ fora do seu lugar:
 | `tmp/registros.csv`, `tmp/contagens_busca.csv`, `tmp/ordem_triagem.csv` (`[saidas]`) — *sob demanda* | saída | registros com pertinência e marcas, contagens por base e expressão, ordem da 1ª filtragem | `busca derivar` |
 | `tmp/fidelidade_<base>_<expressao>.csv` (`[saidas] fidelidade`) — *sob demanda* | saída | divergências entre derivação e execução direta | `conferencia fidelidade` |
 | `tmp/candidatos_<base>.csv` (`[saidas] candidatos`) — *sob demanda* | saída | termos candidatos da amostra classificada, com elegíveis, não elegíveis e acréscimo | `conferencia simular` |
+| `tmp/leitura_sensibilidade_<base>.md` (`[saidas] leitura_sensibilidade`) — *sob demanda* | saída | visão de leitura da amostra: título, ano, DOI, palavras-chave, resumo e semelhança com as sementes, na ordem de leitura; o resumo não vai ao arquivo versionado | `conferencia sensibilidade` |
+| `tmp/perda_<base>.csv` (`[saidas] perda`) — *sob demanda* | saída | todos os registros da perda, com chave, ano, título e DOI, na ordem do título | `conferencia sensibilidade` |
 | `tmp/anatomia_<base>.csv`, `tmp/anatomia_consultas_<base>.csv` (`[saidas] anatomia`, `[saidas] anatomia_consultas`) — *sob demanda* | saída | anatomia da perda: causa por semente e consultas por nível | `aderencia diagnosticar`, com os retornos |
 
 O que é **derivado do documento não vira arquivo**: questão, facetas, instrumentos,
@@ -240,16 +242,20 @@ três registros os transcreve.
   --gravar` → `documentos conferir`. STR editada à mão, ou defasada do quadro, reprova em
   `documentos conferir`.
 - O **procedimento de busca** de cada base é saída de geração: altera-se a fonte da base
-  (`docs/procedimentos/<sigla>/`), o arquivo de exceções ou o de sementes, e regenera-se.
+  (`docs/procedimentos/<sigla>.toml`), o arquivo de exceções ou o de sementes, e regenera-se.
   Procedimento editado à mão, ou defasado da fonte, reprova em `documentos conferir`. O
   resultado de uma sondagem se registra por `sondagens registrar`, que não altera a fonte: a
   mudança que ele imprime aplica-se na fonte, e regenera-se. A situação de cada elemento é a
   da fonte, e não a do resultado registrado; enquanto a fonte não aplica o resultado,
-  `dados conferir` reprova a base. Sondagem refeita substitui o resultado anterior.
-- O **catálogo de apoio** é saída de geração do guia de procedimentos. Altera-se o guia —
-  ou cria-se, renomeia-se ou retira-se uma skill ou um comando —, e a ordem é guia →
-  `catalogo gerar` (ensaio e conferência) → `catalogo gerar --gravar`. Catálogo editado à
-  mão, ou defasado do guia, reprova em `catalogo gerar`.
+  `dados conferir` reprova a base. Sondagem refeita substitui o resultado anterior. O
+  procedimento traz o roteiro completo só das sondagens sem resultado; as registradas vão a
+  uma tabela, e o roteiro de uma delas, para refazê-la, sai por `procedimentos gerar <sigla>
+  --sondagem SDn`, impresso e sem gravar.
+- O **bloco gerado do catálogo de apoio**, no fim do guia de procedimentos, é saída de
+  geração. Altera-se o guia — ou cria-se, renomeia-se ou retira-se uma skill ou um comando —,
+  e a ordem é guia → `catalogo gerar` (ensaio e conferência) → `catalogo gerar --gravar`.
+  Bloco editado à mão, ou defasado do guia, reprova em `catalogo gerar`; marcador de início
+  ou de fim ausente, repetido ou fora de ordem termina com DADOS.
 - A **cópia da coleção de sementes** (`[dados] zotero`) é saída de leitura do Zotero: o dado
   se corrige no Zotero, e a ordem é Zotero (sincronizado) → `sementes copiar`, que relata o
   acrescentado, o retirado e o alterado antes de gravar. Cópia editada à mão some na leitura
@@ -266,7 +272,7 @@ três registros os transcreve.
   com sufixo `_FICHA` para fichamentos.
 - Arquivos gravados pelos subcomandos: `snake_case`, em português e sem acento, com o
   substantivo do conteúdo e, quando há um por chave, a chave em minúsculas
-  (`fidelidade_wos_eb2.csv`, `sensibilidade_wos.csv`).
+  (`fidelidade_wos_eb2.csv`, `sensibilidade_wos.toml`).
 
 ## Uso de IA
 

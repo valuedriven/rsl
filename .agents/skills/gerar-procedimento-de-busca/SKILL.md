@@ -21,17 +21,18 @@ sintaxe de uma com o vocabulário suposto de outra.
 ## Fonte e procedimento: escreve-se a fonte, gera-se o procedimento
 
 O procedimento de busca (`docs/procedimentos_busca_<sigla>.md`) é **saída de geração** e
-**nunca se edita**. Edita-se a **fonte** da base — a pasta que `[documentos]
-procedimento_fonte` aponta —, com dois tipos de arquivo:
+**nunca se edita**. Edita-se a **fonte** da base — o arquivo TOML que `[documentos]
+procedimento_fonte` aponta, um por base, de esquema fechado:
 
-- `procedimento.toml`, de esquema fechado: sintaxe e roteiro de sondagens, critérios,
-  declaração de cobertura, composição, execução, regras de montagem, sementes e ressalvas;
-- fragmentos de prosa com nome fixo (`como_executar.md`, obrigatório; `variantes.md`,
-  `estrategia_de_proximidade.md`, `notas_sintaxe.md`, `notas_execucao.md`,
-  `notas_sementes.md`), que entram em lugar fixo do procedimento.
+- as tabelas da sintaxe e do roteiro de sondagens, critérios, declaração de cobertura,
+  composição, execução, regras de montagem, sementes e ressalvas;
+- a tabela `[prosa]`, com o texto em markdown de nome fixo (`como_executar`, obrigatório;
+  `variantes`, `estrategia_de_proximidade`, `notas_sintaxe`, `notas_execucao`,
+  `notas_sementes`), cada campo em string literal de várias linhas (`'''`), que entra em
+  lugar fixo do procedimento.
 
-O esquema, os domínios, os fragmentos admitidos e o que reprova cada um estão em `python3 -m
-rsl documentos gramatica`; não se repetem aqui. Os blocos de termos (strings e expressões)
+O esquema, os domínios, os campos admitidos de `[prosa]` e o que reprova cada um estão em
+`python3 -m rsl documentos gramatica`; não se repetem aqui. Os blocos de termos (strings e expressões)
 **não se escrevem**: o gerador os compõe da STR do protocolo, com a flexão de número
 (`declarar-flexao-por-base`) e a forma declarada na fonte.
 
@@ -56,7 +57,7 @@ Quem o abre para executar não deve ter de separar a instrução do racional.
 - **Sem justificativa.** Regra, disparo, forma e limiar — não o porquê. O racional de uma
   decisão está no protocolo ou no histórico; o procedimento não o repete. Uma frase de contexto só
   entra quando sem ela a instrução seria executada errado.
-- **Número em prosa não entra** nos fragmentos se o gerador o calcula (quantos termos,
+- **Número em prosa não entra** em `[prosa]` se o gerador o calcula (quantos termos,
   quantas consultas, comprimento de cada consulta): a cópia defasa.
 
 Esta skill cuida do **procedimento de busca inteiro**, pela fonte: o que registrar, em que
@@ -172,13 +173,13 @@ esperado em recall, e pede a decisão.
 - **Regras de montagem** que a base impõe (grupo que exige condição externa, campo que não
   se mistura num grupo) vão a `[[regras_de_montagem]]`, com situação e sondagem.
 - **Estratégia de proximidade**, quando a base tem operador de proximidade ou quando a
-  expressão o usa: fragmento `estrategia_de_proximidade.md`, que o gerador põe na seção 4.
+  expressão o usa: `[prosa] estrategia_de_proximidade`, que o gerador põe na seção 4.
   É discussão, não forma executável: bloco cercado nele não entra no derivado, não se
   executa nem se confere. O que ele discute: `elaborar-expressoes-de-busca`, Parte 2.
-- **Como executar** (`como_executar.md`): passos numerados, do controle da sessão ao
+- **Como executar** (`[prosa] como_executar`): passos numerados, do controle da sessão ao
   registro, com o comando do projeto para registrar a execução. Sem contagem de consultas:
   o gerador a mostra.
-- **Variantes previstas** (`variantes.md`, o único fragmento com subtítulos `####`): cada
+- **Variantes previstas** (`[prosa] variantes`, o único campo com subtítulos `####`): cada
   uma com o **disparo** (o que se observa para adotá-la), a
   **forma** e, quando houver, o limiar ou a exigência de emenda — em uma ou duas frases.
   Quando a variante muda a forma de execução, a emenda muda `[execucao] forma` na fonte. Nenhuma variante se adota por reduzir o número;
@@ -195,7 +196,7 @@ esperado em recall, e pede a decisão.
 
 ## Forma: o que a gramática exige
 
-O esquema da fonte, os domínios, os fragmentos admitidos e o esqueleto do procedimento
+O esquema da fonte, os domínios, os campos admitidos de `[prosa]` e o esqueleto do procedimento
 gerado estão em `python3 -m rsl documentos gramatica`, e o leitor reprova o que sair deles.
 Antes de escrever uma fonte, ler ali o que se exige; não copiar a forma de outra fonte como
 se fosse o contrato.
@@ -223,15 +224,15 @@ provar com o autoteste, não algo a contornar no procedimento.
      comportamento medido da base**: frase entre aspas só alcança o termo que a contém
      inteira, lematização não alcança derivação adjetival, e o hífen como separador é
      suposição do leitor, a medir em cada base;
-   - **as variantes, a contingência e as camadas** — os fragmentos são prosa, e a
+   - **as variantes, a contingência e as camadas** — os campos de `[prosa]` são prosa, e a
      conferência não lê os termos deles. Usam só termos da STR do protocolo, sem termo que
      só conste do quadro? A relação que afirmam com a forma executada (subconjunto, partição exata)
      vale de fato, pela lógica da consulta?
    - **número escrito em prosa** — quantos termos, quantas palavras-raiz, quantas
-     consultas — não deveria existir nos fragmentos; se for indispensável, recalcula-se a
+     consultas — não deveria existir em `[prosa]`; se for indispensável, recalcula-se a
      partir do procedimento gerado;
    - **propagação entre partes**: mudança na forma de execução (partição, nomes das
-     consultas, arquivos de exportação) chega a `como_executar.md`, às ressalvas e ao
+     consultas, arquivos de exportação) chega a `[prosa] como_executar`, às ressalvas e ao
      registro de execução, e não só a `[execucao]`;
    - que cada critério tem destino, que cada elemento de sintaxe usado nas expressões tem
      estado e fonte, e que as variantes têm disparo.
@@ -239,7 +240,7 @@ provar com o autoteste, não algo a contornar no procedimento.
    recuperação torna vencidos os retornos anteriores daquela base: isso se registra no
    histórico e no registro de execução, **não na fonte**, que passa a declarar só a forma
    nova.
-5. Reler a fonte, fragmentos inclusive, procurando o que não é operacional — data, "antes", "passou a", "retirado
+5. Reler a fonte, `[prosa]` inclusive, procurando o que não é operacional — data, "antes", "passou a", "retirado
    em", justificativa, estado — e levar ao histórico o que ainda não estiver lá.
 
 ## Ao entregar

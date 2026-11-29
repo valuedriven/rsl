@@ -84,7 +84,7 @@ def monta_niveis(b, sigla, sementes):
     if not modelo:
         raise Reprovado(f"{sigla}: a fonte não declara `[composicao] doi`; sem o modelo da "
                         f"restrição a um DOI a perda não se diagnostica "
-                        f"(`{fonte['pasta']}/procedimento.toml`)")
+                        f"(`{fonte['arquivo']}`)")
     dois = "(" + " OR ".join(modelo.replace(G.MARCADOR_DOI, str(s["doi"]).strip())
                              for s in sementes) + ")"
     niveis = [{"nivel": 1, "texto": dois, "expressao": None, "rotulo": "só os DOIs"}]

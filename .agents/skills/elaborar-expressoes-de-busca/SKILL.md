@@ -71,7 +71,7 @@ e `documentos conferir` os confere.
 | **plural** | `[cobertura] plural`, valor único ou por idioma: `explícito` ou `pela lematização` | `explícito`: o gerador acrescenta as formas de número por regra e pelas exceções declaradas (`declarar-flexao-por-base`). `pela lematização`: só a forma do quadro, e só com a lematização medida e citada naquele idioma |
 | **teto de caracteres** | `[cobertura] teto`: número inteiro ou `nenhum`, em caracteres do bloco tal como se cola na interface | com número, o gerador parte a expressão sem retirar termo, mantendo as âncoras íntegras, e `documentos conferir` reprova a consulta que passe dele; com `[execucao] forma = "unica"`, partição necessária reprova. Com `nenhum`, `documentos conferir` relata a maior consulta |
 | **truncamento** | `[[sintaxe]]` | curinga que a base não aceita, ou que devolve zero, não se usa: a forma vai por extenso |
-| **proximidade** | `[composicao] proximidade`; a discussão, em `estrategia_de_proximidade.md` | operador, distância e grupos de cada lado medidos antes de usar. Vale para todas as expressões ou para nenhuma |
+| **proximidade** | `[composicao] proximidade`; a discussão, em `[prosa] estrategia_de_proximidade` | operador, distância e grupos de cada lado medidos antes de usar. Vale para todas as expressões ou para nenhuma |
 | **campo** | `[[composicao.facetas]]` e `[[consultas_de_campo]]` | declarado por faceta, nunca lido do texto do bloco |
 | **filtros** | `[[criterios]]`, `clausula` | na consulta ou na interface, conforme a base admite; o ano se confere no retorno |
 | **teto de retorno** | `[[sintaxe]]` | retorno exatamente no teto é corte até prova em contrário: particionar |
@@ -123,8 +123,8 @@ pertinente a cada expressão. É essa separação que autoriza a adaptação.
 
 ### Estratégia de proximidade
 
-Quando a base tem operador de proximidade ou a expressão o usa, o fragmento
-`estrategia_de_proximidade.md` da fonte discute, com o estado de verificação de cada
+Quando a base tem operador de proximidade ou a expressão o usa, o campo
+`[prosa] estrategia_de_proximidade` da fonte discute, com o estado de verificação de cada
 afirmação:
 
 - **o que a proximidade restringe**: entre que grupos se aplica (as âncoras, uma âncora e

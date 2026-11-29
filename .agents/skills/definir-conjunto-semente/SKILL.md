@@ -192,5 +192,5 @@ reaferição. Registrar — `registrar-decisao`.
 
 O gerador lista, no procedimento de busca de cada base, as sementes que o arquivo de sementes
 atribui àquela base, com o DOI de lá; a fonte do procedimento só acrescenta a observação por
-semente (`[[sementes]]`) e, quando preciso, `notas_sementes.md`. O **estado** da aderência não
+semente (`[[sementes]]`) e, quando preciso, `[prosa] notas_sementes`. O **estado** da aderência não
 entra: está no registro de execução.

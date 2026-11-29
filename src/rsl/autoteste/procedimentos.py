@@ -12,6 +12,7 @@ import json
 import pathlib
 import re
 import tempfile
+import tomllib
 
 from .. import gramatica as G
 from ..config import RAIZ as C_RAIZ, Configuracao
@@ -20,7 +21,8 @@ from ..dados import (problemas_citacoes_execucoes,
 from ..erros import ErroRSL
 from ..flexao import Indecidivel, le_excecoes, orfas, plural_por_regra
 from ..fonte import le_fonte
-from ..procedimentos import gera, gera_base, inicia, problemas_igualdade, sondagens_registradas
+from ..procedimentos import (gera, gera_base, imprime_sondagem, inicia, problemas_igualdade,
+                             sondagens_registradas)
 from ..saida import Saida
 from .. import dados as DA
 from .. import sondagens as SO
@@ -58,17 +60,16 @@ def fonte(ctx, g):
     if alvo is None:
         g.falha("mutação não aplicada: nenhuma base com sondagem declarada")
         return
-    dado0, frag0, arqs0 = fonte_de(ctx, d, alvo)
+    dado0 = fonte_de(ctx, d, alvo)
 
-    def caso(nome, mutar=None, frags=None, trechos=(), codigo=P):
+    def caso(nome, mutar=None, trechos=(), codigo=P):
         dado = copy.deepcopy(dado0)
         if mutar:
             mutar(dado)
-        frag = frags(dict(frag0)) if frags else dict(frag0)
-        if dado == dado0 and frag == frag0:
+        if dado == dado0:
             g.falha(f"mutação não aplicada: {nome}")
             return
-        cx = com_fonte(ctx, alvo, dado, frag)
+        cx = com_fonte(ctx, alvo, dado)
         cod, texto = _codigo(lambda: le_fonte(cx, d, alvo))
         trechos = (trechos,) if isinstance(trechos, str) else trechos
         faltam = [x for x in trechos if x not in texto]
@@ -123,33 +124,35 @@ def fonte(ctx, g):
         g.nao_executa("cláusula com conector na borda: nenhuma base com critério de "
                       "destino " + " ou ".join(G.DESTINOS_COM_CLAUSULA), quantos=1)
     else:
-        dado_c, frag_c, arqs_c = fonte_de(ctx, d, com_clausula)
+        dado_c = fonte_de(ctx, d, com_clausula)
         k = next(i for i, c in enumerate(dado_c["criterios"])
                  if c["destino"] in G.DESTINOS_COM_CLAUSULA)
         dado_c["criterios"][k]["clausula"] = "AND " + dado_c["criterios"][k]["clausula"]
-        cx = com_fonte(ctx, com_clausula, dado_c, frag_c, arqs_c)
+        cx = com_fonte(ctx, com_clausula, dado_c)
         cod, texto = _codigo(lambda: le_fonte(cx, d, com_clausula))
         g.testa(f"reprovou ({P.name}): cláusula com conector na borda [{com_clausula}]",
                 cod == P and "conector na borda" in texto, f"{cod.name} — {texto[-160:]}")
-    caso("fragmento de nome errado", frags=lambda f: dict(f, **{"variante.md": "x\n"}),
-         trechos="variante.md")
-    caso("falta como_executar.md",
-         frags=lambda f: {k: v for k, v in f.items() if k != G.FRAGMENTO_OBRIGATORIO},
-         trechos=G.FRAGMENTO_OBRIGATORIO)
-    caso("título que quebra o esqueleto",
-         frags=lambda f: dict(f, **{G.FRAGMENTO_OBRIGATORIO: "## Passos\n"}),
-         trechos=f"{G.FRAGMENTO_OBRIGATORIO}:1")
-    caso("`####` fora de variantes.md",
-         frags=lambda f: dict(f, **{G.FRAGMENTO_OBRIGATORIO: "#### Passo\n"}),
-         trechos=f"{G.FRAGMENTO_OBRIGATORIO}:1")
-    caso("linha `- Execução:` em fragmento",
-         frags=lambda f: dict(f, **{G.FRAGMENTO_OBRIGATORIO: f"{G.LINHA_EXECUCAO} única\n"}),
-         trechos=G.LINHA_EXECUCAO)
+    prosa = G.T_PROSA.chave
+    obrig = G.PROSA_OBRIGATORIA
+
+    def na_prosa(campo, texto):
+        return lambda x: x[prosa].__setitem__(campo, texto)
+    caso("campo de `[prosa]` de nome errado", na_prosa("variante", "x\n"),
+         trechos=("variante", "admitidos"))
+    caso(f"falta `[prosa] {obrig}`", lambda x: x[prosa].pop(obrig),
+         trechos=f"`{obrig}`")
+    caso("título que quebra o esqueleto", na_prosa(obrig, "Texto.\n## Passos\n"),
+         trechos=(f"[{prosa}].{obrig}", "linha 2"))
+    caso("`####` fora de `[prosa] variantes`", na_prosa(obrig, "#### Passo\n"),
+         trechos=(f"[{prosa}].{obrig}", "linha 1"))
+    caso("linha `- Execução:` em campo de `[prosa]`",
+         na_prosa(obrig, f"{G.LINHA_EXECUCAO} única\n"),
+         trechos=(f"[{prosa}].{obrig}", G.LINHA_EXECUCAO))
     caso("marca PENDENTE lista todas as ocorrências",
          lambda x: (x["cobertura"].update(teto=G.PENDENTE),
-                    x["composicao"].update(aspas=G.PENDENTE)),
-         frags=lambda f: dict(f, **{G.FRAGMENTO_OBRIGATORIO: G.PENDENTE + "\n"}),
-         trechos="3 marca(s)")
+                    x["composicao"].update(aspas=G.PENDENTE),
+                    x[prosa].update({obrig: f"Texto.\n{G.PENDENTE}\n"})),
+         trechos=("3 marca(s)", f"{prosa}.{obrig}:2"))
     caso("não verificado sem sondagem nem motivo",
          lambda x: x["sintaxe"][i_nv].pop("sondagem"),
          trechos="sem `sondagem` nem `sem_sondagem`")
@@ -172,20 +175,41 @@ def fonte(ctx, g):
         x["sondagens"].append(b)
     caso("ciclo em depende_de", ciclo, trechos="ciclo")
 
-    # Início de base nova: recusado fora do protocolo e com pasta existente.
+    # Pasta antiga deixada ao lado do arquivo: lida do disco, numa cópia da fonte.
+    with tempfile.TemporaryDirectory() as tmp:
+        arq = pathlib.Path(tmp) / f"{alvo}.toml"
+        arq.write_text((C_RAIZ / ctx.config.fonte(alvo)).read_text(encoding="utf-8"),
+                       encoding="utf-8")
+        cx = _com_config(ctx, **{"documentos.procedimento_fonte": f"{tmp}/{{sigla}}.toml"})
+        cod0, texto0 = _codigo(lambda: le_fonte(cx, d, alvo))
+        (pathlib.Path(tmp) / alvo).mkdir()
+        cod, texto = _codigo(lambda: le_fonte(cx, d, alvo))
+        g.testa(f"pasta antiga ao lado do arquivo reprova, nomeando a pasta [{alvo}]",
+                cod0 == Saida.OK and cod == P and f"{tmp}/{alvo}" in texto
+                and "a fonte é uma só" in texto, f"{cod0.name} {cod.name} {texto[-160:]}")
+
+    # Início de base nova: recusado fora do protocolo e com arquivo existente.
     cod, texto = _codigo(lambda: inicia(ctx, "base-inexistente-autoteste"))
     g.testa("`procedimentos iniciar` recusa base fora do protocolo", cod == U, texto[-120:])
     cod, texto = _codigo(lambda: inicia(ctx, alvo))
-    g.testa(f"`procedimentos iniciar` recusa fonte já existente [{alvo}]", cod == U,
-            texto[-120:])
+    g.testa(f"`procedimentos iniciar` recusa fonte já existente [{alvo}]",
+            cod == U and ctx.config.fonte(alvo) in texto, texto[-120:])
     with tempfile.TemporaryDirectory() as tmp:
-        cx = _com_config(ctx, **{"documentos.procedimento_fonte": f"{tmp}/{{sigla}}"})
+        cx = _com_config(ctx, **{"documentos.procedimento_fonte": f"{tmp}/{{sigla}}.toml"})
         cod, texto = _codigo(lambda: inicia(cx, alvo))
-        criado = pathlib.Path(tmp) / alvo / "procedimento.toml"
+        criado = pathlib.Path(tmp) / f"{alvo}.toml"
         cod2, texto2 = _codigo(lambda: le_fonte(cx, d, alvo))
-        g.testa(f"fonte recém-iniciada existe e reprova pela marca PENDENTE [{alvo}]",
-                cod == Saida.OK and criado.is_file() and cod2 == P
-                and G.PENDENTE in texto2, f"{cod.name} {cod2.name} {texto2[-120:]}")
+        prosa_criada = (tomllib.loads(criado.read_text(encoding="utf-8")).get(prosa)
+                        if criado.is_file() else None)
+        g.testa(f"fonte recém-iniciada é um arquivo, com `[{prosa}] {obrig} = "
+                f"\"{G.PENDENTE}\"`, e reprova pela marca [{alvo}]",
+                cod == Saida.OK and criado.is_file()
+                and not (pathlib.Path(tmp) / alvo).exists()
+                and prosa_criada == {obrig: G.PENDENTE} and cod2 == P
+                and f"{prosa}.{obrig}:1" in texto2, f"{cod.name} {cod2.name} {texto2[-120:]}")
+        cod3, texto3 = _codigo(lambda: inicia(cx, alvo))
+        g.testa(f"`procedimentos iniciar` recusa o arquivo recém-criado [{alvo}]",
+                cod3 == U and "já existe" in texto3, texto3[-120:])
 
 
 # ------------------------------------------------------------------------ geração
@@ -197,12 +221,12 @@ def geracao(ctx, g):
     if part is None:
         g.falha("mutação não aplicada: nenhuma base particionada com teto")
     else:
-        dado0, frag, arqs = fonte_de(ctx, d, part)
+        dado0 = fonte_de(ctx, d, part)
 
         def com(mutar):
             x = copy.deepcopy(dado0)
             mutar(x)
-            return com_fonte(ctx, part, x, frag, arqs)
+            return com_fonte(ctx, part, x)
 
         # A partição se torna necessária por construção: o teto passa a ficar um caractere
         # abaixo da maior consulta gerada. Sem isso, o caso dependeria do comprimento
@@ -230,19 +254,19 @@ def geracao(ctx, g):
 
     # Linha condicionada ao estatuto e derivada sem bloco.
     alvo = d["bases"][0]["sigla"]
-    dado, frag, arqs = fonte_de(ctx, d, alvo)
+    dado = fonte_de(ctx, d, alvo)
     fidel = [e for e in dado["execucao"]["expressoes"]
              if e["id"] not in (executada, d["sonda"])]
     for e in fidel:
         e["estatuto"] = "derivada"
-    cx = com_fonte(ctx, alvo, dado, frag, arqs)
+    cx = com_fonte(ctx, alvo, dado)
     _, comp, texto = gera_base(cx, d, alvo)
     g.testa(f"sem expressão de fidelidade, sem a linha de fidelidade [{alvo}]",
             "**Fidelidade:**" not in texto and "**Sensibilidade:**" in texto,
             "linha de fidelidade presente")
     g.testa(f"expressão derivada sem bloco [{alvo}]",
             all(not comp.expressoes[e["id"]]["consultas"] for e in fidel))
-    sem_prox = "estrategia_de_proximidade.md" not in frag
+    sem_prox = "estrategia_de_proximidade" not in dado[G.T_PROSA.chave]
     g.testa(f"subseção sem fonte não aparece [{alvo}]",
             not sem_prox or "### Estratégia de proximidade" not in texto)
 
@@ -293,14 +317,14 @@ def sondagens(ctx, g):
     if alvo is None:
         g.falha("mutação não aplicada: nenhuma base com sondagem")
         return
-    dado, frag_, arqs_ = fonte_de(ctx, d, alvo)
+    dado = fonte_de(ctx, d, alvo)
     sd = dado["sondagens"][0]
     n = len(sd["consultas"])
     # Campo retirado `evidencia` no roteiro: reprova pela regra de campo desconhecido, com a
     # mensagem do campo retirado, nomeando a sondagem.
     com_ev = copy.deepcopy(dado)
     com_ev["sondagens"][0]["evidencia"] = ["captura da tela de cada consulta"]
-    cod, texto = _codigo(lambda: le_fonte(com_fonte(ctx, alvo, com_ev, frag_, arqs_), d, alvo))
+    cod, texto = _codigo(lambda: le_fonte(com_fonte(ctx, alvo, com_ev), d, alvo))
     g.testa(f"campo retirado `evidencia` no roteiro reprova com PROTOCOLO_ILEGIVEL, nomeando "
             f"{sd['id']} e o campo [{alvo}]",
             cod == P and "campo retirado `evidencia`" in texto and f"({sd['id']})" in texto,
@@ -519,7 +543,7 @@ def sondagens(ctx, g):
     confere("leitura que não é nenhuma das declaradas",
             lambda lista: lista[0].update(leitura=99), "leitura 99")
 
-    dado_r, _, _ = fonte_de(ctx, d, sigla)
+    dado_r = fonte_de(ctx, d, sigla)
     id_r = reg0["bases"][bd0]["sondagens"][0]["sondagem"]
     sd_r = next(x for x in dado_r["sondagens"] if x["id"] == id_r)
     k_med = next((i for i, x in enumerate(sd_r["leituras"], 1)
@@ -553,9 +577,9 @@ def sondagens(ctx, g):
     def na_nota(linha, funcao, *arquivos):
         """Problemas de `funcao` só na nota injetada (as demais citações da fonte real não
         têm lastro nos dados sintéticos e não entram)."""
-        dado, frag, arqs = fonte_de(ctx, d, sigla)
+        dado = fonte_de(ctx, d, sigla)
         dado["sintaxe"][0]["nota"] = linha
-        cx = com_fonte(ctx, sigla, dado, frag, arqs)
+        cx = com_fonte(ctx, sigla, dado)
         return [x for x in funcao(cx, d, *arquivos) if "(sintaxe[1].nota)" in x]
 
     cs = problemas_citacoes_sondagens
@@ -606,6 +630,51 @@ def sondagens(ctx, g):
     viola = [(s["id"], x) for s in dado["sondagens"] for x in s.get("depende_de", [])
              if pos.get(x, -1) > pos.get(s["id"], -1)]
     g.testa(f"roteiro em ordem de dependência [{alvo}]", ordem and not viola, f"{viola}")
+
+    # Sondagem registrada: sai do roteiro e entra na tabela das registradas, e a dependência
+    # dela vem marcada. Resultado sintético, de uma sondagem da qual outra dependa, se houver.
+    bd_a = next(b["id"] for b in d["bases"] if b["sigla"] == alvo)
+    deps = [(s_["id"], x) for s_ in dado["sondagens"] for x in s_.get("depende_de", [])]
+    sd_r = deps[0][1] if deps else dado["sondagens"][0]["id"]
+    rid_r = f"{sd_r.lower()}-2026-01-01"
+    res_r = {"bases": {bd_a: {"base": "x", "sondagens": [
+        {"id": rid_r, "sondagem": sd_r, "data_hora": "2026-01-01T10:00",
+         "consultas": [], "leitura": 1, "observacao": ""}]}}}
+    _, _, com_r = gera_base(ctx, d, alvo, resultados=res_r)
+    _, _, sem_r = gera_base(ctx, d, alvo, resultados={"bases": {}})
+    tabela = com_r.split(G.ESQUELETO["s1_registradas"], 1)[-1].split("\n## ", 1)[0] \
+        if G.ESQUELETO["s1_registradas"] in com_r else ""
+    conclusao = next(x for x in dado["sondagens"] if x["id"] == sd_r)["leituras"][0]["conclusao"]
+    g.testa(f"sondagem registrada sai do roteiro e entra na tabela, com a citação [{alvo}]",
+            f"#### {sd_r} —" not in com_r and f"| {sd_r} |" in tabela
+            and f"({bd_a}/{rid_r})" in tabela and conclusao in tabela
+            and f"#### {sd_r} —" in sem_r, f"{sd_r}: {tabela[:160]!r}")
+    g.testa(f"sem sondagem registrada, sem a subseção das registradas [{alvo}]",
+            G.ESQUELETO["s1_registradas"] not in sem_r
+            and G.ESQUELETO["s1_sondagens"] in sem_r)
+    if deps:
+        g.testa(f"dependência de sondagem registrada marcada \"(registrada)\" [{alvo}]",
+                f"{sd_r} (registrada)" in com_r and f"{sd_r} (registrada)" not in sem_r)
+    else:
+        g.nao_executa("dependência registrada: nenhuma sondagem com `depende_de`", quantos=1)
+
+    # Roteiro de sondagem registrada sob pedido: impresso, com o resultado, sem gravar.
+    with tempfile.TemporaryDirectory() as tmp:
+        arq_s = pathlib.Path(tmp) / "sondagens.json"
+        arq_s.write_text(json.dumps(res_r), encoding="utf-8")
+        cx = _com_config(ctx, **{"dados.sondagens": str(arq_s),
+                                 "documentos.procedimento":
+                                 f"{tmp}/procedimentos_busca_{{sigla}}.md"})
+        cod, texto = _codigo(lambda: imprime_sondagem(cx, alvo, sd_r))
+        g.testa(f"`--sondagem` imprime o roteiro completo com o resultado, sem gravar "
+                f"[{alvo}]",
+                cod == Saida.OK and f"#### {sd_r} —" in texto and f"({bd_a}/{rid_r})" in texto
+                and not any(pathlib.Path(tmp).glob("procedimentos_busca_*")),
+                f"{cod.name} {texto[:120]!r}")
+        cod, texto = _codigo(lambda: imprime_sondagem(cx, alvo, f"{G.I_SD.prefixo}999"))
+        g.testa(f"`--sondagem` de sondagem inexistente sai com USO, nomeando-a e a base "
+                f"[{alvo}]", cod == U and f"{G.I_SD.prefixo}999" in texto and alvo in texto,
+                f"{cod.name} {texto[-120:]}")
 
 
 # ------------------------------------------------------------------------ flexão
@@ -679,23 +748,23 @@ def referencias(ctx, g):
     d = ctx.protocolo()
 
     def acha(cond):
-        """(sigla, dado, frag, arqs, i, k) da primeira consulta que satisfaz `cond`."""
+        """(sigla, dado, i, k) da primeira consulta que satisfaz `cond`."""
         for b in d["bases"]:
-            dado, frag, arqs = fonte_de(ctx, d, b["sigla"])
+            dado = fonte_de(ctx, d, b["sigla"])
             for i, k, c in _consultas(dado):
                 if cond(dado, c):
-                    return b["sigla"], dado, frag, arqs, i, k
+                    return b["sigla"], dado, i, k
         return None
 
     def simples(dado, c):
         return "expressao" in c and not any(x in c for x in ("consulta",) + G.TRANSFORMACOES)
 
-    def le(sigla, dado, frag, arqs):
-        cx = com_fonte(ctx, sigla, dado, frag, arqs)
+    def le(sigla, dado):
+        cx = com_fonte(ctx, sigla, dado)
         return lambda: le_fonte(cx, d, sigla)
 
-    def compoe(sigla, dado, frag, arqs, classe=None):
-        cx = com_fonte(ctx, sigla, dado, frag, arqs)
+    def compoe(sigla, dado, classe=None):
+        cx = com_fonte(ctx, sigla, dado)
         return lambda: (classe or PR.Composicao)(cx, d, le_fonte(cx, d, sigla))
 
     def reprova(nome, funcao, trechos, sigla):
@@ -708,19 +777,19 @@ def referencias(ctx, g):
     if ref is None:
         g.falha("mutação não aplicada: nenhuma consulta por referência sem transformação")
         return
-    sigla, dado0, frag, arqs, i, k = ref
+    sigla, dado0, i, k = ref
     sd, cons = _onde(dado0, i, k)
     lit = acha(lambda x, c: "texto" in c)
 
     def muda(base, mutar):
-        sig, dado, fr, ar = base
+        sig, dado = base
         x = copy.deepcopy(dado)
         mutar(x)
         if x == dado:
             g.falha("mutação não aplicada")
-        return sig, x, fr, ar
+        return sig, x
 
-    base_ref = (sigla, dado0, frag, arqs)
+    base_ref = (sigla, dado0)
 
     # -- camada da fonte (leitura)
     def na_ref(**mud):
@@ -749,20 +818,20 @@ def referencias(ctx, g):
     if sem is None:
         g.falha("mutação não aplicada: nenhuma base sem proximidade com sondagem")
     else:
-        s2, dado2, fr2, ar2, i2, k2 = sem
+        s2, dado2, i2, k2 = sem
 
         def sem_prox(x):
             c = x["sondagens"][i2]["consultas"][k2]
             c.pop("texto", None)
             c.update(expressao=d["executada"], sem_proximidade=True)
         reprova("`sem_proximidade` na base sem proximidade",
-                le(*muda((s2, dado2, fr2, ar2), sem_prox)),
+                le(*muda((s2, dado2), sem_prox)),
                 (_onde(dado2, i2, k2)[0], "sem_proximidade"), s2)
     if lit is None:
         g.falha("mutação não aplicada: nenhuma consulta literal")
     else:
-        s3, dado3, fr3, ar3, i3, k3 = lit
-        b3 = (s3, dado3, fr3, ar3)
+        s3, dado3, i3, k3 = lit
+        b3 = (s3, dado3)
         sd3, cons3 = _onde(dado3, i3, k3)
         cor = next((f["cor"] for f in dado3["composicao"]["facetas"] if f.get("cor")), None)
 
@@ -841,8 +910,8 @@ def referencias(ctx, g):
     if longa is None:
         g.falha("mutação não aplicada: nenhuma consulta `mais_longa`")
     else:
-        s4, dado4, fr4, ar4, i4, k4 = longa
-        b4 = (s4, dado4, fr4, ar4)
+        s4, dado4, i4, k4 = longa
+        b4 = (s4, dado4)
         sd4, cons4 = _onde(dado4, i4, k4)
         comp4 = compoe(*b4)()
         e4 = dado4["sondagens"][i4]["consultas"][k4]["expressao"]
@@ -869,8 +938,8 @@ def referencias(ctx, g):
     if prox is None:
         g.falha("mutação não aplicada: nenhuma consulta com `sem_proximidade`")
     else:
-        s5, dado5, fr5, ar5, i5, k5 = prox
-        b5 = (s5, dado5, fr5, ar5)
+        s5, dado5, i5, k5 = prox
+        b5 = (s5, dado5)
         sd5, cons5 = _onde(dado5, i5, k5)
         comp5 = compoe(*b5)()
         c5 = dado5["sondagens"][i5]["consultas"][k5]
@@ -906,8 +975,8 @@ def referencias(ctx, g):
     if met is None:
         g.falha("mutação não aplicada: nenhuma consulta com `metade`")
     else:
-        s6, dado6, fr6, ar6, i6, _ = met
-        b6 = (s6, dado6, fr6, ar6)
+        s6, dado6, i6, _ = met
+        b6 = (s6, dado6)
         sd6 = dado6["sondagens"][i6]["id"]
         cs6 = dado6["sondagens"][i6]["consultas"]
         partes = {c["metade"]["parte"]: k for k, c in enumerate(cs6) if c.get("metade")}
@@ -937,8 +1006,8 @@ def referencias(ctx, g):
     if dist is None:
         g.falha("mutação não aplicada: nenhuma consulta com `distancia`")
     else:
-        s7, dado7, fr7, ar7, i7, k7 = dist
-        b7 = (s7, dado7, fr7, ar7)
+        s7, dado7, i7, k7 = dist
+        b7 = (s7, dado7)
         sd7, cons7 = _onde(dado7, i7, k7)
         c7 = dado7["sondagens"][i7]["consultas"][k7]
         comp7 = compoe(*b7)()
@@ -974,21 +1043,21 @@ def referencias(ctx, g):
                 (sd7, cons7, "juntas"), s7)
         semprox = None
         for b in d["bases"]:
-            dado_b, fr_b, ar_b = fonte_de(ctx, d, b["sigla"])
+            dado_b = fonte_de(ctx, d, b["sigla"])
             if dado_b["composicao"].get("proximidade") == "nenhum":
                 ik = next(((i_, k_) for i_, k_, c in _consultas(dado_b) if "expressao" in c),
                           None)
                 if ik:
-                    semprox = (b["sigla"], dado_b, fr_b, ar_b) + ik
+                    semprox = (b["sigla"], dado_b) + ik
                     break
         if semprox is None:
             g.falha("mutação não aplicada: nenhuma base sem proximidade com consulta por "
                     "referência")
         else:
-            s8, dado8, fr8, ar8, i8, k8 = semprox
+            s8, dado8, i8, k8 = semprox
             sd8, cons8 = _onde(dado8, i8, k8)
             reprova("`distancia` numa base sem proximidade",
-                    le(*muda((s8, dado8, fr8, ar8), lambda x: x["sondagens"][i8]["consultas"][
+                    le(*muda((s8, dado8), lambda x: x["sondagens"][i8]["consultas"][
                         k8].update(distancia=15))), (sd8, cons8, "sem proximidade"), s8)
 
     # -- `restricao`: grupo fora do protocolo, unido por AND, antes dos filtros
@@ -996,8 +1065,8 @@ def referencias(ctx, g):
     if res is None:
         g.falha("mutação não aplicada: nenhuma consulta com `restricao`")
     else:
-        s9, dado9, fr9, ar9, i9, k9 = res
-        b9 = (s9, dado9, fr9, ar9)
+        s9, dado9, i9, k9 = res
+        b9 = (s9, dado9)
         sd9, cons9 = _onde(dado9, i9, k9)
         c9 = dado9["sondagens"][i9]["consultas"][k9]
         termos9 = c9["restricao"]["termos"]
@@ -1055,19 +1124,19 @@ def referencias(ctx, g):
     for nome_t, achado_t in (("distancia", dist), ("restricao", res)):
         if achado_t is None:
             continue
-        st, dadot, frt, art, it, kt = achado_t
+        st, dadot, it, kt = achado_t
         sdt, _ = _onde(dadot, it, kt)
         ct = dadot["sondagens"][it]["consultas"][kt]
-        antes_t = compoe(st, dadot, frt, art)().sondagens[sdt][kt]["texto"]
+        antes_t = compoe(st, dadot)().sondagens[sdt][kt]["texto"]
 
         def aplicada(texto, ct=ct, nome_t=nome_t):
             if nome_t == "distancia":
                 return f"/{ct['distancia']} " in texto
             return all(t in texto for t in ct["restricao"]["termos"])
 
-        def acompanha_t(classe, st=st, dadot=dadot, frt=frt, art=art, sdt=sdt, kt=kt,
+        def acompanha_t(classe, st=st, dadot=dadot, sdt=sdt, kt=kt,
                         antes_t=antes_t, aplicada=aplicada):
-            r = compoe(st, dadot, frt, art, classe=classe)().sondagens[sdt][kt]["texto"]
+            r = compoe(st, dadot, classe=classe)().sondagens[sdt][kt]["texto"]
             return marca in r and r != antes_t and aplicada(r)
         g.testa(f"com as strings alteradas, a consulta com `{nome_t}` acompanha a composição "
                 f"[{st}]", acompanha_t(Alterada))
