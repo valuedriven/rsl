@@ -83,6 +83,11 @@ correr todas é adivinhação, e já se adivinhou errado neste projeto.
 A ordem importa: cada consulta acrescenta uma restrição à anterior, e a primeira que
 devolver zero nomeia a causa.
 
+`aderencia diagnosticar <base>` monta as consultas; com os retornos informados, grava
+`[saidas] anatomia` e `[saidas] anatomia_consultas`, saídas regeneráveis em `tmp/` (dentro
+de `[dados] temporarios`), fora do controle de versão. Nenhuma saída de análise se grava na
+pasta dos registros (`data/`).
+
 **O limiar informa quando revisar, não o que revisar.** O diagnóstico de cada semente perdida
 se faz mesmo que o limiar global seja atingido: qual faceta falhou, qual termo a teria
 recuperado, se é caso isolado ou classe de termos.

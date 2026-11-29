@@ -251,11 +251,15 @@ limiar não se transcrevem: o valor em uso e a origem saem de `python3 -m rsl co
   - Fonte: procedimento de busca de cada base §1, "Sondagens a executar", na ordem das
     dependências
   - Script principal: `python3 -m rsl sondagens registrar SIGLA SDn --retorno RETORNO
-    … --leitura LEITURA --data-hora DATA_HORA --evidencia EVIDENCIA [--submetido K TEXTO]
-    [--observacao OBSERVACAO]` — `SDn`: sondagem do roteiro da base; `--retorno`: uma vez por
-    consulta declarada, na ordem; `--leitura`: número da leitura observada; `--data-hora`: ISO
-    8601, obrigatória, sem padrão; `--evidencia`: arquivo existente, obrigatório;
-    `--submetido`: o texto da consulta K, quando o submetido difere do roteiro. Grava em
+    … --leitura LEITURA --data-hora DATA_HORA [--mensagem K TEXTO] [--exportacao ARQUIVO]
+    [--submetido K TEXTO] [--observacao OBSERVACAO]` — `SDn`: sondagem do roteiro da base;
+    `--retorno`: uma vez por consulta declarada, na ordem; `--leitura`: número da leitura
+    observada; `--data-hora`: ISO 8601, obrigatória, sem padrão; `--mensagem`: a mensagem
+    exibida pela interface na consulta K; `--exportacao`: a exportação usada na sondagem,
+    guardada em `[dados] temporarios` (`tmp/`), fora do controle de versão, de que o comando
+    grava o nome, o SHA-256 e as contagens; `--submetido`: o texto da consulta K, quando o
+    submetido difere do roteiro. O resultado registrado é a evidência da sondagem: não há
+    arquivo de transcrição. Grava em
     `[dados] sondagens` o texto de cada consulta como está no roteiro (a consulta por
     referência a uma expressão, já resolvida), substituindo o resultado anterior da mesma
     sondagem, e exibe a citação e a mudança a aplicar na

@@ -52,6 +52,14 @@ exportações da executada da mesma base. A comparação é de conjuntos (regist
 de contagens. A sonda de EB5 se mede à parte, por `conferencia sensibilidade`, e não se
 confunde com fidelidade.
 
+A amostra da sonda se classifica na coluna `elegivel` do próprio arquivo de sensibilidade,
+`analise/sensibilidade_<base>.csv` (`[analise] sensibilidade`), que é versionado porque
+guarda o juízo do pesquisador; `conferencia simular` a lê dele. Regravar o arquivo preserva
+a classificação das chaves que continuam na perda e relata, com o valor, a de chave que saiu
+dela. As demais saídas das conferências (fidelidade, candidatos, registros, contagens, ordem
+de triagem, anatomia) são regeneráveis: ficam em `[saidas] pasta`, dentro de
+`[dados] temporarios` (`tmp/`), e não se versionam nem se editam.
+
 **Limiar: a divergência simétrica máxima `divergencia_fidelidade`** — o valor que o
 protocolo declara, ou, na falta dele, o padrão do `config.toml`; o valor em uso e a sua
 origem se leem em `configuracao mostrar`, e nunca se fixam aqui. A derivação é

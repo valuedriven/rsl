@@ -36,8 +36,58 @@ def registro_ausente(ctx, g):
             linha or "a ausência não foi relatada")
 
 
+def pasta_fechada(ctx, g):
+    """A pasta dos registros fechada, numa cópia: arquivo de chave e reservado não reprovam;
+    leitura de apoio e transcrição em subpasta reprovam, nomeando o caminho; chave sem arquivo
+    não reprova. Com a conferência desligada, a leitura de apoio passaria."""
+    from .. import dados as DA                                      # noqa: PLC0415
+    cfg = ctx.config
+    with tempfile.TemporaryDirectory() as tmp:
+        pasta = pathlib.Path(tmp) / "data"
+        pasta.mkdir()
+        dado = copy.deepcopy(cfg.dado)
+        dado["dados"]["pasta"] = str(pasta)
+        for chave in ("registro", "sondagens", "validacao", "consulta_terminologica"):
+            dado["dados"][chave] = str(pasta / pathlib.Path(cfg.valor(f"dados.{chave}")).name)
+        cx = Configuracao(dado, cfg.arquivo)
+        # Chaves com arquivo e reservados; `consulta_terminologica` fica sem arquivo.
+        for chave in ("registro", "sondagens", "validacao"):
+            cx.caminho(f"dados.{chave}").write_text("{}", encoding="utf-8")
+        for nome in cx.valor("dados.reservados"):
+            (pasta / nome).write_text("x", encoding="utf-8")
+        g.testa("pasta dos registros só com chaves e reservados, e uma chave sem arquivo: "
+                "não reprova", DA.fora_das_chaves(cx) == [], f"{DA.fora_das_chaves(cx)}")
+        leitura = pasta / "leitura_sensibilidade_autoteste.md"
+        leitura.write_text("leitura de apoio", encoding="utf-8")
+        fora = DA.fora_das_chaves(cx)
+        g.testa("leitura de apoio em data/: reprova, nomeando o arquivo",
+                len(fora) == 1 and leitura.name in fora[0], f"{fora}")
+        original = DA.fora_das_chaves
+        DA.fora_das_chaves = lambda c: []
+        try:
+            desligada = DA.problemas_pasta_fechada(cx)
+        finally:
+            DA.fora_das_chaves = original
+        g.testa("com a conferência da pasta fechada desligada, a leitura de apoio passa (o "
+                "caso falharia)", desligada == [], f"{desligada[:1]}")
+        leitura.unlink()
+        transcricao = pasta / "evidencia" / "sondagens" / "eric" / "SD1_autoteste.md"
+        transcricao.parent.mkdir(parents=True)
+        transcricao.write_text("| consulta | retorno |", encoding="utf-8")
+        fora = DA.fora_das_chaves(cx)
+        g.testa("transcrição de sondagem em subpasta de data/: reprova, nomeando o caminho",
+                any("evidencia/sondagens/eric/SD1_autoteste.md" in x for x in fora)
+                and any(x.startswith("pasta ") and x.endswith("sondagens/") for x in fora),
+                f"{fora}")
+        probs = DA.problemas_pasta_fechada(cx)
+        g.testa("a pasta fechada reprova com REPROVADO",
+                bool(probs) and all(p.codigo == DA.Saida.REPROVADO for p in probs),
+                f"{probs[:1]}")
+
+
 def casos(ctx, g):
     registro_ausente(ctx, g)
+    pasta_fechada(ctx, g)
     d = ctx.protocolo()
     cfg = ctx.config
     bds = [b["id"] for b in d["bases"]]

@@ -30,9 +30,10 @@ sistemática isso contamina o registro e destrói a reprodutibilidade.
 - **Linha que deixou de valer volta a aguardar consulta.** Linha sem `decisao_ReT` de
   instrumento `Automático`, pendente de validação manual ou consultada fora do endereço
   resolvido vigente, ou termo livre não localizado sem `sugestao_similar`, é reaberta na
-  reconstrução dos registros; a evidência anterior fica em `data/evidencia/` até a
-  reconsulta, que a **substitui** no mesmo arquivo: quem quiser guardá-la copia antes. Com `decisao_ReT`, a linha é preservada e listada na saída: decidir se
-  a decisão se mantém sobre a evidência de outro endereço.
+  reconstrução dos registros; a evidência anterior continua na linha até a reconsulta, que
+  a **substitui**: quem quiser guardá-la copia antes. Com `decisao_ReT`, a linha é
+  preservada e listada na saída: decidir se a decisão se mantém sobre a evidência de outro
+  endereço.
 
 ## 2. A distinção que a regra preserva
 
@@ -60,7 +61,7 @@ contrário — anotar "não encontrado" — produz uma afirmação que ninguém 
 Toda consulta grava a **resposta bruta**. Validação sem evidência anexada não é
 validação.
 
-## 4. Os dois registros e a evidência vigente
+## 4. Os dois registros e a evidência embutida
 
 O registro é dividido pelo critério de quem o edita:
 
@@ -71,17 +72,16 @@ O registro é dividido pelo critério de quem o edita:
   normaliza o arquivo e descarta comentários escritos à mão.
 - **`data/consulta_terminologica.json`** (`[dados] consulta_terminologica`): o resultado
   técnico, um objeto por chave consultada (ou interrompida), com a resposta do instrumento e
-  o caminho da evidência. Não se edita à mão; a ausência de um objeto significa "aguardando
-  consulta".
-- **`data/evidencia/<instrumento>/<16 hex>.json`**: resposta bruta da consulta vigente,
-  referenciada por `arquivo_evidencia` no resultado técnico. Linha consultada com evidência
-  ausente reprova e bloqueia o expurgo.
+  a **evidência embutida**: o campo `evidencia` (`recuperado_em` e `payload`, a resposta
+  bruta da consulta vigente). Não se edita à mão; a ausência de um objeto significa
+  "aguardando consulta". Nenhum arquivo à parte guarda a evidência, e o arquivo tem só a
+  vigente: linha consultada sem `evidencia` reprova.
 
 `termos exportar` reconstrói os dois registros e `termos importar` os reconcilia com o
 protocolo, preservando as decisões das chaves do protocolo. A sincronização parte sempre
-dessas chaves: a decisão, a linha técnica e a evidência de termo retirado são removidas, sem
-histórico de termos. O expurgo olha a chave do protocolo, não a referência do JSON: a
-evidência de uma linha reaberta fica até a reconsulta, que a substitui no mesmo arquivo.
+dessas chaves: a decisão e a linha técnica de termo retirado são removidas, e com a linha sai
+a evidência, sem histórico de termos. A linha reaberta mantém a evidência até a reconsulta,
+que a substitui.
 
 - **Rótulo com correspondência exata** no instrumento, sem distinção de caixa e de espaços,
   é proposto como descritor, seja o termo do instrumento preferido ou não preferido
@@ -122,22 +122,21 @@ Os comandos, nesta ordem:
 | Comando | O que faz |
 | --- | --- |
 | `python3 -m rsl termos sondar` | consulta cada endereço resolvido de cada instrumento `Automático`, um por idioma: metadados do vocabulário, termos de prova naquele idioma e um termo inexistente; mostra se a resposta distingue termo não preferido e os itens de `suggestDetails` de cada termo, inclusive do inexistente. Não grava. **Obrigatório antes de tudo** |
-| `python3 -m rsl termos exportar` | reconstrói os dois registros a partir do protocolo, sem rede, reabrindo as linhas que deixaram de valer; remove a decisão, a linha técnica e a evidência de chave retirada; não decide nada |
-| `python3 -m rsl termos validar SIGLA` | consulta, no endereço resolvido, os termos ainda sem estatuto do instrumento `Automático` de sigla SIGLA; grava o resultado técnico e a evidência, nunca o arquivo de decisões. `termos validar todos --faceta 1` consulta todos os instrumentos `Automático`, restrito a uma faceta |
-| `python3 -m rsl termos importar` | reconcilia os dois registros com o protocolo, preservando as decisões de chave do protocolo e removendo a decisão, a linha técnica e a evidência de chave retirada |
+| `python3 -m rsl termos exportar` | reconstrói os dois registros a partir do protocolo, sem rede, reabrindo as linhas que deixaram de valer; remove a decisão e a linha técnica, com a evidência embutida, de chave retirada; não decide nada |
+| `python3 -m rsl termos validar SIGLA` | consulta, no endereço resolvido, os termos ainda sem estatuto do instrumento `Automático` de sigla SIGLA; grava o resultado técnico, com a evidência embutida, nunca o arquivo de decisões. `termos validar todos --faceta 1` consulta todos os instrumentos `Automático`, restrito a uma faceta |
+| `python3 -m rsl termos importar` | reconcilia os dois registros com o protocolo, preservando as decisões de chave do protocolo e removendo a decisão e a linha técnica, com a evidência embutida, de chave retirada |
 
 Uma requisição por vez, com pausa; bloqueio, verificação anti-robô, limite ou resposta fora
 do formato interrompem na hora, com FONTE_EXTERNA, sem nova tentativa. Retomar é decisão
 do pesquisador.
 
-A resposta bruta de cada consulta é gravada em
-`data/evidencia/<instrumento>/<16 hex>.json`, e `arquivo_evidencia` no resultado técnico
-aponta para ela: **linha sem evidência correspondente é linha inválida**. O script recupera
-e registra; não exclui, não reescreve termo e não preenche `decisao_ReT`.
+A resposta bruta de cada consulta é gravada no campo `evidencia` da linha do resultado
+técnico: **linha consultada sem evidência é linha inválida**. O script recupera e registra;
+não exclui, não reescreve termo e não preenche `decisao_ReT`.
 
 Campos do resultado técnico que sustentam a decisão: `instrumento`, `consultado_em`,
 `status_proposto`, `rotulo_autorizado`, `forma_no_instrumento`, `sugestao_similar`,
-`arquivo_evidencia`, `url_consultada`. A decisão do ReT fica no arquivo de decisões:
+`evidencia`, `url_consultada`. A decisão do ReT fica no arquivo de decisões:
 `decisao_ReT`, `justificativa_ReT`, `data_decisao`. A decisão final e a incorporação de
 termos relacionados e específicos são do ReT com a Validação Temática — a ferramenta
 recupera e registra.

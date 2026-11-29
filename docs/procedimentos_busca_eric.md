@@ -75,10 +75,6 @@ title:ontology
 | 1 | 0 < teste < controle, e os três registros abertos têm `ontology` no título | o prefixo de campo restringe ao título | Verificado por medição |
 | 2 | teste = controle, teste = 0, ou registro aberto sem o termo no título | não se distingue se o prefixo restringe; levar ao pesquisador | Não verificado |
 
-**Evidência a registrar.**
-
-- captura da tela de cada consulta, com a consulta e o retorno visíveis
-
 **Resultados registrados.**
 
 - (BD3/sd1-2026-11-26) 2026-11-26T12:01: leitura 1
@@ -119,10 +115,6 @@ title:ontology AND abstract:education
 | 1 | teste ≥ controle > 0 | os parênteses agrupam | Verificado por medição |
 | 2 | teste = 0 sem mensagem, teste < controle, ou mensagem de erro | o agrupamento não se confirma; levar ao pesquisador | Não verificado |
 
-**Evidência a registrar.**
-
-- captura da tela de cada consulta, com a consulta e o retorno visíveis
-
 **Resultados registrados.**
 
 - (BD3/sd2-2026-11-26) 2026-11-26T12:27: leitura 1
@@ -162,10 +154,6 @@ title:ontology AND abstract:education
 | :---: | :--- | :--- | :--- |
 | 1 | controle > 0 e teste = 0 sem mensagem | o grupo com `OR` precisa de condição fora dele | Verificado por medição |
 | 2 | teste > 0, ou mensagem de erro | a regra não se confirma; levar ao pesquisador antes de mudar a composição | Não verificado |
-
-**Evidência a registrar.**
-
-- captura da tela de cada consulta, com a consulta, o retorno e a mensagem visíveis
 
 **Resultados registrados.**
 
@@ -218,10 +206,6 @@ abstract:education AND (title:ontology OR title:ontologies)
 | 1 | os três testes > 0, e o primeiro teste = controle | a condição externa pode ser de campo, de texto livre ou outro grupo, antes ou depois | Verificado por medição |
 | 2 | algum teste = 0, ou o primeiro teste ≠ controle | alguma forma de condição externa não funciona; levar ao pesquisador | Não verificado |
 
-**Evidência a registrar.**
-
-- captura da tela de cada consulta, com a consulta e o retorno visíveis
-
 **Resultados registrados.**
 
 - (BD3/sd4-2026-11-26) 2026-11-26T13:22: leitura 1
@@ -261,10 +245,6 @@ abstract:education AND (title:ontology OR title:ontologies)
 | :---: | :--- | :--- | :--- |
 | 1 | controle > 0 e teste = 0 sem mensagem | um grupo não mistura campos | Verificado por medição |
 | 2 | teste > 0, ou mensagem de erro | a regra não se confirma; levar ao pesquisador antes de mudar as consultas de campo | Não verificado |
-
-**Evidência a registrar.**
-
-- captura da tela de cada consulta, com a consulta, o retorno e a mensagem visíveis
 
 **Resultados registrados.**
 
@@ -306,10 +286,6 @@ abstract:education AND (title:ontology OR title:ontologies)
 | 1 | controle > 0 e teste = 0 sem mensagem | o filtro de ano não convive com grupo; o recorte vem do filtro da página | Verificado por medição |
 | 2 | 0 < teste ≤ controle, ou mensagem de erro | a regra não se confirma; levar ao pesquisador | Não verificado |
 
-**Evidência a registrar.**
-
-- captura da tela de cada consulta, com a consulta, o retorno e a mensagem visíveis
-
 **Resultados registrados.**
 
 - (BD3/sd6-2026-11-26) 2026-11-26T13:22: leitura 2
@@ -349,10 +325,6 @@ title:ontology AND abstract:education AND pubyearmin:2017 AND pubyearmax:2026
 | :---: | :--- | :--- | :--- |
 | 1 | teste = controle > 0 | o filtro de ano na consulta sem parênteses recorta como o filtro da página | Verificado por medição |
 | 2 | teste ≠ controle, ou teste = 0 | o filtro de ano na consulta não equivale ao da página; levar ao pesquisador | Não verificado |
-
-**Evidência a registrar.**
-
-- captura da tela de cada consulta, com a consulta, o filtro e o retorno visíveis
 
 **Resultados registrados.**
 
@@ -409,10 +381,6 @@ title:on*
 | 2 | primeiro teste = 0 sem mensagem | o `*` não trunca no campo título | Verificado por medição |
 | 3 | qualquer outra combinação, ou primeiro teste = controle | não se distingue o efeito do `*`; levar ao pesquisador | Não verificado |
 
-**Evidência a registrar.**
-
-- captura da tela de cada consulta, com a consulta, o retorno e a mensagem visíveis
-
 **Resultados registrados.**
 
 - (BD3/sd8-2026-11-26-2) 2026-11-26T16:16: leitura 2
@@ -454,10 +422,6 @@ abstract:"knowledge organization"
 | :---: | :--- | :--- | :--- |
 | 1 | 0 < teste < controle, e os registros só do controle trazem as palavras separadas | as aspas exigem a sequência exata; a expressão composta vai entre aspas | Verificado por medição |
 | 2 | teste = controle, ou teste = 0 | não se distingue o efeito das aspas; levar ao pesquisador | Não verificado |
-
-**Evidência a registrar.**
-
-- captura da tela de cada consulta, com a consulta e o retorno visíveis
 
 **Resultados registrados.**
 
@@ -505,10 +469,6 @@ title:ontological
 | 1 | os três retornos diferem, e os registros do primeiro teste trazem só `ontologies` no título | sem lematização e sem derivação automática em inglês: o plural explícito é necessário | Verificado por medição |
 | 2 | teste = controle, ou registros do primeiro teste com `ontology` no título sem `ontologies` | pode haver lematização; levar ao pesquisador antes de declarar `pela lematização` | Não verificado |
 
-**Evidência a registrar.**
-
-- captura da tela de cada consulta, com a consulta e o retorno visíveis
-
 **Resultados registrados.**
 
 - (BD3/sd10-2026-11-26) 2026-11-26T14:33: leitura 2
@@ -555,10 +515,6 @@ descriptorx:Thesauri
 | 1 | primeiro teste > 0 e os registros abertos têm `Thesauri` entre os descritores | o campo `descriptor` busca no descritor | Verificado por medição |
 | 2 | primeiro teste = 0, ou registros sem o descritor | não se confirma o campo `descriptor`; levar ao pesquisador | Não verificado |
 
-**Evidência a registrar.**
-
-- captura da tela de cada consulta, com a consulta e o retorno visíveis
-
 **Resultados registrados.**
 
 - (BD3/sd11-2026-11-26) 2026-11-26T14:33: leitura 2
@@ -600,10 +556,6 @@ descriptorx:Thesauri
 | :---: | :--- | :--- | :--- |
 | 1 | teste > 0 e o texto mostrado é a consulta inteira | a base aceita ao menos o comprimento da consulta mais longa, que fica no resultado registrado; acima dele, o comprimento segue sem verificação | Verificado por medição |
 | 2 | teste = 0, texto cortado ou mensagem de erro | o comprimento passa do limite da base; levar ao pesquisador para baixar o teto | Não verificado |
-
-**Evidência a registrar.**
-
-- captura da tela de cada consulta, com o fim da consulta e o retorno visíveis
 
 **Resultados registrados.**
 
@@ -650,10 +602,6 @@ abstract:elearning
 | 2 | primeiro teste ≠ controle, ambos > 0 | o hífen não separa palavras: forma hifenizada e forma separada são buscas distintas | Verificado por medição |
 | 3 | controle = 0 | não se distingue o efeito do hífen; levar ao pesquisador | Não verificado |
 
-**Evidência a registrar.**
-
-- captura da tela de cada consulta, com a consulta e o retorno visíveis
-
 **Resultados registrados.**
 
 - (BD3/sd13-2026-11-26) 2026-11-26T15:40: leitura 2
@@ -689,10 +637,6 @@ education
 | 2 | o último registro acessível tem posição menor que o retorno, ou há aviso de limite | há teto de retorno exibido, na posição anotada | Verificado por medição |
 | 3 | a navegação não chega à última página | não se distingue o teto; levar ao pesquisador | Não verificado |
 
-**Evidência a registrar.**
-
-- captura da tela do retorno e da última página acessível
-
 **Resultados registrados.**
 
 - (BD3/sd14-2026-11-26) 2026-11-26T15:40: leitura 2
@@ -722,17 +666,13 @@ title:ontology AND abstract:education
 
 - número máximo oferecido pela exportação
 - número de registros no arquivo exportado
+- o arquivo exportado, guardado em `[dados] temporarios` e informado em `--exportacao` de `sondagens registrar`
 
 | # | Resultado | Conclusão | Estado |
 | :---: | :--- | :--- | :--- |
 | 1 | o arquivo traz todos os registros do retorno | não há teto de exportação até esse tamanho | Verificado por medição |
 | 2 | o arquivo traz menos registros que o retorno, no número que a exportação anuncia | há teto de exportação por lote, no número anotado | Verificado por medição |
 | 3 | a exportação falha ou o número do arquivo não corresponde a nenhum dos dois | não se distingue o teto; levar ao pesquisador | Não verificado |
-
-**Evidência a registrar.**
-
-- captura da tela da opção de exportação
-- o arquivo exportado
 
 **Resultados registrados.**
 
@@ -768,10 +708,6 @@ language:Portuguese AND abstract:education
 | 1 | os registros abertos têm título e resumo em inglês | a ERIC indexa em inglês o documento em outro idioma; os termos só em inglês o alcançam | Verificado por medição |
 | 2 | os registros abertos têm título ou resumo só no idioma do documento | a ERIC indexa no idioma do documento; levar ao pesquisador (CE3) | Verificado por medição |
 | 3 | teste = 0, ou registros sem resumo | não se distingue o idioma de indexação; levar ao pesquisador | Não verificado |
-
-**Evidência a registrar.**
-
-- captura da tela do retorno e de cada registro aberto
 
 **Resultados registrados.**
 
@@ -815,10 +751,6 @@ abstract:ontology AND (abstract:education OR abstract:learning)
 | 2 | teste = controle > 0 | os parênteses não são honrados: a forma agrupada se comporta como a plana, por avaliação da esquerda para a direita ou por precedência do `OR` | Verificado por medição |
 | 3 | controle = 0, teste > controle, ou mensagem de erro | não se distingue o efeito dos parênteses; levar ao pesquisador | Não verificado |
 
-**Evidência a registrar.**
-
-- captura da tela de cada consulta, com a consulta e o retorno visíveis
-
 **Resultados registrados.**
 
 - (BD3/sd17-2026-11-26) 2026-11-26T15:40: leitura 3
@@ -860,10 +792,6 @@ title:ontology AND (abstract:education)
 | 2 | teste ≠ controle, ambos > 0 | um parêntese redundante muda o conjunto: a base não segue a semântica booleana padrão, e a composição da EB4 precisa de decisão | Verificado por medição |
 | 3 | controle = 0, teste = 0, ou mensagem de erro | não se distingue o efeito do parêntese; levar ao pesquisador | Não verificado |
 
-**Evidência a registrar.**
-
-- captura da tela de cada consulta, com a consulta e o retorno visíveis
-
 **Resultados registrados.**
 
 - (BD3/sd18-2026-11-26) 2026-11-26T15:56: leitura 1
@@ -904,10 +832,6 @@ abstract:ontology AND abstract:education OR abstract:learning
 | 1 | teste = controle > 0 | a base descarta o `OR` fora de parênteses: a forma plana não amplia o conjunto, os parênteses são honrados e a composição não usa a forma plana | Verificado por medição |
 | 2 | teste ≠ controle, ambos > 0 | o `OR` fora de parênteses amplia o conjunto, e o resultado da SD17 segue sem explicação; levar ao pesquisador | Não verificado |
 | 3 | controle = 0, teste = 0, ou mensagem de erro | não se distingue o efeito do `OR` plano; levar ao pesquisador | Não verificado |
-
-**Evidência a registrar.**
-
-- captura da tela de cada consulta, com a consulta e o retorno visíveis
 
 **Resultados registrados.**
 
@@ -958,10 +882,6 @@ title:ontolog*
 | 2 | os dois testes = 0, com mensagens diferentes, ou o primeiro teste sem mensagem | a interface distingue o zero por ausência do termo do zero do `ontolog*`, que tem outra causa | Verificado por medição |
 | 3 | controle = 0, primeiro teste > 0, ou mensagem de erro | não se distingue a origem do aviso; levar ao pesquisador | Não verificado |
 
-**Evidência a registrar.**
-
-- captura da tela de cada consulta, com a consulta, o retorno e a mensagem visíveis
-
 **Resultados registrados.**
 
 - (BD3/sd20-2026-11-26) 2026-11-26T16:22: leitura 1
@@ -1001,10 +921,6 @@ abstract:ontology
 | 1 | 0 < teste < controle | o prefixo `abstract:` restringe ao resumo | Verificado por medição |
 | 2 | teste = controle > 0 | o prefixo `abstract:` não restringe: a consulta pelo resumo casa o termo em qualquer campo | Verificado por medição |
 | 3 | teste = 0, controle = 0, ou mensagem de erro | não se distingue o efeito do prefixo `abstract:`; levar ao pesquisador | Não verificado |
-
-**Evidência a registrar.**
-
-- captura da tela de cada consulta, com a consulta e o retorno visíveis
 
 **Resultados registrados.**
 

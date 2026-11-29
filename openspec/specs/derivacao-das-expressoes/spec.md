@@ -139,7 +139,8 @@ A derivação, a aderência, a fidelidade, a sensibilidade e o instrumento de ad
 SHALL obter do `config.toml` o caminho de cada arquivo que leem ou gravam. Isso inclui
 o registro das execuções (`[dados] registro`), o cache das exportações
 (`[dados] execucoes`), o arquivo de sementes (`[documentos] sementes`), a cópia da
-coleção do Zotero (`[dados] zotero`) e as saídas na raiz de `data/`.
+coleção do Zotero (`[dados] zotero`), as saídas regeneráveis na pasta de `[saidas]`, dentro
+de `[dados] temporarios`, e o arquivo de sensibilidade de `[analise]`.
 
 #### Scenario: Registro em outro caminho
 - **WHEN** o `config.toml` aponta o registro das execuções para outro caminho
@@ -162,6 +163,11 @@ coleção do Zotero (`[dados] zotero`) e as saídas na raiz de `data/`.
 - **WHEN** `[dados] zotero` aponta outro arquivo
 - **THEN** `aderencia ensaiar`, `aderencia medir` e `sementes copiar` leem e gravam esse
   arquivo
+
+#### Scenario: Saídas da derivação fora de data/
+- **WHEN** `busca derivar` roda com a configuração do projeto
+- **THEN** `registros.csv`, `contagens_busca.csv` e `ordem_triagem.csv` são gravados em
+  `tmp/`, e nenhum deles se grava em `data/`
 
 ### Requirement: Retorno declarado obrigatório no registro de execução
 `busca registrar` SHALL exigir `--retorno` na validação de argumentos. Sem ele, o

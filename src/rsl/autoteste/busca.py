@@ -428,7 +428,6 @@ def corpus(ctx, g):
         cfg = _em_cache(ctx, registro, pasta)
         (pasta / "registro.json").write_text(json.dumps(registro), encoding="utf-8")
         cfg = Configuracao(cfg.com("dados.registro", str(pasta / "registro.json")), cfg.arquivo)
-        cfg = Configuracao(cfg.com("saidas.pasta", str(pasta / "saidas")), cfg.arquivo)
         bx = Busca(ctx.com_config(cfg))
         relato, relato_fid = io.StringIO(), io.StringIO()
         with contextlib.redirect_stdout(relato):
@@ -624,7 +623,6 @@ def anatomia(ctx, g):
         (pasta / "registro.json").write_text(json.dumps(registro), encoding="utf-8")
         cfg = Configuracao(cfg.com("dados.registro", str(pasta / "registro.json")),
                            cfg.arquivo)
-        cfg = Configuracao(cfg.com("saidas.pasta", str(pasta / "saidas")), cfg.arquivo)
         cx = com_fonte(ctx, sigla, dado, frag0, arqs0).com_config(cfg)
         bx = Busca(cx)
 
@@ -921,10 +919,9 @@ def sensibilidade_analise(ctx, g):
         (pasta / "registro.json").write_text(json.dumps(registro), encoding="utf-8")
         cfg = Configuracao(cfg.com("dados.registro", str(pasta / "registro.json")),
                            cfg.arquivo)
-        cfg = Configuracao(cfg.com("saidas.pasta", str(pasta / "saidas")), cfg.arquivo)
 
         def escreve_amostra(classificacoes):
-            rel = cfg.saida("sensibilidade", base=sigla)
+            rel = cfg.analise("sensibilidade", base=sigla)
             rel.parent.mkdir(parents=True, exist_ok=True)
             with rel.open("w", encoding="utf-8-sig", newline="") as fh:
                 w = csv.writer(fh, delimiter=";")
@@ -1013,6 +1010,67 @@ def sensibilidade_analise(ctx, g):
         g.testa("faceta âncora recusada com USO", cod == Saida.USO and "âncora" in erro,
                 f"{cod.name} {erro[:120]}")
 
+        # Regravação do arquivo de sensibilidade (analise-da-sensibilidade, D7): a
+        # classificação das chaves que continuam na perda fica byte a byte; a de chave que
+        # saiu da perda é relatada e retirada. Cada caso tem a validação desligada.
+        from ..busca import sensibilidade as S                      # noqa: PLC0415
+        rel.unlink()
+        _roda_analise(lambda: sensibilidade(bx, sigla))
+        with rel.open(encoding="utf-8-sig", newline="") as fh:
+            linhas = list(csv.DictReader(fh, delimiter=";"))
+        with rel.open("w", encoding="utf-8-sig", newline="") as fh:
+            w = csv.DictWriter(fh, fieldnames=list(linhas[0]), delimiter=";")
+            w.writeheader()
+            for i, x in enumerate(linhas):
+                w.writerow({**x, "elegivel": "sim" if i % 2 == 0 else "não"})
+        classificado = rel.read_bytes()
+        g.testa("arquivo de sensibilidade gravado em `[analise] pasta`, e não em `[saidas]`",
+                rel.is_relative_to(cfg.caminho("analise.pasta"))
+                and not (cfg.caminho("saidas.pasta") / rel.name).exists(), str(rel))
+        cod, texto, erro = _roda_analise(lambda: sensibilidade(bx, sigla))
+        g.testa("regeneração sem mudança na perda: classificação preservada byte a byte, sem "
+                "chave relatada", cod == Saida.OK and rel.read_bytes() == classificado
+                and "saíram da perda" not in texto, f"{cod.name} {erro[:100]}")
+        original = S.classificacao_anterior
+        S.classificacao_anterior = lambda r: {}
+        try:
+            _roda_analise(lambda: sensibilidade(bx, sigla))
+        finally:
+            S.classificacao_anterior = original
+        g.testa("com a preservação desligada, a classificação se perde (o caso falharia)",
+                rel.read_bytes() != classificado, "o arquivo regravado manteve a classificação")
+        rel.write_bytes(classificado)
+        fora_chave = chave_dedup({"doi": "10.0000/sim.fora", "titulo": "fora da perda"})
+        rel.write_bytes(classificado + f"{fora_chave};2020;fora da perda;10.0000/sim.fora;"
+                                       f"sim;sim\r\n".encode("utf-8"))
+        cod, texto, erro = _roda_analise(lambda: sensibilidade(bx, sigla))
+        g.testa("chave classificada fora da perda nova: relatada com a classificação e "
+                "retirada do arquivo",
+                cod == Saida.OK and f"{fora_chave}: elegivel = 'sim'" in texto
+                and "1 chave(s) classificada(s)" in texto
+                and fora_chave not in rel.read_text(encoding="utf-8-sig")
+                and rel.read_bytes() == classificado, f"{cod.name} {texto[-200:]}")
+        rel.write_bytes(classificado + f"{fora_chave};2020;fora da perda;10.0000/sim.fora;"
+                                       f"sim;sim\r\n".encode("utf-8"))
+        original = S.relata_descartadas
+        S.relata_descartadas = lambda *a: []
+        try:
+            _, texto, _ = _roda_analise(lambda: sensibilidade(bx, sigla))
+        finally:
+            S.relata_descartadas = original
+        g.testa("com o relato desligado, a chave descartada não é nomeada (o caso falharia)",
+                fora_chave not in texto, texto[-200:])
+        # Arquivo só no lugar antigo (`[saidas]`): a simulação não o lê.
+        antigo = cfg.caminho("saidas.pasta") / rel.name
+        antigo.parent.mkdir(parents=True, exist_ok=True)
+        antigo.write_bytes(classificado)
+        rel.unlink()
+        cod, _, erro = _roda_analise(lambda: analisa(bx, sigla))
+        g.testa("arquivo de sensibilidade só no lugar antigo: `conferencia simular` sai com "
+                "DADOS, nomeando o caminho de `[analise] sensibilidade`",
+                cod == Saida.DADOS and str(rel.name) in erro
+                and "[analise] sensibilidade" in erro, f"{cod.name} {erro[:140]}")
+
 
 @contextlib.contextmanager
 def _sem_zotero(chamadas):
@@ -1070,7 +1128,6 @@ def exportacao_do_cache(ctx, g):
         dado = copy.deepcopy(ctx.config.dado)
         dado["dados"]["registro"] = str(pasta / "registro.json")
         temporarios_em(dado, pasta / "tmp")
-        dado["saidas"]["pasta"] = str(pasta / "saidas")
         cfg = Configuracao(dado, ctx.config.arquivo)
         cx = ctx.com_config(cfg)
         bx = Busca(cx)
@@ -1292,7 +1349,6 @@ def _cenario_de_registro(ctx, pasta):
                 pasta / "tmp" / pathlib.Path(dado["dados"]["zotero"]).name)
     for chave in ("registro", "sondagens"):
         dado["dados"][chave] = str(pasta / pathlib.Path(dado["dados"][chave]).name)
-    dado["saidas"]["pasta"] = str(pasta / "saidas")
     cx = ctx.com_config(Configuracao(dado, ctx.config.arquivo))
     return cx, Busca(cx)
 

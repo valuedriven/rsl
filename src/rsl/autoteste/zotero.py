@@ -168,7 +168,6 @@ def casos(ctx, g):
     with tempfile.TemporaryDirectory() as tmp:
         dado = copy.deepcopy(ctx.config.dado)
         temporarios_em(dado, pathlib.Path(tmp) / "tmp", zotero="zotero.json")
-        dado["dados"]["evidencia"] = str(pathlib.Path(tmp) / "evidencia")
         # Os casos da chave são da via web, qualquer que seja a via do config.toml.
         dado["zotero"]["acesso"] = "web"
         # A leitura do protocolo junta as sementes à cópia real, em memória; a cópia que os
@@ -181,7 +180,6 @@ def casos(ctx, g):
     with tempfile.TemporaryDirectory() as tmp:
         dado = copy.deepcopy(ctx.config.dado)
         temporarios_em(dado, pathlib.Path(tmp) / "tmp", zotero="zotero.json")
-        dado["dados"]["evidencia"] = str(pathlib.Path(tmp) / "evidencia")
         # A leitura do protocolo junta as sementes à cópia real, em memória; a cópia que os
         # comandos gravam e leem é a do diretório temporário.
         cx = ctx.com_config(Configuracao(dado, ctx.config.arquivo)).com_zotero(ctx.zotero)
@@ -283,7 +281,6 @@ def _colecoes(g, biblioteca):
 def _contexto(ctx, tmp, via):
     dado = copy.deepcopy(ctx.config.dado)
     temporarios_em(dado, pathlib.Path(tmp) / f"tmp_{via}", zotero=f"zotero_{via}.json")
-    dado["dados"]["evidencia"] = str(pathlib.Path(tmp) / f"evidencia_{via}")
     dado["zotero"]["acesso"] = via
     return ctx.com_config(Configuracao(dado, ctx.config.arquivo)).com_zotero(ctx.zotero)
 
@@ -470,7 +467,7 @@ def _escrita_local(local, g, biblioteca, colecao, sementes):
             f"{cod.name} {msgs[:1]}")
     # Sem credenciais locais: CONFIGURACAO antes de qualquer pedido de escrita, nomeando as
     # duas variáveis. As credenciais vêm de um .env vazio e listado, não do .env da raiz.
-    pasta = local.config.caminho("dados.evidencia") / "sem_credenciais_locais"
+    pasta = local.config.caminho("dados.temporarios") / "sem_credenciais_locais"
     pasta.mkdir(parents=True, exist_ok=True)
     (pasta / ".gitignore").write_text(".env\n", encoding="utf-8")
     vazio = pasta / ".env"
@@ -702,12 +699,12 @@ def _openalex(cx, g, sementes):
             not any("crossref" in u for _, u, _, _ in srv.pedidos))
     g.testa("OpenAlex: respostas 200 gravadas pelo DOI, sem resposta para o 404",
             nomes == esperados, f"{sorted(nomes)}")
-    evidencia = cx.config.caminho("dados.evidencia")
-    g.testa("OpenAlex: respostas gravadas em `[dados] metadados`/openalex/, nada em "
-            "`[dados] evidencia`",
+    registros_ = cx.config.caminho("dados.pasta")
+    na_pasta = sorted(x for x in registros_.rglob("*") if OA.SUBPASTA_OPENALEX in x.parts)
+    g.testa("OpenAlex: respostas gravadas em `[dados] metadados`/openalex/, nada sob "
+            "`[dados] pasta`",
             pasta == cx.config.caminho("dados.metadados") / OA.SUBPASTA_OPENALEX and nomes
-            and not (evidencia.exists() and any(evidencia.rglob("*"))),
-            f"{pasta} {sorted(evidencia.rglob('*')) if evidencia.exists() else []}")
+            and not na_pasta, f"{pasta} {na_pasta}")
     g.testa("OpenAlex: 404 deixa o marcador `.404` com a data e hora",
             (pasta / OA.marcador(_doi.nome_arquivo(dois[1]))).exists())
     gravada = json.loads((pasta / _doi.nome_arquivo(dois[0])).read_text()) \
@@ -876,7 +873,7 @@ def _completar(cx, g, biblioteca, colecao, sementes):
             cod == Saida.USO and len(srv.pedidos) == n_antes
             and any("semente do arquivo" in m for m in msgs), f"{cod.name} {msgs[:1]}")
     # Sem chave, a recusa continua sendo USO: o `--retirar` se confere antes da chave.
-    sem_env = cx.config.caminho("dados.evidencia") / "sem_chave" / ".env"
+    sem_env = cx.config.caminho("dados.temporarios") / "sem_chave" / ".env"
     with _variavel(None), _arquivo_chave(sem_env):
         cod, msgs, _ = _calado(lambda: Z.cmd_completar(
             cx, types.SimpleNamespace(retirar=[dois[0]], gravar=True)))

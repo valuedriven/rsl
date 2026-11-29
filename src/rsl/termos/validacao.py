@@ -9,15 +9,14 @@ validação manual.
 
 O REGISTRO são dois arquivos (`registro.py`): as decisões do ReT (`[dados] validacao`,
 TOML) e o resultado técnico (`[dados] consulta_terminologica`, JSON). Toda resposta bruta é
-gravada na pasta de evidência (`[dados] evidencia`), por instrumento; linha consultada sem
-evidência correspondente é linha inválida.
+embutida na linha da chave, no campo `evidencia`; linha consultada sem evidência é linha
+inválida.
 
 REABERTURA (`carrega`): linha sem decisão do ReT, de instrumento `Automático`, que esteja
 pendente de validação manual, cuja `url_consultada` não pertença ao endereço resolvido
 vigente, ou que seja termo livre não localizado sem `sugestao_similar` (consultada antes da
-consulta de similaridade) volta a aguardar consulta; a evidência anterior fica na pasta de
-evidência até a reconsulta, que a substitui no mesmo arquivo (o nome vem de instrumento,
-idioma e termo). Linha nessa situação com decisão é preservada e listada na saída. A regra
+consulta de similaridade) volta a aguardar consulta; a evidência anterior fica na linha até
+a reconsulta, que a substitui. Linha nessa situação com decisão é preservada e listada na saída. A regra
 mora na reconstrução dos registros: mudar o `Caminho` reabre as linhas afetadas sem passo
 manual.
 
@@ -35,7 +34,6 @@ subcomando sai com FONTE_EXTERNA.
 """
 
 import datetime
-import json
 import time
 
 from .. import gramatica as G
@@ -63,13 +61,12 @@ def agora():
 
 
 class Registro:
-    """Os dois registros da validação e a pasta de evidência, pelos caminhos da configuração."""
+    """Os dois registros da validação, pelos caminhos da configuração."""
 
     def __init__(self, ctx):
         self.ctx = ctx
         self.caminho = ctx.config.caminho("dados.validacao")
         self.caminho_resultado = ctx.config.caminho("dados.consulta_terminologica")
-        self.evidencia = ctx.config.caminho("dados.evidencia")
         self.reabertas = 0
         self.preservadas = []      # (termo, instrumento, idioma, motivo, evidência)
         self._relatado = False
@@ -93,17 +90,10 @@ class Registro:
                 {self.chave(r["faceta"], r["idioma"], r["termo"], r["instrumento"]): r
                  for r in self.resultado()})
 
-    def grava_evidencia(self, instrumento, idioma, termo, payload):
-        """Grava a resposta bruta no caminho calculado por `registro.caminho_evidencia` e
-        devolve o caminho relativo à pasta-mãe da evidência."""
-        caminho = R.caminho_evidencia(self.evidencia, instrumento, idioma, termo)
-        caminho.parent.mkdir(parents=True, exist_ok=True)
-        chave = f"{instrumento}|{idioma}|{termo}"
-        caminho.write_text(
-            json.dumps({"chave": chave, "recuperado_em": agora(), "payload": payload},
-                       ensure_ascii=False, indent=2),
-            encoding="utf-8")
-        return str(caminho.relative_to(self.evidencia.parent))
+    @staticmethod
+    def evidencia(payload):
+        """O campo `evidencia` da linha: a resposta bruta e quando foi recuperada."""
+        return {"recuperado_em": agora(), "payload": payload}
 
 
 def pertence(url, endereco_):
@@ -158,11 +148,13 @@ def carrega(ctx, d, registro):
                     elif (motivo := motivo_reabertura(v, i)):
                         if v.get("decisao_ReT"):
                             registro.preservadas.append(
-                                (termo, i["sigla"], idioma, motivo,
-                                 v.get("url_consultada") or v.get("arquivo_evidencia")))
+                                (termo, i["sigla"], idioma, motivo, v.get("url_consultada")))
                         else:
+                            # A evidência fica na linha até a reconsulta, que a substitui.
+                            evidencia = v.get(R.CAMPO_EVIDENCIA)
                             for c in CAMPOS_TECNICOS:
                                 v[c] = ""
+                            v[R.CAMPO_EVIDENCIA] = evidencia or ""
                             v.update(estado_inicial(i))
                             registro.reabertas += 1
                     linhas.append({"faceta": f["id"], "faceta_nome": meta.get("nome", ""),
@@ -224,18 +216,19 @@ def _resumo(registro, linhas, d):
         print(f"  {registro.reabertas} linha(s) sem decisão voltaram a aguardar consulta "
               f"(pendentes de validação manual, consultadas fora do endereço vigente ou "
               f"não localizadas sem consulta de similaridade); a evidência anterior fica "
-              f"em {relativo(registro.evidencia)}/ até a reconsulta, que a substitui.")
+              f"na linha até a reconsulta, que a substitui.")
     if registro.preservadas:
         print(f"  {len(registro.preservadas)} linha(s) com decisão do ReT tomada sobre "
               f"consulta que hoje seria refeita (motivo em cada linha), preservada(s) sem "
               f"reconsulta — decidir se mantêm a decisão:")
         for termo, sigla, idioma, motivo, evid in registro.preservadas:
-            print(f"    - {termo!r} ({idioma}) em {sigla}: {motivo}; evidência: "
+            print(f"    - {termo!r} ({idioma}) em {sigla}: {motivo}; consultada em: "
                   f"{evid or 'sem registro'}")
 
 
 def grava_registros(registro, linhas, d):
-    """Grava os dois arquivos, confere a evidência e expurga a evidência de chave retirada."""
+    """Confere a evidência e grava os dois arquivos; a linha de chave retirada sai com a
+    evidência embutida nela."""
     decisoes, removidas = _decisoes_para_gravar(registro, linhas)
     tecnicas = _objetos(linhas, d)
     protocolo_chaves = {registro.chave(ln["faceta"], ln["idioma"], ln["termo"],
@@ -248,10 +241,9 @@ def grava_registros(registro, linhas, d):
     sem_consulta = [r for r in decisoes
                     if registro.chave(r["faceta"], r["idioma"], r["termo"],
                                       r["instrumento"]) not in chaves_tecnicas]
-    R.confere_evidencia(registro.evidencia, tecnicas)
+    R.confere_evidencia(tecnicas, relativo(registro.caminho_resultado))
     R.grava_decisoes(registro.caminho, decisoes)
     R.grava_resultado(registro.caminho_resultado, tecnicas)
-    R.expurga(registro.evidencia, R.caminhos_esperados(registro.evidencia, d))
     _resumo(registro, linhas, d)
     if sem_consulta:
         print(f"  {len(sem_consulta)} decisão(ões) sem linha no resultado técnico "
@@ -267,9 +259,9 @@ def grava_registros(registro, linhas, d):
 
 
 def grava_resultado(registro, linhas, d):
-    """Grava só o resultado técnico e a evidência; nunca toca no arquivo de decisões."""
+    """Grava só o resultado técnico, com a evidência; nunca toca no arquivo de decisões."""
     tecnicas = _objetos(linhas, d)
-    R.confere_evidencia(registro.evidencia, tecnicas)
+    R.confere_evidencia(tecnicas, relativo(registro.caminho_resultado))
     R.grava_resultado(registro.caminho_resultado, tecnicas)
     if not registro._relatado:
         _resumo(registro, linhas, d)
@@ -317,8 +309,7 @@ def validar(ctx, quais, faceta=None):
         v["observacao_tecnica"] = obs
         for c in CAMPOS_RESPOSTA:
             v[c] = dados_inst.get(c, "")
-        v["arquivo_evidencia"] = registro.grava_evidencia(
-            inst, ln["idioma"], termo, reg)
+        v[R.CAMPO_EVIDENCIA] = registro.evidencia(reg)
         feitos += 1
         print(f"[{feitos:>3}] {inst:<7} {termo[:48]:<50} {status}")
         if feitos % GRAVA_A_CADA == 0:
@@ -326,7 +317,8 @@ def validar(ctx, quais, faceta=None):
         time.sleep(tematres.PAUSA)
 
     grava_resultado(registro, linhas, d)
-    print(f"\n{feitos} termos consultados. Evidência bruta em {relativo(registro.evidencia)}/.")
+    print(f"\n{feitos} termos consultados. Evidência bruta embutida em "
+          f"{relativo(registro.caminho_resultado)}.")
     print("A validação não altera o arquivo de decisões: a classificação final e a "
           "incorporação de TR/TE são do pesquisador, com o VT.")
     return Saida.OK

@@ -230,9 +230,25 @@ def nao_incorporado(item, estado, citacao):
 
 def campos_fora_do_esquema(resultado):
     """Chaves do resultado de sondagem que a gramática não declara (inclusive `resultado` e
-    `estado`, retirados porque vêm da fonte). Nomeada para que o autoteste a desligue e prove
-    que o caso falharia."""
+    `estado`, retirados porque vêm da fonte, e `evidencia`, retirado porque o resultado é a
+    evidência). Nomeada para que o autoteste a desligue e prove que o caso falharia."""
     return sorted(set(resultado) - {c.chave for c in G.T_RES_SONDAGEM.campos})
+
+
+def exportacao_divergente(cfg, resultado):
+    """(arquivo, sha256 do arquivo) quando a exportação nomeada no resultado existe em
+    `[dados] temporarios` e o SHA-256 dela difere do registrado; None quando confere ou
+    quando o arquivo não existe (num clone, a ausência é o estado esperado). Nomeada para que
+    o autoteste a desligue e prove que o caso falharia."""
+    from .sondagens import sha256                                   # noqa: PLC0415
+    exp = resultado.get("exportacao")
+    if not isinstance(exp, dict) or not isinstance(exp.get("arquivo"), str):
+        return None
+    arq = cfg.caminho("dados.temporarios") / exp["arquivo"]
+    if not arq.is_file():
+        return None
+    atual = sha256(arq)
+    return None if atual == exp.get("sha256") else (arq, atual)
 
 
 def problemas_sondagens_registradas(ctx, d, sondagens):
@@ -271,10 +287,22 @@ def problemas_sondagens_registradas(ctx, d, sondagens):
                 problemas.append(f"{sigla}: sondagem registrada {rid!r} sem {faltam}")
                 continue
             alheios = campos_fora_do_esquema(r)
+            for campo in (x for x in alheios if x in G.T_RES_SONDAGEM.retirados):
+                problemas.append(f"{sigla}: resultado {rid!r} em {bd} com o campo retirado "
+                                 f"`{campo}` — {G.T_RES_SONDAGEM.retirados[campo]}")
+            alheios = [x for x in alheios if x not in G.T_RES_SONDAGEM.retirados]
             if alheios:
                 problemas.append(f"{sigla}: resultado {rid!r} em {bd} com campo fora do "
                                  f"esquema {alheios}; o resultado de sondagem tem só "
                                  f"{[c.chave for c in G.T_RES_SONDAGEM.campos]}")
+            if "exportacao" in r and not isinstance(r["exportacao"], dict):
+                problemas.append(f"{sigla}: resultado {rid!r} em {bd}: `exportacao` não é "
+                                 f"tabela")
+            elif (div := exportacao_divergente(ctx.config, r)):
+                problemas.append(f"{sigla}: resultado {rid!r} em {bd}: a exportação "
+                                 f"{relativo(div[0])} tem SHA-256 {div[1][:12]}…, diferente "
+                                 f"do registrado ({str(r['exportacao'].get('sha256'))[:12]}…): "
+                                 f"o arquivo mudou depois do registro")
             if not G.e_id_de_sondagem(rid):
                 problemas.append(f"{sigla}: resultado {rid!r} em {bd} fora da forma de "
                                  f"resultado de sondagem ({G.FORMA_ID_RES_SONDAGEM})")
@@ -308,28 +336,47 @@ def problemas_sondagens_registradas(ctx, d, sondagens):
     return problemas
 
 
-def evidencias_orfas(ctx, sondagens):
-    """Caminhos relativos, sob `[dados] evidencia/sondagens/`, que nenhum resultado vigente do
-    arquivo de sondagens cita. Relato para expurgo, não reprovação; sem o arquivo de
-    sondagens, não há resultado vigente com que comparar e nada se relata."""
-    if not isinstance(sondagens, dict) or not isinstance(sondagens.get("bases"), dict):
-        return []
-    pasta = ctx.config.caminho("dados.evidencia") / "sondagens"
+def admitidos(cfg):
+    """Caminhos admitidos sob `[dados] pasta`: o de cada chave de `[dados]` (resolvido) e os
+    de `[dados] reservados`, relativos à pasta. Um caminho admite só a si mesmo: o conteúdo
+    de uma pasta de chave não é admitido por ela."""
+    pasta = cfg.caminho("dados.pasta").resolve()
+    caminhos = {(RAIZ / v).resolve() for k, v in cfg.dado["dados"].items()
+                if k not in ("pasta", "reservados") and isinstance(v, str)}
+    caminhos |= {(pasta / n).resolve() for n in cfg.valor("dados.reservados")}
+    return pasta, {c for c in caminhos if c.is_relative_to(pasta)}
+
+
+def fora_das_chaves(cfg):
+    """A pasta dos registros é fechada: todo arquivo sob `[dados] pasta` que não é o de uma
+    chave de `[dados]` nem reservado, e toda pasta que não contém arquivo admitido, com o
+    caminho relativo. Chave cujo arquivo não existe não reprova. Nomeada para que o autoteste
+    a desligue e prove que o caso falharia."""
+    pasta, aceitos = admitidos(cfg)
     if not pasta.is_dir():
         return []
-    citados = set()
-    for base in sondagens["bases"].values():
-        if not isinstance(base, dict):
-            continue
-        for r in base.get("sondagens") or []:
-            if not isinstance(r, dict):
-                continue
-            for e in r.get("evidencia") or []:
-                if isinstance(e, str):
-                    arq = pathlib.Path(e)
-                    citados.add((arq if arq.is_absolute() else RAIZ / arq).resolve())
-    return [relativo(arq) for arq in sorted(pasta.rglob("*"))
-            if arq.is_file() and arq.resolve() not in citados]
+    fora = []
+    for arq in sorted(pasta.rglob("*")):
+        r = arq.resolve()
+        if arq.is_file() and r not in aceitos:
+            fora.append(f"arquivo {relativo(arq)}")
+        elif arq.is_dir() and r not in aceitos and not any(
+                a.is_relative_to(r) for a in aceitos if a.is_file()):
+            fora.append(f"pasta {relativo(arq)}/")
+    return fora
+
+
+def problemas_pasta_fechada(cfg):
+    """A pasta dos registros fechada, como problemas; a correção vem uma vez, no último."""
+    fora = fora_das_chaves(cfg)
+    if not fora:
+        return []
+    nome = relativo(cfg.caminho("dados.pasta"))
+    return [Problema(f"{nome}/ fechada: {x} fora das chaves de `[dados]` e de "
+                     f"`[dados] reservados`") for x in fora] + [Problema(
+        f"{nome}/ fechada: {len(fora)} caminho(s) fora das chaves — o juízo do pesquisador vai "
+        f"para `[analise] pasta`, a saída, o cache e a exportação para `[dados] temporarios`; "
+        f"o resto se remove")]
 
 
 def conferir_dados(ctx):
@@ -359,7 +406,7 @@ def conferir_dados(ctx):
             vistos.add(p)
             problemas.append(p)
     problemas += [Problema(x) for x in problemas_sondagens_registradas(ctx, d, sondagens)]
-    avisos += evidencias_orfas(ctx, sondagens)
+    problemas += problemas_pasta_fechada(ctx.config)
     return problemas, avisos
 
 

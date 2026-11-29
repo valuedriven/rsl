@@ -85,10 +85,6 @@ TITLE-ABS-KEY(ontology OR (taxonomy AND education))
 | 2 | 0 < primeiro teste ≤ controle, e terceiro teste = segundo teste, sem mensagem | os parênteses são aceitos mas não alteram a precedência; levar ao pesquisador | Não verificado |
 | 3 | algum teste = 0, primeiro teste > controle, terceiro teste > controle, ou mensagem de erro | inconclusiva: o agrupamento não se confirma; levar ao pesquisador | Não verificado |
 
-**Evidência a registrar.**
-
-- captura da tela de cada consulta, com a consulta e o retorno visíveis
-
 **Resultados registrados.**
 
 - (BD2/sd1-2026-11-25-2) 2026-11-25T19:37: leitura 1
@@ -128,10 +124,6 @@ TITLE-ABS-KEY(("vocabulário controlado" OR "vocabulários controlados" OR "taxo
 | :---: | :--- | :--- | :--- |
 | 1 | teste aceito, com 0 < teste ≤ controle | `W/5` entre os grupos inteiros funciona | Verificado por medição |
 | 2 | teste recusado, = 0, ou > controle | `W/5` entre grupos não se confirma; levar ao pesquisador (variante "Forma ampla, sem proximidade") | Não verificado |
-
-**Evidência a registrar.**
-
-- captura da tela de cada consulta, com a consulta e o retorno visíveis
 
 **Resultados registrados.**
 
@@ -173,10 +165,6 @@ TITLE-ABS-KEY("conceptual models")
 | 2 | 0 < teste ≠ controle, sem mensagem | as aspas não casam o plural em inglês; o plural explícito é necessário | Verificado por medição |
 | 3 | algum retorno = 0, ou mensagem de erro | inconclusiva; o elemento continua não verificado | Não verificado |
 
-**Evidência a registrar.**
-
-- captura da tela de cada consulta, com a consulta e o retorno visíveis
-
 **Resultados registrados.**
 
 - (BD2/sd3-2026-11-25) 2026-11-25T20:05: leitura 1
@@ -210,10 +198,6 @@ TITLE-ABS-KEY(("vocabulário controlado" OR "vocabulários controlados" OR "taxo
 | :---: | :--- | :--- | :--- |
 | 1 | aceita, com retorno > 0 | a interface aceita o comprimento e o número de operadores da consulta de EB4 | Verificado por medição |
 | 2 | recusa por extensão ou por operadores, ou retorno = 0 | a consulta passa do limite; levar ao pesquisador (variante "Redução por recusa da interface") | Não verificado |
-
-**Evidência a registrar.**
-
-- captura da tela, com a consulta e o retorno visíveis
 
 **Resultados registrados.**
 
@@ -253,10 +237,6 @@ TITLE-ABS-KEY("educacao")
 | 2 | teste ≠ controle, ambos > 0 | a base distingue diacríticos; as duas grafias são necessárias | Verificado por medição |
 | 3 | controle = 0 | não se distingue o tratamento; levar ao pesquisador | Não verificado |
 
-**Evidência a registrar.**
-
-- captura da tela de cada consulta, com a consulta e o retorno visíveis
-
 **Resultados registrados.**
 
 - (BD2/sd5-2026-11-25) 2026-11-25T20:05: leitura 1
@@ -292,10 +272,6 @@ TITLE-ABS-KEY(education)
 | 2 | o último registro acessível tem posição menor que o retorno, ou há aviso de limite | há teto de retorno exibido, na posição anotada | Verificado por medição |
 | 3 | a navegação não chega à última página | não se distingue o teto; levar ao pesquisador | Não verificado |
 
-**Evidência a registrar.**
-
-- captura da tela do retorno e da última página acessível
-
 **Resultados registrados.**
 
 - (BD2/sd6-2026-11-25) 2026-11-25T20:26: leitura 2
@@ -325,16 +301,12 @@ TITLE-ABS-KEY(ontology AND education)
 - número máximo oferecido pela exportação
 - número de registros no arquivo
 - campos presentes no arquivo (resumo, palavras-chave)
+- o arquivo exportado, guardado em `[dados] temporarios` e informado em `--exportacao` de `sondagens registrar`
 
 | # | Resultado | Conclusão | Estado |
 | :---: | :--- | :--- | :--- |
 | 1 | o arquivo traz o número de registros pedido, com resumo e palavras-chave, e a exportação anuncia o máximo | a exportação em RIS com todos os campos funciona, com o teto anotado | Verificado por medição |
 | 2 | a exportação falha, o arquivo vem sem resumo ou o número não corresponde ao pedido | não se confirma a exportação; levar ao pesquisador | Não verificado |
-
-**Evidência a registrar.**
-
-- captura da tela da opção de exportação
-- o arquivo exportado
 
 **Resultados registrados.**
 
@@ -375,10 +347,6 @@ TITLE-ABS-KEY("conceptual model*")
 | 2 | 0 < teste ≤ controle, sem mensagem, ou consulta recusada com mensagem | o curinga não trunca dentro das aspas | Verificado por medição |
 | 3 | teste = 0 sem mensagem, ou controle = 0 | inconclusiva: o zero não distingue recusa silenciosa de ausência do termo | Não verificado |
 
-**Evidência a registrar.**
-
-- captura da tela de cada consulta, com a consulta e o retorno visíveis
-
 **Resultados registrados.**
 
 - (BD2/sd8-2026-11-25) 2026-11-25T20:05: leitura 1
@@ -417,10 +385,6 @@ TITLE-ABS-KEY({conceptual model*})
 | 1 | teste > controle, sem mensagem | o curinga trunca dentro das chaves, na forma testada | Verificado por medição |
 | 2 | 0 < teste ≤ controle, sem mensagem, ou consulta recusada com mensagem | o curinga não trunca dentro das chaves | Verificado por medição |
 | 3 | teste = 0 sem mensagem, ou controle = 0 | inconclusiva: o zero não distingue recusa silenciosa de ausência do termo | Não verificado |
-
-**Evidência a registrar.**
-
-- captura da tela de cada consulta, com a consulta e o retorno visíveis
 
 **Resultados registrados.**
 
@@ -475,10 +439,6 @@ TITLE-ABS-KEY(("vocabulário controlado" OR "vocabulários controlados" OR "taxo
 | 2 | alguma consulta recusada ou com mensagem | a forma recusada não se mede; levar ao pesquisador | Não verificado |
 | 3 | retornos fora das relações da primeira leitura, ou controle = 0 | inconclusiva: levar ao pesquisador | Não verificado |
 
-**Evidência a registrar.**
-
-- captura da tela do histórico de busca, com as quatro consultas e os retornos visíveis
-
 #### SD11 — saber se a frase aproximada entre aspas casa o plural da locução em português sem que a consulta o traga
 
 **Elementos verificados:** Lematização do plural entre `""`, em português (Verificado por medição).
@@ -514,10 +474,6 @@ TITLE-ABS-KEY("modelos conceituais")
 | 1 | teste = controle > 0, sem mensagem | as aspas casam singular e plural da locução em português | Verificado por medição |
 | 2 | 0 < teste ≠ controle, sem mensagem | as aspas não casam o plural em português; o plural explícito é necessário | Verificado por medição |
 | 3 | algum retorno = 0, ou mensagem de erro | inconclusiva; o elemento continua não verificado | Não verificado |
-
-**Evidência a registrar.**
-
-- captura da tela de cada consulta, com a consulta e o retorno visíveis
 
 **Resultados registrados.**
 
@@ -558,10 +514,6 @@ TITLE-ABS-KEY("modelos conceptuales")
 | 1 | teste = controle > 0, sem mensagem | as aspas casam singular e plural da locução em espanhol | Verificado por medição |
 | 2 | 0 < teste ≠ controle, sem mensagem | as aspas não casam o plural em espanhol; o plural explícito é necessário | Verificado por medição |
 | 3 | algum retorno = 0, ou mensagem de erro | inconclusiva; o elemento continua não verificado | Não verificado |
-
-**Evidência a registrar.**
-
-- captura da tela de cada consulta, com a consulta e o retorno visíveis
 
 **Resultados registrados.**
 

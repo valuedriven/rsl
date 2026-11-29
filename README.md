@@ -110,9 +110,10 @@ DADOS, FONTE_EXTERNA, REPROVADO, PARCIAL.
 ## Mapa
 
 Cada caminho aparece uma vez. Caminho marcado *sob demanda* é criado quando o primeiro
-arquivo chega. Os caminhos de `data/` vêm de `[dados]` e `[saidas]` do `config.toml`, e os
-documentos de sementes e procedimentos de busca, de `[documentos]`; os documentos citam esses arquivos pela
-chave, não pelo caminho.
+arquivo chega. Os caminhos de `data/` vêm de `[dados]`; os de `analise/`, de `[analise]`; os
+de `tmp/`, de `[dados] temporarios`, dos caches de `[dados]` e de `[saidas]`; e os documentos
+de sementes e procedimentos de busca, de `[documentos]`, todos do `config.toml`. Os documentos
+citam esses arquivos pela chave, não pelo caminho.
 
 | Caminho | O que contém | Quem escreve |
 | --- | --- | --- |
@@ -126,31 +127,48 @@ chave, não pelo caminho.
 | `docs/parametros_complementares.md` | instrumento de extração e síntese: grupos de extração, cobertura conceitual, granularidade e grau de formalização | pesquisador |
 | `docs/procedimentos.md` | guia de procedimentos: módulos, etapas e passos, com fonte, script, skill e apoio; fonte do catálogo de apoio | pesquisador e agente, a pedido |
 | `docs/catalogo_de_apoio.md` | catálogo de apoio: skills e comandos por passo, por skill e por comando, e cobertura por etapa; saída de geração, não se edita à mão | `catalogo gerar --gravar`, a partir do guia de procedimentos |
-| `data/historico.md` | decisões arquiteturais, inclusive emendas | pesquisador; agente, a pedido |
-| `data/pendencias.json` | ações ainda a executar, `PDnn` | pesquisador; agente, a pedido |
-| `data/execucoes.json` (`[dados] registro`) — *sob demanda* | execuções das bases: por base e por execução, identificador, expressão, texto completo, filtros, data e hora, retorno, registros lidos e coleção do Zotero | pesquisador, `busca registrar` |
-| `data/sondagens.json` (`[dados] sondagens`) — *sob demanda* | resultados das sondagens de sintaxe, por base e sondagem, com data e hora, leitura e evidência | `sondagens registrar` |
-| `tmp/` (`[dados] temporarios`) — *sob demanda* | cache do que se obtém do Zotero e saídas regeneráveis; fora do controle de versão (listada no `.gitignore`, ou a configuração reprova) e regenerável a partir do Zotero | subcomandos que obtêm do Zotero |
-| `tmp/execucoes/<sigla>/<identificador>.ris` (`[dados] execucoes`) — *sob demanda* | cache da exportação original de cada execução, gravado no registro e recomposto por `busca obter`; tem de ficar dentro de `[dados] temporarios`, ou a configuração reprova | `busca registrar`; `busca obter` |
-| `tmp/zotero_sementes.json` (`[dados] zotero`) — *sob demanda* | cópia da coleção de sementes do Zotero: resposta bruta, lida pela via de `[zotero] acesso`, com biblioteca, coleção, versão da biblioteca, via e data e hora da leitura; os comandos de análise a leem em vez de consultar o Zotero; tem de ficar dentro de `[dados] temporarios`, ou a configuração reprova | `sementes copiar`; `sementes completar --gravar` |
-| `tmp/metadados/openalex/` e `tmp/metadados/crossref/` (`[dados] metadados`) — *sob demanda* | cache das respostas brutas da OpenAlex e do Crossref por semente, `<DOI normalizado>.json` (ou o marcador `.404`), nomeadas pelo DOI e não pelo `id`; tem de ficar dentro de `[dados] temporarios`, ou a configuração reprova | `sementes metadados` |
-| `tmp/restauracao/` (`[dados] restauracao`) — *sob demanda* | pontos de restauração da coleção de sementes, gravados antes da primeira escrita de `sementes completar --gravar`; tem de ficar dentro de `[dados] temporarios`, ou a configuração reprova | `sementes completar --gravar` |
-| `data/validacao_terminologica.toml` (`[dados] validacao`) — *sob demanda* | decisões do ReT, uma tabela `[[decisoes]]` por termo, idioma e instrumento do protocolo; a decisão de termo retirado é removida na sincronização | pesquisador, só os campos `decisao_ReT`, `justificativa_ReT` e `data_decisao`; `termos exportar` e `termos importar` normalizam o arquivo |
-| `data/consulta_terminologica.json` (`[dados] consulta_terminologica`) — *sob demanda* | resultado técnico: uma linha por chave consultada, com a resposta do instrumento e o caminho da evidência; a ausência significa "aguardando consulta" | `termos validar`, `termos exportar` e `termos importar`; não se edita à mão |
-| `data/evidencia/<instrumento>/` (`[dados] evidencia`) — *sob demanda* | resposta bruta da consulta vigente de cada termo do protocolo, `<16 hex>.json`; a de termo retirado é expurgada | `termos validar`; expurgo por `termos exportar` e `termos importar` |
-| `data/registros.csv`, `data/contagens_busca.csv`, `data/ordem_triagem.csv` (`[saidas]`) — *sob demanda* | registros com pertinência e marcas, contagens por base e expressão, ordem da 1ª filtragem | `busca derivar` |
-| `data/fidelidade_<base>_<expressao>.csv` (`[saidas] fidelidade`) — *sob demanda* | divergências entre derivação e execução direta | `conferencia fidelidade` |
-| `data/sensibilidade_<base>.csv` (`[saidas] sensibilidade`) — *sob demanda* | perda da sonda e amostra a classificar; preserva a coluna `elegivel` | `conferencia sensibilidade`; classificação pelo pesquisador |
-| `data/arquivo/` — *sob demanda* | cópias anteriores, com `SHA256` | migrações |
 | `config.toml` | configuração dos scripts | pesquisador; nenhum subcomando grava |
 | `src/rsl/` | pacote de execução | — |
 | `openspec/specs/` | requisitos dos scripts | — |
 | `.agents/skills/` | competências metodológicas e operacionais do agente | — |
 | `AGENTS.md` | contrato de trabalho do agente | — |
 
+Os dados ficam em três lugares, um por natureza de arquivo, e a configuração reprova a chave
+fora do seu lugar:
+
+- **registro** alimentado, em `data/` (`[dados] pasta`), versionado e fechado: `dados
+  conferir` reprova todo arquivo ou pasta nele que não seja o de uma chave de `[dados]` nem um
+  de `[dados] reservados`; a evidência dos termos e das sondagens está dentro dos registros,
+  sem arquivo à parte;
+- **juízo** do pesquisador sobre os resultados, em `analise/` (`[analise] pasta`), versionado:
+  a configuração reprova a pasta dentro dos temporários ou listada no `.gitignore`;
+- **saída** regenerável e **cache**, em `tmp/` (`[dados] temporarios`), fora do controle de
+  versão: a configuração reprova a pasta fora do `.gitignore` e o cache ou a saída fora dela.
+
+| Caminho | Natureza | O que contém | Quem escreve |
+| --- | --- | --- | --- |
+| `data/historico.md` (`[dados] reservados`) | registro | decisões arquiteturais, inclusive emendas | pesquisador; agente, a pedido |
+| `data/pendencias.json` (`[dados] reservados`) | registro | ações ainda a executar, `PDnn` | pesquisador; agente, a pedido |
+| `data/execucoes.json` (`[dados] registro`) — *sob demanda* | registro | execuções das bases: por base e por execução, identificador, expressão, texto completo, filtros, data e hora, retorno, registros lidos e coleção do Zotero | pesquisador, `busca registrar` |
+| `data/sondagens.json` (`[dados] sondagens`) — *sob demanda* | registro | resultados das sondagens de sintaxe, por base e sondagem: consultas, retornos, mensagem da interface, data e hora, leitura, observação e, quando há, a exportação (nome, SHA-256 e contagens); o resultado registrado é a evidência da sondagem | `sondagens registrar` |
+| `data/validacao_terminologica.toml` (`[dados] validacao`) — *sob demanda* | registro | decisões do ReT, uma tabela `[[decisoes]]` por termo, idioma e instrumento do protocolo; a decisão de termo retirado é removida na sincronização | pesquisador, só os campos `decisao_ReT`, `justificativa_ReT` e `data_decisao`; `termos exportar` e `termos importar` normalizam o arquivo |
+| `data/consulta_terminologica.json` (`[dados] consulta_terminologica`) — *sob demanda* | registro | resultado técnico: uma linha por chave consultada do protocolo, com a resposta do instrumento e a evidência embutida (`evidencia`: a resposta bruta da consulta vigente); a ausência significa "aguardando consulta", e a linha de termo retirado sai com a evidência | `termos validar`, `termos exportar` e `termos importar`; não se edita à mão |
+| `analise/sensibilidade_<base>.csv` (`[analise] sensibilidade`) — *sob demanda* | juízo | perda da sonda e amostra a classificar, com a coluna `elegivel`; a regravação preserva a classificação das chaves que continuam na perda e relata a das que saíram | `conferencia sensibilidade`; classificação pelo pesquisador, na coluna `elegivel` |
+| `tmp/` (`[dados] temporarios`) — *sob demanda* | saída e cache | o que se obtém do Zotero, as saídas regeneráveis e as exportações usadas nas sondagens; regenerável, fora do controle de versão | subcomandos que obtêm do Zotero ou gravam saídas |
+| `tmp/execucoes/<sigla>/<identificador>.ris` (`[dados] execucoes`) — *sob demanda* | cache | exportação original de cada execução, gravada no registro e recomposta por `busca obter` | `busca registrar`; `busca obter` |
+| `tmp/zotero_sementes.json` (`[dados] zotero`) — *sob demanda* | cache | cópia da coleção de sementes do Zotero: resposta bruta, lida pela via de `[zotero] acesso`, com biblioteca, coleção, versão da biblioteca, via e data e hora da leitura; os comandos de análise a leem em vez de consultar o Zotero | `sementes copiar`; `sementes completar --gravar` |
+| `tmp/metadados/openalex/` e `tmp/metadados/crossref/` (`[dados] metadados`) — *sob demanda* | cache | respostas brutas da OpenAlex e do Crossref por semente, `<DOI normalizado>.json` (ou o marcador `.404`), nomeadas pelo DOI e não pelo `id` | `sementes metadados` |
+| `tmp/restauracao/` (`[dados] restauracao`) — *sob demanda* | cache | pontos de restauração da coleção de sementes, gravados antes da primeira escrita de `sementes completar --gravar` | `sementes completar --gravar` |
+| `tmp/sondagens/<sigla>/` (`[dados] temporarios`) — *sob demanda* | cache | exportações usadas nas sondagens de exportação, identificadas pelo SHA-256 no resultado registrado; num clone, ausentes | pesquisador, ao exportar; `sondagens registrar --exportacao` lê |
+| `tmp/registros.csv`, `tmp/contagens_busca.csv`, `tmp/ordem_triagem.csv` (`[saidas]`) — *sob demanda* | saída | registros com pertinência e marcas, contagens por base e expressão, ordem da 1ª filtragem | `busca derivar` |
+| `tmp/fidelidade_<base>_<expressao>.csv` (`[saidas] fidelidade`) — *sob demanda* | saída | divergências entre derivação e execução direta | `conferencia fidelidade` |
+| `tmp/candidatos_<base>.csv` (`[saidas] candidatos`) — *sob demanda* | saída | termos candidatos da amostra classificada, com elegíveis, não elegíveis e acréscimo | `conferencia simular` |
+| `tmp/anatomia_<base>.csv`, `tmp/anatomia_consultas_<base>.csv` (`[saidas] anatomia`, `[saidas] anatomia_consultas`) — *sob demanda* | saída | anatomia da perda: causa por semente e consultas por nível | `aderencia diagnosticar`, com os retornos |
+
 O que é **derivado do documento não vira arquivo**: questão, facetas, instrumentos,
 strings, expressões, critérios e fontes são lidos do protocolo a cada execução, e a forma de
-cada base, da fonte do procedimento de busca. Em `data/` fica o que alguém alimenta e o que os subcomandos gravam.
+cada base, da fonte do procedimento de busca. Em `data/` fica só o que se alimenta; em
+`analise/`, o juízo do pesquisador sobre os resultados; em `tmp/`, o que se regenera.
 Os demais instrumentos do RS Banyan e o portfólio não integram este repositório.
 
 ### Três registros, três finalidades

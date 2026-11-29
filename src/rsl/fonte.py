@@ -55,6 +55,11 @@ def _valida_tabela(decl, valor, onde, doc):
         raise ProtocoloInvalido(decl, f"{onde}: não é tabela", doc)
     conhecidos = {c.chave for c in decl.campos} | {s.local for s in decl.subtabelas}
     desconhecidos = sorted(set(valor) - conhecidos)
+    retirados = [x for x in desconhecidos if x in decl.retirados]
+    if retirados:
+        quem = f" ({valor['id']})" if isinstance(valor.get("id"), str) else ""
+        raise ProtocoloInvalido(decl, f"{onde}{quem}: campo retirado `{retirados[0]}` — "
+                                      f"{decl.retirados[retirados[0]]}; retirá-lo", doc)
     if desconhecidos:
         raise ProtocoloInvalido(decl, f"{onde}: campo desconhecido {desconhecidos} "
                                       f"(admitidos: {sorted(conhecidos)})", doc)

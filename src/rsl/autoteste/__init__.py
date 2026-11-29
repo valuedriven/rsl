@@ -99,13 +99,17 @@ class Grupo:
 def temporarios_em(dado, pasta, **nomes):
     """Aponta, na configuração `dado` (já copiada), a pasta de `[dados] temporarios` e cada
     cache que tem de ficar dentro dela para `pasta`, mantendo o nome atual de cada um, ou o
-    nome dado em `nomes` (chave → nome). Devolve `dado`. A configuração reprova cache fora
-    da pasta de temporários: o caso que grava num diretório temporário move a pasta inteira."""
+    nome dado em `nomes` (chave → nome); as saídas regeneráveis vão para `pasta/saidas`, e o
+    juízo do pesquisador (`[analise] pasta`) para `analise`, ao lado de `pasta` e fora dela.
+    Devolve `dado`. A configuração reprova cache ou saída fora da pasta de temporários, e
+    juízo dentro dela: o caso que grava num diretório temporário move as três juntas."""
     pasta = pathlib.Path(pasta)
     dado["dados"]["temporarios"] = str(pasta)
     for chave in DENTRO_DE_TEMPORARIOS:
         nome = nomes.get(chave, pathlib.Path(dado["dados"][chave]).name)
         dado["dados"][chave] = str(pasta / nome)
+    dado["saidas"]["pasta"] = str(pasta / "saidas")
+    dado["analise"]["pasta"] = str(pasta.parent / "analise")
     return dado
 
 

@@ -8,25 +8,24 @@ O registro é dividido pelo critério de quem o edita:
   e `data_decisao`. É o arquivo que o pesquisador edita à mão; a regravação normaliza o
   texto e descarta comentários escritos à mão, reemitindo o cabeçalho.
 - **resultado técnico** (`[dados] consulta_terminologica`, JSON): um objeto por chave
-  consultada (ou interrompida), com os dados da consulta, a resposta do instrumento e o
-  caminho da evidência. Ninguém o edita à mão: é escrito só pelo script.
+  consultada (ou interrompida), com os dados da consulta, a resposta do instrumento e a
+  evidência embutida. Ninguém o edita à mão: é escrito só pelo script.
 
 A chave lógica dos dois é `(faceta, idioma, termo normalizado, instrumento)`. A ausência de
 um objeto no resultado técnico significa "aguardando consulta"; linha de instrumento
 `Manual` não é gravada, porque a pendência manual se deriva do protocolo.
 
-A evidência gerenciada é `<instrumento>/<16 hex>.json` sob `[dados] evidencia`, com o nome
-derivado de `instrumento|idioma|termo`. O expurgo calcula o caminho esperado de **todas** as
-chaves do protocolo e remove os arquivos gerenciados que não pertencem a chave alguma,
-preservando as pastas reservadas (`instrumentos`, `sondagens`, `openalex`, `crossref`,
-`referencias`, `zotero`) e qualquer arquivo que não tenha o nome de 16 hex. O expurgo é
-bloqueado quando uma linha consultada aponta evidência ausente.
+A evidência é o campo `evidencia` da linha (`recuperado_em` e `payload`, a resposta bruta da
+consulta vigente), e nenhum arquivo à parte a guarda. O resultado técnico tem só as chaves do
+protocolo, sem histórico de consultas: a reconsulta substitui a evidência, a linha reaberta a
+mantém até a reconsulta, e a linha de chave que sai do protocolo a leva junto. Linha com
+`status_proposto` sem `evidencia` reprova, e a linha que ainda traga o campo retirado
+`arquivo_evidencia` também.
 
-Este módulo não decide: valida a forma, lê, escreve e expurga.
+Este módulo não decide: valida a forma, lê e escreve.
 """
 
 import datetime
-import hashlib
 import json
 import os
 import pathlib
@@ -34,7 +33,6 @@ import re
 import tomllib
 
 from .. import gramatica as G
-from ..config import relativo
 from ..erros import DadosInvalidos
 from ..leitura import instrumentos_do_termo
 from ..markdown import normaliza
@@ -47,12 +45,16 @@ CAMPOS_RESPOSTA = ("rotulo_autorizado", "forma_no_instrumento", "sugestao_simila
                    "uri_conceito",
                    "equivalentes_USE_UP", "termos_genericos_TG", "termos_especificos_TE",
                    "termos_relacionados_TR", "nota_de_escopo")
-CAMPOS_TECNICOS = CAMPOS_CONSULTA + CAMPOS_RESPOSTA + (
-    "arquivo_evidencia", "observacao_tecnica")
-# Ordem de gravação do objeto do resultado técnico (a mesma do arquivo versionado).
+CAMPO_EVIDENCIA = "evidencia"
+# Campos do objeto `evidencia`: a resposta bruta e quando foi recuperada.
+CAMPOS_EVIDENCIA = ("recuperado_em", "payload")
+CAMPOS_TECNICOS = CAMPOS_CONSULTA + CAMPOS_RESPOSTA + ("observacao_tecnica", CAMPO_EVIDENCIA)
+# Campo retirado: a evidência era um arquivo à parte, apontado pela linha.
+RETIRADO_EVIDENCIA = "arquivo_evidencia"
+# Ordem de gravação do objeto do resultado técnico; a evidência, longa, por último.
 ORDEM_RESULTADO = CAMPOS_ID + ("consultado_em", "versao_instrumento", "url_consultada",
                                "status_proposto") + CAMPOS_RESPOSTA + (
-                                   "arquivo_evidencia", "observacao_tecnica")
+                                   "observacao_tecnica", CAMPO_EVIDENCIA)
 
 CABECALHO_DECISOES = (
     "# Decisões do ReT sobre o controle terminológico.\n"
@@ -60,9 +62,6 @@ CABECALHO_DECISOES = (
     "# A regravação normaliza o arquivo e descarta comentários escritos à mão.\n")
 
 _DATA = re.compile(r"^\d{4}-\d{2}-\d{2}$")
-_EVIDENCIA = re.compile(r"^[0-9a-f]{16}\.json$")
-RESERVADAS = frozenset({"instrumentos", "sondagens", "openalex", "crossref", "referencias",
-                        "zotero"})
 
 
 def chave(faceta, idioma, termo, instrumento):
@@ -196,6 +195,11 @@ def le_resultado(texto, caminho):
         onde = f"{caminho}: linhas[{i}]"
         if not isinstance(t, dict):
             raise DadosInvalidos(f"{onde}: não é objeto")
+        if RETIRADO_EVIDENCIA in t:
+            raise DadosInvalidos(
+                f"{onde} ({t.get('termo')!r}, {t.get('instrumento')}): campo retirado "
+                f"`{RETIRADO_EVIDENCIA}` — a evidência é o campo `{CAMPO_EVIDENCIA}` da "
+                f"linha, sem arquivo à parte; migrar o resultado técnico")
         fora = sorted(set(t) - permitidos)
         if fora:
             raise DadosInvalidos(f"{onde}: campo desconhecido {fora} (admitidos: "
@@ -214,13 +218,45 @@ def le_resultado(texto, caminho):
             if campo not in t:
                 continue
             valor = t[campo]
+            if campo == CAMPO_EVIDENCIA:
+                item[campo] = _evidencia(valor, onde)
+                continue
             if not isinstance(valor, str):
                 raise DadosInvalidos(f"{onde}: `{campo}` não é texto")
             valor = valor.strip()
             if valor:
                 item[campo] = valor
         saida.append(item)
+    confere_evidencia(saida, caminho)
     return saida
+
+
+def _evidencia(valor, onde):
+    """O objeto `evidencia`: exatamente `recuperado_em` (texto) e `payload`."""
+    if not isinstance(valor, dict) or set(valor) != set(CAMPOS_EVIDENCIA):
+        raise DadosInvalidos(f"{onde}: `{CAMPO_EVIDENCIA}` não é objeto com "
+                             f"{list(CAMPOS_EVIDENCIA)}")
+    if not isinstance(valor["recuperado_em"], str) or not valor["recuperado_em"].strip():
+        raise DadosInvalidos(f"{onde}: `{CAMPO_EVIDENCIA}.recuperado_em` vazio ou não é texto")
+    return valor
+
+
+def sem_evidencia(linha):
+    """A linha consultada (com `status_proposto`) não traz a evidência. Nomeada para que o
+    autoteste a desligue e prove que o caso falharia."""
+    return bool(linha.get("status_proposto")) and not linha.get(CAMPO_EVIDENCIA)
+
+
+def confere_evidencia(linhas, caminho="resultado técnico"):
+    """Reprova com DADOS a primeira linha consultada sem `evidencia`, nomeando o termo e o
+    instrumento. Vale na leitura e antes de cada gravação: a linha e a evidência nascem
+    juntas na consulta."""
+    for linha in linhas:
+        if sem_evidencia(linha):
+            raise DadosInvalidos(
+                f"{caminho}: linha consultada de {linha.get('termo')!r} "
+                f"({linha.get('faceta')}, {linha.get('idioma')}, {linha.get('instrumento')}) "
+                f"com `status_proposto` e sem `{CAMPO_EVIDENCIA}`; nada foi gravado")
 
 
 def escreve_resultado(linhas):
@@ -254,13 +290,7 @@ def grava_resultado(caminho, linhas):
     _grava(caminho, escreve_resultado(linhas))
 
 
-# --------------------------------------------------------------------------- evidência
-def caminho_evidencia(pasta, instrumento, idioma, termo):
-    """Caminho da evidência gerenciada de uma chave."""
-    nome = hashlib.sha1(f"{instrumento}|{idioma}|{termo}".encode("utf-8")).hexdigest()[:16]
-    return pathlib.Path(pasta) / instrumento.lower() / f"{nome}.json"
-
-
+# ----------------------------------------------------------------------------- chaves
 def chaves_do_protocolo(d):
     """(faceta, idioma, termo, instrumento) de todas as chaves planejadas, na ordem do
     protocolo, inclusive as nunca consultadas e as de instrumento `Manual`."""
@@ -271,56 +301,13 @@ def chaves_do_protocolo(d):
                     yield f["id"], idioma, termo, i
 
 
-def caminhos_esperados(pasta, d):
-    """Conjunto de caminhos de evidência esperados para todas as chaves do protocolo."""
-    return {caminho_evidencia(pasta, i["sigla"], idioma, termo).resolve()
-            for _, idioma, termo, i in chaves_do_protocolo(d)}
-
-
-def confere_evidencia(pasta, linhas):
-    """Reprova quando uma linha com `status_proposto` aponta evidência ausente."""
-    for linha in linhas:
-        if not linha.get("status_proposto"):
-            continue
-        arquivo = (linha.get("arquivo_evidencia") or "").strip()
-        if not arquivo:
-            raise DadosInvalidos(
-                f"linha consultada de {linha.get('termo')!r} ({linha.get('faceta')}, "
-                f"{linha.get('idioma')}, {linha.get('instrumento')}) sem "
-                f"`arquivo_evidencia`; nada foi expurgado")
-        caminho = pathlib.Path(arquivo)
-        if not caminho.is_absolute():
-            caminho = pathlib.Path(pasta).parent / caminho
-        if not caminho.is_file():
-            raise DadosInvalidos(
-                f"{relativo(caminho)}: evidência ausente para "
-                f"{linha.get('termo')!r} ({linha.get('faceta')}, {linha.get('idioma')}, "
-                f"{linha.get('instrumento')}); nada foi expurgado")
-
-
-def expurga(pasta, esperados):
-    """Remove a evidência gerenciada fora do conjunto esperado. Devolve os caminhos."""
-    pasta = pathlib.Path(pasta)
-    removidos = []
-    if not pasta.is_dir():
-        return removidos
-    for sub in sorted(pasta.iterdir()):
-        if not sub.is_dir() or sub.name in RESERVADAS:
-            continue
-        for arq in sorted(sub.iterdir()):
-            if arq.is_file() and _EVIDENCIA.fullmatch(arq.name) \
-                    and arq.resolve() not in esperados:
-                arq.unlink()
-                removidos.append(arq)
-    return removidos
-
-
 def tem_linha_tecnica(v, instrumento):
-    """A linha vira objeto do resultado técnico? Só a chave consultada ou interrompida;
-    nunca a pendente de consulta nem a de instrumento `Manual`."""
+    """A linha vira objeto do resultado técnico? Só a chave consultada ou interrompida, e a
+    reaberta, que mantém a evidência até a reconsulta; nunca a pendente de consulta sem
+    evidência nem a de instrumento `Manual`."""
     if instrumento["modo"] == G.MODO_MANUAL:
         return False
-    if v.get("status_proposto"):
+    if v.get("status_proposto") or v.get(CAMPO_EVIDENCIA):
         return True
     if any(v.get(c) for c in CAMPOS_CONSULTA if c != "status_proposto"):
         return True

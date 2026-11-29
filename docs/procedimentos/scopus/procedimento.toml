@@ -312,7 +312,6 @@ objetivo = "saber se os parênteses agrupam dentro de `TITLE-ABS-KEY()` como boo
 pre_requisitos = ["busca avançada da Scopus aberta no navegador do pesquisador, com o acesso institucional dele"]
 passos = ["submeter cada consulta, uma por vez, e anotar o retorno exibido"]
 observar = ["retorno exibido de cada consulta", "mensagem de erro, se houver"]
-evidencia = ["captura da tela de cada consulta, com a consulta e o retorno visíveis"]
 
 [[sondagens.consultas]]
 papel = "controle"
@@ -360,7 +359,6 @@ pre_requisitos = ["SD1 registrada com os parênteses verificados"]
 depende_de = ["SD1"]
 passos = ["submeter o controle e anotar o retorno", "submeter o teste e anotar o retorno e a mensagem, se houver"]
 observar = ["retorno exibido", "mensagem de erro ou de recusa, se houver"]
-evidencia = ["captura da tela de cada consulta, com a consulta e o retorno visíveis"]
 
 [[sondagens.consultas]]
 papel = "controle"
@@ -391,7 +389,6 @@ objetivo = "saber se a frase aproximada entre aspas casa o plural da locução e
 pre_requisitos = ["busca avançada da Scopus aberta no navegador do pesquisador"]
 passos = ["submeter as duas consultas, uma por vez, na mesma sessão, e anotar o retorno e a mensagem, se houver", "comparar o teste com o controle"]
 observar = ["retorno exibido de cada consulta", "mensagem de erro, se houver"]
-evidencia = ["captura da tela de cada consulta, com a consulta e o retorno visíveis"]
 
 [[sondagens.consultas]]
 papel = "controle"
@@ -427,7 +424,6 @@ pre_requisitos = ["SD2 registrada com `W/5` entre grupos verificado"]
 depende_de = ["SD2"]
 passos = ["anotar o número de caracteres, que está na linha que precede a consulta, e o de operadores", "submeter a consulta e anotar o retorno e a mensagem, se houver"]
 observar = ["retorno exibido", "mensagem de erro ou de recusa, se houver"]
-evidencia = ["captura da tela, com a consulta e o retorno visíveis"]
 
 [[sondagens.consultas]]
 papel = "teste"
@@ -451,7 +447,6 @@ objetivo = "saber se a base ignora diacríticos"
 pre_requisitos = ["busca avançada da Scopus aberta no navegador do pesquisador"]
 passos = ["submeter cada consulta, uma por vez, e anotar o retorno"]
 observar = ["retorno exibido de cada consulta"]
-evidencia = ["captura da tela de cada consulta, com a consulta e o retorno visíveis"]
 
 [[sondagens.consultas]]
 papel = "controle"
@@ -486,7 +481,6 @@ objetivo = "saber se a base exibe e deixa percorrer o retorno inteiro de uma bus
 pre_requisitos = ["busca avançada da Scopus aberta no navegador do pesquisador"]
 passos = ["submeter a consulta e anotar o retorno exibido", "ir à última página de resultados pela navegação da interface, sem rastejar, e anotar a posição do último registro acessível"]
 observar = ["retorno exibido", "posição do último registro acessível", "aviso de limite, se houver"]
-evidencia = ["captura da tela do retorno e da última página acessível"]
 
 [[sondagens.consultas]]
 papel = "teste"
@@ -514,8 +508,7 @@ elementos = ["Teto de exportação por lote", "Exportação em RIS com todos os 
 objetivo = "saber quantos registros a base exporta de uma vez em RIS com todos os campos"
 pre_requisitos = ["busca avançada da Scopus aberta no navegador do pesquisador"]
 passos = ["submeter a consulta e anotar o retorno", "abrir a exportação em RIS com todos os campos e anotar o número máximo de registros que ela aceita", "exportar uma vez e contar os registros do arquivo"]
-observar = ["número máximo oferecido pela exportação", "número de registros no arquivo", "campos presentes no arquivo (resumo, palavras-chave)"]
-evidencia = ["captura da tela da opção de exportação", "o arquivo exportado"]
+observar = ["número máximo oferecido pela exportação", "número de registros no arquivo", "campos presentes no arquivo (resumo, palavras-chave)", "o arquivo exportado, guardado em `[dados] temporarios` e informado em `--exportacao` de `sondagens registrar`"]
 
 [[sondagens.consultas]]
 papel = "teste"
@@ -539,7 +532,6 @@ objetivo = "saber se o curinga trunca dentro da frase aproximada entre aspas"
 pre_requisitos = ["busca avançada da Scopus aberta no navegador do pesquisador"]
 passos = ["submeter cada consulta, uma por vez, na mesma sessão, e anotar o retorno e a mensagem, se houver"]
 observar = ["retorno exibido de cada consulta", "mensagem de erro ou de recusa, se houver"]
-evidencia = ["captura da tela de cada consulta, com a consulta e o retorno visíveis"]
 
 [[sondagens.consultas]]
 papel = "controle"
@@ -574,7 +566,6 @@ objetivo = "saber se o curinga trunca dentro da frase exata entre chaves"
 pre_requisitos = ["busca avançada da Scopus aberta no navegador do pesquisador"]
 passos = ["submeter cada consulta, uma por vez, na mesma sessão, e anotar o retorno e a mensagem, se houver"]
 observar = ["retorno exibido de cada consulta", "mensagem de erro ou de recusa, se houver"]
-evidencia = ["captura da tela de cada consulta, com a consulta e o retorno visíveis"]
 
 [[sondagens.consultas]]
 papel = "controle"
@@ -609,7 +600,6 @@ objetivo = "medir o retorno de EB5 com a proximidade declarada, com distância 1
 pre_requisitos = ["busca avançada aberta no navegador do pesquisador, com o acesso institucional dele", "procedimento regenerado com as strings vigentes"]
 passos = ["submeter as quatro consultas na mesma sessão, uma por vez, na ordem, e anotar o retorno exibido de cada uma", "não exportar: a sondagem mede volume"]
 observar = ["retorno exibido de cada consulta", "mensagem de erro ou de recusa, se houver"]
-evidencia = ["captura da tela do histórico de busca, com as quatro consultas e os retornos visíveis"]
 
 [[sondagens.consultas]]
 papel = "controle"
@@ -660,7 +650,6 @@ objetivo = "saber se a frase aproximada entre aspas casa o plural da locução e
 pre_requisitos = ["busca avançada da Scopus aberta no navegador do pesquisador"]
 passos = ["submeter as duas consultas, uma por vez, na mesma sessão, e anotar o retorno e a mensagem, se houver", "comparar o teste com o controle"]
 observar = ["retorno exibido de cada consulta", "mensagem de erro, se houver"]
-evidencia = ["captura da tela de cada consulta, com a consulta e o retorno visíveis"]
 
 [[sondagens.consultas]]
 papel = "controle"
@@ -695,7 +684,6 @@ objetivo = "saber se a frase aproximada entre aspas casa o plural da locução e
 pre_requisitos = ["busca avançada da Scopus aberta no navegador do pesquisador"]
 passos = ["submeter as duas consultas, uma por vez, na mesma sessão, e anotar o retorno e a mensagem, se houver", "comparar o teste com o controle"]
 observar = ["retorno exibido de cada consulta", "mensagem de erro, se houver"]
-evidencia = ["captura da tela de cada consulta, com a consulta e o retorno visíveis"]
 
 [[sondagens.consultas]]
 papel = "controle"

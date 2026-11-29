@@ -144,9 +144,16 @@ def _parser():
     p.add_argument("--leitura", type=int, help="número da leitura observada (1, 2, …)")
     p.add_argument("--data-hora", help="data e hora da sondagem, ISO 8601; obrigatório, sem "
                                        "padrão: o registro costuma ser posterior à sondagem")
-    p.add_argument("--evidencia", action="append", default=[],
-                   help="arquivo de evidência (um ou mais); obrigatório e existente: sondagem "
-                        "sem evidência não se registra")
+    # Opção retirada: aceita pelo parser só para ser recusada com USO e a mensagem que
+    # remete ao resultado como evidência; não aparece na ajuda.
+    p.add_argument("--evidencia", action="append", default=[], help=argparse.SUPPRESS)
+    p.add_argument("--mensagem", nargs=2, action="append", default=[],
+                   metavar=("K", "TEXTO"),
+                   help="mensagem exibida pela interface na consulta K (ex.: \"No results "
+                        "matched your query.\"); repetível")
+    p.add_argument("--exportacao", metavar="ARQUIVO",
+                   help="exportação usada na sondagem, dentro de [dados] temporarios; o "
+                        "comando grava o nome, o SHA-256 e as contagens calculadas dela")
     p.add_argument("--submetido", nargs=2, action="append", default=[],
                    metavar=("K", "TEXTO"),
                    help="texto efetivamente submetido na consulta K, quando difere do "

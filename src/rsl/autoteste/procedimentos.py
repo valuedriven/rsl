@@ -14,8 +14,8 @@ import re
 import tempfile
 
 from .. import gramatica as G
-from ..config import Configuracao
-from ..dados import (evidencias_orfas, problemas_citacoes_execucoes,
+from ..config import RAIZ as C_RAIZ, Configuracao
+from ..dados import (problemas_citacoes_execucoes,
                      problemas_citacoes_sondagens, problemas_sondagens_registradas)
 from ..erros import ErroRSL
 from ..flexao import Indecidivel, le_excecoes, orfas, plural_por_regra
@@ -293,44 +293,77 @@ def sondagens(ctx, g):
     if alvo is None:
         g.falha("mutação não aplicada: nenhuma base com sondagem")
         return
-    dado, _, _ = fonte_de(ctx, d, alvo)
+    dado, frag_, arqs_ = fonte_de(ctx, d, alvo)
     sd = dado["sondagens"][0]
     n = len(sd["consultas"])
+    # Campo retirado `evidencia` no roteiro: reprova pela regra de campo desconhecido, com a
+    # mensagem do campo retirado, nomeando a sondagem.
+    com_ev = copy.deepcopy(dado)
+    com_ev["sondagens"][0]["evidencia"] = ["captura da tela de cada consulta"]
+    cod, texto = _codigo(lambda: le_fonte(com_fonte(ctx, alvo, com_ev, frag_, arqs_), d, alvo))
+    g.testa(f"campo retirado `evidencia` no roteiro reprova com PROTOCOLO_ILEGIVEL, nomeando "
+            f"{sd['id']} e o campo [{alvo}]",
+            cod == P and "campo retirado `evidencia`" in texto and f"({sd['id']})" in texto,
+            f"{cod.name} {texto[-160:]}")
+    import hashlib                                                   # noqa: PLC0415
+    from . import temporarios_em                                     # noqa: PLC0415
     with tempfile.TemporaryDirectory() as tmp:
         reg = pathlib.Path(tmp) / pathlib.Path(ctx.config.valor("dados.sondagens")).name
-        ev = pathlib.Path(tmp) / "evidencia.png"
-        ev.write_bytes(b"autoteste")
+        temporarios = pathlib.Path(tmp) / "tmp"
+        cx = ctx.com_config(Configuracao(
+            temporarios_em(copy.deepcopy(ctx.config.dado), temporarios), ctx.config.arquivo))
         quando = "2026-01-01T10:00"
 
-        def tenta(nome, codigo, **k):
-            arg = dict(retornos=[1] * n, leitura=1, data_hora=quando, evidencias=[str(ev)])
+        def tenta(nome, codigo, trecho=None, **k):
+            arg = dict(retornos=[1] * n, leitura=1, data_hora=quando, evidencias=[],
+                       mensagens=[], exportacao=None)
             arg.update(k)
             cod, texto = _codigo(lambda: registra(
-                ctx, alvo, sd["id"], arg["retornos"], arg["leitura"], arg["data_hora"],
-                arg["evidencias"], caminho=reg))
+                cx, alvo, sd["id"], arg["retornos"], arg["leitura"], arg["data_hora"],
+                arg["evidencias"], caminho=reg, mensagens=arg["mensagens"],
+                exportacao=arg["exportacao"]))
             g.testa(f"registro recusado ({codigo.name}): {nome}", cod == codigo
-                    and not reg.exists(), f"{cod.name} {texto[-120:]}")
+                    and not reg.exists() and (trecho is None or trecho in texto),
+                    f"{cod.name} {texto[-160:]}")
             reg.unlink(missing_ok=True)
+            return cod
 
-        tenta("sem evidência", U, evidencias=[])
-        # Recusa desligada: o registro sem evidência passaria (o caso falharia).
-        original = SO.exige_evidencia
-        SO.exige_evidencia = lambda *a: None
+        tenta("com a opção retirada `--evidencia`", U, "o resultado registrado",
+              evidencias=["data/evidencia/sondagens/x.md"])
+        # Recusa desligada: o registro com `--evidencia` passaria (o caso falharia).
+        original = SO.recusa_evidencia
+        SO.recusa_evidencia = lambda *a: None
         try:
-            cod, texto = _codigo(lambda: registra(ctx, alvo, sd["id"], [1] * n, 1, quando, [],
-                                                  caminho=reg))
+            cod, texto = _codigo(lambda: registra(cx, alvo, sd["id"], [1] * n, 1, quando,
+                                                  ["x.md"], caminho=reg))
         finally:
-            SO.exige_evidencia = original
-        g.testa("com a recusa sem evidência desligada, o registro sem evidência passa (o caso "
+            SO.recusa_evidencia = original
+        g.testa("com a recusa de `--evidencia` desligada, o registro com ela passa (o caso "
                 "falharia)", cod == Saida.OK and reg.exists(), f"{cod.name} {texto[-120:]}")
         reg.unlink(missing_ok=True)
         tenta("sem data e hora", U, data_hora=None)
         tenta("retornos em número diferente das consultas", U, retornos=[1] * (n + 1))
         tenta("leitura inexistente", U, leitura=len(sd["leituras"]) + 1)
-        tenta("evidência que não existe", DADOS,
-              evidencias=[str(pathlib.Path(tmp) / "nao-existe.png")])
-        cod, texto = _codigo(lambda: registra(ctx, alvo, f"{G.I_SD.prefixo}999", [1], 1,
-                                              quando, [str(ev)], caminho=reg))
+        tenta("mensagem de consulta inexistente", U, f"consulta {n + 1}",
+              mensagens=[(str(n + 1), "No results matched your query.")])
+        em_data = f"{ctx.config.valor('dados.pasta')}/SD8.ris"
+        tenta("exportação fora de `[dados] temporarios`", U, "[dados] temporarios",
+              exportacao=em_data)
+        original = SO.exportacao_nos_temporarios
+        SO.exportacao_nos_temporarios = lambda cfg, a: (
+            (C_RAIZ / a).resolve(), (C_RAIZ / a).resolve().parent)
+        try:
+            cod, _ = _codigo(lambda: registra(cx, alvo, sd["id"], [1] * n, 1, quando,
+                                              caminho=reg, exportacao=em_data))
+        finally:
+            SO.exportacao_nos_temporarios = original
+        reg.unlink(missing_ok=True)
+        g.testa("com a recusa da exportação fora dos temporários desligada, o caso da "
+                "exportação em data/ falharia", cod != U, cod.name)
+        tenta("exportação que não existe", DADOS,
+              exportacao=str(temporarios / "sondagens" / "nao-existe.ris"))
+        cod, texto = _codigo(lambda: registra(cx, alvo, f"{G.I_SD.prefixo}999", [1], 1,
+                                              quando, caminho=reg))
         g.testa("registro recusado: sondagem inexistente na fonte",
                 cod == P and not reg.exists(), f"{cod.name} {texto[-120:]}")
         bd = next(b["id"] for b in d["bases"] if b["sigla"] == alvo)
@@ -340,28 +373,100 @@ def sondagens(ctx, g):
         def le():
             return json.loads(reg.read_text(encoding="utf-8")) if reg.exists() else {"bases": {}}
 
-        _codigo(lambda: registra(ctx, alvo, sd["id"], [1] * n, 1, quando, [str(ev)],
-                                 caminho=reg))
+        def arquivos():
+            return sorted(p_.relative_to(tmp).as_posix()
+                          for p_ in pathlib.Path(tmp).rglob("*") if p_.is_file())
+
+        antes_arq = arquivos()
+        cod, _ = _codigo(lambda: registra(cx, alvo, sd["id"], [1] * n, 1, quando, caminho=reg,
+                                          mensagens=[(str(n), "No results matched your "
+                                                                "query.")]))
         r = le()
+        g.testa("registro sem arquivo de evidência: gravado, e nenhum arquivo se cria além do "
+                "arquivo de sondagens", cod == Saida.OK
+                and arquivos() == sorted(antes_arq + [reg.name]), f"{cod.name} {arquivos()}")
         g.testa("registro criado traz só a base registrada",
                 list(r["bases"]) == [bd], f"{list(r['bases'])}")
+        cons = r["bases"][bd]["sondagens"][0]["consultas"]
+        g.testa("mensagem da interface: a consulta K traz a mensagem, ao lado do texto e do "
+                "retorno, e as demais não", cons[n - 1].get("mensagem")
+                == "No results matched your query."
+                and all("mensagem" not in c for c in cons[:n - 1])
+                and {"texto", "retorno"} <= set(cons[n - 1]), f"{cons}")
+        g.testa("o resultado registrado não traz o campo retirado `evidencia`",
+                "evidencia" not in r["bases"][bd]["sondagens"][0],
+                f"{sorted(r['bases'][bd]['sondagens'][0])}")
         # Forma aceita pela conferência: o único problema é o resultado ainda não levado à
         # fonte (D1), que é o estado intermediário esperado logo depois do registro.
-        pr = problemas_sondagens_registradas(ctx, d, r)
+        pr = problemas_sondagens_registradas(cx, d, r)
         g.testa("registro criado por `sondagens registrar` é aceito pela conferência, salvo "
                 "o resultado ainda não levado à fonte",
                 all(f"{bd}/{raiz1}" in x and "ainda não levado à fonte" in x for x in pr),
                 f"{pr[:1]}")
-        _codigo(lambda: registra(ctx, alvo, sd["id"], [1] * n, 1, quando, [str(ev)],
-                                 caminho=reg))
+        _codigo(lambda: registra(cx, alvo, sd["id"], [1] * n, 1, quando, caminho=reg))
         ids = [x["id"] for x in le()["bases"][bd]["sondagens"]]
         g.testa("registro substitui a mesma sondagem no mesmo dia, com o mesmo id",
                 ids == [raiz1], f"{ids}")
-        _codigo(lambda: registra(ctx, alvo, sd["id"], [1] * n, 1, "2026-01-02T10:00",
-                                 [str(ev)], caminho=reg))
+        _codigo(lambda: registra(cx, alvo, sd["id"], [1] * n, 1, "2026-01-02T10:00",
+                                 caminho=reg))
         ids = [x["id"] for x in le()["bases"][bd]["sondagens"]]
         g.testa("sondagem refeita em outro dia substitui a anterior, com id novo",
                 ids == [raiz2], f"{ids}")
+        # Id migrado com sufixo: refeita na mesma data, a entrada mantém o id que a fonte
+        # cita; em outra data, ganha o id novo.
+        migrado = sorted(G.IDS_MIGRADOS_COM_SUFIXO)[0]
+        arq_ = le()
+        arq_["bases"][bd]["sondagens"][0].update(id=migrado, data_hora=quando)
+        reg.write_text(json.dumps(arq_), encoding="utf-8")
+        _codigo(lambda: registra(cx, alvo, sd["id"], [1] * n, 1, quando, caminho=reg))
+        ids = [x["id"] for x in le()["bases"][bd]["sondagens"]]
+        g.testa("refeita na mesma data mantém o id da entrada vigente, inclusive o migrado "
+                "com sufixo", ids == [migrado], f"{ids}")
+        original = SO.id_do_registro
+        SO.id_do_registro = lambda lista, sd_, q: f"{sd_.lower()}-{q.date().isoformat()}"
+        try:
+            _codigo(lambda: registra(cx, alvo, sd["id"], [1] * n, 1, quando, caminho=reg))
+        finally:
+            SO.id_do_registro = original
+        ids = [x["id"] for x in le()["bases"][bd]["sondagens"]]
+        g.testa("sem a manutenção do id, o migrado com sufixo seria trocado (o caso falharia)",
+                ids == [raiz1], f"{ids}")
+
+        # Exportação: hash e contagens calculados do arquivo; a conferência compara o SHA-256
+        # só com o arquivo presente.
+        exp = temporarios / "sondagens" / alvo / "SD_autoteste.ris"
+        exp.parent.mkdir(parents=True, exist_ok=True)
+        exp.write_text("TY  - JOUR\nTI  - Primeiro\nAB  - resumo\nKW  - termo\n"
+                       "DO  - 10.0000/autoteste.1\nER  - \n\nTY  - JOUR\nTI  - Segundo\n"
+                       "ER  - \n", encoding="utf-8")
+        cod, texto = _codigo(lambda: registra(cx, alvo, sd["id"], [1] * n, 1, quando,
+                                              caminho=reg, exportacao=str(exp)))
+        r = le()
+        e_ = r["bases"][bd]["sondagens"][0].get("exportacao")
+        esperado = {"arquivo": f"sondagens/{alvo}/SD_autoteste.ris",
+                    "sha256": hashlib.sha256(exp.read_bytes()).hexdigest(), "registros": 2,
+                    "com_titulo": 2, "com_resumo": 1, "com_palavras_chave": 1, "com_doi": 1}
+        g.testa("exportação: nome relativo aos temporários, SHA-256 e contagens calculados do "
+                "arquivo", cod == Saida.OK and e_ == esperado, f"{cod.name} {e_}")
+        sha = "SHA-256"
+        g.testa("exportação presente e inalterada: a conferência não reprova pelo hash",
+                not [x for x in problemas_sondagens_registradas(cx, d, r) if sha in x])
+        exp.write_text(exp.read_text(encoding="utf-8") + "\n", encoding="utf-8")
+        alterada = [x for x in problemas_sondagens_registradas(cx, d, r) if sha in x]
+        g.testa("exportação alterada: a conferência reprova, nomeando o resultado e o arquivo",
+                len(alterada) == 1 and raiz1 in alterada[0] and exp.name in alterada[0],
+                f"{alterada}")
+        original = DA.exportacao_divergente
+        DA.exportacao_divergente = lambda *a: None
+        try:
+            desligada_ = [x for x in problemas_sondagens_registradas(cx, d, r) if sha in x]
+        finally:
+            DA.exportacao_divergente = original
+        g.testa("com a conferência do hash desligada, a exportação alterada passa (o caso "
+                "falharia)", not desligada_, f"{desligada_[:1]}")
+        exp.unlink()
+        g.testa("exportação ausente (num clone): a conferência não reprova por isso",
+                not [x for x in problemas_sondagens_registradas(cx, d, r) if sha in x])
 
     # Conferência do resultado registrado (`dados conferir`), sobre um arquivo válido.
     sigla, reg0 = registro_com_sondagem(ctx, d)
@@ -404,6 +509,9 @@ def sondagens(ctx, g):
     def retirado(lista):
         lista[0]["estado"] = G.SITUACAO_MEDICAO
     confere("campo retirado `estado`, que vem da fonte", retirado, "fora do esquema")
+    confere("campo retirado `evidencia`, nomeando o resultado e o campo",
+            lambda lista: lista[0].update(evidencia=["data/evidencia/sondagens/x.md"]),
+            "campo retirado `evidencia`")
     desligada("recusa de campo fora do esquema", DA, "campos_fora_do_esquema",
               lambda *a: [], retirado, "fora do esquema")
     confere("leitura que não é inteiro",
@@ -475,21 +583,7 @@ def sondagens(ctx, g):
                          {"bases": {}}))
             and not na_nota(f"medido ({bd0}/EX-autoteste)", cs, so_sond))
 
-    # Evidência sem resultado vigente: relatada para expurgo; a citada, não. Sem o arquivo
-    # de sondagens, nada se relata (não há resultado vigente com que comparar).
     with tempfile.TemporaryDirectory() as tmp:
-        pasta = pathlib.Path(tmp) / "sondagens" / "base"
-        pasta.mkdir(parents=True)
-        citada, orfa = pasta / "citada.md", pasta / "orfa.md"
-        for x in (citada, orfa):
-            x.write_text("autoteste\n", encoding="utf-8")
-        cx = _com_config(ctx, **{"dados.evidencia": tmp})
-        arq = {"bases": {bd0: {"sondagens": [{"evidencia": [str(citada)]}]}}}
-        relato = evidencias_orfas(cx, arq)
-        g.testa("evidência sem resultado vigente é relatada, e a citada não",
-                len(relato) == 1 and relato[0].endswith("orfa.md"), f"{relato}")
-        g.testa("sem o arquivo de sondagens, nenhuma evidência é relatada",
-                evidencias_orfas(cx, None) == [], f"{evidencias_orfas(cx, None)}")
         # Arquivo de sondagens ilegível: a geração recusa com DADOS, em vez de gerar o roteiro
         # sem os resultados; ausente, gera sem eles.
         ilegivel = pathlib.Path(tmp) / pathlib.Path(ctx.config.valor("dados.sondagens")).name
@@ -947,11 +1041,9 @@ def referencias(ctx, g):
         # Registro: o literal resolvido da consulta transformada traz os termos da restrição.
         with tempfile.TemporaryDirectory() as tmp9:
             reg9 = pathlib.Path(tmp9) / "registro.json"
-            ev9 = pathlib.Path(tmp9) / "evidencia.png"
-            ev9.write_bytes(b"autoteste")
             n9 = len(dado9["sondagens"][i9]["consultas"])
             _codigo(lambda: registra(com_fonte(ctx, *b9), s9, sd9, [1] * n9,
-                                     1, "2026-01-01T10:00", [str(ev9)], caminho=reg9))
+                                     1, "2026-01-01T10:00", caminho=reg9))
             bd9 = next(b["id"] for b in d["bases"] if b["sigla"] == s9)
             txt9 = json.loads(reg9.read_text(encoding="utf-8"))["bases"][bd9]["sondagens"][0][
                 "consultas"][k9]["texto"] if reg9.exists() else ""
@@ -990,15 +1082,13 @@ def referencias(ctx, g):
     # -- registro: o texto resolvido, não a referência
     with tempfile.TemporaryDirectory() as tmp:
         reg = pathlib.Path(tmp) / "registro.json"
-        ev = pathlib.Path(tmp) / "evidencia.png"
-        ev.write_bytes(b"autoteste")
         n = len(dado0["sondagens"][i]["consultas"])
         cx = com_fonte(ctx, *base_ref)
 
         def gravado():
             reg.unlink(missing_ok=True)
             _codigo(lambda: registra(cx, sigla, sd, [1] * n, 1, "2026-01-01T10:00",
-                                     [str(ev)], caminho=reg))
+                                     caminho=reg))
             if not reg.exists():
                 return None
             r = json.loads(reg.read_text(encoding="utf-8"))

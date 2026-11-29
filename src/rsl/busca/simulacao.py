@@ -41,10 +41,11 @@ def elegivel(linha):
 
 def le_amostra(b, sigla):
     """Linhas da amostra (coluna `amostra = sim`), todas classificadas; DADOS se faltar."""
-    rel = b.config.saida("sensibilidade", base=sigla)
+    rel = b.config.analise("sensibilidade", base=sigla)
     if not rel.exists():
-        raise DadosInvalidos(f"{relativo(rel)} não existe: rode `python3 -m rsl conferencia "
-                             f"sensibilidade {sigla}` e classifique a amostra")
+        raise DadosInvalidos(f"{relativo(rel)} não existe (`[analise] sensibilidade`): rode "
+                             f"`python3 -m rsl conferencia sensibilidade {sigla}` e "
+                             f"classifique a amostra nele")
     with rel.open(encoding="utf-8-sig", newline="") as fh:
         linhas = list(csv.DictReader(fh, delimiter=";"))
     amostra = [x for x in linhas if (x.get("amostra") or "").strip().lower() == "sim"]

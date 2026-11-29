@@ -11,6 +11,15 @@ from ..termos.planejamento import STATUS_MANUAL, estado_inicial
 from .textos import celula, coluna, troca_celula
 
 
+def _ev(nome):
+    """Evidência embutida de ensaio: o objeto `evidencia` de uma linha técnica."""
+    return {"recuperado_em": "2026-01-01T00:00:00-03:00", "payload": {"prova": nome}}
+
+
+def _preenchido(valor):
+    return bool(valor.strip()) if isinstance(valor, str) else bool(valor)
+
+
 def casos(ctx, g):
     """Sobre o protocolo e cópias alteradas: todos os instrumentos da faceta são
     planejados, instrumento cuja coluna FCTs perde a faceta não é, só nos idiomas que o
@@ -208,7 +217,7 @@ def cliente(ctx, g):
                 k = self.chave(r["faceta"], r["idioma"], r["termo"], r["instrumento"])
                 if any((r.get(c) or "").strip() for c in R.CAMPOS_DECISAO):
                     decisoes[k] = {c: r.get(c, "") for c in R.CAMPOS_ID + R.CAMPOS_DECISAO}
-                if any((r.get(c) or "").strip() for c in R.CAMPOS_TECNICOS):
+                if any(_preenchido(r.get(c)) for c in R.CAMPOS_TECNICOS):
                     tecnicas[k] = {c: r.get(c, "") for c in R.CAMPOS_ID + R.CAMPOS_TECNICOS}
             return decisoes, tecnicas
 
@@ -227,28 +236,28 @@ def cliente(ctx, g):
     existentes = [
         linha(a, status_proposto=STATUS_MANUAL, observacao_tecnica="manual"),
         linha(b, status_proposto=STATUS_AUTORIZADO, url_consultada=antigo + "?q=1",
-              arquivo_evidencia="evidencia/x/antigo.json"),
+              evidencia=_ev("antigo")),
         linha(c, status_proposto=STATUS_AUTORIZADO, url_consultada=antigo,
-              decisao_ReT="descritor", arquivo_evidencia="evidencia/x/decidido.json"),
+              decisao_ReT="descritor", evidencia=_ev("decidido")),
         linha(e, status_proposto=STATUS_AUTORIZADO,
               url_consultada=e["endereco"] + "?task=search&arg=x&output=json",
-              arquivo_evidencia="evidencia/x/vigente.json"),
+              evidencia=_ev("vigente")),
         # Não localizada da validação anterior à similaridade: sem `sugestao_similar`.
         linha(n, status_proposto=STATUS_NAO_LOCALIZADO,
               url_consultada=n["endereco"] + "?task=search&arg=x&output=json",
-              arquivo_evidencia="evidencia/x/sem-similar.json"),
+              evidencia=_ev("sem-similar")),
         linha(s_, status_proposto=STATUS_NAO_LOCALIZADO, sugestao_similar=SEM_SUGESTAO,
               url_consultada=s_["endereco"] + "?task=search&arg=x&output=json",
-              arquivo_evidencia="evidencia/x/sem-sugestao.json"),
+              evidencia=_ev("sem-sugestao")),
         linha(x, status_proposto=STATUS_NAO_LOCALIZADO, decisao_ReT="termo livre",
               url_consultada=x["endereco"] + "?task=search&arg=x&output=json",
-              arquivo_evidencia="evidencia/x/decidida.json"),
+              evidencia=_ev("decidida")),
         # Candidato do endereço vigente, sem decisão: não é reconsultado, qualquer que seja
         # a forma ou a posição do termo no rótulo.
         linha(cv, status_proposto=STATUS_CANDIDATO, rotulo_autorizado="Outro conceito",
               forma_no_instrumento="não preferido", sugestao_similar="x → Outro conceito [2]",
               url_consultada=cv["endereco"] + "?task=search&arg=x&output=json",
-              arquivo_evidencia="evidencia/x/candidato.json"),
+              evidencia=_ev("candidato")),
     ]
     pl = EmMemoria(existentes)
     novas = {(ln["faceta"], ln["idioma"], ln["termo"], ln["_v"]["instrumento"]): ln["_v"]
@@ -262,9 +271,9 @@ def cliente(ctx, g):
             v(a)["status_proposto"] == "" and v(a)["observacao_tecnica"] == OBS_AGUARDANDO,
             f"{v(a)['status_proposto']!r}")
     g.testa(f"reabertura: linha de outro endereço sem decisão volta a aguardar consulta, "
-            f"sem evidência na linha — {rotulo(b)}",
+            f"e a evidência continua na linha até a reconsulta — {rotulo(b)}",
             v(b)["status_proposto"] == "" and v(b)["url_consultada"] == ""
-            and v(b)["arquivo_evidencia"] == "", f"{v(b)['status_proposto']!r}")
+            and v(b)["evidencia"] == _ev("antigo"), f"{v(b)['status_proposto']!r}")
     preservadas = [p_[:2] for p_ in pl.preservadas]
     g.testa(f"reabertura: linha de outro endereço com decisão é preservada e listada "
             f"— {rotulo(c)}",
@@ -274,26 +283,26 @@ def cliente(ctx, g):
             f"preservadas {pl.preservadas}")
     g.testa(f"reabertura: linha do endereço vigente não é reconsultada — {rotulo(e)}",
             v(e)["status_proposto"] == STATUS_AUTORIZADO
-            and v(e)["arquivo_evidencia"] == "evidencia/x/vigente.json")
+            and v(e)["evidencia"] == _ev("vigente"))
     g.testa(f"reabertura: não localizada sem `sugestao_similar` e sem decisão volta a "
             f"aguardar consulta — {rotulo(n)}",
             v(n)["status_proposto"] == "" and v(n)["observacao_tecnica"] == OBS_AGUARDANDO
-            and v(n)["arquivo_evidencia"] == "", f"{v(n)['status_proposto']!r}")
+            and v(n)["evidencia"] == _ev("sem-similar"), f"{v(n)['status_proposto']!r}")
     g.testa(f"reabertura: não localizada já consultada sem sugestão não é reconsultada "
             f"— {rotulo(s_)}",
             v(s_)["status_proposto"] == STATUS_NAO_LOCALIZADO
             and v(s_)["sugestao_similar"] == SEM_SUGESTAO
-            and v(s_)["arquivo_evidencia"] == "evidencia/x/sem-sugestao.json")
+            and v(s_)["evidencia"] == _ev("sem-sugestao"))
     g.testa(f"reabertura: não localizada sem `sugestao_similar` com decisão é preservada e "
             f"listada — {rotulo(x)}",
             v(x)["status_proposto"] == STATUS_NAO_LOCALIZADO
             and v(x)["decisao_ReT"] == "termo livre"
-            and v(x)["arquivo_evidencia"] == "evidencia/x/decidida.json"
+            and v(x)["evidencia"] == _ev("decidida")
             and (x["termo"], x["_v"]["instrumento"]) in preservadas,
             f"preservadas {pl.preservadas}")
     g.testa(f"reabertura: candidato do endereço vigente não é reconsultado — {rotulo(cv)}",
             v(cv)["status_proposto"] == STATUS_CANDIDATO
-            and v(cv)["arquivo_evidencia"] == "evidencia/x/candidato.json")
+            and v(cv)["evidencia"] == _ev("candidato"))
     g.testa("reabertura: contagem das linhas reabertas e preservadas",
             pl.reabertas == 3 and len(pl.preservadas) == 2,
             f"{pl.reabertas} reabertas, {len(pl.preservadas)} preservadas")
@@ -549,12 +558,14 @@ def classificacao(ctx, g):
             bool(vazias) and cod == Saida.OK, f"{len(vazias)} vazias, {cod.name} {msgs[:1]}")
 
 
-# ------------------------------------------------- registros: formato, expurgo e reconciliação
+# ------------------------------------- registros: formato, evidência embutida e reconciliação
 def registros(ctx, g):
-    """Ida e volta dos dois formatos, leitura estrita, expurgo da evidência e reconciliação
-    (decisão sem consulta, consulta sem decisão, órfãs), em diretório temporário."""
+    """Ida e volta dos dois formatos, leitura estrita, evidência embutida (reconsulta, termo
+    retirado, linha reaberta, evidência ausente, campo retirado) e reconciliação (decisão sem
+    consulta, consulta sem decisão, órfãs), em diretório temporário."""
     import contextlib
     import io
+    import json
     import pathlib
     import tempfile
 
@@ -605,10 +616,19 @@ def registros(ctx, g):
     resposta = 'rótulo "aspas" \\ #\nlinha'
     linha = {**ident("FCT1", "pt", "ontologia", "tbci"),
              "consultado_em": "2026-11-25T09:58:00-03:00", "status_proposto": "candidato",
-             "rotulo_autorizado": resposta, "arquivo_evidencia": "evidencia/tbci/x.json"}
+             "rotulo_autorizado": resposta,
+             "evidencia": {"recuperado_em": "2026-11-25T09:58:00-03:00",
+                           "payload": {"termo": resposta, "lista": [1, None, True]}}}
     lido = R.le_resultado(R.escreve_resultado([linha]), "resultado")
-    g.testa("JSON ida e volta com acento, aspas, barra invertida, quebra de linha e `#`",
-            lido == [linha], f"{lido!r}")
+    g.testa("JSON ida e volta com acento, aspas, barra invertida, quebra de linha e `#`, com "
+            "a evidência embutida", lido == [linha], f"{lido!r}")
+    antiga = {k: v for k, v in linha.items() if k != "evidencia"}
+    antiga["arquivo_evidencia"] = "evidencia/tbci/x.json"
+    cod, msgs = resultado(lambda: R.le_resultado(
+        json.dumps({"linhas": [antiga]}, ensure_ascii=False), "resultado"))
+    g.testa("linha com o campo retirado `arquivo_evidencia` termina em DADOS, nomeando a "
+            "linha e o campo", cod == Saida.DADOS and "arquivo_evidencia" in msgs[0]
+            and "linhas[1]" in msgs[0], f"{cod.name} {msgs[:1]}")
     g.testa("campo vazio é omitido do JSON",
             "observacao_tecnica" not in R.escreve_resultado([linha]))
     cod, msgs = resultado(lambda: R.le_resultado(R.escreve_resultado([linha, linha]),
@@ -642,10 +662,8 @@ def registros(ctx, g):
         tmp = pathlib.Path(tmp)
         dec = tmp / "validacao_terminologica.toml"
         res = tmp / "consulta_terminologica.json"
-        ev = tmp / "evidencia"
         dado = ctx.config.com("dados.validacao", str(dec))
         dado["dados"]["consulta_terminologica"] = str(res)
-        dado["dados"]["evidencia"] = str(ev)
         cfg = Configuracao(dado, ctx.config.arquivo)
 
         def roda(funcao):
@@ -706,32 +724,26 @@ def registros(ctx, g):
         else:
             fid2, idioma2, termo2, inst2 = outra
             sigla2 = inst2["sigla"]
-            caminho = R.caminho_evidencia(ev, sigla2, idioma2, termo2)
-            caminho.parent.mkdir(parents=True, exist_ok=True)
-            caminho.write_text("{}", encoding="utf-8")
             tecnica = {**ident(fid2, idioma2, termo2, sigla2),
                        "consultado_em": "2026-11-25T09:58:00-03:00",
                        "status_proposto": "descritor autorizado (a conferir pelo ReT)",
-                       "arquivo_evidencia": str(caminho.relative_to(ev.parent))}
+                       "evidencia": _ev("tecnica")}
             orfa_tec = {**ident("FCT9", "pt", "termo fora", "tbci"),
                         "status_proposto": "termo livre (não localizado no instrumento)",
-                        "arquivo_evidencia": str(R.caminho_evidencia(
-                            ev, "tbci", "pt", "termo fora").relative_to(ev.parent))}
-            R.caminho_evidencia(ev, "tbci", "pt", "termo fora").parent.mkdir(
-                parents=True, exist_ok=True)
-            R.caminho_evidencia(ev, "tbci", "pt", "termo fora").write_text(
-                "{}", encoding="utf-8")
+                        "evidencia": _ev("evidencia-da-orfa")}
             dec.write_text(R.escreve_decisoes([]), encoding="utf-8")
             res.write_text(R.escreve_resultado([tecnica, orfa_tec]), encoding="utf-8")
             roda(lambda: V.cmd_exportar(Contexto(cfg)))
             tec_lidas = R.le_resultado(res.read_text(encoding="utf-8"), "resultado")
-            g.testa("consulta sem decisão é preservada e não cria decisão",
-                    len(tec_lidas) == 1 and not R.le_decisoes(
-                        dec.read_text(encoding="utf-8"), "decisões"), f"{tec_lidas}")
-            g.testa("linha técnica órfã é retirada do resultado",
-                    all(r["faceta"] != "FCT9" for r in tec_lidas), f"{tec_lidas}")
-            g.testa("evidência da linha técnica órfã é expurgada",
-                    not R.caminho_evidencia(ev, "tbci", "pt", "termo fora").exists())
+            g.testa("consulta sem decisão é preservada, com a evidência, e não cria decisão",
+                    len(tec_lidas) == 1 and tec_lidas[0].get("evidencia") == _ev("tecnica")
+                    and not R.le_decisoes(dec.read_text(encoding="utf-8"), "decisões"),
+                    f"{tec_lidas}")
+            g.testa("termo retirado do protocolo: a linha técnica sai com a evidência dela",
+                    all(r["faceta"] != "FCT9" for r in tec_lidas)
+                    and "evidencia-da-orfa" not in res.read_text(encoding="utf-8")
+                    and sorted(p_.name for p_ in tmp.iterdir())
+                    == sorted([dec.name, res.name]), f"{sorted(tmp.iterdir())}")
 
             # Consulta interrompida: fica no resultado técnico com a observação, sem
             # `status_proposto` nem evidência (docstring de `validacao.py`).
@@ -747,60 +759,70 @@ def registros(ctx, g):
                     and tec_lidas[0].get("observacao_tecnica", "").startswith(
                         "CONSULTA INTERROMPIDA")
                     and not tec_lidas[0].get("status_proposto")
-                    and not tec_lidas[0].get("arquivo_evidencia"), f"{tec_lidas}")
+                    and not tec_lidas[0].get("evidencia"), f"{tec_lidas}")
 
-        # Expurgo: a chave do protocolo fica (inclusive a de linha reaberta), a chave retirada
-        # sai, e as pastas reservadas e os arquivos de outro tipo ficam byte a byte.
-        esperado = R.caminho_evidencia(ev, sigla, idioma, termo_p)
-        esperado.parent.mkdir(parents=True, exist_ok=True)
-        esperado.write_text("vigente", encoding="utf-8")
-        stale = R.caminho_evidencia(ev, "tbci", "pt", "termo retirado")
-        stale.parent.mkdir(parents=True, exist_ok=True)
-        stale.write_text("stale", encoding="utf-8")
-        alheios = {
-            ev / "instrumentos" / "tbci_idiomas.json": b"{\"sonda\": 1}",
-            ev / "sondagens" / "foo.json": b"{\"sondagem\": 1}",
-            ev / "tbci" / "nao_hex.json": b"arquivo alheio",
-        }
-        for caminho_, conteudo in alheios.items():
-            caminho_.parent.mkdir(parents=True, exist_ok=True)
-            caminho_.write_bytes(conteudo)
-        removidos = R.expurga(ev, R.caminhos_esperados(ev, d))
-        g.testa("expurgo remove a evidência de termo retirado e mantém a do protocolo",
-                stale in removidos and not stale.exists() and esperado.exists(),
-                f"removidos {removidos}")
-        g.testa("expurgo não toca em pasta reservada nem em arquivo de outro tipo",
-                all(p.exists() and p.read_bytes() == b for p, b in alheios.items()))
-        registro_ev = V.Registro(Contexto(cfg))
-        devolvido = registro_ev.grava_evidencia(sigla, idioma, termo_p, {"prova": 1})
-        g.testa("a gravação da evidência usa o caminho calculado de `registro`",
-                (ev.parent / devolvido).resolve() == esperado.resolve()
-                and "prova" in esperado.read_text(encoding="utf-8"), f"{devolvido}")
+        # Linha reaberta (consultada fora do endereço vigente, sem decisão): volta a aguardar
+        # consulta e a evidência continua na linha, gravada, até a reconsulta.
+        dec.write_text(R.escreve_decisoes([]), encoding="utf-8")
+        reaberta = {**ident(fid, idioma, termo_p, sigla),
+                    "status_proposto": "descritor autorizado",
+                    "url_consultada": "https://endereco-antigo.invalid/services.php?x=1",
+                    "evidencia": _ev("anterior")}
+        res.write_text(R.escreve_resultado([reaberta]), encoding="utf-8")
+        roda(lambda: V.cmd_exportar(Contexto(cfg)))
+        tec_lidas = R.le_resultado(res.read_text(encoding="utf-8"), "resultado")
+        g.testa("linha reaberta: sem `status_proposto`, com a evidência anterior gravada",
+                len(tec_lidas) == 1 and not tec_lidas[0].get("status_proposto")
+                and tec_lidas[0].get("evidencia") == _ev("anterior"), f"{tec_lidas}")
 
-        # Referência ausente reprova e impede o expurgo.
-        stale2 = R.caminho_evidencia(ev, "tbci", "pt", "termo retirado dois")
-        stale2.write_text("stale", encoding="utf-8")
-        perdida = ev / "tbci" / "0000000000000000.json"
-        res.write_text(R.escreve_resultado([{**ident(fid, idioma, termo_p, sigla),
-                                             "status_proposto": "descritor autorizado",
-                                             "arquivo_evidencia": str(
-                                                 perdida.relative_to(ev.parent))}]),
-                       encoding="utf-8")
-        cod, msgs = resultado(lambda: V.cmd_exportar(Contexto(cfg)))
-        g.testa("evidência ausente reprova com DADOS e bloqueia o expurgo",
-                cod == Saida.DADOS and "evidência ausente" in msgs[0] and stale2.exists(),
+        # Reconsulta da linha reaberta, com o cliente TemaTres simulado (sem rede): a
+        # evidência nova substitui a anterior, que não fica em lugar algum.
+        from ..termos import tematres as T                           # noqa: PLC0415
+        antes_ = (T.versao, T.valida, T.PAUSA)
+        T.PAUSA = 0
+        T.versao = lambda end: ("versão de ensaio", {"payload": "versao"})
+        T.valida = lambda termo, end, versao_: (
+            {"payload": f"reconsulta de {termo}"}, "descritor autorizado (a conferir pelo ReT)",
+            {}, "", end + "?task=search", versao_)
+        try:
+            roda(lambda: V.validar(Contexto(cfg), [sigla]))
+        finally:
+            T.versao, T.valida, T.PAUSA = antes_
+        tec_lidas = R.le_resultado(res.read_text(encoding="utf-8"), "resultado")
+        nova = next((r for r in tec_lidas if (r["faceta"], r["termo"]) == (fid, termo_p)), {})
+        g.testa("reconsulta: a evidência da linha passa a ser a resposta nova, e a anterior "
+                "não permanece",
+                nova.get("evidencia", {}).get("payload", {}).get("payload")
+                == f"reconsulta de {termo_p}"
+                and "anterior" not in res.read_text(encoding="utf-8")
+                and sorted(p_.name for p_ in tmp.iterdir()) == sorted([dec.name, res.name]),
+                f"{nova.get('evidencia')}")
+
+        # Evidência ausente: linha com `status_proposto` sem `evidencia` reprova em exportar,
+        # importar e documentos conferir, nomeando o termo e o instrumento.
+        sem_ev = R.escreve_resultado([{**ident(fid, idioma, termo_p, sigla),
+                                       "status_proposto": "descritor autorizado"}])
+        res.write_text(sem_ev, encoding="utf-8")
+        antes_res = res.read_bytes()
+        for nome, funcao in (("exportar", V.cmd_exportar), ("importar", V.cmd_importar)):
+            cod, msgs = resultado(lambda: funcao(Contexto(cfg)))
+            g.testa(f"evidência ausente: `termos {nome}` termina em DADOS, nomeando o termo "
+                    f"e o instrumento, sem gravar",
+                    cod == Saida.DADOS and "sem `evidencia`" in msgs[0]
+                    and repr(termo_p) in msgs[0] and sigla in msgs[0]
+                    and res.read_bytes() == antes_res, f"{cod.name} {msgs[:1]}")
+        cod, msgs = resultado(lambda: conferir(ctx.com_resultado(sem_ev)))
+        g.testa("evidência ausente: `documentos conferir` reprova com DADOS",
+                cod == Saida.DADOS and any("sem `evidencia`" in m for m in msgs),
                 f"{cod.name} {msgs[:1]}")
-        cod, msgs = resultado(lambda: V.cmd_importar(Contexto(cfg)))
-        g.testa("importar com evidência ausente reprova com DADOS e não expurga",
-                cod == Saida.DADOS and "evidência ausente" in msgs[0] and stale2.exists(),
-                f"{cod.name} {msgs[:1]}")
-        res.write_text(R.escreve_resultado([{**ident(fid, idioma, termo_p, sigla),
-                                             "status_proposto": "descritor autorizado"}]),
-                       encoding="utf-8")
-        cod, msgs = resultado(lambda: V.cmd_exportar(Contexto(cfg)))
-        g.testa("linha consultada sem `arquivo_evidencia` reprova com DADOS",
-                cod == Saida.DADOS and "sem `arquivo_evidencia`" in msgs[0],
-                f"{cod.name} {msgs[:1]}")
+        original = R.sem_evidencia
+        R.sem_evidencia = lambda linha: False
+        try:
+            cod, _ = resultado(lambda: V.cmd_exportar(Contexto(cfg)))
+        finally:
+            R.sem_evidencia = original
+        g.testa("com a reprovação da evidência ausente desligada, a linha passa (o caso "
+                "falharia)", cod == Saida.OK, cod.name)
 
         # Instrumento Manual: a pendência é derivada do protocolo, e nenhuma linha dele é
         # gravada no resultado técnico.
@@ -817,10 +839,8 @@ def registros(ctx, g):
         else:
             dec_m = tmp / "manual.toml"
             res_m = tmp / "manual.json"
-            ev_m = tmp / "evidencia_manual"
             dado_m = ctx.config.com("dados.validacao", str(dec_m))
             dado_m["dados"]["consulta_terminologica"] = str(res_m)
-            dado_m["dados"]["evidencia"] = str(ev_m)
             ctx_m = Contexto(Configuracao(dado_m, ctx.config.arquivo)).com_texto(manual)
             with contextlib.redirect_stdout(io.StringIO()):
                 V.cmd_exportar(ctx_m)

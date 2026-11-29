@@ -61,6 +61,14 @@ amostra_sensibilidade = 50
 
 [dados]
 # Arquivos alimentados e pastas de entrada. Caminhos relativos à raiz do projeto.
+# Pasta dos registros alimentados, versionada e fechada: `dados conferir` reprova todo
+# arquivo ou pasta nela que não seja o de uma chave desta seção nem um dos `reservados`.
+# Nenhum subcomando grava nela arquivo de apoio, transcrição, leitura ou saída.
+pasta = "data"
+# Arquivos da pasta dos registros que não são chaves desta seção, relativos a `pasta`:
+# o histórico de decisões (Markdown, editado pelo pesquisador e pelo agente) e as
+# pendências (JSON, editado pelo agente e conferido por `projeto pendencias`).
+reservados = ["historico.md", "pendencias.json"]
 # Registro das execuções (JSON, escrito só por `busca registrar`): uma entrada por base e
 # execução, com o identificador, a expressão, o texto completo da consulta, os filtros, a
 # data e hora, o retorno, os registros lidos e a coleção do Zotero. O resultado das sondagens
@@ -85,8 +93,6 @@ temporarios = "tmp"
 # obtidas da coleção da execução no Zotero. Tem de ficar dentro de `temporarios`, ou a
 # configuração reprova. A execução registrada só com `arquivo` continua lida desse caminho.
 execucoes = "tmp/execucoes"
-# Respostas brutas das consultas aos instrumentos de controle terminológico.
-evidencia = "data/evidencia"
 # Cópia da coleção de sementes do Zotero (resposta bruta, lida pela via de [zotero] acesso,
 # com biblioteca, coleção, versão, via e data e hora da leitura). Gravada só por
 # `sementes copiar` (e regravada por `sementes completar --gravar`); os demais subcomandos a
@@ -104,17 +110,28 @@ metadados = "tmp/metadados"
 restauracao = "tmp/restauracao"
 
 [saidas]
-# Arquivos derivados, regeráveis, gravados em `pasta`. Nomes em snake_case, em português,
-# sem acento; arquivo por chave leva a chave em minúsculas ({expressao}, {base}).
-pasta = "data"
+# Arquivos derivados, regeneráveis, gravados em `pasta` pelos subcomandos de `busca` e de
+# `conferencia`; não se editam nem se versionam. `pasta` tem de ficar dentro de
+# `[dados] temporarios`, ou a configuração reprova. Nomes em snake_case, em português, sem
+# acento; arquivo por chave leva a chave em minúsculas ({expressao}, {base}).
+pasta = "tmp"
 registros = "registros.csv"
 contagens = "contagens_busca.csv"
 ordem_triagem = "ordem_triagem.csv"
 fidelidade = "fidelidade_{base}_{expressao}.csv"
-sensibilidade = "sensibilidade_{base}.csv"
 anatomia = "anatomia_{base}.csv"
 anatomia_consultas = "anatomia_consultas_{base}.csv"
 candidatos = "candidatos_{base}.csv"
+
+[analise]
+# Juízo do pesquisador sobre os resultados, versionado: `pasta` não pode ficar dentro de
+# `[dados] temporarios` nem constar do .gitignore, ou a configuração reprova.
+pasta = "analise"
+# Amostra da sonda de sensibilidade, por base (CSV): a parte calculada (chave, ano, título,
+# DOI, marca de amostra) é gravada por `conferencia sensibilidade`, que preserva a
+# classificação já feita; a coluna `elegivel` é preenchida pelo pesquisador e lida por
+# `conferencia simular`.
+sensibilidade = "sensibilidade_{base}.csv"
 
 [documentos]
 # Procedimento de busca de cada base, localizado pela sigla da tabela "Bases de dados" do

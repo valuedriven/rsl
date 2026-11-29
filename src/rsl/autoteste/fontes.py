@@ -71,8 +71,7 @@ def registro_com_sondagem(ctx, d):
         # referência (sem `texto`) basta como marcador.
         "consultas": [{"texto": c.get("texto") or c["expressao"], "retorno": 1}
                       for c in s["consultas"]],
-        "leitura": k,
-        "evidencia": ["autoteste.png"], "observacao": "",
+        "leitura": k, "observacao": "",
     }
     return sigla, {"bases": {bd["id"]: {"base": bd["nome"],
                                         "sondagens": [resultado]}}}

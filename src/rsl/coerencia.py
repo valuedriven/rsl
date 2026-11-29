@@ -135,6 +135,15 @@ def problemas_classificacao(ctx, d):
                         f"faceta {f['id']} {i}: {termo!r} em mais de uma linha do "
                         f"{f['ct']} ({', '.join(repr(ROTULO[c]) for c in cs)}); cada termo "
                         f"tem uma única linha"))
+    # O resultado técnico ilegível, ou com linha consultada sem a evidência embutida, reprova
+    # aqui também: a decisão do ReT se toma sobre a consulta que essa evidência sustenta.
+    from .config import relativo                                    # noqa: PLC0415
+    from .termos.registro import le_resultado                       # noqa: PLC0415
+    try:
+        le_resultado(ctx.texto_resultado,
+                     relativo(ctx.config.caminho("dados.consulta_terminologica")))
+    except DadosInvalidos as e:
+        saida.append(Problema(str(e), Saida.DADOS))
     try:
         tabelas = decisoes(ctx)
     except DadosInvalidos as e:

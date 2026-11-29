@@ -535,6 +535,9 @@ class TabelaFonte(Elemento):
         self.minimo = minimo
         self.campos = []
         self.subtabelas = []
+        # Campos retirados do esquema: {chave: motivo}. A presença reprova como campo
+        # desconhecido, com a mensagem que diz que o campo foi retirado e por quê.
+        self.retirados = {}
         if pai is not None:
             pai.subtabelas.append(self)
         super().__init__(nome, documento, exigencia, descricao)
@@ -817,7 +820,9 @@ CampoFonte(T_SONDAGENS, "objetivo", "texto")
 CampoFonte(T_SONDAGENS, "pre_requisitos", "lista de textos")
 CampoFonte(T_SONDAGENS, "passos", "lista de textos")
 CampoFonte(T_SONDAGENS, "observar", "lista de textos")
-CampoFonte(T_SONDAGENS, "evidencia", "lista de textos")
+T_SONDAGENS.retirados["evidencia"] = (
+    "o roteiro não pede evidência a guardar em arquivo: o que se registra é o resultado, por "
+    "`sondagens registrar`, e o que observar (mensagem visível, exportação) vai em `observar`")
 CampoFonte(T_SONDAGENS, "depende_de", "lista de textos", OPCIONAL)
 T_SOND_CONSULTAS = TabelaFonte("fonte.sondagens.consultas", F, "sondagens.consultas",
                                multipla=True, pai=T_SONDAGENS,
@@ -1061,10 +1066,19 @@ CampoFonte(T_RES_SONDAGEM, "id", "texto",
 CampoFonte(T_RES_SONDAGEM, "sondagem", "texto", descricao="SDn existente na fonte da base")
 CampoFonte(T_RES_SONDAGEM, "data_hora", "texto", descricao="ISO 8601")
 CampoFonte(T_RES_SONDAGEM, "consultas", "lista de tabelas",
-           descricao="lista de {texto, retorno}, na ordem das consultas declaradas")
+           descricao="lista de {texto, retorno, mensagem}, na ordem das consultas declaradas; "
+                     "`mensagem` (opcional) é a mensagem exibida pela interface naquela "
+                     "consulta, gravada por `--mensagem K TEXTO`")
 CampoFonte(T_RES_SONDAGEM, "leitura", "inteiro",
            descricao="número de uma das leituras declaradas na sondagem da fonte")
-CampoFonte(T_RES_SONDAGEM, "evidencia", "lista de textos", descricao="caminhos relativos")
+CampoFonte(T_RES_SONDAGEM, "exportacao", "tabela", OPCIONAL,
+           descricao="exportação usada na sondagem, em `[dados] temporarios`, fora do "
+                     "controle de versão: {arquivo, sha256, registros, com_titulo, com_resumo, "
+                     "com_palavras_chave, com_doi}, calculados por `sondagens registrar "
+                     "--exportacao`; com o arquivo presente e SHA-256 diferente, reprova")
+T_RES_SONDAGEM.retirados["evidencia"] = (
+    "o resultado registrado é a evidência da sondagem, sem arquivo de transcrição; a "
+    "exportação, se houver, vai em `exportacao`")
 CampoFonte(T_RES_SONDAGEM, "observacao", "texto",
            descricao="gravada por `sondagens registrar`, vazia quando não há observação")
 

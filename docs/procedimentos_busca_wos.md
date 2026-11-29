@@ -83,10 +83,6 @@ TS=((ontology OR taxonomy) AND education)
 | 1 | 0 < `AND` < controle ≤ `OR`, e 0 < grupo ≤ `OR` | os operadores e os parênteses se comportam como booleanos | Verificado por medição |
 | 2 | qualquer outra relação, ou mensagem de erro | não se confirma o comportamento booleano; levar ao pesquisador | Não verificado |
 
-**Evidência a registrar.**
-
-- captura da tela do histórico de busca, com as consultas e os retornos visíveis
-
 **Resultados registrados.**
 
 - (BD1/sd1-2026-11-25) 2026-11-25T16:50: leitura 1
@@ -138,10 +134,6 @@ TS=(ontology NEAR/15 education)
 | 1 | 0 < primeiro teste ≤ controle, sem mensagem; `NEAR` sem número = `NEAR/15` | `NEAR/x` funciona entre grupos; a distância padrão é 15 | Verificado por medição |
 | 2 | primeiro teste recusado ou = 0, ou `NEAR` sem número ≠ `NEAR/15` | a proximidade entre grupos ou a distância padrão não se confirma; levar ao pesquisador (variante de partição) | Não verificado |
 
-**Evidência a registrar.**
-
-- captura da tela do histórico de busca, com as consultas e os retornos visíveis
-
 **Resultados registrados.**
 
 - (BD1/sd2-2026-11-25) 2026-11-25T16:50: leitura 1
@@ -186,10 +178,6 @@ TS=("ontology")
 | 1 | controle = plural, e o termo entre aspas < controle | a base lematiza em inglês e as aspas desligam a lematização | Verificado por medição |
 | 2 | controle ≠ plural, e o termo entre aspas = controle | a base não lematiza em inglês; as aspas não mudam o número | Verificado por medição |
 | 3 | qualquer outra relação | não se distingue a lematização; levar ao pesquisador antes de declarar `pela lematização` | Não verificado |
-
-**Evidência a registrar.**
-
-- captura da tela do histórico de busca, com as consultas e os retornos visíveis
 
 **Resultados registrados.**
 
@@ -244,10 +232,6 @@ TS=(ontology) AND LA=(English OR Portuguese OR Spanish)
 | 2 | algum teste recusado, = 0, ou valor ausente da lista | algum valor não é aceito; tirá-lo da consulta e levar ao refinamento, com a troca anotada | Não verificado |
 | 3 | controle = 0, teste ≥ controle sem mensagem, ou listas de refinamento não conferidas | não se distingue se os valores são aceitos; levar ao pesquisador | Não verificado |
 
-**Evidência a registrar.**
-
-- captura da tela do histórico de busca e das listas de refinamento
-
 **Resultados registrados.**
 
 - (BD1/sd4-2026-11-25) 2026-11-25T18:03: leitura 1
@@ -281,10 +265,6 @@ TS=(("vocabulário controlado" OR "vocabulários controlados" OR "taxonomia" OR 
 | :---: | :--- | :--- | :--- |
 | 1 | aceita, com retorno > 0 | a interface aceita a consulta de EB4 inteira; a execução única se mantém | Verificado por medição |
 | 2 | recusa por extensão, ou retorno = 0 | a consulta passa do limite; levar ao pesquisador (variante de partição e teto) | Não verificado |
-
-**Evidência a registrar.**
-
-- captura da tela do histórico de busca, com a consulta e o retorno visíveis
 
 **Resultados registrados.**
 
@@ -325,10 +305,6 @@ TS=("educacao")
 | 2 | teste ≠ controle, ambos > 0 | a base distingue diacríticos; as duas grafias são necessárias | Verificado por medição |
 | 3 | controle = 0 | não se distingue o tratamento; levar ao pesquisador | Não verificado |
 
-**Evidência a registrar.**
-
-- captura da tela do histórico de busca, com as consultas e os retornos visíveis
-
 **Resultados registrados.**
 
 - (BD1/sd6-2026-11-25) 2026-11-25T18:58: leitura 1
@@ -364,10 +340,6 @@ TS=(education)
 | 2 | o último registro acessível tem posição menor que o retorno, ou há aviso de limite | há teto de retorno exibido, na posição anotada | Verificado por medição |
 | 3 | a navegação não chega à última página | não se distingue o teto; levar ao pesquisador | Não verificado |
 
-**Evidência a registrar.**
-
-- captura da tela do retorno e da última página acessível
-
 **Resultados registrados.**
 
 - (BD1/sd7-2026-11-25) 2026-11-25T18:58: leitura 2
@@ -397,16 +369,12 @@ TS=(ontology AND education)
 - número máximo por lote oferecido pela exportação
 - número de registros no arquivo
 - campos presentes no arquivo (resumo, palavras-chave)
+- o arquivo exportado, guardado em `[dados] temporarios` e informado em `--exportacao` de `sondagens registrar`
 
 | # | Resultado | Conclusão | Estado |
 | :---: | :--- | :--- | :--- |
 | 1 | o arquivo traz o número de registros pedido, com resumo e palavras-chave, e a exportação anuncia o máximo por lote | a exportação em RIS com todos os campos funciona, com o teto por lote anotado | Verificado por medição |
 | 2 | a exportação falha, o arquivo vem sem resumo ou o número não corresponde ao pedido | não se confirma a exportação; levar ao pesquisador | Não verificado |
-
-**Evidência a registrar.**
-
-- captura da tela da opção de exportação
-- o arquivo exportado
 
 **Resultados registrados.**
 
@@ -460,10 +428,6 @@ TS=(("vocabulário controlado" OR "vocabulários controlados" OR "taxonomia" OR 
 | 1 | todas aceitas, com controle ≤ consulta 2 ≤ consulta 3 e consulta 4 ≤ consulta 3 | retornos medidos; a decisão sobre a proximidade é do pesquisador | Verificado por medição |
 | 2 | alguma consulta recusada ou com mensagem | a forma recusada não se mede; levar ao pesquisador | Não verificado |
 | 3 | retornos fora das relações da primeira leitura, ou controle = 0 | inconclusiva: levar ao pesquisador | Não verificado |
-
-**Evidência a registrar.**
-
-- captura da tela do histórico de busca, com as quatro consultas e os retornos visíveis
 
 ---
 

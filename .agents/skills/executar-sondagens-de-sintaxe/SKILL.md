@@ -144,9 +144,15 @@ medido. A conclusão da leitura diz o que se mediu.
 
 ## 7. Evidência
 
-Sondagem sem evidência não é sondagem. A evidência mínima é a captura da tela de cada
-consulta, com a consulta e o retorno visíveis; quando a leitura depende dos registros, a
-captura dos registros abertos; quando a sondagem é de exportação, o arquivo exportado.
+**O resultado registrado é a evidência da sondagem.** Registram-se as consultas, o retorno
+de cada uma, a mensagem que a interface exibiu (`--mensagem K TEXTO`, como "No results
+matched your query."), a data e a hora, a leitura observada e a observação; nenhum arquivo
+de transcrição, captura ou nota de leitura acompanha o registro, e nada disso se grava em
+`data/`. Quando a sondagem é de exportação, o arquivo exportado fica em `tmp/`
+(`[dados] temporarios`), fora do controle de versão, e vai em `--exportacao`: o comando
+calcula e grava o SHA-256 e as contagens do arquivo (registros, com título, com resumo, com
+palavras-chave, com DOI), e a conferência dos dados compara o hash enquanto o arquivo
+existir. O que o roteiro pede para observar é o que o registro tem de conter.
 
 Registram-se também a data e a hora em que a sondagem foi feita, não as do registro, e o
 texto efetivamente submetido, quando difere do roteiro (a interface que reescreve a
@@ -156,7 +162,8 @@ referência, porque a expressão pode mudar depois. O retorno se anota como veio
 arredondar.
 
 A sondagem se registra pelo comando do projeto (sinopse em `docs/procedimentos.md`), com a
-data e a hora, o retorno de cada consulta, a leitura observada e a evidência.
+data e a hora, o retorno de cada consulta, a mensagem da interface, a leitura observada e,
+quando houver, a exportação.
 
 A sondagem se executa na sessão do pesquisador, com o acesso dele, uma consulta por vez,
 sem nova tentativa automática. Captcha, aviso de atividade atípica ou bloqueio interrompem
@@ -174,8 +181,7 @@ Elemento que continua não verificado mantém a sondagem no roteiro, ou ganha o 
 a ter.
 
 Sondagem refeita substitui o resultado anterior; a citação na fonte acompanha o resultado
-vigente. A evidência que nenhum resultado vigente cita é relatada pela conferência dos
-dados, e o expurgo é ato do pesquisador.
+vigente.
 
 Elemento sem sondagem precisa de motivo escrito: verificação documental, recurso que
 nenhuma consulta usa, recurso que não se localiza na interface. Não localizar não é não
@@ -192,8 +198,8 @@ existir: falha de acesso deixa o elemento não verificado, nunca inexistente.
   avançada, API).
 - **Valer para sempre.** Bases mudam de comportamento; a sondagem tem data, e a mudança das
   expressões de busca exige repetir as sondagens pertinentes.
-- **Reconstruir sondagem antiga.** Resultado sem evidência guardada não se transcreve de
-  memória nem de prosa: a sondagem se refaz.
+- **Reconstruir sondagem antiga.** Resultado não anotado quando a sondagem foi feita não se
+  reconstrói de memória nem de prosa: a sondagem se refaz.
 
 ## 10. Revisão de um roteiro
 
@@ -204,6 +210,6 @@ Ao revisar o roteiro de uma base, conferir, sondagem a sondagem:
 - as leituras cobrem os resultados possíveis, e uma é inconclusiva;
 - nenhuma leitura depende de juízo;
 - o zero sem erro só conclui quando o desenho o torna inequívoco;
-- a evidência pedida basta para outra pessoa refazer a leitura;
+- o que se pede para observar e registrar basta para outra pessoa refazer a leitura;
 - as dependências estão declaradas e não há ciclo;
 - todo elemento não verificado tem sondagem ou motivo.

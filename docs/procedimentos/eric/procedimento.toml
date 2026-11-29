@@ -399,7 +399,6 @@ objetivo = "saber se `title:` restringe a busca ao título, em vez de ser ignora
 pre_requisitos = ["busca de `eric.ed.gov` aberta no navegador do pesquisador, sem filtro de data e sem `Peer reviewed only`"]
 passos = ["submeter o controle e anotar o retorno exibido", "submeter o teste e anotar o retorno exibido", "abrir três registros do teste e conferir se `ontology` está no título"]
 observar = ["retorno exibido de cada consulta", "presença do termo no título dos registros abertos"]
-evidencia = ["captura da tela de cada consulta, com a consulta e o retorno visíveis"]
 
 [[sondagens.consultas]]
 papel = "controle"
@@ -430,7 +429,6 @@ pre_requisitos = ["SD1 registrada com o prefixo de campo verificado"]
 depende_de = ["SD1"]
 passos = ["submeter o controle e anotar o retorno", "submeter o teste e anotar o retorno"]
 observar = ["retorno exibido", "mensagem de erro, se houver"]
-evidencia = ["captura da tela de cada consulta, com a consulta e o retorno visíveis"]
 
 [[sondagens.consultas]]
 papel = "controle"
@@ -461,7 +459,6 @@ pre_requisitos = ["SD2 registrada com os parênteses verificados"]
 depende_de = ["SD2"]
 passos = ["submeter o controle e anotar o retorno", "submeter o teste e anotar o retorno e a mensagem exibida"]
 observar = ["retorno exibido", "mensagem de erro ou de aviso, se houver"]
-evidencia = ["captura da tela de cada consulta, com a consulta, o retorno e a mensagem visíveis"]
 
 [[sondagens.consultas]]
 papel = "controle"
@@ -492,7 +489,6 @@ pre_requisitos = ["SD3 registrada"]
 depende_de = ["SD3"]
 passos = ["submeter o controle e anotar o retorno", "submeter cada teste, um por vez, e anotar o retorno"]
 observar = ["retorno exibido de cada consulta"]
-evidencia = ["captura da tela de cada consulta, com a consulta e o retorno visíveis"]
 
 [[sondagens.consultas]]
 papel = "controle"
@@ -535,7 +531,6 @@ pre_requisitos = ["SD3 registrada"]
 depende_de = ["SD3"]
 passos = ["submeter o controle e anotar o retorno", "submeter o teste e anotar o retorno e a mensagem exibida"]
 observar = ["retorno exibido", "mensagem de erro ou de aviso, se houver"]
-evidencia = ["captura da tela de cada consulta, com a consulta, o retorno e a mensagem visíveis"]
 
 [[sondagens.consultas]]
 papel = "controle"
@@ -566,7 +561,6 @@ pre_requisitos = ["SD3 registrada"]
 depende_de = ["SD3"]
 passos = ["submeter o controle e anotar o retorno", "submeter o teste e anotar o retorno e a mensagem exibida"]
 observar = ["retorno exibido", "mensagem de erro ou de aviso, se houver"]
-evidencia = ["captura da tela de cada consulta, com a consulta, o retorno e a mensagem visíveis"]
 
 [[sondagens.consultas]]
 papel = "controle"
@@ -597,7 +591,6 @@ pre_requisitos = ["SD1 registrada com o prefixo de campo verificado"]
 depende_de = ["SD1"]
 passos = ["submeter o controle, aplicar o filtro de data da página de 2017 a 2026 e anotar o retorno e o rótulo exato do filtro", "retirar o filtro da página, submeter o teste e anotar o retorno"]
 observar = ["retorno exibido de cada consulta", "rótulo exato do filtro de data da página"]
-evidencia = ["captura da tela de cada consulta, com a consulta, o filtro e o retorno visíveis"]
 
 [[sondagens.consultas]]
 papel = "controle"
@@ -628,7 +621,6 @@ pre_requisitos = ["SD1 registrada com o prefixo de campo verificado"]
 depende_de = ["SD1"]
 passos = ["submeter o controle e anotar o retorno", "submeter cada teste, um por vez, e anotar o retorno e a mensagem exibida", "abrir três registros do primeiro teste e conferir a forma do termo no título"]
 observar = ["retorno exibido de cada consulta", "mensagem de erro ou de aviso, se houver", "formas do termo nos títulos dos registros abertos"]
-evidencia = ["captura da tela de cada consulta, com a consulta, o retorno e a mensagem visíveis"]
 
 [[sondagens.consultas]]
 papel = "controle"
@@ -676,7 +668,6 @@ pre_requisitos = ["SD1 registrada com o prefixo de campo verificado", "SD8 regis
 depende_de = ["SD1", "SD8"]
 passos = ["submeter o controle e anotar o retorno", "submeter o teste e anotar o retorno", "abrir três registros do controle que não estejam no teste e conferir se o resumo traz as duas palavras separadas"]
 observar = ["retorno exibido de cada consulta", "posição das palavras nos resumos abertos"]
-evidencia = ["captura da tela de cada consulta, com a consulta e o retorno visíveis"]
 
 [[sondagens.consultas]]
 papel = "controle"
@@ -707,7 +698,6 @@ pre_requisitos = ["SD1 registrada com o prefixo de campo verificado"]
 depende_de = ["SD1"]
 passos = ["submeter cada consulta, uma por vez, e anotar o retorno", "abrir três registros do primeiro teste e conferir se o título traz `ontologies` e não `ontology`"]
 observar = ["retorno exibido de cada consulta", "forma do termo nos títulos dos registros abertos"]
-evidencia = ["captura da tela de cada consulta, com a consulta e o retorno visíveis"]
 
 [[sondagens.consultas]]
 papel = "controle"
@@ -744,7 +734,6 @@ pre_requisitos = ["SD1 registrada com o prefixo de campo verificado"]
 depende_de = ["SD1"]
 passos = ["submeter cada consulta, uma por vez, e anotar o retorno", "abrir três registros do primeiro teste e conferir se `Thesauri` está entre os descritores"]
 observar = ["retorno exibido de cada consulta", "descritores dos registros abertos"]
-evidencia = ["captura da tela de cada consulta, com a consulta e o retorno visíveis"]
 
 [[sondagens.consultas]]
 papel = "controle"
@@ -781,7 +770,6 @@ pre_requisitos = ["SD2 registrada com os parênteses verificados"]
 depende_de = ["SD2"]
 passos = ["anotar o número de caracteres do teste, que está na linha que o precede", "submeter o controle e anotar o retorno e o texto que a caixa de busca mostra depois da submissão", "submeter o teste e anotar o mesmo"]
 observar = ["retorno exibido", "se o texto mostrado depois da submissão é a consulta inteira", "mensagem de erro, se houver"]
-evidencia = ["captura da tela de cada consulta, com o fim da consulta e o retorno visíveis"]
 
 [[sondagens.consultas]]
 papel = "controle"
@@ -813,7 +801,6 @@ pre_requisitos = ["SD9 registrada com as aspas verificadas"]
 depende_de = ["SD9"]
 passos = ["submeter cada consulta, uma por vez, e anotar o retorno"]
 observar = ["retorno exibido de cada consulta"]
-evidencia = ["captura da tela de cada consulta, com a consulta e o retorno visíveis"]
 
 [[sondagens.consultas]]
 papel = "controle"
@@ -854,7 +841,6 @@ objetivo = "saber se a ERIC exibe e deixa percorrer o retorno inteiro de uma bus
 pre_requisitos = ["busca de `eric.ed.gov` aberta no navegador do pesquisador"]
 passos = ["submeter a consulta e anotar o retorno exibido", "ir à última página de resultados pela navegação da interface, sem rastejar, e anotar a posição do último registro acessível"]
 observar = ["retorno exibido", "posição do último registro acessível", "aviso de limite, se houver"]
-evidencia = ["captura da tela do retorno e da última página acessível"]
 
 [[sondagens.consultas]]
 papel = "teste"
@@ -883,8 +869,7 @@ objetivo = "saber quantos registros a ERIC exporta de uma vez"
 pre_requisitos = ["busca de `eric.ed.gov` aberta no navegador do pesquisador"]
 depende_de = ["SD14"]
 passos = ["submeter a consulta e anotar o retorno", "abrir a opção de exportação e anotar o número máximo de registros que ela oferece ou aceita", "exportar uma vez e contar os registros do arquivo"]
-observar = ["número máximo oferecido pela exportação", "número de registros no arquivo exportado"]
-evidencia = ["captura da tela da opção de exportação", "o arquivo exportado"]
+observar = ["número máximo oferecido pela exportação", "número de registros no arquivo exportado", "o arquivo exportado, guardado em `[dados] temporarios` e informado em `--exportacao` de `sondagens registrar`"]
 
 [[sondagens.consultas]]
 papel = "teste"
@@ -914,7 +899,6 @@ pre_requisitos = ["SD1 registrada com o prefixo de campo verificado"]
 depende_de = ["SD1"]
 passos = ["submeter a consulta e anotar o retorno", "abrir três registros e anotar o idioma do título e do resumo indexados"]
 observar = ["retorno exibido", "idioma do título e do resumo nos registros abertos"]
-evidencia = ["captura da tela do retorno e de cada registro aberto"]
 
 [[sondagens.consultas]]
 papel = "teste"
@@ -944,7 +928,6 @@ pre_requisitos = ["SD1 registrada com o prefixo de campo verificado", "SD2 regis
 depende_de = ["SD1", "SD2"]
 passos = ["submeter o controle e anotar o retorno", "submeter o teste e anotar o retorno e a mensagem exibida"]
 observar = ["retorno exibido de cada consulta", "mensagem de erro, se houver"]
-evidencia = ["captura da tela de cada consulta, com a consulta e o retorno visíveis"]
 
 [[sondagens.consultas]]
 papel = "controle"
@@ -980,7 +963,6 @@ pre_requisitos = ["SD1 registrada com o prefixo de campo verificado"]
 depende_de = ["SD1"]
 passos = ["submeter o controle e anotar o retorno", "submeter o teste e anotar o retorno e a mensagem exibida"]
 observar = ["retorno exibido de cada consulta", "mensagem de erro, se houver"]
-evidencia = ["captura da tela de cada consulta, com a consulta e o retorno visíveis"]
 
 [[sondagens.consultas]]
 papel = "controle"
@@ -1016,7 +998,6 @@ pre_requisitos = ["SD1 registrada com o prefixo de campo verificado"]
 depende_de = ["SD1"]
 passos = ["submeter o controle e anotar o retorno", "submeter o teste e anotar o retorno e a mensagem exibida"]
 observar = ["retorno exibido de cada consulta", "mensagem de erro, se houver"]
-evidencia = ["captura da tela de cada consulta, com a consulta e o retorno visíveis"]
 
 [[sondagens.consultas]]
 papel = "controle"
@@ -1052,7 +1033,6 @@ pre_requisitos = ["SD1 registrada com o prefixo de campo verificado"]
 depende_de = ["SD1"]
 passos = ["submeter o controle e anotar o retorno", "submeter o primeiro teste e anotar o retorno e a mensagem exibida", "submeter o segundo teste e anotar o retorno e a mensagem exibida", "comparar as mensagens dos dois testes"]
 observar = ["retorno exibido de cada consulta", "texto exato da mensagem de cada teste"]
-evidencia = ["captura da tela de cada consulta, com a consulta, o retorno e a mensagem visíveis"]
 
 [[sondagens.consultas]]
 papel = "controle"
@@ -1093,7 +1073,6 @@ objetivo = "saber se `abstract:` restringe a busca ao resumo, em vez de ser igno
 pre_requisitos = ["busca de `eric.ed.gov` aberta no navegador do pesquisador, sem filtro de data e sem `Peer reviewed only`"]
 passos = ["submeter o controle e anotar o retorno", "submeter o teste e anotar o retorno e a mensagem exibida"]
 observar = ["retorno exibido de cada consulta", "mensagem de erro, se houver"]
-evidencia = ["captura da tela de cada consulta, com a consulta e o retorno visíveis"]
 
 [[sondagens.consultas]]
 papel = "controle"

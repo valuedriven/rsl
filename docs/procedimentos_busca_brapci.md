@@ -86,10 +86,6 @@ ontologia OR taxonomia
 | 1 | 0 < `AND` < controle ≤ `OR`, 0 < grupo ≤ `OR`, e os registros abertos trazem as duas palavras | os operadores e os parênteses se comportam como booleanos | Verificado por medição |
 | 2 | qualquer outra relação, ou mensagem de erro | não se confirma o comportamento booleano; levar ao pesquisador | Não verificado |
 
-**Evidência a registrar.**
-
-- captura da tela de cada consulta, com a consulta e o retorno visíveis
-
 #### SD2 — saber se as aspas exigem a sequência exata das palavras
 
 **Elementos verificados:** Aspas como frase (Não verificado).
@@ -124,10 +120,6 @@ organização AND conhecimento
 | :---: | :--- | :--- | :--- |
 | 1 | 0 < teste < controle, e os registros só do controle trazem as palavras separadas | as aspas exigem a sequência exata | Verificado por medição |
 | 2 | teste = controle, ou teste = 0 | não se distingue o efeito das aspas; levar ao pesquisador | Não verificado |
-
-**Evidência a registrar.**
-
-- captura da tela de cada consulta, com a consulta e o retorno visíveis
 
 #### SD3 — saber se a base casa singular e plural sem que a consulta os traga
 
@@ -164,10 +156,6 @@ organização AND conhecimento
 | :---: | :--- | :--- | :--- |
 | 1 | teste ≠ controle, e os registros abertos trazem só o plural | a base não lematiza em português: as flexões explícitas são necessárias | Verificado por medição |
 | 2 | teste = controle, ou registros com só o singular | pode haver lematização; levar ao pesquisador antes de declarar `pela lematização` | Não verificado |
-
-**Evidência a registrar.**
-
-- captura da tela de cada consulta, com a consulta e o retorno visíveis
 
 #### SD4 — saber se a base aceita inteira a consulta longa
 
@@ -212,10 +200,6 @@ organização AND conhecimento
 | 1 | EB5 ≥ cada metade, e o texto mostrado é a consulta inteira | a base aceita a consulta longa inteira | Verificado por medição |
 | 2 | EB5 < alguma metade, texto cortado, ou mensagem de erro | a consulta longa não é aceita inteira; levar ao pesquisador (variante "Partição") | Não verificado |
 
-**Evidência a registrar.**
-
-- captura da tela de cada consulta, com o fim da consulta e o retorno visíveis
-
 #### SD5 — saber o que o seletor Local de pesquisa restringe e se uma consulta combina campos diferentes
 
 **Elementos verificados:** Local de pesquisa (Não verificado); Campos diferentes na mesma consulta (Não verificado).
@@ -253,10 +237,6 @@ organização AND conhecimento
 | :---: | :--- | :--- | :--- |
 | 1 | 0 < teste < controle, os registros abertos têm o termo no título, e a combinação de campos está anotada | o Local de pesquisa restringe; a combinação de campos fica descrita | Verificado por medição |
 | 2 | teste = controle, teste = 0, ou registro sem o termo no título | não se distingue o efeito do seletor; levar ao pesquisador | Não verificado |
-
-**Evidência a registrar.**
-
-- captura da tela de cada consulta e do seletor
 
 #### SD6 — saber se o filtro de ano recorta o retorno
 
@@ -296,10 +276,6 @@ organização AND conhecimento
 | 1 | 0 < teste < controle, e os registros conferidos estão entre 2017 e 2026 | o filtro de ano recorta o retorno | Verificado por medição |
 | 2 | teste = controle, ou registro conferido fora do intervalo | o filtro de ano não se confirma; levar ao pesquisador | Não verificado |
 
-**Evidência a registrar.**
-
-- captura da tela de cada consulta, com o filtro e o retorno visíveis
-
 #### SD7 — saber se a base corta o retorno em 1.000 ou no limite de resultados escolhido
 
 **Elementos verificados:** Teto de exibição (Não verificado).
@@ -335,10 +311,6 @@ educação
 | 1 | controle = 1.000 e teste > 1.000 | o retorno é cortado no limite de resultados escolhido | Verificado por medição |
 | 2 | controle = teste < 1.000 | a consulta não alcança o teto; repetir com consulta mais larga | Não verificado |
 
-**Evidência a registrar.**
-
-- captura da tela de cada consulta, com o limite e o retorno visíveis
-
 #### SD8 — saber em que formatos e com quantos registros por vez a base exporta
 
 **Elementos verificados:** Exportação — formatos e lote (Não verificado); Teto de exportação por lote (Não verificado).
@@ -364,17 +336,13 @@ educação
 - formatos oferecidos
 - número máximo de registros
 - número de registros no arquivo
+- o arquivo exportado, guardado em `[dados] temporarios` e informado em `--exportacao` de `sondagens registrar`
 
 | # | Resultado | Conclusão | Estado |
 | :---: | :--- | :--- | :--- |
 | 1 | o arquivo traz todos os registros do retorno, no formato escolhido | a exportação funciona no formato anotado, sem teto até esse tamanho | Verificado por medição |
 | 2 | o arquivo traz menos registros que o retorno, no número que a exportação anuncia | há teto de exportação por lote, no número anotado | Verificado por medição |
 | 3 | não há exportação, ou ela falha | sem exportação utilizável; registrar no Zotero e levar ao pesquisador | Não verificado |
-
-**Evidência a registrar.**
-
-- captura da tela da opção de exportação
-- o arquivo exportado
 
 #### SD9 — saber se os registros trazem título, resumo e palavras-chave também em inglês, buscáveis pela faceta 🟦 em inglês
 
@@ -411,10 +379,6 @@ educação
 | :---: | :--- | :--- | :--- |
 | 1 | teste > 0, e os registros abertos trazem o resumo ou as palavras-chave em inglês | a base indexa campos em inglês; a faceta 🟦 em inglês alcança registros | Verificado por medição |
 | 2 | teste = 0, ou registros só em português | não se confirma a indexação em inglês; levar ao pesquisador | Não verificado |
-
-**Evidência a registrar.**
-
-- captura da tela de cada consulta e de cada registro aberto
 
 ---
 

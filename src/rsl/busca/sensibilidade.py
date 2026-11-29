@@ -27,6 +27,31 @@ def registros_da_expressao(base, ident, validas):
     return registros
 
 
+def classificacao_anterior(rel):
+    """`elegivel` de cada chave do arquivo de sensibilidade existente (vazio quando o arquivo
+    não existe). É o que preserva a classificação do pesquisador na regravação: a amostra é
+    dele, não do script."""
+    anterior = {}
+    if rel.exists():
+        with rel.open(encoding="utf-8-sig", newline="") as fh:
+            for linha in csv.DictReader(fh, delimiter=";"):
+                anterior[linha.get("chave", "")] = linha.get("elegivel", "") or ""
+    return anterior
+
+
+def relata_descartadas(anterior, chaves_perda, onde):
+    """Relata, antes da regravação, as chaves classificadas que saíram da perda, com o valor
+    de `elegivel`: o arquivo regravado não as traz, e o valor anterior fica só no histórico do
+    git. Devolve as chaves relatadas."""
+    fora = sorted(k for k, v in anterior.items() if v.strip() and k not in chaves_perda)
+    if fora:
+        print(f"  {len(fora)} chave(s) classificada(s) em {onde} saíram da perda e não ficam "
+              f"no arquivo regravado (o valor anterior fica no histórico do git):")
+        for k in fora:
+            print(f"    - {k}: elegivel = {anterior[k].strip()!r}")
+    return fora
+
+
 def sensibilidade(b, base=None):
     """A perda é a diferença de conjuntos, chaveada por DOI ou título. O arquivo gravado é a
     amostra a classificar à mão: a decisão do protocolo olha a fração ELEGÍVEL entre os
@@ -71,16 +96,14 @@ def sensibilidade(b, base=None):
         print("  Este é o TAMANHO da perda, não a fração que decide: o protocolo decide pela "
               "fração ELEGÍVEL da amostra, classificada à mão.")
 
-        rel = b.config.saida("sensibilidade", base=sigla)
+        # O juízo do pesquisador só se grava em `[analise]`, versionada: é o único caminho
+        # que o código conhece para a sensibilidade.
+        rel = b.config.analise("sensibilidade", base=sigla)
         rel.parent.mkdir(parents=True, exist_ok=True)
         passo = max(1, len(perdidos) // amostra_alvo)
         ordenados = sorted(perdidos, key=lambda x: normaliza(x["titulo"]))
-        # Preserva o que o pesquisador já classificou: a amostra é dele, não do script.
-        anterior = {}
-        if rel.exists():
-            with rel.open(encoding="utf-8-sig", newline="") as fh:
-                for linha in csv.DictReader(fh, delimiter=";"):
-                    anterior[linha.get("chave", "")] = linha.get("elegivel", "") or ""
+        anterior = classificacao_anterior(rel)
+        relata_descartadas(anterior, {chave_dedup(r) for r in perdidos}, relativo(rel))
         amostra = {chave_dedup(r) for i, r in enumerate(ordenados) if i % passo == 0}
         with rel.open("w", encoding="utf-8-sig", newline="") as fh:
             w = csv.writer(fh, delimiter=";")

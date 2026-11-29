@@ -231,7 +231,6 @@ objetivo = "saber se `AND`, `OR` e os parênteses se comportam como booleanos"
 pre_requisitos = ["busca da BRAPCI aberta no navegador do pesquisador, com Local de pesquisa = Todos os campos e método ponderado"]
 passos = ["submeter cada consulta, uma por vez, e anotar o retorno exibido", "abrir três registros do primeiro teste e conferir se trazem as duas palavras"]
 observar = ["retorno exibido de cada consulta", "mensagem de erro, se houver"]
-evidencia = ["captura da tela de cada consulta, com a consulta e o retorno visíveis"]
 
 [[sondagens.consultas]]
 papel = "controle"
@@ -274,7 +273,6 @@ pre_requisitos = ["SD1 registrada com os operadores verificados"]
 depende_de = ["SD1"]
 passos = ["submeter cada consulta, uma por vez, e anotar o retorno", "abrir três registros do controle que não estejam no teste e conferir se trazem as palavras separadas"]
 observar = ["retorno exibido de cada consulta"]
-evidencia = ["captura da tela de cada consulta, com a consulta e o retorno visíveis"]
 
 [[sondagens.consultas]]
 papel = "controle"
@@ -305,7 +303,6 @@ pre_requisitos = ["SD2 registrada com as aspas verificadas"]
 depende_de = ["SD2"]
 passos = ["submeter cada consulta, uma por vez, e anotar o retorno", "abrir três registros do teste e conferir se trazem só o plural"]
 observar = ["retorno exibido de cada consulta", "forma do termo nos registros abertos"]
-evidencia = ["captura da tela de cada consulta, com a consulta e o retorno visíveis"]
 
 [[sondagens.consultas]]
 papel = "controle"
@@ -336,7 +333,6 @@ pre_requisitos = ["SD1 registrada com os operadores verificados"]
 depende_de = ["SD1"]
 passos = ["submeter o teste, EB5 inteira, e anotar o retorno", "submeter os dois controles, cada metade da faceta 🟦 com a faceta 🟨, e anotar os retornos", "comparar o retorno de EB5 com a união das metades"]
 observar = ["retorno exibido de cada consulta", "se o texto mostrado depois da submissão é a consulta inteira"]
-evidencia = ["captura da tela de cada consulta, com o fim da consulta e o retorno visíveis"]
 
 [[sondagens.consultas]]
 papel = "teste"
@@ -373,7 +369,6 @@ pre_requisitos = ["SD1 registrada com os operadores verificados"]
 depende_de = ["SD1"]
 passos = ["submeter a mesma consulta com Local de pesquisa = Todos os campos e depois = Título, e anotar os retornos", "abrir três registros da busca em Título e conferir o termo no título", "conferir se a interface oferece mais de um campo na mesma consulta e anotar como"]
 observar = ["retorno exibido de cada consulta", "presença do termo no título", "opções do seletor"]
-evidencia = ["captura da tela de cada consulta e do seletor"]
 
 [[sondagens.consultas]]
 papel = "controle"
@@ -404,7 +399,6 @@ pre_requisitos = ["SD1 registrada com os operadores verificados"]
 depende_de = ["SD1"]
 passos = ["submeter a consulta sem filtro e anotar o retorno", "aplicar o filtro de ano 2017 a 2026 antes de executar, submeter de novo e anotar o retorno", "conferir o ano de dez registros do teste"]
 observar = ["retorno exibido de cada consulta", "ano dos registros conferidos", "rótulo do filtro"]
-evidencia = ["captura da tela de cada consulta, com o filtro e o retorno visíveis"]
 
 [[sondagens.consultas]]
 papel = "controle"
@@ -434,7 +428,6 @@ objetivo = "saber se a base corta o retorno em 1.000 ou no limite de resultados 
 pre_requisitos = ["busca da BRAPCI aberta no navegador do pesquisador"]
 passos = ["submeter a consulta com o limite de resultados em 1.000 e anotar o retorno", "repetir com o limite em 5.000 e anotar o retorno"]
 observar = ["retorno exibido de cada consulta", "aviso de limite, se houver"]
-evidencia = ["captura da tela de cada consulta, com o limite e o retorno visíveis"]
 
 [[sondagens.consultas]]
 papel = "controle"
@@ -463,8 +456,7 @@ elementos = ["Exportação — formatos e lote", "Teto de exportação por lote"
 objetivo = "saber em que formatos e com quantos registros por vez a base exporta"
 pre_requisitos = ["busca da BRAPCI aberta no navegador do pesquisador"]
 passos = ["submeter a consulta e anotar o retorno", "abrir a exportação e anotar os formatos e o número máximo de registros", "exportar uma vez em RIS ou BibTeX e contar os registros do arquivo"]
-observar = ["formatos oferecidos", "número máximo de registros", "número de registros no arquivo"]
-evidencia = ["captura da tela da opção de exportação", "o arquivo exportado"]
+observar = ["formatos oferecidos", "número máximo de registros", "número de registros no arquivo", "o arquivo exportado, guardado em `[dados] temporarios` e informado em `--exportacao` de `sondagens registrar`"]
 
 [[sondagens.consultas]]
 papel = "teste"
@@ -494,7 +486,6 @@ pre_requisitos = ["SD1 registrada com os operadores verificados"]
 depende_de = ["SD1"]
 passos = ["submeter cada consulta e anotar o retorno", "abrir três registros do teste e anotar em que idioma estão título, resumo e palavras-chave"]
 observar = ["retorno exibido de cada consulta", "idiomas dos campos nos registros abertos"]
-evidencia = ["captura da tela de cada consulta e de cada registro aberto"]
 
 [[sondagens.consultas]]
 papel = "controle"

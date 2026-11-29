@@ -27,10 +27,12 @@ ESQUEMA = {
                 "divergencia_fidelidade"),
     "conferencia": ("dimensoes_criterio", "dimensao_recorte"),
     "busca": ("ano_recencia", "amostra_sensibilidade"),
-    "dados": ("registro", "sondagens", "validacao", "consulta_terminologica", "execucoes",
-              "evidencia", "zotero", "metadados", "restauracao", "temporarios"),
+    "dados": ("pasta", "reservados", "registro", "sondagens", "validacao",
+              "consulta_terminologica", "execucoes", "zotero", "metadados", "restauracao",
+              "temporarios"),
     "saidas": ("pasta", "registros", "contagens", "ordem_triagem", "fidelidade",
-               "sensibilidade", "anatomia", "anatomia_consultas", "candidatos"),
+               "anatomia", "anatomia_consultas", "candidatos"),
+    "analise": ("pasta", "sensibilidade"),
     "documentos": ("procedimento", "procedimento_fonte", "flexoes", "sementes"),
     "zotero": ("biblioteca", "colecao", "acesso", "library", "search_collection"),
 }
@@ -61,6 +63,15 @@ RETIRADAS = {
                                         "(decisão de 2026-11-24)" + _RETIRAR,
     "documentos.ficha": "renomeada para `[documentos] procedimento`; renomeá-la, mantendo "
                         "o valor",
+    "dados.evidencia": "a pasta de evidência foi retirada: a evidência dos termos é o campo "
+                       "`evidencia` da linha do resultado técnico (`[dados] "
+                       "consulta_terminologica`), e a da sondagem é o próprio resultado "
+                       "registrado (`[dados] sondagens`), sem arquivo de evidência versionado; a "
+                       "exportação usada numa sondagem fica em `[dados] temporarios`" + _RETIRAR,
+    "saidas.sensibilidade": "o arquivo de sensibilidade carrega a classificação do "
+                            "pesquisador (coluna `elegivel`) e é versionado: a chave passou "
+                            "a `[analise] sensibilidade`; movê-la para `[analise]`, mantendo "
+                            "o valor",
     "saidas.aderencia": "a planilha de aderência foi retirada: a indexação declarada é o "
                         "campo `bases` do arquivo de sementes, a recuperação se calcula com "
                         "`aderencia medir` e o ensaio seco é `aderencia ensaiar`" + _RETIRAR,
@@ -79,7 +90,7 @@ RETIRADAS = {
 MARCADORES = {"documentos.procedimento": "{sigla}",
               "documentos.procedimento_fonte": "{sigla}",
               "saidas.fidelidade": ("{base}", "{expressao}"),
-              "saidas.sensibilidade": "{base}",
+              "analise.sensibilidade": "{base}",
               "saidas.anatomia": "{base}",
               "saidas.anatomia_consultas": "{base}",
               "saidas.candidatos": "{base}"}
@@ -140,16 +151,35 @@ DENTRO_DE_TEMPORARIOS = {
 }
 
 
+def _texto(dado, nome, secao, chave):
+    valor = dado[secao][chave]
+    if not isinstance(valor, str) or not valor.strip():
+        raise ConfiguracaoInvalida(f"{nome}: `[{secao}] {chave}` vazia ou de outro tipo")
+    return valor
+
+
+def _registros(dado, nome):
+    """`[dados] pasta` é texto; `[dados] reservados`, lista de nomes relativos a ela."""
+    _texto(dado, nome, "dados", "pasta")
+    reservados = dado["dados"]["reservados"]
+    if (not isinstance(reservados, list)
+            or not all(isinstance(x, str) and x.strip() for x in reservados)):
+        raise ConfiguracaoInvalida(f"{nome}: `[dados] reservados` não é lista de nomes de "
+                                   f"arquivo: {reservados!r}")
+
+
 def _temporarios(dado, nome, gitignore):
     """A pasta de temporários fica fora do controle de versão, e os caches
-    (`DENTRO_DE_TEMPORARIOS`) dentro dela: impedido na carga, e não detectado depois de
-    gravado em `data/`. A exigência do `.gitignore` só vale para pasta dentro da raiz: fora
-    dela, a pasta não entra no controle de versão, e o `.gitignore` da raiz não a alcança."""
+    (`DENTRO_DE_TEMPORARIOS`) e as saídas regeneráveis (`[saidas] pasta`) dentro dela:
+    impedido na carga, e não detectado depois de gravado em `data/`. A pasta do juízo do
+    pesquisador (`[analise] pasta`) é o oposto: versionada, fora dos temporários e do
+    `.gitignore`. A exigência do `.gitignore` só vale para pasta dentro da raiz: fora dela,
+    a pasta não entra no controle de versão, e o `.gitignore` da raiz não a alcança."""
     temporarios = dado["dados"]["temporarios"]
     for chave in ("temporarios", *DENTRO_DE_TEMPORARIOS):
-        valor = dado["dados"][chave]
-        if not isinstance(valor, str) or not valor.strip():
-            raise ConfiguracaoInvalida(f"{nome}: `[dados] {chave}` vazia ou de outro tipo")
+        _texto(dado, nome, "dados", chave)
+    saidas = _texto(dado, nome, "saidas", "pasta")
+    analise = _texto(dado, nome, "analise", "pasta")
     pasta = (RAIZ / temporarios).resolve()
     try:
         relativa = pasta.relative_to(RAIZ)
@@ -166,6 +196,27 @@ def _temporarios(dado, nome, gitignore):
             raise ConfiguracaoInvalida(
                 f"{nome}: `[dados] {chave}` ({valor!r}) fora de `[dados] temporarios` "
                 f"({temporarios!r}): {conteudo} não se grava fora da pasta de temporários")
+    if not (RAIZ / saidas).resolve().is_relative_to(pasta):
+        raise ConfiguracaoInvalida(
+            f"{nome}: `[saidas] pasta` ({saidas!r}) fora de `[dados] temporarios` "
+            f"({temporarios!r}): as saídas regeneráveis não se gravam fora da pasta de "
+            f"temporários nem entram no controle de versão")
+    juizo = (RAIZ / analise).resolve()
+    if juizo.is_relative_to(pasta):
+        raise ConfiguracaoInvalida(
+            f"{nome}: `[analise] pasta` ({analise!r}) dentro de `[dados] temporarios` "
+            f"({temporarios!r}): o juízo do pesquisador sobre os resultados é versionado e "
+            f"não fica na pasta de temporários")
+    try:
+        relativa_juizo = juizo.relative_to(RAIZ)
+    except ValueError:
+        relativa_juizo = None
+    if relativa_juizo is not None and linha_ignorada(gitignore, relativa_juizo.as_posix(),
+                                                     pasta=True):
+        raise ConfiguracaoInvalida(
+            f"{nome}: `[analise] pasta` ({analise!r}) listada no "
+            f"{pathlib.Path(gitignore).name} da raiz: o juízo do pesquisador sobre os "
+            f"resultados é versionado; retirar a linha do .gitignore")
 
 
 def valida(dado, nome=NOME, gitignore=None):
@@ -209,6 +260,7 @@ def valida(dado, nome=NOME, gitignore=None):
     if dado["zotero"]["acesso"] not in ACESSOS:
         raise ConfiguracaoInvalida(f"{nome}: `[zotero] acesso` {dado['zotero']['acesso']!r} "
                                    f"fora dos valores aceitos: {', '.join(ACESSOS)}")
+    _registros(dado, nome)
     _temporarios(dado, nome, RAIZ / ".gitignore" if gitignore is None else gitignore)
     lo, hi = dado["padroes"]["sensibilidade"]
     if not lo < hi:
@@ -241,6 +293,15 @@ class Configuracao:
         nome = self.valor(f"saidas.{chave}").format(
             **{k: str(v).lower() for k, v in marcas.items()})
         return self.caminho("saidas.pasta") / nome
+
+    def analise(self, chave, **marcas):
+        """Arquivo de juízo do pesquisador `[analise] <chave>`, dentro de `[analise] pasta`
+        (versionada); os marcadores (`{base}`) são preenchidos em minúsculas. É o único
+        caminho que o código conhece para a sensibilidade: o juízo não se grava em
+        `[saidas]`."""
+        nome = self.valor(f"analise.{chave}").format(
+            **{k: str(v).lower() for k, v in marcas.items()})
+        return self.caminho("analise.pasta") / nome
 
     def procedimento(self, sigla):
         """Caminho do procedimento de busca de uma base (saída de `procedimentos gerar`),

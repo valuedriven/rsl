@@ -129,6 +129,7 @@ def casos(ctx, g):
         fora = cfg.com("dados.temporarios", str(pathlib.Path(tmp) / "tmp"))
         for chave in C.DENTRO_DE_TEMPORARIOS:
             fora["dados"][chave] = str(pathlib.Path(tmp) / "tmp" / chave)
+        fora["saidas"]["pasta"] = str(pathlib.Path(tmp) / "tmp" / "saidas")
         passa("pasta de temporários fora da raiz do projeto, sem linha no .gitignore",
               lambda: C.valida(fora, cfg.nome, sem))
         # `nome/` no .gitignore só casa com pasta: não protege o arquivo `.env`.
@@ -137,6 +138,65 @@ def casos(ctx, g):
         g.testa("`.env/` no .gitignore não conta como arquivo ignorado",
                 not C.linha_ignorada(so_pasta, ".env")
                 and C.linha_ignorada(com, ".env"), "a linha com barra final foi aceita")
+    # Saídas regeneráveis nos temporários e juízo do pesquisador versionado
+    # (avaliacao-dos-resultados-da-busca, D1). Cada recusa tem o controle e o desligamento.
+    temporarios = cfg.valor("dados.temporarios").strip("/")
+    saidas_em_data = cfg.com("saidas.pasta", cfg.valor("dados.pasta"))
+    testa("`[saidas] pasta` em data/", valida(saidas_em_data), "`[saidas] pasta`")
+    passa("`[saidas] pasta` dentro da pasta de temporários",
+          valida(cfg.com("saidas.pasta", temporarios)))
+    analise_em_tmp = cfg.com("analise.pasta", f"{temporarios}/analise")
+    testa("`[analise] pasta` dentro dos temporários", valida(analise_em_tmp),
+          ("`[analise] pasta`", "versionado"))
+    passa("`[analise] pasta` fora dos temporários", valida(cfg.com("analise.pasta", "analise")))
+    with tempfile.TemporaryDirectory() as tmp:
+        ignora = pathlib.Path(tmp) / "gitignore_analise"
+        ignora.write_text(f"*.ris\n.env\n{temporarios}/\nanalise/\n", encoding="utf-8")
+        nao_ignora = pathlib.Path(tmp) / "gitignore_sem_analise"
+        nao_ignora.write_text(f"*.ris\n.env\n{temporarios}/\n", encoding="utf-8")
+        com_analise = cfg.com("analise.pasta", "analise")
+        testa("`[analise] pasta` listada no .gitignore",
+              lambda: C.valida(com_analise, cfg.nome, ignora), ("`[analise] pasta`", ".gitignore"))
+        passa("`[analise] pasta` fora do .gitignore",
+              lambda: C.valida(com_analise, cfg.nome, nao_ignora))
+        # Desligada a conferência dos temporários (`_temporarios`), as três recusas passariam:
+        # é ela, e não outra regra, que as reprova.
+        original = C._temporarios
+        C._temporarios = lambda *a, **k: None
+        try:
+            desligadas = [resultado(f)[0] for f in (
+                valida(saidas_em_data), valida(analise_em_tmp),
+                lambda: C.valida(com_analise, cfg.nome, ignora))]
+        finally:
+            C._temporarios = original
+        g.testa("com a conferência dos temporários desligada, `[saidas] pasta` em data/, "
+                "`[analise] pasta` nos temporários e no .gitignore passam (os casos falhariam)",
+                desligadas == [Saida.OK] * 3, f"{[c.name for c in desligadas]}")
+    sens_antiga = cfg.com("saidas.sensibilidade", "sensibilidade_{base}.csv")
+    testa("chave retirada `[saidas] sensibilidade`, com a nova nomeada",
+          valida(sens_antiga), "`[analise] sensibilidade`")
+    retiradas = dict(C.RETIRADAS)
+    C.RETIRADAS.pop("saidas.sensibilidade")
+    try:
+        cod, msgs = resultado(valida(sens_antiga))
+    finally:
+        C.RETIRADAS.clear()
+        C.RETIRADAS.update(retiradas)
+    g.testa("sem a recusa da chave retirada, `[saidas] sensibilidade` não nomearia "
+            "`[analise] sensibilidade` (o caso falharia)",
+            "`[analise] sensibilidade`" not in " ".join(msgs), f"{cod.name} {msgs[:1]}")
+    g.testa("`[analise] sensibilidade` resolve analise/sensibilidade_<base>.csv",
+            C.relativo(cfg.analise("sensibilidade", base=sigla))
+            == f"{cfg.valor('analise.pasta')}/"
+               f"{cfg.valor('analise.sensibilidade').format(base=sigla.lower())}",
+            C.relativo(cfg.analise("sensibilidade", base=sigla)))
+    testa("chave retirada `[dados] evidencia`, dizendo onde fica cada evidência",
+          valida(cfg.com("dados.evidencia", "data/evidencia")),
+          ("`dados.evidencia`", "resultado técnico",
+           "resultado registrado", "`[dados] temporarios`"))
+    testa("`[dados] reservados` que não é lista", valida(cfg.com("dados.reservados", "x")),
+          "`[dados] reservados`")
+
     sem_buscas = C.Configuracao(cfg.sem("zotero.search_collection")
                                 if "search_collection" in cfg.dado["zotero"] else cfg.dado,
                                 cfg.arquivo)

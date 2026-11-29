@@ -87,6 +87,15 @@ def relatorio(ctx, d):
         L.append(f"  zotero: coleção das buscas ausente  [{cfg.nome}: [zotero] "
                  f"search_collection, sem padrão — entra depois de o pesquisador criar a "
                  f"coleção]")
+    L.append(f"  pasta dos registros: {cfg.valor('dados.pasta')}, fechada; reservados "
+             f"{', '.join(cfg.valor('dados.reservados'))}  [{cfg.nome}: [dados] pasta, "
+             f"[dados] reservados]")
+    nomes = ", ".join(f"{k}={v}" for k, v in cfg.dado["saidas"].items() if k != "pasta")
+    L.append(f"  saídas regeneráveis: {cfg.valor('saidas.pasta')} ({nomes})  [{cfg.nome}: "
+             f"[saidas], pasta dentro de [dados] temporarios]")
+    L.append(f"  juízo do pesquisador: {cfg.valor('analise.pasta')}, versionada; "
+             f"sensibilidade {cfg.valor('analise.pasta')}/{cfg.valor('analise.sensibilidade')}"
+             f"  [{cfg.nome}: [analise] pasta, [analise] sensibilidade]")
     L.append(f"  arquivos alimentados: registro {cfg.valor('dados.registro')} e sondagens "
              f"{cfg.valor('dados.sondagens')}  [{cfg.nome}: [dados] registro, "
              f"[dados] sondagens]")

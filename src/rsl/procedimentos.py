@@ -532,7 +532,6 @@ def roteiro(fonte, comp, resultados=None):
                      [(str(k), l["resultado"], l["conclusao"],
                        G.SITUACAO_TEXTO[l["estado"]].strip("*"))
                       for k, l in enumerate(s["leituras"], 1)], centro=(0,)) + [""]
-        L += ["**Evidência a registrar.**", ""] + [f"- {x}" for x in s["evidencia"]] + [""]
         feitos = _resultado(resultados, fonte["bd"], sd)
         if feitos:
             L += ["**Resultados registrados.**", ""] + [
