@@ -185,7 +185,19 @@
   dos ids `MET`/`EXEC`/`PROC`.
 - [x] 8.8 Rodar `projeto autoteste`, `documentos conferir`, `dados conferir`, `catalogo
   gerar`, `projeto panorama`, `projeto avaliar`, `projeto impacto` e `projeto cascata` no
-  estado concluído; verificar os códigos e o que não foi medido. Autoteste: 1190 casos.
+  estado concluído; verificar os códigos e o que não foi medido. Autoteste: 1199 casos.
+
+## 9. Correções da verificação independente
+
+- [x] 9.1 Provar a aresta `STR -> EB` pela composição das expressões: `_impoe_str_eb`
+  consulta `d["expressoes"]`; aresta fora da composição reprova e a aresta genérica
+  `STR -> EB` continua aceita. Autoteste com `STR4 -> EB2` (reprova) e `STR4 -> EB3`
+  (aceita).
+- [x] 9.2 Marcar `MET` como `defasado` no `--mapa` quando qualquer métrica estiver
+  defasada; autoteste do componente de métricas.
+- [x] 9.3 Cobrir com autoteste cobertura parcial, nenhuma seção avaliada, sensibilidade
+  parcial, aresta de conferência sem dado, etapa indeterminada e bloqueio de `socket` e
+  `http.client`; atualizar a contagem do autoteste.
 
 ## Workflow follow-up
 

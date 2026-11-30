@@ -101,6 +101,27 @@ def casos(ctx, g):
             _problema(on, "ENG", "PROC", "não impõe") and not off,
             f"on={on[:1]} off={off[:1]}")
 
+    # Aresta de composição falsa: STR4 não participa da EB2 (1 AND 2 AND 3), então
+    # `coerencia_expressoes` não a impõe, ainda que a família STR -> EB seja a mesma.
+    m = _mutado(ctx)
+    m["arestas"].append({"de": "STR4", "para": "EB2", "tipo": "construcao",
+                         "verificacao": "coerencia_expressoes", "acao": "regenerar"})
+    r = _rubrica(m)
+    on = RUB.regra_arestas(ctx, r, d, ligada=True)
+    off = RUB.regra_arestas(ctx, r, d, ligada=False)
+    g.testa("aresta STR4 -> EB2 fora da composição reprova",
+            _problema(on, "STR4", "EB2", "não impõe") and not off,
+            f"on={on[:1]} off={off[:1]}")
+
+    # A mesma família, mas uma STR que participa da EB3 (1 AND 2 AND 4), continua válida.
+    m = _mutado(ctx)
+    alvo = next(a for a in m["arestas"] if a["de"] == "STR4" and a["para"] == "EB3")
+    alvo["verificacao"] = "coerencia_expressoes"
+    r = _rubrica(m)
+    on = RUB.regra_arestas(ctx, r, d, ligada=True)
+    g.testa("aresta STR4 -> EB3 dentro da composição não reprova", not on,
+            f"on={on[:1]}")
+
     # Aresta manual com verificação automática: não é skill nem verificação manual.
     m = _mutado(ctx)
     alvo = next(a for a in m["arestas"] if a["tipo"] == "manual")
@@ -210,6 +231,16 @@ def indice(ctx, g):
                 abs(ind - alvo.peso / total) < 1e-9 and abs(cob - 1.0) < 1e-9,
                 f"{ind} {cob}")
 
+    # Cobertura parcial: metade do peso determinada, índice calculado só sobre ela.
+    secao_meia = next(s for s in r.secoes if s.id == "controle-terminologico")
+    primeiro = secao_meia.criterios[0]
+    estados = {c.id: RUB.SEM_DADO for c in secao_meia.criterios}
+    estados[primeiro.id] = RUB.ATENDIDO
+    ind, cob, den, tot = RUB.indice_secao(secao_meia, estados)
+    g.testa("cobertura parcial acompanha o índice",
+            abs(ind - 1.0) < 1e-9 and abs(cob - primeiro.peso / tot) < 1e-9,
+            f"{ind} {cob} {den} {tot}")
+
     estados = {c.id: RUB.SEM_DADO for c in secao.criterios}
     ind, cob, den, tot = RUB.indice_secao(secao, estados)
     g.testa("seção toda sem dado é não avaliada", ind is None and den == 0 and cob == 0,
@@ -237,6 +268,18 @@ def indice(ctx, g):
     ind, cob, aval = RUB.indice_global(r, estados)
     g.testa("índice global com todas as seções atendidas é 1 e cobertura 1",
             abs(ind - 1.0) < 1e-9 and abs(cob - 1.0) < 1e-9, f"{ind} {cob}")
+
+    # Nenhuma seção avaliada: índice global não existe e nenhuma seção entra.
+    estados = {c.id: RUB.SEM_DADO for c in todas}
+    ind, cob, aval = RUB.indice_global(r, estados)
+    g.testa("sem seção avaliada, o índice global é nulo",
+            ind is None and cob == 0 and aval == [], f"{ind} {cob} {aval}")
+
+    # Sensibilidade parcial não é medida: o critério sai sem dado, não aprovado.
+    estado, evid, _ = C._estado_da_medida(
+        R.Medida(0, None, estado="parcial", detalhe="amostra parcial"))
+    g.testa("sensibilidade parcial sai sem dado",
+            estado == RUB.SEM_DADO and "parcial" in evid, f"{estado} {evid}")
 
     # Não aplicável por etapa: basta a ordem das etapas.
     g.testa("etapa M4/E2 é posterior a M3/E2",
@@ -304,6 +347,24 @@ def cascata(ctx, g):
     estado, evid = C.estado_aresta(ctx, r, codigo, ctx.protocolo())
     g.testa("aresta de código é prova no autoteste, não executada",
             estado == "prova no autoteste, não executada", evid)
+
+    # Aresta de conferência sem medição: `sem dado`, nunca `ok`.
+    conferencia = next(a for a in r.arestas if a.tipo == "conferencia")
+    antes = R.resolve
+
+    def sem_execucao(_ctx):
+        raise R.SemDado("sem execução")
+
+    sem_medida = R.Verificacao("aderencia", "medida", "teste",
+                               executa=sem_execucao)
+    R.resolve = lambda ident, tipo=None: (sem_medida if ident == "aderencia"
+                                          else antes(ident, tipo))
+    try:
+        estado, evid = C.estado_aresta(ctx, r, conferencia, ctx.protocolo())
+    finally:
+        R.resolve = antes
+    g.testa("aresta de conferência sem medição sai sem dado",
+            estado == "sem dado" and "sem execução" in evid, f"{estado} {evid}")
 
     pares = {(x["de"], x["componente"]) for x in C.impacto(ctx, r, "ENG")}
     g.testa("impacto lista todas as arestas do fecho, inclusive ADP -> PROC",
@@ -557,10 +618,12 @@ def panorama(ctx, g):
     """Panorama: estado mínimo, sem escrita, sem rede, sem subprocesso e JSON."""
     import builtins
     import contextlib
+    import http.client
     import io
     import json
     import os
     import pathlib
+    import socket
     import subprocess
     import tempfile
     import urllib.request
@@ -572,6 +635,8 @@ def panorama(ctx, g):
     chamadas = {"rede": 0, "subprocesso": 0}
     escritas = []
     antes_url = urllib.request.urlopen
+    antes_conn = socket.create_connection
+    antes_http = http.client.HTTPConnection
     antes_run = subprocess.run
     antes_popen = subprocess.Popen
     abrir = io.open
@@ -597,6 +662,8 @@ def panorama(ctx, g):
         raise AssertionError("o panorama tentou escrever")
 
     urllib.request.urlopen = bloqueia
+    socket.create_connection = bloqueia
+    http.client.HTTPConnection = bloqueia
     subprocess.run = bloqueia_sub
     subprocess.Popen = bloqueia_sub
     io.open = guarda_abertura
@@ -607,6 +674,8 @@ def panorama(ctx, g):
         s = S.coletar(ctx)
     finally:
         urllib.request.urlopen = antes_url
+        socket.create_connection = antes_conn
+        http.client.HTTPConnection = antes_http
         subprocess.run = antes_run
         subprocess.Popen = antes_popen
         io.open = abrir
@@ -665,6 +734,9 @@ def panorama(ctx, g):
     g.testa("estado do componente é declarado, não hardcoded",
             S._estado_componente(c, s["artefatos"], {"itens": []},
                                  [{"estado": "medido"}]) == "ok", f"{c}")
+    g.testa("componente de métricas com defasagem aparece defasado",
+            S._estado_componente(c, s["artefatos"], {"itens": []},
+                                 [{"estado": "defasado"}]) == "defasado", f"{c}")
 
     # W5: protocolo ilegível sobe como DadosInvalidos, sem traceback.
     original_read = pathlib.Path.read_text
@@ -734,6 +806,15 @@ def panorama(ctx, g):
     pp = S.proximo_passo("M3/E3", [], None, {"itens": []}, [])
     g.testa("etapa não representada remete ao IO 2",
             pp["sugestao"] == "registrar no IO 2" and "IO 2" in pp["texto"], f"{pp}")
+
+    # Etapa indeterminada: o próximo passo lista alternativas e não escolhe.
+    pp = S.proximo_passo(
+        "indeterminada",
+        [{"etapa": "M3/E3", "presente": True}, {"etapa": "M3/E4", "presente": True}],
+        True, {"itens": []}, [])
+    g.testa("etapa indeterminada não escolhe próximo passo",
+            pp["sugestao"] is None and pp["alternativas"] == ["M3/E3", "M3/E4"],
+            f"{pp}")
 
     # Etapa com evidência salta o prerrequisito: indeterminada.
     itens = [{"etapa": "M3/E1", "artefato": "protocolo", "presente": True},

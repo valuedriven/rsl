@@ -207,6 +207,8 @@ def _estado_componente(c, art, execs, mets, defasados=(), sem_dado=()):
         return "não medido"
     apuracao = c.get("estado") or ("presenca" if c.get("fonte") == "artefato" else "protocolo")
     if apuracao == "metricas":
+        if any(m.get("estado") == "defasado" for m in mets):
+            return "defasado"
         return "ok" if any(m.get("estado") in ("medido", "parcial") for m in mets) \
             else "não medido"
     if apuracao == "execucao":

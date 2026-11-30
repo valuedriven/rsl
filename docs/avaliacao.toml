@@ -5,6 +5,8 @@
 # O grafo declara o que cada componente arrasta. As arestas de construção nomeiam a
 # verificação que reprova a saída defasada; as de conferência, a métrica e a origem do
 # limiar; as manuais, a skill que as revisa, e não são apresentadas como verificadas.
+# A aresta STRn -> EBn é provada pela participação da STR na composição da EB no protocolo;
+# a aresta genérica STR -> EB resume a composição.
 # A rubrica declara as seções, os critérios, o tipo de cada um e os pesos. O índice de
 # consistência é o peso atendido sobre o peso determinado, sempre com a cobertura ao lado.
 # O campo opcional `estado` do componente diz como o mapa apura o seu estado: `presenca`

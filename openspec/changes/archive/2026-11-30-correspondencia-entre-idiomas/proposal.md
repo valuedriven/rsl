@@ -71,7 +71,9 @@ Nenhuma.
   dado.
 - **Documentação**: `estabelecer-controle-terminologico` e `destacar-termos-da-questao`
   (classificação híbrida e recomendação pela interface).
-- **Não muda**: o quadro, a STR, os procedimentos de busca, os registros da validação e a
-  tabela de instrumentos.
+- **Não muda**: o quadro, a STR, os procedimentos de busca, as decisões e as evidências da
+  validação, e a tabela de instrumentos. Nos registros técnicos, as únicas alterações são
+  as migrações de `status_proposto` (nome do estatuto de não localização e entrada não
+  preferida para equivalente USE/UP), sem reconsulta.
 - **Limite assumido**: a correspondência semântica entre idiomas não é verificada; só a
   forma e a classificação.

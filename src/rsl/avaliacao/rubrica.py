@@ -220,9 +220,10 @@ def regra_criterios(ctx, d, rubrica, ligada=True):
     return problemas
 
 
-def regra_arestas(ctx, rubrica, ligada=True):
+def regra_arestas(ctx, rubrica, d=None, ligada=True):
     if not ligada:
         return []
+    d = d if d is not None else ctx.protocolo()
     problemas = []
     vistos = set()
     for a in rubrica.arestas:
@@ -239,7 +240,7 @@ def regra_arestas(ctx, rubrica, ligada=True):
             if v is None:
                 problemas.append(f"aresta {a.de} → {a.para}: verificação "
                                  f"{a.verificacao!r} não é uma conferência registrada")
-            elif not v.impoe(a.de, a.para):
+            elif not v.impoe(a.de, a.para, d):
                 problemas.append(f"aresta {a.de} → {a.para}: a verificação "
                                  f"{a.verificacao!r} não impõe esta aresta")
         elif a.tipo == "conferencia":
@@ -306,7 +307,7 @@ def validar(ctx, rubrica, d=None, ligada=True):
     problemas = []
     problemas += regra_faixas(rubrica, ligada)
     problemas += regra_componentes(ctx, d, rubrica, ligada)
-    problemas += regra_arestas(ctx, rubrica, ligada)
+    problemas += regra_arestas(ctx, rubrica, d, ligada)
     problemas += regra_criterios(ctx, d, rubrica, ligada)
     problemas += regra_ciclo(rubrica, ligada)
     return problemas

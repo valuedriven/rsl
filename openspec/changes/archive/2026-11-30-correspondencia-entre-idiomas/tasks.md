@@ -95,6 +95,14 @@
   `docs/protocolo_busca.md`, `docs/procedimentos/` e `docs/procedimentos_busca_*.md` deve sair
   vazio. Verificar que a mudança é de conferência e de comando
 
+## Nota de verificação
+
+- A tarefa 5.3 foi cumprida sobre o estado em que a change foi implementada. No working tree
+  corrente há edições editoriais do quadro e da STR — termos movidos entre "Termo livre" e
+  "Termos sinônimos ou relacionados" — e procedimentos regravados; nenhum caminho de código
+  desta change grava esses documentos. A pertinência dessas edições a esta change ou a outra
+  decisão fica pendente de confirmação do pesquisador.
+
 ## Workflow follow-up
 
 - Arquivar a change depois que a revisão do projeto estiver satisfeita.

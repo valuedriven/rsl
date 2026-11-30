@@ -145,6 +145,11 @@ engine e o adaptador são provados pelo autoteste, e o procedimento defasado é 
 `documentos conferir`. Sem essa camada, o grafo para na STR e não vê o que o pipeline vigente
 arrasta.
 
+A aresta específica `STRn -> EBn` é provada contra a composição lida do protocolo: a STR tem
+de participar de algum grupo da EB, porque `coerencia_expressoes` valida âncoras e a
+executada, não a pertinência de cada STR a cada EB. A aresta genérica `STR -> EB` continua
+aceita como resumo da composição; sem a composição lida, a aresta reprova.
+
 ### 8. Gramática como documento, não configuração
 
 `docs/avaliacao.toml` é fonte documental: o esquema entra em `gramatica.py` e aparece em

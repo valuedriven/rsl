@@ -39,12 +39,14 @@ class Verificacao:
     tipo: str                        # check | medida | manual
     descricao: str
     executa: object = None
-    prova: object = None             # callable(de, para) -> bool, para arestas de construção
+    # callable(de, para, d=None) -> bool, para arestas de construção. `d` é o protocolo
+    # lido, necessário quando a prova depende da composição das expressões.
+    prova: object = None
     prova_autoteste: bool = False
     skill: str = ""
 
-    def impoe(self, de, para):
-        return bool(self.prova and self.prova(de, para))
+    def impoe(self, de, para, d=None):
+        return bool(self.prova and self.prova(de, para, d))
 
 
 # ------------------------------------------------------------------ famílias de ids
@@ -65,31 +67,43 @@ def _mesma_familia(a, fa, b, fb, exigir_mesmo_numero=True):
     return na == nb
 
 
-def _impoe_fct_ct(de, para):
+def _impoe_fct_ct(de, para, d=None):
     return _mesma_familia(de, "FCT", para, "CT")
 
 
-def _impoe_ct_str(de, para):
+def _impoe_ct_str(de, para, d=None):
     return _mesma_familia(de, "CT", para, "STR")
 
 
-def _impoe_str_eng(de, para):
+def _impoe_str_eng(de, para, d=None):
     return (de in ("STR",) or (isinstance(de, str) and de.startswith("STR")
                                and de[3:].isdigit())) and para == "ENG"
 
 
-def _impoe_eng_adp(de, para):
+def _impoe_eng_adp(de, para, d=None):
     return de == "ENG" and para == "ADP"
 
 
-def _impoe_adp_proc(de, para):
+def _impoe_adp_proc(de, para, d=None):
     # A igualdade com a geração prova a aresta do adaptador e a do engine até o
     # procedimento: o procedimento defasado reprova qualquer que seja a camada alterada.
     return de in ("ADP", "ENG") and para == "PROC"
 
 
-def _impoe_str_eb(de, para):
-    return _mesma_familia(de, "STR", para, "EB", exigir_mesmo_numero=False)
+def _impoe_str_eb(de, para, d=None):
+    """A STR participa da composição da EB; a conferência da composição a impõe.
+
+    `coerencia_expressoes` valida âncoras e a executada, não a pertinência de uma STR a
+    uma EB específica. Sem a composição lida, não há como provar a aresta e ela reprova.
+    """
+    if d is None:
+        return False
+    # A aresta genérica STR -> EB é o resumo da composição: qualquer EB é feita de STRs.
+    if de == "STR" and para == "EB":
+        return bool(d.get("expressoes"))
+    if not _mesma_familia(de, "STR", para, "EB", exigir_mesmo_numero=False):
+        return False
+    return any(de in grupo for grupo in d.get("expressoes", {}).get(para, []))
 
 
 # --------------------------------------------------------------------------- checks
@@ -425,8 +439,9 @@ CHECKS = {
         "documento_coerente", "check",
         "Protocolo, fontes dos procedimentos e procedimentos gravados coerentes",
         executa=_check_documento,
-        prova=lambda de, para: _impoe_fct_ct(de, para) or _impoe_ct_str(de, para)
-        or _impoe_str_eng(de, para)),
+        prova=lambda de, para, d=None: (_impoe_fct_ct(de, para, d)
+                                        or _impoe_ct_str(de, para, d)
+                                        or _impoe_str_eng(de, para, d))),
     "dados_coerentes": Verificacao(
         "dados_coerentes", "check", "Arquivos alimentados coerentes com o protocolo",
         executa=_check_dados),
@@ -434,7 +449,8 @@ CHECKS = {
         "estrutura_str", "check",
         "Cada STR é a gerada do quadro terminológico da sua faceta",
         executa=_check_estrutura_str,
-        prova=lambda de, para: _impoe_ct_str(de, para) or _impoe_str_eng(de, para)),
+        prova=lambda de, para, d=None: (_impoe_ct_str(de, para, d)
+                                        or _impoe_str_eng(de, para, d))),
     "coerencia_expressoes": Verificacao(
         "coerencia_expressoes", "check",
         "A composição das expressões é coerente com as strings e as âncoras",

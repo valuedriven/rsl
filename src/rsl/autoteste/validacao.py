@@ -175,17 +175,17 @@ def cliente(ctx, g):
     g.testa("TemaTres: o `string` de uma entrada de não preferido não conta como casamento "
             "do preferido", got[0] == STATUS_NAO_LOCALIZADO, f"{got}")
     got = proposta(eric, "educational")
-    g.testa("TemaTres (payload da sonda): só correspondência parcial → termo livre não "
-            "localizado", got == (STATUS_NAO_LOCALIZADO, None, None, None), f"{got}")
+    g.testa("TemaTres (payload da sonda): só correspondência parcial → não localizado no "
+            "instrumento", got == (STATUS_NAO_LOCALIZADO, None, None, None), f"{got}")
     sem_campo = {"result": {"9": {"term_id": 9, "string": "Ontology"}}}
     got = proposta(sem_campo, " ontology ")
     g.testa("TemaTres: item sem o campo da forma propõe descritor com forma vazia",
             got == (STATUS_AUTORIZADO, "Ontology", "9", ""), f"{got}")
     plural = {"result": {"5": {"term_id": 5, "string": "learning environments",
                                "no_term_string": False}}}
-    g.testa("TemaTres: só a forma plural na resposta → termo livre não localizado",
+    g.testa("TemaTres: só a forma plural na resposta → não localizado no instrumento",
             proposta(plural, "learning environment")[0] == STATUS_NAO_LOCALIZADO)
-    g.testa("TemaTres: resposta sem `result` → termo livre não localizado",
+    g.testa("TemaTres: resposta sem `result` → não localizado no instrumento",
             proposta({"resume": {"cant_result": 0}}, "x")[0] == STATUS_NAO_LOCALIZADO)
 
     similaridade(g, valida, sonda, ctx.protocolo(), {
@@ -449,7 +449,7 @@ def classificacao(ctx, g):
     from ..termos.decisao import (esperada, fora_do_dominio, le_decisoes,  # noqa: PLC0415
                                   linhas_esperadas)
     from . import resultado                                         # noqa: PLC0415
-    from .textos import edita_celula                                # noqa: PLC0415
+    from .textos import edita_celula, troca_celula                  # noqa: PLC0415
     t, d = ctx.texto, ctx.protocolo()
     L = d["locais"]
     livre, desc, rel = (r.interno for r in G.LINHAS_CT)
@@ -626,6 +626,42 @@ def classificacao(ctx, g):
         g.testa("mesma forma em Termo livre de dois idiomas não reprova por repetição",
                 mesma != t and not any("mais de uma linha" in m for m in msgs),
                 f"{msgs[:1]}")
+    # Planilha ausente com todo termo em "Termo livre": a ausência de decisão não impõe
+    # linha e nenhum termo fica em "Descritores" ou em "Sinônimos" para reprovar. A cópia
+    # move descritores e sinônimos para a célula livre; a STR continua com os mesmos termos,
+    # em outra ordem, e é ela que reprova — não a classificação.
+    def tudo_livre(texto):
+        def junta(c, extras):
+            saida, vistos = [], set()
+            for x in [y.strip() for y in c.split(",") if y.strip()] + extras:
+                if normaliza(x) not in vistos:
+                    vistos.add(normaliza(x))
+                    saida.append(x)
+            return ", ".join(saida)
+        for ff in d["tabelas"]:
+            qq = L["quadro"][ff["id"]]
+            for i in d["idiomas"]:
+                kk = coluna(texto, qq["cabecalho"], i)
+                extras = ff["linhas"][i][desc] + ff["linhas"][i][rel]
+                texto = edita_celula(texto, qq[livre], kk,
+                                     lambda c, extras=extras: junta(c, extras))
+                texto = troca_celula(texto, qq[desc], kk, "")
+                texto = troca_celula(texto, qq[rel], kk, "")
+        return texto
+
+    livre_t = tudo_livre(t)
+    dl = ctx.com_texto(livre_t).protocolo()
+    cod, msgs = resultado(lambda: conferir(ctx.com_texto(livre_t).com_decisoes(None)))
+    g.testa("arquivo de decisões ausente com todo termo em 'Termo livre' não reprova pela "
+            "classificação",
+            livre_t != t
+            and all(not ff["linhas"][i][c] for ff in dl["tabelas"]
+                    for i in dl["idiomas"] for c in (desc, rel))
+            and not any("não há decisão de descritor" in m or "a linha esperada" in m
+                        or "repetido na linha" in m or "mais de uma linha" in m
+                        for m in msgs),
+            f"{cod.name} {msgs[:2]}")
+
     # Célula vazia admitida: o próprio documento corrente, aprovado para o autoteste rodar,
     # tem de ter alguma célula vazia; senão o caso não prova nada e falha.
     vazias = [(x["id"], i, c) for x in d["tabelas"] for i in d["idiomas"]

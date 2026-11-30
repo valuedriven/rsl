@@ -16,7 +16,8 @@ projeto. Os subcomandos canônicos SHALL ser estes:
 - `dados conferir`;
 - `projeto autoteste` e `projeto pendencias`;
 - `configuracao mostrar`;
-- `termos sondar`, `termos exportar`, `termos validar <sigla>` e `termos importar`;
+- `termos sondar`, `termos exportar`, `termos validar <sigla>`, `termos importar` e
+  `termos recomendar`;
 - `strings gerar`;
 - `procedimentos gerar [<sigla>]` e `procedimentos iniciar <sigla>`;
 - `sondagens registrar <sigla> <SDn>`;

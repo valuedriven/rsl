@@ -210,8 +210,10 @@ sem decisão não tem linha imposta e não é apresentado como "Termo livre".
   recomendam "Termos sinônimos ou relacionados"; o rótulo preferido recomenda "Descritores
   correspondentes"; "Termo livre" não é recomendado. O comando não grava, não registra
   decisão e não altera o quadro: a inclusão é ato do pesquisador.
-- **Não se alteraram** o quadro, a STR, os procedimentos de busca nem os registros da
-  validação por esta decisão. A correspondência semântica entre idiomas continua não
-  verificada, e a ausência de candidato não é ausência de equivalente.
+- **Não se alteraram** o quadro, a STR, os procedimentos de busca, nem as decisões e as
+  evidências da validação por esta decisão. Nos registros técnicos, as únicas alterações
+  são as migrações de `status_proposto` (nome do estatuto de não localização e entrada não
+  preferida para equivalente USE/UP), sem reconsulta. A correspondência semântica entre
+  idiomas continua não verificada, e a ausência de candidato não é ausência de equivalente.
 
 Alcance: **método** (validação terminológica e conferência do quadro).
