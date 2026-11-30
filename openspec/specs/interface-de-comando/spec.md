@@ -14,7 +14,8 @@ projeto. Os subcomandos canônicos SHALL ser estes:
 
 - `documentos conferir` e `documentos gramatica`;
 - `dados conferir`;
-- `projeto autoteste` e `projeto pendencias`;
+- `projeto autoteste`, `projeto pendencias`, `projeto panorama`, `projeto avaliar`,
+  `projeto impacto <componente>` e `projeto cascata`;
 - `configuracao mostrar`;
 - `termos sondar`, `termos exportar`, `termos validar <sigla>`, `termos importar` e
   `termos recomendar`;
@@ -37,8 +38,8 @@ planilha de aderência foi retirada.
 
 #### Scenario: Ajuda
 - **WHEN** se executa `python3 -m rsl` sem subcomando
-- **THEN** a ajuda lista apenas os subcomandos canônicos, inclusive `procedimentos`, `sondagens` e
-  `busca`, e a saída tem o código USO
+- **THEN** a ajuda lista apenas os subcomandos canônicos, inclusive `procedimentos`, `sondagens`,
+  `busca`, `projeto panorama` e `projeto avaliar`, e a saída tem o código USO
 
 #### Scenario: Ajuda do subcomando de geração
 - **WHEN** se executa `python3 -m rsl strings gerar -h`
@@ -94,6 +95,29 @@ planilha de aderência foi retirada.
 - **WHEN** se executa `python3 -m rsl sementes completar -h`
 - **THEN** a ajuda mostra as opções `--gravar` e `--retirar`, e diz que, sem `--gravar`,
   nada é gravado no Zotero
+
+#### Scenario: Ajuda da avaliação
+- **WHEN** se executa `python3 -m rsl projeto avaliar -h`
+- **THEN** a ajuda mostra `--detalhado`, `--json` e `--secao`, e diz que o comando não grava
+  arquivo
+
+#### Scenario: Ajuda do panorama
+- **WHEN** se executa `python3 -m rsl projeto panorama -h`
+- **THEN** a ajuda mostra `--mapa`, `--etapas`, `--fluxo` e `--json`, e diz que o comando não
+  grava arquivo e não acessa rede
+
+#### Scenario: Panorama canônico
+- **WHEN** se executa `python3 -m rsl projeto panorama`
+- **THEN** a saída traz a etapa, os artefatos, as execuções, as métricas, as pendências e o
+  próximo passo, sem exigir outra conferência
+
+#### Scenario: Impacto canônico
+- **WHEN** se executa `python3 -m rsl projeto impacto CT3`
+- **THEN** a saída lista os dependentes do componente, com a ação de cada aresta
+
+#### Scenario: Cascata canônica
+- **WHEN** se executa `python3 -m rsl projeto cascata`
+- **THEN** a saída relata o estado de cada aresta do grafo
 
 ### Requirement: Correspondência com os nomes das specs
 As specs que citam as operações pelos nomes antigos SHALL ser lidas por esta
@@ -351,6 +375,16 @@ documentos por caminho fixo no código. No projeto, eles são `docs/plano.md`,
 #### Scenario: Nomes do projeto
 - **WHEN** a configuração é a do projeto
 - **THEN** o protocolo lido é `docs/protocolo_busca.md`
+
+### Requirement: Arquivo de avaliação localizado pela configuração
+O arquivo de avaliação SHALL ser localizado pela chave `[documentos] avaliacao` do
+`config.toml`, com caminho relativo à raiz; no projeto, `docs/avaliacao.toml`. Nenhum
+subcomando SHALL localizá-lo por caminho fixo no código.
+
+#### Scenario: Avaliação apontada noutra cópia
+- **WHEN** `[documentos] avaliacao` aponta outro arquivo, numa cópia, e se executa
+  `projeto avaliar`
+- **THEN** a rubrica e o grafo são lidos desse arquivo
 
 ### Requirement: Chave de documento com arquivo ausente reprova
 `documentos conferir` MUST reprovar toda chave de `[documentos]` que aponte arquivo ou pasta
