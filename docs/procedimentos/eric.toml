@@ -277,6 +277,46 @@ faceta = "FCT2"
 termo = "massive open online course"
 motivo = "redução desta base"
 
+# ------------------------------------------------------------------ capacidades do adaptador
+[adaptador.campo]
+estado = "medido"
+elemento = "Prefixo de campo restringe de fato"
+
+[adaptador.frase]
+estado = "medido"
+elemento = "Aspas como frase"
+
+[adaptador.truncamento]
+estado = "inexistente"
+elemento = "Truncamento com `*`"
+nota = "o `*` não trunca nesta base; nenhuma expressão o usa"
+
+[adaptador.numero]
+estado = "medido"
+elemento = "Lematização"
+nota = "o plural é explícito na cobertura"
+
+[adaptador.vocabulario_controlado]
+estado = "nao_verificado"
+elemento = "Campo `descriptor`"
+
+[adaptador.stemming]
+estado = "nao_verificado"
+elemento = "Lematização"
+
+[adaptador.filtros]
+estado = "nao_verificado"
+elemento = "`pubyearmin`/`pubyearmax` junto a um grupo"
+nota = "o recorte de ano é feito no filtro da página"
+
+[adaptador.execucao]
+estado = "medido"
+elemento = "Comprimento máximo da consulta"
+
+[adaptador.particao]
+estado = "medido"
+elemento = "Comprimento máximo da consulta"
+
 [composicao]
 aspas = "locucao"
 proximidade = "nenhum"

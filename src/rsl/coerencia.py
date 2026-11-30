@@ -10,7 +10,8 @@ conferidas. O procedimento gravado é saída: confere-se por igualdade com a ger
 
 from . import config as _config
 from . import gramatica as G
-from .cobertura import listas_a_mao, cobertura_base, maior_consulta, subsumidos_na_base
+from .cobertura import (cobertura_por_faceta, listas_a_mao, cobertura_base, maior_consulta,
+                        subsumidos_na_base)
 from .erros import DadosInvalidos, ProtocoloInvalido
 from .derivado import base_derivada
 from .flexao import le_excecoes, orfas
@@ -301,6 +302,13 @@ def relatos(ctx, d):
             n, ident, rotulo = maior
             saida.append(f"{sigla}: teto de caracteres {G.TETO_NENHUM!r}; a maior consulta "
                          f"executável tem {n} caracteres ({ident}, {rotulo[:50]!r})")
+        for fid, c in cobertura_por_faceta(base, d, excecoes).items():
+            classes = "; ".join(f"{classe} {v['cobertos']}/{v['esperados']}"
+                                for classe, v in c["classes"].items() if v["esperados"])
+            saida.append(f"{sigla}: cobertura de {fid} — STR visual {c['cobertos']}/"
+                         f"{c['esperados']} termos, {c['por_radical']} por radical, "
+                         f"{c['declarados']} declarados, {c['descobertos']} descobertos; "
+                         f"classes: {classes} (medida, não recall)")
         listados = {e for s in base["fonte"]["sondagens"].values() for e in s["elementos"]}
         for sd, s in sorted(base["fonte"]["sondagens"].items()):
             if not s["elementos"]:

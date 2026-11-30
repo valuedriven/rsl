@@ -68,7 +68,8 @@ e `documentos conferir` os confere.
 
 | Parâmetro | Onde se declara | Como governa a composição |
 | --- | --- | --- |
-| **plural** | `[cobertura] plural`, valor único ou por idioma: `explícito` ou `pela lematização` | `explícito`: o gerador acrescenta as formas de número por regra e pelas exceções declaradas (`declarar-flexao-por-base`). `pela lematização`: só a forma do quadro, e só com a lematização medida e citada naquele idioma |
+| **derivações** | `[cobertura] derivacoes`: `morfologia`, `radical`, `singular`, `padrao` | o engine deriva singular e variantes de padrão sem conhecer base; o adaptador inclui só as classes declaradas. Classe não declarada não entra, e a conferência nomeia a classe. O pesquisador não declara padrão nem variante termo a termo |
+| **plural** | `[cobertura] plural`, valor único ou por idioma: `explícito` ou `pela lematização` | `explícito`: o adaptador acrescenta as formas de número por regra e pelas exceções declaradas (`declarar-flexao-por-base`). `pela lematização`: só a forma do quadro, e só com a lematização medida e citada naquele idioma |
 | **teto de caracteres** | `[cobertura] teto`: número inteiro ou `nenhum`, em caracteres do bloco tal como se cola na interface | com número, o gerador parte a expressão sem retirar termo, mantendo as âncoras íntegras, e `documentos conferir` reprova a consulta que passe dele; com `[execucao] forma = "unica"`, partição necessária reprova. Com `nenhum`, `documentos conferir` relata a maior consulta |
 | **truncamento** | `[[sintaxe]]` | curinga que a base não aceita, ou que devolve zero, não se usa: a forma vai por extenso |
 | **proximidade** | `[composicao] proximidade`; a discussão, em `[prosa] estrategia_de_proximidade` | operador, distância e grupos de cada lado medidos antes de usar. Vale para todas as expressões ou para nenhuma |

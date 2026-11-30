@@ -19,9 +19,12 @@ plural:
 - **pela lematização:** a base casa singular e plural por conta própria.
 
 A declaração é `[cobertura] plural` da fonte do procedimento da base, com valor único ou por
-idioma: `explícito` — o gerador acrescenta a forma de número por regra e pelas exceções
+idioma: `explícito` — o adaptador acrescenta a forma de número por regra e pelas exceções
 declaradas — ou `pela lematização`, que exige o elemento de `lematizacao` medido e citado para
-aquele idioma; sem isso, `documentos conferir` reprova a base.
+aquele idioma; sem isso, `documentos conferir` reprova a base. A flexão de número é a classe
+`morfologia` de `[cobertura] derivacoes`, aplicada pelo adaptador; o engine não a produz, e o
+pesquisador não declara a forma termo a termo. O singular e as variantes de padrão são classes
+distintas (`singular` e `padrao`), derivadas antes do adaptador.
 
 O padrão é o **explícito**. A lematização só se declara quando foi **medida** naquela base,
 naquele idioma, por sondagem registrada (ver `executar-sondagens-de-sintaxe`): o controle no

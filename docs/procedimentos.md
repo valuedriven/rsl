@@ -167,12 +167,15 @@ limiar não se transcrevem: o valor em uso e a origem saem de `python3 -m rsl co
 - Gerar as strings de busca por faceta a partir do quadro terminológico (adaptação do projeto)
   - Fonte: `docs/protocolo_busca.md` §Controle terminológico; a tabela
     §Strings de busca por faceta é saída de geração e não se edita à mão: cada STR é a união
-    das três linhas do CT, regra de `geracao-das-strings`
+    das três linhas do CT, regra de `geracao-das-strings`, e é a **STR visual**, não a string
+    executável
   - Script principal: `python3 -m rsl strings gerar` — ensaio: exibe, por faceta, os termos a
     acrescentar e a retirar e os subsumidos; não grava
   - Script principal: `python3 -m rsl strings gerar --gravar` — regrava só as células de string;
     recusado se o quadro tiver termo em mais de uma faceta
-  - Ordem: quadro → `strings gerar` → `strings gerar --gravar`
+  - Ordem: quadro → `strings gerar` → `strings gerar --gravar`; depois da STR visual, o engine
+    deriva singular e variantes de padrão e o adaptador de cada base escolhe as classes de
+    `[cobertura] derivacoes` e aplica as capacidades de `[adaptador]`
   - Skill principal: `gerar-strings-de-busca`
   - Skill: `destacar-termos-da-questao`
 - Elaborar as expressões de busca
@@ -220,13 +223,15 @@ limiar não se transcrevem: o valor em uso e a origem saem de `python3 -m rsl co
   - Skill: `revisar-projeto`
 - Gerar o procedimento de busca de cada base a partir da fonte (adaptação do projeto)
   - Fonte: fonte do procedimento de cada base (`[documentos] procedimento_fonte`: um arquivo
-    TOML por base, com a prosa em `[prosa]`); arquivo de exceções de flexão
+    TOML por base, com a prosa em `[prosa]`, as classes de derivação em `[cobertura]
+    derivacoes` e as capacidades em `[adaptador]`); arquivo de exceções de flexão
     (`[dados] flexoes`); o procedimento de busca é saída de geração e não se edita à mão
   - Script principal: `python3 -m rsl procedimentos iniciar SIGLA` — base nova: cria a fonte
     da base já registrada no protocolo, com o derivável preenchido e o resto marcado
     `PENDENTE`; não sobrescreve fonte existente
   - Script principal: `python3 -m rsl procedimentos gerar [SIGLA]` — ensaio: exibe, por seção, a
-    diferença para o gravado e as formas de número acrescentadas, com a origem; não grava
+    diferença para o gravado, as variantes do engine e as formas de número acrescentadas, com a
+    origem; não grava
   - Script principal: `python3 -m rsl procedimentos gerar [SIGLA] --gravar` — substitui o
     procedimento inteiro, de forma atômica; recusado com leitura reprovada ou flexão
     indecidível

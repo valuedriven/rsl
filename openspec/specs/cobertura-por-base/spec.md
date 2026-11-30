@@ -163,7 +163,7 @@ base, nomeando expressão e termo.
 ### Requirement: Verificação por medição remete a execução registrada
 Toda citação de execução ou de sondagem na fonte do procedimento SHALL ter a forma `BDn/<id>`
 (no texto, `(BDn/<id>)`), com o `BDn` da própria base. Isso vale para os campos `citacao` e
-para o texto dos fragmentos e dos demais campos. Também SHALL estar nessa forma toda menção
+para o texto dos campos de `[prosa]` e dos demais campos. Também SHALL estar nessa forma toda menção
 ao arquivo de registro das execuções.
 
 A citação cujo `id` não tem a forma de resultado de sondagem que a gramática declara é
@@ -185,7 +185,7 @@ campo ou a linha e a referência, nestes casos:
   as demais bases não são afetadas
 
 #### Scenario: Citação em prosa
-- **WHEN** `notas_execucao.md` da Scopus diz "medido, ver `data/consulta_bases.json`"
+- **WHEN** `[prosa] notas_execucao` da Scopus diz "medido, ver `data/consulta_bases.json`"
 - **THEN** `dados conferir` reprova a Scopus pela falta do identificador, e as demais bases
   não são afetadas
 
@@ -401,12 +401,12 @@ consulta executável da base.
   muda por esse relato
 
 ### Requirement: Estratégia de proximidade não é forma executável
-O fragmento `estrategia_de_proximidade.md` da fonte SHALL ser texto de discussão. Bloco
-cercado nele não entra no derivado da base, não se executa e não se confere. O fragmento não
+O campo `[prosa] estrategia_de_proximidade` da fonte SHALL ser texto de discussão. Bloco
+cercado nele não entra no derivado da base, não se executa e não se confere. O campo não
 é exigido. O gerador o escreve na subseção `### Estratégia de proximidade` da seção 4.
 
 #### Scenario: Bloco cercado na estratégia de proximidade
-- **WHEN** a fonte da WoS ganha `estrategia_de_proximidade.md` com um bloco cercado
+- **WHEN** a fonte da WoS ganha `[prosa] estrategia_de_proximidade` com um bloco cercado
 - **THEN** o derivado da WoS é igual ao de antes, e o procedimento ganha só a subseção
 
 ### Requirement: Autoteste prova o teto e a estratégia de proximidade
@@ -485,3 +485,31 @@ conferência MUST reprovar só aquela base, nomeando a referência, nos casos do
   arquivo de sondagens
 - **THEN** nenhuma citação de sondagem reprova; a falta do registro das execuções é problema
   do registro, relatado por ele
+
+### Requirement: Cobertura confere as classes de derivação
+Para cada classe declarada em `[cobertura] derivacoes`, a conferência SHALL recalcular, a
+partir da STR visual, as formas que a base deveria conter: `morfologia` (número e gênero),
+`radical` (forma radical declarada), `singular` (forma singular) e `padrao` (variantes de
+locução). Forma presente por classe não declarada MUST reprovar a base, nomeando a classe e
+o termo. A conferência SHALL relatar a cobertura por classe, sem confundir cobertura com
+recall.
+
+#### Scenario: Variante de padrão presente
+- **WHEN** a base declara `padrao` e o bloco traz `prática de ensino` para `prática educacional`
+- **THEN** a conferência não reprova por essa variante e a relata como cobertura da classe
+  `padrao`
+
+#### Scenario: Variante de padrão não declarada
+- **WHEN** a base não declara `padrao` e o bloco traz `educational practice` para
+  `prática educacional`
+- **THEN** a conferência reprova a base, nomeando a classe `padrao` e o termo
+
+#### Scenario: Singular declarado
+- **WHEN** a base declara `singular` e o bloco traz `prática educacional` para
+  `práticas educacionais`
+- **THEN** a conferência não reprova por essa forma
+
+#### Scenario: Cobertura por classe
+- **WHEN** a conferência termina
+- **THEN** o relato mostra, por faceta e classe, quantos termos da STR visual estão no bloco,
+  quantos foram alcançados e quantos ficaram fora

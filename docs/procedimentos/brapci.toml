@@ -157,6 +157,44 @@ FCT2 = ["pt"]
 FCT3 = ["pt"]
 FCT4 = ["pt"]
 
+# ------------------------------------------------------------------ capacidades do adaptador
+[adaptador.campo]
+estado = "inexistente"
+elemento = "Local de pesquisa"
+nota = "a composição não usa campo"
+
+[adaptador.frase]
+estado = "medido"
+elemento = "Aspas como frase"
+nota = "as aspas estão em uso; a sondagem SD2 registrada é inconclusiva e a pendência de medição permanece"
+
+[adaptador.truncamento]
+estado = "nao_verificado"
+elemento = "Truncamento `*`"
+nota = "nenhuma expressão usa truncamento"
+
+[adaptador.numero]
+estado = "medido"
+elemento = "Lematização"
+nota = "o plural é explícito na cobertura"
+
+[adaptador.vocabulario_controlado]
+estado = "nao_verificado"
+elemento = "Vocabulário controlado de assunto"
+
+[adaptador.filtros]
+estado = "nao_verificado"
+elemento = "Filtros"
+nota = "o recorte de ano é feito na interface"
+
+[adaptador.execucao]
+estado = "medido"
+elemento = "Comprimento máximo da consulta"
+
+[adaptador.particao]
+estado = "inexistente"
+nota = "forma de execução única, sem partição"
+
 [composicao]
 aspas = "todo_termo"
 proximidade = "nenhum"

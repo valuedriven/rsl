@@ -151,6 +151,7 @@ def grupos():
         ("registro da validação", validacao.registros),
         ("conferências dos arquivos alimentados", dados.casos),
         ("geração das strings", geracao.casos),
+        ("engine de derivação", geracao.engine),
         ("cobertura por base, sobre a fonte", derivado.casos),
         ("fonte do procedimento de busca", procedimentos.fonte),
         ("geração dos procedimentos", procedimentos.geracao),

@@ -62,6 +62,11 @@ tratados como livres.
 - **WHEN** a fonte da ERIC declara `vocabulario_controlado` com estado `nao_verificado`
 - **THEN** o adaptador trata todos os termos como livres e não usa `descriptor:`
 
+#### Scenario: Separação adiada
+- **WHEN** `vocabulario_controlado` está `nao_verificado`
+- **THEN** o adaptador trata todos os termos como livres; a separação por termo dos cenários
+  `Descritor medido` e `Termo livre` fica condicionada a SD11/SD10 medidas e à decisão do ReT
+
 #### Scenario: Descritor medido
 - **WHEN** a base declara o campo de descritor medido e o termo é descritor autorizado
 - **THEN** o adaptador usa o campo de descritor para esse termo
@@ -72,8 +77,9 @@ tratados como livres.
 
 ### Requirement: Número e lematização são da base
 O adaptador SHALL alcançar o plural pela estratégia que a base declara em `[cobertura]
-plural`: forma explícita, lematização medida, truncamento ou thesaurus. Estratégia não
-medida MUST NOT ser usada.
+plural`: forma explícita ou lematização medida. Valor fora desse domínio MUST reprovar.
+Truncamento e vocabulário controlado são capacidades de `[adaptador]`, não estratégias de
+`[cobertura] plural`. Estratégia não medida MUST NOT ser usada.
 
 #### Scenario: Plural explícito
 - **WHEN** a base declara `plural = "explícito"` em en

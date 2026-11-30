@@ -124,7 +124,7 @@ citam esses arquivos pela chave, não pelo caminho.
 | `docs/informacoes_gerais.md` (`[documentos] informacoes_gerais`) | protocolo, informações gerais: tópicos preliminares, delimitação do assunto e objeto | pesquisador |
 | `docs/protocolo_busca.md` (`protocolo`) | protocolo de busca: questão, facetas, controle terminológico, strings, expressões, critérios, fontes, conjunto-semente, procedimentos, instrumentos e ferramentas; fonte única dos parâmetros que declara | pesquisador; a tabela "Strings de busca por faceta", `strings gerar --gravar`, a partir do quadro terminológico |
 | `docs/conjunto_semente.toml` (`[documentos] sementes`) | conjunto-semente, uma tabela `[[sementes]]` por estudo, com o controle e o juízo do pesquisador; os dados de cada semente ficam no Zotero, ligados pelo DOI | pesquisador; nenhum subcomando grava |
-| `docs/procedimentos/<sigla>.toml` (`[documentos] procedimento_fonte`) | fonte do procedimento de busca de cada base, num só arquivo: sintaxe e roteiro de sondagens, critérios, declaração de cobertura com `plural` e `teto`, composição, execução, regras de montagem, sementes, ressalvas e, em `[prosa]`, o texto em markdown de nome fixo (`como_executar`, obrigatório, e os opcionais); esquema em `documentos gramatica` | pesquisador e agente, a pedido; base nova começa por `procedimentos iniciar` |
+| `docs/procedimentos/<sigla>.toml` (`[documentos] procedimento_fonte`) | fonte do procedimento de busca de cada base, num só arquivo: sintaxe e roteiro de sondagens, critérios, declaração de cobertura com `plural`, `teto` e as classes de derivação, as capacidades do adaptador em `[adaptador]`, composição, execução, regras de montagem, sementes, ressalvas e, em `[prosa]`, o texto em markdown de nome fixo (`como_executar`, obrigatório, e os opcionais); esquema em `documentos gramatica` | pesquisador e agente, a pedido; base nova começa por `procedimentos iniciar` |
 | `docs/procedimentos_busca_<sigla>.md` (`[documentos] procedimento`) | procedimento de busca de cada base, inteiro: sintaxe e roteiro de sondagens, critérios, strings, expressões, execução, conjunto-semente e ressalvas; saída de geração, não se edita à mão | `procedimentos gerar --gravar`, a partir da fonte, do protocolo, do arquivo de sementes e do de exceções |
 | `docs/procedimentos.md` (`[documentos] guia`) | guia de procedimentos: módulos, etapas e passos, com fonte, script, skill e apoio; fonte do catálogo de apoio, que fica no bloco gerado no fim do arquivo | pesquisador e agente, a pedido; o bloco gerado, `catalogo gerar --gravar` |
 | `config.toml` | configuração dos scripts | pesquisador; nenhum subcomando grava |
@@ -237,11 +237,14 @@ três registros os transcreve.
   decisão de chave fora do protocolo.
 - A tabela **"Strings de busca por faceta"** do protocolo é saída de geração: cada STR é a
   união dos termos do quadro terminológico da faceta — as três linhas, regra de
-  `geracao-das-strings` —, menos os subsumidos. Altera-se o
-  quadro, e a ordem é quadro → `strings gerar` (ensaio) → `strings gerar --gravar` →
-  fonte do procedimento → `procedimentos gerar` (ensaio, revisado) → `procedimentos gerar
-  --gravar` → `documentos conferir`. STR editada à mão, ou defasada do quadro, reprova em
-  `documentos conferir`.
+  `geracao-das-strings` —, menos os subsumidos. É a **STR visual**, leitura básica do CT, e
+  não a string executável. Depois dela, o engine deriva o singular e as variantes de padrão
+  e o adaptador da base escolhe as classes de `[cobertura] derivacoes` e aplica as
+  capacidades de `[adaptador]`; a STR por base é o que vai ao procedimento. Altera-se o
+  quadro, e a ordem é quadro → `strings gerar` (ensaio) → `strings gerar --gravar` → fonte do
+  procedimento → `procedimentos gerar` (ensaio, revisado) → `procedimentos gerar --gravar` →
+  `documentos conferir`. STR editada à mão, ou defasada do quadro, reprova em
+  `documentos conferir`; variante de classe não declarada também.
 - O **procedimento de busca** de cada base é saída de geração: altera-se a fonte da base
   (`docs/procedimentos/<sigla>.toml`), o arquivo de exceções ou o de sementes, e regenera-se.
   Procedimento editado à mão, ou defasado da fonte, reprova em `documentos conferir`. O

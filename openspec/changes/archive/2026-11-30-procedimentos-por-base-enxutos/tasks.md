@@ -9,6 +9,7 @@
 - [x] 2.1 Declarar `[prosa]` e os seus campos na gramática, no lugar dos fragmentos, e fazer o leitor ler a fonte de `docs/procedimentos/<sigla>.toml`; verificar com `documentos gramatica` que o grupo da fonte traz `[prosa]`
 - [x] 2.2 Aplicar aos campos de `[prosa]` as regras dos fragmentos (nome fixo, `como_executar` obrigatório, título proibido, `####` só em `variantes`, `- Execução:` proibida, `PENDENTE` por linha), com mensagem que nomeia o campo e a linha; verificar com o autoteste da fonte, cada caso falhando com a validação desligada (demonstrar a falha)
 - [x] 2.3 Reprovar a pasta com o nome da sigla ao lado do arquivo; incluir o caso no autoteste e demonstrar que falha com a conferência desligada
+  - Prova da falha com a validação desligada, levada ao autoteste em 2026-11-30 (verificação da change): as validações escritas no corpo de `le_fonte` e de `inicia` passaram a funções próprias (`_citacao_na_medicao`, `_motivo_do_nao_verificado`, `_elementos_da_sondagem`, `_leitura_inconclusiva`, `_categorias_minimas`, `_clausula_do_filtro`, `_conector_na_borda`, `_marcador_do_doi`, `_base_no_protocolo`, `_fonte_inexistente`), sem mudar regra nem mensagem; cada caso do bloco da fonte, de `[prosa]`, da pasta antiga e das recusas de `iniciar` traz a contraprova "com `<validação>` desligada, o caso falharia". A recusa desligada de `iniciar` roda com a gravação interceptada: nada se grava.
 - [x] 2.4 Fazer `procedimentos iniciar` criar o arquivo único com `[prosa] como_executar = "PENDENTE"` e recusar arquivo existente; verificar com o autoteste de início da fonte
 
 ## 3. Procedimento gerado enxuto
@@ -34,6 +35,8 @@
 - [x] 5.1 Rodar `projeto autoteste`, `documentos conferir`, `dados conferir` e `catalogo gerar` e registrar os códigos de saída neste item
   - 2026-11-29: `projeto autoteste` 1 (REPROVADO: 3 de 971 casos, todos do limiar de aderência no protocolo — "limiar de aderência ilegível", "limiar ausente do protocolo vale pelo padrão", frase-padrão "recuperação inferior a N%" —, depois da alteração de `docs/protocolo_geral.md` feita fora desta change durante a implementação; nenhum caso da fonte, da geração ou das sondagens falha); `documentos conferir` 0; `dados conferir` 0; `catalogo gerar` 0. Item aberto até o autoteste sair com 0.
   - 2026-11-29, depois de restaurado no protocolo o marcador "Regra de ajuste:" (decisão do pesquisador): `projeto autoteste` 0 (988 casos, todos com o resultado esperado); `documentos conferir` 0; `dados conferir` 0; `catalogo gerar` 0.
+  - 2026-11-30, depois das contraprovas da 2.3: `projeto autoteste` 0 (1055 casos, todos com o resultado esperado); `documentos conferir` 0; `dados conferir` 0; `catalogo gerar` 0.
+  - 2026-11-30, achados da verificação: deltas MODIFIED de "Procedimento inteiro é saída de geração" (`geracao-dos-procedimentos`) e de "Bases lidas da tabela do protocolo" (`leitura-do-protocolo`, delta novo), que ainda descreviam pasta e fragmentos; o roteiro deixa de escrever "**Elementos verificados:** ." para sondagem sem elemento, com caso no autoteste que falha com a correção desfeita; Scopus e WoS regenerados, diferindo só nessa linha. `projeto autoteste` 0 (1056 casos); `documentos conferir` 0; `dados conferir` 0; `catalogo gerar` 0.
 
 ## Workflow follow-up
 

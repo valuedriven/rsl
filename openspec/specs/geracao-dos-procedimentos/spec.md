@@ -14,9 +14,9 @@ inteiramente produzido por `procedimentos gerar`. Nenhuma parte dele é autoral,
 correção se faz na fonte, no protocolo ou no arquivo de sementes.
 
 #### Scenario: Prosa vem da fonte
-- **WHEN** o pesquisador reescreve `como_executar.md` da WoS e executa `procedimentos gerar
-  wos --gravar`
-- **THEN** a subseção "Como executar" do procedimento da WoS passa a ser o fragmento
+- **WHEN** o pesquisador reescreve `[prosa] como_executar` de `docs/procedimentos/wos.toml` e
+  executa `procedimentos gerar wos --gravar`
+- **THEN** a subseção "Como executar" do procedimento da WoS passa a ser o campo
   reescrito, e nada mais muda
 
 ### Requirement: Origem de cada parte do procedimento
@@ -32,17 +32,17 @@ correspondência.
   | Parte | Origem |
   | --- | --- |
   | título | nome da base na tabela de bases do protocolo |
-  | §1 tabela, roteiro de sondagens, notas | `[[sintaxe]]`, `[[sondagens]]`, `notas_sintaxe.md` |
-  | §1 resultado registrado de cada sondagem | `[dados] sondagens`, com a leitura lida da fonte |
+  | §1 tabela, roteiro de sondagens, notas | `[[sintaxe]]`, `[[sondagens]]`, `[prosa] notas_sintaxe` |
+  | §1 sondagens registradas | `[dados] sondagens`, com a leitura e a conclusão lidas da fonte |
   | §2 | `[[criterios]]`, com os IDs conferidos contra o protocolo |
   | §3 mapa, declaração, redução | facetas do protocolo, `[cobertura]`, `[[reducao]]` |
   | §3 blocos de string | STR do protocolo, `[cobertura]`, `[composicao]`, `[[subconjuntos]]`, `[[radical]]` e flexão |
   | §4 composição e tabela de execução | composição e papéis do protocolo; `[execucao]` |
-  | §4 linhas fixas | texto fixo da gramática, condicionado ao estatuto das expressões; `notas_execucao.md` |
-  | §4 montagem, curadas, proximidade | `[[regras_de_montagem]]`, `[[curadas]]`, `estrategia_de_proximidade.md` |
+  | §4 linhas fixas | texto fixo da gramática, condicionado ao estatuto das expressões; `[prosa] notas_execucao` |
+  | §4 montagem, curadas, proximidade | `[[regras_de_montagem]]`, `[[curadas]]`, `[prosa] estrategia_de_proximidade` |
   | §4 expressões e blocos | composição do protocolo, blocos de string, `[composicao]`, cláusulas de `[[criterios]]`, partição |
-  | §4 como executar, variantes | `como_executar.md`, `variantes.md` |
-  | §5 | sementes cuja lista `bases` contém a sigla, observação de `[[sementes]]` da fonte, texto fixo, `notas_sementes.md` |
+  | §4 como executar, variantes | `[prosa] como_executar`, `[prosa] variantes` |
+  | §5 | sementes cuja lista `bases` contém a sigla, observação de `[[sementes]]` da fonte, texto fixo, `[prosa] notas_sementes` |
   | §6 | `ressalvas` |
 
 #### Scenario: Semente com DOI no arquivo de sementes
@@ -52,7 +52,7 @@ correspondência.
 #### Scenario: Resultado registrado sem o registro das execuções
 - **WHEN** a SD1 da Scopus tem resultado em `data/sondagens.json` e `data/consulta_bases.json`
   não existe
-- **THEN** o roteiro da Scopus traz a citação e a data do resultado: o gerador não lê o
+- **THEN** a tabela das sondagens registradas da Scopus traz a citação e a data do resultado: o gerador não lê o
   registro das execuções
 
 ### Requirement: Esqueleto único
@@ -63,12 +63,12 @@ Todo procedimento gerado SHALL ter o mesmo esqueleto, declarado na gramática:
 - o formato do título de cada expressão, `### EBn (<função>)`;
 - a linha `- Execução: <forma>`.
 
-A subseção opcional SHALL aparecer só quando há dado ou fragmento que a alimente. Número
+A subseção opcional SHALL aparecer só quando há dado ou campo de `[prosa]` que a alimente. Número
 calculado (de consultas, de termos, de partes) MUST NOT aparecer em prosa. O rótulo "parte k
 de n" das partições é a única exceção.
 
 #### Scenario: Subseção sem fonte
-- **WHEN** a fonte da Scopus não tem `estrategia_de_proximidade.md`
+- **WHEN** a fonte da Scopus não tem `[prosa] estrategia_de_proximidade`
 - **THEN** o procedimento da Scopus não tem a subseção "Estratégia de proximidade"
 
 #### Scenario: Linha condicionada ao estatuto
@@ -77,17 +77,28 @@ de n" das partições é a única exceção.
   sensibilidade, porque a sonda se executa
 
 ### Requirement: Composição dos blocos a partir da STR
-O bloco de string de cada faceta SHALL conter os termos da STR nos idiomas que
-`[cobertura]` declara, menos a redução, sem filtro por linha do controle terminológico.
-Somam-se a eles as formas de número da flexão (`flexao-dos-termos`), na ordem da STR, cada
-uma logo depois do seu termo. Termo repetido entra uma vez. O campo, a forma do campo e as
-aspas SHALL ser os de `[composicao]`.
+O bloco de string de cada faceta SHALL conter os termos da string genérica produzida pelo
+engine a partir da STR visual, nos idiomas que `[cobertura]` declara, menos a redução, depois
+da seleção das classes de derivação do adaptador, sem filtro por linha do controle
+terminológico. Somam-se a eles as formas de número da flexão (`flexao-dos-termos`), na ordem
+da string genérica, cada uma logo depois do seu termo. Termo repetido entra uma vez. O campo,
+a forma do campo e as aspas SHALL ser os de `[composicao]`.
 
 #### Scenario: Termo novo na STR
-- **WHEN** a STR2 ganha `plataforma educacional`, sem exceção, e a fonte da Scopus declara
-  FCT2 em pt com plural explícito
+- **WHEN** a string genérica de FCT2 ganha `plataforma educacional`, sem exceção, e a fonte
+  da Scopus declara FCT2 em pt com plural explícito
 - **THEN** o ensaio de `procedimentos gerar scopus` lista, em STR2 e em cada expressão com
   FCT2, `"plataforma educacional"` e `"plataformas educacionais"` a acrescentar
+
+#### Scenario: Variante de padrão
+- **WHEN** a string genérica de FCT3 traz `prática educacional` e a base declara a classe
+  `padrao`
+- **THEN** o bloco de STR3 traz também `prática de ensino`, no mesmo idioma do termo, com a
+  origem da variante
+
+#### Scenario: Classe não declarada
+- **WHEN** a base não declara a classe `padrao`
+- **THEN** o bloco de STR3 não traz as variantes de padrão
 
 #### Scenario: Termo reduzido
 - **WHEN** a fonte da ERIC declara `massive open online course` em `[[reducao]]` de FCT2
@@ -217,3 +228,21 @@ Cada caso MUST falhar com a conferência ou a recusa correspondente desligada.
 #### Scenario: Conferência de igualdade desligada
 - **WHEN** a comparação entre o arquivo e a geração é desligada
 - **THEN** o caso do procedimento editado à mão falha
+
+### Requirement: Ensaio mostra variante do engine e forma do adaptador
+O ensaio de `procedimentos gerar` SHALL listar, por base, faceta e idioma, cada variante de
+padrão ou singularização acrescentada pelo engine e cada forma de número ou truncamento
+acrescentada pelo adaptador, com a origem. Variante não listada MUST NOT entrar no
+procedimento.
+
+#### Scenario: Variante listada
+- **WHEN** o engine gera `prática de ensino` para `prática educacional`
+- **THEN** o ensaio lista a variante e a origem `padrão N+PREP+N`
+
+#### Scenario: Forma de número listada
+- **WHEN** o adaptador acrescenta `práticas educacionais` por plural explícito
+- **THEN** o ensaio lista a forma e a origem `regra` ou `exceção`
+
+#### Scenario: Sem diferença
+- **WHEN** o procedimento gravado é igual ao gerado
+- **THEN** o ensaio diz que não há diferença, e nada é gravado

@@ -55,7 +55,8 @@ def base_derivada(ctx, d, sigla, flexao=True, composicao=None):
     cob = dado["cobertura"]
     declaracao = {"idiomas": cob["idiomas"],
                   "derivacoes": cob.get("derivacoes") or [], "plural": fonte["plural"],
-                  "teto": fonte["teto"], "exclusoes": dado.get("reducao", [])}
+                  "teto": fonte["teto"], "exclusoes": dado.get("reducao", []),
+                  "adaptador": dado.get("adaptador") or {}}
     criterios = sorted({i for c in dado["criterios"] for i in c["ids"]},
                        key=lambda x: int(x[len(G.I_CE.prefixo):]))
     return {

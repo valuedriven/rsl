@@ -14,6 +14,12 @@ vocabulário canônico em conteúdo: uma acrescenta flexão morfológica, outra 
 outra deixa termos fora da string, declarados um a um, e executa por consultas curadas. Tratá-las como cópias produziria a
 sintaxe de uma com o vocabulário suposto de outra.
 
+A cadeia é **CT → STR visual → engine → adaptador → STR por base → procedimento**. O CT é a
+fonte; a STR visual é a leitura básica do quadro, conferida por `strings gerar`; o engine
+deriva singular e variantes de padrão sem conhecer base; o adaptador escolhe as classes de
+derivação e aplica as capacidades declaradas em `[adaptador]`; a STR por base é o que entra
+no procedimento. O engine e a STR visual não contêm campo, filtro nem sigla de base.
+
 > **Duas fontes, com papéis distintos.** O **vocabulário** é do protocolo; a **forma** é da
 > fonte do procedimento da base. Mudar uma sem revisitar a outra é defeito que só aparece
 > depois de a busca já ter sido executada.
@@ -25,7 +31,8 @@ O procedimento de busca (`docs/procedimentos_busca_<sigla>.md`) é **saída de g
 procedimento_fonte` aponta, um por base, de esquema fechado:
 
 - as tabelas da sintaxe e do roteiro de sondagens, critérios, declaração de cobertura,
-  composição, execução, regras de montagem, sementes e ressalvas;
+  **capacidades do adaptador** (`[adaptador]`), composição, execução, regras de montagem,
+  sementes e ressalvas;
 - a tabela `[prosa]`, com o texto em markdown de nome fixo (`como_executar`, obrigatório;
   `variantes`, `estrategia_de_proximidade`, `notas_sintaxe`, `notas_execucao`,
   `notas_sementes`), cada campo em string literal de várias linhas (`'''`), que entra em
@@ -33,8 +40,11 @@ procedimento_fonte` aponta, um por base, de esquema fechado:
 
 O esquema, os domínios, os campos admitidos de `[prosa]` e o que reprova cada um estão em
 `python3 -m rsl documentos gramatica`; não se repetem aqui. Os blocos de termos (strings e expressões)
-**não se escrevem**: o gerador os compõe da STR do protocolo, com a flexão de número
-(`declarar-flexao-por-base`) e a forma declarada na fonte.
+**não se escrevem**: o adaptador os compõe da string genérica do engine, com a flexão de número
+(`declarar-flexao-por-base`) e a forma declarada na fonte. Cada capacidade de `[adaptador]`
+declara `estado` (`medido`, `nao_verificado` ou `inexistente`) e a evidência (`elemento` de
+`[[sintaxe]]` ou `citacao`); `medido` sem evidência reprova a base, e capacidade não declarada
+não se aplica.
 
 A ordem é sempre: quadro terminológico → `strings gerar` → fonte → `procedimentos gerar`
 (ensaio, revisado) → `procedimentos gerar --gravar` → `documentos conferir`. O procedimento
@@ -141,6 +151,10 @@ escrita para uma base só.
 - `plural` diz quem alcança o plural, com valor único ou por idioma: `declarar-flexao-por-base`.
 - `teto` é o comprimento máximo de cada consulta: `elaborar-expressoes-de-busca`, Parte 2.
 - `morfologia` reconhece flexão de número e gênero, não lematização.
+- `singular` inclui a forma singular que o engine deriva mecanicamente; `padrao` inclui as
+  variantes de locução (`N+ADJ`, `N+PREP+N`, `ADJ+N`) marcadas pelo engine. São classes
+  opt-in: a base que não as declara não as recebe. O pesquisador não as escreve nem as
+  aprova termo a termo; revisa a saída do ensaio.
 - `radical` declara que um termo da string alcança os termos do protocolo que o **contêm**
   por inteiro e na mesma ordem: `ontology` alcança `domain ontology`, mas
   `"ontology engineering"` não alcança `ontological engineering`. É regra declarada, não
@@ -149,6 +163,12 @@ escrita para uma base só.
 - **Toda linha da redução tem motivo verdadeiro e curto** — "redução desta base" basta;
   motivo que ainda não é decisão se escreve com a palavra "pendente", que o relato de
   pendências lê. O argumento da redução vai ao histórico.
+
+**Capacidades do adaptador.** `[adaptador]` declara o que a base usa, com estado e evidência:
+`campo`, `frase`, `truncamento`, `numero`, `vocabulario_controlado`, `filtros`, `execucao`,
+`particao` e `stemming`. Capacidade não declarada não se aplica; `medido` sem `elemento` nem
+`citacao` reprova. Na ERIC, `vocabulario_controlado` e `stemming` ficam `nao_verificado` até a
+medição de SD11/SD10 e a decisão do ReT, e todos os termos continuam livres.
 
 **Composição.** `[composicao]` declara as aspas (em todo termo ou só na locução), a
 proximidade entre as âncoras e se a disjunção de grupos vai na mesma consulta ou em

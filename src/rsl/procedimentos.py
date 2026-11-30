@@ -21,23 +21,31 @@ from .config import RAIZ, relativo
 from .erros import DadosInvalidos, ProtocoloInvalido, Reprovado, Uso
 from .flexao import Indecidivel, formas, formas_de_numero, le_excecoes
 from .fonte import le_fonte, ordem_das_sondagens
-from .geracao import grava_atomico
+from .geracao import (grava_atomico, idiomas_do_termo, string_generica)
 from .leitura import LINHAS, autoria_exibida
 from .saida import Saida, mais_grave
 
 
 # --------------------------------------------------------------------- vocabulário
-def idiomas_do_termo(d, fid):
-    """{termo: [idiomas]} do quadro da faceta: o idioma de cada termo da STR."""
-    f = next(x for x in d["tabelas"] if x["id"] == fid)
-    saida = {}
-    for i in d["idiomas"]:
-        for c in LINHAS:
-            for t in f["linhas"][i][c]:
-                saida.setdefault(t, [])
-                if i not in saida[t]:
-                    saida[t].append(i)
-    return saida
+def _capacidade(fonte, nome):
+    """A capacidade declarada no `[adaptador]`, ou None."""
+    return (fonte.get("dado", {}).get("adaptador") or {}).get(nome)
+
+
+def _capacidade_ativa(fonte, nome):
+    item = _capacidade(fonte, nome)
+    return bool(item) and item["estado"] == G.ESTADO_MEDIDO
+
+
+def _exige_capacidade(fonte, nome, uso):
+    """Reprova o uso de uma capacidade não declarada ou não ativa."""
+    if _capacidade_ativa(fonte, nome):
+        return
+    estado = (_capacidade(fonte, nome) or {}).get("estado", "não declarada")
+    raise ProtocoloInvalido(
+        G.T_ADAPTADOR_CAPACIDADES.get(nome, G.T_ADAPTADOR),
+        f"{uso} exige a capacidade {nome!r} ativa no `[adaptador]` (estado atual: "
+        f"{estado})", fonte["doc"])
 
 
 def vigentes(fonte, d, fid):
@@ -105,9 +113,13 @@ class Composicao:
         self.d, self.fonte = d, fonte
         self.excecoes = le_excecoes(ctx)
         self.aspas = fonte["dado"]["composicao"]["aspas"]
+        self.adaptador = fonte["dado"].get("adaptador") or {}
+        self.classes = set(fonte["dado"]["cobertura"].get("derivacoes") or [])
+        self.derivacoes = []
         self.flexoes, self.indecidiveis, self.problemas = [], [], []
         self.faceta_de = {s["id"]: fid for fid, s in d["strings"].items()}
         self.strings = {}          # fid → {"id", "termos", "campo", "forma"}
+        self._verifica_capacidades()
         radical = {r["faceta"]: r for r in fonte["dado"].get("radical", [])}
         for fid in d["strings"]:
             comp = fonte["composicao"][fid]
@@ -119,16 +131,16 @@ class Composicao:
                                      else comp["forma"], "radical": True,
                                      "rotulo": r["rotulo"]}
                 continue
-            termos, flex, indec = flexiona(fonte, d, fid, vigentes(fonte, d, fid),
-                                           self.excecoes, flexao)
+            termos, flex, indec = self._termos_da_faceta(fid, flexao)
             self.flexoes += [(fid,) + x for x in flex]
             self.indecidiveis += indec
             self.strings[fid] = {"id": d["strings"][fid]["id"], "termos": termos,
                                  "campo": comp["campo"], "forma": comp["forma"]}
         self.subconjuntos = {}
         for s in fonte["dado"].get("subconjuntos", []):
-            termos, flex, indec = flexiona(fonte, d, s["faceta"], s["termos"],
-                                           self.excecoes, flexao)
+            termos, flex, indec = flexiona(
+                fonte, d, s["faceta"], s["termos"], self.excecoes,
+                flexao and G.DERIVACAO_MORFOLOGIA in self.classes)
             self.flexoes += [(s["faceta"],) + x for x in flex]
             self.indecidiveis += indec
             forma = fonte["composicao"][s["faceta"]]["forma"]
@@ -137,12 +149,73 @@ class Composicao:
                                           "forma": forma, "rotulo": s["rotulo"]}
         self.clausulas = [c["clausula"] for c in fonte["dado"]["criterios"]
                           if c["destino"] == G.DESTINO_CONSULTA]
+        if self.clausulas:
+            _exige_capacidade(fonte, "filtros", "a cláusula de filtro")
         self.expressoes = {e["id"]: self._expressao(e["id"])
                            for e in fonte["dado"]["execucao"]["expressoes"]}
         # Consultas de sondagem resolvidas: toda geração e todo registro passam por aqui, e
         # a referência inválida reprova antes de chegar ao roteiro.
         self.sondagens = {sd: [self.resolve(sd, k, c) for k, c in enumerate(s["consultas"], 1)]
                           for sd, s in fonte["sondagens"].items()}
+
+    def _termos_da_faceta(self, fid, flexao):
+        """Termos da base: original da STR visual e as classes de derivação declaradas.
+
+        A variante do engine só entra se a classe estiver em `[cobertura] derivacoes`; a
+        forma original entra sempre, tenha ou não padrão reconhecido. A flexão de número é
+        do adaptador (classe `morfologia`) e vem logo depois de cada termo.
+        """
+        vigentes_ = vigentes(self.fonte, self.d, fid)
+        permitidos = set(vigentes_)
+        idiomas_faceta = self.fonte["dado"]["cobertura"]["idiomas"].get(fid, [])
+        originais_str = set(self.d["strings"][fid]["literais"])
+        reduzidos = {r["termo"] for r in self.fonte["dado"].get("reducao", [])
+                     if r["faceta"] == fid}
+        termos = []
+        for e in string_generica(self.d, fid):
+            # A redução vale para o termo de origem e para a própria variante: a forma
+            # derivada de um termo reduzido, ou ela mesma reduzida, não entra na base.
+            if e["origem_termo"] not in permitidos or e["termo"] in reduzidos:
+                continue
+            if e["classe"] != "original":
+                if e["classe"] not in self.classes:
+                    continue
+                if e["idioma"] is not None and e["idioma"] not in idiomas_faceta:
+                    continue
+            if e["termo"] not in termos:
+                termos.append(e["termo"])
+            if e["classe"] != "original" and e["termo"] not in originais_str:
+                self.derivacoes.append((fid, e["termo"], e["classe"], e["origem"],
+                                        e["estado"]))
+        if G.DERIVACAO_MORFOLOGIA not in self.classes:
+            return termos, [], []
+        return flexiona(self.fonte, self.d, fid, termos, self.excecoes, flexao)
+
+    def _verifica_capacidades(self):
+        """Aplica só o que a fonte declara; capacidade ativa é a de estado `medido`."""
+        dado = self.fonte["dado"]
+        campos = [c["campo"] for c in self.fonte["composicao"].values() if c["campo"]]
+        campos += [q["campo"] for q in dado.get("consultas_de_campo", []) if q["campo"]]
+        campos += [s["campo"] for s in dado.get("subconjuntos", []) if s["campo"]]
+        campos += [r["campo"] for r in dado.get("radical", []) if r["campo"]]
+        if campos:
+            _exige_capacidade(self.fonte, "campo", "o campo da composição")
+        termos = [t for s in self.d["strings"].values() for t in s["literais"]]
+        termos += [t for s in dado.get("subconjuntos", []) for t in s["termos"]]
+        termos += [t for r in dado.get("radical", []) for t in r["termos"]]
+        if self.aspas == G.ASPAS_TODO_TERMO or any(re.search(r"[\s-]", t) for t in termos):
+            _exige_capacidade(self.fonte, "frase", "as aspas da composição")
+        if any("*" in t for t in termos) or any("*" in c["consulta"]
+                                                for c in dado.get("curadas", [])):
+            _exige_capacidade(self.fonte, "truncamento", "o truncamento da composição")
+        if any(v == G.PLURAL_EXPLICITO for v in self.fonte["plural"].values()):
+            _exige_capacidade(self.fonte, "numero", "o plural explícito da cobertura")
+        if any("descriptor" in c["campo"].lower() for c in self.fonte["composicao"].values()):
+            _exige_capacidade(self.fonte, "vocabulario_controlado", "o campo de descritor")
+        if dado["execucao"]["expressoes"]:
+            _exige_capacidade(self.fonte, "execucao", "a execução das expressões")
+        if dado["execucao"]["forma"] == "particionada":
+            _exige_capacidade(self.fonte, "particao", "a execução particionada")
 
     # ---- estatuto e rótulos
     def estatuto(self, ident):
@@ -271,6 +344,7 @@ class Composicao:
         inteira = consulta(f"{n}{letra}", rotulo, outros)
         if teto is None or len(inteira["texto"]) <= teto:
             return [inteira]
+        _exige_capacidade(self.fonte, "particao", "a consulta acima do teto")
         if self.fonte["dado"]["execucao"]["forma"] == "unica":
             raise Reprovado(f"{self.fonte['sigla']}: {ident} — consulta "
                             f"{inteira['id'] or ident} com {len(inteira['texto'])} caracteres, "
@@ -518,8 +592,9 @@ def roteiro_da_sondagem(fonte, comp, sd, resultados=None, com_resultado=False):
     s = fonte["sondagens"][sd]
     situacao = _situacoes(fonte)
     L = [f"#### {sd} — {s['objetivo']}", ""]
-    L.append("**Elementos verificados:** " + "; ".join(
-        f"{e} ({G.SITUACAO_TEXTO[situacao[e]].strip('*')})" for e in s["elementos"]) + ".")
+    if s["elementos"]:
+        L.append("**Elementos verificados:** " + "; ".join(
+            f"{e} ({G.SITUACAO_TEXTO[situacao[e]].strip('*')})" for e in s["elementos"]) + ".")
     if s.get("depende_de"):
         L.append("**Depende de:** " + ", ".join(
             f"{x} (registrada)" if _resultado(resultados, fonte["bd"], x) else x
@@ -613,11 +688,15 @@ def texto_procedimento(ctx, d, fonte, comp, resultados=None):
     plural = cob["plural"] if isinstance(cob["plural"], str) else \
         "; ".join(f"{i}: {v}" for i, v in cob["plural"].items())
     derivacoes = cob.get("derivacoes") or []
+    capacidades = dado.get("adaptador") or {}
     L += _tabela(("Parâmetro", "Valor"), [
         ("idiomas", "; ".join(f"{fid}: {', '.join(v)}" for fid, v in cob["idiomas"].items())),
         ("plural", plural),
         ("teto de caracteres", str(cob["teto"])),
-        ("derivações", " e ".join(derivacoes) if derivacoes else "nenhuma")]) + [""]
+        ("derivações", " e ".join(derivacoes) if derivacoes else "nenhuma"),
+        ("capacidades do adaptador", "; ".join(
+            f"{cap}: {item['estado']}" for cap, item in capacidades.items())
+         if capacidades else "nenhuma declarada")]) + [""]
     if dado.get("reducao"):
         L += [T["s3_reducao"], ""]
         L += _tabela(("Faceta", "Termo fora da string", "Motivo"),
@@ -821,6 +900,17 @@ def _ensaio_flexoes(comp):
     return linhas
 
 
+def _ensaio_derivacoes(comp):
+    """Variantes do engine que entraram na string da base, com a classe e a origem."""
+    linhas = []
+    por = {}
+    for fid, termo, classe, origem, estado in comp.derivacoes:
+        por.setdefault(fid, []).append(f"{termo} ({classe}: {origem}; {estado})")
+    for fid, vs in sorted(por.items()):
+        linhas.append(f"  variantes do engine em {fid}: {', '.join(vs)}")
+    return linhas
+
+
 def releitura(ctx):
     """Contexto que relê do disco o que não é cópia em memória (o autoteste injeta a
     mudança da fonte entre a leitura e a gravação por aqui)."""
@@ -844,6 +934,8 @@ def gera(ctx, siglas=None, gravar=False, saida=print):
             saida("  Nada foi gravado para esta base.")
             codigo = mais_grave(codigo, e.codigo)
             continue
+        for linha in _ensaio_derivacoes(comp):
+            saida(linha)
         for linha in _ensaio_flexoes(comp):
             saida(linha)
         caminho = RAIZ / b["procedimento"]
@@ -931,15 +1023,25 @@ def texto_inicio(d, sigla):
                                   sementes=sementes)
 
 
-def inicia(ctx, sigla, saida=print):
-    d = ctx.protocolo()
+def _base_no_protocolo(d, sigla):
+    """Base nova é decisão de escopo: `iniciar` só aceita sigla da tabela de bases."""
     todas = [b["sigla"] for b in d["bases"]]
     if sigla not in todas:
         raise Uso(f"base {sigla!r} não consta da tabela de bases do protocolo ({todas}): base "
                   f"nova é decisão de escopo e precisa primeiro ser registrada no protocolo")
-    arquivo = RAIZ / ctx.config.fonte(sigla)
+
+
+def _fonte_inexistente(ctx, sigla, arquivo):
+    """`iniciar` não sobrescreve a fonte que já existe."""
     if arquivo.exists():
         raise Uso(f"a fonte {ctx.config.fonte(sigla)} já existe; nada foi gravado")
+
+
+def inicia(ctx, sigla, saida=print):
+    d = ctx.protocolo()
+    _base_no_protocolo(d, sigla)
+    arquivo = RAIZ / ctx.config.fonte(sigla)
+    _fonte_inexistente(ctx, sigla, arquivo)
     os.makedirs(arquivo.parent, exist_ok=True)
     grava_atomico(arquivo, texto_inicio(d, sigla))
     saida(f"Criada a fonte {ctx.config.fonte(sigla)}, com `[{G.T_PROSA.chave}] "

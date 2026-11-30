@@ -8,13 +8,15 @@ termo do núcleo", "um subsumido do quadro" —, e a gravação só acontece em 
 temporário, nunca no protocolo configurado.
 """
 
+import copy
 import os
 import re
 import tempfile
 
 from .. import geracao
 from .. import gramatica as G
-from ..geracao import esperada, gera, subsume
+from ..geracao import (analisa_termo, composicao_generica, esperada, gera, string_generica,
+                       subsume, tem_marca_de_base)
 from ..leitura import LINHAS, instrumentos_do_termo
 from ..saida import Saida
 from ..termos.registro import escreve_decisoes
@@ -187,6 +189,64 @@ def casos(ctx, g):
             termos == ["livre do autoteste", "descritor do autoteste",
                        "relacionado do autoteste"],
             f"STR esperada {termos}")
+
+
+def _prova_derivacao(analisa):
+    """A prova de que `N+ADJ` deriva a variante marcada, sem substituir a original."""
+    info = analisa("prática educacional", "pt")
+    return (info["termo"] == "prática educacional"
+            and any(v["classe"] == G.DERIVACAO_PADRAO and v["termo"] == "prática de ensino"
+                    for v in info["variantes"]))
+
+
+def _prova_separacao(texto, siglas=()):
+    """A prova de que a saída do engine não carrega sintaxe nem sigla de base."""
+    return tem_marca_de_base(texto, siglas) is None
+
+
+def engine(ctx, g):
+    """Engine: padrão reconhecido, indecidível preservado e ausência de valor de base."""
+    d = ctx.protocolo()
+    for termo, idioma, padrao, variante in (
+            ("prática educacional", "pt", "N+ADJ", "prática de ensino"),
+            ("educational practice", "en", "ADJ+N", "practice of education")):
+        info = analisa_termo(termo, idioma)
+        g.testa(f"engine deriva {termo!r} ({padrao}) sem apagar a original",
+                info["padrao"] == padrao and info["estado"] == "derivado"
+                and info["termo"] == termo
+                and any(v["classe"] == G.DERIVACAO_PADRAO and v["termo"] == variante
+                        for v in info["variantes"]), f"{info}")
+    info = analisa_termo("ensino-aprendizagem", "pt")
+    g.testa("engine mantém o composto e o registra como indeterminado",
+            info["termo"] == "ensino-aprendizagem" and info["estado"] == "indeterminado"
+            and not info["variantes"], f"{info}")
+    g.testa("com a derivação de padrão desligada, a prova de N+ADJ falha",
+            not _prova_derivacao(lambda t, i: analisa_termo(t, i, padrao=False)),
+            "a prova continuou verdadeira sem a derivação")
+    comp = composicao_generica(d)
+    siglas = tuple(b["sigla"] for b in d["bases"])
+    g.testa("composição genérica não contém sintaxe nem sigla de base",
+            all(_prova_separacao(t, siglas) for t in comp.values()),
+            f"{comp.get(d['executada'], '')[:120]}")
+    g.testa("com uma sintaxe de base injetada, a prova de separação falha",
+            not _prova_separacao("TS=(ontology) AND TITLE-ABS-KEY(education)", siglas),
+            "a prova aceitou marca de sintaxe")
+    sigla = next(b["sigla"] for b in d["bases"])
+    g.testa("com uma sigla de base injetada, a prova de separação falha",
+            not _prova_separacao(f"(ontology) AND {sigla}", siglas),
+            "a prova aceitou sigla de base")
+    a = string_generica(d, next(iter(d["strings"])))
+    b = string_generica(d, next(iter(d["strings"])))
+    g.testa("string genérica é determinística", a == b,
+            f"{len(a)} entradas na primeira, {len(b)} na segunda")
+    antes = copy.deepcopy(d)
+    fid0 = next(iter(d["strings"]))
+    entradas = string_generica(d, fid0)
+    originais = set(d["strings"][fid0]["literais"])
+    g.testa("engine não altera o CT nem a STR visual e preserva a forma original",
+            d == antes and all(any(x["termo"] == t and x["classe"] == "original"
+                                   for x in entradas) for t in originais),
+            f"{len(entradas)} entradas")
 
 
 PARES_SUBSUNCAO = (

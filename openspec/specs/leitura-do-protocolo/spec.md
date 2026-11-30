@@ -309,8 +309,8 @@ reprovar `documentos conferir` só naquela base, com `procedimentos gerar <sigla
 como correção, e MUST NOT impedir a leitura da fonte.
 
 #### Scenario: Procedimento de busca da sigla não existe
-- **WHEN** o padrão é `docs/procedimentos/{sigla}` e não existe
-  `docs/procedimentos/eric/procedimento.toml`
+- **WHEN** o padrão é `docs/procedimentos/{sigla}.toml` e não existe
+  `docs/procedimentos/eric.toml`
 - **THEN** a leitura reprova, nomeando BD3, a sigla `eric` e o caminho procurado
 
 #### Scenario: Procedimento ainda não gerado

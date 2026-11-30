@@ -739,8 +739,40 @@ TETO_NENHUM = "nenhum"
 D_TETO_F = CampoFonte(T_COBERTURA, "teto", "inteiro ou texto", dominio=(TETO_NENHUM,),
                       descricao="inteiro positivo de caracteres ou `nenhum`")
 DERIVACAO_MORFOLOGIA, DERIVACAO_RADICAL = "morfologia", "radical"
-D_DERIVACOES_F = CampoFonte(T_COBERTURA, "derivacoes", "lista de textos", OPCIONAL,
-                            dominio=(DERIVACAO_MORFOLOGIA, DERIVACAO_RADICAL))
+DERIVACAO_SINGULAR, DERIVACAO_PADRAO = "singular", "padrao"
+D_DERIVACOES_F = CampoFonte(
+    T_COBERTURA, "derivacoes", "lista de textos", OPCIONAL,
+    dominio=(DERIVACAO_MORFOLOGIA, DERIVACAO_RADICAL, DERIVACAO_SINGULAR,
+             DERIVACAO_PADRAO),
+    descricao="classes que o adaptador usa; classe fora do domínio reprova")
+
+# --------------------------------------------------------------- adaptador da base
+# A fonte declara, em `[adaptador]`, as capacidades que a base usa. Cada capacidade é uma
+# tabela com estado e evidência; a evidência é a referência ao elemento de `[[sintaxe]]` (ou
+# de `[[regras_de_montagem]]`) ou à citação `BDn/<id>`, e não repete o texto da sintaxe.
+T_ADAPTADOR = TabelaFonte(
+    "fonte.adaptador", F, "adaptador",
+    descricao="capacidades que o adaptador aplica; capacidade ativa sem evidência reprova")
+CAPACIDADES = ("campo", "frase", "truncamento", "numero", "vocabulario_controlado",
+               "filtros", "execucao", "particao", "stemming")
+ESTADOS_ADAPTADOR = ("medido", "nao_verificado", "inexistente")
+ESTADO_MEDIDO, ESTADO_NAO_VERIFICADO, ESTADO_INEXISTENTE = ESTADOS_ADAPTADOR
+T_ADAPTADOR_CAPACIDADES = {}
+for _cap in CAPACIDADES:
+    _t = TabelaFonte(
+        f"fonte.adaptador.{_cap}", F, f"adaptador.{_cap}", pai=T_ADAPTADOR,
+        exigencia=OPCIONAL,
+        descricao=f"capacidade `{_cap}`; `medido` exige elemento ou citação")
+    CampoFonte(_t, "estado", "texto", dominio=ESTADOS_ADAPTADOR,
+               descricao="medido, nao_verificado ou inexistente")
+    CampoFonte(_t, "elemento", "texto", OPCIONAL,
+               descricao="elemento de [[sintaxe]] ou de [[regras_de_montagem]] que sustenta "
+                         "a capacidade")
+    CampoFonte(_t, "citacao", "texto", OPCIONAL,
+               descricao="`BDn/<id>` da própria base, quando a evidência é o resultado")
+    CampoFonte(_t, "nota", "texto", OPCIONAL,
+               descricao="observação sobre o uso da capacidade")
+    T_ADAPTADOR_CAPACIDADES[_cap] = _t
 
 T_REDUCAO = TabelaFonte("fonte.reducao", F, "reducao", multipla=True, exigencia=OPCIONAL,
                         minimo=0, descricao="§3, termo vigente fora dos blocos")
@@ -1063,6 +1095,10 @@ derivacoes = ["{pendente}"]
 
 [cobertura.idiomas]
 {idiomas}
+
+# Capacidades do adaptador: cada uma com `estado` e `elemento` ou `citacao`.
+# `medido` exige evidência; `nao_verificado` e `inexistente` não são aplicados.
+[adaptador]
 
 [composicao]
 aspas = "{pendente}"

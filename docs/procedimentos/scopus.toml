@@ -242,6 +242,40 @@ FCT2 = ["pt", "en", "es"]
 FCT3 = ["pt", "en", "es"]
 FCT4 = ["pt", "en", "es"]
 
+# ------------------------------------------------------------------ capacidades do adaptador
+[adaptador.campo]
+estado = "medido"
+elemento = "`TITLE-ABS-KEY()`"
+
+[adaptador.frase]
+estado = "medido"
+elemento = "`{}` frase exata *versus* `\"\"` frase aproximada"
+
+[adaptador.truncamento]
+estado = "medido"
+elemento = "Truncamento `*` e `?`, mínimo de 3 caracteres antes do curinga"
+
+[adaptador.numero]
+estado = "medido"
+elemento = "Lematização do plural entre `\"\"`, em inglês"
+nota = "o plural é explícito na cobertura"
+
+[adaptador.vocabulario_controlado]
+estado = "nao_verificado"
+elemento = "Vocabulário controlado de assunto"
+
+[adaptador.filtros]
+estado = "medido"
+elemento = "`PUBYEAR >`, `<`, `=`"
+
+[adaptador.execucao]
+estado = "medido"
+elemento = "Comprimento máximo da consulta"
+
+[adaptador.particao]
+estado = "inexistente"
+nota = "forma de execução única, sem partição"
+
 [composicao]
 aspas = "todo_termo"
 proximidade = { operador = "W", distancia = 5 }

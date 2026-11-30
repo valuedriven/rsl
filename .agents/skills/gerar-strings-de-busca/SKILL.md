@@ -20,8 +20,11 @@ Corolário: **sensibilidade e precisão não se trocam termo a termo.** A maior 
 A **STR de cada faceta é a união das três linhas do quadro terminológico** — "Termo livre",
 "Descritores correspondentes" e "Termos sinônimos ou relacionados" —, nos idiomas do
 protocolo e na ordem do quadro, menos os subsumidos. As três são vocabulário de busca; a STR
-é a transformação básica dessa união para validação visual, e o que se executa por base vem
-depois, com a forma da base.
+é a transformação básica dessa união para validação visual, e **não é a string executável**.
+Depois dela, o **engine** deriva, no mesmo idioma, o singular e as variantes de padrão que a
+locução permite, e o **adaptador** de cada base escolhe as classes que usa e aplica campo,
+aspas, plural, filtros e execução. O pesquisador escreve a forma natural no quadro e revisa a
+saída: não declara padrão, variante nem forma derivada.
 
 ## Procedimento
 

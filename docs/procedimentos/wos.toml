@@ -230,6 +230,40 @@ FCT2 = ["pt", "en", "es"]
 FCT3 = ["pt", "en", "es"]
 FCT4 = ["pt", "en", "es"]
 
+# ------------------------------------------------------------------ capacidades do adaptador
+[adaptador.campo]
+estado = "medido"
+elemento = "`TS=` — tópico: título, resumo, palavras-chave de autor e *Keywords Plus*"
+
+[adaptador.frase]
+estado = "medido"
+elemento = "Aspas desligam a lematização e o localizador interno de sinônimos"
+
+[adaptador.truncamento]
+estado = "medido"
+elemento = "Truncamento `*`, `?`, `$`; mínimo de 3 caracteres antes do curinga; curinga desativa a lematização"
+
+[adaptador.numero]
+estado = "medido"
+elemento = "Lematização"
+nota = "o plural é explícito na cobertura"
+
+[adaptador.vocabulario_controlado]
+estado = "nao_verificado"
+elemento = "Vocabulário controlado de assunto"
+
+[adaptador.filtros]
+estado = "medido"
+elemento = "`PY=` — ano de publicação; exige combinação com outra *tag*"
+
+[adaptador.execucao]
+estado = "medido"
+elemento = "Comprimento máximo da consulta"
+
+[adaptador.particao]
+estado = "inexistente"
+nota = "forma de execução única, sem partição"
+
 [composicao]
 aspas = "todo_termo"
 proximidade = { operador = "NEAR", distancia = 5 }

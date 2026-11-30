@@ -39,7 +39,6 @@ Uma consulta por vez, sem nova tentativa automática; parar diante de captcha, a
 
 #### SD9 — medir o retorno de EB5 com a proximidade declarada, com distância 15 e sem proximidade entre as âncoras, e a parcela de ruído da forma sem proximidade
 
-**Elementos verificados:** .
 
 **Pré-requisitos.**
 
@@ -131,6 +130,7 @@ Declarada em `docs/procedimentos/wos.toml`, `[cobertura]`; conferida por `python
 | plural | explícito |
 | teto de caracteres | nenhum |
 | derivações | morfologia |
+| capacidades do adaptador | campo: medido; frase: medido; truncamento: medido; numero: medido; vocabulario_controlado: nao_verificado; filtros: medido; execucao: medido; particao: inexistente |
 
 ### `STR1` — string `#1` — 🟦 FCT1 — Artefatos de representação e organização do conhecimento — **âncora obrigatória**
 

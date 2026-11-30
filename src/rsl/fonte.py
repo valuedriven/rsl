@@ -143,11 +143,7 @@ def _verificacao(item, nome, tabela, bd, sondagens, doc):
     """Situação de um elemento ou regra: `medicao` exige citação; `nao_verificado`,
     sondagem que o liste ou o motivo de não a ter."""
     onde = f"{tabela.chave} {nome!r}"
-    situacao = item["situacao"]
-    if situacao == G.SITUACAO_MEDICAO:
-        if not item.get("citacao"):
-            raise ProtocoloInvalido(G.C_CITACAO, f"{onde}: `situacao = \"medicao\"` sem "
-                                                 f"`citacao`", doc)
+    _citacao_na_medicao(item, onde, doc)
     if item.get("citacao"):
         _citacao(item["citacao"], bd, G.C_CITACAO, onde, doc)
     sd = item.get("sondagem")
@@ -158,7 +154,20 @@ def _verificacao(item, nome, tabela, bd, sondagens, doc):
         if nome not in sondagens[sd]["elementos"]:
             raise ProtocoloInvalido(tabela, f"{onde}: a sondagem {sd} não lista o elemento "
                                             f"em `elementos`", doc)
-    if situacao == G.SITUACAO_NAO_VERIFICADO and sd is None and not item.get("sem_sondagem"):
+    _motivo_do_nao_verificado(item, tabela, onde, doc)
+
+
+def _citacao_na_medicao(item, onde, doc):
+    """`situacao = "medicao"` exige `citacao`."""
+    if item["situacao"] == G.SITUACAO_MEDICAO and not item.get("citacao"):
+        raise ProtocoloInvalido(G.C_CITACAO, f"{onde}: `situacao = \"medicao\"` sem "
+                                             f"`citacao`", doc)
+
+
+def _motivo_do_nao_verificado(item, tabela, onde, doc):
+    """`situacao = "nao_verificado"` exige a sondagem que o liste ou o motivo de não a ter."""
+    if item["situacao"] == G.SITUACAO_NAO_VERIFICADO and item.get("sondagem") is None \
+            and not item.get("sem_sondagem"):
         raise ProtocoloInvalido(tabela, f"{onde}: `nao_verificado` sem `sondagem` nem "
                                         f"`sem_sondagem`", doc)
 
@@ -216,14 +225,8 @@ def _valida_sondagens(lista, nomes, doc):
         raise ProtocoloInvalido(G.I_SD, f"ids {sorted(sondagens)} fora da sequência "
                                         f"{esperado}", doc)
     for sd, s in sondagens.items():
-        for el in s["elementos"]:
-            if el not in nomes:
-                raise ProtocoloInvalido(G.T_SONDAGENS, f"{sd}: elemento {el!r} não existe em "
-                                                       f"[[sintaxe]] nem em "
-                                                       f"[[regras_de_montagem]]", doc)
-        if not any(l["estado"] == G.SITUACAO_NAO_VERIFICADO for l in s["leituras"]):
-            raise ProtocoloInvalido(G.T_SOND_LEITURAS, f"{sd}: falta a leitura inconclusiva "
-                                                        f"(estado \"nao_verificado\")", doc)
+        _elementos_da_sondagem(sd, s, nomes, doc)
+        _leitura_inconclusiva(sd, s, doc)
         for dep in s.get("depende_de", []):
             if dep not in sondagens:
                 raise ProtocoloInvalido(G.T_SONDAGENS, f"{sd}: depende de {dep!r}, que não "
@@ -233,6 +236,23 @@ def _valida_sondagens(lista, nomes, doc):
         raise ProtocoloInvalido(G.T_SONDAGENS, f"ciclo em `depende_de`: "
                                                f"{' → '.join(ciclo)}", doc)
     return sondagens
+
+
+def _elementos_da_sondagem(sd, s, nomes, doc):
+    """Cada elemento listado pela sondagem existe em `[[sintaxe]]` ou em
+    `[[regras_de_montagem]]`."""
+    for el in s["elementos"]:
+        if el not in nomes:
+            raise ProtocoloInvalido(G.T_SONDAGENS, f"{sd}: elemento {el!r} não existe em "
+                                                   f"[[sintaxe]] nem em "
+                                                   f"[[regras_de_montagem]]", doc)
+
+
+def _leitura_inconclusiva(sd, s, doc):
+    """A sondagem declara a leitura inconclusiva (estado `nao_verificado`)."""
+    if not any(l["estado"] == G.SITUACAO_NAO_VERIFICADO for l in s["leituras"]):
+        raise ProtocoloInvalido(G.T_SOND_LEITURAS, f"{sd}: falta a leitura inconclusiva "
+                                                    f"(estado \"nao_verificado\")", doc)
 
 
 def marcas_de_referencia(texto, cores):
@@ -326,6 +346,28 @@ def _valida_consultas_de_sondagem(sondagens, d, por_faceta, prox, doc):
                                             f"({sorted(por_faceta)})", doc)
 
 
+def _valida_adaptador(dado, nomes, bd, doc):
+    """Capacidades de `[adaptador]`: nome do domínio (o esquema já fechou), estado e
+    evidência. Capacidade ativa (`medido`) sem `elemento` nem `citacao` reprova; elemento
+    citado tem de existir em `[[sintaxe]]` ou `[[regras_de_montagem]]`; citação tem de ser da
+    própria base."""
+    for cap, item in (dado.get("adaptador") or {}).items():
+        if cap not in G.CAPACIDADES:
+            continue                    # o esquema fechado já reprovou
+        tabela = G.T_ADAPTADOR_CAPACIDADES[cap]
+        estado = item["estado"]
+        elemento = item.get("elemento")
+        citacao = item.get("citacao")
+        if elemento is not None and elemento not in nomes:
+            raise ProtocoloInvalido(tabela, f"{cap!r}: `elemento` {elemento!r} não existe em "
+                                            f"[[sintaxe]] nem em [[regras_de_montagem]]", doc)
+        if citacao:
+            _citacao(citacao, bd, tabela, f"adaptador {cap!r}", doc)
+        if estado == G.ESTADO_MEDIDO and not (elemento or citacao):
+            raise ProtocoloInvalido(tabela, f"{cap!r}: capacidade ativa (`medido`) sem "
+                                            f"evidência; declarar `elemento` ou `citacao`", doc)
+
+
 def _valida_prosa(prosa, doc):
     """A forma de cada campo de `[prosa]` (o nome e a presença de `como_executar` já vêm do
     esquema): título de nível 1 a 3, `####` fora de `variantes` e a linha `- Execução:`
@@ -386,6 +428,41 @@ def _teto(valor, doc):
         return valor
     raise ProtocoloInvalido(G.D_TETO_F, f"teto {valor!r} não é inteiro positivo de "
                                         f"caracteres nem {G.TETO_NENHUM!r}", doc)
+
+
+def _categorias_minimas(sintaxe, doc):
+    """Cada categoria mínima da gramática tem ao menos um elemento em `[[sintaxe]]`."""
+    sem_categoria = [c for c in G.CATEGORIAS if not any(s["categoria"] == c
+                                                        for s in sintaxe)]
+    if sem_categoria:
+        raise ProtocoloInvalido(G.D_CATEGORIA, f"categoria mínima sem elemento: "
+                                               f"{sem_categoria}", doc)
+
+
+def _clausula_do_filtro(c, doc):
+    """Critério com destino que se aplica por cláusula exige `clausula`."""
+    if c["destino"] in G.DESTINOS_COM_CLAUSULA and not c.get("clausula"):
+        raise ProtocoloInvalido(G.T_CRITERIOS_F, f"criterios {'/'.join(c['ids'])}: "
+                                                 f"destino {c['destino']!r} sem "
+                                                 f"`clausula`", doc)
+
+
+def _conector_na_borda(c, doc):
+    """A cláusula não começa nem termina em conector: o conector sai da composição."""
+    if c.get("clausula") and G.CONECTOR_NA_BORDA.search(c["clausula"]):
+        raise ProtocoloInvalido(G.T_CRITERIOS_F, f"criterios {'/'.join(c['ids'])}: "
+                                                 f"`clausula` com conector na borda "
+                                                 f"({c['clausula']!r}); o conector sai "
+                                                 f"da composição", doc)
+
+
+def _marcador_do_doi(modelo_doi, doc):
+    """O modelo `[composicao] doi`, quando declarado, contém o marcador do DOI."""
+    if modelo_doi is not None and G.MARCADOR_DOI not in modelo_doi:
+        raise ProtocoloInvalido(G.C_DOI_MODELO, f"[composicao] doi = {modelo_doi!r} sem o "
+                                                f"marcador {G.MARCADOR_DOI}: o modelo da "
+                                                f"restrição a um DOI tem de conter o "
+                                                f"marcador", doc)
 
 
 def le_fonte(ctx, d, sigla, sem_pendente=True):
@@ -449,13 +526,10 @@ def le_fonte(ctx, d, sigla, sem_pendente=True):
             if s["idioma"] not in d["idiomas"]:
                 raise ProtocoloInvalido(G.T_SINTAXE, f"sintaxe {s['elemento']!r}: idioma "
                                                      f"{s['idioma']!r} fora do quadro", doc)
-    sem_categoria = [c for c in G.CATEGORIAS if not any(s["categoria"] == c
-                                                        for s in sintaxe)]
-    if sem_categoria:
-        raise ProtocoloInvalido(G.D_CATEGORIA, f"categoria mínima sem elemento: "
-                                               f"{sem_categoria}", doc)
+    _categorias_minimas(sintaxe, doc)
     regras = dado.get("regras_de_montagem", [])
     nomes_regras = [r["texto"] for r in regras]
+    _valida_adaptador(dado, set(nomes) | set(nomes_regras), bd, doc)
     sondagens = _valida_sondagens(dado.get("sondagens", []), set(nomes) | set(nomes_regras),
                                   doc)
     for s in sintaxe:
@@ -469,15 +543,8 @@ def le_fonte(ctx, d, sigla, sem_pendente=True):
             if not G.I_CE.casa(cid):
                 raise ProtocoloInvalido(G.T_CRITERIOS_F, f"criterios: id {cid!r} fora da "
                                                          f"forma CEn", doc)
-        if c["destino"] in G.DESTINOS_COM_CLAUSULA and not c.get("clausula"):
-            raise ProtocoloInvalido(G.T_CRITERIOS_F, f"criterios {'/'.join(c['ids'])}: "
-                                                     f"destino {c['destino']!r} sem "
-                                                     f"`clausula`", doc)
-        if c.get("clausula") and G.CONECTOR_NA_BORDA.search(c["clausula"]):
-            raise ProtocoloInvalido(G.T_CRITERIOS_F, f"criterios {'/'.join(c['ids'])}: "
-                                                     f"`clausula` com conector na borda "
-                                                     f"({c['clausula']!r}); o conector sai "
-                                                     f"da composição", doc)
+        _clausula_do_filtro(c, doc)
+        _conector_na_borda(c, doc)
 
     # Redução, composição, consultas de campo, subconjuntos e forma radical.
     for r in dado.get("reducao", []):
@@ -485,11 +552,7 @@ def le_fonte(ctx, d, sigla, sem_pendente=True):
             raise ProtocoloInvalido(G.T_REDUCAO, f"faceta {r['faceta']!r} não existe", doc)
     comp = dado["composicao"]
     modelo_doi = comp.get("doi")
-    if modelo_doi is not None and G.MARCADOR_DOI not in modelo_doi:
-        raise ProtocoloInvalido(G.C_DOI_MODELO, f"[composicao] doi = {modelo_doi!r} sem o "
-                                                f"marcador {G.MARCADOR_DOI}: o modelo da "
-                                                f"restrição a um DOI tem de conter o "
-                                                f"marcador", doc)
+    _marcador_do_doi(modelo_doi, doc)
     por_faceta = {}
     for f in comp["facetas"]:
         if f["faceta"] not in facetas or f["faceta"] in por_faceta:

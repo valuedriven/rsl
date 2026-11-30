@@ -9,23 +9,27 @@ ser saída de geração, e nenhum valor de base fica no código.
 ## Requirements
 
 ### Requirement: Fonte localizada pela sigla
-A fonte do procedimento de cada base SHALL ser a pasta localizada pela sigla no padrão
-`[documentos] procedimento_fonte` do `config.toml`, que MUST conter `{sigla}`. A pasta SHALL
-conter `procedimento.toml` e, opcionalmente, fragmentos markdown de nome fixo. Pasta ou
-`procedimento.toml` inexistente MUST reprovar com PROTOCOLO_ILEGIVEL, nomeando a base e o
-caminho procurado.
+A fonte do procedimento de cada base SHALL ser um único arquivo TOML, localizado pela sigla
+no padrão `[documentos] procedimento_fonte` do `config.toml`, que MUST conter `{sigla}`. A
+prosa da fonte fica no próprio arquivo, na tabela `[prosa]`. Arquivo inexistente MUST
+reprovar com PROTOCOLO_ILEGIVEL, nomeando a base e o caminho procurado. Pasta com o nome da
+sigla ao lado do arquivo MUST reprovar a base, nomeando a pasta: a fonte é uma só.
 
 #### Scenario: Fonte ausente
 - **WHEN** a tabela de bases do protocolo traz `eric` e não existe
-  `docs/procedimentos/eric/procedimento.toml`
+  `docs/procedimentos/eric.toml`
 - **THEN** a leitura reprova com PROTOCOLO_ILEGIVEL, nomeando BD3, `eric` e o caminho
 
 #### Scenario: Padrão sem a sigla
 - **WHEN** `[documentos] procedimento_fonte` não contém `{sigla}`
 - **THEN** o comando termina com CONFIGURACAO, nomeando a chave
 
+#### Scenario: Pasta antiga deixada para trás
+- **WHEN** existem `docs/procedimentos/wos.toml` e a pasta `docs/procedimentos/wos/`
+- **THEN** `documentos conferir` reprova a WoS, nomeando a pasta
+
 ### Requirement: Esquema do arquivo de dados
-`procedimento.toml` SHALL seguir o esquema que a gramática declara, com as tabelas e os
+O arquivo da fonte SHALL seguir o esquema que a gramática declara, com as tabelas e os
 campos de cada uma, e com o tipo, a exigência e o domínio de cada campo. Os casos abaixo
 MUST reprovar a base com PROTOCOLO_ILEGIVEL, nomeando a base, a tabela e o campo:
 - TOML inválido;
@@ -48,7 +52,7 @@ MUST reprovar a base com PROTOCOLO_ILEGIVEL, nomeando a base, a tabela e o campo
 - **THEN** o grupo da fonte traz as tabelas `[[sintaxe]]`, `[[criterios]]`, `[cobertura]`,
   `[[reducao]]`, `[composicao]`, `[[consultas_de_campo]]`, `[[subconjuntos]]`,
   `[[radical]]`, `[execucao]`, `[[regras_de_montagem]]`, `[[curadas]]`, `[[sementes]]`,
-  `ressalvas` e `[[sondagens]]`
+  `ressalvas`, `[[sondagens]]` e `[prosa]`
 
 ### Requirement: Elementos de sintaxe cobrem as categorias mínimas
 Cada elemento de `[[sintaxe]]` SHALL ter `categoria`, com um valor do domínio de categorias
@@ -105,36 +109,38 @@ filtro, sem conector na borda: o `AND` que a liga ao bloco é posto pela composi
 - **THEN** a leitura da base reprova, nomeando o critério e `clausula`
 
 ### Requirement: Fragmentos de prosa com nome fixo
-A pasta da fonte SHALL admitir só os fragmentos que a gramática declara:
-- `notas_sintaxe.md`;
-- `estrategia_de_proximidade.md`;
-- `como_executar.md`, obrigatório;
-- `variantes.md`;
-- `notas_execucao.md`;
-- `notas_sementes.md`.
+A tabela `[prosa]` da fonte SHALL admitir só os campos de texto que a gramática declara,
+cada um em markdown, em texto de várias linhas:
+- `notas_sintaxe`;
+- `estrategia_de_proximidade`;
+- `como_executar`, obrigatório;
+- `variantes`;
+- `notas_execucao`;
+- `notas_sementes`.
 
-Fragmento de nome desconhecido, ou a falta de `como_executar.md`, MUST reprovar a base com
-PROTOCOLO_ILEGIVEL, nomeando o arquivo e os nomes admitidos.
+Campo de nome desconhecido em `[prosa]`, ou a falta de `como_executar`, MUST reprovar a base
+com PROTOCOLO_ILEGIVEL, nomeando o campo e os nomes admitidos.
 
 #### Scenario: Fragmento com nome errado
-- **WHEN** a pasta da BRAPCI traz `variante.md`
-- **THEN** a leitura da BRAPCI reprova, nomeando o arquivo e os nomes admitidos
+- **WHEN** a fonte da BRAPCI traz `[prosa] variante`
+- **THEN** a leitura da BRAPCI reprova, nomeando o campo e os nomes admitidos
 
 ### Requirement: Fragmento não quebra o esqueleto
-Os casos abaixo MUST reprovar a base com PROTOCOLO_ILEGIVEL, nomeando o fragmento e a linha:
-- título de nível 1 a 3 em qualquer fragmento;
-- título `####` fora de `variantes.md`;
-- a linha `- Execução:` em qualquer fragmento.
+Os casos abaixo MUST reprovar a base com PROTOCOLO_ILEGIVEL, nomeando o campo de `[prosa]` e
+a linha dentro dele:
+- título de nível 1 a 3 em qualquer campo de `[prosa]`;
+- título `####` fora de `[prosa] variantes`;
+- a linha `- Execução:` em qualquer campo de `[prosa]`.
 
 #### Scenario: Título que quebraria o esqueleto
-- **WHEN** `como_executar.md` da Scopus traz `## Passos`
-- **THEN** a leitura da Scopus reprova, nomeando o fragmento e a linha
+- **WHEN** `[prosa] como_executar` da Scopus traz `## Passos`
+- **THEN** a leitura da Scopus reprova, nomeando o campo e a linha
 
 ### Requirement: Campo pendente impede a geração
-O valor `PENDENTE` num campo de `procedimento.toml`, e a linha `PENDENTE` num fragmento,
+O valor `PENDENTE` num campo da fonte, e a linha `PENDENTE` num campo de `[prosa]`,
 SHALL marcar o que ainda não foi apurado. A fonte com marca pendente MUST reprovar a leitura
 da base com PROTOCOLO_ILEGIVEL. A reprovação SHALL listar de uma vez todas as marcas, com
-tabela e campo ou fragmento e linha. `procedimentos gerar` MUST NOT gravar o procedimento
+tabela e campo, e linha quando o campo é de `[prosa]`. `procedimentos gerar` MUST NOT gravar o procedimento
 dessa base.
 
 #### Scenario: Fonte recém-iniciada
@@ -144,8 +150,8 @@ dessa base.
   grava
 
 ### Requirement: Início da fonte de uma base nova
-`python3 -m rsl procedimentos iniciar <sigla>` SHALL criar, de forma atômica, a pasta da
-fonte da base, com `procedimento.toml` e `como_executar.md`. O que é derivável do protocolo,
+`python3 -m rsl procedimentos iniciar <sigla>` SHALL criar, de forma atômica, o arquivo
+da fonte da base, com `[prosa] como_executar`. O que é derivável do protocolo,
 do quadro e do arquivo de sementes vem preenchido; o que exige apuração na base ou decisão do
 pesquisador vem com a marca `PENDENTE`. `plural` vem `explícito`, que vale até a lematização
 ser medida.
@@ -160,12 +166,12 @@ ser medida.
 #### Scenario: O que vem pendente
 - **WHEN** se executa `procedimentos iniciar lisa`
 - **THEN** vêm com `PENDENTE` o destino e o *como* de cada critério, o teto, as derivações,
-  a composição, a forma de execução, a sondagem de cada elemento e `como_executar.md`
+  a composição, a forma de execução, a sondagem de cada elemento e `[prosa] como_executar`
 
 ### Requirement: Início recusado
 `procedimentos iniciar` MUST recusar-se, sem gravar e nomeando o motivo, quando a sigla não
 está na tabela de bases do protocolo, porque base nova é decisão de escopo, com o código USO,
-e quando a pasta da fonte já existe, para não sobrescrever trabalho, com o código USO.
+e quando o arquivo da fonte já existe, para não sobrescrever trabalho, com o código USO.
 
 #### Scenario: Base fora do protocolo
 - **WHEN** se executa `procedimentos iniciar lisa` e o protocolo não tem a sigla `lisa`
@@ -174,7 +180,7 @@ e quando a pasta da fonte já existe, para não sobrescrever trabalho, com o có
 
 #### Scenario: Fonte já existente
 - **WHEN** se executa `procedimentos iniciar wos`
-- **THEN** o comando nada grava e nomeia a pasta existente
+- **THEN** o comando nada grava e nomeia o arquivo existente
 
 #### Scenario: Esqueleto preenchido do que é derivável
 - **WHEN** o protocolo registra a base `lisa` e se executa `procedimentos iniciar lisa`
@@ -203,8 +209,9 @@ correspondente desligada.
 #### Scenario: Defeitos cobertos
 - **WHEN** se executa `projeto autoteste`
 - **THEN** há caso para campo obrigatório ausente, campo desconhecido, valor fora do domínio,
-  categoria mínima sem elemento, medição sem citação, filtro sem cláusula, fragmento de nome
-  desconhecido, título proibido em fragmento e marca `PENDENTE`
+  categoria mínima sem elemento, medição sem citação, filtro sem cláusula, campo de `[prosa]`
+  desconhecido, título proibido em campo de `[prosa]`, marca `PENDENTE` e pasta antiga ao
+  lado do arquivo
 
 #### Scenario: Validação desligada
 - **WHEN** a exigência de citação na medição é desligada
@@ -233,3 +240,35 @@ mudança a aplicar.
   estratégia
 - **THEN** o elemento recebe a situação medida e a citação, e a mudança de composição é
   feita como emenda própria; as duas não se confundem
+
+### Requirement: Capacidades do adaptador declaradas na fonte
+A fonte do procedimento SHALL declarar, em `[adaptador]`, as capacidades que a base usa:
+`campo`, `frase`, `truncamento`, `numero`, `vocabulario_controlado`, `filtros`, `execucao`
+e `particao`. Cada capacidade SHALL ter estado (`medido`, `nao_verificado` ou `inexistente`)
+e a evidência que o sustenta. Capacidade desconhecida, ou capacidade ativa sem evidência,
+MUST reprovar a base com PROTOCOLO_ILEGIVEL.
+
+#### Scenario: Capacidade não verificada
+- **WHEN** a fonte da ERIC declara `vocabulario_controlado` com estado `nao_verificado`
+- **THEN** a leitura aceita a capacidade e o adaptador não a aplica
+
+#### Scenario: Capacidade ativa sem evidência
+- **WHEN** a fonte declara `truncamento` como `medido` sem citação de sondagem
+- **THEN** a leitura reprova a base, nomeando a capacidade e a citação ausente
+
+#### Scenario: Capacidade desconhecida
+- **WHEN** a fonte traz `capacidade = "sinonimos"` fora do domínio
+- **THEN** a leitura reprova, nomeando a capacidade e os valores admitidos
+
+### Requirement: Classes de derivação declaradas na cobertura
+`[cobertura] derivacoes` SHALL admitir `morfologia`, `radical`, `singular` e `padrao`. A
+base SHALL declarar as classes que o adaptador usa; classe fora do domínio MUST reprovar a
+base, nomeando o valor.
+
+#### Scenario: Padrão declarado
+- **WHEN** a fonte declara `derivacoes = ["morfologia", "padrao"]`
+- **THEN** a leitura aceita as duas classes e o adaptador as aplica
+
+#### Scenario: Classe fora do domínio
+- **WHEN** a fonte declara `derivacoes = ["flexao"]`
+- **THEN** a leitura reprova, nomeando `flexao` e as classes admitidas

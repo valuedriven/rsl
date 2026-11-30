@@ -1,11 +1,11 @@
-# Spec Delta
+# engine-de-derivacao Specification
 
 ## Purpose
 
 Transformar a STR visual, que é a leitura básica do controle terminológico, numa string
 genérica independente de base, com as derivações de forma que qualquer adaptador pode usar.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: Engine produz a string genérica a partir da STR visual
 O engine SHALL consumir a STR visual de cada faceta e produzir uma string genérica
@@ -59,9 +59,9 @@ gerúndio, locução com preposição que muda o núcleo ou termo de classe amb�
 - **THEN** a string genérica mantém a forma e registra `indeterminado`
 
 ### Requirement: Ordenação e composição genérica
-O engine SHALL ordenar os termos da string genérica de forma determinística e SHALL compor
-as expressões genéricas a partir das strings genéricas das facetas. A composição genérica
-MUST NOT aplicar campo, filtro ou sintaxe de base.
+O engine SHALL manter a ordem determinística dos termos da string genérica — a ordem da STR
+visual — e SHALL compor as expressões genéricas a partir das strings genéricas das facetas.
+A composição genérica MUST NOT aplicar campo, filtro ou sintaxe de base.
 
 #### Scenario: Composição genérica
 - **WHEN** o protocolo declara `EB4 = STR1 AND STR2 AND (STR3 OR STR4)`

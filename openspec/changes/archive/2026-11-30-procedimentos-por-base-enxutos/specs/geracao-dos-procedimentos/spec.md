@@ -2,6 +2,17 @@
 
 ## MODIFIED Requirements
 
+### Requirement: Procedimento inteiro é saída de geração
+O procedimento de busca de cada base, no caminho de `[documentos] procedimento`, SHALL ser
+inteiramente produzido por `procedimentos gerar`. Nenhuma parte dele é autoral, e toda
+correção se faz na fonte, no protocolo ou no arquivo de sementes.
+
+#### Scenario: Prosa vem da fonte
+- **WHEN** o pesquisador reescreve `[prosa] como_executar` de `docs/procedimentos/wos.toml` e
+  executa `procedimentos gerar wos --gravar`
+- **THEN** a subseção "Como executar" do procedimento da WoS passa a ser o campo
+  reescrito, e nada mais muda
+
 ### Requirement: Origem de cada parte do procedimento
 O conteúdo de cada parte do procedimento gerado SHALL vir só da origem que a gramática
 declara para ela: o protocolo, o arquivo de sementes filtrado pela base, a fonte da base, o

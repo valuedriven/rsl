@@ -93,6 +93,7 @@ Declarada em `docs/procedimentos/eric.toml`, `[cobertura]`; conferida por `pytho
 | plural | explícito |
 | teto de caracteres | 1400 |
 | derivações | morfologia e radical |
+| capacidades do adaptador | campo: medido; frase: medido; truncamento: inexistente; numero: medido; vocabulario_controlado: nao_verificado; stemming: nao_verificado; filtros: nao_verificado; execucao: medido; particao: medido |
 
 **Redução desta base.**
 

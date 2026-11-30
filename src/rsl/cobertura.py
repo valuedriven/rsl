@@ -18,7 +18,7 @@ import re
 
 from . import gramatica as G
 from .flexao import Indecidivel, formas, formas_de_numero, nao_contavel, vetadas
-from .geracao import subsume
+from .geracao import analisa_termo, subsume
 from .derivado import MODO_CURADA, MODOS_EXECUCAO
 from .leitura import LINHAS, sem_repeticao
 from .markdown import normaliza
@@ -236,13 +236,35 @@ def maior_consulta(base):
     return len(texto), ident, rotulo
 
 
+def _variantes(fid, d, classes=None, idiomas=None):
+    """{classe: {termo original: [variantes]}} do engine para a faceta.
+
+    Sem `classes`, todas as classes; com, só as declaradas. Sem `idiomas`, todos os idiomas
+    do termo; com, só os que a base declara. Serve à conferência, que recalcula as formas
+    esperadas sem confiar no compositor.
+    """
+    idioma_de = _idiomas_do_termo(d, fid)
+    saida = {}
+    for termo in d["strings"][fid]["literais"]:
+        for idioma in idioma_de.get(termo, ()):
+            if idiomas is not None and idioma not in idiomas:
+                continue
+            info = analisa_termo(termo, idioma)
+            for v in info["variantes"]:
+                if classes is not None and v["classe"] not in classes:
+                    continue
+                saida.setdefault(v["classe"], {}).setdefault(termo, []).append(v["termo"])
+    return saida
+
+
 def esperado_por_faceta(base, d, excecoes):
     """{faceta: termos} que os blocos da base têm de trazer, recalculado sem o compositor:
-    os vigentes da STR com as formas de número, ou a forma radical declarada, mais os
-    subconjuntos declarados."""
+    os vigentes da STR visual, as variantes das classes declaradas (`singular`, `padrao`), as
+    formas de número (`morfologia`) e a forma radical, mais os subconjuntos declarados."""
     fonte = base["fonte"]
     dado = fonte["dado"]
     decl = base["declaracao"]
+    modos = set(decl.get("derivacoes") or [])
     radical = {r["faceta"]: r["termos"] for r in dado.get("radical", [])}
     saida = {}
     for fid in d["strings"]:
@@ -252,10 +274,23 @@ def esperado_por_faceta(base, d, excecoes):
         vigentes_, _ = _vocabulario(fid, d, decl)
         reduzidos = {normaliza(e["termo"]) for e in decl.get("exclusoes", [])
                      if e["faceta"] == fid}
-        termos = [x for x in vigentes_ if normaliza(x) not in reduzidos]
-        saida[fid] = set(_com_plurais(termos, fid, d, decl, excecoes))
+        originais = [x for x in vigentes_ if normaliza(x) not in reduzidos]
+        termos = list(originais)
+        for classe, por_termo in _variantes(fid, d, modos,
+                                            idiomas=set(decl["idiomas"].get(fid, []))).items():
+            for termo, variantes in por_termo.items():
+                if termo not in originais:
+                    continue
+                termos += [v for v in variantes
+                           if v not in termos and normaliza(v) not in reduzidos]
+        if G.DERIVACAO_MORFOLOGIA in modos:
+            termos = _com_plurais(termos, fid, d, decl, excecoes)
+        saida[fid] = set(termos)
     for s in dado.get("subconjuntos", []):
-        saida[s["faceta"]] |= set(_com_plurais(s["termos"], s["faceta"], d, decl, excecoes))
+        termos = list(s["termos"])
+        if G.DERIVACAO_MORFOLOGIA in modos:
+            termos = _com_plurais(termos, s["faceta"], d, decl, excecoes)
+        saida[s["faceta"]] |= set(termos)
     return saida
 
 
@@ -312,8 +347,22 @@ def cobertura_base(base, d, excecoes=None):
         esperados, fora = _vocabulario(fid, d, decl)
         achados = [x for s in base["facetas"] if s["faceta"] == fid for x in s["termos"]]
         excluidos = [e["termo"] for e in decl.get("exclusoes", []) if e["faceta"] == fid]
+        todas = _variantes(fid, d)
+        if G.DERIVACAO_MORFOLOGIA not in modos:
+            formas_m = _com_plurais(esperados, fid, d, decl, excecoes or {})
+            todas[G.DERIVACAO_MORFOLOGIA] = {
+                t: [f for f in formas_m if f != t] for t in esperados}
+        declaradas = {c: v for c, v in todas.items() if c in modos}
+        nao_declaradas = {c: v for c, v in todas.items() if c not in modos}
         for termo in esperados:
             if any(_mesmo_termo(termo, a) for a in achados):
+                continue
+            # A variante de uma classe declarada também cobre o termo da STR visual: a base
+            # pode usar a forma derivada no lugar da original, sem perder a cobertura.
+            if any(_mesmo_termo(termo, original)
+                   and any(_mesmo_termo(v, a) for v in vs for a in achados)
+                   for por_termo in declaradas.values()
+                   for original, vs in por_termo.items()):
                 continue
             if G.DERIVACAO_RADICAL in modos and any(_radical_alcanca(termo, a) for a in achados):
                 continue
@@ -326,6 +375,18 @@ def cobertura_base(base, d, excecoes=None):
             # compositor (`esperado_por_faceta`); a heurística de `_mesmo_termo` não conhece
             # todas as terminações (-m/-ns, -ão/-ões, -il/-is, -z/-ces).
             if termo in esperado_flexionado.get(fid, ()):
+                continue
+            if termo in esperados:
+                continue
+            # Classe não declarada: a forma está no bloco, mas a base não a autorizou. A
+            # mensagem nomeia a classe e o termo, e não se confunde com termo inventado.
+            classe = next((c for c, por_termo in nao_declaradas.items()
+                           if any(_mesmo_termo(termo, v) for vs in por_termo.values()
+                                  for v in vs)), None)
+            if classe:
+                problemas.append(f"{fid}: {termo!r} está nos blocos desta base como variante "
+                                 f"da classe {classe!r}, que a fonte não declara em "
+                                 f"[cobertura] derivacoes")
                 continue
             if any(_mesmo_termo(termo, p) for p in esperados):
                 continue
@@ -403,6 +464,15 @@ def cobertura_base(base, d, excecoes=None):
             for termo in sorted(esperado.get(fid, set()) - uniao):
                 problemas.append(f"{ident}: termo {termo!r} de {fid} não está no bloco")
             for termo in sorted(uniao - esperado.get(fid, set())):
+                classes_nao = [c for c, por_termo in _variantes(fid, d).items()
+                               if c not in modos
+                               and any(_mesmo_termo(termo, v) for vs in por_termo.values()
+                                       for v in vs)]
+                if classes_nao:
+                    problemas.append(f"{ident}: termo {termo!r} de {fid} é variante da classe "
+                                     f"{classes_nao[0]!r}, não declarada em "
+                                     f"[cobertura] derivacoes")
+                    continue
                 problemas.append(f"{ident}: termo {termo!r} do bloco não consta das facetas "
                                  f"declaradas ({', '.join(expr['facetas'])})")
 
@@ -417,12 +487,41 @@ def cobertura_base(base, d, excecoes=None):
     return problemas
 
 
-def cobertura_por_faceta(base, d):
-    """Números de cobertura por faceta. É medida, não aprovação.
+def _formas_por_classe(base, d, excecoes, fid):
+    """{classe: formas esperadas} da faceta, sem confundir cobertura com recall."""
+    fonte, decl = base["fonte"], base["declaracao"]
+    modos = set(decl.get("derivacoes") or [])
+    vigentes_, _ = _vocabulario(fid, d, decl)
+    reduzidos = {normaliza(e["termo"]) for e in decl.get("exclusoes", [])
+                 if e["faceta"] == fid}
+    originais = [x for x in vigentes_ if normaliza(x) not in reduzidos]
+    saida = {"original": set(originais)}
+    todas = _variantes(fid, d, idiomas=set(decl["idiomas"].get(fid, [])))
+    for classe in (G.DERIVACAO_SINGULAR, G.DERIVACAO_PADRAO):
+        if classe in modos:
+            saida[classe] = {v for termo, por_termo in todas.get(classe, {}).items()
+                             if termo in originais
+                             for v in por_termo if normaliza(v) not in reduzidos}
+    if G.DERIVACAO_MORFOLOGIA in modos:
+        saida[G.DERIVACAO_MORFOLOGIA] = set(
+            _com_plurais(originais, fid, d, decl, excecoes)) - set(originais)
+    radical = {r["faceta"]: r["termos"] for r in fonte["dado"].get("radical", [])}
+    if fid in radical:
+        saida[G.DERIVACAO_RADICAL] = set(radical[fid])
+    sub = [s for s in fonte["dado"].get("subconjuntos", []) if s["faceta"] == fid]
+    if sub:
+        saida["subconjunto"] = {t for s in sub for t in s["termos"]}
+    return {c: {t for t in ts if t} for c, ts in saida.items()}
 
-    Separa o que está literalmente na string do que só é alcançado pela forma radical
-    declarada: a diferença é o preço de recall que a base assume.
+
+def cobertura_por_faceta(base, d, excecoes=None):
+    """Números de cobertura por faceta e por classe. É medida, não aprovação.
+
+    `original`, `singular`, `padrao`, `morfologia`, `radical` e `subconjunto` contam as
+    formas que a base deveria trazer e as que os blocos trazem. A separação mostra o preço de
+    cada classe; não é recall, que exige execução na base.
     """
+    excecoes = excecoes or {}
     decl = base.get("declaracao") or {}
     modos = set(decl.get("derivacoes") or [])
     saida = {}
@@ -440,8 +539,14 @@ def cobertura_por_faceta(base, d):
                          and not (G.DERIVACAO_RADICAL in modos
                                   and any(_radical_alcanca(t, a) for a in achados))
                          and any(_mesmo_termo(t, e) for e in excluidos))
+        classes = {}
+        for classe, formas in _formas_por_classe(base, d, excecoes, fid).items():
+            presentes = sum(1 for t in formas if any(_mesmo_termo(t, a) for a in achados))
+            classes[classe] = {"esperados": len(formas), "cobertos": presentes,
+                               "fora": len(formas) - presentes}
         saida[fid] = {"esperados": len(tabela), "na_string": len(achados),
                       "cobertos": cobertos, "por_radical": por_radical,
                       "declarados": declarados,
-                      "descobertos": len(tabela) - cobertos - por_radical - declarados}
+                      "descobertos": len(tabela) - cobertos - por_radical - declarados,
+                      "classes": classes}
     return saida

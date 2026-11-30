@@ -410,6 +410,7 @@ Declarada em `docs/procedimentos/brapci.toml`, `[cobertura]`; conferida por `pyt
 | plural | explícito |
 | teto de caracteres | nenhum |
 | derivações | morfologia |
+| capacidades do adaptador | campo: inexistente; frase: medido; truncamento: nao_verificado; numero: medido; vocabulario_controlado: nao_verificado; filtros: nao_verificado; execucao: medido; particao: inexistente |
 
 ### `STR1` — string `#1` — 🟦 FCT1 — Artefatos de representação e organização do conhecimento — **âncora obrigatória**
 

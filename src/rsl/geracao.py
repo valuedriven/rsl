@@ -19,6 +19,7 @@ import tempfile
 
 from . import gramatica as G
 from .erros import ProtocoloInvalido
+from .flexao import Indecidivel, plural_por_regra
 from .leitura import LINHAS
 from .markdown import celulas, linhas_de_tabela, normaliza, secao
 from .saida import Saida
@@ -172,6 +173,250 @@ def problemas_str(d):
         saida.append(f"{sid}: difere da STR gerada do quadro de {fid} — "
                      f"{'; '.join(partes)}; corrigir com `strings gerar --gravar`")
     return saida
+
+
+# ------------------------------------------------------------------------ engine
+# O engine é a etapa geral entre a STR visual e o adaptador: não conhece base, campo,
+# filtro nem operador. Ele reconhece a locução, singulariza quando a inversão da regra de
+# número é mecânica, deriva a variante de padrão que a língua permite e marca cada forma com
+# a origem e o estado. O adaptador escolhe as classes que usa; a STR visual não muda.
+PREPOSICOES_LOCUCAO = {
+    "pt": {"de", "do", "da", "dos", "das"},
+    "es": {"de", "del", "de", "los", "las"},
+    "en": {"of", "for", "in", "to", "on", "at", "by", "with", "from"},
+}
+PREPOSICAO_DE = {"pt": "de", "es": "de", "en": "of"}
+# Adjetivos relacionais com o substantivo correspondente. É um léxico pequeno e fechado:
+# fora dele a transformação não é mecânica e o termo fica `indeterminado`. A lista é de
+# língua, não de base, e não contém termo do protocolo.
+NOMES_POR_ADJETIVO = {
+    "pt": {"educacional": "ensino", "instrucional": "instrução", "docente": "docência",
+           "contextual": "contexto", "situacional": "situação"},
+    "en": {"educational": "education", "instructional": "instruction",
+           "teacher": "teaching", "contextual": "context", "situational": "situation"},
+    "es": {"educacional": "enseñanza", "instruccional": "instrucción",
+           "docente": "docencia", "contextual": "contexto", "situacional": "situación"},
+}
+ADJETIVO_POR_NOME = {}
+for _idioma, _pares in NOMES_POR_ADJETIVO.items():
+    _inverso = {}
+    for _adj, _nome in _pares.items():
+        _inverso.setdefault(_nome, []).append(_adj)
+    ADJETIVO_POR_NOME[_idioma] = {n: a[0] for n, a in _inverso.items() if len(a) == 1}
+# Sintaxe de base que o engine nunca produz: a conferência do autoteste procura essas marcas.
+MARCAS_DE_BASE = ("TS=", "TITLE-ABS-KEY", "abstract:", "title:", "descriptor:",
+                  "PUBYEAR", "DOI(")
+
+
+def idiomas_do_termo(d, fid):
+    """{termo: [idiomas]} do quadro da faceta: o idioma de cada termo da STR."""
+    f = next(x for x in d["tabelas"] if x["id"] == fid)
+    saida = {}
+    for i in d["idiomas"]:
+        for c in LINHAS:
+            for t in f["linhas"][i][c]:
+                saida.setdefault(t, [])
+                if i not in saida[t]:
+                    saida[t].append(i)
+    return saida
+
+
+def _adjetivo(palavra, idioma):
+    """O adjetivo relacional conhecido no idioma; None fora do léxico fechado."""
+    return NOMES_POR_ADJETIVO.get(idioma, {}).get(palavra.lower())
+
+
+def _padrao(termo, idioma):
+    """(padrão, [variantes], motivo) da locução. `indeterminado` quando não é mecânica."""
+    palavras = termo.split()
+    if "-" in termo:
+        return "indeterminado", [], "composto hifenizado"
+    if len(palavras) == 2:
+        a, b = palavras
+        adj_a, adj_b = _adjetivo(a, idioma), _adjetivo(b, idioma)
+        if adj_a and adj_b:
+            return "indeterminado", [], "duas classes adjetivas"
+        if adj_b:
+            nome = NOMES_POR_ADJETIVO[idioma][b.lower()]
+            return "N+ADJ", [f"{a} {PREPOSICAO_DE[idioma]} {nome}"], ""
+        if adj_a:
+            nome = NOMES_POR_ADJETIVO[idioma][a.lower()]
+            return "ADJ+N", [f"{b} {PREPOSICAO_DE[idioma]} {nome}"], ""
+    if len(palavras) == 3 and palavras[1].lower() in PREPOSICOES_LOCUCAO.get(idioma, set()):
+        nome = palavras[2]
+        adj = ADJETIVO_POR_NOME.get(idioma, {}).get(nome.lower())
+        variantes = [f"{palavras[0]} {adj}"] if adj else []
+        return "N+PREP+N", variantes, ""
+    if len(palavras) > 1:
+        if idioma == "en" and palavras[-1].lower().endswith("ing"):
+            return "indeterminado", [], "gerúndio"
+        return "indeterminado", [], "locução fora dos padrões reconhecidos"
+    return None, [], ""
+
+
+def _candidatos_singular(palavra, idioma):
+    """Formas de singular possíveis da palavra, das terminações específicas para a genérica.
+
+    A ordem é a prioridade: `educacionais` oferece `educacional` (regra -ais) antes de
+    `educacionai` (regra -s), e a primeira forma que `plural_por_regra` confirma é a usada.
+    """
+    w = palavra.lower()
+    c = []
+    if w.endswith("ies") and len(w) > 3:
+        c.append(palavra[:-3] + "y")
+    if w.endswith("ais") and len(w) > 3:
+        c.append(palavra[:-3] + "al")
+    if w.endswith("eis") and len(w) > 3:
+        c.append(palavra[:-3] + "el")
+    if w.endswith("ois") and len(w) > 3:
+        c.append(palavra[:-3] + "ol")
+    if w.endswith("ns") and len(w) > 2:
+        c.append(palavra[:-2] + "m")
+    if w.endswith("ces") and len(w) > 3:
+        c.append(palavra[:-3] + "z")
+    if w.endswith("es") and len(w) > 2:
+        c.append(palavra[:-2])
+    if w.endswith("s") and len(w) > 1 and not w.endswith(("us", "ss", "is")):
+        c.append(palavra[:-1])
+    return list(dict.fromkeys(c))
+
+
+def singular_por_regra(termo, idioma):
+    """O singular mecânico de `termo` no idioma, ou None quando a inversão é ambígua."""
+    from itertools import product                                    # noqa: PLC0415
+    palavras = termo.split()
+    if not palavras or idioma not in PREPOSICAO_DE:
+        return None
+    if idioma == "en":
+        if any(p.lower() in PREPOSICOES_LOCUCAO["en"] for p in palavras[:-1]):
+            return None
+        escolhas = _candidatos_singular(palavras[-1], idioma)
+        candidatos = [" ".join(palavras[:-1] + [x]) for x in escolhas]
+    else:
+        corte = next((k for k, p in enumerate(palavras)
+                      if p.lower() in PREPOSICOES_LOCUCAO[idioma]), len(palavras))
+        escolhas = [_candidatos_singular(p, idioma) for p in palavras[:corte]]
+        if any(not e for e in escolhas):
+            return None
+        candidatos = [" ".join(list(x) + palavras[corte:]) for x in product(*escolhas)]
+    validos = []
+    for c in dict.fromkeys(candidatos):
+        if c == termo:
+            continue
+        try:
+            if plural_por_regra(c, idioma) == termo and c not in validos:
+                validos.append(c)
+        except Indecidivel:
+            continue
+    return validos[0] if validos else None
+
+
+def analisa_termo(termo, idioma, padrao=True):
+    """Análise de um termo: padrão, estado e variantes marcadas, sem tocar no texto.
+
+    `estado` é `original` (termo de uma palavra, sem padrão a reconhecer), `derivado`
+    (variante mecânica) ou `indeterminado` (locução que não se deixa transformar sem
+    ambiguidade). A forma original está sempre em `termo`, e as variantes nunca a substituem.
+    """
+    saida = {"termo": termo, "idioma": idioma, "padrao": None, "estado": "original",
+             "motivo": "", "variantes": []}
+    singular = singular_por_regra(termo, idioma)
+    if singular:
+        saida["variantes"].append({"termo": singular, "classe": G.DERIVACAO_SINGULAR,
+                                   "origem": "singular", "estado": "derivado"})
+    if padrao:
+        padrao_, variantes, motivo = _padrao(termo, idioma)
+        saida["padrao"] = padrao_
+        if padrao_ == "indeterminado":
+            saida["estado"] = "indeterminado"
+            saida["motivo"] = motivo
+        elif padrao_ and variantes:
+            saida["estado"] = "derivado"
+            for v in variantes:
+                saida["variantes"].append({"termo": v, "classe": G.DERIVACAO_PADRAO,
+                                           "origem": f"padrão {padrao_}",
+                                           "estado": "derivado"})
+        elif padrao_:
+            saida["estado"] = "original"
+            saida["motivo"] = f"padrão {padrao_} reconhecido, sem variante mecânica"
+    elif len(termo.split()) > 1:
+        saida["motivo"] = "derivação de padrão desligada"
+    return saida
+
+
+def string_generica(d, fid, padrao=True):
+    """Entradas da string genérica da faceta, na ordem da STR visual.
+
+    Cada entrada é `{termo, idioma, classe, origem, estado, origem_termo}`. A forma original
+    entra uma vez, com `classe = "original"`; as variantes entram logo depois e só se não
+    repetirem um termo já presente. `origem_termo` é o termo da STR visual de que a entrada
+    nasceu — o próprio termo, quando original — e permite ao adaptador aplicar a redução e os
+    idiomas ao termo de origem, não só à variante. A função é somente leitura sobre o
+    protocolo.
+    """
+    idioma_de = idiomas_do_termo(d, fid)
+    originais = set(d["strings"][fid]["literais"])
+    saida, vistos = [], {}
+
+    def entra(termo, idioma, classe, origem, estado, origem_termo):
+        if termo in vistos:
+            e = saida[vistos[termo]]
+            # Um termo que também é da STR visual nunca perde a classe original por ter
+            # nascido antes como variante de outro termo.
+            if termo in originais and e["classe"] != "original":
+                e.update(classe="original", origem="original", estado=estado,
+                         origem_termo=termo)
+            return
+        vistos[termo] = len(saida)
+        saida.append({"termo": termo, "idioma": idioma, "classe": classe,
+                      "origem": origem, "estado": estado, "origem_termo": origem_termo})
+
+    for termo in d["strings"][fid]["literais"]:
+        idiomas = idioma_de.get(termo) or [None]
+        for idioma in idiomas:
+            if idioma is None:
+                entra(termo, None, "original", "original", "original", termo)
+                continue
+            info = analisa_termo(termo, idioma, padrao)
+            entra(termo, idioma, "original", "original", info["estado"], termo)
+            for v in info["variantes"]:
+                entra(v["termo"], idioma, v["classe"], v["origem"], v["estado"], termo)
+    return saida
+
+
+def textos_genericos(d, padrao=True):
+    """{fid: texto genérico} de cada faceta, para a composição genérica."""
+    return {fid: texto_str([x["termo"] for x in string_generica(d, fid, padrao)])
+            for fid in d["strings"]}
+
+
+def composicao_generica(d, padrao=True):
+    """{expressão: composição genérica}, sem campo, filtro nem sintaxe de base."""
+    fid_de = {s["id"]: fid for fid, s in d["strings"].items()}
+    textos = textos_genericos(d, padrao)
+    saida = {}
+    for ident, grupos in d["expressoes"].items():
+        partes = []
+        for g in grupos:
+            nomes = [textos[fid_de[x]] for x in g]
+            partes.append(nomes[0] if len(nomes) == 1 else "(" + " OR ".join(nomes) + ")")
+        saida[ident] = " AND ".join(partes)
+    return saida
+
+
+def tem_marca_de_base(texto, siglas=()):
+    """A primeira marca de sintaxe ou sigla de base no texto, ou None.
+
+    As siglas são as da tabela "Bases de dados" do protocolo e se procuram como palavra
+    inteira: a saída do engine não pode conhecer a base, nem por sintaxe, nem por sigla.
+    """
+    marca = next((m for m in MARCAS_DE_BASE if m in texto), None)
+    if marca:
+        return marca
+    for sigla in siglas:
+        if re.search(rf"(?<!\w){re.escape(sigla)}(?!\w)", texto, re.IGNORECASE):
+            return sigla
+    return None
 
 
 # ------------------------------------------------------------------------ gravação

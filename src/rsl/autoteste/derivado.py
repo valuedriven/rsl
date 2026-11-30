@@ -17,10 +17,11 @@ import copy
 import re
 
 from .. import gramatica as G
-from ..cobertura import cobertura_base
+from ..cobertura import cobertura_base, esperado_por_faceta
 from ..erros import ProtocoloInvalido, Reprovado
 from ..derivado import base_derivada
 from ..flexao import Indecidivel, le_excecoes, plural_por_regra
+from ..geracao import analisa_termo, idiomas_do_termo
 from ..procedimentos import Composicao, gera_base
 from ..saida import Saida
 from .fontes import base_com, com_fonte, fonte_de
@@ -69,6 +70,16 @@ def _sem_flexao(*a, **k):
     """Compositor que esquece a flexão (o gerador errado que perde o plural)."""
     k["flexao"] = False
     return Composicao(*a, **k)
+
+
+def _inventa(fid, ident, termo):
+    """Compositor que acrescenta um termo sem origem à primeira consulta de `ident`."""
+    class Inventa(Composicao):
+        def __init__(self, *a, **k):
+            super().__init__(*a, **k)
+            c = self.expressoes[ident]["consultas"][0]
+            c["termos"].setdefault(fid, []).append(termo)
+    return Inventa
 
 
 def _termo_regular(d, fid, idioma):
@@ -243,6 +254,60 @@ def casos(ctx, g):
                              G.PLURAL_EXPLICITO and not x.get("radical"))
     so_a_base("compositor esquece a flexão", com_explicito, None, R, ("não está no bloco",),
               composicao=_sem_flexao)
+
+    # Termo sem origem e variante de classe não declarada: o adaptador não inventa termo e a
+    # cobertura nomeia a classe que a fonte não autorizou.
+    inventado = "termo inventado pelo autoteste"
+    so_a_base("compositor acrescenta termo sem origem", primeira, None, R,
+              ("não consta das facetas", inventado),
+              composicao=_inventa(fid_omite, executada, inventado))
+    alvo_p = next(((fid, t, i, v["termo"])
+                   for fid, s in d["strings"].items() for t in s["literais"]
+                   for i in idiomas_do_termo(d, fid).get(t, ())
+                   for v in analisa_termo(t, i)["variantes"]
+                   if v["classe"] == G.DERIVACAO_PADRAO and v["termo"] not in s["literais"]),
+                  None)
+    if alvo_p:
+        fid_p, termo_p, idioma_p, variante_p = alvo_p
+        so_a_base("compositor acrescenta variante de padrão não declarada", primeira, None, R,
+                  (fid_p, G.DERIVACAO_PADRAO, variante_p),
+                  composicao=_inventa(fid_p, executada, variante_p))
+        dado_p = fonte_de(ctx, d, primeira)
+        dado_p["cobertura"]["derivacoes"] = list(
+            dict.fromkeys(list(dado_p["cobertura"].get("derivacoes") or [])
+                          + [G.DERIVACAO_PADRAO]))
+        base_p = base_derivada(com_fonte(ctx, primeira, dado_p), d, primeira)
+        esperado_p = esperado_por_faceta(base_p, d, le_excecoes(ctx))
+        g.testa(f"classe `padrao` declarada inclui a variante no esperado [{primeira}]",
+                variante_p in esperado_p.get(fid_p, set()), f"{variante_p!r} ausente")
+    else:
+        g.nao_executa("variante de padrão fora da STR: nenhum termo do quadro a produz",
+                      quantos=2)
+    # `singular`: a variante mecânica de um plural que a flexão de número não cobre. O
+    # termo é sintético, para não depender das exceções de flexão do projeto.
+    fid_s = "FCT3"
+    if fid_s in d["strings"]:
+        d_s = copy.deepcopy(d)
+        tabela_s = next(f for f in d_s["tabelas"] if f["id"] == fid_s)
+        tabela_s["linhas"]["pt"]["livre"].append("práticas autotestes")
+        d_s["strings"][fid_s]["literais"].append("práticas autotestes")
+        d_s["strings"][fid_s]["termos"].append("práticas autotestes")
+        variante_s = "prática autoteste"
+        cod, msgs = _problemas(ctx, d_s, primeira,
+                               _inventa(fid_s, d_s["executada"], variante_s))
+        g.testa("forma singular não declarada reprova, nomeando a classe e o termo",
+                cod == R and any(variante_s in m and G.DERIVACAO_SINGULAR in m
+                                 for m in msgs), f"{cod.name} {msgs[:1]}")
+        dado_s = fonte_de(ctx, d, primeira)
+        dado_s["cobertura"]["derivacoes"] = list(
+            dict.fromkeys(list(dado_s["cobertura"].get("derivacoes") or [])
+                          + [G.DERIVACAO_SINGULAR]))
+        base_s = base_derivada(com_fonte(ctx, primeira, dado_s), d_s, primeira)
+        esperado_s = esperado_por_faceta(base_s, d_s, le_excecoes(ctx))
+        g.testa(f"classe `singular` declarada inclui a forma no esperado [{primeira}]",
+                variante_s in esperado_s.get(fid_s, set()), f"{variante_s!r} ausente")
+    else:
+        g.falha(f"mutação não aplicada: faceta {fid_s} ausente")
 
     # Estratégia de proximidade: bloco cercado no campo de `[prosa]` não entra no derivado.
     prox = base_com(ctx, d, lambda x: isinstance(x["composicao"]["proximidade"], dict))
