@@ -1221,6 +1221,10 @@ CampoFonte(T_COMPONENTES, "modulo", "texto", OPCIONAL,
            descricao="módulo do código, relativo a `src/`; exigido com `fonte = \"codigo\"`")
 CampoFonte(T_COMPONENTES, "caminho", "texto", OPCIONAL,
            descricao="caminho do artefato; exigido com `fonte = \"artefato\"`")
+D_ESTADO_COMPONENTE = CampoFonte(
+    T_COMPONENTES, "estado", "texto", OPCIONAL,
+    dominio=("presenca", "procedimento", "execucao", "metricas"),
+    descricao="como o estado do componente é apurado; padrão: presença do artefato")
 
 T_ARESTAS = TabelaFonte("avaliacao.arestas", V, "arestas", multipla=True,
                         descricao="uma aresta por item; de/para citam componente declarado")

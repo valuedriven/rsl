@@ -142,6 +142,19 @@ def _parser():
     p.add_argument("--faceta", type=int, help="restringe a uma faceta (número n de FCTn)")
     novo("termos", "importar", "reconcilia os registros com o protocolo, preservando as "
          "decisões e retirando a linha técnica órfã", "termos.validacao", "cmd_importar")
+    p = novo("termos", "recomendar", "recomenda, para um termo e um idioma-alvo, os "
+             "candidatos de outro idioma: consulta as relações do termo de origem e os "
+             "instrumentos Automático do idioma-alvo e imprime identificador, tipo de "
+             "relação (USE/UP, TG, TE ou TR) e grupo sugerido. Não grava, não registra "
+             "decisão e não escolhe termo: a inclusão no quadro é ato do pesquisador, e a "
+             "edição do .md exige autorização expressa dele. A ausência de candidato não é "
+             "ausência de equivalente", "termos.validacao", "cmd_recomendar")
+    p.add_argument("termo", metavar="TERMO", help="termo no idioma de origem")
+    p.add_argument("origem", metavar="IDIOMA_ORIGEM", help="idioma do termo")
+    p.add_argument("alvo", metavar="IDIOMA_ALVO", help="idioma dos candidatos")
+    p.add_argument("--faceta", metavar="FCTn",
+                   help="faceta do termo, quando ele está em mais de uma faceta ou ainda "
+                        "não foi incluído no quadro")
 
     grupo("strings", "strings de busca por faceta geradas do quadro")
     p = novo("strings", "gerar", "calcula cada STR a partir do quadro terminológico e "

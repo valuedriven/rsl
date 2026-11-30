@@ -14,24 +14,6 @@ data_decisao = "2026-11-26"
 [[decisoes]]
 faceta = "FCT1"
 idioma = "pt"
-termo = "modelo conceitual"
-instrumento = "tbci"
-decisao_ReT = "termo livre"
-justificativa_ReT = "não localizado no instrumento; permanece termo livre"
-data_decisao = "2026-11-26"
-
-[[decisoes]]
-faceta = "FCT1"
-idioma = "pt"
-termo = "sistema de organização do conhecimento"
-instrumento = "tbci"
-decisao_ReT = "termo livre"
-justificativa_ReT = "não localizado no instrumento; permanece termo livre"
-data_decisao = "2026-11-26"
-
-[[decisoes]]
-faceta = "FCT1"
-idioma = "pt"
 termo = "representação do conhecimento"
 instrumento = "tbci"
 decisao_ReT = "descritor"
@@ -55,6 +37,24 @@ instrumento = "tbci"
 decisao_ReT = "descritor"
 justificativa_ReT = "correspondência exata com 'ontologias' [155], forma preferido"
 data_decisao = "2026-11-25"
+
+[[decisoes]]
+faceta = "FCT1"
+idioma = "pt"
+termo = "sistema de organização do conhecimento"
+instrumento = "tbci"
+decisao_ReT = "termo livre"
+justificativa_ReT = "não localizado no instrumento; permanece termo livre"
+data_decisao = "2026-11-26"
+
+[[decisoes]]
+faceta = "FCT1"
+idioma = "pt"
+termo = "modelo conceitual"
+instrumento = "tbci"
+decisao_ReT = "termo livre"
+justificativa_ReT = "não localizado no instrumento; permanece termo livre"
+data_decisao = "2026-11-26"
 
 [[decisoes]]
 faceta = "FCT1"
@@ -149,15 +149,6 @@ data_decisao = "2026-11-25"
 [[decisoes]]
 faceta = "FCT2"
 idioma = "pt"
-termo = "educacional"
-instrumento = "brased"
-decisao_ReT = "termo livre"
-justificativa_ReT = "não localizado no instrumento; permanece termo livre"
-data_decisao = "2026-11-26"
-
-[[decisoes]]
-faceta = "FCT2"
-idioma = "pt"
 termo = "ensino-aprendizagem"
 instrumento = "brased"
 decisao_ReT = "termo livre"
@@ -172,6 +163,15 @@ instrumento = "brased"
 decisao_ReT = "descritor"
 justificativa_ReT = "correspondência exata com 'Educação' [6413], forma preferido"
 data_decisao = "2026-11-25"
+
+[[decisoes]]
+faceta = "FCT2"
+idioma = "pt"
+termo = "educacional"
+instrumento = "brased"
+decisao_ReT = "termo livre"
+justificativa_ReT = "não localizado no instrumento; permanece termo livre"
+data_decisao = "2026-11-26"
 
 [[decisoes]]
 faceta = "FCT2"
@@ -311,6 +311,24 @@ data_decisao = "2026-11-25"
 [[decisoes]]
 faceta = "FCT4"
 idioma = "pt"
+termo = "fator situacional"
+instrumento = "brased"
+decisao_ReT = "termo livre"
+justificativa_ReT = "não localizado no instrumento; permanece termo livre"
+data_decisao = "2026-11-26"
+
+[[decisoes]]
+faceta = "FCT4"
+idioma = "pt"
+termo = "fatores de rendimento escolar"
+instrumento = "brased"
+decisao_ReT = "descritor"
+justificativa_ReT = "correspondência exata com 'Fatores de Rendimento Escolar' [7779], forma preferido"
+data_decisao = "2026-11-26"
+
+[[decisoes]]
+faceta = "FCT4"
+idioma = "pt"
 termo = "contexto educacional"
 instrumento = "brased"
 decisao_ReT = "termo livre"
@@ -338,29 +356,11 @@ data_decisao = "2026-11-26"
 [[decisoes]]
 faceta = "FCT4"
 idioma = "pt"
-termo = "fator situacional"
-instrumento = "brased"
-decisao_ReT = "termo livre"
-justificativa_ReT = "não localizado no instrumento; permanece termo livre"
-data_decisao = "2026-11-26"
-
-[[decisoes]]
-faceta = "FCT4"
-idioma = "pt"
 termo = "ambiente educacional"
 instrumento = "brased"
 decisao_ReT = "termo livre"
 justificativa_ReT = "sem correspondência exata no instrumento; candidato 'Organização do Ambiente Educacional' [7816] é outro conceito"
 data_decisao = "2026-11-25"
-
-[[decisoes]]
-faceta = "FCT4"
-idioma = "pt"
-termo = "fatores de rendimento escolar"
-instrumento = "brased"
-decisao_ReT = "descritor"
-justificativa_ReT = "correspondência exata com 'Fatores de Rendimento Escolar' [7779], forma preferido"
-data_decisao = "2026-11-26"
 
 [[decisoes]]
 faceta = "FCT4"

@@ -1,6 +1,6 @@
 ---
 name: estabelecer-controle-terminologico
-description: "Estabelece o controle terminológico (M3/E1): consulta os instrumentos de controle declarados, registra a evidência e atribui estatuto a cada termo — descritor autorizado, termo livre ou pendência. Use ao validar vocabulário, consultar tesauro, decidir se um termo pode ser apresentado como descritor, ou tratar de TBCI, UNESCO Thesaurus, ERIC Thesaurus e Brased."
+description: "Estabelece o controle terminológico (M3/E1): consulta os instrumentos de controle declarados, registra a evidência e atribui estatuto a cada termo — descritor autorizado, equivalente USE/UP, não localizado ou pendência. Use ao validar vocabulário, consultar tesauro, decidir se um termo pode ser apresentado como descritor, recomendar termo em outro idioma, ou tratar de TBCI, UNESCO Thesaurus, ERIC Thesaurus e Brased."
 ---
 
 # Validação de vocabulário controlado
@@ -29,7 +29,7 @@ sistemática isso contamina o registro e destrói a reprodutibilidade.
   decisões. Pendente não é "não encontrado".
 - **Linha que deixou de valer volta a aguardar consulta.** Linha sem `decisao_ReT` de
   instrumento `Automático`, pendente de validação manual ou consultada fora do endereço
-  resolvido vigente, ou termo livre não localizado sem `sugestao_similar`, é reaberta na
+  resolvido vigente, ou não localizado no instrumento sem `sugestao_similar`, é reaberta na
   reconstrução dos registros; a evidência anterior continua na linha até a reconsulta, que
   a **substitui**: quem quiser guardá-la copia antes. Com `decisao_ReT`, a linha é
   preservada e listada na saída: decidir se a decisão se mantém sobre a evidência de outro
@@ -40,6 +40,31 @@ sistemática isso contamina o registro e destrói a reprodutibilidade.
 > Um termo **pode** ser usado na estratégia de busca sem validação terminológica — a
 > busca não depende de autoridade. E **não pode** ser apresentado como descritor
 > autorizado sem o registro da consulta que o confirmou.
+
+### 2.1 A linha do termo é híbrida
+
+A linha do CT não é distância conceitual nem grau de confiança. Só "Descritores
+correspondentes" afirma autoridade e, por isso, só ela é estrita: termo nessa linha sem
+decisão de descritor reprova, e descritor decidido fora dela também. "Termo livre" e
+"Termos sinônimos ou relacionados" são declarações editoriais de proveniência — das
+referências adotadas e da prática de busca — e a validação que as contradiz é **relatada**,
+não reprovada.
+
+- **USE/UP é o mesmo conceito com outro rótulo.** A entrada não preferida remete ao
+  descritor preferido; por isso, USE/UP recomenda "Termos sinônimos ou relacionados".
+- **TR é conceito relacionado, não sinônimo.** Compartilha o domínio, mas não é outro nome
+  do mesmo conceito; também recomenda "Termos sinônimos ou relacionados", e a decisão de
+  incluí-lo é do ReT.
+- **TG e TE são conceitos hierarquicamente vizinhos**, não equivalentes: a recomendação os
+  mostra como candidatos, sem grupo sugerido.
+- **"Termo livre" é reservado ao ReT.** A ferramenta não o recomenda, e o termo sem decisão
+  não tem linha imposta: ausência de decisão não é decisão de termo livre.
+- **A autoridade não atravessa a língua.** O descritor confirmado em `pt` não autoriza a
+  forma em `en` ou `es`; cada idioma se valida no instrumento que o cobre. `termos
+  recomendar` propõe candidatos na língua-alvo, mas não transfere a decisão.
+- **A conferência entre idiomas é lexical.** Ela compara a forma normalizada e não pareia
+  formas diferentes do mesmo conceito; silêncio do relatório não é ausência de problema
+  semântico.
 
 Duas consequências operacionais:
 
@@ -83,9 +108,11 @@ dessas chaves: a decisão e a linha técnica de termo retirado são removidas, e
 a evidência, sem histórico de termos. A linha reaberta mantém a evidência até a reconsulta,
 que a substitui.
 
-- **Rótulo com correspondência exata** no instrumento, sem distinção de caixa e de espaços,
-  é proposto como descritor, seja o termo do instrumento preferido ou não preferido
-  (decisão do pesquisador).
+- **Correspondência exata pelo rótulo preferido** no instrumento, sem distinção de caixa e
+  de espaços, é proposta como descritor (decisão do pesquisador).
+- **Correspondência exata pela entrada não preferida** é o mesmo conceito com outro rótulo:
+  a proposta é de **equivalente USE/UP**, com recomendação "Termos sinônimos ou
+  relacionados". O rótulo e o identificador são os do preferido a que a entrada remete.
 - **Sem correspondência exata**, o termo inteiro vai à consulta `suggestDetails` do serviço,
   que devolve, com identificador, os termos do instrumento (preferidos ou entradas de não
   preferido) em que **alguma palavra começa** pelo termo — não é prefixo do rótulo inteiro.
@@ -93,11 +120,12 @@ que a substitui.
   posição do termo no rótulo: a linha é **candidato por similaridade (a conferir pelo ReT)**, e
   rótulo, identificador, forma e relações são do **candidato**, não do termo
   (`observacao_tecnica` o diz). **Vários itens**: o cliente não escolhe; todos os devolvidos
-  vão para `sugestao_similar`, por longa que seja a lista, a linha fica termo livre não
-  localizado, e `observacao_tecnica` registra quantos vieram e a contagem declarada pelo
-  serviço, que pode limitar a lista. **Nenhum item**: termo livre não localizado. O código
+  vão para `sugestao_similar`, por longa que seja a lista, a linha fica não localizada no
+  instrumento, e `observacao_tecnica` registra quantos vieram e a contagem declarada pelo
+  serviço, que pode limitar a lista. **Nenhum item**: não localizado no instrumento. O código
   não mede proximidade nem trunca o termo. O candidato é pista para o ReT, nunca descritor
-  por si: a linha do termo no CT continua decidida só pela `decisao_ReT`.
+  por si: a proposta não impõe a linha, e o termo sem decisão não é apresentado como "Termo
+  livre" — essa é uma decisão do ReT.
 - **Termo não localizado não é conceito ausente.** A consulta não acha diferença fora do
   início das palavras (`knowledge organization` na UNESCO); termo de uma palavra devolve
   dezenas de itens sem ordem de proximidade.
@@ -125,6 +153,14 @@ Os comandos, nesta ordem:
 | `python3 -m rsl termos exportar` | reconstrói os dois registros a partir do protocolo, sem rede, reabrindo as linhas que deixaram de valer; remove a decisão e a linha técnica, com a evidência embutida, de chave retirada; não decide nada |
 | `python3 -m rsl termos validar SIGLA` | consulta, no endereço resolvido, os termos ainda sem estatuto do instrumento `Automático` de sigla SIGLA; grava o resultado técnico, com a evidência embutida, nunca o arquivo de decisões. `termos validar todos --faceta 1` consulta todos os instrumentos `Automático`, restrito a uma faceta |
 | `python3 -m rsl termos importar` | reconcilia os dois registros com o protocolo, preservando as decisões de chave do protocolo e removendo a decisão e a linha técnica, com a evidência embutida, de chave retirada |
+| `python3 -m rsl termos recomendar TERMO ORIGEM ALVO [--faceta FCTn]` | consulta as relações do termo de origem e os instrumentos `Automático` do idioma-alvo; imprime candidatos com identificador, instrumento, tipo de relação (USE/UP, TG, TE ou TR) e grupo sugerido. Não grava e não decide. `--faceta` serve ao termo que ainda não está no quadro ou que consta de mais de uma faceta |
+
+**`termos recomendar` é sonda, não gravação.** Ela não altera o protocolo, não registra
+decisão e não preenche `decisao_ReT`; a inclusão no quadro é ato do pesquisador, e o agente
+edita o `.md` só com autorização expressa dele. Antes do primeiro uso de um instrumento de
+língua-alvo, `termos sondar`, e a leitura da sonda vigente é a evidência. **Ausência de
+candidato não é ausência de equivalente**: a consulta é pela forma, e a correspondência
+semântica entre idiomas não é verificada pela máquina.
 
 Uma requisição por vez, com pausa; bloqueio, verificação anti-robô, limite ou resposta fora
 do formato interrompem na hora, com FONTE_EXTERNA, sem nova tentativa. Retomar é decisão
@@ -149,6 +185,19 @@ Estado corrente: verificar no arquivo de decisões e no resultado técnico, e em
 **Sondagem de sintaxe obrigatória**, com contagem e captura. Nunca supor que o
 instrumento aceita o que a documentação diz — a medição já contradisse a documentação
 em duas bases deste projeto.
+
+Vale também para `termos recomendar`: antes do primeiro uso com o instrumento de uma
+língua-alvo, `termos sondar` mostra se a busca devolve termos do idioma, se distingue
+preferido de não preferido e o que `suggestDetails` devolve. A recomendação não decide
+quando não há candidato: a ausência é da consulta, não do conceito.
+
+Leitura da sonda de 2026-11-30, sem gravação: TBCI, UNESCO (en e es), ERIC e Brased
+responderam HTTP 200 e distinguiram termo preferido de entrada não preferida. O
+`suggestDetails` devolve itens quando o termo está na língua do serviço (ERIC, `educational`,
+48 itens; Brased, `educação`, 50), mas devolve zero quando o termo de uma língua é levado ao
+serviço de outra — a consulta **não traduz**. É por isso que a recomendação parte das
+relações do termo de origem e ainda assim pode não achar candidato: a ausência é daquela
+consulta, não do conceito.
 
 ## 7. Ao concluir
 

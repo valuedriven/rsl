@@ -6,6 +6,8 @@ reprova com PROTOCOLO_ILEGIVEL; componente, verificação, peso, faixa, ciclo e 
 imposta reprovam com REPROVADO.
 """
 
+import itertools
+import re
 import tomllib
 from dataclasses import dataclass, field
 
@@ -53,6 +55,7 @@ class Rubrica:
     arestas: list
     secoes: list
     caminho: str = ""
+    componentes_lista: list = field(default_factory=list)   # a lista bruta, para repetição
 
     def secao(self, ident):
         return next((s for s in self.secoes if s.id == ident), None)
@@ -77,9 +80,10 @@ def le_dado(dado, caminho=""):
                          _num(c["peso"]), c.get("etapa"))
                 for c in s.get("criterios", [])]
         secoes.append(Secao(s["id"], s["nome"], _num(s["peso"]), crit))
+    componentes_lista = list(dado.get("componentes", []))
     return Rubrica(dado["versao"], dict(dado["faixas"]),
-                   {c["id"]: c for c in dado.get("componentes", [])},
-                   arestas, secoes, caminho)
+                   {c["id"]: c for c in componentes_lista},
+                   arestas, secoes, caminho, componentes_lista)
 
 
 def carrega_texto(texto, caminho=""):
@@ -137,12 +141,28 @@ def _protocolo_tem(d, ident):
     return False
 
 
+def _expande_caminho(caminho, d):
+    """Caminhos de um componente de artefato, com os marcadores do projeto expandidos."""
+    if not d:
+        return [caminho]
+    bases = [b["sigla"] for b in d.get("bases", [])] or [""]
+    marcas = {"sigla": bases, "base": bases,
+              "expressao": list(d.get("expressoes", {})) or [""]}
+    chaves = re.findall(r"\{(\w+)\}", caminho)
+    if not chaves:
+        return [caminho]
+    return [caminho.format(**dict(zip(chaves, valores)))
+            for valores in itertools.product(*(marcas.get(k, [""]) for k in chaves))]
+
+
 def regra_componentes(ctx, d, rubrica, ligada=True):
     if not ligada:
         return []
     problemas = []
     vistos = set()
-    for ident, c in rubrica.componentes.items():
+    componentes = rubrica.componentes_lista or list(rubrica.componentes.values())
+    for c in componentes:
+        ident = c["id"]
         if ident in vistos:
             problemas.append(f"componente {ident!r} repetido")
         vistos.add(ident)
@@ -156,8 +176,13 @@ def regra_componentes(ctx, d, rubrica, ligada=True):
             elif not (RAIZ / "src" / modulo).exists():
                 problemas.append(f"componente de código {ident!r}: módulo {modulo!r} não "
                                  f"existe em src/")
-        if fonte == "artefato" and not c.get("caminho"):
-            problemas.append(f"componente de artefato {ident!r} sem `caminho`")
+        if fonte == "artefato":
+            caminho = c.get("caminho")
+            if not caminho:
+                problemas.append(f"componente de artefato {ident!r} sem `caminho`")
+            elif not all((RAIZ / x).exists() for x in _expande_caminho(caminho, d)):
+                problemas.append(f"componente de artefato {ident!r}: caminho {caminho!r} "
+                                 f"não existe")
     return problemas
 
 
@@ -231,6 +256,10 @@ def regra_arestas(ctx, rubrica, ligada=True):
                     problemas.append(f"aresta {a.de} → {a.para}: verificação "
                                      f"{a.verificacao!r} é {v.tipo!r}, e a aresta manual "
                                      f"exige uma verificação manual ou uma skill")
+                elif v is None and not (RAIZ / ".agents" / "skills"
+                                        / a.verificacao).is_dir():
+                    problemas.append(f"aresta {a.de} → {a.para}: skill {a.verificacao!r} "
+                                     f"não existe")
     return problemas
 
 

@@ -39,7 +39,13 @@ class Contexto:
     def texto(self):
         """Texto do protocolo: o da cópia em memória, ou o do arquivo configurado."""
         if self._texto is None:
-            self._texto = self.config.protocolo().read_text(encoding="utf-8")
+            try:
+                self._texto = self.config.protocolo().read_text(encoding="utf-8")
+            except (OSError, UnicodeDecodeError) as e:
+                from .erros import DadosInvalidos                     # noqa: PLC0415
+                raise DadosInvalidos(
+                    f"{_config.relativo(self.config.protocolo())}: protocolo ilegível ({e})"
+                ) from None
         return self._texto
 
     @property

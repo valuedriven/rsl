@@ -307,164 +307,6 @@
     {
       "faceta": "FCT1",
       "idioma": "pt",
-      "termo": "modelo conceitual",
-      "instrumento": "tbci",
-      "consultado_em": "2026-11-25T09:58:02-03:00",
-      "versao_instrumento": "Tesauro brasileiro de ciência da informação — lastMod 2024-11-07 12:30:17 (fetchVocabularyData)",
-      "url_consultada": "https://www.vocabularyserver.com/tbci/br/services.php?task=search&arg=modelo+conceitual&output=json",
-      "status_proposto": "termo livre (não localizado no instrumento)",
-      "sugestao_similar": "(o serviço não sugeriu termo)",
-      "observacao_tecnica": "sem correspondência exata de rótulo; o serviço não sugeriu termo",
-      "evidencia": {
-        "recuperado_em": "2026-11-25T09:58:02-03:00",
-        "payload": {
-          "url_consultada": "https://www.vocabularyserver.com/tbci/br/services.php?task=search&arg=modelo+conceitual&output=json",
-          "status_http": 200,
-          "busca": {
-            "resume": {
-              "status": "available",
-              "param": {
-                "task": "search",
-                "arg": "modelo conceitual"
-              },
-              "web_service_version": "2.0",
-              "version": "TemaTres 3.5.2",
-              "cant_result": 0
-            }
-          },
-          "suggestDetails": {
-            "url": "https://www.vocabularyserver.com/tbci/br/services.php?task=suggestDetails&arg=modelo+conceitual&output=json",
-            "status_http": 200,
-            "payload": {
-              "resume": {
-                "status": "available",
-                "param": {
-                  "task": "suggestDetails",
-                  "arg": "modelo conceitual"
-                },
-                "web_service_version": "2.0",
-                "version": "TemaTres 3.5.2",
-                "cant_result": 0
-              }
-            }
-          },
-          "fetchVocabularyData": {
-            "url": "https://www.vocabularyserver.com/tbci/br/services.php?task=fetchVocabularyData&arg=&output=json",
-            "status_http": 200,
-            "payload": {
-              "result": {
-                "vocabulary_id": "1",
-                "title": "Tesauro brasileiro de ciência da informação",
-                "author": "IBICT",
-                "lang": "pt-BR",
-                "scope": "",
-                "keywords": "",
-                "uri": "https://vocabularyserver.com/tbci/br/",
-                "createDate": "2024-10-14",
-                "lastMod": "2024-11-07 12:30:17",
-                "contributor": "",
-                "adminEmail": "",
-                "publisher": "",
-                "rights": "",
-                "cant_terms": "1863"
-              },
-              "resume": {
-                "status": "available",
-                "param": {
-                  "task": "fetchVocabularyData",
-                  "arg": ""
-                },
-                "web_service_version": "2.0",
-                "version": "TemaTres 3.5.2",
-                "cant_result": 14
-              }
-            }
-          }
-        }
-      }
-    },
-    {
-      "faceta": "FCT1",
-      "idioma": "pt",
-      "termo": "sistema de organização do conhecimento",
-      "instrumento": "tbci",
-      "consultado_em": "2026-11-25T09:58:05-03:00",
-      "versao_instrumento": "Tesauro brasileiro de ciência da informação — lastMod 2024-11-07 12:30:17 (fetchVocabularyData)",
-      "url_consultada": "https://www.vocabularyserver.com/tbci/br/services.php?task=search&arg=sistema+de+organiza%C3%A7%C3%A3o+do+conhecimento&output=json",
-      "status_proposto": "termo livre (não localizado no instrumento)",
-      "sugestao_similar": "(o serviço não sugeriu termo)",
-      "observacao_tecnica": "sem correspondência exata de rótulo; o serviço não sugeriu termo",
-      "evidencia": {
-        "recuperado_em": "2026-11-25T09:58:05-03:00",
-        "payload": {
-          "url_consultada": "https://www.vocabularyserver.com/tbci/br/services.php?task=search&arg=sistema+de+organiza%C3%A7%C3%A3o+do+conhecimento&output=json",
-          "status_http": 200,
-          "busca": {
-            "resume": {
-              "status": "available",
-              "param": {
-                "task": "search",
-                "arg": "sistema de organização do conhecimento"
-              },
-              "web_service_version": "2.0",
-              "version": "TemaTres 3.5.2",
-              "cant_result": 0
-            }
-          },
-          "suggestDetails": {
-            "url": "https://www.vocabularyserver.com/tbci/br/services.php?task=suggestDetails&arg=sistema+de+organiza%C3%A7%C3%A3o+do+conhecimento&output=json",
-            "status_http": 200,
-            "payload": {
-              "resume": {
-                "status": "available",
-                "param": {
-                  "task": "suggestDetails",
-                  "arg": "sistema de organização do conhecimento"
-                },
-                "web_service_version": "2.0",
-                "version": "TemaTres 3.5.2",
-                "cant_result": 0
-              }
-            }
-          },
-          "fetchVocabularyData": {
-            "url": "https://www.vocabularyserver.com/tbci/br/services.php?task=fetchVocabularyData&arg=&output=json",
-            "status_http": 200,
-            "payload": {
-              "result": {
-                "vocabulary_id": "1",
-                "title": "Tesauro brasileiro de ciência da informação",
-                "author": "IBICT",
-                "lang": "pt-BR",
-                "scope": "",
-                "keywords": "",
-                "uri": "https://vocabularyserver.com/tbci/br/",
-                "createDate": "2024-10-14",
-                "lastMod": "2024-11-07 12:30:17",
-                "contributor": "",
-                "adminEmail": "",
-                "publisher": "",
-                "rights": "",
-                "cant_terms": "1863"
-              },
-              "resume": {
-                "status": "available",
-                "param": {
-                  "task": "fetchVocabularyData",
-                  "arg": ""
-                },
-                "web_service_version": "2.0",
-                "version": "TemaTres 3.5.2",
-                "cant_result": 14
-              }
-            }
-          }
-        }
-      }
-    },
-    {
-      "faceta": "FCT1",
-      "idioma": "pt",
       "termo": "representação do conhecimento",
       "instrumento": "tbci",
       "consultado_em": "2026-11-25T09:57:40-03:00",
@@ -1305,13 +1147,171 @@
     },
     {
       "faceta": "FCT1",
+      "idioma": "pt",
+      "termo": "sistema de organização do conhecimento",
+      "instrumento": "tbci",
+      "consultado_em": "2026-11-25T09:58:05-03:00",
+      "versao_instrumento": "Tesauro brasileiro de ciência da informação — lastMod 2024-11-07 12:30:17 (fetchVocabularyData)",
+      "url_consultada": "https://www.vocabularyserver.com/tbci/br/services.php?task=search&arg=sistema+de+organiza%C3%A7%C3%A3o+do+conhecimento&output=json",
+      "status_proposto": "não localizado no instrumento (linha a decidir pelo ReT)",
+      "sugestao_similar": "(o serviço não sugeriu termo)",
+      "observacao_tecnica": "sem correspondência exata de rótulo; o serviço não sugeriu termo",
+      "evidencia": {
+        "recuperado_em": "2026-11-25T09:58:05-03:00",
+        "payload": {
+          "url_consultada": "https://www.vocabularyserver.com/tbci/br/services.php?task=search&arg=sistema+de+organiza%C3%A7%C3%A3o+do+conhecimento&output=json",
+          "status_http": 200,
+          "busca": {
+            "resume": {
+              "status": "available",
+              "param": {
+                "task": "search",
+                "arg": "sistema de organização do conhecimento"
+              },
+              "web_service_version": "2.0",
+              "version": "TemaTres 3.5.2",
+              "cant_result": 0
+            }
+          },
+          "suggestDetails": {
+            "url": "https://www.vocabularyserver.com/tbci/br/services.php?task=suggestDetails&arg=sistema+de+organiza%C3%A7%C3%A3o+do+conhecimento&output=json",
+            "status_http": 200,
+            "payload": {
+              "resume": {
+                "status": "available",
+                "param": {
+                  "task": "suggestDetails",
+                  "arg": "sistema de organização do conhecimento"
+                },
+                "web_service_version": "2.0",
+                "version": "TemaTres 3.5.2",
+                "cant_result": 0
+              }
+            }
+          },
+          "fetchVocabularyData": {
+            "url": "https://www.vocabularyserver.com/tbci/br/services.php?task=fetchVocabularyData&arg=&output=json",
+            "status_http": 200,
+            "payload": {
+              "result": {
+                "vocabulary_id": "1",
+                "title": "Tesauro brasileiro de ciência da informação",
+                "author": "IBICT",
+                "lang": "pt-BR",
+                "scope": "",
+                "keywords": "",
+                "uri": "https://vocabularyserver.com/tbci/br/",
+                "createDate": "2024-10-14",
+                "lastMod": "2024-11-07 12:30:17",
+                "contributor": "",
+                "adminEmail": "",
+                "publisher": "",
+                "rights": "",
+                "cant_terms": "1863"
+              },
+              "resume": {
+                "status": "available",
+                "param": {
+                  "task": "fetchVocabularyData",
+                  "arg": ""
+                },
+                "web_service_version": "2.0",
+                "version": "TemaTres 3.5.2",
+                "cant_result": 14
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "faceta": "FCT1",
+      "idioma": "pt",
+      "termo": "modelo conceitual",
+      "instrumento": "tbci",
+      "consultado_em": "2026-11-25T09:58:02-03:00",
+      "versao_instrumento": "Tesauro brasileiro de ciência da informação — lastMod 2024-11-07 12:30:17 (fetchVocabularyData)",
+      "url_consultada": "https://www.vocabularyserver.com/tbci/br/services.php?task=search&arg=modelo+conceitual&output=json",
+      "status_proposto": "não localizado no instrumento (linha a decidir pelo ReT)",
+      "sugestao_similar": "(o serviço não sugeriu termo)",
+      "observacao_tecnica": "sem correspondência exata de rótulo; o serviço não sugeriu termo",
+      "evidencia": {
+        "recuperado_em": "2026-11-25T09:58:02-03:00",
+        "payload": {
+          "url_consultada": "https://www.vocabularyserver.com/tbci/br/services.php?task=search&arg=modelo+conceitual&output=json",
+          "status_http": 200,
+          "busca": {
+            "resume": {
+              "status": "available",
+              "param": {
+                "task": "search",
+                "arg": "modelo conceitual"
+              },
+              "web_service_version": "2.0",
+              "version": "TemaTres 3.5.2",
+              "cant_result": 0
+            }
+          },
+          "suggestDetails": {
+            "url": "https://www.vocabularyserver.com/tbci/br/services.php?task=suggestDetails&arg=modelo+conceitual&output=json",
+            "status_http": 200,
+            "payload": {
+              "resume": {
+                "status": "available",
+                "param": {
+                  "task": "suggestDetails",
+                  "arg": "modelo conceitual"
+                },
+                "web_service_version": "2.0",
+                "version": "TemaTres 3.5.2",
+                "cant_result": 0
+              }
+            }
+          },
+          "fetchVocabularyData": {
+            "url": "https://www.vocabularyserver.com/tbci/br/services.php?task=fetchVocabularyData&arg=&output=json",
+            "status_http": 200,
+            "payload": {
+              "result": {
+                "vocabulary_id": "1",
+                "title": "Tesauro brasileiro de ciência da informação",
+                "author": "IBICT",
+                "lang": "pt-BR",
+                "scope": "",
+                "keywords": "",
+                "uri": "https://vocabularyserver.com/tbci/br/",
+                "createDate": "2024-10-14",
+                "lastMod": "2024-11-07 12:30:17",
+                "contributor": "",
+                "adminEmail": "",
+                "publisher": "",
+                "rights": "",
+                "cant_terms": "1863"
+              },
+              "resume": {
+                "status": "available",
+                "param": {
+                  "task": "fetchVocabularyData",
+                  "arg": ""
+                },
+                "web_service_version": "2.0",
+                "version": "TemaTres 3.5.2",
+                "cant_result": 14
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "faceta": "FCT1",
       "idioma": "en",
       "termo": "knowledge representation",
       "instrumento": "unesco",
       "consultado_em": "2026-11-25T09:58:19-03:00",
       "versao_instrumento": "UNESCO Thesaurus — lastMod 2025-07-09 14:32:56 (fetchVocabularyData)",
       "url_consultada": "https://www.vocabularyserver.com/unesco/en/services.php?task=search&arg=knowledge+representation&output=json",
-      "status_proposto": "termo livre (não localizado no instrumento)",
+      "status_proposto": "não localizado no instrumento (linha a decidir pelo ReT)",
       "sugestao_similar": "(o serviço não sugeriu termo)",
       "observacao_tecnica": "sem correspondência exata de rótulo; o serviço não sugeriu termo",
       "evidencia": {
@@ -1392,7 +1392,7 @@
       "consultado_em": "2026-11-25T09:58:22-03:00",
       "versao_instrumento": "UNESCO Thesaurus — lastMod 2025-07-09 14:32:56 (fetchVocabularyData)",
       "url_consultada": "https://www.vocabularyserver.com/unesco/en/services.php?task=search&arg=knowledge+organization&output=json",
-      "status_proposto": "termo livre (não localizado no instrumento)",
+      "status_proposto": "não localizado no instrumento (linha a decidir pelo ReT)",
       "sugestao_similar": "(o serviço não sugeriu termo)",
       "observacao_tecnica": "sem correspondência exata de rótulo; o serviço não sugeriu termo",
       "evidencia": {
@@ -1473,7 +1473,7 @@
       "consultado_em": "2026-11-25T09:58:34-03:00",
       "versao_instrumento": "UNESCO Thesaurus — lastMod 2025-07-09 14:32:56 (fetchVocabularyData)",
       "url_consultada": "https://www.vocabularyserver.com/unesco/en/services.php?task=search&arg=conceptual+model&output=json",
-      "status_proposto": "termo livre (não localizado no instrumento)",
+      "status_proposto": "não localizado no instrumento (linha a decidir pelo ReT)",
       "sugestao_similar": "(o serviço não sugeriu termo)",
       "observacao_tecnica": "sem correspondência exata de rótulo; o serviço não sugeriu termo",
       "evidencia": {
@@ -1554,7 +1554,7 @@
       "consultado_em": "2026-11-25T09:58:37-03:00",
       "versao_instrumento": "UNESCO Thesaurus — lastMod 2025-07-09 14:32:56 (fetchVocabularyData)",
       "url_consultada": "https://www.vocabularyserver.com/unesco/en/services.php?task=search&arg=knowledge+organization+system&output=json",
-      "status_proposto": "termo livre (não localizado no instrumento)",
+      "status_proposto": "não localizado no instrumento (linha a decidir pelo ReT)",
       "sugestao_similar": "(o serviço não sugeriu termo)",
       "observacao_tecnica": "sem correspondência exata de rótulo; o serviço não sugeriu termo",
       "evidencia": {
@@ -1904,7 +1904,7 @@
       "consultado_em": "2026-11-25T09:58:41-03:00",
       "versao_instrumento": "Tesauro de la UNESCO — lastMod 2025-07-09 19:45:45 (fetchVocabularyData)",
       "url_consultada": "https://www.vocabularyserver.com/unesco/es/services.php?task=search&arg=representaci%C3%B3n+del+conocimiento&output=json",
-      "status_proposto": "termo livre (não localizado no instrumento)",
+      "status_proposto": "não localizado no instrumento (linha a decidir pelo ReT)",
       "sugestao_similar": "(o serviço não sugeriu termo)",
       "observacao_tecnica": "sem correspondência exata de rótulo; o serviço não sugeriu termo",
       "evidencia": {
@@ -1985,7 +1985,7 @@
       "consultado_em": "2026-11-25T09:58:43-03:00",
       "versao_instrumento": "Tesauro de la UNESCO — lastMod 2025-07-09 19:45:45 (fetchVocabularyData)",
       "url_consultada": "https://www.vocabularyserver.com/unesco/es/services.php?task=search&arg=organizaci%C3%B3n+del+conocimiento&output=json",
-      "status_proposto": "termo livre (não localizado no instrumento)",
+      "status_proposto": "não localizado no instrumento (linha a decidir pelo ReT)",
       "sugestao_similar": "(o serviço não sugeriu termo)",
       "observacao_tecnica": "sem correspondência exata de rótulo; o serviço não sugeriu termo",
       "evidencia": {
@@ -2066,7 +2066,7 @@
       "consultado_em": "2026-11-25T09:58:56-03:00",
       "versao_instrumento": "Tesauro de la UNESCO — lastMod 2025-07-09 19:45:45 (fetchVocabularyData)",
       "url_consultada": "https://www.vocabularyserver.com/unesco/es/services.php?task=search&arg=modelo+conceptual&output=json",
-      "status_proposto": "termo livre (não localizado no instrumento)",
+      "status_proposto": "não localizado no instrumento (linha a decidir pelo ReT)",
       "sugestao_similar": "(o serviço não sugeriu termo)",
       "observacao_tecnica": "sem correspondência exata de rótulo; o serviço não sugeriu termo",
       "evidencia": {
@@ -2147,7 +2147,7 @@
       "consultado_em": "2026-11-25T09:58:59-03:00",
       "versao_instrumento": "Tesauro de la UNESCO — lastMod 2025-07-09 19:45:45 (fetchVocabularyData)",
       "url_consultada": "https://www.vocabularyserver.com/unesco/es/services.php?task=search&arg=sistema+de+organizaci%C3%B3n+del+conocimiento&output=json",
-      "status_proposto": "termo livre (não localizado no instrumento)",
+      "status_proposto": "não localizado no instrumento (linha a decidir pelo ReT)",
       "sugestao_similar": "(o serviço não sugeriu termo)",
       "observacao_tecnica": "sem correspondência exata de rótulo; o serviço não sugeriu termo",
       "evidencia": {
@@ -2524,1173 +2524,12 @@
     {
       "faceta": "FCT2",
       "idioma": "pt",
-      "termo": "educacional",
-      "instrumento": "brased",
-      "consultado_em": "2026-11-25T09:59:14-03:00",
-      "versao_instrumento": "Thesaurus Brasileiro da Educação — lastMod 2020-02-16 16:12:48 (fetchVocabularyData)",
-      "url_consultada": "https://www.vocabularyserver.com/brased/services.php?task=search&arg=educacional&output=json",
-      "status_proposto": "termo livre (não localizado no instrumento)",
-      "sugestao_similar": "Abordagem Educacional [3976]; Ação Judicial Educacional [1279]; Administrador Educacional [1998]; Anacronismo Educacional [178]; Antropologia Educacional [6573]; Áreas de Orientação Educacional [7879]; Áreas de Pesquisa Educacional [102]; Autoridade Educacional [71]; Axiologia Educacional [6575]; Biologia Educacional [5861]; Campanha Educacional [1075]; Centro de Documentação e Informação Educacional [396]; Centro de Orientação Educacional [7867]; Centro de Pesquisa Educacional [2392]; Centro de Tecnologia Educacional [2391]; Centro Educacional [2282]; Consciência Educacional [6574]; Cooperação Educacional [1137]; Cooperativa Educacional [2211]; Custo Educacional por Habitante [867]; Debate Educacional [217]; Definição da Política Educacional [980]; Descentralização da Gestão Educacional [988]; Direito Educacional [1172]; Diretrizes da Política Educacional [1218]; Disseminação da Tecnologia Educacional [1050]; Distrito Educacional [793]; Domínio da Tecnologia Educacional [2174]; Eficiência da Gestão Educacional [1350]; Especialista em Avaliação Educacional [2017]; Especialista em Planejamento Educacional [2021]; Estatísticas do Contexto Educacional [514]; Exclusão Educacional [155]; Fórum Educacional [218]; Função da Orientação Educacional [7866]; Fundação Educacional [2238]; Fundo Educacional [3161]; Gestor Educacional [2000]; Habilidades do Gestor Educacional [2001]; Habilitação em Avaliação Educacional [7038]; Habilitação em Orientação Educacional [7040]; Habilitação em Planejamento Educacional [7041]; Habilitação em Psicologia Educacional [7042]; Habilitação em Tecnologia Educacional [7044]; Imprensa Educacional [227]; Inclusão Educacional [1138]; Informatização da Gestão Educacional [1056]; Integração Educacional [7296]; Intercâmbio Educacional [1154]; Justiça Educacional [1278]",
-      "observacao_tecnica": "sem correspondência exata de rótulo; o serviço devolveu 50 itens (contagem declarada pelo serviço: 50), sem escolha pelo cliente: a escolha é do ReT",
-      "evidencia": {
-        "recuperado_em": "2026-11-25T09:59:14-03:00",
-        "payload": {
-          "url_consultada": "https://www.vocabularyserver.com/brased/services.php?task=search&arg=educacional&output=json",
-          "status_http": 200,
-          "busca": {
-            "result": {
-              "3976": {
-                "term_id": 3976,
-                "string": "Abordagem Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|3493|3755|3830|3972|3973|3976",
-                "order": 1
-              },
-              "1279": {
-                "term_id": 1279,
-                "string": "Ação Judicial Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|99|886|1172|1278|1279",
-                "order": 2
-              },
-              "1998": {
-                "term_id": 1998,
-                "string": "Administrador Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|99|1899|1996|1997|1998",
-                "order": 3
-              },
-              "178": {
-                "term_id": 178,
-                "string": "Anacronismo Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|99|100|101|176|177|178",
-                "order": 4
-              },
-              "6573": {
-                "term_id": 6573,
-                "string": "Antropologia Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|6413|6550|6551|6573",
-                "order": 5
-              },
-              "7879": {
-                "term_id": 7879,
-                "string": "Áreas de Orientação Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|6413|7718|7865|7879",
-                "order": 6
-              },
-              "102": {
-                "term_id": 102,
-                "string": "Áreas de Pesquisa Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|99|100|101|102",
-                "order": 7
-              },
-              "71": {
-                "term_id": 71,
-                "string": "Autoridade Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|1|68|69|70|71",
-                "order": 8
-              },
-              "6575": {
-                "term_id": 6575,
-                "string": "Axiologia Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|6413|6550|6551|6573|6574|6575",
-                "order": 9
-              },
-              "5861": {
-                "term_id": 5861,
-                "string": "Biologia Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|3493|5860|5861",
-                "order": 10
-              },
-              "1075": {
-                "term_id": 1075,
-                "string": "Campanha Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|99|886|978|1074|1075",
-                "order": 11
-              },
-              "396": {
-                "term_id": 396,
-                "string": "Centro de Documentação e Informação Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|99|100|206|380|391|396",
-                "order": 12
-              },
-              "7867": {
-                "term_id": 7867,
-                "string": "Centro de Orientação Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|6413|7718|7865|7866|7867",
-                "order": 13
-              },
-              "2392": {
-                "term_id": 2392,
-                "string": "Centro de Pesquisa Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|99|2198|2356|2387|2392",
-                "order": 14
-              },
-              "2391": {
-                "term_id": 2391,
-                "string": "Centro de Tecnologia Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|99|2198|2356|2387|2389|2391",
-                "order": 15
-              },
-              "2282": {
-                "term_id": 2282,
-                "string": "Centro Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|99|2198|2243|2278|2282",
-                "order": 16
-              },
-              "6574": {
-                "term_id": 6574,
-                "string": "Consciência Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|6413|6550|6551|6573|6574",
-                "order": 17
-              },
-              "1137": {
-                "term_id": 1137,
-                "string": "Cooperação Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|99|886|978|1102|1136|1137",
-                "order": 18
-              },
-              "2211": {
-                "term_id": 2211,
-                "string": "Cooperativa Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|99|2198|2199|2208|2211",
-                "order": 19
-              },
-              "867": {
-                "term_id": 867,
-                "string": "Custo Educacional por Habitante",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|99|426|846|857|866|867",
-                "order": 20
-              },
-              "217": {
-                "term_id": 217,
-                "string": "Debate Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|99|100|206|207|213|217",
-                "order": 21
-              },
-              "980": {
-                "term_id": 980,
-                "string": "Definição da Política Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|99|886|978|979|980",
-                "order": 22
-              },
-              "988": {
-                "term_id": 988,
-                "string": "Descentralização da Gestão Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|99|886|978|979|985|986|988",
-                "order": 23
-              },
-              "1172": {
-                "term_id": 1172,
-                "string": "Direito Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|99|886|1172",
-                "order": 24
-              },
-              "1218": {
-                "term_id": 1218,
-                "string": "Diretrizes da Política Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|99|886|1172|1215|1216|1218",
-                "order": 25
-              },
-              "1050": {
-                "term_id": 1050,
-                "string": "Disseminação da Tecnologia Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|99|886|978|1033|1049|1050",
-                "order": 26
-              },
-              "793": {
-                "term_id": 793,
-                "string": "Distrito Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|99|426|768|769|789|790|791|793",
-                "order": 27
-              },
-              "791": {
-                "term_id": 791,
-                "string": "Distrito Geoeducacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|99|426|768|769|789|790|791",
-                "order": 28
-              },
-              "790": {
-                "term_id": 790,
-                "string": "Divisão Administrativo-Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|99|426|768|769|789|790",
-                "order": 29
-              },
-              "2174": {
-                "term_id": 2174,
-                "string": "Domínio da Tecnologia Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|99|1899|2068|2163|2170|2174",
-                "order": 30
-              },
-              "1350": {
-                "term_id": 1350,
-                "string": "Eficiência da Gestão Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|99|1284|1285|1337|1349|1350",
-                "order": 31
-              },
-              "994": {
-                "term_id": 994,
-                "string": "Espaço Geoeducacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|99|886|978|979|993|994",
-                "order": 32
-              },
-              "2017": {
-                "term_id": 2017,
-                "string": "Especialista em Avaliação Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|99|1899|1996|1997|2014|2017",
-                "order": 33
-              },
-              "2021": {
-                "term_id": 2021,
-                "string": "Especialista em Planejamento Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|99|1899|1996|1997|2014|2021",
-                "order": 34
-              },
-              "514": {
-                "term_id": 514,
-                "string": "Estatísticas do Contexto Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|99|426|514",
-                "order": 35
-              },
-              "155": {
-                "term_id": 155,
-                "string": "Exclusão Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|99|100|101|132|150|151|155",
-                "order": 36
-              },
-              "218": {
-                "term_id": 218,
-                "string": "Fórum Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|99|100|206|207|213|218",
-                "order": 37
-              },
-              "7866": {
-                "term_id": 7866,
-                "string": "Função da Orientação Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|6413|7718|7865|7866",
-                "order": 38
-              },
-              "2238": {
-                "term_id": 2238,
-                "string": "Fundação Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|99|2198|2199|2235|2238",
-                "order": 39
-              },
-              "3161": {
-                "term_id": 3161,
-                "string": "Fundo Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|99|2934|3096|3145|3161",
-                "order": 40
-              },
-              "2000": {
-                "term_id": 2000,
-                "string": "Gestor Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|99|1899|1996|1997|1998|2000",
-                "order": 41
-              },
-              "2001": {
-                "term_id": 2001,
-                "string": "Habilidades do Gestor Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|99|1899|1996|1997|1998|2000|2001",
-                "order": 42
-              },
-              "7038": {
-                "term_id": 7038,
-                "string": "Habilitação em Avaliação Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|6413|6872|6994|7033|7036|7038",
-                "order": 43
-              },
-              "7040": {
-                "term_id": 7040,
-                "string": "Habilitação em Orientação Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|6413|6872|6994|7033|7036|7040",
-                "order": 44
-              },
-              "7041": {
-                "term_id": 7041,
-                "string": "Habilitação em Planejamento Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|6413|6872|6994|7033|7036|7041",
-                "order": 45
-              },
-              "7042": {
-                "term_id": 7042,
-                "string": "Habilitação em Psicologia Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|6413|6872|6994|7033|7036|7042",
-                "order": 46
-              },
-              "7044": {
-                "term_id": 7044,
-                "string": "Habilitação em Tecnologia Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|6413|6872|6994|7033|7036|7044",
-                "order": 47
-              },
-              "227": {
-                "term_id": 227,
-                "string": "Imprensa Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|99|100|206|207|219|227",
-                "order": 48
-              },
-              "1138": {
-                "term_id": 1138,
-                "string": "Inclusão Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|99|886|978|1102|1136|1138",
-                "order": 49
-              },
-              "1056": {
-                "term_id": 1056,
-                "string": "Informatização da Gestão Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|99|886|978|1033|1049|1052|1056",
-                "order": 50
-              },
-              "7296": {
-                "term_id": 7296,
-                "string": "Integração Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|6413|7226|7227|7293|7295|7296",
-                "order": 51
-              },
-              "1136": {
-                "term_id": 1136,
-                "string": "Integração Socioeducacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|99|886|978|1102|1136",
-                "order": 52
-              },
-              "1154": {
-                "term_id": 1154,
-                "string": "Intercâmbio Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|99|886|1142|1143|1154",
-                "order": 53
-              },
-              "1278": {
-                "term_id": 1278,
-                "string": "Justiça Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|99|886|1172|1278",
-                "order": 54
-              },
-              "8162": {
-                "term_id": 8162,
-                "string": "Limites da Tecnologia Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|6413|8155|8157|8158|8162",
-                "order": 55
-              },
-              "122": {
-                "term_id": 122,
-                "string": "Marginalidade Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|99|100|101|105|119|122",
-                "order": 56
-              },
-              "5719": {
-                "term_id": 5719,
-                "string": "Marketing Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|3493|5631|5632|5707|5716|5717|5719",
-                "order": 57
-              },
-              "1044": {
-                "term_id": 1044,
-                "string": "Melhoria da Gestão Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|99|886|978|1033|1043|1044",
-                "order": 58
-              },
-              "1027": {
-                "term_id": 1027,
-                "string": "Mercado Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|99|886|978|979|1016|1026|1027",
-                "order": 59
-              },
-              "1166": {
-                "term_id": 1166,
-                "string": "Mercosul Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|99|886|1142|1166",
-                "order": 60
-              },
-              "7868": {
-                "term_id": 7868,
-                "string": "Métodos da Orientação Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|6413|7718|7865|7866|7868",
-                "order": 61
-              },
-              "6663": {
-                "term_id": 6663,
-                "string": "Modelo Geoeducacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|6413|6550|6655|6656|6657|6660|6661|6663",
-                "order": 62
-              },
-              "996": {
-                "term_id": 996,
-                "string": "Níveis da Política Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|99|886|978|979|996",
-                "order": 63
-              },
-              "7873": {
-                "term_id": 7873,
-                "string": "Objetivos da Orientação Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|6413|7718|7865|7866|7873",
-                "order": 64
-              },
-              "8166": {
-                "term_id": 8166,
-                "string": "Oficina de Tecnologia Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|6413|8155|8157|8158|8163|8166",
-                "order": 65
-              },
-              "7816": {
-                "term_id": 7816,
-                "string": "Organização do Ambiente Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|6413|7718|7719|7791|7804|7806|7816",
-                "order": 66
-              },
-              "7865": {
-                "term_id": 7865,
-                "string": "Orientação Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|6413|7718|7865",
-                "order": 67
-              },
-              "2028": {
-                "term_id": 2028,
-                "string": "Orientador Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|99|1899|1996|1997|2024|2028",
-                "order": 68
-              },
-              "6564": {
-                "term_id": 6564,
-                "string": "Pensamento Educacional Brasileiro",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|6413|6550|6551|6552|6563|6564",
-                "order": 69
-              },
-              "209": {
-                "term_id": 209,
-                "string": "Perfil Educacional Brasileiro",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|99|100|206|207|208|209",
-                "order": 70
-              },
-              "1169": {
-                "term_id": 1169,
-                "string": "Perfil Educacional do Mercosul",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|99|886|1142|1166|1169",
-                "order": 71
-              },
-              "1170": {
-                "term_id": 1170,
-                "string": "Política Educacional do Mercosul",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|99|886|1142|1166|1170",
-                "order": 72
-              },
-              "794": {
-                "term_id": 794,
-                "string": "Pólo Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|99|426|768|769|789|790|794",
-                "order": 73
-              },
-              "1065": {
-                "term_id": 1065,
-                "string": "Profissionalização da Gestão Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|99|886|978|1033|1063|1065",
-                "order": 74
-              },
-              "234": {
-                "term_id": 234,
-                "string": "Programa de Legislação Educacional Integrada",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|99|100|206|207|233|234",
-                "order": 75
-              },
-              "7876": {
-                "term_id": 7876,
-                "string": "Programa de Orientação Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|6413|7718|7865|7866|7876",
-                "order": 76
-              },
-              "1305": {
-                "term_id": 1305,
-                "string": "Programas de Avaliação Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|99|1284|1285|1286|1287|1305",
-                "order": 77
-              },
-              "2048": {
-                "term_id": 2048,
-                "string": "Psicólogo Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|99|1899|1996|2032|2045|2048",
-                "order": 78
-              },
-              "177": {
-                "term_id": 177,
-                "string": "Questão Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|99|100|101|176|177",
-                "order": 79
-              },
-              "199": {
-                "term_id": 199,
-                "string": "Revolução Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|99|100|101|176|196|197|199",
-                "order": 80
-              },
-              "2767": {
-                "term_id": 2767,
-                "string": "Serviço de Assistência Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|99|2446|2754|2755|2762|2767",
-                "order": 81
-              },
-              "2762": {
-                "term_id": 2762,
-                "string": "Serviço de Orientação Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|99|2446|2754|2755|2762",
-                "order": 82
-              },
-              "2773": {
-                "term_id": 2773,
-                "string": "Serviço Educacional Especializado",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|99|2446|2754|2755|2773",
-                "order": 83
-              },
-              "1712": {
-                "term_id": 1712,
-                "string": "Sistema de Planejamento Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|99|1284|1696|1697|1712",
-                "order": 84
-              },
-              "8163": {
-                "term_id": 8163,
-                "string": "Sistema de Tecnologia Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|6413|8155|8157|8158|8163",
-                "order": 85
-              },
-              "376": {
-                "term_id": 376,
-                "string": "Site Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|99|100|206|345|370|373|375|376",
-                "order": 86
-              },
-              "537": {
-                "term_id": 537,
-                "string": "Taxa de Retorno de Alunos Ao Sistema Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|99|426|521|522|523|524|537",
-                "order": 87
-              },
-              "8157": {
-                "term_id": 8157,
-                "string": "Tecnologia Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|6413|8155|8157",
-                "order": 88
-              },
-              "204": {
-                "term_id": 204,
-                "string": "Tendências da Política Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|99|100|101|176|196|203|204",
-                "order": 89
-              },
-              "6300": {
-                "term_id": 6300,
-                "string": "Terapia Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|3493|5860|6249|6283|6300",
-                "order": 90
-              },
-              "1663": {
-                "term_id": 1663,
-                "string": "Transparência da Administração Educacional",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|99|1284|1618|1638|1663",
-                "order": 91
-              }
-            },
-            "resume": {
-              "status": "available",
-              "param": {
-                "task": "search",
-                "arg": "educacional"
-              },
-              "web_service_version": "2.0",
-              "version": "TemaTres 3.5.2",
-              "cant_result": 91
-            }
-          },
-          "suggestDetails": {
-            "url": "https://www.vocabularyserver.com/brased/services.php?task=suggestDetails&arg=educacional&output=json",
-            "status_http": 200,
-            "payload": {
-              "result": {
-                "3976": {
-                  "term_id": "3976",
-                  "string": "Abordagem Educacional",
-                  "isMetaTerm": null,
-                  "no_term_string": false,
-                  "order": 1
-                },
-                "1279": {
-                  "term_id": "1279",
-                  "string": "Ação Judicial Educacional",
-                  "isMetaTerm": null,
-                  "no_term_string": false,
-                  "order": 2
-                },
-                "1998": {
-                  "term_id": "1998",
-                  "string": "Administrador Educacional",
-                  "isMetaTerm": null,
-                  "no_term_string": false,
-                  "order": 3
-                },
-                "178": {
-                  "term_id": "178",
-                  "string": "Anacronismo Educacional",
-                  "isMetaTerm": null,
-                  "no_term_string": false,
-                  "order": 4
-                },
-                "6573": {
-                  "term_id": "6573",
-                  "string": "Antropologia Educacional",
-                  "isMetaTerm": null,
-                  "no_term_string": false,
-                  "order": 5
-                },
-                "7879": {
-                  "term_id": "7879",
-                  "string": "Áreas de Orientação Educacional",
-                  "isMetaTerm": null,
-                  "no_term_string": false,
-                  "order": 6
-                },
-                "102": {
-                  "term_id": "102",
-                  "string": "Áreas de Pesquisa Educacional",
-                  "isMetaTerm": null,
-                  "no_term_string": false,
-                  "order": 7
-                },
-                "71": {
-                  "term_id": "71",
-                  "string": "Autoridade Educacional",
-                  "isMetaTerm": null,
-                  "no_term_string": false,
-                  "order": 8
-                },
-                "6575": {
-                  "term_id": "6575",
-                  "string": "Axiologia Educacional",
-                  "isMetaTerm": null,
-                  "no_term_string": false,
-                  "order": 9
-                },
-                "5861": {
-                  "term_id": "5861",
-                  "string": "Biologia Educacional",
-                  "isMetaTerm": null,
-                  "no_term_string": false,
-                  "order": 10
-                },
-                "1075": {
-                  "term_id": "1075",
-                  "string": "Campanha Educacional",
-                  "isMetaTerm": null,
-                  "no_term_string": false,
-                  "order": 11
-                },
-                "396": {
-                  "term_id": "396",
-                  "string": "Centro de Documentação e Informação Educacional",
-                  "isMetaTerm": null,
-                  "no_term_string": false,
-                  "order": 12
-                },
-                "7867": {
-                  "term_id": "7867",
-                  "string": "Centro de Orientação Educacional",
-                  "isMetaTerm": null,
-                  "no_term_string": false,
-                  "order": 13
-                },
-                "2392": {
-                  "term_id": "2392",
-                  "string": "Centro de Pesquisa Educacional",
-                  "isMetaTerm": null,
-                  "no_term_string": false,
-                  "order": 14
-                },
-                "2391": {
-                  "term_id": "2391",
-                  "string": "Centro de Tecnologia Educacional",
-                  "isMetaTerm": null,
-                  "no_term_string": false,
-                  "order": 15
-                },
-                "2282": {
-                  "term_id": "2282",
-                  "string": "Centro Educacional",
-                  "isMetaTerm": null,
-                  "no_term_string": false,
-                  "order": 16
-                },
-                "6574": {
-                  "term_id": "6574",
-                  "string": "Consciência Educacional",
-                  "isMetaTerm": null,
-                  "no_term_string": false,
-                  "order": 17
-                },
-                "1137": {
-                  "term_id": "1137",
-                  "string": "Cooperação Educacional",
-                  "isMetaTerm": null,
-                  "no_term_string": false,
-                  "order": 18
-                },
-                "2211": {
-                  "term_id": "2211",
-                  "string": "Cooperativa Educacional",
-                  "isMetaTerm": null,
-                  "no_term_string": false,
-                  "order": 19
-                },
-                "867": {
-                  "term_id": "867",
-                  "string": "Custo Educacional por Habitante",
-                  "isMetaTerm": null,
-                  "no_term_string": false,
-                  "order": 20
-                },
-                "217": {
-                  "term_id": "217",
-                  "string": "Debate Educacional",
-                  "isMetaTerm": null,
-                  "no_term_string": false,
-                  "order": 21
-                },
-                "980": {
-                  "term_id": "980",
-                  "string": "Definição da Política Educacional",
-                  "isMetaTerm": null,
-                  "no_term_string": false,
-                  "order": 22
-                },
-                "988": {
-                  "term_id": "988",
-                  "string": "Descentralização da Gestão Educacional",
-                  "isMetaTerm": null,
-                  "no_term_string": false,
-                  "order": 23
-                },
-                "1172": {
-                  "term_id": "1172",
-                  "string": "Direito Educacional",
-                  "isMetaTerm": null,
-                  "no_term_string": false,
-                  "order": 24
-                },
-                "1218": {
-                  "term_id": "1218",
-                  "string": "Diretrizes da Política Educacional",
-                  "isMetaTerm": null,
-                  "no_term_string": false,
-                  "order": 25
-                },
-                "1050": {
-                  "term_id": "1050",
-                  "string": "Disseminação da Tecnologia Educacional",
-                  "isMetaTerm": null,
-                  "no_term_string": false,
-                  "order": 26
-                },
-                "793": {
-                  "term_id": "793",
-                  "string": "Distrito Educacional",
-                  "isMetaTerm": null,
-                  "no_term_string": false,
-                  "order": 27
-                },
-                "2174": {
-                  "term_id": "2174",
-                  "string": "Domínio da Tecnologia Educacional",
-                  "isMetaTerm": null,
-                  "no_term_string": false,
-                  "order": 28
-                },
-                "1350": {
-                  "term_id": "1350",
-                  "string": "Eficiência da Gestão Educacional",
-                  "isMetaTerm": null,
-                  "no_term_string": false,
-                  "order": 29
-                },
-                "2017": {
-                  "term_id": "2017",
-                  "string": "Especialista em Avaliação Educacional",
-                  "isMetaTerm": null,
-                  "no_term_string": false,
-                  "order": 30
-                },
-                "2021": {
-                  "term_id": "2021",
-                  "string": "Especialista em Planejamento Educacional",
-                  "isMetaTerm": null,
-                  "no_term_string": false,
-                  "order": 31
-                },
-                "514": {
-                  "term_id": "514",
-                  "string": "Estatísticas do Contexto Educacional",
-                  "isMetaTerm": null,
-                  "no_term_string": false,
-                  "order": 32
-                },
-                "155": {
-                  "term_id": "155",
-                  "string": "Exclusão Educacional",
-                  "isMetaTerm": null,
-                  "no_term_string": false,
-                  "order": 33
-                },
-                "218": {
-                  "term_id": "218",
-                  "string": "Fórum Educacional",
-                  "isMetaTerm": null,
-                  "no_term_string": false,
-                  "order": 34
-                },
-                "7866": {
-                  "term_id": "7866",
-                  "string": "Função da Orientação Educacional",
-                  "isMetaTerm": null,
-                  "no_term_string": false,
-                  "order": 35
-                },
-                "2238": {
-                  "term_id": "2238",
-                  "string": "Fundação Educacional",
-                  "isMetaTerm": null,
-                  "no_term_string": false,
-                  "order": 36
-                },
-                "3161": {
-                  "term_id": "3161",
-                  "string": "Fundo Educacional",
-                  "isMetaTerm": null,
-                  "no_term_string": false,
-                  "order": 37
-                },
-                "2000": {
-                  "term_id": "2000",
-                  "string": "Gestor Educacional",
-                  "isMetaTerm": null,
-                  "no_term_string": false,
-                  "order": 38
-                },
-                "2001": {
-                  "term_id": "2001",
-                  "string": "Habilidades do Gestor Educacional",
-                  "isMetaTerm": null,
-                  "no_term_string": false,
-                  "order": 39
-                },
-                "7038": {
-                  "term_id": "7038",
-                  "string": "Habilitação em Avaliação Educacional",
-                  "isMetaTerm": null,
-                  "no_term_string": false,
-                  "order": 40
-                },
-                "7040": {
-                  "term_id": "7040",
-                  "string": "Habilitação em Orientação Educacional",
-                  "isMetaTerm": null,
-                  "no_term_string": false,
-                  "order": 41
-                },
-                "7041": {
-                  "term_id": "7041",
-                  "string": "Habilitação em Planejamento Educacional",
-                  "isMetaTerm": null,
-                  "no_term_string": false,
-                  "order": 42
-                },
-                "7042": {
-                  "term_id": "7042",
-                  "string": "Habilitação em Psicologia Educacional",
-                  "isMetaTerm": null,
-                  "no_term_string": false,
-                  "order": 43
-                },
-                "7044": {
-                  "term_id": "7044",
-                  "string": "Habilitação em Tecnologia Educacional",
-                  "isMetaTerm": null,
-                  "no_term_string": false,
-                  "order": 44
-                },
-                "227": {
-                  "term_id": "227",
-                  "string": "Imprensa Educacional",
-                  "isMetaTerm": null,
-                  "no_term_string": false,
-                  "order": 45
-                },
-                "1138": {
-                  "term_id": "1138",
-                  "string": "Inclusão Educacional",
-                  "isMetaTerm": null,
-                  "no_term_string": false,
-                  "order": 46
-                },
-                "1056": {
-                  "term_id": "1056",
-                  "string": "Informatização da Gestão Educacional",
-                  "isMetaTerm": null,
-                  "no_term_string": false,
-                  "order": 47
-                },
-                "7296": {
-                  "term_id": "7296",
-                  "string": "Integração Educacional",
-                  "isMetaTerm": null,
-                  "no_term_string": false,
-                  "order": 48
-                },
-                "1154": {
-                  "term_id": "1154",
-                  "string": "Intercâmbio Educacional",
-                  "isMetaTerm": null,
-                  "no_term_string": false,
-                  "order": 49
-                },
-                "1278": {
-                  "term_id": "1278",
-                  "string": "Justiça Educacional",
-                  "isMetaTerm": null,
-                  "no_term_string": false,
-                  "order": 50
-                }
-              },
-              "resume": {
-                "status": "available",
-                "param": {
-                  "task": "suggestDetails",
-                  "arg": "educacional"
-                },
-                "web_service_version": "2.0",
-                "version": "TemaTres 3.5.2",
-                "cant_result": 50
-              }
-            }
-          },
-          "fetchVocabularyData": {
-            "url": "https://www.vocabularyserver.com/brased/services.php?task=fetchVocabularyData&arg=&output=json",
-            "status_http": 200,
-            "payload": {
-              "result": {
-                "vocabulary_id": "1",
-                "title": "Thesaurus Brasileiro da Educação",
-                "author": "INEP.  Centro de Informação e Biblioteca em Educação",
-                "lang": "pt-BR",
-                "scope": "O Thesaurus Brased insere a educação dentro do contexto global, sem o qual não é possível compreendê-la. Na definição de seu âmbito temático foram levadas em consideração áreas que estão relacionadas com a educação. Incluye solo relaciones jerárquicas. Fonte: http://inep.gov.br/thesaurus-brasileiro-da-educacao",
-                "keywords": "",
-                "uri": "https://vocabularyserver.com/brased/",
-                "createDate": "2020-02-16",
-                "lastMod": "2020-02-16 16:12:48",
-                "contributor": "",
-                "adminEmail": "",
-                "publisher": "",
-                "rights": "",
-                "cant_terms": "8327"
-              },
-              "resume": {
-                "status": "available",
-                "param": {
-                  "task": "fetchVocabularyData",
-                  "arg": ""
-                },
-                "web_service_version": "2.0",
-                "version": "TemaTres 3.5.2",
-                "cant_result": 14
-              }
-            }
-          }
-        }
-      }
-    },
-    {
-      "faceta": "FCT2",
-      "idioma": "pt",
       "termo": "ensino-aprendizagem",
       "instrumento": "brased",
       "consultado_em": "2026-11-25T09:59:17-03:00",
       "versao_instrumento": "Thesaurus Brasileiro da Educação — lastMod 2020-02-16 16:12:48 (fetchVocabularyData)",
       "url_consultada": "https://www.vocabularyserver.com/brased/services.php?task=search&arg=ensino-aprendizagem&output=json",
-      "status_proposto": "termo livre (não localizado no instrumento)",
+      "status_proposto": "não localizado no instrumento (linha a decidir pelo ReT)",
       "sugestao_similar": "Atividades de Ensino-Aprendizagem [7628]; Condições Para Ensino-aprendizagem [2710]; Eficiência do Ensino-Aprendizagem [6416]; Integração Ensino-Aprendizagem [7799]; Objetivos do Ensino-Aprendizagem [7415]; Processo de Ensino-Aprendizagem [7718]; Técnicas de Ensino-Aprendizagem [8038]",
       "observacao_tecnica": "sem correspondência exata de rótulo; o serviço devolveu 7 itens (contagem declarada pelo serviço: 7), sem escolha pelo cliente: a escolha é do ReT",
       "evidencia": {
@@ -9454,13 +8293,1174 @@
     },
     {
       "faceta": "FCT2",
+      "idioma": "pt",
+      "termo": "educacional",
+      "instrumento": "brased",
+      "consultado_em": "2026-11-25T09:59:14-03:00",
+      "versao_instrumento": "Thesaurus Brasileiro da Educação — lastMod 2020-02-16 16:12:48 (fetchVocabularyData)",
+      "url_consultada": "https://www.vocabularyserver.com/brased/services.php?task=search&arg=educacional&output=json",
+      "status_proposto": "não localizado no instrumento (linha a decidir pelo ReT)",
+      "sugestao_similar": "Abordagem Educacional [3976]; Ação Judicial Educacional [1279]; Administrador Educacional [1998]; Anacronismo Educacional [178]; Antropologia Educacional [6573]; Áreas de Orientação Educacional [7879]; Áreas de Pesquisa Educacional [102]; Autoridade Educacional [71]; Axiologia Educacional [6575]; Biologia Educacional [5861]; Campanha Educacional [1075]; Centro de Documentação e Informação Educacional [396]; Centro de Orientação Educacional [7867]; Centro de Pesquisa Educacional [2392]; Centro de Tecnologia Educacional [2391]; Centro Educacional [2282]; Consciência Educacional [6574]; Cooperação Educacional [1137]; Cooperativa Educacional [2211]; Custo Educacional por Habitante [867]; Debate Educacional [217]; Definição da Política Educacional [980]; Descentralização da Gestão Educacional [988]; Direito Educacional [1172]; Diretrizes da Política Educacional [1218]; Disseminação da Tecnologia Educacional [1050]; Distrito Educacional [793]; Domínio da Tecnologia Educacional [2174]; Eficiência da Gestão Educacional [1350]; Especialista em Avaliação Educacional [2017]; Especialista em Planejamento Educacional [2021]; Estatísticas do Contexto Educacional [514]; Exclusão Educacional [155]; Fórum Educacional [218]; Função da Orientação Educacional [7866]; Fundação Educacional [2238]; Fundo Educacional [3161]; Gestor Educacional [2000]; Habilidades do Gestor Educacional [2001]; Habilitação em Avaliação Educacional [7038]; Habilitação em Orientação Educacional [7040]; Habilitação em Planejamento Educacional [7041]; Habilitação em Psicologia Educacional [7042]; Habilitação em Tecnologia Educacional [7044]; Imprensa Educacional [227]; Inclusão Educacional [1138]; Informatização da Gestão Educacional [1056]; Integração Educacional [7296]; Intercâmbio Educacional [1154]; Justiça Educacional [1278]",
+      "observacao_tecnica": "sem correspondência exata de rótulo; o serviço devolveu 50 itens (contagem declarada pelo serviço: 50), sem escolha pelo cliente: a escolha é do ReT",
+      "evidencia": {
+        "recuperado_em": "2026-11-25T09:59:14-03:00",
+        "payload": {
+          "url_consultada": "https://www.vocabularyserver.com/brased/services.php?task=search&arg=educacional&output=json",
+          "status_http": 200,
+          "busca": {
+            "result": {
+              "3976": {
+                "term_id": 3976,
+                "string": "Abordagem Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|3493|3755|3830|3972|3973|3976",
+                "order": 1
+              },
+              "1279": {
+                "term_id": 1279,
+                "string": "Ação Judicial Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|99|886|1172|1278|1279",
+                "order": 2
+              },
+              "1998": {
+                "term_id": 1998,
+                "string": "Administrador Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|99|1899|1996|1997|1998",
+                "order": 3
+              },
+              "178": {
+                "term_id": 178,
+                "string": "Anacronismo Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|99|100|101|176|177|178",
+                "order": 4
+              },
+              "6573": {
+                "term_id": 6573,
+                "string": "Antropologia Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|6413|6550|6551|6573",
+                "order": 5
+              },
+              "7879": {
+                "term_id": 7879,
+                "string": "Áreas de Orientação Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|6413|7718|7865|7879",
+                "order": 6
+              },
+              "102": {
+                "term_id": 102,
+                "string": "Áreas de Pesquisa Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|99|100|101|102",
+                "order": 7
+              },
+              "71": {
+                "term_id": 71,
+                "string": "Autoridade Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|1|68|69|70|71",
+                "order": 8
+              },
+              "6575": {
+                "term_id": 6575,
+                "string": "Axiologia Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|6413|6550|6551|6573|6574|6575",
+                "order": 9
+              },
+              "5861": {
+                "term_id": 5861,
+                "string": "Biologia Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|3493|5860|5861",
+                "order": 10
+              },
+              "1075": {
+                "term_id": 1075,
+                "string": "Campanha Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|99|886|978|1074|1075",
+                "order": 11
+              },
+              "396": {
+                "term_id": 396,
+                "string": "Centro de Documentação e Informação Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|99|100|206|380|391|396",
+                "order": 12
+              },
+              "7867": {
+                "term_id": 7867,
+                "string": "Centro de Orientação Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|6413|7718|7865|7866|7867",
+                "order": 13
+              },
+              "2392": {
+                "term_id": 2392,
+                "string": "Centro de Pesquisa Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|99|2198|2356|2387|2392",
+                "order": 14
+              },
+              "2391": {
+                "term_id": 2391,
+                "string": "Centro de Tecnologia Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|99|2198|2356|2387|2389|2391",
+                "order": 15
+              },
+              "2282": {
+                "term_id": 2282,
+                "string": "Centro Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|99|2198|2243|2278|2282",
+                "order": 16
+              },
+              "6574": {
+                "term_id": 6574,
+                "string": "Consciência Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|6413|6550|6551|6573|6574",
+                "order": 17
+              },
+              "1137": {
+                "term_id": 1137,
+                "string": "Cooperação Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|99|886|978|1102|1136|1137",
+                "order": 18
+              },
+              "2211": {
+                "term_id": 2211,
+                "string": "Cooperativa Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|99|2198|2199|2208|2211",
+                "order": 19
+              },
+              "867": {
+                "term_id": 867,
+                "string": "Custo Educacional por Habitante",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|99|426|846|857|866|867",
+                "order": 20
+              },
+              "217": {
+                "term_id": 217,
+                "string": "Debate Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|99|100|206|207|213|217",
+                "order": 21
+              },
+              "980": {
+                "term_id": 980,
+                "string": "Definição da Política Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|99|886|978|979|980",
+                "order": 22
+              },
+              "988": {
+                "term_id": 988,
+                "string": "Descentralização da Gestão Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|99|886|978|979|985|986|988",
+                "order": 23
+              },
+              "1172": {
+                "term_id": 1172,
+                "string": "Direito Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|99|886|1172",
+                "order": 24
+              },
+              "1218": {
+                "term_id": 1218,
+                "string": "Diretrizes da Política Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|99|886|1172|1215|1216|1218",
+                "order": 25
+              },
+              "1050": {
+                "term_id": 1050,
+                "string": "Disseminação da Tecnologia Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|99|886|978|1033|1049|1050",
+                "order": 26
+              },
+              "793": {
+                "term_id": 793,
+                "string": "Distrito Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|99|426|768|769|789|790|791|793",
+                "order": 27
+              },
+              "791": {
+                "term_id": 791,
+                "string": "Distrito Geoeducacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|99|426|768|769|789|790|791",
+                "order": 28
+              },
+              "790": {
+                "term_id": 790,
+                "string": "Divisão Administrativo-Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|99|426|768|769|789|790",
+                "order": 29
+              },
+              "2174": {
+                "term_id": 2174,
+                "string": "Domínio da Tecnologia Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|99|1899|2068|2163|2170|2174",
+                "order": 30
+              },
+              "1350": {
+                "term_id": 1350,
+                "string": "Eficiência da Gestão Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|99|1284|1285|1337|1349|1350",
+                "order": 31
+              },
+              "994": {
+                "term_id": 994,
+                "string": "Espaço Geoeducacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|99|886|978|979|993|994",
+                "order": 32
+              },
+              "2017": {
+                "term_id": 2017,
+                "string": "Especialista em Avaliação Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|99|1899|1996|1997|2014|2017",
+                "order": 33
+              },
+              "2021": {
+                "term_id": 2021,
+                "string": "Especialista em Planejamento Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|99|1899|1996|1997|2014|2021",
+                "order": 34
+              },
+              "514": {
+                "term_id": 514,
+                "string": "Estatísticas do Contexto Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|99|426|514",
+                "order": 35
+              },
+              "155": {
+                "term_id": 155,
+                "string": "Exclusão Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|99|100|101|132|150|151|155",
+                "order": 36
+              },
+              "218": {
+                "term_id": 218,
+                "string": "Fórum Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|99|100|206|207|213|218",
+                "order": 37
+              },
+              "7866": {
+                "term_id": 7866,
+                "string": "Função da Orientação Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|6413|7718|7865|7866",
+                "order": 38
+              },
+              "2238": {
+                "term_id": 2238,
+                "string": "Fundação Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|99|2198|2199|2235|2238",
+                "order": 39
+              },
+              "3161": {
+                "term_id": 3161,
+                "string": "Fundo Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|99|2934|3096|3145|3161",
+                "order": 40
+              },
+              "2000": {
+                "term_id": 2000,
+                "string": "Gestor Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|99|1899|1996|1997|1998|2000",
+                "order": 41
+              },
+              "2001": {
+                "term_id": 2001,
+                "string": "Habilidades do Gestor Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|99|1899|1996|1997|1998|2000|2001",
+                "order": 42
+              },
+              "7038": {
+                "term_id": 7038,
+                "string": "Habilitação em Avaliação Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|6413|6872|6994|7033|7036|7038",
+                "order": 43
+              },
+              "7040": {
+                "term_id": 7040,
+                "string": "Habilitação em Orientação Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|6413|6872|6994|7033|7036|7040",
+                "order": 44
+              },
+              "7041": {
+                "term_id": 7041,
+                "string": "Habilitação em Planejamento Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|6413|6872|6994|7033|7036|7041",
+                "order": 45
+              },
+              "7042": {
+                "term_id": 7042,
+                "string": "Habilitação em Psicologia Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|6413|6872|6994|7033|7036|7042",
+                "order": 46
+              },
+              "7044": {
+                "term_id": 7044,
+                "string": "Habilitação em Tecnologia Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|6413|6872|6994|7033|7036|7044",
+                "order": 47
+              },
+              "227": {
+                "term_id": 227,
+                "string": "Imprensa Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|99|100|206|207|219|227",
+                "order": 48
+              },
+              "1138": {
+                "term_id": 1138,
+                "string": "Inclusão Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|99|886|978|1102|1136|1138",
+                "order": 49
+              },
+              "1056": {
+                "term_id": 1056,
+                "string": "Informatização da Gestão Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|99|886|978|1033|1049|1052|1056",
+                "order": 50
+              },
+              "7296": {
+                "term_id": 7296,
+                "string": "Integração Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|6413|7226|7227|7293|7295|7296",
+                "order": 51
+              },
+              "1136": {
+                "term_id": 1136,
+                "string": "Integração Socioeducacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|99|886|978|1102|1136",
+                "order": 52
+              },
+              "1154": {
+                "term_id": 1154,
+                "string": "Intercâmbio Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|99|886|1142|1143|1154",
+                "order": 53
+              },
+              "1278": {
+                "term_id": 1278,
+                "string": "Justiça Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|99|886|1172|1278",
+                "order": 54
+              },
+              "8162": {
+                "term_id": 8162,
+                "string": "Limites da Tecnologia Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|6413|8155|8157|8158|8162",
+                "order": 55
+              },
+              "122": {
+                "term_id": 122,
+                "string": "Marginalidade Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|99|100|101|105|119|122",
+                "order": 56
+              },
+              "5719": {
+                "term_id": 5719,
+                "string": "Marketing Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|3493|5631|5632|5707|5716|5717|5719",
+                "order": 57
+              },
+              "1044": {
+                "term_id": 1044,
+                "string": "Melhoria da Gestão Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|99|886|978|1033|1043|1044",
+                "order": 58
+              },
+              "1027": {
+                "term_id": 1027,
+                "string": "Mercado Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|99|886|978|979|1016|1026|1027",
+                "order": 59
+              },
+              "1166": {
+                "term_id": 1166,
+                "string": "Mercosul Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|99|886|1142|1166",
+                "order": 60
+              },
+              "7868": {
+                "term_id": 7868,
+                "string": "Métodos da Orientação Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|6413|7718|7865|7866|7868",
+                "order": 61
+              },
+              "6663": {
+                "term_id": 6663,
+                "string": "Modelo Geoeducacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|6413|6550|6655|6656|6657|6660|6661|6663",
+                "order": 62
+              },
+              "996": {
+                "term_id": 996,
+                "string": "Níveis da Política Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|99|886|978|979|996",
+                "order": 63
+              },
+              "7873": {
+                "term_id": 7873,
+                "string": "Objetivos da Orientação Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|6413|7718|7865|7866|7873",
+                "order": 64
+              },
+              "8166": {
+                "term_id": 8166,
+                "string": "Oficina de Tecnologia Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|6413|8155|8157|8158|8163|8166",
+                "order": 65
+              },
+              "7816": {
+                "term_id": 7816,
+                "string": "Organização do Ambiente Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|6413|7718|7719|7791|7804|7806|7816",
+                "order": 66
+              },
+              "7865": {
+                "term_id": 7865,
+                "string": "Orientação Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|6413|7718|7865",
+                "order": 67
+              },
+              "2028": {
+                "term_id": 2028,
+                "string": "Orientador Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|99|1899|1996|1997|2024|2028",
+                "order": 68
+              },
+              "6564": {
+                "term_id": 6564,
+                "string": "Pensamento Educacional Brasileiro",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|6413|6550|6551|6552|6563|6564",
+                "order": 69
+              },
+              "209": {
+                "term_id": 209,
+                "string": "Perfil Educacional Brasileiro",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|99|100|206|207|208|209",
+                "order": 70
+              },
+              "1169": {
+                "term_id": 1169,
+                "string": "Perfil Educacional do Mercosul",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|99|886|1142|1166|1169",
+                "order": 71
+              },
+              "1170": {
+                "term_id": 1170,
+                "string": "Política Educacional do Mercosul",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|99|886|1142|1166|1170",
+                "order": 72
+              },
+              "794": {
+                "term_id": 794,
+                "string": "Pólo Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|99|426|768|769|789|790|794",
+                "order": 73
+              },
+              "1065": {
+                "term_id": 1065,
+                "string": "Profissionalização da Gestão Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|99|886|978|1033|1063|1065",
+                "order": 74
+              },
+              "234": {
+                "term_id": 234,
+                "string": "Programa de Legislação Educacional Integrada",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|99|100|206|207|233|234",
+                "order": 75
+              },
+              "7876": {
+                "term_id": 7876,
+                "string": "Programa de Orientação Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|6413|7718|7865|7866|7876",
+                "order": 76
+              },
+              "1305": {
+                "term_id": 1305,
+                "string": "Programas de Avaliação Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|99|1284|1285|1286|1287|1305",
+                "order": 77
+              },
+              "2048": {
+                "term_id": 2048,
+                "string": "Psicólogo Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|99|1899|1996|2032|2045|2048",
+                "order": 78
+              },
+              "177": {
+                "term_id": 177,
+                "string": "Questão Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|99|100|101|176|177",
+                "order": 79
+              },
+              "199": {
+                "term_id": 199,
+                "string": "Revolução Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|99|100|101|176|196|197|199",
+                "order": 80
+              },
+              "2767": {
+                "term_id": 2767,
+                "string": "Serviço de Assistência Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|99|2446|2754|2755|2762|2767",
+                "order": 81
+              },
+              "2762": {
+                "term_id": 2762,
+                "string": "Serviço de Orientação Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|99|2446|2754|2755|2762",
+                "order": 82
+              },
+              "2773": {
+                "term_id": 2773,
+                "string": "Serviço Educacional Especializado",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|99|2446|2754|2755|2773",
+                "order": 83
+              },
+              "1712": {
+                "term_id": 1712,
+                "string": "Sistema de Planejamento Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|99|1284|1696|1697|1712",
+                "order": 84
+              },
+              "8163": {
+                "term_id": 8163,
+                "string": "Sistema de Tecnologia Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|6413|8155|8157|8158|8163",
+                "order": 85
+              },
+              "376": {
+                "term_id": 376,
+                "string": "Site Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|99|100|206|345|370|373|375|376",
+                "order": 86
+              },
+              "537": {
+                "term_id": 537,
+                "string": "Taxa de Retorno de Alunos Ao Sistema Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|99|426|521|522|523|524|537",
+                "order": 87
+              },
+              "8157": {
+                "term_id": 8157,
+                "string": "Tecnologia Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|6413|8155|8157",
+                "order": 88
+              },
+              "204": {
+                "term_id": 204,
+                "string": "Tendências da Política Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|99|100|101|176|196|203|204",
+                "order": 89
+              },
+              "6300": {
+                "term_id": 6300,
+                "string": "Terapia Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|3493|5860|6249|6283|6300",
+                "order": 90
+              },
+              "1663": {
+                "term_id": 1663,
+                "string": "Transparência da Administração Educacional",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|99|1284|1618|1638|1663",
+                "order": 91
+              }
+            },
+            "resume": {
+              "status": "available",
+              "param": {
+                "task": "search",
+                "arg": "educacional"
+              },
+              "web_service_version": "2.0",
+              "version": "TemaTres 3.5.2",
+              "cant_result": 91
+            }
+          },
+          "suggestDetails": {
+            "url": "https://www.vocabularyserver.com/brased/services.php?task=suggestDetails&arg=educacional&output=json",
+            "status_http": 200,
+            "payload": {
+              "result": {
+                "3976": {
+                  "term_id": "3976",
+                  "string": "Abordagem Educacional",
+                  "isMetaTerm": null,
+                  "no_term_string": false,
+                  "order": 1
+                },
+                "1279": {
+                  "term_id": "1279",
+                  "string": "Ação Judicial Educacional",
+                  "isMetaTerm": null,
+                  "no_term_string": false,
+                  "order": 2
+                },
+                "1998": {
+                  "term_id": "1998",
+                  "string": "Administrador Educacional",
+                  "isMetaTerm": null,
+                  "no_term_string": false,
+                  "order": 3
+                },
+                "178": {
+                  "term_id": "178",
+                  "string": "Anacronismo Educacional",
+                  "isMetaTerm": null,
+                  "no_term_string": false,
+                  "order": 4
+                },
+                "6573": {
+                  "term_id": "6573",
+                  "string": "Antropologia Educacional",
+                  "isMetaTerm": null,
+                  "no_term_string": false,
+                  "order": 5
+                },
+                "7879": {
+                  "term_id": "7879",
+                  "string": "Áreas de Orientação Educacional",
+                  "isMetaTerm": null,
+                  "no_term_string": false,
+                  "order": 6
+                },
+                "102": {
+                  "term_id": "102",
+                  "string": "Áreas de Pesquisa Educacional",
+                  "isMetaTerm": null,
+                  "no_term_string": false,
+                  "order": 7
+                },
+                "71": {
+                  "term_id": "71",
+                  "string": "Autoridade Educacional",
+                  "isMetaTerm": null,
+                  "no_term_string": false,
+                  "order": 8
+                },
+                "6575": {
+                  "term_id": "6575",
+                  "string": "Axiologia Educacional",
+                  "isMetaTerm": null,
+                  "no_term_string": false,
+                  "order": 9
+                },
+                "5861": {
+                  "term_id": "5861",
+                  "string": "Biologia Educacional",
+                  "isMetaTerm": null,
+                  "no_term_string": false,
+                  "order": 10
+                },
+                "1075": {
+                  "term_id": "1075",
+                  "string": "Campanha Educacional",
+                  "isMetaTerm": null,
+                  "no_term_string": false,
+                  "order": 11
+                },
+                "396": {
+                  "term_id": "396",
+                  "string": "Centro de Documentação e Informação Educacional",
+                  "isMetaTerm": null,
+                  "no_term_string": false,
+                  "order": 12
+                },
+                "7867": {
+                  "term_id": "7867",
+                  "string": "Centro de Orientação Educacional",
+                  "isMetaTerm": null,
+                  "no_term_string": false,
+                  "order": 13
+                },
+                "2392": {
+                  "term_id": "2392",
+                  "string": "Centro de Pesquisa Educacional",
+                  "isMetaTerm": null,
+                  "no_term_string": false,
+                  "order": 14
+                },
+                "2391": {
+                  "term_id": "2391",
+                  "string": "Centro de Tecnologia Educacional",
+                  "isMetaTerm": null,
+                  "no_term_string": false,
+                  "order": 15
+                },
+                "2282": {
+                  "term_id": "2282",
+                  "string": "Centro Educacional",
+                  "isMetaTerm": null,
+                  "no_term_string": false,
+                  "order": 16
+                },
+                "6574": {
+                  "term_id": "6574",
+                  "string": "Consciência Educacional",
+                  "isMetaTerm": null,
+                  "no_term_string": false,
+                  "order": 17
+                },
+                "1137": {
+                  "term_id": "1137",
+                  "string": "Cooperação Educacional",
+                  "isMetaTerm": null,
+                  "no_term_string": false,
+                  "order": 18
+                },
+                "2211": {
+                  "term_id": "2211",
+                  "string": "Cooperativa Educacional",
+                  "isMetaTerm": null,
+                  "no_term_string": false,
+                  "order": 19
+                },
+                "867": {
+                  "term_id": "867",
+                  "string": "Custo Educacional por Habitante",
+                  "isMetaTerm": null,
+                  "no_term_string": false,
+                  "order": 20
+                },
+                "217": {
+                  "term_id": "217",
+                  "string": "Debate Educacional",
+                  "isMetaTerm": null,
+                  "no_term_string": false,
+                  "order": 21
+                },
+                "980": {
+                  "term_id": "980",
+                  "string": "Definição da Política Educacional",
+                  "isMetaTerm": null,
+                  "no_term_string": false,
+                  "order": 22
+                },
+                "988": {
+                  "term_id": "988",
+                  "string": "Descentralização da Gestão Educacional",
+                  "isMetaTerm": null,
+                  "no_term_string": false,
+                  "order": 23
+                },
+                "1172": {
+                  "term_id": "1172",
+                  "string": "Direito Educacional",
+                  "isMetaTerm": null,
+                  "no_term_string": false,
+                  "order": 24
+                },
+                "1218": {
+                  "term_id": "1218",
+                  "string": "Diretrizes da Política Educacional",
+                  "isMetaTerm": null,
+                  "no_term_string": false,
+                  "order": 25
+                },
+                "1050": {
+                  "term_id": "1050",
+                  "string": "Disseminação da Tecnologia Educacional",
+                  "isMetaTerm": null,
+                  "no_term_string": false,
+                  "order": 26
+                },
+                "793": {
+                  "term_id": "793",
+                  "string": "Distrito Educacional",
+                  "isMetaTerm": null,
+                  "no_term_string": false,
+                  "order": 27
+                },
+                "2174": {
+                  "term_id": "2174",
+                  "string": "Domínio da Tecnologia Educacional",
+                  "isMetaTerm": null,
+                  "no_term_string": false,
+                  "order": 28
+                },
+                "1350": {
+                  "term_id": "1350",
+                  "string": "Eficiência da Gestão Educacional",
+                  "isMetaTerm": null,
+                  "no_term_string": false,
+                  "order": 29
+                },
+                "2017": {
+                  "term_id": "2017",
+                  "string": "Especialista em Avaliação Educacional",
+                  "isMetaTerm": null,
+                  "no_term_string": false,
+                  "order": 30
+                },
+                "2021": {
+                  "term_id": "2021",
+                  "string": "Especialista em Planejamento Educacional",
+                  "isMetaTerm": null,
+                  "no_term_string": false,
+                  "order": 31
+                },
+                "514": {
+                  "term_id": "514",
+                  "string": "Estatísticas do Contexto Educacional",
+                  "isMetaTerm": null,
+                  "no_term_string": false,
+                  "order": 32
+                },
+                "155": {
+                  "term_id": "155",
+                  "string": "Exclusão Educacional",
+                  "isMetaTerm": null,
+                  "no_term_string": false,
+                  "order": 33
+                },
+                "218": {
+                  "term_id": "218",
+                  "string": "Fórum Educacional",
+                  "isMetaTerm": null,
+                  "no_term_string": false,
+                  "order": 34
+                },
+                "7866": {
+                  "term_id": "7866",
+                  "string": "Função da Orientação Educacional",
+                  "isMetaTerm": null,
+                  "no_term_string": false,
+                  "order": 35
+                },
+                "2238": {
+                  "term_id": "2238",
+                  "string": "Fundação Educacional",
+                  "isMetaTerm": null,
+                  "no_term_string": false,
+                  "order": 36
+                },
+                "3161": {
+                  "term_id": "3161",
+                  "string": "Fundo Educacional",
+                  "isMetaTerm": null,
+                  "no_term_string": false,
+                  "order": 37
+                },
+                "2000": {
+                  "term_id": "2000",
+                  "string": "Gestor Educacional",
+                  "isMetaTerm": null,
+                  "no_term_string": false,
+                  "order": 38
+                },
+                "2001": {
+                  "term_id": "2001",
+                  "string": "Habilidades do Gestor Educacional",
+                  "isMetaTerm": null,
+                  "no_term_string": false,
+                  "order": 39
+                },
+                "7038": {
+                  "term_id": "7038",
+                  "string": "Habilitação em Avaliação Educacional",
+                  "isMetaTerm": null,
+                  "no_term_string": false,
+                  "order": 40
+                },
+                "7040": {
+                  "term_id": "7040",
+                  "string": "Habilitação em Orientação Educacional",
+                  "isMetaTerm": null,
+                  "no_term_string": false,
+                  "order": 41
+                },
+                "7041": {
+                  "term_id": "7041",
+                  "string": "Habilitação em Planejamento Educacional",
+                  "isMetaTerm": null,
+                  "no_term_string": false,
+                  "order": 42
+                },
+                "7042": {
+                  "term_id": "7042",
+                  "string": "Habilitação em Psicologia Educacional",
+                  "isMetaTerm": null,
+                  "no_term_string": false,
+                  "order": 43
+                },
+                "7044": {
+                  "term_id": "7044",
+                  "string": "Habilitação em Tecnologia Educacional",
+                  "isMetaTerm": null,
+                  "no_term_string": false,
+                  "order": 44
+                },
+                "227": {
+                  "term_id": "227",
+                  "string": "Imprensa Educacional",
+                  "isMetaTerm": null,
+                  "no_term_string": false,
+                  "order": 45
+                },
+                "1138": {
+                  "term_id": "1138",
+                  "string": "Inclusão Educacional",
+                  "isMetaTerm": null,
+                  "no_term_string": false,
+                  "order": 46
+                },
+                "1056": {
+                  "term_id": "1056",
+                  "string": "Informatização da Gestão Educacional",
+                  "isMetaTerm": null,
+                  "no_term_string": false,
+                  "order": 47
+                },
+                "7296": {
+                  "term_id": "7296",
+                  "string": "Integração Educacional",
+                  "isMetaTerm": null,
+                  "no_term_string": false,
+                  "order": 48
+                },
+                "1154": {
+                  "term_id": "1154",
+                  "string": "Intercâmbio Educacional",
+                  "isMetaTerm": null,
+                  "no_term_string": false,
+                  "order": 49
+                },
+                "1278": {
+                  "term_id": "1278",
+                  "string": "Justiça Educacional",
+                  "isMetaTerm": null,
+                  "no_term_string": false,
+                  "order": 50
+                }
+              },
+              "resume": {
+                "status": "available",
+                "param": {
+                  "task": "suggestDetails",
+                  "arg": "educacional"
+                },
+                "web_service_version": "2.0",
+                "version": "TemaTres 3.5.2",
+                "cant_result": 50
+              }
+            }
+          },
+          "fetchVocabularyData": {
+            "url": "https://www.vocabularyserver.com/brased/services.php?task=fetchVocabularyData&arg=&output=json",
+            "status_http": 200,
+            "payload": {
+              "result": {
+                "vocabulary_id": "1",
+                "title": "Thesaurus Brasileiro da Educação",
+                "author": "INEP.  Centro de Informação e Biblioteca em Educação",
+                "lang": "pt-BR",
+                "scope": "O Thesaurus Brased insere a educação dentro do contexto global, sem o qual não é possível compreendê-la. Na definição de seu âmbito temático foram levadas em consideração áreas que estão relacionadas com a educação. Incluye solo relaciones jerárquicas. Fonte: http://inep.gov.br/thesaurus-brasileiro-da-educacao",
+                "keywords": "",
+                "uri": "https://vocabularyserver.com/brased/",
+                "createDate": "2020-02-16",
+                "lastMod": "2020-02-16 16:12:48",
+                "contributor": "",
+                "adminEmail": "",
+                "publisher": "",
+                "rights": "",
+                "cant_terms": "8327"
+              },
+              "resume": {
+                "status": "available",
+                "param": {
+                  "task": "fetchVocabularyData",
+                  "arg": ""
+                },
+                "web_service_version": "2.0",
+                "version": "TemaTres 3.5.2",
+                "cant_result": 14
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "faceta": "FCT2",
       "idioma": "en",
       "termo": "educational",
       "instrumento": "unesco",
       "consultado_em": "2026-11-25T09:59:43-03:00",
       "versao_instrumento": "UNESCO Thesaurus — lastMod 2025-07-09 14:32:56 (fetchVocabularyData)",
       "url_consultada": "https://www.vocabularyserver.com/unesco/en/services.php?task=search&arg=educational&output=json",
-      "status_proposto": "termo livre (não localizado no instrumento)",
+      "status_proposto": "não localizado no instrumento (linha a decidir pelo ReT)",
       "sugestao_similar": "Educational accountability [7106]; Educational administration [1442]; Educational administrative bodies → Educational organizations [1661]; Educational administrative structure [1663]; Educational administrators [6769]; Educational admission → Admission requirements [2521]; Educational advisers [6776]; Educational aims → Educational objectives [7089]; Educational alternatives → Alternative education [7068]; Educational anthropology [3430]; Educational articulation [1443]; Educational assessment → Student evaluation [6999]; Educational assistance [1455]; Educational associations [1665]; Educational autonomy [1444]; Educational awards → Educational grants [2209]; Educational background [7042]; Educational budgets [322]; Educational buildings [7108]; Educational certificates → Diplomas [7046]; Educational change → Educational reform [6860]; Educational choice [308]; Educational computing → Computer uses in education [7073]; Educational cooperation [1454]; Educational coordination [1460]; Educational counselling → Educational guidance [2417]; Educational courses [4603]; Educational decentralization [1461]; Educational demand [307]; Educational development [6847]; Educational discrimination [7057]; Educational disruption → School closure [13]; Educational documentation → Educational information [4058]; Educational efficiency [299]; Educational environment [2376]; Educational equipment [7129]; Educational evaluation [6998]; Educational exchange → Exchange programmes [431]; Educational expenditure → Educational costs [323]; Educational experiments [6857]; Educational extension → Extension education [3226]; Educational facilities [7142]; Educational fees [325]; Educational films [7178]; Educational finance [320]",
       "observacao_tecnica": "sem correspondência exata de rótulo; o serviço devolveu 45 itens (contagem declarada pelo serviço: 45), sem escolha pelo cliente: a escolha é do ReT",
       "evidencia": {
@@ -10860,7 +10860,7 @@
       "consultado_em": "2026-11-25T09:59:47-03:00",
       "versao_instrumento": "ERIC Thesaurus — lastMod 2023-05-09 11:56:57 (fetchVocabularyData)",
       "url_consultada": "https://www.vocabularyserver.com/eric/services.php?task=search&arg=educational&output=json",
-      "status_proposto": "termo livre (não localizado no instrumento)",
+      "status_proposto": "não localizado no instrumento (linha a decidir pelo ReT)",
       "sugestao_similar": "Educational Access → Access to Education [107]; Educational Accountability (1970 1980) → Accountability [4]; Educational Achievement → Academic Achievement [3]; Educational Administration [849]; Educational Advantages → Educational Opportunities [371]; Educational Alternatives (1974 1980) → Nontraditional Education [1764]; Educational Anthropology [5131]; Educational Assessment [510]; Educational Attainment [511]; Educational Attitudes [6834]; Educational Background [2572]; Educational Benefits [6835]; Educational Caring → Caring [1125]; Educational Certificates [1762]; Educational Change [3010]; Educational Choice → School Choice [860]; Educational Complexes (2004) → Campuses [3789]; Educational Computing → Computer Uses in Education [362]; Educational Cooperation [1406]; Educational Coordination (1967 1980) → Coordination [755]; Educational Demand [374]; Educational Development [3816]; Educational Diagnosis [2573]; Educational Disadvantagement (1966 1980) → Educationally Disadvantaged [132]; Educational Discrimination [375]; Educational Economics → Economics [2242]; Educational Endowments → Endowment Funds [6619]; Educational Environment [229]; Educational Equipment [2801]; Educational Equity (Finance) [512]; Educational Equity (Opportunities) → Equal Education [109]; Educational Excellence → Educational Quality [817]; Educational Excellence Movement (United States) → Excellence in Education [133]; Educational Experience [6836]; Educational Experiments [6260]; Educational Facilities [2408]; Educational Facilities Design [3645]; Educational Facilities Improvement [6916]; Educational Facilities Planning [5488]; Educational Finance [376]; Educational Foundations → Philanthropic Foundations [6621]; Educational Futures → Futures (of Society) [2146]; Educational Games [5252]; Educational Gerontology [944]; Educational Goals → Educational Objectives [6840]; Educational Goals of Students → Student Educational Objectives [515]; Educational Guidance (1966 1977) → Educational Counseling [161]; Educational History [6864]",
       "observacao_tecnica": "sem correspondência exata de rótulo; o serviço devolveu 48 itens (contagem declarada pelo serviço: 48), sem escolha pelo cliente: a escolha é do ReT",
       "evidencia": {
@@ -12145,7 +12145,7 @@
       "consultado_em": "2026-11-25T09:59:51-03:00",
       "versao_instrumento": "UNESCO Thesaurus — lastMod 2025-07-09 14:32:56 (fetchVocabularyData)",
       "url_consultada": "https://www.vocabularyserver.com/unesco/en/services.php?task=search&arg=teaching-learning&output=json",
-      "status_proposto": "termo livre (não localizado no instrumento)",
+      "status_proposto": "não localizado no instrumento (linha a decidir pelo ReT)",
       "sugestao_similar": "(o serviço não sugeriu termo)",
       "observacao_tecnica": "sem correspondência exata de rótulo; o serviço não sugeriu termo",
       "evidencia": {
@@ -12226,7 +12226,7 @@
       "consultado_em": "2026-11-25T09:59:53-03:00",
       "versao_instrumento": "ERIC Thesaurus — lastMod 2023-05-09 11:56:57 (fetchVocabularyData)",
       "url_consultada": "https://www.vocabularyserver.com/eric/services.php?task=search&arg=teaching-learning&output=json",
-      "status_proposto": "termo livre (não localizado no instrumento)",
+      "status_proposto": "não localizado no instrumento (linha a decidir pelo ReT)",
       "sugestao_similar": "(o serviço não sugeriu termo)",
       "observacao_tecnica": "sem correspondência exata de rótulo; o serviço não sugeriu termo",
       "evidencia": {
@@ -19420,7 +19420,7 @@
       "consultado_em": "2026-11-25T10:00:22-03:00",
       "versao_instrumento": "Tesauro de la UNESCO — lastMod 2025-07-09 19:45:45 (fetchVocabularyData)",
       "url_consultada": "https://www.vocabularyserver.com/unesco/es/services.php?task=search&arg=educacional&output=json",
-      "status_proposto": "termo livre (não localizado no instrumento)",
+      "status_proposto": "não localizado no instrumento (linha a decidir pelo ReT)",
       "sugestao_similar": "Agrupamiento educacional [2762]; Aporte educacional [328]; Cooperación educacional [1763]; Desfavorecido educacional [4191]; Discriminación educacional [8384]; Entorno educacional → Ambiente educacional [2864]; Estadísticas educacionales [669]; Experimento educacional [8150]; Fundación educacional [2029]; Gestión educacional [3021]; Información educacional [4786]; Innovación educacional [8148]; Legislación educacional [1939]; Modelo educacional [4061]; Necesidades educacionales [323]; Objetivo educacional [8413]; Oportunidades educacionales [2]; Organismo educacional gubernamental [2032]; Política educacional [8382]; Prospección educacional [681]; Publicación educacional [8476]; Publicación educacional periódica [8489]; Recursos educacionales [365]; Reforma educacional → Reforma de la educación [8153]; Servicio educacional itinerante → Servicio educativo itinerante [3895]; Sistema educacional → Sistema educativo [3728]; Sociedad educacional → Sociología de la educación [4033]; Taller educacional → Taller educativo [8443]; Tecnología educacional [8496]; Tendencia educacional [8157]; Teoría educacional → Teoría de la educación [4056]; Terminología educacional [3018]; Vídeo educacional → Vídeo educativo [8520]; Visita educacional → Visita escolar [8232]",
       "observacao_tecnica": "sem correspondência exata de rótulo; o serviço devolveu 34 itens (contagem declarada pelo serviço: 34), sem escolha pelo cliente: a escolha é do ReT",
       "evidencia": {
@@ -20015,7 +20015,7 @@
       "consultado_em": "2026-11-25T10:00:26-03:00",
       "versao_instrumento": "Tesauro de la UNESCO — lastMod 2025-07-09 19:45:45 (fetchVocabularyData)",
       "url_consultada": "https://www.vocabularyserver.com/unesco/es/services.php?task=search&arg=ense%C3%B1anza-aprendizaje&output=json",
-      "status_proposto": "termo livre (não localizado no instrumento)",
+      "status_proposto": "não localizado no instrumento (linha a decidir pelo ReT)",
       "sugestao_similar": "(o serviço não sugeriu termo)",
       "observacao_tecnica": "sem correspondência exata de rótulo; o serviço não sugeriu termo",
       "evidencia": {
@@ -24940,6 +24940,302 @@
     {
       "faceta": "FCT4",
       "idioma": "pt",
+      "termo": "fator situacional",
+      "instrumento": "brased",
+      "consultado_em": "2026-11-25T10:07:20-03:00",
+      "versao_instrumento": "Thesaurus Brasileiro da Educação — lastMod 2020-02-16 16:12:48 (fetchVocabularyData)",
+      "url_consultada": "https://www.vocabularyserver.com/brased/services.php?task=search&arg=fator+situacional&output=json",
+      "status_proposto": "não localizado no instrumento (linha a decidir pelo ReT)",
+      "sugestao_similar": "(o serviço não sugeriu termo)",
+      "observacao_tecnica": "sem correspondência exata de rótulo; o serviço não sugeriu termo",
+      "evidencia": {
+        "recuperado_em": "2026-11-25T10:07:20-03:00",
+        "payload": {
+          "url_consultada": "https://www.vocabularyserver.com/brased/services.php?task=search&arg=fator+situacional&output=json",
+          "status_http": 200,
+          "busca": {
+            "resume": {
+              "status": "available",
+              "param": {
+                "task": "search",
+                "arg": "fator situacional"
+              },
+              "web_service_version": "2.0",
+              "version": "TemaTres 3.5.2",
+              "cant_result": 0
+            }
+          },
+          "suggestDetails": {
+            "url": "https://www.vocabularyserver.com/brased/services.php?task=suggestDetails&arg=fator+situacional&output=json",
+            "status_http": 200,
+            "payload": {
+              "resume": {
+                "status": "available",
+                "param": {
+                  "task": "suggestDetails",
+                  "arg": "fator situacional"
+                },
+                "web_service_version": "2.0",
+                "version": "TemaTres 3.5.2",
+                "cant_result": 0
+              }
+            }
+          },
+          "fetchVocabularyData": {
+            "url": "https://www.vocabularyserver.com/brased/services.php?task=fetchVocabularyData&arg=&output=json",
+            "status_http": 200,
+            "payload": {
+              "result": {
+                "vocabulary_id": "1",
+                "title": "Thesaurus Brasileiro da Educação",
+                "author": "INEP.  Centro de Informação e Biblioteca em Educação",
+                "lang": "pt-BR",
+                "scope": "O Thesaurus Brased insere a educação dentro do contexto global, sem o qual não é possível compreendê-la. Na definição de seu âmbito temático foram levadas em consideração áreas que estão relacionadas com a educação. Incluye solo relaciones jerárquicas. Fonte: http://inep.gov.br/thesaurus-brasileiro-da-educacao",
+                "keywords": "",
+                "uri": "https://vocabularyserver.com/brased/",
+                "createDate": "2020-02-16",
+                "lastMod": "2020-02-16 16:12:48",
+                "contributor": "",
+                "adminEmail": "",
+                "publisher": "",
+                "rights": "",
+                "cant_terms": "8327"
+              },
+              "resume": {
+                "status": "available",
+                "param": {
+                  "task": "fetchVocabularyData",
+                  "arg": ""
+                },
+                "web_service_version": "2.0",
+                "version": "TemaTres 3.5.2",
+                "cant_result": 14
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "faceta": "FCT4",
+      "idioma": "pt",
+      "termo": "fatores de rendimento escolar",
+      "instrumento": "brased",
+      "consultado_em": "2026-11-26T18:07:19-03:00",
+      "versao_instrumento": "Thesaurus Brasileiro da Educação — lastMod 2020-02-16 16:12:48 (fetchVocabularyData)",
+      "url_consultada": "https://www.vocabularyserver.com/brased/services.php?task=search&arg=fatores+de+rendimento+escolar&output=json",
+      "status_proposto": "descritor autorizado (a conferir pelo ReT)",
+      "rotulo_autorizado": "Fatores de Rendimento Escolar",
+      "forma_no_instrumento": "preferido",
+      "uri_conceito": "https://www.vocabularyserver.com/brased/services.php?task=fetchTerm&arg=7779",
+      "termos_genericos_TG": "Educação; Processo de Ensino-Aprendizagem; Aprendizagem; Motivação para Aprendizagem",
+      "termos_especificos_TE": "Fatores de Êxito; Fatores de Fracasso",
+      "evidencia": {
+        "recuperado_em": "2026-11-26T18:07:19-03:00",
+        "payload": {
+          "url_consultada": "https://www.vocabularyserver.com/brased/services.php?task=search&arg=fatores+de+rendimento+escolar&output=json",
+          "status_http": 200,
+          "busca": {
+            "result": {
+              "7779": {
+                "term_id": 7779,
+                "string": "Fatores de Rendimento Escolar",
+                "isMetaTerm": 0,
+                "no_term_string": false,
+                "index": "|6413|7718|7719|7777|7779",
+                "order": 1
+              }
+            },
+            "resume": {
+              "status": "available",
+              "param": {
+                "task": "search",
+                "arg": "fatores de rendimento escolar"
+              },
+              "web_service_version": "2.0",
+              "version": "TemaTres 3.5.2",
+              "cant_result": 1
+            }
+          },
+          "fetchAlt": {
+            "url": "https://www.vocabularyserver.com/brased/services.php?task=fetchAlt&arg=7779&output=json",
+            "status_http": 200,
+            "payload": {
+              "resume": {
+                "status": "available",
+                "param": {
+                  "task": "fetchAlt",
+                  "arg": 7779
+                },
+                "web_service_version": "2.0",
+                "version": "TemaTres 3.5.2",
+                "cant_result": 0
+              }
+            }
+          },
+          "fetchUp": {
+            "url": "https://www.vocabularyserver.com/brased/services.php?task=fetchUp&arg=7779&output=json",
+            "status_http": 200,
+            "payload": {
+              "result": {
+                "6413": {
+                  "term_id": "6413",
+                  "string": "Educação",
+                  "isMetaTerm": "0",
+                  "relation_type_id": null,
+                  "order": 1
+                },
+                "7718": {
+                  "term_id": "7718",
+                  "string": "Processo de Ensino-Aprendizagem",
+                  "isMetaTerm": "0",
+                  "relation_type_id": null,
+                  "order": 2
+                },
+                "7719": {
+                  "term_id": "7719",
+                  "string": "Aprendizagem",
+                  "isMetaTerm": "0",
+                  "relation_type_id": null,
+                  "order": 3
+                },
+                "7777": {
+                  "term_id": "7777",
+                  "string": "Motivação para Aprendizagem",
+                  "isMetaTerm": "0",
+                  "relation_type_id": null,
+                  "order": 4
+                },
+                "7779": {
+                  "term_id": "7779",
+                  "string": "Fatores de Rendimento Escolar",
+                  "isMetaTerm": "0",
+                  "relation_type_id": null,
+                  "order": 5
+                }
+              },
+              "resume": {
+                "status": "available",
+                "param": {
+                  "task": "fetchUp",
+                  "arg": 7779
+                },
+                "web_service_version": "2.0",
+                "version": "TemaTres 3.5.2",
+                "cant_result": 5
+              }
+            }
+          },
+          "fetchDown": {
+            "url": "https://www.vocabularyserver.com/brased/services.php?task=fetchDown&arg=7779&output=json",
+            "status_http": 200,
+            "payload": {
+              "result": {
+                "7780": {
+                  "term_id": "7780",
+                  "string": "Fatores de Êxito",
+                  "isMetaTerm": "0",
+                  "lang": null,
+                  "relation_type_id": "3",
+                  "relation_type": "NT",
+                  "relation_code": null,
+                  "relation_label": null,
+                  "hasMoreDown": 1
+                },
+                "7783": {
+                  "term_id": "7783",
+                  "string": "Fatores de Fracasso",
+                  "isMetaTerm": "0",
+                  "lang": null,
+                  "relation_type_id": "3",
+                  "relation_type": "NT",
+                  "relation_code": null,
+                  "relation_label": null,
+                  "hasMoreDown": 0
+                }
+              },
+              "resume": {
+                "status": "available",
+                "param": {
+                  "task": "fetchDown",
+                  "arg": 7779
+                },
+                "web_service_version": "2.0",
+                "version": "TemaTres 3.5.2",
+                "cant_result": 2
+              }
+            }
+          },
+          "fetchRelated": {
+            "url": "https://www.vocabularyserver.com/brased/services.php?task=fetchRelated&arg=7779&output=json",
+            "status_http": 200,
+            "payload": {
+              "resume": {
+                "status": "available",
+                "param": {
+                  "task": "fetchRelated",
+                  "arg": 7779
+                },
+                "web_service_version": "2.0",
+                "version": "TemaTres 3.5.2",
+                "cant_result": 0
+              }
+            }
+          },
+          "fetchNotes": {
+            "url": "https://www.vocabularyserver.com/brased/services.php?task=fetchNotes&arg=7779&output=json",
+            "status_http": 200,
+            "payload": {
+              "resume": {
+                "status": "available",
+                "param": {
+                  "task": "fetchNotes",
+                  "arg": 7779
+                },
+                "web_service_version": "2.0",
+                "version": "TemaTres 3.5.2",
+                "cant_result": 0
+              }
+            }
+          },
+          "fetchVocabularyData": {
+            "url": "https://www.vocabularyserver.com/brased/services.php?task=fetchVocabularyData&arg=&output=json",
+            "status_http": 200,
+            "payload": {
+              "result": {
+                "vocabulary_id": "1",
+                "title": "Thesaurus Brasileiro da Educação",
+                "author": "INEP.  Centro de Informação e Biblioteca em Educação",
+                "lang": "pt-BR",
+                "scope": "O Thesaurus Brased insere a educação dentro do contexto global, sem o qual não é possível compreendê-la. Na definição de seu âmbito temático foram levadas em consideração áreas que estão relacionadas com a educação. Incluye solo relaciones jerárquicas. Fonte: http://inep.gov.br/thesaurus-brasileiro-da-educacao",
+                "keywords": "",
+                "uri": "https://vocabularyserver.com/brased/",
+                "createDate": "2020-02-16",
+                "lastMod": "2020-02-16 16:12:48",
+                "contributor": "",
+                "adminEmail": "",
+                "publisher": "",
+                "rights": "",
+                "cant_terms": "8327"
+              },
+              "resume": {
+                "status": "available",
+                "param": {
+                  "task": "fetchVocabularyData",
+                  "arg": ""
+                },
+                "web_service_version": "2.0",
+                "version": "TemaTres 3.5.2",
+                "cant_result": 14
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "faceta": "FCT4",
+      "idioma": "pt",
       "termo": "contexto educacional",
       "instrumento": "brased",
       "consultado_em": "2026-11-25T10:07:08-03:00",
@@ -25186,7 +25482,7 @@
       "consultado_em": "2026-11-25T10:07:12-03:00",
       "versao_instrumento": "Thesaurus Brasileiro da Educação — lastMod 2020-02-16 16:12:48 (fetchVocabularyData)",
       "url_consultada": "https://www.vocabularyserver.com/brased/services.php?task=search&arg=contexto+de+aprendizagem&output=json",
-      "status_proposto": "termo livre (não localizado no instrumento)",
+      "status_proposto": "não localizado no instrumento (linha a decidir pelo ReT)",
       "sugestao_similar": "(o serviço não sugeriu termo)",
       "observacao_tecnica": "sem correspondência exata de rótulo; o serviço não sugeriu termo",
       "evidencia": {
@@ -25265,7 +25561,7 @@
       "consultado_em": "2026-11-25T10:07:15-03:00",
       "versao_instrumento": "Thesaurus Brasileiro da Educação — lastMod 2020-02-16 16:12:48 (fetchVocabularyData)",
       "url_consultada": "https://www.vocabularyserver.com/brased/services.php?task=search&arg=fator+contextual&output=json",
-      "status_proposto": "termo livre (não localizado no instrumento)",
+      "status_proposto": "não localizado no instrumento (linha a decidir pelo ReT)",
       "sugestao_similar": "(o serviço não sugeriu termo)",
       "observacao_tecnica": "sem correspondência exata de rótulo; o serviço não sugeriu termo",
       "evidencia": {
@@ -25294,85 +25590,6 @@
                 "param": {
                   "task": "suggestDetails",
                   "arg": "fator contextual"
-                },
-                "web_service_version": "2.0",
-                "version": "TemaTres 3.5.2",
-                "cant_result": 0
-              }
-            }
-          },
-          "fetchVocabularyData": {
-            "url": "https://www.vocabularyserver.com/brased/services.php?task=fetchVocabularyData&arg=&output=json",
-            "status_http": 200,
-            "payload": {
-              "result": {
-                "vocabulary_id": "1",
-                "title": "Thesaurus Brasileiro da Educação",
-                "author": "INEP.  Centro de Informação e Biblioteca em Educação",
-                "lang": "pt-BR",
-                "scope": "O Thesaurus Brased insere a educação dentro do contexto global, sem o qual não é possível compreendê-la. Na definição de seu âmbito temático foram levadas em consideração áreas que estão relacionadas com a educação. Incluye solo relaciones jerárquicas. Fonte: http://inep.gov.br/thesaurus-brasileiro-da-educacao",
-                "keywords": "",
-                "uri": "https://vocabularyserver.com/brased/",
-                "createDate": "2020-02-16",
-                "lastMod": "2020-02-16 16:12:48",
-                "contributor": "",
-                "adminEmail": "",
-                "publisher": "",
-                "rights": "",
-                "cant_terms": "8327"
-              },
-              "resume": {
-                "status": "available",
-                "param": {
-                  "task": "fetchVocabularyData",
-                  "arg": ""
-                },
-                "web_service_version": "2.0",
-                "version": "TemaTres 3.5.2",
-                "cant_result": 14
-              }
-            }
-          }
-        }
-      }
-    },
-    {
-      "faceta": "FCT4",
-      "idioma": "pt",
-      "termo": "fator situacional",
-      "instrumento": "brased",
-      "consultado_em": "2026-11-25T10:07:20-03:00",
-      "versao_instrumento": "Thesaurus Brasileiro da Educação — lastMod 2020-02-16 16:12:48 (fetchVocabularyData)",
-      "url_consultada": "https://www.vocabularyserver.com/brased/services.php?task=search&arg=fator+situacional&output=json",
-      "status_proposto": "termo livre (não localizado no instrumento)",
-      "sugestao_similar": "(o serviço não sugeriu termo)",
-      "observacao_tecnica": "sem correspondência exata de rótulo; o serviço não sugeriu termo",
-      "evidencia": {
-        "recuperado_em": "2026-11-25T10:07:20-03:00",
-        "payload": {
-          "url_consultada": "https://www.vocabularyserver.com/brased/services.php?task=search&arg=fator+situacional&output=json",
-          "status_http": 200,
-          "busca": {
-            "resume": {
-              "status": "available",
-              "param": {
-                "task": "search",
-                "arg": "fator situacional"
-              },
-              "web_service_version": "2.0",
-              "version": "TemaTres 3.5.2",
-              "cant_result": 0
-            }
-          },
-          "suggestDetails": {
-            "url": "https://www.vocabularyserver.com/brased/services.php?task=suggestDetails&arg=fator+situacional&output=json",
-            "status_http": 200,
-            "payload": {
-              "resume": {
-                "status": "available",
-                "param": {
-                  "task": "suggestDetails",
-                  "arg": "fator situacional"
                 },
                 "web_service_version": "2.0",
                 "version": "TemaTres 3.5.2",
@@ -25675,230 +25892,13 @@
     },
     {
       "faceta": "FCT4",
-      "idioma": "pt",
-      "termo": "fatores de rendimento escolar",
-      "instrumento": "brased",
-      "consultado_em": "2026-11-26T18:07:19-03:00",
-      "versao_instrumento": "Thesaurus Brasileiro da Educação — lastMod 2020-02-16 16:12:48 (fetchVocabularyData)",
-      "url_consultada": "https://www.vocabularyserver.com/brased/services.php?task=search&arg=fatores+de+rendimento+escolar&output=json",
-      "status_proposto": "descritor autorizado (a conferir pelo ReT)",
-      "rotulo_autorizado": "Fatores de Rendimento Escolar",
-      "forma_no_instrumento": "preferido",
-      "uri_conceito": "https://www.vocabularyserver.com/brased/services.php?task=fetchTerm&arg=7779",
-      "termos_genericos_TG": "Educação; Processo de Ensino-Aprendizagem; Aprendizagem; Motivação para Aprendizagem",
-      "termos_especificos_TE": "Fatores de Êxito; Fatores de Fracasso",
-      "evidencia": {
-        "recuperado_em": "2026-11-26T18:07:19-03:00",
-        "payload": {
-          "url_consultada": "https://www.vocabularyserver.com/brased/services.php?task=search&arg=fatores+de+rendimento+escolar&output=json",
-          "status_http": 200,
-          "busca": {
-            "result": {
-              "7779": {
-                "term_id": 7779,
-                "string": "Fatores de Rendimento Escolar",
-                "isMetaTerm": 0,
-                "no_term_string": false,
-                "index": "|6413|7718|7719|7777|7779",
-                "order": 1
-              }
-            },
-            "resume": {
-              "status": "available",
-              "param": {
-                "task": "search",
-                "arg": "fatores de rendimento escolar"
-              },
-              "web_service_version": "2.0",
-              "version": "TemaTres 3.5.2",
-              "cant_result": 1
-            }
-          },
-          "fetchAlt": {
-            "url": "https://www.vocabularyserver.com/brased/services.php?task=fetchAlt&arg=7779&output=json",
-            "status_http": 200,
-            "payload": {
-              "resume": {
-                "status": "available",
-                "param": {
-                  "task": "fetchAlt",
-                  "arg": 7779
-                },
-                "web_service_version": "2.0",
-                "version": "TemaTres 3.5.2",
-                "cant_result": 0
-              }
-            }
-          },
-          "fetchUp": {
-            "url": "https://www.vocabularyserver.com/brased/services.php?task=fetchUp&arg=7779&output=json",
-            "status_http": 200,
-            "payload": {
-              "result": {
-                "6413": {
-                  "term_id": "6413",
-                  "string": "Educação",
-                  "isMetaTerm": "0",
-                  "relation_type_id": null,
-                  "order": 1
-                },
-                "7718": {
-                  "term_id": "7718",
-                  "string": "Processo de Ensino-Aprendizagem",
-                  "isMetaTerm": "0",
-                  "relation_type_id": null,
-                  "order": 2
-                },
-                "7719": {
-                  "term_id": "7719",
-                  "string": "Aprendizagem",
-                  "isMetaTerm": "0",
-                  "relation_type_id": null,
-                  "order": 3
-                },
-                "7777": {
-                  "term_id": "7777",
-                  "string": "Motivação para Aprendizagem",
-                  "isMetaTerm": "0",
-                  "relation_type_id": null,
-                  "order": 4
-                },
-                "7779": {
-                  "term_id": "7779",
-                  "string": "Fatores de Rendimento Escolar",
-                  "isMetaTerm": "0",
-                  "relation_type_id": null,
-                  "order": 5
-                }
-              },
-              "resume": {
-                "status": "available",
-                "param": {
-                  "task": "fetchUp",
-                  "arg": 7779
-                },
-                "web_service_version": "2.0",
-                "version": "TemaTres 3.5.2",
-                "cant_result": 5
-              }
-            }
-          },
-          "fetchDown": {
-            "url": "https://www.vocabularyserver.com/brased/services.php?task=fetchDown&arg=7779&output=json",
-            "status_http": 200,
-            "payload": {
-              "result": {
-                "7780": {
-                  "term_id": "7780",
-                  "string": "Fatores de Êxito",
-                  "isMetaTerm": "0",
-                  "lang": null,
-                  "relation_type_id": "3",
-                  "relation_type": "NT",
-                  "relation_code": null,
-                  "relation_label": null,
-                  "hasMoreDown": 1
-                },
-                "7783": {
-                  "term_id": "7783",
-                  "string": "Fatores de Fracasso",
-                  "isMetaTerm": "0",
-                  "lang": null,
-                  "relation_type_id": "3",
-                  "relation_type": "NT",
-                  "relation_code": null,
-                  "relation_label": null,
-                  "hasMoreDown": 0
-                }
-              },
-              "resume": {
-                "status": "available",
-                "param": {
-                  "task": "fetchDown",
-                  "arg": 7779
-                },
-                "web_service_version": "2.0",
-                "version": "TemaTres 3.5.2",
-                "cant_result": 2
-              }
-            }
-          },
-          "fetchRelated": {
-            "url": "https://www.vocabularyserver.com/brased/services.php?task=fetchRelated&arg=7779&output=json",
-            "status_http": 200,
-            "payload": {
-              "resume": {
-                "status": "available",
-                "param": {
-                  "task": "fetchRelated",
-                  "arg": 7779
-                },
-                "web_service_version": "2.0",
-                "version": "TemaTres 3.5.2",
-                "cant_result": 0
-              }
-            }
-          },
-          "fetchNotes": {
-            "url": "https://www.vocabularyserver.com/brased/services.php?task=fetchNotes&arg=7779&output=json",
-            "status_http": 200,
-            "payload": {
-              "resume": {
-                "status": "available",
-                "param": {
-                  "task": "fetchNotes",
-                  "arg": 7779
-                },
-                "web_service_version": "2.0",
-                "version": "TemaTres 3.5.2",
-                "cant_result": 0
-              }
-            }
-          },
-          "fetchVocabularyData": {
-            "url": "https://www.vocabularyserver.com/brased/services.php?task=fetchVocabularyData&arg=&output=json",
-            "status_http": 200,
-            "payload": {
-              "result": {
-                "vocabulary_id": "1",
-                "title": "Thesaurus Brasileiro da Educação",
-                "author": "INEP.  Centro de Informação e Biblioteca em Educação",
-                "lang": "pt-BR",
-                "scope": "O Thesaurus Brased insere a educação dentro do contexto global, sem o qual não é possível compreendê-la. Na definição de seu âmbito temático foram levadas em consideração áreas que estão relacionadas com a educação. Incluye solo relaciones jerárquicas. Fonte: http://inep.gov.br/thesaurus-brasileiro-da-educacao",
-                "keywords": "",
-                "uri": "https://vocabularyserver.com/brased/",
-                "createDate": "2020-02-16",
-                "lastMod": "2020-02-16 16:12:48",
-                "contributor": "",
-                "adminEmail": "",
-                "publisher": "",
-                "rights": "",
-                "cant_terms": "8327"
-              },
-              "resume": {
-                "status": "available",
-                "param": {
-                  "task": "fetchVocabularyData",
-                  "arg": ""
-                },
-                "web_service_version": "2.0",
-                "version": "TemaTres 3.5.2",
-                "cant_result": 14
-              }
-            }
-          }
-        }
-      }
-    },
-    {
-      "faceta": "FCT4",
       "idioma": "en",
       "termo": "educational context",
       "instrumento": "unesco",
       "consultado_em": "2026-11-25T10:07:38-03:00",
       "versao_instrumento": "UNESCO Thesaurus — lastMod 2025-07-09 14:32:56 (fetchVocabularyData)",
       "url_consultada": "https://www.vocabularyserver.com/unesco/en/services.php?task=search&arg=educational+context&output=json",
-      "status_proposto": "termo livre (não localizado no instrumento)",
+      "status_proposto": "não localizado no instrumento (linha a decidir pelo ReT)",
       "sugestao_similar": "(o serviço não sugeriu termo)",
       "observacao_tecnica": "sem correspondência exata de rótulo; o serviço não sugeriu termo",
       "evidencia": {
@@ -25979,7 +25979,7 @@
       "consultado_em": "2026-11-25T10:07:43-03:00",
       "versao_instrumento": "ERIC Thesaurus — lastMod 2023-05-09 11:56:57 (fetchVocabularyData)",
       "url_consultada": "https://www.vocabularyserver.com/eric/services.php?task=search&arg=educational+context&output=json",
-      "status_proposto": "termo livre (não localizado no instrumento)",
+      "status_proposto": "não localizado no instrumento (linha a decidir pelo ReT)",
       "sugestao_similar": "(o serviço não sugeriu termo)",
       "observacao_tecnica": "sem correspondência exata de rótulo; o serviço não sugeriu termo",
       "evidencia": {
@@ -26060,7 +26060,7 @@
       "consultado_em": "2026-11-25T10:07:46-03:00",
       "versao_instrumento": "UNESCO Thesaurus — lastMod 2025-07-09 14:32:56 (fetchVocabularyData)",
       "url_consultada": "https://www.vocabularyserver.com/unesco/en/services.php?task=search&arg=learning+context&output=json",
-      "status_proposto": "termo livre (não localizado no instrumento)",
+      "status_proposto": "não localizado no instrumento (linha a decidir pelo ReT)",
       "sugestao_similar": "(o serviço não sugeriu termo)",
       "observacao_tecnica": "sem correspondência exata de rótulo; o serviço não sugeriu termo",
       "evidencia": {
@@ -26141,7 +26141,7 @@
       "consultado_em": "2026-11-25T10:07:51-03:00",
       "versao_instrumento": "ERIC Thesaurus — lastMod 2023-05-09 11:56:57 (fetchVocabularyData)",
       "url_consultada": "https://www.vocabularyserver.com/eric/services.php?task=search&arg=learning+context&output=json",
-      "status_proposto": "termo livre (não localizado no instrumento)",
+      "status_proposto": "não localizado no instrumento (linha a decidir pelo ReT)",
       "sugestao_similar": "(o serviço não sugeriu termo)",
       "observacao_tecnica": "sem correspondência exata de rótulo; o serviço não sugeriu termo",
       "evidencia": {
@@ -26222,7 +26222,7 @@
       "consultado_em": "2026-11-25T10:07:55-03:00",
       "versao_instrumento": "UNESCO Thesaurus — lastMod 2025-07-09 14:32:56 (fetchVocabularyData)",
       "url_consultada": "https://www.vocabularyserver.com/unesco/en/services.php?task=search&arg=contextual+factor&output=json",
-      "status_proposto": "termo livre (não localizado no instrumento)",
+      "status_proposto": "não localizado no instrumento (linha a decidir pelo ReT)",
       "sugestao_similar": "(o serviço não sugeriu termo)",
       "observacao_tecnica": "sem correspondência exata de rótulo; o serviço não sugeriu termo",
       "evidencia": {
@@ -26303,7 +26303,7 @@
       "consultado_em": "2026-11-25T10:07:58-03:00",
       "versao_instrumento": "ERIC Thesaurus — lastMod 2023-05-09 11:56:57 (fetchVocabularyData)",
       "url_consultada": "https://www.vocabularyserver.com/eric/services.php?task=search&arg=contextual+factor&output=json",
-      "status_proposto": "termo livre (não localizado no instrumento)",
+      "status_proposto": "não localizado no instrumento (linha a decidir pelo ReT)",
       "sugestao_similar": "(o serviço não sugeriu termo)",
       "observacao_tecnica": "sem correspondência exata de rótulo; o serviço não sugeriu termo",
       "evidencia": {
@@ -26384,7 +26384,7 @@
       "consultado_em": "2026-11-25T10:08:02-03:00",
       "versao_instrumento": "UNESCO Thesaurus — lastMod 2025-07-09 14:32:56 (fetchVocabularyData)",
       "url_consultada": "https://www.vocabularyserver.com/unesco/en/services.php?task=search&arg=situational+factor&output=json",
-      "status_proposto": "termo livre (não localizado no instrumento)",
+      "status_proposto": "não localizado no instrumento (linha a decidir pelo ReT)",
       "sugestao_similar": "(o serviço não sugeriu termo)",
       "observacao_tecnica": "sem correspondência exata de rótulo; o serviço não sugeriu termo",
       "evidencia": {
@@ -26465,7 +26465,7 @@
       "consultado_em": "2026-11-25T10:08:08-03:00",
       "versao_instrumento": "ERIC Thesaurus — lastMod 2023-05-09 11:56:57 (fetchVocabularyData)",
       "url_consultada": "https://www.vocabularyserver.com/eric/services.php?task=search&arg=situational+factor&output=json",
-      "status_proposto": "termo livre (não localizado no instrumento)",
+      "status_proposto": "não localizado no instrumento (linha a decidir pelo ReT)",
       "sugestao_similar": "(o serviço não sugeriu termo)",
       "observacao_tecnica": "sem correspondência exata de rótulo; o serviço não sugeriu termo",
       "evidencia": {
@@ -27468,7 +27468,7 @@
       "consultado_em": "2026-11-25T10:08:36-03:00",
       "versao_instrumento": "Tesauro de la UNESCO — lastMod 2025-07-09 19:45:45 (fetchVocabularyData)",
       "url_consultada": "https://www.vocabularyserver.com/unesco/es/services.php?task=search&arg=contexto+educativo&output=json",
-      "status_proposto": "termo livre (não localizado no instrumento)",
+      "status_proposto": "não localizado no instrumento (linha a decidir pelo ReT)",
       "sugestao_similar": "(o serviço não sugeriu termo)",
       "observacao_tecnica": "sem correspondência exata de rótulo; o serviço não sugeriu termo",
       "evidencia": {
@@ -27549,7 +27549,7 @@
       "consultado_em": "2026-11-25T10:08:48-03:00",
       "versao_instrumento": "Tesauro de la UNESCO — lastMod 2025-07-09 19:45:45 (fetchVocabularyData)",
       "url_consultada": "https://www.vocabularyserver.com/unesco/es/services.php?task=search&arg=contexto+de+aprendizaje&output=json",
-      "status_proposto": "descritor autorizado (a conferir pelo ReT)",
+      "status_proposto": "termo equivalente USE/UP (a conferir pelo ReT)",
       "rotulo_autorizado": "Ambiente educacional",
       "forma_no_instrumento": "não preferido",
       "uri_conceito": "https://www.vocabularyserver.com/unesco/es/services.php?task=fetchTerm&arg=2864",
@@ -27922,7 +27922,7 @@
       "consultado_em": "2026-11-25T10:08:51-03:00",
       "versao_instrumento": "Tesauro de la UNESCO — lastMod 2025-07-09 19:45:45 (fetchVocabularyData)",
       "url_consultada": "https://www.vocabularyserver.com/unesco/es/services.php?task=search&arg=factor+contextual&output=json",
-      "status_proposto": "termo livre (não localizado no instrumento)",
+      "status_proposto": "não localizado no instrumento (linha a decidir pelo ReT)",
       "sugestao_similar": "(o serviço não sugeriu termo)",
       "observacao_tecnica": "sem correspondência exata de rótulo; o serviço não sugeriu termo",
       "evidencia": {
@@ -28003,7 +28003,7 @@
       "consultado_em": "2026-11-25T10:08:56-03:00",
       "versao_instrumento": "Tesauro de la UNESCO — lastMod 2025-07-09 19:45:45 (fetchVocabularyData)",
       "url_consultada": "https://www.vocabularyserver.com/unesco/es/services.php?task=search&arg=factor+situacional&output=json",
-      "status_proposto": "termo livre (não localizado no instrumento)",
+      "status_proposto": "não localizado no instrumento (linha a decidir pelo ReT)",
       "sugestao_similar": "(o serviço não sugeriu termo)",
       "observacao_tecnica": "sem correspondência exata de rótulo; o serviço não sugeriu termo",
       "evidencia": {
@@ -28084,7 +28084,7 @@
       "consultado_em": "2026-11-25T10:09:00-03:00",
       "versao_instrumento": "Tesauro de la UNESCO — lastMod 2025-07-09 19:45:45 (fetchVocabularyData)",
       "url_consultada": "https://www.vocabularyserver.com/unesco/es/services.php?task=search&arg=entorno+educativo&output=json",
-      "status_proposto": "termo livre (não localizado no instrumento)",
+      "status_proposto": "não localizado no instrumento (linha a decidir pelo ReT)",
       "sugestao_similar": "(o serviço não sugeriu termo)",
       "observacao_tecnica": "sem correspondência exata de rótulo; o serviço não sugeriu termo",
       "evidencia": {

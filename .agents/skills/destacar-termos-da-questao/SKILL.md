@@ -33,21 +33,36 @@ com o cabeçalho `| Termo | pt | en | es |` e as linhas "Termo livre", "Descrito
 relacionados" (`livre` · `descritores` · `relacionados`), em `pt`, `en`, `es`. A forma exata
 está em `python3 -m rsl documentos gramatica`.
 
-A linha **não é distância conceitual nem grau de confiança**: é a **natureza do termo**, e
-resulta da decisão do ReT (`decisao_ReT`) no arquivo de decisões da validação, sobre os instrumentos
-planejados para a faceta e o idioma do termo:
+A linha **não é distância conceitual nem grau de confiança**: é a **proveniência do termo**,
+declarada pelo pesquisador e, onde há validação, pela decisão do ReT (`decisao_ReT`) sobre
+os instrumentos planejados para a faceta e o idioma:
 
-- descritor autorizado em pelo menos um instrumento → "Descritores correspondentes";
-- senão, USE/UP ou TR de um descritor em pelo menos um → "Termos sinônimos ou relacionados";
-- senão → "Termo livre".
+- **"Termo livre"** — termo das referências adotadas, ainda sem correspondência validada.
+  É sempre decisão do ReT: a ferramenta não o recomenda, e o termo sem decisão **não tem
+  linha imposta** (ausência de decisão não é decisão de termo livre).
+- **"Descritores correspondentes"** — descritor autorizado em pelo menos um instrumento.
+  É a única linha estrita: termo nela sem decisão de descritor reprova, e descritor
+  decidido fora dela também.
+- **"Termos sinônimos ou relacionados"** — termo da prática de busca, USE/UP (mesmo conceito,
+  outro rótulo) ou TR (conceito relacionado, não sinônimo) de um descritor. É linha
+  editorial; a validação que a contradiz é relatada, não reprovada. USE/UP e TR
+  **recomendam** esta linha; TG e TE são vizinhos hierárquicos e não a recomendam.
 
-**Termo sem decisão do ReT é termo livre** — inclusive o de instrumento manual ainda não
+**A linha recomendada não é imposta.** Sem decisão, nenhuma linha é afirmada; com decisão de
+sinônimo ou relacionado, a recomendação é "Termos sinônimos ou relacionados"; com decisão de
+descritor, "Descritores correspondentes". "Termo livre" é reservado ao ReT.
+
+**A autoridade não atravessa a língua.** O descritor confirmado em `pt` não autoriza a forma
+em `en` ou `es`; cada idioma se valida no instrumento que o cobre. `termos recomendar`
+propõe candidatos na língua-alvo, mas não transfere a decisão nem grava o quadro.
+
+**Termo sem decisão não é "termo livre"** — inclusive o de instrumento manual ainda não
 consultado, o que só tem proposta da máquina (`status_proposto`) e todo termo enquanto o
-arquivo de decisões não existe. Linhas de descritores e de sinônimos vazias significam "não validado",
-não "inexistente". Mover um termo de linha sem a decisão correspondente reprova em
-`documentos conferir`; a reclassificação vem da validação
-(`estabelecer-controle-terminologico`), e depois dela se regeneram STRs e procedimentos. O mesmo
-termo não fica em duas linhas do mesmo CT e idioma.
+arquivo de decisões não existe. Linhas de descritores e de sinônimos vazias significam "não
+validado", não "inexistente". Mover um termo para "Descritores" sem a decisão correspondente
+reprova em `documentos conferir`; mover para "Termo livre" ou para "Termos sinônimos ou
+relacionados" é posição editorial, e a divergência é relatada. O mesmo termo não fica em
+duas linhas do mesmo CT e idioma, nem repetido na mesma célula.
 
 **As três linhas do quadro são vocabulário de busca, e a STR da faceta é a união delas**:
 "Termo livre", "Descritores correspondentes" e "Termos sinônimos ou relacionados", nos
@@ -56,6 +71,10 @@ a STR da faceta; `documentos conferir` reprova a STR que não a reflita, e `stri
 --gravar` a regrava. A STR é transformação básica do quadro para validação visual, não string
 executável. Não há mínimo de termos por STR: o tamanho resulta do quadro. Se um corte por
 teto de caracteres voltar a ser necessário, decide-se sob este critério, por change.
+
+A inclusão de termo recomendado é ato do pesquisador: `termos recomendar` só imprime
+candidatos, com o tipo de relação e o grupo sugerido, e não grava nem preenche decisão. O
+agente edita o `.md` só com autorização expressa dele.
 
 **Termos de desfecho não entram na string.** São escassos em título e resumo e derrubam a
 sensibilidade sem ganho de precisão. Vão para faceta auxiliar local e para a extração.

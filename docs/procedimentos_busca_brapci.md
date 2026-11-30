@@ -169,19 +169,19 @@ organização AND conhecimento
 **Consulta 1 — teste**, em caixa de busca. Texto de EB5, 751 caracteres.
 
 ```
-("vocabulário controlado" OR "vocabulários controlados" OR "taxonomia" OR "taxonomias" OR "thesaurus" OR "thesauri" OR "tesauro" OR "tesauros" OR "esquema de classificação" OR "esquemas de classificação" OR "ontologia" OR "ontologias" OR "modelo conceitual" OR "modelos conceituais" OR "modelo semântico" OR "modelos semânticos" OR "framework conceitual" OR "frameworks conceituais" OR "representação do conhecimento" OR "organização do conhecimento" OR "knowledge representation" OR "knowledge representations" OR "knowledge organization" OR "knowledge organizations" OR "conceptual model" OR "conceptual models" OR "ontology" OR "ontologies") AND ("educacional" OR "educacionais" OR "ensino" OR "aprendizagem" OR "ensino-aprendizagem" OR "educação")
+("vocabulário controlado" OR "vocabulários controlados" OR "taxonomia" OR "taxonomias" OR "esquema de classificação" OR "esquemas de classificação" OR "tesauro" OR "tesauros" OR "ontologia" OR "ontologias" OR "representação do conhecimento" OR "organização do conhecimento" OR "thesaurus" OR "thesauri" OR "modelo conceitual" OR "modelos conceituais" OR "modelo semântico" OR "modelos semânticos" OR "framework conceitual" OR "frameworks conceituais" OR "knowledge representation" OR "knowledge representations" OR "knowledge organization" OR "knowledge organizations" OR "conceptual model" OR "conceptual models" OR "ontology" OR "ontologies") AND ("ensino-aprendizagem" OR "educação" OR "educacional" OR "educacionais" OR "ensino" OR "aprendizagem")
 ```
 
-**Consulta 2 — controle**, em caixa de busca. Texto de EB5, metade 1 de 2 da faceta FCT1 🟦, 390 caracteres.
+**Consulta 2 — controle**, em caixa de busca. Texto de EB5, metade 1 de 2 da faceta FCT1 🟦, 410 caracteres.
 
 ```
-("vocabulário controlado" OR "vocabulários controlados" OR "taxonomia" OR "taxonomias" OR "thesaurus" OR "thesauri" OR "tesauro" OR "tesauros" OR "esquema de classificação" OR "esquemas de classificação" OR "ontologia" OR "ontologias" OR "modelo conceitual" OR "modelos conceituais") AND ("educacional" OR "educacionais" OR "ensino" OR "aprendizagem" OR "ensino-aprendizagem" OR "educação")
+("vocabulário controlado" OR "vocabulários controlados" OR "taxonomia" OR "taxonomias" OR "esquema de classificação" OR "esquemas de classificação" OR "tesauro" OR "tesauros" OR "ontologia" OR "ontologias" OR "representação do conhecimento" OR "organização do conhecimento" OR "thesaurus" OR "thesauri") AND ("ensino-aprendizagem" OR "educação" OR "educacional" OR "educacionais" OR "ensino" OR "aprendizagem")
 ```
 
-**Consulta 3 — controle**, em caixa de busca. Texto de EB5, metade 2 de 2 da faceta FCT1 🟦, 466 caracteres.
+**Consulta 3 — controle**, em caixa de busca. Texto de EB5, metade 2 de 2 da faceta FCT1 🟦, 446 caracteres.
 
 ```
-("modelo semântico" OR "modelos semânticos" OR "framework conceitual" OR "frameworks conceituais" OR "representação do conhecimento" OR "organização do conhecimento" OR "knowledge representation" OR "knowledge representations" OR "knowledge organization" OR "knowledge organizations" OR "conceptual model" OR "conceptual models" OR "ontology" OR "ontologies") AND ("educacional" OR "educacionais" OR "ensino" OR "aprendizagem" OR "ensino-aprendizagem" OR "educação")
+("modelo conceitual" OR "modelos conceituais" OR "modelo semântico" OR "modelos semânticos" OR "framework conceitual" OR "frameworks conceituais" OR "knowledge representation" OR "knowledge representations" OR "knowledge organization" OR "knowledge organizations" OR "conceptual model" OR "conceptual models" OR "ontology" OR "ontologies") AND ("ensino-aprendizagem" OR "educação" OR "educacional" OR "educacionais" OR "ensino" OR "aprendizagem")
 ```
 
 **Passos.**
@@ -415,25 +415,25 @@ Declarada em `docs/procedimentos/brapci.toml`, `[cobertura]`; conferida por `pyt
 ### `STR1` — string `#1` — 🟦 FCT1 — Artefatos de representação e organização do conhecimento — **âncora obrigatória**
 
 ```
-("vocabulário controlado" OR "vocabulários controlados" OR "taxonomia" OR "taxonomias" OR "thesaurus" OR "thesauri" OR "tesauro" OR "tesauros" OR "esquema de classificação" OR "esquemas de classificação" OR "ontologia" OR "ontologias" OR "modelo conceitual" OR "modelos conceituais" OR "modelo semântico" OR "modelos semânticos" OR "framework conceitual" OR "frameworks conceituais" OR "representação do conhecimento" OR "organização do conhecimento" OR "knowledge representation" OR "knowledge representations" OR "knowledge organization" OR "knowledge organizations" OR "conceptual model" OR "conceptual models" OR "ontology" OR "ontologies")
+("vocabulário controlado" OR "vocabulários controlados" OR "taxonomia" OR "taxonomias" OR "esquema de classificação" OR "esquemas de classificação" OR "tesauro" OR "tesauros" OR "ontologia" OR "ontologias" OR "representação do conhecimento" OR "organização do conhecimento" OR "thesaurus" OR "thesauri" OR "modelo conceitual" OR "modelos conceituais" OR "modelo semântico" OR "modelos semânticos" OR "framework conceitual" OR "frameworks conceituais" OR "knowledge representation" OR "knowledge representations" OR "knowledge organization" OR "knowledge organizations" OR "conceptual model" OR "conceptual models" OR "ontology" OR "ontologies")
 ```
 
 ### `STR2` — string `#2` — 🟨 FCT2 — Domínio educacional — **âncora obrigatória**
 
 ```
-("educacional" OR "educacionais" OR "ensino" OR "aprendizagem" OR "ensino-aprendizagem" OR "educação")
+("ensino-aprendizagem" OR "educação" OR "educacional" OR "educacionais" OR "ensino" OR "aprendizagem")
 ```
 
 ### `STR3` — string `#3` — 🟥 FCT3 — Práticas do processo de ensino-aprendizagem
 
 ```
-("prática de ensino" OR "práticas de ensino" OR "prática educacional" OR "práticas educacionais" OR "prática instrucional" OR "práticas instrucionais" OR "prática docente" OR "práticas docentes" OR "técnica de ensino" OR "técnicas de ensino" OR "técnica instrucional" OR "técnicas instrucionais" OR "técnica docente" OR "técnicas docentes" OR "atividade de ensino" OR "atividades de ensino" OR "atividade educacional" OR "atividades educacionais" OR "atividade instrucional" OR "atividades instrucionais" OR "atividade docente" OR "atividades docentes" OR "intervenção de ensino" OR "intervenções de ensino" OR "intervenção educacional" OR "intervenções educacionais" OR "intervenção instrucional" OR "intervenções instrucionais" OR "intervenção docente" OR "intervenções docentes" OR "métodos de ensino" OR "método de ensino")
+("prática de ensino" OR "práticas de ensino" OR "prática educacional" OR "práticas educacionais" OR "técnica instrucional" OR "técnicas instrucionais" OR "métodos de ensino" OR "método de ensino" OR "prática instrucional" OR "práticas instrucionais" OR "prática docente" OR "práticas docentes" OR "técnica de ensino" OR "técnicas de ensino" OR "técnica docente" OR "técnicas docentes" OR "atividade de ensino" OR "atividades de ensino" OR "atividade educacional" OR "atividades educacionais" OR "atividade instrucional" OR "atividades instrucionais" OR "atividade docente" OR "atividades docentes" OR "intervenção de ensino" OR "intervenções de ensino" OR "intervenção educacional" OR "intervenções educacionais" OR "intervenção instrucional" OR "intervenções instrucionais" OR "intervenção docente" OR "intervenções docentes")
 ```
 
 ### `STR4` — string `#4` — 🟧 FCT4 — Fatores situacionais
 
 ```
-("contexto educacional" OR "contextos educacionais" OR "contexto de aprendizagem" OR "contextos de aprendizagem" OR "fator contextual" OR "fatores contextuais" OR "fator situacional" OR "fatores situacionais" OR "ambiente educacional" OR "ambientes educacionais" OR "fatores de rendimento escolar" OR "fator de rendimento escolar")
+("fator situacional" OR "fatores situacionais" OR "fatores de rendimento escolar" OR "fator de rendimento escolar" OR "contexto educacional" OR "contextos educacionais" OR "contexto de aprendizagem" OR "contextos de aprendizagem" OR "fator contextual" OR "fatores contextuais" OR "ambiente educacional" OR "ambientes educacionais")
 ```
 
 ---
@@ -479,7 +479,7 @@ EB5 = #1 AND #2                    (sonda de sensibilidade)
 *Executada e exportada nesta base.* **Facetas:** FCT1 (🟦) AND FCT2 (🟨) AND (FCT3 (🟥) OR FCT4 (🟧))
 
 ```
-("vocabulário controlado" OR "vocabulários controlados" OR "taxonomia" OR "taxonomias" OR "thesaurus" OR "thesauri" OR "tesauro" OR "tesauros" OR "esquema de classificação" OR "esquemas de classificação" OR "ontologia" OR "ontologias" OR "modelo conceitual" OR "modelos conceituais" OR "modelo semântico" OR "modelos semânticos" OR "framework conceitual" OR "frameworks conceituais" OR "representação do conhecimento" OR "organização do conhecimento" OR "knowledge representation" OR "knowledge representations" OR "knowledge organization" OR "knowledge organizations" OR "conceptual model" OR "conceptual models" OR "ontology" OR "ontologies") AND ("educacional" OR "educacionais" OR "ensino" OR "aprendizagem" OR "ensino-aprendizagem" OR "educação") AND (("prática de ensino" OR "práticas de ensino" OR "prática educacional" OR "práticas educacionais" OR "prática instrucional" OR "práticas instrucionais" OR "prática docente" OR "práticas docentes" OR "técnica de ensino" OR "técnicas de ensino" OR "técnica instrucional" OR "técnicas instrucionais" OR "técnica docente" OR "técnicas docentes" OR "atividade de ensino" OR "atividades de ensino" OR "atividade educacional" OR "atividades educacionais" OR "atividade instrucional" OR "atividades instrucionais" OR "atividade docente" OR "atividades docentes" OR "intervenção de ensino" OR "intervenções de ensino" OR "intervenção educacional" OR "intervenções educacionais" OR "intervenção instrucional" OR "intervenções instrucionais" OR "intervenção docente" OR "intervenções docentes" OR "métodos de ensino" OR "método de ensino") OR ("contexto educacional" OR "contextos educacionais" OR "contexto de aprendizagem" OR "contextos de aprendizagem" OR "fator contextual" OR "fatores contextuais" OR "fator situacional" OR "fatores situacionais" OR "ambiente educacional" OR "ambientes educacionais" OR "fatores de rendimento escolar" OR "fator de rendimento escolar"))
+("vocabulário controlado" OR "vocabulários controlados" OR "taxonomia" OR "taxonomias" OR "esquema de classificação" OR "esquemas de classificação" OR "tesauro" OR "tesauros" OR "ontologia" OR "ontologias" OR "representação do conhecimento" OR "organização do conhecimento" OR "thesaurus" OR "thesauri" OR "modelo conceitual" OR "modelos conceituais" OR "modelo semântico" OR "modelos semânticos" OR "framework conceitual" OR "frameworks conceituais" OR "knowledge representation" OR "knowledge representations" OR "knowledge organization" OR "knowledge organizations" OR "conceptual model" OR "conceptual models" OR "ontology" OR "ontologies") AND ("ensino-aprendizagem" OR "educação" OR "educacional" OR "educacionais" OR "ensino" OR "aprendizagem") AND (("prática de ensino" OR "práticas de ensino" OR "prática educacional" OR "práticas educacionais" OR "técnica instrucional" OR "técnicas instrucionais" OR "métodos de ensino" OR "método de ensino" OR "prática instrucional" OR "práticas instrucionais" OR "prática docente" OR "práticas docentes" OR "técnica de ensino" OR "técnicas de ensino" OR "técnica docente" OR "técnicas docentes" OR "atividade de ensino" OR "atividades de ensino" OR "atividade educacional" OR "atividades educacionais" OR "atividade instrucional" OR "atividades instrucionais" OR "atividade docente" OR "atividades docentes" OR "intervenção de ensino" OR "intervenções de ensino" OR "intervenção educacional" OR "intervenções educacionais" OR "intervenção instrucional" OR "intervenções instrucionais" OR "intervenção docente" OR "intervenções docentes") OR ("fator situacional" OR "fatores situacionais" OR "fatores de rendimento escolar" OR "fator de rendimento escolar" OR "contexto educacional" OR "contextos educacionais" OR "contexto de aprendizagem" OR "contextos de aprendizagem" OR "fator contextual" OR "fatores contextuais" OR "ambiente educacional" OR "ambientes educacionais"))
 ```
 
 ### EB5 (sonda de sensibilidade — as duas âncoras, sem exigir prática nem fator situacional)
@@ -487,7 +487,7 @@ EB5 = #1 AND #2                    (sonda de sensibilidade)
 *Sonda de sensibilidade — executada uma única vez; não compõe o corpus.* **Facetas:** FCT1 (🟦) AND FCT2 (🟨)
 
 ```
-("vocabulário controlado" OR "vocabulários controlados" OR "taxonomia" OR "taxonomias" OR "thesaurus" OR "thesauri" OR "tesauro" OR "tesauros" OR "esquema de classificação" OR "esquemas de classificação" OR "ontologia" OR "ontologias" OR "modelo conceitual" OR "modelos conceituais" OR "modelo semântico" OR "modelos semânticos" OR "framework conceitual" OR "frameworks conceituais" OR "representação do conhecimento" OR "organização do conhecimento" OR "knowledge representation" OR "knowledge representations" OR "knowledge organization" OR "knowledge organizations" OR "conceptual model" OR "conceptual models" OR "ontology" OR "ontologies") AND ("educacional" OR "educacionais" OR "ensino" OR "aprendizagem" OR "ensino-aprendizagem" OR "educação")
+("vocabulário controlado" OR "vocabulários controlados" OR "taxonomia" OR "taxonomias" OR "esquema de classificação" OR "esquemas de classificação" OR "tesauro" OR "tesauros" OR "ontologia" OR "ontologias" OR "representação do conhecimento" OR "organização do conhecimento" OR "thesaurus" OR "thesauri" OR "modelo conceitual" OR "modelos conceituais" OR "modelo semântico" OR "modelos semânticos" OR "framework conceitual" OR "frameworks conceituais" OR "knowledge representation" OR "knowledge representations" OR "knowledge organization" OR "knowledge organizations" OR "conceptual model" OR "conceptual models" OR "ontology" OR "ontologies") AND ("ensino-aprendizagem" OR "educação" OR "educacional" OR "educacionais" OR "ensino" OR "aprendizagem")
 ```
 
 ### Como executar

@@ -14,7 +14,7 @@ inválida.
 
 REABERTURA (`carrega`): linha sem decisão do ReT, de instrumento `Automático`, que esteja
 pendente de validação manual, cuja `url_consultada` não pertença ao endereço resolvido
-vigente, ou que seja termo livre não localizado sem `sugestao_similar` (consultada antes da
+vigente, ou que seja não localizado no instrumento sem `sugestao_similar` (consultada antes da
 consulta de similaridade) volta a aguardar consulta; a evidência anterior fica na linha até
 a reconsulta, que a substitui. Linha nessa situação com decisão é preservada e listada na saída. A regra
 mora na reconstrução dos registros: mudar o `Caminho` reabre as linhas afetadas sem passo
@@ -22,10 +22,16 @@ manual.
 
 FRONTEIRA DE USO (protocolo): este módulo RECUPERA e REGISTRA. Não decide.
   - nenhum termo é excluído, reescrito ou incorporado automaticamente;
-  - termo não localizado NÃO é erro: é termo livre, e assim é classificado;
+  - termo não localizado NÃO é erro: é não localizado no instrumento, e a linha fica a
+    decidir pelo ReT;
   - TR e TE revelados pela consulta entram como CANDIDATOS, nunca nas strings;
   - o campo `decisao_ReT` fica vazio: a decisão é do pesquisador, com o VT, e o seu domínio
-    é fechado (`decisao.py`): dela resulta a linha do termo no CT.
+    é fechado (`decisao.py`). Dela resulta a linha recomendada; "Termo livre" e "Termos
+    sinônimos ou relacionados" são editoriais, e a divergência é relatada, não imposta.
+
+`termos recomendar` (docstring de `recomendar`) consulta as relações do termo de origem e os
+instrumentos do idioma-alvo e imprime candidatos com tipo de relação e grupo sugerido. É
+sonda: não grava, não registra decisão e não altera o quadro.
 
 Fonte externa com erro de rede, bloqueio, captcha, limite ou resposta fora do formato
 interrompe a validação na hora, sem nova tentativa e sem consultar o termo seguinte: o que
@@ -40,12 +46,13 @@ from .. import gramatica as G
 from ..config import relativo
 from ..erros import DadosInvalidos, FonteExterna, Reprovado, Uso
 from ..leitura import endereco, instrumentos_do_termo
+from ..markdown import normaliza
 from ..saida import Saida
 from . import registro as R
 from . import tematres
 from .decisao import fora_do_dominio
-from .planejamento import (STATUS_CANDIDATO, STATUS_MANUAL, STATUS_NAO_LOCALIZADO,
-                           estado_inicial)
+from .planejamento import (STATUS_AUTORIZADO, STATUS_CANDIDATO, STATUS_EQUIVALENTE,
+                           STATUS_MANUAL, STATUS_NAO_LOCALIZADO, estado_inicial)
 
 CAMPOS_DECISAO = R.CAMPOS_DECISAO
 CAMPOS_RESPOSTA = R.CAMPOS_RESPOSTA
@@ -142,6 +149,12 @@ def carrega(ctx, d, registro):
                         v.update({c: dec.get(c, "") for c in CAMPOS_DECISAO})
                     if tec:
                         v.update({c: tec.get(c, "") for c in CAMPOS_TECNICOS})
+                    # Migração da proposta anterior: a entrada não preferida era proposta
+                    # como descritor; hoje é equivalente USE/UP, sem reconsulta.
+                    if (v.get("status_proposto") == STATUS_AUTORIZADO
+                            and v.get("forma_no_instrumento") ==
+                            tematres.FORMA_NAO_PREFERIDO):
+                        v["status_proposto"] = STATUS_EQUIVALENTE
                     v["instrumento"] = i["sigla"]
                     if tec is None:
                         v.update(estado_inicial(i))
@@ -324,6 +337,207 @@ def validar(ctx, quais, faceta=None):
     return Saida.OK
 
 
+# --------------------------------------------------------- recomendação entre idiomas
+# A recomendação é sonda, não gravação: consulta o instrumento de origem para conhecer as
+# relações do termo, procura na língua-alvo as formas dessas relações e devolve candidatos.
+# O tipo da relação importa: USE/UP é outro rótulo do mesmo conceito e TR é conceito vizinho,
+# ambos recomendam "Termos sinônimos ou relacionados"; TG/TE são conceitos hierarquicamente
+# vizinhos e não recomendam linha; o rótulo preferido recomenda "Descritores correspondentes".
+# Sem relação nem casamento, não há grupo sugerido: "Termo livre" é decisão do ReT.
+TIPOS_RELACAO = (("equivalentes_USE_UP", "USE/UP"),
+                 ("termos_genericos_TG", "TG"),
+                 ("termos_especificos_TE", "TE"),
+                 ("termos_relacionados_TR", "TR"))
+TAREFAS_RELACAO = {"USE/UP": "fetchAlt", "TG": "fetchUp", "TE": "fetchDown",
+                   "TR": "fetchRelated"}
+GRUPO_DESCRITORES = G.R_DESCRITORES.texto
+GRUPO_RELACIONADOS = G.R_RELACIONADOS.texto
+
+
+def _consulta_padrao():
+    """`consulta(endereco, task, arg)` com a pausa entre toda requisição, qualquer que seja
+    o endereço: a recomendação alterna instrumentos e não pode emendar dois pedidos. O
+    autoteste injeta respostas em memória."""
+    feitas = []
+
+    def consulta(endereco, task, arg):
+        if feitas:
+            time.sleep(tematres.PAUSA)
+        feitas.append(task)
+        return tematres.chamada(endereco, task, arg)
+    return consulta
+
+
+def _consulta_segura(consulta, sigla, termo, endereco, task, arg):
+    """A requisição nomeia o instrumento e o termo quando a fonte externa interrompe; não
+    há nova tentativa nem outro endereço (AGENTS.md §9)."""
+    try:
+        return consulta(endereco, task, arg)
+    except FonteExterna as e:
+        raise FonteExterna(
+            f"instrumento {sigla}, termo {termo!r}: {e}. Recomendação interrompida sem nova "
+            f"tentativa.") from None
+
+
+def _facetas_do_termo(d, termo, origem):
+    """Facetas em que o termo normalizado consta do quadro no idioma de origem."""
+    alvo = normaliza(termo)
+    return [f["id"] for f in d["tabelas"]
+            if any(normaliza(x) == alvo for x in f["termos"].get(origem, []))]
+
+
+def _instrumentos_automaticos(d, fid, idioma):
+    return [i for i in instrumentos_do_termo(d, fid, idioma)
+            if i["modo"] == G.MODO_AUTOMATICO]
+
+
+def _relacoes_da_origem(d, fid, origem, termo, consulta):
+    """(pontes, conceito) do termo de origem.
+
+    `pontes` é [(tipo, rótulo, sigla)]: o rótulo preferido do conceito e as suas relações
+    USE/UP, TG, TE e TR, colhidas dos instrumentos `Automático` da faceta na língua de
+    origem. Sem casamento exato, a única ponte é o próprio termo, com tipo `termo`.
+    """
+    pontes, conceito = [], None
+    for i in _instrumentos_automaticos(d, fid, origem):
+        _, achado = _consulta_segura(consulta, i["sigla"], termo, i["endereco"],
+                                     "search", termo)
+        rotulo, cid, forma_ = tematres.item_exato(achado, termo)
+        if cid is None:
+            continue
+        conceito = conceito or rotulo
+        pontes.append(("rótulo preferido", rotulo or termo, i["sigla"]))
+        for tarefa in TAREFAS_RELACAO.values():
+            _, p = _consulta_segura(consulta, i["sigla"], rotulo or termo, i["endereco"],
+                                    tarefa, cid)
+            valores = tematres.achata(
+                p, {"term", "string", "value", "nombre", "label"})
+            for valor in dict.fromkeys(v for v in valores
+                                       if tematres.norm(v) != tematres.norm(rotulo or termo)):
+                tipo = next(t for c, t in TIPOS_RELACAO
+                            if TAREFAS_RELACAO[t] == tarefa)
+                pontes.append((tipo, valor, i["sigla"]))
+    if not pontes:
+        pontes = [("termo", termo, None)]
+    vistos, unicas = set(), []
+    for p in pontes:
+        k = (p[0], normaliza(p[1]))
+        if k not in vistos:
+            vistos.add(k)
+            unicas.append(p)
+    return unicas, conceito
+
+
+def _grupo(tipo, forma_):
+    """Grupo sugerido para o candidato, pela relação que o produziu. Rótulo preferido na
+    língua-alvo, inclusive quando a ponte é o próprio termo sem conceito de origem:
+    descritores. USE/UP, TR ou entrada não preferida na língua-alvo: sinônimos ou
+    relacionados. TG/TE: nenhum grupo, porque são vizinhos hierárquicos, não equivalentes;
+    sem candidato, não há grupo e a linha é do ReT."""
+    if forma_ == tematres.FORMA_NAO_PREFERIDO:
+        return "USE/UP", GRUPO_RELACIONADOS
+    if tipo in ("rótulo preferido", "termo"):
+        return "rótulo preferido", GRUPO_DESCRITORES
+    if tipo in ("USE/UP", "TR"):
+        return tipo, GRUPO_RELACIONADOS
+    return tipo, None
+
+
+def _candidatos(d, fid, alvo, pontes, consulta):
+    """Candidatos da língua-alvo: para cada ponte e cada instrumento `Automático` que cobre
+    o idioma-alvo, o casamento exato do rótulo. Deduplicado por instrumento e conceito; o
+    grupo mais forte (descritores > sinônimos > nenhum) prevalece."""
+    por_chave = {}
+    for i in _instrumentos_automaticos(d, fid, alvo):
+        for tipo, rotulo_ponte, sigla_ponte in pontes:
+            _, achado = _consulta_segura(consulta, i["sigla"], rotulo_ponte, i["endereco"],
+                                         "search", rotulo_ponte)
+            rotulo, cid, forma_ = tematres.item_exato(achado, rotulo_ponte)
+            if rotulo is None:
+                continue
+            tipo_final, grupo = _grupo(tipo, forma_)
+            cand = {"instrumento": i["sigla"], "rotulo": rotulo, "id": cid,
+                    "forma": forma_, "tipo": tipo_final, "grupo": grupo,
+                    "fonte": sigla_ponte, "ponte": rotulo_ponte}
+            k = (i["sigla"], cid or normaliza(rotulo))
+            atual = por_chave.get(k)
+            if atual is None or _peso(cand) > _peso(atual):
+                por_chave[k] = cand
+    return list(por_chave.values())
+
+
+def _peso(cand):
+    """Força do grupo sugerido, para a deduplicação de candidato encontrado por mais de uma
+    ponte: descritores > sinônimos > nenhum."""
+    return {GRUPO_DESCRITORES: 2, GRUPO_RELACIONADOS: 1}.get(cand["grupo"], 0)
+
+
+def recomendar(ctx, d, termo, origem, alvo, faceta=None, consulta=None):
+    """Imprime os candidatos de `alvo` para `termo` de `origem`, sem gravar e sem decidir.
+
+    O termo é procurado no quadro da língua de origem para dar a faceta; `faceta` (FCTn)
+    permite um termo ainda não incluído ou que conste de mais de uma faceta. A consulta é
+    uma por vez, com pausa, e uma falha de fonte termina com FONTE_EXTERNA.
+    """
+    if origem not in d["idiomas"]:
+        raise Uso(f"idioma de origem {origem!r} fora dos idiomas do quadro "
+                  f"{list(d['idiomas'])}")
+    if alvo not in d["idiomas"]:
+        raise Uso(f"idioma-alvo {alvo!r} fora dos idiomas do quadro {list(d['idiomas'])}")
+    facetas = _facetas_do_termo(d, termo, origem)
+    if faceta:
+        if faceta not in d["instrumentos_por_faceta"]:
+            raise Uso(f"faceta {faceta!r} não existe no protocolo; use "
+                      f"{sorted(d['instrumentos_por_faceta'])}")
+        fid = faceta
+    elif len(facetas) == 1:
+        fid = facetas[0]
+    elif not facetas:
+        raise Uso(f"termo {termo!r} não consta do quadro em {origem!r}; informe --faceta FCTn "
+                  f"para recomendar um termo ainda não incluído")
+    else:
+        raise Uso(f"termo {termo!r} consta de mais de uma faceta em {origem!r} "
+                  f"({facetas}); informe --faceta FCTn")
+    origens = _instrumentos_automaticos(d, fid, origem)
+    destinos = _instrumentos_automaticos(d, fid, alvo)
+    if not origens:
+        raise Uso(f"A faceta {fid} não tem instrumento {G.MODO_AUTOMATICO} em {origem!r}")
+    if not destinos:
+        raise Uso(f"A faceta {fid} não tem instrumento {G.MODO_AUTOMATICO} em {alvo!r}")
+    consulta = consulta or _consulta_padrao()
+    f = next(x for x in d["tabelas"] if x["id"] == fid)
+    pontes, conceito = _relacoes_da_origem(d, fid, origem, termo, consulta)
+    candidatos = _candidatos(d, fid, alvo, pontes, consulta)
+
+    print("RECOMENDAÇÃO — nada é gravado, nenhuma decisão é preenchida.\n")
+    print(f"Termo: {termo!r} ({origem}) → {alvo}; faceta {fid} ({f['ct']}).")
+    print(f"Instrumentos de origem: {', '.join(i['sigla'] for i in origens)}.")
+    print(f"Instrumentos de destino: {', '.join(i['sigla'] for i in destinos)}.")
+    if conceito:
+        print(f"Conceito de origem: {conceito!r}.")
+    else:
+        print("Conceito de origem: não localizado por casamento exato no instrumento; "
+              "a busca na língua-alvo parte do próprio termo.")
+    print()
+    if not candidatos:
+        print("Nenhum candidato por casamento exato.")
+    else:
+        print("Candidatos:")
+        for c in candidatos:
+            ident = f" [{c['id']}]" if c["id"] else " [sem identificador]"
+            grupo = c["grupo"] or "nenhum (a linha é decisão do ReT)"
+            print(f"  - [{c['instrumento']}] {c['rotulo']}{ident} — tipo: {c['tipo']}; "
+                  f"forma: {c['forma'] or 'não informada'}; grupo sugerido: {grupo}; "
+                  f"ponte: {c['ponte']!r}" +
+                  (f" em {c['fonte']}" if c["fonte"] else ""))
+    print()
+    print("A ausência de candidato não é ausência de equivalente: a consulta é pela forma, "
+          "e a correspondência semântica entre idiomas não é verificada pela máquina.")
+    print("A linha do termo é decisão do ReT; a ferramenta não recomenda 'Termo livre' e "
+          "não altera o protocolo. A inclusão no quadro é ato do pesquisador.")
+    return Saida.OK
+
+
 # ----------------------------------------------------------------------- comandos
 def cmd_sonda(ctx, a=None):
     """Cada endereço resolvido de cada instrumento `Automático`, um por idioma, em ordem e
@@ -387,3 +601,8 @@ def cmd_validar(ctx, a):
         raise Uso(f"termos validar {a.sigla!r}: não é sigla de instrumento "
                   f"{G.MODO_AUTOMATICO} do protocolo. Use {', '.join(admitidos)} ou todos.")
     return validar(ctx, quais, a.faceta)
+
+
+def cmd_recomendar(ctx, a):
+    d = ctx.protocolo()
+    return recomendar(ctx, d, a.termo, a.origem, a.alvo, getattr(a, "faceta", None))

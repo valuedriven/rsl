@@ -123,6 +123,39 @@ def casos(ctx, g):
     g.testa("componente de código com módulo ausente reprova",
             _problema(on, "ENG", "não existe") and not off, f"on={on[:1]} off={off[:1]}")
 
+    # Componente repetido: a lista bruta tem de reprovar, mesmo com o dicionário deduplicado.
+    m = _mutado(ctx)
+    m["componentes"].append(dict(m["componentes"][0]))
+    r = _rubrica(m)
+    on = RUB.regra_componentes(ctx, d, r, ligada=True)
+    off = RUB.regra_componentes(ctx, d, r, ligada=False)
+    g.testa("rubrica reprova componente repetido",
+            _problema(on, m["componentes"][0]["id"], "repetido") and not off,
+            f"on={on[:1]} off={off[:1]}")
+
+    # Componente de artefato com caminho inexistente.
+    m = _mutado(ctx)
+    for c in m["componentes"]:
+        if c["id"] == "PROC":
+            c["caminho"] = "docs/nao_existe_{sigla}.md"
+    r = _rubrica(m)
+    on = RUB.regra_componentes(ctx, d, r, ligada=True)
+    off = RUB.regra_componentes(ctx, d, r, ligada=False)
+    g.testa("componente de artefato com caminho inexistente reprova",
+            _problema(on, "PROC", "não existe") and not off,
+            f"on={on[:1]} off={off[:1]}")
+
+    # Aresta manual com skill inexistente: nem verificação registrada, nem diretório de skill.
+    m = _mutado(ctx)
+    alvo = next(a for a in m["arestas"] if a["tipo"] == "manual")
+    alvo["verificacao"] = "skill_inexistente"
+    r = _rubrica(m)
+    on = RUB.regra_arestas(ctx, r, ligada=True)
+    off = RUB.regra_arestas(ctx, r, ligada=False)
+    g.testa("aresta manual com skill inexistente reprova",
+            _problema(on, "skill_inexistente", "não existe") and not off,
+            f"on={on[:1]} off={off[:1]}")
+
     # Tipo inválido: a gramática reprova, não a regra semântica.
     m = _mutado(ctx)
     m["arestas"][0]["tipo"] = "depende"
@@ -221,6 +254,28 @@ def indice(ctx, g):
             and achados[0]["verificacao"] == criterio.verificacao
             and achados[0]["comando"]
             and achados[0]["prioridade"] == "proposta", f"{achados[:1]}")
+
+    # Status epistêmico: achado automático é medido; pergunta manual é manual.
+    manual = next(c for c in todas if c.tipo == "manual")
+    estados = {c.id: RUB.ATENDIDO for c in todas}
+    estados[manual.id] = RUB.MANUAL
+    sem, nao_apl, manuais = C._nao_medidos(r, estados, {})
+    g.testa("pergunta manual marcada como manual",
+            bool(manuais) and manuais[0]["status"] == "manual", f"{manuais[:1]}")
+    automatico = next(c for c in todas if c.tipo != "manual")
+    estados = {c.id: RUB.ATENDIDO for c in todas}
+    estados[automatico.id] = RUB.REPROVADO
+    achados = C._achados(r, estados, {automatico.id: "evidência"})
+    g.testa("achado automático marcado como medido",
+            bool(achados) and achados[0]["status"] == "medido", f"{achados[:1]}")
+
+    # M3/E2 com aderência medida e pendência aberta não manda seguir direto.
+    p = S.proximo_passo("M3/E2", [], None, {"itens": [{"id": "PD10"}]},
+                        [{"id": "aderencia", "estado": "medido", "valor": 1.0,
+                          "limiar": 0.8}])
+    g.testa("M3/E2 com pendência aberta propõe revisar as pendências",
+            p["sugestao"] == "revisar as pendências abertas" and "PD10" in p["texto"],
+            f"{p}")
 
 
 def cascata(ctx, g):
@@ -572,6 +627,67 @@ def panorama(ctx, g):
     g.testa("panorama emite JSON legível",
             isinstance(json.dumps(s, ensure_ascii=False, default=str), str))
 
+    # W2: o mapa marca defasado o componente cuja aresta de construção reprovou.
+    mapa = S.mapa(ctx, ctx.protocolo(), art=s["artefatos"], execs=s["execucoes"],
+                  mets=s["metricas"],
+                  checagens=[{"id": "estrutura_str", "estado": "reprovado",
+                              "problemas": ["STR1: exemplo"]}])
+    estados = {x["id"]: x["estado"] for x in mapa["componentes"]}
+    g.testa("mapa marca STR1 e CT1 como defasados",
+            estados.get("STR1") == "defasado" and estados.get("CT1") == "defasado",
+            f"{estados}")
+
+    # W4: o painel mostra as conferências, o autoteste não executado e a causa do código.
+    s_rep = dict(s)
+    s_rep["checagens"] = [{"id": "documento_coerente", "estado": "reprovado",
+                           "problemas": ["STR1: exemplo"]}]
+    s_rep["proximo_passo"] = dict(s["proximo_passo"],
+                                  conferencias_reprovadas=["documento_coerente"])
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        C._imprime_panorama(s_rep)
+    texto = buf.getvalue()
+    g.testa("painel mostra conferências, autoteste e origem das pendências",
+            "CONFERÊNCIAS TRANSVERSAIS" in texto and "documento_coerente" in texto
+            and "autoteste" in texto and "conferências reprovadas" in texto
+            and "origem:" in texto, f"{texto[-300:]!r}")
+
+    # S3: as duas listas de pendências declaram a origem.
+    g.testa("pendências dos artefatos e registradas têm origem",
+            bool(s["pendencias_artefatos"].get("origem"))
+            and bool(s["pendencias_registradas"].get("origem")),
+            f"{s['pendencias_artefatos'].get('origem')} / "
+            f"{s['pendencias_registradas'].get('origem')}")
+
+    # S4: a apuração do estado é declarada no componente, não pelo id.
+    c = {"id": "QUALQUER", "nome": "x", "fonte": "artefato",
+         "caminho": "docs/avaliacao.toml", "estado": "metricas"}
+    g.testa("estado do componente é declarado, não hardcoded",
+            S._estado_componente(c, s["artefatos"], {"itens": []},
+                                 [{"estado": "medido"}]) == "ok", f"{c}")
+
+    # W5: protocolo ilegível sobe como DadosInvalidos, sem traceback.
+    original_read = pathlib.Path.read_text
+    alvo = ctx.config.protocolo()
+
+    def falha(self, *a, **k):
+        if self == alvo:
+            raise PermissionError(13, "negado", str(self))
+        return original_read(self, *a, **k)
+
+    pathlib.Path.read_text = falha
+    try:
+        try:
+            S.coletar(Contexto(ctx.config))
+            erro = None
+        except Exception as e:                                      # noqa: BLE001
+            erro = e
+    finally:
+        pathlib.Path.read_text = original_read
+    g.testa("protocolo ilegível sobe como DadosInvalidos",
+            isinstance(erro, DadosInvalidos),
+            f"{type(erro).__name__ if erro else None}")
+
     # Rubrica ausente: a visão continua e o mapa não inventa arestas.
     s2 = S.coletar(ctx.com_avaliacao(""))
     g.testa("sem rubrica, o panorama continua e o mapa mínimo não inventa arestas",
@@ -639,14 +755,79 @@ def panorama(ctx, g):
     g.testa("template {sigla} expandido por base", len(procs) >= len(bases),
             f"{len(procs)} para {len(bases)} bases")
 
-    # As views são recortes do mesmo estado.
-    for nome, funcao, arg in (("mapa", C._imprime_mapa, s["mapa"]),
-                              ("etapas", C._imprime_etapas, s),
-                              ("fluxo", C._imprime_fluxo, s)):
-        buf = io.StringIO()
-        with contextlib.redirect_stdout(buf):
-            funcao(arg)
-        g.testa(f"view --{nome} imprime o seu recorte", bool(buf.getvalue().strip()))
+    # As views são recortes do mesmo estado, e cada uma traz o seu conteúdo declarado.
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        C._imprime_mapa(s["mapa"])
+    texto = buf.getvalue()
+    g.testa("view --mapa mostra a cadeia e o estado dos componentes",
+            "FCT" in texto and "→" in texto and "ok" in texto, f"{texto[:200]!r}")
+
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        C._imprime_etapas(s)
+    texto = buf.getvalue()
+    g.testa("view --etapas mostra a evidência de M1 e M3/E1",
+            "M1" in texto and "docs/plano.md" in texto and "M3/E1" in texto,
+            f"{texto[:300]!r}")
+
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        C._imprime_fluxo(s)
+    texto = buf.getvalue()
+    g.testa("view --fluxo marca a triagem não registrada",
+            "triagem" in texto and "não registrada" in texto, f"{texto[:200]!r}")
+
+    # W3: chave nova entra no esquema em memória e tem de aparecer no panorama.
+    import copy
+    original_esquema = _config.ESQUEMA
+    _config.ESQUEMA = {**original_esquema,
+                       "documentos": (*original_esquema["documentos"], "nova_chave")}
+    try:
+        dado_novo = copy.deepcopy(ctx.config.dado)
+        dado_novo["documentos"]["nova_chave"] = "docs/nao_existe_nova_chave.md"
+        cfg_novo = Configuracao(dado_novo, ctx.config.arquivo)
+        s_novo = S.coletar(ctx.com_config(cfg_novo))
+        g.testa("chave nova aparece no panorama",
+                any(x["chave"] == "documentos.nova_chave"
+                    for x in s_novo["artefatos"]),
+                f"{[x['chave'] for x in s_novo['artefatos'] if 'nova' in x['chave']]}")
+    finally:
+        _config.ESQUEMA = original_esquema
+
+    # W3: estado mínimo (config.toml e protocolo), sem os demais artefatos.
+    from . import temporarios_em                                  # noqa: PLC0415
+    base = pathlib.Path(tempfile.mkdtemp(dir=ctx.config.caminho("dados.temporarios")))
+    dado_min = copy.deepcopy(ctx.config.dado)
+    temporarios_em(dado_min, base / "tmp")
+    # A pasta de temporários do projeto (`tmp/`) já está no .gitignore; os caches do teste
+    # ficam dentro dela, e a validação não exige uma linha nova no .gitignore.
+    dado_min["dados"]["temporarios"] = "tmp"
+    dado_min["analise"]["pasta"] = str(base.parent.parent / "analise_ausente")
+    marcas = ("{sigla}", "{base}", "{expressao}")
+    for chave, valor in list(dado_min["documentos"].items()):
+        if chave == "protocolo":
+            continue
+        if isinstance(valor, str):
+            sufixo = "".join(m for m in marcas if m in valor)
+            dado_min["documentos"][chave] = str(base / f"ausente_doc_{chave}") + sufixo
+    for chave, valor in list(dado_min["dados"].items()):
+        if chave in ("temporarios", "execucoes", "zotero", "metadados", "restauracao"):
+            continue
+        if isinstance(valor, str):
+            sufixo = "".join(m for m in marcas if m in valor)
+            dado_min["dados"][chave] = str(base / f"ausente_dado_{chave}") + sufixo
+    dado_min["dados"]["pasta"] = str(base / "ausente_data")
+    dado_min["dados"]["reservados"] = []
+    dado_min["documentos"]["avaliacao"] = str(base / "avaliacao.toml")
+    cfg_min = Configuracao(dado_min, ctx.config.arquivo)
+    s_min = S.coletar(ctx.com_config(cfg_min))
+    g.testa("estado mínimo continua e lista o que falta",
+            bool(s_min["etapa"]["id"])
+            and any(a["estado"] != "presente" for a in s_min["artefatos"])
+            and any(m["estado"] == "não medido" for m in s_min["metricas"]),
+            f"etapa={s_min['etapa']['id']} "
+            f"ausentes={sum(1 for a in s_min['artefatos'] if a['estado'] != 'presente')}")
 
     # Panorama e avaliar usam a mesma etapa; panorama e cascata, o mesmo grafo e registro.
     dossie = C.dossie(ctx, _rubrica(_dado(ctx)))

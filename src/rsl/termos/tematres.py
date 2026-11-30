@@ -9,8 +9,8 @@ Termo sem casamento exato consulta `suggestDetails` com o termo inteiro (termos 
 instrumento, preferidos ou entradas de não preferido, em que alguma palavra começa pelo
 termo; com identificador). Um único item é
 candidato por similaridade, com o conceito dele; vários itens vão todos para a sugestão, sem
-escolha — a escolha é do ReT; nenhum item, termo livre não localizado. O código não mede
-proximidade nem trunca o termo.
+escolha — a escolha é do ReT; nenhum item, não localizado no instrumento, com a linha a
+decidir pelo ReT. O código não mede proximidade nem trunca o termo.
 
 Interface:
   PAUSA                               segundos entre requisições ao serviço
@@ -29,7 +29,7 @@ import urllib.parse
 
 from . import http
 from .planejamento import (SEM_SUGESTAO, STATUS_AUTORIZADO, STATUS_CANDIDATO,
-                           STATUS_NAO_LOCALIZADO, norm, termos_de_prova)
+                           STATUS_EQUIVALENTE, STATUS_NAO_LOCALIZADO, norm, termos_de_prova)
 
 PAUSA = 1.0          # segundo entre requisições; serviço público de terceiro
 ROTULOS = {"term", "string", "value", "nombre", "term_name", "label"}
@@ -106,12 +106,15 @@ def proposta(achado, termo):
     """(status, rótulo, identificador, forma) proposto para o termo sobre a resposta da
     busca.
 
-    Casamento exato de rótulo, de termo preferido ou não preferido, propõe descritor
-    (decisão do pesquisador); sem casamento exato, termo livre não localizado. A proposta
-    nunca toca a decisão do ReT."""
+    Casamento exato pelo rótulo preferido propõe descritor; pelo rótulo não preferido,
+    equivalente USE/UP, que recomenda "Termos sinônimos ou relacionados"; sem casamento
+    exato, não localizado no instrumento, sem linha imposta. A proposta nunca toca a
+    decisão do ReT."""
     rotulo, cid, forma_ = item_exato(achado, termo)
     if rotulo is None:
         return STATUS_NAO_LOCALIZADO, None, None, None
+    if forma_ == FORMA_NAO_PREFERIDO:
+        return STATUS_EQUIVALENTE, rotulo, cid, forma_
     return STATUS_AUTORIZADO, rotulo, cid, forma_
 
 

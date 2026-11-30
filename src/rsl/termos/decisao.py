@@ -1,12 +1,13 @@
 """Decisão do ReT e linha do termo no controle terminológico.
 
-A linha de um termo no CT resulta da `decisao_ReT` registrada no arquivo de decisões
-(`[dados] validacao`, TOML), sobre os instrumentos planejados para a faceta e o idioma dele
-(`planejamento.py`): descritor em algum instrumento → "Descritores correspondentes"; senão,
-sinônimo ou relacionado em algum → "Termos sinônimos ou relacionados"; senão → "Termo livre".
-Termo sem decisão, de instrumento manual ainda não consultado ou sem registro é termo livre
-(plano, M3/E1: termo sem consulta registrada é termo livre). `status_proposto` é a proposta
-da máquina e não classifica.
+A linha recomendada de um termo no CT resulta da `decisao_ReT` registrada no arquivo de
+decisões (`[dados] validacao`, TOML), sobre os instrumentos planejados para a faceta e o
+idioma dele (`planejamento.py`): descritor em algum instrumento → "Descritores
+correspondentes"; senão, sinônimo ou relacionado em algum → "Termos sinônimos ou
+relacionados"; senão → nenhuma linha recomendada. Termo sem decisão, de instrumento manual
+ainda não consultado ou sem registro não recebe linha imposta: a ausência de decisão não é
+decisão de "Termo livre", que é ato do ReT. `status_proposto` é a proposta da máquina e não
+classifica.
 
 O domínio de `decisao_ReT` é fechado (gramatica.DECISAO_RET), sem distinção de caixa; o
 vazio é "sem decisão". Valor fora dele é problema, não "sem decisão".
@@ -64,11 +65,11 @@ def decisoes(ctx):
     return R.le_decisoes(texto, relativo(ctx.config.caminho("dados.validacao")))
 
 
-def linhas_esperadas(d, tabelas):
-    """{(faceta, idioma, termo normalizado): linha interna} dos termos com alguma decisão
-    que não seja termo livre, só nos instrumentos planejados para a faceta e o idioma do
-    termo. O termo ausente do mapa tem a linha `livre`. Valor fora do domínio é ignorado
-    aqui e reprovado por `fora_do_dominio`."""
+def decisoes_por_termo(d, tabelas):
+    """{(faceta, idioma, termo normalizado): conjunto de linhas internas decididas}, só nos
+    instrumentos planejados para a faceta e o idioma do termo. O conjunto pode conter
+    `livre`, porque a decisão explícita de termo livre é lida, ainda que não recomende linha.
+    Valor fora do domínio é ignorado aqui e reprovado por `fora_do_dominio`."""
     planejados = {}
     decisoes_ = {}
     for r in tabelas or []:
@@ -86,8 +87,15 @@ def linhas_esperadas(d, tabelas):
             continue
         if linha is not None:
             decisoes_.setdefault((fid, idioma, normaliza(r.get("termo"))), set()).add(linha)
+    return decisoes_
+
+
+def linhas_esperadas(d, tabelas):
+    """{(faceta, idioma, termo normalizado): linha interna} dos termos com decisão de
+    descritor ou de sinônimo ou relacionado. O termo ausente do mapa não tem linha
+    recomendada: nem a ausência de decisão nem a decisão de termo livre impõem linha."""
     saida = {}
-    for chave, achadas in decisoes_.items():
+    for chave, achadas in decisoes_por_termo(d, tabelas).items():
         linha = next(x for x in G.PRECEDENCIA_LINHA if x in achadas)
         if linha != G.R_LIVRE.interno:
             saida[chave] = linha
@@ -95,4 +103,6 @@ def linhas_esperadas(d, tabelas):
 
 
 def esperada(mapa, fid, idioma, termo):
-    return mapa.get((fid, idioma, normaliza(termo)), G.R_LIVRE.interno)
+    """Linha recomendada internamente, ou None quando não há recomendação. A ausência não
+    significa "Termo livre": significa que a linha fica a decidir pelo ReT."""
+    return mapa.get((fid, idioma, normaliza(termo)))

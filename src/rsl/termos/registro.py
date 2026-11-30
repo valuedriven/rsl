@@ -36,7 +36,8 @@ from .. import gramatica as G
 from ..erros import DadosInvalidos
 from ..leitura import instrumentos_do_termo
 from ..markdown import normaliza
-from .planejamento import OBS_AGUARDANDO
+from .planejamento import (OBS_AGUARDANDO, STATUS_NAO_LOCALIZADO,
+                           STATUS_NAO_LOCALIZADO_ANTERIOR)
 
 CAMPOS_ID = ("faceta", "idioma", "termo", "instrumento")
 CAMPOS_DECISAO = ("decisao_ReT", "justificativa_ReT", "data_decisao")
@@ -224,6 +225,10 @@ def le_resultado(texto, caminho):
             if not isinstance(valor, str):
                 raise DadosInvalidos(f"{onde}: `{campo}` não é texto")
             valor = valor.strip()
+            if campo == "status_proposto" and valor == STATUS_NAO_LOCALIZADO_ANTERIOR:
+                # Migração do nome anterior do estatuto, sem reconsulta: o valor descrevia
+                # a consulta como "termo livre", que é decisão do ReT e não estatuto.
+                valor = STATUS_NAO_LOCALIZADO
             if valor:
                 item[campo] = valor
         saida.append(item)

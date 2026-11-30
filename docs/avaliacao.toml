@@ -7,6 +7,9 @@
 # limiar; as manuais, a skill que as revisa, e não são apresentadas como verificadas.
 # A rubrica declara as seções, os critérios, o tipo de cada um e os pesos. O índice de
 # consistência é o peso atendido sobre o peso determinado, sempre com a cobertura ao lado.
+# O campo opcional `estado` do componente diz como o mapa apura o seu estado: `presenca`
+# (padrão para artefato), `procedimento`, `execucao` ou `metricas`; sem ele, o mapa não
+# depende do id do componente.
 
 versao = "1.0"
 
@@ -176,18 +179,21 @@ id = "PROC"
 nome = "Procedimento de busca de cada base"
 fonte = "artefato"
 caminho = "docs/procedimentos_busca_{sigla}.md"
+estado = "procedimento"
 
 [[componentes]]
 id = "EXEC"
 nome = "Execução registrada e exportação no cache"
 fonte = "artefato"
 caminho = "data/consulta_bases.json"
+estado = "execucao"
 
 [[componentes]]
 id = "MET"
 nome = "Métricas da busca e da avaliação"
 fonte = "artefato"
 caminho = "docs/avaliacao.toml"
+estado = "metricas"
 
 # ------------------------------------------------------------------------------- arestas
 [[arestas]]

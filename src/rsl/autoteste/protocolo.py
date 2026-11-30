@@ -132,7 +132,7 @@ def mutacoes(ctx, g):
     primeiro = next((x.strip() for x in primeiro if x.strip()), "")
     caso("termo duplicado na mesma linha do CT",
          edita_celula(t, livre, k_id0, lambda c: f"{primeiro}, {c}"), R,
-         "repetido na mesma linha")
+         "repetido na linha")
     caso("quadro com o separador antigo `\\- `",
          edita_celula(t, livre, k_id0,
                       lambda c: " ".join(f"\\- {x.strip()}"

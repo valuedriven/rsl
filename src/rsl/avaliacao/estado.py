@@ -168,11 +168,13 @@ def pendencias_registradas(ctx):
     if nome is None:
         nome = next((n for n in nomes if n.endswith(".json")), None)
     if nome is None:
-        return {"arquivo": "", "itens": [], "estado": "não configurado"}
+        return {"arquivo": "", "itens": [], "estado": "não configurado",
+                "origem": "não configurada"}
     caminho = cfg.caminho("dados.pasta") / nome
     dado, erro = _le_json(caminho)
     if erro:
-        return {"arquivo": relativo(caminho), "itens": [], "estado": erro}
+        return {"arquivo": relativo(caminho), "itens": [], "estado": erro,
+                "origem": relativo(caminho)}
     itens = []
     for p in (dado or {}).get("pendencias", []):
         if not isinstance(p, dict):
@@ -180,38 +182,63 @@ def pendencias_registradas(ctx):
         itens.append({"id": p.get("id"), "categoria": p.get("categoria"),
                       "descricao": p.get("descricao"), "origem": p.get("origem"),
                       "bloqueia": p.get("bloqueia")})
-    return {"arquivo": relativo(caminho), "itens": itens, "estado": "presente"}
+    return {"arquivo": relativo(caminho), "itens": itens, "estado": "presente",
+            "origem": relativo(caminho)}
 
 
 def pendencias_artefatos(ctx):
     from ..dados import pendencias_artefatos as _p                    # noqa: PLC0415
     try:
         linhas, _ = _p(ctx)
-        return {"estado": "presente", "itens": linhas}
+        return {"estado": "presente", "itens": linhas,
+                "origem": "projeto pendencias", "arquivo": ""}
     except (DadosInvalidos, ConfiguracaoInvalida, ProtocoloInvalido, OSError) as e:
-        return {"estado": "ilegível", "itens": [], "detalhe": str(e)}
+        return {"estado": "ilegível", "itens": [], "detalhe": str(e),
+                "origem": "projeto pendencias", "arquivo": ""}
 
 
-def _estado_componente(c, art, execs, mets):
-    fonte = c.get("fonte")
-    if fonte == "codigo":
+def _estado_componente(c, art, execs, mets, defasados=(), sem_dado=()):
+    ident = c["id"]
+    if c.get("fonte") == "codigo":
         return "prova no autoteste, não executada"
-    if c["id"] == "MET":
+    if ident in defasados:
+        return "defasado"
+    if ident in sem_dado:
+        return "não medido"
+    apuracao = c.get("estado") or ("presenca" if c.get("fonte") == "artefato" else "protocolo")
+    if apuracao == "metricas":
         return "ok" if any(m.get("estado") in ("medido", "parcial") for m in mets) \
             else "não medido"
-    if c["id"] == "EXEC":
+    if apuracao == "execucao":
         return "ok" if execs.get("itens") else "ausente"
-    if c["id"] == "PROC":
+    if apuracao == "procedimento":
         procs = [a for a in art if a["chave"] == "documentos.procedimento"]
         return "ok" if procs and all(a["estado"] == "presente" for a in procs) else "ausente"
-    if fonte == "artefato":
+    if c.get("fonte") == "artefato":
         caminho = (c.get("caminho") or "")
         achado = next((a for a in art if a["caminho"] == caminho), None)
         return "ok" if achado and achado["estado"] == "presente" else "ausente"
     return "ok"
 
 
-def mapa(ctx, d=None, art=None, execs=None, mets=None):
+def _estados_das_arestas(rubrica, checagens):
+    """(defasados, sem dado) a partir do estado das verificações de construção."""
+    por_id = {c["id"]: c for c in (checagens or [])}
+    defasados, sem_dado = set(), set()
+    for a in rubrica.arestas:
+        if a.tipo != "construcao":
+            continue
+        item = por_id.get(a.verificacao)
+        if item is None:
+            continue
+        if item.get("estado") == "reprovado":
+            defasados.update((a.de, a.para))
+        elif item.get("estado") == "sem dado":
+            sem_dado.update((a.de, a.para))
+    return defasados, sem_dado
+
+
+def mapa(ctx, d=None, art=None, execs=None, mets=None, checagens=None):
     """O grafo do projeto, ou o mapa mínimo quando a rubrica não está configurada."""
     art = art if art is not None else artefatos(ctx, d)
     execs = execs if execs is not None else execucoes(ctx, d)
@@ -228,10 +255,12 @@ def mapa(ctx, d=None, art=None, execs=None, mets=None):
     if problemas:
         return {"configurado": False, "motivo": "rubrica reprovada: " + "; ".join(problemas),
                 "componentes": [], "arestas": [], "artefatos": art}
+    defasados, sem_dado = _estados_das_arestas(rubrica, checagens)
     componentes = []
     for ident, c in rubrica.componentes.items():
         componentes.append({"id": ident, "nome": c["nome"], "fonte": c["fonte"],
-                            "estado": _estado_componente(c, art, execs, mets)})
+                            "estado": _estado_componente(c, art, execs, mets,
+                                                         defasados, sem_dado)})
     arestas = [{"de": a.de, "para": a.para, "tipo": a.tipo, "verificacao": a.verificacao,
                 "acao": a.acao} for a in rubrica.arestas]
     return {"configurado": True, "motivo": "", "componentes": componentes,
@@ -280,6 +309,11 @@ def proximo_passo(et, evid, conflito, pendencias, mets):
                 and ad["valor"] < ad["limiar"]:
             return {"sugestao": "aderencia medir",
                     "texto": "Aderência abaixo do limiar: revisar a expressão e remedir."}
+        if abertas:
+            ids = ", ".join(str(x.get("id")) for x in abertas if x.get("id"))
+            return {"sugestao": "revisar as pendências abertas",
+                    "texto": "A aderência está medida, mas há pendências abertas"
+                             f"{f' ({ids})' if ids else ''}. Revise antes de seguir para M3/E3."}
         return {"sugestao": "seguir para M3/E3",
                 "texto": "A busca está medida; a seleção (M3/E3) não é representada neste "
                          "repositório: registrar no IO 2."}
@@ -297,13 +331,7 @@ def coletar(ctx, ligada=True):
     `ligada=False` desliga a degradação graciosa e interrompe na primeira ausência: é o que
     o autoteste usa para provar que o caso falha sem a regra.
     """
-    d, erro_protocolo = None, ""
-    try:
-        d = ctx.protocolo()
-    except ProtocoloInvalido:
-        raise
-    except (DadosInvalidos, ConfiguracaoInvalida, OSError) as e:
-        erro_protocolo = str(e)
+    d = ctx.protocolo()
     itens_etapa = E.evidencia(ctx, d)
     et, evid, conflito = E.infere(itens_etapa)
     art = artefatos(ctx, d)
@@ -318,22 +346,26 @@ def coletar(ctx, ligada=True):
     mets = metricas(ctx)
     pend_art = pendencias_artefatos(ctx)
     pend_reg = pendencias_registradas(ctx)
-    checagens = _checagens(ctx) if d is not None else []
+    checagens = _checagens(ctx)
     codigo = Saida.OK
     for c in checagens:
         if c["estado"] == "reprovado":
             codigo = mais_grave(codigo, Saida.REPROVADO)
+    passo = proximo_passo(et, evid, conflito, pend_reg, mets)
+    passo["conferencias_reprovadas"] = [c["id"] for c in checagens
+                                        if c["estado"] == "reprovado"]
     return {
         "etapa": {"id": et, "nome": E.nome(et), "nao_representada": E.nao_representada(et),
                   "evidencia": evid, "conflito": conflito},
-        "erro_protocolo": erro_protocolo,
+        "evidencias_etapas": itens_etapa,
+        "erro_protocolo": "",
         "artefatos": art,
         "execucoes": execs,
         "metricas": mets,
         "pendencias_artefatos": pend_art,
         "pendencias_registradas": pend_reg,
-        "proximo_passo": proximo_passo(et, evid, conflito, pend_reg, mets),
-        "mapa": mapa(ctx, d, art=art, execs=execs, mets=mets),
+        "proximo_passo": passo,
+        "mapa": mapa(ctx, d, art=art, execs=execs, mets=mets, checagens=checagens),
         "checagens": checagens,
         "nao_mede": list(NAO_MEDE),
         "codigo": int(codigo),

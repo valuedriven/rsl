@@ -23,6 +23,10 @@ python3 -m rsl                                 # sem subcomando: a ajuda, com os
 python3 -m rsl <subcomando> -h                 # parâmetros de cada subcomando
 ```
 
+Os subcomandos de `termos` são `sondar`, `exportar`, `validar <sigla>`, `importar` e
+`recomendar <termo> <idioma_origem> <idioma_alvo>`; a lista canônica e a ajuda de cada um
+saem de `python3 -m rsl <grupo> -h`.
+
 Nos documentos, os comandos aparecem como `python3 -m rsl …`, com `src/` no caminho de
 importação. A configuração é `config.toml`, na raiz; a variável de ambiente `RSL_CONFIG`
 aponta outro arquivo, para ensaio e autoteste. O que cada chave significa está nos

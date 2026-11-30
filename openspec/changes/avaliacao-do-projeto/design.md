@@ -76,7 +76,9 @@ revisor, registrado no parecer.
 `docs/avaliacao.toml` (chave `[documentos] avaliacao`) reúne `versao`, `[faixas]`,
 `[[componentes]]`, `[[arestas]]`, `[[secoes]]` e `[[secoes.criterios]]`. Cada componente
 declara `id`, `nome`, `fonte` (`protocolo`, `codigo` ou `artefato`) e, quando houver, o
-caminho ou a âncora que o localiza.
+caminho ou a âncora que o localiza. Quando a apuração do estado não for a simples presença do
+artefato, o componente declara `estado` (`procedimento`, `execucao` ou `metricas`), e o mapa
+lê essa declaração em vez de comparar ids fixos.
 
 - **Por quê.** Compartilham o vocabulário de componentes; um arquivo permite uma validação
   cruzada (critério cita componente que a aresta também cita) e uma versão só.

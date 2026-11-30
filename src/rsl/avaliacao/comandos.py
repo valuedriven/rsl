@@ -142,13 +142,13 @@ def avalia(ctx, rubrica, d=None, ligada=True):
     return s, estados, detalhes, medidas
 
 
-def _classe(componente, rubrica):
-    c = rubrica.componente(componente) or {}
-    if c.get("fonte") == "codigo":
-        return "corrigir o código e provar no autoteste"
-    if componente in ("MET", "EXEC"):
+def _classe(c, rubrica):
+    componente = rubrica.componente(c.componente) or {}
+    if c.tipo == "medida" or componente.get("estado") in ("execucao", "metricas"):
         return "remedir a execução ou a métrica"
-    if c.get("fonte") == "artefato":
+    if componente.get("fonte") == "codigo":
+        return "corrigir o código e provar no autoteste"
+    if componente.get("fonte") == "artefato":
         return "regenerar o artefato"
     return "revisar a fonte do protocolo e regenerar os dependentes"
 
@@ -163,7 +163,7 @@ def _achados(rubrica, estados, detalhes):
             n += 1
             dependentes = RUB.fecho(rubrica, c.componente) or []
             evidencia = detalhes.get(c.id, "")
-            classe = _classe(c.componente, rubrica)
+            classe = _classe(c, rubrica)
             if c.tipo == "medida" and evidencia.startswith("defasado"):
                 classe = "reexecutar a busca e remedir"
             saida.append({
@@ -173,6 +173,7 @@ def _achados(rubrica, estados, detalhes):
                 "classe": classe,
                 "dependentes": [x for x, _ in dependentes if x != c.componente],
                 "prioridade": "proposta",
+                "status": "medido",
             })
     return saida
 
@@ -183,7 +184,9 @@ def _nao_medidos(rubrica, estados, detalhes):
         for c in secao.criterios:
             e = estados.get(c.id)
             item = {"secao": secao.id, "criterio": c.id, "nome": c.nome,
-                    "componente": c.componente, "evidencia": detalhes.get(c.id, "")}
+                    "componente": c.componente, "evidencia": detalhes.get(c.id, ""),
+                    "status": ("sem dado" if e == RUB.SEM_DADO else
+                               "não aplicável" if e == RUB.NAO_APLICAVEL else "manual")}
             if e == RUB.SEM_DADO:
                 sem.append(item)
             elif e == RUB.NAO_APLICAVEL:
@@ -302,7 +305,7 @@ def _imprime_dossie(d, detalhado=False, secao=None):
         print(f"  - {x['secao']}/{x['criterio']}: {x['evidencia']}")
     if not d["nao_aplicavel"]:
         print("  —")
-    print("\nPERGUNTAS AO REVISOR (não entram no índice):")
+    print("\nACHADOS MANUAIS / PERGUNTAS AO REVISOR (status manual; não entram no índice):")
     for x in d["manual"]:
         print(f"  - {x['secao']}/{x['criterio']} {x['componente']}: {x['evidencia']}")
     if not d["manual"]:
@@ -536,12 +539,26 @@ def _imprime_panorama(s):
     for m in s["metricas"]:
         print(f"  {m['id']:<24} {m['estado']:<10} valor {_num(m.get('valor'))}"
               f" limiar {m.get('limiar')}  {m.get('detalhe', '')[:90]}")
-    print("\nPENDÊNCIAS DOS ARTEFATOS:")
+    print("\nCONFERÊNCIAS TRANSVERSAIS:")
+    for c in s.get("checagens", []):
+        print(f"  {c['id']:<32} {c['estado']}")
+        for p in (c.get("problemas") or [])[:3]:
+            print(f"      {str(p)[:150]}")
+    if not s.get("checagens"):
+        print("  —")
+    print("  autoteste: não executado nesta chamada; "
+          "`python3 -m rsl projeto autoteste` prova o engine e o adaptador.")
+    origem_art = (s["pendencias_artefatos"].get("origem")
+                  or "projeto pendencias")
+    print(f"\nPENDÊNCIAS DOS ARTEFATOS (origem: {origem_art}):")
     for x in s["pendencias_artefatos"].get("itens", []):
         print(f"  - {x}")
     if not s["pendencias_artefatos"].get("itens"):
         print(f"  {s['pendencias_artefatos'].get('estado')}")
-    print("\nPENDÊNCIAS REGISTRADAS:")
+    origem_reg = (s["pendencias_registradas"].get("origem")
+                  or s["pendencias_registradas"].get("arquivo")
+                  or "data/pendencias.json")
+    print(f"\nPENDÊNCIAS REGISTRADAS (origem: {origem_reg}):")
     for x in s["pendencias_registradas"].get("itens", []):
         print(f"  - {x['id']} [{x['categoria']}] {str(x['descricao'])[:130]}")
     if not s["pendencias_registradas"].get("itens"):
@@ -553,6 +570,8 @@ def _imprime_panorama(s):
     else:
         print(f"  {pp['texto']}")
         print(f"  alternativas: {', '.join(pp.get('alternativas', [])) or '—'}")
+    if pp.get("conferencias_reprovadas"):
+        print(f"  conferências reprovadas: {', '.join(pp['conferencias_reprovadas'])}")
     print("\nO QUE NÃO MEDE:")
     for x in s["nao_mede"]:
         print(f"  - {x}")
@@ -580,10 +599,11 @@ def _imprime_mapa(m):
 def _imprime_etapas(s):
     print("ETAPAS E EVIDÊNCIA")
     atual = s["etapa"]["id"]
+    evidencias = s.get("evidencias_etapas") or s["etapa"]["evidencia"]
     for e in E.ETAPAS:
         marca = "→" if e["id"] == atual else " "
         print(f" {marca} {e['id']:<6} {e['nome']}")
-        for x in s["etapa"]["evidencia"]:
+        for x in evidencias:
             if x["etapa"] == e["id"] and x.get("presente"):
                 print(f"      evidência: {x['artefato']} ({x['caminho']})")
     if s["etapa"].get("nao_representada"):

@@ -187,3 +187,31 @@ A informação em falta é a **edição/índice** da Core Collection (SCI-EXPAND
 ## 2026-11-30 — Mesclagem no Zotero e autoridade do cache
 
 O mesmo item pode pertencer a mais de uma coleção de execução depois da mesclagem feita no Zotero. A coleção viva deixa de ser retrato de execução; a deduplicação recusa com REPROVADO o item mesclado e nada move, e as análises continuam lendo o cache da exportação. A regra está em `openspec/specs/controle-de-duplicatas/spec.md`. Encerra a PD42. Alcance: **método** (deduplicação).
+
+## 2026-11-30 — Classificação híbrida do quadro e recomendação entre idiomas
+
+A linha do termo no controle terminológico deixa de ser tratada como derivada só da
+`decisao_ReT`: "Termo livre" e "Termos sinônimos ou relacionados" são declarações editoriais
+de proveniência — referências adotadas e prática de busca —, e só "Descritores
+correspondentes" é estrita, porque é a única que afirma autoridade. A validação que
+contradiz as linhas editoriais é relatada em `documentos conferir`, não reprovada; o termo
+sem decisão não tem linha imposta e não é apresentado como "Termo livre".
+
+- **Duplicidade.** O mesmo termo, na forma normalizada, não se repete na mesma célula nem em
+  duas das três linhas do mesmo CT e idioma; a mesma forma em idiomas diferentes é admitida
+  e vai ao relatório quando as linhas diferem.
+- **Conferência entre idiomas.** `documentos conferir` relata, por faceta e idioma, a
+  contagem por linha e as células vazias, e as formas normalizadas que aparecem em linhas
+  diferentes entre idiomas. A conferência é **lexical**: não pareia formas diferentes do
+  mesmo conceito, e a saída declara o limite.
+- **Recomendação pela interface.** `termos recomendar` consulta as relações do termo de
+  origem e os instrumentos `Automático` do idioma-alvo e imprime candidatos com
+  identificador, tipo de relação (USE/UP, TG, TE ou TR) e grupo sugerido. USE/UP e TR
+  recomendam "Termos sinônimos ou relacionados"; o rótulo preferido recomenda "Descritores
+  correspondentes"; "Termo livre" não é recomendado. O comando não grava, não registra
+  decisão e não altera o quadro: a inclusão é ato do pesquisador.
+- **Não se alteraram** o quadro, a STR, os procedimentos de busca nem os registros da
+  validação por esta decisão. A correspondência semântica entre idiomas continua não
+  verificada, e a ausência de candidato não é ausência de equivalente.
+
+Alcance: **método** (validação terminológica e conferência do quadro).

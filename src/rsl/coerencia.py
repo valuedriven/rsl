@@ -116,21 +116,33 @@ def problemas_decisoes_fora_do_protocolo(d, tabelas):
 def problemas_classificacao(ctx, d):
     """A linha de cada termo do CT confere com a decisão do ReT (`termos/decisao.py`).
 
-    Cada termo tem uma única linha esperada por idioma: a repetição entre linhas do mesmo CT
-    e idioma reprova. Termo fora da linha esperada reprova; sem arquivo de decisões a linha
-    esperada é "Termo livre", e o termo em outra linha reprova, porque o protocolo afirmaria
-    uma classificação não verificada. Arquivo de decisões ilegível não é ausente: DADOS.
+    A repetição na mesma célula e entre as três linhas do mesmo CT e idioma reprova, na
+    comparação por `normaliza`. A classificação é híbrida: só "Descritores correspondentes"
+    é estrita, porque é a única linha que afirma autoridade — termo nela sem decisão de
+    descritor reprova, e descritor decidido fora dela também. A divergência em "Termo
+    livre" e em "Termos sinônimos ou relacionados" é editorial e vai ao relato, sem
+    reprovar. Arquivo de decisões ilegível não é ausente: DADOS.
     """
-    from .termos.decisao import ROTULO, decisoes, esperada, fora_do_dominio, linhas_esperadas
+    from .termos.decisao import (ROTULO, decisoes, esperada, fora_do_dominio,
+                                 linhas_esperadas)
     saida = []
     for f in d["tabelas"]:
         for i in d["idiomas"]:
             onde = {}
             for c in LINHAS:
+                vistos = {}
                 for termo in f["linhas"][i][c]:
-                    onde.setdefault(normaliza(termo), (termo, []))
-                    if c not in onde[normaliza(termo)][1]:
-                        onde[normaliza(termo)][1].append(c)
+                    k = normaliza(termo)
+                    if k in vistos:
+                        saida.append(Problema(
+                            f"faceta {f['id']} {i}: {termo!r} repetido na linha "
+                            f"{ROTULO[c]!r} do {f['ct']} (já consta como {vistos[k]!r}); "
+                            f"cada termo aparece uma única vez na célula"))
+                    else:
+                        vistos[k] = termo
+                    onde.setdefault(k, (termo, []))
+                    if c not in onde[k][1]:
+                        onde[k][1].append(c)
             for termo, cs in onde.values():
                 if len(cs) > 1:
                     saida.append(Problema(
@@ -151,7 +163,7 @@ def problemas_classificacao(ctx, d):
     except DadosInvalidos as e:
         return saida + [Problema(str(e), Saida.DADOS)]
     origem = "pela decisão do ReT" if tabelas is not None else \
-        "sem arquivo de decisões, todo termo é termo livre"
+        "sem arquivo de decisões, sem linha recomendada"
     saida += [Problema(f"arquivo de decisões: {x}") for x in fora_do_dominio(tabelas or [])]
     saida += [Problema(x) for x in problemas_decisoes_fora_do_protocolo(d, tabelas)]
     mapa = linhas_esperadas(d, tabelas)
@@ -160,7 +172,15 @@ def problemas_classificacao(ctx, d):
             for c in LINHAS:
                 for termo in f["linhas"][i][c]:
                     e = esperada(mapa, f["id"], i, termo)
-                    if e != c:
+                    if c == G.R_DESCRITORES.interno:
+                        if e == G.R_DESCRITORES.interno:
+                            continue
+                        motivo = ("não há decisão de descritor para o termo" if e is None
+                                  else f"a linha esperada é {ROTULO[e]!r}")
+                        saida.append(Problema(
+                            f"faceta {f['id']} {i}: {termo!r} na linha {ROTULO[c]!r} do "
+                            f"{f['ct']}; {motivo} ({origem})"))
+                    elif e == G.R_DESCRITORES.interno:
                         saida.append(Problema(
                             f"faceta {f['id']} {i}: {termo!r} na linha {ROTULO[c]!r} do "
                             f"{f['ct']}; a linha esperada é {ROTULO[e]!r} ({origem})"))
@@ -193,18 +213,8 @@ def conferir(ctx):
     problemas = []
 
     # Célula vazia é admitida: sem decisão de validação, as linhas de descritores e de
-    # sinônimos ou relacionados ficam vazias, e essa é a classificação correta.
-    for f in d["tabelas"]:
-        for i in d["idiomas"]:
-            for c in LINHAS:
-                vistos = set()
-                for termo in f["linhas"][i][c]:
-                    k = normaliza(termo)
-                    if k in vistos:
-                        problemas.append(
-                            f"faceta {f['id']} {i}/{c}: {termo!r} repetido na mesma linha do CT")
-                    vistos.add(k)
-
+    # sinônimos ou relacionados ficam vazias, e essa é a classificação correta. A repetição
+    # na célula e entre linhas é conferida em `problemas_classificacao`.
     # A string só pode usar termo das linhas do CT da própria faceta que compõem a STR — as
     # três do quadro. É a remissão que impede string e vocabulário de divergirem em silêncio.
     # Não há mínimo de termos por string (retirado em 2026-11-24).
@@ -275,10 +285,84 @@ def conferir(ctx):
     return resultado
 
 
-def relatos(ctx, d):
-    """Achados que não reprovam: subsumidos usados nos blocos da base, a maior consulta da
-    base sem teto de caracteres, exceções de flexão órfãs e sondagens sem elemento."""
+def relatos_classificacao(ctx, d):
+    """Divergências editoriais entre a linha do termo e a decisão do ReT: a posição em
+    "Termo livre" ou em "Termos sinônimos ou relacionados" é declaração de proveniência e
+    não se reprova. Só "Descritores correspondentes" é estrita (`problemas_classificacao`).
+    """
+    from .termos.decisao import (ROTULO, decisoes, decisoes_por_termo, esperada,
+                                 linhas_esperadas)
+    try:
+        tabelas = decisoes(ctx)
+    except DadosInvalidos:
+        return []                       # já reprovado em problemas_classificacao (DADOS)
+    mapa = linhas_esperadas(d, tabelas)
+    decididas = decisoes_por_termo(d, tabelas)
     saida = []
+    for f in d["tabelas"]:
+        for i in d["idiomas"]:
+            for c in LINHAS:
+                for termo in f["linhas"][i][c]:
+                    e = esperada(mapa, f["id"], i, termo)
+                    if c == G.R_DESCRITORES.interno or e == G.R_DESCRITORES.interno:
+                        continue                    # a divergência estrita já reprovou
+                    achadas = decididas.get((f["id"], i, normaliza(termo)), set())
+                    if e == G.R_RELACIONADOS.interno and c != G.R_RELACIONADOS.interno:
+                        saida.append(
+                            f"faceta {f['id']} {i}: {termo!r} em {ROTULO[c]!r} do {f['ct']}; "
+                            f"a decisão do ReT recomenda {ROTULO[e]!r} — posição editorial, "
+                            f"não reprova")
+                    elif c == G.R_RELACIONADOS.interno and e is None:
+                        motivo = ("a decisão registrada é 'Termo livre'" if achadas ==
+                                  {G.R_LIVRE.interno} else
+                                  "não há decisão de sinônimo ou relacionado")
+                        saida.append(
+                            f"faceta {f['id']} {i}: {termo!r} em {ROTULO[c]!r} do {f['ct']}; "
+                            f"{motivo} — a posição é editorial e a linha fica a decidir pelo "
+                            f"ReT, sem reprovar")
+    return saida
+
+
+def relatos_estruturais(d):
+    """Contagem por faceta e idioma e formas normalizadas em linhas diferentes entre
+    idiomas do mesmo CT. É conferência lexical: não pareia formas diferentes do mesmo
+    conceito, e a saída declara esse limite."""
+    from .termos.decisao import ROTULO                            # noqa: PLC0415
+    saida = []
+    for f in d["tabelas"]:
+        for i in d["idiomas"]:
+            contagem = ", ".join(f"{ROTULO[c]} {len(f['linhas'][i][c])}" for c in LINHAS)
+            vazias = [ROTULO[c] for c in LINHAS if not f["linhas"][i][c]]
+            extra = f"; células vazias: {', '.join(vazias)}" if vazias else ""
+            saida.append(f"{f['ct']} {i}: {contagem}{extra}")
+        por_forma = {}
+        for i in d["idiomas"]:
+            for c in LINHAS:
+                for termo in f["linhas"][i][c]:
+                    por_forma.setdefault(normaliza(termo), []).append((i, c, termo))
+        for forma, ocorrencias in sorted(por_forma.items()):
+            if len({i for i, _, _ in ocorrencias}) < 2:
+                continue
+            if len({c for _, c, _ in ocorrencias}) < 2:
+                continue
+            detalhe = "; ".join(f"{i} {ROTULO[c]!r} {termo!r}"
+                                for i, c, termo in ocorrencias)
+            saida.append(f"{f['ct']}: a forma normalizada {forma!r} aparece em linhas "
+                         f"diferentes entre idiomas — {detalhe}")
+    saida.append("A conferência entre idiomas é LEXICAL: compara a forma normalizada e não "
+                 "pareia formas diferentes que designem o mesmo conceito.")
+    return saida
+
+
+def relatos(ctx, d, estrutural=True):
+    """Achados que não reprovam: divergências editoriais da classificação, contagem e
+    formas entre idiomas do CT, subsumidos usados nos blocos da base, a maior consulta da
+    base sem teto de caracteres, exceções de flexão órfãs e sondagens sem elemento.
+    `estrutural=False` desliga só a conferência entre idiomas, para o autoteste provar que
+    o caso falharia sem ela."""
+    saida = relatos_classificacao(ctx, d)
+    if estrutural:
+        saida += relatos_estruturais(d)
     try:
         excecoes = le_excecoes(ctx)
     except ProtocoloInvalido:

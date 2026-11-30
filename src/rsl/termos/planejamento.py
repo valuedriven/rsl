@@ -14,7 +14,10 @@ from .. import gramatica as G
 STATUS_MANUAL = "pendente de validação manual"
 OBS_MANUAL = "instrumento de modo Manual: consultar e registrar à mão"
 OBS_AGUARDANDO = "aguardando consulta"
-STATUS_NAO_LOCALIZADO = "termo livre (não localizado no instrumento)"
+# O estatuto descreve a consulta, não a linha do CT: "Termo livre" é decisão do ReT.
+STATUS_NAO_LOCALIZADO = "não localizado no instrumento (linha a decidir pelo ReT)"
+# Valor anterior do estatuto de não localização; migrado na leitura do resultado técnico.
+STATUS_NAO_LOCALIZADO_ANTERIOR = "termo livre (não localizado no instrumento)"
 STATUS_AUTORIZADO = "descritor autorizado (a conferir pelo ReT)"
 STATUS_EQUIVALENTE = "termo equivalente USE/UP (a conferir pelo ReT)"
 # Sem casamento exato, a sugestão de similaridade do serviço que casa por busca: os campos de

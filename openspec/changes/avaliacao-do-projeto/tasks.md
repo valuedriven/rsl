@@ -163,6 +163,30 @@
 - [x] 7.6 Autoteste cobre rubrica ausente e ausência de escrita em `avaliar`, cascata sem
   defeito, cache de exportação ausente e etapa não representada.
 
+## 8. Ajustes da verificação das views e da rubrica
+
+- [x] 8.1 `--etapas` mostra a evidência de cada etapa, e não só a da etapa inferida; o
+  estado carrega `evidencias_etapas`. Verificar com M1 (`docs/plano.md`) e M3/E1.
+- [x] 8.2 `--mapa` marca `defasado` o componente cuja aresta de construção reprovou e
+  `não medido` o das arestas sem dado; componentes de código continuam como prova no
+  autoteste. Verificar com `estrutura_str` reprovada.
+- [x] 8.3 O painel padrão do panorama imprime as conferências transversais, declara o
+  autoteste não executado nesta chamada e lista as conferências reprovadas no próximo passo.
+- [x] 8.4 O autoteste do panorama injeta uma chave nova no esquema, monta o estado mínimo
+  (só `config.toml` e protocolo) e confere o conteúdo das views, não só a saída não vazia.
+- [x] 8.5 Protocolo ilegível sobe como `DadosInvalidos` (código tipado), sem traceback;
+  componente repetido reprova pela lista bruta, e componente de artefato com caminho
+  inexistente e aresta manual com skill inexistente reprovam.
+- [x] 8.6 Achados automáticos saem com `status: "medido"`; perguntas manuais saem na lista
+  própria com `status: "manual"`; o próximo passo de M3/E2 considera pendências abertas; as
+  duas listas de pendências declaram a origem.
+- [x] 8.7 O componente declara `estado` (`presenca`, `procedimento`, `execucao`, `metricas`)
+  na gramática e em `docs/avaliacao.toml`; `_estado_componente` e `_classe` não dependem mais
+  dos ids `MET`/`EXEC`/`PROC`.
+- [x] 8.8 Rodar `projeto autoteste`, `documentos conferir`, `dados conferir`, `catalogo
+  gerar`, `projeto panorama`, `projeto avaliar`, `projeto impacto` e `projeto cascata` no
+  estado concluído; verificar os códigos e o que não foi medido. Autoteste: 1190 casos.
+
 ## Workflow follow-up
 
 - Arquivar a change depois que as verificações acima passarem e o pesquisador aprovar a
