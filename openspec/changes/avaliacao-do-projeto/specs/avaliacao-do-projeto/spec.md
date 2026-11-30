@@ -121,6 +121,19 @@ mesma informação legível por máquina. `--secao` restringe a uma seção.
 - **WHEN** se executa `projeto avaliar --secao controle-terminologico`
 - **THEN** só essa seção aparece, com o seu índice e a sua cobertura
 
+### Requirement: Dossiê distinto da visão geral
+O dossiê SHALL medir a consistência pela rubrica; a visão geral do estado SHALL ser de
+`projeto panorama`. O dossiê MUST NOT ser apresentado como o andamento da revisão, e o
+panorama MUST NOT ser apresentado como avaliação de consistência.
+
+#### Scenario: Papéis distintos
+- **WHEN** o pesquisador quer saber o índice de consistência
+- **THEN** usa `projeto avaliar`; o panorama remete a ele e não calcula nota
+
+#### Scenario: Estado sem rubrica
+- **WHEN** a rubrica não existe
+- **THEN** o panorama ainda mostra o estado; o dossiê termina com DADOS
+
 ### Requirement: Achados e backlog propostos
 Cada problema relatado SHALL virar achado com identificador local `A01`, componente,
 evidência, classe de conserto e dependentes impactados. O relatório MUST declarar que a
@@ -140,9 +153,10 @@ SHALL gravar `data/pendencias.json`.
 - **THEN** ele é marcado como manual, e não como medido
 
 ### Requirement: Métricas de qualidade com limiar e origem
-O relatório SHALL exibir aderência, fidelidade, sensibilidade e cobertura de campo com valor,
-limiar, origem e data, lidos de onde já estão. Métrica sem medição SHALL sair como
-`não medido`, e nenhuma nota SHALL ser calculada de métrica sem limiar.
+O relatório SHALL exibir aderência, fidelidade, sensibilidade, cobertura de campo e as demais
+métricas da tabela de índices com valor, limiar, origem e data, lidos de onde já estão. Métrica
+sem medição SHALL sair como `não medido`, e nenhuma nota SHALL ser calculada de métrica sem
+limiar.
 
 #### Scenario: Aderência medida
 - **WHEN** a aderência foi medida
@@ -155,6 +169,10 @@ limiar, origem e data, lidos de onde já estão. Métrica sem medição SHALL sa
 #### Scenario: Métrica sem limiar
 - **WHEN** uma métrica não tem limiar declarado
 - **THEN** ela é exibida como valor, sem contribuir para o índice
+
+#### Scenario: Coerência entre expressões
+- **WHEN** a coerência entre expressões não foi medida
+- **THEN** ela sai como `não medido`, e não como aprovada
 
 ### Requirement: Autoteste da avaliação
 Toda verificação nova da avaliação SHALL ter caso de autoteste que injeta o defeito e exige a

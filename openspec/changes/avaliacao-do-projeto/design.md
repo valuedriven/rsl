@@ -2,10 +2,13 @@
 
 ## Context
 
-Ver `proposal.md` — Why. O projeto já tem as medidas: `documentos conferir`, `dados conferir`,
-`projeto autoteste`, `projeto pendencias`, `aderencia medir`, `conferencia fidelidade`,
-`conferencia sensibilidade`, `busca derivar`, `catalogo gerar`. O que falta é agregá-las num
-dossiê e declarar, num lugar só, o que cada componente arrasta.
+Ver `proposal.md` — Why. O projeto já tem as medidas: `configuracao mostrar`,
+`documentos conferir`, `dados conferir`, `projeto autoteste`, `projeto pendencias`,
+`catalogo gerar`, `aderencia medir`, `conferencia fidelidade`, `conferencia sensibilidade`,
+`conferencia simular`, `busca derivar`. O pipeline vigente tem o engine de derivação e o
+adaptador por base, além do procedimento gerado, das execuções registradas e das amostras de
+sensibilidade em estados diferentes. O que falta é agregá-las num dossiê, declarar num lugar
+só o que cada componente arrasta e dar uma visão geral que não exija cadeia.
 
 Restrições que moldam a solução:
 
@@ -14,15 +17,20 @@ Restrições que moldam a solução:
 - **Nada de parâmetro no código.** A rubrica e o grafo são dados do projeto, não do script.
 - **Garantia por construção.** Aresta que promete verificação tem de ser imposta por uma
   conferência que reprove o defeito; senão o grafo mente.
-- **Sem dado não é aprovado.** Ausência de execução não pode elevar índice.
+- **Sem dado não é aprovado.** Ausência de execução não pode elevar índice nem completar etapa.
+- **Visão geral em comando único.** Nenhuma leitura de estado pode depender de o pesquisador
+  executar uma cadeia e combinar as saídas à mão.
 
 ## Goals / Non-Goals
 
 **Goals:**
 
+- Uma visão geral em comando único, somente leitura, com views `--mapa`, `--etapas`,
+  `--fluxo` e `--json`, que degrada quando um artefato falta.
 - Um comando de leitura que produza o dossiê simples, detalhado e JSON.
 - Um índice de consistência reproduzível, com fórmula e cobertura visíveis.
-- Um grafo de dependências consultável antes da emenda e verificável depois.
+- Um grafo de dependências consultável antes da emenda e verificável depois, com componente
+  de protocolo, de código e de artefato.
 - Reuso das verificações existentes, sem reimplementar nenhuma.
 
 **Non-Goals:**
@@ -30,7 +38,22 @@ Restrições que moldam a solução:
 - Medir qualidade científica, originalidade ou adequação da questão.
 - Gravar o parecer ou o backlog em `data/pendencias.json`.
 - Detectar automaticamente aresta `manual` (mudança de questão, de objetivo, de escopo).
+- Rastrear passo a passo do guia; a etapa é inferida por evidência.
+- Produzir painel HTML ou acessar rede.
 - Substituir `revisar-projeto`; o comando entrega evidência, a skill entrega juízo.
+
+## Diretriz: visão geral em comando único
+
+Toda pergunta de estado — onde estou, o que existe, o que falta, o que está defasado, o que
+foi medido — deve ser respondida por um comando único, somente leitura, que agrega as
+verificações existentes. Nenhuma visão geral pode depender de o pesquisador executar uma
+cadeia de comandos e combinar as saídas à mão. O comando degrada: artefato ausente vira
+`ausente`/`não medido`, não erro fatal (salvo configuração inválida ou protocolo ilegível);
+não grava, não acessa rede e não substitui o detalhe das conferências.
+
+A diretriz vale para o projeto, não só para esta change: o `README.md` e o guia passam a
+apontar `projeto panorama` como primeira leitura, e cada artefato novo tem de aparecer no
+panorama ou ser declarado como não exibido.
 
 ## Decisions
 
@@ -49,8 +72,10 @@ revisor, registrado no parecer.
 
 ### 2. Rubrica e grafo no mesmo arquivo
 
-`docs/avaliacao.toml` (chave `[documentos] avaliacao`) reúne `versao`, `[faixas]`, `[[componentes]]`, `[[arestas]]`,
-`[[secoes]]` e `[[secoes.criterios]]`.
+`docs/avaliacao.toml` (chave `[documentos] avaliacao`) reúne `versao`, `[faixas]`,
+`[[componentes]]`, `[[arestas]]`, `[[secoes]]` e `[[secoes.criterios]]`. Cada componente
+declara `id`, `nome`, `fonte` (`protocolo`, `codigo` ou `artefato`) e, quando houver, o
+caminho ou a âncora que o localiza.
 
 - **Por quê.** Compartilham o vocabulário de componentes; um arquivo permite uma validação
   cruzada (critério cita componente que a aresta também cita) e uma versão só.
@@ -76,13 +101,14 @@ id. O registro de ids vive no código; a rubrica não contém comando, caminho n
 - `não aplicável`: a etapa ainda não foi alcançada. Também não entra.
 - O relatório lista os dois e mostra a cobertura. A etapa corrente é inferida pelo artefato
   mais avançado presente (execução registrada, seleção, extração) e **impressa** no cabeçalho;
-  se a inferência estiver errada, o pesquisador corrige o artefato ou a rubrica.
+  a mesma função serve ao dossiê e ao panorama, para que os dois não discordem. Se a
+  inferência estiver errada, o pesquisador corrige o artefato ou a rubrica.
 - **Por quê.** Sem isso, um protocolo sem execução tira 10 em aderência por não ter medido
   nada — o modo de falha mais perigoso para um índice.
 
 ### 5. Dossiê só impresso
 
-`projeto avaliar` não tem `--gravar` na primeira versão.
+`projeto avaliar` e `projeto panorama` não têm `--gravar` na primeira versão.
 
 - **Por quê.** A evidência é regenerável; o parecer e o backlog são juízo. Misturar os dois num
   arquivo gerado cria uma fonte que ninguém mantém. A skill salva o parecer final depois de
@@ -94,6 +120,8 @@ id. O registro de ids vive no código; a rubrica não contém comando, caminho n
 
 O dossiê numera os achados como `A01…`, com componente, evidência, classe e dependentes. A
 prioridade é **proposta**. A promoção a `PDnn` continua manual, em `data/pendencias.json`.
+O panorama lista as duas coisas separadas: as pendências dos artefatos (derivadas por
+`projeto pendencias`) e as registradas em `data/pendencias.json`; nenhuma das duas é escrita.
 
 - **Por quê.** `data/pendencias.json` é o único registro de ações; um relatório que se
   atualiza sozinho não pode ser registro.
@@ -106,6 +134,13 @@ prioridade é **proposta**. A promoção a `PDnn` continua manual, em `data/pend
 - `manual`: correspondência semântica; nunca é relatada como verificada.
 - **Por quê.** Um grafo que promete garantia inexistente é pior que nenhum. A prova da aresta
   é o que separa modelo de documentação aspiracional.
+
+O grafo distingue componente de protocolo (`FCT`, `CT`, `STR`, `EB`), de **código**
+(o engine de derivação e o adaptador por base) e de **artefato** (procedimento, execução,
+métrica). A aresta que passa pelo engine/adaptador (`STR -> ENG -> PROC`) é `construcao`: o
+engine e o adaptador são provados pelo autoteste, e o procedimento defasado é reprovado por
+`documentos conferir`. Sem essa camada, o grafo para na STR e não vê o que o pipeline vigente
+arrasta.
 
 ### 8. Gramática como documento, não configuração
 
@@ -125,8 +160,71 @@ puder ser medido sai `sem dado`, com o motivo.
 `projeto impacto` usa fecho transitivo e ordem topológica (Kahn). Ciclo reprova. Componente
 desconhecido termina com USO e lista os conhecidos.
 
+O panorama usa a mesma leitura, em modo resumo: `--mapa` deriva do grafo e não mantém uma
+segunda descrição. Sem o arquivo de avaliação, o mapa mínimo lista só os artefatos conhecidos
+e não inventa arestas.
+
+### 10. Panorama em comando único, não cadeia
+
+`projeto panorama` reusa as funções de verificação no mesmo processo; não chama `documentos
+conferir`/`dados conferir` por subprocesso nem grava um script de cola.
+
+- **Por quê.** A cadeia é frágil, lenta e exige que o pesquisador saiba a ordem; o comando
+  único dá um contrato estável, um código de saída e um caso de autoteste.
+- **Alternativas descartadas.** Um `panorama.sh` (não é subcomando canônico, não entra no
+  catálogo e não tem código de saída); um `--panorama` em `avaliar` (a rubrica pode não
+  existir, e a visão geral precisa funcionar antes dela).
+
+### 11. Degradação graciosa e códigos
+
+Artefato ausente ou ilegível sai como `ausente`/`ilegível`, com a consequência, e não
+interrompe a visão. Só `config.toml` inválido e protocolo ilegível são fatais. O comando
+imprime a visão inteira e termina com o código mais grave das verificações que executou:
+incoerência de documento ou dado é REPROVADO; ausência de artefato não é falha.
+
+- **Por quê.** A visão geral é mais necessária quando algo falta; um erro fatal esconde o
+  resto e transforma ausência em diagnóstico.
+- **Alternativa.** Reusar o código da conferência sem classificar (um registro ausente sairia
+  DADOS e o comando pareceria quebrado) — rejeitada.
+
+### 12. Visualizações como views de um contrato único
+
+O painel padrão e as views `--mapa`, `--etapas`, `--fluxo` e `--json` partem do mesmo estado
+coletado; nenhuma view recalcula de forma diferente. `--mapa` usa o grafo; `--etapas` usa a
+inferência de etapa; `--fluxo` usa as contagens das execuções e das exportações; `--json`
+emite a estrutura completa.
+
+- **Por quê.** Uma fonte só evita que o mapa diga uma coisa e o painel outra. As views são
+  recortes de leitura, não comandos independentes.
+- **Alternativa descartada.** Um comando por view: mais superfície, mais divergência e mais
+  citação no catálogo.
+
+### 13. Cobertura estrutural do panorama
+
+A lista de artefatos é derivada das chaves de `[documentos]`, `[dados]`, `[analise]` e
+`[saidas]`, com os templates (`{sigla}`, `{base}`, `{expressao}`) expandidos; chave nova
+aparece no panorama ou é declarada como não exibida, com a razão. O autoteste acrescenta uma
+chave e exige que o panorama a relacione ou reprove.
+
+- **Por quê.** Sem isso, um artefato novo fica invisível e a visão geral envelhece em silêncio.
+- **Alternativa descartada.** Lista fixa de artefatos no código: o primeiro artefato novo a
+  torna incompleta sem que ninguém veja.
+
 ## Risks / Trade-offs
 
+- **Panorama lido como parecer.** O cabeçalho declara o que ele mede e o que não mede; a nota
+  e o índice ficam em `projeto avaliar`; o panorama remete a ele. *Mitigação adicional:* o
+  `--json` traz o campo `nao_mede`.
+- **Panorama lento.** O padrão não executa `projeto autoteste`; o painel declara "autoteste
+  não executado nesta chamada" e remete a `projeto autoteste` para a prova completa.
+- **Panorama divergir das conferências.** Ele importa as mesmas funções e o autoteste compara
+  o resultado resumido com o da conferência; a view não tem cálculo próprio.
+- **Falsa completude.** Artefato ausente vira `ausente`; etapa ambígua vira `indeterminada`;
+  a cobertura acompanha todo número.
+- **Novo artefato invisível.** A lista sai das chaves da configuração; o autoteste acrescenta
+  uma chave e exige que o panorama a relacione ou reprove.
+- **Cadeia escondida.** O autoteste bloqueia `subprocess` e `urllib`; o comando não chama
+  outro subcomando.
 - **Índice lido como avaliação científica.** O cabeçalho do dossiê declara o que ele mede e o
   que não mede; a cobertura acompanha o número; a versão da rubrica é estampada.
   *Mitigação adicional:* o parecer qualitativo fica em seção separada, assinado como juízo.
@@ -136,8 +234,8 @@ desconhecido termina com USO e lista os conhecidos.
   declarada como tal; `projeto cascata` mostra o que está defasado.
 - **Peso da rubrica virar arbitragem.** Os pesos são declarados e visíveis; o dossiê imprime a
   contribuição de cada seção; o pesquisador pode rever a rubrica e a versão muda.
-- **Etapa inferida errada.** A etapa assumida é impressa; a correção é do pesquisador. Se a
-  inferência se mostrar frágil, a evolução é um `--etapa` explícito.
+- **Etapa inferida errada.** A etapa assumida é impressa com a evidência; a correção é do
+  pesquisador. Se a inferência se mostrar frágil, a evolução é um `--etapa` explícito.
 - **Custo de execução.** O dossiê roda várias conferências; cada uma roda uma vez por chamada,
   e `--secao` filtra a exibição, não a coleta. O custo é local e sem rede.
 - **Duas descrições da precedência.** O `README.md` continua normativo em prosa; o grafo é o
@@ -146,23 +244,28 @@ desconhecido termina com USO e lista os conhecidos.
 
 ## Migration Plan
 
-1. Criar `docs/avaliacao.toml` com o grafo e a rubrica iniciais; validar contra o protocolo.
+1. Criar `docs/avaliacao.toml` com o grafo e a rubrica iniciais, incluindo engine e adaptador;
+   validar contra o protocolo.
 2. Acrescentar o esquema à gramática e o grupo a `documentos gramatica`.
-3. Implementar `projeto avaliar`, `projeto impacto` e `projeto cascata` com o registro de
-   verificações; incluir os autotestes.
+3. Implementar o registro de verificações, `projeto avaliar`, `projeto impacto`,
+   `projeto cascata` e `projeto panorama`, com os autotestes.
 4. Atualizar `README.md` e `docs/procedimentos.md`; regenerar o bloco do catálogo no guia.
 5. Ajustar as skills `revisar-projeto` e `registrar-decisao`.
-6. Rodar `projeto autoteste`, `documentos conferir`, `catalogo gerar` e `projeto avaliar`.
+6. Rodar `projeto autoteste`, `documentos conferir`, `dados conferir`, `catalogo gerar`,
+   `projeto panorama` e `projeto avaliar`.
 
 **Rollback:** remover os subcomandos, o grupo da gramática e o arquivo. Nenhum dado é migrado
 e nenhuma saída é gravada, então não há estado a desfazer.
 
 ## Open Questions
 
-- O dossiê deve, no futuro, gravar o snapshot em `tmp/` ou em `analise/relatorios/`? Depende da
-  change de saídas; o contrato de impressão não muda.
-- A etapa deve ganhar um `--etapa` explícito? Só se a inferência se mostrar frágil na prática.
-- O grafo deve conferir também a prosa do `README.md`? Hoje a prova cobre as arestas de
-  construção; comparar prosa é outra ordem de problema.
+- O panorama deve ter `--autoteste` ou `--completo` para incluir a prova do autoteste? Hoje
+  a proposta é não executar o autoteste no panorama e remeter a `projeto autoteste`.
+- A view `--fluxo` deve ler as contagens de `[saidas] contagens` ou recalculá-las do registro e
+  das exportações? A primeira é mais barata; a segunda é mais atual. Decidir na implementação.
+- O painel deve ter uma saída HTML em `tmp/`? Fica fora desta change; o contrato de texto e
+  JSON não muda.
+- `docs/protocolo_analise.md` deve entrar no mapa ou ser declarado fora do escopo? O panorama
+  o relata; a decisão é do pesquisador.
 - Quais pesos iniciais para as seções? Decisão do pesquisador; a primeira rubrica é proposta,
   não imposição.

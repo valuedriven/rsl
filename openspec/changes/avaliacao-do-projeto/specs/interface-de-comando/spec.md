@@ -8,8 +8,8 @@ projeto. Os subcomandos canônicos SHALL ser estes:
 
 - `documentos conferir` e `documentos gramatica`;
 - `dados conferir`;
-- `projeto autoteste`, `projeto pendencias`, `projeto avaliar`, `projeto impacto <componente>`
-  e `projeto cascata`;
+- `projeto autoteste`, `projeto pendencias`, `projeto panorama`, `projeto avaliar`,
+  `projeto impacto <componente>` e `projeto cascata`;
 - `configuracao mostrar`;
 - `termos sondar`, `termos exportar`, `termos validar <sigla>` e `termos importar`;
 - `strings gerar`;
@@ -32,7 +32,7 @@ planilha de aderência foi retirada.
 #### Scenario: Ajuda
 - **WHEN** se executa `python3 -m rsl` sem subcomando
 - **THEN** a ajuda lista apenas os subcomandos canônicos, inclusive `procedimentos`, `sondagens`,
-  `busca` e `projeto avaliar`, e a saída tem o código USO
+  `busca`, `projeto panorama` e `projeto avaliar`, e a saída tem o código USO
 
 #### Scenario: Ajuda do subcomando de geração
 - **WHEN** se executa `python3 -m rsl strings gerar -h`
@@ -93,6 +93,16 @@ planilha de aderência foi retirada.
 - **WHEN** se executa `python3 -m rsl projeto avaliar -h`
 - **THEN** a ajuda mostra `--detalhado`, `--json` e `--secao`, e diz que o comando não grava
   arquivo
+
+#### Scenario: Ajuda do panorama
+- **WHEN** se executa `python3 -m rsl projeto panorama -h`
+- **THEN** a ajuda mostra `--mapa`, `--etapas`, `--fluxo` e `--json`, e diz que o comando não
+  grava arquivo e não acessa rede
+
+#### Scenario: Panorama canônico
+- **WHEN** se executa `python3 -m rsl projeto panorama`
+- **THEN** a saída traz a etapa, os artefatos, as execuções, as métricas, as pendências e o
+  próximo passo, sem exigir outra conferência
 
 #### Scenario: Impacto canônico
 - **WHEN** se executa `python3 -m rsl projeto impacto CT3`

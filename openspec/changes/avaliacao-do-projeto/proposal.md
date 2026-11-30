@@ -37,7 +37,7 @@ avaliação científica quando mede outra coisa.
 - **Fonte nova `docs/avaliacao.toml`**, localizada por `[documentos] avaliacao`: grafo de
   componentes e arestas (`construcao`, `conferencia`, `manual`) e rubrica por seção, com
   critérios, tipo de verificação e pesos. O grafo distingue componente de protocolo
-  (`FCT`, `CT`, `STR`, `EB`, `PROC`), de código (engine de derivação, adaptador por base) e de
+  (`FCT`, `CT`, `STR`, `EB`), de código (engine de derivação, adaptador por base) e de
   artefato (procedimento, execução, métrica). O arquivo é editado pelo pesquisador; o script
   não o grava.
 - **`projeto panorama [--mapa|--etapas|--fluxo|--json]`**: visão geral em comando único.
@@ -102,9 +102,9 @@ O que a change **não** faz:
 
 ## Impact
 
-- **Código**: `src/rsl/__main__.py` (quatro subcomandos), módulos novos de avaliação, cascata,
-  panorama e estado/registro de verificações, `src/rsl/gramatica.py` (grupo novo), autoteste
-  correspondente.
+- **Código**: `src/rsl/__main__.py` (quatro subcomandos novos), módulos novos de avaliação,
+  cascata, panorama e estado/registro de verificações, `src/rsl/gramatica.py` (grupo novo),
+  autoteste correspondente.
 - **Documentos**: `docs/avaliacao.toml` (novo, fonte), `README.md` (primeira leitura, mapa e
   precedência), `docs/procedimentos.md` (primeira leitura, tabela de conferências
   transversais e bloco gerado do catálogo, regenerado).
@@ -112,9 +112,9 @@ O que a change **não** faz:
 - **Configuração**: chave nova `[documentos] avaliacao`, na regra de
   `caminhos-e-nomes-dos-artefatos` (nenhum documento localizado por caminho fixo no código);
   caminhos e limiares continuam vindo do `config.toml` e do protocolo.
-- **Dependências**: implementar depois de `procedimentos-por-base-enxutos` arquivada. As
-  changes `caminhos-e-nomes-dos-artefatos`, `guia-unico-de-procedimentos`,
-  `sensibilidade-em-toml-com-proposta` e `engine-e-adaptador` já estão arquivadas; o grafo e o
+- **Dependências**: as changes `caminhos-e-nomes-dos-artefatos`,
+  `guia-unico-de-procedimentos`, `sensibilidade-em-toml-com-proposta`,
+  `engine-e-adaptador` e `procedimentos-por-base-enxutos` já estão arquivadas; o grafo e o
   panorama leem o pipeline vigente (engine geral e adaptador por base), os caminhos da
   configuração, o catálogo do bloco gerado do guia e a classificação da sensibilidade no TOML
   da amostra.
