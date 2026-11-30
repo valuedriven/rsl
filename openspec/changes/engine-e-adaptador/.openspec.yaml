@@ -1,0 +1,4 @@
+schema: spec-driven
+created: 2026-11-29
+goal: Separar a derivação geral da forma de cada base, com capacidades
+  declaradas do adaptador e verificação por derivacoes

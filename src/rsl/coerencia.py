@@ -204,10 +204,11 @@ def conferir(ctx):
                             f"faceta {f['id']} {i}/{c}: {termo!r} repetido na mesma linha do CT")
                     vistos.add(k)
 
-    # A string só pode usar termo das linhas do CT da própria faceta que compõem a STR
-    # (termo livre e descritores). É a remissão que impede string e vocabulário de
-    # divergirem em silêncio. Não há mínimo de termos por string (retirado em 2026-11-24).
-    rotulos = " e ".join(repr(r.texto) for r in G.LINHAS_STR)
+    # A string só pode usar termo das linhas do CT da própria faceta que compõem a STR — as
+    # três do quadro. É a remissão que impede string e vocabulário de divergirem em silêncio.
+    # Não há mínimo de termos por string (retirado em 2026-11-24).
+    rotulos = (", ".join(repr(r.texto) for r in G.LINHAS_CT[:-1]) +
+               f" e {G.LINHAS_CT[-1].texto!r}")
     quadro = {f["id"]: {normaliza(x) for x in candidatos(f, d["idiomas"])}
               for f in d["tabelas"]}
     for n, s in d["strings"].items():
@@ -237,9 +238,6 @@ def conferir(ctx):
         if esperada not in dimensoes:
             problemas.append(f"critério de {esperada!r} não declarado (dimensões do "
                              f"protocolo: {sorted(dimensoes)})")
-    lo, hi = d["sensibilidade"]
-    if not 0 <= lo < hi <= 1:
-        problemas.append(f"faixa de sensibilidade incoerente: {lo:.0%} a {hi:.0%}")
     if not 0 < d["limiar"] <= 1:
         problemas.append(f"limiar de aderência incoerente: {d['limiar']:.0%}")
 

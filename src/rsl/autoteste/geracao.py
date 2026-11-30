@@ -15,9 +15,10 @@ import tempfile
 from .. import geracao
 from .. import gramatica as G
 from ..geracao import esperada, gera, subsume
-from ..leitura import LINHAS
+from ..leitura import LINHAS, instrumentos_do_termo
 from ..saida import Saida
-from . import conferir_texto
+from ..termos.registro import escreve_decisoes
+from . import conferir_texto, resultado
 from .textos import coluna, edita_celula, sub_na_linha
 
 R, OK = Saida.REPROVADO, Saida.OK
@@ -97,15 +98,47 @@ def casos(ctx, g):
     g.testa("gravação recusada com termo em duas facetas", cod == R and depois == dup,
             f"código {cod.name}, arquivo {'intacto' if depois == dup else 'ALTERADO'}")
 
-    # Termo de "Termos sinônimos ou relacionados" na STR: a linha não entra na STR, e o termo
-    # posto também na STR reprova pela remissão e pela igualdade com a STR gerada.
+    # Termo de "Termos sinônimos ou relacionados": a linha compõe a STR. O termo entra no
+    # último idioma, de modo que a linha, última do quadro, fecha a STR; a decisão do ReT
+    # correspondente acompanha, senão a classificação reprovaria antes da STR.
     rel = G.R_RELACIONADOS.interno
-    so_rel = "termo relacionado do autoteste"
-    com_rel = edita_celula(t, q1[rel], coluna(t, q1["cabecalho"], idioma),
-                           lambda c: f"{c}, {so_rel}" if c.strip() else so_rel)
-    com_rel = sub_na_linha(com_rel, idx_str1, r'\("', f'("{so_rel}" OR "')
-    g.espera("termo de 'Termos sinônimos ou relacionados' posto na STR", com_rel, t, executa,
-             R, ("difere da STR gerada", repr(so_rel), "que não entra na STR"))
+    so_rel = "sinônimo fictício do autoteste"
+    ultimo_idioma = d["idiomas"][-1]
+    planejados = instrumentos_do_termo(d, f1, ultimo_idioma)
+    if not planejados:
+        g.falha("mutação não aplicável: nenhum instrumento planejado para o termo de "
+                "sinônimos do último idioma")
+    else:
+        com_rel = edita_celula(
+            t, q1[rel], coluna(t, q1["cabecalho"], ultimo_idioma),
+            lambda c: f"{c}, {so_rel}" if c.strip() else so_rel)
+        valor_de = {v: k for k, v in G.DECISAO_RET.items()}
+        decisoes = escreve_decisoes(
+            [{"faceta": f["id"], "idioma": i, "termo": x,
+              "instrumento": instrumentos_do_termo(d, f["id"], i)[0]["sigla"],
+              "decisao_ReT": valor_de[c]}
+             for f in d["tabelas"] for i in d["idiomas"]
+             for c in (G.R_DESCRITORES.interno, G.R_RELACIONADOS.interno)
+             for x in f["linhas"][i][c] if instrumentos_do_termo(d, f["id"], i)]
+            + [{"faceta": f1, "idioma": ultimo_idioma, "termo": so_rel,
+                "instrumento": planejados[0]["sigla"],
+                "decisao_ReT": "sinônimo ou relacionado"}])
+        executa_rel = conferir_texto(ctx.com_decisoes(decisoes))
+        g.espera("termo de 'Termos sinônimos ou relacionados' ausente da STR", com_rel, t,
+                 executa_rel, R, ("difere da STR gerada", "a menos", repr(so_rel)))
+        na_str = edita_celula(com_rel, idx_str1, 2,
+                              lambda c: f'{c.rstrip()[:-1]} OR "{so_rel}")')
+        cod, mensagens = resultado(lambda: executa_rel(na_str))
+        # A cópia muda a STR sem regerar os procedimentos: a divergência deles é esperada.
+        # O que se prova é que o termo de sinônimos, posto na STR, não reprova por si. A
+        # presença do termo se confere no texto, não pela diferença: `edita_celula` normaliza
+        # a célula, e a diferença existiria mesmo sem o termo.
+        entrou = f'"{so_rel}"' in na_str
+        proprios = [m for m in mensagens
+                    if so_rel in m or "difere da STR gerada" in m or "consta das linhas" in m]
+        g.testa("termo de 'Termos sinônimos ou relacionados' na STR não reprova por ele",
+                entrou and not proprios,
+                f"termo {'na' if entrou else 'AUSENTE da'} STR; {cod.name} {proprios[:1]}")
 
     # Gravação: STR defasada regravada volta a ser, byte a byte, o documento corrente —
     # que o autoteste só roda sobre documento aprovado, com as STRs iguais às geradas.
@@ -143,15 +176,16 @@ def casos(ctx, g):
         g.testa("mesma forma em dois idiomas entra uma vez na STR esperada",
                 termos == ["educacional"], f"STR esperada {termos}")
 
-    # Linhas da STR: termo livre e descritores entram, nessa ordem; relacionados não.
+    # Linhas da STR: as três linhas do CT, na ordem do quadro.
     vazio = {c: [] for c in LINHAS}
     faceta = {"linhas": {i: dict(vazio) for i in idiomas}}
     faceta["linhas"][idiomas[0]] = {G.R_LIVRE.interno: ["livre do autoteste"],
                                     G.R_DESCRITORES.interno: ["descritor do autoteste"],
                                     G.R_RELACIONADOS.interno: ["relacionado do autoteste"]}
     termos = esperada(faceta, idiomas)[0]
-    g.testa("STR esperada: termo livre e descritores, sem 'Termos sinônimos ou relacionados'",
-            termos == ["livre do autoteste", "descritor do autoteste"],
+    g.testa("STR esperada: as três linhas do CT, na ordem do quadro",
+            termos == ["livre do autoteste", "descritor do autoteste",
+                       "relacionado do autoteste"],
             f"STR esperada {termos}")
 
 

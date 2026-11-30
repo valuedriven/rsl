@@ -157,3 +157,13 @@ Alcance: **método**.
 - **O teste de aderência e as execuções se refazem** com as STRs novas (PD31).
 
 Alcance: **busca**.
+
+## 2026-11-29 — A STR volta a incluir a linha de sinônimos ou relacionados
+
+Reverte a exclusão da linha "Termos sinônimos ou relacionados" da STR, decidida em 2026-11-24: os três blocos do quadro são vocabulário de busca, e a STR é a transformação básica deles para validação visual, não string executável.
+
+- **A STR é a união das três linhas do CT** — "Termo livre", "Descritores correspondentes" e "Termos sinônimos ou relacionados" —, nos idiomas do protocolo e na ordem do quadro, menos os subsumidos. Acrescentar termo em qualquer das três linhas muda a STR, e a linha de sinônimos deixa de ser só documentação.
+- **Singularização, variante de padrão, ordenação operacional e composição por base continuam fora da STR**: pertencem ao engine e à forma de cada base, não à transformação visual.
+- **Não há reexecução imediata por esta decisão.** Enquanto as células de sinônimos estiverem vazias, a STR e as expressões correntes não mudam; quando forem preenchidas, refazem-se as execuções e o teste de aderência com as STRs novas. Para quem contava com a linha fora da busca, a mudança é incompatível.
+
+Alcance: **busca**.

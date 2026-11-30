@@ -11,7 +11,7 @@
       "id": "PD04",
       "categoria": "validacao-terminologica",
       "descricao": "TBCI em en/es: o servidor TemaTres pt (`/tbci/br/services.php`) liga o termo ao vocabulário em espanhol (`/tbci/es/`, serviço próprio, 1.098 termos) por `fetchTargetTerms` — `ontologias` → `ontologías`, marca `eq`. O endereço `/tbci/en/` respondeu 404; isso não prova que não haja inglês, só que não está nesse endereço. Até a decisão, o TBCI vale só para o português.",
-      "origem": "docs/protocolo_geral.md, tabela 'Instrumentos para controle terminológico', linha tbci",
+      "origem": "docs/protocolo_busca.md, tabela 'Instrumentos para controle terminológico', linha tbci",
       "bloqueia": "uso do TBCI em es",
       "acao_sugerida": "decidir se o TBCI passa a valer em es; se sim, emenda da tabela de instrumentos (Idiomas e endereço do serviço es) e change no cliente TemaTres para consultar o vocabulário es ou seguir `fetchTargetTerms`; en: conferir com o IBICT se há versão em inglês publicada",
       "responsavel": "pesquisador"

@@ -17,6 +17,12 @@ A auditoria das strings do protocolo inteiro é de `revisar-projeto`, seção 8.
 
 Corolário: **sensibilidade e precisão não se trocam termo a termo.** A maior parte do ganho vem de reescrever a forma, não de cortar alcance — truncamento, não subsunção, estratificação por campo e atribuição única rendem precisão sem custo de recall. Só depois disso se discute o que remover.
 
+A **STR de cada faceta é a união das três linhas do quadro terminológico** — "Termo livre",
+"Descritores correspondentes" e "Termos sinônimos ou relacionados" —, nos idiomas do
+protocolo e na ordem do quadro, menos os subsumidos. As três são vocabulário de busca; a STR
+é a transformação básica dessa união para validação visual, e o que se executa por base vem
+depois, com a forma da base.
+
 ## Procedimento
 
 ### 1. Rodar o diagnóstico mecânico

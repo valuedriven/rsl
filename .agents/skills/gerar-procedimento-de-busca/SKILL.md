@@ -128,7 +128,9 @@ na fonte, nunca na memória de quem executa. Os blocos se geram. O que a forma p
 mudar: `elaborar-expressoes-de-busca`, Parte 2.
 
 **A declaração de cobertura** é `[cobertura]`: `idiomas` por faceta, `plural`, `teto` e
-`derivacoes` (entram todos os termos da STR, que vem das linhas "Termo livre" e "Descritores correspondentes"; não há corte por linha) — e, só quando a base deixa fora da string um
+`derivacoes` (entram todos os termos da STR, que vem das três linhas do quadro — "Termo
+livre", "Descritores correspondentes" e "Termos sinônimos ou relacionados"; não há corte por
+linha) — e, só quando a base deixa fora da string um
 termo vigente (da STR do protocolo), `[[reducao]]` termo a termo. Termo fora da STR e termo
 alcançado pela forma radical não entram na redução.
 

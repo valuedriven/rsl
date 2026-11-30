@@ -22,7 +22,7 @@
 
 # Documento do protocolo a ser lido. O protocolo não sobrescreve este parâmetro: é ele que
 # localiza o protocolo. Caminho relativo à raiz do projeto.
-protocolo = "docs/protocolo_geral.md"
+protocolo = "docs/protocolo_busca.md"
 
 # ------------------------------------------------------------------ padrões sobrescritos
 # Valores usados só quando o protocolo não declara o parâmetro.
@@ -32,8 +32,11 @@ recorte_ano_min = 2017
 # Regra de ajuste do conjunto-semente ("recuperação inferior a N% das sementes de
 # validação").
 limiar_aderencia = 0.80
-# Faixa da fração elegível de sonda \ executada ("< N%" e "> M%" nas notas citadas pela
-# executada).
+# Faixa de decisão da EB4 pela fração elegível da diferença EB5 − EB4: abaixo do primeiro
+# limite, manter a EB4; acima do segundo, reconsiderar e, se necessário, emendar; entre os
+# dois, inconclusivo (análise qualitativa dos elegíveis, das razões de não recuperação e da
+# viabilidade de ampliar a expressão). A coluna "Uso dos resultados" da EB5 e a tabela de
+# notas operacionais do protocolo remetem a esta chave.
 sensibilidade = [0.05, 0.15]
 # Divergência simétrica máxima no teste de fidelidade da derivação: acima dela a derivação
 # local é reprovada (o protocolo não a declara hoje).

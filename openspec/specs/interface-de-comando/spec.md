@@ -341,7 +341,7 @@ O protocolo SHALL ser localizado pela chave `protocolo` da raiz do `config.toml`
 as informações gerais e o guia de procedimentos, pelas chaves `[documentos] plano`,
 `informacoes_gerais` e `guia`, com caminho relativo à raiz. Nenhum subcomando SHALL localizar esses
 documentos por caminho fixo no código. No projeto, eles são `docs/plano.md`,
-`docs/informacoes_gerais.md`, `docs/protocolo_geral.md` e `docs/procedimentos.md`.
+`docs/informacoes_gerais.md`, `docs/protocolo_busca.md` e `docs/procedimentos.md`.
 
 #### Scenario: Guia localizado pela chave
 - **WHEN** `[documentos] guia` aponta outro arquivo, numa cópia, e se executa `catalogo gerar`
@@ -349,7 +349,7 @@ documentos por caminho fixo no código. No projeto, eles são `docs/plano.md`,
 
 #### Scenario: Nomes do projeto
 - **WHEN** a configuração é a do projeto
-- **THEN** o protocolo lido é `docs/protocolo_geral.md`
+- **THEN** o protocolo lido é `docs/protocolo_busca.md`
 
 ### Requirement: Chave de documento com arquivo ausente reprova
 `documentos conferir` MUST reprovar toda chave de `[documentos]` que aponte arquivo ou pasta

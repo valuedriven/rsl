@@ -14,8 +14,7 @@ from ..coerencia import conferir
 from . import conferir_texto, resultado
 from .textos import (cabecalho, celula, coluna, edita_celula, linhas, monta_linha,
                      insere_depois, remove_coluna, remove_linhas, remove_tabela, sub_na_linha,
-                     troca_celula,
-                     troca_colunas, troca_linha)
+                     troca_celula, troca_colunas, troca_linha)
 
 R, P = Saida.REPROVADO, Saida.PROTOCOLO_ILEGIVEL
 S_ = G.I_STR.prefixo
@@ -111,9 +110,10 @@ def mutacoes(ctx, g):
     especifica = sorted(p["especificas"])[0] if p["especificas"] else None
     idx_exec, idx_sonda = L["expressao"][d["executada"]], L["expressao"][d["sonda"]]
     idx_espec = L["expressao"].get(especifica)
-    _, c_e_comp, c_e_funcao = G.T_EXPRESSOES.colunas
+    c_e_comp = G.T_EXPRESSOES.colunas[1]
+    c_e_finalidade = G.T_EXPRESSOES.colunas[2]
     k_comp = G.T_EXPRESSOES.colunas.index(c_e_comp)
-    k_func = G.T_EXPRESSOES.colunas.index(c_e_funcao)
+    k_finalidade = G.T_EXPRESSOES.colunas.index(c_e_finalidade)
     criterios = list(L["criterio"])
     bases = list(L["base"])
     c_bd_id, c_sigla, c_nome = G.T_BASES.colunas
@@ -234,10 +234,6 @@ def mutacoes(ctx, g):
                           lambda c: c.rstrip("\\").rstrip() + f" AND {str_espec}" +
                           ("\\" if c.endswith("\\") else "")), P,
              "nenhuma candidata a sonda")
-        nota_inexistente = f"N{len(L['nota']) + 90}"
-        caso("expressão cita nota inexistente",
-             edita_celula(t, idx_espec, k_func, lambda c: c + f" ({nota_inexistente})"), P,
-             (especifica, nota_inexistente))
     # Sonda pela composição: uma segunda expressão só de âncoras é ambiguidade.
     ultima = sorted(L["expressao"], key=lambda k: _numero(k, G.I_EB.prefixo))[-1]
     nova = f"{G.I_EB.prefixo}{_numero(ultima, G.I_EB.prefixo) + 1}"
@@ -264,10 +260,14 @@ def mutacoes(ctx, g):
     caso("cabeçalho da tabela de expressões renomeado",
          edita_celula(t, cab_e, k_comp, lambda c: c + " (renomeada)"), P, "difere do esperado")
     cels = celulas(linhas(t)[cab_e])
-    cels[k_func], cels[k_comp] = cels[k_comp], cels[k_func]
+    cels[k_finalidade], cels[k_comp] = cels[k_comp], cels[k_finalidade]
     mut = troca_linha(t, cab_e, monta_linha(cels))
     caso("cabeçalho da tabela de expressões com colunas trocadas", mut, P,
          "difere do esperado")
+    caso("cabeçalho anterior de três colunas da tabela de expressões",
+         troca_linha(t, cab_e, monta_linha(["ID", "Expressão de busca",
+                                            "Função protocolar"])), P,
+         ("difere do esperado", str(list(G.T_EXPRESSOES.colunas))))
     caso("cabeçalho antigo da tabela de expressões (com Natureza e Detalhamento)",
          troca_linha(t, cab_e, monta_linha(["ID expressão", "Natureza", c_e_comp,
                                             "Detalhamento"])), P,
@@ -275,14 +275,6 @@ def mutacoes(ctx, g):
     caso("composição ausente (seção de expressões removida)",
          remove_linhas(t, [linha_do_cabecalho(t, G.S_EXPRESSOES)]), P,
          G.S_EXPRESSOES.titulo)
-    if "faixa" in L:
-        lo, hi = d["sensibilidade"]
-        caso("faixa de sensibilidade incoerente",
-             sub_na_linha(t, L["faixa"], r"<\s*\**\s*(\d+(?:[.,]\d+)?)",
-                          str(round(hi * 100) + 10), 1), R, "incoerente")
-        caso("faixa de sensibilidade com limite único (sem o superior)",
-             sub_na_linha(t, L["faixa"], r">\s*\**\s*\d+(?:[.,]\d+)?\s*%", "acima do teto"), P,
-             ("falta o limite superior", next(n for n, i in L["nota"].items() if i == L["faixa"])))
     caso("limiar de aderência ilegível",
          sub_na_linha(t, L["limiar"], G.F_LIMIAR.padrao.pattern,
                       "recuperação inferior a muitas") if "limiar" in L else None, P,
@@ -369,9 +361,6 @@ def precedencia(ctx, g):
     casos = [
         ("limiar ausente do protocolo vale pelo padrão", "limiar_aderencia",
          remove_linhas(t, [L["limiar"]]) if "limiar" in L else None),
-        ("nota da executada sem `<` e `>`: a faixa vale pelo padrão", "sensibilidade",
-         troca_linha(t, L["faixa"], G.F_FAIXA.padrao.sub("", linhas(t)[L["faixa"]]))
-         if "faixa" in L else None),
     ]
     for nome, param, mutante in casos:
         if mutante is None or mutante == t:
@@ -392,6 +381,7 @@ def estrutural(ctx, g):
     t, d = ctx.texto, ctx.protocolo()
     L = d["locais"]
     ls = linhas(t)
+    origem = f"padrão ({ctx.config.nome})"
 
     # Nome da faceta: a célula inteira, hífen incluído; âncora lida da coluna.
     cab_f = L["cabecalho_facetas"]
@@ -418,6 +408,34 @@ def estrutural(ctx, g):
         mut = edita_celula(mut, L["faceta"][f["id"]], k_ancora, lambda c: c.strip().upper())
     igual, msg = mesmo_com(mut, "ancoras")
     g.testa("âncora lida sem distinção de caixa (SIM/NÃO)", mut != t and igual, f"{msg}")
+
+    # Faixa de sensibilidade: parâmetro só da configuração, com o protocolo remetendo à
+    # chave. Uma faixa declarada numa coluna de texto livre é ignorada.
+    baixo, alto = ctx.config.valor("padroes.sensibilidade")
+    sens = d["parametros"]["sensibilidade"]
+    g.testa("faixa de sensibilidade vem de `padroes.sensibilidade`",
+            sens["origem"] == origem and sens["valor"] == [baixo, alto], repr(sens))
+    k_uso = len(G.T_EXPRESSOES.colunas) - 1
+    mut = edita_celula(t, L["expressao"][d["executada"]], k_uso,
+                       lambda c: f"{c} (faixa < {baixo * 50:g}% e > {alto * 100 + 10:g}%)")
+    cod, msgs = resultado(lambda: ctx.com_texto(mut).protocolo())
+    p_mut = (ctx.com_texto(mut).protocolo()["parametros"]["sensibilidade"]
+             if cod == Saida.OK else {})
+    g.testa("faixa declarada numa cópia do protocolo é ignorada (vale "
+            "`padroes.sensibilidade`)",
+            mut != t and cod == Saida.OK and p_mut.get("valor") == [baixo, alto]
+            and p_mut.get("origem") == origem, f"{cod.name} {msgs[:1]} {p_mut!r}")
+
+    # A subseção "Notas operacionais" é opcional e não lida: removê-la aprova.
+    if re.search(rf"^#{{{G.S_NOTAS.nivel}}}\s+{re.escape(G.S_NOTAS.titulo)}\s*$", t, re.M):
+        cab_notas = linha_do_cabecalho(t, G.S_NOTAS)
+        ls = linhas(t)
+        fim = next((i for i in range(cab_notas + 1, len(ls))
+                    if re.match(rf"^#{{1,{G.S_NOTAS.nivel}}}\s+\S", ls[i])), len(ls))
+        mut = remove_linhas(t, range(cab_notas, fim))
+        cod, msgs = resultado(lambda: ctx.com_texto(mut).protocolo())
+        g.testa("subseção 'Notas operacionais' ausente aprova",
+                mut != t and cod == Saida.OK, f"{cod.name} {msgs[:1]}")
 
     cab_b = L["cabecalho_bases"]
     _, c_sigla, c_nome = G.T_BASES.colunas

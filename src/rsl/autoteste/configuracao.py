@@ -84,6 +84,12 @@ def casos(ctx, g):
     testa("faixa padrão invertida",
           valida(cfg.com("padroes.sensibilidade",
                          list(reversed(cfg.valor("padroes.sensibilidade"))))), "inferior")
+    testa("faixa padrão com inferior igual ao superior",
+          valida(cfg.com("padroes.sensibilidade",
+                         [cfg.valor("padroes.sensibilidade")[0]] * 2)), "inferior")
+    baixo, alto = cfg.valor("padroes.sensibilidade")
+    testa("faixa padrão acima de 100%",
+          valida(cfg.com("padroes.sensibilidade", [baixo, alto + 1])), "0–1")
     with tempfile.TemporaryDirectory() as tmp:
         ruim = pathlib.Path(tmp) / C.NOME
         ruim.write_text("protocolo = \n", encoding="utf-8")

@@ -36,7 +36,8 @@ como se fossem do código.
 
 #### Scenario: Emenda legítima não quebra o autoteste
 - **WHEN** o protocolo ganha uma semente nova, troca a sigla de uma base de forma coerente
-  com os procedimentos de busca ou altera a faixa de sensibilidade dentro do válido
+  com os procedimentos de busca, ou `config.toml` altera `padroes.sensibilidade` dentro do
+  válido
 - **THEN** `documentos conferir` passa, e `projeto autoteste` executa os mesmos grupos de casos, sem caso
   "mutação não aplicada"
 
@@ -91,18 +92,19 @@ procedimento de busca da base ou padrão da configuração).
   origem no procedimento de busca
 
 ### Requirement: Conferência verifica coerência interna
-`--conferir` SHALL reprovar contradições internas: termo de STR ausente das linhas "Termo
-livre" e "Descritores correspondentes" do CT da faceta;
-STR diferente da STR esperada calculada do quadro ("STR é a união do quadro da faceta", em
-`geracao-das-strings`); termo do quadro em mais de uma faceta; expressão sem as âncoras;
-executada que não seja a união das específicas; semente sem base ou com base fora da tabela
-de bases; dimensão de critério em uso não declarada no protocolo; faixa de sensibilidade com
-inferior ≥ superior. A sonda ser a conjunção das âncoras é garantida pela identificação
-("Executada e sonda identificadas pela composição") e não é conferida de novo.
+`--conferir` SHALL reprovar contradições internas: termo de STR ausente das linhas do CT que
+compõem a STR da faceta (regra de `geracao-das-strings`); STR diferente da STR esperada
+calculada do quadro ("STR é a união do quadro da faceta", em `geracao-das-strings`); termo do
+quadro em mais de uma faceta; expressão sem as âncoras; executada que não seja a união das
+específicas; semente sem base ou com base fora da tabela de bases; dimensão de critério em
+uso não declarada no protocolo. A sonda ser a conjunção das âncoras é garantida pela
+identificação ("Executada e sonda identificadas pela composição") e não é conferida de novo.
+A faixa de sensibilidade é parâmetro da configuração e é validada na leitura de
+`config.toml`, não na coerência do protocolo.
 
 #### Scenario: Termo da string fora do quadro
-- **WHEN** uma STR contém um termo que não consta das linhas "Termo livre" e "Descritores
-  correspondentes" do CT da sua faceta
+- **WHEN** uma STR contém um termo que não consta das linhas do CT que compõem a STR da sua
+  faceta
 - **THEN** `--conferir` reprova, nomeando a faceta e o termo
 
 #### Scenario: STR divergente da gerada
@@ -194,7 +196,7 @@ contá-los como casos com o resultado esperado.
   de contá-los como zero casos aprovados
 
 ### Requirement: Composição das expressões na forma estrita
-A coluna "Expressão de busca" da tabela de expressões SHALL ser lida na forma estrita
+A coluna "Expressão" da tabela de expressões SHALL ser lida na forma estrita
 `STRn AND STRn AND (STRn OR STRn)`: `AND` em maiúsculas é a única conjunção e `OR`, em
 maiúsculas, só aparece dentro de parênteses. Qualquer outra forma MUST reprovar a leitura
 com mensagem que nomeie a expressão.
@@ -209,14 +211,19 @@ com mensagem que nomeie a expressão.
 
 ### Requirement: Cabeçalho da tabela de expressões conferido
 O cabeçalho da tabela "Expressões de busca" SHALL coincidir exatamente, na ordem, com as
-colunas declaradas na gramática: `ID`, `Expressão de busca` e `Função protocolar`.
-Cabeçalho diferente MUST reprovar a leitura com PROTOCOLO_ILEGIVEL e com mensagem que
-mostre o cabeçalho lido e o esperado. A coluna "Função protocolar" é texto livre: o leitor
-só extrai dela as referências `(Nn)` às notas explicativas.
+colunas declaradas na gramática: `ID`, `Expressão`, `Finalidade`, `Execução` e `Uso dos
+resultados`. Cabeçalho diferente MUST reprovar a leitura com PROTOCOLO_ILEGIVEL e com
+mensagem que mostre o cabeçalho lido e o esperado. As colunas "Finalidade", "Execução" e
+"Uso dos resultados" são texto livre: o leitor não extrai delas referências, notas nem
+faixa de sensibilidade.
 
 #### Scenario: Coluna renomeada
-- **WHEN** a coluna "Expressão de busca" aparece como "Combinação de Strings"
+- **WHEN** a coluna "Expressão" aparece como "Combinação de Strings"
 - **THEN** a leitura reprova, mostrando o cabeçalho lido e o esperado
+
+#### Scenario: Cabeçalho anterior de três colunas
+- **WHEN** a tabela traz `ID | Expressão de busca | Função protocolar`
+- **THEN** a leitura reprova com PROTOCOLO_ILEGIVEL, mostrando o cabeçalho esperado
 
 #### Scenario: Cabeçalho antigo
 - **WHEN** a tabela traz `ID expressão | Natureza | Expressão de busca | Detalhamento`
@@ -405,33 +412,46 @@ de expressões e os candidatos. `configuracao mostrar` SHALL exibir a executada 
 - **WHEN** uma cópia acrescenta EB6 = `STR1 AND STR2`
 - **THEN** a leitura reprova, nomeando EB5 e EB6 como candidatas a sonda
 
-### Requirement: Notas explicativas das expressões
-A seção "Expressões de busca" SHALL admitir a subseção opcional `### Notas explicativas`,
-com itens `- Nn — <texto>`. A referência `(Nn)` na coluna "Função protocolar" sem a nota
-correspondente MUST reprovar com PROTOCOLO_ILEGIVEL, nomeando a expressão e a nota. Nota
-não citada não reprova.
+### Requirement: Notas operacionais das expressões
+A seção "Expressões de busca" MAY admitir a subseção opcional `### Notas operacionais`,
+com uma tabela de explicação das expressões. A subseção é texto humano: o leitor MUST NOT
+extrair dela parâmetro, referência `(Nn)` ou faixa de sensibilidade, e a ausência da
+subseção MUST NOT reprovar.
 
-#### Scenario: Nota citada inexistente
-- **WHEN** EB2 cita `(N7)` e não há nota N7
-- **THEN** a leitura reprova, nomeando EB2 e N7
+#### Scenario: Notas operacionais presentes
+- **WHEN** a subseção traz a tabela "Item | Regra operacional" com as linhas EB1–EB3, EB4 e
+  EB5
+- **THEN** a leitura aprova e nenhum parâmetro é lido da subseção
 
-### Requirement: Faixa de sensibilidade lida da nota da executada
-A faixa de sensibilidade SHALL ser lida das notas citadas na linha da executada, nos
-padrões `< N%` e `> M%`. Sem nenhum dos dois limites, vale `padroes.sensibilidade`; com só
-um deles, a leitura reprova, nomeando a nota e o limite que falta.
+#### Scenario: Sem notas operacionais
+- **WHEN** a seção "Expressões de busca" termina na tabela de expressões
+- **THEN** a leitura aprova
 
-#### Scenario: Faixa da nota da executada
-- **WHEN** EB4 cita `(N3)` e N3 traz "< 5%" e "> 15%"
-- **THEN** a faixa lida é 5% a 15%, com origem no protocolo, e o trecho "5%–15%" não altera
-  a leitura
+### Requirement: Faixa de sensibilidade vinda da configuração
+A faixa de sensibilidade SHALL ser o par `padroes.sensibilidade` do `config.toml`, com
+`0 ≤ inferior < superior ≤ 1`; o protocolo MUST NOT declarar a faixa. `configuracao
+mostrar` SHALL exibir o valor em uso com origem `padrão (config.toml)`. Valor com inferior
+maior ou igual ao superior, ou fora do intervalo 0–1, MUST terminar com CONFIGURACAO,
+nomeando a chave.
 
-#### Scenario: Limite só inferior
-- **WHEN** a nota da executada traz "< 5%" e nenhum limite superior
-- **THEN** a leitura reprova, nomeando a nota e o limite superior ausente
+#### Scenario: Protocolo remete à configuração
+- **WHEN** a linha da EB5 remete a `[padroes] sensibilidade` e o `config.toml` traz
+  `[0.05, 0.15]`
+- **THEN** a faixa em uso é 5% a 15%, com origem `padrão (config.toml)`
 
-#### Scenario: Sem faixa declarada
-- **WHEN** as notas citadas pela executada não trazem `<` nem `>` com percentual
-- **THEN** vale `padroes.sensibilidade`, e `configuracao mostrar` exibe a origem "padrão (config.toml)"
+#### Scenario: Faixa declarada no protocolo é ignorada
+- **WHEN** uma cópia do protocolo traz `< 2%` e `> 9%` na coluna "Uso dos resultados" da EB5
+- **THEN** a faixa em uso continua sendo a de `padroes.sensibilidade`
+
+#### Scenario: Faixa inválida na configuração
+- **WHEN** `config.toml` traz `padroes.sensibilidade = [0.15, 0.05]`
+- **THEN** o subcomando termina com CONFIGURACAO, nomeando `padroes.sensibilidade` e dizendo
+  que o inferior deve ser menor que o superior
+
+#### Scenario: Faixa fora do intervalo 0–1
+- **WHEN** `config.toml` traz `padroes.sensibilidade = [0.05, 1.5]`
+- **THEN** o subcomando termina com CONFIGURACAO, nomeando `padroes.sensibilidade` e o
+  intervalo 0–1
 
 ### Requirement: Termos do quadro separados por vírgula
 Cada célula de idioma do quadro terminológico SHALL ter os termos separados por vírgula.
@@ -552,8 +572,8 @@ Planilha ausente MUST NOT reprovar o termo em "Termo livre".
 coerência do controle terminológico: título fora da forma, número divergente, duas facetas,
 forma antiga, primeira célula do cabeçalho fora da forma, rótulo desconhecido, termo em duas
 linhas, termo fora da linha esperada com e sem planilha, termo de "Termos sinônimos ou
-relacionados" posto na STR. Defeito não reprovado, ou reprovado com outro código, MUST fazer o autoteste
-falhar.
+relacionados" ausente da STR. Defeito não reprovado, ou reprovado com outro código, MUST
+fazer o autoteste falhar.
 
 #### Scenario: Conferência cruzada que não reprova
 - **WHEN** o autoteste move, numa cópia, um termo sem decisão para "Descritores
@@ -564,6 +584,11 @@ falhar.
 - **WHEN** o autoteste troca, numa cópia, um título CT pelo cabeçalho antigo e a leitura não
   sai com PROTOCOLO_ILEGIVEL
 - **THEN** `projeto autoteste` falha, nomeando o defeito e o código obtido
+
+#### Scenario: Sinônimo ausente da STR
+- **WHEN** o autoteste retira da cópia da STR1 um termo que está na linha "Termos sinônimos
+  ou relacionados" do CT1 e `documentos conferir` não reprova
+- **THEN** `projeto autoteste` falha, nomeando o defeito
 
 ### Requirement: Sem mínimo de termos por STR
 `--conferir` MUST NOT reprovar uma STR pelo número de termos: o tamanho da STR resulta do

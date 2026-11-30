@@ -122,7 +122,7 @@ citam esses arquivos pela chave, não pelo caminho.
 | --- | --- | --- |
 | `docs/plano.md` (`[documentos] plano`) | plano: contexto, objetivos, base metodológica, escopo, cronograma, recursos, custos, qualidade, riscos e uso de IA | pesquisador |
 | `docs/informacoes_gerais.md` (`[documentos] informacoes_gerais`) | protocolo, informações gerais: tópicos preliminares, delimitação do assunto e objeto | pesquisador |
-| `docs/protocolo_geral.md` (`protocolo`) | protocolo, estratégias de pesquisa: questão, facetas, controle terminológico, strings, expressões, critérios, fontes, conjunto-semente, procedimentos, instrumentos e ferramentas; fonte única dos parâmetros que declara | pesquisador; a tabela "Strings de busca por faceta", `strings gerar --gravar`, a partir do quadro terminológico |
+| `docs/protocolo_busca.md` (`protocolo`) | protocolo de busca: questão, facetas, controle terminológico, strings, expressões, critérios, fontes, conjunto-semente, procedimentos, instrumentos e ferramentas; fonte única dos parâmetros que declara | pesquisador; a tabela "Strings de busca por faceta", `strings gerar --gravar`, a partir do quadro terminológico |
 | `docs/conjunto_semente.toml` (`[documentos] sementes`) | conjunto-semente, uma tabela `[[sementes]]` por estudo, com o controle e o juízo do pesquisador; os dados de cada semente ficam no Zotero, ligados pelo DOI | pesquisador; nenhum subcomando grava |
 | `docs/procedimentos/<sigla>.toml` (`[documentos] procedimento_fonte`) | fonte do procedimento de busca de cada base, num só arquivo: sintaxe e roteiro de sondagens, critérios, declaração de cobertura com `plural` e `teto`, composição, execução, regras de montagem, sementes, ressalvas e, em `[prosa]`, o texto em markdown de nome fixo (`como_executar`, obrigatório, e os opcionais); esquema em `documentos gramatica` | pesquisador e agente, a pedido; base nova começa por `procedimentos iniciar` |
 | `docs/procedimentos_busca_<sigla>.md` (`[documentos] procedimento`) | procedimento de busca de cada base, inteiro: sintaxe e roteiro de sondagens, critérios, strings, expressões, execução, conjunto-semente e ressalvas; saída de geração, não se edita à mão | `procedimentos gerar --gravar`, a partir da fonte, do protocolo, do arquivo de sementes e do de exceções |
@@ -216,7 +216,7 @@ três registros os transcreve.
   `config.toml`. Não há cópia intermediária nem valor de parâmetro no
   código.
 - O **protocolo** — `docs/informacoes_gerais.md` e
-  `docs/protocolo_geral.md` — prevalece sobre qualquer formulação feita em
+  `docs/protocolo_busca.md` — prevalece sobre qualquer formulação feita em
   outro documento; o plano remete a ele.
 - Sobre o `config.toml`, o protocolo prevalece em todo parâmetro que declara; o padrão vale
   só quando o protocolo não o declara, e trecho presente e ilegível reprova, sem cair no
@@ -236,7 +236,8 @@ três registros os transcreve.
   retirado, sem guardar histórico de termos. `documentos conferir` reprova enquanto houver
   decisão de chave fora do protocolo.
 - A tabela **"Strings de busca por faceta"** do protocolo é saída de geração: cada STR é a
-  união dos termos do quadro terminológico da faceta, menos os subsumidos. Altera-se o
+  união dos termos do quadro terminológico da faceta — as três linhas, regra de
+  `geracao-das-strings` —, menos os subsumidos. Altera-se o
   quadro, e a ordem é quadro → `strings gerar` (ensaio) → `strings gerar --gravar` →
   fonte do procedimento → `procedimentos gerar` (ensaio, revisado) → `procedimentos gerar
   --gravar` → `documentos conferir`. STR editada à mão, ou defasada do quadro, reprova em

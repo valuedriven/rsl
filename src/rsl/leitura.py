@@ -484,28 +484,6 @@ def grupos_de_composicao(comb, ident):
 ORIGEM_COMPOSICAO = "protocolo (composição)"
 
 
-def notas(t, locais):
-    """Notas explicativas (`- Nn — texto`) da subseção opcional das expressões.
-
-    Devolve {Nn: texto}. Sem a subseção, nenhuma nota. Nota repetida reprova: a faixa lida
-    dependeria de qual das duas valesse.
-    """
-    locais["nota"] = {}
-    if not re.search(r"^#+\s+" + re.escape(G.S_NOTAS.titulo) + r"\s*$",
-                     secao(t, G.S_EXPRESSOES), re.M):
-        return {}
-    saida = {}
-    for idx, linha in linhas(secao(t, G.S_NOTAS)):
-        m = G.F_NOTA.padrao.match(linha)
-        if not m:
-            continue
-        if m.group(1) in saida:
-            raise ProtocoloInvalido(G.F_NOTA, f"nota {m.group(1)} repetida")
-        saida[m.group(1)] = desescapa(m.group(2)).strip()
-        locais["nota"][m.group(1)] = idx
-    return saida
-
-
 def _papel_pela_composicao(papel, candidatas, criterio):
     """O único candidato; nenhum ou mais de um reprova, nomeando os candidatos."""
     if len(candidatas) == 1:
@@ -522,12 +500,12 @@ def expressoes(ctx, t, params, locais, ancoras_, strings_):
     Devolve (composição, executada, sonda, sensibilidade). A composição é estrutural: sem a
     tabela, a leitura reprova. Executada e sonda são identificadas pela composição e pelas
     âncoras, sem texto da tabela: a executada é a única com grupo `OR`; a sonda, a única
-    formada exatamente pelas STR das âncoras. A faixa vem das notas citadas pela executada
-    e segue a precedência.
+    formada exatamente pelas STR das âncoras. A faixa de sensibilidade vem só de
+    `padroes.sensibilidade`, e o protocolo não a declara.
     """
     T = G.T_EXPRESSOES
     bloco = secao(t, G.S_EXPRESSOES)
-    composicao, funcao = {}, {}
+    composicao = {}
     # A primeira tabela da seção: as demais (critérios, bases) são de subseções.
     tabelas_ = blocos_de_tabela(bloco)
     linhas_tabela = ([(tabelas_[0].primeira + k, l) for k, l in enumerate(tabelas_[0])]
@@ -551,20 +529,9 @@ def expressoes(ctx, t, params, locais, ancoras_, strings_):
             raise ProtocoloInvalido(G.F_COMPOSICAO, f"expressão {ident} sem composição "
                                                     f"legível")
         composicao[ident] = grupos_de_composicao(comb, ident)
-        funcao[ident] = desescapa(cels[2])
         locais["expressao"][ident] = idx
     numeracao(list(composicao), G.I_EB, "expressões")
     comp = _estrutural(params, "composicao", composicao)
-
-    nts = notas(t, locais)
-    citadas = {}
-    for ident, texto in funcao.items():
-        citadas[ident] = G.F_REF_NOTA.padrao.findall(texto)
-        faltam = [n for n in citadas[ident] if n not in nts]
-        if faltam:
-            raise ProtocoloInvalido(G.F_REF_NOTA, f"expressão {ident} cita a nota "
-                                                  f"{', '.join(faltam)}, que não existe em "
-                                                  f"'{G.S_NOTAS.titulo}'")
 
     executada = _papel_pela_composicao(
         "executada", sorted(k for k, v in comp.items() if any(len(g) > 1 for g in v)),
@@ -577,22 +544,8 @@ def expressoes(ctx, t, params, locais, ancoras_, strings_):
     for nome, valor in (("executada", executada), ("sonda", sonda)):
         params[nome] = {"valor": valor, "origem": ORIGEM_COMPOSICAO}
 
-    # Faixa de sensibilidade: "< N%" e "> M%" nas notas citadas pela executada.
-    limites, onde = {}, {}
-    for n in citadas[executada]:
-        for m in G.F_FAIXA.padrao.finditer(nts[n]):
-            if m.group(1) not in limites:
-                limites[m.group(1)], onde[m.group(1)] = m.group(2), n
-    baixo, alto = limites.get("<"), limites.get(">")
-    if bool(baixo) != bool(alto):
-        nota = onde["<" if baixo else ">"]
-        raise ProtocoloInvalido(G.F_FAIXA, f"faixa ilegível na nota {nota} da executada "
-                                           f"{executada}: falta o limite "
-                                           f"{'superior' if baixo else 'inferior'}")
-    faixa = [percentual(baixo), percentual(alto)] if baixo else None
-    if faixa:
-        locais["faixa"] = locais["nota"][onde["<"]]
-    sens = _parametro(ctx, params, "sensibilidade", faixa, "padroes.sensibilidade")
+    # A faixa de sensibilidade é parâmetro da configuração; o protocolo não a declara.
+    sens = _parametro(ctx, params, "sensibilidade", None, "padroes.sensibilidade")
     return comp, executada, sonda, sens
 
 

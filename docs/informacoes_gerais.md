@@ -14,10 +14,10 @@
 ### Obras de referência a consultar
 
 
-- INSTITUTO BRASILEIRO DE INFORMAÇÃO EM CIÊNCIA E TECNOLOGIA. Tesauro Brasileiro de Ciência da Informação. Brasília: IBICT. Endereço eletrônico: tabela "Instrumentos para controle terminológico" do protocolo, estratégias de pesquisa, linha `tbci`.
-- INSTITUTO NACIONAL DE ESTUDOS E PESQUISAS EDUCACIONAIS ANÍSIO TEIXEIRA. Thesaurus Brasileiro da Educação (Brased). Brasília: INEP. Endereço eletrônico: tabela "Instrumentos para controle terminológico" do protocolo, estratégias de pesquisa, linha `brased`.
-- INSTITUTE OF EDUCATION SCIENCES. ERIC Thesaurus. Washington: IES/ED. Endereço eletrônico: tabela "Instrumentos para controle terminológico" do protocolo, estratégias de pesquisa, linha `eric`.
-- UNESCO. UNESCO Thesaurus. Paris: UNESCO. Endereço eletrônico: tabela "Instrumentos para controle terminológico" do protocolo, estratégias de pesquisa, linha `unesco`.
+- INSTITUTO BRASILEIRO DE INFORMAÇÃO EM CIÊNCIA E TECNOLOGIA. Tesauro Brasileiro de Ciência da Informação. Brasília: IBICT. Endereço eletrônico: tabela "Instrumentos para controle terminológico" do protocolo de busca, linha `tbci`.
+- INSTITUTO NACIONAL DE ESTUDOS E PESQUISAS EDUCACIONAIS ANÍSIO TEIXEIRA. Thesaurus Brasileiro da Educação (Brased). Brasília: INEP. Endereço eletrônico: tabela "Instrumentos para controle terminológico" do protocolo de busca, linha `brased`.
+- INSTITUTE OF EDUCATION SCIENCES. ERIC Thesaurus. Washington: IES/ED. Endereço eletrônico: tabela "Instrumentos para controle terminológico" do protocolo de busca, linha `eric`.
+- UNESCO. UNESCO Thesaurus. Paris: UNESCO. Endereço eletrônico: tabela "Instrumentos para controle terminológico" do protocolo de busca, linha `unesco`.
 - INSTITUTE OF ELECTRICAL AND ELECTRONICS ENGINEERS. IEEE 1484.12.1-2020 — IEEE Standard for Learning Object Metadata. New York: IEEE, 2020\. Edição anterior, superada: IEEE 1484.12.1-2002. Cita-se a edição que o estudo analisado empregue.
 
 ### Bibliotecas especializadas

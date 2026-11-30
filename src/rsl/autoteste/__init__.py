@@ -2,8 +2,8 @@
 
 Cada defeito é injetado numa cópia em memória — do protocolo, da fonte de um procedimento,
 da configuração ou do arquivo de sementes — gerada a partir da estrutura lida do documento
-corrente (a última semente lida, a primeira base da tabela, a linha em que a faixa foi
-encontrada), não de literais do texto vigente. Defeito não detectado, detectado por outro
+corrente (a última semente lida, a primeira base da tabela, a linha da expressão executada),
+não de literais do texto vigente. Defeito não detectado, detectado por outro
 motivo ou com outro código faz o autoteste falhar; mutação que não se aplica também.
 
 Grupos executados numa só chamada, cada um com a sua contagem: defeitos injetados no

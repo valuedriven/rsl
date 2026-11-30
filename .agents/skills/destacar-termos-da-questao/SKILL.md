@@ -28,7 +28,7 @@ de exclusão.
 
 ## 2. Três linhas pela natureza do termo, três idiomas
 
-Cada faceta tem uma tabela sob `### CTn (FCTn)` em `docs/protocolo_geral.md`,
+Cada faceta tem uma tabela sob `### CTn (FCTn)` em `docs/protocolo_busca.md`,
 com o cabeçalho `| Termo | pt | en | es |` e as linhas "Termo livre", "Descritores correspondentes" e "Termos sinônimos ou
 relacionados" (`livre` · `descritores` · `relacionados`), em `pt`, `en`, `es`. A forma exata
 está em `python3 -m rsl documentos gramatica`.
@@ -49,12 +49,13 @@ não "inexistente". Mover um termo de linha sem a decisão correspondente reprov
 (`estabelecer-controle-terminologico`), e depois dela se regeneram STRs e procedimentos. O mesmo
 termo não fica em duas linhas do mesmo CT e idioma.
 
-**A STR da faceta é composta pelas linhas "Termo livre" e "Descritores correspondentes"**,
-e só por elas: "Termos sinônimos ou relacionados" documenta a relação do termo com o
-vocabulário controlado e não entra na STR. Termo dessa linha posto na STR reprova em
-`documentos conferir`; levá-lo à busca é decidir que ele é termo livre, e isso se registra.
-Não há mínimo de termos por STR: o tamanho resulta do quadro. Se um corte por teto de
-caracteres voltar a ser necessário, decide-se sob este critério, por change.
+**As três linhas do quadro são vocabulário de busca, e a STR da faceta é a união delas**:
+"Termo livre", "Descritores correspondentes" e "Termos sinônimos ou relacionados", nos
+idiomas do protocolo, na ordem do quadro. Acrescentar termo em qualquer das três linhas muda
+a STR da faceta; `documentos conferir` reprova a STR que não a reflita, e `strings gerar
+--gravar` a regrava. A STR é transformação básica do quadro para validação visual, não string
+executável. Não há mínimo de termos por STR: o tamanho resulta do quadro. Se um corte por
+teto de caracteres voltar a ser necessário, decide-se sob este critério, por change.
 
 **Termos de desfecho não entram na string.** São escassos em título e resumo e derrubam a
 sensibilidade sem ganho de precisão. Vão para faceta auxiliar local e para a extração.

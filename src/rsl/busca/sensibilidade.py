@@ -519,7 +519,7 @@ def sensibilidade(b, base=None):
                 sim = sum(1 for x in entradas if elegivel_de(x))
                 frac_eleg = sim / len(entradas)
                 print(f"  fração ELEGÍVEL na amostra: {sim}/{len(entradas)} = {frac_eleg:.1%}")
-                # Regra de decisão da nota da executada no protocolo (N3).
+                # Regra de decisão da EB4 em `[padroes] sensibilidade` (`config.toml`).
                 if frac_eleg < baixo:
                     print(f"  {frac_eleg:.1%} < {baixo:.0%}: favorece a manutenção de "
                           f"{b.executada}.")

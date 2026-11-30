@@ -273,6 +273,9 @@ def valida(dado, nome=NOME, gitignore=None):
     if not lo < hi:
         raise ConfiguracaoInvalida(f"{nome}: `padroes.sensibilidade` com inferior ≥ "
                                    f"superior: {[lo, hi]}")
+    if not (0 <= lo and hi <= 1):
+        raise ConfiguracaoInvalida(f"{nome}: `padroes.sensibilidade` fora do intervalo "
+                                   f"0–1: {[lo, hi]}")
     return dado
 
 

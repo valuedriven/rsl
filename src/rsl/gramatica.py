@@ -410,13 +410,9 @@ R_DESCRITORES = RotuloLinha("descritores", P, T_QUADRO, "Descritores corresponde
                             "descritores", descricao=R_LIVRE.descricao)
 R_RELACIONADOS = RotuloLinha("relacionados", P, T_QUADRO,
                              "Termos sinônimos ou relacionados", "relacionados",
-                             descricao="linha ausente ou repetida reprova; os termos desta "
-                                       "linha não entram na STR")
+                             descricao="linha ausente ou repetida reprova")
+# As três linhas do quadro, na ordem da tabela: são as linhas que compõem a STR da faceta.
 LINHAS_CT = (R_LIVRE, R_DESCRITORES, R_RELACIONADOS)
-# Linhas que compõem a STR da faceta, na ordem da STR. "Termos sinônimos ou relacionados"
-# documenta a relação do termo com o vocabulário controlado e não entra na STR (decisão do
-# pesquisador, 2026-11-24).
-LINHAS_STR = (R_LIVRE, R_DESCRITORES)
 # Domínio de `decisao_ReT` no arquivo de decisões, sem distinção de caixa: decisão → linha
 # do CT. O vazio é "sem decisão". Entre os instrumentos do termo vale PRECEDENCIA_LINHA:
 # descritor em algum, senão sinônimo ou relacionado em algum, senão termo livre.
@@ -437,29 +433,21 @@ F_STRING = FrasePadrao("string", P, S_STRINGS, '("termo" OR "termo" OR …)',
 
 S_EXPRESSOES = Secao("expressoes", P, "Expressões de busca", 2)
 T_EXPRESSOES = Tabela(
-    "expressoes", P, S_EXPRESSOES, ("ID", "Expressão de busca", "Função protocolar"),
+    "expressoes", P, S_EXPRESSOES,
+    ("ID", "Expressão", "Finalidade", "Execução", "Uso dos resultados"),
     modo="exato",
-    descricao="cabeçalho diferente reprova: as colunas são lidas pela posição. A Função "
-              "protocolar é texto livre; dela só se extraem as referências (Nn). Executada e "
-              "sonda são identificadas pela composição: nenhuma ou mais de uma candidata "
-              "reprova")
+    descricao="cabeçalho diferente reprova: as colunas são lidas pela posição. A composição "
+              "está na coluna 'Expressão'; as demais são texto livre, de que nada se lê. "
+              "Executada e sonda são identificadas pela composição: nenhuma ou mais de uma "
+              "candidata reprova")
 I_EB = Identificador("eb", P, S_EXPRESSOES, "EB")
 F_COMPOSICAO = FrasePadrao(
     "composicao", P, S_EXPRESSOES, "STRn AND STRn AND (STRn OR STRn)", r"STR\d+",
     descricao="AND em maiúsculas é a única conjunção; OR só entre parênteses, sem "
               "aninhamento; `+`, operador em minúscula ou OR fora de parênteses reprovam")
-S_NOTAS = Secao("notas", P, "Notas explicativas", 3, exigencia=OPCIONAL, pai=S_EXPRESSOES,
-                descricao="ausente, nenhuma nota; cabeçalho em outro nível reprova")
-F_NOTA = FrasePadrao("nota", P, S_NOTAS, "- Nn — <texto>", r"^-\s*(N\d+)\s*—\s*(.+)$",
-                     exigencia=OPCIONAL, descricao="nota repetida reprova")
-F_REF_NOTA = FrasePadrao(
-    "referencia_nota", P, S_EXPRESSOES, "(Nn)  na Função protocolar", r"\((N\d+)\)",
-    exigencia=OPCIONAL,
-    descricao="referência sem a nota correspondente reprova; nota não citada, não")
-F_FAIXA = FrasePadrao(
-    "faixa_sensibilidade", P, S_NOTAS, "< N% … > M%  (nas notas citadas pela executada)",
-    r"(<|>)\s*\**\s*(\d+(?:[.,]\d+)?)\s*%", exigencia=OPCIONAL,
-    descricao="sem os dois limites, vale `padroes.sensibilidade`; um sem o outro reprova")
+S_NOTAS = Secao("notas", P, "Notas operacionais", 3, exigencia=OPCIONAL, pai=S_EXPRESSOES,
+                descricao="opcional e não lida; ausente não reprova: o conteúdo é texto "
+                          "humano")
 
 S_CRITERIOS = Secao("criterios", P, "Critérios de elegibilidade", 3)
 T_CRITERIOS = Tabela(
