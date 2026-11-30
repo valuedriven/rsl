@@ -7,6 +7,7 @@ levantam uma exceção tipada (`erros.py`), que é convertida aqui no código co
 """
 
 import argparse
+import json
 import sys
 
 from . import erros
@@ -17,7 +18,8 @@ Códigos de saída (todos os subcomandos):
 {tabela()}
 Quando mais de uma condição ocorre, vale a mais grave: CONFIGURACAO, PROTOCOLO_ILEGIVEL,
 DADOS, FONTE_EXTERNA, REPROVADO, PARCIAL. Toda saída diferente de OK termina com uma linha
-que nomeia o código.
+que nomeia o código; com `--json`, essa linha vai para o stderr, e o stdout fica só com o
+objeto legível por máquina.
 """
 
 
@@ -334,6 +336,17 @@ def _mensagem(e, ctx):
     return str(e)
 
 
+def _fecha(codigo, como_json=False):
+    """Imprime a linha final no destino que não corrompe o JSON.
+
+    O código de saída já é o canal de status. Com `--json`, o stdout é reservado ao objeto
+    legível por máquina; a linha que nomeia o código vai para o stderr.
+    """
+    if codigo == Saida.OK:
+        return
+    print(linha_final(codigo), file=sys.stderr if como_json else sys.stdout)
+
+
 def main(argv=None):
     ap, grupos = _parser()
     a = ap.parse_args(argv)
@@ -346,15 +359,20 @@ def main(argv=None):
         return int(Saida.USO)
     from .contexto import Contexto                                  # noqa: PLC0415
     ctx = None
+    como_json = bool(getattr(a, "json", False))
     try:
         if executa.contexto:
             ctx = Contexto.carrega()
         codigo = Saida(executa(ctx, a))
     except erros.ErroRSL as e:
-        print(_mensagem(e, ctx))
+        mensagem = _mensagem(e, ctx)
+        if como_json:
+            print(json.dumps({"erro": mensagem, "codigo": int(e.codigo)},
+                             ensure_ascii=False, indent=2))
+        else:
+            print(mensagem)
         codigo = e.codigo
-    if codigo != Saida.OK:
-        print(linha_final(codigo))
+    _fecha(codigo, como_json)
     return int(codigo)
 
 

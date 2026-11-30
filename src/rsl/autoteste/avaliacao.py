@@ -101,6 +101,17 @@ def casos(ctx, g):
             _problema(on, "ENG", "PROC", "não impõe") and not off,
             f"on={on[:1]} off={off[:1]}")
 
+    # Aresta manual com verificação automática: não é skill nem verificação manual.
+    m = _mutado(ctx)
+    alvo = next(a for a in m["arestas"] if a["tipo"] == "manual")
+    alvo["verificacao"] = "dados_coerentes"
+    r = _rubrica(m)
+    on = RUB.regra_arestas(ctx, r, ligada=True)
+    off = RUB.regra_arestas(ctx, r, ligada=False)
+    g.testa("aresta manual com verificação automática reprova",
+            _problema(on, "manual", "dados_coerentes") and not off,
+            f"on={on[:1]} off={off[:1]}")
+
     # Componente de código com módulo ausente.
     m = _mutado(ctx)
     for c in m["componentes"]:
@@ -207,6 +218,8 @@ def indice(ctx, g):
             len(achados) == 1 and achados[0]["id"] == "A01"
             and achados[0]["componente"] == criterio.componente
             and achados[0]["evidencia"] == "evidência injetada"
+            and achados[0]["verificacao"] == criterio.verificacao
+            and achados[0]["comando"]
             and achados[0]["prioridade"] == "proposta", f"{achados[:1]}")
 
 
@@ -229,11 +242,18 @@ def cascata(ctx, g):
     manual = next(a for a in r.arestas if a.tipo == "manual")
     estado, evid = C.estado_aresta(ctx, r, manual, ctx.protocolo())
     g.testa("aresta manual é declarada não detectável", estado == "não detectável", evid)
+    g.testa("aresta manual nomeia a skill que a revisa",
+            "avaliar-resultados-da-busca" in evid, evid)
 
     codigo = next(a for a in r.arestas if a.verificacao == "engine_autoteste")
     estado, evid = C.estado_aresta(ctx, r, codigo, ctx.protocolo())
     g.testa("aresta de código é prova no autoteste, não executada",
             estado == "prova no autoteste, não executada", evid)
+
+    pares = {(x["de"], x["componente"]) for x in C.impacto(ctx, r, "ENG")}
+    g.testa("impacto lista todas as arestas do fecho, inclusive ADP -> PROC",
+            {("ENG", "ADP"), ("ENG", "PROC"), ("ADP", "PROC"),
+             ("PROC", "EXEC"), ("EXEC", "MET")} <= pares, f"{pares}")
 
     # STR3 defasada: `documentos conferir` reprova a aresta de construção.
     from ..coerencia import conferir                                # noqa: PLC0415
@@ -246,13 +266,248 @@ def cascata(ctx, g):
             bool(problemas) and bool(conferido),
             f"{problemas[:1]} / {[str(x) for x in conferido[:1]]}")
 
+    # Sem defasagem injetada, todas as arestas de construção passam e a cascata termina OK.
+    import contextlib
+    import io
+    import json
+    from types import SimpleNamespace
+    antes_defasadas = R._defasadas
+    antes_aderencia = R.MEDIDAS["aderencia"]
+    R._defasadas = lambda *_: []
+    R.MEDIDAS["aderencia"] = R.Verificacao(
+        "aderencia", "medida", "teste",
+        executa=lambda _ctx: R.Medida(1.0, 0.8, origem="teste", data=""))
+    try:
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            codigo_cascata = C.cmd_cascata(ctx, SimpleNamespace(json=True))
+    finally:
+        R._defasadas = antes_defasadas
+        R.MEDIDAS["aderencia"] = antes_aderencia
+    saida = json.loads(buf.getvalue())
+    g.testa("cascata sem defasagem termina com OK",
+            codigo_cascata == Saida.OK and saida["codigo"] == int(Saida.OK)
+            and not any(a["estado"] == "defasado" for a in saida["arestas"]),
+            f"codigo={codigo_cascata} estados={[a['estado'] for a in saida['arestas']]}")
+
+
+def defasagem(ctx, g):
+    """Métrica de execução defasada: o texto registrado não é o vigente da fonte."""
+    from ..busca import Busca                                      # noqa: PLC0415
+    from ..procedimentos import composicao_da_base                 # noqa: PLC0415
+    b = Busca(ctx)
+    base = b.d["bases"][0]
+    _, comp = composicao_da_base(ctx, b.d, base["sigla"])
+    vigente = comp.texto_da_expressao(b.executada)
+    atual = [{"base": base["sigla"], "expressao": b.executada, "texto": vigente}]
+    antiga = [{"base": base["sigla"], "expressao": b.executada,
+               "texto": "texto que não é o vigente"}]
+    sem_texto = [{"base": base["sigla"], "expressao": b.executada, "texto": ""}]
+    g.testa("execução com o texto vigente não é defasada", not R._defasadas(b, atual))
+    g.testa("execução com texto diferente do vigente é defasada", bool(R._defasadas(b, antiga)),
+            f"{R._defasadas(b, antiga)}")
+    g.testa("execução sem texto registrado é defasada", bool(R._defasadas(b, sem_texto)),
+            f"{R._defasadas(b, sem_texto)}")
+
+    p = S.proximo_passo("M3/E2", [], None, {"itens": []},
+                        [{"id": "aderencia", "estado": "defasado"}])
+    g.testa("aderência defasada propõe reexecutar a busca, não remedir",
+            p["sugestao"] == "reexecutar a busca", f"{p}")
+
+    from types import SimpleNamespace                             # noqa: PLC0415
+    v = R.Verificacao("aderencia", "medida", "teste",
+                      executa=lambda _ctx: R.Medida(0, 0.8, estado="defasado",
+                                                    detalhe="execução antiga"))
+    antes = R.resolve
+    R.resolve = lambda ident, tipo=None: v if ident == "aderencia" else antes(ident, tipo)
+    try:
+        c = SimpleNamespace(etapa=None, verificacao="aderencia", tipo="medida")
+        estado, evid, med = C._avalia_criterio(ctx, _rubrica(_dado(ctx)), c,
+                                               ctx.protocolo(), "M3/E2")
+    finally:
+        R.resolve = antes
+    g.testa("métrica defasada reprova o critério e leva a evidência",
+            estado == RUB.REPROVADO and "defasado" in evid
+            and med is not None and med.estado == "defasado", f"{estado} {evid}")
+
+    r = _rubrica(_dado(ctx))
+    crit = next(c for s in r.secoes for c in s.criterios if c.tipo == "medida")
+    ach = C._achados(r, {crit.id: RUB.REPROVADO},
+                     {crit.id: "defasado — execução antiga"})
+    g.testa("achado de métrica defasada manda reexecutar a busca",
+            ach and "reexecutar" in ach[0]["classe"], f"{ach[:1]}")
+
+    # As contagens leem a mesma execução e sofrem a mesma defasagem.
+    antes_defasadas = R._defasadas
+    R._defasadas = lambda _b, _c: [("wos", "EB4", "teste")]
+    try:
+        m = R._medida_contagens(ctx)
+    finally:
+        R._defasadas = antes_defasadas
+    g.testa("contagens de execução defasada saem como defasado",
+            m.estado == "defasado" and "defasada" in m.detalhe, f"{m.estado} {m.detalhe}")
+
+    R._defasadas = lambda _b, _c: []
+    try:
+        m = R._medida_contagens(ctx)
+    finally:
+        R._defasadas = antes_defasadas
+    g.testa("contagens sem execução defasada saem medidas",
+            m.estado == "medido", f"{m.estado}")
+
+    import contextlib
+    import io
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        C._imprime_fluxo({"execucoes": {"por_base": {
+            "wos": {"execucoes": 1, "identificados": 10, "duplicatas": 0, "unicos": 10}}},
+            "metricas": [{"id": "contagens_busca", "estado": "defasado"}]})
+    g.testa("fluxo avisa a execução defasada", "defasad" in buf.getvalue(),
+            f"{buf.getvalue()!r}")
+
+
+def cli_json(ctx, g):
+    """O contrato de `--json`: stdout só com o objeto; a linha do código vai ao stderr."""
+    import builtins
+    import contextlib
+    import io
+    import json
+
+    from ..__main__ import _fecha, main
+
+    for como_json, esperado_saida, esperado_erro in ((True, "", "Código de saída"),
+                                                     (False, "Código de saída", "")):
+        saida, erro = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(saida), contextlib.redirect_stderr(erro):
+            _fecha(Saida.REPROVADO, como_json=como_json)
+        g.testa(f"linha do código vai para {'stderr' if como_json else 'stdout'}",
+                esperado_saida in saida.getvalue() and esperado_erro in erro.getvalue(),
+                f"out={saida.getvalue()!r} err={erro.getvalue()!r}")
+
+    saida, erro = io.StringIO(), io.StringIO()
+    with contextlib.redirect_stdout(saida), contextlib.redirect_stderr(erro):
+        codigo = main(["projeto", "avaliar", "--json"])
+    try:
+        json.loads(saida.getvalue())
+        puro = True
+    except json.JSONDecodeError:
+        puro = False
+    g.testa("avaliar --json mantém stdout em JSON puro",
+            puro and (codigo == 0 or "Código de saída" in erro.getvalue()),
+            f"codigo={codigo} out={saida.getvalue()[:80]!r} err={erro.getvalue()!r}")
+
+    from types import SimpleNamespace                             # noqa: PLC0415
+    r = _rubrica(_dado(ctx))
+    secao = next(s for s in r.secoes if any(c.tipo == "medida" for c in s.criterios))
+    usados = {c.verificacao for c in secao.criterios if c.tipo == "medida"}
+    saida = io.StringIO()
+    with contextlib.redirect_stdout(saida):
+        C.cmd_avaliar(ctx, SimpleNamespace(secao=secao.id, json=True))
+    d = json.loads(saida.getvalue())
+    g.testa("--secao restringe também as métricas no JSON",
+            d["secoes"] and all(m["id"] in usados for m in d["metricas"]),
+            f"{[m['id'] for m in d['metricas']]}")
+
+    secao_sem_medida = next(s for s in r.secoes
+                            if not any(c.tipo == "medida" for c in s.criterios))
+    saida = io.StringIO()
+    with contextlib.redirect_stdout(saida):
+        C.cmd_avaliar(ctx, SimpleNamespace(secao=secao_sem_medida.id, json=True))
+    d = json.loads(saida.getvalue())
+    g.testa("--secao sem critério de medida não exibe métricas",
+            d["secoes"] and d["metricas"] == [],
+            f"{[m['id'] for m in d['metricas']]}")
+
+    saida = io.StringIO()
+    with contextlib.redirect_stdout(saida):
+        C.cmd_avaliar(ctx, SimpleNamespace(secao=secao_sem_medida.id, json=False))
+    g.testa("--secao sem critério de medida não imprime métricas",
+            "MÉTRICAS DE QUALIDADE" in saida.getvalue()
+            and "aderencia" not in saida.getvalue(),
+            f"{saida.getvalue()[-160:]!r}")
+
+    saida = io.StringIO()
+    with contextlib.redirect_stdout(saida):
+        codigo = main(["projeto", "avaliar", "--detalhado"])
+    g.testa("avaliar --detalhado mostra critério e componente",
+            "Q01" in saida.getvalue() and "componente" in saida.getvalue(), f"codigo={codigo}")
+
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        codigo_sem_rubrica = C.cmd_avaliar(
+            ctx.com_avaliacao(""), SimpleNamespace(json=False, ligada=True))
+    g.testa("avaliar sem rubrica termina com DADOS",
+            codigo_sem_rubrica == Saida.DADOS and "ausente" in buf.getvalue(),
+            f"codigo={codigo_sem_rubrica} out={buf.getvalue()[:80]!r}")
+
+    import os
+    escritas = []
+    abrir = io.open
+    antes_os = {nome: getattr(os, nome)
+                for nome in ("mkdir", "makedirs", "remove", "rename", "replace")}
+
+    def guarda(arquivo, modo="r", *args, **kw):
+        if any(c in modo for c in "wax+"):
+            escritas.append(str(arquivo))
+            raise AssertionError("o avaliar tentou escrever")
+        return abrir(arquivo, modo, *args, **kw)
+
+    def guarda_os(*args, **kw):
+        escritas.append(repr(args[:1]))
+        raise AssertionError("o avaliar tentou escrever")
+
+    io.open = guarda
+    builtins.open = guarda
+    for nome in antes_os:
+        setattr(os, nome, guarda_os)
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            C.cmd_avaliar(ctx, SimpleNamespace(json=False, ligada=True))
+    finally:
+        io.open = abrir
+        builtins.open = abrir
+        for nome, funcao in antes_os.items():
+            setattr(os, nome, funcao)
+    g.testa("avaliar não grava arquivo", not escritas, f"{escritas[:3]}")
+
+    saida = io.StringIO()
+    with contextlib.redirect_stdout(saida):
+        codigo = main(["projeto", "impacto", "FCT9"])
+    g.testa("componente desconhecido termina com USO",
+            codigo == 2 and "USO" in saida.getvalue(), f"codigo={codigo}")
+
+    import os
+    import pathlib
+    import tempfile
+    with tempfile.TemporaryDirectory() as pasta:
+        arquivo = pathlib.Path(pasta) / "config.toml"
+        arquivo.write_text("[documentos]\nfoo = 1\n", encoding="utf-8")
+        antes = os.environ.get("RSL_CONFIG")
+        os.environ["RSL_CONFIG"] = str(arquivo)
+        try:
+            saida = io.StringIO()
+            with contextlib.redirect_stdout(saida):
+                codigo = main(["projeto", "panorama"])
+        finally:
+            if antes is None:
+                del os.environ["RSL_CONFIG"]
+            else:
+                os.environ["RSL_CONFIG"] = antes
+    g.testa("configuração inválida termina com CONFIGURACAO e sem o painel",
+            codigo == 3 and "Configuração inválida" in saida.getvalue()
+            and "PANORAMA" not in saida.getvalue(), f"codigo={codigo}")
+
 
 def panorama(ctx, g):
     """Panorama: estado mínimo, sem escrita, sem rede, sem subprocesso e JSON."""
     import builtins
+    import contextlib
+    import io
     import json
+    import os
     import pathlib
     import subprocess
+    import tempfile
     import urllib.request
 
     # Snapshot do backlog e de todos os arquivos de data/ antes da coleta.
@@ -260,9 +515,13 @@ def panorama(ctx, g):
     antes = {p: p.read_bytes() for p in dados.rglob("*") if p.is_file()}
 
     chamadas = {"rede": 0, "subprocesso": 0}
+    escritas = []
     antes_url = urllib.request.urlopen
     antes_run = subprocess.run
     antes_popen = subprocess.Popen
+    abrir = io.open
+    antes_os = {nome: getattr(os, nome)
+                for nome in ("mkdir", "makedirs", "remove", "rename", "replace")}
 
     def bloqueia(*a, **k):
         chamadas["rede"] += 1
@@ -272,19 +531,38 @@ def panorama(ctx, g):
         chamadas["subprocesso"] += 1
         raise AssertionError("o panorama chamou subprocesso")
 
+    def guarda_abertura(arquivo, modo="r", *a, **k):
+        if any(c in modo for c in "wax+"):
+            escritas.append(str(arquivo))
+            raise AssertionError("o panorama tentou escrever")
+        return abrir(arquivo, modo, *a, **k)
+
+    def guarda_os(*a, **k):
+        escritas.append(repr(a[:1]))
+        raise AssertionError("o panorama tentou escrever")
+
     urllib.request.urlopen = bloqueia
     subprocess.run = bloqueia_sub
     subprocess.Popen = bloqueia_sub
+    io.open = guarda_abertura
+    builtins.open = guarda_abertura
+    for nome in antes_os:
+        setattr(os, nome, guarda_os)
     try:
         s = S.coletar(ctx)
     finally:
         urllib.request.urlopen = antes_url
         subprocess.run = antes_run
         subprocess.Popen = antes_popen
+        io.open = abrir
+        builtins.open = abrir
+        for nome, funcao in antes_os.items():
+            setattr(os, nome, funcao)
 
     depois = {p: p.read_bytes() for p in dados.rglob("*") if p.is_file()}
     g.testa("panorama não grava em data/", antes == depois,
             f"{sorted(set(depois) - set(antes))}")
+    g.testa("panorama não grava arquivo", not escritas, f"{escritas[:3]}")
     g.testa("panorama não chama rede nem subprocesso",
             not chamadas["rede"] and not chamadas["subprocesso"], f"{chamadas}")
     g.testa("panorama tem etapa, artefatos, execuções, métricas e pendências",
@@ -300,6 +578,19 @@ def panorama(ctx, g):
             s2["mapa"].get("configurado") is False
             and not s2["mapa"].get("arestas")
             and s2["mapa"].get("artefatos"), f"{s2['mapa'].get('motivo')}")
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        C._imprime_panorama(s2)
+    g.testa("rubrica ausente sai como não configurada no painel",
+            "não configurada" in buf.getvalue(), f"{buf.getvalue()[-160:]!r}")
+
+    # Com a degradação desligada, a ausência interrompe: o caso falha sem a regra.
+    try:
+        S.coletar(ctx.com_avaliacao(""), ligada=False)
+        interrompeu = False
+    except DadosInvalidos:
+        interrompeu = True
+    g.testa("com a degradação desligada, a ausência interrompe a visão", interrompeu)
 
     # Exportação/registro ausente: a visão degrada, sem falhar.
     cfg = ctx.config
@@ -310,6 +601,23 @@ def panorama(ctx, g):
             s3["execucoes"]["estado"] == "ausente"
             and any(m["estado"] == "não medido" for m in s3["metricas"]),
             f"{s3['execucoes']['estado']}")
+
+    # Exportação ausente: a execução continua listada, com o cache marcado.
+    with tempfile.TemporaryDirectory(
+            dir=ctx.config.caminho("dados.temporarios")) as pasta:
+        cfg_cache = Configuracao(
+            ctx.config.com("dados.execucoes", str(pathlib.Path(pasta) / "cache")),
+            ctx.config.arquivo)
+        s4 = S.coletar(ctx.com_config(cfg_cache))
+    itens_cache = s4["execucoes"]["itens"]
+    g.testa("exportação ausente sai como cache ausente",
+            bool(itens_cache) and all(x["cache"] == "ausente" for x in itens_cache),
+            f"{[(x['id'], x['cache']) for x in itens_cache[:3]]}")
+
+    # Etapa não representada por artefato: remete ao IO 2, sem inventar contagem.
+    pp = S.proximo_passo("M3/E3", [], None, {"itens": []}, [])
+    g.testa("etapa não representada remete ao IO 2",
+            pp["sugestao"] == "registrar no IO 2" and "IO 2" in pp["texto"], f"{pp}")
 
     # Etapa com evidência salta o prerrequisito: indeterminada.
     itens = [{"etapa": "M3/E1", "artefato": "protocolo", "presente": True},
@@ -332,8 +640,6 @@ def panorama(ctx, g):
             f"{len(procs)} para {len(bases)} bases")
 
     # As views são recortes do mesmo estado.
-    import contextlib                                              # noqa: PLC0415
-    import io                                                      # noqa: PLC0415
     for nome, funcao, arg in (("mapa", C._imprime_mapa, s["mapa"]),
                               ("etapas", C._imprime_etapas, s),
                               ("fluxo", C._imprime_fluxo, s)):

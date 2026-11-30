@@ -132,6 +132,48 @@ def _data_de_arquivo(caminho):
         return ""
 
 
+def _texto_normalizado(texto):
+    return " ".join(str(texto or "").split())
+
+
+def _defasadas(b, consultas):
+    """[(base, expressao, motivo)] das execuções cujo texto não é o vigente da fonte.
+
+    A execução só alimenta métrica quando o texto submetido é o da expressão na fonte da
+    base. Execução sem texto também não se confere: a igualdade ao vigente não se demonstra.
+    """
+    from ..procedimentos import composicao_da_base                  # noqa: PLC0415
+    cache, achados, vistos = {}, [], set()
+    for c in consultas:
+        sigla, expr = c.get("base"), c.get("expressao")
+        if not sigla or not expr:
+            continue
+        if sigla not in cache:
+            try:
+                cache[sigla] = composicao_da_base(b.ctx, b.d, sigla)[1]
+            except Exception:                                       # noqa: BLE001
+                cache[sigla] = None
+        comp = cache[sigla]
+        if comp is None:
+            continue
+        try:
+            vigente = comp.texto_da_expressao(expr)
+        except Exception:                                           # noqa: BLE001
+            continue
+        registrado = _texto_normalizado(c.get("texto"))
+        if not registrado:
+            motivo = "sem texto registrado"
+        elif registrado != _texto_normalizado(vigente):
+            motivo = "texto diferente do vigente"
+        else:
+            continue
+        item = (sigla, expr, motivo)
+        if item not in vistos:
+            vistos.add(item)
+            achados.append(item)
+    return achados
+
+
 def _medida_aderencia(ctx):
     from ..busca import Busca                                      # noqa: PLC0415
     from ..busca.aderencia import avalia_aderencia, recupera_sementes
@@ -148,12 +190,17 @@ def _medida_aderencia(ctx):
                    if via}
     r = avalia_aderencia(b.d["sementes"], recuperadas, b.d["limiar"])
     datas = [c.get("data_hora") for c in lidas if c.get("data_hora")]
+    defasadas = _defasadas(b, lidas)
+    detalhe = (f"{r['recuperadas']}/{r['total']} sementes recuperadas"
+               + (f"; intervalo de Wilson {r['intervalo'][0]:.1%}–"
+                  f"{r['intervalo'][1]:.1%}" if r["intervalo"] else ""))
+    if defasadas:
+        detalhe += ("; execução defasada: "
+                    + "; ".join(f"{s} {e} ({m})" for s, e, m in defasadas))
     return Medida(valor=r["proporcao"], limiar=r["limiar"],
                   origem="protocolo (`limiar_aderencia`; padrão do config.toml)",
                   data=max(datas) if datas else "",
-                  detalhe=(f"{r['recuperadas']}/{r['total']} sementes recuperadas"
-                           + (f"; intervalo de Wilson {r['intervalo'][0]:.1%}–"
-                              f"{r['intervalo'][1]:.1%}" if r["intervalo"] else "")))
+                  estado="defasado" if defasadas else "medido", detalhe=detalhe)
 
 
 def _medida_fidelidade(ctx):
@@ -177,11 +224,17 @@ def _medida_fidelidade(ctx):
     if not pares:
         raise SemDado("nenhuma execução direta de expressão de conferência registrada")
     pior = max(pares, key=lambda m: m["divergencia"])
+    relevantes = set(b.derivaveis) | {b.executada}
+    defasadas = _defasadas(b, [c for c in validas if c.get("expressao") in relevantes])
+    detalhe = "; ".join(f"{m['base']} {m['expressao']}: {m['divergencia']:.1%}"
+                        for m in pares)
+    if defasadas:
+        detalhe += ("; execução defasada: "
+                    + "; ".join(f"{s} {e} ({m})" for s, e, m in defasadas))
     return Medida(valor=pior["divergencia"], limiar=b.limite_divergencia,
                   origem="config.toml (`padroes.divergencia_fidelidade`)",
                   data=pior["data"], direcao="menor_melhor",
-                  detalhe="; ".join(f"{m['base']} {m['expressao']}: "
-                                    f"{m['divergencia']:.1%}" for m in pares))
+                  estado="defasado" if defasadas else "medido", detalhe=detalhe)
 
 
 def _medida_sensibilidade(ctx):
@@ -316,25 +369,33 @@ def _medida_coerencia_expressoes(ctx):
 
 
 def _medida_contagens(ctx):
-    from ..busca.registro import le_registro
-    d = ctx.protocolo()
-    dado = le_registro(type("B", (), {"registro": ctx.config.caminho("dados.registro")})())
+    from ..busca import Busca
+    from ..busca.registro import carrega_consultas
+    b = Busca(ctx)
+    _, validas = carrega_consultas(b, exigir=False)
     por_base = {}
-    for b in d["bases"]:
-        base = (dado.get("bases") or {}).get(b["id"]) or {}
-        execucoes = [e for e in (base.get("execucoes") or []) if isinstance(e, dict)]
-        identificados = sum(int(e.get("retorno") or 0) for e in execucoes)
-        removidos = sum(int(e.get("duplicatas_removidas") or 0) for e in execucoes)
-        por_base[b["sigla"]] = {"execucoes": len(execucoes), "identificados": identificados,
-                                "duplicatas": removidos,
-                                "unicos": max(0, identificados - removidos)}
+    for base in b.d["bases"]:
+        por_base[base["sigla"]] = {"execucoes": 0, "identificados": 0,
+                                   "duplicatas": 0, "unicos": 0}
+    for c in validas:
+        k = por_base.setdefault(c["base"], {"execucoes": 0, "identificados": 0,
+                                            "duplicatas": 0, "unicos": 0})
+        k["execucoes"] += 1
+        k["identificados"] += int(c.get("retorno_declarado") or 0)
+        k["duplicatas"] += int(c.get("duplicatas_removidas") or 0)
+        k["unicos"] = max(0, k["identificados"] - k["duplicatas"])
     if not any(v["execucoes"] for v in por_base.values()):
         raise SemDado("nenhuma execução registrada")
+    defasadas = _defasadas(b, validas)
+    detalhe = "; ".join(f"{k}: {v['identificados']} identificados, "
+                        f"{v['unicos']} únicos" for k, v in por_base.items())
+    if defasadas:
+        detalhe += ("; execução defasada: "
+                    + "; ".join(f"{s} {e} ({m})" for s, e, m in defasadas))
     return Medida(valor=por_base, limiar=None,
                   origem="registro das execuções (`[dados] registro`)",
                   data=_data_de_arquivo(ctx.config.caminho("dados.registro")),
-                  detalhe="; ".join(f"{k}: {v['identificados']} identificados, "
-                                    f"{v['unicos']} únicos" for k, v in por_base.items()))
+                  estado="defasado" if defasadas else "medido", detalhe=detalhe)
 
 
 # ---------------------------------------------------------------------------- manual
@@ -417,6 +478,30 @@ MEDIDAS = {
                                    "Contagens de identificados, duplicatas e únicos por base",
                                    executa=_medida_contagens),
 }
+
+
+# Comando que executa cada verificação, para o achado nomear a evidência que o sustenta.
+COMANDOS = {
+    "documento_coerente": "documentos conferir",
+    "dados_coerentes": "dados conferir",
+    "estrutura_str": "documentos conferir",
+    "coerencia_expressoes": "documentos conferir",
+    "procedimento_igual_geracao": "documentos conferir",
+    "engine_autoteste": "projeto autoteste",
+    "aderencia": "aderencia medir",
+    "fidelidade": "conferencia fidelidade",
+    "sensibilidade": "conferencia sensibilidade",
+    "cobertura_campo": "busca derivar",
+    "controle_terminologico": "termos validar",
+    "sintaxe_medida": "sondagens registrar",
+    "coerencia_expressoes_estado": "documentos conferir",
+    "contagens_busca": "busca derivar",
+}
+
+
+def comando(ident):
+    """O subcomando que produz a evidência da verificação `ident`."""
+    return COMANDOS.get(ident, ident)
 
 
 def todos():

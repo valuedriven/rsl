@@ -1,6 +1,6 @@
 # Histórico
 
-Linha do tempo das decisões arquiteturais da revisão (questão, escopo, critérios, método, estratégia de busca), inclusive as emendas, em entradas curtas com data, alcance e fundamento. Entradas mais recentes ao final. As ações por fazer ficam em `data/pendencias.json`; os resultados das consultas nas bases, em `data/execucoes.json` (execuções) e `data/sondagens.json` (sondagens).
+Linha do tempo das decisões arquiteturais da revisão (questão, escopo, critérios, método, estratégia de busca), inclusive as emendas, em entradas curtas com data, alcance e fundamento. Entradas mais recentes ao final. As ações por fazer ficam em `data/pendencias.json`; os resultados das consultas nas bases, em `data/consulta_bases.json` (execuções) e `data/sondagens.json` (sondagens).
 
 ## 2026-11-17 — Emenda de busca (versão 2 do protocolo)
 
@@ -167,3 +167,23 @@ Reverte a exclusão da linha "Termos sinônimos ou relacionados" da STR, decidid
 - **Não há reexecução imediata por esta decisão.** Enquanto as células de sinônimos estiverem vazias, a STR e as expressões correntes não mudam; quando forem preenchidas, refazem-se as execuções e o teste de aderência com as STRs novas. Para quem contava com a linha fora da busca, a mudança é incompatível.
 
 Alcance: **busca**.
+
+## 2026-11-30 — TBCI restrito ao português
+
+O TBCI não passa a valer em espanhol: a FCT1 em es e en continua validada no UNESCO Thesaurus, e o TBCI fica restrito ao português. O endereço `/tbci/en/` não foi confirmado, e a hipótese de vocabulário inglês não se adota. Não se alteram strings nem busca. Encerra a PD04. Alcance: **método** (validação terminológica).
+
+## 2026-11-30 — Elementos não medidos da ERIC ficam como limitação
+
+A lematização, o campo `descriptor`/`descriptorx`, a negação com `-`, a proximidade, `Include Synonyms`/`Dead terms` e a API de exportação da ERIC continuam sem medição; nenhuma expressão vigente depende deles, e a fonte do procedimento os declara `nao_verificado`. A medição só se faz se a variante que os usa for acionada. Encerra a PD09. Alcance: **método** (sintaxe).
+
+## 2026-11-30 — Semente sem faceta âncora fica sem regra
+
+A semente cujo `alinhamento_facetas` não inclui faceta âncora continua sem regra de inclusão: `projeto pendencias` relata o caso e não reprova. Não há semente nessa situação hoje. Encerra a PD21. Alcance: **método** (conjunto-semente).
+
+## 2026-11-30 — Rastreabilidade da WoS sem os índices da Core Collection
+
+A informação em falta é a **edição/índice** da Core Collection (SCI-EXPANDED, SSCI, A&HCI, ESCI, CPCI etc.), não a coleção do Zotero. A rastreabilidade da busca fica com base/interface, texto, filtros e data e hora; os índices ativos não se registram por execução e ficam como limitação declarada no relato. Se o relato exigir reprodução exata do conjunto de edições, ele se anota nas contagens da busca, não no registro de cada execução. Encerra a PD34. Alcance: **método** (rastreabilidade da busca).
+
+## 2026-11-30 — Mesclagem no Zotero e autoridade do cache
+
+O mesmo item pode pertencer a mais de uma coleção de execução depois da mesclagem feita no Zotero. A coleção viva deixa de ser retrato de execução; a deduplicação recusa com REPROVADO o item mesclado e nada move, e as análises continuam lendo o cache da exportação. A regra está em `openspec/specs/controle-de-duplicatas/spec.md`. Encerra a PD42. Alcance: **método** (deduplicação).

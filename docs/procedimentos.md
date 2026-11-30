@@ -426,7 +426,8 @@ Concordância entre revisores e contagens do fluxo PRISMA são da seleção (M3/
   - Fonte: plano §3.1; `docs/protocolo_busca.md` §Bases de dados
   - Skill: `analisar-conteudo-dos-estudos`
 - Realizar a análise de conteúdo dos estudos
-  - Fonte: `docs/protocolo_busca.md` §Procedimentos
+  - Fonte: `docs/protocolo_analise.md` (`[documentos] protocolo_analise`);
+    `docs/protocolo_busca.md` §Procedimentos
   - Skill principal: `analisar-conteudo-dos-estudos`
 
 ### E2 — Registro e validação do conteúdo

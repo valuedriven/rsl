@@ -58,7 +58,8 @@ def casos(ctx, g):
     movida["documentos"]["flexoes"] = cfg.valor("dados.flexoes")
     testa("chave antiga `[documentos] flexoes` no lugar de `[dados] flexoes`", valida(movida),
           ("`documentos.flexoes`", "`[dados] flexoes`"))
-    for chave in ("documentos.plano", "documentos.informacoes_gerais", "documentos.guia"):
+    for chave in ("documentos.plano", "documentos.informacoes_gerais",
+                  "documentos.protocolo_analise", "documentos.guia"):
         testa(f"documento do projeto sem chave ({chave})", valida(cfg.sem(chave)), chave)
     for marca in C.MARCADORES["saidas.fidelidade"]:
         sem_marca = cfg.valor("saidas.fidelidade").replace(marca, "")

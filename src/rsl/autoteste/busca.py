@@ -1622,6 +1622,26 @@ def plano_de_duplicatas(ctx, g):
     g.testa("plano: registros sem DOI e sem título não se agrupam e são relatados",
             [e["campos"]["chave_item"] for e in p.vazios] == ["F", "G"],
             str([e["campos"]["chave_item"] for e in p.vazios]))
+    m = D.plano([_entrada("A", "10.1/x", "Mesmo item", execucao="EX1", colecao="COL1"),
+                 _entrada("A", "10.1/x", "Mesmo item", execucao="EX2", colecao="COL2")])
+    g.testa("plano: mesmo item em duas coleções de execução é mesclagem e fica fora do plano",
+            len(m.mesclados) == 1 and not m.grupos,
+            f"{len(m.mesclados)} {m.grupos}")
+    import types                                                # noqa: PLC0415
+    antes = (D.le_registro, D.corpus, D._entradas)
+    D.le_registro = lambda _b: {}
+    D.corpus = lambda _b, _r: [{"execucao": "BD1/EX1"}]
+    D._entradas = lambda _b, _c, _q: [
+        _entrada("A", "10.1/x", "Mesmo item", execucao="EX1", colecao="COL1"),
+        _entrada("A", "10.1/x", "Mesmo item", execucao="EX2", colecao="COL2")]
+    try:
+        cod, out, erro = _roda_analise(
+            lambda: D.deduplicar(types.SimpleNamespace(), gravar=True, cliente=object()))
+    finally:
+        D.le_registro, D.corpus, D._entradas = antes
+    g.testa("deduplicação recusa item mesclado e não grava",
+            cod == Saida.REPROVADO and "REPROVADO" in out
+            and "mesclagem" in out, f"{cod.name} {erro[:100]} {out[-160:]}")
     out = io.StringIO()
     with contextlib.redirect_stdout(out):
         D._relato(p, {}, [], "moveria")

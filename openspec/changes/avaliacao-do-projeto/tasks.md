@@ -56,6 +56,10 @@
   `não medido`.
 - [x] 2.10 Implementar a função única de inferência de etapa e próximo passo, usada por
   `avaliar` e `panorama`; verificar que os dois não discordam quando leem os mesmos artefatos.
+- [x] 2.11 Marcar como `defasado` a métrica cuja execução registrada não traz o texto vigente
+  da expressão, ou não traz texto; o critério reprova com a execução nomeada e o próximo passo
+  propõe reexecutar a busca. Verificar com o autoteste que o texto vigente não é marcado, que
+  o texto diferente e o ausente são, e que a aderência defasada não propõe remedir.
 
 ## 3. Cascata
 
@@ -120,6 +124,44 @@
 - [x] 5.6 Rodar a verificação de integração: `projeto autoteste`, `documentos conferir`,
   `dados conferir`, `catalogo gerar`, `projeto panorama` e `projeto avaliar`; verificar os
   códigos e relatar o que não foi medido.
+
+## 6. Correções da verificação
+
+- [x] 6.1 Reservar o stdout de `--json` ao objeto legível por máquina: a linha que nomeia o
+  código de saída vai para o `stderr`; erros de rubrica e de uso também saem em JSON, o
+  objeto traz `codigo` e `--secao` restringe também as métricas. Verificar que `avaliar
+  --json` e `cascata --json` passam por `json.loads` mesmo com código 1.
+- [x] 6.2 Marcar `contagens_busca` como `defasado` quando a execução registrada não traz o
+  texto vigente, e avisar no `panorama --fluxo` que as contagens são da execução antiga.
+  Verificar que a métrica sai `defasado` e o aviso aparece.
+- [x] 6.3 Imprimir, no painel padrão do panorama, que a rubrica não está configurada quando o
+  arquivo falta; verificar a linha no texto e no autoteste.
+- [x] 6.4 Provar no autoteste que o panorama não grava arquivo (interceptação de abertura em
+  escrita e de operações de `os`) e que, com a degradação desligada (`coletar(..., ligada=False)`),
+  a ausência interrompe a visão.
+- [x] 6.5 Mapear `docs/protocolo_analise.md` em `[documentos] protocolo_analise`, no
+  `config.toml`, no `README.md`, no guia e na skill `analisar-conteudo-dos-estudos` (fonte da
+  análise de conteúdo, M4/E1); verificar que o panorama o lista, que `configuracao mostrar` o
+  exibe e que `documentos conferir` o confere.
+- [x] 6.6 Nomear, no achado, a verificação e o comando que a executa, além do componente; um
+  achado de métrica defasada propõe reexecutar a busca. Verificar no texto e no JSON.
+- [x] 6.7 Cobrir com autoteste os cenários de CLI restantes: `--secao`, `--detalhado`,
+  componente desconhecido com USO e configuração inválida com CONFIGURACAO.
+
+## 7. Ajustes da verificação final
+
+- [x] 7.1 `--secao` restringe as métricas também quando a seção não tem critério de medida;
+  autoteste com a seção `questao`.
+- [x] 7.2 Aresta manual do `cascata` exibe a skill do registro, não o id; a validação recusa
+  verificação não manual no lugar da skill.
+- [x] 7.3 `projeto impacto` lista todas as arestas do fecho, inclusive caminhos alternativos
+  (`ENG -> ADP -> PROC`); autoteste correspondente.
+- [x] 7.4 O dossiê reusa as checagens e métricas de `estado.coletar`, sem executar duas vezes
+  a mesma verificação.
+- [x] 7.5 Documentar que os nomes de `[faixas]` são fixos pelo esquema; atualizar gramática e
+  design.
+- [x] 7.6 Autoteste cobre rubrica ausente e ausência de escrita em `avaliar`, cascata sem
+  defeito, cache de exportação ausente e etapa não representada.
 
 ## Workflow follow-up
 

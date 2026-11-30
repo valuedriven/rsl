@@ -66,7 +66,8 @@ revisor, registrado no parecer.
 - **Fórmula.** Por seção: `soma(peso do critério atendido) / soma(peso do critério com estado
   determinado)`. Global: média dos índices das seções avaliadas, ponderada pelo peso da seção.
 - **Cobertura.** Fração do peso total com estado determinado, sempre exibida ao lado do índice.
-- **Faixas.** Declaradas na rubrica (`[faixas]`), não no código.
+- **Faixas.** Os nomes são fixos pelo esquema da gramática; os mínimos são declarados na
+  rubrica (`[faixas]`), não no código. Mudar os nomes exige alterar a gramática.
 - **Alternativas descartadas.** Nota única de especialista (precisão falsa, não reproduzível);
   ausência de nota (não atende à comparação entre rodadas).
 
@@ -157,8 +158,10 @@ inválido (componente/check inexistente, ciclo, aresta não imposta) → REPROVA
 fonte externa e não mede de novo o que já foi medido: lê o registro e as exportações. O que não
 puder ser medido sai `sem dado`, com o motivo.
 
-`projeto impacto` usa fecho transitivo e ordem topológica (Kahn). Ciclo reprova. Componente
-desconhecido termina com USO e lista os conhecidos.
+`projeto impacto` usa fecho transitivo e ordem topológica (Kahn). Ciclo reprova. A saída
+lista todas as arestas cujos dois lados estão no fecho, e não só a primeira aresta que
+alcança cada dependente, para que a ação de um caminho alternativo não desapareça.
+Componente desconhecido termina com USO e lista os conhecidos.
 
 O panorama usa a mesma leitura, em modo resumo: `--mapa` deriva do grafo e não mantém uma
 segunda descrição. Sem o arquivo de avaliação, o mapa mínimo lista só os artefatos conhecidos
@@ -199,7 +202,15 @@ emite a estrutura completa.
 - **Alternativa descartada.** Um comando por view: mais superfície, mais divergência e mais
   citação no catálogo.
 
-### 13. Cobertura estrutural do panorama
+### 13. Métrica de execução defasada
+
+Métrica que lê execução registrada confere o texto submetido com o texto vigente da expressão
+na fonte da base. Texto diferente, ou texto ausente, faz a métrica sair como `defasado`; o
+critério que a usa reprova, e o próximo passo é reexecutar a busca, nunca remedir sobre a
+execução antiga. A regra vale para aderência, fidelidade e contagens, que leem o mesmo
+registro. O estado `defasado` não é `sem dado`: a execução existe, mas não serve à medição.
+
+### 14. Cobertura estrutural do panorama
 
 A lista de artefatos é derivada das chaves de `[documentos]`, `[dados]`, `[analise]` e
 `[saidas]`, com os templates (`{sigla}`, `{base}`, `{expressao}`) expandidos; chave nova
@@ -265,7 +276,8 @@ e nenhuma saída é gravada, então não há estado a desfazer.
   das exportações? A primeira é mais barata; a segunda é mais atual. Decidir na implementação.
 - O painel deve ter uma saída HTML em `tmp/`? Fica fora desta change; o contrato de texto e
   JSON não muda.
-- `docs/protocolo_analise.md` deve entrar no mapa ou ser declarado fora do escopo? O panorama
-  o relata; a decisão é do pesquisador.
+- `docs/protocolo_analise.md`: resolvido como documento do projeto em
+  `[documentos] protocolo_analise`; o panorama o lista entre os artefatos e `documentos
+  conferir` reprova a chave se o arquivo faltar. A análise em si continua manual.
 - Quais pesos iniciais para as seções? Decisão do pesquisador; a primeira rubrica é proposta,
   não imposição.

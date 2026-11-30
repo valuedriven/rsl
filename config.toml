@@ -159,6 +159,10 @@ plano = "docs/plano.md"
 # Informações gerais do protocolo; a estratégia de pesquisa é o protocolo da chave
 # `protocolo`, na raiz deste arquivo.
 informacoes_gerais = "docs/informacoes_gerais.md"
+# Protocolo de análise (M4/E1): parâmetros de análise dos artefatos, síntese dos resultados,
+# busca retrospectiva e rastreabilidade. É o documento que a skill
+# `analisar-conteudo-dos-estudos` aplica; o panorama o lista entre os artefatos.
+protocolo_analise = "docs/protocolo_analise.md"
 # Guia de procedimentos: a fonte do catálogo de apoio, cujo bloco gerado fica no fim do
 # próprio guia; lido por `catalogo gerar`.
 guia = "docs/procedimentos.md"

@@ -174,6 +174,25 @@ limiar.
 - **WHEN** a coerência entre expressões não foi medida
 - **THEN** ela sai como `não medido`, e não como aprovada
 
+### Requirement: Métrica de execução defasada
+Métrica que lê execução registrada SHALL conferir o texto submetido com o texto vigente da
+expressão na fonte da base. Texto diferente, ou texto ausente, SHALL fazer a métrica sair com
+estado `defasado`; o critério que a usa SHALL reprovar com essa evidência, e o próximo passo
+SHALL ser reexecutar a busca, nunca remedir sobre a execução antiga.
+
+#### Scenario: Texto diferente do vigente
+- **WHEN** a execução registrada traz texto diferente do procedimento vigente
+- **THEN** a aderência e a fidelidade saem como `defasado`, e o critério que as usa reprova
+  com a execução nomeada
+
+#### Scenario: Texto ausente
+- **WHEN** a execução registrada não traz o texto submetido
+- **THEN** a métrica sai como `defasado`, e não como medida
+
+#### Scenario: Execução vigente
+- **WHEN** o texto registrado é o vigente da expressão
+- **THEN** a métrica não é marcada como defasada
+
 ### Requirement: Autoteste da avaliação
 Toda verificação nova da avaliação SHALL ter caso de autoteste que injeta o defeito e exige a
 reprovação com o código esperado; com a verificação desligada, o caso MUST falhar.

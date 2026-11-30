@@ -225,6 +225,12 @@ def regra_arestas(ctx, rubrica, ligada=True):
             if not (a.verificacao or "").strip():
                 problemas.append(f"aresta {a.de} → {a.para}: aresta manual sem a skill que "
                                  f"a revisa")
+            else:
+                v = R.resolve(a.verificacao)
+                if v is not None and v.tipo != "manual":
+                    problemas.append(f"aresta {a.de} → {a.para}: verificação "
+                                     f"{a.verificacao!r} é {v.tipo!r}, e a aresta manual "
+                                     f"exige uma verificação manual ou uma skill")
     return problemas
 
 
@@ -340,6 +346,33 @@ def fecho(rubrica, componente):
                 # Guarda a primeira aresta que alcançou; o conjunto já está no fecho.
                 pass
     return [(n, alcancados[n]) for n in ordem if n in alcancados]
+
+
+def fecho_arestas(rubrica, componente):
+    """(componentes alcançados, todas as arestas entre eles) em ordem topológica.
+
+    Diferente de `fecho`, que guarda uma aresta por dependente para listar o conjunto,
+    esta função devolve todas as arestas cujos dois lados estão no fecho. É o que o
+    `projeto impacto` imprime: se um dependente é alcançado por mais de um caminho, a ação
+    de cada aresta continua visível.
+    """
+    if componente not in rubrica.componentes:
+        return None
+    ordem = ordem_topologica(rubrica)
+    g = grafo(rubrica)
+    alcancados = {componente}
+    fila = [componente]
+    while fila:
+        n = fila.pop(0)
+        for a in g.get(n, []):
+            if a.para not in alcancados:
+                alcancados.add(a.para)
+                fila.append(a.para)
+    posicao = {x: i for i, x in enumerate(ordem)}
+    arestas = [a for a in rubrica.arestas
+               if a.de in alcancados and a.para in alcancados]
+    arestas.sort(key=lambda a: (posicao[a.de], posicao[a.para]))
+    return [n for n in ordem if n in alcancados], arestas
 
 
 # ------------------------------------------------------------------------- índice

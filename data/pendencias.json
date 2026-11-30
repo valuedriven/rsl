@@ -1,25 +1,6 @@
 {
   "pendencias": [
     {
-      "id": "PD04",
-      "categoria": "validacao-terminologica",
-      "descricao": "TBCI em en/es: o servidor TemaTres pt (`/tbci/br/services.php`) liga o termo ao vocabulário em espanhol (`/tbci/es/`, serviço próprio, 1.098 termos) por `fetchTargetTerms` — `ontologias` → `ontologías`, marca `eq`. O endereço `/tbci/en/` respondeu 404; isso não prova que não haja inglês, só que não está nesse endereço. Até a decisão, o TBCI vale só para o português.",
-      "origem": "docs/protocolo_busca.md, tabela 'Instrumentos para controle terminológico', linha tbci",
-      "bloqueia": "uso do TBCI em es",
-      "acao_sugerida": "decidir se o TBCI passa a valer em es; se sim, emenda da tabela de instrumentos (Idiomas e endereço do serviço es) e change no cliente TemaTres para consultar o vocabulário es ou seguir `fetchTargetTerms`; en: conferir com o IBICT se há versão em inglês publicada",
-      "responsavel": "pesquisador"
-    },
-    {
-      "id": "PD09",
-      "categoria": "sintaxe-base",
-      "base": "BD3 — ERIC",
-      "descricao": "Elementos de sintaxe da ERIC ainda não verificados: a lematização e a derivação (SD10 inconclusiva), o campo `descriptor` (SD11 não o confirmou), a negação com `-` e os campos de casamento exato (só em fonte oficial, sem medição), a proximidade, `Include Synonyms`/`Dead terms` e a API de exportação; os elementos de agrupamento e de ano na consulta cujas sondagens não concluíram seguem não verificados. Já medidos: `title:`, `abstract:`, parênteses, `OR` fora de parênteses, aspas, hífen, truncamento, comprimento da consulta, aviso de retorno zero, idioma indexado e os tetos de retorno e de exportação.",
-      "origem": "docs/procedimentos/eric.toml, [[sintaxe]] e [[sondagens]]; docs/procedimentos_busca_eric.md, cabeçalho e seção 1",
-      "bloqueia": "as variantes que usam `descriptor`, `descriptorx` ou `-`; não bloqueia a EB4 nem a EB5, cuja sintaxe está medida",
-      "acao_sugerida": "sondar `descriptor`, `descriptorx` e `-` quando a variante correspondente for acionada; tratar proximidade, `Include Synonyms`/`Dead terms` e a API de exportação como recursos que nenhuma consulta usa. A declaração de número fica `explícito`, que não depende da lematização",
-      "responsavel": "pesquisador"
-    },
-    {
       "id": "PD10",
       "categoria": "sintaxe-base",
       "base": "BD4 — BRAPCI",
@@ -27,24 +8,6 @@
       "origem": "docs/procedimentos/brapci.toml, [[sintaxe]] e [[sondagens]]; docs/procedimentos_busca_brapci.md, cabeçalho e seção 1",
       "bloqueia": "execução definitiva na BRAPCI (M3/E2); a sondagem de sintaxe é obrigatória",
       "acao_sugerida": "executar o roteiro de sondagens SD1 a SD9 do procedimento de busca antes da primeira execução, uma consulta por vez (skill executar-sondagens-de-sintaxe), e registrar cada uma com `sondagens registrar`",
-      "responsavel": "pesquisador"
-    },
-    {
-      "id": "PD21",
-      "categoria": "aderencia",
-      "descricao": "Regra para semente sem faceta âncora: não há regra para a semente cujo `alinhamento_facetas` não inclui nenhuma faceta marcada 'Sim' na coluna 'Âncora obrigatória' da tabela de facetas do protocolo. Por decisão do pesquisador (2026-11-20), a regra fica em branco: `python3 -m rsl projeto pendencias` só relata o caso, sem reprovar.",
-      "origem": "openspec/changes/archive/2026-11-20-sementes-estruturadas-no-protocolo (design, Non-Goals e D4); decisão do pesquisador de 2026-11-20",
-      "bloqueia": "nada por ora; o caso aparece em `python3 -m rsl projeto pendencias` quando uma semente for alinhada sem faceta âncora",
-      "acao_sugerida": "decidir a regra e registrá-la (skill registrar-decisao); até lá, o caso é relatado",
-      "responsavel": "pesquisador"
-    },
-    {
-      "id": "PD23",
-      "categoria": "relato",
-      "descricao": "Acervos pessoais: o modelo inclui estudos de acervos especiais e pessoais pré-selecionados (M3/E3); o protocolo não admite acervos pessoais como fonte autônoma de inclusão.",
-      "origem": "docs/procedimentos.md M3/E3; protocolo §Acervos pessoais; openspec/changes/archive/2026-11-22-guia-de-procedimentos (tarefa 4.1); decisão do pesquisador de 2026-11-22",
-      "bloqueia": "o relato PRISMA (M4/E2)",
-      "acao_sugerida": "declarar no relato que o passo não se aplica, remetendo ao protocolo §Acervos pessoais",
       "responsavel": "pesquisador"
     },
     {
@@ -59,28 +22,19 @@
     {
       "id": "PD31",
       "categoria": "aderencia",
-      "descricao": "Teste de aderência a refazer: as STRs vigentes são posteriores às execuções de 2026-11-25 (termos retirados e acrescentados ao controle terminológico desde 2026-11-24; `fatores de rendimento escolar` entrou na STR4), e o pesquisador decidiu refazer o teste. As execuções da WoS e da Scopus de 2026-11-25 são anteriores à STR vigente e precisam ser refeitas; os textos registrados da WoS coincidem com os do procedimento, e os da Scopus não estão registrados (campo `texto` ausente). A fidelidade medida sobre essas execuções também está acima do limite (achado A02 do dossiê), e o teste se refaz com elas. Faltam a ERIC e a BRAPCI (esta depende da PD10) e o denominador definitivo, que é o campo `bases` do arquivo de sementes.",
+      "descricao": "Teste de aderência a refazer: as STRs vigentes são posteriores às execuções de 2026-11-25 (termos retirados e acrescentados ao controle terminológico desde 2026-11-24; `fatores de rendimento escolar` entrou na STR4), e o pesquisador decidiu refazer o teste. As execuções da WoS e da Scopus de 2026-11-25 são anteriores à STR vigente e precisam ser refeitas; os textos registrados de ambas diferem do procedimento vigente. A fidelidade medida sobre essas execuções também está defasada e, no valor apurado, acima do limite (achado A02 do dossiê), e o teste se refaz com elas. Faltam a ERIC e a BRAPCI (esta depende da PD10) e o denominador definitivo, que é o campo `bases` do arquivo de sementes.",
       "origem": "data/historico.md, 2026-11-24, 2026-11-26 e 2026-11-28; data/consulta_bases.json, bases.BD1 e BD2; python3 -m rsl projeto avaliar --detalhado",
       "bloqueia": "passagem da busca (M3/E2) com as STRs vigentes",
       "acao_sugerida": "executar a busca de cada base com os procedimentos regenerados e refazer o teste de aderência e o de fidelidade (skill testar-aderencia-das-expressoes; conferencia fidelidade; aderencia ensaiar; aderencia medir)",
       "responsavel": "pesquisador"
     },
     {
-      "id": "PD34",
-      "categoria": "dados",
-      "descricao": "As execuções EX1 a EX4 da WoS (BD1) não registram quais índices da Core Collection (SCI-EXPANDED, SSCI, A&HCI, ESCI, CPCI etc.) estavam ativos sob o vínculo CAFe; o pesquisador não localizou a informação na interface. O campo `edicao` foi retirado do registro das execuções pela change arquivada `fluxo-da-execucao-de-busca` (D2), que o considera das contagens da busca; a skill `executar-expressoes-de-busca` ainda manda registrá-lo no registro das execuções, e as contagens não têm campo para ele.",
-      "origem": "data/consulta_bases.json, bases.BD1.execucoes; openspec/changes/archive/2026-11-29-fluxo-da-execucao-de-busca/design.md, D2",
-      "bloqueia": "reprodutibilidade das contagens da WoS e explicação de divergência em reexecução",
-      "acao_sugerida": "decidir onde a edição da base será registrada (nas contagens da busca ou em documento próprio) e corrigir a skill `executar-expressoes-de-busca`; na busca avançada, abrir o seletor de coleção/edições (\"Editions\") ou a página de detalhes de assinatura da Core Collection e anotar os índices e os anos cobertos; se não houver acesso, consultar a biblioteca ou o Portal de Periódicos CAPES e declarar a ausência como limitação no relato",
-      "responsavel": "pesquisador"
-    },
-    {
       "id": "PD38",
       "categoria": "conferencias-da-busca",
-      "descricao": "Amostra da sonda de sensibilidade da WoS a classificar: analise/sensibilidade_wos.toml, gravada por `conferencia sensibilidade wos`, com todos os registros ainda sem `elegivel`. O bloqueio anterior, a decisão da sensibilidade da WoS, caiu com a decisão de 2026-11-26 que manteve a EB4; a classificação serve ao relato, se ele declarar a sensibilidade da WoS.",
+      "descricao": "Amostra da sonda de sensibilidade da WoS a classificar: analise/sensibilidade_wos.toml, gravada por `conferencia sensibilidade wos`, com todos os registros ainda sem `elegivel`. A classificação serve ao relato da sensibilidade da WoS; o bloqueio anterior, a decisão da sensibilidade da WoS, caiu com a decisão de 2026-11-26 que manteve a EB4.",
       "origem": "python3 -m rsl conferencia sensibilidade wos; analise/sensibilidade_wos.toml",
-      "bloqueia": "nada por ora: o bloqueio anterior, a decisão da sensibilidade da WoS, caiu com a decisão de 2026-11-26 que manteve a EB4 (data/historico.md)",
-      "acao_sugerida": "decidir o destino da classificação: se o relato for declarar a sensibilidade da WoS, ler a visão de leitura em tmp/leitura_sensibilidade_wos.md e preencher `elegivel` (e, se quiser, `nota`) em cada `[[amostra]]` do TOML; se não, encerrar a pendência",
+      "bloqueia": "o relato da sensibilidade da WoS (M4/E2); não bloqueia a busca",
+      "acao_sugerida": "ler a visão de leitura em tmp/leitura_sensibilidade_wos.md e preencher `elegivel` (e, se quiser, `nota`) em cada `[[amostra]]` do TOML; com a amostra classificada, rodar `conferencia sensibilidade wos` e usar a fração no relato.",
       "responsavel": "pesquisador"
     },
     {
@@ -96,19 +50,10 @@
     {
       "id": "PD41",
       "categoria": "validacao-terminologica",
-      "descricao": "Termos livres da FCT2 e da FCT3 incluídos em 2026-11-27 sem estatuto no registro de decisões do ReT (`data/validacao_terminologica.toml`). A validação foi suprimida por decisão do pesquisador (data/historico.md, 2026-11-28), depois que o serviço TemaTres passou a recusar a conexão do cliente Python (`ConnectionResetError`) e continuou atendendo o navegador. Falha de acesso não é ausência: os termos continuam sem estatuto, e não \"não localizados\".",
-      "origem": "data/historico.md, 2026-11-28; data/validacao_terminologica.toml; openspec/changes/archive (change medicao-proximidade-e-ampliacao-da-fct2, tarefa 2.3)",
+      "descricao": "Linhas do controle terminológico sem `status_proposto` no resultado técnico (`data/consultas_terminologicas.json`): os termos da FCT1 em pt que o TBCI ainda não consultou e os termos da FCT2 e da FCT3 em pt, en e es, incluindo os termos livres incluídos em 2026-11-27. A validação foi suprimida por decisão do pesquisador (data/historico.md, 2026-11-28), depois que o serviço TemaTres passou a recusar a conexão do cliente Python (`ConnectionResetError`) e continuou atendendo o navegador. Falha de acesso não é ausência: os termos continuam sem estatuto, e não \"não localizados\".",
+      "origem": "python3 -m rsl projeto pendencias; data/consultas_terminologicas.json; data/validacao_terminologica.toml; data/historico.md, 2026-11-28; openspec/changes/archive (change medicao-proximidade-e-ampliacao-da-fct2, tarefa 2.3)",
       "bloqueia": "apresentar algum desses termos como descritor autorizado; não bloqueia a busca",
-      "acao_sugerida": "na change geral de otimização das consultas terminológicas: consultar pelo navegador (trecho de console na mesma origem do serviço), registrar a resposta e a decisão do ReT em `data/validacao_terminologica.toml` e apresentar ao ReT a lista termo livre → descritor proposto; se o serviço voltar a atender o cliente Python, `termos validar <sigla>` retoma a consulta e grava o resultado técnico. Não disfarçar o cliente Python",
-      "responsavel": "pesquisador"
-    },
-    {
-      "id": "PD42",
-      "categoria": "dados",
-      "descricao": "Os itens das coleções de execução no Zotero foram mesclados automaticamente por plugin (mesclagem não intencional, segundo o pesquisador) depois da importação de 2026-11-29: o item mestre ficou com as coleções de várias execuções, os absorvidos foram para a lixeira com a coleção original, e ao menos um mestre herdou campo (DOI) que a exportação original da base não trazia. O Zotero deixou de ser o retrato de cada execução; o cache das exportações não foi afetado. Com isso, `busca deduplicar --gravar` moveria itens que são, ao mesmo tempo, o item mantido, e o plano diverge da derivação num registro.",
-      "origem": "ensaio seco de `busca deduplicar` em 2026-11-29 (reproduzível pelo mesmo comando); campo `relations.dc:replaces` e `deleted` dos itens das coleções `colecao_zotero` de data/consulta_bases.json; design D5 da change arquivada fluxo-da-execucao-de-busca, que rejeita a mesclagem",
-      "bloqueia": "`busca deduplicar --gravar` (não executar até resolver) e `busca obter`, que recomporia o cache com os metadados mesclados; não bloqueia a derivação nem as análises, que leem o cache",
-      "acao_sugerida": "desativar a mesclagem automática do plugin no Zotero; depois decidir entre desfazer a mesclagem (tirar da lixeira os absorvidos e devolver a cada mestre só a coleção e os campos originais, com ensaio seco e um pedido por vez) ou aceitá-la, adaptando o script e as specs; em qualquer caso, acrescentar a `busca deduplicar --gravar` a recusa de item presente em mais de uma coleção de execução, para que o defeito não volte",
+      "acao_sugerida": "reconsultar os termos sem `status_proposto` pelo navegador (trecho de console na mesma origem do serviço), registrar a resposta e a decisão do ReT em `data/validacao_terminologica.toml` e apresentar ao ReT a lista termo livre → descritor proposto; se o serviço voltar a atender o cliente Python, `termos validar <sigla>` retoma a consulta e grava o resultado técnico. Não disfarçar o cliente Python",
       "responsavel": "pesquisador"
     }
   ]

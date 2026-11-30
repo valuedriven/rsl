@@ -1199,7 +1199,8 @@ CampoFonte(T_RAIZ_AVAL, "versao", "texto",
            descricao="versão da rubrica; estampada no dossiê")
 
 T_FAIXAS = TabelaFonte("avaliacao.faixas", V, "faixas",
-                       descricao="faixas do índice, em ordem decrescente de mínimo")
+                       descricao="faixas do índice, com os nomes fixos pelo esquema e os "
+                                 "mínimos declarados na rubrica, em ordem decrescente")
 CampoFonte(T_FAIXAS, "excelente", "numero", descricao="mínimo do índice para a faixa")
 CampoFonte(T_FAIXAS, "bom", "numero", descricao="mínimo do índice para a faixa")
 CampoFonte(T_FAIXAS, "parcial", "numero", descricao="mínimo do índice para a faixa")

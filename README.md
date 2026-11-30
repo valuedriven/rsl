@@ -113,7 +113,8 @@ pelo pesquisador; nenhum subcomando grava esse arquivo.
 ### Códigos de saída
 
 Todo subcomando termina com um destes códigos, e toda saída diferente de OK termina com uma
-linha que nomeia o código:
+linha que nomeia o código. Com `--json`, essa linha vai para o stderr e o stdout fica só com
+o objeto legível por máquina:
 
 | Código | Nome | Quando |
 | --- | --- | --- |
@@ -143,6 +144,7 @@ citam esses arquivos pela chave, não pelo caminho.
 | --- | --- | --- |
 | `docs/plano.md` (`[documentos] plano`) | plano: contexto, objetivos, base metodológica, escopo, cronograma, recursos, custos, qualidade, riscos e uso de IA | pesquisador |
 | `docs/informacoes_gerais.md` (`[documentos] informacoes_gerais`) | protocolo, informações gerais: tópicos preliminares, delimitação do assunto e objeto | pesquisador |
+| `docs/protocolo_analise.md` (`[documentos] protocolo_analise`) | protocolo de análise: parâmetros de análise dos artefatos (cobertura conceitual, granularidade, formalização, avaliação, limitações), síntese dos resultados, busca retrospectiva e rastreabilidade; fonte da análise de conteúdo (M4/E1) | pesquisador; a skill `analisar-conteudo-dos-estudos` aplica |
 | `docs/protocolo_busca.md` (`protocolo`) | protocolo de busca: questão, facetas, controle terminológico, strings, expressões, critérios, fontes, conjunto-semente, procedimentos, instrumentos e ferramentas; fonte única dos parâmetros que declara | pesquisador; a tabela "Strings de busca por faceta", `strings gerar --gravar`, a partir do quadro terminológico |
 | `docs/conjunto_semente.toml` (`[documentos] sementes`) | conjunto-semente, uma tabela `[[sementes]]` por estudo, com o controle e o juízo do pesquisador; os dados de cada semente ficam no Zotero, ligados pelo DOI | pesquisador; nenhum subcomando grava |
 | `docs/procedimentos/<sigla>.toml` (`[documentos] procedimento_fonte`) | fonte do procedimento de busca de cada base, num só arquivo: sintaxe e roteiro de sondagens, critérios, declaração de cobertura com `plural`, `teto` e as classes de derivação, as capacidades do adaptador em `[adaptador]`, composição, execução, regras de montagem, sementes, ressalvas e, em `[prosa]`, o texto em markdown de nome fixo (`como_executar`, obrigatório, e os opcionais); esquema em `documentos gramatica` | pesquisador e agente, a pedido; base nova começa por `procedimentos iniciar` |

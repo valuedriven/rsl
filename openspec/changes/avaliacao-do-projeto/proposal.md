@@ -52,7 +52,10 @@ avaliação científica quando mede outra coisa.
   índice de consistência por seção e global, cobertura dos critérios, achados propostos,
   métricas de qualidade (aderência, fidelidade, sensibilidade, cobertura de campo e as demais
   da tabela de índices) e a lista do que não foi medido. A saída simples é o padrão; a
-  detalhada acrescenta evidência por critério e o impacto na cascata.
+  detalhada acrescenta evidência por critério e o impacto na cascata. Métrica que lê
+  execução registrada confere o texto submetido com o texto vigente da expressão; texto
+  diferente ou ausente a marca como `defasado`, o critério reprova com a execução nomeada e
+  o próximo passo é reexecutar a busca.
 - **`projeto impacto COMPONENTE [--json]`**: fecho transitivo do que depende do componente
   alterado, com o tipo de cada aresta e a ação exigida (regenerar, remedir, revisar).
 - **`projeto cascata [--json]`**: estado corrente das arestas, reusando as conferências que já
@@ -77,8 +80,9 @@ O que a change **não** faz:
 - não produz painel HTML nem acessa rede: as visualizações são texto e JSON;
 - não mede validade científica, originalidade ou adequação da questão; mede **consistência
   verificável e estado**, e o relatório diz o que não mede;
-- não mapeia `docs/protocolo_analise.md`: o panorama o relata como fora do mapa, e a decisão
-  de mapear ou retirar é do pesquisador.
+- não substitui o protocolo de análise: `docs/protocolo_analise.md` entra como documento do
+  projeto (`[documentos] protocolo_analise`) e aparece no panorama, mas as suas decisões de
+  análise continuam sendo do pesquisador.
 
 ## Capabilities
 

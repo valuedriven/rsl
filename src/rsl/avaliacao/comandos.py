@@ -34,7 +34,48 @@ def _num(valor):
 
 
 # ------------------------------------------------------------------------- avaliação
-def _avalia_criterio(ctx, rubrica, c, d, etapa_atual):
+def _estado_da_medida(m):
+    """O estado do critério a partir de uma `Medida` já calculada (cache do estado)."""
+    if m.estado == "defasado":
+        return RUB.REPROVADO, f"defasado — {m.detalhe}", m
+    if m.estado == "parcial":
+        return RUB.SEM_DADO, f"parcial — {m.detalhe}", m
+    if m.estado == "não medido":
+        return RUB.SEM_DADO, m.detalhe or "não medido", m
+    if m.limiar is None:
+        return RUB.MEDIDO, m.detalhe or "medido, sem limiar de aceite", m
+    if isinstance(m.limiar, (list, tuple)):
+        baixo, alto = float(m.limiar[0]), float(m.limiar[-1])
+        ok = baixo <= float(m.valor) <= alto
+    elif m.direcao == "menor_melhor":
+        ok = float(m.valor) <= float(m.limiar)
+    else:
+        ok = float(m.valor) >= float(m.limiar)
+    return (RUB.ATENDIDO if ok else RUB.REPROVADO), (m.detalhe or ""), m
+
+
+def _cache_de_estado(s):
+    """As verificações e métricas já executadas por `estado.coletar`, por id.
+
+    Evita que o dossiê execute duas vezes a mesma conferência: `S.coletar` já roda os
+    `CHECKS` e as `MEDIDAS`; `avalia` reusa o resultado e só recorre à execução direta
+    quando o id não está no cache.
+    """
+    checagens = {x["id"]: x for x in s.get("checagens", [])}
+    medidas = {}
+    for x in s.get("metricas", []):
+        ident = x.get("id")
+        if ident not in R.MEDIDAS:
+            continue
+        medidas[ident] = R.Medida(
+            valor=x.get("valor"), limiar=x.get("limiar"), origem=x.get("origem") or "",
+            data=x.get("data") or "", estado=x.get("estado") or "não medido",
+            detalhe=x.get("detalhe") or "", faixa=x.get("faixa"),
+            direcao=x.get("direcao") or "maior_melhor")
+    return {"checagens": checagens, "medidas": medidas}
+
+
+def _avalia_criterio(ctx, rubrica, c, d, etapa_atual, cache=None):
     if c.etapa:
         atual, exigida = E.ordem(etapa_atual), E.ordem(c.etapa)
         if atual is not None and exigida is not None and exigida > atual:
@@ -49,6 +90,16 @@ def _avalia_criterio(ctx, rubrica, c, d, etapa_atual):
                 "prova no autoteste, não executada nesta chamada; rode `projeto autoteste`",
                 None)
     if v.tipo == "check":
+        if cache is not None:
+            item = cache["checagens"].get(c.verificacao)
+            if item is not None:
+                problemas = item.get("problemas") or []
+                if item.get("estado") == "ok":
+                    return RUB.ATENDIDO, "verificação automática passou", None
+                if item.get("estado") == "reprovado":
+                    return RUB.REPROVADO, "; ".join(str(x) for x in problemas[:4]), None
+                return RUB.SEM_DADO, ("; ".join(str(x) for x in problemas)
+                                      or "verificação sem dado"), None
         try:
             problemas = v.executa(ctx)
         except (R.SemDado, Exception) as e:                          # noqa: BLE001
@@ -59,6 +110,10 @@ def _avalia_criterio(ctx, rubrica, c, d, etapa_atual):
             return RUB.REPROVADO, "; ".join(str(x) for x in problemas[:4]), None
         return RUB.ATENDIDO, "verificação automática passou", None
     # medida
+    if cache is not None:
+        m = cache["medidas"].get(c.verificacao)
+        if m is not None:
+            return _estado_da_medida(m)
     try:
         m = v.executa(ctx)
     except R.SemDado as e:
@@ -67,28 +122,19 @@ def _avalia_criterio(ctx, rubrica, c, d, etapa_atual):
         if isinstance(e, (KeyboardInterrupt, SystemExit)):
             raise
         return RUB.SEM_DADO, str(e), None
-    if m.estado == "parcial":
-        return RUB.SEM_DADO, f"parcial — {m.detalhe}", m
-    if m.limiar is None:
-        return RUB.MEDIDO, m.detalhe or "medido, sem limiar de aceite", m
-    if isinstance(m.limiar, (list, tuple)):
-        baixo, alto = float(m.limiar[0]), float(m.limiar[-1])
-        ok = baixo <= float(m.valor) <= alto
-    elif m.direcao == "menor_melhor":
-        ok = float(m.valor) <= float(m.limiar)
-    else:
-        ok = float(m.valor) >= float(m.limiar)
-    return (RUB.ATENDIDO if ok else RUB.REPROVADO), (m.detalhe or ""), m
+    return _estado_da_medida(m)
 
 
 def avalia(ctx, rubrica, d=None, ligada=True):
     d = d if d is not None else ctx.protocolo()
     s = S.coletar(ctx)
+    cache = _cache_de_estado(s)
     etapa_atual = s["etapa"]["id"]
     estados, detalhes, medidas = {}, {}, {}
     for secao in rubrica.secoes:
         for c in secao.criterios:
-            estado, evid, med = _avalia_criterio(ctx, rubrica, c, d, etapa_atual)
+            estado, evid, med = _avalia_criterio(ctx, rubrica, c, d, etapa_atual,
+                                                 cache=cache)
             estados[c.id] = estado
             detalhes[c.id] = evid
             if med is not None:
@@ -116,10 +162,15 @@ def _achados(rubrica, estados, detalhes):
                 continue
             n += 1
             dependentes = RUB.fecho(rubrica, c.componente) or []
+            evidencia = detalhes.get(c.id, "")
+            classe = _classe(c.componente, rubrica)
+            if c.tipo == "medida" and evidencia.startswith("defasado"):
+                classe = "reexecutar a busca e remedir"
             saida.append({
                 "id": f"A{n:02d}", "secao": secao.id, "criterio": c.id,
-                "componente": c.componente, "evidencia": detalhes.get(c.id, ""),
-                "classe": _classe(c.componente, rubrica),
+                "verificacao": c.verificacao, "comando": R.comando(c.verificacao),
+                "componente": c.componente, "evidencia": evidencia,
+                "classe": classe,
                 "dependentes": [x for x, _ in dependentes if x != c.componente],
                 "prioridade": "proposta",
             })
@@ -181,7 +232,10 @@ def dossie(ctx, rubrica, ligada=True):
 def _imprime_metricas(d):
     usados = {c["verificacao"] for s in d["secoes"] for c in s["criterios"]
               if c["tipo"] == "medida"}
-    metricas = [m for m in d["metricas"] if not usados or m["id"] in usados]
+    if d.get("secao_exibida"):
+        metricas = [m for m in d["metricas"] if m["id"] in usados]
+    else:
+        metricas = d["metricas"]
     print("\nMÉTRICAS DE QUALIDADE (valor, limiar, origem e data):")
     if not metricas:
         print("  —")
@@ -235,7 +289,8 @@ def _imprime_dossie(d, detalhado=False, secao=None):
         print("  nenhum achado reprovado")
     for a in d["achados"]:
         print(f"  {a['id']} [{a['componente']}] {a['evidencia'][:120]}")
-        print(f"       classe: {a['classe']}; dependentes: "
+        print(f"       verificação: {a['verificacao']} (`{a['comando']}`); "
+              f"classe: {a['classe']}; dependentes: "
               f"{', '.join(a['dependentes']) or '—'}")
     print("\nNÃO MEDIDO (sem dado; não conta como aprovado):")
     for x in d["nao_medido"]:
@@ -261,15 +316,24 @@ def cmd_avaliar(ctx, a=None):
     except Exception as e:                                          # noqa: BLE001
         from ..erros import DadosInvalidos, ProtocoloInvalido        # noqa: PLC0415
         if isinstance(e, DadosInvalidos):
-            print(f"{e} — `[documentos] avaliacao` = {caminho!r}")
+            texto = f"{e} — `[documentos] avaliacao` = {caminho!r}"
+            if getattr(a, "json", False):
+                _json({"erro": str(e), "caminho": caminho, "detalhe": texto,
+                       "codigo": int(Saida.DADOS)})
+            else:
+                print(texto)
             return Saida.DADOS
         raise
     d = ctx.protocolo()
     problemas = RUB.validar(ctx, rubrica, d, ligada=getattr(a, "ligada", True))
     if problemas:
-        print("RUBRICA REPROVADA:")
-        for p in problemas:
-            print("  -", p)
+        if getattr(a, "json", False):
+            _json({"erro": "rubrica reprovada", "problemas": problemas,
+                   "codigo": int(Saida.REPROVADO)})
+        else:
+            print("RUBRICA REPROVADA:")
+            for p in problemas:
+                print("  -", p)
         return Saida.REPROVADO
     dados = dossie(ctx, rubrica, ligada=getattr(a, "ligada", True))
     filtro = getattr(a, "secao", None)
@@ -280,9 +344,13 @@ def cmd_avaliar(ctx, a=None):
         dados["secoes"] = [s for s in dados["secoes"] if s["id"] == filtro]
         for chave in ("achados", "nao_medido", "nao_aplicavel", "manual"):
             dados[chave] = [x for x in dados[chave] if x.get("secao") == filtro]
+        usados = {c["verificacao"] for s in dados["secoes"] for c in s["criterios"]
+                  if c["tipo"] == "medida"}
+        dados["metricas"] = [m for m in dados["metricas"] if m["id"] in usados]
         dados["secao_exibida"] = filtro
     codigo = Saida.REPROVADO if dados["achados"] else Saida.OK
     if getattr(a, "json", False):
+        dados["codigo"] = int(codigo)
         _json(dados)
         return codigo
     _imprime_dossie(dados, detalhado=getattr(a, "detalhado", False),
@@ -295,14 +363,13 @@ def impacto(ctx, rubrica, componente):
     if componente not in rubrica.componentes:
         raise Uso(f"componente {componente!r} não está no grafo. Conhecidos: "
                   f"{', '.join(sorted(rubrica.componentes))}")
-    cadeia = RUB.fecho(rubrica, componente)
-    saida = []
-    for ident, aresta in cadeia:
-        saida.append({"componente": ident,
-                      "de": aresta.de if aresta else None,
-                      "tipo": aresta.tipo if aresta else None,
-                      "verificacao": aresta.verificacao if aresta else None,
-                      "acao": aresta.acao if aresta else None})
+    _, arestas = RUB.fecho_arestas(rubrica, componente)
+    saida = [{"componente": componente, "de": None, "tipo": None,
+              "verificacao": None, "acao": None}]
+    for aresta in arestas:
+        saida.append({"componente": aresta.para, "de": aresta.de,
+                      "tipo": aresta.tipo, "verificacao": aresta.verificacao,
+                      "acao": aresta.acao})
     return saida
 
 
@@ -312,18 +379,26 @@ def cmd_impacto(ctx, a=None):
     except Exception as e:                                          # noqa: BLE001
         from ..erros import DadosInvalidos                          # noqa: PLC0415
         if isinstance(e, DadosInvalidos):
-            print(e)
+            if getattr(a, "json", False):
+                _json({"erro": str(e), "codigo": int(Saida.DADOS)})
+            else:
+                print(e)
             return Saida.DADOS
         raise
     problemas = RUB.validar(ctx, rubrica)
     if problemas:
-        print("RUBRICA REPROVADA:")
-        for p in problemas:
-            print("  -", p)
+        if getattr(a, "json", False):
+            _json({"erro": "rubrica reprovada", "problemas": problemas,
+                   "codigo": int(Saida.REPROVADO)})
+        else:
+            print("RUBRICA REPROVADA:")
+            for p in problemas:
+                print("  -", p)
         return Saida.REPROVADO
     cadeia = impacto(ctx, rubrica, a.componente)
     if getattr(a, "json", False):
-        _json({"componente": a.componente, "cadeia": cadeia})
+        _json({"componente": a.componente, "cadeia": cadeia,
+               "codigo": int(Saida.OK)})
         return Saida.OK
     print(f"IMPACTO DE {a.componente} — fecho transitivo em ordem topológica")
     for x in cadeia:
@@ -338,7 +413,9 @@ def cmd_impacto(ctx, a=None):
 # ---------------------------------------------------------------------------- cascata
 def estado_aresta(ctx, rubrica, a, d):
     if a.tipo == "manual":
-        return "não detectável", f"skill `{a.verificacao}`; não se apresenta como verificada"
+        v = R.resolve(a.verificacao, "manual")
+        skill = (v.skill if v and v.skill else a.verificacao)
+        return "não detectável", f"skill `{skill}`; não se apresenta como verificada"
     if a.tipo == "conferencia":
         v = R.resolve(a.verificacao, "medida")
         if v is None:
@@ -351,6 +428,8 @@ def estado_aresta(ctx, rubrica, a, d):
             if isinstance(e, (KeyboardInterrupt, SystemExit)):
                 raise
             return "sem dado", str(e)
+        if m.estado == "defasado":
+            return "defasado", f"defasado — {m.detalhe}"
         if m.estado == "parcial":
             return "sem dado", f"parcial — {m.detalhe}"
         if m.limiar is None:
@@ -387,15 +466,22 @@ def cmd_cascata(ctx, a=None):
     except Exception as e:                                          # noqa: BLE001
         from ..erros import DadosInvalidos                          # noqa: PLC0415
         if isinstance(e, DadosInvalidos):
-            print(e)
+            if getattr(a, "json", False):
+                _json({"erro": str(e), "codigo": int(Saida.DADOS)})
+            else:
+                print(e)
             return Saida.DADOS
         raise
     d = ctx.protocolo()
     problemas = RUB.validar(ctx, rubrica, d)
     if problemas:
-        print("RUBRICA REPROVADA:")
-        for p in problemas:
-            print("  -", p)
+        if getattr(a, "json", False):
+            _json({"erro": "rubrica reprovada", "problemas": problemas,
+                   "codigo": int(Saida.REPROVADO)})
+        else:
+            print("RUBRICA REPROVADA:")
+            for p in problemas:
+                print("  -", p)
         return Saida.REPROVADO
     itens = []
     for a_ in rubrica.arestas:
@@ -472,6 +558,9 @@ def _imprime_panorama(s):
         print(f"  - {x}")
     if s["mapa"].get("configurado"):
         print("\nConsistência pela rubrica: `python3 -m rsl projeto avaliar`.")
+    else:
+        motivo = s["mapa"].get("motivo") or "rubrica ausente"
+        print(f"\nConsistência pela rubrica: {motivo}.")
 
 
 def _imprime_mapa(m):
@@ -509,6 +598,11 @@ def _imprime_fluxo(s):
               f"{c['duplicatas']} duplicatas, {c['unicos']} únicos")
     if not s["execucoes"].get("por_base"):
         print("  nenhuma execução registrada")
+    contagens = next((m for m in s.get("metricas", [])
+                      if m.get("id") == "contagens_busca"), None)
+    if contagens and contagens.get("estado") == "defasado":
+        print("  atenção: há execução defasada — as contagens são da execução antiga; "
+              "reexecutar a busca antes de as ler")
     print("  triagem (seleção): não registrada neste repositório — sem incluídos inventados")
     print("  extração: não registrada neste repositório")
 

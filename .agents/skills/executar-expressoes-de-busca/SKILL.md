@@ -81,8 +81,10 @@ O que vem depois não é desta skill:
 
 ## Registrar
 
-Contagens, data, base, edição da base, texto efetivamente submetido, filtros e exportação vão
-para `data/consulta_bases.json`, na base e na execução correspondentes. O comando
+Contagens, data, base, texto efetivamente submetido, filtros e exportação vão para
+`data/consulta_bases.json`, na base e na execução correspondentes. A edição da base não entra
+no registro de cada execução: quando o relato exigir reprodução exata, ela se anota nas
+contagens da busca. O comando
 `busca registrar` confere o retorno declarado contra o arquivo, importa os registros para a
 coleção da execução no Zotero e grava o cache da exportação original em `[dados] execucoes`.
 `--retorno` e ao menos um `--filtro CHAVE=VALOR` são obrigatórios; `--texto` registra o texto

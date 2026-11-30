@@ -438,7 +438,7 @@ def campo_pendente(valor):
 def pendencias_sementes(d):
     """Juízo ainda não feito e dado ainda não obtido, por semente, sem reprovar.
 
-    Alinhamento a informar; alinhamento sem nenhuma faceta âncora (a regra está em aberto:
+    Alinhamento a informar; alinhamento sem nenhuma faceta âncora (a regra fica em branco:
     só se relata) — com o alinhamento vazio, só "alinhamento a informar", porque a falta de
     âncora é consequência dele; verificação pendente; palavras-chave ausentes no item; e os
     itens da cópia fora do arquivo de sementes. O resumo é relatado pelas fontes (`metadados.pendencias`).
@@ -452,7 +452,7 @@ def pendencias_sementes(d):
             abertos.append(f"alinhamento a informar ({G.C_ALINHAMENTO.chave})")
         elif not ancoras_ & set(alinhamento):
             abertos.append(f"sem faceta âncora ({', '.join(d['ancoras'])}) — "
-                           f"regra a decidir")
+                           f"regra em branco; só se relata")
         abertos += [rotulo for campo, rotulo in CAMPOS_PENDENTES
                     if campo_pendente(e.get(campo))]
         z = e.get("zotero")

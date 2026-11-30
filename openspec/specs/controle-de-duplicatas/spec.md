@@ -74,6 +74,20 @@ execução SHALL guardar a chave do item movido e a chave do item que permaneceu
 - **WHEN** o item duplicado também pertence a outra coleção
 - **THEN** só a pertença à coleção da execução é retirada; as demais são preservadas
 
+### Requirement: Mesclagem no Zotero
+Quando o mesmo item pertence a mais de uma coleção de execução — mesclagem feita no Zotero —
+, `busca deduplicar` SHALL recusar com REPROVADO, nomear o item e as coleções, e MUST NOT
+mover nem gravar. A coleção viva do Zotero não é o retrato de cada execução; as análises leem
+o cache da exportação.
+
+#### Scenario: Item mesclado
+- **WHEN** dois itens do corpus têm a mesma chave de item em coleções de execução diferentes
+- **THEN** o plano os marca como mesclados, o comando reprova e nada é movido ou gravado
+
+#### Scenario: Ensaio seco de item mesclado
+- **WHEN** `busca deduplicar` é executado sem `--gravar` e há item mesclado
+- **THEN** o relato nomeia o item e as coleções, e o comando reprova sem escrever
+
 ### Requirement: Contagem das duplicatas
 O registro de cada execução SHALL guardar `duplicatas_removidas`, o número de itens dela
 movidos. O relato SHALL calcular os registros únicos como a soma de `registros_lidos` menos a

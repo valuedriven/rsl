@@ -269,6 +269,10 @@ def proximo_passo(et, evid, conflito, pendencias, mets):
     por_id = {m["id"]: m for m in mets}
     if et == "M3/E2":
         ad = por_id.get("aderencia", {})
+        if ad.get("estado") == "defasado":
+            return {"sugestao": "reexecutar a busca",
+                    "texto": "A aderência está defasada: a execução registrada não traz o "
+                             "texto vigente da expressão. Reexecute a busca antes de medir."}
         if ad.get("estado") not in ("medido",):
             return {"sugestao": "aderencia medir",
                     "texto": "Refazer o teste de aderência: a métrica não está medida."}
@@ -287,8 +291,12 @@ def proximo_passo(et, evid, conflito, pendencias, mets):
             "texto": f"Etapa {et} ({E.nome(et)}): consultar o passo correspondente do guia."}
 
 
-def coletar(ctx):
-    """O estado inteiro, numa leitura; nenhuma escrita e nenhuma rede."""
+def coletar(ctx, ligada=True):
+    """O estado inteiro, numa leitura; nenhuma escrita e nenhuma rede.
+
+    `ligada=False` desliga a degradação graciosa e interrompe na primeira ausência: é o que
+    o autoteste usa para provar que o caso falha sem a regra.
+    """
     d, erro_protocolo = None, ""
     try:
         d = ctx.protocolo()
@@ -300,6 +308,13 @@ def coletar(ctx):
     et, evid, conflito = E.infere(itens_etapa)
     art = artefatos(ctx, d)
     execs = execucoes(ctx, d)
+    if not ligada:
+        faltando = [a["caminho"] for a in art if a["estado"] != "presente"]
+        faltando += [f"{e['base']}/{e['id']} (cache)"
+                     for e in execs.get("itens", []) if e.get("cache") != "presente"]
+        if faltando:
+            raise DadosInvalidos("degradação desligada; ausente: "
+                                 + ", ".join(faltando[:5]))
     mets = metricas(ctx)
     pend_art = pendencias_artefatos(ctx)
     pend_reg = pendencias_registradas(ctx)

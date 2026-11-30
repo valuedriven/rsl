@@ -174,6 +174,8 @@ def grupos():
         ("rubrica e grafo da avaliação", avaliacao.casos),
         ("índice e cobertura da avaliação", avaliacao.indice),
         ("cascata e impacto", avaliacao.cascata),
+        ("defasagem das métricas", avaliacao.defasagem),
+        ("contrato de --json", avaliacao.cli_json),
         ("panorama e degradação", avaliacao.panorama),
         ("catálogo de apoio", catalogo.casos),
         ("nomes antigos recusados", nomes_antigos.casos),

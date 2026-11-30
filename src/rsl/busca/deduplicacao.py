@@ -10,6 +10,10 @@ ordem do registro) permanece na coleção da execução; as demais são movidas 
 subcoleção `duplicatas` da coleção das buscas. Nada é apagado da biblioteca, e a contagem de
 removidas fica no registro da execução. Registro sem DOI e sem título não se agrupa, e título
 igual com DOI diferente é par duvidoso: os dois ficam, e o relato os nomeia.
+
+O mesmo item em mais de uma coleção de execução é mesclagem feita no Zotero: o plano não o
+move, o comando reprova e a coleção viva deixa de ser lida como retrato de execução. As
+análises leem o cache da exportação.
 """
 
 from dataclasses import dataclass, field
@@ -71,10 +75,12 @@ def _entradas(b, cliente, consultas):
 
 @dataclass
 class Plano:
-    """Grupos a mover [(mantido, movido, chave)], entradas sem chave e pares duvidosos."""
+    """Grupos a mover [(mantido, movido, chave)], entradas sem chave, pares duvidosos e
+    itens mesclados (o mesmo item em mais de uma coleção de execução)."""
     grupos: list = field(default_factory=list)
     vazios: list = field(default_factory=list)
     duvidosos: list = field(default_factory=list)
+    mesclados: list = field(default_factory=list)
 
 
 def _reg(e):
@@ -83,9 +89,17 @@ def _reg(e):
 
 def plano(entradas):
     """A primeira ocorrência de cada chave fica, as demais são duplicatas. Registro sem DOI e
-    sem título não se agrupa; título igual com DOI diferente é par duvidoso, não duplicata."""
-    p, vistos = Plano(), {}
+    sem título não se agrupa; título igual com DOI diferente é par duvidoso, não duplicata.
+    O mesmo item em mais de uma coleção de execução é mesclagem no Zotero e não entra no
+    plano: moveria o item que também é o mantido."""
+    p, vistos, por_item = Plano(), {}, {}
     for e in entradas:
+        item = e["campos"]["chave_item"]
+        anterior = por_item.get(item)
+        if anterior is not None and anterior["colecao"] != e["colecao"]:
+            p.mesclados.append((anterior, e))
+            continue
+        por_item[item] = e
         if chave_vazia(_reg(e)):
             p.vazios.append(e)
             continue
@@ -177,6 +191,11 @@ def _relato(p, registro, consultas, verbo):
         for a, d, titulo in p.duvidosos:
             print(f"  {titulo[:60]!r}: {_nome(a)} [{a['campos']['doi']}] e {_nome(d)} "
                   f"[{d['campos']['doi']}]")
+    if p.mesclados:
+        print(f"Itens em mais de uma coleção de execução (mesclagem no Zotero), fora do "
+              f"plano: {len(p.mesclados)}.")
+        for a, d in p.mesclados:
+            print(f"  {a['campos']['chave_item']}: {_nome(a)} e {_nome(d)}")
     lidos, removidas = contagem(registro, consultas)
     print(f"Registros lidos: {lidos}; duplicatas removidas: {removidas}; únicos: "
           f"{lidos - removidas} — o número que segue para a primeira filtragem.")
@@ -187,6 +206,12 @@ def deduplicar(b, gravar=False, cliente=None):
     consultas = corpus(b, registro)
     cliente = cliente or Z.cliente(b.ctx)
     p = plano(_entradas(b, cliente, consultas))
+    if p.mesclados:
+        _relato(p, registro, consultas, "moveria")
+        print("REPROVADO: o mesmo item está em mais de uma coleção de execução; a "
+              "mesclagem no Zotero impede distinguir o item mantido do movido, e nada "
+              "foi alterado. Desfaça a mesclagem ou adapte o Zotero antes de deduplicar.")
+        return Saida.REPROVADO
     if not gravar:
         _relato(p, registro, consultas, "moveria")
         if p.grupos:
