@@ -1,6 +1,6 @@
 ---
 name: revisar-projeto
-description: "Revisa o projeto de revisão sistemática por inteiro, sem passo próprio — percorre o estado do ciclo, executa as conferências transversais (`documentos conferir`, `dados conferir`, `projeto autoteste`) e as demais que o guia declara, confere o lastro das afirmações e a correspondência entre os componentes (questão, objetivos, facetas, quadro, strings, critérios, remissões), conduz a auditoria geral das strings e entrega os achados classificados com evidência e natureza do conserto. Use ao revisar o projeto inteiro, ao auditar as strings do protocolo, ao preparar uma rodada de emendas, ao auditar o estado antes de uma execução, ao verificar se dois componentes concordam e ao decidir como impedir que uma divergência volte."
+description: "Revisa o projeto de revisão sistemática por inteiro, sem passo próprio — começa pelo panorama (`projeto panorama`) e pelo dossiê (`projeto avaliar`), percorre o estado do ciclo, executa as conferências transversais (`documentos conferir`, `dados conferir`, `projeto autoteste`, `projeto cascata`) e as demais que o guia declara, responde os critérios manuais do dossiê, confere o lastro das afirmações e a correspondência entre os componentes (questão, objetivos, facetas, quadro, strings, critérios, remissões), conduz a auditoria geral das strings e entrega os achados classificados com evidência e natureza do conserto. Use ao revisar o projeto inteiro, ao auditar as strings do protocolo, ao preparar uma rodada de emendas, ao auditar o estado antes de uma execução, ao verificar se dois componentes concordam e ao decidir como impedir que uma divergência volte."
 ---
 
 # Revisar o projeto
@@ -18,7 +18,23 @@ afrouxando a verificação.
 
 ## 1. Estado
 
-Ler o `README.md` e `docs/procedimentos.md` e dizer em que módulo e etapa o projeto está. Levantar o que está em curso:
+Ler o `README.md` e `docs/procedimentos.md` e dizer em que módulo e etapa o projeto está.
+A primeira leitura é **um comando só**, que não grava e não acessa rede:
+
+```bash
+python3 -m rsl projeto panorama
+```
+
+Ele traz a etapa inferida com a evidência, os artefatos presentes e ausentes, as execuções,
+as métricas medidas e não medidas, as pendências dos artefatos e as registradas, e o próximo
+passo proposto. Depois, ler o dossiê de consistência pela rubrica:
+
+```bash
+python3 -m rsl projeto avaliar --detalhado
+```
+
+O panorama diz **estado**; o dossiê diz **consistência verificável**. Nenhum dos dois é nota
+de qualidade científica, e o dossiê não substitui este parecer. Levantar o que está em curso:
 
 - changes abertas, com as tarefas concluídas e as pendentes;
 - arquivos modificados sem commit;
@@ -28,11 +44,19 @@ Não inferir estado de memória: ler os artefatos — `data/pendencias.json`, `d
 a lista de changes e o estado do repositório. Pendência que descreve estado já mudado é
 achado, não contexto.
 
+**Critérios manuais do dossiê.** O dossiê lista perguntas ao revisor (questão e objetivos,
+validação do protocolo, decisão terminológica, pertinência dos resultados, relato PRISMA,
+emendas). Responder cada uma contra o artefato citado, marcando o estatuto epistêmico; elas
+não entram no índice e não se apresentam como verificadas por código.
+
 ## 2. Conferências automáticas
 
 Executar, **só em leitura**, as conferências e os autotestes que `docs/procedimentos.md`
 declara (seção Conferências transversais). A skill não fixa comandos: eles estão no guia e
-mudam com o projeto.
+mudam com o projeto. Para o estado das arestas e o impacto de uma emenda que se esteja
+julgando, usar `python3 -m rsl projeto cascata` e
+`python3 -m rsl projeto impacto <componente>`; o mesmo grafo de
+`docs/avaliacao.toml` alimenta a view `projeto panorama --mapa`.
 
 Relatar quantos casos rodaram, quantos **não** rodaram e por quê. Caso não executado não é
 caso aprovado: a ausência de um arquivo alimentado deixa a conferência correspondente sem

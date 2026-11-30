@@ -146,7 +146,7 @@ def consultas_do_corpus(b):
     return lidas
 
 
-def coleta(consultas):
+def coleta(consultas, saida=print):
     """Lê as exportações registradas e reconfere a contagem de cada uma."""
     tudo = []
     for c in consultas:
@@ -161,7 +161,7 @@ def coleta(consultas):
             r["base"] = c.get("base", "?")
             r["arquivo_origem"] = caminho.name
             r["consulta"] = c.get("id", "")
-        print(f"  {c.get('id')}: {len(regs)} registros")
+        saida(f"  {c.get('id')}: {len(regs)} registros")
         tudo += regs
     return tudo
 
@@ -185,7 +185,7 @@ def identificador_execucao(sigla, expressao, data_hora, registros):
     return hashlib.sha256(objeto.encode("utf-8")).hexdigest()[:TAMANHO_IDENTIFICADOR]
 
 
-def identifica(regs):
+def identifica(regs, saida=print):
     """Dá identificador a cada registro e marca a duplicata, sem apagar nada."""
     for i, r in enumerate(regs, 1):
         r["registro"] = f"R{i:05d}"
@@ -199,7 +199,7 @@ def identifica(regs):
             vistos[k] = r["registro"]
     dup = sum(1 for r in regs if r["duplicata_de"])
     if dup:
-        print(f"\nDeduplicação: {dup} registro(s) repetido(s) no mesmo DOI ou título, "
+        saida(f"\nDeduplicação: {dup} registro(s) repetido(s) no mesmo DOI ou título, "
               f"marcados em `duplicata_de`. Nenhum foi apagado.")
     return regs
 

@@ -268,6 +268,10 @@ def conferir(ctx):
     # A forma de cada base é parte da coerência do documento: procedimento de busca ilegível
     # ou fora do protocolo reprova só a sua base.
     resultado += problemas_bases(ctx, d)
+    # A rubrica e o grafo também são documento do projeto: fora da gramática sobe como
+    # PROTOCOLO_ILEGIVEL; semanticamente inválidos reprovam aqui, nomeando o elemento.
+    from .avaliacao.rubrica import problemas as problemas_rubrica   # noqa: PLC0415
+    resultado += [Problema(p) for p in problemas_rubrica(ctx, d)]
     return resultado
 
 

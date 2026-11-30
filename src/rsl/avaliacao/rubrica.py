@@ -1,0 +1,381 @@
+"""Rubrica e grafo do projeto: leitura, validação, índice e fecho de impacto.
+
+A rubrica não contém comando, caminho nem limiar: cada critério aponta para um id do
+registro de verificações. A validação semântica é separada da gramática — a gramática
+reprova com PROTOCOLO_ILEGIVEL; componente, verificação, peso, faixa, ciclo e aresta não
+imposta reprovam com REPROVADO.
+"""
+
+import tomllib
+from dataclasses import dataclass, field
+
+from .. import gramatica as G
+from ..config import RAIZ, relativo
+from ..erros import DadosInvalidos, ProtocoloInvalido
+from ..fonte import valida_esquema
+from . import etapa as E
+from . import registro as R
+
+
+@dataclass
+class Aresta:
+    de: str
+    para: str
+    tipo: str
+    verificacao: str
+    acao: str
+
+
+@dataclass
+class Criterio:
+    id: str
+    nome: str
+    componente: str
+    tipo: str
+    verificacao: str
+    peso: float
+    etapa: str | None = None
+
+
+@dataclass
+class Secao:
+    id: str
+    nome: str
+    peso: float
+    criterios: list = field(default_factory=list)
+
+
+@dataclass
+class Rubrica:
+    versao: str
+    faixas: dict
+    componentes: dict          # id -> dict do TOML
+    arestas: list
+    secoes: list
+    caminho: str = ""
+
+    def secao(self, ident):
+        return next((s for s in self.secoes if s.id == ident), None)
+
+    def componente(self, ident):
+        return self.componentes.get(ident)
+
+
+def _num(valor, padrao=0):
+    return float(valor) if isinstance(valor, (int, float)) and not isinstance(valor, bool) \
+        else padrao
+
+
+def le_dado(dado, caminho=""):
+    """O dado já parseado, validado pela gramática e convertido na rubrica."""
+    valida_esquema(dado, G.AVALIACAO, G.T_RAIZ_AVAL)
+    arestas = [Aresta(a["de"], a["para"], a["tipo"], a["verificacao"], a["acao"])
+               for a in dado.get("arestas", [])]
+    secoes = []
+    for s in dado.get("secoes", []):
+        crit = [Criterio(c["id"], c["nome"], c["componente"], c["tipo"], c["verificacao"],
+                         _num(c["peso"]), c.get("etapa"))
+                for c in s.get("criterios", [])]
+        secoes.append(Secao(s["id"], s["nome"], _num(s["peso"]), crit))
+    return Rubrica(dado["versao"], dict(dado["faixas"]),
+                   {c["id"]: c for c in dado.get("componentes", [])},
+                   arestas, secoes, caminho)
+
+
+def carrega_texto(texto, caminho=""):
+    if not (texto or "").strip():
+        raise DadosInvalidos("arquivo de avaliação ausente (`[documentos] avaliacao`): "
+                             "criar a rubrica antes de avaliar")
+    try:
+        dado = tomllib.loads(texto)
+    except tomllib.TOMLDecodeError as e:
+        raise ProtocoloInvalido(G.T_RAIZ_AVAL, f"não é TOML válido: {e}", G.AVALIACAO) from None
+    return le_dado(dado, caminho)
+
+
+def carrega(ctx):
+    caminho = ctx.config.caminho("documentos.avaliacao")
+    return carrega_texto(ctx.texto_avaliacao, relativo(caminho))
+
+
+# ----------------------------------------------------------------------- regras
+def regra_faixas(rubrica, ligada=True):
+    if not ligada:
+        return []
+    problemas = []
+    valores = list(rubrica.faixas.items())
+    if not valores:
+        return ["a rubrica não declara `[faixas]`"]
+    for nome, v in valores:
+        if not isinstance(v, (int, float)) or isinstance(v, bool):
+            problemas.append(f"faixa {nome!r}: mínimo não numérico ({v!r})")
+        elif not 0 <= v <= 1:
+            problemas.append(f"faixa {nome!r}: mínimo {v!r} fora do intervalo 0–1")
+    for (a, x), (b, y) in zip(valores, valores[1:]):
+        if isinstance(x, (int, float)) and isinstance(y, (int, float)) and not x > y:
+            problemas.append(f"faixas fora de ordem: {a!r} ({x}) não é maior que {b!r} ({y})")
+    return problemas
+
+
+def _protocolo_tem(d, ident):
+    """O componente numerado existe no protocolo; genérico é do vocabulário fixo."""
+    genericos = {"FCT", "CT", "STR", "EB", "QGR", "QER", "CE", "BD"}
+    if ident in genericos:
+        return True
+    if len(ident) < 3 or not ident[-1].isdigit():
+        return False
+    # Família é o prefixo alfabético; o número pode ter mais de um dígito.
+    familia = "".join(c for c in ident if c.isalpha())
+    if familia == "FCT":
+        return ident in {f["id"] for f in d["facetas"]}
+    if familia == "CT":
+        return ident in {f["ct"] for f in d["tabelas"]}
+    if familia == "STR":
+        return ident in {s["id"] for s in d["strings"].values()}
+    if familia == "EB":
+        return ident in d["expressoes"]
+    return False
+
+
+def regra_componentes(ctx, d, rubrica, ligada=True):
+    if not ligada:
+        return []
+    problemas = []
+    vistos = set()
+    for ident, c in rubrica.componentes.items():
+        if ident in vistos:
+            problemas.append(f"componente {ident!r} repetido")
+        vistos.add(ident)
+        fonte = c.get("fonte")
+        if fonte == "protocolo" and not _protocolo_tem(d, ident):
+            problemas.append(f"componente {ident!r}: não existe no protocolo")
+        if fonte == "codigo":
+            modulo = c.get("modulo")
+            if not modulo:
+                problemas.append(f"componente de código {ident!r} sem `modulo`")
+            elif not (RAIZ / "src" / modulo).exists():
+                problemas.append(f"componente de código {ident!r}: módulo {modulo!r} não "
+                                 f"existe em src/")
+        if fonte == "artefato" and not c.get("caminho"):
+            problemas.append(f"componente de artefato {ident!r} sem `caminho`")
+    return problemas
+
+
+def regra_criterios(ctx, d, rubrica, ligada=True):
+    if not ligada:
+        return []
+    problemas = []
+    secao_vistas, crit_vistos = set(), set()
+    for s in rubrica.secoes:
+        if s.id in secao_vistas:
+            problemas.append(f"seção {s.id!r} repetida")
+        secao_vistas.add(s.id)
+        if s.peso <= 0:
+            problemas.append(f"seção {s.id!r}: peso {s.peso!r} não é positivo")
+        if not s.criterios:
+            problemas.append(f"seção {s.id!r}: nenhum critério")
+        for c in s.criterios:
+            if c.id in crit_vistos:
+                problemas.append(f"critério {c.id!r} repetido")
+            crit_vistos.add(c.id)
+            if c.peso <= 0:
+                problemas.append(f"critério {c.id!r}: peso {c.peso!r} não é positivo")
+            if c.componente not in rubrica.componentes:
+                problemas.append(f"critério {c.id!r}: componente {c.componente!r} não "
+                                 f"existe no grafo")
+            v = R.resolve(c.verificacao)
+            if v is None:
+                problemas.append(f"critério {c.id!r}: verificação {c.verificacao!r} não "
+                                 f"existe no registro")
+            elif v.tipo != c.tipo:
+                problemas.append(f"critério {c.id!r}: verificação {c.verificacao!r} é "
+                                 f"{v.tipo!r}, e o critério declara {c.tipo!r}")
+            if c.etapa and c.etapa not in E.POR_ID:
+                problemas.append(f"critério {c.id!r}: etapa {c.etapa!r} desconhecida")
+    return problemas
+
+
+def regra_arestas(ctx, rubrica, ligada=True):
+    if not ligada:
+        return []
+    problemas = []
+    vistos = set()
+    for a in rubrica.arestas:
+        chave = (a.de, a.para)
+        if chave in vistos:
+            problemas.append(f"aresta {a.de} → {a.para} repetida")
+        vistos.add(chave)
+        for lado, ident in (("de", a.de), ("para", a.para)):
+            if ident not in rubrica.componentes:
+                problemas.append(f"aresta {a.de} → {a.para}: componente {ident!r} ({lado}) "
+                                 f"não existe no grafo")
+        if a.tipo == "construcao":
+            v = R.resolve(a.verificacao, "check")
+            if v is None:
+                problemas.append(f"aresta {a.de} → {a.para}: verificação "
+                                 f"{a.verificacao!r} não é uma conferência registrada")
+            elif not v.impoe(a.de, a.para):
+                problemas.append(f"aresta {a.de} → {a.para}: a verificação "
+                                 f"{a.verificacao!r} não impõe esta aresta")
+        elif a.tipo == "conferencia":
+            if R.resolve(a.verificacao, "medida") is None:
+                problemas.append(f"aresta {a.de} → {a.para}: verificação "
+                                 f"{a.verificacao!r} não é uma métrica registrada")
+        elif a.tipo == "manual":
+            if not (a.verificacao or "").strip():
+                problemas.append(f"aresta {a.de} → {a.para}: aresta manual sem a skill que "
+                                 f"a revisa")
+    return problemas
+
+
+def _ciclo(rubrica):
+    """Primeiro ciclo como lista de ids; None se o grafo é acíclico."""
+    grafo = {c: [] for c in rubrica.componentes}
+    for a in rubrica.arestas:
+        if a.de in grafo and a.para in grafo:
+            grafo[a.de].append(a.para)
+    estado, pilha = {}, []
+
+    def visita(n):
+        estado[n] = 1
+        pilha.append(n)
+        for m in grafo.get(n, []):
+            if estado.get(m) == 1:
+                return pilha[pilha.index(m):] + [m]
+            if m not in estado:
+                achado = visita(m)
+                if achado:
+                    return achado
+        pilha.pop()
+        estado[n] = 2
+        return None
+
+    for n in grafo:
+        if n not in estado:
+            achado = visita(n)
+            if achado:
+                return achado
+    return None
+
+
+def regra_ciclo(rubrica, ligada=True):
+    if not ligada:
+        return []
+    c = _ciclo(rubrica)
+    return [f"grafo com ciclo: {' → '.join(c)}"] if c else []
+
+
+def validar(ctx, rubrica, d=None, ligada=True):
+    """Problemas semânticos (REPROVADO). A gramática já foi conferida na leitura."""
+    d = d if d is not None else ctx.protocolo()
+    problemas = []
+    problemas += regra_faixas(rubrica, ligada)
+    problemas += regra_componentes(ctx, d, rubrica, ligada)
+    problemas += regra_arestas(ctx, rubrica, ligada)
+    problemas += regra_criterios(ctx, d, rubrica, ligada)
+    problemas += regra_ciclo(rubrica, ligada)
+    return problemas
+
+
+def problemas(ctx, d=None):
+    """Para `documentos conferir`: arquivo ausente não reprova aqui (a chave já é
+    conferida); fora da gramática sobe como PROTOCOLO_ILEGIVEL; semântica vira problema."""
+    try:
+        rubrica = carrega(ctx)
+    except DadosInvalidos:
+        return []
+    return validar(ctx, rubrica, d)
+
+
+# ------------------------------------------------------------------------- grafo
+def grafo(rubrica):
+    g = {c: [] for c in rubrica.componentes}
+    for a in rubrica.arestas:
+        if a.de in g:
+            g[a.de].append(a)
+    return g
+
+
+def ordem_topologica(rubrica):
+    """Componentes em ordem topológica; `Reprovado` se houver ciclo."""
+    from ..erros import Reprovado                                  # noqa: PLC0415
+    c = _ciclo(rubrica)
+    if c:
+        raise Reprovado(f"grafo com ciclo: {' → '.join(c)}")
+    grau = {x: 0 for x in rubrica.componentes}
+    for a in rubrica.arestas:
+        if a.de in grau and a.para in grau:
+            grau[a.para] = grau.get(a.para, 0) + 1
+    fila = sorted([x for x, v in grau.items() if v == 0])
+    saida = []
+    g = grafo(rubrica)
+    while fila:
+        n = fila.pop(0)
+        saida.append(n)
+        for a in g.get(n, []):
+            grau[a.para] -= 1
+            if grau[a.para] == 0:
+                fila.append(a.para)
+                fila.sort()
+    if len(saida) != len(grau):
+        raise Reprovado("grafo com ciclo: a ordem topológica não cobriu todos os componentes")
+    return saida
+
+
+def fecho(rubrica, componente):
+    """[(componente, aresta que o alcançou)] do fecho transitivo, em ordem topológica."""
+    if componente not in rubrica.componentes:
+        return None
+    ordem = ordem_topologica(rubrica)
+    g = grafo(rubrica)
+    alcancados = {componente: None}
+    fila = [componente]
+    while fila:
+        n = fila.pop(0)
+        for a in g.get(n, []):
+            if a.para not in alcancados:
+                alcancados[a.para] = a
+                fila.append(a.para)
+            else:
+                # Guarda a primeira aresta que alcançou; o conjunto já está no fecho.
+                pass
+    return [(n, alcancados[n]) for n in ordem if n in alcancados]
+
+
+# ------------------------------------------------------------------------- índice
+ATENDIDO, REPROVADO, SEM_DADO, NAO_APLICAVEL, MANUAL, MEDIDO = (
+    "atendido", "reprovado", "sem dado", "não aplicável", "manual", "medido")
+DETERMINADOS = frozenset((ATENDIDO, REPROVADO))
+
+
+def indice_secao(secao, estados):
+    """(índice, cobertura, peso determinado, peso total); índice None se nada determinado."""
+    total = sum(c.peso for c in secao.criterios)
+    denom = sum(c.peso for c in secao.criterios if estados.get(c.id) in DETERMINADOS)
+    num = sum(c.peso for c in secao.criterios if estados.get(c.id) == ATENDIDO)
+    cobertura = denom / total if total else 0.0
+    return (num / denom if denom else None), cobertura, denom, total
+
+
+def indice_global(rubrica, estados):
+    """(índice global, cobertura global, seções avaliadas)."""
+    avaliadas = []
+    for s in rubrica.secoes:
+        ind, _, denom, _ = indice_secao(s, estados)
+        if ind is not None:
+            avaliadas.append((s, ind, denom))
+    peso = sum(s.peso for s, _, _ in avaliadas)
+    indice = sum(s.peso * ind for s, ind, _ in avaliadas) / peso if peso else None
+    total = sum(c.peso for s in rubrica.secoes for c in s.criterios)
+    determinado = sum(c.peso for s in rubrica.secoes for c in s.criterios
+                      if estados.get(c.id) in DETERMINADOS)
+    return indice, (determinado / total if total else 0.0), [s for s, _, _ in avaliadas]
+
+
+def diagnostico(rubrica, indice):
+    if indice is None:
+        return "não avaliado"
+    for nome, minimo in rubrica.faixas.items():
+        if indice >= float(minimo):
+            return nome
+    return f"abaixo de {list(rubrica.faixas)[-1]}"

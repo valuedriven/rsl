@@ -12,6 +12,7 @@ import copy
 from .. import gramatica as G
 from ..coerencia import conferir
 from ..dados import problemas_sondagens_registradas
+from ..fonte import valida_esquema
 from ..markdown import blocos_de_tabela, celulas, linha_do_cabecalho, normaliza, secao
 from ..saida import Saida
 from .fontes import com_fonte, fonte_de, registro_com_sondagem
@@ -136,9 +137,9 @@ ESPECIFICOS = {
 
 
 # ------------------------------------------- arquivos de esquema fechado (TOML)
-_VAZIO = {"texto": "x", "lista de textos": ["x"], "inteiro": 1, "booleano": True,
-          "tabela de listas": {"x": ["x"]}, "inteiro ou texto": 1, "texto ou tabela": "x",
-          "tabela": {}, "lista de tabelas": []}
+_VAZIO = {"texto": "x", "lista de textos": ["x"], "inteiro": 1, "numero": 0.5,
+          "booleano": True, "tabela de listas": {"x": ["x"]}, "inteiro ou texto": 1,
+          "texto ou tabela": "x", "tabela": {}, "lista de tabelas": []}
 
 
 def _caminho(tabela):
@@ -202,9 +203,10 @@ def defeito_toml(e, dado):
         del conteiner[nome]
         return dado
     if isinstance(e, G.CampoFonte):
-        item = _primeiro(dado, e.tabela, cria=True)
         if e.tabela.chave == "":
-            item = dado
+            dado.pop(e.chave, None)
+            return dado
+        item = _primeiro(dado, e.tabela, cria=True)
         if item is None:
             return None
         item.pop(e.chave, None)
@@ -278,6 +280,26 @@ def _casos_toml(ctx, g, d, e):
                 f"antes {antes[:1]}, depois {depois[:1]}")
 
 
+def _casos_avaliacao(ctx, g, e):
+    """Elemento do arquivo de avaliação: o esquema é a única forma, e a mutação é no dado
+    TOML, não no protocolo nem no arquivo de sementes."""
+    import tomllib                                                   # noqa: PLC0415
+    texto = ctx.texto_avaliacao
+    if not texto.strip():
+        g.falha(f"mutação não aplicada: {e.rotulo} (arquivo de avaliação ausente)")
+        return
+    dado = tomllib.loads(texto)
+    mutante = defeito_toml(e, dado)
+    if mutante is None or mutante == dado:
+        g.falha(f"mutação não aplicada: {e.rotulo}")
+        return
+
+    def executa(m):
+        valida_esquema(m, G.AVALIACAO, G.T_RAIZ_AVAL)
+    g.espera(f"{e.rotulo} do arquivo de avaliação retirado ou deformado", mutante, dado,
+             executa, Saida.PROTOCOLO_ILEGIVEL, (e.rotulo,))
+
+
 def casos(ctx, g):
     d = ctx.protocolo()
     t = ctx.texto
@@ -285,6 +307,9 @@ def casos(ctx, g):
     for e in exigidos:
         if e.documento in (G.F, G.X, G.R):
             _casos_toml(ctx, g, d, e)
+            continue
+        if e.documento == G.AVALIACAO:
+            _casos_avaliacao(ctx, g, e)
             continue
         gerador = ESPECIFICOS.get(e) or GENERICOS.get(type(e))
         if gerador is None or (isinstance(e, G.Dominio) and e not in ESPECIFICOS):

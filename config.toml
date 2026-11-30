@@ -11,8 +11,9 @@
 # caminho, idiomas, facetas), bases (sigla, nome) e idiomas do quadro vêm só do protocolo;
 # o conjunto-semente vem só do arquivo de sementes (`[documentos] sementes`); a forma de
 # execução de cada base vem da fonte do procedimento de busca. A FORMA exigida do
-# protocolo, da fonte dos procedimentos de busca, do arquivo de sementes e do arquivo de
-# exceções de flexão (seções, colunas, rótulos, tabelas, campos) é a gramática do leitor,
+# protocolo, da fonte dos procedimentos de busca, do arquivo de sementes, do arquivo de
+# exceções de flexão e do arquivo de avaliação (seções, colunas, rótulos, tabelas, campos) é
+# a gramática do leitor,
 # exibida por `python3 -m rsl documentos gramatica`, e também não entra aqui. As chaves antigas
 # (`padroes.composicao`, `padroes.ancoras`, `padroes.executada`, `padroes.sonda`, `cores`,
 # `fichas`, `instrumentos`, `idiomas`, `[expressoes]`, `[documentos] flexoes`, que passou a
@@ -175,6 +176,11 @@ procedimento_fonte = "docs/procedimentos/{sigla}.toml"
 # ficam no Zotero ([zotero]) e chegam pela cópia ([dados] zotero), ligados pelo DOI. Esquema
 # em `python3 -m rsl documentos gramatica`.
 sementes = "docs/conjunto_semente.toml"
+# Rubrica e grafo do projeto (TOML: versão, faixas, componentes, arestas e seções com
+# critérios), editado pelo pesquisador. Nenhum subcomando o grava. Alimenta
+# `projeto avaliar`, `projeto impacto`, `projeto cascata` e a view `--mapa` do panorama.
+# Esquema em `python3 -m rsl documentos gramatica`.
+avaliacao = "docs/avaliacao.toml"
 
 [zotero]
 # Biblioteca e coleção do Zotero que guardam os dados das sementes (autoria, ano, título,

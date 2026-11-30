@@ -15,7 +15,8 @@ _NAO_LIDA = object()
 
 class Contexto:
     def __init__(self, cfg, texto=None, procedimentos=None, sementes=None, fontes=None,
-                 flexoes=None, decisoes=_NAO_LIDA, resultado=_NAO_LIDA, zotero=None):
+                 flexoes=None, decisoes=_NAO_LIDA, resultado=_NAO_LIDA, zotero=None,
+                 avaliacao=_NAO_LIDA):
         self.config = cfg
         self._texto = texto
         self._procedimentos = dict(procedimentos or {})
@@ -25,6 +26,7 @@ class Contexto:
         self._decisoes = decisoes
         self._resultado = resultado
         self._zotero = zotero
+        self._avaliacao = avaliacao
         self._protocolo = None
 
     @classmethod
@@ -99,6 +101,24 @@ class Contexto:
         return getattr(self, atributo)
 
     @property
+    def texto_avaliacao(self):
+        """Texto do arquivo de avaliação (`[documentos] avaliacao`); "" se não existe."""
+        if self._avaliacao is _NAO_LIDA:
+            arquivo = self.config.caminho("documentos.avaliacao")
+            try:
+                self._avaliacao = (arquivo.read_text(encoding="utf-8")
+                                   if arquivo.exists() else "")
+            except (OSError, UnicodeDecodeError) as e:
+                from .erros import DadosInvalidos                   # noqa: PLC0415
+                raise DadosInvalidos(f"{_config.relativo(arquivo)}: arquivo de avaliação "
+                                     f"ilegível ({e})") from None
+        return self._avaliacao
+
+    @property
+    def caminho_avaliacao(self):
+        return self.config.valor("documentos.avaliacao")
+
+    @property
     def texto_decisoes(self):
         """Texto do arquivo de decisões do ReT (`[dados] validacao`); None se não existe."""
         return self._texto_registro("dados.validacao", "_decisoes", "arquivo de decisões")
@@ -130,7 +150,8 @@ class Contexto:
         atual = {"cfg": self.config, "texto": self._texto, "procedimentos": self._procedimentos,
                  "sementes": self._sementes, "fontes": self._fontes,
                  "flexoes": self._flexoes, "decisoes": self._decisoes,
-                 "resultado": self._resultado, "zotero": self._zotero}
+                 "resultado": self._resultado, "zotero": self._zotero,
+                 "avaliacao": self._avaliacao}
         atual.update(mudou)
         return Contexto(**atual)
 
@@ -162,6 +183,10 @@ class Contexto:
     def com_zotero(self, doc):
         """Cópia com a cópia da coleção do Zotero em memória (dict já lido)."""
         return self._copia(zotero=doc)
+
+    def com_avaliacao(self, texto):
+        """Cópia com o arquivo de avaliação em memória; "" é arquivo ausente."""
+        return self._copia(avaliacao=texto)
 
     def com_config(self, cfg):
         return self._copia(cfg=cfg)

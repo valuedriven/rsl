@@ -35,7 +35,7 @@ ESQUEMA = {
                "perda"),
     "analise": ("pasta", "sensibilidade"),
     "documentos": ("plano", "informacoes_gerais", "guia", "procedimento", "procedimento_fonte",
-                   "sementes"),
+                   "sementes", "avaliacao"),
     "zotero": ("biblioteca", "colecao", "acesso", "library", "search_collection"),
 }
 # Chaves do esquema que podem faltar: a coleção das buscas só existe depois de o pesquisador

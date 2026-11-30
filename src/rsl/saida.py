@@ -19,9 +19,9 @@ QUANDO = {
     Saida.REPROVADO: "uma conferência ou condição de aceite reprovou o conteúdo",
     Saida.USO: "argumento ou subcomando inválido",
     Saida.CONFIGURACAO: "config.toml ausente, inválido ou incompleto, ou protocolo inexistente",
-    Saida.PROTOCOLO_ILEGIVEL: "protocolo, fonte de procedimento de busca ou arquivo de "
-                              "exceções fora da gramática que o "
-                              "leitor exige",
+    Saida.PROTOCOLO_ILEGIVEL: "protocolo, fonte de procedimento de busca, arquivo de "
+                              "sementes, de exceções de flexão, resultado de sondagem ou "
+                              "arquivo de avaliação fora da gramática que o leitor exige",
     Saida.DADOS: "arquivo alimentado, exportação ou arquivo de entrada ausente ou ilegível",
     Saida.PARCIAL: "autoteste sem falha, com casos não executados",
     Saida.FONTE_EXTERNA: "fonte externa com erro, bloqueio, captcha ou limite excedido",

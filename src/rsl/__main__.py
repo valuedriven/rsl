@@ -72,18 +72,54 @@ def _parser():
          "coerencia", "cmd_conferir")
     novo("documentos", "gramatica", "exibe o contrato de forma que o leitor exige do "
          "protocolo, da fonte dos procedimentos de busca, do arquivo de sementes, do arquivo "
-         "de exceções de flexão e do resultado de sondagem", "relatorio", "cmd_gramatica",
-         contexto=False)
+         "de exceções de flexão, do resultado de sondagem e do arquivo de avaliação",
+         "relatorio", "cmd_gramatica", contexto=False)
 
     grupo("dados", "arquivos alimentados pela execução")
     novo("dados", "conferir", "confere os arquivos alimentados contra o protocolo",
          "dados", "cmd_conferir_dados")
 
-    grupo("projeto", "autoteste das conferências e pendências dos artefatos")
+    grupo("projeto", "visão geral, avaliação, cascata, autoteste e pendências")
     novo("projeto", "autoteste", "injeta defeitos em cópias e exige que cada conferência "
          "os reprove com o código esperado", "autoteste", "cmd_autoteste")
     novo("projeto", "pendencias", "relata as pendências dos artefatos, sem escrever",
          "dados", "cmd_pendencias")
+    p = novo("projeto", "panorama", "imprime numa só execução o estado do projeto: etapa "
+             "inferida com a evidência, artefatos, execuções, métricas, pendências e próximo "
+             "passo; não grava arquivo e não acessa rede",
+             "avaliacao.comandos", "cmd_panorama")
+    visoes = p.add_mutually_exclusive_group()
+    visoes.add_argument("--mapa", action="store_true",
+                        help="mostra o encadeamento fonte → saída do grafo, com o estado de "
+                             "cada componente; sem a rubrica, o mapa mínimo não inventa "
+                             "arestas")
+    visoes.add_argument("--etapas", action="store_true",
+                        help="mostra os módulos e as etapas com a evidência de cada uma")
+    visoes.add_argument("--fluxo", action="store_true",
+                        help="mostra as contagens disponíveis do fluxo de identificação e "
+                             "triagem, marcando o que não é registrado neste repositório")
+    p.add_argument("--json", action="store_true",
+                   help="emite o estado completo em JSON")
+    p = novo("projeto", "avaliar", "imprime o dossiê de consistência pela rubrica, com "
+             "índice, cobertura, achados propostos e o que não foi medido; não grava arquivo",
+             "avaliacao.comandos", "cmd_avaliar")
+    p.add_argument("--detalhado", action="store_true",
+                   help="acrescenta critério, estado, evidência, métricas e impacto por seção")
+    p.add_argument("--json", action="store_true",
+                   help="emite o dossiê em JSON")
+    p.add_argument("--secao", metavar="ID",
+                   help="restringe a exibição a uma seção; o índice global não muda")
+    p = novo("projeto", "impacto", "imprime o fecho transitivo dos dependentes do componente, "
+             "em ordem topológica, com o tipo de cada aresta e a ação exigida",
+             "avaliacao.comandos", "cmd_impacto")
+    p.add_argument("componente", metavar="COMPONENTE",
+                   help="id do componente no grafo (ex.: CT3, STR3, ENG)")
+    p.add_argument("--json", action="store_true", help="emite o impacto em JSON")
+    p = novo("projeto", "cascata", "relata o estado corrente de cada aresta do grafo, "
+             "reusando as conferências existentes; aresta manual é declarada não detectável "
+             "e componente de código é provado pelo autoteste, não executado por padrão",
+             "avaliacao.comandos", "cmd_cascata")
+    p.add_argument("--json", action="store_true", help="emite a cascata em JSON")
 
     grupo("configuracao", "parâmetros em uso e a sua origem")
     novo("configuracao", "mostrar", "resume o que foi lido e os parâmetros em uso, com a "
@@ -281,11 +317,13 @@ def _mensagem(e, ctx):
     if isinstance(e, erros.ConfiguracaoInvalida):
         return f"Configuração inválida — {e}"
     if isinstance(e, erros.ProtocoloInvalido):
-        from .gramatica import SEMENTES                               # noqa: PLC0415
+        from . import gramatica as G                                  # noqa: PLC0415
         if ctx is None:
             onde = ""
-        elif e.documento == SEMENTES:
+        elif e.documento == G.SEMENTES:
             onde = f" ({ctx.caminho_sementes})"
+        elif e.documento == G.AVALIACAO:
+            onde = f" ({ctx.caminho_avaliacao})"
         else:
             onde = f" ({ctx.caminho_protocolo})"
         return f"Protocolo ilegível{onde} — {e}"

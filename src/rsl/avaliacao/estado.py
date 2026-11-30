@@ -1,0 +1,325 @@
+"""Estado do projeto para o panorama: artefatos, execuções, métricas e pendências.
+
+A coleta é somente leitura. Artefato ausente ou ilegível vira `ausente`/`ilegível`, com a
+consequência; só a configuração inválida e o protocolo ilegível interrompem. O comando não
+chama outro subcomando por subprocesso: importa as mesmas funções.
+"""
+
+import itertools
+import json
+import re
+
+from .. import config as _config
+from ..config import relativo
+from ..erros import ConfiguracaoInvalida, DadosInvalidos, ProtocoloInvalido
+from ..saida import Saida, mais_grave
+from . import etapa as E
+from . import registro as R
+from . import rubrica as RUB
+
+CONSEQUENCIA = {
+    "documentos": "documento ausente",
+    "dados": "arquivo alimentado ausente",
+    "analise": "juízo do pesquisador ausente",
+    "saidas": "saída regenerável ausente",
+}
+NAO_MEDE = (
+    "não mede validade científica, originalidade nem adequação da questão",
+    "não mede seleção nem extração: esses passos não têm artefato neste repositório e vão ao IO 2",
+    "não produz nota nem parecer: a consistência pela rubrica é de `projeto avaliar`",
+)
+
+
+def _marcas(d):
+    bases = [b["sigla"] for b in d["bases"]] if d else []
+    exprs = list(d["expressoes"]) if d else []
+    return {"sigla": bases or [""], "base": bases or [""], "expressao": exprs or [""]}
+
+
+def _expande(nome, marcas, minusculas=False):
+    chaves = re.findall(r"\{(\w+)\}", nome)
+    if not chaves:
+        return [nome]
+    listas = [marcas.get(k) or [""] for k in chaves]
+    saida = []
+    for valores in itertools.product(*listas):
+        if minusculas:
+            valores = tuple(str(v).lower() for v in valores)
+        saida.append(nome.format(**dict(zip(chaves, valores))))
+    return saida
+
+
+def _status(caminho):
+    try:
+        p = caminho
+        if not p.exists():
+            return "ausente"
+        return "presente"
+    except OSError as e:
+        return f"ilegível ({e})"
+
+
+def artefatos(ctx, d=None):
+    """A lista derivada das chaves de `[documentos]`, `[dados]`, `[analise]` e `[saidas]`.
+
+    Templates (`{sigla}`, `{base}`, `{expressao}`) são expandidos; chave nova aparece sem
+    lista fixa no código.
+    """
+    cfg = ctx.config
+    marcas = _marcas(d)
+    saida = []
+    for secao in ("documentos", "dados", "analise", "saidas"):
+        for chave in _config.ESQUEMA[secao]:
+            completo = f"{secao}.{chave}"
+            valor = cfg.valor(completo)
+            if secao == "dados" and chave == "reservados":
+                for nome in valor:
+                    p = cfg.caminho("dados.pasta") / nome
+                    saida.append({"secao": secao, "chave": completo, "rotulo": nome,
+                                  "caminho": relativo(p), "estado": _status(p),
+                                  "consequencia": CONSEQUENCIA[secao]})
+                continue
+            if not isinstance(valor, str):
+                saida.append({"secao": secao, "chave": completo, "rotulo": chave,
+                              "caminho": repr(valor), "estado": "não exibida",
+                              "consequencia": "valor não é caminho de arquivo"})
+                continue
+            minusculas = secao in ("analise", "saidas")
+            nomes = _expande(valor, marcas, minusculas=minusculas)
+            for nome in nomes:
+                if d is None and re.search(r"\{[^}]+\}", nome):
+                    saida.append({"secao": secao, "chave": completo, "rotulo": chave,
+                                  "caminho": nome, "estado": "não expandida",
+                                  "consequencia": "protocolo não lido; template não "
+                                                  "expandido"})
+                    continue
+                if secao in ("analise", "saidas") and chave != "pasta":
+                    nome = f"{cfg.valor(f'{secao}.pasta')}/{nome}"
+                p = _config.RAIZ / nome
+                saida.append({"secao": secao, "chave": completo, "rotulo": chave,
+                              "caminho": relativo(p), "estado": _status(p),
+                              "consequencia": CONSEQUENCIA[secao]})
+    return saida
+
+
+def _le_json(caminho):
+    try:
+        if not caminho.exists():
+            return None, "ausente"
+        return json.loads(caminho.read_text(encoding="utf-8")), None
+    except (OSError, ValueError) as e:
+        return None, f"ilegível ({e})"
+
+
+def execucoes(ctx, d=None):
+    cfg = ctx.config
+    caminho = cfg.caminho("dados.registro")
+    dado, erro = _le_json(caminho)
+    if erro:
+        return {"estado": erro, "caminho": relativo(caminho), "itens": [], "por_base": {}}
+    sigla_de = {b["id"]: b["sigla"] for b in (d or {}).get("bases", [])}
+    itens, por_base = [], {}
+    for bd, base in (dado.get("bases") or {}).items():
+        sigla = sigla_de.get(bd, (base or {}).get("base") or bd)
+        for e in ((base or {}).get("execucoes") or []):
+            if not isinstance(e, dict):
+                continue
+            ident = str(e.get("identificador") or "")
+            cache = cfg.caminho("dados.execucoes") / sigla / f"{ident}.ris"
+            item = {"base": sigla, "id": e.get("id"), "expressao": e.get("expressao"),
+                    "data_hora": e.get("data_hora") or e.get("data") or "",
+                    "retorno": e.get("retorno"), "registros_lidos": e.get("registros_lidos"),
+                    "duplicatas_removidas": e.get("duplicatas_removidas"),
+                    "cache": "presente" if cache.exists() else "ausente",
+                    "cache_caminho": relativo(cache)}
+            itens.append(item)
+            k = por_base.setdefault(sigla, {"execucoes": 0, "identificados": 0,
+                                            "duplicatas": 0, "unicos": 0})
+            k["execucoes"] += 1
+            k["identificados"] += int(e.get("retorno") or 0)
+            k["duplicatas"] += int(e.get("duplicatas_removidas") or 0)
+            k["unicos"] = max(0, k["identificados"] - k["duplicatas"])
+    return {"estado": "presente", "caminho": relativo(caminho), "itens": itens,
+            "por_base": por_base}
+
+
+def metricas(ctx):
+    saida = []
+    for ident, v in R.MEDIDAS.items():
+        item = {"id": ident, "descricao": v.descricao}
+        try:
+            m = v.executa(ctx)
+            item.update(m.como_dict())
+        except R.SemDado as e:
+            item.update({"estado": "não medido", "detalhe": str(e), "valor": None,
+                         "limiar": None, "origem": "", "data": "", "faixa": None})
+        except (DadosInvalidos, ConfiguracaoInvalida, ProtocoloInvalido, OSError,
+                ValueError, KeyError) as e:
+            item.update({"estado": "não medido", "detalhe": str(e), "valor": None,
+                         "limiar": None, "origem": "", "data": "", "faixa": None})
+        saida.append(item)
+    return saida
+
+
+def pendencias_registradas(ctx):
+    cfg = ctx.config
+    nomes = cfg.valor("dados.reservados")
+    nome = next((n for n in nomes if n.endswith("pendencias.json")), None)
+    if nome is None:
+        nome = next((n for n in nomes if n.endswith(".json")), None)
+    if nome is None:
+        return {"arquivo": "", "itens": [], "estado": "não configurado"}
+    caminho = cfg.caminho("dados.pasta") / nome
+    dado, erro = _le_json(caminho)
+    if erro:
+        return {"arquivo": relativo(caminho), "itens": [], "estado": erro}
+    itens = []
+    for p in (dado or {}).get("pendencias", []):
+        if not isinstance(p, dict):
+            continue
+        itens.append({"id": p.get("id"), "categoria": p.get("categoria"),
+                      "descricao": p.get("descricao"), "origem": p.get("origem"),
+                      "bloqueia": p.get("bloqueia")})
+    return {"arquivo": relativo(caminho), "itens": itens, "estado": "presente"}
+
+
+def pendencias_artefatos(ctx):
+    from ..dados import pendencias_artefatos as _p                    # noqa: PLC0415
+    try:
+        linhas, _ = _p(ctx)
+        return {"estado": "presente", "itens": linhas}
+    except (DadosInvalidos, ConfiguracaoInvalida, ProtocoloInvalido, OSError) as e:
+        return {"estado": "ilegível", "itens": [], "detalhe": str(e)}
+
+
+def _estado_componente(c, art, execs, mets):
+    fonte = c.get("fonte")
+    if fonte == "codigo":
+        return "prova no autoteste, não executada"
+    if c["id"] == "MET":
+        return "ok" if any(m.get("estado") in ("medido", "parcial") for m in mets) \
+            else "não medido"
+    if c["id"] == "EXEC":
+        return "ok" if execs.get("itens") else "ausente"
+    if c["id"] == "PROC":
+        procs = [a for a in art if a["chave"] == "documentos.procedimento"]
+        return "ok" if procs and all(a["estado"] == "presente" for a in procs) else "ausente"
+    if fonte == "artefato":
+        caminho = (c.get("caminho") or "")
+        achado = next((a for a in art if a["caminho"] == caminho), None)
+        return "ok" if achado and achado["estado"] == "presente" else "ausente"
+    return "ok"
+
+
+def mapa(ctx, d=None, art=None, execs=None, mets=None):
+    """O grafo do projeto, ou o mapa mínimo quando a rubrica não está configurada."""
+    art = art if art is not None else artefatos(ctx, d)
+    execs = execs if execs is not None else execucoes(ctx, d)
+    mets = mets if mets is not None else metricas(ctx)
+    try:
+        rubrica = RUB.carrega(ctx)
+        problemas = RUB.validar(ctx, rubrica, d)
+    except DadosInvalidos:
+        return {"configurado": False, "motivo": "rubrica não configurada",
+                "componentes": [], "arestas": [], "artefatos": art}
+    except ProtocoloInvalido as e:
+        return {"configurado": False, "motivo": f"rubrica ilegível: {e}",
+                "componentes": [], "arestas": [], "artefatos": art}
+    if problemas:
+        return {"configurado": False, "motivo": "rubrica reprovada: " + "; ".join(problemas),
+                "componentes": [], "arestas": [], "artefatos": art}
+    componentes = []
+    for ident, c in rubrica.componentes.items():
+        componentes.append({"id": ident, "nome": c["nome"], "fonte": c["fonte"],
+                            "estado": _estado_componente(c, art, execs, mets)})
+    arestas = [{"de": a.de, "para": a.para, "tipo": a.tipo, "verificacao": a.verificacao,
+                "acao": a.acao} for a in rubrica.arestas]
+    return {"configurado": True, "motivo": "", "componentes": componentes,
+            "arestas": arestas, "artefatos": art}
+
+
+def _checagens(ctx):
+    """As conferências transversais que o panorama executa, com o estado resumido."""
+    saida = []
+    for ident, v in R.CHECKS.items():
+        if v.executa is None:
+            saida.append({"id": ident, "estado": "prova no autoteste, não executada",
+                          "problemas": []})
+            continue
+        try:
+            problemas = v.executa(ctx)
+            saida.append({"id": ident, "estado": "ok" if not problemas else "reprovado",
+                          "problemas": list(problemas)[:20]})
+        except (DadosInvalidos, ConfiguracaoInvalida, ProtocoloInvalido, OSError) as e:
+            saida.append({"id": ident, "estado": "sem dado", "problemas": [str(e)]})
+    return saida
+
+
+def proximo_passo(et, evid, conflito, pendencias, mets):
+    if et == "indeterminada":
+        alternativas = sorted({x["etapa"] for x in evid if x.get("presente")},
+                              key=lambda x: E.ordem(x) or 0)
+        return {"sugestao": None, "alternativas": alternativas,
+                "texto": "Etapa indeterminada: o comando lista as alternativas e não escolhe."}
+    abertas = pendencias.get("itens") or []
+    if E.nao_representada(et):
+        return {"sugestao": "registrar no IO 2",
+                "texto": f"A etapa {et} ({E.nome(et)}) não é representada neste repositório; "
+                         f"registrar no IO 2 e remeter ao guia."}
+    por_id = {m["id"]: m for m in mets}
+    if et == "M3/E2":
+        ad = por_id.get("aderencia", {})
+        if ad.get("estado") not in ("medido",):
+            return {"sugestao": "aderencia medir",
+                    "texto": "Refazer o teste de aderência: a métrica não está medida."}
+        if ad.get("limiar") is not None and ad.get("valor") is not None \
+                and ad["valor"] < ad["limiar"]:
+            return {"sugestao": "aderencia medir",
+                    "texto": "Aderência abaixo do limiar: revisar a expressão e remedir."}
+        return {"sugestao": "seguir para M3/E3",
+                "texto": "A busca está medida; a seleção (M3/E3) não é representada neste "
+                         "repositório: registrar no IO 2."}
+    if abertas:
+        return {"sugestao": "revisar as pendências registradas",
+                "texto": "Há pendências registradas; a promoção e a decisão são do "
+                         "pesquisador."}
+    return {"sugestao": "consultar o guia",
+            "texto": f"Etapa {et} ({E.nome(et)}): consultar o passo correspondente do guia."}
+
+
+def coletar(ctx):
+    """O estado inteiro, numa leitura; nenhuma escrita e nenhuma rede."""
+    d, erro_protocolo = None, ""
+    try:
+        d = ctx.protocolo()
+    except ProtocoloInvalido:
+        raise
+    except (DadosInvalidos, ConfiguracaoInvalida, OSError) as e:
+        erro_protocolo = str(e)
+    itens_etapa = E.evidencia(ctx, d)
+    et, evid, conflito = E.infere(itens_etapa)
+    art = artefatos(ctx, d)
+    execs = execucoes(ctx, d)
+    mets = metricas(ctx)
+    pend_art = pendencias_artefatos(ctx)
+    pend_reg = pendencias_registradas(ctx)
+    checagens = _checagens(ctx) if d is not None else []
+    codigo = Saida.OK
+    for c in checagens:
+        if c["estado"] == "reprovado":
+            codigo = mais_grave(codigo, Saida.REPROVADO)
+    return {
+        "etapa": {"id": et, "nome": E.nome(et), "nao_representada": E.nao_representada(et),
+                  "evidencia": evid, "conflito": conflito},
+        "erro_protocolo": erro_protocolo,
+        "artefatos": art,
+        "execucoes": execs,
+        "metricas": mets,
+        "pendencias_artefatos": pend_art,
+        "pendencias_registradas": pend_reg,
+        "proximo_passo": proximo_passo(et, evid, conflito, pend_reg, mets),
+        "mapa": mapa(ctx, d, art=art, execs=execs, mets=mets),
+        "checagens": checagens,
+        "nao_mede": list(NAO_MEDE),
+        "codigo": int(codigo),
+    }

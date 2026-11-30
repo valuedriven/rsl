@@ -89,6 +89,27 @@ subcomandos de análise e de conferência não consultam o Zotero: leem esse cac
 ausente no disco sai com DADOS e se recompõe com `busca obter`, que reúne a coleção viva e os
 itens movidos para `duplicatas`.
 
+### Primeira leitura do estado
+
+Para saber onde o projeto está, o que existe, o que falta, o que está defasado e o que foi
+medido, a primeira leitura é **um comando só**, somente leitura, que não grava arquivo, não
+acessa rede e não exige outra conferência antes:
+
+```bash
+python3 -m rsl projeto panorama
+python3 -m rsl projeto panorama --mapa      # encadeamento fonte → saída, com o estado
+python3 -m rsl projeto panorama --etapas    # módulos e etapas com a evidência
+python3 -m rsl projeto panorama --fluxo     # identificados, duplicatas e únicos por base
+python3 -m rsl projeto avaliar              # dossiê de consistência pela rubrica
+python3 -m rsl projeto avaliar --detalhado --secao busca
+```
+
+Artefato ausente vira `ausente`/`não medido`, não erro fatal; só `config.toml` inválido e
+protocolo ilegível interrompem. O panorama mostra o **estado**; o dossiê mede a
+**consistência verificável** pela rubrica e não é nota de qualidade científica. O grafo e a
+rubrica são dados do projeto, em `docs/avaliacao.toml` (`[documentos] avaliacao`), editados
+pelo pesquisador; nenhum subcomando grava esse arquivo.
+
 ### Códigos de saída
 
 Todo subcomando termina com um destes códigos, e toda saída diferente de OK termina com uma
@@ -100,7 +121,7 @@ linha que nomeia o código:
 | 1 | REPROVADO | uma conferência ou condição de aceite reprovou o conteúdo |
 | 2 | USO | argumento ou subcomando inválido |
 | 3 | CONFIGURACAO | `config.toml` ausente, inválido ou incompleto, ou protocolo inexistente |
-| 4 | PROTOCOLO_ILEGIVEL | protocolo ou procedimento de busca fora da gramática que o leitor exige |
+| 4 | PROTOCOLO_ILEGIVEL | protocolo, fonte de procedimento de busca, arquivo de sementes, de exceções de flexão, resultado de sondagem ou arquivo de avaliação fora da gramática que o leitor exige |
 | 5 | DADOS | arquivo alimentado, exportação ou arquivo de entrada ausente ou ilegível |
 | 6 | PARCIAL | autoteste sem falha, com casos não executados |
 | 7 | FONTE_EXTERNA | fonte externa com erro, bloqueio, captcha ou limite excedido |
@@ -113,8 +134,8 @@ DADOS, FONTE_EXTERNA, REPROVADO, PARCIAL.
 Cada caminho aparece uma vez. Caminho marcado *sob demanda* é criado quando o primeiro
 arquivo chega. Os caminhos de `data/` vêm de `[dados]`; os de `analise/`, de `[analise]`; os
 de `tmp/`, de `[dados] temporarios`, dos caches de `[dados]` e de `[saidas]`; o protocolo, da
-chave `protocolo`; e o plano, as informações gerais, o guia de procedimentos, as sementes e os
-procedimentos de busca, de `[documentos]`, todos do `config.toml`. `documentos conferir`
+chave `protocolo`; e o plano, as informações gerais, o guia de procedimentos, as sementes, a
+rubrica e os procedimentos de busca, de `[documentos]`, todos do `config.toml`. `documentos conferir`
 reprova a chave de `[documentos]` que aponta arquivo ausente. Os documentos
 citam esses arquivos pela chave, não pelo caminho.
 
@@ -127,6 +148,7 @@ citam esses arquivos pela chave, não pelo caminho.
 | `docs/procedimentos/<sigla>.toml` (`[documentos] procedimento_fonte`) | fonte do procedimento de busca de cada base, num só arquivo: sintaxe e roteiro de sondagens, critérios, declaração de cobertura com `plural`, `teto` e as classes de derivação, as capacidades do adaptador em `[adaptador]`, composição, execução, regras de montagem, sementes, ressalvas e, em `[prosa]`, o texto em markdown de nome fixo (`como_executar`, obrigatório, e os opcionais); esquema em `documentos gramatica` | pesquisador e agente, a pedido; base nova começa por `procedimentos iniciar` |
 | `docs/procedimentos_busca_<sigla>.md` (`[documentos] procedimento`) | procedimento de busca de cada base, inteiro: sintaxe e roteiro de sondagens, critérios, strings, expressões, execução, conjunto-semente e ressalvas; saída de geração, não se edita à mão | `procedimentos gerar --gravar`, a partir da fonte, do protocolo, do arquivo de sementes e do de exceções |
 | `docs/procedimentos.md` (`[documentos] guia`) | guia de procedimentos: módulos, etapas e passos, com fonte, script, skill e apoio; fonte do catálogo de apoio, que fica no bloco gerado no fim do arquivo | pesquisador e agente, a pedido; o bloco gerado, `catalogo gerar --gravar` |
+| `docs/avaliacao.toml` (`[documentos] avaliacao`) | rubrica e grafo do projeto: versão, faixas, componentes (protocolo, código e artefato), arestas (`construcao`, `conferencia`, `manual`) e seções com critérios e pesos; esquema em `documentos gramatica` | pesquisador; nenhum subcomando grava |
 | `config.toml` | configuração dos scripts | pesquisador; nenhum subcomando grava |
 | `src/rsl/` | pacote de execução | — |
 | `openspec/specs/` | requisitos dos scripts | — |
@@ -215,6 +237,13 @@ três registros os transcreve.
   flexão, do arquivo de exceções; o conjunto-semente, do arquivo de sementes; o resto, do
   `config.toml`. Não há cópia intermediária nem valor de parâmetro no
   código.
+- O **grafo** de `docs/avaliacao.toml` (`[documentos] avaliacao`) é o modelo legível por
+  máquina do que cada componente arrasta; esta prosa continua normativa. Antes de registrar
+  uma emenda que altere componente do grafo, `projeto impacto COMPONENTE` lista os
+  dependentes e a ação exigida (regenerar, remedir, revisar), e a entrada do histórico cita
+  os componentes e as ações, sem transcrever contagem. O risco de divergência entre a prosa
+  e o grafo permanece, e fica declarado: a conferência cobre as arestas de construção, não
+  a prosa.
 - O **protocolo** — `docs/informacoes_gerais.md` e
   `docs/protocolo_busca.md` — prevalece sobre qualquer formulação feita em
   outro documento; o plano remete a ele.

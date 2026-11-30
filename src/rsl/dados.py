@@ -468,8 +468,12 @@ def pendencias_sementes(d):
     return linhas
 
 
-def cmd_pendencias(ctx, a=None):
-    """Relata o que está aberto, sem escrever arquivo algum."""
+def pendencias_artefatos(ctx):
+    """As pendências dos artefatos, derivadas do protocolo e dos registros, sem escrever.
+
+    Devolve `(linhas, d)`. É a mesma leitura de `projeto pendencias`; o panorama a reusa
+    para não manter uma segunda descrição das pendências.
+    """
     from .termos import registro as R                              # noqa: PLC0415
     from .termos.planejamento import STATUS_MANUAL                  # noqa: PLC0415
     d = ctx.protocolo()
@@ -482,9 +486,6 @@ def cmd_pendencias(ctx, a=None):
         linhas.append(f"[ausente] {relativo(registro_)} — registre a primeira execução com  "
                       f"{CMD_REGISTRAR}")
 
-    z = d["zotero"]
-    print(f"Cópia da coleção do Zotero: {z['arquivo']}, versão {z['versao']}, lida em "
-          f"{z['lida_em']}.")
     linhas += pendencias_sementes(d)
     from .metadados import pendencias as pendencias_metadados       # noqa: PLC0415
     linhas += pendencias_metadados(ctx, d)
@@ -562,7 +563,16 @@ def cmd_pendencias(ctx, a=None):
                 f"[{b['base']['nome']}] {len(pendentes)} termo(s) declarado(s) como lacuna, "
                 f"com decisão pendente: " +
                 ", ".join(f"{e['termo']} ({e['faceta']})" for e in pendentes[:6]))
-    pasta = relativo(registro_.parent)
+    return linhas, d
+
+
+def cmd_pendencias(ctx, a=None):
+    """Relata o que está aberto, sem escrever arquivo algum."""
+    linhas, d = pendencias_artefatos(ctx)
+    z = d["zotero"]
+    print(f"Cópia da coleção do Zotero: {z['arquivo']}, versão {z['versao']}, lida em "
+          f"{z['lida_em']}.")
+    pasta = relativo(ctx.config.caminho("dados.registro").parent)
     if not linhas:
         print(f"Nenhuma pendência detectada nos artefatos de {pasta}/.")
     else:

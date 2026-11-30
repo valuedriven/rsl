@@ -1,0 +1,124 @@
+"""Inferência da etapa corrente a partir da evidência presente.
+
+A etapa é inferida do artefato mais avançado, nunca de um checklist. A inferência é impressa
+com a evidência e não substitui a decisão do pesquisador. Evidência que salta uma etapa
+intermediária da cadeia da busca sai como `indeterminada`, com as evidências conflitantes.
+"""
+
+from ..config import RAIZ, relativo
+
+# Etapas do guia que a inferência conhece. A ordem é a do plano (RS Banyan).
+ETAPAS = (
+    {"id": "M1", "nome": "Planejamento", "ordem": 1},
+    {"id": "M2", "nome": "Questão de revisão", "ordem": 2},
+    {"id": "M3/E1", "nome": "Elaboração das estratégias de pesquisa", "ordem": 3},
+    {"id": "M3/E2", "nome": "Localização dos estudos", "ordem": 4},
+    {"id": "M3/E3", "nome": "Seleção dos estudos", "ordem": 5},
+    {"id": "M3/E4", "nome": "Extração de dados", "ordem": 6},
+    {"id": "M4/E1", "nome": "Interpretação do conhecimento", "ordem": 7},
+    {"id": "M4/E2", "nome": "Registro e validação do conteúdo", "ordem": 8},
+    {"id": "M4/E3", "nome": "Preparação textual e divulgação", "ordem": 9},
+)
+POR_ID = {e["id"]: e for e in ETAPAS}
+# Etapas que este repositório não representa por artefato próprio (seleção e extração).
+NAO_REPRESENTADAS = frozenset(("M3/E3", "M3/E4", "M4/E1", "M4/E2", "M4/E3"))
+# Prerrequisito imediato da cadeia de evidências: um artefato de extração sem o de seleção
+# é evidência conflitante, não etapa alcançada.
+PREREQUISITO = {
+    "M3/E1": None,
+    "M3/E2": "M3/E1",
+    "M3/E3": "M3/E2",
+    "M3/E4": "M3/E3",
+    "M4/E1": "M3/E4",
+    "M4/E2": "M4/E1",
+    "M4/E3": "M4/E2",
+}
+
+
+def ordem(etapa):
+    return POR_ID[etapa]["ordem"] if etapa in POR_ID else None
+
+
+def evidencia(ctx, d=None):
+    """As evidências de etapa que o repositório permite ler, sem inventar seleção.
+
+    Cada item é `{etapa, artefato, presente, caminho}`. `d` não é usado hoje; fica na
+    assinatura porque a função única serve ao dossiê e ao panorama, e ambos já têm o
+    protocolo lido quando ele existe.
+    """
+    cfg = ctx.config
+    itens = []
+
+    def acrescenta(etapa, chave, caminho):
+        itens.append({"etapa": etapa, "artefato": chave,
+                      "presente": bool(caminho and caminho.exists()),
+                      "caminho": relativo(caminho) if caminho else ""})
+
+    acrescenta("M1", "documentos.plano", cfg.caminho("documentos.plano"))
+    acrescenta("M1", "documentos.informacoes_gerais",
+               cfg.caminho("documentos.informacoes_gerais"))
+    acrescenta("M3/E1", "documentos.avaliacao", cfg.caminho("documentos.avaliacao"))
+    # O protocolo é o artefato que sustenta a elaboração das estratégias; as sementes e os
+    # procedimentos pertencem à mesma etapa.
+    acrescenta("M3/E1", cfg.valor("protocolo"), cfg.protocolo())
+    for chave in ("documentos.sementes", "documentos.guia"):
+        acrescenta("M3/E1", chave, cfg.caminho(chave))
+    for base in (d or {}).get("bases", []):
+        for chave in ("documentos.procedimento", "documentos.procedimento_fonte"):
+            valor = cfg.valor(chave).replace("{sigla}", base["sigla"])
+            acrescenta("M3/E1", chave, RAIZ / valor)
+
+    registro = cfg.caminho("dados.registro")
+    execucoes = 0
+    if registro.exists():
+        import json                                                  # noqa: PLC0415
+        try:
+            dado = json.loads(registro.read_text(encoding="utf-8"))
+            for base in (dado.get("bases") or {}).values():
+                execucoes += len((base or {}).get("execucoes") or [])
+        except (OSError, ValueError):
+            execucoes = 0
+    itens.append({"etapa": "M3/E2", "artefato": "dados.registro",
+                  "presente": execucoes > 0, "caminho": relativo(registro),
+                  "execucoes": execucoes})
+    for base in (d or {}).get("bases", []):
+        p = cfg.analise("sensibilidade", base=base["sigla"])
+        itens.append({"etapa": "M3/E2", "artefato": "analise.sensibilidade",
+                      "presente": p.exists(), "caminho": relativo(p)})
+    return itens
+
+
+def infere(itens):
+    """(etapa, evidência, conflito) a partir das evidências presentes.
+
+    Sem evidência de M3 em diante, a etapa é a mais avançada das evidências presentes. Uma
+    etapa cujo prerrequisito não tem evidência sai como `indeterminada`, com as evidências
+    conflitantes listadas.
+    """
+    presentes = [x for x in itens if x.get("presente") and ordem(x["etapa"]) is not None]
+    if not presentes:
+        return ("indeterminada", [], [x for x in itens if x.get("presente")])
+    # Só a cadeia da busca (M3) tem prerrequisito de artefato; M1 e M2 são documentos.
+    cadeia = [x for x in presentes if x["etapa"].startswith("M3") or
+              x["etapa"].startswith("M4")]
+    if cadeia:
+        conflito = []
+        achadas = {x["etapa"] for x in cadeia}
+        for x in sorted(cadeia, key=lambda y: ordem(y["etapa"])):
+            pre = PREREQUISITO.get(x["etapa"])
+            if pre and pre not in achadas:
+                conflito.append(x)
+        if conflito:
+            return ("indeterminada", [x for x in cadeia], conflito)
+        maxima = max(cadeia, key=lambda x: ordem(x["etapa"]))["etapa"]
+        return (maxima, [x for x in presentes if x["etapa"] == maxima], [])
+    maximo = max(presentes, key=lambda x: ordem(x["etapa"]))
+    return (maximo["etapa"], [maximo], [])
+
+
+def nome(etapa):
+    return POR_ID.get(etapa, {}).get("nome", etapa)
+
+
+def nao_representada(etapa):
+    return etapa in NAO_REPRESENTADAS

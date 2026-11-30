@@ -50,8 +50,9 @@ def relatorio(ctx, d):
     L = [f"  protocolo: {ctx.caminho_protocolo}  (chave `protocolo` do {cfg.nome})"]
     L.append("  documentos: " + "; ".join(
         f"{rotulo} {cfg.valor(f'documentos.{k}')}" for k, rotulo in
-        (("plano", "plano"), ("informacoes_gerais", "informações gerais"), ("guia", "guia")))
-        + f"  [{cfg.nome}: [documentos] plano, informacoes_gerais, guia]")
+        (("plano", "plano"), ("informacoes_gerais", "informações gerais"),
+         ("guia", "guia"), ("avaliacao", "avaliação")))
+        + f"  [{cfg.nome}: [documentos] plano, informacoes_gerais, guia, avaliacao]")
     L.append(f"  exceções de flexão: {cfg.valor('dados.flexoes')}  [{cfg.nome}: "
              f"[dados] flexoes]")
     L.append(f"  questão: 1 geral, {len(d['questoes']['questoes_especificas'])} específicas")

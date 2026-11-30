@@ -1,6 +1,7 @@
 """Gramática do protocolo, da fonte do procedimento de busca de cada base, do arquivo de
-sementes, do arquivo de exceções de flexão e do resultado de sondagem: a única fonte dos
-literais de forma. Declara também o esqueleto e o texto fixo do procedimento gerado.
+sementes, do arquivo de exceções de flexão, do resultado de sondagem e do arquivo de
+avaliação: a única fonte dos literais de forma. Declara também o esqueleto e o texto fixo do
+procedimento gerado.
 
 Cada elemento declara o que o leitor exige de um documento — seção, tabela, coluna, rótulo
 de linha, marcador, forma de identificador, frase-padrão de onde se lê um parâmetro, domínio
@@ -26,7 +27,8 @@ FONTE = "fonte do procedimento de busca"
 SEMENTES = "arquivo de sementes"
 FLEXOES = "arquivo de exceções de flexão"
 SONDAGEM = "resultado de sondagem no arquivo de sondagens"
-DOCUMENTOS = (PROTOCOLO, FONTE, SEMENTES, FLEXOES, SONDAGEM)
+AVALIACAO = "arquivo de avaliação"
+DOCUMENTOS = (PROTOCOLO, FONTE, SEMENTES, FLEXOES, SONDAGEM, AVALIACAO)
 # O procedimento de busca de cada base é saída de geração: não tem grupo no contrato.
 PROCEDIMENTO = "procedimento de busca"
 # O guia de procedimentos é lido pelo catálogo (`catalogo.py`), e a sua forma é o contrato
@@ -600,7 +602,7 @@ class CampoFonte(Elemento):
     """Campo de uma tabela de esquema fechado: tipo, exigência e, quando há, domínio."""
 
     tipo = "campo"
-    TIPOS = ("texto", "lista de textos", "inteiro", "booleano", "tabela de listas",
+    TIPOS = ("texto", "lista de textos", "inteiro", "numero", "booleano", "tabela de listas",
              "inteiro ou texto", "texto ou tabela", "tabela", "lista de tabelas")
 
     def __init__(self, tabela, chave, tipo_valor, exigencia=EXIGIDO, dominio=None,
@@ -639,6 +641,8 @@ class CampoFonte(Elemento):
             return lista(valor)
         if t == "inteiro":
             return inteiro(valor)
+        if t == "numero":
+            return (isinstance(valor, (int, float)) and not isinstance(valor, bool))
         if t == "booleano":
             return isinstance(valor, bool)
         if t == "tabela de listas":
@@ -1180,6 +1184,79 @@ T_RES_SONDAGEM.retirados["evidencia"] = (
     "exportação, se houver, vai em `exportacao`")
 CampoFonte(T_RES_SONDAGEM, "observacao", "texto",
            descricao="gravada por `sondagens registrar`, vazia quando não há observação")
+
+
+# ================================================================ arquivo de avaliação
+# A rubrica e o grafo do projeto, localizados por `[documentos] avaliacao`. O arquivo é
+# editado pelo pesquisador; nenhum subcomando o grava. A validação semântica (componente
+# existente, verificação registrada, aresta imposta, grafo acíclico) é de `avaliacao.rubrica`;
+# a gramática descreve só a forma.
+V = AVALIACAO
+T_RAIZ_AVAL = TabelaFonte("avaliacao", V, "",
+                          descricao="TOML inválido ou chave fora do esquema reprova o "
+                                    "arquivo")
+CampoFonte(T_RAIZ_AVAL, "versao", "texto",
+           descricao="versão da rubrica; estampada no dossiê")
+
+T_FAIXAS = TabelaFonte("avaliacao.faixas", V, "faixas",
+                       descricao="faixas do índice, em ordem decrescente de mínimo")
+CampoFonte(T_FAIXAS, "excelente", "numero", descricao="mínimo do índice para a faixa")
+CampoFonte(T_FAIXAS, "bom", "numero", descricao="mínimo do índice para a faixa")
+CampoFonte(T_FAIXAS, "parcial", "numero", descricao="mínimo do índice para a faixa")
+CampoFonte(T_FAIXAS, "insuficiente", "numero", descricao="mínimo do índice para a faixa")
+
+T_COMPONENTES = TabelaFonte("avaliacao.componentes", V, "componentes", multipla=True,
+                            descricao="um componente por item; id repetido reprova")
+CampoFonte(T_COMPONENTES, "id", "texto", descricao="FCTn, CTn, STRn, EBn ou id de código "
+                                                   "ou artefato")
+CampoFonte(T_COMPONENTES, "nome", "texto")
+D_FONTE_COMPONENTE = CampoFonte(
+    T_COMPONENTES, "fonte", "texto", dominio=("protocolo", "codigo", "artefato"),
+    descricao="protocolo: existe no protocolo; codigo: exige `modulo` existente; artefato: "
+              "exige `caminho`")
+CampoFonte(T_COMPONENTES, "ancora", "texto", OPCIONAL,
+           descricao="âncora no documento de origem, quando houver")
+CampoFonte(T_COMPONENTES, "modulo", "texto", OPCIONAL,
+           descricao="módulo do código, relativo a `src/`; exigido com `fonte = \"codigo\"`")
+CampoFonte(T_COMPONENTES, "caminho", "texto", OPCIONAL,
+           descricao="caminho do artefato; exigido com `fonte = \"artefato\"`")
+
+T_ARESTAS = TabelaFonte("avaliacao.arestas", V, "arestas", multipla=True,
+                        descricao="uma aresta por item; de/para citam componente declarado")
+CampoFonte(T_ARESTAS, "de", "texto")
+CampoFonte(T_ARESTAS, "para", "texto")
+D_TIPO_ARESTA = CampoFonte(T_ARESTAS, "tipo", "texto",
+                           dominio=("construcao", "conferencia", "manual"),
+                           descricao="construcao: a saída é gerada da fonte e a verificação "
+                                     "reprova a defasagem; conferencia: mede contra limiar; "
+                                     "manual: não detectável automaticamente")
+CampoFonte(T_ARESTAS, "verificacao", "texto",
+           descricao="id do registro de verificações (construção e conferência) ou skill "
+                     "que revisa a aresta manual")
+D_ACAO_ARESTA = CampoFonte(T_ARESTAS, "acao", "texto",
+                           dominio=("regenerar", "remedir", "revisar"))
+
+T_SECOES = TabelaFonte("avaliacao.secoes", V, "secoes", multipla=True,
+                       descricao="uma seção por item, na ordem da rubrica")
+CampoFonte(T_SECOES, "id", "texto", descricao="id estável, usado por --secao")
+CampoFonte(T_SECOES, "nome", "texto")
+CampoFonte(T_SECOES, "peso", "numero", descricao="peso positivo; zero ou negativo reprova")
+T_CRITERIOS_AVAL = TabelaFonte("avaliacao.secoes.criterios", V, "secoes.criterios",
+                               multipla=True, pai=T_SECOES,
+                               descricao="ao menos um critério por seção")
+CampoFonte(T_CRITERIOS_AVAL, "id", "texto", descricao="id único no arquivo")
+CampoFonte(T_CRITERIOS_AVAL, "nome", "texto")
+CampoFonte(T_CRITERIOS_AVAL, "componente", "texto",
+           descricao="componente declarado em [[componentes]]")
+D_TIPO_CRITERIO = CampoFonte(T_CRITERIOS_AVAL, "tipo", "texto",
+                             dominio=("check", "medida", "manual"),
+                             descricao="check: verificação automática; medida: métrica; "
+                                       "manual: pergunta ao revisor")
+CampoFonte(T_CRITERIOS_AVAL, "verificacao", "texto",
+           descricao="id do registro de verificações ou da métrica; manual cita a skill")
+CampoFonte(T_CRITERIOS_AVAL, "peso", "numero", descricao="peso positivo")
+CampoFonte(T_CRITERIOS_AVAL, "etapa", "texto", OPCIONAL,
+           descricao="etapa a partir da qual o critério se aplica; antes dela, não aplicável")
 
 
 def exigidos(documento=None):

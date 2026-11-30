@@ -13,17 +13,17 @@ from .derivacao import carrega_facetas, facetas_atingidas
 from .leitores import le_arquivo
 from ..dados import CMD_REGISTRAR
 from .registro import (carrega_consultas, chave_dedup, coleta, consultas_do_corpus,
-                       identifica)
+                       identifica, selecao_do_corpus)
 from .sensibilidade import registros_da_expressao
 
 
-def fidelidade(b, base, expr, caminho=None):
-    """Compara, numa base, a execução direta de uma expressão de conferência com o conjunto
-    derivado das exportações da executada DAQUELA base. A base é argumento obrigatório: o
-    corpus de outra base não entra no derivado, porque a execução direta só pode conter
-    registros da sua própria base, e os da outra contariam como divergência.
+def mede_divergencia(b, base, expr, caminho=None, saida=print):
+    """Mede a divergência simétrica de uma expressão de conferência numa base, sem imprimir
+    nem gravar. É a mesma conta de `fidelidade`, exposta para o dossiê e o panorama não
+    reimplementarem a comparação.
 
-    Sem ARQUIVO, a execução direta são as exportações registradas da expressão na base."""
+    Sem ARQUIVO, a execução direta são as exportações registradas da expressão na base.
+    """
     ident = b.exige_expressao(expr)
     bd, sigla = b.exige_bd(base)
     if ident == b.sonda:
@@ -34,14 +34,19 @@ def fidelidade(b, base, expr, caminho=None):
         raise Uso(f"{b.executada} é a executada: o conjunto derivado é ela mesma. Confira "
                   f"uma expressão derivável.")
 
+    data = ""
+    _, validas = carrega_consultas(b)
     if caminho is None:
-        _, validas = carrega_consultas(b)
         regs = registros_da_expressao(sigla, ident, validas)
         if not regs:
             raise DadosInvalidos(
                 f"{sigla} ({bd}) sem execução direta de {ident} registrada. Registre-a "
                 f"ou informe o arquivo:\n  {CMD_REGISTRAR} {sigla} {ident} <arquivo> "
                 f"--retorno <n>")
+        datas = [c.get("data_hora") for c in validas
+                 if c.get("base") == sigla and c.get("expressao") == ident
+                 and c.get("data_hora")]
+        data = max(datas) if datas else ""
         origem = f"execução registrada de {ident} em {sigla}"
     else:
         arq = pathlib.Path(caminho)
@@ -49,21 +54,32 @@ def fidelidade(b, base, expr, caminho=None):
             raise DadosInvalidos(f"Arquivo não encontrado: {arq}")
         regs = le_arquivo(arq)
         origem = relativo(arq) if arq.is_absolute() else str(arq)
+        data = pathlib.Path(arq).stat().st_mtime if arq.exists() else ""
+        if isinstance(data, float):
+            import datetime                                       # noqa: PLC0415
+            data = datetime.datetime.fromtimestamp(data).isoformat(timespec="seconds")
     direto = {chave_dedup(r) for r in regs}
     if not direto:
         raise DadosInvalidos("Nenhum registro lido da execução direta.")
 
-    lidas = [c for c in consultas_do_corpus(b) if c.get("base") == sigla]
+    if saida is print:
+        # O relato das execuções lidas e deixadas de fora é parte da saída de
+        # `conferencia fidelidade`; o dossiê e o panorama passam uma saída silenciosa.
+        lidas = [c for c in consultas_do_corpus(b) if c.get("base") == sigla]
+    else:
+        lidas_corpus, _ = selecao_do_corpus(b, validas)
+        lidas = [c for c in lidas_corpus if c.get("base") == sigla]
     if not lidas:
         raise DadosInvalidos(
             f"{sigla} ({bd}) sem execução de {b.executada} (a executada) registrada: o "
             f"conjunto derivado vem só da executada da mesma base.\n"
             f"  {CMD_REGISTRAR} {sigla} {b.executada} <arquivo> --retorno <n>")
-    print(f"Base da conferência: {sigla} ({bd}) — o conjunto derivado usa só as "
-          f"exportações de {b.executada} desta base.")
+    if not data:
+        datas = [c.get("data_hora") for c in lidas if c.get("data_hora")]
+        data = max(datas) if datas else ""
     facetas = carrega_facetas(b, [sigla])
     derivado = set()
-    for r in identifica(coleta(lidas)):
+    for r in identifica(coleta(lidas, saida=saida), saida=saida):
         if r["duplicata_de"]:
             continue
         fac = facetas_atingidas(r, facetas)
@@ -74,9 +90,28 @@ def fidelidade(b, base, expr, caminho=None):
     so_derivado = derivado - direto
     uniao = direto | derivado
     div = (len(so_direto) + len(so_derivado)) / len(uniao) if uniao else 0
+    return {"base": sigla, "bd": bd, "expressao": ident, "origem": origem, "data": data,
+            "direto": direto, "derivado": derivado, "so_direto": so_direto,
+            "so_derivado": so_derivado, "divergencia": div}
 
+
+def fidelidade(b, base, expr, caminho=None):
+    """Compara, numa base, a execução direta de uma expressão de conferência com o conjunto
+    derivado das exportações da executada DAQUELA base. A base é argumento obrigatório: o
+    corpus de outra base não entra no derivado, porque a execução direta só pode conter
+    registros da sua própria base, e os da outra contariam como divergência.
+
+    Sem ARQUIVO, a execução direta são as exportações registradas da expressão na base."""
+    m = mede_divergencia(b, base, expr, caminho)
+    sigla, ident = m["base"], m["expressao"]
+    direto, derivado = m["direto"], m["derivado"]
+    so_direto, so_derivado = m["so_direto"], m["so_derivado"]
+    div = m["divergencia"]
+
+    print(f"Base da conferência: {sigla} ({m['bd']}) — o conjunto derivado usa só as "
+          f"exportações de {b.executada} desta base.")
     print(f"\nTESTE DE FIDELIDADE — {ident} em {sigla}")
-    print(f"  execução direta lida de: {origem}")
+    print(f"  execução direta lida de: {m['origem']}")
     print(f"  execução direta na base : {len(direto)}")
     print(f"  conjunto derivado       : {len(derivado)}")
     print(f"  só na execução direta   : {len(so_direto)}")

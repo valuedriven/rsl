@@ -1,11 +1,4 @@
 {
-  "levantamento": {
-    "data": "2026-11-18",
-    "revisao": "2026-11-26",
-    "procedimento": "2026-11-18: relato do comando de pendências; leitura de data/historico.md; busca por 'não verificad', 'não medid', 'não conferid', 'inferido' e 'A definir' em docs/*.md; leitura de openspec/changes/ e git status. 2026-11-22: cada pendência conferida contra a fonte que cita, contra `python3 -m rsl projeto pendencias` e contra o código. 2026-11-26: revisão depois das sondagens de sintaxe da ERIC e das decisões registradas no histórico; cada pendência conferida contra a fonte que cita e contra o registro de execução. 2026-11-26 (2ª): cada pendência conferida contra a fonte que cita, contra `projeto pendencias`, `aderencia medir`, `documentos conferir` e contra os textos registrados das execuções da WoS e da Scopus.",
-    "limitacao": "A busca por termos pode não pegar ressalvas escritas de outra forma. As origens citam seção, e não linha.",
-    "regra": "O arquivo contém só ações não concluídas; pendência resolvida ou descartada é excluída, e o que a encerrou vai ao histórico (README, Três registros)."
-  },
   "pendencias": [
     {
       "id": "PD04",
@@ -21,7 +14,7 @@
       "categoria": "sintaxe-base",
       "base": "BD3 — ERIC",
       "descricao": "Elementos de sintaxe da ERIC ainda não verificados: a lematização e a derivação (SD10 inconclusiva), o campo `descriptor` (SD11 não o confirmou), a negação com `-` e os campos de casamento exato (só em fonte oficial, sem medição), a proximidade, `Include Synonyms`/`Dead terms` e a API de exportação; os elementos de agrupamento e de ano na consulta cujas sondagens não concluíram seguem não verificados. Já medidos: `title:`, `abstract:`, parênteses, `OR` fora de parênteses, aspas, hífen, truncamento, comprimento da consulta, aviso de retorno zero, idioma indexado e os tetos de retorno e de exportação.",
-      "origem": "docs/procedimentos_busca_eric.md, cabeçalho e seção 1",
+      "origem": "docs/procedimentos/eric.toml, [[sintaxe]] e [[sondagens]]; docs/procedimentos_busca_eric.md, cabeçalho e seção 1",
       "bloqueia": "as variantes que usam `descriptor`, `descriptorx` ou `-`; não bloqueia a EB4 nem a EB5, cuja sintaxe está medida",
       "acao_sugerida": "sondar `descriptor`, `descriptorx` e `-` quando a variante correspondente for acionada; tratar proximidade, `Include Synonyms`/`Dead terms` e a API de exportação como recursos que nenhuma consulta usa. A declaração de número fica `explícito`, que não depende da lematização",
       "responsavel": "pesquisador"
@@ -31,7 +24,7 @@
       "categoria": "sintaxe-base",
       "base": "BD4 — BRAPCI",
       "descricao": "Sintaxe da BRAPCI não documentada em fonte alguma: os itens de sintaxe e de exportação estão marcados como não verificados ou não medidos no cabeçalho e na seção 1 do procedimento de busca.",
-      "origem": "docs/procedimentos_busca_brapci.md, cabeçalho e seção 1",
+      "origem": "docs/procedimentos/brapci.toml, [[sintaxe]] e [[sondagens]]; docs/procedimentos_busca_brapci.md, cabeçalho e seção 1",
       "bloqueia": "execução definitiva na BRAPCI (M3/E2); a sondagem de sintaxe é obrigatória",
       "acao_sugerida": "executar o roteiro de sondagens SD1 a SD9 do procedimento de busca antes da primeira execução, uma consulta por vez (skill executar-sondagens-de-sintaxe), e registrar cada uma com `sondagens registrar`",
       "responsavel": "pesquisador"
@@ -60,45 +53,42 @@
       "descricao": "Avaliação de risco de viés: o pesquisador decidiu, em 2026-11-22, incluí-la no protocolo; faltam o procedimento e o instrumento. O plano (§6.3 e a declaração de não aplicabilidade dos itens de risco de viés do PRISMA) continua com a formulação anterior até a emenda.",
       "origem": "docs/procedimentos.md M3/E3; plano §6.3; protocolo §Procedimentos; data/historico.md, 2026-11-22; openspec/changes/archive/2026-11-22-guia-de-procedimentos (tarefa 4.1)",
       "bloqueia": "a 3ª filtragem (M3/E3) e o relato PRISMA",
-      "acao_sugerida": "definir procedimento e instrumento; depois, incluí-los no protocolo como emenda e retirar do plano a formulação de não aplicabilidade (skill registrar-decisao)",
-      "responsavel": "pesquisador",
-      "atualizacao": "2026-11-26: candidatos, a escolher pelo pesquisador — MMAT 2018 (Hong et al., Education for Information 34(4), 285–291, doi:10.3233/EFI-180221), critérios de qualidade de Dybå e Dingsøyr (Information and Software Technology 50(9-10), 833–859, 2008) e checklist de Kitchenham e Charters (EBSE-2007-01, v2.3); dados bibliográficos conferidos em busca na web em 2026-11-26, conteúdo dos critérios dos dois últimos não lido."
+      "acao_sugerida": "definir procedimento e instrumento; depois, incluí-los no protocolo como emenda e retirar do plano a formulação de não aplicabilidade (skill registrar-decisao). Candidatos, a escolher: MMAT 2018 (Hong et al., Education for Information 34(4), 285–291, doi:10.3233/EFI-180221), critérios de qualidade de Dybå e Dingsøyr (Information and Software Technology 50(9-10), 833–859, 2008) e checklist de Kitchenham e Charters (EBSE-2007-01, v2.3); dados bibliográficos conferidos em busca na web em 2026-11-26, conteúdo dos critérios dos dois últimos não lido.",
+      "responsavel": "pesquisador"
     },
     {
       "id": "PD31",
       "categoria": "aderencia",
-      "descricao": "Teste de aderência a refazer: as STRs mudaram de conteúdo em 2026-11-24 (termos retirados e acrescentados ao controle terminológico; en/es da linha \"Termo livre\" reduzidos aos equivalentes dos termos pt; \"Termos sinônimos ou relacionados\" fora da STR), e o pesquisador decidiu refazer o teste.",
-      "origem": "data/historico.md, 2026-11-24 (controle terminológico pela natureza do termo)",
+      "descricao": "Teste de aderência a refazer: as STRs vigentes são posteriores às execuções de 2026-11-25 (termos retirados e acrescentados ao controle terminológico desde 2026-11-24; `fatores de rendimento escolar` entrou na STR4), e o pesquisador decidiu refazer o teste. As execuções da WoS e da Scopus de 2026-11-25 são anteriores à STR vigente e precisam ser refeitas; os textos registrados da WoS coincidem com os do procedimento, e os da Scopus não estão registrados (campo `texto` ausente). A fidelidade medida sobre essas execuções também está acima do limite (achado A02 do dossiê), e o teste se refaz com elas. Faltam a ERIC e a BRAPCI (esta depende da PD10) e o denominador definitivo, que é o campo `bases` do arquivo de sementes.",
+      "origem": "data/historico.md, 2026-11-24, 2026-11-26 e 2026-11-28; data/consulta_bases.json, bases.BD1 e BD2; python3 -m rsl projeto avaliar --detalhado",
       "bloqueia": "passagem da busca (M3/E2) com as STRs vigentes",
-      "acao_sugerida": "executar a busca de cada base com os procedimentos regenerados e refazer o teste de aderência (skill testar-aderencia-das-expressoes; aderencia ensaiar; aderencia medir)",
-      "responsavel": "pesquisador",
-      "atualizacao": "2026-11-26: WoS e Scopus executadas em 2026-11-25, depois das decisões de 2026-11-24 e 2026-11-25; os textos registrados da WoS coincidem com os do procedimento de busca vigente, e os da Scopus não estão registrados (campo `texto` ausente). 2026-11-26 (2ª): `fatores de rendimento escolar` entrou na STR4, com o singular `fator de rendimento escolar` por exceção de flexão; os procedimentos da WoS, da Scopus e da BRAPCI foram regenerados. As execuções da WoS e da Scopus de 2026-11-25 ficaram anteriores à STR vigente e precisam ser refeitas. Faltam a ERIC e a BRAPCI (BRAPCI depende da PD10) e o denominador definitivo (coluna `indexada` da planilha de aderência)."
+      "acao_sugerida": "executar a busca de cada base com os procedimentos regenerados e refazer o teste de aderência e o de fidelidade (skill testar-aderencia-das-expressoes; conferencia fidelidade; aderencia ensaiar; aderencia medir)",
+      "responsavel": "pesquisador"
     },
     {
       "id": "PD34",
       "categoria": "dados",
-      "descricao": "As execuções EX1 a EX4 da WoS (BD1) não registram quais índices da Core Collection (SCI-EXPANDED, SSCI, A&HCI, ESCI, CPCI etc.) estavam ativos sob o vínculo CAFe; o pesquisador não localizou a informação na interface.",
-      "origem": "data/registro_execucao.json (removido em 2026-11-29 na migração para o registro das execuções, `[dados] registro`; versão no commit 9c559da), bases.BD1.execucoes, campo edicao",
+      "descricao": "As execuções EX1 a EX4 da WoS (BD1) não registram quais índices da Core Collection (SCI-EXPANDED, SSCI, A&HCI, ESCI, CPCI etc.) estavam ativos sob o vínculo CAFe; o pesquisador não localizou a informação na interface. O campo `edicao` foi retirado do registro das execuções pela change arquivada `fluxo-da-execucao-de-busca` (D2), que o considera das contagens da busca; a skill `executar-expressoes-de-busca` ainda manda registrá-lo no registro das execuções, e as contagens não têm campo para ele.",
+      "origem": "data/consulta_bases.json, bases.BD1.execucoes; openspec/changes/archive/2026-11-29-fluxo-da-execucao-de-busca/design.md, D2",
       "bloqueia": "reprodutibilidade das contagens da WoS e explicação de divergência em reexecução",
-      "acao_sugerida": "na busca avançada, abrir o seletor de coleção/edições (\"Editions\") ou a página de detalhes de assinatura da Core Collection e anotar os índices e os anos cobertos; sem acesso à informação, consultar a biblioteca ou o Portal de Periódicos CAPES sobre a assinatura",
+      "acao_sugerida": "decidir onde a edição da base será registrada (nas contagens da busca ou em documento próprio) e corrigir a skill `executar-expressoes-de-busca`; na busca avançada, abrir o seletor de coleção/edições (\"Editions\") ou a página de detalhes de assinatura da Core Collection e anotar os índices e os anos cobertos; se não houver acesso, consultar a biblioteca ou o Portal de Periódicos CAPES e declarar a ausência como limitação no relato",
       "responsavel": "pesquisador"
     },
     {
       "id": "PD38",
       "categoria": "conferencias-da-busca",
-      "descricao": "Amostra da sonda de sensibilidade da WoS a classificar: analise/sensibilidade_wos.toml, gravada por `conferencia sensibilidade wos`, sem nenhum registro classificado.",
-      "origem": "python3 -m rsl conferencia sensibilidade wos",
+      "descricao": "Amostra da sonda de sensibilidade da WoS a classificar: analise/sensibilidade_wos.toml, gravada por `conferencia sensibilidade wos`, com todos os registros ainda sem `elegivel`. O bloqueio anterior, a decisão da sensibilidade da WoS, caiu com a decisão de 2026-11-26 que manteve a EB4; a classificação serve ao relato, se ele declarar a sensibilidade da WoS.",
+      "origem": "python3 -m rsl conferencia sensibilidade wos; analise/sensibilidade_wos.toml",
       "bloqueia": "nada por ora: o bloqueio anterior, a decisão da sensibilidade da WoS, caiu com a decisão de 2026-11-26 que manteve a EB4 (data/historico.md)",
       "acao_sugerida": "decidir o destino da classificação: se o relato for declarar a sensibilidade da WoS, ler a visão de leitura em tmp/leitura_sensibilidade_wos.md e preencher `elegivel` (e, se quiser, `nota`) em cada `[[amostra]]` do TOML; se não, encerrar a pendência",
-      "responsavel": "pesquisador",
-      "atualizacao": "2026-11-26: lista de leitura com título e resumo dos 52 registros; a classificação vai ao campo `elegivel` do arquivo de sensibilidade. 2026-11-29: o arquivo passou a TOML (analise/sensibilidade_wos.toml) e a visão de leitura, com resumo, a tmp/leitura_sensibilidade_wos.md."
+      "responsavel": "pesquisador"
     },
     {
       "id": "PD40",
       "categoria": "conferencias-da-busca",
       "base": "BD2 — Scopus",
-      "descricao": "O agrupamento de vários `DOI()` por `OR` na busca avançada da Scopus não está medido (`docs/procedimentos/scopus/procedimento.toml`, [[sintaxe]] \"Restrição por DOI\"). Se ele falhar em parte, o nível 1 do diagnóstico devolve menos DOIs, e a causa `não indexada` sai errada.",
-      "origem": "verificação da change diagnostico-das-perdas-da-busca (2026-11-26); docs/procedimentos/scopus/procedimento.toml",
+      "descricao": "O agrupamento de vários `DOI()` por `OR` na busca avançada da Scopus não está medido (`docs/procedimentos/scopus.toml`, [[sintaxe]] \"Restrição por DOI\"). Se ele falhar em parte, o nível 1 do diagnóstico devolve menos DOIs, e a causa `não indexada` sai errada.",
+      "origem": "verificação da change diagnostico-das-perdas-da-busca (2026-11-26); docs/procedimentos/scopus.toml, [[sintaxe]] \"Restrição por DOI\"",
       "bloqueia": "atribuição da causa `não indexada` no diagnóstico da Scopus (nível 1)",
       "acao_sugerida": "ao submeter o nível 1 de `aderencia diagnosticar scopus`: se o retorno for menor que o número de DOIs, submeter cada DOI ausente sozinho antes de registrar; DOI que volta sozinho e não no grupo indica falha do agrupamento — parar e não registrar.",
       "responsavel": "pesquisador"
@@ -106,10 +96,10 @@
     {
       "id": "PD41",
       "categoria": "validacao-terminologica",
-      "descricao": "Termos livres da FCT2 e da FCT3 incluídos em 2026-11-27 sem estatuto na planilha de validação. A validação foi suprimida por decisão do pesquisador (data/historico.md, 2026-11-28), depois que o serviço TemaTres passou a recusar a conexão do cliente Python (`ConnectionResetError`) e continuou atendendo o navegador. Falha de acesso não é ausência: os termos continuam sem estatuto, e não \"não localizados\".",
-      "origem": "data/historico.md, 2026-11-28; data/validacao_terminologica.csv; openspec/changes/archive (change medicao-proximidade-e-ampliacao-da-fct2, tarefa 2.3)",
+      "descricao": "Termos livres da FCT2 e da FCT3 incluídos em 2026-11-27 sem estatuto no registro de decisões do ReT (`data/validacao_terminologica.toml`). A validação foi suprimida por decisão do pesquisador (data/historico.md, 2026-11-28), depois que o serviço TemaTres passou a recusar a conexão do cliente Python (`ConnectionResetError`) e continuou atendendo o navegador. Falha de acesso não é ausência: os termos continuam sem estatuto, e não \"não localizados\".",
+      "origem": "data/historico.md, 2026-11-28; data/validacao_terminologica.toml; openspec/changes/archive (change medicao-proximidade-e-ampliacao-da-fct2, tarefa 2.3)",
       "bloqueia": "apresentar algum desses termos como descritor autorizado; não bloqueia a busca",
-      "acao_sugerida": "na change geral de otimização das consultas terminológicas: consultar pelo navegador (trecho de console na mesma origem do serviço), importar as respostas com `termos validar --respostas` e apresentar ao ReT a lista termo livre → descritor proposto; não disfarçar o cliente Python",
+      "acao_sugerida": "na change geral de otimização das consultas terminológicas: consultar pelo navegador (trecho de console na mesma origem do serviço), registrar a resposta e a decisão do ReT em `data/validacao_terminologica.toml` e apresentar ao ReT a lista termo livre → descritor proposto; se o serviço voltar a atender o cliente Python, `termos validar <sigla>` retoma a consulta e grava o resultado técnico. Não disfarçar o cliente Python",
       "responsavel": "pesquisador"
     },
     {

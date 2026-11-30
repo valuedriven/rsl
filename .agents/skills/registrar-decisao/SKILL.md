@@ -51,6 +51,19 @@ das conferências. Número transcrito diverge na alteração seguinte e passa a 
 artefato; quem precisa dele o recalcula. O que mais o registro não guarda está no
 `README.md`, seção Três registros.
 
+**Impacto no grafo, antes de registrar.** Quando a decisão altera componente do grafo de
+`docs/avaliacao.toml` (faceta, quadro, string, expressão, engine, adaptador, procedimento,
+execução ou métrica), consultar antes:
+
+```bash
+python3 -m rsl projeto impacto <componente>
+```
+
+A entrada do histórico cita os componentes dependentes e a ação de cada aresta — regenerar,
+remedir ou revisar —, sem transcrever contagem. Aresta `manual` entra como revisão manual, e
+não como verificação automática. O estado corrente das arestas, antes e depois da emenda, é
+de `python3 -m rsl projeto cascata`.
+
 ## 3. Onde vive cada coisa
 
 - **O instrumento guarda a última definição.** Sem histórico, sem data.

@@ -22,6 +22,14 @@ Os passos não são numerados, e os demais documentos citam um passo pelo módul
 e pelo nome da atividade, nunca pelo ordinal. Valores de parâmetro e
 limiar não se transcrevem: o valor em uso e a origem saem de `python3 -m rsl configuracao mostrar`.
 
+Antes de qualquer etapa, e ao retomá-la, a primeira leitura do estado é
+`python3 -m rsl projeto panorama`: etapa inferida com a evidência, artefatos, execuções,
+métricas, pendências e próximo passo, num comando só, sem gravar. A consistência pela rubrica
+e o grafo da cascata são de `python3 -m rsl projeto avaliar`, `python3 -m rsl projeto cascata`
+e `python3 -m rsl projeto impacto <componente>`; o grafo é `docs/avaliacao.toml`.
+Promover um achado a `PDnn` e registrar emenda continuam sendo decisão do pesquisador
+(`registrar-decisao`).
+
 ---
 
 ## M1 — Planejamento (exequibilidade da revisão)
@@ -52,6 +60,9 @@ limiar não se transcrevem: o valor em uso e a origem saem de `python3 -m rsl co
   - Apoio: manual — consulta do pesquisador às bibliotecas, fora do repositório
 - Decidir sobre a execução da revisão
   - Fonte: plano §1.1 e §2.2
+  - Script: `python3 -m rsl projeto panorama` — primeira leitura do estado, antes de decidir
+  - Script: `python3 -m rsl projeto impacto <componente>` — antes de registrar emenda que
+    altere componente do grafo, lista os dependentes e a ação exigida
   - Skill: `registrar-decisao`
 
 ### E3 — Viabilização dos instrumentos operacionais
@@ -454,6 +465,10 @@ quando executar e o que relatam.
 | --- | --- | --- |
 | `python3 -m rsl documentos conferir` | após alterar o protocolo, um procedimento de busca ou o arquivo de sementes, e antes de qualquer execução | problemas de coerência do protocolo e dos procedimentos de busca |
 | `python3 -m rsl dados conferir` | após alimentar `data/` ou registrar uma execução | arquivos alimentados confrontados com o protocolo |
+| `python3 -m rsl projeto panorama` | ao começar ou retomar a revisão | etapa inferida com a evidência, artefatos, execuções, métricas, pendências e próximo passo, num comando só; não grava arquivo |
+| `python3 -m rsl projeto avaliar` | ao revisar a consistência pela rubrica | índice por seção e global, cobertura, achados propostos e o que não foi medido |
+| `python3 -m rsl projeto cascata` | ao revisar o estado das arestas do grafo | estado de cada aresta; `manual` não detectável e código provado no autoteste |
+| `python3 -m rsl projeto impacto <componente>` | antes de registrar uma emenda que altere componente do grafo | fecho dos dependentes, com o tipo de aresta e a ação exigida |
 | `python3 -m rsl projeto autoteste` | após alterar o código, a configuração ou a gramática | se cada conferência reprova os defeitos injetados com o código esperado |
 | `python3 -m rsl configuracao mostrar` | antes de citar um parâmetro ou limiar | o que foi lido e os parâmetros em uso, com a origem |
 | `python3 -m rsl projeto pendencias` | ao revisar o estado do projeto | pendências encontradas nos artefatos, sem escrever |
@@ -524,7 +539,7 @@ Passos: 63 do modelo + 4 de adaptação do projeto = 67.
 | `gerar-strings-de-busca` | principal | M3/E1 › Gerar as strings de busca por faceta a partir do quadro terminológico | M3/E1 › Estabelecer o controle terminológico | `strings gerar`; `termos exportar`; `termos importar`; `termos sondar`; `termos validar` | citada |
 | `redigir-questoes-de-revisao` | principal | M2/E2 › Redigir as questões de revisão e registrá-las no protocolo (IO 1) | M1/E1 › Elaborar os objetivos da revisão; M2/E2 › Especificar a temática da revisão; M2/E2 › Delimitar a abordagem sobre a temática; M2/E2 › Identificar o objeto de estudo da revisão; M2/E2 › Especificar o objeto de estudo da revisão | — | citada |
 | `redigir-relatorio` | principal | M4/E2 › Redigir o texto final | M1/E3 › Preparar a tabela de composição do portfólio (IO 2); M1/E3 › Preparar o fluxograma da revisão (IO 3); M3/E2 › Registrar os resultados quantitativos na tabela de composição do portfólio (IO 2); M3/E3 › Incluir estudos de acervos especiais e pessoais e registrar no IO 2; M4/E2 › Formatar as seções do relatório; M4/E2 › Revisar o conteúdo do texto final; M4/E3 › Normalizar e formatar o relatório | `busca derivar` | citada |
-| `registrar-decisao` | transversal | — | M1/E2 › Decidir sobre a execução da revisão; M3/E1 › Validar o protocolo com pesquisador expert | — | citada |
+| `registrar-decisao` | transversal | — | M1/E2 › Decidir sobre a execução da revisão; M3/E1 › Validar o protocolo com pesquisador expert | `projeto impacto`; `projeto panorama` | citada |
 | `revisar-projeto` | transversal | — | M3/E1 › Montar o protocolo de revisão (IO 1) | `dados conferir`; `documentos conferir`; `projeto autoteste` | citada |
 | `testar-aderencia-das-expressoes` | principal | M3/E2 › Realizar teste de aderência das expressões de busca | — | `aderencia diagnosticar`; `aderencia ensaiar`; `aderencia medir` | citada |
 | `validar-protocolo` | principal | M3/E1 › Validar o protocolo com pesquisador expert | — | — | citada |
@@ -549,10 +564,14 @@ Caminhos lidos do parser; a ajuda é a do próprio comando (`-h`).
 | `configuracao mostrar` | resume o que foi lido e os parâmetros em uso, com a origem | — | — | — | transversal |
 | `dados conferir` | confere os arquivos alimentados contra o protocolo | — | M3/E1 › Montar o protocolo de revisão (IO 1) | `revisar-projeto` | transversal |
 | `documentos conferir` | lê o protocolo e a fonte de cada procedimento de busca, confere o procedimento gravado contra a geração e relata problemas de coerência | — | M3/E1 › Montar o protocolo de revisão (IO 1) | `revisar-projeto` | transversal |
-| `documentos gramatica` | exibe o contrato de forma que o leitor exige do protocolo, da fonte dos procedimentos de busca, do arquivo de sementes, do arquivo de exceções de flexão e do resultado de sondagem | M1/E3 › Preparar o protocolo de revisão (IO 1) | — | — | principal |
+| `documentos gramatica` | exibe o contrato de forma que o leitor exige do protocolo, da fonte dos procedimentos de busca, do arquivo de sementes, do arquivo de exceções de flexão, do resultado de sondagem e do arquivo de avaliação | M1/E3 › Preparar o protocolo de revisão (IO 1) | — | — | principal |
 | `procedimentos gerar` | gera o procedimento de busca da base SIGLA (sem sigla, de todas as bases da tabela do protocolo) e exibe a diferença para o gravado, por seção, com as formas de número e a sua origem; sem --gravar, nada é gravado. O procedimento é saída: edita-se a fonte (`[documentos] procedimento_fonte`), nunca o procedimento | M3/E1 › Gerar o procedimento de busca de cada base a partir da fonte | M3/E2 › Executar as sondagens de sintaxe pelo roteiro de cada base | `declarar-flexao-por-base`; `executar-expressoes-de-busca`; `executar-sondagens-de-sintaxe`; `gerar-procedimento-de-busca` | principal |
 | `procedimentos iniciar` | cria a fonte do procedimento de busca de uma base já registrada no protocolo, com o derivável preenchido e os campos não deriváveis marcados PENDENTE; não sobrescreve fonte existente | M3/E1 › Gerar o procedimento de busca de cada base a partir da fonte | — | `declarar-flexao-por-base`; `executar-sondagens-de-sintaxe`; `gerar-procedimento-de-busca` | principal |
 | `projeto autoteste` | injeta defeitos em cópias e exige que cada conferência os reprove com o código esperado | — | M3/E1 › Montar o protocolo de revisão (IO 1) | `revisar-projeto` | transversal |
+| `projeto avaliar` | imprime o dossiê de consistência pela rubrica, com índice, cobertura, achados propostos e o que não foi medido; não grava arquivo | — | — | — | transversal |
+| `projeto cascata` | relata o estado corrente de cada aresta do grafo, reusando as conferências existentes; aresta manual é declarada não detectável e componente de código é provado pelo autoteste, não executado por padrão | — | — | — | transversal |
+| `projeto impacto` | imprime o fecho transitivo dos dependentes do componente, em ordem topológica, com o tipo de cada aresta e a ação exigida | — | M1/E2 › Decidir sobre a execução da revisão | `registrar-decisao` | transversal |
+| `projeto panorama` | imprime numa só execução o estado do projeto: etapa inferida com a evidência, artefatos, execuções, métricas, pendências e próximo passo; não grava arquivo e não acessa rede | — | M1/E2 › Decidir sobre a execução da revisão | `registrar-decisao` | transversal |
 | `projeto pendencias` | relata as pendências dos artefatos, sem escrever | — | — | — | transversal |
 | `sementes completar` | imprime o que gravaria no Zotero a partir das respostas da OpenAlex, do Crossref e da cópia: resumo (o da OpenAlex ou, na falta, o do Crossref) só onde está vazio, palavras-chave como etiquetas automáticas novas, e os itens fora do arquivo de sementes; sem --gravar, nada é gravado no Zotero | M3/E1 › Definir conjunto semente | — | `definir-conjunto-semente` | principal |
 | `sementes copiar` | lê pela API web do Zotero os itens de topo da coleção de [zotero], relata o que mudou em relação à cópia anterior e grava a cópia em [dados] zotero; a chave vem de ZOTERO_API_KEY ou do .env da raiz e nunca se imprime | M3/E1 › Definir conjunto semente | — | `definir-conjunto-semente` | principal |

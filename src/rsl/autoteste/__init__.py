@@ -133,8 +133,9 @@ def conferir_texto(ctx):
 
 
 def grupos():
-    from . import (busca, catalogo, configuracao, dados, derivado, geracao, gramatica,
-                   nomes_antigos, procedimentos, protocolo, sementes, validacao, zotero)
+    from . import (avaliacao, busca, catalogo, configuracao, dados, derivado, geracao,
+                   gramatica, nomes_antigos, procedimentos, protocolo, sementes, validacao,
+                   zotero)
     return [
         ("defeitos injetados no protocolo", protocolo.mutacoes),
         ("precedência", protocolo.precedencia),
@@ -170,6 +171,10 @@ def grupos():
         ("plano de duplicatas", busca.plano_de_duplicatas),
         ("registro, importação e deduplicação", busca.registro_e_dedup),
         ("gramática do protocolo", gramatica.casos),
+        ("rubrica e grafo da avaliação", avaliacao.casos),
+        ("índice e cobertura da avaliação", avaliacao.indice),
+        ("cascata e impacto", avaliacao.cascata),
+        ("panorama e degradação", avaliacao.panorama),
         ("catálogo de apoio", catalogo.casos),
         ("nomes antigos recusados", nomes_antigos.casos),
         ("contagem dos casos não executados", contagem),
