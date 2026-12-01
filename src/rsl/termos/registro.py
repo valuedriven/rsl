@@ -54,7 +54,7 @@ PARECERES = (PARECER_OK, PARECER_NAO)
 CABECALHO = (
     "# Registro da validação terminológica: uma tabela [[termos]] por termo do quadro.\n"
     "# O pesquisador edita só `parecer_ReT` (ok ou não) e `termo_adotado`. Os demais campos\n"
-    "# são do script (`python3 -m rsl termos validar --gravar`); para reconsultar um termo,\n"
+    "# são do script (`python3 -m rsl termos buscar --gravar`); para reconsultar um termo,\n"
     "# apagar consultado_em, recomendacao e termos_recomendados. Termo consultado sem sugestão\n"
     "# recebe `parecer_ReT = \"ok\"` do script.\n"
     "# A regravação normaliza o arquivo e descarta comentários escritos à mão.\n")
@@ -311,7 +311,8 @@ def ordena(termo, itens, fixo=0):
 def adota(tabela, restrita=True):
     """Com parecer `ok`, recomendação (`descritor` ou `sinônimo`) e `termo_adotado` vazio, o
     termo adotado é o primeiro da lista, o termo recomendado, quando a forma dele difere da
-    do termo pela normalização (decisões do pesquisador, 2026-11-30). Sem recomendação, a
+    do termo pela normalização (decisões do pesquisador, 2026-11-30), escrito em caixa baixa
+    (decisão do pesquisador, 2026-12-01). Sem recomendação, a
     lista é só de sugestões por similaridade, e o `ok` não escolhe nenhuma: a escolha, se
     houver, é do ReT em `termo_adotado`. Devolve o termo adotado agora, ou None.
     `restrita=False` desliga as duas restrições (para o autoteste provar que o caso
@@ -324,5 +325,7 @@ def adota(tabela, restrita=True):
     if restrita and (not tabela.get("recomendacao")
                      or normaliza(primeiro) == normaliza(tabela.get("termo", ""))):
         return None
+    from .padronizacao import caixa_baixa                           # noqa: PLC0415
+    primeiro = caixa_baixa(primeiro)        # o quadro registra o termo em caixa baixa
     tabela["termo_adotado"] = primeiro
     return primeiro

@@ -100,9 +100,11 @@ def problemas_bases(ctx, d, igualdade=True):
 def problemas_sincronia(d, tabelas, ausente=False):
     """O registro em disco tem exatamente uma tabela por termo do quadro: nomeia cada termo
     do quadro ausente do registro e cada tabela sem termo no quadro. O registro se
-    sincroniza por `termos validar --gravar`. Registro ausente é um problema só."""
+    sincroniza, sem busca, por `termos validar --gravar`; a busca efetiva é de `termos buscar
+    --gravar`. Registro ausente é um problema só."""
     from .termos.registro import diferenca                          # noqa: PLC0415
-    cmd = "python3 -m rsl termos validar --gravar"
+    cmd = ("python3 -m rsl termos validar --gravar (sincroniza, sem busca; a busca efetiva é "
+           "python3 -m rsl termos buscar --gravar)")
     if ausente:
         return [f"registro da validação ausente — rode  {cmd}"]
     ausentes, excedentes = diferenca(d, tabelas)

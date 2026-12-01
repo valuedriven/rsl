@@ -24,6 +24,7 @@ from .saida import Saida
 CMD_PENDENCIAS = "python3 -m rsl projeto pendencias"
 CMD_REGISTRAR = "python3 -m rsl busca registrar"
 CMD_VALIDAR = "python3 -m rsl termos validar --gravar"
+CMD_BUSCAR = "python3 -m rsl termos buscar --gravar"
 STATUS_EXECUCAO = ("valida", "divergente_justificada")
 
 
@@ -526,7 +527,7 @@ def pendencias_artefatos(ctx):
                      if automaticos(d, t["faceta"], t["idioma"]) and not R.consultado(t))
     if aguardando:
         linhas.append(f"[validação] {aguardando} termo(s) aguardando consulta — rode  "
-                      f"{CMD_VALIDAR}")
+                      f"{CMD_BUSCAR}")
     sem_parecer = sum(1 for t in tabelas if R.consultado(t) and not R.parecer(t))
     if sem_parecer:
         linhas.append(f"[validação] {sem_parecer} termo(s) consultado(s) sem parecer do ReT — "

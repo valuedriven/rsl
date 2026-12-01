@@ -31,6 +31,15 @@
 - [x] 5.2 No `--versao`, recomendar a forma base do candidato flexionado; verificar com autoteste sobre respostas em memória, sem gravar
 - [x] 5.3 Atualizar a skill, o passo de `docs/procedimentos.md` e o histórico: o quadro prioriza a forma sem flexão, o plural é derivado por base (adaptador e procedimento), e a sincronia dos procedimentos é de `documentos conferir`
 
+## 6. Dois comandos, listagem por termo e caixa baixa
+
+- [x] 6.1 Separar `termos buscar` (etapa 2: `--gravar` sob a trava, `--sugerir`, `--versao`) de `termos validar` (etapa 1 e listagem, sem rede; `--gravar` sincroniza sem busca) em `src/rsl/termos/validacao.py` e `src/rsl/__main__.py`; atualizar as mensagens de `coerencia.problemas_sincronia` e de `dados.py`; verificar com autoteste (sincronização sem requisição; no mesmo estado, `termos buscar --gravar` travado) e com `termos validar` e `termos buscar --gravar --sugerir` (USO) no protocolo real
+- [x] 6.2 Listar por CT, termo e língua, cada ocorrência com a sugestão (`Arvore`); verificar com autoteste (ocorrência sob o termo e a língua; a forma plana seria detectada) e com `termos validar` no protocolo real
+- [x] 6.3 Sugerir para a célula pendente a tabela órfã do registro do mesmo CT e idioma, em caixa baixa, com o aviso de que sai no próximo `--gravar`, e os candidatos dos instrumentos por `termos buscar --sugerir`; verificar com autoteste (filtro do idioma; `--sugerir` imprime no idioma da célula e não grava)
+- [x] 6.4 Incluir o termo livre nativo na fase de outros idiomas de `termos buscar --gravar` (`idiomas.coleta`)
+- [x] 6.5 Caixa baixa: recomendar a caixa baixa de todo termo com inicial maiúscula; adotar e substituir em caixa baixa; dispensar a substituição pelo plural; não recomendar `thesauru`; verificar com autoteste, cada regra com contraprova
+- [x] 6.6 Atualizar a skill, o passo de `docs/procedimentos.md`, o `README.md`, o catálogo e o histórico
+
 ## Workflow follow-up
 
 - Sincronizar as specs e arquivar a change depois da verificação (`openspec-verify-change`).

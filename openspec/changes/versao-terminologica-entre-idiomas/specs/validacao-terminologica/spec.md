@@ -1,14 +1,21 @@
 # Spec Delta
 
+## RENAMED Requirements
+
+- FROM: `### Requirement: Comando único do controle terminológico`
+- TO: `### Requirement: Dois comandos do controle terminológico`
+
 ## MODIFIED Requirements
 
-### Requirement: Comando único do controle terminológico
-`termos validar` SHALL ser o único comando do passo e percorrer, numa execução, duas etapas.
-A etapa 1, do quadro completo, reúne consistência do quadro, padronização da forma e
-completude de idiomas. A etapa 2, dos vocabulários controlados, reúne busca de descritor e
-sinônimo, termos em outros idiomas, gravação e aplicação ao quadro. A listagem fecha a
-execução. Sem parâmetro ou com `--listar`, SHALL listar sem rede e sem gravar; com
-`--gravar`, SHALL executar a etapa 2 só sem pendência na etapa 1. O comando MUST NOT exigir
+### Requirement: Dois comandos do controle terminológico
+O passo SHALL ter dois comandos, por decisão do pesquisador (2026-12-01), que reverte o
+comando único. `termos validar` SHALL executar a etapa 1, do quadro completo (consistência
+do quadro, padronização da forma e completude de idiomas), e a listagem, e MUST NOT fazer
+requisição de rede. Com `--gravar`, SHALL sincronizar o registro com o quadro sem busca,
+adotar o termo recomendado, aplicar ao quadro as ações decorrentes do registro e listar.
+`termos buscar` SHALL executar a etapa 2, dos vocabulários controlados (busca de descritor e
+sinônimo, termos em outros idiomas), e, com `--gravar`, só sem pendência na etapa 1. Sem
+opção, `termos buscar` SHALL só listar, sem rede e sem gravar. Nenhum dos dois MUST exigir
 sigla de instrumento.
 
 #### Scenario: Sem parâmetro
@@ -20,25 +27,35 @@ sigla de instrumento.
 - **WHEN** se executa `termos validar --listar`
 - **THEN** o resultado é o mesmo da execução sem parâmetro
 
+#### Scenario: Sincronizar sem busca
+- **WHEN** o quadro ganhou `taxonomia` e perdeu `taxonomias`, e se executa `termos validar
+  --gravar`
+- **THEN** nenhuma requisição é feita, a tabela de `taxonomia` entra no registro aguardando
+  consulta, a de `taxonomias` sai, e a listagem recomenda `termos buscar --gravar` para a
+  busca efetiva
+
 #### Scenario: Gravar
-- **WHEN** se executa `termos validar --gravar` e a etapa 1 não tem pendência
+- **WHEN** se executa `termos buscar --gravar` e a etapa 1 não tem pendência
 - **THEN** os termos sem consulta são consultados, o registro é regravado sincronizado com o
   quadro, as ações sobre o quadro são aplicadas ao protocolo e a listagem é impressa ao fim
 
-#### Scenario: Gravar com pendência na etapa 1
-- **WHEN** se executa `termos validar --gravar` e a célula `en` de "Termos sinônimos ou
+#### Scenario: Buscar com pendência na etapa 1
+- **WHEN** se executa `termos buscar --gravar` e a célula `en` de "Termos sinônimos ou
   relacionados" do CT1 está vazia, com termo em `pt` na mesma linha
 - **THEN** nenhuma requisição é feita, o registro e o protocolo ficam idênticos, a listagem
   nomeia a célula pendente e diz que a etapa 2 aguarda a decisão do ReT, e o código é
   REPROVADO
 
 ### Requirement: Listagem só das pendências
-A listagem SHALL trazer uma linha de resumo e só o que está pendente: o que reprova, as
-células pendentes de idioma, os pareceres a dar, os termos aguardando consulta, a validação
-manual, os congelados em instrumento retirado, os termos a adotar, as ações sobre o quadro e
-as propostas de padronização. De cada termo, SHALL mostrar só o primeiro dos termos
-recomendados, com a contagem dos demais, que ficam no registro. Sem pendência, SHALL dizer
-"Nada pendente".
+A listagem SHALL trazer uma linha de resumo e só o que está pendente, organizado por CT, por
+termo e por língua, com cada ocorrência acompanhada da sugestão: o que reprova, a
+dessincronia do registro, as células pendentes de idioma, os pareceres a dar, os termos
+aguardando consulta, a validação manual, os congelados em instrumento retirado, os termos a
+adotar, as ações sobre o quadro e as propostas de padronização. O mesmo termo em dois
+idiomas SHALL ficar num nó, com uma língua por idioma; a célula pendente SHALL ficar sob o nó
+da linha, com os termos nativos dela. A ocorrência que não se localiza num CT SHALL ficar no
+nível geral. De cada termo, SHALL mostrar só o primeiro dos termos recomendados, com a
+contagem dos demais, que ficam no registro. Sem pendência, SHALL dizer "Nada pendente".
 
 #### Scenario: Termo sem pendência
 - **WHEN** um termo tem consulta e parecer, e a linha dele confere com a recomendação
@@ -53,18 +70,26 @@ recomendados, com a contagem dos demais, que ficam no registro. Sem pendência, 
 - **WHEN** se executa `termos validar unesco`
 - **THEN** a saída tem o código USO, e nada é consultado nem gravado
 
+#### Scenario: Ocorrência por termo e língua
+- **WHEN** `tesauro` está no CT1 em `pt` e em `es`, ambos ausentes do registro
+- **THEN** a listagem traz o CT1, sob ele o nó `tesauro`, sob este `pt` e `es`, e sob cada
+  língua a dessincronia com a sugestão de `termos validar --gravar` e, depois, `termos buscar
+  --gravar`
+
 #### Scenario: Célula pendente de idioma listada
 - **WHEN** a célula `es` de "Termos sinônimos ou relacionados" do CT2 está vazia e a de `pt`
   traz `educacional`
-- **THEN** a listagem nomeia CT2, a linha e `es` entre as pendências da etapa 1, e declara que
-  a completude é conferida por célula
+- **THEN** a listagem traz, sob o CT2, o nó da linha com `educacional`, sob ele `es`, e a
+  célula vazia com as saídas (versão ou marcador) e as sugestões, e declara que a completude
+  é conferida por célula
 
 ### Requirement: Padronização da forma proposta
-A fase de padronização SHALL relatar, por CT e idioma, os termos cuja forma destoa das
-demais em hífen ou caixa, com a forma proposta, e todo termo flexionado, com a forma base
-recomendada, qualquer que seja o número dos demais termos. A forma base SHALL vir das regras
-e exceções de flexão do projeto; onde forem indecidíveis, o termo não é relatado. A proposta
-MUST NOT reprovar nem alterar o quadro.
+A fase de padronização SHALL relatar, por CT, termo e idioma, os termos cuja forma destoa das
+demais em hífen, com a forma proposta; todo termo com palavra de inicial maiúscula (fora de
+sigla e de palavra com maiúscula interna), com a forma em caixa baixa recomendada; e todo
+termo flexionado, com a forma base recomendada, qualquer que seja o número ou a caixa dos
+demais termos. A forma base SHALL vir das regras e exceções de flexão do projeto; onde forem
+indecidíveis, o termo não é relatado. A proposta MUST NOT reprovar nem alterar o quadro.
 
 #### Scenario: Plural entre singulares
 - **WHEN** o CT1 pt traz `ontologias` ao lado de termos no singular
@@ -78,6 +103,14 @@ MUST NOT reprovar nem alterar o quadro.
 - **WHEN** a célula traz só `ontologia` e `taxonomia`
 - **THEN** a fase não relata termo por número
 
+#### Scenario: Singular terminado em s
+- **WHEN** o CT1 en traz `thesaurus`
+- **THEN** a fase não recomenda a falsa forma base `thesauru`
+
+#### Scenario: Caixa sem maioria em minúsculas
+- **WHEN** a célula traz só `Taxonomia`, `Ontologia` e `UNESCO`
+- **THEN** a listagem recomenda `taxonomia` e `ontologia`, e não relata a sigla
+
 #### Scenario: Hífen divergente
 - **WHEN** o mesmo CT e idioma trazem `ensino-aprendizagem` e `ensino aprendizagem`
 - **THEN** a listagem aponta as duas formas e propõe uma delas
@@ -86,12 +119,104 @@ MUST NOT reprovar nem alterar o quadro.
 - **WHEN** as regras de flexão não decidem o número de um termo
 - **THEN** a fase não relata o termo por número
 
+### Requirement: Termos em outros idiomas propostos
+Com `termos buscar --gravar`, para cada termo consultado na execução com recomendação, e para
+o termo livre da língua nativa consultado na execução, de que se admitem sinônimos nas
+demais línguas, a fase de outros idiomas SHALL imprimir candidatos nos idiomas do quadro, a
+partir das relações do termo e dos instrumentos `Automático` do idioma-alvo, com
+identificador, tipo de relação, grupo sugerido e a forma em caixa baixa. Os candidatos MUST
+NOT ser gravados no registro nem no protocolo, e o grupo sugerido MUST NOT ser "Termo livre".
+
+#### Scenario: Candidatos impressos
+- **WHEN** `fatores de rendimento escolar` é consultado no `termos buscar --gravar`
+- **THEN** a saída traz os candidatos em `en` e `es`, com identificador, instrumento e grupo
+  sugerido, e o registro não ganha tabela nem campo para eles
+
+#### Scenario: Sinônimo do termo livre nativo
+- **WHEN** `fator situacional`, termo livre em `pt`, é consultado no `termos buscar --gravar`
+  sem recomendação
+- **THEN** a fase de outros idiomas imprime os candidatos dele em `en` e `es`, sem sugerir
+  "Termo livre"
+
+#### Scenario: Termo livre não é sugerido
+- **WHEN** a consulta não devolve relação nem casamento no idioma-alvo
+- **THEN** a saída diz que não houve candidato, que a ausência é da consulta e não do
+  conceito, e não sugere termo livre
+
+#### Scenario: Listagem sem rede
+- **WHEN** se executa `termos validar`, ou `termos buscar` sem opção
+- **THEN** nenhum candidato de outro idioma é listado, e nenhuma requisição é feita
+
+### Requirement: Registro sincronizado com o quadro
+O registro SHALL ter exatamente uma tabela por termo do quadro corrente, sem termo a mais
+nem a menos. `termos validar --gravar` SHALL regravá-lo a partir do quadro, sem busca,
+preservando os campos das chaves que permanecem; `termos buscar --gravar` SHALL fazer o
+mesmo depois da consulta. `documentos conferir` e a fase de consistência MUST reprovar o
+registro dessincronizado, nomeando os termos que faltam e os que sobram, e a listagem SHALL
+recomendar `termos validar --gravar` para a sincronização e `termos buscar --gravar` para a
+busca efetiva. A tabela sem termo no quadro que é variante de caixa ou de número de um termo
+do quadro SHALL ser relatada como tal.
+
+#### Scenario: Termo acrescentado ao quadro
+- **WHEN** o pesquisador inclui `learning design` na FCT3 em `en` e roda `termos validar --gravar`
+- **THEN** a tabela do termo é criada aguardando consulta, e nenhuma requisição é feita
+
+#### Scenario: Termo retirado do quadro
+- **WHEN** o pesquisador retira `ontologias` da FCT1 em `pt` e roda `termos validar --gravar`
+- **THEN** a tabela do termo sai do registro, com o parecer que tivesse, sem histórico
+
+#### Scenario: Registro dessincronizado
+- **WHEN** o quadro foi editado e o registro não foi regravado
+- **THEN** `documentos conferir` reprova, nomeando cada termo ausente do registro e cada
+  tabela sem termo no quadro, e `termos validar` lista a mesma divergência sob o termo, com a
+  sugestão dos dois comandos
+
+#### Scenario: Variante do termo do quadro
+- **WHEN** o registro tem `taxonomias` e o quadro, `taxonomia`, na mesma faceta e idioma
+- **THEN** a listagem diz que `taxonomias` é variante de `taxonomia` e que a consulta de um
+  não vale para o outro
+
+#### Scenario: Campos preservados
+- **WHEN** a sincronização regrava o registro e um termo que permanece tem `parecer_ReT = "ok"`
+- **THEN** o parecer e os campos do script desse termo ficam idênticos
+
 ## ADDED Requirements
+
+### Requirement: Sugestão para célula pendente de idioma
+Para cada célula pendente de idioma, a listagem SHALL sugerir, sem rede, as tabelas do
+registro em disco da mesma faceta e idioma sem termo no quadro, em caixa baixa, com o que a
+consulta delas registrou e o aviso de que saem do registro no próximo `--gravar`. Sem tabela
+assim, nenhum termo é sugerido pelo registro.
+
+#### Scenario: Sugestão do registro
+- **WHEN** a célula `en` de "Termos sinônimos ou relacionados" do CT2 está vazia e o registro
+  tem a tabela de `educational` (FCT2, en) sem termo no quadro
+- **THEN** a listagem sugere `educational` sob a célula, com o aviso
+
+#### Scenario: Tabela de outro idioma
+- **WHEN** a tabela sem termo no quadro é de `es`
+- **THEN** ela não é sugerida para a célula `en`
+
+### Requirement: Sugestão dos instrumentos para célula pendente
+`termos buscar --sugerir` SHALL consultar os instrumentos a partir dos termos nativos da
+linha de cada célula pendente e imprimir os candidatos no idioma da célula, sem gravar e sem
+depender da etapa 1. MUST NOT ser combinado com `--gravar`.
+
+#### Scenario: Sugestão dos instrumentos
+- **WHEN** se executa `termos buscar --sugerir` com a célula `en` pendente
+- **THEN** a saída traz, sob a célula, os candidatos em `en` a partir de cada termo nativo da
+  linha, e o registro e o protocolo ficam idênticos
+
+#### Scenario: Sugerir com gravar
+- **WHEN** se executa `termos buscar --sugerir --gravar`
+- **THEN** a saída tem o código USO, e nada é consultado nem gravado
 
 ### Requirement: Quadro na forma sem flexão
 O quadro SHALL priorizar a forma sem flexão. O plural MUST NOT ser exigido no quadro: é
 derivado por base, na composição de cada base (adaptador e procedimento), e a sincronia dos
 procedimentos com o quadro é conferida por `documentos conferir`, e não por `termos validar`.
+A substituição do termo do quadro por um termo adotado que é só o plural dele MUST NOT ser
+aplicada; a listagem SHALL relatá-la como dispensada.
 
 #### Scenario: Plural derivado por base
 - **WHEN** o CT1 pt traz `taxonomia`
@@ -102,6 +227,24 @@ procedimentos com o quadro é conferida por `documentos conferir`, e não por `t
 - **WHEN** o procedimento de uma base difere da geração
 - **THEN** a defasagem é relatada por `documentos conferir`, e a listagem de `termos validar`
   não a traz
+
+#### Scenario: Termo adotado no plural
+- **WHEN** `ontologia` está no quadro com `termo_adotado = "ontologias"`
+- **THEN** o `--gravar` não substitui o termo, e a listagem relata a substituição dispensada
+
+### Requirement: Quadro em caixa baixa
+O quadro SHALL priorizar o registro dos termos em caixa baixa. O termo adotado pelo script,
+a substituição aplicada ao quadro e as sugestões de termo (do registro, dos instrumentos e do
+`--versao`) SHALL vir em caixa baixa, preservando sigla e palavra com maiúscula interna. O
+rótulo do instrumento SHALL ser mostrado como foi devolvido, ao lado da forma em caixa baixa.
+
+#### Scenario: Descritor com maiúscula adotado
+- **WHEN** o parecer é `ok` e o termo recomendado é `Método de enseñanza (unesco)`
+- **THEN** o termo adotado é `método de enseñanza`
+
+#### Scenario: Sigla preservada
+- **WHEN** o candidato devolvido é `Ponte TR`
+- **THEN** a forma em caixa baixa sugerida é `ponte TR`
 
 ### Requirement: Completude de idiomas na etapa 1
 A língua nativa SHALL ser o primeiro idioma do cabeçalho do quadro. Célula vazia de outro
@@ -136,13 +279,13 @@ registro (dessincronia e divergência estrita), que a etapa 2 corrige, a diverg�
 relatada e a padronização MUST NOT bloquear.
 
 #### Scenario: Consistência reprovada
-- **WHEN** um termo consta de duas linhas do mesmo CT e idioma e se executa `termos validar
+- **WHEN** um termo consta de duas linhas do mesmo CT e idioma e se executa `termos buscar
   --gravar`
 - **THEN** nenhuma requisição é feita, nada é gravado, e o código é REPROVADO
 
 #### Scenario: Versão recém-incluída
 - **WHEN** o ReT inclui uma versão nova na célula `en` de um CT, o registro ainda não tem a
-  tabela dela e se executa `termos validar --gravar`
+  tabela dela e se executa `termos buscar --gravar`
 - **THEN** a dessincronia não bloqueia, a etapa 2 corre e a versão é consultada
 
 #### Scenario: Padronização não bloqueia
@@ -150,7 +293,7 @@ relatada e a padronização MUST NOT bloquear.
 - **THEN** o `--gravar` executa a etapa 2
 
 ### Requirement: Conferência efêmera da versão
-`termos validar --versao FACETA IDIOMA TERMO...` SHALL consultar cada candidato nos
+`termos buscar --versao FACETA IDIOMA TERMO...` SHALL consultar cada candidato nos
 instrumentos `Automático` da faceta que cobrem o idioma, com a precedência, a pré-checagem e a
 interrupção por fonte externa da busca, e imprimir por candidato o instrumento, o termo
 encontrado e a linha sugerida. MUST NOT gravar o registro nem o protocolo, e MUST NOT
@@ -190,24 +333,25 @@ depender da etapa 1.
 
 ### Requirement: Argumentos da conferência da versão
 O `--versao` SHALL exigir faceta da tabela de facetas, idioma do cabeçalho diferente do
-nativo e ao menos um termo, e MUST NOT ser combinado com `--gravar` nem com `--listar`.
-Argumento fora disso MUST terminar com USO, sem requisição. A ajuda de `termos validar`
+nativo e ao menos um termo, e MUST NOT ser combinado com `--gravar`, `--listar` nem `--sugerir`.
+Argumento fora disso MUST terminar com USO, sem requisição. A ajuda de `termos buscar`
 SHALL mostrar o `--versao` e dizer que ele não grava.
 
 #### Scenario: Idioma nativo
-- **WHEN** se executa `termos validar --versao FCT3 pt "prática docente"`
+- **WHEN** se executa `termos buscar --versao FCT3 pt "prática docente"`
 - **THEN** a saída tem o código USO, e nenhuma requisição é feita
 
 #### Scenario: Combinado com gravar
-- **WHEN** se executa `termos validar --gravar --versao FCT3 en "teaching methods"`
+- **WHEN** se executa `termos buscar --gravar --versao FCT3 en "teaching methods"`
 - **THEN** a saída tem o código USO, e nada é consultado nem gravado
 
 #### Scenario: Ajuda
-- **WHEN** se executa `termos validar -h`
+- **WHEN** se executa `termos buscar -h`
 - **THEN** a ajuda mostra `--versao FACETA IDIOMA TERMO...` e diz que nada é gravado
 
 ### Requirement: Termo livre sem recomendação
-Nenhuma saída de `termos validar`, inclusive a do `--versao`, MUST sugerir "Termo livre" como
+Nenhuma saída de `termos validar` nem de `termos buscar`, inclusive a do `--versao` e a do
+`--sugerir`, MUST sugerir "Termo livre" como
 linha de um termo em qualquer idioma. "Termo livre" é linha de responsabilidade do ReT.
 
 #### Scenario: Candidato sem autoridade
@@ -235,4 +379,24 @@ Cada regra MUST ter um caso que falha quando ela é desligada.
 
 #### Scenario: Linha por prefixo
 - **WHEN** o `--versao` sugere linha para candidato só com sugestões por prefixo
+- **THEN** o autoteste falha, nomeando o caso
+
+### Requirement: Autoteste da listagem por termo e da busca separada
+O autoteste SHALL verificar, sobre cópias em memória ou em diretório temporário, que
+`termos validar --gravar` sincroniza sem requisição e `termos buscar --gravar` é travado no
+mesmo estado; que a ocorrência fica sob o CT, o termo e a língua; que a sugestão do registro
+filtra o idioma; que o `--sugerir` não grava; que a substituição pelo plural é dispensada; e
+que o termo adotado vem em caixa baixa. Cada regra MUST ter um caso que falha quando ela é
+desligada.
+
+#### Scenario: Sincronização com requisição
+- **WHEN** `termos validar --gravar` faz qualquer requisição
+- **THEN** o autoteste falha, nomeando o caso
+
+#### Scenario: Dispensa desligada
+- **WHEN** a regra que reconhece o plural do termo do quadro é desligada
+- **THEN** o caso de contraprova mostra a substituição aplicada, e o autoteste a distingue
+
+#### Scenario: Caixa baixa desligada
+- **WHEN** a adoção grava o termo recomendado com maiúsculas
 - **THEN** o autoteste falha, nomeando o caso

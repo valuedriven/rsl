@@ -40,11 +40,11 @@ na língua-alvo.
 - **Modelo de linguagem dentro do script**: viola a restrição da biblioteca padrão, e o
   resultado não é reprodutível.
 
-### 2. `--versao` é opção de `termos validar`, não subcomando
+### 2. `--versao` é opção de `termos buscar` (revisto em 2026-12-01)
 
-Assim se mantém o comando único do passo. A lista de subcomandos canônicos de
-`interface-de-comando` não muda, e por isso essa spec não tem delta. O requisito da ajuda
-fica em `validacao-terminologica`.
+Na primeira versão, o `--versao` era opção de `termos validar`, para manter o comando
+único. A decisão 8 separou a busca, e o `--versao`, que faz requisição, passou a
+`termos buscar`, para que `termos validar` nunca faça requisição.
 
 A conferência reusa o caminho da busca: o planejamento por faceta e idioma
 (`planejamento.automaticos`), a precedência e a forma (`consulta.consulta_termo`) e a
@@ -52,9 +52,6 @@ pré-checagem e a pausa (`Rede`). Ela não chama `grava` nem `edita_protocolo`. 
 segue a mesma regra da linha esperada aplicada à recomendação: `descritor` dá "Descritores
 correspondentes", e `sinônimo` dá "Termos sinônimos ou relacionados". Sem recomendação, não há
 linha, e as sugestões por prefixo são só impressas.
-
-*Alternativa considerada:* um subcomando `termos versao`. Seria um segundo comando no passo,
-contra a decisão do comando único.
 
 ### 3. A trava fica antes de qualquer rede
 
@@ -103,10 +100,61 @@ são problemas de `documentos conferir`, por base, e não da listagem de `termos
 No descritor no plural, a forma é a do instrumento. A recomendação vale também para ele, com
 uma nota: a forma base, se adotada, é consultada como qualquer termo.
 
-### 7. A fase 3 continua como está
+### 7. A fase 3 inclui o termo livre nativo (revisto em 2026-12-01)
 
-Ela roda na etapa 2, sobre os termos consultados com recomendação, e o requisito "Termos em
-outros idiomas propostos" não muda. Na prática, só alcança `en`↔`es`.
+A fase de outros idiomas roda em `termos buscar --gravar`, sobre os termos consultados com
+recomendação e, por decisão do pesquisador, também sobre o termo livre da língua nativa
+consultado na execução, de que se admitem sinônimos nas demais línguas. O grupo sugerido
+segue a relação e nunca é "Termo livre". A mesma coleta (`idiomas.coleta`), restrita ao
+idioma de uma célula pendente e partindo dos termos nativos da linha, é o `--sugerir`.
+
+### 8. Dois comandos: `termos validar` sem rede e `termos buscar` (2026-12-01)
+
+Por decisão do pesquisador, o passo deixa o comando único da change
+`controle-terminologico-em-comando-unico`:
+
+- `termos validar` é a etapa 1 e a listagem. Nunca faz requisição. O `--gravar` sincroniza
+  o registro (inclui o termo novo aguardando consulta e retira a tabela órfã), adota o termo
+  recomendado e aplica as ações sobre o quadro, sem busca. A trava não se aplica, porque
+  nada vai à rede. Com a consistência do quadro reprovada, o protocolo não é editado.
+- `termos buscar` é a etapa 2. O `--gravar` consulta sob a trava e termina com a mesma
+  sincronização. O `--sugerir` e o `--versao` consultam sem gravar.
+
+*Por quê:* a dessincronia do registro passa a ter correção sem rede, e a busca efetiva é um
+passo explícito.
+
+*Alternativa rejeitada:* manter o comando único e sincronizar no `--gravar` travado. Isso
+misturaria, num mesmo `--gravar`, o efeito com rede e o sem rede.
+
+### 9. Listagem por CT, termo e língua
+
+A listagem é uma árvore (`validacao.Arvore`): CT, depois o termo (forma normalizada, de modo
+que o mesmo termo em dois idiomas fica num nó), depois a língua e as ocorrências, cada uma
+com a sugestão. A célula pendente fica sob o nó da linha, com os termos nativos dela. O
+problema da consistência vem como texto de `coerencia`; o CT, o idioma e o termo são lidos
+do texto (`_localiza`), e o que não se localiza fica no nível geral. A dessincronia é
+calculada à parte, pela `registro.diferenca`, para ficar sob o termo.
+
+### 10. Sugestões só de fonte verificável
+
+A sugestão para a célula pendente vem do registro (tabela órfã da mesma faceta e idioma,
+sem rede) ou dos instrumentos (`--sugerir`). Nenhum termo se inventa: sem fonte, não há
+sugestão. A tabela órfã sai do registro no próximo `--gravar`, e a sugestão avisa disso.
+
+### 11. Caixa baixa
+
+O quadro prioriza o registro em caixa baixa. A padronização recomenda a caixa baixa de todo
+termo com palavra de inicial maiúscula, sem condição de maioria. A adoção e a substituição
+escrevem em caixa baixa (`padronizacao.caixa_baixa`), preservando sigla e palavra com
+maiúscula interna. A substituição cujo termo adotado é só o plural do termo do quadro é
+dispensada (decisão 6).
+
+### 12. Falso singular em inglês
+
+O detector de forma base deixa de tirar o "s" final de palavra inglesa terminada em `us`,
+`ss` ou `is` (thesaurus, process, analysis). Sem isso, recomendava `thesauru`, porque a regra
+de flexão pluraliza `thesauru` em `thesaurus`. É heurística do detector, e não regra de
+flexão: a flexão por base continua de `flexao.py` e das exceções.
 
 ## Risks / Trade-offs
 

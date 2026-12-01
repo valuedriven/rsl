@@ -163,25 +163,32 @@ Promover um achado a `PDnn` e registrar emenda continuam sendo decisão do pesqu
   - Fonte: `docs/protocolo_busca.md` §Controle terminológico e
     §Instrumentos para controle terminológico
   - Script principal: `python3 -m rsl termos validar` — lista, sem rede e sem gravar, só as
-    pendências: o que reprova, as células pendentes de idioma (etapa 1), os pareceres a dar,
-    os termos aguardando consulta, as propostas de padronização (inclusive a forma base de
-    todo termo flexionado: o quadro prioriza a forma sem flexão, e o plural é derivado por
-    base) e as ações sobre o quadro
-  - Script principal: `python3 -m rsl termos validar --gravar` — em duas etapas. Etapa 1, do
-    quadro completo: com reprovação da consistência do quadro ou com célula vazia de idioma
-    que não é o nativo numa linha com termo na língua nativa, para com REPROVADO, sem
-    requisição e sem gravar, até o ReT incluir a versão ou pôr o marcador `—` (sem
-    equivalente). Etapa 2, dos vocabulários controlados: consulta os termos aguardando
-    consulta nos instrumentos `Automático`, na ordem da tabela, parando no primeiro
-    descritor; imprime candidatos em outros idiomas; grava o registro por termo,
-    sincronizado com o quadro; aplica ao quadro do protocolo a substituição pelo termo
-    adotado e a mudança para a linha esperada, regenera as STRs e lista as pendências ao
-    fim. Termo já consultado fica congelado; incluir e retirar termo continuam com o
+    pendências, por CT, termo e língua, cada ocorrência com a sugestão: o que reprova, a
+    dessincronia do registro, as células pendentes de idioma (etapa 1, com a sugestão do
+    registro), os pareceres a dar, os termos aguardando consulta, as propostas de
+    padronização (a forma base de todo termo flexionado e a caixa baixa: o quadro prioriza a
+    forma sem flexão e em caixa baixa, e o plural é derivado por base) e as ações sobre o
+    quadro. Nunca faz requisição
+  - Script principal: `python3 -m rsl termos validar --gravar` — sem busca: sincroniza o
+    registro com o quadro (o termo novo entra aguardando consulta; a tabela de termo retirado
+    sai), adota o termo recomendado com parecer ok, aplica ao quadro do protocolo a
+    substituição pelo termo adotado (em caixa baixa) e a mudança para a linha esperada,
+    regenera as STRs e lista as pendências ao fim
+  - Script principal: `python3 -m rsl termos buscar --gravar` — a etapa 2, dos vocabulários
+    controlados. Com reprovação da consistência do quadro ou com célula vazia de idioma que
+    não é o nativo numa linha com termo na língua nativa, para com REPROVADO, sem requisição
+    e sem gravar, até o ReT incluir a versão ou pôr o marcador `—` (sem equivalente). Sem
+    pendência, consulta os termos aguardando consulta nos instrumentos `Automático`, na ordem
+    da tabela, parando no primeiro descritor; imprime candidatos em outros idiomas, inclusive
+    sinônimos do termo livre nativo; e termina com a mesma sincronização sem busca do
+    `termos validar --gravar`. Termo já consultado fica congelado; incluir e retirar termo continuam com o
     pesquisador
-  - Script: `python3 -m rsl termos validar --versao FACETA IDIOMA TERMO...` — confere os
+  - Script: `python3 -m rsl termos buscar --sugerir` — para cada célula pendente de idioma,
+    candidatos no idioma da célula a partir dos termos nativos da linha; não grava nada
+  - Script: `python3 -m rsl termos buscar --versao FACETA IDIOMA TERMO...` — confere os
     candidatos a versão propostos pelo agente nos instrumentos `Automático` da faceta no
-    idioma-alvo, com as regras da busca, e imprime o instrumento, o termo encontrado e a
-    linha sugerida; não grava nada
+    idioma-alvo, com as regras da busca, e imprime o instrumento, o termo encontrado, a
+    linha sugerida, a forma base e a caixa baixa; não grava nada
   - Skill principal: `estabelecer-controle-terminologico`
 - Gerar as strings de busca por faceta a partir do quadro terminológico (adaptação do projeto)
   - Fonte: `docs/protocolo_busca.md` §Controle terminológico; a tabela
@@ -540,7 +547,7 @@ Passos: 63 do modelo + 4 de adaptação do projeto = 67.
 | `definir-criterios-de-elegibilidade` | principal | M3/E1 › Definir os critérios de elegibilidade | M3/E3 › Aplicar os critérios de elegibilidade e registrar no IO 2 | — | citada |
 | `destacar-termos-da-questao` | principal | M3/E1 › Destacar as palavras significativas da questão de revisão | M3/E1 › Gerar as strings de busca por faceta a partir do quadro terminológico | `strings gerar` | citada |
 | `elaborar-expressoes-de-busca` | principal | M3/E1 › Elaborar as expressões de busca | — | — | citada |
-| `estabelecer-controle-terminologico` | principal | M3/E1 › Estabelecer o controle terminológico | — | `termos validar` | citada |
+| `estabelecer-controle-terminologico` | principal | M3/E1 › Estabelecer o controle terminológico | — | `termos buscar`; `termos validar` | citada |
 | `executar-expressoes-de-busca` | principal | M3/E2 › Executar expressões de busca | M3/E2 › Executar as sondagens de sintaxe pelo roteiro de cada base; M3/E2 › Acessar as fontes de pesquisa na ordem predefinida; M3/E2 › Exportar metadados dos resultados; M3/E2 › Criar alertas de busca nas bases | `busca obter`; `busca registrar`; `procedimentos gerar`; `sondagens registrar` | citada |
 | `executar-sondagens-de-sintaxe` | principal | M3/E2 › Executar as sondagens de sintaxe pelo roteiro de cada base | M3/E1 › Gerar o procedimento de busca de cada base a partir da fonte | `procedimentos gerar`; `procedimentos iniciar`; `sondagens registrar` | citada |
 | `filtrar-estudos` | principal | M3/E3 › Analisar os títulos dos registros (1ª filtragem) e registrar no IO 2 | M3/E3 › Analisar os resumos (2ª filtragem) e registrar no IO 2; M3/E3 › Analisar os textos completos (3ª filtragem) e registrar no IO 2; M3/E3 › Aplicar os critérios de elegibilidade e registrar no IO 2; M3/E3 › Confirmar a seleção por avaliação dupla independente e registrar no IO 2 | `busca derivar` | citada |
@@ -587,5 +594,6 @@ Caminhos lidos do parser; a ajuda é a do próprio comando (`-h`).
 | `sementes metadados` | consulta a OpenAlex (ou, com --fonte crossref, o Crossref) pelo DOI das sementes ainda sem resultado registrado, uma por vez, e grava a resposta bruta no cache [dados] metadados/<fonte>/, dentro da pasta de temporários; 404 deixa marcador de "sem registro", e outra falha interrompe sem nova tentativa nem outra fonte | M3/E1 › Definir conjunto semente | — | `definir-conjunto-semente` | principal |
 | `sondagens registrar` | grava no registro de execução o resultado da sondagem SDn da base SIGLA e exibe a citação e a mudança a aplicar na fonte; não altera a fonte | M3/E2 › Executar as sondagens de sintaxe pelo roteiro de cada base | — | `executar-expressoes-de-busca`; `executar-sondagens-de-sintaxe` | principal |
 | `strings gerar` | calcula cada STR a partir do quadro terminológico e exibe a diferença para a tabela do protocolo; sem --gravar, nada é gravado | M3/E1 › Gerar as strings de busca por faceta a partir do quadro terminológico | — | `destacar-termos-da-questao`; `gerar-strings-de-busca` | principal |
-| `termos validar` | percorre as duas etapas do controle terminológico. Etapa 1, do quadro completo: consistência do quadro e do registro, padronização da forma e completude de idiomas (célula vazia de idioma que não é o nativo, numa linha com termo na língua nativa, é pendência até ter a versão ou o marcador sem equivalente). Etapa 2, dos vocabulários controlados: busca de descritor e sinônimo nos instrumentos Automático (na ordem da tabela, parando no primeiro descritor), termos em outros idiomas e gravação; o --gravar só a executa sem pendência na etapa 1 e, com pendência, termina com REPROVADO sem requisição. A listagem das pendências fecha a execução. Sem --gravar, nada é gravado e nenhuma requisição é feita. Termo já consultado fica congelado; o registro não guarda o endereço consultado nem os instrumentos planejados na consulta, de modo que a mudança de Caminho e o acréscimo de instrumento a uma faceta não reabrem termo (para reconsultar, apagar os campos do script da tabela) | M3/E1 › Estabelecer o controle terminológico | — | `estabelecer-controle-terminologico` | principal |
+| `termos buscar` | etapa 2 do controle terminológico: busca de descritor e sinônimo nos instrumentos Automático (na ordem da tabela, parando no primeiro descritor) e termos em outros idiomas, inclusive sinônimos do termo livre da língua nativa. O --gravar só corre sem pendência na etapa 1 e, com pendência, termina com REPROVADO sem requisição. Sem opção, só lista, sem rede e sem gravar. Termo já consultado fica congelado; o registro não guarda o endereço consultado nem os instrumentos planejados na consulta, de modo que a mudança de Caminho e o acréscimo de instrumento a uma faceta não reabrem termo (para reconsultar, apagar os campos do script da tabela) | M3/E1 › Estabelecer o controle terminológico | — | `estabelecer-controle-terminologico` | principal |
+| `termos validar` | etapa 1 do controle terminológico, sem rede: consistência do quadro e do registro, padronização da forma (a forma base e a caixa baixa) e completude de idiomas (célula vazia de idioma que não é o nativo, numa linha com termo na língua nativa, é pendência até ter a versão ou o marcador sem equivalente). A listagem das pendências é por CT, termo e língua, cada ocorrência com a sugestão. Sem --gravar, nada é gravado; nunca faz requisição (a busca é de `termos buscar`) | M3/E1 › Estabelecer o controle terminológico | — | `estabelecer-controle-terminologico` | principal |
 <!-- catalogo: fim -->

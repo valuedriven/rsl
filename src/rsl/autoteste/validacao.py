@@ -63,6 +63,24 @@ def rede_falsa(respostas=None, falhas=None):
     return chamar, feitas
 
 
+def ocorrencias_do_termo(linhas, termo, idioma=None):
+    """As linhas de ocorrência sob o nó do termo na listagem em árvore (CT, termo, língua):
+    da linha do termo até o próximo nó do mesmo nível; com `idioma`, só as dessa língua."""
+    saida, dentro, lingua = [], False, None
+    for x in "\n".join(linhas).split("\n"):
+        recuo = len(x) - len(x.lstrip())
+        if recuo <= 2 and x.strip():
+            dentro = recuo == 2 and x.strip() == repr(termo)
+            lingua = None
+            continue
+        if dentro and recuo == 4:
+            lingua = x.strip()
+            continue
+        if dentro and (idioma is None or lingua == idioma):
+            saida.append(x.strip())
+    return saida
+
+
 def _quieto(funcao):
     saida = io.StringIO()
     with contextlib.redirect_stdout(saida):
@@ -714,7 +732,20 @@ def registros(ctx, g):
     g.testa("adoção sem as restrições: as sugestões e a forma igual seriam adotadas (o caso "
             "falharia)",
             R.adota(dict(t5), restrita=False) == "ontologias"
-            and R.adota(dict(t6), restrita=False) == "Ontologia")
+            and R.adota(dict(t6), restrita=False) == "ontologia")
+    t7 = {**base_ad, "recomendacao": R.REC_DESCRITOR, "parecer_ReT": "ok",
+          "termos_recomendados": ["Ontologias Formais (tbci)", "UNESCO thesaurus (tbci)"]}
+    g.testa("adoção: o termo adotado se registra em caixa baixa (decisão do pesquisador)",
+            R.adota(dict(t7)) == "ontologias formais", f"{t7}")
+    from ..termos import padronizacao as P_                         # noqa: PLC0415
+    original_cb = P_.caixa_baixa
+    P_.caixa_baixa = lambda t: t
+    try:
+        sem_caixa = R.adota(dict(t7))
+    finally:
+        P_.caixa_baixa = original_cb
+    g.testa("adoção sem a caixa baixa: o termo seria adotado com maiúsculas (o caso falharia)",
+            sem_caixa == "Ontologias Formais", f"{sem_caixa}")
     g.testa("registro: o instrumento do termo recomendado sai do primeiro sugerido",
             R.instrumento(tabela) == "tbci"
             and R.instrumento({"termos_recomendados": ["Demonstrations (Educational) (eric)"],
@@ -918,8 +949,8 @@ def congelamento(ctx, g):
     from ..__main__ import _parser                                  # noqa: PLC0415
     _, grupos_ = _parser()
     sub_ = next(x for x in grupos_["termos"]._actions if x.choices)
-    ajuda = " ".join(sub_.choices["validar"].format_help().split())
-    g.testa("a ajuda de `termos validar` declara o limite: mudança de Caminho e acréscimo "
+    ajuda = " ".join(sub_.choices["buscar"].format_help().split())
+    g.testa("a ajuda de `termos buscar` declara o limite: mudança de Caminho e acréscimo "
             "de instrumento não reabrem termo",
             "mudança de Caminho" in ajuda and "acréscimo de instrumento" in ajuda, ajuda[:300])
 
@@ -932,7 +963,7 @@ def congelamento(ctx, g):
     saida = []
     V.listagem(ctx, d, tabs, saida.append)
     texto = "\n".join(saida)
-    linha_alvo = next((x for x in saida if x.strip().startswith(f"- {alvo['termo']!r}")), "")
+    linha_alvo = " ".join(ocorrencias_do_termo(saida, alvo["termo"], alvo["idioma"]))
     g.testa("congelado sem recomendação, com sugestão de instrumento que já não é planejado: "
             "a listagem o aponta, sem reconsulta",
             "CONGELADO em instrumento que já não é planejado" in linha_alvo
@@ -945,7 +976,7 @@ def congelamento(ctx, g):
         V.listagem(ctx, d, tabs, saida.append)
     finally:
         R.siglas = original_siglas
-    linha_alvo = next((x for x in saida if x.strip().startswith(f"- {alvo['termo']!r}")), "")
+    linha_alvo = " ".join(ocorrencias_do_termo(saida, alvo["termo"], alvo["idioma"]))
     g.testa("só pelo instrumento recomendado, a sugestão de instrumento retirado não seria "
             "relatada (o caso falharia)",
             "CONGELADO" not in linha_alvo, linha_alvo)
@@ -1084,7 +1115,7 @@ def comando(ctx, g):
         antes_proto = protocolo.read_bytes() if protocolo.exists() else None
         chamar, feitas = rede_falsa({(insts[0]["endereco"], "search", alvo["termo"]):
                                      preferido(alvo["termo"])})
-        cod, out = _quieto(lambda: V.cmd_validar(ctx_t, gravar, chamar=chamar))
+        cod, out = _quieto(lambda: V.cmd_buscar(ctx_t, gravar, chamar=chamar))
         gravadas = R.le(caminho.read_text(encoding="utf-8"), "registro")
         proto_t = ctx_t.config.protocolo()
         texto_t = proto_t.read_text(encoding="utf-8")
@@ -1136,8 +1167,8 @@ def comando(ctx, g):
                 (protocolo.read_bytes() if protocolo.exists() else None) == antes_proto)
         g.testa("`--gravar`: a listagem é impressa ao fim, com o registro gravado e o que "
                 "foi aplicado ao quadro",
-                "(gravado nesta execução)" in out
-                and "Aplicado ao quadro do protocolo nesta execução" in out, out[-300:])
+                "(gravado nesta execução, com busca)" in out
+                and "aplicado ao quadro do protocolo nesta execução" in out, out[-300:])
         g.testa("`--gravar`: o código de saída é o da fase 1",
                 cod == V.consistencia(ctx_t.com_texto(texto_t)
                                       .com_validacao(R.escreve(gravadas)), d_t).codigo
@@ -1248,7 +1279,7 @@ def edicao(ctx, g):
     with tempfile.TemporaryDirectory() as tmp:
         ctx_t, _ = _ctx_temp(ctx, tmp, R.escreve(base))
         antes = ctx_t.config.protocolo().read_bytes()
-        _quieto(lambda: V.cmd_validar(ctx_t, gravar, chamar=rede_falsa()[0]))
+        _quieto(lambda: V.cmd_buscar(ctx_t, gravar, chamar=rede_falsa()[0]))
         g.testa("`--gravar` sem ação sobre o quadro: o protocolo fica idêntico",
                 ctx_t.config.protocolo().read_bytes() == antes)
 
@@ -1278,7 +1309,7 @@ def edicao(ctx, g):
         proto = ctx_t.config.protocolo()
         alterado = ctx_t.texto + "\nlinha acrescentada durante a execução\n"
         proto.write_text(alterado, encoding="utf-8")
-        cod, out = _quieto(lambda: V.cmd_validar(ctx_t, gravar, chamar=rede_falsa()[0]))
+        cod, out = _quieto(lambda: V.cmd_buscar(ctx_t, gravar, chamar=rede_falsa()[0]))
         g.testa("protocolo mudado durante a execução: nada é gravado nele, e a listagem diz "
                 "por quê", proto.read_text(encoding="utf-8") == alterado
                 and "mudou durante a execução" in out, out[-300:])
@@ -1294,7 +1325,7 @@ def edicao(ctx, g):
         original = Q.texto_com
         Q.texto_com = lambda texto, d_, linhas: texto
         try:
-            cod, out = _quieto(lambda: V.cmd_validar(ctx_t, gravar, chamar=rede_falsa()[0]))
+            cod, out = _quieto(lambda: V.cmd_buscar(ctx_t, gravar, chamar=rede_falsa()[0]))
         finally:
             Q.texto_com = original
         g.testa("releitura: o quadro escrito diferente do planejado não é gravado (o caso "
@@ -1328,7 +1359,7 @@ def fases(ctx, g):
     achados = propostas(quadro(["ontologias", "taxonomias"]), {})
     g.testa("padronização: todo termo flexionado recebe a forma base recomendada, mesmo sem "
             "maioria no singular (a regra da maioria não o apontaria)",
-            all(any("número" in x and f"{p!r} flexionado" in x and f"recomendada {b!r}" in x
+            all(any("número" in x and f"{p!r}: número" in x and f"recomendada {b!r}" in x
                     for x in achados)
                 for p, b in (("ontologias", "ontologia"), ("taxonomias", "taxonomia"))),
             f"{achados}")
@@ -1343,6 +1374,23 @@ def fases(ctx, g):
     g.testa("padronização: caixa destoante propõe a minúscula",
             any("caixa" in x and "'Taxonomia'" in x and "'taxonomia'" in x
                 for x in achados), f"{achados}")
+    achados = propostas(quadro(["Taxonomia", "Ontologia", "UNESCO", "eLearning"]), {})
+    g.testa("padronização: todo termo com inicial maiúscula recebe a caixa baixa recomendada, "
+            "mesmo sem maioria em minúsculas (a regra da maioria não o apontaria); sigla e "
+            "maiúscula interna ficam",
+            all(any("caixa" in x and f"{t!r}:" in x and f"recomendada {b!r}" in x
+                    for x in achados)
+                for t, b in (("Taxonomia", "taxonomia"), ("Ontologia", "ontologia")))
+            and not any("'UNESCO'" in x or "'eLearning'" in x for x in achados), f"{achados}")
+    achados = propostas(quadro(["thesaurus", "corpus", "analysis", "process",
+                                "teaching methods"], "en"), {})
+    g.testa("padronização: singular terminado em -us/-ss/-is em inglês não recebe falsa forma "
+            "base ('thesauru'), e o plural regular continua recomendado",
+            not any("thesauru'" in x or "'corpu'" in x or "'analysi'" in x or "'proces'" in x
+                    for x in achados)
+            and any("'teaching methods': número" in x and "'teaching method'" in x
+                    for x in achados),
+            f"{achados}")
     achados = propostas(quadro(["ensino e aprendizagens", "ontologia", "tesauro",
                                 "folksonomia"]), {})
     g.testa("padronização: número indecidível (termo com conjunção) não é relatado",
@@ -1360,7 +1408,7 @@ def fases(ctx, g):
     cod = V.listagem(ctx, d, R.sincroniza(d, R.le(ctx.texto_validacao, "registro")),
                      saida.append)
     g.testa("padronização no quadro corrente: listada sem reprovar e sem gravar",
-            "Padronização da forma" in "\n".join(saida) and cod == Saida.OK
+            "padronização (proposta; não reprova)" in "\n".join(saida) and cod == Saida.OK
             and ctx.texto == texto_antes and ctx.texto_validacao == registro_antes
             and le_excecoes(ctx) is not None, f"{cod}")
 
@@ -1428,7 +1476,7 @@ def fases(ctx, g):
     with tempfile.TemporaryDirectory() as tmp:
         ctx_t, caminho = _ctx_temp(ctx, tmp, R.escreve(base))
         chamar, _ = rede_falsa(respostas)
-        cod, out = _quieto(lambda: V.cmd_validar(
+        cod, out = _quieto(lambda: V.cmd_buscar(
             ctx_t, types.SimpleNamespace(gravar=True, listar=False), chamar=chamar))
         gravado = caminho.read_text(encoding="utf-8")
         g.testa("outros idiomas pelo `--gravar`: candidatos impressos, e o registro não "

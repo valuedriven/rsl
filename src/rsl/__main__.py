@@ -129,34 +129,47 @@ def _parser():
 
     grupo("termos", "controle terminológico: consistência do quadro, padronização, busca "
           "nos instrumentos e registro por termo")
-    p = novo("termos", "validar", "percorre as duas etapas do controle terminológico. "
-             "Etapa 1, do quadro completo: consistência do quadro e do registro, padronização "
-             "da forma e completude de idiomas (célula vazia de idioma que não é o nativo, "
-             "numa linha com termo na língua nativa, é pendência até ter a versão ou o "
-             "marcador sem equivalente). Etapa 2, dos vocabulários controlados: busca de "
-             "descritor e sinônimo nos instrumentos Automático (na ordem da tabela, parando no "
-             "primeiro descritor), termos em outros idiomas e gravação; o --gravar só a "
-             "executa sem pendência na etapa 1 e, com pendência, termina com REPROVADO sem "
-             "requisição. A listagem das pendências fecha a execução. Sem "
-             "--gravar, nada é gravado e nenhuma requisição é feita. Termo já consultado fica "
-             "congelado; o registro não guarda o endereço consultado nem os instrumentos "
-             "planejados na consulta, de modo que a mudança de Caminho e o acréscimo de "
-             "instrumento a uma faceta não reabrem termo (para reconsultar, apagar os campos "
-             "do script da tabela)", "termos.validacao", "cmd_validar")
+    p = novo("termos", "validar", "etapa 1 do controle terminológico, sem rede: "
+             "consistência do quadro e do registro, padronização da forma (a forma base e a "
+             "caixa baixa) e completude de idiomas (célula vazia de idioma que não é o "
+             "nativo, numa linha com termo na língua nativa, é pendência até ter a versão ou "
+             "o marcador sem equivalente). A listagem das pendências é por CT, termo e língua, "
+             "cada ocorrência com a sugestão. Sem --gravar, nada é gravado; nunca faz "
+             "requisição (a busca é de `termos buscar`)", "termos.validacao", "cmd_validar")
+    p.add_argument("--gravar", action="store_true",
+                   help="sincroniza o registro com o quadro, sem busca (inclui o termo novo, "
+                        "aguardando consulta, e retira a tabela sem termo no quadro), adota o "
+                        "termo recomendado com parecer ok, aplica ao quadro do protocolo a "
+                        "substituição pelo termo adotado (em caixa baixa) e a mudança para a "
+                        "linha esperada, regenera as STRs e lista as pendências ao fim")
+    p.add_argument("--listar", action="store_true",
+                   help="só lista as pendências, sem gravar (o mesmo que sem opção)")
+    p = novo("termos", "buscar", "etapa 2 do controle terminológico: busca de descritor e "
+             "sinônimo nos instrumentos Automático (na ordem da tabela, parando no primeiro "
+             "descritor) e termos em outros idiomas, inclusive sinônimos do termo livre da "
+             "língua nativa. O --gravar só corre sem pendência na etapa 1 e, com pendência, "
+             "termina com REPROVADO sem requisição. Sem opção, só lista, sem rede e sem "
+             "gravar. Termo já consultado fica congelado; o registro não guarda o endereço "
+             "consultado nem os instrumentos planejados na consulta, de modo que a mudança de "
+             "Caminho e o acréscimo de instrumento a uma faceta não reabrem termo (para "
+             "reconsultar, apagar os campos do script da tabela)", "termos.validacao",
+             "cmd_buscar")
     p.add_argument("--gravar", action="store_true",
                    help="consulta os termos aguardando consulta, uma requisição por vez, "
-                        "grava o registro sincronizado com o quadro, aplica ao quadro do "
-                        "protocolo a substituição pelo termo adotado e a mudança para a linha "
-                        "esperada, regenera as STRs e lista as pendências ao fim")
-    p.add_argument("--listar", action="store_true",
-                   help="só lista as pendências, sem rede e sem gravar (o mesmo que sem "
-                        "opção)")
+                        "grava o registro, faz a sincronização de `termos validar --gravar` e "
+                        "lista as pendências ao fim")
+    p.add_argument("--sugerir", action="store_true",
+                   help="para cada célula pendente de idioma, consulta os instrumentos a "
+                        "partir dos termos nativos da linha e imprime os candidatos no idioma "
+                        "da célula, uma requisição por vez; nada é gravado; não depende da "
+                        "etapa 1 e não se combina com --gravar")
     p.add_argument("--versao", nargs="+", metavar=("FACETA IDIOMA TERMO", "TERMO"),
                    help="--versao FACETA IDIOMA TERMO...: confere candidatos a versão de um "
                         "termo nativo nos instrumentos Automático da faceta no idioma (que não "
                         "é o nativo), com as regras da busca, e imprime o instrumento, o termo "
-                        "encontrado e a linha sugerida; nada é gravado (nem o registro nem o "
-                        "protocolo); não se combina com --gravar nem com --listar")
+                        "encontrado, a linha sugerida, a forma base e a caixa baixa; nada é "
+                        "gravado (nem o registro nem o protocolo); não se combina com "
+                        "--gravar, --listar nem --sugerir")
 
     grupo("strings", "strings de busca por faceta geradas do quadro")
     p = novo("strings", "gerar", "calcula cada STR a partir do quadro terminológico e "

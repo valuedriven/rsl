@@ -1,4 +1,4 @@
-"""Edição do quadro terminológico pelo `termos validar --gravar`.
+"""Edição do quadro terminológico pelo `--gravar` de `termos validar` e de `termos buscar`.
 
 As ações vêm do registro da validação (`[dados] validacao`), na ordem:
 
@@ -9,6 +9,10 @@ As ações vêm do registro da validação (`[dados] validacao`), na ordem:
 2. **mover** o termo para a linha esperada pela recomendação e pelo parecer
    (`decisao.linha_da_tabela`), já sobre o quadro com as substituições. O termo sai da célula
    em que está e vai para o fim da célula da linha esperada, no mesmo idioma.
+
+O termo adotado é escrito em caixa baixa (`padronizacao.caixa_baixa`). A substituição cujo
+termo adotado é só a forma flexionada (plural) do termo do quadro é dispensada: o quadro
+prioriza a forma sem flexão, e o plural é derivado por base. A dispensa é relatada.
 
 Não se aplica, e fica para o pesquisador decidir à mão:
 
@@ -35,12 +39,15 @@ from .decisao import ROTULO, linha_da_tabela
 @dataclass
 class Plano:
     """As linhas do quadro depois das ações ({faceta: {idioma: {linha: [termos]}}}), as
-    ações aplicáveis e as não aplicáveis (textos), e as tabelas do registro com as
-    transferências feitas."""
+    ações aplicáveis e as não aplicáveis (textos), as dispensadas, e as tabelas do registro
+    com as transferências feitas. `por_termo`: (faceta, idioma, termo, texto) de cada ação,
+    aplicável, a decidir ou dispensada, para a listagem por termo."""
     linhas: dict
     aplicaveis: list = field(default_factory=list)
     a_decidir: list = field(default_factory=list)
     tabelas: list = field(default_factory=list)
+    dispensadas: list = field(default_factory=list)
+    por_termo: list = field(default_factory=list)
 
     @property
     def muda(self):
@@ -51,8 +58,11 @@ def _onde(f, idioma):
     return f"no {f['ct']} {idioma}"
 
 
-def planeja(d, tabelas):
-    """O plano das ações sobre o quadro de `d`, a partir das tabelas do registro."""
+def planeja(d, tabelas, excecoes=None):
+    """O plano das ações sobre o quadro de `d`, a partir das tabelas do registro.
+    `excecoes`: as exceções de flexão (`flexao.le_excecoes`), para reconhecer o termo
+    adotado que é só o plural do termo do quadro; None usa só as regras."""
+    from .padronizacao import caixa_baixa, singular                 # noqa: PLC0415
     linhas = {f["id"]: copy.deepcopy(f["linhas"]) for f in d["tabelas"]}
     por = R.por_chave(tabelas)
     ct_de = {f["id"]: f for f in d["tabelas"]}
@@ -70,19 +80,28 @@ def planeja(d, tabelas):
                 celula = linhas[f["id"]][idioma][c]
                 for pos, termo in enumerate(list(celula)):
                     t = por.get(R.chave(f["id"], idioma, termo))
-                    aj = ((t or {}).get("termo_adotado") or "").strip()
+                    aj = caixa_baixa(((t or {}).get("termo_adotado") or "").strip())
                     if not aj or normaliza(aj) == normaliza(termo):
                         continue
                     acao = f"substituir {termo!r} por {aj!r} {_onde(f, idioma)}"
+                    if normaliza(singular(aj, idioma, excecoes or {}) or "") == normaliza(termo):
+                        texto = (f"{acao}: dispensada — {aj!r} é o plural de {termo!r}; o "
+                                 f"quadro fica na forma sem flexão, e o plural é derivado por "
+                                 f"base")
+                        plano.dispensadas.append(texto)
+                        plano.por_termo.append((f["id"], idioma, termo, texto))
+                        continue
                     ja = presentes(idioma).get(normaliza(aj))
                     if ja is not None:
                         outro = ct_de[ja[0]]
-                        plano.a_decidir.append(
-                            f"{acao}: {aj!r} já consta do {outro['ct']} {idioma} "
-                            f"({ROTULO[ja[1]]!r}); decidir à mão")
+                        texto = (f"{acao}: {aj!r} já consta do {outro['ct']} {idioma} "
+                                 f"({ROTULO[ja[1]]!r}); decidir à mão")
+                        plano.a_decidir.append(texto)
+                        plano.por_termo.append((f["id"], idioma, termo, texto))
                         continue
                     celula[pos] = aj
                     plano.aplicaveis.append(acao)
+                    plano.por_termo.append((f["id"], idioma, termo, acao))
                     transferidas[R.chave_de(t)] = {**t, "termo": aj, "termo_adotado": ""}
 
     plano.tabelas = [transferidas.get(R.chave_de(t), t) for t in tabelas]
@@ -99,14 +118,16 @@ def planeja(d, tabelas):
                     if e is not None and e != c:
                         ls[c].remove(termo)
                         ls[e].append(termo)
-                        plano.aplicaveis.append(
-                            f"mover {termo!r} de {ROTULO[c]!r} para {ROTULO[e]!r} "
-                            f"{_onde(f, idioma)}")
+                        texto = (f"mover {termo!r} de {ROTULO[c]!r} para {ROTULO[e]!r} "
+                                 f"{_onde(f, idioma)}")
+                        plano.aplicaveis.append(texto)
+                        plano.por_termo.append((f["id"], idioma, termo, texto))
                     elif (c == G.R_DESCRITORES.interno and e is None
                           and R.parecer(t) == R.PARECER_NAO):
-                        plano.a_decidir.append(
-                            f"{termo!r} em {ROTULO[c]!r} {_onde(f, idioma)} com parecer "
-                            f"`não`: escolher a linha (decisão do ReT)")
+                        texto = (f"{termo!r} em {ROTULO[c]!r} {_onde(f, idioma)} com parecer "
+                                 f"`não`: escolher a linha (decisão do ReT)")
+                        plano.a_decidir.append(texto)
+                        plano.por_termo.append((f["id"], idioma, termo, texto))
     return plano
 
 

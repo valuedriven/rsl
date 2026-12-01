@@ -1,6 +1,6 @@
 ---
 name: estabelecer-controle-terminologico
-description: "Estabelece o controle terminológico (M3/E1) com `termos validar`: confere a consistência do quadro, propõe a padronização da forma, exige e conduz a versão dos termos nativos nos demais idiomas (conferida com `--versao`), consulta os instrumentos de controle declarados na ordem da tabela, registra por termo a recomendação (descritor ou sinônimo) e o que foi encontrado, e lista os pareceres e as ações pendentes. Use ao validar vocabulário, consultar tesauro, decidir se um termo pode ser apresentado como descritor, buscar termo em outro idioma, ou tratar de TBCI, UNESCO Thesaurus, ERIC Thesaurus e Brased."
+description: "Estabelece o controle terminológico (M3/E1) com `termos validar` (sem rede) e `termos buscar` (instrumentos): confere a consistência do quadro, propõe a padronização da forma, exige e conduz a versão dos termos nativos nos demais idiomas (conferida com `termos buscar --versao`), consulta os instrumentos de controle declarados na ordem da tabela, registra por termo a recomendação (descritor ou sinônimo) e o que foi encontrado, e lista os pareceres e as ações pendentes. Use ao validar vocabulário, consultar tesauro, decidir se um termo pode ser apresentado como descritor, buscar termo em outro idioma, ou tratar de TBCI, UNESCO Thesaurus, ERIC Thesaurus e Brased."
 ---
 
 # Controle terminológico
@@ -9,35 +9,42 @@ Esta skill existe porque é aqui que se inventa dado sem perceber. Um modelo de
 linguagem produz com facilidade um descritor plausível e inexistente, e numa revisão
 sistemática isso contamina o registro e destrói a reprodutibilidade.
 
-## 1. Visão geral: um comando, duas etapas
+## 1. Visão geral: dois comandos, duas etapas
 
-O passo inteiro é conduzido por `python3 -m rsl termos validar`. Uma execução percorre duas
-etapas. A **etapa 1** é a do quadro completo: o quadro tem de estar consistente e com a versão
+O passo é conduzido por dois comandos: `python3 -m rsl termos validar`, a etapa 1 e a
+listagem, que nunca faz requisição, e `python3 -m rsl termos buscar`, a etapa 2. A **etapa 1** é a do quadro completo: o quadro tem de estar consistente e com a versão
 de cada termo nativo nos demais idiomas. A **etapa 2** é a dos vocabulários controlados.
 
 | Etapa | Fase | O que faz | Grava? |
 | --- | --- | --- | --- |
 | 1 | Consistência | as regras de `documentos conferir` sobre o quadro e o registro: repetição, linha esperada, domínios, sincronia, atribuição única | não |
-| 1 | Padronização | recomenda a forma base de todo termo flexionado, propõe a forma dos termos que destoam no CT e idioma (hífen, caixa) e lista a forma igual entre idiomas em linhas diferentes | não; só proposta |
+| 1 | Padronização | recomenda a forma base de todo termo flexionado e a caixa baixa de todo termo com inicial maiúscula (fora de sigla), propõe uma forma para as que só diferem por hífen e lista a forma igual entre idiomas em linhas diferentes | não; só proposta |
 | 1 | Completude de idiomas | célula vazia de idioma que não é o nativo, numa linha cuja célula nativa tem termo, é pendência; vale para as três linhas, inclusive "Termo livre" | não |
-| 2 | Busca | consulta os termos aguardando consulta nos instrumentos `Automático` | só com `--gravar` |
-| 2 | Outros idiomas | para cada termo consultado na execução, candidatos nos demais idiomas do quadro, com identificador, tipo de relação e grupo sugerido | não; só impressos, e só com `--gravar` |
-| 2 | Gravação | grava o registro, sincronizado com o quadro, a cada poucos termos e ao fim; depois aplica ao quadro a substituição pelo termo adotado e a mudança para a linha esperada, e regenera as STRs | só com `--gravar` |
-| — | Listagem | só as pendências: o que reprova, células pendentes de idioma, pareceres a dar, aguardando consulta, termos a adotar, ações sobre o quadro (as que o `--gravar` aplica e as a decidir à mão) e propostas; de cada termo, só o primeiro dos recomendados | não |
+| 1 | Sincronização (`termos validar --gravar`) | sem rede: grava o registro sincronizado com o quadro (o termo novo entra aguardando consulta; a tabela órfã sai), adota o termo recomendado com parecer ok e aplica ao quadro a substituição pelo termo adotado (em caixa baixa) e a mudança para a linha esperada, com as STRs regeneradas | só com `--gravar` |
+| 2 | Busca (`termos buscar --gravar`) | consulta os termos aguardando consulta nos instrumentos `Automático`, sob a trava, e termina com a sincronização | só com `--gravar` |
+| 2 | Outros idiomas | para cada termo consultado na execução com recomendação, e para o termo livre nativo (sinônimos nas demais línguas), candidatos nos demais idiomas, com identificador, tipo de relação, grupo sugerido e a forma em caixa baixa | não; só impressos |
+| 2 | Sugestão (`termos buscar --sugerir`) | para cada célula pendente, candidatos no idioma dela a partir dos termos nativos da linha | não; só impressos |
+| — | Listagem | só as pendências, por CT, termo e língua, cada ocorrência com a sugestão: o que reprova, dessincronia, células pendentes de idioma (com a sugestão do registro), pareceres a dar, aguardando consulta, termos a adotar, ações sobre o quadro e propostas; de cada termo, só o primeiro dos recomendados | não |
 
-- **A trava.** O `--gravar` só executa a etapa 2 sem pendência na etapa 1. Duas coisas
+- **A trava.** O `termos buscar --gravar` só executa a etapa 2 sem pendência na etapa 1. Duas coisas
   travam: a reprovação da consistência **do quadro** (termo repetido na célula, termo em
   mais de uma linha do CT, atribuição única) e a célula pendente de idioma. Com pendência,
   nenhuma requisição é feita, o registro e o protocolo ficam idênticos, a listagem nomeia
   cada pendência e o código é REPROVADO. Não travam: a reprovação que depende do registro
-  (dessincronia, divergência estrita de "Descritores correspondentes"), que a etapa 2
-  corrige, e a padronização, que é só proposta.
+  (dessincronia, divergência estrita de "Descritores correspondentes"), que a sincronização
+  corrige, e a padronização, que é só proposta. O `termos validar --gravar` não é travado:
+  não vai à rede.
+- **O quadro prioriza a caixa baixa.** A padronização recomenda a caixa baixa de todo termo
+  com inicial maiúscula (conferir nome próprio), e a adoção e a substituição escrevem em
+  caixa baixa, preservando sigla e palavra com maiúscula interna. O rótulo do instrumento é
+  mostrado como veio, ao lado da forma em caixa baixa.
 - **O quadro prioriza a forma sem flexão.** Termo flexionado (o plural) recebe a forma base
   recomendada, e o agente propõe a versão já na forma base. O plural não se escreve no
   quadro: é derivado por base, na composição de cada base (adaptador e procedimento). A
   flexão indecidível e o procedimento defasado são de `documentos conferir`, por base, e não
   de `termos validar`. No descritor no plural, a forma é a do instrumento: adotar a forma base
-  é decisão do ReT, e ela é consultada como qualquer termo.
+  é decisão do ReT, e ela é consultada como qualquer termo. A substituição pelo termo adotado
+  que é só o plural do termo do quadro é dispensada, e a listagem o diz.
 - **A língua nativa é o primeiro idioma do cabeçalho do quadro.** A célula pendente sai da
   trava de duas formas: com a versão incluída, ou com o marcador `—` ("sem equivalente"),
   sozinho na célula, posto por decisão do ReT.
@@ -46,13 +53,20 @@ de cada termo nativo nos demais idiomas. A **etapa 2** é a dos vocabulários co
   percurso termo a termo é da proposta de versão (seção 2.1).
 - `termos validar` (ou `--listar`): **sem rede e sem gravar**. É o que se roda para ler o
   estado e decidir.
-- `termos validar --gravar`: sem pendência na etapa 1, consulta o que falta, grava o registro,
-  aplica as ações ao quadro do protocolo (com as STRs regeneradas) e lista ao fim. A lista
-  inteira de termos recomendados de cada termo está no registro; a listagem mostra só o
-  primeiro.
-- `termos validar --versao FACETA IDIOMA TERMO...`: conferência efêmera dos candidatos a
+- `termos validar --gravar`: **sem rede**. Sincroniza o registro, adota e aplica as ações ao
+  quadro (com as STRs regeneradas), e lista ao fim. É o que corrige a dessincronia.
+- `termos buscar --gravar`: sem pendência na etapa 1, consulta o que falta e termina com a
+  sincronização. A lista inteira de termos recomendados de cada termo está no registro; a
+  listagem mostra só o primeiro.
+- `termos buscar --sugerir`: candidatos dos instrumentos para as células pendentes. **Não
+  grava nada** e não depende da etapa 1.
+- `termos buscar --versao FACETA IDIOMA TERMO...`: conferência efêmera dos candidatos a
   versão (seção 2.1). **Não grava nada**, não depende da etapa 1 e não se combina com
-  `--gravar` nem com `--listar`.
+  `--gravar`, `--listar` nem `--sugerir`.
+- **Sugestões só de fonte verificável.** A célula pendente recebe a sugestão do registro (a
+  tabela órfã da mesma faceta e idioma, que sai no próximo `--gravar`) e a do `--sugerir`.
+  Nenhuma sugestão do script é inventada; a do agente (seção 2.1) é inferência e se declara
+  assim.
 
 O código de saída da listagem é o da consistência, como em `documentos conferir`. A
 padronização e os outros idiomas nunca o mudam, e o `--gravar` travado sai com REPROVADO.
@@ -61,26 +75,30 @@ padronização e os outros idiomas nunca o mudam, e o `--gravar` travado sai com
 
 1. **Listar** (`termos validar`) e ler o que reprova, as células pendentes de idioma e os
    pareceres pendentes.
-2. **Completar o quadro (etapa 1).** Para cada célula pendente, o agente propõe a versão
-   (seção 2.1) e confere os candidatos com `--versao`. O ReT decide: inclui a versão, ou põe
+2. **Sincronizar** (`termos validar --gravar`), se a listagem aponta dessincronia: sem rede.
+   Antes, incluir no quadro, com autorização, a tabela órfã sugerida que for adotada, para não
+   perder a consulta.
+3. **Completar o quadro (etapa 1).** Para cada célula pendente, ler as sugestões da
+   listagem e do `termos buscar --sugerir`; o agente propõe a versão (seção 2.1) e confere os
+   candidatos com `termos buscar --versao`. O ReT decide: inclui a versão, ou põe
    o marcador `—` quando não há equivalente. O agente edita o quadro só com autorização
    expressa do pesquisador, e cada alteração do quadro é emenda registrada pela skill
    `registrar-decisao`.
-3. **Decidir**, o pesquisador (ReT), com a Validação Temática:
+4. **Decidir**, o pesquisador (ReT), com a Validação Temática:
    - `parecer_ReT` = `ok` ou `não` na tabela de cada termo consultado;
    - `termo_adotado`, quando a forma aceita difere da do quadro;
    - a edição que o comando não faz: incluir candidato de outro idioma, retirar termo, e as
      ações listadas como "a decidir à mão" (termo adotado que já consta do quadro, linha
      do termo com parecer `não`). O agente edita o quadro só com autorização expressa do
      pesquisador.
-4. **Gravar** (`termos validar --gravar`): sem pendência na etapa 1, consulta os termos
+5. **Buscar** (`termos buscar --gravar`): sem pendência na etapa 1, consulta os termos
    novos, inclusive as versões recém-incluídas, grava o registro e aplica ao quadro a
    substituição pelo termo adotado (com a tabela transferida ao termo adotado) e a mudança
    para a linha esperada, regenerando as STRs. O protocolo é relido antes de gravar: editado
    durante a execução, não é gravado. **Cada aplicação é emenda de busca** (quadro → STR →
    expressões → procedimentos → execução → aderência): conferir com `projeto impacto` e
    registrar pela skill `registrar-decisao`.
-5. **Listar** de novo e conferir que nada reprova.
+6. **Listar** de novo e conferir que nada reprova.
 
 ### 2.1 A versão nos demais idiomas
 
@@ -95,7 +113,7 @@ conceito, e por isso a proposta é do agente. A conferência pela forma é do sc
   flexionado.
 - **Declarar o grau de equivalência** de cada proposta: exata, parcial (mais ampla, mais
   estreita ou com outro recorte, dizendo qual) ou sem equivalente.
-- **Conferir com `--versao`.** Ele consulta os candidatos nos instrumentos `Automático` da
+- **Conferir com `termos buscar --versao`.** Ele consulta os candidatos nos instrumentos `Automático` da
   faceta no idioma-alvo, com as regras da busca (ordem da tabela, parada no primeiro
   descritor, pré-checagem, interrupção por fonte externa), e imprime o instrumento, o termo
   encontrado e a linha sugerida: descritor sugere "Descritores correspondentes", e entrada

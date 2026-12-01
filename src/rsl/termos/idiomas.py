@@ -1,7 +1,8 @@
 """Fase de outros idiomas: candidatos, nos demais idiomas do quadro, para os termos
 consultados na execução com `--gravar`.
 
-Para cada termo consultado nesta execução com recomendação, e para cada outro idioma do
+Para cada termo consultado nesta execução com recomendação, e para o termo livre da língua
+nativa (de que se admitem sinônimos nas demais línguas), e para cada outro idioma do
 quadro em que a faceta tem instrumento `Automático`, consulta-se o instrumento de origem para
 conhecer as relações do termo e procura-se, no instrumento do idioma-alvo, a forma de cada
 relação. O tipo da relação importa: USE/UP é outro rótulo do mesmo conceito e TR é conceito
@@ -10,7 +11,9 @@ e não sugerem linha; o rótulo preferido sugere "Descritores correspondentes". 
 casamento, não há grupo sugerido: "Termo livre" é decisão do ReT.
 
 Os candidatos são impressos e nunca gravados, nem no registro nem no protocolo: ainda não são
-termos do quadro. A inclusão é ato do pesquisador.
+termos do quadro. A inclusão é ato do pesquisador, e o termo se registra em caixa baixa. A
+mesma coleta, restrita ao idioma de uma célula pendente e partindo dos termos nativos da
+linha, é a sugestão de `termos buscar --sugerir`.
 """
 
 from .. import gramatica as G
@@ -91,29 +94,54 @@ def candidatos(d, fid, alvo, pontes, chamar):
     return list(por_chave.values())
 
 
-def propostas(d, consultados, chamar, emite):
-    """Emite, para cada (faceta, idioma, termo) consultado com recomendação, os candidatos
-    em cada outro idioma do quadro. Não grava. FonteExterna sobe sem nova tentativa."""
-    for fid, origem, termo in consultados:
+def _percorre(d, pedidos, chamar):
+    """Gera ("cab", texto) para cada termo de origem e ("cand", faceta, origem, termo, alvo,
+    texto) para cada candidato (ou ausência de candidato) em cada idioma-alvo. `pedidos`:
+    (faceta, origem, termo[, alvos]); sem alvos, todos os outros idiomas do quadro."""
+    from .padronizacao import caixa_baixa                           # noqa: PLC0415
+    for pedido in pedidos:
+        fid, origem, termo = pedido[:3]
+        restritos = pedido[3] if len(pedido) > 3 else None
         f = next(x for x in d["tabelas"] if x["id"] == fid)
-        alvos = [a for a in d["idiomas"] if a != origem and automaticos(d, fid, a)]
+        alvos = [a for a in d["idiomas"] if a != origem and automaticos(d, fid, a)
+                 and (restritos is None or a in restritos)]
         if not alvos:
             continue
         pontes, conceito = _relacoes_da_origem(d, fid, origem, termo, chamar)
         cab = f"{termo!r} ({fid}, {origem})"
         if conceito:
             cab += f", conceito de origem {conceito!r}"
-        emite(cab)
+        yield ("cab", cab)
         for alvo in alvos:
             no_quadro = {normaliza(x) for x in f["termos"][alvo]}
             cands = candidatos(d, fid, alvo, pontes, chamar)
             if not cands:
-                emite(f"    {alvo}: {SEM_CANDIDATO}")
+                yield ("cand", fid, origem, termo, alvo, SEM_CANDIDATO)
                 continue
             for c in cands:
                 ident = f" [{c['id']}]" if c["id"] else " [sem identificador]"
                 grupo = c["grupo"] or "nenhum (a linha é decisão do ReT)"
                 ja = " — já consta do quadro" if normaliza(c["rotulo"]) in no_quadro else ""
-                emite(f"    {alvo}: [{c['instrumento']}] {c['rotulo']}{ident} — tipo: "
-                      f"{c['tipo']}; grupo sugerido: {grupo}; ponte: {c['ponte']!r}"
-                      + (f" em {c['fonte']}" if c["fonte"] else "") + ja)
+                baixa = caixa_baixa(c["rotulo"])
+                forma = (f"; no quadro, em caixa baixa: {baixa!r}" if baixa != c["rotulo"]
+                         else "")
+                yield ("cand", fid, origem, termo, alvo,
+                       f"[{c['instrumento']}] {c['rotulo']}{ident} — tipo: {c['tipo']}; grupo "
+                       f"sugerido: {grupo}; ponte: {c['ponte']!r}"
+                       + (f" em {c['fonte']}" if c["fonte"] else "") + forma + ja)
+
+
+def coleta(d, pedidos, chamar):
+    """[(faceta, origem, termo, alvo, texto)] dos candidatos em outros idiomas (`_percorre`).
+    Não grava. FonteExterna sobe sem nova tentativa."""
+    return [x[1:] for x in _percorre(d, pedidos, chamar) if x[0] == "cand"]
+
+
+def propostas(d, consultados, chamar, emite):
+    """Emite, para cada (faceta, idioma, termo) consultado, os candidatos em cada outro
+    idioma do quadro. Não grava. FonteExterna sobe sem nova tentativa."""
+    for x in _percorre(d, consultados, chamar):
+        if x[0] == "cab":
+            emite(x[1])
+        else:
+            emite(f"    {x[4]}: {x[5]}")

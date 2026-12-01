@@ -68,6 +68,17 @@ O que a change **não** faz:
 - não altera o quadro nem as STRs por si: a inclusão da versão é ato do pesquisador;
 - não muda a consulta ao TemaTres, a precedência, o congelamento nem a linha esperada.
 
+- **Dois comandos (revisão de 2026-12-01).** `termos validar` faz a etapa 1 e a listagem, sem
+  rede; o `--gravar` dele sincroniza o registro sem busca. `termos buscar` faz a etapa 2: o
+  `--gravar` consulta sob a trava, o `--sugerir` dá os candidatos dos instrumentos para a
+  célula pendente, e o `--versao` passa a ele.
+- **Listagem por CT, termo e língua**, cada ocorrência com a sugestão. A célula pendente
+  recebe a sugestão do registro (tabela órfã do mesmo CT e idioma) e a indicação do
+  `--sugerir`.
+- **Termo livre nativo com sinônimos nas demais línguas** na fase de outros idiomas.
+- **Caixa baixa** priorizada no quadro: recomendada na padronização e aplicada à adoção e
+  à substituição.
+
 ## Capabilities
 
 ### New Capabilities
@@ -75,6 +86,8 @@ O que a change **não** faz:
 Nenhuma.
 
 ### Modified Capabilities
+
+- `interface-de-comando`: `termos buscar` entra na lista de subcomandos canônicos.
 
 - `validacao-terminologica`:
   - o comando único passa a ter duas etapas, com trava;

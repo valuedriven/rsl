@@ -337,3 +337,28 @@ do quadro é emenda de busca do ReT; no descritor, a forma é a do instrumento, 
 adotada é consultada como qualquer termo.
 
 Alcance: **método** (validação terminológica).
+
+## 2026-12-01 — Controle terminológico em dois comandos, listagem por termo e caixa baixa
+
+A dessincronia do registro só se corrigia no mesmo `--gravar` que fazia a busca. Passa a
+valer, por decisão do pesquisador, que reverte o comando único da change
+`controle-terminologico-em-comando-unico`:
+
+- **Dois comandos.** `termos validar` é a etapa 1 e a listagem, e nunca faz requisição; o
+  `--gravar` dele sincroniza o registro com o quadro sem busca, adota o termo recomendado e
+  aplica as ações ao quadro. `termos buscar` é a etapa 2: o `--gravar` consulta sob a trava
+  da etapa 1, e o `--sugerir` e o `--versao` consultam sem gravar.
+- **Listagem por CT, termo e língua**, cada ocorrência com a sugestão.
+- **Sugestão para a célula pendente de idioma** só de fonte verificável: a tabela do registro
+  da mesma faceta e idioma sem termo no quadro e os candidatos dos instrumentos
+  (`--sugerir`), a partir dos termos nativos da linha.
+- **Termo livre nativo com sinônimos nas demais línguas** na fase de outros idiomas, sem
+  sugerir "Termo livre".
+- **Caixa baixa no quadro.** A padronização a recomenda para todo termo com inicial maiúscula
+  (fora de sigla), e a adoção e a substituição a escrevem. A substituição pelo termo adotado
+  que é só o plural do termo do quadro é dispensada.
+
+Não se alteraram o quadro, as STRs, a consulta ao serviço TemaTres, a precedência, o
+congelamento nem a linha esperada.
+
+Alcance: **método** (validação terminológica) e **interface** (subcomando `termos buscar`).

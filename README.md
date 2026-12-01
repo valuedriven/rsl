@@ -23,10 +23,11 @@ python3 -m rsl                                 # sem subcomando: a ajuda, com os
 python3 -m rsl <subcomando> -h                 # parâmetros de cada subcomando
 ```
 
-O controle terminológico tem um comando só, `termos validar` (lista, sem rede e sem gravar),
-`termos validar --gravar` (com o quadro completo, consulta o que falta, grava e lista; com
-pendência na etapa 1, para sem rede) e `termos validar --versao` (confere candidatos a versão,
-sem gravar); a lista canônica e a ajuda de cada subcomando saem de
+O controle terminológico tem dois comandos: `termos validar`, que nunca faz requisição
+(lista por CT, termo e língua, com a sugestão de cada ocorrência; com `--gravar`, sincroniza o
+registro e aplica as ações ao quadro, sem busca), e `termos buscar` (`--gravar`: com o quadro
+completo, consulta o que falta, grava e lista, e com pendência na etapa 1 para sem rede;
+`--sugerir` e `--versao`: candidatos dos instrumentos, sem gravar); a lista canônica e a ajuda de cada subcomando saem de
 `python3 -m rsl <grupo> -h`.
 
 Nos documentos, os comandos aparecem como `python3 -m rsl …`, com `src/` no caminho de
@@ -181,7 +182,7 @@ fora do seu lugar:
 | `data/pendencias.json` (`[dados] reservados`) | registro | ações ainda a executar, `PDnn` | pesquisador; agente, a pedido |
 | `data/consulta_bases.json` (`[dados] registro`) — *sob demanda* | registro | execuções das bases: por base e por execução, identificador, expressão, texto completo, filtros, data e hora, retorno, registros lidos e coleção do Zotero | pesquisador, `busca registrar` |
 | `data/sondagens.json` (`[dados] sondagens`) — *sob demanda* | registro | resultados das sondagens de sintaxe, por base e sondagem: consultas, retornos, mensagem da interface, data e hora, leitura, observação e, quando há, a exportação (nome, SHA-256 e contagens); o resultado registrado é a evidência da sondagem | `sondagens registrar` |
-| `data/validacao_terminologica.toml` (`[dados] validacao`) — *sob demanda* | registro | registro da validação terminológica: uma tabela `[[termos]]` por termo do quadro (faceta, idioma, termo), sincronizada com o quadro, com data da consulta, recomendação (`descritor` ou `sinônimo`), termos recomendados (cada um com o instrumento entre parênteses, do mais ao menos semelhante ao termo buscado, ou `["sem sugestões"]`), o parecer do ReT, que o script preenche com `ok` só no termo sem sugestões, e o termo adotado, que o script preenche com o primeiro recomendado quando o parecer é `ok` e o campo está vazio; termo com data de consulta fica congelado, e a tabela de termo retirado sai na sincronização | `termos validar --gravar`; pesquisador, só os campos `parecer_ReT` e `termo_adotado` |
+| `data/validacao_terminologica.toml` (`[dados] validacao`) — *sob demanda* | registro | registro da validação terminológica: uma tabela `[[termos]]` por termo do quadro (faceta, idioma, termo), sincronizada com o quadro, com data da consulta, recomendação (`descritor` ou `sinônimo`), termos recomendados (cada um com o instrumento entre parênteses, do mais ao menos semelhante ao termo buscado, ou `["sem sugestões"]`), o parecer do ReT, que o script preenche com `ok` só no termo sem sugestões, e o termo adotado, que o script preenche com o primeiro recomendado quando o parecer é `ok` e o campo está vazio; termo com data de consulta fica congelado, e a tabela de termo retirado sai na sincronização | `termos validar --gravar` (sincronização) e `termos buscar --gravar` (consulta); pesquisador, só os campos `parecer_ReT` e `termo_adotado` |
 | `data/flexoes.toml` (`[dados] flexoes`) | registro | exceções de flexão de número dos termos das STR, por idioma (irregular, não contável, vetada), cada uma com a origem | pesquisador; agente, a pedido, com revisão antes de gravar |
 | `analise/sensibilidade_<base>.toml` (`[analise] sensibilidade`) — *sob demanda* | juízo | amostra da sonda a classificar: uma tabela `[[amostra]]` por registro, com `chave`, `elegivel` e `nota` (do pesquisador) e título, ano e DOI (calculados), em ordem de leitura; `[[fora_da_amostra]]` guarda a classificação de chave que deixou a amostra sem deixar a perda; a regravação preserva a classificação das chaves que continuam na perda e relata a das que saíram | `conferencia sensibilidade`; classificação pelo pesquisador, nos campos `elegivel` e `nota` |
 | `tmp/` (`[dados] temporarios`) — *sob demanda* | saída e cache | o que se obtém do Zotero, as saídas regeneráveis e as exportações usadas nas sondagens; regenerável, fora do controle de versão | subcomandos que obtêm do Zotero ou gravam saídas |
@@ -267,8 +268,9 @@ três registros os transcreve.
   regeneram. O registro da validação não é saída de geração: é registro da consulta, nos
   campos do script, e do parecer do pesquisador, nos campos dele; a resposta bruta da
   consulta não é versionada, e a evidência vale até o parecer.
-- O registro da validação é sincronizado com o quadro por `termos validar --gravar`, que
-  regrava uma tabela por termo do quadro e retira a de termo retirado, sem histórico.
+- O registro da validação é sincronizado com o quadro por `termos validar --gravar`, sem
+  busca, que regrava uma tabela por termo do quadro e retira a de termo retirado, sem
+  histórico; a busca efetiva é de `termos buscar --gravar`.
   `documentos conferir` reprova o registro em disco dessincronizado, nomeando os termos
   ausentes e excedentes.
 - A linha "Descritores correspondentes" só é cobrada com reprovação quando a validação está

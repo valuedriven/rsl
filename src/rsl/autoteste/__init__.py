@@ -190,6 +190,7 @@ def grupos():
         ("marcador sem equivalente na leitura", versao.marcador),
         ("trava da etapa 1 do --gravar", versao.trava),
         ("conferência efêmera da versão (--versao)", versao.versao),
+        ("listagem por termo e busca separada", versao.relatorio),
         ("conferências dos arquivos alimentados", dados.casos),
         ("geração das strings", geracao.casos),
         ("engine de derivação", geracao.engine),

@@ -30,40 +30,32 @@ A estrutura da questão foi adaptada do protocolo PICo e acrescida do desfecho o
 ### CT1 (FCT1) 
 | Termo    | pt | en | es |
 | ----- | ----- | ----- | ----- |
-| *Termo livre* | vocabulário controlado, taxonomias, esquema de classificação, tesauros, ontologia | knowledge representation, knowledge organization, conceptual model, knowledge organization system | representación del conocimiento, organización del conocimiento, modelo conceptual, sistema de organización del conocimiento |
-| *Descritores correspondentes* | representação do conhecimento, organização do conhecimento, ontologias | ontology | ontología |
-| *Termos sinônimos ou relacionados* | sistema de organização do conhecimento, thesaurus, modelo conceitual, modelo semântico, framework conceitual |  |  |
-
-Observação: termos livres oriundos das referências adotadas sobre o tema
+| *Termo livre* | vocabulário controlado, taxonomia, esquema de classificação, tesauro | controlled vocabulary, taxonomy, classification scheme, thesaurus | vocabulario controlado, taxonomía, esquema de clasificación, tesauro |
+| *Descritores correspondentes* | representação do conhecimento, organização do conhecimento, ontologia | ontology | ontología |
+| *Termos sinônimos ou relacionados* | sistema de organização do conhecimento, thesaurus, modelo conceitual, modelo semântico, framework conceitual | knowledge representation, knowledge organization, conceptual model, knowledge organization system | representación del conocimiento, organización del conocimiento, modelo conceptual, sistema de organización del conocimiento |
 
 ### CT2 (FCT2)
 | Termo | pt | en | es |
 | ----: | ----- | ----- | ----- |
-| *Termo livre* | ensino-aprendizagem | educational, teaching-learning | educacional, enseñanza-aprendizaje |
+| *Termo livre* | ensino-aprendizagem, processo de ensino-aprendizagem | teaching-learning, teaching-learning process | enseñanza-aprendizaje, proceso de enseñanza-aprendizaje |
 | *Descritores correspondentes* | educação, ensino, aprendizagem | education, teaching, learning | educación, enseñanza, aprendizaje |
 | *Termos sinônimos ou relacionados* | educacional |  |  |
-
-Observação: termos livres oriundos da categoria existente no tesauro brasileiro de educação
-
 
 ### CT3 (FCT3)
 | Termo | pt | en | es |
 | ----: | ----- | ----- | ----- |
-| *Termo livre* | técnica instrucional | instructional practice, teacher practice, teaching technique, instructional technique | práctica de enseñanza, práctica instruccional, práctica docente, técnica instruccional, técnica docente |
+| *Termo livre* | técnica instrucional, prática pedagógica | instructional technique, pedagogical practice | técnica instruccional, páctica pedagógica, práctica docente |
 | *Descritores correspondentes* | métodos de ensino, prática de ensino, prática docente | educational practices, teaching methods, teaching practice | método de enseñanza |
 | *Termos sinônimos ou relacionados* | prática educacional, prática instrucional, técnica de ensino, técnica docente, atividade de ensino, atividade educacional, atividade instrucional, atividade docente, intervenção de ensino, intervenção educacional, intervenção instrucional, intervenção docente |  | técnica de enseñanza |
-
-Observação: termos livres oriundos das referências adotadas sobre o tema
 
 
 ### CT4 (FCT4)
 | Termo | pt | en | es |
 | ----: | ----- | ----- | ----- |
-| *Termo livre* | fator situacional | educational context, learning context, contextual factor, situational factor | contexto educativo, factor contextual, factor situacional, entorno educativo |
+| *Termo livre* | fator situacional, fator de interferência | situational factor, interfering factor | factor situacional, factor de interferencia |
 | *Descritores correspondentes* | fatores de rendimento escolar | educational environment | ambiente educacional  |
 | *Termos sinônimos ou relacionados* | contexto educacional, contexto de aprendizagem, fator contextual, ambiente educacional |  | contexto de aprendizaje |
 
-Observação: termos livres oriundos das referências adotadas sobre o tema
 
 ## Instrumentos para controle terminológico
 

@@ -2,8 +2,9 @@
 
 Por CT e idioma, sobre todas as linhas do quadro:
 
-- **caixa**: termo com palavra de inicial maiúscula (fora de sigla, toda em maiúsculas, e
-  de palavra com maiúscula interna) quando os demais termos estão em minúsculas. A
+- **caixa**: o quadro prioriza o registro em caixa baixa. Todo termo com palavra de inicial
+  maiúscula (fora de sigla, toda em maiúsculas, e de palavra com maiúscula interna) recebe a
+  forma em caixa baixa recomendada, qualquer que seja a caixa dos demais termos. A
   heurística não reconhece nome próprio, e a proposta o diz;
 - **hífen**: formas que só diferem por hífen ou espaço; propõe-se a mais frequente, e, no
   empate, a primeira na ordem do quadro;
@@ -42,13 +43,16 @@ def _palavra_com_caixa(p):
     return not any(c.isupper() for c in letras[1:])
 
 
+def caixa_baixa(termo):
+    """O termo com as palavras de inicial maiúscula em minúsculas; sigla e palavra com
+    maiúscula interna ficam como estão. É a forma em que o quadro registra o termo."""
+    return " ".join(p.lower() if _palavra_com_caixa(p) else p for p in termo.split())
+
+
 def caixa(termos):
-    """[(termo, proposta)] dos termos com caixa destoante."""
-    com = [t for t in termos if any(_palavra_com_caixa(p) for p in t.split())]
-    if not com or len(com) * 2 >= len(termos):
-        return []
-    return [(t, " ".join(p.lower() if _palavra_com_caixa(p) else p for p in t.split()))
-            for t in com]
+    """[(termo, forma em caixa baixa recomendada)] de cada termo com palavra de inicial
+    maiúscula, qualquer que seja a caixa dos demais termos."""
+    return [(t, b) for t in termos if (b := caixa_baixa(t)) != t]
 
 
 # ------------------------------------------------------------------------------ hífen
@@ -76,9 +80,17 @@ _FINAIS = {
 }
 
 
+# Finais de singular que o "s" final não pluraliza em inglês (thesaurus, corpus, analysis,
+# process): retirar o "s" não dá a forma base, e a regra de flexão, que acrescenta "s" ao
+# candidato, aprovaria o falso singular ("thesauru").
+_SINGULAR_EM_S = {"en": ("us", "ss", "is")}
+
+
 def _candidatas(palavra, idioma):
     saida = [palavra]
     for fim, troca in _FINAIS.get(idioma, ()):
+        if fim == "s" and palavra.lower().endswith(_SINGULAR_EM_S.get(idioma, ())):
+            continue
         if palavra.lower().endswith(fim) and len(palavra) > len(fim):
             saida.append(palavra[:-len(fim)] + troca)
     return saida
@@ -123,28 +135,48 @@ def numero(termos, idioma, excecoes):
 
 
 # ------------------------------------------------------------------------------- fase
-def propostas(d, excecoes):
-    """[texto] das propostas de padronização, por CT e idioma, e as formas iguais entre
-    idiomas em linhas diferentes. Não reprova nem grava."""
+def achados(d, excecoes):
+    """[{fid, ct, idioma, termo, texto}] das propostas de padronização, por CT, termo e
+    idioma, e das formas iguais entre idiomas em linhas diferentes (com `idioma` e `termo`
+    None, no nível do CT). Não reprova nem grava."""
     from ..coerencia import formas_entre_idiomas                    # noqa: PLC0415
     saida = []
+
+    def acha(f, idioma, termo, texto):
+        saida.append({"fid": f["id"], "ct": f["ct"], "idioma": idioma, "termo": termo,
+                      "texto": texto})
+
     for f in d["tabelas"]:
         for idioma in d["idiomas"]:
             termos = _todos(f, idioma)
-            onde = f"{f['ct']} {idioma}"
             descritores = {normaliza(x) for x in f["linhas"][idioma][G.R_DESCRITORES.interno]}
             for t, s in numero(termos, idioma, excecoes):
                 nota = (" (descritor: a forma é a do instrumento, e a forma base, se adotada, "
                         "é consultada como qualquer termo)"
                         if normaliza(t) in descritores else "")
-                saida.append(f"{onde}: número — {t!r} flexionado (plural); forma base "
-                             f"recomendada {s!r}: o quadro prioriza a forma sem flexão, e o "
-                             f"plural é derivado por base{nota}")
+                acha(f, idioma, t, f"número — flexionado (plural); forma base recomendada "
+                                   f"{s!r}: o quadro prioriza a forma sem flexão, e o plural "
+                                   f"é derivado por base{nota}")
             for formas_, p in hifen(termos):
-                saida.append(f"{onde}: hífen — {', '.join(repr(x) for x in formas_)} só "
-                             f"diferem por hífen ou espaço; forma proposta {p!r}")
+                for t in formas_:
+                    if t != p:
+                        acha(f, idioma, t, f"hífen — {', '.join(repr(x) for x in formas_)} só "
+                                           f"diferem por hífen ou espaço; forma proposta {p!r}")
             for t, p in caixa(termos):
-                saida.append(f"{onde}: caixa — {t!r} com maiúscula entre termos em "
-                             f"minúsculas; forma proposta {p!r} (conferir se é nome próprio)")
-    saida += [f"forma entre idiomas — {x}" for x in formas_entre_idiomas(d)]
+                acha(f, idioma, t, f"caixa — forma em caixa baixa recomendada {p!r}: o quadro "
+                                   f"prioriza o registro em caixa baixa (conferir se é nome "
+                                   f"próprio)")
+    cts = {f["ct"]: f for f in d["tabelas"]}
+    for x in formas_entre_idiomas(d):
+        f = cts.get(x.split(":", 1)[0])
+        saida.append({"fid": f["id"] if f else None, "ct": f["ct"] if f else None,
+                      "idioma": None, "termo": None, "texto": f"forma entre idiomas — {x}"})
     return saida
+
+
+def propostas(d, excecoes):
+    """[texto] das propostas de padronização (`achados`), cada uma com o CT, o idioma e o
+    termo. Não reprova nem grava."""
+    return [x["texto"] if x["termo"] is None
+            else f"{x['ct']} {x['idioma']}: {x['termo']!r}: {x['texto']}"
+            for x in achados(d, excecoes)]

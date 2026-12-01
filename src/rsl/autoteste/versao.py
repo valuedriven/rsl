@@ -261,7 +261,7 @@ def trava(ctx, g):
                 V.etapa1_bloqueia = lambda *a: False
             try:
                 cod, out = _quieto(lambda: resultado(
-                    lambda: V.cmd_validar(ctx_t, gravar, chamar=chamar)))
+                    lambda: V.cmd_buscar(ctx_t, gravar, chamar=chamar)))
             finally:
                 V.etapa1_bloqueia = original
             return cod[0], out, feitas, (caminho.read_bytes(), proto.read_bytes()) == antes
@@ -272,7 +272,8 @@ def trava(ctx, g):
             f"requisição, registro e protocolo idênticos, REPROVADO",
             not feitas and iguais and cod == Saida.REPROVADO, f"{cod.name} {len(feitas)}")
     g.testa("trava: a listagem nomeia a célula pendente e diz que a etapa 2 aguarda o ReT",
-            f"{ff['ct']} ({ff['id']}), {_rotulo(cc)!r}, {ii}" in out
+            f"{ff['ct']} ({ff['id']})" in out and f"linha {_rotulo(cc)!r}" in out
+            and f"\n    {ii}\n      - célula vazia" in out
             and "aguarda a decisão do ReT" in out, out[:300])
     cod, out, feitas, iguais = roda(texto_pend, desligada=True)
     g.testa("trava desligada: o `--gravar` faria requisição com a célula pendente (o caso "
@@ -363,7 +364,7 @@ def versao(ctx, g):
             antes = (caminho.read_bytes(), proto.read_bytes())
             chamar, feitas = rede_falsa(respostas, falhas)
             (cod, msgs), out = _quieto(lambda: resultado(
-                lambda: V.cmd_validar(ctx_t, a or ns(valores), chamar=chamar)))
+                lambda: V.cmd_buscar(ctx_t, a or ns(valores), chamar=chamar)))
             iguais = (caminho.read_bytes(), proto.read_bytes()) == antes
         return cod, out + "\n".join(msgs), feitas, iguais
 
@@ -479,7 +480,7 @@ def versao(ctx, g):
         antes = caminho.read_bytes()
         V.confere_versao = grava_e_confere
         try:
-            _quieto(lambda: resultado(lambda: V.cmd_validar(
+            _quieto(lambda: resultado(lambda: V.cmd_buscar(
                 ctx_t, ns([f["id"], idioma, cand]), chamar=rede_falsa()[0])))
         finally:
             V.confere_versao = conf
@@ -499,3 +500,167 @@ def versao(ctx, g):
         cod, out, feitas, iguais = roda(None, {(end, "search", cand): preferido(cand)}, a=a)
         g.testa(f"--versao, {nome}: USO, sem requisição e sem gravar",
                 cod == Saida.USO and not feitas and iguais, f"{cod.name} {len(feitas)}")
+
+
+def relatorio(ctx, g):
+    """A listagem por CT, termo e língua; `termos validar --gravar` sincroniza o registro sem
+    rede; a sugestão do registro e a dos instrumentos (`termos buscar --sugerir`) para a
+    célula pendente; a substituição só por plural dispensada; a caixa baixa. Cada regra com
+    um caso que falha quando ela é desligada."""
+    from ..termos import padronizacao as P                          # noqa: PLC0415
+    from ..termos import quadro as Q                                # noqa: PLC0415
+    from ..termos import validacao as V                             # noqa: PLC0415
+    from .validacao import ocorrencias_do_termo                     # noqa: PLC0415
+    d = ctx.protocolo()
+    nativa = L.lingua_nativa(d["idiomas"])
+    base = R.le(ctx.texto_validacao, "registro")
+
+    # Uma célula pendente de idioma, com instrumento Automático no idioma dela.
+    cel = None
+    for ff in d["tabelas"]:
+        for cc in L.LINHAS:
+            for ii in d["idiomas"]:
+                if (ii != nativa and ff["linhas"][nativa][cc] and ff["linhas"][ii][cc]
+                        and automaticos(d, ff["id"], ii) and automaticos(d, ff["id"], nativa)):
+                    cel = (ff, cc, ii)
+                    break
+            if cel:
+                break
+        if cel:
+            break
+    if cel is None:
+        g.falha("mutação não aplicada: nenhuma célula de outro idioma com instrumento "
+                "Automático nos dois idiomas")
+        return
+    ff, cc, ii = cel
+    texto_pend = marca_celula(ctx.texto, d, ff["id"], cc, ii, "")
+    dp = ctx.com_texto(texto_pend).protocolo()
+    sai = ff["linhas"][ii][cc][0]                   # o termo que a célula esvaziada tinha
+
+    # 1. Árvore: o termo sob o CT, com a língua, e a ocorrência sob a língua.
+    with tempfile.TemporaryDirectory() as tmp:
+        ctx_t, caminho = _ctx_temp(ctx, tmp, R.escreve(base), texto_pend)
+        cod, out = _quieto(lambda: resultado(lambda: V.cmd_validar(
+            ctx_t, types.SimpleNamespace(gravar=False, listar=False))))
+        linhas = out.split("\n")
+        sob = ocorrencias_do_termo(linhas, sai, ii)
+        g.testa("listagem por CT, termo e língua: a tabela que perdeu o termo do quadro sai "
+                "sob o termo e a língua, com a sugestão",
+                f"{ff['ct']} ({ff['id']})" in out
+                and any("registro dessincronizado" in x and "sugestão" in x for x in sob),
+                f"{sob} {out[:300]}")
+        plano = "\n".join(x for x in linhas if not x.startswith(" "))
+        g.testa("a forma plana (ocorrência sem o nó do termo) seria detectada (o caso "
+                "falharia)", not ocorrencias_do_termo(plano.split("\n"), sai, ii), plano[:200])
+
+        # 2. Sugestão do registro para a célula pendente: a tabela órfã do mesmo CT e idioma.
+        no = f"linha {_rotulo(cc)!r}"
+        bloco = out[out.find(no):]
+        g.testa("célula pendente: a tabela do registro do mesmo CT e idioma sem termo no quadro "
+                "é sugerida, em caixa baixa, com o aviso de que sai no próximo `--gravar`",
+                f"sugestão (registro): {P.caixa_baixa(sai)!r}" in bloco
+                and "sai do registro" in bloco and "termos buscar --sugerir" in bloco,
+                bloco[:400])
+        outra = [t for t in R.le(ctx_t.texto_validacao, "registro")]
+        for t in outra:
+            if R.chave_de(t) == R.chave(ff["id"], ii, sai):
+                t["idioma"] = nativa if ii != nativa else ii
+        g.testa("a tabela de outro idioma não é sugerida para a célula (o caso falharia se a "
+                "regra não filtrasse o idioma)",
+                not any(sai in x for x in V.sugestoes_do_registro(dp, outra, ff, ii)),
+                f"{V.sugestoes_do_registro(dp, outra, ff, ii)}")
+
+        # 3. `termos validar --gravar` sincroniza sem rede.
+        antes_proto = ctx_t.config.protocolo().read_bytes()
+        chamar, feitas = rede_falsa()
+        cod, out = _quieto(lambda: resultado(lambda: V.cmd_validar(
+            ctx_t, types.SimpleNamespace(gravar=True, listar=False), chamar=chamar)))
+        gravadas = R.le(caminho.read_text(encoding="utf-8"), "registro")
+        g.testa("`termos validar --gravar`: o registro fica sincronizado com o quadro, sem "
+                "nenhuma requisição, e a tabela órfã sai",
+                not feitas and R.diferenca(dp, gravadas) == ([], [])
+                and R.chave(ff["id"], ii, sai) not in R.por_chave(gravadas)
+                and "sem busca" in out, f"{feitas[:2]} {R.diferenca(dp, gravadas)}")
+        g.testa("`termos validar --gravar` com célula pendente não é travado: a trava é da "
+                "busca", cod[0] != Saida.REPROVADO or "etapa 2 não executada" not in out,
+                f"{cod[0].name}")
+        ctx_t2 = ctx_t.com_validacao(R.escreve(gravadas))
+        tabs = R.sincroniza(dp, gravadas)
+        alvo_t = next((t for t in tabs if automaticos(dp, t["faceta"], t["idioma"])), None)
+        if alvo_t is not None:
+            for k in R.CAMPOS_SCRIPT + ("parecer_ReT",):
+                alvo_t.pop(k, None)
+            caminho.write_text(R.escreve(tabs), encoding="utf-8")
+            ctx_t2 = ctx_t.com_validacao(R.escreve(tabs))
+        chamar, feitas = rede_falsa()
+        cod, out = _quieto(lambda: resultado(lambda: V.cmd_buscar(
+            ctx_t2, types.SimpleNamespace(gravar=True, listar=False), chamar=chamar)))
+        g.testa("contraprova: no mesmo estado, `termos buscar --gravar` é travado pela célula "
+                "pendente, sem requisição",
+                cod[0] == Saida.REPROVADO and not feitas
+                and "etapa 2 não executada" in out, f"{cod[0].name} {len(feitas)}")
+        g.testa("`termos validar --gravar` não toca o protocolo quando não há ação",
+                ctx_t.config.protocolo().read_bytes() == antes_proto
+                or "aplicado ao quadro" in out)
+
+        # 4. `termos buscar --sugerir`: candidatos no idioma da célula, nada gravado.
+        nat = dp["tabelas"][[x["id"] for x in dp["tabelas"]].index(ff["id"])]
+        termo_n = nat["linhas"][nativa][cc][0]
+        src = automaticos(dp, ff["id"], nativa)
+        dst = automaticos(dp, ff["id"], ii)
+        respostas = {(src[0]["endereco"], "search", termo_n): preferido(termo_n, 1),
+                     (src[0]["endereco"], "fetchRelated", "1"):
+                         {"result": {"1": {"string": "Ponte TR"}}}}
+        for i in dst:
+            respostas[(i["endereco"], "search", "Ponte TR")] = preferido("Ponte TR", 12)
+        chamar, feitas = rede_falsa(respostas)
+        antes = (caminho.read_bytes(), ctx_t2.config.protocolo().read_bytes())
+        cod, out = _quieto(lambda: resultado(lambda: V.cmd_buscar(
+            ctx_t2, types.SimpleNamespace(gravar=False, listar=False, sugerir=True),
+            chamar=chamar)))
+        bloco = out[out.find(no):]
+        g.testa("`termos buscar --sugerir`: com a célula pendente, consulta e imprime o "
+                "candidato no idioma da célula, com a caixa baixa (a sigla fica), e nada é gravado",
+                bool(feitas) and "Ponte TR" in bloco and f"de {termo_n!r} ({nativa})" in bloco
+                and "'ponte TR'" in bloco
+                and (caminho.read_bytes(), ctx_t2.config.protocolo().read_bytes()) == antes,
+                bloco[:1500])
+        cod, _ = _quieto(lambda: resultado(lambda: V.cmd_buscar(
+            ctx_t2, types.SimpleNamespace(gravar=True, listar=False, sugerir=True),
+            chamar=chamar)))
+        g.testa("`--sugerir` com `--gravar`: USO", cod[0] == Saida.USO, f"{cod[0].name}")
+
+    # 5. Substituição só pelo plural: dispensada; sem a regra, seria aplicada.
+    from ..flexao import Indecidivel, formas                        # noqa: PLC0415
+    f0, t0, plural = d["tabelas"][0], None, None
+    for t in f0["termos"][nativa]:
+        try:
+            plural = next((x for x, _ in formas(t, nativa, {}) if x != t), None)
+        except Indecidivel:
+            plural = None
+        if plural and P.singular(plural, nativa, {}) == t:
+            t0 = t
+            break
+        plural = None
+    if plural is None:
+        g.falha(f"mutação não aplicada: sem plural regular de {t0!r}")
+    else:
+        tabs = R.sincroniza(d, base)
+        alvo = next(t for t in tabs if R.chave_de(t) == R.chave(f0["id"], nativa, t0))
+        alvo.update({"parecer_ReT": "ok", "termo_adotado": plural.capitalize()})
+        plano = Q.planeja(d, tabs)
+        g.testa("substituição pelo plural do termo do quadro: dispensada, o quadro fica na "
+                "forma sem flexão",
+                any(t0 in x and "dispensada" in x for x in plano.dispensadas)
+                and not any(f"substituir {t0!r}" in x for x in plano.aplicaveis),
+                f"{plano.aplicaveis} {plano.dispensadas}")
+        original = P.singular
+        P.singular = lambda *a: None
+        try:
+            plano2 = Q.planeja(d, tabs)
+        finally:
+            P.singular = original
+        g.testa("sem a dispensa, a substituição pelo plural seria aplicada, em caixa baixa (o "
+                "caso falharia)",
+                any(f"substituir {t0!r} por {plural!r}" in x for x in plano2.aplicaveis),
+                f"{plano2.aplicaveis}")

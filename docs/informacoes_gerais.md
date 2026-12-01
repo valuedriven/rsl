@@ -36,6 +36,7 @@
 - Lowell, V. L., & Ureña-Rodríguez, L. (2023). A Framework for Examining the Relationship and Classifying Instructional Strategies, Methods, and Techniques. Sage Open, 13(4). https://doi.org/10.1177/21582440231202911.
 - OECD, Unlocking High-Quality Teaching, OECD Publishing, Paris, https://doi.org/10.1787/f5b82176-en. 2025.
 - SOUZA, Renato Rocha; TUDHOPE, Douglas; ALMEIDA, Mauricio Barcellos. Towards a taxonomy of KOS: dimensions for classifying knowledge organization systems. Knowledge Organization, v. 39, n. 3, p. 179–192, 2012.
+- SOUZA, Joniery Rubim de; SILVA, Ariana de Oliveira Vital da. Fatores que interferem no processo de ensino e aprendizagem. Research, Society and Development. v. 10, n. 6, p. e29210616071–e29210616071, 1 jun. 2021. https://doi.org/10.33448/rsd-v10i6.16071.
 
 ## Etapa 2 - Delimitação do assunto
 
