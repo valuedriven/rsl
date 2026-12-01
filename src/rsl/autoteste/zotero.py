@@ -3,7 +3,7 @@ coleção, sem rede: um servidor simulado em memória faz o papel da API web do 
 OpenAlex. Os itens simulados são gerados das sementes lidas (DOI, título), não de literais.
 
 Prova, cada caso exigindo a reprovação ou o comportamento esperado:
-  - sem `ZOTERO_API_KEY`, `sementes copiar` sai com CONFIGURACAO;
+  - sem `ZOTERO_API_KEY`, a cópia pela via web sai com CONFIGURACAO;
   - a chave vai só no cabeçalho e não aparece inteira na saída nem nos arquivos gravados,
     nem com sucesso nem com erro — e o detector reprova quando a chave aparece;
   - a cópia traz biblioteca, coleção, versão e data e hora, e o relato entre duas cópias
@@ -12,7 +12,7 @@ Prova, cada caso exigindo a reprovação ou o comportamento esperado:
   - a OpenAlex: 200 gravado pelo DOI, 404 sem gravação e a consulta segue, 429 interrompe
     as restantes sem nova tentativa; sem e-mail nem identificação;
   - o complemento: sem `--gravar` nada muda; resumo preenchido preservado; etiquetas
-    preservadas; conflito de versão interrompe; `--retirar` tira só da coleção.
+    preservadas; conflito de versão interrompe; o item fora do arquivo só se relata.
 """
 
 import contextlib
@@ -22,7 +22,6 @@ import json
 import os
 import pathlib
 import tempfile
-import types
 import urllib.error
 import urllib.parse
 
@@ -364,7 +363,7 @@ def _vias(ctx, g, tmp, biblioteca, colecao, sementes):
         cod, msgs, saida = _calado(lambda: Z.copia(local, Z.cliente(local, srv)))
     doc = json.loads(local.config.caminho("dados.zotero").read_text(encoding="utf-8")) \
         if local.config.caminho("dados.zotero").exists() else {}
-    g.testa("via local sem chave: `sementes copiar` não sai com CONFIGURACAO e não lê o .env",
+    g.testa("via local sem chave: a cópia não sai com CONFIGURACAO e não lê o .env",
             cod == Saida.OK, f"{cod.name} {msgs[:1]}")
     g.testa("via local: todos os pedidos ao Zotero da máquina, sem chave no cabeçalho, nenhum "
             "à API web",
@@ -585,8 +584,8 @@ def _chave(cx, g, tmp, biblioteca, colecao, itens):
     pasta.mkdir()
     env = pasta / ".env"
     with _variavel(None), _arquivo_chave(env):
-        cod, msgs, _ = _calado(lambda: Z.cmd_copiar(cx))
-        g.testa("sem ZOTERO_API_KEY nem .env, `sementes copiar` sai com CONFIGURACAO",
+        cod, msgs, _ = _calado(lambda: Z.copia(cx, Z.cliente(cx)))
+        g.testa("sem ZOTERO_API_KEY nem .env, a cópia pela via web sai com CONFIGURACAO",
                 cod == Saida.CONFIGURACAO and any(Z.VARIAVEL_CHAVE in m for m in msgs),
                 f"{cod.name} {msgs[:1]}")
         env.write_text(f"# comentário\n{Z.VARIAVEL_CHAVE}={CHAVE_SINTETICA}\n",
@@ -823,27 +822,6 @@ def _completar(cx, g, biblioteca, colecao, sementes):
     resp = {"abstract_inverted_index": {"resumo": [1], "outro": [0]},
             "keywords": [{"display_name": x} for x in
                          ("Ontologia", "Ensino", "Currículo", "Didática", "Avaliação")]}
-    # Retirada sem cache: só o item retirado muda (sai da coleção), com ponto de restauração
-    # próprio; nenhum resumo nem etiqueta se grava. Servidor e restauração à parte, para não
-    # alterar os casos seguintes.
-    srv_r = Servidor(biblioteca, colecao, copy.deepcopy(itens))
-    antes = copy.deepcopy(srv_r.itens)
-    cliente_r = Z.Cliente("web", CHAVE_SINTETICA, srv_r)
-    rest_r = cx.config.caminho("dados.temporarios") / "restauracao_retirada"
-    cx_r = cx.com_config(Configuracao(cx.config.com("dados.restauracao", str(rest_r)),
-                                      cx.config.arquivo))
-    _calado(lambda: Z.copia(cx_r, cliente_r))
-    cod, msgs, saida = _calado(lambda: Z.completa(cx_r, cliente_r, gravar=True,
-                                                  retirar=["10.9999/autoteste.fora"]))
-    mudaram = sorted(k for k in antes if srv_r.itens[k]["data"] != antes[k]["data"])
-    g.testa("cache das respostas ausente: `completar --retirar --gravar` indica `sementes "
-            "metadados`, tira só o item pedido da coleção e guarda o ponto de restauração",
-            cod == Saida.OK and not OA.pasta(cx).exists() and OA.CMD in saida
-            and mudaram == [fora["key"]]
-            and colecao not in srv_r.itens[fora["key"]]["data"]["collections"]
-            and bool(list(rest_r.glob("*_antes_*.json"))),
-            f"{cod.name} {mudaram} {msgs[:1]} {saida[-160:]!r}")
-
     srv = Servidor(biblioteca, colecao, itens)
     cliente = Z.Cliente("web", CHAVE_SINTETICA, srv)
     _calado(lambda: Z.copia(cx, cliente))
@@ -853,7 +831,7 @@ def _completar(cx, g, biblioteca, colecao, sementes):
     cod, msgs, saida = _calado(lambda: Z.completa(cx, cliente, gravar=True))
     escritas = [x for x in srv.pedidos[n_pedidos:] if x[0] in Z.METODOS_ESCRITA]
     restauracao = cx.config.caminho("dados.restauracao")
-    g.testa("cache das respostas ausente: `completar --gravar` indica `sementes metadados` e "
+    g.testa("cache das respostas ausente: o complemento indica `sementes sincronizar --gravar` e "
             "não faz pedido de escrita",
             not OA.pasta(cx).exists() and not escritas and OA.CMD in saida
             and not (restauracao.exists() and any(restauracao.iterdir())),
@@ -888,8 +866,7 @@ def _completar(cx, g, biblioteca, colecao, sementes):
     g.testa("resumo já preenchido fica fora do plano",
             primeira is not None and primeira["resumo"] is None, f"{primeira}")
 
-    cod, msgs, saida = _calado(lambda: Z.completa(cx, cliente, gravar=True,
-                                                  retirar=["10.9999/autoteste.fora"]))
+    cod, msgs, saida = _calado(lambda: Z.completa(cx, cliente, gravar=True))
     it0, it1 = srv.itens[itens[0]["key"]]["data"], srv.itens[itens[1]["key"]]["data"]
     g.testa("com --gravar: resumo preenchido preservado",
             cod == Saida.OK and it0["abstractNote"] == "Resumo preenchido à mão.",
@@ -900,33 +877,14 @@ def _completar(cx, g, biblioteca, colecao, sementes):
                                            for t in it1["tags"][15:]),
             f"{len(it1['tags'])}")
     sai = srv.itens[fora["key"]]["data"]
-    g.testa("--retirar tira o item só da coleção; ele continua na biblioteca",
-            colecao not in sai["collections"] and fora["key"] in srv.itens
-            and not any(colecao in x.get("collections", [])
-                        for x in Z.le_copia(cx.config.caminho("dados.zotero"))["itens"]
-                        if x["key"] == fora["key"]), f"{sai['collections']}")
+    g.testa("complemento: o item fora do arquivo só se relata e continua na coleção (quem o "
+            "retira é o alinhamento)",
+            colecao in sai["collections"] and "10.9999/autoteste.fora" in saida,
+            f"{sai['collections']}")
     restauracao = list(cx.config.caminho("dados.restauracao").glob("*_antes_*.json"))
     g.testa("ponto de restauração guardado em `[dados] restauracao` antes da primeira gravação",
             bool(restauracao) and f"Ponto de restauração: {relativo(restauracao[0])}" in saida,
             f"{restauracao} {saida[:200]!r}")
-    cod, msgs, _ = _calado(lambda: Z.completa(cx, cliente,
-                                              retirar=["10.9999/autoteste.inexistente"]))
-    g.testa("--retirar de DOI que nenhum item da cópia tem é recusado (USO)",
-            cod == Saida.USO, f"{cod.name}")
-    n_antes = len(srv.pedidos)
-    cod, msgs, _ = _calado(lambda: Z.completa(cx, cliente, gravar=True,
-                                              retirar=[dois[0]]))
-    g.testa("reprovou (USO): --retirar de DOI de semente do arquivo, sem pedido ao Zotero",
-            cod == Saida.USO and len(srv.pedidos) == n_antes
-            and any("semente do arquivo" in m for m in msgs), f"{cod.name} {msgs[:1]}")
-    # Sem chave, a recusa continua sendo USO: o `--retirar` se confere antes da chave.
-    sem_env = cx.config.caminho("dados.temporarios") / "sem_chave" / ".env"
-    with _variavel(None), _arquivo_chave(sem_env):
-        cod, msgs, _ = _calado(lambda: Z.cmd_completar(
-            cx, types.SimpleNamespace(retirar=[dois[0]], gravar=True)))
-    g.testa("reprovou (USO): --retirar de DOI de semente do arquivo, mesmo sem a chave",
-            cod == Saida.USO and any("semente do arquivo" in m for m in msgs),
-            f"{cod.name} {msgs[:1]}")
 
     # Conflito: o item muda "na interface" depois da cópia; a gravação para nele.
     srv2 = Servidor(biblioteca, colecao, [item_sintetico(k, e["doi"], e["titulo"], colecao)
@@ -938,9 +896,9 @@ def _completar(cx, g, biblioteca, colecao, sementes):
     gravou_primeiro = bool(srv2.itens["AUTO0000"]["data"]["abstractNote"])
     pararam = [m for _, _, _, m in srv2.pedidos if m is not None]
     g.testa("conflito de versão interrompe: anteriores gravados, saída nomeia o DOI e pede "
-            "`sementes copiar`",
+            "`sementes sincronizar --gravar`",
             cod == Saida.FONTE_EXTERNA and gravou_primeiro and len(pararam) == 2
-            and any(dois[1] in m and "sementes copiar" in m for m in msgs),
+            and any(dois[1] in m and Z.CMD_COPIAR in m for m in msgs),
             f"{cod.name} {len(pararam)} {msgs[:1]}")
     # Limite de uso: 429 no primeiro PATCH interrompe sem nova tentativa.
     srv3 = Servidor(biblioteca, colecao, [item_sintetico(k, e["doi"], e["titulo"], colecao)

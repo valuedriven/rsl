@@ -1,21 +1,23 @@
 """Resumo e palavras-chave das sementes por fonte externa, consultada por DOI: a OpenAlex e,
-como complemento só do resumo, o Crossref.
+como complemento só do resumo, o Crossref; e o registro do DOI para criar o item da semente.
 
-`sementes metadados` consulta a OpenAlex; `sementes metadados --fonte crossref` consulta o
-Crossref só para as sementes ainda sem resumo em fonte nenhuma. Cada resposta 200 se grava
+São etapas de `sementes sincronizar --gravar`: a de metadados consulta a OpenAlex; a de
+complemento do resumo consulta o Crossref só para as sementes ainda sem resumo em fonte
+nenhuma. Cada resposta 200 se grava
 bruta no cache `[dados] metadados`/<fonte>/<DOI normalizado>.json, dentro da pasta de
 temporários (fora do controle de versão); o 404 deixa o marcador `<DOI normalizado>.404`, com
 a data e hora, para que "sem registro" não se confunda com "não consultada" nem com "consulta
 interrompida". O nome vem do DOI, não do `id`, e só se leem as respostas dos DOIs do arquivo
 de sementes: a de semente retirada não entra em cálculo nenhum. Por padrão, só se consulta o
-DOI sem resultado registrado na fonte; `--todas` refaz todas. Cache ausente é refeito por
-`sementes metadados`.
+DOI sem resultado registrado na fonte. Cache ausente é refeito por
+`sementes sincronizar --gravar`.
 
 Acesso (AGENTS.md §9): sem e-mail nem identificação pessoal (agente de usuário genérico);
 uma consulta por vez, com pausa; qualquer resposta que não 200 ou 404, corpo fora de JSON ou
 erro de rede interrompe as consultas restantes, sem nova tentativa e sem outra rota. O
 Crossref não é acionado automaticamente depois de erro da OpenAlex: é execução à parte,
-pedida, e só para as sementes que a OpenAlex deixou sem resumo (404 ou 200 sem resumo).
+pedida como etapa seguinte, e só para as sementes que a OpenAlex deixou sem resumo (404 ou
+200 sem resumo); a falha da OpenAlex interrompe a sincronização antes dela.
 
 As palavras-chave da OpenAlex são atribuídas por ela: não são as do autor nem as da base. O
 Crossref só traz resumo quando a editora o deposita, e não traz palavras-chave. A semente sem
@@ -50,7 +52,8 @@ FONTES = {
     CROSSREF: {"nome": "Crossref", "da": "do", "na": "no", "url": "https://api.crossref.org/works/{doi}",
                "subpasta": SUBPASTA_CROSSREF},
 }
-CMD = "python3 -m rsl sementes metadados"
+# O comando que consulta as fontes (etapas de metadados de `sementes sincronizar --gravar`).
+CMD = "python3 -m rsl sementes sincronizar --gravar"
 
 
 def pasta(ctx, fonte=OPENALEX):
@@ -201,10 +204,10 @@ def pendencias(ctx, d):
                           or no_zotero.get(_doi.normaliza(e["doi"])))
             de_fonte = resumo_openalex(r_oa) or resumo_crossref(r_cr)
             if de_fonte and not no_zotero.get(_doi.normaliza(e["doi"])):
-                abertos.append("resumo ausente no item do Zotero, disponível na fonte — "
-                               "`sementes completar --gravar`")
+                abertos.append(f"resumo ausente no item do Zotero, disponível na fonte — "
+                               f"{CMD}")
             if not tem_resumo and k_cr == "não consultada":
-                abertos.append(f"resumo ausente na OpenAlex — {CMD} --fonte crossref")
+                abertos.append(f"resumo ausente na OpenAlex, Crossref não consultado — {CMD}")
             elif not tem_resumo:
                 abertos.append("resumo ausente em todas as fontes (OpenAlex, Crossref, "
                                "Zotero) — o pesquisador preenche o resumo no Zotero")
@@ -231,9 +234,9 @@ def grava_resultado(destino, doi, status, corpo):
     return alvo
 
 
-def metadados(ctx, fonte=OPENALEX, todas=False, abrir=None, pausa=PAUSA):
+def metadados(ctx, fonte=OPENALEX, abrir=None, pausa=PAUSA):
     """Consulta a fonte para as sementes devidas, em ordem; grava as respostas 200 e os
-    marcadores de 404. Devolve (linhas do relato, ids sem registro). FonteExterna interrompe
+    marcadores de 404. Só se consulta o DOI sem resultado registrado na fonte. Devolve (linhas do relato, ids sem registro). FonteExterna interrompe
     as restantes, depois de imprimir o já feito."""
     f = FONTES[fonte]
     destino = pasta(ctx, fonte)
@@ -241,8 +244,7 @@ def metadados(ctx, fonte=OPENALEX, todas=False, abrir=None, pausa=PAUSA):
     sementes = [e for e in ctx.protocolo()["sementes"] if e.get("doi")]
     if fonte == CROSSREF:
         sementes = elegiveis_crossref(ctx, sementes)
-    if not todas:
-        sementes = [e for e in sementes if estado(ctx, fonte, e["doi"])[0] == "não consultada"]
+    sementes = [e for e in sementes if estado(ctx, fonte, e["doi"])[0] == "não consultada"]
     linhas, sem_registro = [], []
     for k, e in enumerate(sementes):
         if k and pausa:
@@ -270,19 +272,14 @@ def metadados(ctx, fonte=OPENALEX, todas=False, abrir=None, pausa=PAUSA):
     return linhas, sem_registro
 
 
-def cmd_metadados(ctx, a=None):
-    return executa(ctx, getattr(a, "fonte", None) or OPENALEX, getattr(a, "todas", False))
-
-
-def executa(ctx, fonte=OPENALEX, todas=False, abrir=None, pausa=PAUSA):
-    """`sementes metadados`, com o relato: o subcomando e a etapa encadeada de `sementes
-    sincronizar`. `abrir` substitui o `urlopen` (autoteste)."""
-    linhas, sem_registro = metadados(ctx, fonte, todas=todas, abrir=abrir, pausa=pausa)
+def executa(ctx, fonte=OPENALEX, abrir=None, pausa=PAUSA):
+    """A etapa de metadados de `sementes sincronizar --gravar`, com o relato. `abrir`
+    substitui o `urlopen` (autoteste)."""
+    linhas, sem_registro = metadados(ctx, fonte, abrir=abrir, pausa=pausa)
     f = FONTES[fonte]
     nome = f["nome"]
     if not linhas:
-        print(f"{nome}: nenhuma semente a consultar"
-              + ("" if todas else " (só as sem resultado registrado; --todas refaz)") + ".")
+        print(f"{nome}: nenhuma semente a consultar (só as sem resultado registrado).")
     else:
         nota = (" (palavras-chave atribuídas pela OpenAlex, não pelo autor nem pela base)"
                 if fonte == OPENALEX else " (só o resumo; o Crossref não traz palavras-chave)")
@@ -407,7 +404,7 @@ class Pausa:
 
 def _resposta(ctx, fonte, doi, abrir, pausa):
     """(resposta ou None, consultada): a do cache, se há resultado registrado; senão, a da
-    consulta, gravada no cache como em `sementes metadados`. None é "sem registro" (404)."""
+    consulta, gravada no cache como na etapa de metadados. None é "sem registro" (404)."""
     k, r = estado(ctx, fonte, doi)
     if k == "resposta":
         return r, False

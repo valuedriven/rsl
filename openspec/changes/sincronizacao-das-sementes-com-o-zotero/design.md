@@ -111,6 +111,22 @@ usam "sincronizar o Zotero" para a sincronização do cliente com o servidor. Es
 passam a "sincronizar o cliente do Zotero com o servidor", e "sincronizar" sozinho fica para
 o subcomando.
 
+**D10. Um só ponto de entrada.** `sementes copiar`, `sementes metadados` e `sementes completar`
+saem do CLI (decisão do pesquisador, 2026-12-01); as funções continuam internas, como etapas
+de `sementes sincronizar --gravar`, com os nomes "cópia da coleção", "metadados pela
+OpenAlex", "complemento do resumo pelo Crossref" e "complemento do Zotero". A retirada item a
+item (`completar --retirar`) e a reconsulta (`metadados --todas`) saem: a retirada é do
+alinhamento, e a reconsulta se faz apagando o cache. O comando que as mensagens indicam para
+refazer a cópia é `sementes sincronizar --gravar`. Os nomes absorvidos entram nos nomes
+antigos recusados do autoteste.
+- *Alternativa:* mantê-los como comandos transversais. Recusada pelo pesquisador: o guia
+  continuaria oferecendo caminhos paralelos ao `sincronizar`.
+
+**D11. Biblioteca própria das sementes.** A biblioteca das sementes é separada da das buscas
+(decisão do pesquisador, 2026-12-01). Com a mesma biblioteca, o acréscimo reaproveitaria
+registros das coleções de execução, e o complemento gravaria neles etiquetas da OpenAlex que
+`busca obter` reexportaria como palavras-chave das bases.
+
 ## Risks / Trade-offs
 
 - [`q` não alcança o DOI] → tarefa 1.1, com consulta única e parada se falhar (D2).

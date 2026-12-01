@@ -136,7 +136,7 @@ class Contexto:
     @property
     def zotero(self):
         """A cópia da coleção do Zotero (`[dados] zotero`): a em memória, ou a do arquivo.
-        DadosInvalidos se ausente ou ilegível, com a indicação de `sementes copiar`."""
+        DadosInvalidos se ausente ou ilegível, com a indicação de `sementes sincronizar --gravar`."""
         if self._zotero is None:
             from .zotero import le_copia                            # noqa: PLC0415
             self._zotero = le_copia(self.config.caminho("dados.zotero"))

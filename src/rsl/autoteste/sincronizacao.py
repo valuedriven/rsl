@@ -14,9 +14,9 @@ Prova, cada caso exigindo a reprovação ou o comportamento esperado:
     criar → retirar; a retirada só tira a coleção de sementes e não usa DELETE; o conflito
     interrompe sem nova tentativa e sem etapa encadeada; sem nada a alinhar, nenhum ponto de
     restauração;
-  - o encadeamento: copiar → metadados → metadados --fonte crossref → completar --gravar,
-    com o mesmo arquivo de sementes; a pendência para antes de `metadados`; a falha da
-    OpenAlex para antes de `completar`;
+  - o encadeamento: cópia → metadados (OpenAlex) → resumo pelo Crossref → complemento,
+    com o mesmo arquivo de sementes; a pendência para antes dos metadados; a falha da
+    OpenAlex para antes do complemento;
   - o arquivo: fora do esquema é PROTOCOLO_ILEGIVEL, e caminho inexistente é DADOS, ambos
     sem pedido ao Zotero.
 """
@@ -159,7 +159,7 @@ def _plano(cx, g, sementes, colecao):
     g.testa("ensaio: nenhum pedido de escrita ao Zotero, nenhuma cópia gravada e nenhuma "
             "etapa encadeada",
             not _escritas(srv) and not cx.config.caminho("dados.zotero").exists()
-            and "não rodaram" in saida and "== sementes copiar" not in saida,
+            and "não rodaram" in saida and "== cópia da coleção" not in saida,
             f"{_escritas(srv)} {saida[-160:]!r}")
     g.testa("ensaio: o plano nomeia a semente, o DOI e a ação prevista",
             f"{s[1]['id']} {s[1]['doi']}: acrescentar" in saida
@@ -284,8 +284,8 @@ def _gravacao(cx, g, sementes, colecao):
     na_copia = {Z.campos(i)["doi"] for i in doc["itens"]}
     dois = {_doi.normaliza(e["doi"]) for e in sementes}
     g.testa("encadeamento completo: a cópia regravada tem só as sementes do arquivo",
-            na_copia == dois and "== sementes copiar" in saida
-            and "== sementes completar --gravar" in saida, f"{len(na_copia)} {saida[-200:]!r}")
+            na_copia == dois and "== cópia da coleção" in saida
+            and "== complemento do Zotero" in saida, f"{len(na_copia)} {saida[-200:]!r}")
 
 
 def _alinhada(cx, g, sementes, colecao):
@@ -301,7 +301,7 @@ def _alinhada(cx, g, sementes, colecao):
     restauracao = cx.config.caminho("dados.restauracao")
     g.testa("nada a alinhar com --gravar: nenhum ponto de restauração, e as etapas encadeadas "
             "rodam",
-            cod == Saida.OK and "== sementes copiar" in saida
+            cod == Saida.OK and "== cópia da coleção" in saida
             and not (restauracao.exists() and any(restauracao.glob("*_antes_*.json"))),
             f"{cod.name} {msgs[:1]}")
 
@@ -325,7 +325,7 @@ def _conflito(cx, g, sementes, colecao):
             and sum(1 for m, u, _, _ in srv.pedidos if m == "PATCH" and u.endswith(fora)) == 1
             and any("10.9999/autoteste.fora" in m and _doi.normaliza(sementes[1]["doi"]) in m
                     for m in msgs)
-            and "== sementes copiar" not in saida, f"{cod.name} {msgs[:1]}")
+            and "== cópia da coleção" not in saida, f"{cod.name} {msgs[:1]}")
     srv2, _, _ = _cenario(sementes, colecao, completo=True)
     srv2.recusa_criacao = True
     cod, msgs, _ = _calado(lambda: Z.sincronizar(cx, gravar=True, cliente_=_servidor(cx, srv2),
@@ -348,12 +348,12 @@ def _encadeamento(cx, g, sementes, colecao):
                                                      pausa=0))
     oa = [u for _, u, _, _ in srv.pedidos if "api.openalex.org" in u]
     g.testa("pendência depois do alinhamento: DADOS, nomeando a semente; a cópia é regravada e "
-            "`sementes metadados` não roda",
+            "a etapa de metadados não roda",
             cod == Saida.DADOS and any(sementes[2]["id"] in m for m in msgs)
             and cx.config.caminho("dados.zotero").exists() and not oa
-            and "== sementes metadados" not in saida, f"{cod.name} {len(oa)} {msgs[:1]}")
+            and "== metadados pela OpenAlex" not in saida, f"{cod.name} {len(oa)} {msgs[:1]}")
 
-    # Falha da OpenAlex na etapa `metadados`: `completar` não roda.
+    # Falha da OpenAlex na etapa de metadados: o complemento não roda.
     srv2, _, _ = _cenario(sementes, colecao, completo=True)
     srv2.openalex[_doi.normaliza(sementes[0]["doi"])] = 500
     cod, msgs, saida = _calado(lambda: Z.sincronizar(cx, gravar=True,
@@ -361,11 +361,11 @@ def _encadeamento(cx, g, sementes, colecao):
                                                      pausa=0))
     depois = [k for k, x in enumerate(srv2.pedidos) if "api.openalex.org" in x[1]]
     patch_depois = [x for x in srv2.pedidos[(depois or [0])[-1]:] if x[0] == "PATCH"]
-    g.testa("falha da OpenAlex: FONTE_EXTERNA nomeando a etapa `sementes metadados`, e "
-            "`sementes completar --gravar` não roda",
+    g.testa("falha da OpenAlex: FONTE_EXTERNA nomeando a etapa de metadados, e o "
+            "complemento do Zotero não roda",
             cod == Saida.FONTE_EXTERNA and bool(depois) and not patch_depois
-            and any("etapa `sementes metadados`" in m for m in msgs)
-            and "== sementes completar" not in saida, f"{cod.name} {msgs[:1]}")
+            and any('etapa "metadados pela OpenAlex"' in m for m in msgs)
+            and "== complemento do Zotero" not in saida, f"{cod.name} {msgs[:1]}")
 
     # O mesmo arquivo de sementes em todas as etapas: só as três primeiras sementes.
     texto = cx.texto_sementes
@@ -381,9 +381,9 @@ def _encadeamento(cx, g, sementes, colecao):
                                                      pausa=0))
     doc = Z.le_copia(cx.config.caminho("dados.zotero"))
     g.testa("o arquivo de sementes da execução chega às etapas encadeadas: a cópia e o "
-            "`completar` com só as três sementes dele",
+            "complemento com só as três sementes dele",
             cod == Saida.OK and len(doc["itens"]) == 3
-            and "== sementes completar --gravar" in saida, f"{cod.name} {msgs[:1]}")
+            and "== complemento do Zotero" in saida, f"{cod.name} {msgs[:1]}")
 
 
 def _arquivo(cx, g, sementes, colecao, tmp):

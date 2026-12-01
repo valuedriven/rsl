@@ -20,6 +20,7 @@ from ..dados import pendencias_sementes
 from ..saida import Saida
 from . import resultado
 from .textos import itens_toml, toml_de
+from ..zotero import CMD_COPIAR as Z_CMD
 
 P = Saida.PROTOCOLO_ILEGIVEL
 CHAVE = G.TT_SEMENTES.chave
@@ -302,7 +303,7 @@ def _referencia_curta(ctx, g, itens, com, aprova_e_relata, regenerado):
 def juncao(ctx, g):
     """Junção pelo DOI com a cópia da coleção do Zotero, sobre cópias em memória geradas da
     cópia lida: item retirado da cópia reprova com DADOS, nomeando a semente, o DOI e
-    `sementes copiar`; DOI com outra caixa e prefixo de URL casa; item a mais é relatado;
+    `sementes sincronizar --gravar`; DOI com outra caixa e prefixo de URL casa; item a mais é relatado;
     cópia ausente sai com DADOS."""
     import copy as _copy                                            # noqa: PLC0415
     from .. import zotero as Z                                      # noqa: PLC0415
@@ -317,7 +318,7 @@ def juncao(ctx, g):
     cod, msgs = resultado(lambda: ctx.com_zotero(sem_alvo()).protocolo())
     g.testa(f"reprovou (DADOS): item de {alvo['id']} retirado da cópia",
             cod == Saida.DADOS and any(alvo["id"] in m and alvo["doi"] in m
-                                       and "sementes copiar" in m for m in msgs),
+                                       and Z_CMD in m for m in msgs),
             f"{cod.name} {msgs[:1]}")
 
     duplicado = _copy.deepcopy(doc)
@@ -365,14 +366,14 @@ def juncao(ctx, g):
         cod, msgs = resultado(lambda x=x: ctx.com_zotero(x).protocolo())
         g.testa(f"reprovou (DADOS): item de {alvo['id']} sem {nome}",
                 cod == Saida.DADOS and any(alvo["id"] in m and f"sem {nome}" in m
-                                           and "sementes copiar" in m for m in msgs),
+                                           and Z_CMD in m for m in msgs),
                 f"{cod.name} {msgs[:1]}")
 
     dado = _copy.deepcopy(ctx.config.dado)
     dado["dados"]["zotero"] = ctx.config.valor("dados.zotero") + ".inexistente"
     cod, msgs = resultado(lambda: Contexto(Configuracao(dado, ctx.config.arquivo)).protocolo())
-    g.testa("cópia da coleção ausente sai com DADOS e indica `sementes copiar`",
-            cod == Saida.DADOS and any("sementes copiar" in m for m in msgs),
+    g.testa("cópia da coleção ausente sai com DADOS e indica `sementes sincronizar --gravar`",
+            cod == Saida.DADOS and any(Z_CMD in m for m in msgs),
             f"{cod.name} {msgs[:1]}")
 
 

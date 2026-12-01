@@ -2,10 +2,10 @@
 campos extraídos de cada item e o complemento da coleção.
 
 Os dados bibliográficos, o resumo e as palavras-chave das sementes ficam no Zotero, na
-coleção de `[zotero]` do `config.toml`; o arquivo de sementes guarda o controle e liga cada
-semente ao item pelo DOI. Os comandos de análise não consultam o Zotero: leem a cópia em
-`[dados] zotero`, gravada só por `sementes copiar` (e regravada por
-`sementes completar --gravar`).
+coleção de `[zotero]` do `config.toml`; o arquivo de sementes guarda o controle, liga cada
+semente ao item pelo DOI e comanda a coleção. Os comandos de análise não consultam o Zotero:
+leem a cópia em `[dados] zotero`, gravada só por `sementes sincronizar --gravar`, único
+subcomando que acessa a coleção de sementes (alinhamento, cópia, metadados e complemento).
 
 Acesso (AGENTS.md §9):
   - a via é a de `[zotero] acesso`, para ler e para escrever: `local` (o Zotero da máquina,
@@ -28,8 +28,9 @@ Acesso (AGENTS.md §9):
     mensagem nomeia a via e o pedido. Na via local, o erro de conexão diz que o Zotero tem
     de estar aberto com o acesso local habilitado, e a escrita recusada indica conferir as
     credenciais locais ou escrever pela via web;
-  - a escrita só acrescenta ou completa (resumo onde está vazio, etiquetas novas), exceto a
-    retirada de item da coleção, que depende de `--retirar` e não apaga o item da biblioteca.
+  - a escrita só cria item, acrescenta à coleção ou completa (resumo onde está vazio,
+    etiquetas novas), exceto a retirada da coleção do item fora do arquivo de sementes, que
+    não apaga o item da biblioteca.
 """
 
 import datetime
@@ -45,7 +46,7 @@ import uuid
 
 from . import doi as _doi
 from .config import RAIZ, linha_ignorada, relativo
-from .erros import ConfiguracaoInvalida, DadosInvalidos, ErroRSL, FonteExterna, Uso
+from .erros import ConfiguracaoInvalida, DadosInvalidos, ErroRSL, FonteExterna
 from .markdown import normaliza
 from .saida import Saida
 
@@ -66,7 +67,8 @@ METODOS_ESCRITA = ("POST", "PUT", "PATCH", "DELETE")
 TIMEOUT = 45
 POR_PAGINA = 100
 UA = "rsl-sementes/1.0"
-CMD_COPIAR = "python3 -m rsl sementes copiar"
+# O comando que (re)grava a cópia: as mensagens de cópia ausente ou defasada o indicam.
+CMD_COPIAR = "python3 -m rsl sementes sincronizar --gravar"
 # Tipo da etiqueta automática no Zotero (a manual é 0).
 ETIQUETA_AUTOMATICA = 1
 
@@ -453,7 +455,8 @@ def por_doi(doc):
 
 # ------------------------------------------------------------------------- cópia
 def le_copia(caminho):
-    """A cópia gravada; ausente ou ilegível é DADOS, com a indicação de `sementes copiar`."""
+    """A cópia gravada; ausente ou ilegível é DADOS, com a indicação de
+    `sementes sincronizar --gravar`."""
     caminho = pathlib.Path(caminho)
     if not caminho.exists():
         raise DadosInvalidos(f"cópia da coleção do Zotero {relativo(caminho)} ausente — "
@@ -623,27 +626,19 @@ def copia(ctx, cliente):
     return nova
 
 
-def cmd_copiar(ctx, a=None):
-    copia(ctx, cliente(ctx))
-    return Saida.OK
-
-
 # -------------------------------------------------------------------- complemento
-def plano(doc, dois_sementes, respostas, retirar=()):
-    """O que `sementes completar` gravaria, por item.
+def plano(doc, dois_sementes, respostas):
+    """O que a etapa de complemento de `sementes sincronizar --gravar` grava, por item.
 
     `dois_sementes`: DOIs normalizados do arquivo de sementes; `respostas`: {DOI: (resumo,
-    [palavras-chave])} gravados (resumo da OpenAlex ou, na falta, do Crossref); `retirar`: DOIs normalizados a tirar da coleção.
+    [palavras-chave])} gravados (resumo da OpenAlex ou, na falta, do Crossref).
     Devolve (ações, fora): ações [{"item", "resumo", "etiquetas", "retirar"}] só dos itens
-    com algo a gravar; fora, os itens que não estão no arquivo de sementes e não se retiram.
+    com algo a gravar; fora, os itens que não estão no arquivo de sementes (o alinhamento os
+    retira da coleção antes do complemento).
     """
     acoes, fora = [], []
     for item in doc.get("itens") or []:
         c = campos(item)
-        if c["doi"] and c["doi"] in retirar:
-            acoes.append({"item": item, "campos": c, "resumo": None, "etiquetas": [],
-                          "retirar": True})
-            continue
         if c["doi"] not in dois_sementes:
             fora.append(c)
             continue
@@ -678,13 +673,10 @@ def corpo_da_acao(acao, colecao):
     return corpo
 
 
-def imprime_plano(acoes, fora, retirar):
+def imprime_plano(acoes, fora):
     print(f"Plano: {len(acoes)} item(ns) com algo a gravar.")
     for x in acoes:
         c = x["campos"]
-        if x["retirar"]:
-            print(f"  {c['doi']}: retirar da coleção (o item continua na biblioteca)")
-            continue
         partes = []
         if x["resumo"]:
             partes.append(f"resumo ({len(x['resumo'].split())} palavras)")
@@ -693,8 +685,7 @@ def imprime_plano(acoes, fora, retirar):
                           + "; ".join(x["etiquetas"]))
         print(f"  {c['doi']}: " + " + ".join(partes))
     if fora:
-        print(f"Itens da coleção fora do arquivo de sementes ({len(fora)}), só relatados"
-              f"{'' if retirar else '; retirá-los com --retirar <DOI>'}:")
+        print(f"Itens da coleção fora do arquivo de sementes ({len(fora)}), só relatados:")
         for c in fora:
             print(f"  {_rotulo(c['doi'], c)} — {c['titulo'][:70]}")
 
@@ -750,29 +741,9 @@ def ponto_de_restauracao(ctx, destino, lida=None):
     return alvo
 
 
-def confere_retirar(ctx, retirar, doc=None):
-    """Recusa com USO o `--retirar` de DOI de semente do arquivo ou sem item na cópia, antes
-    de ler a chave e de qualquer pedido ao Zotero. Devolve (DOIs das sementes, DOIs a retirar),
-    normalizados."""
-    if doc is None:
-        doc = le_copia(ctx.config.caminho("dados.zotero"))
-    dois = {_doi.normaliza(e["doi"]) for e in ctx.protocolo()["sementes"] if e.get("doi")}
-    retirar = {_doi.normaliza(x) for x in retirar}
-    na_colecao = {c["doi"] for c in map(campos, doc["itens"])}
-    for x in sorted(retirar):
-        if x in dois:
-            raise Uso(f"--retirar {x}: o DOI é de uma semente do arquivo de sementes; tirar "
-                      f"o item da coleção quebraria a leitura de todos os comandos. Retirar a "
-                      f"semente do arquivo antes de tirá-la da coleção")
-        if x not in na_colecao:
-            raise Uso(f"--retirar {x}: nenhum item da cópia da coleção tem esse DOI")
-    return dois, retirar
-
-
-def completa(ctx, cliente, retirar=(), gravar=False):
-    """Imprime o plano e, com `gravar`, aplica-o e regrava a cópia. Não devolve nada: o
-    plano, para inspeção, é `plano()`."""
-    from .metadados import CMD as CMD_METADADOS                     # noqa: PLC0415
+def completa(ctx, cliente, gravar=False):
+    """A etapa de complemento: imprime o plano e, com `gravar`, aplica-o e regrava a cópia.
+    Não devolve nada: o plano, para inspeção, é `plano()`."""
     from .metadados import CROSSREF, OPENALEX, respostas_gravadas, tem_resultado  # noqa: PLC0415
     biblioteca, colecao = _configurado(ctx)
     destino = ctx.config.caminho("dados.zotero")
@@ -788,21 +759,20 @@ def completa(ctx, cliente, retirar=(), gravar=False):
                              f"conflito em todo item. Manter a mesma via em toda a sessão, ou "
                              f"rodar  {CMD_COPIAR}  pela via {cliente.via}. Nada foi pedido ao "
                              f"Zotero")
-    dois, retirar = confere_retirar(ctx, retirar, doc)
     sementes = [e for e in ctx.protocolo()["sementes"] if e.get("doi")]
+    dois = {_doi.normaliza(e["doi"]) for e in sementes}
     sem_cache = not any(tem_resultado(ctx, f, sementes) for f in (OPENALEX, CROSSREF))
     # Cache ausente não é "nada a completar": relata a falta, e o plano não traz resumo nem
-    # palavras-chave. A retirada não depende das respostas e segue valendo.
+    # palavras-chave.
     respostas = {} if sem_cache else respostas_gravadas(ctx, dois)
-    acoes, fora = plano(doc, dois, respostas, retirar)
+    acoes, fora = plano(doc, dois, respostas)
     print(f"Cópia lida: versão {doc['versao']}, lida em {doc['lida_em']}.")
     if sem_cache:
         print(f"Nenhuma resposta da OpenAlex nem do Crossref no cache "
               f"{relativo(ctx.config.caminho('dados.metadados'))} ([dados] metadados) para as "
-              f"sementes: o plano não completa resumo nem palavras-chave. Rodar  "
-              f"{CMD_METADADOS}  antes."
-              + (" Só a retirada pedida com --retirar entra no plano." if retirar else ""))
-    imprime_plano(acoes, fora, retirar)
+              f"sementes: o plano não completa resumo nem palavras-chave. A etapa de "
+              f"metadados de  {CMD_COPIAR}  as consulta antes do complemento.")
+    imprime_plano(acoes, fora)
     if not gravar:
         print("Sem --gravar: nada foi gravado no Zotero.")
         return
@@ -815,21 +785,15 @@ def completa(ctx, cliente, retirar=(), gravar=False):
     copia(ctx, cliente)
 
 
-def cmd_completar(ctx, a):
-    confere_retirar(ctx, a.retirar or ())
-    completa(ctx, cliente(ctx), retirar=a.retirar or (), gravar=a.gravar)
-    return Saida.OK
-
-
 # ----------------------------------------------------------------- sincronização
 # O arquivo de sementes comanda a pertença à coleção de sementes; o Zotero guarda os dados.
 # `sementes sincronizar` compara os dois, acrescenta à coleção o item da biblioteca com o DOI
 # da semente, cria o item pelo registro do DOI quando a biblioteca não o tem, retira da coleção
-# (nunca da biblioteca) o item de topo fora do arquivo e, com `--gravar`, encadeia `copiar`,
-# `metadados` (OpenAlex e Crossref) e `completar --gravar`.
+# (nunca da biblioteca) o item de topo fora do arquivo e, com `--gravar`, encadeia a cópia da
+# coleção, os metadados (OpenAlex e Crossref) e o complemento do Zotero.
 CMD_SINCRONIZAR = "python3 -m rsl sementes sincronizar"
-ETAPAS = ("sementes copiar", "sementes metadados", "sementes metadados --fonte crossref",
-          "sementes completar --gravar")
+ETAPAS = ("cópia da coleção", "metadados pela OpenAlex",
+          "complemento do resumo pelo Crossref", "complemento do Zotero")
 
 
 def procura_doi(cliente, biblioteca, doi):
@@ -1033,7 +997,7 @@ def _etapa(nome, funcao):
     try:
         return funcao()
     except ErroRSL as e:
-        e.args = (f"etapa `{nome}` de `sementes sincronizar`: {e}",)
+        e.args = (f"etapa \"{nome}\" de `sementes sincronizar --gravar`: {e}",)
         raise
 
 
@@ -1054,7 +1018,7 @@ def encadeia(ctx, cliente, p, abrir=None, pausa=None):
             "semente(s) ainda sem item na coleção depois do alinhamento — "
             + "; ".join(f"{x['semente']['id']} ({x['semente']['doi']}): {x['motivo']}"
                         for x in p["pendencia"])
-            + f". A cópia foi regravada; `sementes metadados` e `sementes completar` não "
+            + f". A cópia foi regravada; as etapas de metadados e de complemento não "
               f"rodaram. Resolver no Zotero ou no arquivo de sementes e rodar  "
               f"{CMD_SINCRONIZAR} --gravar")
     espera = M.PAUSA if pausa is None else pausa

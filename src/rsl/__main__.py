@@ -243,46 +243,18 @@ def _parser():
     p.add_argument("--json", action="store_true",
                    help="emite o catálogo e os problemas em JSON")
 
-    grupo("sementes", "dados das sementes: cópia da coleção do Zotero, resumo e "
-          "palavras-chave pela OpenAlex e complemento da coleção")
-    novo("sementes", "copiar", "lê pela API web do Zotero os itens de topo da coleção de "
-         "[zotero], relata o que mudou em relação à cópia anterior e grava a cópia em "
-         "[dados] zotero; a chave vem de ZOTERO_API_KEY ou do .env da raiz e nunca se "
-         "imprime",
-         "zotero", "cmd_copiar")
-    p = novo("sementes", "metadados", "consulta a OpenAlex (ou, com --fonte crossref, o "
-             "Crossref) pelo DOI das sementes ainda sem resultado registrado, uma por vez, e "
-             "grava a resposta bruta no cache [dados] metadados/<fonte>/, dentro da pasta de "
-             "temporários; 404 deixa marcador de "
-             "\"sem registro\", e outra falha interrompe sem nova tentativa nem outra fonte",
-             "metadados", "cmd_metadados")
-    p.add_argument("--fonte", choices=("openalex", "crossref"), default="openalex",
-                   help="crossref: complemento do resumo, só para as sementes sem resumo na "
-                        "OpenAlex (404 ou resposta sem resumo) nem no item do Zotero")
-    p.add_argument("--todas", action="store_true",
-                   help="consulta também os DOIs com resultado já registrado na fonte")
-    p = novo("sementes", "completar", "imprime o que gravaria no Zotero a partir das "
-             "respostas da OpenAlex, do Crossref e da cópia: resumo (o da OpenAlex ou, na falta, o "
-             "do Crossref) só onde está vazio, palavras-chave "
-             "como etiquetas automáticas novas, e os itens fora do arquivo de sementes; sem "
-             "--gravar, nada é gravado no Zotero", "zotero", "cmd_completar")
-    p.add_argument("--gravar", action="store_true",
-                   help="aplica o plano item a item, com controle de versão, e regrava a "
-                        "cópia; conflito, limite ou pedido de espera interrompem sem nova "
-                        "tentativa")
-    p.add_argument("--retirar", action="append", default=[], metavar="DOI",
-                   help="tira da coleção (não da biblioteca) o item desse DOI, que não pode "
-                        "ser de semente do arquivo; repetível; só com --gravar")
-
+    grupo("sementes", "dados das sementes: o arquivo de sementes sincronizado com a coleção do "
+          "Zotero (alinhamento, cópia, metadados e complemento)")
     p = novo("sementes", "sincronizar", "o arquivo de sementes comanda a coleção de "
              "sementes do Zotero: compara os dois e imprime o plano por semente e por item — "
              "acrescentar à coleção o item da biblioteca com o DOI, criar o item pelo registro "
              "do DOI (Crossref ou, na falta, OpenAlex), retirar da coleção (nunca da "
              "biblioteca) o item fora do arquivo, ou pendência. Sem --gravar, nada é gravado "
              "no Zotero nem na cópia, e nenhuma etapa encadeada roda. Com --gravar, alinha a "
-             "coleção e encadeia, em ordem e parando na primeira falha: sementes copiar → "
-             "sementes metadados → sementes metadados --fonte crossref → sementes completar "
-             "--gravar", "zotero", "cmd_sincronizar")
+             "coleção e encadeia, em ordem e parando na primeira falha: cópia da coleção em "
+             "[dados] zotero → metadados pela OpenAlex → complemento do resumo pelo Crossref "
+             "→ complemento do Zotero (resumo onde está vazio e palavras-chave como etiquetas "
+             "automáticas novas)", "zotero", "cmd_sincronizar")
     p.add_argument("--gravar", action="store_true",
                    help="guarda o ponto de restauração, grava item a item (acrescentar → "
                         "criar → retirar), com controle de versão, e roda as etapas "

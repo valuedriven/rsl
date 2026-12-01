@@ -848,7 +848,7 @@ def junta_zotero(estudos, doc):
     `zotero`, e os dados bibliográficos — autores, ano, título, veículo, volume, número e
     páginas —, sem transcrição: o dicionário de saída é o mesmo de antes, com outra origem.
     DOI sem item, ou com mais de um, e item sem título, sem autor ou sem ano reprovam com
-    DADOS, nomeando a semente, o DOI, o item e `sementes copiar`. Devolve os itens da cópia
+    DADOS, nomeando a semente, o DOI, o item e `sementes sincronizar --gravar`. Devolve os itens da cópia
     cujo DOI não está no arquivo de sementes."""
     from .zotero import CMD_COPIAR, por_doi                        # noqa: PLC0415
     indice = por_doi(doc)

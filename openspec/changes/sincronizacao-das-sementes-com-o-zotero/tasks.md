@@ -27,6 +27,13 @@
 - [x] 5.2 Rodar `python3 -m rsl catalogo gerar` (ensaio) e explicar a diferença antes de gravar. Depois, rodar `python3 -m rsl catalogo gerar --gravar`, `python3 -m rsl documentos conferir`, `python3 -m rsl projeto autoteste` e `openspec validate sincronizacao-das-sementes-com-o-zotero --strict`. Verificar que as reprovações são só as da linha de base de 1.1
 - [x] 5.3 Ensaio real, sem `--gravar`: `python3 -m rsl sementes sincronizar`. Mostrar o plano ao pesquisador, sem rodar `--gravar`, que é decisão dele. Verificar que a cópia em `[dados] zotero` não mudou (comparação do arquivo antes e depois)
 
+## 6. Ponto de entrada único
+
+- [x] 6.1 Retirar `sementes copiar`, `sementes metadados` e `sementes completar` do CLI, com `completar --retirar` e `metadados --todas`, mantendo as funções como etapas de `sementes sincronizar --gravar`, com nomes descritivos; as mensagens que indicavam esses subcomandos passam a indicar `sementes sincronizar --gravar` (D10). Verificar que os três saem com USO no autoteste dos nomes antigos e que a contraprova `sementes sincronizar` é aceita
+- [x] 6.2 Reduzir o passo "Definir conjunto semente" do guia a `sementes sincronizar` (status) e `sementes sincronizar --gravar` (efetiva), e acertar README, skills `definir-conjunto-semente` e `conferir-referencia` e o bloco do catálogo. Verificar com `grep` que nenhum documento cita os três como comando e que `catalogo gerar` sai OK
+- [x] 6.3 Deltas MODIFIED/REMOVED dos requisitos que citam os três em `metadados-das-sementes`, `acesso-ao-zotero`, `interface-de-comando`, `leitura-do-protocolo`, `derivacao-das-expressoes` e `analise-da-sensibilidade`. Verificar que todo requisito da spec principal que os cita tem delta e que `openspec validate --strict` aprova
+- [x] 6.4 Rodar o grupo de sincronização e a injeção dos defeitos, o autoteste completo sobre cópia sintética e `documentos conferir`. Verificar que as reprovações são só as da linha de base e as do arranjo sintético já explicadas
+
 ## Workflow follow-up
 
 - O pesquisador roda `sementes sincronizar --gravar` depois de revisar o plano.

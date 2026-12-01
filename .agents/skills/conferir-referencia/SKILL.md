@@ -59,7 +59,7 @@ fica ao lado dele e muda à medida que a consulta ocorra.
    designado — **não preencher**.
 3. Registrar na fonte única: os dados conferidos, o estado e onde se conferiu. No
    conjunto-semente, o dado se corrige **no item do Zotero** e chega aos comandos por
-   `python3 -m rsl sementes copiar`, que relata o que mudou; o estado é `verificacao = true`
+   `python3 -m rsl sementes sincronizar --gravar`, que relata o que mudou; o estado é `verificacao = true`
    (conferida) ou `false` (pendente) no arquivo de sementes, declarado pelo pesquisador, sem
    registro de onde e como se conferiu e sem evidência gravada.
 4. Atualizar o instrumento correspondente e conferir o texto final nele.

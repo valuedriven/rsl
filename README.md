@@ -46,12 +46,14 @@ skills e aos comandos, conferido contra as skills e o parser, sai de
 `python3 -m rsl catalogo gerar` (ensaio; `--gravar` regrava o bloco gerado no fim do guia).
 
 Os dados das sementes ficam na coleção do Zotero de `[zotero]` (`seeds_library` e
-`seeds_collection`), e só `sementes copiar`, `sementes completar` e `sementes sincronizar`
-acessam o Zotero. O arquivo de sementes comanda a coleção: `sementes sincronizar` acrescenta à
-coleção o item da biblioteca com o DOI da semente, cria o item pelo registro do DOI (Crossref
-ou, na falta, OpenAlex) quando a biblioteca não o tem e retira da coleção, nunca da
-biblioteca, o item fora do arquivo; sem `--gravar`, só imprime o plano, e com `--gravar`
-encadeia `copiar` → `metadados` → `metadados --fonte crossref` → `completar --gravar`. A via de
+`seeds_collection`), numa biblioteca própria, separada da das buscas, e `sementes
+sincronizar` é o único subcomando que acessa essa coleção. O arquivo de sementes comanda a
+coleção: `sementes sincronizar` acrescenta à coleção o item da biblioteca com o DOI da
+semente, cria o item pelo registro do DOI (Crossref ou, na falta, OpenAlex) quando a
+biblioteca não o tem e retira da coleção, nunca da biblioteca, o item fora do arquivo; sem
+`--gravar`, só imprime o plano, e com `--gravar` alinha a coleção e encadeia a cópia da
+coleção, os metadados (OpenAlex e, para o resumo que falta, Crossref) e o complemento do
+Zotero. A via de
 acesso, para ler e para escrever, é a de `[zotero] acesso`: `local` (o Zotero aberto na
 máquina do pesquisador, com o acesso local habilitado nas preferências, sem chave) ou `web`
 (a API web, com a chave).
@@ -64,15 +66,15 @@ na biblioteca de grupo, e fica fora do controle de versão: na variável de ambi
 `ZOTERO_API_KEY` ou, na falta dela, na linha `ZOTERO_API_KEY=<chave>` do `.env` da raiz. O
 `.env` tem de estar no `.gitignore`; se não estiver, a leitura é recusada com CONFIGURACAO. A
 chave nunca se grava em arquivo versionado nem se imprime, e em relato aparecem só os quatro
-últimos caracteres. Na via `web`, sem a chave, esses subcomandos saem com CONFIGURACAO e
+últimos caracteres. Na via `web`, sem a chave, os subcomandos que acessam o Zotero saem com CONFIGURACAO e
 os demais funcionam, porque leem a cópia da coleção em `[dados] zotero`, sem rede. Antes de
-`sementes copiar` ou `sementes sincronizar` pela via `web`, sincronizar o cliente do Zotero
+`sementes sincronizar` pela via `web`, sincronizar o cliente do Zotero
 com o servidor: a API web não vê edição que o cliente ainda não enviou ao servidor.
 
 A premissa é manter a mesma via em toda a sessão: as versões que a cópia registra só valem na
-via que a leu. `sementes completar` recusa com DADOS a cópia lida por outra via (a cópia sem
-via registrada conta como `web`), e `sementes copiar` avisa quando a via mudou desde a cópia
-anterior.
+via que a leu. `sementes sincronizar --gravar` regrava a cópia pela via configurada antes do
+complemento e avisa quando a via mudou desde a cópia anterior (a cópia sem via registrada
+conta como `web`).
 
 Na via `local`, a leitura dispensa chave, mas a escrita exige duas credenciais da API local:
 a chave da API local (`ZOTERO_LOCAL_API_KEY`) e o identificador do servidor
@@ -201,9 +203,9 @@ fora do seu lugar:
 | `analise/sensibilidade_<base>.toml` (`[analise] sensibilidade`) — *sob demanda* | juízo | amostra da sonda a classificar: uma tabela `[[amostra]]` por registro, com `chave`, `elegivel` e `nota` (do pesquisador) e título, ano e DOI (calculados), em ordem de leitura; `[[fora_da_amostra]]` guarda a classificação de chave que deixou a amostra sem deixar a perda; a regravação preserva a classificação das chaves que continuam na perda e relata a das que saíram | `conferencia sensibilidade`; classificação pelo pesquisador, nos campos `elegivel` e `nota` |
 | `tmp/` (`[dados] temporarios`) — *sob demanda* | saída e cache | o que se obtém do Zotero, as saídas regeneráveis e as exportações usadas nas sondagens; regenerável, fora do controle de versão | subcomandos que obtêm do Zotero ou gravam saídas |
 | `tmp/execucoes/<sigla>/<identificador>.ris` (`[dados] execucoes`) — *sob demanda* | cache | exportação original de cada execução, gravada no registro e recomposta por `busca obter` | `busca registrar`; `busca obter` |
-| `tmp/zotero_sementes.json` (`[dados] zotero`) — *sob demanda* | cache | cópia da coleção de sementes do Zotero: resposta bruta, lida pela via de `[zotero] acesso`, com biblioteca, coleção, versão da biblioteca, via e data e hora da leitura; os comandos de análise a leem em vez de consultar o Zotero | `sementes copiar`; `sementes completar --gravar`; `sementes sincronizar --gravar` |
-| `tmp/metadados/openalex/` e `tmp/metadados/crossref/` (`[dados] metadados`) — *sob demanda* | cache | respostas brutas da OpenAlex e do Crossref por semente, `<DOI normalizado>.json` (ou o marcador `.404`), nomeadas pelo DOI e não pelo `id` | `sementes metadados`; `sementes sincronizar` (o registro do DOI da semente sem item) |
-| `tmp/restauracao/` (`[dados] restauracao`) — *sob demanda* | cache | pontos de restauração da coleção de sementes, gravados antes da primeira escrita de `sementes completar --gravar` e de `sementes sincronizar --gravar` | `sementes completar --gravar`; `sementes sincronizar --gravar` |
+| `tmp/zotero_sementes.json` (`[dados] zotero`) — *sob demanda* | cache | cópia da coleção de sementes do Zotero: resposta bruta, lida pela via de `[zotero] acesso`, com biblioteca, coleção, versão da biblioteca, via e data e hora da leitura; os comandos de análise a leem em vez de consultar o Zotero | `sementes sincronizar --gravar` |
+| `tmp/metadados/openalex/` e `tmp/metadados/crossref/` (`[dados] metadados`) — *sob demanda* | cache | respostas brutas da OpenAlex e do Crossref por semente, `<DOI normalizado>.json` (ou o marcador `.404`), nomeadas pelo DOI e não pelo `id` | `sementes sincronizar` (o registro do DOI da semente sem item; com `--gravar`, também a etapa de metadados) |
+| `tmp/restauracao/` (`[dados] restauracao`) — *sob demanda* | cache | pontos de restauração da coleção de sementes, gravados antes da primeira escrita de `sementes sincronizar --gravar` (alinhamento e complemento) | `sementes sincronizar --gravar` |
 | `tmp/sondagens/<sigla>/` (`[dados] temporarios`) — *sob demanda* | cache | exportações usadas nas sondagens de exportação, identificadas pelo SHA-256 no resultado registrado; num clone, ausentes | pesquisador, ao exportar; `sondagens registrar --exportacao` lê |
 | `tmp/registros.csv`, `tmp/contagens_busca.csv`, `tmp/ordem_triagem.csv` (`[saidas]`) — *sob demanda* | saída | registros com pertinência e marcas, contagens por base e expressão, ordem da 1ª filtragem | `busca derivar` |
 | `tmp/fidelidade_<base>_<expressao>.csv` (`[saidas] fidelidade`) — *sob demanda* | saída | divergências entre derivação e execução direta | `conferencia fidelidade` |
@@ -230,8 +232,8 @@ Os demais instrumentos do RS Banyan e o portfólio não integram este repositór
 A cópia da coleção do Zotero (`[dados] zotero`) e as respostas da OpenAlex e do Crossref
 (`[dados] metadados`) não são registro de decisão nem de execução das buscas: são cache de
 dado de semente lido de fonte externa, na pasta de temporários, fora do controle de versão.
-O Zotero é a fonte; clone novo refaz a cópia com `sementes copiar` e as respostas com
-`sementes metadados`, e as análises imprimem a versão e a data e hora da cópia lida. Do
+O Zotero é a fonte; clone novo refaz a cópia e as respostas com
+`sementes sincronizar --gravar`, e as análises imprimem a versão e a data e hora da cópia lida. Do
 conjunto-semente, só o juízo do pesquisador (`[documentos] sementes`) é versionado. Nenhum dos
 três registros os transcreve.
 
@@ -317,7 +319,7 @@ três registros os transcreve.
   ou de fim ausente, repetido ou fora de ordem termina com DADOS.
 - A **cópia da coleção de sementes** (`[dados] zotero`) é saída de leitura do Zotero: o dado
   se corrige no Zotero, e a ordem é Zotero (cliente sincronizado com o servidor, na via
-  `web`) → `sementes copiar`, que relata o
+  `web`) → `sementes sincronizar --gravar`, cuja cópia relata o
   acrescentado, o retirado e o alterado antes de gravar. Cópia editada à mão some na leitura
   seguinte.
 

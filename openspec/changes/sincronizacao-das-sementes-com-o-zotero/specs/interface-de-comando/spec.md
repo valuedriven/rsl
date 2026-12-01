@@ -17,7 +17,7 @@ projeto. Os subcomandos canônicos SHALL ser estes:
 - `sondagens registrar <sigla> <SDn>`;
 - `catalogo gerar`;
 - `aderencia ensaiar` e `aderencia medir`;
-- `sementes copiar`, `sementes metadados`, `sementes completar` e `sementes sincronizar`;
+- `sementes sincronizar`;
 - `busca registrar`, `busca obter`, `busca deduplicar` e `busca derivar`;
 - `conferencia fidelidade` e `conferencia sensibilidade`.
 
@@ -26,8 +26,11 @@ conforme o requisito “Nomes antigos recusados”. Os scripts
 `src/protocolo.py`, `src/derivar_expressoes.py`, `src/validar_termos.py` e
 `src/gen_semente.py` MUST NOT continuar existindo como ponto de entrada. Os subcomandos
 `termos sondar`, `termos exportar`, `termos importar` e `termos recomendar` MUST NOT
-existir, porque `termos validar` e `termos buscar` os absorveram. O subcomando `aderencia planilhar` MUST
-NOT existir, porque a planilha de aderência foi retirada.
+existir, porque `termos validar` e `termos buscar` os absorveram. Os subcomandos
+`sementes copiar`, `sementes metadados` e `sementes completar` MUST NOT existir, porque
+`sementes sincronizar` os absorveu: a cópia, os metadados e o complemento são etapas dele. O
+subcomando `aderencia planilhar` MUST NOT existir, porque a planilha de aderência foi
+retirada.
 
 #### Scenario: Ajuda
 - **WHEN** se executa `python3 -m rsl` sem subcomando
@@ -91,9 +94,10 @@ NOT existir, porque a planilha de aderência foi retirada.
 - **THEN** o ensaio seco é impresso e nenhum arquivo é gravado
 
 #### Scenario: Ajuda do complemento do Zotero
-- **WHEN** se executa `python3 -m rsl sementes completar -h`
-- **THEN** a ajuda mostra as opções `--gravar` e `--retirar`, e diz que, sem `--gravar`,
-  nada é gravado no Zotero
+- **WHEN** se executa `python3 -m rsl sementes completar`, `sementes copiar` ou
+  `sementes metadados`
+- **THEN** a saída tem o código USO, nada é consultado nem gravado, e nenhum documento do
+  projeto cita o subcomando como comando
 
 #### Scenario: Ajuda da avaliação
 - **WHEN** se executa `python3 -m rsl projeto avaliar -h`

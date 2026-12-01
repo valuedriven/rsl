@@ -43,6 +43,7 @@ from ..saida import Saida
 from ..procedimentos import composicao_da_base, idiomas_do_termo
 from . import temporarios_em
 from .fontes import com_fonte, fonte_de
+from ..zotero import CMD_COPIAR as Z_CMD
 
 
 def composicao(ctx, g):
@@ -1228,7 +1229,7 @@ def sensibilidade_analise(ctx, g):
                 conjunto_falha != conjunto_b, f"{sorted(conjunto_falha)} × "
                                              f"{sorted(conjunto_b)}")
 
-        # Sem a cópia das sementes: ordem do título e relato nomeando `sementes copiar`.
+        # Sem a cópia das sementes: ordem do título e relato nomeando `sementes sincronizar --gravar`.
         dado3 = cfg.com("dados.zotero", str(cfg.caminho("dados.temporarios")
                                            / "zotero_ausente.json"))
         dado3["analise"]["pasta"] = str(pasta / "analise_sem_sementes")
@@ -1241,8 +1242,8 @@ def sensibilidade_analise(ctx, g):
             perdidos, key=lambda x: (normaliza(x[0]),
                                      chave_dedup({"doi": x[2], "titulo": x[0]})))]
         g.testa("sem a cópia das sementes: amostra em ordem de título e relato nomeando "
-                "`sementes copiar`",
-                cod == Saida.OK and titulos_titulo == esperado and "sementes copiar" in texto,
+                "`sementes sincronizar --gravar`",
+                cod == Saida.OK and titulos_titulo == esperado and Z_CMD in texto,
                 f"{cod.name} {titulos_titulo} {erro[:80]}")
 
         # Concordância só com a amostra inteira classificada; incompleta diz quanto falta.

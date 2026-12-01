@@ -208,37 +208,25 @@ Promover um achado a `PDnn` e registrar emenda continuam sendo decisão do pesqu
   - Fonte: `docs/protocolo_busca.md` §Fontes de informação (§Bases de
     dados, §Acervos especiais, §Acervos pessoais)
   - Apoio: manual — escolha das fontes pelo pesquisador, registrada no protocolo
+- Definir a ferramenta de gestão bibliográfica
+  - Fonte: `docs/protocolo_busca.md` §Ferramentas e §Procedimentos
+  - Apoio: manual — decisão de gestão do pesquisador
 - Definir conjunto semente (adaptação do projeto)
-  - Fonte: `docs/protocolo_busca.md` §Conjunto-semente e §Acervos pessoais;
-  - Arquivo de sementes (`[documentos] sementes` do `config.toml`); coleção de sementes do
-    Zotero (`[zotero]`), lida da cópia em `[dados] zotero`; plano §6.2
-  - Script principal: `python3 -m rsl sementes sincronizar` — o arquivo de sementes comanda
-    a coleção: imprime o plano por semente e por item (acrescentar à coleção o item da
-    biblioteca com o DOI, criar o item pelo registro do DOI no Crossref ou, na falta, na
-    OpenAlex, retirar da coleção, nunca da biblioteca, o item fora do arquivo, pendência);
-    sem `--gravar`, nada se grava no Zotero nem na cópia. Com `--gravar`, guarda o ponto de
-    restauração, alinha a coleção item a item e encadeia `sementes copiar` →
-    `sementes metadados` → `sementes metadados --fonte crossref` →
-    `sementes completar --gravar`, parando na primeira falha; `--sementes CAMINHO` troca o
-    arquivo de sementes naquela execução
-  - Script principal: `python3 -m rsl sementes copiar` — lê pela API web do Zotero a
-    coleção de `[zotero]`, relata o que mudou em relação à cópia anterior e grava a cópia;
-    a chave vem de `ZOTERO_API_KEY` ou do `.env` da raiz (listado no `.gitignore`) e nunca
-    se imprime
-  - Script principal: `python3 -m rsl sementes metadados` — consulta a OpenAlex pelo DOI das
-    sementes ainda sem resultado, uma por vez, e grava a resposta bruta no cache
-    `[dados] metadados`/openalex/, na pasta de temporários (o 404 deixa marcador de "sem
-    registro"); erro interrompe,
-    sem nova tentativa nem outra fonte. Com `--fonte crossref`, complemento do resumo, só para
-    as sementes sem resumo na OpenAlex nem no Zotero; a que fica sem resumo em todas as fontes
-    é pendência do pesquisador, que preenche o resumo no Zotero
-  - Script principal: `python3 -m rsl sementes completar` — imprime o que gravaria no
-    Zotero (resumo onde está vazio, palavras-chave como etiquetas automáticas novas, itens
-    fora do arquivo de sementes); com `--gravar`, grava item a item e regrava a cópia; com
-    `--retirar DOI`, tira o item só da coleção
-  - Ordem: arquivo de sementes → `sementes sincronizar` (plano) →
-    `sementes sincronizar --gravar` → conferência do item criado ou acrescentado contra a
-    fonte → `verificacao` no arquivo de sementes → `documentos conferir`
+  - Fonte: `docs/protocolo_busca.md` §Conjunto-semente e §Acervos pessoais; arquivo de
+    sementes (`[documentos] sementes` do `config.toml`); coleção de sementes do Zotero
+    (`[zotero]`), lida da cópia em `[dados] zotero`; plano §6.2
+  - Script principal: `python3 -m rsl sementes sincronizar` — status: compara o arquivo de
+    sementes com a coleção de sementes do Zotero e imprime o plano por semente e por item
+    (acrescentar à coleção o item da biblioteca com o DOI, criar o item pelo registro do DOI
+    no Crossref ou, na falta, na OpenAlex, retirar da coleção, nunca da biblioteca, o item
+    fora do arquivo, pendência); nada se grava no Zotero nem na cópia
+  - Script principal: `python3 -m rsl sementes sincronizar --gravar` — efetiva: guarda o
+    ponto de restauração, alinha a coleção ao arquivo de sementes item a item e, na mesma
+    execução, regrava a cópia, consulta os metadados (OpenAlex e, para o resumo que falta,
+    Crossref) e completa o resumo e as palavras-chave no Zotero, parando na primeira falha
+  - Ordem: arquivo de sementes → `sementes sincronizar` → `sementes sincronizar --gravar` →
+    conferência do item contra a fonte, no Zotero → `verificacao` no arquivo de sementes →
+    `sementes sincronizar --gravar` de novo, se algum item foi acertado no Zotero
   - Skill principal: `definir-conjunto-semente`
 - Gerar o procedimento de busca de cada base a partir da fonte (adaptação do projeto)
   - Fonte: fonte do procedimento de cada base (`[documentos] procedimento_fonte`: um arquivo
@@ -261,9 +249,6 @@ Promover um achado a `PDnn` e registrar emenda continuam sendo decisão do pesqu
     `[cobertura] derivacoes` e aplica as capacidades de `[adaptador]`
   - Skill principal: `gerar-procedimento-de-busca`
   - Skill: `declarar-flexao-por-base`; `executar-sondagens-de-sintaxe`
-- Definir a ferramenta de gestão bibliográfica
-  - Fonte: `docs/protocolo_busca.md` §Ferramentas e §Procedimentos
-  - Apoio: manual — decisão de gestão do pesquisador
 - Montar o protocolo de revisão (IO 1)
   - Fonte: `docs/informacoes_gerais.md`; `docs/protocolo_busca.md`;
     LOG_IA como apêndice, plano §8.3
@@ -550,7 +535,7 @@ Passos: 63 do modelo + 3 de adaptação do projeto = 66.
 | `conferir-referencia` | transversal | — | M2/E1 › Consultar obras de referência da área; M2/E1 › Verificar estudos iniciais sobre o tema; M3/E3 › Analisar as listas de referências dos estudos selecionados e registrar no IO 2; M3/E4 › Coletar dados com o formulário de fichamento (IO 4); M4/E2 › Revisar o conteúdo do texto final; M4/E3 › Normalizar e formatar o relatório | — | citada |
 | `controlar-duplicatas` | principal | M3/E3 › Controlar duplicatas e registrar no IO 2 | — | `busca deduplicar`; `busca derivar` | citada |
 | `declarar-flexao-por-base` | subordinada de `gerar-procedimento-de-busca` | — | M3/E1 › Gerar o procedimento de busca de cada base a partir da fonte | `procedimentos gerar`; `procedimentos iniciar` | citada |
-| `definir-conjunto-semente` | principal | M3/E1 › Definir conjunto semente | M3/E2 › Realizar teste de aderência das expressões de busca; M3/E3 › Incluir estudos de acervos especiais e pessoais e registrar no IO 2 | `aderencia diagnosticar`; `aderencia ensaiar`; `aderencia medir`; `sementes completar`; `sementes copiar`; `sementes metadados`; `sementes sincronizar` | citada |
+| `definir-conjunto-semente` | principal | M3/E1 › Definir conjunto semente | M3/E2 › Realizar teste de aderência das expressões de busca; M3/E3 › Incluir estudos de acervos especiais e pessoais e registrar no IO 2 | `aderencia diagnosticar`; `aderencia ensaiar`; `aderencia medir`; `sementes sincronizar` | citada |
 | `definir-criterios-de-elegibilidade` | principal | M3/E1 › Definir os critérios de elegibilidade | M3/E3 › Aplicar os critérios de elegibilidade e registrar no IO 2 | — | citada |
 | `destacar-termos-da-questao` | principal | M3/E1 › Destacar as palavras significativas da questão de revisão | — | — | citada |
 | `elaborar-expressoes-de-busca` | principal | M3/E1 › Elaborar as expressões de busca | — | — | citada |
@@ -596,10 +581,7 @@ Caminhos lidos do parser; a ajuda é a do próprio comando (`-h`).
 | `projeto impacto` | imprime o fecho transitivo dos dependentes do componente, em ordem topológica, com o tipo de cada aresta e a ação exigida | — | M1/E2 › Decidir sobre a execução da revisão | `registrar-decisao` | transversal |
 | `projeto panorama` | imprime numa só execução o estado do projeto: etapa inferida com a evidência, artefatos, execuções, métricas, pendências e próximo passo; não grava arquivo e não acessa rede | — | M1/E2 › Decidir sobre a execução da revisão | `registrar-decisao` | transversal |
 | `projeto pendencias` | relata as pendências dos artefatos, sem escrever | — | — | — | transversal |
-| `sementes completar` | imprime o que gravaria no Zotero a partir das respostas da OpenAlex, do Crossref e da cópia: resumo (o da OpenAlex ou, na falta, o do Crossref) só onde está vazio, palavras-chave como etiquetas automáticas novas, e os itens fora do arquivo de sementes; sem --gravar, nada é gravado no Zotero | M3/E1 › Definir conjunto semente | — | `definir-conjunto-semente` | principal |
-| `sementes copiar` | lê pela API web do Zotero os itens de topo da coleção de [zotero], relata o que mudou em relação à cópia anterior e grava a cópia em [dados] zotero; a chave vem de ZOTERO_API_KEY ou do .env da raiz e nunca se imprime | M3/E1 › Definir conjunto semente | — | `definir-conjunto-semente` | principal |
-| `sementes metadados` | consulta a OpenAlex (ou, com --fonte crossref, o Crossref) pelo DOI das sementes ainda sem resultado registrado, uma por vez, e grava a resposta bruta no cache [dados] metadados/<fonte>/, dentro da pasta de temporários; 404 deixa marcador de "sem registro", e outra falha interrompe sem nova tentativa nem outra fonte | M3/E1 › Definir conjunto semente | — | `definir-conjunto-semente` | principal |
-| `sementes sincronizar` | o arquivo de sementes comanda a coleção de sementes do Zotero: compara os dois e imprime o plano por semente e por item — acrescentar à coleção o item da biblioteca com o DOI, criar o item pelo registro do DOI (Crossref ou, na falta, OpenAlex), retirar da coleção (nunca da biblioteca) o item fora do arquivo, ou pendência. Sem --gravar, nada é gravado no Zotero nem na cópia, e nenhuma etapa encadeada roda. Com --gravar, alinha a coleção e encadeia, em ordem e parando na primeira falha: sementes copiar → sementes metadados → sementes metadados --fonte crossref → sementes completar --gravar | M3/E1 › Definir conjunto semente | — | `definir-conjunto-semente` | principal |
+| `sementes sincronizar` | o arquivo de sementes comanda a coleção de sementes do Zotero: compara os dois e imprime o plano por semente e por item — acrescentar à coleção o item da biblioteca com o DOI, criar o item pelo registro do DOI (Crossref ou, na falta, OpenAlex), retirar da coleção (nunca da biblioteca) o item fora do arquivo, ou pendência. Sem --gravar, nada é gravado no Zotero nem na cópia, e nenhuma etapa encadeada roda. Com --gravar, alinha a coleção e encadeia, em ordem e parando na primeira falha: cópia da coleção em [dados] zotero → metadados pela OpenAlex → complemento do resumo pelo Crossref → complemento do Zotero (resumo onde está vazio e palavras-chave como etiquetas automáticas novas) | M3/E1 › Definir conjunto semente | — | `definir-conjunto-semente` | principal |
 | `sondagens registrar` | grava no registro de execução o resultado da sondagem SDn da base SIGLA e exibe a citação e a mudança a aplicar na fonte; não altera a fonte | M3/E2 › Executar as sondagens de sintaxe pelo roteiro de cada base | — | `executar-expressoes-de-busca`; `executar-sondagens-de-sintaxe` | principal |
 | `strings gerar` | calcula cada STR a partir do quadro terminológico e exibe a diferença para a tabela do protocolo; sem --gravar, nada é gravado | — | — | — | transversal |
 | `termos buscar` | etapa 2 do controle terminológico: busca de descritor e sinônimo nos instrumentos Automático (na ordem da tabela, parando no primeiro descritor) e termos em outros idiomas, inclusive sinônimos do termo livre da língua nativa. O --gravar só corre sem pendência na etapa 1 e, com pendência, termina com REPROVADO sem requisição. Sem opção, só lista, sem rede e sem gravar. Termo já consultado fica congelado; o registro não guarda o endereço consultado nem os instrumentos planejados na consulta, de modo que a mudança de Caminho e o acréscimo de instrumento a uma faceta não reabrem termo (para reconsultar, apagar os campos do script da tabela) | M3/E1 › Estabelecer o controle terminológico | — | `estabelecer-controle-terminologico`; `gerar-strings-de-busca` | principal |

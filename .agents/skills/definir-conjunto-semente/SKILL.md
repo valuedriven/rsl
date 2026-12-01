@@ -59,7 +59,7 @@ Zotero (`[zotero]` do `config.toml`). O **controle e o juízo** ficam numa tabel
 `[[sementes]]` do arquivo de `[documentos] sementes`. O **DOI** liga os dois, e o **arquivo
 de sementes comanda a coleção**: quem decide o conjunto é ele, e o Zotero guarda os dados. Os
 comandos de análise não consultam o Zotero: leem a cópia da coleção (`[dados] zotero`),
-gravada por `python3 -m rsl sementes copiar`.
+gravada por `python3 -m rsl sementes sincronizar --gravar`.
 
 Semente nova, em ordem:
 
@@ -72,15 +72,16 @@ Semente nova, em ordem:
    título, autor ou ano, é **pendência**, que o pesquisador resolve no Zotero. Item da coleção
    fora do arquivo, com ou sem DOI, é **retirado** da coleção. Na via `web`, sincronizar antes
    o cliente do Zotero com o servidor;
-3. revisado o plano, `sementes sincronizar --gravar`: alinha a coleção e encadeia
-   `sementes copiar` → `sementes metadados` → `sementes metadados --fonte crossref` →
-   `sementes completar --gravar`, parando na primeira falha. Sem resumo em fonte nenhuma, o
+3. revisado o plano, `sementes sincronizar --gravar`: alinha a coleção e, na mesma execução,
+   regrava a cópia, consulta os metadados (OpenAlex e, para o resumo que falta, Crossref) e
+   completa o resumo e as palavras-chave no Zotero, parando na primeira falha. Sem resumo em
+   fonte nenhuma, o
    pesquisador o preenche no Zotero, se o estudo o tiver;
 4. **no Zotero**, conferir os dados do item criado ou acrescentado contra a fonte — ver
    `conferir-referencia`. O item criado pelo registro do DOI não passou pela varinha do
    Zotero: o ano pode ser o da publicação em linha, e o item criado pela OpenAlex traz o
    autor em nome único, sem sobrenome separado. O que divergir se acerta no Zotero, seguido
-   de `sementes copiar`; só então `verificacao = true` no arquivo de sementes.
+   de `sementes sincronizar --gravar`; só então `verificacao = true` no arquivo de sementes.
 
 A tabela da semente segue o esquema fechado de `python3 -m rsl documentos gramatica` (campo
 desconhecido reprova):
@@ -137,7 +138,7 @@ trabalho:
 
 Tirar o item da coleção do Zotero vem depois da retirada do arquivo:
 `python3 -m rsl sementes sincronizar` lista o item para retirar, e, autorizado, o
-`--gravar` o tira (ou, item a item, `sementes completar --retirar <DOI>`). O item sai só da
+`--gravar` o tira. O item sai só da
 coleção e continua na biblioteca.
 
 ## 5. Incidências por base contra estudos distintos

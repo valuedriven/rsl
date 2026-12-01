@@ -8,7 +8,7 @@ vem depois. A perda completa e a visão de leitura são saídas regeneráveis em
 A ordem das entradas é a de leitura — a semelhança com as sementes da cópia do Zotero —, e
 não uma proposta de classificação; a seleção da amostra é sistemática sobre a perda ordenada
 por título e não depende dessa ordem. Sem a cópia, a ordem é a do título e o relato nomeia
-`sementes copiar`.
+`sementes sincronizar --gravar`.
 """
 
 import csv

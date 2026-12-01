@@ -37,13 +37,17 @@ comanda a coleção e que um só subcomando faz o alinhamento e aciona o complem
   sai.
 - **Decisão anterior revista.** A change `reestruturacao-do-conjunto-semente` (D9) recusou
   "um só comando que consulta e grava" para que cada falha ficasse numa etapa. Esta change
-  mantém as etapas separadas e os subcomandos atuais; o novo só as encadeia e para na
-  primeira falha.
+  mantém as etapas separadas por dentro e para na primeira falha, nomeando a etapa.
+- **Subcomandos absorvidos.** `sementes copiar`, `sementes metadados` e `sementes completar`
+  deixam de existir (decisão do pesquisador, 2026-12-01): a cópia, os metadados e o
+  complemento passam a ser etapas de `sementes sincronizar --gravar`, único ponto de entrada
+  da coleção de sementes. Saem com eles `completar --retirar`, coberto pelo alinhamento, e
+  `metadados --todas`. As mensagens que indicavam esses subcomandos passam a indicar
+  `sementes sincronizar --gravar`.
 - **Documentação.** Mudam o guia (passo "Definir conjunto semente"), a skill
   `definir-conjunto-semente` §4, o `README.md` e o catálogo, que é regenerado.
 
 Fora do escopo:
-- os subcomandos `copiar`, `metadados` e `completar`, que não mudam de comportamento;
 - a regra de que a leitura casa semente e item pelo DOI e reprova a semente sem item;
 - a conferência dos dados do item contra a fonte (`verificacao`), que continua com o
   pesquisador.
@@ -59,8 +63,12 @@ Nenhuma.
 - `metadados-das-sementes`: novos requisitos para a sincronização da coleção pelo arquivo de
   sementes, a busca do DOI na biblioteca, a criação do item pelo registro do DOI, a retirada
   dos itens fora do arquivo e o encadeamento do complemento.
-- `interface-de-comando`: `sementes sincronizar` entra na lista dos subcomandos canônicos; a
-  proibição e o cenário "Sincronização retirada" saem, e entra o cenário da ajuda.
+- `interface-de-comando`: `sementes sincronizar` entra na lista dos subcomandos canônicos, e
+  `sementes copiar`, `sementes metadados` e `sementes completar` saem dela e passam a ser
+  recusados; a proibição antiga de `sementes sincronizar` sai, e entra o cenário da ajuda.
+- `acesso-ao-zotero`, `leitura-do-protocolo`, `derivacao-das-expressoes` e
+  `analise-da-sensibilidade`: os requisitos que citavam os subcomandos absorvidos passam a
+  citar `sementes sincronizar`.
 
 ## Impact
 

@@ -458,13 +458,13 @@ def pendencias_sementes(d):
         z = e.get("zotero")
         if z and not z["palavras_chave"]:
             abertos.append("palavras-chave ausentes no item do Zotero — "
-                           "`sementes completar --gravar`")
+                           "`sementes sincronizar --gravar`")
         if abertos:
             linhas.append(f"[semente {e['id']} {e['chave']}] pendente: {', '.join(abertos)}")
     for c in (d.get("zotero") or {}).get("fora", []):
         linhas.append(f"[zotero] item {c['doi'] or c['chave_item']} na coleção e fora do arquivo "
-                      f"de sementes — `sementes completar --retirar <DOI> --gravar`, ou "
-                      f"acrescentar a semente")
+                      f"de sementes — `sementes sincronizar --gravar` o retira da coleção, "
+                      f"ou acrescentar a semente")
     return linhas
 
 
