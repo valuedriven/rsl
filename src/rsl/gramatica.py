@@ -416,6 +416,41 @@ R_RELACIONADOS = RotuloLinha("relacionados", P, T_QUADRO,
 # As três linhas do quadro, na ordem da tabela: são as linhas que compõem a STR da faceta.
 LINHAS_CT = (R_LIVRE, R_DESCRITORES, R_RELACIONADOS)
 
+
+class MarcadorCelula(Elemento):
+    """Conteúdo inteiro de uma célula que não é termo: lido à parte das listas de termos."""
+
+    tipo = "marcador de célula"
+
+    def __init__(self, nome, documento, tabela, texto, significado, onde,
+                 exigencia=OPCIONAL, descricao=""):
+        self.tabela = tabela
+        self.texto = texto
+        self.significado = significado
+        self.onde = onde
+        super().__init__(nome, documento, exigencia, descricao, secao=tabela.secao)
+
+    @property
+    def rotulo(self):
+        return f"marcador '{self.significado}' (`{self.texto}`) da {self.tabela.rotulo}"
+
+    def forma(self):
+        return f"`{self.texto}` sozinho na célula   ({self.onde}; não é termo)"
+
+
+# Decisão do ReT de que a célula de um idioma não tem versão do termo nativo. A língua nativa é
+# o primeiro idioma do primeiro quadro. O marcador fica fora das listas de termos: não entra na
+# STR, no registro da validação nem na padronização.
+SEM_EQUIVALENTE = "—"
+# Célula só com traços (hífen, traços tipográficos, sinal de menos): o que não é o marcador
+# reprova, para que um traço digitado à mão não vire termo nem libere a célula sem querer.
+SO_TRACOS = r"[-‐‑‒–—―−]+"
+M_SEM_EQUIVALENTE = MarcadorCelula(
+    "sem_equivalente", P, T_QUADRO, SEM_EQUIVALENTE, "sem equivalente",
+    "admitido em célula de idioma que não é o nativo, em qualquer das três linhas",
+    descricao="marcador ao lado de termo, marcador na coluna da língua nativa e célula só "
+              "com outro traço")
+
 S_STRINGS = Secao("strings", P, "Strings de busca por faceta", 2)
 T_STRINGS = Tabela("strings", P, S_STRINGS, ("ID String", "Faceta", "String"),
                    modo="posicional", linhas="uma por faceta: `| STRn | FCTn | (…) |`")

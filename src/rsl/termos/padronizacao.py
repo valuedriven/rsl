@@ -7,10 +7,13 @@ Por CT e idioma, sobre todas as linhas do quadro:
   heurística não reconhece nome próprio, e a proposta o diz;
 - **hífen**: formas que só diferem por hífen ou espaço; propõe-se a mais frequente, e, no
   empate, a primeira na ordem do quadro;
-- **número**: termo cujo singular, pelas regras e exceções de flexão do projeto
-  (`flexao.py`), difere dele, num CT e idioma em que a maioria está no singular. O singular é
-  o candidato cujo plural, pela regra ou pela exceção declarada, é o termo; com mais de um
-  candidato, ou nenhum, o número é indecidível e o termo não é relatado.
+- **número**: o quadro prioriza a forma sem flexão (a forma base, o singular). Todo termo
+  flexionado, cuja forma base pelas regras e exceções de flexão do projeto (`flexao.py`)
+  difere dele, recebe a forma base recomendada, qualquer que seja o número dos demais termos
+  do CT. A forma base é o candidato cujo plural, pela regra ou pela exceção declarada, é o
+  termo; com mais de um candidato, ou nenhum, o número é indecidível e o termo não é
+  relatado. O plural não se escreve no quadro: é derivado por base, na composição de cada
+  base (adaptador e procedimento), e conferido por `documentos conferir`.
 
 A fase também lista a forma igual entre idiomas em linhas diferentes (conferência lexical de
 `coerencia.formas_entre_idiomas`). Tudo é proposta: nada reprova e nada é gravado.
@@ -114,11 +117,9 @@ def singular(termo, idioma, excecoes):
 
 
 def numero(termos, idioma, excecoes):
-    """[(termo, singular proposto)] dos plurais num CT e idioma de maioria no singular."""
-    plurais = [(t, s) for t in termos if (s := singular(t, idioma, excecoes))]
-    if not plurais or len(plurais) * 2 >= len(termos):
-        return []
-    return plurais
+    """[(termo, forma base recomendada)] de cada termo flexionado, qualquer que seja o número
+    dos demais termos do CT e idioma."""
+    return [(t, s) for t in termos if (s := singular(t, idioma, excecoes))]
 
 
 # ------------------------------------------------------------------------------- fase
@@ -131,9 +132,14 @@ def propostas(d, excecoes):
         for idioma in d["idiomas"]:
             termos = _todos(f, idioma)
             onde = f"{f['ct']} {idioma}"
+            descritores = {normaliza(x) for x in f["linhas"][idioma][G.R_DESCRITORES.interno]}
             for t, s in numero(termos, idioma, excecoes):
-                saida.append(f"{onde}: número — {t!r} no plural entre termos no singular; "
-                             f"forma proposta {s!r}")
+                nota = (" (descritor: a forma é a do instrumento, e a forma base, se adotada, "
+                        "é consultada como qualquer termo)"
+                        if normaliza(t) in descritores else "")
+                saida.append(f"{onde}: número — {t!r} flexionado (plural); forma base "
+                             f"recomendada {s!r}: o quadro prioriza a forma sem flexão, e o "
+                             f"plural é derivado por base{nota}")
             for formas_, p in hifen(termos):
                 saida.append(f"{onde}: hífen — {', '.join(repr(x) for x in formas_)} só "
                              f"diferem por hífen ou espaço; forma proposta {p!r}")

@@ -10,7 +10,8 @@ Grupos executados numa só chamada, cada um com a sua contagem: defeitos injetad
 protocolo, precedência, configuração, arquivo de sementes, leitura estrutural que aprova,
 planejamento da validação, cliente TemaTres, precedência e rede, linha esperada pelo
 parecer do ReT, registro por termo, sincronia e congelamento, comando único do controle
-terminológico, padronização e outros idiomas, arquivos alimentados, cobertura por base, fonte do
+terminológico, padronização e outros idiomas, marcador "sem equivalente", trava da etapa 1,
+conferência da versão, arquivos alimentados, cobertura por base, fonte do
 procedimento, geração dos procedimentos, sondagens, consulta de sondagem por
 referência, flexão dos termos,
 composição da derivação, aderência sobre o conjunto, casamento local pelos termos da base,
@@ -167,7 +168,7 @@ def conferir_texto(ctx):
 def grupos():
     from . import (avaliacao, busca, catalogo, configuracao, dados, derivado, geracao,
                    gramatica, nomes_antigos, procedimentos, protocolo, sementes, validacao,
-                   zotero)
+                   versao, zotero)
     return [
         ("defeitos injetados no protocolo", protocolo.mutacoes),
         ("precedência", protocolo.precedencia),
@@ -186,6 +187,9 @@ def grupos():
         ("comando único do controle terminológico", validacao.comando),
         ("edição do quadro pelo --gravar", validacao.edicao),
         ("padronização e outros idiomas", validacao.fases),
+        ("marcador sem equivalente na leitura", versao.marcador),
+        ("trava da etapa 1 do --gravar", versao.trava),
+        ("conferência efêmera da versão (--versao)", versao.versao),
         ("conferências dos arquivos alimentados", dados.casos),
         ("geração das strings", geracao.casos),
         ("engine de derivação", geracao.engine),

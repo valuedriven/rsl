@@ -124,7 +124,22 @@ def problemas_classificacao(ctx, d):
     "Termo livre" e em "Termos sinônimos ou relacionados" é editorial e vai ao relato, sem
     reprovar. Registro ilegível ou com valor fora do domínio não é ausente: DADOS.
     """
-    from .termos.decisao import ROTULO, registro
+    from .termos.decisao import registro
+    saida = problemas_repeticao(d)
+    try:
+        tabelas = registro(ctx)
+    except DadosInvalidos as e:
+        return saida + [Problema(str(e), Saida.DADOS)]
+    saida += [Problema(x) for x in problemas_sincronia(d, tabelas, tabelas is None)]
+    if validacao_completa(d, tabelas):
+        saida += [Problema(x) for x in divergencias_estritas(d, tabelas)]
+    return saida
+
+
+def problemas_repeticao(d):
+    """A parte de `problemas_classificacao` que depende só do quadro: repetição na mesma
+    célula e entre as três linhas do mesmo CT e idioma, comparada por `normaliza`."""
+    from .termos.decisao import ROTULO
     saida = []
     for f in d["tabelas"]:
         for i in d["idiomas"]:
@@ -149,13 +164,6 @@ def problemas_classificacao(ctx, d):
                         f"faceta {f['id']} {i}: {termo!r} em mais de uma linha do "
                         f"{f['ct']} ({', '.join(repr(ROTULO[c]) for c in cs)}); cada termo "
                         f"tem uma única linha"))
-    try:
-        tabelas = registro(ctx)
-    except DadosInvalidos as e:
-        return saida + [Problema(str(e), Saida.DADOS)]
-    saida += [Problema(x) for x in problemas_sincronia(d, tabelas, tabelas is None)]
-    if validacao_completa(d, tabelas):
-        saida += [Problema(x) for x in divergencias_estritas(d, tabelas)]
     return saida
 
 
@@ -367,8 +375,14 @@ def relatos_estruturais(d):
     for f in d["tabelas"]:
         for i in d["idiomas"]:
             contagem = ", ".join(f"{ROTULO[c]} {len(f['linhas'][i][c])}" for c in LINHAS)
-            vazias = [ROTULO[c] for c in LINHAS if not f["linhas"][i][c]]
+            # A célula com o marcador "sem equivalente" não tem termo, mas não é vazia: é
+            # decisão do ReT, contada à parte.
+            marcadas = f["sem_equivalente"][i]
+            vazias = [ROTULO[c] for c in LINHAS if not f["linhas"][i][c] and c not in marcadas]
             extra = f"; células vazias: {', '.join(vazias)}" if vazias else ""
+            if marcadas:
+                extra += (f"; células sem equivalente ({G.SEM_EQUIVALENTE}): "
+                          f"{', '.join(ROTULO[c] for c in LINHAS if c in marcadas)}")
             saida.append(f"{f['ct']} {i}: {contagem}{extra}")
     saida += formas_entre_idiomas(d)
     saida.append(LIMITE_LEXICAL)

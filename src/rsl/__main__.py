@@ -129,10 +129,15 @@ def _parser():
 
     grupo("termos", "controle terminológico: consistência do quadro, padronização, busca "
           "nos instrumentos e registro por termo")
-    p = novo("termos", "validar", "percorre as fases do controle terminológico: "
-             "consistência do quadro e do registro, padronização da forma, termos em outros "
-             "idiomas, busca de descritor e sinônimo nos instrumentos Automático (na ordem da "
-             "tabela, parando no primeiro descritor), gravação e listagem das pendências. Sem "
+    p = novo("termos", "validar", "percorre as duas etapas do controle terminológico. "
+             "Etapa 1, do quadro completo: consistência do quadro e do registro, padronização "
+             "da forma e completude de idiomas (célula vazia de idioma que não é o nativo, "
+             "numa linha com termo na língua nativa, é pendência até ter a versão ou o "
+             "marcador sem equivalente). Etapa 2, dos vocabulários controlados: busca de "
+             "descritor e sinônimo nos instrumentos Automático (na ordem da tabela, parando no "
+             "primeiro descritor), termos em outros idiomas e gravação; o --gravar só a "
+             "executa sem pendência na etapa 1 e, com pendência, termina com REPROVADO sem "
+             "requisição. A listagem das pendências fecha a execução. Sem "
              "--gravar, nada é gravado e nenhuma requisição é feita. Termo já consultado fica "
              "congelado; o registro não guarda o endereço consultado nem os instrumentos "
              "planejados na consulta, de modo que a mudança de Caminho e o acréscimo de "
@@ -146,6 +151,12 @@ def _parser():
     p.add_argument("--listar", action="store_true",
                    help="só lista as pendências, sem rede e sem gravar (o mesmo que sem "
                         "opção)")
+    p.add_argument("--versao", nargs="+", metavar=("FACETA IDIOMA TERMO", "TERMO"),
+                   help="--versao FACETA IDIOMA TERMO...: confere candidatos a versão de um "
+                        "termo nativo nos instrumentos Automático da faceta no idioma (que não "
+                        "é o nativo), com as regras da busca, e imprime o instrumento, o termo "
+                        "encontrado e a linha sugerida; nada é gravado (nem o registro nem o "
+                        "protocolo); não se combina com --gravar nem com --listar")
 
     grupo("strings", "strings de busca por faceta geradas do quadro")
     p = novo("strings", "gerar", "calcula cada STR a partir do quadro terminológico e "

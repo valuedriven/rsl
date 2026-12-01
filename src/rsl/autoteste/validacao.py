@@ -966,16 +966,36 @@ def congelamento(ctx, g):
 
 
 # -------------------------------------------------------------- comando único
+def marca_celula(texto, d, fid, linha, idioma, valor=G.SEM_EQUIVALENTE):
+    """O protocolo com a célula (faceta, linha interna, idioma) do quadro trocada por
+    `valor`, localizada pela leitura de `d`."""
+    local = d["locais"]["quadro"][fid]
+    return troca_celula(texto, local[linha], coluna(texto, local["cabecalho"], idioma), valor)
+
+
+def texto_completo(ctx):
+    """O protocolo da base com o marcador "sem equivalente" em cada célula pendente de
+    idioma: a etapa 1 sem pendência, para que o `--gravar` do autoteste chegue à etapa 2. O
+    marcador não muda o quadro, a STR nem o registro."""
+    from ..termos.validacao import celulas_pendentes                # noqa: PLC0415
+    d = ctx.protocolo()
+    texto = ctx.texto
+    for f, c, i in celulas_pendentes(d):
+        texto = marca_celula(texto, d, f["id"], c, i)
+    return texto
+
+
 def _ctx_temp(ctx, pasta, texto_registro, texto_protocolo=None):
-    """Contexto com o registro e uma cópia do protocolo (o da base, ou `texto_protocolo`)
-    num diretório temporário: o `--gravar` do autoteste nunca toca os arquivos do projeto.
-    O protocolo temporário é `contexto.config.protocolo()`."""
+    """Contexto com o registro e uma cópia do protocolo (o da base com a etapa 1 completa,
+    `texto_completo`, ou `texto_protocolo`) num diretório temporário: o `--gravar` do
+    autoteste nunca toca os arquivos do projeto. O protocolo temporário é
+    `contexto.config.protocolo()`."""
     from ..config import Configuracao                               # noqa: PLC0415
     from ..contexto import Contexto                                 # noqa: PLC0415
     caminho = pathlib.Path(pasta) / pathlib.Path(ctx.config.valor("dados.validacao")).name
     if texto_registro is not None:
         caminho.write_text(texto_registro, encoding="utf-8")
-    texto = ctx.texto if texto_protocolo is None else texto_protocolo
+    texto = texto_completo(ctx) if texto_protocolo is None else texto_protocolo
     proto = pathlib.Path(pasta) / "protocolo_autoteste.md"
     proto.write_text(texto, encoding="utf-8")
     dado = ctx.config.com("dados.validacao", str(caminho))
@@ -1305,6 +1325,16 @@ def fases(ctx, g):
     g.testa("padronização: plural entre singulares propõe o singular",
             any("número" in x and "'ontologias'" in x and "'ontologia'" in x
                 for x in achados), f"{achados}")
+    achados = propostas(quadro(["ontologias", "taxonomias"]), {})
+    g.testa("padronização: todo termo flexionado recebe a forma base recomendada, mesmo sem "
+            "maioria no singular (a regra da maioria não o apontaria)",
+            all(any("número" in x and f"{p!r} flexionado" in x and f"recomendada {b!r}" in x
+                    for x in achados)
+                for p, b in (("ontologias", "ontologia"), ("taxonomias", "taxonomia"))),
+            f"{achados}")
+    achados = propostas(quadro(["ontologia", "taxonomia"]), {})
+    g.testa("padronização: termo na forma base não é relatado por número",
+            not any("número" in x for x in achados), f"{achados}")
     achados = propostas(quadro(["ensino-aprendizagem", "ensino aprendizagem", "didática"]), {})
     g.testa("padronização: hífen divergente aponta as duas formas e propõe uma",
             any("hífen" in x and "'ensino-aprendizagem'" in x and "'ensino aprendizagem'" in x
@@ -1405,4 +1435,5 @@ def fases(ctx, g):
                 "ganha tabela nem campo para eles",
                 "Candidato" in out and "Candidato" not in gravado and "Ponte" not in gravado
                 and R.diferenca(d, R.le(gravado, "registro")) == ([], [])
-                and ctx_t.texto == ctx.texto, out[-400:])
+                and "Candidato" not in ctx_t.config.protocolo().read_text(encoding="utf-8"),
+                out[-400:])

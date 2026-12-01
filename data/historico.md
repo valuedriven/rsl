@@ -288,3 +288,52 @@ Não se alteraram a consulta aos instrumentos, o congelamento, o registro por te
 de adoção automática.
 
 Alcance: **método** (validação terminológica), com efeito **de busca** em cada aplicação.
+
+## 2026-12-01 — Versão dos termos nativos e trava do quadro completo
+
+Os termos dos outros idiomas do quadro deveriam ser versões dos termos da língua nativa, e nada
+no passo produzia nem conferia essa versão: a busca nos vocabulários controlados corria com o
+quadro incompleto. Passa a valer, por decisão do pesquisador:
+
+- **Duas etapas no `termos validar --gravar`.** A etapa 1 é a do quadro completo
+  (consistência, padronização e completude de idiomas); a etapa 2, a dos vocabulários
+  controlados (busca, outros idiomas, gravação e aplicação ao quadro). Com pendência na etapa
+  1, o `--gravar` não consulta nem grava, e termina com REPROVADO.
+- **O que trava.** A célula vazia de idioma que não é o nativo, numa linha em que a língua
+  nativa (o primeiro idioma do quadro) tem termo, nas três linhas; e a reprovação da
+  consistência do quadro (repetição, linha única, atribuição única). Não travam a reprovação
+  que depende do registro (dessincronia e divergência estrita de "Descritores
+  correspondentes"), que a etapa 2 corrige e cuja trava impediria a consulta da versão
+  recém-incluída, nem a padronização, que é só proposta. A completude é por célula e não
+  pareia termos.
+- **A versão.** É proposta pelo agente a partir do conceito definido no protocolo, e não da
+  palavra, com o grau de equivalência declarado, e conferida pela forma com `termos validar
+  --versao`, que não grava. A inclusão no quadro é do pesquisador.
+- **"Termo livre" sem recomendação** em qualquer idioma: é linha do ReT.
+- **Marcador "sem equivalente" (`—`).** O ReT libera a célula sem versão pondo nele o
+  marcador, que não é termo e não entra na STR, no registro nem na padronização.
+
+Não se alteraram a fase de outros idiomas, a consulta ao serviço TemaTres, a precedência, o
+congelamento nem a linha esperada. A decisão não altera o quadro nem as STRs: incluir a versão
+ou pôr o marcador é emenda posterior do ReT, com o alcance de busca de toda alteração do
+quadro.
+
+Alcance: **método** (validação terminológica).
+
+## 2026-12-01 — Quadro terminológico na forma sem flexão
+
+A padronização só apontava o plural num CT e idioma de maioria no singular. Passa a valer, por
+decisão do pesquisador:
+
+- **Forma sem flexão no quadro.** O quadro prioriza a forma base (o singular). `termos
+  validar` recomenda a forma base de todo termo flexionado, e o `--versao`, a do candidato. A
+  recomendação é proposta e não trava a etapa 2.
+- **Flexão por base.** O plural é derivado na composição de cada base, pelo adaptador e pelo
+  procedimento. A flexão indecidível e a sincronia dos procedimentos com o quadro são
+  conferidas por `documentos conferir`, e não por `termos validar`.
+
+Não se alteraram o quadro nem as regras e exceções de flexão. Adotar a forma base de um termo
+do quadro é emenda de busca do ReT; no descritor, a forma é a do instrumento, e a forma base
+adotada é consultada como qualquer termo.
+
+Alcance: **método** (validação terminológica).

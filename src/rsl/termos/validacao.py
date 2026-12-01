@@ -1,6 +1,17 @@
 """`termos validar`: o comando único do controle terminológico.
 
-Uma execução percorre seis fases:
+Uma execução tem duas etapas. A etapa 1, do quadro completo, reúne a consistência (fase 1), a
+padronização (fase 2) e a completude de idiomas: célula vazia de idioma que não é o nativo,
+numa linha cuja célula nativa tem termo, é pendência. A etapa 2, dos vocabulários
+controlados, reúne as fases 3 a 5. Com `--gravar`, a etapa 2 só corre sem pendência na etapa
+1 (reprovação da consistência do quadro — repetição, linha única, atribuição única — ou
+célula pendente de idioma): com pendência, nada se consulta nem se grava, a listagem nomeia
+as pendências e o código é REPROVADO. A reprovação que depende do registro (dessincronia,
+divergência estrita), que a etapa 2 corrige, e a padronização não bloqueiam. A língua nativa é o primeiro idioma do quadro (`leitura.lingua_nativa`); a célula
+com o marcador "sem equivalente" não é pendência. A completude é conferida por célula e não
+pareia termos.
+
+As fases:
 
 1. consistência interna do quadro e do registro, com as mesmas funções de `documentos
    conferir` (repetição, linha esperada, domínio, sincronia) e a atribuição única;
@@ -40,12 +51,18 @@ O protocolo é relido antes de gravar: se mudou durante a execução, nada é gr
 
 import datetime
 
+from .. import gramatica as G
 from ..config import relativo
-from ..erros import FonteExterna, ProtocoloInvalido
+from ..erros import FonteExterna, ProtocoloInvalido, Uso
+from ..leitura import LINHAS, lingua_nativa
+from ..markdown import normaliza
+from ..saida import Saida
 from . import idiomas
 from . import registro as R
 from . import quadro as Q
+from ..flexao import le_excecoes
 from .consulta import Rede, consulta_termo
+from .padronizacao import singular
 from .planejamento import STATUS_MANUAL, automaticos, manuais
 
 GRAVA_A_CADA = 10
@@ -113,6 +130,59 @@ def consistencia(ctx, d):
                      [Problema(x) for x in problemas_atribuicao(d)])
 
 
+# --------------------------------------------------------------- etapa 1: a trava
+COMPLETUDE_POR_CELULA = ("A completude de idiomas é conferida por célula: não pareia termos, "
+                         "e a célula preenchida não garante a versão de cada termo nativo.")
+
+
+def celulas_pendentes(d):
+    """[(faceta, linha interna, idioma)] das células vazias de idioma que não é o nativo, numa
+    linha cuja célula nativa tem termo, nas três linhas. A célula com termo, ou com o
+    marcador "sem equivalente", não é pendência."""
+    nativa = lingua_nativa(d["idiomas"])
+    saida = []
+    for f in d["tabelas"]:
+        for c in LINHAS:
+            if not f["linhas"][nativa][c]:
+                continue
+            for i in d["idiomas"]:
+                if i != nativa and not f["linhas"][i][c] and c not in f["sem_equivalente"][i]:
+                    saida.append((f, c, i))
+    return saida
+
+
+def descreve_celula(f, c, idioma, nativa):
+    rotulo = next(r.texto for r in G.LINHAS_CT if r.interno == c)
+    return (f"{f['ct']} ({f['id']}), {rotulo!r}, {idioma}: vazia, com termo em {nativa} — "
+            f"incluir a versão ou, por decisão do ReT, pôr o marcador "
+            f"`{G.SEM_EQUIVALENTE}` (sem equivalente)")
+
+
+def consistencia_do_quadro(d):
+    """A reprovação da consistência que depende só do quadro: termo repetido na célula, termo
+    em mais de uma linha do CT e violação da atribuição única. É a que trava a etapa 2. A que
+    depende do registro (dessincronia, divergência estrita de "Descritores
+    correspondentes") não trava: o `--gravar` a corrige, sincronizando o registro e aplicando
+    as ações sobre o quadro; travá-la impediria a consulta da versão recém-incluída."""
+    from ..coerencia import Problema, Resultado, problemas_repeticao  # noqa: PLC0415
+    from ..geracao import problemas_atribuicao                      # noqa: PLC0415
+    return Resultado(list(problemas_repeticao(d)) +
+                     [Problema(x) for x in problemas_atribuicao(d)])
+
+
+def etapa1(ctx, d):
+    """(reprovação da consistência do quadro, células pendentes de idioma): as pendências que
+    impedem a etapa 2 do `--gravar`. A padronização não entra: é só proposta."""
+    return consistencia_do_quadro(d), celulas_pendentes(d)
+
+
+def etapa1_bloqueia(ctx, d):
+    """Se a etapa 1 tem pendência. Nomeada para que o autoteste a troque e prove que o caso
+    falharia com a trava desligada."""
+    problemas, celulas = etapa1(ctx, d)
+    return bool(problemas) or bool(celulas)
+
+
 # --------------------------------------------------------------- fase 6: listagem
 def acoes(d, tabelas):
     """[texto] das ações sobre o quadro: as que o `--gravar` aplica e, com o motivo, as que
@@ -138,9 +208,11 @@ def _secao(emite, titulo, itens):
     return bool(itens)
 
 
-def listagem(ctx, d, tabelas, emite=print, gravou=False, fase3=None, aplicadas=None):
+def listagem(ctx, d, tabelas, emite=print, gravou=False, fase3=None, aplicadas=None,
+             travado=False):
     """Imprime só as pendências e devolve o código da fase 1. `aplicadas`: com `--gravar`,
-    (ações aplicadas ao quadro, motivo da recusa da gravação do protocolo ou None)."""
+    (ações aplicadas ao quadro, motivo da recusa da gravação do protocolo ou None).
+    `travado`: o `--gravar` parou na etapa 1."""
     from ..coerencia import divergencias_estritas, validacao_completa  # noqa: PLC0415
     from ..erros import ProtocoloInvalido                           # noqa: PLC0415
     from ..flexao import le_excecoes                                # noqa: PLC0415
@@ -154,8 +226,21 @@ def listagem(ctx, d, tabelas, emite=print, gravou=False, fase3=None, aplicadas=N
     houve = False
 
     problemas = consistencia(ctx, d)
+    do_quadro, celulas = etapa1(ctx, d)
+    emite(COMPLETUDE_POR_CELULA)
     houve |= _secao(emite, "Reprova (as regras de `documentos conferir`)",
                     [str(p) for p in problemas])
+    nativa = lingua_nativa(d["idiomas"])
+    houve |= _secao(emite, "Etapa 1 — células pendentes de idioma (a etapa 2 do `--gravar` "
+                           "não corre com elas)",
+                    [descreve_celula(f, c, i, nativa) for f, c, i in celulas])
+    if travado:
+        if do_quadro:
+            emite(f"\nA consistência do quadro reprova ({len(do_quadro)} problema(s) acima, "
+                  f"de repetição ou de atribuição única): pendência da etapa 1.")
+        emite("\nEtapa 2 não executada: o `--gravar` aguarda a decisão do ReT sobre as "
+              "pendências da etapa 1. Nenhuma requisição foi feita, e nada foi gravado.")
+        houve = True
     if not validacao_completa(d, tabelas):
         n = len(divergencias_estritas(d, tabelas))
         if n:
@@ -217,7 +302,7 @@ def listagem(ctx, d, tabelas, emite=print, gravou=False, fase3=None, aplicadas=N
     return problemas.codigo
 
 
-# ----------------------------------------------------------------------- comando
+# --------------------------------------------------------- gravação no protocolo
 def edita_protocolo(ctx, d, tabelas, emite=print):
     """Aplica ao protocolo as ações do plano e regenera as STRs. Devolve (contexto, d,
     tabelas, aplicadas, recusa): sem gravação, os de entrada e o motivo da recusa (ou None
@@ -254,18 +339,122 @@ def edita_protocolo(ctx, d, tabelas, emite=print):
     return ctx2, d2, R.sincroniza(d2, plano.tabelas), plano.aplicaveis, None
 
 
+# ------------------------------------------------- conferência efêmera da versão
+LINHA_SUGERIDA = {R.REC_DESCRITOR: G.R_DESCRITORES.texto,
+                  R.REC_SINONIMO: G.R_RELACIONADOS.texto}
+SEM_LINHA = ("nenhuma linha é sugerida; a ausência de recomendação é da consulta, que é pela "
+             "forma, e não do conceito")
+
+
+def linha_sugerida(campos):
+    """A linha que a recomendação sugere: a mesma regra da linha esperada. Sem recomendação,
+    nenhuma, e nunca "Termo livre", que é linha do ReT."""
+    return LINHA_SUGERIDA.get(campos.get("recomendacao") or "")
+
+
+def argumentos_da_versao(d, a):
+    """(faceta, idioma, termos) do `--versao`; Uso no argumento fora da forma."""
+    valores = a.versao
+    if getattr(a, "gravar", False) or getattr(a, "listar", False):
+        raise Uso("`--versao` não se combina com `--gravar` nem com `--listar`: a conferência "
+                  "da versão não grava")
+    if len(valores) < 3:
+        raise Uso(f"`--versao FACETA IDIOMA TERMO...`: faltam argumentos em {valores}; ao "
+                  f"menos um termo é exigido")
+    fid, idioma, termos = valores[0], valores[1], [x.strip() for x in valores[2:]]
+    ids = [f["id"] for f in d["tabelas"]]
+    if fid not in ids:
+        raise Uso(f"`--versao`: faceta {fid!r} fora da tabela de facetas {ids}")
+    nativa = lingua_nativa(d["idiomas"])
+    if idioma not in d["idiomas"]:
+        raise Uso(f"`--versao`: idioma {idioma!r} fora do cabeçalho do quadro "
+                  f"{list(d['idiomas'])}")
+    if idioma == nativa:
+        raise Uso(f"`--versao`: {idioma!r} é a língua nativa; a versão é para os demais "
+                  f"idiomas {[i for i in d['idiomas'] if i != nativa]}")
+    if not all(termos):
+        raise Uso("`--versao`: termo vazio")
+    return fid, idioma, termos
+
+
+def no_quadro(d, idioma, termo):
+    """[(faceta, rótulo da linha)] em que a forma normalizada do termo já consta do quadro,
+    no idioma."""
+    alvo = normaliza(termo)
+    return [(f["id"], r.texto) for f in d["tabelas"] for r in G.LINHAS_CT
+            if any(normaliza(x) == alvo for x in f["linhas"][idioma][r.interno])]
+
+
+def confere_versao(d, fid, idioma, termos, chamar, emite=print, ctx=None):
+    """Consulta cada candidato nos instrumentos `Automático` da faceta no idioma, com a
+    precedência, a parada no primeiro descritor e a pré-checagem da busca, e imprime o
+    instrumento, o termo encontrado e a linha sugerida. Não grava nada. FonteExterna sobe sem
+    nova tentativa. Devolve OK."""
+    insts = automaticos(d, fid, idioma)
+    emite(f"CONFERÊNCIA DA VERSÃO — {fid}, {idioma}: {len(termos)} candidato(s) "
+          f"(nada é gravado: nem o registro nem o protocolo).")
+    if not insts:
+        ms = [m["sigla"] for m in manuais(d, fid, idioma)]
+        emite(f"{fid} não tem instrumento `Automático` em {idioma}: a validação é manual"
+              + (f" ({STATUS_MANUAL} em {', '.join(ms)})" if ms else "")
+              + "; nenhuma requisição feita e nenhuma linha sugerida.")
+        return Saida.OK
+    emite(f"Instrumentos, na ordem da tabela: {', '.join(i['sigla'] for i in insts)}.")
+    try:
+        excecoes = le_excecoes(ctx) if ctx is not None else {}
+    except ProtocoloInvalido:
+        excecoes = {}
+    for termo in termos:
+        campos = consulta_termo(termo, insts, chamar)
+        linha = linha_sugerida(campos)
+        itens = campos.get("termos_recomendados") or []
+        emite(f"\n{termo!r}:")
+        if linha:
+            emite(f"  {campos['recomendacao']}: {itens[0]} — linha sugerida: {linha!r}")
+            if len(itens) > 1:
+                emite(f"  outros termos devolvidos (só informação): {', '.join(itens[1:])}")
+        else:
+            emite(f"  {SEM_LINHA}")
+            if itens and itens != [R.SEM_SUGESTOES]:
+                emite(f"  termos devolvidos, por prefixo ou sem a forma informada (só "
+                      f"informação): {', '.join(itens)}")
+            else:
+                emite("  nenhum termo devolvido pelos instrumentos")
+        for f_id, rot in no_quadro(d, idioma, termo):
+            emite(f"  já consta do quadro: {f_id}, {idioma}, {rot!r}")
+        base = singular(termo, idioma, excecoes)
+        if base:
+            emite(f"  {termo!r} é flexionado (plural): forma base recomendada {base!r}, que "
+                  f"o quadro prioriza; o plural é derivado por base")
+    return Saida.OK
+
+
+# ----------------------------------------------------------------------- comando
+def _rede(chamar):
+    rede = Rede(chamar) if chamar is not None else Rede()
+    if chamar is not None:
+        rede.pausa = 0
+    return rede
+
+
 def cmd_validar(ctx, a, chamar=None, emite=print):
-    """`termos validar [--gravar] [--listar]`. `chamar` injeta respostas no autoteste."""
+    """`termos validar [--gravar] [--listar] [--versao FACETA IDIOMA TERMO...]`. `chamar`
+    injeta respostas no autoteste."""
     d = ctx.protocolo()
+    if getattr(a, "versao", None) is not None:
+        fid, idioma, termos = argumentos_da_versao(d, a)
+        return confere_versao(d, fid, idioma, termos, _rede(chamar), emite, ctx)
     caminho = ctx.config.caminho("dados.validacao")
     lidas = R.le(ctx.texto_validacao, relativo(caminho))
     tabelas = R.sincroniza(d, lidas)
     if not getattr(a, "gravar", False):
         return listagem(ctx, d, tabelas, emite)
+    # A trava: antes de qualquer rede, e sem gravar o registro nem editar o protocolo.
+    if etapa1_bloqueia(ctx, d):
+        listagem(ctx, d, tabelas, emite, travado=True)
+        return Saida.REPROVADO
 
-    rede = Rede(chamar) if chamar is not None else Rede()
-    if chamar is not None:
-        rede.pausa = 0
+    rede = _rede(chamar)
     erro, linhas3, adotados = None, [], []
 
     def grava():

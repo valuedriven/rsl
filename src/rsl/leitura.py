@@ -164,6 +164,31 @@ def _termos_celula(celula, onde):
     return [desescapa(p).strip() for p in partes if p.strip()]
 
 
+def _celula_do_quadro(celula, onde, nativa):
+    """(termos, sem_equivalente) de uma célula do quadro.
+
+    O marcador "sem equivalente" (`G.SEM_EQUIVALENTE`) só vale sozinho, fora da coluna da
+    língua nativa, e não é termo: a célula que o traz devolve lista vazia, e o marcador é
+    registrado à parte. Marcador ao lado de termo, marcador na coluna nativa e célula só com
+    outro traço reprovam."""
+    M = G.M_SEM_EQUIVALENTE
+    conteudo = desescapa(celula).strip()
+    if conteudo == G.SEM_EQUIVALENTE:
+        if nativa:
+            raise ProtocoloInvalido(M, f"{onde}: o marcador `{G.SEM_EQUIVALENTE}` está na "
+                                       f"coluna da língua nativa; ele só vale nos demais "
+                                       f"idiomas")
+        return [], True
+    if re.fullmatch(G.SO_TRACOS, conteudo):
+        raise ProtocoloInvalido(M, f"{onde}: célula só com {conteudo!r}, que não é termo; o "
+                                   f"marcador admitido é `{G.SEM_EQUIVALENTE}`, sozinho")
+    termos = _termos_celula(celula, onde)
+    if any(G.SEM_EQUIVALENTE in x for x in termos):
+        raise ProtocoloInvalido(M, f"{onde}: o marcador `{G.SEM_EQUIVALENTE}` ao lado de "
+                                   f"termo; ele só vale sozinho na célula")
+    return termos, False
+
+
 def _subsecoes_ct(trecho):
     """[(título ou None, índice da linha do título, [blocos de tabela])] da seção do controle
     terminológico, divididas pelos títulos de nível 3. O primeiro item, de título None, é o
@@ -213,6 +238,12 @@ def _faceta_do_titulo(titulo, nomes):
         raise ProtocoloInvalido(G.I_CT, f"{ct} e {fct} com números diferentes: o CT tem o "
                                         f"número da sua faceta")
     return ct, fct
+
+
+def lingua_nativa(idiomas):
+    """A língua nativa: o primeiro idioma do primeiro quadro, que fixa a ordem do projeto.
+    Vale pelo nome, e não pela posição da coluna em cada CT."""
+    return idiomas[0]
 
 
 def tabelas(t, pal, locais):
@@ -271,9 +302,12 @@ def tabelas(t, pal, locais):
                             f"idiomas {sorted(idiomas)} do quadro de {saida[0]['id']} — "
                             f"faltam {sorted(set(idiomas) - set(proprios))}, sobram "
                             f"{sorted(set(proprios) - set(idiomas))}")
+        # As células com o marcador ficam aqui, fora das listas de termos: STR, registro e
+        # padronização leem só `linhas`, e o marcador não chega a elas.
         atual = {"id": ident, "ct": ct, "nome": nomes[ident]["nome"],
                  "ancora": nomes[ident]["ancora"],
-                 "linhas": {i: {c: [] for c in LINHAS} for i in idiomas}}
+                 "linhas": {i: {c: [] for c in LINHAS} for i in idiomas},
+                 "sem_equivalente": {i: [] for i in idiomas}}
         saida.append(atual)
         local = {"titulo": idx_titulo, "cabecalho": bloco.primeira}
         desconhecidos = []
@@ -287,8 +321,12 @@ def tabelas(t, pal, locais):
                 raise ProtocoloInvalido(rotulo, f"{ct}: linha '{rotulo.texto}' repetida")
             local[rotulo.interno] = linha["_linha"]
             for idioma in idiomas:
-                atual["linhas"][idioma][rotulo.interno] = _termos_celula(
-                    linha[idioma], f"{ct} ({ident}), {rotulo.texto}, {idioma}")
+                termos, marcada = _celula_do_quadro(
+                    linha[idioma], f"{ct} ({ident}), {rotulo.texto}, {idioma}",
+                    idioma == lingua_nativa(idiomas))
+                atual["linhas"][idioma][rotulo.interno] = termos
+                if marcada:
+                    atual["sem_equivalente"][idioma].append(rotulo.interno)
         faltam = [r for r in G.LINHAS_CT if r.interno not in local]
         if faltam:
             raise ProtocoloInvalido(faltam[0], f"{ct}: falta a linha '{faltam[0].texto}'")

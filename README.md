@@ -23,9 +23,11 @@ python3 -m rsl                                 # sem subcomando: a ajuda, com os
 python3 -m rsl <subcomando> -h                 # parâmetros de cada subcomando
 ```
 
-O controle terminológico tem um comando só, `termos validar` (lista, sem rede e sem gravar)
-e `termos validar --gravar` (consulta o que falta, grava e lista); a lista canônica e a ajuda
-de cada subcomando saem de `python3 -m rsl <grupo> -h`.
+O controle terminológico tem um comando só, `termos validar` (lista, sem rede e sem gravar),
+`termos validar --gravar` (com o quadro completo, consulta o que falta, grava e lista; com
+pendência na etapa 1, para sem rede) e `termos validar --versao` (confere candidatos a versão,
+sem gravar); a lista canônica e a ajuda de cada subcomando saem de
+`python3 -m rsl <grupo> -h`.
 
 Nos documentos, os comandos aparecem como `python3 -m rsl …`, com `src/` no caminho de
 importação. A configuração é `config.toml`, na raiz; a variável de ambiente `RSL_CONFIG`
