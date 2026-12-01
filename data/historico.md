@@ -403,3 +403,30 @@ pode constar das duas línguas. Caixa e pontuação continuam ignoradas. Não se
 repetição dentro da célula e do CT, que é por idioma, nem a atribuição única entre facetas.
 
 Alcance: **método** (validação terminológica).
+
+## 2026-12-01 — Passo das STRs absorvido pelo controle terminológico
+
+O passo "Gerar as strings de busca por faceta a partir do quadro terminológico" existia
+separado, mas a STR é a leitura visual do próprio quadro; a separação escondia a divergência,
+porque `termos validar` não a relatava e só `strings gerar` a exibia e gravava. Passa a valer,
+por decisão do pesquisador:
+
+- **Passo absorvido.** O guia perde o passo próprio das STRs; a fonte, os comandos e a skill
+  passam ao passo "Estabelecer o controle terminológico", e a contagem declarada no guia passa
+  a ser a do bloco gerado.
+- **Seção das STRs no `termos validar`.** Depois dos blocos, a listagem relata, por faceta, a
+  diferença entre a STR do protocolo e a gerada do quadro. É relato: não cria pendência nem
+  muda o código de saída.
+- **Regeneração no `termos validar --gravar`.** O `--gravar` regenera as STRs divergentes mesmo
+  sem ação sobre o quadro, de forma atômica, relata quantas regravou e não altera o quadro.
+- **`strings gerar` como diagnóstico.** O comando continua com `--gravar`, mas sai do passo e
+  entra nas conferências transversais como diagnóstico detalhado e reparo manual.
+- **`gerar-strings-de-busca` subordinada.** A skill deixa de ser principal em passo próprio e
+  passa a complementar `estabelecer-controle-terminologico`; os onze critérios e o julgamento
+  da STR continuam nela.
+
+Não se alteraram o quadro terminológico, as STRs vigentes, as expressões de busca nem os
+procedimentos gerados; a absorção é de método e de documentação, e não exige reexecução nem
+novo teste de aderência.
+
+Alcance: **método** (validação terminológica) e **documentação** (guia, skills e README).

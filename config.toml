@@ -185,23 +185,28 @@ sementes = "docs/conjunto_semente.toml"
 avaliacao = "docs/avaliacao.toml"
 
 [zotero]
-# Biblioteca e coleção do Zotero que guardam os dados das sementes (autoria, ano, título,
+# Biblioteca e coleção das sementes: guardam os dados das sementes (autoria, ano, título,
 # veículo, volume, número, páginas, resumo e palavras-chave), ligadas ao arquivo de sementes
-# pelo DOI. A chave da API web NÃO fica aqui: vem da variável de ambiente ZOTERO_API_KEY ou,
-# na falta dela, da linha ZOTERO_API_KEY= do .env da raiz (que tem de estar no .gitignore);
-# é emitida pelo pesquisador e nunca se grava em arquivo versionado nem se imprime.
-biblioteca = "groups/5969244"
-colecao = "V2C73IKE"
+# pelo DOI. Cada uma vale pelo id: a biblioteca só na forma groups/<id> ou users/<id> (o
+# endereço da biblioteca no site não vale), e a coleção só pela chave do Zotero, de oito
+# caracteres maiúsculos. As duas são obrigatórias, e o par biblioteca+chave é conferido no
+# Zotero antes do uso. A chave da API web NÃO fica aqui: vem da variável de ambiente
+# ZOTERO_API_KEY ou, na falta dela, da linha ZOTERO_API_KEY= do .env da raiz (que tem de estar
+# no .gitignore); é emitida pelo pesquisador e nunca se grava em arquivo versionado nem se
+# imprime.
+#seeds_library = "groups/5969244"
+#seeds_collection = "V2C73IKE"
+seeds_library = "groups/6785202"
+seeds_collection = "HUZ6V3GU"
 # Via de acesso ao Zotero, para ler e para escrever: "local" (o Zotero aberto na máquina do
 # pesquisador, com o acesso local habilitado nas preferências; sem chave) ou "web" (a API
 # web, com a chave acima). Nenhum subcomando troca de via sozinho.
 acesso = "local"
 # Biblioteca e coleção das buscas, que guardam os registros recuperados nas bases: uma
 # subcoleção por base, nomeada pela sigla; dentro dela, uma coleção por execução, com o
-# identificador da execução no início do nome. `library` vale na forma groups/<id> ou pelo
-# endereço da biblioteca de grupo no site; sem ela, as buscas ficam na de `biblioteca`.
-# `search_collection` é o NOME da coleção, localizada na raiz da biblioteca: duas coleções
-# com esse nome na raiz reprovam. Sem padrão: entram aqui depois de o pesquisador criar a
-# coleção no Zotero.
-library="groups/6781444"
-search_collection="buscas"
+# identificador da execução no início do nome. As duas são obrigatórias e valem pelo id, na
+# mesma forma das sementes: `search_library` na forma groups/<id> ou users/<id>, e
+# `search_collection` pela chave da coleção na raiz da biblioteca. Não há padrão para a
+# biblioteca das sementes: os dois pares apontam para grupos distintos, e cada um se declara.
+search_library = "groups/6781444"
+search_collection = "GSHTCVXN"

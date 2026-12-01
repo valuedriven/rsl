@@ -156,6 +156,13 @@ formas = ["thesauri"]
 origem = "estrangeirismo latino; plural latino `thesauri`. O uso invariável no plural (`os thesaurus`) já é coberto pelo próprio termo, e a forma portuguesa é `tesauro`"
 
 [[excecoes]]
+termo = "thesaurus"
+idioma = "en"
+tipo = "irregular"
+formas = ["thesauri"]
+origem = "estrangeirismo latino; plural latino `thesauri`, a forma adotada (decisão do pesquisador, 2026-12-01)"
+
+[[excecoes]]
 termo = "framework conceitual"
 idioma = "pt"
 tipo = "irregular"

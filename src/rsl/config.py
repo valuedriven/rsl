@@ -35,11 +35,13 @@ ESQUEMA = {
     "analise": ("pasta", "sensibilidade"),
     "documentos": ("plano", "informacoes_gerais", "protocolo_analise", "guia",
                    "procedimento", "procedimento_fonte", "sementes", "avaliacao"),
-    "zotero": ("biblioteca", "colecao", "acesso", "library", "search_collection"),
+    "zotero": ("seeds_library", "seeds_collection", "acesso", "search_library",
+               "search_collection"),
 }
-# Chaves do esquema que podem faltar: a coleção das buscas só existe depois de o pesquisador
-# criá-la no Zotero. Quem precisa dela pede `Configuracao.exige`, que reprova nomeando a chave.
-OPCIONAIS = {"zotero.search_collection", "zotero.library"}
+# Chaves do esquema que podem faltar. Nenhuma falta: as duas bibliotecas e as duas coleções do
+# Zotero são obrigatórias, e cada uma nomeia o par a que pertence. A chave opcional continua
+# possível por este conjunto, e quem precisar dela pede `Configuracao.exige`.
+OPCIONAIS = set()
 # Vias de acesso ao Zotero: a máquina do pesquisador ou a API web.
 ACESSOS = ("local", "web")
 # Chaves retiradas: a presença de qualquer uma reprova com mensagem própria, para que não
@@ -67,6 +69,11 @@ RETIRADAS = {
                           "`[dados]`, mantendo o arquivo na pasta dos registros",
     "documentos.ficha": "renomeada para `[documentos] procedimento`; renomeá-la, mantendo "
                         "o valor",
+    "zotero.biblioteca": "renomeada para `[zotero] seeds_library`; renomeá-la, mantendo o "
+                         "valor",
+    "zotero.colecao": "renomeada para `[zotero] seeds_collection`; renomeá-la, mantendo o "
+                      "valor",
+    "zotero.library": "renomeada para `[zotero] search_library`; renomeá-la, mantendo o valor",
     "dados.evidencia": "a pasta de evidência foi retirada: a resposta bruta da consulta aos "
                        "termos não é versionada (o registro de `[dados] validacao` guarda "
                        "instrumento, termo encontrado e data), e a evidência da sondagem é o "
@@ -120,21 +127,26 @@ def _tem(dado, chave):
 
 
 _BIBLIOTECA = re.compile(r"(groups|users)/\d+")
-_BIBLIOTECA_URL = re.compile(r"https?://(?:www\.)?zotero\.org/(groups/\d+)(?:/[^/?#]*)*/?")
+_CHAVE_ZOTERO = re.compile(r"[A-Z0-9]{8}")
 
 
 def biblioteca_zotero(valor):
-    """A biblioteca na forma da API (`groups/<id>` ou `users/<id>`), a partir dessa forma ou
-    do endereço da biblioteca de grupo no site (`https://www.zotero.org/groups/<id>/<nome>`);
-    None quando não é nenhuma das duas. A biblioteca de usuário no site não traz o número, e
-    por isso só vale na forma `users/<id>`."""
+    """A biblioteca na forma da API (`groups/<id>` ou `users/<id>`); None quando fora dessa
+    forma. O endereço da biblioteca no site não vale: o id é o que a API usa, e a forma única
+    dispensa normalização."""
     if not isinstance(valor, str):
         return None
     valor = valor.strip()
-    if _BIBLIOTECA.fullmatch(valor):
-        return valor
-    m = _BIBLIOTECA_URL.fullmatch(valor)
-    return m.group(1) if m else None
+    return valor if _BIBLIOTECA.fullmatch(valor) else None
+
+
+def chave_zotero(valor):
+    """A chave de coleção do Zotero (oito caracteres maiúsculos: letras e dígitos); None quando
+    fora dessa forma. Separa a chave do nome da coleção já na carga."""
+    if not isinstance(valor, str):
+        return None
+    valor = valor.strip()
+    return valor if _CHAVE_ZOTERO.fullmatch(valor) else None
 
 
 def linha_ignorada(gitignore, nome, pasta=False):
@@ -256,15 +268,16 @@ def valida(dado, nome=NOME, gitignore=None):
         for marca in (marcas,) if isinstance(marcas, str) else marcas:
             if not isinstance(valor, str) or marca not in valor:
                 raise ConfiguracaoInvalida(f"{nome}: `{chave}` {valor!r} não contém {marca}")
-    for chave in ("biblioteca", "library"):
-        if chave in dado["zotero"] and biblioteca_zotero(dado["zotero"][chave]) is None:
+    for chave in ("seeds_library", "search_library"):
+        if biblioteca_zotero(dado["zotero"][chave]) is None:
             raise ConfiguracaoInvalida(
-                f"{nome}: `zotero.{chave}` {dado['zotero'][chave]!r} fora da forma groups/<id>, "
-                f"users/<id> ou https://www.zotero.org/groups/<id>/<nome>")
-    for chave in ("colecao", "search_collection"):
-        if chave in dado["zotero"] and (not isinstance(dado["zotero"][chave], str)
-                                        or not dado["zotero"][chave].strip()):
-            raise ConfiguracaoInvalida(f"{nome}: `zotero.{chave}` vazia ou de outro tipo")
+                f"{nome}: `zotero.{chave}` {dado['zotero'][chave]!r} fora da forma "
+                f"groups/<id> ou users/<id>; o endereço da biblioteca no site não vale")
+    for chave in ("seeds_collection", "search_collection"):
+        if chave_zotero(dado["zotero"][chave]) is None:
+            raise ConfiguracaoInvalida(
+                f"{nome}: `zotero.{chave}` {dado['zotero'][chave]!r} fora da forma da chave "
+                f"de coleção do Zotero (oito caracteres maiúsculos)")
     if dado["zotero"]["acesso"] not in ACESSOS:
         raise ConfiguracaoInvalida(f"{nome}: `[zotero] acesso` {dado['zotero']['acesso']!r} "
                                    f"fora dos valores aceitos: {', '.join(ACESSOS)}")
@@ -337,18 +350,14 @@ class Configuracao:
                                        f"{self.valor('documentos.sementes')!r}, que não existe")
         return caminho
 
-    def biblioteca(self, chave="zotero.biblioteca"):
+    def biblioteca(self, chave="zotero.seeds_library"):
         """A biblioteca da chave, na forma da API (`groups/<id>` ou `users/<id>`)."""
         return biblioteca_zotero(self.valor(chave))
 
     def buscas(self):
-        """(biblioteca, nome) da coleção das buscas: a biblioteca de
-        `[zotero] library` ou, sem ela, a de `[zotero] biblioteca`; o nome de
-        `[zotero] search_collection`, que, ausente, é CONFIGURACAO."""
-        nome = self.exige("zotero.search_collection").strip()
-        chave = ("zotero.library" if "library" in self.dado["zotero"]
-                 else "zotero.biblioteca")
-        return self.biblioteca(chave), nome
+        """(biblioteca, chave) da coleção das buscas: o par `[zotero] search_library` e
+        `[zotero] search_collection`, ambos obrigatórios e sem padrão para outra biblioteca."""
+        return self.biblioteca("zotero.search_library"), self.valor("zotero.search_collection")
 
     def exige(self, chave):
         """Valor de chave opcional do esquema; ausente é CONFIGURACAO, nomeando a chave."""

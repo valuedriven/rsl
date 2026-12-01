@@ -8,8 +8,8 @@ motivo ou com outro código faz o autoteste falhar; mutação que não se aplica
 
 Grupos executados numa só chamada, cada um com a sua contagem: defeitos injetados no
 protocolo, precedência, configuração, arquivo de sementes, leitura estrutural que aprova,
-planejamento da validação, cliente TemaTres, precedência e rede, linha esperada pelo
-parecer do ReT, registro por termo, sincronia e congelamento, comando único do controle
+sincronização das sementes com o Zotero, planejamento da validação, cliente TemaTres,
+precedência e rede, linha esperada pelo parecer do ReT, registro por termo, sincronia e congelamento, comando único do controle
 terminológico, padronização e outros idiomas, marcador "sem equivalente", trava da etapa 1,
 conferência da versão, arquivos alimentados, cobertura por base, fonte do
 procedimento, geração dos procedimentos, sondagens, consulta de sondagem por
@@ -167,8 +167,8 @@ def conferir_texto(ctx):
 
 def grupos():
     from . import (avaliacao, busca, catalogo, configuracao, dados, derivado, geracao,
-                   gramatica, nomes_antigos, procedimentos, protocolo, sementes, validacao,
-                   versao, zotero)
+                   gramatica, nomes_antigos, procedimentos, protocolo, sementes,
+                   sincronizacao, validacao, versao, zotero)
     return [
         ("defeitos injetados no protocolo", protocolo.mutacoes),
         ("precedência", protocolo.precedencia),
@@ -178,6 +178,7 @@ def grupos():
         ("regra do et al.", sementes.et_al),
         ("ensaio seco por campo", sementes.ensaio),
         ("Zotero e OpenAlex, com servidor simulado", zotero.casos),
+        ("sincronização das sementes, com servidor simulado", sincronizacao.casos),
         ("leitura estrutural que aprova", protocolo.estrutural),
         ("planejamento da validação", validacao.casos),
         ("cliente TemaTres, precedência e rede", validacao.cliente),

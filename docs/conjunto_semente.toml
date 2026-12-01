@@ -25,7 +25,7 @@ verificacao = true
 [[sementes]]
 id = "SE4"
 doi = "10.58459/rptel.2023.18018"
-referencia_curta = "Palomino 2023: An ontology for modelling user’ profiles and activities…"
+referencia_curta = "Palomino 2022: An ontology for modelling user’ profiles and activities…"
 bases = ["scopus"]
 alinhamento_facetas = { FCT1 = "modelo de aplicação que relaciona perfis de usuário, elementos de jogo e taxonomia de Bloom", FCT2 = "gamificação no ensino", FCT3 = "tarefas didáticas classificadas pela taxonomia revisada de Bloom", FCT4 = "perfis comportamentais e motivações dos alunos que condicionam o desenho instrucional" }
 verificacao = true
@@ -57,7 +57,7 @@ verificacao = true
 [[sementes]]
 id = "SE8"
 doi = "10.1080/10494820.2022.2039947"
-referencia_curta = "Cenka 2023: Personal learning environment toward lifelong learning: an ontology-driven…"
+referencia_curta = "Nan Cenka 2023: Personal learning environment toward lifelong learning: an ontology-driven…"
 bases = ["eric", "scopus"]
 alinhamento_facetas = { FCT1 = "componentes de um ambiente pessoal de estudo, extraídos de revisão sistemática e formalizados", FCT2 = "aprendizagem ao longo da vida", FCT3 = "uso de ferramentas digitais para buscar, anotar e discutir", FCT4 = "dimensões pessoal, tecnológica, organizacional e social do ambiente" }
 verificacao = true
@@ -149,7 +149,7 @@ nota = "Modelo desenvolvido a partir de revisão crítica da literatura e valida
 [[sementes]]
 id = "SE19"
 doi = "10.9771/rpa.v14i1.35952"
-referencia_curta = "Lopes 2020: Interfaces de visualização de trilhas de aprendizagem: uma…"
+referencia_curta = "Lopes 2021: Interfaces de visualização de trilhas de aprendizagem: uma…"
 bases = ["brapci"]
 alinhamento_facetas = { FCT1 = "metamodelo de representação de trilhas de aprendizagem", FCT2 = "trilhas para desenvolvimento de competências", FCT3 = "navegação em percursos lineares, hierárquicos ou em rede", FCT4 = "objetivos, perfil e características de aprendizagem do aluno" }
 verificacao = true

@@ -80,8 +80,8 @@ def casos(ctx, g):
     testa("chave da planilha de aderência, retirada, na configuração",
           valida(cfg.com("saidas.aderencia", "semente_aderencia.csv")),
           "a planilha de aderência foi retirada")
-    testa("biblioteca do Zotero fora da forma groups/<id> ou users/<id>",
-          valida(cfg.com("zotero.biblioteca", "fatores")), "zotero.biblioteca")
+    testa("biblioteca das sementes fora da forma groups/<id> ou users/<id>",
+          valida(cfg.com("zotero.seeds_library", "fatores")), "zotero.seeds_library")
     testa("chave fora do esquema", valida(cfg.com("padroes.chave_inventada", 1)),
           "chave desconhecida")
     testa("faixa padrão invertida",
@@ -221,37 +221,36 @@ def casos(ctx, g):
     testa("`[dados] reservados` que não é lista", valida(cfg.com("dados.reservados", "x")),
           "`[dados] reservados`")
 
-    sem_buscas = C.Configuracao(cfg.sem("zotero.search_collection")
-                                if "search_collection" in cfg.dado["zotero"] else cfg.dado,
-                                cfg.arquivo)
-    testa("coleção das buscas ausente, pedida por quem precisa dela",
-          lambda: sem_buscas.exige("zotero.search_collection"), "search_collection")
-    passa("coleção das buscas ausente não reprova a carga",
-          valida(sem_buscas.dado))
-    testa("coleção das buscas vazia", valida(cfg.com("zotero.search_collection", " ")),
-          "zotero.search_collection")
+    # As quatro chaves são obrigatórias: ausente, a carga reprova nomeando a chave, e não há
+    # padrão de uma biblioteca para a outra.
+    for chave in ("seeds_library", "seeds_collection", "search_library", "search_collection"):
+        testa(f"chave `[zotero] {chave}` ausente",
+              valida(cfg.sem(f"zotero.{chave}")), f"zotero.{chave}")
+    testa("nome no lugar da chave da coleção das buscas",
+          valida(cfg.com("zotero.search_collection", "buscas")), "zotero.search_collection")
+    testa("coleção das sementes vazia",
+          valida(cfg.com("zotero.seeds_collection", " ")), "zotero.seeds_collection")
 
-    # Biblioteca e coleção das buscas: a biblioteca na forma da API ou pelo endereço do site;
-    # sem `library`, a das sementes.
+    # Biblioteca: só a forma da API; o endereço do site deixa de valer.
     url = "https://www.zotero.org/groups/6781444/modelagem-educacional"
-    g.testa("endereço da biblioteca de grupo no site vale como groups/<id>",
-            C.biblioteca_zotero(url) == "groups/6781444"
+    g.testa("endereço da biblioteca de grupo no site não vale como biblioteca",
+            C.biblioteca_zotero(url) is None
             and C.biblioteca_zotero("groups/6781444") == "groups/6781444"
-            and C.biblioteca_zotero("https://www.zotero.org/usuario/library") is None,
+            and C.biblioteca_zotero("users/123") == "users/123",
             f"{C.biblioteca_zotero(url)!r}")
-    testa("`[zotero] library` fora da forma",
-          valida(cfg.com("zotero.library", "modelagem-educacional")), "zotero.library")
-    passa("`[zotero] library` pelo endereço do site", valida(cfg.com("zotero.library", url)))
-    com_buscas = C.Configuracao(cfg.com("zotero.search_collection", "buscas"), cfg.arquivo)
-    com_url = C.Configuracao(C.Configuracao(com_buscas.com("zotero.library", url),
-                                            cfg.arquivo).dado, cfg.arquivo)
-    sem_lib = C.Configuracao(com_buscas.sem("zotero.library")
-                             if "library" in com_buscas.dado["zotero"] else com_buscas.dado,
-                             cfg.arquivo)
-    g.testa("coleção das buscas: nome de `search_collection` e biblioteca de `library`",
-            com_url.buscas() == ("groups/6781444", "buscas"), f"{com_url.buscas()}")
-    g.testa("sem `library`, a coleção das buscas fica na biblioteca de `[zotero] biblioteca`",
-            sem_lib.buscas() == (sem_lib.biblioteca(), "buscas"), f"{sem_lib.buscas()}")
+    testa("`[zotero] search_library` pelo endereço do site",
+          valida(cfg.com("zotero.search_library", url)), "zotero.search_library")
+    testa("`[zotero] search_library` fora da forma",
+          valida(cfg.com("zotero.search_library", "modelagem-educacional")),
+          "zotero.search_library")
+    g.testa("coleção das buscas: chave de `search_collection` e biblioteca de `search_library`",
+            cfg.buscas() == (cfg.valor("zotero.search_library"),
+                             cfg.valor("zotero.search_collection")),
+            f"{cfg.buscas()}")
+    outra = C.Configuracao(cfg.com("zotero.search_library", "groups/9999999"), cfg.arquivo)
+    g.testa("sem padrão: a biblioteca das buscas não é a das sementes",
+            outra.buscas() == ("groups/9999999", cfg.valor("zotero.search_collection")),
+            f"{outra.buscas()}")
     _documentos_ausentes(ctx, g)
 
 

@@ -1,9 +1,9 @@
 # Guia de procedimentos — módulos, etapas e passos
 
 O que se faz, em que ordem e com que apoio. A revisão segue o **RS Banyan** (plano,
-`docs/plano.md` §1.4): quatro módulos, catorze etapas e 63 passos do modelo, mais quatro
-passos de adaptação do projeto — a geração das STRs, a definição do conjunto-semente, a
-geração dos procedimentos de busca e as sondagens de sintaxe —, totalizando 67. Os passos de adaptação levam a marca `(adaptação
+`docs/plano.md` §1.4): quatro módulos, catorze etapas e 63 passos do modelo, mais três
+passos de adaptação do projeto — a definição do conjunto-semente, a
+geração dos procedimentos de busca e as sondagens de sintaxe —, totalizando 66. Os passos de adaptação levam a marca `(adaptação
 do projeto)`. Os títulos de módulo e de etapa são os do plano §1.4;
 os passos do modelo seguem a ordem da estrutura
 fornecida pelo pesquisador, atribuída a Borges (2020). **Essa estrutura de passos não foi
@@ -160,8 +160,11 @@ Promover um achado a `PDnn` e registrar emenda continuam sendo decisão do pesqu
   - Fonte: `docs/protocolo_busca.md` §Facetas da questão de revisão
   - Skill principal: `destacar-termos-da-questao`
 - Estabelecer o controle terminológico
-  - Fonte: `docs/protocolo_busca.md` §Controle terminológico e
-    §Instrumentos para controle terminológico
+  - Fonte: `docs/protocolo_busca.md` §Controle terminológico,
+    §Instrumentos para controle terminológico e §Strings de busca por faceta; a tabela
+    §Strings de busca por faceta é saída de geração e não se edita à mão: cada STR é a união
+    das três linhas do CT, regra de `geracao-das-strings`, e é a **STR visual**, não a string
+    executável
   - Script principal: `python3 -m rsl termos validar` — lista, sem rede e sem gravar, só as
     pendências, por bloco de verificação (1, consistência do quadro; 2, sincronia do
     registro; 3, validação nos instrumentos), CT e termo, cada ocorrência com a sugestão: o que reprova, a
@@ -169,12 +172,14 @@ Promover um achado a `PDnn` e registrar emenda continuam sendo decisão do pesqu
     registro), os pareceres a dar, os termos aguardando consulta, as propostas de
     padronização (a forma base de todo termo flexionado e a caixa baixa: o quadro prioriza a
     forma sem flexão e em caixa baixa, e o plural é derivado por base) e as ações sobre o
-    quadro. Nunca faz requisição
+    quadro. Depois dos blocos, a seção das STRs relata, por faceta, a diferença entre a STR
+    do protocolo e a gerada do quadro, sem reprovar e sem gravar; o detalhe é de
+    `strings gerar`. Nunca faz requisição
   - Script principal: `python3 -m rsl termos validar --gravar` — sem busca: sincroniza o
     registro com o quadro (o termo novo entra aguardando consulta; a tabela de termo retirado
     sai), adota o termo recomendado com parecer ok, aplica ao quadro do protocolo a
     substituição pelo termo adotado (em caixa baixa) e a mudança para a linha esperada,
-    regenera as STRs e lista as pendências ao fim
+    regenera as STRs divergentes mesmo sem ação sobre o quadro e lista as pendências ao fim
   - Script principal: `python3 -m rsl termos buscar --gravar` — a etapa 2, dos vocabulários
     controlados. Com reprovação da consistência do quadro ou com célula vazia de idioma que
     não é o nativo numa linha com termo na língua nativa, para com REPROVADO, sem requisição
@@ -191,20 +196,7 @@ Promover um achado a `PDnn` e registrar emenda continuam sendo decisão do pesqu
     idioma-alvo, com as regras da busca, e imprime o instrumento, o termo encontrado, a
     linha sugerida, a forma base e a caixa baixa; não grava nada
   - Skill principal: `estabelecer-controle-terminologico`
-- Gerar as strings de busca por faceta a partir do quadro terminológico (adaptação do projeto)
-  - Fonte: `docs/protocolo_busca.md` §Controle terminológico; a tabela
-    §Strings de busca por faceta é saída de geração e não se edita à mão: cada STR é a união
-    das três linhas do CT, regra de `geracao-das-strings`, e é a **STR visual**, não a string
-    executável
-  - Script principal: `python3 -m rsl strings gerar` — ensaio: exibe, por faceta, os termos a
-    acrescentar e a retirar e os subsumidos; não grava
-  - Script principal: `python3 -m rsl strings gerar --gravar` — regrava só as células de string;
-    recusado se o quadro tiver termo em mais de uma faceta
-  - Ordem: quadro → `strings gerar` → `strings gerar --gravar`; depois da STR visual, o engine
-    deriva singular e variantes de padrão e o adaptador de cada base escolhe as classes de
-    `[cobertura] derivacoes` e aplica as capacidades de `[adaptador]`
-  - Skill principal: `gerar-strings-de-busca`
-  - Skill: `destacar-termos-da-questao`
+  - Skill: `gerar-strings-de-busca`
 - Elaborar as expressões de busca
   - Fonte: `docs/protocolo_busca.md` §Strings de busca por faceta,
     §Expressões de busca e §Notas operacionais
@@ -218,8 +210,17 @@ Promover um achado a `PDnn` e registrar emenda continuam sendo decisão do pesqu
   - Apoio: manual — escolha das fontes pelo pesquisador, registrada no protocolo
 - Definir conjunto semente (adaptação do projeto)
   - Fonte: `docs/protocolo_busca.md` §Conjunto-semente e §Acervos pessoais;
-    arquivo de sementes (`[documentos] sementes` do `config.toml`); coleção de sementes do
+  - Arquivo de sementes (`[documentos] sementes` do `config.toml`); coleção de sementes do
     Zotero (`[zotero]`), lida da cópia em `[dados] zotero`; plano §6.2
+  - Script principal: `python3 -m rsl sementes sincronizar` — o arquivo de sementes comanda
+    a coleção: imprime o plano por semente e por item (acrescentar à coleção o item da
+    biblioteca com o DOI, criar o item pelo registro do DOI no Crossref ou, na falta, na
+    OpenAlex, retirar da coleção, nunca da biblioteca, o item fora do arquivo, pendência);
+    sem `--gravar`, nada se grava no Zotero nem na cópia. Com `--gravar`, guarda o ponto de
+    restauração, alinha a coleção item a item e encadeia `sementes copiar` →
+    `sementes metadados` → `sementes metadados --fonte crossref` →
+    `sementes completar --gravar`, parando na primeira falha; `--sementes CAMINHO` troca o
+    arquivo de sementes naquela execução
   - Script principal: `python3 -m rsl sementes copiar` — lê pela API web do Zotero a
     coleção de `[zotero]`, relata o que mudou em relação à cópia anterior e grava a cópia;
     a chave vem de `ZOTERO_API_KEY` ou do `.env` da raiz (listado no `.gitignore`) e nunca
@@ -235,19 +236,10 @@ Promover um achado a `PDnn` e registrar emenda continuam sendo decisão do pesqu
     Zotero (resumo onde está vazio, palavras-chave como etiquetas automáticas novas, itens
     fora do arquivo de sementes); com `--gravar`, grava item a item e regrava a cópia; com
     `--retirar DOI`, tira o item só da coleção
-  - Ordem: item no Zotero pelo DOI → `sementes copiar` → `sementes metadados` →
-    `sementes metadados --fonte crossref` → `sementes completar` → `sementes completar --gravar` → arquivo de sementes →
-    `documentos conferir`
+  - Ordem: arquivo de sementes → `sementes sincronizar` (plano) →
+    `sementes sincronizar --gravar` → conferência do item criado ou acrescentado contra a
+    fonte → `verificacao` no arquivo de sementes → `documentos conferir`
   - Skill principal: `definir-conjunto-semente`
-- Definir a ferramenta de gestão bibliográfica
-  - Fonte: `docs/protocolo_busca.md` §Ferramentas e §Procedimentos
-  - Apoio: manual — decisão de gestão do pesquisador
-- Montar o protocolo de revisão (IO 1)
-  - Fonte: `docs/informacoes_gerais.md`; `docs/protocolo_busca.md`;
-    LOG_IA como apêndice, plano §8.3
-  - Script: `python3 -m rsl documentos conferir`; `python3 -m rsl dados conferir`;
-    `python3 -m rsl projeto autoteste` (ver [Conferências transversais](#conferências-transversais))
-  - Skill: `revisar-projeto`
 - Gerar o procedimento de busca de cada base a partir da fonte (adaptação do projeto)
   - Fonte: fonte do procedimento de cada base (`[documentos] procedimento_fonte`: um arquivo
     TOML por base, com a prosa em `[prosa]`, as classes de derivação em `[cobertura]
@@ -262,10 +254,22 @@ Promover um achado a `PDnn` e registrar emenda continuam sendo decisão do pesqu
   - Script principal: `python3 -m rsl procedimentos gerar [SIGLA] --gravar` — substitui o
     procedimento inteiro, de forma atômica; recusado com leitura reprovada ou flexão
     indecidível
-  - Ordem: fonte do procedimento de cada base → `procedimentos gerar` →
-    `procedimentos gerar --gravar` → `documentos conferir`
+  - Ordem: STR visual gravada (`termos validar --gravar`), fontes registradas no protocolo e
+    conjunto-semente definido → fonte do procedimento de cada base → `procedimentos gerar` →
+    `procedimentos gerar --gravar` → `documentos conferir`; a partir da STR visual, o engine
+    deriva singular e variantes de padrão e o adaptador de cada base escolhe as classes de
+    `[cobertura] derivacoes` e aplica as capacidades de `[adaptador]`
   - Skill principal: `gerar-procedimento-de-busca`
   - Skill: `declarar-flexao-por-base`; `executar-sondagens-de-sintaxe`
+- Definir a ferramenta de gestão bibliográfica
+  - Fonte: `docs/protocolo_busca.md` §Ferramentas e §Procedimentos
+  - Apoio: manual — decisão de gestão do pesquisador
+- Montar o protocolo de revisão (IO 1)
+  - Fonte: `docs/informacoes_gerais.md`; `docs/protocolo_busca.md`;
+    LOG_IA como apêndice, plano §8.3
+  - Script: `python3 -m rsl documentos conferir`; `python3 -m rsl dados conferir`;
+    `python3 -m rsl projeto autoteste` (ver [Conferências transversais](#conferências-transversais))
+  - Skill: `revisar-projeto`
 - Validar o protocolo com pesquisador expert
   - Fonte: plano §6.1 (validação do protocolo por revisor expert)
   - Skill principal: `validar-protocolo`
@@ -481,6 +485,7 @@ quando executar e o que relatam.
 | Comando | Quando executar | O que relata |
 | --- | --- | --- |
 | `python3 -m rsl documentos conferir` | após alterar o protocolo, um procedimento de busca ou o arquivo de sementes, e antes de qualquer execução | problemas de coerência do protocolo e dos procedimentos de busca |
+| `python3 -m rsl strings gerar` | ao detalhar uma STR divergente apontada por `termos validar` | termos a acrescentar, a retirar e subsumidos, por faceta, com o motivo de cada retirada; é diagnóstico detalhado e reparo manual, e não grava |
 | `python3 -m rsl dados conferir` | após alimentar `data/` ou registrar uma execução | arquivos alimentados confrontados com o protocolo |
 | `python3 -m rsl projeto panorama` | ao começar ou retomar a revisão | etapa inferida com a evidência, artefatos, execuções, métricas, pendências e próximo passo, num comando só; não grava arquivo |
 | `python3 -m rsl projeto avaliar` | ao revisar a consistência pela rubrica | índice por seção e global, cobertura, achados propostos e o que não foi medido |
@@ -515,8 +520,8 @@ citada como apoio em qualquer passo.
 
 | Papel | Skills |
 | --- | --- |
-| principal | `redigir-questoes-de-revisao`; `destacar-termos-da-questao`; `estabelecer-controle-terminologico`; `gerar-strings-de-busca`; `elaborar-expressoes-de-busca`; `definir-criterios-de-elegibilidade`; `gerar-procedimento-de-busca`; `validar-protocolo`; `executar-expressoes-de-busca`; `executar-sondagens-de-sintaxe`; `testar-aderencia-das-expressoes`; `definir-conjunto-semente`; `avaliar-resultados-da-busca`; `controlar-duplicatas`; `filtrar-estudos`; `coletar-dados-dos-estudos`; `analisar-conteudo-dos-estudos`; `redigir-relatorio` |
-| subordinada | `declarar-flexao-por-base` |
+| principal | `redigir-questoes-de-revisao`; `destacar-termos-da-questao`; `estabelecer-controle-terminologico`; `elaborar-expressoes-de-busca`; `definir-criterios-de-elegibilidade`; `gerar-procedimento-de-busca`; `validar-protocolo`; `executar-expressoes-de-busca`; `executar-sondagens-de-sintaxe`; `testar-aderencia-das-expressoes`; `definir-conjunto-semente`; `avaliar-resultados-da-busca`; `controlar-duplicatas`; `filtrar-estudos`; `coletar-dados-dos-estudos`; `analisar-conteudo-dos-estudos`; `redigir-relatorio` |
+| subordinada | `declarar-flexao-por-base`; `gerar-strings-de-busca` |
 | transversal | `registrar-decisao`; `revisar-projeto`; `conferir-referencia` |
 
 ### Skills subordinadas
@@ -526,13 +531,14 @@ O passo da subordinada é o passo em que a sua principal é principal.
 | Subordinada | Principal que complementa |
 | --- | --- |
 | `declarar-flexao-por-base` | `gerar-procedimento-de-busca` |
+| `gerar-strings-de-busca` | `estabelecer-controle-terminologico` |
 <!-- catalogo: gerado por catalogo gerar --gravar; não editar -->
 
 ## Catálogo de apoio — índices por skill e por comando
 
 Gerado de `docs/procedimentos.md` por `python3 -m rsl catalogo gerar --gravar`. **Não editar à mão**: altera-se o guia e regenera-se.
 
-Passos: 63 do modelo + 4 de adaptação do projeto = 67.
+Passos: 63 do modelo + 3 de adaptação do projeto = 66.
 
 ### Por skill
 
@@ -544,16 +550,16 @@ Passos: 63 do modelo + 4 de adaptação do projeto = 67.
 | `conferir-referencia` | transversal | — | M2/E1 › Consultar obras de referência da área; M2/E1 › Verificar estudos iniciais sobre o tema; M3/E3 › Analisar as listas de referências dos estudos selecionados e registrar no IO 2; M3/E4 › Coletar dados com o formulário de fichamento (IO 4); M4/E2 › Revisar o conteúdo do texto final; M4/E3 › Normalizar e formatar o relatório | — | citada |
 | `controlar-duplicatas` | principal | M3/E3 › Controlar duplicatas e registrar no IO 2 | — | `busca deduplicar`; `busca derivar` | citada |
 | `declarar-flexao-por-base` | subordinada de `gerar-procedimento-de-busca` | — | M3/E1 › Gerar o procedimento de busca de cada base a partir da fonte | `procedimentos gerar`; `procedimentos iniciar` | citada |
-| `definir-conjunto-semente` | principal | M3/E1 › Definir conjunto semente | M3/E2 › Realizar teste de aderência das expressões de busca; M3/E3 › Incluir estudos de acervos especiais e pessoais e registrar no IO 2 | `aderencia diagnosticar`; `aderencia ensaiar`; `aderencia medir`; `sementes completar`; `sementes copiar`; `sementes metadados` | citada |
+| `definir-conjunto-semente` | principal | M3/E1 › Definir conjunto semente | M3/E2 › Realizar teste de aderência das expressões de busca; M3/E3 › Incluir estudos de acervos especiais e pessoais e registrar no IO 2 | `aderencia diagnosticar`; `aderencia ensaiar`; `aderencia medir`; `sementes completar`; `sementes copiar`; `sementes metadados`; `sementes sincronizar` | citada |
 | `definir-criterios-de-elegibilidade` | principal | M3/E1 › Definir os critérios de elegibilidade | M3/E3 › Aplicar os critérios de elegibilidade e registrar no IO 2 | — | citada |
-| `destacar-termos-da-questao` | principal | M3/E1 › Destacar as palavras significativas da questão de revisão | M3/E1 › Gerar as strings de busca por faceta a partir do quadro terminológico | `strings gerar` | citada |
+| `destacar-termos-da-questao` | principal | M3/E1 › Destacar as palavras significativas da questão de revisão | — | — | citada |
 | `elaborar-expressoes-de-busca` | principal | M3/E1 › Elaborar as expressões de busca | — | — | citada |
 | `estabelecer-controle-terminologico` | principal | M3/E1 › Estabelecer o controle terminológico | — | `termos buscar`; `termos validar` | citada |
 | `executar-expressoes-de-busca` | principal | M3/E2 › Executar expressões de busca | M3/E2 › Executar as sondagens de sintaxe pelo roteiro de cada base; M3/E2 › Acessar as fontes de pesquisa na ordem predefinida; M3/E2 › Exportar metadados dos resultados; M3/E2 › Criar alertas de busca nas bases | `busca obter`; `busca registrar`; `procedimentos gerar`; `sondagens registrar` | citada |
 | `executar-sondagens-de-sintaxe` | principal | M3/E2 › Executar as sondagens de sintaxe pelo roteiro de cada base | M3/E1 › Gerar o procedimento de busca de cada base a partir da fonte | `procedimentos gerar`; `procedimentos iniciar`; `sondagens registrar` | citada |
 | `filtrar-estudos` | principal | M3/E3 › Analisar os títulos dos registros (1ª filtragem) e registrar no IO 2 | M3/E3 › Analisar os resumos (2ª filtragem) e registrar no IO 2; M3/E3 › Analisar os textos completos (3ª filtragem) e registrar no IO 2; M3/E3 › Aplicar os critérios de elegibilidade e registrar no IO 2; M3/E3 › Confirmar a seleção por avaliação dupla independente e registrar no IO 2 | `busca derivar` | citada |
 | `gerar-procedimento-de-busca` | principal | M3/E1 › Gerar o procedimento de busca de cada base a partir da fonte | — | `procedimentos gerar`; `procedimentos iniciar` | citada |
-| `gerar-strings-de-busca` | principal | M3/E1 › Gerar as strings de busca por faceta a partir do quadro terminológico | — | `strings gerar` | citada |
+| `gerar-strings-de-busca` | subordinada de `estabelecer-controle-terminologico` | — | M3/E1 › Estabelecer o controle terminológico | `termos buscar`; `termos validar` | citada |
 | `redigir-questoes-de-revisao` | principal | M2/E2 › Redigir as questões de revisão e registrá-las no protocolo (IO 1) | M1/E1 › Elaborar os objetivos da revisão; M2/E2 › Especificar a temática da revisão; M2/E2 › Delimitar a abordagem sobre a temática; M2/E2 › Identificar o objeto de estudo da revisão; M2/E2 › Especificar o objeto de estudo da revisão | — | citada |
 | `redigir-relatorio` | principal | M4/E2 › Redigir o texto final | M1/E3 › Preparar a tabela de composição do portfólio (IO 2); M1/E3 › Preparar o fluxograma da revisão (IO 3); M3/E2 › Registrar os resultados quantitativos na tabela de composição do portfólio (IO 2); M3/E3 › Incluir estudos de acervos especiais e pessoais e registrar no IO 2; M4/E2 › Formatar as seções do relatório; M4/E2 › Revisar o conteúdo do texto final; M4/E3 › Normalizar e formatar o relatório | `busca derivar` | citada |
 | `registrar-decisao` | transversal | — | M1/E2 › Decidir sobre a execução da revisão; M3/E1 › Validar o protocolo com pesquisador expert | `projeto impacto`; `projeto panorama` | citada |
@@ -593,8 +599,9 @@ Caminhos lidos do parser; a ajuda é a do próprio comando (`-h`).
 | `sementes completar` | imprime o que gravaria no Zotero a partir das respostas da OpenAlex, do Crossref e da cópia: resumo (o da OpenAlex ou, na falta, o do Crossref) só onde está vazio, palavras-chave como etiquetas automáticas novas, e os itens fora do arquivo de sementes; sem --gravar, nada é gravado no Zotero | M3/E1 › Definir conjunto semente | — | `definir-conjunto-semente` | principal |
 | `sementes copiar` | lê pela API web do Zotero os itens de topo da coleção de [zotero], relata o que mudou em relação à cópia anterior e grava a cópia em [dados] zotero; a chave vem de ZOTERO_API_KEY ou do .env da raiz e nunca se imprime | M3/E1 › Definir conjunto semente | — | `definir-conjunto-semente` | principal |
 | `sementes metadados` | consulta a OpenAlex (ou, com --fonte crossref, o Crossref) pelo DOI das sementes ainda sem resultado registrado, uma por vez, e grava a resposta bruta no cache [dados] metadados/<fonte>/, dentro da pasta de temporários; 404 deixa marcador de "sem registro", e outra falha interrompe sem nova tentativa nem outra fonte | M3/E1 › Definir conjunto semente | — | `definir-conjunto-semente` | principal |
+| `sementes sincronizar` | o arquivo de sementes comanda a coleção de sementes do Zotero: compara os dois e imprime o plano por semente e por item — acrescentar à coleção o item da biblioteca com o DOI, criar o item pelo registro do DOI (Crossref ou, na falta, OpenAlex), retirar da coleção (nunca da biblioteca) o item fora do arquivo, ou pendência. Sem --gravar, nada é gravado no Zotero nem na cópia, e nenhuma etapa encadeada roda. Com --gravar, alinha a coleção e encadeia, em ordem e parando na primeira falha: sementes copiar → sementes metadados → sementes metadados --fonte crossref → sementes completar --gravar | M3/E1 › Definir conjunto semente | — | `definir-conjunto-semente` | principal |
 | `sondagens registrar` | grava no registro de execução o resultado da sondagem SDn da base SIGLA e exibe a citação e a mudança a aplicar na fonte; não altera a fonte | M3/E2 › Executar as sondagens de sintaxe pelo roteiro de cada base | — | `executar-expressoes-de-busca`; `executar-sondagens-de-sintaxe` | principal |
-| `strings gerar` | calcula cada STR a partir do quadro terminológico e exibe a diferença para a tabela do protocolo; sem --gravar, nada é gravado | M3/E1 › Gerar as strings de busca por faceta a partir do quadro terminológico | — | `destacar-termos-da-questao`; `gerar-strings-de-busca` | principal |
-| `termos buscar` | etapa 2 do controle terminológico: busca de descritor e sinônimo nos instrumentos Automático (na ordem da tabela, parando no primeiro descritor) e termos em outros idiomas, inclusive sinônimos do termo livre da língua nativa. O --gravar só corre sem pendência na etapa 1 e, com pendência, termina com REPROVADO sem requisição. Sem opção, só lista, sem rede e sem gravar. Termo já consultado fica congelado; o registro não guarda o endereço consultado nem os instrumentos planejados na consulta, de modo que a mudança de Caminho e o acréscimo de instrumento a uma faceta não reabrem termo (para reconsultar, apagar os campos do script da tabela) | M3/E1 › Estabelecer o controle terminológico | — | `estabelecer-controle-terminologico` | principal |
-| `termos validar` | etapa 1 do controle terminológico, sem rede: consistência do quadro e do registro, padronização da forma (a forma base e a caixa baixa) e completude de idiomas (célula vazia de idioma que não é o nativo, numa linha com termo na língua nativa, é pendência até ter a versão ou o marcador sem equivalente). A listagem das pendências é por bloco de verificação (consistência do quadro, sincronia do registro, validação nos instrumentos), CT e termo, cada ocorrência com a sugestão. Sem --gravar, nada é gravado; nunca faz requisição (a busca é de `termos buscar`) | M3/E1 › Estabelecer o controle terminológico | — | `estabelecer-controle-terminologico` | principal |
+| `strings gerar` | calcula cada STR a partir do quadro terminológico e exibe a diferença para a tabela do protocolo; sem --gravar, nada é gravado | — | — | — | transversal |
+| `termos buscar` | etapa 2 do controle terminológico: busca de descritor e sinônimo nos instrumentos Automático (na ordem da tabela, parando no primeiro descritor) e termos em outros idiomas, inclusive sinônimos do termo livre da língua nativa. O --gravar só corre sem pendência na etapa 1 e, com pendência, termina com REPROVADO sem requisição. Sem opção, só lista, sem rede e sem gravar. Termo já consultado fica congelado; o registro não guarda o endereço consultado nem os instrumentos planejados na consulta, de modo que a mudança de Caminho e o acréscimo de instrumento a uma faceta não reabrem termo (para reconsultar, apagar os campos do script da tabela) | M3/E1 › Estabelecer o controle terminológico | — | `estabelecer-controle-terminologico`; `gerar-strings-de-busca` | principal |
+| `termos validar` | etapa 1 do controle terminológico, sem rede: consistência do quadro e do registro, padronização da forma (a forma base e a caixa baixa) e completude de idiomas (célula vazia de idioma que não é o nativo, numa linha com termo na língua nativa, é pendência até ter a versão ou o marcador sem equivalente). A listagem das pendências é por bloco de verificação (consistência do quadro, sincronia do registro, validação nos instrumentos), CT e termo, cada ocorrência com a sugestão. Sem --gravar, nada é gravado; nunca faz requisição (a busca é de `termos buscar`) | M3/E1 › Estabelecer o controle terminológico | — | `estabelecer-controle-terminologico`; `gerar-strings-de-busca` | principal |
 <!-- catalogo: fim -->

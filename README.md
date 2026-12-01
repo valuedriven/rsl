@@ -24,10 +24,15 @@ python3 -m rsl <subcomando> -h                 # parâmetros de cada subcomando
 ```
 
 O controle terminológico tem dois comandos: `termos validar`, que nunca faz requisição
-(lista por bloco de verificação, CT e termo, com a sugestão de cada ocorrência; com `--gravar`, sincroniza o
-registro e aplica as ações ao quadro, sem busca), e `termos buscar` (`--gravar`: com o quadro
+(lista por bloco de verificação, CT e termo, com a sugestão de cada ocorrência e, depois dos
+blocos, a seção das STRs, que relata a diferença entre a STR do protocolo e a gerada do
+quadro, sem reprovar; com `--gravar`, sincroniza o registro, aplica as ações ao quadro e
+regenera as STRs divergentes, mesmo sem ação sobre o quadro, sem busca), e `termos buscar`
+(`--gravar`: com o quadro
 completo, consulta o que falta, grava e lista, e com pendência na etapa 1 para sem rede;
-`--sugerir` e `--versao`: candidatos dos instrumentos, sem gravar); a lista canônica e a ajuda de cada subcomando saem de
+`--sugerir` e `--versao`: candidatos dos instrumentos, sem gravar). O detalhe termo a termo
+da STR é de `strings gerar`, diagnóstico e reparo manual, fora do passo; a lista canônica e
+a ajuda de cada subcomando saem de
 `python3 -m rsl <grupo> -h`.
 
 Nos documentos, os comandos aparecem como `python3 -m rsl …`, com `src/` no caminho de
@@ -40,10 +45,16 @@ sua origem, em `python3 -m rsl configuracao mostrar`. O mapeamento de cada passo
 skills e aos comandos, conferido contra as skills e o parser, sai de
 `python3 -m rsl catalogo gerar` (ensaio; `--gravar` regrava o bloco gerado no fim do guia).
 
-Os dados das sementes ficam na coleção do Zotero de `[zotero]` (biblioteca e coleção), e
-só `sementes copiar` e `sementes completar` acessam o Zotero. A via de acesso, para ler e para
-escrever, é a de `[zotero] acesso`: `local` (o Zotero aberto na máquina do pesquisador, com o
-acesso local habilitado nas preferências, sem chave) ou `web` (a API web, com a chave).
+Os dados das sementes ficam na coleção do Zotero de `[zotero]` (`seeds_library` e
+`seeds_collection`), e só `sementes copiar`, `sementes completar` e `sementes sincronizar`
+acessam o Zotero. O arquivo de sementes comanda a coleção: `sementes sincronizar` acrescenta à
+coleção o item da biblioteca com o DOI da semente, cria o item pelo registro do DOI (Crossref
+ou, na falta, OpenAlex) quando a biblioteca não o tem e retira da coleção, nunca da
+biblioteca, o item fora do arquivo; sem `--gravar`, só imprime o plano, e com `--gravar`
+encadeia `copiar` → `metadados` → `metadados --fonte crossref` → `completar --gravar`. A via de
+acesso, para ler e para escrever, é a de `[zotero] acesso`: `local` (o Zotero aberto na
+máquina do pesquisador, com o acesso local habilitado nas preferências, sem chave) ou `web`
+(a API web, com a chave).
 Nenhum subcomando troca de via sozinho: pedido recusado numa via sai com FONTE_EXTERNA, sem
 repetir pela outra. Na via local, o Zotero fechado também sai com FONTE_EXTERNA, e a mensagem
 diz que ele tem de estar aberto com o acesso local habilitado.
@@ -53,10 +64,10 @@ na biblioteca de grupo, e fica fora do controle de versão: na variável de ambi
 `ZOTERO_API_KEY` ou, na falta dela, na linha `ZOTERO_API_KEY=<chave>` do `.env` da raiz. O
 `.env` tem de estar no `.gitignore`; se não estiver, a leitura é recusada com CONFIGURACAO. A
 chave nunca se grava em arquivo versionado nem se imprime, e em relato aparecem só os quatro
-últimos caracteres. Na via `web`, sem a chave, esses dois subcomandos saem com CONFIGURACAO e
+últimos caracteres. Na via `web`, sem a chave, esses subcomandos saem com CONFIGURACAO e
 os demais funcionam, porque leem a cópia da coleção em `[dados] zotero`, sem rede. Antes de
-`sementes copiar` pela via `web`, sincronizar o Zotero: a API web não vê edição ainda não
-sincronizada.
+`sementes copiar` ou `sementes sincronizar` pela via `web`, sincronizar o cliente do Zotero
+com o servidor: a API web não vê edição que o cliente ainda não enviou ao servidor.
 
 A premissa é manter a mesma via em toda a sessão: as versões que a cópia registra só valem na
 via que a leu. `sementes completar` recusa com DADOS a cópia lida por outra via (a cópia sem
@@ -82,19 +93,22 @@ curl -d '{ "appName": "<nome da aplicação>" }' -H "Content-Type: application/j
 Os dois valores vão para o `.env` (`ZOTERO_SERVER_ID=…` e `ZOTERO_LOCAL_API_KEY=…`), nunca
 para arquivo versionado nem para a conversa com o agente.
 
-Os registros recuperados nas bases ficam na coleção das buscas, cujo nome é
-`[zotero] search_collection`, na raiz da biblioteca de `[zotero] library` (sem ela, na de
-`[zotero] biblioteca`). A biblioteca vale como `groups/<id>` ou pelo endereço da biblioteca
-de grupo no site. Dentro da coleção, há uma subcoleção por base, nomeada pela sigla, e,
-dentro dela, uma coleção por execução, cujo nome começa pelo identificador da execução; as
-duplicatas movidas pelo script ficam na subcoleção `duplicatas`. As duas chaves não têm
-padrão e entram no `config.toml` depois de o pesquisador criar a coleção. O subcomando que
-precisa da coleção e não tem `search_collection` sai com CONFIGURACAO; a coleção ausente na
-raiz, ou duas com o mesmo nome, saem com DADOS. `busca registrar` importa a exportação para a
-coleção da execução e grava o cache da exportação original em `[dados] execucoes`. Os
-subcomandos de análise e de conferência não consultam o Zotero: leem esse cache. Cache
-ausente no disco sai com DADOS e se recompõe com `busca obter`, que reúne a coleção viva e os
-itens movidos para `duplicatas`.
+Os registros recuperados nas bases ficam na coleção das buscas, de chave `[zotero]
+search_collection`, na raiz da biblioteca de `[zotero] search_library`. As quatro chaves de
+`[zotero]` — `seeds_library` e `seeds_collection`, `search_library` e `search_collection` —
+são obrigatórias: cada biblioteca vale só na forma `groups/<id>` ou `users/<id>` (o endereço
+da biblioteca no site não vale), e cada coleção, só pela chave do Zotero, de oito caracteres
+maiúsculos. Não há padrão entre os dois pares: as sementes e as buscas podem estar em
+bibliotecas diferentes, e cada uma se declara. Dentro da coleção das buscas, há uma
+subcoleção por base, nomeada pela sigla, e, dentro dela, uma coleção por execução, cujo nome
+começa pelo identificador da execução; as duplicatas movidas pelo script ficam na subcoleção
+`duplicatas`. As duas chaves de busca entram no `config.toml` depois de o pesquisador criar a
+coleção. Chave fora da forma reprova a carga com CONFIGURACAO; par biblioteca+chave
+inexistente, ou chave de subcoleção no lugar da coleção das buscas, sai com DADOS antes de
+qualquer leitura ou escrita. `busca registrar` importa a exportação para a coleção da execução
+e grava o cache da exportação original em `[dados] execucoes`. Os subcomandos de análise e de
+conferência não consultam o Zotero: leem esse cache. Cache ausente no disco sai com DADOS e se
+recompõe com `busca obter`, que reúne a coleção viva e os itens movidos para `duplicatas`.
 
 ### Primeira leitura do estado
 
@@ -152,7 +166,7 @@ citam esses arquivos pela chave, não pelo caminho.
 | `docs/plano.md` (`[documentos] plano`) | plano: contexto, objetivos, base metodológica, escopo, cronograma, recursos, custos, qualidade, riscos e uso de IA | pesquisador |
 | `docs/informacoes_gerais.md` (`[documentos] informacoes_gerais`) | protocolo, informações gerais: tópicos preliminares, delimitação do assunto e objeto | pesquisador |
 | `docs/protocolo_analise.md` (`[documentos] protocolo_analise`) | protocolo de análise: parâmetros de análise dos artefatos (cobertura conceitual, granularidade, formalização, avaliação, limitações), síntese dos resultados, busca retrospectiva e rastreabilidade; fonte da análise de conteúdo (M4/E1) | pesquisador; a skill `analisar-conteudo-dos-estudos` aplica |
-| `docs/protocolo_busca.md` (`protocolo`) | protocolo de busca: questão, facetas, controle terminológico, strings, expressões, critérios, fontes, conjunto-semente, procedimentos, instrumentos e ferramentas; fonte única dos parâmetros que declara | pesquisador; a tabela "Strings de busca por faceta", `strings gerar --gravar`, a partir do quadro terminológico |
+| `docs/protocolo_busca.md` (`protocolo`) | protocolo de busca: questão, facetas, controle terminológico, strings, expressões, critérios, fontes, conjunto-semente, procedimentos, instrumentos e ferramentas; fonte única dos parâmetros que declara | pesquisador; a tabela "Strings de busca por faceta", `termos validar --gravar`, a partir do quadro terminológico |
 | `docs/conjunto_semente.toml` (`[documentos] sementes`) | conjunto-semente, uma tabela `[[sementes]]` por estudo, com o controle e o juízo do pesquisador; os dados de cada semente ficam no Zotero, ligados pelo DOI | pesquisador; nenhum subcomando grava |
 | `docs/procedimentos/<sigla>.toml` (`[documentos] procedimento_fonte`) | fonte do procedimento de busca de cada base, num só arquivo: sintaxe e roteiro de sondagens, critérios, declaração de cobertura com `plural`, `teto` e as classes de derivação, as capacidades do adaptador em `[adaptador]`, composição, execução, regras de montagem, sementes, ressalvas e, em `[prosa]`, o texto em markdown de nome fixo (`como_executar`, obrigatório, e os opcionais); esquema em `documentos gramatica` | pesquisador e agente, a pedido; base nova começa por `procedimentos iniciar` |
 | `docs/procedimentos_busca_<sigla>.md` (`[documentos] procedimento`) | procedimento de busca de cada base, inteiro: sintaxe e roteiro de sondagens, critérios, strings, expressões, execução, conjunto-semente e ressalvas; saída de geração, não se edita à mão | `procedimentos gerar --gravar`, a partir da fonte, do protocolo, do arquivo de sementes e do de exceções |
@@ -187,9 +201,9 @@ fora do seu lugar:
 | `analise/sensibilidade_<base>.toml` (`[analise] sensibilidade`) — *sob demanda* | juízo | amostra da sonda a classificar: uma tabela `[[amostra]]` por registro, com `chave`, `elegivel` e `nota` (do pesquisador) e título, ano e DOI (calculados), em ordem de leitura; `[[fora_da_amostra]]` guarda a classificação de chave que deixou a amostra sem deixar a perda; a regravação preserva a classificação das chaves que continuam na perda e relata a das que saíram | `conferencia sensibilidade`; classificação pelo pesquisador, nos campos `elegivel` e `nota` |
 | `tmp/` (`[dados] temporarios`) — *sob demanda* | saída e cache | o que se obtém do Zotero, as saídas regeneráveis e as exportações usadas nas sondagens; regenerável, fora do controle de versão | subcomandos que obtêm do Zotero ou gravam saídas |
 | `tmp/execucoes/<sigla>/<identificador>.ris` (`[dados] execucoes`) — *sob demanda* | cache | exportação original de cada execução, gravada no registro e recomposta por `busca obter` | `busca registrar`; `busca obter` |
-| `tmp/zotero_sementes.json` (`[dados] zotero`) — *sob demanda* | cache | cópia da coleção de sementes do Zotero: resposta bruta, lida pela via de `[zotero] acesso`, com biblioteca, coleção, versão da biblioteca, via e data e hora da leitura; os comandos de análise a leem em vez de consultar o Zotero | `sementes copiar`; `sementes completar --gravar` |
-| `tmp/metadados/openalex/` e `tmp/metadados/crossref/` (`[dados] metadados`) — *sob demanda* | cache | respostas brutas da OpenAlex e do Crossref por semente, `<DOI normalizado>.json` (ou o marcador `.404`), nomeadas pelo DOI e não pelo `id` | `sementes metadados` |
-| `tmp/restauracao/` (`[dados] restauracao`) — *sob demanda* | cache | pontos de restauração da coleção de sementes, gravados antes da primeira escrita de `sementes completar --gravar` | `sementes completar --gravar` |
+| `tmp/zotero_sementes.json` (`[dados] zotero`) — *sob demanda* | cache | cópia da coleção de sementes do Zotero: resposta bruta, lida pela via de `[zotero] acesso`, com biblioteca, coleção, versão da biblioteca, via e data e hora da leitura; os comandos de análise a leem em vez de consultar o Zotero | `sementes copiar`; `sementes completar --gravar`; `sementes sincronizar --gravar` |
+| `tmp/metadados/openalex/` e `tmp/metadados/crossref/` (`[dados] metadados`) — *sob demanda* | cache | respostas brutas da OpenAlex e do Crossref por semente, `<DOI normalizado>.json` (ou o marcador `.404`), nomeadas pelo DOI e não pelo `id` | `sementes metadados`; `sementes sincronizar` (o registro do DOI da semente sem item) |
+| `tmp/restauracao/` (`[dados] restauracao`) — *sob demanda* | cache | pontos de restauração da coleção de sementes, gravados antes da primeira escrita de `sementes completar --gravar` e de `sementes sincronizar --gravar` | `sementes completar --gravar`; `sementes sincronizar --gravar` |
 | `tmp/sondagens/<sigla>/` (`[dados] temporarios`) — *sob demanda* | cache | exportações usadas nas sondagens de exportação, identificadas pelo SHA-256 no resultado registrado; num clone, ausentes | pesquisador, ao exportar; `sondagens registrar --exportacao` lê |
 | `tmp/registros.csv`, `tmp/contagens_busca.csv`, `tmp/ordem_triagem.csv` (`[saidas]`) — *sob demanda* | saída | registros com pertinência e marcas, contagens por base e expressão, ordem da 1ª filtragem | `busca derivar` |
 | `tmp/fidelidade_<base>_<expressao>.csv` (`[saidas] fidelidade`) — *sob demanda* | saída | divergências entre derivação e execução direta | `conferencia fidelidade` |
@@ -281,7 +295,8 @@ três registros os transcreve.
   não a string executável. Depois dela, o engine deriva o singular e as variantes de padrão
   e o adaptador da base escolhe as classes de `[cobertura] derivacoes` e aplica as
   capacidades de `[adaptador]`; a STR por base é o que vai ao procedimento. Altera-se o
-  quadro, e a ordem é quadro → `strings gerar` (ensaio) → `strings gerar --gravar` → fonte do
+  quadro, e a ordem é quadro → `termos validar --gravar` (STR gravada; o detalhe termo a
+  termo é de `strings gerar`) → fonte do
   procedimento → `procedimentos gerar` (ensaio, revisado) → `procedimentos gerar --gravar` →
   `documentos conferir`. STR editada à mão, ou defasada do quadro, reprova em
   `documentos conferir`; variante de classe não declarada também.
@@ -301,7 +316,8 @@ três registros os transcreve.
   Bloco editado à mão, ou defasado do guia, reprova em `catalogo gerar`; marcador de início
   ou de fim ausente, repetido ou fora de ordem termina com DADOS.
 - A **cópia da coleção de sementes** (`[dados] zotero`) é saída de leitura do Zotero: o dado
-  se corrige no Zotero, e a ordem é Zotero (sincronizado) → `sementes copiar`, que relata o
+  se corrige no Zotero, e a ordem é Zotero (cliente sincronizado com o servidor, na via
+  `web`) → `sementes copiar`, que relata o
   acrescentado, o retirado e o alterado antes de gravar. Cópia editada à mão some na leitura
   seguinte.
 

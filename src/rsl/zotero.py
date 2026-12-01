@@ -41,10 +41,11 @@ import tempfile
 import urllib.error
 import urllib.parse
 import urllib.request
+import uuid
 
 from . import doi as _doi
 from .config import RAIZ, linha_ignorada, relativo
-from .erros import ConfiguracaoInvalida, DadosInvalidos, FonteExterna, Uso
+from .erros import ConfiguracaoInvalida, DadosInvalidos, ErroRSL, FonteExterna, Uso
 from .markdown import normaliza
 from .saida import Saida
 
@@ -188,9 +189,11 @@ class Cliente:
                     f"README) ou escrever com `[zotero] acesso = \"web\"` na configuração")
         return FonteExterna(f"{condicao} em {rotulo}{extra}{dica}")
 
-    def pedido(self, metodo, caminho, corpo=None, cabecalhos=None):
+    def pedido(self, metodo, caminho, corpo=None, cabecalhos=None, aceitar=()):
         """(status, cabeçalhos em minúsculas, corpo em texto). Falha é FonteExterna, cuja
-        mensagem nomeia o método e o caminho, nunca a chave."""
+        mensagem nomeia o método e o caminho, nunca a chave. Código de `aceitar` volta como
+        resposta, e não como falha, para quem precisa distinguir a ausência (404) de outra
+        recusa."""
         url = f"{self.base}/{caminho.lstrip('/')}"
         dados = json.dumps(corpo, ensure_ascii=False).encode("utf-8") if corpo is not None \
             else None
@@ -207,6 +210,8 @@ class Cliente:
                 texto = r.read().decode("utf-8", "replace")
         except urllib.error.HTTPError as e:
             h = {k.lower(): v for k, v in (e.headers or {}).items()}
+            if e.code in aceitar:
+                return e.code, h, ""
             espera = h.get("retry-after")
             if e.code == 412:
                 raise Conflito(f"conflito de versão (HTTP 412) em {rotulo}") from None
@@ -357,12 +362,38 @@ def garante(cliente, biblioteca, mae, nome, identificador=None):
     return criada
 
 
+def confere_colecao(cliente, biblioteca, chave, raiz=False):
+    """Confere que a coleção de `chave` existe em `biblioteca`, pela via do cliente. Ausente é
+    DADOS, nomeando biblioteca e chave; com `raiz`, coleção dentro de outra também é DADOS. Só
+    leitura: nada se cria."""
+    caminho = f"{biblioteca}/collections/{chave}"
+    status, h, texto = cliente.pedido("GET", caminho, aceitar=(404,))
+    rotulo = cliente.rotulo("GET", caminho)
+    if status == 404:
+        raise DadosInvalidos(f"coleção {chave} ausente em {biblioteca} (via {cliente.via}): a "
+                             f"chave de `[zotero]` não aponta uma coleção dessa biblioteca; "
+                             f"nada foi criado")
+    if status != 200:
+        raise FonteExterna(f"resposta HTTP {status} em {rotulo}")
+    _sem_espera(h, rotulo)
+    try:
+        doc = json.loads(texto)
+        mae = (doc.get("data") or {}).get("parentCollection")
+    except (json.JSONDecodeError, AttributeError):
+        raise FonteExterna(f"resposta fora do formato esperado em {rotulo}") from None
+    if raiz and mae:
+        raise DadosInvalidos(f"coleção {chave} de {biblioteca} está dentro de {mae}: a coleção "
+                             f"das buscas fica na raiz da biblioteca; nada foi criado")
+    return doc
+
+
 def colecao_das_buscas(ctx, cliente):
-    """(biblioteca, chave) da coleção das buscas, localizada pelo nome de
-    `[zotero] search_collection` na raiz da biblioteca das buscas (`[zotero] library`). Só
-    leitura: ausente é DADOS, homônimas também; nada se cria."""
-    biblioteca, nome = ctx.config.buscas()
-    return biblioteca, subcolecao(cliente, biblioteca, None, nome)
+    """(biblioteca, chave) da coleção das buscas, pelo par `[zotero] search_library` e
+    `[zotero] search_collection`, conferido na raiz da biblioteca. Só leitura: ausente é
+    DADOS, e nada se cria."""
+    biblioteca, chave = ctx.config.buscas()
+    confere_colecao(cliente, biblioteca, chave, raiz=True)
+    return biblioteca, chave
 
 
 # ------------------------------------------------------------------------ campos
@@ -546,7 +577,7 @@ def obtem_exportacao(cliente, biblioteca, colecao, destino):
 
 
 def _configurado(ctx):
-    return ctx.config.biblioteca(), ctx.config.valor("zotero.colecao")
+    return ctx.config.biblioteca(), ctx.config.valor("zotero.seeds_collection")
 
 
 def _acesso(cliente):
@@ -563,6 +594,10 @@ def via_da_copia(doc):
 def copia(ctx, cliente):
     """Lê a coleção, relata a diferença para a cópia anterior e grava a nova cópia."""
     biblioteca, colecao = _configurado(ctx)
+    # A conferência precede a leitura: na via local, chave morta responde 200 sem itens, e a
+    # cópia seria gravada vazia. `completa` não a repete: ele planeja sobre a cópia e não abre
+    # a coleção, então não precisa de pedido ao Zotero.
+    confere_colecao(cliente, biblioteca, colecao)
     destino = ctx.config.caminho("dados.zotero")
     anterior = le_copia(destino) if destino.exists() else None
     nova = le_colecao(cliente, biblioteca, colecao)
@@ -637,6 +672,9 @@ def corpo_da_acao(acao, colecao):
             {"tag": t, "type": ETIQUETA_AUTOMATICA} for t in acao["etiquetas"]]
     if acao["retirar"]:
         corpo["collections"] = [c for c in dado.get("collections") or [] if c != colecao]
+    if acao.get("acrescentar"):
+        atuais = list(dado.get("collections") or [])
+        corpo["collections"] = atuais + ([] if colecao in atuais else [colecao])
     return corpo
 
 
@@ -661,47 +699,54 @@ def imprime_plano(acoes, fora, retirar):
             print(f"  {_rotulo(c['doi'], c)} — {c['titulo'][:70]}")
 
 
-def aplica(cliente, biblioteca, colecao, acoes):
+def aplica(cliente, biblioteca, colecao, acoes, feitas=None,
+           depois="da cópia", refazer=f"Rodar  {CMD_COPIAR}  e refazer o plano"):
     """Grava as ações item a item, com o controle de versão do item. Para no primeiro
-    conflito, limite ou pedido de espera, sem nova tentativa. Devolve as ações gravadas."""
-    feitas = []
+    conflito, limite ou pedido de espera, sem nova tentativa. Devolve as ações gravadas;
+    `feitas`, quando dada, é a lista das já gravadas na mesma execução, que a interrupção
+    nomeia e que recebe as novas."""
+    feitas = [] if feitas is None else feitas
     for x in acoes:
         c = x["campos"]
+        rotulo = _rotulo(c["doi"], c)
         caminho = f"{biblioteca}/items/{c['chave_item']}"
         try:
             status, h, _ = cliente.pedido(
                 "PATCH", caminho, corpo_da_acao(x, colecao),
                 {"If-Unmodified-Since-Version": str(c["versao_item"])})
         except Conflito:
-            _interrompe(feitas, f"conflito de versão no item {c['doi']}: o item mudou no "
-                                f"Zotero depois da cópia. Rodar  {CMD_COPIAR}  e refazer o "
-                                f"plano")
+            _interrompe(feitas, f"conflito de versão no item {rotulo}: o item mudou no "
+                                f"Zotero depois {depois}. {refazer}")
         except FonteExterna as e:
-            _interrompe(feitas, f"no item {c['doi']}: {e}")
+            _interrompe(feitas, f"no item {rotulo}: {e}")
         if status != 204:
-            _interrompe(feitas, f"resposta HTTP {status} no item {c['doi']}")
+            _interrompe(feitas, f"resposta HTTP {status} no item {rotulo}")
         feitas.append(x)
-        print(f"  gravado: {c['doi']}")
+        print(f"  gravado: {rotulo}")
         if h.get("backoff") or h.get("retry-after"):
-            _interrompe(feitas, f"pedido de espera do Zotero depois do item {c['doi']}")
+            _interrompe(feitas, f"pedido de espera do Zotero depois do item {rotulo}")
     return feitas
 
 
 def _interrompe(feitas, motivo):
     raise FonteExterna(f"gravação interrompida, sem nova tentativa — {motivo}. "
                        f"{len(feitas)} item(ns) gravado(s) antes da interrupção"
-                       + (": " + ", ".join(x["campos"]["doi"] for x in feitas) if feitas
-                          else ""))
+                       + (": " + ", ".join(_rotulo(x["campos"]["doi"], x["campos"])
+                                           for x in feitas) if feitas else ""))
 
 
-def ponto_de_restauracao(ctx, destino):
+def ponto_de_restauracao(ctx, destino, lida=None):
     """Guarda a cópia corrente em `[dados] restauracao`, dentro da pasta de temporários,
-    antes da primeira gravação."""
+    antes da primeira gravação. Sem cópia gravada, guarda `lida`, a coleção lida antes da
+    gravação."""
     agora = datetime.datetime.now().strftime("%Y%m%dT%H%M%S")
     pasta = ctx.config.caminho("dados.restauracao")
     pasta.mkdir(parents=True, exist_ok=True)
     alvo = pasta / f"{pathlib.Path(destino).stem}_antes_{agora}.json"
-    shutil.copyfile(destino, alvo)
+    if pathlib.Path(destino).exists() or lida is None:
+        shutil.copyfile(destino, alvo)
+    else:
+        grava_json(alvo, lida)
     return alvo
 
 
@@ -773,4 +818,304 @@ def completa(ctx, cliente, retirar=(), gravar=False):
 def cmd_completar(ctx, a):
     confere_retirar(ctx, a.retirar or ())
     completa(ctx, cliente(ctx), retirar=a.retirar or (), gravar=a.gravar)
+    return Saida.OK
+
+
+# ----------------------------------------------------------------- sincronização
+# O arquivo de sementes comanda a pertença à coleção de sementes; o Zotero guarda os dados.
+# `sementes sincronizar` compara os dois, acrescenta à coleção o item da biblioteca com o DOI
+# da semente, cria o item pelo registro do DOI quando a biblioteca não o tem, retira da coleção
+# (nunca da biblioteca) o item de topo fora do arquivo e, com `--gravar`, encadeia `copiar`,
+# `metadados` (OpenAlex e Crossref) e `completar --gravar`.
+CMD_SINCRONIZAR = "python3 -m rsl sementes sincronizar"
+ETAPAS = ("sementes copiar", "sementes metadados", "sementes metadados --fonte crossref",
+          "sementes completar --gravar")
+
+
+def procura_doi(cliente, biblioteca, doi):
+    """Os itens de topo da biblioteca com o DOI, pela via do cliente: um pedido por página,
+    com `q` e `qmode=everything`. Como `q` busca por trecho, só conta o item cujo DOI
+    normalizado (campo DOI ou linha `DOI:` do extra) é o procurado."""
+    alvo = _doi.normaliza(doi)
+    achados, inicio, total = [], 0, None
+    while total is None or inicio < total:
+        caminho = (f"{biblioteca}/items/top?"
+                   + urllib.parse.urlencode({"q": alvo, "qmode": "everything",
+                                             "format": "json", "limit": POR_PAGINA,
+                                             "start": inicio}))
+        status, h, texto = cliente.pedido("GET", caminho)
+        rotulo = cliente.rotulo("GET", caminho)
+        if status != 200:
+            raise FonteExterna(f"resposta HTTP {status} em {rotulo}")
+        _sem_espera(h, rotulo)
+        try:
+            pagina = json.loads(texto)
+            total = int(h.get("total-results", len(pagina)))
+        except (json.JSONDecodeError, ValueError):
+            raise FonteExterna(f"resposta fora do formato esperado em {rotulo}") from None
+        if not isinstance(pagina, list):
+            raise FonteExterna(f"resposta fora do formato esperado em {rotulo}")
+        achados += [i for i in pagina if doi_do_item(i.get("data") or {}) == alvo]
+        if not pagina:
+            break
+        inicio += len(pagina)
+    return achados
+
+
+def plano_sincronizacao(ctx, cliente, sementes, doc, abrir=None, pausa=None):
+    """O plano da sincronização: {"acrescentar", "criar", "retirar", "pendencia"}, cada um
+    uma lista, a partir das sementes lidas, da coleção lida (`doc`) e, para cada semente sem
+    item na coleção, da busca do DOI na biblioteca e, sem achado, do registro do DOI
+    (`metadados.registro_do_doi`, com `abrir` e `pausa`, em segundos, entre as consultas).
+    Mais de um item com o DOI é
+    pendência, sem escolha; o item de topo fora do arquivo, com ou sem DOI, é retirado."""
+    from . import metadados as M                                    # noqa: PLC0415
+    biblioteca, colecao = doc["biblioteca"], doc["colecao"]
+    pausa = M.Pausa(M.PAUSA if pausa is None else pausa)
+    p = {"acrescentar": [], "criar": [], "retirar": [], "pendencia": []}
+    indice = por_doi(doc)
+    dois = set()
+    for e in sementes:
+        alvo = _doi.normaliza(e["doi"])
+        dois.add(alvo)
+        na_colecao = indice.get(alvo) or []
+        if len(na_colecao) == 1:
+            continue
+        if na_colecao:
+            p["pendencia"].append({"semente": e, "motivo": (
+                f"{len(na_colecao)} itens da coleção têm esse DOI: "
+                f"{', '.join(c['chave_item'] for c in na_colecao)}; nenhum foi escolhido")})
+            continue
+        achados = procura_doi(cliente, biblioteca, e["doi"])
+        if len(achados) == 1:
+            p["acrescentar"].append({"semente": e, "item": achados[0],
+                                     "campos": campos(achados[0])})
+            continue
+        if achados:
+            p["pendencia"].append({"semente": e, "motivo": (
+                f"{len(achados)} itens da biblioteca têm esse DOI: "
+                f"{', '.join(i.get('key', '?') for i in achados)}; nenhum foi escolhido")})
+            continue
+        try:
+            r = M.registro_do_doi(ctx, e["doi"], abrir, pausa)
+        except FonteExterna as erro:
+            raise FonteExterna(f"semente {e['id']} ({e['doi']}): {erro}; nenhuma nova "
+                               f"tentativa nem consulta a outra fonte para essa semente, e "
+                               f"nada foi gravado no Zotero") from None
+        if r["fonte"] is None:
+            p["pendencia"].append({"semente": e, "motivo": (
+                f"o DOI não está na biblioteca, e o item não se cria: "
+                f"{'; '.join(r['tentadas'])} — falta {', '.join(r['faltam'])}")})
+            continue
+        dado, notas = M.item_do_registro(r["registro"], e["doi"], colecao)
+        p["criar"].append({"semente": e, "dado": dado, "fonte": M.FONTES[r["fonte"]]["nome"],
+                           "notas": r["tentadas"] + notas})
+    for item in doc.get("itens") or []:
+        c = campos(item)
+        if c["doi"] not in dois:
+            p["retirar"].append({"item": item, "campos": c})
+    return p
+
+
+def a_gravar(p):
+    return len(p["acrescentar"]) + len(p["criar"]) + len(p["retirar"])
+
+
+def _autoria_do_dado(dado):
+    nomes = [c.get("lastName") or c.get("name") or "" for c in dado.get("creators") or []]
+    return "; ".join(nomes[:3]) + ("; …" if len(nomes) > 3 else "")
+
+
+def imprime_sincronizacao(p, colecao):
+    """O plano por semente e por item."""
+    if not a_gravar(p) and not p["pendencia"]:
+        print("Coleção alinhada ao arquivo de sementes: não há alinhamento a fazer.")
+        return
+    print(f"Plano: {len(p['acrescentar'])} a acrescentar da biblioteca, {len(p['criar'])} a "
+          f"criar, {len(p['retirar'])} a retirar da coleção, {len(p['pendencia'])} "
+          f"pendência(s).")
+    for x in p["acrescentar"]:
+        e, c = x["semente"], x["campos"]
+        outras = [k for k in c["colecoes"] if k != colecao]
+        print(f"  {e['id']} {e['doi']}: acrescentar à coleção o item {c['chave_item']} da "
+              f"biblioteca — {c['titulo'][:70]}"
+              + (f" (o item continua também em {', '.join(outras)})" if outras else ""))
+    for x in p["criar"]:
+        e, d = x["semente"], x["dado"]
+        print(f"  {e['id']} {e['doi']}: criar item ({d['itemType']}) pelo registro "
+              f"{'do' if x['fonte'] == 'Crossref' else 'da'} {x['fonte']} — "
+              f"{_autoria_do_dado(d)} ({d['date']}). {d['title'][:70]}")
+        for n in x["notas"]:
+            print(f"      {n}")
+    for x in p["retirar"]:
+        c = x["campos"]
+        print(f"  item {c['chave_item']} ({c['doi'] or 'sem DOI'}): retirar da coleção (o "
+              f"item continua na biblioteca) — {c['titulo'][:70] or '(sem título)'}")
+    for x in p["pendencia"]:
+        e = x["semente"]
+        print(f"  {e['id']} {e['doi']}: pendência — {x['motivo']}")
+
+
+def cria_item(cliente, biblioteca, dado, rotulo, feitas):
+    """Cria um item por pedido (`POST`, com `Zotero-Write-Token`). Resposta com `failed`,
+    sem `successful` ou com pedido de espera interrompe, nomeando os já gravados."""
+    caminho = f"{biblioteca}/items"
+    try:
+        status, h, texto = cliente.pedido("POST", caminho, [dado],
+                                          {"Zotero-Write-Token": uuid.uuid4().hex})
+    except FonteExterna as e:
+        _interrompe(feitas, f"na criação do item de {rotulo}: {e}")
+    try:
+        resposta = json.loads(texto)
+        falha = (resposta.get("failed") or {}).get("0")
+        sucesso = (resposta.get("successful") or {}).get("0")
+        chave = (sucesso or {}).get("key") or (resposta.get("success") or {}).get("0")
+    except (json.JSONDecodeError, AttributeError):
+        _interrompe(feitas, f"resposta fora do formato esperado na criação do item de "
+                            f"{rotulo}")
+    if falha or not chave:
+        motivo = (falha or {}).get("message", "") if isinstance(falha, dict) else falha
+        _interrompe(feitas, f"item de {rotulo} não criado"
+                            + (f": {motivo}" if motivo else " (resposta sem `successful`)"))
+    feitas.append({"campos": {"doi": _doi.normaliza(dado.get("DOI")), "chave_item": chave}})
+    print(f"  criado: {rotulo} → item {chave}")
+    if h.get("backoff") or h.get("retry-after"):
+        _interrompe(feitas, f"pedido de espera do Zotero depois da criação do item de {rotulo}")
+    return chave
+
+
+def grava_sincronizacao(cliente, biblioteca, colecao, p):
+    """Grava o plano item a item, na ordem acrescentar → criar → retirar: interrompida, a
+    coleção nunca fica com menos sementes do arquivo do que tinha. Devolve os gravados."""
+    feitas = []
+    refazer = f"Refazer o plano com  {CMD_SINCRONIZAR}"
+    aplica(cliente, biblioteca, colecao,
+           [{"item": x["item"], "campos": x["campos"], "resumo": None, "etiquetas": [],
+             "retirar": False, "acrescentar": True} for x in p["acrescentar"]],
+           feitas, "da busca na biblioteca", refazer)
+    for x in p["criar"]:
+        cria_item(cliente, biblioteca, x["dado"], f"{x['semente']['id']} "
+                                                  f"({x['semente']['doi']})", feitas)
+    aplica(cliente, biblioteca, colecao,
+           [{"item": x["item"], "campos": x["campos"], "resumo": None, "etiquetas": [],
+             "retirar": True} for x in p["retirar"]],
+           feitas, "da leitura da coleção", refazer)
+    return feitas
+
+
+def sincroniza(ctx, cliente, sementes, gravar=False, abrir=None, pausa=None):
+    """Lê a coleção, imprime o plano e, com `gravar` e algo a alinhar, guarda o ponto de
+    restauração e grava. Sem `gravar`, nada vai ao Zotero nem à cópia (só o cache de
+    metadados recebe as respostas consultadas). Devolve o plano."""
+    biblioteca, colecao = _configurado(ctx)
+    confere_colecao(cliente, biblioteca, colecao)
+    doc = le_colecao(cliente, biblioteca, colecao)
+    print(f"Coleção {colecao} de {biblioteca}: {len(doc['itens'])} itens, versão "
+          f"{doc['versao']} da biblioteca, lida em {doc['lida_em']} ({_acesso(cliente)}); "
+          f"arquivo de sementes {ctx.caminho_sementes}: {len(sementes)} sementes.")
+    p = plano_sincronizacao(ctx, cliente, sementes, doc, abrir, pausa)
+    imprime_sincronizacao(p, colecao)
+    if not gravar:
+        return p
+    if not a_gravar(p):
+        print("Nada a alinhar: nenhum ponto de restauração.")
+        return p
+    destino = ctx.config.caminho("dados.zotero")
+    alvo = ponto_de_restauracao(ctx, destino, doc)
+    print(f"Ponto de restauração: {relativo(alvo)}  ({_acesso(cliente)})")
+    grava_sincronizacao(cliente, biblioteca, colecao, p)
+    return p
+
+
+def _etapa(nome, funcao):
+    """Executa uma etapa encadeada; a falha sobe com o código dela, prefixada pelo nome."""
+    print(f"\n== {nome}")
+    try:
+        return funcao()
+    except ErroRSL as e:
+        e.args = (f"etapa `{nome}` de `sementes sincronizar`: {e}",)
+        raise
+
+
+def encadeia(ctx, cliente, p, abrir=None, pausa=None):
+    """As etapas depois do alinhamento, em ordem, com o mesmo arquivo de sementes e um
+    contexto novo depois da cópia (o anterior guarda em memória a cópia velha). A semente
+    pendente para o comando com DADOS depois da cópia, antes de `metadados`."""
+    from . import metadados as M                                    # noqa: PLC0415
+    texto, caminho = ctx.texto_sementes, ctx.caminho_sementes
+
+    def novo():
+        return ctx.com_sementes(texto, caminho).com_zotero(None)
+
+    _etapa(ETAPAS[0], lambda: copia(novo(), cliente))
+    cx = novo()
+    if p["pendencia"]:
+        raise DadosInvalidos(
+            "semente(s) ainda sem item na coleção depois do alinhamento — "
+            + "; ".join(f"{x['semente']['id']} ({x['semente']['doi']}): {x['motivo']}"
+                        for x in p["pendencia"])
+            + f". A cópia foi regravada; `sementes metadados` e `sementes completar` não "
+              f"rodaram. Resolver no Zotero ou no arquivo de sementes e rodar  "
+              f"{CMD_SINCRONIZAR} --gravar")
+    espera = M.PAUSA if pausa is None else pausa
+    _etapa(ETAPAS[1], lambda: M.executa(cx, M.OPENALEX, abrir=abrir, pausa=espera))
+    _etapa(ETAPAS[2], lambda: M.executa(cx, M.CROSSREF, abrir=abrir, pausa=espera))
+    _etapa(ETAPAS[3], lambda: completa(cx, cliente, gravar=True))
+
+
+def arquivo_de_sementes(ctx, caminho):
+    """(contexto, aviso): com `--sementes CAMINHO`, o contexto com o texto desse arquivo, e o
+    aviso quando ele não é o de `[documentos] sementes`. Caminho fora da raiz do projeto,
+    inexistente ou ilegível é DADOS, antes de qualquer pedido."""
+    if not caminho:
+        return ctx, None
+    raiz = RAIZ.resolve()
+    alvo = (RAIZ / caminho).resolve()
+    if not alvo.is_relative_to(raiz):
+        raise DadosInvalidos(f"--sementes {caminho}: fora da raiz do projeto ({raiz}); o "
+                             f"arquivo de sementes fica dentro dela. Nada foi pedido ao Zotero")
+    if not alvo.is_file():
+        raise DadosInvalidos(f"--sementes {caminho}: arquivo inexistente. Nada foi pedido ao "
+                             f"Zotero")
+    try:
+        texto = alvo.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as e:
+        raise DadosInvalidos(f"--sementes {caminho}: arquivo ilegível ({e}). Nada foi pedido "
+                             f"ao Zotero") from None
+    rotulo = relativo(alvo)
+    configurado = ctx.config.caminho("documentos.sementes").resolve()
+    aviso = None if alvo == configurado else (
+        f"AVISO: o arquivo de sementes desta execução é {rotulo}, e não o de [documentos] "
+        f"sementes ({ctx.config.valor('documentos.sementes')}). A coleção passa a refletir "
+        f"{rotulo}; os demais comandos leem o arquivo configurado e podem reprovar com DADOS.")
+    return ctx.com_sementes(texto, rotulo), aviso
+
+
+def sincronizar(ctx, gravar=False, caminho=None, cliente_=None, abrir=None, pausa=None):
+    """`sementes sincronizar`: o arquivo (DADOS) e a leitura das sementes
+    (PROTOCOLO_ILEGIVEL) antes de qualquer pedido; depois, o plano e, com `gravar`, a
+    gravação e as etapas encadeadas. `cliente_` e `abrir` substituem o cliente e o `urlopen`
+    das fontes externas (autoteste)."""
+    from .leitura import sementes_do_arquivo                        # noqa: PLC0415
+    ctx, aviso = arquivo_de_sementes(ctx, caminho)
+    if aviso:
+        print(aviso)
+    sementes = sementes_do_arquivo(ctx)
+    cli = cliente_ or cliente(ctx)
+    p = sincroniza(ctx, cli, sementes, gravar, abrir, pausa)
+    if not gravar:
+        print("Sem --gravar: nada foi gravado no Zotero nem na cópia, e as etapas encadeadas "
+              f"({', '.join(ETAPAS)}) não rodaram.")
+    else:
+        encadeia(ctx, cli, p, abrir, pausa)
+        print("\nSincronização concluída: a coleção reflete o arquivo de sementes, e os itens "
+              "criados ou acrescentados continuam com a conferência (`verificacao`) a cargo do "
+              "pesquisador.")
+    if aviso:
+        print(aviso)
+    return p
+
+
+def cmd_sincronizar(ctx, a):
+    sincronizar(ctx, gravar=a.gravar, caminho=a.sementes)
     return Saida.OK

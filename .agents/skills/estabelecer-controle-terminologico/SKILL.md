@@ -20,7 +20,8 @@ de cada termo nativo nos demais idiomas. A **etapa 2** é a dos vocabulários co
 | 1 | Consistência | as regras de `documentos conferir` sobre o quadro e o registro: repetição, linha esperada, domínios, sincronia, atribuição única | não |
 | 1 | Padronização | recomenda a forma base de todo termo flexionado e a caixa baixa de todo termo com inicial maiúscula (fora de sigla), propõe uma forma para as que só diferem por hífen e lista a forma igual entre idiomas em linhas diferentes | não; só proposta |
 | 1 | Completude de idiomas | célula vazia de idioma que não é o nativo, numa linha cuja célula nativa tem termo, é pendência; vale para as três linhas, inclusive "Termo livre" | não |
-| 1 | Sincronização (`termos validar --gravar`) | sem rede: grava o registro sincronizado com o quadro (o termo novo entra aguardando consulta; a tabela órfã sai), adota o termo recomendado com parecer ok e aplica ao quadro a substituição pelo termo adotado (em caixa baixa) e a mudança para a linha esperada, com as STRs regeneradas | só com `--gravar` |
+| 1 | STRs (relato) | depois dos blocos, a diferença por faceta entre a STR do protocolo e a gerada do quadro: termos a acrescentar, a retirar, subsumidos e duplicidades; é só relato, recomenda `strings gerar` para o detalhe e não muda o código de saída | não; só relato |
+| 1 | Sincronização (`termos validar --gravar`) | sem rede: grava o registro sincronizado com o quadro (o termo novo entra aguardando consulta; a tabela órfã sai), adota o termo recomendado com parecer ok, aplica ao quadro a substituição pelo termo adotado (em caixa baixa) e a mudança para a linha esperada, e regenera as STRs divergentes mesmo sem ação sobre o quadro | só com `--gravar` |
 | 2 | Busca (`termos buscar --gravar`) | consulta os termos aguardando consulta nos instrumentos `Automático`, sob a trava, e grava só o registro; não edita o protocolo nem imprime a listagem (para ela e para aplicar as ações: `termos validar` e `termos validar --gravar`) | só com `--gravar` |
 | 2 | Outros idiomas | para cada termo consultado na execução com recomendação, e para o termo livre nativo (sinônimos nas demais línguas), candidatos nos demais idiomas, com identificador, tipo de relação, grupo sugerido e a forma em caixa baixa | não; só impressos |
 | 2 | Sugestão (`termos buscar --sugerir`) | para cada célula pendente, candidatos no idioma dela a partir dos termos nativos da linha | não; só impressos |
@@ -58,7 +59,8 @@ de cada termo nativo nos demais idiomas. A **etapa 2** é a dos vocabulários co
 - `termos validar` (ou `--listar`): **sem rede e sem gravar**. É o que se roda para ler o
   estado e decidir.
 - `termos validar --gravar`: **sem rede**. Sincroniza o registro, adota e aplica as ações ao
-  quadro (com as STRs regeneradas), e lista ao fim. É o que corrige a dessincronia.
+  quadro e regenera as STRs divergentes, mesmo sem ação no quadro; e lista ao fim. É o que
+  corrige a dessincronia e o que grava a STR do quadro.
 - `termos buscar --gravar`: sem pendência na etapa 1, consulta o que falta e grava o
   registro; as ações sobre o quadro ficam para `termos validar --gravar`. A lista inteira de termos recomendados de cada termo está no registro; a
   listagem mostra só o primeiro.
@@ -77,11 +79,12 @@ padronização e os outros idiomas nunca o mudam, e o `--gravar` travado sai com
 
 ## 2. A ordem de trabalho
 
-1. **Listar** (`termos validar`) e ler o que reprova, as células pendentes de idioma e os
-   pareceres pendentes.
-2. **Sincronizar** (`termos validar --gravar`), se a listagem aponta dessincronia: sem rede.
-   Antes, incluir no quadro, com autorização, a tabela órfã sugerida que for adotada, para não
-   perder a consulta.
+1. **Listar** (`termos validar`) e ler o que reprova, as células pendentes de idioma, os
+   pareceres pendentes e, na seção das STRs, a diferença entre a STR do protocolo e a gerada
+   do quadro.
+2. **Sincronizar** (`termos validar --gravar`), se a listagem aponta dessincronia ou STR
+   divergente: sem rede. Antes, incluir no quadro, com autorização, a tabela órfã sugerida que
+   for adotada, para não perder a consulta.
 3. **Completar o quadro (etapa 1).** Para cada célula pendente, ler as sugestões da
    listagem e do `termos buscar --sugerir`; o agente propõe a versão (seção 2.1) e confere os
    candidatos com `termos buscar --versao`. O ReT decide: inclui a versão, ou põe
@@ -99,10 +102,10 @@ padronização e os outros idiomas nunca o mudam, e o `--gravar` travado sai com
    pendência na etapa 1, o primeiro consulta os termos novos, inclusive as versões
    recém-incluídas, e grava o registro; depois dos pareceres, o segundo aplica ao quadro a
    substituição pelo termo adotado (com a tabela transferida ao termo adotado) e a mudança
-   para a linha esperada, regenerando as STRs. O protocolo é relido antes de gravar: editado
-   durante a execução, não é gravado. **Cada aplicação é emenda de busca** (quadro → STR →
-   expressões → procedimentos → execução → aderência): conferir com `projeto impacto` e
-   registrar pela skill `registrar-decisao`.
+   para a linha esperada, e regenera as STRs divergentes, mesmo sem ação no quadro. O
+   protocolo é relido antes de gravar: editado durante a execução, não é gravado. **Cada
+   aplicação é emenda de busca** (quadro → STR → expressões → procedimentos → execução →
+   aderência): conferir com `projeto impacto` e registrar pela skill `registrar-decisao`.
 6. **Listar** de novo e conferir que nada reprova.
 
 ### 2.1 A versão nos demais idiomas
@@ -294,6 +297,7 @@ presumir que a validação foi executada.
 
 Termo que passe a descritor muda o que se pode **afirmar**, não necessariamente o que a
 busca recupera. Se a forma autorizada diferir da usada e for incorporada ao quadro, a
-alteração é **de busca**: regenerar as strings (`gerar-strings-de-busca`), reexecutar e
+alteração é **de busca**: regenerar as STRs (`termos validar --gravar`) e julgar a STR pelos
+onze critérios (`gerar-strings-de-busca`, subordinada a esta skill), depois reexecutar e
 refazer o teste de aderência. Registrar o alcance no histórico (`data/historico.md`) —
 `registrar-decisao`.

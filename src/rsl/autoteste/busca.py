@@ -1454,8 +1454,8 @@ class _FakeZotero:
 
     via, chave = "web", None
 
-    def __init__(self):
-        self.cols = {"BUSCAS": ("buscas", None)}
+    def __init__(self, chave="BUSCAS"):
+        self.cols = {chave: ("buscas", None)}
         self.itens, self.n = {}, 0
         self.pedidos = []
 
@@ -1465,13 +1465,21 @@ class _FakeZotero:
     def _recusa(self, metodo, condicao, rotulo, extra=""):
         return FonteExterna(f"{condicao} em {rotulo}{extra}")
 
-    def pedido(self, metodo, caminho, corpo=None, cabecalhos=None):
+    def pedido(self, metodo, caminho, corpo=None, cabecalhos=None, aceitar=()):
         p = urllib.parse.urlparse(caminho)
         q = urllib.parse.parse_qs(p.query)
         path = p.path.strip("/")
         if path.startswith("groups/"):
             path = "/".join(path.split("/")[2:])
         self.pedidos.append((metodo, path, corpo))
+        if metodo == "GET" and path.startswith("collections/") \
+                and "/" not in path[len("collections/"):]:
+            k = path.split("/")[1]
+            if k not in self.cols:
+                return 404, {}, "Not found"
+            n, m = self.cols[k]
+            return 200, {}, json.dumps({"key": k, "data": {"key": k, "name": n,
+                                                          "parentCollection": m}})
         if metodo == "GET" and path == "collections/top":
             fs = [{"key": k, "data": {"key": k, "name": n, "parentCollection": m}}
                   for k, (n, m) in self.cols.items() if m is None]
@@ -1531,34 +1539,34 @@ class _FakeZotero:
 class _FakeSemSegundoItem(_FakeZotero):
     """Aceita a criação do segundo item e não o guarda: importação parcial silenciosa."""
 
-    def pedido(self, metodo, caminho, corpo=None, cabecalhos=None):
+    def pedido(self, metodo, caminho, corpo=None, cabecalhos=None, aceitar=()):
         if metodo == "POST" and caminho.rstrip("/").endswith("/items"):
             self.criados = getattr(self, "criados", 0) + 1
             if self.criados == 2:
                 self.pedidos.append((metodo, caminho, corpo))
                 return 200, {}, json.dumps({"successful": {"0": {"key": "PERDIDO"}},
                                             "success": {"0": "PERDIDO"}, "failed": {}})
-        return super().pedido(metodo, caminho, corpo, cabecalhos)
+        return super().pedido(metodo, caminho, corpo, cabecalhos, aceitar)
 
 
 class _FakeRecusaPatch(_FakeZotero):
     """Recusa todo movimento de item com HTTP 412."""
 
-    def pedido(self, metodo, caminho, corpo=None, cabecalhos=None):
+    def pedido(self, metodo, caminho, corpo=None, cabecalhos=None, aceitar=()):
         if metodo == "PATCH":
             self.pedidos.append((metodo, caminho, corpo))
             return 412, {}, "Precondition Failed"
-        return super().pedido(metodo, caminho, corpo, cabecalhos)
+        return super().pedido(metodo, caminho, corpo, cabecalhos, aceitar)
 
 
 class _FakePatchSemEfeito(_FakeZotero):
     """Responde 204 ao movimento e não o aplica: a repetição continua na coleção."""
 
-    def pedido(self, metodo, caminho, corpo=None, cabecalhos=None):
+    def pedido(self, metodo, caminho, corpo=None, cabecalhos=None, aceitar=()):
         if metodo == "PATCH":
             self.pedidos.append((metodo, caminho, corpo))
             return 204, {}, ""
-        return super().pedido(metodo, caminho, corpo, cabecalhos)
+        return super().pedido(metodo, caminho, corpo, cabecalhos, aceitar)
 
 
 def _ris_dedup(registros):
@@ -1684,6 +1692,7 @@ def registro_e_dedup(ctx, g):
         raiz = pathlib.Path(tmp)
         pasta = raiz / "principal"
         cx, b = _cenario_de_registro(ctx, pasta)
+        chave_buscas = cx.config.valor("zotero.search_collection")
         arquivo = raiz / "execucao.ris"
         arquivo.write_bytes(_ris_dedup(registros))
         sonda = raiz / "sonda.ris"
@@ -1697,7 +1706,7 @@ def registro_e_dedup(ctx, g):
                 bx, sigla, expr or bx.executada, arq, n, data_hora=quando, filtros=filtros,
                 cliente=fake))
 
-        fake = _FakeZotero()
+        fake = _FakeZotero(chave_buscas)
         cod, _, erro = registra(b, fake)
         ex = (_execucoes_gravadas(b, bd) or [{}])[0]
         g.testa("registro: execução com identificador, filtros, texto e coleção",
@@ -1815,7 +1824,7 @@ def registro_e_dedup(ctx, g):
         # Importação parcial: a coleção fica sem um item, e nada é registrado.
         pasta2 = raiz / "parcial"
         _, b2 = _cenario_de_registro(ctx, pasta2)
-        parcial = _FakeSemSegundoItem()
+        parcial = _FakeSemSegundoItem(chave_buscas)
         cod, _, erro = registra(b2, parcial)
         g.testa("importação parcial: FONTE_EXTERNA, nomeia a coleção e não grava a execução",
                 cod == Saida.FONTE_EXTERNA and "coleção" in erro
@@ -1828,7 +1837,7 @@ def registro_e_dedup(ctx, g):
         # Movimento recusado: para no primeiro, sem nova tentativa e sem gravar contagem.
         pasta3 = raiz / "recusa"
         _, b3 = _cenario_de_registro(ctx, pasta3)
-        recusa = _FakeRecusaPatch()
+        recusa = _FakeRecusaPatch(chave_buscas)
         tres = raiz / "tres.ris"
         tres.write_bytes(_ris_dedup(registros[:2] + [("Estudo sintético 9", 2024,
                                                       "10.0000/autoteste.dedup.1")]))
@@ -1843,7 +1852,7 @@ def registro_e_dedup(ctx, g):
         # Movimento sem efeito: a conferência depois de --gravar reprova a remanescente.
         pasta4 = raiz / "remanescente"
         _, b4 = _cenario_de_registro(ctx, pasta4)
-        sem_efeito = _FakePatchSemEfeito()
+        sem_efeito = _FakePatchSemEfeito(chave_buscas)
         registra(b4, sem_efeito)
         cod, out, erro = _roda_analise(lambda: D.deduplicar(b4, gravar=True,
                                                             cliente=sem_efeito))

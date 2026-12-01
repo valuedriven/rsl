@@ -16,11 +16,12 @@ _NAO_LIDA = object()
 class Contexto:
     def __init__(self, cfg, texto=None, procedimentos=None, sementes=None, fontes=None,
                  flexoes=None, validacao=_NAO_LIDA, zotero=None,
-                 avaliacao=_NAO_LIDA):
+                 avaliacao=_NAO_LIDA, caminho_sementes=None):
         self.config = cfg
         self._texto = texto
         self._procedimentos = dict(procedimentos or {})
         self._sementes = sementes
+        self._caminho_sementes = caminho_sementes
         self._fontes = dict(fontes or {})
         self._flexoes = flexoes
         self._validacao = validacao
@@ -61,7 +62,9 @@ class Contexto:
 
     @property
     def caminho_sementes(self):
-        return self.config.valor("documentos.sementes")
+        """O caminho do arquivo de sementes: o dado com o texto em memória (`--sementes`), ou o
+        de `[documentos] sementes`."""
+        return self._caminho_sementes or self.config.valor("documentos.sementes")
 
     def procedimento(self, sigla, caminho):
         """Texto do procedimento de busca gravado de uma base (saída de geração): o da cópia
@@ -152,7 +155,7 @@ class Contexto:
                  "sementes": self._sementes, "fontes": self._fontes,
                  "flexoes": self._flexoes, "validacao": self._validacao,
                  "zotero": self._zotero,
-                 "avaliacao": self._avaliacao}
+                 "avaliacao": self._avaliacao, "caminho_sementes": self._caminho_sementes}
         atual.update(mudou)
         return Contexto(**atual)
 
@@ -174,8 +177,10 @@ class Contexto:
         """Cópia com o registro da validação em memória; None: arquivo ausente."""
         return self._copia(validacao=texto)
 
-    def com_sementes(self, texto):
-        return self._copia(sementes=texto)
+    def com_sementes(self, texto, caminho=None):
+        """Cópia com o texto do arquivo de sementes em memória; `caminho`, quando dado, é o
+        que as mensagens nomeiam (o arquivo de `--sementes`)."""
+        return self._copia(sementes=texto, caminho_sementes=caminho or self._caminho_sementes)
 
     def com_zotero(self, doc):
         """Cópia com a cópia da coleção do Zotero em memória (dict já lido)."""

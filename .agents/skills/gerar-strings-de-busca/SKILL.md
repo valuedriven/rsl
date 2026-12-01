@@ -1,15 +1,15 @@
 ---
 name: gerar-strings-de-busca
-description: "Gera as strings de busca por faceta a partir do quadro terminológico (M3/E1): julga a saída de `strings gerar` e ajusta o quadro pelos onze critérios — não subsunção, atribuição única, polissemia sob a conjunção, poder discriminante, estratificação por campo, simetria multilíngue, entre outros. Use ao gerar ou otimizar strings, ajustar descritores e diagnosticar volume excessivo."
+description: "Julga as strings de busca por faceta a partir do quadro terminológico (M3/E1), subordinada a `estabelecer-controle-terminologico`: avalia a seção das STRs de `termos validar` e usa `strings gerar` como detalhe, aplicando os onze critérios — não subsunção, atribuição única, polissemia sob a conjunção, poder discriminante, estratificação por campo, simetria multilíngue, entre outros. Use ao julgar a STR, ajustar descritores e diagnosticar volume excessivo."
 ---
 
-# Gerar as strings de busca
+# Julgar as strings de busca
 
 ## Quando usar
 
-No passo de gerar as strings de busca por faceta a partir do quadro terminológico: ao julgar a saída de `strings gerar` antes de gravar, e ao ajustar o quadro para que as strings rendam — por pedido de "otimizar as strings", "melhorar a recuperação", "ajustar os descritores" ou por diagnóstico de volume excessivo ou de sementes perdidas. Os mesmos critérios, em ordem direta, servem a construir o controle terminológico de um protocolo novo.
+Subordinada ao controle terminológico: ao julgar a seção das STRs de `termos validar` e o detalhe de `strings gerar`, e ao ajustar o quadro para que as strings rendam — por pedido de "otimizar as strings", "melhorar a recuperação", "ajustar os descritores" ou por diagnóstico de volume excessivo ou de sementes perdidas. Os mesmos critérios, em ordem direta, servem a construir o controle terminológico de um protocolo novo.
 
-A auditoria das strings do protocolo inteiro é de `revisar-projeto`, seção 8. Não serve a busca pontual na literatura nem a revisão de texto do protocolo.
+A skill não tem passo próprio e não grava: a STR do protocolo é regenerada por `termos validar --gravar`, no passo de `estabelecer-controle-terminologico`. A auditoria das strings do protocolo inteiro é de `revisar-projeto`, seção 8. Não serve a busca pontual na literatura nem a revisão de texto do protocolo.
 
 ## Princípio que governa tudo
 
@@ -21,10 +21,10 @@ A **STR de cada faceta é a união das três linhas do quadro terminológico** �
 "Descritores correspondentes" e "Termos sinônimos ou relacionados" —, nos idiomas do
 protocolo e na ordem do quadro, menos os subsumidos. As três são vocabulário de busca; a STR
 é a transformação básica dessa união para validação visual, e **não é a string executável**.
-Depois dela, o **engine** deriva, no mesmo idioma, o singular e as variantes de padrão que a
-locução permite, e o **adaptador** de cada base escolhe as classes que usa e aplica campo,
-aspas, plural, filtros e execução. O pesquisador escreve a forma natural no quadro e revisa a
-saída: não declara padrão, variante nem forma derivada.
+A STR do protocolo é regenerada por `termos validar --gravar`; a passagem dela para a string
+de cada base é do passo de geração dos procedimentos de busca (`gerar-procedimento-de-busca`).
+O pesquisador escreve a forma natural no quadro e revisa a saída: não declara padrão, variante
+nem forma derivada.
 
 ## Procedimento
 
@@ -33,18 +33,20 @@ saída: não declara padrão, variante nem forma derivada.
 O diagnóstico mecânico é feito pelos comandos do projeto, não por script copiado para a
 skill:
 
-- `python3 -m rsl strings gerar` calcula cada STR a partir do quadro terminológico, com a
-  subsunção já aplicada, e exibe a diferença para a tabela do protocolo; recusa termo em
-  duas facetas;
+- `python3 -m rsl termos validar` relata, depois dos blocos, na seção das STRs, a diferença
+  por faceta entre a STR do protocolo e a gerada do quadro — termos a acrescentar, a retirar,
+  subsumidos e duplicidades; é só relato, não reprova nem grava;
+- `python3 -m rsl strings gerar` detalha a mesma diferença, termo a termo, com o motivo de
+  cada retirada, e recusa termo em duas facetas;
 - `python3 -m rsl documentos conferir` relata a coerência entre protocolo e procedimentos de
   busca, incluindo a consulta acima do teto de caracteres da base e o termo numa só forma de
   número.
 
-O que se rodam são comandos; o que esta skill ensina é julgar a saída: a diferença que
-`strings gerar` mostra é redundância a retirar ou termo que o quadro não tinha? O teto
-estourado pede divisão da consulta ou revisão da faceta? A leitura não pega isso a olho —
-um protocolo real tinha 75 termos redundantes em 356 e 22 termos em duas facetas ao mesmo
-tempo, nenhum deles visível.
+O que se rodam são comandos; o que esta skill ensina é julgar a saída: a diferença que a
+seção das STRs e o `strings gerar` mostram é redundância a retirar ou termo que o quadro não
+tinha? O teto estourado pede divisão da consulta ou revisão da faceta? A leitura não pega
+isso a olho — um protocolo real tinha 75 termos redundantes em 356 e 22 termos em duas
+facetas ao mesmo tempo, nenhum deles visível.
 
 Rodar os mesmos comandos sobre o resultado, ao fim, e comparar as duas saídas. É o que
 transforma afirmação em medida.

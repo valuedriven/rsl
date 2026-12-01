@@ -139,6 +139,28 @@ def casos(ctx, g):
             defasada != t and cod == OK and depois == t,
             f"código {cod.name}, {'igual' if depois == t else 'diferente'} do corrente")
 
+    # Os dois caminhos de gravação da STR: `strings gerar --gravar` e `termos validar
+    # --gravar` produzem o mesmo texto, e o segundo não altera o quadro.
+    import types                                                    # noqa: PLC0415
+    from ..termos import validacao as V                             # noqa: PLC0415
+    from .validacao import _ctx_temp, rede_falsa                    # noqa: PLC0415
+    cod_s, texto_s = _grava_em_copia(ctx, defasada)
+    with tempfile.TemporaryDirectory() as tmp:
+        ctx_t, _ = _ctx_temp(ctx, tmp, ctx.texto_validacao, texto_protocolo=defasada)
+        proto = ctx_t.config.protocolo()
+        d_antes = ctx.com_texto(defasada).protocolo()
+        cod_v = V.cmd_validar(ctx_t, types.SimpleNamespace(gravar=True, listar=False),
+                              chamar=rede_falsa()[0], emite=lambda *_: None)
+        texto_v = proto.read_text(encoding="utf-8")
+        d_depois = ctx.com_texto(texto_v).protocolo()
+    g.testa("`strings gerar --gravar` e `termos validar --gravar` produzem o mesmo texto, e o "
+            "segundo não altera o quadro",
+            cod_s == OK and cod_v == OK and texto_s == texto_v
+            and [f["linhas"] for f in d_antes["tabelas"]]
+            == [f["linhas"] for f in d_depois["tabelas"]],
+            f"{cod_s.name}/{Saida(cod_v).name}; texto "
+            f"{'igual' if texto_s == texto_v else 'diferente'}")
+
     # Gravação interrompida: a renomeação final falha, e o arquivo anterior fica intacto,
     # sem temporário deixado na pasta.
     intacto, restos, erro = _grava_interrompida(ctx, defasada)

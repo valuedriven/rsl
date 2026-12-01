@@ -110,8 +110,8 @@ A faixa de sensibilidade é parâmetro da configuração e é validada na leitur
 #### Scenario: STR divergente da gerada
 - **WHEN** o CT3 deixou de ter `practice` e a STR3 do protocolo ainda o contém, ou o CT3
   ganhou um termo que a STR não tem
-- **THEN** `--conferir` reprova, nomeando a faceta, os termos a mais e a menos, e
-  `strings gerar` como correção
+- **THEN** `--conferir` reprova, nomeando a faceta, os termos a mais e a menos,
+  `termos validar --gravar` como correção normal e `strings gerar` para o detalhe
 
 #### Scenario: Subsumido presente na STR
 - **WHEN** a STR1 contém `"ontology"` e `"domain ontology"`

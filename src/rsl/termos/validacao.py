@@ -22,7 +22,8 @@ As fases:
    tabela, parando no primeiro descritor (`consulta.py`), só com `--gravar`;
 5. gravação, só com `--gravar`: o registro, sincronizado com o quadro (`registro.py`),
    atômico e a cada N termos; depois, as ações sobre o quadro do protocolo (`quadro.py`) —
-   substituir pelo termo adotado e mover para a linha esperada — com as STRs regeneradas;
+   substituir pelo termo adotado e mover para a linha esperada — e a regeneração das STRs
+   divergentes, mesmo sem ação no quadro;
 6. listagem, só das pendências: o que reprova, os pareceres a dar, os termos aguardando
    consulta, as propostas e as ações sobre o quadro. De cada termo, só o primeiro dos
    termos recomendados; a lista inteira fica no registro.
@@ -187,6 +188,7 @@ def etapa1_bloqueia(ctx, d):
 CMD_SINCRONIZA = "python3 -m rsl termos validar --gravar"
 CMD_BUSCA = "python3 -m rsl termos buscar --gravar"
 CMD_SUGERE = "python3 -m rsl termos buscar --sugerir"
+CMD_STR = "python3 -m rsl strings gerar"
 
 
 def acoes(d, tabelas):
@@ -386,12 +388,33 @@ class Arvore:
                         emite(f"      - {texto}")
 
 
+def secao_strs(d, emite=print, regravadas=None):
+    """A seção das STRs, depois dos blocos: a diferença entre a STR do protocolo e a gerada
+    do quadro, por faceta. É só relato — não cria `Problema`, não muda o código de saída e
+    não grava; recomenda `strings gerar` para o detalhe, e a correção normal é o `--gravar`
+    deste comando. `regravadas`: quantas STRs o `--gravar` regravou nesta execução."""
+    from ..geracao import descreve, diferencas                     # noqa: PLC0415
+    difs = diferencas(d)
+    feito = f"{regravadas} regravada(s) nesta execução; " if regravadas else ""
+    emite(f"\nSTRs (relato; não reprova e não grava) — {feito}diferença entre a STR do "
+          f"protocolo e a gerada do quadro:")
+    if not difs:
+        emite("  nenhuma diferença: as STRs do protocolo são as geradas do quadro.")
+        return
+    for fid in sorted(difs):
+        for linha in descreve(fid, difs[fid], d):
+            emite(f"  {linha}")
+    emite(f"  detalhe e reparo manual: `{CMD_STR}`; a correção normal é "
+          f"`{CMD_SINCRONIZA}`.")
+
+
 def listagem(ctx, d, tabelas, emite=print, gravou=False, fase3=None, aplicadas=None,
-             travado=False, comando="validar"):
+             travado=False, comando="validar", regravadas=None):
     """Imprime só as pendências, por bloco, CT e termo (`Arvore`), e devolve o código da
     fase 1. `aplicadas`: com `--gravar`, (ações aplicadas ao quadro, motivo da recusa da
     gravação do protocolo ou None). `travado`: o `termos buscar --gravar` parou na etapa 1.
-    `fase3`: [(faceta, nó, idioma, texto)] dos candidatos em outros idiomas da execução."""
+    `fase3`: [(faceta, nó, idioma, texto)] dos candidatos em outros idiomas da execução.
+    `regravadas`: com `--gravar`, quantas STRs foram regravadas."""
     from ..coerencia import divergencias_estritas, validacao_completa  # noqa: PLC0415
     from ..erros import DadosInvalidos                              # noqa: PLC0415
     from .padronizacao import achados                               # noqa: PLC0415
@@ -544,44 +567,49 @@ def listagem(ctx, d, tabelas, emite=print, gravou=False, fase3=None, aplicadas=N
         arv.imprime(emite)
     else:
         emite("Nada pendente.")
+    secao_strs(d, emite, regravadas)
     return problemas.codigo
 
 
 # --------------------------------------------------------- gravação no protocolo
 def edita_protocolo(ctx, d, tabelas, emite=print):
-    """Aplica ao protocolo as ações do plano e regenera as STRs. Devolve (contexto, d,
-    tabelas, aplicadas, recusa): sem gravação, os de entrada e o motivo da recusa (ou None
-    quando não há ação)."""
-    from ..geracao import grava_atomico, problemas_atribuicao, regrava  # noqa: PLC0415
+    """Aplica ao protocolo as ações do plano e regenera as STRs divergentes. Devolve
+    (contexto, d, tabelas, aplicadas, recusa, regravadas): sem gravação, os de entrada, o
+    motivo da recusa (ou None) e 0. `regravadas` é o número de STRs que o `--gravar`
+    regravou nesta execução; a regeneração não altera o quadro."""
+    from ..geracao import (diferencas, grava_atomico, problemas_atribuicao,  # noqa: PLC0415
+                           regrava)
     plano = Q.planeja(d, tabelas, _excecoes(ctx))
-    if not plano.muda:
-        return ctx, d, tabelas, [], None
     caminho = ctx.config.protocolo()
     try:
-        novo = Q.texto_com(ctx.texto, d, plano.linhas)
-        d2 = ctx.com_texto(novo).protocolo()
+        base = Q.texto_com(ctx.texto, d, plano.linhas) if plano.muda else ctx.texto
+        d2 = ctx.com_texto(base).protocolo()
     except (ValueError, ProtocoloInvalido) as e:
-        return ctx, d, tabelas, [], f"o quadro editado não se relê ({e}); nada foi gravado."
-    relido = {f["id"]: f["linhas"] for f in d2["tabelas"]}
-    if relido != plano.linhas:
-        return ctx, d, tabelas, [], ("o quadro relido difere do planejado; nada foi gravado "
-                                     "no protocolo.")
+        return ctx, d, tabelas, [], f"o quadro editado não se relê ({e}); nada foi gravado.", 0
+    if plano.muda:
+        relido = {f["id"]: f["linhas"] for f in d2["tabelas"]}
+        if relido != plano.linhas:
+            return ctx, d, tabelas, [], ("o quadro relido difere do planejado; nada foi "
+                                         "gravado no protocolo."), 0
     if problemas_atribuicao(d2):
         return ctx, d, tabelas, [], ("o quadro editado violaria a atribuição única; nada foi "
-                                     "gravado no protocolo.")
+                                     "gravado no protocolo."), 0
+    difs = diferencas(d2)
+    if not plano.muda and not difs:
+        return ctx, d, tabelas, [], None, 0
     try:
-        novo = regrava(novo, d2)
+        novo = regrava(base, d2)
     except ProtocoloInvalido as e:
-        return ctx, d, tabelas, [], f"as STRs não se regeneram ({e}); nada foi gravado."
+        return ctx, d, tabelas, [], f"as STRs não se regeneram ({e}); nada foi gravado.", 0
     with open(caminho, encoding="utf-8", newline="") as fh:
         bruto = fh.read()
     if bruto.replace("\r\n", "\n") != ctx.texto:
         return ctx, d, tabelas, [], ("o protocolo mudou durante a execução; nada foi gravado "
-                                     "nele. Rodar `--gravar` de novo.")
+                                     "nele. Rodar `--gravar` de novo."), 0
     grava_atomico(caminho, novo.replace("\n", "\r\n") if "\r\n" in bruto else novo)
     ctx2 = ctx.com_texto(novo)
     d2 = ctx2.protocolo()
-    return ctx2, d2, R.sincroniza(d2, plano.tabelas), plano.aplicaveis, None
+    return (ctx2, d2, R.sincroniza(d2, plano.tabelas), plano.aplicaveis, None, len(difs))
 
 
 # ------------------------------------------------- conferência efêmera da versão
@@ -710,9 +738,10 @@ def sincroniza_sem_busca(ctx, d, tabelas, caminho, emite=print, comando="validar
                          fase3=None):
     """A gravação sem rede: adota o termo recomendado (parecer ok, recomendação, termo
     adotado vazio), grava o registro sincronizado com o quadro (inclui a tabela do termo
-    novo, aguardando consulta, e retira a tabela sem termo no quadro) e aplica ao quadro as
-    ações do plano, com as STRs regeneradas. Com a consistência do quadro reprovada, o
-    protocolo não é editado. Devolve o código da listagem."""
+    novo, aguardando consulta, e retira a tabela sem termo no quadro), aplica ao quadro as
+    ações do plano e regenera as STRs divergentes, mesmo sem ação no quadro. Com a
+    consistência do quadro reprovada, o protocolo não é editado. Devolve o código da
+    listagem, REPROVADO quando a gravação é recusada."""
     for t in tabelas:
         if no_mesmo_ct(d, t, (t.get("termos_recomendados") or [""])[0]):
             continue        # o recomendado já está no CT: adotá-lo duplicaria o termo
@@ -723,12 +752,17 @@ def sincroniza_sem_busca(ctx, d, tabelas, caminho, emite=print, comando="validar
         ctx2, d2, tabelas2, aplicadas, recusa = (
             ctx, d, tabelas, [], "a consistência do quadro reprova (repetição ou atribuição "
                                  "única); o quadro não é editado até a correção pelo ReT.")
+        regravadas = 0
     else:
-        ctx2, d2, tabelas2, aplicadas, recusa = edita_protocolo(ctx, d, tabelas, emite)
+        ctx2, d2, tabelas2, aplicadas, recusa, regravadas = edita_protocolo(
+            ctx, d, tabelas, emite)
         if aplicadas:
             R.grava(caminho, tabelas2)
-    return listagem(ctx2.com_validacao(R.escreve(tabelas2)), d2, tabelas2, emite,
-                    gravou=True, fase3=fase3, aplicadas=(aplicadas, recusa), comando=comando)
+    codigo = listagem(ctx2.com_validacao(R.escreve(tabelas2)), d2, tabelas2, emite,
+                      gravou=True, fase3=fase3, aplicadas=(aplicadas, recusa),
+                      regravadas=regravadas, comando=comando)
+    # A gravação recusada é REPROVADO: o `--gravar` não fez o que lhe foi pedido.
+    return Saida.REPROVADO if recusa else codigo
 
 
 def cmd_validar(ctx, a, chamar=None, emite=print):

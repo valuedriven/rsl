@@ -80,6 +80,12 @@ class Servidor:
         self.crossref = crossref or {}
         self.falhas = dict(falhas or {})
         self.pedidos = []
+        # Gancho chamado antes de cada pedido ao Zotero, com (método, caminho): edição "na
+        # interface" entre a leitura e a escrita. `recusa_criacao`: o POST de criação devolve
+        # `failed`.
+        self.ao_pedir = None
+        self.recusa_criacao = False
+        self.criados = []
 
     def __call__(self, req, timeout=None):
         url = req.full_url
@@ -109,6 +115,11 @@ class Servidor:
             if not caminho.startswith("api/"):
                 raise _erro(url, 404)
             caminho = caminho[len("api/"):]
+        if metodo == "GET" and caminho == f"{self.biblioteca}/collections/{self.colecao}":
+            return _Resposta(200, json.dumps(
+                {"key": self.colecao,
+                 "data": {"key": self.colecao, "name": "sementes",
+                          "parentCollection": False}}).encode("utf-8"))
         if metodo == "GET" and caminho == (f"{self.biblioteca}/collections/{self.colecao}"
                                            f"/items/top"):
             q = urllib.parse.parse_qs(partes.query)
@@ -119,6 +130,33 @@ class Servidor:
             return _Resposta(200, json.dumps(pagina).encode("utf-8"),
                              {"Total-Results": str(len(todos)),
                               "Last-Modified-Version": str(self.versao)})
+        if self.ao_pedir:
+            self.ao_pedir(metodo, caminho)
+        if metodo == "GET" and caminho == f"{self.biblioteca}/items/top":
+            # Busca rápida da biblioteca: `q` casa por trecho em qualquer campo do item.
+            q = urllib.parse.parse_qs(partes.query)
+            termo = q.get("q", [""])[0].lower()
+            inicio, limite = int(q["start"][0]), int(q["limit"][0])
+            todos = [i for i in self.itens.values()
+                     if termo in json.dumps(i["data"], ensure_ascii=False).lower()]
+            return _Resposta(200, json.dumps(todos[inicio:inicio + limite]).encode("utf-8"),
+                             {"Total-Results": str(len(todos)),
+                              "Last-Modified-Version": str(self.versao)})
+        if metodo == "POST" and caminho == f"{self.biblioteca}/items":
+            if self.recusa_criacao:
+                return _Resposta(200, json.dumps(
+                    {"successful": {}, "success": {}, "unchanged": {},
+                     "failed": {"0": {"code": 400, "message": "campo recusado"}}}).encode())
+            self.versao += 1
+            chave = f"NOVO{len(self.criados):04d}"
+            dado = {**corpo[0], "key": chave, "version": self.versao}
+            item = {"key": chave, "version": self.versao,
+                    "meta": {"parsedDate": dado.get("date", "")}, "data": dado}
+            self.itens[chave] = item
+            self.criados.append(chave)
+            return _Resposta(200, json.dumps(
+                {"successful": {"0": item}, "success": {"0": chave}, "unchanged": {},
+                 "failed": {}}).encode("utf-8"))
         if metodo == "PATCH" and caminho.startswith(f"{self.biblioteca}/items/"):
             chave = caminho.rsplit("/", 1)[1]
             item = self.itens[chave]
@@ -161,8 +199,8 @@ def casos(ctx, g):
     if len(sementes) < 5:
         g.nao_executa("menos de cinco sementes com DOI: sem como gerar os itens simulados")
         return
-    biblioteca, colecao = ctx.config.valor("zotero.biblioteca"), ctx.config.valor(
-        "zotero.colecao")
+    biblioteca, colecao = ctx.config.valor("zotero.seeds_library"), ctx.config.valor(
+        "zotero.seeds_collection")
     itens = [item_sintetico(k, e["doi"], e["titulo"], colecao)
              for k, e in enumerate(sementes)]
     with tempfile.TemporaryDirectory() as tmp:
@@ -221,6 +259,15 @@ class ServidorColecoes:
                       for k, (n, m) in self.colecoes.items() if m == mae]
             return _Resposta(200, json.dumps(filhas[inicio:inicio + 2]).encode("utf-8"),
                              {"Total-Results": str(len(filhas))})
+        if metodo == "GET" and caminho.startswith(prefixo + "/") \
+                and caminho.count("/") == prefixo.count("/") + 1:
+            chave = caminho[len(prefixo) + 1:]
+            if chave not in self.colecoes:
+                raise _erro(url, 404)
+            nome, mae = self.colecoes[chave]
+            return _Resposta(200, json.dumps(
+                {"key": chave, "data": {"key": chave, "name": nome,
+                                        "parentCollection": mae}}).encode("utf-8"))
         if metodo == "POST" and caminho == prefixo:
             chave = f"NOVA{len(self.colecoes):04d}"
             self.colecoes[chave] = (corpo[0]["name"], corpo[0].get("parentCollection"))
@@ -386,9 +433,9 @@ class _Silenciador(Z.Cliente):
     """Mutação: o cliente que engole a recusa de escrita. Existe só para provar que o caso
     da recusa reprova quando ela é silenciada."""
 
-    def pedido(self, metodo, caminho, corpo=None, cabecalhos=None):
+    def pedido(self, metodo, caminho, corpo=None, cabecalhos=None, aceitar=()):
         try:
-            return super().pedido(metodo, caminho, corpo, cabecalhos)
+            return super().pedido(metodo, caminho, corpo, cabecalhos, aceitar)
         except FonteExterna:
             if metodo in Z.METODOS_ESCRITA:
                 return 204, {}, ""
@@ -909,33 +956,34 @@ def _completar(cx, g, biblioteca, colecao, sementes):
 
 
 def _colecao_das_buscas(ctx, g):
-    """A coleção das buscas é localizada pelo nome de `[zotero] search_collection` na raiz
-    da biblioteca de `[zotero] library`, sem criar nada; homônimas na raiz reprovam."""
+    """A coleção das buscas é a chave de `[zotero] search_collection`, conferida na raiz da
+    biblioteca de `[zotero] search_library`, sem listar a raiz e sem criar nada."""
     biblioteca = "groups/6781444"
-    dado = copy.deepcopy(ctx.config.dado)
-    dado["zotero"].update(library=f"https://www.zotero.org/{biblioteca}/modelagem-educacional",
-                          search_collection="buscas")
-    cx = ctx.com_config(Configuracao(dado, ctx.config.arquivo))
-    srv = ServidorColecoes(biblioteca, {"RAIZ0001": ("sementes", None),
-                                        "RAIZ0002": ("buscas", None),
-                                        "FILHA001": ("buscas", "RAIZ0001")})
+
+    def contexto(chave):
+        dado = copy.deepcopy(ctx.config.dado)
+        dado["zotero"].update(search_library=biblioteca, search_collection=chave)
+        return ctx.com_config(Configuracao(dado, ctx.config.arquivo))
+
+    srv = ServidorColecoes(biblioteca, {"BUSCAS01": ("buscas", None),
+                                        "FILHA001": ("buscas", "BUSCAS01")})
     cli = Z.Cliente("local", None, srv, _credenciais_sinteticas)
-    cod, msgs = resultado(lambda: Z.colecao_das_buscas(cx, cli))
-    g.testa("coleção das buscas localizada pelo nome na raiz da biblioteca de `library` (a "
-            "homônima dentro de outra coleção não conta)",
-            cod == Saida.OK and Z.colecao_das_buscas(cx, cli) == (biblioteca, "RAIZ0002")
-            and all(f"/{biblioteca}/collections/top" in u for _, u, _, _ in srv.pedidos),
+    cod, msgs = resultado(lambda: Z.colecao_das_buscas(contexto("BUSCAS01"), cli))
+    g.testa("coleção das buscas resolvida pela chave, sem listar a raiz",
+            cod == Saida.OK
+            and Z.colecao_das_buscas(contexto("BUSCAS01"), cli) == (biblioteca, "BUSCAS01")
+            and all(f"/{biblioteca}/collections/BUSCAS01" in u for _, u, _, _ in srv.pedidos),
             f"{cod.name} {msgs[:1]}")
-    srv.colecoes.pop("RAIZ0002")
-    cod, msgs = resultado(lambda: Z.colecao_das_buscas(cx, cli))
-    g.testa("reprovou (DADOS): coleção das buscas ausente na raiz, nomeando o nome e a "
+    srv.colecoes.pop("BUSCAS01")
+    cod, msgs = resultado(lambda: Z.colecao_das_buscas(contexto("BUSCAS01"), cli))
+    g.testa("reprovou (DADOS): chave da coleção das buscas inexistente, nomeando a chave e a "
             "biblioteca, sem criar",
-            cod == Saida.DADOS and any("'buscas'" in m and biblioteca in m for m in msgs)
+            cod == Saida.DADOS and any("BUSCAS01" in m and biblioteca in m for m in msgs)
             and not any(m == "POST" for m, _, _, _ in srv.pedidos), f"{cod.name} {msgs[:1]}")
-    srv.colecoes.update({"RAIZ0003": ("buscas", None), "RAIZ0004": ("buscas", None)})
-    cod, msgs = resultado(lambda: Z.colecao_das_buscas(cx, cli))
-    g.testa("reprovou (DADOS): duas coleções `buscas` na raiz, nomeando as duas chaves",
-            cod == Saida.DADOS and any("RAIZ0003" in m and "RAIZ0004" in m for m in msgs),
+    srv.colecoes["BUSCAS01"] = ("buscas", None)
+    cod, msgs = resultado(lambda: Z.colecao_das_buscas(contexto("FILHA001"), cli))
+    g.testa("reprovou (DADOS): chave de subcoleção no lugar da coleção das buscas",
+            cod == Saida.DADOS and any("FILHA001" in m and "raiz" in m for m in msgs),
             f"{cod.name} {msgs[:1]}")
     criada = Z.garante(cli, biblioteca, None, "outra")
     g.testa("`garante` na raiz cria sem coleção-mãe",

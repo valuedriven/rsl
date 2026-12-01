@@ -68,8 +68,9 @@ duas linhas do mesmo CT e idioma, nem repetido na mesma célula.
 **As três linhas do quadro são vocabulário de busca, e a STR da faceta é a união delas**:
 "Termo livre", "Descritores correspondentes" e "Termos sinônimos ou relacionados", nos
 idiomas do protocolo, na ordem do quadro. Acrescentar termo em qualquer das três linhas muda
-a STR da faceta; `documentos conferir` reprova a STR que não a reflita, e `strings gerar
---gravar` a regrava. A STR é transformação básica do quadro para validação visual, não string
+a STR da faceta; `documentos conferir` reprova a STR que não a reflita, e `termos validar
+--gravar` a regrava (o detalhe termo a termo é de `strings gerar`). A STR é transformação
+básica do quadro para validação visual, não string
 executável. Não há mínimo de termos por STR: o tamanho resulta do quadro. Se um corte por
 teto de caracteres voltar a ser necessário, decide-se sob este critério, por change.
 
@@ -114,15 +115,16 @@ Tratar ampliação como desdobramento é alterar o recorte sem registrar.
 
 ## 5. Depois de alterar
 
-A ordem é a do README (Precedência): **quadro → `strings gerar` → procedimentos de busca → `documentos conferir`**.
+A ordem é a do README (Precedência): **quadro → `termos validar --gravar` (STR gravada; `strings gerar` detalha) → procedimentos de busca → `documentos conferir`**.
 Altera-se o quadro, nunca a STR: a tabela de strings do protocolo é saída de geração.
 
 1. Alterar o quadro terminológico do protocolo, sem pôr o mesmo termo em duas facetas.
-2. Rodar `python3 -m rsl strings gerar` e ler a diferença: termos a acrescentar, a retirar
-   e subsumidos, cada um com o termo que o subsume. Depois, `strings gerar --gravar`. A
-   guarda é automática: `documentos conferir` reprova a STR diferente da gerada e o termo do quadro
-   em duas facetas, e a gravação é recusada nesse caso. A regra de subsunção é a grafia
-   exata, acento e hífen inclusive; o que ela não retira é decisão de forma da base.
+2. Rodar `python3 -m rsl termos validar` e ler a seção das STRs: termos a acrescentar, a
+   retirar e subsumidos; `strings gerar` detalha cada um, com o termo que o subsume. Depois,
+   `termos validar --gravar`. A guarda é automática: `documentos conferir` reprova a STR
+   diferente da gerada e o termo do quadro em duas facetas, e a gravação é recusada nesse
+   caso. A regra de subsunção é a grafia exata, acento e hífen inclusive; o que ela não retira
+   é decisão de forma da base.
 3. Atualizar o procedimento de busca de cada base a partir das STRs regeradas, aplicando os parâmetros
    que ela declara (`gerar-procedimento-de-busca`):
    - retirar o subsumido do mesmo campo do termo que o subsume; o subsumido em campo

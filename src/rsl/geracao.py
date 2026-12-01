@@ -5,7 +5,8 @@ correspondentes" e "Termos sinônimos ou relacionados" do CT dessa faceta, nos i
 cabeçalho, menos os subsumidos por outro termo da mesma STR. A STR é transformação básica do
 quadro para validação visual, e não string executável (G.LINHAS_CT). O quadro é a fonte; a
 tabela "Strings de busca por faceta" do protocolo é saída de geração, regravada por
-`strings gerar --gravar` e conferida por `documentos conferir`.
+`termos validar --gravar` (o `strings gerar --gravar` continua como reparo manual) e conferida
+por `documentos conferir`.
 
 Subsunção (D2): `a` subsume `b` quando as palavras de `a` aparecem, contíguas e na mesma
 ordem, em `b`, com a mesma grafia — acento e hífen inclusive, sem flexão. A regra é
@@ -157,7 +158,8 @@ def problemas_str(d):
         sid = d["strings"][fid]["id"]
         if dif["ordem"]:
             saida.append(f"{sid}: mesmos termos da STR gerada, em ordem diferente da do "
-                         f"quadro; corrigir com `strings gerar --gravar`")
+                         f"quadro; corrigir com `termos validar --gravar` (detalhe em "
+                         f"`strings gerar`)")
             continue
         partes = [duplicidade(t, n) for t, n in dif["duplicados"].items()]
         if dif["retirar"]:
@@ -171,7 +173,8 @@ def problemas_str(d):
         if dif["acrescentar"]:
             partes.append(f"a menos: {', '.join(repr(t) for t in dif['acrescentar'])}")
         saida.append(f"{sid}: difere da STR gerada do quadro de {fid} — "
-                     f"{'; '.join(partes)}; corrigir com `strings gerar --gravar`")
+                     f"{'; '.join(partes)}; corrigir com `termos validar --gravar` "
+                     f"(detalhe em `strings gerar`)")
     return saida
 
 

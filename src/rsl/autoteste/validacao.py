@@ -25,7 +25,7 @@ from ..saida import Saida
 from ..termos import registro as R
 from ..termos.planejamento import automaticos, manuais
 from ..termos.tematres import item_exato
-from .textos import celula, coluna, troca_celula
+from .textos import celula, coluna, edita_celula, sub_na_linha, troca_celula
 
 DATA = "2026-01-01T00:00:00-03:00"
 VAZIO = {"resume": {"cant_result": 0}}
@@ -573,7 +573,8 @@ def classificacao(ctx, g):
     duplicado = edita_celula(t, q[livre], k, lambda c: f"{c}, {variante}" if c
                              else f"{termo}, {variante}")
     cod, msgs = resultado(lambda: com()(duplicado))
-    na_str = sum(1 for x in d["strings"][fid]["literais"] if normaliza(x) == normaliza(termo))
+    na_str = sum(1 for x in d["strings"][fid]["literais"]
+                 if x.casefold() == termo.casefold())
     g.testa("termo repetido na mesma célula do CT reprova, e a STR traz a forma uma vez",
             duplicado != t and na_str == 1
             and any("repetido na linha" in m and repr(termo) in m for m in msgs),
@@ -1305,6 +1306,136 @@ def edicao(ctx, g):
         _quieto(lambda: V.cmd_validar(ctx_t, gravar, chamar=rede_falsa()[0]))
         g.testa("`--gravar` sem ação sobre o quadro: o protocolo fica idêntico",
                 ctx_t.config.protocolo().read_bytes() == antes)
+
+    # A seção das STRs e a regeneração sem ação no quadro: a STR editada à mão é relatada
+    # sem reprovar e o `--gravar` a corrige, sem tocar no quadro.
+    from .. import geracao as GE                                    # noqa: PLC0415
+    from ..coerencia import conferir                                # noqa: PLC0415
+    from . import resultado                                        # noqa: PLC0415
+    listar = types.SimpleNamespace(gravar=False, listar=False)
+    fid1, fidn = d["facetas"][0]["id"], d["facetas"][-1]["id"]
+    idx_str = d["locais"]["string"][fid1]
+    inventado = "termo inventado na STR do autoteste"
+    limpo = texto_completo(ctx)
+    editado = sub_na_linha(limpo, idx_str, r'\("', f'("{inventado}" OR "')
+    if editado == limpo:
+        g.falha("mutação não aplicada: STR com termo editado à mão")
+    else:
+        cod_limpo, out_limpo = _quieto(lambda: V.cmd_validar(ctx.com_texto(limpo), listar))
+        cod_e, out_e = _quieto(lambda: V.cmd_validar(ctx.com_texto(editado), listar))
+        g.testa("seção das STRs sem diferença: diz que as STRs do protocolo são as geradas "
+                "do quadro",
+                "nenhuma diferença" in out_limpo, out_limpo[-200:])
+        g.testa("seção das STRs: a STR editada à mão é relatada, com `strings gerar` para o "
+                "detalhe, sem mudar o código de saída",
+                inventado in out_e and "strings gerar" in out_e and cod_e == cod_limpo,
+                f"{cod_e.name} {out_e[-300:]}")
+        original_secao = V.secao_strs
+        V.secao_strs = lambda *a, **k: None
+        try:
+            _, out_sem = _quieto(lambda: V.cmd_validar(ctx.com_texto(editado), listar))
+        finally:
+            V.secao_strs = original_secao
+        g.testa("seção das STRs desligada: a diferença não apareceria na listagem (o caso "
+                "falharia)", inventado not in out_sem, out_sem[-200:])
+        with tempfile.TemporaryDirectory() as tmp:
+            ctx_n, caminho_n = _ctx_temp(ctx, tmp, ctx.texto_validacao,
+                                         texto_protocolo=editado)
+            proto_n = ctx_n.config.protocolo()
+            antes_p, antes_r = proto_n.read_bytes(), caminho_n.read_bytes()
+            _, out_n = _quieto(lambda: V.cmd_validar(ctx_n, listar))
+            g.testa("seção das STRs sem `--gravar`: relata a diferença e não altera o "
+                    "protocolo nem o registro",
+                    inventado in out_n and proto_n.read_bytes() == antes_p
+                    and caminho_n.read_bytes() == antes_r, out_n[-200:])
+
+        with tempfile.TemporaryDirectory() as tmp:
+            ctx_t, _ = _ctx_temp(ctx, tmp, ctx.texto_validacao, texto_protocolo=editado)
+            proto = ctx_t.config.protocolo()
+            d_antes = ctx.com_texto(editado).protocolo()
+            cod, out = _quieto(lambda: V.cmd_validar(ctx_t, gravar, chamar=rede_falsa()[0]))
+            depois = proto.read_text(encoding="utf-8")
+            d_depois = ctx.com_texto(depois).protocolo()
+            g.testa("`--gravar` sem ação no quadro regenera a STR divergente, relata a "
+                    "contagem e deixa o quadro idêntico",
+                    depois == limpo and cod == Saida.OK and "regravada(s)" in out
+                    and [x["linhas"] for x in d_antes["tabelas"]]
+                    == [x["linhas"] for x in d_depois["tabelas"]], out[-300:])
+            cod_c, msgs = resultado(lambda: conferir(
+                ctx_t.com_texto(depois).com_validacao(ctx.texto_validacao)))
+            g.testa("`documentos conferir` deixa de reprovar a STR regenerada",
+                    not any("difere da STR gerada" in m for m in msgs),
+                    f"{cod_c.name} {msgs[:1]}")
+        with tempfile.TemporaryDirectory() as tmp:
+            ctx_r, _ = _ctx_temp(ctx, tmp, ctx.texto_validacao, texto_protocolo=editado)
+            proto_r = ctx_r.config.protocolo()
+            original_dif = GE.diferencas
+            GE.diferencas = lambda dd: {}
+            try:
+                _quieto(lambda: V.cmd_validar(ctx_r, gravar, chamar=rede_falsa()[0]))
+            finally:
+                GE.diferencas = original_dif
+            g.testa("regeneração desligada: a STR editada permaneceria (o caso falharia)",
+                    proto_r.read_text(encoding="utf-8") == editado)
+
+    # Atribuição única violada: a regeneração das STRs é recusada e o protocolo não muda.
+    qn = d["locais"]["quadro"][fidn]
+    idioma0 = d["idiomas"][0]
+    termo_f1 = next(x for x in d["tabelas"] if x["id"] == fid1)["linhas"][idioma0][livre][0]
+    dup = edita_celula(limpo, qn[livre], coluna(limpo, qn["cabecalho"], idioma0),
+                       lambda c: f"{c}, {termo_f1}")
+    if fid1 == fidn or dup == limpo:
+        g.falha("mutação não aplicada: termo em duas facetas do quadro")
+    else:
+        with tempfile.TemporaryDirectory() as tmp:
+            ctx_a, _ = _ctx_temp(ctx, tmp, ctx.texto_validacao, texto_protocolo=dup)
+            proto = ctx_a.config.protocolo()
+            cod, out = _quieto(lambda: V.cmd_validar(ctx_a, gravar, chamar=rede_falsa()[0]))
+            g.testa("atribuição única violada: a gravação é recusada, a saída nomeia o termo e "
+                    "as duas facetas, o protocolo não muda e o código é REPROVADO",
+                    cod == Saida.REPROVADO and proto.read_text(encoding="utf-8") == dup
+                    and repr(termo_f1) in out and fid1 in out and fidn in out
+                    and "atribuição única" in out, f"{cod.name} {out[-300:]}")
+        with tempfile.TemporaryDirectory() as tmp:
+            ctx_a, _ = _ctx_temp(ctx, tmp, ctx.texto_validacao, texto_protocolo=dup)
+            proto = ctx_a.config.protocolo()
+            original_at = GE.problemas_atribuicao
+            GE.problemas_atribuicao = lambda dd: []
+            try:
+                _quieto(lambda: V.cmd_validar(ctx_a, gravar, chamar=rede_falsa()[0]))
+            finally:
+                GE.problemas_atribuicao = original_at
+            g.testa("sem a trava da atribuição única, o protocolo seria gravado (o caso "
+                    "falharia)", proto.read_text(encoding="utf-8") != dup)
+
+    # Protocolo mudado durante a execução, com a STR divergente e sem ação no quadro.
+    if editado != limpo:
+        with tempfile.TemporaryDirectory() as tmp:
+            ctx_m, _ = _ctx_temp(ctx, tmp, ctx.texto_validacao, texto_protocolo=editado)
+            proto = ctx_m.config.protocolo()
+            alterado = editado + "\nlinha acrescentada durante a execução\n"
+            proto.write_text(alterado, encoding="utf-8")
+            cod, out = _quieto(lambda: V.cmd_validar(ctx_m, gravar, chamar=rede_falsa()[0]))
+            g.testa("STR divergente com o protocolo mudado durante a execução: nada é gravado, "
+                    "a saída pede nova execução e o código é REPROVADO",
+                    proto.read_text(encoding="utf-8") == alterado
+                    and "mudou durante a execução" in out and cod == Saida.REPROVADO,
+                    out[-300:])
+        with tempfile.TemporaryDirectory() as tmp:
+            ctx_m, _ = _ctx_temp(ctx, tmp, ctx.texto_validacao, texto_protocolo=editado)
+            proto = ctx_m.config.protocolo()
+            proto.write_text(alterado, encoding="utf-8")
+            original_open = getattr(V, "open", None)
+            V.open = lambda caminho, modo="r", *a, **k: io.StringIO(ctx_m.texto)
+            try:
+                _quieto(lambda: V.cmd_validar(ctx_m, gravar, chamar=rede_falsa()[0]))
+            finally:
+                if original_open is None:
+                    del V.open
+                else:
+                    V.open = original_open
+            g.testa("sem a conferência do protocolo alterado, a STR seria gravada (o caso "
+                    "falharia)", proto.read_text(encoding="utf-8") == limpo)
 
     # Substituição pelo termo que já consta do mesmo CT: nem aplicada nem proposta (duplicaria
     # o termo; o sinônimo convive com o descritor dele).

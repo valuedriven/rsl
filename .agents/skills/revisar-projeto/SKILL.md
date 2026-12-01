@@ -81,7 +81,7 @@ contra o artefato citado — arquivo, linha, execução, contagem.
 | questão secundária | objetivo específico | conferência manual: o objetivo nomeia o tema da questão, conferido contra o protocolo (`docs/03`) |
 | objeto | questão principal | conferência manual: as mesmas operações nomeadas |
 | regra de inclusão | elegibilidade e 1ª filtragem | fonte única documental: a regra no protocolo e no critério da 1ª filtragem; o plano remete. Conferência manual |
-| quadro terminológico | strings | construção: `strings gerar` compõe as STRs do quadro, e `documentos conferir` reprova STR divergente da gerada e termo em duas facetas |
+| quadro terminológico | strings | construção: a seção das STRs de `termos validar` relata a diferença e `termos validar --gravar` regrava as STRs do quadro; `strings gerar` detalha, e `documentos conferir` reprova STR divergente da gerada e termo em duas facetas |
 | facetas | expressões de busca | construção: `procedimentos gerar` compõe os blocos das STRs, e `documentos conferir` reprova composição que cite string inexistente ou omita âncora |
 | seção do plano (`docs/01`) | remissão de outro instrumento | citação por chave; conferência manual ao alterar a seção |
 | contra-escopo | critérios de exclusão | conferência manual: cada revisão autônoma com o seu critério |
@@ -155,8 +155,8 @@ tem justificativa, e a nomenclatura é a mesma entre os instrumentos.
 ## 8. Auditoria geral das strings
 
 Quando o pedido é auditar ou otimizar as strings do protocolo inteiro. Os critérios e o
-julgamento da saída de `strings gerar` são de `gerar-strings-de-busca`; aqui, o percurso da
-auditoria e o que ela entrega.
+julgamento da seção das STRs de `termos validar` e do detalhe de `strings gerar` são de
+`gerar-strings-de-busca`; aqui, o percurso da auditoria e o que ela entrega.
 
 ### Extrair a arquitetura antes de olhar os termos
 
@@ -182,7 +182,7 @@ Listar as pendências de verificação na execução, com o que fazer em cada de
 
 1. Protocolo revisado, **no mesmo layout do original** — mesmos títulos de seção, mesma ordem, mesmo formato de tabela. Conferir por comparação automática dos títulos, não a olho.
 2. Tabela de emendas com razão, efeito esperado e risco.
-3. Saída de `strings gerar` e de `documentos conferir`, antes e depois.
+3. Saída de `termos validar` (com a seção das STRs; `strings gerar` para o detalhe) e de `documentos conferir`, antes e depois.
 4. Lista de pendências de verificação na execução.
 
 Perguntar antes de produzir só se a arquitetura do protocolo for ambígua quanto a **qual expressão é executada em base**, porque disso depende todo o resto. As demais dúvidas resolvem-se propondo com a justificativa à vista e marcando o ponto para decisão.

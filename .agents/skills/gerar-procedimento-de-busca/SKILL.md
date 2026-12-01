@@ -15,7 +15,8 @@ outra deixa termos fora da string, declarados um a um, e executa por consultas c
 sintaxe de uma com o vocabulário suposto de outra.
 
 A cadeia é **CT → STR visual → engine → adaptador → STR por base → procedimento**. O CT é a
-fonte; a STR visual é a leitura básica do quadro, conferida por `strings gerar`; o engine
+fonte; a STR visual é a leitura básica do quadro, relatada pela seção das STRs de `termos
+validar` e detalhada por `strings gerar`; o engine
 deriva singular e variantes de padrão sem conhecer base; o adaptador escolhe as classes de
 derivação e aplica as capacidades declaradas em `[adaptador]`; a STR por base é o que entra
 no procedimento. O engine e a STR visual não contêm campo, filtro nem sigla de base.
@@ -46,9 +47,14 @@ declara `estado` (`medido`, `nao_verificado` ou `inexistente`) e a evidência (`
 `[[sintaxe]]` ou `citacao`); `medido` sem evidência reprova a base, e capacidade não declarada
 não se aplica.
 
-A ordem é sempre: quadro terminológico → `strings gerar` → fonte → `procedimentos gerar`
-(ensaio, revisado) → `procedimentos gerar --gravar` → `documentos conferir`. O procedimento
-editado à mão reprova na conferência por igualdade; a correção é na fonte.
+O passo pressupõe as **fontes registradas no protocolo** (§Fontes de informação) e o
+**conjunto-semente definido** (`definir-conjunto-semente`): o procedimento lê as bases do
+protocolo e as sementes atribuídas a cada base. A ordem é sempre: STRs gravadas
+(`termos validar --gravar`; o detalhe é de `strings gerar`) → fonte → `procedimentos gerar`
+(ensaio, revisado) →
+`procedimentos gerar --gravar` → `documentos conferir`. Alterar as sementes depois de gerado o
+procedimento exige regenerá-lo (`procedimentos gerar --gravar`). O procedimento editado à mão
+reprova na conferência por igualdade; a correção é na fonte.
 
 ## O procedimento de busca é operacional
 

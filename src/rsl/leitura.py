@@ -831,6 +831,17 @@ def sementes(texto, siglas, facetas_, locais):
     return estudos
 
 
+def sementes_do_arquivo(ctx):
+    """As sementes do arquivo de sementes do contexto, validadas contra o protocolo (esquema,
+    siglas da tabela de bases, facetas da tabela de facetas), sem o casamento com a cópia da
+    coleção (`junta_zotero`): a semente ainda sem item no Zotero aprova. É a leitura de
+    `sementes sincronizar`, que cria o item; `ctx.protocolo()` faz a leitura e o casamento."""
+    t = ctx.texto
+    ids_facetas = [f["id"] for f in facetas(t)]
+    siglas = [b["sigla"] for b in fontes(ctx, t, {})["bases"]]
+    return sementes(ctx.texto_sementes, siglas, ids_facetas, {})
+
+
 def junta_zotero(estudos, doc):
     """Junta cada semente ao item da cópia da coleção com o mesmo DOI (caixa baixa, sem
     prefixo de URL), trazendo `resumo` e `palavras_chave` do item, e os campos do item em

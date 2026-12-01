@@ -274,6 +274,26 @@ def _parser():
                    help="tira da coleção (não da biblioteca) o item desse DOI, que não pode "
                         "ser de semente do arquivo; repetível; só com --gravar")
 
+    p = novo("sementes", "sincronizar", "o arquivo de sementes comanda a coleção de "
+             "sementes do Zotero: compara os dois e imprime o plano por semente e por item — "
+             "acrescentar à coleção o item da biblioteca com o DOI, criar o item pelo registro "
+             "do DOI (Crossref ou, na falta, OpenAlex), retirar da coleção (nunca da "
+             "biblioteca) o item fora do arquivo, ou pendência. Sem --gravar, nada é gravado "
+             "no Zotero nem na cópia, e nenhuma etapa encadeada roda. Com --gravar, alinha a "
+             "coleção e encadeia, em ordem e parando na primeira falha: sementes copiar → "
+             "sementes metadados → sementes metadados --fonte crossref → sementes completar "
+             "--gravar", "zotero", "cmd_sincronizar")
+    p.add_argument("--gravar", action="store_true",
+                   help="guarda o ponto de restauração, grava item a item (acrescentar → "
+                        "criar → retirar), com controle de versão, e roda as etapas "
+                        "encadeadas; conflito, limite ou pedido de espera interrompem sem nova "
+                        "tentativa")
+    p.add_argument("--sementes", metavar="CAMINHO",
+                   help="arquivo de sementes desta execução, no lugar do de [documentos] "
+                        "sementes, usado em todas as etapas encadeadas; dentro da raiz do "
+                        "projeto. Outro arquivo que não o configurado gera um aviso: os demais "
+                        "comandos leem o configurado e podem reprovar com DADOS")
+
     grupo("aderencia", "teste de aderência ao conjunto-semente")
     novo("aderencia", "ensaiar", "ensaio seco: imprime os termos de cada faceta no título, "
          "nas palavras-chave e no resumo de cada semente, com o campo onde apareceram; "

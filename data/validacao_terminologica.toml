@@ -26,6 +26,15 @@ termo_adotado = ""
 [[termos]]
 faceta = "FCT1"
 idioma = "pt"
+termo = "thesaurus"
+consultado_em = "2026-12-01T15:27:03-03:00"
+termos_recomendados = ["sem sugestões"]
+parecer_ReT = "ok"
+termo_adotado = ""
+
+[[termos]]
+faceta = "FCT1"
+idioma = "pt"
 termo = "representação do conhecimento"
 consultado_em = "2026-11-25T09:57:40-03:00"
 termos_recomendados = ["representação do conhecimento (tbci)"]
