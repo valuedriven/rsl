@@ -17,11 +17,11 @@ termo_adotado = ""
 [[termos]]
 faceta = "FCT1"
 idioma = "pt"
-termo = "taxonomia"
+termo = "taxonomias"
 consultado_em = "2026-11-30T21:53:45-03:00"
 termos_recomendados = ["taxonomias (tbci)", "geração automática de taxonomias (tbci)"]
 parecer_ReT = "ok"
-termo_adotado = "taxonomias"
+termo_adotado = ""
 
 [[termos]]
 faceta = "FCT1"
@@ -35,11 +35,11 @@ termo_adotado = ""
 [[termos]]
 faceta = "FCT1"
 idioma = "pt"
-termo = "tesauro"
+termo = "tesauros"
 consultado_em = "2026-11-30T21:53:56-03:00"
 termos_recomendados = ["tesauros (tbci)", "tesauros facetados (tbci)", "tesauros multilíngues (tbci)", "manutenção de tesauros (tbci)", "geração automática de taxonomias (tbci)", "elaboração de linguagens documentárias (tbci)"]
 parecer_ReT = "ok"
-termo_adotado = "tesauros"
+termo_adotado = ""
 
 [[termos]]
 faceta = "FCT1"
@@ -239,15 +239,6 @@ termo_adotado = "Educação"
 [[termos]]
 faceta = "FCT2"
 idioma = "pt"
-termo = "educacional"
-consultado_em = "2026-11-25T09:59:14-03:00"
-termos_recomendados = ["Fórum Educacional (brased)", "Fundo Educacional (brased)", "Centro Educacional (brased)", "Debate Educacional (brased)", "Gestor Educacional (brased)", "Direito Educacional (brased)", "Justiça Educacional (brased)", "Biologia Educacional (brased)", "Campanha Educacional (brased)", "Distrito Educacional (brased)", "Exclusão Educacional (brased)", "Fundação Educacional (brased)", "Imprensa Educacional (brased)", "Inclusão Educacional (brased)", "Abordagem Educacional (brased)", "Axiologia Educacional (brased)", "Autoridade Educacional (brased)", "Cooperação Educacional (brased)", "Integração Educacional (brased)", "Anacronismo Educacional (brased)", "Consciência Educacional (brased)", "Cooperativa Educacional (brased)", "Intercâmbio Educacional (brased)", "Antropologia Educacional (brased)", "Ação Judicial Educacional (brased)", "Administrador Educacional (brased)", "Áreas de Pesquisa Educacional (brased)", "Centro de Pesquisa Educacional (brased)", "Áreas de Orientação Educacional (brased)", "Custo Educacional por Habitante (brased)", "Centro de Orientação Educacional (brased)", "Centro de Tecnologia Educacional (brased)", "Eficiência da Gestão Educacional (brased)", "Função da Orientação Educacional (brased)", "Definição da Política Educacional (brased)", "Domínio da Tecnologia Educacional (brased)", "Habilidades do Gestor Educacional (brased)", "Diretrizes da Política Educacional (brased)", "Estatísticas do Contexto Educacional (brased)", "Habilitação em Avaliação Educacional (brased)", "Informatização da Gestão Educacional (brased)", "Especialista em Avaliação Educacional (brased)", "Habilitação em Orientação Educacional (brased)", "Habilitação em Psicologia Educacional (brased)", "Habilitação em Tecnologia Educacional (brased)", "Descentralização da Gestão Educacional (brased)", "Disseminação da Tecnologia Educacional (brased)", "Habilitação em Planejamento Educacional (brased)", "Especialista em Planejamento Educacional (brased)", "Centro de Documentação e Informação Educacional (brased)"]
-parecer_ReT = "ok"
-termo_adotado = "educacional"
-
-[[termos]]
-faceta = "FCT2"
-idioma = "pt"
 termo = "ensino"
 consultado_em = "2026-11-30T21:54:10-03:00"
 termos_recomendados = ["Ensino (brased)"]
@@ -267,12 +258,40 @@ termo_adotado = "Aprendizagem"
 
 [[termos]]
 faceta = "FCT2"
+idioma = "pt"
+termo = "educacional"
+consultado_em = "2026-11-25T09:59:14-03:00"
+termos_recomendados = ["Fórum Educacional (brased)", "Fundo Educacional (brased)", "Centro Educacional (brased)", "Debate Educacional (brased)", "Gestor Educacional (brased)", "Direito Educacional (brased)", "Justiça Educacional (brased)", "Biologia Educacional (brased)", "Campanha Educacional (brased)", "Distrito Educacional (brased)", "Exclusão Educacional (brased)", "Fundação Educacional (brased)", "Imprensa Educacional (brased)", "Inclusão Educacional (brased)", "Abordagem Educacional (brased)", "Axiologia Educacional (brased)", "Autoridade Educacional (brased)", "Cooperação Educacional (brased)", "Integração Educacional (brased)", "Anacronismo Educacional (brased)", "Consciência Educacional (brased)", "Cooperativa Educacional (brased)", "Intercâmbio Educacional (brased)", "Antropologia Educacional (brased)", "Ação Judicial Educacional (brased)", "Administrador Educacional (brased)", "Áreas de Pesquisa Educacional (brased)", "Centro de Pesquisa Educacional (brased)", "Áreas de Orientação Educacional (brased)", "Custo Educacional por Habitante (brased)", "Centro de Orientação Educacional (brased)", "Centro de Tecnologia Educacional (brased)", "Eficiência da Gestão Educacional (brased)", "Função da Orientação Educacional (brased)", "Definição da Política Educacional (brased)", "Domínio da Tecnologia Educacional (brased)", "Habilidades do Gestor Educacional (brased)", "Diretrizes da Política Educacional (brased)", "Estatísticas do Contexto Educacional (brased)", "Habilitação em Avaliação Educacional (brased)", "Informatização da Gestão Educacional (brased)", "Especialista em Avaliação Educacional (brased)", "Habilitação em Orientação Educacional (brased)", "Habilitação em Psicologia Educacional (brased)", "Habilitação em Tecnologia Educacional (brased)", "Descentralização da Gestão Educacional (brased)", "Disseminação da Tecnologia Educacional (brased)", "Habilitação em Planejamento Educacional (brased)", "Especialista em Planejamento Educacional (brased)", "Centro de Documentação e Informação Educacional (brased)"]
+parecer_ReT = "ok"
+termo_adotado = "educacional"
+
+[[termos]]
+faceta = "FCT2"
 idioma = "en"
 termo = "educational"
 consultado_em = "2026-11-25T09:59:47-03:00"
 termos_recomendados = ["Educational fees (unesco)", "Educational costs (unesco)", "Educational films (unesco)", "Educational Games (eric)", "Educational grants (unesco)", "Educational reform (unesco)", "Educational choice (unesco)", "Educational demand (unesco)", "Educational Change (eric)", "Educational Demand (eric)", "Educational budgets (unesco)", "Educational courses (unesco)", "Educational finance (unesco)", "Educational Quality (eric)", "Educational Finance (eric)", "Educational History (eric)", "Educational advisers (unesco)", "Educational autonomy (unesco)", "Educational guidance (unesco)", "Educational Benefits (eric)", "Equal Education (eric)", "Educational buildings (unesco)", "Educational equipment (unesco)", "Educational Attitudes (eric)", "Educational Diagnosis (eric)", "Educational Equipment (eric)", "Educational objectives (unesco)", "Educational assistance (unesco)", "Educational background (unesco)", "Educational efficiency (unesco)", "Educational evaluation (unesco)", "Educational facilities (unesco)", "Educational Assessment (eric)", "Educational Attainment (eric)", "Educational Background (eric)", "Educational Experience (eric)", "Educational Facilities (eric)", "Educational Objectives (eric)", "Educational Counseling (eric)", "Educational cooperation (unesco)", "Educational development (unesco)", "Educational information (unesco)", "Educational environment (unesco)", "Educational experiments (unesco)", "Educational Cooperation (eric)", "Educational Development (eric)", "Educational Environment (eric)", "Educational Experiments (eric)", "Educational Gerontology (eric)", "Educational anthropology (unesco)", "Educational articulation (unesco)", "Educational associations (unesco)", "Educational coordination (unesco)", "Educational Anthropology (eric)", "Educational Certificates (eric)", "Educational organizations (unesco)", "Educational Opportunities (eric)", "Extension education (unesco)", "Access to Education (eric)", "Educational accountability (unesco)", "Educational administration (unesco)", "Educational administrators (unesco)", "Educational discrimination (unesco)", "Educational Administration (eric)", "Educational Discrimination (eric)", "Educational Equity (Finance) (eric)", "Educationally Disadvantaged (eric)", "Educational decentralization (unesco)", "Alternative education (unesco)", "Educational Facilities Design (eric)", "Student Educational Objectives (eric)", "Excellence in Education (eric)", "Educational Facilities Planning (eric)", "Coordination (eric)", "Nontraditional Education (eric)", "Educational Facilities Improvement (eric)", "Computer uses in education (unesco)", "Computer Uses in Education (eric)", "Student evaluation (unesco)", "Caring (eric)", "Educational administrative structure (unesco)", "Economics (eric)", "Exchange programmes (unesco)", "Philanthropic Foundations (eric)", "Endowment Funds (eric)", "Admission requirements (unesco)", "Accountability (eric)", "Diplomas (unesco)", "Campuses (eric)", "Futures (of Society) (eric)", "Academic Achievement (eric)", "School Choice (eric)", "School closure (unesco)"]
 parecer_ReT = "ok"
 termo_adotado = "educational"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo = "teaching-learning"
+consultado_em = "2026-11-25T09:59:53-03:00"
+termos_recomendados = ["sem sugestões"]
+parecer_ReT = "ok"
+termo_adotado = ""
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo = "education"
+consultado_em = "2026-11-25T09:59:30-03:00"
+termos_recomendados = ["Education (unesco)"]
+recomendacao = "descritor"
+parecer_ReT = "ok"
+termo_adotado = "Education"
 
 [[termos]]
 faceta = "FCT2"
@@ -296,51 +315,12 @@ termo_adotado = "learning"
 
 [[termos]]
 faceta = "FCT2"
-idioma = "en"
-termo = "teaching-learning"
-consultado_em = "2026-11-25T09:59:53-03:00"
-termos_recomendados = ["sem sugestões"]
-parecer_ReT = "ok"
-termo_adotado = ""
-
-[[termos]]
-faceta = "FCT2"
-idioma = "en"
-termo = "education"
-consultado_em = "2026-11-25T09:59:30-03:00"
-termos_recomendados = ["Education (unesco)"]
-recomendacao = "descritor"
-parecer_ReT = "ok"
-termo_adotado = "Education"
-
-[[termos]]
-faceta = "FCT2"
 idioma = "es"
 termo = "educacional"
 consultado_em = "2026-11-25T10:00:22-03:00"
 termos_recomendados = ["Aporte educacional (unesco)", "Modelo educacional (unesco)", "Gestión educacional (unesco)", "Ambiente educacional (unesco)", "Objetivo educacional (unesco)", "Política educacional (unesco)", "Fundación educacional (unesco)", "Tendencia educacional (unesco)", "Innovación educacional (unesco)", "Recursos educacionales (unesco)", "Tecnología educacional (unesco)", "Cooperación educacional (unesco)", "Experimento educacional (unesco)", "Información educacional (unesco)", "Legislación educacional (unesco)", "Prospección educacional (unesco)", "Publicación educacional (unesco)", "Agrupamiento educacional (unesco)", "Terminología educacional (unesco)", "Desfavorecido educacional (unesco)", "Necesidades educacionales (unesco)", "Discriminación educacional (unesco)", "Estadísticas educacionales (unesco)", "Oportunidades educacionales (unesco)", "Teoría de la educación (unesco)", "Vídeo educativo (unesco)", "Reforma de la educación (unesco)", "Taller educativo (unesco)", "Publicación educacional periódica (unesco)", "Sistema educativo (unesco)", "Sociología de la educación (unesco)", "Organismo educacional gubernamental (unesco)", "Servicio educativo itinerante (unesco)", "Visita escolar (unesco)"]
 parecer_ReT = "não"
 termo_adotado = ""
-
-[[termos]]
-faceta = "FCT2"
-idioma = "es"
-termo = "enseñanza"
-consultado_em = "2026-11-30T21:54:28-03:00"
-termos_recomendados = ["Enseñanza (unesco)"]
-recomendacao = "descritor"
-parecer_ReT = "ok"
-termo_adotado = "Enseñanza"
-
-[[termos]]
-faceta = "FCT2"
-idioma = "es"
-termo = "aprendizaje"
-consultado_em = "2026-11-30T21:54:30-03:00"
-termos_recomendados = ["Aprendizaje (unesco)"]
-recomendacao = "descritor"
-parecer_ReT = "ok"
-termo_adotado = "Aprendizaje"
 
 [[termos]]
 faceta = "FCT2"
@@ -362,14 +342,24 @@ parecer_ReT = "ok"
 termo_adotado = "Educación"
 
 [[termos]]
-faceta = "FCT3"
-idioma = "pt"
-termo = "prática de ensino"
-consultado_em = "2026-11-30T21:54:31-03:00"
-termos_recomendados = ["Prática de Ensino (brased)"]
+faceta = "FCT2"
+idioma = "es"
+termo = "enseñanza"
+consultado_em = "2026-11-30T21:54:28-03:00"
+termos_recomendados = ["Enseñanza (unesco)"]
 recomendacao = "descritor"
 parecer_ReT = "ok"
-termo_adotado = "Prática de Ensino"
+termo_adotado = "Enseñanza"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo = "aprendizaje"
+consultado_em = "2026-11-30T21:54:30-03:00"
+termos_recomendados = ["Aprendizaje (unesco)"]
+recomendacao = "descritor"
+parecer_ReT = "ok"
+termo_adotado = "Aprendizaje"
 
 [[termos]]
 faceta = "FCT3"
@@ -393,6 +383,26 @@ termo_adotado = "Métodos de Ensino"
 [[termos]]
 faceta = "FCT3"
 idioma = "pt"
+termo = "prática de ensino"
+consultado_em = "2026-11-30T21:54:31-03:00"
+termos_recomendados = ["Prática de Ensino (brased)"]
+recomendacao = "descritor"
+parecer_ReT = "ok"
+termo_adotado = "Prática de Ensino"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo = "prática docente"
+consultado_em = "2026-11-30T21:54:44-03:00"
+termos_recomendados = ["Prática Docente (brased)"]
+recomendacao = "descritor"
+parecer_ReT = "ok"
+termo_adotado = "Prática Docente"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
 termo = "prática educacional"
 consultado_em = "2026-11-30T21:54:40-03:00"
 termos_recomendados = ["sem sugestões"]
@@ -407,16 +417,6 @@ consultado_em = "2026-11-30T21:54:43-03:00"
 termos_recomendados = ["sem sugestões"]
 parecer_ReT = "ok"
 termo_adotado = ""
-
-[[termos]]
-faceta = "FCT3"
-idioma = "pt"
-termo = "prática docente"
-consultado_em = "2026-11-30T21:54:44-03:00"
-termos_recomendados = ["Prática Docente (brased)"]
-recomendacao = "descritor"
-parecer_ReT = "ok"
-termo_adotado = "Prática Docente"
 
 [[termos]]
 faceta = "FCT3"
@@ -511,16 +511,6 @@ termo_adotado = ""
 [[termos]]
 faceta = "FCT3"
 idioma = "en"
-termo = "teaching practice"
-consultado_em = "2026-11-30T21:55:26-03:00"
-termos_recomendados = ["Teaching practice (unesco)"]
-recomendacao = "descritor"
-parecer_ReT = "ok"
-termo_adotado = "Teaching practice"
-
-[[termos]]
-faceta = "FCT3"
-idioma = "en"
 termo = "instructional practice"
 consultado_em = "2026-11-30T21:55:35-03:00"
 termos_recomendados = ["sem sugestões"]
@@ -576,6 +566,16 @@ termo_adotado = "Teaching methods"
 
 [[termos]]
 faceta = "FCT3"
+idioma = "en"
+termo = "teaching practice"
+consultado_em = "2026-11-30T21:55:26-03:00"
+termos_recomendados = ["Teaching practice (unesco)"]
+recomendacao = "descritor"
+parecer_ReT = "ok"
+termo_adotado = "Teaching practice"
+
+[[termos]]
+faceta = "FCT3"
 idioma = "es"
 termo = "práctica de enseñanza"
 consultado_em = "2026-11-30T21:56:09-03:00"
@@ -604,16 +604,6 @@ termo_adotado = ""
 [[termos]]
 faceta = "FCT3"
 idioma = "es"
-termo = "técnica de enseñanza"
-consultado_em = "2026-11-30T21:56:16-03:00"
-termos_recomendados = ["Método de enseñanza (unesco)"]
-recomendacao = "sinônimo"
-parecer_ReT = "ok"
-termo_adotado = "Método de enseñanza"
-
-[[termos]]
-faceta = "FCT3"
-idioma = "es"
 termo = "técnica instruccional"
 consultado_em = "2026-11-30T21:56:19-03:00"
 termos_recomendados = ["sem sugestões"]
@@ -636,6 +626,16 @@ termo = "método de enseñanza"
 consultado_em = "2026-11-25T10:06:37-03:00"
 termos_recomendados = ["Método de enseñanza (unesco)"]
 recomendacao = "descritor"
+parecer_ReT = "ok"
+termo_adotado = "Método de enseñanza"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "es"
+termo = "técnica de enseñanza"
+consultado_em = "2026-11-30T21:56:16-03:00"
+termos_recomendados = ["Método de enseñanza (unesco)"]
+recomendacao = "sinônimo"
 parecer_ReT = "ok"
 termo_adotado = "Método de enseñanza"
 
@@ -752,16 +752,6 @@ termo_adotado = ""
 [[termos]]
 faceta = "FCT4"
 idioma = "es"
-termo = "contexto de aprendizaje"
-consultado_em = "2026-11-25T10:08:48-03:00"
-termos_recomendados = ["Ambiente educacional (unesco)"]
-recomendacao = "sinônimo"
-parecer_ReT = "ok"
-termo_adotado = "Ambiente educacional"
-
-[[termos]]
-faceta = "FCT4"
-idioma = "es"
 termo = "factor contextual"
 consultado_em = "2026-11-25T10:08:51-03:00"
 termos_recomendados = ["sem sugestões"]
@@ -793,5 +783,15 @@ termo = "ambiente educacional"
 consultado_em = "2026-11-25T10:32:04-03:00"
 termos_recomendados = ["Ambiente educacional (unesco)"]
 recomendacao = "descritor"
+parecer_ReT = "ok"
+termo_adotado = "Ambiente educacional"
+
+[[termos]]
+faceta = "FCT4"
+idioma = "es"
+termo = "contexto de aprendizaje"
+consultado_em = "2026-11-25T10:08:48-03:00"
+termos_recomendados = ["Ambiente educacional (unesco)"]
+recomendacao = "sinônimo"
 parecer_ReT = "ok"
 termo_adotado = "Ambiente educacional"

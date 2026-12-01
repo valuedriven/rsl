@@ -30,7 +30,7 @@ A estrutura da questão foi adaptada do protocolo PICo e acrescida do desfecho o
 ### CT1 (FCT1) 
 | Termo    | pt | en | es |
 | ----- | ----- | ----- | ----- |
-| *Termo livre* | vocabulário controlado, taxonomia, esquema de classificação, tesauro, ontologia | knowledge representation, knowledge organization, conceptual model, knowledge organization system | representación del conocimiento, organización del conocimiento, modelo conceptual, sistema de organización del conocimiento |
+| *Termo livre* | vocabulário controlado, taxonomias, esquema de classificação, tesauros, ontologia | knowledge representation, knowledge organization, conceptual model, knowledge organization system | representación del conocimiento, organización del conocimiento, modelo conceptual, sistema de organización del conocimiento |
 | *Descritores correspondentes* | representação do conhecimento, organização do conhecimento, ontologias | ontology | ontología |
 | *Termos sinônimos ou relacionados* | sistema de organização do conhecimento, thesaurus, modelo conceitual, modelo semântico, framework conceitual |  |  |
 
@@ -39,9 +39,9 @@ Observação: termos livres oriundos das referências adotadas sobre o tema
 ### CT2 (FCT2)
 | Termo | pt | en | es |
 | ----: | ----- | ----- | ----- |
-| *Termo livre* | ensino-aprendizagem | educational, teaching, learning, teaching-learning | educacional, enseñanza, aprendizaje, enseñanza-aprendizaje |
-| *Descritores correspondentes* |educação | education  | educación |
-| *Termos sinônimos ou relacionados* | educacional, ensino, aprendizagem |  |  |
+| *Termo livre* | ensino-aprendizagem | educational, teaching-learning | educacional, enseñanza-aprendizaje |
+| *Descritores correspondentes* | educação, ensino, aprendizagem | education, teaching, learning | educación, enseñanza, aprendizaje |
+| *Termos sinônimos ou relacionados* | educacional |  |  |
 
 Observação: termos livres oriundos da categoria existente no tesauro brasileiro de educação
 
@@ -49,9 +49,9 @@ Observação: termos livres oriundos da categoria existente no tesauro brasileir
 ### CT3 (FCT3)
 | Termo | pt | en | es |
 | ----: | ----- | ----- | ----- |
-| *Termo livre* | prática de ensino, técnica instrucional | teaching practice, instructional practice, teacher practice, teaching technique, instructional technique | práctica de enseñanza, práctica instruccional, práctica docente, técnica de enseñanza, técnica instruccional, técnica docente |
-| *Descritores correspondentes* | métodos de ensino | educational practices, teaching methods | método de enseñanza |
-| *Termos sinônimos ou relacionados* | prática educacional, prática instrucional, prática docente, técnica de ensino, técnica docente, atividade de ensino, atividade educacional, atividade instrucional, atividade docente, intervenção de ensino, intervenção educacional, intervenção instrucional, intervenção docente |  |  |
+| *Termo livre* | técnica instrucional | instructional practice, teacher practice, teaching technique, instructional technique | práctica de enseñanza, práctica instruccional, práctica docente, técnica instruccional, técnica docente |
+| *Descritores correspondentes* | métodos de ensino, prática de ensino, prática docente | educational practices, teaching methods, teaching practice | método de enseñanza |
+| *Termos sinônimos ou relacionados* | prática educacional, prática instrucional, técnica de ensino, técnica docente, atividade de ensino, atividade educacional, atividade instrucional, atividade docente, intervenção de ensino, intervenção educacional, intervenção instrucional, intervenção docente |  | técnica de enseñanza |
 
 Observação: termos livres oriundos das referências adotadas sobre o tema
 
@@ -59,9 +59,9 @@ Observação: termos livres oriundos das referências adotadas sobre o tema
 ### CT4 (FCT4)
 | Termo | pt | en | es |
 | ----: | ----- | ----- | ----- |
-| *Termo livre* | fator situacional | educational context, learning context, contextual factor, situational factor | contexto educativo, contexto de aprendizaje, factor contextual, factor situacional, entorno educativo |
+| *Termo livre* | fator situacional | educational context, learning context, contextual factor, situational factor | contexto educativo, factor contextual, factor situacional, entorno educativo |
 | *Descritores correspondentes* | fatores de rendimento escolar | educational environment | ambiente educacional  |
-| *Termos sinônimos ou relacionados* | contexto educacional, contexto de aprendizagem, fator contextual, ambiente educacional  |  |  |
+| *Termos sinônimos ou relacionados* | contexto educacional, contexto de aprendizagem, fator contextual, ambiente educacional |  | contexto de aprendizaje |
 
 Observação: termos livres oriundos das referências adotadas sobre o tema
 
@@ -78,10 +78,10 @@ Observação: termos livres oriundos das referências adotadas sobre o tema
 
 | ID String | Faceta | String | 
 | :---: | :---- | :---- |
-| STR1 | FCT1  | ("vocabulário controlado" OR "taxonomia" OR "esquema de classificação" OR "tesauro" OR "ontologia" OR "representação do conhecimento" OR "organização do conhecimento" OR "ontologias" OR "thesaurus" OR "modelo conceitual" OR "modelo semântico" OR "framework conceitual" OR "knowledge representation" OR "knowledge organization" OR "conceptual model" OR "ontology" OR "representación del conocimiento" OR "organización del conocimiento" OR "modelo conceptual" OR "ontología") |
-| STR2 | FCT2 | ("ensino-aprendizagem" OR "educação" OR "educacional" OR "ensino" OR "aprendizagem" OR "educational" OR "teaching" OR "learning" OR "teaching-learning" OR "education" OR "enseñanza" OR "aprendizaje" OR "enseñanza-aprendizaje" OR "educación") |
-| STR3 | FCT3 | ("prática de ensino" OR "técnica instrucional" OR "métodos de ensino" OR "prática educacional" OR "prática instrucional" OR "prática docente" OR "técnica de ensino" OR "técnica docente" OR "atividade de ensino" OR "atividade educacional" OR "atividade instrucional" OR "atividade docente" OR "intervenção de ensino" OR "intervenção educacional" OR "intervenção instrucional" OR "intervenção docente" OR "teaching practice" OR "instructional practice" OR "teacher practice" OR "teaching technique" OR "instructional technique" OR "educational practices" OR "teaching methods" OR "práctica de enseñanza" OR "práctica instruccional" OR "práctica docente" OR "técnica de enseñanza" OR "técnica instruccional" OR "método de enseñanza") |
-| STR4 | FCT4 | ("fator situacional" OR "fatores de rendimento escolar" OR "contexto educacional" OR "contexto de aprendizagem" OR "fator contextual" OR "ambiente educacional" OR "educational context" OR "learning context" OR "contextual factor" OR "situational factor" OR "educational environment" OR "contexto educativo" OR "contexto de aprendizaje" OR "factor contextual" OR "factor situacional" OR "entorno educativo") |
+| STR1 | FCT1  | ("vocabulário controlado" OR "taxonomias" OR "esquema de classificação" OR "tesauros" OR "ontologia" OR "representação do conhecimento" OR "organização do conhecimento" OR "ontologias" OR "thesaurus" OR "modelo conceitual" OR "modelo semântico" OR "framework conceitual" OR "knowledge representation" OR "knowledge organization" OR "conceptual model" OR "ontology" OR "representación del conocimiento" OR "organización del conocimiento" OR "modelo conceptual" OR "ontología") |
+| STR2 | FCT2 | ("ensino-aprendizagem" OR "educação" OR "ensino" OR "aprendizagem" OR "educacional" OR "educational" OR "teaching-learning" OR "education" OR "teaching" OR "learning" OR "enseñanza-aprendizaje" OR "educación" OR "enseñanza" OR "aprendizaje") |
+| STR3 | FCT3 | ("técnica instrucional" OR "métodos de ensino" OR "prática de ensino" OR "prática docente" OR "prática educacional" OR "prática instrucional" OR "técnica de ensino" OR "técnica docente" OR "atividade de ensino" OR "atividade educacional" OR "atividade instrucional" OR "atividade docente" OR "intervenção de ensino" OR "intervenção educacional" OR "intervenção instrucional" OR "intervenção docente" OR "instructional practice" OR "teacher practice" OR "teaching technique" OR "instructional technique" OR "educational practices" OR "teaching methods" OR "teaching practice" OR "práctica de enseñanza" OR "práctica instruccional" OR "práctica docente" OR "técnica instruccional" OR "método de enseñanza" OR "técnica de enseñanza") |
+| STR4 | FCT4 | ("fator situacional" OR "fatores de rendimento escolar" OR "contexto educacional" OR "contexto de aprendizagem" OR "fator contextual" OR "ambiente educacional" OR "educational context" OR "learning context" OR "contextual factor" OR "situational factor" OR "educational environment" OR "contexto educativo" OR "factor contextual" OR "factor situacional" OR "entorno educativo" OR "contexto de aprendizaje") |
 
 ## Expressões de busca
 
