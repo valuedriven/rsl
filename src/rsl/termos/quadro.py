@@ -14,10 +14,15 @@ O termo adotado é escrito em caixa baixa (`padronizacao.caixa_baixa`). A substi
 termo adotado é só a forma flexionada (plural) do termo do quadro é dispensada: o quadro
 prioriza a forma sem flexão, e o plural é derivado por base. A dispensa é relatada.
 
+Não se propõe a substituição cujo termo adotado já consta do mesmo CT e idioma: o termo é
+outra forma (por exemplo, a entrada não preferida) de um termo que o quadro já tem, e trocá-lo
+duplicaria o termo. Ele fica como está, e o movimento para a linha esperada (passo 2) é o que
+vale; o sinônimo convive com o descritor dele.
+
 Não se aplica, e fica para o pesquisador decidir à mão:
 
-- a substituição cujo termo adotado já consta do quadro no mesmo idioma (em qualquer CT): a
-  troca repetiria o termo ou violaria a atribuição única;
+- a substituição cujo termo adotado já consta do quadro no mesmo idioma, em outro CT: a
+  troca violaria a atribuição única;
 - o termo em "Descritores correspondentes" com parecer `não`: não há linha esperada, e a
   linha é decisão do ReT.
 
@@ -58,6 +63,12 @@ def _onde(f, idioma):
     return f"no {f['ct']} {idioma}"
 
 
+def ja_no_mesmo_ct(ja, f):
+    """O termo adotado já consta do CT `f` (`ja` = (faceta, linha)). Nomeada para que o
+    autoteste a troque e prove que o caso falharia sem a regra."""
+    return ja[0] == f["id"]
+
+
 def planeja(d, tabelas, excecoes=None):
     """O plano das ações sobre o quadro de `d`, a partir das tabelas do registro.
     `excecoes`: as exceções de flexão (`flexao.le_excecoes`), para reconhecer o termo
@@ -92,6 +103,8 @@ def planeja(d, tabelas, excecoes=None):
                         plano.por_termo.append((f["id"], idioma, termo, texto))
                         continue
                     ja = presentes(idioma).get(normaliza(aj))
+                    if ja is not None and ja_no_mesmo_ct(ja, f):
+                        continue        # já no mesmo CT: trocar duplicaria o termo
                     if ja is not None:
                         outro = ct_de[ja[0]]
                         texto = (f"{acao}: {aj!r} já consta do {outro['ct']} {idioma} "

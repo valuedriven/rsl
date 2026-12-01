@@ -342,9 +342,21 @@ def relatos_classificacao(ctx, d):
     return saida
 
 
+def grafia_entre_idiomas(termo):
+    """A chave da comparação entre idiomas: caixa baixa e pontuação e espaços reduzidos a um
+    espaço, **com** os acentos. Entre línguas, o acento distingue a forma (`taxonomia` pt e
+    `taxonomía` es são formas diferentes), por decisão do pesquisador (2026-12-01). Nomeada
+    para que o autoteste a troque e prove que o caso falharia."""
+    import re                                                       # noqa: PLC0415
+    import unicodedata                                              # noqa: PLC0415
+    t = unicodedata.normalize("NFC", (termo or "").lower())
+    return re.sub(r"[^\w]+", " ", t).strip()
+
+
 def formas_entre_idiomas(d):
-    """[texto] de cada forma normalizada que aparece em linhas diferentes entre idiomas do
-    mesmo CT. Conferência lexical: não pareia formas diferentes do mesmo conceito."""
+    """[texto] de cada forma que aparece em linhas diferentes entre idiomas do mesmo CT,
+    comparada pela grafia com os acentos (`grafia_entre_idiomas`). Conferência lexical: não
+    pareia formas diferentes do mesmo conceito."""
     from .termos.decisao import ROTULO                            # noqa: PLC0415
     saida = []
     for f in d["tabelas"]:
@@ -352,7 +364,7 @@ def formas_entre_idiomas(d):
         for i in d["idiomas"]:
             for c in LINHAS:
                 for termo in f["linhas"][i][c]:
-                    por_forma.setdefault(normaliza(termo), []).append((i, c, termo))
+                    por_forma.setdefault(grafia_entre_idiomas(termo), []).append((i, c, termo))
         for forma, ocorrencias in sorted(por_forma.items()):
             if len({i for i, _, _ in ocorrencias}) < 2:
                 continue
@@ -360,13 +372,14 @@ def formas_entre_idiomas(d):
                 continue
             detalhe = "; ".join(f"{i} {ROTULO[c]!r} {termo!r}"
                                 for i, c, termo in ocorrencias)
-            saida.append(f"{f['ct']}: a forma normalizada {forma!r} aparece em linhas "
-                         f"diferentes entre idiomas — {detalhe}")
+            saida.append(f"{f['ct']}: a forma {forma!r} aparece em linhas diferentes entre "
+                         f"idiomas — {detalhe}")
     return saida
 
 
-LIMITE_LEXICAL = ("A conferência entre idiomas é LEXICAL: compara a forma normalizada e não "
-                  "pareia formas diferentes que designem o mesmo conceito.")
+LIMITE_LEXICAL = ("A conferência entre idiomas é LEXICAL: compara a forma, com os acentos (a "
+                  "grafia com acento diferente é outra forma), e não pareia formas diferentes "
+                  "que designem o mesmo conceito.")
 
 
 def relatos_estruturais(d):

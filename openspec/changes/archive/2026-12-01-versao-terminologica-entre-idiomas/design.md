@@ -89,6 +89,11 @@ reprovam a leitura. Assim um traço digitado à mão não vira termo nem libera 
 leitor falhasse, a forma seria indistinguível de um termo. O traço não colide com termo
 nenhum.
 
+
+Por decisão do pesquisador (2026-12-01), o hífen `-` sozinho é grafia alternativa do
+marcador (`gramatica.SEM_EQUIVALENTE_ALTERNATIVOS`). Só a célula inteira com `-` é marcador;
+o hífen dentro de termo continua termo.
+
 ### 6. O quadro prioriza a forma sem flexão
 
 A padronização recomenda a forma base de todo termo flexionado, pelas regras e exceções de
@@ -117,8 +122,10 @@ Por decisão do pesquisador, o passo deixa o comando único da change
   o registro (inclui o termo novo aguardando consulta e retira a tabela órfã), adota o termo
   recomendado e aplica as ações sobre o quadro, sem busca. A trava não se aplica, porque
   nada vai à rede. Com a consistência do quadro reprovada, o protocolo não é editado.
-- `termos buscar` é a etapa 2. O `--gravar` consulta sob a trava e termina com a mesma
-  sincronização. O `--sugerir` e o `--versao` consultam sem gravar.
+- `termos buscar` é a etapa 2. O `--gravar` consulta sob a trava e grava só o registro, sem
+  editar o protocolo nem imprimir a listagem de `termos validar` (revisto em 2026-12-01, a
+  pedido do pesquisador); termina com o resumo e a indicação de `termos validar`. O
+  `--sugerir` e o `--versao` consultam sem gravar.
 
 *Por quê:* a dessincronia do registro passa a ter correção sem rede, e a busca efetiva é um
 passo explícito.
@@ -126,11 +133,14 @@ passo explícito.
 *Alternativa rejeitada:* manter o comando único e sincronizar no `--gravar` travado. Isso
 misturaria, num mesmo `--gravar`, o efeito com rede e o sem rede.
 
-### 9. Listagem por CT, termo e língua
+### 9. Listagem por bloco de verificação, CT e termo
 
-A listagem é uma árvore (`validacao.Arvore`): CT, depois o termo (forma normalizada, de modo
-que o mesmo termo em dois idiomas fica num nó), depois a língua e as ocorrências, cada uma
-com a sugestão. A célula pendente fica sob o nó da linha, com os termos nativos dela. O
+A listagem é uma árvore (`validacao.Arvore`): o bloco de verificação (1, consistência do
+quadro; 2, sincronia do registro; 3, validação nos instrumentos), depois o CT, depois o termo
+com o idioma (`'tesauro' (pt)`), e as ocorrências, cada uma com a sugestão. O bloco sem
+ocorrência não aparece. A célula pendente fica sob o nó da linha e do idioma, com os termos
+nativos da linha. Uma primeira versão agrupava por CT, termo e língua, sem os blocos; o
+pesquisador pediu o agrupamento pelos blocos de verificação. O
 problema da consistência vem como texto de `coerencia`; o CT, o idioma e o termo são lidos
 do texto (`_localiza`), e o que não se localiza fica no nível geral. A dessincronia é
 calculada à parte, pela `registro.diferenca`, para ficar sob o termo.
@@ -155,6 +165,24 @@ O detector de forma base deixa de tirar o "s" final de palavra inglesa terminada
 `ss` ou `is` (thesaurus, process, analysis). Sem isso, recomendava `thesauru`, porque a regra
 de flexão pluraliza `thesauru` em `thesaurus`. É heurística do detector, e não regra de
 flexão: a flexão por base continua de `flexao.py` e das exceções.
+
+### 13. Casamento pela forma base
+
+O instrumento pode registrar o descritor no plural (TBCI: `tesauros`, `ontologias`), e o
+quadro fica na forma base. Sem tolerância, a consulta não achava descritor, e a regra de
+"Descritores correspondentes" reprovava o termo mesmo com o parecer `ok`. A consulta passa a
+aceitar, só depois do casamento pela grafia, o rótulo que é variante de número do termo
+(`consulta.variante_de_numero`, pelas regras e exceções de `flexao.py`). A tabela consultada
+antes da regra fica congelada; a listagem aponta a reconsulta, que é ato do pesquisador.
+
+### 14. Termo adotado que já consta do mesmo CT
+
+O sinônimo (entrada não preferida) recomenda o preferido. Quando o preferido já está no mesmo
+CT e idioma (como descritor), trocar o sinônimo por ele duplicaria o termo; o sinônimo convive
+com o descritor, e a linha dele é a de "Termos sinônimos ou relacionados". Por isso a
+substituição e a adoção não são propostas (`quadro.ja_no_mesmo_ct`,
+`validacao.no_mesmo_ct`). Em outro CT, a troca violaria a atribuição única e fica a decidir à
+mão.
 
 ## Risks / Trade-offs
 

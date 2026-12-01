@@ -59,7 +59,7 @@ def itens(resposta):
     return [i for i in r if isinstance(i, dict)]
 
 
-def item_exato(achado, termo):
+def item_exato(achado, termo, mesmo=None):
     """(rótulo, identificador, forma) do item da busca cujo rótulo casa exatamente com o
     termo, sem distinção de caixa e de espaços.
 
@@ -69,19 +69,24 @@ def item_exato(achado, termo):
     que casou, e não da resposta inteira: a busca devolve vários conceitos (`organização do
     conhecimento` traz também `sistemas de organização do conhecimento`), e o primeiro
     identificador da resposta pode ser de outro. Item sem identificador próprio devolve
-    (rótulo, None, forma). Nenhum casamento: (None, None, None)."""
+    (rótulo, None, forma). Nenhum casamento: (None, None, None). `mesmo(a, b)`: o critério
+    de casamento; por omissão, a igualdade sem caixa e espaços (`consulta.variante_de_numero`
+    é o casamento pela forma base)."""
+    if mesmo is None:
+        def mesmo(a, b):
+            return norm(a) == norm(b)
     lista_ = itens(achado)
     for item in lista_:
         if isinstance(item.get(NAO_PREFERIDO), str):
             continue                    # entrada de não preferido: o `string` é remissão
         for r in achata(item, ROTULOS):
-            if norm(r) == norm(termo):
+            if mesmo(r, termo):
                 ids = achata(item, IDS)
                 forma_ = FORMA_PREFERIDO if NAO_PREFERIDO in item else ""
                 return r, (ids[0] if ids else None), forma_
     for item in lista_:
         np_ = item.get(NAO_PREFERIDO)
-        if isinstance(np_, str) and norm(np_) == norm(termo):
+        if isinstance(np_, str) and mesmo(np_, termo):
             ids = achata(item, IDS)
             return (str(item.get("string") or np_), (ids[0] if ids else None),
                     FORMA_NAO_PREFERIDO)

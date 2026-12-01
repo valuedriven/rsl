@@ -133,7 +133,8 @@ def _parser():
              "consistência do quadro e do registro, padronização da forma (a forma base e a "
              "caixa baixa) e completude de idiomas (célula vazia de idioma que não é o "
              "nativo, numa linha com termo na língua nativa, é pendência até ter a versão ou "
-             "o marcador sem equivalente). A listagem das pendências é por CT, termo e língua, "
+             "o marcador sem equivalente). A listagem das pendências é por bloco de verificação "
+             "(consistência do quadro, sincronia do registro, validação nos instrumentos), CT e termo, "
              "cada ocorrência com a sugestão. Sem --gravar, nada é gravado; nunca faz "
              "requisição (a busca é de `termos buscar`)", "termos.validacao", "cmd_validar")
     p.add_argument("--gravar", action="store_true",
@@ -155,9 +156,9 @@ def _parser():
              "reconsultar, apagar os campos do script da tabela)", "termos.validacao",
              "cmd_buscar")
     p.add_argument("--gravar", action="store_true",
-                   help="consulta os termos aguardando consulta, uma requisição por vez, "
-                        "grava o registro, faz a sincronização de `termos validar --gravar` e "
-                        "lista as pendências ao fim")
+                   help="consulta os termos aguardando consulta, uma requisição por vez, e "
+                        "grava o registro; não edita o protocolo nem imprime a listagem (para "
+                        "elas, `termos validar` e `termos validar --gravar`)")
     p.add_argument("--sugerir", action="store_true",
                    help="para cada célula pendente de idioma, consulta os instrumentos a "
                         "partir dos termos nativos da linha e imprime os candidatos no idioma "

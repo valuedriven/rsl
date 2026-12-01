@@ -167,25 +167,27 @@ def _termos_celula(celula, onde):
 def _celula_do_quadro(celula, onde, nativa):
     """(termos, sem_equivalente) de uma célula do quadro.
 
-    O marcador "sem equivalente" (`G.SEM_EQUIVALENTE`) só vale sozinho, fora da coluna da
+    O marcador "sem equivalente" (`G.SEM_EQUIVALENTE` ou o hífen,
+    `G.SEM_EQUIVALENTE_ALTERNATIVOS`) só vale sozinho, fora da coluna da
     língua nativa, e não é termo: a célula que o traz devolve lista vazia, e o marcador é
     registrado à parte. Marcador ao lado de termo, marcador na coluna nativa e célula só com
     outro traço reprovam."""
     M = G.M_SEM_EQUIVALENTE
     conteudo = desescapa(celula).strip()
-    if conteudo == G.SEM_EQUIVALENTE:
+    admitidos = " ou ".join(f"`{x}`" for x in G.MARCADORES_SEM_EQUIVALENTE)
+    if conteudo in G.MARCADORES_SEM_EQUIVALENTE:
         if nativa:
-            raise ProtocoloInvalido(M, f"{onde}: o marcador `{G.SEM_EQUIVALENTE}` está na "
+            raise ProtocoloInvalido(M, f"{onde}: o marcador `{conteudo}` está na "
                                        f"coluna da língua nativa; ele só vale nos demais "
                                        f"idiomas")
         return [], True
     if re.fullmatch(G.SO_TRACOS, conteudo):
         raise ProtocoloInvalido(M, f"{onde}: célula só com {conteudo!r}, que não é termo; o "
-                                   f"marcador admitido é `{G.SEM_EQUIVALENTE}`, sozinho")
+                                   f"marcador admitido é {admitidos}, sozinho")
     termos = _termos_celula(celula, onde)
-    if any(G.SEM_EQUIVALENTE in x for x in termos):
-        raise ProtocoloInvalido(M, f"{onde}: o marcador `{G.SEM_EQUIVALENTE}` ao lado de "
-                                   f"termo; ele só vale sozinho na célula")
+    if any(G.SEM_EQUIVALENTE in x or x in G.MARCADORES_SEM_EQUIVALENTE for x in termos):
+        raise ProtocoloInvalido(M, f"{onde}: o marcador {admitidos} ao lado de termo; ele "
+                                   f"só vale sozinho na célula")
     return termos, False
 
 

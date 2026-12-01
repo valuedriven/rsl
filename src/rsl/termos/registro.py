@@ -325,7 +325,10 @@ def adota(tabela, restrita=True):
     if restrita and (not tabela.get("recomendacao")
                      or normaliza(primeiro) == normaliza(tabela.get("termo", ""))):
         return None
-    from .padronizacao import caixa_baixa                           # noqa: PLC0415
+    from .padronizacao import caixa_baixa, singular                 # noqa: PLC0415
+    if restrita and normaliza(singular(primeiro, tabela.get("idioma", ""), {}) or "") \
+            == normaliza(tabela.get("termo", "")):
+        return None         # só o plural do termo: o quadro fica na forma base
     primeiro = caixa_baixa(primeiro)        # o quadro registra o termo em caixa baixa
     tabela["termo_adotado"] = primeiro
     return primeiro

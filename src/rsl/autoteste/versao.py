@@ -77,6 +77,10 @@ def marcador(ctx, g):
         return
     f, c, i = alvo
     nativa = L.lingua_nativa(d["idiomas"])
+    # A base é o quadro com a célula-alvo vazia (o ReT pode já ter posto o marcador nela).
+    t = marca_celula(t, d, f["id"], c, i, "")
+    d = ctx.com_texto(t).protocolo()
+    f = next(x for x in d["tabelas"] if x["id"] == f["id"])
 
     # Marcador sozinho: lido à parte, com quadro, STR e registro idênticos aos da célula vazia.
     mutante = marca_celula(t, d, f["id"], c, i)
@@ -96,6 +100,30 @@ def marcador(ctx, g):
     f3 = next(x for x in d3["tabelas"] if x["id"] == f["id"])
     g.testa("marcador sozinho com a regra desligada: o marcador vira termo (o caso falharia)",
             G.SEM_EQUIVALENTE in f3["linhas"][i][c], f"{f3['linhas'][i][c]}")
+
+    # Hífen sozinho: a grafia alternativa do marcador, lida como o travessão.
+    hifen = marca_celula(t, d, f["id"], c, i, "-")
+    d4 = ctx.com_texto(hifen).protocolo()
+    f4 = next(x for x in d4["tabelas"] if x["id"] == f["id"])
+    g.testa("hífen sozinho: lido como o marcador, com quadro e registro idênticos aos do "
+            "travessão",
+            f4["sem_equivalente"][i] == [c] and not f4["linhas"][i][c]
+            and all(a["linhas"] == b["linhas"] for a, b in zip(d2["tabelas"], d4["tabelas"]))
+            and R.sincroniza(d4, []) == R.sincroniza(d2, []), f"{f4['sem_equivalente']}")
+    original = G.MARCADORES_SEM_EQUIVALENTE
+    G.MARCADORES_SEM_EQUIVALENTE = (G.SEM_EQUIVALENTE,)
+    try:
+        cod, msgs = resultado(lambda: conferir_texto(ctx)(hifen))
+    finally:
+        G.MARCADORES_SEM_EQUIVALENTE = original
+    g.testa("hífen sem a grafia alternativa: reprovaria como traço que não é o marcador (o "
+            "caso falharia)", cod == Saida.PROTOCOLO_ILEGIVEL, f"{cod.name} {msgs[:1]}")
+    termo_hifen = next((x for ff in d["tabelas"] for ii in d["idiomas"]
+                        for x in ff["termos"][ii] if "-" in x), None)
+    g.testa("termo com hífen interno continua termo, e não marcador",
+            termo_hifen is None or any(termo_hifen in ff["termos"][ii]
+                                       for ff in d4["tabelas"] for ii in d4["idiomas"]),
+            f"{termo_hifen}")
 
     # Conferência estrutural: o marcador contado à parte das vazias.
     linha = next((x for x in relatos_estruturais(d2) if x.startswith(f"{f['ct']} {i}:")), "")
@@ -122,8 +150,11 @@ def marcador(ctx, g):
         ("marcador na coluna da língua nativa",
          marca_celula(t, d, cel_nativa[0]["id"], cel_nativa[1], nativa),
          (M.rotulo, cel_nativa[0]["ct"], _rotulo(cel_nativa[1]), nativa, "língua nativa")),
-        ("célula só com hífen", marca_celula(t, d, f["id"], c, i, "-"),
+        ("célula só com dois hífens", marca_celula(t, d, f["id"], c, i, "--"),
          (M.rotulo, f["ct"], _rotulo(c), G.SEM_EQUIVALENTE)),
+        ("hífen ao lado de termo, separado por vírgula",
+         marca_celula(t, d, f["id"], c, i, f"-, {TERMO_AUTOTESTE}"),
+         (M.rotulo, f["ct"], _rotulo(c), i, "ao lado de termo")),
         ("célula só com traço meia-risca", marca_celula(t, d, f["id"], c, i, "–"),
          (M.rotulo, f["ct"], _rotulo(c), G.SEM_EQUIVALENTE)),
         ("célula só com dois travessões", marca_celula(t, d, f["id"], c, i, "——"),
@@ -272,9 +303,9 @@ def trava(ctx, g):
             f"requisição, registro e protocolo idênticos, REPROVADO",
             not feitas and iguais and cod == Saida.REPROVADO, f"{cod.name} {len(feitas)}")
     g.testa("trava: a listagem nomeia a célula pendente e diz que a etapa 2 aguarda o ReT",
-            f"{ff['ct']} ({ff['id']})" in out and f"linha {_rotulo(cc)!r}" in out
-            and f"\n    {ii}\n      - célula vazia" in out
-            and "aguarda a decisão do ReT" in out, out[:300])
+            f"{ff['ct']} ({ff['id']}), {_rotulo(cc)!r}, {ii}: vazia" in out
+            and "aguarda a decisão do ReT" in out and "CONTROLE TERMINOLÓGICO" not in out,
+            out[:300])
     cod, out, feitas, iguais = roda(texto_pend, desligada=True)
     g.testa("trava desligada: o `--gravar` faria requisição com a célula pendente (o caso "
             "falharia)", bool(feitas) or not iguais, f"{len(feitas)}")
@@ -503,7 +534,7 @@ def versao(ctx, g):
 
 
 def relatorio(ctx, g):
-    """A listagem por CT, termo e língua; `termos validar --gravar` sincroniza o registro sem
+    """A listagem por bloco, CT e termo; `termos validar --gravar` sincroniza o registro sem
     rede; a sugestão do registro e a dos instrumentos (`termos buscar --sugerir`) para a
     célula pendente; a substituição só por plural dispensada; a caixa baixa. Cada regra com
     um caso que falha quando ela é desligada."""
@@ -544,10 +575,12 @@ def relatorio(ctx, g):
             ctx_t, types.SimpleNamespace(gravar=False, listar=False))))
         linhas = out.split("\n")
         sob = ocorrencias_do_termo(linhas, sai, ii)
-        g.testa("listagem por CT, termo e língua: a tabela que perdeu o termo do quadro sai "
-                "sob o termo e a língua, com a sugestão",
+        g.testa("listagem por bloco, CT e termo: a tabela que perdeu o termo do quadro sai no "
+                "bloco 2, "
+                "sob o termo e o idioma, com a sugestão",
                 f"{ff['ct']} ({ff['id']})" in out
-                and any("registro dessincronizado" in x and "sugestão" in x for x in sob),
+                and "Bloco 2 — sincronia do registro" in out
+                and any("sem termo no quadro" in x and "sugestão" in x for x in sob),
                 f"{sob} {out[:300]}")
         plano = "\n".join(x for x in linhas if not x.startswith(" "))
         g.testa("a forma plana (ocorrência sem o nó do termo) seria detectada (o caso "
@@ -664,3 +697,43 @@ def relatorio(ctx, g):
                 "caso falharia)",
                 any(f"substituir {t0!r} por {plural!r}" in x for x in plano2.aplicaveis),
                 f"{plano2.aplicaveis}")
+
+    # 6. Casamento pela forma base: o descritor do instrumento no plural.
+    from ..termos import consulta as C                              # noqa: PLC0415
+    inst = [{"sigla": "tbci", "endereco": "u"}]
+    for via, resp in (("search", {("u", "search", "tesauro"): preferido("tesauros", 7)}),
+                      ("suggestDetails", {("u", "suggestDetails", "tesauro"):
+                                          preferido("tesauros", 7)})):
+        chamar, _ = rede_falsa(resp)
+        campos = C.consulta_termo("tesauro", inst, C.Rede(chamar, pausa=0), idioma="pt")
+        g.testa(f"casamento pela forma base ({via}): 'tesauro' casa com o descritor 'tesauros' "
+                f"do instrumento e recebe a recomendação descritor",
+                campos.get("recomendacao") == R.REC_DESCRITOR
+                and campos["termos_recomendados"] == ["tesauros (tbci)"], f"{campos}")
+        original = C.variante_de_numero
+        C.variante_de_numero = lambda *a, **k: (lambda x, y: False)
+        try:
+            chamar, _ = rede_falsa(resp)
+            sem = C.consulta_termo("tesauro", inst, C.Rede(chamar, pausa=0), idioma="pt")
+        finally:
+            C.variante_de_numero = original
+        g.testa(f"sem o casamento pela forma base ({via}), 'tesauro' ficaria sem recomendação "
+                f"(o caso falharia)", not sem.get("recomendacao"), f"{sem}")
+    chamar, _ = rede_falsa({("u", "search", "tesauro"): preferido("tesauro", 8),
+                            ("u", "search", "tesauros"): preferido("tesauros", 7)})
+    campos = C.consulta_termo("tesauro", inst, C.Rede(chamar, pausa=0), idioma="pt")
+    g.testa("casamento pela grafia vem antes da variante de número",
+            campos.get("termos_recomendados") == ["tesauro (tbci)"], f"{campos}")
+    tab = {"faceta": "FCT1", "idioma": "pt", "termo": "tesauro", "consultado_em": "x",
+           "termos_recomendados": ["tesauros (tbci)", "tesauros facetados (tbci)"],
+           "parecer_ReT": "ok"}
+    g.testa("consulta anterior ao casamento pela forma base: a tabela sem recomendação com "
+            "o plural do termo é apontada para reconsulta",
+            V.variante_registrada(tab, {}) == "tesauros"
+            and V.variante_registrada({**tab, "recomendacao": R.REC_DESCRITOR}, {}) is None,
+            f"{V.variante_registrada(tab, {})}")
+    adotavel = {**tab, "recomendacao": R.REC_DESCRITOR, "termos_recomendados": ["tesauros (tbci)"]}
+    g.testa("adoção: o termo recomendado que é só o plural do termo não é adotado (o quadro "
+            "fica na forma base); sem a restrição, seria",
+            R.adota(dict(adotavel)) is None
+            and R.adota(dict(adotavel), restrita=False) == "tesauros")

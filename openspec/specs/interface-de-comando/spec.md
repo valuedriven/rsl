@@ -17,7 +17,7 @@ projeto. Os subcomandos canônicos SHALL ser estes:
 - `projeto autoteste`, `projeto pendencias`, `projeto panorama`, `projeto avaliar`,
   `projeto impacto <componente>` e `projeto cascata`;
 - `configuracao mostrar`;
-- `termos validar`;
+- `termos validar` e `termos buscar`;
 - `strings gerar`;
 - `procedimentos gerar [<sigla>]` e `procedimentos iniciar <sigla>`;
 - `sondagens registrar <sigla> <SDn>`;
@@ -32,7 +32,7 @@ conforme o requisito “Nomes antigos recusados”. Os scripts
 `src/protocolo.py`, `src/derivar_expressoes.py`, `src/validar_termos.py` e
 `src/gen_semente.py` MUST NOT continuar existindo como ponto de entrada. Os subcomandos
 `termos sondar`, `termos exportar`, `termos importar` e `termos recomendar` MUST NOT
-existir, porque `termos validar` os absorveu. O subcomando
+existir, porque `termos validar` e `termos buscar` os absorveram. O subcomando
 `sementes sincronizar` MUST NOT existir, porque o conjunto-semente não tem mais arquivo
 separado a reconciliar. O subcomando `aderencia planilhar` MUST NOT existir, porque a
 planilha de aderência foi retirada.
@@ -132,6 +132,10 @@ planilha de aderência foi retirada.
   nada é gravado e nenhuma requisição é feita, que o `--gravar` aplica ao quadro a
   substituição pelo termo adotado e a mudança de linha e regenera as STRs, e declara que a
   mudança de `Caminho` e o acréscimo de instrumento não reabrem termo
+
+#### Scenario: Ajuda do controle terminológico
+- **WHEN** se executa `python3 -m rsl termos -h`
+- **THEN** a ajuda lista `validar` e `buscar`
 
 ### Requirement: Correspondência com os nomes das specs
 As specs que citam as operações pelos nomes antigos SHALL ser lidas por esta

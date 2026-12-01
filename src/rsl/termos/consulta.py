@@ -8,6 +8,11 @@ instrumentos do protocolo, e para cada um se faz a consulta do cliente TemaTres:
    continua, porque um instrumento seguinte pode ter o termo como descritor;
 3. casamento exato sem a forma informada pelo serviço: não recomenda (a forma não se
    infere); o rótulo vai para `termos_recomendados`;
+   O casamento exato admite a variante de número (decisão do pesquisador, 2026-12-01): o
+   quadro prioriza a forma sem flexão, e o instrumento pode registrar o descritor no plural
+   (`tesauro` casa com o descritor `tesauros` do TBCI). A variante só vale quando não há
+   casamento pela grafia, e a forma base vem das regras e exceções de flexão
+   (`variante_de_numero`); o rótulo registrado é o do instrumento;
 4. sem casamento exato: a consulta por prefixo (`suggestDetails`), com o termo inteiro; os
    itens vão para `termos_recomendados`, sem recomendação, e a escolha é do ReT.
 
@@ -71,11 +76,27 @@ def proposta_da_similaridade(sugestoes):
     return None
 
 
-def consulta_termo(termo, instrumentos, chamar, parada=True):
+def variante_de_numero(idioma, excecoes=None):
+    """Critério de casamento pela forma base: `a` e `b` são a mesma grafia, ou um é o plural
+    do outro pelas regras e exceções de flexão do idioma. Nomeada para que o autoteste a
+    troque e prove que o caso falharia."""
+    from .padronizacao import singular                              # noqa: PLC0415
+
+    def mesmo(a, b):
+        if tematres.norm(a) == tematres.norm(b):
+            return True
+        sa, sb = singular(a, idioma, excecoes or {}), singular(b, idioma, excecoes or {})
+        return bool((sa and tematres.norm(sa) == tematres.norm(b))
+                    or (sb and tematres.norm(sb) == tematres.norm(a)))
+    return mesmo
+
+
+def consulta_termo(termo, instrumentos, chamar, parada=True, idioma=None, excecoes=None):
     """Campos do script para o termo: `recomendacao` e `termos_recomendados`. `instrumentos`:
     os `Automático` planejados, na ordem da tabela, cada um com `sigla` e `endereco`.
     `parada=False` desliga a parada no primeiro descritor (para o autoteste provar que o caso
-    falharia). FonteExterna sobe."""
+    falharia). `idioma`: com ele, o casamento admite a variante de número
+    (`variante_de_numero`), depois do casamento pela grafia. FonteExterna sobe."""
     descritor, sinonimo, sugeridos = None, None, []
 
     def soma(rotulo, sigla):
@@ -93,6 +114,9 @@ def consulta_termo(termo, instrumentos, chamar, parada=True):
                 raise FonteExterna(f"instrumento {sigla}: {e}") from None
         _, achado = pede("search")
         rotulo, _, forma = tematres.item_exato(achado, termo)
+        if rotulo is None and idioma:
+            rotulo, _, forma = tematres.item_exato(achado, termo,
+                                                   variante_de_numero(idioma, excecoes))
         if rotulo is not None:
             if forma == tematres.FORMA_PREFERIDO:
                 descritor = descritor or {"recomendacao": R.REC_DESCRITOR,
@@ -108,6 +132,17 @@ def consulta_termo(termo, instrumentos, chamar, parada=True):
             continue
         _, resposta = pede("suggestDetails")
         sugs = tematres.sugestoes(resposta)
+        if idioma:
+            mesmo = variante_de_numero(idioma, excecoes)
+            par = next(((rot, f) for ent, rot, _, f in sugs if mesmo(ent, termo)), None)
+            if par and par[1] == tematres.FORMA_PREFERIDO:
+                descritor = descritor or {"recomendacao": R.REC_DESCRITOR,
+                                          "termos_recomendados": [R.sugerido(par[0], sigla)]}
+                if parada:
+                    return descritor
+                continue
+            if par and par[1] == tematres.FORMA_NAO_PREFERIDO:
+                sinonimo = sinonimo or R.sugerido(par[0], sigla)
         # Entrada não preferida sugerida: o termo sugerido é o preferido a que remete.
         for _, rot, _, _ in sugs:
             soma(rot, sigla)

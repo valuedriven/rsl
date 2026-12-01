@@ -34,11 +34,16 @@
 ## 6. Dois comandos, listagem por termo e caixa baixa
 
 - [x] 6.1 Separar `termos buscar` (etapa 2: `--gravar` sob a trava, `--sugerir`, `--versao`) de `termos validar` (etapa 1 e listagem, sem rede; `--gravar` sincroniza sem busca) em `src/rsl/termos/validacao.py` e `src/rsl/__main__.py`; atualizar as mensagens de `coerencia.problemas_sincronia` e de `dados.py`; verificar com autoteste (sincronização sem requisição; no mesmo estado, `termos buscar --gravar` travado) e com `termos validar` e `termos buscar --gravar --sugerir` (USO) no protocolo real
-- [x] 6.2 Listar por CT, termo e língua, cada ocorrência com a sugestão (`Arvore`); verificar com autoteste (ocorrência sob o termo e a língua; a forma plana seria detectada) e com `termos validar` no protocolo real
+- [x] 6.2 Listar por bloco de verificação (consistência do quadro, sincronia do registro, validação nos instrumentos), CT e termo, cada ocorrência com a sugestão (`Arvore`); verificar com autoteste (ocorrência sob a fase, o CT e o termo; a forma plana seria detectada) e com `termos validar` no protocolo real
 - [x] 6.3 Sugerir para a célula pendente a tabela órfã do registro do mesmo CT e idioma, em caixa baixa, com o aviso de que sai no próximo `--gravar`, e os candidatos dos instrumentos por `termos buscar --sugerir`; verificar com autoteste (filtro do idioma; `--sugerir` imprime no idioma da célula e não grava)
 - [x] 6.4 Incluir o termo livre nativo na fase de outros idiomas de `termos buscar --gravar` (`idiomas.coleta`)
 - [x] 6.5 Caixa baixa: recomendar a caixa baixa de todo termo com inicial maiúscula; adotar e substituir em caixa baixa; dispensar a substituição pelo plural; não recomendar `thesauru`; verificar com autoteste, cada regra com contraprova
 - [x] 6.6 Atualizar a skill, o passo de `docs/procedimentos.md`, o `README.md`, o catálogo e o histórico
+
+- [x] 6.7 Aceitar o hífen `-` sozinho como grafia do marcador "sem equivalente" (`gramatica.SEM_EQUIVALENTE_ALTERNATIVOS`); verificar com autoteste (hífen lido como o travessão; sem a grafia alternativa, reprovaria; `--` e hífen ao lado de termo reprovam; termo com hífen interno continua termo)
+- [x] 6.8 Casamento pela forma base na consulta (`consulta.variante_de_numero`), depois do casamento pela grafia; não adotar o termo recomendado que é só o plural; apontar a reconsulta da tabela consultada antes da regra; verificar com autoteste, com contraprova da regra desligada
+- [x] 6.9 `termos buscar --gravar` só consulta e grava o registro, sem a sincronização nem a listagem de `termos validar` (a trava imprime só as pendências da etapa 1); a substituição e a adoção pelo termo que já consta do mesmo CT não são propostas (`quadro.ja_no_mesmo_ct`); verificar com autoteste, com contraprova
+- [x] 6.10 Comparar as formas entre idiomas com os acentos (`coerencia.grafia_entre_idiomas`): `taxonomia` (pt) e `taxonomía` (es) não são relatadas; verificar com autoteste em cópia do quadro, com contraprova da comparação sem acentos
 
 ## Workflow follow-up
 

@@ -24,7 +24,7 @@ python3 -m rsl <subcomando> -h                 # parâmetros de cada subcomando
 ```
 
 O controle terminológico tem dois comandos: `termos validar`, que nunca faz requisição
-(lista por CT, termo e língua, com a sugestão de cada ocorrência; com `--gravar`, sincroniza o
+(lista por bloco de verificação, CT e termo, com a sugestão de cada ocorrência; com `--gravar`, sincroniza o
 registro e aplica as ações ao quadro, sem busca), e `termos buscar` (`--gravar`: com o quadro
 completo, consulta o que falta, grava e lista, e com pendência na etapa 1 para sem rede;
 `--sugerir` e `--versao`: candidatos dos instrumentos, sem gravar); a lista canônica e a ajuda de cada subcomando saem de

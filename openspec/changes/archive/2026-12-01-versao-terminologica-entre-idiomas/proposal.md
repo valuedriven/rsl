@@ -72,7 +72,8 @@ O que a change **não** faz:
   rede; o `--gravar` dele sincroniza o registro sem busca. `termos buscar` faz a etapa 2: o
   `--gravar` consulta sob a trava, o `--sugerir` dá os candidatos dos instrumentos para a
   célula pendente, e o `--versao` passa a ele.
-- **Listagem por CT, termo e língua**, cada ocorrência com a sugestão. A célula pendente
+- **Listagem por bloco de verificação** (consistência do quadro, sincronia do registro,
+  validação nos instrumentos), depois por CT e termo, cada ocorrência com a sugestão. A célula pendente
   recebe a sugestão do registro (tabela órfã do mesmo CT e idioma) e a indicação do
   `--sugerir`.
 - **Termo livre nativo com sinônimos nas demais línguas** na fase de outros idiomas.

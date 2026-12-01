@@ -423,25 +423,35 @@ class MarcadorCelula(Elemento):
     tipo = "marcador de célula"
 
     def __init__(self, nome, documento, tabela, texto, significado, onde,
-                 exigencia=OPCIONAL, descricao=""):
+                 exigencia=OPCIONAL, descricao="", alternativas=()):
         self.tabela = tabela
         self.texto = texto
+        self.alternativas = tuple(alternativas)
+        self.textos = (texto,) + self.alternativas
         self.significado = significado
         self.onde = onde
         super().__init__(nome, documento, exigencia, descricao, secao=tabela.secao)
 
     @property
     def rotulo(self):
-        return f"marcador '{self.significado}' (`{self.texto}`) da {self.tabela.rotulo}"
+        return f"marcador '{self.significado}' ({self._lista()}) da {self.tabela.rotulo}"
+
+    def _lista(self):
+        return " ou ".join(f"`{x}`" for x in self.textos)
 
     def forma(self):
-        return f"`{self.texto}` sozinho na célula   ({self.onde}; não é termo)"
+        return f"{self._lista()} sozinho na célula   ({self.onde}; não é termo)"
 
 
 # Decisão do ReT de que a célula de um idioma não tem versão do termo nativo. A língua nativa é
 # o primeiro idioma do primeiro quadro. O marcador fica fora das listas de termos: não entra na
 # STR, no registro da validação nem na padronização.
 SEM_EQUIVALENTE = "—"
+# Grafia alternativa do marcador, aceita por decisão do pesquisador (2026-12-01): o hífen,
+# mais fácil de digitar. Só vale sozinho na célula; o hífen dentro de termo
+# ("ensino-aprendizagem") é termo.
+SEM_EQUIVALENTE_ALTERNATIVOS = ("-",)
+MARCADORES_SEM_EQUIVALENTE = (SEM_EQUIVALENTE,) + SEM_EQUIVALENTE_ALTERNATIVOS
 # Célula só com traços (hífen, traços tipográficos, sinal de menos): o que não é o marcador
 # reprova, para que um traço digitado à mão não vire termo nem libere a célula sem querer.
 SO_TRACOS = r"[-‐‑‒–—―−]+"
@@ -449,7 +459,7 @@ M_SEM_EQUIVALENTE = MarcadorCelula(
     "sem_equivalente", P, T_QUADRO, SEM_EQUIVALENTE, "sem equivalente",
     "admitido em célula de idioma que não é o nativo, em qualquer das três linhas",
     descricao="marcador ao lado de termo, marcador na coluna da língua nativa e célula só "
-              "com outro traço")
+              "com outro traço", alternativas=SEM_EQUIVALENTE_ALTERNATIVOS)
 
 S_STRINGS = Secao("strings", P, "Strings de busca por faceta", 2)
 T_STRINGS = Tabela("strings", P, S_STRINGS, ("ID String", "Faceta", "String"),

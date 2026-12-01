@@ -348,7 +348,8 @@ valer, por decisão do pesquisador, que reverte o comando único da change
   `--gravar` dele sincroniza o registro com o quadro sem busca, adota o termo recomendado e
   aplica as ações ao quadro. `termos buscar` é a etapa 2: o `--gravar` consulta sob a trava
   da etapa 1, e o `--sugerir` e o `--versao` consultam sem gravar.
-- **Listagem por CT, termo e língua**, cada ocorrência com a sugestão.
+- **Listagem por bloco de verificação** (consistência do quadro, sincronia do registro,
+  validação nos instrumentos), depois por CT e termo, cada ocorrência com a sugestão.
 - **Sugestão para a célula pendente de idioma** só de fonte verificável: a tabela do registro
   da mesma faceta e idioma sem termo no quadro e os candidatos dos instrumentos
   (`--sugerir`), a partir dos termos nativos da linha.
@@ -362,3 +363,43 @@ Não se alteraram o quadro, as STRs, a consulta ao serviço TemaTres, a precedê
 congelamento nem a linha esperada.
 
 Alcance: **método** (validação terminológica) e **interface** (subcomando `termos buscar`).
+
+## 2026-12-01 — Hífen como grafia do marcador "sem equivalente"
+
+Por decisão do pesquisador, o hífen `-` sozinho na célula passa a valer como o marcador
+"sem equivalente", com o mesmo efeito do travessão `—`. O hífen dentro de um termo continua
+termo, e os demais traços sozinhos (`--`, `–`) continuam a reprovar.
+
+Alcance: **método** (validação terminológica).
+
+## 2026-12-01 — Casamento pela forma base na consulta aos instrumentos
+
+O quadro prioriza a forma sem flexão, mas o instrumento pode registrar o descritor no plural.
+Passa a valer, por decisão do pesquisador, que o termo na forma base casa com o rótulo do
+instrumento que é o plural dele, pelas regras e exceções de flexão do projeto, só quando não
+há casamento pela grafia. O rótulo registrado é o do instrumento, e o plural não é adotado no
+quadro. O termo consultado antes da regra continua congelado, e a listagem aponta a
+reconsulta.
+
+Alcance: **método** (validação terminológica).
+
+## 2026-12-01 — `termos buscar` só consulta; sinônimo convive com o descritor
+
+Por decisão do pesquisador:
+
+- **`termos buscar --gravar` só consulta e grava o registro.** Não edita o protocolo nem
+  imprime a listagem; essas são de `termos validar` e `termos validar --gravar`.
+- **Termo adotado que já consta do mesmo CT.** A substituição e a adoção não são propostas:
+  o termo é outra forma de um termo que o quadro já tem, e a troca o duplicaria. O sinônimo
+  convive com o descritor dele. Em outro CT, a troca continua a decidir à mão.
+
+Alcance: **método** (validação terminológica).
+
+## 2026-12-01 — Acento distingue a forma entre idiomas
+
+Por decisão do pesquisador, a conferência de formas iguais entre idiomas do mesmo CT compara a
+grafia com os acentos: `taxonomia` (pt) e `taxonomía` (es) são formas diferentes, e o termo
+pode constar das duas línguas. Caixa e pontuação continuam ignoradas. Não se alteraram a
+repetição dentro da célula e do CT, que é por idioma, nem a atribuição única entre facetas.
+
+Alcance: **método** (validação terminológica).

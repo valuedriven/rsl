@@ -64,19 +64,17 @@ def rede_falsa(respostas=None, falhas=None):
 
 
 def ocorrencias_do_termo(linhas, termo, idioma=None):
-    """As linhas de ocorrência sob o nó do termo na listagem em árvore (CT, termo, língua):
-    da linha do termo até o próximo nó do mesmo nível; com `idioma`, só as dessa língua."""
-    saida, dentro, lingua = [], False, None
+    """As linhas de ocorrência sob o nó do termo na listagem por bloco, CT e termo
+    ("'tesauro' (pt)"), em qualquer fase; com `idioma`, só o nó desse idioma."""
+    alvo = f"{termo!r} ({idioma})" if idioma else None
+    saida, dentro = [], False
     for x in "\n".join(linhas).split("\n"):
         recuo = len(x) - len(x.lstrip())
-        if recuo <= 2 and x.strip():
-            dentro = recuo == 2 and x.strip() == repr(termo)
-            lingua = None
+        if recuo <= 4 and x.strip():
+            dentro = recuo == 4 and (x.strip() == alvo if alvo
+                                     else x.strip().startswith(f"{termo!r} ("))
             continue
-        if dentro and recuo == 4:
-            lingua = x.strip()
-            continue
-        if dentro and (idioma is None or lingua == idioma):
+        if dentro:
             saida.append(x.strip())
     return saida
 
@@ -637,28 +635,37 @@ def estruturais(ctx, g):
     g.testa("conferência estrutural: contagem por linha e células vazias",
             contagem in texto and (not vazias or "células vazias" in texto), contagem)
 
-    achado = None
-    for ff in d["tabelas"]:
-        por = {}
-        for idioma in d["idiomas"]:
-            for r in G.LINHAS_CT:
-                for termo in ff["linhas"][idioma][r.interno]:
-                    por.setdefault(normaliza(termo), []).append((idioma, r.texto, termo))
-        for forma, ocorrencias in por.items():
-            if len({x[0] for x in ocorrencias}) > 1 and len({x[1] for x in ocorrencias}) > 1:
-                achado = (ff, forma, ocorrencias)
-                break
-        if achado:
-            break
-    if achado is None:
-        g.falha("conferência estrutural: nenhuma forma em linhas diferentes entre idiomas")
-    else:
-        ff, forma, ocorrencias = achado
-        linha = next((x for x in linhas if "forma normalizada" in x and repr(forma) in x), "")
-        g.testa("conferência estrutural: pareia pela forma normalizada, com grafia e linha "
-                "de cada idioma",
-                bool(linha) and all(repr(t) in linha and rot in linha
-                                    for _, rot, t in ocorrencias), linha)
+    # Pareamento entre idiomas, sobre cópias do quadro em memória: a mesma grafia em
+    # linhas diferentes é relatada; a grafia que só difere no acento (taxonomia pt,
+    # taxonomía es) é outra forma e não é relatada.
+    from .. import coerencia as CO                                  # noqa: PLC0415
+    nativa, outra = d["idiomas"][0], d["idiomas"][-1]
+    livre, rel = G.R_LIVRE.interno, G.R_RELACIONADOS.interno
+
+    def com_par(forma_nativa, forma_outra):
+        dc = copy.deepcopy(d)
+        fc = dc["tabelas"][0]
+        fc["linhas"][nativa][livre] = fc["linhas"][nativa][livre] + [forma_nativa]
+        fc["linhas"][outra][rel] = fc["linhas"][outra][rel] + [forma_outra]
+        return dc
+    iguais = CO.formas_entre_idiomas(com_par("forma do autoteste", "forma do autoteste"))
+    g.testa("conferência entre idiomas: a mesma grafia em linhas diferentes é relatada, com "
+            "a grafia e a linha de cada idioma",
+            any("'forma do autoteste'" in x and G.R_LIVRE.texto in x
+                and G.R_RELACIONADOS.texto in x for x in iguais), f"{iguais}")
+    acentos = CO.formas_entre_idiomas(com_par("taxonomia do autoteste",
+                                              "taxonomía do autoteste"))
+    g.testa("conferência entre idiomas: a grafia que só difere no acento é outra forma, e "
+            "não é relatada",
+            not any("autoteste" in x for x in acentos), f"{acentos}")
+    original = CO.grafia_entre_idiomas
+    CO.grafia_entre_idiomas = normaliza
+    try:
+        sem = CO.formas_entre_idiomas(com_par("taxonomia do autoteste", "taxonomía do autoteste"))
+    finally:
+        CO.grafia_entre_idiomas = original
+    g.testa("comparando sem os acentos, a grafia com acento diferente seria relatada (o caso "
+            "falharia)", any("autoteste" in x for x in sem), f"{sem}")
     juntos = [x for x in linhas if "fatores de rendimento escolar" in x
               and "educational environment" in x]
     g.testa("conferência estrutural: declara o limite lexical e não pareia formas "
@@ -668,11 +675,11 @@ def estruturais(ctx, g):
     g.testa("conferência estrutural: desligada, a contagem e o pareamento faltam (o caso "
             "falharia)",
             "A conferência entre idiomas é LEXICAL" not in sem
-            and not any("forma normalizada" in x for x in sem))
+            and not any("aparece em linhas diferentes entre idiomas" in x for x in sem))
     cod, msgs = resultado(lambda: conferir(ctx))
     g.testa("conferência estrutural não reprova: nenhuma mensagem dela em documentos "
             "conferir",
-            not any("células vazias" in m or "forma normalizada" in m for m in msgs),
+            not any("células vazias" in m or "aparece em linhas diferentes" in m for m in msgs),
             f"{cod.name} {msgs[:1]}")
 
 
@@ -706,7 +713,7 @@ def registros(ctx, g):
             itens != list(reversed(itens)))
     base_ad = {"faceta": "FCT1", "idioma": "pt", "termo": "ontologia", "consultado_em": DATA,
                "recomendacao": R.REC_SINONIMO,
-               "termos_recomendados": ["ontologias (tbci)", "ontologia formal (tbci)"]}
+               "termos_recomendados": ["modelo ontológico (tbci)", "ontologia formal (tbci)"]}
     t1 = {**base_ad, "parecer_ReT": "ok"}
     t2 = {**base_ad, "parecer_ReT": "ok", "termo_adotado": "escolha do ReT"}
     t3 = {**base_ad, "parecer_ReT": "não"}
@@ -719,7 +726,8 @@ def registros(ctx, g):
           "termos_recomendados": ["Ontologia (tbci)"]}
     g.testa("adoção: parecer ok, recomendação e termo adotado vazio → adota o termo "
             "recomendado, sem o instrumento",
-            R.adota(t1) == "ontologias" and t1["termo_adotado"] == "ontologias", f"{t1}")
+            R.adota(t1) == "modelo ontológico" and t1["termo_adotado"] == "modelo ontológico",
+            f"{t1}")
     g.testa("adoção: não sobrescreve o termo adotado pelo ReT, nem adota com parecer `não` "
             "ou sem sugestões",
             R.adota(t2) is None and t2["termo_adotado"] == "escolha do ReT"
@@ -731,7 +739,7 @@ def registros(ctx, g):
             "adota", R.adota(dict(t6)) is None, f"{t6}")
     g.testa("adoção sem as restrições: as sugestões e a forma igual seriam adotadas (o caso "
             "falharia)",
-            R.adota(dict(t5), restrita=False) == "ontologias"
+            R.adota(dict(t5), restrita=False) == "modelo ontológico"
             and R.adota(dict(t6), restrita=False) == "ontologia")
     t7 = {**base_ad, "recomendacao": R.REC_DESCRITOR, "parecer_ReT": "ok",
           "termos_recomendados": ["Ontologias Formais (tbci)", "UNESCO thesaurus (tbci)"]}
@@ -1070,9 +1078,12 @@ def comando(ctx, g):
                 not fez and out1 == out2 and cod1 == cod2 == Saida.OK, f"{cod1} {cod2}")
         quieto = next((t for t in R.le(ctx.texto_validacao, "registro")
                        if R.sem_sugestoes(t) and R.parecer(t)), None)
-        g.testa("listagem enxuta: o resumo e só as pendências, sem as fases nem o termo "
+        linhas1 = out1.split("\n")
+        vazias = [x for n, x in enumerate(linhas1) if x.startswith("Bloco")
+                  and not (n + 1 < len(linhas1) and linhas1[n + 1].startswith("  CT"))]
+        g.testa("listagem enxuta: o resumo e só as pendências, sem fase vazia nem o termo "
                 "sem pendência",
-                "CONTROLE TERMINOLÓGICO" in out1 and "Fase" not in out1
+                "CONTROLE TERMINOLÓGICO" in out1 and not vazias
                 and quieto is not None and repr(quieto["termo"]) not in out1, out1[:300])
         # Contraprova do detector: uma listagem que fizesse uma requisição seria pega.
         listagem = V.listagem
@@ -1115,7 +1126,18 @@ def comando(ctx, g):
         antes_proto = protocolo.read_bytes() if protocolo.exists() else None
         chamar, feitas = rede_falsa({(insts[0]["endereco"], "search", alvo["termo"]):
                                      preferido(alvo["termo"])})
-        cod, out = _quieto(lambda: V.cmd_buscar(ctx_t, gravar, chamar=chamar))
+        cod_b, out_b = _quieto(lambda: V.cmd_buscar(ctx_t, gravar, chamar=chamar))
+        g.testa("`termos buscar --gravar`: consulta e grava o registro, sem a listagem nem a "
+                "sincronização de `termos validar`, e indica o comando",
+                cod_b == Saida.OK and "CONTROLE TERMINOLÓGICO" not in out_b
+                and "termos validar" in out_b
+                and ctx_t.config.protocolo().read_bytes() == ctx_t.texto.encode("utf-8"),
+                out_b[-300:])
+        # As ações sobre o quadro são de `termos validar --gravar`, sem rede.
+        ctx_v = ctx_t.com_validacao(caminho.read_text(encoding="utf-8"))
+        chamar_v, feitas_v = rede_falsa()
+        cod, out = _quieto(lambda: V.cmd_validar(ctx_v, gravar, chamar=chamar_v))
+        out = out_b + out
         gravadas = R.le(caminho.read_text(encoding="utf-8"), "registro")
         proto_t = ctx_t.config.protocolo()
         texto_t = proto_t.read_text(encoding="utf-8")
@@ -1167,8 +1189,9 @@ def comando(ctx, g):
                 (protocolo.read_bytes() if protocolo.exists() else None) == antes_proto)
         g.testa("`--gravar`: a listagem é impressa ao fim, com o registro gravado e o que "
                 "foi aplicado ao quadro",
-                "(gravado nesta execução, com busca)" in out
-                and "aplicado ao quadro do protocolo nesta execução" in out, out[-300:])
+                "(gravado nesta execução, sem busca)" in out
+                and "aplicado ao quadro do protocolo nesta execução" in out
+                and not feitas_v, out[-300:])
         g.testa("`--gravar`: o código de saída é o da fase 1",
                 cod == V.consistencia(ctx_t.com_texto(texto_t)
                                       .com_validacao(R.escreve(gravadas)), d_t).codigo
@@ -1279,18 +1302,48 @@ def edicao(ctx, g):
     with tempfile.TemporaryDirectory() as tmp:
         ctx_t, _ = _ctx_temp(ctx, tmp, R.escreve(base))
         antes = ctx_t.config.protocolo().read_bytes()
-        _quieto(lambda: V.cmd_buscar(ctx_t, gravar, chamar=rede_falsa()[0]))
+        _quieto(lambda: V.cmd_validar(ctx_t, gravar, chamar=rede_falsa()[0]))
         g.testa("`--gravar` sem ação sobre o quadro: o protocolo fica idêntico",
                 ctx_t.config.protocolo().read_bytes() == antes)
 
-    # Substituição que repetiria termo do quadro: a decidir à mão, nada aplicado.
+    # Substituição pelo termo que já consta do mesmo CT: nem aplicada nem proposta (duplicaria
+    # o termo; o sinônimo convive com o descritor dele).
     tabs = com(termo_adotado=existente)
     plano = Q.planeja(d, tabs)
-    g.testa("substituição pelo termo que já consta do quadro: a decidir à mão, não aplicada",
+    g.testa("substituição pelo termo que já consta do mesmo CT: nem aplicada nem proposta a "
+            "decidir à mão, e o termo fica",
             not any(x.startswith(f"substituir {termo!r}") for x in plano.aplicaveis)
-            and any(x.startswith(f"substituir {termo!r}") and "decidir à mão" in x
-                    for x in plano.a_decidir)
+            and not any(x.startswith(f"substituir {termo!r}") for x in plano.a_decidir)
             and termo in plano.linhas[f["id"]][idioma][livre], f"{plano.a_decidir}")
+    original = Q.ja_no_mesmo_ct
+    Q.ja_no_mesmo_ct = lambda ja, f_: False
+    try:
+        plano_sem = Q.planeja(d, tabs)
+    finally:
+        Q.ja_no_mesmo_ct = original
+    g.testa("sem a regra do mesmo CT, a substituição duplicada seria proposta (o caso "
+            "falharia)",
+            any(x.startswith(f"substituir {termo!r}") for x in plano_sem.a_decidir),
+            f"{plano_sem.a_decidir}")
+    tabs_r = com(termo_adotado=existente, recomendacao=R.REC_SINONIMO, parecer_ReT="ok",
+                 termos_recomendados=[R.sugerido(existente.capitalize(), "autoteste")],
+                 consultado_em=DATA)
+    g.testa("adoção pelo termo recomendado que já consta do mesmo CT: não proposta",
+            V.no_mesmo_ct(d, next(t for t in tabs_r if R.chave_de(t)
+                                  == R.chave(f["id"], idioma, termo)),
+                          R.sugerido(existente.capitalize(), "autoteste")))
+    # Em outro CT: a troca violaria a atribuição única, e fica a decidir à mão.
+    outro = next((x for x in d["tabelas"] if x["id"] != f["id"] and x["termos"][idioma]), None)
+    if outro is None:
+        g.falha("mutação não aplicada: nenhum outro CT com termo no idioma")
+    else:
+        de_outro = outro["termos"][idioma][0]
+        plano = Q.planeja(d, com(termo_adotado=de_outro))
+        g.testa("substituição pelo termo que já consta de outro CT: a decidir à mão, não "
+                "aplicada (a regra do mesmo CT não a cala)",
+                not any(x.startswith(f"substituir {termo!r}") for x in plano.aplicaveis)
+                and any(x.startswith(f"substituir {termo!r}") and "decidir à mão" in x
+                        for x in plano.a_decidir), f"{plano.a_decidir}")
 
     # Parecer `não` em "Descritores correspondentes": a decidir à mão.
     tabs = [dict(t) for t in base]
@@ -1309,7 +1362,7 @@ def edicao(ctx, g):
         proto = ctx_t.config.protocolo()
         alterado = ctx_t.texto + "\nlinha acrescentada durante a execução\n"
         proto.write_text(alterado, encoding="utf-8")
-        cod, out = _quieto(lambda: V.cmd_buscar(ctx_t, gravar, chamar=rede_falsa()[0]))
+        cod, out = _quieto(lambda: V.cmd_validar(ctx_t, gravar, chamar=rede_falsa()[0]))
         g.testa("protocolo mudado durante a execução: nada é gravado nele, e a listagem diz "
                 "por quê", proto.read_text(encoding="utf-8") == alterado
                 and "mudou durante a execução" in out, out[-300:])
@@ -1325,7 +1378,7 @@ def edicao(ctx, g):
         original = Q.texto_com
         Q.texto_com = lambda texto, d_, linhas: texto
         try:
-            cod, out = _quieto(lambda: V.cmd_buscar(ctx_t, gravar, chamar=rede_falsa()[0]))
+            cod, out = _quieto(lambda: V.cmd_validar(ctx_t, gravar, chamar=rede_falsa()[0]))
         finally:
             Q.texto_com = original
         g.testa("releitura: o quadro escrito diferente do planejado não é gravado (o caso "
@@ -1407,10 +1460,15 @@ def fases(ctx, g):
     saida = []
     cod = V.listagem(ctx, d, R.sincroniza(d, R.le(ctx.texto_validacao, "registro")),
                      saida.append)
-    g.testa("padronização no quadro corrente: listada sem reprovar e sem gravar",
-            "padronização (proposta; não reprova)" in "\n".join(saida) and cod == Saida.OK
-            and ctx.texto == texto_antes and ctx.texto_validacao == registro_antes
-            and le_excecoes(ctx) is not None, f"{cod}")
+    from ..termos.padronizacao import achados as achados_                # noqa: PLC0415
+    if achados_(d, le_excecoes(ctx)):
+        g.testa("padronização no quadro corrente: listada sem reprovar e sem gravar",
+                "padronização (proposta; não reprova)" in "\n".join(saida)
+                and cod == Saida.OK
+                and ctx.texto == texto_antes and ctx.texto_validacao == registro_antes,
+                f"{cod}")
+    else:
+        g.nao_executa("o quadro corrente não tem proposta de padronização", quantos=1)
 
     # Fase 3, com respostas em memória.
     caso = None

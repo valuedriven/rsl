@@ -14,7 +14,8 @@ do quadro, padronização da forma e completude de idiomas), e a listagem, e MUS
 requisição de rede. Com `--gravar`, SHALL sincronizar o registro com o quadro sem busca,
 adotar o termo recomendado, aplicar ao quadro as ações decorrentes do registro e listar.
 `termos buscar` SHALL executar a etapa 2, dos vocabulários controlados (busca de descritor e
-sinônimo, termos em outros idiomas), e, com `--gravar`, só sem pendência na etapa 1. Sem
+sinônimo, termos em outros idiomas), e, com `--gravar`, só sem pendência na etapa 1; ele
+grava só o registro e MUST NOT editar o protocolo nem imprimir a listagem de `termos validar`. Sem
 opção, `termos buscar` SHALL só listar, sem rede e sem gravar. Nenhum dos dois MUST exigir
 sigla de instrumento.
 
@@ -36,25 +37,27 @@ sigla de instrumento.
 
 #### Scenario: Gravar
 - **WHEN** se executa `termos buscar --gravar` e a etapa 1 não tem pendência
-- **THEN** os termos sem consulta são consultados, o registro é regravado sincronizado com o
-  quadro, as ações sobre o quadro são aplicadas ao protocolo e a listagem é impressa ao fim
+- **THEN** os termos sem consulta são consultados e o registro é gravado; o protocolo não é
+  editado, a listagem de `termos validar` não é impressa, e a saída termina com o resumo e a
+  indicação de `termos validar`
 
 #### Scenario: Buscar com pendência na etapa 1
 - **WHEN** se executa `termos buscar --gravar` e a célula `en` de "Termos sinônimos ou
   relacionados" do CT1 está vazia, com termo em `pt` na mesma linha
-- **THEN** nenhuma requisição é feita, o registro e o protocolo ficam idênticos, a listagem
-  nomeia a célula pendente e diz que a etapa 2 aguarda a decisão do ReT, e o código é
-  REPROVADO
+- **THEN** nenhuma requisição é feita, o registro e o protocolo ficam idênticos, a saída
+  nomeia a célula pendente e diz que a etapa 2 aguarda a decisão do ReT, sem a listagem de
+  `termos validar`, e o código é REPROVADO
 
 ### Requirement: Listagem só das pendências
-A listagem SHALL trazer uma linha de resumo e só o que está pendente, organizado por CT, por
-termo e por língua, com cada ocorrência acompanhada da sugestão: o que reprova, a
-dessincronia do registro, as células pendentes de idioma, os pareceres a dar, os termos
-aguardando consulta, a validação manual, os congelados em instrumento retirado, os termos a
-adotar, as ações sobre o quadro e as propostas de padronização. O mesmo termo em dois
-idiomas SHALL ficar num nó, com uma língua por idioma; a célula pendente SHALL ficar sob o nó
-da linha, com os termos nativos dela. A ocorrência que não se localiza num CT SHALL ficar no
-nível geral. De cada termo, SHALL mostrar só o primeiro dos termos recomendados, com a
+A listagem SHALL trazer uma linha de resumo e só o que está pendente, organizado por bloco
+de verificação, depois por CT, depois por termo (com o idioma), com cada ocorrência
+acompanhada da sugestão. Os blocos SHALL ser: 1, consistência do quadro (o que reprova no
+quadro, as células pendentes de idioma e as propostas de padronização); 2, sincronia do
+registro (a dessincronia); 3, validação nos instrumentos (os termos aguardando consulta, os
+pareceres a dar, a validação manual, os congelados em instrumento retirado, os termos a
+adotar, as ações sobre o quadro e os candidatos em outros idiomas). O bloco sem ocorrência
+MUST NOT aparecer. A célula pendente SHALL ficar sob o nó da linha e do idioma, com os termos
+nativos da linha. A ocorrência que não se localiza num CT SHALL ficar no nível geral. De cada termo, SHALL mostrar só o primeiro dos termos recomendados, com a
 contagem dos demais, que ficam no registro. Sem pendência, SHALL dizer "Nada pendente".
 
 #### Scenario: Termo sem pendência
@@ -70,17 +73,17 @@ contagem dos demais, que ficam no registro. Sem pendência, SHALL dizer "Nada pe
 - **WHEN** se executa `termos validar unesco`
 - **THEN** a saída tem o código USO, e nada é consultado nem gravado
 
-#### Scenario: Ocorrência por termo e língua
+#### Scenario: Ocorrência por bloco, CT e termo
 - **WHEN** `tesauro` está no CT1 em `pt` e em `es`, ambos ausentes do registro
-- **THEN** a listagem traz o CT1, sob ele o nó `tesauro`, sob este `pt` e `es`, e sob cada
-  língua a dessincronia com a sugestão de `termos validar --gravar` e, depois, `termos buscar
-  --gravar`
+- **THEN** a listagem traz, no bloco 2, o CT1 e, sob ele, os nós `'tesauro' (pt)` e
+  `'tesauro' (es)`, cada um com a dessincronia e a sugestão de `termos validar --gravar` e,
+  depois, `termos buscar --gravar`
 
 #### Scenario: Célula pendente de idioma listada
 - **WHEN** a célula `es` de "Termos sinônimos ou relacionados" do CT2 está vazia e a de `pt`
   traz `educacional`
-- **THEN** a listagem traz, sob o CT2, o nó da linha com `educacional`, sob ele `es`, e a
-  célula vazia com as saídas (versão ou marcador) e as sugestões, e declara que a completude
+- **THEN** a listagem traz, no bloco 1 e sob o CT2, o nó da linha com `educacional` e `es`, e
+  a célula vazia com as saídas (versão ou marcador) e as sugestões, e declara que a completude
   é conferida por célula
 
 ### Requirement: Padronização da forma proposta
@@ -150,8 +153,8 @@ NOT ser gravados no registro nem no protocolo, e o grupo sugerido MUST NOT ser "
 ### Requirement: Registro sincronizado com o quadro
 O registro SHALL ter exatamente uma tabela por termo do quadro corrente, sem termo a mais
 nem a menos. `termos validar --gravar` SHALL regravá-lo a partir do quadro, sem busca,
-preservando os campos das chaves que permanecem; `termos buscar --gravar` SHALL fazer o
-mesmo depois da consulta. `documentos conferir` e a fase de consistência MUST reprovar o
+preservando os campos das chaves que permanecem; `termos buscar --gravar` SHALL gravar o
+registro sincronizado depois da consulta. `documentos conferir` e a fase de consistência MUST reprovar o
 registro dessincronizado, nomeando os termos que faltam e os que sobram, e a listagem SHALL
 recomendar `termos validar --gravar` para a sincronização e `termos buscar --gravar` para a
 busca efetiva. A tabela sem termo no quadro que é variante de caixa ou de número de um termo
@@ -384,7 +387,7 @@ Cada regra MUST ter um caso que falha quando ela é desligada.
 ### Requirement: Autoteste da listagem por termo e da busca separada
 O autoteste SHALL verificar, sobre cópias em memória ou em diretório temporário, que
 `termos validar --gravar` sincroniza sem requisição e `termos buscar --gravar` é travado no
-mesmo estado; que a ocorrência fica sob o CT, o termo e a língua; que a sugestão do registro
+mesmo estado; que a ocorrência fica sob o bloco, o CT e o termo; que a sugestão do registro
 filtra o idioma; que o `--sugerir` não grava; que a substituição pelo plural é dispensada; e
 que o termo adotado vem em caixa baixa. Cada regra MUST ter um caso que falha quando ela é
 desligada.
@@ -400,3 +403,45 @@ desligada.
 #### Scenario: Caixa baixa desligada
 - **WHEN** a adoção grava o termo recomendado com maiúsculas
 - **THEN** o autoteste falha, nomeando o caso
+
+### Requirement: Casamento pela forma base
+Na consulta, o casamento exato SHALL admitir a variante de número: o termo do quadro na forma
+base casa com o rótulo do instrumento que é o plural dele, pelas regras e exceções de flexão
+do projeto, e vice-versa. A variante MUST valer só sem casamento pela grafia, e o rótulo
+registrado SHALL ser o do instrumento, e o plural MUST NOT ser adotado no quadro.
+
+#### Scenario: Descritor no plural
+- **WHEN** `tesauro` (FCT1, pt) é consultado e o TBCI tem `tesauros` como rótulo preferido
+- **THEN** a recomendação é `descritor`, com `tesauros (tbci)`, e o termo adotado não é
+  preenchido com o plural
+
+#### Scenario: Grafia antes da variante
+- **WHEN** o instrumento tem `tesauro` e `tesauros` como rótulos preferidos
+- **THEN** o termo recomendado é `tesauro`
+
+### Requirement: Reconsulta da tabela anterior ao casamento pela forma base
+A tabela consultada sem recomendação, cujo termo recomendado é variante de número do termo,
+SHALL ser apontada na listagem para reconsulta, que é ato do pesquisador.
+
+#### Scenario: Consulta anterior à regra
+- **WHEN** `tesauro` foi consultado antes da regra, sem recomendação, com `tesauros (tbci)`
+  entre os termos recomendados
+- **THEN** a listagem aponta, no bloco 1, a reconsulta (apagar os campos do script e rodar
+  `termos buscar --gravar`)
+
+### Requirement: Termo adotado que já consta do mesmo CT
+A substituição do termo pelo termo adotado, e a adoção do termo recomendado, MUST NOT ser
+propostas nem aplicadas quando o termo adotado já consta do mesmo CT, no mesmo idioma: o termo
+é outra forma (por exemplo, a entrada não preferida) de um termo que o quadro já tem, e a
+troca o duplicaria. O termo fica, e vale o movimento para a linha esperada. Em outro CT, a
+substituição SHALL ficar a decidir à mão (atribuição única).
+
+#### Scenario: Sinônimo com o descritor no quadro
+- **WHEN** `técnica de enseñanza` (CT3, es) tem parecer `ok`, recomendação `sinônimo` e termo
+  recomendado `Método de enseñanza`, que já está em "Descritores correspondentes" do CT3 es
+- **THEN** a listagem não propõe substituição nem a deixa a decidir à mão, e o termo fica em
+  "Termos sinônimos ou relacionados"
+
+#### Scenario: Termo adotado de outro CT
+- **WHEN** o termo adotado já consta de outro CT, no mesmo idioma
+- **THEN** a substituição não é aplicada e fica a decidir à mão
