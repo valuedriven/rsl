@@ -15,7 +15,7 @@ _NAO_LIDA = object()
 
 class Contexto:
     def __init__(self, cfg, texto=None, procedimentos=None, sementes=None, fontes=None,
-                 flexoes=None, decisoes=_NAO_LIDA, resultado=_NAO_LIDA, zotero=None,
+                 flexoes=None, validacao=_NAO_LIDA, zotero=None,
                  avaliacao=_NAO_LIDA):
         self.config = cfg
         self._texto = texto
@@ -23,8 +23,7 @@ class Contexto:
         self._sementes = sementes
         self._fontes = dict(fontes or {})
         self._flexoes = flexoes
-        self._decisoes = decisoes
-        self._resultado = resultado
+        self._validacao = validacao
         self._zotero = zotero
         self._avaliacao = avaliacao
         self._protocolo = None
@@ -125,15 +124,11 @@ class Contexto:
         return self.config.valor("documentos.avaliacao")
 
     @property
-    def texto_decisoes(self):
-        """Texto do arquivo de decisões do ReT (`[dados] validacao`); None se não existe."""
-        return self._texto_registro("dados.validacao", "_decisoes", "arquivo de decisões")
-
-    @property
-    def texto_resultado(self):
-        """Texto do resultado técnico (`[dados] consulta_terminologica`); None se não existe."""
-        return self._texto_registro("dados.consulta_terminologica", "_resultado",
-                                    "resultado técnico")
+    def texto_validacao(self):
+        """Texto do registro da validação terminológica (`[dados] validacao`); None se não
+        existe."""
+        return self._texto_registro("dados.validacao", "_validacao",
+                                    "registro da validação")
 
     @property
     def zotero(self):
@@ -155,8 +150,8 @@ class Contexto:
     def _copia(self, **mudou):
         atual = {"cfg": self.config, "texto": self._texto, "procedimentos": self._procedimentos,
                  "sementes": self._sementes, "fontes": self._fontes,
-                 "flexoes": self._flexoes, "decisoes": self._decisoes,
-                 "resultado": self._resultado, "zotero": self._zotero,
+                 "flexoes": self._flexoes, "validacao": self._validacao,
+                 "zotero": self._zotero,
                  "avaliacao": self._avaliacao}
         atual.update(mudou)
         return Contexto(**atual)
@@ -175,13 +170,9 @@ class Contexto:
     def com_flexoes(self, texto):
         return self._copia(flexoes=texto)
 
-    def com_decisoes(self, texto):
-        """Cópia com o arquivo de decisões em memória; None: arquivo ausente."""
-        return self._copia(decisoes=texto)
-
-    def com_resultado(self, texto):
-        """Cópia com o resultado técnico em memória; None: arquivo ausente."""
-        return self._copia(resultado=texto)
+    def com_validacao(self, texto):
+        """Cópia com o registro da validação em memória; None: arquivo ausente."""
+        return self._copia(validacao=texto)
 
     def com_sementes(self, texto):
         return self._copia(sementes=texto)

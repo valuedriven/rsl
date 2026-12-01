@@ -23,8 +23,7 @@ from .saida import Saida
 
 CMD_PENDENCIAS = "python3 -m rsl projeto pendencias"
 CMD_REGISTRAR = "python3 -m rsl busca registrar"
-CMD_EXPORTAR = "python3 -m rsl termos exportar"
-CMD_VALIDAR = "python3 -m rsl termos validar"
+CMD_VALIDAR = "python3 -m rsl termos validar --gravar"
 STATUS_EXECUCAO = ("valida", "divergente_justificada")
 
 
@@ -475,12 +474,11 @@ def pendencias_artefatos(ctx):
     para não manter uma segunda descrição das pendências.
     """
     from .termos import registro as R                              # noqa: PLC0415
-    from .termos.planejamento import STATUS_MANUAL                  # noqa: PLC0415
+    from .termos.planejamento import STATUS_MANUAL, automaticos, manuais  # noqa: PLC0415
     d = ctx.protocolo()
     linhas = []
     registro_ = ctx.config.caminho("dados.registro")
-    decisoes_ = ctx.config.caminho("dados.validacao")
-    resultado_ = ctx.config.caminho("dados.consulta_terminologica")
+    validacao_ = ctx.config.caminho("dados.validacao")
 
     if not registro_.exists():
         linhas.append(f"[ausente] {relativo(registro_)} — registre a primeira execução com  "
@@ -518,34 +516,29 @@ def pendencias_artefatos(ctx):
             linhas.append(f"[registro] nenhuma execução com exportação registrada — use  "
                           f"{CMD_REGISTRAR}")
 
-    if not decisoes_.exists():
-        linhas.append(f"[validação] {relativo(decisoes_)} ausente: nenhum termo tem decisão do "
-                      f"ReT, e todo termo do controle terminológico fica em 'Termo livre' "
-                      f"até a validação — rode  {CMD_EXPORTAR}")
-    decisoes_lidas = R.le_decisoes(ctx.texto_decisoes, relativo(decisoes_))
-    resultado_lido = R.le_resultado(ctx.texto_resultado, relativo(resultado_))
-    # A ausência da linha no resultado técnico significa "aguardando consulta": a chave do
-    # protocolo sem objeto, ou com objeto interrompido sem `status_proposto`, está a validar.
-    resultado_por_chave = {R.chave(r["faceta"], r["idioma"], r["termo"], r["instrumento"]): r
-                           for r in resultado_lido}
-    sem_status = sum(
-        1 for fid, idioma, termo, i in R.chaves_do_protocolo(d)
-        if i["modo"] == G.MODO_AUTOMATICO
-        and not (resultado_por_chave.get(R.chave(fid, idioma, termo, i["sigla"]), {})
-                 .get("status_proposto") or "").strip())
-    if sem_status:
-        linhas.append(f"[validação] {sem_status} linha(s) sem `status_proposto` — rode  "
-                      f"{CMD_VALIDAR} <sigla>")
-    # A pendência manual é derivada do protocolo; nenhuma linha dela é gravada no resultado
-    # técnico. Só fica pendente a chave que ainda não tem decisão registrada.
-    decididas = {R.chave(r["faceta"], r["idioma"], r["termo"], r["instrumento"])
-                 for r in decisoes_lidas if (r.get("decisao_ReT") or "").strip()}
-    manuais = sum(1 for fid, idioma, termo, i in R.chaves_do_protocolo(d)
-                  if i["modo"] == G.MODO_MANUAL
-                  and R.chave(fid, idioma, termo, i["sigla"]) not in decididas)
-    if manuais:
-        linhas.append(f"[validação] {manuais} linha(s) {STATUS_MANUAL} — consultar o "
-                      f"instrumento e registrar a decisão em {relativo(decisoes_)}")
+    # Validação terminológica: o registro em memória é o sincronizado com o quadro, de
+    # modo que o termo ainda sem tabela conta como aguardando consulta.
+    if not validacao_.exists():
+        linhas.append(f"[validação] {relativo(validacao_)} ausente: nenhum termo tem parecer "
+                      f"do ReT — rode  {CMD_VALIDAR}")
+    tabelas = R.sincroniza(d, R.le(ctx.texto_validacao, relativo(validacao_)))
+    aguardando = sum(1 for t in tabelas
+                     if automaticos(d, t["faceta"], t["idioma"]) and not R.consultado(t))
+    if aguardando:
+        linhas.append(f"[validação] {aguardando} termo(s) aguardando consulta — rode  "
+                      f"{CMD_VALIDAR}")
+    sem_parecer = sum(1 for t in tabelas if R.consultado(t) and not R.parecer(t))
+    if sem_parecer:
+        linhas.append(f"[validação] {sem_parecer} termo(s) consultado(s) sem parecer do ReT — "
+                      f"preencher `parecer_ReT` em {relativo(validacao_)}; até todo termo ter "
+                      f"parecer, a linha \"Descritores correspondentes\" é só relatada")
+    # A pendência manual é derivada do protocolo: fica pendente o termo com instrumento
+    # `Manual` planejado e sem parecer do ReT.
+    pend_manual = sum(1 for t in tabelas
+                      if manuais(d, t["faceta"], t["idioma"]) and not R.parecer(t))
+    if pend_manual:
+        linhas.append(f"[validação] {pend_manual} termo(s) {STATUS_MANUAL} — consultar o "
+                      f"instrumento e registrar o parecer em {relativo(validacao_)}")
 
     # Lacuna que o próprio procedimento de busca declara e deixa em aberto. A decisão é do
     # pesquisador: acrescentar o termo à string, com nova execução e novo teste de

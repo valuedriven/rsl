@@ -334,19 +334,15 @@ def _medida_cobertura_campo(ctx):
 def _medida_controle_terminologico(ctx):
     from ..termos import registro as R                              # noqa: PLC0415
     d = ctx.protocolo()
-    decisoes = R.le_decisoes(ctx.texto_decisoes,
-                             relativo(ctx.config.caminho("dados.validacao")))
-    decididas = {R.chave(r["faceta"], r["idioma"], r["termo"], r["instrumento"])
-                 for r in decisoes if (r.get("decisao_ReT") or "").strip()}
-    chaves = [R.chave(fid, idioma, termo, i["sigla"])
-              for fid, idioma, termo, i in R.chaves_do_protocolo(d)]
-    if not chaves:
+    tabelas = R.sincroniza(d, R.le(ctx.texto_validacao,
+                                   relativo(ctx.config.caminho("dados.validacao"))))
+    if not tabelas:
         raise SemDado("o protocolo não tem termo a validar")
-    feitas = sum(1 for k in chaves if k in decididas)
-    return Medida(valor=feitas / len(chaves), limiar=None,
-                  origem="arquivo de decisões do ReT (`[dados] validacao`)",
+    feitas = sum(1 for t in tabelas if R.parecer(t))
+    return Medida(valor=feitas / len(tabelas), limiar=None,
+                  origem="registro da validação (`[dados] validacao`)",
                   data=_data_de_arquivo(ctx.config.caminho("dados.validacao")),
-                  detalhe=f"{feitas}/{len(chaves)} chaves com decisão registrada")
+                  detalhe=f"{feitas}/{len(tabelas)} termos com parecer do ReT")
 
 
 def _medida_sintaxe(ctx):

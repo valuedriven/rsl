@@ -8,8 +8,9 @@ motivo ou com outro código faz o autoteste falhar; mutação que não se aplica
 
 Grupos executados numa só chamada, cada um com a sua contagem: defeitos injetados no
 protocolo, precedência, configuração, arquivo de sementes, leitura estrutural que aprova,
-planejamento da validação, cliente TemaTres e reabertura, classificação do controle
-terminológico, registro da validação, arquivos alimentados, cobertura por base, fonte do
+planejamento da validação, cliente TemaTres, precedência e rede, linha esperada pelo
+parecer do ReT, registro por termo, sincronia e congelamento, comando único do controle
+terminológico, padronização e outros idiomas, arquivos alimentados, cobertura por base, fonte do
 procedimento, geração dos procedimentos, sondagens, consulta de sondagem por
 referência, flexão dos termos,
 composição da derivação, aderência sobre o conjunto, casamento local pelos termos da base,
@@ -127,6 +128,37 @@ def resultado(funcao):
     return Saida.OK, []
 
 
+def registro_coerente(d, extras=()):
+    """Texto de um registro da validação sincronizado com o quadro de `d` e coerente com a
+    classificação corrente e com a validação completa: termo em "Descritores
+    correspondentes" com `ok` + `descritor`, em "Termos sinônimos ou relacionados" com `ok` +
+    `sinônimo`, os demais consultados sem sugestões, com `ok`. `extras`: [(faceta, idioma, termo, linha interna)] acrescentados ao quadro numa
+    cópia. É a base do autoteste: o registro real é conferido por `documentos conferir`, e
+    o pareceres ainda não dados não impedem o autoteste de provar as conferências."""
+    from .. import gramatica as G                                   # noqa: PLC0415
+    from ..termos import registro as R                              # noqa: PLC0415
+    rec = {G.R_DESCRITORES.interno: R.REC_DESCRITOR,
+           G.R_RELACIONADOS.interno: R.REC_SINONIMO}
+    linha_de = {}
+    for f in d["tabelas"]:
+        for i in d["idiomas"]:
+            for c, termos in f["linhas"][i].items():
+                for x in termos:
+                    linha_de.setdefault(R.chave(f["id"], i, x), c)
+    tabelas = R.sincroniza(d, [])
+    for fid, idioma, termo, c in extras:
+        tabelas.append({"faceta": fid, "idioma": idioma, "termo": termo})
+        linha_de[R.chave(fid, idioma, termo)] = c
+    for t in tabelas:
+        r = rec.get(linha_de.get(R.chave_de(t)))
+        t.update({"consultado_em": "2026-01-01T00:00:00-03:00", "parecer_ReT": "ok",
+                  "termos_recomendados": [R.sugerido(t["termo"], "autoteste")] if r
+                  else [R.SEM_SUGESTOES]})
+        if r:
+            t["recomendacao"] = r
+    return R.escreve(tabelas)
+
+
 def conferir_texto(ctx):
     """Executor de mutação no protocolo: conferir sobre a cópia."""
     return lambda mutante: conferir(ctx.com_texto(mutante))
@@ -147,11 +179,13 @@ def grupos():
         ("Zotero e OpenAlex, com servidor simulado", zotero.casos),
         ("leitura estrutural que aprova", protocolo.estrutural),
         ("planejamento da validação", validacao.casos),
-        ("cliente TemaTres e reabertura", validacao.cliente),
-        ("classificação do controle terminológico", validacao.classificacao),
+        ("cliente TemaTres, precedência e rede", validacao.cliente),
+        ("linha esperada pelo parecer do ReT", validacao.classificacao),
         ("conferência estrutural do CT", validacao.estruturais),
-        ("registro da validação", validacao.registros),
-        ("recomendação entre idiomas", validacao.recomendacao),
+        ("registro por termo, sincronia e congelamento", validacao.registros),
+        ("comando único do controle terminológico", validacao.comando),
+        ("edição do quadro pelo --gravar", validacao.edicao),
+        ("padronização e outros idiomas", validacao.fases),
         ("conferências dos arquivos alimentados", dados.casos),
         ("geração das strings", geracao.casos),
         ("engine de derivação", geracao.engine),
@@ -186,6 +220,12 @@ def grupos():
 
 
 def cmd_autoteste(ctx, a=None):
+    # A base do autoteste é o documento corrente com um registro da validação sintético,
+    # coerente com o quadro: os pareceres que o ReT ainda não deu reprovam o projeto em
+    # `documentos conferir`, e não impedem a prova das conferências.
+    ctx = ctx.com_validacao(registro_coerente(ctx.protocolo()))
+    print("Base do autoteste: o documento corrente com registro da validação sintético, "
+          "coerente com o quadro; o registro real é conferido por `documentos conferir`.")
     corrente = conferir(ctx)
     if corrente:
         for p in corrente:

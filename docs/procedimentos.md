@@ -162,22 +162,17 @@ Promover um achado a `PDnn` e registrar emenda continuam sendo decisão do pesqu
 - Estabelecer o controle terminológico
   - Fonte: `docs/protocolo_busca.md` §Controle terminológico e
     §Instrumentos para controle terminológico
-  - Script principal: `python3 -m rsl termos sondar` — consulta de prova em cada endereço
-    resolvido dos instrumentos `Automático`, um por idioma; não grava. Executar antes de
-    validar.
-  - Script principal: `python3 -m rsl termos exportar` — reconstrói os registros da validação
-    (decisões em TOML e resultado técnico em JSON) a partir do protocolo, sem rede, reabrindo
-    as linhas que deixaram de valer
-  - Script principal: `python3 -m rsl termos validar [--faceta FACETA] SIGLA` — `SIGLA`:
-    instrumento `Automático` da tabela de instrumentos, ou `todos`; `--faceta`: número n de
-    `FCTn`
-  - Script principal: `python3 -m rsl termos importar` — reconcilia os registros com o
-    protocolo, preservando as decisões de chave do protocolo e removendo as demais
-  - Script principal: `python3 -m rsl termos recomendar TERMO ORIGEM ALVO` — consulta as
-    relações do termo de origem e os instrumentos `Automático` do idioma-alvo; imprime
-    candidatos com identificador, tipo de relação e grupo sugerido; não grava e não decide
+  - Script principal: `python3 -m rsl termos validar` — lista, sem rede e sem gravar, só as
+    pendências: o que reprova, os pareceres a dar, os termos aguardando consulta, as
+    propostas de padronização e as ações sobre o quadro
+  - Script principal: `python3 -m rsl termos validar --gravar` — consulta os termos
+    aguardando consulta nos instrumentos `Automático`, na ordem da tabela, parando no
+    primeiro descritor; imprime candidatos em outros idiomas; grava o registro por termo,
+    sincronizado com o quadro; aplica ao quadro do protocolo a substituição pelo termo
+    adotado e a mudança para a linha esperada, regenera as STRs e lista as pendências ao
+    fim. Termo já consultado fica congelado; incluir e retirar termo continuam com o
+    pesquisador
   - Skill principal: `estabelecer-controle-terminologico`
-  - Skill: `gerar-strings-de-busca`
 - Gerar as strings de busca por faceta a partir do quadro terminológico (adaptação do projeto)
   - Fonte: `docs/protocolo_busca.md` §Controle terminológico; a tabela
     §Strings de busca por faceta é saída de geração e não se edita à mão: cada STR é a união
@@ -535,12 +530,12 @@ Passos: 63 do modelo + 4 de adaptação do projeto = 67.
 | `definir-criterios-de-elegibilidade` | principal | M3/E1 › Definir os critérios de elegibilidade | M3/E3 › Aplicar os critérios de elegibilidade e registrar no IO 2 | — | citada |
 | `destacar-termos-da-questao` | principal | M3/E1 › Destacar as palavras significativas da questão de revisão | M3/E1 › Gerar as strings de busca por faceta a partir do quadro terminológico | `strings gerar` | citada |
 | `elaborar-expressoes-de-busca` | principal | M3/E1 › Elaborar as expressões de busca | — | — | citada |
-| `estabelecer-controle-terminologico` | principal | M3/E1 › Estabelecer o controle terminológico | — | `termos exportar`; `termos importar`; `termos recomendar`; `termos sondar`; `termos validar` | citada |
+| `estabelecer-controle-terminologico` | principal | M3/E1 › Estabelecer o controle terminológico | — | `termos validar` | citada |
 | `executar-expressoes-de-busca` | principal | M3/E2 › Executar expressões de busca | M3/E2 › Executar as sondagens de sintaxe pelo roteiro de cada base; M3/E2 › Acessar as fontes de pesquisa na ordem predefinida; M3/E2 › Exportar metadados dos resultados; M3/E2 › Criar alertas de busca nas bases | `busca obter`; `busca registrar`; `procedimentos gerar`; `sondagens registrar` | citada |
 | `executar-sondagens-de-sintaxe` | principal | M3/E2 › Executar as sondagens de sintaxe pelo roteiro de cada base | M3/E1 › Gerar o procedimento de busca de cada base a partir da fonte | `procedimentos gerar`; `procedimentos iniciar`; `sondagens registrar` | citada |
 | `filtrar-estudos` | principal | M3/E3 › Analisar os títulos dos registros (1ª filtragem) e registrar no IO 2 | M3/E3 › Analisar os resumos (2ª filtragem) e registrar no IO 2; M3/E3 › Analisar os textos completos (3ª filtragem) e registrar no IO 2; M3/E3 › Aplicar os critérios de elegibilidade e registrar no IO 2; M3/E3 › Confirmar a seleção por avaliação dupla independente e registrar no IO 2 | `busca derivar` | citada |
 | `gerar-procedimento-de-busca` | principal | M3/E1 › Gerar o procedimento de busca de cada base a partir da fonte | — | `procedimentos gerar`; `procedimentos iniciar` | citada |
-| `gerar-strings-de-busca` | principal | M3/E1 › Gerar as strings de busca por faceta a partir do quadro terminológico | M3/E1 › Estabelecer o controle terminológico | `strings gerar`; `termos exportar`; `termos importar`; `termos recomendar`; `termos sondar`; `termos validar` | citada |
+| `gerar-strings-de-busca` | principal | M3/E1 › Gerar as strings de busca por faceta a partir do quadro terminológico | — | `strings gerar` | citada |
 | `redigir-questoes-de-revisao` | principal | M2/E2 › Redigir as questões de revisão e registrá-las no protocolo (IO 1) | M1/E1 › Elaborar os objetivos da revisão; M2/E2 › Especificar a temática da revisão; M2/E2 › Delimitar a abordagem sobre a temática; M2/E2 › Identificar o objeto de estudo da revisão; M2/E2 › Especificar o objeto de estudo da revisão | — | citada |
 | `redigir-relatorio` | principal | M4/E2 › Redigir o texto final | M1/E3 › Preparar a tabela de composição do portfólio (IO 2); M1/E3 › Preparar o fluxograma da revisão (IO 3); M3/E2 › Registrar os resultados quantitativos na tabela de composição do portfólio (IO 2); M3/E3 › Incluir estudos de acervos especiais e pessoais e registrar no IO 2; M4/E2 › Formatar as seções do relatório; M4/E2 › Revisar o conteúdo do texto final; M4/E3 › Normalizar e formatar o relatório | `busca derivar` | citada |
 | `registrar-decisao` | transversal | — | M1/E2 › Decidir sobre a execução da revisão; M3/E1 › Validar o protocolo com pesquisador expert | `projeto impacto`; `projeto panorama` | citada |
@@ -582,9 +577,5 @@ Caminhos lidos do parser; a ajuda é a do próprio comando (`-h`).
 | `sementes metadados` | consulta a OpenAlex (ou, com --fonte crossref, o Crossref) pelo DOI das sementes ainda sem resultado registrado, uma por vez, e grava a resposta bruta no cache [dados] metadados/<fonte>/, dentro da pasta de temporários; 404 deixa marcador de "sem registro", e outra falha interrompe sem nova tentativa nem outra fonte | M3/E1 › Definir conjunto semente | — | `definir-conjunto-semente` | principal |
 | `sondagens registrar` | grava no registro de execução o resultado da sondagem SDn da base SIGLA e exibe a citação e a mudança a aplicar na fonte; não altera a fonte | M3/E2 › Executar as sondagens de sintaxe pelo roteiro de cada base | — | `executar-expressoes-de-busca`; `executar-sondagens-de-sintaxe` | principal |
 | `strings gerar` | calcula cada STR a partir do quadro terminológico e exibe a diferença para a tabela do protocolo; sem --gravar, nada é gravado | M3/E1 › Gerar as strings de busca por faceta a partir do quadro terminológico | — | `destacar-termos-da-questao`; `gerar-strings-de-busca` | principal |
-| `termos exportar` | reconstrói os registros da validação a partir do protocolo (decisões em TOML e resultado técnico em JSON), sem rede, reabrindo as linhas que deixaram de valer | M3/E1 › Estabelecer o controle terminológico | — | `estabelecer-controle-terminologico`; `gerar-strings-de-busca` | principal |
-| `termos importar` | reconcilia os registros com o protocolo, preservando as decisões e retirando a linha técnica órfã | M3/E1 › Estabelecer o controle terminológico | — | `estabelecer-controle-terminologico`; `gerar-strings-de-busca` | principal |
-| `termos recomendar` | recomenda, para um termo e um idioma-alvo, os candidatos de outro idioma: consulta as relações do termo de origem e os instrumentos Automático do idioma-alvo e imprime identificador, tipo de relação (USE/UP, TG, TE ou TR) e grupo sugerido. Não grava, não registra decisão e não escolhe termo: a inclusão no quadro é ato do pesquisador, e a edição do .md exige autorização expressa dele. A ausência de candidato não é ausência de equivalente | M3/E1 › Estabelecer o controle terminológico | — | `estabelecer-controle-terminologico`; `gerar-strings-de-busca` | principal |
-| `termos sondar` | consulta de prova em cada endereço resolvido dos instrumentos Automático, um por idioma; não grava | M3/E1 › Estabelecer o controle terminológico | — | `estabelecer-controle-terminologico`; `gerar-strings-de-busca` | principal |
-| `termos validar` | consulta, no endereço resolvido do instrumento Automático de sigla SIGLA (ou de todos: `todos`), os termos ainda sem estatuto | M3/E1 › Estabelecer o controle terminológico | — | `estabelecer-controle-terminologico`; `gerar-strings-de-busca` | principal |
+| `termos validar` | percorre as fases do controle terminológico: consistência do quadro e do registro, padronização da forma, termos em outros idiomas, busca de descritor e sinônimo nos instrumentos Automático (na ordem da tabela, parando no primeiro descritor), gravação e listagem das pendências. Sem --gravar, nada é gravado e nenhuma requisição é feita. Termo já consultado fica congelado; o registro não guarda o endereço consultado nem os instrumentos planejados na consulta, de modo que a mudança de Caminho e o acréscimo de instrumento a uma faceta não reabrem termo (para reconsultar, apagar os campos do script da tabela) | M3/E1 › Estabelecer o controle terminológico | — | `estabelecer-controle-terminologico` | principal |
 <!-- catalogo: fim -->

@@ -1,5 +1,6 @@
 """Autoteste dos nomes antigos recusados: cada nome de comando renomeado pela change
-`namespace-de-comandos-e-skills` sai com USO no parser real.
+`namespace-de-comandos-e-skills`, e cada subcomando de `termos` absorvido por `termos
+validar`, sai com USO no parser real.
 
 A lista abaixo é dado de teste, não do produto: o parser não guarda nome antigo. Como
 contraprova, o canônico de cada nome antigo, consultado pelo mesmo detector, tem de ser
@@ -14,7 +15,7 @@ import io
 from .. import __main__ as M
 from ..saida import Saida
 
-# {nome antigo: canônico}, como na change que os renomeou.
+# {nome antigo: canônico}, como na change que os renomeou ou absorveu.
 NOMES_ANTIGOS = {
     "conferir": "documentos conferir",
     "conferir-dados": "dados conferir",
@@ -25,7 +26,12 @@ NOMES_ANTIGOS = {
     "sementes planilha": "aderencia ensaiar",
     "aderencia planilhar": "aderencia ensaiar",
     "busca aderencia": "aderencia medir",
-    "termos sonda": "termos sondar",
+    "termos sonda": "termos validar",
+    # Absorvidos por `termos validar` (change controle-terminologico-em-comando-unico).
+    "termos sondar": "termos validar",
+    "termos exportar": "termos validar",
+    "termos importar": "termos validar",
+    "termos recomendar": "termos validar",
     "busca fidelidade": "conferencia fidelidade",
     "busca sensibilidade": "conferencia sensibilidade",
 }

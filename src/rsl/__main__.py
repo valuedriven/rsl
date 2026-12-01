@@ -127,34 +127,25 @@ def _parser():
     novo("configuracao", "mostrar", "resume o que foi lido e os parâmetros em uso, com a "
          "origem", "relatorio", "cmd_mostrar")
 
-    grupo("termos", "validação terminológica por instrumento")
-    novo("termos", "sondar", "consulta de prova em cada endereço resolvido dos instrumentos "
-         "Automático, um por idioma; não grava",
-         "termos.validacao", "cmd_sonda")
-    novo("termos", "exportar", "reconstrói os registros da validação a partir do protocolo "
-         "(decisões em TOML e resultado técnico em JSON), sem rede, reabrindo as linhas que "
-         "deixaram de valer", "termos.validacao", "cmd_exportar")
-    p = novo("termos", "validar", "consulta, no endereço resolvido do instrumento "
-             "Automático de sigla SIGLA (ou de todos: `todos`), os termos ainda sem "
-             "estatuto", "termos.validacao",
-             "cmd_validar")
-    p.add_argument("sigla", metavar="SIGLA")
-    p.add_argument("--faceta", type=int, help="restringe a uma faceta (número n de FCTn)")
-    novo("termos", "importar", "reconcilia os registros com o protocolo, preservando as "
-         "decisões e retirando a linha técnica órfã", "termos.validacao", "cmd_importar")
-    p = novo("termos", "recomendar", "recomenda, para um termo e um idioma-alvo, os "
-             "candidatos de outro idioma: consulta as relações do termo de origem e os "
-             "instrumentos Automático do idioma-alvo e imprime identificador, tipo de "
-             "relação (USE/UP, TG, TE ou TR) e grupo sugerido. Não grava, não registra "
-             "decisão e não escolhe termo: a inclusão no quadro é ato do pesquisador, e a "
-             "edição do .md exige autorização expressa dele. A ausência de candidato não é "
-             "ausência de equivalente", "termos.validacao", "cmd_recomendar")
-    p.add_argument("termo", metavar="TERMO", help="termo no idioma de origem")
-    p.add_argument("origem", metavar="IDIOMA_ORIGEM", help="idioma do termo")
-    p.add_argument("alvo", metavar="IDIOMA_ALVO", help="idioma dos candidatos")
-    p.add_argument("--faceta", metavar="FCTn",
-                   help="faceta do termo, quando ele está em mais de uma faceta ou ainda "
-                        "não foi incluído no quadro")
+    grupo("termos", "controle terminológico: consistência do quadro, padronização, busca "
+          "nos instrumentos e registro por termo")
+    p = novo("termos", "validar", "percorre as fases do controle terminológico: "
+             "consistência do quadro e do registro, padronização da forma, termos em outros "
+             "idiomas, busca de descritor e sinônimo nos instrumentos Automático (na ordem da "
+             "tabela, parando no primeiro descritor), gravação e listagem das pendências. Sem "
+             "--gravar, nada é gravado e nenhuma requisição é feita. Termo já consultado fica "
+             "congelado; o registro não guarda o endereço consultado nem os instrumentos "
+             "planejados na consulta, de modo que a mudança de Caminho e o acréscimo de "
+             "instrumento a uma faceta não reabrem termo (para reconsultar, apagar os campos "
+             "do script da tabela)", "termos.validacao", "cmd_validar")
+    p.add_argument("--gravar", action="store_true",
+                   help="consulta os termos aguardando consulta, uma requisição por vez, "
+                        "grava o registro sincronizado com o quadro, aplica ao quadro do "
+                        "protocolo a substituição pelo termo adotado e a mudança para a linha "
+                        "esperada, regenera as STRs e lista as pendências ao fim")
+    p.add_argument("--listar", action="store_true",
+                   help="só lista as pendências, sem rede e sem gravar (o mesmo que sem "
+                        "opção)")
 
     grupo("strings", "strings de busca por faceta geradas do quadro")
     p = novo("strings", "gerar", "calcula cada STR a partir do quadro terminológico e "

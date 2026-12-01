@@ -1,28 +1,28 @@
-"""Os dois registros da validação terminológica: decisões do ReT e resultado técnico.
+"""O registro da validação terminológica: um TOML, uma tabela `[[termos]]` por termo do quadro.
 
-O registro é dividido pelo critério de quem o edita:
+O registro (`[dados] validacao`) tem uma tabela por termo do quadro terminológico,
+identificada por `faceta`, `idioma` e `termo` (na grafia do quadro). A chave lógica é
+`(faceta, idioma, termo normalizado)`: a mesma forma em dois idiomas são duas tabelas.
 
-- **decisões** (`[dados] validacao`, TOML): uma tabela `[[decisoes]]` por termo, idioma e
-  instrumento decidido, com as quatro chaves de identificação (`faceta`, `idioma`, `termo`,
-  `instrumento`) e, quando houver, os campos de decisão `decisao_ReT`, `justificativa_ReT`
-  e `data_decisao`. É o arquivo que o pesquisador edita à mão; a regravação normaliza o
-  texto e descarta comentários escritos à mão, reemitindo o cabeçalho.
-- **resultado técnico** (`[dados] consulta_terminologica`, JSON): um objeto por chave
-  consultada (ou interrompida), com os dados da consulta, a resposta do instrumento e a
-  evidência embutida. Ninguém o edita à mão: é escrito só pelo script.
+Campos e quem os escreve:
 
-A chave lógica dos dois é `(faceta, idioma, termo normalizado, instrumento)`. A ausência de
-um objeto no resultado técnico significa "aguardando consulta"; linha de instrumento
-`Manual` não é gravada, porque a pendência manual se deriva do protocolo.
+- do script: `consultado_em` (marcador de congelamento), `recomendacao` (`descritor`,
+  `sinônimo` ou vazio) e `termos_recomendados` (lista de termos, cada um com o instrumento que o
+  devolveu entre parênteses, `"Teaching methods (unesco)"`; com recomendação, o primeiro é o
+  recomendado; sem nada devolvido, `["sem sugestões"]`);
+- do pesquisador: `parecer_ReT` (`ok`, `não` ou vazio, sem distinção de caixa) e
+  `termo_adotado` (a forma aceita, quando diferente).
 
-A evidência é o campo `evidencia` da linha (`recuperado_em` e `payload`, a resposta bruta da
-consulta vigente), e nenhum arquivo à parte a guarda. O resultado técnico tem só as chaves do
-protocolo, sem histórico de consultas: a reconsulta substitui a evidência, a linha reaberta a
-mantém até a reconsulta, e a linha de chave que sai do protocolo a leva junto. Linha com
-`status_proposto` sem `evidencia` reprova, e a linha que ainda traga o campo retirado
-`arquivo_evidencia` também.
+A tabela só com a identificação é termo aguardando consulta. O registro é sincronizado com o
+quadro por construção (`sincroniza`): o registro em memória é sempre gerado das chaves do
+quadro, e o que se grava é esse conjunto, sem termo a mais nem a menos. A conferência do
+arquivo em disco é `diferenca`.
 
-Este módulo não decide: valida a forma, lê e escreve.
+Campo desconhecido, identificação ausente, chave repetida, valor fora do domínio e o formato
+anterior (`[[decisoes]]`) reprovam a leitura com DADOS, nomeando a tabela. A regravação
+normaliza o arquivo e descarta comentários escritos à mão.
+
+Este módulo não decide nem consulta: valida a forma, lê, sincroniza e escreve.
 """
 
 import datetime
@@ -32,291 +32,297 @@ import pathlib
 import re
 import tomllib
 
-from .. import gramatica as G
 from ..erros import DadosInvalidos
-from ..leitura import instrumentos_do_termo
 from ..markdown import normaliza
-from .planejamento import (OBS_AGUARDANDO, STATUS_NAO_LOCALIZADO,
-                           STATUS_NAO_LOCALIZADO_ANTERIOR)
 
-CAMPOS_ID = ("faceta", "idioma", "termo", "instrumento")
-CAMPOS_DECISAO = ("decisao_ReT", "justificativa_ReT", "data_decisao")
-CAMPOS_CONSULTA = ("consultado_em", "versao_instrumento", "url_consultada", "status_proposto")
-CAMPOS_RESPOSTA = ("rotulo_autorizado", "forma_no_instrumento", "sugestao_similar",
-                   "uri_conceito",
-                   "equivalentes_USE_UP", "termos_genericos_TG", "termos_especificos_TE",
-                   "termos_relacionados_TR", "nota_de_escopo")
-CAMPO_EVIDENCIA = "evidencia"
-# Campos do objeto `evidencia`: a resposta bruta e quando foi recuperada.
-CAMPOS_EVIDENCIA = ("recuperado_em", "payload")
-CAMPOS_TECNICOS = CAMPOS_CONSULTA + CAMPOS_RESPOSTA + ("observacao_tecnica", CAMPO_EVIDENCIA)
-# Campo retirado: a evidência era um arquivo à parte, apontado pela linha.
-RETIRADO_EVIDENCIA = "arquivo_evidencia"
-# Ordem de gravação do objeto do resultado técnico; a evidência, longa, por último.
-ORDEM_RESULTADO = CAMPOS_ID + ("consultado_em", "versao_instrumento", "url_consultada",
-                               "status_proposto") + CAMPOS_RESPOSTA + (
-                                   "observacao_tecnica", CAMPO_EVIDENCIA)
+CAMPOS_ID = ("faceta", "idioma", "termo")
+CAMPOS_SCRIPT = ("consultado_em", "termos_recomendados", "recomendacao")
+# Campos renomeados: o nome antigo reprova, nomeando o novo.
+RENOMEADOS = {"termo_ajustado": "termo_adotado",
+              "termos_sugeridos": "termos_recomendados"}
+# Campos do formato anterior, absorvidos por `termos_recomendados`.
+RETIRADOS = ("instrumento", "termo_encontrado", "encontrados")
+SEM_SUGESTOES = "sem sugestões"
+CAMPOS_RET = ("parecer_ReT", "termo_adotado")
+CAMPOS = CAMPOS_ID + CAMPOS_SCRIPT + CAMPOS_RET
 
-CABECALHO_DECISOES = (
-    "# Decisões do ReT sobre o controle terminológico.\n"
-    "# Editar só os campos decisao_ReT, justificativa_ReT e data_decisao.\n"
+REC_DESCRITOR, REC_SINONIMO = "descritor", "sinônimo"
+RECOMENDACOES = (REC_DESCRITOR, REC_SINONIMO)
+PARECER_OK, PARECER_NAO = "ok", "não"
+PARECERES = (PARECER_OK, PARECER_NAO)
+
+CABECALHO = (
+    "# Registro da validação terminológica: uma tabela [[termos]] por termo do quadro.\n"
+    "# O pesquisador edita só `parecer_ReT` (ok ou não) e `termo_adotado`. Os demais campos\n"
+    "# são do script (`python3 -m rsl termos validar --gravar`); para reconsultar um termo,\n"
+    "# apagar consultado_em, recomendacao e termos_recomendados. Termo consultado sem sugestão\n"
+    "# recebe `parecer_ReT = \"ok\"` do script.\n"
     "# A regravação normaliza o arquivo e descarta comentários escritos à mão.\n")
 
-_DATA = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+def chave(faceta, idioma, termo):
+    """Chave lógica de uma tabela: faceta, idioma e termo normalizado."""
+    return (str(faceta), idioma, normaliza(termo))
 
 
-def chave(faceta, idioma, termo, instrumento):
-    """Chave lógica dos dois registros: faceta, idioma, termo normalizado e instrumento."""
-    return (str(faceta), idioma, normaliza(termo), instrumento)
+def chave_de(tabela):
+    return chave(tabela["faceta"], tabela["idioma"], tabela["termo"])
 
 
+def nome(tabela):
+    """O termo, a faceta e o idioma, para mensagens."""
+    return f"{tabela.get('termo')!r} ({tabela.get('faceta')}, {tabela.get('idioma')})"
+
+
+def consultado(tabela):
+    """O termo tem consulta registrada (congelado)."""
+    return bool((tabela.get("consultado_em") or "").strip())
+
+
+def parecer(tabela):
+    """O parecer do ReT, em minúsculas; "" sem parecer."""
+    return (tabela.get("parecer_ReT") or "").strip().casefold()
+
+
+# --------------------------------------------------------------------------- leitura
 def _texto(valor, onde, campo):
-    if not isinstance(valor, str) or not valor.strip():
-        raise DadosInvalidos(f"{onde}: `{campo}` vazio ou de outro tipo")
+    if isinstance(valor, (datetime.datetime, datetime.date)) and campo == "consultado_em":
+        return valor.isoformat()
+    if not isinstance(valor, str):
+        raise DadosInvalidos(f"{onde}: `{campo}` não é texto")
     return valor.strip()
 
 
-def _data(valor, onde, item):
-    """Data de decisão em `AAAA-MM-DD`; aceita a data nativa do TOML e grava texto.
-
-    A mensagem nomeia o termo e o instrumento: a tabela é editada à mão e o índice sozinho
-    não diz qual decisão corrigir."""
-    quem = f"{item['termo']!r} ({item['faceta']}, {item['idioma']}, {item['instrumento']})"
-    if isinstance(valor, datetime.datetime):
-        raise DadosInvalidos(f"{onde}: `data_decisao` de {quem} com hora; a forma admitida é "
-                             f"AAAA-MM-DD")
-    if isinstance(valor, datetime.date):
-        return valor.isoformat()
-    if isinstance(valor, str):
-        valor = valor.strip()
-        if _DATA.fullmatch(valor):
-            try:
-                return datetime.date.fromisoformat(valor).isoformat()
-            except ValueError:
-                pass
-    raise DadosInvalidos(f"{onde}: `data_decisao` de {quem} {valor!r} fora da forma admitida "
-                         f"AAAA-MM-DD")
+def _dominio(valor, admitidos, onde, campo, quem):
+    v = valor.casefold()
+    if v and v not in admitidos:
+        raise DadosInvalidos(f"{onde}: `{campo}` {valor!r} fora do domínio para {quem}; "
+                             f"admitidos: {', '.join(repr(a) for a in admitidos)} ou vazio")
+    return v
 
 
-# ------------------------------------------------------------------------ leitura TOML
-def le_decisoes(texto, caminho):
-    """Tabelas de decisão do TOML, na ordem do arquivo. DadosInvalidos se ilegível."""
+def le(texto, caminho):
+    """Tabelas do registro, na ordem do arquivo; [] para texto None (registro ausente).
+    DadosInvalidos se ilegível ou fora da forma."""
     if texto is None:
         return []
     try:
         dado = tomllib.loads(texto)
     except tomllib.TOMLDecodeError as e:
-        raise DadosInvalidos(f"{caminho}: arquivo de decisões ilegível ({e})") from None
-    desconhecidas = sorted(set(dado) - {"decisoes"})
+        raise DadosInvalidos(f"{caminho}: registro da validação ilegível ({e})") from None
+    if "decisoes" in dado:
+        raise DadosInvalidos(f"{caminho}: tabelas `[[decisoes]]` do formato anterior; o "
+                             f"registro passou a ser por termo, em `[[termos]]` (uma tabela "
+                             f"por termo do quadro)")
+    desconhecidas = sorted(set(dado) - {"termos"})
     if desconhecidas:
         raise DadosInvalidos(f"{caminho}: chave desconhecida {desconhecidas}; o único vetor "
-                             f"de topo é `decisoes`")
-    tabelas = dado.get("decisoes", [])
+                             f"de topo é `termos`")
+    tabelas = dado.get("termos", [])
     if not isinstance(tabelas, list):
-        raise DadosInvalidos(f"{caminho}: `decisoes` não é lista de tabelas")
-    permitidos = set(CAMPOS_ID) | set(CAMPOS_DECISAO)
+        raise DadosInvalidos(f"{caminho}: `termos` não é lista de tabelas")
     saida, vistas = [], {}
-    for i, t in enumerate(tabelas, 1):
-        onde = f"{caminho}: decisoes[{i}]"
+    for n, t in enumerate(tabelas, 1):
+        onde = f"{caminho}: termos[{n}]"
         if not isinstance(t, dict):
             raise DadosInvalidos(f"{onde}: não é tabela")
-        fora = sorted(set(t) - permitidos)
+        for campo in CAMPOS_ID:
+            if campo not in t or not isinstance(t[campo], str) or not t[campo].strip():
+                raise DadosInvalidos(f"{onde}: falta a identificação `{campo}`")
+        item = {c: t[c].strip() for c in CAMPOS_ID}
+        onde = f"{onde} {nome(item)}"
+        for antigo, novo in RENOMEADOS.items():
+            if antigo in t:
+                raise DadosInvalidos(f"{onde}: campo renomeado `{antigo}`; o nome passou a "
+                                     f"`{novo}`")
+        retirados = [c for c in RETIRADOS if c in t]
+        if retirados:
+            raise DadosInvalidos(f"{onde}: campo retirado {retirados}; as respostas passaram ao "
+                                 f"campo único `termos_recomendados`, cada termo com o "
+                                 f"instrumento entre parênteses")
+        fora = sorted(set(t) - set(CAMPOS))
         if fora:
             raise DadosInvalidos(f"{onde}: campo desconhecido {fora} (admitidos: "
-                                 f"{sorted(permitidos)})")
-        item = {}
-        for campo in CAMPOS_ID:
-            if campo not in t:
-                raise DadosInvalidos(f"{onde}: falta a chave de identificação `{campo}`")
-            item[campo] = _texto(t[campo], onde, campo)
-        k = chave(item["faceta"], item["idioma"], item["termo"], item["instrumento"])
+                                 f"{list(CAMPOS)})")
+        k = chave_de(item)
         if k in vistas:
-            raise DadosInvalidos(f"{onde}: chave repetida ({item['faceta']}, {item['idioma']}, "
-                                 f"{item['termo']!r}, {item['instrumento']})")
-        vistas[k] = onde
-        for campo in CAMPOS_DECISAO:
+            raise DadosInvalidos(f"{onde}: chave repetida (já em {vistas[k]})")
+        vistas[k] = f"termos[{n}]"
+        for campo in CAMPOS_SCRIPT + CAMPOS_RET:
             if campo not in t:
                 continue
-            if campo == "data_decisao":
-                valor = _data(t[campo], onde, item)
-            else:
+            if campo == "termos_recomendados":
                 valor = t[campo]
-                if not isinstance(valor, str):
-                    raise DadosInvalidos(f"{onde}: `{campo}` não é texto")
-                valor = valor.strip()
+                if not isinstance(valor, list) or not all(isinstance(x, str) for x in valor):
+                    raise DadosInvalidos(f"{onde}: `termos_recomendados` não é lista de textos")
+                valor = [x.strip() for x in valor if x.strip()]
+            else:
+                valor = _texto(t[campo], onde, campo)
+            if campo == "recomendacao":
+                valor = _dominio(valor, RECOMENDACOES, onde, campo, nome(item))
+            elif campo == "parecer_ReT":
+                valor = _dominio(valor, PARECERES, onde, campo, nome(item))
             if valor:
                 item[campo] = valor
         saida.append(item)
     return saida
 
 
-def escreve_decisoes(tabelas):
-    """Texto TOML determinístico: as tabelas na ordem recebida, sem campo de decisão vazio."""
-    partes = [CABECALHO_DECISOES.rstrip()]
+# --------------------------------------------------------------------------- escrita
+def _string(valor):
+    """String básica TOML: os escapes do JSON são válidos em TOML."""
+    return json.dumps(str(valor), ensure_ascii=False)
+
+
+def escreve(tabelas):
+    """Texto TOML determinístico: as tabelas na ordem recebida, sem campo vazio do script.
+    Na tabela de termo consultado, os campos do pesquisador (`parecer_ReT` e
+    `termo_adotado`) são sempre escritos, vazios quando não preenchidos, para que ele os
+    encontre no arquivo; a do termo aguardando consulta fica só com a identificação."""
+    partes = [CABECALHO.rstrip()]
     for t in tabelas:
-        if not any((t.get(c) or "").strip() for c in CAMPOS_DECISAO):
-            continue
-        linhas = ["[[decisoes]]"]
-        for campo in CAMPOS_ID:
-            linhas.append(f"{campo} = {_string(t.get(campo, ''))}")
-        for campo in CAMPOS_DECISAO:
-            valor = (t.get(campo) or "").strip()
+        linhas = ["[[termos]]"]
+        for campo in CAMPOS:
+            if campo in CAMPOS_RET and consultado(t) and not (t.get(campo) or "").strip():
+                linhas.append(f"{campo} = \"\"")
+                continue
+            valor = t.get(campo)
+            if campo == "termos_recomendados":
+                itens = [x for x in (valor or []) if str(x).strip()]
+                if itens:
+                    linhas.append("termos_recomendados = [" +
+                                  ", ".join(_string(x) for x in itens) + "]")
+                continue
+            valor = (valor or "").strip() if isinstance(valor, str) else valor
             if valor:
                 linhas.append(f"{campo} = {_string(valor)}")
         partes.append("\n".join(linhas))
     return "\n\n".join(partes) + "\n"
 
 
-def _string(valor):
-    """String básica TOML: os escapes do JSON são válidos em TOML e evitam um escape próprio."""
-    return json.dumps(str(valor), ensure_ascii=False)
-
-
-# ------------------------------------------------------------------------ leitura JSON
-def le_resultado(texto, caminho):
-    """Objetos do resultado técnico, na ordem do arquivo. DadosInvalidos se ilegível."""
-    if texto is None:
-        return []
-    try:
-        dado = json.loads(texto)
-    except json.JSONDecodeError as e:
-        raise DadosInvalidos(f"{caminho}: resultado técnico ilegível ({e})") from None
-    if not isinstance(dado, dict):
-        raise DadosInvalidos(f"{caminho}: resultado técnico não é um objeto")
-    desconhecidas = sorted(set(dado) - {"linhas"})
-    if desconhecidas:
-        raise DadosInvalidos(f"{caminho}: chave desconhecida {desconhecidas}; a única chave de "
-                             f"topo é `linhas`")
-    linhas = dado.get("linhas")
-    if not isinstance(linhas, list):
-        raise DadosInvalidos(f"{caminho}: falta o vetor `linhas`")
-    permitidos = set(CAMPOS_ID) | set(CAMPOS_TECNICOS)
-    saida, vistas = [], {}
-    for i, t in enumerate(linhas, 1):
-        onde = f"{caminho}: linhas[{i}]"
-        if not isinstance(t, dict):
-            raise DadosInvalidos(f"{onde}: não é objeto")
-        if RETIRADO_EVIDENCIA in t:
-            raise DadosInvalidos(
-                f"{onde} ({t.get('termo')!r}, {t.get('instrumento')}): campo retirado "
-                f"`{RETIRADO_EVIDENCIA}` — a evidência é o campo `{CAMPO_EVIDENCIA}` da "
-                f"linha, sem arquivo à parte; migrar o resultado técnico")
-        fora = sorted(set(t) - permitidos)
-        if fora:
-            raise DadosInvalidos(f"{onde}: campo desconhecido {fora} (admitidos: "
-                                 f"{sorted(permitidos)})")
-        item = {}
-        for campo in CAMPOS_ID:
-            if campo not in t:
-                raise DadosInvalidos(f"{onde}: falta a chave de identificação `{campo}`")
-            item[campo] = _texto(t[campo], onde, campo)
-        k = chave(item["faceta"], item["idioma"], item["termo"], item["instrumento"])
-        if k in vistas:
-            raise DadosInvalidos(f"{onde}: chave repetida ({item['faceta']}, {item['idioma']}, "
-                                 f"{item['termo']!r}, {item['instrumento']})")
-        vistas[k] = onde
-        for campo in CAMPOS_TECNICOS:
-            if campo not in t:
-                continue
-            valor = t[campo]
-            if campo == CAMPO_EVIDENCIA:
-                item[campo] = _evidencia(valor, onde)
-                continue
-            if not isinstance(valor, str):
-                raise DadosInvalidos(f"{onde}: `{campo}` não é texto")
-            valor = valor.strip()
-            if campo == "status_proposto" and valor == STATUS_NAO_LOCALIZADO_ANTERIOR:
-                # Migração do nome anterior do estatuto, sem reconsulta: o valor descrevia
-                # a consulta como "termo livre", que é decisão do ReT e não estatuto.
-                valor = STATUS_NAO_LOCALIZADO
-            if valor:
-                item[campo] = valor
-        saida.append(item)
-    confere_evidencia(saida, caminho)
-    return saida
-
-
-def _evidencia(valor, onde):
-    """O objeto `evidencia`: exatamente `recuperado_em` (texto) e `payload`."""
-    if not isinstance(valor, dict) or set(valor) != set(CAMPOS_EVIDENCIA):
-        raise DadosInvalidos(f"{onde}: `{CAMPO_EVIDENCIA}` não é objeto com "
-                             f"{list(CAMPOS_EVIDENCIA)}")
-    if not isinstance(valor["recuperado_em"], str) or not valor["recuperado_em"].strip():
-        raise DadosInvalidos(f"{onde}: `{CAMPO_EVIDENCIA}.recuperado_em` vazio ou não é texto")
-    return valor
-
-
-def sem_evidencia(linha):
-    """A linha consultada (com `status_proposto`) não traz a evidência. Nomeada para que o
-    autoteste a desligue e prove que o caso falharia."""
-    return bool(linha.get("status_proposto")) and not linha.get(CAMPO_EVIDENCIA)
-
-
-def confere_evidencia(linhas, caminho="resultado técnico"):
-    """Reprova com DADOS a primeira linha consultada sem `evidencia`, nomeando o termo e o
-    instrumento. Vale na leitura e antes de cada gravação: a linha e a evidência nascem
-    juntas na consulta."""
-    for linha in linhas:
-        if sem_evidencia(linha):
-            raise DadosInvalidos(
-                f"{caminho}: linha consultada de {linha.get('termo')!r} "
-                f"({linha.get('faceta')}, {linha.get('idioma')}, {linha.get('instrumento')}) "
-                f"com `status_proposto` e sem `{CAMPO_EVIDENCIA}`; nada foi gravado")
-
-
-def escreve_resultado(linhas):
-    """Texto JSON do resultado técnico, com campo vazio omitido."""
-    objetos = []
-    for linha in linhas:
-        objeto = {}
-        for campo in ORDEM_RESULTADO:
-            valor = (linha.get(campo) or "").strip() if isinstance(linha.get(campo), str) \
-                else linha.get(campo)
-            if valor:
-                objeto[campo] = valor
-        objetos.append(objeto)
-    return json.dumps({"linhas": objetos}, ensure_ascii=False, indent=2) + "\n"
-
-
-# --------------------------------------------------------------------------- gravação
-def _grava(caminho, texto):
+def grava(caminho, tabelas):
+    """Gravação atômica: arquivo temporário ao lado e troca."""
     caminho = pathlib.Path(caminho)
     caminho.parent.mkdir(parents=True, exist_ok=True)
     temporario = caminho.with_name(caminho.name + ".tmp")
-    temporario.write_text(texto, encoding="utf-8")
+    temporario.write_text(escreve(tabelas), encoding="utf-8")
     os.replace(temporario, caminho)
 
 
-def grava_decisoes(caminho, tabelas):
-    _grava(caminho, escreve_decisoes(tabelas))
-
-
-def grava_resultado(caminho, linhas):
-    _grava(caminho, escreve_resultado(linhas))
-
-
-# ----------------------------------------------------------------------------- chaves
-def chaves_do_protocolo(d):
-    """(faceta, idioma, termo, instrumento) de todas as chaves planejadas, na ordem do
-    protocolo, inclusive as nunca consultadas e as de instrumento `Manual`."""
+# -------------------------------------------------------------------- sincronização
+def termos_do_quadro(d):
+    """(faceta, idioma, termo) de cada termo do quadro, na ordem do protocolo."""
     for f in d["tabelas"]:
         for idioma in d["idiomas"]:
             for termo in f["termos"][idioma]:
-                for i in instrumentos_do_termo(d, f["id"], idioma):
-                    yield f["id"], idioma, termo, i
+                yield f["id"], idioma, termo
 
 
-def tem_linha_tecnica(v, instrumento):
-    """A linha vira objeto do resultado técnico? Só a chave consultada ou interrompida, e a
-    reaberta, que mantém a evidência até a reconsulta; nunca a pendente de consulta sem
-    evidência nem a de instrumento `Manual`."""
-    if instrumento["modo"] == G.MODO_MANUAL:
-        return False
-    if v.get("status_proposto") or v.get(CAMPO_EVIDENCIA):
-        return True
-    if any(v.get(c) for c in CAMPOS_CONSULTA if c != "status_proposto"):
-        return True
-    if any(v.get(c) for c in CAMPOS_RESPOSTA):
-        return True
-    obs = (v.get("observacao_tecnica") or "").strip()
-    return bool(obs) and obs != OBS_AGUARDANDO
+def sincroniza(d, tabelas, ligada=True):
+    """O registro em memória gerado das chaves do quadro: para cada termo, a tabela lida com
+    a mesma chave (com a grafia do quadro), ou uma tabela nova, só com a identificação.
+    Tabela sem termo no quadro não é copiada. `ligada=False` desliga a regra, copiando também
+    as tabelas excedentes (para o autoteste provar que o caso falharia sem ela)."""
+    por_chave = {chave_de(t): t for t in tabelas or []}
+    saida, usadas = [], set()
+    for fid, idioma, termo in termos_do_quadro(d):
+        k = chave(fid, idioma, termo)
+        if k in usadas:
+            continue
+        usadas.add(k)
+        lida = por_chave.get(k, {})
+        nova = {c: lida[c] for c in CAMPOS_SCRIPT + CAMPOS_RET if lida.get(c)}
+        saida.append({"faceta": fid, "idioma": idioma, "termo": termo, **nova})
+    if not ligada:
+        saida += [t for k, t in por_chave.items() if k not in usadas]
+    return saida
+
+
+def diferenca(d, tabelas):
+    """(ausentes, excedentes): termos do quadro sem tabela no registro, e tabelas sem termo
+    no quadro, cada um como (faceta, idioma, termo)."""
+    quadro = {chave(*x): x for x in termos_do_quadro(d)}
+    lidas = {chave_de(t): (t["faceta"], t["idioma"], t["termo"]) for t in tabelas or []}
+    ausentes = [x for k, x in quadro.items() if k not in lidas]
+    excedentes = [x for k, x in lidas.items() if k not in quadro]
+    return ausentes, excedentes
+
+
+def por_chave(tabelas):
+    return {chave_de(t): t for t in tabelas or []}
+
+
+_ORIGEM = re.compile(r"\(([^()]+)\)\s*$")
+
+
+def sugerido(rotulo, sigla):
+    """Item de `termos_recomendados`: o termo e o instrumento entre parênteses."""
+    return f"{rotulo} ({sigla})"
+
+
+def instrumento(tabela):
+    """Sigla do instrumento do termo recomendado (o primeiro de `termos_recomendados`), ou ""
+    sem recomendação."""
+    if not tabela.get("recomendacao"):
+        return ""
+    itens = tabela.get("termos_recomendados") or []
+    m = _ORIGEM.search(itens[0]) if itens else None
+    return m.group(1).strip() if m else ""
+
+
+def siglas(tabela):
+    """Siglas dos instrumentos que devolveram algum item de `termos_recomendados`."""
+    saida = set()
+    for item in tabela.get("termos_recomendados") or []:
+        m = _ORIGEM.search(item)
+        if m:
+            saida.add(m.group(1).strip())
+    return saida
+
+
+def sem_sugestoes(tabela):
+    return (tabela.get("termos_recomendados") or []) == [SEM_SUGESTOES]
+
+
+def rotulo(item):
+    """O termo de um item de `termos_recomendados`, sem o instrumento entre parênteses."""
+    return _ORIGEM.sub("", item).strip()
+
+
+def _forma(texto):
+    return normaliza(texto).replace("-", " ")
+
+
+def semelhanca(termo, item):
+    """Semelhança de grafia entre o termo buscado e o termo de um item, de 0 a 1
+    (`difflib.SequenceMatcher` sobre as formas sem caixa e sem acento). É medida lexical, não
+    semântica."""
+    import difflib                                                  # noqa: PLC0415
+    return difflib.SequenceMatcher(None, _forma(termo), _forma(rotulo(item))).ratio()
+
+
+def ordena(termo, itens, fixo=0):
+    """Os itens em ordem decrescente de semelhança com o termo buscado, mantendo os `fixo`
+    primeiros no lugar (o termo recomendado) e, no empate, a ordem recebida."""
+    resto = sorted(enumerate(itens[fixo:]), key=lambda x: (-semelhanca(termo, x[1]), x[0]))
+    return list(itens[:fixo]) + [x for _, x in resto]
+
+
+def adota(tabela, restrita=True):
+    """Com parecer `ok`, recomendação (`descritor` ou `sinônimo`) e `termo_adotado` vazio, o
+    termo adotado é o primeiro da lista, o termo recomendado, quando a forma dele difere da
+    do termo pela normalização (decisões do pesquisador, 2026-11-30). Sem recomendação, a
+    lista é só de sugestões por similaridade, e o `ok` não escolhe nenhuma: a escolha, se
+    houver, é do ReT em `termo_adotado`. Devolve o termo adotado agora, ou None.
+    `restrita=False` desliga as duas restrições (para o autoteste provar que o caso
+    falharia sem elas)."""
+    itens = tabela.get("termos_recomendados") or []
+    if (parecer(tabela) != PARECER_OK or not itens or sem_sugestoes(tabela)
+            or (tabela.get("termo_adotado") or "").strip()):
+        return None
+    primeiro = rotulo(itens[0])
+    if restrita and (not tabela.get("recomendacao")
+                     or normaliza(primeiro) == normaliza(tabela.get("termo", ""))):
+        return None
+    tabela["termo_adotado"] = primeiro
+    return primeiro

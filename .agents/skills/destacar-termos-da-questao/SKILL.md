@@ -34,32 +34,33 @@ relacionados" (`livre` · `descritores` · `relacionados`), em `pt`, `en`, `es`.
 está em `python3 -m rsl documentos gramatica`.
 
 A linha **não é distância conceitual nem grau de confiança**: é a **proveniência do termo**,
-declarada pelo pesquisador e, onde há validação, pela decisão do ReT (`decisao_ReT`) sobre
-os instrumentos planejados para a faceta e o idioma:
+declarada pelo pesquisador e, onde há validação, pela recomendação do script e pelo parecer
+do ReT (`recomendacao` e `parecer_ReT`, no registro por termo de `termos validar`):
 
 - **"Termo livre"** — termo das referências adotadas, ainda sem correspondência validada.
   É sempre decisão do ReT: a ferramenta não o recomenda, e o termo sem decisão **não tem
   linha imposta** (ausência de decisão não é decisão de termo livre).
-- **"Descritores correspondentes"** — descritor autorizado em pelo menos um instrumento.
-  É a única linha estrita: termo nela sem decisão de descritor reprova, e descritor
-  decidido fora dela também.
+- **"Descritores correspondentes"** — descritor num instrumento, com `ok` do ReT. É a
+  única linha estrita: termo nela sem `ok` + `descritor` reprova, e termo com `ok` +
+  `descritor` fora dela também.
 - **"Termos sinônimos ou relacionados"** — termo da prática de busca, USE/UP (mesmo conceito,
   outro rótulo) ou TR (conceito relacionado, não sinônimo) de um descritor. É linha
   editorial; a validação que a contradiz é relatada, não reprovada. USE/UP e TR
   **recomendam** esta linha; TG e TE são vizinhos hierárquicos e não a recomendam.
 
-**A linha recomendada não é imposta.** Sem decisão, nenhuma linha é afirmada; com decisão de
-sinônimo ou relacionado, a recomendação é "Termos sinônimos ou relacionados"; com decisão de
-descritor, "Descritores correspondentes". "Termo livre" é reservado ao ReT.
+**A linha recomendada não é imposta.** Sem parecer `ok`, nenhuma linha é afirmada; com `ok` +
+`sinônimo`, a linha esperada é "Termos sinônimos ou relacionados"; com `ok` + `descritor`,
+"Descritores correspondentes". "Termo livre" é reservado ao ReT.
 
 **A autoridade não atravessa a língua.** O descritor confirmado em `pt` não autoriza a forma
-em `en` ou `es`; cada idioma se valida no instrumento que o cobre. `termos recomendar`
-propõe candidatos na língua-alvo, mas não transfere a decisão nem grava o quadro.
+em `en` ou `es`; cada idioma se valida no instrumento que o cobre. A fase de outros idiomas
+de `termos validar --gravar` propõe candidatos na língua-alvo, mas não transfere a decisão
+nem grava o quadro.
 
-**Termo sem decisão não é "termo livre"** — inclusive o de instrumento manual ainda não
-consultado, o que só tem proposta da máquina (`status_proposto`) e todo termo enquanto o
-arquivo de decisões não existe. Linhas de descritores e de sinônimos vazias significam "não
-validado", não "inexistente". Mover um termo para "Descritores" sem a decisão correspondente
+**Termo sem parecer não é "termo livre"** — inclusive o de instrumento manual ainda não
+consultado, o que só tem a recomendação da máquina (`recomendacao`) e todo termo enquanto o
+registro da validação não existe. Linhas de descritores e de sinônimos vazias significam "não
+validado", não "inexistente". Mover um termo para "Descritores" sem `ok` + `descritor`
 reprova em `documentos conferir`; mover para "Termo livre" ou para "Termos sinônimos ou
 relacionados" é posição editorial, e a divergência é relatada. O mesmo termo não fica em
 duas linhas do mesmo CT e idioma, nem repetido na mesma célula.
@@ -72,9 +73,9 @@ a STR da faceta; `documentos conferir` reprova a STR que não a reflita, e `stri
 executável. Não há mínimo de termos por STR: o tamanho resulta do quadro. Se um corte por
 teto de caracteres voltar a ser necessário, decide-se sob este critério, por change.
 
-A inclusão de termo recomendado é ato do pesquisador: `termos recomendar` só imprime
-candidatos, com o tipo de relação e o grupo sugerido, e não grava nem preenche decisão. O
-agente edita o `.md` só com autorização expressa dele.
+A inclusão de termo recomendado é ato do pesquisador: `termos validar --gravar` só imprime
+os candidatos de outros idiomas, com o tipo de relação e o grupo sugerido, e não os grava nem
+preenche parecer. O agente edita o `.md` só com autorização expressa dele.
 
 **Termos de desfecho não entram na string.** São escassos em título e resumo e derrubam a
 sensibilidade sem ganho de precisão. Vão para faceta auxiliar local e para a extração.

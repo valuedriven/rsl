@@ -48,12 +48,12 @@
       "responsavel": "pesquisador"
     },
     {
-      "id": "PD41",
+      "id": "PD43",
       "categoria": "validacao-terminologica",
-      "descricao": "Linhas do controle terminológico sem `status_proposto` no resultado técnico (`data/consultas_terminologicas.json`): os termos da FCT1 em pt que o TBCI ainda não consultou e os termos da FCT2 e da FCT3 em pt, en e es, incluindo os termos livres incluídos em 2026-11-27. A validação foi suprimida por decisão do pesquisador (data/historico.md, 2026-11-28), depois que o serviço TemaTres passou a recusar a conexão do cliente Python (`ConnectionResetError`) e continuou atendendo o navegador. Falha de acesso não é ausência: os termos continuam sem estatuto, e não \"não localizados\".",
-      "origem": "python3 -m rsl projeto pendencias; data/consultas_terminologicas.json; data/validacao_terminologica.toml; data/historico.md, 2026-11-28; openspec/changes/archive (change medicao-proximidade-e-ampliacao-da-fct2, tarefa 2.3)",
-      "bloqueia": "apresentar algum desses termos como descritor autorizado; não bloqueia a busca",
-      "acao_sugerida": "reconsultar os termos sem `status_proposto` pelo navegador (trecho de console na mesma origem do serviço), registrar a resposta e a decisão do ReT em `data/validacao_terminologica.toml` e apresentar ao ReT a lista termo livre → descritor proposto; se o serviço voltar a atender o cliente Python, `termos validar <sigla>` retoma a consulta e grava o resultado técnico. Não disfarçar o cliente Python",
+      "descricao": "Candidatos em outros idiomas não gerados para os termos consultados com recomendação na execução de `termos validar --gravar` de 2026-11-30 (os de `consultado_em` nessa data, em `data/validacao_terminologica.toml`): a fase 3 parou com FONTE_EXTERNA (erro de rede, `ConnectionResetError`, na ERIC), sem nova tentativa, depois de as fases 4 e 5 gravarem o registro. Os candidatos não são gravados e, com os termos congelados, não saem de novo sem reconsulta. Falha de acesso não é ausência de candidato.",
+      "origem": "verificação da change controle-terminologico-em-comando-unico (2026-11-30), tarefa 9.2; design D8",
+      "bloqueia": "a proposta de termos em outros idiomas para esses termos; não bloqueia a busca nem a classificação",
+      "acao_sugerida": "quando o pesquisador decidir retomar, apagar `consultado_em`, `recomendacao` e `termos_recomendados` das tabelas desses termos (o parecer é preservado e deve ser revisto se a recomendação mudar) e rodar uma vez `python3 -m rsl termos validar --gravar`; se o serviço recusar de novo, parar com FONTE_EXTERNA, sem nova tentativa e sem outra rota.",
       "responsavel": "pesquisador"
     }
   ]

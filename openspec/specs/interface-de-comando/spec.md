@@ -17,8 +17,7 @@ projeto. Os subcomandos canônicos SHALL ser estes:
 - `projeto autoteste`, `projeto pendencias`, `projeto panorama`, `projeto avaliar`,
   `projeto impacto <componente>` e `projeto cascata`;
 - `configuracao mostrar`;
-- `termos sondar`, `termos exportar`, `termos validar <sigla>`, `termos importar` e
-  `termos recomendar`;
+- `termos validar`;
 - `strings gerar`;
 - `procedimentos gerar [<sigla>]` e `procedimentos iniciar <sigla>`;
 - `sondagens registrar <sigla> <SDn>`;
@@ -31,7 +30,9 @@ projeto. Os subcomandos canônicos SHALL ser estes:
 Os nomes antigos definidos na change `namespace-de-comandos-e-skills` MUST NOT ser aceitos,
 conforme o requisito “Nomes antigos recusados”. Os scripts
 `src/protocolo.py`, `src/derivar_expressoes.py`, `src/validar_termos.py` e
-`src/gen_semente.py` MUST NOT continuar existindo como ponto de entrada. O subcomando
+`src/gen_semente.py` MUST NOT continuar existindo como ponto de entrada. Os subcomandos
+`termos sondar`, `termos exportar`, `termos importar` e `termos recomendar` MUST NOT
+existir, porque `termos validar` os absorveu. O subcomando
 `sementes sincronizar` MUST NOT existir, porque o conjunto-semente não tem mais arquivo
 separado a reconciliar. O subcomando `aderencia planilhar` MUST NOT existir, porque a
 planilha de aderência foi retirada.
@@ -119,6 +120,19 @@ planilha de aderência foi retirada.
 - **WHEN** se executa `python3 -m rsl projeto cascata`
 - **THEN** a saída relata o estado de cada aresta do grafo
 
+#### Scenario: Subcomandos de termos absorvidos
+- **WHEN** se executa `python3 -m rsl termos sondar`, `termos exportar`, `termos importar` ou
+  `termos recomendar`
+- **THEN** a saída tem o código USO, nada é consultado nem gravado, e nenhum documento do
+  projeto cita o subcomando como comando
+
+#### Scenario: Ajuda do controle terminológico
+- **WHEN** se executa `python3 -m rsl termos validar -h`
+- **THEN** a ajuda mostra `--gravar` e `--listar`, não pede sigla, diz que sem `--gravar`
+  nada é gravado e nenhuma requisição é feita, que o `--gravar` aplica ao quadro a
+  substituição pelo termo adotado e a mudança de linha e regenera as STRs, e declara que a
+  mudança de `Caminho` e o acréscimo de instrumento não reabrem termo
+
 ### Requirement: Correspondência com os nomes das specs
 As specs que citam as operações pelos nomes antigos SHALL ser lidas por esta
 correspondência:
@@ -131,10 +145,7 @@ correspondência:
 | `--mostrar` | `configuracao mostrar` |
 | `--pendencias` | `projeto pendencias` |
 | `gen_semente.py` | `aderencia ensaiar` |
-| `--sonda` | `termos sondar` |
-| `--exportar` | `termos exportar` |
 | `--validar` | `termos validar` |
-| `--importar` | `termos importar` |
 | `--registrar` | `busca registrar` |
 | `--derivar` | `busca derivar` |
 | `--aderencia` | `aderencia medir` |
@@ -142,13 +153,20 @@ correspondência:
 | `--sensibilidade` | `conferencia sensibilidade` |
 
 O comportamento exigido por essas specs MUST NOT mudar com a troca de nome. `--sincronizar`
-não tem sucessor: requisito que o cite fica sem efeito. Requisito que exija de
+não tem sucessor: requisito que o cite fica sem efeito. `--sonda`, `--exportar` e
+`--importar` também não têm sucessor, porque `termos validar` os absorveu: requisito que os
+cite fica sem efeito. Requisito que exija de
 `gen_semente.py` a gravação da planilha de aderência também fica sem efeito, porque a
 planilha foi retirada.
 
 #### Scenario: Requisito antigo
 - **WHEN** uma spec exige que `--conferir` reprove um defeito
 - **THEN** `python3 -m rsl documentos conferir` reprova esse defeito
+
+#### Scenario: Requisito da sonda antiga
+- **WHEN** uma spec exige que `--sonda` mostre um endereço
+- **THEN** o requisito fica sem efeito, e a verificação do endereço é a pré-checagem de
+  `termos validar --gravar`
 
 ### Requirement: Autoteste único
 `python3 -m rsl projeto autoteste` SHALL executar, numa só chamada, todos os autotestes do projeto,
@@ -236,13 +254,13 @@ regeneráveis, de `[saidas]`; o do juízo do pesquisador sobre os resultados, de
 
 #### Scenario: Planilha de validação
 - **WHEN** a configuração é a do projeto
-- **THEN** o arquivo de decisões se chama `validacao_terminologica.toml` e o resultado
-  técnico se chama `consultas_terminologicas.json`
+- **THEN** o registro da validação se chama `validacao_terminologica.toml`, e não há
+  arquivo de resultado técnico
 
 #### Scenario: Ação nominal recusada
-- **WHEN** se tenta registrar um comando cuja ação é substantivo, como a sonda do grupo
+- **WHEN** se tenta registrar um comando cuja ação é substantivo, como a validação do grupo
   `termos`
-- **THEN** o nome canônico é `termos sondar`, e o substantivo não é aceito como comando
+- **THEN** o nome canônico é `termos validar`, e o substantivo não é aceito como comando
 
 #### Scenario: Arquivo de sensibilidade
 - **WHEN** `conferencia sensibilidade wos` grava a amostra da WoS
@@ -255,28 +273,33 @@ regeneráveis, de `[saidas]`; o do juízo do pesquisador sobre os resultados, de
   `perda_wos.csv`, com os nomes de `[saidas] leitura_sensibilidade` e `[saidas] perda`
 
 ### Requirement: Configuração dos registros da validação
-`[dados] validacao` e `[dados] consulta_terminologica` SHALL constar do `config.toml` e
-apontar, respectivamente, o arquivo de decisões e o resultado técnico da validação. A seção
-`[planilha]` MUST reprovar com mensagem que nomeia as duas chaves novas.
+`[dados] validacao` SHALL constar do `config.toml` e apontar o registro único da validação
+terminológica. A chave `[dados] consulta_terminologica` MUST reprovar com CONFIGURACAO, e a
+mensagem MUST dizer que o resultado técnico foi absorvido pelo registro de `[dados]
+validacao`. A seção `[planilha]` MUST reprovar com mensagem que nomeia `[dados] validacao`.
 
 #### Scenario: Chaves presentes
 - **WHEN** a configuração do projeto é lida
-- **THEN** `[dados] validacao` resolve o arquivo de decisões e
-  `[dados] consulta_terminologica` resolve o resultado técnico
+- **THEN** `[dados] validacao` resolve o registro da validação
 
 #### Scenario: Chave ausente
-- **WHEN** o `config.toml` não traz `[dados] consulta_terminologica`
+- **WHEN** o `config.toml` não traz `[dados] validacao`
 - **THEN** qualquer subcomando que lê a configuração termina com CONFIGURACAO, nomeando a
   chave
+
+#### Scenario: Resultado técnico retirado
+- **WHEN** o `config.toml` traz `[dados] consulta_terminologica`
+- **THEN** qualquer subcomando que lê a configuração termina com CONFIGURACAO, e a mensagem
+  nomeia `[dados] validacao`
 
 #### Scenario: Seção retirada
 - **WHEN** o `config.toml` traz a seção `[planilha]`
 - **THEN** qualquer subcomando que lê a configuração termina com CONFIGURACAO, e a mensagem
-  nomeia `[dados] validacao` e `[dados] consulta_terminologica`
+  nomeia `[dados] validacao`
 
 #### Scenario: Caminho alterado
 - **WHEN** o pesquisador muda `[dados] validacao`
-- **THEN** `termos exportar` grava no caminho novo, e o caminho antigo não é lido
+- **THEN** `termos validar --gravar` grava no caminho novo, e o caminho antigo não é lido
 
 ### Requirement: Nomes antigos recusados
 Os nomes antigos de comando renomeados pela change `namespace-de-comandos-e-skills` MUST NOT
@@ -325,8 +348,8 @@ dela. A configuração MUST reprovar com CONFIGURACAO quando `[analise] pasta` f
 ### Requirement: Chaves retiradas pela reorganização dos arquivos
 As chaves `[saidas] sensibilidade` e `[dados] evidencia` MUST reprovar com CONFIGURACAO. A
 mensagem da primeira MUST nomear `[analise] sensibilidade`; a da segunda MUST dizer que a
-evidência dos termos fica no resultado técnico e que a sondagem não tem arquivo de evidência
-versionado.
+resposta bruta da consulta aos termos não é versionada e que a sondagem não tem arquivo de
+evidência versionado.
 
 #### Scenario: Sensibilidade na seção antiga
 - **WHEN** o `config.toml` traz `[saidas] sensibilidade`

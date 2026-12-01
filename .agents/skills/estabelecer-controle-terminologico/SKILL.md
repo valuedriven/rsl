@@ -1,207 +1,212 @@
 ---
 name: estabelecer-controle-terminologico
-description: "Estabelece o controle terminológico (M3/E1): consulta os instrumentos de controle declarados, registra a evidência e atribui estatuto a cada termo — descritor autorizado, equivalente USE/UP, não localizado ou pendência. Use ao validar vocabulário, consultar tesauro, decidir se um termo pode ser apresentado como descritor, recomendar termo em outro idioma, ou tratar de TBCI, UNESCO Thesaurus, ERIC Thesaurus e Brased."
+description: "Estabelece o controle terminológico (M3/E1) com `termos validar`: confere a consistência do quadro, propõe a padronização da forma, consulta os instrumentos de controle declarados na ordem da tabela, registra por termo a recomendação (descritor ou sinônimo) e o que foi encontrado, e lista os pareceres e as ações pendentes. Use ao validar vocabulário, consultar tesauro, decidir se um termo pode ser apresentado como descritor, buscar termo em outro idioma, ou tratar de TBCI, UNESCO Thesaurus, ERIC Thesaurus e Brased."
 ---
 
-# Validação de vocabulário controlado
+# Controle terminológico
 
 Esta skill existe porque é aqui que se inventa dado sem perceber. Um modelo de
 linguagem produz com facilidade um descritor plausível e inexistente, e numa revisão
 sistemática isso contamina o registro e destrói a reprodutibilidade.
 
-## 1. A regra única, para as quatro facetas
+## 1. Visão geral: um comando, seis fases
+
+O passo inteiro é conduzido por `python3 -m rsl termos validar`. Uma execução percorre:
+
+| Fase | O que faz | Grava? |
+| --- | --- | --- |
+| 1. Consistência | as regras de `documentos conferir` sobre o quadro e o registro: repetição, linha esperada, domínios, sincronia, atribuição única | não |
+| 2. Padronização | propõe a forma dos termos que destoam no CT e idioma (número, hífen, caixa) e lista a forma igual entre idiomas em linhas diferentes | não; só proposta |
+| 3. Outros idiomas | para cada termo consultado na execução, candidatos nos demais idiomas do quadro, com identificador, tipo de relação e grupo sugerido | não; só impressos, e só com `--gravar` |
+| 4. Busca | consulta os termos aguardando consulta nos instrumentos `Automático` | só com `--gravar` |
+| 5. Gravação | grava o registro, sincronizado com o quadro, a cada poucos termos e ao fim; depois aplica ao quadro a substituição pelo termo adotado e a mudança para a linha esperada, e regenera as STRs | só com `--gravar` |
+| 6. Listagem | só as pendências: o que reprova, pareceres a dar, aguardando consulta, termos a adotar, ações sobre o quadro (as que o `--gravar` aplica e as a decidir à mão) e propostas; de cada termo, só o primeiro dos recomendados | não |
+
+- `termos validar` (ou `--listar`): **sem rede e sem gravar**. É o que se roda para ler o
+  estado e decidir.
+- `termos validar --gravar`: consulta o que falta, grava o registro, aplica as ações ao quadro
+  do protocolo (com as STRs regeneradas) e lista ao fim. A lista inteira de termos
+  recomendados de cada termo está no registro; a listagem mostra só o primeiro.
+
+O código de saída é o da fase 1, como em `documentos conferir`; padronização e outros
+idiomas nunca o mudam.
+
+## 2. A ordem de trabalho
+
+1. **Listar** (`termos validar`) e ler a fase 1 e os pareceres pendentes.
+2. **Decidir**, o pesquisador (ReT), com a Validação Temática:
+   - `parecer_ReT` = `ok` ou `não` na tabela de cada termo consultado;
+   - `termo_adotado`, quando a forma aceita difere da do quadro;
+   - a edição que o comando não faz: incluir candidato de outro idioma, retirar termo, e as
+     ações listadas como "a decidir à mão" (termo adotado que já consta do quadro, linha
+     do termo com parecer `não`). O agente edita o quadro só com autorização expressa do
+     pesquisador.
+3. **Gravar** (`termos validar --gravar`): consulta os termos novos, grava o registro e
+   aplica ao quadro a substituição pelo termo adotado (com a tabela transferida ao termo
+   adotado) e a mudança para a linha esperada, regenerando as STRs. O protocolo é relido
+   antes de gravar: editado durante a execução, não é gravado. **Cada aplicação é emenda de
+   busca** (quadro → STR → expressões → procedimentos → execução → aderência): conferir com
+   `projeto impacto` e registrar pela skill `registrar-decisao`.
+4. **Listar** de novo e conferir que a fase 1 não reprova.
+
+## 3. O registro por termo
+
+`data/validacao_terminologica.toml` (`[dados] validacao`) tem **uma tabela `[[termos]]`
+por termo do quadro**, identificada por `faceta`, `idioma` e `termo` (na grafia do quadro).
+A mesma forma em dois idiomas são duas tabelas.
+
+| Campo | Quem escreve | O que é |
+| --- | --- | --- |
+| `consultado_em` | script | data da consulta; marca o termo como congelado |
+| `recomendacao` | script | `descritor`, `sinônimo` ou vazio; nunca "termo livre" |
+| `termos_recomendados` | script | lista de termos com o instrumento entre parênteses, `["Teaching methods (unesco)"]`; com recomendação, o recomendado primeiro; sem nada devolvido, `["sem sugestões"]` |
+| `parecer_ReT` | pesquisador; o script só preenche `ok` no termo sem sugestões | `ok`, `não` ou vazio |
+| `termo_adotado` | pesquisador | a forma aceita, se diferente |
+
+- **Sincronizado com o quadro por construção.** O `--gravar` regrava o registro a partir
+  do quadro: termo novo ganha tabela aguardando consulta; tabela de termo retirado sai, com
+  o parecer que tivesse, sem histórico. Registro em disco dessincronizado reprova em
+  `documentos conferir` e na fase 1, nomeando os termos ausentes e excedentes.
+- **Tabela só com a identificação é termo aguardando consulta.** Na tabela de termo consultado, `parecer_ReT` e `termo_adotado`
+  aparecem sempre, vazios até o pesquisador preenchê-los.
+- **Congelamento.** Termo com `consultado_em` não é consultado de novo, com ou sem parecer.
+  Para reconsultar, o pesquisador apaga `consultado_em`, `recomendacao` e
+  `termos_recomendados` da tabela. A mudança da tabela de
+  instrumentos não reabre termo: o congelado com resultado (recomendado ou sugerido) de
+  instrumento que deixou de ser planejado é apontado na listagem. A mudança de `Caminho` de
+  um instrumento que continua planejado e o acréscimo de instrumento a uma faceta não são
+  detectáveis, porque o registro não guarda a URL nem os instrumentos planejados na consulta;
+  a listagem declara o limite. Para consultar um termo no instrumento novo, apagar os campos
+  do script da tabela.
+- **A evidência vale até o parecer.** A resposta bruta da consulta não é versionada; o
+  registro guarda instrumento, termo encontrado e data. Reconferir a evidência é
+  reconsultar o termo.
+- Campo desconhecido, chave repetida, valor fora do domínio e o formato anterior
+  (`[[decisoes]]`) reprovam a leitura com DADOS. A regravação normaliza o arquivo e
+  descarta comentários escritos à mão.
+
+## 4. Os instrumentos e a busca
 
 - **Os instrumentos de cada faceta são os que o protocolo declara** na tabela da seção
-  "Instrumentos para controle terminológico" (coluna `FCTs`). Não se presume instrumento
-  por idioma nem por faceta: o que não está na tabela não é instrumento de linha alguma dos
-  registros.
-- **O que é propriedade do instrumento** — sigla, modo, caminho e idiomas que cobre — está
-  na mesma linha da tabela (forma em `python3 -m rsl documentos gramatica`). Cada termo é planejado para cada instrumento
-  da sua faceta que cubra o seu idioma.
-- **`Caminho` é o endereço do serviço consultado**, não referência de relato. Admite o
-  marcador `{idioma}`, trocado por cada idioma da coluna `Idiomas` (o endereço resolvido);
-  sem ele, o mesmo endereço vale para todos os idiomas. Outro marcador entre chaves reprova
-  a leitura. O código não fixa endereço de instrumento: mudar o `Caminho` muda a consulta.
+  "Instrumentos para controle terminológico" (coluna `FCTs`), com sigla, modo, caminho e
+  idiomas na mesma linha (forma em `python3 -m rsl documentos gramatica`). Cada termo é
+  planejado para cada instrumento da sua faceta que cubra o seu idioma. O que não está na
+  tabela não é instrumento.
+- **`Caminho` é o endereço do serviço consultado.** Admite o marcador `{idioma}`, trocado
+  por cada idioma da coluna `Idiomas`; outro marcador reprova a leitura.
 - **Instrumento `Automático`** é consultado por um único cliente do serviço TemaTres
   (`services.php`), no endereço resolvido, qualquer que seja a sigla.
-- **Instrumento `Manual`** gera pendência de validação manual derivada do protocolo, e não
-  linha no resultado técnico: consulta-se à mão e registra-se a decisão no arquivo de
-  decisões. Pendente não é "não encontrado".
-- **Linha que deixou de valer volta a aguardar consulta.** Linha sem `decisao_ReT` de
-  instrumento `Automático`, pendente de validação manual ou consultada fora do endereço
-  resolvido vigente, ou não localizado no instrumento sem `sugestao_similar`, é reaberta na
-  reconstrução dos registros; a evidência anterior continua na linha até a reconsulta, que
-  a **substitui**: quem quiser guardá-la copia antes. Com `decisao_ReT`, a linha é
-  preservada e listada na saída: decidir se a decisão se mantém sobre a evidência de outro
-  endereço.
+- **Instrumento `Manual`** gera pendência de validação manual, mostrada na listagem (para o
+  termo ainda sem parecer) e em
+  `projeto pendencias`; não é consultado. O pesquisador pode preencher à mão os campos do
+  script com o resultado da consulta manual. Pendente não é "não encontrado".
+- **Precedência.** Os instrumentos `Automático` do termo são consultados **na ordem da
+  tabela**, e a busca **para no primeiro que devolve o termo como descritor** (casamento
+  exato com o rótulo preferido, sem distinção de caixa e de espaços). Casamento exato com
+  entrada **não preferida** é sinônimo (USE/UP): guarda-se o primeiro e a busca continua,
+  porque um instrumento seguinte pode ter o descritor. Sem descritor em nenhum, todos são
+  consultados e `termos_recomendados` lista o que todos devolveram; da entrada não preferida,
+  sugere-se o preferido a que ela remete.
+- **Sem casamento exato**, o termo inteiro vai à consulta por prefixo (`suggestDetails`),
+  que devolve os termos do instrumento em que **alguma palavra começa** pelo termo. Um item
+  ou vários, todos vão para `termos_recomendados`, do mais ao menos semelhante ao termo
+  buscado (semelhança de grafia, não de sentido); **a similaridade nunca gera recomendação** e o cliente não escolhe
+  entre os itens: a escolha é do ReT, que pode registrá-la em `termo_adotado`.
+- **A forma não se infere.** Casamento exato sem a forma informada pelo serviço (preferido
+  ou não preferido) não gera recomendação: o rótulo vai para `termos_recomendados`.
+- **Adoção do termo recomendado.** Com `parecer_ReT = "ok"`, recomendação (`descritor` ou
+  `sinônimo`) e `termo_adotado` vazio, o `--gravar` adota o termo recomendado (o primeiro da
+  lista, sem o instrumento) quando a forma dele difere da do termo pela normalização; a
+  listagem anuncia antes o que será adotado. Sem recomendação, a lista é só de sugestões por
+  similaridade, e o `ok` não escolhe nenhuma: para adotar uma sugestão, ou outro termo,
+  preencher `termo_adotado`. O termo adotado diferente do termo do quadro é aplicado ao quadro
+  pelo `--gravar`, salvo se já constar dele.
+- **Sem sugestões.** Termo consultado em que nenhum instrumento devolveu nada fica com
+  `termos_recomendados = ["sem sugestões"]` e recebe `parecer_ReT = "ok"` do script (decisão do
+  pesquisador), sem sobrescrever parecer já dado. `ok` sem recomendação não impõe linha.
+- **Pré-checagem.** Antes da primeira consulta a cada endereço, o `--gravar` pede os
+  metadados do vocabulário; falha ali interrompe antes de qualquer termo daquele endereço.
+- **Uma requisição por vez, com pausa.** Erro de rede, HTTP 403, 429 ou 5xx, verificação
+  anti-robô ou resposta fora do formato interrompem na hora, com FONTE_EXTERNA, sem nova
+  tentativa, sem outro endereço. O que já foi consultado fica gravado; o termo interrompido
+  fica aguardando consulta, sem resultado parcial. Retomar é decisão do pesquisador e é
+  natural: só os pendentes são consultados.
 
-## 2. A distinção que a regra preserva
+## 5. A distinção que a regra preserva
 
 > Um termo **pode** ser usado na estratégia de busca sem validação terminológica — a
 > busca não depende de autoridade. E **não pode** ser apresentado como descritor
-> autorizado sem o registro da consulta que o confirmou.
+> autorizado sem o registro da consulta que o confirmou e o parecer do ReT.
 
-### 2.1 A linha do termo é híbrida
+### 5.1 A linha do termo é híbrida
 
-A linha do CT não é distância conceitual nem grau de confiança. Só "Descritores
-correspondentes" afirma autoridade e, por isso, só ela é estrita: termo nessa linha sem
-decisão de descritor reprova, e descritor decidido fora dela também. "Termo livre" e
-"Termos sinônimos ou relacionados" são declarações editoriais de proveniência — das
-referências adotadas e da prática de busca — e a validação que as contradiz é **relatada**,
-não reprovada.
+A linha esperada resulta da recomendação **e** do parecer:
 
-- **USE/UP é o mesmo conceito com outro rótulo.** A entrada não preferida remete ao
-  descritor preferido; por isso, USE/UP recomenda "Termos sinônimos ou relacionados".
-- **TR é conceito relacionado, não sinônimo.** Compartilha o domínio, mas não é outro nome
-  do mesmo conceito; também recomenda "Termos sinônimos ou relacionados", e a decisão de
-  incluí-lo é do ReT.
-- **TG e TE são conceitos hierarquicamente vizinhos**, não equivalentes: a recomendação os
-  mostra como candidatos, sem grupo sugerido.
-- **"Termo livre" é reservado ao ReT.** A ferramenta não o recomenda, e o termo sem decisão
-  não tem linha imposta: ausência de decisão não é decisão de termo livre.
+- `ok` + `descritor` → "Descritores correspondentes";
+- `ok` + `sinônimo` → "Termos sinônimos ou relacionados";
+- `não`, parecer vazio ou recomendação vazia → nenhuma linha imposta: a linha fica a
+  decidir pelo ReT.
+
+Só "Descritores correspondentes" afirma autoridade e, por isso, só ela é estrita: termo
+nela sem `ok` + `descritor` reprova, e termo com `ok` + `descritor` fora dela também — mas
+**só com a validação completa**, quando todo termo do quadro tem parecer. Enquanto a tabela
+está em validação (pareceres, termos adotados, inclusão dos termos das outras línguas a
+partir da coluna pt), a divergência é relatada, e `termos validar` mostra no topo quantos
+termos faltam.
+"Termo livre" e "Termos sinônimos ou relacionados" são declarações editoriais de
+proveniência, e a divergência é **relatada**, não reprovada.
+
+- **USE/UP é o mesmo conceito com outro rótulo**; recomenda "Termos sinônimos ou
+  relacionados".
+- **TR é conceito relacionado, não sinônimo**; na fase de outros idiomas, sugere a mesma
+  linha, e a decisão de incluí-lo é do ReT.
+- **TG e TE são conceitos hierarquicamente vizinhos**, não equivalentes: aparecem como
+  candidatos, sem grupo sugerido.
+- **"Termo livre" é reservado ao ReT.** A ferramenta não o recomenda, e o termo sem
+  parecer não tem linha imposta: ausência de decisão não é decisão de termo livre.
 - **A autoridade não atravessa a língua.** O descritor confirmado em `pt` não autoriza a
-  forma em `en` ou `es`; cada idioma se valida no instrumento que o cobre. `termos
-  recomendar` propõe candidatos na língua-alvo, mas não transfere a decisão.
-- **A conferência entre idiomas é lexical.** Ela compara a forma normalizada e não pareia
+  forma em `en` ou `es`; cada idioma se valida no instrumento que o cobre. A fase de outros
+  idiomas propõe candidatos na língua-alvo, mas não transfere a decisão, e nada dela é
+  gravado: o candidato aceito entra no quadro pelo pesquisador e é consultado no `--gravar`
+  seguinte.
+- **A conferência entre idiomas é lexical.** Compara a forma normalizada e não pareia
   formas diferentes do mesmo conceito; silêncio do relatório não é ausência de problema
   semântico.
 
 Duas consequências operacionais:
 
-- **Retorno não vazio numa base é evidência de USO do termo na indexação. Só a página
-  do tesauro é evidência de AUTORIDADE.** As duas não se substituem.
+- **Retorno não vazio numa base é evidência de USO do termo na indexação. Só o registro
+  da consulta ao tesauro é evidência de AUTORIDADE.** As duas não se substituem.
 - **Retorno vazio numa sondagem por descritor não prova que o conceito não tenha
-  descritor**: prova que aquela grafia não é ele. Na sondagem da ERIC, 13 de 15
-  devolveram retorno e duas devolveram zero — e o zero não autoriza concluir ausência.
+  descritor**: prova que aquela grafia não é ele.
 
 **Expansão terminológica assistida por IA exige validação humana** contra os instrumentos de
 controle declarados, antes de entrar no protocolo.
 
-## 3. Nunca registrar ausência por falha de consulta
+## 6. Nunca registrar ausência por falha de consulta
 
-**Linha sem evidência é pendência, não resultado.** Instrumento fora do ar, consulta
-que não resolveu, página que não abriu: a linha permanece pendente, com o motivo. O
-contrário — anotar "não encontrado" — produz uma afirmação que ninguém fez.
+**Termo sem consulta é pendência, não resultado.** Instrumento fora do ar, consulta que
+não resolveu, página que não abriu: o termo fica aguardando consulta. O contrário — anotar
+"não encontrado" — produz uma afirmação que ninguém fez.
 
-Toda consulta grava a **resposta bruta**. Validação sem evidência anexada não é
-validação.
+- **Termo não localizado não é conceito ausente.** A consulta por prefixo não acha
+  diferença fora do início das palavras, e termo de uma palavra devolve dezenas de itens
+  sem ordem de proximidade.
+- **A consulta não traduz.** Levado ao serviço de outra língua, o termo não casa; por isso
+  a fase de outros idiomas parte das relações do termo de origem, e mesmo assim pode não
+  achar candidato. **Ausência de candidato não é ausência de equivalente**: a consulta é
+  pela forma, e a correspondência semântica entre idiomas não é verificada pela máquina.
+- **A padronização é proposta.** A regra de número é a das exceções e regras de flexão do
+  projeto; onde ela não decide, o termo não é relatado. A heurística de caixa não reconhece
+  nome próprio.
 
-## 4. Os dois registros e a evidência embutida
-
-O registro é dividido pelo critério de quem o edita:
-
-- **`data/validacao_terminologica.toml`** (`[dados] validacao`): as decisões do ReT, uma
-  tabela `[[decisoes]]` por termo, idioma e instrumento, com `faceta`, `idioma`, `termo`,
-  `instrumento` e, quando houver, `decisao_ReT`, `justificativa_ReT` e `data_decisao`. É o
-  único arquivo que se edita à mão, e só nesses três campos de decisão. A regravação
-  normaliza o arquivo e descarta comentários escritos à mão.
-- **`data/consultas_terminologicas.json`** (`[dados] consulta_terminologica`): o resultado
-  técnico, um objeto por chave consultada (ou interrompida), com a resposta do instrumento e
-  a **evidência embutida**: o campo `evidencia` (`recuperado_em` e `payload`, a resposta
-  bruta da consulta vigente). Não se edita à mão; a ausência de um objeto significa
-  "aguardando consulta". Nenhum arquivo à parte guarda a evidência, e o arquivo tem só a
-  vigente: linha consultada sem `evidencia` reprova.
-
-`termos exportar` reconstrói os dois registros e `termos importar` os reconcilia com o
-protocolo, preservando as decisões das chaves do protocolo. A sincronização parte sempre
-dessas chaves: a decisão e a linha técnica de termo retirado são removidas, e com a linha sai
-a evidência, sem histórico de termos. A linha reaberta mantém a evidência até a reconsulta,
-que a substitui.
-
-- **Correspondência exata pelo rótulo preferido** no instrumento, sem distinção de caixa e
-  de espaços, é proposta como descritor (decisão do pesquisador).
-- **Correspondência exata pela entrada não preferida** é o mesmo conceito com outro rótulo:
-  a proposta é de **equivalente USE/UP**, com recomendação "Termos sinônimos ou
-  relacionados". O rótulo e o identificador são os do preferido a que a entrada remete.
-- **Sem correspondência exata**, o termo inteiro vai à consulta `suggestDetails` do serviço,
-  que devolve, com identificador, os termos do instrumento (preferidos ou entradas de não
-  preferido) em que **alguma palavra começa** pelo termo — não é prefixo do rótulo inteiro.
-  Um **único item**, qualquer que seja a forma (preferido ou entrada não preferida) e a
-  posição do termo no rótulo: a linha é **candidato por similaridade (a conferir pelo ReT)**, e
-  rótulo, identificador, forma e relações são do **candidato**, não do termo
-  (`observacao_tecnica` o diz). **Vários itens**: o cliente não escolhe; todos os devolvidos
-  vão para `sugestao_similar`, por longa que seja a lista, a linha fica não localizada no
-  instrumento, e `observacao_tecnica` registra quantos vieram e a contagem declarada pelo
-  serviço, que pode limitar a lista. **Nenhum item**: não localizado no instrumento. O código
-  não mede proximidade nem trunca o termo. O candidato é pista para o ReT, nunca descritor
-  por si: a proposta não impõe a linha, e o termo sem decisão não é apresentado como "Termo
-  livre" — essa é uma decisão do ReT.
-- **Termo não localizado não é conceito ausente.** A consulta não acha diferença fora do
-  início das palavras (`knowledge organization` na UNESCO); termo de uma palavra devolve
-  dezenas de itens sem ordem de proximidade.
-- **`sugestao_similar`** só se preenche em linha sem correspondência exata: cada item como
-  `entrada [id]`, ou `entrada → preferido [id]` quando casou pela entrada não preferida,
-  separados por `;`, ou `(o serviço não sugeriu termo)`. Ela **nunca fica vazia** em linha consultada
-  sem correspondência exata, porque é o que distingue "consultada sem sugestão" de "nunca
-  consultada": linha não localizada, sem decisão e com a coluna vazia volta a aguardar
-  consulta em `termos exportar`.
-- **`forma_no_instrumento`** registra `preferido` ou `não preferido` só quando a resposta
-  do serviço o informa; quando não informa, fica vazia e `observacao_tecnica` o diz. A
-  forma nunca se infere (por exemplo, de `fetchAlt` vazio).
-- **`versao_instrumento`** traz título e `lastMod` declarados pela instância em
-  `fetchVocabularyData`: as instâncias são cópias, e o relato declara a data da cópia. É ela o
-instrumento de controlo, e **não se duplica em documento algum** — o protocolo (`docs/03`) declara a
-regra e aponta para ela.
-
-## 5. Geração e execução
-
-Os comandos, nesta ordem:
-
-| Comando | O que faz |
-| --- | --- |
-| `python3 -m rsl termos sondar` | consulta cada endereço resolvido de cada instrumento `Automático`, um por idioma: metadados do vocabulário, termos de prova naquele idioma e um termo inexistente; mostra se a resposta distingue termo não preferido e os itens de `suggestDetails` de cada termo, inclusive do inexistente. Não grava. **Obrigatório antes de tudo** |
-| `python3 -m rsl termos exportar` | reconstrói os dois registros a partir do protocolo, sem rede, reabrindo as linhas que deixaram de valer; remove a decisão e a linha técnica, com a evidência embutida, de chave retirada; não decide nada |
-| `python3 -m rsl termos validar SIGLA` | consulta, no endereço resolvido, os termos ainda sem estatuto do instrumento `Automático` de sigla SIGLA; grava o resultado técnico, com a evidência embutida, nunca o arquivo de decisões. `termos validar todos --faceta 1` consulta todos os instrumentos `Automático`, restrito a uma faceta |
-| `python3 -m rsl termos importar` | reconcilia os dois registros com o protocolo, preservando as decisões de chave do protocolo e removendo a decisão e a linha técnica, com a evidência embutida, de chave retirada |
-| `python3 -m rsl termos recomendar TERMO ORIGEM ALVO [--faceta FCTn]` | consulta as relações do termo de origem e os instrumentos `Automático` do idioma-alvo; imprime candidatos com identificador, instrumento, tipo de relação (USE/UP, TG, TE ou TR) e grupo sugerido. Não grava e não decide. `--faceta` serve ao termo que ainda não está no quadro ou que consta de mais de uma faceta |
-
-**`termos recomendar` é sonda, não gravação.** Ela não altera o protocolo, não registra
-decisão e não preenche `decisao_ReT`; a inclusão no quadro é ato do pesquisador, e o agente
-edita o `.md` só com autorização expressa dele. Antes do primeiro uso de um instrumento de
-língua-alvo, `termos sondar`, e a leitura da sonda vigente é a evidência. **Ausência de
-candidato não é ausência de equivalente**: a consulta é pela forma, e a correspondência
-semântica entre idiomas não é verificada pela máquina.
-
-Uma requisição por vez, com pausa; bloqueio, verificação anti-robô, limite ou resposta fora
-do formato interrompem na hora, com FONTE_EXTERNA, sem nova tentativa. Retomar é decisão
-do pesquisador.
-
-A resposta bruta de cada consulta é gravada no campo `evidencia` da linha do resultado
-técnico: **linha consultada sem evidência é linha inválida**. O script recupera e registra;
-não exclui, não reescreve termo e não preenche `decisao_ReT`.
-
-Campos do resultado técnico que sustentam a decisão: `instrumento`, `consultado_em`,
-`status_proposto`, `rotulo_autorizado`, `forma_no_instrumento`, `sugestao_similar`,
-`evidencia`, `url_consultada`. A decisão do ReT fica no arquivo de decisões:
-`decisao_ReT`, `justificativa_ReT`, `data_decisao`. A decisão final e a incorporação de
-termos relacionados e específicos são do ReT com a Validação Temática — a ferramenta
-recupera e registra.
-
-Estado corrente: verificar no arquivo de decisões e no resultado técnico, e em
-`python3 -m rsl projeto pendencias`; não presumir que a validação foi executada.
-
-## 6. Antes do primeiro uso de um instrumento
-
-**Sondagem de sintaxe obrigatória**, com contagem e captura. Nunca supor que o
-instrumento aceita o que a documentação diz — a medição já contradisse a documentação
-em duas bases deste projeto.
-
-Vale também para `termos recomendar`: antes do primeiro uso com o instrumento de uma
-língua-alvo, `termos sondar` mostra se a busca devolve termos do idioma, se distingue
-preferido de não preferido e o que `suggestDetails` devolve. A recomendação não decide
-quando não há candidato: a ausência é da consulta, não do conceito.
-
-Leitura da sonda de 2026-11-30, sem gravação: TBCI, UNESCO (en e es), ERIC e Brased
-responderam HTTP 200 e distinguiram termo preferido de entrada não preferida. O
-`suggestDetails` devolve itens quando o termo está na língua do serviço (ERIC, `educational`,
-48 itens; Brased, `educação`, 50), mas devolve zero quando o termo de uma língua é levado ao
-serviço de outra — a consulta **não traduz**. É por isso que a recomendação parte das
-relações do termo de origem e ainda assim pode não achar candidato: a ausência é daquela
-consulta, não do conceito.
+Estado corrente: ler em `termos validar` e em `python3 -m rsl projeto pendencias`; não
+presumir que a validação foi executada.
 
 ## 7. Ao concluir
 
-Termo que passe a descritor autorizado muda o que se pode **afirmar**, não
-necessariamente o que a busca recupera. Se a forma autorizada diferir da usada e for
-incorporada à string, a alteração é **de busca**: exige reexecução e novo teste de
-aderência. Registrar o alcance no histórico (`data/historico.md`) — `registrar-decisao`.
+Termo que passe a descritor muda o que se pode **afirmar**, não necessariamente o que a
+busca recupera. Se a forma autorizada diferir da usada e for incorporada ao quadro, a
+alteração é **de busca**: regenerar as strings (`gerar-strings-de-busca`), reexecutar e
+refazer o teste de aderência. Registrar o alcance no histórico (`data/historico.md`) —
+`registrar-decisao`.

@@ -405,7 +405,7 @@ SEPARADOR_TERMOS = r"\s*,\s*"
 # Forma antiga da lista de termos (`\- termo \- termo`): reprova, em vez de virar um termo só.
 SEPARADOR_ANTIGO = r"(?:^|\s)\\-\s"
 # As linhas classificam o termo pela natureza dele, e a linha de cada termo resulta da
-# decisão do ReT no arquivo de decisões da validação (DECISAO_RET, abaixo).
+# recomendação e do parecer do ReT no registro da validação (`termos/decisao.py`).
 R_LIVRE = RotuloLinha("livre", P, T_QUADRO, "Termo livre", "livre",
                       descricao="linha ausente ou repetida reprova")
 R_DESCRITORES = RotuloLinha("descritores", P, T_QUADRO, "Descritores correspondentes",
@@ -415,13 +415,6 @@ R_RELACIONADOS = RotuloLinha("relacionados", P, T_QUADRO,
                              descricao="linha ausente ou repetida reprova")
 # As três linhas do quadro, na ordem da tabela: são as linhas que compõem a STR da faceta.
 LINHAS_CT = (R_LIVRE, R_DESCRITORES, R_RELACIONADOS)
-# Domínio de `decisao_ReT` no arquivo de decisões, sem distinção de caixa: decisão → linha
-# do CT. O vazio é "sem decisão". Entre os instrumentos do termo vale PRECEDENCIA_LINHA:
-# descritor em algum, senão sinônimo ou relacionado em algum, senão termo livre.
-DECISAO_RET = {"descritor": R_DESCRITORES.interno,
-               "sinônimo ou relacionado": R_RELACIONADOS.interno,
-               "termo livre": R_LIVRE.interno}
-PRECEDENCIA_LINHA = (R_DESCRITORES.interno, R_RELACIONADOS.interno, R_LIVRE.interno)
 
 S_STRINGS = Secao("strings", P, "Strings de busca por faceta", 2)
 T_STRINGS = Tabela("strings", P, S_STRINGS, ("ID String", "Faceta", "String"),

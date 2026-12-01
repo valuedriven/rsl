@@ -28,17 +28,19 @@ def casos(ctx, g):
 
     testa("chave exigida ausente", valida(cfg.sem("padroes.limiar_aderencia")),
           "padroes.limiar_aderencia")
-    testa("resultado técnico da validação ausente",
-          valida(cfg.sem("dados.consulta_terminologica")), "dados.consulta_terminologica")
-    # A chave e a seção retiradas nomeiam as duas chaves que as substituem: quem migra sabe
-    # onde pôr a decisão e o resultado técnico. A chave vem primeiro, por ser o caso mais
-    # provável no config.toml antigo.
+    testa("registro da validação ausente", valida(cfg.sem("dados.validacao")),
+          "dados.validacao")
+    # O resultado técnico foi absorvido pelo registro único: a chave reprova e nomeia a que o
+    # substitui. A chave e a seção do formato mais antigo também nomeiam `[dados] validacao`.
+    testa("chave `[dados] consulta_terminologica` retirada",
+          valida(cfg.com("dados.consulta_terminologica", "data/consultas_terminologicas.json")),
+          ("dados.consulta_terminologica", "absorvido", "[dados] validacao"))
     testa("chave `planilha.campos_validacao` retirada",
           valida(cfg.com("planilha", {"campos_validacao": ["status_proposto"]})),
-          ("[dados] validacao", "[dados] consulta_terminologica"))
+          "[dados] validacao")
     testa("seção `[planilha]` retirada",
           valida(cfg.com("planilha", {"outra_chave": "x"})),
-          ("[dados] validacao", "[dados] consulta_terminologica"))
+          "[dados] validacao")
     testa("caminho do protocolo ausente", valida(cfg.sem("protocolo")), "`protocolo`")
     testa("padrão de caminho do procedimento de busca ausente",
           valida(cfg.sem("documentos.procedimento")), "documentos.procedimento")
@@ -214,7 +216,7 @@ def casos(ctx, g):
             C.relativo(cfg.saida("perda", base=sigla)))
     testa("chave retirada `[dados] evidencia`, dizendo onde fica cada evidência",
           valida(cfg.com("dados.evidencia", "data/evidencia")),
-          ("`dados.evidencia`", "resultado técnico",
+          ("`dados.evidencia`", "resposta bruta da consulta aos termos não é versionada",
            "resultado registrado", "`[dados] temporarios`"))
     testa("`[dados] reservados` que não é lista", valida(cfg.com("dados.reservados", "x")),
           "`[dados] reservados`")

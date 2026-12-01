@@ -83,13 +83,11 @@ registro = "data/consulta_bases.json"
 # entrada por base e sondagem, com data e hora, retornos e o número da leitura observada.
 # Sondagem refeita substitui a anterior. Base ausente é base sem resultado.
 sondagens = "data/sondagens.json"
-# Arquivo de decisões do ReT sobre o controle terminológico (TOML, editado pelo pesquisador:
-# só os campos decisao_ReT, justificativa_ReT e data_decisao). A chave de cada tabela é a
-# faceta, o idioma, o termo e o instrumento.
+# Registro da validação terminológica (TOML): uma tabela [[termos]] por termo do quadro,
+# identificada por faceta, idioma e termo, sincronizada com o quadro por
+# `termos validar --gravar`. O pesquisador edita só `parecer_ReT` e `termo_adotado`; os
+# demais campos são do script.
 validacao = "data/validacao_terminologica.toml"
-# Resultado técnico das consultas aos instrumentos (JSON, escrito só pelo script e não
-# editado à mão): uma linha por chave consultada, com a resposta e a evidência.
-consulta_terminologica = "data/consultas_terminologicas.json"
 # Exceções de flexão de número (TOML, editado pelo pesquisador: irregular, não contável,
 # vetada), por termo e idioma, cada uma com a origem que a sustenta. É dado alimentado, e por
 # isso fica na pasta dos registros, e não com os documentos. Esquema em

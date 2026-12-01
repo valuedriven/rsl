@@ -33,18 +33,18 @@ separadas por vírgula. O código MUST NOT fixar instrumento por idioma nem por 
 
 ### Requirement: Instrumento sem cliente automatizado é pendência
 Instrumento declarado `Manual` SHALL ter a pendência de validação manual derivada do
-protocolo, e não gravada no resultado técnico. Ela MUST NOT ser registrada como termo não
-encontrado. Instrumento `Automático` MUST NOT gerar linha nesse estatuto.
+protocolo e mostrada na listagem enquanto o termo não tiver parecer do ReT. Ela MUST NOT ser registrada como termo não encontrado.
+Instrumento `Automático` MUST NOT gerar pendência manual. O pesquisador MAY preencher à mão,
+na tabela do termo, os campos do script com o resultado da consulta manual.
 
 #### Scenario: Instrumento manual
 - **WHEN** a tabela declara um instrumento `Manual`
-- **THEN** a pendência de validação manual é derivada do protocolo para cada termo das
-  facetas dele, nos idiomas do instrumento, e nenhuma linha manual é gravada no resultado
-  técnico
+- **THEN** a listagem mostra a pendência de validação manual para cada termo sem parecer das
+  facetas dele, nos idiomas do instrumento, e o `--gravar` não o consulta
 
 #### Scenario: Instrumento automático
 - **WHEN** a tabela declara um instrumento `Automático`
-- **THEN** nenhuma linha dele nasce nem permanece pendente de validação manual sem decisão
+- **THEN** nenhum termo fica pendente de validação manual por causa dele
 
 ### Requirement: Autoteste do planejamento da validação
 O autoteste SHALL verificar, sobre o protocolo e cópias alteradas em memória, o
@@ -71,8 +71,8 @@ vigente declarar instrumento `Manual`.
 
 ### Requirement: Propriedades do instrumento lidas do protocolo
 Sigla, modo, caminho e idiomas de cada instrumento SHALL ser lidos da sua linha na tabela. A
-sigla MUST ser única e é o valor gravado no campo `instrumento` dos dois registros. Os
-idiomas MUST estar entre os idiomas do quadro terminológico. Campo vazio reprova.
+sigla MUST ser única e é o valor gravado entre parênteses em cada item de `termos_recomendados`. Os idiomas MUST
+estar entre os idiomas do quadro terminológico. Campo vazio reprova.
 
 #### Scenario: Termo fora dos idiomas do instrumento
 - **WHEN** a linha de `tbci` declara só `pt`
@@ -93,9 +93,9 @@ endereço, e o subcomando termina com o código FONTE_EXTERNA:
 - resposta 5xx;
 - página com captcha ou aviso de atividade atípica.
 
-O que já foi consultado e registrado antes da interrupção SHALL ficar gravado no resultado
-técnico e na evidência. A mensagem MUST nomear o instrumento, o termo, a condição encontrada
-e quantos termos ficaram sem consulta.
+O que já foi consultado antes da interrupção SHALL ficar gravado no registro, e o termo
+interrompido SHALL ficar aguardando consulta. A mensagem MUST nomear o instrumento, o termo,
+a condição encontrada e quantos termos ficaram sem consulta.
 
 #### Scenario: Limite excedido
 - **WHEN** o instrumento responde 429 na consulta do décimo termo
@@ -106,214 +106,84 @@ e quantos termos ficaram sem consulta.
 - **WHEN** a primeira requisição falha por erro de rede
 - **THEN** nenhuma segunda requisição é feita, e a saída tem o código FONTE_EXTERNA
 
+#### Scenario: Termo interrompido
+- **WHEN** a consulta de um termo é interrompida por fonte externa
+- **THEN** a tabela do termo fica sem `consultado_em`, e o `--gravar` seguinte o consulta
+
 #### Scenario: Termo não localizado não é falha
 - **WHEN** o instrumento responde normalmente sem o termo
-- **THEN** o termo é registrado como termo livre, e a validação continua
+- **THEN** o termo é registrado sem recomendação, com o que o instrumento devolveu em
+  `termos_recomendados`, e a validação continua
 
 ### Requirement: Planilha de validação nomeada pela configuração
-Os caminhos e nomes dos dois registros da validação SHALL vir do `config.toml`:
-`[dados] validacao`, para as decisões, e `[dados] consulta_terminologica`, para o resultado
-técnico. No projeto, eles são `data/validacao_terminologica.toml` e
-`data/consultas_terminologicas.json`.
+O caminho e o nome do registro da validação SHALL vir do `config.toml`, em `[dados]
+validacao`. No projeto, ele é `data/validacao_terminologica.toml`.
 
 #### Scenario: Arquivo de decisões
 - **WHEN** a configuração é a do projeto
-- **THEN** o arquivo de decisões se chama `validacao_terminologica.toml`
+- **THEN** o registro da validação, com recomendação e parecer, se chama
+  `validacao_terminologica.toml`
 
 #### Scenario: Resultado técnico
 - **WHEN** a configuração é a do projeto
-- **THEN** o resultado técnico se chama `consultas_terminologicas.json`
+- **THEN** não há arquivo de resultado técnico, e `consultas_terminologicas.json` não é lido
 
 #### Scenario: Grafia corrigida
 - **WHEN** se procura `termologica` em `src/`, no `config.toml`, no README e nas skills
 - **THEN** não há ocorrência
 
 #### Scenario: Caminho alterado
-- **WHEN** o pesquisador muda `[dados] validacao` ou `[dados] consulta_terminologica`
+- **WHEN** o pesquisador muda `[dados] validacao`
 - **THEN** o comando seguinte usa o caminho novo, sem alteração de código, e o caminho
   antigo não é lido
 
-### Requirement: Registro da validação em dois arquivos
-O registro da validação SHALL ser dividido em um arquivo de decisões e um resultado técnico,
-com o caminho de cada um no `config.toml`. O arquivo de decisões SHALL guardar, por termo,
-idioma e instrumento, a decisão do ReT; o resultado técnico SHALL guardar, para a mesma
-chave, os dados da consulta e a resposta do instrumento. Um mesmo dado MUST NOT ser gravado
-nos dois arquivos.
-
-#### Scenario: Decisão só no arquivo de decisões
-- **WHEN** o pesquisador registra uma decisão para um termo e instrumento
-- **THEN** ela consta apenas do arquivo de decisões, e o resultado técnico não tem campo de
-  decisão
-
-#### Scenario: Consulta só no resultado técnico
-- **WHEN** um termo é consultado em um instrumento
-- **THEN** os dados da resposta constam apenas do resultado técnico, e o arquivo de decisões
-  não repete rótulo, forma, sugestão, relações, URL ou evidência
-
-#### Scenario: Decisão sem consulta registrada
-- **WHEN** o arquivo de decisões traz uma decisão para uma chave que não tem linha no
-  resultado técnico
-- **THEN** a decisão é preservada e listada na saída da reconciliação, e não é descartada
-
-#### Scenario: Consulta sem decisão
-- **WHEN** o resultado técnico traz uma linha consultada cuja chave não tem decisão
-- **THEN** a linha é preservada, e a ausência de decisão não é erro
-
-#### Scenario: Registros ausentes
-- **WHEN** nem o arquivo de decisões nem o resultado técnico existem
-- **THEN** a linha esperada de todo termo no CT é "Termo livre"
-
-### Requirement: Arquivo de decisões em TOML
-O arquivo de decisões SHALL ser TOML, com uma tabela `[[decisoes]]` por termo, idioma e
-instrumento decidido do protocolo, carregando `faceta`, `idioma`, `termo`, `instrumento` e,
-quando houver, `decisao_ReT`, `justificativa_ReT` e `data_decisao`. Tabela sem nenhum campo de
-decisão MUST NOT ser gravada. Identificação ausente, campo desconhecido, chave duplicada ou
-data fora de `AAAA-MM-DD` MUST reprovar, nomeando a entrada.
-
-#### Scenario: Justificativa multilinha
-- **WHEN** a `justificativa_ReT` de uma tabela contém mais de uma linha
-- **THEN** a leitura preserva o texto inteiro, e a regravação o mantém legível
-
-#### Scenario: Tabela sem decisão
-- **WHEN** a reconstrução encontra uma chave sem decisão, justificativa ou data
-- **THEN** nenhuma tabela é gravada para ela
-
-#### Scenario: Campo desconhecido
-- **WHEN** uma tabela traz um campo que não é de identificação nem de decisão
-- **THEN** `termos importar` e `documentos conferir` reprovam, nomeando a tabela e o campo
-
-#### Scenario: Chave duplicada
-- **WHEN** duas tabelas têm a mesma faceta, idioma, termo e instrumento
-- **THEN** a leitura reprova, nomeando a chave repetida
-
-#### Scenario: Data fora da forma
-- **WHEN** uma tabela traz `data_decisao = "26/11/2026"`
-- **THEN** a leitura reprova, nomeando o termo, o instrumento e a forma admitida
-  `AAAA-MM-DD`
-
-#### Scenario: Decisão de termo fora do protocolo
-- **WHEN** uma tabela de decisão não corresponde a nenhuma chave do protocolo
-- **THEN** ela é removida na reconstrução dos registros, sem ser gravada nem listada, e
-  `documentos conferir` reprova enquanto ela existir
-
-### Requirement: Resultado técnico em JSON
-O resultado técnico SHALL ser JSON, com um vetor `linhas` e um objeto por termo, idioma e
-instrumento consultado do protocolo. O objeto SHALL carregar os dados da consulta, a
-resposta do instrumento e a evidência embutida. Linha nunca consultada MUST NOT ser
-gravada: a ausência significa "aguardando consulta". Linha de termo fora do protocolo MUST
-NOT permanecer.
-
-#### Scenario: Linha consultada
-- **WHEN** um termo é consultado com sucesso
-- **THEN** o objeto traz `consultado_em`, `versao_instrumento`, `url_consultada`,
-  `status_proposto`, os campos da resposta e `evidencia`, e não traz `arquivo_evidencia`
-
-#### Scenario: Linha nunca consultada
-- **WHEN** uma chave do protocolo ainda não foi consultada
-- **THEN** ela não consta do resultado técnico, e a ausência é lida como "aguardando
-  consulta"
-
-#### Scenario: Consulta interrompida
-- **WHEN** a consulta de um termo é interrompida por fonte externa
-- **THEN** a linha consta do resultado técnico com a observação técnica e sem
-  `status_proposto` nem `evidencia`
-
-#### Scenario: Termo retirado do protocolo
-- **WHEN** a reconstrução encontra uma linha técnica cuja chave não está no protocolo
-- **THEN** a linha é retirada do resultado técnico
-
-#### Scenario: JSON ilegível
-- **WHEN** o resultado técnico não é JSON válido ou não traz o vetor `linhas`
-- **THEN** os comandos que o leem terminam com DADOS, nomeando o arquivo
-
-#### Scenario: Chave duplicada no resultado técnico
-- **WHEN** dois objetos têm a mesma faceta, idioma, termo e instrumento
-- **THEN** a leitura termina com DADOS, nomeando a chave repetida
-
-#### Scenario: Campo de arquivo de evidência
-- **WHEN** uma linha do resultado técnico traz `arquivo_evidencia`
-- **THEN** a leitura termina com DADOS, nomeando a linha e o campo retirado
-
-### Requirement: Reconciliação sincroniza a partir do protocolo
-`termos exportar` e `termos importar` SHALL reconstruir os dois arquivos a partir das chaves
-do protocolo, preservando as decisões dessas chaves e removendo a decisão e a linha técnica,
-com a evidência embutida nela, de chave fora do protocolo. Não se mantém histórico de termos,
-e os dois comandos MUST terminar com OK.
-
-#### Scenario: Exportação com decisão fora do protocolo
-- **WHEN** `termos exportar` reconstrói os registros e encontra uma decisão sem chave no
-  protocolo
-- **THEN** a decisão é removida, a saída informa quantas foram removidas e o comando termina
-  com OK
-
-#### Scenario: Importação com decisão fora do protocolo
-- **WHEN** `termos importar` encontra uma decisão sem chave no protocolo
-- **THEN** a decisão é removida, a saída informa quantas foram removidas e o comando termina
-  com OK
-
-#### Scenario: Importação sem decisão fora do protocolo
-- **WHEN** todas as decisões correspondem a chaves do protocolo
-- **THEN** `termos importar` termina com OK, sem informar remoção
-
-#### Scenario: Linha técnica fora do protocolo
-- **WHEN** o resultado técnico traz uma chave que saiu do protocolo
-- **THEN** a linha é retirada, e a evidência dela não fica em lugar algum do repositório
-
-### Requirement: Domínio da decisão do ReT
-O campo `decisao_ReT` do arquivo de decisões SHALL admitir só `descritor`, `sinônimo ou
-relacionado`, `termo livre` ou vazio, sem distinção de caixa. O vazio significa "sem
-decisão". Valor fora do domínio MUST reprovar em `termos importar` e em `documentos
-conferir`, nomeando o termo, a faceta, o idioma, o instrumento e o valor.
-
-#### Scenario: Valor fora do domínio
-- **WHEN** o arquivo de decisões traz `decisao_ReT = autorizado` para `ontology` (FCT1, en,
-  unesco)
-- **THEN** `termos importar` reprova, nomeando o termo, o instrumento e os valores admitidos
-
-#### Scenario: Caixa diferente
-- **WHEN** o arquivo de decisões traz `decisao_ReT = Descritor`
-- **THEN** o valor é lido como `descritor`
-
 ### Requirement: Linha do termo resulta da decisão do ReT
-A linha esperada de um termo no CT SHALL ser calculada sobre as decisões do ReT desse termo,
-na faceta e no idioma dele, nos instrumentos planejados para ele: `descritores`, se alguma
-decisão for `descritor`; senão `relacionados`, se alguma for `sinônimo ou relacionado`;
-senão **sem recomendação**. `status_proposto` MUST NOT entrar no cálculo. Fora de "Descritores
-correspondentes", a linha esperada é recomendação: a divergência entre ela e a linha do
-quadro SHALL ser relatada por `documentos conferir`, e não reprovada.
+A linha esperada de um termo no CT SHALL ser calculada sobre a tabela desse termo, na faceta
+e no idioma dele: `descritores`, se `parecer_ReT = ok` e `recomendacao = descritor`;
+`relacionados`, se `parecer_ReT = ok` e `recomendacao = sinônimo`; senão **sem
+recomendação**. Com a validação completa (registro presente e todo termo do quadro com
+parecer), termo em "Descritores correspondentes" sem linha esperada `descritores`, e termo
+com linha esperada `descritores` fora dela, MUST reprovar em `documentos conferir`. Com a
+validação incompleta, essa divergência SHALL ser relatada, com o número de termos sem
+parecer. Fora disso, a divergência SHALL ser relatada, e não reprovada.
 
 #### Scenario: Descritor em um instrumento
-- **WHEN** `ontology` (FCT1, en) é `descritor` na UNESCO e `termo livre` no ERIC
+- **WHEN** `ontology` (FCT1, en) tem `recomendacao = descritor` e `parecer_ReT = ok`
 - **THEN** a linha esperada é "Descritores correspondentes"
 
+#### Scenario: Descritor aceito fora da linha
+- **WHEN** o mesmo termo está em "Termo livre" no quadro e todo termo do quadro tem parecer
+- **THEN** `documentos conferir` reprova, nomeando o termo e a linha esperada
+
+#### Scenario: Validação incompleta
+- **WHEN** algum termo do quadro ainda não tem parecer, e um termo está em "Descritores
+  correspondentes" sem `ok` + `descritor`
+- **THEN** `documentos conferir` não reprova por isso; relata a divergência como validação
+  incompleta, e `termos validar` a lista na fase 1 como relatada
+
 #### Scenario: Equivalente sem descritor
-- **WHEN** `thesauri` (FCT1, en) é `sinônimo ou relacionado` na UNESCO e não tem outra decisão
-- **THEN** a linha esperada é "Termos sinônimos ou relacionados"
+- **WHEN** `contexto de aprendizaje` tem `recomendacao = sinônimo` e `parecer_ReT = ok`
+- **THEN** a linha esperada é "Termos sinônimos ou relacionados", e a divergência é relatada
+  sem reprovar
+
+#### Scenario: Parecer recusado
+- **WHEN** `ontology` tem `recomendacao = descritor` e `parecer_ReT = não`
+- **THEN** não há linha esperada, e, com a validação completa, o termo em "Descritores
+  correspondentes" reprova
 
 #### Scenario: Instrumento manual pendente
-- **WHEN** `learning context` (FCT4, en) está pendente de validação manual num instrumento
-  declarado `Manual` e não tem decisão em outro instrumento
+- **WHEN** `learning context` (FCT4, en) só tem instrumento `Manual` e a tabela dele não tem
+  recomendação
 - **THEN** não há linha esperada, e a linha fica a decidir pelo ReT
 
 #### Scenario: Proposta da máquina sem decisão
-- **WHEN** `ontology` tem `status_proposto` de descritor autorizado na UNESCO e `decisao_ReT`
-  vazia
+- **WHEN** `ontology` tem `recomendacao = descritor` e `parecer_ReT` vazio
 - **THEN** não há linha esperada, e a linha fica a decidir pelo ReT
 
 #### Scenario: Planilha ausente
-- **WHEN** o arquivo de decisões não existe
-- **THEN** não há linha esperada para termo algum, e nenhuma linha é imposta
-
-### Requirement: Autoteste prova o domínio e a regra da linha
-O autoteste SHALL verificar, sobre arquivos de decisão em memória, o domínio de `decisao_ReT`
-e a regra da linha esperada: precedência de `descritor` sobre `sinônimo ou relacionado`,
-pendência manual e proposta da máquina levando a `livre`, e valor fora do domínio reprovado.
-Caso não verificado MUST fazer o autoteste falhar.
-
-#### Scenario: Precedência invertida
-- **WHEN** o autoteste dá a um termo `sinônimo ou relacionado` num instrumento e `descritor`
-  noutro, e a linha calculada não é `descritores`
-- **THEN** o autoteste falha, nomeando o caso
+- **WHEN** o registro não existe
+- **THEN** não há linha esperada para termo algum, a validação é incompleta, e o termo em
+  "Descritores correspondentes" é relatado
 
 ### Requirement: Caminho é o endereço do serviço consultado
 `Caminho` SHALL ser o endereço do serviço consultado na validação automatizada, lido do
@@ -349,7 +219,8 @@ qualquer sigla admite modo `Automático`.
 
 #### Scenario: Os quatro instrumentos do protocolo
 - **WHEN** `tbci`, `unesco`, `eric` e `brased` são declarados `Automático`
-- **THEN** o protocolo é legível, e `termos validar todos` consulta os quatro
+- **THEN** o protocolo é legível, e `termos validar --gravar` consulta os quatro, na ordem da
+  tabela, para os termos que os têm planejados
 
 #### Scenario: Modo fora do domínio
 - **WHEN** a coluna `Modo` traz `Semiautomático`
@@ -357,90 +228,47 @@ qualquer sigla admite modo `Automático`.
 
 ### Requirement: Rótulo encontrado é proposto como descritor
 Termo cujo rótulo casa exatamente com um termo **preferido** do instrumento SHALL receber
-`status_proposto` de descritor. Rótulo que casa com termo **não preferido** SHALL receber
-`status_proposto` de equivalente USE/UP, com recomendação para "Termos sinônimos ou
-relacionados". Termo sem casamento exato SHALL seguir a consulta de similaridade e, sem
-candidato, receber estatuto de não localizado. A proposta MUST NOT preencher `decisao_ReT`
-nem afirmar a linha do termo.
+`recomendacao = descritor`, com o rótulo como primeiro de `termos_recomendados`. Rótulo que casa
+com termo **não preferido** SHALL receber `recomendacao = sinônimo`, com o preferido a que
+remete como primeiro de `termos_recomendados`. Termo sem casamento exato SHALL seguir a consulta
+de similaridade, sem recomendação. A recomendação MUST NOT preencher `parecer_ReT`.
 
 #### Scenario: Termo preferido
 - **WHEN** `ontology` casa com um descritor preferido do instrumento
-- **THEN** `status_proposto` é de descritor, e `rotulo_autorizado` traz o rótulo do instrumento
+- **THEN** `recomendacao` é `descritor`, e `termos_recomendados` traz o rótulo e o instrumento
 
 #### Scenario: Termo não preferido
-- **WHEN** `contexto de aprendizaje` casa com o termo não preferido `Ambiente educacional` da
-  UNESCO
-- **THEN** `status_proposto` é de equivalente USE/UP, a recomendação é "Termos sinônimos ou
-  relacionados", e `decisao_ReT` fica vazia
+- **WHEN** `contexto de aprendizaje` casa com o termo não preferido que remete a `Ambiente
+  educacional` na UNESCO
+- **THEN** `recomendacao` é `sinônimo`, `termos_recomendados` começa por `Ambiente educacional
+  (unesco)`, e `parecer_ReT` fica vazio
 
 #### Scenario: Sem casamento exato
-- **WHEN** a busca devolve só `learning environments` para `learning environment`, e a consulta por prefixo não dá item único
-- **THEN** `status_proposto` é de não localizado, a linha não é afirmada pela proposta, e
-  `decisao_ReT` fica vazia
+- **WHEN** a busca devolve só `learning environments` para `learning environment`
+- **THEN** `recomendacao` fica vazia, o resultado da similaridade vai para `termos_recomendados`,
+  e `parecer_ReT` fica vazio
 
 ### Requirement: Forma do termo no instrumento registrada
-O resultado técnico SHALL ter o campo `forma_no_instrumento`, com `preferido`, `não
-preferido` ou vazio. Ele MUST ser preenchido só com o que a resposta do serviço informa;
-quando o serviço não distingue a forma, fica vazio, e a forma MUST NOT ser inferida.
+A recomendação SHALL usar só a forma (preferido ou não preferido) que a resposta do serviço
+informa. Quando o serviço não distingue a forma, o casamento exato MUST NOT gerar
+recomendação: o rótulo vai para `termos_recomendados`, e a forma MUST NOT ser inferida.
 
 #### Scenario: Serviço informa a forma
 - **WHEN** a resposta identifica o termo encontrado como não preferido
-- **THEN** `forma_no_instrumento` é `não preferido`
+- **THEN** `recomendacao` é `sinônimo`
 
 #### Scenario: Serviço não informa
 - **WHEN** a resposta não distingue termo preferido de não preferido
-- **THEN** `forma_no_instrumento` fica vazia, e `observacao_tecnica` diz que o serviço não
-  informou a forma
-
-### Requirement: Linha de outro endereço volta a aguardar consulta
-Linha sem `decisao_ReT` de instrumento `Automático` SHALL voltar a aguardar consulta quando
-estiver pendente de validação manual ou quando a sua `url_consultada` não pertencer ao
-endereço resolvido vigente para o seu idioma. Linha nessa situação com `decisao_ReT` MUST
-ser preservada e listada na saída, nomeando termo, instrumento e endereço da evidência.
-
-#### Scenario: Linha nascida manual
-- **WHEN** `eric` passa de `Manual` a `Automático`, e a linha de `learning context` está pendente de validação manual sem decisão
-- **THEN** a linha volta a aguardar consulta, e `termos validar eric` a consulta
-
-#### Scenario: Endereço mudou
-- **WHEN** a linha de `ontology` em `unesco` foi consultada em `https://vocabularies.unesco.org/sparql` e o `Caminho` vigente é outro
-- **THEN** a linha volta a aguardar consulta, e a evidência anterior fica no diretório de evidência até a reconsulta, que a substitui no mesmo arquivo
-
-#### Scenario: Endereço mudou com decisão
-- **WHEN** a mesma linha tem `decisao_ReT = descritor`
-- **THEN** a linha não é reconsultada nem alterada, e a saída a lista como decisão tomada sobre evidência de outro endereço
-
-#### Scenario: Linha vigente
-- **WHEN** a `url_consultada` da linha pertence ao endereço resolvido vigente
-- **THEN** a linha não é reconsultada
-
-### Requirement: Sonda por endereço resolvido
-`termos sondar` SHALL consultar cada endereço resolvido de cada instrumento `Automático`,
-um por idioma quando houver o marcador, com os metadados do vocabulário, termos de prova do
-protocolo naquele idioma e um termo inexistente, sem gravar nada. SHALL mostrar se a
-resposta distingue termo preferido de não preferido e os itens da consulta por prefixo para
-cada termo de prova e para o termo inexistente.
-
-#### Scenario: UNESCO em dois idiomas
-- **WHEN** `unesco` declara `{idioma}` e os idiomas `en, es`
-- **THEN** a sonda consulta os dois endereços, com termos de prova em inglês no primeiro e em espanhol no segundo
-
-#### Scenario: Prefixo do termo inexistente
-- **WHEN** a sonda consulta o prefixo do termo inexistente
-- **THEN** a saída mostra os itens devolvidos, ou a ausência deles
-
-#### Scenario: Interrupção na sonda
-- **WHEN** um endereço responde 403 ou página de verificação anti-robô
-- **THEN** a sonda para na hora, sem consultar o endereço seguinte, e termina com FONTE_EXTERNA
+- **THEN** `recomendacao` fica vazia, e `termos_recomendados` traz o rótulo, com o instrumento
 
 ### Requirement: Autoteste prova endereço resolvido e reabertura
-O autoteste SHALL verificar, sobre cópias alteradas em memória, a resolução de `{idioma}`,
-a reprovação de marcador desconhecido, a reabertura da linha manual e da linha de outro
-endereço sem decisão, e a preservação da linha com decisão. Caso não verificado MUST fazer o
-autoteste falhar.
+O autoteste SHALL verificar, sobre cópias alteradas em memória, a resolução de `{idioma}`, a
+reprovação de marcador desconhecido e que a mudança de `Caminho` não reabre termo congelado,
+apenas o relata. Caso não verificado MUST fazer o autoteste falhar.
 
 #### Scenario: Reabertura desligada
-- **WHEN** a regra de reabertura deixa de valer e uma linha de outro endereço sem decisão não volta a aguardar consulta
+- **WHEN** a mudança do `Caminho` de um instrumento faz um termo congelado voltar a aguardar
+  consulta
 - **THEN** o autoteste falha, nomeando o caso
 
 #### Scenario: Marcador aceito sem resolução
@@ -449,144 +277,434 @@ autoteste falhar.
 
 ### Requirement: Termo sem casamento exato consulta a similaridade
 Termo sem casamento exato SHALL ser submetido à consulta por prefixo do serviço
-(`suggestDetails`), com o termo inteiro, no mesmo endereço resolvido. Com um único item
-devolvido, a linha SHALL receber `status_proposto` de candidato por similaridade, com
-rótulo, identificador, forma no instrumento e relações do item, qualquer que seja a forma do
-item e a posição do termo no rótulo. A proposta MUST NOT preencher `decisao_ReT`, propor
-descritor ou afirmar a linha.
+(`suggestDetails`), com o termo inteiro, no mesmo endereço resolvido. Os itens devolvidos,
+um ou vários, SHALL ir para `termos_recomendados`, cada um com o instrumento; da entrada não
+preferida, vai o preferido a que ela remete. A similaridade MUST NOT gerar recomendação nem
+preencher `parecer_ReT`.
 
 #### Scenario: Item único
 - **WHEN** `teaching method` não casa exatamente no ERIC, e `suggestDetails` devolve só `Teaching Methods`
-- **THEN** `status_proposto` é de candidato por similaridade, `sugestao_similar` traz `Teaching Methods`, e `rotulo_autorizado` e `uri_conceito` são os desse item
+- **THEN** `termos_recomendados` traz `Teaching Methods (eric)`, e `recomendacao` fica vazia
 
 #### Scenario: Item único por entrada não preferida
 - **WHEN** o único item devolvido casa pela entrada não preferida `Self teaching methods`, que remete a `Self instruction`
-- **THEN** `status_proposto` é de candidato, `rotulo_autorizado` traz `Self instruction`, `forma_no_instrumento` é não preferido, e `sugestao_similar` traz a entrada e o preferido
+- **THEN** `termos_recomendados` traz o preferido `Self instruction`, com o instrumento, e
+  `recomendacao` fica vazia
 
 #### Scenario: Item único com o termo no meio do rótulo
 - **WHEN** o único item devolvido para `ambiente educacional` é o preferido `Organização do Ambiente Educacional`
-- **THEN** `status_proposto` é de candidato, a conferir pelo ReT
+- **THEN** o item vai para `termos_recomendados`, a conferir pelo ReT, e `recomendacao` fica vazia
 
 #### Scenario: Sem sugestão
 - **WHEN** `suggestDetails` não devolve item
-- **THEN** `status_proposto` é de não localizado, e `sugestao_similar` registra que o serviço não sugeriu termo
+- **THEN** o instrumento não acrescenta termo; sem termo de instrumento algum,
+  `termos_recomendados` é `["sem sugestões"]`
 
 #### Scenario: Candidato não classifica o termo
-- **WHEN** a linha é candidata por similaridade e `decisao_ReT` está vazia
+- **WHEN** o termo só tem sugestões e `parecer_ReT` está vazio
 - **THEN** não há linha esperada, e a linha fica a decidir pelo ReT
 
 ### Requirement: Vários itens não são escolhidos pelo cliente
 Com mais de um item devolvido pela consulta por prefixo, o cliente MUST NOT escolher entre
-eles: a linha SHALL ficar não localizada, sem linha afirmada, com todos os itens devolvidos
-em `sugestao_similar`, e a escolha é do ReT. `observacao_tecnica` SHALL registrar quantos
-itens vieram e a contagem declarada pelo serviço, pois a lista pode ter sido limitada por
-ele.
+eles: todos SHALL ir para `termos_recomendados`, sem repetição, em ordem de semelhança com o
+termo buscado, e a escolha é do ReT, que pode registrá-la em `termo_adotado`.
 
 #### Scenario: Vários itens
 - **WHEN** `suggestDetails` devolve `Self instruction`, `Teaching method innovations` e `Teaching methods` para `teaching method` na UNESCO
-- **THEN** `status_proposto` é de não localizado, os campos de conceito ficam vazios, `sugestao_similar` traz os três, com rótulo e identificador, na ordem do serviço, e `observacao_tecnica` registra 3 itens e a contagem do serviço
+- **THEN** `recomendacao` fica vazia, e `termos_recomendados` traz os três, cada um com
+  `(unesco)`, do mais ao menos semelhante ao termo buscado
 
 ### Requirement: Sugestão de similaridade registrada
-O resultado técnico SHALL ter o campo `sugestao_similar`. Em linha consultada sem casamento
-exato, ele MUST trazer a sugestão do serviço ou a indicação de que não houve sugestão, e
-MUST NOT ficar vazio. Em linha com casamento exato, fica vazio.
+Termo consultado SHALL ter `termos_recomendados` não vazio: com descritor, só o descritor; sem
+descritor, o que os instrumentos devolveram, ou `["sem sugestões"]`.
 
 #### Scenario: Casamento exato
 - **WHEN** `ontology` casa exatamente com um descritor do instrumento
-- **THEN** a consulta por prefixo não é feita, e `sugestao_similar` fica vazia
+- **THEN** a consulta por prefixo não é feita, e `termos_recomendados` traz só o descritor
 
-### Requirement: Linha não localizada sem similaridade volta a aguardar consulta
-Linha sem `decisao_ReT`, de instrumento `Automático`, com `status_proposto` de não localizado
-e `sugestao_similar` vazia SHALL voltar a aguardar consulta. Linha nessa situação com
-`decisao_ReT` MUST ser preservada sem reconsulta.
-
-#### Scenario: Linha da validação anterior
-- **WHEN** a linha de `teaching method` no ERIC é não localizada, sem `sugestao_similar` e sem decisão
-- **THEN** a linha volta a aguardar consulta, e `termos validar eric` a consulta de novo
-
-#### Scenario: Linha já consultada sem sugestão
-- **WHEN** a linha é não localizada e `sugestao_similar` registra que não houve sugestão
-- **THEN** a linha não é reconsultada
-
-#### Scenario: Linha com decisão
-- **WHEN** a linha é não localizada, sem `sugestao_similar`, com `decisao_ReT = termo livre`
-- **THEN** a linha não é reconsultada nem alterada
-
-### Requirement: Autoteste prova a similaridade e a reabertura correspondente
-O autoteste SHALL verificar, sobre respostas e registros em memória, os desfechos da
-consulta por prefixo (item único, item único por entrada não preferida, vários itens, sem
-item) e a reabertura da linha não localizada sem `sugestao_similar`. Caso não
-verificado MUST fazer o autoteste falhar.
-
-#### Scenario: Reabertura desligada
-- **WHEN** a regra deixa de reabrir a linha não localizada sem `sugestao_similar`
-- **THEN** o autoteste falha, nomeando o caso
-
-### Requirement: Evidência embutida na linha vigente
-A resposta bruta da consulta vigente SHALL ser o campo `evidencia` da linha da chave no
-resultado técnico, e nenhum arquivo à parte a guarda. O resultado técnico SHALL ter só as
-chaves do protocolo, sem histórico de consultas: a reconsulta substitui a resposta, e a linha
-que sai leva a evidência junto. Linha com `status_proposto` sem `evidencia` MUST reprovar.
-
-#### Scenario: Reconsulta
-- **WHEN** um termo do protocolo é consultado de novo
-- **THEN** o campo `evidencia` da linha passa a ter a resposta nova, e a anterior não
-  permanece em lugar algum do repositório
-
-#### Scenario: Termo retirado do protocolo
-- **WHEN** um termo deixa de constar do protocolo e os registros são reconstruídos
-- **THEN** a decisão eventual e a linha técnica dele são removidas, e com a linha sai a
-  evidência
-
-#### Scenario: Linha reaberta
-- **WHEN** uma linha sem decisão volta a aguardar consulta
-- **THEN** a evidência continua na linha até a reconsulta, que a substitui
-
-#### Scenario: Evidência ausente
-- **WHEN** uma linha técnica tem `status_proposto` e não tem `evidencia`
-- **THEN** `termos exportar`, `termos importar` e `documentos conferir` reprovam, nomeando o
-  termo e o instrumento
-
-#### Scenario: Evidência ausente desligada
-- **WHEN** a reprovação da linha com `status_proposto` sem `evidencia` é desligada no
-  autoteste
-- **THEN** o caso da evidência ausente falha
-
-### Requirement: Recomendação de termos e versões pela interface
-`termos recomendar` SHALL, para um termo e um idioma-alvo, consultar os instrumentos
-`Automático` que cobrem esse idioma e as relações do termo de origem, e imprimir os
-candidatos com identificador, o tipo da relação (USE/UP, TG, TE ou TR) e o grupo sugerido:
-"Descritores correspondentes" para o rótulo preferido; "Termos sinônimos ou relacionados"
-para USE/UP e TR; nenhum grupo para o termo sem relação, porque "Termo livre" é decisão do
-ReT. MUST NOT gravar, registrar decisão ou escolher termo.
-
-#### Scenario: Candidatos impressos
-- **WHEN** se executa `termos recomendar` para `fatores de rendimento escolar`, `pt` → `en`
-- **THEN** a saída traz os candidatos dos instrumentos de en, com identificador, instrumento
-  de origem e grupo sugerido
-
-#### Scenario: Tipo de relação nomeado
-- **WHEN** o termo de origem tem equivalentes USE/UP e termos relacionados TR
-- **THEN** a saída distingue os dois tipos e sugere "Termos sinônimos ou relacionados" para
-  ambos
-
-#### Scenario: Termo livre não é recomendado
-- **WHEN** a consulta não devolve relação nem casamento
-- **THEN** a saída não sugere "Termo livre", e diz que a linha é decisão do ReT
-
-#### Scenario: Nada é gravado
-- **WHEN** a recomendação termina, com ou sem candidato
-- **THEN** o protocolo e os registros ficam idênticos ao estado anterior
-
-#### Scenario: Falha de fonte externa
-- **WHEN** o instrumento responde 429 durante a recomendação
-- **THEN** a consulta para, nenhuma nova requisição é feita e a saída termina com
-  FONTE_EXTERNA
+#### Scenario: Nada devolvido
+- **WHEN** nenhum instrumento devolve casamento nem sugestão para o termo
+- **THEN** `termos_recomendados` é `["sem sugestões"]`, e o parecer é `ok`
 
 ### Requirement: Inclusão do termo recomendado é ato do pesquisador
-A inclusão de termo no quadro SHALL ser ato do pesquisador, ou do agente com autorização
-expressa dele. A recomendação MUST NOT alterar o `.md` nem o quadro.
+A inclusão e a retirada de termo no quadro SHALL ser ato do pesquisador, ou do agente com
+autorização expressa dele. `termos validar` MUST NOT incluir nem retirar termo do quadro; a
+substituição pelo termo adotado e a mudança de linha seguem o requisito "Gravação aplica as
+ações sobre o quadro". Sem `--gravar`, o `.md` MUST NOT ser alterado.
 
 #### Scenario: Inclusão não autorizada
-- **WHEN** o pesquisador não autoriza a inclusão do candidato
+- **WHEN** o pesquisador não autoriza a inclusão de um candidato em outro idioma
 - **THEN** nenhum termo é acrescentado ao quadro, e o `.md` permanece idêntico
+
+#### Scenario: Listagem não toca o protocolo
+- **WHEN** se executa `termos validar` sem `--gravar`, com ações sobre o quadro
+- **THEN** o protocolo fica idêntico, e as ações aparecem na listagem como o que o próximo
+  `--gravar` aplica
+
+### Requirement: Comando único do controle terminológico
+`termos validar` SHALL ser o único comando do passo e percorrer, numa execução, as fases:
+consistência do quadro, padronização da forma, termos em outros idiomas, busca de descritor
+e sinônimo, gravação e listagem. Sem parâmetro ou com `--listar`, SHALL listar sem rede e
+sem gravar; com `--gravar`, SHALL consultar o que falta, gravar o registro, aplicar ao quadro
+as ações decorrentes do registro e listar. O comando MUST NOT exigir sigla de instrumento.
+
+#### Scenario: Sem parâmetro
+- **WHEN** se executa `termos validar`
+- **THEN** a saída traz as pendências sobre o registro vigente, nenhuma requisição de rede é
+  feita e nenhum arquivo é alterado
+
+#### Scenario: Listar explícito
+- **WHEN** se executa `termos validar --listar`
+- **THEN** o resultado é o mesmo da execução sem parâmetro
+
+#### Scenario: Gravar
+- **WHEN** se executa `termos validar --gravar`
+- **THEN** os termos sem consulta são consultados, o registro é regravado sincronizado com o
+  quadro, as ações sobre o quadro são aplicadas ao protocolo e a listagem é impressa ao fim
+
+### Requirement: Listagem só das pendências
+A listagem SHALL trazer uma linha de resumo e só o que está pendente: o que reprova, os
+pareceres a dar, os termos aguardando consulta, a validação manual, os congelados em
+instrumento retirado, os termos a adotar, as ações sobre o quadro e as propostas de
+padronização. De cada termo, SHALL mostrar só o primeiro dos termos recomendados, com a
+contagem dos demais, que ficam no registro. Sem pendência, SHALL dizer "Nada pendente".
+
+#### Scenario: Termo sem pendência
+- **WHEN** um termo tem consulta e parecer, e a linha dele confere com a recomendação
+- **THEN** o termo não aparece na listagem
+
+#### Scenario: Parecer a dar com várias sugestões
+- **WHEN** `educational` está sem parecer, com várias sugestões no registro
+- **THEN** a listagem mostra o termo com a primeira sugestão e a contagem das demais, e a
+  lista inteira continua no registro
+
+#### Scenario: Sigla recusada
+- **WHEN** se executa `termos validar unesco`
+- **THEN** a saída tem o código USO, e nada é consultado nem gravado
+
+### Requirement: Registro por termo em TOML
+O registro SHALL ser um único TOML, no caminho de `[dados] validacao`, com uma tabela
+`[[termos]]` por termo do quadro, identificada por `faceta`, `idioma` e `termo`. Os campos
+do script SHALL ser `consultado_em`, `recomendacao` e `termos_recomendados`; os do pesquisador,
+`parecer_ReT` e `termo_adotado`. Campo desconhecido, campo retirado (`instrumento`,
+`termo_encontrado`, `encontrados`), identificação ausente ou chave repetida MUST reprovar,
+nomeando a tabela.
+
+#### Scenario: Termo com descritor
+- **WHEN** `teaching methods` (FCT3, en) foi consultado e a UNESCO o devolveu como preferido
+- **THEN** a tabela traz `termos_recomendados = ["Teaching methods (unesco)"]`,
+  `recomendacao = "descritor"` e `consultado_em`, e os campos do pesquisador vazios
+
+#### Scenario: Termo aguardando consulta
+- **WHEN** um termo do quadro ainda não foi consultado
+- **THEN** a tabela existe só com `faceta`, `idioma` e `termo`, e a ausência de
+  `consultado_em` significa "aguardando consulta"
+
+#### Scenario: Mesma forma em dois idiomas
+- **WHEN** `ontologia` consta da FCT1 em `pt` e em `es`
+- **THEN** há duas tabelas, uma por idioma, e nenhuma reprova por chave repetida
+
+#### Scenario: Campo desconhecido
+- **WHEN** uma tabela traz `decisao_ReT`
+- **THEN** a leitura reprova, nomeando a tabela e o campo
+
+#### Scenario: Formato anterior
+- **WHEN** o arquivo traz tabelas `[[decisoes]]`
+- **THEN** a leitura reprova, dizendo que o registro passou a ser por termo em `[[termos]]`
+
+### Requirement: Termos recomendados com o instrumento
+`termos_recomendados` SHALL ser uma lista de termos, cada um com o instrumento que o devolveu
+entre parênteses, gravada antes de `recomendacao`; com recomendação, o primeiro é o termo
+recomendado, e os demais vão do mais ao menos semelhante ao termo buscado, pela grafia. Sem
+nada devolvido, a lista é `["sem sugestões"]`, e o script SHALL preencher `parecer_ReT = "ok"`
+quando ele estiver vazio. Na tabela de termo consultado, os campos do pesquisador SHALL ser
+gravados mesmo vazios.
+
+#### Scenario: Termo sem sugestões
+- **WHEN** nenhum instrumento devolve casamento nem sugestão para o termo consultado
+- **THEN** a tabela traz `termos_recomendados = ["sem sugestões"]` e `parecer_ReT = "ok"`,
+  preenchido pelo script por decisão do pesquisador, sem sobrescrever parecer já dado
+
+#### Scenario: Ordem por semelhança
+- **WHEN** a UNESCO sugere `Self instruction`, `Teaching method innovations` e `Teaching
+  methods` para `teaching method`
+- **THEN** a lista vai na ordem `Teaching methods (unesco)`, `Teaching method innovations
+  (unesco)`, `Self instruction (unesco)`
+
+#### Scenario: Campos do pesquisador visíveis
+- **WHEN** um termo foi consultado e o ReT ainda não deu parecer
+- **THEN** a tabela traz `parecer_ReT = ""` e `termo_adotado = ""`
+
+### Requirement: Termo recomendado adotado com o parecer ok
+Com `parecer_ReT = ok`, `recomendacao` preenchida e `termo_adotado` vazio, `termos validar
+--gravar` SHALL adotar o termo recomendado, sem o instrumento, quando a forma dele difere da
+do termo pela normalização; a listagem sem `--gravar` SHALL anunciar o que será adotado. O
+script MUST NOT sobrescrever `termo_adotado` preenchido nem adotar sem recomendação.
+
+#### Scenario: Adoção do termo recomendado
+- **WHEN** o ReT preenche `parecer_ReT = "ok"` em `técnica de enseñanza`, com `recomendacao =
+  "sinônimo"` e lista começada por `Método de enseñanza (unesco)`, e deixa `termo_adotado`
+  vazio
+- **THEN** o `--gravar` seguinte grava `termo_adotado = "Método de enseñanza"`, e a listagem
+  mostra a ação de substituir o termo no quadro; termo adotado já preenchido não é
+  sobrescrito
+
+#### Scenario: Sugestões por similaridade não são adotadas
+- **WHEN** `taxonomia` tem `parecer_ReT = "ok"`, nenhuma recomendação e a lista começada por
+  `taxonomias (tbci)`
+- **THEN** nada é adotado; a escolha de uma sugestão, se houver, é do ReT em `termo_adotado`
+
+#### Scenario: Forma igual à do termo
+- **WHEN** `ontology` tem `parecer_ReT = "ok"`, `recomendacao = "descritor"` e a lista
+  `["Ontology (unesco)"]`
+- **THEN** nada é adotado, porque a forma recomendada só difere do termo pela caixa
+
+### Requirement: Registro sincronizado com o quadro
+O registro SHALL ter exatamente uma tabela por termo do quadro corrente, sem termo a mais
+nem a menos. `termos validar --gravar` SHALL regravá-lo a partir do quadro, preservando os
+campos das chaves que permanecem. `documentos conferir` e a fase de consistência MUST
+reprovar o registro dessincronizado, nomeando os termos que faltam e os que sobram.
+
+#### Scenario: Termo acrescentado ao quadro
+- **WHEN** o pesquisador inclui `learning design` na FCT3 em `en` e roda `termos validar --gravar`
+- **THEN** a tabela do termo é criada e o termo é consultado
+
+#### Scenario: Termo retirado do quadro
+- **WHEN** o pesquisador retira `ontologias` da FCT1 em `pt` e roda `termos validar --gravar`
+- **THEN** a tabela do termo sai do registro, com o parecer que tivesse, sem histórico
+
+#### Scenario: Registro dessincronizado
+- **WHEN** o quadro foi editado e o registro não foi regravado
+- **THEN** `documentos conferir` reprova, nomeando cada termo ausente do registro e cada
+  tabela sem termo no quadro, e `termos validar` lista a mesma divergência
+
+#### Scenario: Campos preservados
+- **WHEN** a sincronização regrava o registro e um termo que permanece tem `parecer_ReT = "ok"`
+- **THEN** o parecer e os campos do script desse termo ficam idênticos
+
+### Requirement: Precedência entre instrumentos
+Os instrumentos `Automático` planejados para o termo SHALL ser consultados na ordem da tabela
+do protocolo, e a consulta SHALL parar no primeiro que devolva o termo como descritor.
+Sem descritor em nenhum, todos SHALL ser consultados e o que cada um devolveu SHALL ir para
+`termos_recomendados`, com o instrumento, e o pesquisador decide.
+
+#### Scenario: Descritor no primeiro instrumento
+- **WHEN** `educational environment` (FCT4, en) é preferido na UNESCO, que precede a ERIC
+- **THEN** a ERIC não é consultada para o termo, e a tabela traz o resultado da UNESCO
+
+#### Scenario: Descritor só no segundo
+- **WHEN** a UNESCO devolve só sugestões para `educational practices` e a ERIC o devolve como
+  preferido `Educational Practices`
+- **THEN** `termos_recomendados = ["Educational Practices (eric)"]`, `recomendacao =
+  "descritor"`, e as sugestões da UNESCO não entram na tabela
+
+#### Scenario: Nenhum descritor
+- **WHEN** nem a UNESCO nem a ERIC devolvem `instructional technique` como preferido
+- **THEN** os dois são consultados e `termos_recomendados` lista o que cada um devolveu, com o
+  instrumento, ou `["sem sugestões"]` se nenhum devolveu nada
+
+### Requirement: Termo consultado fica congelado
+Termo com `consultado_em` MUST NOT ser consultado de novo por `termos validar --gravar`,
+com ou sem parecer. A reconsulta SHALL ser pedida pelo pesquisador ao apagar os campos do
+script da tabela. Mudança no `Caminho` ou na tabela de instrumentos MUST NOT reabrir termo.
+O congelado com resultado de instrumento que deixou de ser planejado para ele SHALL ser
+relatado na listagem; o que o registro não permite detectar SHALL ser declarado como limite
+na ajuda do comando.
+
+#### Scenario: Termo já consultado
+- **WHEN** `teaching methods` tem `consultado_em` e se roda `termos validar --gravar`
+- **THEN** nenhuma requisição é feita para ele e a tabela fica idêntica
+
+#### Scenario: Reconsulta pedida
+- **WHEN** o pesquisador apaga `consultado_em`, `recomendacao` e `termos_recomendados` de um
+  termo
+- **THEN** o `--gravar` seguinte consulta o termo de novo
+
+#### Scenario: Instrumento retirado da faceta
+- **WHEN** um termo congelado tem a recomendação em `"… (eric)"` e a ERIC deixa de cobrir a
+  faceta
+- **THEN** o termo não é reconsultado, e a listagem o aponta como congelado em instrumento
+  que já não é planejado para ele
+
+#### Scenario: Sugestão de instrumento retirado
+- **WHEN** um termo congelado sem recomendação tem uma sugestão em `"… (eric)"` e a ERIC deixa
+  de cobrir a faceta
+- **THEN** o termo não é reconsultado, e a listagem o aponta como congelado em instrumento
+  que já não é planejado para ele
+
+#### Scenario: Instrumento acrescentado à faceta
+- **WHEN** um instrumento passa a cobrir a faceta de termos já congelados
+- **THEN** os termos não são reconsultados, e a ajuda de `termos validar` declara que o
+  acréscimo não reabre termo e que a reconsulta se pede apagando os campos do script
+
+### Requirement: Domínio da recomendação e do parecer
+`recomendacao` SHALL admitir só `descritor`, `sinônimo` ou vazio, e é preenchida pelo script.
+`parecer_ReT` SHALL admitir só `ok`, `não` ou vazio, sem distinção de caixa, e é preenchido
+pelo pesquisador. Valor fora do domínio MUST reprovar em `termos validar` e em `documentos
+conferir`, nomeando o termo e o valor. O script MUST NOT recomendar termo livre.
+
+#### Scenario: Parecer fora do domínio
+- **WHEN** a tabela de `ontology` traz `parecer_ReT = "aceito"`
+- **THEN** `documentos conferir` reprova, nomeando o termo e os valores `ok` e `não`
+
+#### Scenario: Recomendação termo livre
+- **WHEN** a tabela traz `recomendacao = "termo livre"`
+- **THEN** a leitura reprova, nomeando os valores `descritor` e `sinônimo`
+
+#### Scenario: Caixa diferente
+- **WHEN** a tabela traz `parecer_ReT = "OK"`
+- **THEN** o valor é lido como `ok`
+
+### Requirement: Termo adotado é ato do pesquisador
+`termo_adotado` SHALL ser a forma aceita para o termo e MUST NOT ser preenchido pelo script,
+salvo a adoção do termo recomendado com parecer `ok` (requisito "Termo recomendado adotado
+com o parecer ok"). A substituição no quadro segue o requisito "Gravação aplica as ações
+sobre o quadro".
+
+#### Scenario: Ajuste anunciado
+- **WHEN** `vocabulário controlado` tem `termo_adotado = "vocabulários controlados"` e o quadro
+  ainda traz `vocabulário controlado`
+- **THEN** a listagem sem `--gravar` mostra a ação "substituir 'vocabulário controlado' por
+  'vocabulários controlados'" no CT1 pt, e nada é gravado
+
+#### Scenario: Ajuste feito à mão no quadro
+- **WHEN** o pesquisador troca `ontologias` por `ontologia` no quadro e roda `--gravar`
+- **THEN** a tabela de `ontologias` sai e a de `ontologia` entra aguardando consulta
+
+### Requirement: Padronização da forma proposta
+A fase de padronização SHALL relatar, por CT e idioma, os termos cuja forma destoa das
+demais em número, hífen ou caixa, com a forma proposta. A conferência de número SHALL usar as
+regras e exceções de flexão do projeto e, onde forem indecidíveis, não relatar. A proposta
+MUST NOT reprovar nem alterar o quadro.
+
+#### Scenario: Plural entre singulares
+- **WHEN** o CT1 pt traz `ontologias` ao lado de termos no singular
+- **THEN** a listagem propõe `ontologia`, e nada é reprovado nem gravado
+
+#### Scenario: Hífen divergente
+- **WHEN** o mesmo CT e idioma trazem `ensino-aprendizagem` e `ensino aprendizagem`
+- **THEN** a listagem aponta as duas formas e propõe uma delas
+
+#### Scenario: Número indecidível
+- **WHEN** as regras de flexão não decidem o número de um termo
+- **THEN** a fase não relata o termo por número
+
+### Requirement: Termos em outros idiomas propostos
+Com `--gravar`, para cada termo consultado na execução, a fase de outros idiomas SHALL
+imprimir candidatos nos idiomas do quadro, a partir das relações do termo e dos instrumentos
+`Automático` do idioma-alvo, com identificador, tipo de relação e grupo sugerido. Os
+candidatos MUST NOT ser gravados no registro nem no protocolo.
+
+#### Scenario: Candidatos impressos
+- **WHEN** `fatores de rendimento escolar` é consultado no `--gravar`
+- **THEN** a saída traz os candidatos em `en` e `es`, com identificador, instrumento e grupo
+  sugerido, e o registro não ganha tabela nem campo para eles
+
+#### Scenario: Termo livre não é sugerido
+- **WHEN** a consulta não devolve relação nem casamento no idioma-alvo
+- **THEN** a saída diz que não houve candidato, que a ausência é da consulta e não do
+  conceito, e não sugere termo livre
+
+#### Scenario: Listagem sem rede
+- **WHEN** se executa `termos validar` sem `--gravar`
+- **THEN** nenhum candidato de outro idioma é listado, e nenhuma requisição é feita
+
+### Requirement: Pré-checagem do endereço antes da consulta
+Antes da primeira consulta a cada endereço resolvido, `termos validar --gravar` SHALL pedir os
+metadados do vocabulário. Falha nessa requisição MUST interromper com FONTE_EXTERNA antes de
+qualquer termo daquele endereço, sem tentar o endereço seguinte.
+
+#### Scenario: Endereço recusa a conexão
+- **WHEN** o endereço da UNESCO em `es` recusa a conexão na pré-checagem
+- **THEN** nenhum termo é consultado nesse endereço nem nos seguintes, o que já foi
+  consultado fica gravado e a saída termina com FONTE_EXTERNA
+
+### Requirement: Autoteste do comando único
+O autoteste SHALL verificar, sobre quadros, registros e respostas em memória, a
+sincronização, a precedência com parada no primeiro descritor, o congelamento, o domínio de
+recomendação e parecer, a linha esperada e a listagem sem rede. Cada regra MUST ter um caso
+que falha quando ela é desligada.
+
+#### Scenario: Congelamento desligado
+- **WHEN** a regra de congelamento é desligada e um termo com `consultado_em` volta a ser
+  consultado
+- **THEN** o autoteste falha, nomeando o caso
+
+#### Scenario: Parada desligada
+- **WHEN** a consulta continua no segundo instrumento depois de um descritor no primeiro
+- **THEN** o autoteste falha, nomeando o caso
+
+#### Scenario: Sincronização desligada
+- **WHEN** um termo retirado do quadro permanece no registro gravado
+- **THEN** o autoteste falha, nomeando o caso
+
+#### Scenario: Listagem com rede
+- **WHEN** a execução sem `--gravar` faz qualquer requisição
+- **THEN** o autoteste falha, nomeando o caso
+
+### Requirement: Autoteste prova recomendação, parecer e linha
+O autoteste SHALL verificar, sobre registros em memória, o domínio de `recomendacao` e de
+`parecer_ReT` e a regra da linha esperada: `ok` + `descritor`, `ok` + `sinônimo`, `não`,
+parecer vazio e valor fora do domínio reprovado. Caso não verificado MUST fazer o autoteste
+falhar.
+
+#### Scenario: Parecer recusado tratado como aceito
+- **WHEN** o autoteste dá a um termo `recomendacao = descritor` e `parecer_ReT = não`, e a
+  linha calculada é `descritores`
+- **THEN** o autoteste falha, nomeando o caso
+
+### Requirement: Autoteste prova a similaridade sem recomendação
+O autoteste SHALL verificar, sobre respostas e registros em memória, os desfechos da consulta
+por prefixo (item único, item único por entrada não preferida, vários itens, sem item) e que
+nenhum deles gera recomendação. Caso não verificado MUST fazer o autoteste falhar.
+
+#### Scenario: Recomendação por similaridade
+- **WHEN** um item único de `suggestDetails` gera `recomendacao = descritor`
+- **THEN** o autoteste falha, nomeando o caso
+
+### Requirement: Gravação aplica as ações sobre o quadro
+`termos validar --gravar` SHALL aplicar ao quadro do protocolo a substituição do termo pelo
+`termo_adotado`, na mesma célula, e a mudança do termo para o fim da célula da linha
+esperada. Na substituição, a tabela do registro SHALL ser transferida ao termo adotado, sem
+nova consulta. As STRs SHALL ser regeneradas na mesma gravação, e só as linhas de tabela
+alteradas mudam.
+
+#### Scenario: Mudança de linha
+- **WHEN** `teaching` está em "Termo livre" com `ok` + `descritor`
+- **THEN** o `--gravar` o leva para o fim de "Descritores correspondentes" do CT2 en, a STR2 é
+  regenerada, e `documentos conferir` deixa de reprovar o termo
+
+#### Scenario: Substituição com transferência
+- **WHEN** `vocabulário controlado` tem `parecer_ReT = "ok"` e `termo_adotado =
+  "vocabulários controlados"`
+- **THEN** o quadro passa a trazer `vocabulários controlados` no lugar, e a tabela dele no
+  registro mantém `consultado_em` e o parecer, com `termo_adotado` vazio, sem nova consulta
+
+### Requirement: Ação que não se aplica fica a decidir à mão
+O `--gravar` MUST NOT aplicar a substituição cujo termo adotado já conste do quadro no mesmo
+idioma, nem escolher a linha do termo em "Descritores correspondentes" com parecer `não`;
+SHALL listá-las como a decidir à mão, com o motivo.
+
+#### Scenario: Termo adotado já no quadro
+- **WHEN** `ontologia` tem `termo_adotado = "ontologias"` e `ontologias` já está no CT1 pt
+- **THEN** o quadro e a tabela ficam como estão, e a listagem mostra a substituição como a
+  decidir à mão, nomeando a linha em que `ontologias` está
+
+#### Scenario: Parecer não em Descritores
+- **WHEN** `ontology` está em "Descritores correspondentes" com `parecer_ReT = "não"`
+- **THEN** o termo não é movido, e a listagem pede a escolha da linha
+
+### Requirement: Gravação do protocolo conferida
+Antes de gravar o protocolo, o `--gravar` SHALL reler o texto editado e compará-lo com o quadro
+planejado, conferir a atribuição única e reler o arquivo do disco. Quadro relido diferente,
+atribuição violada ou arquivo mudado durante a execução MUST impedir a gravação do protocolo,
+sem transferir tabela, e a listagem SHALL dizer o motivo.
+
+#### Scenario: Protocolo editado durante a execução
+- **WHEN** o pesquisador salva o protocolo enquanto o `--gravar` consulta os termos
+- **THEN** o protocolo não é gravado, o registro fica sem transferência, e a listagem pede
+  nova execução
+
+#### Scenario: Releitura desligada
+- **WHEN** o texto gravado não traz o quadro planejado e a releitura é desligada
+- **THEN** o autoteste falha, nomeando o caso

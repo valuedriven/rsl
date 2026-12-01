@@ -77,11 +77,11 @@ como comando. Caminho ou opção inexistente MUST reprovar.
 - **THEN** a conferência reprova, nomeando o caminho e o passo
 
 #### Scenario: Opção inexistente
-- **WHEN** um passo cita `python3 -m rsl termos validar --opcao-que-nao-existe tbci`
+- **WHEN** um passo cita `python3 -m rsl termos validar --opcao-que-nao-existe`
 - **THEN** a conferência reprova, nomeando a opção
 
 #### Scenario: Placeholder não é comando
-- **WHEN** a sinopse é `python3 -m rsl termos validar [--faceta FACETA] SIGLA`
+- **WHEN** a sinopse é `python3 -m rsl procedimentos gerar [--gravar] SIGLA`
 - **THEN** `SIGLA` não é tratado como comando nem como opção
 
 #### Scenario: Comando não citado

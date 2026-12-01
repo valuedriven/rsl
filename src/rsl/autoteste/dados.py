@@ -47,10 +47,10 @@ def pasta_fechada(ctx, g):
         pasta.mkdir()
         dado = copy.deepcopy(cfg.dado)
         dado["dados"]["pasta"] = str(pasta)
-        for chave in ("registro", "sondagens", "validacao", "consulta_terminologica"):
+        for chave in ("registro", "sondagens", "validacao", "flexoes"):
             dado["dados"][chave] = str(pasta / pathlib.Path(cfg.valor(f"dados.{chave}")).name)
         cx = Configuracao(dado, cfg.arquivo)
-        # Chaves com arquivo e reservados; `consulta_terminologica` fica sem arquivo.
+        # Chaves com arquivo e reservados; `flexoes` fica sem arquivo.
         for chave in ("registro", "sondagens", "validacao"):
             cx.caminho(f"dados.{chave}").write_text("{}", encoding="utf-8")
         for nome in cx.valor("dados.reservados"):
@@ -62,6 +62,14 @@ def pasta_fechada(ctx, g):
         fora = DA.fora_das_chaves(cx)
         g.testa("leitura de apoio em data/: reprova, nomeando o arquivo",
                 len(fora) == 1 and leitura.name in fora[0], f"{fora}")
+        # O resultado técnico retirado (`[dados] consulta_terminologica`) que sobrar na pasta
+        # é arquivo fora das chaves: a retirada da chave obriga a do arquivo.
+        sobra = pasta / "consultas_terminologicas.json"
+        sobra.write_text('{"linhas": []}', encoding="utf-8")
+        fora_sobra = DA.fora_das_chaves(cx)
+        sobra.unlink()
+        g.testa("resultado técnico retirado que sobrou em data/: reprova, nomeando o arquivo",
+                any(sobra.name in x for x in fora_sobra), f"{fora_sobra}")
         original = DA.fora_das_chaves
         DA.fora_das_chaves = lambda c: []
         try:

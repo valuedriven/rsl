@@ -1,507 +1,797 @@
-# Decisões do ReT sobre o controle terminológico.
-# Editar só os campos decisao_ReT, justificativa_ReT e data_decisao.
+# Registro da validação terminológica: uma tabela [[termos]] por termo do quadro.
+# O pesquisador edita só `parecer_ReT` (ok ou não) e `termo_adotado`. Os demais campos
+# são do script (`python3 -m rsl termos validar --gravar`); para reconsultar um termo,
+# apagar consultado_em, recomendacao e termos_recomendados. Termo consultado sem sugestão
+# recebe `parecer_ReT = "ok"` do script.
 # A regravação normaliza o arquivo e descarta comentários escritos à mão.
 
-[[decisoes]]
+[[termos]]
+faceta = "FCT1"
+idioma = "pt"
+termo = "vocabulário controlado"
+consultado_em = "2026-11-30T21:53:40-03:00"
+termos_recomendados = ["sem sugestões"]
+parecer_ReT = "ok"
+termo_adotado = ""
+
+[[termos]]
+faceta = "FCT1"
+idioma = "pt"
+termo = "taxonomia"
+consultado_em = "2026-11-30T21:53:45-03:00"
+termos_recomendados = ["taxonomias (tbci)", "geração automática de taxonomias (tbci)"]
+parecer_ReT = "ok"
+termo_adotado = "taxonomias"
+
+[[termos]]
+faceta = "FCT1"
+idioma = "pt"
+termo = "esquema de classificação"
+consultado_em = "2026-11-30T21:53:51-03:00"
+termos_recomendados = ["sem sugestões"]
+parecer_ReT = "ok"
+termo_adotado = ""
+
+[[termos]]
+faceta = "FCT1"
+idioma = "pt"
+termo = "tesauro"
+consultado_em = "2026-11-30T21:53:56-03:00"
+termos_recomendados = ["tesauros (tbci)", "tesauros facetados (tbci)", "tesauros multilíngues (tbci)", "manutenção de tesauros (tbci)", "geração automática de taxonomias (tbci)", "elaboração de linguagens documentárias (tbci)"]
+parecer_ReT = "ok"
+termo_adotado = "tesauros"
+
+[[termos]]
 faceta = "FCT1"
 idioma = "pt"
 termo = "ontologia"
-instrumento = "tbci"
-decisao_ReT = "termo livre"
-justificativa_ReT = "forma livre do singular ao lado do descritor da faceta ('ontologias')"
-data_decisao = "2026-11-26"
+consultado_em = "2026-11-25T09:58:00-03:00"
+termos_recomendados = ["ontologias (tbci)"]
+parecer_ReT = "ok"
+termo_adotado = "ontologias"
 
-[[decisoes]]
+[[termos]]
 faceta = "FCT1"
 idioma = "pt"
 termo = "representação do conhecimento"
-instrumento = "tbci"
-decisao_ReT = "descritor"
-justificativa_ReT = "correspondência exata com 'representação do conhecimento' [743], forma preferido"
-data_decisao = "2026-11-25"
+consultado_em = "2026-11-25T09:57:40-03:00"
+termos_recomendados = ["representação do conhecimento (tbci)"]
+recomendacao = "descritor"
+parecer_ReT = "ok"
+termo_adotado = "representação do conhecimento"
 
-[[decisoes]]
+[[termos]]
 faceta = "FCT1"
 idioma = "pt"
 termo = "organização do conhecimento"
-instrumento = "tbci"
-decisao_ReT = "descritor"
-justificativa_ReT = "correspondência exata com 'organização do conhecimento' [613], forma preferido"
-data_decisao = "2026-11-25"
+consultado_em = "2026-11-25T09:57:50-03:00"
+termos_recomendados = ["organização do conhecimento (tbci)"]
+recomendacao = "descritor"
+parecer_ReT = "ok"
+termo_adotado = "organização do conhecimento"
 
-[[decisoes]]
+[[termos]]
 faceta = "FCT1"
 idioma = "pt"
 termo = "ontologias"
-instrumento = "tbci"
-decisao_ReT = "descritor"
-justificativa_ReT = "correspondência exata com 'ontologias' [155], forma preferido"
-data_decisao = "2026-11-25"
+consultado_em = "2026-11-25T09:58:15-03:00"
+termos_recomendados = ["ontologias (tbci)"]
+recomendacao = "descritor"
+parecer_ReT = "ok"
+termo_adotado = "ontologias"
 
-[[decisoes]]
+[[termos]]
 faceta = "FCT1"
 idioma = "pt"
 termo = "sistema de organização do conhecimento"
-instrumento = "tbci"
-decisao_ReT = "termo livre"
-justificativa_ReT = "não localizado no instrumento; permanece termo livre"
-data_decisao = "2026-11-26"
+consultado_em = "2026-11-25T09:58:05-03:00"
+termos_recomendados = ["sem sugestões"]
+parecer_ReT = "ok"
+termo_adotado = ""
 
-[[decisoes]]
+[[termos]]
+faceta = "FCT1"
+idioma = "pt"
+termo = "thesaurus"
+consultado_em = "2026-11-30T21:53:58-03:00"
+termos_recomendados = ["sem sugestões"]
+parecer_ReT = "ok"
+termo_adotado = ""
+
+[[termos]]
 faceta = "FCT1"
 idioma = "pt"
 termo = "modelo conceitual"
-instrumento = "tbci"
-decisao_ReT = "termo livre"
-justificativa_ReT = "não localizado no instrumento; permanece termo livre"
-data_decisao = "2026-11-26"
+consultado_em = "2026-11-25T09:58:02-03:00"
+termos_recomendados = ["sem sugestões"]
+parecer_ReT = "ok"
+termo_adotado = ""
 
-[[decisoes]]
+[[termos]]
+faceta = "FCT1"
+idioma = "pt"
+termo = "modelo semântico"
+consultado_em = "2026-11-30T21:54:01-03:00"
+termos_recomendados = ["sem sugestões"]
+parecer_ReT = "ok"
+termo_adotado = ""
+
+[[termos]]
+faceta = "FCT1"
+idioma = "pt"
+termo = "framework conceitual"
+consultado_em = "2026-11-30T21:54:07-03:00"
+termos_recomendados = ["sem sugestões"]
+parecer_ReT = "ok"
+termo_adotado = ""
+
+[[termos]]
 faceta = "FCT1"
 idioma = "en"
 termo = "knowledge representation"
-instrumento = "unesco"
-decisao_ReT = "termo livre"
-justificativa_ReT = "não localizado no instrumento; permanece termo livre"
-data_decisao = "2026-11-26"
+consultado_em = "2026-11-25T09:58:19-03:00"
+termos_recomendados = ["sem sugestões"]
+parecer_ReT = "ok"
+termo_adotado = ""
 
-[[decisoes]]
+[[termos]]
 faceta = "FCT1"
 idioma = "en"
 termo = "knowledge organization"
-instrumento = "unesco"
-decisao_ReT = "termo livre"
-justificativa_ReT = "não localizado no instrumento; permanece termo livre"
-data_decisao = "2026-11-26"
+consultado_em = "2026-11-25T09:58:22-03:00"
+termos_recomendados = ["sem sugestões"]
+parecer_ReT = "ok"
+termo_adotado = ""
 
-[[decisoes]]
+[[termos]]
 faceta = "FCT1"
 idioma = "en"
 termo = "conceptual model"
-instrumento = "unesco"
-decisao_ReT = "termo livre"
-justificativa_ReT = "não localizado no instrumento; permanece termo livre"
-data_decisao = "2026-11-26"
+consultado_em = "2026-11-25T09:58:34-03:00"
+termos_recomendados = ["sem sugestões"]
+parecer_ReT = "ok"
+termo_adotado = ""
 
-[[decisoes]]
+[[termos]]
 faceta = "FCT1"
 idioma = "en"
 termo = "knowledge organization system"
-instrumento = "unesco"
-decisao_ReT = "termo livre"
-justificativa_ReT = "não localizado no instrumento; permanece termo livre"
-data_decisao = "2026-11-26"
+consultado_em = "2026-11-25T09:58:37-03:00"
+termos_recomendados = ["sem sugestões"]
+parecer_ReT = "ok"
+termo_adotado = ""
 
-[[decisoes]]
+[[termos]]
 faceta = "FCT1"
 idioma = "en"
 termo = "ontology"
-instrumento = "unesco"
-decisao_ReT = "descritor"
-justificativa_ReT = "correspondência exata com 'Ontology' [2246], forma preferido"
-data_decisao = "2026-11-25"
+consultado_em = "2026-11-25T09:58:32-03:00"
+termos_recomendados = ["Ontology (unesco)"]
+recomendacao = "descritor"
+parecer_ReT = "ok"
+termo_adotado = "Ontology"
 
-[[decisoes]]
+[[termos]]
 faceta = "FCT1"
 idioma = "es"
 termo = "representación del conocimiento"
-instrumento = "unesco"
-decisao_ReT = "termo livre"
-justificativa_ReT = "não localizado no instrumento; permanece termo livre"
-data_decisao = "2026-11-26"
+consultado_em = "2026-11-25T09:58:41-03:00"
+termos_recomendados = ["sem sugestões"]
+parecer_ReT = "ok"
+termo_adotado = ""
 
-[[decisoes]]
+[[termos]]
 faceta = "FCT1"
 idioma = "es"
 termo = "organización del conocimiento"
-instrumento = "unesco"
-decisao_ReT = "termo livre"
-justificativa_ReT = "não localizado no instrumento; permanece termo livre"
-data_decisao = "2026-11-26"
+consultado_em = "2026-11-25T09:58:43-03:00"
+termos_recomendados = ["sem sugestões"]
+parecer_ReT = "ok"
+termo_adotado = ""
 
-[[decisoes]]
+[[termos]]
 faceta = "FCT1"
 idioma = "es"
 termo = "modelo conceptual"
-instrumento = "unesco"
-decisao_ReT = "termo livre"
-justificativa_ReT = "não localizado no instrumento; permanece termo livre"
-data_decisao = "2026-11-26"
+consultado_em = "2026-11-25T09:58:56-03:00"
+termos_recomendados = ["sem sugestões"]
+parecer_ReT = "ok"
+termo_adotado = ""
 
-[[decisoes]]
+[[termos]]
 faceta = "FCT1"
 idioma = "es"
 termo = "sistema de organización del conocimiento"
-instrumento = "unesco"
-decisao_ReT = "termo livre"
-justificativa_ReT = "não localizado no instrumento; permanece termo livre"
-data_decisao = "2026-11-26"
+consultado_em = "2026-11-25T09:58:59-03:00"
+termos_recomendados = ["sem sugestões"]
+parecer_ReT = "ok"
+termo_adotado = ""
 
-[[decisoes]]
+[[termos]]
 faceta = "FCT1"
 idioma = "es"
 termo = "ontología"
-instrumento = "unesco"
-decisao_ReT = "descritor"
-justificativa_ReT = "correspondência exata com 'Ontología' [2714], forma preferido"
-data_decisao = "2026-11-25"
+consultado_em = "2026-11-25T09:58:52-03:00"
+termos_recomendados = ["Ontología (unesco)"]
+recomendacao = "descritor"
+parecer_ReT = "ok"
+termo_adotado = "Ontología"
 
-[[decisoes]]
+[[termos]]
 faceta = "FCT2"
 idioma = "pt"
 termo = "ensino-aprendizagem"
-instrumento = "brased"
-decisao_ReT = "termo livre"
-justificativa_ReT = "não localizado no instrumento; permanece termo livre"
-data_decisao = "2026-11-26"
+consultado_em = "2026-11-25T09:59:17-03:00"
+termos_recomendados = ["Integração Ensino-Aprendizagem (brased)", "Processo de Ensino-Aprendizagem (brased)", "Técnicas de Ensino-Aprendizagem (brased)", "Objetivos do Ensino-Aprendizagem (brased)", "Atividades de Ensino-Aprendizagem (brased)", "Eficiência do Ensino-Aprendizagem (brased)", "Condições Para Ensino-aprendizagem (brased)"]
+parecer_ReT = "ok"
+termo_adotado = "ensino-aprendizagem"
 
-[[decisoes]]
+[[termos]]
 faceta = "FCT2"
 idioma = "pt"
 termo = "educação"
-instrumento = "brased"
-decisao_ReT = "descritor"
-justificativa_ReT = "correspondência exata com 'Educação' [6413], forma preferido"
-data_decisao = "2026-11-25"
+consultado_em = "2026-11-25T09:59:10-03:00"
+termos_recomendados = ["Educação (brased)"]
+recomendacao = "descritor"
+parecer_ReT = "ok"
+termo_adotado = "Educação"
 
-[[decisoes]]
+[[termos]]
 faceta = "FCT2"
 idioma = "pt"
 termo = "educacional"
-instrumento = "brased"
-decisao_ReT = "termo livre"
-justificativa_ReT = "não localizado no instrumento; permanece termo livre"
-data_decisao = "2026-11-26"
+consultado_em = "2026-11-25T09:59:14-03:00"
+termos_recomendados = ["Fórum Educacional (brased)", "Fundo Educacional (brased)", "Centro Educacional (brased)", "Debate Educacional (brased)", "Gestor Educacional (brased)", "Direito Educacional (brased)", "Justiça Educacional (brased)", "Biologia Educacional (brased)", "Campanha Educacional (brased)", "Distrito Educacional (brased)", "Exclusão Educacional (brased)", "Fundação Educacional (brased)", "Imprensa Educacional (brased)", "Inclusão Educacional (brased)", "Abordagem Educacional (brased)", "Axiologia Educacional (brased)", "Autoridade Educacional (brased)", "Cooperação Educacional (brased)", "Integração Educacional (brased)", "Anacronismo Educacional (brased)", "Consciência Educacional (brased)", "Cooperativa Educacional (brased)", "Intercâmbio Educacional (brased)", "Antropologia Educacional (brased)", "Ação Judicial Educacional (brased)", "Administrador Educacional (brased)", "Áreas de Pesquisa Educacional (brased)", "Centro de Pesquisa Educacional (brased)", "Áreas de Orientação Educacional (brased)", "Custo Educacional por Habitante (brased)", "Centro de Orientação Educacional (brased)", "Centro de Tecnologia Educacional (brased)", "Eficiência da Gestão Educacional (brased)", "Função da Orientação Educacional (brased)", "Definição da Política Educacional (brased)", "Domínio da Tecnologia Educacional (brased)", "Habilidades do Gestor Educacional (brased)", "Diretrizes da Política Educacional (brased)", "Estatísticas do Contexto Educacional (brased)", "Habilitação em Avaliação Educacional (brased)", "Informatização da Gestão Educacional (brased)", "Especialista em Avaliação Educacional (brased)", "Habilitação em Orientação Educacional (brased)", "Habilitação em Psicologia Educacional (brased)", "Habilitação em Tecnologia Educacional (brased)", "Descentralização da Gestão Educacional (brased)", "Disseminação da Tecnologia Educacional (brased)", "Habilitação em Planejamento Educacional (brased)", "Especialista em Planejamento Educacional (brased)", "Centro de Documentação e Informação Educacional (brased)"]
+parecer_ReT = "ok"
+termo_adotado = "educacional"
 
-[[decisoes]]
+[[termos]]
+faceta = "FCT2"
+idioma = "pt"
+termo = "ensino"
+consultado_em = "2026-11-30T21:54:10-03:00"
+termos_recomendados = ["Ensino (brased)"]
+recomendacao = "descritor"
+parecer_ReT = "ok"
+termo_adotado = "Ensino"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "pt"
+termo = "aprendizagem"
+consultado_em = "2026-11-30T21:54:12-03:00"
+termos_recomendados = ["Aprendizagem (brased)"]
+recomendacao = "descritor"
+parecer_ReT = "ok"
+termo_adotado = "Aprendizagem"
+
+[[termos]]
 faceta = "FCT2"
 idioma = "en"
 termo = "educational"
-instrumento = "unesco"
-decisao_ReT = "termo livre"
-justificativa_ReT = "não localizado no instrumento; permanece termo livre"
-data_decisao = "2026-11-26"
+consultado_em = "2026-11-25T09:59:47-03:00"
+termos_recomendados = ["Educational fees (unesco)", "Educational costs (unesco)", "Educational films (unesco)", "Educational Games (eric)", "Educational grants (unesco)", "Educational reform (unesco)", "Educational choice (unesco)", "Educational demand (unesco)", "Educational Change (eric)", "Educational Demand (eric)", "Educational budgets (unesco)", "Educational courses (unesco)", "Educational finance (unesco)", "Educational Quality (eric)", "Educational Finance (eric)", "Educational History (eric)", "Educational advisers (unesco)", "Educational autonomy (unesco)", "Educational guidance (unesco)", "Educational Benefits (eric)", "Equal Education (eric)", "Educational buildings (unesco)", "Educational equipment (unesco)", "Educational Attitudes (eric)", "Educational Diagnosis (eric)", "Educational Equipment (eric)", "Educational objectives (unesco)", "Educational assistance (unesco)", "Educational background (unesco)", "Educational efficiency (unesco)", "Educational evaluation (unesco)", "Educational facilities (unesco)", "Educational Assessment (eric)", "Educational Attainment (eric)", "Educational Background (eric)", "Educational Experience (eric)", "Educational Facilities (eric)", "Educational Objectives (eric)", "Educational Counseling (eric)", "Educational cooperation (unesco)", "Educational development (unesco)", "Educational information (unesco)", "Educational environment (unesco)", "Educational experiments (unesco)", "Educational Cooperation (eric)", "Educational Development (eric)", "Educational Environment (eric)", "Educational Experiments (eric)", "Educational Gerontology (eric)", "Educational anthropology (unesco)", "Educational articulation (unesco)", "Educational associations (unesco)", "Educational coordination (unesco)", "Educational Anthropology (eric)", "Educational Certificates (eric)", "Educational organizations (unesco)", "Educational Opportunities (eric)", "Extension education (unesco)", "Access to Education (eric)", "Educational accountability (unesco)", "Educational administration (unesco)", "Educational administrators (unesco)", "Educational discrimination (unesco)", "Educational Administration (eric)", "Educational Discrimination (eric)", "Educational Equity (Finance) (eric)", "Educationally Disadvantaged (eric)", "Educational decentralization (unesco)", "Alternative education (unesco)", "Educational Facilities Design (eric)", "Student Educational Objectives (eric)", "Excellence in Education (eric)", "Educational Facilities Planning (eric)", "Coordination (eric)", "Nontraditional Education (eric)", "Educational Facilities Improvement (eric)", "Computer uses in education (unesco)", "Computer Uses in Education (eric)", "Student evaluation (unesco)", "Caring (eric)", "Educational administrative structure (unesco)", "Economics (eric)", "Exchange programmes (unesco)", "Philanthropic Foundations (eric)", "Endowment Funds (eric)", "Admission requirements (unesco)", "Accountability (eric)", "Diplomas (unesco)", "Campuses (eric)", "Futures (of Society) (eric)", "Academic Achievement (eric)", "School Choice (eric)", "School closure (unesco)"]
+parecer_ReT = "ok"
+termo_adotado = "educational"
 
-[[decisoes]]
+[[termos]]
 faceta = "FCT2"
 idioma = "en"
-termo = "educational"
-instrumento = "eric"
-decisao_ReT = "termo livre"
-justificativa_ReT = "não localizado no instrumento; permanece termo livre"
-data_decisao = "2026-11-26"
+termo = "teaching"
+consultado_em = "2026-11-30T21:54:20-03:00"
+termos_recomendados = ["Teaching (unesco)"]
+recomendacao = "descritor"
+parecer_ReT = "ok"
+termo_adotado = "teaching"
 
-[[decisoes]]
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo = "learning"
+consultado_em = "2026-11-30T21:54:22-03:00"
+termos_recomendados = ["Learning (unesco)"]
+recomendacao = "descritor"
+parecer_ReT = "ok"
+termo_adotado = "learning"
+
+[[termos]]
 faceta = "FCT2"
 idioma = "en"
 termo = "teaching-learning"
-instrumento = "unesco"
-decisao_ReT = "termo livre"
-justificativa_ReT = "não localizado no instrumento; permanece termo livre"
-data_decisao = "2026-11-26"
+consultado_em = "2026-11-25T09:59:53-03:00"
+termos_recomendados = ["sem sugestões"]
+parecer_ReT = "ok"
+termo_adotado = ""
 
-[[decisoes]]
-faceta = "FCT2"
-idioma = "en"
-termo = "teaching-learning"
-instrumento = "eric"
-decisao_ReT = "termo livre"
-justificativa_ReT = "não localizado no instrumento; permanece termo livre"
-data_decisao = "2026-11-26"
-
-[[decisoes]]
+[[termos]]
 faceta = "FCT2"
 idioma = "en"
 termo = "education"
-instrumento = "unesco"
-decisao_ReT = "descritor"
-justificativa_ReT = "correspondência exata com 'Education' [1333], forma preferido"
-data_decisao = "2026-11-25"
+consultado_em = "2026-11-25T09:59:30-03:00"
+termos_recomendados = ["Education (unesco)"]
+recomendacao = "descritor"
+parecer_ReT = "ok"
+termo_adotado = "Education"
 
-[[decisoes]]
-faceta = "FCT2"
-idioma = "en"
-termo = "education"
-instrumento = "eric"
-decisao_ReT = "descritor"
-justificativa_ReT = "correspondência exata com 'Education' [202], forma preferido"
-data_decisao = "2026-11-25"
-
-[[decisoes]]
+[[termos]]
 faceta = "FCT2"
 idioma = "es"
 termo = "educacional"
-instrumento = "unesco"
-decisao_ReT = "termo livre"
-justificativa_ReT = "não localizado no instrumento; permanece termo livre"
-data_decisao = "2026-11-26"
+consultado_em = "2026-11-25T10:00:22-03:00"
+termos_recomendados = ["Aporte educacional (unesco)", "Modelo educacional (unesco)", "Gestión educacional (unesco)", "Ambiente educacional (unesco)", "Objetivo educacional (unesco)", "Política educacional (unesco)", "Fundación educacional (unesco)", "Tendencia educacional (unesco)", "Innovación educacional (unesco)", "Recursos educacionales (unesco)", "Tecnología educacional (unesco)", "Cooperación educacional (unesco)", "Experimento educacional (unesco)", "Información educacional (unesco)", "Legislación educacional (unesco)", "Prospección educacional (unesco)", "Publicación educacional (unesco)", "Agrupamiento educacional (unesco)", "Terminología educacional (unesco)", "Desfavorecido educacional (unesco)", "Necesidades educacionales (unesco)", "Discriminación educacional (unesco)", "Estadísticas educacionales (unesco)", "Oportunidades educacionales (unesco)", "Teoría de la educación (unesco)", "Vídeo educativo (unesco)", "Reforma de la educación (unesco)", "Taller educativo (unesco)", "Publicación educacional periódica (unesco)", "Sistema educativo (unesco)", "Sociología de la educación (unesco)", "Organismo educacional gubernamental (unesco)", "Servicio educativo itinerante (unesco)", "Visita escolar (unesco)"]
+parecer_ReT = "não"
+termo_adotado = ""
 
-[[decisoes]]
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo = "enseñanza"
+consultado_em = "2026-11-30T21:54:28-03:00"
+termos_recomendados = ["Enseñanza (unesco)"]
+recomendacao = "descritor"
+parecer_ReT = "ok"
+termo_adotado = "Enseñanza"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo = "aprendizaje"
+consultado_em = "2026-11-30T21:54:30-03:00"
+termos_recomendados = ["Aprendizaje (unesco)"]
+recomendacao = "descritor"
+parecer_ReT = "ok"
+termo_adotado = "Aprendizaje"
+
+[[termos]]
 faceta = "FCT2"
 idioma = "es"
 termo = "enseñanza-aprendizaje"
-instrumento = "unesco"
-decisao_ReT = "termo livre"
-justificativa_ReT = "não localizado no instrumento; permanece termo livre"
-data_decisao = "2026-11-26"
+consultado_em = "2026-11-25T10:00:26-03:00"
+termos_recomendados = ["sem sugestões"]
+parecer_ReT = "ok"
+termo_adotado = ""
 
-[[decisoes]]
+[[termos]]
 faceta = "FCT2"
 idioma = "es"
 termo = "educación"
-instrumento = "unesco"
-decisao_ReT = "descritor"
-justificativa_ReT = "correspondência exata com 'Educación' [1592], forma preferido"
-data_decisao = "2026-11-25"
+consultado_em = "2026-11-25T10:00:18-03:00"
+termos_recomendados = ["Educación (unesco)"]
+recomendacao = "descritor"
+parecer_ReT = "ok"
+termo_adotado = "Educación"
 
-[[decisoes]]
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo = "prática de ensino"
+consultado_em = "2026-11-30T21:54:31-03:00"
+termos_recomendados = ["Prática de Ensino (brased)"]
+recomendacao = "descritor"
+parecer_ReT = "ok"
+termo_adotado = "Prática de Ensino"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo = "técnica instrucional"
+consultado_em = "2026-11-30T21:54:34-03:00"
+termos_recomendados = ["sem sugestões"]
+parecer_ReT = "ok"
+termo_adotado = ""
+
+[[termos]]
 faceta = "FCT3"
 idioma = "pt"
 termo = "métodos de ensino"
-instrumento = "brased"
-decisao_ReT = "descritor"
-justificativa_ReT = "correspondência exata com 'Métodos de Ensino' [7988], forma preferido"
-data_decisao = "2026-11-25"
+consultado_em = "2026-11-25T10:00:59-03:00"
+termos_recomendados = ["Métodos de Ensino (brased)"]
+recomendacao = "descritor"
+parecer_ReT = "ok"
+termo_adotado = "Métodos de Ensino"
 
-[[decisoes]]
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo = "prática educacional"
+consultado_em = "2026-11-30T21:54:40-03:00"
+termos_recomendados = ["sem sugestões"]
+parecer_ReT = "ok"
+termo_adotado = ""
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo = "prática instrucional"
+consultado_em = "2026-11-30T21:54:43-03:00"
+termos_recomendados = ["sem sugestões"]
+parecer_ReT = "ok"
+termo_adotado = ""
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo = "prática docente"
+consultado_em = "2026-11-30T21:54:44-03:00"
+termos_recomendados = ["Prática Docente (brased)"]
+recomendacao = "descritor"
+parecer_ReT = "ok"
+termo_adotado = "Prática Docente"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo = "técnica de ensino"
+consultado_em = "2026-11-30T21:54:47-03:00"
+termos_recomendados = ["sem sugestões"]
+parecer_ReT = "ok"
+termo_adotado = ""
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo = "técnica docente"
+consultado_em = "2026-11-30T21:54:52-03:00"
+termos_recomendados = ["sem sugestões"]
+parecer_ReT = "ok"
+termo_adotado = ""
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo = "atividade de ensino"
+consultado_em = "2026-11-30T21:54:55-03:00"
+termos_recomendados = ["sem sugestões"]
+parecer_ReT = "ok"
+termo_adotado = ""
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo = "atividade educacional"
+consultado_em = "2026-11-30T21:54:57-03:00"
+termos_recomendados = ["sem sugestões"]
+parecer_ReT = "ok"
+termo_adotado = ""
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo = "atividade instrucional"
+consultado_em = "2026-11-30T21:55:05-03:00"
+termos_recomendados = ["sem sugestões"]
+parecer_ReT = "ok"
+termo_adotado = ""
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo = "atividade docente"
+consultado_em = "2026-11-30T21:55:07-03:00"
+termos_recomendados = ["sem sugestões"]
+parecer_ReT = "ok"
+termo_adotado = ""
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo = "intervenção de ensino"
+consultado_em = "2026-11-30T21:55:13-03:00"
+termos_recomendados = ["sem sugestões"]
+parecer_ReT = "ok"
+termo_adotado = ""
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo = "intervenção educacional"
+consultado_em = "2026-11-30T21:55:15-03:00"
+termos_recomendados = ["sem sugestões"]
+parecer_ReT = "ok"
+termo_adotado = ""
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo = "intervenção instrucional"
+consultado_em = "2026-11-30T21:55:20-03:00"
+termos_recomendados = ["sem sugestões"]
+parecer_ReT = "ok"
+termo_adotado = ""
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo = "intervenção docente"
+consultado_em = "2026-11-30T21:55:25-03:00"
+termos_recomendados = ["sem sugestões"]
+parecer_ReT = "ok"
+termo_adotado = ""
+
+[[termos]]
+faceta = "FCT3"
+idioma = "en"
+termo = "teaching practice"
+consultado_em = "2026-11-30T21:55:26-03:00"
+termos_recomendados = ["Teaching practice (unesco)"]
+recomendacao = "descritor"
+parecer_ReT = "ok"
+termo_adotado = "Teaching practice"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "en"
+termo = "instructional practice"
+consultado_em = "2026-11-30T21:55:35-03:00"
+termos_recomendados = ["sem sugestões"]
+parecer_ReT = "ok"
+termo_adotado = ""
+
+[[termos]]
+faceta = "FCT3"
+idioma = "en"
+termo = "teacher practice"
+consultado_em = "2026-11-30T21:55:47-03:00"
+termos_recomendados = ["sem sugestões"]
+parecer_ReT = "ok"
+termo_adotado = ""
+
+[[termos]]
+faceta = "FCT3"
+idioma = "en"
+termo = "teaching technique"
+consultado_em = "2026-11-30T21:55:59-03:00"
+termos_recomendados = ["Teaching methods (unesco)", "Teaching Methods (eric)"]
+parecer_ReT = "ok"
+termo_adotado = "Teaching methods"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "en"
+termo = "instructional technique"
+consultado_em = "2026-11-30T21:56:06-03:00"
+termos_recomendados = ["sem sugestões"]
+parecer_ReT = "ok"
+termo_adotado = ""
+
+[[termos]]
 faceta = "FCT3"
 idioma = "en"
 termo = "educational practices"
-instrumento = "unesco"
-decisao_ReT = "descritor"
-justificativa_ReT = "descritor em outro instrumento da faceta; a linha do termo é 'Descritores correspondentes'"
-data_decisao = "2026-11-26"
+consultado_em = "2026-11-25T10:05:53-03:00"
+termos_recomendados = ["Educational Practices (eric)"]
+recomendacao = "descritor"
+parecer_ReT = "ok"
+termo_adotado = "Educational Practices"
 
-[[decisoes]]
-faceta = "FCT3"
-idioma = "en"
-termo = "educational practices"
-instrumento = "eric"
-decisao_ReT = "descritor"
-justificativa_ReT = "correspondência exata com 'Educational Practices' [6382], forma preferido"
-data_decisao = "2026-11-25"
-
-[[decisoes]]
+[[termos]]
 faceta = "FCT3"
 idioma = "en"
 termo = "teaching methods"
-instrumento = "unesco"
-decisao_ReT = "descritor"
-justificativa_ReT = "correspondência exata com 'Teaching methods' [6917], forma preferido"
-data_decisao = "2026-11-25"
+consultado_em = "2026-11-25T10:06:04-03:00"
+termos_recomendados = ["Teaching methods (unesco)"]
+recomendacao = "descritor"
+parecer_ReT = "ok"
+termo_adotado = "Teaching methods"
 
-[[decisoes]]
+[[termos]]
 faceta = "FCT3"
-idioma = "en"
-termo = "teaching methods"
-instrumento = "eric"
-decisao_ReT = "descritor"
-justificativa_ReT = "correspondência exata com 'Teaching Methods' [1021], forma preferido"
-data_decisao = "2026-11-25"
+idioma = "es"
+termo = "práctica de enseñanza"
+consultado_em = "2026-11-30T21:56:09-03:00"
+termos_recomendados = ["sem sugestões"]
+parecer_ReT = "ok"
+termo_adotado = ""
 
-[[decisoes]]
+[[termos]]
+faceta = "FCT3"
+idioma = "es"
+termo = "práctica instruccional"
+consultado_em = "2026-11-30T21:56:12-03:00"
+termos_recomendados = ["sem sugestões"]
+parecer_ReT = "ok"
+termo_adotado = ""
+
+[[termos]]
+faceta = "FCT3"
+idioma = "es"
+termo = "práctica docente"
+consultado_em = "2026-11-30T21:56:14-03:00"
+termos_recomendados = ["sem sugestões"]
+parecer_ReT = "ok"
+termo_adotado = ""
+
+[[termos]]
+faceta = "FCT3"
+idioma = "es"
+termo = "técnica de enseñanza"
+consultado_em = "2026-11-30T21:56:16-03:00"
+termos_recomendados = ["Método de enseñanza (unesco)"]
+recomendacao = "sinônimo"
+parecer_ReT = "ok"
+termo_adotado = "Método de enseñanza"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "es"
+termo = "técnica instruccional"
+consultado_em = "2026-11-30T21:56:19-03:00"
+termos_recomendados = ["sem sugestões"]
+parecer_ReT = "ok"
+termo_adotado = ""
+
+[[termos]]
+faceta = "FCT3"
+idioma = "es"
+termo = "técnica docente"
+consultado_em = "2026-11-30T21:56:22-03:00"
+termos_recomendados = ["sem sugestões"]
+parecer_ReT = "ok"
+termo_adotado = ""
+
+[[termos]]
 faceta = "FCT3"
 idioma = "es"
 termo = "método de enseñanza"
-instrumento = "unesco"
-decisao_ReT = "descritor"
-justificativa_ReT = "correspondência exata com 'Método de enseñanza' [8220], forma preferido"
-data_decisao = "2026-11-25"
+consultado_em = "2026-11-25T10:06:37-03:00"
+termos_recomendados = ["Método de enseñanza (unesco)"]
+recomendacao = "descritor"
+parecer_ReT = "ok"
+termo_adotado = "Método de enseñanza"
 
-[[decisoes]]
+[[termos]]
 faceta = "FCT4"
 idioma = "pt"
 termo = "fator situacional"
-instrumento = "brased"
-decisao_ReT = "termo livre"
-justificativa_ReT = "não localizado no instrumento; permanece termo livre"
-data_decisao = "2026-11-26"
+consultado_em = "2026-11-25T10:07:20-03:00"
+termos_recomendados = ["sem sugestões"]
+parecer_ReT = "ok"
+termo_adotado = ""
 
-[[decisoes]]
+[[termos]]
 faceta = "FCT4"
 idioma = "pt"
 termo = "fatores de rendimento escolar"
-instrumento = "brased"
-decisao_ReT = "descritor"
-justificativa_ReT = "correspondência exata com 'Fatores de Rendimento Escolar' [7779], forma preferido"
-data_decisao = "2026-11-26"
+consultado_em = "2026-11-26T18:07:19-03:00"
+termos_recomendados = ["Fatores de Rendimento Escolar (brased)"]
+recomendacao = "descritor"
+parecer_ReT = "ok"
+termo_adotado = "Fatores de Rendimento Escolar"
 
-[[decisoes]]
+[[termos]]
 faceta = "FCT4"
 idioma = "pt"
 termo = "contexto educacional"
-instrumento = "brased"
-decisao_ReT = "termo livre"
-justificativa_ReT = "sem correspondência exata; o candidato 'Estatísticas do Contexto Educacional' é outro conceito"
-data_decisao = "2026-11-26"
+consultado_em = "2026-11-25T10:07:08-03:00"
+termos_recomendados = ["Estatísticas do Contexto Educacional (brased)"]
+parecer_ReT = "não"
+termo_adotado = ""
 
-[[decisoes]]
+[[termos]]
 faceta = "FCT4"
 idioma = "pt"
 termo = "contexto de aprendizagem"
-instrumento = "brased"
-decisao_ReT = "termo livre"
-justificativa_ReT = "não localizado no instrumento; permanece termo livre"
-data_decisao = "2026-11-26"
+consultado_em = "2026-11-25T10:07:12-03:00"
+termos_recomendados = ["sem sugestões"]
+parecer_ReT = "ok"
+termo_adotado = ""
 
-[[decisoes]]
+[[termos]]
 faceta = "FCT4"
 idioma = "pt"
 termo = "fator contextual"
-instrumento = "brased"
-decisao_ReT = "termo livre"
-justificativa_ReT = "não localizado no instrumento; permanece termo livre"
-data_decisao = "2026-11-26"
+consultado_em = "2026-11-25T10:07:15-03:00"
+termos_recomendados = ["sem sugestões"]
+parecer_ReT = "ok"
+termo_adotado = ""
 
-[[decisoes]]
+[[termos]]
 faceta = "FCT4"
 idioma = "pt"
 termo = "ambiente educacional"
-instrumento = "brased"
-decisao_ReT = "termo livre"
-justificativa_ReT = "sem correspondência exata no instrumento; candidato 'Organização do Ambiente Educacional' [7816] é outro conceito"
-data_decisao = "2026-11-25"
+consultado_em = "2026-11-25T10:07:32-03:00"
+termos_recomendados = ["Organização do Ambiente Educacional (brased)"]
+parecer_ReT = "não"
+termo_adotado = ""
 
-[[decisoes]]
+[[termos]]
 faceta = "FCT4"
 idioma = "en"
 termo = "educational context"
-instrumento = "unesco"
-decisao_ReT = "termo livre"
-justificativa_ReT = "não localizado no instrumento; permanece termo livre"
-data_decisao = "2026-11-26"
+consultado_em = "2026-11-25T10:07:43-03:00"
+termos_recomendados = ["sem sugestões"]
+parecer_ReT = "ok"
+termo_adotado = ""
 
-[[decisoes]]
-faceta = "FCT4"
-idioma = "en"
-termo = "educational context"
-instrumento = "eric"
-decisao_ReT = "termo livre"
-justificativa_ReT = "não localizado no instrumento; permanece termo livre"
-data_decisao = "2026-11-26"
-
-[[decisoes]]
+[[termos]]
 faceta = "FCT4"
 idioma = "en"
 termo = "learning context"
-instrumento = "unesco"
-decisao_ReT = "termo livre"
-justificativa_ReT = "não localizado no instrumento; permanece termo livre"
-data_decisao = "2026-11-26"
+consultado_em = "2026-11-25T10:07:51-03:00"
+termos_recomendados = ["sem sugestões"]
+parecer_ReT = "ok"
+termo_adotado = ""
 
-[[decisoes]]
-faceta = "FCT4"
-idioma = "en"
-termo = "learning context"
-instrumento = "eric"
-decisao_ReT = "termo livre"
-justificativa_ReT = "não localizado no instrumento; permanece termo livre"
-data_decisao = "2026-11-26"
-
-[[decisoes]]
+[[termos]]
 faceta = "FCT4"
 idioma = "en"
 termo = "contextual factor"
-instrumento = "unesco"
-decisao_ReT = "termo livre"
-justificativa_ReT = "não localizado no instrumento; permanece termo livre"
-data_decisao = "2026-11-26"
+consultado_em = "2026-11-25T10:07:58-03:00"
+termos_recomendados = ["sem sugestões"]
+parecer_ReT = "ok"
+termo_adotado = ""
 
-[[decisoes]]
-faceta = "FCT4"
-idioma = "en"
-termo = "contextual factor"
-instrumento = "eric"
-decisao_ReT = "termo livre"
-justificativa_ReT = "não localizado no instrumento; permanece termo livre"
-data_decisao = "2026-11-26"
-
-[[decisoes]]
+[[termos]]
 faceta = "FCT4"
 idioma = "en"
 termo = "situational factor"
-instrumento = "unesco"
-decisao_ReT = "termo livre"
-justificativa_ReT = "não localizado no instrumento; permanece termo livre"
-data_decisao = "2026-11-26"
+consultado_em = "2026-11-25T10:08:08-03:00"
+termos_recomendados = ["sem sugestões"]
+parecer_ReT = "ok"
+termo_adotado = ""
 
-[[decisoes]]
-faceta = "FCT4"
-idioma = "en"
-termo = "situational factor"
-instrumento = "eric"
-decisao_ReT = "termo livre"
-justificativa_ReT = "não localizado no instrumento; permanece termo livre"
-data_decisao = "2026-11-26"
-
-[[decisoes]]
+[[termos]]
 faceta = "FCT4"
 idioma = "en"
 termo = "educational environment"
-instrumento = "unesco"
-decisao_ReT = "descritor"
-justificativa_ReT = "correspondência exata com 'Educational environment' [2376], forma preferido"
-data_decisao = "2026-11-25"
+consultado_em = "2026-11-25T10:08:22-03:00"
+termos_recomendados = ["Educational environment (unesco)"]
+recomendacao = "descritor"
+parecer_ReT = "ok"
+termo_adotado = "Educational environment"
 
-[[decisoes]]
-faceta = "FCT4"
-idioma = "en"
-termo = "educational environment"
-instrumento = "eric"
-decisao_ReT = "descritor"
-justificativa_ReT = "correspondência exata com 'Educational Environment' [229], forma preferido"
-data_decisao = "2026-11-25"
-
-[[decisoes]]
+[[termos]]
 faceta = "FCT4"
 idioma = "es"
 termo = "contexto educativo"
-instrumento = "unesco"
-decisao_ReT = "termo livre"
-justificativa_ReT = "não localizado no instrumento; permanece termo livre"
-data_decisao = "2026-11-26"
+consultado_em = "2026-11-25T10:08:36-03:00"
+termos_recomendados = ["sem sugestões"]
+parecer_ReT = "ok"
+termo_adotado = ""
 
-[[decisoes]]
+[[termos]]
 faceta = "FCT4"
 idioma = "es"
 termo = "contexto de aprendizaje"
-instrumento = "unesco"
-decisao_ReT = "termo livre"
-justificativa_ReT = "entrada não preferida de 'Ambiente educacional' [2864], adotado como descritor; mantido como termo livre na busca"
-data_decisao = "2026-11-25"
+consultado_em = "2026-11-25T10:08:48-03:00"
+termos_recomendados = ["Ambiente educacional (unesco)"]
+recomendacao = "sinônimo"
+parecer_ReT = "ok"
+termo_adotado = "Ambiente educacional"
 
-[[decisoes]]
+[[termos]]
 faceta = "FCT4"
 idioma = "es"
 termo = "factor contextual"
-instrumento = "unesco"
-decisao_ReT = "termo livre"
-justificativa_ReT = "não localizado no instrumento; permanece termo livre"
-data_decisao = "2026-11-26"
+consultado_em = "2026-11-25T10:08:51-03:00"
+termos_recomendados = ["sem sugestões"]
+parecer_ReT = "ok"
+termo_adotado = ""
 
-[[decisoes]]
+[[termos]]
 faceta = "FCT4"
 idioma = "es"
 termo = "factor situacional"
-instrumento = "unesco"
-decisao_ReT = "termo livre"
-justificativa_ReT = "não localizado no instrumento; permanece termo livre"
-data_decisao = "2026-11-26"
+consultado_em = "2026-11-25T10:08:56-03:00"
+termos_recomendados = ["sem sugestões"]
+parecer_ReT = "ok"
+termo_adotado = ""
 
-[[decisoes]]
+[[termos]]
 faceta = "FCT4"
 idioma = "es"
 termo = "entorno educativo"
-instrumento = "unesco"
-decisao_ReT = "termo livre"
-justificativa_ReT = "não localizado no instrumento; permanece termo livre"
-data_decisao = "2026-11-26"
+consultado_em = "2026-11-25T10:09:00-03:00"
+termos_recomendados = ["sem sugestões"]
+parecer_ReT = "ok"
+termo_adotado = ""
 
-[[decisoes]]
+[[termos]]
 faceta = "FCT4"
 idioma = "es"
 termo = "ambiente educacional"
-instrumento = "unesco"
-decisao_ReT = "descritor"
-justificativa_ReT = "correspondência exata com 'Ambiente educacional' [2864], forma preferido"
-data_decisao = "2026-11-25"
+consultado_em = "2026-11-25T10:32:04-03:00"
+termos_recomendados = ["Ambiente educacional (unesco)"]
+recomendacao = "descritor"
+parecer_ReT = "ok"
+termo_adotado = "Ambiente educacional"

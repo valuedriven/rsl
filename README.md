@@ -23,9 +23,9 @@ python3 -m rsl                                 # sem subcomando: a ajuda, com os
 python3 -m rsl <subcomando> -h                 # parâmetros de cada subcomando
 ```
 
-Os subcomandos de `termos` são `sondar`, `exportar`, `validar <sigla>`, `importar` e
-`recomendar <termo> <idioma_origem> <idioma_alvo>`; a lista canônica e a ajuda de cada um
-saem de `python3 -m rsl <grupo> -h`.
+O controle terminológico tem um comando só, `termos validar` (lista, sem rede e sem gravar)
+e `termos validar --gravar` (consulta o que falta, grava e lista); a lista canônica e a ajuda
+de cada subcomando saem de `python3 -m rsl <grupo> -h`.
 
 Nos documentos, os comandos aparecem como `python3 -m rsl …`, com `src/` no caminho de
 importação. A configuração é `config.toml`, na raiz; a variável de ambiente `RSL_CONFIG`
@@ -179,8 +179,7 @@ fora do seu lugar:
 | `data/pendencias.json` (`[dados] reservados`) | registro | ações ainda a executar, `PDnn` | pesquisador; agente, a pedido |
 | `data/consulta_bases.json` (`[dados] registro`) — *sob demanda* | registro | execuções das bases: por base e por execução, identificador, expressão, texto completo, filtros, data e hora, retorno, registros lidos e coleção do Zotero | pesquisador, `busca registrar` |
 | `data/sondagens.json` (`[dados] sondagens`) — *sob demanda* | registro | resultados das sondagens de sintaxe, por base e sondagem: consultas, retornos, mensagem da interface, data e hora, leitura, observação e, quando há, a exportação (nome, SHA-256 e contagens); o resultado registrado é a evidência da sondagem | `sondagens registrar` |
-| `data/validacao_terminologica.toml` (`[dados] validacao`) — *sob demanda* | registro | decisões do ReT, uma tabela `[[decisoes]]` por termo, idioma e instrumento do protocolo; a decisão de termo retirado é removida na sincronização | pesquisador, só os campos `decisao_ReT`, `justificativa_ReT` e `data_decisao`; `termos exportar` e `termos importar` normalizam o arquivo |
-| `data/consultas_terminologicas.json` (`[dados] consulta_terminologica`) — *sob demanda* | registro | resultado técnico: uma linha por chave consultada do protocolo, com a resposta do instrumento e a evidência embutida (`evidencia`: a resposta bruta da consulta vigente); a ausência significa "aguardando consulta", e a linha de termo retirado sai com a evidência | `termos validar`, `termos exportar` e `termos importar`; não se edita à mão |
+| `data/validacao_terminologica.toml` (`[dados] validacao`) — *sob demanda* | registro | registro da validação terminológica: uma tabela `[[termos]]` por termo do quadro (faceta, idioma, termo), sincronizada com o quadro, com data da consulta, recomendação (`descritor` ou `sinônimo`), termos recomendados (cada um com o instrumento entre parênteses, do mais ao menos semelhante ao termo buscado, ou `["sem sugestões"]`), o parecer do ReT, que o script preenche com `ok` só no termo sem sugestões, e o termo adotado, que o script preenche com o primeiro recomendado quando o parecer é `ok` e o campo está vazio; termo com data de consulta fica congelado, e a tabela de termo retirado sai na sincronização | `termos validar --gravar`; pesquisador, só os campos `parecer_ReT` e `termo_adotado` |
 | `data/flexoes.toml` (`[dados] flexoes`) | registro | exceções de flexão de número dos termos das STR, por idioma (irregular, não contável, vetada), cada uma com a origem | pesquisador; agente, a pedido, com revisão antes de gravar |
 | `analise/sensibilidade_<base>.toml` (`[analise] sensibilidade`) — *sob demanda* | juízo | amostra da sonda a classificar: uma tabela `[[amostra]]` por registro, com `chave`, `elegivel` e `nota` (do pesquisador) e título, ano e DOI (calculados), em ordem de leitura; `[[fora_da_amostra]]` guarda a classificação de chave que deixou a amostra sem deixar a perda; a regravação preserva a classificação das chaves que continuam na perda e relata a das que saíram | `conferencia sensibilidade`; classificação pelo pesquisador, nos campos `elegivel` e `nota` |
 | `tmp/` (`[dados] temporarios`) — *sob demanda* | saída e cache | o que se obtém do Zotero, as saídas regeneráveis e as exportações usadas nas sondagens; regenerável, fora do controle de versão | subcomandos que obtêm do Zotero ou gravam saídas |
@@ -263,13 +262,15 @@ três registros os transcreve.
   este repositório; `data/consulta_bases.json` registra data e hora operacionais, como
   rastro técnico.
 - Altera-se a fonte, não a saída: as planilhas e CSVs gravados pelos subcomandos se
-  regeneram. Os registros da validação não são saída de geração: o arquivo de decisões é
-  fonte editada pelo pesquisador, e o resultado técnico e a evidência são registro da
-  consulta, escritos só pelo script.
-- A sincronização dos registros da validação parte sempre das chaves do protocolo:
-  `termos exportar` e `termos importar` removem decisão, linha técnica e evidência de termo
-  retirado, sem guardar histórico de termos. `documentos conferir` reprova enquanto houver
-  decisão de chave fora do protocolo.
+  regeneram. O registro da validação não é saída de geração: é registro da consulta, nos
+  campos do script, e do parecer do pesquisador, nos campos dele; a resposta bruta da
+  consulta não é versionada, e a evidência vale até o parecer.
+- O registro da validação é sincronizado com o quadro por `termos validar --gravar`, que
+  regrava uma tabela por termo do quadro e retira a de termo retirado, sem histórico.
+  `documentos conferir` reprova o registro em disco dessincronizado, nomeando os termos
+  ausentes e excedentes.
+- A linha "Descritores correspondentes" só é cobrada com reprovação quando a validação está
+  completa (todo termo do quadro com parecer do ReT); antes, a divergência é relatada.
 - A tabela **"Strings de busca por faceta"** do protocolo é saída de geração: cada STR é a
   união dos termos do quadro terminológico da faceta — as três linhas, regra de
   `geracao-das-strings` —, menos os subsumidos. É a **STR visual**, leitura básica do CT, e

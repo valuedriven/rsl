@@ -217,3 +217,74 @@ sem decisão não tem linha imposta e não é apresentado como "Termo livre".
   idiomas continua não verificada, e a ausência de candidato não é ausência de equivalente.
 
 Alcance: **método** (validação terminológica e conferência do quadro).
+
+## 2026-11-30 — Controle terminológico em registro único por termo
+
+O registro da validação era dividido em decisões do ReT por termo × instrumento (TOML) e
+resultado técnico com a resposta bruta embutida (JSON), e a decisão podia recair sobre o que
+um instrumento devolveu, e não sobre o termo. Passa a valer um registro único, uma tabela
+por termo do quadro (faceta, idioma, termo), sincronizado com o quadro por construção:
+
+- **Recomendação e parecer.** O script recomenda `descritor` ou `sinônimo`, nunca termo
+  livre; o ReT dá o parecer `ok` ou `não` e, se quiser, o termo adotado. A linha esperada
+  no CT resulta dos dois: `ok` + `descritor` exige "Descritores correspondentes" (estrito),
+  `ok` + `sinônimo` recomenda "Termos sinônimos ou relacionados" (editorial), e o restante
+  não impõe linha.
+- **Precedência.** Os instrumentos são consultados na ordem da tabela do protocolo, e a
+  busca para no primeiro que devolve o termo como descritor; sem descritor, o que cada um
+  devolveu fica listado para o ReT. A similaridade nunca recomenda.
+- **Congelamento.** Termo consultado não é consultado de novo; a reconsulta é pedida pelo
+  pesquisador, apagando os campos do script. A mudança de instrumentos ou de `Caminho` não
+  reabre termo: o congelado com resultado de instrumento que deixou de ser planejado é
+  relatado, e o que o registro não permite detectar (mudança de endereço, acréscimo de
+  instrumento) é declarado como limite.
+- **Evidência temporária.** A resposta bruta não é versionada: a rastreabilidade exigida vai
+  até o parecer do ReT e fica no registro (termos recomendados, cada um com o instrumento que o
+  devolveu, e data).
+- **Cobrança só com a validação completa.** A exigência de `ok` + `descritor` para a linha
+  "Descritores correspondentes" só reprova depois que todo termo do quadro tem parecer; antes,
+  enquanto a tabela é validada e ajustada (inclusive com a inclusão dos termos das outras
+  línguas a partir da coluna pt), a divergência é relatada.
+- **Termo adotado.** Com parecer `ok`, recomendação (`descritor` ou `sinônimo`) e
+  `termo_adotado` vazio, adota-se o termo recomendado, o primeiro da lista, quando a forma
+  dele difere da do termo pela normalização. Sem recomendação, a lista é só de sugestões por
+  similaridade, ordenadas pela semelhança de grafia, e o `ok` não escolhe nenhuma: a escolha,
+  se houver, é do ReT em `termo_adotado`. A substituição no quadro continua ato do
+  pesquisador.
+- **Termo sem sugestões.** Termo consultado em que nenhum instrumento devolveu nada recebe
+  `parecer_ReT = "ok"` do script, sem sobrescrever parecer já dado; sem recomendação, o `ok`
+  não impõe linha ao termo.
+- **Pareceres anteriores descartados.** As decisões do ReT do formato anterior não foram
+  transportadas; os resultados anteriores que reproduzem a precedência entraram congelados, e
+  os demais termos aguardam consulta. Até o ReT dar os pareceres, os termos em "Descritores
+  correspondentes" reprovam em `documentos conferir`.
+- **Não se alteraram** o quadro, as STRs, os procedimentos de busca nem as regras de consulta
+  ao serviço TemaTres (busca exata, consulta por prefixo, uma requisição por vez,
+  interrupção por fonte externa sem nova tentativa). Os candidatos de outros idiomas não são
+  gravados, porque ainda não são termos do quadro, e o comando não edita o protocolo.
+
+Alcance: **método** (validação terminológica).
+
+## 2026-12-01 — O `--gravar` do controle terminológico aplica as decisões ao quadro
+
+O `termos validar --gravar` só listava as ações sobre o quadro (mover de linha, substituir pelo
+termo adotado), e o pesquisador as aplicava à mão. Passa a valer, por decisão dele:
+
+- **Aplicação pelo `--gravar`.** A substituição pelo `termo_adotado` (na mesma posição da
+  célula, com a tabela do registro transferida ao termo adotado, sem nova consulta) e a mudança
+  para a linha esperada pela recomendação e pelo parecer são aplicadas ao quadro do protocolo,
+  e as STRs são regeneradas na mesma gravação.
+- **O que fica com o pesquisador.** Incluir e retirar termo do quadro; a substituição cujo termo
+  adotado já consta do quadro no mesmo idioma; e a linha do termo em "Descritores
+  correspondentes" com parecer `não`. Essas ações são listadas como a decidir à mão.
+- **Consequência na busca.** O `--gravar` que aplica ação altera o quadro e, por ele, as STRs,
+  as expressões, o engine, o adaptador e os procedimentos (regenerar), a execução (revisar) e
+  a aderência (remedir), como mostra `projeto impacto` do CT alterado. Cada aplicação é emenda
+  de busca e exige o que a emenda de busca exige.
+- **Listagem.** Passa a mostrar só as pendências, com o primeiro dos termos recomendados de
+  cada termo; a lista inteira continua no registro.
+
+Não se alteraram a consulta aos instrumentos, o congelamento, o registro por termo nem a regra
+de adoção automática.
+
+Alcance: **método** (validação terminológica), com efeito **de busca** em cada aplicação.

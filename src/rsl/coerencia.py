@@ -97,34 +97,34 @@ def problemas_bases(ctx, d, igualdade=True):
     return problemas
 
 
-def problemas_decisoes_fora_do_protocolo(d, tabelas):
-    """Decisão cuja chave não é do protocolo: o registro está defasado e se sincroniza por
-    `termos exportar`, que a remove. Não se mantém histórico de termos."""
-    from .termos.registro import chave, chaves_do_protocolo      # noqa: PLC0415
-    validas = {chave(fid, idioma, termo, i["sigla"])
-               for fid, idioma, termo, i in chaves_do_protocolo(d)}
-    saida = []
-    for r in tabelas or []:
-        if chave(r["faceta"], r["idioma"], r["termo"], r["instrumento"]) not in validas:
-            saida.append(
-                f"arquivo de decisões: tabela de {r['termo']!r} ({r['faceta']}, "
-                f"{r['idioma']}, {r['instrumento']}) fora do protocolo — rode  "
-                f"python3 -m rsl termos exportar")
+def problemas_sincronia(d, tabelas, ausente=False):
+    """O registro em disco tem exatamente uma tabela por termo do quadro: nomeia cada termo
+    do quadro ausente do registro e cada tabela sem termo no quadro. O registro se
+    sincroniza por `termos validar --gravar`. Registro ausente é um problema só."""
+    from .termos.registro import diferenca                          # noqa: PLC0415
+    cmd = "python3 -m rsl termos validar --gravar"
+    if ausente:
+        return [f"registro da validação ausente — rode  {cmd}"]
+    ausentes, excedentes = diferenca(d, tabelas)
+    saida = [f"registro da validação dessincronizado: termo do quadro {t!r} ({fid}, "
+             f"{idioma}) ausente do registro — rode  {cmd}" for fid, idioma, t in ausentes]
+    saida += [f"registro da validação dessincronizado: tabela de {t!r} ({fid}, {idioma}) "
+              f"sem termo no quadro — rode  {cmd}" for fid, idioma, t in excedentes]
     return saida
 
 
 def problemas_classificacao(ctx, d):
-    """A linha de cada termo do CT confere com a decisão do ReT (`termos/decisao.py`).
+    """A linha de cada termo do CT confere com a recomendação e o parecer do ReT
+    (`termos/decisao.py`), e o registro da validação está sincronizado com o quadro.
 
     A repetição na mesma célula e entre as três linhas do mesmo CT e idioma reprova, na
     comparação por `normaliza`. A classificação é híbrida: só "Descritores correspondentes"
-    é estrita, porque é a única linha que afirma autoridade — termo nela sem decisão de
-    descritor reprova, e descritor decidido fora dela também. A divergência em "Termo
-    livre" e em "Termos sinônimos ou relacionados" é editorial e vai ao relato, sem
-    reprovar. Arquivo de decisões ilegível não é ausente: DADOS.
+    é estrita, porque é a única linha que afirma autoridade — termo nela sem `ok` +
+    `descritor` reprova, e termo com `ok` + `descritor` fora dela também. A divergência em
+    "Termo livre" e em "Termos sinônimos ou relacionados" é editorial e vai ao relato, sem
+    reprovar. Registro ilegível ou com valor fora do domínio não é ausente: DADOS.
     """
-    from .termos.decisao import (ROTULO, decisoes, esperada, fora_do_dominio,
-                                 linhas_esperadas)
+    from .termos.decisao import ROTULO, registro
     saida = []
     for f in d["tabelas"]:
         for i in d["idiomas"]:
@@ -149,24 +149,34 @@ def problemas_classificacao(ctx, d):
                         f"faceta {f['id']} {i}: {termo!r} em mais de uma linha do "
                         f"{f['ct']} ({', '.join(repr(ROTULO[c]) for c in cs)}); cada termo "
                         f"tem uma única linha"))
-    # O resultado técnico ilegível, ou com linha consultada sem a evidência embutida, reprova
-    # aqui também: a decisão do ReT se toma sobre a consulta que essa evidência sustenta.
-    from .config import relativo                                    # noqa: PLC0415
-    from .termos.registro import le_resultado                       # noqa: PLC0415
     try:
-        le_resultado(ctx.texto_resultado,
-                     relativo(ctx.config.caminho("dados.consulta_terminologica")))
-    except DadosInvalidos as e:
-        saida.append(Problema(str(e), Saida.DADOS))
-    try:
-        tabelas = decisoes(ctx)
+        tabelas = registro(ctx)
     except DadosInvalidos as e:
         return saida + [Problema(str(e), Saida.DADOS)]
-    origem = "pela decisão do ReT" if tabelas is not None else \
-        "sem arquivo de decisões, sem linha recomendada"
-    saida += [Problema(f"arquivo de decisões: {x}") for x in fora_do_dominio(tabelas or [])]
-    saida += [Problema(x) for x in problemas_decisoes_fora_do_protocolo(d, tabelas)]
+    saida += [Problema(x) for x in problemas_sincronia(d, tabelas, tabelas is None)]
+    if validacao_completa(d, tabelas):
+        saida += [Problema(x) for x in divergencias_estritas(d, tabelas)]
+    return saida
+
+
+def validacao_completa(d, tabelas):
+    """A tabela de controle terminológico está toda validada: há registro e todo termo do
+    quadro tem parecer do ReT. Só então a linha esperada em "Descritores correspondentes" é
+    cobrada com reprovação; antes, a divergência é relatada (decisão do pesquisador,
+    2026-11-30). As ações pendentes não entram na condição: aplicá-las é o que a cobrança
+    exige depois."""
+    from .termos.decisao import sem_parecer                         # noqa: PLC0415
+    return tabelas is not None and not sem_parecer(d, tabelas)
+
+
+def divergencias_estritas(d, tabelas):
+    """[texto] das divergências da linha estrita: termo em "Descritores correspondentes"
+    sem `ok` + `descritor`, e termo com `ok` + `descritor` fora dela."""
+    from .termos.decisao import ROTULO, esperada, linhas_esperadas
+    origem = "pelo registro da validação" if tabelas is not None else \
+        "sem registro da validação, sem linha esperada"
     mapa = linhas_esperadas(d, tabelas)
+    saida = []
     for f in d["tabelas"]:
         for i in d["idiomas"]:
             for c in LINHAS:
@@ -175,15 +185,14 @@ def problemas_classificacao(ctx, d):
                     if c == G.R_DESCRITORES.interno:
                         if e == G.R_DESCRITORES.interno:
                             continue
-                        motivo = ("não há decisão de descritor para o termo" if e is None
+                        motivo = ("não há `ok` + `descritor` para o termo" if e is None
                                   else f"a linha esperada é {ROTULO[e]!r}")
-                        saida.append(Problema(
-                            f"faceta {f['id']} {i}: {termo!r} na linha {ROTULO[c]!r} do "
-                            f"{f['ct']}; {motivo} ({origem})"))
+                        saida.append(f"faceta {f['id']} {i}: {termo!r} na linha "
+                                     f"{ROTULO[c]!r} do {f['ct']}; {motivo} ({origem})")
                     elif e == G.R_DESCRITORES.interno:
-                        saida.append(Problema(
-                            f"faceta {f['id']} {i}: {termo!r} na linha {ROTULO[c]!r} do "
-                            f"{f['ct']}; a linha esperada é {ROTULO[e]!r} ({origem})"))
+                        saida.append(f"faceta {f['id']} {i}: {termo!r} na linha "
+                                     f"{ROTULO[c]!r} do {f['ct']}; a linha esperada é "
+                                     f"{ROTULO[e]!r} ({origem})")
     return saida
 
 
@@ -286,55 +295,49 @@ def conferir(ctx):
 
 
 def relatos_classificacao(ctx, d):
-    """Divergências editoriais entre a linha do termo e a decisão do ReT: a posição em
+    """Divergências editoriais entre a linha do termo e o parecer do ReT: a posição em
     "Termo livre" ou em "Termos sinônimos ou relacionados" é declaração de proveniência e
     não se reprova. Só "Descritores correspondentes" é estrita (`problemas_classificacao`).
     """
-    from .termos.decisao import (ROTULO, decisoes, decisoes_por_termo, esperada,
-                                 linhas_esperadas)
+    from .termos.decisao import ROTULO, esperada, linhas_esperadas, registro
     try:
-        tabelas = decisoes(ctx)
+        tabelas = registro(ctx)
     except DadosInvalidos:
         return []                       # já reprovado em problemas_classificacao (DADOS)
     mapa = linhas_esperadas(d, tabelas)
-    decididas = decisoes_por_termo(d, tabelas)
     saida = []
+    if not validacao_completa(d, tabelas):
+        from .termos.decisao import sem_parecer                     # noqa: PLC0415
+        falta = ("sem registro da validação" if tabelas is None
+                 else f"{len(sem_parecer(d, tabelas))} termo(s) sem parecer do ReT")
+        saida += [f"{x} — validação incompleta ({falta}): passa a reprovar quando todo termo "
+                  f"do quadro tiver parecer" for x in divergencias_estritas(d, tabelas)]
     for f in d["tabelas"]:
         for i in d["idiomas"]:
             for c in LINHAS:
                 for termo in f["linhas"][i][c]:
                     e = esperada(mapa, f["id"], i, termo)
                     if c == G.R_DESCRITORES.interno or e == G.R_DESCRITORES.interno:
-                        continue                    # a divergência estrita já reprovou
-                    achadas = decididas.get((f["id"], i, normaliza(termo)), set())
+                        continue                    # divergência estrita, tratada acima
                     if e == G.R_RELACIONADOS.interno and c != G.R_RELACIONADOS.interno:
                         saida.append(
                             f"faceta {f['id']} {i}: {termo!r} em {ROTULO[c]!r} do {f['ct']}; "
-                            f"a decisão do ReT recomenda {ROTULO[e]!r} — posição editorial, "
-                            f"não reprova")
+                            f"o parecer `ok` + `sinônimo` recomenda {ROTULO[e]!r} — posição "
+                            f"editorial, não reprova")
                     elif c == G.R_RELACIONADOS.interno and e is None:
-                        motivo = ("a decisão registrada é 'Termo livre'" if achadas ==
-                                  {G.R_LIVRE.interno} else
-                                  "não há decisão de sinônimo ou relacionado")
                         saida.append(
                             f"faceta {f['id']} {i}: {termo!r} em {ROTULO[c]!r} do {f['ct']}; "
-                            f"{motivo} — a posição é editorial e a linha fica a decidir pelo "
-                            f"ReT, sem reprovar")
+                            f"não há `ok` + `sinônimo` — a posição é editorial e a linha fica "
+                            f"a decidir pelo ReT, sem reprovar")
     return saida
 
 
-def relatos_estruturais(d):
-    """Contagem por faceta e idioma e formas normalizadas em linhas diferentes entre
-    idiomas do mesmo CT. É conferência lexical: não pareia formas diferentes do mesmo
-    conceito, e a saída declara esse limite."""
+def formas_entre_idiomas(d):
+    """[texto] de cada forma normalizada que aparece em linhas diferentes entre idiomas do
+    mesmo CT. Conferência lexical: não pareia formas diferentes do mesmo conceito."""
     from .termos.decisao import ROTULO                            # noqa: PLC0415
     saida = []
     for f in d["tabelas"]:
-        for i in d["idiomas"]:
-            contagem = ", ".join(f"{ROTULO[c]} {len(f['linhas'][i][c])}" for c in LINHAS)
-            vazias = [ROTULO[c] for c in LINHAS if not f["linhas"][i][c]]
-            extra = f"; células vazias: {', '.join(vazias)}" if vazias else ""
-            saida.append(f"{f['ct']} {i}: {contagem}{extra}")
         por_forma = {}
         for i in d["idiomas"]:
             for c in LINHAS:
@@ -349,8 +352,26 @@ def relatos_estruturais(d):
                                 for i, c, termo in ocorrencias)
             saida.append(f"{f['ct']}: a forma normalizada {forma!r} aparece em linhas "
                          f"diferentes entre idiomas — {detalhe}")
-    saida.append("A conferência entre idiomas é LEXICAL: compara a forma normalizada e não "
-                 "pareia formas diferentes que designem o mesmo conceito.")
+    return saida
+
+
+LIMITE_LEXICAL = ("A conferência entre idiomas é LEXICAL: compara a forma normalizada e não "
+                  "pareia formas diferentes que designem o mesmo conceito.")
+
+
+def relatos_estruturais(d):
+    """Contagem por faceta e idioma e formas normalizadas em linhas diferentes entre
+    idiomas do mesmo CT. É conferência lexical, e a saída declara esse limite."""
+    from .termos.decisao import ROTULO                            # noqa: PLC0415
+    saida = []
+    for f in d["tabelas"]:
+        for i in d["idiomas"]:
+            contagem = ", ".join(f"{ROTULO[c]} {len(f['linhas'][i][c])}" for c in LINHAS)
+            vazias = [ROTULO[c] for c in LINHAS if not f["linhas"][i][c]]
+            extra = f"; células vazias: {', '.join(vazias)}" if vazias else ""
+            saida.append(f"{f['ct']} {i}: {contagem}{extra}")
+    saida += formas_entre_idiomas(d)
+    saida.append(LIMITE_LEXICAL)
     return saida
 
 

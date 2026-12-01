@@ -19,8 +19,7 @@ from ..geracao import (analisa_termo, composicao_generica, esperada, gera, strin
                        subsume, tem_marca_de_base)
 from ..leitura import LINHAS, instrumentos_do_termo
 from ..saida import Saida
-from ..termos.registro import escreve_decisoes
-from . import conferir_texto, resultado
+from . import conferir_texto, registro_coerente, resultado
 from .textos import coluna, edita_celula, sub_na_linha
 
 R, OK = Saida.REPROVADO, Saida.OK
@@ -114,18 +113,8 @@ def casos(ctx, g):
         com_rel = edita_celula(
             t, q1[rel], coluna(t, q1["cabecalho"], ultimo_idioma),
             lambda c: f"{c}, {so_rel}" if c.strip() else so_rel)
-        valor_de = {v: k for k, v in G.DECISAO_RET.items()}
-        decisoes = escreve_decisoes(
-            [{"faceta": f["id"], "idioma": i, "termo": x,
-              "instrumento": instrumentos_do_termo(d, f["id"], i)[0]["sigla"],
-              "decisao_ReT": valor_de[c]}
-             for f in d["tabelas"] for i in d["idiomas"]
-             for c in (G.R_DESCRITORES.interno, G.R_RELACIONADOS.interno)
-             for x in f["linhas"][i][c] if instrumentos_do_termo(d, f["id"], i)]
-            + [{"faceta": f1, "idioma": ultimo_idioma, "termo": so_rel,
-                "instrumento": planejados[0]["sigla"],
-                "decisao_ReT": "sinônimo ou relacionado"}])
-        executa_rel = conferir_texto(ctx.com_decisoes(decisoes))
+        registro = registro_coerente(d, [(f1, ultimo_idioma, so_rel, rel)])
+        executa_rel = conferir_texto(ctx.com_validacao(registro))
         g.espera("termo de 'Termos sinônimos ou relacionados' ausente da STR", com_rel, t,
                  executa_rel, R, ("difere da STR gerada", "a menos", repr(so_rel)))
         na_str = edita_celula(com_rel, idx_str1, 2,

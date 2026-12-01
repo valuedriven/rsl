@@ -27,9 +27,8 @@ ESQUEMA = {
                 "divergencia_fidelidade"),
     "conferencia": ("dimensoes_criterio", "dimensao_recorte"),
     "busca": ("ano_recencia", "amostra_sensibilidade"),
-    "dados": ("pasta", "reservados", "registro", "sondagens", "validacao",
-              "consulta_terminologica", "flexoes", "execucoes", "zotero", "metadados",
-              "restauracao", "temporarios"),
+    "dados": ("pasta", "reservados", "registro", "sondagens", "validacao", "flexoes",
+              "execucoes", "zotero", "metadados", "restauracao", "temporarios"),
     "saidas": ("pasta", "registros", "contagens", "ordem_triagem", "fidelidade",
                "anatomia", "anatomia_consultas", "candidatos", "leitura_sensibilidade",
                "perda"),
@@ -68,11 +67,15 @@ RETIRADAS = {
                           "`[dados]`, mantendo o arquivo na pasta dos registros",
     "documentos.ficha": "renomeada para `[documentos] procedimento`; renomeá-la, mantendo "
                         "o valor",
-    "dados.evidencia": "a pasta de evidência foi retirada: a evidência dos termos é o campo "
-                       "`evidencia` da linha do resultado técnico (`[dados] "
-                       "consulta_terminologica`), e a da sondagem é o próprio resultado "
-                       "registrado (`[dados] sondagens`), sem arquivo de evidência versionado; a "
-                       "exportação usada numa sondagem fica em `[dados] temporarios`" + _RETIRAR,
+    "dados.evidencia": "a pasta de evidência foi retirada: a resposta bruta da consulta aos "
+                       "termos não é versionada (o registro de `[dados] validacao` guarda "
+                       "instrumento, termo encontrado e data), e a evidência da sondagem é o "
+                       "próprio resultado registrado (`[dados] sondagens`), sem arquivo de "
+                       "evidência versionado; a exportação usada numa sondagem fica em "
+                       "`[dados] temporarios`" + _RETIRAR,
+    "dados.consulta_terminologica": "o resultado técnico foi absorvido pelo registro de "
+                                    "`[dados] validacao`, uma tabela por termo do quadro, "
+                                    "e a resposta bruta não é versionada" + _RETIRAR,
     "saidas.sensibilidade": "o arquivo de sensibilidade carrega a classificação do "
                             "pesquisador (campo `elegivel`) e é versionado: a chave passou "
                             "a `[analise] sensibilidade`; movê-la para `[analise]`, "
@@ -82,13 +85,11 @@ RETIRADAS = {
                         "`aderencia medir` e o ensaio seco é `aderencia ensaiar`" + _RETIRAR,
     # Primeiro a chave, depois a seção: o caso mais provável é o config.toml antigo, com a
     # lista de colunas; a mensagem nomeia as duas chaves que substituem o formato antigo.
-    "planilha.campos_validacao": "a lista de colunas do formato antigo foi retirada: a "
-                                 "decisão do ReT fica em `[dados] validacao` (TOML) e o "
-                                 "resultado técnico em `[dados] consulta_terminologica` "
-                                 "(JSON)" + _RETIRAR,
-    "planilha": "a seção `[planilha]` foi retirada: a decisão do ReT fica em "
-                "`[dados] validacao` (TOML) e o resultado técnico em "
-                "`[dados] consulta_terminologica` (JSON)" + _RETIRAR,
+    "planilha.campos_validacao": "a lista de colunas do formato antigo foi retirada: o "
+                                 "registro da validação, com recomendação e parecer do "
+                                 "ReT, fica em `[dados] validacao` (TOML)" + _RETIRAR,
+    "planilha": "a seção `[planilha]` foi retirada: o registro da validação, com "
+                "recomendação e parecer do ReT, fica em `[dados] validacao` (TOML)" + _RETIRAR,
 }
 # Marcadores que cada padrão de caminho tem de conter. A fidelidade é por base e por
 # expressão: sem a base no nome, a conferência de uma base sobrescreveria a de outra.
