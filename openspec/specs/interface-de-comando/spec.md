@@ -19,13 +19,12 @@ projeto. Os subcomandos canônicos SHALL ser estes:
 - `configuracao mostrar`;
 - `termos validar` e `termos buscar`;
 - `strings gerar`;
-- `procedimentos gerar [<sigla>]` e `procedimentos iniciar <sigla>`;
-- `sondagens registrar <sigla> <SDn>`;
 - `catalogo gerar`;
-- `aderencia ensaiar` e `aderencia medir`;
+- `aderencia ensaiar`, `aderencia medir` e `aderencia diagnosticar <base>`;
 - `sementes sincronizar`;
-- `busca registrar`, `busca obter`, `busca deduplicar` e `busca derivar`;
-- `conferencia fidelidade` e `conferencia sensibilidade`.
+- `busca iniciar <sigla>`, `busca sondar <sigla> <SDn>`, `busca gerar [<sigla>]`,
+  `busca importar`, `busca obter`, `busca deduplicar` e `busca derivar`;
+- `conferencia fidelidade`, `conferencia sensibilidade` e `conferencia simular`.
 
 Os nomes antigos definidos na change `namespace-de-comandos-e-skills` MUST NOT ser aceitos,
 conforme o requisito “Nomes antigos recusados”. Os scripts
@@ -36,30 +35,31 @@ existir, porque `termos validar` e `termos buscar` os absorveram. Os subcomandos
 `sementes copiar`, `sementes metadados` e `sementes completar` MUST NOT existir, porque
 `sementes sincronizar` os absorveu: a cópia, os metadados e o complemento são etapas dele. O
 subcomando `aderencia planilhar` MUST NOT existir, porque a planilha de aderência foi
-retirada.
+retirada. Os grupos `procedimentos` e `sondagens` e o subcomando `busca registrar` MUST NOT
+existir, porque os passos da busca passaram ao grupo `busca` (“Nomes antigos
+recusados”).
 
 #### Scenario: Ajuda
 - **WHEN** se executa `python3 -m rsl` sem subcomando
-- **THEN** a ajuda lista apenas os subcomandos canônicos, inclusive `procedimentos`, `sondagens`,
-  `busca`, `projeto panorama` e `projeto avaliar`, e a saída tem o código USO
+- **THEN** a ajuda lista apenas os subcomandos canônicos, inclusive `busca`, `projeto panorama` e `projeto avaliar`, e a saída tem o código USO
 
 #### Scenario: Ajuda do subcomando de geração
 - **WHEN** se executa `python3 -m rsl strings gerar -h`
 - **THEN** a ajuda mostra a opção `--gravar` e diz que, sem ela, nada é gravado
 
 #### Scenario: Ajuda da geração dos procedimentos
-- **WHEN** se executa `python3 -m rsl procedimentos gerar -h`
+- **WHEN** se executa `python3 -m rsl busca gerar -h`
 - **THEN** a ajuda mostra a sigla opcional e a opção `--gravar`. Diz também que, sem a
   sigla, o comando age sobre todas as bases, que, sem `--gravar`, nada é gravado, e que o
   procedimento é saída e se edita pela fonte
 
 #### Scenario: Ajuda do início da fonte
-- **WHEN** se executa `python3 -m rsl procedimentos iniciar -h`
+- **WHEN** se executa `python3 -m rsl busca iniciar -h`
 - **THEN** a ajuda diz que o comando cria a fonte de uma base já registrada no protocolo, com
   os campos não deriváveis marcados `PENDENTE`, e que não sobrescreve fonte existente
 
 #### Scenario: Ajuda do registro da execução
-- **WHEN** se executa `python3 -m rsl busca registrar -h`
+- **WHEN** se executa `python3 -m rsl busca importar -h`
 - **THEN** a ajuda mostra `--retorno`, `--data-hora` e `--filtro`, e diz que a execução é
   importada para a coleção do Zotero
 
@@ -158,7 +158,7 @@ correspondência:
 | `--pendencias` | `projeto pendencias` |
 | `gen_semente.py` | `aderencia ensaiar` |
 | `--validar` | `termos validar` |
-| `--registrar` | `busca registrar` |
+| `--registrar` | `busca importar` |
 | `--derivar` | `busca derivar` |
 | `--aderencia` | `aderencia medir` |
 | `--fidelidade` | `conferencia fidelidade` |
@@ -194,7 +194,7 @@ Todo subcomando SHALL terminar com um destes códigos, e com nenhum outro:
 | Código | Nome | Quando |
 | --- | --- | --- |
 | 0 | OK | a operação terminou e nada reprovou |
-| 1 | REPROVADO | uma conferência ou uma condição de aceite reprovou o conteúdo: problema de coerência, `busca registrar` recusado, fidelidade acima do limiar, autoteste com caso que falhou |
+| 1 | REPROVADO | uma conferência ou uma condição de aceite reprovou o conteúdo: problema de coerência, `busca importar` recusado, fidelidade acima do limiar, autoteste com caso que falhou |
 | 2 | USO | argumento ou subcomando inválido |
 | 3 | CONFIGURACAO | `config.toml` ausente, inválido ou incompleto, ou chave `protocolo` que aponta arquivo inexistente |
 | 4 | PROTOCOLO_ILEGIVEL | protocolo ou procedimento de busca fora da gramática que o leitor exige |
@@ -314,8 +314,12 @@ validacao`. A seção `[planilha]` MUST reprovar com mensagem que nomeia `[dados
 - **THEN** `termos validar --gravar` grava no caminho novo, e o caminho antigo não é lido
 
 ### Requirement: Nomes antigos recusados
-Os nomes antigos de comando renomeados pela change `namespace-de-comandos-e-skills` MUST NOT
-ser aceitos: cada um MUST terminar com o código USO, sem executar operação. A chave antiga
+Os nomes antigos de comando renomeados pela change `namespace-de-comandos-e-skills` e os
+nomes `procedimentos iniciar`, `procedimentos gerar`, `sondagens registrar` e
+`busca registrar`, retirados quando os passos da busca passaram ao grupo `busca`, MUST NOT
+ser aceitos: cada um MUST terminar com o código USO, sem executar operação e sem gravar. A
+recusa MUST NOT encaminhar ao comando novo nem aceitar alias: nenhuma tabela de
+correspondência entre o nome antigo e o novo é mantida. A chave antiga
 `[documentos] ficha` do `config.toml` MUST reprovar com o código CONFIGURACAO, e a mensagem
 MUST nomear `[documentos] procedimento`. A chave retirada `[saidas] aderencia` MUST reprovar
 com o código CONFIGURACAO, e a mensagem MUST dizer que a planilha de aderência foi retirada.
@@ -341,6 +345,19 @@ com o código CONFIGURACAO, e a mensagem MUST dizer que a planilha de aderência
 - **WHEN** o `config.toml` traz `[saidas] aderencia`
 - **THEN** qualquer subcomando que lê a configuração sai com CONFIGURACAO, e a mensagem diz
   que a planilha de aderência foi retirada
+
+#### Scenario: Geração pelo nome antigo
+- **WHEN** se executa `python3 -m rsl procedimentos gerar wos --gravar`
+- **THEN** a saída tem o código USO, e `buscas/wos/procedimento.md` não muda
+
+#### Scenario: Registro de execução pelo nome antigo
+- **WHEN** se executa `python3 -m rsl busca registrar wos EB4 exportacao.ris --retorno 98`
+- **THEN** a saída tem o código USO, nada é importado no Zotero e o registro das execuções
+  não muda
+
+#### Scenario: Recusa desligada
+- **WHEN** o autoteste reintroduz o grupo `sondagens` no parser
+- **THEN** o caso de nome antigo recusado falha
 
 ### Requirement: Pasta de análise na configuração
 `[analise] pasta` SHALL apontar a pasta versionada do juízo do pesquisador sobre os

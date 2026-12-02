@@ -1,9 +1,13 @@
 ---
-name: executar-expressoes-de-busca
-description: "Executa as expressões de busca nas bases (M3/E2) — Web of Science, Scopus, ERIC e BRAPCI — e registra os retornos, sob as regras de segurança do acesso institucional federado. Use quando o pesquisador for executar busca numa base, reportar contagens de execução, anexar exportação, ou tratar de acesso CAFe e registro de execução."
+name: executar-busca
+description: "Executa as expressões de busca nas bases (M3/E2, passos 6 e 7 do fluxo de busca) — Web of Science, Scopus, ERIC e BRAPCI — sob as regras de segurança do acesso institucional federado, confere a exportação, importa cada execução (`busca importar`) e planeja a deduplicação (`busca deduplicar`). Use quando o pesquisador for executar busca numa base, reportar contagens de execução, anexar ou importar exportação, recompor o cache de uma execução, deduplicar as coleções de execução, ou tratar de acesso CAFe e registro de execução."
 ---
 
-# Executar e registrar busca nas bases
+# Executar a busca e importar os resultados
+
+Esta skill cobre os passos 6 e 7 do fluxo de busca: a execução pelo pesquisador e a
+importação dos resultados. Os indicadores que se calculam depois (passo 8) são de
+`avaliar-busca`.
 
 ## REGRAS DE SEGURANÇA — antes de tudo
 
@@ -42,7 +46,7 @@ registros exportados; EB2 e EB3 vão à base apenas no teste de fidelidade da de
 
 **Sondagem de sintaxe obrigatória.** Nunca supor que a base aceita o que a documentação
 diz: as sondagens do roteiro da base se executam e se registram antes da primeira execução —
-`executar-sondagens-de-sintaxe`.
+`sondar-base`.
 
 ## Ao receber as contagens
 
@@ -58,7 +62,7 @@ diz: as sondagens do roteiro da base se executam e se registram antes da primeir
    documentado. Já foi preciso retratar exactamente isso.
 
 A conferência das contagens entre si — contenção, fidelidade da derivação, cobertura
-de campo — é de `avaliar-resultados-da-busca`, e **não dispensa esta anotação**: ela é o
+de campo — é de `avaliar-busca`, e **não dispensa esta anotação**: ela é o
 insumo daquela.
 
 ## Exportação
@@ -77,24 +81,30 @@ O que vem depois não é desta skill:
 
 | Tarefa | Skill |
 | --- | --- |
-| deduplicar o que veio de várias bases | `controlar-duplicatas` |
-| medir recall contra o conjunto-semente | `testar-aderencia-das-expressoes` |
-| coerência entre expressões, fidelidade, cobertura de campo | `avaliar-resultados-da-busca` |
+| critérios de duplicata e controle das duplicatas entre bases | `controlar-duplicatas` |
+| medir recall contra o conjunto-semente | `avaliar-busca` |
+| coerência entre expressões, fidelidade, cobertura de campo | `avaliar-busca` |
 
-## Registrar
+## Importar e registrar
 
 Contagens, data, base, texto efetivamente submetido, filtros e exportação vão para
 `data/consulta_bases.json`, na base e na execução correspondentes. A edição da base não entra
 no registro de cada execução: quando o relato exigir reprodução exata, ela se anota nas
 contagens da busca. O comando
-`busca registrar` confere o retorno declarado contra o arquivo, importa os registros para a
+`busca importar` confere o retorno declarado contra o arquivo, importa os registros para a
 coleção da execução no Zotero e grava o cache da exportação original em `[dados] execucoes`.
 `--retorno` e ao menos um `--filtro CHAVE=VALOR` são obrigatórios; `--texto` registra o texto
 submetido quando difere do vigente na fonte da base. Se o cache se perder, `busca obter`
 recompõe a partir da coleção e dos itens movidos pela deduplicação.
 
+**Deduplicação das coleções de execução.** `busca deduplicar` planeja, sem mover nem gravar;
+com `--gravar`, move as duplicatas para a subcoleção `duplicatas` e grava as contagens. O
+`--gravar` altera o Zotero: só depois de o pesquisador conferir o plano e de consultadas as
+pendências do projeto (`projeto pendencias`), que podem impedi-lo. O critério de duplicata é
+de `controlar-duplicatas`.
+
 Troca de vínculo institucional vai para as **contagens da busca**, por poder alterar o que a
-base entrega. Os procedimentos de busca de `docs/` são operacionais: carregam a sintaxe
+base entrega. Os procedimentos de busca (`procedimento.md` da pasta de cada base) são operacionais: carregam a sintaxe
 verificada, as strings, as expressões, a forma de execução e as variantes vigentes — sem
 registro, estado, histórico nem justificativa de decisão.
 

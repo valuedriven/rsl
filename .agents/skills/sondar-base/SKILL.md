@@ -1,9 +1,13 @@
 ---
-name: executar-sondagens-de-sintaxe
-description: "Executa as sondagens de sintaxe pelo roteiro de cada base (M3/E2): apura como a base trata cada elemento de sintaxe (campo, operador, aspas, truncamento, lematização, proximidade, agrupamento, filtros, limites, exportação), desenha o roteiro, lê e registra cada sondagem e dá ao elemento a sua situação. Use ao apurar a sintaxe de uma base, ao escrever ou revisar o roteiro de sondagens, ao interpretar o retorno de uma sondagem executada e ao decidir que situação o elemento passa a ter."
+name: sondar-base
+description: "Sonda a sintaxe de cada base pelo roteiro (M3/E2, passos 2 e 3 do fluxo de busca): apura como a base trata cada elemento de sintaxe (campo, operador, aspas, truncamento, lematização, proximidade, agrupamento, filtros, limites, exportação), desenha o roteiro, entrega o roteiro de uma sondagem (`busca sondar` sem `--retorno`), lê o resultado e o registra (`busca sondar` com `--retorno`), e dá ao elemento a sua situação. Use ao apurar a sintaxe de uma base, ao escrever ou revisar o roteiro de sondagens, ao interpretar o retorno de uma sondagem executada, ao registrá-la e ao decidir que situação o elemento passa a ter."
 ---
 
-# Executar as sondagens de sintaxe
+# Sondar a sintaxe de cada base
+
+Esta skill cobre os passos 2 e 3 do fluxo de busca: a sondagem manual e o informe do
+resultado. O ajuste dos parâmetros que se segue (passo 4) e a geração (passo 5) são de
+`adaptar-base`.
 
 Uma sondagem responde a **uma** pergunta sobre o comportamento de uma base: "o prefixo de
 campo restringe?", "as aspas exigem a sequência?", "o curinga trunca?". Ela existe porque a
@@ -35,7 +39,7 @@ com a fonte da ausência:
   (correspondência exata mesmo sem aspas), e se o curinga é aceito dentro de locução entre
   aspas;
 - **lematização**: plural regular, irregular, idiomas em que é documentada — e, até ser
-  **medida** por sondagem registrada (`declarar-flexao-por-base`), o elemento fica não
+  **medida** por sondagem registrada (`adaptar-base`, seção "Flexão de número por base"), o elemento fica não
   verificado e a fonte declara o plural explícito;
 - **diacríticos**: não presumir que `ontolog*` recupere `ontología`, nem que `prática` e
   `pratica` sejam equivalentes; testar com semente conhecida em cada língua;
@@ -89,7 +93,9 @@ vez de copiar o texto, e o gerador escreve o texto igual ao da seção 4: copiad
 divergiria na alteração seguinte do quadro terminológico. Consulta descrita em prosa ("o
 bloco de EB4") não é consulta: quem a executa teria de montá-la à mão, e a fonte reprova.
 
-O roteiro se executa antes da primeira execução numa base, na ordem das dependências. Afirmação
+O roteiro de uma sondagem sai impresso, pronto para a sessão do pesquisador, por
+`python3 -m rsl busca sondar <sigla> SDn`, sem `--retorno`: nada se grava. O roteiro se
+executa antes da primeira execução numa base, na ordem das dependências. Afirmação
 feita de memória — que a ERIC não trunca (`ontolog*` devolve 0), que a BRAPCI tem teto de 1.000
 registros no retorno — só vale depois de sondagem registrada no roteiro da própria base, e não
 se transfere entre bases.
@@ -166,8 +172,8 @@ padrão: na consulta por referência, o literal resolvido no momento do registro
 referência, porque a expressão pode mudar depois. O retorno se anota como veio, sem
 arredondar.
 
-A sondagem se registra pelo comando do projeto (sinopse em `docs/procedimentos.md`), com a
-data e a hora, o retorno de cada consulta, a mensagem da interface, a leitura observada e,
+A sondagem se registra pelo mesmo comando, `busca sondar <sigla> SDn`, agora com `--retorno`
+(sinopse em `docs/procedimentos.md`), com a data e a hora, o retorno de cada consulta, a mensagem da interface, a leitura observada e,
 quando houver, a exportação.
 
 A sondagem se executa na sessão do pesquisador, com o acesso dele, uma consulta por vez,
@@ -181,7 +187,7 @@ roteiro fica intacto, e o bloco não se edita à mão (o selo divergente reprova
 resultado, o elemento **já está** na situação da leitura observada, com a citação do
 resultado: a situação, a citação e o estado das capacidades que o elemento sustenta são
 calculados na leitura da fonte, e o comando os exibe. Não há mudança a levar à fonte; basta
-regenerar o procedimento. Elemento que continua não verificado mantém a sondagem no roteiro,
+regenerar o procedimento (`busca gerar <sigla> --gravar`, em `adaptar-base`). Elemento que continua não verificado mantém a sondagem no roteiro,
 ou passa a declarar `situacao = "nao_verificado"` com o motivo de não a ter.
 
 Sondagem refeita substitui o resultado anterior, e a citação calculada acompanha o resultado
@@ -189,8 +195,9 @@ vigente; a citação escrita na prosa tem de ser atualizada à mão, e a confer�
 reprova a que não resolve. O procedimento gerado traz, na §7, o roteiro completo só das
 sondagens sem resultado registrado, primeiro as que sustentam capacidade usada pela
 estratégia; a registrada vai à tabela "Sondagens registradas", com a leitura, a conclusão e a
-citação. Para refazê-la, `python3 -m rsl procedimentos gerar <sigla> --sondagem SDn` imprime o
-roteiro completo, com o resultado vigente, sem gravar.
+citação. Para refazê-la, `python3 -m rsl busca sondar <sigla> SDn`, sem `--retorno`, imprime
+o roteiro completo, com o resultado vigente, sem gravar. Opção de registro passada sem
+`--retorno` sai com USO: o registro incompleto não vira impressão silenciosa.
 
 Elemento sem sondagem precisa de motivo escrito: verificação documental, recurso que
 nenhuma consulta usa, recurso que não se localiza na interface. Não localizar não é não

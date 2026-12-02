@@ -82,7 +82,7 @@ contra o artefato citado — arquivo, linha, execução, contagem.
 | objeto | questão principal | conferência manual: as mesmas operações nomeadas |
 | regra de inclusão | elegibilidade e 1ª filtragem | fonte única documental: a regra no protocolo e no critério da 1ª filtragem; o plano remete. Conferência manual |
 | quadro terminológico | strings | construção: a seção das STRs de `termos validar` relata a diferença e `termos validar --gravar` regrava as STRs do quadro; `strings gerar` detalha, e `documentos conferir` reprova STR divergente da gerada e termo em duas facetas |
-| facetas | expressões de busca | construção: `procedimentos gerar` compõe os blocos das STRs, e `documentos conferir` reprova composição que cite string inexistente ou omita âncora |
+| facetas | expressões de busca | construção: `busca gerar` compõe os blocos das STRs, e `documentos conferir` reprova composição que cite string inexistente ou omita âncora |
 | seção do plano (`docs/01`) | remissão de outro instrumento | citação por chave; conferência manual ao alterar a seção |
 | contra-escopo | critérios de exclusão | conferência manual: cada revisão autônoma com o seu critério |
 
@@ -213,7 +213,7 @@ Não copiar para o relatório as classes nem as regras de `validar-protocolo`: r
    primeiro. Padrão encontrado num procedimento de busca se procura nas demais, nos documentos e no código.
 3. **A revisão não escreve, não acessa fonte externa e não decide.** Indexação, dado
    bibliográfico e sintaxe de base ficam como inferência até a conferência pela skill própria
-   (`conferir-referencia`, `executar-sondagens-de-sintaxe`). Achado que exige decisão vira
+   (`conferir-referencia`, `sondar-base`). Achado que exige decisão vira
    alternativa apresentada ao pesquisador; promovê-lo a pendência ou a change depende de
    pedido dele.
 

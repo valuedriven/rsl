@@ -1,0 +1,221 @@
+---
+name: avaliar-busca
+description: "Avalia os resultados da busca (M3/E2, passo 8 do fluxo de busca): mede o recall contra o conjunto-semente (teste de aderência) e diagnostica cada semente não recuperada pela anatomia da perda, e confere a coerência entre as expressões, a fidelidade da derivação local e a cobertura de campo nas exportações. Use ao aferir aderência, após importar uma execução ou receber exportação, ao investigar por que um estudo esperado não foi recuperado, ao diagnosticar contagem estranha, ao verificar se a derivação local reproduz a execução direta e ao decidir se a busca está aprovada para prosseguir."
+---
+
+# Avaliar os resultados da busca
+
+Esta skill cobre o passo 8 do fluxo de busca: os indicadores calculados sobre as execuções
+importadas (`executar-busca`). São dois blocos, cada um com número, limiar e consequência
+declarada: o **teste de aderência**, portão do Módulo 3, e as **conferências da busca**
+(coerência, fidelidade e cobertura de campo). Os comandos de medição (`aderencia`,
+`conferencia`) são instrumentos destes indicadores.
+
+> **Conferir é necessário e não é suficiente.** A conferência de coerência reprovou
+> uma base ruidosamente e **aprovou outra em silêncio sob o mesmo defeito**, porque
+> conferência só encontra o que já aconteceu. A garantia vem da construção.
+
+## Parte A — Teste de aderência ao conjunto-semente
+
+Mede uma coisa só: **a busca recupera os estudos que tinha obrigação de recuperar?**
+É o portão do Módulo 3 — reprovado, não se prossegue.
+
+### 1. Executar
+
+```
+python3 -m rsl aderencia medir
+```
+
+Lê o conjunto-semente e, de `data/consulta_bases.json`, só as execuções da expressão
+executada (a sonda e as execuções diretas de conferência ficam de fora), casa por título
+normalizado e pelo DOI, relatando por qual dos dois casou, e, na falta de ambos, procura
+candidato por prefixo de título; imprime um **relato único** sobre o
+conjunto-semente, todo de validação: a proporção recuperada, o intervalo de Wilson a 95%
+sobre o mesmo numerador e denominador, e a comparação com o limiar, que decide a passagem.
+**Prefixo é indício, nunca acerto**: o candidato por
+prefixo sem o DOI da semente é impresso como `[? ]` e **não entra no numerador** — exige
+conferência humana; o prefixo confirmado pelo DOI conta, pelo DOI. A razão impressa é sobre as
+sementes informadas; a indexação declarada de cada semente é o campo `bases` do arquivo de
+sementes.
+
+O conjunto-semente é lido do arquivo de sementes (`[documentos] sementes` do
+`config.toml`), e os dados de cada semente (título, resumo, palavras-chave), da cópia da
+coleção do Zotero (`[dados] zotero`), ligada pelo DOI; a regra de ajuste e o limiar, do
+protocolo. No arquivo, o campo `bases` declara **indexação**, não recuperação: a
+recuperação é o resultado deste teste, calculado das exportações, e não se transcreve. O
+alinhamento das facetas, juízo do pesquisador, é o contraponto da anatomia da perda: semente
+alinhada a uma faceta sem termo dela no título, nas palavras-chave ou no resumo aponta lacuna
+de vocabulário. Semente retirada
+muda o denominador; recall de antes e de depois só se comparam com o registro da retirada
+em `data/historico.md` (ver `definir-conjunto-semente`, §4). As exportações das bases são a única entrada externa: a importação leva cada uma à coleção
+da execução no Zotero, o cache fica em `[dados] execucoes` e a execução se registra com
+`busca importar` antes do teste; sinopse em `docs/procedimentos.md`, M3/E2, e caminhos no
+`README.md`, seção Mapa.
+
+Antes de executar a busca, o **ensaio seco** antecipa o que cada semente entrega às facetas:
+
+```
+python3 -m rsl aderencia ensaiar
+```
+
+Imprime, por semente e faceta, os termos encontrados e o campo onde apareceram (T título,
+P palavras-chave, R resumo), quantas sementes satisfazem a composição da executada só pelo
+título e pelos três campos, o campo ausente na cópia e a faceta alinhada sem termo. Não
+grava nada. É ensaio, não medição: as palavras-chave vêm da OpenAlex, e não da base, e a
+base pode indexar outros campos. Campo ausente não é termo ausente. Quem mede é
+`aderencia medir`; quem explica cada perda é a anatomia (§3).
+
+### 2. Limiar e consequência
+
+| | |
+| --- | --- |
+| **Limiar** | 80% sobre a UNIÃO das bases, aplicado ao conjunto-semente inteiro |
+| **Decide** | a aderência do conjunto: um numerador, um denominador |
+| **Incerteza** | o intervalo de Wilson a 95%, junto da proporção |
+| **Abaixo** | revisão obrigatória do controlo terminológico antes de prosseguir, com emenda ao protocolo |
+
+Sobre a **união**, não por base: nenhuma base isolada tem obrigação de trazer tudo, e
+exigir 80% de cada uma reprovaria buscas corretas.
+
+Limiar sem consequência é ornamento. A consequência está declarada e cumpre-se.
+
+### 3. Anatomia da perda
+
+Para cada semente não recuperada, **quatro consultas restritas ao DOI do estudo**
+isolam a causa. Só a execução separa as quatro — atribuir a perda a uma causa sem
+correr todas é adivinhação, e já se adivinhou errado neste projeto.
+
+| # | Consulta | Responde |
+| --- | --- | --- |
+| 1 | o DOI sozinho, sem filtro | a base **indexa** o estudo? |
+| 2 | o DOI com os filtros de ano, idioma e tipo de documento | foi o **filtro**? |
+| 3 | o DOI com as duas facetas-âncora | foi o **vocabulário**? |
+| 4 | o DOI com o operador de proximidade aplicado | foi a **proximidade**? |
+
+A ordem importa: cada consulta acrescenta uma restrição à anterior, e a primeira que
+devolver zero nomeia a causa.
+
+`aderencia diagnosticar <base>` monta as consultas; com os retornos informados, grava
+`[saidas] anatomia` e `[saidas] anatomia_consultas`, saídas regeneráveis em `tmp/` (dentro
+de `[dados] temporarios`), fora do controle de versão. Nenhuma saída de análise se grava na
+pasta dos registros (`data/`).
+
+**O limiar informa quando revisar, não o que revisar.** O diagnóstico de cada semente perdida
+se faz mesmo que o limiar global seja atingido: qual faceta falhou, qual termo a teria
+recuperado, se é caso isolado ou classe de termos.
+
+### 4. O que a medição deste projeto ensinou
+
+- **Retenção de proximidade medida em par mínimo é LIMITE INFERIOR**, não estimativa.
+  Sonda deu 11,0%; nas facetas completas foram 15,4% e 18,1%. Prever a partir da sonda
+  errou por larga margem, e foi preciso retratar.
+- **Ausência de vocabulário não é ausência do conceito.** Fração medida por presença
+  de termo é teto do que se pode descartar por essa via, não estimativa de
+  irrelevância.
+- **A exportação pode cegar a medida.** Registro sem palavras-chave ou sem resumo não
+  pode ser aferido por vocabulário. Conferir a cobertura de campo antes de concluir —
+  ver a Parte B, §3 (cobertura de campo).
+
+### 5. Reprovação
+
+Reprovação não se contorna baixando o limiar. Ou o vocabulário melhora, ou a
+reprovação é declarada como limitação com emenda registrada.
+
+### 6. Registrar
+
+Contagens, data, base, arquivo de exportação, sementes recuperadas e não
+recuperadas, e para cada perda o resultado das quatro consultas. Número que entre em
+documento é **calculado a partir dos dados**, nunca transcrito — `AGENTS.md` §7.
+
+## Parte B — Conferências da busca
+
+Três conferências pós-execução, um princípio: **cada uma produz número, limiar e
+consequência declarada.** Sem a consequência, a conferência é decorativa. A advertência do
+início vale para as três: este projeto a aprendeu da pior maneira.
+
+### 1. Coerência entre as expressões
+
+A arquitetura de contenção é consequência da composição das facetas:
+
+```
+EB1 ⊆ EB2 ⊆ EB4     EB1 ⊆ EB3 ⊆ EB4     EB4 = EB2 ∪ EB3     EB4 ⊂ EB5
+|EB1| ≤ min(|EB2|, |EB3|) ≤ |EB4| ≤ |EB5|
+```
+
+**Limiar:** as desigualdades verificam-se. **Consequência:** reexecução na base e
+registro do defeito.
+
+Quatro regras de diagnóstico:
+
+- **Incoerência não se explica por hipótese.** Perguntar ao pesquisador o que foi
+  efectivamente submetido, com o texto da consulta. Hipóteses operacionais inventadas
+  custaram uma rodada inteira; quatro respostas dele eliminaram todas.
+- **O defeito costuma estar no procedimento de busca, não no motor.** `EB2 > EB4` veio de operador de
+  proximidade e filtro de tipo de documento aplicados a EB4 e não a EB2 — assimetria
+  gerada por quem escreveu o procedimento de busca.
+- **Nunca afirmar o que uma execução não pode ter feito.** Um argumento de teoria dos
+  conjuntos vale sob a premissa, **não medida**, de que o motor aplica o operador como
+  documentado. Foi preciso retratar exactamente isso.
+- **Aprovação silenciosa não é aprovação.** Contagens coerentes atestam que não há
+  essa incoerência, e nada mais.
+
+### 2. Fidelidade da derivação
+
+EB1 tem a pertinência **calculada localmente** sobre os registros exportados; EB2 e EB3
+se executam apenas no teste de fidelidade, e EB5 é a sonda de sensibilidade.
+O teste afere se o cálculo reproduz a base.
+
+Procedimento: executar EB2 e EB3 **directamente** na base (estado 2 de execução, o
+experimental), e comparar, **base a base**, com o conjunto derivado localmente das
+exportações da executada da mesma base. A comparação é de conjuntos (registros), não só
+de contagens. A sonda de EB5 se mede à parte, por `conferencia sensibilidade`, e não se
+confunde com fidelidade.
+
+A amostra da sonda se classifica no próprio arquivo de sensibilidade,
+`analise/sensibilidade_<base>.toml` (`[analise] sensibilidade`), versionado porque guarda o
+juízo do pesquisador: preencha `elegivel` (vazio, `sim` ou `não`) e, se quiser, `nota` em
+cada `[[amostra]]`; `conferencia simular` a lê dele. A ordem das entradas é só **ordem de
+leitura** (semelhança com as sementes), não uma proposta de classificação, e não muda quais
+registros estão na amostra. A visão de leitura, com título, ano, DOI, palavras-chave, resumo e
+semelhança, fica em `tmp/leitura_sensibilidade_<base>.md`, e a perda completa em
+`tmp/perda_<base>.csv`; nenhum dos dois se versiona. Regravar o arquivo preserva a
+classificação das chaves que continuam na perda, guarda em `[[fora_da_amostra]]` a de chave
+que deixou a amostra sem deixar a perda e relata, com o valor, a de chave que saiu dela. As
+demais saídas das conferências (fidelidade, candidatos, registros, contagens, ordem de
+triagem, anatomia) são regeneráveis: ficam em `[saidas] pasta`, dentro de
+`[dados] temporarios` (`tmp/`), e não se versionam nem se editam.
+
+**Limiar: a divergência simétrica máxima `divergencia_fidelidade`** — o valor que o
+protocolo declara, ou, na falta dele, o padrão do `config.toml`; o valor em uso e a sua
+origem se leem em `configuracao mostrar`, e nunca se fixam aqui. A derivação é
+determinística: toda divergência, mesmo abaixo do limiar, denuncia diferença entre o que
+a base entende e o que o derivador aplica, e se examina registro a registro na saída
+`[saidas] fidelidade` antes de aceitar as contagens derivadas.
+
+**Consequência:** acima do limiar, a derivação local é abandonada e as expressões passam
+a ser executadas uma a uma, com o custo de execução que isso traz.
+
+O retorno da execução experimental **não compõe o corpus** e descarta-se após a
+comparação.
+
+### 3. Cobertura de campo nas exportações
+
+A aferição por vocabulário só alcança o que a exportação traz. Registro sem
+palavras-chave ou sem resumo é **cego** para o teste de aderência e para a derivação
+local.
+
+Medir, por base: quantos registros da exportação não têm `KW`/`DE`/`ID`, quantos não
+têm `AB`, e a fração que isso representa.
+
+**Limiar:** a fração é declarada, qualquer que seja. **Consequência:** entra no relato
+como limitação daquela base, e nunca se silencia.
+
+Medido aqui: 4 dos 64 registros da BRAPCI sem palavras-chave — 6% de ponto cego numa
+das quatro bases. E 8 registros de 2027 numa exportação da Scopus, que revelaram
+filtro de ano sem limite superior. **O filtro confere-se no retorno, não na consulta.**
+
+### 4. Ao concluir
+
+As três, como a aderência, produzem número que entra em documento — e número em documento é **calculado
+na geração**, nunca transcrito da conversa. Reprovação em qualquer delas é emenda ao
+protocolo: `registrar-decisao`.

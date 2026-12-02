@@ -180,61 +180,6 @@ def _parser():
                    help="substitui só as células de string da tabela do protocolo, de "
                         "forma atômica; recusado se o quadro tiver termo em duas facetas")
 
-    grupo("procedimentos", "procedimento de busca de cada base, gerado da fonte da base, "
-          "do protocolo e do arquivo de sementes")
-    p = novo("procedimentos", "gerar", "gera o procedimento de busca da base SIGLA (sem "
-             "sigla, de todas as bases da tabela do protocolo) e exibe a diferença para o "
-             "gravado, por seção, com as formas de número e a sua origem; sem --gravar, nada "
-             "é gravado. O procedimento (`procedimento.md` da pasta da base, "
-             "`[documentos] buscas`) é saída: editam-se adaptador.toml, sondagens.toml e "
-             "estrategia.toml, nunca o procedimento",
-             "procedimentos", "cmd_gerar")
-    p.add_argument("sigla", metavar="SIGLA", nargs="?", default=None,
-                   help="sigla da base; sem ela, todas as bases")
-    p.add_argument("--gravar", action="store_true",
-                   help="substitui o procedimento inteiro, de forma atômica, depois de reler "
-                        "as fontes; recusado com leitura reprovada, flexão indecidível ou "
-                        "fonte alterada durante a execução")
-    p.add_argument("--sondagem", metavar="SDn", default=None,
-                   help="imprime o roteiro completo da sondagem SDn da base SIGLA, com o "
-                        "resultado registrado vigente, para refazê-la; nada é gravado. Exige "
-                        "SIGLA e não se combina com --gravar")
-    p = novo("procedimentos", "iniciar", "cria a pasta de uma base já registrada no "
-             "protocolo, com adaptador.toml, sondagens.toml e estrategia.toml, o derivável "
-             "preenchido e os campos não deriváveis marcados PENDENTE; não cria o "
-             "procedimento.md e não sobrescreve pasta existente",
-             "procedimentos", "cmd_iniciar")
-    p.add_argument("sigla", metavar="SIGLA")
-
-    grupo("sondagens", "resultado das sondagens de sintaxe do roteiro de cada base")
-    p = novo("sondagens", "registrar", "grava o resultado da sondagem SDn da base SIGLA, "
-             "com selo, no bloco de resultados do sondagens.toml da pasta da base (só o "
-             "bloco; o roteiro fica intacto) e exibe a citação e a situação e o estado "
-             "calculados dos elementos e capacidades da sondagem",
-             "sondagens", "cmd_registrar")
-    p.add_argument("sigla", metavar="SIGLA")
-    p.add_argument("sondagem", metavar="SDn")
-    p.add_argument("--retorno", action="append", type=int, default=[],
-                   help="retorno exibido, uma vez por consulta declarada, na ordem")
-    p.add_argument("--leitura", type=int, help="número da leitura observada (1, 2, …)")
-    p.add_argument("--data-hora", help="data e hora da sondagem, ISO 8601; obrigatório, sem "
-                                       "padrão: o registro costuma ser posterior à sondagem")
-    # Opção retirada: aceita pelo parser só para ser recusada com USO e a mensagem que
-    # remete ao resultado como evidência; não aparece na ajuda.
-    p.add_argument("--evidencia", action="append", default=[], help=argparse.SUPPRESS)
-    p.add_argument("--mensagem", nargs=2, action="append", default=[],
-                   metavar=("K", "TEXTO"),
-                   help="mensagem exibida pela interface na consulta K (ex.: \"No results "
-                        "matched your query.\"); repetível")
-    p.add_argument("--exportacao", metavar="ARQUIVO",
-                   help="exportação usada na sondagem, dentro de [dados] temporarios; o "
-                        "comando grava o nome, o SHA-256 e as contagens calculadas dela")
-    p.add_argument("--submetido", nargs=2, action="append", default=[],
-                   metavar=("K", "TEXTO"),
-                   help="texto efetivamente submetido na consulta K, quando difere do "
-                        "declarado")
-    p.add_argument("--observacao", default="", help="observação livre")
-
     grupo("catalogo", "catálogo de apoio: skills e comandos por passo do guia de "
           "procedimentos")
     p = novo("catalogo", "gerar", "deriva do guia de procedimentos o catálogo de skills e "
@@ -289,10 +234,58 @@ def _parser():
     p.add_argument("--data-hora", help="data e hora da submissão, ISO 8601; obrigatória com "
                                        "resultado, sem padrão")
 
-    grupo("busca", "registro das execuções e derivação das expressões")
-    p = novo("busca", "registrar", "registra uma execução, importa a exportação para a "
-             "coleção da execução no Zotero e grava o cache; confere o retorno declarado "
-             "contra o arquivo", "busca.execucao", "cmd_registrar")
+    grupo("busca", "passos da busca: pasta da base, sondagens de sintaxe, procedimento de "
+          "busca, importação das execuções, deduplicação e derivação das expressões")
+    p = novo("busca", "iniciar", "cria a pasta de uma base já registrada no protocolo, com "
+             "adaptador.toml, sondagens.toml e estrategia.toml, o derivável preenchido e os "
+             "campos não deriváveis marcados PENDENTE; não cria o procedimento.md e não "
+             "sobrescreve pasta existente", "procedimentos", "cmd_iniciar")
+    p.add_argument("sigla", metavar="SIGLA")
+    p = novo("busca", "sondar", "sem --retorno, imprime o roteiro completo da sondagem SDn "
+             "da base SIGLA, com o resultado registrado vigente, e nada grava; com --retorno, "
+             "grava o resultado, com selo, no bloco de resultados do sondagens.toml da pasta "
+             "da base (só o bloco; o roteiro fica intacto) e exibe a citação e a situação e o "
+             "estado calculados dos elementos e capacidades da sondagem. Opção de registro "
+             "sem --retorno sai com USO", "sondagens", "cmd_sondar")
+    p.add_argument("sigla", metavar="SIGLA")
+    p.add_argument("sondagem", metavar="SDn")
+    p.add_argument("--retorno", action="append", type=int, default=[],
+                   help="retorno exibido, uma vez por consulta declarada, na ordem; com ele, "
+                        "o comando registra")
+    p.add_argument("--leitura", type=int, help="número da leitura observada (1, 2, …)")
+    p.add_argument("--data-hora", help="data e hora da sondagem, ISO 8601; obrigatório no "
+                                       "registro, sem padrão: o registro costuma ser "
+                                       "posterior à sondagem")
+    # Opção retirada: aceita pelo parser só para ser recusada com USO e a mensagem que
+    # remete ao resultado como evidência; não aparece na ajuda.
+    p.add_argument("--evidencia", action="append", default=[], help=argparse.SUPPRESS)
+    p.add_argument("--mensagem", nargs=2, action="append", default=[],
+                   metavar=("K", "TEXTO"),
+                   help="mensagem exibida pela interface na consulta K (ex.: \"No results "
+                        "matched your query.\"); repetível")
+    p.add_argument("--exportacao", metavar="ARQUIVO",
+                   help="exportação usada na sondagem, dentro de [dados] temporarios; o "
+                        "comando grava o nome, o SHA-256 e as contagens calculadas dela")
+    p.add_argument("--submetido", nargs=2, action="append", default=[],
+                   metavar=("K", "TEXTO"),
+                   help="texto efetivamente submetido na consulta K, quando difere do "
+                        "declarado")
+    p.add_argument("--observacao", default=None, help="observação livre")
+    p = novo("busca", "gerar", "gera o procedimento de busca da base SIGLA (sem sigla, de "
+             "todas as bases da tabela do protocolo) e exibe a diferença para o gravado, por "
+             "seção, com as formas de número e a sua origem; sem --gravar, nada é gravado. O "
+             "procedimento (`procedimento.md` da pasta da base, `[documentos] buscas`) é "
+             "saída: editam-se adaptador.toml, sondagens.toml e estrategia.toml, nunca o "
+             "procedimento", "procedimentos", "cmd_gerar")
+    p.add_argument("sigla", metavar="SIGLA", nargs="?", default=None,
+                   help="sigla da base; sem ela, todas as bases")
+    p.add_argument("--gravar", action="store_true",
+                   help="substitui o procedimento inteiro, de forma atômica, depois de reler "
+                        "as fontes; recusado com leitura reprovada, flexão indecidível ou "
+                        "fonte alterada durante a execução")
+    p = novo("busca", "importar", "importa a exportação de uma execução para a coleção da "
+             "execução no Zotero, grava o cache e registra a execução; confere o retorno "
+             "declarado contra o arquivo", "busca.execucao", "cmd_importar")
     p.add_argument("base", metavar="BASE")
     p.add_argument("expressao", metavar="EXPRESSAO")
     p.add_argument("arquivo", metavar="ARQUIVO")

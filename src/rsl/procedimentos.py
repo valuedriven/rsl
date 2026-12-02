@@ -2,7 +2,7 @@
 sementes, da fonte da base (`fonte.py`) e da flexão dos termos (`flexao.py`).
 
 O procedimento (`procedimento.md` da pasta da base, `[documentos] buscas`) é saída:
-`procedimentos gerar` mostra a diferença e, com `--gravar`, substitui o arquivo de forma
+`busca gerar` mostra a diferença e, com `--gravar`, substitui o arquivo de forma
 atômica; `documentos conferir`
 reprova o arquivo que difere do que se geraria. O esqueleto e o texto fixo são forma e vêm
 da gramática; o que difere de base para base vem da fonte.
@@ -58,9 +58,9 @@ def mensagem_sem_lastro(faltas, sigla):
     partes = []
     for nome, estado, uso, elemento, sondagem in faltas:
         apoio = (f"sustentada por {elemento!r}, cuja sondagem {sondagem} não tem resultado "
-                 f"de medição — roteiro em `python3 -m rsl procedimentos gerar {sigla} "
-                 f"--sondagem {sondagem}`; registrar com `python3 -m rsl sondagens registrar "
-                 f"{sigla} {sondagem}`"
+                 f"de medição — roteiro em `python3 -m rsl busca sondar {sigla} "
+                 f"{sondagem}`; registrar com `python3 -m rsl busca sondar {sigla} "
+                 f"{sondagem} --retorno …`"
                  if sondagem else
                  f"sustentada por {elemento!r}, sem sondagem" if elemento else
                  "não declarada no `[adaptador]`")
@@ -638,7 +638,7 @@ def roteiro_da_sondagem(fonte, comp, sd, com_resultado=False):
     sondagem com resultado registrado vem marcada "(registrada)". O texto de cada consulta
     vem da composição: o literal, ou a consulta da expressão referida, com a origem e o
     número de caracteres na linha que precede o bloco. `com_resultado` acrescenta o
-    resultado registrado vigente (só no roteiro impresso por `--sondagem`)."""
+    resultado registrado vigente (só no roteiro impresso por `busca sondar`)."""
     s = fonte["sondagens"][sd]
     situacao = _situacoes(fonte)
     L = [f"#### {sd} — {s['objetivo']}", ""]
@@ -939,7 +939,7 @@ def problemas_igualdade(ctx, d):
         except (ProtocoloInvalido, Reprovado):
             continue
         atual = ctx.procedimento(sigla, b["procedimento"])
-        correcao = f"`python3 -m rsl procedimentos gerar {sigla} --gravar`"
+        correcao = f"`python3 -m rsl busca gerar {sigla} --gravar`"
         if atual is None:
             saida.append((sigla, f"procedimento de busca {b['procedimento']} não existe; gerar com "
                                  f"{correcao}"))
@@ -1046,10 +1046,6 @@ def cmd_gerar(ctx, a):
     todas = [b["sigla"] for b in d["bases"]]
     if a.sigla and a.sigla not in todas:
         raise Uso(f"base {a.sigla!r} não consta da tabela de bases do protocolo ({todas})")
-    if getattr(a, "sondagem", None):
-        if not a.sigla or a.gravar:
-            raise Uso("`--sondagem` exige SIGLA e não se combina com `--gravar`")
-        return imprime_sondagem(ctx, a.sigla, a.sondagem)
     return gera(ctx, [a.sigla] if a.sigla else None, gravar=a.gravar)
 
 
@@ -1129,7 +1125,7 @@ def inicia(ctx, sigla, saida=print):
                                for papel, texto in textos_inicio(d, sigla).items()})
     saida(f"Criada a pasta da base {ctx.config.busca(sigla)}/, com "
           f"{', '.join(G.arquivo(p) for p in G.ARQUIVOS_EDITAVEIS)}; o "
-          f"{G.arquivo('procedimento')} sai de `python3 -m rsl procedimentos gerar {sigla} "
+          f"{G.arquivo('procedimento')} sai de `python3 -m rsl busca gerar {sigla} "
           f"--gravar`. Os campos {G.PENDENTE} são a lista de trabalho; a base fica reprovada "
           f"até não restar nenhum (`python3 -m rsl documentos conferir`).")
     return Saida.OK

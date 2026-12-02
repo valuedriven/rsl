@@ -22,7 +22,7 @@ A **STR de cada faceta é a união das três linhas do quadro terminológico** �
 protocolo e na ordem do quadro, menos os subsumidos. As três são vocabulário de busca; a STR
 é a transformação básica dessa união para validação visual, e **não é a string executável**.
 A STR do protocolo é regenerada por `termos validar --gravar`; a passagem dela para a string
-de cada base é do passo de geração dos procedimentos de busca (`gerar-procedimento-de-busca`).
+de cada base é do passo de geração dos procedimentos de busca (`adaptar-base`).
 O pesquisador escreve a forma natural no quadro e revisa a saída: não declara padrão, variante
 nem forma derivada.
 
@@ -96,7 +96,7 @@ Nenhum dos onze é conclusivo antes da execução. Por isso prescrever sempre **
 ## Sintaxe de cada base
 
 O fato de sintaxe é **da base**, não desta skill: apura-se e registra-se na fonte do
-procedimento de busca da base (`executar-sondagens-de-sintaxe`), e a forma que ele impõe à
+procedimento de busca da base (`sondar-base`), e a forma que ele impõe à
 expressão é de `elaborar-expressoes-de-busca`.
 
 ## Regras duras

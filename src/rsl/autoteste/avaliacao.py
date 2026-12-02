@@ -341,7 +341,7 @@ def cascata(ctx, g):
     estado, evid = C.estado_aresta(ctx, r, manual, ctx.protocolo())
     g.testa("aresta manual é declarada não detectável", estado == "não detectável", evid)
     g.testa("aresta manual nomeia a skill que a revisa",
-            "avaliar-resultados-da-busca" in evid, evid)
+            "avaliar-busca" in evid, evid)
 
     codigo = next(a for a in r.arestas if a.verificacao == "engine_autoteste")
     estado, evid = C.estado_aresta(ctx, r, codigo, ctx.protocolo())

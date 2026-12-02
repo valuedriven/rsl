@@ -74,7 +74,7 @@ pasta = "data"
 # pendências (JSON, editado pelo agente e conferido por `projeto pendencias`).
 reservados = ["historico.md", "pendencias.json"]
 # Registro das execuções, isto é, das consultas às bases (JSON, escrito só por
-# `busca registrar`): uma entrada por base e
+# `busca importar`): uma entrada por base e
 # execução, com o identificador, a expressão, o texto completo da consulta, os filtros, a
 # data e hora, o retorno, os registros lidos e a coleção do Zotero. O resultado das sondagens
 # fica no bloco de resultados do `sondagens.toml` da pasta de cada base
@@ -164,9 +164,9 @@ guia = "docs/procedimentos.md"
 # Pasta de cada base, localizada pela sigla da tabela "Bases de dados" do protocolo; tem de
 # conter {sigla}. Caminho relativo à raiz do projeto. A pasta é fechada, com quatro arquivos
 # de nome fixo: `adaptador.toml` (o que a base faz), `sondagens.toml` (roteiros e, no bloco do
-# fim, os resultados registrados por `sondagens registrar`) e `estrategia.toml` (o que se
+# fim, os resultados registrados por `busca sondar`) e `estrategia.toml` (o que se
 # decide fazer na base), que se editam, e `procedimento.md`, SAÍDA de
-# `python3 -m rsl procedimentos gerar <sigla> --gravar`, que não se edita. Esquema em
+# `python3 -m rsl busca gerar <sigla> --gravar`, que não se edita. Esquema em
 # `python3 -m rsl documentos gramatica`.
 buscas = "buscas/{sigla}"
 # Arquivo do conjunto-semente (TOML, uma tabela [[sementes]] por estudo, com o controle e o

@@ -1,6 +1,6 @@
-# sondagens.toml de BRAPCI (BD4) — os roteiros das sondagens e, no bloco do fim, os resultados registrados (gravados só por `sondagens registrar`).
+# sondagens.toml de BRAPCI (BD4) — os roteiros das sondagens e, no bloco do fim, os resultados registrados (gravados só por `busca sondar`).
 # Um dos três arquivos editáveis da pasta da base; `procedimento.md` é gerado deles por
-# `python3 -m rsl procedimentos gerar brapci --gravar`. Esquema: `python3 -m rsl documentos gramatica`.
+# `python3 -m rsl busca gerar brapci --gravar`. Esquema: `python3 -m rsl documentos gramatica`.
 
 [[sondagens]]
 id = "SD1"
@@ -234,7 +234,7 @@ elementos = ["Exportação — formatos e lote", "Teto de exportação por lote"
 objetivo = "saber em que formatos e com quantos registros por vez a base exporta"
 pre_requisitos = ["busca da BRAPCI aberta no navegador do pesquisador"]
 passos = ["submeter a consulta e anotar o retorno", "abrir a exportação e anotar os formatos e o número máximo de registros", "exportar uma vez em RIS ou BibTeX e contar os registros do arquivo"]
-observar = ["formatos oferecidos", "número máximo de registros", "número de registros no arquivo", "o arquivo exportado, guardado em `[dados] temporarios` e informado em `--exportacao` de `sondagens registrar`"]
+observar = ["formatos oferecidos", "número máximo de registros", "número de registros no arquivo", "o arquivo exportado, guardado em `[dados] temporarios` e informado em `--exportacao` de `busca sondar`"]
 
 [[sondagens.consultas]]
 papel = "teste"

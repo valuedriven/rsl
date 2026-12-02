@@ -162,10 +162,10 @@ def _aprovam_com_pendencia(ctx, g, itens, com, d):
     def regenerado(mutante):
         """Contexto com a cópia do arquivo de sementes e os procedimentos regenerados em
         memória: a seção 5 é gerada do arquivo de sementes, e a cópia só se aprova depois
-        de `procedimentos gerar`."""
+        de `busca gerar`."""
         cx = ctx.com_sementes(mutante)
         dx = cx.protocolo()
-        # Como `procedimentos gerar`: o roteiro traz os resultados de sondagem do bloco de
+        # Como `busca gerar`: o roteiro traz os resultados de sondagem do bloco de
         # cada base.
         return cx.com_procedimentos({b["sigla"]: gera_base(cx, dx, b["sigla"])[2]
                                      for b in dx["bases"]})

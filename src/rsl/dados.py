@@ -22,7 +22,7 @@ from .markdown import normaliza
 from .saida import Saida
 
 CMD_PENDENCIAS = "python3 -m rsl projeto pendencias"
-CMD_REGISTRAR = "python3 -m rsl busca registrar"
+CMD_IMPORTAR = "python3 -m rsl busca importar"
 CMD_VALIDAR = "python3 -m rsl termos validar --gravar"
 CMD_BUSCAR = "python3 -m rsl termos buscar --gravar"
 STATUS_EXECUCAO = ("valida", "divergente_justificada")
@@ -301,7 +301,7 @@ def problemas_sondagens_registradas(ctx, d):
             if selo_divergente(r):
                 problemas.append(f"{sigla}: {arquivo}: resultado {rid!r} com selo ausente ou "
                                  f"divergente — editado à mão; o resultado se refaz por "
-                                 f"`python3 -m rsl sondagens registrar`, e não à mão")
+                                 f"`python3 -m rsl busca sondar`, e não à mão")
             if "exportacao" in r and not isinstance(r["exportacao"], dict):
                 problemas.append(f"{sigla}: {arquivo}: resultado {rid!r}: `exportacao` não é "
                                  f"tabela")
@@ -475,7 +475,7 @@ def pendencias_artefatos(ctx):
 
     if not registro_.exists():
         linhas.append(f"[ausente] {relativo(registro_)} — registre a primeira execução com  "
-                      f"{CMD_REGISTRAR}")
+                      f"{CMD_IMPORTAR}")
 
     linhas += pendencias_sementes(d)
     from .metadados import pendencias as pendencias_metadados       # noqa: PLC0415
@@ -500,14 +500,14 @@ def pendencias_artefatos(ctx):
                     if e.get("status") not in STATUS_EXECUCAO:
                         linhas.append(
                             f"[{bd} {e.get('id')}] execução registrada com status "
-                            f"{e.get('status')!r} — reconferir ou reregistrar")
+                            f"{e.get('status')!r} — reconferir ou reimportar")
                     if not e.get("colecao_zotero"):
                         linhas.append(
                             f"[{bd} {e.get('id')}] execução sem `colecao_zotero` — "
-                            f"reregistrar com {CMD_REGISTRAR}")
+                            f"reimportar com {CMD_IMPORTAR}")
         if not com_arquivo:
             linhas.append(f"[registro] nenhuma execução com exportação registrada — use  "
-                          f"{CMD_REGISTRAR}")
+                          f"{CMD_IMPORTAR}")
 
     # Validação terminológica: o registro em memória é o sincronizado com o quadro, de
     # modo que o termo ainda sem tabela conta como aguardando consulta.

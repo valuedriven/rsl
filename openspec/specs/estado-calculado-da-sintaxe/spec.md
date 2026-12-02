@@ -83,7 +83,7 @@ gramática.
 #### Scenario: Aspas sem lastro
 - **WHEN** a estratégia da BRAPCI põe todo termo entre aspas e `frase` da BRAPCI está
   `nao_verificado`
-- **THEN** `procedimentos gerar brapci` reprova, nomeando `frase`, o campo da composição e a
+- **THEN** `busca gerar brapci` reprova, nomeando `frase`, o campo da composição e a
   sondagem do elemento, e não grava
 
 #### Scenario: Capacidade documentada aplicada

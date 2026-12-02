@@ -15,7 +15,7 @@ ausente ou ilegível MUST terminar com o código DADOS. A leitura dos passos MUS
 bloco gerado do guia.
 
 #### Scenario: Passo com skill e script
-- **WHEN** um passo cita `redigir-questoes-de-revisao` e `busca registrar`
+- **WHEN** um passo cita `redigir-questoes-de-revisao` e `busca importar`
 - **THEN** o catálogo mostra o passo nas visões por passo, por skill e por script
 
 #### Scenario: Passo sem apoio
@@ -27,7 +27,7 @@ bloco gerado do guia.
 - **THEN** o comando termina com DADOS, nomeando o arquivo
 
 #### Scenario: Citação no bloco gerado não conta
-- **WHEN** o bloco gerado cita `busca registrar` no índice por comando
+- **WHEN** o bloco gerado cita `busca importar` no índice por comando
 - **THEN** a leitura dos passos não conta essa citação, e a âncora do comando vem só dos
   passos e da tabela de conferências transversais
 
@@ -81,7 +81,7 @@ como comando. Caminho ou opção inexistente MUST reprovar.
 - **THEN** a conferência reprova, nomeando a opção
 
 #### Scenario: Placeholder não é comando
-- **WHEN** a sinopse é `python3 -m rsl procedimentos gerar [--gravar] SIGLA`
+- **WHEN** a sinopse é `python3 -m rsl busca gerar [--gravar] SIGLA`
 - **THEN** `SIGLA` não é tratado como comando nem como opção
 
 #### Scenario: Comando não citado
@@ -209,7 +209,7 @@ O guia SHALL distinguir, sob cada passo, a citação principal da de apoio pelos
 mostrar, em cada visão, se a citação é principal ou de apoio. A forma dos rótulos é contrato do leitor.
 
 #### Scenario: Passo com principal e apoio
-- **WHEN** um passo tem `Skill principal: \`testar-aderencia-das-expressoes\`` e `Skill: \`definir-conjunto-semente\``
+- **WHEN** um passo tem `Skill principal: \`avaliar-busca\`` e `Skill: \`definir-conjunto-semente\``
 - **THEN** o catálogo mostra a primeira como principal e a segunda como apoio desse passo
 
 #### Scenario: Rótulo fora da forma
@@ -243,11 +243,11 @@ declarada MUST existir e ter papel `principal`, e a subordinada MUST ser citada 
 principal é principal. Cada violação MUST reprovar.
 
 #### Scenario: Subordinada sem principal declarada
-- **WHEN** `declarar-flexao-por-base` tem papel `subordinada` e não declara principal
+- **WHEN** `gerar-strings-de-busca` tem papel `subordinada` e não declara principal
 - **THEN** a conferência reprova, nomeando a skill
 
 #### Scenario: Subordinada fora do passo da principal
-- **WHEN** `declarar-flexao-por-base` complementa `gerar-procedimento-de-busca` e não é citada no passo em que esta é principal
+- **WHEN** `gerar-strings-de-busca` complementa `estabelecer-controle-terminologico` e não é citada no passo em que esta é principal
 - **THEN** a conferência reprova, nomeando a subordinada e o passo
 
 ### Requirement: Comando ancorado em um passo

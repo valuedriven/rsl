@@ -207,7 +207,7 @@ Cada sondagem SHALL vir em `#### SDn — <objetivo>`, nesta ordem:
    roteiro impresso de uma sondagem registrada.
 
 O roteiro MUST NOT pedir evidência a guardar em arquivo: o que se registra é o resultado, por
-`sondagens registrar`.
+`busca sondar`.
 
 #### Scenario: Sondagem de proximidade
 - **WHEN** a fonte da WoS declara a SD1, com o teste `TS=(ontology NEAR/5 education)`, o
@@ -236,7 +236,7 @@ O roteiro MUST NOT pedir evidência a guardar em arquivo: o que se registra é o
 - **THEN** nenhuma sondagem traz o bloco "Evidência a registrar"
 
 ### Requirement: Registro do resultado por comando
-`python3 -m rsl sondagens registrar <sigla> <SDn>` SHALL gravar, de forma atômica, o
+`python3 -m rsl busca sondar <sigla> <SDn>`, com `--retorno`, SHALL gravar, de forma atômica, o
 resultado de uma sondagem no bloco de resultados do `sondagens.toml` da base, criando o bloco
 quando não existe. O registro da mesma sondagem SHALL substituir o resultado anterior.
 Recebe `--retorno` uma vez por consulta declarada, na ordem, `--leitura` (número da leitura
@@ -250,7 +250,7 @@ de transcrição o acompanha.
 - **THEN** o arquivo ganha o bloco com o resultado, e `dados conferir` não o reprova
 
 #### Scenario: Ajuda do registro
-- **WHEN** se executa `sondagens registrar -h`
+- **WHEN** se executa `busca sondar -h`
 - **THEN** a ajuda mostra os argumentos e diz que `--data-hora` é obrigatório porque o
   registro costuma ser posterior à sondagem
 
@@ -265,7 +265,7 @@ de transcrição o acompanha.
   sufixo, quando é esse o vigente (`sd1-2026-11-25-2`), porque a prosa da fonte pode citá-lo
 
 #### Scenario: Registro sem arquivo de evidência
-- **WHEN** se executa `sondagens registrar eric SD3 --retorno 0 --retorno 214 --leitura 2
+- **WHEN** se executa `busca sondar eric SD3 --retorno 0 --retorno 214 --leitura 2
   --data-hora 2026-11-12T15:40`
 - **THEN** o resultado é gravado no `sondagens.toml` da ERIC, e nenhum outro arquivo do
   projeto é criado ou alterado
@@ -286,7 +286,7 @@ ele sustenta, a situação e o estado calculados. O comando MUST NOT alterar o r
 `adaptador.toml` nem o `estrategia.toml`.
 
 #### Scenario: Sondagem já feita registrada depois
-- **WHEN** se executa `sondagens registrar eric SD3 --retorno 0 --retorno 214 --leitura 2
+- **WHEN** se executa `busca sondar eric SD3 --retorno 0 --retorno 214 --leitura 2
   --data-hora 2026-11-12T15:40`
 - **THEN** o bloco da ERIC ganha o resultado `sd3-2026-11-12`, com as duas consultas, os
   retornos, a leitura `2` e o selo. A saída mostra `BD3/sd3-2026-11-12` e os elementos de SD3
@@ -303,7 +303,7 @@ ele sustenta, a situação e o estado calculados. O comando MUST NOT alterar o r
   resultado nem do selo
 
 ### Requirement: Registro recusado sem lastro
-`sondagens registrar` MUST recusar a gravação, sem gravar, quando:
+`busca sondar` MUST recusar a gravação, sem gravar, quando:
 - a sigla não é base do protocolo, com o código USO;
 - o roteiro não declara a sondagem, com PROTOCOLO_ILEGIVEL;
 - o número de `--retorno` difere do número de consultas declaradas, com USO;
@@ -317,13 +317,13 @@ ele sustenta, a situação e o estado calculados. O comando MUST NOT alterar o r
   DADOS.
 
 #### Scenario: Sem evidência
-- **WHEN** se executa `sondagens registrar eric SD3 --retorno 0 --retorno 214 --leitura 2
+- **WHEN** se executa `busca sondar eric SD3 --retorno 0 --retorno 214 --leitura 2
   --data-hora 2026-11-12T15:40 --evidencia data/evidencia/sondagens/eric_sd3.md`
 - **THEN** nada é gravado, e a saída tem o código USO e diz que o resultado registrado é a
   evidência da sondagem e que a exportação, se houver, vai em `--exportacao`
 
 #### Scenario: Exportação em data/
-- **WHEN** se executa `sondagens registrar wos SD8 ... --exportacao data/SD8.ris`
+- **WHEN** se executa `busca sondar wos SD8 ... --exportacao data/SD8.ris`
 - **THEN** nada é gravado, e a saída tem o código USO e diz que a exportação fica em
   `[dados] temporarios`
 
@@ -379,7 +379,7 @@ capacidade, e cada caso MUST falhar com a validação ou a recusa correspondente
 - **WHEN** se executa `projeto autoteste`
 - **THEN** há caso para elemento sem sondagem nem situação, `nao_verificado` sem
   `sem_sondagem`, leitura inconclusiva ausente, ciclo em `depende_de`, ordem do roteiro,
-  gravação de `sondagens registrar` com o roteiro preservado byte a byte, bloco criado,
+  gravação de `busca sondar` com o roteiro preservado byte a byte, bloco criado,
   registro sem arquivo de evidência, mensagem da interface, recusa com `--evidencia`, com
   número de retornos errado, com mensagem de consulta inexistente, com exportação fora dos
   temporários e com bloco adulterado, hash e contagens calculados da exportação, substituição
@@ -424,7 +424,7 @@ guardar resultado de sondagem.
 
 #### Scenario: Arquivo de sondagens ausente
 - **WHEN** nenhum `sondagens.toml` tem bloco de resultados e se executa `dados conferir` ou
-  `procedimentos gerar`
+  `busca gerar`
 - **THEN** nenhuma base reprova por isso, e o roteiro sai sem resultado registrado
 
 #### Scenario: Resultado repetido da mesma sondagem
@@ -477,7 +477,7 @@ ausência do arquivo não reprova.
 A §7 do procedimento gerado SHALL trazer a subseção `### Sondagens registradas`, quando
 houver sondagem com resultado registrado, com uma linha por sondagem: sondagem, objetivo,
 leitura, conclusão e estado da leitura e a citação `(BDn/<id>)`. A subseção SHALL remeter a
-`procedimentos gerar <sigla> --sondagem SDn` para o roteiro completo.
+`busca sondar <sigla> SDn` para o roteiro completo.
 
 #### Scenario: Linha da sondagem registrada
 - **WHEN** a SD1 da ERIC tem `sd1-2026-11-26` com a leitura 1
@@ -489,23 +489,23 @@ leitura, conclusão e estado da leitura e a citação `(BDn/<id>)`. A subseção
 - **THEN** o procedimento não tem a subseção `### Sondagens registradas`
 
 ### Requirement: Roteiro de sondagem registrada sob pedido
-`procedimentos gerar <sigla> --sondagem SDn` SHALL imprimir o roteiro completo da sondagem,
+`busca sondar <sigla> SDn`, sem `--retorno`, SHALL imprimir o roteiro completo da sondagem,
 na forma de cada sondagem no roteiro, com o resultado vigente, e MUST NOT gravar. Sondagem
 inexistente na fonte da base MUST sair com USO, nomeando a sondagem e a base.
 
 #### Scenario: Refazer uma sondagem
-- **WHEN** se executa `procedimentos gerar eric --sondagem SD8`
+- **WHEN** se executa `busca sondar eric SD8`
 - **THEN** a saída traz o roteiro completo da SD8 com o resultado vigente, e nenhum arquivo
   muda
 
 #### Scenario: Sondagem inexistente
-- **WHEN** se executa `procedimentos gerar eric --sondagem SD99`
+- **WHEN** se executa `busca sondar eric SD99`
 - **THEN** o comando sai com USO, nomeando SD99 e a ERIC
 
 ### Requirement: Bloco de resultados delimitado no arquivo de sondagens
 Os resultados registrados SHALL ficar, no `sondagens.toml` da base, num único bloco no fim
 do arquivo, entre o marcador de início e o de fim que a gramática declara, como tabelas
-`[[resultados]]`. Só `sondagens registrar` grava o bloco; o restante do arquivo é o roteiro,
+`[[resultados]]`. Só `busca sondar` grava o bloco; o restante do arquivo é o roteiro,
 que o comando MUST preservar byte a byte. Marcador ausente com resultado presente, marcador
 repetido ou fora de ordem, ou `[[resultados]]` fora do bloco, MUST reprovar a base com DADOS.
 
@@ -524,9 +524,9 @@ repetido ou fora de ordem, ou `[[resultados]]` fora do bloco, MUST reprovar a ba
 
 ### Requirement: Resultado selado pelo comando
 Cada resultado SHALL trazer `selo`, o SHA-256 da forma canônica dos seus demais campos,
-calculado por `sondagens registrar`. `dados conferir` MUST reprovar a base cujo resultado
+calculado por `busca sondar`. `dados conferir` MUST reprovar a base cujo resultado
 tem selo ausente ou divergente, nomeando o resultado e dizendo que o resultado se refaz por
-`sondagens registrar`, e não à mão.
+`busca sondar`, e não à mão.
 
 #### Scenario: Retorno editado à mão
 - **WHEN** o retorno da consulta 2 de `sd1-2026-11-25` da WoS é alterado à mão
@@ -535,3 +535,17 @@ tem selo ausente ou divergente, nomeando o resultado e dizendo que o resultado s
 #### Scenario: Selo desligado
 - **WHEN** a reprovação do selo divergente é desligada no autoteste
 - **THEN** o caso do retorno editado à mão falha
+
+### Requirement: Roteiro e registro no mesmo comando
+`busca sondar <sigla> <SDn>` SHALL imprimir o roteiro quando chamado sem `--retorno` e
+registrar o resultado quando chamado com `--retorno`. Sem `--retorno`, as opções próprias do
+registro (`--leitura`, `--data-hora`, `--mensagem`, `--submetido`, `--exportacao`,
+`--observacao`) MUST sair com USO, sem gravar, nomeando a opção.
+
+#### Scenario: Roteiro antes da sondagem
+- **WHEN** se executa `busca sondar wos SD9`
+- **THEN** a saída traz o roteiro da SD9 sem resultado, e nenhum arquivo muda
+
+#### Scenario: Opção de registro sem retorno
+- **WHEN** se executa `busca sondar wos SD9 --leitura 1 --data-hora 2026-12-02T10:00`
+- **THEN** a saída tem o código USO, nomeando `--leitura` e `--data-hora`, e nada é gravado

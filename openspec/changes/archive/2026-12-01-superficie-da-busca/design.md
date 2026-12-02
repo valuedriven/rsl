@@ -63,20 +63,36 @@ preservadas, redundância retirada, referências a comandos e caminhos atualizad
 antigas saem no mesmo commit. Nenhuma skill nova ensina ferramenta (AGENTS §2): os comandos
 aparecem como forma de execução.
 
-### D5. Requisitos que só existem depois de `buscas-por-base`
+### D5. Requisitos criados por `buscas-por-base`
 "Início da pasta de uma base nova" (`pasta-de-busca-por-base`), "Adaptador aplica só
 capacidade com lastro" (`estado-calculado-da-sintaxe`), e "Bloco de resultados delimitado…"
-e "Resultado selado pelo comando" (`sondagens-por-base`) citam `procedimentos iniciar`,
-`procedimentos gerar` e `sondagens registrar`. Um MODIFIED sobre eles não valida antes de
-`buscas-por-base` ser arquivada. A tarefa 1.1 acrescenta esses deltas depois do arquivamento
-e revalida a change.
+e "Resultado selado pelo comando" (`sondagens-por-base`) citavam `procedimentos iniciar`,
+`procedimentos gerar` e `sondagens registrar`. Com `buscas-por-base` arquivada, os deltas
+deles fazem parte desta change.
+
+### D6. Recusa dos nomes novos no requisito existente
+Os quatro nomes retirados entram em "Nomes antigos recusados" (`interface-de-comando`), que
+já recusa os nomes de `namespace-de-comandos-e-skills`, e não em requisito próprio.
+*Alternativa*: requisito novo só para a busca. Rejeitada: dois requisitos com o mesmo papel.
+
+### D7. Marcador do bloco de resultados renomeado, com migração
+O marcador de início do bloco de resultados, declarado na gramática, cita o comando que grava
+o bloco e é conferido por igualdade exata. Ele passa a citar `busca sondar`, e os
+`sondagens.toml` que já têm o bloco recebem o marcador novo no mesmo commit; sem isso, a
+leitura acusaria marcador ausente com resultado presente (DADOS). Só a linha do marcador
+muda: os resultados e os selos não são tocados.
+*Alternativa*: manter o texto antigo do marcador. Rejeitada: o arquivo citaria para sempre
+um comando inexistente.
 
 ## Risks / Trade-offs
 
 - [Ordem de arquivamento] Os deltas desta change partem do texto de
-  `sincronizacao-das-sementes-com-o-zotero` e de `buscas-por-base`. Arquivada fora de ordem,
-  ela sobrescreveria o texto delas. → A tarefa 1.1 confere que as duas estão arquivadas antes
-  de qualquer implementação.
+  `sincronizacao-das-sementes-com-o-zotero` e de `buscas-por-base`, já arquivadas. → A
+  tarefa 1.1 revalida a change contra as specs vigentes antes da implementação.
+- [Procedimentos reprovados depois da renomeação] O aviso do topo de cada `procedimento.md`
+  cita o comando de geração, e `documentos conferir` compara o procedimento com a geração. →
+  Os procedimentos das bases são regenerados com `busca gerar <sigla> --gravar` no mesmo
+  commit.
 - [Referência solta a nome antigo em skill, guia ou pendência] → Varredura única na
   implementação, com o resultado no relato; sem varredura permanente (mesma decisão de
   `remocao-dos-aliases-de-transicao`).
@@ -85,5 +101,11 @@ e revalida a change.
 
 ## Migration Plan
 
-Renomeação sem dado a migrar: parser, mensagens, skills, guia, catálogo, README e
-pendências, num commit. Reversão: reverter o commit.
+Num commit: parser, mensagens, gramática, skills, guia, catálogo, README e pendências; e,
+nos dados:
+- a linha do marcador de início do bloco de resultados nos `sondagens.toml` que o têm (D7);
+- os cabeçalhos e a prosa dos arquivos editáveis de `buscas/<sigla>/` e os comentários do
+  `config.toml` que citam os comandos antigos;
+- a regeneração do `procedimento.md` de cada base com `busca gerar <sigla> --gravar`.
+
+Reversão: reverter o commit.

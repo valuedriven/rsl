@@ -239,6 +239,40 @@ inexistente na fonte da base MUST sair com USO, nomeando a sondagem e a base.
 - **WHEN** se executa `busca sondar eric SD99`
 - **THEN** o comando sai com USO, nomeando SD99 e a ERIC
 
+### Requirement: Bloco de resultados delimitado no arquivo de sondagens
+Os resultados registrados SHALL ficar, no `sondagens.toml` da base, num único bloco no fim
+do arquivo, entre o marcador de início e o de fim que a gramática declara, como tabelas
+`[[resultados]]`. Só `busca sondar` grava o bloco; o restante do arquivo é o roteiro,
+que o comando MUST preservar byte a byte. Marcador ausente com resultado presente, marcador
+repetido ou fora de ordem, ou `[[resultados]]` fora do bloco, MUST reprovar a base com DADOS.
+
+#### Scenario: Roteiro preservado
+- **WHEN** se registra a SD9 da WoS e o roteiro do `sondagens.toml` tem comentários e
+  alinhamento próprios
+- **THEN** o arquivo muda só dentro do bloco de resultados
+
+#### Scenario: Resultado fora do bloco
+- **WHEN** o `sondagens.toml` da Scopus traz `[[resultados]]` antes do marcador de início
+- **THEN** `dados conferir` reprova a Scopus com DADOS, nomeando a linha
+
+#### Scenario: Base sem resultado
+- **WHEN** o `sondagens.toml` da BRAPCI não tem bloco de resultados
+- **THEN** nenhuma sondagem da BRAPCI tem resultado, e a leitura não reprova por isso
+
+### Requirement: Resultado selado pelo comando
+Cada resultado SHALL trazer `selo`, o SHA-256 da forma canônica dos seus demais campos,
+calculado por `busca sondar`. `dados conferir` MUST reprovar a base cujo resultado
+tem selo ausente ou divergente, nomeando o resultado e dizendo que o resultado se refaz por
+`busca sondar`, e não à mão.
+
+#### Scenario: Retorno editado à mão
+- **WHEN** o retorno da consulta 2 de `sd1-2026-11-25` da WoS é alterado à mão
+- **THEN** `dados conferir` reprova a WoS, nomeando `sd1-2026-11-25`
+
+#### Scenario: Selo desligado
+- **WHEN** a reprovação do selo divergente é desligada no autoteste
+- **THEN** o caso do retorno editado à mão falha
+
 ## ADDED Requirements
 
 ### Requirement: Roteiro e registro no mesmo comando

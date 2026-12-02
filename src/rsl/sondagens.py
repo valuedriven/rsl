@@ -1,6 +1,8 @@
-"""Registro do resultado de uma sondagem do roteiro de uma base.
+"""Roteiro e registro do resultado de uma sondagem do roteiro de uma base.
 
-`sondagens registrar <sigla> <SDn>` grava o resultado no bloco de resultados do
+`busca sondar <sigla> <SDn>`, sem `--retorno`, imprime o roteiro completo da sondagem, com o
+resultado vigente, e nada grava; opção de registro sem `--retorno` sai com USO, para que um
+registro incompleto nunca vire impressão silenciosa. Com `--retorno`, grava o resultado no bloco de resultados do
 `sondagens.toml` da pasta da base, delimitado pelos marcadores da gramática, de forma
 atômica, com no máximo um resultado por sondagem: a sondagem refeita substitui a anterior.
 Só o bloco se reescreve: o roteiro, antes do marcador de início, se preserva byte a byte
@@ -237,8 +239,8 @@ def registra(ctx, sigla, sd, retornos, leitura, data_hora, evidencias=(), submet
                    if selo_divergente(r)]
     if adulterados:
         raise DadosInvalidos(f"{doc}: resultado(s) {adulterados} com selo divergente — "
-                             f"editado(s) à mão; o resultado se refaz por `sondagens "
-                             f"registrar`, e não à mão. Nada foi gravado")
+                             f"editado(s) à mão; o resultado se refaz por `busca "
+                             f"sondar`, e não à mão. Nada foi gravado")
     # Um resultado por sondagem: a refeita substitui a anterior. Mesma data mantém o id do
     # vigente (inclusive o migrado com sufixo, que a fonte pode citar); data nova troca o id.
     rid = id_do_registro(lista, sd, quando)
@@ -272,12 +274,46 @@ def registra(ctx, sigla, sd, retornos, leitura, data_hora, evidencias=(), submet
         saida("Estado calculado das capacidades que esses elementos sustentam:")
         for c, x in caps.items():
             saida(f"  - {c}: {x['estado']}")
-    saida(f"O procedimento traz o resultado na §7: gerar com `python3 -m rsl procedimentos "
-          f"gerar {sigla} --gravar`.")
+    saida(f"O procedimento traz o resultado na §7: gerar com `python3 -m rsl busca gerar "
+          f"{sigla} --gravar`.")
     return Saida.OK
 
 
-def cmd_registrar(ctx, a):
-    return registra(ctx, a.sigla, a.sondagem, a.retorno, a.leitura, a.data_hora,
-                    a.evidencia, a.submetido, a.observacao, mensagens=a.mensagem,
-                    exportacao=a.exportacao)
+def recusa_registro_sem_retorno(leitura=None, data_hora=None, submetidos=(), observacao=None,
+                                mensagens=(), exportacao=None):
+    """Sem `--retorno`, `busca sondar` só imprime o roteiro: opção própria do registro sai
+    com USO, nomeando cada uma, e nada se grava. Nomeada para que o autoteste a desligue e
+    prove que o caso falharia."""
+    dadas = [nome for nome, valor in (
+        ("--leitura", leitura is not None), ("--data-hora", data_hora is not None),
+        ("--mensagem", bool(mensagens)), ("--submetido", bool(submetidos)),
+        ("--exportacao", exportacao is not None), ("--observacao", observacao is not None))
+        if valor]
+    if dadas:
+        raise Uso(f"{', '.join(dadas)} sem --retorno: sem --retorno, `busca sondar` só "
+                  f"imprime o roteiro; para registrar, passe --retorno uma vez por consulta "
+                  f"declarada. Nada foi gravado")
+
+
+def sonda(ctx, sigla, sd, retornos=(), leitura=None, data_hora=None, evidencias=(),
+          submetidos=(), observacao=None, mensagens=(), exportacao=None, saida=print):
+    """`busca sondar`: sem `retornos`, o roteiro com o resultado vigente, sem gravar; com
+    eles, o registro."""
+    d = ctx.protocolo()
+    if not any(x["sigla"] == sigla for x in d["bases"]):
+        raise Uso(f"base {sigla!r} não consta da tabela de bases do protocolo "
+                  f"({[x['sigla'] for x in d['bases']]})")
+    if not retornos:
+        recusa_evidencia(evidencias)
+        recusa_registro_sem_retorno(leitura, data_hora, submetidos, observacao, mensagens,
+                                    exportacao)
+        from .procedimentos import imprime_sondagem                 # noqa: PLC0415
+        return imprime_sondagem(ctx, sigla, sd, saida=saida)
+    return registra(ctx, sigla, sd, retornos, leitura, data_hora, evidencias, submetidos,
+                    observacao or "", saida=saida, mensagens=mensagens,
+                    exportacao=exportacao)
+
+
+def cmd_sondar(ctx, a):
+    return sonda(ctx, a.sigla, a.sondagem, a.retorno, a.leitura, a.data_hora, a.evidencia,
+                 a.submetido, a.observacao, a.mensagem, a.exportacao)

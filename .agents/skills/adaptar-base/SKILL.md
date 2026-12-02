@@ -1,9 +1,14 @@
 ---
-name: gerar-procedimento-de-busca
-description: "Gera o procedimento de busca de cada base a partir da fonte (M3/E1): escreve a fonte do procedimento (pasta da base, `[documentos] buscas`, com `adaptador.toml`, `sondagens.toml` e `estrategia.toml`; sigla da tabela \"Bases de dados\" do protocolo) — declaração de cobertura, composição, forma de execução, variantes e ressalvas —, gera o procedimento e o confere contra o protocolo. Use ao montar o procedimento de busca de uma base nova, ao propagar emenda do protocolo aos procedimentos de busca, ao incorporar sintaxe recém-verificada, ao auditar se uma fonte está completa, ao decidir se um termo ausente da string é omissão ou redução declarada, e ao tratar de divergência entre o procedimento e o vocabulário do protocolo."
+name: adaptar-base
+description: "Adapta a busca a cada base (M3/E1, passos 1, 4 e 5 do fluxo de busca): cria a pasta da base (`busca iniciar`), escreve a fonte do procedimento (`adaptador.toml`, `sondagens.toml` e `estrategia.toml` da pasta de `[documentos] buscas`; sigla da tabela \"Bases de dados\" do protocolo) — capacidades do adaptador, declaração de cobertura, flexão de número por base e idioma, composição, forma de execução, variantes e ressalvas —, ajusta os parâmetros depois das sondagens, julga o ensaio de `busca gerar` e grava e confere o procedimento. Use ao montar o procedimento de busca de uma base nova, ao propagar emenda do protocolo aos procedimentos de busca, ao incorporar sintaxe recém-medida, ao declarar o plural de uma base ou propor exceções de flexão, ao auditar se uma fonte está completa, ao decidir se um termo ausente da string é omissão ou redução declarada, e ao tratar de divergência entre o procedimento e o vocabulário do protocolo."
 ---
 
-# Procedimento de busca por base
+# Adaptar a busca a cada base
+
+Esta skill cobre três passos do fluxo de busca: o adaptador da base (passo 1), o ajuste dos
+parâmetros depois das sondagens (passo 4) e a geração do procedimento (passo 5). As
+sondagens (passos 2 e 3) são de `sondar-base`; a execução e a importação (passos 6 e 7), de
+`executar-busca`; os indicadores (passo 8), de `avaliar-busca`.
 
 O procedimento de busca é o **protocolo de busca de uma base**: diz como o vocabulário, as expressões e os
 critérios do protocolo se executam **naquela** base e com que evidência se sabe que ela
@@ -34,7 +39,7 @@ da pasta que `[documentos] buscas` aponta, um por natureza, cada tabela no seu:
 - `adaptador.toml`, o que a base faz: `[[sintaxe]]`, `[[regras_de_montagem]]`, as
   **capacidades do adaptador** (`[adaptador]`) e `[prosa] notas_sintaxe`;
 - `sondagens.toml`, o roteiro das sondagens (`[[sondagens]]`); o bloco de resultados, no fim,
-  grava-o só `sondagens registrar`;
+  grava-o só `busca sondar` (`sondar-base`);
 - `estrategia.toml`, o que se decide fazer na base: critérios, declaração de cobertura,
   redução, composição, consultas de campo, subconjuntos, forma radical, curadas, execução,
   sementes, ressalvas e a `[prosa]` restante (`como_executar`, obrigatório; `variantes`,
@@ -46,7 +51,7 @@ procedimento. A pasta é fechada: arquivo fora dos quatro reprova a base.
 O esquema, os domínios, os campos admitidos de `[prosa]` e o que reprova cada um estão em
 `python3 -m rsl documentos gramatica`; não se repetem aqui. Os blocos de termos (strings e expressões)
 **não se escrevem**: o adaptador os compõe da string genérica do engine, com a flexão de número
-(`declarar-flexao-por-base`) e a forma declarada na fonte. Cada capacidade de `[adaptador]`
+(seção "Flexão de número por base") e a forma declarada na fonte. Cada capacidade de `[adaptador]`
 aponta o `elemento` de `[[sintaxe]]` que a sustenta; o estado **não se escreve**: é calculado
 da situação do elemento (`medido`, `documentado`, `nao_verificado` ou `inexistente`). O
 adaptador aplica só o medido ou o documentado; a estratégia que usa capacidade sem lastro
@@ -56,10 +61,10 @@ não declarada não se aplica.
 O passo pressupõe as **fontes registradas no protocolo** (§Fontes de informação) e o
 **conjunto-semente definido** (`definir-conjunto-semente`): o procedimento lê as bases do
 protocolo e as sementes atribuídas a cada base. A ordem é sempre: STRs gravadas
-(`termos validar --gravar`; o detalhe é de `strings gerar`) → fonte → `procedimentos gerar`
+(`termos validar --gravar`; o detalhe é de `strings gerar`) → fonte → `busca gerar`
 (ensaio, revisado) →
-`procedimentos gerar --gravar` → `documentos conferir`. Alterar as sementes depois de gerado o
-procedimento exige regenerá-lo (`procedimentos gerar --gravar`). O procedimento editado à mão
+`busca gerar --gravar` → `documentos conferir`. Alterar as sementes depois de gerado o
+procedimento exige regenerá-lo (`busca gerar --gravar`). O procedimento editado à mão
 reprova na conferência por igualdade; a correção é na fonte.
 
 ## O procedimento de busca é operacional
@@ -85,16 +90,16 @@ Quem o abre para executar não deve ter de separar a instrução do racional.
 Esta skill cuida do **procedimento de busca inteiro**, pela fonte: o que registrar, em que
 ordem montar e como conferir. O que vai em cada parte da fonte é de outras skills, uma por
 passo, e se lê a que couber antes do passo correspondente: a sintaxe e as sondagens, de
-`executar-sondagens-de-sintaxe`; os critérios por base, de `definir-criterios-de-elegibilidade`;
+`sondar-base`; os critérios por base, de `definir-criterios-de-elegibilidade`;
 a lógica das expressões e o que a forma da base pode mudar, de `elaborar-expressoes-de-busca`;
-o plural, de `declarar-flexao-por-base`; as sementes, de `definir-conjunto-semente`; a execução e
-o registro dos retornos, de `executar-expressoes-de-busca`.
+o plural, da seção "Flexão de número por base", abaixo; as sementes, de `definir-conjunto-semente`; a execução e
+a importação dos retornos, de `executar-busca`.
 
 ## Antes de começar: qual é a operação
 
 | Operação | Disparo | O que muda no procedimento |
 | --- | --- | --- |
-| **Procedimento novo** | base nova nas fontes do protocolo | tudo; exige a base já registrada no protocolo; começa por `python3 -m rsl procedimentos iniciar <sigla>`, e a lista de marcas `PENDENTE` da fonte criada é a lista de trabalho |
+| **Procedimento novo** | base nova nas fontes do protocolo | tudo; exige a base já registrada no protocolo; começa por `python3 -m rsl busca iniciar <sigla>`, e a lista de marcas `PENDENTE` da fonte criada é a lista de trabalho |
 | **Propagação de emenda** | mudou vocabulário, expressão, critério ou recorte no protocolo | as seções afetadas; mudança que altere a recuperação é emenda de busca |
 | **Sintaxe nova** | documentação consultada ou sondagem registrada | `[[sintaxe]]` e o que dela depende |
 | **Auditoria** | pedido de revisão ou divergência encontrada | nada, até o pesquisador decidir; relatar |
@@ -133,17 +138,23 @@ desde a última leitura, e essa edição é o ponto de partida:
 6. A fonte atual da base, se existir, e **a de outra base** como referência de estrutura —
    sem lhe copiar a sintaxe. O procedimento gerado mostra o resultado, não o que se edita.
 
-## Passo 1 — a sintaxe da base: `[[sintaxe]]` e `[[sondagens]]`
+## Parte 1 — a sintaxe da base: `[[sintaxe]]` e `[[sondagens]]`
 
 O que apurar, onde pesquisar, a situação de cada elemento com a evidência exigida e o roteiro
-de sondagens: `executar-sondagens-de-sintaxe`.
+de sondagens: `sondar-base`.
 
-## Passo 2 — levar cada critério de elegibilidade à base: `[[criterios]]`
+**Depois das sondagens (passo 4).** Registrado o resultado, a situação dos elementos e o
+estado das capacidades já estão calculados: não há o que copiar para a fonte. O ajuste é nos
+parâmetros da estratégia (`[cobertura]`, `[composicao]`, `[execucao]`, `[adaptador]`) que o
+resultado sustenta ou deixa sem lastro, pelas partes abaixo, e a geração do procedimento
+segue. Resultado que contradiz a estratégia leva a decisão ao pesquisador.
+
+## Parte 2 — levar cada critério de elegibilidade à base: `[[criterios]]`
 
 Destinos, o *como* de cada um e as regras de aplicação por base:
 `definir-criterios-de-elegibilidade`, seção 8.
 
-## Passo 3 — declaração de cobertura e composição
+## Parte 3 — declaração de cobertura e composição
 
 O vocabulário vem do protocolo; a forma da base decide o resto, e toda mudança se declara
 na fonte, nunca na memória de quem executa. Os blocos se geram. O que a forma pode e não pode
@@ -160,7 +171,8 @@ alcançado pela forma radical não entram na redução.
 outras. A base nova ou a sintaxe recém-medida muda o valor do parâmetro, nunca uma regra
 escrita para uma base só.
 
-- `plural` diz quem alcança o plural, com valor único ou por idioma: `declarar-flexao-por-base`.
+- `plural` diz quem alcança o plural, com valor único ou por idioma: seção "Flexão de número
+  por base".
 - `teto` é o comprimento máximo de cada consulta: `elaborar-expressoes-de-busca`, Parte 2.
 - `morfologia` reconhece flexão de número e gênero, não lematização.
 - `singular` inclui a forma singular que o engine deriva mecanicamente; `padrao` inclui as
@@ -197,7 +209,7 @@ restringir idiomas, reduzir a radicais, mover parte da faceta para outro campo. 
 razão medida — teto de caracteres, teto de retorno, idioma de indexação — e o custo
 esperado em recall, e pede a decisão.
 
-## Passo 4 — expressões, forma de execução e variantes
+## Parte 4 — expressões, forma de execução e variantes
 
 - As **cinco expressões** mantêm a composição e a contenção do protocolo
   (`elaborar-expressoes-de-busca`). `[[execucao.expressoes]]` dá o título de cada uma e, só quando difere do papel lido do
@@ -206,7 +218,7 @@ esperado em recall, e pede a decisão.
 - **Forma de execução** (`[execucao] forma`): `unica`, `particionada` (o gerador parte pelo
   teto, com as mesmas âncoras em todas as partes) ou `curada`, com as consultas escritas à
   mão em `[[curadas]]`, cada uma com as facetas que compõe. A forma curada é a única parte em
-  que termos se escrevem à mão (número de cada termo nela: `declarar-flexao-por-base`).
+  que termos se escrevem à mão (número de cada termo nela: seção "Flexão de número por base").
 - **Regras de montagem** que a base impõe (grupo que exige condição externa, campo que não
   se mistura num grupo) vão a `[[regras_de_montagem]]`, com situação e sondagem.
 - **Estratégia de proximidade**, quando a base tem operador de proximidade ou quando a
@@ -224,13 +236,108 @@ esperado em recall, e pede a decisão.
   mede-se contra o conjunto-semente.
   Consulta removida sai da tabela sem nota; os identificadores das demais não mudam.
 
-## Passo 5 — conjunto-semente e ressalvas
+## Parte 5 — conjunto-semente e ressalvas
 
 - **Conjunto-semente**: o que o procedimento traz das sementes e o que a fonte acrescenta,
   `definir-conjunto-semente`, seção 9.
 - **Ressalvas** (`ressalvas`, uma por item): só o que muda a execução ou o relato — estatuto dos termos, o que foi
   verificado só em fonte secundária, o que a base não cobre e quem cobre —, um item curto
   cada.
+
+## Flexão de número por base
+
+O plural é recall. Um termo buscado só no singular, numa base que não lematiza, perde os
+estudos que só usam o plural, e a perda não aparece em lugar nenhum: o retorno é menor e
+parece correto. Esta seção decide como cada base alcança o plural e julga os termos que a
+regra não resolve.
+
+### Plural explícito ou lematização
+
+Para cada base e **para cada idioma** em que a base é buscada, há duas formas de alcançar o
+plural:
+
+- **explícito:** a string traz as duas formas de número;
+- **pela lematização:** a base casa singular e plural por conta própria.
+
+A declaração é `[cobertura] plural` do `estrategia.toml` da pasta da base, com valor único ou
+por idioma: `explícito` — o adaptador acrescenta a forma de número por regra e pelas exceções
+declaradas, e exige a capacidade `numero` medida ou documentada no `adaptador.toml` — ou `pela
+lematização`, que exige o elemento de `lematizacao` medido, isto é, com resultado registrado
+de leitura de medição (a situação e a citação são calculadas), para aquele idioma; sem isso,
+`documentos conferir` reprova a base. A flexão de número é a classe
+`morfologia` de `[cobertura] derivacoes`, aplicada pelo adaptador; o engine não a produz, e o
+pesquisador não declara a forma termo a termo. O singular e as variantes de padrão são classes
+distintas (`singular` e `padrao`), derivadas antes do adaptador.
+
+O padrão é o **explícito**. A lematização só se declara quando foi **medida** naquela base,
+naquele idioma, por sondagem registrada (ver `sondar-base`): o controle no
+singular, o teste no plural, e a leitura que os distingue. A afirmação da documentação da
+base, ou a lematização medida em outro idioma, não bastam.
+
+Lematização medida não é garantia de tudo: ela pode não alcançar plural irregular, termo
+entre aspas ou locução. Quando a sondagem mediu só o termo simples, a declaração vale para o
+que se mediu, e o resto continua explícito ou vira nova sondagem.
+
+O custo do explícito é o comprimento da consulta. Numa base com teto de caracteres, mais
+formas significam mais partes; isso é aceitável, e não justifica declarar uma lematização
+não medida.
+
+### Termos que a regra não decide
+
+A geração aplica a regra regular de cada idioma. Quando a terminação admite mais de um
+plural, quando a palavra é de classe adjetiva, quando o termo tem conjunção ou preposição
+que muda o núcleo, a regra **não escolhe**: o termo fica indecidível, e reprova a geração,
+até haver exceção declarada. A decisão é do pesquisador; o agente propõe, com a origem.
+
+Três tipos de exceção:
+
+- **irregular:** o plural não segue a regra (`thesaurus` → `thesauri`; locução em que o
+  modificador concorda, `padrão de projeto pedagógico` → `padrões de projeto
+  pedagógicos`). A forma vem de dicionário, do uso nos estudos do domínio ou do
+  vocabulário controlado da área;
+- **não contável:** o termo nomeia processo, área ou disciplina e não se usa no plural
+  (`educação`, `ensino superior`, `conceptual modeling`). Adjetivo isolado também não tem
+  número;
+- **vetada:** a regra produziria uma forma que não se usa, ou que muda o sentido; ela é
+  retirada sem pôr outra no lugar.
+
+**A origem é obrigatória.** "Proposta do agente" é origem válida, desde que o pesquisador
+a revise antes da gravação; dicionário, vocabulário controlado ou o uso medido num conjunto
+de estudos são origens melhores. Origem vaga ("comum") não é origem.
+
+**Coerência entre idiomas.** O mesmo conceito tende a ter o mesmo tratamento nos três
+idiomas: se `conceptual modeling` é não contável, `modelagem conceitual` e `modelado
+conceptual` também tendem a ser. Divergência deliberada se justifica na origem.
+
+**Plural de loanword.** Palavra estrangeira dentro de termo em outro idioma (`online` em
+`aprendizagem online`) não recebe a flexão do idioma do termo; a regra a flexionaria e
+erraria, e a exceção corrige.
+
+### Termo numa só forma de número
+
+Em idioma de plural explícito, termo da string que aparece numa só forma de número é
+defeito, salvo quando:
+
+- é não contável ou tem forma vetada, declarados nas exceções;
+- um truncamento declarado e medido o alcança.
+
+Onde o termo se escreve à mão (subconjuntos, forma curada), a falta do plural é o erro mais
+provável; o termo só no singular na forma curada reprova. Corrige-se acrescentando a forma ou declarando a exceção; nunca afrouxando a
+conferência.
+
+### O que conferir no ensaio da geração
+
+Antes de gravar, o ensaio lista, por faceta e idioma, cada forma de número acrescentada e a
+sua origem (regra ou exceção). Conferir:
+
+- formas erradas pela regra (concordância, acento, loanword);
+- formas corretas mas sem uso, que só alongam a consulta: candidatas a não contável;
+- termos cuja forma de número já é outro termo da string (`thesauri` de `thesaurus`):
+  não se flexionam de novo;
+- termos que deixaram de aparecer: a geração não pode perder termo da string.
+
+As formas acrescentadas mudam a busca. Elas entram no registro de decisões, para que o
+efeito delas apareça no teste de aderência da execução seguinte.
 
 ## Forma: o que a gramática exige
 
@@ -290,10 +397,9 @@ metodológicas propostas e ainda pendentes, e o resultado das conferências com 
 ## Remissões
 
 Lógica das expressões e o que a forma pode mudar: `elaborar-expressoes-de-busca`. Sintaxe,
-roteiro, desenho e leitura das sondagens: `executar-sondagens-de-sintaxe`. Plural e exceções de
-flexão: `declarar-flexao-por-base`. Execução e registro sob as regras de acesso:
-`executar-expressoes-de-busca`. Coerência e fidelidade: `avaliar-resultados-da-busca`. Recall:
-`testar-aderencia-das-expressoes`. Sementes: `definir-conjunto-semente`. Critérios por base:
+roteiro, desenho, leitura e registro das sondagens: `sondar-base`. Execução, exportação e
+importação sob as regras de acesso: `executar-busca`. Aderência, coerência, fidelidade e
+cobertura de campo: `avaliar-busca`. Sementes: `definir-conjunto-semente`. Critérios por base:
 `definir-criterios-de-elegibilidade`.
 Emenda: `registrar-decisao`. Nomes de arquivo deste projeto estão
 no `README.md` (Mapa); comandos, em `docs/procedimentos.md`; bases, no protocolo; limiares em

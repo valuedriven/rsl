@@ -421,7 +421,7 @@ MANUAIS = {
                                          skill="estabelecer-controle-terminologico"),
     "revisao_busca": Verificacao("revisao_busca", "manual",
                                  "A pertinência e a relevância dos resultados foram avaliadas",
-                                 skill="avaliar-resultados-da-busca"),
+                                 skill="avaliar-busca"),
     "revisao_relatorio": Verificacao("revisao_relatorio", "manual",
                                      "O relatório responde ao PRISMA e declara adaptações",
                                      skill="redigir-relatorio"),
@@ -505,7 +505,7 @@ COMANDOS = {
     "sensibilidade": "conferencia sensibilidade",
     "cobertura_campo": "busca derivar",
     "controle_terminologico": "termos validar",
-    "sintaxe_medida": "sondagens registrar",
+    "sintaxe_medida": "busca sondar",
     "coerencia_expressoes_estado": "documentos conferir",
     "contagens_busca": "busca derivar",
 }

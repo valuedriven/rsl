@@ -66,7 +66,7 @@ def _nada(*_a, **_k):
 
 
 def _registro_capturado(cx, sigla, sd, n, k):
-    """O texto gravado da consulta `k` (índice 0) pelo `sondagens registrar` de `sd` sobre a
+    """O texto gravado da consulta `k` (índice 0) pelo `busca sondar` de `sd` sobre a
     fonte em memória de `cx`, com a gravação interceptada: nada se grava em disco. None se o
     registro não gravou."""
     gravados = []
@@ -397,7 +397,7 @@ def fonte(ctx, g):
     # Início de base nova: recusado fora do protocolo e com pasta existente; cria a pasta
     # com os três arquivos editáveis, sem o procedimento.
     cod, texto = _codigo(lambda: inicia(ctx, "base-inexistente-autoteste"))
-    g.testa("`procedimentos iniciar` recusa base fora do protocolo", cod == U, texto[-120:])
+    g.testa("`busca iniciar` recusa base fora do protocolo", cod == U, texto[-120:])
     # Contraprova sem gravar: com a recusa desligada, a leitura do protocolo segue até a
     # gravação, que a substituta de `cria_pasta_atomica` intercepta.
     gravou = []
@@ -420,7 +420,7 @@ def fonte(ctx, g):
         lidos = {papel: tomllib.loads((criada / G.arquivo(papel)).read_text(encoding="utf-8"))
                  for papel in G.ARQUIVOS_EDITAVEIS} if criada.is_dir() else {}
         sementes = [x["id"] for x in d["sementes"] if alvo in x["bases"]]
-        g.testa(f"`procedimentos iniciar` cria a pasta com os três arquivos editáveis, sem "
+        g.testa(f"`busca iniciar` cria a pasta com os três arquivos editáveis, sem "
                 f"o procedimento, e a base reprova pela marca [{alvo}]",
                 cod == Saida.OK and nomes == sorted(G.arquivo(p_) for p_ in
                                                      G.ARQUIVOS_EDITAVEIS)
@@ -443,9 +443,9 @@ def fonte(ctx, g):
                     and estr[prosa] == {obrig: G.PENDENTE},
                     f"{sorted(adapt)} {sond} {sorted(estr)}")
         else:
-            g.falha(f"`procedimentos iniciar` não criou a pasta [{alvo}]")
+            g.falha(f"`busca iniciar` não criou a pasta [{alvo}]")
         cod3, texto3 = _codigo(lambda: inicia(cx, alvo))
-        g.testa(f"`procedimentos iniciar` recusa a pasta já existente [{alvo}]",
+        g.testa(f"`busca iniciar` recusa a pasta já existente [{alvo}]",
                 cod3 == U and "já existe" in texto3 and f"{tmp}/{alvo}" in texto3,
                 texto3[-120:])
         gravou = []
@@ -663,7 +663,7 @@ def geracao(ctx, g):
             item_f.update(situacao=G.SITUACAO_NAO_VERIFICADO, sem_sondagem="autoteste")
         cx_q = com_fonte(ctx, base_q, dado_q)
         cod, texto = _codigo(lambda: gera(cx_q, [base_q], gravar=True))
-        g.testa(f"aspas sem lastro: `procedimentos gerar` reprova, nomeando `frase`, o campo "
+        g.testa(f"aspas sem lastro: `busca gerar` reprova, nomeando `frase`, o campo "
                 f"da composição e a sondagem, e não grava [{base_q}]",
                 cod == P and "'frase'" in texto and "[composicao] aspas" in texto
                 and (item_f.get("sondagem") or "sem sondagem") in texto
@@ -732,7 +732,7 @@ def geracao(ctx, g):
         arq.write_text(editado, encoding="utf-8")
         pi = [x for s_, x in problemas_igualdade(cx, dx) if s_ == disco]
         g.testa(f"termo acrescentado à mão reprova na igualdade [{disco}]",
-                bool(pi) and f"procedimentos gerar {disco} --gravar" in pi[0], f"{pi[:1]}")
+                bool(pi) and f"busca gerar {disco} --gravar" in pi[0], f"{pi[:1]}")
         prosa = esperado.replace(G.ESQUELETO["s5"], G.ESQUELETO["s5"] + " (editada)", 1)
         arq.write_text(prosa, encoding="utf-8")
         g.testa(f"prosa editada no procedimento reprova [{disco}]",
@@ -876,7 +876,7 @@ def sondagens(ctx, g):
                 f"{bd}/{raiz1}" in saida_r and "Situação calculada" in saida_r
                 and "Mudança a aplicar" not in saida_r, saida_r[-200:])
         pr = problemas_sondagens_registradas(cx, cx.protocolo())
-        g.testa("registro criado por `sondagens registrar` é aceito pela conferência",
+        g.testa("registro criado por `busca sondar` é aceito pela conferência",
                 not pr, f"{pr[:1]}")
         _codigo(lambda: registra(cx, alvo, sd["id"], [1] * n, 1, quando))
         ids = [x["id"] for x in le()]
@@ -1213,16 +1213,48 @@ def sondagens(ctx, g):
                 "**Elementos verificados:**" in com_el
                 and "**Elementos verificados:**" not in sem_el, sem_el[:160])
 
-    # Roteiro de sondagem registrada sob pedido: impresso, com o resultado, sem gravar.
-    cx = com_fonte(ctx, alvo, com_res)
-    cod, texto = _codigo(lambda: imprime_sondagem(cx, alvo, sd_r))
-    g.testa(f"`--sondagem` imprime o roteiro completo com o resultado, sem gravar [{alvo}]",
-            cod == Saida.OK and f"#### {sd_r} —" in texto and f"({bd_a}/{rid_r})" in texto,
-            f"{cod.name} {texto[:120]!r}")
-    cod, texto = _codigo(lambda: imprime_sondagem(cx, alvo, f"{G.I_SD.prefixo}999"))
-    g.testa(f"`--sondagem` de sondagem inexistente sai com USO, nomeando-a e a base "
-            f"[{alvo}]", cod == U and f"{G.I_SD.prefixo}999" in texto and alvo in texto,
-            f"{cod.name} {texto[-120:]}")
+    # Roteiro de sondagem registrada sob pedido: `busca sondar` sem `--retorno` imprime o
+    # roteiro, com o resultado, e nada grava (a gravação é interceptada para prová-lo).
+    gravados = []
+    original = SO.grava_atomico
+    SO.grava_atomico = lambda caminho, texto: gravados.append(caminho)
+    try:
+        cx = com_fonte(ctx, alvo, com_res)
+        cod, texto = _codigo(lambda: SO.sonda(cx, alvo, sd_r))
+        g.testa(f"`busca sondar` sem `--retorno` imprime o roteiro completo com o resultado, "
+                f"sem gravar [{alvo}]",
+                cod == Saida.OK and f"#### {sd_r} —" in texto
+                and f"({bd_a}/{rid_r})" in texto and not gravados,
+                f"{cod.name} {texto[:120]!r} {gravados}")
+        cx0 = com_fonte(ctx, alvo, sem_res)
+        cod, texto = _codigo(lambda: SO.sonda(cx0, alvo, sd_r))
+        g.testa(f"`busca sondar` sem `--retorno`, antes da sondagem: roteiro sem resultado, "
+                f"sem gravar [{alvo}]",
+                cod == Saida.OK and f"#### {sd_r} —" in texto
+                and f"({bd_a}/" not in texto and not gravados,
+                f"{cod.name} {texto[:120]!r} {gravados}")
+        cod, texto = _codigo(lambda: SO.sonda(cx, alvo, f"{G.I_SD.prefixo}999"))
+        g.testa(f"`busca sondar` de sondagem inexistente sai com USO, nomeando-a e a base "
+                f"[{alvo}]", cod == U and f"{G.I_SD.prefixo}999" in texto and alvo in texto,
+                f"{cod.name} {texto[-120:]}")
+        def sem_retorno():
+            return SO.sonda(cx0, alvo, sd_r, leitura=1, data_hora="2026-12-02T10:00",
+                            saida=lambda *_: None)
+        cod, texto = _codigo(sem_retorno)
+        g.testa(f"opção de registro sem `--retorno` sai com USO, nomeando `--leitura` e "
+                f"`--data-hora`, sem gravar [{alvo}]",
+                cod == U and "--leitura" in texto and "--data-hora" in texto
+                and not gravados, f"{cod.name} {texto[-160:]} {gravados}")
+        cod, texto = _desligada(SO, "recusa_registro_sem_retorno", _nada, sem_retorno)
+        g.testa(f"com `recusa_registro_sem_retorno` desligada, o caso falharia: a opção de "
+                f"registro vira impressão silenciosa [{alvo}]", cod != U, f"{cod}")
+        n_r = len(s_r["consultas"])
+        cod, texto = _codigo(lambda: SO.sonda(cx0, alvo, sd_r, [1] * n_r, 1,
+                                              "2026-12-02T10:00", saida=lambda *_: None))
+        g.testa(f"`busca sondar` com `--retorno` registra o resultado [{alvo}]",
+                cod == Saida.OK and len(gravados) == 1, f"{cod.name} {texto[-120:]}")
+    finally:
+        SO.grava_atomico = original
 
 
 # ------------------------------------------------------------------------ flexão

@@ -7,7 +7,7 @@
       "descricao": "Sintaxe da BRAPCI não documentada em fonte alguma: os itens de sintaxe e de exportação estão marcados como não verificados ou não medidos no cabeçalho e na seção 1 do procedimento de busca.",
       "origem": "buscas/brapci/adaptador.toml, [[sintaxe]]; buscas/brapci/sondagens.toml, [[sondagens]]; buscas/brapci/procedimento.md (vigente, no formato anterior, não regenerável até o desbloqueio — PD44), cabeçalho e seção 1",
       "bloqueia": "execução definitiva na BRAPCI (M3/E2); a sondagem de sintaxe é obrigatória",
-      "acao_sugerida": "executar o roteiro de sondagens SD1 a SD9 do procedimento de busca antes da primeira execução, uma consulta por vez (skill executar-sondagens-de-sintaxe), e registrar cada uma com `sondagens registrar`",
+      "acao_sugerida": "executar o roteiro de sondagens SD1 a SD9 do procedimento de busca antes da primeira execução, uma consulta por vez (skill sondar-base; roteiro em `busca sondar <sigla> SDn`), e registrar cada uma com `busca sondar` e `--retorno`",
       "responsavel": "pesquisador"
     },
     {
@@ -25,7 +25,7 @@
       "descricao": "Teste de aderência a refazer: as STRs vigentes são posteriores às execuções de 2026-11-25 (termos retirados e acrescentados ao controle terminológico desde 2026-11-24; `fatores de rendimento escolar` entrou na STR4), e o pesquisador decidiu refazer o teste. As execuções da WoS e da Scopus de 2026-11-25 são anteriores à STR vigente e precisam ser refeitas; os textos registrados de ambas diferem do procedimento vigente. A fidelidade medida sobre essas execuções também está defasada e, no valor apurado, acima do limite (achado A02 do dossiê), e o teste se refaz com elas. Faltam a ERIC e a BRAPCI (esta depende da PD10) e o denominador definitivo, que é o campo `bases` do arquivo de sementes.",
       "origem": "data/historico.md, 2026-11-24, 2026-11-26 e 2026-11-28; data/consulta_bases.json, bases.BD1 e BD2; python3 -m rsl projeto avaliar --detalhado",
       "bloqueia": "passagem da busca (M3/E2) com as STRs vigentes",
-      "acao_sugerida": "executar a busca de cada base com os procedimentos regenerados e refazer o teste de aderência e o de fidelidade (skill testar-aderencia-das-expressoes; conferencia fidelidade; aderencia ensaiar; aderencia medir)",
+      "acao_sugerida": "executar a busca de cada base com os procedimentos regenerados e refazer o teste de aderência e o de fidelidade (skill avaliar-busca; conferencia fidelidade; aderencia ensaiar; aderencia medir)",
       "responsavel": "pesquisador"
     },
     {
@@ -62,8 +62,8 @@
       "base": "BD3 — ERIC; BD4 — BRAPCI",
       "descricao": "Capacidades usadas pela estratégia sem lastro: o estado, calculado do resultado registrado da sondagem que sustenta cada uma, não é `medido` nem `documentado`, e a geração do procedimento reprova. ERIC: `numero` (plural explícito), sustentada por \"Lematização\", cuja SD10 registrou a leitura 2 (inconclusiva). BRAPCI: `frase` (SD2), `numero` (SD3) e `execucao` (SD4), sem resultado registrado; a SD2 não foi executada (a nota que a dava como registrada foi corrigida na migração).",
       "origem": "change buscas-por-base (2026-12-01): buscas/eric/adaptador.toml e buscas/brapci/adaptador.toml, [adaptador]; buscas/<sigla>/sondagens.toml, bloco de resultados",
-      "bloqueia": "`procedimentos gerar` da ERIC e da BRAPCI e `documentos conferir`; os procedimentos vigentes das duas ficam no formato anterior, não regeneráveis; a execução definitiva nas duas bases (M3/E2)",
-      "acao_sugerida": "ERIC: nova sondagem que meça a capacidade `numero` (regra mantida pelo pesquisador em 2026-12-01: o plural explícito exige `numero`), declarada no `sondagens.toml` e registrada com `sondagens registrar`. BRAPCI: executar SD2, SD3 e SD4 (roteiro em `python3 -m rsl procedimentos gerar brapci --sondagem SDn`), uma consulta por vez, e registrar cada uma com `python3 -m rsl sondagens registrar brapci SDn`; ligada a PD10.",
+      "bloqueia": "`busca gerar` da ERIC e da BRAPCI e `documentos conferir`; os procedimentos vigentes das duas ficam no formato anterior, não regeneráveis; a execução definitiva nas duas bases (M3/E2)",
+      "acao_sugerida": "ERIC: nova sondagem que meça a capacidade `numero` (regra mantida pelo pesquisador em 2026-12-01: o plural explícito exige `numero`), declarada no `sondagens.toml` e registrada com `busca sondar`. BRAPCI: executar SD2, SD3 e SD4 (roteiro em `python3 -m rsl busca sondar brapci SDn`), uma consulta por vez, e registrar cada uma com `python3 -m rsl busca sondar brapci SDn --retorno …`; ligada a PD10.",
       "responsavel": "pesquisador"
     }
   ]

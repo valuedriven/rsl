@@ -1,6 +1,6 @@
-# sondagens.toml de Scopus (BD2) — os roteiros das sondagens e, no bloco do fim, os resultados registrados (gravados só por `sondagens registrar`).
+# sondagens.toml de Scopus (BD2) — os roteiros das sondagens e, no bloco do fim, os resultados registrados (gravados só por `busca sondar`).
 # Um dos três arquivos editáveis da pasta da base; `procedimento.md` é gerado deles por
-# `python3 -m rsl procedimentos gerar scopus --gravar`. Esquema: `python3 -m rsl documentos gramatica`.
+# `python3 -m rsl busca gerar scopus --gravar`. Esquema: `python3 -m rsl documentos gramatica`.
 
 [[sondagens]]
 id = "SD1"
@@ -205,7 +205,7 @@ elementos = ["Teto de exportação por lote", "Exportação em RIS com todos os 
 objetivo = "saber quantos registros a base exporta de uma vez em RIS com todos os campos"
 pre_requisitos = ["busca avançada da Scopus aberta no navegador do pesquisador"]
 passos = ["submeter a consulta e anotar o retorno", "abrir a exportação em RIS com todos os campos e anotar o número máximo de registros que ela aceita", "exportar uma vez e contar os registros do arquivo"]
-observar = ["número máximo oferecido pela exportação", "número de registros no arquivo", "campos presentes no arquivo (resumo, palavras-chave)", "o arquivo exportado, guardado em `[dados] temporarios` e informado em `--exportacao` de `sondagens registrar`"]
+observar = ["número máximo oferecido pela exportação", "número de registros no arquivo", "campos presentes no arquivo (resumo, palavras-chave)", "o arquivo exportado, guardado em `[dados] temporarios` e informado em `--exportacao` de `busca sondar`"]
 
 [[sondagens.consultas]]
 papel = "teste"
@@ -408,7 +408,7 @@ resultado = "algum retorno = 0, ou mensagem de erro"
 conclusao = "inconclusiva; o elemento continua não verificado"
 estado = "nao_verificado"
 
-# >>> resultados registrados — gravado por `sondagens registrar`; não editar
+# >>> resultados registrados — gravado por `busca sondar`; não editar
 [[resultados]]
 id = "sd1-2026-11-25-2"
 sondagem = "SD1"

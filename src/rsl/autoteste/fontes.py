@@ -73,7 +73,7 @@ def com_arquivos(ctx, sigla, arquivos, estranhos=()):
 
 
 def selado(resultado):
-    """O resultado com o selo recalculado (o que `sondagens registrar` gravaria)."""
+    """O resultado com o selo recalculado (o que `busca sondar` gravaria)."""
     r = {k: v for k, v in resultado.items() if k != "selo"}
     r["selo"] = selo_de(r)
     return r

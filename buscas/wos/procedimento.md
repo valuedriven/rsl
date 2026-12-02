@@ -1,6 +1,6 @@
 # Strings de busca — Web of Science (Core Collection)
 
-<!-- Gerado por `python3 -m rsl procedimentos gerar wos --gravar` a partir de `buscas/wos/` (adaptador.toml, sondagens.toml e estrategia.toml), do protocolo e do arquivo de sementes. Não editar: a edição à mão reprova em `documentos conferir`. -->
+<!-- Gerado por `python3 -m rsl busca gerar wos --gravar` a partir de `buscas/wos/` (adaptador.toml, sondagens.toml e estrategia.toml), do protocolo e do arquivo de sementes. Não editar: a edição à mão reprova em `documentos conferir`. -->
 
 ## 1. Estado de verificação da sintaxe e capacidades
 
@@ -203,7 +203,7 @@ declare `[composicao] doi`; sem a declaração, recusa e nomeia o campo.
 2. Submeter o bloco de EB4 da seção 4 como está, sem definir conjunto e sem montar arquivo. Na primeira execução, conferir se a interface aceita a consulta inteira; recusa por extensão leva à variante "Partição por recusa da proximidade ou do comprimento", registrada como adaptação.
 3. Exportar em RIS, com todos os campos, em lotes dentro do limite da base.
 4. Conferir o retorno da exportação contra o da tela.
-5. Registrar EB4 e EB5: `python3 -m rsl busca registrar wos EB4 <arquivo> --retorno <n> --filtro <CHAVE>=<VALOR>`, com um `--filtro` por filtro aplicado, e o mesmo com `EB5`; rodar `busca derivar` e `conferencia sensibilidade`.
+5. Importar EB4 e EB5: `python3 -m rsl busca importar wos EB4 <arquivo> --retorno <n> --filtro <CHAVE>=<VALOR>`, com um `--filtro` por filtro aplicado, e o mesmo com `EB5`; rodar `busca derivar` e `conferencia sensibilidade`.
 6. Medir a aderência ao conjunto-semente (seção 5). Semente não recuperada: `python3 -m rsl aderencia diagnosticar wos`, que exige `[composicao] doi` na fonte.
 
 ### Variantes previstas
@@ -261,7 +261,7 @@ Regra: camada com aderência abaixo do limiar de aderência (`limiar_aderencia`,
 
 ### Sondagens a executar
 
-Uma consulta por vez, sem nova tentativa automática; parar diante de captcha, aviso de atividade atípica ou bloqueio, e registrar com `python3 -m rsl sondagens registrar wos SDn`.
+Uma consulta por vez, sem nova tentativa automática; parar diante de captcha, aviso de atividade atípica ou bloqueio, e registrar com `python3 -m rsl busca sondar wos SDn --retorno …`.
 
 #### SD9 — medir o retorno de EB5 com a proximidade declarada, com distância 15 e sem proximidade entre as âncoras, e a parcela de ruído da forma sem proximidade
 
@@ -313,7 +313,7 @@ TS=(("vocabulário controlado" OR "vocabulários controlados" OR "esquema de cla
 
 ### Sondagens registradas
 
-Uma linha por sondagem com resultado registrado vigente, no bloco de resultados de `buscas/wos/sondagens.toml`. O roteiro completo de uma delas, para refazê-la, sai impresso, sem gravar, por `python3 -m rsl procedimentos gerar wos --sondagem SDn`.
+Uma linha por sondagem com resultado registrado vigente, no bloco de resultados de `buscas/wos/sondagens.toml`. O roteiro completo de uma delas, para refazê-la, sai impresso, sem gravar, por `python3 -m rsl busca sondar wos SDn`.
 
 | Sondagem | Objetivo | Leitura | Conclusão | Estado | Citação |
 | :--- | :--- | :--- | :--- | :--- | :--- |

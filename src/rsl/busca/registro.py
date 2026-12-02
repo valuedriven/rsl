@@ -6,7 +6,7 @@ import json
 import re
 
 from ..config import relativo
-from ..dados import CMD_REGISTRAR
+from ..dados import CMD_IMPORTAR
 from ..erros import DadosInvalidos
 from ..markdown import normaliza
 from .leitores import le_arquivo
@@ -27,8 +27,8 @@ def exportacao(cfg, c):
     o registro das execuções não guarda caminho de arquivo."""
     ident = str(c.get("identificador") or "").strip()
     if not ident:
-        raise DadosInvalidos(f"execução {c.get('id') or '?'} sem identificador: reregistre-a "
-                             f"com  {CMD_REGISTRAR}")
+        raise DadosInvalidos(f"execução {c.get('id') or '?'} sem identificador: reimporte-a "
+                             f"com  {CMD_IMPORTAR}")
     return cfg.caminho("dados.execucoes") / str(c.get("base") or "") / f"{ident}.ris"
 
 
@@ -88,7 +88,7 @@ def le_registro(b):
     onde = relativo(b.registro)
     if not b.registro.exists():
         raise DadosInvalidos(f"{onde} não encontrado: registre cada execução com  "
-                             f"{CMD_REGISTRAR}  antes de derivar")
+                             f"{CMD_IMPORTAR}  antes de derivar")
     try:
         return json.loads(b.registro.read_text(encoding="utf-8"))
     except json.JSONDecodeError as e:
@@ -102,7 +102,7 @@ def carrega_consultas(b, exigir=True):
         raise DadosInvalidos(
             f"nenhuma execução com exportação registrada em {relativo(b.registro)}.\n"
             f"  Registre a execução primeiro:\n"
-            f"  {CMD_REGISTRAR} <base> <expressao> <arquivo> --retorno <n>")
+            f"  {CMD_IMPORTAR} <base> <expressao> <arquivo> --retorno <n>")
     return dado, validas
 
 
@@ -142,7 +142,7 @@ def consultas_do_corpus(b):
         raise DadosInvalidos(
             f"nenhuma execução de {b.executada} (a executada) registrada em "
             f"{relativo(b.registro)}: o corpus é só a executada.\n"
-            f"  {CMD_REGISTRAR} <base> {b.executada} <arquivo> --retorno <n>")
+            f"  {CMD_IMPORTAR} <base> {b.executada} <arquivo> --retorno <n>")
     return lidas
 
 
@@ -156,7 +156,7 @@ def coleta(consultas, saida=print):
             raise DadosInvalidos(
                 f"consulta {c.get('id')}: o arquivo tem {len(regs)} registros e o registro "
                 f"diz {c.get('registros_lidos')}. Arquivo trocado ou reexportado: "
-                f"reregistre antes de derivar.")
+                f"reimporte antes de derivar.")
         for r in regs:
             r["base"] = c.get("base", "?")
             r["arquivo_origem"] = caminho.name

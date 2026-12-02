@@ -11,7 +11,7 @@ from . import Busca
 from .composicao import satisfaz_em
 from .derivacao import carrega_facetas, facetas_atingidas
 from .leitores import le_arquivo
-from ..dados import CMD_REGISTRAR
+from ..dados import CMD_IMPORTAR
 from .registro import (carrega_consultas, chave_dedup, coleta, consultas_do_corpus,
                        identifica, selecao_do_corpus)
 from .sensibilidade import registros_da_expressao
@@ -41,7 +41,7 @@ def mede_divergencia(b, base, expr, caminho=None, saida=print):
         if not regs:
             raise DadosInvalidos(
                 f"{sigla} ({bd}) sem execução direta de {ident} registrada. Registre-a "
-                f"ou informe o arquivo:\n  {CMD_REGISTRAR} {sigla} {ident} <arquivo> "
+                f"ou informe o arquivo:\n  {CMD_IMPORTAR} {sigla} {ident} <arquivo> "
                 f"--retorno <n>")
         datas = [c.get("data_hora") for c in validas
                  if c.get("base") == sigla and c.get("expressao") == ident
@@ -73,7 +73,7 @@ def mede_divergencia(b, base, expr, caminho=None, saida=print):
         raise DadosInvalidos(
             f"{sigla} ({bd}) sem execução de {b.executada} (a executada) registrada: o "
             f"conjunto derivado vem só da executada da mesma base.\n"
-            f"  {CMD_REGISTRAR} {sigla} {b.executada} <arquivo> --retorno <n>")
+            f"  {CMD_IMPORTAR} {sigla} {b.executada} <arquivo> --retorno <n>")
     if not data:
         datas = [c.get("data_hora") for c in lidas if c.get("data_hora")]
         data = max(datas) if datas else ""

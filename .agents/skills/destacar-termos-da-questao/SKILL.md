@@ -126,7 +126,7 @@ Altera-se o quadro, nunca a STR: a tabela de strings do protocolo é saída de g
    caso. A regra de subsunção é a grafia exata, acento e hífen inclusive; o que ela não retira
    é decisão de forma da base.
 3. Atualizar o procedimento de busca de cada base a partir das STRs regeradas, aplicando os parâmetros
-   que ela declara (`gerar-procedimento-de-busca`):
+   que ela declara (`adaptar-base`):
    - retirar o subsumido do mesmo campo do termo que o subsume; o subsumido em campo
      próprio é aceito e relatado;
    - com `plural: explícito`, trazer as duas formas de número; com `pela lematização`, só a

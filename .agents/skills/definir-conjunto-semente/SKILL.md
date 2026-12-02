@@ -1,6 +1,6 @@
 ---
 name: definir-conjunto-semente
-description: "Define o conjunto-semente: compõe, confere e mantém o conjunto de estudos que afere o recall das expressões de busca no teste de aderência (`testar-aderencia-das-expressoes`), e o distingue dos estudos da leitura exploratória. Use ao montar ou alterar o conjunto-semente, ao conferir as suas referências, ao fazer o ensaio seco contra as facetas e ao tratar de distribuição por base ou acervo pessoal."
+description: "Define o conjunto-semente: compõe, confere e mantém o conjunto de estudos que afere o recall das expressões de busca no teste de aderência (`avaliar-busca`), e o distingue dos estudos da leitura exploratória. Use ao montar ou alterar o conjunto-semente, ao conferir as suas referências, ao fazer o ensaio seco contra as facetas e ao tratar de distribuição por base ou acervo pessoal."
 ---
 
 # Conjunto-semente
@@ -197,7 +197,7 @@ O teste de aderência exige **80%** sobre a união das bases, contando **todas a
 do conjunto. Abaixo disso, revisão obrigatória do controlo terminológico antes de
 prosseguir, com emenda ao protocolo. O relato traz o intervalo de Wilson a 95%: com
 conjunto pequeno, o intervalo mostra a imprecisão em vez de deixar ler 80% como estimativa.
-Ver `testar-aderencia-das-expressoes`, que é onde a medição acontece.
+Ver `avaliar-busca`, que é onde a medição acontece.
 
 Acrescentar ou retirar semente altera o denominador do teste: é emenda, e exige
 reaferição. Registrar — `registrar-decisao`.
@@ -210,5 +210,5 @@ semente (`[[sementes]]`) e, quando preciso, `[prosa] notas_sementes`. O **estado
 entra: está no registro de execução.
 
 Alterar o arquivo de sementes depois de gerado o procedimento defasa a lista de sementes de
-cada base: rodar `python3 -m rsl procedimentos gerar --gravar` antes de
+cada base: rodar `python3 -m rsl busca gerar --gravar` antes de
 `python3 -m rsl documentos conferir`.

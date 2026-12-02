@@ -24,7 +24,7 @@ o teste de fidelidade. As contagens que produz são DERIVADAS e devem ser declar
 nas contagens da busca e no relatório.
 
 Entradas (caminhos do config.toml): o protocolo; o registro das execuções (`[dados]
-registro`), escrito por `busca registrar`; o cache da exportação de cada execução
+registro`), escrito por `busca importar`; o cache da exportação de cada execução
 (`[dados] execucoes`); o arquivo de sementes (`[documentos] sementes`); a cópia da coleção
 do Zotero (`[dados] zotero`).
 

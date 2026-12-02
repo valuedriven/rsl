@@ -135,7 +135,7 @@ def registrar(b, base, expressao, arquivo, retorno, data_hora=None, justificar="
     if achado and int(achado.get("duplicatas_removidas") or 0) > 0:
         raise DadosInvalidos(
             f"{bd}/{achado.get('id')} já passou pela deduplicação "
-            f"({achado['duplicatas_removidas']} removida(s)); reregistrar reimportaria a "
+            f"({achado['duplicatas_removidas']} removida(s)); repetir a importação reimportaria a "
             f"duplicata. Use `busca obter` para recompor o cache")
 
     cliente = cliente or Z.cliente(b.ctx)
@@ -217,8 +217,8 @@ def obter(b, base, expressao, execucao=None, cliente=None):
     c = candidatas[0]
     ident = str(c.get("identificador") or "").strip()
     if not ident:
-        raise DadosInvalidos(f"{bd}/{c.get('id')} sem identificador: reregistre a execução "
-                             f"com  python3 -m rsl busca registrar")
+        raise DadosInvalidos(f"{bd}/{c.get('id')} sem identificador: reimporte a execução "
+                             f"com  python3 -m rsl busca importar")
 
     cliente = cliente or Z.cliente(b.ctx)
     biblioteca, busca = Z.colecao_das_buscas(b.ctx, cliente)
@@ -244,7 +244,7 @@ def obter(b, base, expressao, execucao=None, cliente=None):
     return Saida.OK
 
 
-def cmd_registrar(ctx, a):
+def cmd_importar(ctx, a):
     return registrar(Busca(ctx), a.base, a.expressao, a.arquivo, a.retorno, a.data_hora,
                      a.justificar, a.filtro, a.texto)
 

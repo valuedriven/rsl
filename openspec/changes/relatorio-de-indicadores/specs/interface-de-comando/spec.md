@@ -31,13 +31,12 @@ existir, porque `termos validar` e `termos buscar` os absorveram. Os subcomandos
 `sementes sincronizar` os absorveu: a cópia, os metadados e o complemento são etapas dele. O
 subcomando `aderencia planilhar` MUST NOT existir, porque a planilha de aderência foi
 retirada. Os grupos `procedimentos` e `sondagens` e o subcomando `busca registrar` MUST NOT
-existir, porque os passos da busca passaram ao grupo `busca` (“Comandos da busca
-renomeados recusados”).
+existir, porque os passos da busca passaram ao grupo `busca` (“Nomes antigos
+recusados”).
 
 #### Scenario: Ajuda
 - **WHEN** se executa `python3 -m rsl` sem subcomando
-- **THEN** a ajuda lista apenas os subcomandos canônicos, inclusive `procedimentos`, `sondagens`,
-  `busca`, `projeto panorama` e `projeto avaliar`, e a saída tem o código USO
+- **THEN** a ajuda lista apenas os subcomandos canônicos, inclusive `busca`, `projeto panorama` e `projeto avaliar`, e a saída tem o código USO
 
 #### Scenario: Ajuda do subcomando de geração
 - **WHEN** se executa `python3 -m rsl strings gerar -h`

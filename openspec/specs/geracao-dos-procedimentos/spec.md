@@ -10,13 +10,13 @@ tenha a mesma forma em todas as bases e não possa divergir das suas fontes sem 
 
 ### Requirement: Procedimento inteiro é saída de geração
 O procedimento de busca de cada base, no arquivo `procedimento.md` da pasta da base
-(`pasta-de-busca-por-base`), SHALL ser inteiramente produzido por `procedimentos gerar`.
+(`pasta-de-busca-por-base`), SHALL ser inteiramente produzido por `busca gerar`.
 Nenhuma parte dele é autoral, e toda correção se faz na fonte, no protocolo ou no arquivo de
 sementes.
 
 #### Scenario: Prosa vem da fonte
 - **WHEN** o pesquisador reescreve `[prosa] como_executar` de `buscas/wos/estrategia.toml` e
-  executa `procedimentos gerar wos --gravar`
+  executa `busca gerar wos --gravar`
 - **THEN** a subseção "Como executar" de `buscas/wos/procedimento.md` passa a ser o campo
   reescrito, e nada mais muda
 
@@ -89,7 +89,7 @@ a forma do campo e as aspas SHALL ser os de `[composicao]`.
 #### Scenario: Termo novo na STR
 - **WHEN** a string genérica de FCT2 ganha `plataforma educacional`, sem exceção, e a fonte
   da Scopus declara FCT2 em pt com plural explícito
-- **THEN** o ensaio de `procedimentos gerar scopus` lista, em STR2 e em cada expressão com
+- **THEN** o ensaio de `busca gerar scopus` lista, em STR2 e em cada expressão com
   FCT2, `"plataforma educacional"` e `"plataformas educacionais"` a acrescentar
 
 #### Scenario: Variante de padrão
@@ -112,7 +112,7 @@ a forma do campo e as aspas SHALL ser os de `[composicao]`.
 - **THEN** o bloco de STR3 traz `abstract:pedagogy` e `abstract:"teaching strategy"`
 
 #### Scenario: Procedimento gerado sem camadas
-- **WHEN** se executa `procedimentos gerar wos`
+- **WHEN** se executa `busca gerar wos`
 - **THEN** a tabela de cobertura do procedimento gerado não traz a linha `camadas`
 
 ### Requirement: Composição dos blocos de expressão
@@ -169,11 +169,11 @@ Os casos abaixo MUST reprovar, nomeando a base, a expressão e o comprimento:
 
 #### Scenario: Âncoras acima do teto
 - **WHEN** o teto é menor que o comprimento das duas âncoras juntas
-- **THEN** `procedimentos gerar` reprova, nomeando a base, a expressão e o comprimento, e
+- **THEN** `busca gerar` reprova, nomeando a base, a expressão e o comprimento, e
   não grava
 
 ### Requirement: Ensaio antes de gravar
-`procedimentos gerar [<sigla>]` SHALL exibir a diferença entre o procedimento gravado e o
+`busca gerar [<sigla>]` SHALL exibir a diferença entre o procedimento gravado e o
 gerado, por base e por seção. A diferença inclui os termos a acrescentar e a retirar em cada
 bloco e as formas da flexão com a sua origem. O ensaio MUST sair com REPROVADO quando há
 diferença, e não grava. Sem sigla, o comando age sobre todas as bases da tabela do
@@ -181,11 +181,11 @@ protocolo.
 
 #### Scenario: Ensaio com diferença
 - **WHEN** a fonte da WoS acabou de ganhar uma variante em `variantes.md`
-- **THEN** `procedimentos gerar wos` mostra a subseção acrescentada, não grava e sai com
+- **THEN** `busca gerar wos` mostra a subseção acrescentada, não grava e sai com
   REPROVADO
 
 ### Requirement: Gravação atômica do procedimento
-Com `--gravar`, `procedimentos gerar` SHALL substituir o arquivo inteiro, de forma atômica,
+Com `--gravar`, `busca gerar` SHALL substituir o arquivo inteiro, de forma atômica,
 depois de reler as fontes, e SHALL criar o procedimento ainda inexistente. A gravação MUST
 ser recusada quando:
 - uma fonte mudou durante a execução;
@@ -199,16 +199,16 @@ ser recusada quando:
 #### Scenario: Flexão indecidível
 - **WHEN** a STR1 tem `classificação facetada`, sem exceção, e a base declara plural
   explícito em pt
-- **THEN** `procedimentos gerar --gravar` reprova, nomeando o termo, e não grava
+- **THEN** `busca gerar --gravar` reprova, nomeando o termo, e não grava
 
 ### Requirement: Procedimento editado à mão reprova
 `documentos conferir` SHALL gerar em memória o procedimento de cada base e reprovar a base
 cujo arquivo gravado difere. A reprovação nomeia a base, a primeira linha divergente e
-`procedimentos gerar <sigla> --gravar` como correção. As demais bases não são afetadas.
+`busca gerar <sigla> --gravar` como correção. As demais bases não são afetadas.
 
 #### Scenario: Termo acrescentado à mão
 - **WHEN** alguém acrescenta à mão um termo ao bloco de EB4 do procedimento da Scopus
-- **THEN** `documentos conferir` reprova a Scopus, nomeando a linha e `procedimentos gerar
+- **THEN** `documentos conferir` reprova a Scopus, nomeando a linha e `busca gerar
   scopus --gravar`; as demais bases passam
 
 #### Scenario: Prosa editada no procedimento
@@ -232,7 +232,7 @@ Cada caso MUST falhar com a conferência ou a recusa correspondente desligada.
 - **THEN** o caso do procedimento editado à mão falha
 
 ### Requirement: Ensaio mostra variante do engine e forma do adaptador
-O ensaio de `procedimentos gerar` SHALL listar, por base, faceta e idioma, cada variante de
+O ensaio de `busca gerar` SHALL listar, por base, faceta e idioma, cada variante de
 padrão ou singularização acrescentada pelo engine e cada forma de número ou truncamento
 acrescentada pelo adaptador, com a origem. Variante não listada MUST NOT entrar no
 procedimento.

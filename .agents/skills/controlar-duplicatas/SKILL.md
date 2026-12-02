@@ -48,7 +48,7 @@ automática sozinha.
 
 Não é **limpeza de metadados**. Registro com campo ausente continua ausente depois de
 deduplicado — e essa ausência tem consequência própria: ver a cobertura de campo em
-`avaliar-resultados-da-busca`. Medido aqui: 4 dos 64 registros da BRAPCI sem
+`avaliar-busca`. Medido aqui: 4 dos 64 registros da BRAPCI sem
 palavras-chave, 6% de ponto cego.
 
 Também não decide elegibilidade. Duplicata é identidade do documento, não pertinência.

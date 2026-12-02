@@ -52,12 +52,18 @@ implementada antes, e prepara `relatorio-de-indicadores`.
   comandos e as skills novos, com os papéis `principal`/`subordinada` revistos, e o catálogo
   se regenera.
 
+- **Lista canônica completada.** `aderencia diagnosticar` e `conferencia simular`, que já
+  existem no parser, entram na lista de "Ponto de entrada único", de onde faltavam.
+- **Marcador do bloco de resultados renomeado.** O marcador do `sondagens.toml` cita o
+  comando que grava o bloco; passa a citar `busca sondar`, e os arquivos que têm o bloco são
+  migrados no mesmo commit (ver `design.md`, D7).
+
 O que a change **não** faz:
 
 - não muda o comportamento de nenhum comando, além do nome e da junção do roteiro com o
   registro em `busca sondar`;
-- não altera a forma dos arquivos da pasta da base, nem o motor, nem o relatório de
-  indicadores;
+- não altera a forma dos arquivos da pasta da base, além do texto do marcador do bloco de
+  resultados, nem o motor, nem o relatório de indicadores;
 - não aceita os nomes antigos como alias, nem mesmo temporariamente.
 
 ## Capabilities
@@ -69,14 +75,14 @@ Nenhuma.
 ### Modified Capabilities
 
 - `interface-de-comando`: lista canônica de subcomandos; grupos `procedimentos` e `sondagens`
-  retirados; `busca iniciar`, `busca gerar`, `busca sondar` e `busca importar`.
+  retirados; `busca iniciar`, `busca gerar`, `busca sondar` e `busca importar`; os quatro
+  nomes retirados entram em "Nomes antigos recusados".
 - `sondagens-por-base`: o roteiro de uma sondagem e o registro do resultado passam a
   `busca sondar`; a remissão da tabela das sondagens registradas aponta o comando novo.
 - `geracao-dos-procedimentos`: o procedimento é gerado por `busca gerar`.
 - `pasta-de-busca-por-base` e `estado-calculado-da-sintaxe`, e os requisitos que
   `buscas-por-base` acrescenta a `sondagens-por-base`: o início da pasta é `busca iniciar` e
-  o registro é `busca sondar`. Esses requisitos só existem depois de `buscas-por-base` ser
-  arquivada, e por isso o delta deles entra nesta change nesse momento (ver `design.md`).
+  o registro é `busca sondar` (ver `design.md`, D5).
 - `fonte-do-procedimento`, `flexao-dos-termos`, `leitura-do-protocolo`,
   `gramatica-do-protocolo`: as remissões a `procedimentos gerar` passam a `busca gerar`.
 - `registro-das-execucoes` e `derivacao-das-expressoes`: `busca registrar` passa a
@@ -88,8 +94,12 @@ Nenhuma.
 ## Impact
 
 - Código: `src/rsl/__main__.py` (parser), os módulos que imprimem o nome do comando como
-  correção (`procedimentos.py`, `sondagens.py`, `fonte.py`, `dados.py`, `busca/registro.py`),
-  `catalogo.py` e o autoteste.
+  correção (`procedimentos.py`, `sondagens.py`, `fonte.py`, `dados.py`, `busca/registro.py`,
+  `avaliacao/registro.py`), `gramatica.py` (marcador, avisos e modelos), `catalogo.py` e o
+  autoteste.
+- Dados: a linha do marcador nos `sondagens.toml` com bloco de resultados; os cabeçalhos e a
+  prosa dos arquivos editáveis de `buscas/<sigla>/`; os comentários do `config.toml`; e o
+  `procedimento.md` de cada base, regenerado.
 - Skills: quatro pastas novas em `.agents/skills/` e seis retiradas.
 - Documentos: `README.md`, `docs/procedimentos.md` (guia e bloco gerado do catálogo),
   `docs/avaliacao.toml` (verificações que citam comando, se houver; a alteração é proposta

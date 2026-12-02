@@ -78,7 +78,7 @@ RETIRADAS = {
     "documentos.procedimento_fonte": _PASTA_DA_BASE,
     "dados.sondagens": "o resultado de sondagem fica no bloco de resultados do "
                        "`sondagens.toml` da pasta da base (`[documentos] buscas`), gravado "
-                       "por `sondagens registrar`; não há arquivo de sondagens na pasta dos "
+                       "por `busca sondar`; não há arquivo de sondagens na pasta dos "
                        "registros" + _RETIRAR,
     "zotero.biblioteca": "renomeada para `[zotero] seeds_library`; renomeá-la, mantendo o "
                          "valor",
@@ -350,7 +350,7 @@ class Configuracao:
         return f"{self.busca(sigla)}/{arquivo(papel)}"
 
     def procedimento(self, sigla):
-        """O procedimento de busca de uma base (saída de `procedimentos gerar`): o
+        """O procedimento de busca de uma base (saída de `busca gerar`): o
         `procedimento.md` da pasta da base, relativo à raiz."""
         return self.arquivo_da_base(sigla, "procedimento")
 

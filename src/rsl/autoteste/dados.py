@@ -13,14 +13,14 @@ import tempfile
 
 from .. import gramatica as G
 from ..config import Configuracao
-from ..dados import (CMD_REGISTRAR, cmd_pendencias, le_json, problemas_citacoes_execucoes,
+from ..dados import (CMD_IMPORTAR, cmd_pendencias, le_json, problemas_citacoes_execucoes,
                      problemas_registro)
 from .fontes import com_fonte, fonte_de
 
 
 def registro_ausente(ctx, g):
     """Sem o registro de execução, `projeto pendencias` orienta registrar a primeira
-    execução com `busca registrar`, e não reconstituir o registro."""
+    execução com `busca importar`, e não reconstituir o registro."""
     cfg = ctx.config
     with tempfile.TemporaryDirectory() as tmp:
         ausente = pathlib.Path(tmp) / pathlib.Path(cfg.valor("dados.registro")).name
@@ -31,8 +31,8 @@ def registro_ausente(ctx, g):
     linha = next((x.strip() for x in saida.getvalue().splitlines()
                   if "[ausente]" in x and ausente.name in x), "")
     g.testa("registro ausente: `projeto pendencias` orienta a primeira execução com "
-            "`busca registrar`",
-            CMD_REGISTRAR in linha and "reconstitu" not in linha,
+            "`busca importar`",
+            CMD_IMPORTAR in linha and "reconstitu" not in linha,
             linha or "a ausência não foi relatada")
 
 

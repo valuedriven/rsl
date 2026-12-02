@@ -3,7 +3,8 @@
 ## Purpose
 
 Reunir num relatório regenerável os indicadores de qualidade da busca — aderência,
-calibração, sensibilidade, fração elegível da diferença, fidelidade e integridade —, por base
+calibração, sensibilidade, fração elegível da diferença, fidelidade, fração cega e
+integridade —, por base
 e na união, cada um com o conjunto medido, o numerador, o denominador, o limiar e a sua
 origem, sem decidir no lugar do pesquisador.
 
@@ -46,11 +47,13 @@ limiar.
 
 #### Scenario: Strings mudaram depois da execução
 - **WHEN** o quadro terminológico mudou depois da execução da EB4 na Scopus
-- **THEN** a aderência e a sensibilidade da Scopus saem `defasado`, sem leitura da regra
+- **THEN** todo indicador da Scopus que lê essa execução — aderência, calibração,
+  sensibilidade, fração elegível da diferença e fidelidade — sai `defasado`, sem leitura da
+  regra
 
 ### Requirement: Aderência ao conjunto-semente
 A aderência SHALL ser, por base, as sementes recuperadas pela executada sobre as sementes com
-a base em `bases`, e, na união, as sementes recuperadas em ao menos uma base sobre as
+a base em `bases` (sementes indexadas na base, e não o conjunto inteiro), e, na união, as sementes recuperadas em ao menos uma base sobre as
 sementes com ao menos uma base, pela regra de recuperação de `derivacao-das-expressoes`, com
 o intervalo de Wilson a 95% e o limiar de aderência. Semente fora de toda base MUST NOT
 entrar em denominador.
@@ -67,24 +70,54 @@ ter limiar nem leitura de regra, e o relatório SHALL declarar que a EB1 é cara
 interseção, nunca exclusão, e que o casamento local só aproxima a base.
 
 #### Scenario: Calibração da WoS
-- **WHEN** a executada de uma base tem 200 registros únicos e 60 casam as quatro facetas
-- **THEN** a calibração da base é 60/200, sem limiar, com a declaração do casamento local
+- **WHEN** a executada da WoS tem 200 registros únicos e 60 casam as quatro facetas
+- **THEN** a calibração da WoS é 60/200, sem limiar, com a declaração do casamento local
 
 ### Requirement: Sensibilidade e fração elegível da diferença
 A sensibilidade SHALL ser, por base, os registros da sonda que a executada não traz sobre os
 registros da sonda, sem limiar. A fração elegível da diferença SHALL ser os elegíveis sobre os
-registros classificados da amostra da diferença, com o método de amostragem, a fração
-classificada e a faixa de sensibilidade. O relatório MUST NOT chamá-la de recall.
+registros classificados da amostra da diferença, com o intervalo de Wilson a 95%, o método de
+amostragem, a fração classificada e a faixa de sensibilidade.
 
 #### Scenario: Amostra parcial
 - **WHEN** metade da amostra da Scopus está classificada
 - **THEN** a fração elegível sai `parcial`, com a fração classificada, sem leitura da regra
 
-#### Scenario: Leitura da faixa
-- **WHEN** a amostra da WoS está classificada e a fração elegível é 0,10, com a faixa
-  [0,05; 0,15]
+### Requirement: Alcance da fração elegível declarado
+O relatório SHALL declarar que a fração elegível estima a fração elegível da perda **dentro
+da sonda** e não mede a perda de elegíveis fora dela, e MUST NOT chamá-la de recall nem de
+limite superior da perda.
+
+#### Scenario: Declaração do alcance
+- **WHEN** a fração elegível da WoS é exibida
+- **THEN** a linha diz que a medida vale dentro da sonda e que elegíveis fora de STR1 AND
+  STR2 não são medidos
+
+### Requirement: Leitura da faixa pelo intervalo
+A leitura da regra da faixa de sensibilidade SHALL usar a estimativa e o intervalo de Wilson a
+95%: `manter` só quando o intervalo inteiro fica abaixo do limite inferior; `reconsiderar` só
+quando o intervalo inteiro fica acima do limite superior; `inconclusivo` em todo outro caso,
+inclusive quando a estimativa cai fora da faixa mas o intervalo cruza um limite. A linha
+SHALL mostrar a estimativa, o intervalo e qual limite o intervalo cruza.
+
+#### Scenario: Estimativa dentro da faixa
+- **WHEN** a amostra da WoS está classificada, a fração elegível é 0,10, com intervalo
+  [0,04; 0,21], e a faixa é [0,05; 0,15]
 - **THEN** a leitura da regra diz "inconclusivo", com a remissão à análise qualitativa que o
   protocolo prevê
+
+#### Scenario: Estimativa abaixo, intervalo cruzando o limite
+- **WHEN** a fração elegível é 0,03, com intervalo [0,01; 0,09], e a faixa é [0,05; 0,15]
+- **THEN** a leitura diz "inconclusivo" e nomeia o limite inferior como cruzado, e não
+  "manter"
+
+#### Scenario: Intervalo inteiro abaixo
+- **WHEN** a fração elegível é 0,01, com intervalo [0,00; 0,04], e a faixa é [0,05; 0,15]
+- **THEN** a leitura diz que a regra indica manter a EB4
+
+#### Scenario: Leitura pelo ponto desligada
+- **WHEN** o autoteste troca a comparação do intervalo pela da estimativa
+- **THEN** o caso "Estimativa abaixo, intervalo cruzando o limite" falha
 
 ### Requirement: Fidelidade da derivação
 A fidelidade SHALL ser, por base e por expressão de fidelidade com execução direta
@@ -95,16 +128,50 @@ divergência, pela regra de `derivacao-das-expressoes`.
 - **WHEN** a divergência de EB2 na WoS é 0,14 e o limiar é 0,10
 - **THEN** a leitura da regra diz que a derivação local de EB2 é reprovada nessa base
 
+### Requirement: Fração cega das exportações
+A fração cega SHALL ser, por base, os registros da exportação da executada sem resumo e sem
+palavras-chave sobre os registros da exportação, com as contagens de registros sem resumo e
+sem palavras-chave exibidas à parte, e com o limiar `fracao_cega` e a sua origem. O nome MUST
+NOT ser "cobertura de campo", que é a verificação da cobertura dos termos nos blocos de cada
+base.
+
+#### Scenario: Fração acima do limiar
+- **WHEN** a exportação da ERIC tem 300 registros, 45 sem resumo e sem palavras-chave, e o
+  limiar é 10%
+- **THEN** a linha traz 45/300, as contagens por campo, o limiar com a origem e o uso
+  declarado na tabela
+
+### Requirement: Leitura da fração cega pelo uso declarado
+A leitura da regra da fração cega SHALL repetir o uso declarado na linha `fracao_cega` da
+tabela "Parâmetros de qualidade da busca"; sem a linha, SHALL dizer que o uso não está
+declarado no protocolo.
+
+#### Scenario: Limiar só no padrão
+- **WHEN** a tabela não tem a linha `fracao_cega`
+- **THEN** a fração cega é comparada ao padrão, com origem `padrão (config.toml)`, e a
+  leitura diz que o uso não está declarado no protocolo
+
 ### Requirement: Indicadores de integridade
 O relatório SHALL trazer, por base, o retorno exibido contra os registros lidos de cada
-execução, as relações de continência entre as expressões verificáveis nos dados e a
-cobertura de campo (registros sem resumo e sem palavras-chave sobre os registros da
-exportação).
+execução e as relações de continência entre expressões **executadas na base**: a executada
+contida na sonda e, onde houver piloto, cada expressão de fidelidade executada contida na
+executada. Relação entre expressão derivada localmente e a executada é verdadeira por
+construção e MUST NOT ser exibida como verificada; relação sem as duas execuções SHALL sair
+`não medido`.
 
 #### Scenario: Retorno divergente justificado
 - **WHEN** uma execução registrada tem retorno diferente dos registros lidos, com
   justificativa
 - **THEN** a linha mostra os dois números e a justificativa registrada
+
+#### Scenario: Continência só derivada
+- **WHEN** a ERIC tem só a executada e a sonda, sem piloto de fidelidade
+- **THEN** a relação executada ⊆ sonda é verificada, e as relações das EB1–EB3 com a executada
+  saem `não medido`, com o motivo "derivada localmente"
+
+#### Scenario: Executada fora da sonda
+- **WHEN** um registro da executada da WoS não está na exportação da sonda
+- **THEN** a relação executada ⊆ sonda sai violada, nomeando o registro
 
 ### Requirement: Relatório não decide
 A leitura da regra SHALL repetir o que a regra do protocolo indica para o valor medido e MUST
@@ -118,7 +185,8 @@ com a lista do que não foi medido.
 
 ### Requirement: Autoteste do relatório
 O autoteste SHALL provar, com exportações sintéticas, um arquivo de sementes e uma amostra
-classificada, cada indicador, a união, `não medido`, `parcial`, `defasado`, a origem do
+classificada, cada indicador, a união, a leitura da faixa pelo intervalo, a continência que
+não conta a derivada como verificada, `não medido`, `parcial`, `defasado`, a origem do
 limiar e a ausência de rede; cada caso MUST falhar com o cálculo ou a marca correspondente
 desligada.
 

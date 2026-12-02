@@ -305,7 +305,7 @@ e identificador MUST ser únicos. A pasta de cada base SHALL ser localizada pela
 padrão `[documentos] buscas` do `config.toml` (`pasta-de-busca-por-base`). Pasta ou arquivo
 editável inexistente MUST reprovar, nomeando a base e o caminho. O procedimento de busca
 gerado SHALL ser gravado como `procedimento.md` na pasta da base. A ausência do procedimento
-gerado MUST reprovar `documentos conferir` só naquela base, com `procedimentos gerar <sigla>
+gerado MUST reprovar `documentos conferir` só naquela base, com `busca gerar <sigla>
 --gravar` como correção, e MUST NOT impedir a leitura da fonte.
 
 #### Scenario: Procedimento de busca da sigla não existe
@@ -314,7 +314,7 @@ gerado MUST reprovar `documentos conferir` só naquela base, com `procedimentos 
 
 #### Scenario: Procedimento ainda não gerado
 - **WHEN** a fonte da ERIC existe e `buscas/eric/procedimento.md` não existe
-- **THEN** `documentos conferir` reprova só a ERIC, indicando `procedimentos gerar eric
+- **THEN** `documentos conferir` reprova só a ERIC, indicando `busca gerar eric
   --gravar`
 
 #### Scenario: Padrão sem a sigla

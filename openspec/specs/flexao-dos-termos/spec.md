@@ -39,16 +39,16 @@ termo. A flexão MUST NOT escolher uma das formas possíveis.
 
 #### Scenario: Terminação em -ão
 - **WHEN** a STR1 tem `classificação facetada` e não há exceção para o termo
-- **THEN** `procedimentos gerar` reprova, nomeando `classificação facetada`, pt e `-ão`, e não
+- **THEN** `busca gerar` reprova, nomeando `classificação facetada`, pt e `-ão`, e não
   grava
 
 #### Scenario: Adjetivo isolado
 - **WHEN** a STR2 tem `educational` e não há exceção para o termo
-- **THEN** `procedimentos gerar` reprova, nomeando `educational`, en e a classe adjetiva
+- **THEN** `busca gerar` reprova, nomeando `educational`, en e a classe adjetiva
 
 #### Scenario: Adjetivo isolado em português
 - **WHEN** a STR2 tem `educacional` em pt e não há exceção para o termo
-- **THEN** `procedimentos gerar` reprova, nomeando `educacional`, pt e a classe adjetiva; o
+- **THEN** `busca gerar` reprova, nomeando `educacional`, pt e a classe adjetiva; o
   adjetivo que segue o núcleo numa locução (`modelo conceitual`) não é recusado
 
 ### Requirement: Exceções declaradas pelo pesquisador
@@ -87,12 +87,12 @@ curada) SHALL ser relatada, sem reprovar.
 - **THEN** a conferência não a relata como órfã
 
 ### Requirement: Forma gerada visível antes da gravação
-Toda forma produzida pela regra ou pela exceção SHALL aparecer no ensaio de `procedimentos gerar`,
+Toda forma produzida pela regra ou pela exceção SHALL aparecer no ensaio de `busca gerar`,
 por base, faceta e idioma, com a indicação de origem (`regra` ou `exceção`). Assim, o
 pesquisador revisa as formas antes de elas entrarem no procedimento.
 
 #### Scenario: Ensaio lista a origem
-- **WHEN** se executa `procedimentos gerar scopus` com STR1 contendo `thesaurus` e `ontology`
+- **WHEN** se executa `busca gerar scopus` com STR1 contendo `thesaurus` e `ontology`
 - **THEN** o ensaio lista `ontologies (regra)` e `thesauri (exceção)` em FCT1, en
 
 ### Requirement: Autoteste prova a flexão

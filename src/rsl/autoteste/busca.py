@@ -484,11 +484,11 @@ def corpus(ctx, g):
             relato_reg.getvalue()[-300:])
     g.testa("fidelidade sem a executada registrada sai com DADOS e nomeia o registro",
             cod_sem_executada == Saida.DADOS and b.executada in erro_sem_executada
-            and "busca registrar" in erro_sem_executada,
+            and "busca importar" in erro_sem_executada,
             f"{cod_sem_executada.name} {erro_sem_executada[:120]}")
     g.testa("fidelidade sem execução direta registrada sai com DADOS e nomeia o registro",
             cod_sem_direta == Saida.DADOS and conf in erro_sem_direta
-            and "busca registrar" in erro_sem_direta,
+            and "busca importar" in erro_sem_direta,
             f"{cod_sem_direta.name} {erro_sem_direta[:120]}")
     if outra is None:
         g.nao_executa("fidelidade por base: nenhuma segunda base com registro que "
@@ -598,7 +598,7 @@ def anatomia(ctx, g):
         (pasta / "executada.ris").write_text(
             _ris_anat([(titulo_exec, 2024, "10.0000/at.f", "eng", "JOUR")]), encoding="utf-8")
         # A execução registrada só se lê com o texto vigente da expressão: o registro
-        # sintético traz o texto composto agora, como `busca registrar` o gravaria.
+        # sintético traz o texto composto agora, como `busca importar` o gravaria.
         _, _, niveis0 = monta_niveis(Busca(com_fonte(ctx, sigla, dado)), sigla,
                                      sementes)
         vigente = {n["expressao"]: n["texto_expressao"] for n in niveis0 if n["expressao"]}
@@ -1796,7 +1796,7 @@ def registro_e_dedup(ctx, g):
                 and n_patch == _patches(fake), f"{cod.name} {erro[:100]}")
         n_itens = len(fake.itens)
         cod, _, erro = registra(b, fake)
-        g.testa("execução já deduplicada: reregistrar reprova sem reimportar a duplicata",
+        g.testa("execução já deduplicada: reimportar reprova sem reimportar a duplicata",
                 cod == Saida.DADOS and len(fake.itens) == n_itens, f"{cod.name} {erro[:100]}")
         cod, _, erro = _roda_analise(lambda: E.obter(b, sigla, b.executada, cliente=fake))
         g.testa("reobtenção: recompõe o cache com os registros movidos",

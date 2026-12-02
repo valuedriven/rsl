@@ -50,7 +50,7 @@ São três estados, e o quadro terminológico do protocolo (`docs/03`) os distin
 EB4 é a expressão de **cobertura**: a mais larga da busca definitiva, e a única cujo
 retorno é o corpus. As demais derivam-se dela localmente, o que poupa execuções e
 torna a contagem reprodutível. O preço é que a derivação precisa ser aferida — ver
-`avaliar-resultados-da-busca` —, e a decisão de restringir EB5 a EB4 se mede pela sonda.
+`avaliar-busca` —, e a decisão de restringir EB5 a EB4 se mede pela sonda.
 
 O preço de EB4 ser larga se mede, não se presume. A medida é a fração dos registros únicos da
 executada sem termo algum das facetas temáticas em título, resumo ou palavras-chave. Uma
@@ -62,14 +62,14 @@ exigir, já na 1ª filtragem, pelo menos uma das duas dimensões.
 
 **Medida, não documentada, e declarada na fonte do procedimento da base.** Esta skill não
 traz a sintaxe de base alguma. O que difere de uma base para outra é parâmetro: apurado e
-registrado em `[[sintaxe]]` da fonte (`executar-sondagens-de-sintaxe`) e, quando governa a
+registrado em `[[sintaxe]]` da fonte (`sondar-base`) e, quando governa a
 composição, declarado em `[cobertura]` e `[composicao]`, de onde o gerador compõe os blocos
 e `documentos conferir` os confere.
 
 | Parâmetro | Onde se declara | Como governa a composição |
 | --- | --- | --- |
 | **derivações** | `[cobertura] derivacoes`: `morfologia`, `radical`, `singular`, `padrao` | o engine deriva singular e variantes de padrão sem conhecer base; o adaptador inclui só as classes declaradas. Classe não declarada não entra, e a conferência nomeia a classe. O pesquisador não declara padrão nem variante termo a termo |
-| **plural** | `[cobertura] plural`, valor único ou por idioma: `explícito` ou `pela lematização` | `explícito`: o adaptador acrescenta as formas de número por regra e pelas exceções declaradas (`declarar-flexao-por-base`). `pela lematização`: só a forma do quadro, e só com a lematização medida e citada naquele idioma |
+| **plural** | `[cobertura] plural`, valor único ou por idioma: `explícito` ou `pela lematização` | `explícito`: o adaptador acrescenta as formas de número por regra e pelas exceções declaradas (`adaptar-base`, seção "Flexão de número por base"). `pela lematização`: só a forma do quadro, e só com a lematização medida e citada naquele idioma |
 | **teto de caracteres** | `[cobertura] teto`: número inteiro ou `nenhum`, em caracteres do bloco tal como se cola na interface | com número, o gerador parte a expressão sem retirar termo, mantendo as âncoras íntegras, e `documentos conferir` reprova a consulta que passe dele; com `[execucao] forma = "unica"`, partição necessária reprova. Com `nenhum`, `documentos conferir` relata a maior consulta |
 | **truncamento** | `[[sintaxe]]` | curinga que a base não aceita, ou que devolve zero, não se usa: a forma vai por extenso |
 | **proximidade** | `[composicao] proximidade`; a discussão, em `[prosa] estrategia_de_proximidade` | operador, distância e grupos de cada lado medidos antes de usar. Vale para todas as expressões ou para nenhuma |
@@ -169,5 +169,5 @@ bloco de resultados do `sondagens.toml` de cada base.
 estiver defasado, corrigir a fonte e regenerar.
 
 Alteração de expressão é emenda **de busca**: exige reexecução e novo teste de
-aderência. `executar-expressoes-de-busca` para executar, `registrar-decisao` para o histórico
+aderência. `executar-busca` para executar, `registrar-decisao` para o histórico
 (`data/historico.md`).

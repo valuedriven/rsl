@@ -591,7 +591,7 @@ F_DOI = FrasePadrao("doi", A, None, "10.<prefixo>/<sufixo>  (no campo doi, sem `
 # Cada base tem a sua pasta (`[documentos] buscas`, padrão com `{sigla}`), fechada, com
 # quatro arquivos de nome fixo: três TOML de esquema fechado, que se editam e formam a fonte
 # do procedimento de busca, cada um com uma natureza, e o procedimento, SAÍDA de
-# `procedimentos gerar`, sem gramática de leitura. A prosa fica na tabela `[prosa]` de cada
+# `busca gerar`, sem gramática de leitura. A prosa fica na tabela `[prosa]` de cada
 # arquivo. Nenhum valor de base entra aqui: só a forma.
 F = FONTE
 
@@ -602,12 +602,12 @@ ARQUIVOS_DA_PASTA = {
                                     "montagem, capacidades e as notas de sintaxe"),
     "sondagens": ("sondagens.toml", "os roteiros das sondagens (editados) e, no bloco "
                                     "delimitado do fim, os resultados registrados (gravados "
-                                    "só por `sondagens registrar`)"),
+                                    "só por `busca sondar`)"),
     "estrategia": ("estrategia.toml", "o que se decide fazer na base: critérios, cobertura, "
                                       "redução, composição, consultas de campo, "
                                       "subconjuntos, radical, curadas, execução, sementes, "
                                       "ressalvas e a prosa de execução"),
-    "procedimento": ("procedimento.md", "o procedimento de busca, saída de `procedimentos "
+    "procedimento": ("procedimento.md", "o procedimento de busca, saída de `busca "
                                         "gerar`; não se edita"),
 }
 ARQUIVOS_EDITAVEIS = ("adaptador", "sondagens", "estrategia")
@@ -629,10 +629,10 @@ ARQUIVO_DA_TABELA = {
     "subconjuntos": "estrategia", "radical": "estrategia", "execucao": "estrategia",
     "curadas": "estrategia", "sementes": "estrategia",
 }
-# Bloco de resultados registrados no fim do `sondagens.toml`: só `sondagens registrar` o
+# Bloco de resultados registrados no fim do `sondagens.toml`: só `busca sondar` o
 # grava, e o trecho anterior ao marcador de início (o roteiro) se preserva byte a byte.
-BLOCO_RESULTADOS_INICIO = ("# >>> resultados registrados — gravado por `sondagens "
-                           "registrar`; não editar")
+BLOCO_RESULTADOS_INICIO = ("# >>> resultados registrados — gravado por `busca "
+                           "sondar`; não editar")
 BLOCO_RESULTADOS_FIM = "# <<< fim dos resultados registrados"
 TABELA_RESULTADOS = "resultados"
 
@@ -1044,7 +1044,7 @@ CampoFonte(T_SONDAGENS, "passos", "lista de textos")
 CampoFonte(T_SONDAGENS, "observar", "lista de textos")
 T_SONDAGENS.retirados["evidencia"] = (
     "o roteiro não pede evidência a guardar em arquivo: o que se registra é o resultado, por "
-    "`sondagens registrar`, e o que observar (mensagem visível, exportação) vai em `observar`")
+    "`busca sondar`, e o que observar (mensagem visível, exportação) vai em `observar`")
 CampoFonte(T_SONDAGENS, "depende_de", "lista de textos", OPCIONAL)
 T_SOND_CONSULTAS = TabelaFonte("fonte.sondagens.consultas", F, "sondagens.consultas",
                                multipla=True, pai=T_SONDAGENS,
@@ -1198,7 +1198,7 @@ ESQUELETO = {
 # As sete seções de nível 2 do procedimento, na ordem.
 SECOES_DO_PROCEDIMENTO = tuple(ESQUELETO[f"s{n}"] for n in range(1, 8))
 TEXTO_FIXO = {
-    "aviso": "<!-- Gerado por `python3 -m rsl procedimentos gerar {sigla} --gravar` a partir "
+    "aviso": "<!-- Gerado por `python3 -m rsl busca gerar {sigla} --gravar` a partir "
              "de `{fonte}` (adaptador.toml, sondagens.toml e estrategia.toml), do protocolo "
              "e do arquivo de sementes. Não editar: a edição à mão reprova em `documentos "
              "conferir`. -->",
@@ -1209,11 +1209,11 @@ TEXTO_FIXO = {
     "s3_reducao": "**Redução desta base.**",
     "s7_registradas": "Uma linha por sondagem com resultado registrado vigente, no bloco de "
                       "resultados de `{sondagens}`. O roteiro completo de uma delas, para "
-                      "refazê-la, sai impresso, sem gravar, por `python3 -m rsl procedimentos "
-                      "gerar {sigla} --sondagem SDn`.",
+                      "refazê-la, sai impresso, sem gravar, por `python3 -m rsl busca sondar "
+                      "{sigla} SDn`.",
     "s7_seguranca": "Uma consulta por vez, sem nova tentativa automática; parar diante de "
                     "captcha, aviso de atividade atípica ou bloqueio, e registrar com "
-                    "`python3 -m rsl sondagens registrar {sigla} SDn`.",
+                    "`python3 -m rsl busca sondar {sigla} SDn --retorno …`.",
     "s7_bloqueio": "**Sustentam capacidade usada pela estratégia, ainda sem lastro:** {lista}. "
                    "Vêm primeiro no roteiro.",
     "s7_nenhuma": "Nenhuma sondagem declarada em `{sondagens}`.",
@@ -1252,11 +1252,11 @@ ESTATUTO_FRASE = {"executada": "Executada e exportada nesta base.",
                   "derivada": "Derivada localmente — não executar."}
 ESTATUTO_PAPEL = {"executada": "(executada)", "sonda": "(sonda de sensibilidade)"}
 
-# Modelos textuais de `procedimentos iniciar`, um por arquivo editável da pasta: a biblioteca
+# Modelos textuais de `busca iniciar`, um por arquivo editável da pasta: a biblioteca
 # padrão lê TOML e não o escreve. `{...}` é preenchido com o derivável; o resto vem com a marca
 # PENDENTE.
 _CABECALHO_INICIO = '''# {natureza} de {nome} ({bd}): `{arquivo}` da pasta da base, criado por
-# `python3 -m rsl procedimentos iniciar {sigla}`. Esquema: `python3 -m rsl documentos gramatica`.
+# `python3 -m rsl busca iniciar {sigla}`. Esquema: `python3 -m rsl documentos gramatica`.
 # Toda marca "{pendente}" é trabalho a fazer: a base fica reprovada até não restar nenhuma.
 '''
 MODELOS_INICIO = {
@@ -1268,7 +1268,7 @@ MODELOS_INICIO = {
 {capacidades}''',
     "sondagens": _CABECALHO_INICIO + '''
 # Roteiro das sondagens: uma tabela [[sondagens]] por sondagem, com consultas e leituras. Os
-# resultados registrados vêm, no fim, no bloco gravado só por `sondagens registrar`.
+# resultados registrados vêm, no fim, no bloco gravado só por `busca sondar`.
 ''',
     "estrategia": _CABECALHO_INICIO + '''
 ressalvas = []
@@ -1322,7 +1322,7 @@ CampoFonte(T_EXCECOES, "origem", "texto", descricao="fonte ou decisão que suste
 # ======================================================= resultado de sondagem registrado
 R = SONDAGEM
 # Forma do `id` de resultado de sondagem: `sd<n>-<data>`. O sufixo `-<k>` só existe nos
-# migrados do arquivo misto, enumerados e congelados: `sondagens registrar` não o gera, e
+# migrados do arquivo misto, enumerados e congelados: `busca sondar` não o gera, e
 # nenhum se acrescenta. Roteia a citação `BDn/<id>`: nessa forma, resolve só no bloco de
 # resultados do `sondagens.toml` da base; fora dela, só no registro das execuções, cujo `id`
 # não pode tê-la.
@@ -1351,7 +1351,7 @@ M_BLOCO_FIM = Marcador("bloco_resultados_fim", R, None, BLOCO_RESULTADOS_FIM,
 T_RES_SONDAGEM = TabelaFonte(f"{arquivo('sondagens')}.resultados", R, TABELA_RESULTADOS,
                              multipla=True, minimo=0,
                              descricao="só entre os marcadores do bloco, gravado por "
-                                       "`sondagens registrar`; fora do bloco reprova com "
+                                       "`busca sondar`; fora do bloco reprova com "
                                        "DADOS; uma por sondagem, e a repetida reprova")
 CampoFonte(T_RES_SONDAGEM, "id", "texto",
            descricao=f"forma {FORMA_ID_RES_SONDAGEM}; fora dela reprova, e a citação nessa "
@@ -1368,17 +1368,17 @@ CampoFonte(T_RES_SONDAGEM, "leitura", "inteiro",
 CampoFonte(T_RES_SONDAGEM, "exportacao", "tabela", OPCIONAL,
            descricao="exportação usada na sondagem, em `[dados] temporarios`, fora do "
                      "controle de versão: {arquivo, sha256, registros, com_titulo, com_resumo, "
-                     "com_palavras_chave, com_doi}, calculados por `sondagens registrar "
+                     "com_palavras_chave, com_doi}, calculados por `busca sondar "
                      "--exportacao`; com o arquivo presente e SHA-256 diferente, reprova")
 T_RES_SONDAGEM.retirados["evidencia"] = (
     "o resultado registrado é a evidência da sondagem, sem arquivo de transcrição; a "
     "exportação, se houver, vai em `exportacao`")
 CampoFonte(T_RES_SONDAGEM, "observacao", "texto",
-           descricao="gravada por `sondagens registrar`, vazia quando não há observação")
+           descricao="gravada por `busca sondar`, vazia quando não há observação")
 CampoFonte(T_RES_SONDAGEM, "selo", "texto",
            descricao="SHA-256 da serialização canônica (JSON com chaves ordenadas, sem "
-                     "espaços, UTF-8) dos demais campos, calculado por `sondagens "
-                     "registrar`; ausente ou divergente (resultado editado à mão) reprova")
+                     "espaços, UTF-8) dos demais campos, calculado por `busca "
+                     "sondar`; ausente ou divergente (resultado editado à mão) reprova")
 
 
 # ================================================================ arquivo de avaliação
@@ -1532,7 +1532,7 @@ def contrato():
         linhas.append(f"      reprova: {descricao}")
     linhas.append("")
     linhas.append(f"O {PROCEDIMENTO} de cada base ({arquivo('procedimento')}, na pasta da "
-                  f"base) não tem grupo: é saída de `python3 -m rsl procedimentos gerar`, "
+                  f"base) não tem grupo: é saída de `python3 -m rsl busca gerar`, "
                   f"gerado da fonte, do protocolo e do arquivo de sementes; edita-se a fonte. "
                   f"Categorias mínimas de [[sintaxe]]: {', '.join(CATEGORIAS)}.")
     linhas.append("Níveis: exigido — ausente ou fora da forma, PROTOCOLO_ILEGIVEL; opcional — "

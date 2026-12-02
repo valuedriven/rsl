@@ -74,7 +74,7 @@ ao subcomando.
 #### Scenario: Procedimento gerado fora do contrato
 - **WHEN** se executa `rsl documentos gramatica`
 - **THEN** não há grupo de forma do markdown do procedimento de busca, e a saída diz que ele
-  é gerado por `procedimentos gerar`
+  é gerado por `busca gerar`
 
 #### Scenario: Resultado de sondagem no contrato
 - **WHEN** se executa `rsl documentos gramatica`

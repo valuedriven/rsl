@@ -30,13 +30,12 @@ existir, porque `termos validar` e `termos buscar` os absorveram. Os subcomandos
 `sementes sincronizar` os absorveu: a cópia, os metadados e o complemento são etapas dele. O
 subcomando `aderencia planilhar` MUST NOT existir, porque a planilha de aderência foi
 retirada. Os grupos `procedimentos` e `sondagens` e o subcomando `busca registrar` MUST NOT
-existir, porque os passos da busca passaram ao grupo `busca` (“Comandos da busca
-renomeados recusados”).
+existir, porque os passos da busca passaram ao grupo `busca` (“Nomes antigos
+recusados”).
 
 #### Scenario: Ajuda
 - **WHEN** se executa `python3 -m rsl` sem subcomando
-- **THEN** a ajuda lista apenas os subcomandos canônicos, inclusive `procedimentos`, `sondagens`,
-  `busca`, `projeto panorama` e `projeto avaliar`, e a saída tem o código USO
+- **THEN** a ajuda lista apenas os subcomandos canônicos, inclusive `busca`, `projeto panorama` e `projeto avaliar`, e a saída tem o código USO
 
 #### Scenario: Ajuda do subcomando de geração
 - **WHEN** se executa `python3 -m rsl strings gerar -h`
@@ -213,13 +212,38 @@ PROTOCOLO_ILEGIVEL, DADOS, FONTE_EXTERNA, REPROVADO, PARCIAL.
 - **WHEN** o autoteste não tem falha e tem casos não executados
 - **THEN** a saída tem o código PARCIAL, e não OK
 
-## ADDED Requirements
+### Requirement: Nomes antigos recusados
+Os nomes antigos de comando renomeados pela change `namespace-de-comandos-e-skills` e os
+nomes `procedimentos iniciar`, `procedimentos gerar`, `sondagens registrar` e
+`busca registrar`, retirados quando os passos da busca passaram ao grupo `busca`, MUST NOT
+ser aceitos: cada um MUST terminar com o código USO, sem executar operação e sem gravar. A
+recusa MUST NOT encaminhar ao comando novo nem aceitar alias: nenhuma tabela de
+correspondência entre o nome antigo e o novo é mantida. A chave antiga
+`[documentos] ficha` do `config.toml` MUST reprovar com o código CONFIGURACAO, e a mensagem
+MUST nomear `[documentos] procedimento`. A chave retirada `[saidas] aderencia` MUST reprovar
+com o código CONFIGURACAO, e a mensagem MUST dizer que a planilha de aderência foi retirada.
 
-### Requirement: Comandos da busca renomeados recusados
-`procedimentos iniciar`, `procedimentos gerar`, `sondagens registrar` e `busca registrar`
-MUST terminar com o código USO, sem executar operação e sem gravar. A recusa MUST NOT
-encaminhar ao comando novo nem aceitar alias: nenhuma tabela de correspondência entre o nome
-antigo e o novo é mantida.
+#### Scenario: Comando antigo
+- **WHEN** se executa `python3 -m rsl busca aderencia`
+- **THEN** a saída tem o código USO, e nenhuma medição de aderência é executada
+
+#### Scenario: Comando antigo de uma palavra
+- **WHEN** se executa `python3 -m rsl conferir`
+- **THEN** a saída tem o código USO
+
+#### Scenario: Chave antiga na configuração
+- **WHEN** o `config.toml` traz `[documentos] ficha`
+- **THEN** qualquer subcomando que lê a configuração sai com CONFIGURACAO, e a mensagem
+  nomeia a chave antiga e `[documentos] procedimento`
+
+#### Scenario: Planilha retirada
+- **WHEN** se executa `python3 -m rsl aderencia planilhar`
+- **THEN** a saída tem o código USO, e nenhum arquivo é gravado
+
+#### Scenario: Chave da planilha na configuração
+- **WHEN** o `config.toml` traz `[saidas] aderencia`
+- **THEN** qualquer subcomando que lê a configuração sai com CONFIGURACAO, e a mensagem diz
+  que a planilha de aderência foi retirada
 
 #### Scenario: Geração pelo nome antigo
 - **WHEN** se executa `python3 -m rsl procedimentos gerar wos --gravar`

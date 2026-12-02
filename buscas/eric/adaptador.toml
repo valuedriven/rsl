@@ -1,6 +1,6 @@
 # adaptador.toml de ERIC (BD3) — o que a base faz: sintaxe, regras de montagem, capacidades e notas de sintaxe.
 # Um dos três arquivos editáveis da pasta da base; `procedimento.md` é gerado deles por
-# `python3 -m rsl procedimentos gerar eric --gravar`. Esquema: `python3 -m rsl documentos gramatica`.
+# `python3 -m rsl busca gerar eric --gravar`. Esquema: `python3 -m rsl documentos gramatica`.
 
 # ------------------------------------------------------------------ §1 sintaxe
 [[sintaxe]]
@@ -78,7 +78,7 @@ nota = "no teste, o retorno sem o filtro da página foi maior que o do controle 
 elemento = "Truncamento com `*`"
 categoria = "truncamento"
 sondagem = "SD8"
-nota = "o `*` não trunca no título; o zero do `ontolog*` é o aviso padrão de retorno zero, e a afirmação da skill `executar-sondagens-de-sintaxe` fica confirmada"
+nota = "o `*` não trunca no título; o zero do `ontolog*` é o aviso padrão de retorno zero, e a afirmação da skill `sondar-base` fica confirmada"
 
 [[sintaxe]]
 elemento = "Mínimo de três letras antes do `*`"

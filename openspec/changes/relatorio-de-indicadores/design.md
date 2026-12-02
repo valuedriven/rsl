@@ -44,21 +44,72 @@ A calibração usa o conjunto derivado da EB1 sobre a exportação da executada,
 
 ### D3. Tabela no protocolo
 Subseção `### Parâmetros de qualidade da busca`, depois das "Notas operacionais", com as
-colunas `Parâmetro | Valor | Uso`. Valores em percentual (`80%`; faixa `5% a 15%`; `10%`).
+colunas `Parâmetro | Valor | Uso`. Quatro linhas: `limiar_aderencia`, `sensibilidade`,
+`divergencia_fidelidade` e `fracao_cega`. Valores em percentual (`80%`; faixa `5% a 15%`;
+`10%`).
 A chave da linha é a do `[padroes]`, para que `configuracao mostrar` ligue o valor do
 protocolo ao padrão sem tabela de correspondência. A subseção é opcional: sem ela, valem os
 padrões.
 
-### D4. Limiar de aderência sai da prosa
-`leitura.limiar` passa a ler a tabela. A linha da regra de ajuste com percentual reprova
-(segunda fonte do mesmo parâmetro). Isso exige que a emenda do protocolo (tabela + regra que
-remete) entre no mesmo passo da implementação. Sem ela, `documentos conferir` reprovaria o
+### D4. Limiares saem da prosa, por construção
+`leitura.limiar` passa a ler a tabela. Percentual reprova em quatro trechos, porque seria uma
+segunda fonte do mesmo parâmetro:
+- a regra de ajuste do conjunto-semente;
+- a coluna "Uso dos resultados" da EB4;
+- a coluna "Uso dos resultados" da EB5;
+- a nota operacional da EB4.
+
+A proteção vale para a faixa de sensibilidade, e não só para a aderência. Sem ela, o "5% a
+15%" voltaria em silêncio a uma célula. A emenda do protocolo (tabela mais os trechos que
+remetem) entra no mesmo passo da implementação. Sem ela, `documentos conferir` reprovaria o
 protocolo vigente.
+A validação do padrão no `config.toml` continua (domínio 0–1 e faixa ordenada) e passa ao
+requisito "Protocolo sobrescreve o padrão da configuração". Ela vale mesmo quando o protocolo
+declara o parâmetro, para que um padrão inválido não fique latente.
 
 ### D5. Relatório em markdown regenerável
 `[saidas] indicadores` = `indicadores_busca.md`, em `tmp/`. Seções: uma por base na ordem da
 tabela de bases, a união e "Não medido". O cabeçalho traz a versão da cópia das sementes e a
 data e hora do cálculo. Os resumos dos registros não entram.
+
+### D6. Leitura da faixa pelo intervalo
+A fração elegível sai com intervalo de Wilson a 95%, o mesmo método da aderência, sobre os
+registros classificados da amostra, sem correção de população finita (é conservador: o
+intervalo fica mais largo). A leitura da regra é:
+- `manter`, quando o limite superior do intervalo fica abaixo do limite inferior da faixa;
+- `reconsiderar`, quando o limite inferior do intervalo fica acima do limite superior da
+  faixa;
+- `inconclusivo`, nos outros casos, nomeando o limite cruzado.
+
+Isso é uma leitura nova da regra, e o texto do protocolo precisa dizê-lo: a emenda da tarefa
+1.3 inclui a frase. Sem ela, o relatório "repetiria" uma regra que o protocolo não declara.
+*Alternativa*: comparar só a estimativa e exibir o intervalo ao lado. Rejeitada pelo
+pesquisador (2026-12-01).
+
+### D7. Fração cega, e não "cobertura de campo"
+O indicador de registros sem resumo e sem palavras-chave chama-se fração cega (termo do
+plano §6.2), chave `fracao_cega`. A verificação `cobertura_campo` da rubrica (B04) mede a
+cobertura dos termos nos blocos de cada base. Reusar o nome faria a mesma palavra designar
+duas medidas. Numerador: registros sem os dois campos, os que cegam o casamento além do
+título. As contagens por campo saem à parte. A leitura repete a coluna `Uso` da linha da
+tabela, e o relatório não inventa a consequência.
+
+### D8. Calibração na rubrica
+A verificação `calibracao` (medida, sem limiar) entra no registro de verificações e devolve
+o valor do módulo único. O critério em `docs/avaliacao.toml` é do pesquisador. Por ser
+medida sem limiar, ele é exibido e não move o índice (requisito "Métricas de qualidade com
+limiar e origem").
+
+## Open Questions
+
+- **Valor da fração cega máxima**: não há valor declarado (o plano diz "fração declarada por
+  base" sem número). Ele é decisão do pesquisador e bloqueia as tarefas 1.3 e 1.4, porque
+  todo parâmetro não estrutural precisa de padrão.
+- **Numerador da fração cega**: o plano §6.2 e o guia dizem "sem palavras-chave **ou** sem
+  resumo"; esta change usa "sem os dois". Confirmar com o pesquisador antes da tarefa 2.1.
+- **Peso do critério de calibração**: decisão do pesquisador na tarefa 2.3.
+- **Fração cega na rubrica**: com limiar, ela poderia virar critério. Não foi pedido, e fica
+  com o pesquisador.
 
 ## Risks / Trade-offs
 
@@ -70,7 +121,11 @@ data e hora do cálculo. Os resumos dos registros não entram.
   vai ao relato e só se aceita explicada.
 - [Indicadores defasados hoje] PD31 diz que as STRs vigentes são posteriores às execuções de
   2026-11-25. → O primeiro relatório sairá com aderência e sensibilidade `defasado` em WoS e
-  Scopus. É o comportamento correto, não defeito a contornar.
+  Scopus, e também a calibração, a fração elegível e a fidelidade que leem essas execuções.
+  É o comportamento correto, não defeito a contornar.
+- [Leitura pelo intervalo mais conservadora] Com amostra pequena, quase toda leitura sai
+  `inconclusivo`. → É o efeito pretendido: a amostra não sustenta a decisão. O relatório
+  mostra o limite cruzado, para orientar o tamanho da amostra.
 - [Casamento local como aproximação] Calibração e fidelidade dependem dele. → O relatório
   declara a limitação em cada linha desses indicadores.
 
