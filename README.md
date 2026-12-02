@@ -175,6 +175,7 @@ fora do seu lugar:
 | `tmp/candidatos_<base>.csv` (`[saidas] candidatos`) — *sob demanda* | saída | termos candidatos da amostra classificada, com elegíveis, não elegíveis e acréscimo | `conferencia simular` |
 | `tmp/leitura_sensibilidade_<base>.md` (`[saidas] leitura_sensibilidade`) — *sob demanda* | saída | visão de leitura da amostra: título, ano, DOI, palavras-chave, resumo e semelhança com as sementes, na ordem de leitura; o resumo não vai ao arquivo versionado | `conferencia sensibilidade` |
 | `tmp/perda_<base>.csv` (`[saidas] perda`) — *sob demanda* | saída | todos os registros da perda, com chave, ano, título e DOI, na ordem do título | `conferencia sensibilidade` |
+| `tmp/folha_sondagens_<base>.toml` (`[saidas] folha_sondagens`) — *sob demanda* | entrada em preparo | folha de sessão das sondagens, preenchida pelo pesquisador durante a sessão e registrada ao fim; não é registro (o registro é o bloco de resultados do `sondagens.toml`) e não se sobrescreve sem `--substituir` | `busca sondar <sigla> --folha`; pesquisador preenche; `busca sondar <sigla> --lote` lê |
 | `tmp/anatomia_<base>.csv`, `tmp/anatomia_consultas_<base>.csv` (`[saidas] anatomia`, `[saidas] anatomia_consultas`) — *sob demanda* | saída | anatomia da perda: causa por semente e consultas por nível | `aderencia diagnosticar`, com os retornos |
 
 O que é **derivado do documento não vira arquivo**: questão, facetas, instrumentos,

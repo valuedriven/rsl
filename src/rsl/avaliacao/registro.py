@@ -6,6 +6,7 @@ sem essa prova, a rubrica reprova e o grafo não promete garantia inexistente.
 """
 
 import pathlib
+import re
 from dataclasses import dataclass, field
 
 from ..config import relativo
@@ -44,6 +45,9 @@ class Verificacao:
     prova: object = None
     prova_autoteste: bool = False
     skill: str = ""
+    # Componente do grafo a que a reprovação que nomeia uma base pertence: a fonte da base
+    # (ADP) ou, na igualdade com a geração, o procedimento (PROC).
+    componente_da_base: str = "ADP"
 
     def impoe(self, de, para, d=None):
         return bool(self.prova and self.prova(de, para, d))
@@ -395,7 +399,7 @@ CHECKS = {
         "procedimento_igual_geracao", "check",
         "O procedimento gravado de cada base é o gerado da fonte",
         executa=_check_procedimento,
-        prova=_impoe_adp_proc),
+        prova=_impoe_adp_proc, componente_da_base="PROC"),
     "engine_autoteste": Verificacao(
         "engine_autoteste", "check",
         "O engine é provado pelo autoteste do engine/adaptador",
@@ -469,3 +473,39 @@ def resolve(ident, tipo=None):
     if v is None or (tipo and v.tipo != tipo):
         return None
     return v
+
+
+# ------------------------------------------------------------ localização da reprovação
+_ID_NO_TEXTO = re.compile(r"\b[A-Z]{2,5}\d*\b")
+
+
+def componentes_nomeados(v, problema, componentes, bases):
+    """O componente do grafo de que a reprovação `problema` da verificação `v` trata: o
+    primeiro que ela nomeia, o sujeito da mensagem (`STR4: difere da gerada do quadro de
+    FCT4` trata de STR4, e FCT4 é só a origem citada). Conta como nomeado o id do grafo
+    citado no texto (FCTn, CTn, STRn, EBn…) e a base (`<sigla>:` no início ou a pasta da
+    base), que vale o componente da base da verificação (`v.componente_da_base`, ou PROC
+    quando cita o procedimento). `bases` é {sigla: pasta}. Vazio: não localizada. Nomeada
+    para que o autoteste a desligue e prove que o caso falharia."""
+    from .. import gramatica as G                                  # noqa: PLC0415
+    texto = str(problema)
+    achados = [(m.start(), m.group(0)) for m in _ID_NO_TEXTO.finditer(texto)
+               if m.group(0) in componentes]
+    for s, pasta in bases.items():
+        if texto.startswith(f"{s}:") or texto.startswith(f"{s} "):
+            pos = 0
+        elif pasta in texto:
+            pos = texto.index(pasta)
+        else:
+            continue
+        alvo = "PROC" if G.arquivo("procedimento") in texto else v.componente_da_base
+        if alvo in componentes:
+            achados.append((pos, alvo))
+    return {min(achados)[1]} if achados else set()
+
+
+def casa(componente, lado):
+    """O componente nomeado pela reprovação é o lado da aresta ou membro numerado da família
+    genérica que o lado nomeia (CT2 casa com CT; CT não casa com CT2)."""
+    return componente == lado or (lado.isalpha() and componente.startswith(lado)
+                                  and componente[len(lado):].isdigit())

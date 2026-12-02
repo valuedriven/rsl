@@ -166,9 +166,9 @@ def conferir_texto(ctx):
 
 
 def grupos():
-    from . import (avaliacao, busca, catalogo, configuracao, dados, derivado, geracao,
-                   gramatica, indicadores, nomes_antigos, procedimentos, protocolo, sementes,
-                   sincronizacao, validacao, versao, zotero)
+    from . import (atualizacao, avaliacao, busca, catalogo, configuracao, dados, derivado,
+                   geracao, gramatica, indicadores, lote, nomes_antigos, procedimentos,
+                   protocolo, sementes, sincronizacao, validacao, versao, zotero)
     return [
         ("defeitos injetados no protocolo", protocolo.mutacoes),
         ("precedência", protocolo.precedencia),
@@ -199,6 +199,8 @@ def grupos():
         ("fonte do procedimento de busca", procedimentos.fonte),
         ("geração dos procedimentos", procedimentos.geracao),
         ("sondagens por base", procedimentos.sondagens),
+        ("leitura calculada das sondagens", lote.leitura_calculada),
+        ("folha de sessão e registro em lote das sondagens", lote.sondagens_em_lote),
         ("consulta de sondagem por referência", procedimentos.referencias),
         ("flexão dos termos", procedimentos.flexao),
         ("prova da composição da derivação", busca.composicao),
@@ -213,13 +215,18 @@ def grupos():
         ("identificador da execução", busca.identificador),
         ("plano de duplicatas", busca.plano_de_duplicatas),
         ("registro, importação e deduplicação", busca.registro_e_dedup),
+        ("importação por manifesto, com servidor simulado", busca.importacao_por_manifesto),
         ("gramática do protocolo", gramatica.casos),
         ("rubrica e grafo da avaliação", avaliacao.casos),
         ("índice e cobertura da avaliação", avaliacao.indice),
         ("cascata e impacto", avaliacao.cascata),
+        ("atribuição da reprovação na cascata", atualizacao.atribuicao),
+        ("comando de regeneração das arestas", atualizacao.comando_da_aresta),
+        ("atualização das saídas defasadas", atualizacao.atualizar),
         ("defasagem das métricas", avaliacao.defasagem),
         ("contrato de --json", avaliacao.cli_json),
         ("panorama e degradação", avaliacao.panorama),
+        ("panorama: resumo e falhas", atualizacao.panorama_resumo_falhas),
         ("catálogo de apoio", catalogo.casos),
         ("nomes antigos recusados", nomes_antigos.casos),
         ("contagem dos casos não executados", contagem),

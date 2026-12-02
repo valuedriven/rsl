@@ -31,7 +31,7 @@ ESQUEMA = {
               "execucoes", "zotero", "metadados", "restauracao", "temporarios"),
     "saidas": ("pasta", "registros", "contagens", "ordem_triagem", "fidelidade",
                "anatomia", "anatomia_consultas", "candidatos", "leitura_sensibilidade",
-               "perda", "indicadores"),
+               "perda", "indicadores", "folha_sondagens"),
     "analise": ("pasta", "sensibilidade"),
     "documentos": ("plano", "informacoes_gerais", "protocolo_analise", "guia", "buscas",
                    "sementes", "avaliacao"),
@@ -119,7 +119,8 @@ MARCADORES = {"documentos.buscas": "{sigla}",
               "saidas.anatomia_consultas": "{base}",
               "saidas.candidatos": "{base}",
               "saidas.leitura_sensibilidade": "{base}",
-              "saidas.perda": "{base}"}
+              "saidas.perda": "{base}",
+              "saidas.folha_sondagens": "{base}"}
 
 
 def caminho_padrao():

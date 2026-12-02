@@ -4,12 +4,17 @@
 Aresta `construcao` com ação `regenerar` SHALL poder declarar `comando`, o subcomando do `rsl`
 que regenera o seu destino a partir da fonte. O comando MUST pertencer ao conjunto fechado
 que a gramática do arquivo de avaliação declara, formado só por subcomandos que gravam saída
-de geração, com ensaio sem `--gravar`, e que não acessam rede. Comando fora do conjunto MUST
-reprovar o grafo com PROTOCOLO_ILEGIVEL, nomeando a aresta e o comando. Aresta sem `comando`
-continua válida e é regenerada à mão.
+de geração, com ensaio sem `--gravar`, e que não acessam rede. Comando fora do conjunto, e
+`comando` declarado em aresta que não é `construcao` com ação `regenerar`, MUST reprovar o
+grafo com PROTOCOLO_ILEGIVEL, nomeando a aresta e o comando. Aresta sem `comando` continua
+válida e é regenerada à mão.
 
 #### Scenario: Comando fora do conjunto
 - **WHEN** a aresta `ADP → PROC` declara `comando = "busca importar"`
+- **THEN** a leitura do grafo reprova com PROTOCOLO_ILEGIVEL, nomeando a aresta e o comando
+
+#### Scenario: Comando em aresta que não regenera
+- **WHEN** a aresta `EXEC → MET`, de ação `remedir`, declara `comando = "busca gerar"`
 - **THEN** a leitura do grafo reprova com PROTOCOLO_ILEGIVEL, nomeando a aresta e o comando
 
 ### Requirement: Atualização das saídas defasadas
@@ -20,7 +25,8 @@ comando de cada aresta, na ordem, com `--gravar`, e conferir de novo a verifica�
 depois dele. O comando SHALL parar, com o código do comando executado ou com REPROVADO, no
 primeiro comando que não termina com OK, na primeira aresta que continua defasada depois da
 regeneração ou na primeira aresta sem `comando`, nomeando-a, e MUST NOT executar as
-seguintes. O comando MUST NOT executar ação `remedir` nem `revisar`: ao fim, SHALL listar as
+seguintes. Parando em comando que não termina com OK, SHALL conferir de novo a aresta e dizer
+se ela continua defasada ou se o código vem de parte do comando alheia a ela. O comando MUST NOT executar ação `remedir` nem `revisar`: ao fim, SHALL listar as
 arestas dependentes com essas ações, como pendentes de quem as executa.
 
 #### Scenario: Ensaio
@@ -38,6 +44,12 @@ arestas dependentes com essas ações, como pendentes de quem as executa.
 - **WHEN** a pasta da ERIC está ilegível e se executa `projeto atualizar --gravar`
 - **THEN** o comando para na primeira aresta cujo comando não termina com OK, nomeia a aresta e
   a reprovação, e não executa as arestas seguintes
+
+#### Scenario: Comando que regrava parte e falha em outra
+- **WHEN** o comando de uma aresta regrava o procedimento da WoS e termina com
+  PROTOCOLO_ILEGIVEL pela pasta da ERIC
+- **THEN** o comando para com PROTOCOLO_ILEGIVEL e, conferida de novo a aresta, diz se ela
+  continua defasada ou se o código vem de parte do comando alheia a ela
 
 ## MODIFIED Requirements
 

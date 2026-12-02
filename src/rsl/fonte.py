@@ -363,6 +363,7 @@ def _valida_sondagens(lista, nomes, doc):
     for sd, s in sondagens.items():
         _elementos_da_sondagem(sd, s, nomes, doc)
         _leitura_inconclusiva(sd, s, doc)
+        valida_relacoes(sd, s, doc)
         for dep in s.get("depende_de", []):
             if dep not in sondagens:
                 raise ProtocoloInvalido(G.T_SONDAGENS, f"{sd}: depende de {dep!r}, que não "
@@ -389,6 +390,86 @@ def _leitura_inconclusiva(sd, s, doc):
     if not any(l["estado"] == G.SITUACAO_NAO_VERIFICADO for l in s["leituras"]):
         raise ProtocoloInvalido(G.T_SOND_LEITURAS, f"{sd}: falta a leitura inconclusiva "
                                                     f"(estado \"nao_verificado\")", doc)
+
+
+_TOKEN_RELACAO = re.compile(r"\s*(?:(R\d+)|(\d+)|([<>=!]+)|(\S))")
+
+
+class RelacaoIlegivel(ValueError):
+    """A `relacao` de uma leitura fora da gramática; a mensagem diz o que não se leu."""
+
+
+def le_relacao(texto, n_consultas):
+    """A `relacao` como lista de cadeias [termo, op, termo, op, …], com termo `("R", k)` ou
+    `("N", inteiro)`. Recusa, com RelacaoIlegivel, consulta inexistente, operador fora de
+    `G.OPERADORES_RELACAO`, cadeia sem comparação ou sem `R<k>` e texto que não se lê."""
+    cadeias = []
+    for i, parte in enumerate(texto.split(","), 1):
+        tokens, pos = [], 0
+        parte = parte.rstrip()
+        while pos < len(parte):
+            m = _TOKEN_RELACAO.match(parte, pos)
+            if m is None:
+                break
+            pos = m.end()
+            r, num, op, outro = m.groups()
+            if outro is not None:
+                raise RelacaoIlegivel(f"comparação {i}: {outro!r} não se lê (só R<k>, inteiros "
+                                      f"e {list(G.OPERADORES_RELACAO)})")
+            if op is not None:
+                if op not in G.OPERADORES_RELACAO:
+                    raise RelacaoIlegivel(f"comparação {i}: operador {op!r} fora do conjunto "
+                                          f"{list(G.OPERADORES_RELACAO)}")
+                tokens.append(op)
+            elif r is not None:
+                k = int(r[1:])
+                if not 1 <= k <= n_consultas:
+                    raise RelacaoIlegivel(f"{r} cita consulta inexistente (a sondagem tem as "
+                                          f"consultas 1 a {n_consultas})")
+                tokens.append(("R", k))
+            else:
+                tokens.append(("N", int(num)))
+        forma_ok = (len(tokens) >= 3 and len(tokens) % 2 == 1
+                    and all(isinstance(x, tuple) for x in tokens[::2])
+                    and all(isinstance(x, str) for x in tokens[1::2]))
+        if not forma_ok:
+            raise RelacaoIlegivel(f"comparação {i} ({parte.strip()!r}) não se lê como termo "
+                                  f"operador termo [operador termo …]")
+        if not any(x[0] == "R" for x in tokens[::2]):
+            raise RelacaoIlegivel(f"comparação {i} ({parte.strip()!r}) não cita retorno R<k>")
+        cadeias.append(tokens)
+    return cadeias
+
+
+_COMPARA = {"<": int.__lt__, "<=": int.__le__, "=": int.__eq__, "!=": int.__ne__,
+            ">=": int.__ge__, ">": int.__gt__}
+
+
+def relacao_verificada(cadeias, retornos):
+    """Toda comparação de toda cadeia se verifica com os `retornos` (R1 é o primeiro)."""
+    valor = lambda x: retornos[x[1] - 1] if x[0] == "R" else x[1]       # noqa: E731
+    return all(_COMPARA[c[j]](valor(c[j - 1]), valor(c[j + 1]))
+               for c in cadeias for j in range(1, len(c), 2))
+
+
+def valida_relacoes(sd, s, doc):
+    """`relacao` legível em cada leitura que a declara, nunca na inconclusiva; `conferir`
+    só com `relacao`. Nomeada para que o autoteste a desligue e prove que o caso falharia."""
+    for k, l in enumerate(s["leituras"], 1):
+        if "conferir" in l and "relacao" not in l:
+            raise ProtocoloInvalido(G.T_SOND_LEITURAS, f"{sd}, leitura {k}: `conferir` sem "
+                                                        f"`relacao`", doc)
+        if "relacao" not in l:
+            continue
+        if l["estado"] == G.SITUACAO_NAO_VERIFICADO:
+            raise ProtocoloInvalido(G.T_SOND_LEITURAS, f"{sd}, leitura {k}: a leitura "
+                                                        f"inconclusiva não declara `relacao`",
+                                    doc)
+        try:
+            le_relacao(l["relacao"], len(s["consultas"]))
+        except RelacaoIlegivel as e:
+            raise ProtocoloInvalido(G.T_SOND_LEITURAS, f"{sd}, leitura {k}: `relacao` "
+                                                        f"{l['relacao']!r}: {e}", doc) from None
 
 
 def marcas_de_referencia(texto, cores):

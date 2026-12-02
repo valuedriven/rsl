@@ -1853,3 +1853,150 @@ def registro_e_dedup(ctx, g):
                 "dois itens e a coleção",
                 cod == Saida.REPROVADO and len(restou) == 1
                 and restou[0].count("coleção") == 2, f"{cod.name} {out[-200:]}")
+
+
+class _FakeFalhaNaColecao(_FakeZotero):
+    """Falha, com FonteExterna, na criação da coleção de execução de número `falha_em`
+    (1 = a primeira); as coleções de base não contam."""
+
+    def __init__(self, chave="BUSCAS", falha_em=None):
+        super().__init__(chave)
+        self.falha_em, self.execucoes = falha_em, 0
+
+    def pedido(self, metodo, caminho, corpo=None, cabecalhos=None, aceitar=()):
+        if metodo == "POST" and caminho.rstrip("/").endswith("/collections") \
+                and " " in corpo[0]["name"]:
+            self.execucoes += 1
+            if self.execucoes == self.falha_em:
+                self.pedidos.append((metodo, caminho, corpo))
+                raise FonteExterna(f"HTTP 503 (simulado) em POST {caminho}")
+        return super().pedido(metodo, caminho, corpo, cabecalhos, aceitar)
+
+
+def importacao_por_manifesto(ctx, g):
+    """`busca importar --lote`: conferência prévia sem Zotero, recusa conjunta com o código
+    mais grave, importação sequencial, pulo da já registrada e parada em FONTE_EXTERNA, com a
+    retomada pela repetição do manifesto."""
+    import argparse                                                  # noqa: PLC0415
+    b, sigla, motivos = _base_que_compoe(ctx)
+    if sigla is None:
+        g.nao_executa("nenhuma base com composição legível — " + "; ".join(motivos))
+        return
+    bd = b.bd_de[sigla]
+    with tempfile.TemporaryDirectory() as tmp:
+        raiz = pathlib.Path(tmp)
+        arquivos = []
+        for k in range(4):
+            arq = raiz / f"exportacao_{k + 1}.ris"
+            arq.write_bytes(_ris_dedup([(f"Estudo do manifesto {k}.{j}", 2020 + j,
+                                         f"10.0000/autoteste.lote.{k}.{j}")
+                                        for j in range(k + 1)]))
+            arquivos.append((arq, k + 1))
+
+        def manifesto(nome, entradas):
+            linhas = []
+            for e in entradas:
+                linhas.append("[[execucoes]]")
+                for c, v in e.items():
+                    if isinstance(v, dict):
+                        v = "{ " + ", ".join(f'{x} = "{y}"' for x, y in v.items()) + " }"
+                    elif isinstance(v, str):
+                        v = json.dumps(v, ensure_ascii=False)
+                    linhas.append(f"{c} = {v}")
+                linhas.append("")
+            arq = raiz / nome
+            arq.write_text("\n".join(linhas), encoding="utf-8")
+            return str(arq)
+
+        def entrada(k, **mud):
+            arq, n = arquivos[k]
+            e = {"base": sigla, "expressao": b.executada, "arquivo": str(arq), "retorno": n,
+                 "data_hora": f"2026-01-0{k + 1}T10:00:00-03:00",
+                 "filtros": {"ano": "2020-2026"}}
+            e.update(mud)
+            return e
+        validas = [entrada(k) for k in range(4)]
+        chave_buscas = ctx.config.valor("zotero.search_collection")
+
+        def roda(bx, man, fake):
+            return _roda_analise(lambda: E.importar_lote(bx, man, cliente=fake))
+
+        # Aceito: as quatro, em sequência, cada uma na sua coleção.
+        _, b1 = _cenario_de_registro(ctx, raiz / "aceito")
+        fake = _FakeZotero(chave_buscas)
+        man = manifesto("aceito.toml", validas)
+        cod, out, erro = roda(b1, man, fake)
+        ex = _execucoes_gravadas(b1, bd)
+        cols = {e.get("colecao_zotero") for e in ex}
+        g.testa("manifesto aceito: quatro execuções registradas, cada uma na sua coleção",
+                cod == Saida.OK and len(ex) == 4 and len(cols) == 4
+                and len(fake.itens) == sum(n for _, n in arquivos),
+                f"{cod.name} {len(ex)} {erro[:120]}")
+
+        # Recusa antes do Zotero: arquivo inexistente na terceira entrada.
+        _, b2 = _cenario_de_registro(ctx, raiz / "recusa")
+        fake = _FakeZotero(chave_buscas)
+        recusada = [validas[0], validas[1],
+                    entrada(2, arquivo=str(raiz / "nao_existe.ris")), validas[3]]
+        cod, out, erro = roda(b2, manifesto("recusa.toml", recusada), fake)
+        g.testa("recusa antes do Zotero: DADOS, nenhuma importada, nenhum pedido ao Zotero, "
+                "a recusa listada",
+                cod == Saida.DADOS and not fake.pedidos and not _execucoes_gravadas(b2, bd)
+                and "execucoes[3]" in erro and "nao_existe.ris" in erro,
+                f"{cod.name} {len(fake.pedidos)} {erro[:160]}")
+        duas = [entrada(0, retorno=99), validas[1],
+                entrada(2, arquivo=str(raiz / "nao_existe.ris")), validas[3]]
+        cod, out, erro = roda(b2, manifesto("duas.toml", duas), fake)
+        g.testa("duas recusas: ambas listadas, o código mais grave (DADOS sobre REPROVADO), "
+                "nada importado",
+                cod == Saida.DADOS and "execucoes[1]" in erro and "execucoes[3]" in erro
+                and not fake.pedidos and not _execucoes_gravadas(b2, bd),
+                f"{cod.name} {erro[:200]}")
+        cod, out, erro = roda(b2, manifesto("sem_filtros.toml",
+                                            [{k: v for k, v in validas[0].items()
+                                              if k != "filtros"}]), fake)
+        g.testa("entrada sem campo obrigatório (`filtros`): USO, nada importado",
+                cod == Saida.USO and "filtros" in erro and not fake.pedidos,
+                f"{cod.name} {erro[:120]}")
+
+        # Retomada: falha externa na terceira; a repetição pula as duas registradas.
+        _, b3 = _cenario_de_registro(ctx, raiz / "retomada")
+        falha = _FakeFalhaNaColecao(chave_buscas, falha_em=3)
+        man = manifesto("retomada.toml", validas)
+        cod, out, erro = roda(b3, man, falha)
+        ex = _execucoes_gravadas(b3, bd)
+        g.testa("falha externa na terceira: FONTE_EXTERNA, duas registradas, a terceira e a "
+                "quarta listadas como não importadas",
+                cod == Saida.FONTE_EXTERNA and len(ex) == 2 and "execucoes[3]" in out
+                and "execucoes[4]" in out
+                and out.index("Não importadas") < out.index("execucoes[3]"),
+                f"{cod.name} {len(ex)} {out[-200:]} {erro[:100]}")
+        pedidos_falha = falha.execucoes
+        g.testa("parada sem nova tentativa: nenhuma coleção de execução criada depois da "
+                "falha", pedidos_falha == 3, f"{pedidos_falha}")
+        falha.falha_em = None
+        cod, out, erro = roda(b3, man, falha)
+        ex = _execucoes_gravadas(b3, bd)
+        g.testa("retomada: pula as duas registradas, listando-as, e importa as restantes",
+                cod == Saida.OK and len(ex) == 4 and out.count("Pulada") == 2
+                and "execucoes[1]" in out and "execucoes[2]" in out
+                and len(falha.itens) == sum(n for _, n in arquivos),
+                f"{cod.name} {len(ex)} {out[-200:]} {erro[:100]}")
+
+        # Uso: --lote com argumento individual; sem --lote, faltam os posicionais.
+        def ns(**k):
+            base = dict(lote=None, base=None, expressao=None, arquivo=None, retorno=None,
+                        data_hora=None, texto=None, filtro=[], justificar="")
+            base.update(k)
+            return argparse.Namespace(**base)
+        lote_com = ns(lote="m.toml", base=sigla, expressao="EB4", arquivo="a.ris")
+        cod, _, erro = _roda_analise(lambda: E.recusa_lote_com_individual(lote_com))
+        g.testa("--lote com argumento posicional: USO, nomeando-os",
+                cod == Saida.USO and "BASE" in erro and "ARQUIVO" in erro, f"{cod.name}")
+        cod, _, erro = _roda_analise(lambda: E.recusa_lote_com_individual(
+            ns(lote="m.toml", filtro=["ano=2020"])))
+        g.testa("--lote com opção individual (--filtro): USO", cod == Saida.USO
+                and "--filtro" in erro, f"{cod.name}")
+        cod, _, erro = _roda_analise(lambda: E.recusa_lote_com_individual(ns()))
+        g.testa("sem --lote e sem BASE EXPRESSAO ARQUIVO: USO", cod == Saida.USO,
+                f"{cod.name}")

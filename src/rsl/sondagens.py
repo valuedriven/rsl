@@ -35,9 +35,11 @@ import re
 import tomllib
 
 from . import gramatica as G
-from .config import RAIZ
-from .erros import BlocoInvalido, DadosInvalidos, ProtocoloInvalido, Reprovado, Uso
-from .fonte import le_bloco, le_fonte, selo_de
+from .config import RAIZ, relativo
+from .erros import (BlocoInvalido, DadosInvalidos, ErroRSL, ProtocoloInvalido, Recusas,
+                    Reprovado, Uso)
+from .fonte import (le_bloco, le_fonte, le_relacao, ordem_das_sondagens,
+                    relacao_verificada, selo_de)
 from .geracao import grava_atomico
 from .procedimentos import Composicao
 from .saida import Saida
@@ -189,19 +191,82 @@ def texto_com_bloco(texto, resultados, doc):
     return novo
 
 
-def registra(ctx, sigla, sd, retornos, leitura, data_hora, evidencias=(), submetidos=(),
-             observacao="", saida=print, mensagens=(), exportacao=None):
-    d = ctx.protocolo()
+def leitura_inconclusiva(s):
+    """O número da leitura inconclusiva (estado `nao_verificado`) da sondagem."""
+    return next(k for k, l in enumerate(s["leituras"], 1)
+                if l["estado"] == G.SITUACAO_NAO_VERIFICADO)
+
+
+def leitura_calculavel(s):
+    """Toda leitura não inconclusiva da sondagem declara `relacao`."""
+    return all("relacao" in l for l in s["leituras"]
+               if l["estado"] != G.SITUACAO_NAO_VERIFICADO)
+
+
+def leitura_calculada(sd, s, retornos, mensagens):
+    """A leitura pelos retornos: a única cuja `relacao` se verifica; nenhuma, ou retorno com
+    mensagem da interface, a inconclusiva. Mais de uma relação verificada reprova: o roteiro
+    é ambíguo. Nomeada para que o autoteste a desligue e prove que o caso falharia."""
+    inconclusiva = leitura_inconclusiva(s)
+    if mensagens:
+        return inconclusiva
+    verificadas = [k for k, l in enumerate(s["leituras"], 1) if "relacao" in l
+                   and relacao_verificada(le_relacao(l["relacao"], len(s["consultas"])),
+                                          retornos)]
+    if len(verificadas) > 1:
+        raise Reprovado(f"{sd}: as relações das leituras {verificadas} se verificam com os "
+                        f"retornos {list(retornos)} — roteiro ambíguo (as leituras devem ser "
+                        f"mutuamente exclusivas); corrigir a `relacao` na fonte. Nada foi "
+                        f"gravado")
+    return verificadas[0] if verificadas else inconclusiva
+
+
+def leitura_do_registro(sd, s, retornos, leitura, conferido, observacao, mensagens):
+    """(leitura, origem) do registro. Calculável: a calculada, com `--conferido` quando ela
+    declara `conferir`; `--leitura` diferente só apontando a inconclusiva, com
+    `--observacao`. Não calculável: a declarada, obrigatória. Nomeada para que o autoteste a
+    desligue e prove que o caso falharia."""
+    n = len(s["leituras"])
+    if leitura is not None and not 1 <= leitura <= n:
+        raise Uso(f"--leitura {leitura!r}: {sd} declara as leituras 1 a {n}")
+    if not leitura_calculavel(s):
+        if leitura is None:
+            raise Uso(f"--leitura {leitura!r}: {sd} declara as leituras 1 a {n}, e nem toda "
+                      f"leitura não inconclusiva declara `relacao`: a leitura é declarada")
+        return leitura, G.LEITURA_DECLARADA
+    calculada = leitura_calculada(sd, s, retornos, mensagens)
+    if leitura is not None and leitura != calculada:
+        if leitura == leitura_inconclusiva(s) and observacao:
+            return leitura, G.LEITURA_DECLARADA
+        raise Reprovado(f"{sd}: --leitura {leitura} difere da leitura calculada pelos "
+                        f"retornos ({calculada}); só se rebaixa à inconclusiva "
+                        f"({leitura_inconclusiva(s)}), com --observacao dizendo a conferência "
+                        f"qualitativa que falhou. Nada foi gravado")
+    conferir = s["leituras"][calculada - 1].get("conferir")
+    if conferir and not conferido:
+        raise Uso(f"{sd}: a leitura calculada ({calculada}) pede a conferência qualitativa: "
+                  f"{conferir!r}. Conferida, passe --conferido; não conferida, passe "
+                  f"--leitura {leitura_inconclusiva(s)} --observacao \"<o que falhou>\". "
+                  f"Nada foi gravado")
+    return calculada, G.LEITURA_CALCULADA
+
+
+def _base(d, sigla):
     b = next((x for x in d["bases"] if x["sigla"] == sigla), None)
     if b is None:
         raise Uso(f"base {sigla!r} não consta da tabela de bases do protocolo "
                   f"({[x['sigla'] for x in d['bases']]})")
+    return b
+
+
+def prepara(ctx, d, fonte, comp, sigla, sd, retornos, leitura, data_hora, submetidos=(),
+            observacao="", mensagens=(), exportacao=None, conferido=False):
+    """O resultado de uma sondagem, sem `id` nem selo, validado pelas regras do registro;
+    nada grava. `comp` é a composição corrente da base (para o texto por referência)."""
     if not data_hora:
         raise Uso("falta --data-hora: obrigatório, sem padrão, porque o registro costuma ser "
                   "posterior à sondagem")
-    recusa_evidencia(evidencias)
     quando = _data(data_hora)
-    fonte = le_fonte(ctx, d, sigla)
     s = fonte["sondagens"].get(sd)
     if s is None:
         raise ProtocoloInvalido(G.T_SONDAGENS, f"o roteiro de {sigla} não declara a sondagem "
@@ -210,16 +275,13 @@ def registra(ctx, sigla, sd, retornos, leitura, data_hora, evidencias=(), submet
     if len(retornos) != len(s["consultas"]):
         raise Uso(f"{sd} declara {len(s['consultas'])} consulta(s); vieram {len(retornos)} "
                   f"--retorno")
-    if leitura is None or not 1 <= leitura <= len(s["leituras"]):
-        raise Uso(f"--leitura {leitura!r}: {sd} declara as leituras 1 a {len(s['leituras'])}")
     n = len(s["consultas"])
     mensagens_ = {}
     for k, texto in mensagens:
         mensagens_[_consulta(k, n, "--mensagem", sd)] = texto
+    leitura, origem = leitura_do_registro(sd, s, list(retornos), leitura, conferido,
+                                          observacao, mensagens_)
     exportado = descreve_exportacao(ctx.config, exportacao) if exportacao else None
-    # A base bloqueada por capacidade sem lastro também registra: o registro é o que a
-    # desbloqueia.
-    comp = Composicao(ctx, d, fonte, lastro=False)
     if comp.indecidiveis and any("expressao" in c for c in s["consultas"]):
         raise Reprovado(f"{sigla}: flexão indecidível — o texto de {sd} por referência não "
                         f"se resolve; declarar a exceção em "
@@ -227,7 +289,17 @@ def registra(ctx, sigla, sd, retornos, leitura, data_hora, evidencias=(), submet
     textos = [r["texto"] for r in comp.sondagens[sd]]
     for k, texto in submetidos:
         textos[_consulta(k, len(textos), "--submetido", sd) - 1] = texto
+    consultas = []
+    for k, (t, r) in enumerate(zip(textos, retornos), 1):
+        consultas.append({"texto": t, "retorno": r,
+                          **({"mensagem": mensagens_[k]} if k in mensagens_ else {})})
+    return {"sondagem": sd, "quando": quando, "consultas": consultas, "leitura": leitura,
+            "leitura_origem": origem, "exportacao": exportado, "observacao": observacao}
 
+
+def grava(fonte, preparados):
+    """Grava os resultados preparados numa só escrita atômica do bloco de resultados; a
+    sondagem refeita substitui a anterior. Devolve os resultados gravados, na ordem."""
     caminho = RAIZ / fonte["arquivos"]["sondagens"]
     doc = f"{fonte['arquivos']['sondagens']}"
     texto_atual = caminho.read_text(encoding="utf-8")
@@ -241,51 +313,82 @@ def registra(ctx, sigla, sd, retornos, leitura, data_hora, evidencias=(), submet
         raise DadosInvalidos(f"{doc}: resultado(s) {adulterados} com selo divergente — "
                              f"editado(s) à mão; o resultado se refaz por `busca "
                              f"sondar`, e não à mão. Nada foi gravado")
-    # Um resultado por sondagem: a refeita substitui a anterior. Mesma data mantém o id do
-    # vigente (inclusive o migrado com sufixo, que a fonte pode citar); data nova troca o id.
-    rid = id_do_registro(lista, sd, quando)
-    lista = [r for r in lista if r.get("sondagem") != sd]
-    consultas = []
-    for k, (t, r) in enumerate(zip(textos, retornos), 1):
-        consultas.append({"texto": t, "retorno": r,
-                          **({"mensagem": mensagens_[k]} if k in mensagens_ else {})})
-    resultado = {"id": rid, "sondagem": sd, "data_hora": quando.isoformat(timespec="minutes"),
-                 "consultas": consultas, "leitura": leitura}
-    if exportado:
-        resultado["exportacao"] = exportado
-    resultado["observacao"] = observacao
-    resultado["selo"] = selo_de(resultado)
-    lista.append(resultado)
+    gravados = []
+    for p in preparados:
+        sd, quando = p["sondagem"], p["quando"]
+        # Um resultado por sondagem: a refeita substitui a anterior. Mesma data mantém o id
+        # do vigente (inclusive o migrado com sufixo, que a fonte pode citar).
+        rid = id_do_registro(lista, sd, quando)
+        lista = [r for r in lista if r.get("sondagem") != sd]
+        resultado = {"id": rid, "sondagem": sd,
+                     "data_hora": quando.isoformat(timespec="minutes"),
+                     "consultas": p["consultas"], "leitura": p["leitura"],
+                     "leitura_origem": p["leitura_origem"]}
+        if p["exportacao"]:
+            resultado["exportacao"] = p["exportacao"]
+        resultado["observacao"] = p["observacao"]
+        resultado["selo"] = selo_de(resultado)
+        lista.append(resultado)
+        gravados.append(resultado)
     novo = texto_com_bloco(texto_atual, lista, doc)
     grava_atomico(caminho, novo)
-    citacao = f"{b['id']}/{rid}"
-    saida(f"Registrado no bloco de resultados de {doc}: {citacao}.")
-    # Situação e estado calculados da fonte relida: nada a levar à fonte.
+    return gravados
+
+
+def relata(ctx, d, sigla, gravados, saida=print):
+    """A citação e a situação e o estado calculados, da fonte relida, de cada resultado
+    gravado: nada a levar à fonte."""
+    b = _base(d, sigla)
     relida = le_fonte(ctx.com_fontes({}), d, sigla)
     situacao = {x["elemento"]: x for x in relida["dado"]["sintaxe"]}
     situacao.update({x["texto"]: x for x in relida["dado"].get("regras_de_montagem", [])})
-    saida(f"Situação calculada dos elementos de {sd} (leitura {leitura}):")
-    for el in s["elementos"]:
-        item = situacao[el]
-        cit = f" ({item['citacao']})" if item.get("citacao") else ""
-        saida(f"  - {el!r}: {item['situacao']}{cit}")
-    caps = {c: x for c, x in relida["capacidades"].items() if x["elemento"] in s["elementos"]}
-    if caps:
-        saida("Estado calculado das capacidades que esses elementos sustentam:")
-        for c, x in caps.items():
-            saida(f"  - {c}: {x['estado']}")
+    for r in gravados:
+        sd = r["sondagem"]
+        s = relida["sondagens"][sd]
+        saida(f"Registrado no bloco de resultados de {relida['arquivos']['sondagens']}: "
+              f"{b['id']}/{r['id']}.")
+        saida(f"Situação calculada dos elementos de {sd} (leitura {r['leitura']}, "
+              f"{r['leitura_origem']}):")
+        for el in s["elementos"]:
+            item = situacao[el]
+            cit = f" ({item['citacao']})" if item.get("citacao") else ""
+            saida(f"  - {el!r}: {item['situacao']}{cit}")
+        caps = {c: x for c, x in relida["capacidades"].items()
+                if x["elemento"] in s["elementos"]}
+        if caps:
+            saida("Estado calculado das capacidades que esses elementos sustentam:")
+            for c, x in caps.items():
+                saida(f"  - {c}: {x['estado']}")
     saida(f"O procedimento traz o resultado na §7: gerar com `python3 -m rsl busca gerar "
           f"{sigla} --gravar`.")
+
+
+def registra(ctx, sigla, sd, retornos, leitura, data_hora, evidencias=(), submetidos=(),
+             observacao="", saida=print, mensagens=(), exportacao=None, conferido=False):
+    d = ctx.protocolo()
+    _base(d, sigla)
+    if not data_hora:
+        raise Uso("falta --data-hora: obrigatório, sem padrão, porque o registro costuma ser "
+                  "posterior à sondagem")
+    recusa_evidencia(evidencias)
+    fonte = le_fonte(ctx, d, sigla)
+    # A base bloqueada por capacidade sem lastro também registra: o registro é o que a
+    # desbloqueia.
+    comp = Composicao(ctx, d, fonte, lastro=False)
+    p = prepara(ctx, d, fonte, comp, sigla, sd, retornos, leitura, data_hora, submetidos,
+                observacao, mensagens, exportacao, conferido)
+    relata(ctx, d, sigla, grava(fonte, [p]), saida=saida)
     return Saida.OK
 
 
 def recusa_registro_sem_retorno(leitura=None, data_hora=None, submetidos=(), observacao=None,
-                                mensagens=(), exportacao=None):
+                                mensagens=(), exportacao=None, conferido=False):
     """Sem `--retorno`, `busca sondar` só imprime o roteiro: opção própria do registro sai
     com USO, nomeando cada uma, e nada se grava. Nomeada para que o autoteste a desligue e
     prove que o caso falharia."""
     dadas = [nome for nome, valor in (
         ("--leitura", leitura is not None), ("--data-hora", data_hora is not None),
+        ("--conferido", bool(conferido)),
         ("--mensagem", bool(mensagens)), ("--submetido", bool(submetidos)),
         ("--exportacao", exportacao is not None), ("--observacao", observacao is not None))
         if valor]
@@ -295,25 +398,234 @@ def recusa_registro_sem_retorno(leitura=None, data_hora=None, submetidos=(), obs
                   f"declarada. Nada foi gravado")
 
 
-def sonda(ctx, sigla, sd, retornos=(), leitura=None, data_hora=None, evidencias=(),
-          submetidos=(), observacao=None, mensagens=(), exportacao=None, saida=print):
-    """`busca sondar`: sem `retornos`, o roteiro com o resultado vigente, sem gravar; com
-    eles, o registro."""
+# ------------------------------------------------------------ folha de sessão e lote
+CAMPOS_DA_FOLHA = ("retorno", "mensagem", "submetido", "data_hora", "leitura", "conferido",
+                   "exportacao", "observacao")
+
+
+def _comentario(texto, recuo="# "):
+    return [f"{recuo}{x}".rstrip() for x in str(texto).splitlines() or [""]]
+
+
+def texto_da_folha(fonte, comp, sigla, sds, cfg):
+    """A folha de sessão (TOML) das sondagens `sds`, na ordem dada: por sondagem, o texto de
+    cada consulta, as leituras com `relacao` e `conferir`, e os campos a preencher."""
+    lote = f"python3 -m rsl busca sondar {sigla} --lote {relativo(cfg.saida('folha_sondagens', base=sigla))}"
+    L = [f"# Folha de sessão das sondagens de {sigla} ({fonte['bd']}), gravada por",
+         f"# `python3 -m rsl busca sondar {sigla} --folha`. Preencher durante a sessão e",
+         f"# registrar ao fim com `{lote}`.",
+         "# Sondagem sem `retorno` é ignorada. `consultas` é o texto a submeter: o registro grava",
+         "# esse texto; o efetivamente submetido, quando difere, vai em `submetido` ({ 1 = \"…\" }).",
+         "# `leitura` vazia: calculada pela `relacao`, quando o roteiro a declara; senão,",
+         "# obrigatória. `mensagem` = { <k> = \"…\" }, mensagem da interface na consulta k.",
+         f'base = "{sigla}"', ""]
+    for sd in sds:
+        s = fonte["sondagens"][sd]
+        L += [f"# {'=' * 86}", f"# {sd} — {s['objetivo']}"]
+        if s.get("depende_de"):
+            L.append(f"# Depende de: {', '.join(s['depende_de'])}.")
+        for k, c in enumerate(s["consultas"], 1):
+            L.append(f"# Consulta {k} — {c['papel']}, em {c['onde']}.")
+        for k, l in enumerate(s["leituras"], 1):
+            L += _comentario(f"Leitura {k} ({l['estado']}): {l['resultado']}")
+            if "relacao" in l:
+                L.append(f"#   relacao: {l['relacao']}")
+            if "conferir" in l:
+                L += _comentario(f"  conferir: {l['conferir']}")
+        L += ["[[sondagens]]", f'sondagem = "{sd}"',
+              f"consultas = {_valor([r['texto'] for r in comp.sondagens[sd]])}",
+              "retorno = []", "mensagem = {}", "submetido = {}", 'data_hora = ""',
+              'leitura = ""', "conferido = false", 'exportacao = ""', 'observacao = ""', ""]
+    return "\n".join(L)
+
+
+def recusa_folha_existente(destino, substituir):
+    """A folha existente, que pode estar preenchida, não se sobrescreve sem `--substituir`.
+    Nomeada para que o autoteste a desligue e prove que o caso falharia."""
+    if destino.exists() and not substituir:
+        raise Uso(f"a folha {relativo(destino)} já existe e pode estar preenchida: registre-a "
+                  f"com --lote ou passe --substituir para gravar outra. Nada foi gravado")
+
+
+def folha(ctx, sigla, sds=(), substituir=False, saida=print):
+    """Grava a folha de sessão da base em `[saidas] folha_sondagens`: as sondagens pedidas,
+    ou, sem elas, as sem resultado registrado, na ordem da §7. Não toca a pasta da base."""
+    from .procedimentos import sondagens_que_bloqueiam              # noqa: PLC0415
     d = ctx.protocolo()
-    if not any(x["sigla"] == sigla for x in d["bases"]):
-        raise Uso(f"base {sigla!r} não consta da tabela de bases do protocolo "
-                  f"({[x['sigla'] for x in d['bases']]})")
-    if not retornos:
-        recusa_evidencia(evidencias)
+    _base(d, sigla)
+    cfg = ctx.config
+    destino = cfg.saida("folha_sondagens", base=sigla)
+    recusa_folha_existente(destino, substituir)
+    fonte = le_fonte(ctx, d, sigla)
+    comp = Composicao(ctx, d, fonte, lastro=False)
+    sondagens = fonte["sondagens"]
+    fora = [sd for sd in sds if sd not in sondagens]
+    if fora:
+        raise Uso(f"{fora}: o roteiro de {sigla} declara {sorted(sondagens)}")
+    ordem = ordem_das_sondagens(sondagens,
+                                prioridade=set(sondagens_que_bloqueiam(fonte, comp)))
+    registradas = {r.get("sondagem") for r in fonte["resultados_registrados"]
+                   if isinstance(r, dict)}
+    escolhidas = [sd for sd in ordem if (sd in sds if sds else sd not in registradas)]
+    if not escolhidas:
+        saida(f"{sigla}: nenhuma sondagem sem resultado registrado; nada foi gravado.")
+        return Saida.OK
+    if comp.indecidiveis and any("expressao" in c for sd in escolhidas
+                                 for c in sondagens[sd]["consultas"]):
+        raise Reprovado(f"{sigla}: flexão indecidível — o texto por referência não se "
+                        f"resolve; declarar a exceção em `{cfg.valor('dados.flexoes')}`")
+    texto = texto_da_folha(fonte, comp, sigla, escolhidas, cfg)
+    tomllib.loads(texto)
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    grava_atomico(destino, texto)
+    saida(f"Folha de sessão gravada em {relativo(destino)}: {', '.join(escolhidas)}.")
+    saida(f"Registrar ao fim da sessão com `python3 -m rsl busca sondar {sigla} --lote "
+          f"{relativo(destino)}`.")
+    return Saida.OK
+
+
+def _do_item(item, campo, tipo, padrao):
+    v = item.get(campo, padrao)
+    if not isinstance(v, tipo) or isinstance(v, bool) and tipo is not bool:
+        raise Uso(f"`{campo}` = {v!r} fora da forma da folha")
+    return v
+
+
+def _pares(tabela, campo):
+    if not isinstance(tabela, dict) or not all(isinstance(x, str) for x in tabela.values()):
+        raise Uso(f"`{campo}` = {tabela!r}: tabela {{ <k> = \"texto\" }}")
+    return list(tabela.items())
+
+
+def _argumentos_do_item(item):
+    """Os argumentos do registro individual de uma sondagem da folha."""
+    desconhecidos = sorted(set(item) - {"sondagem", "consultas", *CAMPOS_DA_FOLHA})
+    if desconhecidos:
+        raise Uso(f"campo(s) {desconhecidos} fora da folha (admitidos: "
+                  f"{['sondagem', 'consultas', *CAMPOS_DA_FOLHA]})")
+    retornos = _do_item(item, "retorno", list, [])
+    if not all(isinstance(x, int) and not isinstance(x, bool) for x in retornos):
+        raise Uso(f"`retorno` = {retornos!r}: um inteiro por consulta")
+    leitura = item.get("leitura", "")
+    if leitura == "":
+        leitura = None
+    elif not isinstance(leitura, int) or isinstance(leitura, bool):
+        raise Uso(f"`leitura` = {leitura!r}: número da leitura, ou vazia")
+    consultas = _do_item(item, "consultas", list, [])
+    submetidos = [(str(k), t) for k, t in enumerate(consultas, 1) if isinstance(t, str)]
+    submetidos += _pares(item.get("submetido", {}), "submetido")
+    return dict(retornos=retornos, leitura=leitura,
+                data_hora=_do_item(item, "data_hora", str, "") or None,
+                submetidos=submetidos,
+                observacao=_do_item(item, "observacao", str, ""),
+                mensagens=_pares(item.get("mensagem", {}), "mensagem"),
+                exportacao=_do_item(item, "exportacao", str, "") or None,
+                conferido=_do_item(item, "conferido", bool, False))
+
+
+def lote(ctx, sigla, arquivo, saida=print):
+    """Registra as sondagens preenchidas da folha pelas regras do registro individual. Uma
+    recusa impede todas: lista as recusas e sai com a mais grave. Sem recusa, uma só escrita
+    atômica do bloco."""
+    d = ctx.protocolo()
+    _base(d, sigla)
+    arq = pathlib.Path(arquivo)
+    arq = arq if arq.is_absolute() else RAIZ / arq
+    try:
+        folha_ = tomllib.loads(arq.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        raise DadosInvalidos(f"--lote {arquivo!r} não existe") from None
+    except tomllib.TOMLDecodeError as e:
+        raise DadosInvalidos(f"--lote {arquivo!r} não é TOML válido ({e})") from None
+    if folha_.get("base") != sigla:
+        raise Uso(f"--lote {arquivo!r} é a folha de {folha_.get('base')!r}, não de {sigla!r}")
+    itens = folha_.get("sondagens", [])
+    if not isinstance(itens, list) or not all(isinstance(x, dict) for x in itens):
+        raise DadosInvalidos(f"--lote {arquivo!r}: `[[sondagens]]` fora da forma")
+    fonte = le_fonte(ctx, d, sigla)
+    comp = Composicao(ctx, d, fonte, lastro=False)
+    preparados, recusas, ignoradas, vistas = [], [], [], set()
+    for i, item in enumerate(itens, 1):
+        sd = item.get("sondagem")
+        rotulo = sd if isinstance(sd, str) else f"sondagens[{i}]"
+        if not item.get("retorno"):
+            ignoradas.append(rotulo)
+            continue
+        try:
+            if rotulo in vistas:
+                raise Uso(f"{rotulo} repetida na folha")
+            vistas.add(rotulo)
+            preparados.append(prepara(ctx, d, fonte, comp, sigla, sd,
+                                      **_argumentos_do_item(item)))
+        except ErroRSL as e:
+            recusas.append((rotulo, e))
+    if ignoradas:
+        saida(f"Ignoradas, sem retorno preenchido: {', '.join(ignoradas)}.")
+    if recusas:
+        raise Recusas(f"{len(recusas)} sondagem(ns) recusada(s) em {arquivo}; nenhuma foi "
+                      f"gravada:", recusas)
+    if not preparados:
+        saida(f"Nenhuma sondagem preenchida em {arquivo}; nada foi gravado.")
+        return Saida.OK
+    relata(ctx, d, sigla, grava(fonte, preparados), saida=saida)
+    return Saida.OK
+
+
+def recusa_lote_com_individual(sd=None, retornos=(), leitura=None, data_hora=None,
+                               submetidos=(), observacao=None, mensagens=(),
+                               exportacao=None, conferido=False, folha=False):
+    """`--lote` com SDn, com `--folha` ou com opção do registro individual sai com USO,
+    nomeando-as. Nomeada para que o autoteste a desligue e prove que o caso falharia."""
+    dadas = [nome for nome, valor in (
+        ("SDn", sd is not None), ("--folha", folha), ("--retorno", bool(retornos)),
+        ("--leitura", leitura is not None), ("--data-hora", data_hora is not None),
+        ("--conferido", bool(conferido)), ("--mensagem", bool(mensagens)),
+        ("--submetido", bool(submetidos)), ("--exportacao", exportacao is not None),
+        ("--observacao", observacao is not None)) if valor]
+    if dadas:
+        raise Uso(f"--lote com {', '.join(dadas)}: o lote lê da folha cada sondagem e os "
+                  f"seus campos. Nada foi gravado")
+
+
+def sonda(ctx, sigla, sd=None, retornos=(), leitura=None, data_hora=None, evidencias=(),
+          submetidos=(), observacao=None, mensagens=(), exportacao=None, saida=print,
+          conferido=False, folha_=None, lote_=None, substituir=False):
+    """`busca sondar`: com `--lote`, o registro da folha; com `--folha`, a folha de sessão;
+    sem `retornos`, o roteiro com o resultado vigente, sem gravar; com eles, o registro.
+    `folha_` é a lista de SDn de `--folha` (vazia: as sem resultado), ou None."""
+    d = ctx.protocolo()
+    _base(d, sigla)
+    recusa_evidencia(evidencias)
+    if lote_ is not None:
+        recusa_lote_com_individual(sd, retornos, leitura, data_hora, submetidos, observacao,
+                                   mensagens, exportacao, conferido, folha_ is not None)
+        if substituir:
+            raise Uso("--substituir só com --folha")
+        return lote(ctx, sigla, lote_, saida=saida)
+    if folha_ is not None:
+        extras = ([sd] if sd else []) + list(folha_)
+        if retornos:
+            raise Uso("--folha com --retorno: a folha não registra; o registro é por --lote")
         recusa_registro_sem_retorno(leitura, data_hora, submetidos, observacao, mensagens,
-                                    exportacao)
+                                    exportacao, conferido)
+        return folha(ctx, sigla, extras, substituir, saida=saida)
+    if substituir:
+        raise Uso("--substituir só com --folha")
+    if sd is None:
+        raise Uso("falta SDn: `busca sondar <sigla> <SDn>` imprime o roteiro ou registra; "
+                  "sem SDn, passe --folha (folha de sessão) ou --lote <arquivo> (registro da "
+                  "folha)")
+    if not retornos:
+        recusa_registro_sem_retorno(leitura, data_hora, submetidos, observacao, mensagens,
+                                    exportacao, conferido)
         from .procedimentos import imprime_sondagem                 # noqa: PLC0415
         return imprime_sondagem(ctx, sigla, sd, saida=saida)
     return registra(ctx, sigla, sd, retornos, leitura, data_hora, evidencias, submetidos,
                     observacao or "", saida=saida, mensagens=mensagens,
-                    exportacao=exportacao)
+                    exportacao=exportacao, conferido=conferido)
 
 
 def cmd_sondar(ctx, a):
     return sonda(ctx, a.sigla, a.sondagem, a.retorno, a.leitura, a.data_hora, a.evidencia,
-                 a.submetido, a.observacao, a.mensagem, a.exportacao)
+                 a.submetido, a.observacao, a.mensagem, a.exportacao, conferido=a.conferido,
+                 folha_=a.folha, lote_=a.lote, substituir=a.substituir)

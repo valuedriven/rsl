@@ -139,6 +139,11 @@ perda = "perda_{base}.csv"
 # Relatório dos indicadores de qualidade da busca (Markdown): uma seção por base, a união e
 # o que não foi medido, com numerador, denominador, limiar e origem. Regenerável, sem rede.
 indicadores = "indicadores_busca.md"
+# Folha de sessão das sondagens, por base (TOML): gravada por `busca sondar <sigla> --folha`,
+# preenchida pelo pesquisador durante a sessão e registrada por `busca sondar <sigla> --lote`.
+# É entrada em preparo, não registro: o registro é só o bloco de resultados do
+# `sondagens.toml`. Não se sobrescreve sem `--substituir`.
+folha_sondagens = "folha_sondagens_{base}.toml"
 
 [analise]
 # Juízo do pesquisador sobre os resultados, versionado: `pasta` não pode ficar dentro de

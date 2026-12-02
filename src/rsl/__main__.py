@@ -100,6 +100,14 @@ def _parser():
     visoes.add_argument("--fluxo", action="store_true",
                         help="mostra as contagens disponíveis do fluxo de identificação e "
                              "triagem, marcando o que não é registrado neste repositório")
+    visoes.add_argument("--resumo", action="store_true",
+                        help="mostra as seções da visão geral com os artefatos agrupados por "
+                             "chave e estado, numa linha por grupo; o artefato ausente que não "
+                             "é saída regenerável sai um por um")
+    visoes.add_argument("--falhas", action="store_true",
+                        help="mostra só o que exige ação: artefato ausente que não é saída "
+                             "regenerável, métrica defasada, conferência reprovada, "
+                             "pendências e próximo passo")
     p.add_argument("--json", action="store_true",
                    help="emite o estado completo em JSON")
     p = novo("projeto", "avaliar", "imprime o dossiê de consistência pela rubrica, com "
@@ -122,6 +130,16 @@ def _parser():
              "e componente de código é provado pelo autoteste, não executado por padrão",
              "avaliacao.comandos", "cmd_cascata")
     p.add_argument("--json", action="store_true", help="emite a cascata em JSON")
+    p = novo("projeto", "atualizar", "lista, em ordem topológica, as arestas de construção "
+             "com ação `regenerar` que `projeto cascata` relata defasadas, com o comando "
+             "declarado de cada uma ou `regenerar à mão`; sem --gravar, nada é gravado. Com "
+             "--gravar, executa na ordem o comando de cada aresta com --gravar e a confere de "
+             "novo, parando no primeiro comando que falha, na primeira aresta que continua "
+             "defasada ou na primeira sem comando. Só as ações `regenerar` com comando "
+             "declarado são executadas: `remedir` e `revisar` ficam listadas como pendentes",
+             "avaliacao.comandos", "cmd_atualizar")
+    p.add_argument("--gravar", action="store_true",
+                   help="executa os comandos de regeneração; sem ela, nada é gravado")
 
     grupo("configuracao", "parâmetros em uso e a sua origem")
     novo("configuracao", "mostrar", "resume o que foi lido e os parâmetros em uso, com a "
@@ -246,13 +264,32 @@ def _parser():
              "grava o resultado, com selo, no bloco de resultados do sondagens.toml da pasta "
              "da base (só o bloco; o roteiro fica intacto) e exibe a citação e a situação e o "
              "estado calculados dos elementos e capacidades da sondagem. Opção de registro "
-             "sem --retorno sai com USO", "sondagens", "cmd_sondar")
+             "sem --retorno sai com USO. Quando toda leitura não inconclusiva declara "
+             "`relacao`, a leitura é calculada pelos retornos e --leitura é dispensado. Sem "
+             "SDn, exige --folha (grava a folha de sessão em [saidas] folha_sondagens, sem "
+             "tocar a pasta da base) ou --lote ARQUIVO (registra as sondagens preenchidas da "
+             "folha, tudo ou nada, numa só gravação)", "sondagens", "cmd_sondar")
     p.add_argument("sigla", metavar="SIGLA")
-    p.add_argument("sondagem", metavar="SDn")
+    p.add_argument("sondagem", metavar="SDn", nargs="?", default=None)
     p.add_argument("--retorno", action="append", type=int, default=[],
                    help="retorno exibido, uma vez por consulta declarada, na ordem; com ele, "
                         "o comando registra")
-    p.add_argument("--leitura", type=int, help="número da leitura observada (1, 2, …)")
+    p.add_argument("--leitura", type=int, help="número da leitura observada (1, 2, …); "
+                                               "dispensado quando a leitura é calculada; "
+                                               "diferente da calculada, só a inconclusiva, "
+                                               "com --observacao")
+    p.add_argument("--conferido", action="store_true",
+                   help="a conferência qualitativa (`conferir`) da leitura calculada foi "
+                        "feita e se confirmou")
+    p.add_argument("--folha", nargs="*", metavar="SDn", default=None,
+                   help="grava a folha de sessão das sondagens dadas ou, sem elas, das sem "
+                        "resultado registrado, na ordem da §7; não sobrescreve sem "
+                        "--substituir")
+    p.add_argument("--substituir", action="store_true",
+                   help="com --folha, sobrescreve a folha existente")
+    p.add_argument("--lote", metavar="ARQUIVO",
+                   help="registra as sondagens preenchidas da folha ARQUIVO pelas regras do "
+                        "registro individual; uma recusa impede todas")
     p.add_argument("--data-hora", help="data e hora da sondagem, ISO 8601; obrigatório no "
                                        "registro, sem padrão: o registro costuma ser "
                                        "posterior à sondagem")
@@ -285,11 +322,19 @@ def _parser():
                         "fonte alterada durante a execução")
     p = novo("busca", "importar", "importa a exportação de uma execução para a coleção da "
              "execução no Zotero, grava o cache e registra a execução; confere o retorno "
-             "declarado contra o arquivo", "busca.execucao", "cmd_importar")
-    p.add_argument("base", metavar="BASE")
-    p.add_argument("expressao", metavar="EXPRESSAO")
-    p.add_argument("arquivo", metavar="ARQUIVO")
-    p.add_argument("--retorno", type=int, required=True, help="retorno que a base exibiu")
+             "declarado contra o arquivo. Com --lote MANIFESTO, importa as execuções "
+             "declaradas no manifesto (TOML, uma [[execucoes]] por exportação, com base, "
+             "expressao, arquivo, retorno, data_hora e filtros), uma por vez: confere todas "
+             "antes de acessar o Zotero, pula a já registrada e para, sem nova tentativa, na "
+             "primeira falha de fonte externa", "busca.execucao", "cmd_importar")
+    p.add_argument("base", metavar="BASE", nargs="?", default=None)
+    p.add_argument("expressao", metavar="EXPRESSAO", nargs="?", default=None)
+    p.add_argument("arquivo", metavar="ARQUIVO", nargs="?", default=None)
+    p.add_argument("--lote", metavar="MANIFESTO",
+                   help="manifesto TOML das execuções; exclui os argumentos e as opções da "
+                        "importação individual")
+    p.add_argument("--retorno", type=int, default=None,
+                   help="retorno que a base exibiu; obrigatório sem --lote")
     p.add_argument("--data-hora", help="data e hora da consulta, ISO 8601 (padrão: agora)")
     p.add_argument("--texto", help="texto completo submetido, quando difere do vigente na "
                                    "fonte da base")

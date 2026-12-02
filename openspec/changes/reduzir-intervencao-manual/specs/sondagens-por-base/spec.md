@@ -168,7 +168,8 @@ O resultado gravado SHALL ter `id` (`sd<n>-<data>`), `sondagem`, `data_hora`, `c
 (texto submetido, retorno e, quando houver, mensagem da interface de cada uma), `leitura` (o
 número da leitura observada), `leitura_origem` (`calculada` ou `declarada`), `observacao` e
 `selo`, e, quando houver exportação,
-`exportacao`. O resultado e o estado da leitura SHALL ser lidos do roteiro no momento do
+`exportacao`. Resultado gravado antes de `leitura_origem` existir MAY não o ter, porque
+acrescentá-lo alteraria o conteúdo selado; o registro novo MUST gravá-lo. O resultado e o estado da leitura SHALL ser lidos do roteiro no momento do
 cálculo, e não copiados para o resultado. O texto submetido de uma consulta por referência
 SHALL ser o literal resolvido no momento do registro, salvo `--submetido`. Ao terminar, o
 comando SHALL exibir a citação `BDn/<id>` e, por elemento da sondagem e por capacidade que

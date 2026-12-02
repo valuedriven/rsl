@@ -85,6 +85,17 @@ coleção da execução no Zotero e grava o cache da exportação original em `[
 submetido quando difere do vigente na fonte da base. Se o cache se perder, `busca obter`
 recompõe a partir da coleção e dos itens movidos pela deduplicação.
 
+**Rodada inteira por manifesto.** Exportadas as execuções de uma rodada, anota-se cada uma
+num manifesto TOML (uma `[[execucoes]]` por exportação, com `base`, `expressao`, `arquivo`,
+`retorno`, `data_hora` e `filtros`, e `texto` e `justificar` quando couber), no momento da
+exportação, com o retorno que a base exibiu e a data e hora da consulta, não as do registro.
+`busca importar --lote <manifesto>` confere todas as entradas antes de tocar o Zotero — uma
+recusa (arquivo ausente, retorno divergente sem justificativa) impede todas — e importa uma
+por vez, sem paralelismo. Na falha do Zotero para sem nova tentativa (regra de segurança) e
+lista as que faltam; repetir o mesmo manifesto depois retoma, pulando as já registradas pelo
+identificador calculado. Retorno divergente se justifica no manifesto, entrada a entrada,
+nunca afrouxando a conferência.
+
 **Deduplicação das coleções de execução.** `busca deduplicar` planeja, sem mover nem gravar;
 com `--gravar`, move as duplicatas para a subcoleção `duplicatas` e grava as contagens. O
 `--gravar` altera o Zotero: só depois de o pesquisador conferir o plano e de consultadas as

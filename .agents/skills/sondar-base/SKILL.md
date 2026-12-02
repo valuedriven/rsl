@@ -150,6 +150,20 @@ elemento sustenta pode perder o lastro e bloquear a base; a correção da estrat
 pesquisador, porque é decisão de método, não de registro. O juízo de qual leitura se
 observou é o de `--leitura`, e o estado de cada leitura é o do roteiro.
 
+**Leitura como relação entre retornos.** A parte da leitura que o retorno decide se
+declara em `relacao`, conjunção de comparações entre os retornos (`R1`, `R2`… na ordem das
+consultas) e inteiros: "0 < teste < controle" vira `relacao = "0 < R2 < R1"`. O que o retorno
+não decide (o termo aparece nos registros abertos) vai em `conferir`, verificação qualitativa
+que o pesquisador confirma. Com `relacao` em toda leitura não inconclusiva, a leitura é
+**calculada** dos retornos, e não escolhida: as relações têm de ser mutuamente exclusivas, e
+a ambiguidade (duas relações verdadeiras com os mesmos retornos) é defeito do roteiro, que
+reprova em vez de escolher. A inconclusiva não declara `relacao`: é o que resta quando nenhuma
+se verifica ou quando a interface exibiu mensagem. A conferência qualitativa só rebaixa a
+leitura calculada à inconclusiva, com a observação do que falhou; nunca a promove contra os
+retornos. O que não cabe em comparação (aritmética, disjunção) fica como leitura declarada.
+Converter a prosa de `resultado` em `relacao` é edição da fonte: confere-se contra o texto e
+contra os retornos já registrados antes de gravar.
+
 **Medido não quer dizer que funciona.** A situação "verificado por medição" diz como o
 elemento foi verificado, não que ele funciona. "O curinga não trunca no título" é resultado
 medido. A conclusão da leitura diz o que se mediu.
@@ -175,7 +189,18 @@ arredondar.
 
 A sondagem se registra pelo mesmo comando, `busca sondar <sigla> SDn`, agora com `--retorno`
 (sinopse em `docs/procedimentos.md`), com a data e a hora, o retorno de cada consulta, a mensagem da interface, a leitura observada e,
-quando houver, a exportação.
+quando houver, a exportação. A leitura calculada dispensa `--leitura`; a que declara
+`conferir` exige `--conferido`, dado só depois de feita a verificação qualitativa.
+
+**Sessão com folha.** Para uma sessão com várias sondagens, `busca sondar <sigla> --folha`
+grava, antes da sessão, a folha de sessão (`[saidas] folha_sondagens`, em `tmp/`) com as
+sondagens pendentes na ordem da §7, o texto de cada consulta e o `conferir` de cada leitura.
+Durante a sessão, anota-se na folha o que se observou, como se observou: retorno, mensagem,
+data e hora, texto efetivamente submetido. Ao fim da sessão, `busca sondar <sigla> --lote
+<folha>` registra tudo de uma vez, pelas mesmas regras do registro individual: uma sondagem
+recusada impede todas, e nada se grava até a folha estar coerente. A folha é entrada em
+preparo, não registro: registra-se ao fim da mesma sessão, porque `tmp/` não guarda nada, e a
+folha preenchida não se sobrescreve sem `--substituir`.
 
 A sondagem se executa na sessão do pesquisador, com o acesso dele, uma consulta por vez,
 sem nova tentativa automática. Captcha, aviso de atividade atípica ou bloqueio interrompem

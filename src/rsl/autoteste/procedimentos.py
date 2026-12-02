@@ -1044,6 +1044,15 @@ def sondagens(ctx, g):
             lambda lista: lista[-1].update(leitura="um"), "leitura 'um'")
     confere("leitura que não é nenhuma das declaradas",
             lambda lista: lista[-1].update(leitura=99), "leitura 99")
+    confere("`leitura_origem` fora do domínio",
+            lambda lista: lista[-1].update(leitura_origem="presumida"),
+            "`leitura_origem` = 'presumida' fora do domínio")
+    desligada("recusa de `leitura_origem` fora do domínio", DA, "origem_fora_do_dominio",
+              lambda *a: None, lambda lista: lista[-1].update(leitura_origem="presumida"),
+              "`leitura_origem`")
+    for origem in (G.LEITURA_CALCULADA, G.LEITURA_DECLARADA):
+        probs = problemas(mutado(lambda lista, o=origem: lista[-1].update(leitura_origem=o)))
+        g.testa(f"`leitura_origem` = {origem!r} aprova [{sigla}]", not probs, f"{probs[:1]}")
 
     def retorno_editado(lista):
         lista[-1]["consultas"][0]["retorno"] += 1

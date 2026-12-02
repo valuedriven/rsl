@@ -246,7 +246,9 @@ Promover um achado a `PDnn` e registrar emenda continuam sendo decisão do pesqu
     indecidível
   - Ordem: STR visual gravada (`termos validar --gravar`), fontes registradas no protocolo e
     conjunto-semente definido → pasta de cada base (`buscas/<sigla>/`) → sondagens registradas
-    (`busca sondar`) → `busca gerar` → `busca gerar --gravar` → `documentos conferir`; a partir da STR visual, o engine
+    (`busca sondar`) → `busca gerar` → `busca gerar --gravar` → `documentos conferir`; com a
+    STR ou a fonte alterada, `projeto atualizar` lista as saídas defasadas na ordem do grafo e,
+    com `--gravar`, as regenera; a partir da STR visual, o engine
     deriva singular e variantes de padrão e o adaptador de cada base escolhe as classes de
     `[cobertura] derivacoes` e aplica as capacidades de `[adaptador]`
   - Skill principal: `adaptar-base`
@@ -285,7 +287,19 @@ Promover um achado a `PDnn` e registrar emenda continuam sendo decisão do pesqu
     roteiro (a consulta por referência a uma expressão, já resolvida), substituindo o
     resultado anterior da mesma sondagem, e exibe a citação e a situação e o estado
     calculados dos elementos e capacidades da sondagem; não há mudança a levar à fonte:
-    regenerar o procedimento
+    regenerar o procedimento. Quando toda leitura não inconclusiva da sondagem declara
+    `relacao` no roteiro, a leitura é calculada dos retornos e `--leitura` é dispensado; a
+    leitura que declara `conferir` exige `--conferido`, e a conferência qualitativa que falhou
+    se registra com `--leitura` da inconclusiva e `--observacao`
+  - Script principal: `python3 -m rsl busca sondar SIGLA --folha [SDn ...] [--substituir]` —
+    antes da sessão: grava a folha de sessão em `[saidas] folha_sondagens` (`tmp/`), com as
+    sondagens pedidas ou, sem elas, as sem resultado registrado, na ordem da §7, o texto de
+    cada consulta, o `conferir` de cada leitura e os campos a preencher; não toca a pasta da
+    base e não sobrescreve a folha existente sem `--substituir`
+  - Script principal: `python3 -m rsl busca sondar SIGLA --lote ARQUIVO` — ao fim da
+    sessão: registra as sondagens preenchidas da folha pelas regras do registro individual,
+    numa só gravação do bloco; uma recusa impede todas, e a saída as lista com o código mais
+    grave; a sondagem sem `retorno` é ignorada e listada
   - Skill principal: `sondar-base`
   - Skill: `executar-busca`
 - Realizar teste de aderência das expressões de busca
@@ -318,6 +332,12 @@ Promover um achado a `PDnn` e registrar emenda continuam sendo decisão do pesqu
     do vigente na fonte; `--filtro`: filtro aplicado, obrigatório ao menos um e repetível;
     `--justificar`: motivo aceito para retorno divergente do arquivo. A exportação é
     importada para a coleção da execução no Zotero, e o cache fica em `[dados] execucoes`
+  - Script principal: `python3 -m rsl busca importar --lote MANIFESTO` — importa as
+    execuções de uma rodada declaradas no manifesto (TOML, uma `[[execucoes]]` por
+    exportação, com `base`, `expressao`, `arquivo`, `retorno`, `data_hora` e `filtros`, e
+    `texto` e `justificar` opcionais), uma por vez: confere todas antes de acessar o Zotero
+    (uma recusa impede todas), pula a já registrada e para, sem nova tentativa, na primeira
+    falha de fonte externa, listando as que faltam; repetir o manifesto retoma
   - Script: `python3 -m rsl busca obter [--execucao ID] BASE EXPRESSAO` — recompõe o cache
     da execução a partir da coleção viva e dos itens que a deduplicação moveu
   - Skill principal: `executar-busca`
@@ -483,9 +503,10 @@ quando executar e o que relatam.
 | `python3 -m rsl documentos conferir` | após alterar o protocolo, um procedimento de busca ou o arquivo de sementes, e antes de qualquer execução | problemas de coerência do protocolo e dos procedimentos de busca |
 | `python3 -m rsl strings gerar` | ao detalhar uma STR divergente apontada por `termos validar` | termos a acrescentar, a retirar e subsumidos, por faceta, com o motivo de cada retirada; é diagnóstico detalhado e reparo manual, e não grava |
 | `python3 -m rsl dados conferir` | após alimentar `data/` ou registrar uma execução | arquivos alimentados confrontados com o protocolo |
-| `python3 -m rsl projeto panorama` | ao começar ou retomar a revisão | etapa inferida com a evidência, artefatos, execuções, métricas, pendências e próximo passo, num comando só; não grava arquivo |
+| `python3 -m rsl projeto panorama` | ao começar ou retomar a revisão | etapa inferida com a evidência, artefatos, execuções, métricas, pendências e próximo passo, num comando só; não grava arquivo. `--resumo` agrupa os artefatos por chave e estado; `--falhas` mostra só o que exige ação |
 | `python3 -m rsl projeto avaliar` | ao revisar a consistência pela rubrica | índice por seção e global, cobertura, achados propostos e o que não foi medido |
-| `python3 -m rsl projeto cascata` | ao revisar o estado das arestas do grafo | estado de cada aresta; `manual` não detectável e código provado no autoteste |
+| `python3 -m rsl projeto cascata` | ao revisar o estado das arestas do grafo | estado de cada aresta; a reprovação marca só a aresta cujo componente ela nomeia (`ok na aresta` nas demais) e sai uma vez, sob o componente, ou como `reprovado, não localizado`; `manual` não detectável e código provado no autoteste |
+| `python3 -m rsl projeto atualizar` | após alterar o quadro, uma STR ou a fonte de uma base; `--gravar` executa a regeneração | arestas de construção regeneráveis defasadas, em ordem topológica, com o comando de cada uma; com `--gravar`, para na primeira falha e lista as ações `remedir` e `revisar` pendentes |
 | `python3 -m rsl projeto impacto <componente>` | antes de registrar uma emenda que altere componente do grafo | fecho dos dependentes, com o tipo de aresta e a ação exigida |
 | `python3 -m rsl projeto autoteste` | após alterar o código, a configuração ou a gramática | se cada conferência reprova os defeitos injetados com o código esperado |
 | `python3 -m rsl configuracao mostrar` | antes de citar um parâmetro ou limiar | o que foi lido e os parâmetros em uso, com a origem |
@@ -572,11 +593,11 @@ Caminhos lidos do parser; a ajuda é a do próprio comando (`-h`).
 | `busca deduplicar` | planeja a deduplicação das coleções de execução; sem --gravar, nada é movido nem gravado | M3/E3 › Controlar duplicatas e registrar no IO 2 | — | `controlar-duplicatas` | principal |
 | `busca derivar` | deriva as expressões não executadas, as contagens e a ordem de triagem | M3/E2 › Avaliar a pertinência e a relevância dos resultados | M3/E2 › Registrar os resultados quantitativos na tabela de composição do portfólio (IO 2); M3/E3 › Analisar os títulos dos registros (1ª filtragem) e registrar no IO 2; M3/E3 › Controlar duplicatas e registrar no IO 2 | `avaliar-busca`; `controlar-duplicatas`; `filtrar-estudos`; `redigir-relatorio` | principal |
 | `busca gerar` | gera o procedimento de busca da base SIGLA (sem sigla, de todas as bases da tabela do protocolo) e exibe a diferença para o gravado, por seção, com as formas de número e a sua origem; sem --gravar, nada é gravado. O procedimento (`procedimento.md` da pasta da base, `[documentos] buscas`) é saída: editam-se adaptador.toml, sondagens.toml e estrategia.toml, nunca o procedimento | M3/E1 › Gerar o procedimento de busca de cada base a partir da fonte | — | `adaptar-base`; `sondar-base` | principal |
-| `busca importar` | importa a exportação de uma execução para a coleção da execução no Zotero, grava o cache e registra a execução; confere o retorno declarado contra o arquivo | M3/E2 › Executar expressões de busca | — | `executar-busca` | principal |
+| `busca importar` | importa a exportação de uma execução para a coleção da execução no Zotero, grava o cache e registra a execução; confere o retorno declarado contra o arquivo. Com --lote MANIFESTO, importa as execuções declaradas no manifesto (TOML, uma [[execucoes]] por exportação, com base, expressao, arquivo, retorno, data_hora e filtros), uma por vez: confere todas antes de acessar o Zotero, pula a já registrada e para, sem nova tentativa, na primeira falha de fonte externa | M3/E2 › Executar expressões de busca | — | `executar-busca` | principal |
 | `busca indicadores` | calcula os indicadores de qualidade da busca, imprime e grava o relatório regenerável em `[saidas] indicadores`; sem sigla, cobre todas as bases da tabela e a união. Não acessa rede nem o Zotero: lê o cache das exportações, o registro das execuções, as sementes e a amostra classificada | M3/E2 › Avaliar a pertinência e a relevância dos resultados | — | `avaliar-busca` | principal |
 | `busca iniciar` | cria a pasta de uma base já registrada no protocolo, com adaptador.toml, sondagens.toml e estrategia.toml, o derivável preenchido e os campos não deriváveis marcados PENDENTE; não cria o procedimento.md e não sobrescreve pasta existente | M3/E1 › Gerar o procedimento de busca de cada base a partir da fonte | — | `adaptar-base`; `sondar-base` | principal |
 | `busca obter` | recompõe o cache da execução a partir da coleção viva e dos itens que a deduplicação moveu | M3/E2 › Exportar metadados dos resultados | M3/E2 › Executar expressões de busca | `executar-busca` | principal |
-| `busca sondar` | sem --retorno, imprime o roteiro completo da sondagem SDn da base SIGLA, com o resultado registrado vigente, e nada grava; com --retorno, grava o resultado, com selo, no bloco de resultados do sondagens.toml da pasta da base (só o bloco; o roteiro fica intacto) e exibe a citação e a situação e o estado calculados dos elementos e capacidades da sondagem. Opção de registro sem --retorno sai com USO | M3/E2 › Executar as sondagens de sintaxe pelo roteiro de cada base | — | `executar-busca`; `sondar-base` | principal |
+| `busca sondar` | sem --retorno, imprime o roteiro completo da sondagem SDn da base SIGLA, com o resultado registrado vigente, e nada grava; com --retorno, grava o resultado, com selo, no bloco de resultados do sondagens.toml da pasta da base (só o bloco; o roteiro fica intacto) e exibe a citação e a situação e o estado calculados dos elementos e capacidades da sondagem. Opção de registro sem --retorno sai com USO. Quando toda leitura não inconclusiva declara `relacao`, a leitura é calculada pelos retornos e --leitura é dispensado. Sem SDn, exige --folha (grava a folha de sessão em [saidas] folha_sondagens, sem tocar a pasta da base) ou --lote ARQUIVO (registra as sondagens preenchidas da folha, tudo ou nada, numa só gravação) | M3/E2 › Executar as sondagens de sintaxe pelo roteiro de cada base | — | `executar-busca`; `sondar-base` | principal |
 | `catalogo gerar` | deriva do guia de procedimentos o catálogo de skills e comandos por passo, imprime-o e confere as citações, a cobertura, a contagem de passos e o bloco gerado do guia; sem --gravar, nada é gravado | — | — | — | transversal |
 | `conferencia fidelidade` | compara o conjunto derivado com a execução direta | M3/E2 › Avaliar a pertinência e a relevância dos resultados | — | `avaliar-busca` | principal |
 | `conferencia sensibilidade` | mede a perda da sonda para a executada e grava a amostra a classificar | M3/E2 › Avaliar a pertinência e a relevância dos resultados | — | `avaliar-busca` | principal |
@@ -585,6 +606,7 @@ Caminhos lidos do parser; a ajuda é a do próprio comando (`-h`).
 | `dados conferir` | confere os arquivos alimentados contra o protocolo | — | M3/E1 › Montar o protocolo de revisão (IO 1) | `revisar-projeto` | transversal |
 | `documentos conferir` | lê o protocolo e a fonte de cada procedimento de busca, confere o procedimento gravado contra a geração e relata problemas de coerência | — | M3/E1 › Montar o protocolo de revisão (IO 1) | `revisar-projeto` | transversal |
 | `documentos gramatica` | exibe o contrato de forma que o leitor exige do protocolo, da fonte dos procedimentos de busca, do arquivo de sementes, do arquivo de exceções de flexão, do resultado de sondagem e do arquivo de avaliação | M1/E3 › Preparar o protocolo de revisão (IO 1) | — | — | principal |
+| `projeto atualizar` | lista, em ordem topológica, as arestas de construção com ação `regenerar` que `projeto cascata` relata defasadas, com o comando declarado de cada uma ou `regenerar à mão`; sem --gravar, nada é gravado. Com --gravar, executa na ordem o comando de cada aresta com --gravar e a confere de novo, parando no primeiro comando que falha, na primeira aresta que continua defasada ou na primeira sem comando. Só as ações `regenerar` com comando declarado são executadas: `remedir` e `revisar` ficam listadas como pendentes | — | — | — | transversal |
 | `projeto autoteste` | injeta defeitos em cópias e exige que cada conferência os reprove com o código esperado | — | M3/E1 › Montar o protocolo de revisão (IO 1) | `revisar-projeto` | transversal |
 | `projeto avaliar` | imprime o dossiê de consistência pela rubrica, com índice, cobertura, achados propostos e o que não foi medido; não grava arquivo | — | — | — | transversal |
 | `projeto cascata` | relata o estado corrente de cada aresta do grafo, reusando as conferências existentes; aresta manual é declarada não detectável e componente de código é provado pelo autoteste, não executado por padrão | — | — | — | transversal |

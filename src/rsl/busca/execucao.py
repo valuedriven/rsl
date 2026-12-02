@@ -7,10 +7,11 @@ import datetime
 import json
 import pathlib
 import tempfile
+import tomllib
 
 from .. import zotero as Z
 from ..config import RAIZ, relativo
-from ..erros import DadosInvalidos, Uso
+from ..erros import DadosInvalidos, ErroRSL, Recusas, Reprovado, Uso
 from ..geracao import grava_atomico
 from ..procedimentos import composicao_da_base
 from ..saida import Saida
@@ -84,14 +85,15 @@ def _conteudo_original(caminho, regs):
     return ris_de(regs)
 
 
-def registrar(b, base, expressao, arquivo, retorno, data_hora=None, justificar="",
-              filtros=None, texto=None, cliente=None):
-    """Registra uma execução, importa a exportação e grava o cache.
+class Divergente(Reprovado):
+    """Retorno declarado diferente do lido, sem justificativa: a execução é recusada."""
 
-    Retorno divergente sem justificativa é RECUSADO (REPROVADO): nada é gravado. Falha na
-    importação interrompe sem gravar a execução; a coleção criada fica relatada e a repetição
-    só acrescenta o que falta.
-    """
+
+def prepara(b, base, expressao, arquivo, retorno, data_hora=None, justificar="",
+            filtros=None, texto=None):
+    """A execução conferida pelas regras que não dependem do Zotero: expressão, base,
+    filtros, arquivo legível, retorno contra o arquivo, texto e identificador. Nada grava e
+    não acessa o Zotero."""
     id_expr = b.exige_expressao(expressao)
     bd, nome = b.exige_bd(base)
     filtros = _filtros(filtros)
@@ -111,18 +113,36 @@ def registrar(b, base, expressao, arquivo, retorno, data_hora=None, justificar="
         raise Uso("Informe --retorno com o número que a base exibiu. Nada foi registrado.")
     if int(retorno) != lidos:
         if not justificar:
-            print(f"RECUSADO: a base declarou {retorno} registros e o arquivo traz {lidos}.\n"
-                  "  Arquivo trocado, exportação parcial ou teto de retorno da base.\n"
-                  "  Se a diferença for conhecida e aceitável, repita com --justificar "
-                  "\"motivo\".")
-            return Saida.REPROVADO
+            raise Divergente(f"RECUSADO: a base declarou {retorno} registros e o arquivo traz "
+                             f"{lidos}.\n  Arquivo trocado, exportação parcial ou teto de "
+                             f"retorno da base.\n  Se a diferença for conhecida e aceitável, "
+                             f"repita com --justificar \"motivo\".")
         status, just = "divergente_justificada", justificar.strip()
 
     agora = data_hora or datetime.datetime.now().astimezone().isoformat(timespec="seconds")
-    dia = agora[:10]
     ident = identificador_execucao(nome, id_expr, agora, regs)
     texto = (texto or "").strip() or _texto_vigente(b, nome, id_expr)
+    return {"bd": bd, "nome": nome, "id_expr": id_expr, "filtros": filtros,
+            "caminho": caminho, "regs": regs, "lidos": lidos, "status": status,
+            "justificativa": just, "agora": agora, "identificador": ident, "texto": texto,
+            "retorno": int(retorno)}
 
+
+def registrada(b, p):
+    """A execução de identificador `p["identificador"]` já está no registro das execuções."""
+    if not b.registro.exists():
+        return None
+    base = ((le_registro(b).get("bases") or {}).get(p["bd"]) or {})
+    return next((e for e in base.get("execucoes") or []
+                 if isinstance(e, dict) and e.get("identificador") == p["identificador"]),
+                None)
+
+
+def importa_preparada(b, p, cliente):
+    """Importa a execução preparada para a coleção do Zotero, grava o cache e registra a
+    execução. Falha na importação interrompe sem gravar a execução; a coleção criada fica, e
+    a repetição só acrescenta o que falta."""
+    bd, nome, id_expr, ident = p["bd"], p["nome"], p["id_expr"], p["identificador"]
     dado = _registro_ou_novo(b)
     item = dado.setdefault("bases", {}).setdefault(bd, {"base": nome, "execucoes": []})
     if not isinstance(item, dict):
@@ -138,13 +158,13 @@ def registrar(b, base, expressao, arquivo, retorno, data_hora=None, justificar="
             f"({achado['duplicatas_removidas']} removida(s)); repetir a importação reimportaria a "
             f"duplicata. Use `busca obter` para recompor o cache")
 
-    cliente = cliente or Z.cliente(b.ctx)
     biblioteca, busca = Z.colecao_das_buscas(b.ctx, cliente)
     base_col = Z.garante(cliente, biblioteca, busca, nome)
-    nome_col = f"{ident} {nome} {id_expr} {dia}"
+    nome_col = f"{ident} {nome} {id_expr} {p['agora'][:10]}"
     colecao = Z.garante(cliente, biblioteca, base_col, nome_col, identificador=ident)
-    importa(cliente, biblioteca, colecao, regs)
-    Z.grava_texto(_cache(b, nome, ident), _conteudo_original(caminho, regs), cliente.chave)
+    importa(cliente, biblioteca, colecao, p["regs"])
+    Z.grava_texto(_cache(b, nome, ident), _conteudo_original(p["caminho"], p["regs"]),
+                  cliente.chave)
 
     if achado is None:
         ids = {e.get("id") for e in execucoes if isinstance(e, dict)}
@@ -156,25 +176,155 @@ def registrar(b, base, expressao, arquivo, retorno, data_hora=None, justificar="
         execucoes.append(achado)
     achado.update({
         "expressao": id_expr,
-        "texto": texto,
-        "filtros": filtros,
-        "data_hora": agora,
-        "retorno": int(retorno),
-        "registros_lidos": lidos,
+        "texto": p["texto"],
+        "filtros": p["filtros"],
+        "data_hora": p["agora"],
+        "retorno": p["retorno"],
+        "registros_lidos": p["lidos"],
         "colecao_zotero": colecao,
-        "status": status,
-        "justificativa_divergencia": just,
+        "status": p["status"],
+        "justificativa_divergencia": p["justificativa"],
     })
     _grava_registro(b, dado)
 
     print(f"Execução registrada em {relativo(b.registro)}:\n"
-          f"  {bd} {achado['id']} — {nome} {id_expr} em {agora}\n"
+          f"  {bd} {achado['id']} — {nome} {id_expr} em {p['agora']}\n"
           f"  identificador {ident}; coleção Zotero {colecao}\n"
-          f"  retorno declarado {retorno}, registros lidos {lidos} — {status}")
-    if status != "valida":
-        print(f"  divergência justificada: {just}")
+          f"  retorno declarado {p['retorno']}, registros lidos {p['lidos']} — {p['status']}")
+    if p["status"] != "valida":
+        print(f"  divergência justificada: {p['justificativa']}")
+    return achado
+
+
+def registrar(b, base, expressao, arquivo, retorno, data_hora=None, justificar="",
+              filtros=None, texto=None, cliente=None):
+    """Registra uma execução, importa a exportação e grava o cache.
+
+    Retorno divergente sem justificativa é RECUSADO (REPROVADO): nada é gravado. Falha na
+    importação interrompe sem gravar a execução; a coleção criada fica relatada e a repetição
+    só acrescenta o que falta.
+    """
+    try:
+        p = prepara(b, base, expressao, arquivo, retorno, data_hora, justificar, filtros,
+                    texto)
+    except Divergente as e:
+        print(e)
+        return Saida.REPROVADO
+    importa_preparada(b, p, cliente or Z.cliente(b.ctx))
     print("  A data oficial de execução continua sendo a do cronograma.")
     return Saida.OK
+
+
+# ------------------------------------------------------------------ manifesto
+OBRIGATORIOS_DO_MANIFESTO = ("base", "expressao", "arquivo", "retorno", "data_hora", "filtros")
+OPCIONAIS_DO_MANIFESTO = ("texto", "justificar")
+
+
+def _entrada_do_manifesto(e):
+    """Os argumentos da importação individual de uma `[[execucoes]]` do manifesto."""
+    if not isinstance(e, dict):
+        raise Uso("entrada que não é tabela")
+    fora = sorted(set(e) - set(OBRIGATORIOS_DO_MANIFESTO) - set(OPCIONAIS_DO_MANIFESTO))
+    if fora:
+        raise Uso(f"campo(s) {fora} fora do manifesto (admitidos: "
+                  f"{list(OBRIGATORIOS_DO_MANIFESTO + OPCIONAIS_DO_MANIFESTO)})")
+    faltam = [c for c in OBRIGATORIOS_DO_MANIFESTO if c not in e]
+    if faltam:
+        raise Uso(f"falta(m) {faltam}")
+    data_hora = e["data_hora"]
+    if isinstance(data_hora, (datetime.datetime, datetime.date)):
+        data_hora = data_hora.isoformat()
+    if not isinstance(data_hora, str) or not data_hora.strip():
+        raise Uso(f"`data_hora` = {e['data_hora']!r}: data e hora ISO 8601")
+    if not isinstance(e["retorno"], int) or isinstance(e["retorno"], bool):
+        raise Uso(f"`retorno` = {e['retorno']!r}: inteiro")
+    if not isinstance(e["filtros"], dict):
+        raise Uso(f"`filtros` = {e['filtros']!r}: tabela {{ CHAVE = \"VALOR\" }}")
+    for c in ("base", "expressao", "arquivo", *OPCIONAIS_DO_MANIFESTO):
+        if c in e and not isinstance(e[c], str):
+            raise Uso(f"`{c}` = {e[c]!r}: texto")
+    return dict(base=e["base"], expressao=e["expressao"], arquivo=e["arquivo"],
+                retorno=e["retorno"], data_hora=data_hora,
+                justificar=e.get("justificar", ""), filtros=e["filtros"],
+                texto=e.get("texto"))
+
+
+def _rotulo(i, e):
+    if isinstance(e, dict):
+        return f"execucoes[{i}] ({e.get('base')} {e.get('expressao')} {e.get('arquivo')})"
+    return f"execucoes[{i}]"
+
+
+def le_manifesto(manifesto):
+    arq = pathlib.Path(manifesto)
+    arq = arq if arq.is_absolute() else pathlib.Path.cwd() / arq
+    try:
+        dado = tomllib.loads(arq.read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        raise DadosInvalidos(f"--lote {manifesto!r} não existe") from None
+    except tomllib.TOMLDecodeError as e:
+        raise DadosInvalidos(f"--lote {manifesto!r} não é TOML válido ({e})") from None
+    entradas = dado.get("execucoes")
+    fora = sorted(set(dado) - {"execucoes"})
+    if fora or not isinstance(entradas, list) or not entradas:
+        raise DadosInvalidos(f"--lote {manifesto!r}: o manifesto tem só `[[execucoes]]`, ao "
+                             f"menos uma" + (f"; fora: {fora}" if fora else ""))
+    return entradas
+
+
+def importar_lote(b, manifesto, cliente=None):
+    """Importa as execuções do manifesto, uma por vez, na ordem. Confere todas antes de
+    acessar o Zotero (uma recusa impede todas); pula a já registrada; para, sem nova
+    tentativa, na primeira falha de fonte externa, listando as que faltam."""
+    entradas = le_manifesto(manifesto)
+    preparadas, recusas = [], []
+    for i, e in enumerate(entradas, 1):
+        try:
+            preparadas.append((_rotulo(i, e), prepara(b, **_entrada_do_manifesto(e))))
+        except ErroRSL as erro:
+            recusas.append((_rotulo(i, e), erro))
+    if recusas:
+        raise Recusas(f"{len(recusas)} entrada(s) recusada(s) em {manifesto}; nenhuma foi "
+                      f"importada, e o Zotero não foi acessado:", recusas)
+    importadas, puladas = [], []
+    for j, (rotulo, p) in enumerate(preparadas):
+        ja = registrada(b, p)
+        if ja is not None:
+            puladas.append(rotulo)
+            print(f"Pulada, já registrada como {p['bd']}/{ja.get('id')}: {rotulo}.")
+            continue
+        try:
+            cliente = cliente or Z.cliente(b.ctx)
+            importa_preparada(b, p, cliente)
+        except ErroRSL as erro:
+            faltam = [r for r, _ in preparadas[j:]]
+            print(f"Importadas nesta chamada: {len(importadas)}; puladas: {len(puladas)}.")
+            print("Não importadas (repetir o manifesto retoma daqui, pulando as "
+                  "registradas):\n" + "\n".join(f"  - {r}" for r in faltam))
+            raise erro
+        importadas.append(rotulo)
+    print(f"Manifesto {manifesto}: {len(importadas)} importada(s), {len(puladas)} pulada(s) "
+          f"por já registrada(s).")
+    print("  A data oficial de execução continua sendo a do cronograma.")
+    return Saida.OK
+
+
+def recusa_lote_com_individual(a):
+    """`--lote` com argumento posicional ou opção da importação individual sai com USO,
+    nomeando-os; sem `--lote`, os três posicionais e `--retorno` são exigidos. Nomeada para
+    que o autoteste a desligue e prove que o caso falharia."""
+    individuais = [nome for nome, valor in (
+        ("BASE", a.base), ("EXPRESSAO", a.expressao), ("ARQUIVO", a.arquivo),
+        ("--retorno", a.retorno is not None), ("--data-hora", a.data_hora),
+        ("--texto", a.texto), ("--filtro", a.filtro), ("--justificar", a.justificar))
+        if valor]
+    if a.lote is not None and individuais:
+        raise Uso(f"--lote com {', '.join(individuais)}: o manifesto declara cada execução "
+                  f"e os seus campos. Nada foi importado")
+    if a.lote is None and not (a.base and a.expressao and a.arquivo):
+        raise Uso("falta BASE EXPRESSAO ARQUIVO, ou --lote MANIFESTO")
+    if a.lote is None and a.retorno is None:
+        raise Uso("falta --retorno, o número que a base exibiu. Nada foi registrado.")
 
 
 def _execucoes(b, sigla, expressao):
@@ -245,6 +395,9 @@ def obter(b, base, expressao, execucao=None, cliente=None):
 
 
 def cmd_importar(ctx, a):
+    recusa_lote_com_individual(a)
+    if a.lote is not None:
+        return importar_lote(Busca(ctx), a.lote)
     return registrar(Busca(ctx), a.base, a.expressao, a.arquivo, a.retorno, a.data_hora,
                      a.justificar, a.filtro, a.texto)
 

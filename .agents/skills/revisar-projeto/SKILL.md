@@ -27,7 +27,12 @@ python3 -m rsl projeto panorama
 
 Ele traz a etapa inferida com a evidência, os artefatos presentes e ausentes, as execuções,
 as métricas medidas e não medidas, as pendências dos artefatos e as registradas, e o próximo
-passo proposto. Depois, ler o dossiê de consistência pela rubrica:
+passo proposto. Para começar pelo que exige ação, `projeto panorama --falhas` mostra só o
+artefato ausente que não é saída regenerável, a métrica defasada, a conferência reprovada,
+as pendências e o próximo passo; `--resumo` agrupa os artefatos por chave e estado. Nenhuma
+das duas omite pendência, conferência reprovada nem métrica defasada, mas o parecer não se
+apoia só nelas: o que está presente também se confere. Depois, ler o dossiê de consistência
+pela rubrica:
 
 ```bash
 python3 -m rsl projeto avaliar --detalhado
@@ -56,7 +61,18 @@ declara (seção Conferências transversais). A skill não fixa comandos: eles e
 mudam com o projeto. Para o estado das arestas e o impacto de uma emenda que se esteja
 julgando, usar `python3 -m rsl projeto cascata` e
 `python3 -m rsl projeto impacto <componente>`; o mesmo grafo de
-`docs/avaliacao.toml` alimenta a view `projeto panorama --mapa`.
+`docs/avaliacao.toml` alimenta a view `projeto panorama --mapa`. Na cascata, a reprovação
+marca só a aresta cujo componente ela nomeia; as demais arestas da mesma verificação saem
+`ok na aresta`, com remissão, e a reprovação que não nomeia componente sai como `reprovado,
+não localizado` — achado a localizar, nunca aresta aprovada.
+
+Saída defasada por fonte alterada se regenera, não se corrige à mão: `python3 -m rsl
+projeto atualizar` lista, na ordem do grafo, as arestas regeneráveis defasadas e o comando de
+cada uma, sem gravar. O `--gravar` regenera e confere aresta a aresta, parando na primeira
+falha; a aresta que continua defasada depois do comando aponta defeito da fonte, que é
+achado. As ações `remedir` e `revisar` que ficam pendentes ao fim não são executadas pelo
+comando: entram no parecer. Na revisão, rodar `projeto atualizar --gravar` só com o acordo
+do pesquisador, porque grava.
 
 Relatar quantos casos rodaram, quantos **não** rodaram e por quê. Caso não executado não é
 caso aprovado: a ausência de um arquivo alimentado deixa a conferência correspondente sem

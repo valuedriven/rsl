@@ -26,6 +26,7 @@ class Aresta:
     tipo: str
     verificacao: str
     acao: str
+    comando: str | None = None
 
 
 @dataclass
@@ -72,8 +73,11 @@ def _num(valor, padrao=0):
 def le_dado(dado, caminho=""):
     """O dado já parseado, validado pela gramática e convertido na rubrica."""
     valida_esquema(dado, G.AVALIACAO, G.T_RAIZ_AVAL)
-    arestas = [Aresta(a["de"], a["para"], a["tipo"], a["verificacao"], a["acao"])
+    arestas = [Aresta(a["de"], a["para"], a["tipo"], a["verificacao"], a["acao"],
+                      a.get("comando"))
                for a in dado.get("arestas", [])]
+    for a in arestas:
+        comando_fora(a)
     secoes = []
     for s in dado.get("secoes", []):
         crit = [Criterio(c["id"], c["nome"], c["componente"], c["tipo"], c["verificacao"],
@@ -84,6 +88,25 @@ def le_dado(dado, caminho=""):
     return Rubrica(dado["versao"], dict(dado["faixas"]),
                    {c["id"]: c for c in componentes_lista},
                    arestas, secoes, caminho, componentes_lista)
+
+
+def comando_fora(a):
+    """O `comando` da aresta pertence ao conjunto fechado da gramática e só aparece em aresta
+    `construcao` com ação `regenerar`; senão PROTOCOLO_ILEGIVEL, nomeando a aresta e o
+    comando. Nomeada para que o autoteste a desligue e prove que o caso falharia."""
+    if a.comando is None:
+        return
+    if a.comando not in G.COMANDOS_DE_REGENERACAO:
+        raise ProtocoloInvalido(G.C_COMANDO_ARESTA, f"aresta {a.de} → {a.para}: comando "
+                                                    f"{a.comando!r} fora do conjunto "
+                                                    f"{list(G.COMANDOS_DE_REGENERACAO)}",
+                                G.AVALIACAO)
+    if (a.tipo, a.acao) != ("construcao", "regenerar"):
+        raise ProtocoloInvalido(G.C_COMANDO_ARESTA, f"aresta {a.de} → {a.para}: comando "
+                                                    f"{a.comando!r} em aresta {a.tipo} com "
+                                                    f"ação {a.acao}; só `construcao` com "
+                                                    f"`regenerar` declara comando",
+                                G.AVALIACAO)
 
 
 def carrega_texto(texto, caminho=""):

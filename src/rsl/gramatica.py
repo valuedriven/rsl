@@ -1191,6 +1191,21 @@ CampoFonte(T_SOND_LEITURAS, "resultado", "texto", descricao="condição observá
 CampoFonte(T_SOND_LEITURAS, "conclusao", "texto")
 CampoFonte(T_SOND_LEITURAS, "estado", "texto", dominio=SITUACOES,
            descricao="a situação que o elemento passa a ter")
+# Leitura calculada: conjunção de comparações encadeadas, separadas por vírgula, só entre
+# `R<k>` (retorno da consulta k da sondagem, na ordem) e inteiros não negativos. Sem
+# aritmética nem disjunção: o que não cabe nisso fica como leitura declarada.
+OPERADORES_RELACAO = ("<=", ">=", "!=", "<", ">", "=")
+CampoFonte(T_SOND_LEITURAS, "relacao", "texto", OPCIONAL,
+           descricao="conjunção de comparações entre os retornos (`R<k>`, k da consulta na "
+                     "ordem) e inteiros não negativos, com os operadores "
+                     f"{{{', '.join(OPERADORES_RELACAO)}}}, encadeadas e separadas por "
+                     "vírgula (ex.: \"0 < R2 < R1 <= R3, 0 < R4 <= R3\"); com ela em toda "
+                     "leitura não inconclusiva, `busca sondar` calcula a leitura. Proibida na "
+                     "leitura inconclusiva; consulta inexistente, operador fora do conjunto ou "
+                     "texto ilegível reprova a base")
+CampoFonte(T_SOND_LEITURAS, "conferir", "texto", OPCIONAL,
+           descricao="verificação qualitativa que o retorno não decide; só com `relacao`. "
+                     "Com ela, o registro da leitura calculada exige `--conferido`")
 
 # Prosa da fonte: a tabela `[prosa]`, no próprio arquivo da fonte. Cada campo é texto em
 # markdown, de várias linhas (string literal `'''`, sem escape); campo → (posição no
@@ -1442,6 +1457,12 @@ CampoFonte(T_RES_SONDAGEM, "consultas", "lista de tabelas",
 CampoFonte(T_RES_SONDAGEM, "leitura", "inteiro",
            descricao="número de uma das leituras declaradas na sondagem do roteiro; o "
                      "resultado e o estado da leitura são lidos do roteiro, não copiados")
+LEITURA_CALCULADA, LEITURA_DECLARADA = "calculada", "declarada"
+CampoFonte(T_RES_SONDAGEM, "leitura_origem", "texto", OPCIONAL,
+           dominio=(LEITURA_CALCULADA, LEITURA_DECLARADA),
+           descricao="se a leitura foi calculada pela `relacao` das leituras do roteiro ou "
+                     "declarada por `--leitura`; gravada por `busca sondar` e coberta pelo "
+                     "selo; ausente só nos resultados registrados antes do campo")
 CampoFonte(T_RES_SONDAGEM, "exportacao", "tabela", OPCIONAL,
            descricao="exportação usada na sondagem, em `[dados] temporarios`, fora do "
                      "controle de versão: {arquivo, sha256, registros, com_titulo, com_resumo, "
@@ -1512,6 +1533,17 @@ CampoFonte(T_ARESTAS, "verificacao", "texto",
                      "que revisa a aresta manual")
 D_ACAO_ARESTA = CampoFonte(T_ARESTAS, "acao", "texto",
                            dominio=("regenerar", "remedir", "revisar"))
+# Conjunto fechado dos comandos de regeneração: subcomandos que gravam saída de geração só
+# com `--gravar` (sem ele, ensaio) e não acessam rede. `termos validar --gravar` fica fora:
+# aplica ao quadro decisão do pesquisador, não regenera.
+COMANDOS_DE_REGENERACAO = ("strings gerar", "busca gerar", "catalogo gerar")
+C_COMANDO_ARESTA = CampoFonte(
+    T_ARESTAS, "comando", "texto", OPCIONAL,
+    descricao=f"só em aresta `construcao` com ação `regenerar`: o subcomando do rsl que "
+              f"regenera o destino a partir da fonte, executado por `projeto atualizar "
+              f"--gravar` com `--gravar`; um de {{{', '.join(COMANDOS_DE_REGENERACAO)}}}. Fora "
+              f"do conjunto, ou em outra aresta, reprova o grafo com PROTOCOLO_ILEGIVEL, "
+              f"nomeando a aresta e o comando; sem ele, a aresta se regenera à mão")
 
 T_SECOES = TabelaFonte("avaliacao.secoes", V, "secoes", multipla=True,
                        descricao="uma seção por item, na ordem da rubrica")

@@ -244,6 +244,15 @@ def campos_fora_do_esquema(resultado):
     return sorted(set(resultado) - {c.chave for c in G.T_RES_SONDAGEM.campos})
 
 
+def origem_fora_do_dominio(resultado):
+    """O valor de `leitura_origem`, quando presente e fora de {calculada, declarada}; senão
+    None. Nomeada para que o autoteste a desligue e prove que o caso falharia."""
+    if "leitura_origem" not in resultado:
+        return None
+    o = resultado["leitura_origem"]
+    return None if o in (G.LEITURA_CALCULADA, G.LEITURA_DECLARADA) else o
+
+
 def exportacao_divergente(cfg, resultado):
     """(arquivo, sha256 do arquivo) quando a exportação nomeada no resultado existe em
     `[dados] temporarios` e o SHA-256 dela difere do registrado; None quando confere ou
@@ -310,6 +319,10 @@ def problemas_sondagens_registradas(ctx, d):
                                  f"{relativo(div[0])} tem SHA-256 {div[1][:12]}…, diferente "
                                  f"do registrado ({str(r['exportacao'].get('sha256'))[:12]}…): "
                                  f"o arquivo mudou depois do registro")
+            if (o := origem_fora_do_dominio(r)) is not None:
+                problemas.append(f"{sigla}: {arquivo}: resultado {rid!r}: `leitura_origem` = "
+                                 f"{o!r} fora do domínio "
+                                 f"{[G.LEITURA_CALCULADA, G.LEITURA_DECLARADA]}")
             if not G.e_id_de_sondagem(rid):
                 problemas.append(f"{sigla}: {arquivo}: resultado {rid!r} fora da forma de "
                                  f"resultado de sondagem ({G.FORMA_ID_RES_SONDAGEM})")

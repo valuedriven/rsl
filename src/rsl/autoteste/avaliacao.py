@@ -706,6 +706,34 @@ def panorama(ctx, g):
             estados.get("STR1") == "defasado" and estados.get("CT1") == "defasado",
             f"{estados}")
 
+    # O mapa atribui como a cascata: a reprovação de uma base (ADP) não marca CT nem STR;
+    # a que não nomeia componente deixa as arestas da verificação sem dado, nunca ok.
+    sigla = (ctx.protocolo().get("bases") or [{}])[0].get("sigla", "")
+    chk_base = [{"id": "documento_coerente", "estado": "reprovado",
+                 "problemas": [f"{sigla}: exemplo de reprovação da base"]}]
+
+    def estados_do_mapa(chk):
+        m = S.mapa(ctx, ctx.protocolo(), art=s["artefatos"], execs=s["execucoes"],
+                   mets=s["metricas"], checagens=chk)
+        return {x["id"]: x["estado"] for x in m["componentes"]}
+    e_base = estados_do_mapa(chk_base)
+    g.testa("mapa: reprovação da base marca ADP e não CT nem STR",
+            bool(sigla) and e_base.get("ADP") == "defasado"
+            and e_base.get("CT") != "defasado" and e_base.get("STR") != "defasado",
+            f"{sigla} {e_base}")
+    original_nomeados = R.componentes_nomeados
+    R.componentes_nomeados = lambda v, p, comps, bases: set(comps)
+    try:
+        e_desligada = estados_do_mapa(chk_base)
+    finally:
+        R.componentes_nomeados = original_nomeados
+    g.testa("mapa: sem a atribuição, a mesma reprovação marcaria CT (prova da regra)",
+            e_desligada.get("CT") == "defasado", f"{e_desligada}")
+    e_solta = estados_do_mapa([{"id": "documento_coerente", "estado": "reprovado",
+                                "problemas": ["reprovação sem componente nomeado"]}])
+    g.testa("mapa: reprovação não localizada não deixa CT ok",
+            e_solta.get("CT") == "não medido", f"{e_solta}")
+
     # W4: o painel mostra as conferências, o autoteste não executado e a causa do código.
     s_rep = dict(s)
     s_rep["checagens"] = [{"id": "documento_coerente", "estado": "reprovado",

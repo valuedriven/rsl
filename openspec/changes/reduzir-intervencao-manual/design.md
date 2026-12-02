@@ -38,11 +38,28 @@ base a base); executar consulta em base.
   `busca gerar` e `catalogo gerar`, sempre com `--gravar`. `termos validar --gravar` fica fora,
   porque aplica ao quadro o termo adotado pelo parecer do pesquisador, o que é decisão
   aplicada, não regeneração; continua manual.
-- **Atribuição da reprovação.** Cada verificação passa a devolver os componentes que nomeia
-  (base, faceta, string); a cascata cruza com a origem e o destino da aresta. Verificação que
-  não sabe localizar devolve vazio e cai em `reprovado, não localizado`, nunca em `ok`.
+- **Atribuição da reprovação, por leitura central do texto.** As verificações continuam
+  devolvendo mensagens; uma função única (`componentes_nomeados`) lê de cada mensagem o
+  componente de que ela trata: o primeiro id do grafo que ela cita (o sujeito: "STR4: difere
+  da gerada do quadro de FCT4" trata de STR4, e FCT4 é só a origem citada) ou a base, por
+  `<sigla>:` no início ou pela pasta, que vale o componente de base que a verificação declara
+  (`componente_da_base`, ADP por padrão; PROC quando a mensagem cita o procedimento). A
+  cascata e o `panorama --mapa` usam a mesma função e cruzam o resultado com a origem e o
+  destino da aresta. Mensagem sem componente reconhecível sai `reprovado, não localizado`,
+  nunca `ok`. Alternativa descartada: cada verificação devolver os componentes junto com a
+  mensagem, que exigiria mudar o contrato de todas as verificações. Custo da escolhida: a
+  localização depende da redação das mensagens; mensagem nova que não comece pelo sujeito
+  pode ser atribuída ao componente errado, e o que protege é o autoteste da atribuição, que
+  prova o sujeito, a base, o procedimento e o caso não localizado.
 
 ## Risks / Trade-offs
+
+- [Atribuição pela redação da mensagem] → mensagem que cite outro componente antes do
+  sujeito é atribuída a ele; o autoteste da atribuição cobre as formas em uso, e a reprovação
+  sem componente reconhecível nunca vira `ok`.
+- [`busca gerar --gravar` regenera todas as bases] → enquanto uma base está bloqueada, o
+  comando termina com o código dela mesmo depois de regravar as outras; `projeto atualizar`
+  confere de novo a aresta depois da falha e diz se o código vem dela ou de parte alheia.
 
 - [Folha preenchida perdida na limpeza de `tmp/`] → `--folha` não sobrescreve sem
   `--substituir`; a skill `sondar-base` manda registrar o lote ao fim da sessão.

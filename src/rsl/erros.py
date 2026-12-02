@@ -74,3 +74,16 @@ class BlocoInvalido(ProtocoloInvalido):
     reprovar só aquela base onde a leitura da fonte se isola por base."""
 
     codigo = Saida.DADOS
+
+
+class Recusas(ErroRSL):
+    """Recusa conjunta de um lote: cada item recusado com a sua mensagem e o seu código; o
+    lote sai com o mais grave entre eles, e nada se grava."""
+
+    def __init__(self, cabecalho, recusas):
+        from .saida import mais_grave                                 # noqa: PLC0415
+        self.recusas = list(recusas)                  # [(item, ErroRSL)]
+        self.codigo = mais_grave(*(e.codigo for _, e in self.recusas))
+        linhas = [cabecalho] + [f"  - {item}: {e} [{Saida(e.codigo).name}]"
+                                for item, e in self.recusas]
+        super().__init__("\n".join(linhas))

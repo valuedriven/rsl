@@ -419,7 +419,35 @@ def cmd_impacto(ctx, a=None):
 
 
 # ---------------------------------------------------------------------------- cascata
-def estado_aresta(ctx, rubrica, a, d):
+def _bases(ctx, d):
+    return {b["sigla"]: str(ctx.config.busca(b["sigla"])) for b in d.get("bases", [])}
+
+
+def _execucao_da_verificacao(ctx, rubrica, v, d, cache):
+    """(erro, [(problema, componentes nomeados)]) da verificação de construção `v`, uma vez
+    por chamada (`cache`)."""
+    if cache is not None and v.id in cache:
+        return cache[v.id]
+    try:
+        problemas = v.executa(ctx)
+        bases = _bases(ctx, d)
+        r = (None, [(str(p), R.componentes_nomeados(v, p, rubrica.componentes, bases))
+                    for p in problemas])
+    except (R.SemDado, Exception) as e:                              # noqa: BLE001
+        if isinstance(e, (KeyboardInterrupt, SystemExit)):
+            raise
+        r = (str(e), [])
+    if cache is not None:
+        cache[v.id] = r
+    return r
+
+
+def da_aresta(a, comps):
+    """A reprovação de componentes `comps` cabe à aresta `a`: nomeia a origem ou o destino."""
+    return any(R.casa(c, lado) for c in comps for lado in (a.de, a.para))
+
+
+def estado_aresta(ctx, rubrica, a, d, cache=None):
     if a.tipo == "manual":
         v = R.resolve(a.verificacao, "manual")
         skill = (v.skill if v and v.skill else a.verificacao)
@@ -451,24 +479,72 @@ def estado_aresta(ctx, rubrica, a, d):
             ok = float(m.valor) >= float(m.limiar)
         return ("ok" if ok else "reprovado",
                 f"{m.detalhe}; valor {m.valor!r}, limiar {m.limiar!r}; origem {m.origem}")
-    # construção
+    # construção: a reprovação marca só a aresta cujo componente ela nomeia.
     v = R.resolve(a.verificacao, "check")
     if v is None:
         return "reprovado", f"verificação {a.verificacao!r} não registrada"
     if v.prova_autoteste or v.executa is None:
         return "prova no autoteste, não executada", f"verificação `{a.verificacao}`"
-    try:
-        problemas = v.executa(ctx)
-    except (R.SemDado, Exception) as e:                              # noqa: BLE001
-        if isinstance(e, (KeyboardInterrupt, SystemExit)):
-            raise
-        return "sem dado", str(e)
+    erro, problemas = _execucao_da_verificacao(ctx, rubrica, v, d, cache)
+    if erro is not None:
+        return "sem dado", erro
+    proprios = [p for p, comps in problemas if da_aresta(a, comps)]
+    if proprios:
+        return "defasado", "; ".join(proprios[:3])
+    if any(not comps for _, comps in problemas):
+        return ("indeterminado", f"a verificação `{a.verificacao}` reprova sem nomear "
+                                 f"componente do grafo: ver `reprovado, não localizado`; a "
+                                 f"aresta não se dá por ok")
     if problemas:
-        return "defasado", "; ".join(str(x) for x in problemas[:3])
+        alheios = sorted({c for _, comps in problemas for c in comps})
+        return ("ok na aresta", f"a verificação `{a.verificacao}` reprova só por componente "
+                                f"alheio à aresta ({', '.join(alheios)}): ver as "
+                                f"reprovações sob {', '.join(alheios)}")
     return "ok", f"verificação `{a.verificacao}` passou"
 
 
-def cmd_cascata(ctx, a=None):
+def reprovacoes(rubrica, cache):
+    """(por componente {comp: [(verificacao, problema)]}, não localizadas [(verificacao,
+    problema)]): cada reprovação uma vez, sob o primeiro componente, na ordem topológica, que
+    ela nomeia."""
+    ordem = {c: i for i, c in enumerate(RUB.ordem_topologica(rubrica))}
+    por_componente, nao_localizadas, vistos = {}, [], set()
+    for vid, (_erro, problemas) in cache.items():
+        for p, comps in problemas:
+            if (vid, p) in vistos:
+                continue
+            vistos.add((vid, p))
+            if not comps:
+                nao_localizadas.append((vid, p))
+                continue
+            primeiro = min(comps, key=lambda c: ordem.get(c, len(ordem)))
+            outros = sorted(comps - {primeiro})
+            por_componente.setdefault(primeiro, []).append(
+                (vid, p + (f" [também: {', '.join(outros)}]" if outros else "")))
+    return dict(sorted(por_componente.items(), key=lambda x: ordem.get(x[0], 0))), \
+        nao_localizadas
+
+
+def cascata(ctx, rubrica, d):
+    """(itens das arestas, reprovações por componente, não localizadas, código)."""
+    cache = {}
+    itens = []
+    for a_ in rubrica.arestas:
+        estado, evid = estado_aresta(ctx, rubrica, a_, d, cache)
+        itens.append({"de": a_.de, "para": a_.para, "tipo": a_.tipo,
+                      "verificacao": a_.verificacao, "acao": a_.acao,
+                      "comando": getattr(a_, "comando", None),
+                      "estado": estado, "evidencia": evid})
+    por_comp, soltas = reprovacoes(rubrica, cache)
+    codigo = Saida.OK
+    if any(x["estado"] in ("defasado", "reprovado", "indeterminado") for x in itens) \
+            or por_comp or soltas:
+        codigo = Saida.REPROVADO
+    return itens, por_comp, soltas, codigo
+
+
+def _rubrica_valida(ctx, a):
+    """(rubrica, d) ou o código de saída já relatado."""
     try:
         rubrica = RUB.carrega(ctx)
     except Exception as e:                                          # noqa: BLE001
@@ -491,23 +567,36 @@ def cmd_cascata(ctx, a=None):
             for p in problemas:
                 print("  -", p)
         return Saida.REPROVADO
-    itens = []
-    for a_ in rubrica.arestas:
-        estado, evid = estado_aresta(ctx, rubrica, a_, d)
-        itens.append({"de": a_.de, "para": a_.para, "tipo": a_.tipo,
-                      "verificacao": a_.verificacao, "acao": a_.acao,
-                      "estado": estado, "evidencia": evid})
-    codigo = Saida.OK
-    if any(x["estado"] in ("defasado", "reprovado") for x in itens):
-        codigo = Saida.REPROVADO
+    return rubrica, d
+
+
+def cmd_cascata(ctx, a=None):
+    r = _rubrica_valida(ctx, a)
+    if isinstance(r, Saida):
+        return r
+    rubrica, d = r
+    itens, por_comp, soltas, codigo = cascata(ctx, rubrica, d)
     if getattr(a, "json", False):
-        _json({"versao": rubrica.versao, "arestas": itens, "codigo": int(codigo)})
+        _json({"versao": rubrica.versao, "arestas": itens,
+               "reprovacoes": [{"componente": c, "verificacao": v, "problema": p}
+                               for c, xs in por_comp.items() for v, p in xs],
+               "nao_localizadas": [{"verificacao": v, "problema": p} for v, p in soltas],
+               "codigo": int(codigo)})
         return codigo
     print(f"CASCATA DAS ARESTAS — rubrica versão {rubrica.versao}")
     for x in itens:
         print(f"  {x['de']} → {x['para']} [{x['tipo']}; {x['verificacao']}; "
               f"ação {x['acao']}]")
         print(f"      {x['estado']}: {x['evidencia'][:160]}")
+    if por_comp:
+        print("\nREPROVAÇÕES POR COMPONENTE (cada uma uma vez):")
+        for c, xs in por_comp.items():
+            for v, p in xs:
+                print(f"  {c} [{v}]: {p[:220]}")
+    if soltas:
+        print("\nREPROVADO, NÃO LOCALIZADO (a reprovação não nomeia componente do grafo):")
+        for v, p in soltas:
+            print(f"  [{v}]: {p[:220]}")
     print("\nCOMPONENTES DE CÓDIGO:")
     for ident, c in rubrica.componentes.items():
         if c.get("fonte") == "codigo":
@@ -515,9 +604,148 @@ def cmd_cascata(ctx, a=None):
     return codigo
 
 
+# -------------------------------------------------------------------------- atualizar
+def _ordem_das_arestas(rubrica):
+    pos = {c: i for i, c in enumerate(RUB.ordem_topologica(rubrica))}
+    return sorted(rubrica.arestas, key=lambda a: (pos[a.de], pos[a.para]))
+
+
+def _regeneraveis_defasadas(ctx, rubrica, d):
+    """As arestas `construcao` com ação `regenerar` que a cascata relata defasadas, em ordem
+    topológica."""
+    cache = {}
+    return [a for a in _ordem_das_arestas(rubrica)
+            if a.tipo == "construcao" and a.acao == "regenerar"
+            and estado_aresta(ctx, rubrica, a, d, cache)[0] == "defasado"]
+
+
+def _pendentes_alem(rubrica, arestas):
+    """As arestas dependentes, com ação `remedir` ou `revisar`, do destino de `arestas`, em
+    ordem topológica, sem repetição."""
+    vistas, saida = set(), []
+    for a in arestas:
+        _, dependentes = RUB.fecho_arestas(rubrica, a.para)
+        for x in dependentes:
+            if x.acao in ("remedir", "revisar") and (x.de, x.para) not in vistas:
+                vistas.add((x.de, x.para))
+                saida.append(x)
+    return saida
+
+
+def executa_comando(comando, ctx):
+    """Executa `python3 -m rsl <comando> --gravar` no mesmo processo, sobre `ctx`; o código
+    de saída do comando."""
+    from ..__main__ import _parser                                  # noqa: PLC0415
+    from ..erros import ErroRSL                                     # noqa: PLC0415
+    ap, _ = _parser()
+    a = ap.parse_args(comando.split() + ["--gravar"])
+    try:
+        return Saida(a.executa(ctx, a))
+    except ErroRSL as e:
+        print(e)
+        return Saida(e.codigo)
+
+
+def atualiza(ctx, gravar=False, executor=executa_comando, recarrega=None, saida=print,
+             validada=None):
+    """`projeto atualizar`: sem `gravar`, lista as arestas regeneráveis defasadas, em ordem
+    topológica, com o comando de cada uma; com `gravar`, executa o comando de cada uma, na
+    ordem, e confere a aresta depois dele, parando na primeira falha. Não executa ação
+    `remedir` nem `revisar`: lista as dependentes com essas ações como pendentes.
+    `validada`: (rubrica, d) já carregados e validados por quem chama, para não validar duas
+    vezes."""
+    from ..contexto import Contexto                                 # noqa: PLC0415
+    recarrega = recarrega or (lambda: Contexto.carrega(ctx.config.arquivo))
+    if validada is not None:
+        rubrica, d = validada
+    else:
+        rubrica = RUB.carrega(ctx)
+        d = ctx.protocolo()
+        problemas = RUB.validar(ctx, rubrica, d)
+        if problemas:
+            saida("RUBRICA REPROVADA:")
+            for p in problemas:
+                saida(f"  - {p}")
+            return Saida.REPROVADO
+    defasadas = _regeneraveis_defasadas(ctx, rubrica, d)
+    if not defasadas:
+        saida("Nenhuma aresta de construção regenerável defasada; nada a atualizar.")
+        return Saida.OK
+    rotulo = lambda a: f"{a.de} → {a.para} [{a.verificacao}]"      # noqa: E731
+    saida("ARESTAS REGENERÁVEIS DEFASADAS, em ordem topológica:")
+    for a in defasadas:
+        saida(f"  {rotulo(a)}: " + (f"`python3 -m rsl {a.comando} --gravar`" if a.comando
+                                     else "regenerar à mão"))
+    pendentes = _pendentes_alem(rubrica, defasadas)
+    if not gravar:
+        _relata_pendentes(pendentes, saida)
+        saida("Ensaio: nada foi gravado. Com --gravar, os comandos são executados na ordem.")
+        return Saida.OK
+    feitas = []
+    executados = []
+    for a in _ordem_das_arestas(rubrica):
+        if (a.de, a.para) not in {(x.de, x.para) for x in defasadas}:
+            continue
+        # A regeneração de uma aresta anterior pode ter resolvido esta: confere de novo.
+        atual = recarrega()
+        estado, evid = estado_aresta(atual, rubrica, a, atual.protocolo())
+        if estado != "defasado":
+            saida(f"  {rotulo(a)}: {estado} depois das regenerações anteriores.")
+            continue
+        if not a.comando:
+            saida(f"PARADA em {rotulo(a)}: sem `comando` declarado — regenerar à mão; as "
+                  f"arestas seguintes não foram executadas.")
+            _relata_pendentes(_pendentes_alem(rubrica, feitas), saida)
+            return Saida.REPROVADO
+        saida(f"Executando `python3 -m rsl {a.comando} --gravar` para {rotulo(a)}:")
+        codigo = executor(a.comando, atual)
+        executados.append(a.comando)
+        if codigo != Saida.OK:
+            saida(f"PARADA em {rotulo(a)}: `{a.comando} --gravar` terminou com "
+                  f"{Saida(codigo).name}; as arestas seguintes não foram executadas.")
+            # O comando pode ter gravado parte (uma base sim, outra não): a aresta se confere
+            # de novo para dizer se o código vem dela ou de parte alheia a ela.
+            depois = recarrega()
+            estado, evid = estado_aresta(depois, rubrica, a, depois.protocolo())
+            if estado == "defasado":
+                saida(f"  {rotulo(a)} continua defasada: {evid[:300]}")
+            else:
+                saida(f"  {rotulo(a)} ficou {estado} depois do comando: o código vem de "
+                      f"parte do comando alheia a esta aresta (ver a saída acima); {evid[:300]}")
+            _relata_pendentes(_pendentes_alem(rubrica, feitas), saida)
+            return Saida(codigo)
+        depois = recarrega()
+        estado, evid = estado_aresta(depois, rubrica, a, depois.protocolo())
+        if estado == "defasado":
+            saida(f"PARADA em {rotulo(a)}: continua defasada depois de `{a.comando} "
+                  f"--gravar` — o defeito está na fonte: {evid[:200]}; as arestas seguintes "
+                  f"não foram executadas.")
+            _relata_pendentes(_pendentes_alem(rubrica, feitas), saida)
+            return Saida.REPROVADO
+        saida(f"  {rotulo(a)}: {estado} depois da regeneração.")
+        feitas.append(a)
+    _relata_pendentes(_pendentes_alem(rubrica, feitas or defasadas), saida)
+    return Saida.OK
+
+
+def _relata_pendentes(pendentes, saida):
+    if not pendentes:
+        return
+    saida("PENDENTES DE QUEM AS EXECUTA (o comando não executa `remedir` nem `revisar`):")
+    for x in pendentes:
+        saida(f"  {x.de} → {x.para}: {x.acao} ({x.verificacao})")
+
+
+def cmd_atualizar(ctx, a=None):
+    r = _rubrica_valida(ctx, a)
+    if isinstance(r, Saida):
+        return r
+    return atualiza(ctx, gravar=bool(getattr(a, "gravar", False)), validada=r)
+
+
 # --------------------------------------------------------------------------- panorama
-def _imprime_panorama(s):
-    print("PANORAMA DO PROJETO")
+def _imprime_panorama(s, resumo=False):
+    print("PANORAMA DO PROJETO" + (" — resumo" if resumo else ""))
     et = s["etapa"]
     print(f"  etapa inferida: {et['id']} — {et['nome']}"
           f"{' (não representada neste repositório)' if et.get('nao_representada') else ''}")
@@ -530,10 +758,13 @@ def _imprime_panorama(s):
     if s.get("erro_protocolo"):
         print(f"  protocolo não lido: {s['erro_protocolo']}")
     print("\nARTEFATOS:")
-    for x in s["artefatos"]:
-        print(f"  [{x['estado']:<10}] {x['chave']:<32} {x['caminho']}")
-        if x["estado"] != "presente":
-            print(f"      {x['consequencia']}")
+    if resumo:
+        _imprime_artefatos_resumidos(s["artefatos"])
+    else:
+        for x in s["artefatos"]:
+            print(f"  [{x['estado']:<10}] {x['chave']:<32} {x['caminho']}")
+            if x["estado"] != "presente":
+                print(f"      {x['consequencia']}")
     print("\nEXECUÇÕES:")
     if not s["execucoes"].get("itens"):
         print(f"  {s['execucoes'].get('estado')}: {s['execucoes'].get('caminho', '—')}")
@@ -553,6 +784,18 @@ def _imprime_panorama(s):
         print("  —")
     print("  autoteste: não executado nesta chamada; "
           "`python3 -m rsl projeto autoteste` prova o engine e o adaptador.")
+    _imprime_pendencias_e_passo(s)
+    print("\nO QUE NÃO MEDE:")
+    for x in s["nao_mede"]:
+        print(f"  - {x}")
+    if s["mapa"].get("configurado"):
+        print("\nConsistência pela rubrica: `python3 -m rsl projeto avaliar`.")
+    else:
+        motivo = s["mapa"].get("motivo") or "rubrica ausente"
+        print(f"\nConsistência pela rubrica: {motivo}.")
+
+
+def _imprime_pendencias_e_passo(s):
     origem_art = (s["pendencias_artefatos"].get("origem")
                   or "projeto pendencias")
     print(f"\nPENDÊNCIAS DOS ARTEFATOS (origem: {origem_art}):")
@@ -577,14 +820,60 @@ def _imprime_panorama(s):
         print(f"  alternativas: {', '.join(pp.get('alternativas', [])) or '—'}")
     if pp.get("conferencias_reprovadas"):
         print(f"  conferências reprovadas: {', '.join(pp['conferencias_reprovadas'])}")
-    print("\nO QUE NÃO MEDE:")
-    for x in s["nao_mede"]:
-        print(f"  - {x}")
-    if s["mapa"].get("configurado"):
-        print("\nConsistência pela rubrica: `python3 -m rsl projeto avaliar`.")
-    else:
-        motivo = s["mapa"].get("motivo") or "rubrica ausente"
-        print(f"\nConsistência pela rubrica: {motivo}.")
+
+
+def regeneravel(artefato):
+    """O artefato é saída regenerável (`[saidas]`): ausente, refaz-se pelo comando."""
+    return artefato.get("secao") == "saidas"
+
+
+def _exige_acao(artefato):
+    """Artefato ausente ou ilegível que não é saída regenerável."""
+    return artefato["estado"] != "presente" and not regeneravel(artefato)
+
+
+def _imprime_artefatos_resumidos(artefatos):
+    """Uma linha por chave, com a contagem por estado; o ausente que não é saída regenerável
+    sai um por um, com a consequência."""
+    grupos = {}
+    for x in artefatos:
+        grupos.setdefault(x["chave"], {}).setdefault(x["estado"], 0)
+        grupos[x["chave"]][x["estado"]] += 1
+    for chave, estados in grupos.items():
+        print(f"  {chave:<32} " + ", ".join(f"{n} {e}" for e, n in estados.items()))
+        for x in artefatos:
+            if x["chave"] == chave and _exige_acao(x):
+                print(f"      [{x['estado']}] {x['caminho']} — {x['consequencia']}")
+
+
+def _imprime_falhas(s):
+    """Só o que exige ação. Nomeada para que o autoteste a confira contra a visão geral."""
+    print("PANORAMA DO PROJETO — o que exige ação")
+    print(f"  etapa inferida: {s['etapa']['id']} — {s['etapa']['nome']}")
+    if s.get("erro_protocolo"):
+        print(f"  protocolo não lido: {s['erro_protocolo']}")
+    ausentes = [x for x in s["artefatos"] if _exige_acao(x)]
+    print("\nARTEFATOS AUSENTES QUE NÃO SÃO SAÍDA REGENERÁVEL:")
+    for x in ausentes:
+        print(f"  [{x['estado']}] {x['chave']:<32} {x['caminho']} — {x['consequencia']}")
+    if not ausentes:
+        print("  —")
+    defasadas = [m for m in s["metricas"] if m.get("estado") == "defasado"]
+    print("\nMÉTRICAS DEFASADAS:")
+    for m in defasadas:
+        print(f"  {m['id']:<24} valor {_num(m.get('valor'))} limiar {m.get('limiar')}  "
+              f"{m.get('detalhe', '')[:90]}")
+    if not defasadas:
+        print("  —")
+    reprovadas = [c for c in s.get("checagens", []) if c["estado"] == "reprovado"]
+    print("\nCONFERÊNCIAS REPROVADAS:")
+    for c in reprovadas:
+        print(f"  {c['id']}")
+        for p in (c.get("problemas") or [])[:3]:
+            print(f"      {str(p)[:150]}")
+    if not reprovadas:
+        print("  —")
+    _imprime_pendencias_e_passo(s)
 
 
 def _imprime_mapa(m):
@@ -646,5 +935,8 @@ def cmd_panorama(ctx, a=None):
     if getattr(a, "fluxo", False):
         _imprime_fluxo(s)
         return Saida(s["codigo"])
-    _imprime_panorama(s)
+    if getattr(a, "falhas", False):
+        _imprime_falhas(s)
+        return Saida(s["codigo"])
+    _imprime_panorama(s, resumo=getattr(a, "resumo", False))
     return Saida(s["codigo"])

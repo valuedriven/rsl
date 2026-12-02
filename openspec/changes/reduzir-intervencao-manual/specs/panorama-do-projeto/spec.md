@@ -3,7 +3,9 @@
 ### Requirement: Visualizações declaradas
 `projeto panorama` SHALL oferecer `--mapa`, `--etapas`, `--fluxo`, `--resumo`, `--falhas` e
 `--json`, e cada view MUST ser somente leitura. `--mapa` mostra o encadeamento fonte → saída
-com o estado de cada componente; `--etapas` mostra os módulos e etapas com a evidência;
+com o estado de cada componente, atribuindo a reprovação de uma verificação como a cascata: ao
+componente que ela nomeia e aos lados só da aresta que ele toca, e a reprovação que não nomeia
+componente deixa os lados das arestas da verificação como `não medido`, nunca `ok`; `--etapas` mostra os módulos e etapas com a evidência;
 `--fluxo` mostra as contagens disponíveis do fluxo de identificação e triagem, marcando o que
 não é registrado neste repositório; `--resumo` mostra as mesmas seções da visão geral, com
 os artefatos agrupados por chave e estado numa linha por grupo, e lista um por um só o
@@ -17,6 +19,12 @@ estrutura legível por máquina.
 - **WHEN** se executa `projeto panorama --mapa`
 - **THEN** a saída mostra o encadeamento FCT → CT → STR → engine → adaptador → EB →
   procedimento → execução, com `ok`, `defasado`, `ausente` ou `não medido` por componente
+
+#### Scenario: Mapa com reprovação de uma base
+- **WHEN** a verificação `documento_coerente` reprova só pela pasta da ERIC e se executa
+  `projeto panorama --mapa`
+- **THEN** o adaptador aparece `defasado`, e o controle terminológico e as strings não
+  aparecem `defasado` por essa reprovação
 
 #### Scenario: Etapas
 - **WHEN** se executa `projeto panorama --etapas`

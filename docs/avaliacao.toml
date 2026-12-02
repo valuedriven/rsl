@@ -12,6 +12,9 @@
 # O campo opcional `estado` do componente diz como o mapa apura o seu estado: `presenca`
 # (padrão para artefato), `procedimento`, `execucao` ou `metricas`; sem ele, o mapa não
 # depende do id do componente.
+# O campo opcional `comando` da aresta de construção com ação `regenerar` nomeia o
+# subcomando que regenera o destino a partir da fonte; `projeto atualizar --gravar` o
+# executa, com `--gravar`, na ordem do grafo. Sem ele, a aresta se regenera à mão.
 
 versao = "1.0"
 
@@ -211,6 +214,7 @@ para = "STR"
 tipo = "construcao"
 verificacao = "estrutura_str"
 acao = "regenerar"
+comando = "strings gerar"
 
 [[arestas]]
 de = "STR"
@@ -239,6 +243,7 @@ para = "PROC"
 tipo = "construcao"
 verificacao = "procedimento_igual_geracao"
 acao = "regenerar"
+comando = "busca gerar"
 
 [[arestas]]
 de = "ENG"
@@ -246,6 +251,7 @@ para = "PROC"
 tipo = "construcao"
 verificacao = "procedimento_igual_geracao"
 acao = "regenerar"
+comando = "busca gerar"
 
 [[arestas]]
 de = "EB"
@@ -302,6 +308,7 @@ para = "STR1"
 tipo = "construcao"
 verificacao = "estrutura_str"
 acao = "regenerar"
+comando = "strings gerar"
 
 [[arestas]]
 de = "CT2"
@@ -309,6 +316,7 @@ para = "STR2"
 tipo = "construcao"
 verificacao = "estrutura_str"
 acao = "regenerar"
+comando = "strings gerar"
 
 [[arestas]]
 de = "CT3"
@@ -316,6 +324,7 @@ para = "STR3"
 tipo = "construcao"
 verificacao = "estrutura_str"
 acao = "regenerar"
+comando = "strings gerar"
 
 [[arestas]]
 de = "CT4"
@@ -323,6 +332,7 @@ para = "STR4"
 tipo = "construcao"
 verificacao = "estrutura_str"
 acao = "regenerar"
+comando = "strings gerar"
 
 [[arestas]]
 de = "STR1"

@@ -209,10 +209,10 @@ def pendencias_artefatos(ctx):
 
 def _estado_componente(c, art, execs, mets, defasados=(), sem_dado=()):
     ident = c["id"]
+    if ident in defasados:          # reprovação localizada prevalece, também em código
+        return "defasado"
     if c.get("fonte") == "codigo":
         return "prova no autoteste, não executada"
-    if ident in defasados:
-        return "defasado"
     if ident in sem_dado:
         return "não medido"
     apuracao = c.get("estado") or ("presenca" if c.get("fonte") == "artefato" else "protocolo")
@@ -234,20 +234,41 @@ def _estado_componente(c, art, execs, mets, defasados=(), sem_dado=()):
     return "ok"
 
 
-def _estados_das_arestas(rubrica, checagens):
-    """(defasados, sem dado) a partir do estado das verificações de construção."""
+def _estados_das_arestas(rubrica, checagens, bases=None):
+    """(defasados, sem dado) a partir do estado das verificações de construção, pela mesma
+    atribuição da cascata: a reprovação marca o componente que ela nomeia
+    (`registro.componentes_nomeados`) e os dois lados só da aresta que ele toca; a que não
+    nomeia componente deixa as arestas da verificação sem dado, nunca ok. `bases` é
+    {sigla: pasta}."""
     por_id = {c["id"]: c for c in (checagens or [])}
     defasados, sem_dado = set(), set()
+    nomeados = {}
     for a in rubrica.arestas:
         if a.tipo != "construcao":
             continue
         item = por_id.get(a.verificacao)
         if item is None:
             continue
-        if item.get("estado") == "reprovado":
-            defasados.update((a.de, a.para))
-        elif item.get("estado") == "sem dado":
+        if item.get("estado") == "sem dado":
             sem_dado.update((a.de, a.para))
+            continue
+        if item.get("estado") != "reprovado":
+            continue
+        if a.verificacao not in nomeados:
+            v = R.resolve(a.verificacao, "check")
+            nomeados[a.verificacao] = [
+                R.componentes_nomeados(v, p, rubrica.componentes, bases or {})
+                if v is not None else set() for p in (item.get("problemas") or [""])]
+        comps = nomeados[a.verificacao]
+        if any(R.casa(c, lado) for cs in comps for c in cs for lado in (a.de, a.para)):
+            defasados.update((a.de, a.para))
+        elif any(not cs for cs in comps):
+            sem_dado.update((a.de, a.para))
+    # o componente nomeado fica defasado mesmo sem aresta da verificação que o toque, como
+    # a cascata o lista em `reprovações por componente`.
+    for cs in nomeados.values():
+        for c in cs:
+            defasados.update(c & set(rubrica.componentes))
     return defasados, sem_dado
 
 
@@ -268,7 +289,9 @@ def mapa(ctx, d=None, art=None, execs=None, mets=None, checagens=None):
     if problemas:
         return {"configurado": False, "motivo": "rubrica reprovada: " + "; ".join(problemas),
                 "componentes": [], "arestas": [], "artefatos": art}
-    defasados, sem_dado = _estados_das_arestas(rubrica, checagens)
+    bases = {b["sigla"]: str(ctx.config.busca(b["sigla"]))
+             for b in ((d or {}).get("bases") or [])}
+    defasados, sem_dado = _estados_das_arestas(rubrica, checagens, bases)
     componentes = []
     for ident, c in rubrica.componentes.items():
         componentes.append({"id": ident, "nome": c["nome"], "fonte": c["fonte"],
@@ -291,7 +314,7 @@ def _checagens(ctx):
         try:
             problemas = v.executa(ctx)
             saida.append({"id": ident, "estado": "ok" if not problemas else "reprovado",
-                          "problemas": list(problemas)[:20]})
+                          "problemas": list(problemas)})
         except (DadosInvalidos, ConfiguracaoInvalida, ProtocoloInvalido, OSError) as e:
             saida.append({"id": ident, "estado": "sem dado", "problemas": [str(e)]})
     return saida
