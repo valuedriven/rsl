@@ -5,7 +5,7 @@
 Cada passo de modelo carrega cerca de 160 mil tokens (98% de cache), cada mensagem gera
 cerca de 36 passos, 2.380 passos passam de 200 mil tokens e 314 passam de 60 s; a medição
 completa, com recorte e consulta repetível, está em
-`../medir-uso-depois-do-ajuste/medicao.md`. A revisão está em M3/E2, com
+`../../medir-uso-depois-do-ajuste/medicao.md`. A revisão está em M3/E2, com
 aderência de 5,26%. Reduzir custo e latência sem alterar o contrato dos scripts.
 
 ## What Changes

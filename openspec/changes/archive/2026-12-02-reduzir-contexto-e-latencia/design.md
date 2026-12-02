@@ -7,7 +7,8 @@ O projeto não tinha configuração própria do OpenCode: valia o
 no catálogo — quase todas do OmniRoute —, e a sessão rodava em
 `opencode-go/deepseek-v4.1-flash`.
 
-A motivação vem da medição registrada em `../medir-uso-depois-do-ajuste/medicao.md`: cerca de
+A motivação vem da medição registrada em
+`../../medir-uso-depois-do-ajuste/medicao.md`: cerca de
 160 mil tokens por passo
 (98% de cache), cerca de 36 passos por mensagem, mais de 300 passos acima de 60 s e cerca de
 240 minutos de `projeto autoteste` em quase 200 execuções. A tabela, o recorte e a consulta

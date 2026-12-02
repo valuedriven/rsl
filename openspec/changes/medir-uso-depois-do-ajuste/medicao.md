@@ -69,4 +69,4 @@ nenhuma sessão iniciada no período falha por configuração (tarefa 2.2).
 ## Verificação de integração
 
 A comparação de códigos de saída dos comandos (tarefa 6.1) ficou em
-`../reduzir-contexto-e-latencia/verificacao.md`.
+`../archive/2026-12-02-reduzir-contexto-e-latencia/verificacao.md`.
