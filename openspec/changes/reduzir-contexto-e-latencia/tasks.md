@@ -67,13 +67,16 @@
 - [x] 4.1 Criar `openspec/specs/INDEX.md` com propósito, requisitos, cenários e tamanho por
   capacidade. Verificado: as 26 linhas batem com `openspec list --specs` e `openspec validate
   --specs` passa (26 de 26).
-- [ ] 4.2 Podar cenários que só repitam um caso do autoteste. **Não executada, com medição**:
-  1.093 cenários, 19 títulos repetidos (todos em requisitos diferentes, corpos diferentes),
-  zero bloco idêntico e zero requisito duplicado; na amostra das duas maiores specs, cada
-  cenário fixa uma condição distinta. Podar retiraria contrato, não ruído. Fica pendente de
-  decisão do pesquisador, com o critério registrado no `design.md`.
-- [ ] 4.3 Aplicar o mesmo critério às duas specs maiores (`validacao-terminologica` e
-  `leitura-do-protocolo`). **Não executada**, pela mesma medição da 4.2.
+- [x] 4.2 Revisar, spec a spec, os cenários que só repetem um caso do autoteste. Executada
+  sobre os 1.093: 96 citam o autoteste e 40 são contraprova pura (7,4 KB, 1,9% das specs;
+  `revisao_cenarios.py`). Dessas, 28 estão em 13 requisitos feitos só de contraprova e
+  ficariam sem cenário; as outras 12 nomeiam mutações distintas, e nenhum par tem conteúdo
+  idêntico. **Zero removidos**: o critério não alcança nenhum cenário sem retirar contrato de
+  cobertura. Medição no `design.md` (D8).
+- [x] 4.3 Aplicar o mesmo critério às duas specs maiores (`validacao-terminologica`: 52
+  requisitos, 160 cenários, 20 citam o autoteste, 16 contraprovas puras; `leitura-do-protocolo`:
+  44, 138, 16, 3). Nelas, como nas demais, cada contraprova fixa uma mutação distinta, e 5
+  requisitos de `validacao-terminologica` são só de contraprova. **Zero removidos.**
 - [x] 4.4 Conferir que nenhum requisito foi perdido: sem poda, a contagem permanece 391
   requisitos e 1.093 cenários, e o índice concorda com as specs.
 
@@ -84,10 +87,12 @@
   `data/sondagens.json` é o cenário de arquivo antigo da spec `sondagens-por-base`.
 - [x] 5.2 Limpar `tmp/`: removidas 16 saídas antigas e 73 diretórios temporários vazios, mais
   o `__pycache__` — de 116 para 26 entradas. Conferido antes que nenhum arquivo citado fosse
-  tocado; os CSV e MD de análise continuam. **Mantidos** os quatro scripts avulsos de migração:
-  são procedimento, não saída, não estão no git e apagá-los seria irreversível. Causa
-  registrada: o autoteste cria um diretório com `tempfile.mkdtemp` e não o remove
-  (`src/rsl/autoteste/avaliacao.py:885`), por isso a limpeza volta a se acumular até a correção.
+  tocado; os CSV e MD de análise continuam. Removidos também, por decisão do pesquisador, os
+  quatro scripts avulsos de migração (`aplica_transcricoes.py`, `converte_sensibilidade.py`,
+  `migra_evidencia_termos.py`, `migra_transcricoes.py`), não citados por documento, código,
+  spec ou pendência. Causa registrada: o autoteste cria um diretório com `tempfile.mkdtemp` e
+  não o remove (`src/rsl/autoteste/avaliacao.py:885`), por isso a limpeza volta a se acumular
+  até a correção.
 - [x] 5.3 Conferir o `.gitignore`: `git check-ignore -v` confirma `tmp/`, `.env` e
   `.deep-copilot` ignorados.
 
@@ -111,5 +116,6 @@
 - Abrir change próprio, com delta em `interface-de-comando` e `avaliacao-do-projeto`, para
   `projeto conferir`, `--resumo`, `--falhas` e `autoteste --bloco`, e para corrigir o vazamento
   de diretório temporário em `src/rsl/autoteste/avaliacao.py:885`.
-- Levar ao pesquisador a decisão pendente sobre poda de cenários (4.2/4.3), com a medição, e a
-  remoção dos scripts de migração em `tmp/`, se ele quiser.
+- Levar ao pesquisador, se ele quiser, a remoção dos requisitos de contraprova do autoteste
+  (13 requisitos que existem só para provar que uma mutação é detectada): é decisão de escopo
+  e não foi tomada neste change. A poda de cenários foi revisada e não removeu nada (D8).

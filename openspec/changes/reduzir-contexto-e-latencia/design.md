@@ -117,7 +117,7 @@ Descartado com medida:
   para não inflar a skill principal. Preservada; a spec `catalogo-de-apoio` a usa como exemplo
   de subordinada.
 
-### D8. Specs: índice em vez de poda de cenários
+### D8. Specs: índice e revisão de cenários que não removeu nada
 
 Medido: 26 specs, 399,6 KB, 391 requisitos, 1.093 cenários; 19 títulos de cenário repetidos,
 todos em requisitos diferentes e com corpos diferentes; **zero** bloco de cenário idêntico e
@@ -125,10 +125,27 @@ todos em requisitos diferentes e com corpos diferentes; **zero** bloco de cenár
 distinta (plural sem maioria, caixa sem maioria, hífen divergente…), não uma repetição do
 autoteste. Podar seria retirar contrato, não ruído.
 
+A revisão spec a spec foi autorizada depois e executada sobre os 1.093 cenários:
+
+- 96 citam o autoteste; 40 são contraprova pura, isto é, o **THEN** só diz que o autoteste
+  ou o caso falha quando a regra é desligada (7,4 KB, 1,9% das specs; `revisao_cenarios.py`).
+- Dessas 40, **28 estão em 13 requisitos feitos só de contraprova** (`Autoteste prova o
+  adaptador`, `… a análise`, `… a anatomia`, `… o engine`, `… a sincronização`, `… a trava e
+  a versão`, entre outros). Removê-las deixaria o requisito sem cenário, ou exigiria remover
+  o requisito — proibido neste change.
+- As 12 restantes estão em requisitos que têm outros cenários, mas cada uma nomeia uma
+  mutação distinta; retirar umas e manter outras seria arbitrário e apagaria a garantia de
+  que o defeito não volta em silêncio.
+- Nenhum par tem conteúdo idêntico: cinco pares passam de Jaccard 0,8 e todos fixam
+  condições distintas (chaves de configuração diferentes, lados opostos do limiar,
+  recomendação contra sugestão).
+
+Resultado: **zero cenários removidos**. O critério era retirar o que só repete caso do
+autoteste; o que existe são contraprovas, que são o contrato dos requisitos de cobertura. O
+ganho máximo possível (7,4 KB) não paga o risco.
+
 Entregue: `openspec/specs/INDEX.md`, com propósito, requisitos, cenários e tamanho por
 capacidade, para abrir só a spec que a mudança toca (`openspec show <cap> --no-scenarios`).
-A poda de cenários fica registrada como decisão pendente do pesquisador, com o critério e a
-medição acima.
 
 ### D9. Higiene de registros e temporários
 
@@ -138,10 +155,11 @@ medição acima.
   `catalogo.txt`, `panorama_final.txt`), os 73 diretórios temporários vazios e o
   `__pycache__`: de 116 para 26 entradas. Nada citado foi tocado — os CSV e MD de análise
   continuam, porque o `README.md`, as specs e as pendências os referenciam.
-- **Mantidos** os quatro scripts avulsos (`aplica_transcricoes.py`,
-  `converte_sensibilidade.py`, `migra_*.py`): não são saída, são o procedimento da migração
-  já feita, e não estão no git — apagá-los seria irreversível e não economiza contexto, porque
-  `tmp/` não é lido. A remoção fica à decisão do pesquisador.
+- Removidos os quatro scripts avulsos (`aplica_transcricoes.py`,
+  `converte_sensibilidade.py`, `migra_evidencia_termos.py`, `migra_transcricoes.py`) por
+  decisão do pesquisador: a migração já foi feita e eles não são citados por documento,
+  código, spec ou pendência. Não estavam no git, por isso a remoção não tem desfazer pelo
+  repositório.
 - **A causa da sujeira fica registrada:** `src/rsl/autoteste/avaliacao.py:885` cria um
   diretório com `tempfile.mkdtemp(dir=...)` e não o remove, então cada execução do autoteste
   deixa um `tmp/tmpXXXXXXXX` vazio. É defeito de código, fora do escopo deste change; a
@@ -161,8 +179,9 @@ por configuração. O resultado vai ao relato da change, não ao histórico.
   tarefa que precise.
 - **Raciocínio baixo piorar decisão** → perfil padrão mantém o esforço do modelo; só o
   `rapido` baixa, e decisão científica não roda nele.
-- **Poda de spec remover contrato** → por isso não se podou: a medição mostrou cenários
-  distintos, não repetição (D8); a decisão fica com o pesquisador, spec a spec.
+- **Poda de spec remover contrato** → revisada spec a spec e não se podou: o que parecia
+  repetição são contraprovas, que são o contrato dos requisitos de cobertura (D8); remover os
+  requisitos seria decisão de escopo do pesquisador.
 - **Poda de skill quebrar citação do catálogo** → `catalogo gerar` roda depois de cada lote.
 - **Desativar o OmniRoute afetar outro projeto** → a configuração é global; a única outra
   referência encontrada é `devai/apm_modules/valuedriven/devai/opencode.json`, cópia vendorizada
