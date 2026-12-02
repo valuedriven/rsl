@@ -1,6 +1,6 @@
 ---
 name: gerar-strings-de-busca
-description: "Julga as strings de busca por faceta a partir do quadro terminológico (M3/E1), subordinada a `estabelecer-controle-terminologico`: avalia a seção das STRs de `termos validar` e usa `strings gerar` como detalhe, aplicando os onze critérios — não subsunção, atribuição única, polissemia sob a conjunção, poder discriminante, estratificação por campo, simetria multilíngue, entre outros. Use ao julgar a STR, ajustar descritores e diagnosticar volume excessivo."
+description: "Julga as strings de busca por faceta pelos onze critérios (subsunção, polissemia, poder discriminante, simetria multilíngue). Use ao julgar STR, ajustar descritores ou diagnosticar volume excessivo."
 ---
 
 # Julgar as strings de busca

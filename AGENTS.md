@@ -136,6 +136,24 @@ parâmetros e resultados, de modo que outra pessoa chegue ao mesmo número.
 - **Não exigir automatização** quando o procedimento manual for mais apropriado, ou quando
   houver restrição técnica, institucional ou contratual.
 
+## 7a. Proporcionalidade do recurso
+
+O recurso empregado acompanha a exigência da tarefa, e o agente o seleciona sem esperar
+pedido, nos limites que a ferramenta em uso permite:
+
+- **Decisão, recomendação e interpretação metodológica** ficam com o recurso mais capaz
+  disponível e nunca se delegam.
+- **Tarefa mecânica e delimitada** — varredura de arquivos, edição em lote já especificada,
+  execução e resumo de conferência — vai para o recurso de menor custo que a execute com
+  segurança, e o resultado é conferido antes de ser relatado como verificado.
+- **Contexto é custo.** Ler o trecho necessário, filtrar saída longa, não reler o que já
+  se leu, encerrar a sessão ao fim de cada fase.
+- **Cerimônia proporcional à mudança.** Processo formal de mudança só para alteração de
+  comportamento; o resto se edita direto e se confere.
+
+Como isso se aplica a cada ferramenta está na sua documentação própria (por exemplo, o
+`CLAUDE.md`).
+
 ## 8. Controle de qualidade
 
 O agente avalia a **qualidade metodológica dos procedimentos**, não apenas a integridade

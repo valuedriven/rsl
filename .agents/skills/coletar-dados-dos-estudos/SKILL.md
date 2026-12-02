@@ -1,6 +1,6 @@
 ---
 name: coletar-dados-dos-estudos
-description: "Coleta os dados de cada estudo incluído com o formulário de fichamento (M3/E4), com pré-preenchimento assistido e conferência campo a campo no texto-fonte. Use ao fichar estudo, ao preencher o formulário de fichamento e ao decidir como registrar achado que não cabe nas categorias previstas."
+description: "Fichamento dos estudos incluídos (M3/E4) com conferência campo a campo no texto-fonte. Use ao fichar estudo ou preencher o formulário."
 ---
 
 # Fichamento

@@ -1,6 +1,6 @@
 ---
 name: adaptar-base
-description: "Adapta a busca a cada base (M3/E1, passos 1, 4 e 5 do fluxo de busca): cria a pasta da base (`busca iniciar`), escreve a fonte do procedimento (`adaptador.toml`, `sondagens.toml` e `estrategia.toml` da pasta de `[documentos] buscas`; sigla da tabela \"Bases de dados\" do protocolo) — capacidades do adaptador, declaração de cobertura, flexão de número por base e idioma, composição, forma de execução, variantes e ressalvas —, ajusta os parâmetros depois das sondagens, julga o ensaio de `busca gerar` e grava e confere o procedimento. Use ao montar o procedimento de busca de uma base nova, ao propagar emenda do protocolo aos procedimentos de busca, ao incorporar sintaxe recém-medida, ao declarar o plural de uma base ou propor exceções de flexão, ao auditar se uma fonte está completa, ao decidir se um termo ausente da string é omissão ou redução declarada, e ao tratar de divergência entre o procedimento e o vocabulário do protocolo."
+description: "Adapta a busca a uma base (fluxo de busca, passos 1, 4 e 5): pasta da base, adaptador, estratégia, plural e flexão, geração e conferência do procedimento. Use ao montar ou emendar o procedimento de uma base."
 ---
 
 # Adaptar a busca a cada base

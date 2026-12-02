@@ -1,6 +1,6 @@
 ---
 name: executar-busca
-description: "Executa as expressões de busca nas bases (M3/E2, passos 6 e 7 do fluxo de busca) — Web of Science, Scopus, ERIC e BRAPCI — sob as regras de segurança do acesso institucional federado, confere a exportação, importa cada execução (`busca importar`) e planeja a deduplicação (`busca deduplicar`). Use quando o pesquisador for executar busca numa base, reportar contagens de execução, anexar ou importar exportação, recompor o cache de uma execução, deduplicar as coleções de execução, ou tratar de acesso CAFe e registro de execução."
+description: "Executa as expressões nas bases (passos 6 e 7) sob as regras de acesso institucional, confere e importa a exportação e planeja a deduplicação. Use ao executar busca, importar exportação ou registrar execução."
 ---
 
 # Executar a busca e importar os resultados

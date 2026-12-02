@@ -1,6 +1,6 @@
 ---
 name: redigir-relatorio
-description: "Redige o texto final da revisão (M4/E2) em conformidade com o PRISMA — lista de verificação respondida item a item, diagrama de fluxo, declaração das adaptações, das limitações e do uso de IA. Use ao redigir o relatório, ao montar o fluxograma PRISMA, ao responder a lista do PRISMA e ao declarar não aplicabilidade de itens."
+description: "Redige o relatório final conforme o PRISMA (M4/E2): lista de verificação, fluxograma, adaptações, limitações e uso de IA. Use ao redigir o relatório ou o fluxograma."
 ---
 
 # Relato em conformidade com o PRISMA

@@ -1,6 +1,6 @@
 ---
 name: destacar-termos-da-questao
-description: "Destaca as palavras significativas da questão de revisão (M3/E1): extrai as expressões-chave e monta, por faceta, os termos e as linhas do quadro terminológico pela natureza do termo (termo livre, descritores correspondentes, sinônimos ou relacionados) nos três idiomas. Use ao criar, acrescentar, retirar, traduzir ou reorganizar termo de busca e vocabulário das facetas."
+description: "Extrai as expressões-chave da questão e monta o quadro terminológico por faceta e natureza do termo, nos três idiomas. Use ao criar, retirar, traduzir ou reorganizar termos das facetas."
 ---
 
 # Facetação e termos livres

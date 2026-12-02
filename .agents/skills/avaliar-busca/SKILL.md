@@ -1,6 +1,6 @@
 ---
 name: avaliar-busca
-description: "Avalia os resultados da busca (M3/E2, passo 8 do fluxo de busca): calcula o relatório de indicadores (aderência, calibração, sensibilidade, fração elegível, fidelidade, fração cega e integridade) e diagnostica cada semente não recuperada pela anatomia da perda. Use ao aferir aderência, após importar uma execução ou receber exportação, ao investigar por que um estudo esperado não foi recuperado, ao diagnosticar contagem estranha, ao verificar se a derivação local reproduz a execução direta e ao decidir se a busca está aprovada para prosseguir."
+description: "Avalia os resultados da busca (passo 8): relatório de indicadores (aderência, calibração, sensibilidade, fidelidade) e anatomia da perda das sementes. Use após importar execução ou ao decidir se a busca está aprovada."
 ---
 
 # Avaliar os resultados da busca

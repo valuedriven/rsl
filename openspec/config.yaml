@@ -1,32 +1,29 @@
 schema: spec-driven
 
-# Project context (optional)
-# Add only constraints that should guide OpenSpec artifacts and workflows.
-# Include constraints an agent cannot infer by reading the code.
-# Keep general project documentation and discoverable codebase facts out.
-# Example:
-#   context: |
-#     Designs and tasks must cover Windows, macOS, and Linux
-#     Write all artifacts in Spanish
+# Tudo aqui entra no contexto a cada comando: manter curto.
+context: |
+  Artefatos em português do Brasil.
+  Specs descrevem só contrato de comportamento, verificável de fora: entrada, saída,
+  código de saída, mensagem e cenário. Não repetem implementação visível no código.
 
-# Per-artifact rules (optional)
-# Add custom rules for specific artifacts.
-# Example:
-#   rules:
-#     proposal:
-#       - Keep proposals under 500 words
-#       - Always state what is out of scope
-#     tasks:
-#       - Break tasks into chunks of max 2 hours
+rules:
+  proposal:
+    - Proposta abaixo de 200 palavras.
+    - Listar explicitamente o que está fora de escopo.
+    - Mudança sem efeito sobre comportamento (renomeação, caminho, documentação, ferramenta) não abre change; se abrir, usar skip_specs true no .openspec.yaml.
+  specs:
+    - Só requisitos testáveis e contratos de entrada e saída.
+    - Não copiar código, nome de função interna, estrutura de dados interna nem lista de exemplos que já esteja no código ou no autoteste.
+  design:
+    - Criar design.md só com mudança arquitetural, nova dependência ou decisão técnica ambígua.
+  tasks:
+    - Agrupar tarefas pequenas em blocos lógicos; evitar microtarefas.
 
-# Per-operation guidance (optional)
-# Add advisory guidance for how apply and archive work should be conducted.
-# This is separate from artifact rules above.
-# Example:
-#   operations:
-#     apply:
-#       guidance:
-#         - Keep test summaries concise
-#     archive:
-#       guidance:
-#         - Summarize the archive outcome before finishing
+operations:
+  apply:
+    guidance:
+      - Não rodar openspec status para acompanhar o progresso; ler o tasks.md da change.
+      - Rodar o autoteste uma vez por bloco de tarefas, não a cada tarefa.
+  archive:
+    guidance:
+      - Encerrar com resumo de no máximo duas linhas.

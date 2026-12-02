@@ -1,6 +1,6 @@
 ---
 name: definir-criterios-de-elegibilidade
-description: "Define os critérios de elegibilidade (M3/E1): critérios de inclusão e exclusão, regra de inclusão entre as dimensões do objeto, regra de borda e regra de exceção, e o destino de cada critério na fonte do procedimento de cada base. Use ao redigir ou revisar critério de elegibilidade, ao levar um critério a uma base e ao tratar de contra-escopo, recorte ou revisão autônoma."
+description: "Critérios de inclusão e exclusão (M3/E1), regras de borda e exceção e o destino de cada critério por base. Use ao redigir, revisar ou levar critério a uma base."
 ---
 
 # Critérios de elegibilidade

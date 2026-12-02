@@ -1,6 +1,6 @@
 ---
 name: registrar-decisao
-description: Registra uma decisão arquitetural ou emenda do protocolo, julgando o seu alcance — de escopo, de elegibilidade ou de busca — e propagando-a às fontes e ao histórico. Use ao tomar, alterar ou reverter qualquer decisão metodológica da revisão, e ao fechar ou abrir pendência.
+description: "Registra decisão arquitetural ou emenda do protocolo, julga o alcance e propaga às fontes e ao histórico. Use ao tomar, alterar ou reverter decisão metodológica, ou abrir e fechar pendência."
 ---
 
 # Registrar uma decisão

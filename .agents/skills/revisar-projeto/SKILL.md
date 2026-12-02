@@ -1,6 +1,6 @@
 ---
 name: revisar-projeto
-description: "Revisa o projeto de revisão sistemática por inteiro, sem passo próprio — começa pelo panorama (`projeto panorama`) e pelo dossiê (`projeto avaliar`), percorre o estado do ciclo, executa as conferências transversais (`documentos conferir`, `dados conferir`, `projeto autoteste`, `projeto cascata`) e as demais que o guia declara, responde os critérios manuais do dossiê, confere o lastro das afirmações e a correspondência entre os componentes (questão, objetivos, facetas, quadro, strings, critérios, remissões), conduz a auditoria geral das strings e entrega os achados classificados com evidência e natureza do conserto. Use ao revisar o projeto inteiro, ao auditar as strings do protocolo, ao preparar uma rodada de emendas, ao auditar o estado antes de uma execução, ao verificar se dois componentes concordam e ao decidir como impedir que uma divergência volte."
+description: "Revisão do projeto inteiro: panorama, dossiê, conferências transversais, correspondência entre componentes e auditoria das strings, com achados classificados. Use ao auditar o projeto ou preparar rodada de emendas."
 ---
 
 # Revisar o projeto

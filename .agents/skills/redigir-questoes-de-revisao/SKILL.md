@@ -1,6 +1,6 @@
 ---
 name: redigir-questoes-de-revisao
-description: "Redige as questões de revisão (M2/E2): a questão principal e as secundárias, pelo mnemônico PICo com desfecho acrescido, e os objetivos geral e específicos que delas derivam. Use ao elaborar, alterar, decompor ou conferir a questão de revisão, a delimitação do objeto, as questões secundárias ou os objetivos."
+description: "Redige a questão de revisão e as secundárias (PICo com desfecho) e os objetivos derivados (M2/E2). Use ao elaborar, alterar ou conferir questão, objeto ou objetivos."
 ---
 
 # Questão de revisão e objetivos

@@ -1,6 +1,6 @@
 ---
 name: filtrar-estudos
-description: "Filtra os estudos na seleção (M3/E3), a partir da 1ª filtragem, por título: dois revisores independentes em modo cego, cálculo do kappa e resolução de divergência, nas três filtragens. Use ao planejar ou executar triagem por título, por resumo ou por texto completo e ao calcular concordância entre revisores."
+description: "Triagem dos estudos (M3/E3) por título, resumo e texto completo, com dois revisores cegos e kappa. Use ao planejar ou executar filtragem ou calcular concordância."
 ---
 
 # As três filtragens

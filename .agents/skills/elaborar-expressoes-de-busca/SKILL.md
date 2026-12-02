@@ -1,6 +1,6 @@
 ---
 name: elaborar-expressoes-de-busca
-description: "Elabora as expressões de busca (M3/E1): compõe-as a partir das facetas, com a lógica de execução de cada uma, e declara o que a forma de cada base pode e não pode mudar nelas. Use ao montar, alterar ou conferir expressão de busca, ao decidir o que se executa e o que se calcula localmente, e ao tratar de proximidade, teto de caracteres, campo ou filtro de ano como parâmetros da base."
+description: "Compõe as expressões de busca a partir das facetas (M3/E1) e o que cada base pode mudar nelas. Use ao montar ou conferir expressão, ou tratar de proximidade, teto, campo ou filtro."
 ---
 
 # Expressões de busca

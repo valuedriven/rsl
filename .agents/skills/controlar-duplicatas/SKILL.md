@@ -1,6 +1,6 @@
 ---
 name: controlar-duplicatas
-description: "Controla as duplicatas entre os registros recuperados nas bases (M3/E3): a passagem por identificador é feita pelo script, que move as repetições para a coleção `duplicatas`, e a passagem por semelhança fica como conferência humana do par duvidoso. Use ao consolidar exportações de mais de uma base, ao contar registros únicos e ao decidir se dois registros são o mesmo estudo."
+description: "Controle de duplicatas entre bases (M3/E3): passagem por identificador pelo script e conferência humana do par duvidoso. Use ao consolidar exportações ou decidir se dois registros são o mesmo estudo."
 ---
 
 # Deduplicação

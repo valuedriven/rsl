@@ -1,6 +1,6 @@
 ---
 name: validar-protocolo
-description: "Valida o protocolo com pesquisador expert (M3/E1): avalia o parecer externo sobre o protocolo, conferindo cada achado contra o texto corrente antes de o aceitar. Use ao receber crítica, revisão ou parecer sobre os documentos da revisão. Para a revisão geral do projeto, que produz os achados, use `revisar-projeto`."
+description: "Avalia parecer externo sobre o protocolo, conferindo cada achado no texto corrente antes de aceitá-lo (M3/E1). Use ao receber crítica ou parecer sobre os documentos."
 ---
 
 # Avaliar um parecer sobre o protocolo

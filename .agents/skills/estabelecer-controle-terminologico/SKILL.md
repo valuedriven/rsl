@@ -1,6 +1,6 @@
 ---
 name: estabelecer-controle-terminologico
-description: "Estabelece o controle terminológico (M3/E1) com `termos validar` (sem rede) e `termos buscar` (instrumentos): confere a consistência do quadro, propõe a padronização da forma, exige e conduz a versão dos termos nativos nos demais idiomas (conferida com `termos buscar --versao`), consulta os instrumentos de controle declarados na ordem da tabela, registra por termo a recomendação (descritor ou sinônimo) e o que foi encontrado, e lista os pareceres e as ações pendentes. Use ao validar vocabulário, consultar tesauro, decidir se um termo pode ser apresentado como descritor, buscar termo em outro idioma, ou tratar de TBCI, UNESCO Thesaurus, ERIC Thesaurus e Brased."
+description: "Controle terminológico (M3/E1) com `termos validar` e `termos buscar`: consistência do quadro, versão entre idiomas, consulta a tesauros, recomendação por termo. Use ao validar vocabulário ou consultar tesauro."
 ---
 
 # Controle terminológico

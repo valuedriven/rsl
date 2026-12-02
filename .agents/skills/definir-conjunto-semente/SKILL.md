@@ -1,6 +1,6 @@
 ---
 name: definir-conjunto-semente
-description: "Define o conjunto-semente: compõe, confere e mantém o conjunto de estudos que afere o recall das expressões de busca no teste de aderência (`avaliar-busca`), e o distingue dos estudos da leitura exploratória. Use ao montar ou alterar o conjunto-semente, ao conferir as suas referências, ao fazer o ensaio seco contra as facetas e ao tratar de distribuição por base ou acervo pessoal."
+description: "Compõe, confere e mantém o conjunto-semente que afere o recall da busca. Use ao montar ou alterar sementes, conferir as suas referências ou fazer o ensaio contra as facetas."
 ---
 
 # Conjunto-semente

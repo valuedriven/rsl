@@ -1,6 +1,6 @@
 ---
 name: conferir-referencia
-description: Confere referência bibliográfica na fonte e registra o seu estado de conferência, sem preencher dado de memória. Use ao acrescentar, normalizar, corrigir ou completar qualquer referência dos instrumentos — conjunto-semente, leitura exploratória, obras de referência, normas técnicas — e ao responder dúvida sobre autoria, ano, veículo, número de norma ou paginação.
+description: "Confere referência bibliográfica na fonte, sem dado de memória, e registra o estado da conferência. Use ao acrescentar ou corrigir referência ou tirar dúvida de autoria, ano, veículo ou norma."
 ---
 
 # Conferir uma referência na fonte

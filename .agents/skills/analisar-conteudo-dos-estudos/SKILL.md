@@ -1,6 +1,6 @@
 ---
 name: analisar-conteudo-dos-estudos
-description: "Realiza a análise de conteúdo dos estudos (M4/E1): interpreta o conhecimento extraído, compara os artefatos por cobertura, granularidade e grau de formalização, e enuncia as lacunas de representação do domínio. Use ao analisar o portfólio fichado, ao comparar soluções e ao formular as lacunas que a revisão reporta."
+description: "Análise de conteúdo dos estudos incluídos (M4/E1): compara artefatos por cobertura, granularidade e formalização e enuncia as lacunas. Use ao analisar o portfólio fichado."
 ---
 
 # Síntese e enunciado das lacunas

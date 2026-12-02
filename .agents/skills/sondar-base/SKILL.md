@@ -1,6 +1,6 @@
 ---
 name: sondar-base
-description: "Sonda a sintaxe de cada base pelo roteiro (M3/E2, passos 2 e 3 do fluxo de busca): apura como a base trata cada elemento de sintaxe (campo, operador, aspas, truncamento, lematização, proximidade, agrupamento, filtros, limites, exportação), desenha o roteiro, entrega o roteiro de uma sondagem (`busca sondar` sem `--retorno`), lê o resultado e o registra (`busca sondar` com `--retorno`), e dá ao elemento a sua situação. Use ao apurar a sintaxe de uma base, ao escrever ou revisar o roteiro de sondagens, ao interpretar o retorno de uma sondagem executada, ao registrá-la e ao decidir que situação o elemento passa a ter."
+description: "Sonda a sintaxe de uma base (passos 2 e 3): roteiro, execução por `busca sondar`, leitura e registro do resultado e situação de cada elemento. Use ao apurar ou registrar sintaxe de base."
 ---
 
 # Sondar a sintaxe de cada base
