@@ -524,7 +524,7 @@ Esperadas nesta base, conforme o protocolo. Estado de conferência e indexação
 | :---: | :--- | :--- | :--- |
 | SE1 | Alvarenga & Cristovão (2023) | `10.26512/rici.v16.n1.2023.47618` | — |
 | SE5 | Sousa & Duque (2018) | `10.5433/1981-8920.2018v23n1p271` | **caso-teste de cobertura de campo**: o artefato está fora do título |
-| SE19 | Lopes & Lima (2020) | `10.9771/rpa.v14i1.35952` | — |
+| SE19 | Lopes & Lima (2021) | `10.9771/rpa.v14i1.35952` | — |
 
 **Procedimento.** *Etapa 1:* buscar o título entre aspas, sem recorte temporal e sem as expressões; semente não indexada sai do denominador e se registra no campo `bases` do arquivo de sementes. *Etapa 2:* `aderencia medir` procura a semente na exportação de EB4 pelo DOI e pelo título, sem reexecutar a busca.
 

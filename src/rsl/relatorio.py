@@ -98,9 +98,10 @@ def relatorio(ctx, d):
     L.append(f"  juízo do pesquisador: {cfg.valor('analise.pasta')}, versionada; "
              f"sensibilidade {cfg.valor('analise.pasta')}/{cfg.valor('analise.sensibilidade')}"
              f"  [{cfg.nome}: [analise] pasta, [analise] sensibilidade]")
-    L.append(f"  arquivos alimentados: registro {cfg.valor('dados.registro')} e sondagens "
-             f"{cfg.valor('dados.sondagens')}  [{cfg.nome}: [dados] registro, "
-             f"[dados] sondagens]")
+    L.append(f"  arquivos alimentados: registro {cfg.valor('dados.registro')}  [{cfg.nome}: "
+             f"[dados] registro]; resultados das sondagens no bloco do sondagens.toml de "
+             f"cada pasta de base ({cfg.valor('documentos.buscas')})  [{cfg.nome}: "
+             f"[documentos] buscas]")
     L.append(f"  temporários: {cfg.valor('dados.temporarios')}  [{cfg.nome}: [dados] "
              f"temporarios, fora do controle de versão]; cache das exportações "
              f"{cfg.valor('dados.execucoes')}  [{cfg.nome}: [dados] execucoes]")

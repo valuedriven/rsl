@@ -348,9 +348,9 @@ def mutacoes(ctx, g):
     for nome, mutante, codigo, trecho in casos:
         g.espera(nome, mutante, t, executa, codigo, trecho)
     sementes_x = ctx.texto_sementes.replace(f'"{sigla_ult}"', f'"{sigla_ult}x"')
-    g.espera("sigla de base sem fonte do procedimento", sem_fonte, t,
+    g.espera("sigla de base sem pasta da base", sem_fonte, t,
              lambda m: conferir(ctx.com_texto(m).com_sementes(sementes_x)), P,
-             (f"'{sigla_ult}x': fonte inexistente",))
+             (f"'{sigla_ult}x': pasta da base inexistente",))
 
 
 def precedencia(ctx, g):

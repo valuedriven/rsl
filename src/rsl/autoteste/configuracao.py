@@ -42,19 +42,35 @@ def casos(ctx, g):
           valida(cfg.com("planilha", {"outra_chave": "x"})),
           "[dados] validacao")
     testa("caminho do protocolo ausente", valida(cfg.sem("protocolo")), "`protocolo`")
-    testa("padrão de caminho do procedimento de busca ausente",
-          valida(cfg.sem("documentos.procedimento")), "documentos.procedimento")
-    testa("padrão de caminho do procedimento de busca sem o marcador da sigla",
-          valida(cfg.com("documentos.procedimento", "docs/procedimentos_busca.md")),
-          C.MARCADORES["documentos.procedimento"])
-    # Chave antiga, renomeada: reprova no lugar da canônica e nomeia a canônica.
-    antiga = cfg.sem("documentos.procedimento")
-    antiga["documentos"]["ficha"] = cfg.valor("documentos.procedimento")
-    testa("chave antiga `[documentos] ficha` no lugar da canônica", valida(antiga),
-          "`[documentos] procedimento`")
-    # A correção indicada é renomear, não retirar: retirada, a chave canônica faltaria.
-    testa("chave antiga `[documentos] ficha` indica renomear, não retirar", valida(antiga),
-          "renomeá-la")
+    testa("padrão da pasta da base ausente",
+          valida(cfg.sem("documentos.buscas")), "documentos.buscas")
+    testa("padrão da pasta da base sem o marcador da sigla",
+          valida(cfg.com("documentos.buscas", "buscas")),
+          ("documentos.buscas", C.MARCADORES["documentos.buscas"]))
+    # Chaves retiradas pela pasta por base: reprovam e remetem a `[documentos] buscas` ou ao
+    # `sondagens.toml` da pasta da base. Com a recusa desligada (a chave fora de RETIRADAS),
+    # ainda reprovaria como chave desconhecida, mas sem remeter ao lugar novo: o caso falharia.
+    retiradas_pasta = [
+        ("documentos.procedimento", "docs/procedimentos_busca_{sigla}.md",
+         ("documentos.procedimento", "[documentos] buscas")),
+        ("documentos.procedimento_fonte", "docs/procedimentos/{sigla}.toml",
+         ("documentos.procedimento_fonte", "[documentos] buscas")),
+        ("dados.sondagens", "data/sondagens.json",
+         ("dados.sondagens", "sondagens.toml")),
+    ]
+    for chave, valor, trechos in retiradas_pasta:
+        mutante = cfg.com(chave, valor)
+        testa(f"chave retirada `{chave}`, que remete ao lugar novo", valida(mutante), trechos)
+        motivo = C.RETIRADAS.pop(chave)
+        try:
+            cod, msgs = resultado(valida(mutante))
+        finally:
+            C.RETIRADAS[chave] = motivo
+        g.testa(f"com a recusa de `{chave}` desligada, o caso falharia (não remete ao lugar "
+                f"novo)", not all(x in " ".join(msgs) for x in trechos), f"{msgs[:1]}")
+    # Chave antiga `[documentos] ficha`: reprova e remete à pasta da base.
+    antiga = cfg.com("documentos.ficha", "docs/procedimentos_busca_{sigla}.md")
+    testa("chave antiga `[documentos] ficha`", valida(antiga), "`[documentos] buscas`")
     # Chave movida de seção: a antiga reprova e nomeia a nova seção.
     movida = cfg.sem("dados.flexoes")
     movida["documentos"]["flexoes"] = cfg.valor("dados.flexoes")

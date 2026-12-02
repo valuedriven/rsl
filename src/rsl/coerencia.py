@@ -226,6 +226,43 @@ def problemas_documentos(cfg, ligada=True):
     return saida
 
 
+def fora_da_pasta(ctx, d):
+    """[(sigla ou None, caminho)] do que fica fora das pastas das bases: arquivo ou subpasta
+    estranha na pasta de uma base (além dos quatro de nome fixo) e, quando o padrão
+    `[documentos] buscas` termina na sigla, entrada da pasta das bases que não é pasta de
+    uma sigla da tabela de bases. Nomeada para que o autoteste a desligue."""
+    saida = []
+    for b in d["bases"]:
+        bruta = ctx.fonte_bruta(b["sigla"], ctx.config.fonte(b["sigla"]))
+        for caminho in (bruta or {}).get("estranhos", []):
+            saida.append((b["sigla"], caminho))
+    raiz = ctx.config.raiz_das_buscas()
+    pasta = _config.RAIZ / raiz if raiz is not None else None
+    if pasta is not None and pasta.is_dir():
+        siglas = {b["sigla"] for b in d["bases"]}
+        for x in sorted(pasta.iterdir()):
+            if not (x.is_dir() and x.name in siglas):
+                saida.append((None, _config.relativo(x) + ("/" if x.is_dir() else "")))
+    return saida
+
+
+def problemas_pastas(ctx, d):
+    """A pasta de cada base fechada, e a pasta das bases só com pastas de base, como
+    problemas: o da base reprova só a base; o da pasta das bases, o projeto."""
+    nomes = ", ".join(G.NOMES_DA_PASTA)
+    saida = []
+    for sigla, caminho in fora_da_pasta(ctx, d):
+        if sigla:
+            saida.append(Problema(f"{sigla}: {caminho} na pasta da base, que é fechada: só "
+                                  f"{nomes}; retirar ou mover o arquivo"))
+        else:
+            saida.append(Problema(f"{caminho} na pasta das bases "
+                                  f"({ctx.config.raiz_das_buscas()}/), que só tem uma pasta "
+                                  f"por sigla da tabela de bases; não corresponde a base do "
+                                  f"protocolo"))
+    return saida
+
+
 def conferir(ctx):
     """Problemas encontrados (Resultado). ProtocoloInvalido sobe: é outro código."""
     d = ctx.protocolo()
@@ -295,8 +332,9 @@ def conferir(ctx):
     resultado += problemas_documentos(ctx.config)
     resultado += problemas_classificacao(ctx, d)
     # A forma de cada base é parte da coerência do documento: procedimento de busca ilegível
-    # ou fora do protocolo reprova só a sua base.
+    # ou fora do protocolo reprova só a sua base, e a pasta da base é fechada.
     resultado += problemas_bases(ctx, d)
+    resultado += problemas_pastas(ctx, d)
     # A rubrica e o grafo também são documento do projeto: fora da gramática sobe como
     # PROTOCOLO_ILEGIVEL; semanticamente inválidos reprovam aqui, nomeando o elemento.
     from .avaliacao.rubrica import problemas as problemas_rubrica   # noqa: PLC0415

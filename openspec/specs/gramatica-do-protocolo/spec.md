@@ -35,16 +35,16 @@ Os leitores MUST usar essas declarações e MUST NOT repetir o literal.
 `python3 -m rsl documentos gramatica` SHALL exibir o contrato completo a partir dessas
 declarações. O contrato vem agrupado por documento:
 - protocolo;
-- fonte do procedimento de busca;
+- pasta da base, com um grupo por arquivo editável: `adaptador.toml`, `sondagens.toml`
+  (roteiro e bloco de resultados) e `estrategia.toml`;
 - arquivo de sementes;
-- arquivo de exceções de flexão;
-- resultado de sondagem no arquivo de sondagens.
+- arquivo de exceções de flexão.
 
 Para cada elemento, o contrato mostra o que é exigido, o que é opcional e o que reprova. O
-grupo da fonte do procedimento SHALL trazer as tabelas e campos do arquivo da fonte (`docs/procedimentos/<sigla>.toml`), com
-tipo, exigência e domínio, e os campos admitidos de `[prosa]`, com a forma exigida de cada
-um. O
-procedimento gerado MUST NOT ter grupo próprio, porque é saída.
+grupo de cada arquivo da pasta SHALL trazer as suas tabelas e campos, com tipo, exigência e
+domínio, os campos admitidos de `[prosa]`, com a forma exigida de cada um, e os campos
+calculados, marcados como tais. O procedimento gerado MUST NOT ter grupo próprio, porque é
+saída.
 
 O contrato MUST NOT ser mantido à mão num segundo arquivo: documentação que o cite remete
 ao subcomando.
@@ -65,9 +65,11 @@ ao subcomando.
 
 #### Scenario: Fonte do procedimento no contrato
 - **WHEN** se executa `rsl documentos gramatica`
-- **THEN** a saída traz o grupo da fonte do procedimento. Nele estão `[[sintaxe]]`, com
-  `situacao` e os seus cinco valores, `[[sondagens]]`, com as leituras e a exigência da
-  leitura inconclusiva, e os campos admitidos de `[prosa]`
+- **THEN** a saída traz o grupo do `adaptador.toml`, com `[[sintaxe]]`, `situacao` e os seus
+  valores declaráveis, `sondagem` e a situação e a citação calculadas, e `[adaptador]` com o
+  estado calculado; o grupo do `sondagens.toml`, com `[[sondagens]]`, as leituras e a
+  exigência da leitura inconclusiva; e o grupo do `estrategia.toml`, com os campos admitidos
+  de `[prosa]`
 
 #### Scenario: Procedimento gerado fora do contrato
 - **WHEN** se executa `rsl documentos gramatica`
@@ -76,9 +78,9 @@ ao subcomando.
 
 #### Scenario: Resultado de sondagem no contrato
 - **WHEN** se executa `rsl documentos gramatica`
-- **THEN** o grupo do resultado de sondagem traz `bases.BDn.sondagens`, com `leitura` do
-  tipo inteiro e a forma do `id` (`sd<n>-<data>`), e não traz os campos `resultado` e
-  `estado`, que vêm da fonte
+- **THEN** o grupo do `sondagens.toml` traz os marcadores do bloco de resultados e
+  `[[resultados]]`, com `leitura` do tipo inteiro, a forma do `id` (`sd<n>-<data>`) e
+  `selo`, e não traz os campos `resultado` e `estado`, que vêm do roteiro
 
 ### Requirement: Contrato do guia de procedimentos na gramática
 `documentos gramatica` SHALL exibir, num grupo próprio, o contrato de forma do guia de

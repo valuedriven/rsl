@@ -26,7 +26,7 @@ PROTOCOLO = "protocolo"
 FONTE = "fonte do procedimento de busca"
 SEMENTES = "arquivo de sementes"
 FLEXOES = "arquivo de exceções de flexão"
-SONDAGEM = "resultado de sondagem no arquivo de sondagens"
+SONDAGEM = "bloco de resultados do sondagens.toml"
 AVALIACAO = "arquivo de avaliação"
 DOCUMENTOS = (PROTOCOLO, FONTE, SEMENTES, FLEXOES, SONDAGEM, AVALIACAO)
 # O procedimento de busca de cada base é saída de geração: não tem grupo no contrato.
@@ -588,11 +588,53 @@ F_DOI = FrasePadrao("doi", A, None, "10.<prefixo>/<sufixo>  (no campo doi, sem `
 
 
 # ======================================================== fonte do procedimento de busca
-# O procedimento de busca de cada base (`[documentos] procedimento`) é SAÍDA de
-# `procedimentos gerar` e não tem gramática de leitura. O que se lê e se edita é a fonte da
-# base (`[documentos] procedimento_fonte`): um arquivo TOML de esquema fechado, com a prosa
-# na tabela `[prosa]`. Nenhum valor de base entra aqui: só a forma.
+# Cada base tem a sua pasta (`[documentos] buscas`, padrão com `{sigla}`), fechada, com
+# quatro arquivos de nome fixo: três TOML de esquema fechado, que se editam e formam a fonte
+# do procedimento de busca, cada um com uma natureza, e o procedimento, SAÍDA de
+# `procedimentos gerar`, sem gramática de leitura. A prosa fica na tabela `[prosa]` de cada
+# arquivo. Nenhum valor de base entra aqui: só a forma.
 F = FONTE
+
+# Arquivos da pasta da base: papel → (nome fixo, natureza). Os três primeiros se editam; o
+# procedimento é saída de geração.
+ARQUIVOS_DA_PASTA = {
+    "adaptador": ("adaptador.toml", "o que a base faz: elementos de sintaxe, regras de "
+                                    "montagem, capacidades e as notas de sintaxe"),
+    "sondagens": ("sondagens.toml", "os roteiros das sondagens (editados) e, no bloco "
+                                    "delimitado do fim, os resultados registrados (gravados "
+                                    "só por `sondagens registrar`)"),
+    "estrategia": ("estrategia.toml", "o que se decide fazer na base: critérios, cobertura, "
+                                      "redução, composição, consultas de campo, "
+                                      "subconjuntos, radical, curadas, execução, sementes, "
+                                      "ressalvas e a prosa de execução"),
+    "procedimento": ("procedimento.md", "o procedimento de busca, saída de `procedimentos "
+                                        "gerar`; não se edita"),
+}
+ARQUIVOS_EDITAVEIS = ("adaptador", "sondagens", "estrategia")
+NOMES_DA_PASTA = tuple(nome for nome, _ in ARQUIVOS_DA_PASTA.values())
+
+
+def arquivo(papel):
+    """O nome fixo do arquivo da pasta da base com o `papel` dado."""
+    return ARQUIVOS_DA_PASTA[papel][0]
+
+
+# Distribuição das tabelas da fonte pelos arquivos editáveis: chave de primeiro nível →
+# papel do arquivo. `[prosa]` se reparte por campo (`PROSA_DO_ARQUIVO`).
+ARQUIVO_DA_TABELA = {
+    "sintaxe": "adaptador", "regras_de_montagem": "adaptador", "adaptador": "adaptador",
+    "sondagens": "sondagens", "resultados": "sondagens",
+    "ressalvas": "estrategia", "criterios": "estrategia", "cobertura": "estrategia",
+    "reducao": "estrategia", "composicao": "estrategia", "consultas_de_campo": "estrategia",
+    "subconjuntos": "estrategia", "radical": "estrategia", "execucao": "estrategia",
+    "curadas": "estrategia", "sementes": "estrategia",
+}
+# Bloco de resultados registrados no fim do `sondagens.toml`: só `sondagens registrar` o
+# grava, e o trecho anterior ao marcador de início (o roteiro) se preserva byte a byte.
+BLOCO_RESULTADOS_INICIO = ("# >>> resultados registrados — gravado por `sondagens "
+                           "registrar`; não editar")
+BLOCO_RESULTADOS_FIM = "# <<< fim dos resultados registrados"
+TABELA_RESULTADOS = "resultados"
 
 
 class TabelaFonte(Elemento):
@@ -613,6 +655,8 @@ class TabelaFonte(Elemento):
         # Campos retirados do esquema: {chave: motivo}. A presença reprova como campo
         # desconhecido, com a mensagem que diz que o campo foi retirado e por quê.
         self.retirados = {}
+        # Campos calculados na leitura: {chave: como se calcula}. Declarar reprova.
+        self.calculados = {}
         if pai is not None:
             pai.subtabelas.append(self)
         super().__init__(nome, documento, exigencia, descricao)
@@ -696,6 +740,30 @@ class CampoFonte(Elemento):
         return False
 
 
+CALCULADO = "calculado"
+
+
+class CampoCalculado(Elemento):
+    """Campo que a leitura calcula, e que não se declara: declará-lo reprova a base, com a
+    mensagem de como se calcula. Aparece no contrato marcado como calculado."""
+
+    tipo = "campo calculado"
+
+    def __init__(self, tabela, chave, descricao):
+        self.tabela = tabela
+        self.chave = chave
+        tabela.calculados[chave.split(" ")[0]] = descricao
+        super().__init__(f"{tabela.chave or 'raiz'}.{chave}", tabela.documento, CALCULADO,
+                         descricao)
+
+    @property
+    def rotulo(self):
+        return f"campo calculado '{self.chave}' da {self.tabela.rotulo}"
+
+    def forma(self):
+        return f"{self.chave.split(' ')[0]}: calculado na leitura; não se declara"
+
+
 # Marca do que ainda não foi apurado: valor de campo ou linha de campo de `[prosa]`.
 PENDENTE = "PENDENTE"
 
@@ -703,6 +771,8 @@ PENDENTE = "PENDENTE"
 # sondagem. A leitura de estado `nao_verificado` é a leitura inconclusiva.
 SITUACOES = ("oficial", "secundaria", "medicao", "nao_verificado", "inexistente")
 SITUACAO_MEDICAO, SITUACAO_NAO_VERIFICADO = "medicao", "nao_verificado"
+# Situações declaradas que exigem `fonte`: a verificação documental e a ausência afirmada.
+SITUACOES_COM_FONTE = ("oficial", "secundaria", "inexistente")
 SITUACAO_TEXTO = {"oficial": "Verificado em fonte oficial",
                   "secundaria": "Verificado em fonte secundária",
                   "medicao": "Verificado por medição",
@@ -728,6 +798,23 @@ PAPEIS_CONSULTA = ("teste", "controle")
 ESTATUTOS = ("executada", "sonda", "fidelidade", "derivada")
 ESTATUTOS_COM_BLOCO = ("executada", "sonda", "fidelidade")
 
+# A situação: declarada só no elemento sem sondagem; calculada no que aponta sondagem.
+_DESCRICAO_SITUACAO = (
+    "declarada só sem `sondagem`, em `oficial`, `secundaria`, `inexistente` ou "
+    "`nao_verificado`; `medicao` declarada reprova (medição só existe por resultado "
+    "registrado); com `sondagem`, declarar reprova, porque a situação é calculada; a falta "
+    "de `sondagem` e de `situacao` reprova")
+_DESCRICAO_SITUACAO_CALCULADA = (
+    "com `sondagem`: sem resultado registrado, `nao_verificado`; com resultado, o `estado` "
+    "da leitura observada, lido do roteiro no momento do cálculo")
+_DESCRICAO_CITACAO_CALCULADA = (
+    "`BDn/<id>` do resultado registrado da sondagem do elemento; não se declara — "
+    "declarar reprova")
+# Estado da capacidade, calculado da situação do elemento que a sustenta.
+ESTADO_DA_SITUACAO = {"medicao": "medido", "oficial": "documentado",
+                      "secundaria": "documentado", "nao_verificado": "nao_verificado",
+                      "inexistente": "inexistente"}
+
 T_RAIZ = TabelaFonte("fonte", F, "", descricao="TOML inválido ou chave fora do esquema "
                                                 "reprova a base")
 C_RESSALVAS = CampoFonte(T_RAIZ, "ressalvas", "lista de textos", OPCIONAL,
@@ -741,19 +828,21 @@ D_CATEGORIA = CampoFonte(T_SINTAXE, "categoria", "texto", dominio=CATEGORIAS,
                          descricao="categoria sem elemento na base reprova")
 CampoFonte(T_SINTAXE, "idioma", "texto", OPCIONAL,
            descricao="só na categoria `lematizacao`; idioma fora do quadro reprova")
-D_SITUACAO = CampoFonte(T_SINTAXE, "situacao", "texto", dominio=SITUACOES,
-                        descricao="`medicao` exige `citacao`; `nao_verificado` exige "
-                                  "`sondagem` ou `sem_sondagem`")
-CampoFonte(T_SINTAXE, "fonte", "texto", OPCIONAL, descricao="fonte da verificação ou da "
-                                                            "ausência")
-C_CITACAO = CampoFonte(T_SINTAXE, "citacao", "texto", OPCIONAL,
-                       descricao="`BDn/<id>` da própria base; exigida em `medicao`; a "
-                                 "existência do id é conferida por `dados conferir`")
+D_SITUACAO = CampoFonte(T_SINTAXE, "situacao", "texto", OPCIONAL, dominio=SITUACOES,
+                        descricao=_DESCRICAO_SITUACAO)
+CampoFonte(T_SINTAXE, "fonte", "texto", OPCIONAL,
+           descricao="fonte da verificação ou da ausência; exigida com `situacao` "
+                     "declarada em `oficial`, `secundaria` ou `inexistente`")
 CampoFonte(T_SINTAXE, "sondagem", "texto", OPCIONAL,
-           descricao="`SDn` existente que lista o elemento")
+           descricao="`SDn` existente que lista o elemento; com ela, a situação e a "
+                     "citação são calculadas do resultado registrado")
 CampoFonte(T_SINTAXE, "sem_sondagem", "texto", OPCIONAL,
-           descricao="motivo de não haver sondagem")
+           descricao="motivo de não haver sondagem; exigido com `situacao = "
+                     "\"nao_verificado\"` declarada")
 CampoFonte(T_SINTAXE, "nota", "texto", OPCIONAL)
+C_SITUACAO_CALCULADA = CampoCalculado(T_SINTAXE, "situacao (com sondagem)",
+                                      _DESCRICAO_SITUACAO_CALCULADA)
+C_CITACAO = CampoCalculado(T_SINTAXE, "citacao", _DESCRICAO_CITACAO_CALCULADA)
 
 T_CRITERIOS_F = TabelaFonte("fonte.criterios", F, "criterios", multipla=True,
                             descricao="§2; o conjunto dos IDs tem de ser o do protocolo "
@@ -789,31 +878,52 @@ D_DERIVACOES_F = CampoFonte(
     descricao="classes que o adaptador usa; classe fora do domínio reprova")
 
 # --------------------------------------------------------------- adaptador da base
-# A fonte declara, em `[adaptador]`, as capacidades que a base usa. Cada capacidade é uma
-# tabela com estado e evidência; a evidência é a referência ao elemento de `[[sintaxe]]` (ou
-# de `[[regras_de_montagem]]`) ou à citação `BDn/<id>`, e não repete o texto da sintaxe.
+# O `adaptador.toml` declara, em `[adaptador]`, as capacidades que a base usa. Cada capacidade
+# aponta o elemento de `[[sintaxe]]` (ou de `[[regras_de_montagem]]`) que a sustenta, e o
+# estado é calculado da situação dele (`ESTADO_DA_SITUACAO`): não se transcreve.
 T_ADAPTADOR = TabelaFonte(
     "fonte.adaptador", F, "adaptador",
-    descricao="capacidades que o adaptador aplica; capacidade ativa sem evidência reprova")
+    descricao="capacidades que o adaptador aplica; capacidade com elemento inexistente "
+              "reprova")
 CAPACIDADES = ("campo", "frase", "truncamento", "numero", "vocabulario_controlado",
                "filtros", "execucao", "particao", "stemming")
-ESTADOS_ADAPTADOR = ("medido", "nao_verificado", "inexistente")
-ESTADO_MEDIDO, ESTADO_NAO_VERIFICADO, ESTADO_INEXISTENTE = ESTADOS_ADAPTADOR
+ESTADOS_ADAPTADOR = ("medido", "documentado", "nao_verificado", "inexistente")
+ESTADO_MEDIDO, ESTADO_DOCUMENTADO, ESTADO_NAO_VERIFICADO, ESTADO_INEXISTENTE = \
+    ESTADOS_ADAPTADOR
+# Estados que o adaptador aplica: a capacidade com outro estado não tem lastro.
+ESTADOS_APLICAVEIS = (ESTADO_MEDIDO, ESTADO_DOCUMENTADO)
+# O que, na estratégia, usa cada capacidade: o campo do `estrategia.toml` que a reprovação
+# nomeia. A decisão de uso é do gerador (`Composicao._verifica_capacidades`).
+USO_DA_CAPACIDADE = {
+    "campo": "`[[composicao.facetas]] campo` (e o campo das consultas de campo, dos "
+             "subconjuntos e da forma radical)",
+    "frase": "`[composicao] aspas` ou termo composto entre aspas",
+    "truncamento": "termo com `*` (subconjunto, forma radical ou `[[curadas]]`)",
+    "numero": "`[cobertura] plural = \"explícito\"`",
+    "vocabulario_controlado": "`[[composicao.facetas]] campo` de descritor",
+    "filtros": "`[[criterios]] clausula` de destino `consulta`",
+    "execucao": "`[[execucao.expressoes]]`",
+    "particao": "`[execucao] forma = \"particionada\"` ou consulta acima do teto",
+    "stemming": "—",
+}
 T_ADAPTADOR_CAPACIDADES = {}
 for _cap in CAPACIDADES:
     _t = TabelaFonte(
         f"fonte.adaptador.{_cap}", F, f"adaptador.{_cap}", pai=T_ADAPTADOR,
         exigencia=OPCIONAL,
-        descricao=f"capacidade `{_cap}`; `medido` exige elemento ou citação")
-    CampoFonte(_t, "estado", "texto", dominio=ESTADOS_ADAPTADOR,
-               descricao="medido, nao_verificado ou inexistente")
-    CampoFonte(_t, "elemento", "texto", OPCIONAL,
+        descricao=f"capacidade `{_cap}`; o estado é calculado do elemento; usada pela "
+                  f"estratégia sem estado medido ou documentado, reprova")
+    CampoFonte(_t, "elemento", "texto",
                descricao="elemento de [[sintaxe]] ou de [[regras_de_montagem]] que sustenta "
-                         "a capacidade")
-    CampoFonte(_t, "citacao", "texto", OPCIONAL,
-               descricao="`BDn/<id>` da própria base, quando a evidência é o resultado")
+                         "a capacidade; inexistente reprova")
     CampoFonte(_t, "nota", "texto", OPCIONAL,
                descricao="observação sobre o uso da capacidade")
+    CampoCalculado(_t, "estado",
+                   "calculado da situação do elemento: medicao → medido; oficial ou "
+                   "secundaria → documentado; nao_verificado e inexistente, iguais; o "
+                   "adaptador aplica só medido ou documentado; declarar reprova")
+    _t.retirados["citacao"] = ("a evidência da capacidade é o elemento que a sustenta, cuja "
+                               "citação é calculada do resultado registrado")
     T_ADAPTADOR_CAPACIDADES[_cap] = _t
 
 T_REDUCAO = TabelaFonte("fonte.reducao", F, "reducao", multipla=True, exigencia=OPCIONAL,
@@ -899,11 +1009,14 @@ T_REGRAS = TabelaFonte("fonte.regras_de_montagem", F, "regras_de_montagem", mult
                        exigencia=OPCIONAL, minimo=0,
                        descricao="§4, \"Como esta base exige a montagem\"")
 CampoFonte(T_REGRAS, "texto", "texto")
-CampoFonte(T_REGRAS, "situacao", "texto", dominio=SITUACOES,
+CampoFonte(T_REGRAS, "situacao", "texto", OPCIONAL, dominio=SITUACOES,
            descricao="as mesmas exigências da situação de [[sintaxe]]")
-CampoFonte(T_REGRAS, "citacao", "texto", OPCIONAL)
+CampoFonte(T_REGRAS, "fonte", "texto", OPCIONAL,
+           descricao="as mesmas exigências da fonte de [[sintaxe]]")
 CampoFonte(T_REGRAS, "sondagem", "texto", OPCIONAL)
 CampoFonte(T_REGRAS, "sem_sondagem", "texto", OPCIONAL)
+CampoCalculado(T_REGRAS, "situacao (com sondagem)", _DESCRICAO_SITUACAO_CALCULADA)
+CampoCalculado(T_REGRAS, "citacao", _DESCRICAO_CITACAO_CALCULADA)
 
 T_CURADAS = TabelaFonte("fonte.curadas", F, "curadas", multipla=True, exigencia=OPCIONAL,
                         minimo=0, descricao="exigida com `forma = \"curada\"`")
@@ -1006,13 +1119,17 @@ CampoFonte(T_SOND_LEITURAS, "estado", "texto", dominio=SITUACOES,
 # markdown, de várias linhas (string literal `'''`, sem escape); campo → (posição no
 # procedimento, admite `####`).
 PROSA = {
-    "notas_sintaxe": ("§1, depois da tabela", False),
+    "notas_sintaxe": ("§1, depois da tabela de sintaxe", False),
     "estrategia_de_proximidade": ("§4, subseção \"Estratégia de proximidade\"", False),
-    "como_executar": ("§4, subseção \"Como executar\" (obrigatório)", False),
-    "variantes": ("§4, subseção \"Variantes previstas\"", True),
-    "notas_execucao": ("§4, depois das linhas fixas de execução", False),
+    "como_executar": ("§6, subseção \"Como executar\" (obrigatório)", False),
+    "variantes": ("§6, subseção \"Variantes previstas\"", True),
+    "notas_execucao": ("§6, depois das linhas fixas de execução", False),
     "notas_sementes": ("§5, depois do limiar", False),
 }
+# Arquivo de cada campo de `[prosa]`: as notas de sintaxe ficam com o que a base faz; o
+# resto, com o que se decide fazer nela.
+PROSA_DO_ARQUIVO = {nome: ("adaptador" if nome == "notas_sintaxe" else "estrategia")
+                    for nome in PROSA}
 PROSA_OBRIGATORIA = "como_executar"
 LINHA_EXECUCAO = "- Execução:"
 T_PROSA = TabelaFonte("fonte.prosa", F, "prosa",
@@ -1031,60 +1148,75 @@ FR_PROSA = FrasePadrao(
     descricao="título de nível 1 a 3 em qualquer campo de `[prosa]`, `####` fora de "
               "`[prosa] variantes` e a linha `- Execução:` reprovam a base, nomeando "
               "`[prosa].<campo>` e a linha dentro dele")
-# Pasta com o nome da sigla ao lado do arquivo da fonte: a fonte antiga, deixada para trás.
-FR_PASTA_ANTIGA = FrasePadrao(
-    "fonte.pasta_antiga", F, None,
-    "nenhuma pasta com o nome da sigla ao lado do arquivo da fonte",
+# Pasta da base fechada: só os quatro arquivos de nome fixo; e, quando o padrão termina na
+# sigla, a pasta que contém as pastas das bases só tem pastas de base.
+FR_PASTA_FECHADA = FrasePadrao(
+    "fonte.pasta_fechada", F, None,
+    f"na pasta da base, só {', '.join(NOMES_DA_PASTA)}; na pasta das bases, só uma pasta "
+    f"por sigla da tabela de bases",
     r".*", exigencia=OPCIONAL,
-    descricao="pasta com o nome da sigla ao lado de `<sigla>.toml` reprova a base, nomeando "
-              "a pasta: a fonte é uma só")
+    descricao="arquivo ou subpasta estranha na pasta da base reprova a base, e entrada da "
+              "pasta das bases que não é sigla do protocolo reprova, nomeando o caminho "
+              "(documentos conferir)")
 F_CITACAO = FrasePadrao(
     "fonte.citacao_execucao", F, None,
     "BDn/<id>  (no texto, `(BDn/<id>)`) em toda menção ao registro das execuções ou ao "
-    "arquivo de sondagens",
+    f"{arquivo('sondagens')}",
     r"\b(BD\d+)/([A-Za-z0-9][\w.-]*)", exigencia=OPCIONAL,
     descricao="menção ao arquivo sem a citação, ou citação com BDn de outra base ou com id "
               "ausente do seu arquivo, reprova a base: id na forma de resultado de sondagem "
-              "resolve só em `sondagens` do arquivo de sondagens, e outro, só em "
-              "`execucoes` do registro das execuções (python3 -m rsl dados conferir)")
+              f"resolve só no bloco de resultados do {arquivo('sondagens')} da base, e outro, "
+              "só em `execucoes` do registro das execuções (python3 -m rsl dados conferir)")
 
 # Esqueleto e texto fixo do procedimento gerado (saída; não tem leitura).
 ESQUELETO = {
     "titulo": "# Strings de busca — {nome}",
-    "s1": "## 1. Estado de verificação da sintaxe",
+    "s1": "## 1. Estado de verificação da sintaxe e capacidades",
     "s1_colunas": ("Elemento", "Categoria", "Situação", "Fonte", "Sondagem"),
-    "s1_sondagens": "### Sondagens a executar",
-    "s1_registradas": "### Sondagens registradas",
-    "s1_registradas_colunas": ("Sondagem", "Objetivo", "Leitura", "Conclusão", "Estado",
-                               "Citação"),
-    "s2": "## 2. Critérios de elegibilidade",
+    "s1_capacidades": "### Capacidades do adaptador",
+    "s1_capacidades_colunas": ("Capacidade", "Estado", "Elemento", "Sondagem"),
+    "s2": "## 2. Critérios de elegibilidade e sua implementação",
     "s2_colunas": ("Critério", "ID", "Na consulta?", "Como"),
-    "s3": "## 3. Strings por faceta",
+    "s3": "## 3. Strings por faceta e declaração de cobertura",
     "s3_declaracao": "### Declaração de cobertura",
-    "s4": "## 4. Expressões de busca",
+    "s4": "## 4. Expressões e consultas operacionais",
     "s4_montagem": "### Como esta base exige a montagem",
     "s4_proximidade": "### Estratégia de proximidade",
     "s4_curadas": "### Forma curada",
-    "s4_como": "### Como executar",
-    "s4_variantes": "### Variantes previstas",
-    "s5": "## 5. Conjunto-semente",
-    "s6": "## 6. Ressalvas",
+    "s5": "## 5. Conjunto-semente e procedimento de aderência",
+    "s6": "## 6. Instruções de execução, exportação, registro, variantes e ressalvas",
+    "s6_como": "### Como executar",
+    "s6_variantes": "### Variantes previstas",
+    "s6_ressalvas": "### Ressalvas",
+    "s7": "## 7. Sondagens pendentes e registradas",
+    "s7_sondagens": "### Sondagens a executar",
+    "s7_registradas": "### Sondagens registradas",
+    "s7_registradas_colunas": ("Sondagem", "Objetivo", "Leitura", "Conclusão", "Estado",
+                               "Citação"),
     "separador": "---",
 }
+# As sete seções de nível 2 do procedimento, na ordem.
+SECOES_DO_PROCEDIMENTO = tuple(ESQUELETO[f"s{n}"] for n in range(1, 8))
 TEXTO_FIXO = {
     "aviso": "<!-- Gerado por `python3 -m rsl procedimentos gerar {sigla} --gravar` a partir "
-             "de `{fonte}`, do protocolo e do arquivo de sementes. Não editar: a edição à mão "
-             "reprova em `documentos conferir`. -->",
+             "de `{fonte}` (adaptador.toml, sondagens.toml e estrategia.toml), do protocolo "
+             "e do arquivo de sementes. Não editar: a edição à mão reprova em `documentos "
+             "conferir`. -->",
     "s3_intro": "`STRn` é o identificador do protocolo e `#n` o número da string na "
                 "composição. Mapa das facetas: {mapa}.",
-    "s3_declaracao": "Declarada em `{fonte}`, `[cobertura]`; conferida por `python3 -m rsl "
-                     "documentos conferir`.",
+    "s3_declaracao": "Declarada em `{estrategia}`, `[cobertura]`; conferida por `python3 -m "
+                     "rsl documentos conferir`.",
     "s3_reducao": "**Redução desta base.**",
-    "s1_registradas": "Uma linha por sondagem com resultado registrado vigente. O roteiro "
-                      "completo de uma delas, para refazê-la, sai impresso, sem gravar, por "
-                      "`python3 -m rsl procedimentos gerar {sigla} --sondagem SDn`.",
-    "s1_seguranca": "Uma consulta por vez, sem nova tentativa automática; parar diante de "
-                    "captcha, aviso de atividade atípica ou bloqueio, e registrar.",
+    "s7_registradas": "Uma linha por sondagem com resultado registrado vigente, no bloco de "
+                      "resultados de `{sondagens}`. O roteiro completo de uma delas, para "
+                      "refazê-la, sai impresso, sem gravar, por `python3 -m rsl procedimentos "
+                      "gerar {sigla} --sondagem SDn`.",
+    "s7_seguranca": "Uma consulta por vez, sem nova tentativa automática; parar diante de "
+                    "captcha, aviso de atividade atípica ou bloqueio, e registrar com "
+                    "`python3 -m rsl sondagens registrar {sigla} SDn`.",
+    "s7_bloqueio": "**Sustentam capacidade usada pela estratégia, ainda sem lastro:** {lista}. "
+                   "Vêm primeiro no roteiro.",
+    "s7_nenhuma": "Nenhuma sondagem declarada em `{sondagens}`.",
     "fidelidade": "- **Fidelidade:** divergência acima de `divergencia_fidelidade` "
                   "(`python3 -m rsl configuracao mostrar`) entre {expressoes} executadas e "
                   "derivadas reprova a derivação.",
@@ -1120,15 +1252,27 @@ ESTATUTO_FRASE = {"executada": "Executada e exportada nesta base.",
                   "derivada": "Derivada localmente — não executar."}
 ESTATUTO_PAPEL = {"executada": "(executada)", "sonda": "(sonda de sensibilidade)"}
 
-# Modelo textual de `procedimentos iniciar`: a biblioteca padrão lê TOML e não o escreve.
-# `{...}` é preenchido com o derivável; o resto vem com a marca PENDENTE.
-MODELO_INICIO = '''# Fonte do procedimento de busca de {nome} ({bd}), criada por
+# Modelos textuais de `procedimentos iniciar`, um por arquivo editável da pasta: a biblioteca
+# padrão lê TOML e não o escreve. `{...}` é preenchido com o derivável; o resto vem com a marca
+# PENDENTE.
+_CABECALHO_INICIO = '''# {natureza} de {nome} ({bd}): `{arquivo}` da pasta da base, criado por
 # `python3 -m rsl procedimentos iniciar {sigla}`. Esquema: `python3 -m rsl documentos gramatica`.
 # Toda marca "{pendente}" é trabalho a fazer: a base fica reprovada até não restar nenhuma.
-
+'''
+MODELOS_INICIO = {
+    "adaptador": _CABECALHO_INICIO + '''
+{sintaxe}
+# Capacidades do adaptador: cada uma aponta o elemento de [[sintaxe]] que a sustenta; o estado
+# é calculado da situação dele, e o adaptador aplica só o medido ou o documentado.
+[adaptador]
+{capacidades}''',
+    "sondagens": _CABECALHO_INICIO + '''
+# Roteiro das sondagens: uma tabela [[sondagens]] por sondagem, com consultas e leituras. Os
+# resultados registrados vêm, no fim, no bloco gravado só por `sondagens registrar`.
+''',
+    "estrategia": _CABECALHO_INICIO + '''
 ressalvas = []
 
-{sintaxe}
 {criterios}
 [cobertura]
 plural = "explícito"
@@ -1137,10 +1281,6 @@ derivacoes = ["{pendente}"]
 
 [cobertura.idiomas]
 {idiomas}
-
-# Capacidades do adaptador: cada uma com `estado` e `elemento` ou `citacao`.
-# `medido` exige evidência; `nao_verificado` e `inexistente` não são aplicados.
-[adaptador]
 
 [composicao]
 aspas = "{pendente}"
@@ -1153,7 +1293,10 @@ forma = "{pendente}"
 {sementes}
 [prosa]
 como_executar = "{pendente}"
-'''
+''',
+}
+NATUREZA_INICIO = {"adaptador": "Sintaxe e capacidades", "sondagens": "Sondagens",
+                   "estrategia": "Estratégia"}
 
 
 # ============================================================ arquivo de exceções de flexão
@@ -1180,15 +1323,16 @@ CampoFonte(T_EXCECOES, "origem", "texto", descricao="fonte ou decisão que suste
 R = SONDAGEM
 # Forma do `id` de resultado de sondagem: `sd<n>-<data>`. O sufixo `-<k>` só existe nos
 # migrados do arquivo misto, enumerados e congelados: `sondagens registrar` não o gera, e
-# nenhum se acrescenta. Roteia a citação `BDn/<id>`: nessa forma, resolve só no arquivo de
-# sondagens; fora dela, só no registro das execuções, cujo `id` não pode tê-la.
+# nenhum se acrescenta. Roteia a citação `BDn/<id>`: nessa forma, resolve só no bloco de
+# resultados do `sondagens.toml` da base; fora dela, só no registro das execuções, cujo `id`
+# não pode tê-la.
 ID_RES_SONDAGEM = re.compile(r"sd\d+-\d{4}-\d{2}-\d{2}")
 IDS_MIGRADOS_COM_SUFIXO = frozenset({"sd1-2026-11-25-2", "sd8-2026-11-26-2"})
 
 
 def e_id_de_sondagem(ident):
-    """O `id` tem a forma de resultado de sondagem (citação que resolve no arquivo de
-    sondagens): `sd<n>-<data>`, ou um dos migrados com sufixo."""
+    """O `id` tem a forma de resultado de sondagem (citação que resolve no bloco de
+    resultados): `sd<n>-<data>`, ou um dos migrados com sufixo."""
     return isinstance(ident, str) and (ID_RES_SONDAGEM.fullmatch(ident) is not None
                                        or ident in IDS_MIGRADOS_COM_SUFIXO)
 
@@ -1196,22 +1340,31 @@ def e_id_de_sondagem(ident):
 FORMA_ID_RES_SONDAGEM = (f"`sd<n>-<data>` ({ID_RES_SONDAGEM.pattern}); com sufixo, só os "
                          f"migrados {sorted(IDS_MIGRADOS_COM_SUFIXO)}")
 
-
-T_RES_SONDAGEM = TabelaFonte("sondagens.bases.BDn.sondagens", R, "bases.BDn.sondagens",
+M_BLOCO_INICIO = Marcador("bloco_resultados_inicio", R, None, BLOCO_RESULTADOS_INICIO,
+                          rf"^{re.escape(BLOCO_RESULTADOS_INICIO)}$", exigencia=OPCIONAL,
+                          descricao="linha própria, uma vez; ausente com [[resultados]] "
+                                    "presente, repetido ou depois do fim reprova com DADOS")
+M_BLOCO_FIM = Marcador("bloco_resultados_fim", R, None, BLOCO_RESULTADOS_FIM,
+                       rf"^{re.escape(BLOCO_RESULTADOS_FIM)}$", exigencia=OPCIONAL,
+                       descricao="linha própria, uma vez, depois do início; depois dele, só "
+                                 "linhas vazias; fora disso reprova com DADOS")
+T_RES_SONDAGEM = TabelaFonte(f"{arquivo('sondagens')}.resultados", R, TABELA_RESULTADOS,
                              multipla=True, minimo=0,
-                             descricao="gravado por `sondagens registrar`; uma por base e "
-                                       "sondagem, e a repetida reprova")
+                             descricao="só entre os marcadores do bloco, gravado por "
+                                       "`sondagens registrar`; fora do bloco reprova com "
+                                       "DADOS; uma por sondagem, e a repetida reprova")
 CampoFonte(T_RES_SONDAGEM, "id", "texto",
            descricao=f"forma {FORMA_ID_RES_SONDAGEM}; fora dela reprova, e a citação nessa "
-                     f"forma resolve só no arquivo de sondagens")
-CampoFonte(T_RES_SONDAGEM, "sondagem", "texto", descricao="SDn existente na fonte da base")
+                     f"forma resolve só no bloco de resultados da base")
+CampoFonte(T_RES_SONDAGEM, "sondagem", "texto", descricao="SDn existente no roteiro da base")
 CampoFonte(T_RES_SONDAGEM, "data_hora", "texto", descricao="ISO 8601")
 CampoFonte(T_RES_SONDAGEM, "consultas", "lista de tabelas",
            descricao="lista de {texto, retorno, mensagem}, na ordem das consultas declaradas; "
                      "`mensagem` (opcional) é a mensagem exibida pela interface naquela "
                      "consulta, gravada por `--mensagem K TEXTO`")
 CampoFonte(T_RES_SONDAGEM, "leitura", "inteiro",
-           descricao="número de uma das leituras declaradas na sondagem da fonte")
+           descricao="número de uma das leituras declaradas na sondagem do roteiro; o "
+                     "resultado e o estado da leitura são lidos do roteiro, não copiados")
 CampoFonte(T_RES_SONDAGEM, "exportacao", "tabela", OPCIONAL,
            descricao="exportação usada na sondagem, em `[dados] temporarios`, fora do "
                      "controle de versão: {arquivo, sha256, registros, com_titulo, com_resumo, "
@@ -1222,6 +1375,10 @@ T_RES_SONDAGEM.retirados["evidencia"] = (
     "exportação, se houver, vai em `exportacao`")
 CampoFonte(T_RES_SONDAGEM, "observacao", "texto",
            descricao="gravada por `sondagens registrar`, vazia quando não há observação")
+CampoFonte(T_RES_SONDAGEM, "selo", "texto",
+           descricao="SHA-256 da serialização canônica (JSON com chaves ordenadas, sem "
+                     "espaços, UTF-8) dos demais campos, calculado por `sondagens "
+                     "registrar`; ausente ou divergente (resultado editado à mão) reprova")
 
 
 # ================================================================ arquivo de avaliação
@@ -1307,28 +1464,79 @@ def exigidos(documento=None):
                                                     e.documento == documento)]
 
 
+# Elementos da fonte que não são tabela nem campo, com o arquivo da pasta a que pertencem.
+_ARQUIVO_POR_NOME = {"sd": "sondagens", "fonte.marca_referencia": "sondagens"}
+
+
+def arquivo_do_elemento(e):
+    """Papel do arquivo da pasta da base a que pertence o elemento da fonte, ou None quando
+    vale para a pasta inteira (a raiz do esquema, `[prosa]` como tabela, a forma da prosa, a
+    pasta fechada, a citação)."""
+    if e.documento == SONDAGEM:
+        return "sondagens"
+    if e.documento != FONTE:
+        return None
+    if isinstance(e, TabelaFonte):
+        raiz = e.chave.split(".")[0]
+        return ARQUIVO_DA_TABELA.get(raiz)
+    if isinstance(e, (CampoFonte, CampoCalculado)):
+        t = e.tabela
+        if t is T_RAIZ:
+            return ARQUIVO_DA_TABELA.get(e.chave)
+        if t is T_PROSA:
+            return PROSA_DO_ARQUIVO.get(e.chave)
+        return ARQUIVO_DA_TABELA.get(t.chave.split(".")[0])
+    return _ARQUIVO_POR_NOME.get(e.nome)
+
+
+def _linhas_do_elemento(e):
+    linhas = [f"  [{e.exigencia:<9}] {e.rotulo}"]
+    if e.forma():
+        linhas.append(f"      forma: {e.forma()}")
+    if e.descricao:
+        rotulo = "cálculo" if e.exigencia == CALCULADO else "reprova"
+        linhas.append(f"      {rotulo}: {e.descricao}")
+    return linhas
+
+
 def contrato():
-    """O contrato legível, a partir das declarações, agrupado por documento."""
+    """O contrato legível, a partir das declarações, agrupado por documento; a fonte do
+    procedimento de busca, por arquivo da pasta da base."""
     linhas = []
     for doc in DOCUMENTOS:
-        linhas.append(f"{'=' * 8} {doc}")
-        for e in (x for x in ELEMENTOS if x.documento == doc):
-            linhas.append(f"  [{e.exigencia:<8}] {e.rotulo}")
-            if e.forma():
-                linhas.append(f"      forma: {e.forma()}")
-            if e.descricao:
-                linhas.append(f"      reprova: {e.descricao}")
+        if doc == SONDAGEM:
+            continue                  # vai no grupo do sondagens.toml
+        if doc != FONTE:
+            linhas.append(f"{'=' * 8} {doc}")
+            for e in (x for x in ELEMENTOS if x.documento == doc):
+                linhas += _linhas_do_elemento(e)
+            linhas.append("")
+            continue
+        linhas.append(f"{'=' * 8} pasta da base ({FONTE}): `[documentos] buscas`, com "
+                      f"`{{sigla}}`; quatro arquivos de nome fixo")
+        for papel, (nome, natureza) in ARQUIVOS_DA_PASTA.items():
+            tipo = "edita-se" if papel in ARQUIVOS_EDITAVEIS else "saída de geração"
+            linhas.append(f"  {nome} ({tipo}): {natureza}")
+        for e in (x for x in ELEMENTOS if x.documento == FONTE
+                  and arquivo_do_elemento(x) is None):
+            linhas += _linhas_do_elemento(e)
         linhas.append("")
+        for papel in ARQUIVOS_EDITAVEIS:
+            linhas.append(f"{'=' * 8} pasta da base › {arquivo(papel)}")
+            for e in (x for x in ELEMENTOS if arquivo_do_elemento(x) == papel):
+                linhas += _linhas_do_elemento(e)
+            linhas.append("")
     linhas.append(f"{'=' * 8} {GUIA}")
     for tipo, forma, descricao in forma_guia():
         linhas.append(f"  [{'exigido':<8}] {tipo}: {forma}")
         linhas.append(f"      reprova: {descricao}")
     linhas.append("")
-    linhas.append(f"O {PROCEDIMENTO} de cada base não tem grupo: é saída de `python3 -m rsl "
-                  f"procedimentos gerar`, gerado da fonte, do protocolo e do arquivo de "
-                  f"sementes; edita-se a fonte. Categorias mínimas de [[sintaxe]]: "
-                  f"{', '.join(CATEGORIAS)}.")
+    linhas.append(f"O {PROCEDIMENTO} de cada base ({arquivo('procedimento')}, na pasta da "
+                  f"base) não tem grupo: é saída de `python3 -m rsl procedimentos gerar`, "
+                  f"gerado da fonte, do protocolo e do arquivo de sementes; edita-se a fonte. "
+                  f"Categorias mínimas de [[sintaxe]]: {', '.join(CATEGORIAS)}.")
     linhas.append("Níveis: exigido — ausente ou fora da forma, PROTOCOLO_ILEGIVEL; opcional — "
                   "ausente, vale o padrão ou a conferência relata; presente e fora da forma, "
-                  "PROTOCOLO_ILEGIVEL.")
+                  "PROTOCOLO_ILEGIVEL; calculado — a leitura o calcula, e declará-lo "
+                  "reprova.")
     return "\n".join(linhas)

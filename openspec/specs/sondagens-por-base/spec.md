@@ -157,17 +157,18 @@ PROTOCOLO_ILEGIVEL.
 - **THEN** a leitura da ERIC reprova, nomeando SD3 e a leitura inconclusiva ausente
 
 ### Requirement: Elemento não verificado aponta sondagem
-Todo elemento de `[[sintaxe]]` e toda regra de `[[regras_de_montagem]]` com `situacao =
-"nao_verificado"` SHALL ter um destes campos:
-- `sondagem`, que aponta uma sondagem existente que o lista em `elementos`;
-- `sem_sondagem`, com o motivo, por exemplo "não se usa".
+Todo elemento de `[[sintaxe]]` e toda regra de `[[regras_de_montagem]]` SHALL ter um destes
+campos:
+- `sondagem`, que aponta uma sondagem existente que o lista em `elementos`, e então a
+  situação é calculada (`estado-calculado-da-sintaxe`);
+- `situacao` declarada; na situação `nao_verificado`, com `sem_sondagem`, que dá o motivo,
+  por exemplo "não se usa".
 
-A falta dos dois MUST reprovar a base com PROTOCOLO_ILEGIVEL. A sondagem que não lista
-nenhum elemento SHALL ser relatada, sem reprovar.
+A falta dos dois, ou `nao_verificado` declarado sem `sem_sondagem`, MUST reprovar a base com
+PROTOCOLO_ILEGIVEL. A sondagem que não lista nenhum elemento SHALL ser relatada, sem reprovar.
 
 #### Scenario: Elemento sem teste
-- **WHEN** o elemento "Tratamento de diacríticos" da WoS é `nao_verificado`, sem `sondagem`
-  nem `sem_sondagem`
+- **WHEN** o elemento "Tratamento de diacríticos" da WoS não tem `sondagem` nem `situacao`
 - **THEN** a leitura da WoS reprova, nomeando o elemento
 
 #### Scenario: Elemento dispensado com motivo
@@ -176,21 +177,21 @@ nenhum elemento SHALL ser relatada, sem reprovar.
 - **THEN** essa dimensão não reprova, e a §1 mostra o motivo
 
 ### Requirement: Roteiro escrito no procedimento
-O procedimento gerado SHALL trazer, na seção 1, a coluna "Sondagem" na tabela de sintaxe,
-com o `SDn` ou o motivo de `sem_sondagem`. Quando houver sondagem sem resultado registrado
-vigente, SHALL trazer também a subseção `### Sondagens a executar`, só com essas sondagens. A subseção SHALL abrir com a linha fixa de segurança:
-uma consulta por vez, sem nova tentativa automática, parada diante de captcha, aviso de
-atividade atípica ou bloqueio. As sondagens SHALL vir na ordem de `depende_de` e, dentro
-dela, na ordem do `id`. Dependência de sondagem registrada SHALL aparecer como
-"SDn (registrada)".
+O procedimento gerado SHALL trazer, na tabela de sintaxe da §1, a coluna "Sondagem", com o
+`SDn` ou o motivo de `sem_sondagem`. Quando houver sondagem sem resultado registrado, a §7
+SHALL trazer a subseção `### Sondagens a executar`, só com essas sondagens, aberta pela linha
+fixa de segurança: uma consulta por vez, sem nova tentativa automática, parada diante de
+captcha, aviso de atividade atípica ou bloqueio. As sondagens SHALL vir na ordem de
+`depende_de` e, dentro dela, na ordem do `id`. Dependência de sondagem registrada SHALL
+aparecer como "SDn (registrada)".
 
 #### Scenario: Ordem por dependência
 - **WHEN** a SD1 depende da SD4
 - **THEN** a SD4 aparece antes da SD1 no roteiro
 
 #### Scenario: Sondagem registrada fora do roteiro
-- **WHEN** a ERIC tem 21 sondagens e 20 delas têm resultado registrado vigente
-- **THEN** `### Sondagens a executar` traz só a sondagem sem resultado
+- **WHEN** a ERIC tem 21 sondagens e 20 delas têm resultado registrado
+- **THEN** `### Sondagens a executar`, na §7, traz só a sondagem sem resultado
 
 ### Requirement: Forma de cada sondagem no roteiro
 Cada sondagem SHALL vir em `#### SDn — <objetivo>`, nesta ordem:
@@ -236,17 +237,17 @@ O roteiro MUST NOT pedir evidência a guardar em arquivo: o que se registra é o
 
 ### Requirement: Registro do resultado por comando
 `python3 -m rsl sondagens registrar <sigla> <SDn>` SHALL gravar, de forma atômica, o
-resultado de uma sondagem em `bases.BDn.sondagens[]` do arquivo de sondagens, criando o
-arquivo, com a base registrada, quando não existe. O registro da mesma sondagem na mesma
-base SHALL substituir a entrada anterior. Recebe `--retorno` uma vez por consulta declarada,
-na ordem, `--leitura` (número da leitura observada), `--data-hora` ISO 8601 obrigatório e,
-opcionais, `--submetido <k> <texto>`, `--mensagem <k> <texto>` (mensagem exibida pela
-interface na consulta k), `--exportacao <arquivo>` e `--observacao`. O resultado registrado é
-a evidência da sondagem: nenhum arquivo de transcrição o acompanha.
+resultado de uma sondagem no bloco de resultados do `sondagens.toml` da base, criando o bloco
+quando não existe. O registro da mesma sondagem SHALL substituir o resultado anterior.
+Recebe `--retorno` uma vez por consulta declarada, na ordem, `--leitura` (número da leitura
+observada), `--data-hora` ISO 8601 obrigatório e, opcionais, `--submetido <k> <texto>`,
+`--mensagem <k> <texto>` (mensagem exibida pela interface na consulta k), `--exportacao
+<arquivo>` e `--observacao`. O resultado registrado é a evidência da sondagem: nenhum arquivo
+de transcrição o acompanha.
 
 #### Scenario: Registro criado pelo comando
-- **WHEN** `data/sondagens.json` não existe e se registra uma sondagem da ERIC
-- **THEN** o arquivo criado traz a entrada de BD3, e `dados conferir` não o reprova
+- **WHEN** o `sondagens.toml` da ERIC não tem bloco de resultados e se registra a SD1
+- **THEN** o arquivo ganha o bloco com o resultado, e `dados conferir` não o reprova
 
 #### Scenario: Ajuda do registro
 - **WHEN** se executa `sondagens registrar -h`
@@ -254,20 +255,20 @@ a evidência da sondagem: nenhum arquivo de transcrição o acompanha.
   registro costuma ser posterior à sondagem
 
 #### Scenario: Sondagem refeita substitui a anterior
-- **WHEN** BD2 já tem `sd1-2026-11-25` e se registra a SD1 de novo em 2026-11-27
-- **THEN** BD2 passa a ter uma única entrada de SD1, com o id `sd1-2026-11-27`, e a
-  anterior não é conservada
+- **WHEN** a Scopus já tem `sd1-2026-11-25` e se registra a SD1 de novo em 2026-11-27
+- **THEN** o bloco da Scopus passa a ter um único resultado de SD1, com o id
+  `sd1-2026-11-27`, e o anterior não é conservado
 
 #### Scenario: Refeita no mesmo dia
-- **WHEN** se registra a SD1 de novo na mesma data da entrada vigente
-- **THEN** a entrada é substituída e mantém o id da entrada vigente: `sd1-<data>`, ou o id
-  migrado com sufixo, quando é esse o vigente (`sd1-2026-11-25-2`), porque a fonte o cita
+- **WHEN** se registra a SD1 de novo na mesma data do resultado vigente
+- **THEN** o resultado é substituído e mantém o id do vigente: `sd1-<data>`, ou o id com
+  sufixo, quando é esse o vigente (`sd1-2026-11-25-2`), porque a prosa da fonte pode citá-lo
 
 #### Scenario: Registro sem arquivo de evidência
 - **WHEN** se executa `sondagens registrar eric SD3 --retorno 0 --retorno 214 --leitura 2
   --data-hora 2026-11-12T15:40`
-- **THEN** o resultado é gravado, e nenhum arquivo se cria sob `data/` além do arquivo de
-  sondagens
+- **THEN** o resultado é gravado no `sondagens.toml` da ERIC, e nenhum outro arquivo do
+  projeto é criado ou alterado
 
 #### Scenario: Mensagem da interface
 - **WHEN** se registra a SD8 da ERIC com `--mensagem 2 "No results matched your query."`
@@ -276,41 +277,44 @@ a evidência da sondagem: nenhum arquivo de transcrição o acompanha.
 ### Requirement: Forma do resultado registrado
 O resultado gravado SHALL ter `id` (`sd<n>-<data>`), `sondagem`, `data_hora`, `consultas`
 (texto submetido, retorno e, quando houver, mensagem da interface de cada uma), `leitura` (o
-número da leitura observada) e `observacao`, e, quando houver exportação, `exportacao`. O
-resultado e o estado da leitura SHALL ser lidos da fonte no momento da conferência, e não
-copiados para o arquivo. O texto submetido de uma consulta por referência SHALL ser o
-literal resolvido no momento do registro, salvo `--submetido`. Ao terminar, o comando SHALL
-exibir a citação `BDn/<id>` e, por elemento da sondagem, a `situacao` e a `citacao` a
-aplicar na fonte. O comando MUST NOT alterar a fonte.
+número da leitura observada), `observacao` e `selo`, e, quando houver exportação,
+`exportacao`. O resultado e o estado da leitura SHALL ser lidos do roteiro no momento do
+cálculo, e não copiados para o resultado. O texto submetido de uma consulta por referência
+SHALL ser o literal resolvido no momento do registro, salvo `--submetido`. Ao terminar, o
+comando SHALL exibir a citação `BDn/<id>` e, por elemento da sondagem e por capacidade que
+ele sustenta, a situação e o estado calculados. O comando MUST NOT alterar o roteiro, o
+`adaptador.toml` nem o `estrategia.toml`.
 
 #### Scenario: Sondagem já feita registrada depois
 - **WHEN** se executa `sondagens registrar eric SD3 --retorno 0 --retorno 214 --leitura 2
   --data-hora 2026-11-12T15:40`
-- **THEN** o arquivo ganha, em BD3, o resultado `sd3-2026-11-12`, com as duas consultas
-  declaradas, os seus retornos e a leitura `2`. A saída mostra `BD3/sd3-2026-11-12` e os
-  elementos de SD3 com a situação da leitura 2
+- **THEN** o bloco da ERIC ganha o resultado `sd3-2026-11-12`, com as duas consultas, os
+  retornos, a leitura `2` e o selo. A saída mostra `BD3/sd3-2026-11-12` e os elementos de SD3
+  com a situação da leitura 2
 
 #### Scenario: Registro de consulta por referência
 - **WHEN** se registra a SD5 da WoS, cuja consulta declara `expressao = "EB4"`
 - **THEN** o texto gravado da consulta é o literal de EB4 naquele momento, não a referência
 
 #### Scenario: Leitura lida da fonte
-- **WHEN** o resultado `sd3-2026-11-12` aponta a leitura 2 e a leitura 2 da fonte da ERIC
+- **WHEN** o resultado `sd3-2026-11-12` aponta a leitura 2 e a leitura 2 do roteiro da ERIC
   passa a ter outro `estado`
-- **THEN** a conferência e o roteiro usam o `estado` novo, sem alteração do arquivo de
-  sondagens
+- **THEN** a situação calculada dos elementos acompanha o `estado` novo, sem alteração do
+  resultado nem do selo
 
 ### Requirement: Registro recusado sem lastro
 `sondagens registrar` MUST recusar a gravação, sem gravar, quando:
 - a sigla não é base do protocolo, com o código USO;
-- a fonte não declara a sondagem, com PROTOCOLO_ILEGIVEL;
+- o roteiro não declara a sondagem, com PROTOCOLO_ILEGIVEL;
 - o número de `--retorno` difere do número de consultas declaradas, com USO;
 - a leitura não existe, com USO;
 - falta `--data-hora`, com USO;
 - `--mensagem` ou `--submetido` nomeia consulta que não existe, com USO;
 - o arquivo de `--exportacao` não existe, com DADOS;
 - o arquivo de `--exportacao` fica fora de `[dados] temporarios`, com USO;
-- se passa a opção retirada `--evidencia`, com USO.
+- se passa a opção retirada `--evidencia`, com USO;
+- o bloco de resultados está fora da forma, ou algum resultado tem selo divergente, com
+  DADOS.
 
 #### Scenario: Sem evidência
 - **WHEN** se executa `sondagens registrar eric SD3 --retorno 0 --retorno 214 --leitura 2
@@ -327,45 +331,45 @@ aplicar na fonte. O comando MUST NOT alterar a fonte.
 - **WHEN** a SD3 da ERIC declara duas consultas e se passa `--mensagem 3 "..."`
 - **THEN** nada é gravado, e a saída tem o código USO, nomeando a consulta 3
 
+#### Scenario: Bloco adulterado
+- **WHEN** um resultado da WoS foi editado à mão e se registra a SD9 da WoS
+- **THEN** nada é gravado, e a saída tem o código DADOS, nomeando o resultado de selo
+  divergente
+
 ### Requirement: Resultado registrado conferido
-`dados conferir` MUST reprovar só aquela base quando um resultado de
-`bases.BDn.sondagens` do arquivo de sondagens:
+`dados conferir` MUST reprovar só aquela base quando um resultado do bloco de resultados:
 - não tem um campo obrigatório;
 - traz o campo retirado `evidencia`;
 - repete o `id` na base;
 - repete a `sondagem` na base;
-- tem `sondagem` que não existe na fonte da base;
-- tem `leitura` que não é inteiro, ou fora das leituras declaradas.
-
-`dados conferir` MUST também reprovar só aquela base o resultado não incorporado: aquele
-cuja leitura leva a uma situação diferente da que o elemento tem na fonte, ou, na leitura de
-`medicao`, cuja `citacao` na fonte não é a do resultado. A reprovação SHALL nomear o
-elemento e a mudança a aplicar na fonte.
+- tem `sondagem` que não existe no roteiro da base;
+- tem `leitura` que não é inteiro, ou fora das leituras declaradas;
+- tem selo ausente ou divergente.
 
 #### Scenario: Resultado de sondagem inexistente
-- **WHEN** o arquivo de sondagens tem, em BD3, um resultado com `sondagem = "SD9"`, e a
-  fonte da ERIC não tem SD9
-- **THEN** `dados conferir` reprova a ERIC, nomeando o resultado e SD9
-
-#### Scenario: Resultado ainda não levado à fonte
-- **WHEN** `sd3-2026-11-12` registra a leitura de estado `medicao`, e o elemento de SD3
-  ainda é `nao_verificado` na fonte da ERIC
-- **THEN** `dados conferir` reprova a ERIC, nomeando o elemento e a citação
-  `BD3/sd3-2026-11-12` a aplicar
-
-#### Scenario: Citação de outro resultado
-- **WHEN** o elemento da WoS cita `BD1/sd1-2026-11-25`, e o resultado vigente de SD1 é
-  `sd1-2026-11-27`
-- **THEN** `dados conferir` reprova a WoS, nomeando o elemento e a citação vigente
-
-#### Scenario: Resultado admitido
-- **WHEN** o resultado registra a leitura que a fonte já aplica ao elemento, com a citação
-  dela
-- **THEN** essa dimensão não reprova
+- **WHEN** o bloco da ERIC tem um resultado com `sondagem = "SD99"`, e o roteiro da ERIC não
+  tem SD99
+- **THEN** `dados conferir` reprova a ERIC, nomeando o resultado e SD99
 
 #### Scenario: Campo de evidência retirado
-- **WHEN** um resultado de BD1 traz `evidencia`
+- **WHEN** um resultado da WoS traz `evidencia`
 - **THEN** `dados conferir` reprova a WoS, nomeando o resultado e o campo retirado
+
+#### Scenario: Resultado ainda não levado à fonte
+- **WHEN** `sd3-2026-11-12` registra a leitura de estado `medicao` e o `adaptador.toml` da
+  ERIC não foi editado
+- **THEN** os elementos de SD3 já têm a situação `medicao` calculada, e `dados conferir` não
+  reprova por isso: não há mudança a levar à fonte
+
+#### Scenario: Citação de outro resultado
+- **WHEN** a prosa da WoS cita `BD1/sd1-2026-11-25`, e o resultado vigente de SD1 é
+  `sd1-2026-11-27`
+- **THEN** `dados conferir` reprova a WoS, nomeando a citação que não resolve no bloco de
+  resultados e o resultado vigente
+
+#### Scenario: Resultado admitido
+- **WHEN** o resultado tem todos os campos, leitura declarada e selo que confere
+- **THEN** essa dimensão não reprova
 
 ### Requirement: Autoteste prova o roteiro e o registro
 O autoteste SHALL provar, numa cópia, cada validação, recusa e conferência desta
@@ -373,19 +377,20 @@ capacidade, e cada caso MUST falhar com a validação ou a recusa correspondente
 
 #### Scenario: Casos cobertos
 - **WHEN** se executa `projeto autoteste`
-- **THEN** há caso para elemento não verificado sem sondagem, leitura inconclusiva ausente,
-  ciclo em `depende_de`, ordem do roteiro, gravação de `sondagens registrar`, registro sem
-  arquivo de evidência, mensagem da interface, recusa com `--evidencia`, com número de retornos errado, com
-  mensagem de consulta inexistente e com exportação fora dos temporários, hash e contagens
-  calculados da exportação, arquivo criado com a base registrada, substituição da sondagem
-  refeita, e, em `dados conferir`, resultado com sondagem inexistente, com `id` repetido ou
-  fora da forma, com a mesma sondagem repetida, com leitura não inteira ou não declarada, com
-  o campo `evidencia`, com exportação de SHA-256 divergente, resultado ainda não levado à
-  fonte, e citação de sondagem válida, inexistente, de outra base e existente só no registro
-  das execuções. Os casos de sondagem rodam sem o registro das execuções. Há caso também para
-  consulta por referência igual ao bloco da seção 4, `mais_longa`, `sem_proximidade`,
-  `metade`, cada referência inválida, consulta em prosa, consulta por referência que
-  acompanha as strings alteradas, e texto resolvido no registro
+- **THEN** há caso para elemento sem sondagem nem situação, `nao_verificado` sem
+  `sem_sondagem`, leitura inconclusiva ausente, ciclo em `depende_de`, ordem do roteiro,
+  gravação de `sondagens registrar` com o roteiro preservado byte a byte, bloco criado,
+  registro sem arquivo de evidência, mensagem da interface, recusa com `--evidencia`, com
+  número de retornos errado, com mensagem de consulta inexistente, com exportação fora dos
+  temporários e com bloco adulterado, hash e contagens calculados da exportação, substituição
+  da sondagem refeita, e, em `dados conferir`, resultado com sondagem inexistente, com `id`
+  repetido ou fora da forma, com a mesma sondagem repetida, com leitura não inteira ou não
+  declarada, com o campo `evidencia`, com selo divergente, com resultado fora do bloco, com
+  exportação de SHA-256 divergente, e citação de sondagem válida, inexistente, de outra base
+  e existente só no registro das execuções. Os casos de sondagem rodam sem o registro das
+  execuções. Há caso também para consulta por referência igual ao bloco da seção 4,
+  `mais_longa`, `sem_proximidade`, `metade`, cada referência inválida, consulta em prosa,
+  consulta por referência que acompanha as strings alteradas, e texto resolvido no registro
 
 #### Scenario: Exigência de evidência desligada
 - **WHEN** a recusa da opção retirada `--evidencia` é desligada
@@ -404,38 +409,48 @@ capacidade, e cada caso MUST falhar com a validação ou a recusa correspondente
 - **THEN** o caso da consulta em prosa falha
 
 #### Scenario: Reprovação do resultado não incorporado desligada
-- **WHEN** a reprovação do resultado não levado à fonte é desligada
-- **THEN** o caso do resultado ainda não levado à fonte falha
+- **WHEN** o cálculo da situação a partir do resultado é desligado
+- **THEN** o caso do resultado ainda não levado à fonte falha, porque o elemento volta a
+  mostrar `nao_verificado`
+
+#### Scenario: Preservação do roteiro desligada
+- **WHEN** a gravação passa a reescrever o arquivo inteiro em vez de só o bloco
+- **THEN** o caso do roteiro preservado byte a byte falha
 
 ### Requirement: Resultado de sondagem em arquivo próprio
-O resultado registrado de sondagem SHALL ficar só em `[dados] sondagens`, por padrão
-`data/sondagens.json`, com no máximo uma entrada por base e sondagem.
+O resultado registrado de sondagem SHALL ficar só no bloco de resultados do `sondagens.toml`
+da base, com no máximo um resultado por sondagem. Nenhum outro arquivo do projeto SHALL
+guardar resultado de sondagem.
 
 #### Scenario: Arquivo de sondagens ausente
-- **WHEN** `data/sondagens.json` não existe e se executa `dados conferir` ou `procedimentos
-  gerar`
+- **WHEN** nenhum `sondagens.toml` tem bloco de resultados e se executa `dados conferir` ou
+  `procedimentos gerar`
 - **THEN** nenhuma base reprova por isso, e o roteiro sai sem resultado registrado
 
 #### Scenario: Resultado repetido da mesma sondagem
-- **WHEN** `data/sondagens.json` tem, em BD2, duas entradas de SD1
+- **WHEN** o bloco da Scopus tem dois resultados de SD1
 - **THEN** `dados conferir` reprova a Scopus, nomeando a sondagem repetida
 
+#### Scenario: Arquivo antigo de sondagens
+- **WHEN** existe `data/sondagens.json`
+- **THEN** `dados conferir` reprova, nomeando o arquivo, porque a pasta dos registros não
+  tem mais chave de sondagens
+
 ### Requirement: Conferência das sondagens isolada do registro das execuções
-A conferência do arquivo de sondagens, das citações de sondagem e da exportação das
-sondagens SHALL ler só o arquivo de sondagens, a fonte e a exportação em
+A conferência dos resultados de sondagem, das citações de sondagem e da exportação das
+sondagens SHALL ler só o `sondagens.toml` e o `adaptador.toml` da base e a exportação em
 `[dados] temporarios`. O resultado dela MUST NOT mudar com a presença, a ausência ou a
 validade do registro das execuções (`[dados] registro`), e o problema desse registro MUST NOT
 ser atribuído às sondagens. O `id` de cada resultado SHALL ter a forma de resultado de
 sondagem que a gramática declara; fora dela, reprova só aquela base.
 
 #### Scenario: Registro das execuções ausente
-- **WHEN** `data/consulta_bases.json` não existe e o arquivo de sondagens está em dia com as
-  fontes
+- **WHEN** `data/consulta_bases.json` não existe e os resultados de sondagem estão em forma
 - **THEN** `dados conferir` não relata problema de sondagem; o único problema é a falta do
   registro das execuções
 
 #### Scenario: Id fora da forma
-- **WHEN** um resultado de BD1 no arquivo de sondagens tem `id = "EX9"`
+- **WHEN** um resultado da WoS tem `id = "EX9"`
 - **THEN** `dados conferir` reprova a WoS, nomeando o resultado e a forma exigida
 
 ### Requirement: Exportação de sondagem identificada por hash
@@ -459,15 +474,15 @@ ausência do arquivo não reprova.
 - **THEN** `dados conferir` reprova a WoS, nomeando o resultado e o arquivo
 
 ### Requirement: Sondagens registradas em tabela
-O procedimento gerado SHALL trazer, na seção 1, a subseção `### Sondagens registradas`,
-quando houver sondagem com resultado registrado vigente, com uma linha por sondagem:
-sondagem, objetivo, leitura, conclusão e estado da leitura e a citação `(BDn/<id>)`. A
-subseção SHALL remeter a `procedimentos gerar <sigla> --sondagem SDn` para o roteiro completo.
+A §7 do procedimento gerado SHALL trazer a subseção `### Sondagens registradas`, quando
+houver sondagem com resultado registrado, com uma linha por sondagem: sondagem, objetivo,
+leitura, conclusão e estado da leitura e a citação `(BDn/<id>)`. A subseção SHALL remeter a
+`procedimentos gerar <sigla> --sondagem SDn` para o roteiro completo.
 
 #### Scenario: Linha da sondagem registrada
 - **WHEN** a SD1 da ERIC tem `sd1-2026-11-26` com a leitura 1
-- **THEN** a tabela traz SD1, o objetivo, a leitura 1, a conclusão e o estado dessa leitura e
-  `(BD3/sd1-2026-11-26)`
+- **THEN** a tabela da §7 traz SD1, o objetivo, a leitura 1, a conclusão e o estado dessa
+  leitura e `(BD3/sd1-2026-11-26)`
 
 #### Scenario: Nenhuma registrada
 - **WHEN** nenhuma sondagem da base tem resultado registrado
@@ -486,3 +501,37 @@ inexistente na fonte da base MUST sair com USO, nomeando a sondagem e a base.
 #### Scenario: Sondagem inexistente
 - **WHEN** se executa `procedimentos gerar eric --sondagem SD99`
 - **THEN** o comando sai com USO, nomeando SD99 e a ERIC
+
+### Requirement: Bloco de resultados delimitado no arquivo de sondagens
+Os resultados registrados SHALL ficar, no `sondagens.toml` da base, num único bloco no fim
+do arquivo, entre o marcador de início e o de fim que a gramática declara, como tabelas
+`[[resultados]]`. Só `sondagens registrar` grava o bloco; o restante do arquivo é o roteiro,
+que o comando MUST preservar byte a byte. Marcador ausente com resultado presente, marcador
+repetido ou fora de ordem, ou `[[resultados]]` fora do bloco, MUST reprovar a base com DADOS.
+
+#### Scenario: Roteiro preservado
+- **WHEN** se registra a SD9 da WoS e o roteiro do `sondagens.toml` tem comentários e
+  alinhamento próprios
+- **THEN** o arquivo muda só dentro do bloco de resultados
+
+#### Scenario: Resultado fora do bloco
+- **WHEN** o `sondagens.toml` da Scopus traz `[[resultados]]` antes do marcador de início
+- **THEN** `dados conferir` reprova a Scopus com DADOS, nomeando a linha
+
+#### Scenario: Base sem resultado
+- **WHEN** o `sondagens.toml` da BRAPCI não tem bloco de resultados
+- **THEN** nenhuma sondagem da BRAPCI tem resultado, e a leitura não reprova por isso
+
+### Requirement: Resultado selado pelo comando
+Cada resultado SHALL trazer `selo`, o SHA-256 da forma canônica dos seus demais campos,
+calculado por `sondagens registrar`. `dados conferir` MUST reprovar a base cujo resultado
+tem selo ausente ou divergente, nomeando o resultado e dizendo que o resultado se refaz por
+`sondagens registrar`, e não à mão.
+
+#### Scenario: Retorno editado à mão
+- **WHEN** o retorno da consulta 2 de `sd1-2026-11-25` da WoS é alterado à mão
+- **THEN** `dados conferir` reprova a WoS, nomeando `sd1-2026-11-25`
+
+#### Scenario: Selo desligado
+- **WHEN** a reprovação do selo divergente é desligada no autoteste
+- **THEN** o caso do retorno editado à mão falha

@@ -185,8 +185,9 @@ def _parser():
     p = novo("procedimentos", "gerar", "gera o procedimento de busca da base SIGLA (sem "
              "sigla, de todas as bases da tabela do protocolo) e exibe a diferença para o "
              "gravado, por seção, com as formas de número e a sua origem; sem --gravar, nada "
-             "é gravado. O procedimento é saída: edita-se a fonte "
-             "(`[documentos] procedimento_fonte`), nunca o procedimento",
+             "é gravado. O procedimento (`procedimento.md` da pasta da base, "
+             "`[documentos] buscas`) é saída: editam-se adaptador.toml, sondagens.toml e "
+             "estrategia.toml, nunca o procedimento",
              "procedimentos", "cmd_gerar")
     p.add_argument("sigla", metavar="SIGLA", nargs="?", default=None,
                    help="sigla da base; sem ela, todas as bases")
@@ -198,16 +199,19 @@ def _parser():
                    help="imprime o roteiro completo da sondagem SDn da base SIGLA, com o "
                         "resultado registrado vigente, para refazê-la; nada é gravado. Exige "
                         "SIGLA e não se combina com --gravar")
-    p = novo("procedimentos", "iniciar", "cria a fonte do procedimento de busca de uma base "
-             "já registrada no protocolo, com o derivável preenchido e os campos não "
-             "deriváveis marcados PENDENTE; não sobrescreve fonte existente",
+    p = novo("procedimentos", "iniciar", "cria a pasta de uma base já registrada no "
+             "protocolo, com adaptador.toml, sondagens.toml e estrategia.toml, o derivável "
+             "preenchido e os campos não deriváveis marcados PENDENTE; não cria o "
+             "procedimento.md e não sobrescreve pasta existente",
              "procedimentos", "cmd_iniciar")
     p.add_argument("sigla", metavar="SIGLA")
 
     grupo("sondagens", "resultado das sondagens de sintaxe do roteiro de cada base")
-    p = novo("sondagens", "registrar", "grava no registro de execução o resultado da "
-             "sondagem SDn da base SIGLA e exibe a citação e a mudança a aplicar na fonte; "
-             "não altera a fonte", "sondagens", "cmd_registrar")
+    p = novo("sondagens", "registrar", "grava o resultado da sondagem SDn da base SIGLA, "
+             "com selo, no bloco de resultados do sondagens.toml da pasta da base (só o "
+             "bloco; o roteiro fica intacto) e exibe a citação e a situação e o estado "
+             "calculados dos elementos e capacidades da sondagem",
+             "sondagens", "cmd_registrar")
     p.add_argument("sigla", metavar="SIGLA")
     p.add_argument("sondagem", metavar="SDn")
     p.add_argument("--retorno", action="append", type=int, default=[],

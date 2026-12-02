@@ -23,7 +23,7 @@ projeto. Os subcomandos canônicos SHALL ser estes:
 - `sondagens registrar <sigla> <SDn>`;
 - `catalogo gerar`;
 - `aderencia ensaiar` e `aderencia medir`;
-- `sementes copiar`, `sementes metadados` e `sementes completar`;
+- `sementes sincronizar`;
 - `busca registrar`, `busca obter`, `busca deduplicar` e `busca derivar`;
 - `conferencia fidelidade` e `conferencia sensibilidade`.
 
@@ -32,10 +32,11 @@ conforme o requisito “Nomes antigos recusados”. Os scripts
 `src/protocolo.py`, `src/derivar_expressoes.py`, `src/validar_termos.py` e
 `src/gen_semente.py` MUST NOT continuar existindo como ponto de entrada. Os subcomandos
 `termos sondar`, `termos exportar`, `termos importar` e `termos recomendar` MUST NOT
-existir, porque `termos validar` e `termos buscar` os absorveram. O subcomando
-`sementes sincronizar` MUST NOT existir, porque o conjunto-semente não tem mais arquivo
-separado a reconciliar. O subcomando `aderencia planilhar` MUST NOT existir, porque a
-planilha de aderência foi retirada.
+existir, porque `termos validar` e `termos buscar` os absorveram. Os subcomandos
+`sementes copiar`, `sementes metadados` e `sementes completar` MUST NOT existir, porque
+`sementes sincronizar` os absorveu: a cópia, os metadados e o complemento são etapas dele. O
+subcomando `aderencia planilhar` MUST NOT existir, porque a planilha de aderência foi
+retirada.
 
 #### Scenario: Ajuda
 - **WHEN** se executa `python3 -m rsl` sem subcomando
@@ -77,8 +78,14 @@ planilha de aderência foi retirada.
 
 #### Scenario: Sincronização retirada
 - **WHEN** se executa `python3 -m rsl sementes sincronizar`
-- **THEN** a saída tem o código USO, e nenhum documento do projeto cita o subcomando como
-  comando
+- **THEN** o comando não lê nem grava `data/sementes.json`, e nenhum documento do projeto cita
+  a reconciliação desse arquivo como comando
+
+#### Scenario: Ajuda da sincronização das sementes
+- **WHEN** se executa `python3 -m rsl sementes sincronizar -h`
+- **THEN** a ajuda mostra as opções `--gravar` e `--sementes`, diz que o arquivo de sementes
+  comanda a coleção e que, sem `--gravar`, nada é gravado no Zotero nem na cópia, e nomeia as
+  etapas encadeadas
 
 #### Scenario: Catálogo no ponto de entrada
 - **WHEN** se executa `python3 -m rsl catalogo gerar -h`
@@ -93,9 +100,10 @@ planilha de aderência foi retirada.
 - **THEN** o ensaio seco é impresso e nenhum arquivo é gravado
 
 #### Scenario: Ajuda do complemento do Zotero
-- **WHEN** se executa `python3 -m rsl sementes completar -h`
-- **THEN** a ajuda mostra as opções `--gravar` e `--retirar`, e diz que, sem `--gravar`,
-  nada é gravado no Zotero
+- **WHEN** se executa `python3 -m rsl sementes completar`, `sementes copiar` ou
+  `sementes metadados`
+- **THEN** a saída tem o código USO, nada é consultado nem gravado, e nenhum documento do
+  projeto cita o subcomando como comando
 
 #### Scenario: Ajuda da avaliação
 - **WHEN** se executa `python3 -m rsl projeto avaliar -h`
@@ -434,3 +442,23 @@ SHALL dizer que o arquivo de exceções é localizado por `[dados] flexoes`.
 - **WHEN** o `config.toml` traz `[documentos] flexoes`
 - **THEN** qualquer subcomando que lê a configuração sai com CONFIGURACAO, nomeando
   `[dados] flexoes`
+
+### Requirement: Chaves retiradas pela pasta por base
+As chaves `[documentos] procedimento`, `[documentos] procedimento_fonte` e
+`[dados] sondagens` MUST reprovar a configuração com CONFIGURACAO. A mensagem das duas
+primeiras MUST nomear `[documentos] buscas`; a da terceira MUST dizer que o resultado de
+sondagem fica no `sondagens.toml` da pasta da base.
+
+#### Scenario: Fonte na chave antiga
+- **WHEN** o `config.toml` traz `[documentos] procedimento_fonte`
+- **THEN** qualquer subcomando que lê a configuração sai com CONFIGURACAO, e a mensagem
+  nomeia a chave antiga e `[documentos] buscas`
+
+#### Scenario: Arquivo de sondagens na configuração
+- **WHEN** o `config.toml` traz `[dados] sondagens`
+- **THEN** qualquer subcomando que lê a configuração sai com CONFIGURACAO, e a mensagem diz
+  onde fica o resultado de sondagem
+
+#### Scenario: Recusa desligada
+- **WHEN** a recusa de `[dados] sondagens` é desligada no autoteste
+- **THEN** o caso do arquivo de sondagens na configuração falha

@@ -1,0 +1,229 @@
+# estrategia.toml de ERIC (BD3) — o que se decide fazer na base: critérios, cobertura, composição, execução, sementes, ressalvas e prosa de execução.
+# Um dos três arquivos editáveis da pasta da base; `procedimento.md` é gerado deles por
+# `python3 -m rsl procedimentos gerar eric --gravar`. Esquema: `python3 -m rsl documentos gramatica`.
+
+ressalvas = [
+  "Todos os termos são **termos livres**; não apresentar as expressões como compostas de descritores ERIC.",
+  "Alterar as expressões exige repetir as sondagens pertinentes da seção 1.",
+  "No relato, declarar a assimetria de campo em relação à Scopus: aqui a faceta 🟦 vai ao título, e as palavras-chave correspondem ao campo controlado `descriptor`.",
+]
+
+# ------------------------------------------------------------------ §2 critérios
+[[criterios]]
+ids = ["CE1", "CE2"]
+rotulo = "Intervalo temporal — 2017 até a data de execução"
+destino = "interface"
+como = "filtro de data da página de resultados, 2017 a 2026; registrar o rótulo do filtro e o retorno antes e depois"
+
+[[criterios]]
+ids = ["CE3"]
+rotulo = "Idiomas — português, inglês e espanhol"
+destino = "nao"
+como = "termos só em inglês; campo `language` não usado"
+
+[[criterios]]
+ids = ["CE4", "CE5"]
+rotulo = "Tipo documental e revisão por pares"
+destino = "nao"
+como = "`Peer reviewed only` desmarcada; campo `publicationtype` não usado"
+
+[[criterios]]
+ids = ["CE6"]
+rotulo = "Adequação temática — regra de inclusão"
+destino = "aproximado"
+como = "EB4 exige termo de prática (STR3) ou de fator situacional (STR4); a formalização se decide na triagem"
+
+[[criterios]]
+ids = ["CE6"]
+rotulo = "Adequação temática — não pertinência e contra-escopo"
+destino = "nao"
+como = "exclusões temáticas manifestas na 2ª filtragem; aplicação integral na 3ª, com justificativa por ID"
+
+[[criterios]]
+ids = ["CE7", "CE8"]
+rotulo = "Domínio de aplicação educacional"
+destino = "ancora"
+como = "faceta 🟨 (FCT2) como grupo de quatro palavras-raiz, em forma radical"
+
+[[criterios]]
+ids = ["CE9"]
+rotulo = "Outros tipos documentais"
+destino = "nao"
+como = "2ª filtragem"
+
+# ------------------------------------------------------------------ §3 cobertura
+[cobertura]
+plural = "explícito"
+teto = 1400
+derivacoes = ["morfologia", "radical"]
+
+[cobertura.idiomas]
+FCT1 = ["en"]
+FCT2 = ["en"]
+FCT3 = ["en"]
+FCT4 = ["en"]
+
+[[reducao]]
+faceta = "FCT1"
+termo = "educational ontological model"
+motivo = "redução desta base"
+
+[[reducao]]
+faceta = "FCT2"
+termo = "massive open online course"
+motivo = "redução desta base"
+
+[composicao]
+aspas = "locucao"
+proximidade = "nenhum"
+disjuncao = "consultas_separadas"
+
+[[composicao.facetas]]
+faceta = "FCT1"
+campo = "title:"
+forma = "prefixa"
+cor = "🟦"
+
+[[composicao.facetas]]
+faceta = "FCT2"
+campo = "abstract:"
+forma = "prefixa"
+cor = "🟨"
+
+[[composicao.facetas]]
+faceta = "FCT3"
+campo = "abstract:"
+forma = "prefixa"
+cor = "🟥"
+rotulo = "prática"
+
+[[composicao.facetas]]
+faceta = "FCT4"
+campo = "abstract:"
+forma = "prefixa"
+cor = "🟧"
+rotulo = "fator situacional"
+
+[[consultas_de_campo]]
+letra = "a"
+faceta = "FCT1"
+string = "STR1"
+campo = "title:"
+rotulo = "artefato no título"
+
+[[consultas_de_campo]]
+letra = "b"
+faceta = "FCT1"
+string = "STR1b"
+campo = "abstract:"
+rotulo = "termo específico no resumo"
+
+[[subconjuntos]]
+id = "STR1b"
+faceta = "FCT1"
+campo = "abstract:"
+termos = ["controlled vocabulary", "metadata schema", "thesauri", "ontology engineering", "ontology design pattern"]
+rotulo = "Artefatos, subconjunto específico, no resumo"
+
+[[radical]]
+id = "STR2"
+faceta = "FCT2"
+campo = "abstract:"
+termos = ["education", "educational", "learning", "teaching", "learner", "learners"]
+rotulo = "palavras-raiz no resumo; `learner` e `learners` são forma desta base, fora do quadro da FCT2"
+
+# ------------------------------------------------------------------ §4 execução
+[execucao]
+forma = "particionada"
+
+[[execucao.expressoes]]
+id = "EB1"
+titulo = "geral — as quatro facetas"
+
+[[execucao.expressoes]]
+id = "EB2"
+titulo = "específica — modelos e ontologias que representam práticas do processo de ensino-aprendizagem"
+
+[[execucao.expressoes]]
+id = "EB3"
+titulo = "específica — artefatos que formalizam os fatores situacionais do domínio educacional"
+
+[[execucao.expressoes]]
+id = "EB4"
+titulo = "de cobertura restrita — artefatos de representação no domínio educacional que mencionam prática ou fator situacional"
+
+[[execucao.expressoes]]
+id = "EB5"
+titulo = "sonda de sensibilidade — as duas âncoras, sem exigir prática nem fator situacional"
+
+# ------------------------------------------------------------------ §5 sementes
+[[sementes]]
+id = "SE8"
+observacao = "alcance depende do hífen (`ontology-driven`)"
+
+# ------------------------------------------------------------------ roteiro de sondagens
+# Comum a todas: na busca de `eric.ed.gov`, no navegador do pesquisador; uma consulta por
+# vez; sem filtro de data e sem `Peer reviewed only`, salvo quando a sondagem pedir.
+
+[prosa]
+como_executar = '''
+1. Executar as consultas de EB4, na ordem em que aparecem acima, e exportar cada uma em arquivo próprio, `eric_<consulta>.ris` (`eric_4a1.ris`, …), em `tmp/`, fora do controle de versão: o registro importa o arquivo para a coleção da execução no Zotero. A exportação aceita até 200 registros por lote (BD3/sd15-2026-11-26): consulta com retorno acima disso exige mais de uma exportação.
+2. Aplicar o filtro de data da página e anotar o retorno antes e depois, com o rótulo exato do filtro.
+3. Registrar as execuções, uma por arquivo: `python3 -m rsl busca registrar eric EB4 <arquivo> --retorno <n> --filtro <CHAVE>=<VALOR>`, com um `--filtro` por filtro aplicado; rodar `busca derivar`. O retorno da base é a união deduplicada, nunca a soma: o número que vai às contagens da busca é o dos únicos, com o bruto ao lado.
+4. Executar EB5 (5a e 5b) uma única vez e registrar com `EB5`.
+5. Medir a aderência (seção 5). Abaixo do limiar de aderência (`limiar_aderencia`, `python3 -m rsl configuracao mostrar`), passar à contingência das variantes.
+'''
+variantes = '''
+#### Refinamento por cruzamento título × resumo
+
+Disparo: retorno da 4a acima do limite de triagem fixado pelo ReT e registrado nas contagens da busca. Forma: substituir a 4a pelas consultas abaixo, aplicando o filtro de data da página de 2017 a 2026 em cada uma; registrar o retorno antes e depois. O recorte de ano não vai na consulta: os campos `pubyearmin`/`pubyearmax` não recortam como o filtro da página.
+
+| # | Consulta |
+| :---: | :--- |
+| X2 | `title:ontology AND abstract:"learning object"` |
+| X3 | `title:ontology AND abstract:"instructional design"` |
+| X4 | `title:ontology AND abstract:"learning design"` |
+| X6 | `title:ontologies AND abstract:"learning object"` |
+| X7 | `title:ontologies AND abstract:"instructional design"` |
+| X8 | `title:ontologies AND abstract:"learning design"` |
+| X14 | `title:"domain model" AND abstract:"learning object"` |
+| X15 | `title:"domain model" AND abstract:"instructional design"` |
+| X16 | `title:"domain model" AND abstract:"learning design"` |
+
+#### Camada 3 — descritores de artefato
+
+Disparo: estudo que trata do artefato sem o nomear no título nem no resumo. Forma: a consulta abaixo. Antes do uso, sondar cada descritor nas formas `descriptor:` e `descriptorx:` e registrar os retornos. Adoção exige emenda.
+
+```
+(descriptor:Thesauri OR descriptor:Indexing OR descriptor:Metadata OR descriptor:"Knowledge Representation") AND (abstract:education OR abstract:educational OR abstract:learning OR abstract:teaching OR abstract:learner OR abstract:learners)
+```
+
+#### Contingência — consultas curtas, sem agrupamento
+
+Disparo: aderência reprovada na busca por campo. Forma: executar todas as consultas abaixo, aplicar o filtro de data da página de 2017 a 2026 em cada uma, exportar e deduplicar em conjunto. O recorte de ano não vai na consulta: os campos `pubyearmin`/`pubyearmax` não recortam como o filtro da página. Não reproduzem EB4; a adoção exige emenda e a recomposição de FCT1 AND FCT2 AND (FCT3 OR FCT4) com `AND` entre um termo de cada faceta.
+
+| # | Consulta | # | Consulta |
+| :---: | :--- | :---: | :--- |
+| 1 | `"knowledge representation"` | 2 | `"knowledge organization"` |
+| 3 | `"knowledge organization system"` | 4 | `"knowledge organization systems"` |
+| 5 | `"controlled vocabulary"` | 6 | `"controlled vocabularies"` |
+| 7 | `thesaurus` | 8 | `thesauri` |
+| 9 | `"classification scheme"` | 10 | `"classification schemes"` |
+| 11 | `"metadata schema"` | 12 | `"metadata schemas"` |
+| 13 | `"ontology engineering"` | 14 | `"ontology development"` |
+| 15 | `"ontology design pattern"` | 16 | `"ontology-based knowledge representation"` |
+| 18 | `ontology AND "learning object"` | 20 | `ontology AND "learning analytics"` |
+| 21 | `ontology AND "learning design"` | 22 | `ontology AND "instructional design"` |
+| 23 | `ontology AND "teaching methods"` | 24 | `ontology AND "situational factors"` |
+| 25 | `ontology AND "educational context"` | 26 | `ontologies AND "learning object"` |
+| 28 | `ontologies AND "learning analytics"` | 29 | `ontologies AND "learning design"` |
+| 30 | `ontologies AND "instructional design"` | 35 | `"domain model" AND education` |
+| 39 | `"ontological engineering"` | | |
+
+#### Negação do ruído por descritor
+
+Disparo: necessidade de levar ao resumo termos de `STR1` hoje restritos ao título. Forma: `-descriptor:"…"`, testando um a um, antes do uso: `Educational Research`, `Research Methodology`, `Epistemology`, `Qualitative Research`.
+'''
+notas_execucao = '''
+Toda expressão é executada como duas consultas de campo único — `STR1` no título e `STR1b` no resumo —, ambas com a faceta 🟨 como grupo externo, unidas por deduplicação. Cada consulta fica dentro do teto de caracteres da declaração de cobertura; acima dele, a expressão se parte mantendo o grupo 🟦 íntegro, sem retirar termo, e as partes se unem por deduplicação.
+'''

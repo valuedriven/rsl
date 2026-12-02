@@ -77,12 +77,9 @@ reservados = ["historico.md", "pendencias.json"]
 # `busca registrar`): uma entrada por base e
 # execução, com o identificador, a expressão, o texto completo da consulta, os filtros, a
 # data e hora, o retorno, os registros lidos e a coleção do Zotero. O resultado das sondagens
-# fica no arquivo de `sondagens`, abaixo.
+# fica no bloco de resultados do `sondagens.toml` da pasta de cada base
+# (`[documentos] buscas`), e não aqui.
 registro = "data/consulta_bases.json"
-# Resultado das sondagens de sintaxe (JSON, escrito só por `sondagens registrar`): uma
-# entrada por base e sondagem, com data e hora, retornos e o número da leitura observada.
-# Sondagem refeita substitui a anterior. Base ausente é base sem resultado.
-sondagens = "data/sondagens.json"
 # Registro da validação terminológica (TOML): uma tabela [[termos]] por termo do quadro,
 # identificada por faceta, idioma e termo, sincronizada com o quadro por
 # `termos validar --gravar`. O pesquisador edita só `parecer_ReT` e `termo_adotado`; os
@@ -164,14 +161,14 @@ protocolo_analise = "docs/protocolo_analise.md"
 # Guia de procedimentos: a fonte do catálogo de apoio, cujo bloco gerado fica no fim do
 # próprio guia; lido por `catalogo gerar`.
 guia = "docs/procedimentos.md"
-# Procedimento de busca de cada base, localizado pela sigla da tabela "Bases de dados" do
-# protocolo; tem de conter {sigla}. Caminho relativo à raiz do projeto. É SAÍDA de
-# `python3 -m rsl procedimentos gerar <sigla> --gravar`: não se edita.
-procedimento = "docs/procedimentos_busca_{sigla}.md"
-# Fonte do procedimento de busca de cada base: um arquivo TOML, com a prosa na tabela
-# `[prosa]`; tem de conter {sigla}. É o que se edita. Esquema em
+# Pasta de cada base, localizada pela sigla da tabela "Bases de dados" do protocolo; tem de
+# conter {sigla}. Caminho relativo à raiz do projeto. A pasta é fechada, com quatro arquivos
+# de nome fixo: `adaptador.toml` (o que a base faz), `sondagens.toml` (roteiros e, no bloco do
+# fim, os resultados registrados por `sondagens registrar`) e `estrategia.toml` (o que se
+# decide fazer na base), que se editam, e `procedimento.md`, SAÍDA de
+# `python3 -m rsl procedimentos gerar <sigla> --gravar`, que não se edita. Esquema em
 # `python3 -m rsl documentos gramatica`.
-procedimento_fonte = "docs/procedimentos/{sigla}.toml"
+buscas = "buscas/{sigla}"
 # Arquivo do conjunto-semente (TOML, uma tabela [[sementes]] por estudo, com o controle e o
 # juízo do pesquisador: DOI, referência curta, bases, alinhamento das facetas, verificação e
 # nota), editado pelo pesquisador. Os dados bibliográficos, o resumo e as palavras-chave

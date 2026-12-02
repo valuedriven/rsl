@@ -1,8 +1,13 @@
 """Leitura da fonte do procedimento de busca de cada base.
 
-A fonte (`[documentos] procedimento_fonte`) é o que se edita: um arquivo TOML por base, de
-esquema fechado declarado na gramática, com a prosa na tabela `[prosa]`. O procedimento de
-busca é saída de `procedimentos gerar` e não se lê.
+A fonte é a pasta da base (`[documentos] buscas`): três arquivos TOML de esquema fechado que
+se editam — `adaptador.toml` (o que a base faz), `sondagens.toml` (os roteiros e, no bloco
+do fim, os resultados registrados) e `estrategia.toml` (o que se decide fazer na base) —,
+cada tabela no arquivo que a gramática declara, com a prosa na tabela `[prosa]` de cada um.
+A leitura une os três num só dicionário (`fonte["dado"]`), com os campos calculados: a
+situação e a citação de todo elemento e regra que aponta sondagem, calculadas do resultado
+registrado, e o estado de cada capacidade, calculado do elemento que a sustenta. Nada disso
+se transcreve. O procedimento de busca é saída de `procedimentos gerar` e não se lê.
 
 A validação reprova a base com PROTOCOLO_ILEGIVEL, nomeando a base, a tabela e o campo, ou o
 campo de `[prosa]` e a linha dentro dele; as demais bases não são afetadas. A marca PENDENTE reprova antes de
@@ -10,17 +15,122 @@ tudo, com a lista completa das marcas numa só mensagem. Nenhum valor de base es
 que difere de base para base vem da fonte.
 """
 
+import collections
+import hashlib
+import json
 import re
 import tomllib
 
 from . import gramatica as G
-from .erros import ProtocoloInvalido
+from .erros import BlocoInvalido, ProtocoloInvalido
 
 _PENDENTE = re.compile(rf"\b{G.PENDENTE}\b")
 
 
-def documento(sigla, arquivo):
-    return f"{G.FONTE} de {sigla} ({arquivo})"
+def documento(sigla, caminho):
+    return f"{G.FONTE} de {sigla} ({caminho})"
+
+
+# ------------------------------------------------------- bloco de resultados das sondagens
+_CABECALHO_RESULTADOS = re.compile(rf"^\s*\[\[\s*{G.TABELA_RESULTADOS}\s*\]\]")
+
+
+def selo_de(resultado):
+    """SHA-256 da serialização canônica do resultado sem `selo`: JSON com chaves ordenadas,
+    sem espaços, UTF-8. Não é segurança: garante que o resultado só muda pelo comando."""
+    canonico = {k: v for k, v in resultado.items() if k != "selo"}
+    texto = json.dumps(canonico, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return hashlib.sha256(texto.encode("utf-8")).hexdigest()
+
+
+def divide_bloco(texto):
+    """(roteiro, bloco) do texto do `sondagens.toml`: o roteiro é o texto anterior ao marcador
+    de início (o texto inteiro, sem bloco), preservado byte a byte; o bloco, o texto entre os
+    marcadores, ou None. Fora da forma, ValueError com a linha."""
+    linhas = texto.splitlines(keepends=True)
+
+    def onde(marca):
+        return [k for k, x in enumerate(linhas) if x.rstrip("\r\n") == marca]
+    ini, fim = onde(G.BLOCO_RESULTADOS_INICIO), onde(G.BLOCO_RESULTADOS_FIM)
+    cabecalhos = [k for k, x in enumerate(linhas) if _CABECALHO_RESULTADOS.match(x)]
+    if len(ini) > 1 or len(fim) > 1:
+        repetido = "de início" if len(ini) > 1 else "de fim"
+        raise ValueError(f"marcador {repetido} do bloco de resultados repetido (linhas "
+                         f"{[k + 1 for k in (ini if len(ini) > 1 else fim)]})")
+    if bool(ini) != bool(fim):
+        falta = "de fim" if ini else "de início"
+        raise ValueError(f"falta o marcador {falta} do bloco de resultados")
+    if not ini:
+        if cabecalhos:
+            raise ValueError(f"[[{G.TABELA_RESULTADOS}]] na linha {cabecalhos[0] + 1}, sem o "
+                             f"bloco de resultados: o resultado se grava por `sondagens "
+                             f"registrar`")
+        return texto, None
+    a, b = ini[0], fim[0]
+    if b < a:
+        raise ValueError(f"marcador de fim (linha {b + 1}) antes do de início (linha {a + 1})")
+    fora = [k for k in cabecalhos if not a < k < b]
+    if fora:
+        raise ValueError(f"[[{G.TABELA_RESULTADOS}]] na linha {fora[0] + 1}, fora do bloco de "
+                         f"resultados (linhas {a + 1} a {b + 1})")
+    depois = [k for k in range(b + 1, len(linhas)) if linhas[k].strip()]
+    if depois:
+        raise ValueError(f"linha {depois[0] + 1} depois do fim do bloco de resultados: o "
+                         f"bloco fica no fim do arquivo")
+    return "".join(linhas[:a]), "".join(linhas[a + 1:b])
+
+
+def le_bloco(texto, doc):
+    """(roteiro em texto, lista de resultados) do `sondagens.toml`. O bloco fora da forma
+    reprova com DADOS (BlocoInvalido); o roteiro ilegível, com PROTOCOLO_ILEGIVEL."""
+    try:
+        roteiro, bloco = divide_bloco(texto)
+    except ValueError as e:
+        raise BlocoInvalido(G.T_RES_SONDAGEM, str(e), doc) from None
+    if bloco is None:
+        return roteiro, []
+    try:
+        lido = tomllib.loads(bloco)
+    except tomllib.TOMLDecodeError as e:
+        raise BlocoInvalido(G.T_RES_SONDAGEM, f"bloco de resultados ilegível: {e}",
+                            doc) from None
+    alheias = sorted(set(lido) - {G.TABELA_RESULTADOS})
+    if alheias:
+        raise BlocoInvalido(G.T_RES_SONDAGEM, f"bloco de resultados com {alheias}; só "
+                                              f"[[{G.TABELA_RESULTADOS}]]", doc)
+    return roteiro, lido.get(G.TABELA_RESULTADOS, [])
+
+
+def resultado_admitido(r, sondagens):
+    """O resultado sustenta o cálculo da situação: selo que confere, `id` na forma, sondagem
+    do roteiro e leitura declarada. O que não sustenta é relatado por `dados conferir`, e o
+    elemento fica sem resultado (`nao_verificado`)."""
+    if not isinstance(r, dict) or r.get("selo") != selo_de(r):
+        return False
+    s = sondagens.get(r.get("sondagem"))
+    k = r.get("leitura")
+    return (s is not None and G.e_id_de_sondagem(r.get("id"))
+            and isinstance(k, int) and not isinstance(k, bool)
+            and 1 <= k <= len(s["leituras"]))
+
+
+def resultados_vigentes(resultados, sondagens):
+    """{SDn: resultado} dos resultados admitidos; sondagem com mais de um resultado não
+    entra (a repetição reprova em `dados conferir`)."""
+    vezes = collections.Counter(r.get("sondagem") for r in resultados if isinstance(r, dict))
+    return {r["sondagem"]: r for r in resultados
+            if resultado_admitido(r, sondagens) and vezes[r["sondagem"]] == 1}
+
+
+def situacao_calculada(item, sondagens, vigentes, bd):
+    """(situação, citação) do elemento ou regra que aponta sondagem: sem resultado,
+    `nao_verificado`, sem citação; com resultado, o estado da leitura observada, lido do
+    roteiro, e `BDn/<id>`. Nomeada para que o autoteste a desligue."""
+    r = vigentes.get(item["sondagem"])
+    if r is None:
+        return G.SITUACAO_NAO_VERIFICADO, None
+    leitura = sondagens[item["sondagem"]]["leituras"][r["leitura"] - 1]
+    return leitura["estado"], f"{bd}/{r['id']}"
 
 
 # ------------------------------------------------------------------- marca PENDENTE
@@ -62,6 +172,12 @@ def _valida_tabela(decl, valor, onde, doc):
         raise ProtocoloInvalido(decl, f"{onde}: não é tabela", doc)
     conhecidos = {c.chave for c in decl.campos} | {s.local for s in decl.subtabelas}
     desconhecidos = sorted(set(valor) - conhecidos)
+    calculados = [x for x in desconhecidos if x in decl.calculados]
+    if calculados:
+        quem = next((f" ({valor[k]!r})" for k in ("id", "elemento", "texto")
+                     if isinstance(valor.get(k), str)), "")
+        raise ProtocoloInvalido(decl, f"{onde}{quem}: campo calculado `{calculados[0]}` — "
+                                      f"{decl.calculados[calculados[0]]}; retirá-lo", doc)
     retirados = [x for x in desconhecidos if x in decl.retirados]
     if retirados:
         quem = f" ({valor['id']})" if isinstance(valor.get("id"), str) else ""
@@ -129,47 +245,58 @@ def valida_esquema(dado, doc, raiz=G.T_RAIZ):
 
 
 # ------------------------------------------------------------------ validações da fonte
-def _citacao(valor, bd, elemento, onde, doc):
-    m = re.fullmatch(G.F_CITACAO.padrao, valor or "")
-    if not m:
-        raise ProtocoloInvalido(elemento, f"{onde}: citação {valor!r} fora da forma "
-                                          f"`BDn/<id>`", doc)
-    if m.group(1) != bd:
-        raise ProtocoloInvalido(elemento, f"{onde}: cita {valor!r}, de outra base; a "
-                                          f"citação tem de ser de {bd}", doc)
-
-
-def _verificacao(item, nome, tabela, bd, sondagens, doc):
-    """Situação de um elemento ou regra: `medicao` exige citação; `nao_verificado`,
-    sondagem que o liste ou o motivo de não a ter."""
+def _verificacao(item, nome, tabela, sondagens, doc):
+    """Situação de um elemento ou regra: com `sondagem`, a sondagem existe e o lista, e a
+    situação não se declara (é calculada); sem ela, a situação se declara, sem `medicao`,
+    com a fonte ou o motivo de não haver sondagem."""
     onde = f"{tabela.chave} {nome!r}"
-    _citacao_na_medicao(item, onde, doc)
-    if item.get("citacao"):
-        _citacao(item["citacao"], bd, G.C_CITACAO, onde, doc)
     sd = item.get("sondagem")
     if sd is not None:
+        _situacao_transcrita(item, tabela, onde, doc)
         if sd not in sondagens:
             raise ProtocoloInvalido(tabela, f"{onde}: sondagem {sd!r} não existe em "
-                                            f"[[sondagens]]", doc)
+                                            f"[[sondagens]] do {G.arquivo('sondagens')}", doc)
         if nome not in sondagens[sd]["elementos"]:
             raise ProtocoloInvalido(tabela, f"{onde}: a sondagem {sd} não lista o elemento "
                                             f"em `elementos`", doc)
+        return
+    if "situacao" not in item:
+        raise ProtocoloInvalido(tabela, f"{onde}: sem `sondagem` nem `situacao` — o elemento "
+                                        f"aponta a sondagem que o verifica ou declara a "
+                                        f"situação", doc)
+    _medicao_declarada(item, tabela, onde, doc)
     _motivo_do_nao_verificado(item, tabela, onde, doc)
+    _fonte_da_situacao(item, tabela, onde, doc)
 
 
-def _citacao_na_medicao(item, onde, doc):
-    """`situacao = "medicao"` exige `citacao`."""
-    if item["situacao"] == G.SITUACAO_MEDICAO and not item.get("citacao"):
-        raise ProtocoloInvalido(G.C_CITACAO, f"{onde}: `situacao = \"medicao\"` sem "
-                                             f"`citacao`", doc)
+def _situacao_transcrita(item, tabela, onde, doc):
+    """O elemento que aponta sondagem não declara `situacao`: ela é calculada do resultado."""
+    if "situacao" in item:
+        raise ProtocoloInvalido(tabela, f"{onde}: declara `situacao` e `sondagem`; a situação "
+                                        f"é calculada do resultado registrado da sondagem "
+                                        f"{item['sondagem']} — retirar `situacao`", doc)
+
+
+def _medicao_declarada(item, tabela, onde, doc):
+    """`situacao = "medicao"` não se declara: medição só existe por resultado registrado."""
+    if item["situacao"] == G.SITUACAO_MEDICAO:
+        raise ProtocoloInvalido(tabela, f"{onde}: `situacao = \"medicao\"` declarada; a "
+                                        f"medição só existe por resultado registrado — "
+                                        f"apontar a `sondagem` que a mede", doc)
 
 
 def _motivo_do_nao_verificado(item, tabela, onde, doc):
-    """`situacao = "nao_verificado"` exige a sondagem que o liste ou o motivo de não a ter."""
-    if item["situacao"] == G.SITUACAO_NAO_VERIFICADO and item.get("sondagem") is None \
-            and not item.get("sem_sondagem"):
+    """`situacao = "nao_verificado"` declarada exige o motivo de não haver sondagem."""
+    if item["situacao"] == G.SITUACAO_NAO_VERIFICADO and not item.get("sem_sondagem"):
         raise ProtocoloInvalido(tabela, f"{onde}: `nao_verificado` sem `sondagem` nem "
                                         f"`sem_sondagem`", doc)
+
+
+def _fonte_da_situacao(item, tabela, onde, doc):
+    """Situação declarada por fonte documental, ou a ausência afirmada, nomeia a fonte."""
+    if item["situacao"] in G.SITUACOES_COM_FONTE and not item.get("fonte"):
+        raise ProtocoloInvalido(tabela, f"{onde}: `situacao = \"{item['situacao']}\"` sem "
+                                        f"`fonte`", doc)
 
 
 def _ciclo(sondagens):
@@ -195,11 +322,20 @@ def _ciclo(sondagens):
     return None
 
 
-def ordem_das_sondagens(sondagens):
-    """Ids na ordem de `depende_de` e, dentro dela, na ordem do id (sem ciclo)."""
+def ordem_das_sondagens(sondagens, prioridade=()):
+    """Ids na ordem de `depende_de` e, dentro dela, na ordem do id (sem ciclo). As de
+    `prioridade` (e as de que elas dependem) vêm antes das demais, sem quebrar a ordem de
+    dependência."""
+    primeiro = set()
+    pilha = [sd for sd in prioridade if sd in sondagens]
+    while pilha:
+        sd = pilha.pop()
+        if sd not in primeiro:
+            primeiro.add(sd)
+            pilha += [x for x in sondagens[sd].get("depende_de", []) if x in sondagens]
     feitos, saida = set(), []
     numero = {sd: int(sd[len(G.I_SD.prefixo):]) for sd in sondagens}
-    pendentes_ = sorted(sondagens, key=numero.get)
+    pendentes_ = sorted(sondagens, key=lambda sd: (sd not in primeiro, numero[sd]))
     while pendentes_:
         prontos = [sd for sd in pendentes_
                    if set(sondagens[sd].get("depende_de", [])) <= feitos]
@@ -346,26 +482,34 @@ def _valida_consultas_de_sondagem(sondagens, d, por_faceta, prox, doc):
                                             f"({sorted(por_faceta)})", doc)
 
 
-def _valida_adaptador(dado, nomes, bd, doc):
-    """Capacidades de `[adaptador]`: nome do domínio (o esquema já fechou), estado e
-    evidência. Capacidade ativa (`medido`) sem `elemento` nem `citacao` reprova; elemento
-    citado tem de existir em `[[sintaxe]]` ou `[[regras_de_montagem]]`; citação tem de ser da
-    própria base."""
+def _valida_adaptador(dado, nomes, doc):
+    """Capacidades de `[adaptador]`: cada uma aponta um elemento existente de `[[sintaxe]]`
+    ou de `[[regras_de_montagem]]` (o esquema fechado já exigiu `elemento` e recusou
+    `estado` declarado)."""
     for cap, item in (dado.get("adaptador") or {}).items():
         if cap not in G.CAPACIDADES:
             continue                    # o esquema fechado já reprovou
-        tabela = G.T_ADAPTADOR_CAPACIDADES[cap]
-        estado = item["estado"]
-        elemento = item.get("elemento")
-        citacao = item.get("citacao")
-        if elemento is not None and elemento not in nomes:
-            raise ProtocoloInvalido(tabela, f"{cap!r}: `elemento` {elemento!r} não existe em "
-                                            f"[[sintaxe]] nem em [[regras_de_montagem]]", doc)
-        if citacao:
-            _citacao(citacao, bd, tabela, f"adaptador {cap!r}", doc)
-        if estado == G.ESTADO_MEDIDO and not (elemento or citacao):
-            raise ProtocoloInvalido(tabela, f"{cap!r}: capacidade ativa (`medido`) sem "
-                                            f"evidência; declarar `elemento` ou `citacao`", doc)
+        elemento_existente(cap, item["elemento"], nomes, doc)
+
+
+def elemento_existente(cap, elemento, nomes, doc):
+    """O elemento que sustenta a capacidade existe. Nomeada para que o autoteste a desligue."""
+    if elemento not in nomes:
+        raise ProtocoloInvalido(G.T_ADAPTADOR_CAPACIDADES[cap],
+                                f"{cap!r}: `elemento` {elemento!r} não existe em [[sintaxe]] "
+                                f"nem em [[regras_de_montagem]]", doc)
+
+
+def capacidades_calculadas(dado, situacao, sondagem_de):
+    """{capacidade: {estado, elemento, situacao, sondagem}}: o estado de cada capacidade,
+    calculado da situação do elemento que a sustenta."""
+    saida = {}
+    for cap, item in (dado.get("adaptador") or {}).items():
+        el = item["elemento"]
+        sit = situacao[el]
+        saida[cap] = {"estado": G.ESTADO_DA_SITUACAO[sit], "elemento": el, "situacao": sit,
+                      "sondagem": sondagem_de.get(el)}
+    return saida
 
 
 def _valida_prosa(prosa, doc):
@@ -392,14 +536,6 @@ def _valida_prosa(prosa, doc):
                                                     f"`{G.LINHA_EXECUCAO}` só vem da fonte "
                                                     f"(`[execucao] forma`)", doc)
     return prosa
-
-
-def _valida_pasta_antiga(bruta, doc):
-    """A pasta com o nome da sigla ao lado do arquivo: a fonte antiga, deixada para trás."""
-    if bruta.get("pasta_antiga"):
-        raise ProtocoloInvalido(G.FR_PASTA_ANTIGA, f"pasta {bruta['pasta_antiga']} ao lado do "
-                                                   f"arquivo da fonte: a fonte é uma só — "
-                                                   f"retirar a pasta", doc)
 
 
 def _plural(cobertura, idiomas_base, doc):
@@ -465,32 +601,121 @@ def _marcador_do_doi(modelo_doi, doc):
                                                 f"marcador", doc)
 
 
+def _rotulo_da_chave(chave):
+    """O rótulo da tabela ou do campo de primeiro nível `chave`, para as mensagens."""
+    t = next((x for x in G.ELEMENTOS if isinstance(x, G.TabelaFonte)
+              and x.documento in (G.FONTE, G.SONDAGEM) and x.chave == chave), None)
+    return t.rotulo if t else f"campo '{chave}'"
+
+
+def tabela_no_arquivo(papel, dado, doc):
+    """Cada tabela de primeiro nível (e cada campo de `[prosa]`) está no arquivo que a
+    gramática declara; a do arquivo errado reprova, nomeando a tabela e o arquivo onde ela
+    pertence. A chave que nenhum arquivo declara fica para o esquema fechado. Nomeada para
+    que o autoteste a desligue."""
+    for chave, valor in dado.items():
+        if chave == G.T_PROSA.chave and isinstance(valor, dict):
+            for campo in valor:
+                dono = G.PROSA_DO_ARQUIVO.get(campo)
+                if dono and dono != papel:
+                    raise ProtocoloInvalido(G.T_PROSA, f"`[{G.T_PROSA.chave}] {campo}` em "
+                                                       f"{G.arquivo(papel)}: pertence a "
+                                                       f"{G.arquivo(dono)}", doc)
+            continue
+        dono = G.ARQUIVO_DA_TABELA.get(chave)
+        if dono and dono != papel:
+            raise ProtocoloInvalido(G.T_RAIZ, f"{_rotulo_da_chave(chave)} em "
+                                              f"{G.arquivo(papel)}: pertence a "
+                                              f"{G.arquivo(dono)}", doc)
+
+
+def _le_arquivos(sigla, pasta, bruta, b):
+    """({papel: dado}, [resultados]) dos três arquivos editáveis; arquivo ausente, TOML
+    inválido, bloco fora da forma e tabela no arquivo errado reprovam."""
+    dados, resultados = {}, []
+    for papel in G.ARQUIVOS_EDITAVEIS:
+        caminho = f"{pasta}/{G.arquivo(papel)}"
+        doc = documento(sigla, caminho)
+        conteudo = bruta["arquivos"].get(papel)
+        if conteudo is None:
+            raise ProtocoloInvalido(G.FR_PASTA_FECHADA, f"{b['id']} {sigla!r}: falta "
+                                                        f"{caminho} na pasta da base", doc)
+        if isinstance(conteudo, str):
+            if papel == "sondagens":
+                conteudo, resultados = le_bloco(conteudo, doc)
+            try:
+                conteudo = tomllib.loads(conteudo)
+            except tomllib.TOMLDecodeError as e:
+                raise ProtocoloInvalido(G.T_RAIZ, f"{caminho} não é TOML válido: {e}",
+                                        doc) from None
+            if G.TABELA_RESULTADOS in conteudo:
+                raise BlocoInvalido(G.T_RES_SONDAGEM, f"`{G.TABELA_RESULTADOS}` fora do "
+                                                      f"bloco de resultados", doc)
+        else:
+            # Cópia em memória (autoteste): os resultados vêm na própria tabela.
+            conteudo = dict(conteudo)
+            if papel == "sondagens":
+                resultados = list(conteudo.pop(G.TABELA_RESULTADOS, []))
+        tabela_no_arquivo(papel, conteudo, doc)
+        dados[papel] = conteudo
+    if not isinstance(resultados, list):
+        raise BlocoInvalido(G.T_RES_SONDAGEM, f"`{G.TABELA_RESULTADOS}` não é lista de "
+                                              f"tabelas", documento(sigla, f"{pasta}/"
+                                                                    f"{G.arquivo('sondagens')}"))
+    return dados, resultados
+
+
+def _une(dados):
+    """O dicionário único da fonte, na forma de antes da pasta: as tabelas dos três arquivos e
+    a `[prosa]` de cada um numa só."""
+    dado = {}
+    for papel in G.ARQUIVOS_EDITAVEIS:
+        for chave, valor in dados[papel].items():
+            if chave == G.T_PROSA.chave and isinstance(valor, dict):
+                dado.setdefault(chave, {}).update(valor)
+            else:
+                dado[chave] = valor
+    return dado
+
+
 def le_fonte(ctx, d, sigla, sem_pendente=True):
-    """A fonte validada da base `sigla`. ProtocoloInvalido nomeia a base e o defeito."""
+    """A fonte validada da base `sigla`, lida dos três arquivos editáveis da pasta da base,
+    com a situação, a citação e o estado calculados. ProtocoloInvalido nomeia a base, o
+    arquivo e o defeito."""
     b = next((x for x in d["bases"] if x["sigla"] == sigla), None)
     if b is None:
         raise ProtocoloInvalido(G.T_BASES, f"base {sigla!r} não consta da tabela "
                                            f"({[x['sigla'] for x in d['bases']]})")
-    arquivo = ctx.config.fonte(sigla)
-    doc = documento(sigla, arquivo)
-    bruta = ctx.fonte_bruta(sigla, arquivo)
+    pasta = ctx.config.fonte(sigla)
+    doc = documento(sigla, pasta)
+    bruta = ctx.fonte_bruta(sigla, pasta)
     if bruta is None:
-        raise ProtocoloInvalido(G.T_RAIZ, f"{b['id']} {sigla!r}: fonte inexistente — "
-                                          f"procurado {arquivo} "
-                                          f"(`documentos.procedimento_fonte` do "
-                                          f"{ctx.config.nome})", doc)
-    _valida_pasta_antiga(bruta, doc)
-    dado = bruta["toml"]
-    if isinstance(dado, str):
-        try:
-            dado = tomllib.loads(dado)
-        except tomllib.TOMLDecodeError as e:
-            raise ProtocoloInvalido(G.T_RAIZ, f"{arquivo} não é TOML válido: {e}",
-                                    doc) from None
-    marcas = pendentes(dado)
+        raise ProtocoloInvalido(G.FR_PASTA_FECHADA, f"{b['id']} {sigla!r}: pasta da base "
+                                                    f"inexistente — procurado {pasta}/ "
+                                                    f"(`documentos.buscas` do "
+                                                    f"{ctx.config.nome})", doc)
+    dados, resultados = _le_arquivos(sigla, pasta, bruta, b)
+    marcas = []
+    for papel in G.ARQUIVOS_EDITAVEIS:
+        marcas += [f"{G.arquivo(papel)}: {m}" for m in pendentes(dados[papel])]
     if marcas and sem_pendente:
         raise ProtocoloInvalido(G.T_RAIZ, f"{len(marcas)} marca(s) {G.PENDENTE} — "
                                           f"{', '.join(marcas)}", doc)
+    dado = _une(dados)
+    try:
+        return _valida(ctx, d, sigla, b, pasta, doc, dado, resultados, marcas)
+    except BlocoInvalido:
+        raise
+    except ProtocoloInvalido as e:
+        # A reprovação nomeia o arquivo da pasta a que o elemento pertence.
+        papel = G.arquivo_do_elemento(e.elemento) if e.documento == doc else None
+        if papel is None:
+            raise
+        raise ProtocoloInvalido(e.elemento, e.detalhe,
+                                documento(sigla, f"{pasta}/{G.arquivo(papel)}")) from None
+
+
+def _valida(ctx, d, sigla, b, pasta, doc, dado, resultados, marcas):
     valida_esquema(dado, doc)
     prosa = _valida_prosa(dado[G.T_PROSA.chave], doc)
     bd = b["id"]
@@ -529,13 +754,34 @@ def le_fonte(ctx, d, sigla, sem_pendente=True):
     _categorias_minimas(sintaxe, doc)
     regras = dado.get("regras_de_montagem", [])
     nomes_regras = [r["texto"] for r in regras]
-    _valida_adaptador(dado, set(nomes) | set(nomes_regras), bd, doc)
+    _valida_adaptador(dado, set(nomes) | set(nomes_regras), doc)
     sondagens = _valida_sondagens(dado.get("sondagens", []), set(nomes) | set(nomes_regras),
                                   doc)
     for s in sintaxe:
-        _verificacao(s, s["elemento"], G.T_SINTAXE, bd, sondagens, doc)
+        _verificacao(s, s["elemento"], G.T_SINTAXE, sondagens, doc)
     for r in regras:
-        _verificacao(r, r["texto"], G.T_REGRAS, bd, sondagens, doc)
+        _verificacao(r, r["texto"], G.T_REGRAS, sondagens, doc)
+
+    # Situação e citação calculadas dos resultados registrados; estado das capacidades
+    # calculado do elemento. O dado devolvido é uma cópia com os campos calculados.
+    vigentes = resultados_vigentes(resultados, sondagens)
+    dado = dict(dado, sintaxe=[dict(s) for s in sintaxe],
+                regras_de_montagem=[dict(r) for r in regras])
+    if not regras:
+        dado.pop("regras_de_montagem")
+    sintaxe, regras = dado["sintaxe"], dado.get("regras_de_montagem", [])
+    situacao, sondagem_de = {}, {}
+    for item, nome in [(s, s["elemento"]) for s in sintaxe] + [(r, r["texto"]) for r in regras]:
+        if item.get("sondagem") is not None:
+            sit, cit = situacao_calculada(item, sondagens, vigentes, bd)
+            item["situacao"] = sit
+            if cit:
+                item["citacao"] = cit
+            sondagem_de[nome] = item["sondagem"]
+        situacao[nome] = item["situacao"]
+    capacidades = capacidades_calculadas(dado, situacao, sondagem_de)
+    dado["adaptador"] = {cap: dict(item, estado=capacidades[cap]["estado"])
+                         for cap, item in (dado.get("adaptador") or {}).items()}
 
     # Critérios.
     for c in dado["criterios"]:
@@ -625,8 +871,11 @@ def le_fonte(ctx, d, sigla, sem_pendente=True):
             raise ProtocoloInvalido(G.T_SEMENTES_F, f"semente {s['id']!r} não tem {sigla!r} em "
                                                     f"`bases` no arquivo de sementes", doc)
 
-    return {"sigla": sigla, "bd": bd, "nome": b["nome"], "arquivo": arquivo, "doc": doc,
-            "dado": dado, "prosa": prosa, "sondagens": sondagens,
+    return {"sigla": sigla, "bd": bd, "nome": b["nome"], "arquivo": pasta, "pasta": pasta,
+            "arquivos": {papel: f"{pasta}/{G.arquivo(papel)}" for papel in G.ARQUIVOS_DA_PASTA},
+            "doc": doc, "dado": dado, "prosa": prosa, "sondagens": sondagens,
+            "resultados": vigentes, "resultados_registrados": resultados,
+            "capacidades": capacidades,
             "plural": plural, "teto": teto, "idiomas_base": idiomas_base,
             "proximidade": prox, "composicao": por_faceta, "extras": extras,
             "doi": modelo_doi, "pendentes": marcas}

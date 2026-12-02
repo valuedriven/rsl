@@ -1,6 +1,6 @@
 ---
 name: gerar-procedimento-de-busca
-description: "Gera o procedimento de busca de cada base a partir da fonte (M3/E1): escreve a fonte do procedimento (pasta da base, `[documentos] procedimento_fonte`; sigla da tabela \"Bases de dados\" do protocolo) — declaração de cobertura, composição, forma de execução, variantes e ressalvas —, gera o procedimento e o confere contra o protocolo. Use ao montar o procedimento de busca de uma base nova, ao propagar emenda do protocolo aos procedimentos de busca, ao incorporar sintaxe recém-verificada, ao auditar se uma fonte está completa, ao decidir se um termo ausente da string é omissão ou redução declarada, e ao tratar de divergência entre o procedimento e o vocabulário do protocolo."
+description: "Gera o procedimento de busca de cada base a partir da fonte (M3/E1): escreve a fonte do procedimento (pasta da base, `[documentos] buscas`, com `adaptador.toml`, `sondagens.toml` e `estrategia.toml`; sigla da tabela \"Bases de dados\" do protocolo) — declaração de cobertura, composição, forma de execução, variantes e ressalvas —, gera o procedimento e o confere contra o protocolo. Use ao montar o procedimento de busca de uma base nova, ao propagar emenda do protocolo aos procedimentos de busca, ao incorporar sintaxe recém-verificada, ao auditar se uma fonte está completa, ao decidir se um termo ausente da string é omissão ou redução declarada, e ao tratar de divergência entre o procedimento e o vocabulário do protocolo."
 ---
 
 # Procedimento de busca por base
@@ -22,30 +22,36 @@ derivação e aplica as capacidades declaradas em `[adaptador]`; a STR por base 
 no procedimento. O engine e a STR visual não contêm campo, filtro nem sigla de base.
 
 > **Duas fontes, com papéis distintos.** O **vocabulário** é do protocolo; a **forma** é da
-> fonte do procedimento da base. Mudar uma sem revisitar a outra é defeito que só aparece
+> pasta da base. Mudar uma sem revisitar a outra é defeito que só aparece
 > depois de a busca já ter sido executada.
 
 ## Fonte e procedimento: escreve-se a fonte, gera-se o procedimento
 
-O procedimento de busca (`docs/procedimentos_busca_<sigla>.md`) é **saída de geração** e
-**nunca se edita**. Edita-se a **fonte** da base — o arquivo TOML que `[documentos]
-procedimento_fonte` aponta, um por base, de esquema fechado:
+O procedimento de busca (`buscas/<sigla>/procedimento.md`) é **saída de geração** e
+**nunca se edita**. Edita-se a **fonte** da base — os três arquivos TOML de esquema fechado
+da pasta que `[documentos] buscas` aponta, um por natureza, cada tabela no seu:
 
-- as tabelas da sintaxe e do roteiro de sondagens, critérios, declaração de cobertura,
-  **capacidades do adaptador** (`[adaptador]`), composição, execução, regras de montagem,
-  sementes e ressalvas;
-- a tabela `[prosa]`, com o texto em markdown de nome fixo (`como_executar`, obrigatório;
-  `variantes`, `estrategia_de_proximidade`, `notas_sintaxe`, `notas_execucao`,
-  `notas_sementes`), cada campo em string literal de várias linhas (`'''`), que entra em
-  lugar fixo do procedimento.
+- `adaptador.toml`, o que a base faz: `[[sintaxe]]`, `[[regras_de_montagem]]`, as
+  **capacidades do adaptador** (`[adaptador]`) e `[prosa] notas_sintaxe`;
+- `sondagens.toml`, o roteiro das sondagens (`[[sondagens]]`); o bloco de resultados, no fim,
+  grava-o só `sondagens registrar`;
+- `estrategia.toml`, o que se decide fazer na base: critérios, declaração de cobertura,
+  redução, composição, consultas de campo, subconjuntos, forma radical, curadas, execução,
+  sementes, ressalvas e a `[prosa]` restante (`como_executar`, obrigatório; `variantes`,
+  `estrategia_de_proximidade`, `notas_execucao`, `notas_sementes`).
+
+Cada campo de `[prosa]` é string literal de várias linhas (`'''`) e entra em lugar fixo do
+procedimento. A pasta é fechada: arquivo fora dos quatro reprova a base.
 
 O esquema, os domínios, os campos admitidos de `[prosa]` e o que reprova cada um estão em
 `python3 -m rsl documentos gramatica`; não se repetem aqui. Os blocos de termos (strings e expressões)
 **não se escrevem**: o adaptador os compõe da string genérica do engine, com a flexão de número
 (`declarar-flexao-por-base`) e a forma declarada na fonte. Cada capacidade de `[adaptador]`
-declara `estado` (`medido`, `nao_verificado` ou `inexistente`) e a evidência (`elemento` de
-`[[sintaxe]]` ou `citacao`); `medido` sem evidência reprova a base, e capacidade não declarada
-não se aplica.
+aponta o `elemento` de `[[sintaxe]]` que a sustenta; o estado **não se escreve**: é calculado
+da situação do elemento (`medido`, `documentado`, `nao_verificado` ou `inexistente`). O
+adaptador aplica só o medido ou o documentado; a estratégia que usa capacidade sem lastro
+reprova a base, nomeando a capacidade, o campo e a sondagem que a sustentaria, e capacidade
+não declarada não se aplica.
 
 O passo pressupõe as **fontes registradas no protocolo** (§Fontes de informação) e o
 **conjunto-semente definido** (`definir-conjunto-semente`): o procedimento lê as bases do
@@ -122,8 +128,8 @@ desde a última leitura, e essa edição é o ponto de partida:
 3. O protocolo de informações gerais: recorte e objeto, para os critérios de domínio.
 4. O histórico: decisões já tomadas sobre esta base — reduções, variantes adotadas, defeitos
    que já ocorreram.
-5. Os resultados registrados das sondagens da base, no arquivo de sondagens, e o registro
-   das execuções dela: estado da interface, retornos.
+5. Os resultados registrados das sondagens da base, no bloco de resultados do
+   `sondagens.toml`, e o registro das execuções dela: estado da interface, retornos.
 6. A fonte atual da base, se existir, e **a de outra base** como referência de estrutura —
    sem lhe copiar a sintaxe. O procedimento gerado mostra o resultado, não o que se edita.
 
@@ -170,11 +176,14 @@ escrita para uma base só.
   motivo que ainda não é decisão se escreve com a palavra "pendente", que o relato de
   pendências lê. O argumento da redução vai ao histórico.
 
-**Capacidades do adaptador.** `[adaptador]` declara o que a base usa, com estado e evidência:
-`campo`, `frase`, `truncamento`, `numero`, `vocabulario_controlado`, `filtros`, `execucao`,
-`particao` e `stemming`. Capacidade não declarada não se aplica; `medido` sem `elemento` nem
-`citacao` reprova. Na ERIC, `vocabulario_controlado` e `stemming` ficam `nao_verificado` até a
-medição de SD11/SD10 e a decisão do ReT, e todos os termos continuam livres.
+**Capacidades do adaptador.** `[adaptador]`, no `adaptador.toml`, declara o que a base usa,
+cada capacidade com o elemento que a sustenta: `campo`, `frase`, `truncamento`, `numero`,
+`vocabulario_controlado`, `filtros`, `execucao`, `particao` e `stemming`. O estado é calculado
+(`estado` declarado reprova) e aparece na §1 do procedimento; capacidade não declarada não se
+aplica, e elemento inexistente reprova. Enquanto a capacidade não está medida nem
+documentada, a estratégia não a usa — na ERIC, `vocabulario_controlado` fica sem lastro e
+todos os termos continuam livres; a base bloqueada se desbloqueia registrando a sondagem que
+sustenta a capacidade, e o roteiro dela vem primeiro na §7.
 
 **Composição.** `[composicao]` declara as aspas (em todo termo ou só na locução), a
 proximidade entre as âncoras e se a disjunção de grupos vai na mesma consulta ou em
@@ -201,7 +210,8 @@ esperado em recall, e pede a decisão.
 - **Regras de montagem** que a base impõe (grupo que exige condição externa, campo que não
   se mistura num grupo) vão a `[[regras_de_montagem]]`, com situação e sondagem.
 - **Estratégia de proximidade**, quando a base tem operador de proximidade ou quando a
-  expressão o usa: `[prosa] estrategia_de_proximidade`, que o gerador põe na seção 4.
+  expressão o usa: `[prosa] estrategia_de_proximidade`, que o gerador põe na seção 4 (as
+  instruções de execução e as variantes vão à seção 6; as sondagens, à seção 7).
   É discussão, não forma executável: bloco cercado nele não entra no derivado, não se
   executa nem se confere. O que ele discute: `elaborar-expressoes-de-busca`, Parte 2.
 - **Como executar** (`[prosa] como_executar`): passos numerados, do controle da sessão ao

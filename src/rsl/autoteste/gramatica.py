@@ -15,7 +15,8 @@ from ..dados import problemas_sondagens_registradas
 from ..fonte import valida_esquema
 from ..markdown import blocos_de_tabela, celulas, linha_do_cabecalho, normaliza, secao
 from ..saida import Saida
-from .fontes import com_fonte, fonte_de, registro_com_sondagem
+from ..fonte import selo_de
+from .fontes import com_fonte, fonte_de, registro_com_sondagem, selado
 from .textos import (FORA_DA_FORMA, coluna, edita_celula, itens_toml,
                      linhas_de_tabela_do_trecho,
                      linhas_do_trecho, remove_linhas, sub_na_linha, toml_de, troca_celula)
@@ -248,21 +249,30 @@ def _casos_toml(ctx, g, d, e):
                  Saida.PROTOCOLO_ILEGIVEL, (e.rotulo,) if isinstance(e, G.CampoFonte)
                  else (G.T_EXCECOES.rotulo,))
         return
-    # Resultado de sondagem no registro de execução: campo retirado de um resultado válido.
-    sigla, reg = registro_com_sondagem(ctx, d)
-    if reg is None:
+    # Resultado de sondagem no bloco do `sondagens.toml`: campo retirado de um resultado
+    # válido e selado (o selo se recalcula, para que o único defeito seja o injetado).
+    sigla, dado = registro_com_sondagem(ctx, d)
+    if dado is None:
         g.falha(f"mutação não aplicada: {e.rotulo} (nenhuma base declara sondagem)")
         return
-    bd = next(b["id"] for b in d["bases"] if b["sigla"] == sigla)
-    mut = copy.deepcopy(reg)
+    T = G.TABELA_RESULTADOS
+
+    def problemas(x):
+        return problemas_sondagens_registradas(com_fonte(ctx, sigla, x), d)
+    mut = copy.deepcopy(dado)
     if isinstance(e, G.CampoFonte):
-        mut["bases"][bd]["sondagens"][0].pop(e.chave)
+        r = mut[T][-1]
+        r.pop(e.chave)
+        if e.chave != "selo":
+            mut[T][-1] = selado(r)
+            mut[T][-1].pop(e.chave, None)
+            mut[T][-1]["selo"] = selo_de(mut[T][-1])
         trecho = e.chave
     else:
-        mut["bases"][bd]["sondagens"] = {"nao": "lista"}
-        trecho = "não é lista"
-    antes = problemas_sondagens_registradas(ctx, d, reg)
-    depois = problemas_sondagens_registradas(ctx, d, mut)
+        mut[T] = [{"nao": "tabela"}, "nem tabela"]
+        trecho = "não é tabela"
+    antes = problemas(dado)
+    depois = problemas(mut)
     g.testa(f"reprovou: {e.rotulo} [{sigla}] retirado ou deformado",
             not antes and any(trecho in x for x in depois),
             f"antes {antes[:1]}, depois {depois[:1]}")
@@ -271,9 +281,10 @@ def _casos_toml(ctx, g, d, e):
         declarados = {c.chave for c in e.campos}
         desconhecido = next(n for n in (f"campo_fora_do_esquema_{k}" for k in range(1000))
                             if n not in declarados)
-        mut = copy.deepcopy(reg)
-        mut["bases"][bd]["sondagens"][0][desconhecido] = FORA_DA_FORMA
-        depois = problemas_sondagens_registradas(ctx, d, mut)
+        mut = copy.deepcopy(dado)
+        mut[T][-1][desconhecido] = FORA_DA_FORMA
+        mut[T][-1] = selado(mut[T][-1])
+        depois = problemas(mut)
         g.testa(f"reprovou: campo desconhecido em {e.rotulo} [{sigla}]",
                 not antes and any("fora do esquema" in x and desconhecido in x
                                   for x in depois),

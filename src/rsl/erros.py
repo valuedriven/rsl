@@ -65,3 +65,12 @@ class Reprovado(ErroRSL):
     composição das expressões incoerente para a derivação)."""
 
     codigo = Saida.REPROVADO
+
+
+class BlocoInvalido(ProtocoloInvalido):
+    """O bloco de resultados do `sondagens.toml` de uma base fora da forma: marcador ausente,
+    repetido ou fora de ordem, `[[resultados]]` fora do bloco, linha depois do fim. É dado
+    gravado por comando, e não fonte editável: sai com DADOS. Herda de ProtocoloInvalido para
+    reprovar só aquela base onde a leitura da fonte se isola por base."""
+
+    codigo = Saida.DADOS

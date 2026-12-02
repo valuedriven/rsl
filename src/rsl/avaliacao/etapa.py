@@ -5,6 +5,7 @@ com a evidência e não substitui a decisão do pesquisador. Evidência que salt
 intermediária da cadeia da busca sai como `indeterminada`, com as evidências conflitantes.
 """
 
+from .. import gramatica as G
 from ..config import RAIZ, relativo
 
 # Etapas do guia que a inferência conhece. A ordem é a do plano (RS Banyan).
@@ -64,9 +65,9 @@ def evidencia(ctx, d=None):
     for chave in ("documentos.sementes", "documentos.guia"):
         acrescenta("M3/E1", chave, cfg.caminho(chave))
     for base in (d or {}).get("bases", []):
-        for chave in ("documentos.procedimento", "documentos.procedimento_fonte"):
-            valor = cfg.valor(chave).replace("{sigla}", base["sigla"])
-            acrescenta("M3/E1", chave, RAIZ / valor)
+        for papel in G.ARQUIVOS_DA_PASTA:
+            acrescenta("M3/E1", "documentos.buscas",
+                       RAIZ / cfg.arquivo_da_base(base["sigla"], papel))
 
     registro = cfg.caminho("dados.registro")
     execucoes = 0

@@ -229,13 +229,15 @@ Promover um achado a `PDnn` e registrar emenda continuam sendo decisão do pesqu
     `sementes sincronizar --gravar` de novo, se algum item foi acertado no Zotero
   - Skill principal: `definir-conjunto-semente`
 - Gerar o procedimento de busca de cada base a partir da fonte (adaptação do projeto)
-  - Fonte: fonte do procedimento de cada base (`[documentos] procedimento_fonte`: um arquivo
-    TOML por base, com a prosa em `[prosa]`, as classes de derivação em `[cobertura]
-    derivacoes` e as capacidades em `[adaptador]`); arquivo de exceções de flexão
-    (`[dados] flexoes`); o procedimento de busca é saída de geração e não se edita à mão
-  - Script principal: `python3 -m rsl procedimentos iniciar SIGLA` — base nova: cria a fonte
-    da base já registrada no protocolo, com o derivável preenchido e o resto marcado
-    `PENDENTE`; não sobrescreve fonte existente
+  - Fonte: pasta de cada base (`[documentos] buscas`, `buscas/<sigla>/`): `adaptador.toml`
+    (sintaxe, regras de montagem e capacidades em `[adaptador]`), `sondagens.toml` (roteiros
+    e, no bloco do fim, os resultados registrados) e `estrategia.toml` (critérios, cobertura
+    com as classes de derivação em `[cobertura] derivacoes`, composição, execução, sementes,
+    ressalvas e a prosa); arquivo de exceções de flexão (`[dados] flexoes`); o procedimento de
+    busca (`procedimento.md` da pasta) é saída de geração e não se edita à mão
+  - Script principal: `python3 -m rsl procedimentos iniciar SIGLA` — base nova: cria a pasta
+    da base já registrada no protocolo, com os três arquivos editáveis, o derivável preenchido
+    e o resto marcado `PENDENTE`; não sobrescreve pasta existente
   - Script principal: `python3 -m rsl procedimentos gerar [SIGLA]` — ensaio: exibe, por seção, a
     diferença para o gravado, as variantes do engine e as formas de número acrescentadas, com a
     origem; não grava
@@ -243,7 +245,7 @@ Promover um achado a `PDnn` e registrar emenda continuam sendo decisão do pesqu
     procedimento inteiro, de forma atômica; recusado com leitura reprovada ou flexão
     indecidível
   - Ordem: STR visual gravada (`termos validar --gravar`), fontes registradas no protocolo e
-    conjunto-semente definido → fonte do procedimento de cada base → `procedimentos gerar` →
+    conjunto-semente definido → pasta de cada base (`buscas/<sigla>/`) → `procedimentos gerar` →
     `procedimentos gerar --gravar` → `documentos conferir`; a partir da STR visual, o engine
     deriva singular e variantes de padrão e o adaptador de cada base escolhe as classes de
     `[cobertura] derivacoes` e aplica as capacidades de `[adaptador]`
@@ -263,8 +265,9 @@ Promover um achado a `PDnn` e registrar emenda continuam sendo decisão do pesqu
 ### E2 — Localização dos estudos
 
 - Executar as sondagens de sintaxe pelo roteiro de cada base (adaptação do projeto)
-  - Fonte: procedimento de busca de cada base §1, "Sondagens a executar", na ordem das
-    dependências; a sondagem já registrada está em "Sondagens registradas"
+  - Fonte: procedimento de busca de cada base §7, "Sondagens a executar", na ordem das
+    dependências, com as que sustentam capacidade usada pela estratégia primeiro; a sondagem
+    já registrada está em "Sondagens registradas"
   - Script: `python3 -m rsl procedimentos gerar SIGLA --sondagem SDn` — imprime o roteiro
     completo de uma sondagem, com o resultado vigente, para refazê-la; não grava
   - Script principal: `python3 -m rsl sondagens registrar SIGLA SDn --retorno RETORNO
@@ -276,11 +279,12 @@ Promover um achado a `PDnn` e registrar emenda continuam sendo decisão do pesqu
     guardada em `[dados] temporarios` (`tmp/`), fora do controle de versão, de que o comando
     grava o nome, o SHA-256 e as contagens; `--submetido`: o texto da consulta K, quando o
     submetido difere do roteiro. O resultado registrado é a evidência da sondagem: não há
-    arquivo de transcrição. Grava em
-    `[dados] sondagens` o texto de cada consulta como está no roteiro (a consulta por
-    referência a uma expressão, já resolvida), substituindo o resultado anterior da mesma
-    sondagem, e exibe a citação e a mudança a aplicar na
-    fonte, que não altera; aplicá-la na fonte e regenerar o procedimento
+    arquivo de transcrição. Grava, com selo, no bloco de resultados do `sondagens.toml` da
+    pasta da base — só o bloco; o roteiro fica intacto — o texto de cada consulta como está no
+    roteiro (a consulta por referência a uma expressão, já resolvida), substituindo o
+    resultado anterior da mesma sondagem, e exibe a citação e a situação e o estado
+    calculados dos elementos e capacidades da sondagem; não há mudança a levar à fonte:
+    regenerar o procedimento
   - Skill principal: `executar-sondagens-de-sintaxe`
   - Skill: `executar-expressoes-de-busca`
 - Realizar teste de aderência das expressões de busca
@@ -304,7 +308,8 @@ Promover um achado a `PDnn` e registrar emenda continuam sendo decisão do pesqu
 
 - Executar expressões de busca
   - Fonte: `docs/protocolo_busca.md` §Expressões de busca e §Notas
-    operacionais; procedimento de busca de cada base §4 (Como executar, Variantes previstas) e §6
+    operacionais; procedimento de busca de cada base §4 (expressões e consultas) e §6 (Como
+    executar, Variantes previstas e Ressalvas)
   - Script principal: `python3 -m rsl busca registrar --retorno RETORNO [--data-hora DATA_HORA]
     [--texto TEXTO] [--filtro CHAVE=VALOR ...] [--justificar JUSTIFICAR] BASE EXPRESSAO
     ARQUIVO` — `BASE`: sigla da tabela de bases; `EXPRESSAO`: identificador da expressão no
@@ -573,8 +578,8 @@ Caminhos lidos do parser; a ajuda é a do próprio comando (`-h`).
 | `dados conferir` | confere os arquivos alimentados contra o protocolo | — | M3/E1 › Montar o protocolo de revisão (IO 1) | `revisar-projeto` | transversal |
 | `documentos conferir` | lê o protocolo e a fonte de cada procedimento de busca, confere o procedimento gravado contra a geração e relata problemas de coerência | — | M3/E1 › Montar o protocolo de revisão (IO 1) | `revisar-projeto` | transversal |
 | `documentos gramatica` | exibe o contrato de forma que o leitor exige do protocolo, da fonte dos procedimentos de busca, do arquivo de sementes, do arquivo de exceções de flexão, do resultado de sondagem e do arquivo de avaliação | M1/E3 › Preparar o protocolo de revisão (IO 1) | — | — | principal |
-| `procedimentos gerar` | gera o procedimento de busca da base SIGLA (sem sigla, de todas as bases da tabela do protocolo) e exibe a diferença para o gravado, por seção, com as formas de número e a sua origem; sem --gravar, nada é gravado. O procedimento é saída: edita-se a fonte (`[documentos] procedimento_fonte`), nunca o procedimento | M3/E1 › Gerar o procedimento de busca de cada base a partir da fonte | M3/E2 › Executar as sondagens de sintaxe pelo roteiro de cada base | `declarar-flexao-por-base`; `executar-expressoes-de-busca`; `executar-sondagens-de-sintaxe`; `gerar-procedimento-de-busca` | principal |
-| `procedimentos iniciar` | cria a fonte do procedimento de busca de uma base já registrada no protocolo, com o derivável preenchido e os campos não deriváveis marcados PENDENTE; não sobrescreve fonte existente | M3/E1 › Gerar o procedimento de busca de cada base a partir da fonte | — | `declarar-flexao-por-base`; `executar-sondagens-de-sintaxe`; `gerar-procedimento-de-busca` | principal |
+| `procedimentos gerar` | gera o procedimento de busca da base SIGLA (sem sigla, de todas as bases da tabela do protocolo) e exibe a diferença para o gravado, por seção, com as formas de número e a sua origem; sem --gravar, nada é gravado. O procedimento (`procedimento.md` da pasta da base, `[documentos] buscas`) é saída: editam-se adaptador.toml, sondagens.toml e estrategia.toml, nunca o procedimento | M3/E1 › Gerar o procedimento de busca de cada base a partir da fonte | M3/E2 › Executar as sondagens de sintaxe pelo roteiro de cada base | `declarar-flexao-por-base`; `executar-expressoes-de-busca`; `executar-sondagens-de-sintaxe`; `gerar-procedimento-de-busca` | principal |
+| `procedimentos iniciar` | cria a pasta de uma base já registrada no protocolo, com adaptador.toml, sondagens.toml e estrategia.toml, o derivável preenchido e os campos não deriváveis marcados PENDENTE; não cria o procedimento.md e não sobrescreve pasta existente | M3/E1 › Gerar o procedimento de busca de cada base a partir da fonte | — | `declarar-flexao-por-base`; `executar-sondagens-de-sintaxe`; `gerar-procedimento-de-busca` | principal |
 | `projeto autoteste` | injeta defeitos em cópias e exige que cada conferência os reprove com o código esperado | — | M3/E1 › Montar o protocolo de revisão (IO 1) | `revisar-projeto` | transversal |
 | `projeto avaliar` | imprime o dossiê de consistência pela rubrica, com índice, cobertura, achados propostos e o que não foi medido; não grava arquivo | — | — | — | transversal |
 | `projeto cascata` | relata o estado corrente de cada aresta do grafo, reusando as conferências existentes; aresta manual é declarada não detectável e componente de código é provado pelo autoteste, não executado por padrão | — | — | — | transversal |
@@ -582,7 +587,7 @@ Caminhos lidos do parser; a ajuda é a do próprio comando (`-h`).
 | `projeto panorama` | imprime numa só execução o estado do projeto: etapa inferida com a evidência, artefatos, execuções, métricas, pendências e próximo passo; não grava arquivo e não acessa rede | — | M1/E2 › Decidir sobre a execução da revisão | `registrar-decisao` | transversal |
 | `projeto pendencias` | relata as pendências dos artefatos, sem escrever | — | — | — | transversal |
 | `sementes sincronizar` | o arquivo de sementes comanda a coleção de sementes do Zotero: compara os dois e imprime o plano por semente e por item — acrescentar à coleção o item da biblioteca com o DOI, criar o item pelo registro do DOI (Crossref ou, na falta, OpenAlex), retirar da coleção (nunca da biblioteca) o item fora do arquivo, ou pendência. Sem --gravar, nada é gravado no Zotero nem na cópia, e nenhuma etapa encadeada roda. Com --gravar, alinha a coleção e encadeia, em ordem e parando na primeira falha: cópia da coleção em [dados] zotero → metadados pela OpenAlex → complemento do resumo pelo Crossref → complemento do Zotero (resumo onde está vazio e palavras-chave como etiquetas automáticas novas) | M3/E1 › Definir conjunto semente | — | `definir-conjunto-semente` | principal |
-| `sondagens registrar` | grava no registro de execução o resultado da sondagem SDn da base SIGLA e exibe a citação e a mudança a aplicar na fonte; não altera a fonte | M3/E2 › Executar as sondagens de sintaxe pelo roteiro de cada base | — | `executar-expressoes-de-busca`; `executar-sondagens-de-sintaxe` | principal |
+| `sondagens registrar` | grava o resultado da sondagem SDn da base SIGLA, com selo, no bloco de resultados do sondagens.toml da pasta da base (só o bloco; o roteiro fica intacto) e exibe a citação e a situação e o estado calculados dos elementos e capacidades da sondagem | M3/E2 › Executar as sondagens de sintaxe pelo roteiro de cada base | — | `executar-expressoes-de-busca`; `executar-sondagens-de-sintaxe` | principal |
 | `strings gerar` | calcula cada STR a partir do quadro terminológico e exibe a diferença para a tabela do protocolo; sem --gravar, nada é gravado | — | — | — | transversal |
 | `termos buscar` | etapa 2 do controle terminológico: busca de descritor e sinônimo nos instrumentos Automático (na ordem da tabela, parando no primeiro descritor) e termos em outros idiomas, inclusive sinônimos do termo livre da língua nativa. O --gravar só corre sem pendência na etapa 1 e, com pendência, termina com REPROVADO sem requisição. Sem opção, só lista, sem rede e sem gravar. Termo já consultado fica congelado; o registro não guarda o endereço consultado nem os instrumentos planejados na consulta, de modo que a mudança de Caminho e o acréscimo de instrumento a uma faceta não reabrem termo (para reconsultar, apagar os campos do script da tabela) | M3/E1 › Estabelecer o controle terminológico | — | `estabelecer-controle-terminologico`; `gerar-strings-de-busca` | principal |
 | `termos validar` | etapa 1 do controle terminológico, sem rede: consistência do quadro e do registro, padronização da forma (a forma base e a caixa baixa) e completude de idiomas (célula vazia de idioma que não é o nativo, numa linha com termo na língua nativa, é pendência até ter a versão ou o marcador sem equivalente). A listagem das pendências é por bloco de verificação (consistência do quadro, sincronia do registro, validação nos instrumentos), CT e termo, cada ocorrência com a sugestão. Sem --gravar, nada é gravado; nunca faz requisição (a busca é de `termos buscar`) | M3/E1 › Estabelecer o controle terminológico | — | `estabelecer-controle-terminologico`; `gerar-strings-de-busca` | principal |

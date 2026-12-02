@@ -1,8 +1,9 @@
 """Geração do procedimento de busca de cada base, inteiro, a partir do protocolo, do arquivo de
 sementes, da fonte da base (`fonte.py`) e da flexão dos termos (`flexao.py`).
 
-O procedimento (`[documentos] procedimento`) é saída: `procedimentos gerar` mostra a
-diferença e, com `--gravar`, substitui o arquivo de forma atômica; `documentos conferir`
+O procedimento (`procedimento.md` da pasta da base, `[documentos] buscas`) é saída:
+`procedimentos gerar` mostra a diferença e, com `--gravar`, substitui o arquivo de forma
+atômica; `documentos conferir`
 reprova o arquivo que difere do que se geraria. O esqueleto e o texto fixo são forma e vêm
 da gramática; o que difere de base para base vem da fonte.
 
@@ -13,6 +14,7 @@ A composição devolve, além do texto, a estrutura (termos de cada faceta em ca
 import difflib
 import itertools
 import os
+import pathlib
 import re
 import string
 
@@ -28,24 +30,58 @@ from .saida import Saida, mais_grave
 
 # --------------------------------------------------------------------- vocabulário
 def _capacidade(fonte, nome):
-    """A capacidade declarada no `[adaptador]`, ou None."""
+    """A capacidade declarada no `[adaptador]`, com o estado calculado, ou None."""
     return (fonte.get("dado", {}).get("adaptador") or {}).get(nome)
 
 
 def _capacidade_ativa(fonte, nome):
+    """O adaptador aplica só a capacidade de estado `medido` ou `documentado`."""
     item = _capacidade(fonte, nome)
-    return bool(item) and item["estado"] == G.ESTADO_MEDIDO
+    return bool(item) and item["estado"] in G.ESTADOS_APLICAVEIS
 
 
-def _exige_capacidade(fonte, nome, uso):
-    """Reprova o uso de uma capacidade não declarada ou não ativa."""
+def sem_lastro(fonte, nome, uso):
+    """(capacidade, estado, uso, elemento, sondagem) da capacidade usada pela estratégia e
+    não aplicável (não declarada, ou de estado fora de `medido` e `documentado`); None quando
+    tem lastro."""
     if _capacidade_ativa(fonte, nome):
+        return None
+    item = _capacidade(fonte, nome) or {}
+    calc = (fonte.get("capacidades") or {}).get(nome) or {}
+    return (nome, item.get("estado", "não declarada"), uso, item.get("elemento"),
+            calc.get("sondagem"))
+
+
+def mensagem_sem_lastro(faltas, sigla):
+    """O texto da reprovação, uma capacidade por item: a capacidade, o estado, o campo da
+    estratégia que a usa e a sondagem que a sustentaria."""
+    partes = []
+    for nome, estado, uso, elemento, sondagem in faltas:
+        apoio = (f"sustentada por {elemento!r}, cuja sondagem {sondagem} não tem resultado "
+                 f"de medição — roteiro em `python3 -m rsl procedimentos gerar {sigla} "
+                 f"--sondagem {sondagem}`; registrar com `python3 -m rsl sondagens registrar "
+                 f"{sigla} {sondagem}`"
+                 if sondagem else
+                 f"sustentada por {elemento!r}, sem sondagem" if elemento else
+                 "não declarada no `[adaptador]`")
+        partes.append(f"{uso} exige a capacidade {nome!r} medida ou documentada (estado "
+                      f"atual: {estado}; {apoio})")
+    return "; ".join(partes)
+
+
+def _exige_capacidade(fonte, nome, uso, faltas=None):
+    """Reprova o uso de uma capacidade sem lastro; com `faltas`, acumula em vez de reprovar
+    (a composição de uma base bloqueada segue para o roteiro das sondagens e o registro).
+    Nomeada para que o autoteste desligue o bloqueio."""
+    falta = sem_lastro(fonte, nome, uso)
+    if falta is None:
         return
-    estado = (_capacidade(fonte, nome) or {}).get("estado", "não declarada")
-    raise ProtocoloInvalido(
-        G.T_ADAPTADOR_CAPACIDADES.get(nome, G.T_ADAPTADOR),
-        f"{uso} exige a capacidade {nome!r} ativa no `[adaptador]` (estado atual: "
-        f"{estado})", fonte["doc"])
+    if faltas is not None:
+        if falta not in faltas:
+            faltas.append(falta)
+        return
+    raise ProtocoloInvalido(G.T_ADAPTADOR_CAPACIDADES.get(nome, G.T_ADAPTADOR),
+                            mensagem_sem_lastro([falta], fonte["sigla"]), fonte["doc"])
 
 
 def vigentes(fonte, d, fid):
@@ -109,8 +145,13 @@ def grupo(termos, campo, forma, aspas):
 class Composicao:
     """Os blocos da base: strings da §3 e consultas de cada expressão, com a estrutura."""
 
-    def __init__(self, ctx, d, fonte, flexao=True):
+    def __init__(self, ctx, d, fonte, flexao=True, lastro=True):
+        """Com `lastro` (o padrão), a estratégia que usa capacidade sem lastro reprova a base;
+        sem ele, as faltas ficam em `sem_lastro`, para o roteiro e o registro das sondagens
+        de uma base ainda bloqueada."""
         self.d, self.fonte = d, fonte
+        self.sem_lastro = []
+        self.usadas = {}           # capacidade → uso na estratégia
         self.excecoes = le_excecoes(ctx)
         self.aspas = fonte["dado"]["composicao"]["aspas"]
         self.adaptador = fonte["dado"].get("adaptador") or {}
@@ -150,13 +191,24 @@ class Composicao:
         self.clausulas = [c["clausula"] for c in fonte["dado"]["criterios"]
                           if c["destino"] == G.DESTINO_CONSULTA]
         if self.clausulas:
-            _exige_capacidade(fonte, "filtros", "a cláusula de filtro")
+            self._usa("filtros", G.USO_DA_CAPACIDADE["filtros"])
         self.expressoes = {e["id"]: self._expressao(e["id"])
                            for e in fonte["dado"]["execucao"]["expressoes"]}
         # Consultas de sondagem resolvidas: toda geração e todo registro passam por aqui, e
         # a referência inválida reprova antes de chegar ao roteiro.
         self.sondagens = {sd: [self.resolve(sd, k, c) for k, c in enumerate(s["consultas"], 1)]
                           for sd, s in fonte["sondagens"].items()}
+        if lastro and self.sem_lastro:
+            nome = self.sem_lastro[0][0]
+            raise ProtocoloInvalido(G.T_ADAPTADOR_CAPACIDADES.get(nome, G.T_ADAPTADOR),
+                                    mensagem_sem_lastro(self.sem_lastro, fonte["sigla"]),
+                                    fonte["doc"])
+
+    def _usa(self, nome, uso):
+        """A estratégia usa a capacidade `nome` (`uso`, o campo que a usa): sem lastro, a
+        falta se acumula, e a reprovação, com todas, sai no fim da composição."""
+        self.usadas.setdefault(nome, uso)
+        _exige_capacidade(self.fonte, nome, uso, self.sem_lastro)
 
     def _termos_da_faceta(self, fid, flexao):
         """Termos da base: original da STR visual e as classes de derivação declaradas.
@@ -192,30 +244,32 @@ class Composicao:
         return flexiona(self.fonte, self.d, fid, termos, self.excecoes, flexao)
 
     def _verifica_capacidades(self):
-        """Aplica só o que a fonte declara; capacidade ativa é a de estado `medido`."""
+        """Aplica só o que a fonte declara: a capacidade usada tem de estar medida ou
+        documentada. O uso de cada campo da estratégia por capacidade é o da gramática."""
         dado = self.fonte["dado"]
+        U = G.USO_DA_CAPACIDADE
         campos = [c["campo"] for c in self.fonte["composicao"].values() if c["campo"]]
         campos += [q["campo"] for q in dado.get("consultas_de_campo", []) if q["campo"]]
         campos += [s["campo"] for s in dado.get("subconjuntos", []) if s["campo"]]
         campos += [r["campo"] for r in dado.get("radical", []) if r["campo"]]
         if campos:
-            _exige_capacidade(self.fonte, "campo", "o campo da composição")
+            self._usa("campo", U["campo"])
         termos = [t for s in self.d["strings"].values() for t in s["literais"]]
         termos += [t for s in dado.get("subconjuntos", []) for t in s["termos"]]
         termos += [t for r in dado.get("radical", []) for t in r["termos"]]
         if self.aspas == G.ASPAS_TODO_TERMO or any(re.search(r"[\s-]", t) for t in termos):
-            _exige_capacidade(self.fonte, "frase", "as aspas da composição")
+            self._usa("frase", U["frase"])
         if any("*" in t for t in termos) or any("*" in c["consulta"]
                                                 for c in dado.get("curadas", [])):
-            _exige_capacidade(self.fonte, "truncamento", "o truncamento da composição")
+            self._usa("truncamento", U["truncamento"])
         if any(v == G.PLURAL_EXPLICITO for v in self.fonte["plural"].values()):
-            _exige_capacidade(self.fonte, "numero", "o plural explícito da cobertura")
+            self._usa("numero", U["numero"])
         if any("descriptor" in c["campo"].lower() for c in self.fonte["composicao"].values()):
-            _exige_capacidade(self.fonte, "vocabulario_controlado", "o campo de descritor")
+            self._usa("vocabulario_controlado", U["vocabulario_controlado"])
         if dado["execucao"]["expressoes"]:
-            _exige_capacidade(self.fonte, "execucao", "a execução das expressões")
+            self._usa("execucao", U["execucao"])
         if dado["execucao"]["forma"] == "particionada":
-            _exige_capacidade(self.fonte, "particao", "a execução particionada")
+            self._usa("particao", U["particao"])
 
     # ---- estatuto e rótulos
     def estatuto(self, ident):
@@ -344,7 +398,7 @@ class Composicao:
         inteira = consulta(f"{n}{letra}", rotulo, outros)
         if teto is None or len(inteira["texto"]) <= teto:
             return [inteira]
-        _exige_capacidade(self.fonte, "particao", "a consulta acima do teto")
+        self._usa("particao", G.USO_DA_CAPACIDADE["particao"])
         if self.fonte["dado"]["execucao"]["forma"] == "unica":
             raise Reprovado(f"{self.fonte['sigla']}: {ident} — consulta "
                             f"{inteira['id'] or ident} com {len(inteira['texto'])} caracteres, "
@@ -567,13 +621,9 @@ def _prosa(fonte, nome):
     return [texto, ""] if texto else []
 
 
-def _resultado(sondagens, bd, sd):
-    """A entrada única do resultado da sondagem `sd` da base `bd`, ou None."""
-    if not sondagens:
-        return None
-    base = (sondagens.get("bases") or {}).get(bd) or {}
-    return next((r for r in base.get("sondagens") or [] if isinstance(r, dict)
-                 and r.get("sondagem") == sd), None)
+def _resultado(fonte, sd):
+    """O resultado vigente da sondagem `sd` no bloco de resultados da base, ou None."""
+    return (fonte.get("resultados") or {}).get(sd)
 
 
 def _situacoes(fonte):
@@ -583,7 +633,7 @@ def _situacoes(fonte):
     return situacao
 
 
-def roteiro_da_sondagem(fonte, comp, sd, resultados=None, com_resultado=False):
+def roteiro_da_sondagem(fonte, comp, sd, com_resultado=False):
     """Linhas do roteiro completo de uma sondagem, `#### SDn — <objetivo>`. A dependência de
     sondagem com resultado registrado vem marcada "(registrada)". O texto de cada consulta
     vem da composição: o literal, ou a consulta da expressão referida, com a origem e o
@@ -597,7 +647,7 @@ def roteiro_da_sondagem(fonte, comp, sd, resultados=None, com_resultado=False):
             f"{e} ({G.SITUACAO_TEXTO[situacao[e]].strip('*')})" for e in s["elementos"]) + ".")
     if s.get("depende_de"):
         L.append("**Depende de:** " + ", ".join(
-            f"{x} (registrada)" if _resultado(resultados, fonte["bd"], x) else x
+            f"{x} (registrada)" if _resultado(fonte, x) else x
             for x in s["depende_de"]) + ".")
     L += ["", "**Pré-requisitos.**", ""] + [f"- {x}" for x in s["pre_requisitos"]] + [""]
     for k, (c, r) in enumerate(zip(s["consultas"], comp.sondagens[sd]), 1):
@@ -611,7 +661,7 @@ def roteiro_da_sondagem(fonte, comp, sd, resultados=None, com_resultado=False):
                  [(str(k), l["resultado"], l["conclusao"],
                    G.SITUACAO_TEXTO[l["estado"]].strip("*"))
                   for k, l in enumerate(s["leituras"], 1)], centro=(0,)) + [""]
-    feitos = _resultado(resultados, fonte["bd"], sd) if com_resultado else None
+    feitos = _resultado(fonte, sd) if com_resultado else None
     if feitos:
         L += ["**Resultados registrados.**", ""] + [
             f"- ({fonte['bd']}/{feitos.get('id')}) {feitos.get('data_hora')}: leitura "
@@ -621,82 +671,105 @@ def roteiro_da_sondagem(fonte, comp, sd, resultados=None, com_resultado=False):
 
 def _linha_registrada(fonte, sd, feitos):
     """(sondagem, objetivo, leitura, conclusão, estado, citação) de uma sondagem com
-    resultado registrado. Leitura fora das declaradas não se lê aqui: `dados conferir` a
-    reprova, e a linha a mostra sem conclusão."""
+    resultado registrado vigente (admitido na leitura: leitura declarada, selo que confere)."""
     s = fonte["sondagens"][sd]
-    k = feitos.get("leitura")
-    leitura = s["leituras"][k - 1] if isinstance(k, int) and not isinstance(k, bool) \
-        and 1 <= k <= len(s["leituras"]) else None
-    return (sd, s["objetivo"], str(k),
-            leitura["conclusao"] if leitura else "—",
-            G.SITUACAO_TEXTO[leitura["estado"]].strip("*") if leitura else "—",
-            f"({fonte['bd']}/{feitos.get('id')})")
+    k = feitos["leitura"]
+    leitura = s["leituras"][k - 1]
+    return (sd, s["objetivo"], str(k), leitura["conclusao"],
+            G.SITUACAO_TEXTO[leitura["estado"]].strip("*"), f"({fonte['bd']}/{feitos['id']})")
 
 
-def roteiro(fonte, comp, resultados=None):
-    """Linhas das subseções de sondagens da §1, na ordem de `depende_de` e do id: o roteiro
-    completo só das sondagens sem resultado registrado vigente; a tabela das registradas,
-    uma linha por sondagem."""
+def sondagens_que_bloqueiam(fonte, comp):
+    """Sondagens sem resultado que sustentam capacidade usada pela estratégia, na ordem do
+    id, com as capacidades: {SDn: [capacidade]}."""
+    saida = {}
+    for cap in comp.usadas:
+        calc = (fonte.get("capacidades") or {}).get(cap) or {}
+        sd = calc.get("sondagem")
+        if sd and calc.get("estado") not in G.ESTADOS_APLICAVEIS and not _resultado(fonte, sd):
+            saida.setdefault(sd, []).append(cap)
+    return dict(sorted(saida.items(), key=lambda x: int(x[0][len(G.I_SD.prefixo):])))
+
+
+def roteiro(fonte, comp):
+    """Linhas da §7: o roteiro completo só das sondagens sem resultado registrado vigente,
+    na ordem de `depende_de` e do id, com as que sustentam capacidade usada pela estratégia
+    antes das demais; e a tabela das registradas, uma linha por sondagem."""
     sondagens = fonte["sondagens"]
     if not sondagens:
-        return []
-    ordem = ordem_das_sondagens(sondagens)
-    feitas = {sd: _resultado(resultados, fonte["bd"], sd) for sd in ordem}
+        return [G.TEXTO_FIXO["s7_nenhuma"].format(sondagens=fonte["arquivos"]["sondagens"]),
+                ""]
+    bloqueiam = sondagens_que_bloqueiam(fonte, comp)
+    ordem = ordem_das_sondagens(sondagens, prioridade=set(bloqueiam))
+    feitas = {sd: _resultado(fonte, sd) for sd in ordem}
     a_executar = [sd for sd in ordem if not feitas[sd]]
     registradas = [sd for sd in ordem if feitas[sd]]
     L = []
     if a_executar:
-        L += [G.ESQUELETO["s1_sondagens"], "", G.TEXTO_FIXO["s1_seguranca"], ""]
+        L += [G.ESQUELETO["s7_sondagens"], "",
+              G.TEXTO_FIXO["s7_seguranca"].format(sigla=fonte["sigla"]), ""]
+        if bloqueiam:
+            L += [G.TEXTO_FIXO["s7_bloqueio"].format(lista=", ".join(
+                f"{sd} ({', '.join(f'`{c}`' for c in caps)})"
+                for sd, caps in bloqueiam.items())), ""]
         for sd in a_executar:
-            L += roteiro_da_sondagem(fonte, comp, sd, resultados)
+            L += roteiro_da_sondagem(fonte, comp, sd)
     if registradas:
-        L += [G.ESQUELETO["s1_registradas"], "",
-              G.TEXTO_FIXO["s1_registradas"].format(sigla=fonte["sigla"]), ""]
-        L += _tabela(G.ESQUELETO["s1_registradas_colunas"],
+        L += [G.ESQUELETO["s7_registradas"], "",
+              G.TEXTO_FIXO["s7_registradas"].format(sigla=fonte["sigla"],
+                                                    sondagens=fonte["arquivos"]["sondagens"]),
+              ""]
+        L += _tabela(G.ESQUELETO["s7_registradas_colunas"],
                      [_linha_registrada(fonte, sd, feitas[sd]) for sd in registradas]) + [""]
     return L
 
 
-def texto_procedimento(ctx, d, fonte, comp, resultados=None):
-    """O procedimento inteiro, como texto."""
+def _capacidades(fonte):
+    """Linhas da tabela de capacidades da §1: o estado calculado e o elemento que o sustenta,
+    com a sondagem dele."""
+    return [(cap, c["estado"], c["elemento"], c.get("sondagem") or "—")
+            for cap, c in (fonte.get("capacidades") or {}).items()]
+
+
+def texto_procedimento(ctx, d, fonte, comp):
+    """O procedimento inteiro, como texto, nas sete seções da gramática."""
     E, T, dado = G.ESQUELETO, G.TEXTO_FIXO, fonte["dado"]
     sigla, executada, sonda = fonte["sigla"], d["executada"], d["sonda"]
     L = [E["titulo"].format(nome=fonte["nome"]), "",
-         T["aviso"].format(sigla=sigla, fonte=fonte["arquivo"]), ""]
+         T["aviso"].format(sigla=sigla, fonte=f"{fonte['pasta']}/"), ""]
 
-    # §1
+    # §1 — estado de verificação da sintaxe e capacidades
     L += [E["s1"], ""]
     L += _tabela(E["s1_colunas"], [(s["elemento"], s["categoria"], _situacao(s),
                                     s.get("fonte") or "—", _sondagem_celula(s))
                                    for s in dado["sintaxe"]]) + [""]
     L += _prosa(fonte, "notas_sintaxe")
-    L += roteiro(fonte, comp, resultados)
+    L += [E["s1_capacidades"], ""]
+    capacidades = _capacidades(fonte)
+    L += (_tabela(E["s1_capacidades_colunas"], capacidades) if capacidades
+          else ["Nenhuma capacidade declarada."]) + [""]
     L += [E["separador"], ""]
 
-    # §2
+    # §2 — critérios de elegibilidade e sua implementação
     L += [E["s2"], ""]
     L += _tabela(E["s2_colunas"], [(c["rotulo"], " / ".join(c["ids"]),
                                     G.DESTINO_TEXTO[c["destino"]], c["como"])
                                    for c in dado["criterios"]], centro=(1,)) + [""]
     L += [E["separador"], ""]
 
-    # §3
+    # §3 — strings por faceta e declaração de cobertura
     mapa = " · ".join(f"**{f['id']}**{_cor(fonte, f['id'])}" for f in d["facetas"])
     L += [E["s3"], "", T["s3_intro"].format(mapa=mapa), "", E["s3_declaracao"], "",
-          T["s3_declaracao"].format(fonte=fonte["arquivo"]), ""]
+          T["s3_declaracao"].format(estrategia=fonte["arquivos"]["estrategia"]), ""]
     cob = dado["cobertura"]
     plural = cob["plural"] if isinstance(cob["plural"], str) else \
         "; ".join(f"{i}: {v}" for i, v in cob["plural"].items())
     derivacoes = cob.get("derivacoes") or []
-    capacidades = dado.get("adaptador") or {}
     L += _tabela(("Parâmetro", "Valor"), [
         ("idiomas", "; ".join(f"{fid}: {', '.join(v)}" for fid, v in cob["idiomas"].items())),
         ("plural", plural),
         ("teto de caracteres", str(cob["teto"])),
-        ("derivações", " e ".join(derivacoes) if derivacoes else "nenhuma"),
-        ("capacidades do adaptador", "; ".join(
-            f"{cap}: {item['estado']}" for cap, item in capacidades.items())
-         if capacidades else "nenhuma declarada")]) + [""]
+        ("derivações", " e ".join(derivacoes) if derivacoes else "nenhuma")]) + [""]
     if dado.get("reducao"):
         L += [T["s3_reducao"], ""]
         L += _tabela(("Faceta", "Termo fora da string", "Motivo"),
@@ -718,7 +791,7 @@ def texto_procedimento(ctx, d, fonte, comp, resultados=None):
                   grupo(sub["termos"], sub["campo"], sub["forma"], comp.aspas), "```", ""]
     L += [E["separador"], ""]
 
-    # §4
+    # §4 — expressões e consultas operacionais
     L += [E["s4"], "", "```"]
     linhas = []
     for ident, grupos in sorted(d["expressoes"].items(), key=lambda x: int(x[0][2:])):
@@ -736,14 +809,6 @@ def texto_procedimento(ctx, d, fonte, comp, resultados=None):
                  [(", ".join(f"**{x}**" for x in sorted(por_estatuto[k],
                                                         key=lambda y: int(y[2:]))),
                    G.EXECUCAO_TEXTO[k]) for k in G.ESTATUTOS if k in por_estatuto]) + [""]
-    L.append(f"{G.LINHA_EXECUCAO} {G.FORMA_EXECUCAO_TEXTO[dado['execucao']['forma']]}")
-    if "fidelidade" in por_estatuto:
-        L.append(T["fidelidade"].format(expressoes="/".join(por_estatuto["fidelidade"])))
-    if comp.estatuto(sonda) == "sonda":
-        L.append(T["sensibilidade"].format(sonda=sonda, executada=executada))
-    L.append(T["retorno_zero"].format(sonda=sonda, executada=executada))
-    L.append("")
-    L += _prosa(fonte, "notas_execucao")
     if dado.get("regras_de_montagem"):
         L += [E["s4_montagem"], ""]
         L += _tabela(("Regra", "Situação", "Sondagem"),
@@ -762,12 +827,9 @@ def texto_procedimento(ctx, d, fonte, comp, resultados=None):
             if not unica:
                 L += [f"**Consulta {c['id']} — {c['rotulo']}**", ""]
             L += ["```", c["texto"], "```", ""]
-    L += [E["s4_como"], ""] + _prosa(fonte, "como_executar")
-    if fonte["prosa"].get("variantes"):
-        L += [E["s4_variantes"], ""] + _prosa(fonte, "variantes")
     L += [E["separador"], ""]
 
-    # §5
+    # §5 — conjunto-semente e procedimento de aderência
     obs = {s["id"]: s["observacao"] for s in dado.get("sementes", [])}
     L += [E["s5"], "", T["s5_intro"], ""]
     L += _tabela(("#", "Estudo", "DOI ou identificador", "Observação"),
@@ -778,18 +840,36 @@ def texto_procedimento(ctx, d, fonte, comp, resultados=None):
     L += _prosa(fonte, "notas_sementes")
     L += [E["separador"], ""]
 
-    # §6
+    # §6 — instruções de execução, exportação, registro, variantes e ressalvas
     L += [E["s6"], ""]
-    L += [f"{k}. {r}" for k, r in enumerate(dado.get("ressalvas", []), 1)]
+    L.append(f"{G.LINHA_EXECUCAO} {G.FORMA_EXECUCAO_TEXTO[dado['execucao']['forma']]}")
+    if "fidelidade" in por_estatuto:
+        L.append(T["fidelidade"].format(expressoes="/".join(por_estatuto["fidelidade"])))
+    if comp.estatuto(sonda) == "sonda":
+        L.append(T["sensibilidade"].format(sonda=sonda, executada=executada))
+    L.append(T["retorno_zero"].format(sonda=sonda, executada=executada))
+    L.append("")
+    L += _prosa(fonte, "notas_execucao")
+    L += [E["s6_como"], ""] + _prosa(fonte, "como_executar")
+    if fonte["prosa"].get("variantes"):
+        L += [E["s6_variantes"], ""] + _prosa(fonte, "variantes")
+    if dado.get("ressalvas"):
+        L += [E["s6_ressalvas"], ""]
+        L += [f"{k}. {r}" for k, r in enumerate(dado["ressalvas"], 1)] + [""]
+    L += [E["separador"], ""]
+
+    # §7 — sondagens pendentes e registradas
+    L += [E["s7"], ""]
+    L += roteiro(fonte, comp)
     return "\n".join(L).rstrip("\n") + "\n"
 
 
 # --------------------------------------------------------------------- geração
-def composicao_da_base(ctx, d, sigla, flexao=True):
-    """(fonte, composição) da base; a flexão indecidível reprova nomeando a base.
-    ProtocoloInvalido ou Reprovado sobem."""
+def composicao_da_base(ctx, d, sigla, flexao=True, lastro=True):
+    """(fonte, composição) da base; a flexão indecidível reprova nomeando a base, e, com
+    `lastro`, a capacidade usada sem lastro. ProtocoloInvalido ou Reprovado sobem."""
     fonte = le_fonte(ctx, d, sigla)
-    comp = Composicao(ctx, d, fonte, flexao=flexao)
+    comp = Composicao(ctx, d, fonte, flexao=flexao, lastro=lastro)
     if comp.indecidiveis:
         raise Reprovado(f"{sigla}: flexão indecidível — " + "; ".join(
             f"{e.termo!r} ({e.idioma}): {e.motivo}" for e in comp.indecidiveis)
@@ -797,27 +877,11 @@ def composicao_da_base(ctx, d, sigla, flexao=True):
     return fonte, comp
 
 
-def gera_base(ctx, d, sigla, flexao=True, resultados=None):
-    """(fonte, composição, texto) da base; ProtocoloInvalido ou Reprovado sobem."""
+def gera_base(ctx, d, sigla, flexao=True):
+    """(fonte, composição, texto) da base; ProtocoloInvalido ou Reprovado sobem. Os
+    resultados das sondagens vêm do bloco de resultados da própria base."""
     fonte, comp = composicao_da_base(ctx, d, sigla, flexao=flexao)
-    return fonte, comp, texto_procedimento(ctx, d, fonte, comp, resultados)
-
-
-def sondagens_registradas(ctx):
-    """O arquivo de sondagens (`[dados] sondagens`) lido, ou None se ausente: os resultados
-    que o roteiro traz. Ilegível recusa com DADOS: tratá-lo como ausente geraria o roteiro
-    sem os resultados, em silêncio."""
-    import json                                                     # noqa: PLC0415
-    caminho = ctx.config.caminho("dados.sondagens")
-    if not caminho.exists():
-        return None
-    try:
-        arquivo = json.loads(caminho.read_text(encoding="utf-8"))
-    except (OSError, ValueError) as e:
-        raise DadosInvalidos(f"{relativo(caminho)} ilegível: {e}") from None
-    if not isinstance(arquivo, dict):
-        raise DadosInvalidos(f"{relativo(caminho)} não é um objeto")
-    return arquivo
+    return fonte, comp, texto_procedimento(ctx, d, fonte, comp)
 
 
 def secao_de(linhas, idx):
@@ -868,11 +932,10 @@ def problemas_igualdade(ctx, d):
     """[(sigla, texto)] do procedimento gravado que difere da geração ou não existe. A base
     cuja fonte não se lê não entra aqui: já reprova pela leitura."""
     saida = []
-    resultados = sondagens_registradas(ctx)
     for b in d["bases"]:
         sigla = b["sigla"]
         try:
-            _, _, novo = gera_base(ctx, d, sigla, resultados=resultados)
+            _, _, novo = gera_base(ctx, d, sigla)
         except (ProtocoloInvalido, Reprovado):
             continue
         atual = ctx.procedimento(sigla, b["procedimento"])
@@ -923,12 +986,11 @@ def gera(ctx, siglas=None, gravar=False, saida=print):
     todas = [b["sigla"] for b in d["bases"]]
     siglas = siglas or todas
     codigo = Saida.OK
-    resultados = sondagens_registradas(ctx)
     for sigla in siglas:
         b = next(x for x in d["bases"] if x["sigla"] == sigla)
         saida(f"== {sigla} ({b['procedimento']})")
         try:
-            fonte, comp, novo = gera_base(ctx, d, sigla, resultados=resultados)
+            fonte, comp, novo = gera_base(ctx, d, sigla)
         except (ProtocoloInvalido, Reprovado) as e:
             saida(f"  {e}")
             saida("  Nada foi gravado para esta base.")
@@ -950,7 +1012,7 @@ def gera(ctx, siglas=None, gravar=False, saida=print):
             codigo = mais_grave(codigo, Saida.REPROVADO)
             continue
         # Relê as fontes imediatamente antes de gravar: fonte que mudou recusa a gravação.
-        _, _, de_novo = gera_base(releitura(ctx), d, sigla, resultados=resultados)
+        _, _, de_novo = gera_base(releitura(ctx), d, sigla)
         if de_novo != novo:
             saida("  Gravação recusada: a fonte mudou durante a execução. Nada foi gravado.")
             codigo = Saida.REPROVADO
@@ -966,15 +1028,15 @@ def gera(ctx, siglas=None, gravar=False, saida=print):
 
 def imprime_sondagem(ctx, sigla, sd, saida=print):
     """O roteiro completo da sondagem `sd` da base, com o resultado vigente; nada se grava.
-    Sondagem inexistente na fonte da base sai com USO."""
+    Sondagem inexistente no roteiro da base sai com USO. A base bloqueada por capacidade sem
+    lastro também imprime: é o roteiro que a desbloqueia."""
     d = ctx.protocolo()
     b = next(x for x in d["bases"] if x["sigla"] == sigla)
-    fonte, comp = composicao_da_base(ctx, d, sigla)
+    fonte, comp = composicao_da_base(ctx, d, sigla, lastro=False)
     if sd not in fonte["sondagens"]:
-        raise Uso(f"sondagem {sd!r} não existe na fonte de {b['id']} {sigla!r} "
+        raise Uso(f"sondagem {sd!r} não existe no roteiro de {b['id']} {sigla!r} "
                   f"({sorted(fonte['sondagens'], key=lambda x: int(x[2:]))})")
-    resultados = sondagens_registradas(ctx)
-    for linha in roteiro_da_sondagem(fonte, comp, sd, resultados, com_resultado=True):
+    for linha in roteiro_da_sondagem(fonte, comp, sd, com_resultado=True):
         saida(linha)
     return Saida.OK
 
@@ -996,13 +1058,17 @@ def _toml_texto(v):
     return '"' + v.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
-def texto_inicio(d, sigla):
-    """O texto da fonte de uma base nova, pelo modelo da gramática."""
+def textos_inicio(d, sigla):
+    """{papel: texto} dos três arquivos editáveis da pasta de uma base nova, pelos modelos
+    da gramática: o derivável do protocolo, do quadro e do arquivo de sementes preenchido, o
+    resto com a marca PENDENTE."""
     b = next(x for x in d["bases"] if x["sigla"] == sigla)
     P = _toml_texto(G.PENDENTE)
     sintaxe = "\n".join(
         f"[[sintaxe]]\nelemento = {_toml_texto(c)}\ncategoria = {_toml_texto(c)}\n"
-        f"situacao = \"nao_verificado\"\nsondagem = {P}\n" for c in G.CATEGORIAS)
+        f"sondagem = {P}\n" for c in G.CATEGORIAS)
+    capacidades = "\n".join(f"[adaptador.{c}]\nelemento = {P}\n"
+                            for c in G.CAPACIDADES)
     criterios = []
     for c in d["criterios"]:
         criterios.append(f"[[criterios]]\nids = [{_toml_texto(c['id'])}]\n"
@@ -1016,11 +1082,12 @@ def texto_inicio(d, sigla):
                            for e in sorted(d["expressoes"], key=lambda x: int(x[2:])))
     sementes = "\n".join(f"[[sementes]]\nid = {_toml_texto(s['id'])}\nobservacao = \"—\"\n"
                          for s in d["sementes"] if sigla in s["bases"])
-    return G.MODELO_INICIO.format(nome=b["nome"], bd=b["id"], sigla=sigla,
-                                  pendente=G.PENDENTE, sintaxe=sintaxe,
-                                  criterios="\n".join(criterios), idiomas=idiomas,
-                                  composicao=composicao, expressoes=expressoes,
-                                  sementes=sementes)
+    comum = {"nome": b["nome"], "bd": b["id"], "sigla": sigla, "pendente": G.PENDENTE}
+    return {papel: G.MODELOS_INICIO[papel].format(
+        natureza=G.NATUREZA_INICIO[papel], arquivo=G.arquivo(papel), sintaxe=sintaxe,
+        capacidades=capacidades, criterios="\n".join(criterios), idiomas=idiomas,
+        composicao=composicao, expressoes=expressoes, sementes=sementes, **comum)
+        for papel in G.ARQUIVOS_EDITAVEIS}
 
 
 def _base_no_protocolo(d, sigla):
@@ -1031,22 +1098,40 @@ def _base_no_protocolo(d, sigla):
                   f"nova é decisão de escopo e precisa primeiro ser registrada no protocolo")
 
 
-def _fonte_inexistente(ctx, sigla, arquivo):
-    """`iniciar` não sobrescreve a fonte que já existe."""
-    if arquivo.exists():
-        raise Uso(f"a fonte {ctx.config.fonte(sigla)} já existe; nada foi gravado")
+def _fonte_inexistente(ctx, sigla, pasta):
+    """`iniciar` não sobrescreve a pasta da base que já existe."""
+    if pasta.exists():
+        raise Uso(f"a pasta da base {ctx.config.busca(sigla)}/ já existe; nada foi gravado")
+
+
+def cria_pasta_atomica(pasta, textos):
+    """Cria `pasta` com os arquivos `{nome: texto}` de uma vez: grava numa pasta temporária
+    ao lado e a renomeia, de modo que a pasta não existe pela metade."""
+    import shutil                                                   # noqa: PLC0415
+    import tempfile                                                 # noqa: PLC0415
+    pasta.parent.mkdir(parents=True, exist_ok=True)
+    tmp = pathlib.Path(tempfile.mkdtemp(prefix=f".{pasta.name}-", dir=pasta.parent))
+    try:
+        for nome, texto in textos.items():
+            (tmp / nome).write_text(texto, encoding="utf-8")
+        os.rename(tmp, pasta)
+    except BaseException:
+        shutil.rmtree(tmp, ignore_errors=True)
+        raise
 
 
 def inicia(ctx, sigla, saida=print):
     d = ctx.protocolo()
     _base_no_protocolo(d, sigla)
-    arquivo = RAIZ / ctx.config.fonte(sigla)
-    _fonte_inexistente(ctx, sigla, arquivo)
-    os.makedirs(arquivo.parent, exist_ok=True)
-    grava_atomico(arquivo, texto_inicio(d, sigla))
-    saida(f"Criada a fonte {ctx.config.fonte(sigla)}, com `[{G.T_PROSA.chave}] "
-          f"{G.PROSA_OBRIGATORIA}`. Os campos {G.PENDENTE} são a lista de trabalho; a base "
-          f"fica reprovada até não restar nenhum (`python3 -m rsl documentos conferir`).")
+    pasta = RAIZ / ctx.config.busca(sigla)
+    _fonte_inexistente(ctx, sigla, pasta)
+    cria_pasta_atomica(pasta, {G.arquivo(papel): texto
+                               for papel, texto in textos_inicio(d, sigla).items()})
+    saida(f"Criada a pasta da base {ctx.config.busca(sigla)}/, com "
+          f"{', '.join(G.arquivo(p) for p in G.ARQUIVOS_EDITAVEIS)}; o "
+          f"{G.arquivo('procedimento')} sai de `python3 -m rsl procedimentos gerar {sigla} "
+          f"--gravar`. Os campos {G.PENDENTE} são a lista de trabalho; a base fica reprovada "
+          f"até não restar nenhum (`python3 -m rsl documentos conferir`).")
     return Saida.OK
 
 

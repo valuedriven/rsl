@@ -165,8 +165,8 @@ de `[dados] temporarios`, e o arquivo de sensibilidade de `[analise]`.
 
 #### Scenario: Cópia da coleção em outro caminho
 - **WHEN** `[dados] zotero` aponta outro arquivo
-- **THEN** `aderencia ensaiar`, `aderencia medir` e `sementes copiar` leem e gravam esse
-  arquivo
+- **THEN** `aderencia ensaiar`, `aderencia medir` e `sementes sincronizar --gravar` leem e
+  gravam esse arquivo
 
 #### Scenario: Saídas da derivação fora de data/
 - **WHEN** `busca derivar` roda com a configuração do projeto

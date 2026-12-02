@@ -24,7 +24,7 @@ from ..flexao import Indecidivel, le_excecoes, plural_por_regra
 from ..geracao import analisa_termo, idiomas_do_termo
 from ..procedimentos import Composicao, gera_base
 from ..saida import Saida
-from .fontes import base_com, com_fonte, fonte_de
+from .fontes import resultado_sintetico, base_com, com_fonte, fonte_de
 
 R, P, OK = Saida.REPROVADO, Saida.PROTOCOLO_ILEGIVEL, Saida.OK
 
@@ -180,28 +180,36 @@ def casos(ctx, g):
 
     # Plural pela lematização sem lematização medida; e com ela medida (não reprova).
     def lematizacao_nao_medida(x):
+        """A lematização sem medição: sem resultado da sondagem que a verifica (a situação
+        calculada cai a `nao_verificado`), ou declarada não verificada."""
         x["cobertura"]["plural"] = G.PLURAL_LEMATIZACAO
         for s in x["sintaxe"]:
             if s["categoria"] == G.CATEGORIA_LEMATIZACAO:
-                s.pop("citacao", None)
-                s["situacao"] = G.SITUACAO_NAO_VERIFICADO
-                if not s.get("sondagem"):
-                    s["sem_sondagem"] = "autoteste"
+                # Desligado da sondagem (que pode sustentar outras capacidades), declarado
+                # não verificado.
+                sd = s.pop("sondagem", None)
+                for roteiro in x.get("sondagens", []):
+                    if roteiro["id"] == sd:
+                        roteiro["elementos"] = [e for e in roteiro["elementos"]
+                                                if e != s["elemento"]]
+                s.update(situacao=G.SITUACAO_NAO_VERIFICADO, sem_sondagem="autoteste")
     so_a_base("plural pela lematização sem lematização medida", primeira,
               lematizacao_nao_medida, R, (G.PLURAL_LEMATIZACAO,))
-    bd1 = d["bases"][0]["id"]
     dado = fonte_de(ctx, d, primeira)
     dado["cobertura"]["plural"] = G.PLURAL_LEMATIZACAO
+    # Lematização medida: resultado sintético de leitura de medição da sondagem que a
+    # verifica; a situação e a citação saem calculadas.
+    roteiro = {x["id"]: x for x in dado.get("sondagens", [])}
     for s in dado["sintaxe"]:
-        if s["categoria"] == G.CATEGORIA_LEMATIZACAO:
-            s.update(situacao=G.SITUACAO_MEDICAO, citacao=f"{bd1}/autoteste-lematizacao")
-            s.pop("sondagem", None)
-            s.pop("sem_sondagem", None)
+        if s["categoria"] == G.CATEGORIA_LEMATIZACAO and s.get("sondagem") in roteiro:
+            sd = roteiro[s["sondagem"]]
+            k = next((i for i, x in enumerate(sd["leituras"], 1)
+                      if x["estado"] == G.SITUACAO_MEDICAO), None)
+            if k is not None:
+                dado[G.TABELA_RESULTADOS] = [r for r in dado.get(G.TABELA_RESULTADOS, [])
+                                             if r.get("sondagem") != sd["id"]]
+                dado[G.TABELA_RESULTADOS].append(resultado_sintetico(sd, k))
             s.pop("idioma", None)
-    for sd in dado.get("sondagens", []):
-        lem = {s["elemento"] for s in dado["sintaxe"]
-               if s["categoria"] == G.CATEGORIA_LEMATIZACAO}
-        sd["elementos"] = [e for e in sd["elementos"] if e not in lem] or sd["elementos"]
     cod, msgs = _problemas(com_fonte(ctx, primeira, dado), d, primeira)
     g.testa(f"plural pela lematização com lematização medida e citada não reprova "
             f"essa dimensão [{primeira}]",

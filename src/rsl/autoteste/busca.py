@@ -1580,15 +1580,14 @@ def _ris_dedup(registros):
 
 
 def _cenario_de_registro(ctx, pasta):
-    """Configuração com registro, sondagens, caches e saídas dentro de `pasta`."""
+    """Configuração com registro, caches e saídas dentro de `pasta`."""
     pasta.mkdir(parents=True, exist_ok=True)
     dado = copy.deepcopy(ctx.config.dado)
     temporarios_em(dado, pasta / "tmp")
     (pasta / "tmp").mkdir(parents=True, exist_ok=True)
     shutil.copy(ctx.config.caminho("dados.zotero"),
                 pasta / "tmp" / pathlib.Path(dado["dados"]["zotero"]).name)
-    for chave in ("registro", "sondagens"):
-        dado["dados"][chave] = str(pasta / pathlib.Path(dado["dados"][chave]).name)
+    dado["dados"]["registro"] = str(pasta / pathlib.Path(dado["dados"]["registro"]).name)
     cx = ctx.com_config(Configuracao(dado, ctx.config.arquivo))
     return cx, Busca(cx)
 

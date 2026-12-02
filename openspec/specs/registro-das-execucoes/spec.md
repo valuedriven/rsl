@@ -33,7 +33,7 @@ Cada base de `bases` do registro das execuções SHALL ter só `base` e `execuco
 diferente delas MUST reprovar `dados conferir`, nomeando a base e a chave, sem regra própria
 para cada chave alheia. O `id` de uma execução MUST NOT ter a forma de resultado de sondagem
 que a gramática declara. O registro das execuções é de uso exclusivo do fluxo de execução:
-os resultados de sondagem ficam no arquivo de sondagens (`[dados] sondagens`).
+os resultados de sondagem ficam no bloco de resultados do `sondagens.toml` da pasta da base.
 
 #### Scenario: Resultado de sondagem no registro das execuções
 - **WHEN** `data/consulta_bases.json` tem `bases.BD1.sondagens`

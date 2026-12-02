@@ -142,8 +142,9 @@ panorama a relacione ou reprove.
 - **THEN** o autoteste reprova, e o pesquisador a inclui ou declara a razão de não exibir
 
 #### Scenario: Template expandido
-- **WHEN** a configuração declara `procedimento_fonte = "docs/procedimentos/{sigla}.toml"`
-- **THEN** o panorama lista uma entrada por base da tabela do protocolo
+- **WHEN** a configuração declara `buscas = "buscas/{sigla}"`
+- **THEN** o panorama lista, por base da tabela do protocolo, os quatro arquivos da pasta
+  da base
 
 ### Requirement: Autoteste do panorama
 Cada view e cada regra de degradação SHALL ter caso de autoteste que injeta o defeito e exige

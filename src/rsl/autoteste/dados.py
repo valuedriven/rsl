@@ -47,11 +47,11 @@ def pasta_fechada(ctx, g):
         pasta.mkdir()
         dado = copy.deepcopy(cfg.dado)
         dado["dados"]["pasta"] = str(pasta)
-        for chave in ("registro", "sondagens", "validacao", "flexoes"):
+        for chave in ("registro", "validacao", "flexoes"):
             dado["dados"][chave] = str(pasta / pathlib.Path(cfg.valor(f"dados.{chave}")).name)
         cx = Configuracao(dado, cfg.arquivo)
         # Chaves com arquivo e reservados; `flexoes` fica sem arquivo.
-        for chave in ("registro", "sondagens", "validacao"):
+        for chave in ("registro", "validacao"):
             cx.caminho(f"dados.{chave}").write_text("{}", encoding="utf-8")
         for nome in cx.valor("dados.reservados"):
             (pasta / nome).write_text("x", encoding="utf-8")
@@ -70,6 +70,14 @@ def pasta_fechada(ctx, g):
         sobra.unlink()
         g.testa("resultado técnico retirado que sobrou em data/: reprova, nomeando o arquivo",
                 any(sobra.name in x for x in fora_sobra), f"{fora_sobra}")
+        # O arquivo de sondagens antigo remanescente: a pasta dos registros não tem mais chave
+        # de sondagens (o resultado fica no `sondagens.toml` da pasta da base).
+        antigo = pasta / "sondagens.json"
+        antigo.write_text('{"bases": {}}', encoding="utf-8")
+        fora_antigo = DA.fora_das_chaves(cx)
+        antigo.unlink()
+        g.testa("arquivo de sondagens antigo (`sondagens.json`) em data/: reprova, nomeando o "
+                "arquivo", any(antigo.name in x for x in fora_antigo), f"{fora_antigo}")
         original = DA.fora_das_chaves
         DA.fora_das_chaves = lambda c: []
         try:

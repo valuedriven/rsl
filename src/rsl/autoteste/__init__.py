@@ -225,13 +225,64 @@ def grupos():
     ]
 
 
+def lastro_sintetico(ctx):
+    """(contexto, {sigla: [SDn]}) com lastro sintético: para cada base bloqueada por
+    capacidade usada sem lastro, um resultado sintético, em memória, da primeira leitura de
+    medição de cada sondagem que a sustentaria, e o procedimento dela gerado em memória.
+    Decisão do pesquisador (2026-12-01), como o registro da validação sintético: a base
+    bloqueada não impede a prova das conferências, e `documentos conferir` continua a
+    reprová-la no documento real. O caso do bloqueio retira o lastro para prová-lo."""
+    from .. import gramatica as G                                   # noqa: PLC0415
+    from ..erros import ProtocoloInvalido, Reprovado                # noqa: PLC0415
+    from ..fonte import le_fonte                                    # noqa: PLC0415
+    from ..procedimentos import Composicao, gera_base               # noqa: PLC0415
+    from .fontes import com_fonte, fonte_de, resultado_sintetico    # noqa: PLC0415
+    d = ctx.protocolo()
+    sinteticas = {}
+    for b in d["bases"]:
+        sigla = b["sigla"]
+        try:
+            comp = Composicao(ctx, d, le_fonte(ctx, d, sigla), lastro=False)
+        except (ProtocoloInvalido, Reprovado):
+            continue
+        sds = sorted({sd for *_, sd in comp.sem_lastro if sd})
+        if not sds:
+            continue
+        dado = fonte_de(ctx, d, sigla)
+        roteiro = {s["id"]: s for s in dado.get("sondagens", [])}
+        resultados = list(dado.get(G.TABELA_RESULTADOS, []))
+        for sd in sds:
+            k = next((i for i, x in enumerate(roteiro[sd]["leituras"], 1)
+                      if x["estado"] == G.SITUACAO_MEDICAO), None)
+            if k is None:
+                continue
+            resultados = [r for r in resultados if r.get("sondagem") != sd]
+            resultados.append(resultado_sintetico(roteiro[sd], k, "2026-01-01T00:00"))
+        dado[G.TABELA_RESULTADOS] = resultados
+        ctx = com_fonte(ctx, sigla, dado)
+        sinteticas[sigla] = sds
+    for sigla in sinteticas:
+        try:
+            _, _, texto = gera_base(ctx, d, sigla)
+        except (ProtocoloInvalido, Reprovado):
+            continue
+        ctx = ctx.com_procedimentos({sigla: texto})
+    return ctx, sinteticas
+
+
 def cmd_autoteste(ctx, a=None):
     # A base do autoteste é o documento corrente com um registro da validação sintético,
     # coerente com o quadro: os pareceres que o ReT ainda não deu reprovam o projeto em
-    # `documentos conferir`, e não impedem a prova das conferências.
+    # `documentos conferir`, e não impedem a prova das conferências. Com lastro sintético
+    # nas bases bloqueadas por capacidade sem lastro (decisão de 2026-12-01).
     ctx = ctx.com_validacao(registro_coerente(ctx.protocolo()))
+    ctx, sinteticas = lastro_sintetico(ctx)
     print("Base do autoteste: o documento corrente com registro da validação sintético, "
           "coerente com o quadro; o registro real é conferido por `documentos conferir`.")
+    if sinteticas:
+        print("Lastro sintético, em memória, nas bases bloqueadas por capacidade sem lastro: "
+              + "; ".join(f"{s} ({', '.join(sds)})" for s, sds in sinteticas.items())
+              + ". O bloqueio real é conferido por `documentos conferir`.")
     corrente = conferir(ctx)
     if corrente:
         for p in corrente:

@@ -1,0 +1,437 @@
+# sondagens.toml de Web of Science (BD1) — os roteiros das sondagens e, no bloco do fim, os resultados registrados (gravados só por `sondagens registrar`).
+# Um dos três arquivos editáveis da pasta da base; `procedimento.md` é gerado deles por
+# `python3 -m rsl procedimentos gerar wos --gravar`. Esquema: `python3 -m rsl documentos gramatica`.
+
+[[sondagens]]
+id = "SD1"
+elementos = ["Operadores booleanos `AND` e `OR`", "Parênteses para agrupamento"]
+objetivo = "saber se `AND`, `OR` e os parênteses dentro de `TS=` se comportam como booleanos"
+pre_requisitos = ["busca avançada da Web of Science Core Collection aberta no navegador do pesquisador, com o acesso institucional dele"]
+passos = ["submeter cada consulta, uma por vez, e anotar o retorno exibido"]
+observar = ["retorno exibido de cada consulta", "mensagem de erro, se houver"]
+
+[[sondagens.consultas]]
+papel = "controle"
+texto = "TS=(ontology)"
+onde = "busca avançada"
+
+[[sondagens.consultas]]
+papel = "teste"
+texto = "TS=(ontology AND education)"
+onde = "busca avançada"
+muda = "conjunção com `AND`"
+
+[[sondagens.consultas]]
+papel = "teste"
+texto = "TS=(ontology OR taxonomy)"
+onde = "busca avançada"
+muda = "disjunção com `OR`"
+
+[[sondagens.consultas]]
+papel = "teste"
+texto = "TS=((ontology OR taxonomy) AND education)"
+onde = "busca avançada"
+muda = "grupo entre parênteses"
+
+[[sondagens.leituras]]
+resultado = "0 < `AND` < controle ≤ `OR`, e 0 < grupo ≤ `OR`"
+conclusao = "os operadores e os parênteses se comportam como booleanos"
+estado = "medicao"
+
+[[sondagens.leituras]]
+resultado = "qualquer outra relação, ou mensagem de erro"
+conclusao = "não se confirma o comportamento booleano; levar ao pesquisador"
+estado = "nao_verificado"
+
+[[sondagens]]
+id = "SD2"
+elementos = ["`NEAR/x` entre grupos entre parênteses", "Distância padrão de `NEAR` sem número"]
+objetivo = "saber se `NEAR/5` é aceito entre grupos entre parênteses e qual é a distância de `NEAR` sem número"
+pre_requisitos = ["SD1 registrada com operadores e parênteses verificados"]
+depende_de = ["SD1"]
+passos = ["submeter cada consulta, uma por vez, e anotar o retorno exibido e a mensagem, se houver"]
+observar = ["retorno exibido de cada consulta", "mensagem de erro, se houver"]
+
+[[sondagens.consultas]]
+papel = "controle"
+texto = "TS=((ontology OR taxonomy) AND (education OR learning))"
+onde = "busca avançada"
+
+[[sondagens.consultas]]
+papel = "teste"
+texto = "TS=((ontology OR taxonomy) NEAR/5 (education OR learning))"
+onde = "busca avançada"
+muda = "`NEAR/5` no lugar de `AND`, entre grupos"
+
+[[sondagens.consultas]]
+papel = "teste"
+texto = "TS=(ontology NEAR education)"
+onde = "busca avançada"
+muda = "`NEAR` sem número"
+
+[[sondagens.consultas]]
+papel = "teste"
+texto = "TS=(ontology NEAR/15 education)"
+onde = "busca avançada"
+muda = "`NEAR/15`, para comparar com `NEAR` sem número"
+
+[[sondagens.leituras]]
+resultado = "0 < primeiro teste ≤ controle, sem mensagem; `NEAR` sem número = `NEAR/15`"
+conclusao = "`NEAR/x` funciona entre grupos; a distância padrão é 15"
+estado = "medicao"
+
+[[sondagens.leituras]]
+resultado = "primeiro teste recusado ou = 0, ou `NEAR` sem número ≠ `NEAR/15`"
+conclusao = "a proximidade entre grupos ou a distância padrão não se confirma; levar ao pesquisador (variante de partição)"
+estado = "nao_verificado"
+
+[[sondagens]]
+id = "SD3"
+elementos = ["Lematização", "Aspas desligam a lematização e o localizador interno de sinônimos"]
+objetivo = "saber se a base casa singular e plural sem que a consulta os traga, e se as aspas desligam isso"
+pre_requisitos = ["SD1 registrada com operadores e parênteses verificados"]
+depende_de = ["SD1"]
+passos = ["submeter cada consulta, uma por vez, e anotar o retorno exibido"]
+observar = ["retorno exibido de cada consulta"]
+
+[[sondagens.consultas]]
+papel = "controle"
+texto = "TS=(ontology)"
+onde = "busca avançada"
+
+[[sondagens.consultas]]
+papel = "teste"
+texto = "TS=(ontologies)"
+onde = "busca avançada"
+muda = "o plural no lugar do singular"
+
+[[sondagens.consultas]]
+papel = "teste"
+texto = "TS=(\"ontology\")"
+onde = "busca avançada"
+muda = "o termo entre aspas"
+
+[[sondagens.leituras]]
+resultado = "controle = plural, e o termo entre aspas < controle"
+conclusao = "a base lematiza em inglês e as aspas desligam a lematização"
+estado = "medicao"
+
+[[sondagens.leituras]]
+resultado = "controle ≠ plural, e o termo entre aspas = controle"
+conclusao = "a base não lematiza em inglês; as aspas não mudam o número"
+estado = "medicao"
+
+[[sondagens.leituras]]
+resultado = "qualquer outra relação"
+conclusao = "não se distingue a lematização; levar ao pesquisador antes de declarar `pela lematização`"
+estado = "nao_verificado"
+
+[[sondagens]]
+id = "SD4"
+elementos = ["Valores exatos admitidos em `DT=` e `LA=`"]
+objetivo = "saber se os valores de `DT=` e `LA=` usados no procedimento são aceitos"
+pre_requisitos = ["SD1 registrada com operadores e parênteses verificados"]
+depende_de = ["SD1"]
+passos = ["submeter cada consulta, uma por vez, e anotar o retorno e a mensagem, se houver", "conferir cada valor na lista de refinamento da interface"]
+observar = ["retorno exibido de cada consulta", "valores na lista de refinamento de tipo de documento e de idioma"]
+
+[[sondagens.consultas]]
+papel = "controle"
+texto = "TS=(ontology)"
+onde = "busca avançada"
+
+[[sondagens.consultas]]
+papel = "teste"
+texto = "TS=(ontology) AND DT=(Article OR Review OR \"Proceedings Paper\" OR \"Book Chapter\")"
+onde = "busca avançada"
+muda = "o filtro de tipo de documento"
+
+[[sondagens.consultas]]
+papel = "teste"
+texto = "TS=(ontology) AND LA=Portuguese"
+onde = "busca avançada"
+muda = "a sondagem mínima de idioma"
+
+[[sondagens.consultas]]
+papel = "teste"
+texto = "TS=(ontology) AND LA=(English OR Portuguese OR Spanish)"
+onde = "busca avançada"
+muda = "o filtro de idioma da consulta"
+
+[[sondagens.leituras]]
+resultado = "todos os testes aceitos, 0 < teste < controle, e cada valor presente na lista de refinamento"
+conclusao = "os valores de `DT=` e `LA=` são aceitos"
+estado = "medicao"
+
+[[sondagens.leituras]]
+resultado = "algum teste recusado, = 0, ou valor ausente da lista"
+conclusao = "algum valor não é aceito; tirá-lo da consulta e levar ao refinamento, com a troca anotada"
+estado = "nao_verificado"
+
+[[sondagens.leituras]]
+resultado = "controle = 0, teste ≥ controle sem mensagem, ou listas de refinamento não conferidas"
+conclusao = "não se distingue se os valores são aceitos; levar ao pesquisador"
+estado = "nao_verificado"
+
+[[sondagens]]
+id = "SD5"
+elementos = ["Comprimento máximo da consulta"]
+objetivo = "saber se a interface aceita inteira a consulta de EB4"
+pre_requisitos = ["SD2 registrada com a proximidade entre grupos verificada"]
+depende_de = ["SD2"]
+passos = ["anotar o número de caracteres, que está na linha que precede a consulta", "submeter a consulta e anotar o retorno e a mensagem, se houver"]
+observar = ["retorno exibido", "mensagem de erro ou de recusa, se houver"]
+
+[[sondagens.consultas]]
+papel = "teste"
+expressao = "EB4"
+onde = "busca avançada"
+
+[[sondagens.leituras]]
+resultado = "aceita, com retorno > 0"
+conclusao = "a interface aceita a consulta de EB4 inteira; a execução única se mantém"
+estado = "medicao"
+
+[[sondagens.leituras]]
+resultado = "recusa por extensão, ou retorno = 0"
+conclusao = "a consulta passa do limite; levar ao pesquisador (variante de partição e teto)"
+estado = "nao_verificado"
+
+[[sondagens]]
+id = "SD6"
+elementos = ["Tratamento de diacríticos"]
+objetivo = "saber se a base ignora diacríticos"
+pre_requisitos = ["SD3 registrada, porque as aspas entram na consulta"]
+depende_de = ["SD3"]
+passos = ["submeter cada consulta, uma por vez, e anotar o retorno"]
+observar = ["retorno exibido de cada consulta"]
+
+[[sondagens.consultas]]
+papel = "controle"
+texto = "TS=(\"educação\")"
+onde = "busca avançada"
+
+[[sondagens.consultas]]
+papel = "teste"
+texto = "TS=(\"educacao\")"
+onde = "busca avançada"
+muda = "sem diacrítico"
+
+[[sondagens.leituras]]
+resultado = "teste = controle > 0"
+conclusao = "a base ignora diacríticos"
+estado = "medicao"
+
+[[sondagens.leituras]]
+resultado = "teste ≠ controle, ambos > 0"
+conclusao = "a base distingue diacríticos; as duas grafias são necessárias"
+estado = "medicao"
+
+[[sondagens.leituras]]
+resultado = "controle = 0"
+conclusao = "não se distingue o tratamento; levar ao pesquisador"
+estado = "nao_verificado"
+
+[[sondagens]]
+id = "SD7"
+elementos = ["Teto de retorno exibido"]
+objetivo = "saber se a base exibe e deixa percorrer o retorno inteiro de uma busca larga"
+pre_requisitos = ["busca avançada da Web of Science Core Collection aberta no navegador do pesquisador"]
+passos = ["submeter a consulta e anotar o retorno exibido", "ir à última página de resultados pela navegação da interface, sem rastejar, e anotar a posição do último registro acessível"]
+observar = ["retorno exibido", "posição do último registro acessível", "aviso de limite, se houver"]
+
+[[sondagens.consultas]]
+papel = "teste"
+texto = "TS=(education)"
+onde = "busca avançada"
+
+[[sondagens.leituras]]
+resultado = "o último registro acessível tem a posição igual ao retorno exibido"
+conclusao = "não há teto de retorno exibido até esse tamanho"
+estado = "medicao"
+
+[[sondagens.leituras]]
+resultado = "o último registro acessível tem posição menor que o retorno, ou há aviso de limite"
+conclusao = "há teto de retorno exibido, na posição anotada"
+estado = "medicao"
+
+[[sondagens.leituras]]
+resultado = "a navegação não chega à última página"
+conclusao = "não se distingue o teto; levar ao pesquisador"
+estado = "nao_verificado"
+
+[[sondagens]]
+id = "SD8"
+elementos = ["Teto de exportação por lote", "Exportação em RIS com todos os campos"]
+objetivo = "saber quantos registros a base exporta de uma vez em RIS com todos os campos"
+pre_requisitos = ["busca avançada da Web of Science Core Collection aberta no navegador do pesquisador"]
+passos = ["submeter a consulta e anotar o retorno", "abrir a exportação em RIS com todos os campos e anotar o número máximo de registros por lote que ela aceita", "exportar um lote e contar os registros do arquivo"]
+observar = ["número máximo por lote oferecido pela exportação", "número de registros no arquivo", "campos presentes no arquivo (resumo, palavras-chave)", "o arquivo exportado, guardado em `[dados] temporarios` e informado em `--exportacao` de `sondagens registrar`"]
+
+[[sondagens.consultas]]
+papel = "teste"
+texto = "TS=(ontology AND education)"
+onde = "busca avançada"
+
+[[sondagens.leituras]]
+resultado = "o arquivo traz o número de registros pedido, com resumo e palavras-chave, e a exportação anuncia o máximo por lote"
+conclusao = "a exportação em RIS com todos os campos funciona, com o teto por lote anotado"
+estado = "medicao"
+
+[[sondagens.leituras]]
+resultado = "a exportação falha, o arquivo vem sem resumo ou o número não corresponde ao pedido"
+conclusao = "não se confirma a exportação; levar ao pesquisador"
+estado = "nao_verificado"
+
+[[sondagens]]
+id = "SD9"
+elementos = []
+objetivo = "medir o retorno de EB5 com a proximidade declarada, com distância 15 e sem proximidade entre as âncoras, e a parcela de ruído da forma sem proximidade"
+pre_requisitos = ["busca avançada aberta no navegador do pesquisador, com o acesso institucional dele", "procedimento regenerado com as strings vigentes"]
+passos = ["submeter as quatro consultas na mesma sessão, uma por vez, na ordem, e anotar o retorno exibido de cada uma", "não exportar: a sondagem mede volume"]
+observar = ["retorno exibido de cada consulta", "mensagem de erro ou de recusa, se houver"]
+
+[[sondagens.consultas]]
+papel = "controle"
+expressao = "EB5"
+onde = "busca avançada"
+
+[[sondagens.consultas]]
+papel = "teste"
+expressao = "EB5"
+distancia = 15
+onde = "busca avançada"
+muda = "`NEAR/15` entre as âncoras"
+
+[[sondagens.consultas]]
+papel = "teste"
+expressao = "EB5"
+sem_proximidade = true
+onde = "busca avançada"
+muda = "`AND` entre as âncoras"
+
+[[sondagens.consultas]]
+papel = "teste"
+expressao = "EB5"
+sem_proximidade = true
+restricao = { termos = ["ontology learning", "machine learning", "deep learning", "aprendizaje automático"] }
+onde = "busca avançada"
+muda = "`AND` entre as âncoras e só os registros com uma forma de ruído conhecida (limite inferior do ruído)"
+
+[[sondagens.leituras]]
+resultado = "todas aceitas, com controle ≤ consulta 2 ≤ consulta 3 e consulta 4 ≤ consulta 3"
+conclusao = "retornos medidos; a decisão sobre a proximidade é do pesquisador"
+estado = "medicao"
+
+[[sondagens.leituras]]
+resultado = "alguma consulta recusada ou com mensagem"
+conclusao = "a forma recusada não se mede; levar ao pesquisador"
+estado = "nao_verificado"
+
+[[sondagens.leituras]]
+resultado = "retornos fora das relações da primeira leitura, ou controle = 0"
+conclusao = "inconclusiva: levar ao pesquisador"
+estado = "nao_verificado"
+
+# >>> resultados registrados — gravado por `sondagens registrar`; não editar
+[[resultados]]
+id = "sd1-2026-11-25"
+sondagem = "SD1"
+data_hora = "2026-11-25T16:50"
+consultas = [
+  { texto = "TS=(ontology)", retorno = 149994 },
+  { texto = "TS=(ontology AND education)", retorno = 3430 },
+  { texto = "TS=(ontology OR taxonomy)", retorno = 347398 },
+  { texto = "TS=((ontology OR taxonomy) AND education)", retorno = 9167 },
+]
+leitura = 1
+observacao = "evidência: transcrição dos retornos pelo pesquisador, sem captura de tela; transcrição SD1-SD3_2026-11-25T1650.md: Transcrição, feita pelo pesquisador, dos retornos exibidos na busca avançada. Não há captura de tela: o pesquisador decidiu aceitar a transcrição como evidência."
+selo = "a874f9fb648d60c3852550fb9d6075ea0d388456a2fb5444f3458a3478299d8e"
+
+[[resultados]]
+id = "sd2-2026-11-25"
+sondagem = "SD2"
+data_hora = "2026-11-25T16:50"
+consultas = [
+  { texto = "TS=((ontology OR taxonomy) AND (education OR learning))", retorno = 32349 },
+  { texto = "TS=((ontology OR taxonomy) NEAR/5 (education OR learning))", retorno = 5900 },
+  { texto = "TS=(ontology NEAR education)", retorno = 794 },
+  { texto = "TS=(ontology NEAR/15 education)", retorno = 794 },
+]
+leitura = 1
+observacao = "evidência: transcrição dos retornos pelo pesquisador, sem captura de tela; transcrição SD1-SD3_2026-11-25T1650.md: Transcrição, feita pelo pesquisador, dos retornos exibidos na busca avançada. Não há captura de tela: o pesquisador decidiu aceitar a transcrição como evidência. SD2: nenhuma consulta exibiu mensagem de erro."
+selo = "4e29cf4315e129d1ec5a72a323a20c50f84e254535de5a00f1a6bf2497ca04e3"
+
+[[resultados]]
+id = "sd3-2026-11-25"
+sondagem = "SD3"
+data_hora = "2026-11-25T16:50"
+consultas = [
+  { texto = "TS=(ontology)", retorno = 149994 },
+  { texto = "TS=(ontologies)", retorno = 149994 },
+  { texto = "TS=(\"ontology\")", retorno = 137354 },
+]
+leitura = 1
+observacao = "evidência: transcrição dos retornos pelo pesquisador, sem captura de tela; transcrição SD1-SD3_2026-11-25T1650.md: Transcrição, feita pelo pesquisador, dos retornos exibidos na busca avançada. Não há captura de tela: o pesquisador decidiu aceitar a transcrição como evidência. SD3 usa como controle TS=(ontology), o mesmo de SD1."
+selo = "7be82e7545e56b91193c1ec3de7f72b9a963b221127214f5332319399d6aeb6b"
+
+[[resultados]]
+id = "sd4-2026-11-25"
+sondagem = "SD4"
+data_hora = "2026-11-25T18:03"
+consultas = [
+  { texto = "TS=(ontology)", retorno = 149994 },
+  { texto = "TS=(ontology) AND DT=(Article OR Review OR \"Proceedings Paper\" OR \"Book Chapter\")", retorno = 145845 },
+  { texto = "TS=(ontology) AND LA=Portuguese", retorno = 752 },
+  { texto = "TS=(ontology) AND LA=(English OR Portuguese OR Spanish)", retorno = 145606 },
+]
+leitura = 1
+observacao = "evidência: transcrição dos retornos pelo pesquisador, sem captura de tela; presença dos valores nas listas de refinamento informada pelo pesquisador; transcrição SD4_2026-11-25T1803.md: Transcrição, feita pelo pesquisador, dos retornos exibidos na busca avançada. Não há captura de tela: o pesquisador decidiu aceitar a transcrição como evidência. Nenhuma consulta exibiu mensagem de erro. O pesquisador informou ter conferido as listas de refinamento de tipo de documento e de idioma: Article, Review, Proceedings Paper, Book Chapter, English, Portuguese e Spanish estão todos presentes."
+selo = "cefd5e8708a1e425dd28ae4012d7e5ba6dd7649d311d136beab10aeabd7287ef"
+
+[[resultados]]
+id = "sd5-2026-11-25"
+sondagem = "SD5"
+data_hora = "2026-11-25T18:58"
+consultas = [
+  { texto = "TS=((\"ontologia\" OR \"ontologias\" OR \"modelo conceitual\" OR \"modelos conceituais\" OR \"representação do conhecimento\" OR \"organização do conhecimento\" OR \"knowledge representation\" OR \"knowledge representations\" OR \"knowledge organization\" OR \"knowledge organizations\" OR \"conceptual model\" OR \"conceptual models\" OR \"ontology\" OR \"ontologies\" OR \"representación del conocimiento\" OR \"organización del conocimiento\" OR \"modelo conceptual\" OR \"modelos conceptuales\" OR \"ontología\" OR \"ontologías\") NEAR/5 (\"educacional\" OR \"educacionais\" OR \"educacionales\" OR \"ensino-aprendizagem\" OR \"ensino-aprendizagens\" OR \"ensino e aprendizagem\" OR \"educação\" OR \"educational\" OR \"teaching-learning\" OR \"teaching and learning\" OR \"education\" OR \"enseñanza-aprendizaje\" OR \"enseñanza-aprendizajes\" OR \"enseñanza y aprendizaje\" OR \"educación\")) AND (TS=(\"prática educacional\" OR \"práticas educacionais\" OR \"método de ensino\" OR \"métodos de ensino\" OR \"estratégia educacional\" OR \"estratégias educacionais\" OR \"atividade de aprendizagem\" OR \"atividades de aprendizagem\" OR \"intervenção educacional\" OR \"intervenções educacionais\" OR \"educational practice\" OR \"educational practices\" OR \"teaching method\" OR \"teaching methods\" OR \"educational strategy\" OR \"educational strategies\" OR \"learning activity\" OR \"learning activities\" OR \"educational intervention\" OR \"educational interventions\" OR \"práctica educativa\" OR \"prácticas educativas\" OR \"estrategia educativa\" OR \"estrategias educativas\" OR \"actividad de aprendizaje\" OR \"actividades de aprendizaje\" OR \"intervención educativa\" OR \"intervenciones educativas\" OR \"método de enseñanza\" OR \"métodos de enseñanza\") OR TS=(\"contexto educacional\" OR \"contextos educacionais\" OR \"contexto de aprendizagem\" OR \"contextos de aprendizagem\" OR \"fator contextual\" OR \"fatores contextuais\" OR \"fator situacional\" OR \"fatores situacionais\" OR \"ambiente educacional\" OR \"ambientes educacionais\" OR \"ambientes educacionales\" OR \"educational context\" OR \"educational contexts\" OR \"learning context\" OR \"learning contexts\" OR \"contextual factor\" OR \"contextual factors\" OR \"situational factor\" OR \"situational factors\" OR \"educational environment\" OR \"educational environments\" OR \"contexto educativo\" OR \"contextos educativos\" OR \"contexto de aprendizaje\" OR \"contextos de aprendizaje\" OR \"factor contextual\" OR \"factores contextuales\" OR \"factor situacional\" OR \"factores situacionales\" OR \"entorno educativo\" OR \"entornos educativos\")) AND PY=(2017-2026) AND LA=(English OR Portuguese OR Spanish) AND DT=(Article OR Review OR \"Proceedings Paper\" OR \"Book Chapter\")", retorno = 98 },
+]
+leitura = 1
+observacao = "evidência: transcrição dos retornos pelo pesquisador, sem captura de tela; aceita sem mensagem; transcrição SD5-SD7_2026-11-25T1858.md: Transcrição, feita pelo pesquisador, dos retornos exibidos na busca avançada. Não há captura de tela: o pesquisador decidiu aceitar a transcrição como evidência. SD5: a consulta foi aceita sem mensagem. ## Retificação de SD7, 2026-11-25T19:13 O pesquisador retificou a informação anterior: a navegação da interface só chega ao registro 100000, e não à posição do retorno (1,986,021). A leitura registrada passou de 1 a 2."
+selo = "0f568bded098c5aebaa0a803c634377c0f651c63ac5ac07c2680be19d37fa84b"
+
+[[resultados]]
+id = "sd6-2026-11-25"
+sondagem = "SD6"
+data_hora = "2026-11-25T18:58"
+consultas = [
+  { texto = "TS=(\"educação\")", retorno = 770 },
+  { texto = "TS=(\"educacao\")", retorno = 770 },
+]
+leitura = 1
+observacao = "evidência: transcrição dos retornos pelo pesquisador, sem captura de tela; transcrição SD5-SD7_2026-11-25T1858.md: Transcrição, feita pelo pesquisador, dos retornos exibidos na busca avançada. Não há captura de tela: o pesquisador decidiu aceitar a transcrição como evidência. ## Retificação de SD7, 2026-11-25T19:13 O pesquisador retificou a informação anterior: a navegação da interface só chega ao registro 100000, e não à posição do retorno (1,986,021). A leitura registrada passou de 1 a 2."
+selo = "b3dcf179c0341a08a452611c5c62ac1c49d88dd3ddc05285a4a90ad5f181fc0d"
+
+[[resultados]]
+id = "sd7-2026-11-25"
+sondagem = "SD7"
+data_hora = "2026-11-25T18:58"
+consultas = [
+  { texto = "TS=(education)", retorno = 1986021 },
+]
+leitura = 2
+observacao = "evidência: transcrição dos retornos pelo pesquisador, sem captura de tela; último registro acessível na posição 100000, informada pelo pesquisador; retificado em 2026-11-25T19:13: a leitura 1, registrada antes, tomou a última página oferecida pela interface como a posição do retorno; transcrição SD5-SD7_2026-11-25T1858.md: Transcrição, feita pelo pesquisador, dos retornos exibidos na busca avançada. Não há captura de tela: o pesquisador decidiu aceitar a transcrição como evidência. SD7: o pesquisador informou que o último registro acessível pela navegação da interface tem a posição igual ao retorno exibido. ## Retificação de SD7, 2026-11-25T19:13 O pesquisador retificou a informação anterior: a navegação da interface só chega ao registro 100000, e não à posição do retorno (1,986,021). A leitura registrada passou de 1 a 2."
+selo = "65c797f791f3591a1676114c68ca19bf574c2ce06bf4e9f115af31f7a8ff5b48"
+
+[[resultados]]
+id = "sd8-2026-11-25"
+sondagem = "SD8"
+data_hora = "2026-11-25T19:12"
+consultas = [
+  { texto = "TS=(ontology AND education)", retorno = 3430 },
+]
+leitura = 1
+exportacao = { arquivo = "sondagens/wos/SD8_2026-11-25T1912.ris", sha256 = "8dfaec88390775fc5c675f718f061a04536f851726a4c40826a57e1d67293f8a", registros = 1000, com_titulo = 1000, com_resumo = 968, com_palavras_chave = 919, com_doi = 667 }
+observacao = "máximo por lote em RIS: 1000; arquivo com 1000 registros, 968 com resumo e 919 com palavras-chave; sem captura de tela da opção de exportação; transcrição SD8_2026-11-25T1912.md: Transcrição, feita pelo pesquisador, do retorno e da opção de exportação; o arquivo exportado é `SD8_2026-11-25T1912.ris`, nesta pasta. A data e a hora são as da gravação do arquivo exportado. Não há captura de tela da opção de exportação: o pesquisador informou o máximo por lote. Máximo por lote oferecido pela exportação em RIS com todos os campos: 1000 (informado pelo pesquisador). Registros pedidos: 1000. Conferência do arquivo, feita pelo agente sobre `SD8_2026-11-25T1912.ris`: registros: 1000 (linhas `TY  -` e `ER  -`); com resumo (`AB  -`): 968; com palavras-chave (`KW  -`): 919; com DOI (`DO  -`): 667; com título (`TI  -`): 1000."
+selo = "e6e82b5181c6f3a2ba5172a4514082d049646e82754faf8ddbf8f4f646240709"
+# <<< fim dos resultados registrados

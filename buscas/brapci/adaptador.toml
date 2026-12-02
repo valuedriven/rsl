@@ -1,0 +1,128 @@
+# adaptador.toml de BRAPCI (BD4) — o que a base faz: sintaxe, regras de montagem, capacidades e notas de sintaxe.
+# Um dos três arquivos editáveis da pasta da base; `procedimento.md` é gerado deles por
+# `python3 -m rsl procedimentos gerar brapci --gravar`. Esquema: `python3 -m rsl documentos gramatica`.
+
+# ------------------------------------------------------------------ §1 sintaxe
+[[sintaxe]]
+elemento = "Aspas como frase"
+categoria = "frase"
+sondagem = "SD2"
+
+[[sintaxe]]
+elemento = "`AND`, `OR` e parênteses"
+categoria = "operadores"
+sondagem = "SD1"
+
+[[sintaxe]]
+elemento = "Truncamento `*`"
+categoria = "truncamento"
+situacao = "nao_verificado"
+sem_sondagem = "não se usa"
+
+[[sintaxe]]
+elemento = "Lematização"
+categoria = "lematizacao"
+sondagem = "SD3"
+nota = "flexões explícitas nas strings"
+
+[[sintaxe]]
+elemento = "Comprimento máximo da consulta"
+categoria = "limite_consulta"
+sondagem = "SD4"
+nota = "a maior consulta executável é medida por `python3 -m rsl documentos conferir`, no relato do teto de caracteres"
+
+[[sintaxe]]
+elemento = "Proximidade"
+categoria = "proximidade"
+situacao = "nao_verificado"
+sem_sondagem = "nenhuma consulta usa proximidade"
+
+[[sintaxe]]
+elemento = "Exportação — formatos e lote"
+categoria = "exportacao"
+sondagem = "SD8"
+
+[[sintaxe]]
+elemento = "Local de pesquisa"
+categoria = "campos"
+sondagem = "SD5"
+
+[[sintaxe]]
+elemento = "Campos diferentes na mesma consulta"
+categoria = "campos"
+sondagem = "SD5"
+
+[[sintaxe]]
+elemento = "Filtros"
+categoria = "filtros"
+sondagem = "SD6"
+
+[[sintaxe]]
+elemento = "Teto de exibição"
+categoria = "limite_retorno"
+sondagem = "SD7"
+nota = "retorno de exatamente 1.000 será tratado como **corte** até medir"
+
+[[sintaxe]]
+elemento = "Parênteses para agrupamento"
+categoria = "agrupamento"
+sondagem = "SD1"
+
+[[sintaxe]]
+elemento = "Teto de exportação por lote"
+categoria = "limite_exportacao"
+sondagem = "SD8"
+
+[[sintaxe]]
+elemento = "Vocabulário controlado de assunto"
+categoria = "vocabulario_controlado"
+situacao = "nao_verificado"
+sem_sondagem = "verificação documental: a BRAPCI não foi conferida quanto a vocabulário de assunto; nenhuma consulta depende dele"
+
+[[sintaxe]]
+elemento = "Idioma do título, do resumo e das palavras-chave indexados"
+categoria = "idioma_indexacao"
+sondagem = "SD9"
+
+# ------------------------------------------------------------------ capacidades do adaptador
+[adaptador.campo]
+elemento = "Local de pesquisa"
+nota = "a composição não usa campo"
+
+[adaptador.frase]
+elemento = "Aspas como frase"
+nota = "as aspas estão em uso; a SD2 não tem resultado registrado, e a pendência de medição permanece"
+
+[adaptador.truncamento]
+elemento = "Truncamento `*`"
+nota = "nenhuma expressão usa truncamento"
+
+[adaptador.numero]
+elemento = "Lematização"
+nota = "o plural é explícito na cobertura"
+
+[adaptador.vocabulario_controlado]
+elemento = "Vocabulário controlado de assunto"
+
+[adaptador.filtros]
+elemento = "Filtros"
+nota = "o recorte de ano é feito na interface"
+
+[adaptador.execucao]
+elemento = "Comprimento máximo da consulta"
+
+[prosa]
+notas_sintaxe = '''
+Sintaxe não documentada em fonte alguma.
+
+**Regra de execução, para toda consulta deste procedimento de busca.**
+
+1. Aplicar o filtro de ano **antes** de executar.
+2. Manter **Local de pesquisa = Todos os campos**.
+3. Usar o método de busca **ponderado**; registrar o método, o Local de pesquisa e o limite de resultados (1.000 a 5.000).
+4. Não usar o filtro de tipo de publicação.
+5. Anotar o retorno de cada consulta.
+6. Retorno de 1.000: consulta truncada; partir conforme a variante "Partição".
+
+**Outros campos do seletor**, só como instrumento: *Título*, para precisão e partição; *Resumo* e *Palavras-chave*, para medir onde a base indexa; *Autor*, para *backward search* e conferência de duplicatas.
+'''

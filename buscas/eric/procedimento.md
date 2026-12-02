@@ -316,7 +316,7 @@ Esperadas nesta base, conforme o protocolo. Estado de conferência e indexação
 | :---: | :--- | :--- | :--- |
 | SE6 | Iatrellis, Kameas & Fitsilis (2019) | `10.1007/s10639-019-09877-4` | — |
 | SE7 | Chimalakonda & Nori (2020) | `10.1186/s40561-020-00135-6` | — |
-| SE8 | Cenka, Santoso & Junus (2023) | `10.1080/10494820.2022.2039947` | alcance depende do hífen (`ontology-driven`) |
+| SE8 | Nan Cenka, Santoso & Junus (2023) | `10.1080/10494820.2022.2039947` | alcance depende do hífen (`ontology-driven`) |
 | SE11 | Quigley, Herro & Jamil (2017) | `10.1111/ssm.12201` | — |
 | SE12 | Ferreira, Martinsone & Talić (2020) | `10.2478/jtes-2020-0003` | — |
 | SE15 | Griful-Freixenet, Struyven & Vantieghem (2021) | `10.1177/0022487120965525` | — |

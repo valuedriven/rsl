@@ -1,0 +1,174 @@
+# estrategia.toml de BRAPCI (BD4) — o que se decide fazer na base: critérios, cobertura, composição, execução, sementes, ressalvas e prosa de execução.
+# Um dos três arquivos editáveis da pasta da base; `procedimento.md` é gerado deles por
+# `python3 -m rsl procedimentos gerar brapci --gravar`. Esquema: `python3 -m rsl documentos gramatica`.
+
+ressalvas = [
+  "Alterar as consultas exige repetir as sondagens pertinentes da seção 1.",
+  "Todos os termos são **termos livres**; não apresentá-los como descritores autorizados.",
+  "No relato, declarar que o corpus desta base é a EB4, com o custo da âncora 🟨 medido pela sonda EB5 e pela varredura da faceta 🟦 isolada.",
+]
+
+# ------------------------------------------------------------------ §2 critérios
+[[criterios]]
+ids = ["CE1", "CE2"]
+rotulo = "Intervalo temporal — 2017 até a data de execução"
+destino = "interface"
+como = "ano inicial 2017 e final 2026, antes de executar; conferir o ano no retorno"
+
+[[criterios]]
+ids = ["CE3"]
+rotulo = "Idiomas — português, inglês e espanhol"
+destino = "dispensado"
+como = "strings em português, e em inglês na faceta 🟦; sem filtro de idioma"
+
+[[criterios]]
+ids = ["CE4", "CE5"]
+rotulo = "Tipo documental"
+destino = "nao"
+como = "filtro de tipo não usado"
+
+[[criterios]]
+ids = ["CE6"]
+rotulo = "Adequação temática — regra de inclusão"
+destino = "aproximado"
+como = "EB4 exige termo de prática (STR3) ou de fator situacional (STR4); a formalização se decide na triagem"
+
+[[criterios]]
+ids = ["CE6"]
+rotulo = "Adequação temática — não pertinência e contra-escopo"
+destino = "nao"
+como = "exclusões temáticas manifestas na 2ª filtragem; aplicação integral na 3ª, com justificativa por ID"
+
+[[criterios]]
+ids = ["CE7", "CE8"]
+rotulo = "Domínio de aplicação educacional"
+destino = "ancora"
+como = "faceta 🟨 (FCT2) nas cinco expressões"
+
+[[criterios]]
+ids = ["CE9"]
+rotulo = "Outros tipos documentais"
+destino = "nao"
+como = "2ª filtragem"
+
+# ------------------------------------------------------------------ §3 cobertura
+[cobertura]
+plural = "explícito"
+teto = "nenhum"
+derivacoes = ["morfologia"]
+
+[cobertura.idiomas]
+FCT1 = ["pt", "en"]
+FCT2 = ["pt"]
+FCT3 = ["pt"]
+FCT4 = ["pt"]
+
+[composicao]
+aspas = "todo_termo"
+proximidade = "nenhum"
+disjuncao = "em_linha"
+
+[[composicao.facetas]]
+faceta = "FCT1"
+campo = ""
+forma = "envolve"
+cor = "🟦"
+
+[[composicao.facetas]]
+faceta = "FCT2"
+campo = ""
+forma = "envolve"
+cor = "🟨"
+
+[[composicao.facetas]]
+faceta = "FCT3"
+campo = ""
+forma = "envolve"
+cor = "🟥"
+
+[[composicao.facetas]]
+faceta = "FCT4"
+campo = ""
+forma = "envolve"
+cor = "🟧"
+
+# ------------------------------------------------------------------ §4 execução
+[execucao]
+forma = "unica"
+
+[[execucao.expressoes]]
+id = "EB1"
+titulo = "as quatro facetas"
+
+[[execucao.expressoes]]
+id = "EB2"
+titulo = "modelos e ontologias que representam práticas do processo de ensino-aprendizagem"
+estatuto = "derivada"
+
+[[execucao.expressoes]]
+id = "EB3"
+titulo = "artefatos que formalizam os fatores situacionais do domínio educacional"
+estatuto = "derivada"
+
+[[execucao.expressoes]]
+id = "EB4"
+titulo = "de cobertura restrita — artefatos de representação no domínio educacional que mencionam prática ou fator situacional"
+
+[[execucao.expressoes]]
+id = "EB5"
+titulo = "sonda de sensibilidade — as duas âncoras, sem exigir prática nem fator situacional"
+
+# ------------------------------------------------------------------ §5 sementes
+[[sementes]]
+id = "SE5"
+observacao = "**caso-teste de cobertura de campo**: o artefato está fora do título"
+
+# ------------------------------------------------------------------ roteiro de sondagens
+# Comum a todas: na busca da BRAPCI, no navegador do pesquisador, com Local de pesquisa =
+# Todos os campos e método ponderado, salvo quando a sondagem pedir; uma consulta por vez.
+
+[prosa]
+como_executar = '''
+1. Aplicar a regra de execução da seção 1.
+2. **Comprimento.** Executar antes a SD4 da seção 1 e registrá-la; a consulta longa não aceita inteira vai ao pesquisador, conforme a leitura da SD4.
+3. Executar o bloco de EB4 como está. Retorno de exatamente 1.000: partir, conforme as variantes.
+4. Executar EB5 uma única vez, na mesma data.
+5. Exportar em RIS ou BibTeX; sem exportação, registrar os metadados no Zotero e anotar a entrada manual como risco de transcrição.
+6. Registrar: `python3 -m rsl busca registrar brapci EB4 <arquivo> --retorno <n> --filtro <CHAVE>=<VALOR>`, com um `--filtro` por filtro aplicado, e o mesmo com `EB5`, com a justificativa do teto de 1.000 quando for o caso; rodar `busca derivar` e `conferencia sensibilidade`.
+7. Medir a aderência (seção 5). Semente não recuperada: `python3 -m rsl aderencia diagnosticar brapci`, que exige `[composicao] doi` na fonte.
+'''
+variantes = '''
+#### Partição — por comprimento ou pelo teto de 1.000
+
+Disparo: consulta recusada ou truncada pelo comprimento, ou retorno de exatamente 1.000. Forma, em ordem: (1) executar os blocos literais de EB2 e de EB3; (2) partir a faceta 🟦 em português e em inglês, com o resto idêntico; (3) subintervalos de anos. Unir por deduplicação, nunca por soma. Registrar a partição como adaptação. A emenda declara `- Execução: particionada` e escreve as partes literais.
+
+#### Varredura da faceta 🟦 isolada — fora do corpus
+
+Disparo: medir o custo da âncora 🟨 nesta base. Forma: a string da faceta 🟦 sozinha, com o filtro de ano, uma única vez. Amostrar e classificar à mão os registros da faceta 🟦 fora de EB5; fração elegível acima do limite superior da faixa `sensibilidade` (`python3 -m rsl configuracao mostrar`) leva a emenda.
+
+#### Partição por *Título*
+
+Disparo: consulta que encosta no teto de 1.000 mesmo com o recorte temporal. Forma: repetir em *Título* para estimar o ruído do excedente. Nunca é forma de execução.
+
+'''
+notas_execucao = '''
+**Forma de execução.** Submeter o bloco de EB4 da seção 4 como está, sem definir conjunto.
+
+**Retorno zero.** EB4 = 0 ou EB5 = 0 é defeito de execução até provado que a consulta longa foi aceita inteira. Contagem derivada nula, com execução válida, registra-se como achado; não relaxar a âncora 🟦 por causa dela.
+'''
+notas_sementes = '''
+**Se a SE5 não aparecer.** Consultar `Duque` em *Local de pesquisa* = **Autor**, abrir o registro e ler resumo e palavras-chave.
+
+| Achado | Leitura |
+| :--- | :--- |
+| o resumo ou as palavras-chave trazem `ontologia` | falha de campo, não de vocabulário |
+| nem o resumo nem as palavras-chave trazem o termo | falha de vocabulário da faceta 🟦 |
+| a consulta por `Duque` devolve zero | opção *Autor* inoperante ou registro não indexado: registrar antes de usar o campo no *backward search* |
+
+**Anatomia da perda.** A causa da perda não se atribui a olho:
+`python3 -m rsl aderencia diagnosticar <sigla>` monta, da composição desta base, as
+consultas por nível com os DOIs das sementes não recuperadas, lê da execução registrada os
+níveis que já a têm e atribui a causa pelo primeiro nível em que o DOI desaparece — não
+indexada, filtro, âncoras, proximidade ou faceta não âncora. O comando exige que a fonte
+declare `[composicao] doi`; sem a declaração, recusa e nomeia o campo.
+'''

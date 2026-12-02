@@ -15,7 +15,7 @@ import types
 from .. import gramatica as G
 from .. import leitura as L
 from ..coerencia import relatos_estruturais
-from ..geracao import esperada
+from ..geracao import diferencas, esperada, regrava
 from ..saida import Saida
 from ..termos import registro as R
 from ..termos.planejamento import automaticos
@@ -617,6 +617,19 @@ def relatorio(ctx, g):
         g.testa("`termos validar --gravar` com célula pendente não é travado: a trava é da "
                 "busca", cod[0] != Saida.REPROVADO or "etapa 2 não executada" not in out,
                 f"{cod[0].name}")
+        # Sem ação no quadro, o `--gravar` regrava só as STRs divergentes do quadro
+        # (validacao-terminologica, "Regeneração das STRs divergentes no `--gravar`"): a
+        # célula esvaziada torna a STR da faceta divergente. Medido logo depois do
+        # `validar`, antes de o `buscar` rodar sobre a mesma cópia.
+        depois = ctx_t.config.protocolo().read_bytes().decode("utf-8").replace("\r\n", "\n")
+        esperado = regrava(texto_pend, dp) if diferencas(dp) else texto_pend
+        g.testa("`termos validar --gravar` sem ação no quadro: o quadro fica idêntico e só as "
+                "STRs divergentes são regravadas, com a regravação relatada",
+                depois == esperado
+                and ctx_t.com_texto(depois).protocolo()["tabelas"] == dp["tabelas"]
+                and (not diferencas(dp) or "regravada(s) nesta execução" in out),
+                f"protocolo {'igual' if depois == antes_proto.decode('utf-8') else 'alterado'}"
+                f" ao de entrada; igual ao esperado: {depois == esperado}")
         ctx_t2 = ctx_t.com_validacao(R.escreve(gravadas))
         tabs = R.sincroniza(dp, gravadas)
         alvo_t = next((t for t in tabs if automaticos(dp, t["faceta"], t["idioma"])), None)
@@ -632,9 +645,6 @@ def relatorio(ctx, g):
                 "pendente, sem requisição",
                 cod[0] == Saida.REPROVADO and not feitas
                 and "etapa 2 não executada" in out, f"{cod[0].name} {len(feitas)}")
-        g.testa("`termos validar --gravar` não toca o protocolo quando não há ação",
-                ctx_t.config.protocolo().read_bytes() == antes_proto
-                or "aplicado ao quadro" in out)
 
         # 4. `termos buscar --sugerir`: candidatos no idioma da célula, nada gravado.
         nat = dp["tabelas"][[x["id"] for x in dp["tabelas"]].index(ff["id"])]

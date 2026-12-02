@@ -1,0 +1,543 @@
+# sondagens.toml de Scopus (BD2) — os roteiros das sondagens e, no bloco do fim, os resultados registrados (gravados só por `sondagens registrar`).
+# Um dos três arquivos editáveis da pasta da base; `procedimento.md` é gerado deles por
+# `python3 -m rsl procedimentos gerar scopus --gravar`. Esquema: `python3 -m rsl documentos gramatica`.
+
+[[sondagens]]
+id = "SD1"
+elementos = ["Parênteses para agrupamento"]
+objetivo = "saber se os parênteses agrupam dentro de `TITLE-ABS-KEY()` como booleanos"
+pre_requisitos = ["busca avançada da Scopus aberta no navegador do pesquisador, com o acesso institucional dele"]
+passos = ["submeter cada consulta, uma por vez, e anotar o retorno exibido"]
+observar = ["retorno exibido de cada consulta", "mensagem de erro, se houver"]
+
+[[sondagens.consultas]]
+papel = "controle"
+texto = "TITLE-ABS-KEY(ontology OR taxonomy)"
+onde = "busca avançada"
+
+[[sondagens.consultas]]
+papel = "teste"
+texto = "TITLE-ABS-KEY((ontology OR taxonomy) AND education)"
+onde = "busca avançada"
+muda = "grupo entre parênteses com condição"
+
+[[sondagens.consultas]]
+papel = "teste"
+texto = "TITLE-ABS-KEY(ontology OR taxonomy AND education)"
+onde = "busca avançada"
+muda = "sem parênteses, pela precedência"
+
+[[sondagens.consultas]]
+papel = "teste"
+texto = "TITLE-ABS-KEY(ontology OR (taxonomy AND education))"
+onde = "busca avançada"
+muda = "parênteses contra a precedência: só agrupando o retorno difere do segundo teste"
+
+[[sondagens.leituras]]
+resultado = "0 < primeiro teste ≤ controle, segundo teste = primeiro teste, e primeiro teste < terceiro teste ≤ controle"
+conclusao = "os parênteses agrupam, também contra a precedência; a precedência documentada (`OR` antes de `AND`) se confirma"
+estado = "medicao"
+
+[[sondagens.leituras]]
+resultado = "0 < primeiro teste ≤ controle, e terceiro teste = segundo teste, sem mensagem"
+conclusao = "os parênteses são aceitos mas não alteram a precedência; levar ao pesquisador"
+estado = "nao_verificado"
+
+[[sondagens.leituras]]
+resultado = "algum teste = 0, primeiro teste > controle, terceiro teste > controle, ou mensagem de erro"
+conclusao = "inconclusiva: o agrupamento não se confirma; levar ao pesquisador"
+estado = "nao_verificado"
+
+[[sondagens]]
+id = "SD2"
+elementos = ["`W/5` entre os grupos inteiros das duas âncoras"]
+objetivo = "saber se a interface aceita `W/5` entre os grupos inteiros das duas âncoras"
+pre_requisitos = ["SD1 registrada com os parênteses verificados"]
+depende_de = ["SD1"]
+passos = ["submeter o controle e anotar o retorno", "submeter o teste e anotar o retorno e a mensagem, se houver"]
+observar = ["retorno exibido", "mensagem de erro ou de recusa, se houver"]
+
+[[sondagens.consultas]]
+papel = "controle"
+expressao = "EB5"
+sem_proximidade = true
+onde = "busca avançada"
+
+[[sondagens.consultas]]
+papel = "teste"
+expressao = "EB5"
+onde = "busca avançada"
+muda = "`W/5` entre os grupos inteiros"
+
+[[sondagens.leituras]]
+resultado = "teste aceito, com 0 < teste ≤ controle"
+conclusao = "`W/5` entre os grupos inteiros funciona"
+estado = "medicao"
+
+[[sondagens.leituras]]
+resultado = "teste recusado, = 0, ou > controle"
+conclusao = "`W/5` entre grupos não se confirma; levar ao pesquisador (variante \"Forma ampla, sem proximidade\")"
+estado = "nao_verificado"
+
+[[sondagens]]
+id = "SD3"
+elementos = ["Lematização do plural entre `\"\"`, em inglês"]
+objetivo = "saber se a frase aproximada entre aspas casa o plural da locução em inglês sem que a consulta o traga"
+pre_requisitos = ["busca avançada da Scopus aberta no navegador do pesquisador"]
+passos = ["submeter as duas consultas, uma por vez, na mesma sessão, e anotar o retorno e a mensagem, se houver", "comparar o teste com o controle"]
+observar = ["retorno exibido de cada consulta", "mensagem de erro, se houver"]
+
+[[sondagens.consultas]]
+papel = "controle"
+texto = "TITLE-ABS-KEY(\"conceptual model\")"
+onde = "busca avançada"
+
+[[sondagens.consultas]]
+papel = "teste"
+texto = "TITLE-ABS-KEY(\"conceptual models\")"
+onde = "busca avançada"
+muda = "o plural inglês entre aspas"
+
+[[sondagens.leituras]]
+resultado = "teste = controle > 0, sem mensagem"
+conclusao = "as aspas casam singular e plural da locução em inglês"
+estado = "medicao"
+
+[[sondagens.leituras]]
+resultado = "0 < teste ≠ controle, sem mensagem"
+conclusao = "as aspas não casam o plural em inglês; o plural explícito é necessário"
+estado = "medicao"
+
+[[sondagens.leituras]]
+resultado = "algum retorno = 0, ou mensagem de erro"
+conclusao = "inconclusiva; o elemento continua não verificado"
+estado = "nao_verificado"
+
+[[sondagens]]
+id = "SD4"
+elementos = ["Comprimento máximo da consulta", "Limite de operadores por consulta"]
+objetivo = "saber se a interface aceita inteira a consulta de EB4"
+pre_requisitos = ["SD2 registrada com `W/5` entre grupos verificado"]
+depende_de = ["SD2"]
+passos = ["anotar o número de caracteres, que está na linha que precede a consulta, e o de operadores", "submeter a consulta e anotar o retorno e a mensagem, se houver"]
+observar = ["retorno exibido", "mensagem de erro ou de recusa, se houver"]
+
+[[sondagens.consultas]]
+papel = "teste"
+expressao = "EB4"
+onde = "busca avançada"
+
+[[sondagens.leituras]]
+resultado = "aceita, com retorno > 0"
+conclusao = "a interface aceita o comprimento e o número de operadores da consulta de EB4"
+estado = "medicao"
+
+[[sondagens.leituras]]
+resultado = "recusa por extensão ou por operadores, ou retorno = 0"
+conclusao = "a consulta passa do limite; levar ao pesquisador (variante \"Redução por recusa da interface\")"
+estado = "nao_verificado"
+
+[[sondagens]]
+id = "SD5"
+elementos = ["Tratamento de diacríticos"]
+objetivo = "saber se a base ignora diacríticos"
+pre_requisitos = ["busca avançada da Scopus aberta no navegador do pesquisador"]
+passos = ["submeter cada consulta, uma por vez, e anotar o retorno"]
+observar = ["retorno exibido de cada consulta"]
+
+[[sondagens.consultas]]
+papel = "controle"
+texto = "TITLE-ABS-KEY(\"educação\")"
+onde = "busca avançada"
+
+[[sondagens.consultas]]
+papel = "teste"
+texto = "TITLE-ABS-KEY(\"educacao\")"
+onde = "busca avançada"
+muda = "sem diacrítico"
+
+[[sondagens.leituras]]
+resultado = "teste = controle > 0"
+conclusao = "a base ignora diacríticos"
+estado = "medicao"
+
+[[sondagens.leituras]]
+resultado = "teste ≠ controle, ambos > 0"
+conclusao = "a base distingue diacríticos; as duas grafias são necessárias"
+estado = "medicao"
+
+[[sondagens.leituras]]
+resultado = "controle = 0"
+conclusao = "não se distingue o tratamento; levar ao pesquisador"
+estado = "nao_verificado"
+
+[[sondagens]]
+id = "SD6"
+elementos = ["Teto de retorno exibido"]
+objetivo = "saber se a base exibe e deixa percorrer o retorno inteiro de uma busca larga"
+pre_requisitos = ["busca avançada da Scopus aberta no navegador do pesquisador"]
+passos = ["submeter a consulta e anotar o retorno exibido", "ir à última página de resultados pela navegação da interface, sem rastejar, e anotar a posição do último registro acessível"]
+observar = ["retorno exibido", "posição do último registro acessível", "aviso de limite, se houver"]
+
+[[sondagens.consultas]]
+papel = "teste"
+texto = "TITLE-ABS-KEY(education)"
+onde = "busca avançada"
+
+[[sondagens.leituras]]
+resultado = "o último registro acessível tem a posição igual ao retorno exibido"
+conclusao = "não há teto de retorno exibido até esse tamanho"
+estado = "medicao"
+
+[[sondagens.leituras]]
+resultado = "o último registro acessível tem posição menor que o retorno, ou há aviso de limite"
+conclusao = "há teto de retorno exibido, na posição anotada"
+estado = "medicao"
+
+[[sondagens.leituras]]
+resultado = "a navegação não chega à última página"
+conclusao = "não se distingue o teto; levar ao pesquisador"
+estado = "nao_verificado"
+
+[[sondagens]]
+id = "SD7"
+elementos = ["Teto de exportação por lote", "Exportação em RIS com todos os campos"]
+objetivo = "saber quantos registros a base exporta de uma vez em RIS com todos os campos"
+pre_requisitos = ["busca avançada da Scopus aberta no navegador do pesquisador"]
+passos = ["submeter a consulta e anotar o retorno", "abrir a exportação em RIS com todos os campos e anotar o número máximo de registros que ela aceita", "exportar uma vez e contar os registros do arquivo"]
+observar = ["número máximo oferecido pela exportação", "número de registros no arquivo", "campos presentes no arquivo (resumo, palavras-chave)", "o arquivo exportado, guardado em `[dados] temporarios` e informado em `--exportacao` de `sondagens registrar`"]
+
+[[sondagens.consultas]]
+papel = "teste"
+texto = "TITLE-ABS-KEY(ontology AND education)"
+onde = "busca avançada"
+
+[[sondagens.leituras]]
+resultado = "o arquivo traz o número de registros pedido, com resumo e palavras-chave, e a exportação anuncia o máximo"
+conclusao = "a exportação em RIS com todos os campos funciona, com o teto anotado"
+estado = "medicao"
+
+[[sondagens.leituras]]
+resultado = "a exportação falha, o arquivo vem sem resumo ou o número não corresponde ao pedido"
+conclusao = "não se confirma a exportação; levar ao pesquisador"
+estado = "nao_verificado"
+
+[[sondagens]]
+id = "SD8"
+elementos = ["Curinga `*` dentro de `\"\"`"]
+objetivo = "saber se o curinga trunca dentro da frase aproximada entre aspas"
+pre_requisitos = ["busca avançada da Scopus aberta no navegador do pesquisador"]
+passos = ["submeter cada consulta, uma por vez, na mesma sessão, e anotar o retorno e a mensagem, se houver"]
+observar = ["retorno exibido de cada consulta", "mensagem de erro ou de recusa, se houver"]
+
+[[sondagens.consultas]]
+papel = "controle"
+texto = "TITLE-ABS-KEY(\"conceptual model\")"
+onde = "busca avançada"
+
+[[sondagens.consultas]]
+papel = "teste"
+texto = "TITLE-ABS-KEY(\"conceptual model*\")"
+onde = "busca avançada"
+muda = "curinga no fim da locução entre aspas"
+
+[[sondagens.leituras]]
+resultado = "teste > controle, sem mensagem"
+conclusao = "o curinga trunca dentro das aspas, na forma testada"
+estado = "medicao"
+
+[[sondagens.leituras]]
+resultado = "0 < teste ≤ controle, sem mensagem, ou consulta recusada com mensagem"
+conclusao = "o curinga não trunca dentro das aspas"
+estado = "medicao"
+
+[[sondagens.leituras]]
+resultado = "teste = 0 sem mensagem, ou controle = 0"
+conclusao = "inconclusiva: o zero não distingue recusa silenciosa de ausência do termo"
+estado = "nao_verificado"
+
+[[sondagens]]
+id = "SD9"
+elementos = ["Curinga `*` dentro de `{}`"]
+objetivo = "saber se o curinga trunca dentro da frase exata entre chaves"
+pre_requisitos = ["busca avançada da Scopus aberta no navegador do pesquisador"]
+passos = ["submeter cada consulta, uma por vez, na mesma sessão, e anotar o retorno e a mensagem, se houver"]
+observar = ["retorno exibido de cada consulta", "mensagem de erro ou de recusa, se houver"]
+
+[[sondagens.consultas]]
+papel = "controle"
+texto = "TITLE-ABS-KEY({conceptual model})"
+onde = "busca avançada"
+
+[[sondagens.consultas]]
+papel = "teste"
+texto = "TITLE-ABS-KEY({conceptual model*})"
+onde = "busca avançada"
+muda = "curinga no fim da locução entre chaves"
+
+[[sondagens.leituras]]
+resultado = "teste > controle, sem mensagem"
+conclusao = "o curinga trunca dentro das chaves, na forma testada"
+estado = "medicao"
+
+[[sondagens.leituras]]
+resultado = "0 < teste ≤ controle, sem mensagem, ou consulta recusada com mensagem"
+conclusao = "o curinga não trunca dentro das chaves"
+estado = "medicao"
+
+[[sondagens.leituras]]
+resultado = "teste = 0 sem mensagem, ou controle = 0"
+conclusao = "inconclusiva: o zero não distingue recusa silenciosa de ausência do termo"
+estado = "nao_verificado"
+
+[[sondagens]]
+id = "SD10"
+elementos = []
+objetivo = "medir o retorno de EB5 com a proximidade declarada, com distância 15 e sem proximidade entre as âncoras, e a parcela de ruído da forma sem proximidade"
+pre_requisitos = ["busca avançada aberta no navegador do pesquisador, com o acesso institucional dele", "procedimento regenerado com as strings vigentes"]
+passos = ["submeter as quatro consultas na mesma sessão, uma por vez, na ordem, e anotar o retorno exibido de cada uma", "não exportar: a sondagem mede volume"]
+observar = ["retorno exibido de cada consulta", "mensagem de erro ou de recusa, se houver"]
+
+[[sondagens.consultas]]
+papel = "controle"
+expressao = "EB5"
+onde = "busca avançada"
+
+[[sondagens.consultas]]
+papel = "teste"
+expressao = "EB5"
+distancia = 15
+onde = "busca avançada"
+muda = "`W/15` entre as âncoras"
+
+[[sondagens.consultas]]
+papel = "teste"
+expressao = "EB5"
+sem_proximidade = true
+onde = "busca avançada"
+muda = "`AND` entre as âncoras"
+
+[[sondagens.consultas]]
+papel = "teste"
+expressao = "EB5"
+sem_proximidade = true
+restricao = { termos = ["ontology learning", "machine learning", "deep learning", "aprendizaje automático"] }
+onde = "busca avançada"
+muda = "`AND` entre as âncoras e só os registros com uma forma de ruído conhecida (limite inferior do ruído)"
+
+[[sondagens.leituras]]
+resultado = "todas aceitas, com controle ≤ consulta 2 ≤ consulta 3 e consulta 4 ≤ consulta 3"
+conclusao = "retornos medidos; a decisão sobre a proximidade é do pesquisador"
+estado = "medicao"
+
+[[sondagens.leituras]]
+resultado = "alguma consulta recusada ou com mensagem"
+conclusao = "a forma recusada não se mede; levar ao pesquisador"
+estado = "nao_verificado"
+
+[[sondagens.leituras]]
+resultado = "retornos fora das relações da primeira leitura, ou controle = 0"
+conclusao = "inconclusiva: levar ao pesquisador"
+estado = "nao_verificado"
+
+[[sondagens]]
+id = "SD11"
+elementos = ["Lematização do plural entre `\"\"`, em português"]
+objetivo = "saber se a frase aproximada entre aspas casa o plural da locução em português sem que a consulta o traga"
+pre_requisitos = ["busca avançada da Scopus aberta no navegador do pesquisador"]
+passos = ["submeter as duas consultas, uma por vez, na mesma sessão, e anotar o retorno e a mensagem, se houver", "comparar o teste com o controle"]
+observar = ["retorno exibido de cada consulta", "mensagem de erro, se houver"]
+
+[[sondagens.consultas]]
+papel = "controle"
+texto = "TITLE-ABS-KEY(\"modelo conceitual\")"
+onde = "busca avançada"
+
+[[sondagens.consultas]]
+papel = "teste"
+texto = "TITLE-ABS-KEY(\"modelos conceituais\")"
+onde = "busca avançada"
+muda = "o plural português entre aspas"
+
+[[sondagens.leituras]]
+resultado = "teste = controle > 0, sem mensagem"
+conclusao = "as aspas casam singular e plural da locução em português"
+estado = "medicao"
+
+[[sondagens.leituras]]
+resultado = "0 < teste ≠ controle, sem mensagem"
+conclusao = "as aspas não casam o plural em português; o plural explícito é necessário"
+estado = "medicao"
+
+[[sondagens.leituras]]
+resultado = "algum retorno = 0, ou mensagem de erro"
+conclusao = "inconclusiva; o elemento continua não verificado"
+estado = "nao_verificado"
+
+[[sondagens]]
+id = "SD12"
+elementos = ["Lematização do plural entre `\"\"`, em espanhol"]
+objetivo = "saber se a frase aproximada entre aspas casa o plural da locução em espanhol sem que a consulta o traga"
+pre_requisitos = ["busca avançada da Scopus aberta no navegador do pesquisador"]
+passos = ["submeter as duas consultas, uma por vez, na mesma sessão, e anotar o retorno e a mensagem, se houver", "comparar o teste com o controle"]
+observar = ["retorno exibido de cada consulta", "mensagem de erro, se houver"]
+
+[[sondagens.consultas]]
+papel = "controle"
+texto = "TITLE-ABS-KEY(\"modelo conceptual\")"
+onde = "busca avançada"
+
+[[sondagens.consultas]]
+papel = "teste"
+texto = "TITLE-ABS-KEY(\"modelos conceptuales\")"
+onde = "busca avançada"
+muda = "o plural espanhol entre aspas"
+
+[[sondagens.leituras]]
+resultado = "teste = controle > 0, sem mensagem"
+conclusao = "as aspas casam singular e plural da locução em espanhol"
+estado = "medicao"
+
+[[sondagens.leituras]]
+resultado = "0 < teste ≠ controle, sem mensagem"
+conclusao = "as aspas não casam o plural em espanhol; o plural explícito é necessário"
+estado = "medicao"
+
+[[sondagens.leituras]]
+resultado = "algum retorno = 0, ou mensagem de erro"
+conclusao = "inconclusiva; o elemento continua não verificado"
+estado = "nao_verificado"
+
+# >>> resultados registrados — gravado por `sondagens registrar`; não editar
+[[resultados]]
+id = "sd1-2026-11-25-2"
+sondagem = "SD1"
+data_hora = "2026-11-25T19:37"
+consultas = [
+  { texto = "TITLE-ABS-KEY(ontology OR taxonomy)", retorno = 564997 },
+  { texto = "TITLE-ABS-KEY((ontology OR taxonomy) AND education)", retorno = 15301 },
+  { texto = "TITLE-ABS-KEY(ontology OR taxonomy AND education)", retorno = 15301 },
+  { texto = "TITLE-ABS-KEY(ontology OR (taxonomy AND education))", retorno = 279494 },
+]
+leitura = 1
+observacao = "evidência: transcrição dos retornos pelo pesquisador, sem captura de tela; consultas 1 a 3 de 2026-11-25T19:30 (BD2/sd1-2026-11-25), não repetidas; consulta 4 informada depois, sessão não declarada; mensagem de erro não relatada; transcrição SD1_2026-11-25T1930.md: Transcrição, feita pelo pesquisador, dos retornos exibidos na busca avançada. Não há captura de tela: a evidência é a transcrição dos retornos informados pelo pesquisador. Data e hora: informadas pelo pesquisador como \"agora\", no momento do relato (2026-11-25T19:30, UTC-3). Mensagem de erro: não relatada. ## Consulta 4, acrescentada ao roteiro depois da primeira execução Retorno informado pelo pesquisador depois das consultas 1 a 3. As consultas 1 a 3 não foram repetidas, e o relato não diz se a consulta 4 foi submetida na mesma sessão delas."
+selo = "bb8d3d692e8aa4cb8568cd86b392398bec183a4f45f018c6c35132f41191e558"
+
+[[resultados]]
+id = "sd11-2026-11-25"
+sondagem = "SD11"
+data_hora = "2026-11-25T20:05"
+consultas = [
+  { texto = "TITLE-ABS-KEY(\"modelo conceitual\")", retorno = 93 },
+  { texto = "TITLE-ABS-KEY(\"modelos conceituais\")", retorno = 18 },
+]
+leitura = 2
+observacao = "evidência: transcrição dos retornos pelo pesquisador, sem captura de tela; mensagem de erro não relatada; retornos da SD3 de três idiomas (resultado anterior à divisão, de leitura inconclusiva para o elemento como um todo), dividida por idioma por decisão do pesquisador em 2026-11-28; transcrição SD3-SD9_2026-11-25T2005.md: Transcrição, feita pelo pesquisador, dos retornos exibidos na busca avançada. Não há captura de tela: a evidência é a transcrição dos retornos informados pelo pesquisador. Data e hora informadas como \"agora\", no momento do relato (UTC-3). Mensagem de erro: não relatada."
+selo = "d4683d38872d34af101ba4ceabd728865f8ec335bf9fdbf344f6f7e6a90889da"
+
+[[resultados]]
+id = "sd12-2026-11-25"
+sondagem = "SD12"
+data_hora = "2026-11-25T20:05"
+consultas = [
+  { texto = "TITLE-ABS-KEY(\"modelo conceptual\")", retorno = 132 },
+  { texto = "TITLE-ABS-KEY(\"modelos conceptuales\")", retorno = 35 },
+]
+leitura = 2
+observacao = "evidência: transcrição dos retornos pelo pesquisador, sem captura de tela; mensagem de erro não relatada; retornos da SD3 de três idiomas (resultado anterior à divisão, de leitura inconclusiva para o elemento como um todo), dividida por idioma por decisão do pesquisador em 2026-11-28; transcrição SD3-SD9_2026-11-25T2005.md: Transcrição, feita pelo pesquisador, dos retornos exibidos na busca avançada. Não há captura de tela: a evidência é a transcrição dos retornos informados pelo pesquisador. Data e hora informadas como \"agora\", no momento do relato (UTC-3). Mensagem de erro: não relatada."
+selo = "f8288a06428c347fb19d712ac8f3c8f450fd8ca4ac6c14ea5285d6975c81d955"
+
+[[resultados]]
+id = "sd2-2026-11-25"
+sondagem = "SD2"
+data_hora = "2026-11-25T19:47"
+consultas = [
+  { texto = "TITLE-ABS-KEY((\"ontologia\" OR \"ontologias\" OR \"modelo conceitual\" OR \"modelos conceituais\" OR \"representação do conhecimento\" OR \"organização do conhecimento\" OR \"knowledge representation\" OR \"knowledge representations\" OR \"knowledge organization\" OR \"knowledge organizations\" OR \"conceptual model\" OR \"conceptual models\" OR \"ontology\" OR \"ontologies\" OR \"representación del conocimiento\" OR \"organización del conocimiento\" OR \"modelo conceptual\" OR \"modelos conceptuales\" OR \"ontología\" OR \"ontologías\") AND (\"educacional\" OR \"educacionais\" OR \"educacionales\" OR \"ensino-aprendizagem\" OR \"ensino-aprendizagens\" OR \"ensino e aprendizagem\" OR \"educação\" OR \"educational\" OR \"teaching-learning\" OR \"teaching and learning\" OR \"education\" OR \"enseñanza-aprendizaje\" OR \"enseñanza-aprendizajes\" OR \"enseñanza y aprendizaje\" OR \"educación\")) AND PUBYEAR > 2016 AND PUBYEAR < 2027 AND (LANGUAGE(portuguese) OR LANGUAGE(english) OR LANGUAGE(spanish)) AND (DOCTYPE(ar) OR DOCTYPE(re) OR DOCTYPE(cp) OR DOCTYPE(ch))", retorno = 10010 },
+  { texto = "TITLE-ABS-KEY((\"ontologia\" OR \"ontologias\" OR \"modelo conceitual\" OR \"modelos conceituais\" OR \"representação do conhecimento\" OR \"organização do conhecimento\" OR \"knowledge representation\" OR \"knowledge representations\" OR \"knowledge organization\" OR \"knowledge organizations\" OR \"conceptual model\" OR \"conceptual models\" OR \"ontology\" OR \"ontologies\" OR \"representación del conocimiento\" OR \"organización del conocimiento\" OR \"modelo conceptual\" OR \"modelos conceptuales\" OR \"ontología\" OR \"ontologías\") W/5 (\"educacional\" OR \"educacionais\" OR \"educacionales\" OR \"ensino-aprendizagem\" OR \"ensino-aprendizagens\" OR \"ensino e aprendizagem\" OR \"educação\" OR \"educational\" OR \"teaching-learning\" OR \"teaching and learning\" OR \"education\" OR \"enseñanza-aprendizaje\" OR \"enseñanza-aprendizajes\" OR \"enseñanza y aprendizaje\" OR \"educación\")) AND PUBYEAR > 2016 AND PUBYEAR < 2027 AND (LANGUAGE(portuguese) OR LANGUAGE(english) OR LANGUAGE(spanish)) AND (DOCTYPE(ar) OR DOCTYPE(re) OR DOCTYPE(cp) OR DOCTYPE(ch))", retorno = 1082 },
+]
+leitura = 1
+observacao = "evidência: transcrição dos retornos pelo pesquisador, sem captura de tela; mensagem de erro não relatada; transcrição SD2-SD3_2026-11-25T1947.md: Transcrição, feita pelo pesquisador, dos retornos exibidos na busca avançada. Não há captura de tela: a evidência é a transcrição dos retornos informados pelo pesquisador. Data e hora informadas como \"agora\", no momento do relato (UTC-3). Mensagem de erro: não relatada."
+selo = "063ebe2e4bbcd67724bb0eb13b29bd3d2ab9a4cee374a793707754897af98e91"
+
+[[resultados]]
+id = "sd3-2026-11-25"
+sondagem = "SD3"
+data_hora = "2026-11-25T20:05"
+consultas = [
+  { texto = "TITLE-ABS-KEY(\"conceptual model\")", retorno = 83361 },
+  { texto = "TITLE-ABS-KEY(\"conceptual models\")", retorno = 83361 },
+]
+leitura = 1
+observacao = "evidência: transcrição dos retornos pelo pesquisador, sem captura de tela; mensagem de erro não relatada; retornos da SD3 de três idiomas (resultado anterior à divisão, de leitura inconclusiva para o elemento como um todo), dividida por idioma por decisão do pesquisador em 2026-11-28; da rodada anterior, na transcrição SD2-SD3_2026-11-25T1947.md: SD3: as comparações entre aspas `ontologia`/`ontologias` e `ontología`/`ontologías`, pedidas no segundo passo do roteiro, não foram relatadas.; transcrição SD3-SD9_2026-11-25T2005.md: Transcrição, feita pelo pesquisador, dos retornos exibidos na busca avançada. Não há captura de tela: a evidência é a transcrição dos retornos informados pelo pesquisador. Data e hora informadas como \"agora\", no momento do relato (UTC-3). Mensagem de erro: não relatada."
+selo = "944db10888f5fb3cf38496ebdfb3b499b569e2702e24b436d5bb54a86a1d5bc6"
+
+[[resultados]]
+id = "sd4-2026-11-25"
+sondagem = "SD4"
+data_hora = "2026-11-25T20:26"
+consultas = [
+  { texto = "TITLE-ABS-KEY((\"ontologia\" OR \"ontologias\" OR \"modelo conceitual\" OR \"modelos conceituais\" OR \"representação do conhecimento\" OR \"organização do conhecimento\" OR \"knowledge representation\" OR \"knowledge representations\" OR \"knowledge organization\" OR \"knowledge organizations\" OR \"conceptual model\" OR \"conceptual models\" OR \"ontology\" OR \"ontologies\" OR \"representación del conocimiento\" OR \"organización del conocimiento\" OR \"modelo conceptual\" OR \"modelos conceptuales\" OR \"ontología\" OR \"ontologías\") W/5 (\"educacional\" OR \"educacionais\" OR \"educacionales\" OR \"ensino-aprendizagem\" OR \"ensino-aprendizagens\" OR \"ensino e aprendizagem\" OR \"educação\" OR \"educational\" OR \"teaching-learning\" OR \"teaching and learning\" OR \"education\" OR \"enseñanza-aprendizaje\" OR \"enseñanza-aprendizajes\" OR \"enseñanza y aprendizaje\" OR \"educación\")) AND (TITLE-ABS-KEY(\"prática educacional\" OR \"práticas educacionais\" OR \"método de ensino\" OR \"métodos de ensino\" OR \"estratégia educacional\" OR \"estratégias educacionais\" OR \"atividade de aprendizagem\" OR \"atividades de aprendizagem\" OR \"intervenção educacional\" OR \"intervenções educacionais\" OR \"educational practice\" OR \"educational practices\" OR \"teaching method\" OR \"teaching methods\" OR \"educational strategy\" OR \"educational strategies\" OR \"learning activity\" OR \"learning activities\" OR \"educational intervention\" OR \"educational interventions\" OR \"práctica educativa\" OR \"prácticas educativas\" OR \"estrategia educativa\" OR \"estrategias educativas\" OR \"actividad de aprendizaje\" OR \"actividades de aprendizaje\" OR \"intervención educativa\" OR \"intervenciones educativas\" OR \"método de enseñanza\" OR \"métodos de enseñanza\") OR TITLE-ABS-KEY(\"contexto educacional\" OR \"contextos educacionais\" OR \"contexto de aprendizagem\" OR \"contextos de aprendizagem\" OR \"fator contextual\" OR \"fatores contextuais\" OR \"fator situacional\" OR \"fatores situacionais\" OR \"ambiente educacional\" OR \"ambientes educacionais\" OR \"ambientes educacionales\" OR \"educational context\" OR \"educational contexts\" OR \"learning context\" OR \"learning contexts\" OR \"contextual factor\" OR \"contextual factors\" OR \"situational factor\" OR \"situational factors\" OR \"educational environment\" OR \"educational environments\" OR \"contexto educativo\" OR \"contextos educativos\" OR \"contexto de aprendizaje\" OR \"contextos de aprendizaje\" OR \"factor contextual\" OR \"factores contextuales\" OR \"factor situacional\" OR \"factores situacionales\" OR \"entorno educativo\" OR \"entornos educativos\")) AND PUBYEAR > 2016 AND PUBYEAR < 2027 AND (LANGUAGE(portuguese) OR LANGUAGE(english) OR LANGUAGE(spanish)) AND (DOCTYPE(ar) OR DOCTYPE(re) OR DOCTYPE(cp) OR DOCTYPE(ch))", retorno = 133 },
+]
+leitura = 1
+observacao = "evidência: transcrição pelo pesquisador, sem captura de tela; consulta aceita, sem mensagem relatada; 2.655 caracteres, 104 operadores (98 OR, 5 AND, 1 W/5); transcrição SD4-SD7_2026-11-25T2026.md: Transcrição, feita pelo pesquisador, dos retornos e das observações na busca avançada. Não há captura de tela. Data e hora informadas como \"agora\", no momento do relato (UTC-3). Mensagem de erro: não relatada. ## Arquivo exportado (SD7) `SD7_2026-11-25T2026.ris`, exportado pelo pesquisador (nome original `export_6030b102-e4fb-48da-a1a3-08491929b8b9_2026-11-25T232337.425975436.ris`), movido da raiz do repositório para esta pasta. Contagem por marca RIS (registro = bloco iniciado por `TY  -`): consulta 1, observação do pesquisador: aceita"
+selo = "82fe9f331c11b5e167769f47767f6597daecc057156ab8dab1e648bec6ee9108"
+
+[[resultados]]
+id = "sd5-2026-11-25"
+sondagem = "SD5"
+data_hora = "2026-11-25T20:05"
+consultas = [
+  { texto = "TITLE-ABS-KEY(\"educação\")", retorno = 10667 },
+  { texto = "TITLE-ABS-KEY(\"educacao\")", retorno = 10667 },
+]
+leitura = 1
+observacao = "evidência: transcrição dos retornos pelo pesquisador, sem captura de tela; mensagem de erro não relatada; transcrição SD3-SD9_2026-11-25T2005.md: Transcrição, feita pelo pesquisador, dos retornos exibidos na busca avançada. Não há captura de tela: a evidência é a transcrição dos retornos informados pelo pesquisador. Data e hora informadas como \"agora\", no momento do relato (UTC-3). Mensagem de erro: não relatada."
+selo = "72b37641bba4e1c0d150f17621d9d1d7671a87f5e50dd231fc7d9d6749b93395"
+
+[[resultados]]
+id = "sd6-2026-11-25"
+sondagem = "SD6"
+data_hora = "2026-11-25T20:26"
+consultas = [
+  { texto = "TITLE-ABS-KEY(education)", retorno = 3324805 },
+]
+leitura = 2
+observacao = "evidência: transcrição pelo pesquisador, sem captura de tela; último registro acessível na posição 2000, informada pelo pesquisador; da rodada anterior, na transcrição SD3-SD9_2026-11-25T2005.md: SD6 e SD7: só o retorno foi relatado. A posição do último registro acessível (SD6) e o máximo da exportação, o arquivo exportado e os campos dele (SD7) não foram relatados; as duas sondagens não se registram até que o sejam.; transcrição SD4-SD7_2026-11-25T2026.md: Transcrição, feita pelo pesquisador, dos retornos e das observações na busca avançada. Não há captura de tela. Data e hora informadas como \"agora\", no momento do relato (UTC-3). Mensagem de erro: não relatada. SD6 e SD7 repetem os retornos já anotados em `SD3-SD9_2026-11-25T2005.md`. ## Arquivo exportado (SD7) `SD7_2026-11-25T2026.ris`, exportado pelo pesquisador (nome original `export_6030b102-e4fb-48da-a1a3-08491929b8b9_2026-11-25T232337.425975436.ris`), movido da raiz do repositório para esta pasta. Contagem por marca RIS (registro = bloco iniciado por `TY  -`): consulta 1, observação do pesquisador: último registro acessível navegando até a última página: posição 2000"
+selo = "d8c6a926b4884d9a163c31afc1692d8b73d8fbc9a1308ac1360439ee8d22a0fc"
+
+[[resultados]]
+id = "sd7-2026-11-25"
+sondagem = "SD7"
+data_hora = "2026-11-25T20:26"
+consultas = [
+  { texto = "TITLE-ABS-KEY(ontology AND education)", retorno = 6625 },
+]
+leitura = 1
+exportacao = { arquivo = "sondagens/scopus/SD7_2026-11-25T2026.ris", sha256 = "a3b665500957c6fe617e7ea8d8f607bd3d017b56459f62e2911206de705f44d4", registros = 6625, com_titulo = 6625, com_resumo = 6570, com_palavras_chave = 5852, com_doi = 5351 }
+observacao = "evidência: transcrição pelo pesquisador, sem captura de tela da opção de exportação; máximo anunciado 6625, igual ao retorno: lote de 6625 aceito, teto acima disso não medido; arquivo com 6625 registros, 6570 com resumo e 5852 com palavras-chave; da rodada anterior, na transcrição SD3-SD9_2026-11-25T2005.md: SD6 e SD7: só o retorno foi relatado. A posição do último registro acessível (SD6) e o máximo da exportação, o arquivo exportado e os campos dele (SD7) não foram relatados; as duas sondagens não se registram até que o sejam.; transcrição SD4-SD7_2026-11-25T2026.md: Transcrição, feita pelo pesquisador, dos retornos e das observações na busca avançada. Não há captura de tela. Data e hora informadas como \"agora\", no momento do relato (UTC-3). Mensagem de erro: não relatada. SD6 e SD7 repetem os retornos já anotados em `SD3-SD9_2026-11-25T2005.md`. ## Arquivo exportado (SD7) `SD7_2026-11-25T2026.ris`, exportado pelo pesquisador (nome original `export_6030b102-e4fb-48da-a1a3-08491929b8b9_2026-11-25T232337.425975436.ris`), movido da raiz do repositório para esta pasta. Contagem por marca RIS (registro = bloco iniciado por `TY  -`): consulta 1, observação do pesquisador: máximo aceito pela exportação: 6,625 medida: registros (`TY` / `ER`); valor: 6625 / 6625 medida: registros com resumo (`AB`); valor: 6570 medida: registros com ao menos uma palavra-chave (`KW`); valor: 5852 medida: registros com DOI (`DO`); valor: 5351 medida: registros com data (`DA`); valor: 0; ano em `PY` em 6625"
+selo = "84625f35e235911fdb78050b4a9fb884cae3b7b8d2710ea755891813ce55caf7"
+
+[[resultados]]
+id = "sd8-2026-11-25"
+sondagem = "SD8"
+data_hora = "2026-11-25T20:05"
+consultas = [
+  { texto = "TITLE-ABS-KEY(\"conceptual model\")", retorno = 83361 },
+  { texto = "TITLE-ABS-KEY(\"conceptual model*\")", retorno = 86998 },
+]
+leitura = 1
+observacao = "evidência: transcrição dos retornos pelo pesquisador, sem captura de tela; mensagem de erro não relatada; transcrição SD3-SD9_2026-11-25T2005.md: Transcrição, feita pelo pesquisador, dos retornos exibidos na busca avançada. Não há captura de tela: a evidência é a transcrição dos retornos informados pelo pesquisador. Data e hora informadas como \"agora\", no momento do relato (UTC-3). Mensagem de erro: não relatada."
+selo = "1906cf507ac25fc8d80aab06c2052e94c636003da5f7662786d24a541c2880a6"
+
+[[resultados]]
+id = "sd9-2026-11-25"
+sondagem = "SD9"
+data_hora = "2026-11-25T20:05"
+consultas = [
+  { texto = "TITLE-ABS-KEY({conceptual model})", retorno = 73469 },
+  { texto = "TITLE-ABS-KEY({conceptual model*})", retorno = 3 },
+]
+leitura = 2
+observacao = "evidência: transcrição dos retornos pelo pesquisador, sem captura de tela; mensagem de erro não relatada; executada de novo depois do redesenho, com o mesmo retorno de BD2/sd3-2026-11-25; transcrição SD3-SD9_2026-11-25T2005.md: Transcrição, feita pelo pesquisador, dos retornos exibidos na busca avançada. Não há captura de tela: a evidência é a transcrição dos retornos informados pelo pesquisador. Data e hora informadas como \"agora\", no momento do relato (UTC-3). Mensagem de erro: não relatada."
+selo = "07caa84f387b8fe4b65b897ac0ded8e7129281b25bbec17e40a5030bdceeb968"
+# <<< fim dos resultados registrados

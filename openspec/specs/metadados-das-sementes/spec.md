@@ -28,15 +28,15 @@ aponta caminho fora dessa pasta.
 - **THEN** a configuração não reprova por essas chaves
 
 ### Requirement: Cópia da coleção do Zotero
-`sementes copiar` SHALL ler, pela via de acesso de `[zotero] acesso`, os itens de topo da
+A etapa de cópia de `sementes sincronizar --gravar` SHALL ler, pela via de acesso de `[zotero] acesso`, os itens de topo da
 coleção configurada em `[zotero]` e gravar a resposta bruta no arquivo de `[dados] zotero`,
 dentro da pasta de temporários, com a biblioteca, a coleção, a versão da biblioteca, a via
 usada e a data e hora da leitura.
-Antes de gravar, o comando SHALL relatar os itens acrescentados, os retirados e os campos
+Antes de gravar, a etapa SHALL relatar os itens acrescentados, os retirados e os campos
 alterados em relação à cópia anterior.
 
 #### Scenario: Primeira cópia
-- **WHEN** se executa `sementes copiar` sem cópia anterior
+- **WHEN** se executa `sementes sincronizar --gravar` sem cópia anterior
 - **THEN** a resposta bruta da coleção fica gravada em `[dados] zotero`, com a data e hora da leitura, e o relato lista todos os itens como acrescentados
 
 #### Scenario: Item alterado no Zotero
@@ -44,16 +44,16 @@ alterados em relação à cópia anterior.
 - **THEN** o relato nomeia o DOI do item, o campo `titulo` e os dois valores antes de gravar a nova cópia
 
 #### Scenario: Cópia pela via local
-- **WHEN** `[zotero] acesso = "local"` e se executa `sementes copiar`
+- **WHEN** `[zotero] acesso = "local"` e se executa `sementes sincronizar --gravar`
 - **THEN** a cópia gravada registra a via `local`, e a diferença para uma cópia anterior lida
   pela via `web` se relata pelos mesmos campos
 
 #### Scenario: Cópia fora do controle de versão
-- **WHEN** se executa `sementes copiar` com a configuração padrão
+- **WHEN** se executa `sementes sincronizar --gravar` com a configuração padrão
 - **THEN** a cópia fica em `[dados] temporarios`, e nada se grava em `data/`
 
 ### Requirement: Comandos de análise não consultam o Zotero
-Todo subcomando que usa sementes, exceto `sementes copiar` e `sementes completar`, SHALL ler
+Todo subcomando que usa sementes, exceto `sementes sincronizar`, SHALL ler
 os dados do Zotero só da cópia em `[dados] zotero`, sem acesso à rede, e SHALL imprimir a
 data e hora da cópia lida.
 
@@ -63,7 +63,7 @@ data e hora da cópia lida.
 
 #### Scenario: Cópia ausente
 - **WHEN** o arquivo de `[dados] zotero` não existe
-- **THEN** o subcomando sai com o código DADOS e a mensagem indica `sementes copiar`
+- **THEN** o subcomando sai com o código DADOS e a mensagem indica `sementes sincronizar --gravar`
 
 ### Requirement: Campos extraídos do item do Zotero
 A leitura SHALL extrair de cada item da cópia, sem transcrição: autores (criadores do tipo
@@ -94,14 +94,14 @@ chave MUST NOT ser gravada em arquivo versionado nem impressa; em relato, só os
 #### Scenario: Chave no .env
 - **WHEN** `ZOTERO_API_KEY` não está definida e o `.env` listado no `.gitignore` traz a linha
   da chave
-- **THEN** `sementes copiar` usa a chave do `.env`
+- **THEN** `sementes sincronizar` usa a chave do `.env`
 
 #### Scenario: .env fora do .gitignore
 - **WHEN** o `.env` traz a chave e o `.gitignore` não o lista
-- **THEN** `sementes copiar` sai com CONFIGURACAO, nomeando o `.gitignore`, sem imprimir a chave
+- **THEN** `sementes sincronizar` sai com CONFIGURACAO, nomeando o `.gitignore`, sem imprimir a chave
 
 #### Scenario: Variável ausente
-- **WHEN** `[zotero] acesso = "web"` e se executa `sementes copiar` sem `ZOTERO_API_KEY`
+- **WHEN** `[zotero] acesso = "web"` e se executa `sementes sincronizar` sem `ZOTERO_API_KEY`
   definida e sem `.env`
 - **THEN** a saída tem o código CONFIGURACAO, e nenhum outro subcomando deixa de funcionar por isso
 
@@ -110,8 +110,8 @@ chave MUST NOT ser gravada em arquivo versionado nem impressa; em relato, só os
 - **THEN** a saída e os arquivos gravados não contêm a chave inteira
 
 ### Requirement: Consulta à OpenAlex por DOI
-`sementes metadados` SHALL consultar a OpenAlex pelo DOI de cada semente, uma consulta por
-vez, e gravar a resposta bruta na subpasta `openalex/` de `[dados] metadados`, num arquivo
+A etapa de metadados de `sementes sincronizar --gravar` SHALL consultar a OpenAlex pelo DOI de cada semente ainda sem
+resultado registrado, uma consulta por vez, e gravar a resposta bruta na subpasta `openalex/` de `[dados] metadados`, num arquivo
 cujo nome deriva do DOI normalizado. A consulta MUST NOT enviar e-mail nem identificação pessoal do
 pesquisador.
 
@@ -124,24 +124,25 @@ pesquisador.
 - **THEN** nenhuma resposta se grava para esse DOI, só o marcador do 404 com a data e hora, a semente aparece como "sem registro na OpenAlex" e a consulta segue para o DOI seguinte
 
 #### Scenario: Só as pendentes
-- **WHEN** se executa `sementes metadados` sem `--todas` e alguns DOIs já têm resposta ou marcador de 404
+- **WHEN** se executa `sementes sincronizar --gravar` e alguns DOIs já têm resposta ou marcador de 404
 - **THEN** só os DOIs sem resultado registrado são consultados
 
 #### Scenario: Cache ausente
-- **WHEN** a pasta de `[dados] metadados` não existe e se executa `sementes metadados`
+- **WHEN** a pasta de `[dados] metadados` não existe e se executa `sementes sincronizar --gravar`
 - **THEN** a pasta é criada, e todos os DOIs são consultados
 
 ### Requirement: Parada na OpenAlex sem nova tentativa
 Diante de uma resposta da OpenAlex diferente de 200 e 404, ou de um erro de rede,
-`sementes metadados` SHALL interromper as consultas restantes sem nova tentativa e relatar o
-DOI e a resposta.
+a etapa de metadados de `sementes sincronizar --gravar` SHALL interromper as consultas restantes sem nova tentativa
+e relatar o DOI e a resposta, e as etapas seguintes MUST NOT rodar.
 
 #### Scenario: Limite excedido
 - **WHEN** a OpenAlex responde 429 na quinta consulta
 - **THEN** as consultas restantes não se fazem, as quatro respostas anteriores ficam gravadas e a saída nomeia o DOI e o código 429
 
 ### Requirement: Resumo complementar pelo Crossref
-`sementes metadados --fonte crossref` SHALL consultar o Crossref, uma consulta por vez e com
+A etapa de complemento do resumo de `sementes sincronizar --gravar`, depois da de metadados, SHALL consultar o
+Crossref, uma consulta por vez e com
 as mesmas regras de parada da OpenAlex, só para as sementes sem resumo em fonte nenhuma: sem
 resumo na resposta da OpenAlex (ou com o marcador do 404) e sem resumo no item da cópia da
 coleção. A resposta bruta SHALL ser gravada na subpasta `crossref/` de `[dados] metadados`,
@@ -150,10 +151,10 @@ limite da OpenAlex.
 
 #### Scenario: Semente sem resumo na OpenAlex
 - **WHEN** a resposta da OpenAlex de uma semente não traz resumo e o item do Zotero também não
-- **THEN** `sementes metadados --fonte crossref` consulta o Crossref para esse DOI e grava a resposta
+- **THEN** a etapa de complemento do resumo consulta o Crossref para esse DOI e grava a resposta
 
 #### Scenario: Erro na OpenAlex
-- **WHEN** `sementes metadados` é interrompido por erro de rede na OpenAlex
+- **WHEN** a etapa de metadados é interrompida por erro de rede na OpenAlex
 - **THEN** nenhuma consulta ao Crossref é feita nessa execução
 
 ### Requirement: Pendência de dados das sementes calculada das fontes
@@ -180,83 +181,68 @@ alguma semente; sem nenhum, só valem as calculadas da cópia.
 
 ### Requirement: Complemento sem respostas no cache
 Quando o cache de `[dados] metadados` não tem resultado da OpenAlex nem do Crossref para
-nenhuma semente, `sementes completar` SHALL relatar a falta das respostas, indicando
-`sementes metadados`, e MUST NOT gravar resumo nem palavras-chave no Zotero, ainda que com
-`--gravar`. A retirada pedida com `--retirar` não depende das respostas e SHALL seguir as
-mesmas regras de quando o cache existe.
+nenhuma semente, a etapa de complemento SHALL relatar a falta das respostas, indicando
+`sementes sincronizar --gravar`, e MUST NOT gravar resumo nem palavras-chave no Zotero. A
+retirada da coleção não depende das respostas: é do alinhamento, que a faz antes das etapas
+encadeadas.
 
 #### Scenario: Clone novo
-- **WHEN** a cópia da coleção existe, o cache de `[dados] metadados` não existe e se executa
-  `sementes completar --gravar`
-- **THEN** a saída indica `sementes metadados`, e nenhum item do Zotero muda
+- **WHEN** a cópia da coleção existe, o cache de `[dados] metadados` não existe e a etapa de
+  complemento roda sem resultado das fontes
+- **THEN** a saída indica `sementes sincronizar --gravar`, e nenhum item do Zotero muda
 
 #### Scenario: Retirada sem cache
-- **WHEN** o cache de `[dados] metadados` não existe e se executa
-  `sementes completar --retirar <DOI> --gravar` para um item fora do arquivo de sementes
-- **THEN** a saída indica `sementes metadados`, o item sai da coleção, e nenhum resumo nem
-  etiqueta é gravado
+- **WHEN** o cache de `[dados] metadados` não existe, um item da coleção está fora do arquivo de
+  sementes e se executa `sementes sincronizar --gravar`
+- **THEN** o alinhamento tira o item da coleção, que continua na biblioteca, e nenhum resumo
+  nem etiqueta é gravado nele
 
 ### Requirement: Plano de complemento do Zotero
-`sementes completar` SHALL imprimir, por item, o que gravaria no Zotero a partir das
-respostas da OpenAlex, do Crossref e da cópia da coleção: o resumo da OpenAlex ou, na falta
-dele, o do Crossref, só onde ele está vazio, e as
-palavras-chave como etiquetas automáticas que ainda não existem no item. Sem `--gravar`, o
-comando MUST NOT gravar nada.
+A etapa de complemento de `sementes sincronizar --gravar` SHALL imprimir, por item, o que grava
+no Zotero a partir das respostas da OpenAlex, do Crossref e da cópia da coleção: o resumo da
+OpenAlex ou, na falta dele, o do Crossref, só onde ele está vazio, e as palavras-chave como
+etiquetas automáticas que ainda não existem no item. Sem `--gravar`, `sementes sincronizar`
+MUST NOT rodar a etapa de complemento nem gravar nada.
 
 #### Scenario: Resumo já preenchido
 - **WHEN** o item já tem resumo e a OpenAlex traz outro
 - **THEN** o plano não inclui o resumo desse item
 
 #### Scenario: Sem --gravar
-- **WHEN** se executa `sementes completar` sem `--gravar`
-- **THEN** o plano é impresso e nenhum item do Zotero muda
+- **WHEN** se executa `sementes sincronizar` sem `--gravar`
+- **THEN** o plano do alinhamento é impresso, a etapa de complemento não roda e nenhum item do
+  Zotero muda
 
 ### Requirement: Ponto de restauração antes da escrita no Zotero
-Antes da primeira gravação de `sementes completar --gravar`, o comando SHALL guardar a cópia
+Antes da primeira gravação da etapa de complemento de `sementes sincronizar --gravar`, a etapa
+SHALL guardar a cópia
 corrente da coleção na pasta de `[dados] restauracao`, num arquivo com a data e hora no nome,
 e imprimir o caminho. Sem gravação, nenhum ponto de restauração SHALL ser criado.
 
 #### Scenario: Gravação com plano
-- **WHEN** se executa `sementes completar --gravar` com algo a gravar
+- **WHEN** a etapa de complemento roda com algo a gravar
 - **THEN** a cópia corrente fica guardada em `[dados] restauracao` antes do primeiro pedido de
   escrita ao Zotero, e a saída nomeia o arquivo
 
 #### Scenario: Plano vazio ou sem --gravar
-- **WHEN** se executa `sementes completar` sem `--gravar`, ou com `--gravar` e nada a gravar
+- **WHEN** se executa `sementes sincronizar` sem `--gravar`, ou a etapa de complemento roda
+  sem nada a gravar
 - **THEN** nenhum arquivo é criado em `[dados] restauracao`
 
 ### Requirement: Gravação no Zotero só acrescenta
-Com `--gravar`, `sementes completar` SHALL aplicar o plano item a item, com controle de
+A etapa de complemento de `sementes sincronizar --gravar` SHALL aplicar o plano item a item, com controle de
 versão do item, sem apagar etiqueta nem sobrescrever resumo. Conflito de versão, limite de
 uso ou pedido de espera do Zotero SHALL interromper a gravação sem nova tentativa. Ao
-terminar, o comando SHALL regravar a cópia da coleção.
+terminar, a etapa SHALL regravar a cópia da coleção.
 
 #### Scenario: Conflito de versão
 - **WHEN** o item foi alterado no Zotero depois da cópia e a gravação recebe conflito de versão
-- **THEN** a gravação para nesse item, os itens anteriores ficam gravados e a saída nomeia o DOI e pede uma nova `sementes copiar`
+- **THEN** a gravação para nesse item, os itens anteriores ficam gravados e a saída nomeia o DOI e pede um novo `sementes sincronizar --gravar`
 
 #### Scenario: Etiquetas existentes preservadas
 - **WHEN** um item com 15 etiquetas recebe 5 palavras-chave da OpenAlex, 2 delas já existentes
 - **THEN** o item fica com 18 etiquetas
 
-### Requirement: Retirada de item da coleção a pedido
-`sementes completar` SHALL retirar da coleção só os itens cujo DOI for indicado em
-`--retirar`, e só com `--gravar`. A retirada MUST NOT apagar o item da biblioteca. DOI de
-semente do arquivo de sementes em `--retirar` MUST ser recusado com USO, sem pedido ao Zotero. Sem
-`--retirar`, os itens da coleção cujo DOI não está no arquivo de sementes SHALL aparecer só
-no relato.
-
-#### Scenario: Item fora do arquivo de sementes
-- **WHEN** a coleção tem um item cujo DOI não está no arquivo de sementes e não se passa `--retirar`
-- **THEN** o relato lista o item, e ele continua na coleção
-
-#### Scenario: Retirada de semente ativa recusada
-- **WHEN** se executa `sementes completar --gravar --retirar` com o DOI de uma semente do arquivo de sementes
-- **THEN** a saída tem o código USO, e nenhum item do Zotero muda
-
-#### Scenario: Retirada pedida
-- **WHEN** se executa `sementes completar --retirar 10.5753/wetie.2023.236130 --gravar`
-- **THEN** o item sai da coleção `sementes` e continua na biblioteca do grupo
 
 ### Requirement: Ensaio seco por campo
 `aderencia ensaiar` SHALL procurar os termos de cada faceta no título, nas palavras-chave e
@@ -296,3 +282,131 @@ vocabulário.
 #### Scenario: Indício de lacuna
 - **WHEN** a semente tem a FCT3 no alinhamento e nenhum termo da FCT3 no título, nas palavras-chave ou no resumo
 - **THEN** o ensaio lista a FCT3 dessa semente como faceta alinhada sem termo
+
+### Requirement: Sincronização da coleção pelo arquivo de sementes
+`sementes sincronizar` SHALL comparar o arquivo de sementes com a coleção de sementes lida do
+Zotero pela via de `[zotero] acesso` e imprimir o plano por semente e por item: acrescentar
+item da biblioteca, criar item, retirar da coleção, pendência. Sem `--gravar`, o comando MUST
+NOT gravar nada no Zotero nem na cópia em `[dados] zotero`.
+
+#### Scenario: Ensaio
+- **WHEN** se executa `sementes sincronizar` sem `--gravar`, e o arquivo tem uma semente sem item na coleção
+- **THEN** o plano nomeia a semente, o DOI e a ação prevista, nenhum item do Zotero muda e a cópia da coleção continua a mesma
+
+#### Scenario: Coleção já alinhada
+- **WHEN** todo DOI do arquivo tem um item na coleção e todo item da coleção tem DOI do arquivo
+- **THEN** o plano diz que não há alinhamento a fazer
+
+### Requirement: Arquivo de sementes da sincronização
+`sementes sincronizar` SHALL ler o arquivo de `[documentos] sementes` ou, com `--sementes
+CAMINHO`, o arquivo indicado, e usar o mesmo arquivo em todas as etapas que encadeia. A
+leitura SHALL aplicar o esquema do arquivo de sementes sem exigir item na cópia da coleção.
+Arquivo fora do esquema MUST reprovar com PROTOCOLO_ILEGIVEL antes de qualquer pedido ao
+Zotero ou a fonte externa.
+
+#### Scenario: Arquivo indicado na linha de comando
+- **WHEN** se executa `sementes sincronizar --sementes tmp/sementes_teste.toml`
+- **THEN** o plano compara a coleção com as sementes desse arquivo, e não com as de `[documentos] sementes`
+
+#### Scenario: Semente nova ainda sem item
+- **WHEN** o arquivo traz uma semente cujo DOI nenhum item da cópia tem
+- **THEN** a leitura da sincronização aprova, e a semente entra no plano como sem item
+
+#### Scenario: Arquivo fora do esquema
+- **WHEN** uma semente do arquivo não traz `doi`
+- **THEN** a saída tem o código PROTOCOLO_ILEGIVEL, nomeando a semente e o campo, e nenhum pedido sai ao Zotero
+
+#### Scenario: Caminho inexistente
+- **WHEN** se executa `sementes sincronizar --sementes nao_existe.toml`
+- **THEN** a saída tem o código DADOS, nomeando o caminho, e nenhum pedido sai ao Zotero
+
+### Requirement: Item da biblioteca procurado pelo DOI
+Para cada semente sem item na coleção, o comando SHALL procurar o DOI entre os itens da
+biblioteca da coleção de sementes, um pedido por semente, e casar pelo DOI normalizado, como a
+leitura casa semente e item. Exatamente um item SHALL ser acrescentado à coleção, sem apagar
+outra coleção do item. Mais de um item com o DOI MUST ficar como pendência, sem escolha.
+
+#### Scenario: Item já na biblioteca
+- **WHEN** a semente SE20 tem DOI de um item que está na biblioteca e fora da coleção de sementes
+- **THEN** com `--gravar`, o item passa a estar também na coleção de sementes, e nenhum item novo é criado
+
+#### Scenario: Dois itens com o mesmo DOI
+- **WHEN** a biblioteca tem dois itens com o DOI da semente
+- **THEN** a semente fica como pendência, com as chaves dos dois itens, e nenhum é acrescentado nem criado
+
+#### Scenario: Resultado da busca com DOI diferente
+- **WHEN** a busca devolve um item cujo DOI normalizado não é o da semente
+- **THEN** o item não conta como achado
+
+### Requirement: Item criado pelo registro do DOI
+Semente sem item na biblioteca SHALL ganhar item novo, na coleção de sementes, com os dados do
+registro do DOI no Crossref ou, na falta dele, na OpenAlex: tipo, título, autores, ano,
+veículo, volume, número, páginas e DOI. A resposta SHALL ir ao cache de `[dados] metadados`.
+Registro sem título, autor ou ano MUST deixar pendência, sem criar item.
+
+#### Scenario: Registro completo no Crossref
+- **WHEN** a semente não tem item na biblioteca e o Crossref traz título, autores e ano
+- **THEN** com `--gravar`, o item criado tem esses dados e o DOI, e está na coleção de sementes
+
+#### Scenario: Sem registro no Crossref
+- **WHEN** o Crossref responde 404 e a OpenAlex traz o registro
+- **THEN** o item é criado com os dados da OpenAlex, e o relato nomeia a fonte usada
+
+#### Scenario: Registro incompleto
+- **WHEN** nem o Crossref nem a OpenAlex trazem o ano da semente
+- **THEN** a semente fica como pendência, com o campo que falta, e nenhum item é criado
+
+#### Scenario: Falha da fonte externa
+- **WHEN** a consulta ao Crossref recebe erro diferente de 404
+- **THEN** o comando sai com FONTE_EXTERNA, sem nova tentativa nem consulta à OpenAlex para essa semente
+
+### Requirement: Item fora do arquivo de sementes retirado da coleção
+O comando SHALL retirar da coleção de sementes todo item de topo cujo DOI não está no arquivo
+de sementes, inclusive o item sem DOI. A retirada MUST NOT apagar o item da biblioteca nem
+tirá-lo de outra coleção. O plano SHALL nomear cada item pela chave, pelo DOI, se houver, e
+pelo título.
+
+#### Scenario: Semente retirada do arquivo
+- **WHEN** a tabela da semente de DOI `10.5753/wetie.2023.236130` sai do arquivo de sementes e se executa `sementes sincronizar --gravar`
+- **THEN** o item sai da coleção de sementes e continua na biblioteca do grupo
+
+#### Scenario: Item sem DOI na coleção
+- **WHEN** a coleção tem um item de topo sem DOI
+- **THEN** o plano o lista para retirar, pela chave e pelo título
+
+### Requirement: Gravação da sincronização
+Com `--gravar` e algo a alinhar, o comando SHALL guardar a cópia corrente em `[dados]
+restauracao` antes do primeiro pedido de escrita e gravar item a item, com o controle de
+versão do item. Conflito de versão, limite de uso, pedido de espera ou outra recusa MUST
+interromper sem nova tentativa, nomeando o item e os já gravados.
+
+#### Scenario: Conflito na retirada
+- **WHEN** o item a retirar mudou no Zotero depois da leitura da coleção
+- **THEN** a gravação para nesse item com FONTE_EXTERNA, os anteriores ficam gravados e nenhuma etapa encadeada roda
+
+#### Scenario: Nada a alinhar
+- **WHEN** se executa `sementes sincronizar --gravar` com a coleção já alinhada
+- **THEN** nenhum ponto de restauração é criado, e o comando segue para as etapas encadeadas
+
+### Requirement: Complemento encadeado à sincronização
+Com `--gravar`, depois do alinhamento, o comando SHALL executar, em ordem e com o mesmo
+arquivo de sementes, as etapas de cópia da coleção, de metadados pela OpenAlex, de complemento
+do resumo pelo Crossref e de complemento do Zotero. A falha de uma etapa MUST interromper as
+seguintes, com o código dela e o nome da etapa. Semente ainda pendente MUST parar o comando
+com DADOS depois da cópia.
+
+#### Scenario: Sincronização completa
+- **WHEN** se executa `sementes sincronizar --gravar` e toda semente termina com item na coleção
+- **THEN** a cópia é regravada, o cache de metadados recebe as respostas que faltavam e o resumo e as etiquetas são completados no Zotero
+
+#### Scenario: Pendência de item
+- **WHEN** uma semente fica sem item depois do alinhamento
+- **THEN** a cópia é regravada, o comando sai com DADOS, nomeando a semente e o motivo, e a etapa de metadados não roda
+
+#### Scenario: Falha na OpenAlex
+- **WHEN** a etapa de metadados recebe erro da OpenAlex
+- **THEN** o comando sai com FONTE_EXTERNA, nomeando a etapa, e a etapa de complemento do Zotero não roda
+
+#### Scenario: Ensaio sem encadeamento
+- **WHEN** se executa `sementes sincronizar` sem `--gravar`
+- **THEN** nenhuma etapa encadeada roda

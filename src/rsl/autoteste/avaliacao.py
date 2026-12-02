@@ -832,9 +832,13 @@ def panorama(ctx, g):
     g.testa("toda chave de caminho aparece no panorama", chaves <= vistas,
             f"faltam {sorted(chaves - vistas)}")
     bases = [b["sigla"] for b in ctx.protocolo()["bases"]]
-    procs = [x for x in s["artefatos"] if x["chave"] == "documentos.procedimento"]
-    g.testa("template {sigla} expandido por base", len(procs) >= len(bases),
-            f"{len(procs)} para {len(bases)} bases")
+    from .. import gramatica as G                                  # noqa: PLC0415
+    pastas = [x for x in s["artefatos"] if x["chave"] == "documentos.buscas"]
+    esperados = {f"{ctx.config.busca(b)}/{n}" for b in bases for n in G.NOMES_DA_PASTA}
+    g.testa("template {sigla} expandido: os quatro arquivos da pasta de cada base",
+            {x["caminho"] for x in pastas} == esperados,
+            f"{len(pastas)} itens para {len(bases)} bases; "
+            f"faltam {sorted(esperados - {x['caminho'] for x in pastas})[:2]}")
 
     # As views são recortes do mesmo estado, e cada uma traz o seu conteúdo declarado.
     buf = io.StringIO()

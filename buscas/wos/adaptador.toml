@@ -1,0 +1,170 @@
+# adaptador.toml de Web of Science (BD1) — o que a base faz: sintaxe, regras de montagem, capacidades e notas de sintaxe.
+# Um dos três arquivos editáveis da pasta da base; `procedimento.md` é gerado deles por
+# `python3 -m rsl procedimentos gerar wos --gravar`. Esquema: `python3 -m rsl documentos gramatica`.
+
+# ------------------------------------------------------------------ §1 sintaxe
+[[sintaxe]]
+elemento = "`TS=` — tópico: título, resumo, palavras-chave de autor e *Keywords Plus*"
+categoria = "campos"
+situacao = "oficial"
+fonte = "Clarivate, *Advanced Search Field Tags*"
+
+[[sintaxe]]
+elemento = "`TI=`, `AB=`, `AK=`, `SO=`, `KP=`, `WC=`, `SU=`, `DO=`, `ALL=`"
+categoria = "campos"
+situacao = "oficial"
+fonte = "Clarivate, *Advanced Search Field Tags*"
+
+[[sintaxe]]
+elemento = "`PY=` — ano de publicação; exige combinação com outra *tag*"
+categoria = "filtros"
+situacao = "oficial"
+fonte = "Clarivate, *Advanced Search Field Tags*"
+
+[[sintaxe]]
+elemento = "`DT=` — tipo de documento"
+categoria = "filtros"
+situacao = "oficial"
+fonte = "Clarivate, *Advanced Search Field Tags*, e FECYT (2024)"
+
+[[sintaxe]]
+elemento = "`LA=` — idioma"
+categoria = "filtros"
+situacao = "secundaria"
+fonte = "FECYT, *De la consulta simple a la compleja en Web of Science* (2024)"
+
+[[sintaxe]]
+elemento = "Truncamento `*`, `?`, `$`; mínimo de 3 caracteres antes do curinga; curinga desativa a lematização"
+categoria = "truncamento"
+situacao = "oficial"
+fonte = "Clarivate, *Advanced Search examples*"
+
+[[sintaxe]]
+elemento = "Limite de 200 conjuntos de busca por sessão"
+categoria = "limite_consulta"
+situacao = "oficial"
+fonte = "Clarivate, *Advanced Search examples*"
+
+[[sintaxe]]
+elemento = "Aspas desligam a lematização e o localizador interno de sinônimos"
+categoria = "frase"
+sondagem = "SD3"
+nota = "afirmado sem fonte na skill `auditoria-das-strings` até 2026-11-23; conferir também na documentação oficial"
+
+[[sintaxe]]
+elemento = "Busca em todos os campos (`ALL=`) limitada a 49 operadores booleanos; os demais campos sem limite"
+categoria = "limite_consulta"
+situacao = "nao_verificado"
+sem_sondagem = "nenhuma expressão usa `ALL=`; conferir na documentação oficial (afirmado sem fonte na skill `auditoria-das-strings` até 2026-11-23)"
+
+[[sintaxe]]
+elemento = "Intervalos de `PY=` de até 5 anos (recomendação)"
+categoria = "filtros"
+situacao = "oficial"
+fonte = "Clarivate, *Advanced Search examples*"
+
+[[sintaxe]]
+elemento = "Filtro de texto completo em sintaxe de consulta"
+categoria = "filtros"
+situacao = "inexistente"
+fonte = "ausência na página de *field tags*"
+
+[[sintaxe]]
+elemento = "Valores exatos admitidos em `DT=` e `LA=`"
+categoria = "filtros"
+sondagem = "SD4"
+
+[[sintaxe]]
+elemento = "`NEAR/x` entre grupos entre parênteses"
+categoria = "proximidade"
+sondagem = "SD2"
+
+[[sintaxe]]
+elemento = "Distância padrão de `NEAR` sem número"
+categoria = "proximidade"
+sondagem = "SD2"
+
+[[sintaxe]]
+elemento = "Comprimento máximo da consulta"
+categoria = "limite_consulta"
+sondagem = "SD5"
+nota = "a maior consulta executável é medida por `python3 -m rsl documentos conferir`, no relato do teto de caracteres"
+
+[[sintaxe]]
+elemento = "Tratamento de diacríticos"
+categoria = "idioma_indexacao"
+sondagem = "SD6"
+nota = "medido só com `educação` (til e cedilha); acento agudo e `ñ` sem sondagem"
+
+[[sintaxe]]
+elemento = "Teto de retorno exibido"
+categoria = "limite_retorno"
+sondagem = "SD7"
+nota = "a navegação só chega ao registro 100000"
+
+[[sintaxe]]
+elemento = "Teto de exportação por lote"
+categoria = "limite_exportacao"
+sondagem = "SD8"
+nota = "1000 registros por lote"
+
+[[sintaxe]]
+elemento = "Operadores booleanos `AND` e `OR`"
+categoria = "operadores"
+sondagem = "SD1"
+
+[[sintaxe]]
+elemento = "Parênteses para agrupamento"
+categoria = "agrupamento"
+sondagem = "SD1"
+
+[[sintaxe]]
+elemento = "Lematização"
+categoria = "lematizacao"
+nota = "medida só em inglês, com `ontology`/`ontologies`; português e espanhol sem sondagem, sem efeito na busca: todo termo vai entre aspas, que desligam a lematização (SD3), e o plural é explícito"
+sondagem = "SD3"
+
+[[sintaxe]]
+elemento = "Vocabulário controlado de assunto"
+categoria = "vocabulario_controlado"
+situacao = "nao_verificado"
+sem_sondagem = "verificação documental: a Core Collection não foi conferida quanto a tesauro de assunto; nenhuma expressão depende dele"
+
+[[sintaxe]]
+elemento = "Exportação em RIS com todos os campos"
+categoria = "exportacao"
+sondagem = "SD8"
+
+[[sintaxe]]
+elemento = "Agrupamento de vários `DO=` por `OR`"
+categoria = "campos"
+situacao = "nao_verificado"
+sem_sondagem = "medido no nível 1 de `aderencia diagnosticar wos`: se voltarem menos DOIs que os submetidos, submeter cada DOI ausente sozinho; DOI que volta sozinho e não no grupo indica falha do agrupamento — parar e não registrar"
+
+# ------------------------------------------------------------------ capacidades do adaptador
+[adaptador.campo]
+elemento = "`TS=` — tópico: título, resumo, palavras-chave de autor e *Keywords Plus*"
+
+[adaptador.frase]
+elemento = "Aspas desligam a lematização e o localizador interno de sinônimos"
+
+[adaptador.truncamento]
+elemento = "Truncamento `*`, `?`, `$`; mínimo de 3 caracteres antes do curinga; curinga desativa a lematização"
+
+[adaptador.numero]
+elemento = "Lematização"
+nota = "o plural é explícito na cobertura"
+
+[adaptador.vocabulario_controlado]
+elemento = "Vocabulário controlado de assunto"
+
+[adaptador.filtros]
+elemento = "`PY=` — ano de publicação; exige combinação com outra *tag*"
+
+[adaptador.execucao]
+elemento = "Comprimento máximo da consulta"
+
+[prosa]
+notas_sintaxe = '''
+As expressões usam `TS=`, `PY=`, `DT=` e `NEAR/5`. Valor de `DT=` recusado pela interface sai da consulta e vai ao refinamento, com a troca anotada no registro.
+'''

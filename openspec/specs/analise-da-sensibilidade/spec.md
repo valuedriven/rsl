@@ -241,7 +241,7 @@ As entradas de `[[amostra]]` SHALL ser gravadas em ordem decrescente de semelhan
 sementes do conjunto-semente, medida sobre título, resumo e palavras-chave pela maior
 semelhança a uma semente da cópia de `[dados] zotero`. O arquivo MUST NOT trazer a medida nem
 marca de "provável". Sem a cópia, a ordem SHALL ser a do título, e a saída SHALL dizer que a
-ordem por semelhança não foi aplicada, nomeando `sementes copiar`.
+ordem por semelhança não foi aplicada, nomeando `sementes sincronizar --gravar`.
 
 #### Scenario: Amostra ordenada
 - **WHEN** a cópia das sementes existe e se executa `conferencia sensibilidade wos`
@@ -250,7 +250,7 @@ ordem por semelhança não foi aplicada, nomeando `sementes copiar`.
 
 #### Scenario: Sem cópia das sementes
 - **WHEN** a cópia de `[dados] zotero` não existe
-- **THEN** a amostra é gravada em ordem de título, e a saída nomeia `sementes copiar`
+- **THEN** a amostra é gravada em ordem de título, e a saída nomeia `sementes sincronizar --gravar`
 
 ### Requirement: Seleção da amostra independe da ordem de leitura
 O conjunto de chaves da amostra SHALL ser escolhido pela seleção sistemática sobre a perda

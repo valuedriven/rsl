@@ -170,8 +170,11 @@ citam esses arquivos pela chave, não pelo caminho.
 | `docs/protocolo_analise.md` (`[documentos] protocolo_analise`) | protocolo de análise: parâmetros de análise dos artefatos (cobertura conceitual, granularidade, formalização, avaliação, limitações), síntese dos resultados, busca retrospectiva e rastreabilidade; fonte da análise de conteúdo (M4/E1) | pesquisador; a skill `analisar-conteudo-dos-estudos` aplica |
 | `docs/protocolo_busca.md` (`protocolo`) | protocolo de busca: questão, facetas, controle terminológico, strings, expressões, critérios, fontes, conjunto-semente, procedimentos, instrumentos e ferramentas; fonte única dos parâmetros que declara | pesquisador; a tabela "Strings de busca por faceta", `termos validar --gravar`, a partir do quadro terminológico |
 | `docs/conjunto_semente.toml` (`[documentos] sementes`) | conjunto-semente, uma tabela `[[sementes]]` por estudo, com o controle e o juízo do pesquisador; os dados de cada semente ficam no Zotero, ligados pelo DOI | pesquisador; nenhum subcomando grava |
-| `docs/procedimentos/<sigla>.toml` (`[documentos] procedimento_fonte`) | fonte do procedimento de busca de cada base, num só arquivo: sintaxe e roteiro de sondagens, critérios, declaração de cobertura com `plural`, `teto` e as classes de derivação, as capacidades do adaptador em `[adaptador]`, composição, execução, regras de montagem, sementes, ressalvas e, em `[prosa]`, o texto em markdown de nome fixo (`como_executar`, obrigatório, e os opcionais); esquema em `documentos gramatica` | pesquisador e agente, a pedido; base nova começa por `procedimentos iniciar` |
-| `docs/procedimentos_busca_<sigla>.md` (`[documentos] procedimento`) | procedimento de busca de cada base, inteiro: sintaxe e roteiro de sondagens, critérios, strings, expressões, execução, conjunto-semente e ressalvas; saída de geração, não se edita à mão | `procedimentos gerar --gravar`, a partir da fonte, do protocolo, do arquivo de sementes e do de exceções |
+| `buscas/<sigla>/` (`[documentos] buscas`) | pasta de cada base, fechada, com quatro arquivos de nome fixo; esquema em `documentos gramatica` | ver os quatro abaixo; base nova começa por `procedimentos iniciar`, que cria os três editáveis |
+| `buscas/<sigla>/adaptador.toml` | o que a base faz: elementos de sintaxe (`[[sintaxe]]`), regras de montagem, capacidades do adaptador (`[adaptador]`, cada uma com o elemento que a sustenta) e `[prosa] notas_sintaxe`; a situação de elemento com sondagem e o estado das capacidades são calculados, não se escrevem | pesquisador e agente, a pedido |
+| `buscas/<sigla>/sondagens.toml` | roteiros das sondagens (`[[sondagens]]`) e, no bloco delimitado do fim, os resultados registrados, com selo | roteiro: pesquisador e agente, a pedido; bloco de resultados: só `sondagens registrar` |
+| `buscas/<sigla>/estrategia.toml` | o que se decide fazer na base: critérios, declaração de cobertura com `plural`, `teto` e as classes de derivação, redução, composição, consultas de campo, subconjuntos, forma radical, curadas, execução, sementes, ressalvas e a prosa de execução (`como_executar`, obrigatório, e os opcionais) | pesquisador e agente, a pedido |
+| `buscas/<sigla>/procedimento.md` | procedimento de busca de cada base, inteiro, em sete seções: estado de verificação da sintaxe e capacidades, critérios, strings e cobertura, expressões e consultas, conjunto-semente e aderência, execução e ressalvas, sondagens pendentes e registradas; saída de geração, não se edita à mão | `procedimentos gerar --gravar`, a partir dos três arquivos da pasta, do protocolo, do arquivo de sementes e do de exceções |
 | `docs/procedimentos.md` (`[documentos] guia`) | guia de procedimentos: módulos, etapas e passos, com fonte, script, skill e apoio; fonte do catálogo de apoio, que fica no bloco gerado no fim do arquivo | pesquisador e agente, a pedido; o bloco gerado, `catalogo gerar --gravar` |
 | `docs/avaliacao.toml` (`[documentos] avaliacao`) | rubrica e grafo do projeto: versão, faixas, componentes (protocolo, código e artefato), arestas (`construcao`, `conferencia`, `manual`) e seções com critérios e pesos; esquema em `documentos gramatica` | pesquisador; nenhum subcomando grava |
 | `config.toml` | configuração dos scripts | pesquisador; nenhum subcomando grava |
@@ -197,7 +200,6 @@ fora do seu lugar:
 | `data/historico.md` (`[dados] reservados`) | registro | decisões arquiteturais, inclusive emendas | pesquisador; agente, a pedido |
 | `data/pendencias.json` (`[dados] reservados`) | registro | ações ainda a executar, `PDnn` | pesquisador; agente, a pedido |
 | `data/consulta_bases.json` (`[dados] registro`) — *sob demanda* | registro | execuções das bases: por base e por execução, identificador, expressão, texto completo, filtros, data e hora, retorno, registros lidos e coleção do Zotero | pesquisador, `busca registrar` |
-| `data/sondagens.json` (`[dados] sondagens`) — *sob demanda* | registro | resultados das sondagens de sintaxe, por base e sondagem: consultas, retornos, mensagem da interface, data e hora, leitura, observação e, quando há, a exportação (nome, SHA-256 e contagens); o resultado registrado é a evidência da sondagem | `sondagens registrar` |
 | `data/validacao_terminologica.toml` (`[dados] validacao`) — *sob demanda* | registro | registro da validação terminológica: uma tabela `[[termos]]` por termo do quadro (faceta, idioma, termo), sincronizada com o quadro, com data da consulta, recomendação (`descritor` ou `sinônimo`), termos recomendados (cada um com o instrumento entre parênteses, do mais ao menos semelhante ao termo buscado, ou `["sem sugestões"]`), o parecer do ReT, que o script preenche com `ok` só no termo sem sugestões, e o termo adotado, que o script preenche com o primeiro recomendado quando o parecer é `ok` e o campo está vazio; termo com data de consulta fica congelado, e a tabela de termo retirado sai na sincronização | `termos validar --gravar` (sincronização) e `termos buscar --gravar` (consulta); pesquisador, só os campos `parecer_ReT` e `termo_adotado` |
 | `data/flexoes.toml` (`[dados] flexoes`) | registro | exceções de flexão de número dos termos das STR, por idioma (irregular, não contável, vetada), cada uma com a origem | pesquisador; agente, a pedido, com revisão antes de gravar |
 | `analise/sensibilidade_<base>.toml` (`[analise] sensibilidade`) — *sob demanda* | juízo | amostra da sonda a classificar: uma tabela `[[amostra]]` por registro, com `chave`, `elegivel` e `nota` (do pesquisador) e título, ano e DOI (calculados), em ordem de leitura; `[[fora_da_amostra]]` guarda a classificação de chave que deixou a amostra sem deixar a perda; a regravação preserva a classificação das chaves que continuam na perda e relata a das que saíram | `conferencia sensibilidade`; classificação pelo pesquisador, nos campos `elegivel` e `nota` |
@@ -216,7 +218,7 @@ fora do seu lugar:
 
 O que é **derivado do documento não vira arquivo**: questão, facetas, instrumentos,
 strings, expressões, critérios e fontes são lidos do protocolo a cada execução, e a forma de
-cada base, da fonte do procedimento de busca. Em `data/` fica só o que se alimenta; em
+cada base, da pasta da base (`buscas/<sigla>/`). Em `data/` fica só o que se alimenta; em
 `analise/`, o juízo do pesquisador sobre os resultados; em `tmp/`, o que se regenera.
 Os demais instrumentos do RS Banyan e o portfólio não integram este repositório.
 
@@ -227,7 +229,7 @@ Os demais instrumentos do RS Banyan e o portfólio não integram este repositór
 | `data/historico.md` | só **decisões arquiteturais** da revisão — questão, escopo, critérios, método, estratégia de busca e emendas do protocolo —, em entrada curta: data, decisão, alcance e fundamento | decisão de instrumento, de ferramenta ou de redação; curadoria e manutenção de artefatos; correção de defeito; ação por fazer; resultado de consulta ou de sondagem, ainda que confirme ou derrube uma regra do procedimento de busca, quando nenhuma expressão muda; constatação de estado — que decisões anteriores já estão aplicadas, que uma etapa terminou, que nada falta —; encerramento de pendência sem decisão arquitetural nova; contagem — de termos, de sementes, de caracteres, de casos — e resultado de conferência ou de autoteste |
 | `data/pendencias.json` | **ações ainda a executar**, e só elas, com `id`, `origem`, o que bloqueia, ação sugerida e responsável | ação concluída ou descartada; decisão; resultado de consulta |
 | `data/consulta_bases.json` | **resultados da execução das consultas** nas bases: identificador, expressão, texto, filtros, data e hora, retorno, registros lidos e coleção de cada execução | decisão; ação por fazer |
-| `data/sondagens.json` | **resultados das sondagens de sintaxe** — `bases.BDn.sondagens`, por `sondagens registrar` | decisão; ação por fazer |
+| bloco de resultados de `buscas/<sigla>/sondagens.toml` | **resultados das sondagens de sintaxe** — `[[resultados]]`, com selo, por `sondagens registrar`: consultas, retornos, mensagem da interface, data e hora, leitura, observação e, quando há, a exportação (nome, SHA-256 e contagens); o resultado registrado é a evidência da sondagem | decisão; ação por fazer; edição à mão (o selo a reprova) |
 
 A cópia da coleção do Zotero (`[dados] zotero`) e as respostas da OpenAlex e do Crossref
 (`[dados] metadados`) não são registro de decisão nem de execução das buscas: são cache de
@@ -241,8 +243,9 @@ três registros os transcreve.
   quando, o que se retirou): o artefato traz só o conteúdo vigente.
 - Pendência resolvida ou descartada **sai** de `data/pendencias.json`; não se arquiva. O que
   a encerrou vai ao seu registro antes da exclusão: a decisão arquitetural, inclusive a de
-  descartar, ao histórico, que cita o `id`; o resultado de consulta ou de sondagem, ao registro
-  de execução e à fonte do procedimento de busca. Encerramento que não decide nada de
+  descartar, ao histórico, que cita o `id`; o resultado de consulta, ao registro das
+  execuções, e o de sondagem, ao bloco de resultados do `sondagens.toml` da base, por
+  `sondagens registrar`. Encerramento que não decide nada de
   arquitetura — a sondagem respondeu, a constatação foi feita, a ação foi executada — **não
   gera entrada no histórico**: a exclusão da pendência e o controle de versão bastam. O `id` de
   pendência excluída não se reutiliza.
@@ -257,7 +260,8 @@ três registros os transcreve.
 ## Precedência
 
 - **Uma fonte por dado.** Vocabulário, expressões, critérios e os parâmetros que declara vêm
-  do protocolo; a forma da busca, da fonte do procedimento de busca da base; as exceções de
+  do protocolo; a forma da busca, da pasta da base (`adaptador.toml`, `sondagens.toml` e
+  `estrategia.toml`); as exceções de
   flexão, do arquivo de exceções; o conjunto-semente, do arquivo de sementes; o resto, do
   `config.toml`. Não há cópia intermediária nem valor de parâmetro no
   código.
@@ -275,8 +279,8 @@ três registros os transcreve.
   só quando o protocolo não o declara, e trecho presente e ilegível reprova, sem cair no
   padrão. Os parâmetros estruturais só existem no protocolo e no arquivo de sementes.
 - O **histórico** é o único lugar das decisões; `data/pendencias.json`, das ações por
-  fazer; `data/consulta_bases.json`, dos resultados das consultas nas bases; `data/sondagens.json`,
-  dos resultados das sondagens.
+  fazer; `data/consulta_bases.json`, dos resultados das consultas nas bases; o bloco de
+  resultados do `sondagens.toml` de cada pasta de base, dos resultados das sondagens.
 - A data **oficial** de execução consta **exclusivamente do cronograma**, que não integra
   este repositório; `data/consulta_bases.json` registra data e hora operacionais, como
   rastro técnico.
@@ -302,16 +306,20 @@ três registros os transcreve.
   procedimento → `procedimentos gerar` (ensaio, revisado) → `procedimentos gerar --gravar` →
   `documentos conferir`. STR editada à mão, ou defasada do quadro, reprova em
   `documentos conferir`; variante de classe não declarada também.
-- O **procedimento de busca** de cada base é saída de geração: altera-se a fonte da base
-  (`docs/procedimentos/<sigla>.toml`), o arquivo de exceções ou o de sementes, e regenera-se.
-  Procedimento editado à mão, ou defasado da fonte, reprova em `documentos conferir`. O
-  resultado de uma sondagem se registra por `sondagens registrar`, que não altera a fonte: a
-  mudança que ele imprime aplica-se na fonte, e regenera-se. A situação de cada elemento é a
-  da fonte, e não a do resultado registrado; enquanto a fonte não aplica o resultado,
-  `dados conferir` reprova a base. Sondagem refeita substitui o resultado anterior. O
-  procedimento traz o roteiro completo só das sondagens sem resultado; as registradas vão a
-  uma tabela, e o roteiro de uma delas, para refazê-la, sai por `procedimentos gerar <sigla>
-  --sondagem SDn`, impresso e sem gravar.
+- O **procedimento de busca** de cada base (`buscas/<sigla>/procedimento.md`) é saída de
+  geração: altera-se um dos três arquivos editáveis da pasta da base, o arquivo de exceções
+  ou o de sementes, e regenera-se. Procedimento editado à mão, ou defasado da fonte, reprova
+  em `documentos conferir`; a pasta da base é fechada, e arquivo estranho nela também
+  reprova. O resultado de uma sondagem se registra por `sondagens registrar`, que grava só o
+  bloco de resultados do `sondagens.toml`, com selo, e não há mudança a levar à fonte: a
+  situação de cada elemento que aponta sondagem, a citação e o estado de cada capacidade são
+  calculados do resultado registrado; depois, regenera-se. O adaptador aplica só capacidade
+  `medido` ou `documentado`, e a estratégia que usa capacidade sem lastro reprova a base até
+  a sondagem que a sustenta ter resultado. Sondagem refeita substitui o resultado anterior.
+  O procedimento traz, na §7, o roteiro completo só das sondagens sem resultado, as que
+  sustentam capacidade usada primeiro; as registradas vão a uma tabela, e o roteiro de uma
+  delas, para refazê-la, sai por `procedimentos gerar <sigla> --sondagem SDn`, impresso e sem
+  gravar.
 - O **bloco gerado do catálogo de apoio**, no fim do guia de procedimentos, é saída de
   geração. Altera-se o guia — ou cria-se, renomeia-se ou retira-se uma skill ou um comando —,
   e a ordem é guia → `catalogo gerar` (ensaio e conferência) → `catalogo gerar --gravar`.

@@ -1,5 +1,5 @@
 """Contexto explícito de uma execução: a configuração, o texto do protocolo, dos
-procedimentos de busca gerados, da fonte de cada procedimento, do arquivo de sementes, do
+procedimentos de busca gerados, da pasta de cada base (a fonte do procedimento), do arquivo de sementes, do
 arquivo de exceções de flexão e da cópia da coleção do Zotero.
 
 O subcomando cria o contexto e o passa às funções; não há estado de módulo. O autoteste
@@ -74,18 +74,25 @@ class Contexto:
         arquivo = _config.RAIZ / caminho
         return arquivo.read_text(encoding="utf-8") if arquivo.exists() else None
 
-    def fonte_bruta(self, sigla, arquivo):
-        """A fonte de uma base, sem validar: {"toml": texto ou dict já lido, "pasta_antiga":
-        caminho da pasta com o nome da sigla ao lado do arquivo, ou None}, a da cópia em
-        memória ou a do disco; None se o arquivo não existe."""
+    def fonte_bruta(self, sigla, pasta):
+        """A pasta de uma base, sem validar: {"arquivos": {papel: texto, dict já lido ou None
+        quando o arquivo não existe}, "estranhos": [caminhos de arquivo ou subpasta fora dos
+        quatro de nome fixo]}, a da cópia em memória ou a do disco; None se a pasta não
+        existe. Os papéis são os arquivos editáveis da gramática."""
+        from . import gramatica as G                                # noqa: PLC0415
         if sigla in self._fontes:
             return self._fontes[sigla]
-        caminho = _config.RAIZ / arquivo
-        if not caminho.is_file():
+        caminho = _config.RAIZ / pasta
+        if not caminho.is_dir():
             return None
-        antiga = caminho.with_suffix("")
-        return {"toml": caminho.read_text(encoding="utf-8"),
-                "pasta_antiga": _config.relativo(antiga) if antiga.is_dir() else None}
+        arquivos = {}
+        for papel in G.ARQUIVOS_EDITAVEIS:
+            arq = caminho / G.arquivo(papel)
+            arquivos[papel] = arq.read_text(encoding="utf-8") if arq.is_file() else None
+        estranhos = sorted(_config.relativo(x) + ("/" if x.is_dir() else "")
+                           for x in caminho.iterdir() if x.name not in G.NOMES_DA_PASTA
+                           or not x.is_file())
+        return {"arquivos": arquivos, "estranhos": estranhos}
 
     @property
     def texto_flexoes(self):
@@ -166,8 +173,8 @@ class Contexto:
         return self._copia(procedimentos={**self._procedimentos, **procedimentos})
 
     def com_fontes(self, fontes):
-        """Cópia com a fonte de algumas bases em memória: {sigla: {"toml", "pasta_antiga"}};
-        "toml" pode ser o dict já lido."""
+        """Cópia com a pasta de algumas bases em memória: {sigla: {"arquivos": {papel: texto
+        ou dict já lido}, "estranhos": [...]}} (forma de `fonte_bruta`)."""
         return self._copia(fontes={**self._fontes, **fontes})
 
     def com_flexoes(self, texto):

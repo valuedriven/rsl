@@ -1,0 +1,193 @@
+# estrategia.toml de Web of Science (BD1) — o que se decide fazer na base: critérios, cobertura, composição, execução, sementes, ressalvas e prosa de execução.
+# Um dos três arquivos editáveis da pasta da base; `procedimento.md` é gerado deles por
+# `python3 -m rsl procedimentos gerar wos --gravar`. Esquema: `python3 -m rsl documentos gramatica`.
+
+ressalvas = [
+  "Todos os termos são **termos livres**; não apresentá-los como descritores autorizados.",
+  "**`LA=`** vai na consulta, porque os valores English, Portuguese e Spanish foram aceitos (BD1/sd4-2026-11-25); valor recusado leva à variante \"Idioma recusado\".",
+  "**Texto completo** não é filtro de busca nesta base: o critério opera na 2ª filtragem.",
+  "**Teses e dissertações** não são cobertas pela Core Collection: ficam a cargo da BRAPCI e, se necessário, da BDTD.",
+]
+
+# ------------------------------------------------------------------ §2 critérios
+[[criterios]]
+ids = ["CE1", "CE2"]
+rotulo = "Intervalo temporal — 2017 até a data de execução"
+destino = "consulta"
+como = "`AND PY=(2017-2026)`"
+clausula = "PY=(2017-2026)"
+
+[[criterios]]
+ids = ["CE3"]
+rotulo = "Idiomas — português, inglês e espanhol"
+destino = "consulta"
+como = "`AND LA=(English OR Portuguese OR Spanish)`"
+clausula = "LA=(English OR Portuguese OR Spanish)"
+
+[[criterios]]
+ids = ["CE4", "CE5"]
+rotulo = "Tipo documental"
+destino = "consulta"
+como = "`AND DT=(Article OR Review OR \"Proceedings Paper\" OR \"Book Chapter\")`"
+clausula = "DT=(Article OR Review OR \"Proceedings Paper\" OR \"Book Chapter\")"
+
+[[criterios]]
+ids = ["CE6"]
+rotulo = "Adequação temática — regra de inclusão"
+destino = "aproximado"
+como = "EB4 exige termo de prática (STR3) ou de fator situacional (STR4); a formalização se decide na triagem"
+
+[[criterios]]
+ids = ["CE6"]
+rotulo = "Adequação temática — não pertinência e contra-escopo"
+destino = "nao"
+como = "exclusões temáticas manifestas na 2ª filtragem; aplicação integral na 3ª, com justificativa por ID"
+
+[[criterios]]
+ids = ["CE7", "CE8"]
+rotulo = "Domínio de aplicação educacional"
+destino = "ancora"
+como = "faceta 🟨 (FCT2) nas cinco expressões"
+
+[[criterios]]
+ids = ["CE9"]
+rotulo = "Outros tipos documentais"
+destino = "nao"
+como = "2ª filtragem"
+
+# ------------------------------------------------------------------ §3 cobertura
+[cobertura]
+plural = "explícito"
+teto = "nenhum"
+derivacoes = ["morfologia"]
+
+[cobertura.idiomas]
+FCT1 = ["pt", "en", "es"]
+FCT2 = ["pt", "en", "es"]
+FCT3 = ["pt", "en", "es"]
+FCT4 = ["pt", "en", "es"]
+
+[composicao]
+aspas = "todo_termo"
+proximidade = { operador = "NEAR", distancia = 5 }
+disjuncao = "em_linha"
+doi = "DO=({doi})"
+
+[[composicao.facetas]]
+faceta = "FCT1"
+campo = "TS="
+forma = "envolve"
+cor = "🟦"
+
+[[composicao.facetas]]
+faceta = "FCT2"
+campo = "TS="
+forma = "envolve"
+cor = "🟨"
+
+[[composicao.facetas]]
+faceta = "FCT3"
+campo = "TS="
+forma = "envolve"
+cor = "🟥"
+
+[[composicao.facetas]]
+faceta = "FCT4"
+campo = "TS="
+forma = "envolve"
+cor = "🟧"
+
+# ------------------------------------------------------------------ §4 execução
+[execucao]
+forma = "unica"
+
+[[execucao.expressoes]]
+id = "EB1"
+titulo = "as quatro facetas"
+
+[[execucao.expressoes]]
+id = "EB2"
+titulo = "modelos e ontologias que representam práticas do processo de ensino-aprendizagem"
+
+[[execucao.expressoes]]
+id = "EB3"
+titulo = "artefatos que formalizam os fatores situacionais do domínio educacional"
+
+[[execucao.expressoes]]
+id = "EB4"
+titulo = "de cobertura restrita — artefatos de representação no domínio educacional que mencionam prática ou fator situacional"
+
+[[execucao.expressoes]]
+id = "EB5"
+titulo = "sonda de sensibilidade — as duas âncoras, sem exigir prática nem fator situacional"
+
+# ------------------------------------------------------------------ §5 sementes
+[[sementes]]
+id = "SE10"
+observacao = "caso-teste de cobertura de campo; DOI do capítulo"
+
+# ------------------------------------------------------------------ roteiro de sondagens
+# Comum a todas: na Web of Science Core Collection, busca avançada, no navegador do
+# pesquisador, com o acesso institucional dele; uma consulta por vez.
+
+[prosa]
+como_executar = '''
+1. Conferir a sessão contra a seção 1, na primeira execução do dia.
+2. Submeter o bloco de EB4 da seção 4 como está, sem definir conjunto e sem montar arquivo. Na primeira execução, conferir se a interface aceita a consulta inteira; recusa por extensão leva à variante "Partição por recusa da proximidade ou do comprimento", registrada como adaptação.
+3. Exportar em RIS, com todos os campos, em lotes dentro do limite da base.
+4. Conferir o retorno da exportação contra o da tela.
+5. Registrar EB4 e EB5: `python3 -m rsl busca registrar wos EB4 <arquivo> --retorno <n> --filtro <CHAVE>=<VALOR>`, com um `--filtro` por filtro aplicado, e o mesmo com `EB5`; rodar `busca derivar` e `conferencia sensibilidade`.
+6. Medir a aderência ao conjunto-semente (seção 5). Semente não recuperada: `python3 -m rsl aderencia diagnosticar wos`, que exige `[composicao] doi` na fonte.
+'''
+variantes = '''
+#### Partição por recusa da proximidade ou do comprimento
+
+Disparo: a interface recusa o bloco executado por proximidade entre grupos deste tamanho ou por extensão. Forma: partir o grupo 🟦 em subconjuntos, cada um com o grupo 🟨 inteiro, repetindo os filtros em cada parte, e unir por deduplicação. Registrar a partição como adaptação. A emenda declara `- Execução: particionada` e escreve as partes literais.
+
+#### Fracionamento do intervalo temporal
+
+Disparo: execução em bloco falha ou trunca o retorno. Forma: repetir a expressão com cada faixa, unir por deduplicação e registrar o retorno de cada faixa.
+
+```
+AND PY=(2017-2021)
+AND PY=(2022-2026)
+```
+
+#### Idioma recusado
+
+Disparo: a interface recusa algum valor de `LA=` da consulta, ou o valor some da lista de refinamento. Forma: tirar o valor da cláusula, aplicar o limite por refinamento de idioma, anotar a troca no registro e repetir a SD4.
+
+#### Truncamento
+
+Não usar curinga. Disparo: aderência abaixo do limiar de aderência (`limiar_aderencia`, `python3 -m rsl configuracao mostrar`). Forma: testar `ontolog*`, `educat*`, `contextualiz*`; a adoção exige emenda.
+
+#### Camada de precisão
+
+Disparo: retorno alto demais para a triagem. Aplicar nesta ordem, medindo cada passo contra o conjunto-semente:
+
+1. reduzir a distância de `NEAR/5` entre as âncoras;
+2. passar a faceta 🟨 para `AK=` ou `TI=`, mantendo a 🟦 em `TS=`:
+
+```
+TS=(<faceta 1>) AND AK=(<faceta 2>) AND PY=(2017-2026)
+```
+
+3. refinar por categoria, conferindo os rótulos na interface; declarar a restrição no relatório e compensá-la por *backward search* de uma geração:
+
+```
+AND WC=("Education & Educational Research" OR "Education, Scientific Disciplines" OR "Information Science & Library Science" OR "Computer Science, Artificial Intelligence" OR "Computer Science, Information Systems" OR "Computer Science, Interdisciplinary Applications" OR "Computer Science, Theory & Methods")
+```
+
+Regra: camada com aderência abaixo do limiar de aderência (`limiar_aderencia`, `python3 -m rsl configuracao mostrar`) é reprovada. Não acrescentar facetas a EB4 para reduzir o retorno.
+
+'''
+notas_sementes = '''
+**SE10.** O domínio está fora do título; anotar no registro se EB4 a recupera.
+
+**Anatomia da perda.** A causa da perda não se atribui a olho:
+`python3 -m rsl aderencia diagnosticar <sigla>` monta, da composição desta base, as
+consultas por nível com os DOIs das sementes não recuperadas, lê da execução registrada os
+níveis que já a têm e atribui a causa pelo primeiro nível em que o DOI desaparece — não
+indexada, filtro, âncoras, proximidade ou faceta não âncora. O comando exige que a fonte
+declare `[composicao] doi`; sem a declaração, recusa e nomeia o campo.
+'''

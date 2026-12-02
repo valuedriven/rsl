@@ -27,14 +27,14 @@ ESQUEMA = {
                 "divergencia_fidelidade"),
     "conferencia": ("dimensoes_criterio", "dimensao_recorte"),
     "busca": ("ano_recencia", "amostra_sensibilidade"),
-    "dados": ("pasta", "reservados", "registro", "sondagens", "validacao", "flexoes",
+    "dados": ("pasta", "reservados", "registro", "validacao", "flexoes",
               "execucoes", "zotero", "metadados", "restauracao", "temporarios"),
     "saidas": ("pasta", "registros", "contagens", "ordem_triagem", "fidelidade",
                "anatomia", "anatomia_consultas", "candidatos", "leitura_sensibilidade",
                "perda"),
     "analise": ("pasta", "sensibilidade"),
-    "documentos": ("plano", "informacoes_gerais", "protocolo_analise", "guia",
-                   "procedimento", "procedimento_fonte", "sementes", "avaliacao"),
+    "documentos": ("plano", "informacoes_gerais", "protocolo_analise", "guia", "buscas",
+                   "sementes", "avaliacao"),
     "zotero": ("seeds_library", "seeds_collection", "acesso", "search_library",
                "search_collection"),
 }
@@ -49,6 +49,10 @@ ACESSOS = ("local", "web")
 # a chave, ou renomeá-la quando o valor continua sob outro nome.
 _RETIRAR = "; retirá-la"
 _ESTRUTURAL = "o valor vem do protocolo (parâmetro estrutural, sem padrão)" + _RETIRAR
+_PASTA_DA_BASE = ("o procedimento de busca e a sua fonte passaram à pasta de cada base, "
+                  "localizada por `[documentos] buscas` (padrão com {sigla}, como "
+                  "`buscas/{sigla}`), com `adaptador.toml`, `sondagens.toml`, "
+                  "`estrategia.toml` e `procedimento.md`" + _RETIRAR)
 RETIRADAS = {
     "padroes.composicao": _ESTRUTURAL, "cores": _ESTRUTURAL, "fichas": _ESTRUTURAL,
     "instrumentos": _ESTRUTURAL, "idiomas": _ESTRUTURAL,
@@ -67,8 +71,15 @@ RETIRADAS = {
     "documentos.flexoes": "o arquivo de exceções de flexão é dado alimentado pelo "
                           "pesquisador: a chave passou a `[dados] flexoes`; movê-la para "
                           "`[dados]`, mantendo o arquivo na pasta dos registros",
-    "documentos.ficha": "renomeada para `[documentos] procedimento`; renomeá-la, mantendo "
-                        "o valor",
+    "documentos.ficha": "o procedimento de busca de cada base passou a `procedimento.md` da "
+                        "pasta da base, localizada por `[documentos] buscas` (padrão com "
+                        "{sigla}, como `buscas/{sigla}`)" + _RETIRAR,
+    "documentos.procedimento": _PASTA_DA_BASE,
+    "documentos.procedimento_fonte": _PASTA_DA_BASE,
+    "dados.sondagens": "o resultado de sondagem fica no bloco de resultados do "
+                       "`sondagens.toml` da pasta da base (`[documentos] buscas`), gravado "
+                       "por `sondagens registrar`; não há arquivo de sondagens na pasta dos "
+                       "registros" + _RETIRAR,
     "zotero.biblioteca": "renomeada para `[zotero] seeds_library`; renomeá-la, mantendo o "
                          "valor",
     "zotero.colecao": "renomeada para `[zotero] seeds_collection`; renomeá-la, mantendo o "
@@ -77,7 +88,8 @@ RETIRADAS = {
     "dados.evidencia": "a pasta de evidência foi retirada: a resposta bruta da consulta aos "
                        "termos não é versionada (o registro de `[dados] validacao` guarda "
                        "instrumento, termo encontrado e data), e a evidência da sondagem é o "
-                       "próprio resultado registrado (`[dados] sondagens`), sem arquivo de "
+                       "próprio resultado registrado (no `sondagens.toml` da pasta da base), "
+                       "sem arquivo de "
                        "evidência versionado; a exportação usada numa sondagem fica em "
                        "`[dados] temporarios`" + _RETIRAR,
     "dados.consulta_terminologica": "o resultado técnico foi absorvido pelo registro de "
@@ -100,8 +112,7 @@ RETIRADAS = {
 }
 # Marcadores que cada padrão de caminho tem de conter. A fidelidade é por base e por
 # expressão: sem a base no nome, a conferência de uma base sobrescreveria a de outra.
-MARCADORES = {"documentos.procedimento": "{sigla}",
-              "documentos.procedimento_fonte": "{sigla}",
+MARCADORES = {"documentos.buscas": "{sigla}",
               "saidas.fidelidade": ("{base}", "{expressao}"),
               "analise.sensibilidade": "{base}",
               "saidas.anatomia": "{base}",
@@ -327,17 +338,35 @@ class Configuracao:
             **{k: str(v).lower() for k, v in marcas.items()})
         return self.caminho("analise.pasta") / nome
 
+    def busca(self, sigla):
+        """Pasta da base, relativa à raiz, pelo padrão `[documentos] buscas`."""
+        return self.valor("documentos.buscas").replace(MARCADORES["documentos.buscas"],
+                                                       sigla).rstrip("/")
+
+    def arquivo_da_base(self, sigla, papel):
+        """Arquivo de nome fixo da pasta da base (papel: adaptador, sondagens, estrategia ou
+        procedimento), relativo à raiz."""
+        from .gramatica import arquivo                              # noqa: PLC0415
+        return f"{self.busca(sigla)}/{arquivo(papel)}"
+
     def procedimento(self, sigla):
-        """Caminho do procedimento de busca de uma base (saída de `procedimentos gerar`),
-        relativo à raiz, pelo padrão `[documentos] procedimento`."""
-        return self.valor("documentos.procedimento").replace(
-            MARCADORES["documentos.procedimento"], sigla)
+        """O procedimento de busca de uma base (saída de `procedimentos gerar`): o
+        `procedimento.md` da pasta da base, relativo à raiz."""
+        return self.arquivo_da_base(sigla, "procedimento")
 
     def fonte(self, sigla):
-        """Arquivo da fonte do procedimento de busca de uma base, relativo à raiz, pelo
-        padrão `[documentos] procedimento_fonte`."""
-        return self.valor("documentos.procedimento_fonte").replace(
-            MARCADORES["documentos.procedimento_fonte"], sigla)
+        """A fonte do procedimento de busca de uma base: a pasta da base, relativa à raiz,
+        com os três arquivos editáveis."""
+        return self.busca(sigla)
+
+    def raiz_das_buscas(self):
+        """A pasta que contém as pastas das bases, relativa à raiz, quando o padrão
+        `[documentos] buscas` termina na sigla (`buscas/{sigla}`); None quando não."""
+        valor = self.valor("documentos.buscas").rstrip("/")
+        marca = MARCADORES["documentos.buscas"]
+        if not valor.endswith("/" + marca) or valor.count(marca) != 1:
+            return None
+        return valor[:-len(marca) - 1]
 
     def protocolo(self):
         return RAIZ / self.valor("protocolo")

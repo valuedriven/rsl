@@ -10,6 +10,7 @@ import json
 import re
 
 from .. import config as _config
+from .. import gramatica as G
 from ..config import relativo
 from ..erros import ConfiguracaoInvalida, DadosInvalidos, ProtocoloInvalido
 from ..saida import Saida, mais_grave
@@ -86,6 +87,15 @@ def artefatos(ctx, d=None):
                 continue
             minusculas = secao in ("analise", "saidas")
             nomes = _expande(valor, marcas, minusculas=minusculas)
+            if completo == "documentos.buscas" and d is not None:
+                # A pasta de cada base: os quatro arquivos de nome fixo, um item cada.
+                for nome in nomes:
+                    for arq in G.NOMES_DA_PASTA:
+                        p = _config.RAIZ / nome / arq
+                        saida.append({"secao": secao, "chave": completo, "rotulo": arq,
+                                      "caminho": relativo(p), "estado": _status(p),
+                                      "consequencia": CONSEQUENCIA[secao]})
+                continue
             for nome in nomes:
                 if d is None and re.search(r"\{[^}]+\}", nome):
                     saida.append({"secao": secao, "chave": completo, "rotulo": chave,
@@ -214,7 +224,8 @@ def _estado_componente(c, art, execs, mets, defasados=(), sem_dado=()):
     if apuracao == "execucao":
         return "ok" if execs.get("itens") else "ausente"
     if apuracao == "procedimento":
-        procs = [a for a in art if a["chave"] == "documentos.procedimento"]
+        procs = [a for a in art if a["chave"] == "documentos.buscas"
+                 and a.get("rotulo") == G.arquivo("procedimento")]
         return "ok" if procs and all(a["estado"] == "presente" for a in procs) else "ausente"
     if c.get("fonte") == "artefato":
         caminho = (c.get("caminho") or "")

@@ -26,11 +26,13 @@ pesquisador. Não há exceção, não há urgência que justifique.
 
 ## O que executar
 
-As expressões vivem nos quatro procedimentos de busca, uma por base, em `docs/`:
-`procedimentos_busca_wos.md`, `procedimentos_busca_scopus.md`,
-`procedimentos_busca_eric.md` e `procedimentos_busca_brapci.md`. **Nunca ditar uma expressão de
-memória nem reescrevê-la na conversa.** Se o procedimento de busca estiver defasado, corrigir a fonte e
-regenerar; só a mudança que altere a recuperação é emenda e vai ao histórico.
+As expressões vivem nos procedimentos de busca, um por base, no `procedimento.md` da pasta
+da base (`[documentos] buscas`, `buscas/<sigla>/procedimento.md`), §4; as instruções de
+execução, exportação e registro, na §6. **Nunca ditar uma expressão de memória nem
+reescrevê-la na conversa.** Se o procedimento de busca estiver defasado, corrigir a fonte (os
+arquivos editáveis da pasta da base) e regenerar; só a mudança que altere a recuperação é
+emenda e vai ao histórico. Base cujo procedimento não se gera por capacidade sem lastro não
+se executa até a sondagem que a sustenta ter resultado.
 
 Só **EB4** é busca definitiva nas bases. EB1 tem a pertinência calculada localmente sobre os
 registros exportados; EB2 e EB3 vão à base apenas no teste de fidelidade da derivação; e

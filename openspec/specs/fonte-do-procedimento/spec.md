@@ -9,29 +9,30 @@ ser saída de geração, e nenhum valor de base fica no código.
 ## Requirements
 
 ### Requirement: Fonte localizada pela sigla
-A fonte do procedimento de cada base SHALL ser um único arquivo TOML, localizado pela sigla
-no padrão `[documentos] procedimento_fonte` do `config.toml`, que MUST conter `{sigla}`. A
-prosa da fonte fica no próprio arquivo, na tabela `[prosa]`. Arquivo inexistente MUST
-reprovar com PROTOCOLO_ILEGIVEL, nomeando a base e o caminho procurado. Pasta com o nome da
-sigla ao lado do arquivo MUST reprovar a base, nomeando a pasta: a fonte é uma só.
+A fonte do procedimento de cada base SHALL ser o conjunto dos três arquivos editáveis da
+pasta da base (`pasta-de-busca-por-base`): `adaptador.toml`, `sondagens.toml` e
+`estrategia.toml`, localizados pela sigla no padrão `[documentos] buscas` do `config.toml`. A
+prosa da fonte fica nos próprios arquivos, na tabela `[prosa]` de cada um. Arquivo
+inexistente MUST reprovar com PROTOCOLO_ILEGIVEL, nomeando a base e o caminho procurado.
 
 #### Scenario: Fonte ausente
 - **WHEN** a tabela de bases do protocolo traz `eric` e não existe
-  `docs/procedimentos/eric.toml`
+  `buscas/eric/adaptador.toml`
 - **THEN** a leitura reprova com PROTOCOLO_ILEGIVEL, nomeando BD3, `eric` e o caminho
 
 #### Scenario: Padrão sem a sigla
-- **WHEN** `[documentos] procedimento_fonte` não contém `{sigla}`
+- **WHEN** `[documentos] buscas` não contém `{sigla}`
 - **THEN** o comando termina com CONFIGURACAO, nomeando a chave
 
 #### Scenario: Pasta antiga deixada para trás
-- **WHEN** existem `docs/procedimentos/wos.toml` e a pasta `docs/procedimentos/wos/`
-- **THEN** `documentos conferir` reprova a WoS, nomeando a pasta
+- **WHEN** existem `buscas/wos/` e o arquivo `docs/procedimentos/wos.toml`
+- **THEN** a leitura da WoS usa só a pasta, e a configuração não tem chave que aponte o
+  arquivo antigo
 
 ### Requirement: Esquema do arquivo de dados
-O arquivo da fonte SHALL seguir o esquema que a gramática declara, com as tabelas e os
-campos de cada uma, e com o tipo, a exigência e o domínio de cada campo. Os casos abaixo
-MUST reprovar a base com PROTOCOLO_ILEGIVEL, nomeando a base, a tabela e o campo:
+Cada arquivo da fonte SHALL seguir o esquema que a gramática declara para ele, com as tabelas
+e os campos de cada uma, e com o tipo, a exigência e o domínio de cada campo. Os casos abaixo
+MUST reprovar a base com PROTOCOLO_ILEGIVEL, nomeando a base, o arquivo, a tabela e o campo:
 - TOML inválido;
 - campo obrigatório ausente;
 - campo de tipo errado;
@@ -39,20 +40,21 @@ MUST reprovar a base com PROTOCOLO_ILEGIVEL, nomeando a base, a tabela e o campo
 - campo desconhecido.
 
 #### Scenario: Situação fora do domínio
-- **WHEN** um elemento de `[[sintaxe]]` da WoS tem `situacao = "medido"`
-- **THEN** a leitura da WoS reprova com PROTOCOLO_ILEGIVEL, nomeando `sintaxe`, `situacao`
-  e os valores admitidos; as demais bases não são afetadas
+- **WHEN** um elemento de `[[sintaxe]]` do `adaptador.toml` da WoS tem `situacao = "medido"`
+- **THEN** a leitura da WoS reprova com PROTOCOLO_ILEGIVEL, nomeando o arquivo, `sintaxe`,
+  `situacao` e os valores admitidos; as demais bases não são afetadas
 
 #### Scenario: Campo desconhecido
-- **WHEN** `[cobertura]` da Scopus traz `plurais = "explícito"`
-- **THEN** a leitura da Scopus reprova, nomeando o campo desconhecido
+- **WHEN** `[cobertura]` do `estrategia.toml` da Scopus traz `plurais = "explícito"`
+- **THEN** a leitura da Scopus reprova, nomeando o arquivo e o campo desconhecido
 
 #### Scenario: Tabelas do esquema
 - **WHEN** se executa `documentos gramatica`
-- **THEN** o grupo da fonte traz as tabelas `[[sintaxe]]`, `[[criterios]]`, `[cobertura]`,
-  `[[reducao]]`, `[composicao]`, `[[consultas_de_campo]]`, `[[subconjuntos]]`,
-  `[[radical]]`, `[execucao]`, `[[regras_de_montagem]]`, `[[curadas]]`, `[[sementes]]`,
-  `ressalvas`, `[[sondagens]]` e `[prosa]`
+- **THEN** o contrato traz, distribuídas pelos três arquivos editáveis, as tabelas
+  `[[sintaxe]]`, `[[criterios]]`, `[cobertura]`, `[[reducao]]`, `[composicao]`,
+  `[[consultas_de_campo]]`, `[[subconjuntos]]`, `[[radical]]`, `[execucao]`,
+  `[[regras_de_montagem]]`, `[[curadas]]`, `[[sementes]]`, `ressalvas`, `[[sondagens]]`,
+  `[adaptador]` e `[prosa]`
 
 ### Requirement: Elementos de sintaxe cobrem as categorias mínimas
 Cada elemento de `[[sintaxe]]` SHALL ter `categoria`, com um valor do domínio de categorias
@@ -76,17 +78,6 @@ nomeando a categoria. O elemento de `lematizacao` admite `idioma`.
 - **WHEN** a BRAPCI não oferece vocabulário controlado, e a fonte o declara com `situacao =
   "inexistente"` e a fonte da ausência
 - **THEN** a categoria está coberta
-
-### Requirement: Medição exige citação
-O elemento de `[[sintaxe]]` com `situacao = "medicao"` e a regra de `[[regras_de_montagem]]`
-com `situacao = "medicao"` SHALL ter `citacao` na forma `BDn/<id>`, com o `BDn` da própria
-base. A falta da citação MUST reprovar a base com PROTOCOLO_ILEGIVEL. A existência do `id`
-no registro SHALL ser conferida por `dados conferir` (`cobertura-por-base`).
-
-#### Scenario: Regra dita medida sem lastro
-- **WHEN** a regra "um grupo não mistura campos" da ERIC tem `situacao = "medicao"` sem
-  `citacao`
-- **THEN** a leitura da ERIC reprova, nomeando a regra e o campo `citacao`
 
 ### Requirement: Critérios declarados com destino
 Cada linha de `[[criterios]]` SHALL ter:
@@ -149,45 +140,6 @@ dessa base.
 - **THEN** `procedimentos gerar lisa` reprova, listando todos os campos `PENDENTE`, e não
   grava
 
-### Requirement: Início da fonte de uma base nova
-`python3 -m rsl procedimentos iniciar <sigla>` SHALL criar, de forma atômica, o arquivo
-da fonte da base, com `[prosa] como_executar`. O que é derivável do protocolo,
-do quadro e do arquivo de sementes vem preenchido; o que exige apuração na base ou decisão do
-pesquisador vem com a marca `PENDENTE`. `plural` vem `explícito`, que vale até a lematização
-ser medida.
-
-#### Scenario: O que vem preenchido
-- **WHEN** se executa `procedimentos iniciar lisa` para base registrada no protocolo
-- **THEN** a fonte traz preenchidos uma linha de `[[criterios]]` por critério do protocolo
-  (`ids` e `rotulo`), os idiomas do quadro por faceta, `plural = "explícito"`, uma linha de
-  `[[sementes]]` por semente com `lisa` em `bases` e um elemento de `[[sintaxe]]` por
-  categoria mínima, `nao_verificado`; e não traz o campo `camadas`
-
-#### Scenario: O que vem pendente
-- **WHEN** se executa `procedimentos iniciar lisa`
-- **THEN** vêm com `PENDENTE` o destino e o *como* de cada critério, o teto, as derivações,
-  a composição, a forma de execução, a sondagem de cada elemento e `[prosa] como_executar`
-
-### Requirement: Início recusado
-`procedimentos iniciar` MUST recusar-se, sem gravar e nomeando o motivo, quando a sigla não
-está na tabela de bases do protocolo, porque base nova é decisão de escopo, com o código USO,
-e quando o arquivo da fonte já existe, para não sobrescrever trabalho, com o código USO.
-
-#### Scenario: Base fora do protocolo
-- **WHEN** se executa `procedimentos iniciar lisa` e o protocolo não tem a sigla `lisa`
-- **THEN** o comando nada grava e diz que a base precisa primeiro ser registrada no
-  protocolo
-
-#### Scenario: Fonte já existente
-- **WHEN** se executa `procedimentos iniciar wos`
-- **THEN** o comando nada grava e nomeia o arquivo existente
-
-#### Scenario: Esqueleto preenchido do que é derivável
-- **WHEN** o protocolo registra a base `lisa` e se executa `procedimentos iniciar lisa`
-- **THEN** a fonte traz todos os IDs de critério do protocolo, as sementes com `lisa` em
-  `bases` e um elemento de sintaxe por categoria mínima, e `documentos conferir` reprova a
-  base por campos pendentes, listando-os
-
 ### Requirement: Nenhum valor de base no código
 O código MUST NOT conter sigla de base, nome de campo de base, operador de proximidade de
 base, cláusula de filtro nem texto específico de uma base. Tudo o que difere de base para
@@ -201,63 +153,41 @@ ser declarados uma única vez na gramática.
 
 ### Requirement: Autoteste prova a fonte
 O autoteste SHALL injetar, numa cópia da fonte de uma única base, um defeito de cada vez
-para cada validação desta capacidade, e exigir PROTOCOLO_ILEGIVEL só naquela base. SHALL
-também iniciar, numa cópia do protocolo com uma base fictícia, a fonte por `procedimentos
-iniciar` e exigir as recusas e os campos pendentes. Cada caso MUST falhar com a validação
-correspondente desligada.
+para cada validação desta capacidade, e exigir PROTOCOLO_ILEGIVEL só naquela base. Cada caso
+MUST falhar com a validação correspondente desligada.
 
 #### Scenario: Defeitos cobertos
 - **WHEN** se executa `projeto autoteste`
 - **THEN** há caso para campo obrigatório ausente, campo desconhecido, valor fora do domínio,
-  categoria mínima sem elemento, medição sem citação, filtro sem cláusula, campo de `[prosa]`
-  desconhecido, título proibido em campo de `[prosa]`, marca `PENDENTE` e pasta antiga ao
-  lado do arquivo
+  categoria mínima sem elemento, filtro sem cláusula, campo de `[prosa]` desconhecido, título
+  proibido em campo de `[prosa]`, marca `PENDENTE`, capacidade desconhecida e capacidade com
+  elemento inexistente
 
 #### Scenario: Validação desligada
-- **WHEN** a exigência de citação na medição é desligada
-- **THEN** o caso da medição sem citação falha
-
-### Requirement: Situação do elemento é editada na fonte
-Cada elemento de `[[sintaxe]]` e cada regra de `[[regras_de_montagem]]` SHALL manter
-`situacao` e, na `medicao`, `citacao`, editados na fonte. O resultado registrado MUST NOT
-sobrescrever esse valor: o gerador e as conferências leem a situação da fonte, e
-`dados conferir` reprova a divergência (`sondagens-por-base`), nomeando o elemento e a
-mudança a aplicar.
-
-#### Scenario: Resultado registrado sem aplicação
-- **WHEN** `sd3-2026-11-12` registra a leitura de estado `medicao` e o elemento de SD3 na
-  fonte da ERIC continua `nao_verificado`
-- **THEN** o procedimento gerado mostra `nao_verificado`, e `dados conferir` reprova a
-  ERIC, nomeando o elemento e a citação a aplicar
-
-#### Scenario: Mudança aplicada
-- **WHEN** o elemento passa a `situacao = "medicao"` e `citacao = "BD3/sd3-2026-11-12"`
-- **THEN** o procedimento gerado passa a mostrar `medicao` com a citação, e essa dimensão
-  não reprova
-
-#### Scenario: Sondagem que contradiz a estratégia
-- **WHEN** a leitura medida derruba uma regra de composição e o pesquisador decide mudar a
-  estratégia
-- **THEN** o elemento recebe a situação medida e a citação, e a mudança de composição é
-  feita como emenda própria; as duas não se confundem
+- **WHEN** a exigência de elemento existente na capacidade é desligada
+- **THEN** o caso da capacidade ativa sem evidência falha
 
 ### Requirement: Capacidades do adaptador declaradas na fonte
-A fonte do procedimento SHALL declarar, em `[adaptador]`, as capacidades que a base usa:
-`campo`, `frase`, `truncamento`, `numero`, `vocabulario_controlado`, `filtros`, `execucao`
-e `particao`. Cada capacidade SHALL ter estado (`medido`, `nao_verificado` ou `inexistente`)
-e a evidência que o sustenta. Capacidade desconhecida, ou capacidade ativa sem evidência,
-MUST reprovar a base com PROTOCOLO_ILEGIVEL.
+O `adaptador.toml` SHALL declarar, em `[adaptador]`, as capacidades que a base usa: `campo`,
+`frase`, `truncamento`, `numero`, `vocabulario_controlado`, `filtros`, `execucao` e
+`particao`. Cada capacidade SHALL apontar, em `elemento`, o elemento de `[[sintaxe]]` que a
+sustenta; o estado é calculado dele (`estado-calculado-da-sintaxe`). Capacidade desconhecida,
+ou elemento inexistente, MUST reprovar a base com PROTOCOLO_ILEGIVEL.
 
 #### Scenario: Capacidade não verificada
-- **WHEN** a fonte da ERIC declara `vocabulario_controlado` com estado `nao_verificado`
-- **THEN** a leitura aceita a capacidade e o adaptador não a aplica
+- **WHEN** `[adaptador.vocabulario_controlado]` da ERIC aponta um elemento de situação
+  `nao_verificado`
+- **THEN** a leitura aceita a capacidade, com estado `nao_verificado`, e o adaptador não a
+  aplica
 
 #### Scenario: Capacidade ativa sem evidência
-- **WHEN** a fonte declara `truncamento` como `medido` sem citação de sondagem
-- **THEN** a leitura reprova a base, nomeando a capacidade e a citação ausente
+- **WHEN** `[adaptador.truncamento]` aponta um elemento que não está em `[[sintaxe]]`, ou
+  declara `estado = "medido"`
+- **THEN** a leitura reprova a base, nomeando a capacidade e o elemento ausente ou o estado
+  transcrito
 
 #### Scenario: Capacidade desconhecida
-- **WHEN** a fonte traz `capacidade = "sinonimos"` fora do domínio
+- **WHEN** o `adaptador.toml` traz `[adaptador.sinonimos]`
 - **THEN** a leitura reprova, nomeando a capacidade e os valores admitidos
 
 ### Requirement: Classes de derivação declaradas na cobertura

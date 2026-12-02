@@ -15,7 +15,7 @@ from .. import gramatica as G
 from ..config import Configuracao
 from ..coerencia import conferir
 from ..contexto import Contexto
-from ..procedimentos import gera_base, sondagens_registradas
+from ..procedimentos import gera_base
 from ..dados import pendencias_sementes
 from ..saida import Saida
 from . import resultado
@@ -165,11 +165,10 @@ def _aprovam_com_pendencia(ctx, g, itens, com, d):
         de `procedimentos gerar`."""
         cx = ctx.com_sementes(mutante)
         dx = cx.protocolo()
-        # Com o arquivo de sondagens, como `procedimentos gerar`: o roteiro traz os
-        # resultados de sondagem registrados.
-        reg = sondagens_registradas(cx)
-        return cx.com_procedimentos({b["sigla"]: gera_base(cx, dx, b["sigla"], resultados=reg)[2]
-                              for b in dx["bases"]})
+        # Como `procedimentos gerar`: o roteiro traz os resultados de sondagem do bloco de
+        # cada base.
+        return cx.com_procedimentos({b["sigla"]: gera_base(cx, dx, b["sigla"])[2]
+                                     for b in dx["bases"]})
 
     def aprova_e_relata(nome, mutante, ident, trecho, relata=True):
         cod, msgs = resultado(lambda: conferir(regenerado(mutante)))

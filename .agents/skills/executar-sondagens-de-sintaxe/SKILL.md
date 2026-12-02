@@ -16,9 +16,10 @@ então se executa. Sondagem desenhada depois do resultado justifica o resultado,
 
 ## 1. O que apurar em cada base
 
-Cada elemento de sintaxe fica na fonte do procedimento da base, com categoria e situação; o
-esquema, as categorias mínimas e o que reprova estão em `python3 -m rsl documentos
-gramatica`. Elementos a apurar, todos — o que a base não tiver se registra como inexistente,
+Cada elemento de sintaxe fica no `adaptador.toml` da pasta da base, com categoria e, conforme
+o caso, a sondagem que o verifica ou a situação declarada; o roteiro das sondagens fica no
+`sondagens.toml`. O esquema, as categorias mínimas e o que reprova estão em `python3 -m rsl
+documentos gramatica`. Elementos a apurar, todos — o que a base não tiver se registra como inexistente,
 com a fonte da ausência:
 
 - **campos**: rótulo ou *tag*, o que cada um cobre (título, resumo, palavras-chave de autor,
@@ -70,8 +71,10 @@ A situação diz **como** o elemento foi apurado: pela documentação oficial, p
 terceiro, por medição registrada, ainda não verificado, ou inexistente. Cada situação exige
 a sua evidência, e a gramática diz qual. Duas regras de método valem acima da forma:
 
-- medição só se afirma com a citação da sondagem ou da execução registrada **da própria
-  base**; a conferência dos dados reprova a citação sem lastro, e só naquela base;
+- medição só existe por resultado registrado **da própria base**: o elemento que aponta
+  `sondagem` tem a situação e a citação **calculadas** do resultado (sem resultado,
+  `nao_verificado`), e não as declara; `medicao` declarada reprova. A citação em prosa sem
+  lastro reprova na conferência dos dados, só naquela base;
 - inexistente exige a fonte da ausência: não localizar não é não existir.
 
 ## 4. O roteiro
@@ -135,8 +138,10 @@ tem retorno não nulo e a sondagem foi desenhada para que o zero só possa ter u
 caso contrário, é leitura inconclusiva.
 
 **Resultado que contradiz a estratégia.** Quando o resultado contradiz uma regra em que a
-composição da busca se apoia, a leitura não muda a situação sozinha: ela leva ao
-pesquisador, porque a correção é decisão de método, não de registro.
+composição da busca se apoia, a situação calculada muda com o registro, e a capacidade que o
+elemento sustenta pode perder o lastro e bloquear a base; a correção da estratégia leva ao
+pesquisador, porque é decisão de método, não de registro. O juízo de qual leitura se
+observou é o de `--leitura`, e o estado de cada leitura é o do roteiro.
 
 **Medido não quer dizer que funciona.** A situação "verificado por medição" diz como o
 elemento foi verificado, não que ele funciona. "O curinga não trunca no título" é resultado
@@ -171,18 +176,19 @@ a sondagem, e a interrupção se registra.
 
 ## 8. Do resultado à situação
 
-Registrado o resultado, o elemento passa à situação da leitura observada, com a citação do
-resultado. O comando imprime a mudança a aplicar na fonte do procedimento; aplicá-la e
-regenerar o procedimento. Até a fonte aplicar a mudança, a conferência dos dados reprova a
-base: o resultado registrado e não aplicado é estado intermediário, não estado válido. A
-situação continua editada na fonte, porque passar de uma leitura a uma situação pode exigir
-juízo do pesquisador (a leitura inconclusiva, o resultado que contradiz a estratégia).
-Elemento que continua não verificado mantém a sondagem no roteiro, ou ganha o motivo de não
-a ter.
+O resultado se grava, com selo, no bloco de resultados do `sondagens.toml` da base; o
+roteiro fica intacto, e o bloco não se edita à mão (o selo divergente reprova). Registrado o
+resultado, o elemento **já está** na situação da leitura observada, com a citação do
+resultado: a situação, a citação e o estado das capacidades que o elemento sustenta são
+calculados na leitura da fonte, e o comando os exibe. Não há mudança a levar à fonte; basta
+regenerar o procedimento. Elemento que continua não verificado mantém a sondagem no roteiro,
+ou passa a declarar `situacao = "nao_verificado"` com o motivo de não a ter.
 
-Sondagem refeita substitui o resultado anterior; a citação na fonte acompanha o resultado
-vigente. O procedimento gerado traz o roteiro completo só das sondagens sem resultado
-registrado; a registrada vai à tabela "Sondagens registradas", com a leitura, a conclusão e a
+Sondagem refeita substitui o resultado anterior, e a citação calculada acompanha o resultado
+vigente; a citação escrita na prosa tem de ser atualizada à mão, e a conferência dos dados
+reprova a que não resolve. O procedimento gerado traz, na §7, o roteiro completo só das
+sondagens sem resultado registrado, primeiro as que sustentam capacidade usada pela
+estratégia; a registrada vai à tabela "Sondagens registradas", com a leitura, a conclusão e a
 citação. Para refazê-la, `python3 -m rsl procedimentos gerar <sigla> --sondagem SDn` imprime o
 roteiro completo, com o resultado vigente, sem gravar.
 

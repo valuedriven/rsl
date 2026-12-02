@@ -180,7 +180,7 @@ modulo = "rsl/procedimentos.py"
 id = "PROC"
 nome = "Procedimento de busca de cada base"
 fonte = "artefato"
-caminho = "docs/procedimentos_busca_{sigla}.md"
+caminho = "buscas/{sigla}/procedimento.md"
 estado = "procedimento"
 
 [[componentes]]

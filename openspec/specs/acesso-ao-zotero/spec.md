@@ -16,12 +16,12 @@ biblioteca e de coleção SHALL ser os mesmos de `[zotero]`. Valor fora de `loca
 MUST reprovar a configuração com CONFIGURACAO, nomeando a chave.
 
 #### Scenario: Via local
-- **WHEN** `[zotero] acesso = "local"` e se executa `sementes copiar`
+- **WHEN** `[zotero] acesso = "local"` e se executa `sementes sincronizar`
 - **THEN** a coleção de `[zotero] seeds_collection` é lida do Zotero da máquina, e nenhum
   pedido vai à API web
 
 #### Scenario: Via web
-- **WHEN** `[zotero] acesso = "web"` e se executa `sementes copiar`
+- **WHEN** `[zotero] acesso = "web"` e se executa `sementes sincronizar`
 - **THEN** a coleção é lida da API web, com a chave da API
 
 #### Scenario: Valor fora do esquema
@@ -36,7 +36,7 @@ subcomando SHALL ler a variável `ZOTERO_API_KEY`, a leitura MUST NOT ler variá
 
 #### Scenario: Via local sem chave
 - **WHEN** `[zotero] acesso = "local"`, `ZOTERO_API_KEY` não está definida e não há `.env`
-- **THEN** `sementes copiar` não sai com CONFIGURACAO por falta da chave
+- **THEN** `sementes sincronizar` não sai com CONFIGURACAO por falta da chave
 
 ### Requirement: Credenciais da escrita pela via local
 A escrita pela via `local` SHALL enviar a chave da API local (`ZOTERO_LOCAL_API_KEY`) e o
@@ -48,13 +48,13 @@ impressa.
 
 #### Scenario: Escrita local com as credenciais
 - **WHEN** `[zotero] acesso = "local"`, as duas variáveis estão no `.env` e se executa
-  `sementes completar --gravar`
+  `sementes sincronizar --gravar`
 - **THEN** cada pedido de escrita leva `Zotero-API-Key` com a chave local e
   `Zotero-Server-ID`, e os pedidos de leitura não levam nenhum dos dois
 
 #### Scenario: Escrita local sem as credenciais
 - **WHEN** `[zotero] acesso = "local"`, falta `ZOTERO_LOCAL_API_KEY` e se executa
-  `sementes completar --gravar`
+  `sementes sincronizar --gravar`
 - **THEN** o subcomando sai com CONFIGURACAO, nomeando as duas variáveis, e nenhum pedido de
   escrita é feito
 
@@ -74,20 +74,21 @@ permissão MUST interromper o subcomando com FONTE_EXTERNA, nomeando a via e o p
 
 ### Requirement: Mesma via em toda a sessão
 A premissa SHALL ser manter a mesma via (`local` ou `web`) em toda a sessão de trabalho com o
-Zotero. `sementes completar` MUST recusar com DADOS, antes de qualquer pedido ao Zotero, a
-cópia lida por via diferente da de `[zotero] acesso`; a cópia sem a via registrada conta como
-lida pela via `web`. `sementes copiar` SHALL avisar, no relato, quando a cópia anterior foi
-lida por outra via.
+Zotero. `sementes sincronizar --gravar` SHALL regravar a cópia pela via de `[zotero] acesso`
+antes da etapa de complemento, e a etapa de complemento MUST recusar com DADOS, antes de
+qualquer pedido ao Zotero, a cópia lida por via diferente; a cópia sem a via registrada conta
+como lida pela via `web`. A etapa de cópia SHALL avisar, no relato, quando a cópia anterior
+foi lida por outra via.
 
 #### Scenario: Completar com cópia de outra via
-- **WHEN** `[zotero] acesso = "local"`, a cópia foi lida pela via `web` e se executa
-  `sementes completar --gravar`
-- **THEN** o subcomando sai com DADOS, nomeia as duas vias e indica manter a mesma via ou
-  refazer a cópia, e nenhum pedido vai ao Zotero
+- **WHEN** `[zotero] acesso = "local"`, a cópia anterior foi lida pela via `web` e se executa
+  `sementes sincronizar --gravar`
+- **THEN** a cópia é regravada pela via `local` antes do complemento, com o aviso da troca de
+  via, e nenhum pedido de escrita do complemento usa versão de item lida pela via `web`
 
 #### Scenario: Troca de via na cópia
-- **WHEN** a cópia anterior foi lida pela via `web` e se executa `sementes copiar` pela via
-  `local`
+- **WHEN** a cópia anterior foi lida pela via `web` e se executa `sementes sincronizar
+  --gravar` pela via `local`
 - **THEN** o relato avisa que a versão não se compara entre vias e que a ordem das etiquetas
   pode diferir sem mudança de conteúdo
 
@@ -97,7 +98,7 @@ subcomando MUST sair com FONTE_EXTERNA, nomeando a via e a recusa, e MUST NOT re
 pela outra via.
 
 #### Scenario: Via local recusa escrita
-- **WHEN** `[zotero] acesso = "local"`, se executa `sementes completar --gravar` e o Zotero da
+- **WHEN** `[zotero] acesso = "local"`, se executa `sementes sincronizar --gravar` e o Zotero da
   máquina recusa o pedido de escrita
 - **THEN** o subcomando sai com FONTE_EXTERNA, nada é gravado pela API web, e a mensagem
   indica conferir as credenciais locais ou escrever com a via `web` na configuração
@@ -182,7 +183,7 @@ raiz da biblioteca: chave de subcoleção MUST sair com DADOS.
 
 #### Scenario: Chave inexistente na biblioteca
 - **WHEN** a coleção de `[zotero] seeds_collection` não existe em `[zotero] seeds_library`
-- **THEN** `sementes copiar` sai com DADOS, nomeando a biblioteca e a chave, e nada é
+- **THEN** `sementes sincronizar` sai com DADOS, nomeando a biblioteca e a chave, e nada é
   gravado
 
 #### Scenario: Chave da coleção das buscas inexistente

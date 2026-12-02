@@ -1,0 +1,183 @@
+# adaptador.toml de Scopus (BD2) — o que a base faz: sintaxe, regras de montagem, capacidades e notas de sintaxe.
+# Um dos três arquivos editáveis da pasta da base; `procedimento.md` é gerado deles por
+# `python3 -m rsl procedimentos gerar scopus --gravar`. Esquema: `python3 -m rsl documentos gramatica`.
+
+# ------------------------------------------------------------------ §1 sintaxe
+[[sintaxe]]
+elemento = "`TITLE-ABS-KEY()`"
+categoria = "campos"
+situacao = "oficial"
+fonte = "Elsevier, *Scopus Search API — search tips*"
+
+[[sintaxe]]
+elemento = "Restrição por DOI: `DOI(<DOI>)`"
+categoria = "campos"
+situacao = "oficial"
+fonte = "Elsevier, *How can I best use the Advanced search?* (Scopus Support Center)"
+nota = "código `DOI` na tabela de códigos de campo da busca avançada: `DOI(10.1007/s00202-004-0261-3)` devolve o documento com esse DOI (https://www.elsevier.support/scopus/answer/how-can-i-best-use-the-advanced-search, atualizada em 2026-08-24, consultada em 2026-11-26); é a forma da restrição por DOI do diagnóstico da perda. O agrupamento de vários `DOI()` por `OR` não está medido"
+
+[[sintaxe]]
+elemento = "`PUBYEAR >`, `<`, `=`"
+categoria = "filtros"
+situacao = "oficial"
+fonte = "Elsevier, *Scopus Search API — search tips*"
+
+[[sintaxe]]
+elemento = "`LANGUAGE()`"
+categoria = "filtros"
+situacao = "oficial"
+fonte = "Elsevier, *Scopus Search API — search tips*"
+
+[[sintaxe]]
+elemento = "`DOCTYPE()` com os códigos `ar`, `re`, `cp`, `ch`, `bk`, `ed`, `le`, `no`, `sh`"
+categoria = "filtros"
+situacao = "oficial"
+fonte = "Elsevier, *Scopus Search API — search tips*"
+
+[[sintaxe]]
+elemento = "`SRCTYPE()` com `j`, `b`, `k`, `p`, `r`, `d`"
+categoria = "filtros"
+situacao = "oficial"
+fonte = "Elsevier, *Scopus Search API — search tips*"
+
+[[sintaxe]]
+elemento = "`OPENACCESS(0` ou `1)`"
+categoria = "filtros"
+situacao = "oficial"
+fonte = "Elsevier, *Scopus Search API — search tips*"
+
+[[sintaxe]]
+elemento = "`AND`, `OR`, `AND NOT`; precedência `OR` → `AND` → `AND NOT`"
+categoria = "operadores"
+situacao = "oficial"
+fonte = "Elsevier, *Scopus Search API — search tips*"
+nota = "a precedência muda em 2026"
+
+[[sintaxe]]
+elemento = "Truncamento `*` e `?`, mínimo de 3 caracteres antes do curinga"
+categoria = "truncamento"
+situacao = "oficial"
+fonte = "Elsevier, *Scopus Search API — search tips*"
+
+[[sintaxe]]
+elemento = "Proximidade `W/n` e `PRE/n`"
+categoria = "proximidade"
+situacao = "oficial"
+fonte = "Elsevier, *Scopus Search API — search tips*"
+nota = "`W/5` medido só entre os grupos inteiros das âncoras (BD2/sd2-2026-11-25)"
+
+[[sintaxe]]
+elemento = "`W/5` entre os grupos inteiros das duas âncoras"
+categoria = "proximidade"
+sondagem = "SD2"
+nota = "recusa leva à variante \"Redução por recusa da interface\""
+
+[[sintaxe]]
+elemento = "`{}` frase exata *versus* `\"\"` frase aproximada"
+categoria = "frase"
+situacao = "oficial"
+fonte = "Elsevier, *Scopus Search API — search tips*"
+
+[[sintaxe]]
+elemento = "Curinga `*` dentro de `\"\"`"
+categoria = "truncamento"
+sondagem = "SD8"
+nota = "afirmado sem fonte na skill `auditoria-das-strings` até 2026-11-23: a frase aproximada admite truncamento; conferir também na documentação oficial"
+
+[[sintaxe]]
+elemento = "Curinga `*` dentro de `{}`"
+categoria = "truncamento"
+sondagem = "SD9"
+nota = "afirmado sem fonte na skill `auditoria-das-strings` até 2026-11-23: a frase exata não admite truncamento; conferir também na documentação oficial"
+
+[[sintaxe]]
+elemento = "Limite de operadores por consulta"
+categoria = "limite_consulta"
+sondagem = "SD4"
+nota = "não documentado; a consulta de EB4, com 104 operadores, é aceita; o limite não foi medido"
+
+[[sintaxe]]
+elemento = "Comprimento máximo da consulta"
+categoria = "limite_consulta"
+sondagem = "SD4"
+nota = "a consulta de EB4, com 2.655 caracteres, é aceita; o máximo não foi medido; a maior consulta executável é medida por `python3 -m rsl documentos conferir`, no relato do teto de caracteres"
+
+[[sintaxe]]
+elemento = "Lematização do plural entre `\"\"`, em inglês"
+categoria = "lematizacao"
+sondagem = "SD3"
+nota = "as aspas casam singular e plural; medido só em `\"conceptual model\"`"
+
+[[sintaxe]]
+elemento = "Lematização do plural entre `\"\"`, em português"
+categoria = "lematizacao"
+sondagem = "SD11"
+nota = "as aspas não casam o plural; plural explícito necessário; medido só em `\"modelo conceitual\"`"
+
+[[sintaxe]]
+elemento = "Lematização do plural entre `\"\"`, em espanhol"
+categoria = "lematizacao"
+sondagem = "SD12"
+nota = "as aspas não casam o plural; plural explícito necessário; medido só em `\"modelo conceptual\"`"
+
+[[sintaxe]]
+elemento = "Tratamento de diacríticos"
+categoria = "idioma_indexacao"
+sondagem = "SD5"
+nota = "medido só em `\"educação\"`/`\"educacao\"`, entre aspas; as strings trazem só a grafia acentuada"
+
+[[sintaxe]]
+elemento = "Teto de retorno exibido"
+categoria = "limite_retorno"
+sondagem = "SD6"
+nota = "a navegação chega só ao registro 2.000; a exportação não fica limitada a ele (BD2/sd7-2026-11-25)"
+
+[[sintaxe]]
+elemento = "Teto de exportação por lote"
+categoria = "limite_exportacao"
+sondagem = "SD7"
+nota = "lote de 6.625 registros aceito, igual ao retorno; teto acima disso não medido; conferir na interface antes de exportar"
+
+[[sintaxe]]
+elemento = "Parênteses para agrupamento"
+categoria = "agrupamento"
+sondagem = "SD1"
+
+[[sintaxe]]
+elemento = "Vocabulário controlado de assunto"
+categoria = "vocabulario_controlado"
+situacao = "nao_verificado"
+sem_sondagem = "verificação documental: os termos de indexação da Scopus não foram conferidos; nenhuma expressão depende deles"
+
+[[sintaxe]]
+elemento = "Exportação em RIS com todos os campos"
+categoria = "exportacao"
+sondagem = "SD7"
+
+# ------------------------------------------------------------------ capacidades do adaptador
+[adaptador.campo]
+elemento = "`TITLE-ABS-KEY()`"
+
+[adaptador.frase]
+elemento = "`{}` frase exata *versus* `\"\"` frase aproximada"
+
+[adaptador.truncamento]
+elemento = "Truncamento `*` e `?`, mínimo de 3 caracteres antes do curinga"
+
+[adaptador.numero]
+elemento = "Lematização do plural entre `\"\"`, em inglês"
+nota = "o plural é explícito na cobertura"
+
+[adaptador.vocabulario_controlado]
+elemento = "Vocabulário controlado de assunto"
+
+[adaptador.filtros]
+elemento = "`PUBYEAR >`, `<`, `=`"
+
+[adaptador.execucao]
+elemento = "Comprimento máximo da consulta"
+
+[prosa]
+notas_sintaxe = '''
+Todas as facetas vão entre parênteses explícitos; nenhuma expressão depende da ordem implícita de avaliação.
+'''

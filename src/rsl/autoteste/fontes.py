@@ -1,28 +1,82 @@
 """Apoio do autoteste: cópias em memória da fonte do procedimento de busca de uma base.
 
-A fonte vem do arquivo corrente (`[documentos] procedimento_fonte`), lida como dado; o
-defeito se injeta na cópia e se lê por `Contexto.com_fontes`, sem tocar o arquivo.
+A fonte vem da pasta corrente da base (`[documentos] buscas`), lida dos três arquivos
+editáveis e unida num só dado, com os resultados registrados em `resultados`; o defeito se
+injeta na cópia, que se divide de volta pelos arquivos que a gramática declara e se lê por
+`Contexto.com_fontes`, sem tocar a pasta.
 """
 
 import copy
 import tomllib
 
 from .. import gramatica as G
+from ..fonte import le_bloco, selo_de
+
+
+def _lido(papel, conteudo):
+    """O dado de um arquivo da pasta: o dict já lido, ou o texto lido (o do `sondagens.toml`
+    com os resultados do bloco em `resultados`)."""
+    if conteudo is None:
+        return {}
+    if isinstance(conteudo, dict):
+        return copy.deepcopy(conteudo)
+    if papel == "sondagens":
+        roteiro, resultados = le_bloco(conteudo, papel)
+        dado = tomllib.loads(roteiro)
+        if resultados:
+            dado[G.TABELA_RESULTADOS] = resultados
+        return dado
+    return tomllib.loads(conteudo)
 
 
 def fonte_de(ctx, d, sigla):
-    """O dado da fonte corrente de `sigla` (com a prosa em `[prosa]`), como cópia editável."""
+    """O dado unido da fonte corrente de `sigla` (com a prosa em `[prosa]` e os resultados
+    registrados em `resultados`), como cópia editável."""
     bruta = ctx.fonte_bruta(sigla, ctx.config.fonte(sigla))
     if bruta is None:
         raise LookupError(f"fonte de {sigla!r} inexistente")
-    dado = bruta["toml"]
-    return copy.deepcopy(dado) if isinstance(dado, dict) else tomllib.loads(dado)
+    dado = {}
+    for papel in G.ARQUIVOS_EDITAVEIS:
+        for chave, valor in _lido(papel, bruta["arquivos"].get(papel)).items():
+            if chave == G.T_PROSA.chave:
+                dado.setdefault(chave, {}).update(valor)
+            else:
+                dado[chave] = valor
+    return dado
 
 
-def com_fonte(ctx, sigla, dado, pasta_antiga=None):
-    """Contexto com a fonte de `sigla` trocada pela cópia; `pasta_antiga` simula a pasta com
-    o nome da sigla deixada ao lado do arquivo."""
-    return ctx.com_fontes({sigla: {"toml": dado, "pasta_antiga": pasta_antiga}})
+def divide(dado):
+    """{papel: dado} do dado unido, pelos arquivos que a gramática declara; a chave que
+    nenhum arquivo declara vai à estratégia (o esquema fechado a reprova lá)."""
+    saida = {p: {} for p in G.ARQUIVOS_EDITAVEIS}
+    for chave, valor in dado.items():
+        if chave == G.T_PROSA.chave and isinstance(valor, dict):
+            for campo, texto in valor.items():
+                papel = G.PROSA_DO_ARQUIVO.get(campo, "estrategia")
+                saida[papel].setdefault(chave, {})[campo] = texto
+            continue
+        saida[G.ARQUIVO_DA_TABELA.get(chave, "estrategia")][chave] = valor
+    return saida
+
+
+def com_fonte(ctx, sigla, dado, estranhos=()):
+    """Contexto com a pasta de `sigla` trocada pela cópia do dado unido; `estranhos` simula
+    arquivo ou subpasta fora dos quatro de nome fixo."""
+    return ctx.com_fontes({sigla: {"arquivos": divide(copy.deepcopy(dado)),
+                                   "estranhos": list(estranhos)}})
+
+
+def com_arquivos(ctx, sigla, arquivos, estranhos=()):
+    """Contexto com a pasta de `sigla` dada arquivo a arquivo ({papel: texto ou dict; None é
+    arquivo ausente})."""
+    return ctx.com_fontes({sigla: {"arquivos": dict(arquivos), "estranhos": list(estranhos)}})
+
+
+def selado(resultado):
+    """O resultado com o selo recalculado (o que `sondagens registrar` gravaria)."""
+    r = {k: v for k, v in resultado.items() if k != "selo"}
+    r["selo"] = selo_de(r)
+    return r
 
 
 def base_com(ctx, d, condicao):
@@ -37,38 +91,37 @@ def base_com(ctx, d, condicao):
     return None
 
 
-def _inconclusiva(dado):
-    """A primeira sondagem com elemento, todos ainda dados como não verificados pela fonte: o
-    resultado de leitura inconclusiva dela não tem nada a levar à fonte. Sondagem já medida
-    não serve: o resultado inconclusivo contradiria a fonte e seria reprovado."""
-    situacao = {s["elemento"]: s["situacao"] for s in dado["sintaxe"]}
-    situacao.update({r["texto"]: r["situacao"] for r in dado.get("regras_de_montagem", [])})
+def _registradas(dado):
+    return {r.get("sondagem") for r in dado.get(G.TABELA_RESULTADOS, [])}
+
+
+def _sem_resultado(dado):
+    """A primeira sondagem com elemento e sem resultado registrado."""
+    feitas = _registradas(dado)
     return next((s for s in dado.get("sondagens", [])
-                 if s["elementos"]
-                 and all(situacao.get(e) == G.SITUACAO_NAO_VERIFICADO for e in s["elementos"])),
-                None)
+                 if s["elementos"] and s["id"] not in feitas), None)
 
 
-def registro_com_sondagem(ctx, d):
-    """(sigla, arquivo de sondagens) com um resultado válido da primeira sondagem ainda não
-    verificada da primeira base que a tenha: leitura inconclusiva, sem elemento a levar à
-    fonte."""
-    sigla = base_com(ctx, d, lambda x: _inconclusiva(x) is not None)
-    if sigla is None:
-        return None, None
-    dado = fonte_de(ctx, d, sigla)
-    s = _inconclusiva(dado)
-    k = next(i for i, x in enumerate(s["leituras"], 1)
-             if x["estado"] == G.SITUACAO_NAO_VERIFICADO)
-    bd = next(b for b in d["bases"] if b["sigla"] == sigla)
-    resultado = {
-        "id": f"{s['id'].lower()}-2026-01-01", "sondagem": s["id"],
-        "data_hora": "2026-01-01T10:00",
+def resultado_sintetico(s, k, quando="2026-01-01T10:00"):
+    """Um resultado válido, selado, da sondagem `s` com a leitura `k`."""
+    return selado({
+        "id": f"{s['id'].lower()}-{quando[:10]}", "sondagem": s["id"], "data_hora": quando,
         # `dados conferir` não compara o texto registrado com a fonte: o da consulta por
         # referência (sem `texto`) basta como marcador.
         "consultas": [{"texto": c.get("texto") or c["expressao"], "retorno": 1}
                       for c in s["consultas"]],
-        "leitura": k, "observacao": "",
-    }
-    return sigla, {"bases": {bd["id"]: {"base": bd["nome"],
-                                        "sondagens": [resultado]}}}
+        "leitura": k, "observacao": ""})
+
+
+def registro_com_sondagem(ctx, d):
+    """(sigla, dado unido) da primeira base com sondagem de elemento ainda sem resultado,
+    com um resultado sintético válido dela, de leitura inconclusiva, acrescentado ao bloco."""
+    sigla = base_com(ctx, d, lambda x: _sem_resultado(x) is not None)
+    if sigla is None:
+        return None, None
+    dado = fonte_de(ctx, d, sigla)
+    s = _sem_resultado(dado)
+    k = next(i for i, x in enumerate(s["leituras"], 1)
+             if x["estado"] == G.SITUACAO_NAO_VERIFICADO)
+    dado.setdefault(G.TABELA_RESULTADOS, []).append(resultado_sintetico(s, k))
+    return sigla, dado

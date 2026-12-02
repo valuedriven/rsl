@@ -18,10 +18,12 @@ plural:
 - **explícito:** a string traz as duas formas de número;
 - **pela lematização:** a base casa singular e plural por conta própria.
 
-A declaração é `[cobertura] plural` da fonte do procedimento da base, com valor único ou por
-idioma: `explícito` — o adaptador acrescenta a forma de número por regra e pelas exceções
-declaradas — ou `pela lematização`, que exige o elemento de `lematizacao` medido e citado para
-aquele idioma; sem isso, `documentos conferir` reprova a base. A flexão de número é a classe
+A declaração é `[cobertura] plural` do `estrategia.toml` da pasta da base, com valor único ou
+por idioma: `explícito` — o adaptador acrescenta a forma de número por regra e pelas exceções
+declaradas, e exige a capacidade `numero` medida ou documentada no `adaptador.toml` — ou `pela
+lematização`, que exige o elemento de `lematizacao` medido, isto é, com resultado registrado
+de leitura de medição (a situação e a citação são calculadas), para aquele idioma; sem isso,
+`documentos conferir` reprova a base. A flexão de número é a classe
 `morfologia` de `[cobertura] derivacoes`, aplicada pelo adaptador; o engine não a produz, e o
 pesquisador não declara a forma termo a termo. O singular e as variantes de padrão são classes
 distintas (`singular` e `padrao`), derivadas antes do adaptador.
