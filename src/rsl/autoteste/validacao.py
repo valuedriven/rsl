@@ -1,6 +1,6 @@
 """Autoteste do controle terminológico: planejamento, cliente TemaTres e precedência,
 similaridade, pré-checagem, registro por termo e sincronia, congelamento, linha esperada
-pelo parecer do ReT, comando único (listagem e gravação) e as fases de padronização e de
+pelo parecer do ReT, comandos `validar` e `buscar` (listagem e gravação) e as fases de padronização e de
 outros idiomas.
 
 Tudo sobre cópias em memória do protocolo, registros em memória ou em diretório temporário e
@@ -1005,7 +1005,7 @@ def congelamento(ctx, g):
                 for x in V.pendentes(dm, tabelas, congelamento=False)))
 
 
-# -------------------------------------------------------------- comando único
+# ----------------------------------------------------- comandos validar e buscar
 def marca_celula(texto, d, fid, linha, idioma, valor=G.SEM_EQUIVALENTE):
     """O protocolo com a célula (faceta, linha interna, idioma) do quadro trocada por
     `valor`, localizada pela leitura de `d`."""

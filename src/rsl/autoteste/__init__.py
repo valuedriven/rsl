@@ -9,7 +9,7 @@ motivo ou com outro código faz o autoteste falhar; mutação que não se aplica
 Grupos executados numa só chamada, cada um com a sua contagem: defeitos injetados no
 protocolo, precedência, configuração, arquivo de sementes, leitura estrutural que aprova,
 sincronização das sementes com o Zotero, planejamento da validação, cliente TemaTres,
-precedência e rede, linha esperada pelo parecer do ReT, registro por termo, sincronia e congelamento, comando único do controle
+precedência e rede, linha esperada pelo parecer do ReT, registro por termo, sincronia e congelamento, comandos `validar` e `buscar` do controle
 terminológico, padronização e outros idiomas, marcador "sem equivalente", trava da etapa 1,
 conferência da versão, arquivos alimentados, cobertura por base, fonte do
 procedimento, geração dos procedimentos, sondagens, consulta de sondagem por
@@ -185,7 +185,7 @@ def grupos():
         ("linha esperada pelo parecer do ReT", validacao.classificacao),
         ("conferência estrutural do CT", validacao.estruturais),
         ("registro por termo, sincronia e congelamento", validacao.registros),
-        ("comando único do controle terminológico", validacao.comando),
+        ("comandos validar e buscar do controle terminológico", validacao.comando),
         ("edição do quadro pelo --gravar", validacao.edicao),
         ("padronização e outros idiomas", validacao.fases),
         ("marcador sem equivalente na leitura", versao.marcador),

@@ -1,9 +1,9 @@
-"""`termos validar`: o comando único do controle terminológico.
+"""`termos validar` e `termos buscar`: os dois comandos do controle terminológico.
 
-Uma execução tem duas etapas. A etapa 1, do quadro completo, reúne a consistência (fase 1), a
+O controle tem duas etapas. A etapa 1, do quadro completo, reúne a consistência (fase 1), a
 padronização (fase 2) e a completude de idiomas: célula vazia de idioma que não é o nativo,
 numa linha cuja célula nativa tem termo, é pendência. A etapa 2, dos vocabulários
-controlados, reúne as fases 3 a 5. Com `--gravar`, a etapa 2 só corre sem pendência na etapa
+controlados, reúne as fases 3 a 5. Com `termos buscar --gravar`, a etapa 2 só corre sem pendência na etapa
 1 (reprovação da consistência do quadro — repetição, linha única, atribuição única — ou
 célula pendente de idioma): com pendência, nada se consulta nem se grava, a listagem nomeia
 as pendências e o código é REPROVADO. A reprovação que depende do registro (dessincronia,

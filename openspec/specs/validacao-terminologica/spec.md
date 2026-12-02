@@ -2,9 +2,11 @@
 
 ## Purpose
 
-Determinar contra que instrumentos de controle terminológico cada termo é validado a partir
-da seção que o protocolo dedica aos instrumentos, e registrar como pendência o que não puder
-ser consultado automaticamente.
+Controlar o vocabulário do quadro terminológico em duas etapas: `termos validar` confere o
+quadro (consistência, padronização da forma, completude de idiomas, sincronia do registro),
+lista as pendências e, com `--gravar`, aplica ao protocolo as decisões do ReT; `termos buscar`
+consulta os instrumentos de controle terminológico declarados no protocolo e grava o
+resultado no registro da validação, para o parecer do ReT.
 
 ## Requirements
 
@@ -47,7 +49,7 @@ na tabela do termo, os campos do script com o resultado da consulta manual.
 - **THEN** nenhum termo fica pendente de validação manual por causa dele
 
 ### Requirement: Autoteste do planejamento da validação
-O autoteste SHALL verificar, sobre o protocolo e cópias alteradas em memória, o
+O autoteste SHALL verificar, sobre o protocolo e cópias alteradas, o
 planejamento dos termos por instrumento: todos os instrumentos da faceta, nenhum
 instrumento retirado da linha, só os idiomas que o instrumento cobre e o modo manual. O
 caso do modo manual MUST ser provado sobre cópia alterada, sem depender de o protocolo
@@ -108,7 +110,8 @@ a condição encontrada e quantos termos ficaram sem consulta.
 
 #### Scenario: Termo interrompido
 - **WHEN** a consulta de um termo é interrompida por fonte externa
-- **THEN** a tabela do termo fica sem `consultado_em`, e o `--gravar` seguinte o consulta
+- **THEN** a tabela do termo fica sem `consultado_em`, e o `termos buscar --gravar` seguinte o
+  consulta
 
 #### Scenario: Termo não localizado não é falha
 - **WHEN** o instrumento responde normalmente sem o termo
@@ -123,14 +126,6 @@ validacao`. No projeto, ele é `data/validacao_terminologica.toml`.
 - **WHEN** a configuração é a do projeto
 - **THEN** o registro da validação, com recomendação e parecer, se chama
   `validacao_terminologica.toml`
-
-#### Scenario: Resultado técnico
-- **WHEN** a configuração é a do projeto
-- **THEN** não há arquivo de resultado técnico, e `consultas_terminologicas.json` não é lido
-
-#### Scenario: Grafia corrigida
-- **WHEN** se procura `termologica` em `src/`, no `config.toml`, no README e nas skills
-- **THEN** não há ocorrência
 
 #### Scenario: Caminho alterado
 - **WHEN** o pesquisador muda `[dados] validacao`
@@ -209,9 +204,8 @@ leitura, nomeando o instrumento e o marcador.
 - **THEN** a consulta seguinte usa o endereço novo, sem alteração de código
 
 ### Requirement: Modo Automático é consulta ao serviço TemaTres do Caminho
-Instrumento `Automático` SHALL ser consultado por um único cliente do serviço TemaTres, no
-endereço resolvido do seu `Caminho`. A leitura MUST NOT exigir cliente com o nome da sigla:
-qualquer sigla admite modo `Automático`.
+Instrumento `Automático` SHALL ser consultado como serviço TemaTres, no endereço resolvido
+do seu `Caminho`. Qualquer sigla MUST admitir modo `Automático`.
 
 #### Scenario: Instrumento novo automático
 - **WHEN** o protocolo acrescenta a linha `xyz` em modo `Automático` com `Caminho` de serviço TemaTres
@@ -219,7 +213,7 @@ qualquer sigla admite modo `Automático`.
 
 #### Scenario: Os quatro instrumentos do protocolo
 - **WHEN** `tbci`, `unesco`, `eric` e `brased` são declarados `Automático`
-- **THEN** o protocolo é legível, e `termos validar --gravar` consulta os quatro, na ordem da
+- **THEN** o protocolo é legível, e `termos buscar --gravar` consulta os quatro, na ordem da
   tabela, para os termos que os têm planejados
 
 #### Scenario: Modo fora do domínio
@@ -342,8 +336,7 @@ ações sobre o quadro". Sem `--gravar`, o `.md` MUST NOT ser alterado.
   `--gravar` aplica
 
 ### Requirement: Dois comandos do controle terminológico
-O passo SHALL ter dois comandos, por decisão do pesquisador (2026-12-01), que reverte o
-comando único. `termos validar` SHALL executar a etapa 1, do quadro completo (consistência
+O passo SHALL ter dois comandos. `termos validar` SHALL executar a etapa 1, do quadro completo (consistência
 do quadro, padronização da forma e completude de idiomas), e a listagem, e MUST NOT fazer
 requisição de rede. Com `--gravar`, SHALL sincronizar o registro com o quadro sem busca,
 adotar o termo recomendado, aplicar ao quadro as ações decorrentes do registro e listar.
@@ -461,7 +454,7 @@ gravados mesmo vazios.
 #### Scenario: Termo sem sugestões
 - **WHEN** nenhum instrumento devolve casamento nem sugestão para o termo consultado
 - **THEN** a tabela traz `termos_recomendados = ["sem sugestões"]` e `parecer_ReT = "ok"`,
-  preenchido pelo script por decisão do pesquisador, sem sobrescrever parecer já dado
+  preenchido pelo script, sem sobrescrever parecer já dado
 
 #### Scenario: Ordem por semelhança
 - **WHEN** a UNESCO sugere `Self instruction`, `Teaching method innovations` e `Teaching
@@ -552,7 +545,7 @@ Sem descritor em nenhum, todos SHALL ser consultados e o que cada um devolveu SH
   instrumento, ou `["sem sugestões"]` se nenhum devolveu nada
 
 ### Requirement: Termo consultado fica congelado
-Termo com `consultado_em` MUST NOT ser consultado de novo por `termos validar --gravar`,
+Termo com `consultado_em` MUST NOT ser consultado de novo por `termos buscar --gravar`,
 com ou sem parecer. A reconsulta SHALL ser pedida pelo pesquisador ao apagar os campos do
 script da tabela. Mudança no `Caminho` ou na tabela de instrumentos MUST NOT reabrir termo.
 O congelado com resultado de instrumento que deixou de ser planejado para ele SHALL ser
@@ -560,13 +553,13 @@ relatado na listagem; o que o registro não permite detectar SHALL ser declarado
 na ajuda do comando.
 
 #### Scenario: Termo já consultado
-- **WHEN** `teaching methods` tem `consultado_em` e se roda `termos validar --gravar`
+- **WHEN** `teaching methods` tem `consultado_em` e se roda `termos buscar --gravar`
 - **THEN** nenhuma requisição é feita para ele e a tabela fica idêntica
 
 #### Scenario: Reconsulta pedida
 - **WHEN** o pesquisador apaga `consultado_em`, `recomendacao` e `termos_recomendados` de um
   termo
-- **THEN** o `--gravar` seguinte consulta o termo de novo
+- **THEN** o `termos buscar --gravar` seguinte consulta o termo de novo
 
 #### Scenario: Instrumento retirado da faceta
 - **WHEN** um termo congelado tem a recomendação em `"… (eric)"` e a ERIC deixa de cobrir a
@@ -684,7 +677,7 @@ NOT ser gravados no registro nem no protocolo, e o grupo sugerido MUST NOT ser "
 - **THEN** nenhum candidato de outro idioma é listado, e nenhuma requisição é feita
 
 ### Requirement: Pré-checagem do endereço antes da consulta
-Antes da primeira consulta a cada endereço resolvido, `termos validar --gravar` SHALL pedir os
+Antes da primeira consulta a cada endereço resolvido, `termos buscar --gravar` SHALL pedir os
 metadados do vocabulário. Falha nessa requisição MUST interromper com FONTE_EXTERNA antes de
 qualquer termo daquele endereço, sem tentar o endereço seguinte.
 
@@ -693,9 +686,8 @@ qualquer termo daquele endereço, sem tentar o endereço seguinte.
 - **THEN** nenhum termo é consultado nesse endereço nem nos seguintes, o que já foi
   consultado fica gravado e a saída termina com FONTE_EXTERNA
 
-### Requirement: Autoteste do comando único
-O autoteste SHALL verificar, sobre quadros, registros e respostas em memória, a
-sincronização, a precedência com parada no primeiro descritor, o congelamento, o domínio de
+### Requirement: Autoteste da sincronização, precedência e congelamento
+O autoteste SHALL verificar a sincronização, a precedência com parada no primeiro descritor, o congelamento, o domínio de
 recomendação e parecer, a linha esperada e a listagem sem rede. Cada regra MUST ter um caso
 que falha quando ela é desligada.
 
@@ -769,8 +761,8 @@ SHALL listá-las como a decidir à mão, com o motivo.
 - **THEN** o termo não é movido, e a listagem pede a escolha da linha
 
 ### Requirement: Gravação do protocolo conferida
-Antes de gravar o protocolo, o `--gravar` SHALL reler o texto editado e compará-lo com o quadro
-planejado, conferir a atribuição única e reler o arquivo do disco. Quadro relido diferente,
+Antes de gravar o protocolo, o `--gravar` SHALL conferir que o texto editado traz o quadro
+planejado, que a atribuição única se mantém e que o arquivo não mudou desde a leitura. Quadro relido diferente,
 atribuição violada ou arquivo mudado durante a execução MUST impedir a gravação do protocolo,
 sem transferir tabela, e a listagem SHALL dizer o motivo.
 
@@ -814,7 +806,7 @@ depender da etapa 1. MUST NOT ser combinado com `--gravar`.
 
 ### Requirement: Quadro na forma sem flexão
 O quadro SHALL priorizar a forma sem flexão. O plural MUST NOT ser exigido no quadro: é
-derivado por base, na composição de cada base (adaptador e procedimento), e a sincronia dos
+derivado por base, na composição de cada base, e a sincronia dos
 procedimentos com o quadro é conferida por `documentos conferir`, e não por `termos validar`.
 A substituição do termo do quadro por um termo adotado que é só o plural dele MUST NOT ser
 aplicada; a listagem SHALL relatá-la como dispensada.
@@ -953,7 +945,7 @@ SHALL mostrar o `--versao` e dizer que ele não grava.
 ### Requirement: Termo livre sem recomendação
 Nenhuma saída de `termos validar` nem de `termos buscar`, inclusive a do `--versao` e a do
 `--sugerir`, MUST sugerir "Termo livre" como
-linha de um termo em qualquer idioma. "Termo livre" é linha de responsabilidade do ReT.
+linha de um termo em qualquer idioma.
 
 #### Scenario: Candidato sem autoridade
 - **WHEN** o `--versao` confere um candidato que nenhum instrumento casa
@@ -983,7 +975,7 @@ Cada regra MUST ter um caso que falha quando ela é desligada.
 - **THEN** o autoteste falha, nomeando o caso
 
 ### Requirement: Autoteste da listagem por termo e da busca separada
-O autoteste SHALL verificar, sobre cópias em memória ou em diretório temporário, que
+O autoteste SHALL verificar, sobre cópias, que
 `termos validar --gravar` sincroniza sem requisição e `termos buscar --gravar` é travado no
 mesmo estado; que a ocorrência fica sob o bloco, o CT e o termo; que a sugestão do registro
 filtra o idioma; que o `--sugerir` não grava; que a substituição pelo plural é dispensada; e
@@ -1029,9 +1021,8 @@ SHALL ser apontada na listagem para reconsulta, que é ato do pesquisador.
 
 ### Requirement: Termo adotado que já consta do mesmo CT
 A substituição do termo pelo termo adotado, e a adoção do termo recomendado, MUST NOT ser
-propostas nem aplicadas quando o termo adotado já consta do mesmo CT, no mesmo idioma: o termo
-é outra forma (por exemplo, a entrada não preferida) de um termo que o quadro já tem, e a
-troca o duplicaria. O termo fica, e vale o movimento para a linha esperada. Em outro CT, a
+propostas nem aplicadas quando o termo adotado já consta do mesmo CT, no mesmo idioma. O termo
+fica, e vale o movimento para a linha esperada. Em outro CT, a
 substituição SHALL ficar a decidir à mão (atribuição única).
 
 #### Scenario: Sinônimo com o descritor no quadro
