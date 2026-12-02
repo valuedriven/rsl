@@ -1,0 +1,71 @@
+// Configuração do OpenCode para este projeto.
+//
+// Perfis: o bloco ativo é o `equilibrio`. Para trocar de perfil, mude os valores
+// marcados com "perfil:" e rode `opencode reload` (ou abra sessão nova).
+//
+//                        contexto  keep   saída (linhas/KB)  timeout
+//   equilibrio (padrão)   200000   20000  400 / 16           180 s
+//   rapido                120000   15000  300 / 12           120 s
+//   economico              80000   10000  200 / 8            180 s
+//
+// Raciocínio: o padrão do modelo. O perfil `rapido` baixa o esforço só se o modelo aceitar
+// variante (confira em /models antes de usar o sufixo #low); sem variante, fica o padrão.
+{
+  "$schema": "https://opencode.ai/config.json",
+
+  // Particularidades do OpenCode que o OpenCode não lê sozinho (ele lê o AGENTS.md).
+  "instructions": ["OPENCODE.md"],
+
+  // Modelo do projeto; o agente `explore` e o `general` usam o mesmo.
+  "model": "opencode-go/deepseek-v4.1-flash",
+
+  // Saída de ferramenta: o que passa disso é truncado antes de entrar no contexto.
+  // perfil: equilibrio 400/16384 · rapido 300/12288 · economico 200/8192
+  "tool_output": {
+    "max_lines": 400,
+    "max_bytes": 16384
+  },
+
+  // Compacta antes de o contexto ficar lento; preserva 20k tokens recentes.
+  // perfil: equilibrio 20000 · rapido 15000 · economico 10000
+  "compaction": {
+    "auto": true,
+    "keep": { "tokens": 20000 },
+    "buffer": "20%"
+  },
+
+  "agents": {
+    // Teto de passos por mensagem: no último passo o OpenCode pede o resumo em texto e
+    // devolve o controle. Entrada nova do usuário reinicia a contagem.
+    "build": {
+      "steps": 80
+    },
+    "explore": {
+      "model": "opencode-go/deepseek-v4.1-flash"
+    },
+    "general": {
+      "model": "opencode-go/deepseek-v4.1-flash"
+    }
+  },
+
+  "providers": {
+    "opencode-go": {
+      // Falha rápido em vez de esperar a cauda longa do provedor.
+      // perfil: equilibrio 180000 · rapido 120000 · economico 180000
+      "settings": {
+        "timeout": 180000,
+        "chunkTimeout": 60000
+      },
+      "models": {
+        "deepseek-v4.1-flash": {
+          // Teto de desempenho, não limite real do modelo: força a compactação antes de
+          // o contexto ficar lento. perfil: equilibrio 200000 · rapido 120000 · economico 80000
+          "limit": {
+            "context": 200000,
+            "input": 200000
+          }
+        }
+      }
+    }
+  }
+}

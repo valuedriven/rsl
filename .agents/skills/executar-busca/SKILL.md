@@ -9,24 +9,12 @@ Esta skill cobre os passos 6 e 7 do fluxo de busca: a execução pelo pesquisado
 importação dos resultados. Os indicadores que se calculam depois (passo 8) são de
 `avaliar-busca`.
 
-## REGRAS DE SEGURANÇA — antes de tudo
+## Regras de segurança
 
-Violar qualquer uma pode suspender o acesso de **toda a instituição**, não só o do
-pesquisador. Não há exceção, não há urgência que justifique.
-
-- **Nunca** pedir, ler, armazenar, digitar, repetir ou inferir a senha CAFe/UFMG/PUC/CAPES.
-  A autenticação federada é feita **pelo pesquisador, no navegador dele**. Um agente não
-  autentica em nome dele, nem "só para testar".
-- **Nenhuma requisição em paralelo.** Nenhum rastejamento. **Nenhuma nova tentativa
-  automática** depois de erro.
-- **Parada imediata e completa** diante de captcha, aviso de atividade atípica, bloqueio ou
-  limite excedido. Parar, relatar ao pesquisador, **não** tentar outra rota, outro IP, outra
-  base ou outro horário.
-- A sessão CAFe **não** autentica chamadas de API: a da Scopus exige IP institucional ou
-  `insttoken`, a da Web of Science exige licença contratada. A rota padrão é busca e
-  exportação feitas pelo pesquisador na interface.
-- Chave de API, havendo, só a emitida em nome do pesquisador, em `.env` no `.gitignore`,
-  **nunca impressa** — em log, só os quatro últimos caracteres.
+Valem as do `AGENTS.md` §9, sem exceção: violá-las pode suspender o acesso de **toda a
+instituição**. A via de acesso de cada base — CAPES com autenticação federada CAFe pelo
+vínculo com a UFMG ou a PUC Minas; ERIC e BRAPCI livres — está no protocolo, §Fontes de
+informação. A autenticação federada é feita pelo pesquisador, no navegador dele.
 
 ## O que executar
 

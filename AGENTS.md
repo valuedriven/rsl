@@ -152,7 +152,23 @@ pedido, nos limites que a ferramenta em uso permite:
   comportamento; o resto se edita direto e se confere.
 
 Como isso se aplica a cada ferramenta está na sua documentação própria (por exemplo, o
-`CLAUDE.md`).
+`OPENCODE.md`).
+
+## 7b. Economia de contexto
+
+O contexto é o recurso mais caro da sessão: cada passo reenvia o que já foi lido. Por isso:
+
+- **Uma sessão por etapa.** Abrir sessão nova ao mudar de fase, com handoff curto do estado;
+  não continuar a sessão para aproveitar o contexto acumulado.
+- **Chamadas independentes no mesmo passo.** Leituras, buscas e conferências sem dependência
+  entre si vão juntas; a sequência só se justifica quando um resultado decide o próximo.
+- **Ler o trecho, não o arquivo.** `offset`/`limit`, busca por padrão e recorte por linha;
+  não reler o que já se leu na mesma sessão.
+- **Saída longa filtrada.** Comando verboso escreve em arquivo e volta pelo filtro (`tail`,
+  `grep`, contagem), nunca pelo dump inteiro.
+- **Delegar o que só precisa da conclusão.** Varredura ampla e execução mecânica vão a
+  subagente, que devolve o resultado sem trazer o material bruto para o contexto principal.
+  Decisão e interpretação não se delegam (§7a).
 
 ## 8. Controle de qualidade
 

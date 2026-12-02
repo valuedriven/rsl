@@ -7,7 +7,8 @@ description: "Sonda a sintaxe de uma base (passos 2 e 3): roteiro, execução po
 
 Esta skill cobre os passos 2 e 3 do fluxo de busca: a sondagem manual e o informe do
 resultado. O ajuste dos parâmetros que se segue (passo 4) e a geração (passo 5) são de
-`adaptar-base`.
+`adaptar-base`; a execução da busca com as expressões adaptadas e a importação dos
+resultados (passos 6 e 7) são de `executar-busca`.
 
 Uma sondagem responde a **uma** pergunta sobre o comportamento de uma base: "o prefixo de
 campo restringe?", "as aspas exigem a sequência?", "o curinga trunca?". Ela existe porque a
