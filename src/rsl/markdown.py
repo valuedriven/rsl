@@ -84,6 +84,17 @@ def secao(t, elemento, documento_=None):
     return Trecho(resto[:fim.start()] if fim else resto, linha0, cabecalho)
 
 
+def tem_secao(t, elemento):
+    """A seção existe, no nível declarado, dentro do pai quando há. Não exige a seção: serve
+    ao elemento opcional, cuja ausência não reprova."""
+    t = documento(t)
+    if elemento.pai is not None:
+        if not tem_secao(t, elemento.pai):
+            return False
+        t = secao(t, elemento.pai)
+    return any(len(m.group(1)) == elemento.nivel for m in _cabecalhos(t, elemento.titulo))
+
+
 def linha_do_cabecalho(t, elemento):
     """Índice da linha do cabeçalho da seção, no documento `t`."""
     return secao(t, elemento).cabecalho

@@ -1,6 +1,6 @@
 ---
 name: avaliar-busca
-description: "Avalia os resultados da busca (M3/E2, passo 8 do fluxo de busca): mede o recall contra o conjunto-semente (teste de aderência) e diagnostica cada semente não recuperada pela anatomia da perda, e confere a coerência entre as expressões, a fidelidade da derivação local e a cobertura de campo nas exportações. Use ao aferir aderência, após importar uma execução ou receber exportação, ao investigar por que um estudo esperado não foi recuperado, ao diagnosticar contagem estranha, ao verificar se a derivação local reproduz a execução direta e ao decidir se a busca está aprovada para prosseguir."
+description: "Avalia os resultados da busca (M3/E2, passo 8 do fluxo de busca): calcula o relatório de indicadores (aderência, calibração, sensibilidade, fração elegível, fidelidade, fração cega e integridade) e diagnostica cada semente não recuperada pela anatomia da perda. Use ao aferir aderência, após importar uma execução ou receber exportação, ao investigar por que um estudo esperado não foi recuperado, ao diagnosticar contagem estranha, ao verificar se a derivação local reproduz a execução direta e ao decidir se a busca está aprovada para prosseguir."
 ---
 
 # Avaliar os resultados da busca
@@ -8,8 +8,9 @@ description: "Avalia os resultados da busca (M3/E2, passo 8 do fluxo de busca): 
 Esta skill cobre o passo 8 do fluxo de busca: os indicadores calculados sobre as execuções
 importadas (`executar-busca`). São dois blocos, cada um com número, limiar e consequência
 declarada: o **teste de aderência**, portão do Módulo 3, e as **conferências da busca**
-(coerência, fidelidade e cobertura de campo). Os comandos de medição (`aderencia`,
-`conferencia`) são instrumentos destes indicadores.
+(calibração, coerência, fidelidade, sensibilidade e fração cega). O comando
+`busca indicadores` calcula e grava o relatório único; `aderencia` e `conferencia` são os
+instrumentos de detalhe dos mesmos cálculos.
 
 > **Conferir é necessário e não é suficiente.** A conferência de coerência reprovou
 > uma base ruidosamente e **aprovou outra em silêncio sob o mesmo defeito**, porque
@@ -23,6 +24,16 @@ Mede uma coisa só: **a busca recupera os estudos que tinha obrigação de recup
 ### 1. Executar
 
 ```
+python3 -m rsl busca indicadores [SIGLA]
+```
+
+Calcula todos os indicadores, por base e na união, imprime o relatório e o grava em
+`tmp/indicadores_busca.md` (`[saidas] indicadores`), de forma atômica. Cada linha traz o
+conjunto medido, as execuções lidas com a data, o numerador, o denominador, o valor, o limiar
+com a origem e a leitura da regra. Não acessa rede nem o Zotero. Sem `SIGLA`, cobre todas as
+bases e a união. O detalhe de cada indicador continua nos comandos abaixo.
+
+```
 python3 -m rsl aderencia medir
 ```
 
@@ -30,8 +41,8 @@ Lê o conjunto-semente e, de `data/consulta_bases.json`, só as execuções da e
 executada (a sonda e as execuções diretas de conferência ficam de fora), casa por título
 normalizado e pelo DOI, relatando por qual dos dois casou, e, na falta de ambos, procura
 candidato por prefixo de título; imprime um **relato único** sobre o
-conjunto-semente, todo de validação: a proporção recuperada, o intervalo de Wilson a 95%
-sobre o mesmo numerador e denominador, e a comparação com o limiar, que decide a passagem.
+conjunto-semente, todo de validação: a proporção recuperada e a comparação com o limiar, que
+decide a passagem. Não se exibe intervalo (decisão do pesquisador, 2026-12-02).
 **Prefixo é indício, nunca acerto**: o candidato por
 prefixo sem o DOI da semente é impresso como `[? ]` e **não entra no numerador** — exige
 conferência humana; o prefixo confirmado pelo DOI conta, pelo DOI. A razão impressa é sobre as
@@ -71,7 +82,7 @@ base pode indexar outros campos. Campo ausente não é termo ausente. Quem mede 
 | --- | --- |
 | **Limiar** | 80% sobre a UNIÃO das bases, aplicado ao conjunto-semente inteiro |
 | **Decide** | a aderência do conjunto: um numerador, um denominador |
-| **Incerteza** | o intervalo de Wilson a 95%, junto da proporção |
+| **Incerteza** | não se exibe intervalo; a proporção é sobre um numerador e um denominador declarados |
 | **Abaixo** | revisão obrigatória do controlo terminológico antes de prosseguir, com emenda ao protocolo |
 
 Sobre a **união**, não por base: nenhuma base isolada tem obrigação de trazer tudo, e
@@ -112,9 +123,9 @@ recuperado, se é caso isolado ou classe de termos.
 - **Ausência de vocabulário não é ausência do conceito.** Fração medida por presença
   de termo é teto do que se pode descartar por essa via, não estimativa de
   irrelevância.
-- **A exportação pode cegar a medida.** Registro sem palavras-chave ou sem resumo não
-  pode ser aferido por vocabulário. Conferir a cobertura de campo antes de concluir —
-  ver a Parte B, §3 (cobertura de campo).
+- **A exportação pode cegar a medida.** Registro sem resumo **e** sem palavras-chave não
+  pode ser aferido por vocabulário. Conferir a fração cega antes de concluir — ver a Parte B,
+  §3 (fração cega).
 
 ### 5. Reprovação
 
@@ -198,24 +209,32 @@ a ser executadas uma a uma, com o custo de execução que isso traz.
 O retorno da execução experimental **não compõe o corpus** e descarta-se após a
 comparação.
 
-### 3. Cobertura de campo nas exportações
+### 3. Fração cega nas exportações
 
-A aferição por vocabulário só alcança o que a exportação traz. Registro sem
-palavras-chave ou sem resumo é **cego** para o teste de aderência e para a derivação
-local.
+A aferição por vocabulário só alcança o que a exportação traz. Registro sem resumo **e**
+sem palavras-chave é **cego** para o teste de aderência e para a derivação local.
 
-Medir, por base: quantos registros da exportação não têm `KW`/`DE`/`ID`, quantos não
-têm `AB`, e a fração que isso representa.
+Medir, por base: quantos registros da exportação não têm os dois campos, e a fração que isso
+representa. As contagens de registros sem resumo e sem palavras-chave saem à parte, e não
+entram no numerador uma sem a outra.
 
-**Limiar:** a fração é declarada, qualquer que seja. **Consequência:** entra no relato
-como limitação daquela base, e nunca se silencia.
+**Limiar:** `fracao_cega`, da tabela "Parâmetros de qualidade da busca" do protocolo, ou o
+padrão do `config.toml`. **Leitura:** o relatório repete o uso declarado na tabela.
+**Consequência:** entra no relato como limitação daquela base, e nunca se silencia. O nome
+não é "cobertura de campo", que é a cobertura dos termos nos blocos de cada base.
 
-Medido aqui: 4 dos 64 registros da BRAPCI sem palavras-chave — 6% de ponto cego numa
-das quatro bases. E 8 registros de 2027 numa exportação da Scopus, que revelaram
-filtro de ano sem limite superior. **O filtro confere-se no retorno, não na consulta.**
+**O filtro confere-se no retorno, não na consulta.** Registros fora da janela temporal na
+exportação revelam filtro de ano sem limite superior e se investigam antes de prosseguir.
 
-### 4. Ao concluir
+### 4. Calibração
 
-As três, como a aderência, produzem número que entra em documento — e número em documento é **calculado
+A calibração é descritiva: registros da executada que o casamento local reconhece na EB1
+(a interseção das quatro facetas), sobre os registros únicos da executada, por base. Não tem
+limiar nem decide: a EB1 é caracterização da interseção, nunca exclusão, e o casamento local
+só aproxima a base.
+
+### 5. Ao concluir
+
+As conferências, como a aderência, produzem número que entra em documento — e número em documento é **calculado
 na geração**, nunca transcrito da conversa. Reprovação em qualquer delas é emenda ao
 protocolo: `registrar-decisao`.

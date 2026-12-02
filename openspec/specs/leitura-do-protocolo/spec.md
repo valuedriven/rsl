@@ -45,10 +45,14 @@ como se fossem do código.
 `config.toml` SHALL conter valor padrão para todo parâmetro **não estrutural**. Quando o
 protocolo declara o parâmetro, o valor do protocolo SHALL prevalecer; quando não declara,
 vale o padrão. Parâmetro estrutural não tem padrão (ver "Parâmetros estruturais só do
-protocolo").
+protocolo"). O padrão de um parâmetro de qualidade SHALL ser validado no mesmo domínio da
+tabela, mesmo quando o protocolo o declara: fração entre 0 e 1 e, na faixa de sensibilidade,
+`0 ≤ inferior < superior ≤ 1`. Padrão fora do domínio MUST terminar com CONFIGURACAO,
+nomeando a chave.
 
 #### Scenario: Protocolo declara o parâmetro
-- **WHEN** a regra de ajuste do protocolo declara 80% e `config.toml` traz outro padrão
+- **WHEN** a tabela "Parâmetros de qualidade da busca" declara o limiar de aderência 80% e
+  `config.toml` traz outro padrão
 - **THEN** o leitor usa 80%
 
 #### Scenario: Protocolo não declara o parâmetro
@@ -62,6 +66,20 @@ protocolo").
 #### Scenario: Configuração ausente ou incompleta
 - **WHEN** `config.toml` não existe, não é TOML válido ou não tem um parâmetro não estrutural
 - **THEN** o script termina com erro que nomeia o arquivo e o parâmetro
+
+#### Scenario: Faixa inválida na configuração
+- **WHEN** `config.toml` traz `padroes.sensibilidade = [0.15, 0.05]`
+- **THEN** o subcomando termina com CONFIGURACAO, nomeando `padroes.sensibilidade` e dizendo
+  que o inferior deve ser menor que o superior
+
+#### Scenario: Faixa fora do intervalo 0–1
+- **WHEN** `config.toml` traz `padroes.sensibilidade = [0.05, 1.5]`
+- **THEN** o subcomando termina com CONFIGURACAO, nomeando `padroes.sensibilidade` e o
+  intervalo 0–1
+
+#### Scenario: Padrão inválido com o protocolo declarando o parâmetro
+- **WHEN** a tabela declara a fração cega máxima e `config.toml` traz `padroes.fracao_cega = 1.2`
+- **THEN** o subcomando termina com CONFIGURACAO, nomeando `padroes.fracao_cega`
 
 ### Requirement: Arquivo do protocolo é parametrizado
 O caminho do documento do protocolo a ser lido SHALL vir de `config.toml`. Por ser o que
@@ -99,8 +117,8 @@ quadro em mais de uma faceta; expressão sem as âncoras; executada que não sej
 específicas; semente sem base ou com base fora da tabela de bases; dimensão de critério em
 uso não declarada no protocolo. A sonda ser a conjunção das âncoras é garantida pela
 identificação ("Executada e sonda identificadas pela composição") e não é conferida de novo.
-A faixa de sensibilidade é parâmetro da configuração e é validada na leitura de
-`config.toml`, não na coerência do protocolo.
+Os parâmetros de qualidade são validados na leitura da tabela "Parâmetros de qualidade da
+busca" e, no padrão, na leitura de `config.toml`, não na coerência do protocolo.
 
 #### Scenario: Termo da string fora do quadro
 - **WHEN** uma STR contém um termo que não consta das linhas do CT que compõem a STR da sua
@@ -424,32 +442,6 @@ subseção MUST NOT reprovar.
 #### Scenario: Sem notas operacionais
 - **WHEN** a seção "Expressões de busca" termina na tabela de expressões
 - **THEN** a leitura aprova
-
-### Requirement: Faixa de sensibilidade vinda da configuração
-A faixa de sensibilidade SHALL ser o par `padroes.sensibilidade` do `config.toml`, com
-`0 ≤ inferior < superior ≤ 1`; o protocolo MUST NOT declarar a faixa. `configuracao
-mostrar` SHALL exibir o valor em uso com origem `padrão (config.toml)`. Valor com inferior
-maior ou igual ao superior, ou fora do intervalo 0–1, MUST terminar com CONFIGURACAO,
-nomeando a chave.
-
-#### Scenario: Protocolo remete à configuração
-- **WHEN** a linha da EB5 remete a `[padroes] sensibilidade` e o `config.toml` traz
-  `[0.05, 0.15]`
-- **THEN** a faixa em uso é 5% a 15%, com origem `padrão (config.toml)`
-
-#### Scenario: Faixa declarada no protocolo é ignorada
-- **WHEN** uma cópia do protocolo traz `< 2%` e `> 9%` na coluna "Uso dos resultados" da EB5
-- **THEN** a faixa em uso continua sendo a de `padroes.sensibilidade`
-
-#### Scenario: Faixa inválida na configuração
-- **WHEN** `config.toml` traz `padroes.sensibilidade = [0.15, 0.05]`
-- **THEN** o subcomando termina com CONFIGURACAO, nomeando `padroes.sensibilidade` e dizendo
-  que o inferior deve ser menor que o superior
-
-#### Scenario: Faixa fora do intervalo 0–1
-- **WHEN** `config.toml` traz `padroes.sensibilidade = [0.05, 1.5]`
-- **THEN** o subcomando termina com CONFIGURACAO, nomeando `padroes.sensibilidade` e o
-  intervalo 0–1
 
 ### Requirement: Termos do quadro separados por vírgula
 Cada célula de idioma do quadro terminológico SHALL ter os termos separados por vírgula.
@@ -901,3 +893,55 @@ o CT, a linha e o idioma.
 - **WHEN** se executa `python3 -m rsl documentos gramatica`
 - **THEN** o contrato do protocolo mostra o marcador, com as duas grafias, e onde ele é
   admitido
+
+### Requirement: Parâmetros de qualidade lidos da tabela do protocolo
+O protocolo SHALL poder declarar, na tabela "Parâmetros de qualidade da busca", o limiar de
+aderência, a faixa de sensibilidade, a divergência máxima da fidelidade e a fração cega
+máxima das exportações, uma linha por parâmetro, com a chave da gramática, o valor e o uso.
+O valor declarado SHALL prevalecer sobre o padrão de `[padroes]`; parâmetro sem linha usa o
+padrão. Valor ilegível ou fora do domínio MUST reprovar com PROTOCOLO_ILEGIVEL, sem cair no
+padrão.
+
+#### Scenario: Faixa declarada no protocolo
+- **WHEN** a tabela declara a faixa de sensibilidade de 5% a 15% e o `config.toml` traz
+  `[0.02, 0.09]`
+- **THEN** a faixa em uso é 5% a 15%, e `configuracao mostrar` exibe a origem `protocolo`
+
+#### Scenario: Parâmetro sem linha
+- **WHEN** a tabela não declara a divergência máxima da fidelidade
+- **THEN** o leitor usa `padroes.divergencia_fidelidade`, com origem `padrão (config.toml)`
+
+#### Scenario: Faixa invertida
+- **WHEN** a tabela declara a faixa de sensibilidade de 15% a 5%
+- **THEN** a leitura reprova com PROTOCOLO_ILEGIVEL, nomeando o parâmetro e dizendo que o
+  inferior deve ser menor que o superior
+
+#### Scenario: Parâmetro desconhecido
+- **WHEN** a tabela traz a linha `limiar_precisao`
+- **THEN** a leitura reprova com PROTOCOLO_ILEGIVEL, nomeando a linha e os parâmetros
+  admitidos
+
+### Requirement: Limiares só na tabela
+Os parâmetros de qualidade SHALL ser lidos só da tabela "Parâmetros de qualidade da busca" ou
+do padrão. Os trechos do protocolo que aplicam esses parâmetros SHALL remeter à tabela sem
+repetir o valor: a regra de ajuste da seção "Conjunto-semente", a coluna "Uso dos resultados"
+da EB4 e da EB5 e a nota operacional da EB4. Percentual nesses trechos MUST reprovar com
+PROTOCOLO_ILEGIVEL, nomeando o trecho e a linha da tabela, porque seria segunda fonte do
+mesmo parâmetro.
+
+#### Scenario: Valor repetido na regra de ajuste
+- **WHEN** a regra de ajuste diz "recuperação inferior a 80% na união" e a tabela declara 80%
+- **THEN** a leitura reprova, nomeando a linha da regra de ajuste e a tabela
+
+#### Scenario: Regra que remete à tabela
+- **WHEN** a regra de ajuste diz "recuperação inferior ao limiar de aderência" e a tabela
+  declara 80%
+- **THEN** a leitura aprova, e o limiar em uso é 80%, com origem `protocolo`
+
+#### Scenario: Faixa repetida no uso da EB4
+- **WHEN** a coluna "Uso dos resultados" da EB4 diz "abaixo de 5%, manter"
+- **THEN** a leitura reprova, nomeando a célula da EB4 e a linha `sensibilidade` da tabela
+
+#### Scenario: Faixa repetida na nota da EB4
+- **WHEN** a nota operacional da EB4 traz "entre 5% e 15%, inconclusivo"
+- **THEN** a leitura reprova, nomeando a nota da EB4 e a linha `sensibilidade` da tabela

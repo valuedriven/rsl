@@ -310,6 +310,13 @@ def _parser():
                         "contagens")
     novo("busca", "derivar", "deriva as expressões não executadas, as contagens e a ordem "
          "de triagem", "busca.derivacao", "cmd_derivar")
+    p = novo("busca", "indicadores", "calcula os indicadores de qualidade da busca, imprime "
+             "e grava o relatório regenerável em `[saidas] indicadores`; sem sigla, cobre "
+             "todas as bases da tabela e a união. Não acessa rede nem o Zotero: lê o cache "
+             "das exportações, o registro das execuções, as sementes e a amostra classificada",
+             "busca.indicadores", "cmd_indicadores")
+    p.add_argument("sigla", metavar="SIGLA", nargs="?", default=None,
+                   help="sigla da base; sem ela, todas as bases e a união")
 
     grupo("conferencia", "conferências pós-execução da busca")
     p = novo("conferencia", "fidelidade", "compara o conjunto derivado com a execução "

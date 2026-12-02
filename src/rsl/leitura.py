@@ -20,7 +20,7 @@ from . import gramatica as G
 from .erros import DadosInvalidos, ProtocoloInvalido
 from .markdown import (blocos_de_tabela, celulas, desescapa, le_tabela, linhas,
                        linhas_de_tabela, lista, normaliza, paragrafos, secao,
-                       tabela_da_secao)
+                       tabela_da_secao, tem_secao)
 
 LINHAS = tuple(r.interno for r in G.LINHAS_CT)
 ORIGEM_PROTOCOLO = "protocolo"
@@ -535,13 +535,13 @@ def _papel_pela_composicao(papel, candidatas, criterio):
 
 
 def expressoes(ctx, t, params, locais, ancoras_, strings_):
-    """Composição das expressões, a executada, a sonda e a faixa de sensibilidade.
+    """Composição das expressões, a executada e a sonda.
 
-    Devolve (composição, executada, sonda, sensibilidade). A composição é estrutural: sem a
-    tabela, a leitura reprova. Executada e sonda são identificadas pela composição e pelas
-    âncoras, sem texto da tabela: a executada é a única com grupo `OR`; a sonda, a única
-    formada exatamente pelas STR das âncoras. A faixa de sensibilidade vem só de
-    `padroes.sensibilidade`, e o protocolo não a declara.
+    Devolve (composição, executada, sonda). A composição é estrutural: sem a tabela, a leitura
+    reprova. Executada e sonda são identificadas pela composição e pelas âncoras, sem texto
+    da tabela: a executada é a única com grupo `OR`; a sonda, a única formada exatamente pelas
+    STR das âncoras. Os parâmetros de qualidade, inclusive a faixa de sensibilidade, são
+    lidos da tabela própria (`parametros_de_qualidade`).
     """
     T = G.T_EXPRESSOES
     bloco = secao(t, G.S_EXPRESSOES)
@@ -583,10 +583,7 @@ def expressoes(ctx, t, params, locais, ancoras_, strings_):
         f"formada só pelas âncoras ({' AND '.join(g[0] for g in alvo)})")
     for nome, valor in (("executada", executada), ("sonda", sonda)):
         params[nome] = {"valor": valor, "origem": ORIGEM_COMPOSICAO}
-
-    # A faixa de sensibilidade é parâmetro da configuração; o protocolo não a declara.
-    sens = _parametro(ctx, params, "sensibilidade", None, "padroes.sensibilidade")
-    return comp, executada, sonda, sens
+    return comp, executada, sonda
 
 
 # ---------------------------------------------------------------------- critérios
@@ -636,17 +633,85 @@ def recorte(ctx, crit, params, locais):
             "texto": declarado["criterio"] if declarado else ""}
 
 
-def limiar(ctx, t, params, locais):
-    bloco = secao(t, G.S_SEMENTES)
-    valor = None
-    if G.M_REGRA.padrao.search(bloco):
-        m = G.F_LIMIAR.padrao.search(bloco)
+# Formas do valor na tabela de parâmetros de qualidade: percentual único ou faixa de dois.
+_PERCENTUAL = re.compile(r"\s*(\d+(?:[.,]\d+)?)\s*%\s*")
+_FAIXA = re.compile(r"\s*(\d+(?:[.,]\d+)?)\s*%\s*(?:a|–|—|-)\s*(\d+(?:[.,]\d+)?)\s*%\s*")
+_PERCENTUAL_NO_TEXTO = re.compile(r"\d+(?:[.,]\d+)?\s*%")
+
+
+def _valor_do_parametro(chave, celula):
+    """Valor da linha da tabela de parâmetros, no domínio 0–1; faixa ordenada."""
+    bruto = desescapa(celula).strip()
+    if chave == "sensibilidade":
+        m = _FAIXA.fullmatch(bruto)
         if not m:
-            raise ProtocoloInvalido(G.F_LIMIAR, f"regra de ajuste sem limiar legível "
-                                                f"('{G.F_LIMIAR.texto}')")
+            raise ProtocoloInvalido(
+                G.D_PARAMETRO, f"`{chave}`: valor {bruto!r} ilegível; a faixa se declara "
+                               f"`inferior% a superior%`")
+        valor = [percentual(m.group(1)), percentual(m.group(2))]
+        if not valor[0] < valor[1]:
+            raise ProtocoloInvalido(
+                G.D_PARAMETRO, f"`{chave}`: faixa {bruto!r} invertida; o inferior deve ser "
+                               f"menor que o superior")
+    else:
+        m = _PERCENTUAL.fullmatch(bruto)
+        if not m:
+            raise ProtocoloInvalido(
+                G.D_PARAMETRO, f"`{chave}`: valor {bruto!r} ilegível; esperado um percentual "
+                               f"como `80%`")
         valor = percentual(m.group(1))
-        locais["limiar"] = next(i for i, l in linhas(bloco) if G.F_LIMIAR.padrao.search(l))
-    return _parametro(ctx, params, "limiar_aderencia", valor, "padroes.limiar_aderencia")
+    fora = [x for x in (valor if isinstance(valor, list) else [valor]) if not 0 <= x <= 1]
+    if fora:
+        raise ProtocoloInvalido(G.D_PARAMETRO, f"`{chave}`: valor {bruto!r} fora do intervalo "
+                                                f"0–100%")
+    return valor
+
+
+def parametros_de_qualidade(ctx, t, params, locais):
+    """Parâmetros de qualidade da busca: a tabela do protocolo prevalece, o padrão é o do
+    `config.toml`. Sem a tabela ou sem a linha, vale o padrão. Valor ilegível, fora do
+    domínio, faixa invertida e parâmetro desconhecido reprovam, sem cair no padrão.
+
+    Devolve {chave: {"valor", "origem", "uso"}} e registra cada parâmetro em `params`, que
+    `configuracao mostrar` exibe.
+    """
+    declarados, usos = {}, {}
+    locais["parametro_qualidade"] = {}
+    if tem_secao(t, G.S_PARAMETROS):
+        bloco, tabela = tabela_da_secao(t, G.T_PARAMETROS)
+        locais["cabecalho_parametros"] = bloco.primeira
+        c_param, c_valor, c_uso = G.T_PARAMETROS.colunas
+        for linha in tabela:
+            chave = desescapa(linha[c_param]).strip().strip("`*_ ")
+            if chave not in G.PARAMETROS_QUALIDADE:
+                raise ProtocoloInvalido(
+                    G.D_PARAMETRO, f"linha {chave!r}: parâmetro desconhecido; admitidos "
+                                   f"{list(G.PARAMETROS_QUALIDADE)}")
+            if chave in declarados:
+                raise ProtocoloInvalido(G.D_PARAMETRO, f"parâmetro `{chave}` repetido")
+            declarados[chave] = _valor_do_parametro(chave, linha[c_valor])
+            usos[chave] = desescapa(linha[c_uso]).strip()
+            locais["parametro_qualidade"][chave] = linha["_linha"]
+    for chave in G.PARAMETROS_QUALIDADE:
+        _parametro(ctx, params, chave, declarados.get(chave), f"padroes.{chave}")
+        params[chave]["uso"] = usos.get(chave, "")
+    _trechos_sem_percentual(t)
+    return {chave: params[chave] for chave in G.PARAMETROS_QUALIDADE}
+
+
+def _trechos_sem_percentual(t):
+    """Os trechos que remetem à tabela não repetem o valor: percentual neles reprova."""
+    for e in G.trechos():
+        if not tem_secao(t, e.secao):
+            continue
+        for _, linha in linhas(secao(t, e.secao)):
+            if not e.padrao.search(linha):
+                continue
+            if _PERCENTUAL_NO_TEXTO.search(desescapa(e.texto_do_trecho(linha))):
+                linha_tabela = f"linha `{e.parametro}` da tabela " if e.parametro else "tabela "
+                raise ProtocoloInvalido(
+                    e, f"percentual em {e.texto}: o valor está na {linha_tabela}"
+                       f"'{G.S_PARAMETROS.titulo}' e não se repete no trecho")
 
 
 def ancoras(pal, params):
@@ -1042,7 +1107,8 @@ def analisa(ctx):
                               if st[n]["termos"].count(x) > 1}
         st[n]["termos"] = sem_repeticao(st[n]["termos"])
     anc = ancoras(pal, params)
-    comp, exec_, sonda, sens = expressoes(ctx, t, params, locais, anc, st)
+    comp, exec_, sonda = expressoes(ctx, t, params, locais, anc, st)
+    par = parametros_de_qualidade(ctx, t, params, locais)
     crit = criterios(t, locais)
     fts = fontes(ctx, t, locais)
     siglas = [b["sigla"] for b in fts["bases"]]
@@ -1066,20 +1132,19 @@ def analisa(ctx):
         "expressoes": comp,
         "executada": exec_,
         "sonda": sonda,
-        "sensibilidade": sens,
+        "sensibilidade": par["sensibilidade"]["valor"],
         "criterios": crit,
         "recorte": recorte(ctx, crit, params, locais),
         "fontes": fts,
         "bases": fts["bases"],
-        "limiar": limiar(ctx, t, params, locais),
+        "limiar": par["limiar_aderencia"]["valor"],
         "sementes": est,
         "zotero": {"versao": copia["versao"], "lida_em": copia["lida_em"],
                    "arquivo": ctx.config.valor("dados.zotero"), "fora": fora_do_arquivo},
         "distribuicao": distribuicao(est, siglas),
     }
-    # O protocolo não declara estes; valem os do config.toml, com a origem registrada.
-    d["divergencia"] = _parametro(ctx, params, "divergencia_fidelidade", None,
-                                  "padroes.divergencia_fidelidade")
+    d["divergencia"] = par["divergencia_fidelidade"]["valor"]
+    # Parâmetro só da configuração; o protocolo não o declara.
     _parametro(ctx, params, "dimensoes_criterio", None, "conferencia.dimensoes_criterio")
     d["parametros"] = params
     d["papeis"] = papeis(d)

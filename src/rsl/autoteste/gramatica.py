@@ -337,6 +337,19 @@ def casos(ctx, g):
         mutante, nomeado = gerador(e, original, d)
         g.espera(f"{e.rotulo} retirado ou deformado", mutante, original, executa,
                  Saida.PROTOCOLO_ILEGIVEL, (nomeado.rotulo,))
+    # O contrato exibe o que o leitor exige: a tabela de parâmetros, opcional, com as quatro
+    # chaves e a forma do valor de cada uma, e os quatro trechos que remetem a ela.
+    contrato = G.contrato()
+    g.testa("documentos gramatica traz a tabela de parâmetros, opcional, com as quatro chaves "
+            "e a forma do valor",
+            all(x in contrato for x in
+                (f"[{G.OPCIONAL:<9}] {G.S_PARAMETROS.rotulo}", G.T_PARAMETROS.forma(),
+                 *G.PARAMETROS_QUALIDADE, *G.PARAMETROS_QUALIDADE.values())),
+            "falta a tabela, uma chave ou a forma do valor")
+    g.testa("documentos gramatica lista os quatro trechos que remetem à tabela e diz que neles "
+            "percentual reprova",
+            len(G.trechos()) == 4 and all(e.rotulo in contrato for e in G.trechos())
+            and contrato.count("percentual") >= 4, repr([e.rotulo for e in G.trechos()]))
     por_doc = {doc: len([e for e in exigidos if e.documento == doc]) for doc in G.DOCUMENTOS}
     print("  (" + ", ".join(f"{n} de {doc}" for doc, n in por_doc.items())
           + " exigidos na gramática)")

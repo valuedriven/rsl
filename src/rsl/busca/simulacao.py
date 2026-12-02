@@ -19,7 +19,6 @@ from ..flexao import Indecidivel, formas, le_excecoes
 from ..markdown import normaliza
 from ..saida import Saida
 from . import Busca
-from .aderencia import wilson
 from .derivacao import carrega_facetas, facetas_atingidas, padrao, segmentos_do
 from .registro import carrega_consultas, chave_dedup
 from .sensibilidade import le_arquivo_sensibilidade, registros_da_expressao
@@ -320,14 +319,12 @@ def simula(b, termos, pares, perda, executada):
           f"{len(nao_elegiveis)} não elegíveis")
     for fct, t, outras, ps in itens:
         el, ne, acrescimo = conta(ps)
-        lo, hi = wilson(el, len(elegiveis)) if elegiveis else (0.0, 0.0)
         com = f" (com {', '.join(repr(x) for x in outras)})" if outras else ""
-        print(f"  {fct} + {t!r}{com}: {el}/{len(elegiveis)} elegíveis ({lo:.1%}–{hi:.1%}), "
+        print(f"  {fct} + {t!r}{com}: {el}/{len(elegiveis)} elegíveis, "
               f"{ne}/{len(nao_elegiveis)} não elegíveis, +{acrescimo} registros "
               f"(total {total_exec + acrescimo})")
     el, ne, acrescimo = conta([p for *_, ps in itens for p in ps])
-    lo, hi = wilson(el, len(elegiveis)) if elegiveis else (0.0, 0.0)
-    print(f"  CONJUNTO: {el}/{len(elegiveis)} elegíveis ({lo:.1%}–{hi:.1%}), "
+    print(f"  CONJUNTO: {el}/{len(elegiveis)} elegíveis, "
           f"{ne}/{len(nao_elegiveis)} não elegíveis, +{acrescimo} registros "
           f"(total {total_exec + acrescimo})")
     return el, acrescimo

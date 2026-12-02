@@ -1,5 +1,5 @@
 """Autoteste da busca: a prova da composição reprova cada relação quebrada, a aderência é
-relatada sobre o conjunto, com o intervalo de Wilson, o casamento local usa os termos da base e o
+relatada sobre o conjunto, sem intervalo, o casamento local usa os termos da base e o
 corpus da derivação é só a executada."""
 
 import contextlib
@@ -22,7 +22,7 @@ from ..busca import deduplicacao as D
 from ..busca import execucao as E
 from ..busca.aderencia import (VIA_AMBOS, VIA_DOI, avalia_aderencia, casa_sementes,
                                casa_titulo, chave_titulo, recupera_sementes,
-                               registros_unicos, wilson)
+                               registros_unicos)
 from ..busca.anatomia import diagnosticar, monta_niveis, selecao
 from ..busca.composicao import grupos_em_facetas, prova_da_composicao, satisfaz_em
 from ..busca.derivacao import (carrega_facetas, derivar, facetas_atingidas, padrao,
@@ -98,12 +98,7 @@ def composicao(ctx, g):
 
 
 def aderencia(ctx, g):
-    """Relato único sobre o conjunto e intervalo de Wilson, com dados sintéticos."""
-    lo, hi = wilson(8, 10)
-    g.testa("Wilson 8/10 = 80% com intervalo 49,0%–94,3%",
-            abs(lo - 0.490) < 0.001 and abs(hi - 0.943) < 0.001, f"{lo:.3%}–{hi:.3%}")
-    g.testa("Wilson sem tentativa não tem intervalo", wilson(0, 0) is None)
-
+    """Relato único sobre o conjunto, sem intervalo, com dados sintéticos."""
     idx = {chave_titulo("Um título completo para o teste"): [{"base": "x"}]}
     exatas, prefixo = casa_titulo(idx, chave_titulo("Um título completo para o teste"))
     g.testa("título exato é recuperação", bool(exatas) and not prefixo)
@@ -112,13 +107,10 @@ def aderencia(ctx, g):
 
     sementes = [{"id": f"SE{k}"} for k in range(1, 11)]
     av = avalia_aderencia(sementes, {f"SE{k}" for k in range(1, 9)}, limiar=0.8)
-    lo, hi = av["intervalo"]
-    g.testa("relato único: 8/10 = 80%, com Wilson 49,0%–94,3% sobre o mesmo denominador, "
-            "no limiar",
+    g.testa("relato único: 8/10 = 80%, sem intervalo, no limiar",
             av["recuperadas"] == 8 and av["total"] == 10 and av["proporcao"] == 0.8
-            and abs(lo - 0.490) < 0.001 and abs(hi - 0.943) < 0.001 and av["aprovada"]
-            and "por_papel" not in av,
-            f"{av['recuperadas']}/{av['total']} {lo:.3%}–{hi:.3%} aprovada={av['aprovada']}")
+            and av["aprovada"] and "intervalo" not in av and "por_papel" not in av,
+            f"{av['recuperadas']}/{av['total']} aprovada={av['aprovada']}")
     av = avalia_aderencia(sementes, {f"SE{k}" for k in range(1, 8)}, limiar=0.8)
     g.testa("7/10 fica abaixo do limiar de 80% e é declarada abaixo",
             av["recuperadas"] == 7 and not av["aprovada"], f"{av['proporcao']:.1%}")

@@ -430,3 +430,25 @@ procedimentos gerados; a absorção é de método e de documentação, e não ex
 novo teste de aderência.
 
 Alcance: **método** (validação terminológica) e **documentação** (guia, skills e README).
+
+## 2026-12-02 — Parâmetros de qualidade na tabela do protocolo e fim do intervalo de Wilson
+
+Por decisão do pesquisador, os limiares de qualidade da busca passam a ter uma fonte única no
+protocolo, e o relatório deixa de exibir intervalo:
+
+- **Tabela "Parâmetros de qualidade da busca" no protocolo**, com quatro linhas: limiar de
+  aderência (80%), faixa de sensibilidade (5% a 15%), divergência máxima da fidelidade (10%) e
+  fração cega máxima (15%). O valor do protocolo prevalece; o `config.toml` guarda o padrão.
+- **A regra de ajuste, a nota da EB4 e a coluna "Uso dos resultados" da EB4 e da EB5 remetem à
+  tabela**, sem repetir percentual. Percentual nesses trechos reprova na leitura.
+- **Fração cega**: registros da exportação sem resumo **e** sem palavras-chave ÷ registros da
+  exportação. O numerador é a ausência dos dois campos, e não de um ou de outro.
+- **Fim do intervalo de Wilson**: nenhum comando exibe intervalo — nem o relatório, nem a
+  aderência, nem a simulação. A leitura da faixa de sensibilidade usa a estimativa — abaixo do
+  limite inferior, manter; acima do superior, reconsiderar; entre os dois, inconclusivo. Isso
+  **reverte** a decisão de
+  2026-11-19, que previa o intervalo de Wilson a 95% na aderência, e a de 2026-12-01, que
+  mandava ler a faixa pelo intervalo.
+
+Alcance: **método** (aferição e parâmetros de busca) e **documentação** (protocolo, guia,
+README e skill `avaliar-busca`).

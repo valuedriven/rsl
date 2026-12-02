@@ -82,16 +82,25 @@ A estrutura da questão foi adaptada do protocolo PICo e acrescida do desfecho o
 | EB1 | STR1 AND STR2 AND STR3 AND STR4 | Calibração e caracterização da maior interseção; sonda de precisão, nunca de exclusão. | Calculada localmente sobre a exportação da EB4, a partir das strings das quatro facetas. | Calibração inicial e caracterização da interseção; documentada como calibração, não como avaliação independente da confiabilidade dos critérios. |
 | EB2 | STR1 AND STR2 AND STR3 | Análise de sensibilidade e fidelidade da derivação local, sem a FCT4. | Subconjunto da EB4 calculado localmente; executada na base apenas no procedimento-piloto de fidelidade, fora do corpus. | Comparação de conjuntos, identificadores e diferenças com a EB4; divergências por stemming, expansão automática, indexação ou sintaxe são registradas. |
 | EB3 | STR1 AND STR2 AND STR4 | Análise de sensibilidade e fidelidade da derivação local, sem a FCT3. | Subconjunto da EB4 calculado localmente; executada na base apenas no procedimento-piloto de fidelidade, fora do corpus. | Comparação de conjuntos, identificadores e diferenças com a EB4; divergências por stemming, expansão automática, indexação ou sintaxe são registradas. |
-| EB4 | STR1 AND STR2 AND (STR3 OR STR4) | Busca definitiva para definição do corpus; exige termo de prática ou de fator situacional. | Única expressão executada como busca definitiva nas bases; equivale a EB2 ∪ EB3. | Define o corpus; a decisão sobre mantê-la usa a diferença EB5 − EB4 e a regra de `[padroes] sensibilidade` (`config.toml`). |
-| EB5 | STR1 AND STR2 | Controle de sensibilidade relativa, de recall e de elegibilidade. | Executada uma única vez na mesma base e data da EB4, fora do corpus, com os mesmos campos, filtros, intervalo, idiomas e parâmetros, alterando só a exigência de STR3 ou STR4. | A diferença EB5 − EB4, após deduplicação na base e sem os registros já recuperados pela EB4, mede a fração elegível; os limiares e a regra de decisão estão em `[padroes] sensibilidade` (`config.toml`). |
+| EB4 | STR1 AND STR2 AND (STR3 OR STR4) | Busca definitiva para definição do corpus; exige termo de prática ou de fator situacional. | Única expressão executada como busca definitiva nas bases; equivale a EB2 ∪ EB3. | Define o corpus; a decisão sobre mantê-la usa a diferença EB5 − EB4 e a regra da linha `sensibilidade` da tabela "Parâmetros de qualidade da busca". |
+| EB5 | STR1 AND STR2 | Controle de sensibilidade relativa, de recall e de elegibilidade. | Executada uma única vez na mesma base e data da EB4, fora do corpus, com os mesmos campos, filtros, intervalo, idiomas e parâmetros, alterando só a exigência de STR3 ou STR4. | A diferença EB5 − EB4, após deduplicação na base e sem os registros já recuperados pela EB4, mede a fração elegível; os limiares e a regra de decisão estão na tabela "Parâmetros de qualidade da busca". |
 
 ### Notas operacionais
 
 | Item | Regra operacional |
 | :-- | :-- |
 | EB1–EB3 | EB1 é calibração, não exclusão. EB2 e EB3 são subconjuntos da EB4 e só se executam na base no procedimento-piloto de fidelidade, com a EB5, fora do corpus. A comparação deve envolver conjuntos, identificadores e diferenças, não apenas contagens; divergências por stemming, expansão automática, indexação ou sintaxe devem ser registradas. |
-| EB4 | É a única busca definitiva e equivale a EB2 ∪ EB3. A decisão sobre mantê-la usa a diferença EB5 − EB4: abaixo do primeiro limite, manter; acima do segundo, reconsiderar e, se necessário, emendar; entre os dois, inconclusivo, com análise qualitativa dos elegíveis, das razões de não recuperação e da viabilidade de ampliar a expressão. Os limites são parâmetros do projeto, em `[padroes] sensibilidade` (`config.toml`), não normas universais. |
+| EB4 | É a única busca definitiva e equivale a EB2 ∪ EB3. A decisão sobre mantê-la usa a diferença EB5 − EB4: abaixo do limite inferior da faixa `sensibilidade`, manter; acima do limite superior, reconsiderar e, se necessário, emendar; entre os dois, inconclusivo, com análise qualitativa dos elegíveis, das razões de não recuperação e da viabilidade de ampliar a expressão. Os limites são parâmetros do projeto, na tabela "Parâmetros de qualidade da busca", não normas universais. |
 | EB5 | Executada uma única vez, na mesma base e data da EB4, fora do corpus, com os mesmos campos, filtros, intervalo temporal, idiomas e demais parâmetros, alterando-se somente a exigência de STR3 ou STR4. A diferença examinada é EB5 − EB4, após deduplicação dentro da base; registros já recuperados por EB4 não entram no denominador. A elegibilidade é avaliação humana; a IA pode apoiar a organização, mas não decidir. A proporção é elegíveis na diferença ÷ registros efetivamente avaliados na diferença × 100, informando numerador, denominador e, se houver amostragem, método e incerteza. Sempre que viável, examinar toda a diferença; se inviável, usar amostra aleatória documentada, nunca amostra de conveniência. |
+
+### Parâmetros de qualidade da busca
+
+| Parâmetro | Valor | Uso |
+| :-- | :-- | :-- |
+| `limiar_aderencia` | 80% | Aderência da união abaixo deste limiar exige revisão da estratégia antes da busca definitiva e registro de emenda. |
+| `sensibilidade` | 5% a 15% | Fração elegível da diferença EB5 − EB4: abaixo do limite inferior, manter a EB4; acima do superior, reconsiderar e, se necessário, emendar; entre os dois, inconclusivo, com análise qualitativa dos elegíveis, das razões de não recuperação e da viabilidade de ampliar a expressão. |
+| `divergencia_fidelidade` | 10% | Divergência simétrica acima deste limite reprova a derivação local no teste de fidelidade. |
+| `fracao_cega` | 15% | Proporção de registros da exportação sem resumo e sem palavras-chave acima deste limite indica casamento além do título pouco sustentado; a classificação manual considera título e texto completo. |
 
 ### Critérios de elegibilidade
 
@@ -136,7 +145,7 @@ O conjunto-semente será utilizado para verificar se a EB4 recupera referências
 - Sementes não indexadas em uma base não integram o denominador daquela base. As não indexadas em nenhuma base não integram o denominador da união.
 - Confirmar a correspondência por identificadores bibliográficos e metadados; registrar as verificações.
 - Apresentar taxas observadas por base e para a união, sem interpretá-las como recall absoluto.
-- Regra de ajuste: recuperação inferior a 80% na união exige revisão da estratégia antes da busca definitiva e registro de emenda. O limiar é parâmetro deste projeto.
+- Regra de ajuste: recuperação inferior ao limiar de aderência da tabela "Parâmetros de qualidade da busca" na união exige revisão da estratégia antes da busca definitiva e registro de emenda.
 - Caracterizar as sementes por tipo de artefato, objeto representado, domínio, tipo documental, período e idioma.
 
 ## Procedimentos

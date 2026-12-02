@@ -12,7 +12,8 @@ from ..markdown import celulas, desescapa, linha_do_cabecalho, lista
 from ..saida import Saida
 from ..coerencia import conferir
 from . import conferir_texto, resultado
-from .textos import (cabecalho, celula, coluna, edita_celula, linhas, monta_linha,
+from .textos import (cabecalho, celula, coluna, edita_celula, linhas,
+                     linhas_de_tabela_do_trecho, linhas_do_trecho, monta_linha,
                      insere_depois, remove_coluna, remove_linhas, remove_tabela, sub_na_linha,
                      troca_celula, troca_colunas, troca_linha)
 
@@ -275,10 +276,50 @@ def mutacoes(ctx, g):
     caso("composição ausente (seção de expressões removida)",
          remove_linhas(t, [linha_do_cabecalho(t, G.S_EXPRESSOES)]), P,
          G.S_EXPRESSOES.titulo)
-    caso("limiar de aderência ilegível",
-         sub_na_linha(t, L["limiar"], G.F_LIMIAR.padrao.pattern,
-                      "recuperação inferior a muitas") if "limiar" in L else None, P,
-         "limiar legível")
+    # --- tabela de parâmetros de qualidade: valor, faixa, chave e os trechos que remetem
+    if "parametro_qualidade" in L:
+        cab_p = L["cabecalho_parametros"]
+        k_valor = coluna(t, cab_p, "Valor")
+        k_param = coluna(t, cab_p, "Parâmetro")
+        caso("valor de parâmetro ilegível",
+             troca_celula(t, L["parametro_qualidade"]["limiar_aderencia"], k_valor,
+                          "oitenta por cento"), P, ("limiar_aderencia", "ilegível"))
+        caso("faixa de sensibilidade invertida",
+             troca_celula(t, L["parametro_qualidade"]["sensibilidade"], k_valor,
+                          "15% a 5%"), P, ("sensibilidade", "invertida"))
+        caso("parâmetro desconhecido na tabela",
+             troca_celula(t, L["parametro_qualidade"]["fracao_cega"], k_param,
+                          "limiar_precisao"), P,
+             ("limiar_precisao", "desconhecido", "fracao_cega"))
+        regra = next((i for i, l in linhas_do_trecho(t, G.S_SEMENTES)
+                      if G.TRECHO_REGRA.padrao.search(l)), None)
+        caso("percentual repetido na regra de ajuste",
+             sub_na_linha(t, regra, r"Regra de ajuste", "Regra de ajuste (80%)")
+             if regra is not None else None, P,
+             ("Regra de ajuste", "percentual", "limiar_aderencia"))
+        idx_uso_exec = L["expressao"].get(d["executada"])
+        caso("percentual repetido no uso da executada",
+             edita_celula(t, idx_uso_exec, G.COLUNA_USO,
+                          lambda c: c + " Abaixo de 5%, manter.")
+             if idx_uso_exec is not None else None, P,
+             ("Uso dos resultados", "percentual", "sensibilidade"))
+        idx_uso_sonda = L["expressao"].get(d["sonda"])
+        caso("percentual repetido no uso da sonda",
+             edita_celula(t, idx_uso_sonda, G.COLUNA_USO,
+                          lambda c: c + " Entre 5% e 15%, inconclusivo.")
+             if idx_uso_sonda is not None else None, P,
+             ("Uso dos resultados", "percentual", "sensibilidade"))
+    else:
+        g.falha("mutação não aplicada: tabela de parâmetros de qualidade ausente")
+    if re.search(rf"^#{{{G.S_NOTAS.nivel}}}\s+{re.escape(G.S_NOTAS.titulo)}\s*$", t, re.M):
+        nota = next((i for i, l in linhas_de_tabela_do_trecho(t, G.S_NOTAS)
+                     if G.TRECHO_NOTA_EB4.padrao.search(l)), None)
+        caso("percentual repetido na nota da EB4",
+             edita_celula(t, nota, 1, lambda c: c + " Entre 5% e 15%, inconclusivo.")
+             if nota is not None else None, P,
+             ("nota operacional da EB4", "percentual", "sensibilidade"))
+    else:
+        g.falha("mutação não aplicada: notas operacionais ausentes")
 
     # --- bases
     caso("base removida", remove_linhas(t, [L["base"][bases[-1]]]), P, "ordem de execução")
@@ -358,9 +399,23 @@ def precedencia(ctx, g):
     t, d = ctx.texto, ctx.protocolo()
     L = d["locais"]
     origem = f"padrão ({ctx.config.nome})"
+
+    def sem_tabela(texto):
+        """Remove a subseção inteira da tabela de parâmetros."""
+        if not re.search(rf"^#{{{G.S_PARAMETROS.nivel}}}\s+"
+                         rf"{re.escape(G.S_PARAMETROS.titulo)}\s*$", texto, re.M):
+            return None
+        inicio = linha_do_cabecalho(texto, G.S_PARAMETROS)
+        ls = linhas(texto)
+        fim = next((i for i in range(inicio + 1, len(ls))
+                    if re.match(rf"^#{{1,{G.S_PARAMETROS.nivel}}}\s+\S", ls[i])), len(ls))
+        return remove_linhas(texto, range(inicio, fim))
+
     casos = [
-        ("limiar ausente do protocolo vale pelo padrão", "limiar_aderencia",
-         remove_linhas(t, [L["limiar"]]) if "limiar" in L else None),
+        ("limiar sem linha na tabela vale pelo padrão", "limiar_aderencia",
+         remove_linhas(t, [L["parametro_qualidade"]["limiar_aderencia"]])
+         if "parametro_qualidade" in L else None),
+        ("tabela ausente: os quatro parâmetros valem pelo padrão", None, sem_tabela(t)),
     ]
     for nome, param, mutante in casos:
         if mutante is None or mutante == t:
@@ -370,9 +425,12 @@ def precedencia(ctx, g):
         if cod != Saida.OK:
             g.falha(f"{nome}: leitura reprovou ({msgs[:1]})")
             continue
-        p_ = ctx.com_texto(mutante).protocolo()["parametros"][param]
-        g.testa(nome, p_["origem"] == origem
-                and p_["valor"] == ctx.config.valor(f"padroes.{param}"), repr(p_))
+        parametros = ctx.com_texto(mutante).protocolo()["parametros"]
+        alvos = [param] if param else list(G.PARAMETROS_QUALIDADE)
+        erros = [(x, parametros[x]) for x in alvos
+                 if parametros[x]["origem"] != origem
+                 or parametros[x]["valor"] != ctx.config.valor(f"padroes.{x}")]
+        g.testa(nome, not erros, repr(erros))
 
 
 def estrutural(ctx, g):
@@ -409,22 +467,23 @@ def estrutural(ctx, g):
     igual, msg = mesmo_com(mut, "ancoras")
     g.testa("âncora lida sem distinção de caixa (SIM/NÃO)", mut != t and igual, f"{msg}")
 
-    # Faixa de sensibilidade: parâmetro só da configuração, com o protocolo remetendo à
-    # chave. Uma faixa declarada numa coluna de texto livre é ignorada.
-    baixo, alto = ctx.config.valor("padroes.sensibilidade")
-    sens = d["parametros"]["sensibilidade"]
-    g.testa("faixa de sensibilidade vem de `padroes.sensibilidade`",
-            sens["origem"] == origem and sens["valor"] == [baixo, alto], repr(sens))
-    k_uso = len(G.T_EXPRESSOES.colunas) - 1
-    mut = edita_celula(t, L["expressao"][d["executada"]], k_uso,
-                       lambda c: f"{c} (faixa < {baixo * 50:g}% e > {alto * 100 + 10:g}%)")
-    cod, msgs = resultado(lambda: ctx.com_texto(mut).protocolo())
-    p_mut = (ctx.com_texto(mut).protocolo()["parametros"]["sensibilidade"]
-             if cod == Saida.OK else {})
-    g.testa("faixa declarada numa cópia do protocolo é ignorada (vale "
-            "`padroes.sensibilidade`)",
-            mut != t and cod == Saida.OK and p_mut.get("valor") == [baixo, alto]
-            and p_mut.get("origem") == origem, f"{cod.name} {msgs[:1]} {p_mut!r}")
+    # Parâmetros de qualidade: a tabela do protocolo prevalece; o valor e o uso são lidos
+    # dela, e não do padrão do config.toml.
+    for chave in G.PARAMETROS_QUALIDADE:
+        p_ = d["parametros"][chave]
+        g.testa(f"parâmetro `{chave}` lido da tabela, com o uso declarado e origem no "
+                f"protocolo", p_["origem"] == "protocolo" and bool(p_["uso"]), repr(p_))
+    if "parametro_qualidade" in L:
+        mut = troca_celula(t, L["parametro_qualidade"]["sensibilidade"],
+                           coluna(t, L["cabecalho_parametros"], "Valor"), "7% a 19%")
+        cod, msgs = resultado(lambda: ctx.com_texto(mut).protocolo())
+        p_mut = (ctx.com_texto(mut).protocolo()["parametros"]["sensibilidade"]
+                 if cod == Saida.OK else {})
+        g.testa("faixa declarada na tabela prevalece sobre o padrão",
+                mut != t and cod == Saida.OK and p_mut.get("valor") == [0.07, 0.19]
+                and p_mut.get("origem") == "protocolo", f"{cod.name} {msgs[:1]} {p_mut!r}")
+    else:
+        g.falha("mutação não aplicada: tabela de parâmetros ausente")
 
     # A subseção "Notas operacionais" é opcional e não lida: removê-la aprova.
     if re.search(rf"^#{{{G.S_NOTAS.nivel}}}\s+{re.escape(G.S_NOTAS.titulo)}\s*$", t, re.M):

@@ -31,26 +31,25 @@ Esta é a terceira das três changes da reestruturação do processo de busca. D
   - conjunto medido e execuções lidas, com data e com o aviso de defasagem quando o texto
     registrado difere do vigente;
   - numerador, denominador e valor;
-  - intervalo, quando houver;
   - limiar e origem (protocolo ou padrão do `config.toml`);
   - leitura da regra do protocolo.
 - **Indicadores do relatório**:
   - **aderência ao conjunto-semente**: sementes recuperadas pela executada ÷ sementes
-    indexadas na base, por base e na união, com intervalo de Wilson a 95% e o limiar de
-    aderência. O denominador por base são as sementes indexadas na base, e não o conjunto
-    inteiro, como diz hoje a tabela de índices do guia;
+    indexadas na base, por base e na união, com o limiar de aderência. O denominador por base
+    são as sementes indexadas na base, e não o conjunto inteiro, como diz hoje a tabela de
+    índices do guia;
   - **calibração**: registros da executada que atendem à EB1 ÷ registros da executada, por
     base, pelo casamento local. É descritiva e sem limiar: a EB1 é caracterização, nunca
     exclusão;
   - **sensibilidade**: registros da sonda fora da executada ÷ registros da sonda, por base,
     sem limiar;
   - **fração elegível da diferença**: elegíveis ÷ registros classificados da amostra da
-    diferença EB5 − EB4, com intervalo de Wilson a 95%, o método de amostragem e a faixa de
-    decisão. O nome é deliberado: a medida não é recall. Ela estima a fração elegível da perda
-    **dentro da sonda** e não mede a perda de elegíveis fora de STR1 AND STR2. Para a perda
-    total, é no máximo um limite inferior. Decisão do pesquisador de 2026-12-01: a leitura da
-    faixa usa a estimativa **e o intervalo**. Só se lê "manter" ou "reconsiderar" quando o
-    intervalo inteiro fica de um lado do limite; no resto, "inconclusivo";
+    diferença EB5 − EB4, com o método de amostragem e a faixa de decisão. O nome é
+    deliberado: a medida não é recall. Ela estima a fração elegível da perda **dentro da
+    sonda** e não mede a perda de elegíveis fora de STR1 AND STR2. Para a perda total, é no
+    máximo um limite inferior. Decisão do pesquisador de 2026-12-02: a leitura da faixa usa a
+    estimativa, sem intervalo. Abaixo do limite inferior, "manter"; acima do superior,
+    "reconsiderar"; entre os dois, "inconclusivo";
   - **fidelidade da derivação**: divergência simétrica entre a EB2/EB3 derivadas e a execução
     direta, onde houver piloto; fora dele, "não medido";
   - **fração cega**: registros da exportação sem resumo e sem palavras-chave ÷ registros da
@@ -64,7 +63,7 @@ Esta é a terceira das três changes da reestruturação do processo de busca. D
     não conta como verificada.
 - **O relatório não decide.** Ele mostra o que a regra do protocolo indica: aderência abaixo
   do limiar pede revisão da estratégia; a faixa de sensibilidade indica manter, reconsiderar
-  ou "inconclusivo", pelo intervalo. A decisão continua sendo do pesquisador.
+  ou "inconclusivo", pela estimativa. A decisão continua sendo do pesquisador.
 - **Um cálculo, duas leituras.** O relatório e `projeto avaliar` leem o mesmo cálculo de cada
   indicador; nenhum valor é calculado em dois lugares. `aderencia`, `conferencia` e
   `busca derivar` continuam como instrumentos de detalhe.

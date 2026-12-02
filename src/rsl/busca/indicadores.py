@@ -1,0 +1,604 @@
+"""Indicadores de qualidade da busca: o cálculo único que o relatório (`busca indicadores`) e
+o dossiê (`projeto avaliar`) consomem.
+
+Cada registro traz a base (ou a união), o conjunto medido, as execuções lidas com a data, o
+numerador, o denominador, o valor, o limiar e a sua origem, o estado (`medido`, `parcial`,
+`defasado`, `não medido`) e a leitura da regra do protocolo. Indicador sem dado sai `não
+medido`, com o motivo; nunca como zero nem como aprovado.
+
+O módulo não reimplementa os cálculos: chama `avalia_aderencia`, `recupera_sementes`,
+`facetas_atingidas`, `mede_divergencia`, `registros_da_expressao` e os leitores do arquivo de
+sensibilidade. A marca de defasagem é a mesma para todos os indicadores que leem execução: o
+texto registrado difere do vigente na fonte da base.
+"""
+
+import datetime
+
+from ..erros import DadosInvalidos
+from ..procedimentos import composicao_da_base
+from . import Busca
+from .aderencia import avalia_aderencia, recupera_sementes
+from .composicao import satisfaz_em
+from .derivacao import carrega_facetas, facetas_atingidas
+from .fidelidade import mede_divergencia
+from .registro import carrega_consultas, chave_dedup, coleta
+from .sensibilidade import (elegivel_de, grava_atomico, le_arquivo_sensibilidade,
+                            registros_da_expressao)
+
+# Nome com que o registro de integridade descreve cada relação.
+EXECUTADA_CONTIDA_SONDA = "executada ⊆ sonda"
+
+
+def _quieto(*_):
+    """Saída silenciosa: o cálculo não imprime; o relatório imprime."""
+
+
+def _unicos(regs):
+    """Registros únicos pela chave de deduplicação, na ordem de leitura."""
+    vistos, saida = set(), []
+    for r in regs or []:
+        k = chave_dedup(r)
+        if k not in vistos:
+            vistos.add(k)
+            saida.append(r)
+    return saida
+
+
+def _conjunto(regs):
+    return {chave_dedup(r) for r in regs or []}
+
+
+def _consultas(validas, sigla, expr=None):
+    return [c for c in validas if c.get("base") == sigla
+            and (expr is None or c.get("expressao") == expr)]
+
+
+def _execucoes(consultas):
+    return [{"id": c.get("execucao", ""), "data_hora": c.get("data_hora", "")}
+            for c in consultas]
+
+
+def defasadas(b, consultas):
+    """[(base, expressao, motivo)] das execuções cujo texto não é o vigente da fonte.
+
+    É a marca de defasagem do relatório e do dossiê: a execução só se compara ao limiar
+    quando o texto submetido é o da expressão na fonte. Execução sem texto registrado também
+    não se confere e é marcada.
+    """
+    cache, achados, vistos = {}, [], set()
+    for c in consultas or []:
+        sigla, expr = c.get("base"), c.get("expressao")
+        if not sigla or not expr:
+            continue
+        if sigla not in cache:
+            try:
+                cache[sigla] = composicao_da_base(b.ctx, b.d, sigla)[1]
+            except Exception:                                       # noqa: BLE001
+                cache[sigla] = None
+        comp = cache[sigla]
+        if comp is None:
+            continue
+        try:
+            vigente = comp.texto_da_expressao(expr)
+        except Exception:                                           # noqa: BLE001
+            continue
+        registrado = " ".join(str(c.get("texto") or "").split())
+        if not registrado:
+            motivo = "sem texto registrado"
+        elif registrado != " ".join(str(vigente).split()):
+            motivo = "texto diferente do vigente"
+        else:
+            continue
+        item = (sigla, expr, motivo)
+        if item not in vistos:
+            vistos.add(item)
+            achados.append(item)
+    return achados
+
+
+def _origem(b, chave):
+    return b.d["parametros"][chave]["origem"]
+
+
+def _uso(b, chave):
+    return b.d["parametros"][chave].get("uso", "")
+
+
+def _registro(base, indicador, conjunto, execucoes=(), numerador=None, denominador=None,
+              valor=None, limiar=None, origem="", faixa=None, estado="medido", motivo="",
+              leitura="", detalhe="", defasagens=(), amostra_parcial=False):
+    return {"base": base, "indicador": indicador, "conjunto": conjunto,
+            "execucoes": list(execucoes), "numerador": numerador,
+            "denominador": denominador, "valor": valor, "limiar": limiar,
+            "origem": origem, "faixa": faixa, "estado": estado, "motivo": motivo,
+            "leitura": leitura, "detalhe": detalhe,
+            "defasagens": list(defasagens), "amostra_parcial": amostra_parcial}
+
+
+def _nao_medido(base, indicador, conjunto, motivo, execucoes=()):
+    return _registro(base, indicador, conjunto, execucoes, estado="nao_medido",
+                     motivo=motivo)
+
+
+def _expr_calibracao(b):
+    """A expressão que exige todas as facetas (a EB1 do protocolo), ou None."""
+    ids = set(b.faceta_de.values())
+    candidatas = []
+    for nome, grupos in b.grupos.items():
+        if {s for grupo in grupos for s in grupo} == ids:
+            candidatas.append(nome)
+    return sorted(candidatas)[0] if candidatas else None
+
+
+def _aderencia_base(b, sigla, validas):
+    sementes = [e for e in b.d["sementes"] if sigla in e["bases"]]
+    consultas = _consultas(validas, sigla, b.executada)
+    conjunto = f"sementes indexadas em {sigla} ({len(sementes)})"
+    if not consultas:
+        return [_nao_medido(sigla, "aderencia", conjunto,
+                            f"sem execução de {b.executada} registrada em {sigla}")]
+    if not sementes:
+        return [_nao_medido(sigla, "aderencia", conjunto,
+                            "nenhuma semente indexada na base")]
+    regs = _unicos(registros_da_expressao(sigla, b.executada, validas))
+    recuperadas = {e["id"] for e, via, _, _ in recupera_sementes(sementes, regs) if via}
+    av = avalia_aderencia(sementes, recuperadas, b.d["limiar"])
+    defas = defasadas(b, consultas)
+    leitura = ("defasado: a execução registrada difere do texto vigente; não se compara ao "
+               "limiar" if defas else
+               "a regra de ajuste do protocolo pede revisão da estratégia antes da busca "
+               "definitiva" if not av["aprovada"]
+               else "a aderência atinge o limiar de aderência")
+    return [_registro(sigla, "aderencia", conjunto, _execucoes(consultas),
+                      numerador=av["recuperadas"], denominador=av["total"],
+                      valor=av["proporcao"], limiar=av["limiar"],
+                      origem=_origem(b, "limiar_aderencia"),
+                      estado="defasado" if defas else "medido", leitura=leitura,
+                      detalhe="; ".join(f"{s} {e} ({m})" for s, e, m in defas)
+                      if defas else "", defasagens=defas)]
+
+
+def _aderencia_uniao(b, regs_por_base, execucoes, faltam, consultas):
+    sementes = list(b.d["sementes"])
+    conjunto = f"sementes com ao menos uma base ({len(sementes)})"
+    if not consultas:
+        return [_nao_medido(None, "aderencia", conjunto,
+                            "nenhuma execução da executada registrada")]
+    recuperadas = set()
+    for sigla, regs in regs_por_base.items():
+        base_sementes = [e for e in sementes if sigla in e["bases"]]
+        recuperadas |= {e["id"] for e, via, _, _ in
+                        recupera_sementes(base_sementes, regs) if via}
+    av = avalia_aderencia(sementes, recuperadas, b.d["limiar"])
+    defas = defasadas(b, consultas)
+    leitura = ("a regra de ajuste do protocolo pede revisão da estratégia antes da busca "
+               "definitiva" if not av["aprovada"]
+               else "a aderência atinge o limiar de aderência")
+    detalhe = "; ".join(f"{s} {e} ({m})" for s, e, m in defas) if defas else ""
+    estado = "defasado" if defas else "medido"
+    if faltam and not defas:
+        estado = "parcial"
+        detalhe = ("sem execução registrada em " + ", ".join(faltam)
+                   + "; a proporção sobre as bases executadas é limite inferior da união")
+        leitura = "parcial: a união não está completa"
+    if defas:
+        leitura = "defasado: a execução registrada difere do texto vigente"
+        if faltam:
+            detalhe += "; sem execução registrada em " + ", ".join(faltam)
+    return [_registro(None, "aderencia", conjunto, execucoes,
+                      numerador=av["recuperadas"], denominador=av["total"],
+                      valor=av["proporcao"], limiar=av["limiar"],
+                      origem=_origem(b, "limiar_aderencia"), estado=estado,
+                      leitura=leitura, detalhe=detalhe, defasagens=defas)]
+
+
+def _calibracao(b, sigla, validas):
+    conjunto = f"registros únicos da executada em {sigla}"
+    consultas = _consultas(validas, sigla, b.executada)
+    if not consultas:
+        return [_nao_medido(sigla, "calibracao", conjunto,
+                            f"sem execução de {b.executada} registrada em {sigla}")]
+    expr = _expr_calibracao(b)
+    if expr is None:
+        return [_nao_medido(sigla, "calibracao", conjunto,
+                            "protocolo sem expressão que exija todas as facetas")]
+    regs = _unicos(registros_da_expressao(sigla, b.executada, validas))
+    if not regs:
+        return [_nao_medido(sigla, "calibracao", conjunto,
+                            "exportação da executada sem registros")]
+    for r in regs:
+        r["base"] = sigla
+    try:
+        facetas = carrega_facetas(b, [sigla])
+    except Exception as e:                                          # noqa: BLE001
+        return [_nao_medido(sigla, "calibracao", conjunto,
+                            f"casamento local indisponível: {e}")]
+    casam = sum(1 for r in regs
+                if expr in b.grupos
+                and satisfaz_em(b.grupos, expr, facetas_atingidas(r, facetas)))
+    defas = defasadas(b, consultas)
+    return [_registro(
+        sigla, "calibracao", conjunto, _execucoes(consultas), numerador=casam,
+        denominador=len(regs), valor=(casam / len(regs)) if regs else None,
+        estado="defasado" if defas else "medido",
+        leitura=(f"descritiva: registros da executada que o casamento local reconhece em "
+                 f"{expr}; a EB1 é caracterização da interseção, nunca exclusão, e o "
+                 f"casamento local só aproxima a base"),
+        detalhe="; ".join(f"{s} {e} ({m})" for s, e, m in defas) if defas else "",
+        defasagens=defas)]
+
+
+def _sensibilidade(b, sigla, validas):
+    conjunto = f"registros únicos da sonda em {sigla}"
+    consultas = _consultas(validas, sigla, b.sonda)
+    if not consultas:
+        return [_nao_medido(sigla, "sensibilidade", conjunto,
+                            f"sem execução de {b.sonda} registrada em {sigla}")]
+    exec_regs = registros_da_expressao(sigla, b.executada, validas)
+    sonda_regs = registros_da_expressao(sigla, b.sonda, validas)
+    if exec_regs is None or sonda_regs is None:
+        return [_nao_medido(sigla, "sensibilidade", conjunto,
+                            f"a sonda exige {b.executada} e {b.sonda} registradas")]
+    exec_chaves = _conjunto(exec_regs)
+    sonda = _unicos(sonda_regs)
+    if not sonda:
+        return [_nao_medido(sigla, "sensibilidade", conjunto,
+                            "exportação da sonda sem registros")]
+    perdidos = [r for r in sonda if chave_dedup(r) not in exec_chaves]
+    defas = defasadas(b, _consultas(validas, sigla, b.executada) + consultas)
+    return [_registro(
+        sigla, "sensibilidade", conjunto,
+        _execucoes(_consultas(validas, sigla, b.executada) + consultas),
+        numerador=len(perdidos), denominador=len(sonda),
+        valor=(len(perdidos) / len(sonda)) if sonda else None,
+        estado="defasado" if defas else "medido",
+        leitura="sem limiar: mede o tamanho da perda da sonda, não a fração elegível",
+        detalhe="; ".join(f"{s} {e} ({m})" for s, e, m in defas) if defas else "",
+        defasagens=defas)]
+
+
+def _fracao_elegivel(b, sigla, validas):
+    conjunto = "elegíveis ÷ registros classificados da amostra da diferença EB5 − EB4"
+    rel = b.config.analise("sensibilidade", base=sigla)
+    if not rel.exists():
+        return [_nao_medido(sigla, "fracao_elegivel", conjunto,
+                            f"amostra da sensibilidade ausente em {rel.name}")]
+    dado = le_arquivo_sensibilidade(rel)
+    amostra = dado.get("amostra") or []
+    if not amostra:
+        return [_nao_medido(sigla, "fracao_elegivel", conjunto,
+                            "amostra da sensibilidade vazia")]
+    total = len(amostra)
+    classificados = sum(1 for x in amostra if (x.get("elegivel") or "").strip())
+    sim = sum(1 for x in amostra if elegivel_de(x))
+    consultas = (_consultas(validas, sigla, b.executada)
+                 + _consultas(validas, sigla, b.sonda))
+    defas = defasadas(b, consultas)
+    detalhe = ("a medida vale dentro da sonda: estima a fração elegível da perda EB5 − "
+               "EB4 e não mede a perda de elegíveis fora de STR1 AND STR2; para a perda "
+               "total, é no máximo um limite inferior; amostragem sistemática sobre a perda "
+               f"ordenada por título; {classificados}/{total} classificados")
+    if defas:
+        detalhe += "; " + "; ".join(f"{s} {e} ({m})" for s, e, m in defas)
+    baixo, alto = b.limite_sensibilidade
+    valor = ((sim / classificados) if classificados else None) if classificados < total \
+        else (sim / total if total else None)
+    if defas:
+        estado = "defasado"
+        leitura = ("defasado: a execução registrada difere do texto vigente; não se compara "
+                   "à faixa")
+    elif classificados < total:
+        estado = "parcial"
+        leitura = "parcial: a decisão exige a amostra inteira"
+    else:
+        estado = "medido"
+        leitura = leitura_faixa(valor, baixo, alto)
+    return [_registro(
+        sigla, "fracao_elegivel", conjunto, _execucoes(consultas), numerador=sim,
+        denominador=classificados if classificados < total else total, valor=valor,
+        faixa=b.limite_sensibilidade, origem=_origem(b, "sensibilidade"),
+        estado=estado, leitura=leitura, detalhe=detalhe, defasagens=defas,
+        amostra_parcial=classificados < total)]
+
+
+def _fidelidade(b, sigla, validas):
+    conjunto = f"divergência simétrica da derivação em {sigla}"
+    registros = []
+    # A expressão de calibração (todas as facetas) não é expressão de fidelidade.
+    calibracao = _expr_calibracao(b)
+    for expr in sorted(b.derivaveis - ({calibracao} if calibracao else set())):
+        diretas = _consultas(validas, sigla, expr)
+        if not diretas:
+            registros.append(_nao_medido(
+                sigla, "fidelidade", f"{conjunto} ({expr})",
+                "sem piloto de fidelidade: derivada localmente"))
+            continue
+        try:
+            medida = mede_divergencia(b, sigla, expr, saida=_quieto)
+        except DadosInvalidos as e:
+            registros.append(_nao_medido(sigla, "fidelidade", f"{conjunto} ({expr})", str(e)))
+            continue
+        consultas = diretas + _consultas(validas, sigla, b.executada)
+        defas = defasadas(b, consultas)
+        reprovada = medida["divergencia"] > b.limite_divergencia
+        leitura = ("defasado: a execução registrada difere do texto vigente; não se compara "
+                   "ao limiar" if defas else
+                   f"a derivação local de {expr} é reprovada nesta base"
+                   if reprovada else f"a derivação local de {expr} é aprovada nesta base")
+        registros.append(_registro(
+            sigla, "fidelidade", f"{conjunto} ({expr})", _execucoes(consultas),
+            numerador=len(medida["so_direto"]) + len(medida["so_derivado"]),
+            denominador=len(medida["direto"] | medida["derivado"]),
+            valor=medida["divergencia"], limiar=b.limite_divergencia,
+            origem=_origem(b, "divergencia_fidelidade"),
+            estado="defasado" if defas else "medido", leitura=leitura,
+            detalhe=(f"casamento local aproxima a base; execução direta de {expr} em "
+                     f"{sigla}" + ("; " + "; ".join(f"{s} {e} ({m})" for s, e, m in defas)
+                                   if defas else "")),
+            defasagens=defas))
+    return registros
+
+
+def _fracao_cega(b, sigla, validas):
+    conjunto = f"registros da exportação da executada em {sigla}"
+    consultas = _consultas(validas, sigla, b.executada)
+    if not consultas:
+        return [_nao_medido(sigla, "fracao_cega", conjunto,
+                            f"sem execução de {b.executada} registrada em {sigla}")]
+    regs = _unicos(coleta(consultas, saida=_quieto))
+    if not regs:
+        return [_nao_medido(sigla, "fracao_cega", conjunto,
+                            "exportação da executada sem registros")]
+    sem_resumo = [r for r in regs if not (r.get("resumo") or "").strip()]
+    sem_palavras = [r for r in regs if not (r.get("palavras_chave") or "").strip()]
+    cegos = [r for r in regs if not (r.get("resumo") or "").strip()
+             and not (r.get("palavras_chave") or "").strip()]
+    valor = len(cegos) / len(regs) if regs else None
+    defas = defasadas(b, consultas)
+    uso = _uso(b, "fracao_cega")
+    leitura = ("defasado: a execução registrada difere do texto vigente; não se compara ao "
+               "limiar" if defas else
+               f"uso declarado na tabela: {uso}" if uso
+               else "uso não declarado no protocolo")
+    detalhe = (f"sem resumo: {len(sem_resumo)}; sem palavras-chave: {len(sem_palavras)}; "
+               f"sem os dois: {len(cegos)}")
+    if defas:
+        detalhe += "; " + "; ".join(f"{s} {e} ({m})" for s, e, m in defas)
+    return [_registro(
+        sigla, "fracao_cega", conjunto, _execucoes(consultas), numerador=len(cegos),
+        denominador=len(regs), valor=valor, limiar=b.d["parametros"]["fracao_cega"]["valor"],
+        origem=_origem(b, "fracao_cega"), estado="defasado" if defas else "medido",
+        leitura=leitura, detalhe=detalhe, defasagens=defas)]
+
+
+def _integridade(b, sigla, validas):
+    registros = []
+    consultas = _consultas(validas, sigla)
+    if not consultas:
+        return [_nao_medido(sigla, "integridade", f"execuções registradas em {sigla}",
+                            f"sem execução registrada em {sigla}")]
+    retornos = [c for c in consultas if c.get("retorno_declarado") is not None]
+    divergentes = [c for c in retornos
+                   if int(c.get("retorno_declarado") or 0) != int(c.get("registros_lidos") or 0)]
+    detalhe = "; ".join(
+        f"{c['execucao']}: retorno {c.get('retorno_declarado')} × lidos "
+        f"{c.get('registros_lidos')}"
+        + (f" — justificativa: {c.get('justificativa_divergencia')}"
+           if c.get("justificativa_divergencia") else "")
+        for c in divergentes)
+    if not retornos:
+        registros.append(_nao_medido(
+            sigla, "integridade", f"retorno exibido × registros lidos em {sigla}",
+            "nenhuma execução com retorno declarado"))
+    else:
+        registros.append(_registro(
+            sigla, "integridade", f"retorno exibido × registros lidos em {sigla}",
+            _execucoes(consultas), numerador=len(retornos) - len(divergentes),
+            denominador=len(retornos),
+            valor=(len(retornos) - len(divergentes)) / len(retornos), estado="medido",
+            leitura=("retorno confere com os registros lidos" if not divergentes
+                     else "retorno diverge dos registros lidos"),
+            detalhe=detalhe))
+
+    exec_regs = registros_da_expressao(sigla, b.executada, validas)
+    sonda_regs = registros_da_expressao(sigla, b.sonda, validas)
+    if exec_regs is None:
+        registros.append(_nao_medido(
+            sigla, "integridade", f"{EXECUTADA_CONTIDA_SONDA} em {sigla}",
+            f"sem execução de {b.executada} registrada"))
+    elif sonda_regs is None:
+        registros.append(_nao_medido(
+            sigla, "integridade", f"{EXECUTADA_CONTIDA_SONDA} em {sigla}",
+            f"sem execução de {b.sonda} registrada"))
+    else:
+        exec_chaves, sonda_chaves = _conjunto(exec_regs), _conjunto(sonda_regs)
+        fora = sorted(exec_chaves - sonda_chaves)
+        registros.append(_registro(
+            sigla, "integridade", f"{EXECUTADA_CONTIDA_SONDA} em {sigla}",
+            _execucoes(_consultas(validas, sigla, b.executada)
+                       + _consultas(validas, sigla, b.sonda)),
+            numerador=len(exec_chaves) - len(fora), denominador=len(exec_chaves),
+            valor=((len(exec_chaves) - len(fora)) / len(exec_chaves))
+            if exec_chaves else None, estado="medido",
+            leitura=("relação verificada" if not fora else
+                     f"relação violada: {len(fora)} registro(s) fora, {fora[:5]}"),
+            detalhe="; ".join(fora)))
+
+    for expr in sorted(b.derivaveis):
+        diretas = _consultas(validas, sigla, expr)
+        if not diretas or exec_regs is None:
+            registros.append(_nao_medido(
+                sigla, "integridade", f"{expr} ⊆ {b.executada} em {sigla}",
+                "derivada localmente"))
+            continue
+        diretos = _conjunto(registros_da_expressao(sigla, expr, validas))
+        if not diretos:
+            registros.append(_nao_medido(
+                sigla, "integridade", f"{expr} ⊆ {b.executada} em {sigla}",
+                f"exportação direta de {expr} sem registros"))
+            continue
+        exec_chaves = _conjunto(exec_regs)
+        fora = sorted(diretos - exec_chaves)
+        registros.append(_registro(
+            sigla, "integridade", f"{expr} ⊆ {b.executada} em {sigla}",
+            _execucoes(diretas + _consultas(validas, sigla, b.executada)),
+            numerador=len(diretos) - len(fora), denominador=len(diretos),
+            valor=(len(diretos) - len(fora)) / len(diretos), estado="medido",
+            leitura=("relação verificada" if not fora else
+                     f"relação violada: {len(fora)} registro(s) fora, {fora[:5]}"),
+            detalhe="; ".join(fora)))
+    return registros
+
+
+INDICADORES = ("aderencia", "calibracao", "sensibilidade", "fracao_elegivel",
+               "fracao_cega", "fidelidade", "integridade")
+_FUNCOES = {
+    "aderencia": _aderencia_base,
+    "calibracao": _calibracao,
+    "sensibilidade": _sensibilidade,
+    "fracao_elegivel": _fracao_elegivel,
+    "fracao_cega": _fracao_cega,
+    "fidelidade": _fidelidade,
+    "integridade": _integridade,
+}
+
+
+def calcula(b, sigla=None, apenas=None):
+    """Lista de registros de indicador, por base (na ordem da tabela) e a união.
+
+    Com `sigla`, só aquela base; com `apenas`, só os indicadores nomeados (o dossiê pede um
+    de cada vez). O cálculo não imprime. Exportação ausente no cache sobe como DADOS,
+    nomeando a execução.
+    """
+    nomes = list(apenas or INDICADORES)
+    _, validas = carrega_consultas(b)
+    bases = [base for base in b.d["bases"] if sigla is None or base["sigla"] == sigla]
+    registros, regs_por_base, execucoes, faltam, consultas_uniao = [], {}, [], [], []
+    for base in bases:
+        s = base["sigla"]
+        if "aderencia" in nomes:
+            consultas = _consultas(validas, s, b.executada)
+            if consultas:
+                regs_por_base[s] = _unicos(registros_da_expressao(s, b.executada, validas))
+                execucoes += _execucoes(consultas)
+                consultas_uniao += consultas
+            else:
+                regs_por_base[s] = []
+                faltam.append(s)
+        for nome in nomes:
+            registros += _FUNCOES[nome](b, s, validas)
+    if sigla is None and "aderencia" in nomes:
+        registros += _aderencia_uniao(b, regs_por_base, execucoes, faltam, consultas_uniao)
+    return registros
+
+
+# ------------------------------------------------------------------------- relatório
+def leitura_faixa(valor, baixo, alto):
+    """A leitura da faixa de sensibilidade pela estimativa, sem intervalo.
+
+    Abaixo do limite inferior, manter; acima do superior, reconsiderar; dentro, inconclusivo.
+    A comparação é estrita: o valor no limite fica inconclusivo.
+    """
+    if valor is None:
+        return "não medido: amostra vazia"
+    if valor < baixo:
+        return f"a regra indica manter a EB4 ({valor:.1%} < {baixo:.0%})"
+    if valor > alto:
+        return f"a regra indica reconsiderar a EB4 ({valor:.1%} > {alto:.0%})"
+    return (f"inconclusivo: {valor:.1%} na faixa {baixo:.0%}–{alto:.0%}; requer análise "
+            f"qualitativa dos elegíveis, das razões de não recuperação e da viabilidade de "
+            f"ampliar a EB4")
+
+
+def _pct(valor):
+    return "—" if valor is None else f"{valor:.1%}"
+
+
+def _linha(registro):
+    valor = _pct(registro["valor"])
+    if registro["numerador"] is not None and registro["denominador"]:
+        valor = (f"{registro['numerador']}/{registro['denominador']} = {valor}")
+    elif not registro["denominador"]:
+        valor = "—"
+    limiar = "—"
+    if registro["limiar"] is not None:
+        if isinstance(registro["limiar"], list):
+            limiar = " a ".join(_pct(x) for x in registro["limiar"])
+        else:
+            limiar = _pct(registro["limiar"])
+        if registro["origem"]:
+            limiar += f" [{registro['origem']}]"
+    elif registro["faixa"] is not None:
+        limiar = "faixa " + " a ".join(_pct(x) for x in registro["faixa"])
+        if registro["origem"]:
+            limiar += f" [{registro['origem']}]"
+    execs = ", ".join(f"{e['id']} ({e['data_hora'] or 'sem data'})"
+                      for e in registro["execucoes"]) or "—"
+    partes = [f"- **{registro['indicador']}** — {registro['conjunto']}",
+              f"  - execuções: {execs}",
+              f"  - valor: {valor}",
+              f"  - limiar: {limiar}",
+              f"  - estado: {registro['estado']}"]
+    if registro["leitura"]:
+        partes.append(f"  - leitura: {registro['leitura']}")
+    if registro["motivo"]:
+        partes.append(f"  - motivo: {registro['motivo']}")
+    if registro["detalhe"]:
+        partes.append(f"  - detalhe: {registro['detalhe']}")
+    return partes
+
+
+def texto_relatorio(b, registros):
+    """Relatório em Markdown: uma seção por base, a união e os não medidos."""
+    agora = datetime.datetime.now().isoformat(timespec="seconds")
+    z = b.d["zotero"]
+    linhas = ["# Indicadores de qualidade da busca", "",
+              f"- cálculo: {agora}",
+              f"- cópia das sementes: versão {z['versao']}, lida em {z['lida_em']}",
+              f"- protocolo: {b.ctx.caminho_protocolo}", ""]
+    nomes = [base["sigla"] for base in b.d["bases"]]
+    for nome in nomes + [None]:
+        secao = registros if nome is None else [r for r in registros if r["base"] == nome]
+        if nome is None:
+            secao = [r for r in registros if r["base"] is None]
+            titulo = "União"
+        else:
+            titulo = next(base["nome"] for base in b.d["bases"] if base["sigla"] == nome)
+        medidos = [r for r in secao if r["estado"] != "nao_medido"]
+        nao_medidos = [r for r in secao if r["estado"] == "nao_medido"]
+        if not medidos and not nao_medidos:
+            continue
+        linhas += [f"## {titulo}", ""]
+        if not medidos:
+            linhas += ["Nenhum indicador medido nesta seção; o motivo está em "
+                       "\"Não medido\".", ""]
+        for r in medidos:
+            linhas += _linha(r) + [""]
+    faltando = [r for r in registros if r["estado"] == "nao_medido"]
+    linhas += ["## Não medido", ""]
+    if not faltando:
+        linhas.append("Nenhum indicador ficou sem medição.")
+    for r in faltando:
+        onde = r["base"] or "união"
+        linhas.append(f"- {onde} — {r['indicador']} — {r['conjunto']}: "
+                      f"{r['motivo'] or 'sem dado'}")
+    linhas += ["", "A fração elegível vale dentro da sonda: estima a fração elegível da "
+                   "perda EB5 − EB4 e não mede a perda de elegíveis fora de STR1 AND STR2; "
+                   "para a perda total, é no máximo um limite inferior.", "",
+               "O relatório não decide: repete a leitura da regra do protocolo. A "
+               "decisão é do pesquisador.", ""]
+    return "\n".join(linhas)
+
+
+def cmd_indicadores(ctx, a=None):
+    b = Busca(ctx)
+    sigla = getattr(a, "sigla", None) if a is not None else None
+    if sigla:
+        _, sigla = b.exige_bd(sigla)
+    registros = calcula(b, sigla)
+    texto = texto_relatorio(b, registros)
+    print(texto)
+    caminho = b.config.saida("indicadores")
+    grava_atomico(caminho, texto)
+    print(f"Relatório gravado em {caminho}.")
+    return 0

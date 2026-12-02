@@ -26,22 +26,24 @@
 protocolo = "docs/protocolo_busca.md"
 
 # ------------------------------------------------------------------ padrões sobrescritos
-# Valores usados só quando o protocolo não declara o parâmetro.
+# Valores usados só quando o protocolo não declara o parâmetro na tabela "Parâmetros de
+# qualidade da busca". O protocolo é a fonte; aqui fica o padrão.
 [padroes]
 # CE de "Intervalo temporal" com ação Incluir ("após o ano AAAA").
 recorte_ano_min = 2017
-# Regra de ajuste do conjunto-semente ("recuperação inferior a N% das sementes de
-# validação").
+# Limiar de aderência do conjunto-semente (chave `limiar_aderencia` da tabela do protocolo).
 limiar_aderencia = 0.80
-# Faixa de decisão da EB4 pela fração elegível da diferença EB5 − EB4: abaixo do primeiro
-# limite, manter a EB4; acima do segundo, reconsiderar e, se necessário, emendar; entre os
-# dois, inconclusivo (análise qualitativa dos elegíveis, das razões de não recuperação e da
-# viabilidade de ampliar a expressão). A coluna "Uso dos resultados" da EB5 e a tabela de
-# notas operacionais do protocolo remetem a esta chave.
+# Faixa de decisão da EB4 pela fração elegível da diferença EB5 − EB4 (chave
+# `sensibilidade`): abaixo do primeiro limite, manter a EB4; acima do segundo, reconsiderar
+# e, se necessário, emendar; entre os dois, inconclusivo (análise qualitativa dos elegíveis,
+# das razões de não recuperação e da viabilidade de ampliar a expressão).
 sensibilidade = [0.05, 0.15]
-# Divergência simétrica máxima no teste de fidelidade da derivação: acima dela a derivação
-# local é reprovada (o protocolo não a declara hoje).
+# Divergência simétrica máxima no teste de fidelidade da derivação (chave
+# `divergencia_fidelidade`): acima dela a derivação local é reprovada.
 divergencia_fidelidade = 0.10
+# Fração cega máxima das exportações (chave `fracao_cega`): proporção de registros sem
+# resumo e sem palavras-chave. Decisão do pesquisador de 2026-12-02.
+fracao_cega = 0.15
 
 # ------------------------------------------------------- parâmetros só desta configuração
 [conferencia]
@@ -134,6 +136,9 @@ leitura_sensibilidade = "leitura_sensibilidade_{base}.md"
 # Perda completa da sonda para a executada, por base (CSV): todos os registros da perda, com
 # chave, ano, título e DOI, na ordem do título. Regenerável.
 perda = "perda_{base}.csv"
+# Relatório dos indicadores de qualidade da busca (Markdown): uma seção por base, a união e
+# o que não foi medido, com numerador, denominador, limiar e origem. Regenerável, sem rede.
+indicadores = "indicadores_busca.md"
 
 [analise]
 # Juízo do pesquisador sobre os resultados, versionado: `pasta` não pode ficar dentro de

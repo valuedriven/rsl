@@ -146,166 +146,105 @@ def _data_de_arquivo(caminho):
         return ""
 
 
-def _texto_normalizado(texto):
-    return " ".join(str(texto or "").split())
-
-
 def _defasadas(b, consultas):
-    """[(base, expressao, motivo)] das execuções cujo texto não é o vigente da fonte.
+    """A marca de defasagem do módulo único dos indicadores (a mesma do relatório)."""
+    from ..busca.indicadores import defasadas                      # noqa: PLC0415
+    return defasadas(b, consultas)
 
-    A execução só alimenta métrica quando o texto submetido é o da expressão na fonte da
-    base. Execução sem texto também não se confere: a igualdade ao vigente não se demonstra.
-    """
-    from ..procedimentos import composicao_da_base                  # noqa: PLC0415
-    cache, achados, vistos = {}, [], set()
-    for c in consultas:
-        sigla, expr = c.get("base"), c.get("expressao")
-        if not sigla or not expr:
-            continue
-        if sigla not in cache:
-            try:
-                cache[sigla] = composicao_da_base(b.ctx, b.d, sigla)[1]
-            except Exception:                                       # noqa: BLE001
-                cache[sigla] = None
-        comp = cache[sigla]
-        if comp is None:
-            continue
-        try:
-            vigente = comp.texto_da_expressao(expr)
-        except Exception:                                           # noqa: BLE001
-            continue
-        registrado = _texto_normalizado(c.get("texto"))
-        if not registrado:
-            motivo = "sem texto registrado"
-        elif registrado != _texto_normalizado(vigente):
-            motivo = "texto diferente do vigente"
-        else:
-            continue
-        item = (sigla, expr, motivo)
-        if item not in vistos:
-            vistos.add(item)
-            achados.append(item)
-    return achados
+
+def _datas_de(registros):
+    datas = [e.get("data_hora") for r in registros for e in r.get("execucoes", [])
+             if e.get("data_hora")]
+    return max(datas) if datas else ""
 
 
 def _medida_aderencia(ctx):
     from ..busca import Busca                                      # noqa: PLC0415
-    from ..busca.aderencia import avalia_aderencia, recupera_sementes
-    from ..busca.registro import (carrega_consultas, coleta, exige_registros, identifica,
-                                  selecao_do_corpus)
+    from ..busca.indicadores import calcula                        # noqa: PLC0415
     b = Busca(ctx)
-    _, validas = carrega_consultas(b)
-    lidas, _ = selecao_do_corpus(b, validas)
-    quieto = lambda *_: None                                       # noqa: E731
-    regs = [r for r in exige_registros(identifica(coleta(lidas, saida=quieto),
-                                                  saida=quieto))
-            if not r["duplicata_de"]]
-    recuperadas = {e["id"] for e, via, _, _ in recupera_sementes(b.d["sementes"], regs)
-                   if via}
-    r = avalia_aderencia(b.d["sementes"], recuperadas, b.d["limiar"])
-    datas = [c.get("data_hora") for c in lidas if c.get("data_hora")]
-    defasadas = _defasadas(b, lidas)
-    detalhe = (f"{r['recuperadas']}/{r['total']} sementes recuperadas"
-               + (f"; intervalo de Wilson {r['intervalo'][0]:.1%}–"
-                  f"{r['intervalo'][1]:.1%}" if r["intervalo"] else ""))
-    if defasadas:
-        detalhe += ("; execução defasada: "
-                    + "; ".join(f"{s} {e} ({m})" for s, e, m in defasadas))
-    return Medida(valor=r["proporcao"], limiar=r["limiar"],
-                  origem="protocolo (`limiar_aderencia`; padrão do config.toml)",
-                  data=max(datas) if datas else "",
-                  estado="defasado" if defasadas else "medido", detalhe=detalhe)
+    registros = calcula(b, apenas=["aderencia"])
+    uniao = next((r for r in registros if r["base"] is None), None)
+    if uniao is None or uniao["valor"] is None:
+        raise SemDado(uniao["motivo"] if uniao else "aderência não medida")
+    por_base = [r for r in registros if r["base"] is not None
+                and r["valor"] is not None]
+    detalhe = (f"{uniao['numerador']}/{uniao['denominador']} sementes recuperadas na "
+               f"união")
+    if por_base:
+        detalhe += "; " + "; ".join(
+            f"{r['base']}: {r['numerador']}/{r['denominador']} = {r['valor']:.1%}"
+            for r in por_base)
+    if uniao["detalhe"]:
+        detalhe += "; " + uniao["detalhe"]
+    return Medida(valor=uniao["valor"], limiar=uniao["limiar"], origem=uniao["origem"],
+                  data=_datas_de([uniao]), estado=uniao["estado"], detalhe=detalhe)
 
 
 def _medida_fidelidade(ctx):
     from ..busca import Busca                                      # noqa: PLC0415
-    from ..busca.fidelidade import mede_divergencia
-    from ..busca.registro import carrega_consultas
-    from ..busca.sensibilidade import registros_da_expressao
-    from ..erros import DadosInvalidos
+    from ..busca.indicadores import calcula                        # noqa: PLC0415
     b = Busca(ctx)
-    _, validas = carrega_consultas(b)
-    pares = []
-    for base in b.d["bases"]:
-        for expr in sorted(b.derivaveis):
-            if registros_da_expressao(base["sigla"], expr, validas) is None:
-                continue
-            try:
-                pares.append(mede_divergencia(b, base["sigla"], expr,
-                                              saida=lambda *_: None))
-            except DadosInvalidos:
-                continue
-    if not pares:
+    registros = [r for r in calcula(b, apenas=["fidelidade"])
+                 if r["valor"] is not None]
+    if not registros:
         raise SemDado("nenhuma execução direta de expressão de conferência registrada")
-    pior = max(pares, key=lambda m: m["divergencia"])
-    relevantes = set(b.derivaveis) | {b.executada}
-    defasadas = _defasadas(b, [c for c in validas if c.get("expressao") in relevantes])
-    detalhe = "; ".join(f"{m['base']} {m['expressao']}: {m['divergencia']:.1%}"
-                        for m in pares)
-    if defasadas:
-        detalhe += ("; execução defasada: "
-                    + "; ".join(f"{s} {e} ({m})" for s, e, m in defasadas))
-    return Medida(valor=pior["divergencia"], limiar=b.limite_divergencia,
-                  origem="config.toml (`padroes.divergencia_fidelidade`)",
-                  data=pior["data"], direcao="menor_melhor",
-                  estado="defasado" if defasadas else "medido", detalhe=detalhe)
+    pior = max(registros, key=lambda r: r["valor"])
+    detalhe = "; ".join(f"{r['base']} {r['conjunto']}: {r['valor']:.1%}"
+                        for r in registros)
+    if any(r["estado"] == "defasado" for r in registros):
+        detalhe += "; execução defasada: " + "; ".join(
+            f"{s} {e} ({m})" for r in registros if r["estado"] == "defasado"
+            for s, e, m in r["defasagens"])
+    return Medida(valor=pior["valor"], limiar=pior["limiar"], origem=pior["origem"],
+                  data=_datas_de(registros), direcao="menor_melhor",
+                  estado=("defasado" if any(r["estado"] == "defasado" for r in registros)
+                          else "medido"), detalhe=detalhe)
 
 
 def _medida_sensibilidade(ctx):
+    """A verificação `sensibilidade` do dossiê é a fração elegível da amostra (critério B03);
+    a perda bruta da sonda é o indicador `sensibilidade` do relatório, que não entra na
+    rubrica."""
     from ..busca import Busca                                      # noqa: PLC0415
-    from ..busca.registro import carrega_consultas, chave_dedup
-    from ..busca.sensibilidade import (elegivel_de, le_arquivo_sensibilidade,
-                                       registros_da_expressao)
-    from ..erros import DadosInvalidos
+    from ..busca.indicadores import calcula                        # noqa: PLC0415
     b = Busca(ctx)
-    _, validas = carrega_consultas(b)
-    medidas = []
-    for base in b.d["bases"]:
-        rel = b.config.analise("sensibilidade", base=base["sigla"])
-        if not rel.exists():
-            continue
-        try:
-            dado = le_arquivo_sensibilidade(rel)
-        except DadosInvalidos:
-            continue
-        amostra = dado.get("amostra") or []
-        if not amostra:
-            continue
-        total = len(amostra)
-        classificados = sum(1 for x in amostra if (x.get("elegivel") or "").strip())
-        det = f"amostra de {total}, {classificados} classificados"
-        try:
-            executada = registros_da_expressao(base["sigla"], b.executada, validas)
-            sonda = registros_da_expressao(base["sigla"], b.sonda, validas)
-        except DadosInvalidos:
-            executada = sonda = None
-        if executada is not None and sonda is not None:
-            perdidos = [r for r in sonda if chave_dedup(r) not in
-                        {chave_dedup(x) for x in executada}]
-            det += f"; perda de {len(perdidos)} em {len({chave_dedup(x) for x in sonda})}"
-        if classificados < total:
-            medidas.append(Medida(valor=classificados / total, estado="parcial",
-                                  origem="arquivo de decisão da sensibilidade "
-                                         "(`[analise] sensibilidade`)",
-                                  data=_data_de_arquivo(rel), detalhe=det,
-                                  faixa=b.limite_sensibilidade))
-            continue
-        sim = sum(1 for x in amostra if elegivel_de(x))
-        medidas.append(Medida(valor=sim / total, limiar=None,
-                              origem="arquivo de decisão da sensibilidade "
-                                     "(`[analise] sensibilidade`)",
-                              data=_data_de_arquivo(rel), detalhe=det,
-                              faixa=b.limite_sensibilidade))
-    if not medidas:
+    registros = [r for r in calcula(b, apenas=["fracao_elegivel"])
+                 if r["estado"] != "nao_medido"]
+    if not registros:
         raise SemDado("nenhuma amostra de sensibilidade classificada")
-    if any(m.estado == "parcial" for m in medidas):
-        p = next(m for m in medidas if m.estado == "parcial")
-        p.detalhe = "; ".join(m.detalhe for m in medidas)
-        return p
-    # O valor exibido é a maior fração elegível; a faixa de decisão fica ao lado.
-    pior = max(medidas, key=lambda m: m.valor)
-    pior.detalhe = "; ".join(m.detalhe for m in medidas)
-    return pior
+    partes = []
+    for r in registros:
+        valor = "—" if r["valor"] is None else f"{r['valor']:.1%}"
+        partes.append(f"{r['base']}: {r['numerador']}/{r['denominador']} = {valor} "
+                      f"({r['estado']})")
+    detalhe = "; ".join(partes)
+    parcial = next((r for r in registros if r.get("amostra_parcial")), None)
+    if parcial is not None:
+        return Medida(valor=parcial["valor"], limiar=None, origem=parcial["origem"],
+                      data=_datas_de(registros), estado="parcial",
+                      detalhe=(parcial["detalhe"] + "; " + detalhe).strip("; "),
+                      faixa=parcial["faixa"])
+    pior = max(registros, key=lambda r: r["valor"] or 0)
+    return Medida(valor=pior["valor"], limiar=None, origem=pior["origem"],
+                  data=_datas_de(registros), estado="medido", detalhe=detalhe,
+                  faixa=pior["faixa"])
+
+
+def _medida_calibracao(ctx):
+    from ..busca import Busca                                      # noqa: PLC0415
+    from ..busca.indicadores import calcula                        # noqa: PLC0415
+    b = Busca(ctx)
+    registros = [r for r in calcula(b, apenas=["calibracao"])
+                 if r["valor"] is not None]
+    if not registros:
+        raise SemDado("nenhuma calibração medida")
+    pior = min(registros, key=lambda r: r["valor"])
+    detalhe = "; ".join(f"{r['base']}: {r['numerador']}/{r['denominador']} = "
+                        f"{r['valor']:.1%}" for r in registros)
+    return Medida(valor=pior["valor"], limiar=None,
+                  origem="casamento local sobre a exportação da executada; descritiva, "
+                         "sem limiar",
+                  data=_datas_de(registros), estado=pior["estado"], detalhe=detalhe)
 
 
 def _medida_cobertura_campo(ctx):
@@ -473,6 +412,9 @@ MEDIDAS = {
     "sensibilidade": Verificacao("sensibilidade", "medida",
                                  "Amostra da sonda classificada e fração elegível",
                                  executa=_medida_sensibilidade),
+    "calibracao": Verificacao("calibracao", "medida",
+                              "Registros da executada reconhecidos na EB1 (descritiva)",
+                              executa=_medida_calibracao),
     "cobertura_campo": Verificacao("cobertura_campo", "medida",
                                    "Cobertura dos termos do protocolo nos blocos da base",
                                    executa=_medida_cobertura_campo),
@@ -503,6 +445,7 @@ COMANDOS = {
     "aderencia": "aderencia medir",
     "fidelidade": "conferencia fidelidade",
     "sensibilidade": "conferencia sensibilidade",
+    "calibracao": "busca indicadores",
     "cobertura_campo": "busca derivar",
     "controle_terminologico": "termos validar",
     "sintaxe_medida": "busca sondar",

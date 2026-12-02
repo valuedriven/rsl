@@ -583,7 +583,7 @@ peso = 2
 
 [[secoes.criterios]]
 id = "B03"
-nome = "Sensibilidade medida e amostra classificada"
+nome = "Fração elegível da amostra da sonda"
 componente = "MET"
 tipo = "medida"
 verificacao = "sensibilidade"
@@ -619,6 +619,14 @@ nome = "Os resultados da busca foram avaliados quanto à pertinência"
 componente = "EXEC"
 tipo = "manual"
 verificacao = "revisao_busca"
+peso = 1
+
+[[secoes.criterios]]
+id = "B08"
+nome = "Calibração da executada pela interseção das quatro facetas (descritiva)"
+componente = "MET"
+tipo = "medida"
+verificacao = "calibracao"
 peso = 1
 
 [[secoes]]

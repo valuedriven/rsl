@@ -1,7 +1,5 @@
 """Teste de aderência ao conjunto-semente, sobre as consultas registradas."""
 
-import math
-
 from .. import doi as _doi
 from ..markdown import normaliza
 from ..saida import Saida
@@ -25,33 +23,16 @@ def casa_titulo(idx, chave):
     return [], prefixo
 
 
-def wilson(k, n, z=1.96):
-    """Intervalo de Wilson a 95% para k sucessos em n tentativas.
-
-    Com n pequeno e proporção perto de 1, o intervalo normal sai assimétrico de forma
-    errada e ultrapassa 100%; o Wilson tem cobertura adequada nessa faixa e usa só a
-    biblioteca padrão.
-    """
-    if n <= 0:
-        return None
-    p = k / n
-    denom = 1 + z * z / n
-    centro = (p + z * z / (2 * n)) / denom
-    meio = (z / denom) * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n))
-    return max(0.0, centro - meio), min(1.0, centro + meio)
-
-
 def avalia_aderencia(sementes, recuperadas, limiar):
     """Contagem e decisão sobre o conjunto. `recuperadas` é o conjunto de IDs recuperados.
 
-    Um numerador e um denominador: a proporção, o intervalo de Wilson a 95% sobre eles e a
-    comparação com o limiar, que é a que decide a passagem.
+    Um numerador e um denominador: a proporção e a comparação com o limiar, que é a que
+    decide a passagem. Não se exibe intervalo (decisão do pesquisador, 2026-12-02).
     """
     ids = [e["id"] for e in sementes if e["id"] in recuperadas]
     total = len(sementes)
     proporcao = len(ids) / total if total else 0.0
     return {"total": total, "recuperadas": len(ids), "ids": ids, "proporcao": proporcao,
-            "intervalo": wilson(len(ids), total),
             "aprovada": total > 0 and proporcao >= limiar, "limiar": limiar}
 
 
@@ -101,8 +82,8 @@ def aderencia(b):
     recorte temporal — o conjunto-semente valida o desenho da busca, não os critérios de
     elegibilidade.
 
-    Relata uma única aderência, sobre o conjunto, com o intervalo de Wilson a 95%, e a
-    compara ao limiar: é a que decide a passagem. A semente conta como recuperada por
+    Relata uma única aderência, sobre o conjunto, e a compara ao limiar: é a que decide a
+    passagem. A semente conta como recuperada por
     casamento exato de título ou pelo DOI, e o relato diz por qual. A indexação declarada de
     cada semente é o campo `bases` do arquivo de sementes: ausência por falta de indexação
     não é falha da string, e `aderencia diagnosticar` separa as causas de cada perda.
@@ -136,8 +117,6 @@ def aderencia(b):
     av = avalia_aderencia(sementes, recuperadas, b.d["limiar"])
     print(f"\n  ADERÊNCIA — {av['recuperadas']}/{av['total']} sementes recuperadas = "
           f"{av['proporcao']:.1%}")
-    lo, hi = av["intervalo"]
-    print(f"    intervalo de Wilson a 95%: {lo:.1%}–{hi:.1%}")
     print(f"    limiar do protocolo: {av['limiar']:.0%} — "
           f"{'APROVADA' if av['aprovada'] else 'REPROVADA'}; esta é a aderência que "
           f"decide a passagem")

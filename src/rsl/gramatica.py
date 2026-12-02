@@ -252,15 +252,53 @@ class FrasePadrao(Elemento):
         return self.texto
 
 
+class TrechoRegra(Elemento):
+    """Trecho do protocolo que aplica um parâmetro de qualidade e remete à tabela.
+
+    `padrao` localiza a linha do trecho; com `coluna`, a célula daquela coluna é o trecho (a
+    linha inteira, sem ela). Percentual no trecho reprova: seria uma segunda fonte do valor
+    que a tabela declara.
+    """
+
+    tipo = "trecho"
+
+    def __init__(self, nome, documento, secao, texto, padrao, coluna=None,
+                 parametro=None, exigencia=OPCIONAL, descricao=""):
+        self.texto = texto
+        self.padrao = re.compile(padrao, re.M)
+        self.coluna = coluna
+        self.parametro = parametro
+        super().__init__(nome, documento, exigencia,
+                         descricao or "percentual no trecho reprova: o valor está na tabela "
+                                      "de parâmetros de qualidade", secao=secao)
+
+    @property
+    def rotulo(self):
+        return f"trecho '{self.texto}'"
+
+    def forma(self):
+        return self.texto
+
+    def texto_do_trecho(self, linha):
+        """A linha inteira, ou a célula da coluna declarada."""
+        if self.coluna is None:
+            return linha
+        cels = [c.strip() for c in linha.strip().strip("|").split("|")]
+        return cels[self.coluna] if self.coluna < len(cels) else ""
+
+
 class Dominio(Elemento):
     """Valores admitidos de um campo; `valores` leva o texto do documento ao valor interno."""
 
     tipo = "domínio"
 
     def __init__(self, nome, documento, secao, campo, valores, exigencia=EXIGIDO,
-                 descricao=""):
+                 descricao="", formas=None):
         self.campo = campo
         self.valores = dict(valores)
+        # Forma legível de cada valor, quando o valor admitido tem uma forma própria (a chave
+        # de um parâmetro e o tipo do seu valor). Sem `formas`, exibe só os valores.
+        self.formas = dict(formas or {})
         super().__init__(nome, documento, exigencia,
                          descricao or "valor fora do domínio, ou vazio, reprova", secao=secao)
 
@@ -269,6 +307,8 @@ class Dominio(Elemento):
         return f"domínio de '{self.campo}'"
 
     def forma(self):
+        if self.formas:
+            return " | ".join(f"{k} ({v})" for k, v in self.formas.items())
         return " | ".join(self.valores)
 
 
@@ -489,6 +529,45 @@ S_NOTAS = Secao("notas", P, "Notas operacionais", 3, exigencia=OPCIONAL, pai=S_E
                 descricao="opcional e não lida; ausente não reprova: o conteúdo é texto "
                           "humano")
 
+# Parâmetros de qualidade da busca: a tabela é a fonte dos limiares; sem ela, valem os
+# padrões de `[padroes]`. As chaves são as do config.toml, para que `configuracao mostrar`
+# ligue o valor do protocolo ao padrão sem tabela de correspondência.
+S_PARAMETROS = Secao("parametros_qualidade", P, "Parâmetros de qualidade da busca", 3,
+                     exigencia=OPCIONAL, pai=S_EXPRESSOES,
+                     descricao="opcional; sem ela, valem os padrões de `[padroes]`")
+PARAMETROS_QUALIDADE = {
+    "limiar_aderencia": "percentual",
+    "sensibilidade": "dois percentuais (`5% a 15%`)",
+    "divergencia_fidelidade": "percentual",
+    "fracao_cega": "percentual",
+}
+T_PARAMETROS = Tabela(
+    "parametros_qualidade", P, S_PARAMETROS, ("Parâmetro", "Valor", "Uso"),
+    exigencia=OPCIONAL,
+    linhas="uma por parâmetro; `Uso` é texto livre e a leitura da regra o repete",
+    descricao="chave fora das admitidas, valor ilegível, fora de 0–100% ou faixa invertida "
+              "reprovam")
+D_PARAMETRO = Dominio("parametro_qualidade", P, S_PARAMETROS, "Parâmetro",
+                      {k: k for k in PARAMETROS_QUALIDADE}, exigencia=OPCIONAL,
+                      formas=PARAMETROS_QUALIDADE,
+                      descricao="chave de `[padroes]`; a forma do valor de cada uma está na "
+                                "coluna Valor")
+# Trechos que remetem à tabela: percentual neles reprova, porque seria segunda fonte. A
+# coluna "Uso dos resultados" é a quinta da tabela de expressões (posição lida do cabeçalho).
+COLUNA_USO = T_EXPRESSOES.colunas.index("Uso dos resultados")
+TRECHO_USO_EB4 = TrechoRegra(
+    "uso_eb4", P, S_EXPRESSOES, "coluna 'Uso dos resultados' da EB4",
+    rf"^\|\s*{I_EB.prefixo}4\s*\|", coluna=COLUNA_USO, parametro="sensibilidade",
+    descricao="a célula remete à tabela de parâmetros; percentual nela reprova")
+TRECHO_USO_EB5 = TrechoRegra(
+    "uso_eb5", P, S_EXPRESSOES, "coluna 'Uso dos resultados' da EB5",
+    rf"^\|\s*{I_EB.prefixo}5\s*\|", coluna=COLUNA_USO, parametro="sensibilidade",
+    descricao="a célula remete à tabela de parâmetros; percentual nela reprova")
+TRECHO_NOTA_EB4 = TrechoRegra(
+    "nota_eb4", P, S_NOTAS, "nota operacional da EB4",
+    rf"^\|\s*{I_EB.prefixo}4\s*\|", coluna=1, parametro="sensibilidade",
+    descricao="a nota remete à tabela de parâmetros; percentual nela reprova")
+
 S_CRITERIOS = Secao("criterios", P, "Critérios de elegibilidade", 3)
 T_CRITERIOS = Tabela(
     "criterios", P, S_CRITERIOS,
@@ -522,13 +601,11 @@ F_ORDEM = FrasePadrao(
 MARCA_ORDEM = "Ordem de execução"
 S_ACERVOS = Secao("acervos", P, "Acervos especiais", 4, pai=S_FONTES)
 S_SEMENTES = Secao("sementes", P, "Conjunto-semente", 4, pai=S_FONTES)
-M_REGRA = Marcador("regra_ajuste", P, S_SEMENTES, "Regra de ajuste", r"Regra de ajuste",
-                   exigencia=OPCIONAL,
-                   descricao="sem a regra, vale `padroes.limiar_aderencia`")
-F_LIMIAR = FrasePadrao(
-    "limiar_aderencia", P, S_SEMENTES, "recuperação inferior a N%  (na Regra de ajuste)",
-    r"recuperação inferior a\s+(\d+(?:[.,]\d+)?)\s*%",
-    descricao="exigida quando há Regra de ajuste: regra sem limiar legível reprova")
+# A regra de ajuste remete à tabela de parâmetros; o valor não se repete nela.
+TRECHO_REGRA = TrechoRegra(
+    "regra_ajuste", P, S_SEMENTES, "Regra de ajuste do conjunto-semente",
+    r"^-\s*(?:\*\*)?Regra de ajuste", parametro="limiar_aderencia",
+    descricao="a regra remete à tabela de parâmetros; percentual nela reprova")
 
 # ============================================================== arquivo de sementes
 # O caminho do arquivo vem do config.toml (`[documentos] sementes`), não da gramática.
@@ -1462,6 +1539,11 @@ CampoFonte(T_CRITERIOS_AVAL, "etapa", "texto", OPCIONAL,
 def exigidos(documento=None):
     return [e for e in ELEMENTOS if e.exigido and (documento is None or
                                                     e.documento == documento)]
+
+
+def trechos():
+    """Trechos do protocolo que remetem à tabela de parâmetros de qualidade."""
+    return [e for e in ELEMENTOS if isinstance(e, TrechoRegra)]
 
 
 # Elementos da fonte que não são tabela nem campo, com o arquivo da pasta a que pertencem.

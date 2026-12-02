@@ -167,7 +167,7 @@ def conferir_texto(ctx):
 
 def grupos():
     from . import (avaliacao, busca, catalogo, configuracao, dados, derivado, geracao,
-                   gramatica, nomes_antigos, procedimentos, protocolo, sementes,
+                   gramatica, indicadores, nomes_antigos, procedimentos, protocolo, sementes,
                    sincronizacao, validacao, versao, zotero)
     return [
         ("defeitos injetados no protocolo", protocolo.mutacoes),
@@ -207,6 +207,7 @@ def grupos():
         ("corpus da derivação é a executada", busca.corpus),
         ("anatomia da perda", busca.anatomia),
         ("análise da sensibilidade", busca.sensibilidade_analise),
+        ("indicadores da busca", indicadores.casos),
         ("exportação do cache, sem consultar o Zotero", busca.exportacao_do_cache),
         ("leitura RIS do original e da reexportação do Zotero", busca.leitor_ris),
         ("identificador da execução", busca.identificador),

@@ -1,4 +1,4 @@
-# Spec Delta
+# relatorio-de-indicadores Specification
 
 ## Purpose
 
@@ -8,7 +8,7 @@ integridade —, por base
 e na união, cada um com o conjunto medido, o numerador, o denominador, o limiar e a sua
 origem, sem decidir no lugar do pesquisador.
 
-## ADDED Requirements
+## Requirements
 
 ### Requirement: Comando do relatório
 `python3 -m rsl busca indicadores [<sigla>]` SHALL calcular os indicadores, imprimi-los e
@@ -27,14 +27,14 @@ a amostra classificada.
 
 ### Requirement: Forma de cada indicador
 Cada indicador SHALL trazer a base ou a união, o conjunto medido, as execuções lidas com a
-data, o numerador, o denominador, o valor, o intervalo quando houver, o limiar com a origem
-(`protocolo` ou `padrão (config.toml)`) e a leitura da regra. Indicador sem dado SHALL sair
-como `não medido`, com o motivo, e MUST NOT sair como zero nem como aprovado.
+data, o numerador, o denominador, o valor, o limiar com a origem (`protocolo` ou `padrão
+(config.toml)`) e a leitura da regra. Indicador sem dado SHALL sair como `não medido`, com o
+motivo, e MUST NOT sair como zero nem como aprovado.
 
 #### Scenario: Linha completa
 - **WHEN** a aderência da WoS foi medida
 - **THEN** a linha traz o conjunto (sementes indexadas na WoS), a execução lida e a data, o
-  numerador, o denominador, a proporção, o intervalo de Wilson a 95% e o limiar com a origem
+  numerador, o denominador, a proporção e o limiar com a origem
 
 #### Scenario: Fidelidade sem piloto
 - **WHEN** a ERIC não tem execução direta de EB2 nem de EB3
@@ -55,8 +55,7 @@ limiar.
 A aderência SHALL ser, por base, as sementes recuperadas pela executada sobre as sementes com
 a base em `bases` (sementes indexadas na base, e não o conjunto inteiro), e, na união, as sementes recuperadas em ao menos uma base sobre as
 sementes com ao menos uma base, pela regra de recuperação de `derivacao-das-expressoes`, com
-o intervalo de Wilson a 95% e o limiar de aderência. Semente fora de toda base MUST NOT
-entrar em denominador.
+o limiar de aderência. Semente fora de toda base MUST NOT entrar em denominador.
 
 #### Scenario: União abaixo do limiar
 - **WHEN** a aderência da união é 0,74 e o limiar é 0,80
@@ -76,8 +75,8 @@ interseção, nunca exclusão, e que o casamento local só aproxima a base.
 ### Requirement: Sensibilidade e fração elegível da diferença
 A sensibilidade SHALL ser, por base, os registros da sonda que a executada não traz sobre os
 registros da sonda, sem limiar. A fração elegível da diferença SHALL ser os elegíveis sobre os
-registros classificados da amostra da diferença, com o intervalo de Wilson a 95%, o método de
-amostragem, a fração classificada e a faixa de sensibilidade.
+registros classificados da amostra da diferença, com o método de amostragem, a fração
+classificada e a faixa de sensibilidade.
 
 #### Scenario: Amostra parcial
 - **WHEN** metade da amostra da Scopus está classificada
@@ -93,31 +92,29 @@ limite superior da perda.
 - **THEN** a linha diz que a medida vale dentro da sonda e que elegíveis fora de STR1 AND
   STR2 não são medidos
 
-### Requirement: Leitura da faixa pelo intervalo
-A leitura da regra da faixa de sensibilidade SHALL usar a estimativa e o intervalo de Wilson a
-95%: `manter` só quando o intervalo inteiro fica abaixo do limite inferior; `reconsiderar` só
-quando o intervalo inteiro fica acima do limite superior; `inconclusivo` em todo outro caso,
-inclusive quando a estimativa cai fora da faixa mas o intervalo cruza um limite. A linha
-SHALL mostrar a estimativa, o intervalo e qual limite o intervalo cruza.
+### Requirement: Leitura da faixa pela estimativa
+A leitura da regra da faixa de sensibilidade SHALL usar a estimativa, sem intervalo de
+Wilson: `manter` quando a estimativa fica abaixo do limite inferior; `reconsiderar` quando
+fica acima do limite superior; `inconclusivo` quando fica dentro da faixa. A linha SHALL
+mostrar a estimativa e a faixa de decisão.
 
 #### Scenario: Estimativa dentro da faixa
-- **WHEN** a amostra da WoS está classificada, a fração elegível é 0,10, com intervalo
-  [0,04; 0,21], e a faixa é [0,05; 0,15]
+- **WHEN** a amostra da WoS está classificada, a fração elegível é 0,10 e a faixa é
+  [0,05; 0,15]
 - **THEN** a leitura da regra diz "inconclusivo", com a remissão à análise qualitativa que o
   protocolo prevê
 
-#### Scenario: Estimativa abaixo, intervalo cruzando o limite
-- **WHEN** a fração elegível é 0,03, com intervalo [0,01; 0,09], e a faixa é [0,05; 0,15]
-- **THEN** a leitura diz "inconclusivo" e nomeia o limite inferior como cruzado, e não
-  "manter"
-
-#### Scenario: Intervalo inteiro abaixo
-- **WHEN** a fração elegível é 0,01, com intervalo [0,00; 0,04], e a faixa é [0,05; 0,15]
+#### Scenario: Estimativa abaixo do limite inferior
+- **WHEN** a fração elegível é 0,03 e a faixa é [0,05; 0,15]
 - **THEN** a leitura diz que a regra indica manter a EB4
 
-#### Scenario: Leitura pelo ponto desligada
-- **WHEN** o autoteste troca a comparação do intervalo pela da estimativa
-- **THEN** o caso "Estimativa abaixo, intervalo cruzando o limite" falha
+#### Scenario: Estimativa acima do limite superior
+- **WHEN** a fração elegível é 0,21 e a faixa é [0,05; 0,15]
+- **THEN** a leitura diz que a regra indica reconsiderar a EB4
+
+#### Scenario: Leitura pela estimativa desligada
+- **WHEN** o autoteste desliga a comparação da estimativa com a faixa
+- **THEN** o caso "Estimativa abaixo do limite inferior" falha
 
 ### Requirement: Fidelidade da derivação
 A fidelidade SHALL ser, por base e por expressão de fidelidade com execução direta
@@ -185,7 +182,7 @@ com a lista do que não foi medido.
 
 ### Requirement: Autoteste do relatório
 O autoteste SHALL provar, com exportações sintéticas, um arquivo de sementes e uma amostra
-classificada, cada indicador, a união, a leitura da faixa pelo intervalo, a continência que
+classificada, cada indicador, a união, a leitura da faixa pela estimativa, a continência que
 não conta a derivada como verificada, `não medido`, `parcial`, `defasado`, a origem do
 limiar e a ausência de rede; cada caso MUST falhar com o cálculo ou a marca correspondente
 desligada.

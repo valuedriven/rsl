@@ -35,15 +35,20 @@ def _num(valor):
 
 # ------------------------------------------------------------------------- avaliação
 def _estado_da_medida(m):
-    """O estado do critério a partir de uma `Medida` já calculada (cache do estado)."""
-    if m.estado == "defasado":
-        return RUB.REPROVADO, f"defasado — {m.detalhe}", m
+    """O estado do critério a partir de uma `Medida` já calculada (cache do estado).
+
+    Métrica sem limiar é descritiva: mesmo defasada, é exibida como medida e não entra no
+    índice. Defasagem só reprova a métrica que decide por limiar.
+    """
     if m.estado == "parcial":
         return RUB.SEM_DADO, f"parcial — {m.detalhe}", m
     if m.estado == "não medido":
         return RUB.SEM_DADO, m.detalhe or "não medido", m
     if m.limiar is None:
-        return RUB.MEDIDO, m.detalhe or "medido, sem limiar de aceite", m
+        prefixo = "defasado — " if m.estado == "defasado" else ""
+        return RUB.MEDIDO, prefixo + (m.detalhe or "medido, sem limiar de aceite"), m
+    if m.estado == "defasado":
+        return RUB.REPROVADO, f"defasado — {m.detalhe}", m
     if isinstance(m.limiar, (list, tuple)):
         baixo, alto = float(m.limiar[0]), float(m.limiar[-1])
         ok = baixo <= float(m.valor) <= alto

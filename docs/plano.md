@@ -198,7 +198,7 @@ Objetivos específicos (um por questão secundária, na ordem do protocolo):
 | Conferência de coerência entre as expressões de busca | Se as relações de continência declaradas no protocolo (`docs/03`) se verificam no retorno de cada base | Relações do protocolo | Reexecução na base e registro do defeito. NECESSÁRIA E NÃO SUFICIENTE |
 | Rastreabilidade entre quadro terminológico e strings | Se todo termo usado em string tem contrapartida no quadro da sua faceta | Zero termos sem contrapartida | A conferência do procedimento de busca é RECUSADA pela guarda, e não há saída a conferir |
 | Dupla passagem de deduplicação | Duplicatas remanescentes após DOI e título, e depois por semelhança semântica | Par duvidoso NÃO é fundido | O par permanece como dois registros e a decisão é registrada |
-| Cobertura de campo nas exportações | Registros sem palavras-chave ou sem resumo, que cegam a aferição de aderência | Fração declarada por base | A fração cega é reportada como limitação daquela base, e não silenciada |
+| Fração cega nas exportações | Registros sem resumo **e** sem palavras-chave, que cegam o casamento além do título | Registros sem os dois campos / registros da exportação, por base | A fração cega é reportada como limitação daquela base, e não silenciada |
 
 ## 6.3 Adaptação do PRISMA e avaliação dos artefatos
 

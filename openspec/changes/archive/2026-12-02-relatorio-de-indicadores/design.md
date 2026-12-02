@@ -31,8 +31,8 @@ Ver `proposal.md` (Why). Estado atual que condiciona a abordagem:
 
 ### D1. Módulo único dos indicadores
 `src/rsl/busca/indicadores.py` devolve uma lista de registros de indicador (base, nome,
-conjunto, execuções, numerador, denominador, valor, intervalo, limiar, origem, estado,
-leitura). Ele chama as funções de cálculo existentes, sem reimplementá-las. A avaliação
+conjunto, execuções, numerador, denominador, valor, limiar, origem, estado, leitura). Ele
+chama as funções de cálculo existentes, sem reimplementá-las. A avaliação
 (`avaliacao/registro.py`) passa a consumir esses registros no lugar das suas medidas
 próprias.
 *Alternativa*: o relatório ler as saídas CSV dos comandos de detalhe. Rejeitada: dependeria
@@ -72,19 +72,17 @@ declara o parâmetro, para que um padrão inválido não fique latente.
 tabela de bases, a união e "Não medido". O cabeçalho traz a versão da cópia das sementes e a
 data e hora do cálculo. Os resumos dos registros não entram.
 
-### D6. Leitura da faixa pelo intervalo
-A fração elegível sai com intervalo de Wilson a 95%, o mesmo método da aderência, sobre os
-registros classificados da amostra, sem correção de população finita (é conservador: o
-intervalo fica mais largo). A leitura da regra é:
-- `manter`, quando o limite superior do intervalo fica abaixo do limite inferior da faixa;
-- `reconsiderar`, quando o limite inferior do intervalo fica acima do limite superior da
-  faixa;
-- `inconclusivo`, nos outros casos, nomeando o limite cruzado.
+### D6. Leitura da faixa pela estimativa
+A fração elegível sai como estimativa, sem intervalo de Wilson. Decisão do pesquisador de
+2026-12-02, que reverte a de 2026-12-01: nenhum indicador do relatório exibe intervalo — a
+aderência também sai só com a proporção. A leitura da regra é:
+- `manter`, quando a estimativa fica abaixo do limite inferior da faixa;
+- `reconsiderar`, quando a estimativa fica acima do limite superior;
+- `inconclusivo`, quando a estimativa fica dentro da faixa.
 
-Isso é uma leitura nova da regra, e o texto do protocolo precisa dizê-lo: a emenda da tarefa
-1.3 inclui a frase. Sem ela, o relatório "repetiria" uma regra que o protocolo não declara.
-*Alternativa*: comparar só a estimativa e exibir o intervalo ao lado. Rejeitada pelo
-pesquisador (2026-12-01).
+É a leitura que o `config.toml` já descreve ("abaixo do primeiro limite, manter; acima do
+segundo, reconsiderar; entre os dois, inconclusivo"), e o texto do protocolo passa a
+declará-la. A emenda da tarefa 1.3 não menciona intervalo.
 
 ### D7. Fração cega, e não "cobertura de campo"
 O indicador de registros sem resumo e sem palavras-chave chama-se fração cega (termo do
@@ -102,11 +100,11 @@ limiar e origem").
 
 ## Open Questions
 
-- **Valor da fração cega máxima**: não há valor declarado (o plano diz "fração declarada por
-  base" sem número). Ele é decisão do pesquisador e bloqueia as tarefas 1.3 e 1.4, porque
-  todo parâmetro não estrutural precisa de padrão.
-- **Numerador da fração cega**: o plano §6.2 e o guia dizem "sem palavras-chave **ou** sem
-  resumo"; esta change usa "sem os dois". Confirmar com o pesquisador antes da tarefa 2.1.
+- **Valor da fração cega máxima**: decidido pelo pesquisador em 2026-12-02: **15%**. Entra na
+  tabela do protocolo (tarefa 1.3) e como padrão `fracao_cega` do `config.toml` (tarefa 1.4).
+- **Numerador da fração cega**: decidido pelo pesquisador em 2026-12-02: **sem os dois
+  campos** (sem resumo E sem palavras-chave), como esta change já assumia; o plano §6.2 e o
+  guia passam a dizer o mesmo (tarefa 3.3).
 - **Peso do critério de calibração**: decisão do pesquisador na tarefa 2.3.
 - **Fração cega na rubrica**: com limiar, ela poderia virar critério. Não foi pedido, e fica
   com o pesquisador.
@@ -123,9 +121,9 @@ limiar e origem").
   2026-11-25. → O primeiro relatório sairá com aderência e sensibilidade `defasado` em WoS e
   Scopus, e também a calibração, a fração elegível e a fidelidade que leem essas execuções.
   É o comportamento correto, não defeito a contornar.
-- [Leitura pelo intervalo mais conservadora] Com amostra pequena, quase toda leitura sai
-  `inconclusivo`. → É o efeito pretendido: a amostra não sustenta a decisão. O relatório
-  mostra o limite cruzado, para orientar o tamanho da amostra.
+- [Leitura pela estimativa, instável com amostra pequena] A estimativa de uma amostra pequena
+  pode cair fora da faixa por variação de amostragem. → O relatório declara a fração
+  classificada e o tamanho da amostra ao lado da leitura; a decisão continua do pesquisador.
 - [Casamento local como aproximação] Calibração e fidelidade dependem dele. → O relatório
   declara a limitação em cada linha desses indicadores.
 

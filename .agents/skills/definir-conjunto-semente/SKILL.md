@@ -195,9 +195,9 @@ desenvolvimento relatadas à parte, e a aderência que decide a passagem é a do
 
 O teste de aderência exige **80%** sobre a união das bases, contando **todas as sementes**
 do conjunto. Abaixo disso, revisão obrigatória do controlo terminológico antes de
-prosseguir, com emenda ao protocolo. O relato traz o intervalo de Wilson a 95%: com
-conjunto pequeno, o intervalo mostra a imprecisão em vez de deixar ler 80% como estimativa.
-Ver `avaliar-busca`, que é onde a medição acontece.
+prosseguir, com emenda ao protocolo. O relato não exibe intervalo (decisão do pesquisador,
+2026-12-02); a proporção sai com numerador e denominador declarados, e a leitura do limiar é
+feita sobre eles. Ver `avaliar-busca`, que é onde a medição acontece.
 
 Acrescentar ou retirar semente altera o denominador do teste: é emenda, e exige
 reaferição. Registrar — `registrar-decisao`.

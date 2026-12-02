@@ -44,6 +44,8 @@ def casos(ctx, g):
     testa("caminho do protocolo ausente", valida(cfg.sem("protocolo")), "`protocolo`")
     testa("padrão da pasta da base ausente",
           valida(cfg.sem("documentos.buscas")), "documentos.buscas")
+    testa("saída do relatório de indicadores ausente",
+          valida(cfg.sem("saidas.indicadores")), "saidas.indicadores")
     testa("padrão da pasta da base sem o marcador da sigla",
           valida(cfg.com("documentos.buscas", "buscas")),
           ("documentos.buscas", C.MARCADORES["documentos.buscas"]))
@@ -109,6 +111,17 @@ def casos(ctx, g):
     baixo, alto = cfg.valor("padroes.sensibilidade")
     testa("faixa padrão acima de 100%",
           valida(cfg.com("padroes.sensibilidade", [baixo, alto + 1])), "0–1")
+    testa("fração cega padrão ausente",
+          valida(cfg.sem("padroes.fracao_cega")), "padroes.fracao_cega")
+    testa("fração cega padrão acima de 100%",
+          valida(cfg.com("padroes.fracao_cega", 1.2)), "padroes.fracao_cega")
+    # O padrão é validado mesmo quando o protocolo declara o parâmetro: um padrão inválido não
+    # fica latente, porque o protocolo de hoje declara os quatro.
+    testa("limiar de aderência padrão fora do intervalo, com o protocolo declarando",
+          valida(cfg.com("padroes.limiar_aderencia", -0.1)), "padroes.limiar_aderencia")
+    testa("divergência da fidelidade padrão fora do intervalo, com o protocolo declarando",
+          valida(cfg.com("padroes.divergencia_fidelidade", 1.5)),
+          "padroes.divergencia_fidelidade")
     with tempfile.TemporaryDirectory() as tmp:
         ruim = pathlib.Path(tmp) / C.NOME
         ruim.write_text("protocolo = \n", encoding="utf-8")

@@ -1,0 +1,477 @@
+"""Autoteste do relatório de indicadores: um cálculo, um registro por indicador, a união, a
+marca de defasagem, a leitura da faixa pela estimativa e a ausência de rede.
+
+O ensaio `_sintetico` usa exportações sintéticas, a semente indexada na base e uma amostra
+classificada: roda mesmo sem as execuções correntes e fixa o valor esperado de cada
+indicador, a união parcial, a amostra parcial, a defasagem e a remoção de cada cálculo. Os
+casos seguintes usam os dados correntes;
+sem exportação registrada, só eles não rodam e o autoteste sai PARCIAL. Cada caso que
+depende de uma marca prova que ela é necessária: desligada a marca, o caso falha.
+"""
+
+import copy
+import json
+import pathlib
+import tempfile
+import urllib.request
+
+from .. import zotero as Z
+from ..busca import Busca
+from ..busca import indicadores as I
+from ..busca import sensibilidade as S
+from ..busca.composicao import satisfaz_em
+from ..busca.derivacao import carrega_facetas, facetas_atingidas
+from ..config import Configuracao
+from ..erros import DadosInvalidos, ErroRSL
+from ..procedimentos import composicao_da_base
+from ..saida import Saida
+from .busca import _em_cache, _ris_sim
+
+
+def _calcula(b):
+    return I.calcula(b)
+
+
+# ---------------------------------------------------------------- ensaio sintético
+def _titulo_que_satisfaz(b, sigla, expressao, vocab):
+    """Título com um termo de cada grupo da expressão, pelo vocabulário da base."""
+    partes = []
+    for grupo in b.grupos[expressao]:
+        termo = next((t for fid in grupo
+                      for t in vocab.get(fid, {}).get("termos", []) if "*" not in t), None)
+        if termo is None:
+            return None
+        partes.append(termo)
+    return " ".join(partes)
+
+
+def _sintetico(ctx, g):
+    """Relatório sobre exportações, sementes e amostra sintéticas: um valor esperado por
+    indicador, a união parcial, a defasagem e a remoção de cada cálculo.
+
+    A base é a primeira cuja composição se lê; os registros são montados com o vocabulário
+    dela, para que a calibração e a fidelidade tenham valores controlados. O ensaio não usa
+    os dados correntes: roda também quando eles faltam.
+    """
+    b0 = Busca(ctx)
+    motivos = []
+    for base in b0.d["bases"]:
+        sigla = base["sigla"]
+        try:
+            _, comp = composicao_da_base(ctx, b0.d, sigla)
+            vocab = carrega_facetas(b0, [sigla])[sigla]
+            break
+        except ErroRSL as e:
+            motivos.append(f"{sigla}: {str(e)[:60]}")
+    else:
+        g.nao_executa("ensaio sintético: nenhuma base com composição legível — "
+                      + "; ".join(motivos), quantos=24)
+        return
+
+    titulo2 = _titulo_que_satisfaz(b0, sigla, I._expr_calibracao(b0), vocab)
+    if not titulo2:
+        g.nao_executa(f"ensaio sintético: {sigla} sem termo em todos os grupos", quantos=24)
+        return
+    semente = next(e for e in b0.d["sementes"] if sigla in e["bases"])
+    sementes_base = sum(1 for e in b0.d["sementes"] if sigla in e["bases"])
+    fidelidade = sorted(set(b0.derivaveis) - {I._expr_calibracao(b0)})[0]
+    reg_semente = {"titulo": semente["titulo"], "resumo": "", "palavras_chave": "",
+                   "base": sigla}
+    fac_semente = facetas_atingidas(reg_semente, {sigla: vocab})
+    semente_em_calibracao = satisfaz_em(b0.grupos, I._expr_calibracao(b0), fac_semente)
+    semente_em_fidelidade = satisfaz_em(b0.grupos, fidelidade, fac_semente)
+    calibracao_esperada = 1 + int(semente_em_calibracao)
+    bd = b0.bd_de[sigla]
+    rec2_doi = "10.0000/autoteste.indicador.rec2"
+    perda_doi = "10.0000/autoteste.indicador.perda1"
+    ano = b0.ano_min
+    titulo_perda = titulo2 + " perda da sonda do autoteste"
+    registros = [
+        {"titulo": semente["titulo"], "ano": str(ano), "doi": semente["doi"]},
+        {"titulo": titulo2, "ano": str(ano + 1), "doi": rec2_doi},
+        {"titulo": titulo_perda, "ano": str(ano + 2), "doi": perda_doi},
+    ]
+    amostra = [{"chave": "10.0000/autoteste.indicador.perda1",
+                "elegivel": "sim", "nota": "", "titulo": titulo_perda,
+                "ano": ano + 2, "doi": perda_doi}]
+
+    def risco(linhas):
+        return _ris_sim((r["titulo"], r["ano"], r["doi"], "kw", "resumo")
+                        if r["titulo"] == titulo2
+                        else (r["titulo"], r["ano"], r["doi"], "", "")
+                        for r in linhas)
+
+    with tempfile.TemporaryDirectory() as tmp:
+        pasta = pathlib.Path(tmp)
+        eb4 = registros[:2]
+        eb5 = registros
+        # A execução direta entra na divergência simétrica: se a semente já casa a
+        # expressão derivada, a direta traz só o segundo registro; se não casa, traz os dois.
+        eb2 = [registros[1]] if semente_em_fidelidade else registros[:2]
+        for nome, linhas in (("eb4.ris", eb4), ("eb5.ris", eb5), ("eb2.ris", eb2)):
+            (pasta / nome).write_text(risco(linhas), encoding="utf-8")
+        registro = {"bases": {bd: {"base": sigla, "execucoes": [
+            {"id": "EX1", "expressao": b0.executada,
+             "texto": comp.texto_da_expressao(b0.executada),
+             "filtros": {}, "data_hora": "2026-01-01T10:00",
+             "retorno": len(eb4), "registros_lidos": len(eb4),
+             "colecao_zotero": "AUTOCOL1", "duplicatas_removidas": 0,
+             "status": "valida", "arquivo": str(pasta / "eb4.ris")},
+            {"id": "EX2", "expressao": b0.sonda,
+             "texto": comp.texto_da_expressao(b0.sonda),
+             "filtros": {}, "data_hora": "2026-01-01T10:01",
+             "retorno": len(eb5), "registros_lidos": len(eb5),
+             "colecao_zotero": "AUTOCOL2", "duplicatas_removidas": 0,
+             "status": "valida", "arquivo": str(pasta / "eb5.ris")},
+            {"id": "EX3", "expressao": fidelidade,
+             "texto": comp.texto_da_expressao(fidelidade),
+             "filtros": {}, "data_hora": "2026-01-01T10:02",
+             "retorno": len(eb2), "registros_lidos": len(eb2),
+             "colecao_zotero": "AUTOCOL3", "duplicatas_removidas": 0,
+             "status": "valida", "arquivo": str(pasta / "eb2.ris")},
+        ]}}}
+        cfg = _em_cache(ctx, registro, pasta)
+        (pasta / "registro.json").write_text(json.dumps(registro), encoding="utf-8")
+        cfg = Configuracao(cfg.com("dados.registro", str(pasta / "registro.json")),
+                           cfg.arquivo)
+        rel = cfg.analise("sensibilidade", base=sigla)
+        rel.parent.mkdir(parents=True, exist_ok=True)
+        rel.write_text(S.texto_sensibilidade(sigla, amostra), encoding="utf-8")
+        cx = ctx.com_config(cfg)
+        base = Busca(cx)
+        regs = I.calcula(base)
+
+        def um(indicador, nome_base=sigla):
+            return next((r for r in regs if r["indicador"] == indicador
+                         and r["base"] == nome_base), None)
+
+        ad = um("aderencia")
+        g.testa(f"sintético: aderência 1/{sementes_base}, limiar e origem do protocolo",
+                ad is not None and (ad["numerador"], ad["denominador"]) == (1, sementes_base)
+                and ad["limiar"] == 0.80 and ad["origem"] == "protocolo", repr(ad))
+        cal = um("calibracao")
+        g.testa(f"sintético: calibração {calibracao_esperada}/2, descritiva e sem limiar",
+                cal is not None
+                and (cal["numerador"], cal["denominador"]) == (calibracao_esperada, 2)
+                and cal["valor"] == calibracao_esperada / 2 and cal["limiar"] is None,
+                repr(cal))
+        sen = um("sensibilidade")
+        g.testa("sintético: sensibilidade 1/3, sem limiar",
+                sen is not None and (sen["numerador"], sen["denominador"]) == (1, 3)
+                and abs(sen["valor"] - 1 / 3) < 1e-9 and sen["limiar"] is None, repr(sen))
+        ele = um("fracao_elegivel")
+        g.testa("sintético: fração elegível 1/1 lida pela faixa",
+                ele is not None and (ele["numerador"], ele["denominador"]) == (1, 1)
+                and "reconsiderar" in ele["leitura"], repr(ele))
+        g.testa("sintético: fração elegível declara o alcance dentro da sonda",
+                ele is not None and "dentro da sonda" in ele["detalhe"]
+                and "fora de STR1 AND STR2" in ele["detalhe"]
+                and "limite superior" not in ele["detalhe"]
+                and "recall" not in ele["detalhe"], repr(ele))
+        texto_alcance = I.texto_relatorio(base, regs)
+        g.testa("sintético: o relatório declara o alcance da fração elegível",
+                "dentro da sonda" in texto_alcance
+                and "fora de STR1 AND STR2" in texto_alcance,
+                texto_alcance[-260:])
+        from ..avaliacao import registro as R                      # noqa: PLC0415
+        medida_sens = R._medida_sensibilidade(cx)
+        g.testa("sintético: dossiê usa a fração elegível do relatório em `sensibilidade`",
+                ele is not None and medida_sens.valor == ele["valor"], repr(medida_sens))
+        ceg = um("fracao_cega")
+        g.testa("sintético: fração cega 1/2 com limiar e uso declarado",
+                ceg is not None and (ceg["numerador"], ceg["denominador"]) == (1, 2)
+                and ceg["limiar"] == 0.15 and ceg["origem"] == "protocolo"
+                and "uso declarado" in ceg["leitura"], repr(ceg))
+        fid = um("fidelidade")
+        g.testa("sintético: fidelidade 1/2 reprovada pelo limiar",
+                fid is not None and (fid["numerador"], fid["denominador"]) == (1, 2)
+                and fid["valor"] == 0.5 and "reprovada" in fid["leitura"], repr(fid))
+        g.testa("sintético: a expressão de calibração (EB1) não entra como fidelidade",
+                not any(r["indicador"] == "fidelidade" and "(EB1)" in r["conjunto"]
+                        for r in regs),
+                repr([r["conjunto"] for r in regs if r["indicador"] == "fidelidade"]))
+        integ = [r for r in regs if r["indicador"] == "integridade" and r["base"] == sigla]
+        g.testa("sintético: integridade confere retorno e as duas continências",
+                any("retorno" in r["conjunto"] and r["valor"] == 1.0 for r in integ)
+                and any("executada ⊆ sonda" in r["conjunto"] and r["valor"] == 1.0
+                        for r in integ)
+                and any(f"{fidelidade} ⊆" in r["conjunto"] and r["valor"] == 1.0
+                        for r in integ), repr([(r["conjunto"], r["valor"]) for r in integ]))
+        uniao = next((r for r in regs if r["indicador"] == "aderencia"
+                      and r["base"] is None), None)
+        g.testa("sintético: união parcial informa o limite inferior",
+                uniao is not None
+                and (uniao["numerador"], uniao["denominador"])
+                == (1, len(b0.d["sementes"]))
+                and uniao["estado"] == "parcial" and "parcial" in uniao["leitura"],
+                repr(uniao))
+        medida_ad = R._medida_aderencia(cx)
+        medida_cal = R._medida_calibracao(cx)
+        medida_fid = R._medida_fidelidade(cx)
+        g.testa("sintético: dossiê e relatório concordam em aderência, calibração e "
+                "fidelidade",
+                medida_ad.valor == uniao["valor"] and medida_cal.valor == cal["valor"]
+                and medida_fid.valor == fid["valor"],
+                f"{medida_ad.valor!r}/{uniao['valor']!r}; "
+                f"{medida_cal.valor!r}/{cal['valor']!r}; "
+                f"{medida_fid.valor!r}/{fid['valor']!r}")
+        outra = next((r for r in regs if r["indicador"] == "aderencia"
+                      and r["base"] not in (sigla, None)), None)
+        g.testa("sintético: base sem execução sai não medido, com motivo",
+                outra is not None and outra["estado"] == "nao_medido"
+                and outra["valor"] is None and bool(outra["motivo"]), repr(outra))
+
+        # Amostra parcial: a linha diz parcial e informa a fração classificada.
+        rel.write_text(S.texto_sensibilidade(sigla, amostra + [
+            {"chave": "10.0000/autoteste.indicador.fora", "elegivel": "",
+             "nota": "", "titulo": "Fora da amostra", "ano": ano, "doi": "10.0000/x"}]),
+            encoding="utf-8")
+        parcial = next(r for r in I.calcula(base) if r["indicador"] == "fracao_elegivel"
+                       and r["base"] == sigla)
+        g.testa("sintético: amostra parcial informa a fração classificada",
+                parcial["estado"] == "parcial" and "classificados" in parcial["detalhe"],
+                repr(parcial))
+        rel.write_text(S.texto_sensibilidade(sigla, amostra), encoding="utf-8")
+
+        # Defasagem: o texto registrado da EB4 deixa de ser o vigente.
+        defasado = copy.deepcopy(registro)
+        defasado["bases"][bd]["execucoes"][0]["texto"] = "texto que não é o vigente"
+        (pasta / "registro_defasado.json").write_text(json.dumps(defasado),
+                                                       encoding="utf-8")
+        cfg_d = Configuracao(cx.config.com("dados.registro",
+                                           str(pasta / "registro_defasado.json")),
+                             cx.config.arquivo)
+        cx_d = cx.com_config(cfg_d)
+        regs_d = I.calcula(Busca(cx_d))
+        g.testa("sintético: texto diferente do vigente marca os cinco indicadores como "
+                "defasados",
+                all(next((r for r in regs_d if r["indicador"] == nome
+                          and r["base"] == sigla), {}).get("estado") == "defasado"
+                    for nome in ("aderencia", "calibracao", "sensibilidade",
+                                 "fracao_elegivel", "fidelidade")),
+                repr([(r["indicador"], r["estado"]) for r in regs_d
+                      if r["base"] == sigla and r["indicador"] in
+                      ("aderencia", "calibracao", "sensibilidade", "fracao_elegivel",
+                       "fidelidade")]))
+
+        # Cada cálculo desligado tira o registro do indicador da base.
+        for nome in I.INDICADORES:
+            original = I._FUNCOES[nome]
+            I._FUNCOES[nome] = lambda *a, **k: []
+            try:
+                sem = I.calcula(base)
+            finally:
+                I._FUNCOES[nome] = original
+            g.testa(f"sintético: cálculo de `{nome}` desligado remove o registro da base",
+                    not any(r["indicador"] == nome and r["base"] is not None for r in sem),
+                    repr([r["indicador"] for r in sem if r["base"] is not None]))
+
+        # Exportação vazia não vira 0,0%: o indicador sai não medido, com motivo.
+        def vazia(indice, nome_arquivo, indicadores, rotulo):
+            copia = copy.deepcopy(registro)
+            execucao = copia["bases"][bd]["execucoes"][indice]
+            execucao["registros_lidos"] = 0
+            execucao["retorno"] = 0
+            ident = execucao["identificador"]
+            (cfg.caminho("dados.execucoes") / sigla / f"{ident}.ris").write_text(
+                "", encoding="utf-8")
+            (pasta / nome_arquivo).write_text(json.dumps(copia), encoding="utf-8")
+            cfg_v = Configuracao(cx.config.com("dados.registro",
+                                               str(pasta / nome_arquivo)),
+                                 cx.config.arquivo)
+            regs_v = I.calcula(Busca(cx.com_config(cfg_v)), apenas=indicadores)
+            g.testa(f"sintético: {rotulo} vazia sai não medido, não como 0,0%",
+                    bool(regs_v) and all(r["estado"] == "nao_medido"
+                                         and r["valor"] is None and r["motivo"]
+                                         for r in regs_v), repr(regs_v))
+
+        vazia(1, "registro_eb5_vazio.json", ["sensibilidade"],
+              "exportação da sonda")
+        vazia(0, "registro_eb4_vazio.json", ["calibracao", "fracao_cega"],
+              "exportação da executada")
+        # Só a sonda registrada: a união da aderência não tem dado, e não é 0,0%.
+        so_sonda = copy.deepcopy(registro)
+        so_sonda["bases"][bd]["execucoes"] = [so_sonda["bases"][bd]["execucoes"][1]]
+        (pasta / "registro_so_sonda.json").write_text(json.dumps(so_sonda),
+                                                       encoding="utf-8")
+        cfg_s = Configuracao(cx.config.com("dados.registro",
+                                           str(pasta / "registro_so_sonda.json")),
+                             cx.config.arquivo)
+        regs_s = I.calcula(Busca(cx.com_config(cfg_s)), apenas=["aderencia"])
+        uniao_s = next((r for r in regs_s if r["base"] is None), None)
+        g.testa("sintético: união sem execução da executada sai não medido",
+                uniao_s is not None and uniao_s["estado"] == "nao_medido"
+                and uniao_s["valor"] is None and bool(uniao_s["motivo"]), repr(uniao_s))
+
+
+
+def casos(ctx, g):
+    _sintetico(ctx, g)
+    b = Busca(ctx)
+    try:
+        registros = _calcula(b)
+    except DadosInvalidos as e:
+        g.nao_executa(f"sem exportação registrada: {e}", quantos=23)
+        return
+
+    nomes = {r["indicador"] for r in registros}
+    g.testa("o relatório traz os sete indicadores",
+            nomes == set(I.INDICADORES), repr(sorted(nomes)))
+    g.testa("há uma seção por base e a união da aderência",
+            any(r["base"] is None and r["indicador"] == "aderencia" for r in registros)
+            and len({r["base"] for r in registros if r["base"] is not None}) >= 1,
+            repr(sorted({r["base"] for r in registros}, key=lambda x: x or "")))
+
+    calib = [r for r in registros if r["indicador"] == "calibracao"
+             and r["valor"] is not None]
+    g.testa("calibração é descritiva, sem limiar",
+            bool(calib) and all(r["limiar"] is None for r in calib),
+            repr([(r["base"], r["valor"], r["limiar"]) for r in calib]))
+    sens = [r for r in registros if r["indicador"] == "sensibilidade"
+            and r["valor"] is not None]
+    g.testa("sensibilidade não tem limiar",
+            bool(sens) and all(r["limiar"] is None for r in sens),
+            repr([(r["base"], r["limiar"]) for r in sens]))
+
+    # A amostra parcial da WoS está sobre execução defasada: a defasagem prevalece. Para
+    # provar o estado parcial, o cálculo roda com a marca de defasagem desligada.
+    anterior_defas = I.defasadas
+    I.defasadas = lambda *_: []
+    try:
+        sem_defas = _calcula(b)
+    finally:
+        I.defasadas = anterior_defas
+    parcial = [r for r in sem_defas if r["estado"] == "parcial"]
+    g.testa("fração elegível parcial informa a fração classificada",
+            any("classificados" in r["detalhe"] for r in parcial), repr(parcial[:1]))
+    cega = [r for r in registros if r["indicador"] == "fracao_cega"
+            and r["valor"] is not None]
+    g.testa("fração cega traz o limiar, a origem e a leitura (uso declarado ou defasagem)",
+            bool(cega) and all(r["limiar"] == b.d["parametros"]["fracao_cega"]["valor"]
+                               and r["origem"] == "protocolo"
+                               and ("uso declarado" in r["leitura"]
+                                    or "defasado" in r["leitura"]) for r in cega),
+            repr([(r["base"], r["limiar"], r["leitura"][:40]) for r in cega]))
+    fid = [r for r in registros if r["indicador"] == "fidelidade"
+           and r["valor"] is not None]
+    g.testa("fidelidade traz o limiar e a leitura da regra",
+            bool(fid) and all(r["limiar"] is not None and r["leitura"] for r in fid),
+            repr([(r["base"], r["valor"], r["limiar"]) for r in fid]))
+    g.testa("integridade traz o retorno e a continência entre execuções",
+            any("retorno" in r["conjunto"] for r in registros if r["indicador"] == "integridade")
+            and any("⊆" in r["conjunto"] for r in registros
+                    if r["indicador"] == "integridade"),
+            repr([r["conjunto"] for r in registros if r["indicador"] == "integridade"]))
+
+    nao_medidos = [r for r in registros if r["estado"] == "nao_medido"]
+    g.testa("indicador sem dado sai não medido, com motivo, e não como zero",
+            bool(nao_medidos) and all(r["motivo"] and r["valor"] is None
+                                      for r in nao_medidos), repr(nao_medidos[:1]))
+
+    com_limiar = [r for r in registros if r["limiar"] is not None]
+    g.testa("todo limiar traz a origem do parâmetro",
+            bool(com_limiar) and all(r["origem"] in ("protocolo",
+                                                     f"padrão ({b.config.nome})")
+                                     for r in com_limiar), repr(com_limiar[:1]))
+
+    def com_defasagem(lista):
+        return [r for r in lista if r["estado"] == "defasado"]
+
+    defasados = com_defasagem(registros)
+    g.testa("a execução defasada é nomeada e marcada", bool(defasados)
+            and all(r["defasagens"] for r in defasados), repr(defasados[:1]))
+    anterior = I.defasadas
+    I.defasadas = lambda *_: []
+    try:
+        sem_marca = _calcula(b)
+    finally:
+        I.defasadas = anterior
+    g.testa("com a marca de defasagem desligada, o caso falha (nenhum defasado)",
+            not com_defasagem(sem_marca), repr(com_defasagem(sem_marca)[:1]))
+
+    # Leitura da faixa pela estimativa: abaixo, acima e dentro; desligada, o caso falha.
+    baixo, alto = b.limite_sensibilidade
+    g.testa("leitura da faixa: abaixo do limite inferior indica manter",
+            "manter" in I.leitura_faixa(baixo / 2, baixo, alto),
+            I.leitura_faixa(baixo / 2, baixo, alto))
+    g.testa("leitura da faixa: acima do limite superior indica reconsiderar",
+            "reconsiderar" in I.leitura_faixa(alto + (1 - alto) / 2, baixo, alto),
+            I.leitura_faixa(alto + (1 - alto) / 2, baixo, alto))
+    g.testa("leitura da faixa: dentro indica inconclusivo",
+            "inconclusivo" in I.leitura_faixa((baixo + alto) / 2, baixo, alto),
+            I.leitura_faixa((baixo + alto) / 2, baixo, alto))
+    antiga = I.leitura_faixa
+    I.leitura_faixa = lambda *_: "inconclusivo"
+    try:
+        desligada = I.leitura_faixa(baixo / 2, baixo, alto)
+    finally:
+        I.leitura_faixa = antiga
+    g.testa("com a leitura pela estimativa desligada, o caso 'abaixo' falha",
+            "manter" not in desligada, desligada)
+
+    # Sem rede: o cálculo não abre URL nem chama o cliente do Zotero.
+    chamadas = []
+    antes_url, antes_cliente = urllib.request.urlopen, Z.cliente
+
+    def bloqueia(*a, **k):
+        chamadas.append(a)
+        raise AssertionError("o relatório tentou acessar a rede")
+
+    urllib.request.urlopen, Z.cliente = bloqueia, bloqueia
+    try:
+        _calcula(b)
+    finally:
+        urllib.request.urlopen, Z.cliente = antes_url, antes_cliente
+    g.testa("o cálculo do relatório não acessa rede nem o Zotero", not chamadas,
+            repr(chamadas[:1]))
+
+    texto = I.texto_relatorio(b, registros)
+    g.testa("o relatório traz as seções das bases, a união e o que não foi medido",
+            all(base["sigla"] in texto or base["nome"] in texto for base in b.d["bases"])
+            and "## União" in texto and "## Não medido" in texto,
+            texto[:120])
+
+    # Mesmo valor nos dois relatórios (task 2.2): o dossiê consome os mesmos registros.
+    from ..avaliacao import registro as R
+    from ..busca.indicadores import calcula as calcula_padrao
+    uniao = next((r for r in calcula_padrao(b, apenas=["aderencia"]) if r["base"] is None),
+                 None)
+    medida = R._medida_aderencia(ctx)
+    g.testa("aderência do dossiê é o mesmo valor do relatório",
+            uniao is not None and medida.valor == uniao["valor"],
+            f"{getattr(medida, 'valor', None)!r} × {uniao['valor'] if uniao else None!r}")
+    calib_pior = min((r for r in calcula_padrao(b, apenas=["calibracao"])
+                      if r["valor"] is not None), key=lambda r: r["valor"], default=None)
+    medida_calib = R._medida_calibracao(ctx)
+    g.testa("calibração do dossiê é a pior base do relatório",
+            calib_pior is not None and medida_calib.valor == calib_pior["valor"],
+            f"{getattr(medida_calib, 'valor', None)!r} × "
+            f"{calib_pior['valor'] if calib_pior else None!r}")
+    medida_sens = R._medida_sensibilidade(ctx)
+    g.testa("sensibilidade parcial no dossiê informa a fração classificada",
+            medida_sens.estado == "parcial" and "classificados" in medida_sens.detalhe,
+            f"{medida_sens.estado}: {(medida_sens.detalhe or '')[:100]}")
+
+    # Calibração no dossiê: o critério B08 é exibido, tem a verificação `calibracao` e não
+    # move o índice da seção.
+    from ..avaliacao import comandos as AC
+    from ..avaliacao import rubrica as RUB
+    rubrica = RUB.carrega(ctx)
+    secao = next((s for s in rubrica.secoes if s.id == "busca"), None)
+    criterio = next((c for c in (secao.criterios if secao else [])
+                     if c.id == "B08"), None)
+    if secao is None or criterio is None:
+        g.falha("critério B08 de calibração ausente da seção 'busca'")
+        return
+    g.testa("B08 é medida com a verificação `calibracao`",
+            criterio.tipo == "medida" and criterio.verificacao == "calibracao",
+            f"{criterio.tipo} {criterio.verificacao}")
+    _, estados, detalhes, _ = AC.avalia(ctx, rubrica)
+    secao_sem = copy.deepcopy(secao)
+    secao_sem.criterios = [c for c in secao_sem.criterios if c.id != "B08"]
+    com, _, _, _ = RUB.indice_secao(secao, estados)
+    sem, _, _, _ = RUB.indice_secao(secao_sem, estados)
+    g.testa("calibração é exibida e o índice da seção não muda por causa dela",
+            estados.get("B08") in (RUB.MEDIDO, RUB.SEM_DADO) and com == sem,
+            f"B08 {estados.get('B08')!r}; índice {com!r} × {sem!r}; "
+            f"{(detalhes.get('B08') or '')[:60]}")

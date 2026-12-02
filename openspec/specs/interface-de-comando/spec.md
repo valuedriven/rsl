@@ -23,7 +23,8 @@ projeto. Os subcomandos canônicos SHALL ser estes:
 - `aderencia ensaiar`, `aderencia medir` e `aderencia diagnosticar <base>`;
 - `sementes sincronizar`;
 - `busca iniciar <sigla>`, `busca sondar <sigla> <SDn>`, `busca gerar [<sigla>]`,
-  `busca importar`, `busca obter`, `busca deduplicar` e `busca derivar`;
+  `busca importar`, `busca obter`, `busca deduplicar`, `busca derivar` e
+  `busca indicadores [<sigla>]`;
 - `conferencia fidelidade`, `conferencia sensibilidade` e `conferencia simular`.
 
 Os nomes antigos definidos na change `namespace-de-comandos-e-skills` MUST NOT ser aceitos,
@@ -479,3 +480,16 @@ sondagem fica no `sondagens.toml` da pasta da base.
 #### Scenario: Recusa desligada
 - **WHEN** a recusa de `[dados] sondagens` é desligada no autoteste
 - **THEN** o caso do arquivo de sondagens na configuração falha
+
+### Requirement: Saída do relatório de indicadores na configuração
+`[saidas] indicadores` SHALL nomear o arquivo do relatório de indicadores, gravado na pasta de
+`[saidas]`, fora do controle de versão. A chave ausente MUST terminar com CONFIGURACAO,
+nomeando-a. No projeto, o arquivo é `tmp/indicadores_busca.md`.
+
+#### Scenario: Configuração do projeto
+- **WHEN** a configuração do projeto é lida
+- **THEN** o relatório de indicadores resolve `tmp/indicadores_busca.md`
+
+#### Scenario: Chave ausente
+- **WHEN** o `config.toml` não traz `[saidas] indicadores`
+- **THEN** `busca indicadores` sai com CONFIGURACAO, nomeando a chave

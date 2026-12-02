@@ -24,14 +24,14 @@ NOME = "config.toml"
 ESQUEMA = {
     "": ("protocolo",),
     "padroes": ("recorte_ano_min", "limiar_aderencia", "sensibilidade",
-                "divergencia_fidelidade"),
+                "divergencia_fidelidade", "fracao_cega"),
     "conferencia": ("dimensoes_criterio", "dimensao_recorte"),
     "busca": ("ano_recencia", "amostra_sensibilidade"),
     "dados": ("pasta", "reservados", "registro", "validacao", "flexoes",
               "execucoes", "zotero", "metadados", "restauracao", "temporarios"),
     "saidas": ("pasta", "registros", "contagens", "ordem_triagem", "fidelidade",
                "anatomia", "anatomia_consultas", "candidatos", "leitura_sensibilidade",
-               "perda"),
+               "perda", "indicadores"),
     "analise": ("pasta", "sensibilidade"),
     "documentos": ("plano", "informacoes_gerais", "protocolo_analise", "guia", "buscas",
                    "sementes", "avaliacao"),
@@ -294,6 +294,14 @@ def valida(dado, nome=NOME, gitignore=None):
                                    f"fora dos valores aceitos: {', '.join(ACESSOS)}")
     _registros(dado, nome)
     _temporarios(dado, nome, RAIZ / ".gitignore" if gitignore is None else gitignore)
+    # Todo padrão de qualidade é validado no mesmo domínio da tabela do protocolo, mesmo
+    # quando o protocolo declara o parâmetro: um padrão inválido não fica latente.
+    for chave in ("limiar_aderencia", "divergencia_fidelidade", "fracao_cega"):
+        valor = dado["padroes"][chave]
+        if (not isinstance(valor, (int, float)) or isinstance(valor, bool)
+                or not 0 <= valor <= 1):
+            raise ConfiguracaoInvalida(f"{nome}: `padroes.{chave}` fora do intervalo 0–1: "
+                                       f"{valor!r}")
     lo, hi = dado["padroes"]["sensibilidade"]
     if not lo < hi:
         raise ConfiguracaoInvalida(f"{nome}: `padroes.sensibilidade` com inferior ≥ "
