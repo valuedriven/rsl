@@ -2,14 +2,16 @@
 
 ## Context
 
-O projeto não tem configuração própria do OpenCode: vale o `~/.config/opencode/opencode.jsonc`
-global, de 436 KB, com 1.618 modelos do OmniRoute, e a sessão roda em
+O projeto não tinha configuração própria do OpenCode: valia o
+`~/.config/opencode/opencode.jsonc` global, de 436 kB, com cerca de 1.659 entradas de modelo
+no catálogo — quase todas do OmniRoute —, e a sessão rodava em
 `opencode-go/deepseek-v4.1-flash`.
 
-A linha de base medida no registro do OpenCode (73 sessões) é: 7.574 passos de modelo,
-~162 mil tokens por passo (98% de cache), 35,6 passos por mensagem, 3,66 milhões de tokens de
-raciocínio, 17,2 MB de saída de ferramenta e 313 passos acima de 60 s. O `projeto autoteste`
-responde por 227 minutos em 182 execuções.
+A motivação vem da medição registrada em `../medir-uso-depois-do-ajuste/medicao.md`: cerca de
+160 mil tokens por passo
+(98% de cache), cerca de 36 passos por mensagem, mais de 300 passos acima de 60 s e cerca de
+240 minutos de `projeto autoteste` em quase 200 execuções. A tabela, o recorte e a consulta
+repetível estão naquele arquivo.
 
 A regra do projeto separa mudança de comportamento (change com delta de spec) de renomeação,
 documentação, ferramenta e configuração (edição direta). Este change é da segunda natureza:
@@ -46,10 +48,10 @@ porque mistura projetos e não é reproduzível.
 | --- | --- | --- | --- | --- |
 | `equilibrio` (padrão) | 200k | 400 linhas / 16 KB | 180 s | padrão do modelo |
 | `rapido` | 120k | 300 linhas / 12 KB | 120 s | baixo, se houver variante |
-| `economico` | 80k | 200 linhas / 8 KB | 180 s | baixo |
+| `economico` | 80k | 200 linhas / 8 KB | 180 s | padrão do modelo |
 
 O perfil é um conjunto de valores no `opencode.jsonc`, não um mecanismo novo: a troca é
-editar os cinco valores marcados com `perfil:` e rodar `opencode reload`. O padrão é
+editar os quatro valores marcados com `perfil:` e rodar `opencode reload`. O padrão é
 `equilibrio`. Os três perfis foram carregados pelo OpenCode em diretório de teste, sem erro e
 com o modelo preservado.
 
@@ -119,7 +121,7 @@ Descartado com medida:
 
 ### D8. Specs: índice e revisão de cenários que não removeu nada
 
-Medido: 26 specs, 399,6 KB, 391 requisitos, 1.093 cenários; 19 títulos de cenário repetidos,
+Medido: 26 specs, 408,6 kB, 391 requisitos, 1.093 cenários; 19 títulos de cenário repetidos,
 todos em requisitos diferentes e com corpos diferentes; **zero** bloco de cenário idêntico e
 **zero** requisito duplicado. Amostra das duas maiores: cada cenário fixa uma condição
 distinta (plural sem maioria, caixa sem maioria, hífen divergente…), não uma repetição do
@@ -159,7 +161,7 @@ capacidade, para abrir só a spec que a mudança toca (`openspec show <cap> --no
   `converte_sensibilidade.py`, `migra_evidencia_termos.py`, `migra_transcricoes.py`) por
   decisão do pesquisador: a migração já foi feita e eles não são citados por documento,
   código, spec ou pendência. Não estavam no git, por isso a remoção não tem desfazer pelo
-  repositório.
+  repositório. Com isso, `tmp/` fica com **22 entradas**.
 - **A causa da sujeira fica registrada:** `src/rsl/autoteste/avaliacao.py:885` cria um
   diretório com `tempfile.mkdtemp(dir=...)` e não o remove, então cada execução do autoteste
   deixa um `tmp/tmpXXXXXXXX` vazio. É defeito de código, fora do escopo deste change; a
@@ -167,11 +169,11 @@ capacidade, para abrir só a spec que a mudança toca (`openspec show <cap> --no
 
 ### D10. Medição antes/depois
 
-A linha de base sai do registro do OpenCode (tokens por passo, passos por mensagem, TTFT
-p50/p90, MB de ferramenta, minutos de autoteste, sessões acima de 200k). A comparação é feita
-na mesma consulta, numa janela de duas semanas. Critério de aceite: passos por mensagem e
-tokens por passo caem ao menos 20%, p90 de latência cai ao menos 25%, e nenhuma sessão falha
-por configuração. O resultado vai ao relato da change, não ao histórico.
+Ficou em change própria, `medir-uso-depois-do-ajuste`, junto do script (`medicao.py`) e da
+tabela (`medicao.md`). Dois motivos: a comparação só existe depois de uma semana de uso, e o
+script precisa medir cada período em separado — a primeira versão filtrava sessão pelo corte e
+não tinha modo "depois". Critério de aceite, lá: passos por mensagem e tokens por passo caem
+ao menos 20%, o p90 de latência cai ao menos 25% e nenhuma sessão falha por configuração.
 
 ## Risks / Trade-offs
 
@@ -193,14 +195,16 @@ por configuração. O resultado vai ao relato da change, não ao histórico.
 
 ## Migration Plan
 
-1. O estado anterior é o commit `f53b49d`; a mudança ficou no working tree, sem commit, para
-   revisão — `git diff` mostra tudo o que mudou, e os arquivos novos estão como untracked.
+1. O estado anterior é o commit `f53b49d`. A mudança foi commitada em `5a1d904` (configuração,
+   instruções, skills e índice) e `2d59201` (revisão de cenários, design, tarefas e o script de
+   revisão); a remoção dos scripts de `tmp/` não entra no git porque `tmp/` é ignorado.
 2. Criado `opencode.jsonc` com o perfil `equilibrio`; OmniRoute desativado no global.
 3. Atualizados `AGENTS.md`, `CLAUDE.md` e `OPENCODE.md`; ajustadas as skills; criado o índice
    das specs; corrigido o histórico; limpo `tmp/`.
 4. Rodados `projeto autoteste`, `documentos conferir`, `dados conferir` e `catalogo gerar`,
    com o mesmo estado anterior como comparação (worktree em `f53b49d`).
-5. Medir uma semana; ajustar o perfil; registrar o resultado no relato da change.
+5. A medição de uma semana e o eventual ajuste do perfil ficaram na change
+   `medir-uso-depois-do-ajuste`.
 
 Reversão: `git checkout -- <arquivos>` e remover os novos (`opencode.jsonc`, `OPENCODE.md`,
 `openspec/specs/INDEX.md`, a pasta da change); restaurar o global pelo backup
@@ -208,7 +212,7 @@ Reversão: `git checkout -- <arquivos>` e remover os novos (`opencode.jsonc`, `O
 
 ## Open Questions
 
-- Qual modelo pago usar no perfil `rapido`, se a fila do gratuito dominar? Decide-se depois
-  da medição; não muda o desenho.
+- Qual modelo pago usar no perfil `rapido`, se a fila do gratuito dominar? Decide-se depois da
+  medição, na change `medir-uso-depois-do-ajuste`; não muda o desenho.
 - As variantes de esforço do `deepseek-v4.1-flash` estão disponíveis? Confere-se em
   `/models`; sem elas, o perfil mantém o padrão.

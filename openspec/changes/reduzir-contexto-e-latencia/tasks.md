@@ -92,22 +92,21 @@
   `migra_evidencia_termos.py`, `migra_transcricoes.py`), não citados por documento, código,
   spec ou pendência. Causa registrada: o autoteste cria um diretório com `tempfile.mkdtemp` e
   não o remove (`src/rsl/autoteste/avaliacao.py:885`), por isso a limpeza volta a se acumular
-  até a correção.
+  até a correção. Total final: **22 entradas**.
 - [x] 5.3 Conferir o `.gitignore`: `git check-ignore -v` confirma `tmp/`, `.env` e
   `.deep-copilot` ignorados.
 
-## 6. Integração e medição
+## 6. Integração
 
 - [x] 6.1 Rodar uma vez `projeto autoteste`, `documentos conferir`, `dados conferir` e
   `catalogo gerar`; comparar os códigos de saída com os do estado anterior. Resultado:
   `autoteste` 6 PARCIAL (1.530 ok, 2 não executados) nos dois estados; `documentos` e `dados`
   4 PROTOCOLO_ILEGIVEL nos dois, pelos mesmos problemas de ERIC e BRAPCI; `catalogo` 0 nos
-  dois. Tabela em `medicao.md`.
-- [x] 6.2 Registrar a linha de base no relato da change, com a consulta repetível: a tabela e
-  o script estão em `medicao.md` e `medicao.py`, com o recorte e o corte declarados.
-- [ ] 6.3 Depois de uma semana de uso, repetir a medição e comparar: aceitar se passos por
-  mensagem e tokens por passo caírem ao menos 20% e o p90 de latência cair ao menos 25%, sem
-  sessão nova falhando por configuração.
+  dois. Tabela em `verificacao.md`.
+
+A linha de base de custo e a comparação depois de uma semana de uso ficaram na change
+`medir-uso-depois-do-ajuste`, com o script (`medicao.py`) e a tabela (`medicao.md`): o script
+precisa medir os dois períodos, o que não é verificável no dia da configuração.
 
 ## Workflow follow-up
 

@@ -2,10 +2,11 @@
 
 ## Why
 
-Cada passo de modelo carrega ~162 mil tokens (98% de cache) e cada mensagem gera 35,6
-passos; 43 de 73 sessões passam de 200 mil tokens e 313 passos passam de 60 s. A revisão está
-em M3/E2, com aderência de 5,26%. Reduzir custo e latência sem alterar o contrato dos
-scripts.
+Cada passo de modelo carrega cerca de 160 mil tokens (98% de cache), cada mensagem gera
+cerca de 36 passos, 2.380 passos passam de 200 mil tokens e 314 passam de 60 s; a medição
+completa, com recorte e consulta repetível, está em
+`../medir-uso-depois-do-ajuste/medicao.md`. A revisão está em M3/E2, com
+aderência de 5,26%. Reduzir custo e latência sem alterar o contrato dos scripts.
 
 ## What Changes
 
@@ -14,8 +15,7 @@ scripts.
 - Higiene de sessão: uma sessão por etapa, handoff pelo `projeto panorama`, chamadas
   paralelas e leitura limitada.
 - Delegar varredura ao subagente `explore`.
-- Podar e dividir skills; podar cenários de spec que repetem o autoteste; criar índice de
-  specs.
+- Revisar skills e cenários de spec, podando só com evidência; criar índice de specs.
 - Corrigir a referência a `data/sondagens.json` e limpar `tmp/`.
 
 **Fora de escopo:** mudanças de comportamento da CLI (`projeto conferir`, `--resumo`,

@@ -7,7 +7,7 @@ OpenCode lê o `AGENTS.md` sozinho e não lê o `CLAUDE.md` quando aquele existe
 ## Perfis de configuração
 
 O `opencode.jsonc` traz o perfil ativo `equilibrio` e, no cabeçalho, os valores de `rapido`
-e `economico`. Trocar de perfil é editar os cinco valores marcados com `perfil:` e rodar
+e `economico`. Trocar de perfil é editar os quatro valores marcados com `perfil:` e rodar
 `opencode reload`. O modelo não muda entre perfis; o `rapido` só baixa o esforço de
 raciocínio se o modelo aceitar variante — conferir em `/models` antes de usar `#low`.
 

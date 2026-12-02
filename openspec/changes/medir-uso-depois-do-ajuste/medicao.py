@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Mede uso e latência do projeto no registro do OpenCode. Somente leitura.
 
-Uso: python3 medicao.py [AAAA-MM-DDTHH:MM:SS]   (padrão: tudo)
-O argumento separa a linha de base do período posterior à mudança: sessões
-criadas antes do instante entram na linha de base.
+Versão inicial, filtro por sessão: aceita só o corte em milissegundos, e mede
+tudo (ou tudo até o corte). As tarefas 1.1 e 1.2 trocam o filtro para
+mensagem/parte e acrescentam --antes e --depois.
 """
 import json
 import os
