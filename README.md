@@ -274,6 +274,6 @@ três registros os transcreve.
 
 ## Uso de IA
 
-A assistência de inteligência artificial é declarada e registrada ação a ação no LOG_IA,
-apêndice do protocolo. A IA **não é autora**, conforme ICMJE e COPE. As regras de uso estão em
+A assistência de inteligência artificial é declarada e registrada no histórico do repositório
+(git): o commit que incorpora o resultado declara ferramenta, modelo e finalidade. A IA **não é autora**, conforme ICMJE e COPE. As regras de uso estão em
 `docs/plano.md`, seção 8.

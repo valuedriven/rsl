@@ -55,7 +55,7 @@ não saiu.
 
 ## 5. Declaração de uso de IA
 
-Redigida a partir do **LOG_IA**, na forma exigida pelo periódico-alvo, na seção de
+Redigida a partir do **histórico do repositório** (plano §8.3), na forma exigida pelo periódico-alvo, na seção de
 métodos. **A IA não é autora nem co-autora**, conforme ICMJE e COPE.
 
 A declaração diz onde a IA atuou e o que ela **não** fez: não excluiu estudo algum,

@@ -44,8 +44,8 @@ A estrutura da questão foi adaptada do protocolo PICo e acrescida do desfecho o
 ### CT3 (FCT3)
 | Termo | pt | en | es |
 | ----: | ----- | ----- | ----- |
-| *Termo livre* | técnica instrucional  | instructional technique, pedagogical practice | técnica instruccional, páctica pedagógica, práctica docente |
-| *Descritores correspondentes* | prática pedagógica, métodos de ensino, prática de ensino, prática docente | educational practices, teaching methods, teaching practice | método de enseñanza |
+| *Termo livre* | técnica instrucional  | instructional technique, pedagogical practice | técnica instruccional, práctica docente |
+| *Descritores correspondentes* | prática pedagógica, métodos de ensino, prática de ensino, prática docente | educational practices, teaching methods, teaching practice | práctica pedagógica, método de enseñanza |
 | *Termos sinônimos ou relacionados* | prática educacional, prática instrucional, técnica de ensino, técnica docente, atividade de ensino, atividade educacional, atividade instrucional, atividade docente, intervenção de ensino, intervenção educacional, intervenção instrucional, intervenção docente | - | técnica de enseñanza |
 
 
@@ -72,7 +72,7 @@ A estrutura da questão foi adaptada do protocolo PICo e acrescida do desfecho o
 | :---: | :---- | :---- |
 | STR1 | FCT1  | ("vocabulário controlado" OR "esquema de classificação" OR "thesaurus" OR "representação do conhecimento" OR "organização do conhecimento" OR "tesauro" OR "ontologia" OR "taxonomia" OR "modelo conceitual" OR "modelo semântico" OR "framework conceitual" OR "controlled vocabulary" OR "taxonomy" OR "classification scheme" OR "ontology" OR "knowledge representation" OR "knowledge organization" OR "conceptual model" OR "vocabulario controlado" OR "taxonomía" OR "ontología" OR "representación del conocimiento" OR "organización del conocimiento" OR "modelo conceptual" OR "sistema de clasificación") |
 | STR2 | FCT2 | ("ensino-aprendizagem" OR "educação" OR "ensino" OR "aprendizagem" OR "educacional" OR "teaching-learning" OR "education" OR "teaching" OR "learning" OR "enseñanza-aprendizaje" OR "educación" OR "enseñanza" OR "aprendizaje") |
-| STR3 | FCT3 | ("técnica instrucional" OR "prática pedagógica" OR "métodos de ensino" OR "prática de ensino" OR "prática docente" OR "prática educacional" OR "prática instrucional" OR "técnica de ensino" OR "técnica docente" OR "atividade de ensino" OR "atividade educacional" OR "atividade instrucional" OR "atividade docente" OR "intervenção de ensino" OR "intervenção educacional" OR "intervenção instrucional" OR "intervenção docente" OR "instructional technique" OR "pedagogical practice" OR "educational practices" OR "teaching methods" OR "teaching practice" OR "técnica instruccional" OR "páctica pedagógica" OR "práctica docente" OR "método de enseñanza" OR "técnica de enseñanza") |
+| STR3 | FCT3 | ("técnica instrucional" OR "prática pedagógica" OR "métodos de ensino" OR "prática de ensino" OR "prática docente" OR "prática educacional" OR "prática instrucional" OR "técnica de ensino" OR "técnica docente" OR "atividade de ensino" OR "atividade educacional" OR "atividade instrucional" OR "atividade docente" OR "intervenção de ensino" OR "intervenção educacional" OR "intervenção instrucional" OR "intervenção docente" OR "instructional technique" OR "pedagogical practice" OR "educational practices" OR "teaching methods" OR "teaching practice" OR "técnica instruccional" OR "práctica docente" OR "práctica pedagógica" OR "método de enseñanza" OR "técnica de enseñanza") |
 | STR4 | FCT4 | ("fator situacional" OR "fator de interferência" OR "fatores de rendimento escolar" OR "contexto educacional" OR "contexto de aprendizagem" OR "fator contextual" OR "situational factor" OR "interfering factor" OR "educational environment" OR "factor situacional" OR "factor de interferencia" OR "ambiente educacional") |
 
 ## Expressões de busca
@@ -91,7 +91,7 @@ A estrutura da questão foi adaptada do protocolo PICo e acrescida do desfecho o
 | :-- | :-- |
 | EB1–EB3 | EB1 é calibração, não exclusão. EB2 e EB3 são subconjuntos da EB4 e só se executam na base no procedimento-piloto de fidelidade, com a EB5, fora do corpus. A comparação deve envolver conjuntos, identificadores e diferenças, não apenas contagens; divergências por stemming, expansão automática, indexação ou sintaxe devem ser registradas. |
 | EB4 | É a única busca definitiva e equivale a EB2 ∪ EB3. A decisão sobre mantê-la usa a diferença EB5 − EB4: abaixo do limite inferior da faixa `sensibilidade`, manter; acima do limite superior, reconsiderar e, se necessário, emendar; entre os dois, inconclusivo, com análise qualitativa dos elegíveis, das razões de não recuperação e da viabilidade de ampliar a expressão. Os limites são parâmetros do projeto, na tabela "Parâmetros de qualidade da busca", não normas universais. |
-| EB5 | Executada uma única vez, na mesma base e data da EB4, fora do corpus, com os mesmos campos, filtros, intervalo temporal, idiomas e demais parâmetros, alterando-se somente a exigência de STR3 ou STR4. A diferença examinada é EB5 − EB4, após deduplicação dentro da base; registros já recuperados por EB4 não entram no denominador. A elegibilidade é avaliação humana; a IA pode apoiar a organização, mas não decidir. A proporção é elegíveis na diferença ÷ registros efetivamente avaliados na diferença × 100, informando numerador, denominador e, se houver amostragem, método e incerteza. Sempre que viável, examinar toda a diferença; se inviável, usar amostra aleatória documentada, nunca amostra de conveniência. |
+| EB5 | Executada uma única vez, na mesma base e data da EB4, fora do corpus, com os mesmos campos, filtros, intervalo temporal, idiomas e demais parâmetros, alterando-se somente a exigência de STR3 ou STR4. A diferença examinada é EB5 − EB4, após deduplicação dentro da base; registros já recuperados por EB4 não entram no denominador. A elegibilidade é avaliação humana; a IA pode apoiar a organização, mas não decidir. A proporção é elegíveis na diferença ÷ registros efetivamente avaliados na diferença × 100, informando numerador, denominador e, se houver amostragem, método e incerteza. Sempre que viável, examinar toda a diferença; se inviável, usar amostra aleatória documentada, nunca amostra de conveniência. A mesma amostra se classifica também por faceta, por avaliação humana: para cada faceta, se o registro a trata. A lacuna de representação é a proporção de registros que tratam todas as facetas âncora e nenhuma faceta não âncora — sistema de organização do conhecimento do domínio educacional sem práticas nem fatores situacionais — sobre os registros com todas as facetas avaliadas; a proporção se relata com numerador e denominador e sustenta a lacuna de representação como medida sobre a literatura alcançada, não como inferência por ausência; esses registros não entram no corpus. |
 
 ### Parâmetros de qualidade da busca
 
@@ -159,6 +159,11 @@ O conjunto-semente será utilizado para verificar se a EB4 recupera referências
 | P5 | Avaliação do texto completo | Aplicar os critérios de elegibilidade e registrar um motivo principal para cada exclusão. Encaminhar divergências ao terceiro revisor |
 | P6 | Concordância entre revisores | Calcular Kappa de Cohen e concordância percentual a partir das decisões independentes, antes da conciliação. Apresentar tabelas de contingência, etapa, fórmula e software utilizado |
 | P7 | Terceiro revisor | Examinar o documento, os critérios e as justificativas dos revisores. Registrar a decisão final e sua justificativa |
+| P8 | Assistência de IA | Usar para expansão terminológica, sugestão de duplicatas, pré-preenchimento do formulário, agrupamento preliminar de glossário e revisão de clareza. Registrar ferramenta, modelo, data, finalidade e conferência humana no commit que incorpora o resultado (plano §8.3). | Revisor designado | I5 | F4, F5 |
+| P9 | Extração | Testar o formulário em conjunto inicial de estudos elegíveis; ajustar por emenda antes da extração definitiva. Distinguir informação declarada, inferência do revisor e não identificada. Registrar a localização da evidência. Extração por IA é preliminar e será conferida. | Revisores de extração | I2 | F7 |
+| P10 | Análise e síntese | Realizar caracterização individual, comparação e identificação de capacidades e lacunas. Separar achados relatados, comparação dos revisores e lacunas inferidas. Apresentar frequência como descrição do corpus, não como qualidade. | Revisores de síntese | I7 | F7 |
+| P11 | Busca complementar | Executar backward citation searching limitado a uma geração, apenas sobre os estudos incluídos, sem forward search. Registrar fonte, data, documento de origem, geração, elegibilidade e relação com registro existente. Ampliação de geração é emenda. Não misturar documentos suplementares ao corpus principal. | Revisor designado | I5 | F1, F7 |
+| P12 | Registro e relato | Preservar estratégias, datas, filtros, arquivos brutos, registros deduplicados, decisões, não recuperados, protocolo e emendas, formulário e planilhas. Relatar o fluxo conforme o PRISMA 2020, distinguindo registros, relatórios e estudos. | Equipe do protocolo | I1, I5, I8 | F7 |
 
 
 ## Instrumentos
@@ -166,8 +171,13 @@ O conjunto-semente será utilizado para verificar se a EB4 recupera referências
 | ID | Instrumento | Conteúdo mínimo |
 | :-- | :-- | :-- |
 | I1 | Protocolo e registro de emendas | Versão, data, alteração, justificativa e responsável. |
+| I2 | Formulário de extração | Grupos G1–G7, a definir; localização da evidência; distinção declarado/inferido/não identificado. |
+| I3 | Registro de triagem e decisões | Etapa, revisor, decisão, critério, justificativa, divergência e decisão do terceiro revisor. |
 | I4 | Registro de deduplicação | Critérios, quantidades, pares examinados, decisão humana e justificativa. |
-| I5 | LOG_IA e registro geral | Registros de buscas, exportações, versões e ações de IA relacionadas à gestão e à deduplicação. |
+| I5 | Registro geral | Registros de buscas, exportações e versões; o uso de IA fica no histórico do repositório (plano §8.3). |
+| I6 | Planilha de concordância | Tabelas de contingência, Kappa, concordância percentual, fórmula, software e versão. |
+| I7 | Matriz de síntese | Caracterização individual, comparação e lacunas. |
+| I8 | Checklist e fluxo PRISMA 2020 | Registros, relatórios, estudos e não recuperados. |
 
 ## Ferramentas
 
@@ -175,12 +185,15 @@ O conjunto-semente será utilizado para verificar se a EB4 recupera referências
 | :-- | :-- | :-- | :-- |
 | F1 | Zotero | Gestão de referências, coleções e deduplicação inicial. | Preservar exportações brutas e registrar decisões de deduplicação. |
 | F2 | Better BibTeX | Estabilidade de chaves e exportação. | Registrar versão e preservar identificadores. |
-| F4 | Claude.ai | Sugestão auxiliar de possíveis duplicatas, quando utilizada. | Registrar no LOG_IA; não decide fusões. |
+| F3 | Rayyan | Triagem cega por pares. | Preservar decisões e justificativas. |
+| F4 | Claude.ai | Sugestão auxiliar de possíveis duplicatas, quando utilizada. | Registrar no commit que incorpora o resultado (plano §8.3); não decide fusões. |
 | F5 | Agente de IA com instruções, skills e MCPs versionados | Sugestão auxiliar de possíveis duplicatas, quando utilizado. | Registrar versão, instruções, saída e conferência humana. |
+| F6 | Software de cálculo do Cohen’s Kappa | Cálculo de Kappa, percentual e tabelas. | Registrar fórmula, software e versão. |
+| F7 | Editor de texto e planilhas | Organização de registros, planilhas e matrizes. | Preservar versões dos arquivos. |
 
 ## Extração dos dados
 
-Utilizar o formulário de extração G1–G7. Testar o formulário inicialmente e registrar os ajustes.
+Utilizar o formulário de extração (I2), com os grupos G1–G7 a definir. Testar o formulário inicialmente e registrar os ajustes.
 
 Para cada informação, indicar a localização da evidência e classificá-la como:
 - declarada no documento;

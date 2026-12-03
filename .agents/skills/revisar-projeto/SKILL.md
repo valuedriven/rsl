@@ -95,12 +95,12 @@ contra o artefato citado — arquivo, linha, execução, contagem.
 
 | De | Para | Garantida por |
 | --- | --- | --- |
-| questão secundária | objetivo específico | conferência manual: o objetivo nomeia o tema da questão, conferido contra o protocolo (`docs/03`) |
+| questão secundária | objetivo específico | conferência manual: o objetivo nomeia o tema da questão, conferido contra o protocolo (`docs/protocolo_busca.md`) |
 | objeto | questão principal | conferência manual: as mesmas operações nomeadas |
 | regra de inclusão | elegibilidade e 1ª filtragem | fonte única documental: a regra no protocolo e no critério da 1ª filtragem; o plano remete. Conferência manual |
 | quadro terminológico | strings | construção: a seção das STRs de `termos validar` relata a diferença e `termos validar --gravar` regrava as STRs do quadro; `strings gerar` detalha, e `documentos conferir` reprova STR divergente da gerada e termo em duas facetas |
 | facetas | expressões de busca | construção: `busca gerar` compõe os blocos das STRs, e `documentos conferir` reprova composição que cite string inexistente ou omita âncora |
-| seção do plano (`docs/01`) | remissão de outro instrumento | citação por chave; conferência manual ao alterar a seção |
+| seção do plano (`docs/plano.md`) | remissão de outro instrumento | citação por chave; conferência manual ao alterar a seção |
 | contra-escopo | critérios de exclusão | conferência manual: cada revisão autônoma com o seu critério |
 
 Onde a coluna diz conferência manual, dizê-lo no registro — não apresentá-la como garantia

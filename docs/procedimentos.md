@@ -1,9 +1,10 @@
 # Guia de procedimentos — módulos, etapas e passos
 
 O que se faz, em que ordem e com que apoio. A revisão segue o **RS Banyan** (plano,
-`docs/plano.md` §1.4): quatro módulos, catorze etapas e 63 passos do modelo, mais três
+`docs/plano.md` §1.4): quatro módulos, catorze etapas e 63 passos do modelo, mais quatro
 passos de adaptação do projeto — a definição do conjunto-semente, a
-geração dos procedimentos de busca e as sondagens de sintaxe —, totalizando 66. Os passos de adaptação levam a marca `(adaptação
+geração dos procedimentos de busca, as sondagens de sintaxe e o teste de aderência ao
+conjunto-semente —, totalizando 67. Os passos de adaptação levam a marca `(adaptação
 do projeto)`. Os títulos de módulo e de etapa são os do plano §1.4;
 os passos do modelo seguem a ordem da estrutura
 fornecida pelo pesquisador, atribuída a Borges (2020). **Essa estrutura de passos não foi
@@ -253,19 +254,6 @@ Promover um achado a `PDnn` e registrar emenda continuam sendo decisão do pesqu
     `[cobertura] derivacoes` e aplica as capacidades de `[adaptador]`
   - Skill principal: `adaptar-base`
   - Skill: `sondar-base`
-- Montar o protocolo de revisão (IO 1)
-  - Fonte: `docs/informacoes_gerais.md`; `docs/protocolo_busca.md`;
-    LOG_IA como apêndice, plano §8.3
-  - Script: `python3 -m rsl documentos conferir`; `python3 -m rsl dados conferir`;
-    `python3 -m rsl projeto autoteste` (ver [Conferências transversais](#conferências-transversais))
-  - Skill: `revisar-projeto`
-- Validar o protocolo com pesquisador expert
-  - Fonte: plano §6.1 (validação do protocolo por revisor expert)
-  - Skill principal: `validar-protocolo`
-  - Skill: `registrar-decisao`
-
-### E2 — Localização dos estudos
-
 - Executar as sondagens de sintaxe pelo roteiro de cada base (adaptação do projeto)
   - Fonte: procedimento de busca de cada base §7, "Sondagens a executar", na ordem das
     dependências; a sondagem já registrada está em "Sondagens registradas". A sondagem que
@@ -304,7 +292,7 @@ Promover um achado a `PDnn` e registrar emenda continuam sendo decisão do pesqu
     grave; a sondagem sem `retorno` é ignorada e listada
   - Skill principal: `sondar-base`
   - Skill: `executar-busca`
-- Realizar teste de aderência das expressões de busca
+- Realizar teste de aderência das expressões de busca (adaptação do projeto)
   - Fonte: `docs/protocolo_busca.md` §Conjunto-semente e §Acervos pessoais;
     arquivo de sementes (`[documentos] sementes` do `config.toml`); plano §6.2
   - Script principal: `python3 -m rsl aderencia ensaiar` — ensaio seco: imprime os termos de
@@ -317,6 +305,24 @@ Promover um achado a `PDnn` e registrar emenda continuam sendo decisão do pesqu
     imprime o roteiro e não grava; com `--retorno N K`, `--exportacao N ARQUIVO` e
     `--data-hora`, confere, atribui a causa e grava as saídas
   - Skill: `avaliar-busca`; `definir-conjunto-semente`
+- Montar o protocolo de revisão (IO 1)
+  - Fonte: `docs/informacoes_gerais.md`; `docs/protocolo_busca.md`
+  - Script: `python3 -m rsl documentos conferir`; `python3 -m rsl dados conferir`;
+    `python3 -m rsl projeto autoteste` (ver [Conferências transversais](#conferências-transversais))
+  - Skill: `revisar-projeto`
+- Validar o protocolo com pesquisador expert
+  - Fonte: plano §6.1 (validação do protocolo por revisor expert)
+  - Skill principal: `validar-protocolo` (pode usar outra IA para fazer revisão e incluir o relatório para análise)
+  - Skill: `registrar-decisao`
+
+### E2 — Localização dos estudos
+
+- Realizar teste de aderência mediante execução aleatória das expressões
+  - Fonte: modelo RS Banyan, M3/E2, 1º passo — estrutura fornecida pelo pesquisador,
+    atribuída a Borges (2020); não conferida na tese
+  - Apoio: lacuna — o projeto substitui a execução aleatória pelo teste de aderência ao
+    conjunto-semente, no passo de adaptação do projeto; a execução aleatória do modelo não é
+    realizada
 - Acessar as fontes de pesquisa na ordem predefinida
   - Fonte: `docs/protocolo_busca.md` §Bases de dados (ordem e via de
     acesso); procedimento de busca de cada base §1 (estado de verificação da sintaxe); plano §7
@@ -475,7 +481,7 @@ Concordância entre revisores e contagens do fluxo PRISMA são da seleção (M3/
   - Skill: `analisar-conteudo-dos-estudos`
 - Formatar as seções do relatório
   - Fonte: plano §1.4 (método de apresentação) e §6.3; declaração de uso de IA a partir do
-    LOG_IA, plano §8.3
+    histórico do repositório, plano §8.3
   - Skill: `redigir-relatorio`
 - Revisar o conteúdo do texto final
   - Skill: `redigir-relatorio`; `conferir-referencia`
@@ -556,7 +562,7 @@ O passo da subordinada é o passo em que a sua principal é principal.
 
 Gerado de `docs/procedimentos.md` por `python3 -m rsl catalogo gerar --gravar`. **Não editar à mão**: altera-se o guia e regenera-se.
 
-Passos: 63 do modelo + 3 de adaptação do projeto = 66.
+Passos: 63 do modelo + 4 de adaptação do projeto = 67.
 
 ### Por skill
 
@@ -564,23 +570,23 @@ Passos: 63 do modelo + 3 de adaptação do projeto = 66.
 | --- | --- | --- | --- | --- | --- |
 | `adaptar-base` | principal | M3/E1 › Gerar o procedimento de busca de cada base a partir da fonte | — | `busca gerar`; `busca iniciar` | citada |
 | `analisar-conteudo-dos-estudos` | principal | M4/E1 › Realizar a análise de conteúdo dos estudos | M4/E1 › Realizar a análise bibliométrica dos estudos; M4/E2 › Redigir o texto final | — | citada |
-| `avaliar-busca` | principal | M3/E2 › Avaliar a pertinência e a relevância dos resultados | M3/E2 › Realizar teste de aderência das expressões de busca | `aderencia diagnosticar`; `aderencia ensaiar`; `aderencia medir`; `busca derivar`; `busca indicadores`; `conferencia fidelidade`; `conferencia sensibilidade`; `conferencia simular` | citada |
+| `avaliar-busca` | principal | M3/E2 › Avaliar a pertinência e a relevância dos resultados | M3/E1 › Realizar teste de aderência das expressões de busca | `aderencia diagnosticar`; `aderencia ensaiar`; `aderencia medir`; `busca derivar`; `busca indicadores`; `conferencia fidelidade`; `conferencia sensibilidade`; `conferencia simular` | citada |
 | `coletar-dados-dos-estudos` | principal | M3/E4 › Coletar dados com o formulário de fichamento (IO 4) | M1/E3 › Preparar o formulário de fichamento (IO 4); M1/E3 › Preparar o glossário (IO 5) | — | citada |
 | `conferir-referencia` | transversal | — | M2/E1 › Consultar obras de referência da área; M2/E1 › Verificar estudos iniciais sobre o tema; M3/E3 › Analisar as listas de referências dos estudos selecionados e registrar no IO 2; M3/E4 › Coletar dados com o formulário de fichamento (IO 4); M4/E2 › Revisar o conteúdo do texto final; M4/E3 › Normalizar e formatar o relatório | — | citada |
 | `controlar-duplicatas` | principal | M3/E3 › Controlar duplicatas e registrar no IO 2 | — | `busca deduplicar`; `busca derivar` | citada |
-| `definir-conjunto-semente` | principal | M3/E1 › Definir conjunto semente | M3/E2 › Realizar teste de aderência das expressões de busca; M3/E3 › Incluir estudos de acervos especiais e pessoais e registrar no IO 2 | `aderencia diagnosticar`; `aderencia ensaiar`; `aderencia medir`; `sementes sincronizar` | citada |
+| `definir-conjunto-semente` | principal | M3/E1 › Definir conjunto semente | M3/E1 › Realizar teste de aderência das expressões de busca; M3/E3 › Incluir estudos de acervos especiais e pessoais e registrar no IO 2 | `aderencia diagnosticar`; `aderencia ensaiar`; `aderencia medir`; `sementes sincronizar` | citada |
 | `definir-criterios-de-elegibilidade` | principal | M3/E1 › Definir os critérios de elegibilidade | M3/E3 › Aplicar os critérios de elegibilidade e registrar no IO 2 | — | citada |
 | `destacar-termos-da-questao` | principal | M3/E1 › Destacar as palavras significativas da questão de revisão | — | — | citada |
 | `elaborar-expressoes-de-busca` | principal | M3/E1 › Elaborar as expressões de busca | — | — | citada |
 | `estabelecer-controle-terminologico` | principal | M3/E1 › Estabelecer o controle terminológico | — | `termos buscar`; `termos validar` | citada |
-| `executar-busca` | principal | M3/E2 › Executar expressões de busca | M3/E2 › Executar as sondagens de sintaxe pelo roteiro de cada base; M3/E2 › Acessar as fontes de pesquisa na ordem predefinida; M3/E2 › Exportar metadados dos resultados; M3/E2 › Criar alertas de busca nas bases | `busca importar`; `busca obter`; `busca sondar` | citada |
+| `executar-busca` | principal | M3/E2 › Executar expressões de busca | M3/E1 › Executar as sondagens de sintaxe pelo roteiro de cada base; M3/E2 › Acessar as fontes de pesquisa na ordem predefinida; M3/E2 › Exportar metadados dos resultados; M3/E2 › Criar alertas de busca nas bases | `busca importar`; `busca obter`; `busca sondar` | citada |
 | `filtrar-estudos` | principal | M3/E3 › Analisar os títulos dos registros (1ª filtragem) e registrar no IO 2 | M3/E3 › Analisar os resumos (2ª filtragem) e registrar no IO 2; M3/E3 › Analisar os textos completos (3ª filtragem) e registrar no IO 2; M3/E3 › Aplicar os critérios de elegibilidade e registrar no IO 2; M3/E3 › Confirmar a seleção por avaliação dupla independente e registrar no IO 2 | `busca derivar` | citada |
 | `gerar-strings-de-busca` | subordinada de `estabelecer-controle-terminologico` | — | M3/E1 › Estabelecer o controle terminológico | `termos buscar`; `termos validar` | citada |
 | `redigir-questoes-de-revisao` | principal | M2/E2 › Redigir as questões de revisão e registrá-las no protocolo (IO 1) | M1/E1 › Elaborar os objetivos da revisão; M2/E2 › Especificar a temática da revisão; M2/E2 › Delimitar a abordagem sobre a temática; M2/E2 › Identificar o objeto de estudo da revisão; M2/E2 › Especificar o objeto de estudo da revisão | — | citada |
 | `redigir-relatorio` | principal | M4/E2 › Redigir o texto final | M1/E3 › Preparar a tabela de composição do portfólio (IO 2); M1/E3 › Preparar o fluxograma da revisão (IO 3); M3/E2 › Registrar os resultados quantitativos na tabela de composição do portfólio (IO 2); M3/E3 › Incluir estudos de acervos especiais e pessoais e registrar no IO 2; M4/E2 › Formatar as seções do relatório; M4/E2 › Revisar o conteúdo do texto final; M4/E3 › Normalizar e formatar o relatório | `busca derivar` | citada |
 | `registrar-decisao` | transversal | — | M1/E2 › Decidir sobre a execução da revisão; M3/E1 › Validar o protocolo com pesquisador expert | `projeto impacto`; `projeto panorama` | citada |
 | `revisar-projeto` | transversal | — | M3/E1 › Montar o protocolo de revisão (IO 1) | `dados conferir`; `documentos conferir`; `projeto autoteste` | citada |
-| `sondar-base` | principal | M3/E2 › Executar as sondagens de sintaxe pelo roteiro de cada base | M3/E1 › Gerar o procedimento de busca de cada base a partir da fonte | `busca gerar`; `busca iniciar`; `busca sondar` | citada |
+| `sondar-base` | principal | M3/E1 › Executar as sondagens de sintaxe pelo roteiro de cada base | M3/E1 › Gerar o procedimento de busca de cada base a partir da fonte | `busca gerar`; `busca iniciar`; `busca sondar` | citada |
 | `validar-protocolo` | principal | M3/E1 › Validar o protocolo com pesquisador expert | — | — | citada |
 
 ### Por comando
@@ -589,9 +595,9 @@ Caminhos lidos do parser; a ajuda é a do próprio comando (`-h`).
 
 | Comando | Ajuda | Principal em | Apoio em | Skills dos mesmos passos | Estado |
 | --- | --- | --- | --- | --- | --- |
-| `aderencia diagnosticar` | anatomia da perda: monta as consultas por nível com o DOI das sementes não recuperadas; sem --retorno, imprime o roteiro e não grava | M3/E2 › Realizar teste de aderência das expressões de busca | — | `avaliar-busca`; `definir-conjunto-semente` | principal |
-| `aderencia ensaiar` | ensaio seco: imprime os termos de cada faceta no título, nas palavras-chave e no resumo de cada semente, com o campo onde apareceram; não grava arquivo | M3/E2 › Realizar teste de aderência das expressões de busca | — | `avaliar-busca`; `definir-conjunto-semente` | principal |
-| `aderencia medir` | teste de aderência ao conjunto-semente | M3/E2 › Realizar teste de aderência das expressões de busca | — | `avaliar-busca`; `definir-conjunto-semente` | principal |
+| `aderencia diagnosticar` | anatomia da perda: monta as consultas por nível com o DOI das sementes não recuperadas; sem --retorno, imprime o roteiro e não grava | M3/E1 › Realizar teste de aderência das expressões de busca | — | `avaliar-busca`; `definir-conjunto-semente` | principal |
+| `aderencia ensaiar` | ensaio seco: imprime os termos de cada faceta no título, nas palavras-chave e no resumo de cada semente, com o campo onde apareceram; não grava arquivo | M3/E1 › Realizar teste de aderência das expressões de busca | — | `avaliar-busca`; `definir-conjunto-semente` | principal |
+| `aderencia medir` | teste de aderência ao conjunto-semente | M3/E1 › Realizar teste de aderência das expressões de busca | — | `avaliar-busca`; `definir-conjunto-semente` | principal |
 | `busca deduplicar` | planeja a deduplicação das coleções de execução; sem --gravar, nada é movido nem gravado | M3/E3 › Controlar duplicatas e registrar no IO 2 | — | `controlar-duplicatas` | principal |
 | `busca derivar` | deriva as expressões não executadas, as contagens e a ordem de triagem | M3/E2 › Avaliar a pertinência e a relevância dos resultados | M3/E2 › Registrar os resultados quantitativos na tabela de composição do portfólio (IO 2); M3/E3 › Analisar os títulos dos registros (1ª filtragem) e registrar no IO 2; M3/E3 › Controlar duplicatas e registrar no IO 2 | `avaliar-busca`; `controlar-duplicatas`; `filtrar-estudos`; `redigir-relatorio` | principal |
 | `busca gerar` | gera o procedimento de busca da base SIGLA (sem sigla, de todas as bases da tabela do protocolo) e exibe a diferença para o gravado, por seção, com as formas de número e a sua origem; sem --gravar, nada é gravado. O procedimento (`procedimento.md` da pasta da base, `[documentos] buscas`) é saída: editam-se adaptador.toml, sondagens.toml e estrategia.toml, nunca o procedimento | M3/E1 › Gerar o procedimento de busca de cada base a partir da fonte | — | `adaptar-base`; `sondar-base` | principal |
@@ -599,7 +605,7 @@ Caminhos lidos do parser; a ajuda é a do próprio comando (`-h`).
 | `busca indicadores` | calcula os indicadores de qualidade da busca, imprime e grava o relatório regenerável em `[saidas] indicadores`; sem sigla, cobre todas as bases da tabela e a união. Não acessa rede nem o Zotero: lê o cache das exportações, o registro das execuções, as sementes e a amostra classificada | M3/E2 › Avaliar a pertinência e a relevância dos resultados | — | `avaliar-busca` | principal |
 | `busca iniciar` | cria a pasta de uma base já registrada no protocolo, com adaptador.toml, sondagens.toml e estrategia.toml, o derivável preenchido e os campos não deriváveis marcados PENDENTE; não cria o procedimento.md e não sobrescreve pasta existente | M3/E1 › Gerar o procedimento de busca de cada base a partir da fonte | — | `adaptar-base`; `sondar-base` | principal |
 | `busca obter` | recompõe o cache da execução a partir da coleção viva e dos itens que a deduplicação moveu | M3/E2 › Exportar metadados dos resultados | M3/E2 › Executar expressões de busca | `executar-busca` | principal |
-| `busca sondar` | sem --retorno, imprime o roteiro completo da sondagem SDn da base SIGLA, com o resultado registrado vigente, e nada grava; com --retorno, grava o resultado, com selo, no bloco de resultados do sondagens.toml da pasta da base (só o bloco; o roteiro fica intacto) e exibe a citação e a situação e o estado calculados dos elementos e capacidades da sondagem. Opção de registro sem --retorno sai com USO. Quando toda leitura não inconclusiva declara `relacao`, a leitura é calculada pelos retornos e --leitura é dispensado. Sem SDn, exige --folha (grava a folha de sessão em [saidas] folha_sondagens, sem tocar a pasta da base) ou --lote ARQUIVO (registra as sondagens preenchidas da folha, tudo ou nada, numa só gravação) | M3/E2 › Executar as sondagens de sintaxe pelo roteiro de cada base | — | `executar-busca`; `sondar-base` | principal |
+| `busca sondar` | sem --retorno, imprime o roteiro completo da sondagem SDn da base SIGLA, com o resultado registrado vigente, e nada grava; com --retorno, grava o resultado, com selo, no bloco de resultados do sondagens.toml da pasta da base (só o bloco; o roteiro fica intacto) e exibe a citação e a situação e o estado calculados dos elementos e capacidades da sondagem. Opção de registro sem --retorno sai com USO. Quando toda leitura não inconclusiva declara `relacao`, a leitura é calculada pelos retornos e --leitura é dispensado. Sem SDn, exige --folha (grava a folha de sessão em [saidas] folha_sondagens, sem tocar a pasta da base) ou --lote ARQUIVO (registra as sondagens preenchidas da folha, tudo ou nada, numa só gravação) | M3/E1 › Executar as sondagens de sintaxe pelo roteiro de cada base | — | `executar-busca`; `sondar-base` | principal |
 | `catalogo gerar` | deriva do guia de procedimentos o catálogo de skills e comandos por passo, imprime-o e confere as citações, a cobertura, a contagem de passos e o bloco gerado do guia; sem --gravar, nada é gravado | — | — | — | transversal |
 | `conferencia fidelidade` | compara o conjunto derivado com a execução direta | M3/E2 › Avaliar a pertinência e a relevância dos resultados | — | `avaliar-busca` | principal |
 | `conferencia sensibilidade` | mede a perda da sonda para a executada e grava a amostra a classificar | M3/E2 › Avaliar a pertinência e a relevância dos resultados | — | `avaliar-busca` | principal |

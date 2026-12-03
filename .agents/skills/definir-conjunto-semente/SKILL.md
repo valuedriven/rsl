@@ -22,13 +22,13 @@ não se registra semente a semente.
 **Não é a leitura exploratória.** O passo "Verificar estudos iniciais sobre o
 tema" (M2/E1) do RS Banyan pede os estudos
 inicialmente consultados acerca do tema — a leitura que precede a delimitação. São
-outro conjunto, de outra função, em `docs/02`, seção Estudos inicialmente consultados:
+outro conjunto, de outra função, em `docs/informacoes_gerais.md`, seção Estudos inicialmente consultados:
 
 | | Conjunto-semente | Leitura exploratória |
 | --- | --- | --- |
 | Função | aferir recall | situar o tema, fixar fronteiras |
 | Regras (ajuste, fórmula de recuperação) | protocolo, seção Conjunto-semente | — |
-| Vive no | arquivo de `[documentos] sementes` do `config.toml` | `docs/02`, Estudos inicialmente consultados |
+| Vive no | arquivo de `[documentos] sementes` do `config.toml` | `docs/informacoes_gerais.md`, Estudos inicialmente consultados |
 | Recorte temporal | obrigatório | **dispensado** — leitura de fundamentação pode ser anterior |
 
 Confundi-los já aconteceu: o conjunto-semente ocupou esse passo e a leitura

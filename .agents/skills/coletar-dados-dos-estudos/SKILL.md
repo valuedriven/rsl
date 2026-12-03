@@ -55,7 +55,7 @@ A IA **pré-preenche** os campos a partir do texto completo. Depois disso:
 - os passos de **citação** e de **analítica** são integralmente humanos;
 - **nenhuma extração entra no procedimento de busca sem conferência**, e nenhuma referência entra sem
   verificação na fonte — ver `conferir-referencia`;
-- ferramenta, modelo, versão, data, finalidade e prompt vão para o **LOG_IA**.
+- ferramenta, modelo, finalidade e conferência vão para o commit que incorpora o resultado (plano §8.3).
 
 Pré-preenchimento não conferido é a forma mais eficiente de propagar alucinação para
 dentro da síntese, porque depois ninguém volta ao texto original.

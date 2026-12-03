@@ -33,7 +33,7 @@ de critério de exclusão.
 ### Os três estados de execução
 
 Dizer que uma expressão "não se executa" é ambíguo, e o parecer externo apanhou isso.
-São três estados, e o quadro terminológico do protocolo (`docs/03`) os distingue:
+São três estados, e o quadro terminológico do protocolo (`docs/protocolo_busca.md`) os distingue:
 
 1. **Busca definitiva nas bases** — a execução cujo retorno compõe o corpus. Só EB4.
 2. **Execução experimental de aferição** — execução direta na base só para medir a

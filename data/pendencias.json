@@ -21,10 +21,10 @@
     {
       "id": "PD38",
       "categoria": "conferencias-da-busca",
-      "descricao": "Amostra da sonda de sensibilidade da WoS a classificar: analise/sensibilidade_wos.toml, gravada por `conferencia sensibilidade wos`, com todos os registros ainda sem `elegivel`. A classificação serve ao relato da sensibilidade da WoS; o bloqueio anterior, a decisão da sensibilidade da WoS, caiu com a decisão de 2026-11-26 que manteve a EB4.",
+      "descricao": "Amostra da sonda de sensibilidade da WoS a classificar: analise/sensibilidade_wos.toml, gravada por `conferencia sensibilidade wos`, com todos os registros ainda sem `elegivel`. A classificação serve ao relato da sensibilidade da WoS; o bloqueio anterior, a decisão da sensibilidade da WoS, caiu com a decisão de 2026-11-26 que manteve a EB4. Desde 2026-12-03, a amostra se classifica também por faceta (protocolo, nota da EB5), de que deriva a lacuna de representação; o arquivo da amostra ainda não tem a tabela `facetas`, que depende da change `lacuna-na-amostra-da-sonda`.",
       "origem": "python3 -m rsl conferencia sensibilidade wos; analise/sensibilidade_wos.toml",
       "bloqueia": "o relato da sensibilidade da WoS (M4/E2); não bloqueia a busca",
-      "acao_sugerida": "ler a visão de leitura em tmp/leitura_sensibilidade_wos.md e preencher `elegivel` (e, se quiser, `nota`) em cada `[[amostra]]` do TOML; com a amostra classificada, rodar `conferencia sensibilidade wos` e usar a fração no relato.",
+      "acao_sugerida": "aplicar a change `lacuna-na-amostra-da-sonda`; depois classificar cada `[[amostra]]` em `elegivel` e em `facetas` e remedir a sensibilidade, sem reexecução.",
       "responsavel": "pesquisador"
     },
     {
@@ -44,6 +44,24 @@
       "origem": "verificação da change controle-terminologico-em-comando-unico (2026-11-30), tarefa 9.2; design D8",
       "bloqueia": "a proposta de termos em outros idiomas para esses termos; não bloqueia a busca nem a classificação",
       "acao_sugerida": "quando o pesquisador decidir retomar, apagar `consultado_em`, `recomendacao` e `termos_recomendados` das tabelas desses termos (o parecer é preservado e deve ser revisto se a recomendação mudar) e rodar uma vez `python3 -m rsl termos validar --gravar`; se o serviço recusar de novo, parar com FONTE_EXTERNA, sem nova tentativa e sem outra rota.",
+      "responsavel": "pesquisador"
+    },
+    {
+      "id": "PD45",
+      "categoria": "protocolo",
+      "descricao": "Validação do protocolo por revisor expert e registro prévio no OSF Registries sem registro no repositório. O plano prevê a validação no marco da 2ª quinzena de novembro (§3.1, §6.1) e o registro no OSF antes das buscas (§3.3, §7); as execuções de 2026-11-25 já ocorreram.",
+      "origem": "revisão do projeto de 2026-12-03 (skill revisar-projeto), achado D2",
+      "bloqueia": "a busca definitiva, pela contrapartida do plano §3.3 (registro no OSF antes das buscas)",
+      "acao_sugerida": "confirmar se a validação e o registro ocorreram; se sim, registrar a decisão de validação (skill registrar-decisao) e o identificador do registro no OSF; se não, realizá-los antes da busca definitiva ou registrar a emenda que mude o marco.",
+      "responsavel": "pesquisador"
+    },
+    {
+      "id": "PD46",
+      "categoria": "protocolo",
+      "descricao": "Revisores independentes Rev 1 e Rev 2 ainda \"A definir\" (plano §4.2). O plano declara dependência crítica na 1ª quinzena de dezembro e exige a confirmação dos dois nomes antes da execução das buscas definitivas (§7); sem eles, as três filtragens com kappa não começam.",
+      "origem": "revisão do projeto de 2026-12-03 (skill revisar-projeto), achado D3",
+      "bloqueia": "as três filtragens (M3/E3) e, pelo plano §7, a busca definitiva",
+      "acao_sugerida": "confirmar os dois nomes no plano §4.2 e na planilha de competências; não confirmados até o marco, decidir entre continuidade e replanejamento e registrar a decisão.",
       "responsavel": "pesquisador"
     }
   ]

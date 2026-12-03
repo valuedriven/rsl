@@ -122,7 +122,7 @@ Encerra a PD39. Alcance: **busca**.
 
 ## 2026-11-26 — Ampliação do conjunto-semente
 
-- **Entram no conjunto-semente** SE11 (Quigley et al., 2017), SE12 (Ferreira et al., 2020), SE13 (Hernández-Carrasco et al., 2022), SE14 (Nunes Passos et al., 2024), SE15 (Griful-Freixenet et al., 2021), SE16 (Kokkinou e Kyriakides, 2022), SE17 (Čuka e Cindrić, 2025), SE18 (Nascimento et al., 2020) e SE19 (Lopes e Lima, 2020). O denominador muda, e o teste de aderência se refaz com o conjunto ampliado.
+- **Entram no conjunto-semente** SE11 (Quigley et al., 2017), SE12 (Ferreira et al., 2020), SE13 (Hernández-Carrasco et al., 2022), SE14 (Nunes Passos et al., 2024), SE15 (Griful-Freixenet et al., 2021), SE16 (Kokkinou e Kyriakides, 2022), SE17 (Čuka e Cindrić, 2025), SE18 (Nascimento et al., 2020) e SE19 (Lopes e Lima, 2021). O denominador muda, e o teste de aderência se refaz com o conjunto ampliado.
 - **As sementes são indicadas pelos pesquisadores**, e esse é o caminho independente da busca; a origem não se registra semente a semente.
 - **Não se alteraram** a FCT1 nem os critérios de elegibilidade: a FCT1 não exige que o estudo proponha o artefato de representação, basta que o use, como a QGR já prevê ("propostos, especificados, aplicados ou avaliados").
 
@@ -452,3 +452,25 @@ protocolo, e o relatório deixa de exibir intervalo:
 
 Alcance: **método** (aferição e parâmetros de busca) e **documentação** (protocolo, guia,
 README e skill `avaliar-busca`).
+
+## 2026-12-03 — Uso de IA registrado no histórico do repositório
+
+O LOG_IA deixa de existir como artefato. O uso de IA fica registrado no histórico do
+repositório (git): o commit que incorpora o resultado declara ferramenta, modelo, finalidade e
+conferência humana, e a alteração de comportamento passa pela change do OpenSpec. Este registro
+de decisões não recebe cada uso, só a política. A declaração de uso de IA no relatório se redige
+a partir do histórico do repositório (plano §8.3). Alcance: **método** e **documentação**
+(plano, protocolo, README, guia e skills `coletar-dados-dos-estudos` e `redigir-relatorio`).
+
+## 2026-12-03 — Lacuna de SOC educacional sem práticas medida na amostra da sonda
+
+A EB5 com proximidade 3 foi considerada como busca definitiva, para que o portfólio incluísse
+os sistemas de organização do conhecimento educacionais sem práticas nem fatores situacionais
+e assim sinalizasse a lacuna. **A EB4 continua sendo a busca definitiva e o corpus**, e a
+distância de proximidade não muda. A lacuna passa a ser **medida na amostra da diferença
+EB5 − EB4**: a classificação humana da amostra registra, por faceta, se o registro a trata, e a
+lacuna é a proporção dos que tratam todas as âncoras e nenhuma faceta não âncora, relatada com
+numerador e denominador. Esses registros não entram
+no corpus. **Não se alteraram** o CE6, o CE7, a QGR nem as expressões: a lacuna é medida, e não
+inferida por ausência, como exige o CE7. Alcance: **método** (componente MET; a sensibilidade
+se remede quando a amostra estiver classificada, sem reexecução).
