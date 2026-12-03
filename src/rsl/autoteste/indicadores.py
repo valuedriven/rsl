@@ -91,9 +91,20 @@ def _sintetico(ctx, g):
         {"titulo": titulo2, "ano": str(ano + 1), "doi": rec2_doi},
         {"titulo": titulo_perda, "ano": str(ano + 2), "doi": perda_doi},
     ]
-    amostra = [{"chave": "10.0000/autoteste.indicador.perda1",
-                "elegivel": "sim", "nota": "", "titulo": titulo_perda,
-                "ano": ano + 2, "doi": perda_doi}]
+    ids = [f["id"] for f in b0.d["facetas"]]
+    ancoras = b0.ancoras
+    pratica_doi = "10.0000/autoteste.indicador.pratica"
+    # Duas entradas completas: a da perda só com as âncoras `true` (lacuna) e a outra com
+    # todas as facetas `true` (não lacuna). A terceira, sem facetas, prova a classificação
+    # parcial.
+    amostra = [
+        {"chave": "10.0000/autoteste.indicador.perda1", "elegivel": "não",
+         "facetas": {fid: fid in ancoras for fid in ids}, "nota": "",
+         "titulo": titulo_perda, "ano": ano + 2, "doi": perda_doi},
+        {"chave": pratica_doi, "elegivel": "sim",
+         "facetas": {fid: True for fid in ids}, "nota": "",
+         "titulo": titulo_perda + " com prática", "ano": ano + 2, "doi": pratica_doi},
+    ]
 
     def risco(linhas):
         return _ris_sim((r["titulo"], r["ano"], r["doi"], "kw", "resumo")
@@ -160,8 +171,8 @@ def _sintetico(ctx, g):
                 sen is not None and (sen["numerador"], sen["denominador"]) == (1, 3)
                 and abs(sen["valor"] - 1 / 3) < 1e-9 and sen["limiar"] is None, repr(sen))
         ele = um("fracao_elegivel")
-        g.testa("sintético: fração elegível 1/1 lida pela faixa",
-                ele is not None and (ele["numerador"], ele["denominador"]) == (1, 1)
+        g.testa("sintético: fração elegível 1/2 lida pela faixa",
+                ele is not None and (ele["numerador"], ele["denominador"]) == (1, 2)
                 and "reconsiderar" in ele["leitura"], repr(ele))
         g.testa("sintético: fração elegível declara o alcance dentro da sonda",
                 ele is not None and "dentro da sonda" in ele["detalhe"]
@@ -172,6 +183,19 @@ def _sintetico(ctx, g):
         g.testa("sintético: o relatório declara o alcance da fração elegível",
                 "dentro da sonda" in texto_alcance
                 and "fora de STR1 AND STR2" in texto_alcance,
+                texto_alcance[-260:])
+        lac = um("lacuna_representacao")
+        g.testa("sintético: lacuna 1/2, estado medido, sem limiar e com o perfil por faceta",
+                lac is not None and (lac["numerador"], lac["denominador"]) == (1, 2)
+                and lac["valor"] == 0.5 and lac["limiar"] is None
+                and lac["estado"] == "medido"
+                and all(f"{fid}=" in lac["detalhe"] for fid in ids), repr(lac))
+        g.testa("sintético: a lacuna declara o alcance dentro da sonda e da literatura "
+                "alcançada",
+                lac is not None and "dentro da sonda" in lac["detalhe"]
+                and "fora da expressão da sonda" in lac["detalhe"], repr(lac))
+        g.testa("sintético: o relatório declara o alcance da lacuna",
+                "A lacuna de representação vale dentro da sonda" in texto_alcance,
                 texto_alcance[-260:])
         from ..avaliacao import registro as R                      # noqa: PLC0415
         medida_sens = R._medida_sensibilidade(cx)
@@ -220,6 +244,35 @@ def _sintetico(ctx, g):
         g.testa("sintético: base sem execução sai não medido, com motivo",
                 outra is not None and outra["estado"] == "nao_medido"
                 and outra["valor"] is None and bool(outra["motivo"]), repr(outra))
+        sem_lac = next((r for r in regs if r["indicador"] == "lacuna_representacao"
+                        and r["base"] not in (sigla, None)), None)
+        g.testa("sintético: base sem amostra sai `não medido`, nomeando o arquivo",
+                sem_lac is not None and sem_lac["estado"] == "nao_medido"
+                and sem_lac["valor"] is None and ".toml" in sem_lac["motivo"],
+                repr(sem_lac))
+
+        # Com a contagem da lacuna ignorando as âncoras, as duas entradas completas contam:
+        # 2/2 em vez de 1/2, e o caso acima falharia.
+        def sem_ancora(b_, entradas_):
+            ids_ = [f["id"] for f in b_.d["facetas"]]
+            completas = [x for x in entradas_
+                         if all(fid in (x.get("facetas") or {}) for fid in ids_)]
+            return (len(completas), len(completas), len(entradas_),
+                    {fid: sum(1 for x in completas if x["facetas"][fid]) for fid in ids_},
+                    ids_)
+
+        original = I.conta_lacuna
+        I.conta_lacuna = sem_ancora
+        try:
+            sem_ancora_reg = next(r for r in I.calcula(base)
+                                  if r["indicador"] == "lacuna_representacao"
+                                  and r["base"] == sigla)
+        finally:
+            I.conta_lacuna = original
+        g.testa("sintético: com a lacuna ignorando as âncoras, o caso falharia (2/2 em vez "
+                "de 1/2)",
+                (sem_ancora_reg["numerador"], sem_ancora_reg["denominador"]) == (2, 2),
+                repr(sem_ancora_reg))
 
         # Amostra parcial: a linha diz parcial e informa a fração classificada.
         rel.write_text(S.texto_sensibilidade(sigla, amostra + [
@@ -231,6 +284,15 @@ def _sintetico(ctx, g):
         g.testa("sintético: amostra parcial informa a fração classificada",
                 parcial["estado"] == "parcial" and "classificados" in parcial["detalhe"],
                 repr(parcial))
+        parcial_lac = next(r for r in I.calcula(base)
+                           if r["indicador"] == "lacuna_representacao"
+                           and r["base"] == sigla)
+        g.testa("sintético: lacuna parcial informa a fração classificada e o denominador "
+                "das completas",
+                parcial_lac["estado"] == "parcial"
+                and "2/3 com todas as facetas classificadas" in parcial_lac["detalhe"]
+                and (parcial_lac["numerador"], parcial_lac["denominador"]) == (1, 2),
+                repr(parcial_lac))
         rel.write_text(S.texto_sensibilidade(sigla, amostra), encoding="utf-8")
 
         # Defasagem: o texto registrado da EB4 deixa de ser o vigente.
@@ -243,16 +305,17 @@ def _sintetico(ctx, g):
                              cx.config.arquivo)
         cx_d = cx.com_config(cfg_d)
         regs_d = I.calcula(Busca(cx_d))
-        g.testa("sintético: texto diferente do vigente marca os cinco indicadores como "
+        g.testa("sintético: texto diferente do vigente marca os seis indicadores como "
                 "defasados",
                 all(next((r for r in regs_d if r["indicador"] == nome
                           and r["base"] == sigla), {}).get("estado") == "defasado"
                     for nome in ("aderencia", "calibracao", "sensibilidade",
-                                 "fracao_elegivel", "fidelidade")),
+                                 "fracao_elegivel", "lacuna_representacao",
+                                 "fidelidade")),
                 repr([(r["indicador"], r["estado"]) for r in regs_d
                       if r["base"] == sigla and r["indicador"] in
                       ("aderencia", "calibracao", "sensibilidade", "fracao_elegivel",
-                       "fidelidade")]))
+                       "lacuna_representacao", "fidelidade")]))
 
         # Cada cálculo desligado tira o registro do indicador da base.
         for nome in I.INDICADORES:
@@ -315,7 +378,7 @@ def casos(ctx, g):
         return
 
     nomes = {r["indicador"] for r in registros}
-    g.testa("o relatório traz os sete indicadores",
+    g.testa("o relatório traz os oito indicadores",
             nomes == set(I.INDICADORES), repr(sorted(nomes)))
     g.testa("há uma seção por base e a união da aderência",
             any(r["base"] is None and r["indicador"] == "aderencia" for r in registros)
@@ -332,6 +395,9 @@ def casos(ctx, g):
     g.testa("sensibilidade não tem limiar",
             bool(sens) and all(r["limiar"] is None for r in sens),
             repr([(r["base"], r["limiar"]) for r in sens]))
+    lac = [r for r in registros if r["indicador"] == "lacuna_representacao"]
+    g.testa("a lacuna de representação não tem limiar",
+            bool(lac) and all(r["limiar"] is None for r in lac), repr(lac[:1]))
 
     # A amostra parcial da WoS está sobre execução defasada: a defasagem prevalece. Para
     # provar o estado parcial, o cálculo roda com a marca de defasagem desligada.

@@ -150,10 +150,11 @@ folha_sondagens = "folha_sondagens_{base}.toml"
 # `[dados] temporarios` nem constar do .gitignore, ou a configuração reprova.
 pasta = "analise"
 # Amostra da sonda de sensibilidade, por base (TOML): uma tabela `[[amostra]]` por registro
-# da amostra, com `chave`, `elegivel` e `nota` (do pesquisador) e título, ano e DOI
-# (calculados). A parte calculada é gravada por `conferencia sensibilidade`, que preserva a
-# classificação já feita e guarda em `[[fora_da_amostra]]` a de chave que deixou a amostra
-# sem deixar a perda; `elegivel` aceita vazio, `sim` ou `não` e é lido por `conferencia simular`.
+# da amostra, com `chave`, `elegivel`, `facetas` e `nota` (do pesquisador) e título, ano e
+# DOI (calculados). A parte calculada é gravada por `conferencia sensibilidade`, que preserva
+# a classificação já feita e guarda em `[[fora_da_amostra]]` a de chave que deixou a amostra
+# sem deixar a perda; `elegivel` aceita vazio, `sim` ou `não`, e `facetas` é uma tabela de
+# booleanos por faceta do protocolo; ambos são lidos por `conferencia simular`.
 sensibilidade = "sensibilidade_{base}.toml"
 
 [documentos]

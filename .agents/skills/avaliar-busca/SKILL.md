@@ -184,8 +184,12 @@ confunde com fidelidade.
 
 A amostra da sonda se classifica no próprio arquivo de sensibilidade,
 `analise/sensibilidade_<base>.toml` (`[analise] sensibilidade`), versionado porque guarda o
-juízo do pesquisador: preencha `elegivel` (vazio, `sim` ou `não`) e, se quiser, `nota` em
-cada `[[amostra]]`; `conferencia simular` a lê dele. A ordem das entradas é só **ordem de
+juízo do pesquisador: preencha `elegivel` (vazio, `sim` ou `não`), `facetas` (`true` ou
+`false` em cada faceta do protocolo, conforme o registro a trate) e, se quiser, `nota` em
+cada `[[amostra]]`; `conferencia simular` a lê dele. A classificação por faceta dá a lacuna
+de representação (todas as âncoras `true` e nenhuma não âncora `false`) e a contagem de
+`true` por faceta, exibidas por `conferencia sensibilidade` e por `busca indicadores` com
+numerador e denominador, sem limiar. A ordem das entradas é só **ordem de
 leitura** (semelhança com as sementes), não uma proposta de classificação, e não muda quais
 registros estão na amostra. A visão de leitura, com título, ano, DOI, palavras-chave, resumo e
 semelhança, fica em `tmp/leitura_sensibilidade_<base>.md`, e a perda completa em

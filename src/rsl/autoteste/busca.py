@@ -939,10 +939,11 @@ def sensibilidade_analise(ctx, g):
 
         def escreve_amostra(classificacoes):
             entradas = []
-            for (titulo, ano, doi, _, _), (_, eleg) in zip(perdidos, classificacoes):
+            for (titulo, ano, doi, _, _), classif in zip(perdidos, classificacoes):
+                facetas = classif[2] if len(classif) > 2 else {}
                 entradas.append({"chave": chave_dedup({"doi": doi, "titulo": titulo}),
-                                 "elegivel": eleg, "nota": "", "titulo": titulo,
-                                 "ano": ano, "doi": doi})
+                                 "elegivel": classif[1], "facetas": facetas, "nota": "",
+                                 "titulo": titulo, "ano": ano, "doi": doi})
             rel = cfg.analise("sensibilidade", base=sigla)
             rel.parent.mkdir(parents=True, exist_ok=True)
             rel.write_text(S.texto_sensibilidade(sigla, entradas), encoding="utf-8")
@@ -1040,6 +1041,9 @@ def sensibilidade_analise(ctx, g):
                 all(set(x) == set(S.CAMPOS) for x in dado["amostra"])
                 and "semelhanca" not in rel.read_text(encoding="utf-8").lower(),
                 str(dado["amostra"][:1]))
+        g.testa("entrada nova é gravada com `facetas = {}`",
+                all(x.get("facetas") == {} for x in dado["amostra"]),
+                str(dado["amostra"][:1]))
         leitura = cfg.saida("leitura_sensibilidade", base=sigla)
         perda_csv = cfg.saida("perda", base=sigla)
         texto_leitura = leitura.read_text(encoding="utf-8")
@@ -1088,20 +1092,25 @@ def sensibilidade_analise(ctx, g):
         g.testa("com a conferência do domínio desligada, `talvez` passaria (o caso falharia)",
                 passou, "a leitura reprovou mesmo sem a conferência")
 
-        # Classificação preservada byte a byte, `nota` inclusive.
+        # Classificação preservada byte a byte, `facetas` e `nota` inclusive.
+        ids = [f["id"] for f in b.d["facetas"]]
         entradas = le(rel)["amostra"]
         for i, x in enumerate(entradas):
             x["elegivel"] = "sim" if i % 2 == 0 else "não"
+            x["facetas"] = {fid: (i % 2 == 0 or fid in b.ancoras) for fid in ids}
             x["nota"] = f"nota {i}" if i % 2 == 0 else ""
         rel.write_text(S.texto_sensibilidade(sigla, entradas), encoding="utf-8")
         classificado = rel.read_bytes()
         cod, texto, erro = _roda_analise(lambda: sensibilidade(bx, sigla))
-        g.testa("regeneração sem mudança na perda: classificação e nota preservadas byte a "
-                "byte, sem chave relatada",
+        g.testa("regeneração sem mudança na perda: classificação, facetas e nota preservadas "
+                "byte a byte, sem chave relatada",
                 cod == Saida.OK and rel.read_bytes() == classificado
                 and "saíram da perda" not in texto, f"{cod.name} {erro[:100]}")
+        g.testa("a classificação preservada traz as facetas preenchidas",
+                any(x["facetas"] for x in le(rel)["amostra"]),
+                str(le(rel)["amostra"][:1]))
         original = S.classificacao_anterior
-        S.classificacao_anterior = lambda r: ({}, {})
+        S.classificacao_anterior = lambda *a: ({}, {})
         try:
             _roda_analise(lambda: sensibilidade(bx, sigla))
         finally:
@@ -1109,6 +1118,163 @@ def sensibilidade_analise(ctx, g):
         g.testa("com a preservação desligada, a classificação se perde (o caso falharia)",
                 rel.read_bytes() != classificado, "o arquivo regravado manteve a classificação")
         rel.write_bytes(classificado)
+
+        # Faceta inexistente: DADOS, nomeando a chave, a faceta e as facetas do protocolo,
+        # sem gravar; com a conferência desligada, a leitura passaria (o caso falharia).
+        inexistente = next(f"FCT{i}" for i in range(90, 100) if f"FCT{i}" not in ids)
+        dado_f = le(classificado)
+        chave_f = dado_f["amostra"][0]["chave"]
+        dado_f["amostra"][0]["facetas"] = {inexistente: True}
+        rel.write_text(S.texto_sensibilidade(sigla, dado_f["amostra"]), encoding="utf-8")
+        antes = rel.read_bytes()
+        cod, _, erro = _roda_analise(lambda: sensibilidade(bx, sigla))
+        g.testa("faceta inexistente: `conferencia sensibilidade` sai com DADOS, nomeia a "
+                "chave, a faceta e as do protocolo, sem gravar",
+                cod == Saida.DADOS and chave_f in erro and inexistente in erro
+                and ids[0] in erro and rel.read_bytes() == antes,
+                f"{cod.name} {erro[:160]}")
+        original = S.confere_facetas
+        S.confere_facetas = lambda *a: None
+        try:
+            try:
+                S.le_arquivo_sensibilidade(rel, b)
+                passou = True
+            except DadosInvalidos:
+                passou = False
+        finally:
+            S.confere_facetas = original
+        g.testa("com a conferência de facetas desligada, a faceta inexistente passaria (o "
+                "caso falharia)", passou, "a leitura reprovou mesmo sem a conferência")
+        cod, _, erro = _roda_analise(lambda: analisa(bx, sigla))
+        g.testa("`conferencia simular` também recusa a faceta inexistente",
+                cod == Saida.DADOS and inexistente in erro, f"{cod.name} {erro[:120]}")
+        rel.write_bytes(classificado)
+
+        # Valor de faceta não booleano: DADOS, nomeando a chave, a faceta e que o valor é
+        # `true` ou `false`; com a conferência desligada, a leitura passaria.
+        dado_v = le(classificado)
+        chave_v = dado_v["amostra"][0]["chave"]
+        dado_v["amostra"][0]["facetas"] = {ids[0]: "sim"}
+        rel.write_text(S.texto_sensibilidade(sigla, dado_v["amostra"]), encoding="utf-8")
+        antes = rel.read_bytes()
+        cod, _, erro = _roda_analise(lambda: sensibilidade(bx, sigla))
+        g.testa("valor de faceta não booleano: `conferencia sensibilidade` sai com DADOS, "
+                "nomeia a chave, a faceta e `true`/`false`, sem gravar",
+                cod == Saida.DADOS and chave_v in erro and ids[0] in erro
+                and "true" in erro and "false" in erro and rel.read_bytes() == antes,
+                f"{cod.name} {erro[:160]}")
+        original = S.confere_facetas
+        S.confere_facetas = lambda *a: None
+        try:
+            try:
+                S.le_arquivo_sensibilidade(rel, b)
+                passou = True
+            except DadosInvalidos:
+                passou = False
+        finally:
+            S.confere_facetas = original
+        g.testa("com a conferência de facetas desligada, o valor não booleano passaria (o "
+                "caso falharia)", passou, "a leitura reprovou mesmo sem a conferência")
+        rel.write_bytes(classificado)
+
+        # Arquivo anterior à classificação por faceta: lido como não classificado e
+        # regravado com `facetas = {}`, mantendo `elegivel` e `nota`.
+        sem_facetas = "\n".join(
+            linha for linha in classificado.decode("utf-8").splitlines()
+            if not linha.startswith("facetas = "))
+        rel.write_text(sem_facetas, encoding="utf-8")
+        lido_sem = S.le_arquivo_sensibilidade(rel, b)
+        g.testa("arquivo sem `facetas` é lido como não classificado por faceta",
+                all(x["facetas"] == {} for x in lido_sem["amostra"]),
+                str(lido_sem["amostra"][:1]))
+        anterior_por_chave = {x["chave"]: x
+                              for x in S.le_arquivo_sensibilidade(rel, b)["amostra"]}
+        cod, _, erro = _roda_analise(lambda: sensibilidade(bx, sigla))
+        regravado = le(rel)
+        g.testa("a regravação acrescenta `facetas = {}` e mantém `elegivel` e `nota`",
+                cod == Saida.OK and all(x["facetas"] == {} for x in regravado["amostra"])
+                and all(x["elegivel"] == anterior_por_chave[x["chave"]]["elegivel"]
+                        and x["nota"] == anterior_por_chave[x["chave"]]["nota"]
+                        for x in regravado["amostra"]), f"{cod.name} {erro[:120]}")
+        rel.write_bytes(classificado)
+
+        # Elegibilidade incoerente com a composição da executada: DADOS, nomeando a chave,
+        # a expressão executada e as facetas; com a conferência desligada, passaria.
+        dado_c = le(classificado)
+        chave_c = dado_c["amostra"][0]["chave"]
+        dado_c["amostra"][0]["elegivel"] = "sim"
+        dado_c["amostra"][0]["facetas"] = {fid: (fid in b.ancoras) for fid in ids}
+        rel.write_text(S.texto_sensibilidade(sigla, dado_c["amostra"]), encoding="utf-8")
+        antes = rel.read_bytes()
+        cod, _, erro = _roda_analise(lambda: sensibilidade(bx, sigla))
+        g.testa("elegível sem prática nem fator: `conferencia sensibilidade` sai com DADOS, "
+                "nomeando a chave, a executada e as facetas",
+                cod == Saida.DADOS and chave_c in erro and b.executada in erro
+                and ids[0] in erro and rel.read_bytes() == antes,
+                f"{cod.name} {erro[:160]}")
+        original = S.confere_composicao
+        S.confere_composicao = lambda *a: None
+        try:
+            try:
+                S.le_arquivo_sensibilidade(rel, b)
+                passou = True
+            except DadosInvalidos:
+                passou = False
+        finally:
+            S.confere_composicao = original
+        g.testa("com a conferência da composição desligada, a incoerência passaria (o caso "
+                "falharia)", passou, "a leitura reprovou mesmo sem a conferência")
+        rel.write_bytes(classificado)
+
+        # Lacuna e perfil por faceta: denominador com todas as facetas classificadas,
+        # âncoras true e não âncoras false; sem leitura de regra.
+        cod, texto, erro = _roda_analise(lambda: sensibilidade(bx, sigla))
+        g.testa("lacuna e perfil por faceta na amostra: 2/4, contagem por faceta e nada por "
+                "classificar, sem leitura de regra",
+                cod == Saida.OK and "LACUNA DE REPRESENTAÇÃO — 4 de 4" in texto
+                and "lacuna (todas as âncoras, nenhuma faceta não âncora): 2/4" in texto
+                and f"{ids[0]} (âncora): 4 de 4 com true" in texto
+                and f"{next(fid for fid in ids if fid not in b.ancoras)} (não âncora): 2 de 4 "
+                    f"com true" in texto
+                and "entradas por classificar: 0" in texto
+                and "sem limiar e sem leitura de regra" in texto, f"{cod.name} {texto[-300:]}")
+
+        def sem_ancora(b_, entradas_):
+            ids_ = [f["id"] for f in b_.d["facetas"]]
+            completas = [x for x in entradas_
+                         if all(fid in (x.get("facetas") or {}) for fid in ids_)]
+            return (len(completas), len(completas), len(entradas_),
+                    {fid: sum(1 for x in completas if x["facetas"][fid]) for fid in ids_},
+                    ids_)
+
+        original = S.conta_lacuna
+        S.conta_lacuna = sem_ancora
+        try:
+            _, texto_sem, _ = _roda_analise(lambda: sensibilidade(bx, sigla))
+        finally:
+            S.conta_lacuna = original
+        g.testa("com a lacuna ignorando as âncoras, o caso falharia (4/4 em vez de 2/4)",
+                "lacuna (todas as âncoras, nenhuma faceta não âncora): 4/4" in texto_sem
+                and "lacuna (todas as âncoras, nenhuma faceta não âncora): 2/4"
+                not in texto_sem, texto_sem[-300:])
+
+        # Entrada só com facetas preenchidas conta como classificada em
+        # `[[fora_da_amostra]]` e no relato das chaves que saíram da perda.
+        fora_facetas = S.guarda_fora_da_amostra(
+            {"k": {"elegivel": "", "nota": "", "facetas": {ids[0]: True}}}, {},
+            set(), {"k": {"titulo": "t", "ano": 2020, "doi": "10.0000/f"}})
+        g.testa("entrada só com `facetas` preenchidas conta como classificada e vai a "
+                "`[[fora_da_amostra]]`",
+                len(fora_facetas) == 1 and fora_facetas[0]["facetas"] == {ids[0]: True},
+                str(fora_facetas))
+        saida_relato = io.StringIO()
+        with contextlib.redirect_stdout(saida_relato):
+            S.relata_descartadas(
+                {"k": {"elegivel": "", "nota": "", "facetas": {ids[0]: True}}}, set(), "arq")
+        g.testa("entrada só com `facetas` preenchidas é relatada ao sair da perda, com as "
+                "facetas",
+                "k" in saida_relato.getvalue() and "facetas" in saida_relato.getvalue(),
+                saida_relato.getvalue()[-160:])
 
         fora_chave = chave_dedup({"doi": "10.0000/sim.fora", "titulo": "fora da perda"})
         dado_fora = le(rel)
@@ -1120,7 +1286,8 @@ def sensibilidade_analise(ctx, g):
         g.testa("chave classificada fora da perda nova: relatada com a classificação e "
                 "retirada do arquivo",
                 cod == Saida.OK
-                and f"{fora_chave}: elegivel = 'sim', nota = 'nota fora'" in texto
+                and (f"{fora_chave}: elegivel = 'sim', facetas = {{}}, "
+                     f"nota = 'nota fora'") in texto
                 and "1 chave(s) classificada(s)" in texto
                 and fora_chave not in rel.read_text(encoding="utf-8")
                 and rel.read_bytes() == classificado, f"{cod.name} {texto[-240:]}")
@@ -1258,6 +1425,7 @@ def sensibilidade_analise(ctx, g):
         dado_u = le(classificado)
         for x in dado_u["amostra"]:
             x["elegivel"] = "sim"
+            x["facetas"] = {fid: True for fid in ids}
         rel.write_text(S.texto_sensibilidade(sigla, dado_u["amostra"]), encoding="utf-8")
         cod, texto, erro = _roda_analise(lambda: sensibilidade(bx, sigla))
         g.testa("amostra de uma só classe: AUC não definida, e não 0,00",

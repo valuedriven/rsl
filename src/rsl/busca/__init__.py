@@ -30,7 +30,8 @@ do Zotero (`[dados] zotero`).
 
 Saídas (`[saidas]` do config.toml): registros, contagens da busca, ordem de triagem,
 fidelidade por expressão, visão de leitura da sensibilidade por base e perda completa por
-base. O juízo da sensibilidade (`elegivel`, `nota`) fica em `[analise]`, versionado.
+base. O juízo da sensibilidade (`elegivel`, `facetas`, `nota`) fica em `[analise]`,
+versionado.
 
 Deduplicação: `busca deduplicar` move as repetições das coleções de execução para a
 subcoleção `duplicatas` do Zotero, por DOI ou título normalizado, e grava a contagem em

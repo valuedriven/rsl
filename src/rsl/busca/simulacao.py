@@ -45,7 +45,7 @@ def le_amostra(b, sigla):
         raise DadosInvalidos(f"{relativo(rel)} não existe (`[analise] sensibilidade`): rode "
                              f"`python3 -m rsl conferencia sensibilidade {sigla}` e "
                              f"classifique a amostra nele")
-    amostra = le_arquivo_sensibilidade(rel)["amostra"]
+    amostra = le_arquivo_sensibilidade(rel, b)["amostra"]
     if not amostra:
         raise DadosInvalidos(f"{relativo(rel)}: nenhuma tabela `[[amostra]]`; não há "
                              f"amostra a analisar")

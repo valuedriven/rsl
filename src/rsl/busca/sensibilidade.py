@@ -2,8 +2,9 @@
 a classificar à mão.
 
 O arquivo versionado (`[analise] sensibilidade`) guarda só a amostra, em TOML: o que o
-pesquisador preenche (`elegivel`, `nota`) vem primeiro e o que se calcula (título, ano, DOI)
-vem depois. A perda completa e a visão de leitura são saídas regeneráveis em `[saidas]`.
+pesquisador preenche (`elegivel`, `facetas`, `nota`) vem primeiro e o que se calcula (título,
+ano, DOI) vem depois. A perda completa e a visão de leitura são saídas regeneráveis em
+`[saidas]`.
 
 A ordem das entradas é a de leitura — a semelhança com as sementes da cópia do Zotero —, e
 não uma proposta de classificação; a seleção da amostra é sistemática sobre a perda ordenada
@@ -26,17 +27,20 @@ from ..erros import DadosInvalidos
 from ..markdown import normaliza
 from ..saida import Saida
 from . import Busca
+from .composicao import satisfaz_em
 from .derivacao import texto_do
 from .leitores import le_arquivo
 from .registro import carrega_consultas, chave_dedup, exige_exportacao
 
 # Ordem dos campos de cada tabela: o que se edita vem primeiro.
-CAMPOS = ("chave", "elegivel", "nota", "titulo", "ano", "doi")
+CAMPOS = ("chave", "elegivel", "facetas", "nota", "titulo", "ano", "doi")
 TABELAS = ("amostra", "fora_da_amostra")
 VALORES_ELEGIVEL = ("", "sim", "não")
 CABECALHO = """# Sensibilidade da base {base} — amostra da sonda a classificar à mão.
 #
-# Edite só `elegivel` (vazio, "sim" ou "não") e `nota` (texto livre) de cada [[amostra]].
+# Edite `elegivel` (vazio, "sim" ou "não"), `facetas` (true ou false em cada faceta do
+# protocolo, por exemplo `facetas = {{ FCT1 = true, FCT2 = true, FCT3 = false, FCT4 = false }}`)
+# e `nota` (texto livre) de cada [[amostra]].
 # `chave`, `titulo`, `ano` e `doi` são calculados, e a ordem é a de leitura (ou a do título,
 # sem a cópia das sementes): a regravação a refaz e preserva só a classificação das chaves
 # que continuam na perda.
@@ -87,9 +91,48 @@ def confere_elegivel(item, onde):
             f"aceitos: vazio, \"sim\" e \"não\"")
 
 
-def le_arquivo_sensibilidade(rel):
+def confere_facetas(item, facetas, chave, onde, validas):
+    """`facetas` é tabela com booleanos nas facetas do protocolo; faceta inexistente ou valor
+    não booleano sai com DADOS. `validas` é a lista de facetas do protocolo; sem ela, só o
+    domínio booleano se confere. Nomeada para o autoteste a desligar e provar que o caso
+    falharia."""
+    if not isinstance(facetas, dict):
+        raise DadosInvalidos(f"{onde} (chave {chave!r}): `facetas` não é tabela")
+    if validas is not None:
+        fora = sorted(set(facetas) - set(validas))
+        if fora:
+            raise DadosInvalidos(
+                f"{onde} (chave {chave!r}): faceta(s) {fora} inexistente(s); as facetas do "
+                f"protocolo são {validas}")
+    for fid, valor in facetas.items():
+        if not isinstance(valor, bool):
+            raise DadosInvalidos(
+                f"{onde} (chave {chave!r}): `facetas.{fid}` = {valor!r} não é booleano; use "
+                f"`true` ou `false`")
+
+
+def confere_composicao(b, item, facetas, chave, onde):
+    """`elegivel = "sim"` com todas as facetas classificadas exige, das facetas `true`, a
+    composição da expressão executada. Nomeada para o autoteste a desligar e provar que o
+    caso falharia."""
+    if b is None or (item.get("elegivel") or "").strip() != "sim":
+        return
+    ids = [f["id"] for f in b.d["facetas"]]
+    if not all(fid in facetas for fid in ids):
+        return
+    verdadeiras = {fid for fid in ids if facetas[fid]}
+    if not satisfaz_em(b.grupos, b.executada, verdadeiras):
+        raise DadosInvalidos(
+            f"{onde} (chave {chave!r}): `elegivel` = \"sim\" com `facetas` = {facetas} não "
+            f"satisfaz a composição da executada {b.executada}; corrigir `elegivel` ou as "
+            f"facetas")
+
+
+def le_arquivo_sensibilidade(rel, b=None):
     """`{"amostra": [...], "fora_da_amostra": [...]}` do arquivo; DADOS se ilegível ou fora
-    da forma. A chave é única nas duas tabelas; o campo fora da lista reprova nomeando-o."""
+    da forma. A chave é única nas duas tabelas; o campo fora da lista reprova nomeando-o.
+    Com `b`, as facetas são conferidas contra o protocolo e a elegibilidade contra a
+    composição da executada; sem ele, só o domínio booleano."""
     try:
         with pathlib.Path(rel).open("rb") as fh:
             dado = tomllib.load(fh)
@@ -108,6 +151,7 @@ def le_arquivo_sensibilidade(rel):
         raise DadosInvalidos(f"{relativo(rel)}: falta a tabela `[[amostra]]`")
     saida = {}
     vistas = {}
+    validas = [f["id"] for f in b.d["facetas"]] if b is not None else None
     for tabela in TABELAS:
         itens = dado.get(tabela, [])
         if not isinstance(itens, list):
@@ -129,11 +173,15 @@ def le_arquivo_sensibilidade(rel):
                                      f"{vistas[chave]})")
             vistas[chave] = onde
             confere_elegivel(item, onde)
+            facetas = item.get("facetas", {})
+            confere_facetas(item, facetas, chave, onde, validas)
+            confere_composicao(b, item, facetas, chave, onde)
             ano = item.get("ano", "")
             if isinstance(ano, bool) or not isinstance(ano, (int, str)):
                 raise DadosInvalidos(f"{onde}: `ano` não é número nem texto")
             lista.append({"chave": chave,
                           "elegivel": item.get("elegivel", "").strip(),
+                          "facetas": dict(facetas),
                           "nota": _texto(item, "nota", onde),
                           "titulo": _texto(item, "titulo", onde),
                           "ano": ano,
@@ -142,13 +190,13 @@ def le_arquivo_sensibilidade(rel):
     return saida
 
 
-def classificacao_anterior(rel):
+def classificacao_anterior(rel, b=None):
     """({chave: entrada} da amostra, {chave: entrada} de fora da amostra) do arquivo
     existente; vazio quando o arquivo não existe. É o que preserva a classificação do
     pesquisador na regravação: a amostra é dele, não do script."""
     if not rel.exists():
         return {}, {}
-    dado = le_arquivo_sensibilidade(rel)
+    dado = le_arquivo_sensibilidade(rel, b)
     return ({x["chave"]: x for x in dado["amostra"]},
             {x["chave"]: x for x in dado["fora_da_amostra"]})
 
@@ -169,14 +217,15 @@ def relata_descartadas(anterior, chaves_perda, onde):
     classificação: o arquivo regravado não as traz, e o valor anterior fica só no histórico
     do git. Devolve as chaves relatadas."""
     fora = sorted(k for k, v in anterior.items()
-                  if (v.get("elegivel") or v.get("nota")) and k not in chaves_perda)
+                  if (v.get("elegivel") or v.get("facetas") or v.get("nota"))
+                  and k not in chaves_perda)
     if fora:
         print(f"  {len(fora)} chave(s) classificada(s) em {onde} saíram da perda e não ficam "
               f"no arquivo regravado (o valor anterior fica no histórico do git):")
         for k in fora:
-            valor = f"elegivel = {anterior[k].get('elegivel', '')!r}"
-            if anterior[k].get("nota"):
-                valor += f", nota = {anterior[k]['nota']!r}"
+            valor = (f"elegivel = {anterior[k].get('elegivel', '')!r}, "
+                     f"facetas = {(anterior[k].get('facetas') or {})!r}, "
+                     f"nota = {anterior[k].get('nota', '')!r}")
             print(f"    - {k}: {valor}")
     return fora
 
@@ -188,10 +237,11 @@ def guarda_fora_da_amostra(anterior_amostra, anterior_fora, amostra, perda):
     for k, item in {**anterior_fora, **anterior_amostra}.items():
         if k in amostra or k not in perda:
             continue
-        if not (item.get("elegivel") or item.get("nota")):
+        if not (item.get("elegivel") or item.get("facetas") or item.get("nota")):
             continue
         r = perda[k]
         saida.append({"chave": k, "elegivel": item.get("elegivel", ""),
+                      "facetas": item.get("facetas", {}),
                       "nota": item.get("nota", ""), "titulo": r.get("titulo", ""),
                       "ano": r.get("ano", ""), "doi": r.get("doi", "")})
     saida.sort(key=lambda x: (normaliza(x.get("titulo") or ""), x["chave"]))
@@ -210,6 +260,22 @@ def _ano_texto(ano):
     return _string(ano or "")
 
 
+def _facetas_texto(facetas):
+    """Tabela inline TOML, chaves em ordem: `{}` na entrada nova e `true`/`false` por
+    faceta. Valor não booleano é gravado como texto para o ensaio provar a recusa na
+    leitura; a gravação da classificação só recebe booleanos."""
+    if not facetas:
+        return "{}"
+    itens = []
+    for fid in sorted(facetas):
+        valor = facetas[fid]
+        if isinstance(valor, bool):
+            itens.append(f"{fid} = {'true' if valor else 'false'}")
+        else:
+            itens.append(f"{fid} = {_string(valor)}")
+    return "{ " + ", ".join(itens) + " }"
+
+
 def texto_sensibilidade(base, amostra, fora=()):
     """Texto TOML determinístico: cabeçalho fixo e, por tabela, os campos na ordem de
     `CAMPOS`."""
@@ -220,6 +286,8 @@ def texto_sensibilidade(base, amostra, fora=()):
             for campo in CAMPOS:
                 if campo == "ano":
                     linhas.append(f"ano = {_ano_texto(item.get('ano'))}")
+                elif campo == "facetas":
+                    linhas.append(f"facetas = {_facetas_texto(item.get('facetas') or {})}")
                 else:
                     linhas.append(f"{campo} = {_string(item.get(campo, ''))}")
             partes.append("\n".join(linhas))
@@ -402,6 +470,38 @@ def relata_concordancia(entradas, notas):
           "ter influenciado o juízo. Nenhuma decisão depende deste número.")
 
 
+def conta_lacuna(b, entradas):
+    """(lacuna, classificadas, total, {faceta: true}, ids) sobre as entradas da amostra.
+
+    Denominador: entradas com todas as facetas do protocolo classificadas. Lacuna: todas as
+    âncoras `true` e todas as não âncoras `false`. Nomeada para o autoteste desligar a marca
+    da âncora e provar que o caso falharia."""
+    ids = [f["id"] for f in b.d["facetas"]]
+    completas = [x for x in entradas
+                 if all(fid in (x.get("facetas") or {}) for fid in ids)]
+    lacuna = sum(1 for x in completas
+                 if all(x["facetas"][fid] for fid in ids if fid in b.ancoras)
+                 and all(not x["facetas"][fid] for fid in ids if fid not in b.ancoras))
+    por_faceta = {fid: sum(1 for x in completas if x["facetas"][fid]) for fid in ids}
+    return lacuna, len(completas), len(entradas), por_faceta, ids
+
+
+def relata_lacuna(b, entradas):
+    """Imprime a lacuna, a contagem de `true` por faceta e as entradas por classificar,
+    sem limiar nem leitura de regra."""
+    lacuna, classificadas, total, por_faceta, ids = conta_lacuna(b, entradas)
+    print(f"\n  LACUNA DE REPRESENTAÇÃO — {classificadas} de {total} entradas com todas as "
+          f"facetas classificadas")
+    fracao = f"{lacuna / classificadas:.1%}" if classificadas else "—"
+    print(f"    lacuna (todas as âncoras, nenhuma faceta não âncora): "
+          f"{lacuna}/{classificadas} = {fracao}")
+    for fid in ids:
+        papel = "âncora" if fid in b.ancoras else "não âncora"
+        print(f"    {fid} ({papel}): {por_faceta[fid]} de {classificadas} com true")
+    print(f"    entradas por classificar: {total - classificadas}")
+    print("    Descritivo: sem limiar e sem leitura de regra; mede só a amostra da sonda.")
+
+
 def registros_da_expressao(base, ident, validas):
     """Registros distintos (por chave de deduplicação) de uma expressão, numa base."""
     consultas = [c for c in validas if c.get("base") == base and c.get("expressao") == ident]
@@ -465,7 +565,7 @@ def sensibilidade(b, base=None):
         # que o código conhece para a sensibilidade.
         rel = b.config.analise("sensibilidade", base=sigla)
         recusa_csv_antigo(rel)
-        anterior_amostra, anterior_fora = classificacao_anterior(rel)
+        anterior_amostra, anterior_fora = classificacao_anterior(rel, b)
         relata_descartadas({**anterior_fora, **anterior_amostra},
                            {chave_dedup(r) for r in perdidos}, relativo(rel))
 
@@ -489,6 +589,7 @@ def sensibilidade(b, base=None):
             previa = anterior_amostra.get(k) or anterior_fora.get(k) or {}
             entradas.append({"chave": k,
                              "elegivel": previa.get("elegivel", ""),
+                             "facetas": previa.get("facetas", {}),
                              "nota": previa.get("nota", ""),
                              "titulo": r.get("titulo", ""),
                              "ano": r.get("ano", ""),
@@ -530,6 +631,7 @@ def sensibilidade(b, base=None):
                     print(f"  {frac_eleg:.1%} na faixa {baixo:.0%}–{alto:.0%}: INCONCLUSIVO — "
                           f"requer análise qualitativa dos elegíveis, das razões de não "
                           f"recuperação e da viabilidade de ampliar {b.executada}.")
+        relata_lacuna(b, entradas)
         relata_concordancia(entradas, [n for _, n in notas])
         print("  Mudança na expressão executada se registra como emenda ao protocolo.")
     return codigo

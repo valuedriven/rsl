@@ -362,6 +362,9 @@ def _parser():
              "busca.indicadores", "cmd_indicadores")
     p.add_argument("sigla", metavar="SIGLA", nargs="?", default=None,
                    help="sigla da base; sem ela, todas as bases e a união")
+    p.add_argument("--json", action="store_true",
+                   help="emite os registros dos indicadores em JSON no stdout; o relatório "
+                        "Markdown continua sendo gravado em `[saidas] indicadores`")
 
     grupo("conferencia", "conferências pós-execução da busca")
     p = novo("conferencia", "fidelidade", "compara o conjunto derivado com a execução "

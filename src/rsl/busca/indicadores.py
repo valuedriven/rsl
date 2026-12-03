@@ -13,6 +13,7 @@ texto registrado difere do vigente na fonte da base.
 """
 
 import datetime
+import json
 
 from ..erros import DadosInvalidos
 from ..procedimentos import composicao_da_base
@@ -22,8 +23,8 @@ from .composicao import satisfaz_em
 from .derivacao import carrega_facetas, facetas_atingidas
 from .fidelidade import mede_divergencia
 from .registro import carrega_consultas, chave_dedup, coleta
-from .sensibilidade import (elegivel_de, grava_atomico, le_arquivo_sensibilidade,
-                            registros_da_expressao)
+from .sensibilidade import (conta_lacuna, elegivel_de, grava_atomico,
+                            le_arquivo_sensibilidade, registros_da_expressao)
 
 # Nome com que o registro de integridade descreve cada relação.
 EXECUTADA_CONTIDA_SONDA = "executada ⊆ sonda"
@@ -263,7 +264,7 @@ def _fracao_elegivel(b, sigla, validas):
     if not rel.exists():
         return [_nao_medido(sigla, "fracao_elegivel", conjunto,
                             f"amostra da sensibilidade ausente em {rel.name}")]
-    dado = le_arquivo_sensibilidade(rel)
+    dado = le_arquivo_sensibilidade(rel, b)
     amostra = dado.get("amostra") or []
     if not amostra:
         return [_nao_medido(sigla, "fracao_elegivel", conjunto,
@@ -299,6 +300,52 @@ def _fracao_elegivel(b, sigla, validas):
         faixa=b.limite_sensibilidade, origem=_origem(b, "sensibilidade"),
         estado=estado, leitura=leitura, detalhe=detalhe, defasagens=defas,
         amostra_parcial=classificados < total)]
+
+
+def _lacuna(b, sigla, validas):
+    """Lacuna de representação na amostra da diferença, por faceta.
+
+    Descritiva: entradas com todas as âncoras `true` e todas as não âncoras `false` sobre as
+    entradas com todas as facetas classificadas, com a contagem de `true` por faceta. Não tem
+    limiar nem leitura de regra; o alcance é a sonda e a literatura alcançada.
+    """
+    conjunto = (f"registros da amostra da diferença com todas as facetas classificadas em "
+                f"{sigla}")
+    rel = b.config.analise("sensibilidade", base=sigla)
+    if not rel.exists():
+        return [_nao_medido(sigla, "lacuna_representacao", conjunto,
+                            f"amostra da sensibilidade ausente em {rel.name}")]
+    dado = le_arquivo_sensibilidade(rel, b)
+    amostra = dado.get("amostra") or []
+    if not amostra:
+        return [_nao_medido(sigla, "lacuna_representacao", conjunto,
+                            "amostra da sensibilidade vazia")]
+    lacuna, classificadas, total, por_faceta, ids = conta_lacuna(b, amostra)
+    consultas = (_consultas(validas, sigla, b.executada)
+                 + _consultas(validas, sigla, b.sonda))
+    defas = defasadas(b, consultas)
+    detalhe = ("a medida vale dentro da sonda e da literatura alcançada; não mede registros "
+               "fora da expressão da sonda; amostragem sistemática sobre a perda ordenada por "
+               f"título; {classificadas}/{total} com todas as facetas classificadas; true "
+               "por faceta: " + ", ".join(f"{fid}={por_faceta[fid]}" for fid in ids))
+    if defas:
+        detalhe += "; " + "; ".join(f"{s} {e} ({m})" for s, e, m in defas)
+    if defas:
+        estado = "defasado"
+        leitura = ("defasado: a execução registrada difere do texto vigente; não se compara "
+                   "a limiar")
+    elif classificadas < total:
+        estado = "parcial"
+        leitura = "parcial: a classificação por faceta exige a amostra inteira"
+    else:
+        estado = "medido"
+        leitura = ("descritivo: sem limiar e sem leitura de regra; mede a lacuna dentro da "
+                   "sonda")
+    return [_registro(
+        sigla, "lacuna_representacao", conjunto, _execucoes(consultas),
+        numerador=lacuna, denominador=classificadas,
+        valor=(lacuna / classificadas) if classificadas else None,
+        estado=estado, leitura=leitura, detalhe=detalhe, defasagens=defas)]
 
 
 def _fidelidade(b, sigla, validas):
@@ -451,12 +498,13 @@ def _integridade(b, sigla, validas):
 
 
 INDICADORES = ("aderencia", "calibracao", "sensibilidade", "fracao_elegivel",
-               "fracao_cega", "fidelidade", "integridade")
+               "lacuna_representacao", "fracao_cega", "fidelidade", "integridade")
 _FUNCOES = {
     "aderencia": _aderencia_base,
     "calibracao": _calibracao,
     "sensibilidade": _sensibilidade,
     "fracao_elegivel": _fracao_elegivel,
+    "lacuna_representacao": _lacuna,
     "fracao_cega": _fracao_cega,
     "fidelidade": _fidelidade,
     "integridade": _integridade,
@@ -584,7 +632,9 @@ def texto_relatorio(b, registros):
                       f"{r['motivo'] or 'sem dado'}")
     linhas += ["", "A fração elegível vale dentro da sonda: estima a fração elegível da "
                    "perda EB5 − EB4 e não mede a perda de elegíveis fora de STR1 AND STR2; "
-                   "para a perda total, é no máximo um limite inferior.", "",
+                   "para a perda total, é no máximo um limite inferior.",
+               "A lacuna de representação vale dentro da sonda e da literatura alcançada: "
+               "mede a amostra classificada e não registros fora da expressão da sonda.", "",
                "O relatório não decide: repete a leitura da regra do protocolo. A "
                "decisão é do pesquisador.", ""]
     return "\n".join(linhas)
@@ -597,8 +647,11 @@ def cmd_indicadores(ctx, a=None):
         _, sigla = b.exige_bd(sigla)
     registros = calcula(b, sigla)
     texto = texto_relatorio(b, registros)
-    print(texto)
     caminho = b.config.saida("indicadores")
     grava_atomico(caminho, texto)
-    print(f"Relatório gravado em {caminho}.")
+    if getattr(a, "json", False):
+        print(json.dumps(registros, ensure_ascii=False, indent=2, default=str))
+    else:
+        print(texto)
+        print(f"Relatório gravado em {caminho}.")
     return 0
