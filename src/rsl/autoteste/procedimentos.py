@@ -1685,8 +1685,9 @@ def referencias(ctx, g):
 
         class SemRestricao(PR.Composicao):
             def _texto(self, ancoras, outros, sem_proximidade=False, distancia=None,
-                       restricao=None):
-                return super()._texto(ancoras, outros, sem_proximidade, distancia, None)
+                       restricao=None, sementes=None):
+                return super()._texto(ancoras, outros, sem_proximidade, distancia, None,
+                                      sementes)
         g.testa(f"com a `restricao` desligada, a conferência do grupo falha [{s9}]",
                 not confere_restricao(SemRestricao)[0])
 
@@ -1762,3 +1763,247 @@ def referencias(ctx, g):
             SO.Composicao = original
         g.testa(f"com o registro gravando a referência, o caso falharia [{sigla}]",
                 texto_ref is not None and texto_ref != bloco, f"{texto_ref!r}")
+
+
+def restricao_as_sementes(ctx, g):
+    """Restrição às sementes (`sementes = true`): o grupo com expressão e transformação, o
+    controle só com as sementes, a semente sem DOI fora do grupo, o grupo que acompanha o
+    arquivo de sementes alterado, o texto resolvido no registro e cada recusa dos
+    requisitos "Restrição às sementes sem lastro reprova" e "Forma da consulta com sementes
+    reprova". Cada caso se prova com a composição ou a recusa desligada."""
+    from .. import fonte as FO
+    from .. import procedimentos as PR
+    from .. import sondagens as SO
+    d = ctx.protocolo()
+
+    def compoe(sigla, dado, protocolo=None, classe=None):
+        protocolo = d if protocolo is None else protocolo
+        cx = com_fonte(ctx, sigla, dado)
+        return (classe or PR.Composicao)(cx, protocolo, le_fonte(cx, protocolo, sigla),
+                                         lastro=False)
+
+    def leitura(sigla, dado, protocolo=None):
+        protocolo = d if protocolo is None else protocolo
+        cx = com_fonte(ctx, sigla, dado)
+        return lambda: le_fonte(cx, protocolo, sigla)
+
+    # Base com `[composicao] doi` e uma consulta por referência com `distancia`: a mesma
+    # que já prova a transformação em `referencias`.
+    alvo = None
+    for b in d["bases"]:
+        sigla = b["sigla"]
+        dado = fonte_de(ctx, d, sigla)
+        if not dado.get("composicao", {}).get("doi"):
+            continue
+        for i, s in enumerate(dado.get("sondagens", [])):
+            for k, c in enumerate(s["consultas"]):
+                if "expressao" in c and c.get("distancia") is not None:
+                    alvo = (sigla, dado, i, k)
+                    break
+            if alvo is not None:
+                break
+        if alvo is not None:
+            break
+    if alvo is None:
+        g.falha("mutação não aplicada: nenhuma consulta com `expressao` e `distancia` em "
+                "base com `[composicao] doi`")
+        return
+    sigla, dado0, i0, k0 = alvo
+    sd0 = dado0["sondagens"][i0]["id"]
+    cons0 = f"consulta {k0 + 1}"
+    c0 = dado0["sondagens"][i0]["consultas"][k0]
+    modelo = dado0["composicao"]["doi"]
+    esperadas = [s for s in d["sementes"] if sigla in s["bases"]]
+    grupo0, incluidas0, sem_doi0 = PR.grupo_de_dois(modelo, esperadas)
+    if not incluidas0:
+        g.falha("mutação não aplicada: nenhuma semente esperada na base tem DOI")
+        return
+
+    def com_sementes(dado, **mud):
+        x = copy.deepcopy(dado)
+        c = x["sondagens"][i0]["consultas"][k0]
+        c["sementes"] = True
+        c.update(mud)
+        return x
+
+    dado1 = com_sementes(dado0)
+    comp1 = compoe(sigla, dado1)
+    r1 = comp1.sondagens[sd0][k0]
+    filtros = [x for x in comp1.clausulas if x in r1["texto"]]
+    pos_f = min((r1["texto"].index(x) for x in filtros), default=len(r1["texto"]))
+    g.testa(f"`sementes` com expressão e transformação: grupo unido por AND antes dos "
+            f"filtros, com os IDs na origem [{sigla}]",
+            f" AND {grupo0}" in r1["texto"]
+            and r1["texto"].index(grupo0) < pos_f
+            and f"/{c0['distancia']} " in r1["texto"]
+            and "restrição às sementes" in (r1["origem"] or "")
+            and all(s["id"] in r1["origem"] for s in incluidas0), r1["origem"])
+
+    class SemGrupo(PR.Composicao):
+        def _texto(self, ancoras, outros, sem_proximidade=False, distancia=None,
+                   restricao=None, sementes=None):
+            return super()._texto(ancoras, outros, sem_proximidade, distancia, restricao,
+                                  None)
+
+    r1_sem = compoe(sigla, dado1, classe=SemGrupo).sondagens[sd0][k0]
+    g.testa(f"com o grupo das sementes desligado, o caso da expressão falharia [{sigla}]",
+            grupo0 not in r1_sem["texto"], r1_sem["texto"][-100:])
+
+    # Controle só com as sementes: grupo sozinho e as cláusulas da base, sem termo do
+    # protocolo.
+    dado2 = copy.deepcopy(dado0)
+    dado2["sondagens"][i0]["consultas"].append(
+        {"papel": "controle", "onde": "autoteste", "sementes": True})
+    k2 = len(dado2["sondagens"][i0]["consultas"]) - 1
+    comp2 = compoe(sigla, dado2)
+    r2 = comp2.sondagens[sd0][k2]
+    esperado2 = " AND ".join([grupo0] + list(comp2.clausulas))
+    g.testa(f"controle só com as sementes: o grupo sozinho com os filtros da base [{sigla}]",
+            r2["texto"] == esperado2
+            and f"restrição às sementes" in (r2["origem"] or ""),
+            r2["texto"][-100:])
+    r2_sem = compoe(sigla, dado2, classe=SemGrupo).sondagens[sd0][k2]
+    g.testa(f"com o grupo das sementes desligado, o caso do controle falharia [{sigla}]",
+            r2_sem["texto"] != esperado2, r2_sem["texto"][-100:])
+
+    # Semente esperada sem DOI: fica fora do grupo e é listada como tal na origem.
+    d3 = copy.deepcopy(d)
+    sem = next(s for s in d3["sementes"]
+               if sigla in s["bases"] and str(s.get("doi") or "").strip())
+    doi_antigo = str(sem["doi"]).strip()
+    sem.pop("doi", None)
+    grupo3, _, sem3 = PR.grupo_de_dois(
+        modelo, [s for s in d3["sementes"] if sigla in s["bases"]])
+
+    def confere_sem_doi(classe=None):
+        r = compoe(sigla, dado1, d3, classe).sondagens[sd0][k0]
+        return (f" AND {grupo3}" in r["texto"] and doi_antigo not in r["texto"]
+                and "fora do grupo" in (r["origem"] or "")
+                and sem["id"] in r["origem"])
+    g.testa(f"semente esperada sem DOI fica fora do grupo e é listada na origem [{sigla}]",
+            confere_sem_doi() and [s["id"] for s in sem3] == [sem["id"]],
+            "grupo ou origem sem a marca")
+
+    class IncluiSemDoi(PR.Composicao):
+        def _grupo_das_sementes(self, sd_, k_):
+            texto, incl, fora = super()._grupo_das_sementes(sd_, k_)
+            if fora:
+                extras = [self.fonte["doi"].replace(G.MARCADOR_DOI, "SEMDOI")
+                          for _ in fora]
+                texto = texto[:-1] + " OR " + " OR ".join(extras) + ")"
+                incl = incl + fora
+                fora = []
+            return texto, incl, fora
+    g.testa(f"com a exclusão da semente sem DOI desligada, o caso falharia [{sigla}]",
+            not confere_sem_doi(IncluiSemDoi))
+
+    # O grupo acompanha o arquivo de sementes, sem edição da fonte.
+    novo = {"id": "SE99", "doi": "10.9999/autoteste.semente", "bases": [sigla],
+            "referencia_curta": "Autoteste 2026: semente acrescentada"}
+    d4 = copy.deepcopy(d)
+    d4["sementes"].append(novo)
+    r4 = compoe(sigla, dado1, d4).sondagens[sd0][k0]
+    g.testa(f"semente acrescentada ao arquivo entra no grupo sem editar a fonte [{sigla}]",
+            novo["doi"] in r4["texto"] and novo["id"] in (r4["origem"] or ""),
+            (r4["origem"] or "")[-100:])
+
+    class CongeladaSeeds(PR.Composicao):
+        def _grupo_das_sementes(self, sd_, k_):
+            return grupo0, incluidas0, sem_doi0
+    r4c = compoe(sigla, dado1, d4, CongeladaSeeds).sondagens[sd0][k0]
+    g.testa(f"com o grupo congelado no arquivo anterior, o caso falharia [{sigla}]",
+            novo["doi"] not in r4c["texto"], r4c["texto"][-100:])
+
+    # Registro: grava o texto resolvido, com o grupo, não a referência.
+    n1 = len(dado1["sondagens"][i0]["consultas"])
+    texto_reg = _registro_capturado(com_fonte(ctx, sigla, dado1), sigla, sd0, n1, k0)
+    g.testa(f"registro grava o texto resolvido com o grupo das sementes [{sigla}]",
+            texto_reg == r1["texto"], f"{(texto_reg or '')[-100:]!r}")
+
+    class SemResolucao(PR.Composicao):
+        def resolve(self, sd_, k_, c):
+            r = super().resolve(sd_, k_, c)
+            return dict(r, texto="grupo das sementes") if (sd_ == sd0
+                                                           and k_ == k0 + 1) else r
+    original = SO.Composicao
+    SO.Composicao = SemResolucao
+    try:
+        texto_des = _registro_capturado(com_fonte(ctx, sigla, dado1), sigla, sd0, n1, k0)
+    finally:
+        SO.Composicao = original
+    g.testa(f"com o registro gravando o grupo por resolver, o caso falharia [{sigla}]",
+            texto_des != r1["texto"], f"{(texto_des or '')[-100:]!r}")
+
+    # -- recusas de forma, na leitura da fonte
+    def le_mutado(c_nova):
+        x = copy.deepcopy(dado0)
+        x["sondagens"][i0]["consultas"][k0] = c_nova
+        return leitura(sigla, x)
+
+    def reprova_forma(nome, c_nova, trechos, desliga):
+        cod, texto = _codigo(le_mutado(c_nova))
+        faltam = [x for x in trechos if x not in texto]
+        g.testa(f"reprovou (PROTOCOLO_ILEGIVEL): {nome} [{sigla}]",
+                cod == P and not faltam,
+                f"{cod.name}, faltou {faltam} — {texto[-140:]}")
+        cod_d, _ = _desligada(FO, desliga, _nada, le_mutado(c_nova))
+        g.testa(f"com `{desliga}` desligada, o caso falharia: {nome} [{sigla}]",
+                cod_d == Saida.OK, cod_d.name)
+
+    base = {"papel": "controle", "onde": "autoteste"}
+    reprova_forma("`sementes` que não é `true`",
+                  dict(base, sementes=False), (sd0, cons0, "sementes", "true"),
+                  "sementes_true")
+    reprova_forma("`texto` e `sementes` juntos",
+                  dict(base, texto="TITLE-ABS-KEY(x)", sementes=True),
+                  (sd0, cons0, "`texto` e `sementes`"), "sementes_sem_texto")
+    reprova_forma("transformação sem `expressao`",
+                  dict(base, sementes=True, distancia=3),
+                  (sd0, cons0, "distancia", "só se declaram"),
+                  "transformacao_com_expressao")
+
+    # -- recusas que dependem do conteúdo, na composição
+    sem_modelo = None
+    for b in d["bases"]:
+        dado = fonte_de(ctx, d, b["sigla"])
+        if dado.get("composicao", {}).get("doi") or not dado.get("sondagens"):
+            continue
+        sem_modelo = (b["sigla"], dado)
+        break
+    if sem_modelo is None:
+        g.falha("mutação não aplicada: nenhuma base sem `[composicao] doi` com sondagem")
+    else:
+        sn, dadon = sem_modelo
+        xn = copy.deepcopy(dadon)
+        xn["sondagens"][0]["consultas"].append(
+            {"papel": "controle", "onde": "autoteste", "sementes": True})
+        cod, texto = _codigo(lambda: compoe(sn, xn))
+        g.testa(f"reprovou (PROTOCOLO_ILEGIVEL): base sem `[composicao] doi` [{sn}]",
+                cod == P and all(x in texto for x in
+                                 (xn["sondagens"][0]["id"], "sementes", "doi")),
+                f"{cod.name} {texto[-140:]}")
+
+        class IgnoraSemModelo(PR.Composicao):
+            def _grupo_das_sementes(self, sd_, k_):
+                return "(DOI(autoteste))", [], []
+        cod_d, _ = _codigo(lambda: compoe(sn, xn, classe=IgnoraSemModelo))
+        g.testa(f"com a recusa da base sem modelo desligada, o caso falharia [{sn}]",
+                cod_d != P, cod_d.name)
+
+    d5 = copy.deepcopy(d)
+    for s in d5["sementes"]:
+        if sigla in s["bases"]:
+            s.pop("doi", None)
+    cod, texto = _codigo(lambda: compoe(sigla, dado1, d5))
+    g.testa(f"reprovou (PROTOCOLO_ILEGIVEL): nenhuma semente esperada com DOI [{sigla}]",
+            cod == P and sd0 in texto and "nenhuma semente" in texto,
+            f"{cod.name} {texto[-140:]}")
+
+    class SemRecusaVazia(PR.Composicao):
+        def _grupo_das_sementes(self, sd_, k_):
+            esperadas_ = [s for s in self.d.get("sementes", [])
+                          if self.fonte["sigla"] in s["bases"]]
+            return PR.grupo_de_dois(self.fonte.get("doi"), esperadas_)
+    cod_d, _ = _codigo(lambda: compoe(sigla, dado1, d5, SemRecusaVazia))
+    g.testa(f"com a recusa do grupo vazio desligada, o caso falharia [{sigla}]",
+            cod_d != P, cod_d.name)

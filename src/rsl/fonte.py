@@ -482,21 +482,54 @@ def marcas_de_referencia(texto, cores):
     return achadas
 
 
+def sementes_true(c, onde, doc):
+    """`sementes`, quando presente, vale exatamente `true`. Nomeada para que o autoteste a
+    desligue e o caso falhe."""
+    if "sementes" in c and c["sementes"] is not True:
+        raise ProtocoloInvalido(G.C_SOND_SEMENTES, f"{onde}: `sementes` "
+                                f"{c['sementes']!r}: exige `true`", doc)
+
+
+def sementes_sem_texto(c, onde, doc):
+    """`sementes = true` não vem com `texto`: restringe a `expressao`, ou fica sozinha.
+    Nomeada para que o autoteste a desligue e o caso falhe."""
+    if "sementes" in c and "texto" in c:
+        raise ProtocoloInvalido(G.C_SOND_SEMENTES, f"{onde}: declara `texto` e `sementes` "
+                                f"juntos; `sementes` restringe a consulta por `expressao` ou "
+                                f"fica sozinha", doc)
+
+
+def transformacao_com_expressao(c, onde, doc):
+    """`consulta` e as transformações só se declaram com `expressao`. Nomeada para que o
+    autoteste a desligue e o caso falhe."""
+    if "expressao" not in c:
+        fora = [x for x in ("consulta",) + G.TRANSFORMACOES if x in c]
+        if fora:
+            raise ProtocoloInvalido(G.T_SOND_CONSULTAS, f"{onde}: {fora} só se declaram com "
+                                    f"`expressao`", doc)
+
+
 def _valida_consultas_de_sondagem(sondagens, d, por_faceta, prox, doc):
     """A camada da consulta de sondagem que depende só da fonte e do protocolo: `texto` ou
-    `expressao`, exclusivos; transformações só com `expressao` e na forma declarada; marca
-    de referência em `texto`. A camada que depende da composição fica em
-    `Composicao.resolve`."""
+    `expressao`, exclusivos (ou só `sementes = true`); transformações só com `expressao` e
+    na forma declarada; marca de referência em `texto`. A camada que depende da composição
+    fica em `Composicao.resolve`."""
     cores = [f["cor"] for f in por_faceta.values() if f.get("cor")]
     for sd, s in sondagens.items():
         for k, c in enumerate(s["consultas"], 1):
             onde = f"{sd}, consulta {k}"
             tem_texto, tem_expr = "texto" in c, "expressao" in c
-            if tem_texto == tem_expr:
-                quais = "`texto` e `expressao` juntos" if tem_texto else \
-                    "nem `texto` nem `expressao`"
-                raise ProtocoloInvalido(G.C_SOND_TEXTO, f"{onde}: declara {quais}; a consulta "
-                                                        f"é um dos dois", doc)
+            tem_sementes = "sementes" in c
+            sementes_true(c, onde, doc)
+            sementes_sem_texto(c, onde, doc)
+            if tem_texto and tem_expr:
+                raise ProtocoloInvalido(G.C_SOND_TEXTO, f"{onde}: declara `texto` e "
+                                        f"`expressao` juntos; a consulta é um dos dois", doc)
+            if not tem_texto and not tem_expr and not tem_sementes:
+                raise ProtocoloInvalido(G.C_SOND_TEXTO, f"{onde}: declara nem `texto` nem "
+                                        f"`expressao`, sem `sementes = true`; a consulta é "
+                                        f"um dos dois ou só as sementes", doc)
+            transformacao_com_expressao(c, onde, doc)
             if tem_texto:
                 marcas = marcas_de_referencia(c["texto"], cores)
                 if marcas:
@@ -504,10 +537,8 @@ def _valida_consultas_de_sondagem(sondagens, d, por_faceta, prox, doc):
                                             f"marca de referência {marcas[0]!r}; `texto` é a "
                                             f"consulta literal — para usar a consulta de uma "
                                             f"expressão, declarar `expressao = \"EBn\"`", doc)
-                fora = [x for x in ("consulta",) + G.TRANSFORMACOES if x in c]
-                if fora:
-                    raise ProtocoloInvalido(G.T_SOND_CONSULTAS, f"{onde}: {fora} só se "
-                                            f"declaram com `expressao`", doc)
+                continue
+            if not tem_expr:
                 continue
             ident = c["expressao"]
             if not G.I_EB.casa(ident) or ident not in d["expressoes"]:

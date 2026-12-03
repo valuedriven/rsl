@@ -19,7 +19,7 @@ from .. import doi as _doi
 from .. import gramatica as G
 from ..config import RAIZ, relativo
 from ..erros import DadosInvalidos, Reprovado, Uso
-from ..procedimentos import composicao_da_base
+from ..procedimentos import composicao_da_base, grupo_de_dois
 from ..saida import Saida
 from . import Busca
 from .aderencia import casa_sementes
@@ -85,8 +85,7 @@ def monta_niveis(b, sigla, sementes):
         raise Reprovado(f"{sigla}: a fonte não declara `[composicao] doi`; sem o modelo da "
                         f"restrição a um DOI a perda não se diagnostica "
                         f"(`{fonte['arquivo']}`)")
-    dois = "(" + " OR ".join(modelo.replace(G.MARCADOR_DOI, str(s["doi"]).strip())
-                             for s in sementes) + ")"
+    dois = grupo_de_dois(modelo, sementes)[0]
     niveis = [{"nivel": 1, "texto": dois, "expressao": None, "rotulo": "só os DOIs"}]
 
     filtros = list(comp.clausulas)

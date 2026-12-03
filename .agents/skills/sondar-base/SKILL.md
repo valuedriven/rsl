@@ -113,6 +113,11 @@ aceita: termo comum, sem o elemento sob teste, com retorno não nulo. O teste é
 com a variável alterada. Sem controle não há comparação: um retorno isolado não diz se o
 elemento funcionou.
 
+**Recall de uma transformação.** Para medir quantas sementes esperadas na base cada forma
+recupera, o controle é a consulta só com as sementes (`sementes = true`, sem `expressao`) e
+cada forma transformada é um teste contra ele, restrito às mesmas sementes (`expressao` com
+`sementes = true`).
+
 **Tamanho mínimo que expõe o comportamento.** O termo do controle tem retorno grande o
 bastante para que a diferença apareça (dezenas, não unidades) e pequeno o bastante para que
 os registros possam ser abertos e conferidos. Termo raro demais dá zero nos dois lados e não

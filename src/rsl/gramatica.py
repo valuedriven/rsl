@@ -1129,8 +1129,9 @@ T_SOND_CONSULTAS = TabelaFonte("fonte.sondagens.consultas", F, "sondagens.consul
 D_PAPEL_CONSULTA = CampoFonte(T_SOND_CONSULTAS, "papel", "texto", dominio=PAPEIS_CONSULTA)
 C_SOND_TEXTO = CampoFonte(
     T_SOND_CONSULTAS, "texto", "texto", OPCIONAL,
-    descricao="consulta literal, exclusiva com `expressao` (as duas, ou nenhuma, reprova); "
-              "marca de referência no texto reprova (frase-padrão de marca de referência)")
+    descricao="consulta literal, exclusiva com `expressao` e com `sementes = true` (as duas "
+              "formas juntas, ou nenhuma sem `sementes = true`, reprovam); marca de "
+              "referência no texto reprova (frase-padrão de marca de referência)")
 C_SOND_EXPRESSAO = CampoFonte(
     T_SOND_CONSULTAS, "expressao", "texto", OPCIONAL,
     descricao="EBn do protocolo, com bloco nesta base: o texto é o da consulta na composição "
@@ -1164,6 +1165,12 @@ C_SOND_RESTRICAO = CampoFonte(
     descricao="com `expressao` de consulta única: {termos = [\"…\"]}; um grupo com os termos, "
               "em forma literal e fora do protocolo, unido por AND no campo das âncoras, antes "
               "das cláusulas de filtro; lista vazia reprova")
+C_SOND_SEMENTES = CampoFonte(
+    T_SOND_CONSULTAS, "sementes", "booleano", OPCIONAL,
+    descricao="só `true`: restringe a consulta às sementes esperadas na base pelo modelo "
+              "`[composicao] doi`, num grupo unido por AND ao texto da `expressao` antes das "
+              "cláusulas de filtro; sem `texto` nem `expressao`, o grupo sozinho é o controle. "
+              "Junto com `texto`, ou sem `[composicao] doi`, ou sem semente com DOI, reprova")
 CampoFonte(T_SOND_CONSULTAS, "onde", "texto", descricao="caixa, campo ou filtro")
 CampoFonte(T_SOND_CONSULTAS, "muda", "texto", OPCIONAL,
            descricao="o que muda em relação ao controle")

@@ -96,6 +96,13 @@ def _termo_regular(d, fid, idioma):
     return None
 
 
+def _transforma_a_executada(dado, executada):
+    """A fonte tem consulta de sondagem que transforma a expressão executada."""
+    return any(c.get("expressao") == executada
+               and any(x in c for x in ("sem_proximidade", "distancia", "metade", "restricao"))
+               for s in dado.get("sondagens", []) for c in s["consultas"])
+
+
 def casos(ctx, g):
     d = ctx.protocolo()
     siglas = [b["sigla"] for b in d["bases"]]
@@ -215,10 +222,14 @@ def casos(ctx, g):
             f"essa dimensão [{primeira}]",
             not any(G.PLURAL_LEMATIZACAO in m for m in msgs), f"{cod.name} {msgs[:1]}")
 
-    # Termo só no singular na forma curada, e o mesmo termo declarado não contável.
+    # Termo só no singular na forma curada, e o mesmo termo declarado não contável. A base
+    # não pode ter sondagem que transforme a expressão executada: na forma curada ela deixa
+    # de ter consulta composta, e a transformação reprovaria por outro motivo antes do
+    # diagnóstico que este caso mede.
     alvo_c = base_com(ctx, d, lambda x: any("en" in v for v in
                                             x["cobertura"]["idiomas"].values())
-                      and x["cobertura"]["plural"] == G.PLURAL_EXPLICITO)
+                      and x["cobertura"]["plural"] == G.PLURAL_EXPLICITO
+                      and not _transforma_a_executada(x, executada))
     fid_c = next((f for f in sorted(d["strings"]) if _termo_regular(d, f, "en")), None)
     if alvo_c and fid_c:
         termo = _termo_regular(d, fid_c, "en")

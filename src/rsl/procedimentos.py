@@ -141,6 +141,25 @@ def grupo(termos, campo, forma, aspas):
     return f"{campo}({dentro})" if forma == G.FORMA_ENVOLVE else f"({dentro})"
 
 
+def _ids(sementes):
+    return ", ".join(s["id"] for s in sementes)
+
+
+def grupo_de_dois(modelo, sementes):
+    """(texto, incluídas, sem DOI) do grupo de DOIs das sementes.
+
+    O texto é a disjunção, por `OR`, do modelo `[composicao] doi` aplicado a cada semente
+    com DOI, entre parênteses; `incluidas` e `sem_doi` trazem as sementes de cada grupo, na
+    ordem de `sementes`. Um só lugar monta o grupo do diagnóstico da perda e da sondagem,
+    para as duas montagens não divergirem.
+    """
+    incluidas = [s for s in sementes if str(s.get("doi") or "").strip()]
+    sem_doi = [s for s in sementes if not str(s.get("doi") or "").strip()]
+    texto = "(" + " OR ".join(modelo.replace(G.MARCADOR_DOI, str(s["doi"]).strip())
+                              for s in incluidas) + ")"
+    return texto, incluidas, sem_doi
+
+
 # ------------------------------------------------------------------ composição
 class Composicao:
     """Os blocos da base: strings da §3 e consultas de cada expressão, com a estrutura."""
@@ -308,9 +327,11 @@ class Composicao:
         ib = interior(b["termos"], "", G.FORMA_ENVOLVE, self.aspas)
         return [f"{a['campo']}(({ia}) {op} ({ib}))"]
 
-    def _texto(self, ancoras, outros, sem_proximidade=False, distancia=None, restricao=None):
+    def _texto(self, ancoras, outros, sem_proximidade=False, distancia=None, restricao=None,
+               sementes=None):
         """Texto de uma consulta: âncoras, demais grupos e cláusulas de filtro. `restricao`
         (termos fora do protocolo) entra como um grupo a mais, no campo da primeira âncora,
+        antes dos filtros; `sementes` é o grupo dos DOIs, que entra depois da restrição e
         antes dos filtros."""
         partes = list(self._ancoras(ancoras, sem_proximidade, distancia))
         for g in outros:
@@ -322,9 +343,52 @@ class Composicao:
         if restricao:
             a = ancoras[0]
             partes.append(grupo(restricao, a["campo"], a["forma"], self.aspas))
+        if sementes:
+            partes.append(sementes)
         # O conector dos filtros sai daqui, não da `clausula`: a fonte recusa cláusula com
         # conector na borda, e o filtro nunca fica justaposto ao bloco.
         return " AND ".join(partes + self.clausulas)
+
+    def _grupo_das_sementes(self, sd, k):
+        """(texto, incluídas, sem DOI) do grupo das sementes esperadas na base.
+
+        Reprova, nomeando a sondagem e a consulta, a base sem `[composicao] doi` e o grupo
+        vazio (nenhuma semente esperada com DOI)."""
+        onde = f"{sd}, consulta {k}"
+        modelo = self.fonte.get("doi")
+        if not modelo:
+            raise ProtocoloInvalido(
+                G.C_SOND_SEMENTES,
+                f"{onde}: `sementes = true` numa base sem `[composicao] doi`; falta o campo "
+                f"`doi` do modelo da restrição", self.fonte["doc"])
+        esperadas = [s for s in self.d.get("sementes", [])
+                     if self.fonte["sigla"] in s["bases"]]
+        texto, incluidas, sem_doi = grupo_de_dois(modelo, esperadas)
+        if not incluidas:
+            raise ProtocoloInvalido(
+                G.C_SOND_SEMENTES,
+                f"{onde}: nenhuma semente esperada na base tem DOI; o grupo das sementes "
+                f"seria vazio", self.fonte["doc"])
+        return texto, incluidas, sem_doi
+
+    def _texto_com_grupo(self, ident, escolhida, grupo):
+        """Texto da consulta `escolhida` de `ident` com o grupo das sementes antes dos
+        filtros. Compõe de novo a consulta única; nas demais (várias consultas ou curada),
+        insere o grupo no texto resolvido, antes das cláusulas."""
+        combinacoes = [] if self._curada(ident) else self._combinacoes(ident)
+        if len(combinacoes) == 1:
+            _, _, ancoras, outros = combinacoes[0]
+            return self._texto(ancoras, outros, sementes=grupo)
+        texto = escolhida["texto"]
+        if not self.clausulas:
+            return f"{texto} AND {grupo}"
+        sufixo = " AND " + " AND ".join(self.clausulas)
+        if texto.endswith(sufixo):
+            return f"{texto[:-len(sufixo)]} AND {grupo}{sufixo}"
+        pos = min((texto.find(x) for x in self.clausulas if x in texto), default=None)
+        if pos is None:
+            return f"{texto} AND {grupo}"
+        return f"{texto[:pos]}{grupo} AND {texto[pos:]}"
 
     def _parte(self, fid, campo_q):
         """A string de uma faceta numa consulta: a da consulta de campo, se há."""
@@ -440,13 +504,26 @@ class Composicao:
 
     # ---- consulta de sondagem por referência
     def resolve(self, sd, k, c):
-        """{texto, origem} da consulta `k` da sondagem `sd`: o literal de `texto`, ou a
-        consulta da expressão referida na composição corrente, com a transformação
-        declarada. A forma da referência já foi conferida na leitura da fonte; aqui se
-        confere o que depende da composição. ProtocoloInvalido nomeia sondagem e consulta."""
+        """{texto, origem} da consulta `k` da sondagem `sd`: o literal de `texto`, a
+        consulta da expressão referida na composição corrente, ou o grupo das sementes
+        sozinho, com a transformação declarada. A forma da referência já foi conferida na
+        leitura da fonte; aqui se confere o que depende da composição. ProtocoloInvalido
+        nomeia sondagem e consulta."""
+        doc, onde = self.fonte["doc"], f"{sd}, consulta {k}"
+        grupo = incluidas = sem_doi = None
+        if c.get("sementes"):
+            grupo, incluidas, sem_doi = self._grupo_das_sementes(sd, k)
         if "expressao" not in c:
-            return {"texto": c["texto"], "origem": None}
-        doc, onde, ident = self.fonte["doc"], f"{sd}, consulta {k}", c["expressao"]
+            if grupo is None:
+                return {"texto": c["texto"], "origem": None}
+            texto = self._texto([], [], sementes=grupo)
+            origem = ["restrição às sementes: " + _ids(incluidas)]
+            if sem_doi:
+                origem.append("fora do grupo (sem DOI): " + _ids(sem_doi))
+            origem.append(f"{_milhar(len(texto))} caracteres")
+            self._confere_teto(onde, texto, origem)
+            return {"texto": texto, "origem": ", ".join(origem)}
+        ident = c["expressao"]
         e = self.expressoes[ident]
         if not e["consultas"]:
             raise ProtocoloInvalido(G.C_SOND_EXPRESSAO, f"{onde}: {ident} não tem bloco nesta "
@@ -482,7 +559,10 @@ class Composicao:
                                                            f"existe em {ident} {ids}", doc)
         texto = escolhida["texto"]
         if transforma:
-            texto = self._transformada(ident, onde, sem_prox, metade, distancia, restricao)
+            texto = self._transformada(ident, onde, sem_prox, metade, distancia, restricao,
+                                       grupo)
+        elif grupo is not None:
+            texto = self._texto_com_grupo(ident, escolhida, grupo)
         origem = [ident]
         if len(consultas) > 1:
             origem.append(f"consulta {escolhida['id']}"
@@ -497,15 +577,24 @@ class Composicao:
         if restricao:
             origem.append("restrição AND com termos " + G.MARCA_FORA_DO_PROTOCOLO + ": "
                           + ", ".join(f"`{t}`" for t in restricao))
+        if grupo is not None:
+            origem.append("restrição às sementes: " + _ids(incluidas))
+            if sem_doi:
+                origem.append("fora do grupo (sem DOI): " + _ids(sem_doi))
         origem.append(f"{_milhar(len(texto))} caracteres")
+        self._confere_teto(onde, texto, origem)
+        return {"texto": texto, "origem": ", ".join(origem)}
+
+    def _confere_teto(self, onde, texto, origem):
         teto = self.fonte["teto"]
         if teto is not None and len(texto) > teto:
             raise ProtocoloInvalido(G.T_SOND_CONSULTAS, f"{onde}: a consulta resolvida "
                                                         f"({', '.join(origem)}) passa do teto "
-                                                        f"({teto}); a base a recusaria", doc)
-        return {"texto": texto, "origem": ", ".join(origem)}
+                                                        f"({teto}); a base a recusaria",
+                                    self.fonte["doc"])
 
-    def _transformada(self, ident, onde, sem_prox, metade, distancia=None, restricao=None):
+    def _transformada(self, ident, onde, sem_prox, metade, distancia=None, restricao=None,
+                      sementes=None):
         """Texto da consulta única de `ident` composto com a transformação: as âncoras por
         AND no lugar da proximidade e/ou só uma metade dos termos de uma faceta. Composição,
         não substituição no texto final: o operador ou um termo podem aparecer em mais de um
@@ -546,7 +635,7 @@ class Composicao:
             raise ProtocoloInvalido(G.C_SOND_DISTANCIA, f"{onde}: `distancia` não muda a "
                                                         f"consulta: {ident} não usa "
                                                         f"proximidade", doc)
-        return self._texto(ancoras, outros, sem_prox, distancia, restricao)
+        return self._texto(ancoras, outros, sem_prox, distancia, restricao, sementes)
 
     def consultas_executaveis(self):
         """[(expressão, id da consulta, rótulo, texto)] do que vai à base."""
