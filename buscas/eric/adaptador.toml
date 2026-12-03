@@ -91,7 +91,7 @@ nota = "o `*` não trunca nesta base: o zero do `ontolog*` é o aviso padrão de
 elemento = "Derivação automática de radicais desativada, com casamento exato sem aspas"
 categoria = "lematizacao"
 sondagem = "SD10"
-nota = "a forma derivada devolveu retorno menor que o do singular (BD3/sd10-2026-11-26), o que não confirma a derivação automática; afirmado sem fonte na skill `auditoria-das-strings` até 2026-11-23"
+nota = "a forma derivada devolveu retorno menor que o do singular (BD3/sd10-2026-12-03), o que não confirma a derivação automática; afirmado sem fonte na skill `auditoria-das-strings` até 2026-11-23"
 
 [[sintaxe]]
 elemento = "API pública de exportação"
@@ -104,7 +104,7 @@ elemento = "Lematização"
 categoria = "lematizacao"
 idioma = "en"
 sondagem = "SD10"
-nota = "o plural devolveu o mesmo retorno do singular (BD3/sd10-2026-11-26), e os registros da consulta pelo singular trazem `Ontologies` nos títulos (BD3/sd8-2026-11-26-2); a declaração de número segue `explícito`, que não depende da lematização, e não se declara `pela lematização`"
+nota = "o plural devolveu o mesmo retorno do singular (BD3/sd10-2026-12-03), e os registros da consulta pelo singular trazem `Ontologies` nos títulos (BD3/sd8-2026-11-26-2); a declaração de número segue `explícito`, que não depende da lematização, e não se declara `pela lematização`"
 
 [[sintaxe]]
 elemento = "Lematização de número em inglês"
@@ -112,6 +112,20 @@ categoria = "lematizacao"
 idioma = "en"
 sondagem = "SD22"
 nota = "mede o casamento de número pelo cruzamento dos títulos, que a SD10 não distingue de coincidência; sustenta a capacidade `numero`"
+
+[[sintaxe]]
+elemento = "Lematização de número em locução entre aspas"
+categoria = "lematizacao"
+idioma = "en"
+sondagem = "SD23"
+nota = "a SD22 mediu só termo simples sem aspas; a declaração `pela lematização` retira também o plural das locuções entre aspas"
+
+[[sintaxe]]
+elemento = "Lematização de plural irregular em inglês"
+categoria = "lematizacao"
+idioma = "en"
+sondagem = "SD24"
+nota = "a SD22 mediu só plural regular; a declaração `pela lematização` retira também o plural irregular declarado nas exceções"
 
 [[sintaxe]]
 elemento = "Aspas como frase"

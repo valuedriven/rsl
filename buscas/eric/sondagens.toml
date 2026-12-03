@@ -749,6 +749,84 @@ resultado = "retorno zero, ou retornos iguais sem o cruzamento nos títulos, ou 
 conclusao = "não se distingue o casamento de número; levar ao pesquisador"
 estado = "nao_verificado"
 
+[[sondagens]]
+id = "SD23"
+elementos = ["Lematização de número em locução entre aspas"]
+objetivo = "saber se a base casa a forma singular com a plural numa locução entre aspas em inglês, sem que a consulta traga as duas formas"
+pre_requisitos = ["SD1 registrada com o prefixo de campo verificado", "SD9 registrada com as aspas como frase verificadas"]
+depende_de = ["SD1", "SD9"]
+passos = ["submeter o controle e anotar o retorno", "submeter o teste e anotar o retorno", "abrir três registros do teste e conferir se há título só com `learning activity`, sem `learning activities`", "abrir três registros do controle e conferir se há título só com `learning activities`, sem `learning activity`"]
+observar = ["retorno exibido de cada consulta", "forma da locução nos títulos dos registros abertos de cada consulta"]
+
+[[sondagens.consultas]]
+papel = "controle"
+texto = 'title:"learning activity"'
+onde = "caixa de busca"
+
+[[sondagens.consultas]]
+papel = "teste"
+texto = 'title:"learning activities"'
+onde = "caixa de busca"
+muda = "o plural no lugar do singular, dentro das aspas"
+
+[[sondagens.leituras]]
+resultado = "os retornos são iguais e não nulos, e os registros do teste incluem título só com `learning activity`, e os do controle, título só com `learning activities`"
+relacao = "0 < R1 = R2"
+conferir = "os três registros do teste incluem ao menos um título só com `learning activity`, e os três do controle, ao menos um só com `learning activities`"
+conclusao = "a base casa singular e plural em inglês dentro das aspas: o plural explícito da locução não acrescenta recall"
+estado = "medicao"
+
+[[sondagens.leituras]]
+resultado = "os retornos diferem, e os registros do teste trazem só `learning activities`"
+relacao = "0 < R1, R1 != R2"
+conferir = "os três registros do teste trazem só `learning activities` no título, e os três do controle só `learning activity`"
+conclusao = "a base não casa singular e plural dentro das aspas: o plural explícito da locução é necessário"
+estado = "medicao"
+
+[[sondagens.leituras]]
+resultado = "controle zero, ou retornos iguais sem o cruzamento nos títulos, ou retornos diferentes sem a separação nos títulos"
+conclusao = "não se distingue o casamento de número dentro das aspas; levar ao pesquisador"
+estado = "nao_verificado"
+
+[[sondagens]]
+id = "SD24"
+elementos = ["Lematização de plural irregular em inglês"]
+objetivo = "saber se a base casa a forma singular com o plural irregular em inglês, sem que a consulta traga as duas formas"
+pre_requisitos = ["SD1 registrada com o prefixo de campo verificado"]
+depende_de = ["SD1"]
+passos = ["submeter o controle e anotar o retorno", "submeter o teste e anotar o retorno", "abrir três registros do teste e conferir se há título só com `thesaurus`, sem `thesauri`", "abrir três registros do controle e conferir se há título só com `thesauri`, sem `thesaurus`"]
+observar = ["retorno exibido de cada consulta", "forma do termo nos títulos dos registros abertos de cada consulta"]
+
+[[sondagens.consultas]]
+papel = "controle"
+texto = "title:thesaurus"
+onde = "caixa de busca"
+
+[[sondagens.consultas]]
+papel = "teste"
+texto = "title:thesauri"
+onde = "caixa de busca"
+muda = "o plural irregular no lugar do singular"
+
+[[sondagens.leituras]]
+resultado = "os retornos são iguais e não nulos, e os registros do teste incluem título só com `thesaurus`, e os do controle, título só com `thesauri`"
+relacao = "0 < R1 = R2"
+conferir = "os três registros do teste incluem ao menos um título só com `thesaurus`, e os três do controle, ao menos um só com `thesauri`"
+conclusao = "a base casa singular e plural irregular em inglês: o plural irregular explícito não acrescenta recall"
+estado = "medicao"
+
+[[sondagens.leituras]]
+resultado = "os retornos diferem, e os registros do teste trazem só `thesauri`"
+relacao = "0 < R1, R1 != R2"
+conferir = "os registros abertos do teste trazem só `thesauri` no título, e os três do controle só `thesaurus`"
+conclusao = "a base não casa singular e plural irregular: o plural irregular explícito é necessário"
+estado = "medicao"
+
+[[sondagens.leituras]]
+resultado = "controle zero, ou retornos iguais sem o cruzamento nos títulos, ou retornos diferentes sem a separação nos títulos"
+conclusao = "não se distingue o casamento do plural irregular; levar ao pesquisador"
+estado = "nao_verificado"
+
 # >>> resultados registrados — gravado por `busca sondar`; não editar
 [[resultados]]
 id = "sd1-2026-11-26"
@@ -774,18 +852,6 @@ consultas = [
 leitura = 2
 observacao = "evidência: transcrição dos retornos pelo pesquisador, sem captura de tela; nenhum dos três registros abertos de descriptor:Thesauri trazia Thesauri entre os descritores; transcrição SD9-SD12_2026-11-26T1433.md: Transcrição dos retornos exibidos na caixa de busca de `eric.ed.gov`, informados pelo pesquisador. Não há captura de tela: o pesquisador aceitou a transcrição como evidência, como nas sondagens das demais bases. Sem filtro de data e sem `Peer reviewed only`. Conferências nos registros e no texto, informadas pelo pesquisador: SD11: nenhum dos três registros abertos de `descriptor:Thesauri` trazia `Thesauri` entre os descritores. Data e hora: informadas pelo pesquisador como \"agora\", no momento do relato (2026-11-26T14:33, UTC-3). Mensagem de erro: não relatada."
 selo = "33210b4ee405134ffed0ea0da5ed12460604ea2006da3cd5fc6314464cf44a8f"
-
-[[resultados]]
-id = "sd12-2026-11-26"
-sondagem = "SD12"
-data_hora = "2026-11-26T14:33"
-consultas = [
-  { texto = "(title:ontology OR title:ontologies) AND abstract:education", retorno = 101 },
-  { texto = "(title:\"knowledge representation\" OR title:\"knowledge representations\" OR title:\"knowledge organization\" OR title:\"knowledge organizations\" OR title:\"conceptual model\" OR title:\"conceptual models\" OR title:ontology OR title:ontologies) AND (abstract:education OR abstract:educational OR abstract:learning OR abstract:teaching OR abstract:learner OR abstract:learners) AND (abstract:\"educational practice\" OR abstract:\"educational practices\" OR abstract:\"teaching method\" OR abstract:\"teaching methods\" OR abstract:\"educational strategy\" OR abstract:\"educational strategies\" OR abstract:\"learning activity\" OR abstract:\"learning activities\" OR abstract:\"educational intervention\" OR abstract:\"educational interventions\")", retorno = 28 },
-]
-leitura = 1
-observacao = "evidência: transcrição dos retornos pelo pesquisador, sem captura de tela; a caixa mostrou a consulta inteira, com os 719 caracteres; transcrição SD9-SD12_2026-11-26T1433.md: Transcrição dos retornos exibidos na caixa de busca de `eric.ed.gov`, informados pelo pesquisador. Não há captura de tela: o pesquisador aceitou a transcrição como evidência, como nas sondagens das demais bases. Sem filtro de data e sem `Peer reviewed only`. Conferências nos registros e no texto, informadas pelo pesquisador: SD12: depois da submissão, a caixa de busca mostrou a consulta inteira, com os 719 caracteres. Data e hora: informadas pelo pesquisador como \"agora\", no momento do relato (2026-11-26T14:33, UTC-3). Mensagem de erro: não relatada."
-selo = "8cf49e0c96545c4ce4185e54bf4370d382ac0a29d4e8e7d5ea51b8a82ad1ea7d"
 
 [[resultados]]
 id = "sd13-2026-11-26"
@@ -1020,4 +1086,43 @@ leitura = 1
 leitura_origem = "calculada"
 observacao = "evidência: transcrição dos retornos e das formas nos títulos pelo pesquisador, sem captura de tela. Consulta 1 (controle, title:ontology): 344; os três primeiros títulos trazem as formas ontology, ontologies, ontologies. Consulta 2 (title:ontologies): 344; os três primeiros títulos trazem as mesmas formas ontology, ontologies, ontologies — o plural recupera título só com o singular, e o singular recupera título só com o plural. Conferência confirmada: há, em cada consulta, título só com uma das formas. Mensagem de erro: não relatada. Data e hora: informadas pelo pesquisador como \"agora\", no momento do relato."
 selo = "9515b75ba94fb15a8b20dbe31437f00857d64ea39d1bd02e675128b66d096292"
+
+[[resultados]]
+id = "sd12-2026-12-03"
+sondagem = "SD12"
+data_hora = "2026-12-03T11:08-03:00"
+consultas = [
+  { texto = "(title:ontology OR title:ontologies) AND abstract:education", retorno = 101 },
+  { texto = "(title:thesaurus OR title:thesauri OR title:\"controlled vocabulary\" OR title:\"controlled vocabularies\" OR title:taxonomy OR title:taxonomies OR title:\"classification scheme\" OR title:\"classification schemes\" OR title:ontology OR title:ontologies OR title:\"knowledge representation\" OR title:\"knowledge representations\" OR title:\"knowledge organization\" OR title:\"knowledge organizations\" OR title:\"conceptual model\" OR title:\"conceptual models\") AND (abstract:education OR abstract:educational OR abstract:learning OR abstract:teaching OR abstract:learner OR abstract:learners) AND (abstract:\"instructional technique\" OR abstract:\"instructional techniques\" OR abstract:\"pedagogical practice\" OR abstract:\"pedagogical practices\" OR abstract:\"educational practices\" OR abstract:\"educational practice\" OR abstract:\"teaching methods\" OR abstract:\"teaching method\" OR abstract:\"teaching practice\" OR abstract:\"teaching practices\")", retorno = 67 },
+]
+leitura = 1
+leitura_origem = "declarada"
+observacao = "evidência: retornos transcritos pelo pesquisador, sem captura de tela; depois da submissão, a caixa de busca mostrou as consultas inteiras, informado pelo pesquisador; nenhuma mensagem da interface. Data e hora: informadas pelo pesquisador como \"agora menos 10 minutos\", no momento do relato."
+selo = "ead3e37367cbc9e192c1629d11c007d6fb4ac2fdb4c63236148a520d02a13706"
+
+[[resultados]]
+id = "sd23-2026-12-03"
+sondagem = "SD23"
+data_hora = "2026-12-03T11:37-03:00"
+consultas = [
+  { texto = "title:\"learning activity\"", retorno = 1644 },
+  { texto = "title:\"learning activities\"", retorno = 1644 },
+]
+leitura = 1
+leitura_origem = "calculada"
+observacao = "evidência: retornos e formas nos títulos transcritos pelo pesquisador, sem captura de tela. Consulta 1 (controle, title:\"learning activity\"): 1644; três primeiros títulos: learning activity, learning activities, learning activities. Consulta 2 (title:\"learning activities\"): 1644; os mesmos três títulos. Conferência confirmada: o teste traz título só com o singular, e o controle, títulos só com o plural. Nenhuma mensagem da interface. Data e hora: informadas pelo pesquisador como \"agora menos 10 minutos\", no momento do relato."
+selo = "dfb5b1bd2333a089ea06a3377e0815334100062dc43095e6d50d6d005c6f0c84"
+
+[[resultados]]
+id = "sd24-2026-12-03"
+sondagem = "SD24"
+data_hora = "2026-12-03T11:37-03:00"
+consultas = [
+  { texto = "title:thesaurus", retorno = 160 },
+  { texto = "title:thesauri", retorno = 39 },
+]
+leitura = 2
+leitura_origem = "calculada"
+observacao = "evidência: retornos e formas nos títulos transcritos pelo pesquisador, sem captura de tela. Consulta 1 (controle, title:thesaurus): 160; os cinco primeiros títulos trazem thesaurus. Consulta 2 (title:thesauri): 39; os cinco primeiros títulos trazem thesauri. Conferência confirmada: as formas se separam nos títulos abertos. Nenhuma mensagem da interface. Data e hora: informadas pelo pesquisador como \"agora menos 10 minutos\", no momento do relato."
+selo = "d6071b2d030f0acd47d5faaf8d7fdb6b9633033f4dbf340a736f1ff5af2698dc"
 # <<< fim dos resultados registrados

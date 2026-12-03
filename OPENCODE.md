@@ -31,7 +31,7 @@ handoff é um bloco de no máximo 15 linhas, montado a partir de `projeto panora
 ```text
 ETAPA: M3/E2 — Localização dos estudos
 ÚLTIMA EXECUÇÃO: <comando> em <data> — <resultado em uma linha>
-PENDÊNCIAS ABERTAS: PD31, PD44 — <quantas>, detalhe em `projeto panorama`
+PENDÊNCIAS ABERTAS: PD31, PD40 — <quantas>, detalhe em `projeto panorama`
 PRÓXIMO PASSO: <um comando, sem explicação repetida>
 ```
 

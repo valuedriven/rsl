@@ -333,6 +333,64 @@ resultado = "retornos fora das relações da primeira leitura, ou controle = 0"
 conclusao = "inconclusiva: levar ao pesquisador"
 estado = "nao_verificado"
 
+[[sondagens]]
+id = "SD10"
+elementos = []
+objetivo = "medir o retorno de EB5 e de EB4 com a proximidade declarada e com as distâncias 3 e 1 entre as âncoras, para a decisão sobre apertar a proximidade"
+pre_requisitos = ["busca avançada aberta no navegador do pesquisador, com o acesso institucional dele", "procedimento regenerado com as strings vigentes"]
+passos = ["submeter as seis consultas na mesma sessão, uma por vez, na ordem, e anotar o retorno exibido de cada uma", "não exportar: a sondagem mede volume"]
+observar = ["retorno exibido de cada consulta", "mensagem de erro ou de recusa, se houver"]
+
+[[sondagens.consultas]]
+papel = "controle"
+expressao = "EB5"
+onde = "busca avançada"
+
+[[sondagens.consultas]]
+papel = "teste"
+expressao = "EB5"
+distancia = 3
+onde = "busca avançada"
+muda = "`NEAR/3` entre as âncoras"
+
+[[sondagens.consultas]]
+papel = "teste"
+expressao = "EB5"
+distancia = 1
+onde = "busca avançada"
+muda = "`NEAR/1` entre as âncoras"
+
+[[sondagens.consultas]]
+papel = "teste"
+expressao = "EB4"
+onde = "busca avançada"
+muda = "a exigência de STR3 ou STR4, com a proximidade declarada"
+
+[[sondagens.consultas]]
+papel = "teste"
+expressao = "EB4"
+distancia = 3
+onde = "busca avançada"
+muda = "`NEAR/3` entre as âncoras"
+
+[[sondagens.consultas]]
+papel = "teste"
+expressao = "EB4"
+distancia = 1
+onde = "busca avançada"
+muda = "`NEAR/1` entre as âncoras"
+
+[[sondagens.leituras]]
+resultado = "todas aceitas, com o retorno que não cresce quando a distância diminui nem quando se exige STR3 ou STR4"
+relacao = "0 < R1, R3 <= R2 <= R1, R6 <= R5 <= R4 <= R1, R5 <= R2, R6 <= R3"
+conclusao = "retornos medidos; a decisão sobre a distância é do pesquisador"
+estado = "medicao"
+
+[[sondagens.leituras]]
+resultado = "alguma consulta recusada ou com mensagem, controle = 0, ou retornos fora das relações da primeira leitura"
+conclusao = "inconclusiva: levar ao pesquisador"
+estado = "nao_verificado"
+
 # >>> resultados registrados — gravado por `busca sondar`; não editar
 [[resultados]]
 id = "sd1-2026-11-25"
@@ -390,17 +448,6 @@ observacao = "evidência: transcrição dos retornos pelo pesquisador, sem captu
 selo = "cefd5e8708a1e425dd28ae4012d7e5ba6dd7649d311d136beab10aeabd7287ef"
 
 [[resultados]]
-id = "sd5-2026-11-25"
-sondagem = "SD5"
-data_hora = "2026-11-25T18:58"
-consultas = [
-  { texto = "TS=((\"ontologia\" OR \"ontologias\" OR \"modelo conceitual\" OR \"modelos conceituais\" OR \"representação do conhecimento\" OR \"organização do conhecimento\" OR \"knowledge representation\" OR \"knowledge representations\" OR \"knowledge organization\" OR \"knowledge organizations\" OR \"conceptual model\" OR \"conceptual models\" OR \"ontology\" OR \"ontologies\" OR \"representación del conocimiento\" OR \"organización del conocimiento\" OR \"modelo conceptual\" OR \"modelos conceptuales\" OR \"ontología\" OR \"ontologías\") NEAR/5 (\"educacional\" OR \"educacionais\" OR \"educacionales\" OR \"ensino-aprendizagem\" OR \"ensino-aprendizagens\" OR \"ensino e aprendizagem\" OR \"educação\" OR \"educational\" OR \"teaching-learning\" OR \"teaching and learning\" OR \"education\" OR \"enseñanza-aprendizaje\" OR \"enseñanza-aprendizajes\" OR \"enseñanza y aprendizaje\" OR \"educación\")) AND (TS=(\"prática educacional\" OR \"práticas educacionais\" OR \"método de ensino\" OR \"métodos de ensino\" OR \"estratégia educacional\" OR \"estratégias educacionais\" OR \"atividade de aprendizagem\" OR \"atividades de aprendizagem\" OR \"intervenção educacional\" OR \"intervenções educacionais\" OR \"educational practice\" OR \"educational practices\" OR \"teaching method\" OR \"teaching methods\" OR \"educational strategy\" OR \"educational strategies\" OR \"learning activity\" OR \"learning activities\" OR \"educational intervention\" OR \"educational interventions\" OR \"práctica educativa\" OR \"prácticas educativas\" OR \"estrategia educativa\" OR \"estrategias educativas\" OR \"actividad de aprendizaje\" OR \"actividades de aprendizaje\" OR \"intervención educativa\" OR \"intervenciones educativas\" OR \"método de enseñanza\" OR \"métodos de enseñanza\") OR TS=(\"contexto educacional\" OR \"contextos educacionais\" OR \"contexto de aprendizagem\" OR \"contextos de aprendizagem\" OR \"fator contextual\" OR \"fatores contextuais\" OR \"fator situacional\" OR \"fatores situacionais\" OR \"ambiente educacional\" OR \"ambientes educacionais\" OR \"ambientes educacionales\" OR \"educational context\" OR \"educational contexts\" OR \"learning context\" OR \"learning contexts\" OR \"contextual factor\" OR \"contextual factors\" OR \"situational factor\" OR \"situational factors\" OR \"educational environment\" OR \"educational environments\" OR \"contexto educativo\" OR \"contextos educativos\" OR \"contexto de aprendizaje\" OR \"contextos de aprendizaje\" OR \"factor contextual\" OR \"factores contextuales\" OR \"factor situacional\" OR \"factores situacionales\" OR \"entorno educativo\" OR \"entornos educativos\")) AND PY=(2017-2026) AND LA=(English OR Portuguese OR Spanish) AND DT=(Article OR Review OR \"Proceedings Paper\" OR \"Book Chapter\")", retorno = 98 },
-]
-leitura = 1
-observacao = "evidência: transcrição dos retornos pelo pesquisador, sem captura de tela; aceita sem mensagem; transcrição SD5-SD7_2026-11-25T1858.md: Transcrição, feita pelo pesquisador, dos retornos exibidos na busca avançada. Não há captura de tela: o pesquisador decidiu aceitar a transcrição como evidência. SD5: a consulta foi aceita sem mensagem. ## Retificação de SD7, 2026-11-25T19:13 O pesquisador retificou a informação anterior: a navegação da interface só chega ao registro 100000, e não à posição do retorno (1,986,021). A leitura registrada passou de 1 a 2."
-selo = "0f568bded098c5aebaa0a803c634377c0f651c63ac5ac07c2680be19d37fa84b"
-
-[[resultados]]
 id = "sd6-2026-11-25"
 sondagem = "SD6"
 data_hora = "2026-11-25T18:58"
@@ -434,4 +481,31 @@ leitura = 1
 exportacao = { arquivo = "sondagens/wos/SD8_2026-11-25T1912.ris", sha256 = "8dfaec88390775fc5c675f718f061a04536f851726a4c40826a57e1d67293f8a", registros = 1000, com_titulo = 1000, com_resumo = 968, com_palavras_chave = 919, com_doi = 667 }
 observacao = "máximo por lote em RIS: 1000; arquivo com 1000 registros, 968 com resumo e 919 com palavras-chave; sem captura de tela da opção de exportação; transcrição SD8_2026-11-25T1912.md: Transcrição, feita pelo pesquisador, do retorno e da opção de exportação; o arquivo exportado é `SD8_2026-11-25T1912.ris`, nesta pasta. A data e a hora são as da gravação do arquivo exportado. Não há captura de tela da opção de exportação: o pesquisador informou o máximo por lote. Máximo por lote oferecido pela exportação em RIS com todos os campos: 1000 (informado pelo pesquisador). Registros pedidos: 1000. Conferência do arquivo, feita pelo agente sobre `SD8_2026-11-25T1912.ris`: registros: 1000 (linhas `TY  -` e `ER  -`); com resumo (`AB  -`): 968; com palavras-chave (`KW  -`): 919; com DOI (`DO  -`): 667; com título (`TI  -`): 1000."
 selo = "e6e82b5181c6f3a2ba5172a4514082d049646e82754faf8ddbf8f4f646240709"
+
+[[resultados]]
+id = "sd5-2026-12-03"
+sondagem = "SD5"
+data_hora = "2026-12-03T11:08-03:00"
+consultas = [
+  { texto = "TS=((\"vocabulário controlado\" OR \"vocabulários controlados\" OR \"esquema de classificação\" OR \"esquemas de classificação\" OR \"thesaurus\" OR \"thesauri\" OR \"representação do conhecimento\" OR \"organização do conhecimento\" OR \"tesauro\" OR \"tesauros\" OR \"ontologia\" OR \"ontologias\" OR \"taxonomia\" OR \"taxonomias\" OR \"modelo conceitual\" OR \"modelos conceituais\" OR \"modelo semântico\" OR \"modelos semânticos\" OR \"framework conceitual\" OR \"frameworks conceituais\" OR \"controlled vocabulary\" OR \"controlled vocabularies\" OR \"taxonomy\" OR \"taxonomies\" OR \"classification scheme\" OR \"classification schemes\" OR \"ontology\" OR \"ontologies\" OR \"knowledge representation\" OR \"knowledge representations\" OR \"knowledge organization\" OR \"knowledge organizations\" OR \"conceptual model\" OR \"conceptual models\" OR \"vocabulario controlado\" OR \"vocabularios controlados\" OR \"taxonomía\" OR \"taxonomías\" OR \"ontología\" OR \"ontologías\" OR \"representación del conocimiento\" OR \"organización del conocimiento\" OR \"modelo conceptual\" OR \"modelos conceptuales\" OR \"sistema de clasificación\" OR \"sistemas de clasificación\") NEAR/5 (\"ensino-aprendizagem\" OR \"educação\" OR \"ensino\" OR \"aprendizagem\" OR \"educacional\" OR \"educacionais\" OR \"teaching-learning\" OR \"education\" OR \"teaching\" OR \"learning\" OR \"enseñanza-aprendizaje\" OR \"educación\" OR \"enseñanza\" OR \"aprendizaje\")) AND (TS=(\"técnica instrucional\" OR \"técnicas instrucionais\" OR \"prática pedagógica\" OR \"práticas pedagógicas\" OR \"métodos de ensino\" OR \"método de ensino\" OR \"prática de ensino\" OR \"práticas de ensino\" OR \"prática educacional\" OR \"práticas educacionais\" OR \"prática docente\" OR \"práticas docentes\" OR \"prática instrucional\" OR \"práticas instrucionais\" OR \"técnica de ensino\" OR \"técnicas de ensino\" OR \"técnica docente\" OR \"técnicas docentes\" OR \"atividade de ensino\" OR \"atividades de ensino\" OR \"atividade educacional\" OR \"atividades educacionais\" OR \"atividade instrucional\" OR \"atividades instrucionais\" OR \"atividade docente\" OR \"atividades docentes\" OR \"intervenção de ensino\" OR \"intervenções de ensino\" OR \"intervenção educacional\" OR \"intervenções educacionais\" OR \"intervenção instrucional\" OR \"intervenções instrucionais\" OR \"intervenção docente\" OR \"intervenções docentes\" OR \"instructional technique\" OR \"instructional techniques\" OR \"pedagogical practice\" OR \"pedagogical practices\" OR \"educational practices\" OR \"educational practice\" OR \"teaching methods\" OR \"teaching method\" OR \"teaching practice\" OR \"teaching practices\" OR \"técnica instruccional\" OR \"técnicas instruccionales\" OR \"páctica pedagógica\" OR \"pácticas pedagógicas\" OR \"práctica docente\" OR \"prácticas docentes\" OR \"método de enseñanza\" OR \"métodos de enseñanza\" OR \"técnica de enseñanza\" OR \"técnicas de enseñanza\") OR TS=(\"fator situacional\" OR \"fatores situacionais\" OR \"fator de interferência\" OR \"fatores de interferência\" OR \"fatores de rendimento escolar\" OR \"fator de rendimento escolar\" OR \"contexto educacional\" OR \"contextos educacionais\" OR \"contexto de aprendizagem\" OR \"contextos de aprendizagem\" OR \"fator contextual\" OR \"fatores contextuais\" OR \"situational factor\" OR \"situational factors\" OR \"interfering factor\" OR \"interfering factors\" OR \"educational environment\" OR \"educational environments\" OR \"factor situacional\" OR \"factores situacionales\" OR \"factor de interferencia\" OR \"factores de interferencia\" OR \"ambiente educacional\" OR \"ambientes educacionales\")) AND PY=(2017-2026) AND LA=(English OR Portuguese OR Spanish) AND DT=(Article OR Review OR \"Proceedings Paper\" OR \"Book Chapter\")", retorno = 183 },
+]
+leitura = 1
+leitura_origem = "declarada"
+observacao = "evidência: retornos transcritos pelo pesquisador, sem captura de tela; nenhuma mensagem da interface em nenhuma consulta, informado pelo pesquisador. Data e hora: informadas pelo pesquisador como \"agora menos 10 minutos\", no momento do relato."
+selo = "591df9b6b6993587cce91cc8c7c066115d6ffc97d31216e9eb15a2666eab39a3"
+
+[[resultados]]
+id = "sd9-2026-12-03"
+sondagem = "SD9"
+data_hora = "2026-12-03T11:08-03:00"
+consultas = [
+  { texto = "TS=((\"vocabulário controlado\" OR \"vocabulários controlados\" OR \"esquema de classificação\" OR \"esquemas de classificação\" OR \"thesaurus\" OR \"thesauri\" OR \"representação do conhecimento\" OR \"organização do conhecimento\" OR \"tesauro\" OR \"tesauros\" OR \"ontologia\" OR \"ontologias\" OR \"taxonomia\" OR \"taxonomias\" OR \"modelo conceitual\" OR \"modelos conceituais\" OR \"modelo semântico\" OR \"modelos semânticos\" OR \"framework conceitual\" OR \"frameworks conceituais\" OR \"controlled vocabulary\" OR \"controlled vocabularies\" OR \"taxonomy\" OR \"taxonomies\" OR \"classification scheme\" OR \"classification schemes\" OR \"ontology\" OR \"ontologies\" OR \"knowledge representation\" OR \"knowledge representations\" OR \"knowledge organization\" OR \"knowledge organizations\" OR \"conceptual model\" OR \"conceptual models\" OR \"vocabulario controlado\" OR \"vocabularios controlados\" OR \"taxonomía\" OR \"taxonomías\" OR \"ontología\" OR \"ontologías\" OR \"representación del conocimiento\" OR \"organización del conocimiento\" OR \"modelo conceptual\" OR \"modelos conceptuales\" OR \"sistema de clasificación\" OR \"sistemas de clasificación\") NEAR/5 (\"ensino-aprendizagem\" OR \"educação\" OR \"ensino\" OR \"aprendizagem\" OR \"educacional\" OR \"educacionais\" OR \"teaching-learning\" OR \"education\" OR \"teaching\" OR \"learning\" OR \"enseñanza-aprendizaje\" OR \"educación\" OR \"enseñanza\" OR \"aprendizaje\")) AND PY=(2017-2026) AND LA=(English OR Portuguese OR Spanish) AND DT=(Article OR Review OR \"Proceedings Paper\" OR \"Book Chapter\")", retorno = 4791 },
+  { texto = "TS=((\"vocabulário controlado\" OR \"vocabulários controlados\" OR \"esquema de classificação\" OR \"esquemas de classificação\" OR \"thesaurus\" OR \"thesauri\" OR \"representação do conhecimento\" OR \"organização do conhecimento\" OR \"tesauro\" OR \"tesauros\" OR \"ontologia\" OR \"ontologias\" OR \"taxonomia\" OR \"taxonomias\" OR \"modelo conceitual\" OR \"modelos conceituais\" OR \"modelo semântico\" OR \"modelos semânticos\" OR \"framework conceitual\" OR \"frameworks conceituais\" OR \"controlled vocabulary\" OR \"controlled vocabularies\" OR \"taxonomy\" OR \"taxonomies\" OR \"classification scheme\" OR \"classification schemes\" OR \"ontology\" OR \"ontologies\" OR \"knowledge representation\" OR \"knowledge representations\" OR \"knowledge organization\" OR \"knowledge organizations\" OR \"conceptual model\" OR \"conceptual models\" OR \"vocabulario controlado\" OR \"vocabularios controlados\" OR \"taxonomía\" OR \"taxonomías\" OR \"ontología\" OR \"ontologías\" OR \"representación del conocimiento\" OR \"organización del conocimiento\" OR \"modelo conceptual\" OR \"modelos conceptuales\" OR \"sistema de clasificación\" OR \"sistemas de clasificación\") NEAR/15 (\"ensino-aprendizagem\" OR \"educação\" OR \"ensino\" OR \"aprendizagem\" OR \"educacional\" OR \"educacionais\" OR \"teaching-learning\" OR \"education\" OR \"teaching\" OR \"learning\" OR \"enseñanza-aprendizaje\" OR \"educación\" OR \"enseñanza\" OR \"aprendizaje\")) AND PY=(2017-2026) AND LA=(English OR Portuguese OR Spanish) AND DT=(Article OR Review OR \"Proceedings Paper\" OR \"Book Chapter\")", retorno = 9258 },
+  { texto = "TS=((\"vocabulário controlado\" OR \"vocabulários controlados\" OR \"esquema de classificação\" OR \"esquemas de classificação\" OR \"thesaurus\" OR \"thesauri\" OR \"representação do conhecimento\" OR \"organização do conhecimento\" OR \"tesauro\" OR \"tesauros\" OR \"ontologia\" OR \"ontologias\" OR \"taxonomia\" OR \"taxonomias\" OR \"modelo conceitual\" OR \"modelos conceituais\" OR \"modelo semântico\" OR \"modelos semânticos\" OR \"framework conceitual\" OR \"frameworks conceituais\" OR \"controlled vocabulary\" OR \"controlled vocabularies\" OR \"taxonomy\" OR \"taxonomies\" OR \"classification scheme\" OR \"classification schemes\" OR \"ontology\" OR \"ontologies\" OR \"knowledge representation\" OR \"knowledge representations\" OR \"knowledge organization\" OR \"knowledge organizations\" OR \"conceptual model\" OR \"conceptual models\" OR \"vocabulario controlado\" OR \"vocabularios controlados\" OR \"taxonomía\" OR \"taxonomías\" OR \"ontología\" OR \"ontologías\" OR \"representación del conocimiento\" OR \"organización del conocimiento\" OR \"modelo conceptual\" OR \"modelos conceptuales\" OR \"sistema de clasificación\" OR \"sistemas de clasificación\") AND (\"ensino-aprendizagem\" OR \"educação\" OR \"ensino\" OR \"aprendizagem\" OR \"educacional\" OR \"educacionais\" OR \"teaching-learning\" OR \"education\" OR \"teaching\" OR \"learning\" OR \"enseñanza-aprendizaje\" OR \"educación\" OR \"enseñanza\" OR \"aprendizaje\")) AND PY=(2017-2026) AND LA=(English OR Portuguese OR Spanish) AND DT=(Article OR Review OR \"Proceedings Paper\" OR \"Book Chapter\")", retorno = 30888 },
+  { texto = "TS=((\"vocabulário controlado\" OR \"vocabulários controlados\" OR \"esquema de classificação\" OR \"esquemas de classificação\" OR \"thesaurus\" OR \"thesauri\" OR \"representação do conhecimento\" OR \"organização do conhecimento\" OR \"tesauro\" OR \"tesauros\" OR \"ontologia\" OR \"ontologias\" OR \"taxonomia\" OR \"taxonomias\" OR \"modelo conceitual\" OR \"modelos conceituais\" OR \"modelo semântico\" OR \"modelos semânticos\" OR \"framework conceitual\" OR \"frameworks conceituais\" OR \"controlled vocabulary\" OR \"controlled vocabularies\" OR \"taxonomy\" OR \"taxonomies\" OR \"classification scheme\" OR \"classification schemes\" OR \"ontology\" OR \"ontologies\" OR \"knowledge representation\" OR \"knowledge representations\" OR \"knowledge organization\" OR \"knowledge organizations\" OR \"conceptual model\" OR \"conceptual models\" OR \"vocabulario controlado\" OR \"vocabularios controlados\" OR \"taxonomía\" OR \"taxonomías\" OR \"ontología\" OR \"ontologías\" OR \"representación del conocimiento\" OR \"organización del conocimiento\" OR \"modelo conceptual\" OR \"modelos conceptuales\" OR \"sistema de clasificación\" OR \"sistemas de clasificación\") AND (\"ensino-aprendizagem\" OR \"educação\" OR \"ensino\" OR \"aprendizagem\" OR \"educacional\" OR \"educacionais\" OR \"teaching-learning\" OR \"education\" OR \"teaching\" OR \"learning\" OR \"enseñanza-aprendizaje\" OR \"educación\" OR \"enseñanza\" OR \"aprendizaje\")) AND TS=(\"ontology learning\" OR \"machine learning\" OR \"deep learning\" OR \"aprendizaje automático\") AND PY=(2017-2026) AND LA=(English OR Portuguese OR Spanish) AND DT=(Article OR Review OR \"Proceedings Paper\" OR \"Book Chapter\")", retorno = 12530 },
+]
+leitura = 1
+leitura_origem = "declarada"
+observacao = "evidência: retornos transcritos pelo pesquisador, sem captura de tela; nenhuma mensagem da interface em nenhuma consulta, informado pelo pesquisador. Data e hora: informadas pelo pesquisador como \"agora menos 10 minutos\", no momento do relato."
+selo = "27d4bec60149b03206ad71879814ef911f700e542caf96d0f05c2fc6c6bf3f93"
 # <<< fim dos resultados registrados

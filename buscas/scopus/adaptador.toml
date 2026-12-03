@@ -64,7 +64,7 @@ elemento = "Proximidade `W/n` e `PRE/n`"
 categoria = "proximidade"
 situacao = "oficial"
 fonte = "Elsevier, *Scopus Search API — search tips*"
-nota = "`W/5` medido só entre os grupos inteiros das âncoras (BD2/sd2-2026-11-25)"
+nota = "`W/5` medido só entre os grupos inteiros das âncoras (BD2/sd2-2026-12-03)"
 
 [[sintaxe]]
 elemento = "`W/5` entre os grupos inteiros das duas âncoras"
