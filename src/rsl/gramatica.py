@@ -1306,8 +1306,6 @@ TEXTO_FIXO = {
     "s7_seguranca": "Uma consulta por vez, sem nova tentativa automática; parar diante de "
                     "captcha, aviso de atividade atípica ou bloqueio, e registrar com "
                     "`python3 -m rsl busca sondar {sigla} SDn --retorno …`.",
-    "s7_bloqueio": "**Sustentam capacidade usada pela estratégia, ainda sem lastro:** {lista}. "
-                   "Vêm primeiro no roteiro.",
     "s7_nenhuma": "Nenhuma sondagem declarada em `{sondagens}`.",
     "fidelidade": "- **Fidelidade:** divergência acima de `divergencia_fidelidade` "
                   "(`python3 -m rsl configuracao mostrar`) entre {expressoes} executadas e "

@@ -99,7 +99,9 @@ gramática.
 ### Requirement: Estado exibido no procedimento
 A §1 do procedimento SHALL mostrar, por elemento, a situação e a citação calculadas e, por
 capacidade, o estado calculado e o elemento que o sustenta. A §7 SHALL listar as sondagens
-sem resultado que sustentam capacidade usada pela estratégia antes das demais.
+sem resultado que não bloqueiam a base. A sondagem que sustenta capacidade usada sem lastro
+não integra procedimento gerado: a base reprova na geração, e o roteiro dela sai por `busca
+sondar <sigla> SDn`, ou pela folha de sessão (`--folha`).
 
 #### Scenario: Capacidades na §1
 - **WHEN** se gera o procedimento da WoS
@@ -108,7 +110,8 @@ sem resultado que sustentam capacidade usada pela estratégia antes das demais.
 
 #### Scenario: Sondagem que bloqueia a base
 - **WHEN** a SD2 da BRAPCI sustenta `frase` e não tem resultado
-- **THEN** o roteiro da §7 da BRAPCI traz a SD2 entre as que sustentam capacidade usada
+- **THEN** `busca gerar brapci` reprova, nomeando a SD2, e `busca sondar brapci SD2` imprime
+  o roteiro completo, sem gerar procedimento
 
 ### Requirement: Autoteste prova o estado calculado
 O autoteste SHALL provar, numa cópia, cada cálculo e cada reprovação desta capacidade, e cada

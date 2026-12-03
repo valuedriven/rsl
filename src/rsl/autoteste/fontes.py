@@ -113,14 +113,31 @@ def resultado_sintetico(s, k, quando="2026-01-01T10:00"):
         "leitura": k, "observacao": ""})
 
 
+def _tem_inconclusiva(s):
+    return any(x["estado"] == G.SITUACAO_NAO_VERIFICADO for x in s["leituras"])
+
+
 def registro_com_sondagem(ctx, d):
     """(sigla, dado unido) da primeira base com sondagem de elemento ainda sem resultado,
-    com um resultado sintético válido dela, de leitura inconclusiva, acrescentado ao bloco."""
+    com um resultado sintético válido dela, de leitura inconclusiva, acrescentado ao bloco.
+    Sem sondagem pendente com elemento, retira da cópia o resultado de uma já registrada que
+    tenha leitura inconclusiva, para que a pendência que o caso exercita exista."""
     sigla = base_com(ctx, d, lambda x: _sem_resultado(x) is not None)
     if sigla is None:
-        return None, None
-    dado = fonte_de(ctx, d, sigla)
-    s = _sem_resultado(dado)
+        sigla = base_com(ctx, d, lambda x: any(
+            s["elementos"] and s["id"] in _registradas(x) and _tem_inconclusiva(s)
+            for s in x.get("sondagens", [])))
+        if sigla is None:
+            return None, None
+        dado = fonte_de(ctx, d, sigla)
+        s = next(s for s in dado["sondagens"]
+                 if s["elementos"] and s["id"] in _registradas(dado)
+                 and _tem_inconclusiva(s))
+        dado[G.TABELA_RESULTADOS] = [r for r in dado.get(G.TABELA_RESULTADOS, [])
+                                     if r.get("sondagem") != s["id"]]
+    else:
+        dado = fonte_de(ctx, d, sigla)
+        s = _sem_resultado(dado)
     k = next(i for i, x in enumerate(s["leituras"], 1)
              if x["estado"] == G.SITUACAO_NAO_VERIFICADO)
     dado.setdefault(G.TABELA_RESULTADOS, []).append(resultado_sintetico(s, k))

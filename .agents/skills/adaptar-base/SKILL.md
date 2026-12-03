@@ -195,7 +195,8 @@ cada capacidade com o elemento que a sustenta: `campo`, `frase`, `truncamento`, 
 aplica, e elemento inexistente reprova. Enquanto a capacidade não está medida nem
 documentada, a estratégia não a usa — na ERIC, `vocabulario_controlado` fica sem lastro e
 todos os termos continuam livres; a base bloqueada se desbloqueia registrando a sondagem que
-sustenta a capacidade, e o roteiro dela vem primeiro na §7.
+sustenta a capacidade. Enquanto ela não tem resultado, a geração reprova e o procedimento não
+se produz; o roteiro dela sai por `busca sondar <sigla> SDn` ou pela folha de sessão.
 
 **Composição.** `[composicao]` declara as aspas (em todo termo ou só na locução), a
 proximidade entre as âncoras e se a disjunção de grupos vai na mesma consulta ou em

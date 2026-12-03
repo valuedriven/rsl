@@ -680,11 +680,9 @@ def geracao(ctx, g):
             _, comp_q = PR.composicao_da_base(cx_q, d, base_q, lastro=False)
             fonte_q = le_fonte(cx_q, d, base_q)
             s7_q = "\n".join(PR.roteiro(fonte_q, comp_q))
-            g.testa(f"a §7 traz a sondagem que sustenta a capacidade usada entre as que "
-                    f"bloqueiam, antes das demais [{base_q}]",
-                    f"{item_f['sondagem']} (`frase`" in s7_q
-                    and re.findall(r"^#### (SD\d+)", s7_q, re.M)[:1] == [item_f["sondagem"]]
-                    or item_f["sondagem"] in s7_q.split("#### ")[1][:12],
+            g.testa(f"a §7 não traz a sondagem que bloqueia a base; o roteiro dela sai por "
+                    f"`busca sondar` [{base_q}]",
+                    f"#### {item_f['sondagem']}" not in s7_q,
                     s7_q[:300])
     doc_ = next((b["sigla"] for b in d["bases"]
                  if (le_fonte(ctx, d, b["sigla"])["capacidades"].get("campo") or {})
@@ -1451,8 +1449,10 @@ def referencias(ctx, g):
         g.testa(f"com a conferência de marcas desligada, a consulta em prosa passa (o caso "
                 f"falharia) [{s3}]", cod == Saida.OK, cod.name)
 
-    # -- camada da composição (resolução). Sem o resultado da sondagem, que então vai ao
-    # roteiro da §7; composta sem exigir lastro, porque a sondagem pode sustentar capacidade.
+    # -- camada da composição (resolução). Sem o resultado da sondagem: o bloco da expressão
+    # fica na §4 e a consulta resolvida sai no roteiro da sondagem (`busca sondar`), que é a
+    # via da sondagem que bloqueia a base. Composta sem exigir lastro, porque a sondagem pode
+    # sustentar capacidade.
     sem_res_sd = copy.deepcopy(base_ref[1])
     sem_res_sd[G.TABELA_RESULTADOS] = [r for r in sem_res_sd.get(G.TABELA_RESULTADOS, [])
                                        if r.get("sondagem") != sd]
@@ -1462,10 +1462,12 @@ def referencias(ctx, g):
     alvo = dado0["sondagens"][i]["consultas"][k]["expressao"]
     bloco = comp0.expressoes[alvo]["consultas"][0]["texto"]
     resolvido = comp0.sondagens[sd][k]["texto"]
-    g.testa(f"consulta por referência igual ao bloco de {alvo} na §4 [{sigla}]",
+    roteiro_sd = "\n".join(PR.roteiro_da_sondagem(fonte0, comp0, sd))
+    g.testa(f"consulta por referência igual ao bloco de {alvo} na §4, e a resolvida no "
+            f"roteiro da sondagem [{sigla}]",
             resolvido == bloco and f"```\n{bloco}\n```" in texto0.split(
-                G.ESQUELETO["s4"])[1] and f"```\n{resolvido}\n```" in texto0.split(
-                G.ESQUELETO["s7"])[1], f"{len(resolvido)} × {len(bloco)}")
+                G.ESQUELETO["s4"])[1] and f"```\n{resolvido}\n```" in roteiro_sd,
+            f"{len(resolvido)} × {len(bloco)}")
 
     # Strings alteradas: o bloco da sondagem acompanha a composição, sem edição da fonte.
     marca = "zzstringalterada"

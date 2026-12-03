@@ -268,8 +268,10 @@ Promover um achado a `PDnn` e registrar emenda continuam sendo decisão do pesqu
 
 - Executar as sondagens de sintaxe pelo roteiro de cada base (adaptação do projeto)
   - Fonte: procedimento de busca de cada base §7, "Sondagens a executar", na ordem das
-    dependências, com as que sustentam capacidade usada pela estratégia primeiro; a sondagem
-    já registrada está em "Sondagens registradas"
+    dependências; a sondagem já registrada está em "Sondagens registradas". A sondagem que
+    sustenta capacidade usada sem lastro não integra o procedimento gerado — a base reprova
+    na geração —, e o roteiro dela sai por `busca sondar SIGLA SDn` ou pela folha de sessão
+    (`--folha`)
   - Script principal: `python3 -m rsl busca sondar SIGLA SDn` — sem `--retorno`, imprime o
     roteiro completo de uma sondagem, com o resultado vigente, para executá-la ou refazê-la;
     não grava. Opção de registro sem `--retorno` sai com USO

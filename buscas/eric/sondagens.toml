@@ -710,6 +710,45 @@ resultado = "teste = 0, controle = 0, ou mensagem de erro"
 conclusao = "não se distingue o efeito do prefixo `abstract:`; levar ao pesquisador"
 estado = "nao_verificado"
 
+[[sondagens]]
+id = "SD22"
+elementos = ["Lematização de número em inglês"]
+objetivo = "saber se a base casa a forma singular com a plural em inglês, sem que a consulta traga as duas formas"
+pre_requisitos = ["SD1 registrada com o prefixo de campo verificado"]
+depende_de = ["SD1"]
+passos = ["submeter o controle e anotar o retorno", "submeter o teste e anotar o retorno", "abrir três registros do teste e conferir se há título só com `ontology`, sem `ontologies`", "abrir três registros do controle e conferir se há título só com `ontologies`, sem `ontology`"]
+observar = ["retorno exibido de cada consulta", "forma do termo nos títulos dos registros abertos de cada consulta"]
+
+[[sondagens.consultas]]
+papel = "controle"
+texto = "title:ontology"
+onde = "caixa de busca"
+
+[[sondagens.consultas]]
+papel = "teste"
+texto = "title:ontologies"
+onde = "caixa de busca"
+muda = "o plural no lugar do singular"
+
+[[sondagens.leituras]]
+resultado = "os retornos são iguais, e os registros do teste incluem título só com `ontology`, e os do controle, título só com `ontologies`"
+relacao = "R1 = R2"
+conferir = "os três registros do teste incluem ao menos um título só com `ontology`, e os três do controle, ao menos um só com `ontologies`"
+conclusao = "a base casa singular e plural em inglês: o número é lematizado, e o plural explícito não acrescenta recall"
+estado = "medicao"
+
+[[sondagens.leituras]]
+resultado = "os retornos diferem, e os registros do teste trazem só `ontologies`"
+relacao = "R1 != R2"
+conferir = "os três registros do teste trazem só `ontologies` no título, e os três do controle só `ontology`"
+conclusao = "a base não casa singular e plural em inglês: o plural explícito é necessário"
+estado = "medicao"
+
+[[sondagens.leituras]]
+resultado = "retorno zero, ou retornos iguais sem o cruzamento nos títulos, ou retornos diferentes sem a separação nos títulos"
+conclusao = "não se distingue o casamento de número; levar ao pesquisador"
+estado = "nao_verificado"
+
 # >>> resultados registrados — gravado por `busca sondar`; não editar
 [[resultados]]
 id = "sd1-2026-11-26"
@@ -722,19 +761,6 @@ consultas = [
 leitura = 1
 observacao = "transcrição SD1_2026-11-26T1201.md: Transcrição dos retornos exibidos na caixa de busca de `eric.ed.gov`, informados pelo pesquisador. Não há captura de tela: o pesquisador aceitou a transcrição como evidência, como nas sondagens das demais bases. Sem filtro de data e sem `Peer reviewed only`. Registros do teste: três registros abertos, e os três têm `ontology` no título — informado pelo pesquisador. Data e hora: informadas pelo pesquisador como \"agora\", no momento do relato (2026-11-26T12:01, UTC-3). Mensagem de erro: não relatada."
 selo = "c4031e46c60f2d2536c34c79909612c8104ddb24c1e2e1bfff3db80d1063eb3d"
-
-[[resultados]]
-id = "sd10-2026-11-26"
-sondagem = "SD10"
-data_hora = "2026-11-26T14:33"
-consultas = [
-  { texto = "title:ontology", retorno = 344 },
-  { texto = "title:ontologies", retorno = 344 },
-  { texto = "title:ontological", retorno = 243 },
-]
-leitura = 2
-observacao = "evidência: transcrição dos retornos pelo pesquisador, sem captura de tela; plural com o mesmo retorno do singular e forma derivada com 243; a conferência dos títulos não foi relatada; transcrição SD9-SD12_2026-11-26T1433.md: Transcrição dos retornos exibidos na caixa de busca de `eric.ed.gov`, informados pelo pesquisador. Não há captura de tela: o pesquisador aceitou a transcrição como evidência, como nas sondagens das demais bases. Sem filtro de data e sem `Peer reviewed only`. Conferências nos registros e no texto, informadas pelo pesquisador: SD10: a conferência dos títulos não foi relatada; a leitura registrada é a inconclusiva, porque o plural devolveu o mesmo retorno do singular. Data e hora: informadas pelo pesquisador como \"agora\", no momento do relato (2026-11-26T14:33, UTC-3). Mensagem de erro: não relatada."
-selo = "30a4fe00cab35b50314aeade621c9a06fe531d4c01656debd5bff68edffe27dc"
 
 [[resultados]]
 id = "sd11-2026-11-26"
@@ -967,4 +993,31 @@ consultas = [
 leitura = 1
 observacao = "evidência: transcrição dos retornos pelo pesquisador, sem captura de tela; três registros só do controle conferidos, com as duas palavras separadas; transcrição SD9-SD12_2026-11-26T1433.md: Transcrição dos retornos exibidos na caixa de busca de `eric.ed.gov`, informados pelo pesquisador. Não há captura de tela: o pesquisador aceitou a transcrição como evidência, como nas sondagens das demais bases. Sem filtro de data e sem `Peer reviewed only`. Conferências nos registros e no texto, informadas pelo pesquisador: SD9: três registros que estão só no controle trazem `knowledge` e `organization` separadas. Data e hora: informadas pelo pesquisador como \"agora\", no momento do relato (2026-11-26T14:33, UTC-3). Mensagem de erro: não relatada."
 selo = "988669d12f2760d6ecc69b23cb791d94507dfcf59e5637bd6a23ccc2bc2e966a"
+
+[[resultados]]
+id = "sd10-2026-12-03"
+sondagem = "SD10"
+data_hora = "2026-12-03T09:25"
+consultas = [
+  { texto = "title:ontology", retorno = 344 },
+  { texto = "title:ontologies", retorno = 344 },
+  { texto = "title:ontological", retorno = 243 },
+]
+leitura = 2
+leitura_origem = "declarada"
+observacao = "evidência: transcrição dos retornos e das formas nos títulos pelo pesquisador, sem captura de tela; repetição da SD10 de 2026-11-26T14:33 com os mesmos retornos (344, 344, 243). Consulta 1 (controle, title:ontology): 344; três registros abertos com as formas ontology, ontologies, ontologies no título. Consulta 2 (title:ontologies): 344; três registros abertos com as formas ontology, ontologies, ontologies no título — o plural recupera registro com o singular no título. Consulta 3 (title:ontological): 243; três registros abertos com a forma ontological no título. Leitura 2: teste = controle, e os registros do primeiro teste trazem ontology no título. Filtros e mensagem de erro: não relatados nesta rodada. Data e hora: informadas pelo pesquisador como \"agora\", no momento do relato (2026-12-03T09:25, UTC-3)."
+selo = "2b9904d3bc5c58afcae4ffed48dc004733a37b0a8942fffc7c5071f8dbf8265d"
+
+[[resultados]]
+id = "sd22-2026-12-03"
+sondagem = "SD22"
+data_hora = "2026-12-03T09:46"
+consultas = [
+  { texto = "title:ontology", retorno = 344 },
+  { texto = "title:ontologies", retorno = 344 },
+]
+leitura = 1
+leitura_origem = "calculada"
+observacao = "evidência: transcrição dos retornos e das formas nos títulos pelo pesquisador, sem captura de tela. Consulta 1 (controle, title:ontology): 344; os três primeiros títulos trazem as formas ontology, ontologies, ontologies. Consulta 2 (title:ontologies): 344; os três primeiros títulos trazem as mesmas formas ontology, ontologies, ontologies — o plural recupera título só com o singular, e o singular recupera título só com o plural. Conferência confirmada: há, em cada consulta, título só com uma das formas. Mensagem de erro: não relatada. Data e hora: informadas pelo pesquisador como \"agora\", no momento do relato."
+selo = "9515b75ba94fb15a8b20dbe31437f00857d64ea39d1bd02e675128b66d096292"
 # <<< fim dos resultados registrados

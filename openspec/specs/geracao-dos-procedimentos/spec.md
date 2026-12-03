@@ -266,6 +266,7 @@ ressalvas; 7. sondagens pendentes e registradas.
   traz só a composição, a tabela de execução e os blocos das expressões
 
 #### Scenario: Sondagens na §7
-- **WHEN** a WoS tem a SD9 sem resultado e oito sondagens registradas
+- **WHEN** a WoS tem a SD9 sem resultado, sem sustentar capacidade usada pela estratégia, e
+  oito sondagens registradas
 - **THEN** a §7 traz `### Sondagens a executar` com a SD9 e `### Sondagens registradas` com
   as oito, e a §1 traz só a tabela de sintaxe e a de capacidades

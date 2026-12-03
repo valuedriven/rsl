@@ -1,8 +1,8 @@
 # Strings de busca — ERIC
 
-<!-- Gerado por `python3 -m rsl procedimentos gerar eric --gravar` a partir de `docs/procedimentos/eric.toml`, do protocolo e do arquivo de sementes. Não editar: a edição à mão reprova em `documentos conferir`. -->
+<!-- Gerado por `python3 -m rsl busca gerar eric --gravar` a partir de `buscas/eric/` (adaptador.toml, sondagens.toml e estrategia.toml), do protocolo e do arquivo de sementes. Não editar: a edição à mão reprova em `documentos conferir`. -->
 
-## 1. Estado de verificação da sintaxe
+## 1. Estado de verificação da sintaxe e capacidades
 
 | Elemento | Categoria | Situação | Fonte | Sondagem |
 | :--- | :--- | :--- | :--- | :--- |
@@ -11,20 +11,21 @@
 | Prefixo de campo restringe de fato | campos | Verificado por medição (BD3/sd1-2026-11-26) | — | SD1 |
 | Prefixo `abstract:` restringe ao resumo | campos | Verificado por medição (BD3/sd21-2026-11-26); a busca restrita ao resumo devolveu menos que a busca livre | — | SD21 |
 | Parênteses para agrupamento | agrupamento | Verificado por medição (BD3/sd2-2026-11-26) | — | SD2 |
-| Parênteses aplicam a condição externa ao grupo inteiro | agrupamento | **Não verificado**; o teste agrupado devolveu mais que o controle plano (BD3/sd17-2026-11-26), resultado que não corresponde a nenhuma das leituras; a SD19 mostrou que o `OR` plano do controle foi descartado (BD3/sd19-2026-11-26), o que explica a diferença | — | SD17 |
+| Parênteses aplicam a condição externa ao grupo inteiro | agrupamento | **Não verificado** (BD3/sd17-2026-11-26); o teste agrupado devolveu mais que o controle plano (BD3/sd17-2026-11-26), resultado que não corresponde a nenhuma das leituras; a SD19 mostrou que o `OR` plano do controle foi descartado (BD3/sd19-2026-11-26), o que explica a diferença | — | SD17 |
 | Parêntese em torno de um único termo | agrupamento | Verificado por medição (BD3/sd18-2026-11-26); o parêntese em torno de um termo não mudou o conjunto | — | SD18 |
 | `OR` fora de parênteses | agrupamento | Verificado por medição (BD3/sd19-2026-11-26); a base descartou o `OR` acrescentado sem parênteses; nenhuma expressão usa essa forma | — | SD19 |
-| Exigência de condição externa ao grupo | agrupamento | **Não verificado**; o grupo com `OR` sozinho devolveu registros sem condição fora dele (BD3/sd3-2026-11-26); a exigência não se sustenta, e a composição não depende dela | — | SD3 |
-| Campos diferentes num mesmo grupo | agrupamento | **Não verificado**; a ERIC aceita campos diferentes na mesma disjunção: o teste devolveu registros (BD3/sd5-2026-11-26), e a regra de que devolveria zero não se sustenta | — | SD5 |
-| `pubyearmin`/`pubyearmax` junto a um grupo | filtros | **Não verificado**; os campos de ano na consulta não recortam como o filtro da página (BD3/sd6-2026-11-26); o recorte de ano é feito no filtro da página | — | SD6 |
-| `pubyearmin`/`pubyearmax` ligados por `AND` em consulta sem parênteses | filtros | **Não verificado**; no teste, o retorno sem o filtro da página foi maior que o do controle com o filtro (BD3/sd7-2026-11-26); o recorte de ano é feito no filtro da página | — | SD7 |
-| Truncamento com `*` | truncamento | Verificado por medição (BD3/sd8-2026-11-26-2); o `*` não trunca no título; o zero do `ontolog*` é o aviso padrão de retorno zero, e a afirmação da skill `executar-sondagens-de-sintaxe` fica confirmada | — | SD8 |
-| Mínimo de três letras antes do `*` | truncamento | **Não existe** (BD3/sd8-2026-11-26-2); o `*` não trunca nesta base: o zero do `ontolog*` é o aviso padrão de retorno zero, não recusa; não há mínimo de letras a medir | — | — |
-| Derivação automática de radicais desativada, com casamento exato sem aspas | lematizacao | **Não verificado**; a forma derivada devolveu retorno menor que o do singular (BD3/sd10-2026-11-26), o que não confirma a derivação automática; afirmado sem fonte na skill `auditoria-das-strings` até 2026-11-23 | — | SD10 |
+| Exigência de condição externa ao grupo | agrupamento | **Não verificado** (BD3/sd3-2026-11-26); o grupo com `OR` sozinho devolveu registros sem condição fora dele (BD3/sd3-2026-11-26); a exigência não se sustenta, e a composição não depende dela | — | SD3 |
+| Campos diferentes num mesmo grupo | agrupamento | **Não verificado** (BD3/sd5-2026-11-26); a ERIC aceita campos diferentes na mesma disjunção: o teste devolveu registros (BD3/sd5-2026-11-26), e a regra de que devolveria zero não se sustenta | — | SD5 |
+| `pubyearmin`/`pubyearmax` junto a um grupo | filtros | **Não verificado** (BD3/sd6-2026-11-26); os campos de ano na consulta não recortam como o filtro da página (BD3/sd6-2026-11-26); o recorte de ano é feito no filtro da página | — | SD6 |
+| `pubyearmin`/`pubyearmax` ligados por `AND` em consulta sem parênteses | filtros | **Não verificado** (BD3/sd7-2026-11-26); no teste, o retorno sem o filtro da página foi maior que o do controle com o filtro (BD3/sd7-2026-11-26); o recorte de ano é feito no filtro da página | — | SD7 |
+| Truncamento com `*` | truncamento | Verificado por medição (BD3/sd8-2026-11-26-2); o `*` não trunca no título; o zero do `ontolog*` é o aviso padrão de retorno zero, e a afirmação da skill `sondar-base` fica confirmada | — | SD8 |
+| Mínimo de três letras antes do `*` | truncamento | **Não existe**; o `*` não trunca nesta base: o zero do `ontolog*` é o aviso padrão de retorno zero, não recusa; não há mínimo de letras a medir | resultado registrado (BD3/sd8-2026-11-26-2) | — |
+| Derivação automática de radicais desativada, com casamento exato sem aspas | lematizacao | **Não verificado** (BD3/sd10-2026-12-03); a forma derivada devolveu retorno menor que o do singular (BD3/sd10-2026-11-26), o que não confirma a derivação automática; afirmado sem fonte na skill `auditoria-das-strings` até 2026-11-23 | — | SD10 |
 | API pública de exportação | exportacao | **Não verificado** | — | sem sondagem: verificação documental, não sondagem: conferir na documentação oficial; afirmado sem fonte na skill `auditoria-das-strings` até 2026-11-23 |
-| Lematização | lematizacao | **Não verificado**; o plural devolveu o mesmo retorno do singular (BD3/sd10-2026-11-26), e os registros da consulta pelo singular trazem `Ontologies` nos títulos (BD3/sd8-2026-11-26-2); a declaração de número segue `explícito`, que não depende da lematização, e não se declara `pela lematização` | — | SD10 |
+| Lematização | lematizacao | **Não verificado** (BD3/sd10-2026-12-03); o plural devolveu o mesmo retorno do singular (BD3/sd10-2026-11-26), e os registros da consulta pelo singular trazem `Ontologies` nos títulos (BD3/sd8-2026-11-26-2); a declaração de número segue `explícito`, que não depende da lematização, e não se declara `pela lematização` | — | SD10 |
+| Lematização de número em inglês | lematizacao | Verificado por medição (BD3/sd22-2026-12-03); mede o casamento de número pelo cruzamento dos títulos, que a SD10 não distingue de coincidência; sustenta a capacidade `numero` | — | SD22 |
 | Aspas como frase | frase | Verificado por medição (BD3/sd9-2026-11-26) | — | SD9 |
-| Campo `descriptor` | vocabulario_controlado | **Não verificado**; os três registros abertos de `descriptor:Thesauri` não traziam `Thesauri` entre os descritores (BD3/sd11-2026-11-26); o campo não se confirma | — | SD11 |
+| Campo `descriptor` | vocabulario_controlado | **Não verificado** (BD3/sd11-2026-11-26); os três registros abertos de `descriptor:Thesauri` não traziam `Thesauri` entre os descritores (BD3/sd11-2026-11-26); o campo não se confirma | — | SD11 |
 | Comprimento máximo da consulta | limite_consulta | Verificado por medição (BD3/sd12-2026-11-26); a consulta mais longa do procedimento foi aceita inteira; 1.400 é regra de bolso, mantida como teto, e consulta acima do comprimento medido vai à base sem verificação | — | SD12 |
 | Negação com prefixo `-` | operadores | Verificado em fonte oficial; não medida | painel *Advanced Search Tips* de `eric.ed.gov/?advanced` | — |
 | Hífen como separador de palavras (`ontology-driven`, `e-learning`) | frase | Verificado por medição (BD3/sd13-2026-11-26); a forma com espaço e a hifenizada são buscas distintas, e a forma sem hífen nem espaço devolve menos | — | SD13 |
@@ -35,37 +36,23 @@
 | Operador de proximidade | proximidade | **Não verificado** | — | sem sondagem: verificação documental antes de sondagem: o painel *Advanced Search Tips* não foi conferido quanto a proximidade; nenhuma expressão depende dele |
 | Idioma do título e do resumo indexados | idioma_indexacao | Verificado por medição (BD3/sd16-2026-11-26); os registros lidos traziam título e resumo em inglês; os termos em inglês alcançam o documento em outro idioma | — | SD16 |
 
-### Sondagens registradas
+### Capacidades do adaptador
 
-Uma linha por sondagem com resultado registrado vigente. O roteiro completo de uma delas, para refazê-la, sai impresso, sem gravar, por `python3 -m rsl procedimentos gerar eric --sondagem SDn`.
-
-| Sondagem | Objetivo | Leitura | Conclusão | Estado | Citação |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| SD1 | saber se `title:` restringe a busca ao título, em vez de ser ignorado | 1 | o prefixo de campo restringe ao título | Verificado por medição | (BD3/sd1-2026-11-26) |
-| SD2 | saber se um grupo entre parênteses com `OR` é aceito e alarga o retorno | 1 | os parênteses agrupam | Verificado por medição | (BD3/sd2-2026-11-26) |
-| SD3 | saber se um grupo com `OR` sem condição fora dele devolve zero | 2 | a regra não se confirma; levar ao pesquisador antes de mudar a composição | Não verificado | (BD3/sd3-2026-11-26) |
-| SD4 | saber que formas de condição externa satisfazem o grupo | 1 | a condição externa pode ser de campo, de texto livre ou outro grupo, antes ou depois | Verificado por medição | (BD3/sd4-2026-11-26) |
-| SD5 | saber se `title:` e `abstract:` na mesma disjunção devolvem zero | 2 | a regra não se confirma; levar ao pesquisador antes de mudar as consultas de campo | Não verificado | (BD3/sd5-2026-11-26) |
-| SD6 | saber se `pubyearmin`/`pubyearmax` ao lado de um grupo devolvem zero | 2 | a regra não se confirma; levar ao pesquisador | Não verificado | (BD3/sd6-2026-11-26) |
-| SD7 | saber se o filtro de ano na consulta sem parênteses recorta como o filtro de data da página | 2 | o filtro de ano na consulta não equivale ao da página; levar ao pesquisador | Não verificado | (BD3/sd7-2026-11-26) |
-| SD8 | saber se o `*` trunca e com quantas letras antes dele | 2 | o `*` não trunca no campo título | Verificado por medição | (BD3/sd8-2026-11-26-2) |
-| SD9 | saber se as aspas exigem a sequência exata das palavras | 1 | as aspas exigem a sequência exata; a expressão composta vai entre aspas | Verificado por medição | (BD3/sd9-2026-11-26) |
-| SD10 | saber se a ERIC casa a forma singular com a plural, ou uma palavra com as derivadas, sem que a consulta as traga | 2 | pode haver lematização; levar ao pesquisador antes de declarar `pela lematização` | Não verificado | (BD3/sd10-2026-11-26) |
-| SD11 | saber se `descriptor:` busca no descritor do tesauro ERIC e se difere de `descriptorx:` | 2 | não se confirma o campo `descriptor`; levar ao pesquisador | Não verificado | (BD3/sd11-2026-11-26) |
-| SD12 | saber se a consulta mais longa do procedimento é aceita inteira | 1 | a base aceita ao menos o comprimento da consulta mais longa, que fica no resultado registrado; acima dele, o comprimento segue sem verificação | Verificado por medição | (BD3/sd12-2026-11-26) |
-| SD13 | saber se o hífen separa palavras, de modo que `e-learning` case `e learning` | 2 | o hífen não separa palavras: forma hifenizada e forma separada são buscas distintas | Verificado por medição | (BD3/sd13-2026-11-26) |
-| SD14 | saber se a ERIC exibe e deixa percorrer o retorno inteiro de uma busca larga | 2 | há teto de retorno exibido, na posição anotada | Verificado por medição | (BD3/sd14-2026-11-26) |
-| SD15 | saber quantos registros a ERIC exporta de uma vez | 1 | não há teto de exportação até esse tamanho | Verificado por medição | (BD3/sd15-2026-11-26) |
-| SD16 | saber se o registro de documento em português ou espanhol traz título e resumo em inglês, buscáveis pelos termos da string | 1 | a ERIC indexa em inglês o documento em outro idioma; os termos só em inglês o alcançam | Verificado por medição | (BD3/sd16-2026-11-26) |
-| SD17 | distinguir se os parênteses são honrados — com a condição externa aplicada ao grupo inteiro — ou se a base avalia a expressão da esquerda para a direita, ignorando-os | 3 | não se distingue o efeito dos parênteses; levar ao pesquisador | Não verificado | (BD3/sd17-2026-11-26) |
-| SD18 | saber se um parêntese redundante, em torno de um único termo, muda o conjunto devolvido | 1 | o parêntese em torno de um termo não muda o conjunto nessa forma | Verificado por medição | (BD3/sd18-2026-11-26) |
-| SD19 | saber se um `OR` acrescentado no fim de uma consulta sem parênteses amplia o conjunto | 1 | a base descarta o `OR` fora de parênteses: a forma plana não amplia o conjunto, os parênteses são honrados e a composição não usa a forma plana | Verificado por medição | (BD3/sd19-2026-11-26) |
-| SD20 | saber se a interface exibe o mesmo aviso para todo retorno zero, inclusive o de um termo que não existe | 1 | o aviso é o padrão do retorno zero, não recusa de sintaxe; o zero do `ontolog*` não indica que o `*` foi recusado | Verificado por medição | (BD3/sd20-2026-11-26) |
-| SD21 | saber se `abstract:` restringe a busca ao resumo, em vez de ser ignorado | 1 | o prefixo `abstract:` restringe ao resumo | Verificado por medição | (BD3/sd21-2026-11-26) |
+| Capacidade | Estado | Elemento | Sondagem |
+| :--- | :--- | :--- | :--- |
+| campo | medido | Prefixo de campo restringe de fato | SD1 |
+| frase | medido | Aspas como frase | SD9 |
+| truncamento | medido | Truncamento com `*` | SD8 |
+| numero | medido | Lematização de número em inglês | SD22 |
+| vocabulario_controlado | nao_verificado | Campo `descriptor` | SD11 |
+| stemming | nao_verificado | Lematização | SD10 |
+| filtros | nao_verificado | `pubyearmin`/`pubyearmax` junto a um grupo | SD6 |
+| execucao | medido | Comprimento máximo da consulta | SD12 |
+| particao | medido | Comprimento máximo da consulta | SD12 |
 
 ---
 
-## 2. Critérios de elegibilidade
+## 2. Critérios de elegibilidade e sua implementação
 
 | Critério | ID | Na consulta? | Como |
 | :--- | :---: | :--- | :--- |
@@ -79,13 +66,13 @@ Uma linha por sondagem com resultado registrado vigente. O roteiro completo de u
 
 ---
 
-## 3. Strings por faceta
+## 3. Strings por faceta e declaração de cobertura
 
 `STRn` é o identificador do protocolo e `#n` o número da string na composição. Mapa das facetas: **FCT1** 🟦 · **FCT2** 🟨 · **FCT3** 🟥 · **FCT4** 🟧.
 
 ### Declaração de cobertura
 
-Declarada em `docs/procedimentos/eric.toml`, `[cobertura]`; conferida por `python3 -m rsl documentos conferir`.
+Declarada em `buscas/eric/estrategia.toml`, `[cobertura]`; conferida por `python3 -m rsl documentos conferir`.
 
 | Parâmetro | Valor |
 | :--- | :--- |
@@ -93,7 +80,6 @@ Declarada em `docs/procedimentos/eric.toml`, `[cobertura]`; conferida por `pytho
 | plural | explícito |
 | teto de caracteres | 1400 |
 | derivações | morfologia e radical |
-| capacidades do adaptador | campo: medido; frase: medido; truncamento: inexistente; numero: medido; vocabulario_controlado: nao_verificado; stemming: nao_verificado; filtros: nao_verificado; execucao: medido; particao: medido |
 
 **Redução desta base.**
 
@@ -134,7 +120,7 @@ Declarada em `docs/procedimentos/eric.toml`, `[cobertura]`; conferida por `pytho
 
 ---
 
-## 4. Expressões de busca
+## 4. Expressões e consultas operacionais
 
 ```
 EB1 = #1 AND #2 AND #3 AND #4
@@ -150,13 +136,6 @@ EB5 = #1 AND #2                    (sonda de sensibilidade)
 | **EB5** | executar uma única vez, na mesma data; não compõe o corpus |
 | **EB2**, **EB3** | executar só para o teste de fidelidade da derivação |
 | **EB1** | não executar; derivação local |
-
-- Execução: particionada
-- **Fidelidade:** divergência acima de `divergencia_fidelidade` (`python3 -m rsl configuracao mostrar`) entre EB2/EB3 executadas e derivadas reprova a derivação.
-- **Sensibilidade:** fração elegível de `EB5 \ EB4` abaixo do limite inferior da faixa `sensibilidade` (`python3 -m rsl configuracao mostrar`) mantém EB4; acima do superior, leva à reconsideração, com emenda.
-- **Retorno zero:** EB4 = 0 ou EB5 = 0 é defeito de execução até prova em contrário; contagem derivada próxima de zero exige execução direta antes do relato.
-
-Toda expressão é executada como duas consultas de campo único — `STR1` no título e `STR1b` no resumo —, ambas com a faceta 🟨 como grupo externo, unidas por deduplicação. Cada consulta fica dentro do teto de caracteres da declaração de cobertura; acima dele, a expressão se parte mantendo o grupo 🟦 íntegro, sem retirar termo, e as partes se unem por deduplicação.
 
 ### Como esta base exige a montagem
 
@@ -246,11 +225,43 @@ Toda expressão é executada como duas consultas de campo único — `STR1` no t
 (abstract:"controlled vocabulary" OR abstract:"controlled vocabularies" OR abstract:"metadata schema" OR abstract:thesauri OR abstract:"ontology engineering" OR abstract:"ontology design pattern") AND (abstract:education OR abstract:educational OR abstract:learning OR abstract:teaching OR abstract:learner OR abstract:learners)
 ```
 
+---
+
+## 5. Conjunto-semente e procedimento de aderência
+
+Esperadas nesta base, conforme o protocolo. Estado de conferência e indexação declarada (`bases`) no arquivo de sementes (`[documentos] sementes`); recuperação medida por `python3 -m rsl aderencia medir`.
+
+| # | Estudo | DOI ou identificador | Observação |
+| :---: | :--- | :--- | :--- |
+| SE6 | Iatrellis, Kameas & Fitsilis (2019) | `10.1007/s10639-019-09877-4` | — |
+| SE7 | Chimalakonda & Nori (2020) | `10.1186/s40561-020-00135-6` | — |
+| SE8 | Nan Cenka, Santoso & Junus (2023) | `10.1080/10494820.2022.2039947` | alcance depende do hífen (`ontology-driven`) |
+| SE11 | Quigley, Herro & Jamil (2017) | `10.1111/ssm.12201` | — |
+| SE12 | Ferreira, Martinsone & Talić (2020) | `10.2478/jtes-2020-0003` | — |
+| SE15 | Griful-Freixenet, Struyven & Vantieghem (2021) | `10.1177/0022487120965525` | — |
+| SE16 | King, Poekert & Pierre (2023) | `10.1080/19415257.2023.2248478` | — |
+| SE17 | Hickey & Riddle (2024) | `10.1080/13603116.2023.2259906` | — |
+
+**Procedimento.** *Etapa 1:* buscar o título entre aspas, sem recorte temporal e sem as expressões; semente não indexada sai do denominador e se registra no campo `bases` do arquivo de sementes. *Etapa 2:* `aderencia medir` procura a semente na exportação de EB4 pelo DOI e pelo título, sem reexecutar a busca.
+
+**Limiar de aderência** (`limiar_aderencia`, `python3 -m rsl configuracao mostrar`), sobre a união das bases. A aderência por base indica qual base e qual faceta falharam.
+
+---
+
+## 6. Instruções de execução, exportação, registro, variantes e ressalvas
+
+- Execução: particionada
+- **Fidelidade:** divergência acima de `divergencia_fidelidade` (`python3 -m rsl configuracao mostrar`) entre EB2/EB3 executadas e derivadas reprova a derivação.
+- **Sensibilidade:** fração elegível de `EB5 \ EB4` abaixo do limite inferior da faixa `sensibilidade` (`python3 -m rsl configuracao mostrar`) mantém EB4; acima do superior, leva à reconsideração, com emenda.
+- **Retorno zero:** EB4 = 0 ou EB5 = 0 é defeito de execução até prova em contrário; contagem derivada próxima de zero exige execução direta antes do relato.
+
+Toda expressão é executada como duas consultas de campo único — `STR1` no título e `STR1b` no resumo —, ambas com a faceta 🟨 como grupo externo, unidas por deduplicação. Cada consulta fica dentro do teto de caracteres da declaração de cobertura; acima dele, a expressão se parte mantendo o grupo 🟦 íntegro, sem retirar termo, e as partes se unem por deduplicação.
+
 ### Como executar
 
 1. Executar as consultas de EB4, na ordem em que aparecem acima, e exportar cada uma em arquivo próprio, `eric_<consulta>.ris` (`eric_4a1.ris`, …), em `tmp/`, fora do controle de versão: o registro importa o arquivo para a coleção da execução no Zotero. A exportação aceita até 200 registros por lote (BD3/sd15-2026-11-26): consulta com retorno acima disso exige mais de uma exportação.
 2. Aplicar o filtro de data da página e anotar o retorno antes e depois, com o rótulo exato do filtro.
-3. Registrar as execuções, uma por arquivo: `python3 -m rsl busca registrar eric EB4 <arquivo> --retorno <n> --filtro <CHAVE>=<VALOR>`, com um `--filtro` por filtro aplicado; rodar `busca derivar`. O retorno da base é a união deduplicada, nunca a soma: o número que vai às contagens da busca é o dos únicos, com o bruto ao lado.
+3. Importar as execuções, uma por arquivo: `python3 -m rsl busca importar eric EB4 <arquivo> --retorno <n> --filtro <CHAVE>=<VALOR>`, com um `--filtro` por filtro aplicado; rodar `busca derivar`. O retorno da base é a união deduplicada, nunca a soma: o número que vai às contagens da busca é o dos únicos, com o bruto ao lado.
 4. Executar EB5 (5a e 5b) uma única vez e registrar com `EB5`.
 5. Medir a aderência (seção 5). Abaixo do limiar de aderência (`limiar_aderencia`, `python3 -m rsl configuracao mostrar`), passar à contingência das variantes.
 
@@ -306,31 +317,41 @@ Disparo: aderência reprovada na busca por campo. Forma: executar todas as consu
 
 Disparo: necessidade de levar ao resumo termos de `STR1` hoje restritos ao título. Forma: `-descriptor:"…"`, testando um a um, antes do uso: `Educational Research`, `Research Methodology`, `Epistemology`, `Qualitative Research`.
 
----
-
-## 5. Conjunto-semente
-
-Esperadas nesta base, conforme o protocolo. Estado de conferência e indexação declarada (`bases`) no arquivo de sementes (`[documentos] sementes`); recuperação medida por `python3 -m rsl aderencia medir`.
-
-| # | Estudo | DOI ou identificador | Observação |
-| :---: | :--- | :--- | :--- |
-| SE6 | Iatrellis, Kameas & Fitsilis (2019) | `10.1007/s10639-019-09877-4` | — |
-| SE7 | Chimalakonda & Nori (2020) | `10.1186/s40561-020-00135-6` | — |
-| SE8 | Nan Cenka, Santoso & Junus (2023) | `10.1080/10494820.2022.2039947` | alcance depende do hífen (`ontology-driven`) |
-| SE11 | Quigley, Herro & Jamil (2017) | `10.1111/ssm.12201` | — |
-| SE12 | Ferreira, Martinsone & Talić (2020) | `10.2478/jtes-2020-0003` | — |
-| SE15 | Griful-Freixenet, Struyven & Vantieghem (2021) | `10.1177/0022487120965525` | — |
-| SE16 | King, Poekert & Pierre (2023) | `10.1080/19415257.2023.2248478` | — |
-| SE17 | Hickey & Riddle (2024) | `10.1080/13603116.2023.2259906` | — |
-
-**Procedimento.** *Etapa 1:* buscar o título entre aspas, sem recorte temporal e sem as expressões; semente não indexada sai do denominador e se registra no campo `bases` do arquivo de sementes. *Etapa 2:* `aderencia medir` procura a semente na exportação de EB4 pelo DOI e pelo título, sem reexecutar a busca.
-
-**Limiar de aderência** (`limiar_aderencia`, `python3 -m rsl configuracao mostrar`), sobre a união das bases. A aderência por base indica qual base e qual faceta falharam.
-
----
-
-## 6. Ressalvas
+### Ressalvas
 
 1. Todos os termos são **termos livres**; não apresentar as expressões como compostas de descritores ERIC.
 2. Alterar as expressões exige repetir as sondagens pertinentes da seção 1.
 3. No relato, declarar a assimetria de campo em relação à Scopus: aqui a faceta 🟦 vai ao título, e as palavras-chave correspondem ao campo controlado `descriptor`.
+
+---
+
+## 7. Sondagens pendentes e registradas
+
+### Sondagens registradas
+
+Uma linha por sondagem com resultado registrado vigente, no bloco de resultados de `buscas/eric/sondagens.toml`. O roteiro completo de uma delas, para refazê-la, sai impresso, sem gravar, por `python3 -m rsl busca sondar eric SDn`.
+
+| Sondagem | Objetivo | Leitura | Conclusão | Estado | Citação |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| SD1 | saber se `title:` restringe a busca ao título, em vez de ser ignorado | 1 | o prefixo de campo restringe ao título | Verificado por medição | (BD3/sd1-2026-11-26) |
+| SD2 | saber se um grupo entre parênteses com `OR` é aceito e alarga o retorno | 1 | os parênteses agrupam | Verificado por medição | (BD3/sd2-2026-11-26) |
+| SD3 | saber se um grupo com `OR` sem condição fora dele devolve zero | 2 | a regra não se confirma; levar ao pesquisador antes de mudar a composição | Não verificado | (BD3/sd3-2026-11-26) |
+| SD4 | saber que formas de condição externa satisfazem o grupo | 1 | a condição externa pode ser de campo, de texto livre ou outro grupo, antes ou depois | Verificado por medição | (BD3/sd4-2026-11-26) |
+| SD5 | saber se `title:` e `abstract:` na mesma disjunção devolvem zero | 2 | a regra não se confirma; levar ao pesquisador antes de mudar as consultas de campo | Não verificado | (BD3/sd5-2026-11-26) |
+| SD6 | saber se `pubyearmin`/`pubyearmax` ao lado de um grupo devolvem zero | 2 | a regra não se confirma; levar ao pesquisador | Não verificado | (BD3/sd6-2026-11-26) |
+| SD7 | saber se o filtro de ano na consulta sem parênteses recorta como o filtro de data da página | 2 | o filtro de ano na consulta não equivale ao da página; levar ao pesquisador | Não verificado | (BD3/sd7-2026-11-26) |
+| SD8 | saber se o `*` trunca e com quantas letras antes dele | 2 | o `*` não trunca no campo título | Verificado por medição | (BD3/sd8-2026-11-26-2) |
+| SD9 | saber se as aspas exigem a sequência exata das palavras | 1 | as aspas exigem a sequência exata; a expressão composta vai entre aspas | Verificado por medição | (BD3/sd9-2026-11-26) |
+| SD10 | saber se a ERIC casa a forma singular com a plural, ou uma palavra com as derivadas, sem que a consulta as traga | 2 | pode haver lematização; levar ao pesquisador antes de declarar `pela lematização` | Não verificado | (BD3/sd10-2026-12-03) |
+| SD11 | saber se `descriptor:` busca no descritor do tesauro ERIC e se difere de `descriptorx:` | 2 | não se confirma o campo `descriptor`; levar ao pesquisador | Não verificado | (BD3/sd11-2026-11-26) |
+| SD12 | saber se a consulta mais longa do procedimento é aceita inteira | 1 | a base aceita ao menos o comprimento da consulta mais longa, que fica no resultado registrado; acima dele, o comprimento segue sem verificação | Verificado por medição | (BD3/sd12-2026-11-26) |
+| SD13 | saber se o hífen separa palavras, de modo que `e-learning` case `e learning` | 2 | o hífen não separa palavras: forma hifenizada e forma separada são buscas distintas | Verificado por medição | (BD3/sd13-2026-11-26) |
+| SD14 | saber se a ERIC exibe e deixa percorrer o retorno inteiro de uma busca larga | 2 | há teto de retorno exibido, na posição anotada | Verificado por medição | (BD3/sd14-2026-11-26) |
+| SD15 | saber quantos registros a ERIC exporta de uma vez | 1 | não há teto de exportação até esse tamanho | Verificado por medição | (BD3/sd15-2026-11-26) |
+| SD16 | saber se o registro de documento em português ou espanhol traz título e resumo em inglês, buscáveis pelos termos da string | 1 | a ERIC indexa em inglês o documento em outro idioma; os termos só em inglês o alcançam | Verificado por medição | (BD3/sd16-2026-11-26) |
+| SD17 | distinguir se os parênteses são honrados — com a condição externa aplicada ao grupo inteiro — ou se a base avalia a expressão da esquerda para a direita, ignorando-os | 3 | não se distingue o efeito dos parênteses; levar ao pesquisador | Não verificado | (BD3/sd17-2026-11-26) |
+| SD18 | saber se um parêntese redundante, em torno de um único termo, muda o conjunto devolvido | 1 | o parêntese em torno de um termo não muda o conjunto nessa forma | Verificado por medição | (BD3/sd18-2026-11-26) |
+| SD19 | saber se um `OR` acrescentado no fim de uma consulta sem parênteses amplia o conjunto | 1 | a base descarta o `OR` fora de parênteses: a forma plana não amplia o conjunto, os parênteses são honrados e a composição não usa a forma plana | Verificado por medição | (BD3/sd19-2026-11-26) |
+| SD20 | saber se a interface exibe o mesmo aviso para todo retorno zero, inclusive o de um termo que não existe | 1 | o aviso é o padrão do retorno zero, não recusa de sintaxe; o zero do `ontolog*` não indica que o `*` foi recusado | Verificado por medição | (BD3/sd20-2026-11-26) |
+| SD21 | saber se `abstract:` restringe a busca ao resumo, em vez de ser ignorado | 1 | o prefixo `abstract:` restringe ao resumo | Verificado por medição | (BD3/sd21-2026-11-26) |
+| SD22 | saber se a base casa a forma singular com a plural em inglês, sem que a consulta traga as duas formas | 1 | a base casa singular e plural em inglês: o número é lematizado, e o plural explícito não acrescenta recall | Verificado por medição | (BD3/sd22-2026-12-03) |

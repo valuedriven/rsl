@@ -219,9 +219,10 @@ ou passa a declarar `situacao = "nao_verificado"` com o motivo de não a ter.
 Sondagem refeita substitui o resultado anterior, e a citação calculada acompanha o resultado
 vigente; a citação escrita na prosa tem de ser atualizada à mão, e a conferência dos dados
 reprova a que não resolve. O procedimento gerado traz, na §7, o roteiro completo só das
-sondagens sem resultado registrado, primeiro as que sustentam capacidade usada pela
-estratégia; a registrada vai à tabela "Sondagens registradas", com a leitura, a conclusão e a
-citação. Para refazê-la, `python3 -m rsl busca sondar <sigla> SDn`, sem `--retorno`, imprime
+sondagens sem resultado registrado que não bloqueiam a base; a que sustenta capacidade usada
+sem lastro não entra, porque a geração reprova, e o roteiro dela sai por `busca sondar
+<sigla> SDn` ou pela folha de sessão. A registrada vai à tabela "Sondagens registradas", com
+a leitura, a conclusão e a citação. Para refazê-la, `python3 -m rsl busca sondar <sigla> SDn`, sem `--retorno`, imprime
 o roteiro completo, com o resultado vigente, sem gravar. Opção de registro passada sem
 `--retorno` sai com USO: o registro incompleto não vira impressão silenciosa.
 

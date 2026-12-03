@@ -178,20 +178,28 @@ PROTOCOLO_ILEGIVEL. A sondagem que não lista nenhum elemento SHALL ser relatada
 
 ### Requirement: Roteiro escrito no procedimento
 O procedimento gerado SHALL trazer, na tabela de sintaxe da §1, a coluna "Sondagem", com o
-`SDn` ou o motivo de `sem_sondagem`. Quando houver sondagem sem resultado registrado, a §7
-SHALL trazer a subseção `### Sondagens a executar`, só com essas sondagens, aberta pela linha
-fixa de segurança: uma consulta por vez, sem nova tentativa automática, parada diante de
-captcha, aviso de atividade atípica ou bloqueio. As sondagens SHALL vir na ordem de
-`depende_de` e, dentro dela, na ordem do `id`. Dependência de sondagem registrada SHALL
-aparecer como "SDn (registrada)".
+`SDn` ou o motivo de `sem_sondagem`. Quando houver sondagem sem resultado registrado que não
+bloqueie a base, a §7 SHALL trazer a subseção `### Sondagens a executar`, só com essas
+sondagens, aberta pela linha fixa de segurança: uma consulta por vez, sem nova tentativa
+automática, parada diante de captcha, aviso de atividade atípica ou bloqueio. As sondagens
+SHALL vir na ordem de `depende_de` e, dentro dela, na ordem do `id`. Dependência de sondagem
+registrada SHALL aparecer como "SDn (registrada)". A sondagem que sustenta capacidade usada
+sem lastro não integra procedimento gerado — a base reprova na geração — e o roteiro dela
+sai por `busca sondar <sigla> SDn`, ou pela folha de sessão (`--folha`).
 
 #### Scenario: Ordem por dependência
 - **WHEN** a SD1 depende da SD4
 - **THEN** a SD4 aparece antes da SD1 no roteiro
 
-#### Scenario: Sondagem registrada fora do roteiro
-- **WHEN** a ERIC tem 21 sondagens e 20 delas têm resultado registrado
-- **THEN** `### Sondagens a executar`, na §7, traz só a sondagem sem resultado
+#### Scenario: Sondagem pendente que não bloqueia
+- **WHEN** uma base tem sondagens registradas e uma sem resultado que não sustenta
+  capacidade usada pela estratégia
+- **THEN** `### Sondagens a executar`, na §7, traz só essa sondagem
+
+#### Scenario: Sondagem que bloqueia a base
+- **WHEN** a SD22 da ERIC sustenta `numero` e não tem resultado
+- **THEN** `busca gerar eric` reprova, e `busca sondar eric SD22` imprime o roteiro completo,
+  sem gerar procedimento
 
 ### Requirement: Forma de cada sondagem no roteiro
 Cada sondagem SHALL vir em `#### SDn — <objetivo>`, nesta ordem:
@@ -627,7 +635,7 @@ Sondagem com alguma leitura não inconclusiva sem `relacao` SHALL continuar exig
 `busca sondar <sigla> --folha [<SDn> ...]` SHALL gravar, no arquivo de
 `[saidas] folha_sondagens` da pasta de `[saidas]`, a folha de sessão da base: para cada
 sondagem pedida ou, sem `SDn`, para cada sondagem sem resultado registrado, na ordem das
-dependências da §7 do procedimento, o texto de cada consulta e os campos a preencher
+dependências (`depende_de` e, dentro dela, o `id`), o texto de cada consulta e os campos a preencher
 (`retorno`, `mensagem`, `submetido`, `data_hora`, `leitura`, `conferido`, `exportacao`,
 `observacao`), com o texto de `conferir` de cada leitura. O comando MUST NOT alterar a pasta
 da base. Folha existente MUST NOT ser sobrescrita sem `--substituir`, com USO. A chave
@@ -635,8 +643,8 @@ da base. Folha existente MUST NOT ser sobrescrita sem `--substituir`, com USO. A
 
 #### Scenario: Folha das pendentes
 - **WHEN** a BRAPCI não tem resultado registrado e se executa `busca sondar brapci --folha`
-- **THEN** a folha traz todas as sondagens da BRAPCI na ordem da §7, e o `sondagens.toml` não
-  muda
+- **THEN** a folha traz todas as sondagens da BRAPCI na ordem das dependências, e o
+  `sondagens.toml` não muda
 
 #### Scenario: Folha preenchida protegida
 - **WHEN** a folha da BRAPCI existe e se executa `busca sondar brapci --folha`

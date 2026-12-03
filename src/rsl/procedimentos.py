@@ -692,26 +692,23 @@ def sondagens_que_bloqueiam(fonte, comp):
 
 
 def roteiro(fonte, comp):
-    """Linhas da §7: o roteiro completo só das sondagens sem resultado registrado vigente,
-    na ordem de `depende_de` e do id, com as que sustentam capacidade usada pela estratégia
-    antes das demais; e a tabela das registradas, uma linha por sondagem."""
+    """Linhas da §7: o roteiro completo só das sondagens sem resultado registrado vigente
+    que não bloqueiam a base, na ordem de `depende_de` e do id; e a tabela das registradas,
+    uma linha por sondagem. A que sustenta capacidade usada sem lastro não entra: a base
+    reprova na geração, e o roteiro dela sai por `busca sondar` ou pela folha de sessão."""
     sondagens = fonte["sondagens"]
     if not sondagens:
         return [G.TEXTO_FIXO["s7_nenhuma"].format(sondagens=fonte["arquivos"]["sondagens"]),
                 ""]
     bloqueiam = sondagens_que_bloqueiam(fonte, comp)
-    ordem = ordem_das_sondagens(sondagens, prioridade=set(bloqueiam))
+    ordem = ordem_das_sondagens(sondagens)
     feitas = {sd: _resultado(fonte, sd) for sd in ordem}
-    a_executar = [sd for sd in ordem if not feitas[sd]]
+    a_executar = [sd for sd in ordem if not feitas[sd] and sd not in bloqueiam]
     registradas = [sd for sd in ordem if feitas[sd]]
     L = []
     if a_executar:
         L += [G.ESQUELETO["s7_sondagens"], "",
               G.TEXTO_FIXO["s7_seguranca"].format(sigla=fonte["sigla"]), ""]
-        if bloqueiam:
-            L += [G.TEXTO_FIXO["s7_bloqueio"].format(lista=", ".join(
-                f"{sd} ({', '.join(f'`{c}`' for c in caps)})"
-                for sd, caps in bloqueiam.items())), ""]
         for sd in a_executar:
             L += roteiro_da_sondagem(fonte, comp, sd)
     if registradas:
