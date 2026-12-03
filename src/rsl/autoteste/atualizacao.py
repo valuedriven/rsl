@@ -145,6 +145,14 @@ def comando_da_aresta(ctx, g):
     g.testa("comando em aresta manual reprova com PROTOCOLO_ILEGIVEL",
             cod == P and f"{manual['de']} → {manual['para']}" in texto, f"{cod} {texto[-120:]}")
     manual.pop("comando")
+    remedir = next(a for a in dado["arestas"] if a["de"] == "EXEC" and a["para"] == "MET")
+    remedir["comando"] = "busca gerar"
+    cod, texto = _quieto(lambda: RUB.le_dado(dado))
+    g.testa("comando em aresta `remedir` (EXEC → MET) reprova com PROTOCOLO_ILEGIVEL, "
+            "nomeando a aresta e o comando",
+            cod == P and "EXEC → MET" in texto and "busca gerar" in texto,
+            f"{cod} {texto[-160:]}")
+    remedir.pop("comando")
     cod, texto = _quieto(lambda: RUB.le_dado(dado))
     g.testa("o grafo corrente, com os comandos declarados, é lido",
             not isinstance(cod, Saida) or cod != P, texto[-120:])

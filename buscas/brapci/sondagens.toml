@@ -285,3 +285,211 @@ estado = "medicao"
 resultado = "teste = 0, ou registros só em português"
 conclusao = "não se confirma a indexação em inglês; levar ao pesquisador"
 estado = "nao_verificado"
+
+[[sondagens]]
+id = "SD10"
+elementos = ["Teto de exibição"]
+objetivo = "saber se o retorno é cortado em 1.000, o limite de resultados que a interface oferece a partir de 1.000"
+pre_requisitos = ["SD1 registrada com os operadores verificados", "busca da BRAPCI aberta no navegador do pesquisador, com Local de pesquisa = Todos os campos e método ponderado"]
+depende_de = ["SD1"]
+passos = ["submeter a consulta com o limite de resultados em 1.000 e anotar o retorno", "anotar as opções de limite oferecidas pela interface e confirmar que não há limite menor", "anotar se o número exibido é o total ou o da página, e se a interface avisa de corte", "se o retorno chegar a 1.000, conferir se a interface anuncia total maior ou corte"]
+observar = ["retorno exibido", "opções de limite oferecidas", "se o número exibido é o total ou o da página", "aviso de corte ou total exibido"]
+
+[[sondagens.consultas]]
+papel = "teste"
+texto = "informação OR conhecimento OR educação OR representação OR ontologia OR taxonomia"
+onde = "caixa de busca, limite de resultados 1.000"
+
+[[sondagens.leituras]]
+resultado = "o retorno fica abaixo de 1.000"
+conclusao = "o retorno não alcança o teto; o teto de exibição não se manifesta e o elemento continua não verificado"
+estado = "nao_verificado"
+
+[[sondagens.leituras]]
+resultado = "o retorno é exatamente 1.000"
+relacao = "R1 = 1000"
+conferir = "a interface anuncia total maior que 1.000 ou avisa de corte"
+conclusao = "o retorno é cortado no limite; o teto de exibição é 1.000"
+estado = "medicao"
+
+[[sondagens.leituras]]
+resultado = "o retorno passa de 1.000"
+relacao = "R1 > 1000"
+conclusao = "o limite não corta o total; não há teto de exibição em 1.000"
+estado = "medicao"
+
+[[sondagens]]
+id = "SD11"
+elementos = ["Teto de exportação por lote"]
+objetivo = "saber se a exportação acompanha o retorno acima de 12 registros e onde corta"
+pre_requisitos = ["SD8 registrada com a exportação verificada", "busca da BRAPCI aberta no navegador do pesquisador"]
+depende_de = ["SD8"]
+passos = ["submeter a consulta e anotar o retorno", "exportar todos os registros em RIS, anotando os formatos e o número máximo oferecidos", "contar as tags TY do arquivo e comparar com o retorno", "guardar o arquivo em [dados] temporarios e informá-lo em `--exportacao` de `busca sondar`"]
+observar = ["retorno exibido", "formatos oferecidos", "número máximo de registros na exportação", "número de registros no arquivo (tags TY)", "registros sem título no arquivo", "o arquivo exportado, guardado em `[dados] temporarios`"]
+
+[[sondagens.consultas]]
+papel = "teste"
+texto = "informação OR conhecimento OR educação OR representação OR ontologia OR taxonomia"
+onde = "caixa de busca"
+
+[[sondagens.leituras]]
+resultado = "o arquivo tem o mesmo número de registros do retorno (tags TY)"
+conclusao = "a exportação acompanha o retorno acima de 12 registros, sem teto até o retorno medido"
+estado = "medicao"
+
+[[sondagens.leituras]]
+resultado = "o arquivo tem menos registros que o retorno (tags TY), no número que a exportação anuncia"
+conclusao = "há teto de exportação por lote, no número anotado"
+estado = "medicao"
+
+[[sondagens.leituras]]
+resultado = "não há exportação, ou ela falha"
+conclusao = "sem exportação utilizável; registrar no Zotero e levar ao pesquisador"
+estado = "nao_verificado"
+
+# >>> resultados registrados — gravado por `busca sondar`; não editar
+[[resultados]]
+id = "sd1-2026-12-02"
+sondagem = "SD1"
+data_hora = "2026-12-02T19:27-03:00"
+consultas = [
+  { texto = "ontologia", retorno = 552 },
+  { texto = "ontologia AND educação", retorno = 12 },
+  { texto = "ontologia OR taxonomia", retorno = 761 },
+  { texto = "(ontologia OR taxonomia) AND educação", retorno = 24 },
+]
+leitura = 1
+leitura_origem = "declarada"
+observacao = ""
+selo = "8d39789b4c3f9037843e280453a85f9d42c2e36b406952c6917be1826c6bda18"
+
+[[resultados]]
+id = "sd2-2026-12-02"
+sondagem = "SD2"
+data_hora = "2026-12-02T19:34-03:00"
+consultas = [
+  { texto = "organização AND conhecimento", retorno = 966 },
+  { texto = "\"organização do conhecimento\"", retorno = 962 },
+]
+leitura = 1
+leitura_origem = "declarada"
+observacao = ""
+selo = "b80710bd6132a43755afdc59f27e15e35970c6614800bc5e38350da637e587d6"
+
+[[resultados]]
+id = "sd3-2026-12-02"
+sondagem = "SD3"
+data_hora = "2026-12-02T20:27-03:00"
+consultas = [
+  { texto = "\"ontologia\"", retorno = 552 },
+  { texto = "\"ontologias\"", retorno = 615 },
+]
+leitura = 1
+leitura_origem = "declarada"
+observacao = ""
+selo = "4395a82354e71258f625c1ce135ce7d46f028e94baaabaaf44ed500d710238c0"
+
+[[resultados]]
+id = "sd4-2026-12-02"
+sondagem = "SD4"
+data_hora = "2026-12-02T20:27-03:00"
+consultas = [
+  { texto = "(\"vocabulário controlado\" OR \"vocabulários controlados\" OR \"esquema de classificação\" OR \"esquemas de classificação\" OR \"thesaurus\" OR \"thesauri\" OR \"representação do conhecimento\" OR \"organização do conhecimento\" OR \"tesauro\" OR \"tesauros\" OR \"ontologia\" OR \"ontologias\" OR \"taxonomia\" OR \"taxonomias\" OR \"modelo conceitual\" OR \"modelos conceituais\" OR \"modelo semântico\" OR \"modelos semânticos\" OR \"framework conceitual\" OR \"frameworks conceituais\" OR \"controlled vocabulary\" OR \"controlled vocabularies\" OR \"taxonomy\" OR \"taxonomies\" OR \"classification scheme\" OR \"classification schemes\" OR \"ontology\" OR \"ontologies\" OR \"knowledge representation\" OR \"knowledge representations\" OR \"knowledge organization\" OR \"knowledge organizations\" OR \"conceptual model\" OR \"conceptual models\") AND (\"ensino-aprendizagem\" OR \"educação\" OR \"ensino\" OR \"aprendizagem\" OR \"educacional\" OR \"educacionais\")", retorno = 305 },
+  { texto = "(\"vocabulário controlado\" OR \"vocabulários controlados\" OR \"esquema de classificação\" OR \"esquemas de classificação\" OR \"thesaurus\" OR \"thesauri\" OR \"representação do conhecimento\" OR \"organização do conhecimento\" OR \"tesauro\" OR \"tesauros\" OR \"ontologia\" OR \"ontologias\" OR \"taxonomia\" OR \"taxonomias\" OR \"modelo conceitual\" OR \"modelos conceituais\" OR \"modelo semântico\") AND (\"ensino-aprendizagem\" OR \"educação\" OR \"ensino\" OR \"aprendizagem\" OR \"educacional\" OR \"educacionais\")", retorno = 292 },
+  { texto = "(\"modelos semânticos\" OR \"framework conceitual\" OR \"frameworks conceituais\" OR \"controlled vocabulary\" OR \"controlled vocabularies\" OR \"taxonomy\" OR \"taxonomies\" OR \"classification scheme\" OR \"classification schemes\" OR \"ontology\" OR \"ontologies\" OR \"knowledge representation\" OR \"knowledge representations\" OR \"knowledge organization\" OR \"knowledge organizations\" OR \"conceptual model\" OR \"conceptual models\") AND (\"ensino-aprendizagem\" OR \"educação\" OR \"ensino\" OR \"aprendizagem\" OR \"educacional\" OR \"educacionais\")", retorno = 136 },
+]
+leitura = 1
+leitura_origem = "declarada"
+observacao = ""
+selo = "d279d18fc3cc8a062fd93e0a765adc7580ec6cddedaa2e89abd06573a8d5f2be"
+
+[[resultados]]
+id = "sd5-2026-12-02"
+sondagem = "SD5"
+data_hora = "2026-12-02T20:27-03:00"
+consultas = [
+  { texto = "\"ontologia\"", retorno = 552 },
+  { texto = "\"ontologia\"", retorno = 153 },
+]
+leitura = 1
+leitura_origem = "declarada"
+observacao = "A interface não permite combinar mais de um Local de pesquisa na mesma consulta: um campo por consulta."
+selo = "8446833b9156c4f5e18ab2ba7ef5333182bee0f0bf1d58bb7535e588866bec17"
+
+[[resultados]]
+id = "sd6-2026-12-02"
+sondagem = "SD6"
+data_hora = "2026-12-02T20:27-03:00"
+consultas = [
+  { texto = "\"ontologia\"", retorno = 552 },
+  { texto = "\"ontologia\"", retorno = 286 },
+]
+leitura = 1
+leitura_origem = "declarada"
+observacao = ""
+selo = "ea1eb99a71b3353c7c1afe6bedfd3226983ae3a19f437441bda79897292d3e70"
+
+[[resultados]]
+id = "sd7-2026-12-02"
+sondagem = "SD7"
+data_hora = "2026-12-02T20:27-03:00"
+consultas = [
+  { texto = "educação", retorno = 957 },
+  { texto = "educação", retorno = 957 },
+]
+leitura = 2
+leitura_origem = "declarada"
+observacao = "A interface não oferece a opção de limite de 5.000 registros; o teste repetiu o limite de 1.000 e retornou o mesmo valor (957)."
+selo = "550ca7d87fcc36a07fca6a907371a85f96bc6250cfee58bd6c340a5005b0228b"
+
+[[resultados]]
+id = "sd8-2026-12-02"
+sondagem = "SD8"
+data_hora = "2026-12-02T20:27-03:00"
+consultas = [
+  { texto = "\"ontologia\" AND \"educação\"", retorno = 12 },
+]
+leitura = 1
+leitura_origem = "declarada"
+exportacao = { arquivo = "brapci_20261202-201559.csv", sha256 = "8ba284e1a476672f7befab83dcca53de72808cd35b45ad9872c57bca9f38fedf", registros = 12, com_titulo = 12, com_resumo = 0, com_palavras_chave = 12, com_doi = 0 }
+observacao = "Formatos oferecidos: csv, xls, doc, ris, bibtex; máximo de registros na exportação: 12; arquivo CSV com 12 registros."
+selo = "2ae144a7536552f0f6c64fdde3d8c8a5aee18fd5585a720e365181f9c0ffc186"
+
+[[resultados]]
+id = "sd9-2026-12-02"
+sondagem = "SD9"
+data_hora = "2026-12-02T20:27-03:00"
+consultas = [
+  { texto = "\"ontologia\"", retorno = 552 },
+  { texto = "\"ontology\"", retorno = 407 },
+]
+leitura = 1
+leitura_origem = "declarada"
+observacao = "Nos três registros abertos, o resumo aparece em inglês e português; não foram identificadas palavras-chave."
+selo = "ee6b10a5a7ee7a54234e18a707ea2cfb45049ac92ed1e0aaa5c6b58b112a8834"
+
+[[resultados]]
+id = "sd11-2026-12-02"
+sondagem = "SD11"
+data_hora = "2026-12-02T20:54-03:00"
+consultas = [
+  { texto = "informação OR conhecimento OR educação OR representação OR ontologia OR taxonomia", retorno = 977 },
+]
+leitura = 1
+leitura_origem = "declarada"
+exportacao = { arquivo = "brapci_20261202-205436.ris", sha256 = "870d290f963c5f61ad51ce34e01eabadbe8ad83b005b0caf5cdfbf359627b29a", registros = 962, com_titulo = 962, com_resumo = 940, com_palavras_chave = 852, com_doi = 0 }
+observacao = "arquivo com 977 registros (tags TY), igual ao retorno; 15 registros sem título; o leitor do projeto conta 962 registros, 940 com resumo, 852 com palavras-chave e 0 DOI, perda por registro sem título, não teto de exportação"
+selo = "e8033e9f7096f962276c88a3cc33f46b27782f9b2f61bee4838b4bb147d30fe4"
+
+[[resultados]]
+id = "sd10-2026-12-02"
+sondagem = "SD10"
+data_hora = "2026-12-02T20:54-03:00"
+consultas = [
+  { texto = "informação OR conhecimento OR educação OR representação OR ontologia OR taxonomia", retorno = 977 },
+]
+leitura = 1
+leitura_origem = "calculada"
+observacao = "o filtro de resultados da interface começa em 1.000 e não oferece limite menor; o maior retorno observado nas consultas amplas é 977, então o teto de 1.000 não se manifesta"
+selo = "0aeb54aef34df682cc6dd0f9e2fa3bb16dc7aa8908839b63bd4c3e93b70007bf"
+# <<< fim dos resultados registrados

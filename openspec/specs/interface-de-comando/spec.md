@@ -15,14 +15,14 @@ projeto. Os subcomandos canônicos SHALL ser estes:
 - `documentos conferir` e `documentos gramatica`;
 - `dados conferir`;
 - `projeto autoteste`, `projeto pendencias`, `projeto panorama`, `projeto avaliar`,
-  `projeto impacto <componente>` e `projeto cascata`;
+  `projeto impacto <componente>`, `projeto cascata` e `projeto atualizar`;
 - `configuracao mostrar`;
 - `termos validar` e `termos buscar`;
 - `strings gerar`;
 - `catalogo gerar`;
 - `aderencia ensaiar`, `aderencia medir` e `aderencia diagnosticar <base>`;
 - `sementes sincronizar`;
-- `busca iniciar <sigla>`, `busca sondar <sigla> <SDn>`, `busca gerar [<sigla>]`,
+- `busca iniciar <sigla>`, `busca sondar <sigla> [<SDn>]`, `busca gerar [<sigla>]`,
   `busca importar`, `busca obter`, `busca deduplicar`, `busca derivar` e
   `busca indicadores [<sigla>]`;
 - `conferencia fidelidade`, `conferencia sensibilidade` e `conferencia simular`.
@@ -145,6 +145,11 @@ recusados”).
 #### Scenario: Ajuda do controle terminológico
 - **WHEN** se executa `python3 -m rsl termos -h`
 - **THEN** a ajuda lista `validar` e `buscar`
+
+#### Scenario: Ajuda da atualização
+- **WHEN** se executa `python3 -m rsl projeto atualizar -h`
+- **THEN** a ajuda mostra a opção `--gravar` e diz que, sem ela, nada é gravado, e que só as
+  ações `regenerar` com comando declarado são executadas
 
 ### Requirement: Correspondência com os nomes das specs
 As specs que citam as operações pelos nomes antigos SHALL ser lidas por esta

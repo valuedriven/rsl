@@ -60,7 +60,7 @@ sondagem = "SD6"
 [[sintaxe]]
 elemento = "Teto de exibição"
 categoria = "limite_retorno"
-sondagem = "SD7"
+sondagem = "SD10"
 nota = "retorno de exatamente 1.000 será tratado como **corte** até medir"
 
 [[sintaxe]]
@@ -71,7 +71,7 @@ sondagem = "SD1"
 [[sintaxe]]
 elemento = "Teto de exportação por lote"
 categoria = "limite_exportacao"
-sondagem = "SD8"
+sondagem = "SD11"
 
 [[sintaxe]]
 elemento = "Vocabulário controlado de assunto"
@@ -91,7 +91,7 @@ nota = "a composição não usa campo"
 
 [adaptador.frase]
 elemento = "Aspas como frase"
-nota = "as aspas estão em uso; a SD2 não tem resultado registrado, e a pendência de medição permanece"
+nota = "as aspas estão em uso; a SD2 confirmou que exigem a sequência exata"
 
 [adaptador.truncamento]
 elemento = "Truncamento `*`"

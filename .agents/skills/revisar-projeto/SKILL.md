@@ -61,7 +61,7 @@ declara (seção Conferências transversais). A skill não fixa comandos: eles e
 mudam com o projeto. Para o estado das arestas e o impacto de uma emenda que se esteja
 julgando, usar `python3 -m rsl projeto cascata` e
 `python3 -m rsl projeto impacto <componente>`; o mesmo grafo de
-`docs/avaliacao.toml` alimenta a view `projeto panorama --mapa`. Na cascata, a reprovação
+`docs/avaliacao.toml` alimenta a view `projeto panorama --mapa`. Na cascata e no mapa, a reprovação
 marca só a aresta cujo componente ela nomeia; as demais arestas da mesma verificação saem
 `ok na aresta`, com remissão, e a reprovação que não nomeia componente sai como `reprovado,
 não localizado` — achado a localizar, nunca aresta aprovada.
@@ -70,7 +70,8 @@ Saída defasada por fonte alterada se regenera, não se corrige à mão: `python
 projeto atualizar` lista, na ordem do grafo, as arestas regeneráveis defasadas e o comando de
 cada uma, sem gravar. O `--gravar` regenera e confere aresta a aresta, parando na primeira
 falha; a aresta que continua defasada depois do comando aponta defeito da fonte, que é
-achado. As ações `remedir` e `revisar` que ficam pendentes ao fim não são executadas pelo
+achado. Comando que regrava parte e falha em outra (uma base bloqueada) termina com o código
+dela: a saída diz se a aresta continua defasada ou se o código vem de parte alheia a ela. As ações `remedir` e `revisar` que ficam pendentes ao fim não são executadas pelo
 comando: entram no parecer. Na revisão, rodar `projeto atualizar --gravar` só com o acordo
 do pesquisador, porque grava.
 
