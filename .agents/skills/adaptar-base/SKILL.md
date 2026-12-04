@@ -154,6 +154,15 @@ segue. Resultado que contradiz a estratégia leva a decisão ao pesquisador.
 Destinos, o *como* de cada um e as regras de aplicação por base:
 `definir-criterios-de-elegibilidade`, seção 8.
 
+**Recorte local.** Quando a base não oferece o intervalo na consulta nem na página — ou o filtro
+dela não equivale ao do protocolo —, o critério de intervalo temporal declara
+`destino = "local"`: a consulta e a página se executam sem filtro de data, e todo leitor das
+exportações da base retira o registro fora do intervalo pelo ano exportado, antes da
+derivação e das conferências. O destino vale só para o critério da dimensão
+`[conferencia] dimensao_recorte`; em outro critério, a leitura da base reprova, nomeando-o. O
+procedimento gerado apresenta o critério como aplicado localmente, e a §6 instrui a executar
+sem filtro de data.
+
 ## Parte 3 — declaração de cobertura e composição
 
 O vocabulário vem do protocolo; a forma da base decide o resto, e toda mudança se declara

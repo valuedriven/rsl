@@ -21,7 +21,7 @@
 exportações da base que o declara; relato separado na derivação.
 
 **Non-Goals**: recorte local de outro critério; mudar a conferência das bases com filtro;
-mudar o retorno declarado na importação.
+mudar o retorno declarado na importação nem o recorte das bases que aplicam filtro.
 
 ## Decisions
 
@@ -53,6 +53,14 @@ da base, os retirados localmente e os que seguem.
 **D6. Fonte da ERIC.** `estrategia.toml`: CE1/CE2 com `destino = "local"` e `como` dizendo
 que se executa sem filtro de data; a prosa de execução (`como_executar`) troca o passo do
 filtro de data pelo de não aplicá-lo e anotar o retorno sem filtro; regenerar.
+
+**D7. Execução sem filtro na importação.** A ERIC passa a executar sem filtro nenhum, e o
+registro do PRISMA-S não se preenche com filtro inventado. `busca importar` ganha
+`--sem-filtro`, exclusiva de `--filtro`: sem nenhuma das duas, USO; com a primeira, a entrada
+grava `filtros` vazio. O manifesto usa `sem_filtro = true` na entrada, e `dados conferir`
+aceita `filtros` vazio. A trava contra filtro esquecido fica na importação — a única via que
+grava o registro —, não na conferência do arquivo, que não distingue a execução sem filtro da
+entrada editada à mão.
 
 ## Risks / Trade-offs
 

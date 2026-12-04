@@ -22,14 +22,19 @@ from .registro import (ESTADOS_EXCLUIDOS, STATUS_VALIDOS, chave_dedup, le_regist
                        identificador_execucao)
 
 
-def _filtros(pares):
-    """{chave: valor} dos `--filtro CHAVE=VALOR`; sem nenhum é USO. Um dicionário já
-    montado (autoteste e migração) passa pela mesma conferência."""
+def _filtros(pares, sem_filtro=False):
+    """{chave: valor} dos `--filtro CHAVE=VALOR`; sem nenhum é USO, salvo `--sem-filtro`,
+    que declara a execução sem filtro e grava `filtros` vazio. Um dicionário já montado
+    (autoteste e migração) passa pela mesma conferência."""
     if isinstance(pares, dict):
         filtros = {str(k).strip(): str(v).strip() for k, v in pares.items()}
-        if not filtros or any(not k or not v for k, v in filtros.items()):
-            raise Uso("`filtros` vazio: informe ao menos um filtro aplicado. Nada foi "
-                      "registrado.")
+        if any(not k or not v for k, v in filtros.items()):
+            raise Uso("`filtros` com chave ou valor vazio. Nada foi registrado.")
+        if sem_filtro and filtros:
+            raise Uso("`sem_filtro` com `filtros`: declare um ou outro. Nada foi registrado.")
+        if not filtros and not sem_filtro:
+            raise Uso("`filtros` vazio: informe os filtros aplicados ou `sem_filtro`. Nada "
+                      "foi registrado.")
         return filtros
     filtros = {}
     for par in pares or []:
@@ -42,9 +47,11 @@ def _filtros(pares):
         if chave in filtros:
             raise Uso(f"--filtro {chave!r}: repetido")
         filtros[chave] = valor
-    if not filtros:
-        raise Uso("Informe ao menos um --filtro CHAVE=VALOR: o PRISMA-S exige os filtros "
-                  "aplicados. Nada foi registrado.")
+    if sem_filtro and filtros:
+        raise Uso("--sem-filtro com --filtro: declare um ou outro. Nada foi registrado.")
+    if not filtros and not sem_filtro:
+        raise Uso("Informe os filtros aplicados com --filtro CHAVE=VALOR, ou --sem-filtro "
+                  "quando a base se executa sem filtro. Nada foi registrado.")
     return filtros
 
 
@@ -104,13 +111,13 @@ def problemas_defasagem(ctx, d, sigla, ligada=True):
 
 
 def prepara(b, base, expressao, arquivo, retorno, data_hora=None, justificar="",
-            filtros=None, texto=None):
+            filtros=None, texto=None, sem_filtro=False):
     """A execução conferida pelas regras que não dependem do Zotero: expressão, base,
     filtros, arquivo legível, retorno contra o arquivo, defasagem da STR e do procedimento
     da base, texto e identificador. Nada grava e não acessa o Zotero."""
     id_expr = b.exige_expressao(expressao)
     bd, nome = b.exige_bd(base)
-    filtros = _filtros(filtros)
+    filtros = _filtros(filtros, sem_filtro)
 
     caminho = pathlib.Path(arquivo)
     if not caminho.is_absolute():
@@ -218,7 +225,7 @@ def importa_preparada(b, p, cliente):
 
 
 def registrar(b, base, expressao, arquivo, retorno, data_hora=None, justificar="",
-              filtros=None, texto=None, cliente=None):
+              filtros=None, texto=None, cliente=None, sem_filtro=False):
     """Registra uma execução, importa a exportação e grava o cache.
 
     Retorno divergente sem justificativa é RECUSADO (REPROVADO): nada é gravado. STR ou
@@ -228,7 +235,7 @@ def registrar(b, base, expressao, arquivo, retorno, data_hora=None, justificar="
     """
     try:
         p = prepara(b, base, expressao, arquivo, retorno, data_hora, justificar, filtros,
-                    texto)
+                    texto, sem_filtro)
     except Divergente as e:
         print(e)
         return Saida.REPROVADO
@@ -239,7 +246,7 @@ def registrar(b, base, expressao, arquivo, retorno, data_hora=None, justificar="
 
 # ------------------------------------------------------------------ manifesto
 OBRIGATORIOS_DO_MANIFESTO = ("base", "expressao", "arquivo", "retorno", "data_hora", "filtros")
-OPCIONAIS_DO_MANIFESTO = ("texto", "justificar")
+OPCIONAIS_DO_MANIFESTO = ("texto", "justificar", "sem_filtro")
 
 
 def _entrada_do_manifesto(e):
@@ -262,13 +269,15 @@ def _entrada_do_manifesto(e):
         raise Uso(f"`retorno` = {e['retorno']!r}: inteiro")
     if not isinstance(e["filtros"], dict):
         raise Uso(f"`filtros` = {e['filtros']!r}: tabela {{ CHAVE = \"VALOR\" }}")
-    for c in ("base", "expressao", "arquivo", *OPCIONAIS_DO_MANIFESTO):
+    if "sem_filtro" in e and not isinstance(e["sem_filtro"], bool):
+        raise Uso(f"`sem_filtro` = {e['sem_filtro']!r}: booleano")
+    for c in ("base", "expressao", "arquivo", "texto", "justificar"):
         if c in e and not isinstance(e[c], str):
             raise Uso(f"`{c}` = {e[c]!r}: texto")
     return dict(base=e["base"], expressao=e["expressao"], arquivo=e["arquivo"],
                 retorno=e["retorno"], data_hora=data_hora,
                 justificar=e.get("justificar", ""), filtros=e["filtros"],
-                texto=e.get("texto"))
+                texto=e.get("texto"), sem_filtro=e.get("sem_filtro", False))
 
 
 def _rotulo(i, e):
@@ -338,7 +347,8 @@ def recusa_lote_com_individual(a):
     individuais = [nome for nome, valor in (
         ("BASE", a.base), ("EXPRESSAO", a.expressao), ("ARQUIVO", a.arquivo),
         ("--retorno", a.retorno is not None), ("--data-hora", a.data_hora),
-        ("--texto", a.texto), ("--filtro", a.filtro), ("--justificar", a.justificar))
+        ("--texto", a.texto), ("--filtro", a.filtro), ("--sem-filtro", a.sem_filtro),
+        ("--justificar", a.justificar))
         if valor]
     if a.lote is not None and individuais:
         raise Uso(f"--lote com {', '.join(individuais)}: o manifesto declara cada execução "
@@ -421,7 +431,7 @@ def cmd_importar(ctx, a):
     if a.lote is not None:
         return importar_lote(Busca(ctx), a.lote)
     return registrar(Busca(ctx), a.base, a.expressao, a.arquivo, a.retorno, a.data_hora,
-                     a.justificar, a.filtro, a.texto)
+                     a.justificar, a.filtro, a.texto, sem_filtro=a.sem_filtro)
 
 
 def cmd_obter(ctx, a):

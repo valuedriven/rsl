@@ -104,7 +104,7 @@ def problemas_registro(ctx, dado, bds):
             if retirados:
                 problemas.append(f"{nome}: {bd}/{e.get('id')} traz campo retirado "
                                  f"{retirados}")
-            if not isinstance(e.get("filtros"), dict) or not e["filtros"]:
+            if not isinstance(e.get("filtros"), dict):
                 problemas.append(f"{nome}: {bd}/{e.get('id')} sem `filtros` declarados")
             if not isinstance(e.get("retorno"), int) or isinstance(e.get("retorno"), bool):
                 problemas.append(f"{nome}: {bd}/{e.get('id')} com `retorno` que não é inteiro")

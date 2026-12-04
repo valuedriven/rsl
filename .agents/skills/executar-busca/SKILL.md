@@ -30,6 +30,13 @@ Só **EB4** é busca definitiva nas bases. EB1 tem a pertinência calculada loca
 registros exportados; EB2 e EB3 vão à base apenas no teste de fidelidade da derivação; e
 **EB5** roda uma única vez como sonda de sensibilidade, fora do corpus.
 
+**Recorte local.** A base cujo procedimento declara o critério de intervalo temporal com
+`destino = "local"` executa a consulta e a página **sem filtro de data**: o recorte se aplica
+sobre a exportação, pelo ano do registro, antes da derivação e das conferências. Por isso a
+importação usa `--sem-filtro` e o retorno da base é anotado sem filtro; a conferência do
+recorte não espera zero nela, porque o registro anterior ao intervalo é retirado pelo leitor
+e relatado à parte.
+
 ## Antes da primeira execução numa base
 
 **Sondagem de sintaxe obrigatória.** Nunca supor que a base aceita o que a documentação
@@ -81,7 +88,8 @@ no registro de cada execução: quando o relato exigir reprodução exata, ela s
 contagens da busca. O comando
 `busca importar` confere o retorno declarado contra o arquivo, importa os registros para a
 coleção da execução no Zotero e grava o cache da exportação original em `[dados] execucoes`.
-`--retorno` e ao menos um `--filtro CHAVE=VALOR` são obrigatórios; `--texto` registra o texto
+`--retorno` e ao menos um `--filtro CHAVE=VALOR` — ou `--sem-filtro`, quando a base se
+executa sem filtro — são obrigatórios; `--texto` registra o texto
 submetido quando difere do vigente na fonte da base. Se o cache se perder, `busca obter`
 recompõe a partir da coleção e dos itens movidos pela deduplicação. A importação recusa, antes
 do Zotero e sem gravar, a execução cuja STR do protocolo ou cujo procedimento da base esteja

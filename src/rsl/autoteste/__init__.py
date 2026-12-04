@@ -208,6 +208,7 @@ def grupos():
         ("aderência sobre o conjunto", busca.aderencia),
         ("casamento local pelos termos da base", busca.casamento),
         ("corpus da derivação é a executada", busca.corpus),
+        ("recorte local na leitura das exportações", busca.recorte_local),
         ("anatomia da perda", busca.anatomia),
         ("análise da sensibilidade", busca.sensibilidade_analise),
         ("indicadores da busca", indicadores.casos),

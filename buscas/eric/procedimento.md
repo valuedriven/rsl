@@ -60,7 +60,7 @@
 
 | Critério | ID | Na consulta? | Como |
 | :--- | :---: | :--- | :--- |
-| Intervalo temporal — 2017 até a data de execução | CE1 / CE2 | **No filtro da interface** | filtro de data da página de resultados, 2017 a 2026; registrar o rótulo do filtro e o retorno antes e depois |
+| Intervalo temporal — 2017 até a data de execução | CE1 / CE2 | **Localmente**, pelo ano do registro exportado | recorte aplicado localmente, pelo ano do registro exportado; a consulta e a página de resultados, sem filtro de data |
 | Idiomas — português, inglês e espanhol | CE3 | **Não** | termos só em inglês; campo `language` não usado |
 | Tipo documental e revisão por pares | CE4 / CE5 | **Não** | `Peer reviewed only` desmarcada; campo `publicationtype` não usado |
 | Adequação temática — regra de inclusão | CE6 | Aproximado | EB4 exige termo de prática (STR3) ou de fator situacional (STR4); a formalização se decide na triagem |
@@ -264,8 +264,8 @@ Toda expressão é executada como duas consultas de campo único — `STR1` no t
 ### Como executar
 
 1. Executar as consultas de EB4, na ordem em que aparecem acima, e exportar cada uma em arquivo próprio, `eric_<consulta>.ris` (`eric_4a1.ris`, …), em `tmp/`, fora do controle de versão: o registro importa o arquivo para a coleção da execução no Zotero. A exportação aceita até 200 registros por lote (BD3/sd15-2026-11-26): consulta com retorno acima disso exige mais de uma exportação.
-2. Aplicar o filtro de data da página e anotar o retorno antes e depois, com o rótulo exato do filtro.
-3. Importar as execuções, uma por arquivo: `python3 -m rsl busca importar eric EB4 <arquivo> --retorno <n> --filtro <CHAVE>=<VALOR>`, com um `--filtro` por filtro aplicado; rodar `busca derivar`. O retorno da base é a união deduplicada, nunca a soma: o número que vai às contagens da busca é o dos únicos, com o bruto ao lado.
+2. Não aplicar filtro de data na consulta nem na página, e anotar o retorno sem filtro: o recorte de CE1/CE2 é aplicado localmente, pelo ano do registro exportado.
+3. Importar as execuções, uma por arquivo: `python3 -m rsl busca importar eric EB4 <arquivo> --retorno <n> --sem-filtro` (a ERIC se executa sem filtro); rodar `busca derivar`. O retorno da base é a união deduplicada, nunca a soma: o número que vai às contagens da busca é o dos únicos, com o bruto ao lado.
 4. Executar EB5 (5a e 5b) uma única vez e registrar com `EB5`.
 5. Medir a aderência (seção 5). Abaixo do limiar de aderência (`limiar_aderencia`, `python3 -m rsl configuracao mostrar`), passar à contingência das variantes.
 
@@ -273,7 +273,7 @@ Toda expressão é executada como duas consultas de campo único — `STR1` no t
 
 #### Refinamento por cruzamento título × resumo
 
-Disparo: retorno da 4a acima do limite de triagem fixado pelo ReT e registrado nas contagens da busca. Forma: substituir a 4a pelas consultas abaixo, aplicando o filtro de data da página de 2017 a 2026 em cada uma; registrar o retorno antes e depois. O recorte de ano não vai na consulta: os campos `pubyearmin`/`pubyearmax` não recortam como o filtro da página.
+Disparo: retorno da 4a acima do limite de triagem fixado pelo ReT e registrado nas contagens da busca. Forma: substituir a 4a pelas consultas abaixo, executando cada uma sem filtro de data; registrar o retorno. O recorte de CE1/CE2 se aplica localmente, pelo ano do registro exportado.
 
 | # | Consulta |
 | :---: | :--- |
@@ -297,7 +297,7 @@ Disparo: estudo que trata do artefato sem o nomear no título nem no resumo. For
 
 #### Contingência — consultas curtas, sem agrupamento
 
-Disparo: aderência reprovada na busca por campo. Forma: executar todas as consultas abaixo, aplicar o filtro de data da página de 2017 a 2026 em cada uma, exportar e deduplicar em conjunto. O recorte de ano não vai na consulta: os campos `pubyearmin`/`pubyearmax` não recortam como o filtro da página. Não reproduzem EB4; a adoção exige emenda e a recomposição de FCT1 AND FCT2 AND (FCT3 OR FCT4) com `AND` entre um termo de cada faceta.
+Disparo: aderência reprovada na busca por campo. Forma: executar todas as consultas abaixo, sem filtro de data, exportar e deduplicar em conjunto; o recorte de CE1/CE2 se aplica localmente, pelo ano do registro exportado. Não reproduzem EB4; a adoção exige emenda e a recomposição de FCT1 AND FCT2 AND (FCT3 OR FCT4) com `AND` entre um termo de cada faceta.
 
 | # | Consulta | # | Consulta |
 | :---: | :--- | :---: | :--- |

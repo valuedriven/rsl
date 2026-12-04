@@ -575,6 +575,184 @@ def corpus(ctx, g):
             casados == {"SX1": False, "SX2": True}, str(casados))
 
 
+def recorte_local(ctx, g):
+    """Recorte local com exportações sintéticas: uma base que declara o critério de intervalo
+    com `destino = "local"` e a mesma base na fonte original, com filtro.
+
+    O registro anterior à janela sai da derivação, da aderência, da fidelidade (registrada e
+    com ARQUIVO), da sensibilidade, da simulação e dos indicadores; o registro sem ano fica,
+    marcado; a base com filtro não muda e a conferência do recorte segue como antes. Cada
+    retirada se demonstra desligando `bases_recorte_local`, quando o registro volta ao uso.
+    """
+    from ..busca import fidelidade as F                          # noqa: PLC0415
+    from ..busca import indicadores as I                         # noqa: PLC0415
+    from ..busca import registro as R                            # noqa: PLC0415
+    from ..busca import simulacao as SI                          # noqa: PLC0415
+
+    b, sigla, motivos = _base_que_compoe(ctx)
+    if sigla is None:
+        g.nao_executa("nenhuma base com composição legível — " + "; ".join(motivos),
+                      quantos=8)
+        return
+    dimensao = ctx.config.valor("conferencia.dimensao_recorte")
+    ids_recorte = {x["id"] for x in b.d["criterios"] if x["dimensao"] == dimensao}
+    try:
+        dado = fonte_de(ctx, b.d, sigla)
+        k = next(k for k, c in enumerate(dado["criterios"])
+                 if c["ids"] and set(c["ids"]) <= ids_recorte)
+    except (ErroRSL, LookupError, StopIteration) as e:
+        g.nao_executa(f"{sigla}: fonte sem critério de intervalo temporal legível — "
+                      f"{str(e)[:80]}", quantos=8)
+        return
+    # A base de recorte local: a fonte original com o critério de intervalo em `local`.
+    dado["criterios"][k]["destino"] = G.DESTINO_LOCAL
+    dado["criterios"][k].pop("clausula", None)
+    ctx_local = com_fonte(ctx, sigla, dado)
+
+    conf = sorted(b.d["papeis"]["especificas"])[0]
+    ano = b.ano_min
+    in1 = ("Registro sintetico dentro da janela 1 do autoteste", str(ano),
+           "10.0000/autoteste.recorte.in1")
+    in2 = ("Registro sintetico dentro da janela 2 do autoteste", str(ano + 1),
+           "10.0000/autoteste.recorte.in2")
+    perdido = ("Registro sintetico perdido dentro da janela do autoteste", str(ano + 2),
+               "10.0000/autoteste.recorte.perdido")
+    velho_exec = ("Registro sintetico anterior a janela na executada", str(ano - 1),
+                  "10.0000/autoteste.recorte.velhoexec")
+    velho_sonda = ("Registro sintetico anterior a janela so na sonda", str(ano - 2),
+                   "10.0000/autoteste.recorte.velhosonda")
+    sem_ano = ("Registro sintetico sem ano do autoteste", "",
+               "10.0000/autoteste.recorte.semano")
+    executada = [in1, in2, velho_exec, sem_ano]
+    sonda = [in1, in2, velho_exec, velho_sonda, sem_ano, perdido]
+    conferencia = [in1, velho_exec, sem_ano]
+
+    def chave(reg):
+        return chave_dedup({"doi": reg[2], "titulo": reg[0]})
+
+    velho_exec_k, velho_sonda_k, sem_ano_k = (chave(velho_exec), chave(velho_sonda),
+                                              chave(sem_ano))
+    with tempfile.TemporaryDirectory() as tmp:
+        pasta = pathlib.Path(tmp)
+        (pasta / "executada.ris").write_text(_ris(executada), encoding="utf-8")
+        (pasta / "sonda.ris").write_text(_ris(sonda), encoding="utf-8")
+        (pasta / "conferencia.ris").write_text(_ris(conferencia), encoding="utf-8")
+        bd = b.bd_de[sigla]
+        registro = {"bases": {bd: {"base": sigla, "execucoes": [
+            {"id": "EX1", "expressao": b.executada,
+             "arquivo": str(pasta / "executada.ris"), "registros_lidos": len(executada),
+             "status": "valida"},
+            {"id": "EX2", "expressao": b.sonda, "arquivo": str(pasta / "sonda.ris"),
+             "registros_lidos": len(sonda), "status": "valida"},
+            {"id": "EX3", "expressao": conf, "arquivo": str(pasta / "conferencia.ris"),
+             "registros_lidos": len(conferencia), "status": "valida"}]}}}
+        cfg = _em_cache(ctx, registro, pasta)
+        (pasta / "registro.json").write_text(json.dumps(registro), encoding="utf-8")
+        cfg = Configuracao(cfg.com("dados.registro", str(pasta / "registro.json")),
+                           cfg.arquivo)
+
+        def busca(onde):
+            return Busca(onde.com_config(cfg))
+
+        bx = busca(ctx_local)
+        desligada = busca(ctx_local)
+        desligada._bases_recorte_local = frozenset()
+        filtrada = busca(ctx)
+
+        def quieto(*_a, **_k):
+            pass
+
+        def derivacao(caixa):
+            cod, texto, erro = _roda_analise(lambda: derivar(caixa))
+            linhas = _linhas_csv(cfg.saida("registros"))
+            return cod, texto, erro, linhas
+
+        cod_l, texto_l, erro_l, linhas_l = derivacao(bx)
+        _, texto_d, _, linhas_d = derivacao(desligada)
+        _, texto_f, _, _ = derivacao(filtrada)
+        titulos_l = {normaliza(x["titulo"]) for x in linhas_l}
+        titulos_d = {normaliza(x["titulo"]) for x in linhas_d}
+        linha_sem_ano = next((x for x in linhas_l
+                              if normaliza(x["titulo"]) == normaliza(sem_ano[0])), {})
+
+        g.testa("derivação: registro anterior ao intervalo retirado e relatado",
+                cod_l == Saida.OK and "retirados pelo recorte local" in texto_l
+                and f"{sigla}: {len(executada)} lidos, 1 retirados pelo recorte local, "
+                    f"{len(executada) - 1} seguem" in texto_l
+                and normaliza(velho_exec[0]) not in titulos_l,
+                f"{cod_l.name} {erro_l[:100]} — {texto_l[-200:]}")
+        g.testa("derivação: conferência do recorte continua zero na base local",
+                "fora ........... 0" in texto_l, texto_l[-200:])
+        g.testa("derivação: registro sem ano mantido e marcado como `ano ausente`",
+                normaliza(sem_ano[0]) in titulos_l
+                and linha_sem_ano.get("recorte") == "ano ausente", str(linha_sem_ano))
+        g.testa("com o recorte local desligado, o registro antigo sai pela conferência do "
+                "recorte, que pede investigação",
+                "retirados pelo recorte local" not in texto_d
+                and "fora ........... 1" in texto_d and "Investigar" in texto_d
+                and normaliza(velho_exec[0]) not in titulos_d,
+                texto_d[-250:])
+        g.testa("base com filtro: leitura intocada e conferência do recorte como antes",
+                sigla not in filtrada.bases_recorte_local
+                and "retirados pelo recorte local" not in texto_f
+                and "fora ........... 1" in texto_f and "Investigar" in texto_f,
+                texto_f[-250:])
+
+        def unicos(caixa):
+            with contextlib.redirect_stdout(io.StringIO()):
+                return {chave_dedup(r) for r in registros_unicos(caixa)}
+
+        ader_l, ader_d = unicos(bx), unicos(desligada)
+        g.testa("aderência: registro anterior ao intervalo fora do corpus; sem o recorte, "
+                "ele conta",
+                velho_exec_k not in ader_l and sem_ano_k in ader_l
+                and velho_exec_k in ader_d, f"{len(ader_l)} com, {len(ader_d)} sem")
+
+        def direto(caixa, caminho=None):
+            return F.mede_divergencia(caixa, sigla, conf, caminho=caminho, saida=quieto)
+
+        arq = str(pasta / "conferencia.ris")
+        reg_l = direto(bx)["direto"]
+        arq_l = direto(bx, arq)["direto"]
+        reg_d = direto(desligada)["direto"]
+        arq_d = direto(desligada, arq)["direto"]
+        g.testa("fidelidade registrada: registro anterior ao intervalo fora da execução "
+                "direta; sem o recorte, ele entra",
+                velho_exec_k not in reg_l and sem_ano_k in reg_l
+                and velho_exec_k in reg_d, f"{len(reg_l)} com, {len(reg_d)} sem")
+        g.testa("fidelidade com ARQUIVO: arquivo também passa pelo recorte local; sem o "
+                "recorte, o registro antigo entra",
+                velho_exec_k not in arq_l and sem_ano_k in arq_l
+                and velho_exec_k in arq_d, f"{len(arq_l)} com, {len(arq_d)} sem")
+
+        _, sonda_l, perda_l = SI.leitura_da_perda(bx, sigla)
+        _, sonda_d, perda_d = SI.leitura_da_perda(desligada, sigla)
+        g.testa("sensibilidade e simulação: registro anterior ao intervalo fora da sonda e "
+                "da perda; sem o recorte, ele entra",
+                velho_sonda_k not in perda_l and velho_exec_k not in perda_l
+                and sem_ano_k in {chave_dedup(r) for r in sonda_l}
+                and len(perda_l) == 1
+                and velho_sonda_k in perda_d and len(perda_d) == 2,
+                f"perda {len(perda_l)} com, {len(perda_d)} sem")
+
+        def indicador(caixa):
+            return next(x for x in I.calcula(caixa, sigla, apenas=["sensibilidade"])
+                        if x["indicador"] == "sensibilidade")
+
+        ind_l, ind_d = indicador(bx), indicador(desligada)
+        g.testa("indicadores: a sonda lida pelo indicador não traz o registro anterior ao "
+                "intervalo; sem o recorte, traz",
+                (ind_l["numerador"], ind_l["denominador"]) == (1, 4)
+                and (ind_d["numerador"], ind_d["denominador"]) == (2, 6),
+                f"{ind_l['numerador']}/{ind_l['denominador']} com, "
+                f"{ind_d['numerador']}/{ind_d['denominador']} sem")
+
+        g.testa("`recorta_local` na base com filtro devolve os registros como vieram",
+                R.recorta_local(filtrada, sigla, [{"titulo": velho_exec[0],
+                                                   "ano": velho_exec[1],
+                                                   "doi": velho_exec[2]}])[1] == [])
+
+
 # ------------------------------------------------------------- anatomia da perda
 def _ris_anat(linhas):
     """RIS de ensaio com idioma e tipo, que a causa `filtro` relata."""
@@ -2093,10 +2271,11 @@ def registro_e_dedup(ctx, g):
                                       ("Estudo sintético só da sonda", 2022,
                                        "10.0000/autoteste.dedup.9")]))
 
-        def registra(bx, fake, arq=arquivo, expr=None, n=len(registros)):
+        def registra(bx, fake, arq=arquivo, expr=None, n=len(registros), sem_filtro=False):
             return _roda_analise(lambda: E.registrar(
-                bx, sigla, expr or bx.executada, arq, n, data_hora=quando, filtros=filtros,
-                cliente=fake))
+                bx, sigla, expr or bx.executada, arq, n, data_hora=quando,
+                filtros=None if sem_filtro else filtros, cliente=fake,
+                sem_filtro=sem_filtro))
 
         fake = _FakeZotero(chave_buscas)
         cod, _, erro = registra(b, fake)
@@ -2213,6 +2392,30 @@ def registro_e_dedup(ctx, g):
         g.testa("registro sem --filtro: USO antes de qualquer pedido ao Zotero",
                 cod == Saida.USO and len(fake.itens) == n_itens, cod.name)
 
+        pasta5 = raiz / "sem_filtro"
+        cx5, b5 = _cenario_de_registro(ctx, pasta5)
+        fake5 = _FakeZotero(chave_buscas)
+        cod, _, erro = registra(b5, fake5, sem_filtro=True)
+        ex5 = (_execucoes_gravadas(b5, bd) or [{}])[0]
+        doc5 = json.loads(b5.registro.read_text(encoding="utf-8"))
+        g.testa("registro com --sem-filtro: `filtros` vazio, grava, e `dados conferir` aceita",
+                cod == Saida.OK and ex5.get("filtros") == {}
+                and not problemas_registro(cx5, doc5, [x["id"] for x in b5.d["bases"]]),
+                f"{cod.name} {erro[:120]} {ex5.get('filtros')}")
+        cod, _, erro = _roda_analise(lambda: E.registrar(
+            b5, sigla, b5.executada, arquivo, len(registros), data_hora=quando,
+            filtros=["ano=2020"], cliente=fake5, sem_filtro=True))
+        g.testa("--sem-filtro com --filtro: USO, nada registrado",
+                cod == Saida.USO and "--sem-filtro" in erro
+                and len(_execucoes_gravadas(b5, bd)) == 1, f"{cod.name} {erro[:120]}")
+        from ..__main__ import _parser                            # noqa: PLC0415
+        _, grupos_ = _parser()
+        sub_ = next(x for x in grupos_["busca"]._actions if x.choices)
+        ajuda = " ".join(sub_.choices["importar"].format_help().split())
+        g.testa("a ajuda de `busca importar` mostra `--sem-filtro` e a exclusão de "
+                "`--filtro`", "--sem-filtro" in ajuda and "filtros" in ajuda
+                and "Exclui --filtro" in ajuda, ajuda[:300])
+
         # Importação parcial: a coleção fica sem um item, e nada é registrado.
         pasta2 = raiz / "parcial"
         _, b2 = _cenario_de_registro(ctx, pasta2)
@@ -2300,6 +2503,8 @@ def importacao_por_manifesto(ctx, g):
                 for c, v in e.items():
                     if isinstance(v, dict):
                         v = "{ " + ", ".join(f'{x} = "{y}"' for x, y in v.items()) + " }"
+                    elif isinstance(v, bool):
+                        v = "true" if v else "false"
                     elif isinstance(v, str):
                         v = json.dumps(v, ensure_ascii=False)
                     linhas.append(f"{c} = {v}")
@@ -2359,6 +2564,21 @@ def importacao_por_manifesto(ctx, g):
                 cod == Saida.USO and "filtros" in erro and not fake.pedidos,
                 f"{cod.name} {erro[:120]}")
 
+        _, b_semf = _cenario_de_registro(ctx, raiz / "sem_filtro_lote")
+        fake_semf = _FakeZotero(chave_buscas)
+        cod, out, erro = roda(b_semf, manifesto("sem_filtro.toml",
+                                                [entrada(0, filtros={}, sem_filtro=True)]),
+                              fake_semf)
+        ex4 = _execucoes_gravadas(b_semf, bd)
+        g.testa("manifesto com `sem_filtro = true` e `filtros` vazio: importa com filtros "
+                "vazio", cod == Saida.OK and len(ex4) == 1
+                and ex4[0].get("filtros") == {}, f"{cod.name} {erro[:120]}")
+        cod, out, erro = roda(b2, manifesto("filtros_vazio.toml", [entrada(0, filtros={})]),
+                              fake)
+        g.testa("manifesto com `filtros` vazio e sem `sem_filtro`: USO, nada importado",
+                cod == Saida.USO and "sem_filtro" in erro and not fake.pedidos,
+                f"{cod.name} {erro[:120]}")
+
         # Retomada: falha externa na terceira; a repetição pula as duas registradas.
         _, b3 = _cenario_de_registro(ctx, raiz / "retomada")
         falha = _FakeFalhaNaColecao(chave_buscas, falha_em=3)
@@ -2386,7 +2606,8 @@ def importacao_por_manifesto(ctx, g):
         # Uso: --lote com argumento individual; sem --lote, faltam os posicionais.
         def ns(**k):
             base = dict(lote=None, base=None, expressao=None, arquivo=None, retorno=None,
-                        data_hora=None, texto=None, filtro=[], justificar="")
+                        data_hora=None, texto=None, filtro=[], sem_filtro=False,
+                        justificar="")
             base.update(k)
             return argparse.Namespace(**base)
         lote_com = ns(lote="m.toml", base=sigla, expressao="EB4", arquivo="a.ris")

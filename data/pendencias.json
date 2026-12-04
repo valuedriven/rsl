@@ -68,11 +68,11 @@
       "id": "PD47",
       "categoria": "conferencias-da-busca",
       "base": "BD3 — ERIC",
-      "descricao": "O recorte de CE1 e CE2 na ERIC passa a ser local, pelo ano do registro exportado, com a EB4 e a EB5 executadas sem filtro de data (data/historico.md, 2026-12-03, \"Recorte temporal da ERIC aplicado localmente\"). As ferramentas ainda não sustentam esse meio: o destino de critério não tem a forma local, `busca derivar` trata registro fora do intervalo como divergência, e as conferências da busca não recortam. A implementação é a change `recorte-temporal-local`.",
+      "descricao": "O recorte de CE1 e CE2 na ERIC é local, pelo ano do registro exportado, com a EB4 e a EB5 executadas sem filtro de data (data/historico.md, 2026-12-03, \"Recorte temporal da ERIC aplicado localmente\"). A change `recorte-temporal-local` implementou o destino `local`, o recorte em todos os leitores das exportações e a importação com `--sem-filtro`; o procedimento da ERIC foi regenerado. Resta executar a EB4 e a EB5.",
       "origem": "data/historico.md, 2026-12-03; buscas/eric/sondagens.toml, resultado BD3/sd27-2026-12-03",
       "bloqueia": "a execução da EB4 e da EB5 na ERIC",
-      "acao_sugerida": "aplicar a change `recorte-temporal-local` e regenerar o procedimento da ERIC; depois executar a EB4 e a EB5 da ERIC sem filtro de data (skill executar-busca).",
-      "responsavel": "pesquisador; agente, na change"
+      "acao_sugerida": "executar a EB4 e a EB5 da ERIC sem filtro de data, importando com `--sem-filtro`, e rodar `busca derivar` (skill executar-busca).",
+      "responsavel": "pesquisador"
     },
     {
       "id": "PD48",

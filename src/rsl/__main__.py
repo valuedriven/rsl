@@ -339,8 +339,11 @@ def _parser():
     p.add_argument("--texto", help="texto completo submetido, quando difere do vigente na "
                                    "fonte da base")
     p.add_argument("--filtro", action="append", default=[], metavar="CHAVE=VALOR",
-                   help="filtro aplicado (ano, idioma, tipo documental…); obrigatório ao "
-                        "menos um, repetível")
+                   help="filtro aplicado (ano, idioma, tipo documental…), repetível; "
+                        "exige --sem-filtro quando a execução não aplica nenhum")
+    p.add_argument("--sem-filtro", action="store_true",
+                   help="declara a execução sem filtro aplicado; grava `filtros` vazio. "
+                        "Exclui --filtro")
     p.add_argument("--justificar", default="",
                    help="motivo aceito para retorno declarado divergente do arquivo")
     p = novo("busca", "obter", "recompõe o cache da execução a partir da coleção viva e dos "

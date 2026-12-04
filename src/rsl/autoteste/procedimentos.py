@@ -614,6 +614,22 @@ def geracao(ctx, g):
             G.ESQUELETO["s6_como"] in s6 and G.ESQUELETO["s6_como"] not in s4
             and G.LINHA_EXECUCAO in s6 and G.LINHA_EXECUCAO not in s4
             and (G.ESQUELETO["s6_variantes"] in s6 or not dado["prosa"].get("variantes")))
+    # A §2 apresenta o destino pelo texto da gramática; o recorte local é o caso que a
+    # geração não teria como exercitar pela fonte corrente se a base não o declarasse.
+    ids_recorte = {x["id"] for x in d["criterios"]
+                   if x["dimensao"] == ctx.config.valor("conferencia.dimensao_recorte")}
+    k_local = next((k for k, c in enumerate(dado["criterios"])
+                    if set(c["ids"]) <= ids_recorte), None)
+    if k_local is None:
+        g.falha("mutação não aplicada: base sem critério de intervalo temporal")
+    else:
+        dado_l = copy.deepcopy(dado)
+        dado_l["criterios"][k_local]["destino"] = G.DESTINO_LOCAL
+        dado_l["criterios"][k_local].pop("clausula", None)
+        _, _, texto_l = gera_base(com_fonte(ctx, alvo, dado_l), d, alvo)
+        s2 = secao_n(texto_l, 2)
+        g.testa(f"a §2 apresenta o destino `local` pelo ano do registro exportado [{alvo}]",
+                G.DESTINO_TEXTO[G.DESTINO_LOCAL] in s2, f"{s2[-240:]!r}")
     caps_a = le_fonte(ctx, d, alvo)["capacidades"]
     g.testa(f"a §1 traz a tabela de capacidades, com o estado calculado e o elemento, e "
             f"nenhum roteiro de sondagem [{alvo}]",
