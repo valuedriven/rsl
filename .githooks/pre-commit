@@ -1,0 +1,5 @@
+#!/bin/sh
+# Recusa o commit com `resumo` na versão do índice dos arquivos de sensibilidade.
+# Ativar uma vez por clone: git config core.hooksPath .githooks
+# Limite: git commit --no-verify contorna o gancho; `dados conferir --indice` roda à mão.
+PYTHONPATH=src python3 -m rsl dados conferir --indice

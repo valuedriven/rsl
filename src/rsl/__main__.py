@@ -78,8 +78,11 @@ def _parser():
          "relatorio", "cmd_gramatica", contexto=False)
 
     grupo("dados", "arquivos alimentados pela execução")
-    novo("dados", "conferir", "confere os arquivos alimentados contra o protocolo",
-         "dados", "cmd_conferir_dados")
+    p = novo("dados", "conferir", "confere os arquivos alimentados contra o protocolo",
+             "dados", "cmd_conferir_dados")
+    p.add_argument("--indice", action="store_true",
+                   help="confere, na versão do índice do git, o `resumo` dos arquivos de "
+                        "`[analise] sensibilidade`; é o que o gancho de pre-commit executa")
 
     grupo("projeto", "visão geral, avaliação, cascata, autoteste e pendências")
     novo("projeto", "autoteste", "injeta defeitos em cópias e exige que cada conferência "

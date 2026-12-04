@@ -1,506 +1,564 @@
 # Sensibilidade da base eric — amostra da sonda a classificar à mão.
 #
-# Edite `elegivel` (vazio, "sim" ou "não"), `facetas` (true ou false em cada faceta do
+# Edite `elegivel` (vazio, "yes" ou "no"), `facetas` (true ou false em cada faceta do
 # protocolo, por exemplo `facetas = { FCT1 = true, FCT2 = true, FCT3 = false, FCT4 = false }`)
 # e `nota` (texto livre) de cada [[amostra]].
-# `chave`, `titulo`, `ano` e `doi` são calculados, e a ordem é a de leitura (ou a do título,
-# sem a cópia das sementes): a regravação a refaz e preserva só a classificação das chaves
-# que continuam na perda.
+# Ao anotar `elegivel`, apague o `resumo` da entrada: o resumo só fica enquanto a entrada não
+# está classificada, e o versionamento recusa o arquivo que ainda o traz.
+# `doi`, `titulo`, `ano`, `palavras_chave` e `resumo` são calculados: `doi` e `titulo` não se
+# editam, porque a chave (calculada na leitura, do DOI ou do título) muda com eles. A ordem é
+# a de leitura (ou a do título, sem a cópia das sementes): a regravação a refaz e preserva só
+# a classificação das chaves que continuam na perda.
 # `[[fora_da_amostra]]` guarda a classificação de chave que deixou a amostra sem deixar a
-# perda; não se edita.
+# perda; não se edita e não traz `resumo`.
 
 
 [[amostra]]
-chave = "doi:10.1108/aaouj-01-2020-0005"
-elegivel = ""
-facetas = {}
-nota = ""
+doi = "10.1108/AAOUJ-01-2020-0005"
 titulo = "Comparative Study of Knowledge and Use of Bloom's Digital Taxonomy by Teachers and Students in Virtual and Conventional Universities"
 ano = "2020"
-doi = "10.1108/AAOUJ-01-2020-0005"
-
-[[amostra]]
-chave = "ti:student model initialization using domain knowledge ontology representative subset"
-elegivel = ""
+palavras_chave = "Taxonomy; Educational Technology; Technology Uses in Education; Verbs; Electronic Learning; Thinking Skills; Educational Environment; Conventional Instruction; College Students; College Faculty; Teaching Methods; Learning Processes; Foreign Countries; Student Attitudes; Teacher Attitudes"
+resumo = "Purpose: This paper intended to explore the knowledge and use of the digital verbs and tools by the students and teachers for conceptual understanding in the virtual and conventional learning environment. The study also explored the use of such digital tools for lower- and higher-order thinking. Design/methodology/approach: A survey research method was used for the study. All the students and teachers of the faculty of education from one virtual and one conventional university were the population of this study. Teachers were selected through census sampling. Student enrollment in the faculty of education of the virtual university during Spring 2019 was 1,139 while the conventional university had 1,809 students. In total, 20% of the students from each of the two universities were sampled by using a convenient proportionate sampling technique. A questionnaire was developed by the researchers and validated by three experts before administration. The reliability of the instrument was a = 0.934. Mean, SD, parametric and nonparametric statistics were applied for data analysis. Findings: The study reveals that the students of ODL are far better in using digital tools and activities that is, googling, collaborating and Skyping. They are good at understanding and application levels and are involved in higher-order thinking tasks, that is, publishing and podcasting as well. Unlike the students, the teachers of the virtual university are using digital tools of lower-order thinking. The authors infer that the students and teachers of the online universities are using these tools regularly because of the demands of the ODL environment. These findings suggest further research to explore the factors that hinder the use of higher-order thinking skills by the teachers in the online environment. Originality/value: The study suggests the adoption of Bloom's digital taxonomy in teaching--learning processes, that is, curriculum, instructions and assessment for the millennials. The findings may motivate the online and conventional higher education institutions to adopt digital pedagogy for instructional purposes as the students of the digital age are already extensively involved with digital tools."
 facetas = {}
 nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = ""
 titulo = "Student Model Initialization Using Domain Knowledge Ontology Representative Subset"
 ano = "2020"
-doi = ""
-
-[[amostra]]
-chave = "ti:careful whisper using ecoaching and a feedback taxonomy to provide practicum feedback for preservice teachers"
-elegivel = ""
+palavras_chave = "Electronic Learning; Educational Technology; Models; Intelligent Tutoring Systems; Knowledge Level; Prior Learning; Knowledge Representation; Programming; Undergraduate Students; Intellectual Disciplines"
+resumo = "In intelligent e-learning systems that adapt a learning and teaching process to student knowledge, it is important to adapt the system as quickly as possible. However, adaptation is not possible until the student model is initialized. In this paper, a new approach to student model initialization using domain knowledge representative subset is described. The approach defines which concepts from domain knowledge should be included in the initial test so the system can make conclusions about what students truly know about domain knowledge. This representative subset of domain knowledge is defined using non-semantic mathematical approach based on graph theory. The initial test, created over a domain knowledge representative subset, guarantees encompassing all concepts that are relevant to domain knowledge. A two-level case study is conducted on what would be the representative subset of one selected domain knowledge. It compares semantically selected domain knowledge representative subsets (semantical analysis was done by domain area experts) to a non-semantical, mathematically selected domain knowledge representative subset. The results of the case study show that problems of inequality of semantically selected domain knowledge representative subsets are easily overcome using the presented approach."
 facetas = {}
 nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = ""
 titulo = "Careful Whisper: Using eCoaching and a Feedback Taxonomy to Provide Practicum Feedback for Preservice Teachers"
 ano = "2025"
-doi = ""
-
-[[amostra]]
-chave = "ti:polanyi and the revised taxonomy teaching technology for high level creative thinking and risk taking"
-elegivel = ""
+palavras_chave = "Preservice Teacher Education; Feedback (Response); Coaching (Performance); Taxonomy; Foreign Countries; Teacher Educators; Teacher Attitudes; Preservice Teachers; Student Attitudes; Practicums"
+resumo = "Many institutes for initial teacher education struggle to organise effective performance feedback within the context of student teaching practicum. As the cooperating teachers who provide this feedback bring their individualised ontologies, feedback practices have been characterised by inconsistencies in the amount and quality of performance feedback. In this small-scale study carried out in the Netherlands, we explored affordances of eCoaching using a standardised feedback taxonomy. With the help of Bluetooth technology and the Synchronous Online Feedback Taxonomy, four teacher educators provided eCoaching to eight preservice teachers over the course of three lessons. We interviewed teacher educators and preservice teachers about their experiences with eCoaching using the feedback taxonomy during secondary school practicum. Overall, both groups of participants were positive about eCoaching using the taxonomy. Teacher educators observed preservice teachers self-regulating when implementing prior feedback in their lessons. Preservice teachers indicated increased confidence following the lessons with eCoaching."
 facetas = {}
 nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = ""
 titulo = "Polanyi and the Revised Taxonomy: Teaching Technology for High-Level Creative Thinking and Risk Taking"
 ano = "2022"
-doi = ""
-
-[[amostra]]
-chave = "ti:development of a pandemic awareness stem outreach curriculum utilizing a computational thinking taxonomy framework"
-elegivel = ""
+palavras_chave = "Risk; Creativity; Thinking Skills; Technology Integration; Teaching Methods; Teacher Student Relationship; Taxonomy; Mastery Learning; Learning Processes; Models; Problem Solving; Computer Assisted Instruction; Cognitive Processes; Learning Theories; Metacognition; Schemata (Cognition)"
+resumo = "This paper presents a model for mastery learning. The framework for this model overlays the cognitive and knowledge dimensions from Krathwohl's revision of Bloom's Taxonomy, the Revised Taxonomy, with Polanyi's theory of personal knowledge. A simplified framework integrates Polanyi's concepts of subsidiary and focal awareness with the Revised Taxonomy levels of knowledge acquisition to form a new model consisting of two dynamic parts: base thought and elevated thought. The base/elevated thought framework serves as a model for mastery learning with regards to the usefulness, application, and integration of technology into the creative problem-solving process. Allocating base knowledge to other means of instruction (for example, online tutorials or flipped classroom techniques) frees up the instructor's time and allows the expert (teacher) to engage novices (students) in more direct student-instructor contextual learning requiring higher levels of cognitive thinking. While this paper proposes the use of the framework within the context of a technology-focused model, its application has potential for other learning scenarios."
 facetas = {}
 nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = ""
 titulo = "Development of a Pandemic Awareness STEM Outreach Curriculum: Utilizing a Computational Thinking Taxonomy Framework"
 ano = "2021"
-doi = ""
-
-[[amostra]]
-chave = "doi:10.1108/qae-01-2022-0023"
-elegivel = ""
+palavras_chave = "Science Education; Science Curriculum; STEM Education; Informal Education; Outreach Programs; Curriculum Development; COVID-19; Pandemics; Computation; Thinking Skills; Taxonomy; Middle School Students; Epidemiology; Scientific Concepts; Problem Solving; Hands on Science; Curriculum Design; Teaching Methods"
+resumo = "Computational thinking is an essential skill in the modern global workforce. The current public health crisis has highlighted the need for students and educators to have a deeper understanding of epidemiology. While existing STEM curricula has addressed these topics in the past, current events present an opportunity for new curricula that can be designed to present epidemiology, the science of public health, as a modern topic for students that embeds the problem-solving and mathematics skills of computational thinking practices authentically. Using the Computational Thinking Taxonomy within the informal education setting of a STEM outreach program, a curriculum was developed to introduce middle school students to epidemiological concepts while developing their problem-solving skills, a subset of their computational thinking and mathematical thinking practices, in a contextually rich environment. The informal education setting at a Research I Institution provides avenues to connect diverse learners to visually engaging computational thinking and data science curricula to understand emerging teaching and learning approaches. This paper documents the theory and design approach used by researchers and practitioners to create a Pandemic Awareness STEM Curriculum and future implications for teaching and learning computational thinking practices through engaging with data science."
 facetas = {}
 nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = "10.1108/QAE-01-2022-0023"
 titulo = "Forming an Academic Program Review Learning Community: Description of a Conceptual Model"
 ano = "2022"
-doi = "10.1108/QAE-01-2022-0023"
-
-[[amostra]]
-chave = "doi:10.1080/10494820.2019.1711132"
-elegivel = ""
+palavras_chave = "Higher Education; Educational Quality; Quality Assurance; Educational Assessment; Communities of Practice; College Faculty; Program Evaluation; Cooperative Learning; Models; Leadership Styles; Educational Development"
+resumo = "Purpose: Higher education institutions are required to evaluate program quality through cyclical program review processes. Despite often being considered the \"gold standard\" of academic review, there persists dissatisfaction with the lack of integration of program review findings into other planning processes, such as budgeting, assessment and strategic planning. As a result, the notion of program review action plans \"collecting dust on the shelf\" is so ubiquitous that the concept is normalized as an expected outcome. The purpose of this paper is to describe a conceptual model whereby teams of faculty members receive education and training from quality assurance practitioners and educational developers, access to institutional resources, opportunities for cross-departmental collaborations and collective advocacy to increase the capacity of faculty members to implement improvement goals resulting from program reviews. Design/methodology/approach: The authors theorize that a professional learning community is a meaningful approach to program review and present a conceptual model -- the Academic Program Review Learning Community (PRLC): as an antidote to hierarchical, fragmented, compliance-oriented processes. The authors suggest that the PRLC offers a reliable institutional framework for learning through formalized structures and nested support services, including peer learning and external coaching, which can enhance the catalytic capacity of reviews. Findings: The authors argue that postsecondary institutions should create formal structures for incorporating learning communities because, without a reliable infrastructure for collective learning, decision-making may be fragmented oridiosyncratic because of shifting demands, priorities or disconnected faculty. Originality/value: A learning community model for program review fits well with a new way to think about program review because faculty are most engaged when they feel ownership over the process. Furthermore, few models exist for conducting program review; as a result, chairs and academics often struggle to conduct reviews without a coherent framework to draw upon."
 facetas = {}
 nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = "10.1080/10494820.2019.1711132"
 titulo = "A Conceptual Model for Integrating Affordances of Mobile Technologies into Task-Based Language Teaching"
 ano = "2022"
-doi = "10.1080/10494820.2019.1711132"
-
-[[amostra]]
-chave = "doi:10.1007/s10798-020-09621-x"
-elegivel = ""
+palavras_chave = "Teaching Methods; Technology Integration; Telecommunications; Handheld Devices; Educational Theories; Task Analysis; Guidelines; Learning Processes; English (Second Language); Computer Software; Video Technology; Communicative Competence (Languages); Social Media; Language Proficiency; Computer Assisted Instruction; Student Attitudes; Metacognition; Peer Relationship; Instructional Design"
+resumo = "Due to a range of different affordances, mobile technologies can be used pedagogically for language teaching and learning. However, the connection of technology to education needs to be grounded in theoretical frameworks and methodological principles. Task-based language teaching (TBLT), as an optimal approach to language teaching and learning, provides rationale and methodological principles for the application of mobile technologies. The Conversational Framework (Laurillard, D. (2007). Pedagogical forms for mobile learning: framing research questions. In N. Pachler (Ed.), \"Mobile learning: towards a research agenda\" (pp. 153-175). London: UCL university.), on the other hand, can be adapted as a framework for the design of learning process as well as for the test of affordances of mobile technologies. Based on these components, a conceptual model for integrating affordances of mobile technologies into TBLT is proposed in this study. Such a model will serve practice as well as research on the educational uses of mobile technologies in the domain of language teaching and learning. Specific procedures for the implementation of the model are illustrated and demands for teachers as well as students are discussed."
 facetas = {}
 nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = "10.1007/s10798-020-09621-x"
 titulo = "Applying Bloom's Taxonomy in Transdisciplinary Engineering Design Education"
 ano = "2022"
-doi = "10.1007/s10798-020-09621-x"
-
-[[amostra]]
-chave = "doi:10.1007/s11858-018-1002-9"
-elegivel = ""
+palavras_chave = "Taxonomy; Engineering Education; Design; Teaching Methods; Interdisciplinary Approach; Comparative Analysis; Task Analysis; Educational Games; College Faculty; Undergraduate Students; Cognitive Processes; Student Attitudes; Student Evaluation; Student Improvement"
+resumo = "The new transdisciplinary nature of industrial product design should be appropriately addressed by post-secondary institutions and engineering schools in their curricula to ensure high quality of engineering design education and its applicability to industrial demands. To achieve this, a new transdisciplinary teaching methodology is required. This paper presents the results of a pilot trial of a new transdisciplinary teaching approach to engineering design education based on Bloom's Taxonomy and a comparative analysis of the cognitive game task performed by both professors and fours groups of students to investigate the differences in their design thinking. The approach included the knowledge component in the form of a lecture, a cognitive game task developed to map the design thinking of engineers, and administration of a modified sample design problem. The knowledge components consisted of a guest lecture on transdisciplinary engineering design and disciplinary differences. The cognitive task involved the formation of design activities and their placement along a general design process. The modification of the sample design problem involved the application of action verbs of Bloom's Taxonomy to create guiding steps to guide students' thinking while solving the problem. The results revealed a strong relation between engineering design activity and cognitive mental activity in both students and professors. The course instructors who piloted the new approach provided positive feedback finding it to be a \"useful element\" for the introduction of transdisciplinarity as well as for students' reflection on their design thinking. In addition, the application of Bloom's Taxonomy in design problems suggested potential improvements in students' performance on design tasks. The results of this study are applicable for the development of engineering design courses and transdisciplinary projects."
 facetas = {}
 nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = "10.1007/s11858-018-1002-9"
 titulo = "The Effect of a Conceptual Model-Based Approach on 'Additive' Word Problem Solving of Elementary Students Struggling in Mathematics"
 ano = "2019"
-doi = "10.1007/s11858-018-1002-9"
-
-[[amostra]]
-chave = "ti:marzano s new taxonomy as a framework for investigating student affect"
-elegivel = ""
+palavras_chave = "Addition; Mathematics Instruction; Word Problems (Mathematics); Problem Solving; Elementary School Mathematics; Numbers; Arithmetic; Algebra; Intervention; Foreign Countries; Mathematical Models; Equations (Mathematics); Elementary School Students; Mathematics Skills; Low Achievement; Program Effectiveness; Logical Thinking"
+resumo = "Whole number arithmetic is the foundation of higher mathematics and a core part of elementary mathematics. Awareness of pattern and underlying problem structure promote the learning of whole number arithmetic. A growing consensus has emerged on the necessity to provide students with the opportunity to engage in algebraic reasoning earlier in their education. In fact, the U.S. National Council of Teachers of Mathematics curriculum standards and the nationwide mathematics reform call for algebra readiness in elementary mathematical learning. The purpose of this study was to evaluate the effect of Conceptual Model-based Problem Solving (Xin, Conceptual model-based problem solving: Teach students with learning difficulties to solve math problems. The Netherlands: Sense Publishers, 2012) intervention program, with the Singapore bar model method (Kaur, The model method--A tool for representing and visualising relationships, In: Conference proceedings of ICMI study 23: Primary mathematics study on whole numbers, pp 448-455, 2015) serving as the bridge towards symbolic mathematical model equations, on enhancing additive word problem-solving performance of elementary students who are struggling in mathematics. Findings from this study indicate the promise of this program. Through representing a range of additive word problem situations in one cohesive mathematical model equation, students are prepared for generalized problem-solving skills."
 facetas = {}
 nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = ""
 titulo = "Marzano's New Taxonomy as a Framework for Investigating Student Affect"
 ano = "2020"
-doi = ""
-
-[[amostra]]
-chave = "ti:analysis of the objectives and teacher practices in preschool curriculum in terms of revised bloom s taxonomy"
-elegivel = ""
+palavras_chave = "Taxonomy; Psychological Patterns; Student Motivation; Metacognition; Learning; Student Attitudes; Learner Engagement; Mathematics Achievement; Goal Orientation; Planning; Cognitive Processes; High School Students; Grade 10; Secondary School Mathematics; Foreign Countries; Mathematics Instruction; Teaching Methods"
+resumo = "In 1998 Marzano proposed a taxonomy of learning that integrated three domains or systems: the self system, which involves student motivation; the metacognitive system, involving goal setting and planning; and the cognitive system, required to complete the task at hand. Although extant for 20 years, a paucity of studies have utilized this taxonomy, even though employing Marzano's taxonomy as a framework is particularly appropriate for studies involving student affect. This study provides an exemplar of the use of Marzano's taxonomy as a framework to investigate the impact of a classroom intervention using active and social strategies to enhance student participation. Further, this paper provides suggestions for employing Marzano's taxonomy in other areas for practising teachers, teacher educators, and educational researchers."
 facetas = {}
 nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = ""
 titulo = "Analysis of the Objectives and Teacher Practices in Preschool Curriculum in Terms of Revised Bloom's Taxonomy"
 ano = "2020"
-doi = ""
-
-[[amostra]]
-chave = "doi:10.26634/jpsy.15.2.17982"
-elegivel = ""
+palavras_chave = "Taxonomy; Preschool Curriculum; Teaching Methods; Educational Objectives; Preschool Teachers; Teacher Attitudes; Curriculum Implementation; Pedagogical Content Knowledge; Cognitive Processes; Classroom Techniques"
+resumo = "The aim of the study is to investigate the learning objectives and teacher practices in the preschool curriculum implemented in the present in terms of the revised Bloom's taxonomy. A case study design of qualitative research methods is used in the study. In collecting research data, the convenience sampling method of purposive sampling is used. For this purpose, planned classroom practices of five teachers in a preschool are observed, and then the same teachers are interviewed. Additionally, the learning objectives of the preschool curriculum in 2013 are examined. Teacher observation and interview forms are used to collect the data. Descriptive content analysis is conducted using \"QSR NVivo 10\" and \"Microsoft Excel 2010\" software in the analysis of the research data. The study results indicate that learning objectives in the preschool curriculum are gathered at the knowledge level, that teacher practices supported this finding, but that the results obtained in the interviews do not support this finding."
 facetas = {}
 nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = "10.26634/jpsy.15.2.17982"
 titulo = "Theoretical Basis for Evolving Taxonomy of the Affective Domain"
 ano = "2021"
-doi = "10.26634/jpsy.15.2.17982"
-
-[[amostra]]
-chave = "doi:10.4018/ijicte.20211001.oa5"
-elegivel = ""
+palavras_chave = "Taxonomy; Curriculum Design; Educational Objectives; Outcomes of Education; Cognitive Processes; Affective Behavior; Psychomotor Skills; Accreditation (Institutions); Alignment (Education); Higher Education; Ethics; Value Judgment; Conflict"
+resumo = "One of the central problems in curriculum design is to find a rational basis for the selection of subject content and the assessment of student progression. Without good reasoning, decisions about the selection of content according to various levels of complexity would be left to personal opinion of the faculty members and a reasoned debate among peers about what to choose and what to omit in a curriculum would not be possible on a logical basis. In 1956, celebrated educationist Benjamin Bloom along with his associates introduced the revolutionary Taxonomy of Educational objectives (popularly known as the Bloom's Taxonomy) as a resolution to the above problem. Since then, the Bloom's taxonomy has become the cornerstone of curriculum design across the world, particularly in the context of outcome-based education. Taxonomy of educational objectives are composed of three parts, Taxonomy of Cognitive domain, Affective domain and Psychomotor domain. However, only taxonomy of cognitive domain (popularly known as the Bloom's taxonomy) was adopted rapidly by educationists across the globe. Several Accreditation agencies require an educational program to align their curriculum to Bloom's taxonomy (cognitive domain) for ranking and grading of curriculum aspects of educational programs at school and university level. However, the graduate attributes which are outlined by educational administrations not only make cognitive aspects as part of learning objectives, but also affective and psychomotor aspects, since cognition, affective and psychomotor development complete all dimensions of a student's development process. While the theoretical basis for Bloom's taxonomy of cognitive domain can be traced to classification of knowledge structures itself, the theoretical basis for Taxonomy of affective domain is still ambiguous. It could be one of the reasons for its meagre adaptability in educational curriculum. This paper is an attempt to research for a theoretical basis for evolving taxonomy of the affective domain by tracing developments in the field of Axiology."
 facetas = {}
 nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = "10.4018/IJICTE.20211001.oa5"
 titulo = "Aligning and Assessing Teaching Approaches with SOLO Taxonomy in a Computer Programming Course"
 ano = "2021"
-doi = "10.4018/IJICTE.20211001.oa5"
-
-[[amostra]]
-chave = "doi:10.1080/13562517.2018.1516636"
-elegivel = ""
+palavras_chave = "Computer Science Education; Programming; Teaching Methods; Learning Processes; Introductory Courses; Novices; Problem Solving; Taxonomy; Alignment (Education); Comparative Analysis; Academic Achievement; Undergraduate Students; Foreign Countries"
+resumo = "A teaching approach plays an important role in teaching and learning process of an introductory programming (IP) course. The teaching approach should focus on different programming skills required by novice programmers. In this study, we introduced the teaching and learning approach based on an ADRI (Approach, Deployment, Result, Improvement) approach in the IP course which focuses on both programming knowledge (syntax and semantics) and problem solving strategies. We compared the teaching and learning approach of the IP course with the five levels of SOLO taxonomy. We assessed the students' performance by using different assessment tasks based on the four stages of the ADRI approach. Results show that the current teaching and learning approach of the IP course addressed all the five levels of SOLO taxonomy. The students' performance in the Approach and Result stages (82%) are good, and the performance in the Improvement (71%) and Deployment (69%) stages are satisfactory. Overall, the ADRI approach provides positive impact on the teaching and learning process of the IP course."
 facetas = {}
 nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = "10.1080/13562517.2018.1516636"
 titulo = "Using the Inquiry-Based Learning Approach to Enhance Student Innovativeness: A Conceptual Model"
 ano = "2019"
-doi = "10.1080/13562517.2018.1516636"
-
-[[amostra]]
-chave = "ti:learning assessment in tertiary business education with revised taxonomy"
-elegivel = ""
+palavras_chave = "Active Learning; Inquiry; Innovation; Employment Potential; College Graduates; Discovery Learning; Teamwork; Skill Development; Creativity"
+resumo = "Individual innovativeness has become one of the most important employability skills for university graduates. In this paper, we focus on how students could be better prepared to be innovative in the workplace, and we argue that inquiry-based learning (IBL) -- a pedagogical approach in which students follow the inquiry-based processes used by scientists to construct knowledge -- can be effective for this purpose. Drawing on research which examines the social and cognitive micro-foundations of innovative behavior, we develop a conceptual model that links IBL and student innovativeness, and introduce three teacher-controlled design elements that can influence the strength of this relationship, namely whether an inquiry is open or closed, discovery-focused or information focused and individual or team-based. We argue that an open, discovery-focused and team-based inquiry offers the greatest potential for enhancing students' skills in innovation. This paper has several implications for higher education research and practice."
 facetas = {}
 nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = ""
 titulo = "Learning Assessment in Tertiary Business Education with Revised Taxonomy"
 ano = "2017"
-doi = ""
-
-[[amostra]]
-chave = "ti:a way of using taxonomies to demonstrate that applied qualifications and curricula cover multiple domains of knowledge"
-elegivel = ""
+palavras_chave = "Taxonomy; Business Administration Education; Private Colleges; Computer Software; Foreign Countries; Statistical Analysis; Thinking Skills; College Students; Student Evaluation; Trend Analysis; Educational Trends; College Faculty; Teacher Attitudes"
+resumo = "The goal of this study was to evaluate the assessment criteria of learning in tertiary education of Bangladesh. The study was aimed at identifying percentage of questions during learning assessment of business graduates following cognitive levels of Bloom's in revised Taxonomy and to test whether there was any significant difference in the assessment procedure of different semesters. It was also intended to justify the proportion between higher order learning and lower level learning assessment in tertiary education. It was a descriptive research using secondary sources of data in the form of printed questions. Around 350 printed questions of different semesters in the sample business department of a private university in Bangladesh have been analyzed. Microsoft Office Excel 2007 package has been used as a tool of descriptive statistics and calculating Chi-Square Test value. The results reveal that the grand mean percentage in Apply level is the highest (26.10%) and Create level shows the lowest (2.80%). Chi-square test shows that the questions in different semesters are consistent as critical value is higher than the calculated value. Besides, grand mean percentage in higher order learning level (59.04%) is fairly greater than lower level (40.96%) which represents moderated upward trend. Consequently, the study indicates that the performance of the sample business department in assessment of learning of the students following revised Taxonomy is fairly satisfactory and recommends that emphasize should be given more on higher order learning levels. The results of the study would help the higher education & research authorities especially in Bangladesh with the relevant scenario of assessment trend in business education and take necessary steps in facilitating academic excellence."
 facetas = {}
 nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = ""
 titulo = "A Way of Using Taxonomies to Demonstrate That Applied Qualifications and Curricula Cover Multiple Domains of Knowledge"
 ano = "2020"
-doi = ""
-
-[[amostra]]
-chave = "doi:10.1057/s41307-024-00370-3"
-elegivel = ""
+palavras_chave = "Taxonomy; Secondary School Curriculum; College Curriculum; Educational Objectives; Foreign Countries; Vocational Education; Difficulty Level; Test Items; Alignment (Education)"
+resumo = "Educational taxonomies are classification schemes which provide the terminology that educationalists need to describe and work with different areas of knowledge. It is good practice to use taxonomies to formulate and review curricula, learning objectives, and associated assessments. Demonstrating sufficient coverage of each of an adequate range of knowledge domains is critical for authenticity, for assessment reliability, and for transparency surrounding what students are learning. In this study we explored whether any educational taxonomies that were designed for general educational contexts (sometimes called 'academic' contexts) could be utilised in applied educational contexts (often called 'vocationally-related' in England). To do this, we identified nine published taxonomies with sufficient potential, and selected and combined the most appropriate. This process led us to develop a new model of demand. We then applied the selected taxonomies experimentally to existing curricula in a range of applied subjects which are taught at secondary and tertiary level in England. We also used the selected taxonomies to develop a tool for writing educational objectives. This article ends with suggestions for applying the selected taxonomies in other areas of assessment."
 facetas = {}
 nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = "10.1057/s41307-024-00370-3"
 titulo = "\"A Seat at the Table\": A Conceptual Model to Frame Shared Governance from the Perspectives of Faculty Senate Presidents"
 ano = "2025"
-doi = "10.1057/s41307-024-00370-3"
-
-[[amostra]]
-chave = "doi:10.1080/14767724.2019.1583093"
-elegivel = ""
+palavras_chave = "Governance; College Governing Councils; College Administration; Administrators; Administrator Attitudes"
+resumo = "Research on the current state and potential of shared governance is limited. In this study, we utilize grounded theory to develop a new conceptual model that can be used to frame shared governance research and practice. Perspectives of 13 faculty senate presidents at 4-year public regional comprehensive universities are analyzed with a focus on understanding how they define and experience shared governance. The resulting conceptual model of this exploratory study highlights four tensions evident in the data including opaqueness versus transparency in the process, limited versus inclusive participation, intransigent versus compromising orientation, and a proactive versus reactive approach. We discussed several implications for higher education leaders and outline directions for future research that can apply the new conceptual model."
 facetas = {}
 nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = "10.1080/14767724.2019.1583093"
 titulo = "(Re)Searching for the Development of a Conceptual Model of Education for Citizenship in the Context of Young People's Globalised Mobility in Higher Education"
 ano = "2019"
-doi = "10.1080/14767724.2019.1583093"
-
-[[amostra]]
-chave = "doi:10.1108/ijem-01-2018-0029"
-elegivel = ""
+palavras_chave = "Citizenship Education; Models; Global Approach; Student Mobility; Foreign Students; Student Motivation; Study Abroad; Aspiration; Consciousness Raising; Competence; Cultural Awareness; Youth; Higher Education; Educational Demand; Moral Issues; Economic Development"
+resumo = "This paper proposes a conceptual model of education for global citizenship by drawing on the literature on international student mobility for higher education. This model outlines the kinds of competencies and forms of consciousness that education for citizenship should focus upon so as to address the economic and moral dilemmas of living in a globalising world. In an integrative review process, this paper identifies the challenges and opportunities that globalised mobility brings to the lives of young people, the mobilities that higher educational institutions are embracing, the mobility motivations of young students in higher education, and the consequences of this globalised mobility for their present and future life."
 facetas = {}
 nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = "10.1108/IJEM-01-2018-0029"
 titulo = "Modern Lessons' Construction Based on the Taxonomy of Pedagogical Objectives and the Multiple Intelligences Theory"
 ano = "2019"
-doi = "10.1108/IJEM-01-2018-0029"
-
-[[amostra]]
-chave = "ti:effect of e module based on sustainable development goals sdgs with conceptual change model cognitive conflict approach "
-elegivel = ""
+palavras_chave = "Taxonomy; Multiple Intelligences; Teaching Methods; Instructional Design; Educational Objectives; Educational Technology; Secondary School Students; Outcomes of Education; Foreign Countries"
+resumo = "Purpose: Currently, teachers meet difficulties when design the modern classes so that they respond to the requirements of new educational standards. Thus, the purpose of this paper is to justify the algorithm for applying the \"foundations\" for designing modern classes of different types and varied subject areas. Design/methodology/approach: The author coordinates the \"foundations\" of constructing modern occupations in various subject areas on the example of lessons for children mastering the basic level of preparation and higher one. As the basis for building classes in modern conditions, the author considers the taxonomy of the pedagogical goals of B. Bloom and G. Gardner's theory of multiple intelligences (MI). Findings: The taxonomy of pedagogical goals can be one of the key foundations in the design of modern occupations of various types; the theory of MI -- in the construction of classes of different subject areas. As examples for the argumentation, the author used the educational technologies of \"problem education\" and \"project education.\" Practical implications: This study is a modest contribution to didactics (the science of theories and learning technologies). The results of the research actualize the work of B. Bloom and G. Gardner in the context of modern requirements for the results and content of education in general and vocational schools. The main provisions of the paper should supplement a number of such works where the solution of modern problems in education is built on the traditions and innovations balance. Originality/value: The algorithm of applying the \"foundations\" in the modern studies' planning can be used for lessons of various types and different subject areas. Further, research can be built in the context of interpreting the algorithm and testing its effectiveness using examples of other educational technologies."
 facetas = {}
 nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = ""
 titulo = "Effect of E-Module Based on Sustainable Development Goals (SDGs) with Conceptual Change Model-Cognitive Conflict Approach (CCM-CCA) Integrated with Local Wisdom on Students' Critical Thinking Skills"
 ano = "2025"
-doi = ""
-
-[[amostra]]
-chave = "doi:10.14742/ajet.7562"
-elegivel = ""
+palavras_chave = "Electronic Learning; Learning Modules; Sustainable Development; Concept Formation; Misconceptions; Conflict; Cognitive Processes; Critical Thinking; Thinking Skills; High School Students; Grade 10; Social Values; Norms; Learning Objectives; Foreign Countries"
+resumo = "Background/purpose. This research aims to analyze the influence and test the effectiveness of using an e-module based on sustainable development goals (SDGs) with the conceptual change model-cognitive conflict approach (CCM-CCA) integrated with local wisdom on students' critical thinking skills. Materials/methods. This research employed a quasi-experimental design with a pre-test and a post-test control group. Research subjects were 128 10th-grade students studying measurement material in physics subjects. The research subjects were divided into two groups. The first group was the experimental group (taught using e-modules based on CCM-CCA integrated with local wisdom) with 65 students, and the second group was the control group (taught using a conventional learning model) with 63 students. The research instrument includes a set of descriptive questions to measure critical thinking skills. Data analysis included descriptive and inferential analysis. Results. To examine the improvement in students' critical thinking skills, an n-gain analysis was conducted, and the influence of the e-modules was tested using an independent t-test. The findings revealed that students in the experimental class demonstrated a greater improvement in critical thinking skills compared to those in the control class. Statistical analysis confirmed a significant difference in post-test performance between the two groups, indicating that the use of e-modules had a positive and meaningful impact on students' critical thinking abilities. Conclusion. An e-module based on sustainable development goals (SDGs) with a conceptual change model-cognitive conflict approach (CCM-CCA) integrated with local wisdom influences critical thinking skills."
 facetas = {}
 nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = "10.14742/ajet.7562"
 titulo = "Taxonomies of Technological Knowledge in Higher Education: A Mapping of Students' Perceptions"
 ano = "2022"
-doi = "10.14742/ajet.7562"
-
-[[amostra]]
-chave = "doi:10.1007/s11422-017-9835-z"
-elegivel = ""
+palavras_chave = "Taxonomy; Technological Literacy; Digital Literacy; College Students; Knowledge Level; Interdisciplinary Approach; Epistemology"
+resumo = "This paper presents the findings from a qualitative study exploring students' perceptions of what constitutes technological knowledge. Technological knowledge dimensions from previous literature do not seem to be student-led, but rather suggested by the authors. It is therefore important to incorporate student views in order to create a more evidence-based taxonomy. Previous taxonomies of technological knowledge are also heavily linked to engineering-related disciplines, however definitions for use across the field of education and learning technologies would be helpful. In this study, a sample of student volunteers were interviewed about their understanding of technology enhanced learning and technological knowledge. The students were from a range of disciplines, not just engineering and science, so that technology knowledge for the general student population would be represented. An inductive thematic analysis was then carried out on the interview transcripts. Three knowledge types were derived from the thematic analysis: practical knowledge; structural knowledge; and computer science knowledge. These three empirically-derived technological dimensions were then mapped onto existing taxonomical structures from the literature. Finally, this paper discusses the implications of the student-generated dimensions for educators."
 facetas = {}
 nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = "10.1007/s11422-017-9835-z"
 titulo = "The Ontology of Science Teaching in the Neoliberal Era"
 ano = "2017"
-doi = "10.1007/s11422-017-9835-z"
-
-[[amostra]]
-chave = "ti:teaching spirituality as ontology in public schools a response to democratic foundations of spiritual responsive pedagog"
-elegivel = ""
+palavras_chave = "Science Instruction; Neoliberalism; Teacher Effectiveness; Science Teachers; Accountability; Marketing; Commercialization; Teaching Methods; Educational Quality; Social Justice"
+resumo = "Because of ever stricter standards of accountability, science teachers are under an increasing and unrelenting pressure to demonstrate the effects of their teaching on student learning. Econometric perspectives of \"teacher quality\" have become normative in assessment of teachers' work for accountability purposes. These perspectives seek to normalize some key ontological assumptions about teachers and teaching, and thus play an important role in shaping our understanding of the work science teachers do \"as\" teachers in their classrooms. In this conceptual paper I examine the ontology of science teaching as embedded in econometric perspectives of \"teacher quality.\" Based on Foucault's articulation of neoliberalism as a discourse of governmentality in his \"The Birth of Biopolitics\" lectures, I suggest that this ontology corresponds well with the strong and substantivist ontology of work under neoliberalism, and thus could potentially be seen as reflection of the influence of neoliberal ideas in education. Implications of the mainstreaming of an ontology of teaching that is compatible with neoliberalism can be seen in increasing marketization of teaching, \"teaching evangelism,\" and impoverished notions of learning and teaching. A shift of focus from \"teacher quality\" to \"quality of teaching\" and building conceptual models of teaching based on relational ontologies deserve to be explored as important steps in preserving critical and socially just conceptions of science teaching in neoliberal times."
 facetas = {}
 nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = ""
 titulo = "Teaching Spirituality as Ontology in Public Schools. A Response to \"Democratic Foundations of Spiritual Responsive Pedagogy\""
 ano = "2017"
-doi = ""
-
-[[amostra]]
-chave = "doi:10.1111/josh.13436"
-elegivel = ""
+palavras_chave = "Public Schools; Democratic Values; Spiritual Development; Teaching Methods; Criticism; Journal Articles; Religion; Educational Philosophy; State Church Separation; Christianity; Integrated Curriculum; Self Concept"
+resumo = "In \"Democratic Foundations of Spiritually Responsive Pedagogy,\" Lingley worried that talk of spirituality is taboo in U.S. public school classrooms. Lingley pointed out that the dominant narrative demands silence on the topic. She wanted to make the case for spiritually responsive pedagogy as vital to an inclusive democracy. I begin this responsive essay by describing Lingley's argument, and then I strengthen her argument through my work on relational ontologies. When we equate spirituality with ontology, we realize it is impossible to avoid teaching spirituality in our schools, for we begin passing on to our children our fishing nets to help sustain them within our families and communities as soon as they are born (one could even argue prior to birth). That passing on of basic categories of Being, through our various ways of describing our/their world, begins in the home and continues in our schools. I am in agreement with Lingley's aim, and I find her work an exciting contribution to discussions on democracy and spirituality. [For \"Democratic Foundations of Spiritually Responsive Pedagogy,\" see EJ1120095.]"
 facetas = {}
 nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = "10.1111/josh.13436"
 titulo = "The Future of School Health Education in the United States: An Ontology"
 ano = "2024"
-doi = "10.1111/josh.13436"
-
-[[amostra]]
-chave = "ti:unlearning in quality management and organizational improvement a systematic literature review and taxonomy proposal"
-elegivel = ""
+palavras_chave = "Health Education; Educational Development; Elementary Secondary Education; Higher Education; School Role; Educational Improvement; Futures (of Society)"
+resumo = "Background: As summarized in this article, the widespread implementation of modern school health education (SHE) could become one of the most effective means available to improve the well-being of people in the United States and in other nations. However, the development and evolution of SHE largely remains unorganized, underdeveloped, and neglected by health and education agencies, policymakers, and the public. Methods: Essential to the development of any scientific discipline, scientists today use the word ontology to refer to efforts to organize knowledge in particular domains. A useful working definition of a scientific ontology is an explicit, formal specification of a shared conceptualization--a systematic set of shared terms and an explication of their interrelationships. Nine interdependent questions are outlined to help guide the development of an initial, broad, and actionable scientific ontology for SHE. Results: Whether and how we respond to these questions arguably will determine the future of SHE research, policy, practice, and equity in the United States. Conclusions: An initial ontology might help conceptualize, inform, and facilitate more systematic and strategic local, state, national, and international deliberations and actions to improve SHE."
 facetas = {}
 nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = ""
 titulo = "Unlearning in Quality Management and Organizational Improvement: A Systematic Literature Review and Taxonomy Proposal"
 ano = "2026"
-doi = ""
-
-[[amostra]]
-chave = "ti:analysis of 10th chemistry curriculum according to revised bloom taxonomy"
-elegivel = ""
+palavras_chave = "Total Quality Management; Organizational Learning; Taxonomy; Improvement"
+resumo = "Organizational unlearning the deliberate process of discarding obsolete knowledge, routines, and assumptions has emerged as a critical yet underexplored dimension of quality management and continuous improvement. While the quality management literature extensively addresses learning mechanisms through frameworks such as Total Quality Management (TQM), ISO standards, and continuous improvement methodologies, the strategic necessity of unlearning outdated practices remains insufficiently theorized. This systematic literature review examines the intersection of unlearning and quality management across 87 peer-reviewed articles published between 2000 and 2025. Through thematic analysis and conceptual synthesis, we develop a comprehensive taxonomy that categorizes unlearning processes along five dimensions: triggers (crisis, technological disruption, cultural shift), levels (individual, team, organizational), mechanisms (forgetting, replacement, reframing), outcomes (quality performance, innovation capacity), and contexts (TQM implementation, ISO certification, digital transformation). Our findings reveal that unlearning plays a pivotal role in overcoming organizational inertia, enabling quality system adaptations, and fostering innovation within quality cultures. However, significant gaps exist regarding measurement approaches, the relationship between unlearning and sustained quality performance, and contextual factors moderating unlearning effectiveness. We propose a research agenda addressing these gaps and discuss practical implications for quality managers navigating increasingly volatile business environments. This taxonomy provides researchers and practitioners with a structured framework for understanding, implementing, and studying unlearning as a strategic quality management capability."
 facetas = {}
 nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = ""
 titulo = "Analysis of 10th Chemistry Curriculum According to Revised Bloom Taxonomy"
 ano = "2019"
-doi = ""
-
-[[amostra]]
-chave = "doi:10.1007/s10649-023-10233-0"
-elegivel = ""
+palavras_chave = "Chemistry; Science Instruction; Curriculum Evaluation; Case Studies; Grade 10; High School Students; Outcomes of Education; Science Achievement; Teaching Methods; Reliability; Taxonomy; Metacognition; Knowledge Level; Concept Formation; Scientific Concepts; Foreign Countries"
+resumo = "In this study, evaluative case study was used to determine the realization level of the outcomes in the 10th chemistry curriculum. The 23 outcomes in the 10th grade chemistry curriculum were analyzed by two researchers. In order to determine the realization of the achievements based on practice, a chemistry teacher who attended the 10th grade chemistry course was observed. During the observations, notes were kept about the teaching, activity and evaluation dimensions of the application in order to make valid analyzes and shared with the other researcher to determine the size of the application according to RBT. In order to ensure the reliability of the observations, the analyzes were checked by an expert in RBT and the reliability coefficient was calculated (0.79). When the realization status of the 10th grade chemistry curriculum is evaluated, it is understood that it meets 48% in teaching dimension, 57% in activity dimension and 83% in evaluation dimension."
 facetas = {}
 nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = "10.1007/s10649-023-10233-0"
 titulo = "When Teachers Construct Tests for Assessing Students' Competencies: A Taxonomy"
 ano = "2023"
-doi = "10.1007/s10649-023-10233-0"
-
-[[amostra]]
-chave = "ti:examining the learning outcomes included in science and art centers summer school support and development course of thin"
-elegivel = ""
+palavras_chave = "Test Construction; Teacher Made Tests; Student Evaluation; Competence; Taxonomy; Mathematics Skills; Secondary School Mathematics; Secondary School Teachers; Mathematics Teachers; Grounded Theory; Attention"
+resumo = "Little is known about how teachers construct tests. For that reason, this study addresses the use of teacher-constructed tests for assessing educational goals, expressed in terms of student mathematical competencies. The focus is on meanings that upper secondary school mathematics teachers assign to their own test construction practices for assessing educational goals, expressed in terms of mathematical competencies in the curriculum. The methodological approach of grounded theory, underlined by symbolic interactionism, is applied to semi-structured interviews with teachers. The core category, the emerging taxonomy, is derived by revealing distinctions in degree of paying attention to competencies: no attention, superficial attention, and qualitative attention, as well as two different phases of the assessment: constructional and marking. Finally, a couple of possible implications for developing and improving test construction are offered. This includes collaborative work, inside and outside of schools, with both prospective and in-service teachers, for improvement of competence implementation in regular teaching and learning in alignment with mathematical content."
 facetas = {}
 nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = ""
 titulo = "Examining the Learning Outcomes Included in Science and Art Centers' Summer School Support and Development Course of Thinking Education Workshop Program According to Bloom's Taxonomy"
 ano = "2023"
-doi = ""
-
-[[amostra]]
-chave = "doi:10.1007/s13394-019-00289-8"
-elegivel = ""
+palavras_chave = "Outcomes of Education; Summer Schools; Science Education; Art Education; Workshops; Taxonomy; Thinking Skills; Elementary School Students; Secondary School Teachers; Academic Support Services; Foreign Countries"
+resumo = "The purpose of the research is to examine the learning outcomes included in Science and Art Centers' summer school support and development course of thinking education workshop program according to Bloom's taxonomy. The research was designed as a qualitative study, utilizing the document analysis technique and benefiting from descriptive analysis. The reliability coefficient for the research was 0.87. The results suggested that 91 of the primary, secondary, and high school learning outcomes in the workshop program were related to the cognitive domain of Bloom's taxonomy, and five of them were related to the affective domain. An examination of cognitive learning outcomes indicated that learning outcomes at the primary, secondary, and high school levels were at the lower levels of the taxonomy, namely remembering, understanding, and applying. However, there was little emphasis on learning outcomes for higher-order thinking skills, which include analyzing, evaluating, and creating. The same situation was observed in examinations carried out at the primary, secondary, and high school levels. Regarding the affective domain, one of the five learning outcomes was at the receiving level, while the other four were at the responding level."
 facetas = {}
 nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = "10.1007/s13394-019-00289-8"
 titulo = "A New Ontology of Reasons for Inferentialism: Redefining the Notion of Conceptualization and Proposing an Observer Effect on Assessment"
 ano = "2021"
-doi = "10.1007/s13394-019-00289-8"
-
-[[amostra]]
-chave = "ti:ontology of ubiquitous learning whatsapp messenger competes successfully with learning management systems lms in ghana"
-elegivel = ""
+palavras_chave = "Mathematics Education; Inferences; Observation; Logical Thinking; Concept Formation; Taxonomy"
+resumo = "The purpose of this paper is to propose a new ontology of reasons for inferentialism. The existing inferentialist approach to mathematics education has a methodological challenge in retrospective analysis and a noncollaborative issue stems from a narrow view of learning. The proposed ontology, built on a radical interpretation of the inferentialist idea of conceptual pragmatism, enables us to maintain philosophical consistency on the basis of the distinction between students' reasons and the observer's perspectives, on the one hand, and dealing with the collaborative nature of classroom mathematical activities without assuming the knowledge to be learned as given. In order to build the ontology, the authors will redefine the notion of conceptualization as a judgment and claim that only articulated reasons exist and that unarticulated reasons are vague and variable. The shift in the ontological perspective requires us to reject a kind of retrospective analysis. In this regard, we should consider the impact of the observer effect on the assessment of conceptual development: This effect implies that it is not until a person is asked to provide her reason that her reason comes to exist. Finally, the authors will derive implications from the ontology: the teachers' dual roles of enhancing students' conceptualization and of assessing their current conceptual development and the implicit connection between inferentialist approaches and design research."
 facetas = {}
 nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = ""
 titulo = "Ontology of Ubiquitous Learning: WhatsApp Messenger Competes Successfully with Learning Management Systems (LMS) in Ghana"
 ano = "2019"
-doi = ""
-
-[[amostra]]
-chave = "doi:10.3138/jelis-2021-0057"
-elegivel = ""
+palavras_chave = "Foreign Countries; Access to Education; Computer Oriented Programs; Computer Mediated Communication; Telecommunications; Integrated Learning Systems; Distance Education; Blended Learning; Electronic Learning; Handheld Devices; Student Attitudes; Design"
+resumo = "The purpose for this study was to add to the body of research and to further examine how mobile learning can help remedy the limitations e-learning poses for students who live in Ghana with lack of access to electrical power and internet connectivity issues. Qualitative approach was employed with a total sample size of 807 students, composed of 58 percent male and 42 percent female. When the question was asked about students' willingness to purchase a new mobile device if they thought it would improve their performance at school; 87 percent indicated \"yes.\" About 95 percent of the students indicated that having course materials such as lecture notes, practice quizzes, videos, and PowerPoints available on their mobile devices would be beneficial for their study process. The participants stated that they would be comfortable to allow their lecturers to contact them through their mobile devices. They also indicated that, apart from using their mobile phones to make and receive calls, texting using WhatsApp Messenger was the activity they often engaged in with their mobile phones. In this study, I made several assertions that, for WhatsApp Messenger to work properly in any classroom in Ghana, there must be intentional designs and step-by-step approach to teach both the faculty and the students how to use the application to achieve the utmost outcomes. I, therefore, concluded that using WhatsApp Messenger in a blended mobile learning context may help resolve many of the contextual difficulties that plague students in a e-learning situation in Ghana. [For the complete proceedings, see ED601080.]"
 facetas = {}
 nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = "10.3138/jelis-2021-0057"
 titulo = "Information Organization and Information Retrieval in the LIS Curriculum: An Analysis of Course Syllabi"
 ano = "2022"
-doi = "10.3138/jelis-2021-0057"
-
-[[amostra]]
-chave = "ti:rethinking education for the practitioner using fink s taxonomy of significant learning lessons learned in redesigning a"
-elegivel = ""
+palavras_chave = "Information Retrieval; Library Education; Course Descriptions; Content Analysis; Curriculum Evaluation; Graduate Study"
+resumo = "Within LIS education, information organization (IO) and information retrieval (IR) are two well-established, foundational, and conceptually interlinked areas of study. They have long maintained a strong presence in the core curriculum, through either dedicated or combined courses. Recent trends in LIS education have seen a greater reliance on a smaller, more condensed core, raising questions about the presence, role, and format of these foundational topics. This study aims to provide a clearer picture of how IO and IR currently manifest in the LIS core, along with which particular IO and IR topics are most prevalent. Through content analysis, course syllabi for 58 IO and/or IR related courses from 38 different, ALA-accredited LIS programs were examined. Course descriptions and schedules of topics were assessed using the ISO 5127 controlled vocabulary as an analytical framework. Findings revealed three main course types: IO dedicated courses, IR-related courses typically in the context of reference services, and combined courses that often presented IO and IR alongside other fundamental topics. Though dedicated courses showed little leveraging of topics from the other areas, combined courses leveraged topics from both IO and IR. Among all courses, the prevalence of the topics of access, classification, databases, and metadata suggests a common area of crossover among IO and IR. Overall, findings point toward greater diffusion of IO and IR content throughout the core curriculum while demonstrating the continuing relevance of these areas."
 facetas = {}
 nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = ""
 titulo = "Rethinking Education for the Practitioner Using Fink's Taxonomy of Significant Learning: Lessons Learned in Redesigning an Introductory Level Doctoral Course"
 ano = "2022"
-doi = ""
-
-[[amostra]]
-chave = "doi:10.1002/ase.1768"
-elegivel = ""
+palavras_chave = "Taxonomy; Educational Change; Learning Processes; Doctoral Programs; Instructional Leadership; Introductory Courses; Educational Administration; Instructional Design; Professional Identity; Student Needs; Skill Development; Educational Experience; Course Descriptions; Capstone Experiences; Kindergarten; Elementary Secondary Education"
+resumo = "In this practitioner-based paper, the author provides insight into the course redesign process of an introductory doctoral level leadership course for a Doctor of Education in Educational Leadership program. Students needed more support in bridging the scholar and practitioner identities; therefore, to support doctoral student skill development and academic experiences, faculty sought to address several weaknesses with a redesign process using Fink's Taxonomy of Significant Learning. The discussion follows the redesign process, as well as offers observations and lessons learned for faculty seeking to support doctoral student identity development and disposition skill acquisition and retention."
 facetas = {}
 nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = "10.1002/ase.1768"
 titulo = "Role of Comprehension on Performance at Higher Levels of Bloom's Taxonomy: Findings from Assessments of Healthcare Professional Students"
 ano = "2018"
-doi = "10.1002/ase.1768"
-
-[[amostra]]
-chave = "doi:10.1108/ijilt-05-2022-0106"
-elegivel = ""
+palavras_chave = "Podiatry; Medical Students; Dentistry; Physiology; Anatomy; Educational Technology; Technology Uses in Education; Educational Objectives; Classification; Integrated Curriculum; Cognitive Processes; Thinking Skills; Comprehension"
+resumo = "The first four levels of Bloom's taxonomy were used to create quiz questions designed to assess student learning of the gross anatomy, histology, and physiology of the gastrointestinal (GI) system. Information on GI histology and physiology was presented to separate samples of medical, dental, and podiatry students in computer based tutorials where the information from the two disciplines was presented either separately or in an integrated fashion. All students were taught GI gross anatomy prior to this study by course faculty as part of the required curriculum of their respective program. Student responses to the quiz questions were analyzed to assess both the validity of Bloom's cumulative hierarchy and the effectiveness of an integrated curriculum. No statistically significant differences were found between quiz scores from students who received the integrated tutorial and from those who received the separate tutorials. Multiple regression analyses provided partial support for a cumulative hierarchy where scores on the lower levels of Bloom's taxonomy predicted scores on higher levels. Notably, in the majority of regression analyses, the comprehension score was the key foundational predictor for application and analysis scores. This study supports the suggestion that educators increase the number of comprehension level questions, even at the expense of knowledge level questions, in course assessments both to evaluate lower order cognitive skills and also as a predictor of success on questions requiring application and analysis levels of the higher order cognitive skills of Bloom's taxonomy."
 facetas = {}
 nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = "10.1108/IJILT-05-2022-0106"
 titulo = "Illustrating the Application of a Skills Taxonomy, Machine Learning and Online Data to Inform Career and Training Decisions"
 ano = "2023"
-doi = "10.1108/IJILT-05-2022-0106"
-
-[[amostra]]
-chave = "doi:10.1080/03075079.2015.1111323"
-elegivel = ""
+palavras_chave = "Taxonomy; Artificial Intelligence; Data Collection; Data Analysis; Job Skills; Careers; Decision Making; Career Choice; Data Use; Skill Development; Career Counseling; Labor Needs; Trend Analysis; Dislocated Workers; Job Applicants; Job Search Methods; Resumes (Personal); Relevance (Education); Foreign Countries; Courses; Language Processing; Career Change; Information Technology"
+resumo = "Purpose: This paper aims to demonstrate how skills taxonomies can be used in combination with machine learning to integrate diverse online datasets and reveal skills gaps. The purpose of this study is then to show how the skills gaps revealed by the integrated datasets can be used to achieve better labour market alignment, keep educational offerings up to date and assist graduates to communicate the value of their qualifications. Design/methodology/approach: Using the ESCO taxonomy and natural language processing, this study captures skills data from three types of online data (job ads, course descriptions and resumes), allowing us to compare demand for skills and supply of skills for three different occupations. Findings: This study illustrates three practical applications for the integrated data, showing how they can be used to help workers who are disrupted by technology to identify alternative career pathways, assist educators to identify gaps in their course offerings and support students to communicate the value of their training to employers. Originality/value: This study builds upon existing applications of machine learning (detecting skills from a single dataset) by using the skills taxonomy to integrate three datasets. This study shows how these complementary, big datasets can be integrated to support greater alignment between the needs and offerings of educators, employers and job seekers."
 facetas = {}
 nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = "10.1080/03075079.2015.1111323"
 titulo = "The Surprising Persistence of Biglan's Classification Scheme"
 ano = "2017"
-doi = "10.1080/03075079.2015.1111323"
-
-[[amostra]]
-chave = "ti:conceptual model of measuring mhei efficiency"
-elegivel = ""
+palavras_chave = "Higher Education; Classification; Intellectual Disciplines; Predictive Validity; Accuracy; Institutional Characteristics; Educational Change; Educational History; Goodness of Fit; Statistical Analysis; Academic Degrees; Undergraduate Study; Foreign Countries"
+resumo = "Within higher education systems, different institutions deliver different patterns of disciplines. A simple analysis of the structure of that pattern of disciplines across institutions in one higher education system uncovers a surprising relationship. That is, the key dimensions which describe that structure align nearly perfectly with dimensions discovered in a very different context: the Biglan classification scheme. This paper explains correspondence analysis as a mechanism for uncovering structure in simple contingency tables, shows the accuracy of the fit with Biglan's scheme and demonstrates that the analysis also has a measure of predictive validity in its ability to classify previously unclassified disciplines. The study not only acts as a more accurate validation of Biglan's scheme than those previously undertaken, but indicates that a scheme developed in the USA in the 1970s has current validity in a very different higher education system and suggests disciplines as a core genotype of institutions."
 facetas = {}
 nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = ""
 titulo = "Conceptual Model of Measuring MHEI Efficiency"
 ano = "2020"
-doi = ""
-
-[[amostra]]
-chave = "doi:10.1007/s10649-017-9761-8"
-elegivel = ""
+palavras_chave = "Marine Education; Higher Education; Efficiency; Measurement; Models; Criteria; Foreign Countries"
+resumo = "Modern societies, new technical equipment and technology confirm the importance of knowledge acquisition in everyday life, especially in economy. An education system is a non-profit system. Since it strongly affects economic efficiency, its quantification becomes a very complex process. In order to make the quantification process possible, this paper analyses the already existing criteria for measuring efficiency in higher education systems. The already existing models of measuring educational efficiency are universal and do not analyse different professions' specific qualities. In this paper, models of measuring educational efficiency were analysed separately, whereas their interrelations were not a part of the analysis. A conceptual model of measuring maritime higher education institutions' (hereinafter: MHEI) efficiency was proposed on the basis of the above-mentioned analysis. All the evaluation criteria relevant for MHEI and their interrelations were determined."
 facetas = {}
 nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = "10.1007/s10649-017-9761-8"
 titulo = "A Conceptual Model of Mathematical Reasoning for School Mathematics"
 ano = "2017"
-doi = "10.1007/s10649-017-9761-8"
-
-[[amostra]]
-chave = "doi:10.1111/edth.12532"
-elegivel = ""
+palavras_chave = "Mathematics Instruction; Thinking Skills; Mathematics Education; Mathematical Models; Educational Research"
+resumo = "The development of students' mathematical reasoning (MR) is a goal of several curricula and an essential element of the culture of the mathematics education research community. But what mathematical reasoning consists of is not always clear; it is generally assumed that everyone has a sense of what it is. Wanting to clarify the elements of MR, this research project aimed to qualify it from a theoretical perspective, with an elaboration that would not only indicate its ways of being thought about and espoused but also serve as a tool for reflection and thereby contribute to the further evolution of the cultures of the teaching and research communities in mathematics education. To achieve such an elaboration, a literature search based on \"anasynthesis\" (Legendre, 2005) was undertaken. From the analysis of the mathematics education research literature on MR and taking a commognitive perspective (Sfard, 2008), the synthesis that was carried out led to conceptualizing a model of mathematical reasoning. This model, which is herein described, is constituted of two main aspects: a structural aspect and a process aspect, both of which are needed to capture the central characteristics of MR."
 facetas = {}
 nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = "10.1111/edth.12532"
 titulo = "Heidegger's Hammer: Ontology, Aesthetics, and the Instrumental in Education"
 ano = "2022"
-doi = "10.1111/edth.12532"
-
-[[amostra]]
-chave = "ti:a bloom s taxonomy based analaysis of 9th and 10th grades english language textbooks final examinations and revision que"
-elegivel = ""
+palavras_chave = "Aesthetics; Educational Theories; Phenomenology; Criticism"
+resumo = "In the context of the ongoing debate on the ontology of education, where instrumentally defined functions and aims are seen as external to what education is and the focus is on defining \"the educational,\" Tomasz Szkudlarek explores a reverse route in an attempt to see, first, what is \"the instrumental\" before asking how it operates in education. He assumes that instrumentality may be an ontological phenomenon if we adopt a relational ontology where \"things\" are always and essentially related to other things, also functionally and instrumentally. To examine this path, Szkudlarek starts with Martin Heidegger's understanding of tools, also in its radicalized version proposed by Graham Harman, and contrasts their conceptions with the phenomenology of tools focusing on their aesthetic value. Through this juxtaposition, educational instrumentality appears as more complex and problematic than much of the current critique assumes, and tools appear as active and seductive elements of the educational."
 facetas = {}
 nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = ""
 titulo = "A Bloom's Taxonomy-Based Analaysis of 9th and 10th Grades English Language Textbooks' Final Examinations and Revision Questions"
 ano = "2020"
-doi = ""
-
-[[amostra]]
-chave = "doi:10.1007/978-3-030-38069-4_6"
-elegivel = ""
+palavras_chave = "Taxonomy; Textbook Content; Content Analysis; Language Tests; Second Language Learning; English (Second Language); Test Items; Grade 9; Grade 10; Foreign Countries; Secondary School Students"
+resumo = "This study aimed to identify and analyze the patterns of final exam questions prepared by English teachers for the 9th and 10th grades and to analyze all the revision questions presented in the English language textbooks in Jordan, based on Bloom's taxonomy to determine the nature and types of these questions. The sample of the study consisted of (63) English language teachers (31 male and 32 female teachers), the English language revision questions within the 9th and 10th grade textbooks, and questions included in the 1st semester final exams in 2018 for 9th and 10th grades. To achieve the goals of the study, the researchers developed an analytical card for the revision questions and the exams papers prepared by teachers. Results indicated that the questions of teachers' final exams' papers based on Bloom's taxonomy, remembering level had the highest relative average with a percentage of (30.75 %) and the analysis level had the lowest level with a percentage of (4.07%). Results also indicated convergent percentages among the revision questions, where both the comprehension and the application levels had the highest frequencies with a percentage of (26.56%). Moreover, results indicated no statistical significant differences, at the level of analyzes, between the questions of the final exams and the textbooks revision questions. However,, statistical significant differences were indicated between the frequencies and the percentages of the analyzed questions of the final exams and the textbooks for grade 9 and grade 10 and the highest was the remembering level with percentages of (17.19%) for the remembering within the textbook revision questions and (30.75%) for teachers' final exams. By way of concluding, this study highlights several recommendations, among which the Ministry of Education is advised to benefit from the results of such a study in developing the English language textbook."
 facetas = {}
 nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = "10.1007/978-3-030-38069-4_6"
 titulo = "Benchmarking, Taxonomies and Indicators for Evaluating Europe's Lifelong Learning Systems"
 ano = "2020"
-doi = "10.1007/978-3-030-38069-4_6"
-
-[[amostra]]
-chave = "doi:10.1007/s11233-019-09041-0"
-elegivel = ""
+palavras_chave = "Foreign Countries; Lifelong Learning; Educational Policy; Governance; Benchmarking; Taxonomy; Educational Indicators; Adult Education; Youth; Public Policy"
+resumo = "This chapter focuses on the growth, influence and complexity of policy instruments supporting the data generation governance mechanism. It reviews the historical development of educational indicators to illustrate the difficulty of defining and 'translating' social issues into measurable variables and the possible effects of their use, overuse or misuse. Further, it outlines what is known about the policy functions of indicators, taxonomies and benchmarks as a backdrop for understanding how they have been used to govern education in the European Union (EU). In discussing the growth of benchmarking in the fields of European education, adult education and youth policy, the chapter illustrates the changes in contemporary benchmarking practices, where non-education experts contribute to the development and functioning of 'good' education systems. [For the complete volume, \"Europe's Lifelong Learning Markets, Governance and Policy: Using an Instruments Approach. Palgrave Studies in Adult Education and Lifelong Learning,\" see ED616323.]"
 facetas = {}
 nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = "10.1007/s11233-019-09041-0"
 titulo = "Signalling, Student Identities, and College Access: A Proposed Conceptual Model of College Choice and Going"
 ano = "2020"
-doi = "10.1007/s11233-019-09041-0"
-
-[[amostra]]
-chave = "doi:10.1007/s12564-023-09822-8"
-elegivel = ""
+palavras_chave = "College Choice; Access to Education; College Bound Students; Self Concept; Credentials; Higher Education"
+resumo = "Relying on a multitude of studies from the college choice literature, I propose an updated model of college going and choice that draws on four conceptual, theoretical, and analytic approaches. With guidance from the economic, sociological, information processing, and combined theories of college choice, I situate my proposed framework within this extant literature to provide some direction and formal conceptualization of the role that signalling and identity play with regard to college access. In addition to understanding students' identities within typical utility models, this essay also attempts to carefully consider both the explicit and implicit assumptions about valued identity categories (insiders) and those that are less valued (outsiders) in the college going and choice process. Finally, through deliberate examination of how signals are sent to students and the acquisition of signals (credentials) by students, I consider how this relays information about which identities are valued by higher education socially, and by specific institutions in particular. In so doing, I feel that I have laid a foundation for future work that carefully ties philosophical and public good notions back to the college choice process and to higher education's underlying ethos of service in the public interest."
 facetas = {}
 nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = "10.1007/s12564-023-09822-8"
 titulo = "Decolonizing Research Imagination: A Journey of Reshaping Research Epistemology and Ontology"
 ano = "2023"
-doi = "10.1007/s12564-023-09822-8"
-
-[[amostra]]
-chave = "ti:evaluation of mathematics teacher candidates the ellipse knowledge according to the revised bloom s taxonomy"
-elegivel = ""
+palavras_chave = "Higher Education; Educational Research; Educational Researchers; Epistemology; Overseas Employment; Decolonization; Autobiographies; Ethnography; Transformative Learning; Educational Practices; Educational Policy; Imagination; Novices; Foreign Countries"
+resumo = "Epistemology has been recognized as a useful conceptual tool to explore how knowledge has been produced and/or reproduced in higher education research and its linkages to hidden global geopolitics and historical forces. The topic has attracted considerable attention in the literature, particularly that of scholars in the Global South (Canagarajah, 2008; Chen, 2010; Kenway & Fahey, 2008; Rizvi, 2006a, 2006b; Santos, 2014). Equally, utilizing the researcher's self to carve out the complex trajectories of the researcher's ontology and epistemology seems to add value to the research and debate on this topic. This research topic especially applies to researchers who have crossed the border and lived and worked abroad. \"Educators working in international contexts encounter these ontological and epistemological borders daily and are brought to grapple with the role of Otherness in their scholarly practices,\" remarks Kester (2021). In this paper, we draw on autoethnography as a research methodology to answer two key questions: \"What sorts of ontological and epistemological transformations might educators experience during long-term periods abroad?\" and \"How might these transformations initiate decolonial moves in regard to educational pedagogy, policy, and practice?\" We critically reflect on and thus manifest the journeys of Dr. Nhai Nguyen and Dr. Yeow-Tong Chia--diasporic academics in Australia. Regarding this journey, these scholars provide insights into how they decolonize their research imagination, regain their research agency, and thereby transform their research epistemology and ontology. They finally put forward some implications for shaping a defiant research imagination for novice researchers."
 facetas = {}
 nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = ""
 titulo = "Evaluation of Mathematics Teacher Candidates' the Ellipse Knowledge According to the Revised Bloom's Taxonomy"
 ano = "2017"
-doi = ""
-
-[[amostra]]
-chave = "ti:translating bloom s taxonomy action verb list into arabic for teacher preparation programs challenges problems and solut"
-elegivel = ""
+palavras_chave = "Preservice Teachers; Mathematics Education; Taxonomy; Algebra; Equations (Mathematics); Geometry; Thinking Skills; Qualitative Research; Elementary Education; Foreign Countries; Classification"
+resumo = "In this study, the teacher candidates who learnt to find the algebraic equation corresponding to geometric structure of the ellipse in analytic geometry classes were requested to find the algebraic representations corresponding to the structures that contained ellipses in different positions. Thus, it would be possible to determine higher order thinking skills of the teacher candidates' ellipse knowledge in the applying, analyzing, evaluating and creating categories according to the Revised Bloom's Taxonomy. The results showed that the teacher candidates in the Applying category completed the Remembering and Understanding categories since the learning outcomes in cognitive learning domain regarding the ellipse knowledge are in hierarchical order. Therefore, the teacher candidates' overall achievement level was in the Applying category at minimum. In addition, the results revealed that about two-thirds of the teacher candidates were in Analyzing, Evaluating or Creating categories of higher-order cognitive learning domain in terms of analytically examining ellipses."
 facetas = {}
 nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = ""
 titulo = "Translating Bloom's Taxonomy Action Verb List into Arabic for Teacher Preparation Programs: Challenges/Problems and Solutions"
 ano = "2024"
-doi = ""
-
-[[amostra]]
-chave = "doi:10.1093/teamat/hrae007"
-elegivel = ""
+palavras_chave = "Verbs; Taxonomy; Translation; Arabic; Validity; Reliability; Teacher Education Programs; Language Usage; Preservice Teacher Education; Inservice Teacher Education; Word Lists"
+resumo = "This paper presents a unified Arabic version of the English action verbs mentioned in Bloom's taxonomy (1956) that has been checked for validity and reliability by a panel of education experts. Methodologically, the Bloom's list of action verbs was first translated into Arabic by an expert professor of translation. Then, using a mixed-method approach the Arabic list was validated by three bilingual education experts working at universities in Bahrain, Qatar, and the United Arab Emirates. As part of the process, the paper established a single Bloom's taxonomy list of action verbs, based on the data provided by two reputable educational institutions that were cross-checked with a well-referenced textbook. A contextualized Arabic translation of the list was then produced and was subjected to rigorous checks by a panel of reviewers who were the education experts. The paper presents the challenges faced in translating the list into Arabic and the solutions we have adopted as well as the validity and reliability checks. The implication of this paper is in offering teacher preparation programs across the Arab world an Arabic Bloom's taxonomy list that can be used by in-service and pre-service teachers. Moreover, it contributes to teacher literacy in the correct use of Bloom's action verbs in the Arabic language."
 facetas = {}
 nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = "10.1093/teamat/hrae007"
 titulo = "A Taxonomy of Didactic Roles of Dynamic Visualization in Animated Mathematics Videos"
 ano = "2025"
-doi = "10.1093/teamat/hrae007"
-
-[[amostra]]
-chave = "doi:10.1007/s11191-024-00545-9"
-elegivel = ""
+palavras_chave = "Mathematics Education; Animation; Video Technology; Educational Innovation; Visual Aids; Instructional Materials; Taxonomy; Authors; Attitudes; Mass Media Role; Interactive Video"
+resumo = "In recent years, a multitude of innovative educational videos focusing on mathematics and employing dynamic visualization techniques have been published on YouTube. From a sample of videos, we develop a taxonomy of didactical roles of dynamic visuals and supporting animation techniques. The taxonomy is constructed through an open coding approach, involving an iterative process of defining, analysing and refining the codes. Additionally, we conducted an interview with a video creator about the intended roles of dynamic visuals employed in his animations. The taxonomy encompasses the following categories of roles: connect objects, (co)vary objects, dynamic concept visualization, dynamic process visualization, symbol sense, connect to reality and generalization. These roles are implemented through animation techniques like moving and morphing. The nomenclature of these roles suggests their affiliation with various mathematics education research perspectives, including covariational thinking, concept-process duality, symbol sense and conversion between registers. The taxonomy serves as a foundational framework for further research into the learning outcome and effectiveness of dynamic visualization in educational mathematics videos."
 facetas = {}
 nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = "10.1007/s11191-024-00545-9"
 titulo = "On a New Taxonomy of Concepts and Conceptual Change: In Search of the Brain's Probabilistic Language of Learning Scientific Concepts"
 ano = "2025"
-doi = "10.1007/s11191-024-00545-9"
-
-[[amostra]]
-chave = "doi:10.1002/rrq.70117"
-elegivel = ""
+palavras_chave = "Scientific Concepts; Taxonomy; Motion; Foreign Students; Physics; Probability; Cognitive Processes; Learning Processes; Reaction Time; Error Patterns; Mathematics"
+resumo = "Over four decades of conceptual change studies in education have been based on the assumption that learners come to science classrooms with functionally fixated intuitive ideas. However, it is largely ignored that such pre-instructional conceptions are probabilistic, reflecting some aspects of an idiosyncratic sampling of their experiences and intuitive decision-making. This mixed-method study foregrounds the probabilistic aspect of international students' intuitive-to-counterintuitive conceptions when learning pendulum motion. The probability here is rooted in a moving neural time average in the mind for characterizing these students' cognitive processes (sampling and decision-making) and learning processes (resampling and making a new decision). To sharpen the said focus, we would argue that a new taxonomy of physics concepts is needed to save the mathematical identification of the isochrony of pendulum motion. To connect the mathematical core-based taxonomy with reality, we conducted an experimental study and interviewed students to characterize these students' reaction time and error rates in matching the period of a visually presented pendulum, which embodied its mathematical identity: T = 2[pi][square root of]l/g. The reaction times and error rates data have converged on the probabilistic aspects of the students' active learning mechanisms in their mind. The pedagogical implications of such a probabilistic cognitive mechanism have also been discussed."
 facetas = {}
 nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = "10.1002/rrq.70117"
 titulo = "Promoting Reading Accuracy and Fluency Outcomes with Complex Texts: A Grade 3 Intervention Comparison"
 ano = "2026"
-doi = "10.1002/rrq.70117"
-
-[[amostra]]
-chave = "ti:a dictionary and thesaurus of contemporary figurative language and metaphor 2023"
-elegivel = ""
+palavras_chave = "Elementary School Students; Grade 3; Reading; Accuracy; Reading Fluency; Intervention; Reading Instruction; Difficulty Level; Vocabulary; Instructional Effectiveness"
+resumo = "This study examined whether third-grade readers identified for intervention could achieve better outcomes with challenging, content-rich texts supported by explicit multisyllabic word instruction compared to a more traditional intervention. Using a matched-sample quasi-experimental design, 110 third-grade students scoring below the 40th percentile on reading assessments were assigned to either the Read Like Us intervention (n = 55) or an active control condition using Corrective Reading curriculum (n = 55). The Read Like Us condition featured informational texts from 12 coherent topic areas at Grades 4-5 complexity levels, with systematic pre-teaching of multisyllabic vocabulary using a \"peel-off\" strategy. The active control used narrative texts with controlled vocabulary following a traditional scope-and-sequence approach. Both interventions lasted 60 instructional sessions. Comprehensive text complexity analyses were conducted using psycholinguistic databases and Coh-Metrix tools. Reading outcomes were assessed using Acadience Grade 3 measures. Despite encountering texts with substantially higher complexity (effect sizes exceeding d = 1.50 on most measures), Read Like Us students achieved significantly greater reading accuracy gains (g = 0.47, p = 0.04) and were 2.79 times more likely to reach the critical 98% accuracy threshold. Notably, students with the lowest initial accuracy showed the greatest gains in the challenging text condition, reversing the typical Matthew effect pattern. ORF outcomes were equivalent between conditions (g = 0.03, p = 0.90). These findings challenge conventional practices of placing striving readers in simplified texts, demonstrating that appropriately scaffolded complex texts can accelerate rather than hinder foundational skill development while also enriching students' exposure to academic language and disciplinary knowledge."
 facetas = {}
 nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = ""
 titulo = "A Dictionary and Thesaurus of Contemporary Figurative Language and Metaphor 2023"
 ano = "2023"
-doi = ""
-
-[[amostra]]
-chave = "ti:contextualising aboriginal faunal stories with the linnaean taxonomy culturally responsive pedagogy in zoology"
-elegivel = ""
+palavras_chave = "Figurative Language; Language Usage; Phrase Structure; English (Second Language); Second Language Learning; Semantics; Grammar; Verbs; Nonverbal Communication; Second Language Instruction; Classification; Vocabulary"
+resumo = "\"A Dictionary and Thesaurus of Contemporary Figurative Language and Metaphor\" (2023) upgrades ED619049 (ERIC) and finishes its work. The dictionary identifies language used figuratively in everyday contemporary English--to include the language of \"inclusion & exclusion\" and \"contempo-speak\"--along with its distinguishing collocates. The first main entry word is \"ablaze,\" and the last entry is \"Zuckerberg\" (\"the Russian Mark Zuckerberg, etc.\"). At the bottom of many main entry words is red text that often contrasts figurative and literal usages, with a special emphasis on recovering the literal meaning of words, particularly if they have a military source. Finally each main entry word is tagged by target and source: the target or targets come first, and are separated from the source or sources by the colon mark. Tags for targets include ones like \"time\"; \"resistance, opposition & defeat\"; \"enthusiasm\"; \"fictive motion\"; \"feeling, emotion & effect,\" etc. Tags for sources include ones like \"military\"; \"boat\"; \"direction\"; \"weight\"; \"trips & journeys\"; \"animal,\" etc. Certain tags are considered as targets and sources: \"epithet\"; \"movement\"; \"death & life\"; \"military\"; \"sign, signal & symbol\"; \"shape\"; \"mental health,\" etc. The tags were used to compile the thesaurus. The compiler is a lifelong EFL teacher of adult military students in Saudi Arabia and the United Arab Emirates (Abu Dhabi), and his interest in figurative language arose during his work teaching the Defense Language Institute's American Language Course (ALC / DLI). The most important insight of this dictionary and thesaurus is how important figurative language is in every type of communication. For example, a common childhood game like a \"tug-of-war\" can describe a struggle for control on a plane that results in hundreds of fatalities, a \"conversation\" nowadays often suggests much more than simply a talk between two people, and an \"uncanny valley\" can refer to robots. The work has implications for ESL / EFL teaching, which tends to focus on the literal meanings of words, usually the first sense in a dictionary. Clearly, more attention can and should be paid to other senses of words, and this work will help to identify and classify them. It also suggests a pivot to language analysis and instruction based on conceptual metaphor. This is a reference for EFL / ESL teachers, curriculum developers, materials writers, and teacher trainers. But it should also be of interest to lexicographers, and it has attracted interest from experts interested in metaphor detection, natural language processing (NLP), and social-media analysis, some of whom are using the tool of artificial intelligence (AI). Hopefully, it will inspire better dictionaries and thesauri of this sort created by teams of people, just as early work by many individuals working in isolation on collocation culminated in the 2002 Oxford Collocations Dictionary. Preliminary short discussions based on the work include (1) 70 common metaphors (2) Collocation (3) Epithets (4) Persons (5) The \"container\" metaphor (6) Grammatical metaphor, fictive verbs, etc. (7) Past, present and future (8) Allusions (9) Euphemisms (10) Gestures and bodily reactions (11) Shapes and parts-whole (12) Animacy (13) Persistence, survival and endurance (14) Quotations (15) Synonyms and opposites (16) Lessons and exercises (17) To the EFL / ESL teacher, which focuses on how the dictionary and thesaurus impacts the knowledge and experience base of the teacher and (18) An alphabetized list of the thesaurus categories. [For the previous edition (2022), see ED619049.]"
 facetas = {}
 nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = ""
 titulo = "Contextualising Aboriginal Faunal Stories with the Linnaean Taxonomy: Culturally Responsive Pedagogy in Zoology"
 ano = "2022"
-doi = ""
-
-[[amostra]]
-chave = "doi:10.1080/18117295.2023.2172037"
-elegivel = ""
+palavras_chave = "Foreign Countries; Zoology; Animals; Story Telling; Indigenous Populations; Indigenous Knowledge; Folk Culture; Books; High School Students; High School Teachers; Culturally Relevant Education; Heritage Education; Cultural Maintenance; Place Based Education"
+resumo = "This article explores the contextualising of local Aboriginal animal stories with the zoology curriculum in Queensland within years 8 and 9 of one independent high school, where students' learning potential often remains untapped. Contextualisation, as used in this article, encompasses heritage, cultural knowledge, country and Linnaean zoology taxonomy to form a culturally responsive pedagogy that supports students' learning and pride in their heritage. To illustrate how secondary students can learn zoology in culturally responsive ways, a sinuous path encompassing six phases for collecting local faunal stories was necessary, prior to delivering the Linnaean zoology taxonomy. Elders' animal stories were documented and then contextualised into classificatory materials to integrate local faunal knowledge. Drawing on an Indigenist research framework--including storytelling, yarning, talking circles and interviewing--and action research methodology, transcribing, retranscribing and restorying was used to explore the effect of a culturally responsive approach on students' pride, culture and knowledge of local fauna. Findings indicated that the local animal stories became the foundation for the development of a first classification of animal kingdom chart from the non-Aboriginal animal knowledge tradition that tapped into students' learning potential through elders' stories about local culture. Real-life storytelling on country is preferable, as such contexts provide meaningful learning for students, rather than in decontextualised classroom spaces."
 facetas = {}
 nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = "10.1080/18117295.2023.2172037"
 titulo = "Bloom's Taxonomy and Classroom Talk: Exploring the Relationship between the Nature of Small Group Discussion Tasks and the Quality of Learners' Talk"
 ano = "2023"
-doi = "10.1080/18117295.2023.2172037"
-
-[[amostra]]
-chave = "ti:iupui s hip taxonomy for eportfolio a tool for development implementation and scaling occasional paper no 57"
-elegivel = ""
+palavras_chave = "Taxonomy; Discourse Analysis; Group Discussion; Small Group Instruction; Science Education; Physical Sciences; High School Students; Grade 11; Foreign Countries; Problem Solving; Discovery Learning; Thinking Skills; Cooperative Learning"
+resumo = "The purpose of this study was to investigate the relationship between the nature of small group discussion tasks and learners' talk during Physical Science lessons. The study was conducted during Physical Science lessons with three self-selected groups of Grade 11 learners from one school. A total of three lessons were followed. During the lessons, learners were given group tasks to complete, and their discussion was audio-recorded. The small group discussion tasks were coded using the revised Bloom's taxonomy. The audio-recordings were transcribed and coded using Mercer's three types of talk. The nature of tasks in the small group discussions was paired with the type of talk used as the group members were responding to the tasks and the frequency of these pairs was analysed. Analysis of the tasks vs. types of talk used indicated that learners predominately used cumulative talk to find solutions to understanding tasks. Exploratory talk was predominately used to find solutions to application tasks. The findings show that this relationship between the nature of small group discussion tasks and learners' type of talk is statistically significant at p = 0.05 level. No disputational talk occurrences were observed. It is noted that the type of talk used to address each type of task is related to the cognitive skills demanded by the task, group composition and the embracing of the spirit of ubuntu by the group members."
 facetas = {}
 nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = ""
 titulo = "IUPUI's HIP Taxonomy for ePortfolio: A Tool for Development, Implementation, and Scaling. Occasional Paper No. 57"
 ano = "2021"
-doi = ""
-
-[[amostra]]
-chave = "ti:developing a taxonomy for visual representation characteristics of submicroscopic particles in chemistry textbooks"
-elegivel = ""
+palavras_chave = "Educational Practices; Electronic Publishing; Portfolios (Background Materials); Portfolio Assessment; Taxonomy; Professional Development; Educational Principles; Program Development"
+resumo = "So-called High-Impact Practices (HIPs) are high-impact only when planned and executed thoughtfully, with attention to the relevant literature and the wisdom of experienced practitioners. After decades of experience with most HIPs, and national recognition for several, in 2016, IUPUI (Indiana University-Purdue University Indianapolis) undertook to create a series of HIP taxonomies describing the features needed to ensure that a given HIP experience will be truly high-impact. In 2018-2019, a committee of IUPUI HIPs and ePortfolio practitioners and experts convened to develop a similar taxonomy for ePortfolio, the most recently recognized HIP and one with which IUPUI already had nearly two decades of experience. In this Occasional Paper, we discuss the history of ePortfolio at IUPUI and what we came to understand about effective ePortfolio practice; the purposes of the taxonomies and of the ePortfolio taxonomy in particular; the development process for the taxonomy; our use of the ePortfolio taxonomy for professional development; and the attributes of high-impact ePortfolio practice that we identified, based on the growing literature on ePortfolio and on our campus and individual experiences. In the taxonomy and this paper, we emphasize the need for ePortfolio to be central to curricular design; embedded in pedagogies that support integrative learning and identity development; developed in concert with explicit instruction on \"ePortfolio making\"; and assessed holistically and in alignment with desired learning outcomes and experiences. The paper concludes with a case study from IUPUI's Philanthropic Studies B.A. program, which discovered through its own ePortfolio work many of the same principles and practices reflected in the taxonomy and the literature."
 facetas = {}
 nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = ""
 titulo = "Developing a Taxonomy for Visual Representation Characteristics of Submicroscopic Particles in Chemistry Textbooks"
 ano = "2019"
-doi = ""
-
-[[amostra]]
-chave = "ti:an evaluation of the algerian efl baccalaureate exam under the cognitive domains of bloom s taxonomy"
-elegivel = ""
+palavras_chave = "Foreign Countries; Science Instruction; Chemistry; Textbooks; Secondary School Science; Taxonomy; Scientific Concepts; Illustrations; Visual Aids; Textbook Content"
+resumo = "The illustration characteristics of 221 visual representations (VRs) of submicroscopic particles in nine Greek secondary chemistry school textbooks from the last three decades were analyzed. This analysis was done to develop a taxonomy that could help science teachers and curricula designers evaluate the efficacy of such characteristics on student learning. The sample was quantitatively divided into three distinct time periods and analyzed qualitatively using the phenomenographic method through an inductive approach. The \"unit of analysis\" was every VR of submicroscopic particles together with its caption. Qualitative analysis revealed characteristics such as the type of VR, the way of expression, the signs used, the dimensions represented, the text included, and the complexity of the VR. Quantitative analysis revealed the effect of time on the characteristics. The taxonomy provides an integrated view of VRs illustration characteristics that could help in realizing the multiple ways in which the meaning of a VR could be interpreted, whereas it can also contribute to future appropriate design and use of such VRs toward a better science curriculum."
 facetas = {}
 nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = ""
 titulo = "An Evaluation of the Algerian EFL Baccalaureate Exam under the Cognitive Domains of Bloom's Taxonomy"
 ano = "2020"
-doi = ""
-
-[[amostra]]
-chave = "doi:10.1126/sciadv.abn3999"
-elegivel = ""
+palavras_chave = "Taxonomy; Second Language Learning; Second Language Instruction; English (Second Language); Thinking Skills; Test Construction; Foreign Countries; Language Tests; Language Proficiency; High Stakes Tests; Secondary School Students; Content Analysis; Item Analysis"
+resumo = "The Algerian English foreign language (EFL) baccalaureate is a high stake exam that assesses both students' learning and their critical thinking skills. Thus, devising appropriate and effective exam questions may be a problematic issue for tests designers. Under the requirements of the current Algerian English curriculum, the exam questions must cover the lower and higher-order thinking skills of Bloom's taxonomy. On this basis, this research paper seeks to investigate the effectiveness of the EFL baccalaureate exam papers, and aims to answer the research question: 'To what extent does the Algerian EFL Baccalaureate exam paper cover the lower and higher-order thinking skills of Bloom's taxonomy?' This research is a descriptive content analysis; the researcher analyzed the exam questions of the Algerian EFL Baccalaureate under the cognitive domains of Bloom's taxonomy. This study is significant as it helps tests' designers to design practical EFL exams that develop students' thinking skills and language competencies. The findings of this study revealed that the EFL baccalaureate exam does not establish the students' higher-order thinking skills and does not assess their communicative abilities. Accordingly, some recommendations are suggested to hopefully help test designers to improve the quality of the EFL Baccalaureate questions."
 facetas = {}
 nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = "10.1126/sciadv.abn3999"
 titulo = "Toward a Taxonomy of Trust for Probabilistic Machine Learning"
 ano = "2022"
-doi = "10.1126/sciadv.abn3999"
-
-[[amostra]]
-chave = "doi:10.1111/1467-9752.12464"
-elegivel = ""
+palavras_chave = "Taxonomy; Trust (Psychology); Algorithms; Probability; Artificial Intelligence; Decision Making; Mathematics; Problem Solving; Case Studies; Prediction; Elections; Generalization; Sampling; Goal Orientation"
+resumo = "Probabilistic machine learning increasingly informs critical decisions in medicine, economics, politics, and beyond. To aid the development of trust in these decisions, we develop a taxonomy delineating where trust in an analysis can break down: (1) in the translation of real-world goals to goals on a particular set of training data, (2) in the translation of abstract goals on the training data to a concrete mathematical problem, (3) in the use of an algorithm to solve the stated mathematical problem, and (4) in the use of a particular code implementation of the chosen algorithm. We detail how trust can fail at each step and illustrate our taxonomy with two case studies. Finally, we describe a wide variety of methods that can be used to increase trust at each step of our taxonomy. The use of our taxonomy highlights steps where existing research work on trust tends to concentrate and also steps where building trust is particularly challenging. [This paper was published in \"Science Advances.\"]"
 facetas = {}
 nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = "10.1111/1467-9752.12464"
 titulo = "Environmental Ethics and Ontologies: Humanist or Posthumanist? The Case for Constrained Pluralism"
 ano = "2020"
-doi = "10.1111/1467-9752.12464"
+palavras_chave = "Ethics; Humanism; Philosophy; Environmental Education"
+resumo = "This paper will evaluate a range of humanist and posthumanist ethical positions as useful bases for environmental education. It will conclude that a range of such positions can be seen as embracing respect for non-human nature. Therefore, environmental education can effectively embrace ethical pluralism to some extent. Embracing a degree of pluralism potentially makes it easier for teachers and students with a wide range of preconceptions to become more pro-environmental, while highly committed and exclusive approaches can prove divisive. However, some humanist and posthumanist positions are grounded in dismissive or reductive attitudes to non-human nature. In summary, there is no one suitable ethical basis for environmental education in the humanist and non-humanist traditions, but several. However, the key to the effectiveness of any of these is full acceptance that human and non-human flourishing are integrally related, and that non-human nature must therefore be both respected (that is, both admired and cared for), and not merely when this meets short-term instrumental human goals."
+facetas = {}
+nota = ""
+elegivel = ""

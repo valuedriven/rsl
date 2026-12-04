@@ -369,7 +369,11 @@ Promover um achado a `PDnn` e registrar emenda continuam sendo decisão do pesqu
     compara o conjunto derivado com a execução direta, na mesma base; sem `ARQUIVO`, a
     execução direta registrada da expressão na base
   - Script principal: `python3 -m rsl conferencia sensibilidade [BASE]` — mede a perda da
-    sonda para a executada e grava a amostra a classificar; sem `BASE`, todas as bases
+    sonda para a executada e grava a amostra a classificar; sem `BASE`, todas as bases. A
+    amostra fica em `[analise] sensibilidade`, com `elegivel` vazio, `yes` ou `no` e o resumo
+    só nas entradas por classificar: apague o resumo ao anotar `elegivel`, porque a leitura
+    recusa a entrada classificada que ainda o traz e `dados conferir --indice` recusa o
+    commit com resumo no arquivo do índice
   - Script principal: `python3 -m rsl conferencia simular BASE [--termo FCTn TERMO]` —
     analisa a perda da sensibilidade: facetas reconhecidas na amostra, termos candidatos e,
     com `--termo`, a executada ampliada sobre os registros da perda

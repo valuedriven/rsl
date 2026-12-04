@@ -113,6 +113,28 @@ o objeto legível por máquina:
 Quando mais de uma condição ocorre, vale a mais grave: CONFIGURACAO, PROTOCOLO_ILEGIVEL,
 DADOS, FONTE_EXTERNA, REPROVADO, PARCIAL.
 
+### Gancho de pre-commit
+
+O gancho versionado `.githooks/pre-commit` executa `python3 -m rsl dados conferir --indice`
+e recusa o commit enquanto a versão **no índice** de algum arquivo de `[analise]
+sensibilidade` trouxer o campo `resumo`. O resumo é apoio de leitura e conteúdo licenciado:
+fica no arquivo só enquanto a entrada não está classificada, e sai quando o pesquisador
+anota `elegivel`.
+
+O gancho não se ativa sozinho: a ativação é configuração local do clone, feita uma vez pelo
+pesquisador, com
+
+```bash
+git config core.hooksPath .githooks
+```
+
+O limite é explícito: `git commit --no-verify` contorna o gancho, e `dados conferir
+--indice` pode ser executado à mão antes do commit. A conferência lê o índice, não a cópia
+de trabalho; arquivo fora do índice não é lido. Consequência aceita: um arquivo com qualquer
+entrada sem classificar não se versiona enquanto o `resumo` estiver nele; o histórico do
+juízo começa com a amostra inteira classificada ou com o resumo apagado das entradas que
+restam.
+
 ## Mapa
 
 Cada caminho aparece uma vez. Caminho marcado *sob demanda* é criado quando o primeiro
@@ -163,7 +185,7 @@ fora do seu lugar:
 | `data/consulta_bases.json` (`[dados] registro`) — *sob demanda* | registro | execuções das bases: por base e por execução, identificador, expressão, texto completo, filtros, data e hora, retorno, registros lidos e coleção do Zotero | pesquisador, `busca importar` |
 | `data/validacao_terminologica.toml` (`[dados] validacao`) — *sob demanda* | registro da validação terminológica, uma tabela `[[termos]]` por termo do quadro; campos na spec `validacao-terminologica` | `termos validar --gravar` e `termos buscar --gravar`; pesquisador, só `parecer_ReT` e `termo_adotado` |
 | `data/flexoes.toml` (`[dados] flexoes`) | registro | exceções de flexão de número dos termos das STR, por idioma (irregular, não contável, vetada), cada uma com a origem | pesquisador; agente, a pedido, com revisão antes de gravar |
-| `analise/sensibilidade_<base>.toml` (`[analise] sensibilidade`) — *sob demanda* | juízo | amostra da sonda a classificar (`[[amostra]]`, com `elegivel`, `facetas` e `nota`); a regravação preserva a classificação | `conferencia sensibilidade`; pesquisador classifica |
+| `analise/sensibilidade_<base>.toml` (`[analise] sensibilidade`) — *sob demanda* | juízo | amostra da sonda a classificar (`[[amostra]]`, com `doi`, `titulo`, `ano`, `palavras_chave` e `resumo` calculados, e `elegivel` — vazio, `yes` ou `no` —, `facetas` e `nota`); o `resumo` só fica na entrada sem `elegivel`, e a regravação preserva a classificação | `conferencia sensibilidade`; pesquisador classifica |
 | `tmp/` (`[dados] temporarios`) — *sob demanda* | saída e cache | o que se obtém do Zotero, as saídas regeneráveis e as exportações usadas nas sondagens; regenerável, fora do controle de versão | subcomandos que obtêm do Zotero ou gravam saídas |
 | `tmp/execucoes/<sigla>/<identificador>.ris` (`[dados] execucoes`) — *sob demanda* | cache | exportação original de cada execução, gravada no registro e recomposta por `busca obter` | `busca importar`; `busca obter` |
 | `tmp/zotero_sementes.json` (`[dados] zotero`) — *sob demanda* | cache | cópia da coleção de sementes, lida pelos comandos de análise em vez do Zotero | `sementes sincronizar --gravar` |

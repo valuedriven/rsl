@@ -23,19 +23,19 @@ from .derivacao import carrega_facetas, facetas_atingidas, padrao, segmentos_do
 from .registro import carrega_consultas, chave_dedup, exige_vigentes
 from .sensibilidade import le_arquivo_sensibilidade, registros_da_expressao
 
-SIM = ("sim", "s", "1", "true")
-NAO = ("não", "nao", "n", "0", "false")
+SIM = ("yes",)
+NAO = ("no",)
 
 
 def elegivel(linha):
-    """A classificação da amostra como booleano; valor fora de sim/não sai com DADOS."""
+    """A classificação da amostra como booleano; valor fora de yes/no sai com DADOS."""
     v = (linha.get("elegivel") or "").strip().lower()
     if v in SIM:
         return True
     if v in NAO:
         return False
     raise DadosInvalidos(f"amostra, chave {linha.get('chave')!r}: `elegivel` = "
-                         f"{linha.get('elegivel')!r} fora de sim/não")
+                         f"{linha.get('elegivel')!r} fora de yes/no")
 
 
 def le_amostra(b, sigla):
@@ -54,7 +54,7 @@ def le_amostra(b, sigla):
         raise DadosInvalidos(
             f"{relativo(rel)}: {len(amostra) - len(faltam)} de {len(amostra)} entradas da "
             f"amostra classificadas — a análise exige a amostra inteira. Preencha "
-            f"`elegivel` com `sim` ou `não` (primeira pendente: {faltam[0].get('chave')!r})")
+            f"`elegivel` com `yes` ou `no` (primeira pendente: {faltam[0].get('chave')!r})")
     return amostra
 
 

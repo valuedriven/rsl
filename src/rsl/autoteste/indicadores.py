@@ -98,10 +98,10 @@ def _sintetico(ctx, g):
     # todas as facetas `true` (não lacuna). A terceira, sem facetas, prova a classificação
     # parcial.
     amostra = [
-        {"chave": "10.0000/autoteste.indicador.perda1", "elegivel": "não",
+        {"elegivel": "no",
          "facetas": {fid: fid in ancoras for fid in ids}, "nota": "",
          "titulo": titulo_perda, "ano": ano + 2, "doi": perda_doi},
-        {"chave": pratica_doi, "elegivel": "sim",
+        {"elegivel": "yes",
          "facetas": {fid: True for fid in ids}, "nota": "",
          "titulo": titulo_perda + " com prática", "ano": ano + 2, "doi": pratica_doi},
     ]
@@ -276,8 +276,8 @@ def _sintetico(ctx, g):
 
         # Amostra parcial: a linha diz parcial e informa a fração classificada.
         rel.write_text(S.texto_sensibilidade(sigla, amostra + [
-            {"chave": "10.0000/autoteste.indicador.fora", "elegivel": "",
-             "nota": "", "titulo": "Fora da amostra", "ano": ano, "doi": "10.0000/x"}]),
+            {"elegivel": "", "nota": "", "titulo": "Fora da amostra", "ano": ano,
+             "doi": "10.0000/x"}]),
             encoding="utf-8")
         parcial = next(r for r in I.calcula(base) if r["indicador"] == "fracao_elegivel"
                        and r["base"] == sigla)

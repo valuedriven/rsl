@@ -158,12 +158,13 @@ comando = "busca indicadores; amostra gravada por conferencia sensibilidade"
 pergunta = "Dos registros que só a sonda recupera, quantos seriam elegíveis para a revisão?"
 conjunto = """Amostra da perda EB5 − EB4 da base, em analise/sensibilidade_<base>.toml \
 ([analise] sensibilidade), classificada pelo pesquisador."""
-numerador = "Entradas da amostra com elegivel = \"sim\"."
-denominador = "Entradas da amostra classificadas (elegivel \"sim\" ou \"não\"); com a amostra inteira classificada, o tamanho da amostra."
+numerador = "Entradas da amostra com elegivel = \"yes\"."
+denominador = "Entradas da amostra classificadas (elegivel \"yes\" ou \"no\"); com a amostra inteira classificada, o tamanho da amostra."
 calculo = [
   "Gerar a amostra (procedimento amostra_sensibilidade).",
-  "O pesquisador lê cada entrada (título, resumo, palavras-chave; texto completo se preciso) e preenche elegivel com \"sim\" ou \"não\", pelos critérios de elegibilidade do protocolo. A IA pode organizar a leitura, não decidir.",
-  "Contar os \"sim\" e dividir pelos classificados.",
+  "O pesquisador lê cada entrada (título, resumo, palavras-chave; texto completo se preciso) e preenche elegivel com \"yes\" ou \"no\", pelos critérios de elegibilidade do protocolo. A IA pode organizar a leitura, não decidir.",
+  "Apagar o resumo da entrada ao anotar elegivel: o resumo só fica enquanto a entrada não está classificada, e o versionamento recusa o arquivo que ainda o traz.",
+  "Contar os \"yes\" e dividir pelos classificados.",
   "Enquanto houver entrada sem classificação, o estado é parcial e não se compara à faixa.",
 ]
 parametro = "sensibilidade (faixa: limite inferior e superior)"
@@ -172,7 +173,8 @@ executada e, se necessário, emendar o protocolo. Entre os dois: inconclusivo, c
 dos elegíveis, das razões de não recuperação e da viabilidade de ampliar a expressão."""
 limites = """Vale dentro da sonda: não mede elegíveis fora de STR1 AND STR2. Para a perda total é no \
 máximo um limite inferior. É estimativa amostral: o relato traz numerador, denominador e o método de \
-amostragem."""
+amostragem. O arquivo da amostra só se versiona sem resumo em nenhuma entrada: com alguma entrada por \
+classificar, o resumo ainda está nele e o commit é recusado."""
 
 [[metrica]]
 id = "lacuna_representacao"

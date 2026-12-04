@@ -11,6 +11,8 @@ com REPROVADO; procedimento de busca fora da gramática, com PROTOCOLO_ILEGIVEL,
 
 import json
 import pathlib
+import subprocess
+import tomllib
 
 from . import gramatica as G
 from .config import RAIZ, relativo
@@ -393,6 +395,57 @@ def problemas_pasta_fechada(cfg):
         f"o resto se remove")]
 
 
+def _blob_no_indice(caminho):
+    """Conteúdo da versão preparada no índice do git, ou None quando o arquivo não está no
+    índice (nem a pasta é repositório). Lê o blob do índice, nunca a cópia de trabalho."""
+    caminho = pathlib.Path(caminho)
+    if not caminho.parent.is_dir():
+        return None
+    try:
+        topo = subprocess.run(["git", "-C", str(caminho.parent), "rev-parse",
+                               "--show-toplevel"], capture_output=True, text=True,
+                              check=False)
+        if topo.returncode != 0:
+            return None
+        raiz = pathlib.Path(topo.stdout.strip()).resolve()
+        rel = caminho.resolve().relative_to(raiz)
+        no_indice = subprocess.run(["git", "-C", str(raiz), "ls-files", "--error-unmatch",
+                                    "--", str(rel)], capture_output=True, text=True,
+                                   check=False)
+        if no_indice.returncode != 0:
+            return None
+        conteudo = subprocess.run(["git", "-C", str(raiz), "show", f":{rel}"],
+                                  capture_output=True, check=False)
+    except (OSError, ValueError):
+        return None
+    return conteudo.stdout if conteudo.returncode == 0 else None
+
+
+def problemas_indice(ctx):
+    """Confere, na versão do índice do git, cada arquivo de `[analise] sensibilidade`: a
+    entrada que traz `resumo` reprova, porque o resumo só existe enquanto a amostra não está
+    classificada. Arquivo fora do índice não é lido; a cópia de trabalho não vale."""
+    from .busca import sensibilidade as S                       # noqa: PLC0415
+    problemas = []
+    for base in ctx.protocolo()["bases"]:
+        caminho = ctx.config.analise("sensibilidade", base=base["sigla"])
+        blob = _blob_no_indice(caminho)
+        if blob is None:
+            continue
+        try:
+            dado = tomllib.loads(blob.decode("utf-8"))
+        except (tomllib.TOMLDecodeError, UnicodeDecodeError) as e:
+            problemas.append(Problema(f"{relativo(caminho)} (índice): TOML ilegível ({e})",
+                                      Saida.DADOS))
+            continue
+        chaves = S.chaves_com_resumo(dado)
+        if chaves:
+            problemas.append(Problema(
+                f"{relativo(caminho)} (índice): {len(chaves)} entrada(s) com `resumo` "
+                f"(chave(s): {', '.join(chaves)}); apague o `resumo` antes do commit"))
+    return Resultado(problemas)
+
+
 def conferir_dados(ctx):
     """Confere os arquivos alimentados contra o documento. Devolve (Resultado, avisos)."""
     d = ctx.protocolo()
@@ -420,6 +473,14 @@ def conferir_dados(ctx):
 
 
 def cmd_conferir_dados(ctx, a=None):
+    if a is not None and getattr(a, "indice", False):
+        problemas = problemas_indice(ctx)
+        if problemas:
+            imprime_problemas(problemas)
+            return problemas.codigo
+        print("Nenhuma entrada com `resumo` na versão do índice dos arquivos de "
+              "sensibilidade.")
+        return Saida.OK
     problemas, avisos = conferir_dados(ctx)
     for v in avisos:
         print("AVISO:", v)

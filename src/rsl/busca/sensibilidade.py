@@ -1,10 +1,12 @@
 """Sonda de sensibilidade: a fração da sonda que a executada não recupera, com a amostra
 a classificar à mão.
 
-O arquivo versionado (`[analise] sensibilidade`) guarda só a amostra, em TOML: o que o
-pesquisador preenche (`elegivel`, `facetas`, `nota`) vem primeiro e o que se calcula (título,
-ano, DOI) vem depois. A perda completa e a visão de leitura são saídas regeneráveis em
-`[saidas]`.
+O arquivo versionado (`[analise] sensibilidade`) guarda só a amostra, em TOML: o que se
+calcula (DOI, título, ano, palavras-chave e resumo) vem primeiro e o que o pesquisador
+preenche (`facetas`, `nota` e `elegivel`) fecha a entrada. A chave se calcula na leitura,
+do DOI ou do título. O resumo é apoio transitório: fica na entrada só enquanto ela não está
+classificada, e o versionamento recusa o arquivo que ainda o traz. A perda completa e a
+visão de leitura são saídas regeneráveis em `[saidas]`.
 
 A ordem das entradas é a de leitura — a semelhança com as sementes da cópia do Zotero —, e
 não uma proposta de classificação; a seleção da amostra é sistemática sobre a perda ordenada
@@ -32,20 +34,23 @@ from .derivacao import texto_do
 from .registro import (carrega_consultas, chave_dedup, exige_vigentes,
                        recorta_local, registros_da_consulta)
 
-# Ordem dos campos de cada tabela: o que se edita vem primeiro.
-CAMPOS = ("chave", "elegivel", "facetas", "nota", "titulo", "ano", "doi")
+# Ordem dos campos de cada tabela: o que se lê vem primeiro e `elegivel` fecha a entrada.
+CAMPOS = ("doi", "titulo", "ano", "palavras_chave", "resumo", "facetas", "nota", "elegivel")
 TABELAS = ("amostra", "fora_da_amostra")
-VALORES_ELEGIVEL = ("", "sim", "não")
+VALORES_ELEGIVEL = ("", "yes", "no")
 CABECALHO = """# Sensibilidade da base {base} — amostra da sonda a classificar à mão.
 #
-# Edite `elegivel` (vazio, "sim" ou "não"), `facetas` (true ou false em cada faceta do
+# Edite `elegivel` (vazio, "yes" ou "no"), `facetas` (true ou false em cada faceta do
 # protocolo, por exemplo `facetas = {{ FCT1 = true, FCT2 = true, FCT3 = false, FCT4 = false }}`)
 # e `nota` (texto livre) de cada [[amostra]].
-# `chave`, `titulo`, `ano` e `doi` são calculados, e a ordem é a de leitura (ou a do título,
-# sem a cópia das sementes): a regravação a refaz e preserva só a classificação das chaves
-# que continuam na perda.
+# Ao anotar `elegivel`, apague o `resumo` da entrada: o resumo só fica enquanto a entrada não
+# está classificada, e o versionamento recusa o arquivo que ainda o traz.
+# `doi`, `titulo`, `ano`, `palavras_chave` e `resumo` são calculados: `doi` e `titulo` não se
+# editam, porque a chave (calculada na leitura, do DOI ou do título) muda com eles. A ordem é
+# a de leitura (ou a do título, sem a cópia das sementes): a regravação a refaz e preserva só
+# a classificação das chaves que continuam na perda.
 # `[[fora_da_amostra]]` guarda a classificação de chave que deixou a amostra sem deixar a
-# perda; não se edita.
+# perda; não se edita e não traz `resumo`.
 """
 # Palavras vazias dos três idiomas do quadro, normalizadas: não separam um registro do outro.
 VAZIAS = frozenset(normaliza(p) for p in """
@@ -79,16 +84,31 @@ def _texto(item, campo, onde):
     return valor.strip()
 
 
+def chave_de_item(item):
+    """Chave calculada da entrada (DOI normalizado ou, sem DOI, título normalizado), para
+    nomeá-la em mensagem antes de a chave estar montada."""
+    doi = item.get("doi") if isinstance(item.get("doi"), str) else ""
+    titulo = item.get("titulo") if isinstance(item.get("titulo"), str) else ""
+    return chave_dedup({"doi": doi, "titulo": titulo})
+
+
 def confere_elegivel(item, onde):
-    """`elegivel` aceita vazio, `sim` ou `não`; outro valor sai com DADOS, nomeando a chave.
+    """`elegivel` aceita vazio, `yes` ou `no`; outro valor sai com DADOS, nomeando a chave.
     Nomeada para que o autoteste a desligue e prove que o caso falharia."""
     valor = item.get("elegivel", "")
     if not isinstance(valor, str):
         raise DadosInvalidos(f"{onde}: `elegivel` não é texto")
     if valor.strip() not in VALORES_ELEGIVEL:
         raise DadosInvalidos(
-            f"{onde} (chave {item.get('chave')!r}): `elegivel` = {valor!r} fora dos valores "
-            f"aceitos: vazio, \"sim\" e \"não\"")
+            f"{onde} (chave {chave_de_item(item)!r}): `elegivel` = {valor!r} fora dos "
+            f"valores aceitos: vazio, \"yes\" e \"no\"")
+
+
+def confere_resumo(item):
+    """True quando a entrada classificada ainda traz o campo `resumo`: o pesquisador o apaga
+    ao anotar `elegivel`, e a leitura reprova. Nomeada para o autoteste a desligar e provar
+    que o caso falharia."""
+    return bool((item.get("elegivel") or "").strip()) and "resumo" in item
 
 
 def confere_facetas(item, facetas, chave, onde, validas):
@@ -112,10 +132,10 @@ def confere_facetas(item, facetas, chave, onde, validas):
 
 
 def confere_composicao(b, item, facetas, chave, onde):
-    """`elegivel = "sim"` com todas as facetas classificadas exige, das facetas `true`, a
+    """`elegivel = "yes"` com todas as facetas classificadas exige, das facetas `true`, a
     composição da expressão executada. Nomeada para o autoteste a desligar e provar que o
     caso falharia."""
-    if b is None or (item.get("elegivel") or "").strip() != "sim":
+    if b is None or (item.get("elegivel") or "").strip() != "yes":
         return
     ids = [f["id"] for f in b.d["facetas"]]
     if not all(fid in facetas for fid in ids):
@@ -123,14 +143,16 @@ def confere_composicao(b, item, facetas, chave, onde):
     verdadeiras = {fid for fid in ids if facetas[fid]}
     if not satisfaz_em(b.grupos, b.executada, verdadeiras):
         raise DadosInvalidos(
-            f"{onde} (chave {chave!r}): `elegivel` = \"sim\" com `facetas` = {facetas} não "
+            f"{onde} (chave {chave!r}): `elegivel` = \"yes\" com `facetas` = {facetas} não "
             f"satisfaz a composição da executada {b.executada}; corrigir `elegivel` ou as "
             f"facetas")
 
 
 def le_arquivo_sensibilidade(rel, b=None):
     """`{"amostra": [...], "fora_da_amostra": [...]}` do arquivo; DADOS se ilegível ou fora
-    da forma. A chave é única nas duas tabelas; o campo fora da lista reprova nomeando-o.
+    da forma. A chave é calculada do DOI ou do título e é única nas duas tabelas; o campo
+    fora da lista reprova nomeando-o, e o campo `chave` reprova porque a chave não se
+    grava. Entrada classificada com `resumo` sai com DADOS, nomeando o arquivo e as chaves.
     Com `b`, as facetas são conferidas contra o protocolo e a elegibilidade contra a
     composição da executada; sem ele, só o domínio booleano."""
     try:
@@ -151,6 +173,7 @@ def le_arquivo_sensibilidade(rel, b=None):
         raise DadosInvalidos(f"{relativo(rel)}: falta a tabela `[[amostra]]`")
     saida = {}
     vistas = {}
+    com_resumo = []
     validas = [f["id"] for f in b.d["facetas"]] if b is not None else None
     for tabela in TABELAS:
         itens = dado.get(tabela, [])
@@ -161,18 +184,24 @@ def le_arquivo_sensibilidade(rel, b=None):
             onde = f"{relativo(rel)}: {tabela}[{i}]"
             if not isinstance(item, dict):
                 raise DadosInvalidos(f"{onde}: não é tabela")
+            if "chave" in item:
+                raise DadosInvalidos(
+                    f"{onde}: o campo `chave` não se grava; a chave é calculada do DOI ou do "
+                    f"título")
             fora = sorted(set(item) - set(CAMPOS))
             if fora:
                 raise DadosInvalidos(f"{onde}: campo desconhecido {fora} (admitidos: "
                                      f"{list(CAMPOS)})")
-            chave = _texto(item, "chave", onde)
-            if not chave:
-                raise DadosInvalidos(f"{onde}: falta `chave`")
+            doi = _texto(item, "doi", onde)
+            titulo = _texto(item, "titulo", onde)
+            chave = chave_dedup({"doi": doi, "titulo": titulo})
             if chave in vistas:
                 raise DadosInvalidos(f"{onde}: chave repetida {chave!r} (também em "
                                      f"{vistas[chave]})")
             vistas[chave] = onde
             confere_elegivel(item, onde)
+            if confere_resumo(item):
+                com_resumo.append(chave)
             facetas = item.get("facetas", {})
             confere_facetas(item, facetas, chave, onde, validas)
             confere_composicao(b, item, facetas, chave, onde)
@@ -183,11 +212,36 @@ def le_arquivo_sensibilidade(rel, b=None):
                           "elegivel": item.get("elegivel", "").strip(),
                           "facetas": dict(facetas),
                           "nota": _texto(item, "nota", onde),
-                          "titulo": _texto(item, "titulo", onde),
+                          "titulo": titulo,
                           "ano": ano,
-                          "doi": _texto(item, "doi", onde)})
+                          "doi": doi,
+                          "palavras_chave": _texto(item, "palavras_chave", onde),
+                          "resumo": _texto(item, "resumo", onde)})
         saida[tabela] = lista
+    if com_resumo:
+        raise DadosInvalidos(
+            f"{relativo(rel)}: entrada(s) classificada(s) com `resumo` (chave(s): "
+            f"{', '.join(com_resumo)}); apague o `resumo` ao anotar `elegivel`, porque o "
+            f"versionamento recusa o arquivo que ainda o traz")
     return saida
+
+
+def chaves_com_resumo(dado):
+    """Chaves das entradas (amostra ou fora da amostra) que trazem o campo `resumo`. O
+    versionamento recusa qualquer uma: o resumo só existe no arquivo enquanto a classificação
+    não terminou, e o arquivo versionado volta a ser curto. Nomeada para o autoteste a
+    desligar e provar que o caso falharia."""
+    chaves = []
+    if not isinstance(dado, dict):
+        return chaves
+    for tabela in TABELAS:
+        itens = dado.get(tabela) or []
+        if not isinstance(itens, list):
+            continue
+        for item in itens:
+            if isinstance(item, dict) and "resumo" in item:
+                chaves.append(chave_de_item(item))
+    return chaves
 
 
 def classificacao_anterior(rel, b=None):
@@ -243,7 +297,8 @@ def guarda_fora_da_amostra(anterior_amostra, anterior_fora, amostra, perda):
         saida.append({"chave": k, "elegivel": item.get("elegivel", ""),
                       "facetas": item.get("facetas", {}),
                       "nota": item.get("nota", ""), "titulo": r.get("titulo", ""),
-                      "ano": r.get("ano", ""), "doi": r.get("doi", "")})
+                      "ano": r.get("ano", ""), "doi": r.get("doi", ""),
+                      "palavras_chave": r.get("palavras_chave", "")})
     saida.sort(key=lambda x: (normaliza(x.get("titulo") or ""), x["chave"]))
     return saida
 
@@ -276,14 +331,24 @@ def _facetas_texto(facetas):
     return "{ " + ", ".join(itens) + " }"
 
 
+def omite_resumo(tabela, item):
+    """True quando o `resumo` não se grava: em `[[fora_da_amostra]]` sempre, e na
+    `[[amostra]]` quando a entrada já está classificada. Nomeada para que o autoteste a
+    desligue e prove que o caso falharia."""
+    return tabela != "amostra" or bool((item.get("elegivel") or "").strip())
+
+
 def texto_sensibilidade(base, amostra, fora=()):
     """Texto TOML determinístico: cabeçalho fixo e, por tabela, os campos na ordem de
-    `CAMPOS`."""
+    `CAMPOS`. O `resumo` só se escreve na entrada da amostra ainda sem `elegivel`; nunca na
+    entrada classificada nem em `[[fora_da_amostra]]`."""
     partes = [CABECALHO.format(base=base)]
     for tabela, itens in (("amostra", amostra), ("fora_da_amostra", fora)):
         for item in itens:
             linhas = [f"[[{tabela}]]"]
             for campo in CAMPOS:
+                if campo == "resumo" and omite_resumo(tabela, item):
+                    continue
                 if campo == "ano":
                     linhas.append(f"ano = {_ano_texto(item.get('ano'))}")
                 elif campo == "facetas":
@@ -417,7 +482,7 @@ def elegivel_de(item):
     valor = (item.get("elegivel") or "").strip()
     if not valor:
         return None
-    return valor == "sim"
+    return valor == "yes"
 
 
 def concordancia(entradas, notas):
@@ -595,13 +660,14 @@ def sensibilidade(b, base=None):
         for r, _ in notas:
             k = chave_dedup(r)
             previa = anterior_amostra.get(k) or anterior_fora.get(k) or {}
-            entradas.append({"chave": k,
-                             "elegivel": previa.get("elegivel", ""),
-                             "facetas": previa.get("facetas", {}),
-                             "nota": previa.get("nota", ""),
+            entradas.append({"doi": r.get("doi", ""),
                              "titulo": r.get("titulo", ""),
                              "ano": r.get("ano", ""),
-                             "doi": r.get("doi", "")})
+                             "palavras_chave": r.get("palavras_chave", ""),
+                             "resumo": r.get("resumo", ""),
+                             "facetas": previa.get("facetas", {}),
+                             "nota": previa.get("nota", ""),
+                             "elegivel": previa.get("elegivel", "")})
         fora = guarda_fora_da_amostra(anterior_amostra, anterior_fora, amostra,
                                       perda_por_chave)
         if fora:
