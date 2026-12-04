@@ -35,11 +35,9 @@
   },
 
   "agents": {
-    // Teto de passos por mensagem: no último passo o OpenCode pede o resumo em texto e
-    // devolve o controle. Entrada nova do usuário reinicia a contagem.
-    "build": {
-      "steps": 80
-    },
+    // Sem teto de passos: o limite por mensagem interrompia tarefas longas (aplicação e
+    // verificação de change) no meio, e a continuação virava outra mensagem. Removido em
+    // 2026-12-04; o histórico fica no controle de versão.
     "explore": {
       "model": "opencode-go/deepseek-v4.1-flash"
     },
