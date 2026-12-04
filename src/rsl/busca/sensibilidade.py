@@ -29,9 +29,8 @@ from ..saida import Saida, mais_grave
 from . import Busca
 from .composicao import satisfaz_em
 from .derivacao import texto_do
-from .leitores import le_arquivo
-from .registro import (carrega_consultas, chave_dedup, exige_exportacao,
-                       exige_vigentes, recorta_local)
+from .registro import (carrega_consultas, chave_dedup, exige_vigentes,
+                       recorta_local, registros_da_consulta)
 
 # Ordem dos campos de cada tabela: o que se edita vem primeiro.
 CAMPOS = ("chave", "elegivel", "facetas", "nota", "titulo", "ano", "doi")
@@ -511,7 +510,7 @@ def registros_da_expressao(b, base, ident, validas):
         return None
     chaves, registros = set(), []
     for c in consultas:
-        mantidos, _ = recorta_local(b, base, le_arquivo(exige_exportacao(c)))
+        mantidos, _ = recorta_local(b, base, registros_da_consulta(c))
         for r in mantidos:
             k = chave_dedup(r)
             if k not in chaves:

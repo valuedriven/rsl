@@ -2018,6 +2018,14 @@ def identificador(ctx, g):
                                    regs + regs[:1]) != base)
     g.testa("identificador muda com a mesma lista em outra data e hora",
             identificador_execucao("wos", "EB4", "2026-11-26T20:54:46-03:00", regs) != base)
+    g.testa("identificador da execução vazia distingue textos submetidos",
+            identificador_execucao("wos", "EB4", "2026-11-25T20:54:46-03:00", [],
+                                   texto="texto submetido A")
+            != identificador_execucao("wos", "EB4", "2026-11-25T20:54:46-03:00", [],
+                                      texto="texto submetido B"))
+    g.testa("identificador com registros não muda com o texto da execução",
+            identificador_execucao("wos", "EB4", "2026-11-25T20:54:46-03:00", regs,
+                                   texto="texto qualquer") == base)
 
 
 class _FakeZotero:
@@ -2160,6 +2168,17 @@ def _cenario_de_registro(ctx, pasta):
     dado["dados"]["registro"] = str(pasta / pathlib.Path(dado["dados"]["registro"]).name)
     cx = ctx.com_config(Configuracao(dado, ctx.config.arquivo))
     return cx, Busca(cx)
+
+
+def _cenario_com_cache_real(ctx, pasta):
+    """Configuração com o registro e o cache das execuções correntes copiados para `pasta`,
+    dentro dos temporários; a cópia das sementes vem de `_cenario_de_registro`."""
+    cx, bx = _cenario_de_registro(ctx, pasta)
+    real = ctx.config.caminho("dados.execucoes")
+    if real.exists():
+        shutil.copytree(real, cx.config.caminho("dados.execucoes"), dirs_exist_ok=True)
+    shutil.copy(ctx.config.caminho("dados.registro"), bx.registro)
+    return cx, bx
 
 
 def _execucoes_gravadas(bx, bd):
@@ -2722,3 +2741,275 @@ def defasagem_na_importacao(ctx, g):
                 lambda: E.importar_lote(bx, str(man), cliente=fake))
             g.testa("lote com uma base defasada: com a guarda desligada, as entradas seriam "
                     "importadas (o caso falharia)", cod == Saida.OK, f"{cod}")
+
+
+def importacao_sem_registros(ctx, g):
+    """`busca importar` da execução de retorno zero: ARQUIVO dispensado só com retorno zero,
+    registro sem cliente do Zotero e sem cache, identificador com o texto submetido e o
+    arquivo vazio ainda recusado por DADOS. Cada guarda se demonstra desligada: o caso deixa
+    de reprovar."""
+    import argparse                                              # noqa: PLC0415
+    from .procedimentos import _desligada
+
+    b, sigla, motivos = _base_que_compoe(ctx)
+    if sigla is None:
+        g.nao_executa("nenhuma base com composição legível — " + "; ".join(motivos),
+                      quantos=10)
+        return
+    bd = b.bd_de[sigla]
+    quando, filtros = "2026-01-01T10:00:00-03:00", {"ano": "2020-2026"}
+    chave = ctx.config.valor("zotero.search_collection")
+    with tempfile.TemporaryDirectory() as tmp:
+        raiz = pathlib.Path(tmp)
+
+        def cenario(nome):
+            _, bx = _cenario_de_registro(ctx, raiz / nome)
+            return bx
+
+        def registra(bx, arquivo=None, texto="consulta sem retorno", retorno=0):
+            return _roda_analise(lambda: E.registrar(
+                bx, sigla, bx.executada, arquivo, retorno, data_hora=quando,
+                filtros=filtros, texto=texto))
+
+        def problemas(bx):
+            return problemas_registro(bx.ctx,
+                                      json.loads(bx.registro.read_text(encoding="utf-8")),
+                                      [x["id"] for x in bx.d["bases"]])
+
+        def manifesto(nome, entradas):
+            linhas = []
+            for e in entradas:
+                linhas.append("[[execucoes]]")
+                for c, v in e.items():
+                    if isinstance(v, dict):
+                        v = "{ " + ", ".join(f'{x} = "{y}"' for x, y in v.items()) + " }"
+                    elif isinstance(v, str):
+                        v = json.dumps(v, ensure_ascii=False)
+                    linhas.append(f"{c} = {v}")
+                linhas.append("")
+            arq = raiz / nome
+            arq.write_text("\n".join(linhas), encoding="utf-8")
+            return str(arq)
+
+        # 1.1: sem ARQUIVO e retorno positivo é USO; sem a guarda, passaria.
+        def ns(**k):
+            base = dict(lote=None, base=None, expressao=None, arquivo=None, retorno=None,
+                        data_hora=None, texto=None, filtro=[], sem_filtro=False,
+                        justificar="")
+            base.update(k)
+            return argparse.Namespace(**base)
+        individual = ns(base=sigla, expressao=b.executada, retorno=3)
+        cod, _, erro = _roda_analise(lambda: E.recusa_lote_com_individual(individual))
+        g.testa("sem ARQUIVO e retorno positivo: USO, nomeando ARQUIVO",
+                cod == Saida.USO and "ARQUIVO" in erro, f"{cod.name} {erro[:120]}")
+        cod, _ = _desligada(E, "exige_arquivo_ou_retorno_zero", lambda *a, **k: None,
+                            lambda: E.recusa_lote_com_individual(individual))
+        g.testa("sem ARQUIVO e retorno positivo: com a guarda desligada, não recusaria (o "
+                "caso falharia)", cod == Saida.OK, f"{cod}")
+
+        # 1.2: a vazia registra sem cliente e sem cache.
+        bx = cenario("vazia")
+        chamadas = []
+        with _sem_zotero(chamadas):
+            cod, out, erro = registra(bx, texto="consulta sem retorno A")
+        ex = _execucoes_gravadas(bx, bd)
+        g.testa("retorno zero: registra sem ARQUIVO, sem cliente do Zotero e sem cache",
+                cod == Saida.OK and len(ex) == 1 and not chamadas
+                and ex[0].get("registros_lidos") == 0 and ex[0].get("retorno") == 0
+                and ex[0].get("colecao_zotero") == ""
+                and ex[0].get("texto") == "consulta sem retorno A",
+                f"{cod.name} {chamadas} {erro[:120]}")
+        g.testa("retorno zero: `dados conferir` aceita a coleção vazia",
+                not problemas(bx), str(problemas(bx)[:1]))
+
+        # Duas vazias: mesma expressão, base e data e hora, textos diferentes.
+        with _sem_zotero(chamadas):
+            cod, _, erro = registra(bx, texto="consulta sem retorno B")
+        ex = _execucoes_gravadas(bx, bd)
+        g.testa("duas vazias da mesma expressão e data e hora, com textos diferentes: dois "
+                "identificadores distintos e duas entradas",
+                cod == Saida.OK and len(ex) == 2
+                and ex[0].get("identificador") != ex[1].get("identificador"),
+                f"{cod.name} {[e.get('identificador') for e in ex]}")
+
+        # Sem o texto no identificador, as duas colidiriam: uma entrada só.
+        bx2 = cenario("sem_texto")
+        original = E.identificador_execucao
+
+        def sem_texto(sigla_, expressao, data_hora, regs, texto=None):
+            return original(sigla_, expressao, data_hora, regs)
+
+        def duas():
+            for t in ("A", "B"):
+                E.registrar(bx2, sigla, bx2.executada, None, 0, data_hora=quando,
+                            filtros=filtros, texto=t)
+            return Saida.OK
+        cod, _ = _desligada(E, "identificador_execucao", sem_texto, duas)
+        g.testa("com o texto fora do identificador, as duas vazias colidiriam (o caso "
+                "falharia)", cod == Saida.OK
+                and len(_execucoes_gravadas(bx2, bd)) == 1,
+                f"{cod} {len(_execucoes_gravadas(bx2, bd))}")
+
+        # Arquivo vazio com retorno zero continua DADOS.
+        vazio = raiz / "vazio.ris"
+        vazio.write_text("", encoding="utf-8")
+        cod, _, erro = registra(bx, arquivo=vazio, texto="com arquivo vazio")
+        g.testa("arquivo vazio com --retorno 0 continua DADOS, nada registrado",
+                cod == Saida.DADOS and len(_execucoes_gravadas(bx, bd)) == 2,
+                f"{cod.name} {erro[:120]}")
+
+        # 1.1 no lote: entrada sem `arquivo` e retorno positivo é USO; sem a guarda, passaria.
+        entrada = {"base": sigla, "expressao": b.executada, "retorno": 3,
+                   "data_hora": quando, "filtros": filtros, "justificar": "sintético"}
+        man = manifesto("sem_arquivo.toml", [entrada])
+        bx3 = cenario("lote_sem_arquivo")
+        fake = _FakeZotero(chave)
+        cod, out, erro = _roda_analise(lambda: E.importar_lote(bx3, man, cliente=fake))
+        g.testa("manifesto sem `arquivo` e retorno positivo: USO, nada importado",
+                cod == Saida.USO and not fake.pedidos
+                and not _execucoes_gravadas(bx3, bd), f"{cod.name} {erro[:120]}")
+        cod, _ = _desligada(E, "exige_arquivo_ou_retorno_zero", lambda *a, **k: None,
+                            lambda: E.importar_lote(bx3, man, cliente=fake))
+        g.testa("manifesto sem `arquivo` e retorno positivo: com a guarda desligada, "
+                "passaria (o caso falharia)", cod == Saida.OK
+                and len(_execucoes_gravadas(bx3, bd)) == 1, f"{cod}")
+
+        # 1.2 no lote: a entrada de retorno zero não abre cliente.
+        man_vazio = manifesto("lote_vazio.toml", [{
+            "base": sigla, "expressao": b.executada, "retorno": 0,
+            "data_hora": quando, "filtros": filtros,
+            "texto": "consulta sem retorno pelo manifesto"}])
+        bx4 = cenario("lote_vazio")
+        chamadas = []
+        with _sem_zotero(chamadas):
+            cod, out, erro = _roda_analise(
+                lambda: E.importar_lote(bx4, man_vazio, cliente=None))
+        ex4 = _execucoes_gravadas(bx4, bd)
+        g.testa("manifesto: entrada de retorno zero registra sem abrir cliente do Zotero",
+                cod == Saida.OK and len(ex4) == 1 and not chamadas
+                and ex4[0].get("colecao_zotero") == ""
+                and ex4[0].get("registros_lidos") == 0,
+                f"{cod.name} {chamadas} {erro[:120]}")
+
+
+def leitura_sem_registros(ctx, g):
+    """Leitura da execução de retorno zero: derivar, aderência, fidelidade registrada,
+    sensibilidade e indicadores não saem DADOS, e a contagem lista a execução com zero; com
+    o atalho vazio desligado, a derivação sairia DADOS."""
+    from ..busca import aderencia as AN
+    from ..busca import derivacao as DV
+    from ..busca import fidelidade as FI
+    from ..busca import indicadores as IN
+    from ..busca import registro as R
+    from ..busca import sensibilidade as S
+    from .procedimentos import _desligada
+
+    b, sigla_comp, motivos = _base_que_compoe(ctx)
+    if sigla_comp is None:
+        g.nao_executa("nenhuma base com composição legível — " + "; ".join(motivos),
+                      quantos=6)
+        return
+    _, validas = R.carrega_consultas(b)
+    por_base = {}
+    for c in validas:
+        por_base.setdefault(c["base"], set()).add(c.get("expressao"))
+    alvo = next(((base["sigla"], e) for base in b.d["bases"]
+                 for e in sorted(b.derivaveis)
+                 if e in por_base.get(base["sigla"], set())
+                 and b.executada in por_base.get(base["sigla"], set())
+                 and _texto_vigente(ctx, base["sigla"], b.executada)), None)
+    if alvo is None:
+        g.nao_executa("nenhuma base com execução da executada e de expressão derivável",
+                      quantos=6)
+        return
+    sigla, conferencia = alvo
+    texto = _texto_vigente(ctx, sigla, b.executada)
+    with tempfile.TemporaryDirectory() as tmp:
+        cx, bx = _cenario_com_cache_real(ctx, pathlib.Path(tmp))
+        bd = bx.bd_de[sigla]
+        doc = json.loads(bx.registro.read_text(encoding="utf-8"))
+        execucoes = doc["bases"][bd]["execucoes"]
+        ids = {e.get("id") for e in execucoes if isinstance(e, dict)}
+        n = 1
+        while f"EX{n}" in ids:
+            n += 1
+        ident = "vazia" + "0" * 7
+        execucoes.append({
+            "id": f"EX{n}", "identificador": ident, "expressao": bx.executada,
+            "texto": texto, "filtros": {"ano": "2020-2026"},
+            "data_hora": "2026-01-01T00:00:00-03:00", "retorno": 0, "registros_lidos": 0,
+            "colecao_zotero": "", "duplicatas_removidas": 0, "duplicatas": [],
+            "status": "valida"})
+        bx.registro.write_text(json.dumps(doc), encoding="utf-8")
+        alvo = f"{bx.sigla_de_bd.get(bd, bd)}-{bx.executada}-{ident}"
+
+        cod, out, erro = _roda_analise(lambda: DV.derivar(bx))
+        g.testa("derivação lê a execução vazia como zero, sem cache",
+                cod == Saida.OK and f"{alvo}: 0 registros" in out,
+                f"{cod.name} {erro[:160]}")
+        cod, out, erro = _roda_analise(lambda: AN.aderencia(bx))
+        g.testa("aderência lê a execução vazia como zero, sem DADOS",
+                cod == Saida.OK, f"{cod.name} {erro[:160]}")
+        cod, out, erro = _roda_analise(
+            lambda: FI.fidelidade(bx, sigla, conferencia))
+        g.testa("fidelidade registrada lê a execução vazia como zero, sem DADOS",
+                cod in (Saida.OK, Saida.REPROVADO), f"{cod.name} {erro[:160]}")
+        cod, out, erro = _roda_analise(lambda: S.sensibilidade(bx, sigla))
+        g.testa("sensibilidade da base lê a execução vazia como zero, sem DADOS",
+                cod != Saida.DADOS, f"{cod.name} {erro[:160]}")
+
+        def mede():
+            IN.calcula(bx, sigla)
+            return Saida.OK
+        cod, out, erro = _roda_analise(mede)
+        g.testa("indicadores da base leem a execução vazia como zero, sem DADOS",
+                cod == Saida.OK, f"{cod.name} {erro[:160]}")
+        cod, _ = _desligada(R, "vazia", lambda c: False,
+                            lambda: DV.derivar(bx))
+        g.testa("com o atalho vazio desligado, a derivação sairia DADOS (o caso falharia)",
+                cod == Saida.DADOS, f"{cod}")
+
+
+def dedup_e_obtencao_sem_registros(ctx, g):
+    """A deduplicação e `busca obter` da execução de retorno zero não acessam o Zotero: a
+    consulta vazia não tem coleção a abrir nem exportação a recompor."""
+    b, sigla, motivos = _base_que_compoe(ctx)
+    if sigla is None:
+        g.nao_executa("nenhuma base com composição legível — " + "; ".join(motivos),
+                      quantos=4)
+        return
+    bd = b.bd_de[sigla]
+    quando, filtros = "2026-01-01T10:00:00-03:00", {"ano": "2020-2026"}
+    chave = ctx.config.valor("zotero.search_collection")
+    with tempfile.TemporaryDirectory() as tmp:
+        raiz = pathlib.Path(tmp)
+
+        def vazia(nome):
+            _, bx = _cenario_de_registro(ctx, raiz / nome)
+            with _sem_zotero([]):
+                cod, _, erro = _roda_analise(lambda: E.registrar(
+                    bx, sigla, bx.executada, None, 0, data_hora=quando, filtros=filtros,
+                    texto="consulta sem retorno"))
+            return bx, cod, erro
+
+        bx, cod, erro = vazia("dedup")
+        fake = _FakeZotero(chave)
+        cod_d, out_d, erro_d = _roda_analise(
+            lambda: D.deduplicar(bx, gravar=False, cliente=fake))
+        g.testa("deduplicação da única execução vazia: OK e nenhum pedido ao Zotero",
+                cod == Saida.OK and cod_d == Saida.OK and not fake.pedidos,
+                f"{cod.name} {cod_d.name} {len(fake.pedidos)} {erro_d[:120]}")
+        g.testa("deduplicação da única execução vazia: não há duplicata a mover",
+                "Nenhuma duplicata" in out_d or "Duplicatas: 0." in out_d,
+                out_d[-160:])
+
+        bx2, cod, erro = vazia("obter")
+        chamadas = []
+        with _sem_zotero(chamadas):
+            cod_o, out_o, erro_o = _roda_analise(
+                lambda: E.obter(bx2, sigla, bx2.executada, cliente=None))
+        g.testa("busca obter da execução vazia: OK, informa a ausência de exportação, sem "
+                "cliente do Zotero",
+                cod == Saida.OK and cod_o == Saida.OK and not chamadas
+                and "sem exportação" in out_o,
+                f"{cod.name} {cod_o.name} {chamadas} {erro_o[:120]}")

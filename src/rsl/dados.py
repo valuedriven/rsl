@@ -108,8 +108,11 @@ def problemas_registro(ctx, dado, bds):
                 problemas.append(f"{nome}: {bd}/{e.get('id')} sem `filtros` declarados")
             if not isinstance(e.get("retorno"), int) or isinstance(e.get("retorno"), bool):
                 problemas.append(f"{nome}: {bd}/{e.get('id')} com `retorno` que não é inteiro")
-            if not isinstance(e.get("registros_lidos"), int) \
-                    or isinstance(e.get("registros_lidos"), bool):
+            # A execução de retorno zero é a única sem exportação e sem coleção no Zotero;
+            # fora dela, `colecao_zotero` vazio e cache ausente reprovam.
+            lidos = e.get("registros_lidos")
+            vazia = isinstance(lidos, int) and not isinstance(lidos, bool) and lidos == 0
+            if not isinstance(lidos, int) or isinstance(lidos, bool):
                 problemas.append(f"{nome}: {bd}/{e.get('id')} com `registros_lidos` que não "
                                  f"é inteiro")
             if not isinstance(e.get("duplicatas_removidas"), int) \
@@ -120,12 +123,12 @@ def problemas_registro(ctx, dado, bds):
                 problemas.append(f"{nome}: {bd}/{e.get('id')} sem a lista `duplicatas`")
             if not str(e.get("texto") or "").strip():
                 problemas.append(f"{nome}: {bd}/{e.get('id')} sem `texto`")
-            if not str(e.get("colecao_zotero") or "").strip():
+            if not str(e.get("colecao_zotero") or "").strip() and not vazia:
                 problemas.append(f"{nome}: {bd}/{e.get('id')} sem `colecao_zotero`")
             if not str(e.get("identificador") or "").strip():
                 problemas.append(f"{nome}: {bd}/{e.get('id')} sem `identificador`")
-            elif not (caminho := exportacao(ctx.config,
-                                            {**e, "base": sigla_de.get(bd, bd)})).exists():
+            elif not vazia and not (caminho := exportacao(
+                    ctx.config, {**e, "base": sigla_de.get(bd, bd)})).exists():
                 problemas.append(f"{nome}: " + falta_exportacao(
                     caminho, f"{bd}/{e.get('id')} — reobter com  python3 -m rsl busca "
                              f"obter {sigla_de.get(bd, bd)} {e.get('expressao')}"))
@@ -508,13 +511,15 @@ def pendencias_artefatos(ctx):
             for e in base.get("execucoes") or []:
                 if not isinstance(e, dict):
                     continue
+                lidos = e.get("registros_lidos")
+                vazia = isinstance(lidos, int) and not isinstance(lidos, bool) and lidos == 0
                 if e.get("identificador"):
                     com_arquivo += 1
                     if e.get("status") not in STATUS_EXECUCAO:
                         linhas.append(
                             f"[{bd} {e.get('id')}] execução registrada com status "
                             f"{e.get('status')!r} — reconferir ou reimportar")
-                    if not e.get("colecao_zotero"):
+                    if not e.get("colecao_zotero") and not vazia:
                         linhas.append(
                             f"[{bd} {e.get('id')}] execução sem `colecao_zotero` — "
                             f"reimportar com {CMD_IMPORTAR}")

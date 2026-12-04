@@ -333,18 +333,21 @@ Promover um achado a `PDnn` e registrar emenda continuam sendo decisão do pesqu
     executar, Variantes previstas e Ressalvas)
   - Script principal: `python3 -m rsl busca importar --retorno RETORNO [--data-hora DATA_HORA]
     [--texto TEXTO] [--filtro CHAVE=VALOR ... | --sem-filtro] [--justificar JUSTIFICAR] BASE
-    EXPRESSAO ARQUIVO` — `BASE`: sigla da tabela de bases; `EXPRESSAO`: identificador da
-    expressão no protocolo; `ARQUIVO`: exportação intacta; `--retorno`: retorno que a base
-    exibiu; `--data-hora`: ISO 8601, padrão agora; `--texto`: texto completo submetido, quando
-    difere do vigente na fonte; `--filtro`: filtro aplicado, repetível; `--sem-filtro`:
-    declara a execução sem filtro aplicado e grava `filtros` vazio, exclusiva de `--filtro`;
-    ao menos um dos dois é obrigatório; `--justificar`: motivo aceito para retorno divergente
-    do arquivo. A exportação é importada para a coleção da execução no Zotero, e o cache fica
-    em `[dados] execucoes`
+    EXPRESSAO [ARQUIVO]` — `BASE`: sigla da tabela de bases; `EXPRESSAO`: identificador da
+    expressão no protocolo; `ARQUIVO`: exportação intacta, dispensável só com `--retorno 0`;
+    `--retorno`: retorno que a base exibiu; `--data-hora`: ISO 8601, padrão agora; `--texto`:
+    texto completo submetido, quando difere do vigente na fonte; `--filtro`: filtro aplicado,
+    repetível; `--sem-filtro`: declara a execução sem filtro aplicado e grava `filtros` vazio,
+    exclusiva de `--filtro`; ao menos um dos dois é obrigatório; `--justificar`: motivo aceito
+    para retorno divergente do arquivo. Com ARQUIVO, a exportação é importada para a coleção da
+    execução no Zotero, e o cache fica em `[dados] execucoes`. Sem ARQUIVO e com `--retorno 0`,
+    a consulta de retorno zero é registrada com `registros_lidos` zero, sem coleção no Zotero e
+    sem cache; sem ARQUIVO e com retorno diferente de zero, a saída é USO
   - Script principal: `python3 -m rsl busca importar --lote MANIFESTO` — importa as
     execuções de uma rodada declaradas no manifesto (TOML, uma `[[execucoes]]` por
-    exportação, com `base`, `expressao`, `arquivo`, `retorno`, `data_hora` e `filtros`, e
-    `texto`, `justificar` e `sem_filtro` opcionais; com `sem_filtro = true`, `filtros` fica
+    exportação, com `base`, `expressao`, `retorno`, `data_hora` e `filtros` obrigatórios,
+    `arquivo` obrigatório salvo na entrada de retorno zero, em que é dispensado, e `texto`,
+    `justificar` e `sem_filtro` opcionais; com `sem_filtro = true`, `filtros` fica
     vazio), uma por vez: confere todas antes de acessar o Zotero (uma recusa impede todas),
     pula a já registrada e para, sem nova tentativa, na primeira falha de fonte externa,
     listando as que faltam; repetir o manifesto retoma

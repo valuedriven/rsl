@@ -19,7 +19,7 @@ from . import Busca
 from .importacao import importa
 from .leitores import le_arquivo, ris_de
 from .registro import (ESTADOS_EXCLUIDOS, STATUS_VALIDOS, chave_dedup, le_registro,
-                       identificador_execucao)
+                       identificador_execucao, vazia)
 
 
 def _filtros(pares, sem_filtro=False):
@@ -110,28 +110,45 @@ def problemas_defasagem(ctx, d, sigla, ligada=True):
                                      if s == sigla]
 
 
+def exige_arquivo_ou_retorno_zero(arquivo, retorno):
+    """Sem ARQUIVO, só a execução de retorno zero. Nomeada para o autoteste desligá-la e provar
+    que o caso falharia sem a guarda."""
+    if (arquivo is None or str(arquivo) == "") and int(retorno or 0) != 0:
+        raise Uso("Sem ARQUIVO só se registra a execução de retorno zero (--retorno 0). "
+                  "Nada foi registrado.")
+
+
 def prepara(b, base, expressao, arquivo, retorno, data_hora=None, justificar="",
             filtros=None, texto=None, sem_filtro=False):
     """A execução conferida pelas regras que não dependem do Zotero: expressão, base,
     filtros, arquivo legível, retorno contra o arquivo, defasagem da STR e do procedimento
-    da base, texto e identificador. Nada grava e não acessa o Zotero."""
+    da base, texto e identificador. Nada grava e não acessa o Zotero.
+
+    Sem ARQUIVO, só aceita a execução de retorno zero: valem regs vazios, `registros_lidos`
+    zero e o texto no lugar das chaves do identificador (design, decisões 2 e 4). A guarda de
+    defasagem e a exigência de texto continuam valendo."""
     id_expr = b.exige_expressao(expressao)
     bd, nome = b.exige_bd(base)
     filtros = _filtros(filtros, sem_filtro)
 
-    caminho = pathlib.Path(arquivo)
-    if not caminho.is_absolute():
-        caminho = pathlib.Path.cwd() / caminho
-    if not caminho.exists():
-        raise DadosInvalidos(f"Arquivo não encontrado: {arquivo}")
-    regs = le_arquivo(caminho)
-    if not regs:
-        raise DadosInvalidos(f"Nenhum registro legível em {arquivo}. Nada foi registrado.")
+    if retorno is None:
+        raise Uso("Informe --retorno com o número que a base exibiu. Nada foi registrado.")
+    sem_arquivo = arquivo is None or str(arquivo) == ""
+    exige_arquivo_ou_retorno_zero(arquivo, retorno)
+    if sem_arquivo:
+        caminho, regs = None, []
+    else:
+        caminho = pathlib.Path(arquivo)
+        if not caminho.is_absolute():
+            caminho = pathlib.Path.cwd() / caminho
+        if not caminho.exists():
+            raise DadosInvalidos(f"Arquivo não encontrado: {arquivo}")
+        regs = le_arquivo(caminho)
+        if not regs:
+            raise DadosInvalidos(f"Nenhum registro legível em {arquivo}. Nada foi registrado.")
 
     lidos = len(regs)
     status, just = "valida", ""
-    if retorno is None:
-        raise Uso("Informe --retorno com o número que a base exibiu. Nada foi registrado.")
     if int(retorno) != lidos:
         if not justificar:
             raise Divergente(f"RECUSADO: a base declarou {retorno} registros e o arquivo traz "
@@ -148,8 +165,8 @@ def prepara(b, base, expressao, arquivo, retorno, data_hora=None, justificar="",
             "\n".join(f"  - {x}" for x in defasagem))
 
     agora = data_hora or datetime.datetime.now().astimezone().isoformat(timespec="seconds")
-    ident = identificador_execucao(nome, id_expr, agora, regs)
     texto = (texto or "").strip() or _texto_vigente(b, nome, id_expr)
+    ident = identificador_execucao(nome, id_expr, agora, regs, texto=texto)
     return {"bd": bd, "nome": nome, "id_expr": id_expr, "filtros": filtros,
             "caminho": caminho, "regs": regs, "lidos": lidos, "status": status,
             "justificativa": just, "agora": agora, "identificador": ident, "texto": texto,
@@ -166,10 +183,14 @@ def registrada(b, p):
                 None)
 
 
-def importa_preparada(b, p, cliente):
+def importa_preparada(b, p, cliente=None):
     """Importa a execução preparada para a coleção do Zotero, grava o cache e registra a
     execução. Falha na importação interrompe sem gravar a execução; a coleção criada fica, e
-    a repetição só acrescenta o que falta."""
+    a repetição só acrescenta o que falta.
+
+    A execução de retorno zero não acessa o Zotero, não cria coleção e não grava cache: a
+    entrada sai com `colecao_zotero` vazio, e o cliente só é construído nas execuções com
+    registros (design, decisão 5)."""
     bd, nome, id_expr, ident = p["bd"], p["nome"], p["id_expr"], p["identificador"]
     dado = _registro_ou_novo(b)
     item = dado.setdefault("bases", {}).setdefault(bd, {"base": nome, "execucoes": []})
@@ -186,13 +207,17 @@ def importa_preparada(b, p, cliente):
             f"({achado['duplicatas_removidas']} removida(s)); repetir a importação reimportaria a "
             f"duplicata. Use `busca obter` para recompor o cache")
 
-    biblioteca, busca = Z.colecao_das_buscas(b.ctx, cliente)
-    base_col = Z.garante(cliente, biblioteca, busca, nome)
-    nome_col = f"{ident} {nome} {id_expr} {p['agora'][:10]}"
-    colecao = Z.garante(cliente, biblioteca, base_col, nome_col, identificador=ident)
-    importa(cliente, biblioteca, colecao, p["regs"])
-    Z.grava_texto(_cache(b, nome, ident), _conteudo_original(p["caminho"], p["regs"]),
-                  cliente.chave)
+    if p["lidos"] == 0:
+        colecao = ""
+    else:
+        cliente = cliente or Z.cliente(b.ctx)
+        biblioteca, busca = Z.colecao_das_buscas(b.ctx, cliente)
+        base_col = Z.garante(cliente, biblioteca, busca, nome)
+        nome_col = f"{ident} {nome} {id_expr} {p['agora'][:10]}"
+        colecao = Z.garante(cliente, biblioteca, base_col, nome_col, identificador=ident)
+        importa(cliente, biblioteca, colecao, p["regs"])
+        Z.grava_texto(_cache(b, nome, ident), _conteudo_original(p["caminho"], p["regs"]),
+                      cliente.chave)
 
     if achado is None:
         ids = {e.get("id") for e in execucoes if isinstance(e, dict)}
@@ -217,7 +242,7 @@ def importa_preparada(b, p, cliente):
 
     print(f"Execução registrada em {relativo(b.registro)}:\n"
           f"  {bd} {achado['id']} — {nome} {id_expr} em {p['agora']}\n"
-          f"  identificador {ident}; coleção Zotero {colecao}\n"
+          f"  identificador {ident}; coleção Zotero {colecao or '— (sem exportação)'}\n"
           f"  retorno declarado {p['retorno']}, registros lidos {p['lidos']} — {p['status']}")
     if p["status"] != "valida":
         print(f"  divergência justificada: {p['justificativa']}")
@@ -239,24 +264,27 @@ def registrar(b, base, expressao, arquivo, retorno, data_hora=None, justificar="
     except Divergente as e:
         print(e)
         return Saida.REPROVADO
-    importa_preparada(b, p, cliente or Z.cliente(b.ctx))
+    importa_preparada(b, p, cliente)
     print("  A data oficial de execução continua sendo a do cronograma.")
     return Saida.OK
 
 
 # ------------------------------------------------------------------ manifesto
-OBRIGATORIOS_DO_MANIFESTO = ("base", "expressao", "arquivo", "retorno", "data_hora", "filtros")
+OBRIGATORIOS_DO_MANIFESTO = ("base", "expressao", "retorno", "data_hora", "filtros")
 OPCIONAIS_DO_MANIFESTO = ("texto", "justificar", "sem_filtro")
 
 
 def _entrada_do_manifesto(e):
-    """Os argumentos da importação individual de uma `[[execucoes]]` do manifesto."""
+    """Os argumentos da importação individual de uma `[[execucoes]]` do manifesto.
+
+    `arquivo` é obrigatório salvo na entrada de retorno zero, em que é dispensado. Sem ele e
+    com retorno diferente de zero, a entrada é recusada por USO."""
     if not isinstance(e, dict):
         raise Uso("entrada que não é tabela")
-    fora = sorted(set(e) - set(OBRIGATORIOS_DO_MANIFESTO) - set(OPCIONAIS_DO_MANIFESTO))
+    admitidos = OBRIGATORIOS_DO_MANIFESTO + ("arquivo",) + OPCIONAIS_DO_MANIFESTO
+    fora = sorted(set(e) - set(admitidos))
     if fora:
-        raise Uso(f"campo(s) {fora} fora do manifesto (admitidos: "
-                  f"{list(OBRIGATORIOS_DO_MANIFESTO + OPCIONAIS_DO_MANIFESTO)})")
+        raise Uso(f"campo(s) {fora} fora do manifesto (admitidos: {list(admitidos)})")
     faltam = [c for c in OBRIGATORIOS_DO_MANIFESTO if c not in e]
     if faltam:
         raise Uso(f"falta(m) {faltam}")
@@ -267,6 +295,8 @@ def _entrada_do_manifesto(e):
         raise Uso(f"`data_hora` = {e['data_hora']!r}: data e hora ISO 8601")
     if not isinstance(e["retorno"], int) or isinstance(e["retorno"], bool):
         raise Uso(f"`retorno` = {e['retorno']!r}: inteiro")
+    if "arquivo" not in e:
+        exige_arquivo_ou_retorno_zero(None, e["retorno"])
     if not isinstance(e["filtros"], dict):
         raise Uso(f"`filtros` = {e['filtros']!r}: tabela {{ CHAVE = \"VALOR\" }}")
     if "sem_filtro" in e and not isinstance(e["sem_filtro"], bool):
@@ -274,7 +304,7 @@ def _entrada_do_manifesto(e):
     for c in ("base", "expressao", "arquivo", "texto", "justificar"):
         if c in e and not isinstance(e[c], str):
             raise Uso(f"`{c}` = {e[c]!r}: texto")
-    return dict(base=e["base"], expressao=e["expressao"], arquivo=e["arquivo"],
+    return dict(base=e["base"], expressao=e["expressao"], arquivo=e.get("arquivo"),
                 retorno=e["retorno"], data_hora=data_hora,
                 justificar=e.get("justificar", ""), filtros=e["filtros"],
                 texto=e.get("texto"), sem_filtro=e.get("sem_filtro", False))
@@ -325,7 +355,8 @@ def importar_lote(b, manifesto, cliente=None):
             print(f"Pulada, já registrada como {p['bd']}/{ja.get('id')}: {rotulo}.")
             continue
         try:
-            cliente = cliente or Z.cliente(b.ctx)
+            if p["lidos"]:
+                cliente = cliente or Z.cliente(b.ctx)
             importa_preparada(b, p, cliente)
         except ErroRSL as erro:
             faltam = [r for r, _ in preparadas[j:]]
@@ -342,8 +373,9 @@ def importar_lote(b, manifesto, cliente=None):
 
 def recusa_lote_com_individual(a):
     """`--lote` com argumento posicional ou opção da importação individual sai com USO,
-    nomeando-os; sem `--lote`, os três posicionais e `--retorno` são exigidos. Nomeada para
-    que o autoteste a desligue e prove que o caso falharia."""
+    nomeando-os; sem `--lote`, BASE e EXPRESSAO são exigidos, `--retorno` é obrigatório e
+    ARQUIVO só se dispensa com retorno zero. Nomeada para que o autoteste a desligue e prove
+    que o caso falharia."""
     individuais = [nome for nome, valor in (
         ("BASE", a.base), ("EXPRESSAO", a.expressao), ("ARQUIVO", a.arquivo),
         ("--retorno", a.retorno is not None), ("--data-hora", a.data_hora),
@@ -353,10 +385,12 @@ def recusa_lote_com_individual(a):
     if a.lote is not None and individuais:
         raise Uso(f"--lote com {', '.join(individuais)}: o manifesto declara cada execução "
                   f"e os seus campos. Nada foi importado")
-    if a.lote is None and not (a.base and a.expressao and a.arquivo):
-        raise Uso("falta BASE EXPRESSAO ARQUIVO, ou --lote MANIFESTO")
+    if a.lote is None and not (a.base and a.expressao):
+        raise Uso("falta BASE EXPRESSAO, ou --lote MANIFESTO")
     if a.lote is None and a.retorno is None:
         raise Uso("falta --retorno, o número que a base exibiu. Nada foi registrado.")
+    if a.lote is None:
+        exige_arquivo_ou_retorno_zero(a.arquivo, a.retorno)
 
 
 def _execucoes(b, sigla, expressao):
@@ -401,6 +435,10 @@ def obter(b, base, expressao, execucao=None, cliente=None):
     if not ident:
         raise DadosInvalidos(f"{bd}/{c.get('id')} sem identificador: reimporte a execução "
                              f"com  python3 -m rsl busca importar")
+    if vazia(c):
+        print(f"{bd}/{c.get('id')}: execução de retorno zero, sem exportação a reobter; "
+              f"o Zotero não foi acessado.")
+        return Saida.OK
 
     cliente = cliente or Z.cliente(b.ctx)
     biblioteca, busca = Z.colecao_das_buscas(b.ctx, cliente)

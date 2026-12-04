@@ -322,19 +322,24 @@ def _parser():
                         "fonte alterada durante a execução")
     p = novo("busca", "importar", "importa a exportação de uma execução para a coleção da "
              "execução no Zotero, grava o cache e registra a execução; confere o retorno "
-             "declarado contra o arquivo. Com --lote MANIFESTO, importa as execuções "
-             "declaradas no manifesto (TOML, uma [[execucoes]] por exportação, com base, "
-             "expressao, arquivo, retorno, data_hora e filtros), uma por vez: confere todas "
-             "antes de acessar o Zotero, pula a já registrada e para, sem nova tentativa, na "
-             "primeira falha de fonte externa", "busca.execucao", "cmd_importar")
+             "declarado contra o arquivo. Sem ARQUIVO, registra a execução de retorno zero "
+             "(--retorno 0), sem coleção e sem cache. Com --lote MANIFESTO, importa as "
+             "execuções declaradas no manifesto (TOML, uma [[execucoes]] por exportação, com "
+             "base, expressao, retorno, data_hora e filtros, e arquivo salvo na entrada de "
+             "retorno zero), uma por vez: confere todas antes de acessar o Zotero, pula a já "
+             "registrada e para, sem nova tentativa, na primeira falha de fonte externa",
+             "busca.execucao", "cmd_importar")
     p.add_argument("base", metavar="BASE", nargs="?", default=None)
     p.add_argument("expressao", metavar="EXPRESSAO", nargs="?", default=None)
-    p.add_argument("arquivo", metavar="ARQUIVO", nargs="?", default=None)
+    p.add_argument("arquivo", metavar="ARQUIVO", nargs="?", default=None,
+                   help="exportação da consulta; dispensável só com --retorno 0, quando a "
+                        "consulta não retornou registro")
     p.add_argument("--lote", metavar="MANIFESTO",
                    help="manifesto TOML das execuções; exclui os argumentos e as opções da "
                         "importação individual")
     p.add_argument("--retorno", type=int, default=None,
-                   help="retorno que a base exibiu; obrigatório sem --lote")
+                   help="retorno que a base exibiu; obrigatório sem --lote, e zero dispensa "
+                        "ARQUIVO")
     p.add_argument("--data-hora", help="data e hora da consulta, ISO 8601 (padrão: agora)")
     p.add_argument("--texto", help="texto completo submetido, quando difere do vigente na "
                                    "fonte da base")

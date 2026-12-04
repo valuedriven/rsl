@@ -90,11 +90,13 @@ contagens da busca. O comando
 coleção da execução no Zotero e grava o cache da exportação original em `[dados] execucoes`.
 `--retorno` e ao menos um `--filtro CHAVE=VALOR` — ou `--sem-filtro`, quando a base se
 executa sem filtro — são obrigatórios; `--texto` registra o texto
-submetido quando difere do vigente na fonte da base. Se o cache se perder, `busca obter`
-recompõe a partir da coleção e dos itens movidos pela deduplicação. A importação recusa, antes
-do Zotero e sem gravar, a execução cuja STR do protocolo ou cujo procedimento da base esteja
-defasado em relação à geração; a correção é regenerar a fonte (`termos validar --gravar` para a
-STR, `busca gerar <sigla> --gravar` para o procedimento).
+submetido quando difere do vigente na fonte da base. Consulta com retorno zero se registra
+com `--retorno 0`, sem ARQUIVO e com `--texto`; a execução fica com `registros_lidos` zero,
+sem coleção no Zotero e sem cache, e as análises a leem como zero registros. Se o cache se
+perder, `busca obter` recompõe a partir da coleção e dos itens movidos pela deduplicação. A
+importação recusa, antes do Zotero e sem gravar, a execução cuja STR do protocolo ou cujo
+procedimento da base esteja defasado em relação à geração; a correção é regenerar a fonte
+(`termos validar --gravar` para a STR, `busca gerar <sigla> --gravar` para o procedimento).
 
 **Rodada inteira por manifesto.** Exportadas as execuções de uma rodada, anota-se cada uma
 num manifesto TOML (uma `[[execucoes]]` por exportação, com `base`, `expressao`, `arquivo`,

@@ -133,6 +133,16 @@ def casos(ctx, g):
             "duplicatas_removidas": 0, "duplicatas": [],
             "status": "valida", **extra})
 
+    def registro_aceita(transforma, trecho=None):
+        """Sem problema novo na cópia; com `trecho`, também nenhum problema novo o contém."""
+        def caso():
+            copia = copy.deepcopy(reg)
+            transforma(copia)
+            novos = set(problemas_registro(ctx, copia, bds)) \
+                - set(problemas_registro(ctx, reg, bds))
+            return not any(trecho in x for x in novos) if trecho is not None else not novos
+        return caso
+
     def execucao_sem(campo):
         return lambda c: c["bases"][bds[0]]["execucoes"].append({
             "id": "EX-sem", "expressao": d["executada"], **{
@@ -179,6 +189,11 @@ def casos(ctx, g):
          lambda: registro_reprova(execucao_extra(None, "um"))()),
         ("execução sem `colecao_zotero`",
          lambda: registro_reprova(execucao_sem("colecao_zotero"))()),
+        ("execução com registros e `colecao_zotero` vazio",
+         lambda: registro_reprova(execucao_extra(None, 1, colecao_zotero=""),
+                                   "sem `colecao_zotero`")()),
+        ("execução de retorno zero com `colecao_zotero` vazio é aceita",
+         lambda: registro_aceita(execucao_extra(None, 0, colecao_zotero=""))()),
         ("execução com campo retirado `arquivo`",
          lambda: registro_reprova(execucao_extra(None, 1, arquivo="data/execucoes/x.ris"))()),
         (f"citação do registro sem identificador de execução ({alvo[0]})",

@@ -47,6 +47,25 @@ def exige_exportacao(c):
     return caminho
 
 
+def vazia(c):
+    """A execução de retorno zero: sem exportação e sem coleção no Zotero (design, decisão 1).
+
+    É o único predicado do caso vazio: `registros_lidos` zero. Nenhuma marca nova entra no
+    registro das execuções."""
+    return int(c.get("registros_lidos") or 0) == 0
+
+
+def registros_da_consulta(c):
+    """Os registros da consulta, num único ponto de leitura.
+
+    A execução de retorno zero tem zero registros e não toca o disco; as demais leem o cache
+    da exportação, ou DADOS quando ele falta. Assim nenhum leitor novo pode esquecer o caso
+    vazio (design, decisão 3)."""
+    if vazia(c):
+        return []
+    return le_arquivo(exige_exportacao(c))
+
+
 def consultas_do_registro(b, dado):
     """Execuções do registro, por base, com a exportação resolvida no cache; execução sem
     `identificador` é DADOS."""
@@ -180,8 +199,8 @@ def coleta(b, consultas, saida=print, retirados=None):
     recebe esses registros (marcados com `recorte = "local"`)."""
     tudo = []
     for c in consultas:
-        caminho = exige_exportacao(c)
-        regs = le_arquivo(caminho)
+        caminho = c["exportacao"]
+        regs = registros_da_consulta(c)
         if len(regs) != int(c.get("registros_lidos", -1)):
             raise DadosInvalidos(
                 f"consulta {c.get('id')}: o arquivo tem {len(regs)} registros e o registro "
@@ -208,12 +227,19 @@ def chave_dedup(reg):
 TAMANHO_IDENTIFICADOR = 12
 
 
-def identificador_execucao(sigla, expressao, data_hora, registros):
+def identificador_execucao(sigla, expressao, data_hora, registros, texto=None):
     """O identificador de uma execução, calculado (D4): os primeiros hexadecimais do SHA-256
     da sigla da base, do identificador da expressão, da data e hora da execução e da lista
     ordenada das chaves de deduplicação dos registros, com as repetições. Indiferente à ordem
-    dos registros; diferente com um registro a mais ou com outra data e hora."""
-    objeto = json.dumps([sigla, expressao, data_hora, sorted(chave_dedup(r) for r in registros)],
+    dos registros; diferente com um registro a mais ou com outra data e hora.
+
+    Na execução de retorno zero não há chaves: o texto submetido entra no lugar da lista, para
+    duas consultas vazias da mesma expressão, na mesma base e na mesma data e hora, com textos
+    diferentes, receberem identificadores distintos. Com registros, `texto` não é lido e o
+    cálculo é o de sempre (design, decisão 4)."""
+    chaves = (sorted(chave_dedup(r) for r in registros) if registros
+              else str(texto or ""))
+    objeto = json.dumps([sigla, expressao, data_hora, chaves],
                         ensure_ascii=False, separators=(",", ":"))
     return hashlib.sha256(objeto.encode("utf-8")).hexdigest()[:TAMANHO_IDENTIFICADOR]
 

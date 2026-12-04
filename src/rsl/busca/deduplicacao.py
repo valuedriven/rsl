@@ -27,7 +27,7 @@ from . import Busca
 from .execucao import _grava_registro
 from .importacao import chave_vazia
 from .registro import (STATUS_VALIDOS, chave_dedup, consultas_do_registro, le_registro,
-                       selecao_do_corpus)
+                       selecao_do_corpus, vazia)
 
 NOME_DUPLICATAS = "duplicatas"
 
@@ -55,10 +55,14 @@ def corpus(b, registro):
 
 def _entradas(b, cliente, consultas):
     """Os itens das coleções de execução do corpus, na ordem dele, com a coleção de onde
-    vieram."""
+    vieram. A consulta de retorno zero não tem coleção e não é aberta; sem nenhuma consulta
+    com registros, o Zotero não é acessado."""
+    uteis = [c for c in consultas if not vazia(c)]
+    if not uteis:
+        return []
     biblioteca, busca = Z.colecao_das_buscas(b.ctx, cliente)
     entradas, bases = [], {}
-    for c in consultas:
+    for c in uteis:
         bd, execucao = c["execucao"].split("/", 1)
         if c["base"] not in bases:
             bases[c["base"]] = Z.subcolecao(cliente, biblioteca, busca, c["base"])
