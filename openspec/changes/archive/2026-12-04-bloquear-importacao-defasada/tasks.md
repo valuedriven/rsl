@@ -5,5 +5,5 @@
 
 ## 2. Prova
 
-- [ ] 2.1 Casos de autoteste: STR defasada reprova; procedimento da própria base defasado reprova; procedimento de outra base defasado não bloqueia; lote com uma base defasada não importa nenhuma entrada; cada caso demonstrado com a guarda desligada (o caso passa a falhar). `projeto autoteste` sem falha.
+- [x] 2.1 Casos de autoteste: STR defasada reprova; procedimento da própria base defasado reprova; procedimento de outra base defasado não bloqueia; lote com uma base defasada não importa nenhuma entrada; cada caso demonstrado com a guarda desligada (o caso passa a falhar). `projeto autoteste` sem falha.
 - [x] 2.2 Conferências transversais: `documentos conferir`, `dados conferir` e `catalogo gerar` sem reprovação nova.
