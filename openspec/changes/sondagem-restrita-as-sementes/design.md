@@ -33,7 +33,39 @@ recusas que dependem das sementes ficam na composição, e as de forma, na leitu
   de sementes, as mesmas do §5 do procedimento; não se filtra pela recuperação, ao contrário
   do diagnóstico, porque a sondagem mede o que cada forma recupera.
 
+### Cobertura lexical e dry run (escopo acrescentado em 2026-12-04)
+
+- **Dois nomes para duas medidas (decisão do pesquisador, 2026-12-04).** A conta sobre a
+  cópia do Zotero é a **cobertura lexical (dry run)**: indício de vocabulário, sem limiar. A
+  medida sobre as exportações é a **recuperação das sementes**: o recall, a única comparada
+  ao limiar. As duas divergem muito (em 2026-12-04, EB5: 18/19 no dry run e 10/19 nas
+  exportações), e um nome só as confundiria. Alternativa descartada: chamar as duas de
+  cobertura lexical, distinguidas só pela marca "dry run".
+- **Dois grupos.** Segue a convenção `grupo ação`, com o grupo nomeando a medida:
+  `cobertura ensaiar` para o dry run; `recuperacao medir` e `recuperacao diagnosticar` (a
+  anatomia da perda é diagnóstico da recuperação). O módulo `busca/aderencia.py` passa a
+  `busca/recuperacao.py`. O ensaio continua onde está (`sementes.py`). Não há alias, como nas
+  renomeações anteriores: o nome antigo sai com USO e entra em `nomes_antigos.py`.
+- **Chaves renomeadas.** O indicador `aderencia` passa a `recuperacao_sementes`. O parâmetro
+  `limiar_aderencia` passa a `limiar_recuperacao_sementes`, no protocolo, em `config.toml`
+  (`padroes`) e na gramática. A chave antiga no protocolo já reprova como parâmetro
+  desconhecido, e nenhuma regra nova é necessária.
+- **Composição da sonda.** O ensaio lê do protocolo a composição da executada e a da sonda
+  (`b.executada`, `b.sonda`) e as aplica com a mesma função. Nenhuma composição se fixa no
+  código.
+- **O que não se renomeia.** `data/historico.md` e as changes arquivadas guardam o nome da
+  época. Os nomes já retirados que aparecem nas recusas (`busca aderencia`,
+  `aderencia planilhar`, `[saidas] aderencia`, `--aderencia`) continuam como estão, porque
+  são dado da recusa. Os títulos de cenário que citam "Aderência" também ficam: o validador
+  do OpenSpec não aceita renomear cenário dentro de MODIFIED, então eles se corrigem numa
+  sincronização posterior das specs.
+- **Saída gerada.** `buscas/*/procedimento.md` se regenera a partir de `estrategia.toml` e da
+  gramática, e não se edita à mão.
+
 ## Risks / Trade-offs
+
+- [Leitor acostumado a "aderência" procura o nome antigo] → o nome antigo sai com USO, e a
+  skill `avaliar-busca` diz uma vez de onde veio o nome novo.
 
 - [O retorno conta registros, não sementes; DOI ausente ou divergente no registro da base
   some do controle] → o controle só com as sementes é o denominador, e a leitura compara cada

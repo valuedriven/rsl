@@ -1,0 +1,506 @@
+# Sensibilidade da base eric — amostra da sonda a classificar à mão.
+#
+# Edite `elegivel` (vazio, "sim" ou "não"), `facetas` (true ou false em cada faceta do
+# protocolo, por exemplo `facetas = { FCT1 = true, FCT2 = true, FCT3 = false, FCT4 = false }`)
+# e `nota` (texto livre) de cada [[amostra]].
+# `chave`, `titulo`, `ano` e `doi` são calculados, e a ordem é a de leitura (ou a do título,
+# sem a cópia das sementes): a regravação a refaz e preserva só a classificação das chaves
+# que continuam na perda.
+# `[[fora_da_amostra]]` guarda a classificação de chave que deixou a amostra sem deixar a
+# perda; não se edita.
+
+
+[[amostra]]
+chave = "doi:10.1108/aaouj-01-2020-0005"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Comparative Study of Knowledge and Use of Bloom's Digital Taxonomy by Teachers and Students in Virtual and Conventional Universities"
+ano = "2020"
+doi = "10.1108/AAOUJ-01-2020-0005"
+
+[[amostra]]
+chave = "ti:student model initialization using domain knowledge ontology representative subset"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Student Model Initialization Using Domain Knowledge Ontology Representative Subset"
+ano = "2020"
+doi = ""
+
+[[amostra]]
+chave = "ti:careful whisper using ecoaching and a feedback taxonomy to provide practicum feedback for preservice teachers"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Careful Whisper: Using eCoaching and a Feedback Taxonomy to Provide Practicum Feedback for Preservice Teachers"
+ano = "2025"
+doi = ""
+
+[[amostra]]
+chave = "ti:polanyi and the revised taxonomy teaching technology for high level creative thinking and risk taking"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Polanyi and the Revised Taxonomy: Teaching Technology for High-Level Creative Thinking and Risk Taking"
+ano = "2022"
+doi = ""
+
+[[amostra]]
+chave = "ti:development of a pandemic awareness stem outreach curriculum utilizing a computational thinking taxonomy framework"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Development of a Pandemic Awareness STEM Outreach Curriculum: Utilizing a Computational Thinking Taxonomy Framework"
+ano = "2021"
+doi = ""
+
+[[amostra]]
+chave = "doi:10.1108/qae-01-2022-0023"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Forming an Academic Program Review Learning Community: Description of a Conceptual Model"
+ano = "2022"
+doi = "10.1108/QAE-01-2022-0023"
+
+[[amostra]]
+chave = "doi:10.1080/10494820.2019.1711132"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "A Conceptual Model for Integrating Affordances of Mobile Technologies into Task-Based Language Teaching"
+ano = "2022"
+doi = "10.1080/10494820.2019.1711132"
+
+[[amostra]]
+chave = "doi:10.1007/s10798-020-09621-x"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Applying Bloom's Taxonomy in Transdisciplinary Engineering Design Education"
+ano = "2022"
+doi = "10.1007/s10798-020-09621-x"
+
+[[amostra]]
+chave = "doi:10.1007/s11858-018-1002-9"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "The Effect of a Conceptual Model-Based Approach on 'Additive' Word Problem Solving of Elementary Students Struggling in Mathematics"
+ano = "2019"
+doi = "10.1007/s11858-018-1002-9"
+
+[[amostra]]
+chave = "ti:marzano s new taxonomy as a framework for investigating student affect"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Marzano's New Taxonomy as a Framework for Investigating Student Affect"
+ano = "2020"
+doi = ""
+
+[[amostra]]
+chave = "ti:analysis of the objectives and teacher practices in preschool curriculum in terms of revised bloom s taxonomy"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Analysis of the Objectives and Teacher Practices in Preschool Curriculum in Terms of Revised Bloom's Taxonomy"
+ano = "2020"
+doi = ""
+
+[[amostra]]
+chave = "doi:10.26634/jpsy.15.2.17982"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Theoretical Basis for Evolving Taxonomy of the Affective Domain"
+ano = "2021"
+doi = "10.26634/jpsy.15.2.17982"
+
+[[amostra]]
+chave = "doi:10.4018/ijicte.20211001.oa5"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Aligning and Assessing Teaching Approaches with SOLO Taxonomy in a Computer Programming Course"
+ano = "2021"
+doi = "10.4018/IJICTE.20211001.oa5"
+
+[[amostra]]
+chave = "doi:10.1080/13562517.2018.1516636"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Using the Inquiry-Based Learning Approach to Enhance Student Innovativeness: A Conceptual Model"
+ano = "2019"
+doi = "10.1080/13562517.2018.1516636"
+
+[[amostra]]
+chave = "ti:learning assessment in tertiary business education with revised taxonomy"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Learning Assessment in Tertiary Business Education with Revised Taxonomy"
+ano = "2017"
+doi = ""
+
+[[amostra]]
+chave = "ti:a way of using taxonomies to demonstrate that applied qualifications and curricula cover multiple domains of knowledge"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "A Way of Using Taxonomies to Demonstrate That Applied Qualifications and Curricula Cover Multiple Domains of Knowledge"
+ano = "2020"
+doi = ""
+
+[[amostra]]
+chave = "doi:10.1057/s41307-024-00370-3"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "\"A Seat at the Table\": A Conceptual Model to Frame Shared Governance from the Perspectives of Faculty Senate Presidents"
+ano = "2025"
+doi = "10.1057/s41307-024-00370-3"
+
+[[amostra]]
+chave = "doi:10.1080/14767724.2019.1583093"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "(Re)Searching for the Development of a Conceptual Model of Education for Citizenship in the Context of Young People's Globalised Mobility in Higher Education"
+ano = "2019"
+doi = "10.1080/14767724.2019.1583093"
+
+[[amostra]]
+chave = "doi:10.1108/ijem-01-2018-0029"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Modern Lessons' Construction Based on the Taxonomy of Pedagogical Objectives and the Multiple Intelligences Theory"
+ano = "2019"
+doi = "10.1108/IJEM-01-2018-0029"
+
+[[amostra]]
+chave = "ti:effect of e module based on sustainable development goals sdgs with conceptual change model cognitive conflict approach "
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Effect of E-Module Based on Sustainable Development Goals (SDGs) with Conceptual Change Model-Cognitive Conflict Approach (CCM-CCA) Integrated with Local Wisdom on Students' Critical Thinking Skills"
+ano = "2025"
+doi = ""
+
+[[amostra]]
+chave = "doi:10.14742/ajet.7562"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Taxonomies of Technological Knowledge in Higher Education: A Mapping of Students' Perceptions"
+ano = "2022"
+doi = "10.14742/ajet.7562"
+
+[[amostra]]
+chave = "doi:10.1007/s11422-017-9835-z"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "The Ontology of Science Teaching in the Neoliberal Era"
+ano = "2017"
+doi = "10.1007/s11422-017-9835-z"
+
+[[amostra]]
+chave = "ti:teaching spirituality as ontology in public schools a response to democratic foundations of spiritual responsive pedagog"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Teaching Spirituality as Ontology in Public Schools. A Response to \"Democratic Foundations of Spiritual Responsive Pedagogy\""
+ano = "2017"
+doi = ""
+
+[[amostra]]
+chave = "doi:10.1111/josh.13436"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "The Future of School Health Education in the United States: An Ontology"
+ano = "2024"
+doi = "10.1111/josh.13436"
+
+[[amostra]]
+chave = "ti:unlearning in quality management and organizational improvement a systematic literature review and taxonomy proposal"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Unlearning in Quality Management and Organizational Improvement: A Systematic Literature Review and Taxonomy Proposal"
+ano = "2026"
+doi = ""
+
+[[amostra]]
+chave = "ti:analysis of 10th chemistry curriculum according to revised bloom taxonomy"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Analysis of 10th Chemistry Curriculum According to Revised Bloom Taxonomy"
+ano = "2019"
+doi = ""
+
+[[amostra]]
+chave = "doi:10.1007/s10649-023-10233-0"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "When Teachers Construct Tests for Assessing Students' Competencies: A Taxonomy"
+ano = "2023"
+doi = "10.1007/s10649-023-10233-0"
+
+[[amostra]]
+chave = "ti:examining the learning outcomes included in science and art centers summer school support and development course of thin"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Examining the Learning Outcomes Included in Science and Art Centers' Summer School Support and Development Course of Thinking Education Workshop Program According to Bloom's Taxonomy"
+ano = "2023"
+doi = ""
+
+[[amostra]]
+chave = "doi:10.1007/s13394-019-00289-8"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "A New Ontology of Reasons for Inferentialism: Redefining the Notion of Conceptualization and Proposing an Observer Effect on Assessment"
+ano = "2021"
+doi = "10.1007/s13394-019-00289-8"
+
+[[amostra]]
+chave = "ti:ontology of ubiquitous learning whatsapp messenger competes successfully with learning management systems lms in ghana"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Ontology of Ubiquitous Learning: WhatsApp Messenger Competes Successfully with Learning Management Systems (LMS) in Ghana"
+ano = "2019"
+doi = ""
+
+[[amostra]]
+chave = "doi:10.3138/jelis-2021-0057"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Information Organization and Information Retrieval in the LIS Curriculum: An Analysis of Course Syllabi"
+ano = "2022"
+doi = "10.3138/jelis-2021-0057"
+
+[[amostra]]
+chave = "ti:rethinking education for the practitioner using fink s taxonomy of significant learning lessons learned in redesigning a"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Rethinking Education for the Practitioner Using Fink's Taxonomy of Significant Learning: Lessons Learned in Redesigning an Introductory Level Doctoral Course"
+ano = "2022"
+doi = ""
+
+[[amostra]]
+chave = "doi:10.1002/ase.1768"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Role of Comprehension on Performance at Higher Levels of Bloom's Taxonomy: Findings from Assessments of Healthcare Professional Students"
+ano = "2018"
+doi = "10.1002/ase.1768"
+
+[[amostra]]
+chave = "doi:10.1108/ijilt-05-2022-0106"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Illustrating the Application of a Skills Taxonomy, Machine Learning and Online Data to Inform Career and Training Decisions"
+ano = "2023"
+doi = "10.1108/IJILT-05-2022-0106"
+
+[[amostra]]
+chave = "doi:10.1080/03075079.2015.1111323"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "The Surprising Persistence of Biglan's Classification Scheme"
+ano = "2017"
+doi = "10.1080/03075079.2015.1111323"
+
+[[amostra]]
+chave = "ti:conceptual model of measuring mhei efficiency"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Conceptual Model of Measuring MHEI Efficiency"
+ano = "2020"
+doi = ""
+
+[[amostra]]
+chave = "doi:10.1007/s10649-017-9761-8"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "A Conceptual Model of Mathematical Reasoning for School Mathematics"
+ano = "2017"
+doi = "10.1007/s10649-017-9761-8"
+
+[[amostra]]
+chave = "doi:10.1111/edth.12532"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Heidegger's Hammer: Ontology, Aesthetics, and the Instrumental in Education"
+ano = "2022"
+doi = "10.1111/edth.12532"
+
+[[amostra]]
+chave = "ti:a bloom s taxonomy based analaysis of 9th and 10th grades english language textbooks final examinations and revision que"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "A Bloom's Taxonomy-Based Analaysis of 9th and 10th Grades English Language Textbooks' Final Examinations and Revision Questions"
+ano = "2020"
+doi = ""
+
+[[amostra]]
+chave = "doi:10.1007/978-3-030-38069-4_6"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Benchmarking, Taxonomies and Indicators for Evaluating Europe's Lifelong Learning Systems"
+ano = "2020"
+doi = "10.1007/978-3-030-38069-4_6"
+
+[[amostra]]
+chave = "doi:10.1007/s11233-019-09041-0"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Signalling, Student Identities, and College Access: A Proposed Conceptual Model of College Choice and Going"
+ano = "2020"
+doi = "10.1007/s11233-019-09041-0"
+
+[[amostra]]
+chave = "doi:10.1007/s12564-023-09822-8"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Decolonizing Research Imagination: A Journey of Reshaping Research Epistemology and Ontology"
+ano = "2023"
+doi = "10.1007/s12564-023-09822-8"
+
+[[amostra]]
+chave = "ti:evaluation of mathematics teacher candidates the ellipse knowledge according to the revised bloom s taxonomy"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Evaluation of Mathematics Teacher Candidates' the Ellipse Knowledge According to the Revised Bloom's Taxonomy"
+ano = "2017"
+doi = ""
+
+[[amostra]]
+chave = "ti:translating bloom s taxonomy action verb list into arabic for teacher preparation programs challenges problems and solut"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Translating Bloom's Taxonomy Action Verb List into Arabic for Teacher Preparation Programs: Challenges/Problems and Solutions"
+ano = "2024"
+doi = ""
+
+[[amostra]]
+chave = "doi:10.1093/teamat/hrae007"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "A Taxonomy of Didactic Roles of Dynamic Visualization in Animated Mathematics Videos"
+ano = "2025"
+doi = "10.1093/teamat/hrae007"
+
+[[amostra]]
+chave = "doi:10.1007/s11191-024-00545-9"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "On a New Taxonomy of Concepts and Conceptual Change: In Search of the Brain's Probabilistic Language of Learning Scientific Concepts"
+ano = "2025"
+doi = "10.1007/s11191-024-00545-9"
+
+[[amostra]]
+chave = "doi:10.1002/rrq.70117"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Promoting Reading Accuracy and Fluency Outcomes with Complex Texts: A Grade 3 Intervention Comparison"
+ano = "2026"
+doi = "10.1002/rrq.70117"
+
+[[amostra]]
+chave = "ti:a dictionary and thesaurus of contemporary figurative language and metaphor 2023"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "A Dictionary and Thesaurus of Contemporary Figurative Language and Metaphor 2023"
+ano = "2023"
+doi = ""
+
+[[amostra]]
+chave = "ti:contextualising aboriginal faunal stories with the linnaean taxonomy culturally responsive pedagogy in zoology"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Contextualising Aboriginal Faunal Stories with the Linnaean Taxonomy: Culturally Responsive Pedagogy in Zoology"
+ano = "2022"
+doi = ""
+
+[[amostra]]
+chave = "doi:10.1080/18117295.2023.2172037"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Bloom's Taxonomy and Classroom Talk: Exploring the Relationship between the Nature of Small Group Discussion Tasks and the Quality of Learners' Talk"
+ano = "2023"
+doi = "10.1080/18117295.2023.2172037"
+
+[[amostra]]
+chave = "ti:iupui s hip taxonomy for eportfolio a tool for development implementation and scaling occasional paper no 57"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "IUPUI's HIP Taxonomy for ePortfolio: A Tool for Development, Implementation, and Scaling. Occasional Paper No. 57"
+ano = "2021"
+doi = ""
+
+[[amostra]]
+chave = "ti:developing a taxonomy for visual representation characteristics of submicroscopic particles in chemistry textbooks"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Developing a Taxonomy for Visual Representation Characteristics of Submicroscopic Particles in Chemistry Textbooks"
+ano = "2019"
+doi = ""
+
+[[amostra]]
+chave = "ti:an evaluation of the algerian efl baccalaureate exam under the cognitive domains of bloom s taxonomy"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "An Evaluation of the Algerian EFL Baccalaureate Exam under the Cognitive Domains of Bloom's Taxonomy"
+ano = "2020"
+doi = ""
+
+[[amostra]]
+chave = "doi:10.1126/sciadv.abn3999"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Toward a Taxonomy of Trust for Probabilistic Machine Learning"
+ano = "2022"
+doi = "10.1126/sciadv.abn3999"
+
+[[amostra]]
+chave = "doi:10.1111/1467-9752.12464"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Environmental Ethics and Ontologies: Humanist or Posthumanist? The Case for Constrained Pluralism"
+ano = "2020"
+doi = "10.1111/1467-9752.12464"

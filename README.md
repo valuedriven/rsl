@@ -137,6 +137,7 @@ citam esses arquivos pela chave, não pelo caminho.
 | `buscas/<sigla>/procedimento.md` | procedimento de busca da base, em sete seções; saída de geração, não se edita à mão | `busca gerar --gravar` |
 | `docs/procedimentos.md` (`[documentos] guia`) | guia de procedimentos: módulos, etapas e passos, com fonte, script, skill e apoio; fonte do catálogo de apoio, que fica no bloco gerado no fim do arquivo | pesquisador e agente, a pedido; o bloco gerado, `catalogo gerar --gravar` |
 | `docs/avaliacao.toml` (`[documentos] avaliacao`) | rubrica e grafo do projeto; esquema em `documentos gramatica` | pesquisador; nenhum subcomando grava |
+| `docs/glossario.toml` | glossário das métricas da busca: pergunta, conjunto, numerador, denominador, cálculo, parâmetro e consequência de cada uma, e os procedimentos que as alimentam; sem valor medido nem valor de limiar | pesquisador e agente, a pedido; nenhum subcomando lê nem grava |
 | `config.toml` | configuração dos scripts | pesquisador; nenhum subcomando grava |
 | `src/rsl/` | pacote de execução | — |
 | `openspec/specs/` | requisitos dos scripts | — |

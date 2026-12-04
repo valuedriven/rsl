@@ -1,0 +1,308 @@
+# Glossário das métricas da busca
+#
+# O que cada métrica mede, sobre que conjunto, como se calcula, que parâmetro a julga e o que
+# acontece em cada resultado. Nenhum subcomando lê este arquivo, e ele não traz valor medido
+# nem o valor de limiar: o número sai de `python3 -m rsl busca indicadores`, e o valor em uso
+# de cada parâmetro, com a origem, de `python3 -m rsl configuracao mostrar`. A fonte dos
+# parâmetros é a tabela "Parâmetros de qualidade da busca" do protocolo.
+#
+# Campos de cada [[metrica]]:
+#   id            identificador da métrica neste glossário
+#   nome          nome usado nos documentos
+#   chave         nome da linha no relatório de `busca indicadores`
+#   comando       onde se calcula e onde está o detalhe
+#   pergunta      o que a métrica responde
+#   conjunto      sobre que registros ou sementes se mede
+#   numerador     o que se conta em cima
+#   denominador   o que se conta embaixo
+#   calculo       passos do cálculo, na ordem
+#   parametro     chave da tabela de parâmetros que a julga, ou "" se é descritiva
+#   consequencia  o que cada resultado obriga
+#   limites       o que a métrica não mede
+
+[conceitos]
+registro_unico = """Dois registros são o mesmo quando têm a mesma chave de deduplicação: o DOI \
+normalizado (caixa baixa, sem prefixo de URL) ou, sem DOI, os 120 primeiros caracteres do título \
+normalizado (sem acento, caixa nem pontuação). Toda contagem por base é de registros únicos."""
+executada = """A expressão que define o corpus (hoje a EB4). Lida do protocolo, não fixada no código."""
+sonda = """A expressão de controle de sensibilidade (hoje a EB5): executada uma vez, na mesma base \
+e data da executada, com os mesmos campos e filtros, sem compor o corpus."""
+casamento_local = """Reconhecimento das facetas num registro exportado, sem consultar a base. Os \
+termos da STR de cada faceta, nas formas de número que a base usa, são procurados por palavra \
+inteira, trecho a trecho: no título, no resumo e em cada palavra-chave, à parte. Proximidade e \
+restrição de campo da base não se reproduzem: o casamento local aproxima a base, e o piloto de \
+fidelidade mede o tamanho dessa aproximação."""
+estados = """medido: calculado e comparável ao parâmetro. parcial: a amostra ainda não está toda \
+classificada e a decisão espera. defasado: a execução lida tem texto diferente do vigente da \
+expressão; o número sai, mas não se compara ao parâmetro. não medido: falta dado, com o motivo; \
+nunca vale zero nem aprovado."""
+
+# --- Sementes ---------------------------------------------------------------------------
+
+[[metrica]]
+id = "recuperacao_sementes"
+nome = "Recuperação das sementes (antes, aderência)"
+chave = "aderencia (passa a recuperacao_sementes com a change sondagem-restrita-as-sementes)"
+comando = "busca indicadores; detalhe em aderencia medir (passa a recuperacao medir)"
+pergunta = "A busca recupera os estudos que tinha obrigação de recuperar? É o recall sobre o conjunto-semente."
+conjunto = """Por base: as sementes que declaram a base no campo `bases` do arquivo de sementes \
+(indexação declarada). Na união: todas as sementes com ao menos uma base."""
+numerador = "Sementes encontradas entre os registros únicos das exportações da executada."
+denominador = "Sementes do conjunto (da base ou da união)."
+calculo = [
+  "Ler só as execuções da executada; a sonda e as execuções diretas de conferência ficam de fora.",
+  "Deduplicar os registros lidos (registro único).",
+  "Para cada semente, procurar um registro com o mesmo título normalizado ou o mesmo DOI normalizado; o relato diz por qual dos dois casou.",
+  "Sem casamento exato, procurar candidato pelos 60 primeiros caracteres do título. O candidato por prefixo sem o DOI da semente é indício: sai como [? ] e não entra no numerador.",
+  "Dividir o numerador pelo denominador. Sem intervalo de confiança (decisão do pesquisador, 2026-12-02).",
+]
+parametro = "limiar_aderencia (passa a limiar_recuperacao_sementes), aplicado à união"
+consequencia = """Abaixo do limiar na união: revisão obrigatória do controle terminológico antes de \
+prosseguir, com emenda ao protocolo. Não se julga por base: nenhuma base isolada tem obrigação de \
+trazer tudo. Toda semente perdida se diagnostica pela anatomia da perda, mesmo com o limiar atingido."""
+limites = """Mede recall só sobre as sementes, que não são amostra aleatória da literatura elegível. \
+Não aplica o recorte temporal: valida o desenho da busca, não os critérios. Semente com DOI ou \
+título diferente na exportação pode sair como perdida sem estar; a anatomia confirma na base."""
+
+[[metrica]]
+id = "cobertura_lexical_dry_run"
+nome = "Cobertura lexical (dry run)"
+chave = "(não entra no relatório)"
+comando = "aderencia ensaiar (passa a cobertura ensaiar)"
+pergunta = "As sementes trazem, no título, nas palavras-chave ou no resumo, os termos que a composição da expressão exige?"
+conjunto = "Todas as sementes, com os dados da cópia da coleção do Zotero ([dados] zotero)."
+numerador = "Sementes com ao menos um termo da STR de cada faceta exigida pela composição."
+denominador = "Todas as sementes."
+calculo = [
+  "Para cada semente e faceta, procurar os termos da STR por frase inteira, sem distinguir acento nem caixa, no título (T), nas palavras-chave (P) e no resumo (R).",
+  "Composições contadas: cada faceta âncora sozinha, a conjunção das âncoras e a composição da executada; a da sonda entra com a change sondagem-restrita-as-sementes.",
+  "Cada composição se conta duas vezes: pelos três campos e só pelo título.",
+  "Listar as sementes que não satisfazem cada composição, com a marca de alinhamento_facetas, e as facetas alinhadas sem termo em campo nenhum.",
+]
+parametro = ""
+consequencia = """Nenhuma decisão: antecipa, antes de executar, onde a busca vai perder sementes por \
+vocabulário. Faceta alinhada sem termo é indício de lacuna de vocabulário a examinar no controle \
+terminológico."""
+limites = """Não é recall e não se compara ao limiar. As palavras-chave vêm da OpenAlex, não da base; \
+a composição ignora a proximidade e os campos que cada base indexa. Por isso fica acima da \
+recuperação das sementes. Campo ausente na cópia não é termo ausente."""
+
+# --- Exportação da executada -------------------------------------------------------------
+
+[[metrica]]
+id = "fracao_cega"
+nome = "Fração cega"
+chave = "fracao_cega"
+comando = "busca indicadores"
+pergunta = "Quanto da exportação não pode ser aferido por vocabulário, por não trazer resumo nem palavras-chave?"
+conjunto = "Registros únicos da exportação da executada, por base."
+numerador = "Registros sem resumo E sem palavras-chave."
+denominador = "Registros únicos da exportação da executada."
+calculo = [
+  "Ler as exportações da executada na base e deduplicar.",
+  "Contar à parte os registros sem resumo, os sem palavras-chave e os sem os dois; só os sem os dois entram no numerador.",
+  "Dividir pelo total de registros únicos.",
+]
+parametro = "fracao_cega"
+consequencia = """Acima do parâmetro: entra no relato como limitação daquela base, e o casamento além \
+do título fica pouco sustentado nela (calibração e derivação local). Nunca se silencia."""
+limites = """Não mede a qualidade do resumo nem das palavras-chave presentes. Não é a cobertura dos \
+termos nos blocos de cada base (cobertura de campo)."""
+
+[[metrica]]
+id = "calibracao"
+nome = "Calibração"
+chave = "calibracao"
+comando = "busca indicadores"
+pergunta = "Quanto da executada o casamento local reconhece na interseção de todas as facetas (a EB1)?"
+conjunto = "Registros únicos da exportação da executada, por base."
+numerador = "Registros em que o casamento local reconhece todas as facetas da EB1."
+denominador = "Registros únicos da exportação da executada."
+calculo = [
+  "Identificar no protocolo a expressão que exige todas as facetas (a EB1).",
+  "Para cada registro da executada, aplicar o casamento local e verificar se satisfaz a composição da EB1.",
+  "Dividir os que satisfazem pelo total.",
+]
+parametro = ""
+consequencia = """Nenhuma: é descritiva. Caracteriza a maior interseção e serve de calibração inicial \
+da triagem; nunca exclui registro."""
+limites = """O casamento local só aproxima a base (sem proximidade nem campo). Valor baixo não indica \
+defeito: a EB1 é muito restritiva por construção."""
+
+# --- Sonda (EB5 − EB4) --------------------------------------------------------------------
+
+[[metrica]]
+id = "sensibilidade"
+nome = "Sensibilidade (tamanho da perda da sonda)"
+chave = "sensibilidade"
+comando = "busca indicadores; detalhe em conferencia sensibilidade"
+pergunta = "Que parte do que a sonda recupera a executada deixa de recuperar?"
+conjunto = "Registros únicos da sonda, por base."
+numerador = "Registros da sonda ausentes da executada (a diferença EB5 − EB4, pela chave de deduplicação)."
+denominador = "Registros únicos da sonda."
+calculo = [
+  "Ler a executada e a sonda da mesma base e deduplicar cada uma.",
+  "A perda é o conjunto dos registros da sonda cuja chave não está na executada.",
+  "Dividir o tamanho da perda pelo da sonda.",
+]
+parametro = ""
+consequencia = """Nenhuma por si: é o tamanho da perda, não a sua relevância. Quem decide é a fração \
+elegível da amostra dessa perda."""
+limites = "Não diz quanto da perda é elegível. Não mede o que fica fora da própria sonda."
+
+[[metrica]]
+id = "fracao_elegivel"
+nome = "Fração elegível da diferença EB5 − EB4"
+chave = "fracao_elegivel"
+comando = "busca indicadores; amostra gravada por conferencia sensibilidade"
+pergunta = "Dos registros que só a sonda recupera, quantos seriam elegíveis para a revisão?"
+conjunto = """Amostra da perda EB5 − EB4 da base, em analise/sensibilidade_<base>.toml \
+([analise] sensibilidade), classificada pelo pesquisador."""
+numerador = "Entradas da amostra com elegivel = \"sim\"."
+denominador = "Entradas da amostra classificadas (elegivel \"sim\" ou \"não\"); com a amostra inteira classificada, o tamanho da amostra."
+calculo = [
+  "Gerar a amostra (procedimento amostra_sensibilidade).",
+  "O pesquisador lê cada entrada (título, resumo, palavras-chave; texto completo se preciso) e preenche elegivel com \"sim\" ou \"não\", pelos critérios de elegibilidade do protocolo. A IA pode organizar a leitura, não decidir.",
+  "Contar os \"sim\" e dividir pelos classificados.",
+  "Enquanto houver entrada sem classificação, o estado é parcial e não se compara à faixa.",
+]
+parametro = "sensibilidade (faixa: limite inferior e superior)"
+consequencia = """Abaixo do limite inferior: manter a executada. Acima do superior: reconsiderar a \
+executada e, se necessário, emendar o protocolo. Entre os dois: inconclusivo, com análise qualitativa \
+dos elegíveis, das razões de não recuperação e da viabilidade de ampliar a expressão."""
+limites = """Vale dentro da sonda: não mede elegíveis fora de STR1 AND STR2. Para a perda total é no \
+máximo um limite inferior. É estimativa amostral: o relato traz numerador, denominador e o método de \
+amostragem."""
+
+[[metrica]]
+id = "lacuna_representacao"
+nome = "Lacuna de representação"
+chave = "lacuna_representacao"
+comando = "busca indicadores; detalhe em conferencia sensibilidade"
+pergunta = """Na literatura alcançada, quanto trata de organização do conhecimento no domínio \
+educacional sem tratar de práticas nem de fatores situacionais?"""
+conjunto = "Entradas da amostra da perda EB5 − EB4 com todas as facetas classificadas."
+numerador = "Entradas com todas as facetas âncora true e todas as não âncora false."
+denominador = "Entradas com todas as facetas classificadas."
+calculo = [
+  "Na mesma amostra da fração elegível, o pesquisador marca, para cada faceta do protocolo, true se o registro a trata e false se não.",
+  "Contar as entradas com todas as âncoras true e nenhuma não âncora true.",
+  "Dividir pelas entradas com todas as facetas classificadas. O relato traz também a contagem de true por faceta.",
+]
+parametro = ""
+consequencia = """Nenhuma decisão: sustenta a lacuna de representação como medida sobre a literatura \
+alcançada, e não como inferência por ausência. Esses registros não entram no corpus."""
+limites = "Vale só para a amostra da sonda e a literatura que ela alcança."
+
+# --- Derivação local --------------------------------------------------------------------
+
+[[metrica]]
+id = "fidelidade"
+nome = "Fidelidade da derivação local"
+chave = "fidelidade"
+comando = "busca indicadores; detalhe e diferenças em conferencia fidelidade"
+pergunta = "O subconjunto da EB2 (ou da EB3) calculado localmente sobre a exportação da executada é o mesmo que a base devolve?"
+conjunto = "Por base e expressão de conferência: a união do conjunto direto (executado na base) com o derivado (calculado localmente)."
+numerador = "Registros só no direto mais registros só no derivado (diferença simétrica)."
+denominador = "Registros na união do direto com o derivado."
+calculo = [
+  "Executar o piloto de fidelidade (procedimento piloto_fidelidade) e importar a execução direta.",
+  "Derivar localmente a mesma expressão sobre a exportação da executada, pelo casamento local.",
+  "Comparar os dois como conjuntos de registros, pela chave de deduplicação, e não só por contagem.",
+  "Dividir a diferença simétrica pela união.",
+]
+parametro = "divergencia_fidelidade"
+consequencia = """Acima do parâmetro: a derivação local é abandonada naquela base, e as expressões de \
+conferência passam a ser executadas uma a uma. Abaixo dele, toda divergência se examina registro a \
+registro, porque a derivação é determinística."""
+limites = """Mede a aproximação do casamento local só nas expressões pilotadas; sem piloto, a linha \
+sai não medido."""
+
+# --- Integridade ------------------------------------------------------------------------
+
+[[metrica]]
+id = "integridade_retorno"
+nome = "Integridade: retorno exibido × registros lidos"
+chave = "integridade"
+comando = "busca indicadores"
+pergunta = "Cada exportação traz o número de registros que a base disse ter devolvido?"
+conjunto = "Execuções registradas da base com retorno declarado."
+numerador = "Execuções cujo retorno declarado é igual aos registros lidos do arquivo."
+denominador = "Execuções com retorno declarado."
+calculo = [
+  "Para cada execução, comparar o retorno declarado na importação com o número de registros do arquivo.",
+  "Listar as divergentes com a justificativa registrada (por exemplo, exportação em lotes).",
+]
+parametro = ""
+consequencia = """Divergência sem justificativa é arquivo trocado, exportação incompleta ou retorno \
+anotado errado, e se investiga antes de usar a execução."""
+limites = "Divergência justificada (lote de exportação) não é defeito; a soma dos lotes é que se confere."
+
+[[metrica]]
+id = "integridade_contencao"
+nome = "Integridade: contenção entre expressões"
+chave = "integridade"
+comando = "busca indicadores"
+pergunta = "As relações de contenção que a composição das facetas impõe se verificam nos registros exportados?"
+conjunto = """Executada ⊆ sonda; e, onde houve execução direta, cada expressão de conferência ⊆ \
+executada (EB1, EB2, EB3 ⊆ EB4)."""
+numerador = "Registros do conjunto menor também presentes no maior."
+denominador = "Registros do conjunto menor."
+calculo = [
+  "Ler as duas exportações da mesma base e reduzir cada uma às chaves de deduplicação.",
+  "Contar as chaves do conjunto menor ausentes do maior e listá-las.",
+]
+parametro = ""
+consequencia = """Relação violada é incoerência de execução: reexecutar na base e registrar o defeito. \
+Não se explica por hipótese: pergunta-se o que foi submetido, com o texto e as condições da consulta."""
+limites = """Contagens coerentes atestam só a ausência dessa incoerência. Expressão derivada \
+localmente não entra: a contenção vale por construção."""
+
+# --- Procedimentos que alimentam as métricas -------------------------------------------
+
+[[procedimento]]
+id = "amostra_sensibilidade"
+nome = "Amostra de sensibilidade"
+comando = "conferencia sensibilidade <base>"
+alimenta = ["fracao_elegivel", "lacuna_representacao"]
+passos = [
+  "Pré-requisito: executada e sonda da base executadas na mesma data e importadas, com o texto vigente; execução defasada é recusada.",
+  "Calcular a perda EB5 − EB4 (registros únicos da sonda ausentes da executada).",
+  "Ordenar a perda por título normalizado.",
+  "Passo = maior inteiro de (tamanho da perda ÷ amostra_sensibilidade do config.toml), no mínimo 1.",
+  "Amostra sistemática: o 1º registro da lista ordenada e, depois, um a cada passo.",
+  "Gravar a amostra em analise/sensibilidade_<base>.toml (versionado), na ordem de leitura por semelhança com as sementes; a ordem não é proposta de classificação. A perda completa vai para tmp/perda_<base>.csv e a visão de leitura para tmp/leitura_sensibilidade_<base>.md.",
+  "Regravar preserva a classificação das chaves que continuam na perda e guarda em [[fora_da_amostra]] a das que saíram da amostra.",
+  "O pesquisador preenche elegivel e facetas de cada [[amostra]] (nota é opcional).",
+]
+observacao = """O protocolo pede amostra aleatória documentada quando a perda não se examina inteira; \
+a ferramenta faz amostragem sistemática com início fixo no primeiro registro. A diferença está \
+pendente de decisão do pesquisador."""
+
+[[procedimento]]
+id = "piloto_fidelidade"
+nome = "Piloto de fidelidade"
+comando = "conferencia fidelidade <base> <expressão>"
+alimenta = ["fidelidade", "integridade_contencao"]
+passos = [
+  "Executar na base, diretamente, a EB2 e a EB3, com os mesmos campos, filtros e data da executada (estado experimental de execução).",
+  "Importar cada execução direta com busca importar; ela não compõe o corpus e se descarta depois da comparação.",
+  "conferencia fidelidade deriva localmente a mesma expressão sobre a exportação da executada e compara os dois conjuntos.",
+  "Examinar as diferenças registro a registro em [saidas] fidelidade e registrar a causa provável (stemming, expansão automática, indexação, sintaxe).",
+]
+observacao = "Sem piloto, a fidelidade da base sai não medido e as contagens de EB1 a EB3 são só derivadas."
+
+[[procedimento]]
+id = "anatomia_da_perda"
+nome = "Anatomia da perda"
+comando = "aderencia diagnosticar <base> (passa a recuperacao diagnosticar)"
+alimenta = ["recuperacao_sementes"]
+passos = [
+  "Para cada semente não recuperada, quatro consultas restritas ao DOI dela, cada uma acrescentando uma restrição à anterior.",
+  "1: o DOI sozinho (a base indexa o estudo?).",
+  "2: o DOI com os filtros de ano, idioma e tipo documental (foi o filtro?).",
+  "3: o DOI com as facetas âncora (foi o vocabulário?).",
+  "4: o DOI com a proximidade aplicada (foi a proximidade?).",
+  "A primeira consulta que devolve zero nomeia a causa. Os retornos se informam ao comando, que grava [saidas] anatomia.",
+]
+observacao = "Atribuir causa sem executar as quatro é adivinhação."

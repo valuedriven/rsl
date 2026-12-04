@@ -1,0 +1,569 @@
+# Sensibilidade da base brapci — amostra da sonda a classificar à mão.
+#
+# Edite `elegivel` (vazio, "sim" ou "não"), `facetas` (true ou false em cada faceta do
+# protocolo, por exemplo `facetas = { FCT1 = true, FCT2 = true, FCT3 = false, FCT4 = false }`)
+# e `nota` (texto livre) de cada [[amostra]].
+# `chave`, `titulo`, `ano` e `doi` são calculados, e a ordem é a de leitura (ou a do título,
+# sem a cópia das sementes): a regravação a refaz e preserva só a classificação das chaves
+# que continuam na perda.
+# `[[fora_da_amostra]]` guarda a classificação de chave que deixou a amostra sem deixar a
+# perda; não se edita.
+
+
+[[amostra]]
+chave = "ti:interfaces de visualizacao de trilhas de aprendizagem uma analise a partir dos principios dos sistemas de hipertexto"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Interfaces de visualizacao de trilhas de aprendizagem: uma analise a partir dos principios dos sistemas de hipertexto"
+ano = "2020"
+doi = ""
+
+[[amostra]]
+chave = "ti:modelo de sistema da informacao para gerar feedback no ensino baseado na teoria da atividade"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Modelo de sistema da informacao para gerar feedback no ensino baseado na teoria da atividade"
+ano = "2018"
+doi = ""
+
+[[amostra]]
+chave = "ti:a perspectiva da relacao entre estilos de aprendizagem e a estrutura de mapa conceitual"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "A perspectiva da relacao entre estilos de aprendizagem e a estrutura de mapa conceitual"
+ano = "2018"
+doi = ""
+
+[[amostra]]
+chave = "ti:arquitetura da informacao em sistemas educacionais contribuicoes da avaliacao da propriedade de visualizacao de dados"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Arquitetura da informacao em sistemas educacionais: contribuicoes da avaliacao da propriedade de visualizacao de dados"
+ano = "2025"
+doi = ""
+
+[[amostra]]
+chave = "ti:reflexoes sobre organizacao do conhecimento e educacao em biblioteconomia"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Reflexoes sobre organizacao do conhecimento e educacao em biblioteconomia"
+ano = "2019"
+doi = ""
+
+[[amostra]]
+chave = "ti:dotting learning journeys lj proposed methodological construct for mapping educational information spaces"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Dotting learning journeys (.lj): proposed methodological construct for mapping educational information spaces"
+ano = "2024"
+doi = ""
+
+[[amostra]]
+chave = "ti:governanca do conhecimento em instituicoes publicas federais de ensino superior proposta de um modelo conceitual"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Governanca do conhecimento em instituicoes publicas federais de ensino superior: proposta de um modelo conceitual"
+ano = "2025"
+doi = ""
+
+[[amostra]]
+chave = "ti:contribuicoes da biblioteconomia para os objetivos de desenvolvimento sustentavel uma analise bibliometrica da producao "
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Contribuicoes da biblioteconomia para os objetivos de desenvolvimento sustentavel: uma analise bibliometrica da producao de artigos brasileiros na Web of Science"
+ano = "2025"
+doi = ""
+
+[[amostra]]
+chave = "ti:a construcao colaborativa de um vocabulario controlado para um aplicativo educacional relato de experiencia"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "A construcao colaborativa de um vocabulario controlado para um aplicativo educacional: relato de experiencia"
+ano = "2023"
+doi = ""
+
+[[amostra]]
+chave = "ti:a organizacao do conhecimento e o consenso educacional e cientifico na perspectiva teorica de henry evelyn bliss princip"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "A organizacao do conhecimento e o consenso educacional e cientifico na perspectiva teorica de henry evelyn bliss: principios classificatorios para dominios do conhecimento"
+ano = "2018"
+doi = ""
+
+[[amostra]]
+chave = "ti:inteligencia artificial e ciencia de dados em cris institucional modelo conceitual"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Inteligencia artificial e ciencia de dados em CRIS institucional: modelo conceitual"
+ano = "2021"
+doi = ""
+
+[[amostra]]
+chave = "ti:o ensino das praticas de organizacao e tratamento da informacao etnico racial e sobre diversidade de genero frente a for"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "O ensino das praticas de organizacao e tratamento da informacao etnico-racial e sobre diversidade de genero frente a formacao do (a) bibliotecario (a)"
+ano = "2018"
+doi = ""
+
+[[amostra]]
+chave = "ti:indexacao e recuperacao da informacao em repositorios institucionais brasileiros recomendacoes de melhorias para a difus"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Indexacao e recuperacao da informacao em repositorios institucionais brasileiros: recomendacoes de melhorias para a difusao do conhecimento cientifico"
+ano = "2024"
+doi = ""
+
+[[amostra]]
+chave = "ti:os sistemas de organizacao do conhecimento no campo da infocomunicacao uma proposta de analise de dominio e do glossario"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Os sistemas de organizacao do conhecimento no campo da infocomunicacao: uma proposta de analise de dominio e do glossario de conceitos infocomunicacionais do grupo de pesquisa infocom"
+ano = "2025"
+doi = ""
+
+[[amostra]]
+chave = "ti:sistemas de indexacao automatica por atribuicao uma analise comparativa"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Sistemas de indexacao automatica por atribuicao: uma analise comparativa"
+ano = "2020"
+doi = ""
+
+[[amostra]]
+chave = "ti:a biblioteconomia no slideshare interacoes capital social e orientacoes tematicas"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "A biblioteconomia no slideshare: interacoes, capital social e orientacoes tematicas"
+ano = "2017"
+doi = ""
+
+[[amostra]]
+chave = "ti:a sustentabilidade informacional pode ser vista como um novo paradigma da ciencia da informacao"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "A sustentabilidade informacional pode ser vista como um novo paradigma da ciencia da informacao?"
+ano = "2022"
+doi = ""
+
+[[amostra]]
+chave = "ti:uma representacao grafica da organizacao da informacao em bibliotecas"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Uma representacao grafica da organizacao da informacao em bibliotecas"
+ano = "2025"
+doi = ""
+
+[[amostra]]
+chave = "ti:proposta para elaboracao de um vocabulario controlado em educacao de surdos para o repositorio huet ines brasil"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Proposta para elaboracao de um vocabulario controlado em educacao de surdos para o repositorio huet-ines - Brasil"
+ano = "2020"
+doi = ""
+
+[[amostra]]
+chave = "ti:organizacao da informacao textos didaticos"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Organizacao da informacao: textos didaticos"
+ano = "2020"
+doi = ""
+
+[[amostra]]
+chave = "ti:re aproximacoes entre bibliometria e organizacao da informacao um relato de experiencia"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "(re)aproximacoes entre bibliometria e organizacao da informacao: um relato de experiencia"
+ano = "2020"
+doi = ""
+
+[[amostra]]
+chave = "ti:ensino de analise de assunto desafios epistemologicos na formacao do indexador"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Ensino de analise de assunto: desafios epistemologicos na formacao do indexador"
+ano = "2026"
+doi = ""
+
+[[amostra]]
+chave = "ti:analise da producao cientifica sobre midias sociais e bibliotecas nos periodicos da ciencia da informacao no brasil"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Analise da producao cientifica sobre midias sociais e bibliotecas nos periodicos da Ciencia da Informacao no Brasil"
+ano = "2019"
+doi = ""
+
+[[amostra]]
+chave = "ti:curadoria de conteudo para bibliotecarios relato de experiencia a partir do estagio docente em biblioteconomia"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Curadoria de conteudo para bibliotecarios: relato de experiencia a partir do estagio docente em biblioteconomia"
+ano = "2025"
+doi = ""
+
+[[amostra]]
+chave = "ti:ciencia acao em ciencia da informacao um metodo qualitativo em analise"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Ciencia-acao em Ciencia da Informacao: um metodo qualitativo em analise"
+ano = "2020"
+doi = ""
+
+[[amostra]]
+chave = "ti:contribuicoes da teoria da carga cognitiva para compreensao da sobrecarga informacional uma revisao de literatura"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Contribuicoes da teoria da carga cognitiva para compreensao da sobrecarga informacional: uma revisao de literatura"
+ano = "2024"
+doi = ""
+
+[[amostra]]
+chave = "ti:a atuacao do bibliotecario para alem da biblioteca"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "A atuacao do bibliotecario para alem da biblioteca:"
+ano = "2021"
+doi = ""
+
+[[amostra]]
+chave = "ti:oficinas de percussao popular brasileira a luz da ciencia da informacao um dominio de atividades e valores culturais"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Oficinas de percussao popular brasileira a luz da Ciencia da Informacao: um dominio de atividades e valores culturais"
+ano = "2024"
+doi = ""
+
+[[amostra]]
+chave = "ti:a relevancia da analise de dominio um estudo da classificacao das atividades fim nas instituicoes federais de ensino sup"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "A relevancia da analise de dominio: um estudo da classificacao das atividades-fim nas instituicoes federais de ensino superior - ifes"
+ano = "2023"
+doi = ""
+
+[[amostra]]
+chave = "ti:competencias em informacao uma assimilacao preliminar direcionada pela teoria do conceito"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Competencias em informacao: uma assimilacao preliminar direcionada pela teoria do conceito"
+ano = "2024"
+doi = ""
+
+[[amostra]]
+chave = "ti:gamificacao na organizacao do conhecimento analise preliminar de plataformas gamificadas"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Gamificacao na organizacao do conhecimento: analise preliminar de plataformas gamificadas"
+ano = "2025"
+doi = ""
+
+[[amostra]]
+chave = "ti:representacao arquivistica percepcao dos arquivistas das instituicoes federais de ensino superior sobre a neutralidade"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Representacao arquivistica: percepcao dos arquivistas das instituicoes federais de ensino superior sobre a neutralidade"
+ano = "2023"
+doi = ""
+
+[[amostra]]
+chave = "ti:banco de dados em software livre uma solucao para acesso e recuperacao do patrimonio documental"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Banco de dados em software livre: uma solucao para acesso e recuperacao do patrimonio documental"
+ano = "2019"
+doi = ""
+
+[[amostra]]
+chave = "ti:agilidade na ciencia da informacao um relato de ensino de metodos ageis para o profissional da informacao"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Agilidade na Ciencia da Informacao: um relato de ensino de metodos ageis para o profissional da informacao"
+ano = "2023"
+doi = ""
+
+[[amostra]]
+chave = "ti:role playing game na ciencia da informacao uma historia a ser contada"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Role-playing game na Ciencia da Informacao: uma historia a ser contada"
+ano = "2021"
+doi = ""
+
+[[amostra]]
+chave = "ti:a organizacao do conhecimento no dominio das ciencias sociais e humanidades na perspectiva de douglas john foskett e der"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "A organizacao do conhecimento no dominio das ciencias sociais e humanidades na perspectiva de douglas john foskett e derek wilton langridge: uma abordagem aos estudos culturais e inovacoes disruptivas"
+ano = "2022"
+doi = ""
+
+[[amostra]]
+chave = "ti:classificacao decimal de dewey cdd"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Classificacao Decimal de Dewey (CDD)"
+ano = "2025"
+doi = ""
+
+[[amostra]]
+chave = "ti:aplicabilidade das normas iso 704 2022 e nbr 13790 1997 nos processos de modelagem e harmonizacao de termos e definicoes"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Aplicabilidade das normas iso 704:2022 e nbr 13790:1997 nos processos de modelagem e harmonizacao de termos e definicoes dos censos educacionais brasileiros para aplicacao em sistemas de organizacao do conhecimento"
+ano = "2025"
+doi = ""
+
+[[amostra]]
+chave = "ti:producao de conhecimento interdisciplinar um modelo conceitual de colaboracao cientifica no programa de pro graduacao em"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Producao de conhecimento interdisciplinar: um modelo conceitual de colaboracao cientifica no programa de pro-graduacao em ciencia, tecnologia e sociedade da UFSCar"
+ano = "2020"
+doi = ""
+
+[[amostra]]
+chave = "ti:mapas conceituais na educacao uma ferramenta de suporte para leitura e compreensao de textos cientificos"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Mapas conceituais na educacao: uma ferramenta de suporte para leitura e compreensao de textos cientificos"
+ano = "2019"
+doi = ""
+
+[[amostra]]
+chave = "ti:terminologia aplicada a producao cientifica sobre gestao ambiental diretrizes a elaboracao de um microtesauro"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Terminologia aplicada a producao cientifica sobre gestao ambiental: diretrizes a elaboracao de um microtesauro"
+ano = "2017"
+doi = ""
+
+[[amostra]]
+chave = "ti:as contribuicoes de derek w langridge na organizacao do conhecimento uma abordagem ao ensino e a pesquisa nos cursos de "
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "As contribuicoes de derek w. langridge na organizacao do conhecimento: uma abordagem ao ensino e a pesquisa nos cursos de graduacao e pos-graduacao em biblioteconomia e Ciencia da Informacao no Brasil"
+ano = "2021"
+doi = ""
+
+[[amostra]]
+chave = "ti:educacao continuada a distancia sobre terminologias classificacoes ontologias e vocabularios em saude para profissionais"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Educacao continuada a distancia sobre terminologias, classificacoes, ontologias e vocabularios em saude para profissionais que atuam no sistema de saude brasileiro"
+ano = "2023"
+doi = ""
+
+[[amostra]]
+chave = "ti:o uso do chatgpt na indexacao dos pedidos de acesso a informacao no fala br"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "O uso do ChatGPT na indexacao dos pedidos de acesso a informacao no fala.br"
+ano = "2025"
+doi = ""
+
+[[amostra]]
+chave = "ti:geracao automatica de metadados estudo de caso utilizando a tecnica de indexacao automatica estatistica com a ferramenta"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Geracao automatica de metadados: estudo de caso utilizando a tecnica de indexacao automatica estatistica com a ferramenta annif"
+ano = "2022"
+doi = ""
+
+[[amostra]]
+chave = "ti:supersus direito a saude atraves de uma abordagem gamificada"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Supersus: direito a saude atraves de uma abordagem gamificada"
+ano = "2023"
+doi = ""
+
+[[amostra]]
+chave = "ti:evolucao biologica versus filo cnidaria panorama dos ultimos 10 anos 2010 2020 no nordeste do brasil"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Evolucao biologica versus filo cnidaria: panorama dos ultimos 10 anos (2010 - 2020) no nordeste do Brasil"
+ano = "2020"
+doi = ""
+
+[[amostra]]
+chave = "ti:representacao terminologica da populacao negra em tesauros"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Representacao terminologica da populacao negra em tesauros"
+ano = "2020"
+doi = ""
+
+[[amostra]]
+chave = "ti:analise das informacoes cientificas utilizadas na gestao da informacao das instituicoes de ensino superior segundo a lit"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Analise das informacoes cientificas utilizadas na gestao da informacao das instituicoes de ensino superior segundo a literatura internacional"
+ano = "2018"
+doi = ""
+
+[[amostra]]
+chave = "ti:a descricao fisica e tematica de um acervo bibliografico destinado ao ensino de pos graduacao"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "A descricao fisica e tematica de um acervo bibliografico destinado ao ensino de pos-graduacao"
+ano = "2025"
+doi = ""
+
+[[amostra]]
+chave = "ti:teses e dissertacoes sobre religiao na ciencia da informacao brasileira"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Teses e dissertacoes sobre religiao na Ciencia da Informacao brasileira"
+ano = "2021"
+doi = ""
+
+[[amostra]]
+chave = "ti:o paramo das politicas de informacao e a emergencia patrimonial de ex votos no brasil"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "O paramo das politicas de informacao e a emergencia patrimonial de ex-votos no Brasil"
+ano = "2021"
+doi = ""
+
+[[amostra]]
+chave = "ti:taxonomia da ciencia aberta revisada e ampliada"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Taxonomia da ciencia aberta: revisada e ampliada"
+ano = "2023"
+doi = ""
+
+[[amostra]]
+chave = "ti:aspectos politicos e arquivisticos da documentacao sobre frei tito de alencar lima"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Aspectos politicos e arquivisticos da documentacao sobre frei tito de alencar lima"
+ano = "2021"
+doi = ""
+
+[[amostra]]
+chave = "ti:organizacao e representacao do conhecimento abordagens de pesquisa ensino e atuacao profissional de egressos do ppgci ib"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Organizacao e representacao do conhecimento: abordagens de pesquisa, ensino e atuacao profissional de egressos do ppgci Ibict"
+ano = "2024"
+doi = ""
+
+[[amostra]]
+chave = "ti:sobre os as autores as"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Sobre os/as autores/as"
+ano = "2021"
+doi = ""
+
+[[amostra]]
+chave = "ti:apresentacao"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Apresentacao"
+ano = "2021"
+doi = ""
+
+[[amostra]]
+chave = "ti:prefacio femea de sete exus"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Prefacio - femea de sete exus"
+ano = "2021"
+doi = ""
+
+[[amostra]]
+chave = "ti:macumbarias nos carnavalismos disseminacao de narrativas pretas"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Macumbarias nos carnavalismos: disseminacao de narrativas pretas"
+ano = "2021"
+doi = ""
+
+[[amostra]]
+chave = "ti:narrativas orais memorias e saberes um dialogo entre o candomble e as epistemologias do sul"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Narrativas orais, memorias e saberes: um dialogo entre o candomble e as epistemologias do sul"
+ano = "2021"
+doi = ""
+
+[[amostra]]
+chave = "ti:ciencia aberta conceitos e perspectivas"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Ciencia aberta: conceitos e perspectivas"
+ano = "2025"
+doi = ""
+
+[[amostra]]
+chave = "ti:conhecimento negro africano simbologia e resistencia uma proposta de organizacao do acervo da fundacao cultural palmares"
+elegivel = ""
+facetas = {}
+nota = ""
+titulo = "Conhecimento negro-africano, simbologia e resistencia: uma proposta de organizacao do acervo da fundacao cultural palmares a partir dos adinkras"
+ano = "2025"
+doi = ""
