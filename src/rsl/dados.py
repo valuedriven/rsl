@@ -552,8 +552,8 @@ def pendencias_artefatos(ctx):
                       f"instrumento e registrar o parecer em {relativo(validacao_)}")
 
     # Lacuna que o próprio procedimento de busca declara e deixa em aberto. A decisão é do
-    # pesquisador: acrescentar o termo à string, com nova execução e novo teste de
-    # aderência, ou manter a perda e declará-la no relatório.
+    # pesquisador: acrescentar o termo à string, com nova execução e nova medição da
+    # recuperação das sementes, ou manter a perda e declará-la no relatório.
     for base in d["bases"]:
         try:
             b = base_derivada(ctx, d, base["sigla"])

@@ -156,8 +156,8 @@ def _sintetico(ctx, g):
             return next((r for r in regs if r["indicador"] == indicador
                          and r["base"] == nome_base), None)
 
-        ad = um("aderencia")
-        g.testa(f"sintético: aderência 1/{sementes_base}, limiar e origem do protocolo",
+        ad = um("recuperacao_sementes")
+        g.testa(f"sintético: recuperação das sementes 1/{sementes_base}, limiar e origem do protocolo",
                 ad is not None and (ad["numerador"], ad["denominador"]) == (1, sementes_base)
                 and ad["limiar"] == 0.80 and ad["origem"] == "protocolo", repr(ad))
         cal = um("calibracao")
@@ -221,7 +221,7 @@ def _sintetico(ctx, g):
                         for r in integ)
                 and any(f"{fidelidade} ⊆" in r["conjunto"] and r["valor"] == 1.0
                         for r in integ), repr([(r["conjunto"], r["valor"]) for r in integ]))
-        uniao = next((r for r in regs if r["indicador"] == "aderencia"
+        uniao = next((r for r in regs if r["indicador"] == "recuperacao_sementes"
                       and r["base"] is None), None)
         g.testa("sintético: união parcial informa o limite inferior",
                 uniao is not None
@@ -229,17 +229,17 @@ def _sintetico(ctx, g):
                 == (1, len(b0.d["sementes"]))
                 and uniao["estado"] == "parcial" and "parcial" in uniao["leitura"],
                 repr(uniao))
-        medida_ad = R._medida_aderencia(cx)
+        medida_ad = R._medida_recuperacao_sementes(cx)
         medida_cal = R._medida_calibracao(cx)
         medida_fid = R._medida_fidelidade(cx)
-        g.testa("sintético: dossiê e relatório concordam em aderência, calibração e "
+        g.testa("sintético: dossiê e relatório concordam em recuperação das sementes, calibração e "
                 "fidelidade",
                 medida_ad.valor == uniao["valor"] and medida_cal.valor == cal["valor"]
                 and medida_fid.valor == fid["valor"],
                 f"{medida_ad.valor!r}/{uniao['valor']!r}; "
                 f"{medida_cal.valor!r}/{cal['valor']!r}; "
                 f"{medida_fid.valor!r}/{fid['valor']!r}")
-        outra = next((r for r in regs if r["indicador"] == "aderencia"
+        outra = next((r for r in regs if r["indicador"] == "recuperacao_sementes"
                       and r["base"] not in (sigla, None)), None)
         g.testa("sintético: base sem execução sai não medido, com motivo",
                 outra is not None and outra["estado"] == "nao_medido"
@@ -309,12 +309,12 @@ def _sintetico(ctx, g):
                 "defasados",
                 all(next((r for r in regs_d if r["indicador"] == nome
                           and r["base"] == sigla), {}).get("estado") == "defasado"
-                    for nome in ("aderencia", "calibracao", "sensibilidade",
+                    for nome in ("recuperacao_sementes", "calibracao", "sensibilidade",
                                  "fracao_elegivel", "lacuna_representacao",
                                  "fidelidade")),
                 repr([(r["indicador"], r["estado"]) for r in regs_d
                       if r["base"] == sigla and r["indicador"] in
-                      ("aderencia", "calibracao", "sensibilidade", "fracao_elegivel",
+                      ("recuperacao_sementes", "calibracao", "sensibilidade", "fracao_elegivel",
                        "lacuna_representacao", "fidelidade")]))
 
         # Partição: o texto vigente é o de qualquer consulta da expressão. A ERIC executa
@@ -395,7 +395,7 @@ def _sintetico(ctx, g):
               "exportação da sonda")
         vazia(0, "registro_eb4_vazio.json", ["calibracao", "fracao_cega"],
               "exportação da executada")
-        # Só a sonda registrada: a união da aderência não tem dado, e não é 0,0%.
+        # Só a sonda registrada: a união da recuperação das sementes não tem dado, e não é 0,0%.
         so_sonda = copy.deepcopy(registro)
         so_sonda["bases"][bd]["execucoes"] = [so_sonda["bases"][bd]["execucoes"][1]]
         (pasta / "registro_so_sonda.json").write_text(json.dumps(so_sonda),
@@ -403,7 +403,7 @@ def _sintetico(ctx, g):
         cfg_s = Configuracao(cx.config.com("dados.registro",
                                            str(pasta / "registro_so_sonda.json")),
                              cx.config.arquivo)
-        regs_s = I.calcula(Busca(cx.com_config(cfg_s)), apenas=["aderencia"])
+        regs_s = I.calcula(Busca(cx.com_config(cfg_s)), apenas=["recuperacao_sementes"])
         uniao_s = next((r for r in regs_s if r["base"] is None), None)
         g.testa("sintético: união sem execução da executada sai não medido",
                 uniao_s is not None and uniao_s["estado"] == "nao_medido"
@@ -423,8 +423,8 @@ def casos(ctx, g):
     nomes = {r["indicador"] for r in registros}
     g.testa("o relatório traz os oito indicadores",
             nomes == set(I.INDICADORES), repr(sorted(nomes)))
-    g.testa("há uma seção por base e a união da aderência",
-            any(r["base"] is None and r["indicador"] == "aderencia" for r in registros)
+    g.testa("há uma seção por base e a união da recuperação das sementes",
+            any(r["base"] is None and r["indicador"] == "recuperacao_sementes" for r in registros)
             and len({r["base"] for r in registros if r["base"] is not None}) >= 1,
             repr(sorted({r["base"] for r in registros}, key=lambda x: x or "")))
 
@@ -543,10 +543,10 @@ def casos(ctx, g):
     # Mesmo valor nos dois relatórios (task 2.2): o dossiê consome os mesmos registros.
     from ..avaliacao import registro as R
     from ..busca.indicadores import calcula as calcula_padrao
-    uniao = next((r for r in calcula_padrao(b, apenas=["aderencia"]) if r["base"] is None),
+    uniao = next((r for r in calcula_padrao(b, apenas=["recuperacao_sementes"]) if r["base"] is None),
                  None)
-    medida = R._medida_aderencia(ctx)
-    g.testa("aderência do dossiê é o mesmo valor do relatório",
+    medida = R._medida_recuperacao_sementes(ctx)
+    g.testa("recuperação das sementes do dossiê é o mesmo valor do relatório",
             uniao is not None and medida.valor == uniao["valor"],
             f"{getattr(medida, 'valor', None)!r} × {uniao['valor'] if uniao else None!r}")
     calib_pior = min((r for r in calcula_padrao(b, apenas=["calibracao"])

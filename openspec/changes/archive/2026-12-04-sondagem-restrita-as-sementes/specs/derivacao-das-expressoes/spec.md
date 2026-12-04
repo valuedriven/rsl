@@ -3,9 +3,6 @@
 - FROM: `### Requirement: Facetas do instrumento de aderência vêm do protocolo`
 - TO: `### Requirement: Facetas do instrumento de recuperação das sementes vêm do protocolo`
 
-- FROM: `### Requirement: Intervalo de confiança da aderência`
-- TO: `### Requirement: Intervalo de confiança da recuperação das sementes`
-
 - FROM: `### Requirement: Aderência relatada sobre o conjunto`
 - TO: `### Requirement: Recuperação das sementes relatada sobre o conjunto`
 
@@ -48,8 +45,8 @@ Ficam fora dessa exigência só estas exceções:
   estrita (`FCT1 AND FCT2 AND (FCT3 OR FCT4)`) por decisão do pesquisador;
 - a grafia das siglas das bases, que passa a ser a do protocolo (`wos`, `scopus`, `eric`,
   `brapci`);
-- na recuperação das sementes, o relato único com o intervalo de confiança e o casamento por prefixo, que
-  deixa de entrar no numerador e passa a ser relatado como indício;
+- na recuperação das sementes, o relato único e o casamento por prefixo, que deixa de entrar no
+  numerador e passa a ser relatado como indício;
 - o **nome** dos arquivos de saída, que segue a convenção de nomes da interface de comando
   e vem do `config.toml` (`fidelidade_EB<n>.csv` passa a `fidelidade_eb<n>.csv`);
 - as facetas reconhecidas pelo casamento local, que passam a vir dos termos da base, e o
@@ -71,8 +68,8 @@ Ficam fora dessa exigência só estas exceções:
 
 #### Scenario: Aderência preservada nos casamentos exatos
 - **WHEN** a recuperação das sementes é calculada antes e depois da mudança, com os mesmos registros
-- **THEN** o total de sementes recuperadas por casamento exato coincide, e o relato único, o
-  intervalo e o indício por prefixo são a forma atual
+- **THEN** o total de sementes recuperadas por casamento exato coincide, e o relato único e o
+  indício por prefixo são a forma atual
 
 #### Scenario: Mesmo conteúdo com outro nome
 - **WHEN** a derivação e a fidelidade rodam antes e depois da mudança sobre as mesmas
@@ -87,7 +84,7 @@ Ficam fora dessa exigência só estas exceções:
 
 ### Requirement: Casamento por prefixo é indício
 
-`--aderencia` SHALL imprimir o casamento por prefixo de título como indício e MUST NOT
+`recuperacao medir` SHALL imprimir o casamento por prefixo de título como indício e MUST NOT
 contá-lo no numerador da recuperação das sementes. A semente só conta como recuperada por casamento exato
 de título ou pelo DOI.
 
@@ -99,15 +96,6 @@ de título ou pelo DOI.
 - **WHEN** uma semente casa com um registro por prefixo de título e o DOI do registro é o da
   semente
 - **THEN** a semente conta como recuperada, pelo DOI
-
-### Requirement: Intervalo de confiança da recuperação das sementes
-
-O relato da recuperação das sementes SHALL trazer, junto com a proporção, o intervalo de Wilson a 95%,
-calculado sobre o mesmo numerador e o mesmo denominador.
-
-#### Scenario: Intervalo para 8 de 10
-- **WHEN** 8 de 10 sementes são recuperadas
-- **THEN** o relato mostra 80% com intervalo de aproximadamente 49% a 94%
 
 ### Requirement: Recuperação das sementes relatada sobre o conjunto
 A recuperação das sementes SHALL relatar a recuperação do conjunto-semente com um único numerador e
@@ -254,3 +242,15 @@ MUST falhar com o recorte local desligado.
 #### Scenario: Recorte local desligado
 - **WHEN** o recorte local é desligado
 - **THEN** o caso da perda da sonda com registro anterior ao intervalo falha
+
+## REMOVED Requirements
+
+### Requirement: Intervalo de confiança da aderência
+
+**Reason**: O relato deixou de exibir intervalo de Wilson a 95% por decisão do pesquisador de
+2026-12-02 (`data/historico.md`); o código calcula só a proporção, o numerador e o denominador,
+e não tem como cumprir a exigência.
+
+**Migration**: Nenhuma ação necessária: `recuperacao medir` continua relatando a proporção
+única do conjunto e a comparação com o limiar de recuperação das sementes. Quem precisar da
+precisão da estimativa consulta os registros das execuções; o relatório não exibe intervalo.

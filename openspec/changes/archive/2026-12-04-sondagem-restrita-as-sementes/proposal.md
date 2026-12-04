@@ -54,7 +54,8 @@ decisões do pesquisador fora desta change.
 - `gramatica-do-protocolo`, `leitura-do-protocolo`: `limiar_recuperacao_sementes`.
 - `relatorio-de-indicadores`, `derivacao-das-expressoes`, `anatomia-da-perda`,
   `avaliacao-do-projeto`, `panorama-do-projeto`, `cascata-dos-artefatos`,
-  `geracao-dos-procedimentos`: só o nome.
+  `geracao-dos-procedimentos`: só o nome, exceto a remoção do requisito obsoleto do intervalo
+  de confiança em `derivacao-das-expressoes`.
 
 ## Impact
 

@@ -1,4 +1,4 @@
-"""Teste de aderência ao conjunto-semente, sobre as consultas registradas."""
+"""Recuperação das sementes, sobre as consultas registradas."""
 
 from .. import doi as _doi
 from ..markdown import normaliza
@@ -23,7 +23,7 @@ def casa_titulo(idx, chave):
     return [], prefixo
 
 
-def avalia_aderencia(sementes, recuperadas, limiar):
+def avalia_recuperacao(sementes, recuperadas, limiar):
     """Contagem e decisão sobre o conjunto. `recuperadas` é o conjunto de IDs recuperados.
 
     Um numerador e um denominador: a proporção e a comparação com o limiar, que é a que
@@ -77,25 +77,25 @@ def recupera_sementes(sementes, regs):
     return saida
 
 
-def aderencia(b):
+def recuperacao(b):
     """Mede recall: quantos dos estudos-semente aparecem na exportação. NÃO aplica o
     recorte temporal — o conjunto-semente valida o desenho da busca, não os critérios de
     elegibilidade.
 
-    Relata uma única aderência, sobre o conjunto, e a compara ao limiar: é a que decide a
-    passagem. A semente conta como recuperada por
+    Relata uma única recuperação das sementes, sobre o conjunto, e a compara ao limiar: é a
+    que decide a passagem. A semente conta como recuperada por
     casamento exato de título ou pelo DOI, e o relato diz por qual. A indexação declarada de
     cada semente é o campo `bases` do arquivo de sementes: ausência por falta de indexação
-    não é falha da string, e `aderencia diagnosticar` separa as causas de cada perda.
+    não é falha da string, e `recuperacao diagnosticar` separa as causas de cada perda.
 
-    A aderência abaixo do limiar é relatada, sem reprovar; o conjunto vazio já reprova na
-    leitura do arquivo de sementes.
+    A recuperação das sementes abaixo do limiar é relatada, sem reprovar; o conjunto vazio já
+    reprova na leitura do arquivo de sementes.
     """
     sementes = b.d["sementes"]
     regs = registros_unicos(b)
 
     z = b.d["zotero"]
-    print(f"\nADERÊNCIA AO CONJUNTO-SEMENTE — {len(sementes)} estudos, "
+    print(f"\nRECUPERAÇÃO DAS SEMENTES — {len(sementes)} estudos, "
           f"{len(regs)} registros únicos (cópia da coleção do Zotero: versão {z['versao']}, "
           f"lida em {z['lida_em']})\n")
     recuperadas, indicios = set(), set()
@@ -114,12 +114,12 @@ def aderencia(b):
             print(f"  [   ] {e['id']:>4}. {e['ano']} "
                   f"{e['titulo'][:48]:<50} esperado em: {', '.join(e['bases'])}")
 
-    av = avalia_aderencia(sementes, recuperadas, b.d["limiar"])
-    print(f"\n  ADERÊNCIA — {av['recuperadas']}/{av['total']} sementes recuperadas = "
-          f"{av['proporcao']:.1%}")
+    av = avalia_recuperacao(sementes, recuperadas, b.d["limiar"])
+    print(f"\n  RECUPERAÇÃO DAS SEMENTES — {av['recuperadas']}/{av['total']} sementes "
+          f"recuperadas = {av['proporcao']:.1%}")
     print(f"    limiar do protocolo: {av['limiar']:.0%} — "
-          f"{'APROVADA' if av['aprovada'] else 'REPROVADA'}; esta é a aderência que "
-          f"decide a passagem")
+          f"{'APROVADA' if av['aprovada'] else 'REPROVADA'}; esta é a recuperação das "
+          f"sementes que decide a passagem")
     if indicios:
         print(f"\n  INDÍCIO POR PREFIXO — {len(indicios)} semente(s) NÃO contabilizada(s): "
               f"{', '.join(sorted(indicios))}")
@@ -127,9 +127,9 @@ def aderencia(b):
     print("\n  ATENÇÃO: a razão acima é sobre as sementes informadas. A indexação declarada de")
     print("  cada semente é o campo `bases` do arquivo de sementes; semente ausente por não ser")
     print("  indexada não conta contra a string. Cada ausência acima exige diagnóstico")
-    print("  (`aderencia diagnosticar <base>`): qual termo a teria alcançado?")
+    print("  (`recuperacao diagnosticar <base>`): qual termo a teria alcançado?")
     return Saida.OK
 
 
-def cmd_aderencia(ctx, a=None):
-    return aderencia(Busca(ctx))
+def cmd_recuperacao(ctx, a=None):
+    return recuperacao(Busca(ctx))

@@ -1,7 +1,7 @@
 """DOI para comparação e para nome de arquivo.
 
 Um só lugar para a normalização: a junção do arquivo de sementes com a cópia da coleção do
-Zotero, a recuperação pelo DOI em `aderencia medir`, a anatomia da perda e o nome das
+Zotero, a recuperação pelo DOI em `recuperacao medir`, a anatomia da perda e o nome das
 respostas brutas da OpenAlex comparam o DOI da mesma forma.
 """
 

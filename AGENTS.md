@@ -35,7 +35,7 @@ Esta distinção organiza tudo o mais.
 
 | Nível | O que é | Exemplos |
 | --- | --- | --- |
-| **A. Competência metodológica** | o conhecimento científico para compreender, planejar, avaliar e interpretar uma atividade | por que existe um teste de aderência; o que recall e precisão medem e o que não medem; como se avalia concordância entre revisores; o que torna uma estratégia de busca adequada |
+| **A. Competência metodológica** | o conhecimento científico para compreender, planejar, avaliar e interpretar uma atividade | por que existe uma medição de recuperação das sementes; o que recall e precisão medem e o que não medem; como se avalia concordância entre revisores; o que torna uma estratégia de busca adequada |
 | **B. Competência operacional** | aplicar esse conhecimento a dados concretos | examinar uma exportação bibliográfica; consultar uma fonte de autoridade; comparar registros; identificar sementes não recuperadas; calcular uma métrica sobre um conjunto real |
 | **C. Ferramenta de execução** | o recurso técnico usado | um script, uma planilha, uma consulta, uma API, uma interface de base, uma biblioteca |
 

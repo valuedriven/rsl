@@ -86,7 +86,7 @@ Objetivos específicos (um por questão secundária, na ordem do protocolo):
 | :---- | :---- | :---- | :---- |
 | Nov, 1ª | M1 (E1–E5) e M2 (E1–E2), em paralelo; início do controle terminológico | planilha de competências e cronograma; questão de revisão redigida | — |
 | Nov, 2ª | M3 — E1 | Strings, critérios e fontes; protocolo montado e validado por expert | Viabilidade das strings |
-| Dez, 1ª | M3 — E2 | Teste de aderência; execução da expressão de cobertura; alertas; contagens da busca parciais | Suficiência do portfólio |
+| Dez, 1ª | M3 — E2 | Medição da recuperação das sementes; execução da expressão de cobertura; alertas; contagens da busca parciais | Suficiência do portfólio |
 | Dez, 2ª | M3 — E3 | 1ª, 2ª e 3ª filtragens; duplicatas; busca complementar (protocolo, P11); Portfólio Definitivo; fluxograma PRISMA | Conclusão das filtragens |
 | Jan, 1ª | M3 — E4 | Fichamentos e glossário | Conclusão dos fichamentos |
 | Jan, 2ª | M4 — E1 | Análise bibliométrica e de conteúdo; formulação da lacuna | — |
@@ -192,7 +192,7 @@ Objetivos específicos (um por questão secundária, na ordem do protocolo):
 
 | Medida | O que afere | Limiar | Consequência de não atingir |
 | :---- | :---- | :---- | :---- |
-| Teste de aderência ao conjunto-semente | Recall das expressões de busca, sobre a união das bases | `limiar_aderencia` (`config.toml`; o valor em uso sai em `python3 -m rsl configuracao mostrar`) | Revisão da estratégia de busca antes da busca definitiva, com registro de emenda ao protocolo |
+| Recuperação das sementes | Recall das expressões de busca, sobre a união das bases | `limiar_recuperacao_sementes` (`config.toml`; o valor em uso sai em `python3 -m rsl configuracao mostrar`) | Revisão da estratégia de busca antes da busca definitiva, com registro de emenda ao protocolo |
 | Índice kappa entre os dois revisores humanos | Concordância da decisão de triagem, sempre antes do desbloqueio do modo cego | Calculado nas TRÊS filtragens; nunca com a IA | Divergência vai a discussão e, remanescendo, ao VT, com a decisão registrada |
 | Teste de fidelidade da derivação das expressões | Se a contagem calculada localmente coincide com a execução direta na base | Divergência até `divergencia_fidelidade` (`config.toml`; o valor em uso sai em `python3 -m rsl configuracao mostrar`) | A derivação local é abandonada e as expressões passam a ser executadas uma a uma |
 | Conferência de coerência entre as expressões de busca | Se as relações de continência declaradas no protocolo (`docs/protocolo_busca.md`) se verificam no retorno de cada base | Relações do protocolo | Reexecução na base e registro do defeito. NECESSÁRIA E NÃO SUFICIENTE |
@@ -218,7 +218,7 @@ Objetivos específicos (um por questão secundária, na ordem do protocolo):
 | :---- | :---- | :---- | :---- |
 | Prazo de quatro meses, no limite inferior da faixa estimada pelo modelo | Pressão para suprimir etapas e aparência de flexibilização metodológica | As catorze etapas são mantidas; a compressão vem de seis decisões de projeto (seção 3.3), e não de supressão. Registro prévio do protocolo no OSF Registries antes das buscas | Em cada marco quinzenal |
 | Indisponibilidade dos dois revisores independentes | Trava as três filtragens, que exigem kappa entre dois revisores humanos, e com elas o portfólio inteiro | Confirmação dos dois nomes até a data-limite do cronograma, ANTERIOR À EXECUÇÃO DAS BUSCAS DEFINITIVAS; não confirmados, decide-se nesse marco entre continuidade e replanejamento. Dependência crítica declarada na planilha de competências | Marco improrrogável do cronograma |
-| Recall do conjunto-semente abaixo de `limiar_aderencia` no teste de aderência | Expressões de busca insuficientes; portfólio incompleto | Revisão da estratégia de busca antes da busca definitiva, com registro de emenda ao protocolo | Módulo 3, Etapa 2, teste de aderência das expressões de busca |
+| Recall do conjunto-semente abaixo de `limiar_recuperacao_sementes` na recuperação das sementes | Expressões de busca insuficientes; portfólio incompleto | Revisão da estratégia de busca antes da busca definitiva, com registro de emenda ao protocolo | Módulo 3, Etapa 2, medição da recuperação das expressões de busca |
 | Sintaxe de consulta não verificada na ERIC e na BRAPCI | Strings inexecutáveis ou retorno silenciosamente truncado | Sondagem de sintaxe obrigatória antes de qualquer execução nessas duas bases, com registro das contagens e capturas de tela | Módulo 3, Etapa 2 |
 | Acesso às bases por via automatizada | A API da Scopus resolve direito de acesso por IP institucional ou insttoken, e a API da Web of Science exige licença contratada: fora da rede da instituição, nenhuma das duas responde | Rota padrão de ingestão, com busca e exportação feitas pelo pesquisador; automação de interface apenas mediante confirmação dos termos de uso | Antes da Etapa 2 do Módulo 3 |
 | Suspensão do acesso institucional por uso automatizado indevido | Perda de acesso para toda a instituição, não apenas para o pesquisador | Nenhuma requisição em paralelo; parada imediata diante de captcha, aviso de atividade atípica ou limite excedido; termos de uso conferidos e registrados | Contínuo, durante as buscas |

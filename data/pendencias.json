@@ -11,11 +11,11 @@
     },
     {
       "id": "PD31",
-      "categoria": "aderencia",
-      "descricao": "Teste de aderência a refazer: as STRs vigentes são posteriores às execuções de 2026-11-25 (termos retirados e acrescentados ao controle terminológico desde 2026-11-24; `fatores de rendimento escolar` entrou na STR4), e o pesquisador decidiu refazer o teste. As execuções da WoS e da Scopus de 2026-11-25 são anteriores à STR vigente e precisam ser refeitas; os textos registrados de ambas diferem do procedimento vigente. A fidelidade medida sobre essas execuções também está defasada e, no valor apurado, acima do limite (achado A02 do dossiê), e o teste se refaz com elas. Faltam a ERIC e a BRAPCI e o denominador definitivo, que é o campo `bases` do arquivo de sementes.",
+      "categoria": "recuperacao_sementes",
+      "descricao": "Recuperação das sementes a refazer: as STRs vigentes são posteriores às execuções de 2026-11-25 (termos retirados e acrescentados ao controle terminológico desde 2026-11-24; `fatores de rendimento escolar` entrou na STR4), e o pesquisador decidiu refazê-la. As execuções da WoS e da Scopus de 2026-11-25 são anteriores à STR vigente e precisam ser refeitas; os textos registrados de ambas diferem do procedimento vigente. A fidelidade medida sobre essas execuções também está defasada e, no valor apurado, acima do limite (achado A02 do dossiê), e a medição se refaz com elas. Faltam a ERIC e a BRAPCI e o denominador definitivo, que é o campo `bases` do arquivo de sementes.",
       "origem": "data/historico.md, 2026-11-24, 2026-11-26 e 2026-11-28; data/consulta_bases.json, bases.BD1 e BD2; python3 -m rsl projeto avaliar --detalhado",
       "bloqueia": "passagem da busca (M3/E2) com as STRs vigentes",
-      "acao_sugerida": "executar a busca de cada base com os procedimentos regenerados e refazer o teste de aderência e o de fidelidade (skill avaliar-busca; conferencia fidelidade; aderencia ensaiar; aderencia medir)",
+      "acao_sugerida": "executar a busca de cada base com os procedimentos regenerados e refazer a recuperação das sementes e o teste de fidelidade (skill avaliar-busca; conferencia fidelidade; cobertura ensaiar; recuperacao medir)",
       "responsavel": "pesquisador"
     },
     {
@@ -34,7 +34,7 @@
       "descricao": "O agrupamento de vários `DOI()` por `OR` na busca avançada da Scopus não está medido (`buscas/scopus/adaptador.toml`, [[sintaxe]] \"Restrição por DOI\"). Se ele falhar em parte, o nível 1 do diagnóstico devolve menos DOIs, e a causa `não indexada` sai errada.",
       "origem": "verificação da change diagnostico-das-perdas-da-busca (2026-11-26); buscas/scopus/adaptador.toml, [[sintaxe]] \"Restrição por DOI\"",
       "bloqueia": "atribuição da causa `não indexada` no diagnóstico da Scopus (nível 1)",
-      "acao_sugerida": "ao submeter o nível 1 de `aderencia diagnosticar scopus`: se o retorno for menor que o número de DOIs, submeter cada DOI ausente sozinho antes de registrar; DOI que volta sozinho e não no grupo indica falha do agrupamento — parar e não registrar.",
+      "acao_sugerida": "ao submeter o nível 1 de `recuperacao diagnosticar scopus`: se o retorno for menor que o número de DOIs, submeter cada DOI ausente sozinho antes de registrar; DOI que volta sozinho e não no grupo indica falha do agrupamento — parar e não registrar.",
       "responsavel": "pesquisador"
     },
     {

@@ -106,8 +106,8 @@ estrutura legível por máquina.
   ausente de `analise.sensibilidade` aparece um por um
 
 #### Scenario: Falhas
-- **WHEN** a aderência está defasada e há duas conferências reprovadas
-- **THEN** `projeto panorama --falhas` mostra a aderência, as duas conferências, as pendências
+- **WHEN** a recuperação das sementes está defasada e há duas conferências reprovadas
+- **THEN** `projeto panorama --falhas` mostra a recuperação das sementes, as duas conferências, as pendências
   e o próximo passo, e não lista artefato presente nem saída regenerável ausente
 
 #### Scenario: JSON
@@ -134,8 +134,8 @@ MUST declarar que a proposta é sugestão, não decisão. Quando a etapa for ind
 comando MUST listar as alternativas e não escolher.
 
 #### Scenario: Proposta com etapa
-- **WHEN** a etapa é M3/E2 e há pendência de aderência
-- **THEN** o próximo passo proposto inclui refazer o teste de aderência, marcado como sugestão
+- **WHEN** a etapa é M3/E2 e há pendência de recuperação das sementes
+- **THEN** o próximo passo proposto inclui refazer o teste de recuperação das sementes, marcado como sugestão
 
 #### Scenario: Etapa indeterminada
 - **WHEN** a etapa é `indeterminada`

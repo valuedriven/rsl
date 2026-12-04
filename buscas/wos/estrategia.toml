@@ -137,7 +137,7 @@ como_executar = '''
 3. Exportar em RIS, com todos os campos, em lotes dentro do limite da base.
 4. Conferir o retorno da exportação contra o da tela.
 5. Importar EB4 e EB5: `python3 -m rsl busca importar wos EB4 <arquivo> --retorno <n> --filtro <CHAVE>=<VALOR>`, com um `--filtro` por filtro aplicado, e o mesmo com `EB5`; rodar `busca derivar` e `conferencia sensibilidade`.
-6. Medir a aderência ao conjunto-semente (seção 5). Semente não recuperada: `python3 -m rsl aderencia diagnosticar wos`, que exige `[composicao] doi` na fonte.
+6. Medir a recuperação das sementes (seção 5). Semente não recuperada: `python3 -m rsl recuperacao diagnosticar wos`, que exige `[composicao] doi` na fonte.
 '''
 variantes = '''
 #### Partição por recusa da proximidade ou do comprimento
@@ -159,7 +159,7 @@ Disparo: a interface recusa algum valor de `LA=` da consulta, ou o valor some da
 
 #### Truncamento
 
-Não usar curinga. Disparo: aderência abaixo do limiar de aderência (`limiar_aderencia`, `python3 -m rsl configuracao mostrar`). Forma: testar `ontolog*`, `educat*`, `contextualiz*`; a adoção exige emenda.
+Não usar curinga. Disparo: recuperação das sementes abaixo do limiar de recuperação das sementes (`limiar_recuperacao_sementes`, `python3 -m rsl configuracao mostrar`). Forma: testar `ontolog*`, `educat*`, `contextualiz*`; a adoção exige emenda.
 
 #### Camada de precisão
 
@@ -178,14 +178,14 @@ TS=(<faceta 1>) AND AK=(<faceta 2>) AND PY=(2017-2026)
 AND WC=("Education & Educational Research" OR "Education, Scientific Disciplines" OR "Information Science & Library Science" OR "Computer Science, Artificial Intelligence" OR "Computer Science, Information Systems" OR "Computer Science, Interdisciplinary Applications" OR "Computer Science, Theory & Methods")
 ```
 
-Regra: camada com aderência abaixo do limiar de aderência (`limiar_aderencia`, `python3 -m rsl configuracao mostrar`) é reprovada. Não acrescentar facetas a EB4 para reduzir o retorno.
+Regra: camada com recuperação das sementes abaixo do limiar de recuperação das sementes (`limiar_recuperacao_sementes`, `python3 -m rsl configuracao mostrar`) é reprovada. Não acrescentar facetas a EB4 para reduzir o retorno.
 
 '''
 notas_sementes = '''
 **SE10.** O domínio está fora do título; anotar no registro se EB4 a recupera.
 
 **Anatomia da perda.** A causa da perda não se atribui a olho:
-`python3 -m rsl aderencia diagnosticar <sigla>` monta, da composição desta base, as
+`python3 -m rsl recuperacao diagnosticar <sigla>` monta, da composição desta base, as
 consultas por nível com os DOIs das sementes não recuperadas, lê da execução registrada os
 níveis que já a têm e atribui a causa pelo primeiro nível em que o DOI desaparece — não
 indexada, filtro, âncoras, proximidade ou faceta não âncora. O comando exige que a fonte

@@ -2,9 +2,9 @@
 
 ## Purpose
 
-Derivar localmente as expressões não executadas e montar o instrumento de aderência a
-partir do que o protocolo e a configuração declaram, sem composição, papéis nem bases
-fixados no código.
+Derivar localmente as expressões não executadas e montar o instrumento de recuperação das
+sementes a partir do que o protocolo e a configuração declaram, sem composição, papéis nem
+bases fixados no código.
 
 ## Requirements
 
@@ -32,22 +32,22 @@ identificadas pelo leitor a partir da composição e das âncoras.
 - **THEN** as deriváveis são as demais expressões da composição
 
 ### Requirement: Bases vêm do protocolo
-As bases usadas na derivação e no instrumento de aderência — sigla e identificador `BDn` —
+As bases usadas na derivação e no instrumento de recuperação das sementes — sigla e identificador `BDn` —
 SHALL vir da tabela "Bases de dados" do protocolo, e o procedimento de busca, da sigla; o código MUST NOT
 fixar lista nem mapa de bases. A base é escolhida na linha de comando pela sigla ou pelo
 identificador.
 
 #### Scenario: Sigla de uma base
 - **WHEN** a tabela declara `BD3` com sigla `eric`
-- **THEN** a derivação e o instrumento de aderência usam `eric` para a base, e
+- **THEN** a derivação e o instrumento de recuperação das sementes usam `eric` para a base, e
   `--base eric` e `--base BD3` selecionam a mesma base
 
 #### Scenario: Base desconhecida na linha de comando
 - **WHEN** se pede uma base que não é sigla nem identificador da tabela
 - **THEN** o script termina com erro que lista as siglas e os identificadores lidos
 
-### Requirement: Facetas do instrumento de aderência vêm do protocolo
-As facetas usadas por `aderencia ensaiar` SHALL vir das facetas lidas do protocolo, na ordem
+### Requirement: Facetas do instrumento de recuperação das sementes vêm do protocolo
+As facetas usadas por `cobertura ensaiar` SHALL vir das facetas lidas do protocolo, na ordem
 declarada, e as âncoras SHALL vir da marca de âncora dessas facetas; o código MUST NOT
 fixar a lista de facetas nem a de âncoras.
 
@@ -61,23 +61,23 @@ fixar a lista de facetas nem a de âncoras.
 
 ### Requirement: Saídas preservadas
 Para o protocolo e a configuração atuais, o **conteúdo** das saídas da derivação, da
-aderência, da fidelidade e da sensibilidade MUST ser idêntico ao anterior à mudança.
+recuperação das sementes, da fidelidade e da sensibilidade MUST ser idêntico ao anterior à mudança.
 Ficam fora dessa exigência só estas exceções:
 
 - a redação da coluna `facetas_exigidas` de `contagens_busca.csv`, que passa à forma
   estrita (`FCT1 AND FCT2 AND (FCT3 OR FCT4)`) por decisão do pesquisador;
 - a grafia das siglas das bases, que passa a ser a do protocolo (`wos`, `scopus`, `eric`,
   `brapci`);
-- na aderência, o relato único com o intervalo de confiança e o casamento por prefixo, que
-  deixa de entrar no numerador e passa a ser relatado como indício;
+- na recuperação das sementes, o relato único e o casamento por prefixo, que deixa de entrar no
+  numerador e passa a ser relatado como indício;
 - o **nome** dos arquivos de saída, que segue a convenção de nomes da interface de comando
   e vem do `config.toml` (`fidelidade_EB<n>.csv` passa a `fidelidade_eb<n>.csv`);
 - as facetas reconhecidas pelo casamento local, que passam a vir dos termos da base, e o
   que delas depende (colunas `facetas` e `expressoes` de `registros.csv`, contagens
   derivadas, ordem de triagem, conjunto derivado da fidelidade);
-- os registros lidos pela derivação, pela fidelidade e pela aderência, que passam a ser só
-  os da executada, e as contagens, a ordem de triagem e a aderência que deles dependem;
-- na aderência, a semente cujo DOI aparece na exportação, que passa a contar como
+- os registros lidos pela derivação, pela fidelidade e pela recuperação das sementes, que passam a ser só
+  os da executada, e as contagens, a ordem de triagem e a recuperação das sementes que deles dependem;
+- na recuperação das sementes, a semente cujo DOI aparece na exportação, que passa a contar como
   recuperada mesmo sem casamento exato de título;
 - a sensibilidade, que passa a gravar `sensibilidade_<base>.toml` só com a amostra, em
   ordem de leitura, com a perda completa e a visão de leitura em `tmp/`; a classificação
@@ -90,9 +90,9 @@ Ficam fora dessa exigência só estas exceções:
 - **THEN** os valores coincidem, comparadas as siglas sem distinção de caixa
 
 #### Scenario: Aderência preservada nos casamentos exatos
-- **WHEN** a aderência é calculada antes e depois da mudança, com os mesmos registros
-- **THEN** o total de sementes recuperadas por casamento exato coincide, e o relato único, o
-  intervalo e o indício por prefixo são a forma atual
+- **WHEN** a recuperação das sementes é calculada antes e depois da mudança, com os mesmos registros
+- **THEN** o total de sementes recuperadas por casamento exato coincide, e o relato único e o
+  indício por prefixo são a forma atual
 
 #### Scenario: Mesmo conteúdo com outro nome
 - **WHEN** a derivação e a fidelidade rodam antes e depois da mudança sobre as mesmas
@@ -107,8 +107,8 @@ Ficam fora dessa exigência só estas exceções:
 
 ### Requirement: Casamento por prefixo é indício
 
-`--aderencia` SHALL imprimir o casamento por prefixo de título como indício e MUST NOT
-contá-lo no numerador da aderência. A semente só conta como recuperada por casamento exato
+`recuperacao medir` SHALL imprimir o casamento por prefixo de título como indício e MUST NOT
+contá-lo no numerador da recuperação das sementes. A semente só conta como recuperada por casamento exato
 de título ou pelo DOI.
 
 #### Scenario: Prefixo não entra no numerador
@@ -120,31 +120,22 @@ de título ou pelo DOI.
   semente
 - **THEN** a semente conta como recuperada, pelo DOI
 
-### Requirement: Intervalo de confiança da aderência
-
-O relato da aderência SHALL trazer, junto com a proporção, o intervalo de Wilson a 95%,
-calculado sobre o mesmo numerador e o mesmo denominador.
-
-#### Scenario: Intervalo para 8 de 10
-- **WHEN** 8 de 10 sementes são recuperadas
-- **THEN** o relato mostra 80% com intervalo de aproximadamente 49% a 94%
-
-### Requirement: Aderência relatada sobre o conjunto
-A aderência SHALL relatar a recuperação do conjunto-semente com um único numerador e
-denominador e SHALL compará-la ao limiar de aderência, identificando-a como a que decide a
+### Requirement: Recuperação das sementes relatada sobre o conjunto
+A recuperação das sementes SHALL relatar a recuperação do conjunto-semente com um único numerador e
+denominador e SHALL compará-la ao limiar de recuperação das sementes, identificando-a como a que decide a
 passagem.
 
 #### Scenario: Relato único
 - **WHEN** há 10 sementes, das quais 8 recuperadas
-- **THEN** o relato mostra 8/10, comparado ao limiar, como a aderência que decide a
+- **THEN** o relato mostra 8/10, comparado ao limiar, como a recuperação das sementes que decide a
   passagem
 
 #### Scenario: Abaixo do limiar
 - **WHEN** a recuperação do conjunto fica abaixo do limiar
-- **THEN** o relato declara a aderência abaixo do limiar
+- **THEN** o relato declara a recuperação das sementes abaixo do limiar
 
 ### Requirement: Arquivos de entrada e de saída lidos da configuração
-A derivação, a aderência, a fidelidade, a sensibilidade e o instrumento de aderência
+A derivação, a recuperação das sementes, a fidelidade, a sensibilidade e o instrumento de recuperação das sementes
 SHALL obter do `config.toml` o caminho de cada arquivo que leem ou gravam. Isso inclui
 o registro das execuções (`[dados] registro`), o cache das exportações
 (`[dados] execucoes`), o arquivo de sementes (`[documentos] sementes`), a cópia da
@@ -162,7 +153,7 @@ de `[dados] temporarios`, e o arquivo de sensibilidade de `[analise]`.
 
 #### Scenario: Arquivo de sementes em outro caminho
 - **WHEN** `[documentos] sementes` aponta outro arquivo
-- **THEN** `aderencia ensaiar` e `aderencia medir` leem as sementes desse arquivo
+- **THEN** `cobertura ensaiar` e `recuperacao medir` leem as sementes desse arquivo
 
 #### Scenario: Chave antiga do arquivo de conferência
 - **WHEN** o `config.toml` traz a chave `[dados] sementes`
@@ -170,7 +161,7 @@ de `[dados] temporarios`, e o arquivo de sensibilidade de `[analise]`.
 
 #### Scenario: Cópia da coleção em outro caminho
 - **WHEN** `[dados] zotero` aponta outro arquivo
-- **THEN** `aderencia ensaiar`, `aderencia medir` e `sementes sincronizar --gravar` leem e
+- **THEN** `cobertura ensaiar`, `recuperacao medir` e `sementes sincronizar --gravar` leem e
   gravam esse arquivo
 
 #### Scenario: Saídas da derivação fora de data/
@@ -233,10 +224,10 @@ por aproximação. O `*` casa qualquer continuação da palavra.
 - **THEN** os registros de cada base se casam com os termos da sua própria base
 
 ### Requirement: Corpus da derivação é a executada
-`busca derivar`, o conjunto derivado de `conferencia fidelidade` e `aderencia medir` SHALL
+`busca derivar`, o conjunto derivado de `conferencia fidelidade` e `recuperacao medir` SHALL
 ler só as execuções registradas da expressão executada. As execuções da sonda e das
 expressões de conferência MUST NOT entrar nos registros, nas contagens, na ordem de
-triagem nem na aderência. `conferencia sensibilidade` SHALL continuar lendo a executada e
+triagem nem na recuperação das sementes. `conferencia sensibilidade` SHALL continuar lendo a executada e
 a sonda.
 
 #### Scenario: Registro só da sonda
@@ -247,7 +238,7 @@ a sonda.
 
 #### Scenario: Semente só na sonda
 - **WHEN** uma semente aparece só na exportação da EB5
-- **THEN** `aderencia medir` não a conta como recuperada
+- **THEN** `recuperacao medir` não a conta como recuperada
 
 #### Scenario: Execução direta da expressão de conferência
 - **WHEN** a EB2 está registrada com exportação própria
@@ -260,7 +251,7 @@ a sonda.
 - **THEN** `conferencia sensibilidade` mede a perda da EB5 para a EB4 como antes
 
 ### Requirement: Relato das execuções lidas
-`busca derivar`, `conferencia fidelidade` e `aderencia medir` SHALL relatar, antes do
+`busca derivar`, `conferencia fidelidade` e `recuperacao medir` SHALL relatar, antes do
 resultado, as execuções lidas e as registradas que deixaram de fora, cada uma com a
 expressão e o motivo.
 
@@ -272,7 +263,7 @@ expressão e o motivo.
 ### Requirement: Autoteste prova o casamento e o corpus
 O autoteste SHALL provar, com registros sintéticos e termos lidos da composição, que o
 casamento local reconhece um plural que o sufixo `s`/`es` não alcança, e que um registro só
-da sonda fica fora das contagens, da ordem de triagem e da aderência.
+da sonda fica fora das contagens, da ordem de triagem e da recuperação das sementes.
 
 #### Scenario: Volta do sufixo aproximado
 - **WHEN** o casamento local volta a usar os termos do protocolo com sufixo `s`/`es`
@@ -337,7 +328,7 @@ ou entre título e resumo não é reconhecido.
 - **THEN** os casos de fronteira falham
 
 ### Requirement: Recuperação da semente pelo DOI
-`aderencia medir` SHALL contar como recuperada a semente cujo DOI, comparado em caixa baixa
+`recuperacao medir` SHALL contar como recuperada a semente cujo DOI, comparado em caixa baixa
 e sem prefixo de URL, aparece num registro da exportação da executada, e SHALL relatar se a
 semente foi recuperada pelo título, pelo DOI ou pelos dois.
 
@@ -403,7 +394,7 @@ MUST falhar com a guarda desligada.
 ### Requirement: Recorte local na leitura das exportações
 Na base que declara o recorte temporal com `destino = "local"`, toda leitura das exportações
 registradas da base SHALL retirar os registros com ano fora do intervalo do protocolo antes do
-uso, em `busca derivar`, `aderencia medir`, `aderencia diagnosticar`, `conferencia
+uso, em `busca derivar`, `recuperacao medir`, `recuperacao diagnosticar`, `conferencia
 fidelidade`, `conferencia sensibilidade`, `conferencia simular` e `busca indicadores`.
 Registro sem ano legível MUST ser mantido e marcado, como na regra geral. Nas demais bases, a
 leitura não muda.
@@ -415,7 +406,7 @@ leitura não muda.
 
 #### Scenario: Aderência com recorte local
 - **WHEN** uma semente esperada na ERIC está na exportação da EB4 com ano 2019
-- **THEN** `aderencia medir` a conta como recuperada, e registro de 2010 da mesma exportação
+- **THEN** `recuperacao medir` a conta como recuperada, e registro de 2010 da mesma exportação
   não entra no corpus da derivação
 
 #### Scenario: Ano ilegível
@@ -443,7 +434,7 @@ e pedindo investigação quando não é zero.
 
 ### Requirement: Autoteste prova o recorte local
 O autoteste SHALL provar, com exportações sintéticas, que o recorte local retira o registro
-fora do intervalo na derivação, na aderência, na fidelidade, na sensibilidade, na simulação e
+fora do intervalo na derivação, na recuperação das sementes, na fidelidade, na sensibilidade, na simulação e
 nos indicadores, mantém o registro sem ano e não age em base sem o destino `local`; cada caso
 MUST falhar com o recorte local desligado.
 

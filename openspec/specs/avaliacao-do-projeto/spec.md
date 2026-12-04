@@ -88,7 +88,7 @@ MUST ser listados no relatório.
 
 #### Scenario: Aderência sem execução
 - **WHEN** não há execução registrada
-- **THEN** o critério de aderência é `sem dado`, e o relatório diz que não foi medido
+- **THEN** o critério de recuperação das sementes é `sem dado`, e o relatório diz que não foi medido
 
 #### Scenario: Extração antes da seleção
 - **WHEN** o projeto ainda não alcançou a extração
@@ -155,7 +155,7 @@ proposta e que a promoção a `PDnn` é decisão do pesquisador; nenhum subcoman
 - **THEN** ela sai na lista de achados manuais, marcada como `manual`, e não como medida
 
 ### Requirement: Métricas de qualidade com limiar e origem
-O relatório SHALL exibir aderência, calibração, fidelidade, sensibilidade (fração elegível da
+O relatório SHALL exibir recuperação das sementes, calibração, fidelidade, sensibilidade (fração elegível da
 diferença) e as demais métricas da tabela de índices com valor, limiar, origem e data; as
 métricas dos indicadores de busca SHALL vir do mesmo cálculo de `busca indicadores`
 (`relatorio-de-indicadores`), e nenhuma delas SHALL ser calculada em dois lugares. A cobertura de campo (critério B04) mantém
@@ -166,7 +166,7 @@ Métrica sem medição SHALL sair como `não medido`, e nenhuma nota SHALL ser c
 métrica sem limiar.
 
 #### Scenario: Aderência medida
-- **WHEN** a aderência foi medida
+- **WHEN** a recuperação das sementes foi medida
 - **THEN** o relatório mostra a taxa observada e a data da execução
 
 #### Scenario: Sensibilidade parcial
@@ -188,7 +188,7 @@ métrica sem limiar.
 
 #### Scenario: Mesmo valor nos dois relatórios
 - **WHEN** se executam `busca indicadores` e `projeto avaliar` sobre os mesmos dados
-- **THEN** a aderência, a calibração, a fração elegível (verificação `sensibilidade`) e a
+- **THEN** a recuperação das sementes, a calibração, a fração elegível (verificação `sensibilidade`) e a
   fidelidade de cada base têm o mesmo valor nas duas saídas
 
 ### Requirement: Métrica de execução defasada
@@ -199,7 +199,7 @@ SHALL ser reexecutar a busca, nunca remedir sobre a execução antiga.
 
 #### Scenario: Texto diferente do vigente
 - **WHEN** a execução registrada traz texto diferente do procedimento vigente
-- **THEN** a aderência e a fidelidade saem como `defasado`, e o critério que as usa reprova
+- **THEN** a recuperação das sementes e a fidelidade saem como `defasado`, e o critério que as usa reprova
   com a execução nomeada
 
 #### Scenario: Texto ausente
@@ -223,5 +223,5 @@ reprovação com o código esperado; com a verificação desligada, o caso MUST 
 - **THEN** o caso reprova com REPROVADO; com a verificação desligada, o caso falha
 
 #### Scenario: Sem dado não conta no autoteste
-- **WHEN** o autoteste remove a execução e mantém o critério de aderência
+- **WHEN** o autoteste remove a execução e mantém o critério de recuperação das sementes
 - **THEN** o índice não sobe, e o caso passa só quando a regra está ligada

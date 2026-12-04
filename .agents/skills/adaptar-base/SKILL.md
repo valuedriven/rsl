@@ -107,8 +107,8 @@ a importação dos retornos, de `executar-busca`.
 **Quando o procedimento divergir do protocolo**, identificar primeiro o que mudou:
 
 - **vocabulário ou forma** → revisar o procedimento: termo novo entra na string ou na redução
-  declarada, com motivo. Mudança que altere a recuperação exige nova execução e novo teste
-  de aderência: é emenda de busca;
+  declarada, com motivo. Mudança que altere a recuperação exige nova execução e nova
+  medição da recuperação das sementes: é emenda de busca;
 - **só a declaração** → conferir; não há execução a repetir, mas há decisão a registrar.
 
 No primeiro caso, registrar a emenda no histórico (`data/historico.md`). Divergência fechada em silêncio volta na execução
@@ -347,7 +347,7 @@ sua origem (regra ou exceção). Conferir:
 - termos que deixaram de aparecer: a geração não pode perder termo da string.
 
 As formas acrescentadas mudam a busca. Elas entram no registro de decisões, para que o
-efeito delas apareça no teste de aderência da execução seguinte.
+efeito delas apareça na recuperação das sementes da execução seguinte.
 
 ## Forma: o que a gramática exige
 
@@ -369,9 +369,10 @@ provar com o autoteste, não algo a contornar no procedimento.
    redução com motivo — **nunca se afrouxa a conferência** para a fonte passar.
 2. Relatar a **cobertura por faceta** como número, decomposta em literal, alcançado por
    radical, declarado e descoberto. **Cobertura não é recall**: mede quanto do vocabulário
-   declarado está na string, com outro denominador. Cobertura alta não é aderência, nem
-   cobertura baixa é falha — base que reduz vocabulário assume perda de recall, e o número
-   declara a perda. Quem decide se o preço é aceitável é o teste de aderência.
+   declarado está na string, com outro denominador. Cobertura alta não é recuperação das
+   sementes, nem cobertura baixa é falha — base que reduz vocabulário assume perda de recall,
+   e o número declara a perda. Quem decide se o preço é aceitável é a recuperação das
+   sementes.
 3. Conferir o que o leitor **não** confere — e conferir calculando, não relendo:
    - **o motivo da redução é verdadeiro na base.** O leitor confere só o motivo que invoca
      a forma radical — e por contenção de palavras, não pelo comportamento da base. Os
@@ -408,7 +409,7 @@ metodológicas propostas e ainda pendentes, e o resultado das conferências com 
 
 Lógica das expressões e o que a forma pode mudar: `elaborar-expressoes-de-busca`. Sintaxe,
 roteiro, desenho, leitura e registro das sondagens: `sondar-base`. Execução, exportação e
-importação sob as regras de acesso: `executar-busca`. Aderência, coerência, fidelidade e
+importação sob as regras de acesso: `executar-busca`. Recuperação das sementes, coerência, fidelidade e
 cobertura de campo: `avaliar-busca`. Sementes: `definir-conjunto-semente`. Critérios por base:
 `definir-criterios-de-elegibilidade`.
 Emenda: `registrar-decisao`. Nomes de arquivo deste projeto estão

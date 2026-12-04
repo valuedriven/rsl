@@ -6,7 +6,7 @@ numerador, o denominador, o valor, o limiar e a sua origem, o estado (`medido`, 
 `defasado`, `não medido`) e a leitura da regra do protocolo. Indicador sem dado sai `não
 medido`, com o motivo; nunca como zero nem como aprovado.
 
-O módulo não reimplementa os cálculos: chama `avalia_aderencia`, `recupera_sementes`,
+O módulo não reimplementa os cálculos: chama `avalia_recuperacao`, `recupera_sementes`,
 `facetas_atingidas`, `mede_divergencia`, `registros_da_expressao` e os leitores do arquivo de
 sensibilidade. A marca de defasagem é a mesma para todos os indicadores que leem execução: o
 texto registrado difere do vigente na fonte da base.
@@ -18,7 +18,7 @@ import json
 from ..erros import DadosInvalidos
 from ..procedimentos import composicao_da_base
 from . import Busca
-from .aderencia import avalia_aderencia, recupera_sementes
+from .recuperacao import avalia_recuperacao, recupera_sementes
 from .composicao import satisfaz_em
 from .derivacao import carrega_facetas, facetas_atingidas
 from .fidelidade import mede_divergencia
@@ -159,50 +159,52 @@ def _expr_calibracao(b):
     return sorted(candidatas)[0] if candidatas else None
 
 
-def _aderencia_base(b, sigla, validas):
+def _recuperacao_base(b, sigla, validas):
     sementes = [e for e in b.d["sementes"] if sigla in e["bases"]]
     consultas = _consultas(validas, sigla, b.executada)
     conjunto = f"sementes indexadas em {sigla} ({len(sementes)})"
     if not consultas:
-        return [_nao_medido(sigla, "aderencia", conjunto,
+        return [_nao_medido(sigla, "recuperacao_sementes", conjunto,
                             f"sem execução de {b.executada} registrada em {sigla}")]
     if not sementes:
-        return [_nao_medido(sigla, "aderencia", conjunto,
+        return [_nao_medido(sigla, "recuperacao_sementes", conjunto,
                             "nenhuma semente indexada na base")]
     regs = _unicos(registros_da_expressao(b, sigla, b.executada, validas))
     recuperadas = {e["id"] for e, via, _, _ in recupera_sementes(sementes, regs) if via}
-    av = avalia_aderencia(sementes, recuperadas, b.d["limiar"])
+    av = avalia_recuperacao(sementes, recuperadas, b.d["limiar"])
     defas = defasadas(b, consultas)
     leitura = ("defasado: a execução registrada difere do texto vigente; não se compara ao "
                "limiar" if defas else
                "a regra de ajuste do protocolo pede revisão da estratégia antes da busca "
                "definitiva" if not av["aprovada"]
-               else "a aderência atinge o limiar de aderência")
-    return [_registro(sigla, "aderencia", conjunto, _execucoes(consultas),
+               else "a recuperação das sementes atinge o limiar de recuperação das "
+                    "sementes")
+    return [_registro(sigla, "recuperacao_sementes", conjunto, _execucoes(consultas),
                       numerador=av["recuperadas"], denominador=av["total"],
                       valor=av["proporcao"], limiar=av["limiar"],
-                      origem=_origem(b, "limiar_aderencia"),
+                      origem=_origem(b, "limiar_recuperacao_sementes"),
                       estado="defasado" if defas else "medido", leitura=leitura,
                       detalhe="; ".join(f"{s} {e} ({m})" for s, e, m in defas)
                       if defas else "", defasagens=defas)]
 
 
-def _aderencia_uniao(b, regs_por_base, execucoes, faltam, consultas):
+def _recuperacao_uniao(b, regs_por_base, execucoes, faltam, consultas):
     sementes = list(b.d["sementes"])
     conjunto = f"sementes com ao menos uma base ({len(sementes)})"
     if not consultas:
-        return [_nao_medido(None, "aderencia", conjunto,
+        return [_nao_medido(None, "recuperacao_sementes", conjunto,
                             "nenhuma execução da executada registrada")]
     recuperadas = set()
     for sigla, regs in regs_por_base.items():
         base_sementes = [e for e in sementes if sigla in e["bases"]]
         recuperadas |= {e["id"] for e, via, _, _ in
                         recupera_sementes(base_sementes, regs) if via}
-    av = avalia_aderencia(sementes, recuperadas, b.d["limiar"])
+    av = avalia_recuperacao(sementes, recuperadas, b.d["limiar"])
     defas = defasadas(b, consultas)
     leitura = ("a regra de ajuste do protocolo pede revisão da estratégia antes da busca "
                "definitiva" if not av["aprovada"]
-               else "a aderência atinge o limiar de aderência")
+               else "a recuperação das sementes atinge o limiar de recuperação das "
+                    "sementes")
     detalhe = "; ".join(f"{s} {e} ({m})" for s, e, m in defas) if defas else ""
     estado = "defasado" if defas else "medido"
     if faltam and not defas:
@@ -214,10 +216,10 @@ def _aderencia_uniao(b, regs_por_base, execucoes, faltam, consultas):
         leitura = "defasado: a execução registrada difere do texto vigente"
         if faltam:
             detalhe += "; sem execução registrada em " + ", ".join(faltam)
-    return [_registro(None, "aderencia", conjunto, execucoes,
+    return [_registro(None, "recuperacao_sementes", conjunto, execucoes,
                       numerador=av["recuperadas"], denominador=av["total"],
                       valor=av["proporcao"], limiar=av["limiar"],
-                      origem=_origem(b, "limiar_aderencia"), estado=estado,
+                      origem=_origem(b, "limiar_recuperacao_sementes"), estado=estado,
                       leitura=leitura, detalhe=detalhe, defasagens=defas)]
 
 
@@ -525,10 +527,10 @@ def _integridade(b, sigla, validas):
     return registros
 
 
-INDICADORES = ("aderencia", "calibracao", "sensibilidade", "fracao_elegivel",
+INDICADORES = ("recuperacao_sementes", "calibracao", "sensibilidade", "fracao_elegivel",
                "lacuna_representacao", "fracao_cega", "fidelidade", "integridade")
 _FUNCOES = {
-    "aderencia": _aderencia_base,
+    "recuperacao_sementes": _recuperacao_base,
     "calibracao": _calibracao,
     "sensibilidade": _sensibilidade,
     "fracao_elegivel": _fracao_elegivel,
@@ -552,7 +554,7 @@ def calcula(b, sigla=None, apenas=None):
     registros, regs_por_base, execucoes, faltam, consultas_uniao = [], {}, [], [], []
     for base in bases:
         s = base["sigla"]
-        if "aderencia" in nomes:
+        if "recuperacao_sementes" in nomes:
             consultas = _consultas(validas, s, b.executada)
             if consultas:
                 regs_por_base[s] = _unicos(registros_da_expressao(b, s, b.executada, validas))
@@ -563,8 +565,9 @@ def calcula(b, sigla=None, apenas=None):
                 faltam.append(s)
         for nome in nomes:
             registros += _FUNCOES[nome](b, s, validas)
-    if sigla is None and "aderencia" in nomes:
-        registros += _aderencia_uniao(b, regs_por_base, execucoes, faltam, consultas_uniao)
+    if sigla is None and "recuperacao_sementes" in nomes:
+        registros += _recuperacao_uniao(b, regs_por_base, execucoes, faltam,
+                                        consultas_uniao)
     return registros
 
 

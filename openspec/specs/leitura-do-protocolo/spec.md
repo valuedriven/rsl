@@ -51,7 +51,7 @@ tabela, mesmo quando o protocolo o declara: fração entre 0 e 1 e, na faixa de 
 nomeando a chave.
 
 #### Scenario: Protocolo declara o parâmetro
-- **WHEN** a tabela "Parâmetros de qualidade da busca" declara o limiar de aderência 80% e
+- **WHEN** a tabela "Parâmetros de qualidade da busca" declara o limiar de recuperação das sementes 80% e
   `config.toml` traz outro padrão
 - **THEN** o leitor usa 80%
 
@@ -834,7 +834,7 @@ confere, nomeando a semente e a forma sugerida; a leitura MUST NOT reprovar por 
 
 #### Scenario: Título corrigido no Zotero
 - **WHEN** o título do item mudou no Zotero e a referência curta não começa mais pelas mesmas palavras
-- **THEN** `documentos conferir` reprova, nomeando a semente e a forma sugerida, e `aderencia medir` continua funcionando
+- **THEN** `documentos conferir` reprova, nomeando a semente e a forma sugerida, e `recuperacao medir` continua funcionando
 
 #### Scenario: Referência curta ausente
 - **WHEN** a semente não traz `referencia_curta`
@@ -896,7 +896,7 @@ o CT, a linha e o idioma.
 
 ### Requirement: Parâmetros de qualidade lidos da tabela do protocolo
 O protocolo SHALL poder declarar, na tabela "Parâmetros de qualidade da busca", o limiar de
-aderência, a faixa de sensibilidade, a divergência máxima da fidelidade e a fração cega
+recuperação das sementes, a faixa de sensibilidade, a divergência máxima da fidelidade e a fração cega
 máxima das exportações, uma linha por parâmetro, com a chave da gramática, o valor e o uso.
 O valor declarado SHALL prevalecer sobre o padrão de `[padroes]`; parâmetro sem linha usa o
 padrão. Valor ilegível ou fora do domínio MUST reprovar com PROTOCOLO_ILEGIVEL, sem cair no
@@ -934,7 +934,7 @@ mesmo parâmetro.
 - **THEN** a leitura reprova, nomeando a linha da regra de ajuste e a tabela
 
 #### Scenario: Regra que remete à tabela
-- **WHEN** a regra de ajuste diz "recuperação inferior ao limiar de aderência" e a tabela
+- **WHEN** a regra de ajuste diz "recuperação inferior ao limiar de recuperação das sementes" e a tabela
   declara 80%
 - **THEN** a leitura aprova, e o limiar em uso é 80%, com origem `protocolo`
 

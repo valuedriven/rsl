@@ -100,7 +100,8 @@
           "registros_lidos": 183,
           "colecao_zotero": "6GGC87SF",
           "status": "valida",
-          "justificativa_divergencia": ""
+          "justificativa_divergencia": "",
+          "estado": "vencido"
         },
         {
           "id": "EX6",
@@ -119,7 +120,8 @@
           "registros_lidos": 1000,
           "colecao_zotero": "GVFI3FQ8",
           "status": "divergente_justificada",
-          "justificativa_divergencia": "lote 1 de 4 da exportação da EB5 (consulta única); retorno total da consulta = 3793, soma dos lotes exportados; a WoS exporta até 1.000 registros por lote"
+          "justificativa_divergencia": "lote 1 de 4 da exportação da EB5 (consulta única); retorno total da consulta = 3793, soma dos lotes exportados; a WoS exporta até 1.000 registros por lote",
+          "estado": "vencido"
         },
         {
           "id": "EX7",
@@ -138,7 +140,8 @@
           "registros_lidos": 1000,
           "colecao_zotero": "BYVKEHNF",
           "status": "divergente_justificada",
-          "justificativa_divergencia": "lote 2 de 4 da exportação da EB5 (consulta única); retorno total da consulta = 3793, soma dos lotes exportados; a WoS exporta até 1.000 registros por lote"
+          "justificativa_divergencia": "lote 2 de 4 da exportação da EB5 (consulta única); retorno total da consulta = 3793, soma dos lotes exportados; a WoS exporta até 1.000 registros por lote",
+          "estado": "vencido"
         },
         {
           "id": "EX8",
@@ -157,7 +160,8 @@
           "registros_lidos": 1000,
           "colecao_zotero": "CQU74K4L",
           "status": "divergente_justificada",
-          "justificativa_divergencia": "lote 3 de 4 da exportação da EB5 (consulta única); retorno total da consulta = 3793, soma dos lotes exportados; a WoS exporta até 1.000 registros por lote"
+          "justificativa_divergencia": "lote 3 de 4 da exportação da EB5 (consulta única); retorno total da consulta = 3793, soma dos lotes exportados; a WoS exporta até 1.000 registros por lote",
+          "estado": "vencido"
         },
         {
           "id": "EX9",
@@ -176,7 +180,46 @@
           "registros_lidos": 793,
           "colecao_zotero": "Z2TIH398",
           "status": "divergente_justificada",
-          "justificativa_divergencia": "lote 4 de 4 da exportação da EB5 (consulta única); retorno total da consulta = 3793, soma dos lotes exportados; a WoS exporta até 1.000 registros por lote"
+          "justificativa_divergencia": "lote 4 de 4 da exportação da EB5 (consulta única); retorno total da consulta = 3793, soma dos lotes exportados; a WoS exporta até 1.000 registros por lote",
+          "estado": "vencido"
+        },
+        {
+          "id": "EX10",
+          "identificador": "43af798d6bad",
+          "duplicatas": [],
+          "duplicatas_removidas": 0,
+          "expressao": "EB4",
+          "texto": "TS=((\"vocabulário controlado\" OR \"vocabulários controlados\" OR \"esquema de classificação\" OR \"esquemas de classificação\" OR \"thesaurus\" OR \"thesauri\" OR \"representação do conhecimento\" OR \"organização do conhecimento\" OR \"tesauro\" OR \"tesauros\" OR \"ontologia\" OR \"ontologias\" OR \"taxonomia\" OR \"taxonomias\" OR \"modelo conceitual\" OR \"modelos conceituais\" OR \"modelo semântico\" OR \"modelos semânticos\" OR \"framework conceitual\" OR \"frameworks conceituais\" OR \"controlled vocabulary\" OR \"controlled vocabularies\" OR \"taxonomy\" OR \"taxonomies\" OR \"classification scheme\" OR \"classification schemes\" OR \"ontology\" OR \"ontologies\" OR \"knowledge representation\" OR \"knowledge representations\" OR \"knowledge organization\" OR \"knowledge organizations\" OR \"conceptual model\" OR \"conceptual models\" OR \"vocabulario controlado\" OR \"vocabularios controlados\" OR \"taxonomía\" OR \"taxonomías\" OR \"ontología\" OR \"ontologías\" OR \"representación del conocimiento\" OR \"organización del conocimiento\" OR \"modelo conceptual\" OR \"modelos conceptuales\" OR \"sistema de clasificación\" OR \"sistemas de clasificación\") NEAR/5 (\"ensino-aprendizagem\" OR \"educação\" OR \"ensino\" OR \"aprendizagem\" OR \"educacional\" OR \"educacionais\" OR \"teaching-learning\" OR \"education\" OR \"teaching\" OR \"learning\" OR \"enseñanza-aprendizaje\" OR \"educación\" OR \"enseñanza\" OR \"aprendizaje\")) AND (TS=(\"técnica instrucional\" OR \"técnicas instrucionais\" OR \"prática pedagógica\" OR \"práticas pedagógicas\" OR \"métodos de ensino\" OR \"método de ensino\" OR \"prática de ensino\" OR \"práticas de ensino\" OR \"prática educacional\" OR \"práticas educacionais\" OR \"prática docente\" OR \"práticas docentes\" OR \"prática instrucional\" OR \"práticas instrucionais\" OR \"técnica de ensino\" OR \"técnicas de ensino\" OR \"técnica docente\" OR \"técnicas docentes\" OR \"atividade de ensino\" OR \"atividades de ensino\" OR \"atividade educacional\" OR \"atividades educacionais\" OR \"atividade instrucional\" OR \"atividades instrucionais\" OR \"atividade docente\" OR \"atividades docentes\" OR \"intervenção de ensino\" OR \"intervenções de ensino\" OR \"intervenção educacional\" OR \"intervenções educacionais\" OR \"intervenção instrucional\" OR \"intervenções instrucionais\" OR \"intervenção docente\" OR \"intervenções docentes\" OR \"instructional technique\" OR \"instructional techniques\" OR \"pedagogical practice\" OR \"pedagogical practices\" OR \"educational practices\" OR \"educational practice\" OR \"teaching methods\" OR \"teaching method\" OR \"teaching practice\" OR \"teaching practices\" OR \"técnica instruccional\" OR \"técnicas instruccionales\" OR \"práctica docente\" OR \"prácticas docentes\" OR \"práctica pedagógica\" OR \"prácticas pedagógicas\" OR \"método de enseñanza\" OR \"métodos de enseñanza\" OR \"técnica de enseñanza\" OR \"técnicas de enseñanza\") OR TS=(\"fator situacional\" OR \"fatores situacionais\" OR \"fator de interferência\" OR \"fatores de interferência\" OR \"fatores de rendimento escolar\" OR \"fator de rendimento escolar\" OR \"contexto educacional\" OR \"contextos educacionais\" OR \"contexto de aprendizagem\" OR \"contextos de aprendizagem\" OR \"fator contextual\" OR \"fatores contextuais\" OR \"situational factor\" OR \"situational factors\" OR \"interfering factor\" OR \"interfering factors\" OR \"educational environment\" OR \"educational environments\" OR \"factor situacional\" OR \"factores situacionales\" OR \"factor de interferencia\" OR \"factores de interferencia\" OR \"ambiente educacional\" OR \"ambientes educacionales\")) AND PY=(2017-2026) AND LA=(English OR Portuguese OR Spanish) AND DT=(Article OR Review OR \"Proceedings Paper\" OR \"Book Chapter\")",
+          "filtros": {
+            "ano": "2017-2026",
+            "idioma": "English OR Portuguese OR Spanish",
+            "tipo_documental": "Article OR Review OR Proceedings Paper OR Book Chapter"
+          },
+          "data_hora": "2026-12-04T17:11:00-03:00",
+          "retorno": 183,
+          "registros_lidos": 183,
+          "colecao_zotero": "7VVZB6QH",
+          "status": "valida",
+          "justificativa_divergencia": ""
+        },
+        {
+          "id": "EX11",
+          "identificador": "f962d6318833",
+          "duplicatas": [],
+          "duplicatas_removidas": 0,
+          "expressao": "EB5",
+          "texto": "TS=((\"vocabulário controlado\" OR \"vocabulários controlados\" OR \"esquema de classificação\" OR \"esquemas de classificação\" OR \"thesaurus\" OR \"thesauri\" OR \"representação do conhecimento\" OR \"organização do conhecimento\" OR \"tesauro\" OR \"tesauros\" OR \"ontologia\" OR \"ontologias\" OR \"taxonomia\" OR \"taxonomias\" OR \"modelo conceitual\" OR \"modelos conceituais\" OR \"modelo semântico\" OR \"modelos semânticos\" OR \"framework conceitual\" OR \"frameworks conceituais\" OR \"controlled vocabulary\" OR \"controlled vocabularies\" OR \"taxonomy\" OR \"taxonomies\" OR \"classification scheme\" OR \"classification schemes\" OR \"ontology\" OR \"ontologies\" OR \"knowledge representation\" OR \"knowledge representations\" OR \"knowledge organization\" OR \"knowledge organizations\" OR \"conceptual model\" OR \"conceptual models\" OR \"vocabulario controlado\" OR \"vocabularios controlados\" OR \"taxonomía\" OR \"taxonomías\" OR \"ontología\" OR \"ontologías\" OR \"representación del conocimiento\" OR \"organización del conocimiento\" OR \"modelo conceptual\" OR \"modelos conceptuales\" OR \"sistema de clasificación\" OR \"sistemas de clasificación\") NEAR/5 (\"ensino-aprendizagem\" OR \"educação\" OR \"ensino\" OR \"aprendizagem\" OR \"educacional\" OR \"educacionais\" OR \"teaching-learning\" OR \"education\" OR \"teaching\" OR \"learning\" OR \"enseñanza-aprendizaje\" OR \"educación\" OR \"enseñanza\" OR \"aprendizaje\")) AND PY=(2017-2026) AND LA=(English OR Portuguese OR Spanish) AND DT=(Article OR Review OR \"Proceedings Paper\" OR \"Book Chapter\")",
+          "filtros": {
+            "ano": "2017-2026",
+            "idioma": "English OR Portuguese OR Spanish",
+            "tipo_documental": "Article OR Review OR Proceedings Paper OR Book Chapter"
+          },
+          "data_hora": "2026-12-04T17:11:00-03:00",
+          "retorno": 4798,
+          "registros_lidos": 1000,
+          "colecao_zotero": "HTWN3NZB",
+          "status": "divergente_justificada",
+          "justificativa_divergencia": "lote 1 de 5 da exportação da EB5 (consulta única); retorno total da consulta = 4798, soma dos lotes exportados; a WoS exporta até 1.000 registros por lote"
         }
       ]
     },

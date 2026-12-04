@@ -253,7 +253,7 @@ procedimento.
 O esqueleto do procedimento SHALL ter, nesta ordem, as seções: 1. estado de verificação da
 sintaxe e capacidades; 2. critérios de elegibilidade e sua implementação; 3. strings por
 faceta e declaração de cobertura; 4. expressões e consultas operacionais; 5. conjunto-semente
-e procedimento de aderência; 6. instruções de execução, exportação, registro, variantes e
+e procedimento de recuperação das sementes; 6. instruções de execução, exportação, registro, variantes e
 ressalvas; 7. sondagens pendentes e registradas.
 
 #### Scenario: Títulos e ordem

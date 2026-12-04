@@ -29,7 +29,7 @@
 | Lematização | lematizacao | Verificado por medição (BD1/sd3-2026-11-25); medida só em inglês, com `ontology`/`ontologies`; português e espanhol sem sondagem, sem efeito na busca: todo termo vai entre aspas, que desligam a lematização (SD3), e o plural é explícito | — | SD3 |
 | Vocabulário controlado de assunto | vocabulario_controlado | **Não verificado** | — | sem sondagem: verificação documental: a Core Collection não foi conferida quanto a tesauro de assunto; nenhuma expressão depende dele |
 | Exportação em RIS com todos os campos | exportacao | Verificado por medição (BD1/sd8-2026-11-25) | — | SD8 |
-| Agrupamento de vários `DO=` por `OR` | campos | **Não verificado** | — | sem sondagem: medido no nível 1 de `aderencia diagnosticar wos`: se voltarem menos DOIs que os submetidos, submeter cada DOI ausente sozinho; DOI que volta sozinho e não no grupo indica falha do agrupamento — parar e não registrar |
+| Agrupamento de vários `DO=` por `OR` | campos | **Não verificado** | — | sem sondagem: medido no nível 1 de `recuperacao diagnosticar wos`: se voltarem menos DOIs que os submetidos, submeter cada DOI ausente sozinho; DOI que volta sozinho e não no grupo indica falha do agrupamento — parar e não registrar |
 
 As expressões usam `TS=`, `PY=`, `DT=` e `NEAR/5`. Valor de `DT=` recusado pela interface sai da consulta e vai ao refinamento, com a troca anotada no registro.
 
@@ -157,9 +157,9 @@ TS=(("vocabulário controlado" OR "vocabulários controlados" OR "esquema de cla
 
 ---
 
-## 5. Conjunto-semente e procedimento de aderência
+## 5. Conjunto-semente e procedimento de recuperação das sementes
 
-Esperadas nesta base, conforme o protocolo. Estado de conferência e indexação declarada (`bases`) no arquivo de sementes (`[documentos] sementes`); recuperação medida por `python3 -m rsl aderencia medir`.
+Esperadas nesta base, conforme o protocolo. Estado de conferência e indexação declarada (`bases`) no arquivo de sementes (`[documentos] sementes`); recuperação medida por `python3 -m rsl recuperacao medir`.
 
 | # | Estudo | DOI ou identificador | Observação |
 | :---: | :--- | :--- | :--- |
@@ -175,14 +175,14 @@ Esperadas nesta base, conforme o protocolo. Estado de conferência e indexação
 | SE17 | Hickey & Riddle (2024) | `10.1080/13603116.2023.2259906` | — |
 | SE18 | Tondeur et al. (2024) | `10.1007/s10758-024-09784-9` | — |
 
-**Procedimento.** *Etapa 1:* buscar o título entre aspas, sem recorte temporal e sem as expressões; semente não indexada sai do denominador e se registra no campo `bases` do arquivo de sementes. *Etapa 2:* `aderencia medir` procura a semente na exportação de EB4 pelo DOI e pelo título, sem reexecutar a busca.
+**Procedimento.** *Etapa 1:* buscar o título entre aspas, sem recorte temporal e sem as expressões; semente não indexada sai do denominador e se registra no campo `bases` do arquivo de sementes. *Etapa 2:* `recuperacao medir` procura a semente na exportação de EB4 pelo DOI e pelo título, sem reexecutar a busca.
 
-**Limiar de aderência** (`limiar_aderencia`, `python3 -m rsl configuracao mostrar`), sobre a união das bases. A aderência por base indica qual base e qual faceta falharam.
+**Limiar de recuperação das sementes** (`limiar_recuperacao_sementes`, `python3 -m rsl configuracao mostrar`), sobre a união das bases. A recuperação por base indica qual base e qual faceta falharam.
 
 **SE10.** O domínio está fora do título; anotar no registro se EB4 a recupera.
 
 **Anatomia da perda.** A causa da perda não se atribui a olho:
-`python3 -m rsl aderencia diagnosticar <sigla>` monta, da composição desta base, as
+`python3 -m rsl recuperacao diagnosticar <sigla>` monta, da composição desta base, as
 consultas por nível com os DOIs das sementes não recuperadas, lê da execução registrada os
 níveis que já a têm e atribui a causa pelo primeiro nível em que o DOI desaparece — não
 indexada, filtro, âncoras, proximidade ou faceta não âncora. O comando exige que a fonte
@@ -204,7 +204,7 @@ declare `[composicao] doi`; sem a declaração, recusa e nomeia o campo.
 3. Exportar em RIS, com todos os campos, em lotes dentro do limite da base.
 4. Conferir o retorno da exportação contra o da tela.
 5. Importar EB4 e EB5: `python3 -m rsl busca importar wos EB4 <arquivo> --retorno <n> --filtro <CHAVE>=<VALOR>`, com um `--filtro` por filtro aplicado, e o mesmo com `EB5`; rodar `busca derivar` e `conferencia sensibilidade`.
-6. Medir a aderência ao conjunto-semente (seção 5). Semente não recuperada: `python3 -m rsl aderencia diagnosticar wos`, que exige `[composicao] doi` na fonte.
+6. Medir a recuperação das sementes (seção 5). Semente não recuperada: `python3 -m rsl recuperacao diagnosticar wos`, que exige `[composicao] doi` na fonte.
 
 ### Variantes previstas
 
@@ -227,7 +227,7 @@ Disparo: a interface recusa algum valor de `LA=` da consulta, ou o valor some da
 
 #### Truncamento
 
-Não usar curinga. Disparo: aderência abaixo do limiar de aderência (`limiar_aderencia`, `python3 -m rsl configuracao mostrar`). Forma: testar `ontolog*`, `educat*`, `contextualiz*`; a adoção exige emenda.
+Não usar curinga. Disparo: recuperação das sementes abaixo do limiar de recuperação das sementes (`limiar_recuperacao_sementes`, `python3 -m rsl configuracao mostrar`). Forma: testar `ontolog*`, `educat*`, `contextualiz*`; a adoção exige emenda.
 
 #### Camada de precisão
 
@@ -246,7 +246,7 @@ TS=(<faceta 1>) AND AK=(<faceta 2>) AND PY=(2017-2026)
 AND WC=("Education & Educational Research" OR "Education, Scientific Disciplines" OR "Information Science & Library Science" OR "Computer Science, Artificial Intelligence" OR "Computer Science, Information Systems" OR "Computer Science, Interdisciplinary Applications" OR "Computer Science, Theory & Methods")
 ```
 
-Regra: camada com aderência abaixo do limiar de aderência (`limiar_aderencia`, `python3 -m rsl configuracao mostrar`) é reprovada. Não acrescentar facetas a EB4 para reduzir o retorno.
+Regra: camada com recuperação das sementes abaixo do limiar de recuperação das sementes (`limiar_recuperacao_sementes`, `python3 -m rsl configuracao mostrar`) é reprovada. Não acrescentar facetas a EB4 para reduzir o retorno.
 
 ### Ressalvas
 

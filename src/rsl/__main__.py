@@ -233,15 +233,18 @@ def _parser():
                         "projeto. Outro arquivo que não o configurado gera um aviso: os demais "
                         "comandos leem o configurado e podem reprovar com DADOS")
 
-    grupo("aderencia", "teste de aderência ao conjunto-semente")
-    novo("aderencia", "ensaiar", "ensaio seco: imprime os termos de cada faceta no título, "
-         "nas palavras-chave e no resumo de cada semente, com o campo onde apareceram, e a "
-         "cobertura lexical das sementes pelas facetas âncora (indício, não a aderência de "
-         "`aderencia medir`, e sem comparação com o limiar); não grava arquivo",
+    grupo("cobertura", "cobertura lexical (dry run) das sementes sobre a cópia do Zotero")
+    novo("cobertura", "ensaiar", "cobertura lexical (dry run) sobre a cópia do Zotero: "
+         "imprime os termos de cada faceta no título, nas palavras-chave e no resumo de cada "
+         "semente, com o campo onde apareceram, e as composições das facetas âncora, da "
+         "executada e da sonda; é dry run, não a recuperação das sementes de `recuperacao "
+         "medir`, a única que se compara ao limiar; não grava arquivo",
          "sementes", "cmd_ensaiar")
-    novo("aderencia", "medir", "teste de aderência ao conjunto-semente",
-         "busca.aderencia", "cmd_aderencia")
-    p = novo("aderencia", "diagnosticar", "anatomia da perda: monta as consultas por nível "
+    grupo("recuperacao", "recuperação das sementes: medição contra o limiar e diagnóstico "
+          "da perda")
+    novo("recuperacao", "medir", "mede a recuperação das sementes contra o limiar do "
+         "protocolo", "busca.recuperacao", "cmd_recuperacao")
+    p = novo("recuperacao", "diagnosticar", "anatomia da perda: monta as consultas por nível "
              "com o DOI das sementes não recuperadas; sem --retorno, imprime o roteiro e não "
              "grava", "busca.anatomia", "cmd_diagnosticar")
     p.add_argument("base", metavar="BASE")

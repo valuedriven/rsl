@@ -97,7 +97,7 @@ A estrutura da questão foi adaptada do protocolo PICo e acrescida do desfecho o
 
 | Parâmetro | Valor | Uso |
 | :-- | :-- | :-- |
-| `limiar_aderencia` | 80% | Aderência da união abaixo deste limiar exige revisão da estratégia antes da busca definitiva e registro de emenda. |
+| `limiar_recuperacao_sementes` | 80% | Recuperação das sementes da união abaixo deste limiar exige revisão da estratégia antes da busca definitiva e registro de emenda. |
 | `sensibilidade` | 5% a 15% | Fração elegível da diferença EB5 − EB4: abaixo do limite inferior, manter a EB4; acima do superior, reconsiderar e, se necessário, emendar; entre os dois, inconclusivo, com análise qualitativa dos elegíveis, das razões de não recuperação e da viabilidade de ampliar a expressão. |
 | `divergencia_fidelidade` | 10% | Divergência simétrica acima deste limite reprova a derivação local no teste de fidelidade. |
 | `fracao_cega` | 15% | Proporção de registros da exportação sem resumo e sem palavras-chave acima deste limite indica casamento além do título pouco sustentado; a classificação manual considera título e texto completo. |
@@ -134,7 +134,7 @@ Ordem de execução: Web of Science, Scopus, ERIC e BRAPCI, nesta sequência. Vi
 Não se aplica como fonte autônoma de inclusão. Especificação técnica publicada fora de periódico e de anais pode não estar indexada em nenhuma das quatro bases e só chega ao portfólio se um estudo incluído a citar: a ausência de busca direta nos repositórios dessas especificações é LIMITAÇÃO METODOLÓGICA declarada no relato, e o backward search de uma geração é mitigação parcial.
 
 #### Acervos pessoais
-Não se aplica como fonte autônoma de inclusão. Os itens de acervo pessoal — biblioteca Zotero do grupo de pesquisa e referências citadas no projeto — são empregados na composição do conjunto-semente do teste de aderência (Módulo 3, Etapa 2, teste de aderência das expressões de busca), cuja função é estimar a taxa observada de recuperação das expressões de busca, e não ampliar o portfólio.
+Não se aplica como fonte autônoma de inclusão. Os itens de acervo pessoal — biblioteca Zotero do grupo de pesquisa e referências citadas no projeto — são empregados na composição do conjunto-semente do teste de recuperação das sementes (Módulo 3, Etapa 2, medição da recuperação das expressões de busca), cuja função é estimar a taxa observada de recuperação das expressões de busca, e não ampliar o portfólio.
 
 #### Conjunto-semente
 
@@ -145,7 +145,7 @@ O conjunto-semente será utilizado para verificar se a EB4 recupera referências
 - Sementes não indexadas em uma base não integram o denominador daquela base. As não indexadas em nenhuma base não integram o denominador da união.
 - Confirmar a correspondência por identificadores bibliográficos e metadados; registrar as verificações.
 - Apresentar taxas observadas por base e para a união, sem interpretá-las como recall absoluto.
-- Regra de ajuste: recuperação inferior ao limiar de aderência da tabela "Parâmetros de qualidade da busca" na união exige revisão da estratégia antes da busca definitiva e registro de emenda.
+- Regra de ajuste: recuperação das sementes inferior ao limiar de recuperação das sementes da tabela "Parâmetros de qualidade da busca" na união exige revisão da estratégia antes da busca definitiva e registro de emenda.
 - Caracterizar as sementes por tipo de artefato, objeto representado, domínio, tipo documental, período e idioma.
 
 ## Procedimentos

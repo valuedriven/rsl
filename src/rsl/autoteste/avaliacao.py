@@ -312,9 +312,9 @@ def indice(ctx, g):
     g.testa("achado automático marcado como medido",
             bool(achados) and achados[0]["status"] == "medido", f"{achados[:1]}")
 
-    # M3/E2 com aderência medida e pendência aberta não manda seguir direto.
+    # M3/E2 com recuperação das sementes medida e pendência aberta não manda seguir direto.
     p = S.proximo_passo("M3/E2", [], None, {"itens": [{"id": "PD10"}]},
-                        [{"id": "aderencia", "estado": "medido", "valor": 1.0,
+                        [{"id": "recuperacao_sementes", "estado": "medido", "valor": 1.0,
                           "limiar": 0.8}])
     g.testa("M3/E2 com pendência aberta propõe revisar as pendências",
             p["sugestao"] == "revisar as pendências abertas" and "PD10" in p["texto"],
@@ -355,9 +355,9 @@ def cascata(ctx, g):
     def sem_execucao(_ctx):
         raise R.SemDado("sem execução")
 
-    sem_medida = R.Verificacao("aderencia", "medida", "teste",
+    sem_medida = R.Verificacao("recuperacao_sementes", "medida", "teste",
                                executa=sem_execucao)
-    R.resolve = lambda ident, tipo=None: (sem_medida if ident == "aderencia"
+    R.resolve = lambda ident, tipo=None: (sem_medida if ident == "recuperacao_sementes"
                                           else antes(ident, tipo))
     try:
         estado, evid = C.estado_aresta(ctx, r, conferencia, ctx.protocolo())
@@ -388,10 +388,10 @@ def cascata(ctx, g):
     import json
     from types import SimpleNamespace
     antes_defasadas = R._defasadas
-    antes_aderencia = R.MEDIDAS["aderencia"]
+    antes_recuperacao = R.MEDIDAS["recuperacao_sementes"]
     R._defasadas = lambda *_: []
-    R.MEDIDAS["aderencia"] = R.Verificacao(
-        "aderencia", "medida", "teste",
+    R.MEDIDAS["recuperacao_sementes"] = R.Verificacao(
+        "recuperacao_sementes", "medida", "teste",
         executa=lambda _ctx: R.Medida(1.0, 0.8, origem="teste", data=""))
     try:
         buf = io.StringIO()
@@ -399,7 +399,7 @@ def cascata(ctx, g):
             codigo_cascata = C.cmd_cascata(ctx, SimpleNamespace(json=True))
     finally:
         R._defasadas = antes_defasadas
-        R.MEDIDAS["aderencia"] = antes_aderencia
+        R.MEDIDAS["recuperacao_sementes"] = antes_recuperacao
     saida = json.loads(buf.getvalue())
     g.testa("cascata sem defasagem termina com OK",
             codigo_cascata == Saida.OK and saida["codigo"] == int(Saida.OK)
@@ -426,18 +426,18 @@ def defasagem(ctx, g):
             f"{R._defasadas(b, sem_texto)}")
 
     p = S.proximo_passo("M3/E2", [], None, {"itens": []},
-                        [{"id": "aderencia", "estado": "defasado"}])
-    g.testa("aderência defasada propõe reexecutar a busca, não remedir",
+                        [{"id": "recuperacao_sementes", "estado": "defasado"}])
+    g.testa("recuperação das sementes defasada propõe reexecutar a busca, não remedir",
             p["sugestao"] == "reexecutar a busca", f"{p}")
 
     from types import SimpleNamespace                             # noqa: PLC0415
-    v = R.Verificacao("aderencia", "medida", "teste",
+    v = R.Verificacao("recuperacao_sementes", "medida", "teste",
                       executa=lambda _ctx: R.Medida(0, 0.8, estado="defasado",
                                                     detalhe="execução antiga"))
     antes = R.resolve
-    R.resolve = lambda ident, tipo=None: v if ident == "aderencia" else antes(ident, tipo)
+    R.resolve = lambda ident, tipo=None: v if ident == "recuperacao_sementes" else antes(ident, tipo)
     try:
-        c = SimpleNamespace(etapa=None, verificacao="aderencia", tipo="medida")
+        c = SimpleNamespace(etapa=None, verificacao="recuperacao_sementes", tipo="medida")
         estado, evid, med = C._avalia_criterio(ctx, _rubrica(_dado(ctx)), c,
                                                ctx.protocolo(), "M3/E2")
     finally:
@@ -539,7 +539,7 @@ def cli_json(ctx, g):
         C.cmd_avaliar(ctx, SimpleNamespace(secao=secao_sem_medida.id, json=False))
     g.testa("--secao sem critério de medida não imprime métricas",
             "MÉTRICAS DE QUALIDADE" in saida.getvalue()
-            and "aderencia" not in saida.getvalue(),
+            and "recuperacao_sementes" not in saida.getvalue(),
             f"{saida.getvalue()[-160:]!r}")
 
     saida = io.StringIO()

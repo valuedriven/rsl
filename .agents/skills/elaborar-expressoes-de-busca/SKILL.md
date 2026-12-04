@@ -168,6 +168,6 @@ bloco de resultados do `sondagens.toml` de cada base.
 **Nunca ditar uma expressão de memória nem reescrevê-la na conversa** — se o procedimento
 estiver defasado, corrigir a fonte e regenerar.
 
-Alteração de expressão é emenda **de busca**: exige reexecução e novo teste de
-aderência. `executar-busca` para executar, `registrar-decisao` para o histórico
+Alteração de expressão é emenda **de busca**: exige reexecução e nova medição da recuperação
+das sementes. `executar-busca` para executar, `registrar-decisao` para o histórico
 (`data/historico.md`).

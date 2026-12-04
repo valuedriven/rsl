@@ -23,7 +23,7 @@ NOME = "config.toml"
 # Chave fora do esquema reprova: chave com erro de grafia seria ignorada em silêncio.
 ESQUEMA = {
     "": ("protocolo",),
-    "padroes": ("recorte_ano_min", "limiar_aderencia", "sensibilidade",
+    "padroes": ("recorte_ano_min", "limiar_recuperacao_sementes", "sensibilidade",
                 "divergencia_fidelidade", "fracao_cega"),
     "conferencia": ("dimensoes_criterio", "dimensao_recorte"),
     "busca": ("ano_recencia", "amostra_sensibilidade"),
@@ -61,6 +61,8 @@ RETIRADAS = {
     "expressoes": "executada e sonda são identificadas pela composição das expressões "
                   "do protocolo; o cabeçalho da tabela é forma e vem da gramática "
                   "(`python3 -m rsl documentos gramatica`)" + _RETIRAR,
+    "padroes.limiar_aderencia": "renomeada para `limiar_recuperacao_sementes`; renomeá-la, "
+                                "mantendo o valor",
     "padroes.executada": "a executada é identificada pela composição (a única expressão "
                          "com grupo OR)" + _RETIRAR,
     "padroes.sonda": "a sonda é identificada pela composição (a única expressão formada "
@@ -101,7 +103,7 @@ RETIRADAS = {
                             "ajustando a extensão do arquivo para `.toml`",
     "saidas.aderencia": "a planilha de aderência foi retirada: a indexação declarada é o "
                         "campo `bases` do arquivo de sementes, a recuperação se calcula com "
-                        "`aderencia medir` e o ensaio seco é `aderencia ensaiar`" + _RETIRAR,
+                        "`recuperacao medir` e o ensaio seco é `cobertura ensaiar`" + _RETIRAR,
     # Primeiro a chave, depois a seção: o caso mais provável é o config.toml antigo, com a
     # lista de colunas; a mensagem nomeia as duas chaves que substituem o formato antigo.
     "planilha.campos_validacao": "a lista de colunas do formato antigo foi retirada: o "
@@ -297,7 +299,7 @@ def valida(dado, nome=NOME, gitignore=None):
     _temporarios(dado, nome, RAIZ / ".gitignore" if gitignore is None else gitignore)
     # Todo padrão de qualidade é validado no mesmo domínio da tabela do protocolo, mesmo
     # quando o protocolo declara o parâmetro: um padrão inválido não fica latente.
-    for chave in ("limiar_aderencia", "divergencia_fidelidade", "fracao_cega"):
+    for chave in ("limiar_recuperacao_sementes", "divergencia_fidelidade", "fracao_cega"):
         valor = dado["padroes"][chave]
         if (not isinstance(valor, (int, float)) or isinstance(valor, bool)
                 or not 0 <= valor <= 1):

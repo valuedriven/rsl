@@ -231,9 +231,9 @@ EB5 = #1 AND #2                    (sonda de sensibilidade)
 
 ---
 
-## 5. Conjunto-semente e procedimento de aderência
+## 5. Conjunto-semente e procedimento de recuperação das sementes
 
-Esperadas nesta base, conforme o protocolo. Estado de conferência e indexação declarada (`bases`) no arquivo de sementes (`[documentos] sementes`); recuperação medida por `python3 -m rsl aderencia medir`.
+Esperadas nesta base, conforme o protocolo. Estado de conferência e indexação declarada (`bases`) no arquivo de sementes (`[documentos] sementes`); recuperação medida por `python3 -m rsl recuperacao medir`.
 
 | # | Estudo | DOI ou identificador | Observação |
 | :---: | :--- | :--- | :--- |
@@ -246,9 +246,9 @@ Esperadas nesta base, conforme o protocolo. Estado de conferência e indexação
 | SE16 | King, Poekert & Pierre (2023) | `10.1080/19415257.2023.2248478` | — |
 | SE17 | Hickey & Riddle (2024) | `10.1080/13603116.2023.2259906` | — |
 
-**Procedimento.** *Etapa 1:* buscar o título entre aspas, sem recorte temporal e sem as expressões; semente não indexada sai do denominador e se registra no campo `bases` do arquivo de sementes. *Etapa 2:* `aderencia medir` procura a semente na exportação de EB4 pelo DOI e pelo título, sem reexecutar a busca.
+**Procedimento.** *Etapa 1:* buscar o título entre aspas, sem recorte temporal e sem as expressões; semente não indexada sai do denominador e se registra no campo `bases` do arquivo de sementes. *Etapa 2:* `recuperacao medir` procura a semente na exportação de EB4 pelo DOI e pelo título, sem reexecutar a busca.
 
-**Limiar de aderência** (`limiar_aderencia`, `python3 -m rsl configuracao mostrar`), sobre a união das bases. A aderência por base indica qual base e qual faceta falharam.
+**Limiar de recuperação das sementes** (`limiar_recuperacao_sementes`, `python3 -m rsl configuracao mostrar`), sobre a união das bases. A recuperação por base indica qual base e qual faceta falharam.
 
 ---
 
@@ -267,7 +267,7 @@ Toda expressão é executada como duas consultas de campo único — `STR1` no t
 2. Não aplicar filtro de data na consulta nem na página, e anotar o retorno sem filtro: o recorte de CE1/CE2 é aplicado localmente, pelo ano do registro exportado.
 3. Importar as execuções, uma por arquivo: `python3 -m rsl busca importar eric EB4 <arquivo> --retorno <n> --sem-filtro` (a ERIC se executa sem filtro); rodar `busca derivar`. O retorno da base é a união deduplicada, nunca a soma: o número que vai às contagens da busca é o dos únicos, com o bruto ao lado.
 4. Executar EB5 (5a e 5b) uma única vez e registrar com `EB5`.
-5. Medir a aderência (seção 5). Abaixo do limiar de aderência (`limiar_aderencia`, `python3 -m rsl configuracao mostrar`), passar à contingência das variantes.
+5. Medir a recuperação das sementes (seção 5). Abaixo do limiar de recuperação das sementes (`limiar_recuperacao_sementes`, `python3 -m rsl configuracao mostrar`), passar à contingência das variantes.
 
 ### Variantes previstas
 
@@ -297,7 +297,7 @@ Disparo: estudo que trata do artefato sem o nomear no título nem no resumo. For
 
 #### Contingência — consultas curtas, sem agrupamento
 
-Disparo: aderência reprovada na busca por campo. Forma: executar todas as consultas abaixo, sem filtro de data, exportar e deduplicar em conjunto; o recorte de CE1/CE2 se aplica localmente, pelo ano do registro exportado. Não reproduzem EB4; a adoção exige emenda e a recomposição de FCT1 AND FCT2 AND (FCT3 OR FCT4) com `AND` entre um termo de cada faceta.
+Disparo: recuperação das sementes reprovada na busca por campo. Forma: executar todas as consultas abaixo, sem filtro de data, exportar e deduplicar em conjunto; o recorte de CE1/CE2 se aplica localmente, pelo ano do registro exportado. Não reproduzem EB4; a adoção exige emenda e a recomposição de FCT1 AND FCT2 AND (FCT3 OR FCT4) com `AND` entre um termo de cada faceta.
 
 | # | Consulta | # | Consulta |
 | :---: | :--- | :---: | :--- |

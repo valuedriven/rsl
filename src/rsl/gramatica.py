@@ -406,7 +406,7 @@ T_INSTRUMENTOS = Tabela(
               "faceta inexistente e faceta sem instrumento reprovam")
 # Marcador do Caminho trocado pelo código do idioma do termo: o endereço resolvido.
 MARCADOR_IDIOMA = "{idioma}"
-# Marcador do modelo de restrição a um DOI, trocado pelo DOI da semente em `aderencia
+# Marcador do modelo de restrição a um DOI, trocado pelo DOI da semente em `recuperacao
 # diagnosticar`. A forma da restrição difere entre as bases: nenhuma entra no código.
 MARCADOR_DOI = "{doi}"
 D_MODO = Dominio("modo", P, S_INSTRUMENTOS, "Modo",
@@ -536,7 +536,7 @@ S_PARAMETROS = Secao("parametros_qualidade", P, "Parâmetros de qualidade da bus
                      exigencia=OPCIONAL, pai=S_EXPRESSOES,
                      descricao="opcional; sem ela, valem os padrões de `[padroes]`")
 PARAMETROS_QUALIDADE = {
-    "limiar_aderencia": "percentual",
+    "limiar_recuperacao_sementes": "percentual",
     "sensibilidade": "dois percentuais (`5% a 15%`)",
     "divergencia_fidelidade": "percentual",
     "fracao_cega": "percentual",
@@ -604,7 +604,7 @@ S_SEMENTES = Secao("sementes", P, "Conjunto-semente", 4, pai=S_FONTES)
 # A regra de ajuste remete à tabela de parâmetros; o valor não se repete nela.
 TRECHO_REGRA = TrechoRegra(
     "regra_ajuste", P, S_SEMENTES, "Regra de ajuste do conjunto-semente",
-    r"^-\s*(?:\*\*)?Regra de ajuste", parametro="limiar_aderencia",
+    r"^-\s*(?:\*\*)?Regra de ajuste", parametro="limiar_recuperacao_sementes",
     descricao="a regra remete à tabela de parâmetros; percentual nela reprova")
 
 # ============================================================== arquivo de sementes
@@ -1284,7 +1284,7 @@ ESQUELETO = {
     "s4_montagem": "### Como esta base exige a montagem",
     "s4_proximidade": "### Estratégia de proximidade",
     "s4_curadas": "### Forma curada",
-    "s5": "## 5. Conjunto-semente e procedimento de aderência",
+    "s5": "## 5. Conjunto-semente e procedimento de recuperação das sementes",
     "s6": "## 6. Instruções de execução, exportação, registro, variantes e ressalvas",
     "s6_como": "### Como executar",
     "s6_variantes": "### Variantes previstas",
@@ -1329,15 +1329,16 @@ TEXTO_FIXO = {
     "s5_intro": "Esperadas nesta base, conforme o protocolo. Estado de conferência e "
                 "indexação declarada (`bases`) no arquivo de sementes "
                 "(`[documentos] sementes`); recuperação medida por "
-                "`python3 -m rsl aderencia medir`.",
+                "`python3 -m rsl recuperacao medir`.",
     "s5_procedimento": "**Procedimento.** *Etapa 1:* buscar o título entre aspas, sem "
                        "recorte temporal e sem as expressões; semente não indexada sai do "
                        "denominador e se registra no campo `bases` do arquivo de sementes. "
-                       "*Etapa 2:* `aderencia medir` procura a semente na exportação de "
+                       "*Etapa 2:* `recuperacao medir` procura a semente na exportação de "
                        "{executada} pelo DOI e pelo título, sem reexecutar a busca.",
-    "s5_limiar": "**Limiar de aderência** (`limiar_aderencia`, `python3 -m rsl configuracao "
-                 "mostrar`), sobre a união das bases. A aderência por base indica qual base "
-                 "e qual faceta falharam.",
+    "s5_limiar": "**Limiar de recuperação das sementes** "
+                 "(`limiar_recuperacao_sementes`, `python3 -m rsl configuracao mostrar`), "
+                 "sobre a união das bases. A recuperação por base indica qual base e qual "
+                 "faceta falharam.",
 }
 EXECUCAO_TEXTO = {"executada": "executar e exportar: é o corpus desta base",
                   "sonda": "executar uma única vez, na mesma data; não compõe o corpus",

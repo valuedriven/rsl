@@ -55,10 +55,10 @@ Também não decide elegibilidade. Duplicata é identidade do documento, não pe
 
 ## 5. Onde entra na cadeia
 
-Depois da importação da exportação para a coleção da execução, **antes** do teste de
-aderência — porque ele se mede sobre o corpus deduplicado.
+Depois da importação da exportação para a coleção da execução, **antes** da recuperação das
+sementes — porque ela se mede sobre o corpus deduplicado.
 
-A aderência mede-se sobre a **união** das bases, que só existe depois de deduplicar.
+A recuperação das sementes mede-se sobre a **união** das bases, que só existe depois de deduplicar.
 
 ## 6. Registrar
 

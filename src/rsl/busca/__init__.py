@@ -1,5 +1,5 @@
-"""Busca: registro das execuções, derivação local das expressões não executadas, aderência
-ao conjunto-semente, teste de fidelidade e sonda de sensibilidade.
+"""Busca: registro das execuções, derivação local das expressões não executadas, recuperação
+das sementes, teste de fidelidade e sonda de sensibilidade.
 
 Executa-se nas bases a expressão que o protocolo declara executada, uma vez por base; a
 sonda, uma única vez, para medir o custo em recall da executada. As demais expressões que a
@@ -7,7 +7,8 @@ composição prova contidas na executada são calculadas aqui, sobre a exportaç
 composição, a executada, a sonda, o recorte e os limiares vêm do protocolo
 (`configuracao mostrar` exibe os valores em uso).
 
-Corpus: a derivação, o conjunto derivado da fidelidade e a aderência leem só as execuções
+Corpus: a derivação, o conjunto derivado da fidelidade e a recuperação das sementes leem só
+as execuções
 registradas da executada; a sonda e as execuções diretas das expressões de conferência ficam
 de fora, e cada comando relata as lidas e as deixadas de fora, com o motivo. A sensibilidade
 lê a executada e a sonda, cada uma pela sua execução; a fidelidade lê a execução direta do

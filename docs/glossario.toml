@@ -41,9 +41,9 @@ nunca vale zero nem aprovado."""
 
 [[metrica]]
 id = "recuperacao_sementes"
-nome = "Recuperação das sementes (antes, aderência)"
-chave = "aderencia (passa a recuperacao_sementes com a change sondagem-restrita-as-sementes)"
-comando = "busca indicadores; detalhe em aderencia medir (passa a recuperacao medir)"
+nome = "Recuperação das sementes"
+chave = "recuperacao_sementes"
+comando = "busca indicadores; detalhe em recuperacao medir"
 pergunta = "A busca recupera os estudos que tinha obrigação de recuperar? É o recall sobre o conjunto-semente."
 conjunto = """Por base: as sementes que declaram a base no campo `bases` do arquivo de sementes \
 (indexação declarada). Na união: todas as sementes com ao menos uma base."""
@@ -56,7 +56,7 @@ calculo = [
   "Sem casamento exato, procurar candidato pelos 60 primeiros caracteres do título. O candidato por prefixo sem o DOI da semente é indício: sai como [? ] e não entra no numerador.",
   "Dividir o numerador pelo denominador. Sem intervalo de confiança (decisão do pesquisador, 2026-12-02).",
 ]
-parametro = "limiar_aderencia (passa a limiar_recuperacao_sementes), aplicado à união"
+parametro = "limiar_recuperacao_sementes, aplicado à união"
 consequencia = """Abaixo do limiar na união: revisão obrigatória do controle terminológico antes de \
 prosseguir, com emenda ao protocolo. Não se julga por base: nenhuma base isolada tem obrigação de \
 trazer tudo. Toda semente perdida se diagnostica pela anatomia da perda, mesmo com o limiar atingido."""
@@ -68,14 +68,14 @@ título diferente na exportação pode sair como perdida sem estar; a anatomia c
 id = "cobertura_lexical_dry_run"
 nome = "Cobertura lexical (dry run)"
 chave = "(não entra no relatório)"
-comando = "aderencia ensaiar (passa a cobertura ensaiar)"
+comando = "cobertura ensaiar"
 pergunta = "As sementes trazem, no título, nas palavras-chave ou no resumo, os termos que a composição da expressão exige?"
 conjunto = "Todas as sementes, com os dados da cópia da coleção do Zotero ([dados] zotero)."
 numerador = "Sementes com ao menos um termo da STR de cada faceta exigida pela composição."
 denominador = "Todas as sementes."
 calculo = [
   "Para cada semente e faceta, procurar os termos da STR por frase inteira, sem distinguir acento nem caixa, no título (T), nas palavras-chave (P) e no resumo (R).",
-  "Composições contadas: cada faceta âncora sozinha, a conjunção das âncoras e a composição da executada; a da sonda entra com a change sondagem-restrita-as-sementes.",
+  "Composições contadas: cada faceta âncora sozinha, a conjunção das âncoras e as composições da executada e da sonda.",
   "Cada composição se conta duas vezes: pelos três campos e só pelo título.",
   "Listar as sementes que não satisfazem cada composição, com a marca de alinhamento_facetas, e as facetas alinhadas sem termo em campo nenhum.",
 ]
@@ -295,7 +295,7 @@ observacao = "Sem piloto, a fidelidade da base sai não medido e as contagens de
 [[procedimento]]
 id = "anatomia_da_perda"
 nome = "Anatomia da perda"
-comando = "aderencia diagnosticar <base> (passa a recuperacao diagnosticar)"
+comando = "recuperacao diagnosticar <base>"
 alimenta = ["recuperacao_sementes"]
 passos = [
   "Para cada semente não recuperada, quatro consultas restritas ao DOI dela, cada uma acrescentando uma restrição à anterior.",

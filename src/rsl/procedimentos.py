@@ -915,7 +915,7 @@ def texto_procedimento(ctx, d, fonte, comp):
             L += ["```", c["texto"], "```", ""]
     L += [E["separador"], ""]
 
-    # §5 — conjunto-semente e procedimento de aderência
+    # §5 — conjunto-semente e procedimento de recuperação das sementes
     obs = {s["id"]: s["observacao"] for s in dado.get("sementes", [])}
     L += [E["s5"], "", T["s5_intro"], ""]
     L += _tabela(("#", "Estudo", "DOI ou identificador", "Observação"),

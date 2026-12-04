@@ -103,8 +103,8 @@ projeto, e assim relatado no fluxo PRISMA.
 ## 7. Ao alterar
 
 Alteração de critério é **emenda de elegibilidade** — altera o que entra sem alterar
-a busca. Se alterar os termos, é emenda **de busca**, e então exige reexecução e novo
-teste de aderência. Registrar o alcance no histórico: `registrar-decisao`. Conferir, na
+a busca. Se alterar os termos, é emenda **de busca**, e então exige reexecução e nova
+medição da recuperação das sementes. Registrar o alcance no histórico: `registrar-decisao`. Conferir, na
 mesma alteração, as remissões ao critério nos demais documentos (§3).
 
 ## 8. Critério por base

@@ -20,7 +20,7 @@ projeto. Os subcomandos canônicos SHALL ser estes:
 - `termos validar` e `termos buscar`;
 - `strings gerar`;
 - `catalogo gerar`;
-- `aderencia ensaiar`, `aderencia medir` e `aderencia diagnosticar <base>`;
+- `cobertura ensaiar`, `recuperacao medir` e `recuperacao diagnosticar <base>`;
 - `sementes sincronizar`;
 - `busca iniciar <sigla>`, `busca sondar <sigla> [<SDn>]`, `busca gerar [<sigla>]`,
   `busca importar`, `busca obter`, `busca deduplicar`, `busca derivar` e
@@ -93,11 +93,11 @@ recusados”).
 - **THEN** a ajuda descreve a geração do catálogo e a saída não tem código de erro
 
 #### Scenario: Comando canônico agrupado
-- **WHEN** se executa `python3 -m rsl aderencia medir`
-- **THEN** a operação mede a aderência ao conjunto-semente
+- **WHEN** se executa `python3 -m rsl recuperacao medir`
+- **THEN** a operação mede a recuperação das sementes
 
 #### Scenario: Ensaio seco sem planilha
-- **WHEN** se executa `python3 -m rsl aderencia ensaiar`
+- **WHEN** se executa `python3 -m rsl cobertura ensaiar`
 - **THEN** o ensaio seco é impresso e nenhum arquivo é gravado
 
 #### Scenario: Ajuda do complemento do Zotero
@@ -162,11 +162,11 @@ correspondência:
 | `--autoteste` | `projeto autoteste` |
 | `--mostrar` | `configuracao mostrar` |
 | `--pendencias` | `projeto pendencias` |
-| `gen_semente.py` | `aderencia ensaiar` |
+| `gen_semente.py` | `cobertura ensaiar` |
 | `--validar` | `termos validar` |
 | `--registrar` | `busca importar` |
 | `--derivar` | `busca derivar` |
-| `--aderencia` | `aderencia medir` |
+| `--aderencia` | `recuperacao medir` |
 | `--fidelidade` | `conferencia fidelidade` |
 | `--sensibilidade` | `conferencia sensibilidade` |
 
@@ -254,7 +254,7 @@ pede.
 Os subcomandos SHALL ser `grupo ação` quando houver grupo natural, com a ação no infinitivo,
 em português e sem acento; o topo pode ser verbo quando não houver grupo. O grupo SHALL
 nomear o artefato ou domínio (`documentos`, `dados`, `projeto`, `configuracao`, `termos`,
-`strings`, `catalogo`, `aderencia`, `busca`, `conferencia`). Os arquivos que os subcomandos
+`strings`, `catalogo`, `cobertura`, `recuperacao`, `busca`, `conferencia`). Os arquivos que os subcomandos
 gravam SHALL seguir estas regras:
 
 - `snake_case`, em português e sem acento;
@@ -322,8 +322,10 @@ validacao`. A seção `[planilha]` MUST reprovar com mensagem que nomeia `[dados
 ### Requirement: Nomes antigos recusados
 Os nomes antigos de comando renomeados pela change `namespace-de-comandos-e-skills` e os
 nomes `procedimentos iniciar`, `procedimentos gerar`, `sondagens registrar` e
-`busca registrar`, retirados quando os passos da busca passaram ao grupo `busca`, MUST NOT
-ser aceitos: cada um MUST terminar com o código USO, sem executar operação e sem gravar. A
+`busca registrar`, retirados quando os passos da busca passaram ao grupo `busca`, e o grupo
+`aderencia` (`aderencia ensaiar`, `aderencia medir`, `aderencia diagnosticar`), dividido em
+`cobertura ensaiar`, `recuperacao medir` e `recuperacao diagnosticar` quando a aderência passou
+a se chamar recuperação das sementes, MUST NOT ser aceitos: cada um MUST terminar com o código USO, sem executar operação e sem gravar. A
 recusa MUST NOT encaminhar ao comando novo nem aceitar alias: nenhuma tabela de
 correspondência entre o nome antigo e o novo é mantida. A chave antiga
 `[documentos] ficha` do `config.toml` MUST reprovar com o código CONFIGURACAO, e a mensagem
@@ -332,7 +334,13 @@ com o código CONFIGURACAO, e a mensagem MUST dizer que a planilha de aderência
 
 #### Scenario: Comando antigo
 - **WHEN** se executa `python3 -m rsl busca aderencia`
-- **THEN** a saída tem o código USO, e nenhuma medição de aderência é executada
+- **THEN** a saída tem o código USO, e nenhuma medição de recuperação das sementes é executada
+
+#### Scenario: Grupo da aderência
+- **WHEN** se executa `python3 -m rsl aderencia medir`, `aderencia ensaiar` ou
+  `aderencia diagnosticar wos`
+- **THEN** a saída tem o código USO, nada é medido nem gravado, e `recuperacao medir`,
+  `cobertura ensaiar` e `recuperacao diagnosticar wos` são aceitos pelo parser
 
 #### Scenario: Comando antigo de uma palavra
 - **WHEN** se executa `python3 -m rsl conferir`
@@ -511,14 +519,16 @@ comando; o manifesto declara `sem_filtro = true` na entrada.
   `filtros` vazio
 
 ### Requirement: Ajuda do ensaio seco com cobertura lexical
-A ajuda de `aderencia ensaiar` SHALL nomear o bloco de cobertura lexical das sementes pelas
-facetas âncora e SHALL dizer que a medida é distinta da aderência de `aderencia medir` e que
-o comando não grava arquivo.
+A ajuda de `cobertura ensaiar` SHALL nomear o comando como cobertura lexical em dry run, sobre
+a cópia do Zotero, e as composições que ele relata (facetas âncora, executada e sonda), e SHALL
+dizer que o dry run é distinto da recuperação das sementes de `recuperacao medir`, a única que
+se compara ao limiar, e que o comando não grava arquivo.
 
 #### Scenario: Ajuda do ensaio
-- **WHEN** se executa `python3 -m rsl aderencia ensaiar -h`
-- **THEN** a ajuda nomeia a cobertura lexical e a distinção para a aderência
+- **WHEN** se executa `python3 -m rsl cobertura ensaiar -h`
+- **THEN** a ajuda traz a marca "dry run" e a distinção para a recuperação das sementes de
+  `recuperacao medir`
 
 #### Scenario: Ensaio seco com cobertura lexical
-- **WHEN** se executa `python3 -m rsl aderencia ensaiar`
-- **THEN** o bloco de cobertura lexical é impresso e nenhum arquivo é gravado
+- **WHEN** se executa `python3 -m rsl cobertura ensaiar`
+- **THEN** o bloco de cobertura lexical (dry run) é impresso e nenhum arquivo é gravado

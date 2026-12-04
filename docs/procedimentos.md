@@ -3,8 +3,8 @@
 O que se faz, em que ordem e com que apoio. A revisão segue o **RS Banyan** (plano,
 `docs/plano.md` §1.4): quatro módulos, catorze etapas e 63 passos do modelo, mais quatro
 passos de adaptação do projeto — a definição do conjunto-semente, a
-geração dos procedimentos de busca, as sondagens de sintaxe e o teste de aderência ao
-conjunto-semente —, totalizando 67. Os passos de adaptação levam a marca `(adaptação
+geração dos procedimentos de busca, as sondagens de sintaxe e a medição da recuperação das
+sementes do conjunto-semente —, totalizando 67. Os passos de adaptação levam a marca `(adaptação
 do projeto)`. Os títulos de módulo e de etapa são os do plano §1.4;
 os passos do modelo seguem a ordem da estrutura
 fornecida pelo pesquisador, atribuída a Borges (2020). **Essa estrutura de passos não foi
@@ -292,16 +292,17 @@ Promover um achado a `PDnn` e registrar emenda continuam sendo decisão do pesqu
     grave; a sondagem sem `retorno` é ignorada e listada
   - Skill principal: `sondar-base`
   - Skill: `executar-busca`
-- Realizar teste de aderência das expressões de busca (adaptação do projeto)
+- Realizar a medição da recuperação das sementes das expressões de busca (adaptação do projeto)
   - Fonte: `docs/protocolo_busca.md` §Conjunto-semente e §Acervos pessoais;
     arquivo de sementes (`[documentos] sementes` do `config.toml`); plano §6.2
-  - Script principal: `python3 -m rsl aderencia ensaiar` — ensaio seco: imprime os termos de
-    cada faceta no título, nas palavras-chave e no resumo de cada semente, com o campo onde
-    apareceram, e a cobertura lexical das sementes pelas facetas âncora (indício, não a
-    aderência de `aderencia medir`, e sem comparação com o limiar); não grava arquivo
-  - Script principal: `python3 -m rsl aderencia medir` — teste de aderência ao
-    conjunto-semente, pelo título e pelo DOI; lê só as execuções registradas da executada
-  - Script principal: `python3 -m rsl aderencia diagnosticar BASE` — anatomia da perda:
+  - Script principal: `python3 -m rsl cobertura ensaiar` — cobertura lexical (dry run):
+    imprime os termos de cada faceta no título, nas palavras-chave e no resumo de cada
+    semente, com o campo onde apareceram, e as composições das facetas âncora, da executada
+    e da sonda (indício calculado sobre a cópia do Zotero, não a recuperação das sementes de
+    `recuperacao medir`, e sem comparação com o limiar); não grava arquivo
+  - Script principal: `python3 -m rsl recuperacao medir` — mede a recuperação das sementes
+    do conjunto-semente, pelo título e pelo DOI; lê só as execuções registradas da executada
+  - Script principal: `python3 -m rsl recuperacao diagnosticar BASE` — anatomia da perda:
     monta as consultas por nível com o DOI das sementes não recuperadas; sem `--retorno`,
     imprime o roteiro e não grava; com `--retorno N K`, `--exportacao N ARQUIVO` e
     `--data-hora`, confere, atribui a causa e grava as saídas
@@ -318,12 +319,12 @@ Promover um achado a `PDnn` e registrar emenda continuam sendo decisão do pesqu
 
 ### E2 — Localização dos estudos
 
-- Realizar teste de aderência mediante execução aleatória das expressões
+- Realizar teste de recuperação das sementes mediante execução aleatória das expressões
   - Fonte: modelo RS Banyan, M3/E2, 1º passo — estrutura fornecida pelo pesquisador,
     atribuída a Borges (2020); não conferida na tese
-  - Apoio: lacuna — o projeto substitui a execução aleatória pelo teste de aderência ao
-    conjunto-semente, no passo de adaptação do projeto; a execução aleatória do modelo não é
-    realizada
+  - Apoio: lacuna — o projeto substitui a execução aleatória pela medição da recuperação das
+    sementes do conjunto-semente, no passo de adaptação do projeto; a execução aleatória do
+    modelo não é realizada
 - Acessar as fontes de pesquisa na ordem predefinida
   - Fonte: `docs/protocolo_busca.md` §Bases de dados (ordem e via de
     acesso); procedimento de busca de cada base §1 (estado de verificação da sintaxe); plano §7
@@ -358,7 +359,7 @@ Promover um achado a `PDnn` e registrar emenda continuam sendo decisão do pesqu
 - Avaliar a pertinência e a relevância dos resultados
   - Fonte: `docs/protocolo_busca.md` §Notas operacionais; plano §6.2
   - Script principal: `python3 -m rsl busca indicadores [SIGLA]` — calcula os indicadores de
-    qualidade da busca (aderência, calibração, sensibilidade, fração elegível, fidelidade,
+    qualidade da busca (recuperação das sementes, calibração, sensibilidade, fração elegível, fidelidade,
     fração cega e integridade), com numerador, denominador, limiar e origem, e grava o
     relatório regenerável em `[saidas] indicadores`; sem `SIGLA`, todas as bases e a união.
     Não acessa rede nem o Zotero
@@ -402,8 +403,8 @@ origem saem de `python3 -m rsl configuracao mostrar`. Saídas em `[saidas]`, na 
 | Recorte temporal | registros dentro, fora e sem ano | contagem por situação | linha "fora" igual a zero; recorte no critério de intervalo temporal do protocolo, padrão `recorte_ano_min` | `busca derivar` (terminal) | `[saidas] registros`, coluna `recorte` |
 | Âncoras não confirmadas | registros únicos em que o casamento local não confirma as âncoras | sem âncora confirmada / registros únicos | sem limiar: aviso, nenhum registro descartado | `busca derivar` (terminal) | `[saidas] registros`, coluna `ancoras_confirmadas` |
 | Ordem de triagem | ordem de leitura da 1ª filtragem, não critério | riqueza das expressões atingidas, recência e ano | `[busca] ano_recencia` | `busca derivar` | `[saidas] ordem_triagem` |
-| Aderência | recall da busca sobre o conjunto-semente, que decide a passagem | sementes recuperadas pela executada / sementes indexadas na base (campo `bases` do arquivo de sementes); na união, recuperadas em ao menos uma base / sementes com ao menos uma base; sem intervalo | `limiar_aderencia`, da tabela "Parâmetros de qualidade da busca" | `busca indicadores` (relatório); `aderencia medir` (detalhe) | `[saidas] indicadores`; terminal em `aderencia medir` |
-| Indício por prefixo | semente com título casado só por prefixo e sem o DOI dela na exportação | contagem; fora do numerador | conferência humana obrigatória | `aderencia medir` (terminal) e manual | terminal |
+| Recuperação das sementes | recall da busca sobre o conjunto-semente, que decide a passagem | sementes recuperadas pela executada / sementes indexadas na base (campo `bases` do arquivo de sementes); na união, recuperadas em ao menos uma base / sementes com ao menos uma base; sem intervalo | `limiar_recuperacao_sementes`, da tabela "Parâmetros de qualidade da busca" | `busca indicadores` (relatório); `recuperacao medir` (detalhe) | `[saidas] indicadores`; terminal em `recuperacao medir` |
+| Indício por prefixo | semente com título casado só por prefixo e sem o DOI dela na exportação | contagem; fora do numerador | conferência humana obrigatória | `recuperacao medir` (terminal) e manual | terminal |
 | Calibração | registros da executada que o casamento local reconhece na EB1, a interseção das quatro facetas | registros que casam a EB1 / registros únicos da executada, por base | sem limiar: descritiva; a EB1 é caracterização, nunca exclusão | `busca indicadores` | `[saidas] indicadores` |
 | Divergência da fidelidade | quanto a derivação local difere da execução direta da mesma expressão | (só na direta + só na derivada) / união | `divergencia_fidelidade`, da tabela de parâmetros | `busca indicadores` (relatório); `conferencia fidelidade` (detalhe) | `[saidas] indicadores`; `[saidas] fidelidade` |
 | Perda da sonda | registros da sonda que a executada não recupera, por base | só na sonda / registros da sonda | sem limiar: tamanho da perda, não decide | `busca indicadores` (relatório); `conferencia sensibilidade` (detalhe) | `[saidas] indicadores`; terminal; `[saidas] perda` |
@@ -577,11 +578,11 @@ Passos: 63 do modelo + 4 de adaptação do projeto = 67.
 | --- | --- | --- | --- | --- | --- |
 | `adaptar-base` | principal | M3/E1 › Gerar o procedimento de busca de cada base a partir da fonte | — | `busca gerar`; `busca iniciar` | citada |
 | `analisar-conteudo-dos-estudos` | principal | M4/E1 › Realizar a análise de conteúdo dos estudos | M4/E1 › Realizar a análise bibliométrica dos estudos; M4/E2 › Redigir o texto final | — | citada |
-| `avaliar-busca` | principal | M3/E2 › Avaliar a pertinência e a relevância dos resultados | M3/E1 › Realizar teste de aderência das expressões de busca | `aderencia diagnosticar`; `aderencia ensaiar`; `aderencia medir`; `busca derivar`; `busca indicadores`; `conferencia fidelidade`; `conferencia sensibilidade`; `conferencia simular` | citada |
+| `avaliar-busca` | principal | M3/E2 › Avaliar a pertinência e a relevância dos resultados | M3/E1 › Realizar a medição da recuperação das sementes das expressões de busca | `busca derivar`; `busca indicadores`; `cobertura ensaiar`; `conferencia fidelidade`; `conferencia sensibilidade`; `conferencia simular`; `recuperacao diagnosticar`; `recuperacao medir` | citada |
 | `coletar-dados-dos-estudos` | principal | M3/E4 › Coletar dados com o formulário de fichamento (IO 4) | M1/E3 › Preparar o formulário de fichamento (IO 4); M1/E3 › Preparar o glossário (IO 5) | — | citada |
 | `conferir-referencia` | transversal | — | M2/E1 › Consultar obras de referência da área; M2/E1 › Verificar estudos iniciais sobre o tema; M3/E3 › Analisar as listas de referências dos estudos selecionados e registrar no IO 2; M3/E4 › Coletar dados com o formulário de fichamento (IO 4); M4/E2 › Revisar o conteúdo do texto final; M4/E3 › Normalizar e formatar o relatório | — | citada |
 | `controlar-duplicatas` | principal | M3/E3 › Controlar duplicatas e registrar no IO 2 | — | `busca deduplicar`; `busca derivar` | citada |
-| `definir-conjunto-semente` | principal | M3/E1 › Definir conjunto semente | M3/E1 › Realizar teste de aderência das expressões de busca; M3/E3 › Incluir estudos de acervos especiais e pessoais e registrar no IO 2 | `aderencia diagnosticar`; `aderencia ensaiar`; `aderencia medir`; `sementes sincronizar` | citada |
+| `definir-conjunto-semente` | principal | M3/E1 › Definir conjunto semente | M3/E1 › Realizar a medição da recuperação das sementes das expressões de busca; M3/E3 › Incluir estudos de acervos especiais e pessoais e registrar no IO 2 | `cobertura ensaiar`; `recuperacao diagnosticar`; `recuperacao medir`; `sementes sincronizar` | citada |
 | `definir-criterios-de-elegibilidade` | principal | M3/E1 › Definir os critérios de elegibilidade | M3/E3 › Aplicar os critérios de elegibilidade e registrar no IO 2 | — | citada |
 | `destacar-termos-da-questao` | principal | M3/E1 › Destacar as palavras significativas da questão de revisão | — | — | citada |
 | `elaborar-expressoes-de-busca` | principal | M3/E1 › Elaborar as expressões de busca | — | — | citada |
@@ -602,9 +603,6 @@ Caminhos lidos do parser; a ajuda é a do próprio comando (`-h`).
 
 | Comando | Ajuda | Principal em | Apoio em | Skills dos mesmos passos | Estado |
 | --- | --- | --- | --- | --- | --- |
-| `aderencia diagnosticar` | anatomia da perda: monta as consultas por nível com o DOI das sementes não recuperadas; sem --retorno, imprime o roteiro e não grava | M3/E1 › Realizar teste de aderência das expressões de busca | — | `avaliar-busca`; `definir-conjunto-semente` | principal |
-| `aderencia ensaiar` | ensaio seco: imprime os termos de cada faceta no título, nas palavras-chave e no resumo de cada semente, com o campo onde apareceram, e a cobertura lexical das sementes pelas facetas âncora (indício, não a aderência de `aderencia medir`, e sem comparação com o limiar); não grava arquivo | M3/E1 › Realizar teste de aderência das expressões de busca | — | `avaliar-busca`; `definir-conjunto-semente` | principal |
-| `aderencia medir` | teste de aderência ao conjunto-semente | M3/E1 › Realizar teste de aderência das expressões de busca | — | `avaliar-busca`; `definir-conjunto-semente` | principal |
 | `busca deduplicar` | planeja a deduplicação das coleções de execução; sem --gravar, nada é movido nem gravado | M3/E3 › Controlar duplicatas e registrar no IO 2 | — | `controlar-duplicatas` | principal |
 | `busca derivar` | deriva as expressões não executadas, as contagens e a ordem de triagem | M3/E2 › Avaliar a pertinência e a relevância dos resultados | M3/E2 › Registrar os resultados quantitativos na tabela de composição do portfólio (IO 2); M3/E3 › Analisar os títulos dos registros (1ª filtragem) e registrar no IO 2; M3/E3 › Controlar duplicatas e registrar no IO 2 | `avaliar-busca`; `controlar-duplicatas`; `filtrar-estudos`; `redigir-relatorio` | principal |
 | `busca gerar` | gera o procedimento de busca da base SIGLA (sem sigla, de todas as bases da tabela do protocolo) e exibe a diferença para o gravado, por seção, com as formas de número e a sua origem; sem --gravar, nada é gravado. O procedimento (`procedimento.md` da pasta da base, `[documentos] buscas`) é saída: editam-se adaptador.toml, sondagens.toml e estrategia.toml, nunca o procedimento | M3/E1 › Gerar o procedimento de busca de cada base a partir da fonte | — | `adaptar-base`; `sondar-base` | principal |
@@ -614,6 +612,7 @@ Caminhos lidos do parser; a ajuda é a do próprio comando (`-h`).
 | `busca obter` | recompõe o cache da execução a partir da coleção viva e dos itens que a deduplicação moveu | M3/E2 › Exportar metadados dos resultados | M3/E2 › Executar expressões de busca | `executar-busca` | principal |
 | `busca sondar` | sem --retorno, imprime o roteiro completo da sondagem SDn da base SIGLA, com o resultado registrado vigente, e nada grava; com --retorno, grava o resultado, com selo, no bloco de resultados do sondagens.toml da pasta da base (só o bloco; o roteiro fica intacto) e exibe a citação e a situação e o estado calculados dos elementos e capacidades da sondagem. Opção de registro sem --retorno sai com USO. Quando toda leitura não inconclusiva declara `relacao`, a leitura é calculada pelos retornos e --leitura é dispensado. Sem SDn, exige --folha (grava a folha de sessão em [saidas] folha_sondagens, sem tocar a pasta da base) ou --lote ARQUIVO (registra as sondagens preenchidas da folha, tudo ou nada, numa só gravação) | M3/E1 › Executar as sondagens de sintaxe pelo roteiro de cada base | — | `executar-busca`; `sondar-base` | principal |
 | `catalogo gerar` | deriva do guia de procedimentos o catálogo de skills e comandos por passo, imprime-o e confere as citações, a cobertura, a contagem de passos e o bloco gerado do guia; sem --gravar, nada é gravado | — | — | — | transversal |
+| `cobertura ensaiar` | cobertura lexical (dry run) sobre a cópia do Zotero: imprime os termos de cada faceta no título, nas palavras-chave e no resumo de cada semente, com o campo onde apareceram, e as composições das facetas âncora, da executada e da sonda; é dry run, não a recuperação das sementes de `recuperacao medir`, a única que se compara ao limiar; não grava arquivo | M3/E1 › Realizar a medição da recuperação das sementes das expressões de busca | — | `avaliar-busca`; `definir-conjunto-semente` | principal |
 | `conferencia fidelidade` | compara o conjunto derivado com a execução direta | M3/E2 › Avaliar a pertinência e a relevância dos resultados | — | `avaliar-busca` | principal |
 | `conferencia sensibilidade` | mede a perda da sonda para a executada e grava a amostra a classificar | M3/E2 › Avaliar a pertinência e a relevância dos resultados | — | `avaliar-busca` | principal |
 | `conferencia simular` | analisa a perda da sensibilidade: facetas reconhecidas na amostra, termos candidatos e, com --termo, a executada ampliada | M3/E2 › Avaliar a pertinência e a relevância dos resultados | — | `avaliar-busca` | principal |
@@ -628,6 +627,8 @@ Caminhos lidos do parser; a ajuda é a do próprio comando (`-h`).
 | `projeto impacto` | imprime o fecho transitivo dos dependentes do componente, em ordem topológica, com o tipo de cada aresta e a ação exigida | — | M1/E2 › Decidir sobre a execução da revisão | `registrar-decisao` | transversal |
 | `projeto panorama` | imprime numa só execução o estado do projeto: etapa inferida com a evidência, artefatos, execuções, métricas, pendências e próximo passo; não grava arquivo e não acessa rede | — | M1/E2 › Decidir sobre a execução da revisão | `registrar-decisao` | transversal |
 | `projeto pendencias` | relata as pendências dos artefatos, sem escrever | — | — | — | transversal |
+| `recuperacao diagnosticar` | anatomia da perda: monta as consultas por nível com o DOI das sementes não recuperadas; sem --retorno, imprime o roteiro e não grava | M3/E1 › Realizar a medição da recuperação das sementes das expressões de busca | — | `avaliar-busca`; `definir-conjunto-semente` | principal |
+| `recuperacao medir` | mede a recuperação das sementes contra o limiar do protocolo | M3/E1 › Realizar a medição da recuperação das sementes das expressões de busca | — | `avaliar-busca`; `definir-conjunto-semente` | principal |
 | `sementes sincronizar` | o arquivo de sementes comanda a coleção de sementes do Zotero: compara os dois e imprime o plano por semente e por item — acrescentar à coleção o item da biblioteca com o DOI, criar o item pelo registro do DOI (Crossref ou, na falta, OpenAlex), retirar da coleção (nunca da biblioteca) o item fora do arquivo, ou pendência. Sem --gravar, nada é gravado no Zotero nem na cópia, e nenhuma etapa encadeada roda. Com --gravar, alinha a coleção e encadeia, em ordem e parando na primeira falha: cópia da coleção em [dados] zotero → metadados pela OpenAlex → complemento do resumo pelo Crossref → complemento do Zotero (resumo onde está vazio e palavras-chave como etiquetas automáticas novas) | M3/E1 › Definir conjunto semente | — | `definir-conjunto-semente` | principal |
 | `strings gerar` | calcula cada STR a partir do quadro terminológico e exibe a diferença para a tabela do protocolo; sem --gravar, nada é gravado | — | — | — | transversal |
 | `termos buscar` | etapa 2 do controle terminológico: busca de descritor e sinônimo nos instrumentos Automático (na ordem da tabela, parando no primeiro descritor) e termos em outros idiomas, inclusive sinônimos do termo livre da língua nativa. O --gravar só corre sem pendência na etapa 1 e, com pendência, termina com REPROVADO sem requisição. Sem opção, só lista, sem rede e sem gravar. Termo já consultado fica congelado; o registro não guarda o endereço consultado nem os instrumentos planejados na consulta, de modo que a mudança de Caminho e o acréscimo de instrumento a uma faceta não reabrem termo (para reconsultar, apagar os campos do script da tabela) | M3/E1 › Estabelecer o controle terminológico | — | `estabelecer-controle-terminologico`; `gerar-strings-de-busca` | principal |

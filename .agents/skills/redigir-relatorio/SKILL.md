@@ -49,7 +49,7 @@ não saiu.
   são lacunas na literatura alcançada.
 - **Cobertura de campo das exportações** — a fração de registros sem palavras-chave ou
   resumo é ponto cego declarado por base, nunca silenciado.
-- **Reprovação em conferência**, se houver — aderência abaixo do limiar, fidelidade da
+- **Reprovação em conferência**, se houver — recuperação das sementes abaixo do limiar, fidelidade da
   derivação que não coincidiu. Reprovação declarada vale mais do
   que limiar afrouxado.
 

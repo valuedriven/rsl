@@ -26,8 +26,13 @@ def casos(ctx, g):
     def valida(dado):
         return lambda: C.valida(dado, cfg.nome)
 
-    testa("chave exigida ausente", valida(cfg.sem("padroes.limiar_aderencia")),
-          "padroes.limiar_aderencia")
+    testa("chave exigida ausente",
+          valida(cfg.sem("padroes.limiar_recuperacao_sementes")),
+          "padroes.limiar_recuperacao_sementes")
+    # Chave antiga do parâmetro: reprova e remete ao nome novo.
+    testa("chave antiga `padroes.limiar_aderencia` na configuração",
+          valida(cfg.com("padroes.limiar_aderencia", 0.8)),
+          ("padroes.limiar_aderencia", "limiar_recuperacao_sementes"))
     testa("registro da validação ausente", valida(cfg.sem("dados.validacao")),
           "dados.validacao")
     # O resultado técnico foi absorvido pelo registro único: a chave reprova e nomeia a que o
@@ -117,8 +122,10 @@ def casos(ctx, g):
           valida(cfg.com("padroes.fracao_cega", 1.2)), "padroes.fracao_cega")
     # O padrão é validado mesmo quando o protocolo declara o parâmetro: um padrão inválido não
     # fica latente, porque o protocolo de hoje declara os quatro.
-    testa("limiar de aderência padrão fora do intervalo, com o protocolo declarando",
-          valida(cfg.com("padroes.limiar_aderencia", -0.1)), "padroes.limiar_aderencia")
+    testa("limiar de recuperação das sementes padrão fora do intervalo, com o protocolo "
+          "declarando",
+          valida(cfg.com("padroes.limiar_recuperacao_sementes", -0.1)),
+          "padroes.limiar_recuperacao_sementes")
     testa("divergência da fidelidade padrão fora do intervalo, com o protocolo declarando",
           valida(cfg.com("padroes.divergencia_fidelidade", 1.5)),
           "padroes.divergencia_fidelidade")

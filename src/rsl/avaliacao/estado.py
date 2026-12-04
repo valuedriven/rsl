@@ -333,23 +333,27 @@ def proximo_passo(et, evid, conflito, pendencias, mets):
                          f"registrar no IO 2 e remeter ao guia."}
     por_id = {m["id"]: m for m in mets}
     if et == "M3/E2":
-        ad = por_id.get("aderencia", {})
-        if ad.get("estado") == "defasado":
+        rec = por_id.get("recuperacao_sementes", {})
+        if rec.get("estado") == "defasado":
             return {"sugestao": "reexecutar a busca",
-                    "texto": "A aderência está defasada: a execução registrada não traz o "
-                             "texto vigente da expressão. Reexecute a busca antes de medir."}
-        if ad.get("estado") not in ("medido",):
-            return {"sugestao": "aderencia medir",
-                    "texto": "Refazer o teste de aderência: a métrica não está medida."}
-        if ad.get("limiar") is not None and ad.get("valor") is not None \
-                and ad["valor"] < ad["limiar"]:
-            return {"sugestao": "aderencia medir",
-                    "texto": "Aderência abaixo do limiar: revisar a expressão e remedir."}
+                    "texto": "A recuperação das sementes está defasada: a execução "
+                             "registrada não traz o texto vigente da expressão. Reexecute a "
+                             "busca antes de medir."}
+        if rec.get("estado") not in ("medido",):
+            return {"sugestao": "recuperacao medir",
+                    "texto": "Refazer a recuperação das sementes: a métrica não está "
+                             "medida."}
+        if rec.get("limiar") is not None and rec.get("valor") is not None \
+                and rec["valor"] < rec["limiar"]:
+            return {"sugestao": "recuperacao medir",
+                    "texto": "Recuperação das sementes abaixo do limiar: revisar a "
+                             "expressão e remedir."}
         if abertas:
             ids = ", ".join(str(x.get("id")) for x in abertas if x.get("id"))
             return {"sugestao": "revisar as pendências abertas",
-                    "texto": "A aderência está medida, mas há pendências abertas"
-                             f"{f' ({ids})' if ids else ''}. Revise antes de seguir para M3/E3."}
+                    "texto": "A recuperação das sementes está medida, mas há pendências "
+                             f"abertas{f' ({ids})' if ids else ''}. Revise antes de seguir "
+                             "para M3/E3."}
         return {"sugestao": "seguir para M3/E3",
                 "texto": "A busca está medida; a seleção (M3/E3) não é representada neste "
                          "repositório: registrar no IO 2."}

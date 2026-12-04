@@ -1,4 +1,4 @@
-"""Autoteste da busca: a prova da composição reprova cada relação quebrada, a aderência é
+"""Autoteste da busca: a prova da composição reprova cada relação quebrada, a recuperação das sementes é
 relatada sobre o conjunto, sem intervalo, o casamento local usa os termos da base e o
 corpus da derivação é só a executada."""
 
@@ -20,9 +20,9 @@ from .. import zotero as Z
 from ..busca import Busca
 from ..busca import deduplicacao as D
 from ..busca import execucao as E
-from ..busca.aderencia import (VIA_AMBOS, VIA_DOI, avalia_aderencia, casa_sementes,
-                               casa_titulo, chave_titulo, recupera_sementes,
-                               registros_unicos)
+from ..busca.recuperacao import (VIA_AMBOS, VIA_DOI, avalia_recuperacao, casa_sementes,
+                                 casa_titulo, chave_titulo, recupera_sementes,
+                                 registros_unicos)
 from ..busca.anatomia import diagnosticar, monta_niveis, selecao
 from ..busca.composicao import grupos_em_facetas, prova_da_composicao, satisfaz_em
 from ..busca.derivacao import (carrega_facetas, derivar, facetas_atingidas, padrao,
@@ -97,7 +97,7 @@ def composicao(ctx, g):
     testa("expressão a mais fora da executada", m, "deriváveis de")
 
 
-def aderencia(ctx, g):
+def recuperacao(ctx, g):
     """Relato único sobre o conjunto, sem intervalo, com dados sintéticos."""
     idx = {chave_titulo("Um título completo para o teste"): [{"base": "x"}]}
     exatas, prefixo = casa_titulo(idx, chave_titulo("Um título completo para o teste"))
@@ -106,12 +106,12 @@ def aderencia(ctx, g):
     g.testa("prefixo é indício, não recuperação", not exatas and bool(prefixo))
 
     sementes = [{"id": f"SE{k}"} for k in range(1, 11)]
-    av = avalia_aderencia(sementes, {f"SE{k}" for k in range(1, 9)}, limiar=0.8)
+    av = avalia_recuperacao(sementes, {f"SE{k}" for k in range(1, 9)}, limiar=0.8)
     g.testa("relato único: 8/10 = 80%, sem intervalo, no limiar",
             av["recuperadas"] == 8 and av["total"] == 10 and av["proporcao"] == 0.8
             and av["aprovada"] and "intervalo" not in av and "por_papel" not in av,
             f"{av['recuperadas']}/{av['total']} aprovada={av['aprovada']}")
-    av = avalia_aderencia(sementes, {f"SE{k}" for k in range(1, 8)}, limiar=0.8)
+    av = avalia_recuperacao(sementes, {f"SE{k}" for k in range(1, 8)}, limiar=0.8)
     g.testa("7/10 fica abaixo do limiar de 80% e é declarada abaixo",
             av["recuperadas"] == 7 and not av["aprovada"], f"{av['proporcao']:.1%}")
     g.testa("ids recuperados na ordem das sementes",
@@ -396,7 +396,7 @@ def corpus(ctx, g):
     """Executada com N registros e sonda com N + 1, num registro de execução e numa pasta de
     saídas temporários, mais a execução direta de uma expressão de conferência: o excedente
     da sonda não entra nos registros, na ordem de triagem, na contagem da executada nem na
-    aderência; a execução direta não entra nos registros e é lida pela fidelidade como
+    recuperação das sementes; a execução direta não entra nos registros e é lida pela fidelidade como
     arquivo; e `derivar` e `fidelidade` relatam as lidas e as deixadas de fora, com o motivo."""
     b, sigla, motivos = _base_que_compoe(ctx)
     if sigla is None:
@@ -571,7 +571,7 @@ def corpus(ctx, g):
             and contagem.get("registros_com_duplicatas") == str(n), str(contagem))
     sementes = [{"id": "SX1", "titulo": excedente[0]}, {"id": "SX2", "titulo": executados[0][0]}]
     casados = {e["id"]: bool(exatas) for e, exatas, _ in casa_sementes(sementes, unicos)}
-    g.testa("semente só na sonda não conta na aderência; a da executada conta",
+    g.testa("semente só na sonda não conta na recuperação das sementes; a da executada conta",
             casados == {"SX1": False, "SX2": True}, str(casados))
 
 
@@ -579,7 +579,7 @@ def recorte_local(ctx, g):
     """Recorte local com exportações sintéticas: uma base que declara o critério de intervalo
     com `destino = "local"` e a mesma base na fonte original, com filtro.
 
-    O registro anterior à janela sai da derivação, da aderência, da fidelidade (registrada e
+    O registro anterior à janela sai da derivação, da recuperação das sementes, da fidelidade (registrada e
     com ARQUIVO), da sensibilidade, da simulação e dos indicadores; o registro sem ano fica,
     marcado; a base com filtro não muda e a conferência do recorte segue como antes. Cada
     retirada se demonstra desligando `bases_recorte_local`, quando o registro volta ao uso.
@@ -703,7 +703,7 @@ def recorte_local(ctx, g):
                 return {chave_dedup(r) for r in registros_unicos(caixa)}
 
         ader_l, ader_d = unicos(bx), unicos(desligada)
-        g.testa("aderência: registro anterior ao intervalo fora do corpus; sem o recorte, "
+        g.testa("recuperação das sementes: registro anterior ao intervalo fora do corpus; sem o recorte, "
                 "ele conta",
                 velho_exec_k not in ader_l and sem_ano_k in ader_l
                 and velho_exec_k in ader_d, f"{len(ader_l)} com, {len(ader_d)} sem")
@@ -810,7 +810,7 @@ def anatomia(ctx, g):
     dado.setdefault("composicao", {})[G.C_DOI_MODELO.chave] = f"DOI({G.MARCADOR_DOI})"
 
     # Dois títulos próprios: o da semente F difere do registro da executada, para que a
-    # aderência não a conte como recuperada e o nível 5 revele a divergência de casamento.
+    # recuperação das sementes não a conte como recuperada e o nível 5 revele a divergência de casamento.
     titulo_exec = "Registro sintetico da executada no autoteste da anatomia"
     definicao = {
         "SX1": ("10.0000/at.a", 2019, "eng", "JOUR"),   # não indexada
@@ -2893,10 +2893,10 @@ def importacao_sem_registros(ctx, g):
 
 
 def leitura_sem_registros(ctx, g):
-    """Leitura da execução de retorno zero: derivar, aderência, fidelidade registrada,
-    sensibilidade e indicadores não saem DADOS, e a contagem lista a execução com zero; com
-    o atalho vazio desligado, a derivação sairia DADOS."""
-    from ..busca import aderencia as AN
+    """Leitura da execução de retorno zero: derivar, recuperação das sementes, fidelidade
+    registrada, sensibilidade e indicadores não saem DADOS, e a contagem lista a execução com
+    zero; com o atalho vazio desligado, a derivação sairia DADOS."""
+    from ..busca import recuperacao as AN
     from ..busca import derivacao as DV
     from ..busca import fidelidade as FI
     from ..busca import indicadores as IN
@@ -2947,8 +2947,8 @@ def leitura_sem_registros(ctx, g):
         g.testa("derivação lê a execução vazia como zero, sem cache",
                 cod == Saida.OK and f"{alvo}: 0 registros" in out,
                 f"{cod.name} {erro[:160]}")
-        cod, out, erro = _roda_analise(lambda: AN.aderencia(bx))
-        g.testa("aderência lê a execução vazia como zero, sem DADOS",
+        cod, out, erro = _roda_analise(lambda: AN.recuperacao(bx))
+        g.testa("recuperação das sementes lê a execução vazia como zero, sem DADOS",
                 cod == Saida.OK, f"{cod.name} {erro[:160]}")
         cod, out, erro = _roda_analise(
             lambda: FI.fidelidade(bx, sigla, conferencia))

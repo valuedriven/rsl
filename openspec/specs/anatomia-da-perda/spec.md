@@ -28,8 +28,8 @@ PROTOCOLO_ILEGIVEL.
 - **THEN** `[composicao]` traz o campo `doi`, opcional, com a exigência do marcador
 
 ### Requirement: Sementes diagnosticadas
-`aderencia diagnosticar <base>` SHALL diagnosticar as sementes que o arquivo de sementes
-espera na base, que têm DOI e que a aderência não conta como recuperadas na base (casamento
+`recuperacao diagnosticar <base>` SHALL diagnosticar as sementes que o arquivo de sementes
+espera na base, que têm DOI e que a recuperação das sementes não conta como recuperadas na base (casamento
 exato por título nos registros da executada). As esperadas sem DOI SHALL ser listadas como
 não diagnosticáveis por DOI, com o identificador.
 
@@ -103,7 +103,7 @@ o texto de cada nível a submeter, os níveis lidos de execução registrada e o
 para registrar o resultado. Nesse modo, MUST NOT gravar.
 
 #### Scenario: Roteiro da Scopus
-- **WHEN** se executa `aderencia diagnosticar scopus`
+- **WHEN** se executa `recuperacao diagnosticar scopus`
 - **THEN** o terminal traz o texto dos níveis 1 a 3, a indicação de que os níveis 4 e 5 vêm
   de BD2/EX4 e BD2/EX1, e o exemplo da chamada com `--retorno`, `--exportacao` e
   `--data-hora`; nenhum arquivo é gravado
@@ -152,7 +152,7 @@ falha do casamento por título.
 #### Scenario: Semente não indexada
 - **WHEN** o DOI de SE4 não aparece no nível 1
 - **THEN** a causa de SE4 é `não indexada`, e o relato sugere `indexada = não` na planilha
-  de aderência, sem preenchê-la
+  de recuperação das sementes, sem preenchê-la
 
 #### Scenario: Semente filtrada
 - **WHEN** o DOI de SE2 aparece no nível 1 e não no 2
@@ -166,7 +166,7 @@ falha do casamento por título.
 #### Scenario: Semente presente na executada
 - **WHEN** o DOI de uma semente aparece no nível 5
 - **THEN** a causa relatada é `presente na executada`, e o relato aponta a divergência com
-  o casamento por título da aderência
+  o casamento por título da recuperação das sementes
 
 ### Requirement: Resultado gravado
 Com resultado aceito, o comando SHALL gravar `[saidas] anatomia` (`anatomia_<base>.csv`),

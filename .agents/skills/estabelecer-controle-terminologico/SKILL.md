@@ -105,7 +105,7 @@ padronização e os outros idiomas nunca o mudam, e o `--gravar` travado sai com
    para a linha esperada, e regenera as STRs divergentes, mesmo sem ação no quadro. O
    protocolo é relido antes de gravar: editado durante a execução, não é gravado. **Cada
    aplicação é emenda de busca** (quadro → STR → expressões → procedimentos → execução →
-   aderência): conferir com `projeto impacto` e registrar pela skill `registrar-decisao`.
+   recuperação das sementes): conferir com `projeto impacto` e registrar pela skill `registrar-decisao`.
 6. **Listar** de novo e conferir que nada reprova.
 
 ### 2.1 A versão nos demais idiomas
@@ -299,5 +299,5 @@ Termo que passe a descritor muda o que se pode **afirmar**, não necessariamente
 busca recupera. Se a forma autorizada diferir da usada e for incorporada ao quadro, a
 alteração é **de busca**: regenerar as STRs (`termos validar --gravar`) e julgar a STR pelos
 onze critérios (`gerar-strings-de-busca`, subordinada a esta skill), depois reexecutar e
-refazer o teste de aderência. Registrar o alcance no histórico (`data/historico.md`) —
+refazer a medição da recuperação das sementes. Registrar o alcance no histórico (`data/historico.md`) —
 `registrar-decisao`.

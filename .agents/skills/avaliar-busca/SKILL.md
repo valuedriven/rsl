@@ -1,22 +1,23 @@
 ---
 name: avaliar-busca
-description: "Avalia os resultados da busca (passo 8): relatório de indicadores (aderência, calibração, sensibilidade, fidelidade) e anatomia da perda das sementes. Use após importar execução ou ao decidir se a busca está aprovada."
+description: "Avalia os resultados da busca (passo 8): relatório de indicadores (recuperação das sementes, calibração, sensibilidade, fidelidade) e anatomia da perda das sementes. Use após importar execução ou ao decidir se a busca está aprovada."
 ---
 
 # Avaliar os resultados da busca
 
 Esta skill cobre o passo 8 do fluxo de busca: os indicadores calculados sobre as execuções
 importadas (`executar-busca`). São dois blocos, cada um com número, limiar e consequência
-declarada: o **teste de aderência**, portão do Módulo 3, e as **conferências da busca**
+declarada: a **recuperação das sementes**, portão do Módulo 3, e as **conferências da busca**
 (calibração, coerência, fidelidade, sensibilidade e fração cega). O comando
-`busca indicadores` calcula e grava o relatório único; `aderencia` e `conferencia` são os
-instrumentos de detalhe dos mesmos cálculos.
+`busca indicadores` calcula e grava o relatório único; `recuperacao` e `conferencia` são os
+instrumentos de detalhe dos mesmos cálculos. O grupo `aderencia` deu lugar a `recuperacao`;
+o nome antigo sai com USO.
 
 > **Conferir é necessário e não é suficiente.** A conferência de coerência reprovou
 > uma base ruidosamente e **aprovou outra em silêncio sob o mesmo defeito**, porque
 > conferência só encontra o que já aconteceu. A garantia vem da construção.
 
-## Parte A — Teste de aderência ao conjunto-semente
+## Parte A — Recuperação das sementes
 
 Mede uma coisa só: **a busca recupera os estudos que tinha obrigação de recuperar?**
 É o portão do Módulo 3 — reprovado, não se prossegue.
@@ -34,7 +35,7 @@ com a origem e a leitura da regra. Não acessa rede nem o Zotero. Sem `SIGLA`, c
 bases e a união. O detalhe de cada indicador continua nos comandos abaixo.
 
 ```
-python3 -m rsl aderencia medir
+python3 -m rsl recuperacao medir
 ```
 
 Lê o conjunto-semente e, de `data/consulta_bases.json`, só as execuções da expressão
@@ -66,30 +67,33 @@ da execução no Zotero, o cache fica em `[dados] execucoes` e a execução se r
 Antes de executar a busca, o **ensaio seco** antecipa o que cada semente entrega às facetas:
 
 ```
-python3 -m rsl aderencia ensaiar
+python3 -m rsl cobertura ensaiar
 ```
 
 Imprime, por semente e faceta, os termos encontrados e o campo onde apareceram (T título,
-P palavras-chave, R resumo), quantas sementes satisfazem a composição da executada só pelo
-título e pelos três campos, o campo ausente na cópia e a faceta alinhada sem termo. Não
-grava nada. É ensaio, não medição: as palavras-chave vêm da OpenAlex, e não da base, e a
-base pode indexar outros campos. Campo ausente não é termo ausente. Quem mede é
-`aderencia medir`; quem explica cada perda é a anatomia (§3).
+P palavras-chave, R resumo), quantas sementes satisfazem as composições da executada e da
+sonda só pelo título e pelos três campos, com as que não a satisfazem, o campo ausente na
+cópia e a faceta alinhada sem termo. Não grava nada. É ensaio, não medição: as palavras-chave
+vêm da OpenAlex, e não da base, e a base pode indexar outros campos. Campo ausente não é
+termo ausente. Quem mede é
+`recuperacao medir`; quem explica cada perda é a anatomia (§3).
 
-Imprime também a **cobertura lexical das sementes pelas facetas âncora**: para cada faceta
+Imprime também a **cobertura lexical das sementes pelas facetas âncora**, sempre sob a marca
+"cobertura lexical (dry run)": para cada faceta
 âncora sozinha e para a conjunção de todas, o número e a proporção de sementes com ao menos
 um termo da STR de cada faceta exigida nos três campos e só no título, sobre todas as
 sementes, com a lista das que falham e a marca de alinhamento em `alinhamento_facetas`. Não
-confundir com a aderência: a cobertura lexical é indício de vocabulário no título, nas
-palavras-chave e no resumo, **não é o recall** de `aderencia medir` e **não se compara ao
-limiar** de aderência.
+confundir com a recuperação das sementes: a cobertura lexical é indício de vocabulário no
+título, nas palavras-chave e no resumo, calculado sobre a cópia do Zotero, **não é o recall**
+de `recuperacao medir`, calculado nas exportações das bases, e **não se compara ao limiar**
+de recuperação das sementes.
 
 ### 2. Limiar e consequência
 
 | | |
 | --- | --- |
 | **Limiar** | 80% sobre a UNIÃO das bases, aplicado ao conjunto-semente inteiro |
-| **Decide** | a aderência do conjunto: um numerador, um denominador |
+| **Decide** | a recuperação das sementes do conjunto: um numerador, um denominador |
 | **Incerteza** | não se exibe intervalo; a proporção é sobre um numerador e um denominador declarados |
 | **Abaixo** | revisão obrigatória do controlo terminológico antes de prosseguir, com emenda ao protocolo |
 
@@ -114,7 +118,7 @@ correr todas é adivinhação, e já se adivinhou errado neste projeto.
 A ordem importa: cada consulta acrescenta uma restrição à anterior, e a primeira que
 devolver zero nomeia a causa.
 
-`aderencia diagnosticar <base>` monta as consultas; com os retornos informados, grava
+`recuperacao diagnosticar <base>` monta as consultas; com os retornos informados, grava
 `[saidas] anatomia` e `[saidas] anatomia_consultas`, saídas regeneráveis em `tmp/` (dentro
 de `[dados] temporarios`), fora do controle de versão. Nenhuma saída de análise se grava na
 pasta dos registros (`data/`).
@@ -229,7 +233,7 @@ comparação.
 ### 3. Fração cega nas exportações
 
 A aferição por vocabulário só alcança o que a exportação traz. Registro sem resumo **e**
-sem palavras-chave é **cego** para o teste de aderência e para a derivação local.
+sem palavras-chave é **cego** para a recuperação das sementes e para a derivação local.
 
 Medir, por base: quantos registros da exportação não têm os dois campos, e a fração que isso
 representa. As contagens de registros sem resumo e sem palavras-chave saem à parte, e não
@@ -252,6 +256,6 @@ só aproxima a base.
 
 ### 5. Ao concluir
 
-As conferências, como a aderência, produzem número que entra em documento — e número em documento é **calculado
+As conferências, como a recuperação das sementes, produzem número que entra em documento — e número em documento é **calculado
 na geração**, nunca transcrito da conversa. Reprovação em qualquer delas é emenda ao
 protocolo: `registrar-decisao`.

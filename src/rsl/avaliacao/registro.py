@@ -162,14 +162,14 @@ def _datas_de(registros):
     return max(datas) if datas else ""
 
 
-def _medida_aderencia(ctx):
+def _medida_recuperacao_sementes(ctx):
     from ..busca import Busca                                      # noqa: PLC0415
     from ..busca.indicadores import calcula                        # noqa: PLC0415
     b = Busca(ctx)
-    registros = calcula(b, apenas=["aderencia"])
+    registros = calcula(b, apenas=["recuperacao_sementes"])
     uniao = next((r for r in registros if r["base"] is None), None)
     if uniao is None or uniao["valor"] is None:
-        raise SemDado(uniao["motivo"] if uniao else "aderência não medida")
+        raise SemDado(uniao["motivo"] if uniao else "recuperação das sementes não medida")
     por_base = [r for r in registros if r["base"] is not None
                 and r["valor"] is not None]
     detalhe = (f"{uniao['numerador']}/{uniao['denominador']} sementes recuperadas na "
@@ -407,9 +407,10 @@ CHECKS = {
 }
 
 MEDIDAS = {
-    "aderencia": Verificacao("aderencia", "medida",
-                             "Aderência ao conjunto-semente contra o limiar",
-                             executa=_medida_aderencia),
+    "recuperacao_sementes": Verificacao(
+        "recuperacao_sementes", "medida",
+        "Recuperação das sementes contra o limiar",
+        executa=_medida_recuperacao_sementes),
     "fidelidade": Verificacao("fidelidade", "medida",
                               "Divergência simétrica do teste de fidelidade",
                               executa=_medida_fidelidade),
@@ -446,7 +447,7 @@ COMANDOS = {
     "coerencia_expressoes": "documentos conferir",
     "procedimento_igual_geracao": "documentos conferir",
     "engine_autoteste": "projeto autoteste",
-    "aderencia": "aderencia medir",
+    "recuperacao_sementes": "recuperacao medir",
     "fidelidade": "conferencia fidelidade",
     "sensibilidade": "conferencia sensibilidade",
     "calibracao": "busca indicadores",

@@ -1,22 +1,25 @@
-"""Ensaio seco do teste de aderência (`aderencia ensaiar`): o que o título, as
-palavras-chave e o resumo de cada semente entregam às facetas.
+"""Cobertura lexical em dry run (`cobertura ensaiar`): o que o título, as palavras-chave e o
+resumo de cada semente entregam às facetas.
 
 O ensaio só imprime: não grava arquivo. Para cada semente e faceta, imprime os termos da STR
 da faceta encontrados, cada um marcado com o campo onde apareceu (T título, P
 palavras-chave, R resumo), por frase inteira e sem distinguir acento nem caixa. Relata
-quantas sementes satisfazem a composição da executada só pelo título e quantas pelos três
-campos juntos, e lista a faceta alinhada à semente (`alinhamento_facetas`) sem termo em campo
-nenhum, como indício de lacuna de vocabulário. Campo que a cópia da coleção não traz é
-"campo ausente", e não "sem termo".
+quantas sementes satisfazem a composição da executada e a da sonda, cada uma declarada no
+protocolo, só pelo título e pelos três campos juntos, com as sementes que não a satisfazem, e
+lista a faceta alinhada à semente (`alinhamento_facetas`) sem termo em campo nenhum, como
+indício de lacuna de vocabulário. Campo que a cópia da coleção não traz é "campo ausente", e
+não "sem termo".
 
-Imprime também a **cobertura lexical das sementes pelas facetas âncora**: cada âncora sozinha
-e a conjunção de todas, com o número e a proporção de sementes com ao menos um termo da STR
-de cada faceta exigida nos três campos e só no título, sobre todas as sementes. A medida é
-indício, não a aderência de `aderencia medir`, e não se compara ao limiar.
+Imprime também a **cobertura lexical das sementes pelas facetas âncora**, sempre sob a marca
+"dry run": cada âncora sozinha e a conjunção de todas, com o número e a proporção de sementes
+com ao menos um termo da STR de cada faceta exigida nos três campos e só no título, sobre
+todas as sementes. A medida é indício calculado sobre a cópia do Zotero, não a recuperação das
+sementes de `recuperacao medir`, calculada nas exportações das bases, e não se compara ao
+limiar de recuperação das sementes.
 
 É ensaio, não execução: as palavras-chave são as atribuídas pela OpenAlex, e não as do autor
-nem as da base, e a base pode indexar outros campos. Quem mede é `aderencia medir`; quem
-explica uma perda é `aderencia diagnosticar`. O ensaio não é declaração de faceta: o
+nem as da base, e a base pode indexar outros campos. Quem mede é `recuperacao medir`; quem
+explica uma perda é `recuperacao diagnosticar`. O ensaio não é declaração de faceta: o
 alinhamento é juízo do pesquisador e não se copia do ensaio.
 """
 
@@ -95,34 +98,80 @@ def _falha_com_marca(e, facetas):
     return f"{e['id']} (alinhada: {', '.join(alinhada)})" if alinhada else e["id"]
 
 
-def cobertura(d, ens):
-    """Linhas da cobertura lexical das sementes pelas facetas âncora."""
+MARCA_DRY_RUN = "cobertura lexical (dry run)"
+
+
+def _grupos(d, nome):
+    """Grupos de facetas da composição de `nome`, lidos do protocolo."""
+    faceta_de = {v["id"]: fid for fid, v in d["strings"].items()}
+    return [[faceta_de[x] for x in g] for g in d["expressoes"][nome]]
+
+
+def _sem_termo(pf, grupos):
+    """Facetas da composição que a semente não traz em campo algum, na ordem."""
+    sem = []
+    for grupo in grupos:
+        for f in grupo:
+            if not pf.get(f) and f not in sem:
+                sem.append(f)
+    return sem
+
+
+def _falham(ens, grupos):
+    """Sementes que não satisfazem a composição, com as facetas sem termo."""
+    itens = []
+    for e, pf in ens:
+        if satisfaz(pf, grupos, False):
+            continue
+        sem = _sem_termo(pf, grupos)
+        itens.append(f"{e['id']} (sem termo: {', '.join(sem)})" if sem else e["id"])
+    return itens
+
+
+def composicao(d, ens, nome):
+    """(linhas, ids satisfeitos) da composição de `nome`, lida do protocolo."""
+    grupos = _grupos(d, nome)
     n = len(ens)
-    L = ["Cobertura lexical das sementes pelas facetas âncora (termo da STR no título, nas "
-         "palavras-chave ou no resumo; é indício, não a aderência de `aderencia medir`, e "
-         "não se compara ao limiar de aderência):"]
+    tres = [e for e, pf in ens if satisfaz(pf, grupos, False)]
+    titulo = [e for e, pf in ens if satisfaz(pf, grupos, True)]
+    L = [f"Composição de {nome}: {len(titulo)} de {n} sementes a satisfazem só pelo título; "
+         f"{len(tres)} de {n}, pelos três campos juntos."]
+    falham = _falham(ens, grupos)
+    if falham:
+        L.append("  não a satisfazem: " + "; ".join(falham))
+    return L, {e["id"] for e in tres}
+
+
+def cobertura(d, ens):
+    """Linhas da cobertura lexical (dry run) das sementes pelas facetas âncora."""
+    n = len(ens)
+    L = [f"{MARCA_DRY_RUN} — sementes pelas facetas âncora (termo da STR no título, nas "
+         "palavras-chave ou no resumo; é indício calculado sobre a cópia do Zotero, não a "
+         "recuperação das sementes de `recuperacao medir`, e não se compara ao limiar de "
+         "recuperação das sementes):"]
     for rotulo, grupos, facetas in composicoes_ancora(d):
         tres = [e for e, pf in ens if satisfaz(pf, grupos, False)]
         titulo = [e for e, pf in ens if satisfaz(pf, grupos, True)]
         p_tres = len(tres) / n if n else 0.0
         p_titulo = len(titulo) / n if n else 0.0
         L.append(f"  {rotulo} — {len(tres)} de {n} sementes ({p_tres:.1%}) pelos três "
-                 f"campos; {len(titulo)} de {n} ({p_titulo:.1%}) só pelo título.")
+                 f"campos; {len(titulo)} de {n} ({p_titulo:.1%}) só pelo título "
+                 f"(dry run).")
         falham = [e for e, pf in ens if not satisfaz(pf, grupos, False)]
         if falham:
-            L.append("    falham: " + "; ".join(_falha_com_marca(e, facetas) for e in falham))
+            L.append("    falham (dry run): "
+                     + "; ".join(_falha_com_marca(e, facetas) for e in falham))
     sem_resumo = sum(1 for e, _ in ens if "resumo" in ausentes(e))
     sem_palavras = sum(1 for e, _ in ens if "palavras-chave" in ausentes(e))
-    L.append(f"  Campo ausente na cópia: resumo em {sem_resumo} de {n}; palavras-chave em "
-             f"{sem_palavras} de {n} — a falta de termo nesses campos não é resultado.")
+    L.append(f"  Campo ausente na cópia (dry run): resumo em {sem_resumo} de {n}; "
+             f"palavras-chave em {sem_palavras} de {n} — a falta de termo nesses campos não é "
+             f"resultado.")
     return L
 
 
 def relata(d):
     """Linhas do ensaio seco."""
     ids_facetas = [f["id"] for f in d["facetas"]]
-    faceta_de = {v["id"]: fid for fid, v in d["strings"].items()}
-    grupos = [[faceta_de[x] for x in g] for g in d["expressoes"][d["executada"]]]
     ens = ensaio(d)
     L = ["Ensaio seco — termos de cada faceta, com o campo onde apareceram (T título, "
          "P palavras-chave, R resumo):"]
@@ -141,17 +190,29 @@ def relata(d):
         elif lacuna:
             L.append(f"         alinhada sem termo em campo nenhum (indício de lacuna de "
                      f"vocabulário): {', '.join(lacuna)}")
-    n = len(ens)
-    so_titulo = sum(1 for _, pf in ens if satisfaz(pf, grupos, True))
-    tres = sum(1 for _, pf in ens if satisfaz(pf, grupos, False))
-    L += ["",
-          f"Composição de {d['executada']}: {so_titulo} de {n} sementes a satisfazem só pelo "
-          f"título; {tres} de {n}, pelos três campos juntos."]
+    L.append("")
+    L_exec, satisfeitas_exec = composicao(d, ens, d["executada"])
+    L += L_exec
+    if d.get("sonda") and d["sonda"] != d["executada"]:
+        L_sonda, satisfeitas_sonda = composicao(d, ens, d["sonda"])
+        L += L_sonda
+        grupos_exec = _grupos(d, d["executada"])
+        so_sonda = [(e, pf) for e, pf in ens
+                    if e["id"] in satisfeitas_sonda and e["id"] not in satisfeitas_exec]
+        if so_sonda:
+            L.append(f"Sementes que só a sonda ({d['sonda']}) alcança:")
+            for e, pf in so_sonda:
+                sem = _sem_termo(pf, grupos_exec)
+                L.append(f"  {e['id']} — facetas da executada sem termo: "
+                         f"{', '.join(sem) if sem else '—'}")
     L += [""] + cobertura(d, ens)
     L += ["",
           "É ensaio, não execução: as palavras-chave vêm da OpenAlex (atribuídas por ela), e "
-          "não do autor nem da base, e a base pode indexar outros campos. Quem mede a "
-          "recuperação é `aderencia medir`; quem explica a perda é `aderencia diagnosticar`."]
+          "não do autor nem da base, e a base pode indexar outros campos. A composição "
+          "ignora a proximidade e os campos que cada base indexa. A cobertura lexical "
+          "(dry run) é calculada sobre a cópia do Zotero; não é a recuperação das sementes "
+          "de `recuperacao medir`, calculada nas exportações das bases, e não se compara ao "
+          "limiar de recuperação das sementes."]
     return L
 
 

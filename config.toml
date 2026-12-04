@@ -31,8 +31,9 @@ protocolo = "docs/protocolo_busca.md"
 [padroes]
 # CE de "Intervalo temporal" com ação Incluir ("após o ano AAAA").
 recorte_ano_min = 2017
-# Limiar de aderência do conjunto-semente (chave `limiar_aderencia` da tabela do protocolo).
-limiar_aderencia = 0.80
+# Limiar de recuperação das sementes (chave `limiar_recuperacao_sementes` da tabela do
+# protocolo).
+limiar_recuperacao_sementes = 0.80
 # Faixa de decisão da EB4 pela fração elegível da diferença EB5 − EB4 (chave
 # `sensibilidade`): abaixo do primeiro limite, manter a EB4; acima do segundo, reconsiderar
 # e, se necessário, emendar; entre os dois, inconclusivo (análise qualitativa dos elegíveis,

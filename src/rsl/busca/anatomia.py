@@ -22,7 +22,7 @@ from ..erros import DadosInvalidos, Reprovado, Uso
 from ..procedimentos import composicao_da_base, grupo_de_dois
 from ..saida import Saida
 from . import Busca
-from .aderencia import casa_sementes
+from .recuperacao import casa_sementes
 from .leitores import le_arquivo
 from .registro import carrega_consultas
 from .sensibilidade import registros_da_expressao
@@ -198,7 +198,7 @@ def roteiro(b, sigla, fonte, niveis, lidos, teto, sementes, sem_doi, motivos=Non
     submetidos = [n for n in niveis if not lidos.get(n["nivel"])]
     if submetidos:
         print("\n  Para registrar o resultado:")
-        partes = ["python3 -m rsl aderencia diagnosticar " + sigla]
+        partes = ["python3 -m rsl recuperacao diagnosticar " + sigla]
         for n in submetidos:
             partes.append(f"    --retorno {n['nivel']} <K{n['nivel']}> --exportacao "
                           f"{n['nivel']} <arquivo do nível {n['nivel']}>")
@@ -329,7 +329,7 @@ def atribui(resultados, sementes, quando, datas_lidas):
     """Uma linha por semente: presença em cada nível, causa e observação.
 
     A causa é o primeiro nível em que o DOI da semente desaparece; presente em todos, a
-    semente já está na executada e o casamento por título da aderência falhou.
+    semente já está na executada e o casamento por título da recuperação falhou.
     """
     numeros = sorted(resultados)
     linhas = []
@@ -338,7 +338,8 @@ def atribui(resultados, sementes, quando, datas_lidas):
         presenca = {n: doi in resultados[n]["dois"] for n in numeros}
         if all(presenca.values()):
             causa = CAUSA_PRESENTE
-            obs = "divergência com o casamento por título da aderência: o DOI está na executada"
+            obs = ("divergência com o casamento por título da recuperação: o DOI está na "
+                   "executada")
         else:
             primeiro = next(n for n in numeros if not presenca[n])
             causa = MAPA_CAUSA[primeiro]

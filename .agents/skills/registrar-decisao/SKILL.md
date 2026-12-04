@@ -18,7 +18,7 @@ Quatro alcances, e a diferença entre eles decide o que mais precisa acontecer:
 | **de redação** | só o texto | nada; **não se registra** |
 | **de escopo** | o objeto da revisão | revisitar questão, objetivos e facetas |
 | **de elegibilidade** | o que entra no portfólio, sem alterar a busca | revisitar critérios e o que já foi triado |
-| **de busca** | as expressões | **reexecução e novo teste de aderência** |
+| **de busca** | as expressões | **reexecução e nova medição da recuperação das sementes** |
 
 Classificar errado para baixo é o erro caro: emenda de busca tratada como redação
 deixa o portfólio incoerente com a expressão que o produziu.

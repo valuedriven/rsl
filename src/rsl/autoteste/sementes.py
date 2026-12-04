@@ -212,8 +212,8 @@ def ensaio(ctx, g):
     """Ensaio seco por campo, sobre sementes sintéticas geradas dos termos lidos das STR: o
     termo só no resumo sai marcado R; o campo que falta é "ausente", não "sem termo"; a
     faceta alinhada sem termo é listada; a cobertura lexical traz âncora, conjunção, título e
-    falhas; a ressalva distingue a medida da aderência; e `aderencia ensaiar` não grava
-    arquivo."""
+    falhas; a ressalva distingue a medida da recuperação das sementes; e `cobertura ensaiar`
+    não grava arquivo."""
     from .. import sementes as S                                    # noqa: PLC0415
     d = dict(ctx.protocolo())
     ids = [f["id"] for f in d["facetas"]]
@@ -258,6 +258,43 @@ def ensaio(ctx, g):
             "só pelo título" in texto and "pelos três campos juntos" in texto
             and "OpenAlex" in texto, texto[-300:])
 
+    # Composição da sonda, lida do protocolo, ao lado da executada; com a sonda desligada,
+    # o relato não a traz e o caso falharia.
+    if d.get("sonda") and d["sonda"] != d["executada"]:
+        g.testa("o ensaio relata as composições da executada e da sonda, lidas do protocolo",
+                f"Composição de {d['executada']}:" in texto
+                and f"Composição de {d['sonda']}:" in texto, texto[-900:])
+        sem_sonda = "\n".join(S.relata(dict(d, sonda=None)))
+        g.testa("com a sonda desligada, a composição da sonda não é relatada (o caso "
+                "falharia)",
+                f"Composição de {d['sonda']}:" not in sem_sonda, sem_sonda[-400:])
+        i = next((k for k, l in enumerate(linhas)
+                  if l.startswith("Sementes que só a sonda")), None)
+        bloco_so = linhas[i:i + 6] if i is not None else []
+        g.testa("a lista das que só a sonda alcança traz a semente e as facetas da "
+                "executada sem termo",
+                any("SX2" in l for l in bloco_so)
+                and any("facetas da executada sem termo" in l for l in bloco_so),
+                "\n".join(bloco_so)[:400])
+    else:
+        g.nao_executa("sonda igual à executada", quantos=3)
+
+    # A marca dry run em toda linha da medida; sem ela, o caso falharia.
+    i = next((k for k, l in enumerate(linhas) if l.startswith(S.MARCA_DRY_RUN)), None)
+    bloco_dry = []
+    if i is not None:
+        for l in linhas[i:]:
+            if not l.strip():
+                break
+            bloco_dry.append(l)
+    g.testa("toda linha da cobertura lexical traz a marca dry run",
+            bool(bloco_dry) and all("dry run" in l for l in bloco_dry),
+            "\n".join(bloco_dry)[:500])
+    sem_marca = [l.replace("(dry run)", "") for l in bloco_dry]
+    g.testa("sem a marca dry run, o caso falharia",
+            bool(sem_marca) and not all("dry run" in l for l in sem_marca),
+            "\n".join(sem_marca)[:500])
+
     def bloco(rotulo):
         """Linhas da composição âncora e, se houver, a lista das sementes que falham."""
         i = next((k for k, l in enumerate(linhas) if l.strip().startswith(rotulo + " —")),
@@ -265,7 +302,7 @@ def ensaio(ctx, g):
         if i is None:
             return ""
         partes = [linhas[i]]
-        if i + 1 < len(linhas) and linhas[i + 1].strip().startswith("falham:"):
+        if i + 1 < len(linhas) and linhas[i + 1].strip().startswith("falham"):
             partes.append(linhas[i + 1])
         return "\n".join(partes)
 
@@ -277,7 +314,7 @@ def ensaio(ctx, g):
             "3 de 4 sementes" in so_uma and "1 de 4" in so_uma
             and "só pelo título" in so_uma, so_uma)
     g.testa("cobertura lexical: semente que falha entra no denominador e é listada",
-            "falham:" in so_uma and "SX4" in so_uma, so_uma)
+            "falham (dry run):" in so_uma and "SX4" in so_uma, so_uma)
     g.testa("cobertura lexical: a conjunção exige todas as âncoras",
             "2 de 4 sementes" in todas and f"SX3 (alinhada: {ids[0]})" in todas, todas)
     uma = S.composicoes_ancora(dict(d, ancoras=[ids[0]]))
@@ -286,8 +323,9 @@ def ensaio(ctx, g):
     varias = S.composicoes_ancora(dict(d, ancoras=[ids[0], ids[1]]))
     g.testa("conjunção tem um grupo por âncora",
             varias[-1][0] == conj and varias[-1][1] == [[ids[0]], [ids[1]]], f"{varias[-1]}")
-    g.testa("cobertura lexical distingue-se da aderência e não se compara ao limiar",
-            "não a aderência de `aderencia medir`" in texto
+    g.testa("cobertura lexical distingue-se da recuperação das sementes e não se compara ao "
+            "limiar",
+            "não a recuperação das sementes de `recuperacao medir`" in texto
             and "não se compara ao limiar" in texto, texto[-700:])
 
     def retrato():
@@ -297,16 +335,17 @@ def ensaio(ctx, g):
     antes = retrato()
     with contextlib.redirect_stdout(io.StringIO()):
         cod, msgs = resultado(lambda: S.cmd_ensaiar(ctx))
-    g.testa("`aderencia ensaiar` não cria nem altera arquivo do projeto",
+    g.testa("`cobertura ensaiar` não cria nem altera arquivo do projeto",
             cod == Saida.OK and retrato() == antes, f"{cod.name} {msgs[:1]}")
 
     from ..__main__ import _parser                                  # noqa: PLC0415
     _, grupos_ = _parser()
-    sub_ = next(x for x in grupos_["aderencia"]._actions if x.choices)
+    sub_ = next(x for x in grupos_["cobertura"]._actions if x.choices)
     ajuda = " ".join(sub_.choices["ensaiar"].format_help().split())
-    g.testa("a ajuda de `aderencia ensaiar` nomeia a cobertura lexical e a distinção",
-            "cobertura lexical" in ajuda and "não a aderência" in ajuda
-            and "não grava arquivo" in ajuda, ajuda[:300])
+    g.testa("a ajuda de `cobertura ensaiar` nomeia a cobertura lexical e a distinção",
+            "cobertura lexical" in ajuda and "recuperação das sementes" in ajuda
+            and "`recuperacao medir`" in ajuda and "não grava arquivo" in ajuda,
+            ajuda[:300])
 
 
 def _referencia_curta(ctx, g, itens, com, aprova_e_relata, regenerado):

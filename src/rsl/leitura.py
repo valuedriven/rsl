@@ -1137,7 +1137,7 @@ def analisa(ctx):
         "recorte": recorte(ctx, crit, params, locais),
         "fontes": fts,
         "bases": fts["bases"],
-        "limiar": par["limiar_aderencia"]["valor"],
+        "limiar": par["limiar_recuperacao_sementes"]["valor"],
         "sementes": est,
         "zotero": {"versao": copia["versao"], "lida_em": copia["lida_em"],
                    "arquivo": ctx.config.valor("dados.zotero"), "fora": fora_do_arquivo},

@@ -62,6 +62,15 @@ recusas que dependem das sementes ficam na composição, e as de forma, na leitu
 - **Saída gerada.** `buscas/*/procedimento.md` se regenera a partir de `estrategia.toml` e da
   gramática, e não se edita à mão.
 
+### Limpeza da verificação (2026-12-04)
+
+- **Requisito obsoleto removido.** O requisito "Intervalo de confiança da aderência" ficou
+  obsoleto com a decisão de 2026-12-02 (`data/historico.md`) e o código já não exibe
+  intervalo. A spec delta de `derivacao-das-expressoes` passa a removê-lo (`REMOVED`), em
+  vez de só renomeá-lo; os trechos que o citavam foram ajustados.
+- **Citação do comando atual.** O requisito "Casamento por prefixo é indício" passa a citar
+  `recuperacao medir`, e não a opção recusada `--aderencia`.
+
 ## Risks / Trade-offs
 
 - [Leitor acostumado a "aderência" procura o nome antigo] → o nome antigo sai com USO, e a

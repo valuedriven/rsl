@@ -46,7 +46,7 @@ sementes (§4), declarado pelo pesquisador, sem registro de onde e como se confe
 Três exigências de qualificação:
 
 - **todos primários** — revisão sistemática não serve de semente;
-- **todos dentro do recorte temporal**, para que o teste de aderência meça o desenho
+- **todos dentro do recorte temporal**, para que a recuperação das sementes meça o desenho
   da busca e não os critérios de elegibilidade;
 - **todos com conferência declarada pelo pesquisador** (`verificacao = true`) dos dados
   bibliográficos do item no Zotero.
@@ -93,7 +93,7 @@ desconhecido reprova):
 - **`bases` é indexação, não recuperação**: as siglas das bases que indexam a semente, da
   tabela de bases do protocolo. Semente que a base não indexa sai do denominador daquela
   base. O que a busca recuperou é resultado, calculado das exportações por
-  `aderencia medir` (§7), e não se transcreve;
+  `recuperacao medir` (§7), e não se transcreve;
 - **`alinhamento_facetas` é juízo do pesquisador**: para cada `FCTn` que o estudo trata, uma
   frase curta com o motivo, julgada a partir do **resumo ou do texto completo** e **nunca do
   ensaio seco** (§6). A frase descreve o conceito e **não repete o termo** que o ensaio
@@ -162,22 +162,24 @@ acionado por nenhuma das sementes — o ensaio nada diz sobre ele, e tratar o si
 como aprovação é erro.
 
 ```
-python3 -m rsl aderencia ensaiar
+python3 -m rsl cobertura ensaiar
 ```
 
 O comando lê as sementes do arquivo de sementes e o título, as palavras-chave e o resumo de
 cada uma da cópia da coleção do Zotero, e **imprime no terminal**, por semente e faceta, os
-termos encontrados e o campo onde apareceram, quantas sementes satisfazem a composição da
-executada só pelo título e pelos três campos, o campo ausente na cópia e a faceta alinhada
+termos encontrados e o campo onde apareceram, quantas sementes satisfazem as composições da
+executada e da sonda só pelo título e pelos três campos, com as que não a satisfazem, o
+campo ausente na cópia e a faceta alinhada
 sem termo. Não grava arquivo. As palavras-chave vêm da OpenAlex, e não da base: é ensaio,
 não medição.
 
-Imprime também a **cobertura lexical das sementes pelas facetas âncora**: para cada faceta
+Imprime também a **cobertura lexical das sementes pelas facetas âncora**, sempre sob a marca
+"cobertura lexical (dry run)": para cada faceta
 âncora sozinha e para a conjunção de todas, o número e a proporção de sementes com ao menos
 um termo da STR de cada faceta exigida nos três campos e só no título, sobre todas as
 sementes, com a lista das que falham e a marca de alinhamento em `alinhamento_facetas`. É
-indício de vocabulário, **não a aderência** de `aderencia medir`, e não se compara ao limiar
-de aderência.
+indício de vocabulário, **não a recuperação das sementes** de `recuperacao medir`, e não se
+compara ao limiar de recuperação das sementes.
 
 ## 7. O procedimento: indexação e recuperação
 
@@ -187,7 +189,7 @@ Duas etapas, e a ordem importa:
   expressões da revisão. Semente que a base não indexa **sai do denominador daquela
   base** e se registra no campo `bases` do arquivo de sementes, como cobertura, não como
   falha da busca.
-- **Etapa 2 — recuperação.** `python3 -m rsl aderencia medir` procura a semente na
+- **Etapa 2 — recuperação.** `python3 -m rsl recuperacao medir` procura a semente na
   exportação da executada, pelo DOI e pelo título, **sem reexecutar a busca**, e diz por
   qual dos dois a encontrou. Prefixo de título sem o DOI é indício e se confere à mão.
 
@@ -196,11 +198,12 @@ Semente com conferência pendente — `verificacao = false` ou ausente — apare
 e a pendência se reporta em vez de se esconder.
 
 **Conjunto único.** Todo o conjunto-semente é de validação: não há sementes de
-desenvolvimento relatadas à parte, e a aderência que decide a passagem é a do conjunto.
+desenvolvimento relatadas à parte, e a recuperação das sementes que decide a passagem é a do
+conjunto.
 
 ## 8. Limiar e consequência
 
-O teste de aderência exige **80%** sobre a união das bases, contando **todas as sementes**
+A recuperação das sementes exige **80%** sobre a união das bases, contando **todas as sementes**
 do conjunto. Abaixo disso, revisão obrigatória do controlo terminológico antes de
 prosseguir, com emenda ao protocolo. O relato não exibe intervalo (decisão do pesquisador,
 2026-12-02); a proporção sai com numerador e denominador declarados, e a leitura do limiar é
@@ -213,7 +216,7 @@ reaferição. Registrar — `registrar-decisao`.
 
 O gerador lista, no procedimento de busca de cada base, as sementes que o arquivo de sementes
 atribui àquela base, com o DOI de lá; a fonte do procedimento só acrescenta a observação por
-semente (`[[sementes]]`) e, quando preciso, `[prosa] notas_sementes`. O **estado** da aderência não
+semente (`[[sementes]]`) e, quando preciso, `[prosa] notas_sementes`. O **estado** da recuperação das sementes não
 entra: está no registro de execução.
 
 Alterar o arquivo de sementes depois de gerado o procedimento defasa a lista de sementes de

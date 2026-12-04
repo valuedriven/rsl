@@ -106,7 +106,7 @@ como defasada nem como `ok`.
   por causa dela
 
 #### Scenario: Métrica sem dado
-- **WHEN** a aderência não foi medida
+- **WHEN** a recuperação das sementes não foi medida
 - **THEN** a aresta de conferência sai como `sem dado`, e não como `ok`
 
 #### Scenario: Aresta manual

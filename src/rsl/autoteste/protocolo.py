@@ -282,8 +282,9 @@ def mutacoes(ctx, g):
         k_valor = coluna(t, cab_p, "Valor")
         k_param = coluna(t, cab_p, "Parâmetro")
         caso("valor de parâmetro ilegível",
-             troca_celula(t, L["parametro_qualidade"]["limiar_aderencia"], k_valor,
-                          "oitenta por cento"), P, ("limiar_aderencia", "ilegível"))
+             troca_celula(t, L["parametro_qualidade"]["limiar_recuperacao_sementes"],
+                          k_valor, "oitenta por cento"), P,
+             ("limiar_recuperacao_sementes", "ilegível"))
         caso("faixa de sensibilidade invertida",
              troca_celula(t, L["parametro_qualidade"]["sensibilidade"], k_valor,
                           "15% a 5%"), P, ("sensibilidade", "invertida"))
@@ -291,12 +292,17 @@ def mutacoes(ctx, g):
              troca_celula(t, L["parametro_qualidade"]["fracao_cega"], k_param,
                           "limiar_precisao"), P,
              ("limiar_precisao", "desconhecido", "fracao_cega"))
+        caso("chave antiga do limiar de recuperação na tabela",
+             troca_celula(
+                 t, L["parametro_qualidade"]["limiar_recuperacao_sementes"], k_param,
+                 "limiar_aderencia"), P,
+             ("limiar_aderencia", "desconhecido", "limiar_recuperacao_sementes"))
         regra = next((i for i, l in linhas_do_trecho(t, G.S_SEMENTES)
                       if G.TRECHO_REGRA.padrao.search(l)), None)
         caso("percentual repetido na regra de ajuste",
              sub_na_linha(t, regra, r"Regra de ajuste", "Regra de ajuste (80%)")
              if regra is not None else None, P,
-             ("Regra de ajuste", "percentual", "limiar_aderencia"))
+             ("Regra de ajuste", "percentual", "limiar_recuperacao_sementes"))
         idx_uso_exec = L["expressao"].get(d["executada"])
         caso("percentual repetido no uso da executada",
              edita_celula(t, idx_uso_exec, G.COLUNA_USO,
@@ -412,8 +418,8 @@ def precedencia(ctx, g):
         return remove_linhas(texto, range(inicio, fim))
 
     casos = [
-        ("limiar sem linha na tabela vale pelo padrão", "limiar_aderencia",
-         remove_linhas(t, [L["parametro_qualidade"]["limiar_aderencia"]])
+        ("limiar sem linha na tabela vale pelo padrão", "limiar_recuperacao_sementes",
+         remove_linhas(t, [L["parametro_qualidade"]["limiar_recuperacao_sementes"]])
          if "parametro_qualidade" in L else None),
         ("tabela ausente: os quatro parâmetros valem pelo padrão", None, sem_tabela(t)),
     ]

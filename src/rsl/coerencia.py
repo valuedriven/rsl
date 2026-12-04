@@ -306,7 +306,8 @@ def conferir(ctx):
             problemas.append(f"critério de {esperada!r} não declarado (dimensões do "
                              f"protocolo: {sorted(dimensoes)})")
     if not 0 < d["limiar"] <= 1:
-        problemas.append(f"limiar de aderência incoerente: {d['limiar']:.0%}")
+        problemas.append(f"limiar de recuperação das sementes incoerente: "
+                         f"{d['limiar']:.0%}")
 
     if d["fontes"]["ordem_execucao"] != [b["nome"] for b in d["fontes"]["bases"]]:
         problemas.append(f"ordem de execução {d['fontes']['ordem_execucao']} difere da "

@@ -94,7 +94,7 @@ A distinção mais importante desta skill.
 | O que é | variante de forma do mesmo conceito — plural, grafia, ordem das palavras | conceito que o vocabulário não cobria |
 | Reversível | sim | não |
 | Exige emenda no histórico (`data/historico.md`) | não | **sim** |
-| Exige novo teste de aderência | não | **sim** |
+| Exige nova medição da recuperação das sementes | não | **sim** |
 
 Tratar ampliação como desdobramento é alterar o recorte sem registrar.
 

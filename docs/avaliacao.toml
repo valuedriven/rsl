@@ -271,7 +271,7 @@ acao = "revisar"
 de = "EXEC"
 para = "MET"
 tipo = "conferencia"
-verificacao = "aderencia"
+verificacao = "recuperacao_sementes"
 acao = "remedir"
 
 [[arestas]]
@@ -572,15 +572,15 @@ peso = 2
 
 [[secoes]]
 id = "busca"
-nome = "Execução, aderência e sensibilidade"
+nome = "Execução, recuperação das sementes e sensibilidade"
 peso = 3
 
 [[secoes.criterios]]
 id = "B01"
-nome = "Aderência ao conjunto-semente acima do limiar"
+nome = "Recuperação das sementes acima do limiar"
 componente = "MET"
 tipo = "medida"
-verificacao = "aderencia"
+verificacao = "recuperacao_sementes"
 peso = 3
 
 [[secoes.criterios]]

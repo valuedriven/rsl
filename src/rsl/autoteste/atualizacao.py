@@ -250,7 +250,8 @@ def panorama_resumo_falhas(ctx, g):
                 "caminho": "docs/presente_autoteste.md", "estado": "presente",
                 "consequencia": "documento ausente"}
     s["artefatos"] = [presente, juizo] + saidas
-    s["metricas"] = [{"id": "aderencia", "estado": "defasado", "valor": 0.1, "limiar": 0.8,
+    s["metricas"] = [{"id": "recuperacao_sementes", "estado": "defasado", "valor": 0.1,
+                      "limiar": 0.8,
                       "detalhe": "defasada (autoteste)"},
                      {"id": "calibracao", "estado": "medido", "valor": 0.5, "limiar": None,
                       "detalhe": "medida (autoteste)"}]
@@ -268,7 +269,8 @@ def panorama_resumo_falhas(ctx, g):
 
     def texto(funcao):
         return _quieto(funcao)[1]
-    obrigatorios = ("aderencia", "conferencia_a_autoteste", "conferencia_b_autoteste",
+    obrigatorios = ("recuperacao_sementes", "conferencia_a_autoteste",
+                    "conferencia_b_autoteste",
                     "pendência de artefato (autoteste)", "PD999", "passo sintético")
     falhas = texto(lambda: C._imprime_falhas(s))
     faltam = [x for x in obrigatorios if x not in falhas]

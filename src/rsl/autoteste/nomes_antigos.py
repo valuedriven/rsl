@@ -1,7 +1,9 @@
 """Autoteste dos nomes antigos recusados: cada nome de comando renomeado pela change
 `namespace-de-comandos-e-skills`, cada subcomando de `termos` absorvido por `termos
-validar`, cada subcomando de `sementes` absorvido por `sementes sincronizar` e cada comando da
-busca levado ao grupo `busca` (change superficie-da-busca) sai com USO no parser real.
+validar`, cada subcomando de `sementes` absorvido por `sementes sincronizar`, cada comando da
+busca levado ao grupo `busca` (change superficie-da-busca) e o grupo `aderencia`, dividido em
+`cobertura ensaiar`, `recuperacao medir` e `recuperacao diagnosticar`, saem com USO no parser
+real.
 
 A lista abaixo é dado de teste, não do produto: o parser não guarda nome antigo. Como
 contraprova, o canônico de cada nome antigo, consultado pelo mesmo detector, tem de ser
@@ -26,9 +28,9 @@ NOMES_ANTIGOS = {
     "autoteste": "projeto autoteste",
     "mostrar": "configuracao mostrar",
     "pendencias": "projeto pendencias",
-    "sementes planilha": "aderencia ensaiar",
-    "aderencia planilhar": "aderencia ensaiar",
-    "busca aderencia": "aderencia medir",
+    "sementes planilha": "cobertura ensaiar",
+    "aderencia planilhar": "cobertura ensaiar",
+    "busca aderencia": "recuperacao medir",
     "termos sonda": "termos validar",
     # Absorvidos por `termos validar` (change controle-terminologico-em-comando-unico).
     "termos sondar": "termos validar",
@@ -43,12 +45,16 @@ NOMES_ANTIGOS = {
     "busca sensibilidade": "conferencia sensibilidade",
 }
 
-# Comandos da busca renomeados recusados (change superficie-da-busca).
+# Comandos da busca renomeados recusados (change superficie-da-busca) e grupo `aderencia`
+# dividido (change sondagem-restrita-as-sementes).
 BUSCA_RENOMEADOS = {
     "procedimentos iniciar": "busca iniciar",
     "procedimentos gerar": "busca gerar",
     "sondagens registrar": "busca sondar",
     "busca registrar": "busca importar",
+    "aderencia ensaiar": "cobertura ensaiar",
+    "aderencia medir": "recuperacao medir",
+    "aderencia diagnosticar": "recuperacao diagnosticar",
 }
 
 
