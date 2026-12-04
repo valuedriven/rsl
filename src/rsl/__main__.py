@@ -235,8 +235,10 @@ def _parser():
 
     grupo("aderencia", "teste de aderência ao conjunto-semente")
     novo("aderencia", "ensaiar", "ensaio seco: imprime os termos de cada faceta no título, "
-         "nas palavras-chave e no resumo de cada semente, com o campo onde apareceram; "
-         "não grava arquivo", "sementes", "cmd_ensaiar")
+         "nas palavras-chave e no resumo de cada semente, com o campo onde apareceram, e a "
+         "cobertura lexical das sementes pelas facetas âncora (indício, não a aderência de "
+         "`aderencia medir`, e sem comparação com o limiar); não grava arquivo",
+         "sementes", "cmd_ensaiar")
     novo("aderencia", "medir", "teste de aderência ao conjunto-semente",
          "busca.aderencia", "cmd_aderencia")
     p = novo("aderencia", "diagnosticar", "anatomia da perda: monta as consultas por nível "

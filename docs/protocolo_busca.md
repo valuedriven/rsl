@@ -4,7 +4,7 @@
 
 ### Questão geral de revisão
 
-- QGR: Como os modelos conceituais, as ontologias e os demais sistemas de organização do conhecimento (P), propostos, especificados, aplicados ou avaliados na literatura científica e técnica internacional, estruturam e representam, no domínio educacional (Co), as práticas do processo de ensino-aprendizagem e/ou os fatores situacionais associados à sua aplicação (I), e quais são suas características quanto à cobertura conceitual, à granularidade e ao grau de formalização (O)?
+- QGR: Como os modelos conceituais, as ontologias e os demais sistemas de organização do conhecimento (P), propostos, especificados, aplicados ou avaliados na literatura científica, estruturam e representam, no domínio educacional (Co), as práticas do processo de ensino-aprendizagem e/ou os fatores situacionais associados à sua aplicação (I), e quais são suas características quanto à cobertura conceitual, à granularidade e ao grau de formalização (O)?
 
 A estrutura da questão foi adaptada do protocolo PICo e acrescida do desfecho ou outcome (O), em adaptação declarada: P designa os artefatos de representação, que são o objeto de interesse, e não uma população de participantes; Co é o domínio educacional; os fatores situacionais integram o fenômeno de interesse (I); O é a qualidade da formalização — cobertura, granularidade e grau de formalização. A conjunção "e" da QGR delimita o recorte da revisão, que examina no conjunto as práticas e os fatores situacionais; a regra de inclusão de cada estudo é a disjunção "e/ou" do CE6.
 

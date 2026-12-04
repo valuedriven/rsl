@@ -211,7 +211,9 @@ def _aprovam_com_pendencia(ctx, g, itens, com, d):
 def ensaio(ctx, g):
     """Ensaio seco por campo, sobre sementes sintéticas geradas dos termos lidos das STR: o
     termo só no resumo sai marcado R; o campo que falta é "ausente", não "sem termo"; a
-    faceta alinhada sem termo é listada; e `aderencia ensaiar` não grava arquivo."""
+    faceta alinhada sem termo é listada; a cobertura lexical traz âncora, conjunção, título e
+    falhas; a ressalva distingue a medida da aderência; e `aderencia ensaiar` não grava
+    arquivo."""
     from .. import sementes as S                                    # noqa: PLC0415
     d = dict(ctx.protocolo())
     ids = [f["id"] for f in d["facetas"]]
@@ -225,6 +227,10 @@ def ensaio(ctx, g):
         {"id": "SX1", "chave": "Autoteste 1", "titulo": neutro, "resumo": f"um {t1} aqui",
          "palavras_chave": [t2], "alinhamento_facetas": {ids[0]: "a", ids[2]: "b"}},
         {"id": "SX2", "chave": "Autoteste 2", "titulo": f"{t1} e {t2}", "resumo": "",
+         "palavras_chave": [], "alinhamento_facetas": {}},
+        {"id": "SX3", "chave": "Autoteste 3", "titulo": neutro, "resumo": f"um {t1} aqui",
+         "palavras_chave": [], "alinhamento_facetas": {ids[0]: "c"}},
+        {"id": "SX4", "chave": "Autoteste 4", "titulo": neutro, "resumo": "",
          "palavras_chave": [], "alinhamento_facetas": {}},
     ]
     d["sementes"] = sementes
@@ -252,6 +258,38 @@ def ensaio(ctx, g):
             "só pelo título" in texto and "pelos três campos juntos" in texto
             and "OpenAlex" in texto, texto[-300:])
 
+    def bloco(rotulo):
+        """Linhas da composição âncora e, se houver, a lista das sementes que falham."""
+        i = next((k for k, l in enumerate(linhas) if l.strip().startswith(rotulo + " —")),
+                 None)
+        if i is None:
+            return ""
+        partes = [linhas[i]]
+        if i + 1 < len(linhas) and linhas[i + 1].strip().startswith("falham:"):
+            partes.append(linhas[i + 1])
+        return "\n".join(partes)
+
+    conj = f"{ids[0]} AND {ids[1]}"
+    so_uma, todas = bloco(ids[0]), bloco(conj)
+    g.testa("cobertura lexical traz a âncora sozinha e a conjunção das âncoras",
+            bool(so_uma) and bool(todas), texto[-600:])
+    g.testa("cobertura lexical dá numerador, denominador e as duas contas",
+            "3 de 4 sementes" in so_uma and "1 de 4" in so_uma
+            and "só pelo título" in so_uma, so_uma)
+    g.testa("cobertura lexical: semente que falha entra no denominador e é listada",
+            "falham:" in so_uma and "SX4" in so_uma, so_uma)
+    g.testa("cobertura lexical: a conjunção exige todas as âncoras",
+            "2 de 4 sementes" in todas and f"SX3 (alinhada: {ids[0]})" in todas, todas)
+    uma = S.composicoes_ancora(dict(d, ancoras=[ids[0]]))
+    g.testa("composição de uma só âncora não repete a conjunção",
+            [c[0] for c in uma] == [ids[0]], f"{[c[0] for c in uma]}")
+    varias = S.composicoes_ancora(dict(d, ancoras=[ids[0], ids[1]]))
+    g.testa("conjunção tem um grupo por âncora",
+            varias[-1][0] == conj and varias[-1][1] == [[ids[0]], [ids[1]]], f"{varias[-1]}")
+    g.testa("cobertura lexical distingue-se da aderência e não se compara ao limiar",
+            "não a aderência de `aderencia medir`" in texto
+            and "não se compara ao limiar" in texto, texto[-700:])
+
     def retrato():
         raiz = pathlib.Path(ctx.config.caminho("dados.registro")).parent.parent
         return {(str(p), p.stat().st_mtime_ns, p.stat().st_size)
@@ -261,6 +299,14 @@ def ensaio(ctx, g):
         cod, msgs = resultado(lambda: S.cmd_ensaiar(ctx))
     g.testa("`aderencia ensaiar` não cria nem altera arquivo do projeto",
             cod == Saida.OK and retrato() == antes, f"{cod.name} {msgs[:1]}")
+
+    from ..__main__ import _parser                                  # noqa: PLC0415
+    _, grupos_ = _parser()
+    sub_ = next(x for x in grupos_["aderencia"]._actions if x.choices)
+    ajuda = " ".join(sub_.choices["ensaiar"].format_help().split())
+    g.testa("a ajuda de `aderencia ensaiar` nomeia a cobertura lexical e a distinção",
+            "cobertura lexical" in ajuda and "não a aderência" in ajuda
+            and "não grava arquivo" in ajuda, ajuda[:300])
 
 
 def _referencia_curta(ctx, g, itens, com, aprova_e_relata, regenerado):

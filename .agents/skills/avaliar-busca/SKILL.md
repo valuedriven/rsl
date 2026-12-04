@@ -76,6 +76,14 @@ grava nada. É ensaio, não medição: as palavras-chave vêm da OpenAlex, e nã
 base pode indexar outros campos. Campo ausente não é termo ausente. Quem mede é
 `aderencia medir`; quem explica cada perda é a anatomia (§3).
 
+Imprime também a **cobertura lexical das sementes pelas facetas âncora**: para cada faceta
+âncora sozinha e para a conjunção de todas, o número e a proporção de sementes com ao menos
+um termo da STR de cada faceta exigida nos três campos e só no título, sobre todas as
+sementes, com a lista das que falham e a marca de alinhamento em `alinhamento_facetas`. Não
+confundir com a aderência: a cobertura lexical é indício de vocabulário no título, nas
+palavras-chave e no resumo, **não é o recall** de `aderencia medir` e **não se compara ao
+limiar** de aderência.
+
 ### 2. Limiar e consequência
 
 | | |

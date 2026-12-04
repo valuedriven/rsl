@@ -172,6 +172,13 @@ executada só pelo título e pelos três campos, o campo ausente na cópia e a f
 sem termo. Não grava arquivo. As palavras-chave vêm da OpenAlex, e não da base: é ensaio,
 não medição.
 
+Imprime também a **cobertura lexical das sementes pelas facetas âncora**: para cada faceta
+âncora sozinha e para a conjunção de todas, o número e a proporção de sementes com ao menos
+um termo da STR de cada faceta exigida nos três campos e só no título, sobre todas as
+sementes, com a lista das que falham e a marca de alinhamento em `alinhamento_facetas`. É
+indício de vocabulário, **não a aderência** de `aderencia medir`, e não se compara ao limiar
+de aderência.
+
 ## 7. O procedimento: indexação e recuperação
 
 Duas etapas, e a ordem importa:
