@@ -391,6 +391,53 @@ resultado = "alguma consulta recusada ou com mensagem, controle = 0, ou retornos
 conclusao = "inconclusiva: levar ao pesquisador"
 estado = "nao_verificado"
 
+[[sondagens]]
+id = "SD11"
+elementos = []
+objetivo = "medir quantas sementes esperadas na WoS cada distância de EB4 recupera, com a consulta restrita às sementes, contra o controle só com as sementes"
+pre_requisitos = ["busca avançada aberta no navegador do pesquisador, com o acesso institucional dele", "procedimento regenerado com as strings vigentes"]
+passos = ["submeter as quatro consultas na mesma sessão, uma por vez, na ordem, e anotar o retorno exibido de cada uma", "submeter o controle primeiro e conferir se o retorno é igual ao número de sementes listadas na consulta; se for menor, o agrupamento de DOIs por `OR` falhou (PD40): parar e levar ao pesquisador", "não exportar: a sondagem mede volume"]
+observar = ["retorno exibido de cada consulta", "mensagem de erro ou de recusa, se houver", "no controle, se o retorno é igual ao número de sementes do grupo; abaixo dele, o recall não se calcula"]
+
+[[sondagens.consultas]]
+papel = "controle"
+onde = "busca avançada"
+sementes = true
+
+[[sondagens.consultas]]
+papel = "teste"
+expressao = "EB4"
+sementes = true
+onde = "busca avançada"
+muda = "EB4 restrita às sementes, na distância da base (`NEAR/5`)"
+
+[[sondagens.consultas]]
+papel = "teste"
+expressao = "EB4"
+distancia = 3
+sementes = true
+onde = "busca avançada"
+muda = "`NEAR/3` entre as âncoras, restrita às sementes"
+
+[[sondagens.consultas]]
+papel = "teste"
+expressao = "EB4"
+distancia = 1
+sementes = true
+onde = "busca avançada"
+muda = "`NEAR/1` entre as âncoras, restrita às sementes"
+
+[[sondagens.leituras]]
+resultado = "as três formas restritas recuperam ao menos uma semente e o retorno não cresce quando a distância diminui"
+relacao = "0 < R4 <= R3 <= R2 <= R1"
+conclusao = "a restrição às sementes se aplica nas três distâncias; o recall de cada forma é o retorno dela sobre o do controle"
+estado = "medicao"
+
+[[sondagens.leituras]]
+resultado = "controle zero, mensagem de recusa, ou retornos fora da relação da primeira leitura"
+conclusao = "inconclusiva: levar ao pesquisador"
+estado = "nao_verificado"
+
 # >>> resultados registrados — gravado por `busca sondar`; não editar
 [[resultados]]
 id = "sd1-2026-11-25"

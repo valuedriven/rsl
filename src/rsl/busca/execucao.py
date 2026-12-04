@@ -89,11 +89,25 @@ class Divergente(Reprovado):
     """Retorno declarado diferente do lido, sem justificativa: a execução é recusada."""
 
 
+def problemas_defasagem(ctx, d, sigla, ligada=True):
+    """[texto] das divergências entre a execução e a geração, pelas conferências que já
+    existem: cada STR do protocolo contra a STR gerada do quadro e o procedimento gravado da
+    base da execução contra a geração. A STR defasada bloqueia toda base; o procedimento
+    defasado bloqueia só a sua. `ligada=False` desliga a guarda (para o autoteste provar que
+    o caso falharia sem ela)."""
+    if not ligada:
+        return []
+    from ..geracao import problemas_str                            # noqa: PLC0415
+    from ..procedimentos import problemas_igualdade                 # noqa: PLC0415
+    return list(problemas_str(d)) + [texto for s, texto in problemas_igualdade(ctx, d)
+                                     if s == sigla]
+
+
 def prepara(b, base, expressao, arquivo, retorno, data_hora=None, justificar="",
             filtros=None, texto=None):
     """A execução conferida pelas regras que não dependem do Zotero: expressão, base,
-    filtros, arquivo legível, retorno contra o arquivo, texto e identificador. Nada grava e
-    não acessa o Zotero."""
+    filtros, arquivo legível, retorno contra o arquivo, defasagem da STR e do procedimento
+    da base, texto e identificador. Nada grava e não acessa o Zotero."""
     id_expr = b.exige_expressao(expressao)
     bd, nome = b.exige_bd(base)
     filtros = _filtros(filtros)
@@ -118,6 +132,13 @@ def prepara(b, base, expressao, arquivo, retorno, data_hora=None, justificar="",
                              f"retorno da base.\n  Se a diferença for conhecida e aceitável, "
                              f"repita com --justificar \"motivo\".")
         status, just = "divergente_justificada", justificar.strip()
+
+    defasagem = problemas_defasagem(b.ctx, b.d, nome)
+    if defasagem:
+        raise Reprovado(
+            f"importação recusada: a execução da {nome} não corresponde à geração, e nada "
+            f"foi registrado nem levado ao Zotero:\n" +
+            "\n".join(f"  - {x}" for x in defasagem))
 
     agora = data_hora or datetime.datetime.now().astimezone().isoformat(timespec="seconds")
     ident = identificador_execucao(nome, id_expr, agora, regs)
@@ -200,7 +221,8 @@ def registrar(b, base, expressao, arquivo, retorno, data_hora=None, justificar="
               filtros=None, texto=None, cliente=None):
     """Registra uma execução, importa a exportação e grava o cache.
 
-    Retorno divergente sem justificativa é RECUSADO (REPROVADO): nada é gravado. Falha na
+    Retorno divergente sem justificativa é RECUSADO (REPROVADO): nada é gravado. STR ou
+    procedimento da base defasados também recusam antes do Zotero (REPROVADO). Falha na
     importação interrompe sem gravar a execução; a coleção criada fica relatada e a repetição
     só acrescenta o que falta.
     """

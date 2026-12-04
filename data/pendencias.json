@@ -63,6 +63,26 @@
       "bloqueia": "as três filtragens (M3/E3) e, pelo plano §7, a busca definitiva",
       "acao_sugerida": "confirmar os dois nomes no plano §4.2 e na planilha de competências; não confirmados até o marco, decidir entre continuidade e replanejamento e registrar a decisão.",
       "responsavel": "pesquisador"
+    },
+    {
+      "id": "PD47",
+      "categoria": "conferencias-da-busca",
+      "base": "BD3 — ERIC",
+      "descricao": "O recorte de CE1 e CE2 na ERIC passa a ser local, pelo ano do registro exportado, com a EB4 e a EB5 executadas sem filtro de data (data/historico.md, 2026-12-03, \"Recorte temporal da ERIC aplicado localmente\"). As ferramentas ainda não sustentam esse meio: o destino de critério não tem a forma local, `busca derivar` trata registro fora do intervalo como divergência, e as conferências da busca não recortam. A implementação é a change `recorte-temporal-local`.",
+      "origem": "data/historico.md, 2026-12-03; buscas/eric/sondagens.toml, resultado BD3/sd27-2026-12-03",
+      "bloqueia": "a execução da EB4 e da EB5 na ERIC",
+      "acao_sugerida": "aplicar a change `recorte-temporal-local` e regenerar o procedimento da ERIC; depois executar a EB4 e a EB5 da ERIC sem filtro de data (skill executar-busca).",
+      "responsavel": "pesquisador; agente, na change"
+    },
+    {
+      "id": "PD48",
+      "categoria": "conferencias-da-busca",
+      "base": "BD3 — ERIC",
+      "descricao": "Na execução de 2026-12-03, a consulta 4d da EB4 na ERIC (termo específico no resumo × fator situacional) não apresentou resultados, e a reexecução, segundo o pesquisador, confirmou o retorno zero. `busca importar` não registra exportação vazia: a consulta fica sem execução registrada, e a EB4 da ERIC, registrada só pelas consultas 4a, 4b e 4c, sem que o registro mostre que a 4d foi executada.",
+      "origem": "rodada de execução de 2026-12-03 (tmp/buscas-202612032145), relato do pesquisador",
+      "bloqueia": "o relato da EB4 da ERIC como completa",
+      "acao_sugerida": "decidir como o retorno zero de uma consulta se registra (execução sem registros no registro das execuções, que exige mudança no importador, ou anotação no relato da busca) e aplicar.",
+      "responsavel": "pesquisador"
     }
   ]
 }

@@ -20,7 +20,7 @@ from ..markdown import normaliza
 from ..saida import Saida
 from . import Busca
 from .derivacao import carrega_facetas, facetas_atingidas, padrao, segmentos_do
-from .registro import carrega_consultas, chave_dedup
+from .registro import carrega_consultas, chave_dedup, exige_vigentes
 from .sensibilidade import le_arquivo_sensibilidade, registros_da_expressao
 
 SIM = ("sim", "s", "1", "true")
@@ -349,6 +349,8 @@ def analisa(b, base, termos=()):
     """Relato completo da análise da sensibilidade de uma base; `termos` simula a ampliação."""
     _, sigla = b.exige_bd(base)
     termos = valida_termos(b, termos) if termos else ()
+    _, validas = carrega_consultas(b)
+    exige_vigentes(b, sigla, (b.executada, b.sonda), validas)
     amostra = le_amostra(b, sigla)
     executada, _, perda = leitura_da_perda(b, sigla)
     pares = casa_amostra(amostra, perda, sigla)

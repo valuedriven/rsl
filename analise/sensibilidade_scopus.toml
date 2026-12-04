@@ -1,6 +1,8 @@
 # Sensibilidade da base scopus — amostra da sonda a classificar à mão.
 #
-# Edite só `elegivel` (vazio, "sim" ou "não") e `nota` (texto livre) de cada [[amostra]].
+# Edite `elegivel` (vazio, "sim" ou "não"), `facetas` (true ou false em cada faceta do
+# protocolo, por exemplo `facetas = { FCT1 = true, FCT2 = true, FCT3 = false, FCT4 = false }`)
+# e `nota` (texto livre) de cada [[amostra]].
 # `chave`, `titulo`, `ano` e `doi` são calculados, e a ordem é a de leitura (ou a do título,
 # sem a cópia das sementes): a regravação a refaz e preserva só a classificação das chaves
 # que continuam na perda.
@@ -11,6 +13,7 @@
 [[amostra]]
 chave = "doi:10.1007/978-3-031-93103-1_22"
 elegivel = "sim"
+facetas = {}
 nota = ""
 titulo = "Importance of ICT in the Modality of Education Personal Learning (P-learning)"
 ano = "2025"
@@ -19,6 +22,7 @@ doi = "10.1007/978-3-031-93103-1_22"
 [[amostra]]
 chave = "doi:10.1145/3438872.3439091"
 elegivel = "sim"
+facetas = {}
 nota = ""
 titulo = "Construction of Curriculum Knowledge Map based on Ontology"
 ano = "2020"
@@ -27,6 +31,7 @@ doi = "10.1145/3438872.3439091"
 [[amostra]]
 chave = "doi:10.5220/0009414804150422"
 elegivel = "sim"
+facetas = {}
 nota = ""
 titulo = "Ontology based UX personalization for gamified education"
 ano = "2020"
@@ -35,6 +40,7 @@ doi = "10.5220/0009414804150422"
 [[amostra]]
 chave = "doi:10.1145/3434780.3436609"
 elegivel = "sim"
+facetas = {}
 nota = ""
 titulo = "A Conceptual Model for Personalized Learning based on Educational Robots"
 ano = "2020"
@@ -43,6 +49,7 @@ doi = "10.1145/3434780.3436609"
 [[amostra]]
 chave = "ti:radical and beyond an encounter between relational ontology and sustainability education"
 elegivel = "não"
+facetas = {}
 nota = ""
 titulo = "Radical and beyond: An encounter between relational ontology and sustainability education"
 ano = "2020"
@@ -51,6 +58,7 @@ doi = ""
 [[amostra]]
 chave = "doi:10.1007/s10209-019-00684-9"
 elegivel = "sim"
+facetas = {}
 nota = ""
 titulo = "Technological ecosystems and ontologies for an educational model based on Web 3.0"
 ano = "2019"
@@ -59,46 +67,52 @@ doi = "10.1007/s10209-019-00684-9"
 [[amostra]]
 chave = "doi:10.1109/icde.2019.00229"
 elegivel = "sim"
+facetas = {}
 nota = ""
 titulo = "CogLearn: A cognitive graph-oriented online learning system"
 ano = "2019"
 doi = "10.1109/ICDE.2019.00229"
 
 [[amostra]]
-chave = "doi:10.3390/su11164324"
-elegivel = "sim"
-nota = ""
-titulo = "Mapping students' development in response to sustainability education: A conceptual model"
-ano = "2019"
-doi = "10.3390/su11164324"
-
-[[amostra]]
 chave = "doi:10.1109/bdkcse53180.2021.9627252"
 elegivel = "sim"
+facetas = {}
 nota = ""
 titulo = "Conceptual Model of Intelligent Educational System and the Need of Big Data Analytics"
 ano = "2021"
 doi = "10.1109/BdKCSE53180.2021.9627252"
 
 [[amostra]]
-chave = "doi:10.1108/ijilt-10-2024-0240"
+chave = "doi:10.3390/su11164324"
 elegivel = "sim"
+facetas = {}
 nota = ""
-titulo = "Generative AI-driven personalization of the Community of Inquiry model: enhancing individualized learning experiences in digital classrooms"
-ano = "2025"
-doi = "10.1108/IJILT-10-2024-0240"
+titulo = "Mapping students' development in response to sustainability education: A conceptual model"
+ano = "2019"
+doi = "10.3390/su11164324"
 
 [[amostra]]
 chave = "doi:10.5220/0010174403130320"
 elegivel = "sim"
+facetas = {}
 nota = ""
 titulo = "Some techniques for intelligent searching on ontology-based knowledge domain in e-learning"
 ano = "2020"
 doi = "10.5220/0010174403130320"
 
 [[amostra]]
+chave = "doi:10.1108/ijilt-10-2024-0240"
+elegivel = "sim"
+facetas = {}
+nota = ""
+titulo = "Generative AI-driven personalization of the Community of Inquiry model: enhancing individualized learning experiences in digital classrooms"
+ano = "2025"
+doi = "10.1108/IJILT-10-2024-0240"
+
+[[amostra]]
 chave = "ti:integration architecture and support ontology for recommendation of educational objects in virtual learning environments"
 elegivel = "sim"
+facetas = {}
 nota = ""
 titulo = "Integration architecture and support ontology for recommendation of educational objects in virtual learning environments"
 ano = "2020"
@@ -107,30 +121,34 @@ doi = ""
 [[amostra]]
 chave = "doi:10.1007/978-3-030-47945-9_158"
 elegivel = "sim"
+facetas = {}
 nota = ""
 titulo = "Overview of Promising Educational Services for a “Green” Digital Future: Online, Lifelong and Distance Learning"
 ano = "2020"
 doi = "10.1007/978-3-030-47945-9_158"
 
 [[amostra]]
-chave = "doi:10.1177/0340035219881641"
-elegivel = "sim"
-nota = ""
-titulo = "Semantic modeling for education of library and information sciences in Iran, based on Soft Systems Methodology"
-ano = "2020"
-doi = "10.1177/0340035219881641"
-
-[[amostra]]
 chave = "doi:10.3389/fcomp.2026.1798475"
 elegivel = "não"
+facetas = {}
 nota = ""
 titulo = "Artificial intelligence in physical examination teaching in Latin America: a critical narrative review and conceptual model proposal"
 ano = "2026"
 doi = "10.3389/fcomp.2026.1798475"
 
 [[amostra]]
+chave = "doi:10.1177/0340035219881641"
+elegivel = "sim"
+facetas = {}
+nota = ""
+titulo = "Semantic modeling for education of library and information sciences in Iran, based on Soft Systems Methodology"
+ano = "2020"
+doi = "10.1177/0340035219881641"
+
+[[amostra]]
 chave = "doi:10.18293/seke2017-185"
 elegivel = "sim"
+facetas = {}
 nota = ""
 titulo = "A lightweight approach for evaluating sufficiency of ontologies"
 ano = "2017"
@@ -139,6 +157,7 @@ doi = "10.18293/SEKE2017-185"
 [[amostra]]
 chave = "doi:10.4337/9781035338764.00019"
 elegivel = "não"
+facetas = {}
 nota = ""
 titulo = "AI in our Common Future: AI for Sustainability Education Beyond the Anthropocene"
 ano = "2025"
@@ -147,6 +166,7 @@ doi = "10.4337/9781035338764.00019"
 [[amostra]]
 chave = "ti:tracing a path toward social empathy the development of the multicultural awareness and empathy orientations model"
 elegivel = "não"
+facetas = {}
 nota = ""
 titulo = "Tracing a Path Toward Social Empathy: The Development of the Multicultural Awareness and Empathy Orientations Model"
 ano = "2023"
@@ -155,6 +175,7 @@ doi = ""
 [[amostra]]
 chave = "ti:modeling and evaluation of the mathematical educational ontology"
 elegivel = "sim"
+facetas = {}
 nota = ""
 titulo = "Modeling and evaluation of the mathematical educational ontology"
 ano = "2020"
@@ -163,6 +184,7 @@ doi = ""
 [[amostra]]
 chave = "doi:10.1007/978-3-031-84081-4_12"
 elegivel = "sim"
+facetas = {}
 nota = ""
 titulo = "Critical Thinking in Sustainable Business: Examining Pragmatic and Ethical Issues for Supporting Biodiversity (Eco-centrism) in Business Education"
 ano = "2025"
@@ -171,6 +193,7 @@ doi = "10.1007/978-3-031-84081-4_12"
 [[amostra]]
 chave = "doi:10.1108/ijshe-07-2021-0310"
 elegivel = "sim"
+facetas = {}
 nota = ""
 titulo = "Development of assessment framework for environmental sustainability in higher education institutions"
 ano = "2022"
@@ -179,30 +202,34 @@ doi = "10.1108/IJSHE-07-2021-0310"
 [[amostra]]
 chave = "ti:cfl kg a knowledge graph for instructional support in chinese as a foreign language"
 elegivel = "sim"
+facetas = {}
 nota = ""
 titulo = "CFL-KG: A Knowledge Graph for Instructional Support in Chinese as a Foreign Language"
 ano = "2026"
 doi = ""
 
 [[amostra]]
-chave = "doi:10.18260/1-2--57623"
-elegivel = "sim"
-nota = ""
-titulo = "An Ontology-Based Reasoner in Aerospace Engineering Education"
-ano = "2025"
-doi = "10.18260/1-2--57623"
-
-[[amostra]]
 chave = "doi:10.1007/978-3-030-96383-5_2"
 elegivel = "sim"
+facetas = {}
 nota = ""
 titulo = "Formation of an Ontology-Based Model of Interaction Between the Railway Industry and Engineering Education"
 ano = "2022"
 doi = "10.1007/978-3-030-96383-5_2"
 
 [[amostra]]
+chave = "doi:10.18260/1-2--57623"
+elegivel = "sim"
+facetas = {}
+nota = ""
+titulo = "An Ontology-Based Reasoner in Aerospace Engineering Education"
+ano = "2025"
+doi = "10.18260/1-2--57623"
+
+[[amostra]]
 chave = "doi:10.2478/ttj-2019-0024"
 elegivel = "não"
+facetas = {}
 nota = ""
 titulo = "Ontology-Based Approach for Human Competency Gap Analysis in Air Traffic Management"
 ano = "2019"
@@ -211,6 +238,7 @@ doi = "10.2478/ttj-2019-0024"
 [[amostra]]
 chave = "doi:10.1080/07393148.2019.1686737"
 elegivel = "não"
+facetas = {}
 nota = ""
 titulo = "Disentangling Neoliberalism from Leadership Education: Critical Approaches to Leadership Learning and Development in Higher Education"
 ano = "2019"
@@ -219,6 +247,7 @@ doi = "10.1080/07393148.2019.1686737"
 [[amostra]]
 chave = "doi:10.1007/978-3-032-04378-8_22"
 elegivel = "não"
+facetas = {}
 nota = ""
 titulo = "The Impact of Digital Marketing on Student Enrollment in Higher Education: A Conceptual Model"
 ano = "2026"
@@ -227,6 +256,7 @@ doi = "10.1007/978-3-032-04378-8_22"
 [[amostra]]
 chave = "doi:10.1177/2096531120904247"
 elegivel = "não"
+facetas = {}
 nota = ""
 titulo = "Learning Experience: An Alternative Understanding Inspired by Thinking Through Confucius"
 ano = "2020"
@@ -235,6 +265,7 @@ doi = "10.1177/2096531120904247"
 [[amostra]]
 chave = "doi:10.1088/1742-6596/2330/1/012012"
 elegivel = "sim"
+facetas = {}
 nota = ""
 titulo = "Research on the key technology of course ontology construction"
 ano = "2022"
@@ -243,6 +274,7 @@ doi = "10.1088/1742-6596/2330/1/012012"
 [[amostra]]
 chave = "doi:10.15587/1729-4061.2024.314129"
 elegivel = "não"
+facetas = {}
 nota = ""
 titulo = "ONTOLOGY MODELING FOR AUTOMATION OF QUESTIONNAIRE DATA PROCESSING"
 ano = "2024"
@@ -251,30 +283,34 @@ doi = "10.15587/1729-4061.2024.314129"
 [[amostra]]
 chave = "doi:10.1109/icatiece56365.2022.10046839"
 elegivel = "sim"
+facetas = {}
 nota = ""
 titulo = "Design of Online English Education Implementation Path Analysis System based on SVM+LDA"
 ano = "2022"
 doi = "10.1109/ICATIECE56365.2022.10046839"
 
 [[amostra]]
-chave = "doi:10.1097/acm.0000000000001835"
-elegivel = "sim"
-nota = ""
-titulo = "Accreditation of medical education programs: Moving from student outcomes to continuous quality improvement measures"
-ano = "2018"
-doi = "10.1097/ACM.0000000000001835"
-
-[[amostra]]
 chave = "doi:10.1007/s00766-020-00329-x"
 elegivel = "não"
+facetas = {}
 nota = ""
 titulo = "A retrospective on Telos as a metamodeling language for requirements engineering"
 ano = "2021"
 doi = "10.1007/s00766-020-00329-x"
 
 [[amostra]]
+chave = "doi:10.1097/acm.0000000000001835"
+elegivel = "sim"
+facetas = {}
+nota = ""
+titulo = "Accreditation of medical education programs: Moving from student outcomes to continuous quality improvement measures"
+ano = "2018"
+doi = "10.1097/ACM.0000000000001835"
+
+[[amostra]]
 chave = "doi:10.1007/s42979-025-04583-0"
 elegivel = "não"
+facetas = {}
 nota = ""
 titulo = "OntoJoint: Towards an Ontology to Define Screw Joints for Mechanical Engineering Applications"
 ano = "2025"
@@ -283,6 +319,7 @@ doi = "10.1007/s42979-025-04583-0"
 [[amostra]]
 chave = "doi:10.21606/drs.2026.2409"
 elegivel = "sim"
+facetas = {}
 nota = ""
 titulo = "Support designer’s wellbeing: Understanding resilience in design education as a wicked challenge"
 ano = "2026"
@@ -291,6 +328,7 @@ doi = "10.21606/drs.2026.2409"
 [[amostra]]
 chave = "ti:an educational ontology for formal languages and compilers"
 elegivel = "sim"
+facetas = {}
 nota = ""
 titulo = "An Educational Ontology for Formal Languages and Compilers"
 ano = "2020"
@@ -299,6 +337,7 @@ doi = ""
 [[amostra]]
 chave = "doi:10.1145/3716554.3716598"
 elegivel = "sim"
+facetas = {}
 nota = ""
 titulo = "Utilizing LLMs and ontologies to query educational knowledge graphs"
 ano = "2025"
@@ -307,30 +346,34 @@ doi = "10.1145/3716554.3716598"
 [[amostra]]
 chave = "doi:10.3991/ijet.v15i08.12039"
 elegivel = "não"
+facetas = {}
 nota = ""
 titulo = "ERP Adoption and Acceptance in Saudi Arabia Higher Education: A Conceptual Model Development https://doi.org/10.3991/iiet.v15i15.12039"
 ano = "2020"
 doi = "10.3991/IJET.V15I08.12039"
 
 [[amostra]]
-chave = "doi:10.5281/zenodo.7045110"
-elegivel = "sim"
-nota = ""
-titulo = "The Philosophical Dimension in Educational Research: Ontological, Epistemological and Methodological Implications in the University Context"
-ano = "2022"
-doi = "10.5281/zenodo.7045110"
-
-[[amostra]]
 chave = "doi:10.1057/s41599-025-06253-1"
 elegivel = "não"
+facetas = {}
 nota = ""
 titulo = "Exploring trust in generative AI for higher education institutions: a systematic literature review focused on educators"
 ano = "2025"
 doi = "10.1057/s41599-025-06253-1"
 
 [[amostra]]
+chave = "doi:10.5281/zenodo.7045110"
+elegivel = "sim"
+facetas = {}
+nota = ""
+titulo = "The Philosophical Dimension in Educational Research: Ontological, Epistemological and Methodological Implications in the University Context"
+ano = "2022"
+doi = "10.5281/zenodo.7045110"
+
+[[amostra]]
 chave = "doi:10.1109/cscmp45713.2019.8976493"
 elegivel = "sim"
+facetas = {}
 nota = ""
 titulo = "The Use of Artificial Intelligence in Modern Educational Technologies in the Transition to a Smart Society"
 ano = "2019"
@@ -339,6 +382,7 @@ doi = "10.1109/CSCMP45713.2019.8976493"
 [[amostra]]
 chave = "doi:10.1177/14604582241287010"
 elegivel = "não"
+facetas = {}
 nota = ""
 titulo = "Empowering healthcare education: A multilingual ontology for medical informatics and digital health (MIMO) integrated to artificial intelligence powered training in smart hospitals"
 ano = "2024"
@@ -347,30 +391,34 @@ doi = "10.1177/14604582241287010"
 [[amostra]]
 chave = "doi:10.1177/02761467261458994"
 elegivel = "não"
+facetas = {}
 nota = ""
 titulo = "Navigating Disciplinary Contradictions in Social Marketing: The DAfSM Framework for Critical Advancement"
 ano = "2026"
 doi = "10.1177/02761467261458994"
 
 [[amostra]]
-chave = "doi:10.1080/14613808.2019.1612340"
-elegivel = "não"
-nota = ""
-titulo = "The Dalcroze diamond: a theory of spiritual experiences in Dalcroze Eurhythmics"
-ano = "2019"
-doi = "10.1080/14613808.2019.1612340"
-
-[[amostra]]
 chave = "doi:10.5771/0943-7444-2023-3-160"
 elegivel = "não"
+facetas = {}
 nota = ""
 titulo = "Education in Knowledge Organization (KO)"
 ano = "2023"
 doi = "10.5771/0943-7444-2023-3-160"
 
 [[amostra]]
+chave = "doi:10.1080/14613808.2019.1612340"
+elegivel = "não"
+facetas = {}
+nota = ""
+titulo = "The Dalcroze diamond: a theory of spiritual experiences in Dalcroze Eurhythmics"
+ano = "2019"
+doi = "10.1080/14613808.2019.1612340"
+
+[[amostra]]
 chave = "ti:university business incubators best practice factors affecting thailand ubi performance"
 elegivel = "não"
+facetas = {}
 nota = ""
 titulo = "University business incubators best practice: Factors affecting Thailand UBI performance"
 ano = "2019"
@@ -379,6 +427,7 @@ doi = ""
 [[amostra]]
 chave = "doi:10.1145/3183440.3195062"
 elegivel = "sim"
+facetas = {}
 nota = ""
 titulo = "Poster: A conceptual model for cooperative thinking"
 ano = "2018"
@@ -387,6 +436,7 @@ doi = "10.1145/3183440.3195062"
 [[amostra]]
 chave = "doi:10.48084/etasr.6170"
 elegivel = "não"
+facetas = {}
 nota = ""
 titulo = "A Blockchain-based Conceptual Model to Address Educational Certificate Verification Challenges in Tanzania"
 ano = "2023"
@@ -395,6 +445,7 @@ doi = "10.48084/etasr.6170"
 [[amostra]]
 chave = "doi:10.1080/09540253.2017.1324131"
 elegivel = "não"
+facetas = {}
 nota = ""
 titulo = "‘Is it because I’m a woman?’ Gender-based attributional ambiguity in higher education administration"
 ano = "2019"
@@ -403,6 +454,7 @@ doi = "10.1080/09540253.2017.1324131"
 [[amostra]]
 chave = "doi:10.4324/9781003163527-7"
 elegivel = "sim"
+facetas = {}
 nota = ""
 titulo = "Towards a critical realist ontology for spatial education analysis"
 ano = "2022"
@@ -411,6 +463,7 @@ doi = "10.4324/9781003163527-7"
 [[amostra]]
 chave = "doi:10.1108/s1479-368720180000031013"
 elegivel = "não"
+facetas = {}
 nota = ""
 titulo = "Becoming-with/in educational research: Minor accounts as care-full inquiry"
 ano = "2018"
@@ -419,6 +472,7 @@ doi = "10.1108/S1479-368720180000031013"
 [[amostra]]
 chave = "doi:10.1007/978-3-031-69405-9_4"
 elegivel = "não"
+facetas = {}
 nota = ""
 titulo = "Hospicing Hope in Education: Swansongs, Sustainability, and a Pedagogical Ethic of Listening"
 ano = "2024"
@@ -427,6 +481,7 @@ doi = "10.1007/978-3-031-69405-9_4"
 [[amostra]]
 chave = "doi:10.1080/0046760x.2024.2306978"
 elegivel = "não"
+facetas = {}
 nota = ""
 titulo = "What if Göbekli Tepe was an Open School? A Thought-Provoking Approach to the Genesis of Cultural Revolution"
 ano = "2024"

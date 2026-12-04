@@ -7,7 +7,7 @@ import re
 
 from ..config import relativo
 from ..dados import CMD_IMPORTAR
-from ..erros import DadosInvalidos
+from ..erros import DadosInvalidos, Reprovado
 from ..markdown import normaliza
 from .leitores import le_arquivo
 
@@ -104,6 +104,32 @@ def carrega_consultas(b, exigir=True):
             f"  Registre a execução primeiro:\n"
             f"  {CMD_IMPORTAR} <base> <expressao> <arquivo> --retorno <n>")
     return dado, validas
+
+
+def exige_vigentes(b, sigla, expressoes, validas):
+    """Reprova a leitura de execução cujo texto registrado não é o vigente da expressão.
+
+    A defasagem é a mesma do relatório (`defasagens`): texto diferente do vigente, sem texto
+    registrado ou texto vigente indeterminável. Uma linha por execução (base, expressão,
+    execução, identificador, motivo), seguida da ação que a corrige: reexecutar pelo
+    procedimento vigente e importar. Sem texto vigente, a igualdade não se confere.
+    """
+    from .indicadores import defasagens                            # noqa: PLC0415
+    alvo = {str(e) for e in expressoes}
+    consultas = [c for c in validas
+                 if c.get("base") == sigla and c.get("expressao") in alvo]
+    achados = defasagens(b, consultas)
+    if not achados:
+        return
+    identificador_de = {str(c.get("execucao") or c.get("id") or ""):
+                         c.get("identificador", "") for c in consultas}
+    linhas = [f"execução defasada — o texto registrado não é o vigente da expressão na "
+              f"base {sigla}:"]
+    linhas += [f"  - {s} {e} {x} ({identificador_de.get(x, '')}): {m}"
+               for s, e, x, m in achados]
+    linhas.append(f"Reexecute pelo procedimento vigente ({b.config.procedimento(sigla)}) e "
+                  f"importe: {CMD_IMPORTAR} {sigla} <expressão> <arquivo> --retorno <n>")
+    raise Reprovado("\n".join(linhas))
 
 
 MOTIVO_SONDA = "sonda"

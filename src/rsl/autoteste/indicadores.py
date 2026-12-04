@@ -317,6 +317,49 @@ def _sintetico(ctx, g):
                       ("aderencia", "calibracao", "sensibilidade", "fracao_elegivel",
                        "lacuna_representacao", "fidelidade")]))
 
+        # Partição: o texto vigente é o de qualquer consulta da expressão. A ERIC executa
+        # a EB4 em quatro consultas; a execução com o texto de uma delas é vigente.
+        achado = None
+        for base_d in b0.d["bases"]:
+            try:
+                _, cpart = composicao_da_base(ctx, b0.d, base_d["sigla"])
+            except ErroRSL:
+                continue
+            for ident, e in cpart.expressoes.items():
+                textos = [" ".join(str(x.get("texto") or "").split())
+                          for x in e["consultas"]]
+                if len(textos) > 1 and len(set(textos)) > 1:
+                    j = next(k for k, t in enumerate(textos) if t != textos[0])
+                    achado = (base_d["sigla"], ident, textos[j], textos[0])
+                    break
+            if achado is not None:
+                break
+        if achado is None:
+            g.nao_executa("partição: nenhuma expressão com consultas vigentes distintas",
+                          quantos=3)
+        else:
+            psigla, pexpr, ptexto, pprimeiro = achado
+            vigente = [{"base": psigla, "expressao": pexpr, "execucao": "EX1",
+                        "texto": ptexto}]
+            fora = [dict(vigente[0], texto="texto que não é o vigente")]
+            g.testa("partição: execução com o texto de uma consulta vigente não é defasada",
+                    not I.defasagens(b0, vigente), repr(I.defasagens(b0, vigente)))
+            g.testa("partição: execução fora das consultas vigentes sai defasada, "
+                    "nomeando-a",
+                    I.defasagens(b0, fora) == [(psigla, pexpr, "EX1",
+                                                "texto diferente do vigente")]
+                    and I.defasadas(b0, fora) == [(psigla, pexpr,
+                                                   "texto diferente do vigente")],
+                    repr(I.defasagens(b0, fora)))
+            original = I._textos_vigentes
+            I._textos_vigentes = (lambda _b, _c, _s, _e, _t=pprimeiro: {_t})
+            try:
+                so_primeira = I.defasagens(b0, vigente)
+            finally:
+                I._textos_vigentes = original
+            g.testa("partição: desligado o tratamento das demais consultas, o caso falharia",
+                    bool(so_primeira), repr(so_primeira))
+
         # Cada cálculo desligado tira o registro do indicador da base.
         for nome in I.INDICADORES:
             original = I._FUNCOES[nome]

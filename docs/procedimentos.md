@@ -327,7 +327,6 @@ Promover um achado a `PDnn` e registrar emenda continuam sendo decisão do pesqu
   - Fonte: `docs/protocolo_busca.md` §Bases de dados (ordem e via de
     acesso); procedimento de busca de cada base §1 (estado de verificação da sintaxe); plano §7
   - Skill: `executar-busca`
-
 - Executar expressões de busca
   - Fonte: `docs/protocolo_busca.md` §Expressões de busca e §Notas
     operacionais; procedimento de busca de cada base §4 (expressões e consultas) e §6 (Como

@@ -217,6 +217,7 @@ def grupos():
         ("plano de duplicatas", busca.plano_de_duplicatas),
         ("registro, importação e deduplicação", busca.registro_e_dedup),
         ("importação por manifesto, com servidor simulado", busca.importacao_por_manifesto),
+        ("importação recusa STR e procedimento defasados", busca.defasagem_na_importacao),
         ("gramática do protocolo", gramatica.casos),
         ("rubrica e grafo da avaliação", avaliacao.casos),
         ("índice e cobertura da avaliação", avaliacao.indice),

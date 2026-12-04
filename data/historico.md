@@ -474,3 +474,14 @@ numerador e denominador. Esses registros não entram
 no corpus. **Não se alteraram** o CE6, o CE7, a QGR nem as expressões: a lacuna é medida, e não
 inferida por ausência, como exige o CE7. Alcance: **método** (componente MET; a sensibilidade
 se remede quando a amostra estiver classificada, sem reexecução).
+
+## 2026-12-03 — Recorte temporal da ERIC aplicado localmente
+
+Na ERIC, o CE1 e o CE2 seriam aplicados pelo filtro de data da página, mas a página não oferece
+o intervalo a partir de 2017 (só a partir de 2018), e o filtro de ano na consulta não equivale
+ao da página. Passa a valer: a EB4 e a EB5 da ERIC se executam **sem filtro de data**, e o
+recorte 2017 até a data de execução se aplica **localmente, pelo ano do registro exportado**,
+antes da derivação e das conferências. Registro sem ano legível segue a regra geral (mantido e
+marcado para a 1ª filtragem). Alcance: **método** (componentes PROC da ERIC, que se regenera;
+EXEC, a revisar na execução; MET, a remedir). **Não se alteraram** o CE1, o CE2, as expressões
+nem o recorte das demais bases, que continuam aplicando o filtro na consulta ou na página.

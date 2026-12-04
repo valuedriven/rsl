@@ -13,7 +13,7 @@ from .derivacao import carrega_facetas, facetas_atingidas
 from .leitores import le_arquivo
 from ..dados import CMD_IMPORTAR
 from .registro import (carrega_consultas, chave_dedup, coleta, consultas_do_corpus,
-                       identifica, selecao_do_corpus)
+                       exige_vigentes, identifica, selecao_do_corpus)
 from .sensibilidade import registros_da_expressao
 
 
@@ -102,6 +102,14 @@ def fidelidade(b, base, expr, caminho=None):
     registros da sua própria base, e os da outra contariam como divergência.
 
     Sem ARQUIVO, a execução direta são as exportações registradas da expressão na base."""
+    _, sigla = b.exige_bd(base)
+    ident = b.exige_expressao(expr)
+    if ident not in (b.sonda, b.executada):
+        # `mede_divergencia` recusa a sonda e a executada com USO; para as demais, a guarda
+        # vem antes de ler o conjunto derivado. Com ARQUIVO, só a executada se confere.
+        _, validas = carrega_consultas(b)
+        exige_vigentes(b, sigla, (b.executada,) if caminho is not None else (b.executada, ident),
+                       validas)
     m = mede_divergencia(b, base, expr, caminho)
     sigla, ident = m["base"], m["expressao"]
     direto, derivado = m["direto"], m["derivado"]

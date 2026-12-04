@@ -23,14 +23,15 @@ from collections import Counter
 
 from .. import zotero as Z
 from ..config import relativo
-from ..erros import DadosInvalidos
+from ..erros import DadosInvalidos, Reprovado
 from ..markdown import normaliza
-from ..saida import Saida
+from ..saida import Saida, mais_grave
 from . import Busca
 from .composicao import satisfaz_em
 from .derivacao import texto_do
 from .leitores import le_arquivo
-from .registro import carrega_consultas, chave_dedup, exige_exportacao
+from .registro import (carrega_consultas, chave_dedup, exige_exportacao,
+                       exige_vigentes)
 
 # Ordem dos campos de cada tabela: o que se edita vem primeiro.
 CAMPOS = ("chave", "elegivel", "facetas", "nota", "titulo", "ano", "doi")
@@ -547,6 +548,12 @@ def sensibilidade(b, base=None):
             print(f"{sigla}: sem {falta} registrada — a sonda exige {b.executada} e "
                   f"{b.sonda} registradas na mesma base. Pulada.")
             codigo = Saida.DADOS
+            continue
+        try:
+            exige_vigentes(b, sigla, (b.executada, b.sonda), validas)
+        except Reprovado as e:
+            print(e)
+            codigo = mais_grave(codigo, Saida.REPROVADO)
             continue
         chaves_exec = {chave_dedup(r) for r in executada}
         perdidos = [r for r in sonda if chave_dedup(r) not in chaves_exec]

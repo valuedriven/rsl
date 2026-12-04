@@ -827,6 +827,149 @@ resultado = "controle zero, ou retornos iguais sem o cruzamento nos títulos, ou
 conclusao = "não se distingue o casamento do plural irregular; levar ao pesquisador"
 estado = "nao_verificado"
 
+[[sondagens]]
+id = "SD25"
+elementos = ["Parênteses aplicam a condição externa ao grupo inteiro"]
+objetivo = "saber se um grupo entre parênteses com `OR` de termos distintos é honrado como grupo, com a condição externa aplicada aos dois membros, ou se a base ignora os parênteses"
+pre_requisitos = ["SD1 registrada com o prefixo de campo verificado", "SD19 registrada: o `OR` fora de parênteses é descartado, o que torna distinguível a forma que ignora os parênteses"]
+depende_de = ["SD1", "SD19"]
+passos = ["submeter as quatro consultas na mesma sessão, uma por vez, na ordem, e anotar o retorno e a mensagem de cada uma", "abrir três registros do teste com `taxonomy` no título e três com `ontology` no título e conferir se todos trazem `education` no resumo"]
+observar = ["retorno exibido de cada consulta", "mensagem de erro, se houver", "presença de `education` no resumo dos registros abertos do teste"]
+
+[[sondagens.consultas]]
+papel = "controle"
+texto = "abstract:education AND title:ontology"
+onde = "caixa de busca"
+
+[[sondagens.consultas]]
+papel = "controle"
+texto = "abstract:education AND title:taxonomy"
+onde = "caixa de busca"
+
+[[sondagens.consultas]]
+papel = "teste"
+texto = "abstract:education AND (title:ontology OR title:taxonomy)"
+onde = "caixa de busca"
+muda = "o grupo entre parênteses une os dois títulos sob a mesma condição"
+
+[[sondagens.consultas]]
+papel = "controle"
+texto = "title:taxonomy"
+onde = "caixa de busca"
+muda = "sem a condição externa: distingue a leitura em que a condição só alcança o primeiro membro"
+
+[[sondagens.leituras]]
+resultado = "o teste supera os dois controles condicionados e fica abaixo do título sem condição, e os registros abertos trazem `education` no resumo"
+relacao = "0 < R1 < R3, 0 < R2 < R3 < R4"
+conferir = "os seis registros abertos do teste trazem `education` no resumo"
+conclusao = "os parênteses são honrados: o `OR` de termos distintos alarga o grupo, e a condição externa se aplica aos dois membros"
+estado = "medicao"
+
+[[sondagens.leituras]]
+resultado = "o teste é igual ao controle do primeiro membro"
+relacao = "0 < R1 = R3"
+conclusao = "os parênteses não são honrados: o segundo membro do grupo é descartado como o `OR` plano da SD19; a composição em grupos não se sustenta"
+estado = "medicao"
+
+[[sondagens.leituras]]
+resultado = "o teste supera o controle do primeiro membro e alcança ou supera o título sem condição"
+relacao = "0 < R1 < R3, R4 <= R3"
+conclusao = "a condição externa não alcança o segundo membro: a base lê `(education AND ontology) OR taxonomy`; a composição em grupos não se sustenta"
+estado = "medicao"
+
+[[sondagens.leituras]]
+resultado = "controle zero, mensagem de erro, ou retornos fora das três relações"
+conclusao = "não se distingue o efeito dos parênteses; levar ao pesquisador"
+estado = "nao_verificado"
+
+[[sondagens]]
+id = "SD26"
+elementos = ["Conjunção de grupos com `OR` na consulta da busca"]
+objetivo = "saber se, na consulta da busca, o grupo da prática e o do fator situacional restringem a consulta das duas âncoras, isto é, se a conjunção de três grupos com `OR` é avaliada como composta"
+pre_requisitos = ["SD25 registrada com os parênteses honrados", "SD12 registrada com o comprimento da consulta mais longa aceito"]
+depende_de = ["SD25", "SD12"]
+passos = ["submeter as três consultas na mesma sessão, uma por vez, na ordem, e anotar o retorno, a mensagem e se o texto mostrado depois da submissão é a consulta inteira", "abrir três registros de cada teste e conferir o termo da 🟦 no título e a raiz da 🟨 no resumo, e no resumo um termo da 🟥 (primeiro teste) ou da 🟧 (segundo teste)", "não aplicar o filtro de data da página: a sondagem compara as consultas, não o recorte"]
+observar = ["retorno exibido de cada consulta", "mensagem de erro, se houver", "se o texto mostrado é a consulta inteira", "termos de cada grupo nos registros abertos"]
+
+[[sondagens.consultas]]
+papel = "controle"
+expressao = "EB5"
+consulta = "5a"
+onde = "caixa de busca"
+
+[[sondagens.consultas]]
+papel = "teste"
+expressao = "EB4"
+consulta = "4a"
+onde = "caixa de busca"
+muda = "acrescenta o grupo 🟥 da prática"
+
+[[sondagens.consultas]]
+papel = "teste"
+expressao = "EB4"
+consulta = "4b"
+onde = "caixa de busca"
+muda = "acrescenta o grupo 🟧 do fator situacional"
+
+[[sondagens.leituras]]
+resultado = "cada teste devolve menos que o controle e mais que zero, e os registros abertos trazem um termo de cada grupo no campo declarado"
+relacao = "0 < R2 < R1, 0 < R3 < R1"
+conferir = "os três registros abertos de cada teste trazem termo da 🟦 no título, raiz da 🟨 no resumo e termo do grupo acrescentado no resumo"
+conclusao = "a consulta da busca é avaliada como conjunção de grupos: o grupo acrescentado restringe"
+estado = "medicao"
+
+[[sondagens.leituras]]
+resultado = "o primeiro teste não devolve menos que o controle"
+relacao = "0 < R1 <= R2"
+conclusao = "o grupo da prática não restringe a consulta: a conjunção de três grupos não se sustenta; levar ao pesquisador antes de executar a EB4"
+estado = "medicao"
+
+[[sondagens.leituras]]
+resultado = "controle zero, texto cortado, mensagem de erro, ou retornos fora das duas relações"
+conclusao = "não se distingue o efeito do grupo acrescentado; levar ao pesquisador"
+estado = "nao_verificado"
+
+[[sondagens]]
+id = "SD27"
+elementos = ["Filtro de data da página de resultados"]
+objetivo = "saber se o filtro de data da página de resultados recorta o retorno ao intervalo 2017–2026 pelo ano de publicação"
+pre_requisitos = ["SD25 registrada com os parênteses honrados"]
+depende_de = ["SD25"]
+passos = ["submeter o controle sem filtro e anotar o retorno", "aplicar o filtro de data da página para 2017 a 2026 e anotar o retorno e o rótulo exato do filtro como a interface o mostra", "no teste, abrir três registros da última página e conferir que o ano de publicação está entre 2017 e 2026", "no controle, abrir registros até achar um com ano anterior a 2017, ou anotar que não se achou"]
+observar = ["retorno exibido antes e depois do filtro", "rótulo exato do filtro aplicado", "ano de publicação dos registros abertos"]
+
+[[sondagens.consultas]]
+papel = "controle"
+expressao = "EB5"
+consulta = "5b"
+onde = "caixa de busca, sem filtro"
+
+[[sondagens.consultas]]
+papel = "teste"
+expressao = "EB5"
+consulta = "5b"
+onde = "caixa de busca, com o filtro de data da página de 2017 a 2026"
+muda = "o filtro de data da página"
+
+[[sondagens.leituras]]
+resultado = "o retorno com filtro é menor que o sem filtro e maior que zero, e os registros abertos do teste estão no intervalo"
+relacao = "0 < R2 < R1"
+conferir = "os três registros abertos da última página do teste têm ano de publicação entre 2017 e 2026"
+conclusao = "o filtro de data da página recorta pelo ano de publicação: é o recorte de CE1 e CE2"
+estado = "medicao"
+
+[[sondagens.leituras]]
+resultado = "o retorno não muda com o filtro, e o controle tem registro anterior a 2017"
+relacao = "0 < R1 = R2"
+conferir = "achou-se no controle registro com ano anterior a 2017"
+conclusao = "o filtro de data da página não recortou; o recorte de CE1 e CE2 não tem meio verificado na ERIC; levar ao pesquisador"
+estado = "medicao"
+
+[[sondagens.leituras]]
+resultado = "controle zero, mensagem de erro, filtro não localizado, ou retornos fora das duas relações"
+conclusao = "não se distingue o efeito do filtro; levar ao pesquisador"
+estado = "nao_verificado"
+
 # >>> resultados registrados — gravado por `busca sondar`; não editar
 [[resultados]]
 id = "sd1-2026-11-26"
@@ -1125,4 +1268,46 @@ leitura = 2
 leitura_origem = "calculada"
 observacao = "evidência: retornos e formas nos títulos transcritos pelo pesquisador, sem captura de tela. Consulta 1 (controle, title:thesaurus): 160; os cinco primeiros títulos trazem thesaurus. Consulta 2 (title:thesauri): 39; os cinco primeiros títulos trazem thesauri. Conferência confirmada: as formas se separam nos títulos abertos. Nenhuma mensagem da interface. Data e hora: informadas pelo pesquisador como \"agora menos 10 minutos\", no momento do relato."
 selo = "d6071b2d030f0acd47d5faaf8d7fdb6b9633033f4dbf340a736f1ff5af2698dc"
+
+[[resultados]]
+id = "sd25-2026-12-03"
+sondagem = "SD25"
+data_hora = "2026-12-03T21:32-03:00"
+consultas = [
+  { texto = "abstract:education AND title:ontology", retorno = 101 },
+  { texto = "abstract:education AND title:taxonomy", retorno = 331 },
+  { texto = "abstract:education AND (title:ontology OR title:taxonomy)", retorno = 430 },
+  { texto = "title:taxonomy", retorno = 1195 },
+]
+leitura = 1
+leitura_origem = "calculada"
+observacao = "conferência feita nos três primeiros registros de cada consulta, inclusive do teste (não 3 com ontology e 3 com taxonomy no título, como pede o roteiro); todos trazem education no resumo. Coerência aritmética: R1 + R2 − R3 = 2, compatível com a união dos dois membros sob a mesma condição"
+selo = "ac7ef381e780f79d8398f47f739905c9fec7bcfa8fc40b65e84f7c7bfc9005dc"
+
+[[resultados]]
+id = "sd26-2026-12-03"
+sondagem = "SD26"
+data_hora = "2026-12-03T21:32-03:00"
+consultas = [
+  { texto = "(title:thesaurus OR title:thesauri OR title:\"controlled vocabulary\" OR title:\"controlled vocabularies\" OR title:taxonomy OR title:taxonomies OR title:\"classification scheme\" OR title:\"classification schemes\" OR title:ontology OR title:ontologies OR title:\"knowledge representation\" OR title:\"knowledge representations\" OR title:\"knowledge organization\" OR title:\"knowledge organizations\" OR title:\"conceptual model\" OR title:\"conceptual models\") AND (abstract:education OR abstract:educational OR abstract:learning OR abstract:teaching OR abstract:learner OR abstract:learners)", retorno = 1515 },
+  { texto = "(title:thesaurus OR title:thesauri OR title:\"controlled vocabulary\" OR title:\"controlled vocabularies\" OR title:taxonomy OR title:taxonomies OR title:\"classification scheme\" OR title:\"classification schemes\" OR title:ontology OR title:ontologies OR title:\"knowledge representation\" OR title:\"knowledge representations\" OR title:\"knowledge organization\" OR title:\"knowledge organizations\" OR title:\"conceptual model\" OR title:\"conceptual models\") AND (abstract:education OR abstract:educational OR abstract:learning OR abstract:teaching OR abstract:learner OR abstract:learners) AND (abstract:\"instructional technique\" OR abstract:\"instructional techniques\" OR abstract:\"pedagogical practice\" OR abstract:\"pedagogical practices\" OR abstract:\"educational practices\" OR abstract:\"educational practice\" OR abstract:\"teaching methods\" OR abstract:\"teaching method\" OR abstract:\"teaching practice\" OR abstract:\"teaching practices\")", retorno = 67 },
+  { texto = "(title:thesaurus OR title:thesauri OR title:\"controlled vocabulary\" OR title:\"controlled vocabularies\" OR title:taxonomy OR title:taxonomies OR title:\"classification scheme\" OR title:\"classification schemes\" OR title:ontology OR title:ontologies OR title:\"knowledge representation\" OR title:\"knowledge representations\" OR title:\"knowledge organization\" OR title:\"knowledge organizations\" OR title:\"conceptual model\" OR title:\"conceptual models\") AND (abstract:education OR abstract:educational OR abstract:learning OR abstract:teaching OR abstract:learner OR abstract:learners) AND (abstract:\"situational factor\" OR abstract:\"situational factors\" OR abstract:\"interfering factor\" OR abstract:\"interfering factors\" OR abstract:\"educational environment\" OR abstract:\"educational environments\")", retorno = 10 },
+]
+leitura = 1
+leitura_origem = "calculada"
+observacao = "conferência dos registros abertos e do texto inteiro na caixa confirmada pelo pesquisador"
+selo = "3c8767b961e4be861a2fd22c9b63843070ba23070f342bfc7e7a2aae54614532"
+
+[[resultados]]
+id = "sd27-2026-12-03"
+sondagem = "SD27"
+data_hora = "2026-12-03T21:32-03:00"
+consultas = [
+  { texto = "(abstract:\"controlled vocabulary\" OR abstract:\"controlled vocabularies\" OR abstract:\"metadata schema\" OR abstract:thesauri OR abstract:\"ontology engineering\" OR abstract:\"ontology design pattern\") AND (abstract:education OR abstract:educational OR abstract:learning OR abstract:teaching OR abstract:learner OR abstract:learners)", retorno = 130 },
+  { texto = "(abstract:\"controlled vocabulary\" OR abstract:\"controlled vocabularies\" OR abstract:\"metadata schema\" OR abstract:thesauri OR abstract:\"ontology engineering\" OR abstract:\"ontology design pattern\") AND (abstract:education OR abstract:educational OR abstract:learning OR abstract:teaching OR abstract:learner OR abstract:learners)", retorno = 14 },
+]
+leitura = 3
+leitura_origem = "declarada"
+observacao = "a página não oferece o intervalo 2017–2026: o filtro aplicado no teste foi o disponível, rotulado 'Since 2018 (last 10 years)'. Com ele, 130 → 14, e os registros conferidos têm ano entre 2018 e 2026: o filtro recorta pelo ano, mas não alcança 2017 (CE1). Inconclusiva quanto ao recorte previsto; decisão sobre 2017 com o pesquisador"
+selo = "0da4cadf9e81bf3321937a50705a6609e1f1fd8a591ba3ade295fe2c37293398"
 # <<< fim dos resultados registrados

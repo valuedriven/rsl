@@ -242,6 +242,14 @@ def casos(ctx, g):
             x["execucao"]["forma"] = "curada"
             x["curadas"] = [{"grupo": "autoteste", "consulta": f'"{termo}"',
                              "facetas": sorted(set(ancoras + [fid_c]))}]
+            # A forma curada tem uma só consulta, de id "1": a referência de sondagem a
+            # outra consulta da executada deixa de existir e é realinhada na cópia, para o
+            # caso medir o plural e não a referência.
+            for s in x.get("sondagens", []):
+                for c in s["consultas"]:
+                    if (c.get("expressao") == executada and "consulta" in c
+                            and c["consulta"] not in ("1", G.CONSULTA_MAIS_LONGA)):
+                        c["consulta"] = "1"
         so_a_base("termo só no singular na forma curada", alvo_c, curada, R,
                   (repr(termo), fid_c, "en"))
         dado = fonte_de(ctx, d, alvo_c)

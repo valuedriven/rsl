@@ -35,8 +35,14 @@ sondagem = "SD2"
 [[sintaxe]]
 elemento = "Parênteses aplicam a condição externa ao grupo inteiro"
 categoria = "agrupamento"
-sondagem = "SD17"
-nota = "o teste agrupado devolveu mais que o controle plano (BD3/sd17-2026-11-26), resultado que não corresponde a nenhuma das leituras; a SD19 mostrou que o `OR` plano do controle foi descartado (BD3/sd19-2026-11-26), o que explica a diferença"
+sondagem = "SD25"
+nota = "a SD17 ficou inconclusiva porque o controle usava `OR` fora de parênteses (BD3/sd17-2026-11-26), que a SD19 mostrou descartado (BD3/sd19-2026-11-26); a SD25 refaz a pergunta com termos distintos e controles sem `OR` plano"
+
+[[sintaxe]]
+elemento = "Conjunção de grupos com `OR` na consulta da busca"
+categoria = "agrupamento"
+sondagem = "SD26"
+nota = "mede as consultas da EB4 contra a da EB5 pelo texto gerado: o grupo da prática ou do fator situacional tem de restringir"
 
 [[sintaxe]]
 elemento = "Parêntese em torno de um único termo"
@@ -67,6 +73,12 @@ elemento = "`pubyearmin`/`pubyearmax` junto a um grupo"
 categoria = "filtros"
 sondagem = "SD6"
 nota = "os campos de ano na consulta não recortam como o filtro da página (BD3/sd6-2026-11-26); o recorte de ano é feito no filtro da página"
+
+[[sintaxe]]
+elemento = "Filtro de data da página de resultados"
+categoria = "filtros"
+sondagem = "SD27"
+nota = "é o recorte de ano do procedimento (CE1, CE2); o filtro na consulta não recorta como ele (SD6, SD7)"
 
 [[sintaxe]]
 elemento = "`pubyearmin`/`pubyearmax` ligados por `AND` em consulta sem parênteses"
@@ -215,7 +227,7 @@ elemento = "Campo `descriptor`"
 elemento = "Lematização"
 
 [adaptador.filtros]
-elemento = "`pubyearmin`/`pubyearmax` junto a um grupo"
+elemento = "Filtro de data da página de resultados"
 nota = "o recorte de ano é feito no filtro da página"
 
 [adaptador.execucao]

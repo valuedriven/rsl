@@ -200,6 +200,11 @@ demais saídas das conferências (fidelidade, candidatos, registros, contagens, 
 triagem, anatomia) são regeneráveis: ficam em `[saidas] pasta`, dentro de
 `[dados] temporarios` (`tmp/`), e não se versionam nem se editam.
 
+`conferencia sensibilidade`, `conferencia fidelidade` e `conferencia simular` recusam com
+REPROVADO a execução cujo texto registrado não é o vigente da expressão (ou não tem texto),
+antes de gravar; a correção é reexecutar a busca pelo procedimento vigente e importar o
+resultado.
+
 **Limiar: a divergência simétrica máxima `divergencia_fidelidade`** — o valor que o
 protocolo declara, ou, na falta dele, o padrão do `config.toml`; o valor em uso e a sua
 origem se leem em `configuracao mostrar`, e nunca se fixam aqui. A derivação é

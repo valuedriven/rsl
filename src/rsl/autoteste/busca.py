@@ -164,6 +164,19 @@ def _base_que_compoe(ctx):
     return b, None, motivos
 
 
+def _segunda_base_legivel(ctx, b, sigla):
+    """Sigla da primeira base além de `sigla` cuja composição se lê; None se nenhuma."""
+    for base in b.d["bases"]:
+        if base["sigla"] == sigla:
+            continue
+        try:
+            composicao_da_base(ctx, b.d, base["sigla"])
+            return base["sigla"]
+        except ErroRSL:
+            continue
+    return None
+
+
 def _formas_da_composicao(d, comp, fid):
     """Termos da string que a base recebe e as formas de número deles: o que o casamento
     local tem de reconhecer, lido da composição e não do vocabulário sob teste."""
@@ -454,6 +467,67 @@ def corpus(ctx, g):
         ordem = [x for x in _linhas_csv(cfg.saida("ordem_triagem")) if x["base"] == sigla]
         contagem = next((x for x in _linhas_csv(cfg.saida("contagens"))
                          if x["base"] == sigla and x["expressao"] == b.executada), {})
+
+        # Defasagem antes da medida: a guarda recusa sem gravar as divergências; cada caso
+        # se demonstra desligando a guarda.
+        from ..busca import fidelidade as F                     # noqa: PLC0415
+        rel_fid = cfg.saida("fidelidade", base=sigla, expressao=conf)
+
+        def variante(nome, muta):
+            d2 = copy.deepcopy(registro)
+            muta(d2)
+            arq = pasta / f"registro_{nome}.json"
+            arq.write_text(json.dumps(d2), encoding="utf-8")
+            c2 = Configuracao(cfg.com("dados.registro", str(arq)), cfg.arquivo)
+            return Busca(ctx.com_config(c2))
+
+        def execucoes_de(d2, expr):
+            return [e for e in d2["bases"][bd]["execucoes"] if e["expressao"] == expr]
+
+        def com_texto(*exprs, valor="texto que não é o vigente"):
+            def muta(d2):
+                for expr in exprs:
+                    for e in execucoes_de(d2, expr):
+                        e["texto"] = valor
+            return muta
+
+        rel_fid.unlink(missing_ok=True)
+        cod, _, erro = _roda_analise(
+            lambda: fidelidade(variante("fid_exec_def", com_texto(b.executada)),
+                               sigla, conf, str(pasta / "conferencia.ris")))
+        g.testa("defasagem na fidelidade: executada defasada com ARQUIVO recusa sem gravar",
+                cod == Saida.REPROVADO and f"{sigla} {b.executada}" in erro
+                and "texto diferente do vigente" in erro and not rel_fid.exists(),
+                f"{cod.name} {erro[:200]}")
+        cod, _, erro = _roda_analise(
+            lambda: fidelidade(variante("fid_exec_def_sem_arq", com_texto(b.executada)),
+                               sigla, conf))
+        g.testa("defasagem na fidelidade: executada defasada sem ARQUIVO recusa",
+                cod == Saida.REPROVADO and f"{sigla} {b.executada}" in erro
+                and not rel_fid.exists(), f"{cod.name} {erro[:200]}")
+        cod, _, erro = _roda_analise(
+            lambda: fidelidade(variante("fid_direta_def", com_texto(conf)), sigla, conf))
+        g.testa("defasagem na fidelidade: só a execução direta defasada recusa, nomeando-a",
+                cod == Saida.REPROVADO and f"{sigla} {conf}" in erro
+                and f"{sigla} {b.executada}" not in erro
+                and not rel_fid.exists(), f"{cod.name} {erro[:200]}")
+        cod, texto, erro = _roda_analise(
+            lambda: fidelidade(bx, sigla, conf, str(pasta / "conferencia.ris")))
+        g.testa("fidelidade com ARQUIVO e executada vigente mede como antes",
+                "TESTE DE FIDELIDADE" in texto and rel_fid.exists(),
+                f"{cod.name} {erro[:120]}")
+        original = F.exige_vigentes
+        F.exige_vigentes = lambda *a, **k: None
+        try:
+            cod, texto, erro = _roda_analise(
+                lambda: fidelidade(variante("fid_sem_guarda", com_texto(b.executada)),
+                                   sigla, conf, str(pasta / "conferencia.ris")))
+        finally:
+            F.exige_vigentes = original
+        g.testa("defasagem na fidelidade: com a guarda desligada, a executada defasada é "
+                "medida e grava (o caso falharia)",
+                "TESTE DE FIDELIDADE" in texto and rel_fid.exists(),
+                f"{cod.name} {erro[:120]}")
     chave = normaliza(excedente[0])
     g.testa(f"registro só da sonda fora de `registros.csv` ({len(registros)} de {n})",
             len(registros) == n and all(normaliza(x["titulo"]) != chave for x in registros))
@@ -779,6 +853,10 @@ def anatomia(ctx, g):
 
         sem_doi = copy.deepcopy(dado0)
         sem_doi.get("composicao", {}).pop("doi", None)
+        # A consulta de sondagem com `sementes` resolveria o grupo antes do diagnóstico e
+        # reprovaria por outro motivo; o caso mede a recusa do diagnóstico sem o modelo.
+        sem_doi["sondagens"] = [s for s in sem_doi.get("sondagens", [])
+                                if not any(c.get("sementes") for c in s["consultas"])]
         cx2 = com_fonte(ctx, sigla, sem_doi).com_config(cfg)
         cod, _, erro = _roda_anatomia(lambda: diagnosticar(
             Busca(cx2), sigla, sementes=sementes))
@@ -827,10 +905,23 @@ def _ris_sim(linhas):
         for titulo, ano, doi, kw, resumo in linhas)
 
 
+def _texto_vigente(ctx, sigla, expr):
+    """Texto de uma consulta vigente da expressão na fonte, para o registro sintético ser
+    aceito pela guarda de defasagem. A expressão particionada tem mais de uma consulta, e
+    qualquer uma delas é vigente."""
+    try:
+        _, comp = composicao_da_base(ctx, ctx.protocolo(), sigla)
+        consultas = comp.expressoes[expr]["consultas"]
+    except (AttributeError, KeyError, ErroRSL):
+        return ""
+    return consultas[0]["texto"] if consultas else ""
+
+
 def _em_cache(ctx, registro, pasta):
     """Põe a exportação de cada execução sintética no cache do identificador, que é a única
     forma de o registro das execuções resolver uma exportação. `arquivo` é só o modo de o caso
-    declarar de onde vem o RIS; sai do registro. Devolve a configuração com os caches em
+    declarar de onde vem o RIS; sai do registro. Execução sem `texto` recebe o vigente da
+    expressão, como `busca importar` o gravaria. Devolve a configuração com os caches em
     `pasta/tmp` (a cópia da coleção vai junto)."""
     dado = temporarios_em(copy.deepcopy(ctx.config.dado), pasta / "tmp")
     (pasta / "tmp").mkdir(parents=True, exist_ok=True)
@@ -840,6 +931,8 @@ def _em_cache(ctx, registro, pasta):
     cfg = Configuracao(dado, ctx.config.arquivo)
     for bd, base in registro["bases"].items():
         for e in base["execucoes"]:
+            if "texto" not in e:
+                e["texto"] = _texto_vigente(ctx, base["base"], e["expressao"])
             origem = pathlib.Path(e.pop("arquivo"))
             ident = hashlib.sha256(f"{bd}/{e['id']}".encode()).hexdigest()[:12]
             e["identificador"] = ident
@@ -918,6 +1011,16 @@ def sensibilidade_analise(ctx, g):
              "registros_lidos": len(executados), "status": "valida"},
             {"id": "EX2", "expressao": b.sonda, "arquivo": str(pasta / "sonda.ris"),
              "registros_lidos": len(executados) + len(perdidos), "status": "valida"}]}}}
+        # Uma segunda base, com as mesmas exportações, para o caso de uma base defasada entre
+        # várias; só entra se a composição dela se lê.
+        segunda = _segunda_base_legivel(ctx, b, sigla)
+        if segunda is not None:
+            registro["bases"][b.bd_de[segunda]] = {"base": segunda, "execucoes": [
+                {"id": "EX1", "expressao": b.executada,
+                 "arquivo": str(pasta / "executada.ris"),
+                 "registros_lidos": len(executados), "status": "valida"},
+                {"id": "EX2", "expressao": b.sonda, "arquivo": str(pasta / "sonda.ris"),
+                 "registros_lidos": len(executados) + len(perdidos), "status": "valida"}]}
         cfg = _em_cache(ctx, registro, pasta)
         (pasta / "registro.json").write_text(json.dumps(registro), encoding="utf-8")
         cfg = Configuracao(cfg.com("dados.registro", str(pasta / "registro.json")),
@@ -991,6 +1094,135 @@ def sensibilidade_analise(ctx, g):
                 (linha.get("elegiveis"), linha.get("nao_elegiveis"),
                  linha.get("acrescimo")) == ("2", "1", "4"), str(linha))
 
+        # Defasagem antes da amostra: a guarda recusa a base, relata a execução e o motivo e
+        # não grava. Cada recusa se demonstra desligando a guarda: o comando volta a medir.
+        def variante(nome, muta):
+            copia = copy.deepcopy(registro)
+            muta(copia)
+            arq = pasta / f"registro_{nome}.json"
+            arq.write_text(json.dumps(copia), encoding="utf-8")
+            c = Configuracao(cfg.com("dados.registro", str(arq)), cfg.arquivo)
+            return Busca(ctx.com_config(c))
+
+        def execucoes_de(reg, base_sigla, expr):
+            return [e for e in reg["bases"][b.bd_de[base_sigla]]["execucoes"]
+                    if e["expressao"] == expr]
+
+        def com_texto(*exprs, valor="texto que não é o vigente"):
+            def muta(reg):
+                for expr in exprs:
+                    for e in execucoes_de(reg, sigla, expr):
+                        e["texto"] = valor
+            return muta
+
+        antes = rel.read_bytes()
+        leitura_tmp = cfg.saida("leitura_sensibilidade", base=sigla)
+        perda_tmp = cfg.saida("perda", base=sigla)
+        cod, texto, erro = _roda_analise(
+            lambda: sensibilidade(variante("defasada_ambas", com_texto(
+                b.executada, b.sonda)), sigla))
+        g.testa("defasagem: EB4 e EB5 com texto diferente do vigente recusam, e nada é gravado",
+                cod == Saida.REPROVADO
+                and f"{sigla} {b.executada}" in texto and f"{sigla} {b.sonda}" in texto
+                and "texto diferente do vigente" in texto
+                and "SONDA DE SENSIBILIDADE" not in texto and "fração ELEGÍVEL" not in texto
+                and rel.read_bytes() == antes
+                and not leitura_tmp.exists() and not perda_tmp.exists(),
+                f"{cod.name} {texto[-240:]} {erro[:80]}")
+        cod, texto, erro = _roda_analise(
+            lambda: sensibilidade(variante("defasada_eb5", com_texto(b.sonda)), sigla))
+        g.testa("defasagem: só a sonda defasada recusa, nomeando só a EB5",
+                cod == Saida.REPROVADO and f"{sigla} {b.sonda}" in texto
+                and f"{sigla} {b.executada}" not in texto
+                and "texto diferente do vigente" in texto
+                and rel.read_bytes() == antes, f"{cod.name} {texto[-240:]}")
+        cod, texto, erro = _roda_analise(
+            lambda: sensibilidade(variante("sem_texto", com_texto(b.sonda, valor="")), sigla))
+        g.testa("defasagem: execução sem texto registrado recusa com o motivo",
+                cod == Saida.REPROVADO and f"{sigla} {b.sonda}" in texto
+                and "sem texto registrado" in texto and rel.read_bytes() == antes,
+                f"{cod.name} {texto[-240:]}")
+        original = S.exige_vigentes
+        S.exige_vigentes = lambda *a, **k: None
+        try:
+            cod, texto, _ = _roda_analise(
+                lambda: sensibilidade(variante("defasada_sem_guarda", com_texto(
+                    b.executada, b.sonda)), sigla))
+        finally:
+            S.exige_vigentes = original
+        g.testa("defasagem: com a guarda desligada, a base defasada é medida (o caso falharia)",
+                cod == Saida.OK and "SONDA DE SENSIBILIDADE" in texto,
+                f"{cod.name} {texto[:160]}")
+        cod, texto, erro = _roda_analise(lambda: sensibilidade(bx, sigla))
+        g.testa("defasagem: execuções com o texto vigente continuam medidas e gravadas",
+                cod == Saida.OK and "SONDA DE SENSIBILIDADE" in texto and rel.exists(),
+                f"{cod.name} {texto[:120]}")
+        if segunda is None:
+            g.nao_executa("defasagem entre várias bases: nenhuma segunda base com "
+                          "composição legível", quantos=2)
+        else:
+            cod, texto, erro = _roda_analise(
+                lambda: sensibilidade(variante("uma_defasada", com_texto(
+                    b.executada, b.sonda))))
+            g.testa("defasagem: sem base, a vigente é medida e a defasada recusada; sai "
+                    "REPROVADO",
+                    cod == Saida.REPROVADO
+                    and f"SONDA DE SENSIBILIDADE — {segunda}" in texto
+                    and f"SONDA DE SENSIBILIDADE — {sigla}" not in texto
+                    and f"{sigla} {b.executada}" in texto,
+                    f"{cod.name} {texto[-240:]}")
+            S.exige_vigentes = lambda *a, **k: None
+            try:
+                cod, texto, _ = _roda_analise(
+                    lambda: sensibilidade(variante("uma_defasada_sem_guarda", com_texto(
+                        b.executada, b.sonda))))
+            finally:
+                S.exige_vigentes = original
+            g.testa("defasagem: sem a guarda, a base defasada também seria medida (o caso "
+                    "falharia)",
+                    cod == Saida.OK and f"SONDA DE SENSIBILIDADE — {sigla}" in texto,
+                    f"{cod.name} {texto[:160]}")
+
+        # Os casos com a guarda desligada e o da execução vigente regravam a amostra e
+        # acrescentam a quarta perda, que o ensaio deixou fora da classificação. Os casos
+        # seguintes usam a amostra de três entradas, byte a byte como foi escrita.
+        rel.write_bytes(antes)
+
+        # Defasagem na simulação: a guarda recusa antes da amostra e sem gravar candidatos;
+        # desligada, a análise da base defasada grava. Cada caso se demonstra assim.
+        from ..busca import simulacao as SIM                     # noqa: PLC0415
+        cand = cfg.saida("candidatos", base=sigla)
+        cand_antes = cand.read_bytes() if cand.exists() else None
+        cod, _, erro = _roda_analise(
+            lambda: analisa(variante("sim_defasada", com_texto(b.executada, b.sonda)), sigla))
+        g.testa("defasagem na simulação: execução defasada recusa antes da amostra",
+                cod == Saida.REPROVADO and f"{sigla} {b.executada}" in erro
+                and "texto diferente do vigente" in erro
+                and (cand.read_bytes() if cand.exists() else None) == cand_antes,
+                f"{cod.name} {erro[:200]}")
+        amostra_bytes = rel.read_bytes()
+        escreve_amostra([("sim", "sim"), ("sim", ""), ("sim", "não")])
+        try:
+            cod, _, erro = _roda_analise(
+                lambda: analisa(variante("sim_def_incompleta",
+                                         com_texto(b.executada, b.sonda)), sigla))
+            g.testa("defasagem na simulação: recusa antes de ler a amostra incompleta",
+                    cod == Saida.REPROVADO and "texto diferente do vigente" in erro,
+                    f"{cod.name} {erro[:200]}")
+        finally:
+            rel.write_bytes(amostra_bytes)
+        original = SIM.exige_vigentes
+        SIM.exige_vigentes = lambda *a, **k: None
+        try:
+            cod, texto, erro = _roda_analise(
+                lambda: analisa(variante("sim_sem_guarda",
+                                         com_texto(b.executada, b.sonda)), sigla))
+        finally:
+            SIM.exige_vigentes = original
+        g.testa("defasagem na simulação: com a guarda desligada, a base defasada é "
+                "analisada e grava (o caso falharia)",
+                cod == Saida.OK and cand.exists(), f"{cod.name} {erro[:120]}")
+
         # Fronteira na análise: o termo inteiro numa palavra-chave é candidato; o mesmo par
         # partido em duas palavras-chave não alcança o registro da perda.
         fronteira = "zzqx zzqy"
@@ -1015,7 +1247,7 @@ def sensibilidade_analise(ctx, g):
                 cod == Saida.OK and "CONJUNTO: 2/2 elegíveis" in texto
                 and f"(com {plural!r})" in texto
                 and "1/1 não elegíveis, +4 registros (total 8)" in texto,
-                f"{cod.name} {texto[-300:]}")
+                f"{cod.name} {texto[-300:]} {erro[:200]}")
 
         escreve_amostra([("sim", "sim"), ("sim", ""), ("sim", "não")])
         cod, _, erro = _roda_analise(lambda: analisa(bx, sigla))
@@ -2168,3 +2400,104 @@ def importacao_por_manifesto(ctx, g):
         cod, _, erro = _roda_analise(lambda: E.recusa_lote_com_individual(ns()))
         g.testa("sem --lote e sem BASE EXPRESSAO ARQUIVO: USO", cod == Saida.USO,
                 f"{cod.name}")
+
+
+def defasagem_na_importacao(ctx, g):
+    """`busca importar` recusa, antes do Zotero e sem gravar, a STR defasada em qualquer
+    faceta (bloqueia toda base) e o procedimento defasado da própria base; o procedimento
+    defasado de outra base não bloqueia, e o lote com uma base defasada não importa nenhuma
+    entrada. Cada caso de recusa se demonstra com a guarda desligada: a importação passa e o
+    caso deixa de reprovar."""
+    from .procedimentos import _desligada
+    from .textos import troca_celula
+
+    b, sigla, motivos = _base_que_compoe(ctx)
+    if sigla is None:
+        g.nao_executa("nenhuma base com composição legível — " + "; ".join(motivos))
+        return
+    d = ctx.protocolo()
+    fid = next(iter(d["locais"]["string"]))
+    sid = d["strings"][fid]["id"]
+    defasada = troca_celula(ctx.texto, d["locais"]["string"][fid], 2,
+                            '("termo inventado sem origem")')
+    outra = _segunda_base_legivel(ctx, b, sigla)
+    chave = ctx.config.valor("zotero.search_collection")
+    bd = b.bd_de[sigla]
+    defasado = "procedimento defasado pelo autoteste\n"
+    quando, filtros = "2026-01-01T10:00:00-03:00", {"ano": "2020-2026"}
+    with tempfile.TemporaryDirectory() as tmp:
+        raiz = pathlib.Path(tmp)
+        arq = raiz / "execucao.ris"
+        arq.write_bytes(_ris_dedup([("Estudo da importação defasada", 2022,
+                                     "10.0000/autoteste.defasagem.1")]))
+
+        def cenario(nome, texto=None, procedimentos=None):
+            cx, _ = _cenario_de_registro(ctx, raiz / nome)
+            if texto is not None:
+                cx = cx.com_texto(texto)
+            if procedimentos is not None:
+                cx = cx.com_procedimentos(procedimentos)
+            return Busca(cx), _FakeZotero(chave)
+
+        def registra(bx, fake):
+            return E.registrar(bx, sigla, bx.executada, arq, 1, data_hora=quando,
+                               filtros=filtros, cliente=fake)
+
+        def importa(bx, fake):
+            return _roda_analise(lambda: registra(bx, fake))
+
+        def sem_guarda(funcao):
+            return _desligada(E, "problemas_defasagem", lambda *a, **k: [], funcao)
+
+        bx, fake = cenario("str", texto=defasada)
+        cod, out, erro = importa(bx, fake)
+        g.testa("STR defasada: REPROVADO, nomeia a STR e a correção, sem Zotero e sem gravar",
+                cod == Saida.REPROVADO and sid in erro and "termos validar --gravar" in erro
+                and not fake.pedidos and not _execucoes_gravadas(bx, bd),
+                f"{cod.name} {erro[:160]}")
+        cod, _ = sem_guarda(lambda: registra(bx, fake))
+        g.testa("STR defasada: com a guarda desligada, a importação passaria (o caso falharia)",
+                cod == Saida.OK, f"{cod}")
+
+        bx, fake = cenario("procedimento", procedimentos={sigla: defasado})
+        cod, out, erro = importa(bx, fake)
+        g.testa("procedimento da própria base defasado: REPROVADO, nomeia a base e a correção",
+                cod == Saida.REPROVADO and sigla in erro
+                and f"busca gerar {sigla} --gravar" in erro and not fake.pedidos
+                and not _execucoes_gravadas(bx, bd), f"{cod.name} {erro[:160]}")
+        cod, _ = sem_guarda(lambda: registra(bx, fake))
+        g.testa("procedimento da própria base defasado: com a guarda desligada, a importação "
+                "passaria (o caso falharia)", cod == Saida.OK, f"{cod}")
+
+        if outra is None:
+            g.nao_executa("nenhuma segunda base legível para o procedimento e o lote",
+                          quantos=2)
+        else:
+            bx, fake = cenario("outra_base", procedimentos={outra: defasado})
+            cod, out, erro = importa(bx, fake)
+            g.testa("procedimento de outra base defasado não bloqueia a importação desta",
+                    cod == Saida.OK and len(_execucoes_gravadas(bx, bd)) == 1,
+                    f"{cod.name} {erro[:160]}")
+
+            bx, fake = cenario("lote", procedimentos={outra: defasado})
+            linhas = []
+            for base_ in (sigla, outra):
+                linhas += ["[[execucoes]]", f'base = "{base_}"',
+                           f'expressao = "{bx.executada}"', f'arquivo = "{arq}"',
+                           "retorno = 1", f'data_hora = "{quando}"',
+                           'filtros = { ano = "2020-2026" }', ""]
+            man = raiz / "lote.toml"
+            man.write_text("\n".join(linhas), encoding="utf-8")
+            cod, out, erro = _roda_analise(
+                lambda: E.importar_lote(bx, str(man), cliente=fake))
+            outra_bd = bx.bd_de[outra]
+            g.testa("lote com uma base defasada: REPROVADO, nenhuma entrada importada, "
+                    "Zotero não acessado, a entrada da base listada",
+                    cod == Saida.REPROVADO and not fake.pedidos
+                    and not _execucoes_gravadas(bx, bd)
+                    and not _execucoes_gravadas(bx, outra_bd) and outra in erro,
+                    f"{cod.name} {erro[:200]}")
+            cod, _ = sem_guarda(
+                lambda: E.importar_lote(bx, str(man), cliente=fake))
+            g.testa("lote com uma base defasada: com a guarda desligada, as entradas seriam "
+                    "importadas (o caso falharia)", cod == Saida.OK, f"{cod}")
