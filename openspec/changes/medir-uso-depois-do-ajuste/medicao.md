@@ -7,33 +7,40 @@ Consulta repetível da linha de base e da comparação depois de uma semana de u
 
 - Fonte: `~/.local/share/opencode/opencode.db`, aberta em modo somente leitura.
 - Projeto: `28279107ce036208d196dc8683e717f1e7e6a25b` (pasta deste repositório).
-- Corte: `2026-12-02T12:00Z` (`1796215200000` ms), quando o `opencode.jsonc` do projeto passou a
-  valer. `--antes` mede o que é anterior ao corte; `--depois`, o que é posterior.
+- Cortes: `2026-12-02T13:25:49Z` (`1796217949899` ms), primeiro `config.updated` do projeto no
+  log do OpenCode, e `2026-12-04T07:49:51Z` (`1796370591094` ms), remoção do teto de 80 passos.
+  `--antes` mede o que é anterior ao primeiro; `--descartado`, o intervalo entre os dois;
+  `--depois`, o que é posterior ao segundo.
 - Unidade do recorte: **mensagem e parte**, pelo próprio `time_created`, não a sessão. A sessão
-  que cruza o corte contribui para os dois períodos; ela é nomeada no relato.
+  que cruza um corte contribui para os intervalos; ela é nomeada no relato.
+- O intervalo descartado tem o perfil com teto: para as mensagens iniciadas nele, p90 e máximo
+  de passos por mensagem ficam censurados em 80, e truncamento não é economia. Ele fica fora da
+  comparação.
 - Passo de modelo: mensagem de tipo `assistant` em `session_message`; tokens e tempos vêm do
   `data` dela. Saída de ferramenta: `content` das partes de tipo `tool`.
 
 ## Como repetir
 
 ```bash
-python3 openspec/changes/medir-uso-depois-do-ajuste/medicao.py            # os dois períodos
-python3 openspec/changes/medir-uso-depois-do-ajuste/medicao.py --antes    # linha de base
-python3 openspec/changes/medir-uso-depois-do-ajuste/medicao.py --depois   # período novo
+python3 openspec/changes/medir-uso-depois-do-ajuste/medicao.py               # os três intervalos
+python3 openspec/changes/medir-uso-depois-do-ajuste/medicao.py --antes       # linha de base
+python3 openspec/changes/medir-uso-depois-do-ajuste/medicao.py --descartado  # intervalo com teto
+python3 openspec/changes/medir-uso-depois-do-ajuste/medicao.py --depois      # período novo
 ```
 
 Cada bloco traz as suas próprias medidas; mediana e p90 são calculadas dentro do período. Não
 subtrair um bloco do outro.
 
-Enquanto as tarefas 1.1 e 1.2 não estiverem feitas, o script ainda é o antigo: aceita só o
-corte em milissegundos (`medicao.py 1796215200000`) e filtra sessão, não mensagem — os comandos
-acima descrevem o alvo, e a tabela abaixo continua provisória.
+Enquanto as tarefas 1.1 e 1.2 não estiverem feitas, o script ainda é o antigo: aceita só um
+corte em milissegundos e filtra sessão, não mensagem — os comandos acima descrevem o alvo, e a
+tabela abaixo continua provisória.
 
 ## Linha de base — provisória
 
-Tabela produzida pela **primeira** versão do script, que filtrava sessão pelo corte. Fica aqui
-até a tarefa 1.3, que recalcula com o filtro por mensagem e substitui os valores. Não usar para
-a comparação antes disso.
+Tabela produzida pela **primeira** versão do script, que filtrava sessão pelo corte e usava o
+corte antigo (`2026-12-02T12:00Z`). Fica aqui até a tarefa 1.3, que recalcula com o filtro por
+mensagem e o corte corrigido (`2026-12-02T13:25:49Z`) e substitui os valores. Não usar para a
+comparação antes disso.
 
 | Medida | Valor |
 | --- | ---: |
