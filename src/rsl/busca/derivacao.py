@@ -116,7 +116,24 @@ def derivar(b):
     lidas = consultas_do_corpus(b)
     facetas = carrega_facetas(b, (c["base"] for c in lidas))
     print("\nLendo as exportações da executada:")
-    regs = exige_registros(identifica(coleta(lidas)))
+    retirados_local = []
+    regs = exige_registros(identifica(coleta(b, lidas, retirados=retirados_local)))
+    lidos_por_base = {}
+    for c in lidas:
+        lidos_por_base[c["base"]] = (lidos_por_base.get(c["base"], 0)
+                                     + int(c.get("registros_lidos") or 0))
+    retirados_por_base = {}
+    for r in retirados_local:
+        retirados_por_base[r.get("base", "?")] = retirados_por_base.get(
+            r.get("base", "?"), 0) + 1
+    bases_locais = sorted(set(lidos_por_base) & set(b.bases_recorte_local))
+    if bases_locais:
+        print("\nRecorte local (por base, aplicado antes do uso):")
+        for base in bases_locais:
+            lidos = lidos_por_base[base]
+            retirados = retirados_por_base.get(base, 0)
+            print(f"  {base}: {lidos} lidos, {retirados} retirados pelo recorte local, "
+                  f"{lidos - retirados} seguem")
     regs, fora = aplica_recorte(b, regs)
     unicos = [r for r in regs if not r["duplicata_de"]]
 

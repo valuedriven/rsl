@@ -38,7 +38,7 @@ def avalia_aderencia(sementes, recuperadas, limiar):
 
 def registros_unicos(b):
     """Registros únicos do corpus: só as execuções da executada, com o relato das lidas."""
-    return [r for r in exige_registros(identifica(coleta(consultas_do_corpus(b))))
+    return [r for r in exige_registros(identifica(coleta(b, consultas_do_corpus(b))))
             if not r["duplicata_de"]]
 
 

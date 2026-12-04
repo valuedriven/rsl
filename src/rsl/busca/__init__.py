@@ -42,7 +42,7 @@ do corpus; nada é apagado do acervo.
 import datetime
 
 from .. import gramatica as G
-from ..erros import Reprovado, Uso
+from ..erros import ErroRSL, Reprovado, Uso
 from .composicao import derivaveis, grupos_em_facetas, prova_da_composicao
 
 
@@ -74,6 +74,27 @@ class Busca:
         if problemas:
             raise Reprovado("composição das expressões incoerente: " + "; ".join(problemas))
         self.derivaveis = derivaveis(self.grupos, self.executada, self.faceta_de.values())
+        self._bases_recorte_local = None
+
+    @property
+    def bases_recorte_local(self):
+        """Siglas das bases cuja fonte declara o critério de intervalo com destino `local`.
+
+        Lido das fontes na primeira consulta e guardado. Base cuja fonte não se lê não entra:
+        o comando que a usar já falha ao lê-la."""
+        if self._bases_recorte_local is None:
+            from ..fonte import le_fonte                            # noqa: PLC0415
+            siglas = set()
+            for base in self.d["bases"]:
+                try:
+                    fonte = le_fonte(self.ctx, self.d, base["sigla"])
+                except ErroRSL:
+                    continue
+                if any(c["destino"] == G.DESTINO_LOCAL
+                       for c in fonte["dado"].get("criterios", [])):
+                    siglas.add(base["sigla"])
+            self._bases_recorte_local = frozenset(siglas)
+        return self._bases_recorte_local
 
     def bd(self, base):
         """(BDn, sigla) da base pedida pela sigla ou pelo identificador; (None, texto) se

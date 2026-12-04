@@ -61,8 +61,8 @@ def le_amostra(b, sigla):
 def leitura_da_perda(b, sigla):
     """(registros da executada, registros da sonda, perda por chave)."""
     _, validas = carrega_consultas(b)
-    executada = registros_da_expressao(sigla, b.executada, validas)
-    sonda = registros_da_expressao(sigla, b.sonda, validas)
+    executada = registros_da_expressao(b, sigla, b.executada, validas)
+    sonda = registros_da_expressao(b, sigla, b.sonda, validas)
     if executada is None:
         raise DadosInvalidos(f"{sigla}: sem execução registrada de {b.executada} (a "
                              f"executada); a perda é {b.sonda} \\ {b.executada}")

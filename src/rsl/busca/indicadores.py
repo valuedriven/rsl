@@ -169,7 +169,7 @@ def _aderencia_base(b, sigla, validas):
     if not sementes:
         return [_nao_medido(sigla, "aderencia", conjunto,
                             "nenhuma semente indexada na base")]
-    regs = _unicos(registros_da_expressao(sigla, b.executada, validas))
+    regs = _unicos(registros_da_expressao(b, sigla, b.executada, validas))
     recuperadas = {e["id"] for e, via, _, _ in recupera_sementes(sementes, regs) if via}
     av = avalia_aderencia(sementes, recuperadas, b.d["limiar"])
     defas = defasadas(b, consultas)
@@ -231,7 +231,7 @@ def _calibracao(b, sigla, validas):
     if expr is None:
         return [_nao_medido(sigla, "calibracao", conjunto,
                             "protocolo sem expressão que exija todas as facetas")]
-    regs = _unicos(registros_da_expressao(sigla, b.executada, validas))
+    regs = _unicos(registros_da_expressao(b, sigla, b.executada, validas))
     if not regs:
         return [_nao_medido(sigla, "calibracao", conjunto,
                             "exportação da executada sem registros")]
@@ -263,8 +263,8 @@ def _sensibilidade(b, sigla, validas):
     if not consultas:
         return [_nao_medido(sigla, "sensibilidade", conjunto,
                             f"sem execução de {b.sonda} registrada em {sigla}")]
-    exec_regs = registros_da_expressao(sigla, b.executada, validas)
-    sonda_regs = registros_da_expressao(sigla, b.sonda, validas)
+    exec_regs = registros_da_expressao(b, sigla, b.executada, validas)
+    sonda_regs = registros_da_expressao(b, sigla, b.sonda, validas)
     if exec_regs is None or sonda_regs is None:
         return [_nao_medido(sigla, "sensibilidade", conjunto,
                             f"a sonda exige {b.executada} e {b.sonda} registradas")]
@@ -420,7 +420,7 @@ def _fracao_cega(b, sigla, validas):
     if not consultas:
         return [_nao_medido(sigla, "fracao_cega", conjunto,
                             f"sem execução de {b.executada} registrada em {sigla}")]
-    regs = _unicos(coleta(consultas, saida=_quieto))
+    regs = _unicos(coleta(b, consultas, saida=_quieto))
     if not regs:
         return [_nao_medido(sigla, "fracao_cega", conjunto,
                             "exportação da executada sem registros")]
@@ -475,8 +475,8 @@ def _integridade(b, sigla, validas):
                      else "retorno diverge dos registros lidos"),
             detalhe=detalhe))
 
-    exec_regs = registros_da_expressao(sigla, b.executada, validas)
-    sonda_regs = registros_da_expressao(sigla, b.sonda, validas)
+    exec_regs = registros_da_expressao(b, sigla, b.executada, validas)
+    sonda_regs = registros_da_expressao(b, sigla, b.sonda, validas)
     if exec_regs is None:
         registros.append(_nao_medido(
             sigla, "integridade", f"{EXECUTADA_CONTIDA_SONDA} em {sigla}",
@@ -506,7 +506,7 @@ def _integridade(b, sigla, validas):
                 sigla, "integridade", f"{expr} ⊆ {b.executada} em {sigla}",
                 "derivada localmente"))
             continue
-        diretos = _conjunto(registros_da_expressao(sigla, expr, validas))
+        diretos = _conjunto(registros_da_expressao(b, sigla, expr, validas))
         if not diretos:
             registros.append(_nao_medido(
                 sigla, "integridade", f"{expr} ⊆ {b.executada} em {sigla}",
@@ -555,7 +555,7 @@ def calcula(b, sigla=None, apenas=None):
         if "aderencia" in nomes:
             consultas = _consultas(validas, s, b.executada)
             if consultas:
-                regs_por_base[s] = _unicos(registros_da_expressao(s, b.executada, validas))
+                regs_por_base[s] = _unicos(registros_da_expressao(b, s, b.executada, validas))
                 execucoes += _execucoes(consultas)
                 consultas_uniao += consultas
             else:

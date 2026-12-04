@@ -52,7 +52,7 @@ def selecao(b, sigla, sementes=None):
     sementes = b.d["sementes"] if sementes is None else sementes
     esperadas = [s for s in sementes if sigla in s["bases"]]
     _, validas = carrega_consultas(b)
-    regs = registros_da_expressao(sigla, b.executada, validas)
+    regs = registros_da_expressao(b, sigla, b.executada, validas)
     if regs is None:
         raise DadosInvalidos(f"{sigla}: sem execução registrada de {b.executada} (a "
                              f"executada); sem ela não se sabe que sementes a base perdeu")
@@ -145,7 +145,7 @@ def leitura_registrada(b, sigla, nivel, validas):
     """
     if nivel["expressao"] is None or motivo_sem_leitura(b, sigla, nivel, validas):
         return None
-    regs = registros_da_expressao(sigla, nivel["expressao"], validas)
+    regs = registros_da_expressao(b, sigla, nivel["expressao"], validas)
     if regs is None:
         return None
     consultas = execucoes_da_expressao(b, sigla, nivel["expressao"], validas)

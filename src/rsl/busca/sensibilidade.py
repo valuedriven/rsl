@@ -31,7 +31,7 @@ from .composicao import satisfaz_em
 from .derivacao import texto_do
 from .leitores import le_arquivo
 from .registro import (carrega_consultas, chave_dedup, exige_exportacao,
-                       exige_vigentes)
+                       exige_vigentes, recorta_local)
 
 # Ordem dos campos de cada tabela: o que se edita vem primeiro.
 CAMPOS = ("chave", "elegivel", "facetas", "nota", "titulo", "ano", "doi")
@@ -503,14 +503,16 @@ def relata_lacuna(b, entradas):
     print("    Descritivo: sem limiar e sem leitura de regra; mede só a amostra da sonda.")
 
 
-def registros_da_expressao(base, ident, validas):
-    """Registros distintos (por chave de deduplicação) de uma expressão, numa base."""
+def registros_da_expressao(b, base, ident, validas):
+    """Registros distintos (por chave de deduplicação) de uma expressão, numa base, com o
+    recorte local da base aplicado à leitura."""
     consultas = [c for c in validas if c.get("base") == base and c.get("expressao") == ident]
     if not consultas:
         return None
     chaves, registros = set(), []
     for c in consultas:
-        for r in le_arquivo(exige_exportacao(c)):
+        mantidos, _ = recorta_local(b, base, le_arquivo(exige_exportacao(c)))
+        for r in mantidos:
             k = chave_dedup(r)
             if k not in chaves:
                 chaves.add(k)
@@ -541,8 +543,8 @@ def sensibilidade(b, base=None):
     amostra_alvo = b.config.valor("busca.amostra_sensibilidade")
     codigo = Saida.OK
     for sigla in alvos:
-        executada = registros_da_expressao(sigla, b.executada, validas)
-        sonda = registros_da_expressao(sigla, b.sonda, validas)
+        executada = registros_da_expressao(b, sigla, b.executada, validas)
+        sonda = registros_da_expressao(b, sigla, b.sonda, validas)
         if executada is None or sonda is None:
             falta = b.executada if executada is None else b.sonda
             print(f"{sigla}: sem {falta} registrada — a sonda exige {b.executada} e "

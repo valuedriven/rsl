@@ -695,6 +695,15 @@ def _clausula_do_filtro(c, doc):
                                                  f"`clausula`", doc)
 
 
+def _local_do_recorte(c, ids_recorte, doc):
+    """`local` só vale para critério da dimensão do recorte temporal do protocolo."""
+    if c["destino"] == G.DESTINO_LOCAL and not set(c["ids"]) <= ids_recorte:
+        raise ProtocoloInvalido(
+            G.T_CRITERIOS_F, f"criterios {'/'.join(c['ids'])}: destino "
+                             f"{G.DESTINO_LOCAL!r} vale só para o critério de intervalo "
+                             f"temporal", doc)
+
+
 def _conector_na_borda(c, doc):
     """A cláusula não começa nem termina em conector: o conector sai da composição."""
     if c.get("clausula") and G.CONECTOR_NA_BORDA.search(c["clausula"]):
@@ -896,6 +905,8 @@ def _valida(ctx, d, sigla, b, pasta, doc, dado, resultados, marcas):
                          for cap, item in (dado.get("adaptador") or {}).items()}
 
     # Critérios.
+    dimensao_recorte = ctx.config.valor("conferencia.dimensao_recorte")
+    ids_recorte = {x["id"] for x in d["criterios"] if x["dimensao"] == dimensao_recorte}
     for c in dado["criterios"]:
         for cid in c["ids"]:
             if not G.I_CE.casa(cid):
@@ -903,6 +914,7 @@ def _valida(ctx, d, sigla, b, pasta, doc, dado, resultados, marcas):
                                                          f"forma CEn", doc)
         _clausula_do_filtro(c, doc)
         _conector_na_borda(c, doc)
+        _local_do_recorte(c, ids_recorte, doc)
 
     # Redução, composição, consultas de campo, subconjuntos e forma radical.
     for r in dado.get("reducao", []):

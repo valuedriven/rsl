@@ -861,16 +861,18 @@ CATEGORIAS = ("campos", "operadores", "frase", "truncamento", "lematizacao", "pr
               "filtros", "vocabulario_controlado", "idioma_indexacao", "exportacao")
 CATEGORIA_LEMATIZACAO = "lematizacao"
 CATEGORIA_TRUNCAMENTO = "truncamento"
-DESTINOS = ("consulta", "ancora", "interface", "variante", "aproximado", "dispensado",
-            "nao")
+DESTINOS = ("consulta", "ancora", "interface", "local", "variante", "aproximado",
+            "dispensado", "nao")
 DESTINOS_COM_CLAUSULA = ("consulta", "variante")
 # Operador booleano no início ou no fim de uma `clausula`: a composição põe o conector.
 CONECTOR_NA_BORDA = re.compile(r"^\s*(AND|OR|NOT)\b|\b(AND|OR|NOT)\s*$", re.IGNORECASE)
 DESTINO_CONSULTA = "consulta"
+DESTINO_LOCAL = "local"
 DESTINO_TEXTO = {"consulta": "**Sim**", "ancora": "**Sim**, por âncora",
-                 "interface": "**No filtro da interface**", "variante": "Em variante",
-                 "aproximado": "Aproximado", "dispensado": "**Dispensado**",
-                 "nao": "**Não**"}
+                 "interface": "**No filtro da interface**",
+                 "local": "**Localmente**, pelo ano do registro exportado",
+                 "variante": "Em variante", "aproximado": "Aproximado",
+                 "dispensado": "**Dispensado**", "nao": "**Não**"}
 PAPEIS_CONSULTA = ("teste", "controle")
 ESTATUTOS = ("executada", "sonda", "fidelidade", "derivada")
 ESTATUTOS_COM_BLOCO = ("executada", "sonda", "fidelidade")

@@ -172,8 +172,12 @@ def consultas_do_corpus(b):
     return lidas
 
 
-def coleta(consultas, saida=print):
-    """Lê as exportações registradas e reconfere a contagem de cada uma."""
+def coleta(b, consultas, saida=print, retirados=None):
+    """Lê as exportações registradas e reconfere a contagem de cada uma.
+
+    Na base que declara o recorte local, o registro fora da janela do protocolo sai da
+    leitura depois de conferida a contagem do arquivo inteiro. `retirados`, quando dado,
+    recebe esses registros (marcados com `recorte = "local"`)."""
     tudo = []
     for c in consultas:
         caminho = exige_exportacao(c)
@@ -187,8 +191,11 @@ def coleta(consultas, saida=print):
             r["base"] = c.get("base", "?")
             r["arquivo_origem"] = caminho.name
             r["consulta"] = c.get("id", "")
+        mantidos, fora = recorta_local(b, c.get("base", "?"), regs)
+        if retirados is not None:
+            retirados.extend(fora)
         saida(f"  {c.get('id')}: {len(regs)} registros")
-        tudo += regs
+        tudo += mantidos
     return tudo
 
 
@@ -240,6 +247,28 @@ def ano_de(reg):
     """Ano publicado como inteiro; 0 quando não há ano legível no registro."""
     m = re.search(r"(19|20)\d{2}", reg.get("ano") or "")
     return int(m.group(0)) if m else 0
+
+
+def recorta_local(b, sigla, regs):
+    """(mantidos, retirados) do recorte local da base, pelo ano do registro exportado.
+
+    Só age na base que declara o critério de intervalo com `destino = "local"`; nas demais,
+    devolve os registros como vieram. Registro sem ano legível é mantido e marcado, como na
+    regra geral."""
+    if sigla not in b.bases_recorte_local:
+        return regs, []
+    mantidos, retirados = [], []
+    for r in regs:
+        a = ano_de(r)
+        if a == 0:
+            r["recorte"] = "ano ausente"
+            mantidos.append(r)
+        elif b.ano_min <= a <= b.ano_max:
+            mantidos.append(r)
+        else:
+            r["recorte"] = "local"
+            retirados.append(r)
+    return mantidos, retirados
 
 
 def aplica_recorte(b, regs):

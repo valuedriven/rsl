@@ -298,6 +298,36 @@ def fonte(ctx, g):
         g.testa(f"com `_conector_na_borda` desligada, o caso falharia: cláusula com conector "
                 f"na borda [{com_clausula}]",
                 not (cod == P and "conector na borda" in texto), f"{cod} — {texto[-160:]}")
+    # Destino `local`: só no critério de intervalo temporal do protocolo.
+    ids_recorte = {x["id"] for x in d["criterios"]
+                   if x["dimensao"] == ctx.config.valor("conferencia.dimensao_recorte")}
+    k_rec = next((k for k, c in enumerate(dado0["criterios"])
+                  if set(c["ids"]) <= ids_recorte
+                  and c["destino"] != G.DESTINO_LOCAL), None)
+    if k_rec is None:
+        k_rec = next((k for k, c in enumerate(dado0["criterios"])
+                      if set(c["ids"]) <= ids_recorte), None)
+    if k_rec is None:
+        g.falha("mutação não aplicada: base sem critério de intervalo temporal")
+    else:
+        dado_l = copy.deepcopy(dado0)
+        dado_l["criterios"][k_rec]["destino"] = G.DESTINO_LOCAL
+        dado_l["criterios"][k_rec].pop("clausula", None)
+        cod, texto = _codigo(lambda: le_fonte(com_fonte(ctx, alvo, dado_l), d, alvo))
+        g.testa(f"recorte com destino `local` é aceito [{alvo}]", cod == Saida.OK,
+                f"{cod.name} — {texto[-160:]}")
+    k_fora = next((k for k, c in enumerate(dado0["criterios"])
+                   if not set(c["ids"]) <= ids_recorte), None)
+    if k_fora is None:
+        g.falha("mutação não aplicada: base sem critério fora do intervalo temporal")
+    else:
+        caso("destino `local` em critério fora do intervalo temporal",
+             lambda x: (x["criterios"][k_fora].update(destino=G.DESTINO_LOCAL),
+                        x["criterios"][k_fora].pop("clausula", None)),
+             trechos=("/".join(dado0["criterios"][k_fora]["ids"]), G.DESTINO_LOCAL,
+                      "intervalo temporal"),
+             desliga="_local_do_recorte")
+
     prosa = G.T_PROSA.chave
     obrig = G.PROSA_OBRIGATORIA
 

@@ -13,7 +13,7 @@ from .derivacao import carrega_facetas, facetas_atingidas
 from .leitores import le_arquivo
 from ..dados import CMD_IMPORTAR
 from .registro import (carrega_consultas, chave_dedup, coleta, consultas_do_corpus,
-                       exige_vigentes, identifica, selecao_do_corpus)
+                       exige_vigentes, identifica, recorta_local, selecao_do_corpus)
 from .sensibilidade import registros_da_expressao
 
 
@@ -37,7 +37,7 @@ def mede_divergencia(b, base, expr, caminho=None, saida=print):
     data = ""
     _, validas = carrega_consultas(b)
     if caminho is None:
-        regs = registros_da_expressao(sigla, ident, validas)
+        regs = registros_da_expressao(b, sigla, ident, validas)
         if not regs:
             raise DadosInvalidos(
                 f"{sigla} ({bd}) sem execução direta de {ident} registrada. Registre-a "
@@ -53,6 +53,7 @@ def mede_divergencia(b, base, expr, caminho=None, saida=print):
         if not arq.exists():
             raise DadosInvalidos(f"Arquivo não encontrado: {arq}")
         regs = le_arquivo(arq)
+        regs, _ = recorta_local(b, sigla, regs)
         origem = relativo(arq) if arq.is_absolute() else str(arq)
         data = pathlib.Path(arq).stat().st_mtime if arq.exists() else ""
         if isinstance(data, float):
@@ -79,7 +80,7 @@ def mede_divergencia(b, base, expr, caminho=None, saida=print):
         data = max(datas) if datas else ""
     facetas = carrega_facetas(b, [sigla])
     derivado = set()
-    for r in identifica(coleta(lidas, saida=saida), saida=saida):
+    for r in identifica(coleta(b, lidas, saida=saida), saida=saida):
         if r["duplicata_de"]:
             continue
         fac = facetas_atingidas(r, facetas)
