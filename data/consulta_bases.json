@@ -186,8 +186,105 @@
         {
           "id": "EX1",
           "identificador": "17309b68e3bd",
-          "duplicatas": [],
-          "duplicatas_removidas": 0,
+          "duplicatas": [
+            {
+              "item": "TUNF6HKC",
+              "mantido": "ILNRJRC4"
+            },
+            {
+              "item": "NVQ57C39",
+              "mantido": "GWRNJF9Z"
+            },
+            {
+              "item": "62EY8YHZ",
+              "mantido": "58JLU38I"
+            },
+            {
+              "item": "VFDQ9QM8",
+              "mantido": "MKK68JN9"
+            },
+            {
+              "item": "ZSBY6BE5",
+              "mantido": "IIAYNKSG"
+            },
+            {
+              "item": "DRUJI8K7",
+              "mantido": "AN7Q5E3P"
+            },
+            {
+              "item": "ILVVVUZR",
+              "mantido": "LC2ASATG"
+            },
+            {
+              "item": "JYHAA3TV",
+              "mantido": "VCHE9XG2"
+            },
+            {
+              "item": "TXDG3REE",
+              "mantido": "DRG3YPVH"
+            },
+            {
+              "item": "S99PCR4K",
+              "mantido": "LNGMEX42"
+            },
+            {
+              "item": "KNMCPLLD",
+              "mantido": "J6KFZ29K"
+            },
+            {
+              "item": "T9GAQD6M",
+              "mantido": "6Y85H9VH"
+            },
+            {
+              "item": "LAKH7UAF",
+              "mantido": "8K855SCY"
+            },
+            {
+              "item": "9XVGWXSI",
+              "mantido": "383ZWJPC"
+            },
+            {
+              "item": "RCCVB2U3",
+              "mantido": "X6AC5U6K"
+            },
+            {
+              "item": "G937ABWK",
+              "mantido": "IEILHJ5E"
+            },
+            {
+              "item": "EKHBAAJS",
+              "mantido": "2VFPBYSG"
+            },
+            {
+              "item": "SMNTN4S6",
+              "mantido": "2ZWGCHMX"
+            },
+            {
+              "item": "9SNEL7QR",
+              "mantido": "W39XN763"
+            },
+            {
+              "item": "4B3PMPVV",
+              "mantido": "939295Q7"
+            },
+            {
+              "item": "BFDGQCAU",
+              "mantido": "I2SVUQSM"
+            },
+            {
+              "item": "24EMPFW8",
+              "mantido": "ST7CPKCQ"
+            },
+            {
+              "item": "PSR3J2H6",
+              "mantido": "7EDWHBPR"
+            },
+            {
+              "item": "LV5NHXDQ",
+              "mantido": "S8IFEFSM"
+            }
+          ],
+          "duplicatas_removidas": 24,
           "expressao": "EB4",
           "texto": "TITLE-ABS-KEY((\"ontologia\" OR \"ontologias\" OR \"modelo conceitual\" OR \"modelos conceituais\" OR \"representação do conhecimento\" OR \"organização do conhecimento\" OR \"knowledge representation\" OR \"knowledge representations\" OR \"knowledge organization\" OR \"knowledge organizations\" OR \"conceptual model\" OR \"conceptual models\" OR \"ontology\" OR \"ontologies\" OR \"representación del conocimiento\" OR \"organización del conocimiento\" OR \"modelo conceptual\" OR \"modelos conceptuales\" OR \"ontología\" OR \"ontologías\") W/5 (\"educacional\" OR \"educacionais\" OR \"educacionales\" OR \"ensino-aprendizagem\" OR \"ensino-aprendizagens\" OR \"ensino e aprendizagem\" OR \"educação\" OR \"educational\" OR \"teaching-learning\" OR \"teaching and learning\" OR \"education\" OR \"enseñanza-aprendizaje\" OR \"enseñanza-aprendizajes\" OR \"enseñanza y aprendizaje\" OR \"educación\")) AND (TITLE-ABS-KEY(\"prática educacional\" OR \"práticas educacionais\" OR \"método de ensino\" OR \"métodos de ensino\" OR \"estratégia educacional\" OR \"estratégias educacionais\" OR \"atividade de aprendizagem\" OR \"atividades de aprendizagem\" OR \"intervenção educacional\" OR \"intervenções educacionais\" OR \"educational practice\" OR \"educational practices\" OR \"teaching method\" OR \"teaching methods\" OR \"educational strategy\" OR \"educational strategies\" OR \"learning activity\" OR \"learning activities\" OR \"educational intervention\" OR \"educational interventions\" OR \"práctica educativa\" OR \"prácticas educativas\" OR \"estrategia educativa\" OR \"estrategias educativas\" OR \"actividad de aprendizaje\" OR \"actividades de aprendizaje\" OR \"intervención educativa\" OR \"intervenciones educativas\" OR \"método de enseñanza\" OR \"métodos de enseñanza\") OR TITLE-ABS-KEY(\"contexto educacional\" OR \"contextos educacionais\" OR \"contexto de aprendizagem\" OR \"contextos de aprendizagem\" OR \"fator contextual\" OR \"fatores contextuais\" OR \"fator situacional\" OR \"fatores situacionais\" OR \"ambiente educacional\" OR \"ambientes educacionais\" OR \"ambientes educacionales\" OR \"educational context\" OR \"educational contexts\" OR \"learning context\" OR \"learning contexts\" OR \"contextual factor\" OR \"contextual factors\" OR \"situational factor\" OR \"situational factors\" OR \"educational environment\" OR \"educational environments\" OR \"contexto educativo\" OR \"contextos educativos\" OR \"contexto de aprendizaje\" OR \"contextos de aprendizaje\" OR \"factor contextual\" OR \"factores contextuales\" OR \"factor situacional\" OR \"factores situacionales\" OR \"entorno educativo\" OR \"entornos educativos\")) AND PUBYEAR > 2016 AND PUBYEAR < 2027 AND (LANGUAGE(portuguese) OR LANGUAGE(english) OR LANGUAGE(spanish)) AND (DOCTYPE(ar) OR DOCTYPE(re) OR DOCTYPE(cp) OR DOCTYPE(ch))",
           "filtros": {
@@ -267,13 +364,60 @@
         {
           "id": "EX1",
           "identificador": "579c6e6645c5",
-          "duplicatas": [],
-          "duplicatas_removidas": 0,
+          "duplicatas": [
+            {
+              "item": "UWGQDFJP",
+              "mantido": "VFXZA8GY"
+            },
+            {
+              "item": "FQE9I8SA",
+              "mantido": "8D7WAYR4"
+            },
+            {
+              "item": "I5U4L8BW",
+              "mantido": "6RQKNQM4"
+            },
+            {
+              "item": "4T7ACGWN",
+              "mantido": "V4MLKTHQ"
+            },
+            {
+              "item": "6N5XAHBQ",
+              "mantido": "ZNS9MLFM"
+            },
+            {
+              "item": "YQC63TWQ",
+              "mantido": "8J8STHRL"
+            },
+            {
+              "item": "4R3SJJZ4",
+              "mantido": "2JSMMCAB"
+            },
+            {
+              "item": "3NSMQHVE",
+              "mantido": "YHRJKAGA"
+            },
+            {
+              "item": "53T97PZW",
+              "mantido": "3YNHMCYD"
+            },
+            {
+              "item": "G8IS2BW6",
+              "mantido": "IT2GDNI3"
+            },
+            {
+              "item": "59IYRKH2",
+              "mantido": "LGD8NQXQ"
+            },
+            {
+              "item": "3SSVL72S",
+              "mantido": "Y3FDVZ6J"
+            }
+          ],
+          "duplicatas_removidas": 12,
           "expressao": "EB4",
           "texto": "(title:thesaurus OR title:thesauri OR title:\"controlled vocabulary\" OR title:\"controlled vocabularies\" OR title:taxonomy OR title:taxonomies OR title:\"classification scheme\" OR title:\"classification schemes\" OR title:ontology OR title:ontologies OR title:\"knowledge representation\" OR title:\"knowledge representations\" OR title:\"knowledge organization\" OR title:\"knowledge organizations\" OR title:\"conceptual model\" OR title:\"conceptual models\") AND (abstract:education OR abstract:educational OR abstract:learning OR abstract:teaching OR abstract:learner OR abstract:learners) AND (abstract:\"instructional technique\" OR abstract:\"instructional techniques\" OR abstract:\"pedagogical practice\" OR abstract:\"pedagogical practices\" OR abstract:\"educational practices\" OR abstract:\"educational practice\" OR abstract:\"teaching methods\" OR abstract:\"teaching method\" OR abstract:\"teaching practice\" OR abstract:\"teaching practices\")",
-          "filtros": {
-            "ano": "sem filtro de data; recorte de CE1/CE2 aplicado localmente"
-          },
+          "filtros": {},
           "data_hora": "2026-12-03T21:40:00-03:00",
           "retorno": 67,
           "registros_lidos": 67,
@@ -284,13 +428,28 @@
         {
           "id": "EX2",
           "identificador": "d0efa428ab4f",
-          "duplicatas": [],
-          "duplicatas_removidas": 0,
+          "duplicatas": [
+            {
+              "item": "Q769NYBM",
+              "mantido": "7YFG7ULY"
+            },
+            {
+              "item": "ACV8A88B",
+              "mantido": "Z9BNQFJE"
+            },
+            {
+              "item": "MPGCSD94",
+              "mantido": "GWRNJF9Z"
+            },
+            {
+              "item": "JBWH7DNE",
+              "mantido": "ILNRJRC4"
+            }
+          ],
+          "duplicatas_removidas": 4,
           "expressao": "EB4",
           "texto": "(title:thesaurus OR title:thesauri OR title:\"controlled vocabulary\" OR title:\"controlled vocabularies\" OR title:taxonomy OR title:taxonomies OR title:\"classification scheme\" OR title:\"classification schemes\" OR title:ontology OR title:ontologies OR title:\"knowledge representation\" OR title:\"knowledge representations\" OR title:\"knowledge organization\" OR title:\"knowledge organizations\" OR title:\"conceptual model\" OR title:\"conceptual models\") AND (abstract:education OR abstract:educational OR abstract:learning OR abstract:teaching OR abstract:learner OR abstract:learners) AND (abstract:\"situational factor\" OR abstract:\"situational factors\" OR abstract:\"interfering factor\" OR abstract:\"interfering factors\" OR abstract:\"educational environment\" OR abstract:\"educational environments\")",
-          "filtros": {
-            "ano": "sem filtro de data; recorte de CE1/CE2 aplicado localmente"
-          },
+          "filtros": {},
           "data_hora": "2026-12-03T21:40:00-03:00",
           "retorno": 10,
           "registros_lidos": 10,
@@ -305,9 +464,7 @@
           "duplicatas_removidas": 0,
           "expressao": "EB4",
           "texto": "(abstract:\"controlled vocabulary\" OR abstract:\"controlled vocabularies\" OR abstract:\"metadata schema\" OR abstract:thesauri OR abstract:\"ontology engineering\" OR abstract:\"ontology design pattern\") AND (abstract:education OR abstract:educational OR abstract:learning OR abstract:teaching OR abstract:learner OR abstract:learners) AND (abstract:\"instructional technique\" OR abstract:\"instructional techniques\" OR abstract:\"pedagogical practice\" OR abstract:\"pedagogical practices\" OR abstract:\"educational practices\" OR abstract:\"educational practice\" OR abstract:\"teaching methods\" OR abstract:\"teaching method\" OR abstract:\"teaching practice\" OR abstract:\"teaching practices\")",
-          "filtros": {
-            "ano": "sem filtro de data; recorte de CE1/CE2 aplicado localmente"
-          },
+          "filtros": {},
           "data_hora": "2026-12-03T21:40:00-03:00",
           "retorno": 7,
           "registros_lidos": 7,
@@ -322,9 +479,7 @@
           "duplicatas_removidas": 0,
           "expressao": "EB5",
           "texto": "(title:thesaurus OR title:thesauri OR title:\"controlled vocabulary\" OR title:\"controlled vocabularies\" OR title:taxonomy OR title:taxonomies OR title:\"classification scheme\" OR title:\"classification schemes\" OR title:ontology OR title:ontologies OR title:\"knowledge representation\" OR title:\"knowledge representations\" OR title:\"knowledge organization\" OR title:\"knowledge organizations\" OR title:\"conceptual model\" OR title:\"conceptual models\") AND (abstract:education OR abstract:educational OR abstract:learning OR abstract:teaching OR abstract:learner OR abstract:learners)",
-          "filtros": {
-            "ano": "sem filtro de data; recorte de CE1/CE2 aplicado localmente"
-          },
+          "filtros": {},
           "data_hora": "2026-12-03T21:40:00-03:00",
           "retorno": 1515,
           "registros_lidos": 200,
@@ -339,9 +494,7 @@
           "duplicatas_removidas": 0,
           "expressao": "EB5",
           "texto": "(title:thesaurus OR title:thesauri OR title:\"controlled vocabulary\" OR title:\"controlled vocabularies\" OR title:taxonomy OR title:taxonomies OR title:\"classification scheme\" OR title:\"classification schemes\" OR title:ontology OR title:ontologies OR title:\"knowledge representation\" OR title:\"knowledge representations\" OR title:\"knowledge organization\" OR title:\"knowledge organizations\" OR title:\"conceptual model\" OR title:\"conceptual models\") AND (abstract:education OR abstract:educational OR abstract:learning OR abstract:teaching OR abstract:learner OR abstract:learners)",
-          "filtros": {
-            "ano": "sem filtro de data; recorte de CE1/CE2 aplicado localmente"
-          },
+          "filtros": {},
           "data_hora": "2026-12-03T21:40:00-03:00",
           "retorno": 1515,
           "registros_lidos": 200,
@@ -356,9 +509,7 @@
           "duplicatas_removidas": 0,
           "expressao": "EB5",
           "texto": "(title:thesaurus OR title:thesauri OR title:\"controlled vocabulary\" OR title:\"controlled vocabularies\" OR title:taxonomy OR title:taxonomies OR title:\"classification scheme\" OR title:\"classification schemes\" OR title:ontology OR title:ontologies OR title:\"knowledge representation\" OR title:\"knowledge representations\" OR title:\"knowledge organization\" OR title:\"knowledge organizations\" OR title:\"conceptual model\" OR title:\"conceptual models\") AND (abstract:education OR abstract:educational OR abstract:learning OR abstract:teaching OR abstract:learner OR abstract:learners)",
-          "filtros": {
-            "ano": "sem filtro de data; recorte de CE1/CE2 aplicado localmente"
-          },
+          "filtros": {},
           "data_hora": "2026-12-03T21:40:00-03:00",
           "retorno": 1515,
           "registros_lidos": 200,
@@ -373,9 +524,7 @@
           "duplicatas_removidas": 0,
           "expressao": "EB5",
           "texto": "(title:thesaurus OR title:thesauri OR title:\"controlled vocabulary\" OR title:\"controlled vocabularies\" OR title:taxonomy OR title:taxonomies OR title:\"classification scheme\" OR title:\"classification schemes\" OR title:ontology OR title:ontologies OR title:\"knowledge representation\" OR title:\"knowledge representations\" OR title:\"knowledge organization\" OR title:\"knowledge organizations\" OR title:\"conceptual model\" OR title:\"conceptual models\") AND (abstract:education OR abstract:educational OR abstract:learning OR abstract:teaching OR abstract:learner OR abstract:learners)",
-          "filtros": {
-            "ano": "sem filtro de data; recorte de CE1/CE2 aplicado localmente"
-          },
+          "filtros": {},
           "data_hora": "2026-12-03T21:40:00-03:00",
           "retorno": 1515,
           "registros_lidos": 200,
@@ -390,9 +539,7 @@
           "duplicatas_removidas": 0,
           "expressao": "EB5",
           "texto": "(title:thesaurus OR title:thesauri OR title:\"controlled vocabulary\" OR title:\"controlled vocabularies\" OR title:taxonomy OR title:taxonomies OR title:\"classification scheme\" OR title:\"classification schemes\" OR title:ontology OR title:ontologies OR title:\"knowledge representation\" OR title:\"knowledge representations\" OR title:\"knowledge organization\" OR title:\"knowledge organizations\" OR title:\"conceptual model\" OR title:\"conceptual models\") AND (abstract:education OR abstract:educational OR abstract:learning OR abstract:teaching OR abstract:learner OR abstract:learners)",
-          "filtros": {
-            "ano": "sem filtro de data; recorte de CE1/CE2 aplicado localmente"
-          },
+          "filtros": {},
           "data_hora": "2026-12-03T21:40:00-03:00",
           "retorno": 1515,
           "registros_lidos": 200,
@@ -407,9 +554,7 @@
           "duplicatas_removidas": 0,
           "expressao": "EB5",
           "texto": "(title:thesaurus OR title:thesauri OR title:\"controlled vocabulary\" OR title:\"controlled vocabularies\" OR title:taxonomy OR title:taxonomies OR title:\"classification scheme\" OR title:\"classification schemes\" OR title:ontology OR title:ontologies OR title:\"knowledge representation\" OR title:\"knowledge representations\" OR title:\"knowledge organization\" OR title:\"knowledge organizations\" OR title:\"conceptual model\" OR title:\"conceptual models\") AND (abstract:education OR abstract:educational OR abstract:learning OR abstract:teaching OR abstract:learner OR abstract:learners)",
-          "filtros": {
-            "ano": "sem filtro de data; recorte de CE1/CE2 aplicado localmente"
-          },
+          "filtros": {},
           "data_hora": "2026-12-03T21:40:00-03:00",
           "retorno": 1515,
           "registros_lidos": 200,
@@ -424,9 +569,7 @@
           "duplicatas_removidas": 0,
           "expressao": "EB5",
           "texto": "(title:thesaurus OR title:thesauri OR title:\"controlled vocabulary\" OR title:\"controlled vocabularies\" OR title:taxonomy OR title:taxonomies OR title:\"classification scheme\" OR title:\"classification schemes\" OR title:ontology OR title:ontologies OR title:\"knowledge representation\" OR title:\"knowledge representations\" OR title:\"knowledge organization\" OR title:\"knowledge organizations\" OR title:\"conceptual model\" OR title:\"conceptual models\") AND (abstract:education OR abstract:educational OR abstract:learning OR abstract:teaching OR abstract:learner OR abstract:learners)",
-          "filtros": {
-            "ano": "sem filtro de data; recorte de CE1/CE2 aplicado localmente"
-          },
+          "filtros": {},
           "data_hora": "2026-12-03T21:40:00-03:00",
           "retorno": 1515,
           "registros_lidos": 200,
@@ -441,9 +584,7 @@
           "duplicatas_removidas": 0,
           "expressao": "EB5",
           "texto": "(title:thesaurus OR title:thesauri OR title:\"controlled vocabulary\" OR title:\"controlled vocabularies\" OR title:taxonomy OR title:taxonomies OR title:\"classification scheme\" OR title:\"classification schemes\" OR title:ontology OR title:ontologies OR title:\"knowledge representation\" OR title:\"knowledge representations\" OR title:\"knowledge organization\" OR title:\"knowledge organizations\" OR title:\"conceptual model\" OR title:\"conceptual models\") AND (abstract:education OR abstract:educational OR abstract:learning OR abstract:teaching OR abstract:learner OR abstract:learners)",
-          "filtros": {
-            "ano": "sem filtro de data; recorte de CE1/CE2 aplicado localmente"
-          },
+          "filtros": {},
           "data_hora": "2026-12-03T21:40:00-03:00",
           "retorno": 1515,
           "registros_lidos": 115,
@@ -458,13 +599,26 @@
           "duplicatas_removidas": 0,
           "expressao": "EB5",
           "texto": "(abstract:\"controlled vocabulary\" OR abstract:\"controlled vocabularies\" OR abstract:\"metadata schema\" OR abstract:thesauri OR abstract:\"ontology engineering\" OR abstract:\"ontology design pattern\") AND (abstract:education OR abstract:educational OR abstract:learning OR abstract:teaching OR abstract:learner OR abstract:learners)",
-          "filtros": {
-            "ano": "sem filtro de data; recorte de CE1/CE2 aplicado localmente"
-          },
+          "filtros": {},
           "data_hora": "2026-12-03T21:40:00-03:00",
           "retorno": 130,
           "registros_lidos": 130,
           "colecao_zotero": "HZ6NGFIS",
+          "status": "valida",
+          "justificativa_divergencia": ""
+        },
+        {
+          "id": "EX13",
+          "identificador": "36bf1a8a7d40",
+          "duplicatas": [],
+          "duplicatas_removidas": 0,
+          "expressao": "EB4",
+          "texto": "(abstract:\"controlled vocabulary\" OR abstract:\"controlled vocabularies\" OR abstract:\"metadata schema\" OR abstract:thesauri OR abstract:\"ontology engineering\" OR abstract:\"ontology design pattern\") AND (abstract:education OR abstract:educational OR abstract:learning OR abstract:teaching OR abstract:learner OR abstract:learners) AND (abstract:\"situational factor\" OR abstract:\"situational factors\" OR abstract:\"interfering factor\" OR abstract:\"interfering factors\" OR abstract:\"educational environment\" OR abstract:\"educational environments\")",
+          "filtros": {},
+          "data_hora": "2026-12-03T21:40:00-03:00",
+          "retorno": 0,
+          "registros_lidos": 0,
+          "colecao_zotero": "",
           "status": "valida",
           "justificativa_divergencia": ""
         }
