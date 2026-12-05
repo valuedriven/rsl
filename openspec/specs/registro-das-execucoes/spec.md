@@ -164,39 +164,46 @@ bloqueia só a sua base; não há dispensa.
   entrada da Scopus e termina com REPROVADO
 
 ### Requirement: Exportação preservada no cache
-`busca importar` SHALL gravar a exportação original em
-`<[dados] execucoes>/<sigla>/<identificador>.ris`, de forma atômica. As análises SHALL ler
-essa exportação e MUST NOT consultar o Zotero. Cache ausente MUST sair com DADOS, nomeando a
-execução e o comando que a reobtém.
+`busca importar` SHALL importar a exportação para a coleção da execução. Em seguida, SHALL
+gravar em `<[dados] execucoes>/<sigla>/<identificador>.ris`, de forma atômica e com o
+marcador de atualização, a cópia baixada dessa coleção no Zotero. O arquivo exportado pela
+base MUST NOT ser a fonte do cache. Depois do registro, apagá-lo não muda nenhum resultado.
+O cache MUST ter `registros_lidos` registros. Se não tiver, a importação SHALL sair com DADOS
+e nomear a execução.
 
 #### Scenario: Cache gravado no registro
 - **WHEN** uma execução é registrada com sucesso
-- **THEN** o arquivo do cache existe no caminho do identificador e tem os registros do
-  arquivo original
+- **THEN** o cache existe no caminho do identificador, com marcador, tem `registros_lidos`
+  registros e traz os campos como estão nos itens da coleção no Zotero
 
 #### Scenario: Cache ausente
-- **WHEN** as análises precisam de uma execução cujo cache não existe
-- **THEN** a saída tem o código DADOS e nomeia `busca obter`
+- **WHEN** uma análise precisa de uma execução cujo cache não existe
+- **THEN** a análise baixa a cópia do Zotero e roda normalmente
+
+#### Scenario: Exportação da base apagada
+- **WHEN** o arquivo exportado pela base é apagado depois do registro
+- **THEN** `busca indicadores` e `conferencia sensibilidade` dão o mesmo resultado de antes
 
 ### Requirement: Reobtenção da exportação
-`busca obter <base> <expressao>` SHALL reobter da coleção da execução a exportação em RIS,
-pela via configurada, e recompô-la com os itens que a deduplicação moveu, buscados pela
-chave registrada em `duplicatas`. O cache SHALL ser gravado de forma atômica e MUST ter
-`registros_lidos` registros; item movido ausente da biblioteca MUST ser recusado com DADOS,
-sem sobrescrever o cache anterior.
+O download da cópia de uma execução SHALL ler a coleção da execução em RIS, pela via
+configurada, e recompô-la com os itens que a deduplicação moveu, buscados pela chave
+registrada em `duplicatas`. A cópia MUST ter `registros_lidos` registros. Item movido ausente
+da biblioteca, ou contagem diferente, MUST sair com DADOS, sem sobrescrever o cache anterior
+e sem calcular. `busca obter` faz esse download sob pedido, sempre, como `--force` de uma
+execução.
 
 #### Scenario: Reobtenção antes da deduplicação
 - **WHEN** a coleção ainda tem todos os registros e `duplicatas_removidas` é zero
-- **THEN** o cache reobtido tem `registros_lidos` registros
+- **THEN** a cópia baixada tem `registros_lidos` registros
 
 #### Scenario: Reobtenção depois da deduplicação
 - **WHEN** a deduplicação moveu itens para a coleção de duplicatas
-- **THEN** `busca obter` recompõe o cache com os itens da execução e os itens movidos, e o
-  cache tem `registros_lidos` registros
+- **THEN** a cópia baixada reúne os itens da execução e os movidos e tem `registros_lidos`
+  registros
 
 #### Scenario: Item movido ausente
 - **WHEN** um item registrado em `duplicatas` não existe mais na biblioteca
-- **THEN** `busca obter` sai com DADOS, nomeia o item e não sobrescreve o cache
+- **THEN** o download sai com DADOS, nomeia o item e não sobrescreve o cache
 
 ### Requirement: Contagem anterior à deduplicação
 `registros_lidos` SHALL ser o número de registros da exportação no momento do registro, e
