@@ -19,8 +19,8 @@ projeto. Os subcomandos canônicos SHALL ser estes:
 - `strings gerar`;
 - `catalogo gerar`;
 - `cobertura ensaiar`, `recuperacao medir`, `recuperacao diagnosticar <base>`,
-  `fidelidade medir`, `sensibilidade medir`, `sensibilidade simular` e
-  `indicadores gerar [<base>]`;
+  `fidelidade medir`, `sensibilidade medir`, `sensibilidade diagnosticar <base>`,
+  `sensibilidade simular <base>` e `indicadores gerar [<base>]`;
 - `sementes sincronizar`;
 - `busca iniciar <base>`, `busca sondar <base> [<SDn>]` e `busca gerar [<base>]`;
 - `execucoes importar` e `execucoes obter`;
@@ -200,6 +200,52 @@ projeto, inclusive a prova da composição da derivação, e informar a contagem
 - **WHEN** se executa `python3 -m rsl autoteste executar`
 - **THEN** o resumo traz os casos da prova da composição ao lado dos demais grupos
 
+### Requirement: Códigos de saída semânticos
+Todo subcomando SHALL terminar com um destes códigos, e com nenhum outro:
+
+| Código | Nome | Quando |
+| --- | --- | --- |
+| 0 | OK | a operação terminou e nada reprovou |
+| 1 | REPROVADO | uma conferência ou uma condição de aceite reprovou o conteúdo: problema de coerência, `execucoes importar` recusado, fidelidade acima do limiar, autoteste com caso que falhou |
+| 2 | USO | argumento ou subcomando inválido |
+| 3 | CONFIGURACAO | `config.toml` ausente, inválido ou incompleto, ou chave `protocolo` que aponta arquivo inexistente |
+| 4 | PROTOCOLO_ILEGIVEL | protocolo ou procedimento de busca fora da gramática que o leitor exige |
+| 5 | DADOS | arquivo alimentado, exportação ou arquivo de entrada ausente ou ilegível |
+| 6 | PARCIAL | autoteste sem falha, com casos não executados |
+| 7 | FONTE_EXTERNA | fonte externa com erro, bloqueio, captcha ou limite excedido |
+
+Quando mais de uma condição ocorre, vale a de maior gravidade, nesta ordem: CONFIGURACAO,
+PROTOCOLO_ILEGIVEL, DADOS, FONTE_EXTERNA, REPROVADO, PARCIAL.
+
+#### Scenario: Protocolo ilegível não é reprovação
+- **WHEN** o protocolo não tem a seção "Expressões de busca" e se executa `documentos validar`
+- **THEN** a saída tem o código PROTOCOLO_ILEGIVEL, e não REPROVADO, e a mensagem nomeia a
+  seção
+
+#### Scenario: Coerência reprovada
+- **WHEN** o protocolo é legível e uma STR tem termo fora do quadro da sua faceta
+- **THEN** `documentos validar` sai com REPROVADO
+
+#### Scenario: Configuração inválida
+- **WHEN** o `config.toml` não é TOML válido
+- **THEN** qualquer subcomando sai com CONFIGURACAO, e a mensagem nomeia o arquivo
+
+#### Scenario: Arquivo alimentado ausente
+- **WHEN** `data/consulta_bases.json` não existe e se executa `expressoes derivar`
+- **THEN** a saída tem o código DADOS, e a mensagem nomeia o arquivo
+
+#### Scenario: Autoteste parcial
+- **WHEN** o autoteste não tem falha e tem casos não executados
+- **THEN** a saída tem o código PARCIAL, e não OK
+
+### Requirement: Códigos documentados e exibidos
+A tabela de códigos de saída SHALL constar da ajuda de `python3 -m rsl` e do README. Toda
+saída diferente de OK MUST trazer, na última linha, o nome do código.
+
+#### Scenario: Última linha
+- **WHEN** `documentos validar` reprova
+- **THEN** a última linha da saída contém `REPROVADO`
+
 ### Requirement: Convenção de nomes
 Os subcomandos SHALL ser `<componente> <ação> [<alvo>...]`, com a ação no infinitivo, em
 português e sem acento, e o componente um substantivo do domínio (`documentos`, `dados`,
@@ -318,6 +364,66 @@ com o código CONFIGURACAO, e a mensagem MUST dizer que a planilha de aderência
 - **WHEN** o autoteste reintroduz o grupo `sondagens` no parser
 - **THEN** o caso de nome antigo recusado falha
 
+### Requirement: Pasta dos registros fechada
+`dados validar` MUST reprovar todo arquivo ou pasta sob `[dados] pasta` que não seja o
+caminho de uma chave de `[dados]` nem um dos arquivos de `[dados] reservados`. A reprovação
+SHALL nomear o caminho. Nenhum subcomando SHALL gravar sob `[dados] pasta` arquivo que não
+seja o de uma dessas chaves.
+
+#### Scenario: Leitura de apoio em data/
+- **WHEN** existe `data/leitura_sensibilidade_wos.md`
+- **THEN** `dados validar` reprova, nomeando o arquivo
+
+#### Scenario: Transcrição de sondagem em data/
+- **WHEN** existe `data/evidencia/sondagens/eric/SD1_2026-11-26T1201.md`
+- **THEN** `dados validar` reprova, nomeando o caminho
+
+#### Scenario: Arquivos reservados
+- **WHEN** `data/` contém só `historico.md`, `pendencias.json` e os arquivos das chaves de
+  `[dados]`
+- **THEN** essa dimensão não reprova
+
+#### Scenario: Conferência desligada
+- **WHEN** a reprovação de arquivo fora das chaves é desligada no autoteste
+- **THEN** o caso da leitura de apoio em `data/` falha
+
+### Requirement: Chave de documento com arquivo ausente reprova
+`documentos validar` MUST reprovar toda chave de `[documentos]` que aponte arquivo ou pasta
+ausente, nomeando a chave e o caminho. O autoteste SHALL provar a reprovação numa cópia, e o
+caso MUST falhar com a conferência desligada.
+
+#### Scenario: Plano renomeado sem atualizar a chave
+- **WHEN** `[documentos] plano` aponta `docs/01_plano.md` e o arquivo não existe
+- **THEN** `documentos validar` reprova, nomeando `[documentos] plano` e o caminho
+
+#### Scenario: Conferência desligada
+- **WHEN** a reprovação de documento ausente é desligada no autoteste
+- **THEN** o caso do plano ausente falha
+
+### Requirement: Saída do relatório de indicadores na configuração
+`[saidas] indicadores` SHALL nomear o arquivo do relatório de indicadores, gravado na pasta de
+`[saidas]`, fora do controle de versão. A chave ausente MUST terminar com CONFIGURACAO,
+nomeando-a. No projeto, o arquivo é `tmp/indicadores_busca.md`.
+
+#### Scenario: Configuração do projeto
+- **WHEN** a configuração do projeto é lida
+- **THEN** o relatório de indicadores resolve `tmp/indicadores_busca.md`
+
+#### Scenario: Chave ausente
+- **WHEN** o `config.toml` não traz `[saidas] indicadores`
+- **THEN** `indicadores gerar` sai com CONFIGURACAO, nomeando a chave
+
+### Requirement: Declaração de execução sem filtro
+`execucoes importar` SHALL aceitar `--sem-filtro`, que declara a execução sem filtro aplicado e
+grava `filtros` vazio. A opção MUST ser exclusiva de `--filtro`: com os dois, o subcomando sai
+com USO e nada é registrado. `--lote` MUST NOT aceitar `--sem-filtro` como opção da linha de
+comando; o manifesto declara `sem_filtro = true` na entrada.
+
+#### Scenario: Ajuda do registro da execução sem filtro
+- **WHEN** se executa `python3 -m rsl execucoes importar -h`
+- **THEN** a ajuda mostra `--sem-filtro`, dizendo que declara a execução sem filtro e grava
+  `filtros` vazio
+
 ## ADDED Requirements
 
 ### Requirement: Lista fechada de ações
@@ -332,7 +438,7 @@ A ação de todo subcomando SHALL ser um verbo desta lista, com o significado de
 | `ensaiar` | prévia sobre caso mínimo, limite inferior, sem valor de aceite |
 | `diagnosticar` | explica a causa de um resultado medido |
 | `simular` | calcula o efeito de alteração hipotética sem aplicá-la |
-| `gerar` | produz saída derivada; sem `--gravar`, mostra a diferença e reprova a saída gravada divergente |
+| `gerar` | produz saída derivada de fonte do projeto |
 | `derivar` | calcula conjuntos derivados das execuções, sem nova consulta |
 | `iniciar` | cria estrutura a partir do modelo, sem sobrescrever |
 | `sondar` | roteiro e registro de sondagem |
@@ -355,11 +461,9 @@ vocabulário; `registrar` não entra.
 
 ### Requirement: Garantia por construção
 Uma conferência SHALL percorrer o parser e reprovar componente sem ação, ação fora da lista
-fechada de ações e metavar fora da lista fechada de placeholders. A lista fechada de
-placeholders SHALL ser `BASE`, `SDn`, `FACETA`, `FCTn`, `IDIOMA`, `TERMO`, `ARQUIVO`,
-`MANIFESTO`, `RETORNO`, `COMPONENTE`, `ID` e `EXPRESSAO`; `SIGLA` sai e `BASE` designa só
-base de busca. Placeholder novo exige incluí-lo nesta lista e no parser. O autoteste SHALL
-injetar um verbo e um placeholder fora das listas e exigir a reprovação; com a conferência
+fechada de ações, placeholder fora da lista fechada de placeholders e opção que recebe valor
+sem placeholder declarado. Opção oculta da ajuda não é conferida. O autoteste SHALL injetar
+um verbo e um placeholder fora das listas e exigir a reprovação; com a conferência
 desligada, o caso SHALL falhar.
 
 #### Scenario: Componente sem ação
@@ -373,3 +477,23 @@ desligada, o caso SHALL falhar.
 #### Scenario: Conferência desligada
 - **WHEN** o autoteste desliga a conferência e injeta um verbo fora da lista
 - **THEN** o caso de garantia por construção falha
+
+#### Scenario: Opção sem placeholder
+- **WHEN** a conferência de construção encontra uma opção que recebe valor e exibe o nome
+  gerado do destino, como `--data-hora DATA_HORA` sem placeholder declarado
+- **THEN** reprova, nomeando o comando e a opção
+
+### Requirement: Lista fechada de placeholders
+Todo placeholder exibido pela ajuda, de posicional ou de valor de opção, SHALL ser um desta
+lista: `BASE`, `EXPRESSAO`, `SDn`, `FACETA`, `FCTn`, `IDIOMA`, `TERMO`, `COMPONENTE`, `ID`,
+`ARQUIVO`, `MANIFESTO`, `RETORNO`, `NIVEL`, `CONSULTA`, `LEITURA`, `DATA_HORA`, `TEXTO`,
+`CHAVE`, `CAMPO=VALOR`, `BIBLIOTECA` e `CAMPOS`. `BASE` designa só base de busca, e `SIGLA`
+não é placeholder. Placeholder novo exige incluí-lo nesta lista e no parser.
+
+#### Scenario: Base de busca
+- **WHEN** se executa `python3 -m rsl busca gerar -h`
+- **THEN** a sinopse mostra `BASE` como alvo opcional, e não `SIGLA`
+
+#### Scenario: Mesmo valor, mesmo placeholder
+- **WHEN** se compara a ajuda de `execucoes obter` com a de `registros complementar`
+- **THEN** as duas mostram `--execucao ID`

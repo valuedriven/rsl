@@ -6,13 +6,15 @@ A regra vigente (`interface-de-comando`, "grupo ação") admite grupo nomeado po
 verbo no topo; os grupos atuais misturam componente, ação e métrica. `superficie-da-busca`
 (2026-12-01) reuniu em `busca` os passos de preparação da base e fixou D1 (`busca sondar`
 junta roteiro e registro por `--retorno`) e D2 (`registrar` é ambíguo). A recusa de nome
-antigo, com USO e sem alias, é requisito vigente. Dependências de ordem: ver proposal.md.
+antigo, com USO e sem alias, é requisito vigente. As changes de que esta dependia
+(`enxugar-guia-de-procedimentos`, `metadados-dos-estudos-pelo-zotero`) estão arquivadas; a
+ativa restante, `medir-uso-depois-do-ajuste`, cita nomes antigos só no relato de medição.
 
 ## Goals / Non-Goals
 
 **Goals:** um padrão sem exceção declarada, conferido por construção sobre o parser.
 
-**Non-Goals:** mudar comportamento, opções que não selecionam ação, ou saídas.
+**Non-Goals:** mudar comportamento (salvo D4b), opções que não selecionam ação, ou saídas.
 
 ## Decisions
 
@@ -36,11 +38,11 @@ prepara a base sai do grupo.
 | `mostrar` | exibe estado, contrato ou roteiro, sem julgar | nunca |
 | `validar` | confere contra regras e reprova; com `--gravar`, aplica as correções que calcula | com `--gravar` |
 | `avaliar` | aplica a rubrica e produz o dossiê, sem reprovar | nunca |
-| `medir` | calcula métrica sobre dados reais, com o parâmetro do protocolo | nunca |
+| `medir` | calcula métrica sobre dados reais, com o parâmetro do protocolo | a saída da medição (`[saidas]` ou `[analise]`) |
 | `ensaiar` | prévia sobre caso mínimo, limite inferior, sem valor de aceite | nunca |
-| `diagnosticar` | explica a causa de um resultado medido | com `--retorno` |
+| `diagnosticar` | explica a causa de um resultado medido | saída regenerável; com `--retorno`, o registro |
 | `simular` | calcula o efeito de alteração hipotética sem aplicá-la | nunca |
-| `gerar` | produz saída derivada; sem `--gravar`, mostra a diferença e reprova a saída gravada divergente | com `--gravar` |
+| `gerar` | produz saída derivada de fonte do projeto | o artefato versionado, com `--gravar`; o relatório regenerável de `[saidas]`, sempre |
 | `derivar` | calcula conjuntos derivados das execuções, sem nova consulta | sim |
 | `iniciar` | cria estrutura a partir do modelo, sem sobrescrever | sim |
 | `sondar` | roteiro e registro de sondagem (D2) | com `--retorno`, `--folha` ou `--lote` |
@@ -83,7 +85,8 @@ parser.
 | `busca indicadores [BASE]` | `indicadores gerar [BASE]` |
 | `conferencia fidelidade` | `fidelidade medir` |
 | `conferencia sensibilidade` | `sensibilidade medir` |
-| `conferencia simular` | `sensibilidade simular` |
+| `conferencia simular` sem `--termo` | `sensibilidade diagnosticar BASE` (D4b) |
+| `conferencia simular --termo` | `sensibilidade simular BASE --termo FCTn TERMO` (D4b) |
 
 Ficam: `projeto avaliar`, `configuracao mostrar`, `termos validar`, `termos buscar`,
 `strings gerar`, `catalogo gerar`, `sementes sincronizar`, `cobertura ensaiar`,
@@ -94,16 +97,24 @@ Ficam: `projeto avaliar`, `configuracao mostrar`, `termos validar`, `termos busc
 preservar o nome `panorama`: exceção a uma regra que reprova abre a seguinte.
 
 ### D4a. `busca complementar` vai a `registros`
-Criado por `metadados-dos-estudos-pelo-zotero`, ainda ativa. Atua sobre itens do Zotero —
-registros das execuções de uma base, uma coleção ou um item, inclusive na biblioteca das
-sementes —, não prepara a base e sai de `busca` (D2). O componente é `registros`, o mesmo
-de `registros deduplicar`: em revisão sistemática, registro é o item bibliográfico antes da
-seleção, e estudo, o incluído. O alvo `<base> [<expressao>]` passa a `BASE [EXPRESSAO]`; as
-opções de alvo (`--colecao`, `--item`, `--execucao`) não mudam. Pela mesma distinção, a
-spec nasce `complemento-dos-registros`, renomeada na própria change ativa antes do
-arquivamento, sem par REMOVED/ADDED. O delta parte do texto arquivado
-daquela change; se o arquivamento mudar o nome ou o alvo do comando, esta decisão se
-revê antes do delta.
+Criado por `metadados-dos-estudos-pelo-zotero`, já arquivada com o nome e o alvo que esta
+decisão supunha. Atua sobre itens do Zotero — registros das execuções de uma base, uma
+coleção ou um item, inclusive na biblioteca das sementes —, não prepara a base e sai de
+`busca` (D2). O componente é `registros`, o mesmo de `registros deduplicar`: em revisão
+sistemática, registro é o item bibliográfico antes da seleção, e estudo, o incluído. O alvo
+`BASE [EXPRESSAO]` e as opções (`--execucao`, `--colecao`, `--item`, `--biblioteca`,
+`--campos`, `--gravar`) não mudam.
+
+### D4b. A análise da sensibilidade se divide em duas ações
+Depois de `facetas-sugeridas-da-sensibilidade`, `conferencia simular BASE` sem `--termo` só
+analisa a perda (facetas reconhecidas, termos candidatos, `candidatos_<base>.csv`), e só com
+`--termo` calcula a alteração hipotética. Pelo D3, o modo sem `--termo` não é `simular`, e,
+pelo D5, a opção que muda o comportamento vira ação. Decisão do pesquisador (2026-12-05):
+`sensibilidade diagnosticar BASE` faz a análise e grava os candidatos, como
+`recuperacao diagnosticar` explica a perda da recuperação; `sensibilidade simular BASE`
+exige `--termo`, relata só a simulação e não grava. Sem `--termo`, sai com USO e remete a
+`diagnosticar`. *Alternativas*: manter um comando (exceção ao D3); `sensibilidade sugerir`
+(ênfase nos candidatos, não na causa da perda).
 
 ### D5. Ação em opção vira subcomando, salvo D2
 Opção que seleciona comportamento distinto e exclusivo de outra vira ação
@@ -111,11 +122,29 @@ Opção que seleciona comportamento distinto e exclusivo de outra vira ação
 `--detalhado`, `--lote` como forma de entrada, vistas de `projeto mostrar`) continua
 opção.
 
-### D6. Lista fechada de placeholders
-`BASE` (só base de busca), `SDn`, `FACETA`, `FCTn`, `IDIOMA`, `TERMO`, `ARQUIVO`,
-`MANIFESTO`, `RETORNO`, `COMPONENTE`, `ID`, `EXPRESSAO`; `SIGLA` sai. A lista definitiva sai do
-levantamento dos metavar do parser (tarefa inicial); placeholder novo exige incluir na
-lista, como verbo novo.
+### D6. Lista fechada de placeholders, para posicional e valor de opção
+Decisão do pesquisador (2026-12-05): a lista vale para todo placeholder que a ajuda exibe,
+inclusive o de valor de opção, e toda opção que recebe valor declara o seu (o nome gerado
+do destino, como `DATA_HORA` sem declaração, reprova). Opção oculta da ajuda (`--evidencia`)
+não é conferida. Lista, pelo levantamento do parser em 2026-12-05:
+
+`BASE`, `EXPRESSAO`, `SDn`, `FACETA`, `FCTn`, `IDIOMA`, `TERMO`, `COMPONENTE`, `ID`,
+`ARQUIVO`, `MANIFESTO`, `RETORNO`, `NIVEL`, `CONSULTA`, `LEITURA`, `DATA_HORA`, `TEXTO`,
+`CHAVE`, `CAMPO=VALOR`, `BIBLIOTECA`, `CAMPOS`.
+
+| Hoje | Passa a |
+| --- | --- |
+| `SIGLA` (`busca iniciar`, `sondar`, `gerar`, `indicadores`) | `BASE` |
+| `--sementes CAMINHO` | `--sementes ARQUIVO` |
+| `--retorno N K`, `--exportacao N ARQUIVO` (`recuperacao diagnosticar`) | `--retorno NIVEL RETORNO`, `--exportacao NIVEL ARQUIVO` |
+| `--mensagem K TEXTO`, `--submetido K TEXTO` (`busca sondar`) | `CONSULTA TEXTO` |
+| `--filtro CHAVE=VALOR` | `--filtro CAMPO=VALOR` (`CHAVE` fica para a chave do Zotero) |
+| `--execucao` sem placeholder (`busca obter`) | `--execucao ID`, como em `busca complementar` |
+| `--observacao`, `--justificar`, `--texto` sem placeholder | `TEXTO` |
+| `--retorno`, `--leitura`, `--data-hora` sem placeholder | `RETORNO`, `LEITURA`, `DATA_HORA` declarados |
+
+`K` tinha dois sentidos (consulta em `busca sondar`, retorno em `recuperacao diagnosticar`);
+a lista os separa. Só o placeholder muda: o nome da opção e o valor aceito, não.
 
 ### D7. Garantia por construção
 Uma conferência percorre o parser e reprova componente sem ação, ação fora de D3 e
@@ -136,12 +165,13 @@ porque a ação sugerida precisa ser executável; `data/historico.md` não se re
   tiver o comando no título, usar REMOVED e ADDED.
 - [Hábito do pesquisador e skills com nomes antigos] → USO com nome antigo, e a mensagem
   de uso lista os componentes; skills atualizadas na mesma troca.
-- [Alcance grande: 23 specs e cerca de cem arquivos] → depende de `enxugar-guia-de-procedimentos`
-  (guia com uma linha por script) e de nenhuma change ativa citando os nomes.
-- [`gerar` sem `--gravar` reprovar a divergência pode não valer hoje para todos os
-  geradores] → não verificado em `strings gerar` e `busca gerar`; conferir na tarefa
-  inicial e alinhar.
+- [Alcance grande: 24 specs e cerca de cem arquivos] → as deltas das 21 specs que só citam o
+  comando são troca mecânica do nome em crase, conferida por busca de resíduo; o catálogo
+  (`comando_existe`, `comando_orfao`) reprova o guia que citar nome antigo ou omitir o novo.
+- [A coluna "Grava" descreve o comportamento atual, não o padroniza] → `indicadores gerar`
+  grava o relatório sem `--gravar` e `medir` grava a saída da medição; uniformizar o efeito
+  seria mudança de comportamento, fora desta change.
 
 ## Open Questions
 
-- Lista definitiva de placeholders (D6), pelo levantamento dos metavar.
+Nenhuma: D6 e D4b foram decididas em 2026-12-05.

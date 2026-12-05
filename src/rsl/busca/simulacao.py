@@ -210,8 +210,14 @@ def agrupa_por_numero(termos, idiomas, excecoes):
 def presentes(formas_, textos):
     """As formas que casam em algum dos textos, em ordem: as que contribuíram para a
     contagem. A regra aplicada em idioma que não é o da palavra dá forma que não existe
-    (`curriculuns`), que não casa em nada e não se relata."""
-    return [f for f in sorted(formas_) if any(padrao(f).search(x) for x in textos)]
+    (`curriculuns`), que não casa em nada e não se relata. O padrão se compila uma vez por
+    forma: compilá-lo dentro do laço de textos multiplica o custo pelo tamanho da perda."""
+    saida = []
+    for f in sorted(formas_):
+        p = padrao(f)
+        if any(p.search(x) for x in textos):
+            saida.append(f)
+    return saida
 
 
 def candidatos(b, sigla, pares, perda):
@@ -244,6 +250,10 @@ def candidatos(b, sigla, pares, perda):
             else:
                 termos.add(t)
     grupos = agrupa_por_numero(termos, b.d["idiomas"], le_excecoes(b.ctx))
+    # Os trechos em que as formas podem casar não mudam de candidato para candidato:
+    # montá-los dentro do laço custa um percurso e uma alocação da perda inteira por grupo.
+    textos = [t for _, _, ts in elegiveis + nao_elegiveis for t in ts]
+    textos += [t for ts in perdidos for t in ts]
     linhas = []
     for t, todas in grupos.items():
         ps = [padrao(f) for f in sorted(todas)]
@@ -253,8 +263,6 @@ def candidatos(b, sigla, pares, perda):
                  if any(p.search(t) for p in ps for t in trechos))
         acrescimo = sum(1 for trechos in perdidos
                         if any(p.search(t) for p in ps for t in trechos))
-        textos = [t for _, _, ts in elegiveis + nao_elegiveis for t in ts]
-        textos += [t for ts in perdidos for t in ts]
         linhas.append((t, el, ne, acrescimo, presentes(todas - {t}, textos)))
     linhas.sort(key=lambda x: (-x[1], x[3], x[0]))
     return linhas, sem_palavras, excluidas, len(termos)
