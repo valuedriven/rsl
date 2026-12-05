@@ -1,4 +1,4 @@
-# sondagens.toml de Web of Science (BD1) — os roteiros das sondagens e, no bloco do fim, os resultados registrados (gravados só por `busca sondar`).
+# sondagens.toml de Web of Science (BD1) — os roteiros das sondagens e, no bloco do fim, os resultados registrados (gravados só por `sondagem executar`).
 # Um dos três arquivos editáveis da pasta da base; `procedimento.md` é gerado deles por
 # `python3 -m rsl busca gerar wos --gravar`. Esquema: `python3 -m rsl gramatica mostrar`.
 
@@ -266,7 +266,7 @@ elementos = ["Teto de exportação por lote", "Exportação em RIS com todos os 
 objetivo = "saber quantos registros a base exporta de uma vez em RIS com todos os campos"
 pre_requisitos = ["busca avançada da Web of Science Core Collection aberta no navegador do pesquisador"]
 passos = ["submeter a consulta e anotar o retorno", "abrir a exportação em RIS com todos os campos e anotar o número máximo de registros por lote que ela aceita", "exportar um lote e contar os registros do arquivo"]
-observar = ["número máximo por lote oferecido pela exportação", "número de registros no arquivo", "campos presentes no arquivo (resumo, palavras-chave)", "o arquivo exportado, guardado em `[dados] temporarios` e informado em `--exportacao` de `busca sondar`"]
+observar = ["número máximo por lote oferecido pela exportação", "número de registros no arquivo", "campos presentes no arquivo (resumo, palavras-chave)", "o arquivo exportado, guardado em `[dados] temporarios` e informado em `--exportacao` de `sondagem executar`"]
 
 [[sondagens.consultas]]
 papel = "teste"
@@ -438,7 +438,7 @@ resultado = "controle zero, mensagem de recusa, ou retornos fora da relação da
 conclusao = "inconclusiva: levar ao pesquisador"
 estado = "nao_verificado"
 
-# >>> resultados registrados — gravado por `busca sondar`; não editar
+# >>> resultados registrados — gravado por `sondagem executar`; não editar
 [[resultados]]
 id = "sd1-2026-11-25"
 sondagem = "SD1"

@@ -252,7 +252,7 @@ Repetir em *Título* para estimar o ruído do excedente.
 
 ### Sondagens registradas
 
-Uma linha por sondagem com resultado registrado vigente, no bloco de resultados de `buscas/brapci/sondagens.toml`. O roteiro completo de uma delas, para refazê-la, sai impresso, sem gravar, por `python3 -m rsl busca sondar brapci SDn`.
+Uma linha por sondagem com resultado registrado vigente, no bloco de resultados de `buscas/brapci/sondagens.toml`. O roteiro completo de uma delas, para refazê-la, sai impresso, sem gravar, por `python3 -m rsl sondagem executar brapci SDn`.
 
 | Sondagem | Objetivo | Leitura | Conclusão | Estado | Citação |
 | :--- | :--- | :--- | :--- | :--- | :--- |

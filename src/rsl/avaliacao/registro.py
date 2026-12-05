@@ -453,7 +453,7 @@ COMANDOS = {
     "calibracao": "indicadores gerar",
     "cobertura_campo": "documentos validar",
     "controle_terminologico": "termos validar",
-    "sintaxe_medida": "busca sondar",
+    "sintaxe_medida": "sondagem executar",
     "coerencia_expressoes_estado": "documentos validar",
     "contagens_busca": "expressoes derivar",
 }

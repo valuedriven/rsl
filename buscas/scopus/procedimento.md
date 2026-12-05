@@ -270,7 +270,7 @@ EB4 sem a cláusula `DOCTYPE`; reportar a diferença de retorno.
 
 ### Sondagens a executar
 
-Uma consulta por vez, sem nova tentativa automática; parar diante de captcha, aviso de atividade atípica ou bloqueio, e registrar com `python3 -m rsl busca sondar scopus SDn --retorno …`.
+Uma consulta por vez, sem nova tentativa automática; parar diante de captcha, aviso de atividade atípica ou bloqueio, e registrar com `python3 -m rsl sondagem executar scopus SDn --retorno …`.
 
 #### SD14 — medir quantas sementes esperadas na Scopus cada distância de EB4 recupera, com a consulta restrita às sementes, contra o controle só com as sementes
 
@@ -323,7 +323,7 @@ TITLE-ABS-KEY(("vocabulário controlado" OR "vocabulários controlados" OR "esqu
 
 ### Sondagens registradas
 
-Uma linha por sondagem com resultado registrado vigente, no bloco de resultados de `buscas/scopus/sondagens.toml`. O roteiro completo de uma delas, para refazê-la, sai impresso, sem gravar, por `python3 -m rsl busca sondar scopus SDn`.
+Uma linha por sondagem com resultado registrado vigente, no bloco de resultados de `buscas/scopus/sondagens.toml`. O roteiro completo de uma delas, para refazê-la, sai impresso, sem gravar, por `python3 -m rsl sondagem executar scopus SDn`.
 
 | Sondagem | Objetivo | Leitura | Conclusão | Estado | Citação |
 | :--- | :--- | :--- | :--- | :--- | :--- |

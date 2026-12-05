@@ -1,6 +1,6 @@
 ---
 name: sondar-base
-description: "Sonda a sintaxe de uma base (passos 2 e 3): roteiro, execução por `busca sondar`, leitura e registro do resultado e situação de cada elemento. Use ao apurar ou registrar sintaxe de base."
+description: "Sonda a sintaxe de uma base (passos 2 e 3): roteiro, execução por `sondagem executar`, leitura e registro do resultado e situação de cada elemento. Use ao apurar ou registrar sintaxe de base."
 ---
 
 # Sondar a sintaxe de cada base
@@ -95,7 +95,7 @@ divergiria na alteração seguinte do quadro terminológico. Consulta descrita e
 bloco de EB4") não é consulta: quem a executa teria de montá-la à mão, e a fonte reprova.
 
 O roteiro de uma sondagem sai impresso, pronto para a sessão do pesquisador, por
-`python3 -m rsl busca sondar <sigla> SDn`, sem `--retorno`: nada se grava. O roteiro se
+`python3 -m rsl sondagem executar <sigla> SDn`, sem `--retorno`: nada se grava. O roteiro se
 executa antes da primeira execução numa base, na ordem das dependências. Afirmação
 feita de memória — que a ERIC não trunca (`ontolog*` devolve 0), que a BRAPCI tem teto de 1.000
 registros no retorno — só vale depois de sondagem registrada no roteiro da própria base, e não
@@ -192,16 +192,16 @@ padrão: na consulta por referência, o literal resolvido no momento do registro
 referência, porque a expressão pode mudar depois. O retorno se anota como veio, sem
 arredondar.
 
-A sondagem se registra pelo mesmo comando, `busca sondar <sigla> SDn`, agora com `--retorno`
+A sondagem se registra pelo mesmo comando, `sondagem executar <sigla> SDn`, agora com `--retorno`
 (sinopse em `docs/procedimentos.md`), com a data e a hora, o retorno de cada consulta, a mensagem da interface, a leitura observada e,
 quando houver, a exportação. A leitura calculada dispensa `--leitura`; a que declara
 `conferir` exige `--conferido`, dado só depois de feita a verificação qualitativa.
 
-**Sessão com folha.** Para uma sessão com várias sondagens, `busca sondar <sigla> --folha`
+**Sessão com folha.** Para uma sessão com várias sondagens, `sondagem executar <sigla> --folha`
 grava, antes da sessão, a folha de sessão (`[saidas] folha_sondagens`, em `tmp/`) com as
 sondagens pendentes na ordem da §7, o texto de cada consulta e o `conferir` de cada leitura.
 Durante a sessão, anota-se na folha o que se observou, como se observou: retorno, mensagem,
-data e hora, texto efetivamente submetido. Ao fim da sessão, `busca sondar <sigla> --lote
+data e hora, texto efetivamente submetido. Ao fim da sessão, `sondagem executar <sigla> --lote
 <folha>` registra tudo de uma vez, pelas mesmas regras do registro individual: uma sondagem
 recusada impede todas, e nada se grava até a folha estar coerente. A folha é entrada em
 preparo, não registro: registra-se ao fim da mesma sessão, porque `tmp/` não guarda nada, e a
@@ -225,9 +225,9 @@ Sondagem refeita substitui o resultado anterior, e a citação calculada acompan
 vigente; a citação escrita na prosa tem de ser atualizada à mão, e a conferência dos dados
 reprova a que não resolve. O procedimento gerado traz, na §7, o roteiro completo só das
 sondagens sem resultado registrado que não bloqueiam a base; a que sustenta capacidade usada
-sem lastro não entra, porque a geração reprova, e o roteiro dela sai por `busca sondar
+sem lastro não entra, porque a geração reprova, e o roteiro dela sai por `sondagem executar
 <sigla> SDn` ou pela folha de sessão. A registrada vai à tabela "Sondagens registradas", com
-a leitura, a conclusão e a citação. Para refazê-la, `python3 -m rsl busca sondar <sigla> SDn`, sem `--retorno`, imprime
+a leitura, a conclusão e a citação. Para refazê-la, `python3 -m rsl sondagem executar <sigla> SDn`, sem `--retorno`, imprime
 o roteiro completo, com o resultado vigente, sem gravar. Opção de registro passada sem
 `--retorno` sai com USO: o registro incompleto não vira impressão silenciosa.
 

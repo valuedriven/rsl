@@ -66,7 +66,7 @@ def _nada(*_a, **_k):
 
 
 def _registro_capturado(cx, sigla, sd, n, k):
-    """O texto gravado da consulta `k` (índice 0) pelo `busca sondar` de `sd` sobre a
+    """O texto gravado da consulta `k` (índice 0) pelo `sondagem executar` de `sd` sobre a
     fonte em memória de `cx`, com a gravação interceptada: nada se grava em disco. None se o
     registro não gravou."""
     gravados = []
@@ -732,7 +732,7 @@ def geracao(ctx, g):
             fonte_q = le_fonte(cx_q, d, base_q)
             s7_q = "\n".join(PR.roteiro(fonte_q, comp_q))
             g.testa(f"a §7 não traz a sondagem que bloqueia a base; o roteiro dela sai por "
-                    f"`busca sondar` [{base_q}]",
+                    f"`sondagem executar` [{base_q}]",
                     f"#### {item_f['sondagem']}" not in s7_q,
                     s7_q[:300])
     doc_ = next((b["sigla"] for b in d["bases"]
@@ -1048,7 +1048,7 @@ def sondagens(ctx, g):
                 f"{bd}/{raiz1}" in saida_r and "Situação calculada" in saida_r
                 and "Mudança a aplicar" not in saida_r, saida_r[-200:])
         pr = problemas_sondagens_registradas(cx, cx.protocolo())
-        g.testa("registro criado por `busca sondar` é aceito pela conferência",
+        g.testa("registro criado por `sondagem executar` é aceito pela conferência",
                 not pr, f"{pr[:1]}")
         _codigo(lambda: registra(cx, alvo, sd["id"], [1] * n, 1, quando))
         ids = [x["id"] for x in le()]
@@ -1394,7 +1394,7 @@ def sondagens(ctx, g):
                 "**Elementos verificados:**" in com_el
                 and "**Elementos verificados:**" not in sem_el, sem_el[:160])
 
-    # Roteiro de sondagem registrada sob pedido: `busca sondar` sem `--retorno` imprime o
+    # Roteiro de sondagem registrada sob pedido: `sondagem executar` sem `--retorno` imprime o
     # roteiro, com o resultado, e nada grava (a gravação é interceptada para prová-lo).
     gravados = []
     original = SO.grava_atomico
@@ -1402,20 +1402,20 @@ def sondagens(ctx, g):
     try:
         cx = com_fonte(ctx, alvo, com_res)
         cod, texto = _codigo(lambda: SO.sonda(cx, alvo, sd_r))
-        g.testa(f"`busca sondar` sem `--retorno` imprime o roteiro completo com o resultado, "
+        g.testa(f"`sondagem executar` sem `--retorno` imprime o roteiro completo com o resultado, "
                 f"sem gravar [{alvo}]",
                 cod == Saida.OK and f"#### {sd_r} —" in texto
                 and f"({bd_a}/{rid_r})" in texto and not gravados,
                 f"{cod.name} {texto[:120]!r} {gravados}")
         cx0 = com_fonte(ctx, alvo, sem_res)
         cod, texto = _codigo(lambda: SO.sonda(cx0, alvo, sd_r))
-        g.testa(f"`busca sondar` sem `--retorno`, antes da sondagem: roteiro sem resultado, "
+        g.testa(f"`sondagem executar` sem `--retorno`, antes da sondagem: roteiro sem resultado, "
                 f"sem gravar [{alvo}]",
                 cod == Saida.OK and f"#### {sd_r} —" in texto
                 and f"({bd_a}/" not in texto and not gravados,
                 f"{cod.name} {texto[:120]!r} {gravados}")
         cod, texto = _codigo(lambda: SO.sonda(cx, alvo, f"{G.I_SD.prefixo}999"))
-        g.testa(f"`busca sondar` de sondagem inexistente sai com USO, nomeando-a e a base "
+        g.testa(f"`sondagem executar` de sondagem inexistente sai com USO, nomeando-a e a base "
                 f"[{alvo}]", cod == U and f"{G.I_SD.prefixo}999" in texto and alvo in texto,
                 f"{cod.name} {texto[-120:]}")
         def sem_retorno():
@@ -1432,7 +1432,7 @@ def sondagens(ctx, g):
         n_r = len(s_r["consultas"])
         cod, texto = _codigo(lambda: SO.sonda(cx0, alvo, sd_r, [1] * n_r, 1,
                                               "2026-12-02T10:00", saida=lambda *_: None))
-        g.testa(f"`busca sondar` com `--retorno` registra o resultado [{alvo}]",
+        g.testa(f"`sondagem executar` com `--retorno` registra o resultado [{alvo}]",
                 cod == Saida.OK and len(gravados) == 1, f"{cod.name} {texto[-120:]}")
     finally:
         SO.grava_atomico = original
@@ -1624,7 +1624,7 @@ def referencias(ctx, g):
                 f"falharia) [{s3}]", cod == Saida.OK, cod.name)
 
     # -- camada da composição (resolução). Sem o resultado da sondagem: o bloco da expressão
-    # fica na §4 e a consulta resolvida sai no roteiro da sondagem (`busca sondar`), que é a
+    # fica na §4 e a consulta resolvida sai no roteiro da sondagem (`sondagem executar`), que é a
     # via da sondagem que bloqueia a base. Composta sem exigir lastro, porque a sondagem pode
     # sustentar capacidade.
     sem_res_sd = copy.deepcopy(base_ref[1])

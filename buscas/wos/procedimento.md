@@ -291,7 +291,7 @@ AND WC=("Education & Educational Research" OR "Education, Scientific Disciplines
 
 ### Sondagens a executar
 
-Uma consulta por vez, sem nova tentativa automática; parar diante de captcha, aviso de atividade atípica ou bloqueio, e registrar com `python3 -m rsl busca sondar wos SDn --retorno …`.
+Uma consulta por vez, sem nova tentativa automática; parar diante de captcha, aviso de atividade atípica ou bloqueio, e registrar com `python3 -m rsl sondagem executar wos SDn --retorno …`.
 
 #### SD11 — medir quantas sementes esperadas na WoS cada distância de EB4 recupera, com a consulta restrita às sementes, contra o controle só com as sementes
 
@@ -344,7 +344,7 @@ TS=(("vocabulário controlado" OR "vocabulários controlados" OR "esquema de cla
 
 ### Sondagens registradas
 
-Uma linha por sondagem com resultado registrado vigente, no bloco de resultados de `buscas/wos/sondagens.toml`. O roteiro completo de uma delas, para refazê-la, sai impresso, sem gravar, por `python3 -m rsl busca sondar wos SDn`.
+Uma linha por sondagem com resultado registrado vigente, no bloco de resultados de `buscas/wos/sondagens.toml`. O roteiro completo de uma delas, para refazê-la, sai impresso, sem gravar, por `python3 -m rsl sondagem executar wos SDn`.
 
 | Sondagem | Objetivo | Leitura | Conclusão | Estado | Citação |
 | :--- | :--- | :--- | :--- | :--- | :--- |

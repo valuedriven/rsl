@@ -58,8 +58,8 @@ def mensagem_sem_lastro(faltas, sigla):
     partes = []
     for nome, estado, uso, elemento, sondagem in faltas:
         apoio = (f"sustentada por {elemento!r}, cuja sondagem {sondagem} não tem resultado "
-                 f"de medição — roteiro em `python3 -m rsl busca sondar {sigla} "
-                 f"{sondagem}`; registrar com `python3 -m rsl busca sondar {sigla} "
+                 f"de medição — roteiro em `python3 -m rsl sondagem executar {sigla} "
+                 f"{sondagem}`; registrar com `python3 -m rsl sondagem executar {sigla} "
                  f"{sondagem} --retorno …`"
                  if sondagem else
                  f"sustentada por {elemento!r}, sem sondagem" if elemento else
@@ -765,7 +765,7 @@ def roteiro_da_sondagem(fonte, comp, sd, com_resultado=False):
     sondagem com resultado registrado vem marcada "(registrada)". O texto de cada consulta
     vem da composição: o literal, ou a consulta da expressão referida, com a origem e o
     número de caracteres na linha que precede o bloco. `com_resultado` acrescenta o
-    resultado registrado vigente (só no roteiro impresso por `busca sondar`)."""
+    resultado registrado vigente (só no roteiro impresso por `sondagem executar`)."""
     s = fonte["sondagens"][sd]
     situacao = _situacoes(fonte)
     L = [f"#### {sd} — {s['objetivo']}", ""]
@@ -822,7 +822,7 @@ def roteiro(fonte, comp):
     """Linhas da §7: o roteiro completo só das sondagens sem resultado registrado vigente
     que não bloqueiam a base, na ordem de `depende_de` e do id; e a tabela das registradas,
     uma linha por sondagem. A que sustenta capacidade usada sem lastro não entra: a base
-    reprova na geração, e o roteiro dela sai por `busca sondar` ou pela folha de sessão."""
+    reprova na geração, e o roteiro dela sai por `sondagem executar` ou pela folha de sessão."""
     sondagens = fonte["sondagens"]
     if not sondagens:
         return [G.TEXTO_FIXO["s7_nenhuma"].format(sondagens=fonte["arquivos"]["sondagens"]),

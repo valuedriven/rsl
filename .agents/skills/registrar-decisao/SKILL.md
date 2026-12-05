@@ -30,7 +30,7 @@ de busca, emenda do protocolo. Decisão de instrumento, de ferramenta ou de reda
 curadoria e manutenção de artefato e correção de defeito **não se registram**: o
 artefato corrigido e o controle de versão bastam. Também não se registram o resultado de
 sondagem que não muda expressão — vai ao bloco de resultados do `sondagens.toml` da base,
-por `busca sondar` —,
+por `sondagem executar` —,
 a constatação de estado ("as decisões já estão aplicadas", "nada falta") e o encerramento de
 pendência que não decide nada de arquitetura. Teste: se a entrada só relata o que se mediu
 ou constatou, não é decisão.

@@ -313,7 +313,7 @@ def problemas_sondagens_registradas(ctx, d):
             if selo_divergente(r):
                 problemas.append(f"{sigla}: {arquivo}: resultado {rid!r} com selo ausente ou "
                                  f"divergente — editado à mão; o resultado se refaz por "
-                                 f"`python3 -m rsl busca sondar`, e não à mão")
+                                 f"`python3 -m rsl sondagem executar`, e não à mão")
             if "exportacao" in r and not isinstance(r["exportacao"], dict):
                 problemas.append(f"{sigla}: {arquivo}: resultado {rid!r}: `exportacao` não é "
                                  f"tabela")

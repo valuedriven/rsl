@@ -76,7 +76,8 @@ PADRONIZADOS = {
 BUSCA_RENOMEADOS = {
     "procedimentos iniciar": "busca iniciar",
     "procedimentos gerar": "busca gerar",
-    "sondagens registrar": "busca sondar",
+    "sondagens registrar": "sondagem executar",
+    "busca sondar": "sondagem executar",
     "busca registrar": "execucoes importar",
     "aderencia ensaiar": "cobertura ensaiar",
     "aderencia medir": "recuperacao medir",

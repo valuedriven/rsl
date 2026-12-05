@@ -1,4 +1,4 @@
-# sondagens.toml de ERIC (BD3) — os roteiros das sondagens e, no bloco do fim, os resultados registrados (gravados só por `busca sondar`).
+# sondagens.toml de ERIC (BD3) — os roteiros das sondagens e, no bloco do fim, os resultados registrados (gravados só por `sondagem executar`).
 # Um dos três arquivos editáveis da pasta da base; `procedimento.md` é gerado deles por
 # `python3 -m rsl busca gerar eric --gravar`. Esquema: `python3 -m rsl gramatica mostrar`.
 
@@ -479,7 +479,7 @@ objetivo = "saber quantos registros a ERIC exporta de uma vez"
 pre_requisitos = ["busca de `eric.ed.gov` aberta no navegador do pesquisador"]
 depende_de = ["SD14"]
 passos = ["submeter a consulta e anotar o retorno", "abrir a opção de exportação e anotar o número máximo de registros que ela oferece ou aceita", "exportar uma vez e contar os registros do arquivo"]
-observar = ["número máximo oferecido pela exportação", "número de registros no arquivo exportado", "o arquivo exportado, guardado em `[dados] temporarios` e informado em `--exportacao` de `busca sondar`"]
+observar = ["número máximo oferecido pela exportação", "número de registros no arquivo exportado", "o arquivo exportado, guardado em `[dados] temporarios` e informado em `--exportacao` de `sondagem executar`"]
 
 [[sondagens.consultas]]
 papel = "teste"
@@ -970,7 +970,7 @@ resultado = "controle zero, mensagem de erro, filtro não localizado, ou retorno
 conclusao = "não se distingue o efeito do filtro; levar ao pesquisador"
 estado = "nao_verificado"
 
-# >>> resultados registrados — gravado por `busca sondar`; não editar
+# >>> resultados registrados — gravado por `sondagem executar`; não editar
 [[resultados]]
 id = "sd1-2026-11-26"
 sondagem = "SD1"

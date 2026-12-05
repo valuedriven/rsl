@@ -170,7 +170,7 @@ citam esses arquivos pela chave, não pelo caminho.
 | `docs/conjunto_semente.toml` (`[documentos] sementes`) | conjunto-semente, uma tabela `[[sementes]]` por estudo, com o controle e o juízo do pesquisador; os dados de cada semente ficam no Zotero, ligados pelo DOI | pesquisador; nenhum subcomando grava |
 | `buscas/<sigla>/` (`[documentos] buscas`) | pasta de cada base, fechada, com quatro arquivos de nome fixo; esquema em `gramatica mostrar` | ver os quatro abaixo; base nova começa por `busca iniciar`, que cria os três editáveis |
 | `buscas/<sigla>/adaptador.toml` | o que a base faz: sintaxe, regras de montagem e capacidades do adaptador; situação e estado são calculados, não se escrevem | pesquisador e agente, a pedido |
-| `buscas/<sigla>/sondagens.toml` | roteiros das sondagens (`[[sondagens]]`) e, no bloco delimitado do fim, os resultados registrados, com selo | roteiro: pesquisador e agente, a pedido; bloco de resultados: só `busca sondar` |
+| `buscas/<sigla>/sondagens.toml` | roteiros das sondagens (`[[sondagens]]`) e, no bloco delimitado do fim, os resultados registrados, com selo | roteiro: pesquisador e agente, a pedido; bloco de resultados: só `sondagem executar` |
 | `buscas/<sigla>/estrategia.toml` | o que se decide fazer na base: critérios, cobertura (`plural`, `teto`, classes de derivação), consultas, execução, variantes previstas (`[[variantes]]`, por classe e degrau da escada do protocolo) e ressalvas | pesquisador e agente, a pedido |
 | `buscas/<sigla>/procedimento.md` | procedimento de busca da base, em sete seções; saída de geração, não se edita à mão | `busca gerar --gravar` |
 | `docs/procedimentos.md` (`[documentos] guia`) | guia de procedimentos: módulos, etapas e passos, com fonte, script, skill e apoio; fonte do catálogo de apoio, que fica no bloco gerado no fim do arquivo | pesquisador e agente, a pedido; o bloco gerado, `catalogo gerar --gravar` |
@@ -207,7 +207,7 @@ fora do seu lugar:
 | `tmp/zotero_sementes.json` (`[dados] zotero`) — *sob demanda* | cache | cópia da coleção de sementes, lida pelos comandos de análise em vez do Zotero, com marcador `.versao.json` ao lado | `sementes sincronizar --gravar`; conferência das cópias |
 | `tmp/metadados/openalex/` e `tmp/metadados/crossref/` (`[dados] metadados`) — *sob demanda* | cache | respostas brutas por semente, nomeadas pelo DOI | `sementes sincronizar`; `registros complementar` |
 | `tmp/restauracao/` (`[dados] restauracao`) — *sob demanda* | cache | pontos de restauração do alvo, gravados antes da primeira escrita de `sementes sincronizar --gravar` (alinhamento e complemento) e de `registros complementar --gravar` | `sementes sincronizar --gravar`; `registros complementar --gravar` |
-| `tmp/sondagens/<sigla>/` (`[dados] temporarios`) — *sob demanda* | cache | exportações usadas nas sondagens de exportação, identificadas pelo SHA-256 no resultado registrado; num clone, ausentes | pesquisador, ao exportar; `busca sondar --exportacao` lê |
+| `tmp/sondagens/<sigla>/` (`[dados] temporarios`) — *sob demanda* | cache | exportações usadas nas sondagens de exportação, identificadas pelo SHA-256 no resultado registrado; num clone, ausentes | pesquisador, ao exportar; `sondagem executar --exportacao` lê |
 | `tmp/registros.csv` (`[saidas] registros`) — *sob demanda* | saída | registros com pertinência e marcas, inclusive a marca `duplicata_de` da primeira passagem | `registros derivar` |
 | `tmp/contagens_busca.csv` (`[saidas] contagens`) — *sob demanda* | saída | contagens por base e expressão | `expressoes derivar` |
 | `tmp/ordem_triagem.csv` (`[saidas] ordem_triagem`) — *sob demanda* | saída | ordem da 1ª filtragem | `triagem derivar` |
@@ -216,7 +216,7 @@ fora do seu lugar:
 | `tmp/candidatos_<base>.csv` (`[saidas] candidatos`) — *sob demanda* | saída | termos candidatos da amostra classificada, com elegíveis, não elegíveis e acréscimo | `sensibilidade diagnosticar` |
 | `tmp/leitura_sensibilidade_<base>.md` (`[saidas] leitura_sensibilidade`) — *sob demanda* | saída | visão de leitura da amostra: título, ano, DOI, palavras-chave, resumo e semelhança com as sementes, na ordem de leitura; o resumo não vai ao arquivo versionado | `sensibilidade medir` |
 | `tmp/perda_<base>.csv` (`[saidas] perda`) — *sob demanda* | saída | todos os registros da perda, com chave, ano, título e DOI, na ordem do título | `sensibilidade medir` |
-| `tmp/folha_sondagens_<base>.toml` (`[saidas] folha_sondagens`) — *sob demanda* | entrada em preparo | folha de sessão das sondagens, preenchida pelo pesquisador durante a sessão e registrada ao fim; não é registro (o registro é o bloco de resultados do `sondagens.toml`) e não se sobrescreve sem `--substituir` | `busca sondar <sigla> --folha`; pesquisador preenche; `busca sondar <sigla> --lote` lê |
+| `tmp/folha_sondagens_<base>.toml` (`[saidas] folha_sondagens`) — *sob demanda* | entrada em preparo | folha de sessão das sondagens, preenchida pelo pesquisador durante a sessão e registrada ao fim; não é registro (o registro é o bloco de resultados do `sondagens.toml`) e não se sobrescreve sem `--substituir` | `sondagem executar <sigla> --folha`; pesquisador preenche; `sondagem executar <sigla> --lote` lê |
 | `tmp/anatomia_<base>.csv`, `tmp/anatomia_consultas_<base>.csv` (`[saidas] anatomia`, `[saidas] anatomia_consultas`) — *sob demanda* | saída | anatomia da perda: causa por semente e consultas por nível | `recuperacao diagnosticar`, com os retornos |
 
 O que é **derivado do documento não vira arquivo**: questão, facetas, instrumentos,
@@ -232,7 +232,7 @@ Os demais instrumentos do RS Banyan e o portfólio não integram este repositór
 | `data/historico.md` | só **decisões arquiteturais** da revisão — questão, escopo, critérios, método, estratégia de busca e emendas do protocolo —, em entrada curta: data, decisão, alcance e fundamento | decisão de instrumento, de ferramenta ou de redação; curadoria e manutenção de artefatos; correção de defeito; ação por fazer; resultado de consulta ou de sondagem, ainda que confirme ou derrube uma regra do procedimento de busca, quando nenhuma expressão muda; constatação de estado — que decisões anteriores já estão aplicadas, que uma etapa terminou, que nada falta —; encerramento de pendência sem decisão arquitetural nova; contagem — de termos, de sementes, de caracteres, de casos — e resultado de conferência ou de autoteste |
 | `data/pendencias.json` | **ações ainda a executar**, e só elas, com `id`, `origem`, o que bloqueia, ação sugerida e responsável | ação concluída ou descartada; decisão; resultado de consulta |
 | `data/consulta_bases.json` | **resultados da execução das consultas** nas bases: identificador, expressão, texto, filtros, data e hora, retorno, registros lidos e coleção de cada execução | decisão; ação por fazer |
-| bloco de resultados de `buscas/<sigla>/sondagens.toml` | **resultados das sondagens de sintaxe** — `[[resultados]]`, com selo, por `busca sondar`: consultas, retornos, mensagem da interface, data e hora, leitura, observação e, quando há, a exportação (nome, SHA-256 e contagens); o resultado registrado é a evidência da sondagem | decisão; ação por fazer; edição à mão (o selo a reprova) |
+| bloco de resultados de `buscas/<sigla>/sondagens.toml` | **resultados das sondagens de sintaxe** — `[[resultados]]`, com selo, por `sondagem executar`: consultas, retornos, mensagem da interface, data e hora, leitura, observação e, quando há, a exportação (nome, SHA-256 e contagens); o resultado registrado é a evidência da sondagem | decisão; ação por fazer; edição à mão (o selo a reprova) |
 
 A cópia da coleção do Zotero (`[dados] zotero`) e as respostas da OpenAlex e do Crossref
 (`[dados] metadados`) não são registro de decisão nem de execução das buscas: são cache de
@@ -248,7 +248,7 @@ três registros os transcreve.
   a encerrou vai ao seu registro antes da exclusão: a decisão arquitetural, inclusive a de
   descartar, ao histórico, que cita o `id`; o resultado de consulta, ao registro das
   execuções, e o de sondagem, ao bloco de resultados do `sondagens.toml` da base, por
-  `busca sondar`. Encerramento que não decide nada de
+  `sondagem executar`. Encerramento que não decide nada de
   arquitetura — a sondagem respondeu, a constatação foi feita, a ação foi executada — **não
   gera entrada no histórico**: a exclusão da pendência e o controle de versão bastam. O `id` de
   pendência excluída não se reutiliza.
@@ -297,7 +297,7 @@ três registros os transcreve.
   terminológico, pasta da base, guia, Zotero) e regenera-se, na ordem que
   `docs/procedimentos.md` dá para cada passo. Saída editada à mão ou defasada da fonte
   reprova em `documentos validar` ou `catalogo gerar`.
-- O resultado de uma sondagem se registra só por `busca sondar --retorno`; a situação dos
+- O resultado de uma sondagem se registra só por `sondagem executar --retorno`; a situação dos
   elementos e o estado das capacidades são calculados dele.
 
 ## Convenções

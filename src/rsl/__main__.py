@@ -29,7 +29,7 @@ SECOES = (
                               "dependencias", "autoteste", "configuracao", "catalogo")),
     ("Vocabulário e strings", ("termos", "versoes", "strings")),
     ("Sementes", ("sementes",)),
-    ("Preparação da busca na base", ("busca",)),
+    ("Preparação da busca na base", ("busca", "sondagem")),
     ("Execuções e derivação", ("execucoes", "registros", "expressoes", "triagem")),
     ("Medidas da busca", ("cobertura", "recuperacao", "fidelidade", "sensibilidade",
                           "indicadores")),
@@ -374,27 +374,28 @@ def _parser():
                    help="emite os registros dos indicadores em JSON no stdout; o relatório "
                         "Markdown continua sendo gravado em `[saidas] indicadores`")
 
-    grupo("busca", "preparação da busca na base: pasta da base, sondagens de sintaxe e "
-          "procedimento de busca")
+    grupo("busca", "preparação da busca na base: pasta da base e procedimento de busca")
     p = novo("busca", "iniciar", "cria a pasta de uma base já registrada no protocolo, com "
              "adaptador.toml, sondagens.toml e estrategia.toml, o derivável preenchido e os "
              "campos não deriváveis marcados PENDENTE; não cria o procedimento.md e não "
              "sobrescreve pasta existente", "procedimentos", "cmd_iniciar")
     p.add_argument("sigla", metavar="BASE")
-    p = novo("busca", "sondar", "sem --retorno, imprime o roteiro completo da sondagem SDn "
-             "da base BASE, com o resultado registrado vigente, e nada grava; com --retorno, "
-             "grava o resultado, com selo, no bloco de resultados do sondagens.toml da pasta "
-             "da base (só o bloco; o roteiro fica intacto), substituindo o resultado anterior "
-             "da mesma sondagem e com o texto de cada consulta como está no roteiro (a "
-             "consulta por referência a uma expressão, já resolvida), e exibe a citação e a "
-             "situação e o estado calculados dos elementos e capacidades da sondagem. O "
-             "resultado registrado é a evidência da sondagem: não há arquivo de transcrição, "
-             "e não há mudança a levar à fonte — regenerar o procedimento. Opção de registro "
-             "sem --retorno sai com USO. Quando toda leitura não inconclusiva declara "
-             "`relacao`, a leitura é calculada pelos retornos e --leitura é dispensado. Sem "
-             "SDn, exige --folha (grava a folha de sessão em [saidas] folha_sondagens, sem "
-             "tocar a pasta da base) ou --lote ARQUIVO (registra as sondagens preenchidas da "
-             "folha, tudo ou nada, numa só gravação)", "sondagens", "cmd_sondar")
+    grupo("sondagem", "sondagem de sintaxe: roteiro, registro, folha de sessão e lote")
+    p = novo("sondagem", "executar", "sem --retorno, imprime o roteiro completo da sondagem "
+             "SDn da base BASE, com o resultado registrado vigente, e nada grava; com "
+             "--retorno, grava o resultado, com selo, no bloco de resultados do "
+             "sondagens.toml da pasta da base (só o bloco; o roteiro fica intacto), "
+             "substituindo o resultado anterior da mesma sondagem e com o texto de cada "
+             "consulta como está no roteiro (a consulta por referência a uma expressão, já "
+             "resolvida), e exibe a citação e a situação e o estado calculados dos elementos "
+             "e capacidades da sondagem. O resultado registrado é a evidência da sondagem: "
+             "não há arquivo de transcrição, e não há mudança a levar à fonte — regenerar o "
+             "procedimento. Opção de registro sem --retorno sai com USO. Quando toda leitura "
+             "não inconclusiva declara `relacao`, a leitura é calculada pelos retornos e "
+             "--leitura é dispensado. Sem SDn, exige --folha (grava a folha de sessão em "
+             "[saidas] folha_sondagens, sem tocar a pasta da base) ou --lote ARQUIVO "
+             "(registra as sondagens preenchidas da folha, tudo ou nada, numa só gravação)",
+             "sondagens", "cmd_executar")
     p.add_argument("sigla", metavar="BASE")
     p.add_argument("sondagem", metavar="SDn", nargs="?", default=None)
     p.add_argument("--retorno", action="append", type=int, default=[], metavar="RETORNO",

@@ -61,7 +61,7 @@ def casos(_ctx, g):
 
     # Opção oculta da ajuda não é conferida: `--evidencia` não declara placeholder.
     ap2, topo = _copia()
-    _acao(topo, "busca", "sondar").add_argument("--oculta", help=argparse.SUPPRESS)
+    _acao(topo, "sondagem", "executar").add_argument("--oculta", help=argparse.SUPPRESS)
     g.testa("opção oculta da ajuda não é conferida", not I.confere(ap2), "")
 
     for rotulo, injeta in (("componente sem ação", _sem_acao),

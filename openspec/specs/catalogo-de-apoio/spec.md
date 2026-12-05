@@ -74,7 +74,7 @@ passo e o comando, sem interromper as demais conferências. Os demais rótulos c
 admitindo continuação.
 
 #### Scenario: Script em uma linha
-- **WHEN** um passo traz `  - Script principal: \`python3 -m rsl busca sondar --folha\` — grava a folha de sessão`
+- **WHEN** um passo traz `  - Script principal: \`python3 -m rsl sondagem executar --folha\` — grava a folha de sessão`
 - **THEN** a conferência aceita o subitem
 
 #### Scenario: Script com continuação
@@ -94,7 +94,7 @@ e o token, sem interromper as demais conferências. `gramatica mostrar` SHALL de
 esta regra e a da linha única na descrição dos dois rótulos de script.
 
 #### Scenario: Citação com placeholder
-- **WHEN** um subitem `Script principal:` cita `python3 -m rsl busca sondar BASE SDn`
+- **WHEN** um subitem `Script principal:` cita `python3 -m rsl sondagem executar BASE SDn`
 - **THEN** `catalogo gerar` termina com REPROVADO, nomeando o passo, o comando e `BASE`
 
 #### Scenario: Citação com valor de opção

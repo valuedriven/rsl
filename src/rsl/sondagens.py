@@ -1,10 +1,11 @@
 """Roteiro e registro do resultado de uma sondagem do roteiro de uma base.
 
-`busca sondar <sigla> <SDn>`, sem `--retorno`, imprime o roteiro completo da sondagem, com o
-resultado vigente, e nada grava; opção de registro sem `--retorno` sai com USO, para que um
-registro incompleto nunca vire impressão silenciosa. Com `--retorno`, grava o resultado no bloco de resultados do
-`sondagens.toml` da pasta da base, delimitado pelos marcadores da gramática, de forma
-atômica, com no máximo um resultado por sondagem: a sondagem refeita substitui a anterior.
+`sondagem executar <sigla> <SDn>`, sem `--retorno`, imprime o roteiro completo da sondagem,
+com o resultado vigente, e nada grava; opção de registro sem `--retorno` sai com USO, para
+que um registro incompleto nunca vire impressão silenciosa. Com `--retorno`, grava o
+resultado no bloco de resultados do `sondagens.toml` da pasta da base, delimitado pelos
+marcadores da gramática, de forma atômica, com no máximo um resultado por sondagem: a
+sondagem refeita substitui a anterior.
 Só o bloco se reescreve: o roteiro, antes do marcador de início, se preserva byte a byte
 (a biblioteca padrão não escreve TOML, e reescrever o arquivo perderia os comentários). Cada
 resultado leva o selo (SHA-256 da forma canônica dos demais campos), e o bloco com selo
@@ -311,8 +312,8 @@ def grava(fonte, preparados):
                    if selo_divergente(r)]
     if adulterados:
         raise DadosInvalidos(f"{doc}: resultado(s) {adulterados} com selo divergente — "
-                             f"editado(s) à mão; o resultado se refaz por `busca "
-                             f"sondar`, e não à mão. Nada foi gravado")
+                             f"editado(s) à mão; o resultado se refaz por `sondagem "
+                             f"executar`, e não à mão. Nada foi gravado")
     gravados = []
     for p in preparados:
         sd, quando = p["sondagem"], p["quando"]
@@ -383,7 +384,7 @@ def registra(ctx, sigla, sd, retornos, leitura, data_hora, evidencias=(), submet
 
 def recusa_registro_sem_retorno(leitura=None, data_hora=None, submetidos=(), observacao=None,
                                 mensagens=(), exportacao=None, conferido=False):
-    """Sem `--retorno`, `busca sondar` só imprime o roteiro: opção própria do registro sai
+    """Sem `--retorno`, `sondagem executar` só imprime o roteiro: opção própria do registro sai
     com USO, nomeando cada uma, e nada se grava. Nomeada para que o autoteste a desligue e
     prove que o caso falharia."""
     dadas = [nome for nome, valor in (
@@ -393,7 +394,7 @@ def recusa_registro_sem_retorno(leitura=None, data_hora=None, submetidos=(), obs
         ("--exportacao", exportacao is not None), ("--observacao", observacao is not None))
         if valor]
     if dadas:
-        raise Uso(f"{', '.join(dadas)} sem --retorno: sem --retorno, `busca sondar` só "
+        raise Uso(f"{', '.join(dadas)} sem --retorno: sem --retorno, `sondagem executar` só "
                   f"imprime o roteiro; para registrar, passe --retorno uma vez por consulta "
                   f"declarada. Nada foi gravado")
 
@@ -410,9 +411,10 @@ def _comentario(texto, recuo="# "):
 def texto_da_folha(fonte, comp, sigla, sds, cfg):
     """A folha de sessão (TOML) das sondagens `sds`, na ordem dada: por sondagem, o texto de
     cada consulta, as leituras com `relacao` e `conferir`, e os campos a preencher."""
-    lote = f"python3 -m rsl busca sondar {sigla} --lote {relativo(cfg.saida('folha_sondagens', base=sigla))}"
+    lote = ("python3 -m rsl sondagem executar "
+            f"{sigla} --lote {relativo(cfg.saida('folha_sondagens', base=sigla))}")
     L = [f"# Folha de sessão das sondagens de {sigla} ({fonte['bd']}), gravada por",
-         f"# `python3 -m rsl busca sondar {sigla} --folha`. Preencher durante a sessão e",
+         f"# `python3 -m rsl sondagem executar {sigla} --folha`. Preencher durante a sessão e",
          f"# registrar ao fim com `{lote}`.",
          "# Sondagem sem `retorno` é ignorada. `consultas` é o texto a submeter: o registro grava",
          "# esse texto; o efetivamente submetido, quando difere, vai em `submetido` ({ 1 = \"…\" }).",
@@ -479,7 +481,7 @@ def folha(ctx, sigla, sds=(), substituir=False, saida=print):
     destino.parent.mkdir(parents=True, exist_ok=True)
     grava_atomico(destino, texto)
     saida(f"Folha de sessão gravada em {relativo(destino)}: {', '.join(escolhidas)}.")
-    saida(f"Registrar ao fim da sessão com `python3 -m rsl busca sondar {sigla} --lote "
+    saida(f"Registrar ao fim da sessão com `python3 -m rsl sondagem executar {sigla} --lote "
           f"{relativo(destino)}`.")
     return Saida.OK
 
@@ -590,7 +592,7 @@ def recusa_lote_com_individual(sd=None, retornos=(), leitura=None, data_hora=Non
 def sonda(ctx, sigla, sd=None, retornos=(), leitura=None, data_hora=None, evidencias=(),
           submetidos=(), observacao=None, mensagens=(), exportacao=None, saida=print,
           conferido=False, folha_=None, lote_=None, substituir=False):
-    """`busca sondar`: com `--lote`, o registro da folha; com `--folha`, a folha de sessão;
+    """`sondagem executar`: com `--lote`, o registro da folha; com `--folha`, a folha de sessão;
     sem `retornos`, o roteiro com o resultado vigente, sem gravar; com eles, o registro.
     `folha_` é a lista de SDn de `--folha` (vazia: as sem resultado), ou None."""
     d = ctx.protocolo()
@@ -612,7 +614,7 @@ def sonda(ctx, sigla, sd=None, retornos=(), leitura=None, data_hora=None, eviden
     if substituir:
         raise Uso("--substituir só com --folha")
     if sd is None:
-        raise Uso("falta SDn: `busca sondar <sigla> <SDn>` imprime o roteiro ou registra; "
+        raise Uso("falta SDn: `sondagem executar <sigla> <SDn>` imprime o roteiro ou registra; "
                   "sem SDn, passe --folha (folha de sessão) ou --lote <arquivo> (registro da "
                   "folha)")
     if not retornos:
@@ -625,7 +627,7 @@ def sonda(ctx, sigla, sd=None, retornos=(), leitura=None, data_hora=None, eviden
                     exportacao=exportacao, conferido=conferido)
 
 
-def cmd_sondar(ctx, a):
+def cmd_executar(ctx, a):
     return sonda(ctx, a.sigla, a.sondagem, a.retorno, a.leitura, a.data_hora, a.evidencia,
                  a.submetido, a.observacao, a.mensagem, a.exportacao, conferido=a.conferido,
                  folha_=a.folha, lote_=a.lote, substituir=a.substituir)

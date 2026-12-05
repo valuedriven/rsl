@@ -28,7 +28,7 @@ projeto. Os subcomandos canônicos SHALL ser estes:
   `fidelidade medir`, `sensibilidade medir`, `sensibilidade diagnosticar <base>`,
   `sensibilidade simular <base>` e `indicadores gerar [<base>]`;
 - `sementes sincronizar`;
-- `busca iniciar <base>`, `busca sondar <base> [<SDn>]` e `busca gerar [<base>]`;
+- `busca iniciar <base>`, `sondagem executar <base> [<SDn>]` e `busca gerar [<base>]`;
 - `execucoes importar` e `execucoes obter`;
 - `registros deduplicar`, `registros complementar` e `registros derivar`;
 - `expressoes derivar`;
@@ -267,9 +267,9 @@ Os subcomandos SHALL ser `<componente> <ação> [<alvo>...]`, com a ação no in
 português e sem acento, e o componente um substantivo do domínio (`documentos`, `dados`,
 `gramatica`, `projeto`, `pendencias`, `dependencias`, `autoteste`, `configuracao`, `termos`,
 `versoes`, `strings`, `catalogo`, `cobertura`, `recuperacao`, `fidelidade`, `sensibilidade`,
-`indicadores`, `sementes`, `busca`, `execucoes`, `registros`, `expressoes`, `triagem`). Não há
-exceção: todo subcomando tem componente e ação. Os arquivos que os subcomandos gravam SHALL
-seguir estas regras:
+`indicadores`, `sementes`, `busca`, `sondagem`, `execucoes`, `registros`, `expressoes`,
+`triagem`). Não há exceção: todo subcomando tem componente e ação. Os arquivos que os
+subcomandos gravam SHALL seguir estas regras:
 
 - `snake_case`, em português e sem acento;
 - o nome é o substantivo do conteúdo;
@@ -336,12 +336,12 @@ validacao`. A seção `[planilha]` MUST reprovar com mensagem que nomeia `[dados
 ### Requirement: Nomes antigos recusados
 Os nomes antigos de comando renomeados pelas changes `namespace-de-comandos-e-skills` e
 `padronizar-comandos`, os nomes `procedimentos iniciar`, `procedimentos gerar`,
-`sondagens registrar` e `busca registrar`, retirados quando os passos da busca passaram ao
-grupo `busca`, e o grupo `aderencia` (`aderencia ensaiar`, `aderencia medir`,
-`aderencia diagnosticar`), dividido em `cobertura ensaiar`, `recuperacao medir` e
-`recuperacao diagnosticar` quando a aderência passou a se chamar recuperação das sementes,
-MUST NOT ser aceitos: cada um MUST terminar com o código USO, sem executar operação e sem
-gravar. A recusa MUST NOT encaminhar ao comando novo nem aceitar alias: nenhuma tabela de
+`sondagens registrar`, `busca sondar` e `busca registrar`, retirados quando os passos da
+busca passaram aos grupos `busca` e `sondagem`, e o grupo `aderencia` (`aderencia ensaiar`,
+`aderencia medir`, `aderencia diagnosticar`), dividido em `cobertura ensaiar`,
+`recuperacao medir` e `recuperacao diagnosticar` quando a aderência passou a se chamar
+recuperação das sementes, MUST NOT ser aceitos: cada um MUST terminar com o código USO, sem
+executar operação e sem gravar. A recusa MUST NOT encaminhar ao comando novo nem aceitar alias: nenhuma tabela de
 correspondência entre o nome antigo e o novo é mantida. Pela `padronizar-comandos`, são
 nomes antigos `documentos conferir`, `documentos gramatica`, `dados conferir`,
 `projeto panorama`, `projeto pendencias`, `projeto impacto`, `projeto cascata`,
@@ -593,7 +593,7 @@ A ação de todo subcomando SHALL ser um verbo desta lista, com o significado de
 | `deduplicar` | planeja e, com `--gravar`, executa a deduplicação |
 | `complementar` | preenche campo vazio de registro a partir de fonte externa; sem `--gravar`, mostra o plano |
 | `atualizar` | executa em ordem a regeneração do defasado |
-| `executar` | roda bateria de provas |
+| `executar` | roda bateria de provas ou executa uma sondagem |
 
 Verbo novo exige incluí-lo nesta lista e no parser. `conferir` não está na lista e sai do
 vocabulário; `registrar` não entra.

@@ -743,7 +743,7 @@ ARQUIVOS_DA_PASTA = {
                                     "montagem, capacidades e as notas de sintaxe"),
     "sondagens": ("sondagens.toml", "os roteiros das sondagens (editados) e, no bloco "
                                     "delimitado do fim, os resultados registrados (gravados "
-                                    "só por `busca sondar`)"),
+                                    "só por `sondagem executar`)"),
     "estrategia": ("estrategia.toml", "o que se decide fazer na base: critérios, cobertura, "
                                       "redução, composição, consultas de campo, "
                                       "subconjuntos, radical, curadas, execução, sementes, "
@@ -770,10 +770,10 @@ ARQUIVO_DA_TABELA = {
     "subconjuntos": "estrategia", "radical": "estrategia", "execucao": "estrategia",
     "curadas": "estrategia", "sementes": "estrategia", "variantes": "estrategia",
 }
-# Bloco de resultados registrados no fim do `sondagens.toml`: só `busca sondar` o
+# Bloco de resultados registrados no fim do `sondagens.toml`: só `sondagem executar` o
 # grava, e o trecho anterior ao marcador de início (o roteiro) se preserva byte a byte.
-BLOCO_RESULTADOS_INICIO = ("# >>> resultados registrados — gravado por `busca "
-                           "sondar`; não editar")
+BLOCO_RESULTADOS_INICIO = ("# >>> resultados registrados — gravado por `sondagem "
+                           "executar`; não editar")
 BLOCO_RESULTADOS_FIM = "# <<< fim dos resultados registrados"
 TABELA_RESULTADOS = "resultados"
 
@@ -1184,7 +1184,7 @@ CampoFonte(T_SONDAGENS, "passos", "lista de textos")
 CampoFonte(T_SONDAGENS, "observar", "lista de textos")
 T_SONDAGENS.retirados["evidencia"] = (
     "o roteiro não pede evidência a guardar em arquivo: o que se registra é o resultado, por "
-    "`busca sondar`, e o que observar (mensagem visível, exportação) vai em `observar`")
+    "`sondagem executar`, e o que observar (mensagem visível, exportação) vai em `observar`")
 CampoFonte(T_SONDAGENS, "depende_de", "lista de textos", OPCIONAL)
 T_SOND_CONSULTAS = TabelaFonte("fonte.sondagens.consultas", F, "sondagens.consultas",
                                multipla=True, pai=T_SONDAGENS,
@@ -1270,7 +1270,7 @@ CampoFonte(T_SOND_LEITURAS, "relacao", "texto", OPCIONAL,
                      "ordem) e inteiros não negativos, com os operadores "
                      f"{{{', '.join(OPERADORES_RELACAO)}}}, encadeadas e separadas por "
                      "vírgula (ex.: \"0 < R2 < R1 <= R3, 0 < R4 <= R3\"); com ela em toda "
-                     "leitura não inconclusiva, `busca sondar` calcula a leitura. Proibida na "
+                     "leitura não inconclusiva, `sondagem executar` calcula a leitura. Proibida na "
                      "leitura inconclusiva; consulta inexistente, operador fora do conjunto ou "
                      "texto ilegível reprova a base")
 CampoFonte(T_SOND_LEITURAS, "conferir", "texto", OPCIONAL,
@@ -1438,11 +1438,11 @@ TEXTO_FIXO = {
     "s3_reducao": "**Redução desta base.**",
     "s7_registradas": "Uma linha por sondagem com resultado registrado vigente, no bloco de "
                       "resultados de `{sondagens}`. O roteiro completo de uma delas, para "
-                      "refazê-la, sai impresso, sem gravar, por `python3 -m rsl busca sondar "
+                      "refazê-la, sai impresso, sem gravar, por `python3 -m rsl sondagem executar "
                       "{sigla} SDn`.",
     "s7_seguranca": "Uma consulta por vez, sem nova tentativa automática; parar diante de "
                     "captcha, aviso de atividade atípica ou bloqueio, e registrar com "
-                    "`python3 -m rsl busca sondar {sigla} SDn --retorno …`.",
+                    "`python3 -m rsl sondagem executar {sigla} SDn --retorno …`.",
     "s7_nenhuma": "Nenhuma sondagem declarada em `{sondagens}`.",
     "fidelidade": "- **Fidelidade:** divergência acima de `divergencia_fidelidade` "
                   "(`python3 -m rsl configuracao mostrar`) entre {expressoes} executadas e "
@@ -1504,7 +1504,7 @@ MODELOS_INICIO = {
 {capacidades}''',
     "sondagens": _CABECALHO_INICIO + '''
 # Roteiro das sondagens: uma tabela [[sondagens]] por sondagem, com consultas e leituras. Os
-# resultados registrados vêm, no fim, no bloco gravado só por `busca sondar`.
+# resultados registrados vêm, no fim, no bloco gravado só por `sondagem executar`.
 ''',
     "estrategia": _CABECALHO_INICIO + '''
 ressalvas = []
@@ -1563,7 +1563,7 @@ CampoFonte(T_EXCECOES, "origem", "texto", descricao="fonte ou decisão que suste
 # ======================================================= resultado de sondagem registrado
 R = SONDAGEM
 # Forma do `id` de resultado de sondagem: `sd<n>-<data>`. O sufixo `-<k>` só existe nos
-# migrados do arquivo misto, enumerados e congelados: `busca sondar` não o gera, e
+# migrados do arquivo misto, enumerados e congelados: `sondagem executar` não o gera, e
 # nenhum se acrescenta. Roteia a citação `BDn/<id>`: nessa forma, resolve só no bloco de
 # resultados do `sondagens.toml` da base; fora dela, só no registro das execuções, cujo `id`
 # não pode tê-la.
@@ -1592,7 +1592,7 @@ M_BLOCO_FIM = Marcador("bloco_resultados_fim", R, None, BLOCO_RESULTADOS_FIM,
 T_RES_SONDAGEM = TabelaFonte(f"{arquivo('sondagens')}.resultados", R, TABELA_RESULTADOS,
                              multipla=True, minimo=0,
                              descricao="só entre os marcadores do bloco, gravado por "
-                                       "`busca sondar`; fora do bloco reprova com "
+                                       "`sondagem executar`; fora do bloco reprova com "
                                        "DADOS; uma por sondagem, e a repetida reprova")
 CampoFonte(T_RES_SONDAGEM, "id", "texto",
            descricao=f"forma {FORMA_ID_RES_SONDAGEM}; fora dela reprova, e a citação nessa "
@@ -1610,22 +1610,22 @@ LEITURA_CALCULADA, LEITURA_DECLARADA = "calculada", "declarada"
 CampoFonte(T_RES_SONDAGEM, "leitura_origem", "texto", OPCIONAL,
            dominio=(LEITURA_CALCULADA, LEITURA_DECLARADA),
            descricao="se a leitura foi calculada pela `relacao` das leituras do roteiro ou "
-                     "declarada por `--leitura`; gravada por `busca sondar` e coberta pelo "
+                     "declarada por `--leitura`; gravada por `sondagem executar` e coberta pelo "
                      "selo; ausente só nos resultados registrados antes do campo")
 CampoFonte(T_RES_SONDAGEM, "exportacao", "tabela", OPCIONAL,
            descricao="exportação usada na sondagem, em `[dados] temporarios`, fora do "
                      "controle de versão: {arquivo, sha256, registros, com_titulo, com_resumo, "
-                     "com_palavras_chave, com_doi}, calculados por `busca sondar "
+                     "com_palavras_chave, com_doi}, calculados por `sondagem executar "
                      "--exportacao`; com o arquivo presente e SHA-256 diferente, reprova")
 T_RES_SONDAGEM.retirados["evidencia"] = (
     "o resultado registrado é a evidência da sondagem, sem arquivo de transcrição; a "
     "exportação, se houver, vai em `exportacao`")
 CampoFonte(T_RES_SONDAGEM, "observacao", "texto",
-           descricao="gravada por `busca sondar`, vazia quando não há observação")
+           descricao="gravada por `sondagem executar`, vazia quando não há observação")
 CampoFonte(T_RES_SONDAGEM, "selo", "texto",
            descricao="SHA-256 da serialização canônica (JSON com chaves ordenadas, sem "
-                     "espaços, UTF-8) dos demais campos, calculado por `busca "
-                     "sondar`; ausente ou divergente (resultado editado à mão) reprova")
+                     "espaços, UTF-8) dos demais campos, calculado por `sondagem "
+                     "executar`; ausente ou divergente (resultado editado à mão) reprova")
 
 
 # ================================================================ arquivo de avaliação

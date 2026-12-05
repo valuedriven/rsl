@@ -84,7 +84,7 @@ RETIRADAS = {
     "documentos.procedimento_fonte": _PASTA_DA_BASE,
     "dados.sondagens": "o resultado de sondagem fica no bloco de resultados do "
                        "`sondagens.toml` da pasta da base (`[documentos] buscas`), gravado "
-                       "por `busca sondar`; não há arquivo de sondagens na pasta dos "
+                       "por `sondagem executar`; não há arquivo de sondagens na pasta dos "
                        "registros" + _RETIRAR,
     "zotero.biblioteca": "renomeada para `[zotero] seeds_library`; renomeá-la, mantendo o "
                          "valor",

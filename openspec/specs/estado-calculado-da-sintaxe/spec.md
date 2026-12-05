@@ -100,8 +100,8 @@ gramática.
 A §1 do procedimento SHALL mostrar, por elemento, a situação e a citação calculadas e, por
 capacidade, o estado calculado e o elemento que o sustenta. A §7 SHALL listar as sondagens
 sem resultado que não bloqueiam a base. A sondagem que sustenta capacidade usada sem lastro
-não integra procedimento gerado: a base reprova na geração, e o roteiro dela sai por `busca
-sondar <base> SDn`, ou pela folha de sessão (`--folha`).
+não integra procedimento gerado: a base reprova na geração, e o roteiro dela sai por
+`sondagem executar <base> SDn`, ou pela folha de sessão (`--folha`).
 
 #### Scenario: Capacidades na §1
 - **WHEN** se gera o procedimento da WoS
@@ -110,7 +110,7 @@ sondar <base> SDn`, ou pela folha de sessão (`--folha`).
 
 #### Scenario: Sondagem que bloqueia a base
 - **WHEN** a SD2 da BRAPCI sustenta `frase` e não tem resultado
-- **THEN** `busca gerar brapci` reprova, nomeando a SD2, e `busca sondar brapci SD2` imprime
+- **THEN** `busca gerar brapci` reprova, nomeando a SD2, e `sondagem executar brapci SD2` imprime
   o roteiro completo, sem gerar procedimento
 
 ### Requirement: Autoteste prova o estado calculado

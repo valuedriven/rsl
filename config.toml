@@ -148,8 +148,8 @@ perda = "perda_{base}.csv"
 # Relatório dos indicadores de qualidade da busca (Markdown): uma seção por base, a união e
 # o que não foi medido, com numerador, denominador, limiar e origem. Regenerável, sem rede.
 indicadores = "indicadores_busca.md"
-# Folha de sessão das sondagens, por base (TOML): gravada por `busca sondar <sigla> --folha`,
-# preenchida pelo pesquisador durante a sessão e registrada por `busca sondar <sigla> --lote`.
+# Folha de sessão das sondagens, por base (TOML): gravada por `sondagem executar <sigla> --folha`,
+# preenchida pelo pesquisador durante a sessão e registrada por `sondagem executar <sigla> --lote`.
 # É entrada em preparo, não registro: o registro é só o bloco de resultados do
 # `sondagens.toml`. Não se sobrescreve sem `--substituir`.
 folha_sondagens = "folha_sondagens_{base}.toml"
@@ -192,7 +192,7 @@ guia = "docs/procedimentos.md"
 # Pasta de cada base, localizada pela sigla da tabela "Bases de dados" do protocolo; tem de
 # conter {sigla}. Caminho relativo à raiz do projeto. A pasta é fechada, com quatro arquivos
 # de nome fixo: `adaptador.toml` (o que a base faz), `sondagens.toml` (roteiros e, no bloco do
-# fim, os resultados registrados por `busca sondar`) e `estrategia.toml` (o que se
+# fim, os resultados registrados por `sondagem executar`) e `estrategia.toml` (o que se
 # decide fazer na base), que se editam, e `procedimento.md`, SAÍDA de
 # `python3 -m rsl busca gerar <sigla> --gravar`, que não se edita. Esquema em
 # `python3 -m rsl gramatica mostrar`.

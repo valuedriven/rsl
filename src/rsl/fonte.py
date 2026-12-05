@@ -63,8 +63,8 @@ def divide_bloco(texto):
     if not ini:
         if cabecalhos:
             raise ValueError(f"[[{G.TABELA_RESULTADOS}]] na linha {cabecalhos[0] + 1}, sem o "
-                             f"bloco de resultados: o resultado se grava por `busca "
-                             f"sondar`")
+                             f"bloco de resultados: o resultado se grava por `sondagem "
+                             f"executar`")
         return texto, None
     a, b = ini[0], fim[0]
     if b < a:
