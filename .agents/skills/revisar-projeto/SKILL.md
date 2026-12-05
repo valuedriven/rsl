@@ -193,7 +193,7 @@ Uma linha por alteração, com quatro colunas: **emenda, razão, efeito esperado
 
 ### Separar o que não se resolve em gabinete
 
-Listar as pendências de verificação na execução, com o que fazer em cada desfecho. Nunca afirmar comportamento de interface que não se confirmou. Se a documentação pública de uma base não disser o que se precisa saber, dizer isso e prescrever teste-piloto — não presumir.
+Listar as pendências de verificação na execução, com o que fazer em cada resultado possível. Nunca afirmar comportamento de interface que não se confirmou. Se a documentação pública de uma base não disser o que se precisa saber, dizer isso e prescrever teste-piloto — não presumir.
 
 ### Entregáveis da auditoria
 

@@ -96,7 +96,7 @@ def questoes(t, locais):
         if G.M_ESTRUTURA.padrao.match(p):
             estrutura = fim_estrutura.sub("", p).strip()
     if not estrutura:
-        raise ProtocoloInvalido(G.M_ESTRUTURA, "estrutura PICo da questão não declarada")
+        raise ProtocoloInvalido(G.M_ESTRUTURA, "estrutura da questão não declarada")
     locais["estrutura"] = next(i for i, l in linhas(bloco) if G.M_ESTRUTURA.padrao.match(l))
 
     especificas, locais["qer"] = [], {}
@@ -106,7 +106,7 @@ def questoes(t, locais):
             especificas.append({"id": m.group(1), "texto": m.group(2).strip()})
             locais["qer"][m.group(1)] = idx
     numeracao([e["id"] for e in especificas], G.I_QER, "questões específicas")
-    return {"id": "QGR", "questao_principal": pergunta, "estrutura_pico": estrutura,
+    return {"id": "QGR", "questao_principal": pergunta, "estrutura": estrutura,
             "questoes_especificas": especificas}
 
 

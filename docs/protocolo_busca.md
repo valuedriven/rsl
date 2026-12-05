@@ -4,15 +4,15 @@
 
 ### Questão geral de revisão
 
-- QGR: Como os modelos conceituais, as ontologias e os demais sistemas de organização do conhecimento (P), propostos, especificados, aplicados ou avaliados na literatura científica, estruturam e representam, no domínio educacional (Co), as práticas do processo de ensino-aprendizagem e/ou os fatores situacionais associados à sua aplicação (I), e quais são suas características quanto à cobertura conceitual, à granularidade e ao grau de formalização (O)?
+- QGR: Como os modelos conceituais, as ontologias e os demais sistemas de organização do conhecimento (P) estruturam, representam e integram as práticas do processo de ensino-aprendizagem e/ou os fatores situacionais associados (C) no domínio educacional (C)?
 
-A estrutura da questão foi adaptada do protocolo PICo e acrescida do desfecho ou outcome (O), em adaptação declarada: P designa os artefatos de representação, que são o objeto de interesse, e não uma população de participantes; Co é o domínio educacional; os fatores situacionais integram o fenômeno de interesse (I); O é a qualidade da formalização — cobertura, granularidade e grau de formalização. A conjunção "e" da QGR delimita o recorte da revisão, que examina no conjunto as práticas e os fatores situacionais; a regra de inclusão de cada estudo é a disjunção "e/ou" do CE6.
+A estrutura da questão adota o mnemônico PCC (População, Conceito, Contexto), por se tratar de uma revisão sistemática de natureza descritiva e conceitual — sem intervenção experimental ou grupo de comparação: População (P): Artefatos de representação do conhecimento (modelos conceituais, ontologias e demais sistemas de organização do conhecimento); Conceito (C): Estruturação, representação e integração das práticas de ensino-aprendizagem e/ou dos fatores situacionais associados; Contexto (C): Domínio educacional.
 
 ### Questões específicas de revisão
 
-- QER1: Que tipos de artefatos de representação são propostos, especificados, aplicados ou avaliados para representar práticas educacionais e quais são o seu escopo, a sua granularidade e o seu grau de formalização? 
-- QER2: Como os artefatos representam as práticas do processo de ensino-aprendizagem, como distinguem e relacionam entre si prática, estratégia, método, técnica, atividade, intervenção e abordagem pedagógica, e que definições adotam para cada uma? 
-- QER3: Que fatores situacionais do domínio educacional são formalizados e de que modo se vinculam às práticas, inclusive sob a forma de regras, dependências e restrições? 
+- QER1: Que tipos de artefatos de representação são propostos, especificados, aplicados ou avaliados para representar práticas educacionais e/ou fatores situacionais, e quais são sua cobertura conceitual (escopo), granularidade e grau de formalização?
+- QER2: Como os artefatos representam as práticas do processo de ensino-aprendizagem, como distinguem e relacionam entre si prática, estratégia, método, técnica, atividade, intervenção e abordagem pedagógica, e que definições adotam para cada uma?
+- QER3: Que fatores situacionais do domínio educacional são formalizados e de que modo se vinculam às práticas, inclusive sob a forma de regras, dependências e restrições?
 - QER4: Quais limitações, lacunas, incompatibilidades e insuficiências de integração entre práticas educacionais e fatores situacionais são identificadas nos artefatos?
 
 ## Facetas da questão de revisão
@@ -27,7 +27,7 @@ A estrutura da questão foi adaptada do protocolo PICo e acrescida do desfecho o
 
 ## Controle terminológico
 
-### CT1 (FCT1) 
+### CT1 (FCT1)
 | Termo    | pt | en | es |
 | ----- | ----- | ----- | ----- |
 | *Termo livre* | vocabulário controlado, esquema de classificação, thesaurus | controlled vocabulary, taxonomy, classification scheme, thesaurus | vocabulario controlado, taxonomía |
@@ -68,7 +68,7 @@ A estrutura da questão foi adaptada do protocolo PICo e acrescida do desfecho o
 
 ## Strings de busca por faceta
 
-| ID String | Faceta | String | 
+| ID String | Faceta | String |
 | :---: | :---- | :---- |
 | STR1 | FCT1  | ("vocabulário controlado" OR "esquema de classificação" OR "thesaurus" OR "representação do conhecimento" OR "organização do conhecimento" OR "tesauro" OR "ontologia" OR "taxonomia" OR "modelo conceitual" OR "modelo semântico" OR "framework conceitual" OR "controlled vocabulary" OR "taxonomy" OR "classification scheme" OR "ontology" OR "knowledge representation" OR "knowledge organization" OR "conceptual model" OR "vocabulario controlado" OR "taxonomía" OR "ontología" OR "representación del conocimiento" OR "organización del conocimiento" OR "modelo conceptual" OR "sistema de clasificación") |
 | STR2 | FCT2 | ("ensino-aprendizagem" OR "educação" OR "ensino" OR "aprendizagem" OR "educacional" OR "teaching-learning" OR "education" OR "teaching" OR "learning" OR "enseñanza-aprendizaje" OR "educación" OR "enseñanza" OR "aprendizaje") |
@@ -111,8 +111,8 @@ A estrutura da questão foi adaptada do protocolo PICo e acrescida do desfecho o
 | CE3 | Idioma | Incluir | Documentos publicados nos idiomas português, inglês e espanhol. |  | idiomas de domínio da equipe de revisão, que cobrem a produção internacional dominante do campo e a produção nacional e ibero-americana em Ciência da Informação e em Informática na Educação, dispensando tradução automática e o risco de erro interpretativo dela decorrente. |
 | CE4 | Tipo documental | Incluir | Artigos de periódicos revisados por pares; trabalhos completos em anais de eventos; teses e dissertações; capítulos de livro; relatórios técnicos e especificações de ontologias e vocabulários que constituam fontes primárias de descrição ou formalização do artefato e atendam aos demais critérios. | | A condição de literatura cinzenta não exclui, por si só, uma fonte primária elegível. Outras publicações de literatura cinzenta serão tratadas como material suplementar. |
 | CE5 | Tipo documental | Excluir | Revisões sistemáticas e de escopo. |  | Decisão de projeto: revisões anteriores são elegíveis como fonte de backward search, não como evidência primária. São contadas no conjunto suplementar, com contagem própria, e não integram o portfólio de evidência primária. |
-| CE6 | Adequação temática | Incluir | Estudos que propõem, especificam, aplicam ou avaliam artefatos de representação e organização do conhecimento destinados a estruturar conceitos, relações ou propriedades relativos às práticas do processo de ensino-aprendizagem e/ou aos fatores situacionais associados à sua aplicação no domínio educacional. |  | Regra única de inclusão, convertida da questão geral de revisão (dimensão I do PICo). Sem prática nem fator situacional, o estudo não responde a QER2 nem a QER3; a disjunção é decisão de projeto — é da comparação entre soluções parciais que se enunciam as lacunas de integração. Como formalização pode ser entendido um modelo conceitual ou ontologia que descreve práticas e/ou fatores.|
-| CE7 | Domínio de aplicação | Incluir | Artefatos propostos para, aplicados a ou avaliados no domínio educacional, em qualquer nível ou modalidade de ensino — educação básica, superior, profissional e tecnológica, educação a distância e aprendizagem em ambientes digitais. |  | As lacunas a serem enunciadas ao final endereçam esse domínio e precisam ser constatadas por comparação entre as soluções nele existentes, e não inferidas por ausência. |
+| CE6 | Adequação temática | Incluir | Estudos que propõem, especificam, aplicam ou avaliam modelos conceituais, ontologias ou demais sistemas de organização do conhecimento destinados a estruturar, representar ou integrar conceitos, relações ou propriedades relativos às práticas do processo de ensino-aprendizagem e/ou aos fatores situacionais associados à sua aplicação no domínio educacional. |  | Regra única de inclusão temática, derivada diretamente dos componentes População (P) e Conceito (C) da QGR no protocolo PCC. Sem prática educacional nem fator situacional, o estudo não responde a QER2 nem a QER3; a disjunção "e/ou" é decisão de projeto, pois é da comparação entre soluções parciais que se enunciam as lacunas de integração (QER4). Como formalização entende-se qualquer modelo conceitual, ontologia ou SOC que descreva práticas e/ou fatores.|
+| CE7 | Domínio de aplicação | Incluir | Artefatos propostos para, aplicados a ou avaliados no domínio educacional, em qualquer nível ou modalidade de ensino — educação básica, superior, profissional e tecnológica, educação a distância e aprendizagem em ambientes digitais. |  | Operacionaliza o componente Contexto (C) do protocolo PCC. As lacunas a serem enunciadas ao final (QER4) endereçam esse domínio e precisam ser constatadas por comparação entre as soluções nele existentes, e não inferidas por ausência. |
 | CE8 | Domínio de aplicação | Excluir | Artefatos de domínios diversos do educacional. |  | Preserva-se a densidade probatória do portfólio e a comensurabilidade entre os itens analisados. Soluções de outros domínios, quando citadas pelos estudos incluídos como modelos reutilizados, alinhados ou estendidos, são registradas no fichamento como referência de reuso, sem integrar o portfólio. |
 | CE9 | Outros critérios | Excluir | Editoriais, cartas, erratas, resenhas, apresentações de dossiê, resumos simples e expandidos sem texto completo, e versões preliminares quando houver versão posterior do mesmo trabalho — mantém-se a mais completa. |  | Documentos sem conteúdo analítico suficiente para o fichamento. |
 

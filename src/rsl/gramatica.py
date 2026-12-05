@@ -376,8 +376,8 @@ M_QGR = Marcador("qgr", P, S_QGR, "- QGR: <questão geral>", r"^-\s*QGR:\s*(.+)$
 M_ESTRUTURA = Marcador(
     "estrutura", P, S_QGR, "[A] estrutura da questão…  (sem distinção de caixa)",
     r"(?i)^(?:a\s+)?estrutura da questão",
-    descricao="parágrafo iniciado pelo marcador, que declara a estrutura (PICo); ausente, "
-              "reprova")
+    descricao="parágrafo iniciado pelo marcador, que declara a estrutura da questão; "
+              "ausente, reprova")
 I_QER = Identificador("qer", P, S_QER, "QER",
                       descricao="item `- QERn: <questão>`; fora da sequência, reprova")
 F_QER = FrasePadrao("questao_especifica", P, S_QER, "- QERn: <questão>",

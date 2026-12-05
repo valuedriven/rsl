@@ -21,7 +21,7 @@ Os parâmetros que orientam a comparação estão em `docs/protocolo_analise.md`
 (`[documentos] protocolo_analise`): cobertura conceitual, granularidade, formalização,
 avaliação, limitações e rastreabilidade.
 
-O desfecho da revisão é a **qualidade da formalização alcançada**:
+O foco da comparação é a **qualidade da formalização alcançada**:
 
 | Dimensão | Pergunta |
 | --- | --- |
@@ -31,7 +31,7 @@ O desfecho da revisão é a **qualidade da formalização alcançada**:
 
 A questão de caracterização cobre directamente as três; a de avaliação complementa pela
 análise de avaliação, alinhamento, reuso, manutenção e lacunas. As questões de
-representação descrevem **o que** os artefatos representam, e não o desfecho.
+representação descrevem **o que** os artefatos representam, e não o foco da comparação.
 
 ## 3. A análise da distribuição é achado, não metadado
 

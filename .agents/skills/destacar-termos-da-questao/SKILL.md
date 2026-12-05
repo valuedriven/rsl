@@ -78,7 +78,7 @@ A inclusão de termo recomendado é ato do pesquisador: `termos validar --gravar
 os candidatos de outros idiomas, com o tipo de relação e o grupo sugerido, e não os grava nem
 preenche parecer. O agente edita o `.md` só com autorização expressa dele.
 
-**Termos de desfecho não entram na string.** São escassos em título e resumo e derrubam a
+**Termos dos atributos de formalização — cobertura, granularidade e grau de formalização — não entram na string.** São escassos em título e resumo e derrubam a
 sensibilidade sem ganho de precisão. Vão para faceta auxiliar local e para a extração.
 
 Controle terminológico **paralelo**, e não substitutivo, entre Ciência da Informação

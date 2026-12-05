@@ -74,9 +74,9 @@ de n" das partições é a única exceção.
 - **THEN** o procedimento da Scopus não tem a subseção "Estratégia de proximidade"
 
 #### Scenario: Linha condicionada ao estatuto
-- **WHEN** a fonte da BRAPCI declara EB2 e EB3 como derivadas que não se executam
-- **THEN** o procedimento da BRAPCI não traz a linha de fidelidade, e traz a de
-  sensibilidade, porque a sonda se executa
+- **WHEN** uma fonte declara as expressões específicas como derivadas que não se executam
+- **THEN** o procedimento não traz a linha de fidelidade, e traz a de sensibilidade, porque a
+  sonda se executa
 
 ### Requirement: Composição dos blocos a partir da STR
 O bloco de string de cada faceta SHALL conter os termos da string genérica produzida pelo

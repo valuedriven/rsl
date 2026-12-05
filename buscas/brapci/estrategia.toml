@@ -103,12 +103,10 @@ titulo = "as quatro facetas"
 [[execucao.expressoes]]
 id = "EB2"
 titulo = "modelos e ontologias que representam práticas do processo de ensino-aprendizagem"
-estatuto = "derivada"
 
 [[execucao.expressoes]]
 id = "EB3"
 titulo = "artefatos que formalizam os fatores situacionais do domínio educacional"
-estatuto = "derivada"
 
 [[execucao.expressoes]]
 id = "EB4"

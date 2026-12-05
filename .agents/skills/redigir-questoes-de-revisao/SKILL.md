@@ -1,6 +1,6 @@
 ---
 name: redigir-questoes-de-revisao
-description: "Redige a questão de revisão e as secundárias (PICo com desfecho) e os objetivos derivados (M2/E2). Use ao elaborar, alterar ou conferir questão, objeto ou objetivos."
+description: "Redige a questão de revisão e as secundárias (PCC; PICo quando há intervenção) e os objetivos derivados (M2/E2). Use ao elaborar, alterar ou conferir questão, objeto ou objetivos."
 ---
 
 # Questão de revisão e objetivos
@@ -28,22 +28,26 @@ Três decisões que o objeto precisa resolver, e que a questão depois herda:
 - **a regra de inclusão** entre as dimensões do objeto — aqui disjuntiva: representar
   práticas E/OU fatores situacionais. Ver a skill `definir-criterios-de-elegibilidade`.
 
-## 2. PICo com desfecho, e a adaptação declarada
+## 2. PCC, e a natureza da revisão declarada
 
-População (P), Fenômeno de Interesse (I), Contexto (Co), mais Desfecho (O).
+População (P), Conceito (C), Contexto (C). É o mnemônico da revisão descritiva ou
+conceitual — aquela em que não há intervenção nem grupo de comparação, e portanto não
+há efeito a medir. Nesta revisão:
 
-**A adaptação declara-se, não se dissimula.** Nesta revisão P não designa população
-de participantes: designa os **artefatos de representação**, que são o objeto de
-interesse. O objeto não é efeito de intervenção sobre pessoas, e por isso:
+- P designa os **artefatos de representação** — modelos conceituais, ontologias e
+  demais sistemas de organização do conhecimento —, não uma população de participantes;
+- C designa a **estruturação, representação e integração** das práticas do processo de
+  ensino-aprendizagem e/ou dos fatores situacionais associados;
+- C designa o **domínio educacional**, que é o recorte.
 
-- Co é o domínio educacional, que é o recorte;
-- a situação específica de uso integra o **I**, não o Co;
-- estando a instanciação fora, o desfecho não é operacionalização computacional, e
-  sim a **qualidade da formalização** — cobertura conceitual, granularidade e grau de
-  formalização.
+PICo (P, I, Co, O) fica para a revisão de intervenção, em que há população de
+participantes e fenômeno a comparar. No PCC não há quarto componente: a cobertura
+conceitual, a granularidade e o grau de formalização são atributos que a questão de
+caracterização (QER1) apura, e é deles que o objetivo geral se ocupa.
 
-Declarar a adaptação custa uma frase e evita que a estrutura seja lida como o PICo
-clínico. Não declarar foi achado de parecer.
+**A natureza da revisão declara-se, não se dissimula.** O parágrafo logo abaixo da QGR
+diz por que se adota o PCC e o que cada componente designa. Sem essa frase, a estrutura
+é lida como PICo clínico ou como PCC de população de pessoas — e a adaptação some.
 
 ## 3. Decompor em questões secundárias
 
@@ -75,7 +79,8 @@ Mas a redação fica **amarrada por conferência**: cada objetivo nomeia o tema 
 questão, e a correspondência se verifica item a item contra o protocolo, seção Questão de revisão. É a amarração,
 não a disciplina, que impede a divergência.
 
-O objetivo geral fecha com o mesmo desfecho que a questão declara, para que objetivo
+O objetivo geral fecha com o mesmo recorte e os mesmos atributos que a questão declara
+— aqui, cobertura conceitual, granularidade e grau de formalização —, para que objetivo
 e questão meçam a mesma coisa. E diz o que **não** é: aqui, caracterização e
 comparação — não avaliação do mérito pedagógico das práticas representadas.
 
