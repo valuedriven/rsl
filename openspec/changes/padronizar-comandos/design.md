@@ -88,8 +88,10 @@ parser.
 Ficam: `projeto avaliar`, `configuracao mostrar`, `termos validar`, `termos buscar`,
 `strings gerar`, `catalogo gerar`, `sementes sincronizar`, `cobertura ensaiar`,
 `recuperacao medir`, `recuperacao diagnosticar BASE`, `busca iniciar`, `busca sondar`,
-`busca gerar`. `projeto mostrar` não é exceção para preservar o nome `panorama`: exceção
-a uma regra que reprova abre a seguinte.
+`busca gerar`, e `registros derivar` e `triagem derivar`, criados já neste padrão por
+`enxugar-guia-de-procedimentos`, que desmembrou `busca derivar` por papel:
+`expressoes derivar` herda só as contagens. `projeto mostrar` não é exceção para
+preservar o nome `panorama`: exceção a uma regra que reprova abre a seguinte.
 
 ### D4a. `busca complementar` vai a `registros`
 Criado por `metadados-dos-estudos-pelo-zotero`, ainda ativa. Atua sobre itens do Zotero —

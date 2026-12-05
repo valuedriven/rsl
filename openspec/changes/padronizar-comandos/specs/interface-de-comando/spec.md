@@ -24,8 +24,9 @@ projeto. Os subcomandos canônicos SHALL ser estes:
 - `sementes sincronizar`;
 - `busca iniciar <base>`, `busca sondar <base> [<SDn>]` e `busca gerar [<base>]`;
 - `execucoes importar` e `execucoes obter`;
-- `registros deduplicar` e `registros complementar`;
-- `expressoes derivar`.
+- `registros deduplicar`, `registros complementar` e `registros derivar`;
+- `expressoes derivar`;
+- `triagem derivar`.
 
 Os nomes antigos de comando definidos nas changes `namespace-de-comandos-e-skills` e
 `padronizar-comandos` MUST NOT ser aceitos, conforme o requisito “Nomes antigos recusados”.
@@ -71,6 +72,11 @@ recusados”).
 #### Scenario: Ajuda da deduplicação
 - **WHEN** se executa `python3 -m rsl registros deduplicar -h`
 - **THEN** a ajuda mostra a opção `--gravar` e diz que, sem ela, nada é movido nem gravado
+
+#### Scenario: Ajuda das ações da derivação
+- **WHEN** se executa `python3 -m rsl expressoes derivar -h`, `python3 -m rsl registros derivar -h`
+  ou `python3 -m rsl triagem derivar -h`
+- **THEN** a ajuda nomeia o arquivo que a ação grava e remete às outras duas
 
 #### Scenario: Script antigo
 - **WHEN** se procura `src/protocolo.py` ou `src/gen_semente.py`
@@ -199,7 +205,7 @@ Os subcomandos SHALL ser `<componente> <ação> [<alvo>...]`, com a ação no in
 português e sem acento, e o componente um substantivo do domínio (`documentos`, `dados`,
 `gramatica`, `projeto`, `pendencias`, `dependencias`, `autoteste`, `configuracao`, `termos`,
 `versoes`, `strings`, `catalogo`, `cobertura`, `recuperacao`, `fidelidade`, `sensibilidade`,
-`indicadores`, `sementes`, `busca`, `execucoes`, `registros`, `expressoes`). Não há
+`indicadores`, `sementes`, `busca`, `execucoes`, `registros`, `expressoes`, `triagem`). Não há
 exceção: todo subcomando tem componente e ação. Os arquivos que os subcomandos gravam SHALL
 seguir estas regras:
 

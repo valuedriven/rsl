@@ -2,34 +2,32 @@
 
 ## Why
 
-O guia de procedimentos descreve, sob `Script:` e `Script principal:`, o comportamento dos
-comandos em várias linhas, repetindo a ajuda (`-h`) e a spec de cada um. Nenhuma conferência
-liga essa descrição ao comando, que pode mudar sem que o guia reprove. O guia deve dizer
-para que o comando serve no passo; o comportamento fica na ajuda e na spec.
+Sob `Script:` e `Script principal:`, o guia repete em várias linhas a sinopse e o
+comportamento que estão na ajuda (`-h`) e na spec, sem conferência que os ligue. E
+`busca derivar` cumpre três papéis em três passos.
 
 ## What Changes
 
-- Cada subitem `Script:` e `Script principal:` do guia passa a ter uma linha só: o comando e
-  uma frase sobre o seu papel no passo.
-- A conferência do catálogo reprova subitem de script com linha de continuação, nomeando o
-  passo e o comando.
-- A informação da descrição longa ausente da ajuda vai para a ajuda antes de sair do guia.
-- A introdução do guia deixa de dizer que a sinopse é transcrita da ajuda.
+- Subitem de script em uma linha: caminho, opções que distinguem o uso e papel no passo,
+  sem placeholder, valor de opção, colchete ou reticência; a conferência reprova o resto.
+- O que só a descrição longa tiver vai para a ajuda antes de sair do guia.
+- **BREAKING** — `busca derivar` grava só as contagens; `registros derivar` grava os
+  registros, e `triagem derivar`, a ordem de triagem, com o conteúdo de antes.
 
-Fora de escopo: estrutura de módulos, etapas e passos; subitens `Fonte`, `Ordem`, `Skill` e
-`Apoio`; nomes de comandos e de skills (change futura de padronização da CLI); bloco gerado
-do catálogo; divisão de `busca derivar`.
+Fora de escopo: passos; subitens `Fonte`, `Ordem`, `Skill` e `Apoio`; renomear outros
+comandos (`padronizar-comandos`); bloco gerado; desmembrar comando com o mesmo papel em
+dois passos (`busca obter`).
 
 ## Capabilities
 
 ### New Capabilities
 
 ### Modified Capabilities
-- `catalogo-de-apoio`: subitem de script do guia restrito a uma linha, com reprovação e
-  autoteste.
+- `catalogo-de-apoio`: linha única e citação sem sinopse.
+- `derivacao-das-expressoes`: uma ação por saída.
+- `interface-de-comando`: dois comandos canônicos novos.
 
 ## Impact
 
-`docs/procedimentos.md`, leitor e conferência do catálogo, gramática exibida por
-`documentos gramatica`, autoteste do catálogo e texto de ajuda de comandos cuja descrição no
-guia traga informação ausente da ajuda.
+Guia, catálogo, gramática, parser e ajuda, derivação, autoteste, `README.md`, skill
+`controlar-duplicatas`, `docs/avaliacao.toml`.
