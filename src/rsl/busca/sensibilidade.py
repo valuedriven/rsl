@@ -2,11 +2,14 @@
 a classificar à mão.
 
 O arquivo versionado (`[analise] sensibilidade`) guarda a amostra, em TOML: o que se
-calcula (DOI, título, ano, palavras-chave e o link para a visão de leitura) vem primeiro e o
+calcula (DOI, ano, título, palavras-chave e o link para a visão de leitura) vem primeiro e o
 que o pesquisador preenche (`facetas`, `nota` e `elegivel`) fecha a entrada. A chave se
 calcula na leitura, do DOI ou do título. O `resumo` é o link para a visão de leitura em
 temporários, não o texto: fica em toda entrada da amostra, inclusive na classificada. A
-perda completa e a visão de leitura são saídas regeneráveis em `[saidas]`.
+entrada sem classificação recebe `facetas` pré-preenchida com as facetas que o casamento
+local reconhece no título, nas palavras-chave e no resumo; as não reconhecidas ficam ausentes
+e a sugestão não fecha a classificação. A perda completa e a visão de leitura são saídas
+regeneráveis em `[saidas]`.
 
 A ordem das entradas é a de leitura — a semelhança com as sementes da cópia do Zotero —, e
 não uma proposta de classificação; a seleção da amostra é sistemática sobre a perda ordenada
@@ -31,19 +34,21 @@ from ..saida import Saida, mais_grave
 from . import Busca
 from .composicao import satisfaz_em
 from .copias import relata_status
-from .derivacao import texto_do
+from .derivacao import carrega_facetas, facetas_atingidas, texto_do
 from .registro import (carrega_consultas, chave_dedup, coleta, exige_vigentes)
 
 # Ordem dos campos de cada tabela: o que se lê vem primeiro e `elegivel` fecha a entrada.
-CAMPOS = ("doi", "titulo", "ano", "palavras_chave", "resumo", "facetas", "nota", "elegivel")
+CAMPOS = ("doi", "ano", "titulo", "palavras_chave", "resumo", "facetas", "nota", "elegivel")
 TABELAS = ("amostra", "fora_da_amostra")
 VALORES_ELEGIVEL = ("", "yes", "no")
 CABECALHO = """# Sensibilidade da base {base} — amostra da sonda a classificar à mão.
 #
 # Edite `elegivel` (vazio, "yes" ou "no"), `facetas` (true ou false em cada faceta do
-# protocolo, por exemplo `facetas = {{ FCT1 = true, FCT2 = true, FCT3 = false, FCT4 = false }}`)
-# e `nota` (texto livre) de cada [[amostra]].
-# `doi`, `titulo`, `ano`, `palavras_chave` e `resumo` são calculados: `doi` e `titulo` não se
+# protocolo, uma por linha: `facetas.FCT1 = true`) e `nota` (texto livre) de cada
+# [[amostra]]. Nas entradas ainda sem classificação, `facetas` vem pré-preenchida com as
+# facetas que o casamento local do vocabulário reconhece no título, nas palavras-chave e no
+# resumo; as demais ficam ausentes, e só a revisão do pesquisador fecha a classificação.
+# `doi`, `ano`, `titulo`, `palavras_chave` e `resumo` são calculados: `doi` e `titulo` não se
 # editam, porque a chave (calculada na leitura, do DOI ou do título) muda com eles. `resumo` é
 # o link para a visão de leitura em temporários e permanece depois da classificação. A ordem é
 # a de leitura (ou a do título, sem a cópia das sementes): a regravação a refaz e preserva só
@@ -280,20 +285,23 @@ def _ano_texto(ano):
     return _string(ano or "")
 
 
-def _facetas_texto(facetas):
-    """Tabela inline TOML, chaves em ordem: `{}` na entrada nova e `true`/`false` por
-    faceta. Valor não booleano é gravado como texto para o ensaio provar a recusa na
-    leitura; a gravação da classificação só recebe booleanos."""
+def _facetas_linhas(facetas):
+    """Linhas do campo `facetas`: tabela vazia numa linha; cada faceta em sua própria linha,
+    como chave pontuada (`facetas.FCT1 = true`). O TOML 1.0 não admite tabela inline em
+    várias linhas, e `[amostra.facetas]` capturaria `nota` e `elegivel`, que vêm depois; a
+    chave pontuada cria a sub-tabela sem trocar o contexto. Valor não booleano é gravado como
+    texto para o ensaio provar a recusa na leitura; a gravação da classificação só recebe
+    booleanos."""
     if not facetas:
-        return "{}"
-    itens = []
+        return ["facetas = {}"]
+    linhas = []
     for fid in sorted(facetas):
         valor = facetas[fid]
         if isinstance(valor, bool):
-            itens.append(f"{fid} = {'true' if valor else 'false'}")
+            linhas.append(f"facetas.{fid} = {'true' if valor else 'false'}")
         else:
-            itens.append(f"{fid} = {_string(valor)}")
-    return "{ " + ", ".join(itens) + " }"
+            linhas.append(f"facetas.{fid} = {_string(valor)}")
+    return linhas
 
 
 def omite_resumo(tabela):
@@ -306,8 +314,9 @@ def omite_resumo(tabela):
 def texto_sensibilidade(base, amostra, fora=(), *, link):
     """Texto TOML determinístico: cabeçalho fixo e, por tabela, os campos na ordem de
     `CAMPOS`. O `resumo` da amostra é o `link` recebido, em toda entrada; em
-    `[[fora_da_amostra]]` não se escreve. O `link` é obrigatório: sem ele, a gravação
-    produziria `resumo = ""`, o estado que a change elimina."""
+    `[[fora_da_amostra]]` não se escreve. `facetas` sai uma por linha, como chave pontuada. O
+    `link` é obrigatório: sem ele, a gravação produziria `resumo = ""`, o estado que a change
+    `resumo-da-sensibilidade-como-link` elimina."""
     partes = [CABECALHO.format(base=base)]
     for tabela, itens in (("amostra", amostra), ("fora_da_amostra", fora)):
         for item in itens:
@@ -320,7 +329,7 @@ def texto_sensibilidade(base, amostra, fora=(), *, link):
                 elif campo == "ano":
                     linhas.append(f"ano = {_ano_texto(item.get('ano'))}")
                 elif campo == "facetas":
-                    linhas.append(f"facetas = {_facetas_texto(item.get('facetas') or {})}")
+                    linhas.extend(_facetas_linhas(item.get("facetas") or {}))
                 else:
                     linhas.append(f"{campo} = {_string(item.get(campo, ''))}")
             partes.append("\n".join(linhas))
@@ -623,14 +632,22 @@ def sensibilidade(b, base=None):
                   "proposta de classificação.")
 
         entradas = []
+        vocab = carrega_facetas(b, [sigla])
+        ids = [f["id"] for f in b.d["facetas"]]
         for r, _ in notas:
             k = chave_dedup(r)
             previa = anterior_amostra.get(k) or anterior_fora.get(k) or {}
+            facetas = previa.get("facetas") or {}
+            if not (facetas or previa.get("elegivel") or previa.get("nota")):
+                # Sugestão, não classificação: só as facetas reconhecidas ficam `true`; as
+                # demais ausentes mantêm a entrada incompleta até a revisão humana.
+                atingidas = facetas_atingidas({**r, "base": sigla}, vocab)
+                facetas = {fid: True for fid in ids if fid in atingidas}
             entradas.append({"doi": r.get("doi", ""),
                              "titulo": r.get("titulo", ""),
                              "ano": r.get("ano", ""),
                              "palavras_chave": r.get("palavras_chave", ""),
-                             "facetas": previa.get("facetas", {}),
+                             "facetas": facetas,
                              "nota": previa.get("nota", ""),
                              "elegivel": previa.get("elegivel", "")})
         fora = guarda_fora_da_amostra(anterior_amostra, anterior_fora, amostra,

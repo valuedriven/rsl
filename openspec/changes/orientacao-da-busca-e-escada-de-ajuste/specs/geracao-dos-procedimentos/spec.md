@@ -44,7 +44,8 @@ fixo. Os cenários dão a correspondência.
 A subseção "Variantes previstas" da §6 SHALL abrir com a orientação geral do protocolo e
 trazer as variantes agrupadas por classe, nesta ordem: contingência, revocação, precisão,
 medição. Nas classes `revocacao` e `precisao`, a ordem SHALL ser a dos degraus na escada do
-protocolo, e o título de cada variante SHALL trazer o degrau e o ajuste da escada. A ordem
+protocolo, e, dentro do mesmo degrau, a da declaração; o título de cada variante SHALL
+trazer o degrau e o ajuste da escada. A ordem
 de declaração no `estrategia.toml` MUST NOT alterar a ordem gerada. Cada variante SHALL
 trazer o disparo, com o parâmetro citado pelo nome e pelo comando que exibe o valor, sem
 transcrever o valor, e o texto fixo da sua classe:

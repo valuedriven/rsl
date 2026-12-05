@@ -53,9 +53,8 @@ O `estrategia.toml` SHALL poder declarar `[[variantes]]`, cada uma com:
 
 Violação de qualquer regra acima MUST reprovar a base com PROTOCOLO_ILEGIVEL, nomeando a
 variante e o campo. O degrau cuja categoria de sintaxe não tem, na base, elemento com
-situação diferente de `inexistente` MUST reprovar, nomeando o degrau e a categoria. Variante
-de classe `precisao` com a capacidade de triagem `não declarada` no protocolo MUST reprovar,
-nomeando `capacidade_triagem`. O `NOT` é admitido como qualquer degrau da escada.
+situação diferente de `inexistente` MUST reprovar, nomeando o degrau e a categoria. O `NOT` é admitido como qualquer degrau da escada. Mais de
+uma variante no mesmo degrau é admitida.
 
 #### Scenario: Degrau inexistente
 - **WHEN** uma variante da Scopus declara `classe = "precisao"` e `degrau = "P9"`, e a escada
@@ -76,7 +75,7 @@ nomeando `capacidade_triagem`. O `NOT` é admitido como qualquer degrau da escad
   "contingencia"` e `disparo = "teto_retorno"`, sem `degrau`
 - **THEN** a leitura aceita
 
-#### Scenario: Precisão sem capacidade
-- **WHEN** a WoS declara uma variante de classe `precisao` e o protocolo não traz
-  `capacidade_triagem`
-- **THEN** a leitura da WoS reprova, nomeando `capacidade_triagem`
+#### Scenario: Duas variantes no mesmo degrau
+- **WHEN** a ERIC declara duas variantes de classe `revocacao` no degrau `R3`, com títulos
+  distintos
+- **THEN** a leitura aceita

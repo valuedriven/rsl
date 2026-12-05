@@ -25,8 +25,7 @@ escada e a regra de decisão ficam na mesma subseção, porque operacionalizam o
 Alternativa descartada: escada em "Notas operacionais" — separaria a regra da orientação que
 a justifica.
 
-**D2 — Escada proposta** (redação inicial; ordem e conteúdo são do pesquisador, revistos na
-tarefa 1.2):
+**D2 — Escada** (ordem e conteúdo aceitos pelo pesquisador):
 
 | Degrau | Classe | Ajuste | Categoria de sintaxe |
 | --- | --- | --- | --- |
@@ -51,9 +50,12 @@ por um termo, o de maior risco para a recuperação.
 contingência usada como ajuste de recuperação. Alternativa descartada: disparo livre em
 texto — é o estado atual.
 
-**D4 — Capacidade sem padrão.** `capacidade_triagem` não entra em `[padroes]`: é decisão de
-método, e um padrão no `config.toml` a esconderia. Sem linha, o indicador sai `não medido`, e
-variante de precisão reprova.
+**D4 — Capacidade com padrão no `config.toml`** (decisão do pesquisador). Como os demais
+parâmetros de qualidade: `padroes.capacidade_triagem = 2000`, validado como inteiro positivo
+mesmo quando o protocolo declara o valor; o protocolo prevalece. Retificação: a versão
+anterior deste item previa a capacidade sem padrão, o que contrariava o requisito vigente de
+`leitura-do-protocolo` ("`config.toml` SHALL conter valor padrão para todo parâmetro não
+estrutural").
 
 **D5 — Medida do volume.** Registros únicos da executada (EB4) na união, após a primeira
 passagem de deduplicação (`duplicata_de` de `registros derivar`), que é o que a 1ª filtragem
@@ -67,16 +69,14 @@ precisão, um degrau por vez, enquanto a recuperação seguir aprovada; os dois 
 conflito, decidido pelo pesquisador por emenda (capacidade, limiar ou escopo). Degrau
 adotado é emenda.
 
-**D7 — Valor recomendado de `capacidade_triagem`: 3000.** É uma recomendação, e o valor é
-decisão do pesquisador. Premissas:
-- 1ª filtragem por título com dois revisores independentes e classificação auxiliar por LLM
-  (plano §3.3, decisão 5);
-- de 20 a 30 segundos por título e revisor. É uma suposição de ritmo, não conferida em
-  literatura: dá de 17 a 25 horas por revisor;
-- comporta o cronograma comprimido e deixa folga sobre o volume atual da EB4, para subir a
-  escada de revocação, sem comportar a sonda EB5 inteira, que exigiria seleção.
+**D7 — `capacidade_triagem` = 2000** (decisão do pesquisador; a recomendação era 3000).
+Medida em registros únicos da EB4 na união, conforme D5. Com a mesma premissa de ritmo da
+recomendação (de 20 a 30 segundos por título e revisor, suposição não conferida em
+literatura), dá de 11 a 17 horas por revisor na 1ª filtragem. Aperta a folga para subir a
+escada de revocação: o conflito da regra de decisão (D6) fica mais provável e deve ser
+acompanhado pelo indicador `volume_triagem`.
 
-**D8 — Migração das variantes atuais** (proposta, conferida pelo pesquisador na tarefa 4.1):
+**D8 — Migração das variantes atuais** (o pesquisador confere o resultado na tarefa 4.1):
 
 | Base | Variante atual | Classe | Degrau | Disparo |
 | --- | --- | --- | --- | --- |
@@ -93,16 +93,38 @@ decisão do pesquisador. Premissas:
 | eric | Refinamento por cruzamento título × resumo | precisao | P2 | volume |
 | eric | Camada 3 — descritores de artefato | revocacao | R1 | anatomia_da_perda |
 | eric | Contingência — consultas curtas, sem agrupamento | revocacao | R3 | recuperacao_sementes |
-| eric | Negação do ruído por descritor | precisao | P4 | volume |
+| eric | Termos de `STR1` levados do título ao resumo (desmembrada da negação) | revocacao | R3 | anatomia_da_perda |
+| eric | Negação do ruído por descritor (desmembrada) | precisao | P4 | volume |
 | brapci | Partição — por comprimento ou pelo teto de 1.000 | contingencia | — | teto_retorno |
 | brapci | Varredura da faceta 🟦 isolada | medicao | — | medicao |
 | brapci | Partição por *Título* | medicao | — | medicao |
 
-Casos que pedem juízo do pesquisador na migração:
-- a "Contingência" do ERIC, que hoje se chama contingência mas responde a falha de
-  recuperação;
-- a "Negação" do ERIC, cujo disparo atual não é volume;
-- o "limite de triagem fixado pelo ReT" do ERIC, que passa a ser `capacidade_triagem`.
+Tratamento dos casos do ERIC:
+- **Consultas curtas.** O que muda a revocação é tirar a restrição de campo (R3). Executar
+  sem agrupamento, uma consulta por par de termos, é a forma que essa ampliação toma no ERIC.
+  A forma, específica da base, vai na `forma` da variante, com as consultas literais. A
+  instrução 5 de `como_executar` ("passar à contingência das variantes") passa a remeter à
+  escada de revocação.
+- **Negação por descritor.** A variante atual junta dois ajustes. O primeiro amplia: leva ao
+  resumo termos de `STR1` que hoje só se buscam no título (R3). O segundo limpa: nega os
+  descritores ruidosos que essa ampliação traria (P4). Desmembrada, a ampliação dispara pela
+  perda de sementes, e a negação só pelo volume que ela produzir, com a inspeção dos
+  registros retirados que a P4 exige. A negação com `-` tem sustentação oficial no
+  `adaptador.toml` do ERIC.
+- **Limite de triagem fixado pelo ReT.** Passa a ser `capacidade_triagem` (decisão do
+  pesquisador).
+
+**D9 — Sem seção de especificidades por base.** O que é próprio de cada base já tem lugar,
+conforme a natureza:
+- o que a base faz: `[[sintaxe]]`, `[[regras_de_montagem]]` e `notas_sintaxe`, no
+  adaptador;
+- o que se decide fazer nela: `ressalvas`, `notas_execucao` e a `forma` de cada variante,
+  na estratégia.
+
+Uma seção genérica de especificidades misturaria as duas naturezas e serviria de atalho para
+contornar a classificação: a variante que não coubesse na escada iria para lá sem classe,
+sem disparo e sem a regra de medição. Ajuste que nenhum degrau descreve leva a degrau novo
+na escada do protocolo, por emenda (ver Riscos).
 
 ## Risks / Trade-offs
 

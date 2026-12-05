@@ -188,7 +188,7 @@ conjunto = "Entradas da amostra da perda EB5 − EB4 com todas as facetas classi
 numerador = "Entradas com todas as facetas âncora true e todas as não âncora false."
 denominador = "Entradas com todas as facetas classificadas."
 calculo = [
-  "Na mesma amostra da fração elegível, o pesquisador marca, para cada faceta do protocolo, true se o registro a trata e false se não.",
+  "Na mesma amostra da fração elegível, o pesquisador confere as facetas pré-preenchidas pelo casamento local e completa as ausentes, marcando true se o registro trata da faceta e false se não.",
   "Contar as entradas com todas as âncoras true e nenhuma não âncora true.",
   "Dividir pelas entradas com todas as facetas classificadas. O relato traz também a contagem de true por faceta.",
 ]
@@ -277,7 +277,7 @@ passos = [
   "Amostra sistemática: o 1º registro da lista ordenada e, depois, um a cada passo.",
   "Gravar a amostra em analise/sensibilidade_<base>.toml (versionado), na ordem de leitura por semelhança com as sementes; a ordem não é proposta de classificação. A perda completa vai para tmp/perda_<base>.csv e a visão de leitura para tmp/leitura_sensibilidade_<base>.md.",
   "Regravar preserva a classificação das chaves que continuam na perda e guarda em [[fora_da_amostra]] a das que saíram da amostra.",
-  "O pesquisador preenche elegivel e facetas de cada [[amostra]] (nota é opcional).",
+  "O pesquisador confere as facetas pré-preenchidas pelo casamento local, completa as ausentes com true ou false e preenche elegivel em cada [[amostra]] (nota é opcional).",
 ]
 observacao = """O protocolo pede amostra aleatória documentada quando a perda não se examina inteira; \
 a ferramenta faz amostragem sistemática com início fixo no primeiro registro. A diferença está \

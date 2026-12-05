@@ -7,14 +7,13 @@ de triagem do protocolo, na forma dos demais indicadores. A leitura da regra SHA
 regra de decisão da escada para a combinação do volume com a recuperação das sementes da
 união: volume acima da capacidade indica a escada de precisão; recuperação abaixo do limiar
 com volume dentro da capacidade indica a escada de revocação; os dois reprovados indicam
-conflito a decidir pelo pesquisador. Sem capacidade declarada, o indicador SHALL sair
-`não medido`, com o motivo "capacidade de triagem não declarada". Execução defasada SHALL
-marcar o indicador `defasado`.
+conflito a decidir pelo pesquisador. A capacidade SHALL sair com a origem, `protocolo` ou
+`padrão (config.toml)`. Execução defasada SHALL marcar o indicador `defasado`.
 
 #### Scenario: Volume dentro da capacidade com recuperação reprovada
-- **WHEN** a união tem 400 registros únicos, a capacidade é 3000 e a recuperação das
+- **WHEN** a união tem 400 registros únicos, a capacidade é 2000 e a recuperação das
   sementes da união está abaixo do limiar
-- **THEN** o indicador traz 400 sobre 3000, e a leitura diz que a regra indica a escada de
+- **THEN** o indicador traz 400 sobre 2000, e a leitura diz que a regra indica a escada de
   revocação
 
 #### Scenario: Conflito
@@ -23,6 +22,6 @@ marcar o indicador `defasado`.
 - **THEN** a leitura diz que a regra indica conflito a decidir pelo pesquisador, e nenhum
   arquivo além do relatório é gravado
 
-#### Scenario: Capacidade não declarada
-- **WHEN** o protocolo não traz `capacidade_triagem`
-- **THEN** o indicador sai `não medido`, com o motivo, e entra na lista do que não foi medido
+#### Scenario: Capacidade pelo padrão
+- **WHEN** o protocolo não traz `capacidade_triagem` e o `config.toml` traz 2000
+- **THEN** o indicador compara com 2000, com a origem `padrão (config.toml)`

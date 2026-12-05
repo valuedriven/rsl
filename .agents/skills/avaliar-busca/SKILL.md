@@ -199,9 +199,11 @@ confunde com fidelidade.
 
 A amostra da sonda se classifica no próprio arquivo de sensibilidade,
 `analise/sensibilidade_<base>.toml` (`[analise] sensibilidade`), versionado porque guarda o
-juízo do pesquisador: preencha `elegivel` (vazio, `yes` ou `no`), `facetas` (`true` ou
-`false` em cada faceta do protocolo, conforme o registro a trate) e, se quiser, `nota` em
-cada `[[amostra]]`; `conferencia simular` a lê dele. O `resumo` de cada entrada é o link
+juízo do pesquisador: em cada `[[amostra]]`, `facetas` já chega pré-preenchida com as facetas
+que o casamento local reconhece no título, nas palavras-chave e no resumo; confira, complete
+as ausentes com `true` ou `false` (uma faceta por linha: `facetas.FCT1 = true`) e escreva
+`elegivel` (vazio, `yes` ou `no`); `nota` é opcional. A sugestão não fecha a classificação.
+`conferencia simular` lê o arquivo dele. O `resumo` de cada entrada é o link
 para a visão de leitura (`tmp/leitura_sensibilidade_<base>.md`), não o texto, e permanece
 depois da classificação; a visão é que traz o resumo, regenerável e fora do versionamento. A
 chave se calcula do DOI ou do título; `doi` e `titulo` são calculados e não se editam, porque

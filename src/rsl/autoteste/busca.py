@@ -1192,7 +1192,8 @@ def sensibilidade_analise(ctx, g):
     simulação só sobre a perda, a recusa por amostra incompleta e por faceta âncora, a ordem
     de leitura por semelhança (sem a medida no arquivo), a visão de leitura com o `resumo`
     como link em toda entrada da amostra, a perda completa em temporários, a preservação da
-    classificação (inclusive em `[[fora_da_amostra]]`) e a concordância.
+    classificação (inclusive em `[[fora_da_amostra]]`), as facetas sugeridas só na entrada
+    sem classificação e a concordância.
 
     O termo de ensaio aparece também num registro DA EXECUTADA: contar a executada na
     simulação somaria um registro a mais, e o caso da contagem reprovaria. O plural do termo
@@ -1505,6 +1506,15 @@ def sensibilidade_analise(ctx, g):
         # Regravação do arquivo de sensibilidade, em TOML: a ordem é a de leitura, a medida
         # não se grava, a classificação das chaves que continuam na perda fica byte a byte e
         # a de chave que saiu da perda é relatada e retirada.
+        # A sugestão só se aplica à entrada sem classificação: com `elegivel` preenchido, as
+        # facetas vazias ficam como estão.
+        cod, _, erro = _roda_analise(lambda: sensibilidade(bx, sigla))
+        guardada = {x["titulo"].split(":")[0]: x for x in le(rel)["amostra"]}
+        g.testa("entrada com `elegivel` preenchido não recebe sugestão de facetas",
+                cod == Saida.OK and guardada["Zulu"]["facetas"] == {}
+                and guardada["Zulu"]["elegivel"] == "yes",
+                f"{cod.name} {guardada.get('Zulu')}")
+
         rel.unlink()
         _roda_analise(lambda: sensibilidade(bx, sigla))
         dado = le(rel)
@@ -1515,8 +1525,15 @@ def sensibilidade_analise(ctx, g):
                 all(set(x) == set(S.CAMPOS) for x in dado["amostra"])
                 and "semelhanca" not in rel.read_text(encoding="utf-8").lower(),
                 str(dado["amostra"][:1]))
-        g.testa("entrada nova é gravada com `facetas = {}`",
-                all(x.get("facetas") == {} for x in dado["amostra"]),
+        g.testa("entrada nova recebe `facetas` só com as reconhecidas, uma por linha, e "
+                "`ano` antes de `titulo`",
+                all(all(v is True for v in x.get("facetas", {}).values())
+                    for x in dado["amostra"])
+                and any(x.get("facetas") for x in dado["amostra"])
+                and fct in next(x for x in dado["amostra"]
+                                if x["titulo"].startswith("Zulu"))["facetas"]
+                and "facetas = {" not in rel.read_text(encoding="utf-8")
+                and 'ano = "2020"\ntitulo = "Zulu' in rel.read_text(encoding="utf-8"),
                 str(dado["amostra"][:1]))
         leitura = cfg.saida("leitura_sensibilidade", base=sigla)
         perda_csv = cfg.saida("perda", base=sigla)
@@ -1737,10 +1754,10 @@ def sensibilidade_analise(ctx, g):
         rel.write_bytes(classificado)
 
         # Arquivo anterior à classificação por faceta: lido como não classificado e
-        # regravado com `facetas = {}`, mantendo `elegivel` e `nota`.
+        # regravado com as facetas sugeridas, mantendo `elegivel` e `nota`.
         sem_facetas = "\n".join(
             linha for linha in classificado.decode("utf-8").splitlines()
-            if not linha.startswith("facetas = "))
+            if not (linha.startswith("facetas = ") or linha.startswith("facetas.")))
         rel.write_text(sem_facetas, encoding="utf-8")
         lido_sem = S.le_arquivo_sensibilidade(rel, b)
         g.testa("arquivo sem `facetas` é lido como não classificado por faceta",
