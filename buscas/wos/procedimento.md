@@ -208,45 +208,75 @@ declare `[composicao] doi`; sem a declaração, recusa e nomeia o campo.
 
 ### Variantes previstas
 
-#### Partição por recusa da proximidade ou do comprimento
+Orientação geral do protocolo: Revocação. Ordem pela escada de ajuste e regra de decisão do protocolo ("Objetivos da pesquisa e nível de revocação"); a ordem de declaração na fonte não a altera.
 
-Disparo: a interface recusa o bloco executado por proximidade entre grupos deste tamanho ou por extensão. Forma: partir o grupo 🟦 em subconjuntos, cada um com o grupo 🟨 inteiro, repetindo os filtros em cada parte, e unir por deduplicação. Registrar a partição como adaptação. A emenda declara `- Execução: particionada` e escreve as partes literais.
+#### Contingência
 
-#### Fracionamento do intervalo temporal
+##### Partição por recusa da proximidade ou do comprimento
 
-Disparo: execução em bloco falha ou trunca o retorno. Forma: repetir a expressão com cada faixa, unir por deduplicação e registrar o retorno de cada faixa.
+- **Disparo:** a interface recusa a consulta. Na WoS, a recusa do bloco executado por proximidade entre grupos deste tamanho ou por extensão.
+- **Regra:** a forma se registra como adaptação, e a união das partes é por deduplicação.
+
+Partir o grupo 🟦 em subconjuntos, cada um com o grupo 🟨 inteiro, repetindo os filtros em cada parte, e unir por deduplicação. A emenda declara `- Execução: particionada` e escreve as partes literais.
+
+##### Fracionamento do intervalo temporal
+
+- **Disparo:** o retorno excede o teto de exibição ou de exportação da base (§1). Na WoS, também a execução em bloco que falha.
+- **Regra:** a forma se registra como adaptação, e a união das partes é por deduplicação.
+
+Repetir a expressão com cada faixa, unir por deduplicação e registrar o retorno de cada faixa.
 
 ```
 AND PY=(2017-2021)
 AND PY=(2022-2026)
 ```
 
-#### Idioma recusado
+##### Idioma recusado
 
-Disparo: a interface recusa algum valor de `LA=` da consulta, ou o valor some da lista de refinamento. Forma: tirar o valor da cláusula, aplicar o limite por refinamento de idioma, anotar a troca no registro e repetir a SD4.
+- **Disparo:** a interface recusa a consulta. Na WoS, a recusa de algum valor de `LA=` da consulta, ou o valor que some da lista de refinamento.
+- **Regra:** a forma se registra como adaptação, e a união das partes é por deduplicação.
 
-#### Truncamento
+Tirar o valor da cláusula, aplicar o limite por refinamento de idioma, anotar a troca no registro e repetir a SD4.
 
-Não usar curinga. Disparo: recuperação das sementes abaixo do limiar de recuperação das sementes (`limiar_recuperacao_sementes`, `python3 -m rsl configuracao mostrar`). Forma: testar `ontolog*`, `educat*`, `contextualiz*`; a adoção exige emenda.
+#### Revocação
 
-#### Camada de precisão
+##### R4 (Truncamento no radical): Truncamento
 
-Disparo: retorno alto demais para a triagem. Aplicar nesta ordem, medindo cada passo contra o conjunto-semente:
+- **Disparo:** recuperação das sementes da união abaixo de `limiar_recuperacao_sementes` (`python3 -m rsl configuracao mostrar`), com o volume da triagem dentro de `capacidade_triagem`.
+- **Regra:** medir o degrau contra o conjunto-semente; degrau com recuperação das sementes abaixo de `limiar_recuperacao_sementes` é reprovado; a adoção exige emenda ao protocolo.
 
-1. reduzir a distância de `NEAR/5` entre as âncoras;
-2. passar a faceta 🟨 para `AK=` ou `TI=`, mantendo a 🟦 em `TS=`:
+Não usar curinga na forma vigente. Testar `ontolog*`, `educat*`, `contextualiz*`.
+
+#### Precisão
+
+##### P1 (Reduzir a distância da proximidade): Redução da distância entre as âncoras
+
+- **Disparo:** volume da triagem acima de `capacidade_triagem` (`python3 -m rsl configuracao mostrar`; indicador `volume_triagem` de `python3 -m rsl busca indicadores`), com a recuperação das sementes da união aprovada.
+- **Regra:** medir o degrau contra o conjunto-semente; degrau com recuperação das sementes abaixo de `limiar_recuperacao_sementes` é reprovado; a adoção exige emenda ao protocolo.
+
+Reduzir a distância de `NEAR/5` entre as âncoras. Não acrescentar facetas a EB4 para reduzir o retorno.
+
+##### P2 (Restringir o campo de uma faceta âncora): Faceta 🟨 em `AK=` ou `TI=`
+
+- **Disparo:** volume da triagem acima de `capacidade_triagem` (`python3 -m rsl configuracao mostrar`; indicador `volume_triagem` de `python3 -m rsl busca indicadores`), com a recuperação das sementes da união aprovada.
+- **Regra:** medir o degrau contra o conjunto-semente; degrau com recuperação das sementes abaixo de `limiar_recuperacao_sementes` é reprovado; a adoção exige emenda ao protocolo.
+
+Passar a faceta 🟨 para `AK=` ou `TI=`, mantendo a 🟦 em `TS=`:
 
 ```
 TS=(<faceta 1>) AND AK=(<faceta 2>) AND PY=(2017-2026)
 ```
 
-3. refinar por categoria, conferindo os rótulos na interface; declarar a restrição no relatório e compensá-la por *backward search* de uma geração:
+##### P3 (Restringir por categoria ou área, com *backward search* compensatório): Refinamento por categoria
+
+- **Disparo:** volume da triagem acima de `capacidade_triagem` (`python3 -m rsl configuracao mostrar`; indicador `volume_triagem` de `python3 -m rsl busca indicadores`), com a recuperação das sementes da união aprovada.
+- **Regra:** medir o degrau contra o conjunto-semente; degrau com recuperação das sementes abaixo de `limiar_recuperacao_sementes` é reprovado; a adoção exige emenda ao protocolo.
+
+Refinar por categoria, conferindo os rótulos na interface; declarar a restrição no relatório e compensá-la por *backward search* de uma geração:
 
 ```
 AND WC=("Education & Educational Research" OR "Education, Scientific Disciplines" OR "Information Science & Library Science" OR "Computer Science, Artificial Intelligence" OR "Computer Science, Information Systems" OR "Computer Science, Interdisciplinary Applications" OR "Computer Science, Theory & Methods")
 ```
-
-Regra: camada com recuperação das sementes abaixo do limiar de recuperação das sementes (`limiar_recuperacao_sementes`, `python3 -m rsl configuracao mostrar`) é reprovada. Não acrescentar facetas a EB4 para reduzir o retorno.
 
 ### Ressalvas
 

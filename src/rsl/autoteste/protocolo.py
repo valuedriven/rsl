@@ -15,7 +15,7 @@ from . import conferir_texto, resultado
 from .textos import (cabecalho, celula, coluna, edita_celula, linhas,
                      linhas_de_tabela_do_trecho, linhas_do_trecho, monta_linha,
                      insere_depois, remove_coluna, remove_linhas, remove_tabela, sub_na_linha,
-                     troca_celula, troca_colunas, troca_linha)
+                     junta, troca_celula, troca_colunas, troca_linha)
 
 R, P = Saida.REPROVADO, Saida.PROTOCOLO_ILEGIVEL
 S_ = G.I_STR.prefixo
@@ -292,6 +292,9 @@ def mutacoes(ctx, g):
              troca_celula(t, L["parametro_qualidade"]["fracao_cega"], k_param,
                           "limiar_precisao"), P,
              ("limiar_precisao", "desconhecido", "fracao_cega"))
+        caso("capacidade de triagem não inteira",
+             troca_celula(t, L["parametro_qualidade"]["capacidade_triagem"], k_valor, "15%"),
+             P, ("capacidade_triagem", "inteiro positivo"))
         caso("chave antiga do limiar de recuperação na tabela",
              troca_celula(
                  t, L["parametro_qualidade"]["limiar_recuperacao_sementes"], k_param,
@@ -326,6 +329,64 @@ def mutacoes(ctx, g):
              ("nota operacional da EB4", "percentual", "sensibilidade"))
     else:
         g.falha("mutação não aplicada: notas operacionais ausentes")
+
+    # --- orientação da busca e escada de ajuste
+    if d["orientacao"]:
+        cab_d, cab_e = L["cabecalho_dimensoes"], L["cabecalho_escada"]
+        k_dim, k_ori = coluna(t, cab_d, "Dimensão"), coluna(t, cab_d, "Orientação")
+        k_deg, k_cla = coluna(t, cab_e, "Degrau"), coluna(t, cab_e, "Classe")
+        k_cat = coluna(t, cab_e, "Categoria de sintaxe")
+        dims, degs = L["dimensao"], L["degrau"]
+        caso("dimensão repetida", troca_celula(t, dims["D"], k_dim, "C"), P,
+             ("Objetivos da pesquisa", "'C' repetida"))
+        caso("dimensão ausente", remove_linhas(t, [dims["E"]]), P, ("falta a dimensão", "E"))
+        caso("orientação fora do domínio", troca_celula(t, dims["A"], k_ori, "Máxima"), P,
+             ("orientação", "Máxima"))
+        geral = next((i for i, l in linhas_do_trecho(t, G.S_OBJETIVOS)
+                      if G.F_ORIENTACAO.padrao.fullmatch(l)), None)
+        caso("orientação geral ausente",
+             remove_linhas(t, [geral]) if geral is not None else None, P,
+             "Orientação geral")
+        caso("orientação geral vazia",
+             sub_na_linha(t, geral, r":.*$", ":") if geral is not None else None, P,
+             ("Orientação geral", "vazia"))
+        prec = [x for x in degs if x.startswith(G.I_DEGRAU_P.prefixo)]
+        rev = [x for x in degs if x.startswith(G.I_DEGRAU_R.prefixo)]
+        caso("degrau com prefixo trocado",
+             troca_celula(t, degs[prec[1]], k_cla, "revocação") if len(prec) > 1 else None,
+             P, (prec[1] if len(prec) > 1 else "?", "revocação"))
+        caso("degrau repetido", troca_celula(t, degs[rev[1]], k_deg, rev[0]), P,
+             (rev[0], "repetido"))
+        caso("lacuna na numeração da escada",
+             troca_celula(t, degs[rev[-1]], k_deg, f"R{len(rev) + 1}"), P,
+             f"numeração {G.I_DEGRAU_R.prefixo}")
+        caso("categoria de sintaxe fora do domínio",
+             troca_celula(t, degs[rev[0]], k_cat, "`tesauro`"), P, ("categoria", "tesauro"))
+        regra = next((i for i, l in linhas_do_trecho(t, G.S_ESCADA)
+                      if G.TRECHO_ESCADA.padrao.search(l)), None)
+        caso("valor repetido na regra de decisão",
+             sub_na_linha(t, regra, r"volume acima de `capacidade_triagem`",
+                          "volume acima de 2000 registros") if regra is not None else None,
+             P, ("Regra de decisão da escada", "capacidade_triagem"))
+        caso("percentual repetido na regra de decisão",
+             sub_na_linha(t, regra, r"abaixo de `limiar_recuperacao_sementes`",
+                          "abaixo de 80%") if regra is not None else None,
+             P, ("Regra de decisão da escada", "percentual", "limiar_recuperacao_sementes"))
+        caso("regra de decisão ausente",
+             remove_linhas(t, [regra]) if regra is not None else None, P,
+             "Regra de decisão da escada")
+        cab_o = linha_do_cabecalho(t, G.S_OBJETIVOS)
+        caso("subseção da orientação em nível 3",
+             sub_na_linha(t, cab_o, r"^####", "###"), P,
+             ("Objetivos da pesquisa", "nível 3"))
+        ls_ = linhas(t)
+        cab_bd = linha_do_cabecalho(t, G.S_BASES)
+        fim_bd = next(i for i in range(cab_bd + 1, len(ls_)) if ls_[i].startswith("#"))
+        movida = (ls_[:cab_o] + ls_[cab_bd:fim_bd] + ls_[cab_o:cab_bd] + ls_[fim_bd:])
+        caso("subseção da orientação depois de 'Bases de dados'", junta(movida), P,
+             ("Objetivos da pesquisa", "antes de 'Bases de dados'"))
+    else:
+        g.falha("mutação não aplicada: subseção da orientação ausente")
 
     # --- bases
     caso("base removida", remove_linhas(t, [L["base"][bases[-1]]]), P, "ordem de execução")
@@ -421,7 +482,10 @@ def precedencia(ctx, g):
         ("limiar sem linha na tabela vale pelo padrão", "limiar_recuperacao_sementes",
          remove_linhas(t, [L["parametro_qualidade"]["limiar_recuperacao_sementes"]])
          if "parametro_qualidade" in L else None),
-        ("tabela ausente: os quatro parâmetros valem pelo padrão", None, sem_tabela(t)),
+        ("capacidade de triagem sem linha na tabela vale pelo padrão", "capacidade_triagem",
+         remove_linhas(t, [L["parametro_qualidade"]["capacidade_triagem"]])
+         if "capacidade_triagem" in L.get("parametro_qualidade", {}) else None),
+        ("tabela ausente: todos os parâmetros valem pelo padrão", None, sem_tabela(t)),
     ]
     for nome, param, mutante in casos:
         if mutante is None or mutante == t:
@@ -490,6 +554,24 @@ def estrutural(ctx, g):
                 and p_mut.get("origem") == "protocolo", f"{cod.name} {msgs[:1]} {p_mut!r}")
     else:
         g.falha("mutação não aplicada: tabela de parâmetros ausente")
+
+    # A subseção da orientação é opcional: removê-la aprova, e a escada fica sem valor.
+    if d["orientacao"]:
+        ls_ = linhas(t)
+        cab_o = linha_do_cabecalho(t, G.S_OBJETIVOS)
+        cab_bd = linha_do_cabecalho(t, G.S_BASES)
+        mut = remove_linhas(t, range(cab_o, cab_bd))
+        cod, msgs = resultado(lambda: ctx.com_texto(mut).protocolo())
+        sem = ctx.com_texto(mut).protocolo() if cod == Saida.OK else {}
+        g.testa("protocolo sem a subseção da orientação aprova, sem escada",
+                cod == Saida.OK and sem.get("escada") is None and sem.get("orientacao") is None,
+                f"{cod.name} {msgs[:1]}")
+        g.testa("escada lida na ordem do protocolo, com classe e categoria",
+                [x["degrau"] for x in d["escada"]] == list(L["degrau"])
+                and all(x["classe"] in ("revocacao", "precisao") and x["categoria"]
+                        for x in d["escada"]), repr(d["escada"][:2]))
+    else:
+        g.falha("mutação não aplicada: subseção da orientação ausente")
 
     # A subseção "Notas operacionais" é opcional e não lida: removê-la aprova.
     if re.search(rf"^#{{{G.S_NOTAS.nivel}}}\s+{re.escape(G.S_NOTAS.titulo)}\s*$", t, re.M):

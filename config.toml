@@ -45,6 +45,10 @@ divergencia_fidelidade = 0.10
 # Fração cega máxima das exportações (chave `fracao_cega`): proporção de registros sem
 # resumo e sem palavras-chave. Decisão do pesquisador de 2026-12-02.
 fracao_cega = 0.15
+# Capacidade de triagem (chave `capacidade_triagem`): registros únicos da EB4 na união, após a
+# primeira passagem de deduplicação. Acima dela, a regra de decisão indica a escada de
+# precisão. Inteiro positivo. Decisão do pesquisador de 2026-12-05.
+capacidade_triagem = 2000
 
 # ------------------------------------------------------- parâmetros só desta configuração
 [conferencia]
@@ -159,12 +163,14 @@ pasta = "analise"
 # e `elegivel` (do pesquisador). A chave se calcula na leitura, do DOI ou do título. A parte
 # calculada é gravada por `conferencia sensibilidade`, que preserva a classificação já feita
 # e guarda em `[[fora_da_amostra]]` a de chave que deixou a amostra sem deixar a perda;
-# `elegivel` aceita vazio, `yes` ou `no`, e `facetas` é uma tabela de booleanos por faceta do
-# protocolo; ambos são lidos por `conferencia simular`. O `resumo` é o link para
-# `[saidas] leitura_sensibilidade` e fica em toda entrada da amostra, inclusive classificada.
-# A entrada sem classificação recebe `facetas` pré-preenchida com as facetas que o casamento
-# local reconhece no título, nas palavras-chave e no resumo; as demais ficam ausentes, e a
-# sugestão não fecha a classificação. Cada faceta é gravada em sua própria linha.
+# `elegivel` aceita vazio, `yes` ou `no`, e `facetas` é uma tabela por faceta do protocolo:
+# booleano é a classificação do pesquisador e lista de termos é a sugestão do casamento
+# local, ainda por revisar; ambos são lidos por `conferencia simular`. O `resumo` é o link
+# para `[saidas] leitura_sensibilidade` e fica em toda entrada da amostra, inclusive
+# classificada. A entrada sem classificação recebe `facetas` com a lista dos termos que o
+# casamento local reconhece no título, nas palavras-chave e no resumo, por faceta; as demais
+# ficam ausentes, e a sugestão não fecha a classificação. Cada faceta é gravada em sua
+# própria linha.
 sensibilidade = "sensibilidade_{base}.toml"
 
 [documentos]

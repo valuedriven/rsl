@@ -138,7 +138,8 @@ afirmação:
   truncamento e restrição de campo. Há base que recusa ou zera a consulta sem aviso, e
   documentação não substitui sondagem;
 - **o preço em recall**: sementes que a proximidade exclui e a anatomia da perda da sonda.
-  Esse é o disparo da forma sem proximidade, que fica nas variantes;
+  Esse é o disparo da forma sem proximidade, que fica nas variantes (`[[variantes]]`, no
+  degrau de proximidade da escada de revocação do protocolo);
 - **simetria e derivação**: a mesma cláusula em todas as expressões, ou em nenhuma. O teste
   de fidelidade diz se a derivação local reproduz a expressão executada com proximidade;
 - **o que fica para o pesquisador**: usar ou não a proximidade, e com que distância. O

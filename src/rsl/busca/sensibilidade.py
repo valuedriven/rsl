@@ -6,10 +6,10 @@ calcula (DOI, ano, título, palavras-chave e o link para a visão de leitura) ve
 que o pesquisador preenche (`facetas`, `nota` e `elegivel`) fecha a entrada. A chave se
 calcula na leitura, do DOI ou do título. O `resumo` é o link para a visão de leitura em
 temporários, não o texto: fica em toda entrada da amostra, inclusive na classificada. A
-entrada sem classificação recebe `facetas` pré-preenchida com as facetas que o casamento
-local reconhece no título, nas palavras-chave e no resumo; as não reconhecidas ficam ausentes
-e a sugestão não fecha a classificação. A perda completa e a visão de leitura são saídas
-regeneráveis em `[saidas]`.
+entrada sem classificação recebe `facetas` pré-preenchida com os termos que o casamento
+local reconhece no título, nas palavras-chave e no resumo, uma lista por faceta reconhecida;
+as não reconhecidas ficam ausentes e a sugestão não fecha a classificação. A perda completa e
+a visão de leitura são saídas regeneráveis em `[saidas]`.
 
 A ordem das entradas é a de leitura — a semelhança com as sementes da cópia do Zotero —, e
 não uma proposta de classificação; a seleção da amostra é sistemática sobre a perda ordenada
@@ -34,7 +34,7 @@ from ..saida import Saida, mais_grave
 from . import Busca
 from .composicao import satisfaz_em
 from .copias import relata_status
-from .derivacao import carrega_facetas, facetas_atingidas, texto_do
+from .derivacao import carrega_facetas, termos_atingidos, texto_do
 from .registro import (carrega_consultas, chave_dedup, coleta, exige_vigentes)
 
 # Ordem dos campos de cada tabela: o que se lê vem primeiro e `elegivel` fecha a entrada.
@@ -43,11 +43,12 @@ TABELAS = ("amostra", "fora_da_amostra")
 VALORES_ELEGIVEL = ("", "yes", "no")
 CABECALHO = """# Sensibilidade da base {base} — amostra da sonda a classificar à mão.
 #
-# Edite `elegivel` (vazio, "yes" ou "no"), `facetas` (true ou false em cada faceta do
-# protocolo, uma por linha: `facetas.FCT1 = true`) e `nota` (texto livre) de cada
-# [[amostra]]. Nas entradas ainda sem classificação, `facetas` vem pré-preenchida com as
-# facetas que o casamento local do vocabulário reconhece no título, nas palavras-chave e no
-# resumo; as demais ficam ausentes, e só a revisão do pesquisador fecha a classificação.
+# Edite `elegivel` (vazio, "yes" ou "no"), `facetas` e `nota` (texto livre) de cada
+# [[amostra]]. Nas entradas ainda sem classificação, `facetas` traz, por faceta reconhecida, a
+# lista dos termos que o casamento local encontrou no título, nas palavras-chave e no resumo:
+# é a evidência da sugestão, não a classificação. Confira os termos e troque a lista por
+# `true` ou `false` em cada faceta do protocolo, uma por linha (`facetas.FCT1 = true`); as
+# facetas não reconhecidas ficam ausentes e só a revisão do pesquisador fecha a classificação.
 # `doi`, `ano`, `titulo`, `palavras_chave` e `resumo` são calculados: `doi` e `titulo` não se
 # editam, porque a chave (calculada na leitura, do DOI ou do título) muda com eles. `resumo` é
 # o link para a visão de leitura em temporários e permanece depois da classificação. A ordem é
@@ -108,11 +109,26 @@ def confere_elegivel(item, onde):
             f"valores aceitos: vazio, \"yes\" e \"no\"")
 
 
+def e_classificacao(valor):
+    """Faceta classificada pelo pesquisador: booleano. Lista de termos é a sugestão do
+    casamento local, ainda não classificada."""
+    return isinstance(valor, bool)
+
+
+def tem_classificacao(item):
+    """Entrada com decisão do pesquisador: `elegivel`, `nota` ou alguma faceta booleana. A
+    lista de termos é só a sugestão e não conta como classificação."""
+    facetas = item.get("facetas") or {}
+    return bool((item.get("elegivel") or "").strip() or (item.get("nota") or "").strip()
+                or any(e_classificacao(v) for v in facetas.values()))
+
+
 def confere_facetas(item, facetas, chave, onde, validas):
-    """`facetas` é tabela com booleanos nas facetas do protocolo; faceta inexistente ou valor
-    não booleano sai com DADOS. `validas` é a lista de facetas do protocolo; sem ela, só o
-    domínio booleano se confere. Nomeada para o autoteste a desligar e provar que o caso
-    falharia."""
+    """`facetas` é tabela cujas chaves são facetas do protocolo e cujos valores são booleanos
+    (classificação) ou listas de termos não vazios (sugestão do casamento local). Faceta
+    inexistente, lista vazia, elemento não textual ou valor de outro tipo sai com DADOS.
+    `validas` é a lista de facetas do protocolo; sem ela, só o domínio se confere. Nomeada
+    para o autoteste a desligar e provar que o caso falharia."""
     if not isinstance(facetas, dict):
         raise DadosInvalidos(f"{onde} (chave {chave!r}): `facetas` não é tabela")
     if validas is not None:
@@ -122,10 +138,14 @@ def confere_facetas(item, facetas, chave, onde, validas):
                 f"{onde} (chave {chave!r}): faceta(s) {fora} inexistente(s); as facetas do "
                 f"protocolo são {validas}")
     for fid, valor in facetas.items():
-        if not isinstance(valor, bool):
-            raise DadosInvalidos(
-                f"{onde} (chave {chave!r}): `facetas.{fid}` = {valor!r} não é booleano; use "
-                f"`true` ou `false`")
+        if isinstance(valor, bool):
+            continue
+        if isinstance(valor, list) and valor and all(
+                isinstance(t, str) and t.strip() for t in valor):
+            continue
+        raise DadosInvalidos(
+            f"{onde} (chave {chave!r}): `facetas.{fid}` = {valor!r} inválido; use `true` ou "
+            f"`false`, ou a lista dos termos que sustentam a sugestão")
 
 
 def confere_composicao(b, item, facetas, chave, onde):
@@ -135,7 +155,7 @@ def confere_composicao(b, item, facetas, chave, onde):
     if b is None or (item.get("elegivel") or "").strip() != "yes":
         return
     ids = [f["id"] for f in b.d["facetas"]]
-    if not all(fid in facetas for fid in ids):
+    if not all(fid in facetas and e_classificacao(facetas[fid]) for fid in ids):
         return
     verdadeiras = {fid for fid in ids if facetas[fid]}
     if not satisfaz_em(b.grupos, b.executada, verdadeiras):
@@ -150,7 +170,7 @@ def le_arquivo_sensibilidade(rel, b=None):
     da forma. A chave é calculada do DOI ou do título e é única nas duas tabelas; o campo
     fora da lista reprova nomeando-o, e o campo `chave` reprova porque a chave não se
     grava. Com `b`, as facetas são conferidas contra o protocolo e a elegibilidade contra a
-    composição da executada; sem ele, só o domínio booleano."""
+    composição da executada; sem ele, só o domínio do valor (booleano ou lista de termos)."""
     try:
         with pathlib.Path(rel).open("rb") as fh:
             dado = tomllib.load(fh)
@@ -241,8 +261,7 @@ def relata_descartadas(anterior, chaves_perda, onde):
     classificação: o arquivo regravado não as traz, e o valor anterior fica só no histórico
     do git. Devolve as chaves relatadas."""
     fora = sorted(k for k, v in anterior.items()
-                  if (v.get("elegivel") or v.get("facetas") or v.get("nota"))
-                  and k not in chaves_perda)
+                  if tem_classificacao(v) and k not in chaves_perda)
     if fora:
         print(f"  {len(fora)} chave(s) classificada(s) em {onde} saíram da perda e não ficam "
               f"no arquivo regravado (o valor anterior fica no histórico do git):")
@@ -261,7 +280,7 @@ def guarda_fora_da_amostra(anterior_amostra, anterior_fora, amostra, perda):
     for k, item in {**anterior_fora, **anterior_amostra}.items():
         if k in amostra or k not in perda:
             continue
-        if not (item.get("elegivel") or item.get("facetas") or item.get("nota")):
+        if not tem_classificacao(item):
             continue
         r = perda[k]
         saida.append({"chave": k, "elegivel": item.get("elegivel", ""),
@@ -287,11 +306,11 @@ def _ano_texto(ano):
 
 def _facetas_linhas(facetas):
     """Linhas do campo `facetas`: tabela vazia numa linha; cada faceta em sua própria linha,
-    como chave pontuada (`facetas.FCT1 = true`). O TOML 1.0 não admite tabela inline em
-    várias linhas, e `[amostra.facetas]` capturaria `nota` e `elegivel`, que vêm depois; a
-    chave pontuada cria a sub-tabela sem trocar o contexto. Valor não booleano é gravado como
-    texto para o ensaio provar a recusa na leitura; a gravação da classificação só recebe
-    booleanos."""
+    como chave pontuada (`facetas.FCT1 = true`; sugestão, `facetas.FCT1 = ["termo"]`). O TOML
+    1.0 não admite tabela inline em várias linhas, e `[amostra.facetas]` capturaria `nota` e
+    `elegivel`, que vêm depois; a chave pontuada cria a sub-tabela sem trocar o contexto.
+    Valor de outro tipo é gravado como texto para o ensaio provar a recusa na leitura; a
+    gravação recebe booleanos (classificação) ou listas de termos (sugestão)."""
     if not facetas:
         return ["facetas = {}"]
     linhas = []
@@ -299,6 +318,9 @@ def _facetas_linhas(facetas):
         valor = facetas[fid]
         if isinstance(valor, bool):
             linhas.append(f"facetas.{fid} = {'true' if valor else 'false'}")
+        elif isinstance(valor, list):
+            itens = ", ".join(_string(t) for t in valor)
+            linhas.append(f"facetas.{fid} = [{itens}]")
         else:
             linhas.append(f"facetas.{fid} = {_string(valor)}")
     return linhas
@@ -515,12 +537,14 @@ def relata_concordancia(entradas, notas):
 def conta_lacuna(b, entradas):
     """(lacuna, classificadas, total, {faceta: true}, ids) sobre as entradas da amostra.
 
-    Denominador: entradas com todas as facetas do protocolo classificadas. Lacuna: todas as
-    âncoras `true` e todas as não âncoras `false`. Nomeada para o autoteste desligar a marca
-    da âncora e provar que o caso falharia."""
+    Denominador: entradas com todas as facetas do protocolo classificadas, isto é, com valor
+    booleano em cada uma. A lista de termos da sugestão não conta como classificação; a
+    entrada com sugestão ainda pendente fica fora do denominador. Lacuna: todas as âncoras
+    `true` e todas as não âncoras `false`. Nomeada para o autoteste desligar a marca da
+    âncora e provar que o caso falharia."""
     ids = [f["id"] for f in b.d["facetas"]]
     completas = [x for x in entradas
-                 if all(fid in (x.get("facetas") or {}) for fid in ids)]
+                 if all(e_classificacao((x.get("facetas") or {}).get(fid)) for fid in ids)]
     lacuna = sum(1 for x in completas
                  if all(x["facetas"][fid] for fid in ids if fid in b.ancoras)
                  and all(not x["facetas"][fid] for fid in ids if fid not in b.ancoras))
@@ -540,7 +564,11 @@ def relata_lacuna(b, entradas):
     for fid in ids:
         papel = "âncora" if fid in b.ancoras else "não âncora"
         print(f"    {fid} ({papel}): {por_faceta[fid]} de {classificadas} com true")
-    print(f"    entradas por classificar: {total - classificadas}")
+    por_revisar = sum(1 for x in entradas
+                      if any(not e_classificacao(v)
+                             for v in (x.get("facetas") or {}).values()))
+    print(f"    entradas por classificar: {total - classificadas} "
+          f"({por_revisar} com sugestão de termos por revisar)")
     print("    Descritivo: sem limiar e sem leitura de regra; mede só a amostra da sonda.")
 
 
@@ -639,10 +667,11 @@ def sensibilidade(b, base=None):
             previa = anterior_amostra.get(k) or anterior_fora.get(k) or {}
             facetas = previa.get("facetas") or {}
             if not (facetas or previa.get("elegivel") or previa.get("nota")):
-                # Sugestão, não classificação: só as facetas reconhecidas ficam `true`; as
-                # demais ausentes mantêm a entrada incompleta até a revisão humana.
-                atingidas = facetas_atingidas({**r, "base": sigla}, vocab)
-                facetas = {fid: True for fid in ids if fid in atingidas}
+                # Sugestão, não classificação: cada faceta reconhecida recebe a lista dos
+                # termos que a sustentam; as não reconhecidas ficam ausentes e a entrada
+                # continua incompleta até a revisão humana.
+                atingidas = termos_atingidos({**r, "base": sigla}, vocab)
+                facetas = {fid: atingidas[fid] for fid in ids if fid in atingidas}
             entradas.append({"doi": r.get("doi", ""),
                              "titulo": r.get("titulo", ""),
                              "ano": r.get("ano", ""),

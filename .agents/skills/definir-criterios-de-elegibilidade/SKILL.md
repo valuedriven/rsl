@@ -129,7 +129,8 @@ Três regras:
   "apenas revisado por pares", "apenas texto completo na base" — é restrição nova, não
   implementação do critério. Se parecer necessário, é recomendação ao pesquisador.
 - **Critério de domínio vai por âncora**, não por filtro de categoria; categoria de assunto
-  é camada de precisão, último recurso, declarada no relatório.
+  é degrau de precisão da escada de ajuste do protocolo, disparado só por volume, declarado
+  no relatório.
 - **Dispensar um critério ou movê-lo para a interface é decisão registrada** no histórico,
   com o que se perde; na fonte fica só o destino e o *como*. O filtro de ano confere-se
   no retorno (`elaborar-expressoes-de-busca`).

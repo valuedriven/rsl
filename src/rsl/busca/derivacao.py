@@ -81,12 +81,25 @@ def segmentos_do(reg):
     return [t for t in (normaliza(x) for x in trechos) if t]
 
 
+def termos_atingidos(reg, vocabulario):
+    """{fid: [termos]} das facetas reconhecidas no registro, trecho a trecho.
+
+    Os termos são os da base do registro, na ordem do vocabulário, e só entram os que casam
+    em pelo menos um trecho (título, resumo ou palavra-chave). É a evidência da sugestão de
+    faceta: a faceta que não casa não aparece, e a que casa traz os termos que a sustentam."""
+    trechos = segmentos_do(reg)
+    achados = {}
+    for fid, f in vocabulario[reg["base"]].items():
+        termos = [t for t, p in zip(f["termos"], f["padroes"])
+                  if any(p.search(tr) for tr in trechos)]
+        if termos:
+            achados[fid] = termos
+    return achados
+
+
 def facetas_atingidas(reg, vocabulario):
     """Facetas reconhecidas no registro pelos termos da base dele, trecho a trecho."""
-    trechos = segmentos_do(reg)
-    facetas = vocabulario[reg["base"]]
-    return {n for n, f in facetas.items()
-            if any(p.search(t) for p in f["padroes"] for t in trechos)}
+    return set(termos_atingidos(reg, vocabulario))
 
 
 def expressoes_de(b, fac):

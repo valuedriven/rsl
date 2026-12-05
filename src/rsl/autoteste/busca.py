@@ -1525,16 +1525,28 @@ def sensibilidade_analise(ctx, g):
                 all(set(x) == set(S.CAMPOS) for x in dado["amostra"])
                 and "semelhanca" not in rel.read_text(encoding="utf-8").lower(),
                 str(dado["amostra"][:1]))
-        g.testa("entrada nova recebe `facetas` só com as reconhecidas, uma por linha, e "
-                "`ano` antes de `titulo`",
-                all(all(v is True for v in x.get("facetas", {}).values())
-                    for x in dado["amostra"])
-                and any(x.get("facetas") for x in dado["amostra"])
-                and fct in next(x for x in dado["amostra"]
-                                if x["titulo"].startswith("Zulu"))["facetas"]
-                and "facetas = {" not in rel.read_text(encoding="utf-8")
+        zulu = next(x for x in dado["amostra"] if x["titulo"].startswith("Zulu"))
+        bloco_zulu = rel.read_text(encoding="utf-8").split('titulo = "Zulu', 1)[1].split(
+            "[[amostra]]", 1)[0]
+        g.testa("entrada nova recebe em `facetas` a lista dos termos reconhecidos, uma por "
+                "linha, e `ano` antes de `titulo`",
+                all(isinstance(v, list) and v
+                    and all(isinstance(t, str) and t.strip() for t in v)
+                    for x in dado["amostra"] for v in x.get("facetas", {}).values())
+                and fct in zulu["facetas"]
+                and termo_nao_ancora in zulu["facetas"][fct]
+                and any(termo_vocab in v for v in zulu["facetas"].values())
+                and all(f"facetas.{fid} = [" in bloco_zulu for fid in zulu["facetas"])
+                and "facetas = {" not in bloco_zulu
                 and 'ano = "2020"\ntitulo = "Zulu' in rel.read_text(encoding="utf-8"),
                 str(dado["amostra"][:1]))
+        vazio = S.texto_sensibilidade(
+            sigla, [{"doi": "", "ano": "2020", "titulo": "sem termo",
+                     "palavras_chave": "", "resumo": "", "facetas": {},
+                     "nota": "", "elegivel": ""}],
+            link=f"tmp/leitura_sensibilidade_{sigla}.md")
+        g.testa("entrada sem termo reconhecido traz `facetas = {}`",
+                "facetas = {}" in vazio, vazio.split("[[amostra]]", 1)[-1])
         leitura = cfg.saida("leitura_sensibilidade", base=sigla)
         perda_csv = cfg.saida("perda", base=sigla)
         texto_leitura = leitura.read_text(encoding="utf-8")
@@ -1726,19 +1738,38 @@ def sensibilidade_analise(ctx, g):
                 cod == Saida.DADOS and inexistente in erro, f"{cod.name} {erro[:120]}")
         rel.write_bytes(classificado)
 
-        # Valor de faceta não booleano: DADOS, nomeando a chave, a faceta e que o valor é
-        # `true` ou `false`; com a conferência desligada, a leitura passaria.
-        dado_v = le(classificado)
-        chave_v = chave_da_entrada(dado_v["amostra"][0])
-        dado_v["amostra"][0]["facetas"] = {ids[0]: "sim"}
-        rel.write_text(S.texto_sensibilidade(sigla, dado_v["amostra"], link=f"tmp/leitura_sensibilidade_{sigla}.md"), encoding="utf-8")
-        antes = rel.read_bytes()
-        cod, _, erro = _roda_analise(lambda: sensibilidade(bx, sigla))
-        g.testa("valor de faceta não booleano: `conferencia sensibilidade` sai com DADOS, "
-                "nomeia a chave, a faceta e `true`/`false`, sem gravar",
-                cod == Saida.DADOS and chave_v in erro and ids[0] in erro
-                and "true" in erro and "false" in erro and rel.read_bytes() == antes,
-                f"{cod.name} {erro[:160]}")
+        # Valor de faceta inválido: DADOS, nomeando a chave, a faceta e que o valor é `true`,
+        # `false` ou a lista dos termos; com a conferência desligada, a leitura passaria.
+        def confere_invalido(nome, escreve):
+            dado_v = le(classificado)
+            chave_v = chave_da_entrada(dado_v["amostra"][0])
+            escreve(dado_v)
+            antes = rel.read_bytes()
+            cod, _, erro = _roda_analise(lambda: sensibilidade(bx, sigla))
+            g.testa(f"valor de faceta inválido ({nome!r}): `conferencia sensibilidade` "
+                    f"sai com DADOS, nomeia a chave, a faceta e `true`/`false`/lista, sem "
+                    f"gravar",
+                    cod == Saida.DADOS and chave_v in erro and ids[0] in erro
+                    and "true" in erro and "false" in erro and rel.read_bytes() == antes,
+                    f"{cod.name} {erro[:160]}")
+
+        def escreve_invalido(d, valor):
+            d["amostra"][0]["facetas"] = {ids[0]: valor}
+            rel.write_text(S.texto_sensibilidade(
+                sigla, d["amostra"], link=f"tmp/leitura_sensibilidade_{sigla}.md"),
+                encoding="utf-8")
+
+        for invalido in ("sim", []):
+            confere_invalido(invalido, lambda d, v=invalido: escreve_invalido(d, v))
+        # O escritor só serializa termos textuais; o elemento numérico se escreve à mão para
+        # provar que a leitura o recusa.
+        linhas_cru = classificado.decode("utf-8").splitlines()
+        for i, linha_cru in enumerate(linhas_cru):
+            if linha_cru.startswith(f"facetas.{ids[0]} = "):
+                linhas_cru[i] = f"facetas.{ids[0]} = [1]"
+                break
+        confere_invalido("[1]", lambda d: rel.write_text("\n".join(linhas_cru) + "\n",
+                                                         encoding="utf-8"))
         original = S.confere_facetas
         S.confere_facetas = lambda *a: None
         try:
@@ -1749,8 +1780,8 @@ def sensibilidade_analise(ctx, g):
                 passou = False
         finally:
             S.confere_facetas = original
-        g.testa("com a conferência de facetas desligada, o valor não booleano passaria (o "
-                "caso falharia)", passou, "a leitura reprovou mesmo sem a conferência")
+        g.testa("com a conferência de facetas desligada, o valor inválido passaria (o caso "
+                "falharia)", passou, "a leitura reprovou mesmo sem a conferência")
         rel.write_bytes(classificado)
 
         # Arquivo anterior à classificação por faceta: lido como não classificado e
@@ -1818,7 +1849,8 @@ def sensibilidade_analise(ctx, g):
         def sem_ancora(b_, entradas_):
             ids_ = [f["id"] for f in b_.d["facetas"]]
             completas = [x for x in entradas_
-                         if all(fid in (x.get("facetas") or {}) for fid in ids_)]
+                         if all(S.e_classificacao((x.get("facetas") or {}).get(fid))
+                                for fid in ids_)]
             return (len(completas), len(completas), len(entradas_),
                     {fid: sum(1 for x in completas if x["facetas"][fid]) for fid in ids_},
                     ids_)
@@ -1835,7 +1867,18 @@ def sensibilidade_analise(ctx, g):
                 not in texto_sem, texto_sem[-300:])
 
         # Entrada só com facetas preenchidas conta como classificada em
-        # `[[fora_da_amostra]]` e no relato das chaves que saíram da perda.
+        # `[[fora_da_amostra]]` e no relato das chaves que saíram da perda; a lista de
+        # termos, sozinha, é sugestão e não conta.
+        so_lista = {"elegivel": "", "nota": "", "facetas": {fid: ["termo"] for fid in ids}}
+        g.testa("lista de termos sozinha não conta como classificação; booleano conta",
+                not S.tem_classificacao(so_lista)
+                and S.tem_classificacao({"elegivel": "", "nota": "",
+                                         "facetas": {ids[0]: True}}),
+                str(so_lista))
+        _, classificadas_lista, total_lista, _, _ = S.conta_lacuna(b, [so_lista])
+        g.testa("faceta com lista de termos não entra no denominador da lacuna",
+                classificadas_lista == 0 and total_lista == 1,
+                f"{classificadas_lista}/{total_lista}")
         fora_facetas = S.guarda_fora_da_amostra(
             {"k": {"elegivel": "", "nota": "", "facetas": {ids[0]: True}}}, {},
             set(), {"k": {"titulo": "t", "ano": 2020, "doi": "10.0000/f"}})
@@ -1843,6 +1886,11 @@ def sensibilidade_analise(ctx, g):
                 "`[[fora_da_amostra]]`",
                 len(fora_facetas) == 1 and fora_facetas[0]["facetas"] == {ids[0]: True},
                 str(fora_facetas))
+        g.testa("entrada só com a sugestão de termos não vai a `[[fora_da_amostra]]`",
+                not S.guarda_fora_da_amostra(
+                    {"k": so_lista}, {}, set(),
+                    {"k": {"titulo": "t", "ano": 2020, "doi": "10.0000/f"}}),
+                "a sugestão foi tratada como classificação")
         saida_relato = io.StringIO()
         with contextlib.redirect_stdout(saida_relato):
             S.relata_descartadas(

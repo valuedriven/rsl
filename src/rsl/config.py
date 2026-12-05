@@ -24,7 +24,7 @@ NOME = "config.toml"
 ESQUEMA = {
     "": ("protocolo",),
     "padroes": ("recorte_ano_min", "limiar_recuperacao_sementes", "sensibilidade",
-                "divergencia_fidelidade", "fracao_cega"),
+                "divergencia_fidelidade", "fracao_cega", "capacidade_triagem"),
     "conferencia": ("dimensoes_criterio", "dimensao_recorte"),
     "busca": ("ano_recencia", "amostra_sensibilidade"),
     "dados": ("pasta", "reservados", "registro", "validacao", "flexoes",
@@ -317,6 +317,10 @@ def valida(dado, nome=NOME, gitignore=None):
                 or not 0 <= valor <= 1):
             raise ConfiguracaoInvalida(f"{nome}: `padroes.{chave}` fora do intervalo 0–1: "
                                        f"{valor!r}")
+    capacidade = dado["padroes"]["capacidade_triagem"]
+    if not isinstance(capacidade, int) or isinstance(capacidade, bool) or capacidade < 1:
+        raise ConfiguracaoInvalida(f"{nome}: `padroes.capacidade_triagem` fora da forma "
+                                   f"exigida, inteiro positivo: {capacidade!r}")
     lo, hi = dado["padroes"]["sensibilidade"]
     if not lo < hi:
         raise ConfiguracaoInvalida(f"{nome}: `padroes.sensibilidade` com inferior ≥ "

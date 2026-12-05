@@ -116,6 +116,14 @@ def casos(ctx, g):
     baixo, alto = cfg.valor("padroes.sensibilidade")
     testa("faixa padrão acima de 100%",
           valida(cfg.com("padroes.sensibilidade", [baixo, alto + 1])), "0–1")
+    testa("capacidade de triagem padrão ausente",
+          valida(cfg.sem("padroes.capacidade_triagem")), "padroes.capacidade_triagem")
+    testa("capacidade de triagem padrão zero",
+          valida(cfg.com("padroes.capacidade_triagem", 0)),
+          ("padroes.capacidade_triagem", "inteiro positivo"))
+    testa("capacidade de triagem padrão fracionária",
+          valida(cfg.com("padroes.capacidade_triagem", 0.5)),
+          ("padroes.capacidade_triagem", "inteiro positivo"))
     testa("fração cega padrão ausente",
           valida(cfg.sem("padroes.fracao_cega")), "padroes.fracao_cega")
     testa("fração cega padrão acima de 100%",

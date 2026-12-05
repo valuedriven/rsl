@@ -624,30 +624,75 @@ def capacidades_calculadas(dado, situacao, sondagem_de):
     return saida
 
 
+def _forma_do_texto(texto, onde, doc):
+    """Título de qualquer nível e a linha `- Execução:` reprovam, fora de bloco de código
+    cercado, nomeando o lugar e a linha: os títulos do procedimento são gerados."""
+    cercado = False
+    for n, linha in enumerate(linhas_da_prosa(texto), 1):
+        if linha.strip().startswith("```"):
+            cercado = not cercado
+            continue
+        if cercado:
+            continue
+        if re.match(r"^#{1,6}\s", linha):
+            raise ProtocoloInvalido(G.FR_PROSA, f"{onde}, linha {n}: título "
+                                                f"{linha.strip()[:60]!r} quebraria o "
+                                                f"esqueleto: o título é gerado", doc)
+        if linha.strip().startswith(G.LINHA_EXECUCAO):
+            raise ProtocoloInvalido(G.FR_PROSA, f"{onde}, linha {n}: a linha "
+                                                f"`{G.LINHA_EXECUCAO}` só vem da fonte "
+                                                f"(`[execucao] forma`)", doc)
+
+
 def _valida_prosa(prosa, doc):
     """A forma de cada campo de `[prosa]` (o nome e a presença de `como_executar` já vêm do
-    esquema): título de nível 1 a 3, `####` fora de `variantes` e a linha `- Execução:`
-    reprovam, nomeando o campo e a linha dentro dele."""
+    esquema)."""
     for nome, texto in prosa.items():
-        quatro = G.PROSA[nome][1]
-        onde = f"[{G.T_PROSA.chave}].{nome}"
-        cercado = False
-        for n, linha in enumerate(linhas_da_prosa(texto), 1):
-            if linha.strip().startswith("```"):
-                cercado = not cercado
-                continue
-            if cercado:
-                continue
-            m = re.match(r"^(#{1,6})\s", linha)
-            if m and (len(m.group(1)) <= 3 or (len(m.group(1)) == 4 and not quatro)):
-                raise ProtocoloInvalido(G.FR_PROSA, f"{onde}, linha {n}: título "
-                                                    f"{linha.strip()[:60]!r} quebraria o "
-                                                    f"esqueleto", doc)
-            if linha.strip().startswith(G.LINHA_EXECUCAO):
-                raise ProtocoloInvalido(G.FR_PROSA, f"{onde}, linha {n}: a linha "
-                                                    f"`{G.LINHA_EXECUCAO}` só vem da fonte "
-                                                    f"(`[execucao] forma`)", doc)
+        _forma_do_texto(texto, f"[{G.T_PROSA.chave}].{nome}", doc)
     return prosa
+
+
+def _valida_variantes(variantes, escada, sintaxe, doc):
+    """Cada variante: título único, degrau da escada do protocolo e da classe (só nas classes
+    que o exigem), disparo da classe, categoria do degrau sustentada na base e forma sem
+    título. O tipo e o domínio dos campos já vêm do esquema."""
+    T = G.T_VARIANTES
+    degraus = {x["degrau"]: x for x in (escada or [])}
+    sustentadas = {s["categoria"] for s in sintaxe if s["situacao"] != "inexistente"}
+    titulos = []
+    for v in variantes:
+        onde = f"variante {v['titulo']!r}"
+        if v["titulo"] in titulos:
+            raise ProtocoloInvalido(T, f"{onde}: `titulo` repetido", doc)
+        titulos.append(v["titulo"])
+        classe, degrau = v["classe"], v.get("degrau")
+        admitidos = G.DISPAROS_DA_CLASSE[classe]
+        if v["disparo"] not in admitidos:
+            raise ProtocoloInvalido(T, f"{onde}: `disparo` {v['disparo']!r} incoerente com a "
+                                       f"classe {classe!r}; admitidos: {list(admitidos)}", doc)
+        if classe not in G.CLASSES_COM_DEGRAU:
+            if degrau is not None:
+                raise ProtocoloInvalido(T, f"{onde}: `degrau` proibido na classe {classe!r}",
+                                        doc)
+        else:
+            da_classe = [k for k, x in degraus.items() if x["classe"] == classe]
+            if degrau is None:
+                raise ProtocoloInvalido(T, f"{onde}: falta o `degrau`, exigido na classe "
+                                           f"{classe!r}; admitidos: {da_classe}", doc)
+            if escada is None:
+                raise ProtocoloInvalido(T, f"{onde}: `degrau` {degrau!r} sem escada: o "
+                                           f"protocolo não traz a subseção "
+                                           f"'{G.S_OBJETIVOS.titulo}'", doc)
+            if degrau not in da_classe:
+                raise ProtocoloInvalido(T, f"{onde}: `degrau` {degrau!r} fora da escada da "
+                                           f"classe {classe!r}; admitidos: {da_classe}", doc)
+            categoria = degraus[degrau]["categoria"]
+            if categoria not in sustentadas:
+                raise ProtocoloInvalido(T, f"{onde}: degrau {degrau!r} exige a categoria "
+                                           f"{categoria!r}, sem elemento em [[sintaxe]] com "
+                                           f"situação diferente de `inexistente`", doc)
+        _forma_do_texto(v["forma"], f"{onde}, `forma`", doc)
+    return variantes
 
 
 def _plural(cobertura, idiomas_base, doc):
@@ -903,6 +948,8 @@ def _valida(ctx, d, sigla, b, pasta, doc, dado, resultados, marcas):
     capacidades = capacidades_calculadas(dado, situacao, sondagem_de)
     dado["adaptador"] = {cap: dict(item, estado=capacidades[cap]["estado"])
                          for cap, item in (dado.get("adaptador") or {}).items()}
+
+    _valida_variantes(dado.get("variantes", []), d.get("escada"), sintaxe, doc)
 
     # Critérios.
     dimensao_recorte = ctx.config.valor("conferencia.dimensao_recorte")

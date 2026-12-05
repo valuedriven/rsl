@@ -213,17 +213,32 @@ declare `[composicao] doi`; sem a declaração, recusa e nomeia o campo.
 
 ### Variantes previstas
 
-#### Partição — por comprimento ou pelo teto de 1.000
+Orientação geral do protocolo: Revocação. Ordem pela escada de ajuste e regra de decisão do protocolo ("Objetivos da pesquisa e nível de revocação"); a ordem de declaração na fonte não a altera.
 
-Disparo: consulta recusada ou truncada pelo comprimento, ou retorno de exatamente 1.000. Forma, em ordem: (1) executar os blocos literais de EB2 e de EB3; (2) partir a faceta 🟦 em português e em inglês, com o resto idêntico; (3) subintervalos de anos. Unir por deduplicação, nunca por soma. Registrar a partição como adaptação. A emenda declara `- Execução: particionada` e escreve as partes literais.
+#### Contingência
 
-#### Varredura da faceta 🟦 isolada — fora do corpus
+##### Partição por comprimento ou pelo teto de 1.000
 
-Disparo: medir o custo da âncora 🟨 nesta base. Forma: a string da faceta 🟦 sozinha, com o filtro de ano, uma única vez. Amostrar e classificar à mão os registros da faceta 🟦 fora de EB5; fração elegível acima do limite superior da faixa `sensibilidade` (`python3 -m rsl configuracao mostrar`) leva a emenda.
+- **Disparo:** o retorno excede o teto de exibição ou de exportação da base (§1). Na BRAPCI, também a consulta recusada ou truncada pelo comprimento, ou o retorno de exatamente 1.000.
+- **Regra:** a forma se registra como adaptação, e a união das partes é por deduplicação.
 
-#### Partição por *Título*
+Em ordem: (1) executar os blocos literais de EB2 e de EB3; (2) partir a faceta 🟦 em português e em inglês, com o resto idêntico; (3) subintervalos de anos. Unir por deduplicação, nunca por soma. A emenda declara `- Execução: particionada` e escreve as partes literais.
 
-Disparo: consulta que encosta no teto de 1.000 mesmo com o recorte temporal. Forma: repetir em *Título* para estimar o ruído do excedente. Nunca é forma de execução.
+#### Medição
+
+##### Varredura da faceta 🟦 isolada
+
+- **Disparo:** medição prevista no procedimento. Medir o custo da âncora 🟨 nesta base.
+- **Regra:** executada fora do corpus, nunca como forma de execução.
+
+A string da faceta 🟦 sozinha, com o filtro de ano, uma única vez. Amostrar e classificar à mão os registros da faceta 🟦 fora de EB5; fração elegível acima do limite superior da faixa `sensibilidade` (`python3 -m rsl configuracao mostrar`) leva a emenda.
+
+##### Partição por *Título*
+
+- **Disparo:** medição prevista no procedimento. Consulta que encosta no teto de 1.000 mesmo com o recorte temporal.
+- **Regra:** executada fora do corpus, nunca como forma de execução.
+
+Repetir em *Título* para estimar o ruído do excedente.
 
 ### Ressalvas
 

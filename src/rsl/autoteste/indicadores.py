@@ -470,7 +470,66 @@ def _sintetico(ctx, g):
 
 
 
+def _volume(g):
+    """`volume_triagem`: registros únicos da união contra a capacidade, com a leitura da
+    regra de decisão da escada e a origem da capacidade."""
+    class B:
+        pass
+
+    def base(capacidade, origem):
+        b = B()
+        b.d = {"capacidade_triagem": {"valor": capacidade, "origem": origem}}
+        return b
+
+    def regs(n, prefixo):
+        return [{"doi": f"10.0000/{prefixo}.{k}", "titulo": f"T {k}"} for k in range(n)]
+
+    def rec(valor, estado="medido"):
+        return {"estado": estado, "valor": valor, "limiar": 0.8}
+
+    original = I.defasadas
+    I.defasadas = lambda *_a, **_k: []
+    try:
+        consultas = [{"execucao": "X"}]
+        # 400 únicos: 300 numa base e 200 na outra, com 100 em comum.
+        por_base = {"a": regs(300, "u"), "b": regs(300, "u")[200:] + regs(100, "v")}
+        r = I._volume_uniao(base(2000, "protocolo"), por_base, [], [], consultas,
+                            rec(0.5))[0]
+        g.testa("volume: 400 únicos sobre 2000, recuperação reprovada → escada de revocação",
+                r["numerador"] == 400 and r["denominador"] == 2000
+                and "revocação" in r["leitura"], repr(r))
+        r = I._volume_uniao(base(300, "protocolo"), por_base, [], [], consultas,
+                            rec(0.5))[0]
+        g.testa("volume acima da capacidade com recuperação reprovada → conflito do "
+                "pesquisador", "conflito" in r["leitura"] and "pesquisador" in r["leitura"],
+                r["leitura"])
+        r = I._volume_uniao(base(300, "protocolo"), por_base, [], [], consultas,
+                            rec(0.9))[0]
+        g.testa("volume acima da capacidade com recuperação aprovada → escada de precisão",
+                "precisão" in r["leitura"], r["leitura"])
+        r = I._volume_uniao(base(2000, "padrão (config.toml)"), por_base, [], [],
+                            consultas, rec(0.5))[0]
+        g.testa("capacidade pelo padrão sai com a origem `padrão (config.toml)`",
+                r["origem"] == "padrão (config.toml)" and r["limiar"] == 2000
+                and "padrão (config.toml)" in "\n".join(I._linha(r)), repr(r))
+        r = I._volume_uniao(base(2000, "protocolo"), por_base, [], ["c"], consultas,
+                            rec(0.5, "parcial"))[0]
+        g.testa("união parcial: recuperação abaixo do limiar não decide a regra",
+                r["estado"] == "parcial" and "não medida" in r["leitura"], repr(r))
+        I.defasadas = lambda *_a, **_k: [("a", "EB4", "texto difere")]
+        r = I._volume_uniao(base(2000, "protocolo"), por_base, [], [], consultas,
+                            rec(0.5))[0]
+        g.testa("execução defasada marca o volume `defasado`", r["estado"] == "defasado",
+                repr(r))
+    finally:
+        I.defasadas = original
+    r = I._volume_uniao(base(2000, "protocolo"), {}, [], [], [], None)[0]
+    g.testa("sem execução da executada, volume não medido", r["estado"] == "nao_medido",
+            repr(r))
+
+
 def casos(ctx, g):
+    _volume(g)
     _sintetico(ctx, g)
     b = Busca(ctx)
     try:
@@ -480,8 +539,8 @@ def casos(ctx, g):
         return
 
     nomes = {r["indicador"] for r in registros}
-    g.testa("o relatório traz os oito indicadores",
-            nomes == set(I.INDICADORES), repr(sorted(nomes)))
+    g.testa("o relatório traz os indicadores por base e os da união",
+            nomes == set(I.INDICADORES + I.INDICADORES_UNIAO), repr(sorted(nomes)))
     g.testa("há uma seção por base e a união da recuperação das sementes",
             any(r["base"] is None and r["indicador"] == "recuperacao_sementes" for r in registros)
             and len({r["base"] for r in registros if r["base"] is not None}) >= 1,

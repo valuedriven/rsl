@@ -534,3 +534,30 @@ fidelidade, e o procedimento gerado traz os dois blocos literais e a linha de fi
 demais bases. EB4 e EB5 não mudam, e a recuperação das sementes não é reexecutada. Sem essa
 execução direta, a fidelidade da BRAPCI ficava não medida. Alcance: **busca** (procedimento da
 BRAPCI) e **documentação** (glossário e cenário da spec de geração dos procedimentos).
+
+## 2026-12-05 — Orientação da busca e escada de ajuste
+
+- **Orientação explícita.** A postura entre revocação e precisão estava implícita e dispersa,
+  e cada base nomeava as suas variantes e gatilhos em prosa livre. O protocolo passa a ter a
+  subseção "Objetivos da pesquisa e nível de revocação", com as dimensões A–E (finalidade,
+  dispersão terminológica, capacidade de triagem, mecanismos compensatórios, inferência por
+  ausência) e a orientação geral: Revocação.
+- **Escada de ajuste comum** (R1–R5 de revocação, P1–P4 de precisão), na ordem do custo
+  esperado. A ordem é juízo, não medida; cada degrau se confere pelas sementes. Ajuste que
+  nenhum degrau descreve entra como degrau novo, por emenda, e não como especificidade da
+  base.
+- **Regra de decisão**: recuperação reprovada com volume dentro da capacidade → revocação;
+  volume acima da capacidade com recuperação aprovada → precisão; os dois reprovados →
+  conflito decidido por emenda. Degrau adotado é emenda.
+- **`capacidade_triagem` = 2000** registros únicos da EB4 na união, após a primeira passagem
+  de deduplicação; padrão também no `config.toml`. A recomendação era 3000; o valor menor
+  torna o conflito mais provável.
+- **`NOT` admitido** como degrau P4, o último da precisão, com inspeção dos registros que a
+  negação retira antes da adoção. A negação do ERIC se desmembra em R3 (ampliação ao resumo)
+  e P4 (negação), e não há seção de especificidades por base.
+
+Não se alteram expressões, strings, limiares existentes nem categorias do `adaptador.toml`:
+as variantes são previstas, não adotadas. Impacto (`projeto impacto PROC`): PROC → EXEC,
+revisar; EXEC → MET, remedir — só quando um degrau for adotado. Alcance: **método**
+(protocolo e indicador de volume) e **busca** (procedimentos regenerados, sem mudança de
+consulta).

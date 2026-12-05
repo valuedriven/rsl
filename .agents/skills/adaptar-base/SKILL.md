@@ -239,11 +239,14 @@ esperado em recall, e pede a decisão.
 - **Como executar** (`[prosa] como_executar`): passos numerados, do controle da sessão ao
   registro, com o comando do projeto para registrar a execução. Sem contagem de consultas:
   o gerador a mostra.
-- **Variantes previstas** (`[prosa] variantes`, o único campo com subtítulos `####`): cada
-  uma com o **disparo** (o que se observa para adotá-la), a
-  **forma** e, quando houver, o limiar ou a exigência de emenda — em uma ou duas frases.
-  Quando a variante muda a forma de execução, a emenda muda `[execucao] forma` na fonte. Nenhuma variante se adota por reduzir o número;
-  mede-se contra o conjunto-semente.
+- **Variantes previstas** (`[[variantes]]` do `estrategia.toml`): cada uma com `classe`
+  (contingência, revocação, precisão, medição), `degrau` da escada de ajuste do protocolo
+  (só em revocação e precisão), `disparo` coerente com a classe, `nota_disparo` com o que o
+  disparo é nesta base, e a `forma`, sem título — o título, a ordem pela escada, o texto do
+  disparo e a regra da classe são gerados. Ajuste que nenhum degrau descreve não se força numa
+  classe: é degrau novo na escada, por emenda (`registrar-decisao`). Quando a variante muda a
+  forma de execução, a emenda muda `[execucao] forma` na fonte. Nenhuma variante se adota por
+  reduzir o número; mede-se contra o conjunto-semente.
   Consulta removida sai da tabela sem nota; os identificadores das demais não mudam.
 
 ## Parte 5 — conjunto-semente e ressalvas

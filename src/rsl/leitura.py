@@ -20,7 +20,7 @@ from . import gramatica as G
 from .erros import DadosInvalidos, ProtocoloInvalido
 from .markdown import (blocos_de_tabela, celulas, desescapa, le_tabela, linhas,
                        linhas_de_tabela, lista, normaliza, paragrafos, secao,
-                       tabela_da_secao, tem_secao)
+                       linha_do_cabecalho, tabela_da_secao, tem_secao)
 
 LINHAS = tuple(r.interno for r in G.LINHAS_CT)
 ORIGEM_PROTOCOLO = "protocolo"
@@ -637,11 +637,21 @@ def recorte(ctx, crit, params, locais):
 _PERCENTUAL = re.compile(r"\s*(\d+(?:[.,]\d+)?)\s*%\s*")
 _FAIXA = re.compile(r"\s*(\d+(?:[.,]\d+)?)\s*%\s*(?:a|–|—|-)\s*(\d+(?:[.,]\d+)?)\s*%\s*")
 _PERCENTUAL_NO_TEXTO = re.compile(r"\d+(?:[.,]\d+)?\s*%")
+_INTEIRO = re.compile(r"\s*(\d{1,3}(?:\.\d{3})+|\d+)\s*")
+# Número solto (não parte de identificador como `R1`): seria segunda fonte de um valor inteiro.
+_NUMERO_NO_TEXTO = re.compile(r"(?<![\w.,])\d+(?:[.,]\d+)*(?![\w%])")
 
 
 def _valor_do_parametro(chave, celula):
     """Valor da linha da tabela de parâmetros, no domínio 0–1; faixa ordenada."""
     bruto = desescapa(celula).strip()
+    if chave == "capacidade_triagem":
+        m = _INTEIRO.fullmatch(bruto)
+        if not m or int(m.group(1).replace(".", "")) < 1:
+            raise ProtocoloInvalido(
+                G.D_PARAMETRO, f"`{chave}`: valor {bruto!r} fora da forma exigida, inteiro "
+                               f"positivo de registros, como `2000`")
+        return int(m.group(1).replace(".", ""))
     if chave == "sensibilidade":
         m = _FAIXA.fullmatch(bruto)
         if not m:
@@ -707,17 +717,135 @@ def _trechos_sem_percentual(t):
         for _, linha in linhas(secao(t, e.secao)):
             if not e.padrao.search(linha):
                 continue
-            if _PERCENTUAL_NO_TEXTO.search(desescapa(e.texto_do_trecho(linha))):
+            texto = desescapa(e.texto_do_trecho(linha))
+            if _PERCENTUAL_NO_TEXTO.search(texto):
                 linha_tabela = f"linha `{e.parametro}` da tabela " if e.parametro else "tabela "
                 raise ProtocoloInvalido(
                     e, f"percentual em {e.texto}: o valor está na {linha_tabela}"
                        f"'{G.S_PARAMETROS.titulo}' e não se repete no trecho")
+            numero = _NUMERO_NO_TEXTO.search(texto) if e.parametro_numero else None
+            if numero:
+                raise ProtocoloInvalido(
+                    e, f"número {numero.group(0)!r} em {e.texto}: o valor está na linha "
+                       f"`{e.parametro_numero}` da tabela '{G.S_PARAMETROS.titulo}' e não se "
+                       f"repete no trecho")
 
 
 def ancoras(pal, params):
     """Facetas marcadas `Sim`, na ordem da tabela. Estrutural: a leitura já reprovou a
     tabela sem âncora."""
     return _estrutural(params, "ancoras", [f["id"] for f in pal if f["ancora"]])
+
+
+# ------------------------------------------------------- orientação e escada de ajuste
+def _posicao_da_orientacao(t):
+    """A subseção, se existe em qualquer lugar, está em "Fontes de informação", no nível 4,
+    antes de "Bases de dados". Fora disso reprova: lida pelo pai, ela seria ignorada."""
+    titulo = G.S_OBJETIVOS.titulo
+    marcas = [(i, l) for i, l in linhas(t)
+              if re.fullmatch(r"#{1,6}\s+" + re.escape(titulo) + r"\s*", l)]
+    if not marcas:
+        return False
+    exigida = (f"nível {G.S_OBJETIVOS.nivel}, em '{G.S_FONTES.titulo}', antes de "
+               f"'{G.S_BASES.titulo}'")
+    if len(marcas) > 1:
+        raise ProtocoloInvalido(G.S_OBJETIVOS, f"subseção repetida; posição exigida: {exigida}")
+    idx, linha = marcas[0]
+    nivel = len(linha) - len(linha.lstrip("#"))
+    fontes_ = secao(t, G.S_FONTES)
+    dentro = fontes_.linha0 <= idx < fontes_.linha0 + fontes_.count("\n") + 1
+    if nivel != G.S_OBJETIVOS.nivel or not dentro or idx > linha_do_cabecalho(t, G.S_BASES):
+        raise ProtocoloInvalido(G.S_OBJETIVOS, f"subseção na linha {idx + 1}, nível {nivel}, "
+                                               f"fora da posição exigida: {exigida}")
+    return True
+
+
+def orientacao(t, locais):
+    """Dimensões, orientação geral, escada e regra de decisão. Sem a subseção, None: a
+    leitura do protocolo aprova, e a variante de revocação ou precisão reprova na base.
+
+    Devolve {"dimensoes", "geral", "escada"}; a escada é a lista dos degraus, na ordem do
+    protocolo, cada um {"degrau", "classe", "ajuste", "categoria", "efeito"}.
+    """
+    if not _posicao_da_orientacao(t):
+        return None
+    T = G.T_DIMENSOES
+    c_dim, c_sit, c_ori, c_onde = T.colunas
+    bloco, tabela = tabela_da_secao(t, T)
+    locais["cabecalho_dimensoes"] = bloco.primeira
+    locais["dimensao"] = {}
+    dimensoes = {}
+    for linha in tabela:
+        dim = desescapa(linha[c_dim]).strip().strip("*_ ")
+        if dim not in G.D_DIMENSAO.valores:
+            raise ProtocoloInvalido(G.D_DIMENSAO, f"tabela '{T.secao.titulo}', linha "
+                                                  f"{linha['_linha'] + 1}: dimensão {dim!r} fora "
+                                                  f"de {list(G.D_DIMENSAO.valores)}")
+        if dim in dimensoes:
+            raise ProtocoloInvalido(G.D_DIMENSAO, f"tabela '{T.secao.titulo}': dimensão "
+                                                  f"{dim!r} repetida")
+        ori = desescapa(linha[c_ori]).strip().strip("*_ ")
+        if ori not in G.D_ORIENTACAO.valores:
+            raise ProtocoloInvalido(G.D_ORIENTACAO, f"tabela '{T.secao.titulo}', dimensão {dim}:"
+                                                    f" orientação {ori!r} fora de "
+                                                    f"{list(G.D_ORIENTACAO.valores)}")
+        dimensoes[dim] = {"situacao": desescapa(linha[c_sit]).strip(),
+                          "orientacao": G.D_ORIENTACAO.valores[ori],
+                          "onde": desescapa(linha[c_onde]).strip()}
+        locais["dimensao"][dim] = linha["_linha"]
+    faltam = [d for d in G.D_DIMENSAO.valores if d not in dimensoes]
+    if faltam:
+        raise ProtocoloInvalido(G.D_DIMENSAO, f"tabela '{T.secao.titulo}': falta a dimensão "
+                                              f"{faltam}")
+    trecho = secao(t, G.S_OBJETIVOS)
+    geral = next((m for _, l in linhas(trecho)
+                  for m in [G.F_ORIENTACAO.padrao.fullmatch(l)] if m), None)
+    if not geral or not geral.group(1).strip():
+        raise ProtocoloInvalido(G.F_ORIENTACAO, f"frase '{G.F_ORIENTACAO.texto}' ausente ou "
+                                                f"vazia em '{G.S_OBJETIVOS.titulo}'")
+    return {"dimensoes": dimensoes, "geral": geral.group(1).strip(),
+            "escada": escada(t, locais)}
+
+
+def escada(t, locais):
+    T = G.T_ESCADA
+    c_deg, c_cla, c_aju, c_cat, c_efe = T.colunas
+    bloco, tabela = tabela_da_secao(t, T)
+    locais["cabecalho_escada"] = bloco.primeira
+    locais["degrau"] = {}
+    degraus, por_classe = [], {"revocacao": [], "precisao": []}
+    for linha in tabela:
+        deg = desescapa(linha[c_deg]).strip().strip("`*_ ")
+        cla = desescapa(linha[c_cla]).strip().strip("*_ ")
+        if cla not in G.D_CLASSE_DEGRAU.valores:
+            raise ProtocoloInvalido(G.D_CLASSE_DEGRAU, f"tabela '{T.secao.titulo}', degrau "
+                                                       f"{deg!r}: classe {cla!r} fora de "
+                                                       f"{list(G.D_CLASSE_DEGRAU.valores)}")
+        classe = G.D_CLASSE_DEGRAU.valores[cla]
+        ident = G.PREFIXO_DA_CLASSE[classe]
+        m = ident.casa(deg)
+        if not m:
+            raise ProtocoloInvalido(ident, f"tabela '{T.secao.titulo}': degrau {deg!r} com a "
+                                           f"classe {cla!r} exige a forma {ident.prefixo}n")
+        if any(d["degrau"] == deg for d in degraus):
+            raise ProtocoloInvalido(T, f"degrau {deg!r} repetido")
+        cat = desescapa(linha[c_cat]).strip().strip("`*_ ")
+        if cat not in G.D_CATEGORIA_DEGRAU.valores:
+            raise ProtocoloInvalido(G.D_CATEGORIA_DEGRAU, f"tabela '{T.secao.titulo}', degrau "
+                                                          f"{deg}: categoria {cat!r} fora de "
+                                                          f"{list(G.D_CATEGORIA_DEGRAU.valores)}")
+        degraus.append({"degrau": deg, "classe": classe,
+                        "ajuste": desescapa(linha[c_aju]).strip(), "categoria": cat,
+                        "efeito": desescapa(linha[c_efe]).strip()})
+        por_classe[classe].append(deg)
+        locais["degrau"][deg] = linha["_linha"]
+    for classe, ids in por_classe.items():
+        if ids:
+            numeracao(ids, G.PREFIXO_DA_CLASSE[classe], f"degraus da classe {classe}")
+    if not any(G.TRECHO_ESCADA.padrao.search(l) for _, l in linhas(secao(t, G.S_ESCADA))):
+        raise ProtocoloInvalido(G.TRECHO_ESCADA, f"'{G.TRECHO_ESCADA.texto}' ausente em "
+                                                 f"'{G.S_ESCADA.titulo}'")
+    return degraus
 
 
 # ------------------------------------------------------------------------- fontes
@@ -1081,6 +1209,9 @@ def analisa(ctx):
     """O protocolo lido. ProtocoloInvalido na primeira violação da gramática."""
     t = ctx.texto
     params, locais = {}, {}
+    # A subseção da orientação fora do lugar desloca o fim de "Fontes de informação": a posição
+    # se confere antes, para que a reprovação nomeie a subseção, e não a seção que some.
+    _posicao_da_orientacao(t)
     # Toda seção exigida, antes de qualquer tabela: sem o cabeçalho de uma seção, as tabelas
     # dela caem na seção anterior, e a reprovação nomearia a tabela, não a seção que falta.
     for e in G.exigidos(G.PROTOCOLO):
@@ -1109,6 +1240,7 @@ def analisa(ctx):
     anc = ancoras(pal, params)
     comp, exec_, sonda = expressoes(ctx, t, params, locais, anc, st)
     par = parametros_de_qualidade(ctx, t, params, locais)
+    ori = orientacao(t, locais)
     crit = criterios(t, locais)
     fts = fontes(ctx, t, locais)
     siglas = [b["sigla"] for b in fts["bases"]]
@@ -1144,6 +1276,9 @@ def analisa(ctx):
         "distribuicao": distribuicao(est, siglas),
     }
     d["divergencia"] = par["divergencia_fidelidade"]["valor"]
+    d["capacidade_triagem"] = par["capacidade_triagem"]
+    d["orientacao"] = ori
+    d["escada"] = ori["escada"] if ori else None
     # Parâmetro só da configuração; o protocolo não o declara.
     _parametro(ctx, params, "dimensoes_criterio", None, "conferencia.dimensoes_criterio")
     d["parametros"] = params

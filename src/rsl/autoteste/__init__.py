@@ -199,6 +199,7 @@ def grupos():
         ("cobertura por base, sobre a fonte", derivado.casos),
         ("fonte do procedimento de busca", procedimentos.fonte),
         ("geração dos procedimentos", procedimentos.geracao),
+        ("variantes previstas na §6", procedimentos.variantes_geradas),
         ("sondagens por base", procedimentos.sondagens),
         ("leitura calculada das sondagens", lote.leitura_calculada),
         ("folha de sessão e registro em lote das sondagens", lote.sondagens_em_lote),

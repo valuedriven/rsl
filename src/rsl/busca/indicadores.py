@@ -225,6 +225,64 @@ def _recuperacao_uniao(b, regs_por_base, execucoes, faltam, consultas):
                       leitura=leitura, detalhe=detalhe, defasagens=defas)]
 
 
+def leitura_volume(excede, recuperacao_aprovada):
+    """A regra de decisão da escada do protocolo para o volume e a recuperação da união.
+    `recuperacao_aprovada` None: a recuperação da união não está medida."""
+    if recuperacao_aprovada is None:
+        return ("a regra de decisão depende também da recuperação das sementes da união, "
+                "não medida")
+    if excede and recuperacao_aprovada:
+        return "a regra de decisão indica a escada de precisão"
+    if excede:
+        return ("a regra de decisão indica conflito, a decidir pelo pesquisador por emenda "
+                "(capacidade, limiar ou escopo)")
+    if not recuperacao_aprovada:
+        return "a regra de decisão indica a escada de revocação"
+    return "volume dentro da capacidade e recuperação aprovada: a regra não indica ajuste"
+
+
+def _volume_uniao(b, regs_por_base, execucoes, faltam, consultas, rec_uniao):
+    """Registros únicos da executada na união (a chave da primeira passagem de deduplicação)
+    contra `capacidade_triagem`. Registro sem DOI e sem título não se agrupa: conta um."""
+    conjunto = ("registros únicos da executada na união, após a primeira passagem de "
+                "deduplicação")
+    if not consultas:
+        return [_nao_medido(None, "volume_triagem", conjunto,
+                            "nenhuma execução da executada registrada")]
+    chaves, sem_chave = set(), 0
+    for regs in regs_por_base.values():
+        for r in regs:
+            if (r.get("doi") or "").strip() or (r.get("titulo") or "").strip():
+                chaves.add(chave_dedup(r))
+            else:
+                sem_chave += 1
+    volume = len(chaves) + sem_chave
+    cap = b.d["capacidade_triagem"]
+    aprovada = None
+    if rec_uniao and rec_uniao["estado"] in ("medido", "parcial") \
+            and rec_uniao["valor"] is not None:
+        aprovada = rec_uniao["valor"] >= rec_uniao["limiar"]
+        # Na união parcial, a proporção é limite inferior: abaixo do limiar não reprova.
+        if rec_uniao["estado"] == "parcial" and not aprovada:
+            aprovada = None
+    leitura = leitura_volume(volume > cap["valor"], aprovada)
+    defas = defasadas(b, consultas)
+    estado, detalhe = "medido", ""
+    if faltam:
+        estado = "parcial"
+        detalhe = ("sem execução registrada em " + ", ".join(faltam)
+                   + "; o volume sobre as bases executadas é limite inferior da união")
+    if defas:
+        estado = "defasado"
+        leitura = "defasado: a execução registrada difere do texto vigente"
+        detalhe = "; ".join(x for x in ("; ".join(f"{s} {e} ({m})" for s, e, m in defas),
+                                         detalhe) if x)
+    return [_registro(None, "volume_triagem", conjunto, execucoes, numerador=volume,
+                      denominador=cap["valor"], valor=volume / cap["valor"],
+                      limiar=cap["valor"], origem=cap["origem"], estado=estado,
+                      leitura=leitura, detalhe=detalhe, defasagens=defas)]
+
+
 def _calibracao(b, sigla, validas):
     conjunto = f"registros únicos da executada em {sigla}"
     consultas = _consultas(validas, sigla, b.executada)
@@ -531,6 +589,8 @@ def _integridade(b, sigla, validas):
 
 INDICADORES = ("recuperacao_sementes", "calibracao", "sensibilidade", "fracao_elegivel",
                "lacuna_representacao", "fracao_cega", "fidelidade", "integridade")
+# Indicadores só da união, sem cálculo por base.
+INDICADORES_UNIAO = ("volume_triagem",)
 _FUNCOES = {
     "recuperacao_sementes": _recuperacao_base,
     "calibracao": _calibracao,
@@ -550,13 +610,16 @@ def calcula(b, sigla=None, apenas=None):
     de cada vez). O cálculo não imprime. Exportação ausente no cache sobe como DADOS,
     nomeando a execução.
     """
-    nomes = list(apenas or INDICADORES)
+    nomes = list(apenas or INDICADORES + INDICADORES_UNIAO)
+    por_base = [n for n in nomes if n in _FUNCOES]
+    da_uniao = sigla is None and any(n in nomes for n in ("recuperacao_sementes",
+                                                           "volume_triagem"))
     _, validas = carrega_consultas(b)
     bases = [base for base in b.d["bases"] if sigla is None or base["sigla"] == sigla]
     registros, regs_por_base, execucoes, faltam, consultas_uniao = [], {}, [], [], []
     for base in bases:
         s = base["sigla"]
-        if "recuperacao_sementes" in nomes:
+        if da_uniao:
             consultas = _consultas(validas, s, b.executada)
             if consultas:
                 regs_por_base[s] = _unicos(registros_da_expressao(b, s, b.executada, validas))
@@ -565,11 +628,15 @@ def calcula(b, sigla=None, apenas=None):
             else:
                 regs_por_base[s] = []
                 faltam.append(s)
-        for nome in nomes:
+        for nome in por_base:
             registros += _FUNCOES[nome](b, s, validas)
-    if sigla is None and "recuperacao_sementes" in nomes:
-        registros += _recuperacao_uniao(b, regs_por_base, execucoes, faltam,
-                                        consultas_uniao)
+    if da_uniao:
+        rec = _recuperacao_uniao(b, regs_por_base, execucoes, faltam, consultas_uniao)
+        if "recuperacao_sementes" in nomes:
+            registros += rec
+        if "volume_triagem" in nomes:
+            registros += _volume_uniao(b, regs_por_base, execucoes, faltam,
+                                       consultas_uniao, rec[0])
     return registros
 
 
@@ -602,7 +669,12 @@ def _linha(registro):
     elif not registro["denominador"]:
         valor = "—"
     limiar = "—"
-    if registro["limiar"] is not None:
+    if registro["indicador"] == "volume_triagem" and registro["denominador"]:
+        # Volume contra capacidade: contagem de registros, não proporção.
+        valor = (f"{registro['numerador']} registros de {registro['denominador']} "
+                 f"(`capacidade_triagem`)")
+        limiar = f"{registro['limiar']} registros [{registro['origem']}]"
+    elif registro["limiar"] is not None:
         if isinstance(registro["limiar"], list):
             limiar = " a ".join(_pct(x) for x in registro["limiar"])
         else:

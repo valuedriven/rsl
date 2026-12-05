@@ -171,12 +171,20 @@ como_executar = '''
 2. Não aplicar filtro de data na consulta nem na página, e anotar o retorno sem filtro: o recorte de CE1/CE2 é aplicado localmente, pelo ano do registro exportado.
 3. Importar as execuções, uma por arquivo: `python3 -m rsl busca importar eric EB4 <arquivo> --retorno <n> --sem-filtro` (a ERIC se executa sem filtro); rodar `busca derivar`. O retorno da base é a união deduplicada, nunca a soma: o número que vai às contagens da busca é o dos únicos, com o bruto ao lado.
 4. Executar EB5 (5a e 5b) uma única vez e registrar com `EB5`.
-5. Medir a recuperação das sementes (seção 5). Abaixo do limiar de recuperação das sementes (`limiar_recuperacao_sementes`, `python3 -m rsl configuracao mostrar`), passar à contingência das variantes.
+5. Medir a recuperação das sementes (seção 5). Abaixo do limiar de recuperação das sementes (`limiar_recuperacao_sementes`, `python3 -m rsl configuracao mostrar`), subir a escada de revocação das variantes previstas (seção 6).
 '''
-variantes = '''
-#### Refinamento por cruzamento título × resumo
+notas_execucao = '''
+Toda expressão é executada como duas consultas de campo único — `STR1` no título e `STR1b` no resumo —, ambas com a faceta 🟨 como grupo externo, unidas por deduplicação. Cada consulta fica dentro do teto de caracteres da declaração de cobertura; acima dele, a expressão se parte mantendo o grupo 🟦 íntegro, sem retirar termo, e as partes se unem por deduplicação.
+'''
 
-Disparo: retorno da 4a acima do limite de triagem fixado pelo ReT e registrado nas contagens da busca. Forma: substituir a 4a pelas consultas abaixo, executando cada uma sem filtro de data; registrar o retorno. O recorte de CE1/CE2 se aplica localmente, pelo ano do registro exportado.
+[[variantes]]
+titulo = "Refinamento por cruzamento título × resumo"
+classe = "precisao"
+degrau = "P2"
+disparo = "volume"
+nota_disparo = '''Na ERIC, o volume se lê no retorno da 4a.'''
+forma = '''
+Substituir a 4a pelas consultas abaixo, executando cada uma sem filtro de data; registrar o retorno. O recorte de CE1/CE2 se aplica localmente, pelo ano do registro exportado.
 
 | # | Consulta |
 | :---: | :--- |
@@ -189,18 +197,30 @@ Disparo: retorno da 4a acima do limite de triagem fixado pelo ReT e registrado n
 | X14 | `title:"domain model" AND abstract:"learning object"` |
 | X15 | `title:"domain model" AND abstract:"instructional design"` |
 | X16 | `title:"domain model" AND abstract:"learning design"` |
+'''
 
-#### Camada 3 — descritores de artefato
-
-Disparo: estudo que trata do artefato sem o nomear no título nem no resumo. Forma: a consulta abaixo. Antes do uso, sondar cada descritor nas formas `descriptor:` e `descriptorx:` e registrar os retornos. Adoção exige emenda.
+[[variantes]]
+titulo = "Descritores de artefato"
+classe = "revocacao"
+degrau = "R1"
+disparo = "anatomia_da_perda"
+nota_disparo = '''Na ERIC, o estudo que trata do artefato sem o nomear no título nem no resumo.'''
+forma = '''
+A consulta abaixo. Antes do uso, sondar cada descritor nas formas `descriptor:` e `descriptorx:` e registrar os retornos.
 
 ```
 (descriptor:Thesauri OR descriptor:Indexing OR descriptor:Metadata OR descriptor:"Knowledge Representation") AND (abstract:education OR abstract:educational OR abstract:learning OR abstract:teaching OR abstract:learner OR abstract:learners)
 ```
+'''
 
-#### Contingência — consultas curtas, sem agrupamento
-
-Disparo: recuperação das sementes reprovada na busca por campo. Forma: executar todas as consultas abaixo, sem filtro de data, exportar e deduplicar em conjunto; o recorte de CE1/CE2 se aplica localmente, pelo ano do registro exportado. Não reproduzem EB4; a adoção exige emenda e a recomposição de FCT1 AND FCT2 AND (FCT3 OR FCT4) com `AND` entre um termo de cada faceta.
+[[variantes]]
+titulo = "Consultas curtas, sem agrupamento"
+classe = "revocacao"
+degrau = "R3"
+disparo = "recuperacao_sementes"
+nota_disparo = '''Na ERIC, a recuperação reprovada na busca por campo.'''
+forma = '''
+Executar todas as consultas abaixo, sem filtro de data, exportar e deduplicar em conjunto; o recorte de CE1/CE2 se aplica localmente, pelo ano do registro exportado. Não reproduzem EB4; a adoção exige também a recomposição de FCT1 AND FCT2 AND (FCT3 OR FCT4) com `AND` entre um termo de cada faceta.
 
 | # | Consulta | # | Consulta |
 | :---: | :--- | :---: | :--- |
@@ -219,11 +239,23 @@ Disparo: recuperação das sementes reprovada na busca por campo. Forma: executa
 | 28 | `ontologies AND "learning analytics"` | 29 | `ontologies AND "learning design"` |
 | 30 | `ontologies AND "instructional design"` | 35 | `"domain model" AND education` |
 | 39 | `"ontological engineering"` | | |
-
-#### Negação do ruído por descritor
-
-Disparo: necessidade de levar ao resumo termos de `STR1` hoje restritos ao título. Forma: `-descriptor:"…"`, testando um a um, antes do uso: `Educational Research`, `Research Methodology`, `Epistemology`, `Qualitative Research`.
 '''
-notas_execucao = '''
-Toda expressão é executada como duas consultas de campo único — `STR1` no título e `STR1b` no resumo —, ambas com a faceta 🟨 como grupo externo, unidas por deduplicação. Cada consulta fica dentro do teto de caracteres da declaração de cobertura; acima dele, a expressão se parte mantendo o grupo 🟦 íntegro, sem retirar termo, e as partes se unem por deduplicação.
+
+[[variantes]]
+titulo = "Termos de `STR1` levados do título ao resumo"
+classe = "revocacao"
+degrau = "R3"
+disparo = "anatomia_da_perda"
+forma = '''
+Levar ao resumo termos de `STR1` hoje restritos ao título.
+'''
+
+[[variantes]]
+titulo = "Negação do ruído por descritor"
+classe = "precisao"
+degrau = "P4"
+disparo = "volume"
+nota_disparo = '''Na ERIC, o volume trazido pela ampliação de `STR1` ao resumo.'''
+forma = '''
+`-descriptor:"…"`, testando um a um, antes do uso: `Educational Research`, `Research Methodology`, `Epistemology`, `Qualitative Research`.
 '''

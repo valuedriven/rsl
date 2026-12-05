@@ -267,37 +267,31 @@ Toda expressão é executada como duas consultas de campo único — `STR1` no t
 2. Não aplicar filtro de data na consulta nem na página, e anotar o retorno sem filtro: o recorte de CE1/CE2 é aplicado localmente, pelo ano do registro exportado.
 3. Importar as execuções, uma por arquivo: `python3 -m rsl busca importar eric EB4 <arquivo> --retorno <n> --sem-filtro` (a ERIC se executa sem filtro); rodar `busca derivar`. O retorno da base é a união deduplicada, nunca a soma: o número que vai às contagens da busca é o dos únicos, com o bruto ao lado.
 4. Executar EB5 (5a e 5b) uma única vez e registrar com `EB5`.
-5. Medir a recuperação das sementes (seção 5). Abaixo do limiar de recuperação das sementes (`limiar_recuperacao_sementes`, `python3 -m rsl configuracao mostrar`), passar à contingência das variantes.
+5. Medir a recuperação das sementes (seção 5). Abaixo do limiar de recuperação das sementes (`limiar_recuperacao_sementes`, `python3 -m rsl configuracao mostrar`), subir a escada de revocação das variantes previstas (seção 6).
 
 ### Variantes previstas
 
-#### Refinamento por cruzamento título × resumo
+Orientação geral do protocolo: Revocação. Ordem pela escada de ajuste e regra de decisão do protocolo ("Objetivos da pesquisa e nível de revocação"); a ordem de declaração na fonte não a altera.
 
-Disparo: retorno da 4a acima do limite de triagem fixado pelo ReT e registrado nas contagens da busca. Forma: substituir a 4a pelas consultas abaixo, executando cada uma sem filtro de data; registrar o retorno. O recorte de CE1/CE2 se aplica localmente, pelo ano do registro exportado.
+#### Revocação
 
-| # | Consulta |
-| :---: | :--- |
-| X2 | `title:ontology AND abstract:"learning object"` |
-| X3 | `title:ontology AND abstract:"instructional design"` |
-| X4 | `title:ontology AND abstract:"learning design"` |
-| X6 | `title:ontologies AND abstract:"learning object"` |
-| X7 | `title:ontologies AND abstract:"instructional design"` |
-| X8 | `title:ontologies AND abstract:"learning design"` |
-| X14 | `title:"domain model" AND abstract:"learning object"` |
-| X15 | `title:"domain model" AND abstract:"instructional design"` |
-| X16 | `title:"domain model" AND abstract:"learning design"` |
+##### R1 (Descritores do vocabulário controlado em disjunção com os termos livres): Descritores de artefato
 
-#### Camada 3 — descritores de artefato
+- **Disparo:** a anatomia da perda (`python3 -m rsl recuperacao diagnosticar`) atribui a perda de sementes ao que este degrau ajusta, com a recuperação abaixo de `limiar_recuperacao_sementes` (`python3 -m rsl configuracao mostrar`). Na ERIC, o estudo que trata do artefato sem o nomear no título nem no resumo.
+- **Regra:** medir o degrau contra o conjunto-semente; degrau com recuperação das sementes abaixo de `limiar_recuperacao_sementes` é reprovado; a adoção exige emenda ao protocolo.
 
-Disparo: estudo que trata do artefato sem o nomear no título nem no resumo. Forma: a consulta abaixo. Antes do uso, sondar cada descritor nas formas `descriptor:` e `descriptorx:` e registrar os retornos. Adoção exige emenda.
+A consulta abaixo. Antes do uso, sondar cada descritor nas formas `descriptor:` e `descriptorx:` e registrar os retornos.
 
 ```
 (descriptor:Thesauri OR descriptor:Indexing OR descriptor:Metadata OR descriptor:"Knowledge Representation") AND (abstract:education OR abstract:educational OR abstract:learning OR abstract:teaching OR abstract:learner OR abstract:learners)
 ```
 
-#### Contingência — consultas curtas, sem agrupamento
+##### R3 (Ampliar o campo: título → título, resumo e palavras-chave → todos os campos): Consultas curtas, sem agrupamento
 
-Disparo: recuperação das sementes reprovada na busca por campo. Forma: executar todas as consultas abaixo, sem filtro de data, exportar e deduplicar em conjunto; o recorte de CE1/CE2 se aplica localmente, pelo ano do registro exportado. Não reproduzem EB4; a adoção exige emenda e a recomposição de FCT1 AND FCT2 AND (FCT3 OR FCT4) com `AND` entre um termo de cada faceta.
+- **Disparo:** recuperação das sementes da união abaixo de `limiar_recuperacao_sementes` (`python3 -m rsl configuracao mostrar`), com o volume da triagem dentro de `capacidade_triagem`. Na ERIC, a recuperação reprovada na busca por campo.
+- **Regra:** medir o degrau contra o conjunto-semente; degrau com recuperação das sementes abaixo de `limiar_recuperacao_sementes` é reprovado; a adoção exige emenda ao protocolo.
+
+Executar todas as consultas abaixo, sem filtro de data, exportar e deduplicar em conjunto; o recorte de CE1/CE2 se aplica localmente, pelo ano do registro exportado. Não reproduzem EB4; a adoção exige também a recomposição de FCT1 AND FCT2 AND (FCT3 OR FCT4) com `AND` entre um termo de cada faceta.
 
 | # | Consulta | # | Consulta |
 | :---: | :--- | :---: | :--- |
@@ -317,9 +311,41 @@ Disparo: recuperação das sementes reprovada na busca por campo. Forma: executa
 | 30 | `ontologies AND "instructional design"` | 35 | `"domain model" AND education` |
 | 39 | `"ontological engineering"` | | |
 
-#### Negação do ruído por descritor
+##### R3 (Ampliar o campo: título → título, resumo e palavras-chave → todos os campos): Termos de `STR1` levados do título ao resumo
 
-Disparo: necessidade de levar ao resumo termos de `STR1` hoje restritos ao título. Forma: `-descriptor:"…"`, testando um a um, antes do uso: `Educational Research`, `Research Methodology`, `Epistemology`, `Qualitative Research`.
+- **Disparo:** a anatomia da perda (`python3 -m rsl recuperacao diagnosticar`) atribui a perda de sementes ao que este degrau ajusta, com a recuperação abaixo de `limiar_recuperacao_sementes` (`python3 -m rsl configuracao mostrar`).
+- **Regra:** medir o degrau contra o conjunto-semente; degrau com recuperação das sementes abaixo de `limiar_recuperacao_sementes` é reprovado; a adoção exige emenda ao protocolo.
+
+Levar ao resumo termos de `STR1` hoje restritos ao título.
+
+#### Precisão
+
+##### P2 (Restringir o campo de uma faceta âncora): Refinamento por cruzamento título × resumo
+
+- **Disparo:** volume da triagem acima de `capacidade_triagem` (`python3 -m rsl configuracao mostrar`; indicador `volume_triagem` de `python3 -m rsl busca indicadores`), com a recuperação das sementes da união aprovada. Na ERIC, o volume se lê no retorno da 4a.
+- **Regra:** medir o degrau contra o conjunto-semente; degrau com recuperação das sementes abaixo de `limiar_recuperacao_sementes` é reprovado; a adoção exige emenda ao protocolo.
+
+Substituir a 4a pelas consultas abaixo, executando cada uma sem filtro de data; registrar o retorno. O recorte de CE1/CE2 se aplica localmente, pelo ano do registro exportado.
+
+| # | Consulta |
+| :---: | :--- |
+| X2 | `title:ontology AND abstract:"learning object"` |
+| X3 | `title:ontology AND abstract:"instructional design"` |
+| X4 | `title:ontology AND abstract:"learning design"` |
+| X6 | `title:ontologies AND abstract:"learning object"` |
+| X7 | `title:ontologies AND abstract:"instructional design"` |
+| X8 | `title:ontologies AND abstract:"learning design"` |
+| X14 | `title:"domain model" AND abstract:"learning object"` |
+| X15 | `title:"domain model" AND abstract:"instructional design"` |
+| X16 | `title:"domain model" AND abstract:"learning design"` |
+
+##### P4 (Negar o ruído com `NOT`): Negação do ruído por descritor
+
+- **Disparo:** volume da triagem acima de `capacidade_triagem` (`python3 -m rsl configuracao mostrar`; indicador `volume_triagem` de `python3 -m rsl busca indicadores`), com a recuperação das sementes da união aprovada. Na ERIC, o volume trazido pela ampliação de `STR1` ao resumo.
+- **Regra:** medir o degrau contra o conjunto-semente; degrau com recuperação das sementes abaixo de `limiar_recuperacao_sementes` é reprovado; a adoção exige emenda ao protocolo.
+- **Inspeção:** antes da adoção, listar e inspecionar os registros que a negação retira.
+
+`-descriptor:"…"`, testando um a um, antes do uso: `Educational Research`, `Research Methodology`, `Epistemology`, `Qualitative Research`.
 
 ### Ressalvas
 

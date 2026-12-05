@@ -139,48 +139,6 @@ como_executar = '''
 5. Importar EB4 e EB5: `python3 -m rsl busca importar wos EB4 <arquivo> --retorno <n> --filtro <CHAVE>=<VALOR>`, com um `--filtro` por filtro aplicado, e o mesmo com `EB5`; rodar `busca derivar` e `conferencia sensibilidade`.
 6. Medir a recuperação das sementes (seção 5). Semente não recuperada: `python3 -m rsl recuperacao diagnosticar wos`, que exige `[composicao] doi` na fonte.
 '''
-variantes = '''
-#### Partição por recusa da proximidade ou do comprimento
-
-Disparo: a interface recusa o bloco executado por proximidade entre grupos deste tamanho ou por extensão. Forma: partir o grupo 🟦 em subconjuntos, cada um com o grupo 🟨 inteiro, repetindo os filtros em cada parte, e unir por deduplicação. Registrar a partição como adaptação. A emenda declara `- Execução: particionada` e escreve as partes literais.
-
-#### Fracionamento do intervalo temporal
-
-Disparo: execução em bloco falha ou trunca o retorno. Forma: repetir a expressão com cada faixa, unir por deduplicação e registrar o retorno de cada faixa.
-
-```
-AND PY=(2017-2021)
-AND PY=(2022-2026)
-```
-
-#### Idioma recusado
-
-Disparo: a interface recusa algum valor de `LA=` da consulta, ou o valor some da lista de refinamento. Forma: tirar o valor da cláusula, aplicar o limite por refinamento de idioma, anotar a troca no registro e repetir a SD4.
-
-#### Truncamento
-
-Não usar curinga. Disparo: recuperação das sementes abaixo do limiar de recuperação das sementes (`limiar_recuperacao_sementes`, `python3 -m rsl configuracao mostrar`). Forma: testar `ontolog*`, `educat*`, `contextualiz*`; a adoção exige emenda.
-
-#### Camada de precisão
-
-Disparo: retorno alto demais para a triagem. Aplicar nesta ordem, medindo cada passo contra o conjunto-semente:
-
-1. reduzir a distância de `NEAR/5` entre as âncoras;
-2. passar a faceta 🟨 para `AK=` ou `TI=`, mantendo a 🟦 em `TS=`:
-
-```
-TS=(<faceta 1>) AND AK=(<faceta 2>) AND PY=(2017-2026)
-```
-
-3. refinar por categoria, conferindo os rótulos na interface; declarar a restrição no relatório e compensá-la por *backward search* de uma geração:
-
-```
-AND WC=("Education & Educational Research" OR "Education, Scientific Disciplines" OR "Information Science & Library Science" OR "Computer Science, Artificial Intelligence" OR "Computer Science, Information Systems" OR "Computer Science, Interdisciplinary Applications" OR "Computer Science, Theory & Methods")
-```
-
-Regra: camada com recuperação das sementes abaixo do limiar de recuperação das sementes (`limiar_recuperacao_sementes`, `python3 -m rsl configuracao mostrar`) é reprovada. Não acrescentar facetas a EB4 para reduzir o retorno.
-
-'''
 notas_sementes = '''
 **SE10.** O domínio está fora do título; anotar no registro se EB4 a recupera.
 
@@ -190,4 +148,80 @@ consultas por nível com os DOIs das sementes não recuperadas, lê da execuçã
 níveis que já a têm e atribui a causa pelo primeiro nível em que o DOI desaparece — não
 indexada, filtro, âncoras, proximidade ou faceta não âncora. O comando exige que a fonte
 declare `[composicao] doi`; sem a declaração, recusa e nomeia o campo.
+'''
+
+[[variantes]]
+titulo = "Partição por recusa da proximidade ou do comprimento"
+classe = "contingencia"
+disparo = "recusa_interface"
+nota_disparo = '''Na WoS, a recusa do bloco executado por proximidade entre grupos deste tamanho ou por extensão.'''
+forma = '''
+Partir o grupo 🟦 em subconjuntos, cada um com o grupo 🟨 inteiro, repetindo os filtros em cada parte, e unir por deduplicação. A emenda declara `- Execução: particionada` e escreve as partes literais.
+'''
+
+[[variantes]]
+titulo = "Fracionamento do intervalo temporal"
+classe = "contingencia"
+disparo = "teto_retorno"
+nota_disparo = '''Na WoS, também a execução em bloco que falha.'''
+forma = '''
+Repetir a expressão com cada faixa, unir por deduplicação e registrar o retorno de cada faixa.
+
+```
+AND PY=(2017-2021)
+AND PY=(2022-2026)
+```
+'''
+
+[[variantes]]
+titulo = "Idioma recusado"
+classe = "contingencia"
+disparo = "recusa_interface"
+nota_disparo = '''Na WoS, a recusa de algum valor de `LA=` da consulta, ou o valor que some da lista de refinamento.'''
+forma = '''
+Tirar o valor da cláusula, aplicar o limite por refinamento de idioma, anotar a troca no registro e repetir a SD4.
+'''
+
+[[variantes]]
+titulo = "Truncamento"
+classe = "revocacao"
+degrau = "R4"
+disparo = "recuperacao_sementes"
+forma = '''
+Não usar curinga na forma vigente. Testar `ontolog*`, `educat*`, `contextualiz*`.
+'''
+
+[[variantes]]
+titulo = "Redução da distância entre as âncoras"
+classe = "precisao"
+degrau = "P1"
+disparo = "volume"
+forma = '''
+Reduzir a distância de `NEAR/5` entre as âncoras. Não acrescentar facetas a EB4 para reduzir o retorno.
+'''
+
+[[variantes]]
+titulo = "Faceta 🟨 em `AK=` ou `TI=`"
+classe = "precisao"
+degrau = "P2"
+disparo = "volume"
+forma = '''
+Passar a faceta 🟨 para `AK=` ou `TI=`, mantendo a 🟦 em `TS=`:
+
+```
+TS=(<faceta 1>) AND AK=(<faceta 2>) AND PY=(2017-2026)
+```
+'''
+
+[[variantes]]
+titulo = "Refinamento por categoria"
+classe = "precisao"
+degrau = "P3"
+disparo = "volume"
+forma = '''
+Refinar por categoria, conferindo os rótulos na interface; declarar a restrição no relatório e compensá-la por *backward search* de uma geração:
+
+```
+AND WC=("Education & Educational Research" OR "Education, Scientific Disciplines" OR "Information Science & Library Science" OR "Computer Science, Artificial Intelligence" OR "Computer Science, Information Systems" OR "Computer Science, Interdisciplinary Applications" OR "Computer Science, Theory & Methods")
+```
 '''

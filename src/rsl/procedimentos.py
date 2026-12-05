@@ -710,6 +710,44 @@ def _prosa(fonte, nome):
     return [texto, ""] if texto else []
 
 
+def variantes_previstas(d, fonte):
+    """A subseção "Variantes previstas": orientação geral, grupos por classe e, em revocação
+    e precisão, a ordem da escada do protocolo; dentro do degrau, a da declaração."""
+    E, T = G.ESQUELETO, G.TEXTO_FIXO
+    variantes = fonte["dado"].get("variantes") or []
+    if not variantes:
+        return []
+    ori = d.get("orientacao")
+    escada = {x["degrau"]: (k, x) for k, x in enumerate(d.get("escada") or [])}
+    L = [E["s6_variantes"], ""]
+    if ori:
+        L += [T["s6_orientacao"].format(geral=ori["geral"], subsecao=G.S_OBJETIVOS.titulo), ""]
+    for classe in G.CLASSES_VARIANTE:
+        da_classe = [v for v in variantes if v["classe"] == classe]
+        if not da_classe:
+            continue
+        if classe in G.CLASSES_COM_DEGRAU:
+            da_classe.sort(key=lambda v: escada[v["degrau"]][0])
+        L += [E["s6_classe"].format(classe=G.CLASSE_TEXTO[classe]), ""]
+        for v in da_classe:
+            degrau = escada[v["degrau"]][1] if classe in G.CLASSES_COM_DEGRAU else None
+            if degrau:
+                L.append(E["s6_variante_degrau"].format(
+                    degrau=degrau["degrau"], ajuste=degrau["ajuste"].rstrip("."),
+                    titulo=v["titulo"]))
+            else:
+                L.append(E["s6_variante"].format(titulo=v["titulo"]))
+            disparo = G.DISPARO_TEXTO[v["disparo"]]
+            if v.get("nota_disparo"):
+                disparo += T["s6_nota_disparo"].format(nota=v["nota_disparo"].strip())
+            L += ["", T["s6_disparo"].format(texto=disparo),
+                  T["s6_regra"].format(texto=G.REGRA_DA_CLASSE[classe])]
+            if degrau and classe == "precisao" and G.NEGACAO.search(degrau["ajuste"]):
+                L.append(T["s6_negacao"])
+            L += ["", v["forma"].strip("\n"), ""]
+    return L
+
+
 def _resultado(fonte, sd):
     """O resultado vigente da sondagem `sd` no bloco de resultados da base, ou None."""
     return (fonte.get("resultados") or {}).get(sd)
@@ -937,8 +975,7 @@ def texto_procedimento(ctx, d, fonte, comp):
     L.append("")
     L += _prosa(fonte, "notas_execucao")
     L += [E["s6_como"], ""] + _prosa(fonte, "como_executar")
-    if fonte["prosa"].get("variantes"):
-        L += [E["s6_variantes"], ""] + _prosa(fonte, "variantes")
+    L += variantes_previstas(d, fonte)
     if dado.get("ressalvas"):
         L += [E["s6_ressalvas"], ""]
         L += [f"{k}. {r}" for k, r in enumerate(dado["ressalvas"], 1)] + [""]

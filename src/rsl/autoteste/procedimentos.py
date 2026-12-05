@@ -339,8 +339,13 @@ def fonte(ctx, g):
          trechos=f"`{obrig}`", desliga="valida_esquema")
     caso("título que quebra o esqueleto", na_prosa(obrig, "Texto.\n## Passos\n"),
          trechos=(f"[{prosa}].{obrig}", "linha 2"), desliga=("_valida_prosa", lambda prosa, doc: prosa))
-    caso("`####` fora de `[prosa] variantes`", na_prosa(obrig, "#### Passo\n"),
+    caso("título de nível 4 em `[prosa]`", na_prosa(obrig, "#### Passo\n"),
          trechos=(f"[{prosa}].{obrig}", "linha 1"), desliga=("_valida_prosa", lambda prosa, doc: prosa))
+    caso("título de nível 6 em `[prosa]`", na_prosa(obrig, "Texto.\n###### Passo\n"),
+         trechos=(f"[{prosa}].{obrig}", "linha 2"), desliga=("_valida_prosa", lambda prosa, doc: prosa))
+    caso("campo `variantes` em `[prosa]`, retirado", na_prosa("variantes", "Texto.\n"),
+         trechos=("campo retirado `variantes`", "[[variantes]]"), desliga="valida_esquema")
+    _variantes_da_fonte(ctx, g, d, alvo, dado0, caso)
     caso("linha `- Execução:` em campo de `[prosa]`",
          na_prosa(obrig, f"{G.LINHA_EXECUCAO} única\n"),
          trechos=(f"[{prosa}].{obrig}", G.LINHA_EXECUCAO), desliga=("_valida_prosa", lambda prosa, doc: prosa))
@@ -794,6 +799,125 @@ def geracao(ctx, g):
             GE.os.replace = original
         g.testa(f"gravação interrompida deixa o arquivo intacto [{disco}]",
                 arq.read_text(encoding="utf-8") == prosa)
+
+
+def _variantes_da_fonte(ctx, g, d, alvo, dado0, caso):
+    """`[[variantes]]`: classe, degrau da escada, disparo, categoria sustentada e forma."""
+    vs = dado0.get("variantes") or []
+    sem_valida = ("_valida_variantes", lambda v, *_a: v)
+    k_deg = next((k for k, v in enumerate(vs) if v.get("degrau")), None)
+    k_sem = next((k for k, v in enumerate(vs) if not v.get("degrau")), None)
+    if k_deg is None or k_sem is None or not d.get("escada"):
+        g.falha(f"mutação não aplicada: [{alvo}] sem variante com e sem degrau, ou sem escada")
+        return
+    titulo = vs[k_deg]["titulo"]
+    ultimo_p = [x["degrau"] for x in d["escada"] if x["classe"] == "precisao"][-1]
+    fora = f"{G.I_DEGRAU_P.prefixo}{int(ultimo_p[1:]) + 5}"
+    caso("degrau fora da escada",
+         lambda x: x["variantes"][k_deg].update(classe="precisao", degrau=fora,
+                                                 disparo="volume"),
+         trechos=(titulo, fora, "admitidos", ultimo_p), desliga=sem_valida)
+    caso("disparo incoerente com a classe",
+         lambda x: x["variantes"][k_deg].update(classe="precisao", degrau=ultimo_p,
+                                                 disparo="recuperacao_sementes"),
+         trechos=(titulo, "recuperacao_sementes", "volume"), desliga=sem_valida)
+    caso("degrau de outra classe",
+         lambda x: x["variantes"][k_deg].update(classe="revocacao", degrau=ultimo_p,
+                                                 disparo="recuperacao_sementes"),
+         trechos=(titulo, ultimo_p, "fora da escada"), desliga=sem_valida)
+    caso("revocação sem degrau",
+         lambda x: (x["variantes"][k_deg].pop("degrau"),
+                    x["variantes"][k_deg].update(classe="revocacao",
+                                                  disparo="recuperacao_sementes")),
+         trechos=(titulo, "falta o `degrau`"), desliga=sem_valida)
+    caso("degrau em contingência",
+         lambda x: x["variantes"][k_sem].update(classe="contingencia", degrau="R1",
+                                                 disparo="teto_retorno"),
+         trechos=(vs[k_sem]["titulo"], "proibido"), desliga=sem_valida)
+    caso("título de variante repetido",
+         lambda x: x["variantes"][k_sem].update(titulo=titulo),
+         trechos=(titulo, "repetido"), desliga=sem_valida)
+    caso("título na forma da variante",
+         lambda x: x["variantes"][k_deg].update(forma="Texto.\n#### Camada 3\n"),
+         trechos=(titulo, "`forma`", "linha 2"), desliga=sem_valida)
+    caso("classe fora do domínio",
+         lambda x: x["variantes"][k_deg].update(classe="ajuste"),
+         trechos=("ajuste", "fora do domínio"), desliga="valida_esquema")
+
+    # Degrau cuja categoria não tem elemento com situação diferente de `inexistente`.
+    v = vs[k_deg]
+    categoria = next(x["categoria"] for x in d["escada"] if x["degrau"] == v["degrau"])
+    sintaxe = [dict(s, situacao="inexistente") if s["categoria"] == categoria
+               else dict(s, situacao=s.get("situacao", "oficial")) for s in dado0["sintaxe"]]
+    cod, texto = _codigo(lambda: F._valida_variantes([v], d["escada"], sintaxe, alvo))
+    g.testa(f"reprovou ({P.name}): degrau sem sintaxe na base [{alvo}]",
+            cod == P and v["degrau"] in texto and categoria in texto, f"{cod.name} — {texto[-160:]}")
+    cod, texto = _codigo(lambda: F._valida_variantes([v], d["escada"], [
+        dict(s, situacao=s.get("situacao", "oficial")) for s in dado0["sintaxe"]], alvo))
+    g.testa(f"com a categoria sustentada, o mesmo degrau aprova [{alvo}]", cod == Saida.OK,
+            f"{cod.name} — {texto[-160:]}")
+
+    # Aceitações: contingência sem degrau; duas variantes no mesmo degrau.
+    def aceita(nome, mutar):
+        x = copy.deepcopy(dado0)
+        mutar(x)
+        cod, texto = _codigo(lambda: le_fonte(com_fonte(ctx, alvo, x), d, alvo))
+        g.testa(f"{nome} é aceita [{alvo}]", cod == Saida.OK, f"{cod.name} — {texto[-160:]}")
+    aceita("contingência sem degrau", lambda x: x["variantes"].append(
+        {"titulo": "Contingência do autoteste", "classe": "contingencia",
+         "disparo": "teto_retorno", "forma": "Texto.\n"}))
+    aceita("segunda variante no mesmo degrau", lambda x: x["variantes"].append(
+        dict(copy.deepcopy(v), titulo="Segunda do autoteste")))
+
+    # Protocolo sem a subseção: a variante de revocação ou precisão reprova sem escada.
+    d_sem = dict(d, escada=None, orientacao=None)
+    cod, texto = _codigo(lambda: le_fonte(ctx, d_sem, alvo))
+    g.testa(f"reprovou ({P.name}): degrau sem escada no protocolo [{alvo}]",
+            cod == P and "sem escada" in texto, f"{cod.name} — {texto[-160:]}")
+
+
+def variantes_geradas(ctx, g):
+    """§6 "Variantes previstas": ordem pela escada, disparo sem valor, negação, ausência."""
+    d = ctx.protocolo()
+    escada = d.get("escada")
+    if not escada:
+        g.falha("mutação não aplicada: protocolo sem escada")
+        return
+    rev = [x for x in escada if x["classe"] == "revocacao"]
+    pre = [x for x in escada if x["classe"] == "precisao"]
+    r3, p1, p3 = rev[min(2, len(rev) - 1)], pre[0], pre[min(2, len(pre) - 1)]
+
+    def var(titulo, x, disparo):
+        return {"titulo": titulo, "classe": x["classe"], "degrau": x["degrau"],
+                "disparo": disparo, "forma": f"Forma de {titulo}.\n"}
+    vs = [var("Terceira da precisão", p3, "volume"), var("Primeira da precisão", p1, "volume"),
+          var("Da revocação", r3, "recuperacao_sementes")]
+    L = "\n".join(PR.variantes_previstas(d, {"dado": {"variantes": vs}}))
+    pos = {t: L.find(t) for t in ("#### Revocação", "Da revocação", "#### Precisão",
+                                  "Primeira da precisão", "Terceira da precisão")}
+    g.testa("§6: revocação antes da precisão e, na precisão, a ordem da escada, não a da "
+            "declaração", all(v >= 0 for v in pos.values())
+            and list(pos.values()) == sorted(pos.values()), repr(pos))
+    g.testa("§6: título da variante com o degrau e o ajuste da escada",
+            f"{p1['degrau']} ({p1['ajuste'].rstrip('.')}): Primeira da precisão" in L,
+            L[:200])
+    cap = str(d["capacidade_triagem"]["valor"])
+    g.testa("§6: disparo por volume cita `capacidade_triagem` e o comando, sem o número",
+            "`capacidade_triagem`" in L and "configuracao mostrar" in L and cap not in L, cap)
+    g.testa("§6: abre com a orientação geral do protocolo",
+            d["orientacao"]["geral"] in L.split("#### ")[0], L[:200])
+    neg = next((x for x in pre if G.NEGACAO.search(x["ajuste"])), None)
+    if neg is None:
+        g.falha("mutação não aplicada: escada sem degrau de negação")
+    else:
+        Ln = "\n".join(PR.variantes_previstas(d, {"dado": {"variantes": [
+            var("Negação do autoteste", neg, "volume")]}}))
+        Lp = "\n".join(PR.variantes_previstas(d, {"dado": {"variantes": [
+            var("Sem negação", p1, "volume")]}}))
+        g.testa("§6: o degrau do `NOT` exige listar e inspecionar os registros retirados, e só "
+                "ele", G.TEXTO_FIXO["s6_negacao"] in Ln and G.TEXTO_FIXO["s6_negacao"] not in Lp)
+    g.testa("§6: base sem variantes não traz a subseção",
+            PR.variantes_previstas(d, {"dado": {}}) == [])
 
 
 # ------------------------------------------------------------------------ sondagens

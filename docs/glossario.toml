@@ -31,7 +31,9 @@ casamento_local = """Reconhecimento das facetas num registro exportado, sem cons
 termos da STR de cada faceta, nas formas de número que a base usa, são procurados por palavra \
 inteira, trecho a trecho: no título, no resumo e em cada palavra-chave, à parte. Proximidade e \
 restrição de campo da base não se reproduzem: o casamento local aproxima a base, e o piloto de \
-fidelidade mede o tamanho dessa aproximação."""
+fidelidade mede o tamanho dessa aproximação. Na amostra da sensibilidade, o casamento local \
+devolve, por faceta reconhecida, os termos que a sustentam; é a sugestão a revisar, não a \
+classificação."""
 estados = """medido: calculado e comparável ao parâmetro. parcial: a amostra ainda não está toda \
 classificada e a decisão espera. defasado: a execução lida tem texto diferente do vigente da \
 expressão; o número sai, mas não se compara ao parâmetro. não medido: falta dado, com o motivo; \
@@ -90,6 +92,29 @@ que cada base indexa. Por isso fica acima da recuperação das sementes. Campo a
 é termo ausente."""
 
 # --- Exportação da executada -------------------------------------------------------------
+
+[[metrica]]
+id = "volume_triagem"
+nome = "Volume da triagem"
+chave = "volume_triagem"
+comando = "busca indicadores, seção da união"
+pergunta = "A 1ª filtragem cabe na capacidade de triagem da equipe?"
+conjunto = """Registros da executada em todas as bases, após a primeira passagem de deduplicação: o \
+que a 1ª filtragem recebe."""
+numerador = "Registros únicos da executada na união (registro único; sem DOI e sem título, cada um conta)."
+denominador = "A capacidade de triagem; o relatório traz a origem, protocolo ou padrão."
+calculo = [
+  "Ler as exportações da executada de cada base; a sonda e as execuções de conferência ficam de fora.",
+  "Deduplicar entre as bases (registro único) e contar.",
+  "Comparar com a capacidade e combinar com a recuperação das sementes da união pela regra de decisão da escada.",
+]
+parametro = "capacidade_triagem"
+consequencia = """Acima da capacidade com a recuperação aprovada: escada de precisão, um degrau por \
+vez. Dentro da capacidade com a recuperação reprovada: escada de revocação. Os dois reprovados: \
+conflito decidido pelo pesquisador por emenda. União incompleta: o volume é limite inferior; \
+execução defasada: não se compara."""
+limites = """Não mede o tempo de triagem nem a elegibilidade. A deduplicação é a primeira passagem, \
+por chave; pares duvidosos ainda não conferidos contam em dobro."""
 
 [[metrica]]
 id = "fracao_cega"
@@ -188,7 +213,7 @@ conjunto = "Entradas da amostra da perda EB5 − EB4 com todas as facetas classi
 numerador = "Entradas com todas as facetas âncora true e todas as não âncora false."
 denominador = "Entradas com todas as facetas classificadas."
 calculo = [
-  "Na mesma amostra da fração elegível, o pesquisador confere as facetas pré-preenchidas pelo casamento local e completa as ausentes, marcando true se o registro trata da faceta e false se não.",
+  "Na mesma amostra da fração elegível, o pesquisador confere os termos que o casamento local sugeriu em cada faceta, troca a lista por true (o registro trata da faceta) ou false (não trata) e completa as facetas ausentes.",
   "Contar as entradas com todas as âncoras true e nenhuma não âncora true.",
   "Dividir pelas entradas com todas as facetas classificadas. O relato traz também a contagem de true por faceta.",
 ]

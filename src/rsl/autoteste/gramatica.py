@@ -337,18 +337,26 @@ def casos(ctx, g):
         mutante, nomeado = gerador(e, original, d)
         g.espera(f"{e.rotulo} retirado ou deformado", mutante, original, executa,
                  Saida.PROTOCOLO_ILEGIVEL, (nomeado.rotulo,))
-    # O contrato exibe o que o leitor exige: a tabela de parâmetros, opcional, com as quatro
-    # chaves e a forma do valor de cada uma, e os quatro trechos que remetem a ela.
+    # O contrato exibe o que o leitor exige: a tabela de parâmetros, opcional, com as cinco
+    # chaves e a forma do valor de cada uma, e os cinco trechos que remetem a ela.
     contrato = G.contrato()
-    g.testa("documentos gramatica traz a tabela de parâmetros, opcional, com as quatro chaves "
+    g.testa("documentos gramatica traz a tabela de parâmetros, opcional, com as cinco chaves "
             "e a forma do valor",
             all(x in contrato for x in
                 (f"[{G.OPCIONAL:<9}] {G.S_PARAMETROS.rotulo}", G.T_PARAMETROS.forma(),
                  *G.PARAMETROS_QUALIDADE, *G.PARAMETROS_QUALIDADE.values())),
             "falta a tabela, uma chave ou a forma do valor")
-    g.testa("documentos gramatica lista os quatro trechos que remetem à tabela e diz que neles "
+    g.testa("documentos gramatica traz a subseção da orientação, com o caminho, as duas "
+            "tabelas, os domínios e a frase da orientação geral, como opcionais",
+            all(x in contrato for x in
+                (f"[{G.OPCIONAL:<9}] {G.S_OBJETIVOS.rotulo}",
+                 f"{G.S_FONTES.titulo} › {G.S_OBJETIVOS.titulo}", G.T_DIMENSOES.forma(),
+                 G.T_ESCADA.forma(), G.D_ORIENTACAO.forma(), G.D_CLASSE_DEGRAU.forma(),
+                 G.D_CATEGORIA_DEGRAU.forma(), G.F_ORIENTACAO.texto, G.TRECHO_ESCADA.texto)),
+            "falta a subseção, uma tabela, um domínio, a frase ou a regra")
+    g.testa("documentos gramatica lista os cinco trechos que remetem à tabela e diz que neles "
             "percentual reprova",
-            len(G.trechos()) == 4 and all(e.rotulo in contrato for e in G.trechos())
+            len(G.trechos()) == 5 and all(e.rotulo in contrato for e in G.trechos())
             and contrato.count("percentual") >= 4, repr([e.rotulo for e in G.trechos()]))
     por_doc = {doc: len([e for e in exigidos if e.documento == doc]) for doc in G.DOCUMENTOS}
     print("  (" + ", ".join(f"{n} de {doc}" for doc, n in por_doc.items())

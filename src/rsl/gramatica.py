@@ -267,11 +267,13 @@ class TrechoRegra(Elemento):
     tipo = "trecho"
 
     def __init__(self, nome, documento, secao, texto, padrao, coluna=None,
-                 parametro=None, exigencia=OPCIONAL, descricao=""):
+                 parametro=None, exigencia=OPCIONAL, descricao="", parametro_numero=None):
         self.texto = texto
         self.padrao = re.compile(padrao, re.M)
         self.coluna = coluna
         self.parametro = parametro
+        # Parâmetro de valor inteiro: número solto no trecho reprova, como o percentual.
+        self.parametro_numero = parametro_numero
         super().__init__(nome, documento, exigencia,
                          descricao or "percentual no trecho reprova: o valor está na tabela "
                                       "de parâmetros de qualidade", secao=secao)
@@ -368,6 +370,11 @@ class CampoToml(Elemento):
             return all(isinstance(k, str) and isinstance(v, str) for k, v in valor.items())
         return tipo is not list or all(isinstance(x, str) for x in valor)
 
+
+# Categorias de `[[sintaxe]]` do adaptador: domínio também da escada de ajuste do protocolo.
+CATEGORIAS = ("campos", "operadores", "frase", "truncamento", "lematizacao", "proximidade",
+              "agrupamento", "limite_consulta", "limite_retorno", "limite_exportacao",
+              "filtros", "vocabulario_controlado", "idioma_indexacao", "exportacao")
 
 # ======================================================================== protocolo
 P = PROTOCOLO
@@ -544,6 +551,7 @@ PARAMETROS_QUALIDADE = {
     "sensibilidade": "dois percentuais (`5% a 15%`)",
     "divergencia_fidelidade": "percentual",
     "fracao_cega": "percentual",
+    "capacidade_triagem": "inteiro positivo de registros",
 }
 T_PARAMETROS = Tabela(
     "parametros_qualidade", P, S_PARAMETROS, ("Parâmetro", "Valor", "Uso"),
@@ -591,6 +599,55 @@ F_RECORTE = FrasePadrao(
               "`padroes.recorte_ano_min`; critério sem ano legível reprova")
 
 S_FONTES = Secao("fontes", P, "Fontes de informação", 3)
+# Orientação da busca: dimensões, orientação geral, escada de ajuste e regra de decisão.
+# Opcional; quando existe, vem antes de "Bases de dados". A escada é a única fonte dos
+# degraus que as variantes das bases citam.
+S_OBJETIVOS = Secao(
+    "objetivos_revocacao", P, "Objetivos da pesquisa e nível de revocação", 4,
+    exigencia=OPCIONAL, pai=S_FONTES,
+    descricao="opcional; anterior a 'Bases de dados'; depois dela ou em outro nível reprova; "
+              "sem ela, toda variante de revocação ou de precisão reprova por degrau sem escada")
+T_DIMENSOES = Tabela(
+    "dimensoes", P, S_OBJETIVOS,
+    ("Dimensão", "Situação do projeto", "Orientação", "Onde se materializa"),
+    exigencia=OPCIONAL, linhas="uma por dimensão, de A a E, cada uma uma vez",
+    descricao="dimensão ausente ou repetida e orientação fora do domínio reprovam")
+D_DIMENSAO = Dominio("dimensao", P, S_OBJETIVOS, "Dimensão", {x: x for x in "ABCDE"},
+                     exigencia=OPCIONAL)
+D_ORIENTACAO = Dominio("orientacao", P, S_OBJETIVOS, "Orientação",
+                       {"Revocação": "revocacao", "Precisão": "precisao",
+                        "Equilíbrio": "equilibrio"}, exigencia=OPCIONAL)
+F_ORIENTACAO = FrasePadrao(
+    "orientacao_geral", P, S_OBJETIVOS, "Orientação geral: <texto>.",
+    r"^Orientação geral:[ \t]*(.*?)\.?[ \t]*$", exigencia=OPCIONAL,
+    descricao="exigida quando a subseção existe; ausente ou vazia reprova")
+S_ESCADA = Secao("escada", P, "Escada de ajuste", 5, exigencia=OPCIONAL, pai=S_OBJETIVOS,
+                 descricao="opcional; filha da subseção da orientação")
+T_ESCADA = Tabela(
+    "escada", P, S_ESCADA,
+    ("Degrau", "Classe", "Ajuste", "Categoria de sintaxe", "Efeito esperado"),
+    exigencia=OPCIONAL,
+    linhas="uma por degrau, em ordem crescente do custo esperado: ruído acrescentado, na "
+           "revocação; recuperação arriscada, na precisão",
+    descricao="degrau repetido, prefixo incoerente com a classe, lacuna na numeração e "
+              "categoria fora do domínio reprovam")
+I_DEGRAU_R = Identificador("degrau_revocacao", P, S_ESCADA, "R", exigencia=OPCIONAL,
+                           descricao="degrau da classe `revocação`")
+I_DEGRAU_P = Identificador("degrau_precisao", P, S_ESCADA, "P", exigencia=OPCIONAL,
+                           descricao="degrau da classe `precisão`")
+D_CLASSE_DEGRAU = Dominio("classe_degrau", P, S_ESCADA, "Classe",
+                          {"revocação": "revocacao", "precisão": "precisao"},
+                          exigencia=OPCIONAL)
+D_CATEGORIA_DEGRAU = Dominio("categoria_degrau", P, S_ESCADA, "Categoria de sintaxe",
+                             {c: c for c in CATEGORIAS}, exigencia=OPCIONAL,
+                             descricao="categoria de `[[sintaxe]]` do adaptador, com ou sem "
+                                       "crase; fora do domínio reprova")
+PREFIXO_DA_CLASSE = {"revocacao": I_DEGRAU_R, "precisao": I_DEGRAU_P}
+TRECHO_ESCADA = TrechoRegra(
+    "regra_escada", P, S_ESCADA, "Regra de decisão da escada", r"^Regra de decisão:",
+    parametro="limiar_recuperacao_sementes", parametro_numero="capacidade_triagem",
+    descricao="exigida quando a escada existe; remete aos parâmetros pelo nome; percentual "
+              "ou número de registros nela reprova")
 S_BASES = Secao("bases", P, "Bases de dados", 4, pai=S_FONTES)
 T_BASES = Tabela("bases", P, S_BASES, ("ID Base", "Sigla", "Nome da base"),
                  descricao="campo vazio, sigla repetida e sigla com caractere fora de "
@@ -708,7 +765,7 @@ ARQUIVO_DA_TABELA = {
     "ressalvas": "estrategia", "criterios": "estrategia", "cobertura": "estrategia",
     "reducao": "estrategia", "composicao": "estrategia", "consultas_de_campo": "estrategia",
     "subconjuntos": "estrategia", "radical": "estrategia", "execucao": "estrategia",
-    "curadas": "estrategia", "sementes": "estrategia",
+    "curadas": "estrategia", "sementes": "estrategia", "variantes": "estrategia",
 }
 # Bloco de resultados registrados no fim do `sondagens.toml`: só `busca sondar` o
 # grava, e o trecho anterior ao marcador de início (o roteiro) se preserva byte a byte.
@@ -860,9 +917,6 @@ SITUACAO_TEXTO = {"oficial": "Verificado em fonte oficial",
                   "nao_verificado": "**Não verificado**",
                   "inexistente": "**Não existe**"}
 # Categorias mínimas: cada uma tem ao menos um elemento de sintaxe em toda base.
-CATEGORIAS = ("campos", "operadores", "frase", "truncamento", "lematizacao", "proximidade",
-              "agrupamento", "limite_consulta", "limite_retorno", "limite_exportacao",
-              "filtros", "vocabulario_controlado", "idioma_indexacao", "exportacao")
 CATEGORIA_LEMATIZACAO = "lematizacao"
 CATEGORIA_TRUNCAMENTO = "truncamento"
 DESTINOS = ("consulta", "ancora", "interface", "local", "variante", "aproximado",
@@ -1221,15 +1275,14 @@ CampoFonte(T_SOND_LEITURAS, "conferir", "texto", OPCIONAL,
                      "Com ela, o registro da leitura calculada exige `--conferido`")
 
 # Prosa da fonte: a tabela `[prosa]`, no próprio arquivo da fonte. Cada campo é texto em
-# markdown, de várias linhas (string literal `'''`, sem escape); campo → (posição no
-# procedimento, admite `####`).
+# markdown, de várias linhas (string literal `'''`, sem escape); campo → posição no
+# procedimento. Nenhum campo admite título: os títulos do procedimento são gerados.
 PROSA = {
-    "notas_sintaxe": ("§1, depois da tabela de sintaxe", False),
-    "estrategia_de_proximidade": ("§4, subseção \"Estratégia de proximidade\"", False),
-    "como_executar": ("§6, subseção \"Como executar\" (obrigatório)", False),
-    "variantes": ("§6, subseção \"Variantes previstas\"", True),
-    "notas_execucao": ("§6, depois das linhas fixas de execução", False),
-    "notas_sementes": ("§5, depois do limiar", False),
+    "notas_sintaxe": "§1, depois da tabela de sintaxe",
+    "estrategia_de_proximidade": "§4, subseção \"Estratégia de proximidade\"",
+    "como_executar": "§6, subseção \"Como executar\" (obrigatório)",
+    "notas_execucao": "§6, depois das linhas fixas de execução",
+    "notas_sementes": "§5, depois do limiar",
 }
 # Arquivo de cada campo de `[prosa]`: as notas de sintaxe ficam com o que a base faz; o
 # resto, com o que se decide fazer nela.
@@ -1240,19 +1293,50 @@ LINHA_EXECUCAO = "- Execução:"
 T_PROSA = TabelaFonte("fonte.prosa", F, "prosa",
                       descricao="campo de nome desconhecido ou falta de `como_executar` "
                                 "reprova a base, nomeando o campo e os admitidos")
-for _nome, (_posicao, _quatro) in PROSA.items():
+for _nome, _posicao in PROSA.items():
     CampoFonte(T_PROSA, _nome, "texto",
                EXIGIDO if _nome == PROSA_OBRIGATORIA else OPCIONAL,
-               descricao=f"markdown de várias linhas; {_posicao}"
-                         f"{'; admite `####`' if _quatro else ''}")
+               descricao=f"markdown de várias linhas; {_posicao}")
+T_PROSA.retirados["variantes"] = ("as variantes se declaram em `[[variantes]]`, com classe, "
+                                  "degrau, disparo e forma")
 FR_PROSA = FrasePadrao(
     "fonte.prosa.forma", F, None,
-    "markdown sem título de nível 1 a 3; `####` só em `[prosa] variantes`; sem a linha "
-    "`- Execução:`; a linha PENDENTE marca o que falta apurar",
-    r"^(#{1,4})\s", exigencia=OPCIONAL,
-    descricao="título de nível 1 a 3 em qualquer campo de `[prosa]`, `####` fora de "
-              "`[prosa] variantes` e a linha `- Execução:` reprovam a base, nomeando "
-              "`[prosa].<campo>` e a linha dentro dele")
+    "markdown sem título de nenhum nível, em `[prosa]` e na `forma` de `[[variantes]]`; sem a "
+    "linha `- Execução:`; a linha PENDENTE marca o que falta apurar",
+    r"^(#{1,6})\s", exigencia=OPCIONAL,
+    descricao="título de qualquer nível e a linha `- Execução:` reprovam a base, nomeando "
+              "`[prosa].<campo>` ou a variante, e a linha dentro dele; fora de bloco de "
+              "código cercado")
+
+# Variantes previstas: cada uma com classe, degrau da escada do protocolo e disparo. A §6
+# as ordena pela escada; a declaração não decide a ordem.
+CLASSES_VARIANTE = ("contingencia", "revocacao", "precisao", "medicao")
+CLASSES_COM_DEGRAU = ("revocacao", "precisao")
+DISPAROS_DA_CLASSE = {
+    "contingencia": ("recusa_interface", "teto_retorno"),
+    "revocacao": ("recuperacao_sementes", "anatomia_da_perda"),
+    "precisao": ("volume",),
+    "medicao": ("medicao",),
+}
+DISPAROS = tuple(x for v in DISPAROS_DA_CLASSE.values() for x in v)
+T_VARIANTES = TabelaFonte(
+    "fonte.variantes", F, "variantes", multipla=True, exigencia=OPCIONAL,
+    descricao="título repetido, degrau fora da escada do protocolo ou da classe, degrau em "
+              "contingência ou medição, disparo incoerente com a classe e degrau cuja "
+              "categoria de sintaxe não tem elemento com situação diferente de `inexistente` "
+              "reprovam a base, nomeando a variante e o campo")
+CampoFonte(T_VARIANTES, "titulo", "texto", descricao="único na base")
+CampoFonte(T_VARIANTES, "classe", "texto", dominio=CLASSES_VARIANTE)
+CampoFonte(T_VARIANTES, "degrau", "texto", OPCIONAL,
+           descricao="exigido em `revocacao` e `precisao`, degrau da escada do protocolo da "
+                     "mesma classe; proibido nas demais")
+CampoFonte(T_VARIANTES, "disparo", "texto", dominio=DISPAROS,
+           descricao="; ".join(f"`{c}`: {', '.join(v)}" for c, v in DISPAROS_DA_CLASSE.items()))
+CampoFonte(T_VARIANTES, "nota_disparo", "texto", OPCIONAL,
+           descricao="concretiza o disparo na base")
+CampoFonte(T_VARIANTES, "forma", "texto",
+           descricao="markdown de várias linhas, sem título; pode trazer bloco de código com "
+                     "a consulta literal")
 # Pasta da base fechada: só os quatro arquivos de nome fixo; e, quando o padrão termina na
 # sigla, a pasta que contém as pastas das bases só tem pastas de base.
 FR_PASTA_FECHADA = FrasePadrao(
@@ -1292,6 +1376,11 @@ ESQUELETO = {
     "s6": "## 6. Instruções de execução, exportação, registro, variantes e ressalvas",
     "s6_como": "### Como executar",
     "s6_variantes": "### Variantes previstas",
+    # Grupo por classe e título de cada variante; o de revocação e precisão traz o degrau e
+    # o ajuste da escada do protocolo.
+    "s6_classe": "#### {classe}",
+    "s6_variante": "##### {titulo}",
+    "s6_variante_degrau": "##### {degrau} ({ajuste}): {titulo}",
     "s6_ressalvas": "### Ressalvas",
     "s7": "## 7. Sondagens pendentes e registradas",
     "s7_sondagens": "### Sondagens a executar",
@@ -1300,6 +1389,38 @@ ESQUELETO = {
                                "Citação"),
     "separador": "---",
 }
+# Variantes previstas: nome de cada classe, na ordem da §6; texto do disparo, com o parâmetro
+# pelo nome e o comando que exibe o valor; regra fixa de cada classe.
+CLASSE_TEXTO = {"contingencia": "Contingência", "revocacao": "Revocação",
+                "precisao": "Precisão", "medicao": "Medição"}
+_MOSTRAR = "`python3 -m rsl configuracao mostrar`"
+DISPARO_TEXTO = {
+    "recusa_interface": "a interface recusa a consulta.",
+    "teto_retorno": "o retorno excede o teto de exibição ou de exportação da base (§1).",
+    "recuperacao_sementes": f"recuperação das sementes da união abaixo de "
+                            f"`limiar_recuperacao_sementes` ({_MOSTRAR}), com o volume da "
+                            f"triagem dentro de `capacidade_triagem`.",
+    "anatomia_da_perda": f"a anatomia da perda (`python3 -m rsl recuperacao diagnosticar`) "
+                         f"atribui a perda de sementes ao que este degrau ajusta, com a "
+                         f"recuperação abaixo de `limiar_recuperacao_sementes` ({_MOSTRAR}).",
+    "volume": f"volume da triagem acima de `capacidade_triagem` ({_MOSTRAR}; indicador "
+              f"`volume_triagem` de `python3 -m rsl busca indicadores`), com a recuperação "
+              f"das sementes da união aprovada.",
+    "medicao": "medição prevista no procedimento.",
+}
+_REGRA_DEGRAU = ("medir o degrau contra o conjunto-semente; degrau com recuperação das "
+                 "sementes abaixo de `limiar_recuperacao_sementes` é reprovado; a adoção exige "
+                 "emenda ao protocolo.")
+REGRA_DA_CLASSE = {
+    "contingencia": "a forma se registra como adaptação, e a união das partes é por "
+                    "deduplicação.",
+    "revocacao": _REGRA_DEGRAU,
+    "precisao": _REGRA_DEGRAU,
+    "medicao": "executada fora do corpus, nunca como forma de execução.",
+}
+# Degrau de negação: o ajuste da escada nomeia o operador NOT.
+NEGACAO = re.compile(r"\bNOT\b")
+
 # As sete seções de nível 2 do procedimento, na ordem.
 SECOES_DO_PROCEDIMENTO = tuple(ESQUELETO[f"s{n}"] for n in range(1, 8))
 TEXTO_FIXO = {
@@ -1339,6 +1460,14 @@ TEXTO_FIXO = {
                        "denominador e se registra no campo `bases` do arquivo de sementes. "
                        "*Etapa 2:* `recuperacao medir` procura a semente na exportação de "
                        "{executada} pelo DOI e pelo título, sem reexecutar a busca.",
+    "s6_orientacao": "Orientação geral do protocolo: {geral}. Ordem pela escada de ajuste e "
+                     "regra de decisão do protocolo (\"{subsecao}\"); a ordem de declaração "
+                     "na fonte não a altera.",
+    "s6_disparo": "- **Disparo:** {texto}",
+    "s6_nota_disparo": " {nota}",
+    "s6_regra": "- **Regra:** {texto}",
+    "s6_negacao": "- **Inspeção:** antes da adoção, listar e inspecionar os registros que a "
+                  "negação retira.",
     "s5_limiar": "**Limiar de recuperação das sementes** "
                  "(`limiar_recuperacao_sementes`, `python3 -m rsl configuracao mostrar`), "
                  "sobre a união das bases. A recuperação por base indica qual base e qual "
@@ -1397,6 +1526,11 @@ forma = "{pendente}"
 {sementes}
 [prosa]
 como_executar = "{pendente}"
+
+# Variantes previstas (opcional): uma tabela [[variantes]] por variante, com `titulo`,
+# `classe` (contingencia, revocacao, precisao, medicao), `degrau` da escada do protocolo (só
+# em revocacao e precisao), `disparo` da classe, `nota_disparo` e `forma`, sem título. A §6
+# as ordena pela escada; `python3 -m rsl documentos gramatica` dá o contrato.
 ''',
 }
 NATUREZA_INICIO = {"adaptador": "Sintaxe e capacidades", "sondagens": "Sondagens",

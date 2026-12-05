@@ -101,6 +101,7 @@ A estrutura da questão adota o mnemônico PCC (População, Conceito, Contexto)
 | `sensibilidade` | 5% a 15% | Fração elegível da diferença EB5 − EB4: abaixo do limite inferior, manter a EB4; acima do superior, reconsiderar e, se necessário, emendar; entre os dois, inconclusivo, com análise qualitativa dos elegíveis, das razões de não recuperação e da viabilidade de ampliar a expressão. |
 | `divergencia_fidelidade` | 10% | Divergência simétrica acima deste limite reprova a derivação local no teste de fidelidade. |
 | `fracao_cega` | 15% | Proporção de registros da exportação sem resumo e sem palavras-chave acima deste limite indica casamento além do título pouco sustentado; a classificação manual considera título e texto completo. |
+| `capacidade_triagem` | 2000 | Registros únicos da EB4 na união, após a primeira passagem de deduplicação, que é o que a 1ª filtragem recebe. Volume acima deste valor, com a recuperação das sementes aprovada, indica a escada de precisão; com a recuperação reprovada, conflito a decidir por emenda (regra de decisão da subseção "Objetivos da pesquisa e nível de revocação"). |
 
 ### Critérios de elegibilidade
 
@@ -117,6 +118,36 @@ A estrutura da questão adota o mnemônico PCC (População, Conceito, Contexto)
 | CE9 | Outros critérios | Excluir | Editoriais, cartas, erratas, resenhas, apresentações de dossiê, resumos simples e expandidos sem texto completo, e versões preliminares quando houver versão posterior do mesmo trabalho — mantém-se a mais completa. |  | Documentos sem conteúdo analítico suficiente para o fichamento. |
 
 ### Fontes de informação
+
+#### Objetivos da pesquisa e nível de revocação
+
+| Dimensão | Situação do projeto | Orientação | Onde se materializa |
+| :-- | :-- | :-- | :-- |
+| A | Finalidade da revisão: mapear artefatos e lacunas para a decisão entre reutilizar, alinhar, estender ou construir. | Revocação | Questão de revisão; critérios de elegibilidade |
+| B | Dispersão terminológica: Ciência da Informação e Educação, com vocabulários próprios. | Revocação | Controle terminológico; strings de busca |
+| C | Capacidade de triagem: dois revisores, prazo curto. | Precisão | `capacidade_triagem` |
+| D | Mecanismos compensatórios: *backward search* e conjunto-semente. | Equilíbrio | Conjunto-semente; P11 |
+| E | Inferência por ausência: lacunas declaradas sobre a literatura alcançada, sem pretensão de exaustividade. | Equilíbrio | Relato |
+
+Orientação geral: Revocação.
+
+##### Escada de ajuste
+
+| Degrau | Classe | Ajuste | Categoria de sintaxe | Efeito esperado |
+| :-- | :-- | :-- | :-- | :-- |
+| R1 | revocação | Descritores do vocabulário controlado em disjunção com os termos livres. | `vocabulario_controlado` | Recupera o registro indexado pelo descritor que não traz o termo livre; o ruído é contido pela indexação controlada. |
+| R2 | revocação | Relaxar ou retirar a proximidade entre as âncoras. | `proximidade` | Recupera o registro em que as âncoras ocorrem fora da janela; acrescenta co-ocorrência casual. |
+| R3 | revocação | Ampliar o campo: título → título, resumo e palavras-chave → todos os campos. | `campos` | Recupera o registro que trata o conceito fora do título; acrescenta menção periférica. |
+| R4 | revocação | Truncamento no radical. | `truncamento` | Recupera flexões e derivações não listadas; acrescenta o ruído do radical polissêmico (por exemplo, `educat*`). |
+| R5 | revocação | Levar o filtro da consulta à triagem ou ao recorte local. | `filtros` | Recupera o registro perdido por erro de indexação do filtro; transfere o volume à triagem. |
+| P1 | precisão | Reduzir a distância da proximidade. | `proximidade` | Retira co-ocorrências distantes, preservando os termos. |
+| P2 | precisão | Restringir o campo de uma faceta âncora. | `campos` | Retira o registro em que a âncora só aparece em campo periférico. |
+| P3 | precisão | Restringir por categoria ou área, com *backward search* compensatório. | `filtros` | Retira o registro de área alheia; arrisca o estudo mal classificado, compensado pelo *backward search*. |
+| P4 | precisão | Negar o ruído com `NOT`. | `operadores` | Retira todo registro que traz o termo negado, inclusive o elegível que o menciona; é o degrau de maior risco à recuperação. |
+
+Ordem: na revocação, do acréscimo mais controlado (termo autorizado) ao mais ruidoso (radical polissêmico); R5 por último, porque só corrige erro de indexação do filtro. Na precisão, do ajuste que preserva os termos ao que exclui registros por um termo.
+
+Regra de decisão: recuperação das sementes da união abaixo de `limiar_recuperacao_sementes` e volume da triagem dentro de `capacidade_triagem` → escada de revocação, um degrau por vez, cada degrau medido contra o conjunto-semente; volume acima de `capacidade_triagem` e recuperação aprovada → escada de precisão, um degrau por vez, enquanto a recuperação seguir aprovada; os dois reprovados → conflito, decidido pelo pesquisador por emenda à capacidade, ao limiar ou ao escopo. Os valores estão na tabela "Parâmetros de qualidade da busca". Degrau adotado é emenda ao protocolo.
 
 #### Bases de dados
 

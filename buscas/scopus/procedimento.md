@@ -211,29 +211,54 @@ no navegador do pesquisador, uma consulta por vez, e o resultado se registra com
 
 ### Variantes previstas
 
-#### Forma ampla, sem proximidade
+Orientação geral do protocolo: Revocação. Ordem pela escada de ajuste e regra de decisão do protocolo ("Objetivos da pesquisa e nível de revocação"); a ordem de declaração na fonte não a altera.
 
-Disparo: a anatomia da perda atribui a perda à proximidade, ou a interface recusa `W/5` entre grupos deste tamanho. Forma: trocar a proximidade entre as duas âncoras por `AND` entre os grupos, nas cinco expressões. Adoção exige emenda.
+#### Contingência
 
-#### Sem limite de tipo documental
+##### Redução por recusa da interface
 
-Disparo: medir o efeito dos critérios CE4 e CE5. Forma: EB4 sem a cláusula `DOCTYPE`; reportar a diferença de retorno.
+- **Disparo:** a interface recusa a consulta. Na Scopus, o bloco executado recusado por extensão.
+- **Regra:** a forma se registra como adaptação, e a união das partes é por deduplicação.
 
-#### Redução por recusa da interface
+Partir o grupo 🟨 das âncoras em duas metades — educação formal; tecnologia educacional e aprendizagem digital —, mantendo o resto idêntico, e unir por deduplicação. A emenda declara `- Execução: particionada` e escreve as partes literais.
 
-Disparo: bloco executado recusado por extensão. Forma: partir o grupo 🟨 das âncoras em duas metades — educação formal; tecnologia educacional e aprendizagem digital —, mantendo o resto idêntico, e unir por deduplicação. Registrar a partição como adaptação. A emenda declara `- Execução: particionada` e escreve as partes literais.
+#### Revocação
 
-#### Truncamento
+##### R2 (Relaxar ou retirar a proximidade entre as âncoras): Forma ampla, sem proximidade
 
-Não usar curinga. Disparo: recuperação das sementes abaixo do limiar de recuperação das sementes (`limiar_recuperacao_sementes`, `python3 -m rsl configuracao mostrar`). Forma: testar a consulta abaixo; a adoção exige emenda.
+- **Disparo:** a anatomia da perda (`python3 -m rsl recuperacao diagnosticar`) atribui a perda de sementes ao que este degrau ajusta, com a recuperação abaixo de `limiar_recuperacao_sementes` (`python3 -m rsl configuracao mostrar`). Na Scopus, também a recusa de `W/5` entre grupos deste tamanho.
+- **Regra:** medir o degrau contra o conjunto-semente; degrau com recuperação das sementes abaixo de `limiar_recuperacao_sementes` é reprovado; a adoção exige emenda ao protocolo.
+
+Trocar a proximidade entre as duas âncoras por `AND` entre os grupos, nas cinco expressões.
+
+##### R4 (Truncamento no radical): Truncamento
+
+- **Disparo:** recuperação das sementes da união abaixo de `limiar_recuperacao_sementes` (`python3 -m rsl configuracao mostrar`), com o volume da triagem dentro de `capacidade_triagem`.
+- **Regra:** medir o degrau contra o conjunto-semente; degrau com recuperação das sementes abaixo de `limiar_recuperacao_sementes` é reprovado; a adoção exige emenda ao protocolo.
+
+Não usar curinga na forma vigente. Testar a consulta abaixo.
 
 ```
 TITLE-ABS-KEY(ontolog* W/5 educat*)
 ```
 
-#### Camada de precisão
+#### Precisão
 
-Disparo: retorno alto demais para a triagem. Forma: restringir por `SUBJAREA`, com os códigos conferidos na documentação. Camada com recuperação das sementes abaixo do limiar de recuperação das sementes (`limiar_recuperacao_sementes`, `python3 -m rsl configuracao mostrar`) é reprovada.
+##### P3 (Restringir por categoria ou área, com *backward search* compensatório): Restrição por `SUBJAREA`
+
+- **Disparo:** volume da triagem acima de `capacidade_triagem` (`python3 -m rsl configuracao mostrar`; indicador `volume_triagem` de `python3 -m rsl busca indicadores`), com a recuperação das sementes da união aprovada.
+- **Regra:** medir o degrau contra o conjunto-semente; degrau com recuperação das sementes abaixo de `limiar_recuperacao_sementes` é reprovado; a adoção exige emenda ao protocolo.
+
+Restringir por `SUBJAREA`, com os códigos conferidos na documentação.
+
+#### Medição
+
+##### Sem limite de tipo documental
+
+- **Disparo:** medição prevista no procedimento. Medir o efeito dos critérios CE4 e CE5.
+- **Regra:** executada fora do corpus, nunca como forma de execução.
+
+EB4 sem a cláusula `DOCTYPE`; reportar a diferença de retorno.
 
 ### Ressalvas
 

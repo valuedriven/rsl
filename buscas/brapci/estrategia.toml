@@ -135,20 +135,6 @@ como_executar = '''
 6. Importar: `python3 -m rsl busca importar brapci EB4 <arquivo> --retorno <n> --filtro <CHAVE>=<VALOR>`, com um `--filtro` por filtro aplicado, e o mesmo com `EB5`, com a justificativa do teto de 1.000 quando for o caso; rodar `busca derivar` e `conferencia sensibilidade`.
 7. Medir a recuperação das sementes (seção 5). Semente não recuperada: `python3 -m rsl recuperacao diagnosticar brapci`, que exige `[composicao] doi` na fonte.
 '''
-variantes = '''
-#### Partição — por comprimento ou pelo teto de 1.000
-
-Disparo: consulta recusada ou truncada pelo comprimento, ou retorno de exatamente 1.000. Forma, em ordem: (1) executar os blocos literais de EB2 e de EB3; (2) partir a faceta 🟦 em português e em inglês, com o resto idêntico; (3) subintervalos de anos. Unir por deduplicação, nunca por soma. Registrar a partição como adaptação. A emenda declara `- Execução: particionada` e escreve as partes literais.
-
-#### Varredura da faceta 🟦 isolada — fora do corpus
-
-Disparo: medir o custo da âncora 🟨 nesta base. Forma: a string da faceta 🟦 sozinha, com o filtro de ano, uma única vez. Amostrar e classificar à mão os registros da faceta 🟦 fora de EB5; fração elegível acima do limite superior da faixa `sensibilidade` (`python3 -m rsl configuracao mostrar`) leva a emenda.
-
-#### Partição por *Título*
-
-Disparo: consulta que encosta no teto de 1.000 mesmo com o recorte temporal. Forma: repetir em *Título* para estimar o ruído do excedente. Nunca é forma de execução.
-
-'''
 notas_execucao = '''
 **Forma de execução.** Submeter o bloco de EB4 da seção 4 como está, sem definir conjunto.
 
@@ -169,4 +155,31 @@ consultas por nível com os DOIs das sementes não recuperadas, lê da execuçã
 níveis que já a têm e atribui a causa pelo primeiro nível em que o DOI desaparece — não
 indexada, filtro, âncoras, proximidade ou faceta não âncora. O comando exige que a fonte
 declare `[composicao] doi`; sem a declaração, recusa e nomeia o campo.
+'''
+
+[[variantes]]
+titulo = "Partição por comprimento ou pelo teto de 1.000"
+classe = "contingencia"
+disparo = "teto_retorno"
+nota_disparo = '''Na BRAPCI, também a consulta recusada ou truncada pelo comprimento, ou o retorno de exatamente 1.000.'''
+forma = '''
+Em ordem: (1) executar os blocos literais de EB2 e de EB3; (2) partir a faceta 🟦 em português e em inglês, com o resto idêntico; (3) subintervalos de anos. Unir por deduplicação, nunca por soma. A emenda declara `- Execução: particionada` e escreve as partes literais.
+'''
+
+[[variantes]]
+titulo = "Varredura da faceta 🟦 isolada"
+classe = "medicao"
+disparo = "medicao"
+nota_disparo = '''Medir o custo da âncora 🟨 nesta base.'''
+forma = '''
+A string da faceta 🟦 sozinha, com o filtro de ano, uma única vez. Amostrar e classificar à mão os registros da faceta 🟦 fora de EB5; fração elegível acima do limite superior da faixa `sensibilidade` (`python3 -m rsl configuracao mostrar`) leva a emenda.
+'''
+
+[[variantes]]
+titulo = "Partição por *Título*"
+classe = "medicao"
+disparo = "medicao"
+nota_disparo = '''Consulta que encosta no teto de 1.000 mesmo com o recorte temporal.'''
+forma = '''
+Repetir em *Título* para estimar o ruído do excedente.
 '''
