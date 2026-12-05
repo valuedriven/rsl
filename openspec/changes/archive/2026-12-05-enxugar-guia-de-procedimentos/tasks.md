@@ -17,6 +17,7 @@
 - [x] 3.1 Para cada subitem de script com continuação, comparar a descrição com a ajuda (`-h`) do comando: o que faltar na ajuda vai para o texto de ajuda; o que for sequência entre comandos vai para o `Ordem:` do passo; comando citado em mais de um passo junta-se uma vez só; relatar, por subitem, o que foi movido e para onde
 - [x] 3.2 Reduzir cada subitem `Script:` e `Script principal:` de `docs/procedimentos.md` a uma linha (caminho, opções que distinguem o uso, papel no passo); citar `busca derivar` no passo de avaliar a pertinência, `registros derivar` no de controlar duplicatas e `triagem derivar` na 1ª filtragem, cada um como `Script principal:`; trocar, na introdução do guia, "a sinopse de cada comando é transcrita de `-h`" pela remissão à ajuda; verificar que `python3 -m rsl catalogo gerar` sai sem reprovação de linha única, de citação, de comando ou opção citados e de âncora
 - [x] 3.3 Regenerar o bloco do catálogo (`python3 -m rsl catalogo gerar --gravar`) e verificar que `catalogo gerar`, `documentos conferir` e `projeto cascata` saem OK
+  - **Ressalva:** `projeto cascata` reprova a aresta `EXEC → MET` pela PD31 (recuperação das sementes abaixo do limiar), pendência anterior a esta change; as arestas que ela toca passam. Reexecutar a cascata após refazer as execuções, sem forçar a métrica.
 
 ## 4. Integração
 

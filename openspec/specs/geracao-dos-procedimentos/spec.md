@@ -43,7 +43,8 @@ fixo. Os cenários dão a correspondência.
   | §4 expressões e blocos | composição do protocolo, blocos de string, `[composicao]`, cláusulas de `[[criterios]]`, partição |
   | §5 | sementes cuja lista `bases` contém a sigla, observação de `[[sementes]]` do `estrategia.toml`, texto fixo, `[prosa] notas_sementes` |
   | §6 linhas fixas | texto fixo da gramática, condicionado ao estatuto das expressões; `[prosa] notas_execucao` |
-  | §6 como executar, variantes, ressalvas | `[prosa] como_executar`, `[prosa] variantes`, `ressalvas` |
+  | §6 como executar, ressalvas | `[prosa] como_executar`, `ressalvas` |
+  | §6 variantes previstas | orientação geral e escada do protocolo, `[[variantes]]` do `estrategia.toml`, texto fixo da regra de cada classe |
   | §7 roteiro | `[[sondagens]]` do `sondagens.toml`, sem resultado registrado |
   | §7 sondagens registradas | bloco de resultados do `sondagens.toml`, com a leitura e a conclusão lidas do roteiro |
 
@@ -270,3 +271,35 @@ ressalvas; 7. sondagens pendentes e registradas.
   oito sondagens registradas
 - **THEN** a §7 traz `### Sondagens a executar` com a SD9 e `### Sondagens registradas` com
   as oito, e a §1 traz só a tabela de sintaxe e a de capacidades
+
+### Requirement: Variantes ordenadas pela escada
+A subseção "Variantes previstas" da §6 SHALL abrir com a orientação geral do protocolo e
+agrupar as variantes por classe, na ordem contingência, revocação, precisão, medição. Em
+`revocacao` e `precisao`, a ordem SHALL ser a dos degraus na escada e, no mesmo degrau, a da
+declaração; o título SHALL trazer o degrau e o ajuste. A ordem de declaração MUST NOT alterar
+a ordem gerada. Base sem variantes não traz a subseção.
+
+#### Scenario: Ordem pela escada
+- **WHEN** a WoS declara, nesta ordem, variantes nos degraus `P3`, `P1` e `R3`
+- **THEN** a §6 traz `R3` na revocação e, na precisão, `P1` antes de `P3`
+
+#### Scenario: Base sem variantes
+- **WHEN** a fonte de uma base não declara `[[variantes]]`
+- **THEN** a §6 não traz a subseção "Variantes previstas"
+
+### Requirement: Disparo e regra de cada variante
+Cada variante SHALL trazer o disparo, com o parâmetro citado pelo nome e pelo comando que
+exibe o valor, sem transcrever o valor, e o texto fixo da classe: contingência, registro como
+adaptação e união por deduplicação; revocação e precisão, medição contra o conjunto-semente,
+reprovação abaixo do limiar e adoção por emenda; medição, execução fora do corpus. O degrau do
+operador `NOT` SHALL exigir, além disso, listar e inspecionar os registros que a negação
+retira, antes da adoção.
+
+#### Scenario: Disparo por volume
+- **WHEN** a Scopus declara uma variante de precisão com `disparo = "volume"`
+- **THEN** o texto do disparo cita `capacidade_triagem` e `python3 -m rsl configuracao
+  mostrar`, e não traz o número
+
+#### Scenario: Negação
+- **WHEN** a ERIC declara uma variante no degrau da escada cujo ajuste é o operador `NOT`
+- **THEN** a variante gerada traz a exigência de listar e inspecionar os registros retirados

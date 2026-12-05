@@ -451,7 +451,7 @@ COMANDOS = {
     "fidelidade": "conferencia fidelidade",
     "sensibilidade": "conferencia sensibilidade",
     "calibracao": "busca indicadores",
-    "cobertura_campo": "busca derivar",
+    "cobertura_campo": "documentos conferir",
     "controle_terminologico": "termos validar",
     "sintaxe_medida": "busca sondar",
     "coerencia_expressoes_estado": "documentos conferir",

@@ -782,8 +782,9 @@ def orientacao(t, locais):
                                                   f"{linha['_linha'] + 1}: dimensão {dim!r} fora "
                                                   f"de {list(G.D_DIMENSAO.valores)}")
         if dim in dimensoes:
-            raise ProtocoloInvalido(G.D_DIMENSAO, f"tabela '{T.secao.titulo}': dimensão "
-                                                  f"{dim!r} repetida")
+            raise ProtocoloInvalido(G.D_DIMENSAO, f"tabela '{T.secao.titulo}', linha "
+                                                  f"{linha['_linha'] + 1}: dimensão {dim!r} "
+                                                  f"repetida")
         ori = desescapa(linha[c_ori]).strip().strip("*_ ")
         if ori not in G.D_ORIENTACAO.valores:
             raise ProtocoloInvalido(G.D_ORIENTACAO, f"tabela '{T.secao.titulo}', dimensão {dim}:"
@@ -842,9 +843,17 @@ def escada(t, locais):
     for classe, ids in por_classe.items():
         if ids:
             numeracao(ids, G.PREFIXO_DA_CLASSE[classe], f"degraus da classe {classe}")
-    if not any(G.TRECHO_ESCADA.padrao.search(l) for _, l in linhas(secao(t, G.S_ESCADA))):
+    regra = next(((i, l) for i, l in linhas(secao(t, G.S_ESCADA))
+                  if G.TRECHO_ESCADA.padrao.search(l)), None)
+    if regra is None:
         raise ProtocoloInvalido(G.TRECHO_ESCADA, f"'{G.TRECHO_ESCADA.texto}' ausente em "
                                                  f"'{G.S_ESCADA.titulo}'")
+    faltam = [p for p in G.PARAMETROS_DA_REGRA if p not in regra[1]]
+    if faltam:
+        raise ProtocoloInvalido(G.TRECHO_ESCADA, f"'{G.TRECHO_ESCADA.texto}', linha "
+                                                 f"{regra[0] + 1}: não remete a {faltam} pelo "
+                                                 f"nome; o valor está na tabela "
+                                                 f"'{G.S_PARAMETROS.titulo}'")
     return degraus
 
 

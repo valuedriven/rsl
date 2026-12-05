@@ -234,7 +234,9 @@ Promover um achado a `PDnn` e registrar emenda continuam sendo decisão do pesqu
   - Skill: `avaliar-busca`; `definir-conjunto-semente`
 - Montar o protocolo de revisão (IO 1)
   - Fonte: `docs/informacoes_gerais.md`; `docs/protocolo_busca.md`
-  - Script: `python3 -m rsl documentos conferir`; `python3 -m rsl dados conferir`; `python3 -m rsl projeto autoteste` (ver [Conferências transversais](#conferências-transversais))
+  - Script: `python3 -m rsl documentos conferir` — confere o protocolo e o procedimento gravado contra a geração
+  - Script: `python3 -m rsl dados conferir` — confere os arquivos alimentados contra o protocolo
+  - Script: `python3 -m rsl projeto autoteste` — injeta defeitos em cópias e exige que cada conferência os reprove (ver [Conferências transversais](#conferências-transversais))
   - Skill: `revisar-projeto`
 - Validar o protocolo com pesquisador expert
   - Fonte: plano §6.1 (validação do protocolo por revisor expert)

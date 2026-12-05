@@ -36,3 +36,6 @@
 Resultado da 6.2 (2026-12-05): `projeto autoteste` sem falha, com saída PARCIAL só pelos casos
 que os dados correntes não permitem executar (proposta de padronização, execução defasada,
 retorno zero), alheios a esta change; `documentos conferir` sem reprovação.
+
+Conferência da migração (4.1, D8), 2026-12-05: as consultas literais estão preservadas, e o
+pesquisador aceitou a reclassificação e os ajustes de redação das variantes.

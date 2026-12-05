@@ -840,6 +840,10 @@ def _variantes_da_fonte(ctx, g, d, alvo, dado0, caso):
     caso("título na forma da variante",
          lambda x: x["variantes"][k_deg].update(forma="Texto.\n#### Camada 3\n"),
          trechos=(titulo, "`forma`", "linha 2"), desliga=sem_valida)
+    caso("linha `- Execução:` na forma da variante",
+         lambda x: x["variantes"][k_deg].update(forma=f"Texto.\n{G.LINHA_EXECUCAO} única\n"),
+         trechos=(titulo, "`forma`", "linha 2", G.LINHA_EXECUCAO),
+         desliga=("_forma_do_texto", _nada))
     caso("classe fora do domínio",
          lambda x: x["variantes"][k_deg].update(classe="ajuste"),
          trechos=("ajuste", "fora do domínio"), desliga="valida_esquema")

@@ -24,7 +24,7 @@ resumo = "tmp/leitura_sensibilidade_scopus.md"
 facetas.FCT1 = ["conceptual model"]
 facetas.FCT2 = ["education", "learning"]
 nota = ""
-elegivel = ""
+elegivel = "yes"
 
 [[amostra]]
 doi = "10.1007/978-981-10-5544-7_24"
@@ -35,7 +35,7 @@ resumo = "tmp/leitura_sensibilidade_scopus.md"
 facetas.FCT1 = ["ontology", "ontologies"]
 facetas.FCT2 = ["education"]
 nota = ""
-elegivel = ""
+elegivel = "yes"
 
 [[amostra]]
 doi = "10.13052/jwe1540-9589.2061"
@@ -46,7 +46,7 @@ resumo = "tmp/leitura_sensibilidade_scopus.md"
 facetas.FCT1 = ["ontology", "ontologies"]
 facetas.FCT2 = ["learning"]
 nota = ""
-elegivel = ""
+elegivel = "yes"
 
 [[amostra]]
 doi = "10.1109/ACCESS.2022.3155816"
@@ -57,7 +57,7 @@ resumo = "tmp/leitura_sensibilidade_scopus.md"
 facetas.FCT1 = ["ontology"]
 facetas.FCT2 = ["learning"]
 nota = ""
-elegivel = ""
+elegivel = "yes"
 
 [[amostra]]
 doi = "10.1109/SLAE54202.2021.9788102"
@@ -68,7 +68,7 @@ resumo = "tmp/leitura_sensibilidade_scopus.md"
 facetas.FCT1 = ["taxonomy"]
 facetas.FCT2 = ["education", "learning"]
 nota = ""
-elegivel = ""
+elegivel = "no"
 
 [[amostra]]
 doi = "10.14201/teri.31881"
@@ -79,7 +79,7 @@ resumo = "tmp/leitura_sensibilidade_scopus.md"
 facetas.FCT1 = ["ontology", "ontologies"]
 facetas.FCT2 = ["education", "teaching", "learning"]
 nota = ""
-elegivel = ""
+elegivel = "yes"
 
 [[amostra]]
 doi = "10.1109/SEEDA-CECNSM.2019.8908467"
@@ -90,7 +90,7 @@ resumo = "tmp/leitura_sensibilidade_scopus.md"
 facetas.FCT1 = ["taxonomy", "taxonomies"]
 facetas.FCT2 = ["education", "learning"]
 nota = ""
-elegivel = ""
+elegivel = "yes"
 
 [[amostra]]
 doi = "10.1007/978-3-030-90235-3_3"
@@ -101,7 +101,7 @@ resumo = "tmp/leitura_sensibilidade_scopus.md"
 facetas.FCT1 = ["conceptual model"]
 facetas.FCT2 = ["education", "teaching", "learning"]
 nota = ""
-elegivel = ""
+elegivel = "yes"
 
 [[amostra]]
 doi = "10.1145/3184558.3186235"
@@ -112,7 +112,7 @@ resumo = "tmp/leitura_sensibilidade_scopus.md"
 facetas.FCT1 = ["ontology"]
 facetas.FCT2 = ["learning"]
 nota = ""
-elegivel = ""
+elegivel = "no"
 
 [[amostra]]
 doi = "10.1109/GET.2016.7916766"
@@ -123,7 +123,7 @@ resumo = "tmp/leitura_sensibilidade_scopus.md"
 facetas.FCT1 = ["ontology"]
 facetas.FCT2 = ["education", "teaching", "learning"]
 nota = ""
-elegivel = ""
+elegivel = "no"
 
 [[amostra]]
 doi = ""
@@ -134,7 +134,7 @@ resumo = "tmp/leitura_sensibilidade_scopus.md"
 facetas.FCT1 = ["ontology"]
 facetas.FCT2 = ["learning"]
 nota = ""
-elegivel = ""
+elegivel = "no"
 
 [[amostra]]
 doi = "10.3934/mfc.2023020"
@@ -145,7 +145,7 @@ resumo = "tmp/leitura_sensibilidade_scopus.md"
 facetas.FCT1 = ["knowledge representation"]
 facetas.FCT2 = ["learning"]
 nota = ""
-elegivel = ""
+elegivel = "no"
 
 [[amostra]]
 doi = "10.1109/ISCTIS65944.2025.11065673"
@@ -156,7 +156,7 @@ resumo = "tmp/leitura_sensibilidade_scopus.md"
 facetas.FCT1 = ["knowledge representation"]
 facetas.FCT2 = ["learning"]
 nota = ""
-elegivel = ""
+elegivel = "no"
 
 [[amostra]]
 doi = "10.1111/bjet.13559"
@@ -167,7 +167,7 @@ resumo = "tmp/leitura_sensibilidade_scopus.md"
 facetas.FCT1 = ["taxonomy"]
 facetas.FCT2 = ["teaching", "learning"]
 nota = ""
-elegivel = ""
+elegivel = "yes"
 
 [[amostra]]
 doi = "10.1002/aaai.12193"
@@ -178,7 +178,7 @@ resumo = "tmp/leitura_sensibilidade_scopus.md"
 facetas.FCT1 = ["knowledge representation", "knowledge organization"]
 facetas.FCT2 = ["learning"]
 nota = ""
-elegivel = ""
+elegivel = "yes"
 
 [[amostra]]
 doi = "10.1016/j.compedu.2020.103840"
@@ -189,7 +189,7 @@ resumo = "tmp/leitura_sensibilidade_scopus.md"
 facetas.FCT1 = ["taxonomy", "taxonomies"]
 facetas.FCT2 = ["education", "learning"]
 nota = ""
-elegivel = ""
+elegivel = "yes"
 
 [[amostra]]
 doi = ""
@@ -200,7 +200,7 @@ resumo = "tmp/leitura_sensibilidade_scopus.md"
 facetas.FCT1 = ["knowledge representation", "knowledge organization"]
 facetas.FCT2 = ["learning"]
 nota = ""
-elegivel = ""
+elegivel = "no"
 
 [[amostra]]
 doi = "10.1007/978-3-031-11609-4_9"
@@ -211,7 +211,7 @@ resumo = "tmp/leitura_sensibilidade_scopus.md"
 facetas.FCT1 = ["ontology", "ontologies"]
 facetas.FCT2 = ["learning"]
 nota = ""
-elegivel = ""
+elegivel = "no"
 
 [[amostra]]
 doi = "10.1186/s13677-020-00173-y"
@@ -222,7 +222,7 @@ resumo = "tmp/leitura_sensibilidade_scopus.md"
 facetas.FCT1 = ["ontology", "ontologies"]
 facetas.FCT2 = ["learning"]
 nota = ""
-elegivel = ""
+elegivel = "no"
 
 [[amostra]]
 doi = "10.1109/AIKE48582.2020.00031"
@@ -233,7 +233,7 @@ resumo = "tmp/leitura_sensibilidade_scopus.md"
 facetas.FCT1 = ["ontology"]
 facetas.FCT2 = ["learning"]
 nota = ""
-elegivel = ""
+elegivel = "no"
 
 [[amostra]]
 doi = "10.1109/ICSC67292.2026.00029"
@@ -244,7 +244,7 @@ resumo = "tmp/leitura_sensibilidade_scopus.md"
 facetas.FCT1 = ["ontology", "ontologies"]
 facetas.FCT2 = ["learning"]
 nota = ""
-elegivel = ""
+elegivel = "no"
 
 [[amostra]]
 doi = "10.1080/0142159X.2019.1681389"
@@ -255,7 +255,7 @@ resumo = "tmp/leitura_sensibilidade_scopus.md"
 facetas.FCT1 = ["taxonomy"]
 facetas.FCT2 = ["education"]
 nota = ""
-elegivel = ""
+elegivel = "no"
 
 [[amostra]]
 doi = "10.1142/S0218488522500052"
@@ -266,7 +266,7 @@ resumo = "tmp/leitura_sensibilidade_scopus.md"
 facetas.FCT1 = ["knowledge representation"]
 facetas.FCT2 = ["learning"]
 nota = ""
-elegivel = ""
+elegivel = "no"
 
 [[amostra]]
 doi = "10.1108/S1535-120320180000011006"
@@ -277,7 +277,7 @@ resumo = "tmp/leitura_sensibilidade_scopus.md"
 facetas.FCT1 = ["conceptual model"]
 facetas.FCT2 = ["learning"]
 nota = ""
-elegivel = ""
+elegivel = "yes"
 
 [[amostra]]
 doi = "10.4018/978-1-6684-9285-7.ch015"
@@ -288,7 +288,7 @@ resumo = "tmp/leitura_sensibilidade_scopus.md"
 facetas.FCT1 = ["ontology", "ontologies"]
 facetas.FCT2 = ["education", "learning"]
 nota = ""
-elegivel = ""
+elegivel = "yes"
 
 [[amostra]]
 doi = "10.2478/amns.2023.2.01503"
@@ -299,7 +299,7 @@ resumo = "tmp/leitura_sensibilidade_scopus.md"
 facetas.FCT1 = ["ontology"]
 facetas.FCT2 = ["education", "teaching"]
 nota = ""
-elegivel = ""
+elegivel = "no"
 
 [[amostra]]
 doi = "10.1016/j.knosys.2022.108469"
@@ -310,7 +310,7 @@ resumo = "tmp/leitura_sensibilidade_scopus.md"
 facetas.FCT1 = ["taxonomy", "ontology"]
 facetas.FCT2 = ["learning"]
 nota = ""
-elegivel = ""
+elegivel = "no"
 
 [[amostra]]
 doi = "10.1109/DISA.2018.8490630"
@@ -321,7 +321,7 @@ resumo = "tmp/leitura_sensibilidade_scopus.md"
 facetas.FCT1 = ["ontology"]
 facetas.FCT2 = ["learning"]
 nota = ""
-elegivel = ""
+elegivel = "no"
 
 [[amostra]]
 doi = "10.1007/s13218-020-00656-9"
@@ -332,7 +332,7 @@ resumo = "tmp/leitura_sensibilidade_scopus.md"
 facetas.FCT1 = ["ontology", "ontologies"]
 facetas.FCT2 = ["learning"]
 nota = ""
-elegivel = ""
+elegivel = "yes"
 
 [[amostra]]
 doi = "10.1007/978-3-030-48332-6_14"
@@ -343,7 +343,7 @@ resumo = "tmp/leitura_sensibilidade_scopus.md"
 facetas.FCT1 = ["taxonomy"]
 facetas.FCT2 = ["learning"]
 nota = ""
-elegivel = ""
+elegivel = "yes"
 
 [[amostra]]
 doi = "10.1080/10632913.2026.2720853"
@@ -354,7 +354,7 @@ resumo = "tmp/leitura_sensibilidade_scopus.md"
 facetas.FCT1 = ["taxonomy"]
 facetas.FCT2 = ["education", "learning"]
 nota = ""
-elegivel = ""
+elegivel = "no"
 
 [[amostra]]
 doi = "10.1590/1981-5344/3862"
@@ -365,7 +365,7 @@ resumo = "tmp/leitura_sensibilidade_scopus.md"
 facetas.FCT1 = ["controlled vocabularies", "taxonomies", "ontologies", "knowledge representation", "conceptual model"]
 facetas.FCT2 = ["learning"]
 nota = ""
-elegivel = ""
+elegivel = "yes"
 
 [[amostra]]
 doi = "10.17010/pijom/2025/v18i8/173917"

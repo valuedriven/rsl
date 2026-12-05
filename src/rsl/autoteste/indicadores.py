@@ -528,15 +528,62 @@ def _volume(g):
             repr(r))
 
 
+class _SemGravacao:
+    """Registra toda tentativa de gravar arquivo enquanto ativa: `open` em modo de escrita,
+    `Path.write_text`/`write_bytes` e o `grava_atomico` do módulo de indicadores."""
+
+    def __enter__(self):
+        import builtins
+        import pathlib
+        self.tentativas = []
+        self._open, self._wt, self._wb = builtins.open, pathlib.Path.write_text, \
+            pathlib.Path.write_bytes
+        self._grava = I.grava_atomico
+        nota = self.tentativas.append
+
+        def abre(arquivo, modo="r", *a, **k):
+            if any(c in modo for c in "wax+"):
+                nota(str(arquivo))
+                raise OSError("gravação proibida no autoteste")
+            return self._open(arquivo, modo, *a, **k)
+
+        def proibe(caminho, *_a, **_k):
+            nota(str(caminho))
+            raise OSError("gravação proibida no autoteste")
+        builtins.open = abre
+        pathlib.Path.write_text = pathlib.Path.write_bytes = proibe
+        I.grava_atomico = proibe
+        return self
+
+    def __exit__(self, *_):
+        import builtins
+        import pathlib
+        builtins.open = self._open
+        pathlib.Path.write_text, pathlib.Path.write_bytes = self._wt, self._wb
+        I.grava_atomico = self._grava
+        return False
+
+
 def casos(ctx, g):
     _volume(g)
+    # A guarda tem de pegar a gravação, ou a prova abaixo não protege nada.
+    with _SemGravacao() as guarda:
+        try:
+            I.grava_atomico("arquivo-do-autoteste", "x")
+        except OSError:
+            pass
+    g.testa("a guarda de gravação reprova uma gravação (o caso abaixo falharia)",
+            guarda.tentativas == ["arquivo-do-autoteste"], repr(guarda.tentativas))
     _sintetico(ctx, g)
     b = Busca(ctx)
     try:
-        registros = _calcula(b)
+        with _SemGravacao() as guarda:
+            registros = _calcula(b)
     except DadosInvalidos as e:
-        g.nao_executa(f"sem exportação registrada: {e}", quantos=23)
+        g.nao_executa(f"sem exportação registrada: {e}", quantos=24)
         return
+    g.testa("o cálculo dos indicadores, volume e regra da escada incluídos, não grava "
+            "arquivo: só o relatório o faz", not guarda.tentativas, repr(guarda.tentativas))
 
     nomes = {r["indicador"] for r in registros}
     g.testa("o relatório traz os indicadores por base e os da união",

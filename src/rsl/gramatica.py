@@ -643,11 +643,14 @@ D_CATEGORIA_DEGRAU = Dominio("categoria_degrau", P, S_ESCADA, "Categoria de sint
                              descricao="categoria de `[[sintaxe]]` do adaptador, com ou sem "
                                        "crase; fora do domínio reprova")
 PREFIXO_DA_CLASSE = {"revocacao": I_DEGRAU_R, "precisao": I_DEGRAU_P}
+# Parâmetros que a regra de decisão cita pelo nome: sem o nome, a regra não remete à tabela.
+PARAMETROS_DA_REGRA = ("limiar_recuperacao_sementes", "capacidade_triagem")
 TRECHO_ESCADA = TrechoRegra(
     "regra_escada", P, S_ESCADA, "Regra de decisão da escada", r"^Regra de decisão:",
     parametro="limiar_recuperacao_sementes", parametro_numero="capacidade_triagem",
-    descricao="exigida quando a escada existe; remete aos parâmetros pelo nome; percentual "
-              "ou número de registros nela reprova")
+    descricao="exigida quando a escada existe; sem `limiar_recuperacao_sementes` ou "
+              "`capacidade_triagem` pelo nome, ou com percentual ou número de registros, "
+              "reprova")
 S_BASES = Secao("bases", P, "Bases de dados", 4, pai=S_FONTES)
 T_BASES = Tabela("bases", P, S_BASES, ("ID Base", "Sigla", "Nome da base"),
                  descricao="campo vazio, sigla repetida e sigla com caractere fora de "

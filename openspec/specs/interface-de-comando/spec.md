@@ -25,6 +25,7 @@ projeto. Os subcomandos canônicos SHALL ser estes:
 - `busca iniciar <sigla>`, `busca sondar <sigla> [<SDn>]`, `busca gerar [<sigla>]`,
   `busca importar`, `busca obter`, `busca deduplicar`, `busca derivar` e
   `busca indicadores [<sigla>]`;
+- `registros derivar` e `triagem derivar`;
 - `conferencia fidelidade`, `conferencia sensibilidade` e `conferencia simular`.
 
 Os nomes antigos definidos na change `namespace-de-comandos-e-skills` MUST NOT ser aceitos,
@@ -71,6 +72,11 @@ recusados”).
 #### Scenario: Ajuda da deduplicação
 - **WHEN** se executa `python3 -m rsl busca deduplicar -h`
 - **THEN** a ajuda mostra a opção `--gravar` e diz que, sem ela, nada é movido nem gravado
+
+#### Scenario: Ajuda das ações da derivação
+- **WHEN** se executa `python3 -m rsl busca derivar -h`, `python3 -m rsl registros derivar -h`
+  ou `python3 -m rsl triagem derivar -h`
+- **THEN** a ajuda nomeia o arquivo que a ação grava e remete às outras duas
 
 #### Scenario: Script antigo
 - **WHEN** se procura `src/protocolo.py` ou `src/gen_semente.py`

@@ -1217,8 +1217,9 @@ def sensibilidade_analise(ctx, g):
     nao_ancora = [p for fid, f in vocab.items() if fid not in b.ancoras for p in f["padroes"]]
     simples = [(fid, t) for fid in comp.strings
                for t in comp.strings[fid]["termos"] if "*" not in t]
-    termo_vocab = next(t for fid, t in simples if fid in b.ancoras
-                       and not any(p.search(normaliza(f"{t} zzqx")) for p in nao_ancora))
+    fid_vocab, termo_vocab = next((fid, t) for fid, t in simples if fid in b.ancoras
+                                  and not any(p.search(normaliza(f"{t} zzqx"))
+                                              for p in nao_ancora))
     composto = normaliza(f"{termo_vocab} zzqx")
     termo_nao_ancora = next(t for fid, t in simples if fid == fct)
     executados = [("Registro da executada E1 do autoteste", 2020, "10.0000/sim.e1", "", ""),
@@ -1533,9 +1534,9 @@ def sensibilidade_analise(ctx, g):
                 all(isinstance(v, list) and v
                     and all(isinstance(t, str) and t.strip() for t in v)
                     for x in dado["amostra"] for v in x.get("facetas", {}).values())
-                and fct in zulu["facetas"]
+                and set(zulu["facetas"]) == {fid_vocab, fct}
                 and termo_nao_ancora in zulu["facetas"][fct]
-                and any(termo_vocab in v for v in zulu["facetas"].values())
+                and termo_vocab in zulu["facetas"][fid_vocab]
                 and all(f"facetas.{fid} = [" in bloco_zulu for fid in zulu["facetas"])
                 and "facetas = {" not in bloco_zulu
                 and 'ano = "2020"\ntitulo = "Zulu' in rel.read_text(encoding="utf-8"),
@@ -1627,6 +1628,23 @@ def sensibilidade_analise(ctx, g):
             S.classificacao_anterior = original
         g.testa("com a preservação desligada, a classificação se perde (o caso falharia)",
                 rel.read_bytes() != classificado, "o arquivo regravado manteve a classificação")
+        rel.write_bytes(classificado)
+
+        # `nota` ou `facetas` já preenchidos, mesmo sem `elegivel`, não recebem sugestão
+        # nova: a regravação preserva o arquivo como está.
+        for rotulo, campos in (
+                ("`nota`", {"elegivel": "", "facetas": {}, "nota": "nota sem elegivel"}),
+                ("`facetas`", {"elegivel": "", "nota": "",
+                               "facetas": {ids[0]: ["termo da sugestão"]}})):
+            parcial = le(classificado)
+            parcial["amostra"][0].update(campos)
+            rel.write_text(S.texto_sensibilidade(sigla, parcial["amostra"],
+                                                 link=link_visao), encoding="utf-8")
+            antes_parcial = rel.read_bytes()
+            cod, _, erro = _roda_analise(lambda: sensibilidade(bx, sigla))
+            g.testa(f"{rotulo} preenchido, sem `elegivel`, não recebe sugestão nova",
+                    cod == Saida.OK and rel.read_bytes() == antes_parcial,
+                    f"{cod.name} {erro[:120]}")
         rel.write_bytes(classificado)
 
         # Toda entrada da amostra, classificada ou não, traz o link para a visão de leitura;

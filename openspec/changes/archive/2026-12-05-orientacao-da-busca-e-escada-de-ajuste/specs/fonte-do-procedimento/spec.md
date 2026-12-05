@@ -40,21 +40,23 @@ a variante, e a linha dentro dele:
 ## ADDED Requirements
 
 ### Requirement: Variantes estruturadas
-O `estrategia.toml` SHALL poder declarar `[[variantes]]`, cada uma com:
-- `titulo`, texto, único na base;
-- `classe`: `contingencia`, `revocacao`, `precisao` ou `medicao`;
-- `degrau`: exigido nas classes `revocacao` e `precisao`, um degrau da escada do protocolo da
-  mesma classe; proibido nas demais;
-- `disparo`, coerente com a classe: `recusa_interface` ou `teto_retorno` em
-  `contingencia`; `recuperacao_sementes` ou `anatomia_da_perda` em `revocacao`; `volume` em
-  `precisao`; `medicao` em `medicao`;
-- `nota_disparo`, texto opcional que concretiza o disparo na base;
-- `forma`, markdown de várias linhas, que pode trazer bloco de código com a consulta literal.
+O `estrategia.toml` SHALL poder declarar `[[variantes]]`, cada uma com `titulo` único na base,
+`classe` (`contingencia`, `revocacao`, `precisao` ou `medicao`), `degrau` (exigido em
+`revocacao` e `precisao`, proibido nas demais), `disparo`, `nota_disparo` opcional e `forma`
+em markdown, que pode trazer bloco de código com a consulta literal. Violação MUST reprovar a
+base com PROTOCOLO_ILEGIVEL, nomeando a variante e o campo.
 
-Violação de qualquer regra acima MUST reprovar a base com PROTOCOLO_ILEGIVEL, nomeando a
-variante e o campo. O degrau cuja categoria de sintaxe não tem, na base, elemento com
-situação diferente de `inexistente` MUST reprovar, nomeando o degrau e a categoria. O `NOT` é admitido como qualquer degrau da escada. Mais de
-uma variante no mesmo degrau é admitida.
+#### Scenario: Contingência sem degrau
+- **WHEN** a WoS declara a variante "Fracionamento do intervalo temporal" com `classe =
+  "contingencia"` e `disparo = "teto_retorno"`, sem `degrau`
+- **THEN** a leitura aceita
+
+### Requirement: Degrau e disparo coerentes com a escada
+O `degrau` SHALL ser da escada do protocolo e da classe da variante; mais de uma variante no
+mesmo degrau é admitida, e o `NOT` é admitido como qualquer degrau. O `disparo` SHALL ser da
+classe: `recusa_interface` ou `teto_retorno` em `contingencia`; `recuperacao_sementes` ou
+`anatomia_da_perda` em `revocacao`; `volume` em `precisao`; `medicao` em `medicao`. Violação
+MUST reprovar com PROTOCOLO_ILEGIVEL, nomeando a variante e os valores admitidos.
 
 #### Scenario: Degrau inexistente
 - **WHEN** uma variante da Scopus declara `classe = "precisao"` e `degrau = "P9"`, e a escada
@@ -65,17 +67,16 @@ uma variante no mesmo degrau é admitida.
 - **WHEN** uma variante declara `classe = "precisao"` e `disparo = "recuperacao_sementes"`
 - **THEN** a leitura reprova, nomeando a variante e os disparos admitidos para a classe
 
-#### Scenario: Degrau sem sintaxe na base
-- **WHEN** a BRAPCI declara uma variante no degrau de restrição por categoria, e o seu
-  `adaptador.toml` não tem elemento dessa categoria com situação diferente de `inexistente`
-- **THEN** a leitura da BRAPCI reprova, nomeando o degrau e a categoria
-
-#### Scenario: Contingência sem degrau
-- **WHEN** a WoS declara a variante "Fracionamento do intervalo temporal" com `classe =
-  "contingencia"` e `disparo = "teto_retorno"`, sem `degrau`
-- **THEN** a leitura aceita
-
 #### Scenario: Duas variantes no mesmo degrau
 - **WHEN** a ERIC declara duas variantes de classe `revocacao` no degrau `R3`, com títulos
   distintos
 - **THEN** a leitura aceita
+
+### Requirement: Degrau sustentado pela sintaxe da base
+O degrau cuja categoria de sintaxe não tem, na base, elemento com situação diferente de
+`inexistente` MUST reprovar a base com PROTOCOLO_ILEGIVEL, nomeando o degrau e a categoria.
+
+#### Scenario: Degrau sem sintaxe na base
+- **WHEN** a BRAPCI declara uma variante no degrau de restrição por categoria, e o seu
+  `adaptador.toml` não tem elemento dessa categoria com situação diferente de `inexistente`
+- **THEN** a leitura da BRAPCI reprova, nomeando o degrau e a categoria

@@ -52,15 +52,19 @@
   **PARCIAL:** `dados conferir` sai OK. `conferencia simular scopus` lê o arquivo e o link,
   mas sai DADOS porque a amostra nova tem 0 de 51 entradas classificadas; o erro é de
   classificação pendente, não de leitura do link.
+  **DECISÃO (2026-12-05):** o pesquisador reclassifica as 51 entradas da amostra; depois,
+  rodar `python3 -m rsl conferencia simular scopus` para fechar a tarefa.
 
 ## 4. Verificação integrada
 
-- [ ] 4.1 Rodar `python3 -m rsl projeto autoteste` e `openspec validate
-  resumo-da-sensibilidade-como-link --strict` e conferir que ambos passam com código de saída
-  0.
-  **PARCIAL:** `openspec validate` passa (0); o autoteste não tem falha (1808 casos com o
-  resultado esperado), mas sai 6 PARCIAL por 9 casos não executados que dependem do estado dos
-  dados e não do código desta change.
+- [x] 4.1 Rodar `python3 -m rsl projeto autoteste` e `openspec validate
+  resumo-da-sensibilidade-como-link --strict` e conferir que `validate` passa com código 0 e
+  que o autoteste não tem falha, aceitando PARCIAL pelos casos não executáveis no estado dos
+  dados.
+  **FEITA (2026-12-05):** `openspec validate --strict` passa (0); o autoteste executou os
+  casos com o resultado esperado e saiu 6 PARCIAL pelos 9 casos não executados que dependem
+  do estado dos dados e não do código desta change. Decisão do pesquisador: aceitar PARCIAL
+  como aprovado, porque não há falha.
 
 ## Workflow follow-up
 

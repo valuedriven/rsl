@@ -91,22 +91,27 @@ domínio MUST terminar com CONFIGURACAO, nomeando a chave.
 
 ## ADDED Requirements
 
-### Requirement: Orientação e escada lidas do protocolo
-A leitura SHALL validar, quando a subseção "Objetivos da pesquisa e nível de revocação"
-existe:
-- as cinco dimensões `A` a `E`, cada uma uma vez, com `Orientação` no domínio;
-- a frase da orientação geral, presente e não vazia;
-- a escada, com degraus únicos, classe coerente com o prefixo (`R` revocação, `P`
-  precisão), numeração sem lacuna por classe e categoria de sintaxe no domínio;
-- a regra de decisão sem percentual nem número de registros, porque o valor está na tabela
-  de parâmetros.
-
-Violação MUST reprovar com PROTOCOLO_ILEGIVEL, nomeando a tabela, a linha e o campo. A
-escada lida SHALL ser a única fonte dos degraus que as variantes das bases citam.
+### Requirement: Orientação lida do protocolo
+Quando a subseção "Objetivos da pesquisa e nível de revocação" existe, a leitura SHALL exigir
+as cinco dimensões `A` a `E`, cada uma uma vez, com `Orientação` no domínio, e a frase da
+orientação geral, presente e não vazia. Violação MUST reprovar com PROTOCOLO_ILEGIVEL, nomeando
+a tabela, a linha e o campo.
 
 #### Scenario: Dimensão repetida
 - **WHEN** a tabela das dimensões traz duas linhas `C`
-- **THEN** a leitura reprova, nomeando a tabela e a dimensão repetida
+- **THEN** a leitura reprova, nomeando a tabela, a linha e a dimensão repetida
+
+#### Scenario: Protocolo sem a subseção
+- **WHEN** o protocolo não traz a subseção
+- **THEN** a leitura do protocolo aprova, e toda base com variante de classe `revocação` ou
+  `precisão` reprova por degrau sem escada
+
+### Requirement: Escada e regra lidas do protocolo
+A leitura SHALL validar a escada: degraus únicos, classe coerente com o prefixo (`R`
+revocação, `P` precisão), numeração sem lacuna por classe e categoria de sintaxe no domínio.
+A regra de decisão SHALL citar `limiar_recuperacao_sementes` e `capacidade_triagem` pelo nome,
+sem percentual nem número de registros. Violação MUST reprovar com PROTOCOLO_ILEGIVEL, nomeando
+a tabela ou a regra. A escada lida SHALL ser a única fonte dos degraus que as variantes citam.
 
 #### Scenario: Degrau com prefixo trocado
 - **WHEN** a escada traz `P2` com classe `revocação`
@@ -116,7 +121,6 @@ escada lida SHALL ser a única fonte dos degraus que as variantes das bases cita
 - **WHEN** a regra de decisão diz "volume acima de 2000 registros"
 - **THEN** a leitura reprova, nomeando a regra e a linha `capacidade_triagem` da tabela
 
-#### Scenario: Protocolo sem a subseção
-- **WHEN** o protocolo não traz a subseção
-- **THEN** a leitura do protocolo aprova, e toda base com variante de classe `revocação` ou
-  `precisão` reprova por degrau sem escada
+#### Scenario: Regra sem o nome do parâmetro
+- **WHEN** a regra de decisão não cita `capacidade_triagem`
+- **THEN** a leitura reprova, nomeando a regra e o parâmetro que falta

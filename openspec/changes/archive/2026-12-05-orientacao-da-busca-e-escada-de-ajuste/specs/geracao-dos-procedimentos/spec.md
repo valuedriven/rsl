@@ -42,24 +42,26 @@ fixo. Os cenários dão a correspondência.
 
 ### Requirement: Variantes ordenadas pela escada
 A subseção "Variantes previstas" da §6 SHALL abrir com a orientação geral do protocolo e
-trazer as variantes agrupadas por classe, nesta ordem: contingência, revocação, precisão,
-medição. Nas classes `revocacao` e `precisao`, a ordem SHALL ser a dos degraus na escada do
-protocolo, e, dentro do mesmo degrau, a da declaração; o título de cada variante SHALL
-trazer o degrau e o ajuste da escada. A ordem
-de declaração no `estrategia.toml` MUST NOT alterar a ordem gerada. Cada variante SHALL
-trazer o disparo, com o parâmetro citado pelo nome e pelo comando que exibe o valor, sem
-transcrever o valor, e o texto fixo da sua classe:
-- contingência: a forma se registra como adaptação, e a união das partes é por
-  deduplicação;
-- revocação e precisão: o degrau se mede contra o conjunto-semente; degrau com recuperação
-  das sementes abaixo do limiar é reprovado; a adoção exige emenda;
-- precisão no degrau do operador `NOT`, além disso: antes da adoção, listar e inspecionar os
-  registros que a negação retira;
-- medição: executada fora do corpus, nunca como forma de execução.
+agrupar as variantes por classe, na ordem contingência, revocação, precisão, medição. Em
+`revocacao` e `precisao`, a ordem SHALL ser a dos degraus na escada e, no mesmo degrau, a da
+declaração; o título SHALL trazer o degrau e o ajuste. A ordem de declaração MUST NOT alterar
+a ordem gerada. Base sem variantes não traz a subseção.
 
 #### Scenario: Ordem pela escada
 - **WHEN** a WoS declara, nesta ordem, variantes nos degraus `P3`, `P1` e `R3`
 - **THEN** a §6 traz `R3` na revocação e, na precisão, `P1` antes de `P3`
+
+#### Scenario: Base sem variantes
+- **WHEN** a fonte de uma base não declara `[[variantes]]`
+- **THEN** a §6 não traz a subseção "Variantes previstas"
+
+### Requirement: Disparo e regra de cada variante
+Cada variante SHALL trazer o disparo, com o parâmetro citado pelo nome e pelo comando que
+exibe o valor, sem transcrever o valor, e o texto fixo da classe: contingência, registro como
+adaptação e união por deduplicação; revocação e precisão, medição contra o conjunto-semente,
+reprovação abaixo do limiar e adoção por emenda; medição, execução fora do corpus. O degrau do
+operador `NOT` SHALL exigir, além disso, listar e inspecionar os registros que a negação
+retira, antes da adoção.
 
 #### Scenario: Disparo por volume
 - **WHEN** a Scopus declara uma variante de precisão com `disparo = "volume"`
@@ -69,7 +71,3 @@ transcrever o valor, e o texto fixo da sua classe:
 #### Scenario: Negação
 - **WHEN** a ERIC declara uma variante no degrau da escada cujo ajuste é o operador `NOT`
 - **THEN** a variante gerada traz a exigência de listar e inspecionar os registros retirados
-
-#### Scenario: Base sem variantes
-- **WHEN** a fonte de uma base não declara `[[variantes]]`
-- **THEN** a §6 não traz a subseção "Variantes previstas"

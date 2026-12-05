@@ -338,7 +338,7 @@ def mutacoes(ctx, g):
         k_cat = coluna(t, cab_e, "Categoria de sintaxe")
         dims, degs = L["dimensao"], L["degrau"]
         caso("dimensão repetida", troca_celula(t, dims["D"], k_dim, "C"), P,
-             ("Objetivos da pesquisa", "'C' repetida"))
+             ("Objetivos da pesquisa", f"linha {dims['D'] + 1}", "'C' repetida"))
         caso("dimensão ausente", remove_linhas(t, [dims["E"]]), P, ("falta a dimensão", "E"))
         caso("orientação fora do domínio", troca_celula(t, dims["A"], k_ori, "Máxima"), P,
              ("orientação", "Máxima"))
@@ -372,6 +372,11 @@ def mutacoes(ctx, g):
              sub_na_linha(t, regra, r"abaixo de `limiar_recuperacao_sementes`",
                           "abaixo de 80%") if regra is not None else None,
              P, ("Regra de decisão da escada", "percentual", "limiar_recuperacao_sementes"))
+        for nome in G.PARAMETROS_DA_REGRA:
+            caso(f"regra de decisão sem `{nome}` pelo nome",
+                 troca_linha(t, regra, linhas(t)[regra].replace(f"`{nome}`", "o parâmetro"))
+                 if regra is not None else None, P,
+                 ("Regra de decisão da escada", nome, "pelo nome"))
         caso("regra de decisão ausente",
              remove_linhas(t, [regra]) if regra is not None else None, P,
              "Regra de decisão da escada")

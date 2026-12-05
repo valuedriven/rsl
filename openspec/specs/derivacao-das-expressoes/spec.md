@@ -134,6 +134,37 @@ passagem.
 - **WHEN** a recuperação do conjunto fica abaixo do limiar
 - **THEN** o relato declara a recuperação das sementes abaixo do limiar
 
+### Requirement: Uma ação por saída da derivação
+A derivação SHALL ter três ações, cada uma gravando só a sua saída em `[saidas]`:
+`busca derivar` grava as contagens (`contagens_busca.csv`), `registros derivar` grava os
+registros (`registros.csv`) e `triagem derivar` grava a ordem de triagem
+(`ordem_triagem.csv`). O conteúdo de cada arquivo MUST ser idêntico ao que
+`busca derivar` gravava antes da mudança, sobre as mesmas exportações, e a saída de cada
+ação MUST nomear o arquivo gravado.
+
+#### Scenario: Contagens
+- **WHEN** se executa `busca derivar`
+- **THEN** só `contagens_busca.csv` é gravado, e `registros.csv` e `ordem_triagem.csv` não
+  são tocados
+
+#### Scenario: Registros
+- **WHEN** se executa `registros derivar`
+- **THEN** só `registros.csv` é gravado, com a marca `duplicata_de` da primeira passagem
+
+#### Scenario: Ordem de triagem
+- **WHEN** se executa `triagem derivar`
+- **THEN** só `ordem_triagem.csv` é gravado
+
+#### Scenario: Conteúdo preservado
+- **WHEN** as três ações rodam sobre as mesmas exportações sintéticas que o comando único
+  anterior
+- **THEN** cada arquivo é idêntico byte a byte ao correspondente anterior
+
+#### Scenario: Autoteste das três ações
+- **WHEN** o autoteste roda cada ação sobre exportações sintéticas
+- **THEN** cada uma grava só o seu arquivo, e o conteúdo coincide com o esperado; se uma
+  ação gravar arquivo de outra, o caso falha
+
 ### Requirement: Arquivos de entrada e de saída lidos da configuração
 A derivação, a recuperação das sementes, a fidelidade, a sensibilidade e o instrumento de recuperação das sementes
 SHALL obter do `config.toml` o caminho de cada arquivo que leem ou gravam. Isso inclui
@@ -144,8 +175,9 @@ de `[dados] temporarios`, e o arquivo de sensibilidade de `[analise]`.
 
 #### Scenario: Registro em outro caminho
 - **WHEN** o `config.toml` aponta o registro das execuções para outro caminho
-- **THEN** `busca importar`, `busca obter`, `busca deduplicar`, `busca derivar` e
-  `dados conferir` leem e gravam esse caminho, e as mensagens o nomeiam
+- **THEN** `busca importar`, `busca obter`, `busca deduplicar`, `busca derivar`,
+  `registros derivar`, `triagem derivar` e `dados conferir` leem e gravam esse caminho, e as
+  mensagens o nomeiam
 
 #### Scenario: Cache em outro caminho
 - **WHEN** `[dados] execucoes` aponta outra pasta
@@ -165,8 +197,9 @@ de `[dados] temporarios`, e o arquivo de sensibilidade de `[analise]`.
   gravam esse arquivo
 
 #### Scenario: Saídas da derivação fora de data/
-- **WHEN** `busca derivar` roda com a configuração do projeto
-- **THEN** `registros.csv`, `contagens_busca.csv` e `ordem_triagem.csv` são gravados em
+- **WHEN** `busca derivar`, `registros derivar` e `triagem derivar` rodam com a
+  configuração do projeto
+- **THEN** `contagens_busca.csv`, `registros.csv` e `ordem_triagem.csv` são gravados em
   `tmp/`, e nenhum deles se grava em `data/`
 
 ### Requirement: Retorno declarado obrigatório no registro de execução

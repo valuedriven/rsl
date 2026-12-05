@@ -21,19 +21,10 @@ registros). `documentos gramatica` SHALL exibi-la no grupo do protocolo, como op
 
 ### Requirement: Subseção da orientação da busca no contrato
 A gramática SHALL declarar, como opcional, a subseção de nível 4 "Objetivos da pesquisa e
-nível de revocação", filha de "Fontes de informação" e anterior a "Bases de dados", com:
-- a tabela das dimensões, de colunas `Dimensão`, `Situação do projeto`, `Orientação` e
-  `Onde se materializa`, uma linha por dimensão `A` a `E`, e `Orientação` no domínio
-  `Revocação`, `Precisão` e `Equilíbrio`;
-- a frase "Orientação geral: <texto>.";
-- a tabela "Escada de ajuste", de colunas `Degrau`, `Classe`, `Ajuste`, `Categoria de
-  sintaxe` e `Efeito esperado`, com `Degrau` na forma `Rn` (classe `revocação`) ou `Pn`
-  (classe `precisão`), em ordem crescente do custo esperado — ruído acrescentado, na
-  revocação; recuperação arriscada, na precisão —, e `Categoria de sintaxe` no domínio das
-  categorias de `[[sintaxe]]`;
-- a regra de decisão da escada, que remete aos parâmetros pelo nome, sem repetir o valor.
-
-`documentos gramatica` SHALL exibir a subseção, as tabelas, os domínios e a regra.
+nível de revocação", filha de "Fontes de informação" e anterior a "Bases de dados", com a
+tabela das dimensões (`Dimensão`, `Situação do projeto`, `Orientação`, `Onde se materializa`;
+dimensões `A` a `E`; `Orientação` em `Revocação`, `Precisão` ou `Equilíbrio`) e a frase
+"Orientação geral: <texto>.". `documentos gramatica` SHALL exibi-las com os domínios.
 
 #### Scenario: Subseção no contrato
 - **WHEN** se executa `rsl documentos gramatica`
@@ -44,3 +35,15 @@ nível de revocação", filha de "Fontes de informação" e anterior a "Bases de
 #### Scenario: Subseção fora do lugar
 - **WHEN** a subseção vem depois de "Bases de dados" ou em nível 3
 - **THEN** a leitura reprova com PROTOCOLO_ILEGIVEL, nomeando a subseção e a posição exigida
+
+### Requirement: Escada de ajuste no contrato
+A gramática SHALL declarar, dentro da subseção, a tabela "Escada de ajuste" (`Degrau`,
+`Classe`, `Ajuste`, `Categoria de sintaxe`, `Efeito esperado`), com `Degrau` na forma `Rn`
+(`revocação`) ou `Pn` (`precisão`), em ordem crescente do custo esperado, e `Categoria de
+sintaxe` no domínio de `[[sintaxe]]`; e a regra de decisão, que cita os parâmetros pelo nome
+sem repetir o valor. `documentos gramatica` SHALL exibi-las.
+
+#### Scenario: Escada no contrato
+- **WHEN** se executa `rsl documentos gramatica`
+- **THEN** o grupo do protocolo traz a tabela "Escada de ajuste", os domínios de `Classe` e de
+  `Categoria de sintaxe` e o trecho da regra de decisão
