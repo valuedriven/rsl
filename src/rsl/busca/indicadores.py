@@ -14,10 +14,12 @@ texto registrado difere do vigente na fonte da base.
 
 import datetime
 import json
+import sys
 
 from ..erros import DadosInvalidos
 from ..procedimentos import composicao_da_base
 from . import Busca
+from .copias import bibliotecas_conferidas, relata_status
 from .recuperacao import avalia_recuperacao, recupera_sementes
 from .composicao import satisfaz_em
 from .derivacao import carrega_facetas, facetas_atingidas
@@ -633,8 +635,12 @@ def texto_relatorio(b, registros):
     z = b.d["zotero"]
     linhas = ["# Indicadores de qualidade da busca", "",
               f"- cálculo: {agora}",
-              f"- cópia das sementes: versão {z['versao']}, lida em {z['lida_em']}",
-              f"- protocolo: {b.ctx.caminho_protocolo}", ""]
+              f"- cópia das sementes: versão {z['versao']}, lida em {z['lida_em']}"]
+    conferidas = bibliotecas_conferidas(b.ctx)
+    for biblioteca, info in sorted(conferidas.items()):
+        linhas.append(f"- Zotero {biblioteca}: versão {info['versao']}, conferida em "
+                      f"{info['conferida_em']}")
+    linhas += [f"- protocolo: {b.ctx.caminho_protocolo}", ""]
     nomes = [base["sigla"] for base in b.d["bases"]]
     for nome in nomes + [None]:
         secao = registros if nome is None else [r for r in registros if r["base"] == nome]
@@ -672,11 +678,15 @@ def texto_relatorio(b, registros):
 
 
 def cmd_indicadores(ctx, a=None):
-    b = Busca(ctx)
+    b = Busca(ctx, conferir=True, force=getattr(a, "force", False) if a else False)
     sigla = getattr(a, "sigla", None) if a is not None else None
     if sigla:
         _, sigla = b.exige_bd(sigla)
     registros = calcula(b, sigla)
+    if getattr(a, "json", False):
+        relata_status(ctx, saida=lambda linha: print(linha, file=sys.stderr))
+    else:
+        relata_status(ctx)
     texto = texto_relatorio(b, registros)
     caminho = b.config.saida("indicadores")
     grava_atomico(caminho, texto)

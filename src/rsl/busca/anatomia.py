@@ -22,6 +22,7 @@ from ..erros import DadosInvalidos, Reprovado, Uso
 from ..procedimentos import composicao_da_base, grupo_de_dois
 from ..saida import Saida
 from . import Busca
+from .copias import relata_status
 from .recuperacao import casa_sementes
 from .leitores import le_arquivo
 from .registro import carrega_consultas
@@ -441,5 +442,7 @@ def diagnosticar(b, base, retornos=(), exportacoes=(), data_hora=None, sementes=
 
 
 def cmd_diagnosticar(ctx, a):
-    return diagnosticar(Busca(ctx), a.base, a.retorno or (), a.exportacao or (),
-                        a.data_hora)
+    b = Busca(ctx, conferir=True, force=getattr(a, "force", False))
+    codigo = diagnosticar(b, a.base, a.retorno or (), a.exportacao or (), a.data_hora)
+    relata_status(ctx)
+    return codigo

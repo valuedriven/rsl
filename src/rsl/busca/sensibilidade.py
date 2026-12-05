@@ -30,9 +30,9 @@ from ..markdown import normaliza
 from ..saida import Saida, mais_grave
 from . import Busca
 from .composicao import satisfaz_em
+from .copias import relata_status
 from .derivacao import texto_do
-from .registro import (carrega_consultas, chave_dedup, exige_vigentes,
-                       recorta_local, registros_da_consulta)
+from .registro import (carrega_consultas, chave_dedup, coleta, exige_vigentes)
 
 # Ordem dos campos de cada tabela: o que se lê vem primeiro e `elegivel` fecha a entrada.
 CAMPOS = ("doi", "titulo", "ano", "palavras_chave", "resumo", "facetas", "nota", "elegivel")
@@ -574,13 +574,11 @@ def registros_da_expressao(b, base, ident, validas):
     if not consultas:
         return None
     chaves, registros = set(), []
-    for c in consultas:
-        mantidos, _ = recorta_local(b, base, registros_da_consulta(c))
-        for r in mantidos:
-            k = chave_dedup(r)
-            if k not in chaves:
-                chaves.add(k)
-                registros.append(r)
+    for r in coleta(b, consultas):
+        k = chave_dedup(r)
+        if k not in chaves:
+            chaves.add(k)
+            registros.append(r)
     return registros
 
 
@@ -712,4 +710,7 @@ def sensibilidade(b, base=None):
 
 
 def cmd_sensibilidade(ctx, a):
-    return sensibilidade(Busca(ctx), a.base)
+    b = Busca(ctx, conferir=True, force=getattr(a, "force", False))
+    codigo = sensibilidade(b, a.base)
+    relata_status(ctx)
+    return codigo

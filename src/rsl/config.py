@@ -37,7 +37,11 @@ ESQUEMA = {
                    "sementes", "avaliacao"),
     "zotero": ("seeds_library", "seeds_collection", "acesso", "search_library",
                "search_collection"),
+    "metadados": ("campos",),
 }
+# Campos que o complemento preenche, de fonte externa, quando estão vazios no item.
+CAMPOS_METADADOS = ("resumo", "palavras_chave", "idioma")
+CAMPOS_METADADOS_PADRAO = ("resumo", "palavras_chave")
 # Chaves do esquema que podem faltar. Nenhuma falta: as duas bibliotecas e as duas coleções do
 # Zotero são obrigatórias, e cada uma nomeia o par a que pertence. A chave opcional continua
 # possível por este conjunto, e quem precisar dela pede `Configuracao.exige`.
@@ -295,6 +299,14 @@ def valida(dado, nome=NOME, gitignore=None):
     if dado["zotero"]["acesso"] not in ACESSOS:
         raise ConfiguracaoInvalida(f"{nome}: `[zotero] acesso` {dado['zotero']['acesso']!r} "
                                    f"fora dos valores aceitos: {', '.join(ACESSOS)}")
+    campos = dado["metadados"]["campos"]
+    if not isinstance(campos, list) or any(not isinstance(c, str) or c not in CAMPOS_METADADOS
+                                           for c in campos):
+        raise ConfiguracaoInvalida(
+            f"{nome}: `[metadados] campos` {campos!r} fora dos valores aceitos: "
+            f"{', '.join(CAMPOS_METADADOS)}")
+    if len(set(campos)) != len(campos):
+        raise ConfiguracaoInvalida(f"{nome}: `[metadados] campos` {campos!r} repete um campo")
     _registros(dado, nome)
     _temporarios(dado, nome, RAIZ / ".gitignore" if gitignore is None else gitignore)
     # Todo padrão de qualidade é validado no mesmo domínio da tabela do protocolo, mesmo

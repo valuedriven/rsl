@@ -217,10 +217,13 @@ def relata(d):
 
 
 def cmd_ensaiar(ctx, a=None):
+    from .busca.copias import confere_sementes, relata_status  # noqa: PLC0415
+    confere_sementes(ctx, force=getattr(a, "force", False) if a else False)
     d = ctx.protocolo()
     copia = d.get("zotero")
     if copia:
         print(f"Cópia da coleção do Zotero: versão {copia['versao']}, lida em "
               f"{copia['lida_em']}.")
     print("\n".join(relata(d)))
+    relata_status(ctx)
     return Saida.OK

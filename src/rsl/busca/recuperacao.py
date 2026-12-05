@@ -4,6 +4,7 @@ from .. import doi as _doi
 from ..markdown import normaliza
 from ..saida import Saida
 from . import Busca
+from .copias import relata_status
 from .registro import coleta, consultas_do_corpus, exige_registros, identifica
 
 
@@ -132,4 +133,7 @@ def recuperacao(b):
 
 
 def cmd_recuperacao(ctx, a=None):
-    return recuperacao(Busca(ctx))
+    b = Busca(ctx, conferir=True, force=getattr(a, "force", False) if a else False)
+    codigo = recuperacao(b)
+    relata_status(ctx)
+    return codigo

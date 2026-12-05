@@ -224,7 +224,7 @@ def _parser():
              "coleção e encadeia, em ordem e parando na primeira falha: cópia da coleção em "
              "[dados] zotero → metadados pela OpenAlex → complemento do resumo pelo Crossref "
              "→ complemento do Zotero (resumo onde está vazio e palavras-chave como etiquetas "
-             "automáticas novas)", "zotero", "cmd_sincronizar")
+             "automáticas novas, só no item sem nenhuma etiqueta)", "zotero", "cmd_sincronizar")
     p.add_argument("--gravar", action="store_true",
                    help="guarda o ponto de restauração, grava item a item (acrescentar → "
                         "criar → retirar), com controle de versão, e roda as etapas "
@@ -237,16 +237,22 @@ def _parser():
                         "comandos leem o configurado e podem reprovar com DADOS")
 
     grupo("cobertura", "cobertura lexical (dry run) das sementes sobre a cópia do Zotero")
-    novo("cobertura", "ensaiar", "cobertura lexical (dry run) sobre a cópia do Zotero: "
-         "imprime os termos de cada faceta no título, nas palavras-chave e no resumo de cada "
-         "semente, com o campo onde apareceram, e as composições das facetas âncora, da "
-         "executada e da sonda; é dry run, não a recuperação das sementes de `recuperacao "
-         "medir`, a única que se compara ao limiar; não grava arquivo",
-         "sementes", "cmd_ensaiar")
+    p = novo("cobertura", "ensaiar", "cobertura lexical (dry run) sobre a cópia do Zotero: "
+             "imprime os termos de cada faceta no título, nas palavras-chave e no resumo de "
+             "cada semente, com o campo onde apareceram, e as composições das facetas "
+             "âncora, da executada e da sonda; é dry run, não a recuperação das sementes de "
+             "`recuperacao medir`, a única que se compara ao limiar; não grava arquivo",
+             "sementes", "cmd_ensaiar")
+    p.add_argument("--force", action="store_true",
+                   help="baixa de novo a cópia da coleção de sementes, mesmo sem mudança no "
+                        "Zotero")
     grupo("recuperacao", "recuperação das sementes: medição contra o limiar e diagnóstico "
           "da perda")
-    novo("recuperacao", "medir", "mede a recuperação das sementes contra o limiar do "
-         "protocolo", "busca.recuperacao", "cmd_recuperacao")
+    p = novo("recuperacao", "medir", "mede a recuperação das sementes contra o limiar do "
+             "protocolo", "busca.recuperacao", "cmd_recuperacao")
+    p.add_argument("--force", action="store_true",
+                   help="baixa de novo todas as cópias que o comando usa, inclusive a das "
+                        "sementes")
     p = novo("recuperacao", "diagnosticar", "anatomia da perda: monta as consultas por nível "
              "com o DOI das sementes não recuperadas; sem --retorno, imprime o roteiro e não "
              "grava", "busca.anatomia", "cmd_diagnosticar")
@@ -259,6 +265,9 @@ def _parser():
                    help="exportação do nível N, quando K > 0")
     p.add_argument("--data-hora", help="data e hora da submissão, ISO 8601; obrigatória com "
                                        "resultado, sem padrão")
+    p.add_argument("--force", action="store_true",
+                   help="baixa de novo todas as cópias que o comando usa, inclusive a das "
+                        "sementes")
 
     grupo("busca", "passos da busca: pasta da base, sondagens de sintaxe, procedimento de "
           "busca, importação das execuções, deduplicação e derivação das expressões")
@@ -359,6 +368,28 @@ def _parser():
                         "Exclui --filtro")
     p.add_argument("--justificar", default="",
                    help="motivo aceito para retorno declarado divergente do arquivo")
+    p = novo("busca", "complementar", "planeja e, com --gravar, preenche no item do Zotero "
+             "o resumo, as palavras-chave e o idioma vazios, a partir da OpenAlex (resumo, "
+             "palavras-chave e idioma) e do Crossref (resumo); sem --gravar, nada consulta "
+             "nem grava", "busca.complemento", "cmd_complementar")
+    p.add_argument("base", metavar="BASE", nargs="?", default=None,
+                   help="sigla da base; o alvo são as coleções das execuções válidas dela")
+    p.add_argument("expressao", metavar="EXPRESSAO", nargs="?", default=None,
+                   help="restringe as execuções à expressão, com o alvo BASE")
+    p.add_argument("--execucao", metavar="ID", default=None,
+                   help="restringe a uma execução registrada da base (ex.: EX3)")
+    p.add_argument("--colecao", metavar="CHAVE", default=None,
+                   help="alvo: os itens de topo da coleção do Zotero")
+    p.add_argument("--item", metavar="CHAVE", default=None,
+                   help="alvo: um único item do Zotero")
+    p.add_argument("--biblioteca", metavar="BIBLIOTECA", default=None,
+                   help="biblioteca do alvo (padrão: a das buscas)")
+    p.add_argument("--campos", metavar="CAMPOS", default=None,
+                   help="campos a completar, separados por vírgula (padrão: [metadados] "
+                        "campos): resumo, palavras_chave, idioma")
+    p.add_argument("--gravar", action="store_true",
+                   help="consulta as fontes para os DOIs sem resultado e grava no Zotero, "
+                        "com ponto de restauração e controle de versão")
     p = novo("busca", "obter", "recompõe o cache da execução a partir da coleção viva e dos "
              "itens que a deduplicação moveu", "busca.execucao", "cmd_obter")
     p.add_argument("base", metavar="BASE")
@@ -369,15 +400,21 @@ def _parser():
     p.add_argument("--gravar", action="store_true",
                    help="move as duplicatas para a subcoleção `duplicatas` e grava as "
                         "contagens")
-    novo("busca", "derivar", "deriva as expressões não executadas, as contagens e a ordem "
-         "de triagem", "busca.derivacao", "cmd_derivar")
+    p = novo("busca", "derivar", "deriva as expressões não executadas, as contagens e a "
+             "ordem de triagem", "busca.derivacao", "cmd_derivar")
+    p.add_argument("--force", action="store_true",
+                   help="baixa de novo todas as cópias que o comando usa, inclusive a das "
+                        "sementes")
     p = novo("busca", "indicadores", "calcula os indicadores de qualidade da busca, imprime "
              "e grava o relatório regenerável em `[saidas] indicadores`; sem sigla, cobre "
-             "todas as bases da tabela e a união. Não acessa rede nem o Zotero: lê o cache "
-             "das exportações, o registro das execuções, as sementes e a amostra classificada",
+             "todas as bases da tabela e a união. Confere com o Zotero cada cópia de que "
+             "precisa (das execuções e das sementes) antes de calcular",
              "busca.indicadores", "cmd_indicadores")
     p.add_argument("sigla", metavar="SIGLA", nargs="?", default=None,
                    help="sigla da base; sem ela, todas as bases e a união")
+    p.add_argument("--force", action="store_true",
+                   help="baixa de novo todas as cópias que o comando usa, inclusive a das "
+                        "sementes")
     p.add_argument("--json", action="store_true",
                    help="emite os registros dos indicadores em JSON no stdout; o relatório "
                         "Markdown continua sendo gravado em `[saidas] indicadores`")
@@ -390,9 +427,15 @@ def _parser():
     p.add_argument("arquivo", metavar="ARQUIVO", nargs="?", default=None,
                    help="exportação da execução direta (padrão: a registrada da expressão "
                         "na base)")
+    p.add_argument("--force", action="store_true",
+                   help="baixa de novo todas as cópias que o comando usa, inclusive a das "
+                        "sementes")
     p = novo("conferencia", "sensibilidade", "mede a perda da sonda para a executada e "
              "grava a amostra a classificar", "busca.sensibilidade", "cmd_sensibilidade")
     p.add_argument("base", metavar="BASE", nargs="?", default=None)
+    p.add_argument("--force", action="store_true",
+                   help="baixa de novo todas as cópias que o comando usa, inclusive a das "
+                        "sementes")
     p = novo("conferencia", "simular", "analisa a perda da sensibilidade: facetas "
              "reconhecidas na amostra, termos candidatos e, com --termo, a executada "
              "ampliada", "busca.simulacao", "cmd_simular")
@@ -400,6 +443,9 @@ def _parser():
     p.add_argument("--termo", nargs=2, action="append", default=[],
                    metavar=("FCTn", "TERMO"),
                    help="termo a acrescentar à faceta não âncora FCTn na simulação; repetível")
+    p.add_argument("--force", action="store_true",
+                   help="baixa de novo todas as cópias que o comando usa, inclusive a das "
+                        "sementes")
 
     return ap, grupos
 

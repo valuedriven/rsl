@@ -9,6 +9,7 @@ from ..erros import DadosInvalidos, Uso
 from ..saida import Saida
 from . import Busca
 from .composicao import satisfaz_em
+from .copias import relata_status
 from .derivacao import carrega_facetas, facetas_atingidas
 from .leitores import le_arquivo
 from ..dados import CMD_IMPORTAR
@@ -146,4 +147,7 @@ def fidelidade(b, base, expr, caminho=None):
 
 
 def cmd_fidelidade(ctx, a):
-    return fidelidade(Busca(ctx), a.base, a.expressao, a.arquivo)
+    b = Busca(ctx, conferir=True, force=getattr(a, "force", False))
+    codigo = fidelidade(b, a.base, a.expressao, a.arquivo)
+    relata_status(ctx)
+    return codigo

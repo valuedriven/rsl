@@ -70,7 +70,8 @@ nome = "Cobertura lexical (dry run)"
 chave = "(não entra no relatório)"
 comando = "cobertura ensaiar"
 pergunta = "As sementes trazem, no título, nas palavras-chave ou no resumo, os termos que a composição da expressão exige?"
-conjunto = "Todas as sementes, com os dados da cópia da coleção do Zotero ([dados] zotero)."
+conjunto = """Todas as sementes, com os dados da cópia da coleção do Zotero ([dados] zotero), \
+conferida contra a coleção viva antes da leitura."""
 numerador = "Sementes com ao menos um termo da STR de cada faceta exigida pela composição."
 denominador = "Todas as sementes."
 calculo = [
@@ -83,9 +84,10 @@ parametro = ""
 consequencia = """Nenhuma decisão: antecipa, antes de executar, onde a busca vai perder sementes por \
 vocabulário. Faceta alinhada sem termo é indício de lacuna de vocabulário a examinar no controle \
 terminológico."""
-limites = """Não é recall e não se compara ao limiar. As palavras-chave vêm da OpenAlex, não da base; \
-a composição ignora a proximidade e os campos que cada base indexa. Por isso fica acima da \
-recuperação das sementes. Campo ausente na cópia não é termo ausente."""
+limites = """Não é recall e não se compara ao limiar. As palavras-chave vêm da base e, no item \
+sem nenhuma etiqueta, do complemento da OpenAlex; a composição ignora a proximidade e os campos \
+que cada base indexa. Por isso fica acima da recuperação das sementes. Campo ausente na cópia não \
+é termo ausente."""
 
 # --- Exportação da executada -------------------------------------------------------------
 
@@ -218,7 +220,8 @@ consequencia = """Acima do parâmetro: a derivação local é abandonada naquela
 conferência passam a ser executadas uma a uma. Abaixo dele, toda divergência se examina registro a \
 registro, porque a derivação é determinística."""
 limites = """Mede a aproximação do casamento local só nas expressões pilotadas; sem piloto, a linha \
-sai não medido."""
+sai não medido. A fidelidade fica não medida enquanto não houver execução direta de EB2/EB3 \
+registrada."""
 
 # --- Integridade ------------------------------------------------------------------------
 
@@ -287,12 +290,12 @@ nome = "Piloto de fidelidade"
 comando = "conferencia fidelidade <base> <expressão>"
 alimenta = ["fidelidade", "integridade_contencao"]
 passos = [
-  "Executar na base, diretamente, a EB2 e a EB3, com os mesmos campos, filtros e data da executada (estado experimental de execução).",
+  "Nas bases cujo procedimento prevê a execução direta de EB2 e EB3, executá-las com os mesmos campos, filtros e data da executada (estado experimental de execução).",
   "Importar cada execução direta com busca importar; ela não compõe o corpus e se descarta depois da comparação.",
   "conferencia fidelidade deriva localmente a mesma expressão sobre a exportação da executada e compara os dois conjuntos.",
   "Examinar as diferenças registro a registro em [saidas] fidelidade e registrar a causa provável (stemming, expansão automática, indexação, sintaxe).",
 ]
-observacao = "Sem piloto, a fidelidade da base sai não medido e as contagens de EB1 a EB3 são só derivadas."
+observacao = "Sem piloto, a fidelidade da base sai não medido e as contagens de EB1 a EB3 são só derivadas. Enquanto não houver execução direta de EB2/EB3 registrada, a fidelidade fica não medida."
 
 [[procedimento]]
 id = "anatomia_da_perda"

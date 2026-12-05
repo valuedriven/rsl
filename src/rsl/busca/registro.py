@@ -92,6 +92,7 @@ def consultas_do_registro(b, dado):
                 "retorno_declarado": e.get("retorno"),
                 "registros_lidos": e.get("registros_lidos"),
                 "duplicatas_removidas": int(e.get("duplicatas_removidas") or 0),
+                "duplicatas": e.get("duplicatas") or [],
                 "identificador": ident,
                 "colecao_zotero": e.get("colecao_zotero", ""),
                 "exportacao": exportacao(b.config, {**e, "base": nome}),
@@ -196,7 +197,11 @@ def coleta(b, consultas, saida=print, retirados=None):
 
     Na base que declara o recorte local, o registro fora da janela do protocolo sai da
     leitura depois de conferida a contagem do arquivo inteiro. `retirados`, quando dado,
-    recebe esses registros (marcados com `recorte = "local"`)."""
+    recebe esses registros (marcados com `recorte = "local"`). Com `b.conferir`, a cópia de
+    cada consulta é conferida com o Zotero antes da leitura (ponto único)."""
+    if getattr(b, "conferir", False):
+        from .copias import confere_execucoes                       # noqa: PLC0415
+        confere_execucoes(b, consultas, force=getattr(b, "force", False))
     tudo = []
     for c in consultas:
         caminho = c["exportacao"]

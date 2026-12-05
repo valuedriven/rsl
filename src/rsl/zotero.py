@@ -45,9 +45,9 @@ import urllib.request
 import uuid
 
 from . import doi as _doi
-from .config import RAIZ, linha_ignorada, relativo
+from . import marcador
+from .config import CAMPOS_METADADOS_PADRAO, RAIZ, linha_ignorada, relativo
 from .erros import ConfiguracaoInvalida, DadosInvalidos, ErroRSL, FonteExterna
-from .markdown import normaliza
 from .saida import Saida
 
 VARIAVEL_CHAVE = "ZOTERO_API_KEY"
@@ -282,6 +282,145 @@ def le_colecao(cliente, biblioteca, colecao):
             "via": cliente.via, "lida_em": lida, "itens": itens}
 
 
+# ------------------------------------------------------- versões para a conferência
+def _chave_e_versao(item):
+    dado = item.get("data") or {}
+    chave = item.get("key") or dado.get("key")
+    versao = item.get("version", dado.get("version"))
+    if not chave or versao is None:
+        raise FonteExterna("item sem chave ou versão na resposta do Zotero")
+    return str(chave), int(versao)
+
+
+def marcador_de_doc(doc):
+    """O marcador de uma cópia lida por `le_colecao`, com a versão de cada item."""
+    itens = dict(_chave_e_versao(item) for item in doc.get("itens") or [])
+    return {
+        "biblioteca": doc["biblioteca"],
+        "colecao": doc["colecao"],
+        "via": via_da_copia(doc),
+        "versao_biblioteca": int(doc["versao"]),
+        "itens": itens,
+        "colecao_chaves": sorted(itens),
+        "lida_em": doc["lida_em"],
+        # Última verificação que reaproveitou a cópia: permite o caminho barato (304) mesmo
+        # depois de uma mudança da biblioteca fora desta coleção.
+        "versao_verificada": int(doc["versao"]),
+        "verificada_em": doc["lida_em"],
+    }
+
+
+def versao_biblioteca(cliente, biblioteca, desde=None):
+    """(304, None) quando nada mudou desde `desde`; (200, versão) com a versão corrente.
+
+    É o nível 1 da conferência: um pedido condicional por biblioteca. `desde` ausente ou
+    zero faz o pedido sem o cabeçalho."""
+    caminho = f"{biblioteca}/items?" + urllib.parse.urlencode({"limit": 1})
+    cabecalhos = ({"If-Modified-Since-Version": str(int(desde))}
+                  if desde not in (None, "", 0, "0") else {})
+    status, h, _ = cliente.pedido("GET", caminho, cabecalhos=cabecalhos, aceitar=(304,))
+    rotulo = cliente.rotulo("GET", caminho)
+    if status == 304:
+        return 304, None
+    if status != 200:
+        raise FonteExterna(f"resposta HTTP {status} em {rotulo}")
+    _sem_espera(h, rotulo)
+    try:
+        return 200, int(h["last-modified-version"])
+    except (KeyError, ValueError):
+        raise FonteExterna(f"resposta sem `Last-Modified-Version` em {rotulo}") from None
+
+
+def versoes_da_colecao(cliente, biblioteca, colecao):
+    """({chave: versão} dos itens de topo da coleção, versão da biblioteca na leitura).
+
+    É o nível 2 da conferência: o mapa diz se entrou, saiu ou mudou item da coleção."""
+    itens, inicio, total, versao = {}, 0, None, None
+    while total is None or inicio < total:
+        caminho = (f"{biblioteca}/collections/{colecao}/items/top?"
+                   + urllib.parse.urlencode({"format": "versions", "limit": POR_PAGINA,
+                                             "start": inicio}))
+        status, h, texto = cliente.pedido("GET", caminho)
+        rotulo = cliente.rotulo("GET", caminho)
+        if status != 200:
+            raise FonteExterna(f"resposta HTTP {status} em {rotulo}")
+        _sem_espera(h, rotulo)
+        try:
+            pagina = json.loads(texto)
+            total = int(h.get("total-results", len(pagina)))
+            versao = int(h["last-modified-version"])
+        except (json.JSONDecodeError, KeyError, TypeError, ValueError):
+            raise FonteExterna(f"resposta fora do formato esperado em {rotulo}") from None
+        if not isinstance(pagina, dict):
+            raise FonteExterna(f"resposta fora do formato esperado em {rotulo}")
+        itens.update({str(k): int(v) for k, v in pagina.items()})
+        if not pagina:
+            break
+        inicio += len(pagina)
+    return itens, versao
+
+
+def versoes_dos_itens(cliente, biblioteca, chaves):
+    """{chave: versão} das chaves pedidas, em lotes de 50. Chave ausente do mapa foi
+    apagada da biblioteca (ou está na lixeira)."""
+    mapa = {}
+    chaves = [str(c) for c in chaves if c]
+    for i in range(0, len(chaves), 50):
+        lote = chaves[i:i + 50]
+        caminho = (f"{biblioteca}/items?"
+                   + urllib.parse.urlencode({"itemKey": ",".join(lote),
+                                             "format": "versions"}))
+        status, h, texto = cliente.pedido("GET", caminho)
+        rotulo = cliente.rotulo("GET", caminho)
+        if status != 200:
+            raise FonteExterna(f"resposta HTTP {status} em {rotulo}")
+        _sem_espera(h, rotulo)
+        try:
+            pagina = json.loads(texto)
+        except json.JSONDecodeError:
+            raise FonteExterna(f"resposta fora do formato esperado em {rotulo}") from None
+        if not isinstance(pagina, dict):
+            raise FonteExterna(f"resposta fora do formato esperado em {rotulo}")
+        mapa.update({str(k): int(v) for k, v in pagina.items()})
+    return mapa
+
+
+def le_item(cliente, biblioteca, item):
+    """Um item lido pela via do cliente, no formato json (com `key`, `version` e `data`).
+    Item ausente ou na lixeira é DADOS, sem nada gravar."""
+    caminho = (f"{biblioteca}/items/{item}?"
+               + urllib.parse.urlencode({"format": "json"}))
+    status, h, texto = cliente.pedido("GET", caminho)
+    rotulo = cliente.rotulo("GET", caminho)
+    if status == 404:
+        raise DadosInvalidos(f"item {item} não existe na biblioteca {biblioteca} "
+                             f"({rotulo}); nada foi lido")
+    if status != 200:
+        raise FonteExterna(f"resposta HTTP {status} em {rotulo}")
+    _sem_espera(h, rotulo)
+    try:
+        dado = json.loads(texto)
+    except json.JSONDecodeError:
+        raise FonteExterna(f"resposta fora do formato esperado em {rotulo}") from None
+    if not isinstance(dado, dict) or not (dado.get("key") or (dado.get("data") or {}).get("key")):
+        raise FonteExterna(f"resposta fora do formato esperado em {rotulo}")
+    return dado
+
+
+def ris_do_item(cliente, biblioteca, item):
+    """O RIS de um item, pela via do cliente. Item ausente é DADOS, sem apagar a cópia."""
+    caminho = f"{biblioteca}/items/{item}?format=ris"
+    status, h, texto = cliente.pedido("GET", caminho)
+    rotulo = cliente.rotulo("GET", caminho)
+    if status == 404:
+        raise DadosInvalidos(f"item {item}, registrado em `duplicatas`, não existe mais na "
+                             f"biblioteca ({rotulo}); a cópia não foi alterada")
+    if status != 200:
+        raise FonteExterna(f"resposta HTTP {status} em {rotulo}")
+    _sem_espera(h, rotulo)
+    return texto
+
+
 # --------------------------------------------------------------------- coleções
 def subcolecoes(cliente, biblioteca, mae):
     """[(chave, nome)] das coleções-filhas de `mae` (None: as da raiz da biblioteca), lidas
@@ -440,6 +579,8 @@ def campos(item):
         "paginas": (dado.get("pages") or "").strip(),
         "resumo": (dado.get("abstractNote") or "").strip(),
         "palavras_chave": [t["tag"] for t in dado.get("tags") or [] if t.get("tag")],
+        "idioma": (dado.get("language") or "").strip(),
+        "extra": (dado.get("extra") or "").strip(),
         "colecoes": list(dado.get("collections") or []),
     }
 
@@ -451,6 +592,28 @@ def por_doi(doc):
         c = campos(item)
         saida.setdefault(c["doi"], []).append(c)
     return saida
+
+
+def campos_vazios(c, pedidos):
+    """Os campos pedidos que estão vazios no item, na ordem em que foram pedidos.
+
+    `c` é o que `campos()` devolve; `pedidos` é a lista de `campos`. `resumo` e `idioma`
+    vazios são texto em branco; `palavras_chave` vazio é item sem nenhuma etiqueta."""
+    vazios = []
+    for campo in pedidos:
+        valor = c.get(campo)
+        if campo == "palavras_chave":
+            if not valor:
+                vazios.append(campo)
+        elif not str(valor or "").strip():
+            vazios.append(campo)
+    return vazios
+
+
+def linha_proveniencia(campo, fonte, data=None):
+    """A linha que o complemento acrescenta ao `Extra` do item: campo, fonte e data."""
+    data = data or datetime.date.today().isoformat()
+    return f"rsl-complemento: {campo} {fonte} {data}"
 
 
 # ------------------------------------------------------------------------- cópia
@@ -622,50 +785,69 @@ def copia(ctx, cliente):
     for l in linhas:
         print(l)
     grava_json(destino, nova, cliente.chave)
+    marcador.grava(destino, marcador_de_doc(nova))
     print(f"Cópia gravada em {relativo(destino)}.")
     return nova
 
 
 # -------------------------------------------------------------------- complemento
-def plano(doc, dois_sementes, respostas):
-    """O que a etapa de complemento de `sementes sincronizar --gravar` grava, por item.
+def plano(itens, pedidos, respostas, dois=None):
+    """O que o complemento grava, por item.
 
-    `dois_sementes`: DOIs normalizados do arquivo de sementes; `respostas`: {DOI: (resumo,
-    [palavras-chave])} gravados (resumo da OpenAlex ou, na falta, do Crossref).
-    Devolve (ações, fora): ações [{"item", "resumo", "etiquetas", "retirar"}] só dos itens
-    com algo a gravar; fora, os itens que não estão no arquivo de sementes (o alinhamento os
-    retira da coleção antes do complemento).
-    """
-    acoes, fora = [], []
-    for item in doc.get("itens") or []:
+    `itens`: os itens do alvo; `pedidos`: os campos de `[metadados] campos` (ou de
+    `--campos`); `respostas`: {DOI: {campo: valor, "fonte_resumo": fonte}} do cache de
+    metadados; `dois`, quando dado, restringe os itens a esses DOIs (o arquivo de sementes).
+    Só entra no plano o item com campo pedido vazio, e só o campo que a resposta preenche.
+    Devolve (ações, fora, sem_doi): `fora`, os itens cujo DOI não está em `dois`; `sem_doi`,
+    os itens sem DOI que não são de `fora` (o alvo do complemento os relata por título)."""
+    acoes, fora, sem_doi = [], [], []
+    for item in itens:
         c = campos(item)
-        if c["doi"] not in dois_sementes:
+        if dois is not None and c["doi"] not in dois:
             fora.append(c)
             continue
-        resumo, palavras = respostas.get(c["doi"], ("", []))
-        novo_resumo = resumo if resumo and not c["resumo"] else None
-        existentes = {normaliza(t) for t in c["palavras_chave"]}
-        novas = []
-        for p in palavras:
-            if p and normaliza(p) not in existentes:
-                existentes.add(normaliza(p))
-                novas.append(p)
-        if novo_resumo or novas:
-            acoes.append({"item": item, "campos": c, "resumo": novo_resumo,
-                          "etiquetas": novas, "retirar": False})
-    return acoes, fora
+        if not c["doi"]:
+            sem_doi.append(c)
+            continue
+        vazios = campos_vazios(c, pedidos)
+        if not vazios:
+            continue
+        r = respostas.get(c["doi"]) or {}
+        acao = {"item": item, "campos": c, "resumo": None, "etiquetas": [],
+                "idioma": None, "proveniencia": []}
+        if "resumo" in vazios and r.get("resumo"):
+            acao["resumo"] = r["resumo"]
+            acao["proveniencia"].append(("resumo", r.get("fonte_resumo") or "fonte externa"))
+        if "palavras_chave" in vazios and r.get("palavras_chave"):
+            acao["etiquetas"] = [t for t in r["palavras_chave"] if t]
+            if acao["etiquetas"]:
+                acao["proveniencia"].append(("palavras_chave", "OpenAlex"))
+        if "idioma" in vazios and r.get("idioma"):
+            acao["idioma"] = r["idioma"]
+            acao["proveniencia"].append(("idioma", "OpenAlex"))
+        if acao["proveniencia"]:
+            acoes.append(acao)
+    return acoes, fora, sem_doi
 
 
-def corpo_da_acao(acao, colecao):
-    """O PATCH de uma ação: só os campos que mudam; etiquetas existentes preservadas."""
+def corpo_da_acao(acao, colecao=None, data=None):
+    """O PATCH de uma ação: só os campos que mudam; etiquetas e `Extra` anteriores
+    preservados, e a linha de proveniência de cada campo acrescentada ao `Extra`."""
     dado = acao["item"].get("data") or {}
     corpo = {}
-    if acao["resumo"]:
+    if acao.get("resumo"):
         corpo["abstractNote"] = acao["resumo"]
-    if acao["etiquetas"]:
+    if acao.get("etiquetas"):
         corpo["tags"] = list(dado.get("tags") or []) + [
             {"tag": t, "type": ETIQUETA_AUTOMATICA} for t in acao["etiquetas"]]
-    if acao["retirar"]:
+    if acao.get("idioma"):
+        corpo["language"] = acao["idioma"]
+    if acao.get("proveniencia"):
+        anterior = (dado.get("extra") or "").strip("\n")
+        linhas = [linha_proveniencia(campo, fonte, data)
+                  for campo, fonte in acao["proveniencia"]]
+        corpo["extra"] = (anterior + "\n" if anterior else "") + "\n".join(linhas)
+    if acao.get("retirar"):
         corpo["collections"] = [c for c in dado.get("collections") or [] if c != colecao]
     if acao.get("acrescentar"):
         atuais = list(dado.get("collections") or [])
@@ -673,21 +855,33 @@ def corpo_da_acao(acao, colecao):
     return corpo
 
 
-def imprime_plano(acoes, fora):
+def imprime_plano(acoes, fora=(), sem_doi=(), nao_consultados=0):
+    """O plano por item: campos a gravar e a fonte de cada um; itens sem DOI e DOIs ainda
+    não consultados, quando o alvo os tem."""
     print(f"Plano: {len(acoes)} item(ns) com algo a gravar.")
     for x in acoes:
         c = x["campos"]
         partes = []
-        if x["resumo"]:
-            partes.append(f"resumo ({len(x['resumo'].split())} palavras)")
-        if x["etiquetas"]:
-            partes.append(f"{len(x['etiquetas'])} etiqueta(s) automática(s): "
-                          + "; ".join(x["etiquetas"]))
+        for campo, fonte in x.get("proveniencia") or []:
+            if campo == "resumo":
+                partes.append(f"resumo ({len(x['resumo'].split())} palavras, {fonte})")
+            elif campo == "palavras_chave":
+                partes.append(f"{len(x['etiquetas'])} etiqueta(s) automática(s) ({fonte}): "
+                              + "; ".join(x["etiquetas"]))
+            else:
+                partes.append(f"idioma {x['idioma']} ({fonte})")
         print(f"  {c['doi']}: " + " + ".join(partes))
     if fora:
         print(f"Itens da coleção fora do arquivo de sementes ({len(fora)}), só relatados:")
         for c in fora:
             print(f"  {_rotulo(c['doi'], c)} — {c['titulo'][:70]}")
+    if sem_doi:
+        print(f"Itens sem DOI ({len(sem_doi)}), não consultados nem gravados:")
+        for c in sem_doi:
+            print(f"  {c['chave_item']} — {c['titulo'][:70] or '(sem título)'}")
+    if nao_consultados:
+        print(f"DOIs ainda não consultados no cache de metadados: {nao_consultados} "
+              f"(com --gravar, a consulta é uma por DOI, com pausa).")
 
 
 def aplica(cliente, biblioteca, colecao, acoes, feitas=None,
@@ -742,8 +936,9 @@ def ponto_de_restauracao(ctx, destino, lida=None):
 
 
 def completa(ctx, cliente, gravar=False):
-    """A etapa de complemento: imprime o plano e, com `gravar`, aplica-o e regrava a cópia.
-    Não devolve nada: o plano, para inspeção, é `plano()`."""
+    """A etapa de complemento das sementes: imprime o plano e, com `gravar`, aplica-o e
+    regrava a cópia. Os campos vêm de `[metadados] campos`, e só o campo vazio no item entra
+    no plano. Não devolve nada: o plano, para inspeção, é `plano()`."""
     from .metadados import CROSSREF, OPENALEX, respostas_gravadas, tem_resultado  # noqa: PLC0415
     biblioteca, colecao = _configurado(ctx)
     destino = ctx.config.caminho("dados.zotero")
@@ -761,17 +956,18 @@ def completa(ctx, cliente, gravar=False):
                              f"Zotero")
     sementes = [e for e in ctx.protocolo()["sementes"] if e.get("doi")]
     dois = {_doi.normaliza(e["doi"]) for e in sementes}
+    pedidos = ctx.config.valor("metadados.campos")
     sem_cache = not any(tem_resultado(ctx, f, sementes) for f in (OPENALEX, CROSSREF))
-    # Cache ausente não é "nada a completar": relata a falta, e o plano não traz resumo nem
-    # palavras-chave.
+    # Cache ausente não é "nada a completar": relata a falta, e o plano não traz campo algum.
     respostas = {} if sem_cache else respostas_gravadas(ctx, dois)
-    acoes, fora = plano(doc, dois, respostas)
+    acoes, fora, _ = plano(doc.get("itens") or [], pedidos, respostas, dois)
     print(f"Cópia lida: versão {doc['versao']}, lida em {doc['lida_em']}.")
+    print(f"Campos do complemento: {', '.join(pedidos)}.")
     if sem_cache:
         print(f"Nenhuma resposta da OpenAlex nem do Crossref no cache "
               f"{relativo(ctx.config.caminho('dados.metadados'))} ([dados] metadados) para as "
-              f"sementes: o plano não completa resumo nem palavras-chave. A etapa de "
-              f"metadados de  {CMD_COPIAR}  as consulta antes do complemento.")
+              f"sementes: o plano não completa campo algum. A etapa de metadados de  "
+              f"{CMD_COPIAR}  as consulta antes do complemento.")
     imprime_plano(acoes, fora)
     if not gravar:
         print("Sem --gravar: nada foi gravado no Zotero.")
@@ -1023,7 +1219,8 @@ def encadeia(ctx, cliente, p, abrir=None, pausa=None):
               f"{CMD_SINCRONIZAR} --gravar")
     espera = M.PAUSA if pausa is None else pausa
     _etapa(ETAPAS[1], lambda: M.executa(cx, M.OPENALEX, abrir=abrir, pausa=espera))
-    _etapa(ETAPAS[2], lambda: M.executa(cx, M.CROSSREF, abrir=abrir, pausa=espera))
+    if "resumo" in cx.config.valor("metadados.campos"):
+        _etapa(ETAPAS[2], lambda: M.executa(cx, M.CROSSREF, abrir=abrir, pausa=espera))
     _etapa(ETAPAS[3], lambda: completa(cx, cliente, gravar=True))
 
 

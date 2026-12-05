@@ -72,6 +72,44 @@ curl -d '{ "appName": "<nome da aplicação>" }' -H "Content-Type: application/j
 Os dois valores vão para o `.env` (`ZOTERO_SERVER_ID=…` e `ZOTERO_LOCAL_API_KEY=…`), nunca
 para arquivo versionado nem para a conversa com o agente.
 
+### Cópia conferida, `--force` e complemento
+
+O Zotero é a fonte única dos dados dos estudos. As sementes e os registros das execuções
+saem das coleções dele; a cópia em `[dados]` é cache de leitura, não se edita. As
+palavras-chave do estudo ficam nas etiquetas do item: as automáticas, criadas na importação,
+e as de trabalho, criadas pelo pesquisador, convivem no mesmo campo; o item com qualquer
+etiqueta conta como tendo palavras-chave, e o complemento não acrescenta as da OpenAlex.
+
+Antes de ler uma cópia, os subcomandos de análise conferem se ela corresponde à coleção viva,
+em dois níveis: a versão da biblioteca (`If-Modified-Since-Version`) e o mapa de versões da
+coleção. Só o que mudou é baixado, e o marcador `<arquivo>.versao.json` guarda biblioteca,
+coleção, via, versão de cada item e a data da leitura e da verificação; uma mudança em outra
+coleção reaproveita a cópia sem baixar. Os subcomandos de análise aceitam `--force`, que baixa
+de novo mesmo com a cópia atualizada. `busca importar` grava a cópia baixada da coleção com
+marcador, em vez da exportação da base, e `busca obter` recompõe o cache pela mesma via.
+
+`busca complementar` preenche no item do Zotero os campos vazios de resumo, palavras-chave e
+idioma (lista de `[metadados] campos` ou de `--campos`), com fonte externa só para o campo
+vazio: OpenAlex para os três, e Crossref para o resumo que continuar vazio. Cada campo
+gravado deixa no `Extra` a linha `rsl-complemento: <campo> <fonte> <AAAA-MM-DD>`. O alvo é
+uma base (opcionalmente por expressão e execução), uma coleção ou um item; sem `--gravar`, o
+comando só lê o Zotero e o cache e imprime o plano, sem consultar fonte externa nem gravar.
+
+### Termos de uso e limites das fontes externas
+
+Conferidos em **2026-12-04** nas páginas oficiais. O projeto não envia e-mail nem outra
+identificação pessoal, faz uma consulta por vez e para no primeiro erro, sem nova tentativa
+(AGENTS.md §9).
+
+| Fonte | Termo e limite vigente | Fonte da informação |
+| --- | --- | --- |
+| OpenAlex | Uso casual sem chave; a chave gratuita eleva o orçamento diário e é exigida para paginar além da primeira página. Limite por segundo: **10 sem chave**, 30 com chave gratuita; orçamento diário de US$ 1 na conta gratuita. Excesso responde 429 com `Retry-After`. Dados em CC0. | <https://docs.openalex.org/how-to-use-the-api/rate-limits-and-authentication> |
+| Crossref | Acesso sem cadastro. Pool público: consulta de DOI **5 req/s**, concorrência 1; filtros e consultas 1 req/s, concorrência 1. O pool *polite* (10 req/s, concorrência 3) exige `mailto` ou `agent` com e-mail, que o projeto não envia. Excesso responde 429; bloqueio manual responde 403. | <https://www.crossref.org/documentation/retrieve-metadata/rest-api/access-and-authentication/> |
+| API web do Zotero | Sem limite numérico publicado; pode enviar `Backoff` e responde 429 com `Retry-After`; no máximo cerca de 4 requisições concorrentes. A API local não aplica limite. Os termos proíbem sobrecarregar o serviço e acessá-lo por rastreamento fora da API. | <https://www.zotero.org/support/dev/web_api/v3/basics> e <https://www.zotero.org/support/terms/terms_of_service> |
+
+Como a consulta é uma por DOI, com pausa de 1 s (`metadados.PAUSA`), ela fica dentro dos
+limites acima. Aumentar a cadência ou paralelizar exige conferir de novo estes limites.
+
 ### Primeira leitura do estado
 
 Para saber onde o projeto está, o que existe, o que falta, o que está defasado e o que foi
@@ -187,10 +225,10 @@ fora do seu lugar:
 | `data/flexoes.toml` (`[dados] flexoes`) | registro | exceções de flexão de número dos termos das STR, por idioma (irregular, não contável, vetada), cada uma com a origem | pesquisador; agente, a pedido, com revisão antes de gravar |
 | `analise/sensibilidade_<base>.toml` (`[analise] sensibilidade`) — *sob demanda* | juízo | amostra da sonda a classificar (`[[amostra]]`, com `doi`, `titulo`, `ano`, `palavras_chave` e `resumo` calculados, e `elegivel` — vazio, `yes` ou `no` —, `facetas` e `nota`); o `resumo` só fica na entrada sem `elegivel`, e a regravação preserva a classificação | `conferencia sensibilidade`; pesquisador classifica |
 | `tmp/` (`[dados] temporarios`) — *sob demanda* | saída e cache | o que se obtém do Zotero, as saídas regeneráveis e as exportações usadas nas sondagens; regenerável, fora do controle de versão | subcomandos que obtêm do Zotero ou gravam saídas |
-| `tmp/execucoes/<sigla>/<identificador>.ris` (`[dados] execucoes`) — *sob demanda* | cache | exportação original de cada execução, gravada no registro e recomposta por `busca obter` | `busca importar`; `busca obter` |
-| `tmp/zotero_sementes.json` (`[dados] zotero`) — *sob demanda* | cache | cópia da coleção de sementes, lida pelos comandos de análise em vez do Zotero | `sementes sincronizar --gravar` |
-| `tmp/metadados/openalex/` e `tmp/metadados/crossref/` (`[dados] metadados`) — *sob demanda* | cache | respostas brutas por semente, nomeadas pelo DOI | `sementes sincronizar` |
-| `tmp/restauracao/` (`[dados] restauracao`) — *sob demanda* | cache | pontos de restauração da coleção de sementes, gravados antes da primeira escrita de `sementes sincronizar --gravar` (alinhamento e complemento) | `sementes sincronizar --gravar` |
+| `tmp/execucoes/<sigla>/<identificador>.ris` (`[dados] execucoes`) — *sob demanda* | cache | cópia da execução baixada da coleção do Zotero, com o marcador `<identificador>.versao.json` ao lado; conferida em dois níveis e recomposta por `busca obter` | `busca importar`; `busca obter`; conferência das cópias |
+| `tmp/zotero_sementes.json` (`[dados] zotero`) — *sob demanda* | cache | cópia da coleção de sementes, lida pelos comandos de análise em vez do Zotero, com marcador `.versao.json` ao lado | `sementes sincronizar --gravar`; conferência das cópias |
+| `tmp/metadados/openalex/` e `tmp/metadados/crossref/` (`[dados] metadados`) — *sob demanda* | cache | respostas brutas por semente, nomeadas pelo DOI | `sementes sincronizar`; `busca complementar` |
+| `tmp/restauracao/` (`[dados] restauracao`) — *sob demanda* | cache | pontos de restauração do alvo, gravados antes da primeira escrita de `sementes sincronizar --gravar` (alinhamento e complemento) e de `busca complementar --gravar` | `sementes sincronizar --gravar`; `busca complementar --gravar` |
 | `tmp/sondagens/<sigla>/` (`[dados] temporarios`) — *sob demanda* | cache | exportações usadas nas sondagens de exportação, identificadas pelo SHA-256 no resultado registrado; num clone, ausentes | pesquisador, ao exportar; `busca sondar --exportacao` lê |
 | `tmp/registros.csv`, `tmp/contagens_busca.csv`, `tmp/ordem_triagem.csv` (`[saidas]`) — *sob demanda* | saída | registros com pertinência e marcas, contagens por base e expressão, ordem da 1ª filtragem | `busca derivar` |
 | `tmp/fidelidade_<base>_<expressao>.csv` (`[saidas] fidelidade`) — *sob demanda* | saída | divergências entre derivação e execução direta | `conferencia fidelidade` |

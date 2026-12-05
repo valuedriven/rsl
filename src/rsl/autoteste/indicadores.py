@@ -3,13 +3,16 @@ marca de defasagem, a leitura da faixa pela estimativa e a ausência de rede.
 
 O ensaio `_sintetico` usa exportações sintéticas, a semente indexada na base e uma amostra
 classificada: roda mesmo sem as execuções correntes e fixa o valor esperado de cada
-indicador, a união parcial, a amostra parcial, a defasagem e a remoção de cada cálculo. Os
-casos seguintes usam os dados correntes;
+indicador, a união parcial, a amostra parcial, a defasagem, a remoção de cada cálculo e a
+exportação lida do cache depois de apagada a base. Os casos seguintes usam os dados
+correntes;
 sem exportação registrada, só eles não rodam e o autoteste sai PARCIAL. Cada caso que
 depende de uma marca prova que ela é necessária: desligada a marca, o caso falha.
 """
 
 import copy
+import contextlib
+import io
 import json
 import pathlib
 import tempfile
@@ -25,7 +28,7 @@ from ..config import Configuracao
 from ..erros import DadosInvalidos, ErroRSL
 from ..procedimentos import composicao_da_base
 from ..saida import Saida
-from .busca import _em_cache, _ris_sim
+from .busca import _em_cache, _ris_sim, _roda_analise
 
 
 def _calcula(b):
@@ -207,9 +210,10 @@ def _sintetico(ctx, g):
                 and ceg["limiar"] == 0.15 and ceg["origem"] == "protocolo"
                 and "uso declarado" in ceg["leitura"], repr(ceg))
         fid = um("fidelidade")
-        g.testa("sintético: fidelidade 1/2 reprovada pelo limiar",
+        g.testa("sintético: fidelidade 1/2 traz o limiar e é reprovada por ele",
                 fid is not None and (fid["numerador"], fid["denominador"]) == (1, 2)
-                and fid["valor"] == 0.5 and "reprovada" in fid["leitura"], repr(fid))
+                and fid["valor"] == 0.5 and fid["limiar"] is not None
+                and "reprovada" in fid["leitura"], repr(fid))
         g.testa("sintético: a expressão de calibração (EB1) não entra como fidelidade",
                 not any(r["indicador"] == "fidelidade" and "(EB1)" in r["conjunto"]
                         for r in regs),
@@ -372,6 +376,61 @@ def _sintetico(ctx, g):
                     not any(r["indicador"] == nome and r["base"] is not None for r in sem),
                     repr([r["indicador"] for r in sem if r["base"] is not None]))
 
+        # Exportação da base apagada: o cache é a fonte; apagá-la não muda os dois comandos.
+        def indicadores_de(b_):
+            try:
+                return I.calcula(b_), "", Saida.OK
+            except ErroRSL as e:
+                return None, str(e), Saida(e.codigo)
+
+        def sensibilidade_de(b_, sigla_):
+            saida = io.StringIO()
+            try:
+                with contextlib.redirect_stdout(saida):
+                    codigo = S.sensibilidade(b_, sigla_)
+                return saida.getvalue(), "", codigo
+            except ErroRSL as e:
+                return saida.getvalue(), str(e), Saida(e.codigo)
+
+        def arquivos():
+            return (rel.read_text(encoding="utf-8"),
+                    cfg.saida("perda", base=sigla).read_text(encoding="utf-8-sig"),
+                    cfg.saida("leitura_sensibilidade", base=sigla).read_text(
+                        encoding="utf-8"))
+
+        antes_sens, erro_s, cod_s = sensibilidade_de(Busca(cx), sigla)
+        antes_ind, erro_i, cod_i = indicadores_de(Busca(cx))
+        antes_arq = arquivos()
+        for nome in ("eb4.ris", "eb5.ris", "eb2.ris"):
+            (pasta / nome).unlink()
+        depois_sens, erro_s2, cod_s2 = sensibilidade_de(Busca(cx), sigla)
+        depois_ind, erro_i2, cod_i2 = indicadores_de(Busca(cx))
+        depois_arq = arquivos()
+        g.testa("exportação da base apagada: `busca indicadores` e `conferencia "
+                "sensibilidade` dão o mesmo resultado de antes, lendo o cache",
+                cod_i == Saida.OK and cod_i2 == Saida.OK and cod_s == Saida.OK
+                and cod_s2 == Saida.OK and depois_ind == antes_ind
+                and cod_s2 == cod_s and depois_arq == antes_arq,
+                f"{cod_i.name}/{cod_i2.name} {cod_s.name}/{cod_s2.name} "
+                f"{erro_i2[:80]} {erro_s2[:80]}; "
+                f"{[a == b for a, b in zip(antes_arq, depois_arq)]}")
+
+        # Controle: sem o cache, os dois comandos reprovam, ainda que o registro exista — a
+        # fonte é o cache, e não o arquivo exportado pela base (já apagado).
+        caches = [cfg.caminho("dados.execucoes") / sigla / f"{e['identificador']}.ris"
+                  for e in registro["bases"][bd]["execucoes"]]
+        guardados = [(c, c.read_bytes()) for c in caches]
+        for c in caches:
+            c.unlink()
+        cod_i, _, erro_i = _roda_analise(lambda: I.calcula(Busca(cx)))
+        cod_s, _, erro_s = _roda_analise(lambda: S.sensibilidade(Busca(cx), sigla))
+        for c, conteudo in guardados:
+            c.write_bytes(conteudo)
+        g.testa("exportação da base apagada: sem o cache, os dois comandos reprovam — a "
+                "fonte é o cache, não o arquivo exportado pela base",
+                cod_i != Saida.OK and cod_s != Saida.OK,
+                f"{cod_i.name}/{cod_s.name} {erro_i[:80]} {erro_s[:80]}")
+
         # Exportação vazia não vira 0,0%: o indicador sai não medido, com motivo.
         def vazia(indice, nome_arquivo, indicadores, rotulo):
             copia = copy.deepcopy(registro)
@@ -461,11 +520,14 @@ def casos(ctx, g):
                                and ("uso declarado" in r["leitura"]
                                     or "defasado" in r["leitura"]) for r in cega),
             repr([(r["base"], r["limiar"], r["leitura"][:40]) for r in cega]))
-    fid = [r for r in registros if r["indicador"] == "fidelidade"
-           and r["valor"] is not None]
-    g.testa("fidelidade traz o limiar e a leitura da regra",
-            bool(fid) and all(r["limiar"] is not None and r["leitura"] for r in fid),
-            repr([(r["base"], r["valor"], r["limiar"]) for r in fid]))
+    fid_todos = [r for r in registros if r["indicador"] == "fidelidade"]
+    g.testa("fidelidade traz o limiar e a leitura da regra, ou sai não medido com motivo "
+            "quando não há execução derivável ativa",
+            bool(fid_todos) and all(
+                (r["limiar"] is not None and r["leitura"]) if r["valor"] is not None
+                else (r["estado"] == "nao_medido" and bool(r["motivo"]))
+                for r in fid_todos),
+            repr([(r["base"], r["valor"], r["limiar"], r["estado"]) for r in fid_todos]))
     g.testa("integridade traz o retorno e a continência entre execuções",
             any("retorno" in r["conjunto"] for r in registros if r["indicador"] == "integridade")
             and any("⊆" in r["conjunto"] for r in registros
@@ -487,8 +549,10 @@ def casos(ctx, g):
         return [r for r in lista if r["estado"] == "defasado"]
 
     defasados = com_defasagem(registros)
-    g.testa("a execução defasada é nomeada e marcada", bool(defasados)
-            and all(r["defasagens"] for r in defasados), repr(defasados[:1]))
+    # A ausência de defasagem é estado do dado (execuções vigentes), não defeito: o caso
+    # sintético acima prova a marca sobre a execução cujo texto deixou de ser o vigente.
+    g.testa("toda execução defasada é nomeada e marcada",
+            all(r["defasagens"] for r in defasados), repr(defasados[:1]))
     anterior = I.defasadas
     I.defasadas = lambda *_: []
     try:
@@ -539,6 +603,29 @@ def casos(ctx, g):
             all(base["sigla"] in texto or base["nome"] in texto for base in b.d["bases"])
             and "## União" in texto and "## Não medido" in texto,
             texto[:120])
+
+    # D7: o relatório nomeia a versão conferida e a hora da conferência de cada biblioteca.
+    anterior_status = getattr(ctx, "_copias_status", None)
+    setattr(ctx, "_copias_status", [
+        {"biblioteca": "groups/AUTOTESTE", "versao": 4321,
+         "verificada_em": "2026-01-02T03:04:05-03:00"}])
+    texto_d7 = I.texto_relatorio(b, registros)
+    linha_zotero = ("- Zotero groups/AUTOTESTE: versão 4321, conferida em "
+                    "2026-01-02T03:04:05-03:00")
+    g.testa("relatório nomeia a versão conferida e a hora da conferência de cada biblioteca "
+            "do Zotero (D7)", linha_zotero in texto_d7, texto_d7[:300])
+    original_bib = I.bibliotecas_conferidas
+    I.bibliotecas_conferidas = lambda _ctx: {}
+    try:
+        sem_bib = I.texto_relatorio(b, registros)
+    finally:
+        I.bibliotecas_conferidas = original_bib
+    g.testa("sem a versão conferida, a linha do Zotero desaparece e o caso acima falharia",
+            linha_zotero not in sem_bib, sem_bib[:300])
+    if anterior_status is None:
+        ctx.__dict__.pop("_copias_status", None)
+    else:
+        setattr(ctx, "_copias_status", anterior_status)
 
     # Mesmo valor nos dois relatórios (task 2.2): o dossiê consome os mesmos registros.
     from ..avaliacao import registro as R

@@ -14,20 +14,26 @@ marcador gravado com a cópia. A cópia SHALL ser baixada de novo quando:
 - tiver sido lida por outra via;
 - o Zotero indicar mudança desde a versão do marcador.
 
-Com `--force`, todas as cópias SHALL ser baixadas de novo, sem conferência. A execução que
-não tem coleção no Zotero continua sendo lida do arquivo registrado. Falha de acesso ao
-Zotero MUST fazer o subcomando sair com FONTE_EXTERNA antes de qualquer cálculo, sem nova
-tentativa e sem usar a cópia não conferida. A saída SHALL dizer, por cópia, se foi
-reaproveitada ou baixada, e por quê.
+Com `--force`, todas as cópias SHALL ser baixadas de novo, sem conferência. A execução de
+retorno zero, que não tem coleção no Zotero nem exportação, MUST NOT ser conferida: vale como
+zero registros. `projeto panorama` e `projeto avaliar` MUST NOT conferir cópia nem acessar o
+Zotero: leem a cópia existente, como antes. Falha de acesso ao Zotero MUST fazer o subcomando
+sair com FONTE_EXTERNA antes de qualquer cálculo, sem nova tentativa e sem usar a cópia não
+conferida. A saída SHALL dizer, por cópia, se foi reaproveitada ou baixada, e por quê.
 
 #### Scenario: Cache ausente
 - **WHEN** uma execução registrada tem coleção no Zotero e nenhuma cópia dela está no disco
 - **THEN** `busca derivar` baixa a cópia do Zotero, grava o marcador e calcula
 
 #### Scenario: Execução registrada só com arquivo
-- **WHEN** uma execução registrada não tem coleção no Zotero e declara o arquivo exportado
-- **THEN** `busca derivar`, `conferencia sensibilidade` e `dados conferir` leem esse arquivo,
-  como antes
+- **WHEN** uma execução registrada tem `registros_lidos` zero e não tem coleção no Zotero
+- **THEN** `busca derivar`, `conferencia sensibilidade` e `dados conferir` a leem como zero
+  registros, sem conferir cópia nem acessar o Zotero
+
+#### Scenario: Dossiê sem rede
+- **WHEN** se executa `projeto panorama` ou `projeto avaliar` com a cópia das execuções presente
+  e sem acesso ao Zotero
+- **THEN** o cálculo usa a cópia existente, sem conferir, e nada é baixado
 
 #### Scenario: Nada mudou no Zotero
 - **WHEN** todas as cópias têm marcador e o Zotero não mudou desde a versão marcada

@@ -97,24 +97,28 @@ flexoes = "data/flexoes.toml"
 # regeneráveis. Fica fora do controle de versão: tem de estar listada no .gitignore da raiz,
 # ou a configuração reprova. Nada temporário se grava em data/.
 temporarios = "tmp"
-# Cache das exportações de cada execução, por base (<execucoes>/<sigla>/<identificador>.ris),
-# obtidas da coleção da execução no Zotero. Tem de ficar dentro de `temporarios`, ou a
-# configuração reprova. A execução registrada só com `arquivo` continua lida desse caminho.
+# Cache das execuções, por base (<execucoes>/<sigla>/<identificador>.ris): a cópia baixada da
+# coleção da execução no Zotero, com o marcador <identificador>.versao.json ao lado. Conferida
+# em dois níveis antes da leitura e baixada de novo quando a coleção muda ou com `--force`.
+# `busca importar` grava a cópia baixada; `busca obter` a recompõe. Tem de ficar dentro de
+# `temporarios`, ou a configuração reprova. A execução de retorno zero não tem cópia: vale
+# como zero registros, sem baixar.
 execucoes = "tmp/execucoes"
 # Cópia da coleção de sementes do Zotero (resposta bruta, lida pela via de [zotero] acesso,
-# com biblioteca, coleção, versão, via e data e hora da leitura). Gravada só por
-# `sementes copiar` (e regravada por `sementes completar --gravar`); os demais subcomandos a
-# leem, sem acessar o Zotero. É cache: tem de ficar dentro de `temporarios`, ou a
-# configuração reprova; ausente, `sementes copiar` a refaz a partir do Zotero.
+# com biblioteca, coleção, versão, via e data e hora da leitura, e marcador `.versao.json`).
+# Gravada por `sementes sincronizar --gravar` e conferida antes da leitura; os demais
+# subcomandos a leem, sem acessar o Zotero. É cache: tem de ficar dentro de `temporarios`, ou a
+# configuração reprova; ausente, `sementes sincronizar --gravar` a refaz a partir do Zotero.
 zotero = "tmp/zotero_sementes.json"
-# Cache das respostas brutas da OpenAlex e do Crossref às consultas pelo DOI das sementes
+# Cache das respostas brutas da OpenAlex e do Crossref às consultas pelo DOI
 # (<metadados>/openalex/ e <metadados>/crossref/, um arquivo por DOI normalizado), gravado por
-# `sementes metadados` e lido por `sementes completar` e `projeto pendencias`. Tem de ficar
-# dentro de `temporarios`, ou a configuração reprova; ausente, `sementes metadados` o refaz.
+# `sementes sincronizar --gravar` e `busca complementar --gravar`, e lido por `sementes
+# sincronizar` e `busca complementar`. Tem de ficar dentro de `temporarios`, ou a configuração
+# reprova; ausente, `sementes sincronizar --gravar` o refaz.
 metadados = "tmp/metadados"
-# Pontos de restauração: a cópia corrente da coleção, guardada por `sementes completar
-# --gravar` antes da primeira escrita no Zotero. Tem de ficar dentro de `temporarios`, ou a
-# configuração reprova.
+# Pontos de restauração: o alvo corrente, guardado por `sementes sincronizar --gravar` e por
+# `busca complementar --gravar` antes da primeira escrita no Zotero. Tem de ficar dentro de
+# `temporarios`, ou a configuração reprova.
 restauracao = "tmp/restauracao"
 
 [saidas]
@@ -221,3 +225,11 @@ acesso = "local"
 # biblioteca das sementes: os dois pares apontam para grupos distintos, e cada um se declara.
 search_library = "groups/6781444"
 search_collection = "GSHTCVXN"
+
+[metadados]
+# Campos que o complemento de `busca complementar` e de `sementes sincronizar --gravar`
+# preenche, e só quando estão vazios no item: `resumo` (OpenAlex e, na falta, Crossref),
+# `palavras_chave` (OpenAlex, só em item sem nenhuma etiqueta) e `idioma` (OpenAlex). Campo
+# fora desta lista não é consultado nem gravado. Cada campo gravado deixa uma linha de
+# proveniência no `Extra` do item.
+campos = ["resumo", "palavras_chave"]

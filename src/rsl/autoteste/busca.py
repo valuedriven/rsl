@@ -16,6 +16,7 @@ import tomllib
 import urllib.parse
 
 from .. import gramatica as G
+from .. import marcador as M
 from .. import zotero as Z
 from ..busca import Busca
 from ..busca import deduplicacao as D
@@ -1827,9 +1828,19 @@ def sensibilidade_analise(ctx, g):
         ident = hashlib.sha256(f"{b.bd_de[sigla]}/EX2".encode()).hexdigest()[:12]
         sonda_cache = cfg.caminho("dados.execucoes") / sigla / f"{ident}.ris"
         sonda_antes = sonda_cache.read_bytes()
+
+        def conta_da_sonda(n):
+            """A contagem do registro acompanha a exportação regravada: `coleta` reconfere."""
+            for base in registro["bases"].values():
+                for e in base["execucoes"]:
+                    if e["id"] == "EX2":
+                        e["registros_lidos"] = n
+            (pasta / "registro.json").write_text(json.dumps(registro), encoding="utf-8")
+
         extras = [(f"Registro extra {i:03d}", 2020, f"10.0000/sim.x{i:03d}", "", "")
                   for i in range(1, 103)]
         sonda_cache.write_text(_ris_sim(executados + extras + perdidos), encoding="utf-8")
+        conta_da_sonda(len(executados) + len(extras) + len(perdidos))
         chaves = [chave_dedup({"doi": d, "titulo": t}) for t, _, d, _, _ in perdidos]
         cod, texto, erro = _roda_analise(lambda: sensibilidade(bx, sigla))
         crescido = le(rel)
@@ -1861,6 +1872,7 @@ def sensibilidade_analise(ctx, g):
                 str(sem_guarda)[:160])
         rel.write_bytes(fora_bytes)
         sonda_cache.write_bytes(sonda_antes)
+        conta_da_sonda(len(executados) + len(perdidos))
         _roda_analise(lambda: sensibilidade(bx, sigla))
         voltou = le(rel)
         voltaram = {chave_da_entrada(x): x["elegivel"] for x in voltou["amostra"]}
@@ -2143,9 +2155,18 @@ class _FakeZotero:
         self.cols = {chave: ("buscas", None)}
         self.itens, self.n = {}, 0
         self.pedidos = []
+        self.falhar_ris = False
+        self.ris_baixados = 0
+        self.versao_forcada = None
 
     def rotulo(self, metodo, caminho):
         return f"{metodo} {caminho}"
+
+    def _versao(self):
+        """Versão da biblioteca: a maior versão de item, como o Zotero reporta."""
+        if self.versao_forcada is not None:
+            return self.versao_forcada
+        return max((i.get("version", 1) for i in self.itens.values()), default=1)
 
     def _recusa(self, metodo, condicao, rotulo, extra=""):
         return FonteExterna(f"{condicao} em {rotulo}{extra}")
@@ -2188,14 +2209,40 @@ class _FakeZotero:
             its = [i for i in self.itens.values()
                    if col in i["data"].get("collections", [])]
             if q.get("format", ["json"])[0] == "ris":
+                if self.falhar_ris:
+                    raise FonteExterna("falha simulada no download da coleção")
+                self.ris_baixados += 1
                 return 200, {"total-results": str(len(its))}, ris_de(
                     [self._reg(i["data"]) for i in its])
+            if q.get("format", ["json"])[0] == "versions":
+                return 200, {"total-results": str(len(its)),
+                             "last-modified-version": str(self._versao())}, json.dumps(
+                    {k: i.get("version", 1) for k, i in self.itens.items()
+                     if col in i["data"].get("collections", [])})
             return 200, {"total-results": str(len(its)),
-                         "last-modified-version": "1"}, json.dumps(its)
+                         "last-modified-version": str(self._versao())}, json.dumps(its)
+        if metodo == "GET" and path == "items" and "itemKey" in q:
+            chaves = [c for c in q["itemKey"][0].split(",") if c]
+            if q.get("format", ["versions"])[0] == "json":
+                return 200, {"total-results": str(len(chaves))}, json.dumps(
+                    [self.itens[k] for k in chaves if k in self.itens])
+            return 200, {"total-results": str(len(chaves))}, json.dumps(
+                {k: self.itens[k].get("version", 1) for k in chaves if k in self.itens})
+        if metodo == "GET" and path == "items":
+            cab = {k.lower(): v for k, v in (cabecalhos or {}).items()}
+            desde = cab.get("if-modified-since-version")
+            versao = self._versao()
+            if desde is not None and str(desde) == str(versao):
+                return 304, {"last-modified-version": str(versao)}, ""
+            return 200, {"total-results": str(len(self.itens)),
+                         "last-modified-version": str(versao)}, json.dumps(
+                list(self.itens.values())[:int(q.get("limit", ["1"])[0])])
         if metodo == "GET" and path.startswith("items/"):
             i = self.itens.get(path.split("/")[1])
             if i is None:
                 return 404, {}, "Not found"
+            if q.get("format", ["ris"])[0] == "json":
+                return 200, {}, json.dumps(i)
             return 200, {"total-results": "1"}, ris_de([self._reg(i["data"])])
         if metodo == "POST" and path == "items":
             item = copy.deepcopy(corpo[0])
@@ -2261,6 +2308,306 @@ def _ris_dedup(registros):
         f"AD  - Univ A, Cidade\rAD  - Univ B, Cidade\r\n"
         f"PY  - {ano}\nDO  - {doi}\nAU  - Silva, Ana\nJO  - Revista sintética\n"
         f"LA  - por\nER  - \n\n" for t, ano, doi in registros).encode("utf-8")
+
+
+def copias_conferidas(ctx, g):
+    """A conferência da cópia de execução em dois níveis: nível 1 (versão da biblioteca) e
+    nível 2 (mapa da coleção), com download só do que mudou, rebaixamento para o caminho
+    barato quando a mudança é em outra coleção, `--force`, e marcador que não avança quando o
+    download se interrompe.
+
+    Cada caso exige o comportamento observável: o status da cópia e o marcador. Os casos de
+    contagem divergente (`registros_lidos`) exigem DADOS, como o desenho quer, e o marcador
+    anterior intacto."""
+    import types                                                    # noqa: PLC0415
+    from ..busca import copias as CP                                # noqa: PLC0415
+
+    fake = _FakeZotero("COL1")
+    fake.cols["OUTRA"] = ("outra", None)
+    fake.versao_forcada = 9
+    fake.itens = {
+        "A1": {"key": "A1", "version": 1,
+               "data": {"key": "A1", "title": "Estudo A1", "DOI": "10.0000/a1",
+                        "collections": ["COL1"], "creators": [], "date": "2020",
+                        "abstractNote": "", "tags": [], "language": "",
+                        "publicationTitle": "Revista"}},
+        "A2": {"key": "A2", "version": 2,
+               "data": {"key": "A2", "title": "Estudo A2", "DOI": "10.0000/a2",
+                        "collections": ["COL1"], "creators": [], "date": "2021",
+                        "abstractNote": "", "tags": [], "language": "",
+                        "publicationTitle": "Revista"}},
+        "B1": {"key": "B1", "version": 9,
+               "data": {"key": "B1", "title": "Estudo de outra coleção",
+                        "DOI": "10.0000/b1", "collections": ["OUTRA"], "creators": [],
+                        "date": "2022", "abstractNote": "", "tags": [], "language": "",
+                        "publicationTitle": "Revista"}},
+    }
+    with tempfile.TemporaryDirectory() as tmp:
+        cx, _ = _cenario_de_registro(ctx, pathlib.Path(tmp) / "principal")
+        cache = cx.config.caminho("dados.execucoes") / "wos" / "COPIA1.ris"
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        c = {"id": "EX1", "execucao": "wos/EX1", "identificador": "COPIA1",
+             "colecao_zotero": "COL1", "exportacao": cache, "registros_lidos": 2,
+             "duplicatas": []}
+
+        def confere(force=False):
+            for attr in ("_copias_conferidas", "_copias_status"):
+                if hasattr(cx, attr):
+                    delattr(cx, attr)
+            b = types.SimpleNamespace(ctx=cx, config=cx.config, conferir=True, force=force)
+
+            def executa():
+                CP.confere_execucoes(b, [c], force=force, cliente=fake)
+                return Saida.OK
+            return _roda_analise(executa)
+
+        def ris_baixados():
+            return fake.ris_baixados
+
+        def ultimo():
+            return CP._status(cx)[-1] if CP._status(cx) else {}
+
+        def mexe(chave, **campos):
+            fake.itens[chave]["data"].update(campos)
+            fake.itens[chave]["version"] += 1
+            fake.versao_forcada += 1
+
+        def bump():
+            fake.versao_forcada += 1
+
+        cod, saida, erro = confere()
+        marca, motivo = M.le(cache)
+        g.testa("cópia sem marcador é baixada e o marcador guarda a versão de cada item",
+                cod == Saida.OK and cache.exists() and marca is not None
+                and marca.get("itens") == {"A1": 1, "A2": 2}
+                and marca.get("colecao_chaves") == ["A1", "A2"]
+                and ultimo().get("estado") == "baixada", f"{cod.name} {erro} {motivo}")
+
+        antes = ris_baixados()
+        cod, saida, erro = confere()
+        g.testa("cópia atualizada: o nível 1 responde 304 e não há novo download",
+                cod == Saida.OK and ris_baixados() == antes
+                and ultimo().get("estado") == "atualizada", f"{cod.name} {erro}")
+
+        mexe("A1", title="Estudo A1 revisado")
+        cod, saida, erro = confere()
+        marca, motivo = M.le(cache)
+        g.testa("item alterado na coleção: a cópia é baixada de novo, com o novo título e a "
+                "nova versão",
+                cod == Saida.OK and ris_baixados() == antes + 1
+                and "revisado" in cache.read_text(encoding="utf-8")
+                and (marca or {}).get("itens", {}).get("A1") == fake.itens["A1"]["version"],
+                f"{cod.name} {erro} {motivo}")
+
+        # Mudança em outra coleção: o nível 1 muda, o mapa da coleção não; reaproveita.
+        antes_b = ris_baixados()
+        mexe("B1", title="Outra coleção mexida 1")
+        cod, saida, erro = confere()
+        marca, motivo = M.le(cache)
+        g.testa("mudança em outra coleção não baixa a cópia: o mapa da coleção confirma que "
+                "ela está igual e a verificação fica marcada",
+                cod == Saida.OK and ris_baixados() == antes_b
+                and ultimo().get("estado") == "atualizada"
+                and (marca or {}).get("versao_verificada") == fake._versao(),
+                f"{cod.name} {erro} {motivo}")
+        # Segunda mudança alheia: o caminho barato (304) já não vale, mas o mapa continua.
+        antes_b = ris_baixados()
+        mexe("B1", title="Outra coleção mexida 2")
+        cod, saida, erro = confere()
+        g.testa("segunda mudança alheia também reaproveita a cópia pelo mapa da coleção",
+                cod == Saida.OK and ris_baixados() == antes_b
+                and ultimo().get("estado") == "atualizada", f"{cod.name} {erro}")
+
+        # --force baixa de novo mesmo com a cópia atualizada.
+        antes_b = ris_baixados()
+        cod, saida, erro = confere(force=True)
+        g.testa("--force baixa de novo a cópia atualizada, com o motivo 'forçada'",
+                cod == Saida.OK and ris_baixados() == antes_b + 1
+                and ultimo().get("estado") == "baixada"
+                and "--force" in ultimo().get("motivo", ""), f"{cod.name} {erro}")
+
+        # Download interrompido: nada se grava, o marcador anterior fica.
+        antes_marca, _ = M.le(cache)
+        texto_antes = cache.read_text(encoding="utf-8")
+        mexe("A1", title="Mudança que não deve ser gravada")
+        fake.falhar_ris = True
+        cod, saida, erro = confere()
+        depois_marca, _ = M.le(cache)
+        g.testa("download interrompido: nada é gravado e o marcador anterior fica, para a "
+                "conferência seguinte baixar de novo",
+                cod == Saida.FONTE_EXTERNA and cache.read_text(encoding="utf-8") == texto_antes
+                and depois_marca == antes_marca, f"{cod.name} {erro} {depois_marca}")
+        fake.falhar_ris = False
+        antes_b = ris_baixados()
+        cod, saida, erro = confere()
+        marca, motivo = M.le(cache)
+        g.testa("depois da interrupção, a conferência seguinte baixa a cópia e grava o "
+                "marcador novo",
+                cod == Saida.OK and ris_baixados() == antes_b + 1
+                and "não deve ser gravada" in cache.read_text(encoding="utf-8")
+                and (marca or {}).get("itens", {}).get("A1") == fake.itens["A1"]["version"],
+                f"{cod.name} {erro} {motivo}")
+
+        # Item entrado: com a contagem do registro atualizada, a cópia é baixada com o item.
+        fake.itens["A3"] = {
+            "key": "A3", "version": 30,
+            "data": {"key": "A3", "title": "Estudo A3", "DOI": "10.0000/a3",
+                     "collections": ["COL1"], "creators": [], "date": "2023",
+                     "abstractNote": "", "tags": [], "language": "",
+                     "publicationTitle": "Revista"}}
+        fake.versao_forcada = 30
+        c["registros_lidos"] = 3
+        antes_b = ris_baixados()
+        cod, saida, erro = confere()
+        marca, motivo = M.le(cache)
+        g.testa("item entrado na coleção: a cópia é baixada com o item novo e o marcador o "
+                "inclui",
+                cod == Saida.OK and ris_baixados() == antes_b + 1
+                and (marca or {}).get("itens", {}).get("A3") == 30
+                and "A3" in (marca or {}).get("colecao_chaves", []), f"{cod.name} {erro}")
+
+        # Saído ou apagado com a contagem antiga: a conferência tenta baixar e reprova a
+        # contagem, sem aceitar a cópia nova em silêncio.
+        for nome, prepara in (
+                ("saído", lambda: mexe("A3", collections=[])),
+                ("apagado", lambda: fake.itens.pop("A3"))):
+            antes_marca, _ = M.le(cache)
+            prepara()
+            cod, saida, erro = confere()
+            depois_marca, _ = M.le(cache)
+            g.testa(f"item {nome} na coleção da execução: a conferência reprova a contagem "
+                    f"e não grava a cópia nova",
+                    cod == Saida.DADOS and any("registros" in m for m in
+                                               ([erro] if erro else []))
+                    and depois_marca == antes_marca, f"{cod.name} {erro}")
+
+
+def recuperacao_com_copia_renovada(ctx, g):
+    """`recuperacao medir` confere a cópia das sementes antes de medir.
+
+    O título de uma semente muda no Zotero; a cópia em `[dados] zotero` ainda tem o velho, e
+    a exportação registrada casa só por esse título. A conferência baixa a cópia de novo
+    antes da medição, e o resultado usa o título atual. O controle sem conferência lê a
+    cópia velha e recupera a semente; sem a conferência e, portanto, com o título velho, o
+    caso acima falharia."""
+    from .. import doi as _doi                                       # noqa: PLC0415
+    from ..busca import copias as CP                                 # noqa: PLC0415
+    from ..busca import recuperacao as R                             # noqa: PLC0415
+
+    b0 = Busca(ctx)
+    sigla, motivos = None, []
+    for base in b0.d["bases"]:
+        try:
+            composicao_da_base(ctx, b0.d, base["sigla"])
+            sigla = base["sigla"]
+            break
+        except ErroRSL as e:
+            motivos.append(f"{base['sigla']}: {str(e)[:60]}")
+    if sigla is None:
+        g.nao_executa("nenhuma base com composição legível — " + "; ".join(motivos),
+                      quantos=6)
+        return
+    z = ctx.zotero
+    por_doi = {}
+    for item in z["itens"]:
+        chave = _doi.normaliza((item.get("data") or {}).get("DOI"))
+        if chave:
+            por_doi.setdefault(chave, []).append(item)
+    alvo = next(((e, itens[0]) for e in b0.d["sementes"]
+                 for itens in [por_doi.get(_doi.normaliza(e.get("doi")), [])]
+                 if len(itens) == 1 and e.get("titulo")), None)
+    if alvo is None:
+        g.nao_executa("nenhuma semente com um item único e título na cópia do Zotero",
+                      quantos=6)
+        return
+    semente, item = alvo
+    velho = semente["titulo"]
+    novo = "Zzq renovada: título atual da semente no autoteste"
+    bd = b0.bd_de[sigla]
+    with tempfile.TemporaryDirectory() as tmp:
+        pasta = pathlib.Path(tmp)
+        cx, _ = _cenario_de_registro(ctx, pasta / "principal")
+        # Uma execução da executada cujo cache casa a semente pelo título velho e por outro
+        # DOI: só o título a recupera, e a medição depende do título que a cópia fornece.
+        registro = {"bases": {x["id"]: {"base": x["sigla"], "execucoes": []}
+                              for x in b0.d["bases"]}}
+        registro["bases"][bd]["execucoes"] = [{
+            "id": "EX1", "expressao": b0.executada, "identificador": "RENOVA1",
+            "texto": "T", "filtros": {}, "data_hora": "2026-01-01T00:00",
+            "retorno": 1, "registros_lidos": 1, "colecao_zotero": "",
+            "duplicatas_removidas": 0, "duplicatas": [], "status": "valida"}]
+        cx.config.caminho("dados.registro").write_text(json.dumps(registro),
+                                                       encoding="utf-8")
+        cache = cx.config.caminho("dados.execucoes") / sigla / "RENOVA1.ris"
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        cache.write_text(_ris([(velho, b0.ano_min, "10.0000/autoteste.renova.outro")]),
+                         encoding="utf-8")
+        copia = Z.le_copia(cx.config.caminho("dados.zotero"))
+        fake = _FakeZotero(cx.config.valor("zotero.seeds_collection"))
+        fake.itens = {i["key"]: copy.deepcopy(i) for i in copia["itens"]}
+        fake.itens[item["key"]]["data"]["title"] = novo
+        fake.itens[item["key"]]["version"] = int(item.get("version") or 1) + 5
+        fake.versao_forcada = max(int(i.get("version") or 1) for i in fake.itens.values())
+
+        class _Resposta:
+            def __init__(self, status, cabecalhos, texto):
+                self.status = status
+                self.headers = dict(cabecalhos or {})
+                self._texto = texto or ""
+
+            def read(self):
+                return self._texto.encode("utf-8")
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_a):
+                return False
+
+        def abrir(req, timeout=None):
+            cab = {k: v for k, v in req.header_items()}
+            corpo = json.loads(req.data.decode("utf-8")) if req.data else None
+            status, h, texto = fake.pedido(req.get_method(), req.full_url, corpo, cab)
+            return _Resposta(status, h, texto)
+
+        cliente = Z.Cliente("web", "SINTETICA1234567890", abrir)
+        cliente_original = Z.cliente
+        Z.cliente = lambda _ctx, abrir=None: cliente
+        try:
+            cx_velho = ctx.com_config(cx.config).com_zotero(None)
+            cod_v, out_v, erro_v = _roda_analise(lambda: R.recuperacao(Busca(cx_velho)))
+            original = CP.confere_sementes
+            CP.confere_sementes = lambda *_a, **_k: None
+            try:
+                cx_desligada = ctx.com_config(cx.config).com_zotero(None)
+                cod_d, out_d, erro_d = _roda_analise(
+                    lambda: R.recuperacao(Busca(cx_desligada, conferir=True)))
+            finally:
+                CP.confere_sementes = original
+            cx_novo = ctx.com_config(cx.config).com_zotero(None)
+            b_novo = Busca(cx_novo, conferir=True)
+            cod_n, out_n, erro_n = _roda_analise(lambda: R.recuperacao(b_novo))
+        finally:
+            Z.cliente = cliente_original
+        baixada = [i for i in CP._status(cx_novo)
+                   if i.get("tipo") == "sementes" and i.get("estado") == "baixada"]
+        g.testa("recuperação com cópia renovada: a conferência baixa de novo a cópia das "
+                "sementes antes da medição",
+                cod_n == Saida.OK and bool(baixada), f"{cod_n.name} {erro_n} {baixada[:1]}")
+        g.testa("recuperação com cópia renovada: a medição usa o título atual, não o da "
+                "cópia velha",
+                cod_n == Saida.OK and novo[:40] in out_n and velho[:40] not in out_n
+                and f"[   ] {semente['id']:>4}" in out_n,
+                f"{cod_n.name} {erro_n} {out_n[-200:]!r}")
+        g.testa("controle sem a conferência: a cópia velha recupera a semente pelo título "
+                "velho",
+                cod_v == Saida.OK and velho[:40] in out_v
+                and f"[OK ] {semente['id']:>4}" in out_v,
+                f"{cod_v.name} {erro_v} id={semente['id']!r} velho={velho[:40]!r}")
+        g.testa("recuperação: desligada a conferência da cópia das sementes, a medição usa "
+                "o título velho e o caso acima falharia",
+                cod_d == Saida.OK and velho[:40] in out_d and novo[:40] not in out_d,
+                f"{cod_d.name} {erro_d} {out_d[-200:]!r}")
 
 
 def _cenario_de_registro(ctx, pasta):
@@ -2414,9 +2761,13 @@ def registro_e_dedup(ctx, g):
                 cache.exists() and sum(1 for x in cache.read_text(encoding="utf-8")
                                        .splitlines() if x.startswith("ER  -")) == len(registros),
                 str(cache))
-        g.testa("registro: cache idêntico, byte a byte, à exportação original (CR isolado "
-                "e CRLF preservados)",
-                cache.exists() and cache.read_bytes() == arquivo.read_bytes(), str(cache))
+        marca, motivo = M.le(cache)
+        g.testa("registro: o cache é a cópia baixada do Zotero, com marcador da coleção e "
+                "dos itens",
+                cache.exists() and marca is not None
+                and marca.get("colecao") == ex.get("colecao_zotero")
+                and marca.get("biblioteca") and len(marca.get("itens") or {}) == len(registros),
+                f"{cache} {motivo} {(marca or {}).get('colecao')}")
         g.testa("importação: a coleção tem um item por registro",
                 len(fake.itens) == len(registros), str(len(fake.itens)))
         item = next(iter(fake.itens.values()))["data"]

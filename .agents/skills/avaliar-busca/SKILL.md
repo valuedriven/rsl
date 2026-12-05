@@ -31,7 +31,9 @@ python3 -m rsl busca indicadores [SIGLA]
 Calcula todos os indicadores, por base e na união, imprime o relatório e o grava em
 `tmp/indicadores_busca.md` (`[saidas] indicadores`), de forma atômica. Cada linha traz o
 conjunto medido, as execuções lidas com a data, o numerador, o denominador, o valor, o limiar
-com a origem e a leitura da regra. Não acessa rede nem o Zotero. Sem `SIGLA`, cobre todas as
+com a origem e a leitura da regra. Confere a cópia das execuções e a das sementes contra a
+coleção viva do Zotero antes de calcular (e `--force` baixa de novo), sem consultar a OpenAlex
+nem o Crossref. Sem `SIGLA`, cobre todas as
 bases e a união. O detalhe de cada indicador continua nos comandos abaixo.
 
 ```
@@ -59,7 +61,8 @@ alinhamento das facetas, juízo do pesquisador, é o contraponto da anatomia da 
 alinhada a uma faceta sem termo dela no título, nas palavras-chave ou no resumo aponta lacuna
 de vocabulário. Semente retirada
 muda o denominador; recall de antes e de depois só se comparam com o registro da retirada
-em `data/historico.md` (ver `definir-conjunto-semente`, §4). As exportações das bases são a única entrada externa: a importação leva cada uma à coleção
+em `data/historico.md` (ver `definir-conjunto-semente`, §4). A entrada externa é a coleção do
+Zotero, cuja cópia é conferida antes do cálculo: a importação leva cada exportação à coleção
 da execução no Zotero, o cache fica em `[dados] execucoes` e a execução se registra com
 `busca importar` antes do teste; sinopse em `docs/procedimentos.md`, M3/E2, e caminhos no
 `README.md`, seção Mapa.

@@ -34,7 +34,7 @@ import urllib.parse
 import urllib.request
 
 from . import doi as _doi
-from .config import relativo
+from .config import CAMPOS_METADADOS, relativo
 from .erros import FonteExterna
 from .saida import Saida
 
@@ -106,6 +106,11 @@ def palavras_chave_openalex(resposta):
             if isinstance(k, dict) and k.get("display_name")]
 
 
+def idioma_openalex(resposta):
+    """O idioma do trabalho na OpenAlex (`language`, código ISO), "" se ausente."""
+    return str((resposta or {}).get("language") or "").strip()
+
+
 def resumo_crossref(resposta):
     """O resumo do Crossref (`message.abstract`, em JATS) sem a marcação nem o título
     "Abstract"; "" se ausente."""
@@ -141,16 +146,29 @@ def resumos_do_zotero(ctx):
 
 
 def respostas_gravadas(ctx, dois):
-    """{DOI: (resumo, [palavras-chave])}: o resumo da OpenAlex ou, na falta dele, o do
-    Crossref; as palavras-chave, só da OpenAlex. Só os DOIs com alguma resposta."""
+    """{DOI: {"resumo", "fonte_resumo", "palavras_chave", "idioma"}} do que está gravado no
+    cache: o resumo da OpenAlex ou, na falta dele, o do Crossref; as palavras-chave e o
+    idioma, só da OpenAlex. Só os DOIs com alguma resposta."""
     saida = {}
     for d in dois:
         k_oa, r_oa = estado(ctx, OPENALEX, d)
         k_cr, r_cr = estado(ctx, CROSSREF, d)
         if k_oa != "resposta" and k_cr != "resposta":
             continue
-        resumo = resumo_openalex(r_oa) or resumo_crossref(r_cr)
-        saida[_doi.normaliza(d)] = (resumo, palavras_chave_openalex(r_oa))
+        item = {}
+        resumo_oa, resumo_cr = resumo_openalex(r_oa), resumo_crossref(r_cr)
+        if resumo_oa:
+            item["resumo"], item["fonte_resumo"] = resumo_oa, FONTES[OPENALEX]["nome"]
+        elif resumo_cr:
+            item["resumo"], item["fonte_resumo"] = resumo_cr, FONTES[CROSSREF]["nome"]
+        palavras = palavras_chave_openalex(r_oa)
+        if palavras:
+            item["palavras_chave"] = palavras
+        idioma = idioma_openalex(r_oa)
+        if idioma:
+            item["idioma"] = idioma
+        if item:
+            saida[_doi.normaliza(d)] = item
     return saida
 
 
@@ -180,17 +198,20 @@ def pendencias(ctx, d):
     """Linhas de `projeto pendencias`, calculadas das respostas, dos marcadores e da cópia.
     Sem resultado da OpenAlex de semente nenhuma, o cache é tratado como ausente, e não como
     consulta interrompida para todas: nenhuma pendência que dependa dela se relata, e só o
-    resumo ausente no item, calculado da cópia."""
-    if not tem_resultado(ctx, OPENALEX, d["sementes"]):
+    resumo ausente no item, calculado da cópia. A semente cujo item já tem todos os campos
+    de `[metadados] campos` não entra: nenhuma fonte externa seria consultada para ela."""
+    from .zotero import campos_vazios                            # noqa: PLC0415
+    campos = ctx.config.valor("metadados.campos")
+    sementes = [e for e in d["sementes"]
+                if e.get("doi") and campos_vazios(e.get("zotero") or {}, campos)]
+    if not tem_resultado(ctx, OPENALEX, sementes):
         return [f"[semente {e['id']} {e['chave']}] dados: resumo ausente no item do Zotero — "
                 f"{CMD} consulta as fontes"
-                for e in d["sementes"]
-                if e.get("doi") and not (e.get("zotero") or {}).get("resumo")]
+                for e in sementes
+                if not (e.get("zotero") or {}).get("resumo")]
     no_zotero = resumos_do_zotero(ctx)
     linhas = []
-    for e in d["sementes"]:
-        if not e.get("doi"):
-            continue
+    for e in sementes:
         abertos = []
         k_oa, r_oa = estado(ctx, OPENALEX, e["doi"])
         k_cr, r_cr = estado(ctx, CROSSREF, e["doi"])
@@ -241,9 +262,16 @@ def metadados(ctx, fonte=OPENALEX, abrir=None, pausa=PAUSA):
     f = FONTES[fonte]
     destino = pasta(ctx, fonte)
     destino.mkdir(parents=True, exist_ok=True)
+    from .zotero import campos_vazios                            # noqa: PLC0415
+    pedidos = ctx.config.valor("metadados.campos")
     sementes = [e for e in ctx.protocolo()["sementes"] if e.get("doi")]
     if fonte == CROSSREF:
+        if "resumo" not in pedidos:
+            return [], []
         sementes = elegiveis_crossref(ctx, sementes)
+    else:
+        sementes = [e for e in sementes
+                    if campos_vazios(e.get("zotero") or {}, pedidos)]
     sementes = [e for e in sementes if estado(ctx, fonte, e["doi"])[0] == "não consultada"]
     linhas, sem_registro = [], []
     for k, e in enumerate(sementes):
@@ -288,6 +316,98 @@ def executa(ctx, fonte=OPENALEX, abrir=None, pausa=PAUSA):
             print(l)
     if sem_registro:
         print(f"Sem registro {f['na']} {nome}: {', '.join(sem_registro)}")
+    return Saida.OK
+
+
+# ------------------------------------------- consulta parametrizada por itens e campos
+def dois_para_fonte(ctx, itens, campos, fonte):
+    """DOIs dos itens com campo pedido vazio, para a fonte.
+
+    A OpenAlex recebe o DOI do item com qualquer campo pedido vazio. O Crossref recebe só o
+    DOI cujo resumo continua vazio depois da OpenAlex (resposta sem resumo ou 404), e só se
+    `resumo` foi pedido."""
+    from .zotero import campos as campos_do_item, campos_vazios  # noqa: PLC0415
+    if fonte == CROSSREF and "resumo" not in campos:
+        return []
+    dois = []
+    for item in itens:
+        c = campos_do_item(item)
+        if not c["doi"] or not campos_vazios(c, campos):
+            continue
+        if fonte == CROSSREF and "resumo" not in campos_vazios(c, campos):
+            continue
+        dois.append(c["doi"])
+    if fonte == CROSSREF:
+        elegiveis = []
+        for d in dois:
+            k, r = estado(ctx, OPENALEX, d)
+            if k != "não consultada" and not resumo_openalex(r):
+                elegiveis.append(d)
+        dois = elegiveis
+    return sorted(set(dois))
+
+
+def consulta_lista(ctx, fonte, dois, abrir=None, pausa=PAUSA):
+    """Consulta a fonte para os DOIs ainda sem resultado registrado e grava as respostas.
+    Uma consulta por DOI, em ordem, com pausa; a primeira falha interrompe as restantes.
+    Devolve (linhas do relato, DOIs sem registro)."""
+    f = FONTES[fonte]
+    destino = pasta(ctx, fonte)
+    destino.mkdir(parents=True, exist_ok=True)
+    pendentes = [d for d in dois if d and estado(ctx, fonte, d)[0] == "não consultada"]
+    linhas, sem_registro = [], []
+    for k, doi in enumerate(pendentes):
+        if k and pausa:
+            time.sleep(pausa)
+        try:
+            status, corpo = consulta(fonte, doi, abrir)
+        except FonteExterna as erro:
+            raise FonteExterna(f"{doi}: {erro}. Consultas restantes não feitas: "
+                               f"{len(pendentes) - k - 1}; já registradas nesta execução: "
+                               f"{len(linhas)}. Nenhuma nova tentativa nem outra fonte foi "
+                               f"acionada") from None
+        arq = grava_resultado(destino, doi, status, corpo)
+        if status == 404:
+            sem_registro.append(doi)
+            linhas.append(f"  {doi}: sem registro {f['na']} {f['nome']}")
+            continue
+        resposta = json.loads(corpo)
+        resumo = RESUMO[fonte](resposta)
+        texto = f"sim ({len(resumo.split())} palavras)" if resumo else "não"
+        extra = (f", {len(palavras_chave_openalex(resposta))} palavra(s)-chave"
+                 if fonte == OPENALEX else "")
+        linhas.append(f"  {doi}: resumo {texto}{extra} → {relativo(arq)}")
+    return linhas, sem_registro
+
+
+def executa_fonte_itens(ctx, fonte, itens, campos, abrir=None, pausa=PAUSA):
+    """Etapa de consulta de uma fonte para os itens do alvo, com o relato.
+
+    Só os itens com campo pedido vazio entram; o plano é calculado antes de qualquer
+    consulta. Devolve Saida.OK e interrompe com FONTE_EXTERNA na primeira falha."""
+    f = FONTES[fonte]
+    nome = f["nome"]
+    dois = dois_para_fonte(ctx, itens, campos, fonte)
+    linhas, sem_registro = consulta_lista(ctx, fonte, dois, abrir=abrir, pausa=pausa)
+    if not linhas:
+        print(f"{nome}: nenhum item a consultar (só os com campo pedido vazio e sem "
+              f"resultado registrado).")
+    else:
+        nota = (" (palavras-chave atribuídas pela OpenAlex, não pelo autor nem pela base)"
+                if fonte == OPENALEX else " (só o resumo; o Crossref não traz palavras-chave)")
+        print(f"Respostas {f['da']} {nome} por item{nota}:")
+        for l in linhas:
+            print(l)
+    if sem_registro:
+        print(f"Sem registro {f['na']} {nome}: {', '.join(sem_registro)}")
+    return Saida.OK
+
+
+def consulta_itens(ctx, itens, campos, abrir=None, pausa=PAUSA):
+    """As duas fontes, na ordem, para os itens do alvo: OpenAlex e, depois, Crossref."""
+    executa_fonte_itens(ctx, OPENALEX, itens, campos, abrir=abrir, pausa=pausa)
+    if "resumo" in campos:
+        executa_fonte_itens(ctx, CROSSREF, itens, campos, abrir=abrir, pausa=pausa)
     return Saida.OK
 
 

@@ -5,7 +5,9 @@ O dossiê agrega as verificações pelo registro; o panorama agrega o estado; a 
 o mesmo grafo e o mesmo registro.
 """
 
+import contextlib
 import json
+import sys
 
 from ..erros import Reprovado, Uso
 from ..saida import Saida, mais_grave
@@ -333,7 +335,17 @@ def cmd_avaliar(ctx, a=None):
             return Saida.DADOS
         raise
     d = ctx.protocolo()
-    problemas = RUB.validar(ctx, rubrica, d, ligada=getattr(a, "ligada", True))
+    if getattr(a, "json", False):
+        # A coleta das métricas relata no stdout o que lê; no modo JSON esse relato vai ao
+        # stderr, para que o stdout continue sendo só o documento JSON.
+        with contextlib.redirect_stdout(sys.stderr):
+            problemas = RUB.validar(ctx, rubrica, d, ligada=getattr(a, "ligada", True))
+            dados = (None if problemas
+                     else dossie(ctx, rubrica, ligada=getattr(a, "ligada", True)))
+    else:
+        problemas = RUB.validar(ctx, rubrica, d, ligada=getattr(a, "ligada", True))
+        dados = (None if problemas
+                 else dossie(ctx, rubrica, ligada=getattr(a, "ligada", True)))
     if problemas:
         if getattr(a, "json", False):
             _json({"erro": "rubrica reprovada", "problemas": problemas,
@@ -343,7 +355,6 @@ def cmd_avaliar(ctx, a=None):
             for p in problemas:
                 print("  -", p)
         return Saida.REPROVADO
-    dados = dossie(ctx, rubrica, ligada=getattr(a, "ligada", True))
     filtro = getattr(a, "secao", None)
     if filtro:
         if not any(s["id"] == filtro for s in dados["secoes"]):

@@ -6,7 +6,6 @@ a deduplicação moveu."""
 import datetime
 import json
 import pathlib
-import tempfile
 import tomllib
 
 from .. import zotero as Z
@@ -16,8 +15,9 @@ from ..geracao import grava_atomico
 from ..procedimentos import composicao_da_base
 from ..saida import Saida
 from . import Busca
+from .copias import baixa_execucao
 from .importacao import importa
-from .leitores import le_arquivo, ris_de
+from .leitores import le_arquivo
 from .registro import (ESTADOS_EXCLUIDOS, STATUS_VALIDOS, chave_dedup, le_registro,
                        identificador_execucao, vazia)
 
@@ -79,17 +79,6 @@ def _grava_registro(b, dado):
 
 def _cache(b, sigla, identificador):
     return b.config.caminho("dados.execucoes") / sigla / f"{identificador}.ris"
-
-
-def _conteudo_original(caminho, regs):
-    """O texto RIS a guardar no cache: o original quando já é RIS; senão, os registros
-    relidos na forma RIS."""
-    if caminho.suffix.lower() == ".ris":
-        # newline="": sem tradução de fim de linha, o CR isolado que a WoS usa entre os
-        # valores de um mesmo campo chega ao cache como veio, e o cache é o original.
-        with caminho.open(encoding="utf-8", newline="") as fh:
-            return fh.read()
-    return ris_de(regs)
 
 
 class Divergente(Reprovado):
@@ -216,8 +205,12 @@ def importa_preparada(b, p, cliente=None):
         nome_col = f"{ident} {nome} {id_expr} {p['agora'][:10]}"
         colecao = Z.garante(cliente, biblioteca, base_col, nome_col, identificador=ident)
         importa(cliente, biblioteca, colecao, p["regs"])
-        Z.grava_texto(_cache(b, nome, ident), _conteudo_original(p["caminho"], p["regs"]),
-                      cliente.chave)
+        # O cache é a cópia baixada da coleção no Zotero, não a exportação da base: os
+        # campos ficam como o Zotero os guarda, e a conferência seguinte tem marcador.
+        c = {"id": ident, "base": nome, "identificador": ident,
+             "exportacao": _cache(b, nome, ident), "colecao_zotero": colecao,
+             "registros_lidos": p["lidos"], "duplicatas": []}
+        baixa_execucao(b, c, cliente)
 
     if achado is None:
         ids = {e.get("id") for e in execucoes if isinstance(e, dict)}
@@ -403,24 +396,11 @@ def _execucoes(b, sigla, expressao):
             and (e.get("estado") or "") not in ESTADOS_EXCLUIDOS]
 
 
-def _ris_do_item(cliente, biblioteca, item):
-    caminho = f"{biblioteca}/items/{item}?format=ris"
-    status, h, texto = cliente.pedido("GET", caminho)
-    rotulo = cliente.rotulo("GET", caminho)
-    if status == 404:
-        raise DadosInvalidos(f"item {item}, registrado em `duplicatas`, não existe mais na "
-                             f"biblioteca ({rotulo}); o cache não foi alterado")
-    if status != 200:
-        raise Z.FonteExterna(f"resposta HTTP {status} em {rotulo}")
-    Z._sem_espera(h, rotulo)
-    return texto
-
-
 def obter(b, base, expressao, execucao=None, cliente=None):
     """Recompõe o cache da execução: a coleção viva mais os itens que `duplicatas` registra.
 
     Exige `registros_lidos` registros e não sobrescreve o cache anterior quando a conta não
-    fecha."""
+    fecha. É o `--force` de uma execução: baixa sempre e regrava o marcador."""
     id_expr = b.exige_expressao(expressao)
     bd, sigla = b.exige_bd(base)
     candidatas = _execucoes(b, sigla, id_expr)
@@ -441,24 +421,8 @@ def obter(b, base, expressao, execucao=None, cliente=None):
         return Saida.OK
 
     cliente = cliente or Z.cliente(b.ctx)
-    biblioteca, busca = Z.colecao_das_buscas(b.ctx, cliente)
-    base_col = Z.subcolecao(cliente, biblioteca, busca, sigla)
-    colecao = Z.subcolecao(cliente, biblioteca, base_col, "", identificador=ident)
-    with tempfile.TemporaryDirectory() as tmp:
-        provisorio = pathlib.Path(tmp) / "execucao.ris"
-        Z.obtem_exportacao(cliente, biblioteca, colecao, provisorio)
-        partes = [provisorio.read_text(encoding="utf-8")]
-    for d in c.get("duplicatas") or []:
-        if not isinstance(d, dict) or not d.get("item"):
-            continue
-        partes.append(_ris_do_item(cliente, biblioteca, d["item"]).strip("\n"))
-    texto = "\n\n".join(p for p in partes if p.strip()) + "\n"
-    n = sum(1 for linha in texto.splitlines() if linha.startswith("ER  -"))
-    if n != int(c.get("registros_lidos", -1)):
-        raise DadosInvalidos(
-            f"{bd}/{c.get('id')}: o cache recomposto tem {n} registros e o registro diz "
-            f"{c.get('registros_lidos')}; nada foi gravado")
-    Z.grava_texto(_cache(b, sigla, ident), texto, cliente.chave)
+    consulta = {**c, "base": sigla, "exportacao": _cache(b, sigla, ident)}
+    n, _ = baixa_execucao(b, consulta, cliente)
     print(f"Cache recomposto: {relativo(_cache(b, sigla, ident))} — {n} registros "
           f"({len(c.get('duplicatas') or [])} movido(s) pela deduplicação).")
     return Saida.OK

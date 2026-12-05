@@ -11,6 +11,7 @@ from ..procedimentos import composicao_da_base, idiomas_do_termo
 from ..saida import Saida
 from . import Busca
 from .composicao import satisfaz_em
+from .copias import relata_status
 from .leitores import CAMPOS, SEPARADOR_VALORES
 from .registro import (aplica_recorte, coleta, consultas_do_corpus, exige_registros,
                        identifica)
@@ -225,4 +226,7 @@ def derivar(b):
 
 
 def cmd_derivar(ctx, a=None):
-    return derivar(Busca(ctx))
+    b = Busca(ctx, conferir=True, force=getattr(a, "force", False) if a else False)
+    codigo = derivar(b)
+    relata_status(ctx)
+    return codigo

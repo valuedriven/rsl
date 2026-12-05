@@ -18,7 +18,7 @@ dados dos estudos.
 ## Capabilities
 
 ### New Capabilities
-- `complemento-dos-estudos`
+- `complemento-dos-registros`
 
 ### Modified Capabilities
 - `acesso-ao-zotero`: cópia conferida, marcador, `--force`.

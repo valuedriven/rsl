@@ -21,6 +21,7 @@ from ..saida import Saida
 from . import Busca
 from .derivacao import carrega_facetas, facetas_atingidas, padrao, segmentos_do
 from .registro import carrega_consultas, chave_dedup, exige_vigentes
+from .copias import relata_status
 from .sensibilidade import le_arquivo_sensibilidade, registros_da_expressao
 
 SIM = ("yes",)
@@ -384,5 +385,8 @@ def analisa(b, base, termos=()):
 
 
 def cmd_simular(ctx, a):
-    return analisa(Busca(ctx), a.base, a.termo or [])
+    b = Busca(ctx, conferir=True, force=getattr(a, "force", False))
+    codigo = analisa(b, a.base, a.termo or [])
+    relata_status(ctx)
+    return codigo
 

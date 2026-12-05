@@ -485,3 +485,52 @@ antes da derivação e das conferências. Registro sem ano legível segue a regr
 marcado para a 1ª filtragem). Alcance: **método** (componentes PROC da ERIC, que se regenera;
 EXEC, a revisar na execução; MET, a remedir). **Não se alteraram** o CE1, o CE2, as expressões
 nem o recorte das demais bases, que continuam aplicando o filtro na consulta ou na página.
+
+## 2026-12-04 — Zotero como fonte única dos dados dos estudos
+
+- **O Zotero é a fonte única** dos dados das sementes e dos registros das execuções. A cópia em
+  `[dados] zotero` e em `[dados] execucoes` é cache de leitura, com marcador `.versao.json`;
+  antes de ler, os subcomandos de análise conferem a cópia contra a coleção viva em dois níveis
+  — versão da biblioteca e mapa de versões da coleção — e só baixam o que mudou. `--force`
+  baixa de novo; `busca importar` e `busca obter` gravam a cópia baixada da coleção.
+- **As palavras-chave do estudo são as etiquetas do item no Zotero**, automáticas ou de
+  trabalho; o item com qualquer etiqueta conta como tendo palavras-chave. A OpenAlex só
+  preenche campo vazio, e o Crossref só o resumo que continuar vazio, conforme `[metadados]
+  campos`; cada campo gravado deixa a proveniência no `Extra`. `busca complementar` aplica a
+  regra a uma base, uma coleção ou um item, e `sementes sincronizar` segue as mesmas regras.
+- **Isso reverte**, para os dados dos estudos, a origem das palavras-chave na OpenAlex
+  registrada em 2026-11-27, e muda o significado da fração cega e do casamento local, que
+  passam a usar as palavras-chave da base e do Zotero.
+- **A análise da busca passa a exigir a cópia conferida**: sem acesso ao Zotero, a saída é
+  FONTE_EXTERNA, e a conferência de `registros_lidos` reprova com DADOS em vez de aceitar a
+  cópia nova em silêncio.
+
+Alcance: **método** (dados dos estudos e indicadores da busca), **busca** (conferência das
+cópias, `--force` e complemento) e **documentação** (README, guia, glossário e skills
+`executar-busca` e `avaliar-busca`). A decisão sobre `projeto panorama` e `projeto avaliar`,
+que hoje não acessam rede, ficou para a entrada de 2026-12-05.
+
+## 2026-12-05 — Fechamento das cópias conferidas
+
+- **`projeto panorama` e `projeto avaliar` continuam offline.** Os dois leem a cópia existente
+  sem conferir e sem acessar o Zotero, como exige o `MUST NOT acessar a rede` do panorama; o
+  requisito da change foi redigido para excluí-los explicitamente. O custo aceito é que o
+  dossiê pode repetir número de cópia desatualizada até uma execução conferida de `busca
+  indicadores` ou de um subcomando com `--force`.
+- **A execução BD2/EX5 (EB4 da Scopus, 281 registros, registrada em 2026-12-04) fica na
+  entrega**, em `data/consulta_bases.json`: ela é real e sustenta a comparação de indicadores
+  da tarefa 5.1.
+- **A relação "executada ⊆ sonda" da Scopus passa a "violada" (142/374)**, porque a EB4 traz
+  232 registros fora da sonda EB5. É pendência de decisão do pesquisador sobre os dados da
+  execução; nada foi alterado por causa disso.
+
+Alcance: **método** (leitura das cópias pelos comandos de projeto e dados das execuções) e
+**busca** (indicadores da Scopus).
+
+## 2026-12-05 — Fidelidade da derivação também na BRAPCI
+
+A fonte da BRAPCI deixa de declarar EB2 e EB3 apenas como derivadas: elas passam ao estatuto de
+fidelidade, e o procedimento gerado traz os dois blocos literais e a linha de fidelidade, como as
+demais bases. EB4 e EB5 não mudam, e a recuperação das sementes não é reexecutada. Sem essa
+execução direta, a fidelidade da BRAPCI ficava não medida. Alcance: **busca** (procedimento da
+BRAPCI) e **documentação** (glossário e cenário da spec de geração dos procedimentos).

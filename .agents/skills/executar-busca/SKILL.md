@@ -80,6 +80,22 @@ O que vem depois não é desta skill:
 | medir recall contra o conjunto-semente | `avaliar-busca` |
 | coerência entre expressões, fidelidade, cobertura de campo | `avaliar-busca` |
 
+## Cópia conferida e `--force`
+
+As coleções das execuções e a coleção de sementes são a fonte dos dados: a cópia em
+`[dados] execucoes` e `[dados] zotero` é cache de leitura, com marcador `.versao.json`. Antes
+de ler, os subcomandos de análise conferem a cópia contra a coleção viva em dois níveis — a
+versão da biblioteca e o mapa de versões da coleção — e só baixam o que mudou; mudança em
+outra coleção não baixa a cópia. `--force` baixa de novo mesmo com a cópia atualizada. Se a
+coleção mudar a contagem em relação a `registros_lidos`, a conferência para com DADOS e não
+aceita a cópia nova em silêncio: investigar antes de prosseguir.
+
+`busca complementar` completa no item do Zotero o resumo, as palavras-chave e o idioma vazios,
+com fonte externa só para o campo vazio (OpenAlex; Crossref só para o resumo) e proveniência
+no `Extra`. Sem `--gravar`, imprime o plano sem consultar fonte externa nem gravar; com
+`--gravar`, guarda o ponto de restauração e grava com controle de versão. O item com qualquer
+etiqueta não recebe as palavras-chave da OpenAlex.
+
 ## Importar e registrar
 
 Contagens, data, base, texto efetivamente submetido, filtros e exportação vão para
@@ -87,7 +103,8 @@ Contagens, data, base, texto efetivamente submetido, filtros e exportação vão
 no registro de cada execução: quando o relato exigir reprodução exata, ela se anota nas
 contagens da busca. O comando
 `busca importar` confere o retorno declarado contra o arquivo, importa os registros para a
-coleção da execução no Zotero e grava o cache da exportação original em `[dados] execucoes`.
+coleção da execução no Zotero e grava o cache com a cópia baixada da coleção, conferindo
+`registros_lidos`.
 `--retorno` e ao menos um `--filtro CHAVE=VALOR` — ou `--sem-filtro`, quando a base se
 executa sem filtro — são obrigatórios; `--texto` registra o texto
 submetido quando difere do vigente na fonte da base. Consulta com retorno zero se registra

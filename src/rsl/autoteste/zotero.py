@@ -129,6 +129,19 @@ class Servidor:
             return _Resposta(200, json.dumps(pagina).encode("utf-8"),
                              {"Total-Results": str(len(todos)),
                               "Last-Modified-Version": str(self.versao)})
+        if metodo == "GET" and caminho.startswith(f"{self.biblioteca}/items/"):
+            q = urllib.parse.parse_qs(partes.query)
+            chave = caminho.rsplit("/", 1)[1]
+            if chave == "top":
+                # A busca rápida da biblioteca é tratada abaixo.
+                pass
+            else:
+                item = self.itens.get(chave)
+                if item is None:
+                    raise _erro(url, 404)
+                if q.get("format", ["json"])[0] == "json":
+                    return _Resposta(200, json.dumps(item).encode("utf-8"))
+                raise _erro(url, 400)
         if self.ao_pedir:
             self.ao_pedir(metodo, caminho)
         if metodo == "GET" and caminho == f"{self.biblioteca}/items/top":
@@ -221,6 +234,12 @@ def casos(ctx, g):
         # comandos gravam e leem é a do diretório temporário.
         cx = ctx.com_config(Configuracao(dado, ctx.config.arquivo)).com_zotero(ctx.zotero)
         _completar(cx, g, biblioteca, colecao, sementes)
+    with tempfile.TemporaryDirectory() as tmp:
+        dado = copy.deepcopy(ctx.config.dado)
+        temporarios_em(dado, pathlib.Path(tmp) / "tmp", zotero="zotero.json")
+        cx = ctx.com_config(Configuracao(dado, ctx.config.arquivo)).com_zotero(ctx.zotero)
+        _complementar_busca(cx, g, ctx.config.biblioteca("zotero.search_library"),
+                            "COMP0001", sementes)
     with tempfile.TemporaryDirectory() as tmp:
         _vias(ctx, g, tmp, biblioteca, colecao, sementes)
     _copia_corrente(ctx, g)
@@ -698,19 +717,29 @@ def _openalex(cx, g, sementes):
             "keywords": [{"display_name": "Ontologia"}, {"display_name": "Ensino"}]}
     sem_resumo = {"abstract_inverted_index": None, "keywords": []}
     dois = [_doi.normaliza(e["doi"]) for e in sementes]
+    # A fonte externa só se consulta para item com campo pedido vazio: a cópia sintética do
+    # cenário tem resumo, etiquetas e idioma vazios.
+    doc = copy.deepcopy(cx.zotero)
+    for item in doc["itens"]:
+        item["data"]["abstractNote"] = ""
+        item["data"]["tags"] = []
+        item["data"]["language"] = ""
+    consulta = cx.com_zotero(doc)
     # Pendências da OpenAlex só com cache: sem resultado de semente nenhuma, o cache é
     # tratado como ausente; com uma resposta, as demais são "sem resposta" (controle).
-    d = cx.protocolo()
+    d = consulta.protocolo()
     vazio = OA.pendencias(cx, d)
     g.testa("pendência: cache de `[dados] metadados` vazio não relata pendência da OpenAlex",
             not OA.pasta(cx).exists() and not any("OpenAlex" in l for l in vazio),
             f"{vazio[:2]}")
     # O resumo ausente no item se calcula da cópia, com ou sem cache.
-    sem_resumo_item = dict(d, sementes=[dict(e, zotero=dict(e["zotero"], resumo=""))
-                                        if k == 0 else e
-                                        for k, e in enumerate(d["sementes"])])
-    alvo0, outros = d["sementes"][0]["id"], [e for e in d["sementes"][1:]
-                                             if (e.get("zotero") or {}).get("resumo")]
+    real = cx.protocolo()
+    sem_resumo_item = dict(real, sementes=[dict(e, zotero=dict(e["zotero"], resumo=""))
+                                           if k == 0 else e
+                                           for k, e in enumerate(real["sementes"])])
+    alvo0 = sem_resumo_item["sementes"][0]["id"]
+    outros = [e for e in sem_resumo_item["sementes"][1:]
+              if (e.get("zotero") or {}).get("resumo")]
     linhas0 = OA.pendencias(cx, sem_resumo_item)
     g.testa(f"pendência: sem cache, resumo ausente no item ({alvo0}) se relata da cópia, e o "
             f"da semente com resumo não",
@@ -733,7 +762,7 @@ def _openalex(cx, g, sementes):
     if len(dois) > 5:
         oa[dois[5]] = resp
     srv = Servidor("", "", [], openalex=oa)
-    cod, msgs, _ = _calado(lambda: OA.metadados(cx, abrir=srv, pausa=0))
+    cod, msgs, _ = _calado(lambda: OA.metadados(consulta, abrir=srv, pausa=0))
     pasta = OA.pasta(cx)
     nomes = {p.name for p in pasta.glob("*.json")} if pasta.exists() else set()
     esperados = {_doi.nome_arquivo(d) for d in (dois[0], dois[2], dois[3])}
@@ -761,7 +790,6 @@ def _openalex(cx, g, sementes):
     g.testa("OpenAlex: sem e-mail nem identificação no pedido",
             all("mailto" not in u and "@" not in u and "from" not in c
                 and "@" not in c.get("user-agent", "") for _, u, c, _ in srv.pedidos))
-    d = cx.protocolo()
     linhas = OA.pendencias(cx, d)
     alvo = sementes[4]["id"]
     g.testa(f"pendência: consulta interrompida ({alvo}) é \"não consultada ou "
@@ -774,7 +802,7 @@ def _openalex(cx, g, sementes):
 
     # Segunda execução: só os DOIs sem resultado registrado.
     srv2 = Servidor("", "", [], openalex={x: sem_resumo for x in dois})
-    cod, msgs, _ = _calado(lambda: OA.metadados(cx, abrir=srv2, pausa=0))
+    cod, msgs, _ = _calado(lambda: OA.metadados(consulta, abrir=srv2, pausa=0))
     g.testa(f"segunda execução consulta só as pendentes ({len(dois) - 4} de {len(dois)})",
             cod == Saida.OK and len(srv2.pedidos) == len(dois) - 4
             and all(dois[k] not in urllib.parse.unquote(u) for k in range(4)
@@ -784,7 +812,7 @@ def _openalex(cx, g, sementes):
     jats = {"message": {"abstract": "<jats:title>Abstract</jats:title><jats:p>Texto do "
                                     "resumo &amp; mais.</jats:p>"}}
     srv3 = Servidor("", "", [], crossref={dois[1]: jats})
-    cod, msgs, _ = _calado(lambda: OA.metadados(cx, OA.CROSSREF, abrir=srv3, pausa=0))
+    cod, msgs, _ = _calado(lambda: OA.metadados(consulta, OA.CROSSREF, abrir=srv3, pausa=0))
     consultados = {_doi.normaliza(urllib.parse.unquote(u.split("/works/", 1)[1]))
                    for _, u, _, _ in srv3.pedidos}
     elegiveis = {dois[1]} | set(dois[4:])
@@ -804,8 +832,8 @@ def _openalex(cx, g, sementes):
     g.testa("pendência: sem resumo em todas as fontes, fica para o pesquisador no Zotero",
             any(f"semente {alvo} " in l and "resumo ausente em todas as fontes" in l
                 and "pesquisador" in l for l in linhas), f"{linhas[:2]}")
-    g.testa("completar usa o resumo do Crossref na falta do da OpenAlex",
-            OA.respostas_gravadas(cx, [dois[1]]).get(dois[1], ("",))[0]
+    g.testa("completar usa o resumo do Crossref na falta do do da OpenAlex",
+            OA.respostas_gravadas(cx, [dois[1]]).get(dois[1], {}).get("resumo")
             == "Texto do resumo & mais.")
 
 
@@ -860,22 +888,29 @@ def _completar(cx, g, biblioteca, colecao, sementes):
     g.testa("sem --gravar, nada muda no Zotero e o item fora do arquivo é relatado",
             cod == Saida.OK and len(srv.pedidos) == n_pedidos and srv.versao == versao
             and "10.9999/autoteste.fora" in saida, f"{cod.name} {msgs[:1]}")
-    acoes, _ = Z.plano(Z.le_copia(cx.config.caminho("dados.zotero")), set(dois),
-                       OA.respostas_gravadas(cx, dois))
+    acoes, _, _ = Z.plano(Z.le_copia(cx.config.caminho("dados.zotero")).get("itens") or [],
+                          cx.config.valor("metadados.campos"),
+                          OA.respostas_gravadas(cx, dois), set(dois))
     primeira = next((x for x in acoes if x["campos"]["doi"] == dois[0]), None)
-    g.testa("resumo já preenchido fica fora do plano",
-            primeira is not None and primeira["resumo"] is None, f"{primeira}")
+    g.testa("resumo já preenchido fica fora do plano; as palavras-chave vazias entram",
+            primeira is not None and primeira["resumo"] is None
+            and primeira["etiquetas"], f"{primeira}")
 
     cod, msgs, saida = _calado(lambda: Z.completa(cx, cliente, gravar=True))
     it0, it1 = srv.itens[itens[0]["key"]]["data"], srv.itens[itens[1]["key"]]["data"]
     g.testa("com --gravar: resumo preenchido preservado",
             cod == Saida.OK and it0["abstractNote"] == "Resumo preenchido à mão.",
             f"{cod.name} {msgs[:1]}")
-    g.testa("com --gravar: 15 etiquetas + 5 palavras-chave (2 existentes) = 18 etiquetas, "
-            "as novas automáticas",
-            len(it1["tags"]) == 18 and all(t.get("type") == Z.ETIQUETA_AUTOMATICA
-                                           for t in it1["tags"][15:]),
+    g.testa("com --gravar: as 15 etiquetas do item continuam as mesmas, sem as 5 palavras-chave "
+            "da OpenAlex, que só preenchem item sem etiqueta",
+            len(it1["tags"]) == 15 and not any(t.get("type") == Z.ETIQUETA_AUTOMATICA
+                                               for t in it1["tags"]),
             f"{len(it1['tags'])}")
+    it2 = srv.itens[itens[2]["key"]]["data"]
+    g.testa("com --gravar: o item sem etiqueta recebe as palavras-chave como automáticas",
+            len(it2["tags"]) == 5
+            and all(t.get("type") == Z.ETIQUETA_AUTOMATICA for t in it2["tags"]),
+            f"{len(it2['tags'])}")
     sai = srv.itens[fora["key"]]["data"]
     g.testa("complemento: o item fora do arquivo só se relata e continua na coleção (quem o "
             "retira é o alinhamento)",
@@ -911,6 +946,277 @@ def _completar(cx, g, biblioteca, colecao, sementes):
     g.testa("limite de uso (429) interrompe a gravação sem nova tentativa",
             cod == Saida.FONTE_EXTERNA and len(patches) == 1
             and any("429" in m for m in msgs), f"{cod.name} {len(patches)}")
+
+
+def _complementar_busca(cx, g, biblioteca, colecao, sementes):
+    """`busca complementar` com os três alvos, campos parametrizados e proveniência.
+
+    Prova que sem `--gravar` nenhuma fonte externa é consultada nem o Zotero muda; que com
+    `--gravar` o resumo vem da OpenAlex e, na falta dele, do Crossref, as palavras-chave só
+    entram em item sem etiqueta e o idioma da OpenAlex entra; que campo não pedido não é
+    consultado nem gravado; que o `Extra` anterior é preservado e recebe a linha de
+    proveniência de cada campo; e que alvo ausente, alvo duplo e campo desconhecido são USO.
+    """
+    import types                                                    # noqa: PLC0415
+    from ..busca import complemento as C                            # noqa: PLC0415
+
+    def item(k, doi, titulo, **campos):
+        it = item_sintetico(k, doi, titulo, colecao)
+        it["data"].update({"abstractNote": "", "tags": [], "language": ""})
+        it["data"].update(campos)
+        return it
+
+    dois = [_doi.normaliza(e["doi"]) for e in sementes]
+    itens = [
+        item(0, dois[0], sementes[0]["titulo"], extra="Nota anterior do pesquisador"),
+        item(1, dois[1], sementes[1]["titulo"],
+             tags=[{"tag": "Palavra do autor"}, {"tag": "Outra"}]),
+        item(2, dois[2], sementes[2]["titulo"], abstractNote="Resumo já preenchido",
+             tags=[{"tag": "Já tem"}], language="pt"),
+        item(3, "", "Estudo sem DOI"),
+    ]
+    resp = {"abstract_inverted_index": {"Resumo": [0], "da": [1], "OpenAlex": [2]},
+            "keywords": [{"display_name": "Ontologia"}, {"display_name": "Ensino"}],
+            "language": "pt"}
+    sem_resumo = {"abstract_inverted_index": None,
+                  "keywords": [{"display_name": "Currículo"}], "language": "en"}
+    crossref = {"message": {"abstract": "<jats:p>Resumo do Crossref</jats:p>"}}
+    srv = Servidor(biblioteca, colecao, itens, openalex={dois[0]: resp, dois[1]: sem_resumo},
+                   crossref={dois[1]: crossref})
+    cli = Z.Cliente("web", CHAVE_SINTETICA, srv)
+
+    def alvo(**mudou):
+        base = {"base": None, "expressao": None, "execucao": None, "colecao": None,
+                "item": None, "biblioteca": None, "campos": None, "gravar": False}
+        base.update(mudou)
+        return types.SimpleNamespace(**base)
+
+    def externos(pedidos):
+        return [p for p in pedidos
+                if urllib.parse.urlparse(p[1]).netloc in ("api.openalex.org",
+                                                          "api.crossref.org")]
+
+    # Sem --gravar: lê o Zotero, mas não consulta fonte externa nem grava.
+    n, antes = len(srv.pedidos), srv.versao
+    cod, msgs, saida = _calado(lambda: C.complementar(
+        cx, alvo(colecao=colecao), cliente=cli, abrir=srv, pausa=0))
+    g.testa("complementar sem --gravar: nenhuma fonte externa consultada, nada gravado no "
+            "Zotero, e o item sem DOI é contado e listado por título",
+            cod == Saida.OK and not externos(srv.pedidos[n:]) and srv.versao == antes
+            and "Sem --gravar" in saida and "Itens sem DOI (1)" in saida
+            and "Estudo sem DOI" in saida, f"{cod.name} {msgs[:1]} {saida[-200:]!r}")
+
+    # Com --gravar: cada campo vazio recebe o valor da fonte devida; nada é sobrescrito.
+    n = len(srv.pedidos)
+    cod, msgs, saida = _calado(lambda: C.complementar(
+        cx, alvo(colecao=colecao, gravar=True), cliente=cli, abrir=srv, pausa=0))
+    d0 = srv.itens[itens[0]["key"]]["data"]
+    d1 = srv.itens[itens[1]["key"]]["data"]
+    d2 = srv.itens[itens[2]["key"]]["data"]
+    linhas0 = (d0.get("extra") or "").splitlines()
+    linhas1 = (d1.get("extra") or "").splitlines()
+    hoje = __import__("datetime").date.today().isoformat()
+    g.testa("complementar com --gravar: resumo e palavras-chave no item vazio; o idioma não é "
+            "pedido no padrão e fica como estava",
+            cod == Saida.OK and d0["abstractNote"] == "Resumo da OpenAlex"
+            and [t["tag"] for t in d0["tags"]] == ["Ontologia", "Ensino"]
+            and all(t.get("type") == Z.ETIQUETA_AUTOMATICA for t in d0["tags"])
+            and d0["language"] == "", f"{cod.name} {msgs[:1]} {d0}")
+    g.testa("complementar: o `Extra` anterior é preservado e recebe uma linha de "
+            "proveniência por campo, com fonte e data",
+            linhas0[0] == "Nota anterior do pesquisador"
+            and f"rsl-complemento: resumo OpenAlex {hoje}" in linhas0
+            and f"rsl-complemento: palavras_chave OpenAlex {hoje}" in linhas0
+            and not any("idioma" in l for l in linhas0), f"{linhas0}")
+    g.testa("complementar: item com etiquetas não recebe as palavras-chave da OpenAlex, e o "
+            "resumo vem do Crossref quando a OpenAlex não o traz",
+            [t["tag"] for t in d1["tags"]] == ["Palavra do autor", "Outra"]
+            and d1["abstractNote"] == "Resumo do Crossref" and d1["language"] == ""
+            and f"rsl-complemento: resumo Crossref {hoje}" in linhas1
+            and not any("palavras_chave" in l for l in linhas1), f"{d1}")
+    g.testa("complementar: item com os campos preenchidos não muda nem é consultado",
+            d2["abstractNote"] == "Resumo já preenchido" and d2["language"] == "pt"
+            and d2["tags"] == [{"tag": "Já tem"}] and not d2.get("extra"), f"{d2}")
+    pedidos = externos(srv.pedidos[n:])
+    g.testa("complementar: uma consulta por DOI, só para o item com campo vazio",
+            sum(1 for p in pedidos if urllib.parse.urlparse(p[1]).netloc
+                == "api.openalex.org") == 2
+            and sum(1 for p in pedidos if urllib.parse.urlparse(p[1]).netloc
+                    == "api.crossref.org") == 1, f"{[p[1] for p in pedidos]}")
+    restauracao = list(cx.config.caminho("dados.restauracao").glob("complementar_*.json"))
+    g.testa("complementar com --gravar: ponto de restauração do alvo guardado",
+            len(restauracao) == 1 and "Ponto de restauração" in saida,
+            f"{restauracao} {saida[-160:]!r}")
+
+    # Limite na OpenAlex: a resposta anterior fica no cache, o Crossref não é consultado,
+    # nada se grava no Zotero e a saída nomeia o DOI, o código e o que falta.
+    ordenados = sorted([dois[0], dois[1]])
+    srv_lim = Servidor(biblioteca, colecao, copy.deepcopy(itens),
+                       openalex={ordenados[0]: resp, ordenados[1]: 429},
+                       crossref={ordenados[1]: crossref})
+    cli_lim = Z.Cliente("web", CHAVE_SINTETICA, srv_lim)
+    cx_lim = ctx_metadados(cx, "metadados_busca_limite")
+    versao_antes = srv_lim.versao
+    cod, msgs = resultado(lambda: C.complementar(
+        cx_lim, alvo(colecao=colecao, gravar=True), cliente=cli_lim, abrir=srv_lim,
+        pausa=0))
+    g.testa("complementar: 429 na OpenAlex interrompe sem gravar no Zotero, sem Crossref, "
+            "e nomeia o DOI, o código e o que falta",
+            cod == Saida.FONTE_EXTERNA and srv_lim.versao == versao_antes
+            and not any(urllib.parse.urlparse(p[1]).netloc == "api.crossref.org"
+                        for p in externos(srv_lim.pedidos))
+            and any(ordenados[1] in m and "429" in m and "restantes" in m for m in msgs)
+            and OA.estado(cx_lim, OA.OPENALEX, ordenados[0])[0] == "resposta"
+            and OA.estado(cx_lim, OA.OPENALEX, ordenados[1])[0] == "não consultada",
+            f"{cod.name} {msgs[:1]}")
+
+    # Campo não pedido não é consultado nem gravado.
+    srv2 = Servidor(biblioteca, colecao, copy.deepcopy(itens),
+                    openalex={dois[0]: resp, dois[1]: sem_resumo},
+                    crossref={dois[1]: crossref})
+    cli2 = Z.Cliente("web", CHAVE_SINTETICA, srv2)
+    cx2 = ctx_metadados(cx, "metadados_busca_campos")
+    cod, msgs, saida = _calado(lambda: C.complementar(
+        cx2, alvo(colecao=colecao, campos="palavras_chave", gravar=True),
+        cliente=cli2, abrir=srv2, pausa=0))
+    e0 = srv2.itens[itens[0]["key"]]["data"]
+    e1 = srv2.itens[itens[1]["key"]]["data"]
+    g.testa("complementar --campos palavras_chave: só a etiqueta é gravada; resumo e idioma "
+            "ficam vazios, e o item com etiqueta não muda",
+            cod == Saida.OK and e0["abstractNote"] == "" and e0["language"] == ""
+            and [t["tag"] for t in e0["tags"]] == ["Ontologia", "Ensino"]
+            and e1["abstractNote"] == "" and e1["tags"] == itens[1]["data"]["tags"]
+            and sum(1 for p in externos(srv2.pedidos)
+                    if urllib.parse.urlparse(p[1]).netloc == "api.openalex.org") == 1
+            and not any(urllib.parse.urlparse(p[1]).netloc == "api.crossref.org"
+                        for p in externos(srv2.pedidos)), f"{cod.name} {e0} {e1}")
+
+    # Idioma pedido explicitamente: só ele é gravado, e o resumo fica vazio.
+    srv4 = Servidor(biblioteca, colecao, copy.deepcopy(itens),
+                    openalex={dois[0]: resp, dois[1]: sem_resumo},
+                    crossref={dois[1]: crossref})
+    cli4 = Z.Cliente("web", CHAVE_SINTETICA, srv4)
+    cx4 = ctx_metadados(cx, "metadados_busca_idioma")
+    cod, msgs, saida = _calado(lambda: C.complementar(
+        cx4, alvo(colecao=colecao, campos="idioma", gravar=True),
+        cliente=cli4, abrir=srv4, pausa=0))
+    f0 = srv4.itens[itens[0]["key"]]["data"]
+    f1 = srv4.itens[itens[1]["key"]]["data"]
+    g.testa("complementar --campos idioma: só o idioma da OpenAlex é gravado; resumo e "
+            "palavras-chave ficam vazios",
+            cod == Saida.OK and f0["language"] == "pt" and f0["abstractNote"] == ""
+            and not f0["tags"] and f1["language"] == "en" and f1["abstractNote"] == ""
+            and not any("resumo" in l or "palavras_chave" in l
+                        for l in (f0.get("extra") or "").splitlines()), f"{f0} {f1}")
+
+    # Um item só: o plano e a gravação cobrem só ele.
+    srv3 = Servidor(biblioteca, colecao, copy.deepcopy(itens),
+                    openalex={dois[0]: resp, dois[1]: sem_resumo},
+                    crossref={dois[1]: crossref})
+    cli3 = Z.Cliente("web", CHAVE_SINTETICA, srv3)
+    cx3 = ctx_metadados(cx, "metadados_busca_item")
+    cod, msgs, saida = _calado(lambda: C.complementar(
+        cx3, alvo(item=itens[0]["key"], gravar=True), cliente=cli3, abrir=srv3, pausa=0))
+    g.testa("complementar --item: o alvo é um item só",
+            cod == Saida.OK and "1 item(ns) no alvo" in saida
+            and srv3.itens[itens[0]["key"]]["data"]["abstractNote"] == "Resumo da OpenAlex"
+            and srv3.itens[itens[1]["key"]]["data"]["abstractNote"] == "", f"{saida[:200]!r}")
+
+    # Alvo por base: as execuções válidas da EB4 da WoS; a vencida aparece como excluída.
+    pasta_reg = cx.config.caminho("dados.temporarios")
+    arq_reg = pasta_reg / "registro_complemento.json"
+    arq_reg.write_text(json.dumps({"bases": {"BD1": {"base": "wos", "execucoes": [
+        {"id": "EB4EX1", "expressao": "EB4", "texto": "T", "filtros": {},
+         "data_hora": "2026-01-01T00:00", "retorno": len(itens),
+         "registros_lidos": len(itens), "colecao_zotero": colecao,
+         "duplicatas_removidas": 0, "duplicatas": [], "status": "valida"},
+        {"id": "EB4EX2", "expressao": "EB4", "texto": "T", "filtros": {},
+         "data_hora": "2026-01-01T00:01", "retorno": 1, "registros_lidos": 1,
+         "colecao_zotero": colecao, "duplicatas_removidas": 0, "duplicatas": [],
+         "status": "valida", "estado": "vencido"}]}}}), encoding="utf-8")
+    cx_base = cx.com_config(Configuracao(
+        cx.config.com("dados.registro", str(arq_reg)), cx.config.arquivo))
+    srv_base = Servidor(biblioteca, colecao, copy.deepcopy(itens))
+    cli_base = Z.Cliente("web", CHAVE_SINTETICA, srv_base)
+    cod, msgs, saida = _calado(lambda: C.complementar(
+        cx_base, alvo(base="wos", expressao="EB4"), cliente=cli_base, abrir=srv_base,
+        pausa=0))
+    g.testa("complementar wos EB4: o plano cobre as execuções válidas da base e a vencida "
+            "aparece como excluída",
+            cod == Saida.OK
+            and "Alvo: execuções válidas de wos (BD1), expressão EB4" in saida
+            and "excluída: BD1/EB4EX2 EB4 — vencido" in saida
+            and f"{len(itens)} item(ns) no alvo" in saida,
+            f"{cod.name} {msgs[:1]} {saida[:200]!r}")
+    original_valida = C._valida
+    C._valida = lambda e: True
+    try:
+        cod_m, _, saida_m = _calado(lambda: C.complementar(
+            cx_base, alvo(base="wos", expressao="EB4"), cliente=cli_base, abrir=srv_base,
+            pausa=0))
+    finally:
+        C._valida = original_valida
+    g.testa("complementar: com a validação das execuções desligada, a vencida entraria e o "
+            "caso acima falharia",
+            cod_m == Saida.OK and "excluída:" not in saida_m, saida_m[:200])
+
+    # --execucao inexistente: DADOS com as disponíveis; sem o filtro, o caso passaria.
+    cod, msgs = resultado(lambda: C.complementar(
+        cx_base, alvo(base="wos", execucao="NAOEXISTE"), cliente=cli_base, abrir=srv_base,
+        pausa=0))
+    g.testa("complementar --execucao inexistente: DADOS e nomeia as execuções disponíveis",
+            cod == Saida.DADOS and any("NAOEXISTE" in m and "EB4EX1" in m and "EB4EX2" in m
+                                       for m in msgs), f"{cod.name} {msgs[:1]}")
+    original_exec = C._execucoes_da_base
+    C._execucoes_da_base = (lambda b_, base, expr, execucao:
+                            original_exec(b_, base, expr, None))
+    try:
+        cod_m, _ = resultado(lambda: C.complementar(
+            cx_base, alvo(base="wos", execucao="NAOEXISTE"), cliente=cli_base,
+            abrir=srv_base, pausa=0))
+    finally:
+        C._execucoes_da_base = original_exec
+    g.testa("complementar: sem o filtro de --execucao, o caso acima passaria",
+            cod_m == Saida.OK, cod_m.name)
+
+    # --item com --biblioteca: a biblioteca escolhida vale, não a das buscas da configuração.
+    dado_bib = copy.deepcopy(cx.config.dado)
+    dado_bib["zotero"]["search_library"] = "groups/9999999"
+    cx_bib = cx.com_config(Configuracao(dado_bib, cx.config.arquivo))
+    srv_bib = Servidor(biblioteca, colecao, copy.deepcopy(itens))
+    cli_bib = Z.Cliente("web", CHAVE_SINTETICA, srv_bib)
+    cod, msgs, saida = _calado(lambda: C.complementar(
+        cx_bib, alvo(item=itens[0]["key"], biblioteca=biblioteca), cliente=cli_bib,
+        abrir=srv_bib, pausa=0))
+    lido = f"{biblioteca}/items/{itens[0]['key']}"
+    g.testa("complementar --item --biblioteca: lê o item na biblioteca escolhida, não na "
+            "biblioteca das buscas da configuração",
+            cod == Saida.OK and "1 item(ns) no alvo" in saida
+            and any(lido in u for _, u, _, _ in srv_bib.pedidos),
+            f"{cod.name} {msgs[:1]} {[u for _, u, _, _ in srv_bib.pedidos][:2]}")
+    original_bib = C._biblioteca
+    C._biblioteca = lambda valor, cfg: cfg.biblioteca("zotero.search_library")
+    try:
+        cod_m, _ = resultado(lambda: C.complementar(
+            cx_bib, alvo(item=itens[0]["key"], biblioteca=biblioteca), cliente=cli_bib,
+            abrir=srv_bib, pausa=0))
+    finally:
+        C._biblioteca = original_bib
+    g.testa("complementar: sem o --biblioteca efetivo, o item não seria encontrado e o caso "
+            "acima falharia",
+            cod_m != Saida.OK, cod_m.name)
+
+    # Alvos e campos inválidos.
+    for nome, alvo_ruim, trecho in (
+            ("sem alvo", alvo(), "exatamente um alvo"),
+            ("dois alvos", alvo(base="wos", item="AUTO0000"), "exatamente um alvo"),
+            ("campo desconhecido", alvo(colecao=colecao, campos="autores"),
+             "autores")):
+        cod, msgs = resultado(lambda: C.complementar(cx, alvo_ruim, cliente=cli,
+                                                     abrir=srv, pausa=0))
+        g.testa(f"complementar: {nome} reprova com USO e o motivo",
+                cod == Saida.USO and any(trecho in m for m in msgs),
+                f"{cod.name} {msgs[:1]}")
 
 
 def _colecao_das_buscas(ctx, g):
