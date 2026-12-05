@@ -9,8 +9,6 @@ import contextlib
 import copy
 import io
 import pathlib
-import shutil
-import subprocess
 import tempfile
 
 from .. import gramatica as G
@@ -103,123 +101,9 @@ def pasta_fechada(ctx, g):
                 f"{probs[:1]}")
 
 
-def indice_sensibilidade(ctx, g):
-    """`dados conferir --indice` lê a versão do índice: entrada com `resumo` reprova,
-    nomeando o arquivo e a chave; sem resumo passa; o resumo só na cópia de trabalho não
-    conta; arquivo fora do índice não é lido. Com a leitura do `resumo` desligada, o caso
-    falharia."""
-    from .. import dados as DA                                      # noqa: PLC0415
-    from ..busca import sensibilidade as S                          # noqa: PLC0415
-    cfg = ctx.config
-    with tempfile.TemporaryDirectory() as tmp:
-        pasta = pathlib.Path(tmp) / "analise"
-        dado = copy.deepcopy(cfg.dado)
-        dado["analise"]["pasta"] = str(pasta)
-        cx = ctx.com_config(Configuracao(dado, cfg.arquivo))
-        sigla = ctx.protocolo()["bases"][0]["sigla"]
-        rel = cx.config.analise("sensibilidade", base=sigla)
-        com_resumo = (f'[[amostra]]\ndoi = "10.0000/autoteste.indice"\n'
-                      f'titulo = "Registro do índice"\nelegivel = "no"\n'
-                      f'resumo = "texto de apoio"\n')
-        sem_resumo = (f'[[amostra]]\ndoi = "10.0000/autoteste.indice"\n'
-                      f'titulo = "Registro do índice"\nelegivel = "no"\n')
-
-        def indice_para(texto):
-            def le(caminho):
-                return texto.encode("utf-8") if pathlib.Path(caminho) == rel else None
-            return le
-
-        original = DA._blob_no_indice
-        try:
-            DA._blob_no_indice = indice_para(com_resumo)
-            probs = DA.problemas_indice(cx)
-        finally:
-            DA._blob_no_indice = original
-        g.testa("`dados conferir --indice` reprova a entrada com `resumo` no índice, "
-                "nomeando o arquivo e a chave",
-                bool(probs) and all(p.codigo == DA.Saida.REPROVADO for p in probs)
-                and rel.name in probs[0] and "doi:10.0000/autoteste.indice" in probs[0],
-                f"{[str(p) for p in probs]}")
-
-        # A cópia de trabalho com resumo não importa: o que vale é o índice.
-        pasta.mkdir(parents=True, exist_ok=True)
-        rel.write_text(com_resumo, encoding="utf-8")
-        original = DA._blob_no_indice
-        try:
-            DA._blob_no_indice = indice_para(sem_resumo)
-            probs_trabalho = DA.problemas_indice(cx)
-        finally:
-            DA._blob_no_indice = original
-        g.testa("`dados conferir --indice` passa com o resumo só na cópia de trabalho, "
-                "porque o que se versiona é o índice", probs_trabalho == [],
-                f"{[str(p) for p in probs_trabalho]}")
-
-        # Fora do índice não é lido, ainda que a cópia de trabalho tenha resumo.
-        original = DA._blob_no_indice
-        try:
-            DA._blob_no_indice = lambda caminho: None
-            probs_fora = DA.problemas_indice(cx)
-        finally:
-            DA._blob_no_indice = original
-        g.testa("arquivo fora do índice não é lido, ainda que a cópia de trabalho tenha "
-                "`resumo`", probs_fora == [], f"{[str(p) for p in probs_fora]}")
-
-        # Com a leitura do campo desligada, a mesma entrada com resumo passaria: o caso
-        # depende da recusa.
-        original_blob = DA._blob_no_indice
-        original_resumo = S.chaves_com_resumo
-        try:
-            DA._blob_no_indice = indice_para(com_resumo)
-            S.chaves_com_resumo = lambda dado: []
-            probs_desligado = DA.problemas_indice(cx)
-        finally:
-            DA._blob_no_indice = original_blob
-            S.chaves_com_resumo = original_resumo
-        g.testa("com a leitura do `resumo` desligada, o arquivo do índice passaria (o caso "
-                "falharia)", probs_desligado == [],
-                f"{[str(p) for p in probs_desligado]}")
-
-        # O caminho real do índice (`git show :<caminho>`), que os casos acima substituem:
-        # um repositório temporário prova que se lê o blob do índice, não a cópia de trabalho.
-        if shutil.which("git") is None:
-            g.nao_executa("git não está no PATH — o caminho real do índice não foi "
-                          "exercitado", quantos=3)
-        else:
-            def git(*args, cwd):
-                subprocess.run(["git", "-C", str(cwd), *args], capture_output=True,
-                               text=True, check=True)
-
-            with tempfile.TemporaryDirectory() as tmp_git:
-                raiz_git = pathlib.Path(tmp_git)
-                git("init", "-q", cwd=raiz_git)
-                arq_git = raiz_git / "analise" / "sensibilidade_git.toml"
-                arq_git.parent.mkdir()
-                do_indice = '[[amostra]]\ntitulo = "do índice"\n'
-                arq_git.write_text(do_indice, encoding="utf-8")
-                git("add", "analise/sensibilidade_git.toml", cwd=raiz_git)
-                blob = DA._blob_no_indice(arq_git)
-                arq_git.write_text('[[amostra]]\ntitulo = "da cópia de trabalho"\n',
-                                   encoding="utf-8")
-                g.testa("`_blob_no_indice` devolve o blob do índice, não a cópia de "
-                        "trabalho", blob == do_indice.encode("utf-8"), repr(blob))
-                git("rm", "-q", "--cached", "-f", "analise/sensibilidade_git.toml",
-                    cwd=raiz_git)
-                g.testa("arquivo retirado do índice devolve None",
-                        DA._blob_no_indice(arq_git) is None)
-
-            with tempfile.TemporaryDirectory() as tmp_fora:
-                arq_fora = pathlib.Path(tmp_fora) / "sensibilidade_git.toml"
-                arq_fora.write_text('[[amostra]]\ntitulo = "sem repositório"\n',
-                                    encoding="utf-8")
-                g.testa("diretório sem repositório git devolve None",
-                        DA._blob_no_indice(arq_fora) is None)
-        rel.unlink()
-
-
 def casos(ctx, g):
     registro_ausente(ctx, g)
     pasta_fechada(ctx, g)
-    indice_sensibilidade(ctx, g)
     d = ctx.protocolo()
     cfg = ctx.config
     bds = [b["id"] for b in d["bases"]]

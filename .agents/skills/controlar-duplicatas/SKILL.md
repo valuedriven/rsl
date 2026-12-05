@@ -65,7 +65,7 @@ A recuperação das sementes mede-se sobre a **união** das bases, que só exist
 Por execução, o registro guarda `registros_lidos` (o retorno da base, antes da
 deduplicação), `duplicatas_removidas` e a lista de itens movidos com o item mantido. O
 total de registros únicos é `soma(registros_lidos) - soma(duplicatas_removidas)`, e é esse
-o número que segue para a 1ª filtragem. `busca derivar` continua marcando `duplicata_de`
+o número que segue para a 1ª filtragem. `registros derivar` grava a marca `duplicata_de`
 nas saídas, para a conferência e a ordem de leitura.
 
 Tudo isso alimenta o fluxograma PRISMA. Número se calcula do registro e das coleções,

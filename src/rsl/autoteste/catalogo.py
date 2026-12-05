@@ -274,8 +274,25 @@ def casos(ctx, g):
     m = dataclasses.replace(e, guia=_troca_linha(
         t, n_script, linha_script + f"; `python3 -m rsl {folha} SIGLA`"))
     msgs = _executa()(m)
-    g.testa("placeholder (`SIGLA`) não é tratado como comando nem como opção",
-            not any("SIGLA" in x for x in msgs), f"{msgs[:1]}")
+    g.testa("placeholder (`SIGLA`) não é tratado como comando nem como opção, e reprova "
+            "como token fora da citação",
+            any("token fora da citação `SIGLA`" in x for x in msgs)
+            and not any("caminho inexistente" in x or "opção inexistente" in x for x in msgs),
+            f"{msgs[:2]}")
+
+    n_fim = n_script
+    linhas_script = t.split("\n")
+    while n_fim < len(linhas_script) and linhas_script[n_fim].startswith("    "):
+        n_fim += 1
+
+    _caso(g, "citação com placeholder", dataclasses.replace(
+        e, guia=_apos_linha(t, n_fim, f"  - Script: `python3 -m rsl {folha} SIGLA`")),
+        e, "comando_citacao", "token fora da citação `SIGLA`")
+
+    _caso(g, "subitem de script com linha de continuação", dataclasses.replace(
+        e, guia=_apos_linha(t, n_fim, "  - Script: `python3 -m rsl projeto panorama`\n"
+                                       "    continuação do autoteste")),
+        e, "script_linha", "com linha de continuação")
 
     novo = ("grupo-autoteste", "novo")
     m = dataclasses.replace(e, comandos={**e.comandos, novo: C.Comando(frozenset())},

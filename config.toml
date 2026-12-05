@@ -135,8 +135,8 @@ anatomia = "anatomia_{base}.csv"
 anatomia_consultas = "anatomia_consultas_{base}.csv"
 candidatos = "candidatos_{base}.csv"
 # Visão de leitura da amostra da sonda de sensibilidade, por base (Markdown): título, ano,
-# DOI, palavras-chave, resumo e semelhança com as sementes, na ordem de leitura. Regenerável,
-# com o resumo fora do arquivo versionado.
+# DOI, palavras-chave, resumo e semelhança com as sementes, na ordem de leitura. Regenerável;
+# o `resumo` dos arquivos de `[analise] sensibilidade` aponta para ela.
 leitura_sensibilidade = "leitura_sensibilidade_{base}.md"
 # Perda completa da sonda para a executada, por base (CSV): todos os registros da perda, com
 # chave, ano, título e DOI, na ordem do título. Regenerável.
@@ -160,8 +160,8 @@ pasta = "analise"
 # calculada é gravada por `conferencia sensibilidade`, que preserva a classificação já feita
 # e guarda em `[[fora_da_amostra]]` a de chave que deixou a amostra sem deixar a perda;
 # `elegivel` aceita vazio, `yes` ou `no`, e `facetas` é uma tabela de booleanos por faceta do
-# protocolo; ambos são lidos por `conferencia simular`. O `resumo` só fica na entrada sem
-# `elegivel`, e o versionamento recusa o arquivo que ainda o traz.
+# protocolo; ambos são lidos por `conferencia simular`. O `resumo` é o link para
+# `[saidas] leitura_sensibilidade` e fica em toda entrada da amostra, inclusive classificada.
 sensibilidade = "sensibilidade_{base}.toml"
 
 [documentos]

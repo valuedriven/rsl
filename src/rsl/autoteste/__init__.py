@@ -209,6 +209,7 @@ def grupos():
         ("recuperação das sementes sobre o conjunto", busca.recuperacao),
         ("casamento local pelos termos da base", busca.casamento),
         ("corpus da derivação é a executada", busca.corpus),
+        ("ações da derivação gravam só a sua saída", busca.acoes_da_derivacao),
         ("recorte local na leitura das exportações", busca.recorte_local),
         ("anatomia da perda", busca.anatomia),
         ("análise da sensibilidade", busca.sensibilidade_analise),

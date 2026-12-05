@@ -16,10 +16,12 @@ Gramática de leitura do guia (a forma do guia é contrato, exibida por `documen
 - `  - <Rótulo>: <valor>` é um subitem do passo; os rótulos são `Fonte`, `Script principal`,
   `Script`, `Skill principal`, `Skill`, `Apoio` e `Ordem`; rótulo fora dessa lista é forma
   ilegível (DADOS);
-- linha indentada que não começa por `-` continua o subitem anterior;
-- em `Script:` e `Script principal:`, cada trecho em crase que começa por `python3 -m rsl` é uma citação de
-  comando; o caminho são as palavras minúsculas que o parser reconhece, as opções são os
-  `--longos`; posicionais e placeholders (`SIGLA`, `BASE`…) não são caminho nem opção;
+- linha indentada que não começa por `-` continua o subitem anterior; `Script:` e
+  `Script principal:` não admitem continuação, e o subitem com continuação reprova;
+- em `Script:` e `Script principal:`, cada trecho em crase que começa por `python3 -m rsl` é
+  uma citação de comando; o caminho são as palavras minúsculas que o parser reconhece, as
+  opções são os `--longos`; posicionais, placeholders (`SIGLA`, `BASE`…), valores de opção,
+  colchetes e reticências não são caminho nem opção, e reprovam como token fora da citação;
 - em `Skill:` e `Skill principal:`, cada trecho em crase é uma skill;
 - a citação sob `Skill principal:` ou `Script principal:` é principal no passo; sob `Skill:` ou
   `Script:`, é de apoio;
@@ -60,8 +62,9 @@ SUBSECAO_SUBORDINADAS = "Skills subordinadas"
 # Regras, na ordem do relato. Cada problema leva a regra que o produziu; o autoteste
 # desliga uma por vez.
 REGRAS = ("contagem", "cobertura", "skill_existe", "skill_nome", "skill_orfa", "skill_papel",
-          "skill_ancora", "passo_principal", "skill_subordinada", "comando_existe",
-          "comando_opcao", "comando_orfao", "comando_ancora", "marcador", "defasado")
+          "skill_ancora", "passo_principal", "skill_subordinada", "script_linha",
+          "comando_existe", "comando_opcao", "comando_citacao", "comando_orfao",
+          "comando_ancora", "marcador", "defasado")
 
 
 # ------------------------------------------------------------------------ entradas
@@ -135,6 +138,7 @@ class Citacao:
     opcoes: tuple
     erro: str = ""        # caminho inexistente ou incompleto
     principal: bool = False
+    fora: tuple = ()      # tokens que não são caminho nem opção `--longa`
 
 
 @dataclasses.dataclass
@@ -148,6 +152,8 @@ class Passo:
     skills: list = dataclasses.field(default_factory=list)    # todas as citadas, na ordem
     principais: list = dataclasses.field(default_factory=list)  # as de `Skill principal:`
     scripts: list = dataclasses.field(default_factory=list)   # Citacao
+    scripts_subitens: list = dataclasses.field(default_factory=list)  # (rótulo, [Citacao],
+                                                                       # continuou)
     apoio: list = dataclasses.field(default_factory=list)     # textos de Apoio:
 
     @property
@@ -173,29 +179,38 @@ _OPCAO = re.compile(r"--[a-z][a-z0-9-]*")
 
 
 def citacao(trecho, grupos, comandos):
-    """A citação de comando em `trecho` (texto em crase), ou None se não for comando."""
+    """A citação de comando em `trecho` (texto em crase), ou None se não for comando.
+
+    Os tokens consumidos pelo caminho e os `--longos` são a citação legítima; o resto
+    (placeholder, posicional, valor de opção, colchete, reticência) fica em `fora`, para a
+    conferência reprovar."""
     m = _RSL.match(trecho.strip())
     if not m:
         return None
     resto = m.group(1)
-    caminho, erro = (), ""
-    for tok in resto.split():
+    tokens = resto.split()
+    caminho, erro, consumidos = (), "", 0
+    for i, tok in enumerate(tokens):
         if not _PALAVRA.fullmatch(tok):
             break
         tentativa = caminho + (tok,)
         if tentativa in comandos:
             caminho = tentativa
+            consumidos = i + 1
             break
         if tentativa in grupos:
             caminho = tentativa
+            consumidos = i + 1
             continue
         erro = f"caminho inexistente: `{' '.join(tentativa)}`"
         caminho = tentativa
+        consumidos = i + 1
         break
     if not erro and caminho not in comandos:
         erro = (f"caminho incompleto: `{' '.join(caminho)}` é grupo, não comando" if caminho
                 else "citação sem caminho de comando")
-    return Citacao(resto.strip(), caminho, tuple(_OPCAO.findall(resto)), erro)
+    fora = tuple(tok for tok in tokens[consumidos:] if not _OPCAO.fullmatch(tok))
+    return Citacao(resto.strip(), caminho, tuple(_OPCAO.findall(resto)), erro, fora=fora)
 
 
 def _secoes(texto):
@@ -317,19 +332,20 @@ def le_guia(texto, grupos, comandos, arquivo="[documentos] guia"):
             if rotulo not in G.ROTULOS_GUIA:
                 erro(n, f"passo '{passos[-1].nome}': subitem '{rotulo}' fora da gramática "
                         f"(rótulos: {', '.join(G.ROTULOS_GUIA)})")
-            ultimo = [rotulo, m.group(2)]
+            ultimo = [rotulo, m.group(2), False]
             pendentes.append((passos[-1], ultimo, n))
             continue
         if linha.startswith("  ") and not linha.lstrip().startswith("-"):
             if ultimo is None:
                 erro(n, f"continuação sem subitem: {linha!r}")
             ultimo[1] += " " + linha.strip()
+            ultimo[2] = True
             continue
         if linha.startswith(("|", "---")) or not linha.startswith((" ", "-")):
             continue            # tabela, separador ou prosa da etapa: não são passos
         erro(n, f"linha fora da gramática do guia: {linha!r}")
 
-    for passo, (rotulo, valor), _n in pendentes:
+    for passo, (rotulo, valor, continuou), _n in pendentes:
         if rotulo == "Fonte":
             passo.fonte.append(valor.strip())
         elif rotulo in ("Skill", "Skill principal"):
@@ -338,11 +354,14 @@ def le_guia(texto, grupos, comandos, arquivo="[documentos] guia"):
             if rotulo == "Skill principal":
                 passo.principais.extend(nomes)
         elif rotulo in ("Script", "Script principal"):
+            citacoes = []
             for trecho in _CRASE.findall(valor):
                 c = citacao(trecho, grupos, comandos)
                 if c:
                     c.principal = rotulo == "Script principal"
+                    citacoes.append(c)
                     passo.scripts.append(c)
+            passo.scripts_subitens.append((rotulo, citacoes, continuou))
         elif rotulo == "Apoio":
             passo.apoio.append(valor.strip())
 
@@ -536,6 +555,15 @@ def confere(e, g=None, desligadas=frozenset()):
             acusa("skill_subordinada", f"skill `{s}` em \"{SUBSECAO_SUBORDINADAS}\" sem "
                                        f"papel subordinada")
 
+    # subitem de script em uma linha
+    for p in g.passos:
+        for rotulo, citacoes, continuou in p.scripts_subitens:
+            if not continuou:
+                continue
+            comando = "; ".join(f"`python3 -m rsl {c.texto}`" for c in citacoes)
+            acusa("script_linha", f"subitem `{rotulo}:` com linha de continuação — {p.onde}"
+                                  + (f": {comando}" if comando else ""))
+
     # comandos
     citados = set()
     origem = [(p.onde, c) for p in g.passos for c in p.scripts]
@@ -545,6 +573,9 @@ def confere(e, g=None, desligadas=frozenset()):
             acusa("comando_existe", f"{c.erro} — {onde}")
             continue
         citados.add(c.caminho)
+        for tok in c.fora:
+            acusa("comando_citacao", f"token fora da citação `{tok}` em "
+                                     f"`python3 -m rsl {c.texto}` — {onde}")
         validas = e.comandos[c.caminho].opcoes
         for o in c.opcoes:
             if o not in validas:

@@ -151,28 +151,6 @@ o objeto legível por máquina:
 Quando mais de uma condição ocorre, vale a mais grave: CONFIGURACAO, PROTOCOLO_ILEGIVEL,
 DADOS, FONTE_EXTERNA, REPROVADO, PARCIAL.
 
-### Gancho de pre-commit
-
-O gancho versionado `.githooks/pre-commit` executa `python3 -m rsl dados conferir --indice`
-e recusa o commit enquanto a versão **no índice** de algum arquivo de `[analise]
-sensibilidade` trouxer o campo `resumo`. O resumo é apoio de leitura e conteúdo licenciado:
-fica no arquivo só enquanto a entrada não está classificada, e sai quando o pesquisador
-anota `elegivel`.
-
-O gancho não se ativa sozinho: a ativação é configuração local do clone, feita uma vez pelo
-pesquisador, com
-
-```bash
-git config core.hooksPath .githooks
-```
-
-O limite é explícito: `git commit --no-verify` contorna o gancho, e `dados conferir
---indice` pode ser executado à mão antes do commit. A conferência lê o índice, não a cópia
-de trabalho; arquivo fora do índice não é lido. Consequência aceita: um arquivo com qualquer
-entrada sem classificar não se versiona enquanto o `resumo` estiver nele; o histórico do
-juízo começa com a amostra inteira classificada ou com o resumo apagado das entradas que
-restam.
-
 ## Mapa
 
 Cada caminho aparece uma vez. Caminho marcado *sob demanda* é criado quando o primeiro
@@ -230,7 +208,9 @@ fora do seu lugar:
 | `tmp/metadados/openalex/` e `tmp/metadados/crossref/` (`[dados] metadados`) — *sob demanda* | cache | respostas brutas por semente, nomeadas pelo DOI | `sementes sincronizar`; `busca complementar` |
 | `tmp/restauracao/` (`[dados] restauracao`) — *sob demanda* | cache | pontos de restauração do alvo, gravados antes da primeira escrita de `sementes sincronizar --gravar` (alinhamento e complemento) e de `busca complementar --gravar` | `sementes sincronizar --gravar`; `busca complementar --gravar` |
 | `tmp/sondagens/<sigla>/` (`[dados] temporarios`) — *sob demanda* | cache | exportações usadas nas sondagens de exportação, identificadas pelo SHA-256 no resultado registrado; num clone, ausentes | pesquisador, ao exportar; `busca sondar --exportacao` lê |
-| `tmp/registros.csv`, `tmp/contagens_busca.csv`, `tmp/ordem_triagem.csv` (`[saidas]`) — *sob demanda* | saída | registros com pertinência e marcas, contagens por base e expressão, ordem da 1ª filtragem | `busca derivar` |
+| `tmp/registros.csv` (`[saidas] registros`) — *sob demanda* | saída | registros com pertinência e marcas, inclusive a marca `duplicata_de` da primeira passagem | `registros derivar` |
+| `tmp/contagens_busca.csv` (`[saidas] contagens`) — *sob demanda* | saída | contagens por base e expressão | `busca derivar` |
+| `tmp/ordem_triagem.csv` (`[saidas] ordem_triagem`) — *sob demanda* | saída | ordem da 1ª filtragem | `triagem derivar` |
 | `tmp/fidelidade_<base>_<expressao>.csv` (`[saidas] fidelidade`) — *sob demanda* | saída | divergências entre derivação e execução direta | `conferencia fidelidade` |
 | `tmp/indicadores_busca.md` (`[saidas] indicadores`) — *sob demanda* | saída | relatório dos indicadores de qualidade da busca, por base e na união | `busca indicadores` |
 | `tmp/candidatos_<base>.csv` (`[saidas] candidatos`) — *sob demanda* | saída | termos candidatos da amostra classificada, com elegíveis, não elegíveis e acréscimo | `conferencia simular` |

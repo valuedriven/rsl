@@ -78,11 +78,8 @@ def _parser():
          "relatorio", "cmd_gramatica", contexto=False)
 
     grupo("dados", "arquivos alimentados pela execução")
-    p = novo("dados", "conferir", "confere os arquivos alimentados contra o protocolo",
-             "dados", "cmd_conferir_dados")
-    p.add_argument("--indice", action="store_true",
-                   help="confere, na versão do índice do git, o `resumo` dos arquivos de "
-                        "`[analise] sensibilidade`; é o que o gancho de pre-commit executa")
+    novo("dados", "conferir", "confere os arquivos alimentados contra o protocolo",
+         "dados", "cmd_conferir_dados")
 
     grupo("projeto", "visão geral, avaliação, cascata, autoteste e pendências")
     novo("projeto", "autoteste", "injeta defeitos em cópias e exige que cada conferência "
@@ -156,25 +153,34 @@ def _parser():
              "nativo, numa linha com termo na língua nativa, é pendência até ter a versão ou "
              "o marcador sem equivalente). A listagem das pendências é por bloco de verificação "
              "(consistência do quadro, sincronia do registro, validação nos instrumentos), CT e termo, "
-             "cada ocorrência com a sugestão. Sem --gravar, nada é gravado; nunca faz "
+             "cada ocorrência com a sugestão (o que reprova, a dessincronia do registro, a célula "
+             "pendente de idioma, o parecer a dar, o termo aguardando consulta e a ação sobre o "
+             "quadro; o plural é derivado por base); depois dos blocos, a seção das STRs relata, por "
+             "faceta, a diferença entre a STR do protocolo e a gerada do quadro, sem reprovar "
+             "(o detalhe é de `strings gerar`). Sem --gravar, nada é gravado; nunca faz "
              "requisição (a busca é de `termos buscar`)", "termos.validacao", "cmd_validar")
     p.add_argument("--gravar", action="store_true",
                    help="sincroniza o registro com o quadro, sem busca (inclui o termo novo, "
                         "aguardando consulta, e retira a tabela sem termo no quadro), adota o "
                         "termo recomendado com parecer ok, aplica ao quadro do protocolo a "
                         "substituição pelo termo adotado (em caixa baixa) e a mudança para a "
-                        "linha esperada, regenera as STRs e lista as pendências ao fim")
+                        "linha esperada, regenera as STRs divergentes mesmo sem ação sobre o "
+                        "quadro e lista as pendências ao fim")
     p.add_argument("--listar", action="store_true",
                    help="só lista as pendências, sem gravar (o mesmo que sem opção)")
     p = novo("termos", "buscar", "etapa 2 do controle terminológico: busca de descritor e "
              "sinônimo nos instrumentos Automático (na ordem da tabela, parando no primeiro "
              "descritor) e termos em outros idiomas, inclusive sinônimos do termo livre da "
-             "língua nativa. O --gravar só corre sem pendência na etapa 1 e, com pendência, "
-             "termina com REPROVADO sem requisição. Sem opção, só lista, sem rede e sem "
-             "gravar. Termo já consultado fica congelado; o registro não guarda o endereço "
+             "língua nativa. O --gravar só corre sem pendência na etapa 1 e, com pendência "
+             "(inclusive célula vazia de idioma que não é o nativo numa linha com termo na "
+             "língua nativa), termina com REPROVADO sem requisição e sem gravar, até o ReT "
+             "incluir a versão ou pôr o marcador `—` ou `-` (sem equivalente). Sem opção, só "
+             "lista, sem rede e sem gravar; com --gravar, grava só o registro. Termo já "
+             "consultado fica congelado; o registro não guarda o endereço "
              "consultado nem os instrumentos planejados na consulta, de modo que a mudança de "
              "Caminho e o acréscimo de instrumento a uma faceta não reabrem termo (para "
-             "reconsultar, apagar os campos do script da tabela)", "termos.validacao",
+             "reconsultar, apagar os campos do script da tabela). Incluir e retirar termo "
+             "continuam com o pesquisador", "termos.validacao",
              "cmd_buscar")
     p.add_argument("--gravar", action="store_true",
                    help="consulta os termos aguardando consulta, uma requisição por vez, e "
@@ -248,14 +254,16 @@ def _parser():
                         "Zotero")
     grupo("recuperacao", "recuperação das sementes: medição contra o limiar e diagnóstico "
           "da perda")
-    p = novo("recuperacao", "medir", "mede a recuperação das sementes contra o limiar do "
-             "protocolo", "busca.recuperacao", "cmd_recuperacao")
+    p = novo("recuperacao", "medir", "mede a recuperação das sementes do conjunto-semente, "
+             "pelo título e pelo DOI, contra o limiar do protocolo; lê só as execuções "
+             "registradas da executada", "busca.recuperacao", "cmd_recuperacao")
     p.add_argument("--force", action="store_true",
                    help="baixa de novo todas as cópias que o comando usa, inclusive a das "
                         "sementes")
     p = novo("recuperacao", "diagnosticar", "anatomia da perda: monta as consultas por nível "
              "com o DOI das sementes não recuperadas; sem --retorno, imprime o roteiro e não "
-             "grava", "busca.anatomia", "cmd_diagnosticar")
+             "grava; com --retorno, --exportacao e --data-hora, confere, atribui a causa e "
+             "grava as saídas", "busca.anatomia", "cmd_diagnosticar")
     p.add_argument("base", metavar="BASE")
     p.add_argument("--retorno", nargs=2, action="append", default=[],
                    metavar=("N", "K"), type=int,
@@ -279,8 +287,12 @@ def _parser():
     p = novo("busca", "sondar", "sem --retorno, imprime o roteiro completo da sondagem SDn "
              "da base SIGLA, com o resultado registrado vigente, e nada grava; com --retorno, "
              "grava o resultado, com selo, no bloco de resultados do sondagens.toml da pasta "
-             "da base (só o bloco; o roteiro fica intacto) e exibe a citação e a situação e o "
-             "estado calculados dos elementos e capacidades da sondagem. Opção de registro "
+             "da base (só o bloco; o roteiro fica intacto), substituindo o resultado anterior "
+             "da mesma sondagem e com o texto de cada consulta como está no roteiro (a "
+             "consulta por referência a uma expressão, já resolvida), e exibe a citação e a "
+             "situação e o estado calculados dos elementos e capacidades da sondagem. O "
+             "resultado registrado é a evidência da sondagem: não há arquivo de transcrição, "
+             "e não há mudança a levar à fonte — regenerar o procedimento. Opção de registro "
              "sem --retorno sai com USO. Quando toda leitura não inconclusiva declara "
              "`relacao`, a leitura é calculada pelos retornos e --leitura é dispensado. Sem "
              "SDn, exige --folha (grava a folha de sessão em [saidas] folha_sondagens, sem "
@@ -300,13 +312,16 @@ def _parser():
                         "feita e se confirmou")
     p.add_argument("--folha", nargs="*", metavar="SDn", default=None,
                    help="grava a folha de sessão das sondagens dadas ou, sem elas, das sem "
-                        "resultado registrado, na ordem da §7; não sobrescreve sem "
-                        "--substituir")
+                        "resultado registrado, na ordem da §7, com o texto de cada consulta, "
+                        "o `conferir` de cada leitura e os campos a preencher; não "
+                        "sobrescreve sem --substituir")
     p.add_argument("--substituir", action="store_true",
                    help="com --folha, sobrescreve a folha existente")
     p.add_argument("--lote", metavar="ARQUIVO",
                    help="registra as sondagens preenchidas da folha ARQUIVO pelas regras do "
-                        "registro individual; uma recusa impede todas")
+                        "registro individual, numa só gravação do bloco; uma recusa impede "
+                        "todas, e a saída as lista com o código mais grave; a sondagem sem "
+                        "retorno é ignorada e listada")
     p.add_argument("--data-hora", help="data e hora da sondagem, ISO 8601; obrigatório no "
                                        "registro, sem padrão: o registro costuma ser "
                                        "posterior à sondagem")
@@ -327,7 +342,8 @@ def _parser():
     p.add_argument("--observacao", default=None, help="observação livre")
     p = novo("busca", "gerar", "gera o procedimento de busca da base SIGLA (sem sigla, de "
              "todas as bases da tabela do protocolo) e exibe a diferença para o gravado, por "
-             "seção, com as formas de número e a sua origem; sem --gravar, nada é gravado. O "
+             "seção, com as variantes do engine, as formas de número e a origem; sem "
+             "--gravar, nada é gravado. O "
              "procedimento (`procedimento.md` da pasta da base, `[documentos] buscas`) é "
              "saída: editam-se adaptador.toml, sondagens.toml e estrategia.toml, nunca o "
              "procedimento", "procedimentos", "cmd_gerar")
@@ -340,14 +356,20 @@ def _parser():
     p = novo("busca", "importar", "importa a exportação de uma execução para a coleção da "
              "execução no Zotero, grava o cache e registra a execução; confere o retorno "
              "declarado contra o arquivo. Sem ARQUIVO, registra a execução de retorno zero "
-             "(--retorno 0), sem coleção e sem cache. Com --lote MANIFESTO, importa as "
-             "execuções declaradas no manifesto (TOML, uma [[execucoes]] por exportação, com "
-             "base, expressao, retorno, data_hora e filtros, e arquivo salvo na entrada de "
-             "retorno zero), uma por vez: confere todas antes de acessar o Zotero, pula a já "
-             "registrada e para, sem nova tentativa, na primeira falha de fonte externa",
+             "(--retorno 0) com `registros_lidos` zero, sem coleção e sem cache; sem ARQUIVO "
+             "e com retorno diferente de zero, a saída é USO. Com --lote MANIFESTO, importa "
+             "as execuções declaradas no manifesto (TOML, uma [[execucoes]] por exportação, "
+             "com base, expressao, retorno, data_hora e filtros obrigatórios, arquivo "
+             "obrigatório salvo na entrada de retorno zero, em que é dispensado, e texto, "
+             "justificar e sem_filtro opcionais; com sem_filtro = true, filtros fica vazio), "
+             "uma por vez: confere todas antes de acessar o Zotero (uma recusa impede "
+             "todas), pula a já registrada e para, sem nova tentativa, na primeira falha de "
+             "fonte externa, listando as que faltam; repetir o manifesto retoma",
              "busca.execucao", "cmd_importar")
-    p.add_argument("base", metavar="BASE", nargs="?", default=None)
-    p.add_argument("expressao", metavar="EXPRESSAO", nargs="?", default=None)
+    p.add_argument("base", metavar="BASE", nargs="?", default=None,
+                   help="sigla da tabela de bases")
+    p.add_argument("expressao", metavar="EXPRESSAO", nargs="?", default=None,
+                   help="identificador da expressão no protocolo")
     p.add_argument("arquivo", metavar="ARQUIVO", nargs="?", default=None,
                    help="exportação da consulta; dispensável só com --retorno 0, quando a "
                         "consulta não retornou registro")
@@ -370,7 +392,8 @@ def _parser():
                    help="motivo aceito para retorno declarado divergente do arquivo")
     p = novo("busca", "complementar", "planeja e, com --gravar, preenche no item do Zotero "
              "o resumo, as palavras-chave e o idioma vazios, a partir da OpenAlex (resumo, "
-             "palavras-chave e idioma) e do Crossref (resumo); sem --gravar, nada consulta "
+             "palavras-chave e idioma) e do Crossref (resumo), consultando só o campo vazio "
+             "de cada DOI e gravando com proveniência no `Extra`; sem --gravar, nada consulta "
              "nem grava", "busca.complemento", "cmd_complementar")
     p.add_argument("base", metavar="BASE", nargs="?", default=None,
                    help="sigla da base; o alvo são as coleções das execuções válidas dela")
@@ -391,24 +414,32 @@ def _parser():
                    help="consulta as fontes para os DOIs sem resultado e grava no Zotero, "
                         "com ponto de restauração e controle de versão")
     p = novo("busca", "obter", "recompõe o cache da execução a partir da coleção viva e dos "
-             "itens que a deduplicação moveu", "busca.execucao", "cmd_obter")
-    p.add_argument("base", metavar="BASE")
-    p.add_argument("expressao", metavar="EXPRESSAO")
+             "itens que a deduplicação moveu, exigindo os `registros_lidos` do registro",
+             "busca.execucao", "cmd_obter")
+    p.add_argument("base", metavar="BASE", help="sigla da base")
+    p.add_argument("expressao", metavar="EXPRESSAO",
+                   help="identificador da expressão no protocolo")
     p.add_argument("--execucao", help="id da execução, quando há mais de uma da expressão")
-    p = novo("busca", "deduplicar", "planeja a deduplicação das coleções de execução; sem "
-             "--gravar, nada é movido nem gravado", "busca.deduplicacao", "cmd_deduplicar")
+    p = novo("busca", "deduplicar", "planeja a deduplicação por DOI ou título normalizado "
+             "das coleções de execução; sem --gravar, nada é movido nem gravado",
+             "busca.deduplicacao", "cmd_deduplicar")
     p.add_argument("--gravar", action="store_true",
                    help="move as duplicatas para a subcoleção `duplicatas` e grava as "
                         "contagens")
-    p = novo("busca", "derivar", "deriva as expressões não executadas, as contagens e a "
-             "ordem de triagem", "busca.derivacao", "cmd_derivar")
+    p = novo("busca", "derivar", "grava as contagens das expressões não executadas "
+             "(`contagens_busca.csv`, em `[saidas] contagens`); os registros são de "
+             "`registros derivar` e a ordem de triagem é de `triagem derivar`",
+             "busca.derivacao", "cmd_derivar")
     p.add_argument("--force", action="store_true",
                    help="baixa de novo todas as cópias que o comando usa, inclusive a das "
                         "sementes")
-    p = novo("busca", "indicadores", "calcula os indicadores de qualidade da busca, imprime "
-             "e grava o relatório regenerável em `[saidas] indicadores`; sem sigla, cobre "
-             "todas as bases da tabela e a união. Confere com o Zotero cada cópia de que "
-             "precisa (das execuções e das sementes) antes de calcular",
+    p = novo("busca", "indicadores", "calcula os indicadores de qualidade da busca "
+             "(recuperação das sementes, calibração, sensibilidade, fração elegível, "
+             "fidelidade, fração cega e integridade), com numerador, denominador, limiar e "
+             "origem, imprime e grava o relatório regenerável em `[saidas] indicadores`; sem "
+             "sigla, cobre todas as bases da tabela e a união. Confere com o Zotero cada "
+             "cópia de que precisa (das execuções e das sementes) antes de calcular, sem "
+             "consultar a OpenAlex nem o Crossref; com --force, baixa de novo",
              "busca.indicadores", "cmd_indicadores")
     p.add_argument("sigla", metavar="SIGLA", nargs="?", default=None,
                    help="sigla da base; sem ela, todas as bases e a união")
@@ -418,6 +449,25 @@ def _parser():
     p.add_argument("--json", action="store_true",
                    help="emite os registros dos indicadores em JSON no stdout; o relatório "
                         "Markdown continua sendo gravado em `[saidas] indicadores`")
+
+    grupo("registros", "registros da derivação, com facetas, expressões, marca de duplicata "
+          "e ordem")
+    p = novo("registros", "derivar", "grava os registros (`registros.csv`, em `[saidas] "
+             "registros`), com as facetas, as expressões, a marca `duplicata_de` da primeira "
+             "passagem e a ordem; as contagens são de `busca derivar` e a ordem de triagem é "
+             "de `triagem derivar`", "busca.derivacao", "cmd_registros_derivar")
+    p.add_argument("--force", action="store_true",
+                   help="baixa de novo todas as cópias que o comando usa, inclusive a das "
+                        "sementes")
+
+    grupo("triagem", "ordem de leitura da 1ª filtragem")
+    p = novo("triagem", "derivar", "grava a ordem de leitura da 1ª filtragem "
+             "(`ordem_triagem.csv`, em `[saidas] ordem_triagem`); as contagens são de "
+             "`busca derivar` e os registros são de `registros derivar`",
+             "busca.derivacao", "cmd_triagem_derivar")
+    p.add_argument("--force", action="store_true",
+                   help="baixa de novo todas as cópias que o comando usa, inclusive a das "
+                        "sementes")
 
     grupo("conferencia", "conferências pós-execução da busca")
     p = novo("conferencia", "fidelidade", "compara o conjunto derivado com a execução "
@@ -431,14 +481,18 @@ def _parser():
                    help="baixa de novo todas as cópias que o comando usa, inclusive a das "
                         "sementes")
     p = novo("conferencia", "sensibilidade", "mede a perda da sonda para a executada e "
-             "grava a amostra a classificar", "busca.sensibilidade", "cmd_sensibilidade")
-    p.add_argument("base", metavar="BASE", nargs="?", default=None)
+             "grava a amostra a classificar. A amostra fica em `[analise] sensibilidade`, "
+             "com `elegivel` vazio, `yes` ou `no`; o `resumo` é o link para a visão de "
+             "leitura em temporários e permanece em toda entrada, inclusive classificada",
+             "busca.sensibilidade", "cmd_sensibilidade")
+    p.add_argument("base", metavar="BASE", nargs="?", default=None,
+                   help="sigla da base; sem ela, todas as bases")
     p.add_argument("--force", action="store_true",
                    help="baixa de novo todas as cópias que o comando usa, inclusive a das "
                         "sementes")
     p = novo("conferencia", "simular", "analisa a perda da sensibilidade: facetas "
              "reconhecidas na amostra, termos candidatos e, com --termo, a executada "
-             "ampliada", "busca.simulacao", "cmd_simular")
+             "ampliada sobre os registros da perda", "busca.simulacao", "cmd_simular")
     p.add_argument("base", metavar="BASE")
     p.add_argument("--termo", nargs=2, action="append", default=[],
                    metavar=("FCTn", "TERMO"),

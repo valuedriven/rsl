@@ -47,8 +47,12 @@ BLOCO_FIM = "<!-- catalogo: fim -->"
 
 _DESCRICAO_ROTULO = {
     "Fonte": "documento e seção onde a decisão está; prevalece sobre o guia",
-    "Script principal": "comando que executa a atividade do passo, na forma `python3 -m rsl …`",
-    "Script": "comando de apoio a um passo cuja atividade é de outro",
+    "Script principal": "comando que executa a atividade do passo, em uma só linha: "
+                        "`python3 -m rsl`, o caminho e as opções `--longas` que distinguem o "
+                        "uso, sem sinopse; a ajuda (`-h`) traz a sinopse e os parâmetros",
+    "Script": "comando de apoio a um passo cuja atividade é de outro, em uma só linha: "
+              "`python3 -m rsl`, o caminho e as opções `--longas` que distinguem o uso, sem "
+              "sinopse; a ajuda (`-h`) traz a sinopse e os parâmetros",
     "Skill principal": "skill que conduz a atividade do passo; no máximo uma por passo",
     "Skill": "skill de apoio ao passo",
     "Apoio": "`manual — <razão>` ou `lacuna — <razão>`, só no passo sem skill nem script",

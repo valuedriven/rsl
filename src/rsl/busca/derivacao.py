@@ -113,7 +113,13 @@ def chave_ordem(b, reg, exprs):
     return (-riqueza, -recente, -ano)
 
 
-def derivar(b):
+def derivar(b, saidas=None):
+    """Calcula a derivação e grava as saídas pedidas.
+
+    `saidas` é o conjunto de chaves de `[saidas]` a gravar — `registros`, `contagens`,
+    `ordem_triagem` —; sem ele, grava as três, como o comando único anterior. O cálculo é
+    o mesmo para as três ações, e cada ação grava só o seu arquivo."""
+    saidas = {"registros", "contagens", "ordem_triagem"} if saidas is None else set(saidas)
     lidas = consultas_do_corpus(b)
     facetas = carrega_facetas(b, (c["base"] for c in lidas))
     print("\nLendo as exportações da executada:")
@@ -139,8 +145,8 @@ def derivar(b):
     unicos = [r for r in regs if not r["duplicata_de"]]
 
     destinos = {k: b.config.saida(k) for k in ("registros", "contagens", "ordem_triagem")}
-    for p in destinos.values():
-        p.parent.mkdir(parents=True, exist_ok=True)
+    for k in saidas:
+        destinos[k].parent.mkdir(parents=True, exist_ok=True)
     por_registro = {}
     for r in regs:
         fac = facetas_atingidas(r, facetas)
@@ -167,51 +173,56 @@ def derivar(b):
 
     cols = list(CAMPOS) + ["base", "arquivo_origem", "consulta", "registro", "duplicata_de",
                            "facetas", "expressoes", "ancoras_confirmadas", "recorte", "ordem"]
-    with destinos["registros"].open("w", encoding="utf-8-sig", newline="") as fh:
-        w = csv.DictWriter(fh, fieldnames=cols, delimiter=";")
-        w.writeheader()
-        for r in linhas:
-            fac, exprs, _ = por_registro[r["registro"]]
-            w.writerow({**{k: r[k] for k in CAMPOS},
-                        "base": r["base"], "arquivo_origem": r["arquivo_origem"],
-                        "consulta": r["consulta"], "registro": r["registro"],
-                        "duplicata_de": r["duplicata_de"],
-                        "facetas": " ".join(sorted(fac)),
-                        "expressoes": " ".join(sorted(exprs)),
-                        "ancoras_confirmadas": "sim" if b.ancoras <= fac else "não",
-                        "recorte": r.get("recorte", ""),
-                        "ordem": ordem.get(r["registro"], "")})
+    if "registros" in saidas:
+        with destinos["registros"].open("w", encoding="utf-8-sig", newline="") as fh:
+            w = csv.DictWriter(fh, fieldnames=cols, delimiter=";")
+            w.writeheader()
+            for r in linhas:
+                fac, exprs, _ = por_registro[r["registro"]]
+                w.writerow({**{k: r[k] for k in CAMPOS},
+                            "base": r["base"], "arquivo_origem": r["arquivo_origem"],
+                            "consulta": r["consulta"], "registro": r["registro"],
+                            "duplicata_de": r["duplicata_de"],
+                            "facetas": " ".join(sorted(fac)),
+                            "expressoes": " ".join(sorted(exprs)),
+                            "ancoras_confirmadas": "sim" if b.ancoras <= fac else "não",
+                            "recorte": r.get("recorte", ""),
+                            "ordem": ordem.get(r["registro"], "")})
 
-    bases = sorted({r["base"] for r in regs})
-    with destinos["contagens"].open("w", encoding="utf-8-sig", newline="") as fh:
-        w = csv.writer(fh, delimiter=";")
-        w.writerow(["base", "expressao", "facetas_exigidas", "registros",
-                    "registros_com_duplicatas", "procedencia"])
-        for base in bases:
-            for n in sorted(b.grupos):
-                composicao = " AND ".join(
-                    grupo[0] if len(grupo) == 1 else "(" + " OR ".join(grupo) + ")"
-                    for grupo in b.grupos[n])
-                if n == b.sonda:
-                    w.writerow([base, n, composicao, "", "",
-                                "SONDA — fora do corpus, executada à parte"])
-                elif n == b.executada:
-                    w.writerow([base, n, composicao, contagens.get((base, n), 0),
-                                brutas.get((base, n), 0), "EXECUTADA"])
-                else:
-                    w.writerow([base, n, composicao, contagens.get((base, n), 0),
-                                brutas.get((base, n), 0), "DERIVADA"])
+    if "contagens" in saidas:
+        bases = sorted({r["base"] for r in regs})
+        with destinos["contagens"].open("w", encoding="utf-8-sig", newline="") as fh:
+            w = csv.writer(fh, delimiter=";")
+            w.writerow(["base", "expressao", "facetas_exigidas", "registros",
+                        "registros_com_duplicatas", "procedencia"])
+            for base in bases:
+                for n in sorted(b.grupos):
+                    composicao = " AND ".join(
+                        grupo[0] if len(grupo) == 1 else "(" + " OR ".join(grupo) + ")"
+                        for grupo in b.grupos[n])
+                    if n == b.sonda:
+                        w.writerow([base, n, composicao, "", "",
+                                    "SONDA — fora do corpus, executada à parte"])
+                    elif n == b.executada:
+                        w.writerow([base, n, composicao, contagens.get((base, n), 0),
+                                    brutas.get((base, n), 0), "EXECUTADA"])
+                    else:
+                        w.writerow([base, n, composicao, contagens.get((base, n), 0),
+                                    brutas.get((base, n), 0), "DERIVADA"])
 
-    with destinos["ordem_triagem"].open("w", encoding="utf-8-sig", newline="") as fh:
-        w = csv.writer(fh, delimiter=";")
-        w.writerow(["ordem", "base", "ano", "expressoes", "titulo", "doi"])
-        for r in unicos:
-            _, exprs, _ = por_registro[r["registro"]]
-            w.writerow([ordem[r["registro"]], r["base"], r["ano"],
-                        " ".join(sorted(exprs)), r["titulo"], r["doi"]])
+    if "ordem_triagem" in saidas:
+        with destinos["ordem_triagem"].open("w", encoding="utf-8-sig", newline="") as fh:
+            w = csv.writer(fh, delimiter=";")
+            w.writerow(["ordem", "base", "ano", "expressoes", "titulo", "doi"])
+            for r in unicos:
+                _, exprs, _ = por_registro[r["registro"]]
+                w.writerow([ordem[r["registro"]], r["base"], r["ano"],
+                            " ".join(sorted(exprs)), r["titulo"], r["doi"]])
 
     print(f"\n{len(linhas)} registros processados, {len(unicos)} únicos.")
-    print(", ".join(relativo(p) for p in destinos.values()) + " gravados.")
+    escritos = [relativo(destinos[k]) for k in
+                ("registros", "contagens", "ordem_triagem") if k in saidas]
+    print(", ".join(escritos) + (" gravado." if len(escritos) == 1 else " gravados."))
     sem_ancora = sum(1 for r in unicos if not (b.ancoras <= por_registro[r["registro"]][0]))
     if sem_ancora:
         pct = 100 * sem_ancora / len(unicos)
@@ -225,8 +236,23 @@ def derivar(b):
     return Saida.OK
 
 
-def cmd_derivar(ctx, a=None):
+def _cmd(ctx, a, saidas):
     b = Busca(ctx, conferir=True, force=getattr(a, "force", False) if a else False)
-    codigo = derivar(b)
+    codigo = derivar(b, saidas)
     relata_status(ctx)
     return codigo
+
+
+def cmd_derivar(ctx, a=None):
+    """Grava só as contagens (`contagens_busca.csv`)."""
+    return _cmd(ctx, a, {"contagens"})
+
+
+def cmd_registros_derivar(ctx, a=None):
+    """Grava só os registros (`registros.csv`)."""
+    return _cmd(ctx, a, {"registros"})
+
+
+def cmd_triagem_derivar(ctx, a=None):
+    """Grava só a ordem de triagem (`ordem_triagem.csv`)."""
+    return _cmd(ctx, a, {"ordem_triagem"})

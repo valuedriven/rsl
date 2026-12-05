@@ -34,7 +34,7 @@ from ..busca.registro import OBTER_DO_ZOTERO, chave_dedup, identificador_execuca
 from ..busca.sensibilidade import sensibilidade
 from ..busca.simulacao import analisa, valida_termos
 from ..busca.simulacao import candidatos as candidatos_da_amostra
-from ..config import Configuracao
+from ..config import Configuracao, relativo
 from ..dados import problemas_registro
 from ..erros import DadosInvalidos, ErroRSL, FonteExterna, Uso
 from ..flexao import formas_de_numero
@@ -574,6 +574,61 @@ def corpus(ctx, g):
     casados = {e["id"]: bool(exatas) for e, exatas, _ in casa_sementes(sementes, unicos)}
     g.testa("semente só na sonda não conta na recuperação das sementes; a da executada conta",
             casados == {"SX1": False, "SX2": True}, str(casados))
+
+
+def acoes_da_derivacao(ctx, g):
+    """Cada ação grava só o seu arquivo, com o conteúdo do cálculo único; e a condição do
+    caso falha quando a ação grava o arquivo de outra."""
+    b, sigla, motivos = _base_que_compoe(ctx)
+    if sigla is None:
+        g.nao_executa("nenhuma base com composição legível — " + "; ".join(motivos))
+        return
+    bd = b.bd_de[sigla]
+    executados = [(f"Registro sintetico {k} da executada no autoteste", b.ano_min,
+                   f"10.0000/autoteste.executada.{k}") for k in (1, 2)]
+    nomes = ("registros", "contagens", "ordem_triagem")
+    acoes = (("busca derivar", {"contagens"}),
+             ("registros derivar", {"registros"}),
+             ("triagem derivar", {"ordem_triagem"}))
+    with tempfile.TemporaryDirectory() as tmp:
+        pasta = pathlib.Path(tmp)
+        (pasta / "executada.ris").write_text(_ris(executados), encoding="utf-8")
+        registro = {"bases": {bd: {"base": sigla, "execucoes": [
+            {"id": "EX1", "expressao": b.executada, "arquivo": str(pasta / "executada.ris"),
+             "registros_lidos": len(executados), "status": "valida"}]}}}
+        cfg = _em_cache(ctx, registro, pasta)
+        (pasta / "registro.json").write_text(json.dumps(registro), encoding="utf-8")
+        cfg = Configuracao(cfg.com("dados.registro", str(pasta / "registro.json")),
+                           cfg.arquivo)
+        # O cálculo único, sem `saidas`, é a referência do conteúdo de cada ação.
+        with contextlib.redirect_stdout(io.StringIO()):
+            derivar(Busca(ctx.com_config(cfg)))
+        esperado = {k: cfg.saida(k).read_bytes() for k in nomes}
+
+        def so_o_seu(gravados, pedidas):
+            return gravados == set(pedidas)
+
+        for nome, pedidas in acoes:
+            for k in nomes:
+                cfg.saida(k).unlink(missing_ok=True)
+            with contextlib.redirect_stdout(io.StringIO()):
+                derivar(Busca(ctx.com_config(cfg)), pedidas)
+            gravados = {k for k in nomes if cfg.saida(k).exists()}
+            g.testa(f"`{nome}` grava só {', '.join(sorted(pedidas))}.csv, com o conteúdo "
+                    f"do cálculo único",
+                    so_o_seu(gravados, pedidas)
+                    and all(cfg.saida(k).read_bytes() == esperado[k] for k in pedidas),
+                    f"gravou {sorted(gravados)}")
+        # A mesma condição reprova a ação que grava as três: um `busca derivar` que também
+        # gravasse registros ou ordem de triagem não passaria no caso acima.
+        for k in nomes:
+            cfg.saida(k).unlink(missing_ok=True)
+        with contextlib.redirect_stdout(io.StringIO()):
+            derivar(Busca(ctx.com_config(cfg)), nomes)
+        gravados = {k for k in nomes if cfg.saida(k).exists()}
+        g.testa("a condição do caso falha quando uma ação grava o arquivo de outra",
+                len(gravados) == 3 and not so_o_seu(gravados, {"contagens"}),
+                str(sorted(gravados)))
 
 
 def recorte_local(ctx, g):
@@ -1135,9 +1190,9 @@ def sensibilidade_analise(ctx, g):
     """Análise da sensibilidade com executada e sonda sintéticas e amostra classificada em
     TOML: o casamento da amostra, a exclusão do candidato já no vocabulário, a contagem da
     simulação só sobre a perda, a recusa por amostra incompleta e por faceta âncora, a ordem
-    de leitura por semelhança (sem a medida no arquivo), a visão de leitura com o resumo fora
-    do versionado, a perda completa em temporários, a preservação da classificação (inclusive
-    em `[[fora_da_amostra]]`) e a concordância.
+    de leitura por semelhança (sem a medida no arquivo), a visão de leitura com o `resumo`
+    como link em toda entrada da amostra, a perda completa em temporários, a preservação da
+    classificação (inclusive em `[[fora_da_amostra]]`) e a concordância.
 
     O termo de ensaio aparece também num registro DA EXECUTADA: contar a executada na
     simulação somaria um registro a mais, e o caso da contagem reprovaria. O plural do termo
@@ -1223,17 +1278,20 @@ def sensibilidade_analise(ctx, g):
             """Chave calculada de uma entrada lida do TOML: o arquivo não a traz."""
             return chave_dedup({"doi": x.get("doi", ""), "titulo": x.get("titulo", "")})
 
+        link_visao = relativo(cfg.saida("leitura_sensibilidade", base=sigla))
+
         def escreve_amostra(classificacoes):
             entradas = []
-            for (titulo, ano, doi, palavras, resumo), classif in zip(perdidos,
-                                                                     classificacoes):
+            for (titulo, ano, doi, palavras, _resumo), classif in zip(perdidos,
+                                                                      classificacoes):
                 facetas = classif[2] if len(classif) > 2 else {}
                 entradas.append({"doi": doi, "titulo": titulo, "ano": ano,
-                                 "palavras_chave": palavras, "resumo": resumo,
+                                 "palavras_chave": palavras,
                                  "elegivel": classif[1], "facetas": facetas, "nota": ""})
             rel = cfg.analise("sensibilidade", base=sigla)
             rel.parent.mkdir(parents=True, exist_ok=True)
-            rel.write_text(S.texto_sensibilidade(sigla, entradas), encoding="utf-8")
+            rel.write_text(S.texto_sensibilidade(sigla, entradas, link=link_visao),
+                           encoding="utf-8")
             return rel
 
         rel = escreve_amostra(amostra)
@@ -1463,10 +1521,11 @@ def sensibilidade_analise(ctx, g):
         leitura = cfg.saida("leitura_sensibilidade", base=sigla)
         perda_csv = cfg.saida("perda", base=sigla)
         texto_leitura = leitura.read_text(encoding="utf-8")
-        g.testa("visão de leitura em tmp com resumo e semelhança; a entrada ainda sem "
-                "classificação traz o resumo no TOML",
+        g.testa("visão de leitura em tmp com resumo e semelhança; o TOML traz o link, "
+                "não o texto",
                 "zzqalpha" in texto_leitura and "Semelhança com as sementes" in texto_leitura
-                and "zzqalpha" in rel.read_text(encoding="utf-8"))
+                and link_visao in rel.read_text(encoding="utf-8")
+                and "zzqalpha" not in rel.read_text(encoding="utf-8"))
         g.testa("perda completa em tmp com os 4 registros, e o TOML só com a amostra",
                 len(_linhas_csv(perda_csv)) == 4 and len(dado["amostra"]) == 4,
                 f"{len(_linhas_csv(perda_csv))} linhas")
@@ -1488,7 +1547,7 @@ def sensibilidade_analise(ctx, g):
             dado_bad = le(rel)
             chave_bad = chave_da_entrada(dado_bad["amostra"][0])
             dado_bad["amostra"][0]["elegivel"] = valor
-            rel.write_text(S.texto_sensibilidade(sigla, dado_bad["amostra"]),
+            rel.write_text(S.texto_sensibilidade(sigla, dado_bad["amostra"], link=f"tmp/leitura_sensibilidade_{sigla}.md"),
                            encoding="utf-8")
             antes = rel.read_bytes()
             cod, _, erro = _roda_analise(lambda: sensibilidade(bx, sigla))
@@ -1520,7 +1579,8 @@ def sensibilidade_analise(ctx, g):
             x["elegivel"] = "yes" if i % 2 == 0 else "no"
             x["facetas"] = {fid: (i % 2 == 0 or fid in b.ancoras) for fid in ids}
             x["nota"] = f"nota {i}" if i % 2 == 0 else ""
-        rel.write_text(S.texto_sensibilidade(sigla, entradas), encoding="utf-8")
+        rel.write_text(S.texto_sensibilidade(sigla, entradas, link=link_visao),
+                       encoding="utf-8")
         classificado = rel.read_bytes()
         cod, texto, erro = _roda_analise(lambda: sensibilidade(bx, sigla))
         g.testa("regeneração sem mudança na perda: classificação, facetas e nota preservadas "
@@ -1540,70 +1600,52 @@ def sensibilidade_analise(ctx, g):
                 rel.read_bytes() != classificado, "o arquivo regravado manteve a classificação")
         rel.write_bytes(classificado)
 
-        # Entrada classificada com `resumo`: DADOS, nomeando o arquivo e a chave, sem gravar;
-        # com a recusa desligada, a leitura passaria.
-        texto_r = S.texto_sensibilidade(sigla, le(classificado)["amostra"])
-        texto_r = texto_r.replace("[[amostra]]\n", '[[amostra]]\nresumo = "zzqtexto"\n', 1)
-        rel.write_text(texto_r, encoding="utf-8")
-        chave_r = chave_da_entrada(le(rel)["amostra"][0])
-        antes_r = rel.read_bytes()
-        cod, _, erro = _roda_analise(lambda: sensibilidade(bx, sigla))
-        g.testa("entrada classificada com `resumo`: `conferencia sensibilidade` sai com "
-                "DADOS, nomeia o arquivo e a chave, sem gravar",
-                cod == Saida.DADOS and chave_r in erro and rel.name in erro
-                and rel.read_bytes() == antes_r, f"{cod.name} {erro[:160]}")
-        original = S.confere_resumo
-        S.confere_resumo = lambda item: False
-        try:
-            try:
-                S.le_arquivo_sensibilidade(rel, b)
-                passou = True
-            except DadosInvalidos:
-                passou = False
-        finally:
-            S.confere_resumo = original
-        g.testa("com a recusa da classificada com `resumo` desligada, a leitura passaria (o "
-                "caso falharia)", passou, "a leitura reprovou mesmo sem a recusa")
-
-        # A regravação não devolve o resumo à entrada classificada, e o mantém na que ainda
-        # está por classificar.
+        # Toda entrada da amostra, classificada ou não, traz o link para a visão de leitura;
+        # a regravação o mantém e não devolve o texto do resumo.
+        g.testa("entrada classificada traz o link da visão de leitura, e não o texto",
+                all(x.get("resumo") == link_visao for x in le(classificado)["amostra"]),
+                str(le(classificado)["amostra"][:1]))
         dado_m = le(classificado)
         dado_m["amostra"][1]["elegivel"] = ""
-        dado_m["amostra"][1]["resumo"] = "zzqbeta"
-        rel.write_text(S.texto_sensibilidade(sigla, dado_m["amostra"]), encoding="utf-8")
+        rel.write_text(S.texto_sensibilidade(sigla, dado_m["amostra"], link=link_visao),
+                       encoding="utf-8")
         cod, _, erro = _roda_analise(lambda: sensibilidade(bx, sigla))
         regravado = le(rel)
-        classificadas = [x for x in regravado["amostra"] if (x.get("elegivel") or "").strip()]
-        pendentes = [x for x in regravado["amostra"] if not (x.get("elegivel") or "").strip()]
-        g.testa("regravação não devolve o resumo à entrada classificada, e o mantém na que "
-                "ainda está por classificar",
-                cod == Saida.OK and classificadas
-                and all("resumo" not in x for x in classificadas)
-                and pendentes and all("resumo" in x for x in pendentes),
+        g.testa("regravação mantém o link na entrada classificada e na que ainda está por "
+                "classificar",
+                cod == Saida.OK and all(x.get("resumo") == link_visao
+                                        for x in regravado["amostra"]),
                 f"{cod.name} {erro[:120]}")
         rel.write_bytes(classificado)
 
-        # A omissão do `resumo` vale também quando o insumo já o traz numa entrada
-        # classificada; com a omissão desligada, ele voltaria ao arquivo (o caso falharia).
+        # O link se grava na `[[amostra]]` de qualquer entrada e não se grava em
+        # `[[fora_da_amostra]]`; com a omissão invertida, ele apareceria fora (o caso
+        # falharia).
         entrada_cr = {"doi": "10.0000/sim.cr", "titulo": "Entrada classificada com resumo",
-                      "ano": 2020, "palavras_chave": "kw", "resumo": "zzqgama",
-                      "facetas": {}, "nota": "", "elegivel": "yes"}
-        texto_sem = S.texto_sensibilidade(sigla, [entrada_cr])
-        g.testa("gravação omite o `resumo` da entrada classificada que o traz no insumo",
-                "resumo =" not in texto_sem and "zzqgama" not in texto_sem,
-                texto_sem[:160])
+                      "ano": 2020, "palavras_chave": "kw", "facetas": {}, "nota": "",
+                      "elegivel": "yes"}
+        texto_am = S.texto_sensibilidade(sigla, [entrada_cr], link=link_visao)
+        texto_fora = S.texto_sensibilidade(sigla, [], [entrada_cr], link=link_visao)
+        corpo_fora = "\n".join(l for l in texto_fora.splitlines() if not l.startswith("#"))
+        g.testa("gravação escreve o link na entrada classificada da amostra e o omite em "
+                "`[[fora_da_amostra]]`",
+                f'resumo = "{link_visao}"' in texto_am
+                and "[[fora_da_amostra]]" in corpo_fora
+                and "resumo =" not in corpo_fora,
+                texto_am[:160])
         original = S.omite_resumo
-        S.omite_resumo = lambda tabela, item: False
+        S.omite_resumo = lambda tabela: False
         try:
-            texto_com = S.texto_sensibilidade(sigla, [entrada_cr])
+            texto_inv = S.texto_sensibilidade(sigla, [], [entrada_cr], link=link_visao)
         finally:
             S.omite_resumo = original
-        g.testa("com a omissão do `resumo` desligada, ele voltaria à entrada classificada "
-                "(o caso falharia)", "resumo =" in texto_com and "zzqgama" in texto_com,
-                texto_com[:160])
+        corpo_inv = "\n".join(l for l in texto_inv.splitlines() if not l.startswith("#"))
+        g.testa("com a omissão desligada, o link apareceria em `[[fora_da_amostra]]` "
+                "(o caso falharia)",
+                f'resumo = "{link_visao}"' in corpo_inv, texto_inv[:160])
 
         # O campo `chave` não se grava: a chave é calculada do DOI ou do título.
-        texto_c = S.texto_sensibilidade(sigla, le(classificado)["amostra"])
+        texto_c = S.texto_sensibilidade(sigla, le(classificado)["amostra"], link=f"tmp/leitura_sensibilidade_{sigla}.md")
         texto_c = texto_c.replace("[[amostra]]\n", '[[amostra]]\nchave = "doi:10.0/x"\n', 1)
         arq_chave = pasta / "sensibilidade_com_chave.toml"
         arq_chave.write_text(texto_c, encoding="utf-8")
@@ -1624,7 +1666,7 @@ def sensibilidade_analise(ctx, g):
                            "palavras_chave": "kw", "resumo": "resumo",
                            "facetas": {}, "nota": "", "elegivel": "yes"}
         arq_sem_doi = pasta / "sensibilidade_sem_doi.toml"
-        arq_sem_doi.write_text(S.texto_sensibilidade(sigla, [entrada_sem_doi]),
+        arq_sem_doi.write_text(S.texto_sensibilidade(sigla, [entrada_sem_doi], link=f"tmp/leitura_sensibilidade_{sigla}.md"),
                                encoding="utf-8")
         lido_sem_doi = S.le_arquivo_sensibilidade(arq_sem_doi)
         chave_titulo = "ti:" + normaliza(titulo_sem_doi)[:120]
@@ -1642,7 +1684,7 @@ def sensibilidade_analise(ctx, g):
         dado_f = le(classificado)
         chave_f = chave_da_entrada(dado_f["amostra"][0])
         dado_f["amostra"][0]["facetas"] = {inexistente: True}
-        rel.write_text(S.texto_sensibilidade(sigla, dado_f["amostra"]), encoding="utf-8")
+        rel.write_text(S.texto_sensibilidade(sigla, dado_f["amostra"], link=f"tmp/leitura_sensibilidade_{sigla}.md"), encoding="utf-8")
         antes = rel.read_bytes()
         cod, _, erro = _roda_analise(lambda: sensibilidade(bx, sigla))
         g.testa("faceta inexistente: `conferencia sensibilidade` sai com DADOS, nomeia a "
@@ -1672,7 +1714,7 @@ def sensibilidade_analise(ctx, g):
         dado_v = le(classificado)
         chave_v = chave_da_entrada(dado_v["amostra"][0])
         dado_v["amostra"][0]["facetas"] = {ids[0]: "sim"}
-        rel.write_text(S.texto_sensibilidade(sigla, dado_v["amostra"]), encoding="utf-8")
+        rel.write_text(S.texto_sensibilidade(sigla, dado_v["amostra"], link=f"tmp/leitura_sensibilidade_{sigla}.md"), encoding="utf-8")
         antes = rel.read_bytes()
         cod, _, erro = _roda_analise(lambda: sensibilidade(bx, sigla))
         g.testa("valor de faceta não booleano: `conferencia sensibilidade` sai com DADOS, "
@@ -1721,7 +1763,7 @@ def sensibilidade_analise(ctx, g):
         chave_c = chave_da_entrada(dado_c["amostra"][0])
         dado_c["amostra"][0]["elegivel"] = "yes"
         dado_c["amostra"][0]["facetas"] = {fid: (fid in b.ancoras) for fid in ids}
-        rel.write_text(S.texto_sensibilidade(sigla, dado_c["amostra"]), encoding="utf-8")
+        rel.write_text(S.texto_sensibilidade(sigla, dado_c["amostra"], link=f"tmp/leitura_sensibilidade_{sigla}.md"), encoding="utf-8")
         antes = rel.read_bytes()
         cod, _, erro = _roda_analise(lambda: sensibilidade(bx, sigla))
         g.testa("elegível sem prática nem fator: `conferencia sensibilidade` sai com DADOS, "
@@ -1798,7 +1840,7 @@ def sensibilidade_analise(ctx, g):
         dado_fora["amostra"].append({"elegivel": "yes",
                                      "nota": "nota fora", "titulo": "fora da perda",
                                      "ano": 2020, "doi": "10.0000/sim.fora"})
-        rel.write_text(S.texto_sensibilidade(sigla, dado_fora["amostra"]), encoding="utf-8")
+        rel.write_text(S.texto_sensibilidade(sigla, dado_fora["amostra"], link=f"tmp/leitura_sensibilidade_{sigla}.md"), encoding="utf-8")
         cod, texto, erro = _roda_analise(lambda: sensibilidade(bx, sigla))
         g.testa("chave classificada fora da perda nova: relatada com a classificação e "
                 "retirada do arquivo",
@@ -1812,7 +1854,7 @@ def sensibilidade_analise(ctx, g):
         dado_fora["amostra"].append({"elegivel": "yes",
                                      "nota": "", "titulo": "fora da perda", "ano": 2020,
                                      "doi": "10.0000/sim.fora"})
-        rel.write_text(S.texto_sensibilidade(sigla, dado_fora["amostra"]), encoding="utf-8")
+        rel.write_text(S.texto_sensibilidade(sigla, dado_fora["amostra"], link=f"tmp/leitura_sensibilidade_{sigla}.md"), encoding="utf-8")
         original = S.relata_descartadas
         S.relata_descartadas = lambda *a: []
         try:
@@ -1941,7 +1983,7 @@ def sensibilidade_analise(ctx, g):
                 and "não a elegibilidade" in texto, f"{cod.name} {texto[-240:]}")
         dado_i = le(rel)
         dado_i["amostra"][0]["elegivel"] = ""
-        rel.write_text(S.texto_sensibilidade(sigla, dado_i["amostra"]), encoding="utf-8")
+        rel.write_text(S.texto_sensibilidade(sigla, dado_i["amostra"], link=f"tmp/leitura_sensibilidade_{sigla}.md"), encoding="utf-8")
         cod, texto, erro = _roda_analise(lambda: sensibilidade(bx, sigla))
         g.testa("amostra incompleta: sem concordância e com quantas entradas faltam",
                 "concordância não relatada" in texto and "faltam 1 de 4" in texto
@@ -1954,7 +1996,7 @@ def sensibilidade_analise(ctx, g):
         for x in dado_u["amostra"]:
             x["elegivel"] = "yes"
             x["facetas"] = {fid: True for fid in ids}
-        rel.write_text(S.texto_sensibilidade(sigla, dado_u["amostra"]), encoding="utf-8")
+        rel.write_text(S.texto_sensibilidade(sigla, dado_u["amostra"], link=f"tmp/leitura_sensibilidade_{sigla}.md"), encoding="utf-8")
         cod, texto, erro = _roda_analise(lambda: sensibilidade(bx, sigla))
         g.testa("amostra de uma só classe: AUC não definida, e não 0,00",
                 cod == Saida.OK and "AUC da ordem de leitura" in texto

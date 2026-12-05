@@ -150,7 +150,7 @@ def _sintetico(ctx, g):
                            cfg.arquivo)
         rel = cfg.analise("sensibilidade", base=sigla)
         rel.parent.mkdir(parents=True, exist_ok=True)
-        rel.write_text(S.texto_sensibilidade(sigla, amostra), encoding="utf-8")
+        rel.write_text(S.texto_sensibilidade(sigla, amostra, link=f"tmp/leitura_sensibilidade_{sigla}.md"), encoding="utf-8")
         cx = ctx.com_config(cfg)
         base = Busca(cx)
         regs = I.calcula(base)
@@ -281,7 +281,7 @@ def _sintetico(ctx, g):
         # Amostra parcial: a linha diz parcial e informa a fração classificada.
         rel.write_text(S.texto_sensibilidade(sigla, amostra + [
             {"elegivel": "", "nota": "", "titulo": "Fora da amostra", "ano": ano,
-             "doi": "10.0000/x"}]),
+             "doi": "10.0000/x"}], link=f"tmp/leitura_sensibilidade_{sigla}.md"),
             encoding="utf-8")
         parcial = next(r for r in I.calcula(base) if r["indicador"] == "fracao_elegivel"
                        and r["base"] == sigla)
@@ -297,7 +297,7 @@ def _sintetico(ctx, g):
                 and "2/3 com todas as facetas classificadas" in parcial_lac["detalhe"]
                 and (parcial_lac["numerador"], parcial_lac["denominador"]) == (1, 2),
                 repr(parcial_lac))
-        rel.write_text(S.texto_sensibilidade(sigla, amostra), encoding="utf-8")
+        rel.write_text(S.texto_sensibilidade(sigla, amostra, link=f"tmp/leitura_sensibilidade_{sigla}.md"), encoding="utf-8")
 
         # Defasagem: o texto registrado da EB4 deixa de ser o vigente.
         defasado = copy.deepcopy(registro)

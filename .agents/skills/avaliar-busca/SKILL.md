@@ -201,12 +201,11 @@ A amostra da sonda se classifica no próprio arquivo de sensibilidade,
 `analise/sensibilidade_<base>.toml` (`[analise] sensibilidade`), versionado porque guarda o
 juízo do pesquisador: preencha `elegivel` (vazio, `yes` ou `no`), `facetas` (`true` ou
 `false` em cada faceta do protocolo, conforme o registro a trate) e, se quiser, `nota` em
-cada `[[amostra]]`, e **apague o `resumo` da entrada ao anotá-la**; `conferencia simular` a lê
-dele. O resumo é apoio de leitura, não conteúdo versionado: a entrada classificada que ainda
-o traz faz a leitura sair com DADOS, e `dados conferir --indice` — executado pelo gancho de
-pre-commit — reprova o arquivo do índice que traz resumo, de modo que o arquivo só se
-versiona sem resumo em nenhuma entrada. A chave se calcula do DOI ou do título; `doi` e
-`titulo` são calculados e não se editam, porque a chave muda com eles. A classificação por
+cada `[[amostra]]`; `conferencia simular` a lê dele. O `resumo` de cada entrada é o link
+para a visão de leitura (`tmp/leitura_sensibilidade_<base>.md`), não o texto, e permanece
+depois da classificação; a visão é que traz o resumo, regenerável e fora do versionamento. A
+chave se calcula do DOI ou do título; `doi` e `titulo` são calculados e não se editam, porque
+a chave muda com eles. A classificação por
 faceta dá a lacuna de representação (todas as âncoras `true` e nenhuma não âncora `false`) e
 a contagem de `true` por faceta, exibidas por `conferencia sensibilidade` e por `busca
 indicadores` com numerador e denominador, sem limiar. A ordem das entradas é só **ordem de
@@ -216,7 +215,8 @@ semelhança, fica em `tmp/leitura_sensibilidade_<base>.md`, e a perda completa e
 `tmp/perda_<base>.csv`; nenhum dos dois se versiona. Regravar o arquivo preserva a
 classificação das chaves que continuam na perda, guarda em `[[fora_da_amostra]]` a de chave
 que deixou a amostra sem deixar a perda e relata, com o valor, a de chave que saiu dela; o
-resumo não volta à entrada classificada nem às de `[[fora_da_amostra]]`. As
+`resumo` se mantém como link em toda entrada da amostra e não se grava em
+`[[fora_da_amostra]]`. As
 demais saídas das conferências (fidelidade, candidatos, registros, contagens, ordem de
 triagem, anatomia) são regeneráveis: ficam em `[saidas] pasta`, dentro de
 `[dados] temporarios` (`tmp/`), e não se versionam nem se editam.

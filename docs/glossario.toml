@@ -164,8 +164,7 @@ numerador = "Entradas da amostra com elegivel = \"yes\"."
 denominador = "Entradas da amostra classificadas (elegivel \"yes\" ou \"no\"); com a amostra inteira classificada, o tamanho da amostra."
 calculo = [
   "Gerar a amostra (procedimento amostra_sensibilidade).",
-  "O pesquisador lê cada entrada (título, resumo, palavras-chave; texto completo se preciso) e preenche elegivel com \"yes\" ou \"no\", pelos critérios de elegibilidade do protocolo. A IA pode organizar a leitura, não decidir.",
-  "Apagar o resumo da entrada ao anotar elegivel: o resumo só fica enquanto a entrada não está classificada, e o versionamento recusa o arquivo que ainda o traz.",
+  "O pesquisador lê cada entrada (título, resumo, palavras-chave; texto completo se preciso) e preenche elegivel com \"yes\" ou \"no\", pelos critérios de elegibilidade do protocolo. O resumo se lê na visão de leitura em temporários, para onde o campo aponta. A IA pode organizar a leitura, não decidir.",
   "Contar os \"yes\" e dividir pelos classificados.",
   "Enquanto houver entrada sem classificação, o estado é parcial e não se compara à faixa.",
 ]
