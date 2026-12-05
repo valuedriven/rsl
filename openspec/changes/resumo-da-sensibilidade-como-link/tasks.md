@@ -37,19 +37,21 @@
 
 ## 3. Migração dos arquivos versionados
 
-- [ ] 3.1 Rodar `python3 -m rsl conferencia sensibilidade brapci`, `eric`, `scopus` e `wos` e
+- [x] 3.1 Rodar `python3 -m rsl conferencia sensibilidade brapci`, `eric`, `scopus` e `wos` e
   conferir que os 4 TOMLs trazem o link em todas as entradas de `[[amostra]]` e que as 53
   classificações da scopus mantêm `elegivel`, `facetas` e `nota`. Verificar com `git diff --
   analise/sensibilidade_*.toml`: só as linhas de `resumo` e o cabeçalho mudam.
-  **BLOQUEADA (2026-12-05):** a regravação foi executada e revertida. Com o código corrente,
-  a amostra da scopus mudou de 53 para 51 entradas: 37 classificações foram para
-  `[[fora_da_amostra]]` e 16 sairiam do arquivo, apesar de a perda ter mudado por causa das
-  alterações concorrentes (leitura/execuções), não desta change. `analise/` foi restaurado ao
-  HEAD; decidir com o pesquisador quando a árvore estiver estável.
+  **FEITA (2026-12-05):** os 4 TOMLs foram regravados com o link em toda `[[amostra]]` e
+  sem `resumo` em `[[fora_da_amostra]]` (brapci 62, eric 55, scopus 51, wos 51). Na scopus,
+  a amostra nova ficou com 51 entradas, 37 classificações foram para `[[fora_da_amostra]]` e
+  16 chaves classificadas saíram da perda e foram descartadas, com os valores relatados pelo
+  comando e preservados no HEAD (decisão do pesquisador: aceitar a amostra nova).
 - [ ] 3.2 Rodar `python3 -m rsl dados conferir` e `python3 -m rsl conferencia simular scopus`
   para confirmar que o link não quebra a leitura nem a simulação. Verificar: ambos terminam
   com OK.
-  **NÃO EXECUTADA:** depende de 3.1 e do estado estável da árvore.
+  **PARCIAL:** `dados conferir` sai OK. `conferencia simular scopus` lê o arquivo e o link,
+  mas sai DADOS porque a amostra nova tem 0 de 51 entradas classificadas; o erro é de
+  classificação pendente, não de leitura do link.
 
 ## 4. Verificação integrada
 
