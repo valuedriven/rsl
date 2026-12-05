@@ -4,7 +4,8 @@ Lê a amostra classificada da sonda de sensibilidade e as exportações registra
 executada e da sonda. A perda é a sonda menos a executada, chaveada como na sensibilidade.
 O casamento local, com o vocabulário da base, diz quais facetas reconhece em cada registro
 da amostra; as palavras-chave dos elegíveis, menos as que o vocabulário já reconhece, são os
-candidatos, e com `--termo` se simula a executada ampliada sobre a perda. O alcance de um
+candidatos (`sensibilidade diagnosticar`), e `sensibilidade simular --termo` simula
+a executada ampliada sobre a perda. O alcance de um
 candidato ou de um termo simulado se mede com as suas formas de número, pela mesma flexão
 que dá as formas do vocabulário da base: a string emendada as traria.
 
@@ -44,7 +45,7 @@ def le_amostra(b, sigla):
     rel = b.config.analise("sensibilidade", base=sigla)
     if not rel.exists():
         raise DadosInvalidos(f"{relativo(rel)} não existe (`[analise] sensibilidade`): rode "
-                             f"`python3 -m rsl conferencia sensibilidade {sigla}` e "
+                             f"`python3 -m rsl sensibilidade medir {sigla}` e "
                              f"classifique a amostra nele")
     amostra = le_arquivo_sensibilidade(rel, b)["amostra"]
     if not amostra:
@@ -94,8 +95,8 @@ def casa_amostra(amostra, perda, sigla):
         raise DadosInvalidos(
             f"{len(faltam)} linha(s) da amostra sem par na perda (sonda \\ executada): "
             f"{', '.join(faltam[:5])}{' …' if len(faltam) > 5 else ''}. A amostra e as "
-            f"exportações registradas não são do mesmo conjunto: refaça `conferencia "
-            f"sensibilidade {sigla}` sobre as execuções correntes e reclassifique")
+            f"exportações registradas não são do mesmo conjunto: refaça `sensibilidade "
+            f"medir {sigla}` sobre as execuções correntes e reclassifique")
     return pares
 
 
@@ -351,11 +352,13 @@ def relata_limites(amostra):
           "mostra as que casaram em algum registro. A forma que a regra não decide (ex.: "
           "-um, -s) fica de fora até haver exceção, e as duas palavras-chave continuam "
           "candidatas separadas (`curriculum` e `curricula`).")
-    print("  A medida da aproximação é `python3 -m rsl conferencia fidelidade`.")
+    print("  A medida da aproximação é `python3 -m rsl fidelidade medir`.")
 
 
-def analisa(b, base, termos=()):
-    """Relato completo da análise da sensibilidade de uma base; `termos` simula a ampliação."""
+def _prepara(b, base, termos=()):
+    """(sigla, termos, amostra, executada, perda, pares): a base conferida, os termos
+    validados, a recusa da execução defasada antes da amostra, e a amostra casada com a
+    perda. Nada é gravado."""
     _, sigla = b.exige_bd(base)
     termos = valida_termos(b, termos) if termos else ()
     _, validas = carrega_consultas(b)
@@ -363,6 +366,18 @@ def analisa(b, base, termos=()):
     amostra = le_amostra(b, sigla)
     executada, _, perda = leitura_da_perda(b, sigla)
     pares = casa_amostra(amostra, perda, sigla)
+    return sigla, termos, amostra, executada, perda, pares
+
+
+def _decisao():
+    print("\n  A escolha dos termos, a validação terminológica e a emenda são decisão do "
+          "pesquisador; este comando não altera string, protocolo nem fonte.")
+
+
+def diagnostica(b, base):
+    """`sensibilidade diagnosticar`: facetas reconhecidas, termos candidatos (gravados em
+    `[saidas] candidatos`) e palavras-chave excluídas."""
+    sigla, _, amostra, _, perda, pares = _prepara(b, base)
     contagem, divergencias = facetas_reconhecidas(b, sigla, pares)
     relata_facetas(b, amostra, pares, contagem, divergencias)
     linhas, sem_palavras, excluidas, n_palavras = candidatos(b, sigla, pares, perda)
@@ -384,17 +399,39 @@ def analisa(b, base, termos=()):
           f"âncora, ou iguais a termo de âncora; a que só contém termo de âncora é candidata)")
     for t in sorted(excluidas):
         print(f"  {t:<40} {excluidas[t]}")
-    if termos:
-        simula(b, termos, pares, perda, executada)
     relata_limites(amostra)
-    print("\n  A escolha dos termos, a validação terminológica e a emenda são decisão do "
-          "pesquisador; este comando não altera string, protocolo nem fonte.")
+    _decisao()
     return Saida.OK
 
 
-def cmd_simular(ctx, a):
+SEM_TERMO = ("`sensibilidade simular` exige ao menos um `--termo FCTn TERMO`; a análise da "
+             "perda (facetas reconhecidas e termos candidatos) é de `python3 -m rsl "
+             "sensibilidade diagnosticar BASE`")
+
+
+def simula_base(b, base, termos):
+    """`sensibilidade simular`: só a executada ampliada pelos termos, sem gravar."""
+    if not termos:
+        raise Uso(SEM_TERMO)
+    _, termos, amostra, executada, perda, pares = _prepara(b, base, termos)
+    simula(b, termos, pares, perda, executada)
+    relata_limites(amostra)
+    _decisao()
+    return Saida.OK
+
+
+def cmd_diagnosticar(ctx, a):
     b = Busca(ctx, conferir=True, force=getattr(a, "force", False))
-    codigo = analisa(b, a.base, a.termo or [])
+    codigo = diagnostica(b, a.base)
     relata_status(ctx)
     return codigo
 
+
+def cmd_simular(ctx, a):
+    # Sem termo, USO antes de qualquer leitura: nem a conferência das cópias roda.
+    if not getattr(a, "termo", None):
+        raise Uso(SEM_TERMO)
+    b = Busca(ctx, conferir=True, force=getattr(a, "force", False))
+    codigo = simula_base(b, a.base, a.termo)
+    relata_status(ctx)
+    return codigo

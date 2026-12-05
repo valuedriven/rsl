@@ -21,8 +21,8 @@ from .fonte import le_fonte, linhas_da_prosa
 from .markdown import normaliza
 from .saida import Saida
 
-CMD_PENDENCIAS = "python3 -m rsl projeto pendencias"
-CMD_IMPORTAR = "python3 -m rsl busca importar"
+CMD_PENDENCIAS = "python3 -m rsl pendencias mostrar"
+CMD_IMPORTAR = "python3 -m rsl execucoes importar"
 CMD_VALIDAR = "python3 -m rsl termos validar --gravar"
 CMD_BUSCAR = "python3 -m rsl termos buscar --gravar"
 STATUS_EXECUCAO = ("valida", "divergente_justificada")
@@ -130,7 +130,7 @@ def problemas_registro(ctx, dado, bds):
             elif not vazia and not (caminho := exportacao(
                     ctx.config, {**e, "base": sigla_de.get(bd, bd)})).exists():
                 problemas.append(f"{nome}: " + falta_exportacao(
-                    caminho, f"{bd}/{e.get('id')} — reobter com  python3 -m rsl busca "
+                    caminho, f"{bd}/{e.get('id')} — reobter com  python3 -m rsl execucoes "
                              f"obter {sigla_de.get(bd, bd)} {e.get('expressao')}"))
             status = e.get("status")
             if status and status not in STATUS_EXECUCAO:
@@ -479,7 +479,7 @@ def pendencias_sementes(d):
 def pendencias_artefatos(ctx):
     """As pendências dos artefatos, derivadas do protocolo e dos registros, sem escrever.
 
-    Devolve `(linhas, d)`. É a mesma leitura de `projeto pendencias`; o panorama a reusa
+    Devolve `(linhas, d)`. É a mesma leitura de `pendencias mostrar`; o panorama a reusa
     para não manter uma segunda descrição das pendências.
     """
     from .termos import registro as R                              # noqa: PLC0415

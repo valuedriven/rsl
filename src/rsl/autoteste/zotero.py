@@ -949,7 +949,7 @@ def _completar(cx, g, biblioteca, colecao, sementes):
 
 
 def _complementar_busca(cx, g, biblioteca, colecao, sementes):
-    """`busca complementar` com os três alvos, campos parametrizados e proveniência.
+    """`registros complementar` com os três alvos, campos parametrizados e proveniência.
 
     Prova que sem `--gravar` nenhuma fonte externa é consultada nem o Zotero muda; que com
     `--gravar` o resumo vem da OpenAlex e, na falta dele, do Crossref, as palavras-chave só

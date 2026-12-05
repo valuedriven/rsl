@@ -16,7 +16,7 @@ ESTADOS_EXCLUIDOS = ("vencido", "nao executado")
 
 
 # Indicação de quem obtém a exportação do cache.
-OBTER_DO_ZOTERO = "reobter com  python3 -m rsl busca obter <base> <expressao>"
+OBTER_DO_ZOTERO = "reobter com  python3 -m rsl execucoes obter <base> <expressao>"
 
 
 def exportacao(cfg, c):

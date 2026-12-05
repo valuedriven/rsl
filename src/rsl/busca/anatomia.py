@@ -201,7 +201,7 @@ def roteiro(b, sigla, fonte, niveis, lidos, teto, sementes, sem_doi, motivos=Non
         print("\n  Para registrar o resultado:")
         partes = ["python3 -m rsl recuperacao diagnosticar " + sigla]
         for n in submetidos:
-            partes.append(f"    --retorno {n['nivel']} <K{n['nivel']}> --exportacao "
+            partes.append(f"    --retorno {n['nivel']} <retorno do nível {n['nivel']}> --exportacao "
                           f"{n['nivel']} <arquivo do nível {n['nivel']}>")
         partes.append("    --data-hora <AAAA-MM-DDTHH:MM>")
         print(" \\\n".join(partes))

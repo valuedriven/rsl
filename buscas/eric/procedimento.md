@@ -1,6 +1,6 @@
 # Strings de busca — ERIC
 
-<!-- Gerado por `python3 -m rsl busca gerar eric --gravar` a partir de `buscas/eric/` (adaptador.toml, sondagens.toml e estrategia.toml), do protocolo e do arquivo de sementes. Não editar: a edição à mão reprova em `documentos conferir`. -->
+<!-- Gerado por `python3 -m rsl busca gerar eric --gravar` a partir de `buscas/eric/` (adaptador.toml, sondagens.toml e estrategia.toml), do protocolo e do arquivo de sementes. Não editar: a edição à mão reprova em `documentos validar`. -->
 
 ## 1. Estado de verificação da sintaxe e capacidades
 
@@ -76,7 +76,7 @@
 
 ### Declaração de cobertura
 
-Declarada em `buscas/eric/estrategia.toml`, `[cobertura]`; conferida por `python3 -m rsl documentos conferir`.
+Declarada em `buscas/eric/estrategia.toml`, `[cobertura]`; conferida por `python3 -m rsl documentos validar`.
 
 | Parâmetro | Valor |
 | :--- | :--- |
@@ -265,7 +265,7 @@ Toda expressão é executada como duas consultas de campo único — `STR1` no t
 
 1. Executar as consultas de EB4, na ordem em que aparecem acima, e exportar cada uma em arquivo próprio, `eric_<consulta>.ris` (`eric_4a1.ris`, …), em `tmp/`, fora do controle de versão: o registro importa o arquivo para a coleção da execução no Zotero. A exportação aceita até 200 registros por lote (BD3/sd15-2026-11-26): consulta com retorno acima disso exige mais de uma exportação.
 2. Não aplicar filtro de data na consulta nem na página, e anotar o retorno sem filtro: o recorte de CE1/CE2 é aplicado localmente, pelo ano do registro exportado.
-3. Importar as execuções, uma por arquivo: `python3 -m rsl busca importar eric EB4 <arquivo> --retorno <n> --sem-filtro` (a ERIC se executa sem filtro); rodar `busca derivar`. O retorno da base é a união deduplicada, nunca a soma: o número que vai às contagens da busca é o dos únicos, com o bruto ao lado.
+3. Importar as execuções, uma por arquivo: `python3 -m rsl execucoes importar eric EB4 <arquivo> --retorno <n> --sem-filtro` (a ERIC se executa sem filtro); rodar `expressoes derivar`. O retorno da base é a união deduplicada, nunca a soma: o número que vai às contagens da busca é o dos únicos, com o bruto ao lado.
 4. Executar EB5 (5a e 5b) uma única vez e registrar com `EB5`.
 5. Medir a recuperação das sementes (seção 5). Abaixo do limiar de recuperação das sementes (`limiar_recuperacao_sementes`, `python3 -m rsl configuracao mostrar`), subir a escada de revocação das variantes previstas (seção 6).
 
@@ -322,7 +322,7 @@ Levar ao resumo termos de `STR1` hoje restritos ao título.
 
 ##### P2 (Restringir o campo de uma faceta âncora): Refinamento por cruzamento título × resumo
 
-- **Disparo:** volume da triagem acima de `capacidade_triagem` (`python3 -m rsl configuracao mostrar`; indicador `volume_triagem` de `python3 -m rsl busca indicadores`), com a recuperação das sementes da união aprovada. Na ERIC, o volume se lê no retorno da 4a.
+- **Disparo:** volume da triagem acima de `capacidade_triagem` (`python3 -m rsl configuracao mostrar`; indicador `volume_triagem` de `python3 -m rsl indicadores gerar`), com a recuperação das sementes da união aprovada. Na ERIC, o volume se lê no retorno da 4a.
 - **Regra:** medir o degrau contra o conjunto-semente; degrau com recuperação das sementes abaixo de `limiar_recuperacao_sementes` é reprovado; a adoção exige emenda ao protocolo.
 
 Substituir a 4a pelas consultas abaixo, executando cada uma sem filtro de data; registrar o retorno. O recorte de CE1/CE2 se aplica localmente, pelo ano do registro exportado.
@@ -341,7 +341,7 @@ Substituir a 4a pelas consultas abaixo, executando cada uma sem filtro de data; 
 
 ##### P4 (Negar o ruído com `NOT`): Negação do ruído por descritor
 
-- **Disparo:** volume da triagem acima de `capacidade_triagem` (`python3 -m rsl configuracao mostrar`; indicador `volume_triagem` de `python3 -m rsl busca indicadores`), com a recuperação das sementes da união aprovada. Na ERIC, o volume trazido pela ampliação de `STR1` ao resumo.
+- **Disparo:** volume da triagem acima de `capacidade_triagem` (`python3 -m rsl configuracao mostrar`; indicador `volume_triagem` de `python3 -m rsl indicadores gerar`), com a recuperação das sementes da união aprovada. Na ERIC, o volume trazido pela ampliação de `STR1` ao resumo.
 - **Regra:** medir o degrau contra o conjunto-semente; degrau com recuperação das sementes abaixo de `limiar_recuperacao_sementes` é reprovado; a adoção exige emenda ao protocolo.
 - **Inspeção:** antes da adoção, listar e inspecionar os registros que a negação retira.
 

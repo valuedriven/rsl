@@ -275,28 +275,28 @@ marcador gravado com a cópia. A cópia SHALL ser baixada de novo quando:
 
 Com `--force`, todas as cópias SHALL ser baixadas de novo, sem conferência. A execução de
 retorno zero, que não tem coleção no Zotero nem exportação, MUST NOT ser conferida: vale como
-zero registros. `projeto panorama` e `projeto avaliar` MUST NOT conferir cópia nem acessar o
+zero registros. `projeto mostrar` e `projeto avaliar` MUST NOT conferir cópia nem acessar o
 Zotero: leem a cópia existente, como antes. Falha de acesso ao Zotero MUST fazer o subcomando
 sair com FONTE_EXTERNA antes de qualquer cálculo, sem nova tentativa e sem usar a cópia não
 conferida. A saída SHALL dizer, por cópia, se foi reaproveitada ou baixada, e por quê.
 
 #### Scenario: Cache ausente
 - **WHEN** uma execução registrada tem coleção no Zotero e nenhuma cópia dela está no disco
-- **THEN** `busca derivar` baixa a cópia do Zotero, grava o marcador e calcula
+- **THEN** `expressoes derivar` baixa a cópia do Zotero, grava o marcador e calcula
 
 #### Scenario: Execução registrada só com arquivo
 - **WHEN** uma execução registrada tem `registros_lidos` zero e não tem coleção no Zotero
-- **THEN** `busca derivar`, `conferencia sensibilidade` e `dados conferir` a leem como zero
+- **THEN** `expressoes derivar`, `sensibilidade medir` e `dados validar` a leem como zero
   registros, sem conferir cópia nem acessar o Zotero
 
 #### Scenario: Dossiê sem rede
-- **WHEN** se executa `projeto panorama` ou `projeto avaliar` com a cópia das execuções presente
+- **WHEN** se executa `projeto mostrar` ou `projeto avaliar` com a cópia das execuções presente
   e sem acesso ao Zotero
 - **THEN** o cálculo usa a cópia existente, sem conferir, e nada é baixado
 
 #### Scenario: Nada mudou no Zotero
 - **WHEN** todas as cópias têm marcador e o Zotero não mudou desde a versão marcada
-- **THEN** `busca indicadores` reaproveita as cópias, nenhum item é baixado, e a saída diz
+- **THEN** `indicadores gerar` reaproveita as cópias, nenhum item é baixado, e a saída diz
   "atualizada" para cada uma
 
 #### Scenario: Item alterado na coleção
@@ -305,12 +305,12 @@ conferida. A saída SHALL dizer, por cópia, se foi reaproveitada ou baixada, e 
   motivo
 
 #### Scenario: Força
-- **WHEN** se executa `busca indicadores --force`
+- **WHEN** se executa `indicadores gerar --force`
 - **THEN** todas as cópias são baixadas de novo, mesmo sem mudança no Zotero
 
 #### Scenario: Zotero fechado
 - **WHEN** `[zotero] acesso = "local"`, o Zotero não está aberto e se executa
-  `busca indicadores`
+  `indicadores gerar`
 - **THEN** a saída termina com FONTE_EXTERNA, nomeia a via, e nenhum indicador é calculado
 
 ### Requirement: Marcador de atualização da cópia

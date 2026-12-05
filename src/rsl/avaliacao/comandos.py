@@ -94,7 +94,7 @@ def _avalia_criterio(ctx, rubrica, c, d, etapa_atual, cache=None):
         return RUB.MANUAL, f"pergunta ao revisor — skill `{v.skill}`", None
     if v.executa is None or v.prova_autoteste:
         return (RUB.SEM_DADO,
-                "prova no autoteste, não executada nesta chamada; rode `projeto autoteste`",
+                "prova no autoteste, não executada nesta chamada; rode `autoteste executar`",
                 None)
     if v.tipo == "check":
         if cache is not None:
@@ -659,7 +659,7 @@ def executa_comando(comando, ctx):
 
 def atualiza(ctx, gravar=False, executor=executa_comando, recarrega=None, saida=print,
              validada=None):
-    """`projeto atualizar`: sem `gravar`, lista as arestas regeneráveis defasadas, em ordem
+    """`dependencias atualizar`: sem `gravar`, lista as arestas regeneráveis defasadas, em ordem
     topológica, com o comando de cada uma; com `gravar`, executa o comando de cada uma, na
     ordem, e confere a aresta depois dele, parando na primeira falha. Não executa ação
     `remedir` nem `revisar`: lista as dependentes com essas ações como pendentes.
@@ -794,7 +794,7 @@ def _imprime_panorama(s, resumo=False):
     if not s.get("checagens"):
         print("  —")
     print("  autoteste: não executado nesta chamada; "
-          "`python3 -m rsl projeto autoteste` prova o engine e o adaptador.")
+          "`python3 -m rsl autoteste executar` prova o engine e o adaptador.")
     _imprime_pendencias_e_passo(s)
     print("\nO QUE NÃO MEDE:")
     for x in s["nao_mede"]:
@@ -808,7 +808,7 @@ def _imprime_panorama(s, resumo=False):
 
 def _imprime_pendencias_e_passo(s):
     origem_art = (s["pendencias_artefatos"].get("origem")
-                  or "projeto pendencias")
+                  or "pendencias mostrar")
     print(f"\nPENDÊNCIAS DOS ARTEFATOS (origem: {origem_art}):")
     for x in s["pendencias_artefatos"].get("itens", []):
         print(f"  - {x}")

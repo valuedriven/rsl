@@ -400,7 +400,7 @@ def fonte(ctx, g):
                 cod == P and f"{tmp}/{alvo}" in texto and alvo in texto,
                 f"{cod.name} {texto[-160:]}")
 
-    # Pasta fechada (documentos conferir): cópia esquecida na pasta da base e pasta de tipo
+    # Pasta fechada (documentos validar): cópia esquecida na pasta da base e pasta de tipo
     # ao lado das pastas das bases.
     from .. import coerencia as CO                                   # noqa: PLC0415
     esquecida = f"{pasta}/estrategia_antiga.toml"
@@ -1156,7 +1156,7 @@ def sondagens(ctx, g):
         g.testa("exportação ausente (num clone): a conferência não reprova por isso",
                 not [x for x in problemas_sondagens_registradas(cx, dx) if sha in x])
 
-    # Conferência do resultado registrado (`dados conferir`), sobre o bloco de uma base com
+    # Conferência do resultado registrado (`dados validar`), sobre o bloco de uma base com
     # um resultado sintético válido.
     sigla, dado_r = registro_com_sondagem(ctx, d)
     if dado_r is None:

@@ -24,7 +24,7 @@ então se executa. Sondagem desenhada depois do resultado justifica o resultado,
 Cada elemento de sintaxe fica no `adaptador.toml` da pasta da base, com categoria e, conforme
 o caso, a sondagem que o verifica ou a situação declarada; o roteiro das sondagens fica no
 `sondagens.toml`. O esquema, as categorias mínimas e o que reprova estão em `python3 -m rsl
-documentos gramatica`. Elementos a apurar, todos — o que a base não tiver se registra como inexistente,
+gramatica mostrar`. Elementos a apurar, todos — o que a base não tiver se registra como inexistente,
 com a fonte da ausência:
 
 - **campos**: rótulo ou *tag*, o que cada um cobre (título, resumo, palavras-chave de autor,
@@ -176,7 +176,7 @@ medido. A conclusão da leitura diz o que se mediu.
 ## 7. Evidência
 
 **O resultado registrado é a evidência da sondagem.** Registram-se as consultas, o retorno
-de cada uma, a mensagem que a interface exibiu (`--mensagem K TEXTO`, como "No results
+de cada uma, a mensagem que a interface exibiu (`--mensagem CONSULTA TEXTO`, como "No results
 matched your query."), a data e a hora, a leitura observada e a observação; nenhum arquivo
 de transcrição, captura ou nota de leitura acompanha o registro, e nada disso se grava em
 `data/`. Quando a sondagem é de exportação, o arquivo exportado fica em `tmp/`

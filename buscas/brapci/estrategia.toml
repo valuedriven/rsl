@@ -1,6 +1,6 @@
 # estrategia.toml de BRAPCI (BD4) — o que se decide fazer na base: critérios, cobertura, composição, execução, sementes, ressalvas e prosa de execução.
 # Um dos três arquivos editáveis da pasta da base; `procedimento.md` é gerado deles por
-# `python3 -m rsl busca gerar brapci --gravar`. Esquema: `python3 -m rsl documentos gramatica`.
+# `python3 -m rsl busca gerar brapci --gravar`. Esquema: `python3 -m rsl gramatica mostrar`.
 
 ressalvas = [
   "Alterar as consultas exige repetir as sondagens pertinentes da seção 1.",
@@ -132,7 +132,7 @@ como_executar = '''
 3. Executar o bloco de EB4 como está. Retorno de exatamente 1.000: partir, conforme as variantes.
 4. Executar EB5 uma única vez, na mesma data.
 5. Exportar em RIS ou BibTeX; sem exportação, registrar os metadados no Zotero e anotar a entrada manual como risco de transcrição.
-6. Importar: `python3 -m rsl busca importar brapci EB4 <arquivo> --retorno <n> --filtro <CHAVE>=<VALOR>`, com um `--filtro` por filtro aplicado, e o mesmo com `EB5`, com a justificativa do teto de 1.000 quando for o caso; rodar `busca derivar` e `conferencia sensibilidade`.
+6. Importar: `python3 -m rsl execucoes importar brapci EB4 <arquivo> --retorno <n> --filtro <CAMPO>=<VALOR>`, com um `--filtro` por filtro aplicado, e o mesmo com `EB5`, com a justificativa do teto de 1.000 quando for o caso; rodar `expressoes derivar` e `sensibilidade medir`.
 7. Medir a recuperação das sementes (seção 5). Semente não recuperada: `python3 -m rsl recuperacao diagnosticar brapci`, que exige `[composicao] doi` na fonte.
 '''
 notas_execucao = '''

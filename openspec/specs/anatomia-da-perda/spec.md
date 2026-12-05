@@ -24,7 +24,7 @@ PROTOCOLO_ILEGIVEL.
 - **THEN** a leitura da WoS reprova com PROTOCOLO_ILEGIVEL, nomeando `composicao` e `doi`
 
 #### Scenario: Campo na gramática
-- **WHEN** se executa `documentos gramatica`
+- **WHEN** se executa `gramatica mostrar`
 - **THEN** `[composicao]` traz o campo `doi`, opcional, com a exigência do marcador
 
 ### Requirement: Sementes diagnosticadas
@@ -109,9 +109,9 @@ para registrar o resultado. Nesse modo, MUST NOT gravar.
   `--data-hora`; nenhum arquivo é gravado
 
 ### Requirement: Resultado de cada nível submetido
-Com resultado, o comando SHALL exigir, para cada nível submetido, `--retorno N K` e, com
-K maior que zero, `--exportacao N ARQUIVO`, além de `--data-hora` ISO 8601. Os registros
-lidos de cada exportação SHALL ser iguais a K. Falta, sobra ou divergência sai com DADOS,
+Com resultado, o comando SHALL exigir, para cada nível submetido, `--retorno NIVEL RETORNO`
+e, com RETORNO maior que zero, `--exportacao NIVEL ARQUIVO`, além de `--data-hora` ISO 8601.
+Os registros lidos de cada exportação SHALL ser iguais a RETORNO. Falta, sobra ou divergência sai com DADOS,
 sem gravar.
 
 #### Scenario: Nível sem resultado

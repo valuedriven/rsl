@@ -1,6 +1,6 @@
 # Strings de busca — Scopus
 
-<!-- Gerado por `python3 -m rsl busca gerar scopus --gravar` a partir de `buscas/scopus/` (adaptador.toml, sondagens.toml e estrategia.toml), do protocolo e do arquivo de sementes. Não editar: a edição à mão reprova em `documentos conferir`. -->
+<!-- Gerado por `python3 -m rsl busca gerar scopus --gravar` a partir de `buscas/scopus/` (adaptador.toml, sondagens.toml e estrategia.toml), do protocolo e do arquivo de sementes. Não editar: a edição à mão reprova em `documentos validar`. -->
 
 ## 1. Estado de verificação da sintaxe e capacidades
 
@@ -21,7 +21,7 @@
 | Curinga `*` dentro de `""` | truncamento | Verificado por medição (BD2/sd8-2026-11-25); afirmado sem fonte na skill `auditoria-das-strings` até 2026-11-23: a frase aproximada admite truncamento; conferir também na documentação oficial | — | SD8 |
 | Curinga `*` dentro de `{}` | truncamento | Verificado por medição (BD2/sd9-2026-11-25); afirmado sem fonte na skill `auditoria-das-strings` até 2026-11-23: a frase exata não admite truncamento; conferir também na documentação oficial | — | SD9 |
 | Limite de operadores por consulta | limite_consulta | Verificado por medição (BD2/sd4-2026-12-03); não documentado; a consulta de EB4, com 104 operadores, é aceita; o limite não foi medido | — | SD4 |
-| Comprimento máximo da consulta | limite_consulta | Verificado por medição (BD2/sd4-2026-12-03); a consulta de EB4, com 2.655 caracteres, é aceita; o máximo não foi medido; a maior consulta executável é medida por `python3 -m rsl documentos conferir`, no relato do teto de caracteres | — | SD4 |
+| Comprimento máximo da consulta | limite_consulta | Verificado por medição (BD2/sd4-2026-12-03); a consulta de EB4, com 2.655 caracteres, é aceita; o máximo não foi medido; a maior consulta executável é medida por `python3 -m rsl documentos validar`, no relato do teto de caracteres | — | SD4 |
 | Lematização do plural entre `""`, em inglês | lematizacao | Verificado por medição (BD2/sd3-2026-11-25); as aspas casam singular e plural; medido só em `"conceptual model"` | — | SD3 |
 | Lematização do plural entre `""`, em português | lematizacao | Verificado por medição (BD2/sd11-2026-11-25); as aspas não casam o plural; plural explícito necessário; medido só em `"modelo conceitual"` | — | SD11 |
 | Lematização do plural entre `""`, em espanhol | lematizacao | Verificado por medição (BD2/sd12-2026-11-25); as aspas não casam o plural; plural explícito necessário; medido só em `"modelo conceptual"` | — | SD12 |
@@ -68,7 +68,7 @@ Todas as facetas vão entre parênteses explícitos; nenhuma expressão depende 
 
 ### Declaração de cobertura
 
-Declarada em `buscas/scopus/estrategia.toml`, `[cobertura]`; conferida por `python3 -m rsl documentos conferir`.
+Declarada em `buscas/scopus/estrategia.toml`, `[cobertura]`; conferida por `python3 -m rsl documentos validar`.
 
 | Parâmetro | Valor |
 | :--- | :--- |
@@ -205,7 +205,7 @@ no navegador do pesquisador, uma consulta por vez, e o resultado se registra com
 3. Submeter sempre a partir de arquivo, nunca recuperando o texto da interface.
 4. Exportar em RIS, com todos os campos.
 5. Conferir o retorno da exportação contra o da tela e o recorte temporal dentro do arquivo.
-6. Importar EB4 e EB5: `python3 -m rsl busca importar scopus EB4 <arquivo> --retorno <n> --filtro <CHAVE>=<VALOR>`, com um `--filtro` por filtro aplicado, e o mesmo com `EB5`; rodar `busca derivar` e `conferencia sensibilidade`.
+6. Importar EB4 e EB5: `python3 -m rsl execucoes importar scopus EB4 <arquivo> --retorno <n> --filtro <CAMPO>=<VALOR>`, com um `--filtro` por filtro aplicado, e o mesmo com `EB5`; rodar `expressoes derivar` e `sensibilidade medir`.
 7. Medir a recuperação das sementes (seção 5). Semente esperada não recuperada: diagnosticar a causa com `python3 -m rsl recuperacao diagnosticar scopus`.
 8. Na primeira execução, conferir se o retorno de EB4 tem a mesma ordem de grandeza do da Web of Science; discrepância indica problema de agrupamento.
 
@@ -246,7 +246,7 @@ TITLE-ABS-KEY(ontolog* W/5 educat*)
 
 ##### P3 (Restringir por categoria ou área, com *backward search* compensatório): Restrição por `SUBJAREA`
 
-- **Disparo:** volume da triagem acima de `capacidade_triagem` (`python3 -m rsl configuracao mostrar`; indicador `volume_triagem` de `python3 -m rsl busca indicadores`), com a recuperação das sementes da união aprovada.
+- **Disparo:** volume da triagem acima de `capacidade_triagem` (`python3 -m rsl configuracao mostrar`; indicador `volume_triagem` de `python3 -m rsl indicadores gerar`), com a recuperação das sementes da união aprovada.
 - **Regra:** medir o degrau contra o conjunto-semente; degrau com recuperação das sementes abaixo de `limiar_recuperacao_sementes` é reprovado; a adoção exige emenda ao protocolo.
 
 Restringir por `SUBJAREA`, com os códigos conferidos na documentação.

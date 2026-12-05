@@ -83,12 +83,12 @@ Semente nova, em ordem:
    autor em nome único, sem sobrenome separado. O que divergir se acerta no Zotero, seguido
    de `sementes sincronizar --gravar`; só então `verificacao = true` no arquivo de sementes.
 
-A tabela da semente segue o esquema fechado de `python3 -m rsl documentos gramatica` (campo
+A tabela da semente segue o esquema fechado de `python3 -m rsl gramatica mostrar` (campo
 desconhecido reprova):
 
 - **`doi`**, obrigatório, só `10.x/…`, sem `DOI:` nem URL, sem repetição;
 - **`referencia_curta`**, obrigatória: `<sobrenome do primeiro autor> <ano>: <início do
-  título>`. Serve para ler o arquivo e é conferida contra o item: `documentos conferir`
+  título>`. Serve para ler o arquivo e é conferida contra o item: `documentos validar`
   reprova a que não confere e mostra a forma sugerida;
 - **`bases` é indexação, não recuperação**: as siglas das bases que indexam a semente, da
   tabela de bases do protocolo. Semente que a base não indexa sai do denominador daquela
@@ -194,7 +194,7 @@ Duas etapas, e a ordem importa:
   qual dos dois a encontrou. Prefixo de título sem o DOI é indício e se confere à mão.
 
 Semente com conferência pendente — `verificacao = false` ou ausente — aparece em
-`projeto pendencias`. O teste pode ser executado; o que falta é registro, não dado de busca,
+`pendencias mostrar`. O teste pode ser executado; o que falta é registro, não dado de busca,
 e a pendência se reporta em vez de se esconder.
 
 **Conjunto único.** Todo o conjunto-semente é de validação: não há sementes de
@@ -221,4 +221,4 @@ entra: está no registro de execução.
 
 Alterar o arquivo de sementes depois de gerado o procedimento defasa a lista de sementes de
 cada base: rodar `python3 -m rsl busca gerar --gravar` antes de
-`python3 -m rsl documentos conferir`.
+`python3 -m rsl documentos validar`.

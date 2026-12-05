@@ -2,14 +2,14 @@
 #
 # O que cada métrica mede, sobre que conjunto, como se calcula, que parâmetro a julga e o que
 # acontece em cada resultado. Nenhum subcomando lê este arquivo, e ele não traz valor medido
-# nem o valor de limiar: o número sai de `python3 -m rsl busca indicadores`, e o valor em uso
+# nem o valor de limiar: o número sai de `python3 -m rsl indicadores gerar`, e o valor em uso
 # de cada parâmetro, com a origem, de `python3 -m rsl configuracao mostrar`. A fonte dos
 # parâmetros é a tabela "Parâmetros de qualidade da busca" do protocolo.
 #
 # Campos de cada [[metrica]]:
 #   id            identificador da métrica neste glossário
 #   nome          nome usado nos documentos
-#   chave         nome da linha no relatório de `busca indicadores`
+#   chave         nome da linha no relatório de `indicadores gerar`
 #   comando       onde se calcula e onde está o detalhe
 #   pergunta      o que a métrica responde
 #   conjunto      sobre que registros ou sementes se mede
@@ -45,7 +45,7 @@ nunca vale zero nem aprovado."""
 id = "recuperacao_sementes"
 nome = "Recuperação das sementes"
 chave = "recuperacao_sementes"
-comando = "busca indicadores; detalhe em recuperacao medir"
+comando = "indicadores gerar; detalhe em recuperacao medir"
 pergunta = "A busca recupera os estudos que tinha obrigação de recuperar? É o recall sobre o conjunto-semente."
 conjunto = """Por base: as sementes que declaram a base no campo `bases` do arquivo de sementes \
 (indexação declarada). Na união: todas as sementes com ao menos uma base."""
@@ -97,7 +97,7 @@ que cada base indexa. Por isso fica acima da recuperação das sementes. Campo a
 id = "volume_triagem"
 nome = "Volume da triagem"
 chave = "volume_triagem"
-comando = "busca indicadores, seção da união"
+comando = "indicadores gerar, seção da união"
 pergunta = "A 1ª filtragem cabe na capacidade de triagem da equipe?"
 conjunto = """Registros da executada em todas as bases, após a primeira passagem de deduplicação: o \
 que a 1ª filtragem recebe."""
@@ -120,7 +120,7 @@ por chave; pares duvidosos ainda não conferidos contam em dobro."""
 id = "fracao_cega"
 nome = "Fração cega"
 chave = "fracao_cega"
-comando = "busca indicadores"
+comando = "indicadores gerar"
 pergunta = "Quanto da exportação não pode ser aferido por vocabulário, por não trazer resumo nem palavras-chave?"
 conjunto = "Registros únicos da exportação da executada, por base."
 numerador = "Registros sem resumo E sem palavras-chave."
@@ -140,7 +140,7 @@ termos nos blocos de cada base (cobertura de campo)."""
 id = "calibracao"
 nome = "Calibração"
 chave = "calibracao"
-comando = "busca indicadores"
+comando = "indicadores gerar"
 pergunta = "Quanto da executada o casamento local reconhece na interseção de todas as facetas (a EB1)?"
 conjunto = "Registros únicos da exportação da executada, por base."
 numerador = "Registros em que o casamento local reconhece todas as facetas da EB1."
@@ -162,7 +162,7 @@ defeito: a EB1 é muito restritiva por construção."""
 id = "sensibilidade"
 nome = "Sensibilidade (tamanho da perda da sonda)"
 chave = "sensibilidade"
-comando = "busca indicadores; detalhe em conferencia sensibilidade"
+comando = "indicadores gerar; detalhe em sensibilidade medir"
 pergunta = "Que parte do que a sonda recupera a executada deixa de recuperar?"
 conjunto = "Registros únicos da sonda, por base."
 numerador = "Registros da sonda ausentes da executada (a diferença EB5 − EB4, pela chave de deduplicação)."
@@ -181,7 +181,7 @@ limites = "Não diz quanto da perda é elegível. Não mede o que fica fora da p
 id = "fracao_elegivel"
 nome = "Fração elegível da diferença EB5 − EB4"
 chave = "fracao_elegivel"
-comando = "busca indicadores; amostra gravada por conferencia sensibilidade"
+comando = "indicadores gerar; amostra gravada por sensibilidade medir"
 pergunta = "Dos registros que só a sonda recupera, quantos seriam elegíveis para a revisão?"
 conjunto = """Amostra da perda EB5 − EB4 da base, em analise/sensibilidade_<base>.toml \
 ([analise] sensibilidade), classificada pelo pesquisador."""
@@ -206,7 +206,7 @@ toda entrada inclusive a classificada: o texto do resumo não é versionado e o 
 id = "lacuna_representacao"
 nome = "Lacuna de representação"
 chave = "lacuna_representacao"
-comando = "busca indicadores; detalhe em conferencia sensibilidade"
+comando = "indicadores gerar; detalhe em sensibilidade medir"
 pergunta = """Na literatura alcançada, quanto trata de organização do conhecimento no domínio \
 educacional sem tratar de práticas nem de fatores situacionais?"""
 conjunto = "Entradas da amostra da perda EB5 − EB4 com todas as facetas classificadas."
@@ -228,7 +228,7 @@ limites = "Vale só para a amostra da sonda e a literatura que ela alcança."
 id = "fidelidade"
 nome = "Fidelidade da derivação local"
 chave = "fidelidade"
-comando = "busca indicadores; detalhe e diferenças em conferencia fidelidade"
+comando = "indicadores gerar; detalhe e diferenças em fidelidade medir"
 pergunta = "O subconjunto da EB2 (ou da EB3) calculado localmente sobre a exportação da executada é o mesmo que a base devolve?"
 conjunto = "Por base e expressão de conferência: a união do conjunto direto (executado na base) com o derivado (calculado localmente)."
 numerador = "Registros só no direto mais registros só no derivado (diferença simétrica)."
@@ -253,7 +253,7 @@ registrada."""
 id = "integridade_retorno"
 nome = "Integridade: retorno exibido × registros lidos"
 chave = "integridade"
-comando = "busca indicadores"
+comando = "indicadores gerar"
 pergunta = "Cada exportação traz o número de registros que a base disse ter devolvido?"
 conjunto = "Execuções registradas da base com retorno declarado."
 numerador = "Execuções cujo retorno declarado é igual aos registros lidos do arquivo."
@@ -271,7 +271,7 @@ limites = "Divergência justificada (lote de exportação) não é defeito; a so
 id = "integridade_contencao"
 nome = "Integridade: contenção entre expressões"
 chave = "integridade"
-comando = "busca indicadores"
+comando = "indicadores gerar"
 pergunta = "As relações de contenção que a composição das facetas impõe se verificam nos registros exportados?"
 conjunto = """Executada ⊆ sonda; e, onde houve execução direta, cada expressão de conferência ⊆ \
 executada (EB1, EB2, EB3 ⊆ EB4)."""
@@ -292,7 +292,7 @@ localmente não entra: a contenção vale por construção."""
 [[procedimento]]
 id = "amostra_sensibilidade"
 nome = "Amostra de sensibilidade"
-comando = "conferencia sensibilidade <base>"
+comando = "sensibilidade medir <base>"
 alimenta = ["fracao_elegivel", "lacuna_representacao"]
 passos = [
   "Pré-requisito: executada e sonda da base executadas na mesma data e importadas, com o texto vigente; execução defasada é recusada.",
@@ -311,12 +311,12 @@ pendente de decisão do pesquisador."""
 [[procedimento]]
 id = "piloto_fidelidade"
 nome = "Piloto de fidelidade"
-comando = "conferencia fidelidade <base> <expressão>"
+comando = "fidelidade medir <base> <expressão>"
 alimenta = ["fidelidade", "integridade_contencao"]
 passos = [
   "Nas bases cujo procedimento prevê a execução direta de EB2 e EB3, executá-las com os mesmos campos, filtros e data da executada (estado experimental de execução).",
-  "Importar cada execução direta com busca importar; ela não compõe o corpus e se descarta depois da comparação.",
-  "conferencia fidelidade deriva localmente a mesma expressão sobre a exportação da executada e compara os dois conjuntos.",
+  "Importar cada execução direta com execucoes importar; ela não compõe o corpus e se descarta depois da comparação.",
+  "fidelidade medir deriva localmente a mesma expressão sobre a exportação da executada e compara os dois conjuntos.",
   "Examinar as diferenças registro a registro em [saidas] fidelidade e registrar a causa provável (stemming, expansão automática, indexação, sintaxe).",
 ]
 observacao = "Sem piloto, a fidelidade da base sai não medido e as contagens de EB1 a EB3 são só derivadas. Enquanto não houver execução direta de EB2/EB3 registrada, a fidelidade fica não medida."

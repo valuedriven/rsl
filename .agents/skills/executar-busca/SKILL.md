@@ -90,7 +90,7 @@ outra coleção não baixa a cópia. `--force` baixa de novo mesmo com a cópia 
 coleção mudar a contagem em relação a `registros_lidos`, a conferência para com DADOS e não
 aceita a cópia nova em silêncio: investigar antes de prosseguir.
 
-`busca complementar` completa no item do Zotero o resumo, as palavras-chave e o idioma vazios,
+`registros complementar` completa no item do Zotero o resumo, as palavras-chave e o idioma vazios,
 com fonte externa só para o campo vazio (OpenAlex; Crossref só para o resumo) e proveniência
 no `Extra`. Sem `--gravar`, imprime o plano sem consultar fonte externa nem gravar; com
 `--gravar`, guarda o ponto de restauração e grava com controle de versão. O item com qualquer
@@ -102,15 +102,15 @@ Contagens, data, base, texto efetivamente submetido, filtros e exportação vão
 `data/consulta_bases.json`, na base e na execução correspondentes. A edição da base não entra
 no registro de cada execução: quando o relato exigir reprodução exata, ela se anota nas
 contagens da busca. O comando
-`busca importar` confere o retorno declarado contra o arquivo, importa os registros para a
+`execucoes importar` confere o retorno declarado contra o arquivo, importa os registros para a
 coleção da execução no Zotero e grava o cache com a cópia baixada da coleção, conferindo
 `registros_lidos`.
-`--retorno` e ao menos um `--filtro CHAVE=VALOR` — ou `--sem-filtro`, quando a base se
+`--retorno` e ao menos um `--filtro CAMPO=VALOR` — ou `--sem-filtro`, quando a base se
 executa sem filtro — são obrigatórios; `--texto` registra o texto
 submetido quando difere do vigente na fonte da base. Consulta com retorno zero se registra
 com `--retorno 0`, sem ARQUIVO e com `--texto`; a execução fica com `registros_lidos` zero,
 sem coleção no Zotero e sem cache, e as análises a leem como zero registros. Se o cache se
-perder, `busca obter` recompõe a partir da coleção e dos itens movidos pela deduplicação. A
+perder, `execucoes obter` recompõe a partir da coleção e dos itens movidos pela deduplicação. A
 importação recusa, antes do Zotero e sem gravar, a execução cuja STR do protocolo ou cujo
 procedimento da base esteja defasado em relação à geração; a correção é regenerar a fonte
 (`termos validar --gravar` para a STR, `busca gerar <sigla> --gravar` para o procedimento).
@@ -119,17 +119,17 @@ procedimento da base esteja defasado em relação à geração; a correção é 
 num manifesto TOML (uma `[[execucoes]]` por exportação, com `base`, `expressao`, `arquivo`,
 `retorno`, `data_hora` e `filtros`, e `texto` e `justificar` quando couber), no momento da
 exportação, com o retorno que a base exibiu e a data e hora da consulta, não as do registro.
-`busca importar --lote <manifesto>` confere todas as entradas antes de tocar o Zotero — uma
+`execucoes importar --lote <manifesto>` confere todas as entradas antes de tocar o Zotero — uma
 recusa (arquivo ausente, retorno divergente sem justificativa) impede todas — e importa uma
 por vez, sem paralelismo. Na falha do Zotero para sem nova tentativa (regra de segurança) e
 lista as que faltam; repetir o mesmo manifesto depois retoma, pulando as já registradas pelo
 identificador calculado. Retorno divergente se justifica no manifesto, entrada a entrada,
 nunca afrouxando a conferência.
 
-**Deduplicação das coleções de execução.** `busca deduplicar` planeja, sem mover nem gravar;
+**Deduplicação das coleções de execução.** `registros deduplicar` planeja, sem mover nem gravar;
 com `--gravar`, move as duplicatas para a subcoleção `duplicatas` e grava as contagens. O
 `--gravar` altera o Zotero: só depois de o pesquisador conferir o plano e de consultadas as
-pendências do projeto (`projeto pendencias`), que podem impedi-lo. O critério de duplicata é
+pendências do projeto (`pendencias mostrar`), que podem impedi-lo. O critério de duplicata é
 de `controlar-duplicatas`.
 
 Troca de vínculo institucional vai para as **contagens da busca**, por poder alterar o que a

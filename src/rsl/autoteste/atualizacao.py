@@ -1,9 +1,9 @@
 """Autoteste da atribuição da reprovação na cascata, do `comando` das arestas e de
-`projeto atualizar`.
+`dependencias atualizar`.
 
 A cascata roda sobre o contexto do autoteste (documento corrente coerente), com o defeito
 injetado em memória: a pasta de uma base ilegível, uma reprovação que não nomeia componente,
-uma que nomeia CT de uma faceta. `projeto atualizar` roda com executor e recarga simulados:
+uma que nomeia CT de uma faceta. `dependencias atualizar` roda com executor e recarga simulados:
 nenhum comando grava em disco.
 """
 
@@ -129,11 +129,11 @@ def atribuicao(ctx, g):
 def comando_da_aresta(ctx, g):
     dado = tomllib.loads(ctx.texto_avaliacao)
     alvo = next(a for a in dado["arestas"] if a["de"] == "ADP" and a["para"] == "PROC")
-    alvo["comando"] = "busca importar"
+    alvo["comando"] = "execucoes importar"
     cod, texto = _quieto(lambda: RUB.le_dado(dado))
     g.testa("comando fora do conjunto reprova o grafo com PROTOCOLO_ILEGIVEL, nomeando a "
             "aresta e o comando",
-            cod == P and "ADP → PROC" in texto and "busca importar" in texto,
+            cod == P and "ADP → PROC" in texto and "execucoes importar" in texto,
             f"{cod} {texto[-160:]}")
     with _trocada(RUB, "comando_fora", lambda a: None):
         cod2, _ = _quieto(lambda: RUB.le_dado(dado))
@@ -261,7 +261,7 @@ def panorama_resumo_falhas(ctx, g):
                        "problemas": ["problema B"]},
                       {"id": "conferencia_ok_autoteste", "estado": "ok", "problemas": []}]
     s["pendencias_artefatos"] = {"itens": ["pendência de artefato (autoteste)"],
-                                 "origem": "projeto pendencias"}
+                                 "origem": "pendencias mostrar"}
     s["pendencias_registradas"] = {"itens": [{"id": "PD999", "categoria": "autoteste",
                                               "descricao": "pendência registrada"}],
                                    "arquivo": "data/pendencias.json"}
@@ -303,6 +303,6 @@ def panorama_resumo_falhas(ctx, g):
         a = SimpleNamespace(json=False, mapa=False, etapas=False, fluxo=False,
                             resumo=opcao == "resumo", falhas=opcao == "falhas")
         cod, out = _quieto(lambda: C.cmd_panorama(ctx, a))
-        g.testa(f"`projeto panorama --{opcao}` roda sobre o projeto, com o código da visão "
+        g.testa(f"`projeto mostrar --{opcao}` roda sobre o projeto, com o código da visão "
                 f"geral", cod == Saida(S.coletar(ctx)["codigo"]) and out.strip(),
                 f"{cod} {out[-120:]}")

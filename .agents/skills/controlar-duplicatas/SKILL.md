@@ -11,7 +11,7 @@ e em toda contagem do relato.
 
 ## 1. A passagem por identificador é do script
 
-`busca deduplicar` lê as coleções de execução do corpus no Zotero — o mesmo corpus da
+`registros deduplicar` lê as coleções de execução do corpus no Zotero — o mesmo corpus da
 derivação: só as execuções da expressão executada, com status válido; a sonda e as execuções
 diretas de conferência ficam de fora, não são tocadas e não entram na contagem —, na ordem
 do corpus (bases na ordem da tabela do protocolo; execuções na ordem do registro), e agrupa
@@ -39,7 +39,7 @@ homónimos do mesmo autor.
 
 ## 3. Conferência obrigatória
 
-Depois de `busca deduplicar --gravar`, a conferência relê as coleções de execução e
+Depois de `registros deduplicar --gravar`, a conferência relê as coleções de execução e
 **reprova** se duas entradas ainda tiverem a mesma chave. Pares de mesmo título com DOIs
 diferentes não reprovam: são relatados para decisão. Nenhum par se funde por classificação
 automática sozinha.

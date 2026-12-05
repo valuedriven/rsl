@@ -25,7 +25,7 @@ o teste de fidelidade. As contagens que produz são DERIVADAS e devem ser declar
 nas contagens da busca e no relatório.
 
 Entradas (caminhos do config.toml): o protocolo; o registro das execuções (`[dados]
-registro`), escrito por `busca importar`; o cache da exportação de cada execução
+registro`), escrito por `execucoes importar`; o cache da exportação de cada execução
 (`[dados] execucoes`); o arquivo de sementes (`[documentos] sementes`); a cópia da coleção
 do Zotero (`[dados] zotero`).
 
@@ -34,7 +34,7 @@ fidelidade por expressão, visão de leitura da sensibilidade por base e perda c
 base. O juízo da sensibilidade (`elegivel`, `facetas`, `nota`) fica em `[analise]`,
 versionado.
 
-Deduplicação: `busca deduplicar` move as repetições das coleções de execução para a
+Deduplicação: `registros deduplicar` move as repetições das coleções de execução para a
 subcoleção `duplicatas` do Zotero, por DOI ou título normalizado, e grava a contagem em
 `duplicatas_removidas`. As análises continuam marcando `duplicata_de` na primeira ocorrência
 do corpus; nada é apagado do acervo.

@@ -15,7 +15,7 @@ raciocínio se o modelo aceitar variante — conferir em `/models` antes de usar
 
 - **Abre change** só a mudança de comportamento dos scripts: requisito novo, alterado ou
   retirado de uma spec.
-- **Edita direto**, seguido de `projeto autoteste`, o que não muda comportamento: renomear,
+- **Edita direto**, seguido de `autoteste executar`, o que não muda comportamento: renomear,
   mover caminho, corrigir redação, documentação, skill, configuração do agente. O commit
   isolado é o registro.
 - Agrupar mudanças pequenas numa change só; verificação formal apenas em change com delta de
@@ -26,12 +26,12 @@ raciocínio se o modelo aceitar variante — conferir em `/models` antes de usar
 ## Sessões e handoff
 
 Uma sessão por etapa: proposta, apply, verificação, arquivamento, execução da busca. O
-handoff é um bloco de no máximo 15 linhas, montado a partir de `projeto panorama`:
+handoff é um bloco de no máximo 15 linhas, montado a partir de `projeto mostrar`:
 
 ```text
 ETAPA: M3/E2 — Localização dos estudos
 ÚLTIMA EXECUÇÃO: <comando> em <data> — <resultado em uma linha>
-PENDÊNCIAS ABERTAS: PD31, PD40 — <quantas>, detalhe em `projeto panorama`
+PENDÊNCIAS ABERTAS: PD31, PD40 — <quantas>, detalhe em `projeto mostrar`
 PRÓXIMO PASSO: <um comando, sem explicação repetida>
 ```
 

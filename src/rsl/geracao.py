@@ -6,7 +6,7 @@ cabeçalho, menos os subsumidos por outro termo da mesma STR. A STR é transform
 quadro para validação visual, e não string executável (G.LINHAS_CT). O quadro é a fonte; a
 tabela "Strings de busca por faceta" do protocolo é saída de geração, regravada por
 `termos validar --gravar` (o `strings gerar --gravar` continua como reparo manual) e conferida
-por `documentos conferir`.
+por `documentos validar`.
 
 Subsunção (D2): `a` subsume `b` quando as palavras de `a` aparecem, contíguas e na mesma
 ordem, em `b`, com a mesma grafia — acento e hífen inclusive, sem flexão. A regra é
@@ -104,7 +104,7 @@ def diferencas(d):
 
 
 def duplicidade(termo, vezes):
-    """A mensagem única da duplicidade, usada pela geração e por `documentos conferir`."""
+    """A mensagem única da duplicidade, usada pela geração e por `documentos validar`."""
     return f"{termo!r} em DUPLICIDADE: {vezes} ocorrências na STR; a STR gerada o traz uma vez"
 
 
@@ -152,7 +152,7 @@ def problemas_atribuicao(d):
 
 
 def problemas_str(d):
-    """Problemas de STR divergente da esperada, para `documentos conferir`."""
+    """Problemas de STR divergente da esperada, para `documentos validar`."""
     saida = []
     for fid, dif in sorted(diferencas(d).items()):
         sid = d["strings"][fid]["id"]

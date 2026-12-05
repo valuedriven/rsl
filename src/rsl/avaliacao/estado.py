@@ -201,10 +201,10 @@ def pendencias_artefatos(ctx):
     try:
         linhas, _ = _p(ctx)
         return {"estado": "presente", "itens": linhas,
-                "origem": "projeto pendencias", "arquivo": ""}
+                "origem": "pendencias mostrar", "arquivo": ""}
     except (DadosInvalidos, ConfiguracaoInvalida, ProtocoloInvalido, OSError) as e:
         return {"estado": "ilegível", "itens": [], "detalhe": str(e),
-                "origem": "projeto pendencias", "arquivo": ""}
+                "origem": "pendencias mostrar", "arquivo": ""}
 
 
 def _estado_componente(c, art, execs, mets, defasados=(), sem_dado=()):

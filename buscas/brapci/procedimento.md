@@ -1,6 +1,6 @@
 # Strings de busca — BRAPCI
 
-<!-- Gerado por `python3 -m rsl busca gerar brapci --gravar` a partir de `buscas/brapci/` (adaptador.toml, sondagens.toml e estrategia.toml), do protocolo e do arquivo de sementes. Não editar: a edição à mão reprova em `documentos conferir`. -->
+<!-- Gerado por `python3 -m rsl busca gerar brapci --gravar` a partir de `buscas/brapci/` (adaptador.toml, sondagens.toml e estrategia.toml), do protocolo e do arquivo de sementes. Não editar: a edição à mão reprova em `documentos validar`. -->
 
 ## 1. Estado de verificação da sintaxe e capacidades
 
@@ -10,7 +10,7 @@
 | `AND`, `OR` e parênteses | operadores | Verificado por medição (BD4/sd1-2026-12-02) | — | SD1 |
 | Truncamento `*` | truncamento | **Não verificado** | — | sem sondagem: não se usa |
 | Lematização | lematizacao | Verificado por medição (BD4/sd3-2026-12-02); flexões explícitas nas strings | — | SD3 |
-| Comprimento máximo da consulta | limite_consulta | Verificado por medição (BD4/sd4-2026-12-02); a maior consulta executável é medida por `python3 -m rsl documentos conferir`, no relato do teto de caracteres | — | SD4 |
+| Comprimento máximo da consulta | limite_consulta | Verificado por medição (BD4/sd4-2026-12-02); a maior consulta executável é medida por `python3 -m rsl documentos validar`, no relato do teto de caracteres | — | SD4 |
 | Proximidade | proximidade | **Não verificado** | — | sem sondagem: nenhuma consulta usa proximidade |
 | Exportação — formatos e lote | exportacao | Verificado por medição (BD4/sd8-2026-12-02) | — | SD8 |
 | Local de pesquisa | campos | Verificado por medição (BD4/sd5-2026-12-02) | — | SD5 |
@@ -69,7 +69,7 @@ Sintaxe não documentada em fonte alguma.
 
 ### Declaração de cobertura
 
-Declarada em `buscas/brapci/estrategia.toml`, `[cobertura]`; conferida por `python3 -m rsl documentos conferir`.
+Declarada em `buscas/brapci/estrategia.toml`, `[cobertura]`; conferida por `python3 -m rsl documentos validar`.
 
 | Parâmetro | Valor |
 | :--- | :--- |
@@ -208,7 +208,7 @@ declare `[composicao] doi`; sem a declaração, recusa e nomeia o campo.
 3. Executar o bloco de EB4 como está. Retorno de exatamente 1.000: partir, conforme as variantes.
 4. Executar EB5 uma única vez, na mesma data.
 5. Exportar em RIS ou BibTeX; sem exportação, registrar os metadados no Zotero e anotar a entrada manual como risco de transcrição.
-6. Importar: `python3 -m rsl busca importar brapci EB4 <arquivo> --retorno <n> --filtro <CHAVE>=<VALOR>`, com um `--filtro` por filtro aplicado, e o mesmo com `EB5`, com a justificativa do teto de 1.000 quando for o caso; rodar `busca derivar` e `conferencia sensibilidade`.
+6. Importar: `python3 -m rsl execucoes importar brapci EB4 <arquivo> --retorno <n> --filtro <CAMPO>=<VALOR>`, com um `--filtro` por filtro aplicado, e o mesmo com `EB5`, com a justificativa do teto de 1.000 quando for o caso; rodar `expressoes derivar` e `sensibilidade medir`.
 7. Medir a recuperação das sementes (seção 5). Semente não recuperada: `python3 -m rsl recuperacao diagnosticar brapci`, que exige `[composicao] doi` na fonte.
 
 ### Variantes previstas

@@ -9,10 +9,10 @@ cada ampliação do vocabulário custaria, estimado localmente sobre a exportaç
 ## Requirements
 
 ### Requirement: Entrada da análise
-`conferencia simular <base>` SHALL ler a amostra classificada de `[analise] sensibilidade`
-da base e as exportações registradas da executada e da sonda. Amostra com linha sem
-`elegivel`, base sem as duas execuções ou arquivo de sensibilidade ausente saem com DADOS,
-sem gravar, nomeando o que falta.
+`sensibilidade diagnosticar <base>` e `sensibilidade simular <base>` SHALL ler a amostra
+classificada de `[analise] sensibilidade` da base e as exportações registradas da executada e
+da sonda. Amostra com linha sem `elegivel`, base sem as duas execuções ou arquivo de
+sensibilidade ausente saem com DADOS, sem gravar, nomeando o que falta.
 
 #### Scenario: Amostra incompleta
 - **WHEN** 4 das 53 linhas da amostra da Scopus estão classificadas
@@ -39,10 +39,10 @@ chave; linha da amostra sem par sai com DADOS, sem gravar.
   palavras-chave
 
 ### Requirement: Facetas reconhecidas na amostra
-O comando SHALL relatar, para os elegíveis e para os não elegíveis da amostra, quantos
-registros o casamento local reconhece em cada faceta, pelo vocabulário da base. Elegível
-em que o casamento local reconhece faceta não âncora SHALL ser listado como divergência do
-casamento local, com a chave e as facetas.
+`sensibilidade diagnosticar` SHALL relatar, para os elegíveis e para os não elegíveis da
+amostra, quantos registros o casamento local reconhece em cada faceta, pelo vocabulário da
+base. Elegível em que o casamento local reconhece faceta não âncora SHALL ser listado como
+divergência do casamento local, com a chave e as facetas.
 
 #### Scenario: Elegíveis sem faceta não âncora
 - **WHEN** nenhum dos 30 elegíveis tem termo de FCT3 nem de FCT4 no título, no resumo ou nas
@@ -54,11 +54,11 @@ casamento local, com a chave e as facetas.
 - **THEN** ele é listado como divergência, com a chave e a faceta reconhecida
 
 ### Requirement: Termos candidatos
-O comando SHALL listar como candidatos as palavras-chave, normalizadas, dos registros
-elegíveis da amostra, menos as que algum termo de faceta não âncora da base reconhece e as
-iguais, inteiras, a um termo de faceta âncora. Para cada candidato, SHALL informar os
-elegíveis e os não elegíveis da amostra que ele alcança e os registros da perda que
-acrescentaria à executada, em ordem decrescente de elegíveis e crescente de acréscimo.
+`sensibilidade diagnosticar` SHALL listar como candidatos as palavras-chave, normalizadas, dos
+registros elegíveis da amostra, menos as que algum termo de faceta não âncora da base
+reconhece e as iguais, inteiras, a um termo de faceta âncora. Para cada candidato, SHALL
+informar os elegíveis e os não elegíveis da amostra que ele alcança e os registros da perda
+que acrescentaria à executada, em ordem decrescente de elegíveis e crescente de acréscimo.
 
 #### Scenario: Candidato da amostra
 - **WHEN** `curriculum` é palavra-chave de 3 elegíveis, aparece no título, resumo ou
@@ -106,25 +106,31 @@ mostrar as que casaram em algum registro.
   fora
 
 ### Requirement: Candidatos gravados
-O comando SHALL gravar `[saidas] candidatos` (`candidatos_<base>.csv`), com uma linha por
-candidato: termo, elegíveis alcançados, não elegíveis alcançados, acréscimo e as formas de
-número que casaram. O arquivo é
-saída regerável, gravada na pasta de `[saidas]`, fora do controle de versão. O comando MUST
-NOT alterar protocolo, fonte, string, planilha nem o arquivo de sensibilidade.
+`sensibilidade diagnosticar` SHALL gravar `[saidas] candidatos` (`candidatos_<base>.csv`), com
+uma linha por candidato: termo, elegíveis alcançados, não elegíveis alcançados, acréscimo e as
+formas de número que casaram. O arquivo é saída regerável, gravada na pasta de `[saidas]`,
+fora do controle de versão. Nem `sensibilidade diagnosticar` nem `sensibilidade simular` MUST
+alterar protocolo, fonte, string, planilha nem o arquivo de sensibilidade, e
+`sensibilidade simular` MUST NOT gravar arquivo.
 
 #### Scenario: Arquivo gravado
 - **WHEN** a análise da Scopus termina
 - **THEN** `tmp/candidatos_scopus.csv` tem uma linha por candidato, na ordem do relato
 
+#### Scenario: Simulação não grava
+- **WHEN** se executa `sensibilidade simular scopus --termo FCT3 curriculum`
+- **THEN** o relato da simulação é impresso, e nem `tmp/candidatos_scopus.csv` nem outro
+  arquivo é gravado
+
 ### Requirement: Simulação da executada ampliada
-Com `--termo FCTn TERMO`, repetível, o comando SHALL simular a executada com os termos
-acrescentados à faceta não âncora indicada, casando-os localmente, com as suas formas de
-número, nos registros da perda.
+`sensibilidade simular <base>` SHALL exigir `--termo FCTn TERMO`, repetível, e simular a
+executada com os termos acrescentados à faceta não âncora indicada, casando-os localmente,
+com as suas formas de número, nos registros da perda.
 SHALL relatar, para o conjunto e para cada termo: elegíveis da amostra recuperados (com o
 intervalo de Wilson), não elegíveis recuperados e registros acrescentados à executada.
 
 #### Scenario: Conjunto de termos
-- **WHEN** se executa `conferencia simular scopus --termo FCT3 curriculum --termo FCT3
+- **WHEN** se executa `sensibilidade simular scopus --termo FCT3 curriculum --termo FCT3
   "learning system"`
 - **THEN** o relato traz os elegíveis recuperados de 30, os não elegíveis de 23 e o total
   da executada ampliada (133 mais o acréscimo), para o conjunto e para cada termo, e
@@ -139,6 +145,11 @@ intervalo de Wilson), não elegíveis recuperados e registros acrescentados à e
 - **WHEN** se passa `--termo FCT9 x`
 - **THEN** o comando sai com USO, nomeando as facetas não âncora do protocolo
 
+#### Scenario: Simulação sem termo
+- **WHEN** se executa `sensibilidade simular scopus` sem `--termo`
+- **THEN** a saída tem o código USO, nada é lido nem gravado, e a mensagem remete a
+  `sensibilidade diagnosticar` para a análise da perda
+
 ### Requirement: Limites declarados no relato
 O relato SHALL declarar que os números vêm do casamento local, que só aproxima a base, e
 que a fração de elegíveis é medida na amostra, não no conjunto, que as formas de número vêm
@@ -148,7 +159,7 @@ conferência de fidelidade como a medida dessa aproximação.
 #### Scenario: Relato com limites
 - **WHEN** a análise da Scopus termina
 - **THEN** o relato traz a aproximação do casamento local, o tamanho da amostra e a
-  remissão a `conferencia fidelidade`
+  remissão a `fidelidade medir`
 
 ### Requirement: Autoteste prova a análise
 O autoteste SHALL provar, com exportações sintéticas da executada e da sonda e uma amostra
@@ -173,7 +184,7 @@ agrupamento por formas de número, a contagem da simulação e a recusa por amos
 - **THEN** o autoteste falha no caso da contagem da simulação
 
 ### Requirement: Arquivo de sensibilidade versionado em analise/
-`conferencia sensibilidade <base>` SHALL gravar `[analise] sensibilidade` da base, dentro de
+`sensibilidade medir <base>` SHALL gravar `[analise] sensibilidade` da base, dentro de
 `[analise] pasta`, em TOML, com uma tabela `[[amostra]]` por registro da amostra e só eles.
 Os campos de cada entrada SHALL vir nesta ordem: `doi`, `ano`, `titulo`, `palavras_chave` e
 `resumo`, calculados, e `facetas`, `nota` e `elegivel`, do pesquisador. O `resumo` SHALL ser
@@ -184,7 +195,7 @@ aceita vazio, `yes` ou `no`. `facetas` é uma tabela cujas chaves são identific
 faceta do protocolo; o valor é booleano TOML (classificação do pesquisador) ou lista de
 termos não vazios (sugestão do casamento local, ainda não classificada). Faceta ausente da
 tabela é faceta não classificada. Em toda entrada de `[[amostra]]` sem `elegivel`, sem
-`facetas` e sem `nota`, `conferencia sensibilidade` SHALL pré-preencher `facetas`, por faceta
+`facetas` e sem `nota`, `sensibilidade medir` SHALL pré-preencher `facetas`, por faceta
 reconhecida, com a lista dos termos que o casamento local do vocabulário da base encontra no
 título, nas palavras-chave e no resumo, e MUST deixar ausentes as facetas não reconhecidas: a
 sugestão é apoio, não classificação humana. Cada faceta SHALL ser gravada em sua própria
@@ -194,7 +205,7 @@ linha, como chave pontuada (`facetas.FCT1 = true` na classificação, ou
 protocolo têm valor booleano. O arquivo é o lugar da classificação.
 
 #### Scenario: Arquivo gravado em analise/
-- **WHEN** `conferencia sensibilidade scopus` roda com a configuração do projeto
+- **WHEN** `sensibilidade medir scopus` roda com a configuração do projeto
 - **THEN** o arquivo gravado é `analise/sensibilidade_scopus.toml`, só com a amostra, cada
   entrada nova com `doi` como primeiro campo, `ano` antes de `titulo`, `resumo` com o link
   para a visão de leitura, `palavras_chave` preenchido, `facetas` com a lista dos termos
@@ -232,13 +243,13 @@ protocolo têm valor booleano. O arquivo é o lugar da classificação.
 - **THEN** troca a lista de termos de cada faceta por `true` ou `false`, uma linha por faceta,
   por exemplo `facetas.FCT1 = true`, `facetas.FCT2 = true`, `facetas.FCT3 = false` e
   `facetas.FCT4 = false`, completa as facetas ausentes, escreve `yes` ou `no` em `elegivel`,
-  mantém o `resumo` como link para a visão de leitura, e `conferencia simular` lê `elegivel`
-  do próprio arquivo
+  mantém o `resumo` como link para a visão de leitura, e `sensibilidade diagnosticar` e
+  `sensibilidade simular` leem `elegivel` do próprio arquivo
 
 #### Scenario: Valor fora do domínio
 - **WHEN** uma entrada da amostra traz `elegivel = "talvez"` ou `elegivel = "sim"`
-- **THEN** `conferencia sensibilidade` e `conferencia simular` saem com DADOS, nomeando a
-  chave e os valores aceitos, sem gravar
+- **THEN** `sensibilidade medir`, `sensibilidade diagnosticar` e `sensibilidade simular` saem
+  com DADOS, nomeando a chave e os valores aceitos, sem gravar
 
 #### Scenario: Faceta inexistente na classificação
 - **WHEN** uma entrada traz `facetas = { FCT5 = true }` e o protocolo tem FCT1 a FCT4
@@ -282,7 +293,7 @@ classificada; a lista de termos sozinha é sugestão e não conta.
 
 #### Scenario: Regeneração sem mudança na perda
 - **WHEN** a Scopus tem 53 registros da amostra classificados em `elegivel` e em `facetas` e
-  `conferencia sensibilidade scopus` roda de novo sobre as mesmas exportações
+  `sensibilidade medir scopus` roda de novo sobre as mesmas exportações
 - **THEN** o arquivo regravado tem as mesmas 53 classificações, byte a byte
 
 #### Scenario: Facetas sugeridas não se sobrepõem à classificação
@@ -335,7 +346,8 @@ ou o relato desligado.
 ### Requirement: Elegibilidade coerente com as facetas
 Entrada com `elegivel = "yes"` e todas as facetas do protocolo classificadas SHALL satisfazer,
 com as facetas `true`, a composição da expressão executada do protocolo. Caso contrário,
-`conferencia sensibilidade`, `conferencia simular` e o relatório de indicadores MUST sair com
+`sensibilidade medir`, `sensibilidade diagnosticar`, `sensibilidade simular` e o relatório de
+indicadores MUST sair com
 DADOS, nomeando a chave, a expressão executada e as facetas, sem gravar. Entrada com facetas
 incompletas não é conferida.
 
@@ -350,7 +362,7 @@ incompletas não é conferida.
 - **THEN** a entrada é aceita
 
 ### Requirement: Lacuna e perfil por faceta na conferência
-`conferencia sensibilidade <base>` SHALL exibir, sobre as entradas da amostra com todas as
+`sensibilidade medir <base>` SHALL exibir, sobre as entradas da amostra com todas as
 facetas do protocolo classificadas: a lacuna, entradas com todas as âncoras `true` e todas as
 não âncoras `false`, com numerador e denominador; a contagem de `true` por faceta; e quantas
 entradas faltam classificar. Não há limiar nem leitura de regra.
@@ -387,7 +399,7 @@ marca de "provável". Sem a cópia, a ordem SHALL ser a do título, e a saída S
 ordem por semelhança não foi aplicada, nomeando `sementes sincronizar --gravar`.
 
 #### Scenario: Amostra ordenada
-- **WHEN** a cópia das sementes existe e se executa `conferencia sensibilidade wos`
+- **WHEN** a cópia das sementes existe e se executa `sensibilidade medir wos`
 - **THEN** as entradas do arquivo seguem a ordem decrescente de semelhança, e nenhuma traz a
   medida
 
@@ -406,13 +418,13 @@ passar a usar a semelhança.
 - **THEN** o conjunto de chaves da amostra é o mesmo, e só a ordem muda
 
 ### Requirement: Visão de leitura e perda completa em temporários
-`conferencia sensibilidade` SHALL gravar, na pasta de `[saidas]`, `[saidas]
+`sensibilidade medir` SHALL gravar, na pasta de `[saidas]`, `[saidas]
 leitura_sensibilidade` da base, com título, ano, DOI, palavras-chave, resumo e semelhança de
 cada registro da amostra, na ordem de leitura, e `[saidas] perda`, com todos os registros da
 perda. Ambos são regeneráveis e MUST NOT ficar em `[analise] pasta` nem em `data/`.
 
 #### Scenario: Resumo fora do versionado
-- **WHEN** se executa `conferencia sensibilidade scopus`
+- **WHEN** se executa `sensibilidade medir scopus`
 - **THEN** o resumo de cada registro da amostra está em `tmp/leitura_sensibilidade_scopus.md`,
   e o `resumo` de `analise/sensibilidade_scopus.toml` é o link para esse arquivo, inclusive
   nas entradas classificadas
@@ -422,7 +434,7 @@ perda. Ambos são regeneráveis e MUST NOT ficar em `[analise] pasta` nem em `da
 - **THEN** `tmp/perda_scopus.csv` traz os 949, e o arquivo versionado traz só a amostra
 
 ### Requirement: Concordância da ordem com a classificação
-Com a amostra inteira classificada, `conferencia sensibilidade` SHALL relatar a concordância
+Com a amostra inteira classificada, `sensibilidade medir` SHALL relatar a concordância
 entre a ordem de leitura e `elegivel`: a AUC e os elegíveis por terço da ordem, com o tamanho
 da amostra. O relato SHALL declarar que mede o sinal de leitura nessa amostra, não a
 elegibilidade, e que as sementes podem ter influenciado o juízo. Nenhuma decisão SHALL
@@ -442,7 +454,7 @@ depender desse número.
   tamanho da amostra
 
 ### Requirement: Sensibilidade recusa execução defasada
-`conferencia sensibilidade` MUST recusar com REPROVADO a base em que alguma execução lida da
+`sensibilidade medir` MUST recusar com REPROVADO a base em que alguma execução lida da
 executada ou da sonda está defasada: texto registrado diferente do texto vigente da expressão
 na fonte da base, ou sem texto registrado. A recusa SHALL vir antes de qualquer gravação e
 nomear base, expressão, execução e motivo, com a ação que a corrige. Sem base, as demais
@@ -450,7 +462,7 @@ bases SHALL ser processadas, e o código de saída é o mais grave.
 
 #### Scenario: Strings mudaram depois da execução
 - **WHEN** a EB4 e a EB5 da Scopus estão registradas com o texto de antes da mudança das STRs
-  e se executa `conferencia sensibilidade scopus`
+  e se executa `sensibilidade medir scopus`
 - **THEN** o comando sai com REPROVADO, nomeia a Scopus, a EB4 e a EB5, as execuções e o
   motivo "texto diferente do vigente", remete à reexecução e à importação, e não imprime a
   perda nem a fração elegível
@@ -469,8 +481,7 @@ bases SHALL ser processadas, e o código de saída é o mais grave.
 - **THEN** o comando sai com REPROVADO, com o motivo "sem texto registrado"
 
 #### Scenario: Uma base defasada entre várias
-- **WHEN** a WoS está vigente, a Scopus está defasada e se executa `conferencia
-  sensibilidade` sem base
+- **WHEN** a WoS está vigente, a Scopus está defasada e se executa `sensibilidade medir` sem base
 - **THEN** a WoS é medida e gravada normalmente, a Scopus é recusada, e o comando sai com
   REPROVADO
 
@@ -479,23 +490,24 @@ bases SHALL ser processadas, e o código de saída é o mais grave.
 - **THEN** a medida e a gravação são as de antes da mudança
 
 ### Requirement: Simulação recusa execução defasada
-`conferencia simular` MUST recusar com REPROVADO, antes de qualquer gravação, a base em que
+`sensibilidade diagnosticar` e `sensibilidade simular` MUST recusar com REPROVADO, antes de
+qualquer gravação, a base em que
 alguma execução lida da executada ou da sonda está defasada, pelo mesmo critério e com o
-mesmo relato de `conferencia sensibilidade`.
+mesmo relato de `sensibilidade medir`.
 
 #### Scenario: Perda de execução antiga
 - **WHEN** a amostra da Scopus está classificada e a EB5 registrada tem texto diferente do
   vigente
-- **THEN** `conferencia simular scopus` sai com REPROVADO, nomeando a execução e o motivo, e
-  não grava `tmp/candidatos_scopus.csv`
+- **THEN** `sensibilidade diagnosticar scopus` sai com REPROVADO, nomeando a execução e o
+  motivo, e não grava `tmp/candidatos_scopus.csv`
 
 #### Scenario: Recusa antes da amostra
 - **WHEN** a execução está defasada e a amostra está incompleta
 - **THEN** o comando sai com REPROVADO pela defasagem, sem chegar a ler a amostra
 
 ### Requirement: Autoteste prova a recusa da defasagem nas conferências da sonda
-O autoteste SHALL provar, com exportações sintéticas, que `conferencia sensibilidade` e
-`conferencia simular` recusam a execução defasada e a sem texto sem gravar, e que aceitam a
+O autoteste SHALL provar, com exportações sintéticas, que `sensibilidade medir`,
+`sensibilidade diagnosticar` e `sensibilidade simular` recusam a execução defasada e a sem texto sem gravar, e que aceitam a
 vigente; cada caso MUST falhar com a guarda desligada.
 
 #### Scenario: Guarda desligada

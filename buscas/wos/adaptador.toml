@@ -1,6 +1,6 @@
 # adaptador.toml de Web of Science (BD1) — o que a base faz: sintaxe, regras de montagem, capacidades e notas de sintaxe.
 # Um dos três arquivos editáveis da pasta da base; `procedimento.md` é gerado deles por
-# `python3 -m rsl busca gerar wos --gravar`. Esquema: `python3 -m rsl documentos gramatica`.
+# `python3 -m rsl busca gerar wos --gravar`. Esquema: `python3 -m rsl gramatica mostrar`.
 
 # ------------------------------------------------------------------ §1 sintaxe
 [[sintaxe]]
@@ -88,7 +88,7 @@ sondagem = "SD2"
 elemento = "Comprimento máximo da consulta"
 categoria = "limite_consulta"
 sondagem = "SD5"
-nota = "a maior consulta executável é medida por `python3 -m rsl documentos conferir`, no relato do teto de caracteres"
+nota = "a maior consulta executável é medida por `python3 -m rsl documentos validar`, no relato do teto de caracteres"
 
 [[sintaxe]]
 elemento = "Tratamento de diacríticos"

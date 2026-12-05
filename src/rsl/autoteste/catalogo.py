@@ -272,11 +272,11 @@ def casos(ctx, g):
           "opção inexistente `--opcao-que-nao-existe`")
 
     m = dataclasses.replace(e, guia=_troca_linha(
-        t, n_script, linha_script + f"; `python3 -m rsl {folha} SIGLA`"))
+        t, n_script, linha_script + f"; `python3 -m rsl {folha} BASE`"))
     msgs = _executa()(m)
-    g.testa("placeholder (`SIGLA`) não é tratado como comando nem como opção, e reprova "
+    g.testa("placeholder (`BASE`) não é tratado como comando nem como opção, e reprova "
             "como token fora da citação",
-            any("token fora da citação `SIGLA`" in x for x in msgs)
+            any("token fora da citação `BASE`" in x for x in msgs)
             and not any("caminho inexistente" in x or "opção inexistente" in x for x in msgs),
             f"{msgs[:2]}")
 
@@ -286,11 +286,11 @@ def casos(ctx, g):
         n_fim += 1
 
     _caso(g, "citação com placeholder", dataclasses.replace(
-        e, guia=_apos_linha(t, n_fim, f"  - Script: `python3 -m rsl {folha} SIGLA`")),
-        e, "comando_citacao", "token fora da citação `SIGLA`")
+        e, guia=_apos_linha(t, n_fim, f"  - Script: `python3 -m rsl {folha} BASE`")),
+        e, "comando_citacao", "token fora da citação `BASE`")
 
     _caso(g, "subitem de script com linha de continuação", dataclasses.replace(
-        e, guia=_apos_linha(t, n_fim, "  - Script: `python3 -m rsl projeto panorama`\n"
+        e, guia=_apos_linha(t, n_fim, "  - Script: `python3 -m rsl projeto mostrar`\n"
                                        "    continuação do autoteste")),
         e, "script_linha", "com linha de continuação")
 
@@ -394,7 +394,7 @@ def casos(ctx, g):
 
     # contrato de forma na gramática
     linhas = G.contrato()
-    g.testa("documentos gramatica traz o grupo do guia, com títulos, rótulos e marcadores",
+    g.testa("gramatica mostrar traz o grupo do guia, com títulos, rótulos e marcadores",
             all(x in linhas for x in (G.GUIA, "## M<n> — ", "### E<n> — ",
                                       *G.ROTULOS_GUIA, G.BLOCO_INICIO, G.BLOCO_FIM)),
             "falta um literal do grupo")

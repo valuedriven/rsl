@@ -6,7 +6,7 @@ bloco gerado entre marcadores, com a contagem de passos e os índices por skill 
 `catalogo gerar --gravar` regrava só esse bloco, e `catalogo gerar` reprova quando ele está
 defasado. Não existe segundo arquivo de mapeamento.
 
-Gramática de leitura do guia (a forma do guia é contrato, exibida por `documentos gramatica`):
+Gramática de leitura do guia (a forma do guia é contrato, exibida por `gramatica mostrar`):
 
 - `## M<n> — <título>` abre um módulo; outro título `## ` encerra a leitura dos passos;
 - `### E<n> — <título>` abre uma etapa; `#### ` abre um trecho de prosa e tabela da etapa,
@@ -20,7 +20,7 @@ Gramática de leitura do guia (a forma do guia é contrato, exibida por `documen
   `Script principal:` não admitem continuação, e o subitem com continuação reprova;
 - em `Script:` e `Script principal:`, cada trecho em crase que começa por `python3 -m rsl` é
   uma citação de comando; o caminho são as palavras minúsculas que o parser reconhece, as
-  opções são os `--longos`; posicionais, placeholders (`SIGLA`, `BASE`…), valores de opção,
+  opções são os `--longos`; posicionais, placeholders (`BASE`, `EXPRESSAO`…), valores de opção,
   colchetes e reticências não são caminho nem opção, e reprovam como token fora da citação;
 - em `Skill:` e `Skill principal:`, cada trecho em crase é uma skill;
 - a citação sob `Skill principal:` ou `Script principal:` é principal no passo; sob `Skill:` ou

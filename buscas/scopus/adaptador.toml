@@ -1,6 +1,6 @@
 # adaptador.toml de Scopus (BD2) — o que a base faz: sintaxe, regras de montagem, capacidades e notas de sintaxe.
 # Um dos três arquivos editáveis da pasta da base; `procedimento.md` é gerado deles por
-# `python3 -m rsl busca gerar scopus --gravar`. Esquema: `python3 -m rsl documentos gramatica`.
+# `python3 -m rsl busca gerar scopus --gravar`. Esquema: `python3 -m rsl gramatica mostrar`.
 
 # ------------------------------------------------------------------ §1 sintaxe
 [[sintaxe]]
@@ -100,7 +100,7 @@ nota = "não documentado; a consulta de EB4, com 104 operadores, é aceita; o li
 elemento = "Comprimento máximo da consulta"
 categoria = "limite_consulta"
 sondagem = "SD4"
-nota = "a consulta de EB4, com 2.655 caracteres, é aceita; o máximo não foi medido; a maior consulta executável é medida por `python3 -m rsl documentos conferir`, no relato do teto de caracteres"
+nota = "a consulta de EB4, com 2.655 caracteres, é aceita; o máximo não foi medido; a maior consulta executável é medida por `python3 -m rsl documentos validar`, no relato do teto de caracteres"
 
 [[sintaxe]]
 elemento = "Lematização do plural entre `\"\"`, em inglês"

@@ -14,7 +14,7 @@
 # protocolo, da fonte dos procedimentos de busca, do arquivo de sementes, do arquivo de
 # exceções de flexão e do arquivo de avaliação (seções, colunas, rótulos, tabelas, campos) é
 # a gramática do leitor,
-# exibida por `python3 -m rsl documentos gramatica`, e também não entra aqui. As chaves antigas
+# exibida por `python3 -m rsl gramatica mostrar`, e também não entra aqui. As chaves antigas
 # (`padroes.composicao`, `padroes.ancoras`, `padroes.executada`, `padroes.sonda`, `cores`,
 # `fichas`, `instrumentos`, `idiomas`, `[expressoes]`, `[documentos] flexoes`, que passou a
 # `[dados] flexoes`) e qualquer chave fora do esquema reprovam a configuração.
@@ -72,16 +72,16 @@ amostra_sensibilidade = 50
 
 [dados]
 # Arquivos alimentados e pastas de entrada. Caminhos relativos à raiz do projeto.
-# Pasta dos registros alimentados, versionada e fechada: `dados conferir` reprova todo
+# Pasta dos registros alimentados, versionada e fechada: `dados validar` reprova todo
 # arquivo ou pasta nela que não seja o de uma chave desta seção nem um dos `reservados`.
 # Nenhum subcomando grava nela arquivo de apoio, transcrição, leitura ou saída.
 pasta = "data"
 # Arquivos da pasta dos registros que não são chaves desta seção, relativos a `pasta`:
 # o histórico de decisões (Markdown, editado pelo pesquisador e pelo agente) e as
-# pendências (JSON, editado pelo agente e conferido por `projeto pendencias`).
+# pendências (JSON, editado pelo agente e conferido por `pendencias mostrar`).
 reservados = ["historico.md", "pendencias.json"]
 # Registro das execuções, isto é, das consultas às bases (JSON, escrito só por
-# `busca importar`): uma entrada por base e
+# `execucoes importar`): uma entrada por base e
 # execução, com o identificador, a expressão, o texto completo da consulta, os filtros, a
 # data e hora, o retorno, os registros lidos e a coleção do Zotero. O resultado das sondagens
 # fica no bloco de resultados do `sondagens.toml` da pasta de cada base
@@ -95,7 +95,7 @@ validacao = "data/validacao_terminologica.toml"
 # Exceções de flexão de número (TOML, editado pelo pesquisador: irregular, não contável,
 # vetada), por termo e idioma, cada uma com a origem que a sustenta. É dado alimentado, e por
 # isso fica na pasta dos registros, e não com os documentos. Esquema em
-# `python3 -m rsl documentos gramatica`.
+# `python3 -m rsl gramatica mostrar`.
 flexoes = "data/flexoes.toml"
 # Pasta dos temporários: o que se obtém do Zotero para leitura local e as saídas
 # regeneráveis. Fica fora do controle de versão: tem de estar listada no .gitignore da raiz,
@@ -104,7 +104,7 @@ temporarios = "tmp"
 # Cache das execuções, por base (<execucoes>/<sigla>/<identificador>.ris): a cópia baixada da
 # coleção da execução no Zotero, com o marcador <identificador>.versao.json ao lado. Conferida
 # em dois níveis antes da leitura e baixada de novo quando a coleção muda ou com `--force`.
-# `busca importar` grava a cópia baixada; `busca obter` a recompõe. Tem de ficar dentro de
+# `execucoes importar` grava a cópia baixada; `execucoes obter` a recompõe. Tem de ficar dentro de
 # `temporarios`, ou a configuração reprova. A execução de retorno zero não tem cópia: vale
 # como zero registros, sem baixar.
 execucoes = "tmp/execucoes"
@@ -116,12 +116,12 @@ execucoes = "tmp/execucoes"
 zotero = "tmp/zotero_sementes.json"
 # Cache das respostas brutas da OpenAlex e do Crossref às consultas pelo DOI
 # (<metadados>/openalex/ e <metadados>/crossref/, um arquivo por DOI normalizado), gravado por
-# `sementes sincronizar --gravar` e `busca complementar --gravar`, e lido por `sementes
-# sincronizar` e `busca complementar`. Tem de ficar dentro de `temporarios`, ou a configuração
+# `sementes sincronizar --gravar` e `registros complementar --gravar`, e lido por `sementes
+# sincronizar` e `registros complementar`. Tem de ficar dentro de `temporarios`, ou a configuração
 # reprova; ausente, `sementes sincronizar --gravar` o refaz.
 metadados = "tmp/metadados"
 # Pontos de restauração: o alvo corrente, guardado por `sementes sincronizar --gravar` e por
-# `busca complementar --gravar` antes da primeira escrita no Zotero. Tem de ficar dentro de
+# `registros complementar --gravar` antes da primeira escrita no Zotero. Tem de ficar dentro de
 # `temporarios`, ou a configuração reprova.
 restauracao = "tmp/restauracao"
 
@@ -161,11 +161,12 @@ pasta = "analise"
 # Amostra da sonda de sensibilidade, por base (TOML): uma tabela `[[amostra]]` por registro
 # da amostra, com DOI, ano, título, palavras-chave e resumo (calculados) e `facetas`, `nota`
 # e `elegivel` (do pesquisador). A chave se calcula na leitura, do DOI ou do título. A parte
-# calculada é gravada por `conferencia sensibilidade`, que preserva a classificação já feita
+# calculada é gravada por `sensibilidade medir`, que preserva a classificação já feita
 # e guarda em `[[fora_da_amostra]]` a de chave que deixou a amostra sem deixar a perda;
 # `elegivel` aceita vazio, `yes` ou `no`, e `facetas` é uma tabela por faceta do protocolo:
 # booleano é a classificação do pesquisador e lista de termos é a sugestão do casamento
-# local, ainda por revisar; ambos são lidos por `conferencia simular`. O `resumo` é o link
+# local, ainda por revisar; ambos são lidos por `sensibilidade diagnosticar`
+# e `sensibilidade simular`. O `resumo` é o link
 # para `[saidas] leitura_sensibilidade` e fica em toda entrada da amostra, inclusive
 # classificada. A entrada sem classificação recebe `facetas` com a lista dos termos que o
 # casamento local reconhece no título, nas palavras-chave e no resumo, por faceta; as demais
@@ -175,7 +176,7 @@ sensibilidade = "sensibilidade_{base}.toml"
 
 [documentos]
 # Documentos do projeto, com caminho relativo à raiz. Nenhum subcomando os localiza por
-# caminho fixo, e `documentos conferir` reprova a chave que aponta arquivo ausente.
+# caminho fixo, e `documentos validar` reprova a chave que aponta arquivo ausente.
 # Plano da revisão.
 plano = "docs/plano.md"
 # Informações gerais do protocolo; a estratégia de pesquisa é o protocolo da chave
@@ -194,18 +195,18 @@ guia = "docs/procedimentos.md"
 # fim, os resultados registrados por `busca sondar`) e `estrategia.toml` (o que se
 # decide fazer na base), que se editam, e `procedimento.md`, SAÍDA de
 # `python3 -m rsl busca gerar <sigla> --gravar`, que não se edita. Esquema em
-# `python3 -m rsl documentos gramatica`.
+# `python3 -m rsl gramatica mostrar`.
 buscas = "buscas/{sigla}"
 # Arquivo do conjunto-semente (TOML, uma tabela [[sementes]] por estudo, com o controle e o
 # juízo do pesquisador: DOI, referência curta, bases, alinhamento das facetas, verificação e
 # nota), editado pelo pesquisador. Os dados bibliográficos, o resumo e as palavras-chave
 # ficam no Zotero ([zotero]) e chegam pela cópia ([dados] zotero), ligados pelo DOI. Esquema
-# em `python3 -m rsl documentos gramatica`.
+# em `python3 -m rsl gramatica mostrar`.
 sementes = "docs/conjunto_semente.toml"
 # Rubrica e grafo do projeto (TOML: versão, faixas, componentes, arestas e seções com
 # critérios), editado pelo pesquisador. Nenhum subcomando o grava. Alimenta
-# `projeto avaliar`, `projeto impacto`, `projeto cascata` e a view `--mapa` do panorama.
-# Esquema em `python3 -m rsl documentos gramatica`.
+# `projeto avaliar`, `dependencias mostrar`, `dependencias validar` e a view `--mapa` do panorama.
+# Esquema em `python3 -m rsl gramatica mostrar`.
 avaliacao = "docs/avaliacao.toml"
 
 [zotero]
@@ -236,7 +237,7 @@ search_library = "groups/6781444"
 search_collection = "GSHTCVXN"
 
 [metadados]
-# Campos que o complemento de `busca complementar` e de `sementes sincronizar --gravar`
+# Campos que o complemento de `registros complementar` e de `sementes sincronizar --gravar`
 # preenche, e só quando estão vazios no item: `resumo` (OpenAlex e, na falta, Crossref),
 # `palavras_chave` (OpenAlex, só em item sem nenhuma etiqueta) e `idioma` (OpenAlex). Campo
 # fora desta lista não é consultado nem gravado. Cada campo gravado deixa uma linha de

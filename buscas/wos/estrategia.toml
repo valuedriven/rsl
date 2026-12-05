@@ -1,6 +1,6 @@
 # estrategia.toml de Web of Science (BD1) — o que se decide fazer na base: critérios, cobertura, composição, execução, sementes, ressalvas e prosa de execução.
 # Um dos três arquivos editáveis da pasta da base; `procedimento.md` é gerado deles por
-# `python3 -m rsl busca gerar wos --gravar`. Esquema: `python3 -m rsl documentos gramatica`.
+# `python3 -m rsl busca gerar wos --gravar`. Esquema: `python3 -m rsl gramatica mostrar`.
 
 ressalvas = [
   "Todos os termos são **termos livres**; não apresentá-los como descritores autorizados.",
@@ -136,7 +136,7 @@ como_executar = '''
 2. Submeter o bloco de EB4 da seção 4 como está, sem definir conjunto e sem montar arquivo. Na primeira execução, conferir se a interface aceita a consulta inteira; recusa por extensão leva à variante "Partição por recusa da proximidade ou do comprimento", registrada como adaptação.
 3. Exportar em RIS, com todos os campos, em lotes dentro do limite da base.
 4. Conferir o retorno da exportação contra o da tela.
-5. Importar EB4 e EB5: `python3 -m rsl busca importar wos EB4 <arquivo> --retorno <n> --filtro <CHAVE>=<VALOR>`, com um `--filtro` por filtro aplicado, e o mesmo com `EB5`; rodar `busca derivar` e `conferencia sensibilidade`.
+5. Importar EB4 e EB5: `python3 -m rsl execucoes importar wos EB4 <arquivo> --retorno <n> --filtro <CAMPO>=<VALOR>`, com um `--filtro` por filtro aplicado, e o mesmo com `EB5`; rodar `expressoes derivar` e `sensibilidade medir`.
 6. Medir a recuperação das sementes (seção 5). Semente não recuperada: `python3 -m rsl recuperacao diagnosticar wos`, que exige `[composicao] doi` na fonte.
 '''
 notas_sementes = '''

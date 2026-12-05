@@ -14,7 +14,7 @@ Por CT e idioma, sobre todas as linhas do quadro:
   do CT. A forma base é o candidato cujo plural, pela regra ou pela exceção declarada, é o
   termo; com mais de um candidato, ou nenhum, o número é indecidível e o termo não é
   relatado. O plural não se escreve no quadro: é derivado por base, na composição de cada
-  base (adaptador e procedimento), e conferido por `documentos conferir`.
+  base (adaptador e procedimento), e conferido por `documentos validar`.
 
 A fase também lista a forma igual entre idiomas em linhas diferentes (conferência lexical de
 `coerencia.formas_entre_idiomas`). Tudo é proposta: nada reprova e nada é gravado.

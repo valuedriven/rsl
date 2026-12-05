@@ -30,7 +30,7 @@ def mede_divergencia(b, base, expr, caminho=None, saida=print):
     if ident == b.sonda:
         raise Uso(f"{b.sonda} é a sonda de sensibilidade, não expressão de conferência: o "
                   f"conjunto dela é superconjunto de {b.executada} e não se deriva da "
-                  f"exportação da executada. Use  python3 -m rsl conferencia sensibilidade <base>.")
+                  f"exportação da executada. Use  python3 -m rsl sensibilidade medir <base>.")
     if ident == b.executada:
         raise Uso(f"{b.executada} é a executada: o conjunto derivado é ela mesma. Confira "
                   f"uma expressão derivável.")
@@ -66,7 +66,7 @@ def mede_divergencia(b, base, expr, caminho=None, saida=print):
 
     if saida is print:
         # O relato das execuções lidas e deixadas de fora é parte da saída de
-        # `conferencia fidelidade`; o dossiê e o panorama passam uma saída silenciosa.
+        # `fidelidade medir`; o dossiê e o panorama passam uma saída silenciosa.
         lidas = [c for c in consultas_do_corpus(b) if c.get("base") == sigla]
     else:
         lidas_corpus, _ = selecao_do_corpus(b, validas)

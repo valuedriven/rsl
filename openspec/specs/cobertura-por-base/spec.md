@@ -180,17 +180,17 @@ campo ou a linha e a referência, nestes casos:
 
 #### Scenario: Citação sem identificador de execução
 - **WHEN** `[prosa] notas_sintaxe` da WoS diz "medido em (BD1)", sem o `id`
-- **THEN** `dados conferir` reprova a WoS, nomeando o arquivo, o campo e a falta do
+- **THEN** `dados validar` reprova a WoS, nomeando o arquivo, o campo e a falta do
   identificador, e as demais bases não são afetadas
 
 #### Scenario: Citação em prosa
 - **WHEN** `[prosa] notas_execucao` da Scopus diz "medido, ver `data/consulta_bases.json`"
-- **THEN** `dados conferir` reprova a Scopus pela falta do identificador, e as demais bases
+- **THEN** `dados validar` reprova a Scopus pela falta do identificador, e as demais bases
   não são afetadas
 
 #### Scenario: Base trocada na citação
 - **WHEN** a prosa da ERIC cita `BD1/sonda-near`
-- **THEN** `dados conferir` reprova a ERIC, nomeando a citação de outra base
+- **THEN** `dados validar` reprova a ERIC, nomeando a citação de outra base
 
 #### Scenario: Citação de sondagem registrada
 - **WHEN** a prosa da WoS cita `BD1/sd1-2026-12-02`, na forma de resultado de sondagem
@@ -201,17 +201,17 @@ campo ou a linha e a referência, nestes casos:
 #### Scenario: Execução citada inexistente
 - **WHEN** a prosa da Scopus cita `BD2/sonda-w5` e o registro das execuções não tem esse
   `id` em BD2
-- **THEN** `dados conferir` reprova a Scopus, nomeando a referência ausente
+- **THEN** `dados validar` reprova a Scopus, nomeando a referência ausente
 
 #### Scenario: Execução citada só no arquivo de sondagens
 - **WHEN** a prosa da Scopus cita `BD2/sonda-w5`, o bloco de resultados da Scopus tem um
   resultado com esse `id` e o registro das execuções não
-- **THEN** `dados conferir` reprova a Scopus: a citação de execução não resolve no bloco de
+- **THEN** `dados validar` reprova a Scopus: a citação de execução não resolve no bloco de
   sondagens
 
 #### Scenario: Registro ausente
 - **WHEN** a prosa cita uma execução e `data/consulta_bases.json` não existe
-- **THEN** `dados conferir` reprova aquela base pela citação sem lastro, além de relatar o
+- **THEN** `dados validar` reprova aquela base pela citação sem lastro, além de relatar o
   arquivo ausente
 
 #### Scenario: Elemento não verificado
@@ -305,20 +305,20 @@ não há elemento medido com citação.
 #### Scenario: Lematização não verificada
 - **WHEN** a fonte da ERIC declara `plural = "pela lematização"` e o único elemento de
   `lematizacao` é `nao_verificado`
-- **THEN** `documentos conferir` reprova a ERIC, nomeando a declaração e o elemento sem
+- **THEN** `documentos validar` reprova a ERIC, nomeando a declaração e o elemento sem
   medição; as demais bases não são afetadas
 
 #### Scenario: Lematização medida
 - **WHEN** a fonte declara `plural = "pela lematização"` e o elemento de `lematizacao`, sem
   `idioma`, é `medicao` com `citacao = "BD3/sonda-plural"`
-- **THEN** essa dimensão não reprova em `documentos conferir`, porque a medição vale para
-  todos os idiomas, e a existência de `BD3/sonda-plural` é conferida por `dados conferir`
+- **THEN** essa dimensão não reprova em `documentos validar`, porque a medição vale para
+  todos os idiomas, e a existência de `BD3/sonda-plural` é conferida por `dados validar`
 
 #### Scenario: Lematização medida num idioma só
 - **WHEN** a fonte da WoS declara en `pela lematização`, e o elemento de `lematizacao` com
   `idioma = "en"` é `medicao` com `citacao = "BD1/sd5-2026-12-02"`
-- **THEN** essa dimensão não reprova em `documentos conferir`, e a existência da citação é
-  conferida por `dados conferir`
+- **THEN** essa dimensão não reprova em `documentos validar`, e a existência da citação é
+  conferida por `dados validar`
 
 #### Scenario: Plural explícito
 - **WHEN** a fonte declara `plural = "explícito"`
@@ -338,13 +338,13 @@ onde se escrevem termos à mão.
 #### Scenario: Plural esquecido
 - **WHEN** a ERIC declara plural explícito em en, e o subconjunto `STR1b` da fonte traz
   `metadata schema` sem `metadata schemas` e sem exceção
-- **THEN** `documentos conferir` reprova a ERIC, nomeando `metadata schema`, FCT1 e en; as
+- **THEN** `documentos validar` reprova a ERIC, nomeando `metadata schema`, FCT1 e en; as
   demais bases passam
 
 #### Scenario: Plural esquecido na forma curada
 - **WHEN** uma consulta de `[[curadas]]` da fonte traz `"teaching strategy"` sem `"teaching
   strategies"` e sem exceção, e a base declara plural explícito em en
-- **THEN** `documentos conferir` reprova a base, nomeando `teaching strategy`, FCT3 e en;
+- **THEN** `documentos validar` reprova a base, nomeando `teaching strategy`, FCT3 e en;
   as demais bases passam
 
 #### Scenario: Não contável
@@ -387,7 +387,7 @@ consulta executável da base.
 #### Scenario: Consulta acima do teto
 - **WHEN** o procedimento de busca da ERIC declara `teto de caracteres | 1400` e a consulta 4a2 tem 1.450
   caracteres
-- **THEN** `documentos conferir` reprova a ERIC, nomeando EB4, a consulta 4a2, 1450 e 1400; as demais
+- **THEN** `documentos validar` reprova a ERIC, nomeando EB4, a consulta 4a2, 1450 e 1400; as demais
   bases não são afetadas
 
 #### Scenario: Consulta no limite
@@ -396,7 +396,7 @@ consulta executável da base.
 
 #### Scenario: Sem teto
 - **WHEN** o procedimento de busca da Scopus declara `teto de caracteres | nenhum`
-- **THEN** `documentos conferir` relata a maior consulta da Scopus com o comprimento, e o código não
+- **THEN** `documentos validar` relata a maior consulta da Scopus com o comprimento, e o código não
   muda por esse relato
 
 ### Requirement: Estratégia de proximidade não é forma executável
@@ -455,7 +455,7 @@ cenários.
 #### Scenario: Citação em prosa
 - **WHEN** `[prosa] notas_sintaxe` da BRAPCI diz "apurada por medição, com as sondagens no
   `sondagens.toml`"
-- **THEN** `dados conferir` reprova a BRAPCI pela falta do identificador, e as demais bases
+- **THEN** `dados validar` reprova a BRAPCI pela falta do identificador, e as demais bases
   não são afetadas
 
 #### Scenario: Citação de sondagem registrada
@@ -466,22 +466,22 @@ cenários.
 #### Scenario: Sondagem citada inexistente
 - **WHEN** a prosa da Scopus cita `BD2/sd5-2026-11-25` e o bloco de resultados da Scopus não
   tem esse `id`
-- **THEN** `dados conferir` reprova a Scopus, nomeando a referência e o `sondagens.toml`
+- **THEN** `dados validar` reprova a Scopus, nomeando a referência e o `sondagens.toml`
 
 #### Scenario: Sondagem citada só no registro das execuções
 - **WHEN** a prosa da Scopus cita `BD2/sd5-2026-11-25`, o registro das execuções tem uma
   entrada com esse `id` e o bloco de resultados da Scopus não
-- **THEN** `dados conferir` reprova a Scopus: a citação de sondagem não resolve no registro
+- **THEN** `dados validar` reprova a Scopus: a citação de sondagem não resolve no registro
   das execuções
 
 #### Scenario: Sondagem de outra base
 - **WHEN** a prosa da ERIC cita `BD1/sd1-2026-11-25`
-- **THEN** `dados conferir` reprova a ERIC, nomeando a citação de outra base
+- **THEN** `dados validar` reprova a ERIC, nomeando a citação de outra base
 
 #### Scenario: Arquivo de sondagens ausente
 - **WHEN** a prosa cita `BD3/sd8-2026-11-26` e o `sondagens.toml` da ERIC não tem bloco de
   resultados
-- **THEN** `dados conferir` reprova a ERIC pela citação sem lastro
+- **THEN** `dados validar` reprova a ERIC pela citação sem lastro
 
 #### Scenario: Registro das execuções ausente
 - **WHEN** `data/consulta_bases.json` não existe e toda citação de sondagem da prosa resolve

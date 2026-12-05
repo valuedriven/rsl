@@ -3,7 +3,7 @@ sementes, da fonte da base (`fonte.py`) e da flexão dos termos (`flexao.py`).
 
 O procedimento (`procedimento.md` da pasta da base, `[documentos] buscas`) é saída:
 `busca gerar` mostra a diferença e, com `--gravar`, substitui o arquivo de forma
-atômica; `documentos conferir`
+atômica; `documentos validar`
 reprova o arquivo que difere do que se geraria. O esqueleto e o texto fixo são forma e vêm
 da gramática; o que difere de base para base vem da fonte.
 
@@ -1250,7 +1250,7 @@ def inicia(ctx, sigla, saida=print):
           f"{', '.join(G.arquivo(p) for p in G.ARQUIVOS_EDITAVEIS)}; o "
           f"{G.arquivo('procedimento')} sai de `python3 -m rsl busca gerar {sigla} "
           f"--gravar`. Os campos {G.PENDENTE} são a lista de trabalho; a base fica reprovada "
-          f"até não restar nenhum (`python3 -m rsl documentos conferir`).")
+          f"até não restar nenhum (`python3 -m rsl documentos validar`).")
     return Saida.OK
 
 

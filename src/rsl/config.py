@@ -64,7 +64,7 @@ RETIRADAS = {
                        "do protocolo (parâmetro estrutural, sem padrão)" + _RETIRAR,
     "expressoes": "executada e sonda são identificadas pela composição das expressões "
                   "do protocolo; o cabeçalho da tabela é forma e vem da gramática "
-                  "(`python3 -m rsl documentos gramatica`)" + _RETIRAR,
+                  "(`python3 -m rsl gramatica mostrar`)" + _RETIRAR,
     "padroes.limiar_aderencia": "renomeada para `limiar_recuperacao_sementes`; renomeá-la, "
                                 "mantendo o valor",
     "padroes.executada": "a executada é identificada pela composição (a única expressão "

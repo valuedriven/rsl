@@ -106,7 +106,7 @@ def resultado_sintetico(s, k, quando="2026-01-01T10:00"):
     """Um resultado válido, selado, da sondagem `s` com a leitura `k`."""
     return selado({
         "id": f"{s['id'].lower()}-{quando[:10]}", "sondagem": s["id"], "data_hora": quando,
-        # `dados conferir` não compara o texto registrado com a fonte: o da consulta por
+        # `dados validar` não compara o texto registrado com a fonte: o da consulta por
         # referência (sem `texto`) basta como marcador.
         "consultas": [{"texto": c.get("texto") or c["expressao"], "retorno": 1}
                       for c in s["consultas"]],

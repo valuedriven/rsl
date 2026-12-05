@@ -17,54 +17,54 @@ execuções, apontado por `[dados] registro`. A entrada SHALL conter `id`, `iden
 `origem`, caminho de arquivo nem observação em prosa.
 
 #### Scenario: Execução registrada
-- **WHEN** `busca importar` conclui uma execução da WoS para a EB4
+- **WHEN** `execucoes importar` conclui uma execução da WoS para a EB4
 - **THEN** `data/consulta_bases.json` traz a execução em `bases.BD1.execucoes[]` com os campos
   exigidos
 
 #### Scenario: Campo retirado
 - **WHEN** a entrada de uma execução traz `origem` ou `arquivo`
-- **THEN** `dados conferir` reprova o registro, nomeando a base, a execução e o campo
+- **THEN** `dados validar` reprova o registro, nomeando a base, a execução e o campo
 
 #### Scenario: Campo obrigatório ausente
 - **WHEN** a entrada de uma execução não traz `filtros`
-- **THEN** `dados conferir` reprova o registro, nomeando a base, a execução e o campo
+- **THEN** `dados validar` reprova o registro, nomeando a base, a execução e o campo
 
 #### Scenario: Coleção vazia em execução com registros
 - **WHEN** a entrada de uma execução com `registros_lidos` maior que zero traz
   `colecao_zotero` vazio
-- **THEN** `dados conferir` reprova o registro, nomeando a base e a execução
+- **THEN** `dados validar` reprova o registro, nomeando a base e a execução
 
 #### Scenario: Coleção vazia em execução de retorno zero
 - **WHEN** a entrada de uma execução com `registros_lidos` zero traz `colecao_zotero` vazio
-- **THEN** `dados conferir` não reprova essa entrada
+- **THEN** `dados validar` não reprova essa entrada
 
 ### Requirement: Esquema fechado da base do registro
 Cada base de `bases` do registro das execuções SHALL ter só `base` e `execucoes`. Chave
-diferente delas MUST reprovar `dados conferir`, nomeando a base e a chave, sem regra própria
+diferente delas MUST reprovar `dados validar`, nomeando a base e a chave, sem regra própria
 para cada chave alheia. O `id` de uma execução MUST NOT ter a forma de resultado de sondagem
 que a gramática declara. O registro das execuções é de uso exclusivo do fluxo de execução:
 os resultados de sondagem ficam no bloco de resultados do `sondagens.toml` da pasta da base.
 
 #### Scenario: Resultado de sondagem no registro das execuções
 - **WHEN** `data/consulta_bases.json` tem `bases.BD1.sondagens`
-- **THEN** `dados conferir` reprova o registro, nomeando BD1 e a chave `sondagens`
+- **THEN** `dados validar` reprova o registro, nomeando BD1 e a chave `sondagens`
 
 #### Scenario: Chave alheia qualquer
 - **WHEN** uma base do registro traz a chave `observacao`
-- **THEN** `dados conferir` reprova o registro, nomeando a base e a chave
+- **THEN** `dados validar` reprova o registro, nomeando a base e a chave
 
 #### Scenario: Id de execução na forma de sondagem
 - **WHEN** uma execução de BD2 tem `id = "sd1-2026-11-25"`
-- **THEN** `dados conferir` reprova o registro, nomeando a execução e a forma reservada
+- **THEN** `dados validar` reprova o registro, nomeando a execução e a forma reservada
 
 ### Requirement: Mínimo do PRISMA-S
 O conjunto das execuções SHALL permitir relatar, para cada uma, a base e a plataforma, a data
 da execução, o texto completo da consulta, os filtros aplicados — ainda que nenhum — e o
 número de resultados exibido pela base. A falta de qualquer desses dados MUST ser tratada
-como defeito do registro, e não suprida por memória ou por outro documento. `busca importar`
-SHALL exigir `--filtro CHAVE=VALOR` ou `--sem-filtro`; sem nenhum dos dois, sai com USO e nada
+como defeito do registro, e não suprida por memória ou por outro documento. `execucoes importar`
+SHALL exigir `--filtro CAMPO=VALOR` ou `--sem-filtro`; sem nenhum dos dois, sai com USO e nada
 é registrado. `--sem-filtro` junto de `--filtro` também sai com USO. Com `--sem-filtro`, a
-entrada grava `filtros` vazio, e `dados conferir` o aceita como declaração de execução sem
+entrada grava `filtros` vazio, e `dados validar` o aceita como declaração de execução sem
 filtro.
 
 #### Scenario: Relato a partir do registro
@@ -72,12 +72,12 @@ filtro.
 - **THEN** os dois valores são lidos da entrada da execução, sem reconstituição
 
 #### Scenario: Sem filtro declarado
-- **WHEN** `busca importar` é executado sem nenhum `--filtro` e sem `--sem-filtro`
+- **WHEN** `execucoes importar` é executado sem nenhum `--filtro` e sem `--sem-filtro`
 - **THEN** o subcomando sai com USO e nenhuma execução é registrada
 
 #### Scenario: Execução sem filtro
-- **WHEN** `busca importar` registra uma execução da ERIC com `--sem-filtro`
-- **THEN** a entrada traz `filtros` vazio, e `dados conferir` não a reprova por isso
+- **WHEN** `execucoes importar` registra uma execução da ERIC com `--sem-filtro`
+- **THEN** a entrada traz `filtros` vazio, e `dados validar` não a reprova por isso
 
 #### Scenario: Filtros em forma estruturada
 - **WHEN** a execução aplica recorte de ano, idioma e tipo documental
@@ -100,10 +100,10 @@ identificador MUST ser recusadas com DADOS, sem escolha silenciosa.
 
 #### Scenario: Identificador repetido
 - **WHEN** já existe uma coleção cujo nome começa pelo identificador calculado
-- **THEN** `busca importar` sai com DADOS, nomeando a coleção existente, e não cria outra
+- **THEN** `execucoes importar` sai com DADOS, nomeando a coleção existente, e não cria outra
 
 ### Requirement: Importação automática na coleção da execução
-`busca importar` SHALL importar a exportação para uma coleção nova, criada dentro da coleção
+`execucoes importar` SHALL importar a exportação para uma coleção nova, criada dentro da coleção
 da base em `[zotero] search_collection`, pela via de `[zotero] acesso`. Antes de gravar o
 registro, o subcomando SHALL conferir que a coleção tem exatamente `registros_lidos` itens.
 Falha na importação MUST interromper sem gravar a execução e sem repetir o pedido recusado.
@@ -114,20 +114,20 @@ Falha na importação MUST interromper sem gravar a execução e sem repetir o p
 
 #### Scenario: Importação parcial
 - **WHEN** a coleção fica com menos itens que `registros_lidos`
-- **THEN** `busca importar` sai com FONTE_EXTERNA, informa a coleção criada e não grava a
+- **THEN** `execucoes importar` sai com FONTE_EXTERNA, informa a coleção criada e não grava a
   execução
 
 #### Scenario: Retomada sem duplicar
-- **WHEN** `busca importar` é repetido para uma execução cuja coleção já existe com o mesmo
+- **WHEN** `execucoes importar` é repetido para uma execução cuja coleção já existe com o mesmo
   identificador e os mesmos registros
 - **THEN** a coleção existente é verificada e nenhum item é importado de novo
 
 #### Scenario: Via recusada
 - **WHEN** a via configurada recusa a criação de item
-- **THEN** `busca importar` sai com FONTE_EXTERNA, não troca de via e não grava a execução
+- **THEN** `execucoes importar` sai com FONTE_EXTERNA, não troca de via e não grava a execução
 
 ### Requirement: Importação recusada com STR defasada
-`busca importar`, individual e por manifesto, SHALL conferir, antes do Zotero, se cada STR do
+`execucoes importar`, individual e por manifesto, SHALL conferir, antes do Zotero, se cada STR do
 protocolo é a gerada do quadro terminológico da sua faceta. Divergência MUST recusar a execução
 com REPROVADO, MUST NOT acessar o Zotero e MUST NOT gravar o registro das execuções nem o cache;
 a recusa MUST nomear cada divergência e o comando que a corrige. A STR defasada bloqueia todas as
@@ -135,12 +135,12 @@ bases; não há dispensa.
 
 #### Scenario: STR defasada
 - **WHEN** a STR3 do protocolo traz um termo que não consta do quadro da FCT3 e se executa
-  `busca importar wos EB4 exportacao.ris --retorno 183`
+  `execucoes importar wos EB4 exportacao.ris --retorno 183`
 - **THEN** a saída nomeia a STR3 e a correção por `termos validar --gravar`, termina com
   REPROVADO, o Zotero não é acessado, e o registro das execuções não muda
 
 ### Requirement: Importação recusada com procedimento defasado
-`busca importar`, individual e por manifesto, SHALL conferir, antes do Zotero, se o procedimento
+`execucoes importar`, individual e por manifesto, SHALL conferir, antes do Zotero, se o procedimento
 gravado da base da execução é igual à geração a partir da sua fonte. Divergência MUST recusar a
 execução com REPROVADO, MUST NOT acessar o Zotero e MUST NOT gravar o registro das execuções nem
 o cache; a recusa MUST nomear a divergência e o comando que a corrige. O procedimento defasado
@@ -164,8 +164,8 @@ bloqueia só a sua base; não há dispensa.
   entrada da Scopus e termina com REPROVADO
 
 ### Requirement: Exportação preservada no cache
-`busca importar` SHALL importar a exportação para a coleção da execução. Em seguida, SHALL
-gravar em `<[dados] execucoes>/<sigla>/<identificador>.ris`, de forma atômica e com o
+`execucoes importar` SHALL importar a exportação para a coleção da execução. Em seguida, SHALL
+gravar em `<[dados] execucoes>/<base>/<identificador>.ris`, de forma atômica e com o
 marcador de atualização, a cópia baixada dessa coleção no Zotero. O arquivo exportado pela
 base MUST NOT ser a fonte do cache. Depois do registro, apagá-lo não muda nenhum resultado.
 O cache MUST ter `registros_lidos` registros. Se não tiver, a importação SHALL sair com DADOS
@@ -182,14 +182,14 @@ e nomear a execução.
 
 #### Scenario: Exportação da base apagada
 - **WHEN** o arquivo exportado pela base é apagado depois do registro
-- **THEN** `busca indicadores` e `conferencia sensibilidade` dão o mesmo resultado de antes
+- **THEN** `indicadores gerar` e `sensibilidade medir` dão o mesmo resultado de antes
 
 ### Requirement: Reobtenção da exportação
 O download da cópia de uma execução SHALL ler a coleção da execução em RIS, pela via
 configurada, e recompô-la com os itens que a deduplicação moveu, buscados pela chave
 registrada em `duplicatas`. A cópia MUST ter `registros_lidos` registros. Item movido ausente
 da biblioteca, ou contagem diferente, MUST sair com DADOS, sem sobrescrever o cache anterior
-e sem calcular. `busca obter` faz esse download sob pedido, sempre, como `--force` de uma
+e sem calcular. `execucoes obter` faz esse download sob pedido, sempre, como `--force` de uma
 execução.
 
 #### Scenario: Reobtenção antes da deduplicação
@@ -215,7 +215,7 @@ em campo próprio da execução.
 - **THEN** `registros_lidos` continua 49 e `duplicatas_removidas` passa a 3
 
 ### Requirement: Importação por manifesto
-`busca importar --lote <manifesto>` SHALL importar as execuções declaradas no manifesto, um
+`execucoes importar --lote <manifesto>` SHALL importar as execuções declaradas no manifesto, um
 arquivo TOML com uma tabela `[[execucoes]]` por exportação, com `base`, `expressao`,
 `retorno`, `data_hora` e `filtros` obrigatórios, `arquivo` obrigatório salvo na entrada de
 retorno zero, em que é dispensado, e `texto` e `justificar` opcionais, com o mesmo sentido das
@@ -247,7 +247,7 @@ opções da importação individual. O comando SHALL:
   segunda pula as duas, listando-as, e importa as restantes
 
 #### Scenario: Lote com argumento individual
-- **WHEN** se executa `busca importar --lote manifesto.toml wos EB4 arquivo.ris`
+- **WHEN** se executa `execucoes importar --lote manifesto.toml wos EB4 arquivo.ris`
 - **THEN** a saída tem o código USO, e nada é importado
 
 #### Scenario: Entrada de retorno zero no manifesto
@@ -261,23 +261,23 @@ opções da importação individual. O comando SHALL:
 - **THEN** nenhuma entrada é importada, a saída lista a recusa, e o código é USO
 
 ### Requirement: Execução de retorno zero
-`busca importar` SHALL registrar sem ARQUIVO a execução de retorno declarado zero, com
+`execucoes importar` SHALL registrar sem ARQUIVO a execução de retorno declarado zero, com
 `retorno` e `registros_lidos` zero e `colecao_zotero` vazio, sem acessar o Zotero e sem
 gravar cache. As regras que não dependem do arquivo SHALL valer como na importação com
 arquivo. Sem ARQUIVO e com retorno diferente de zero, MUST sair com USO; com ARQUIVO, valem as
 regras da importação com arquivo.
 
 #### Scenario: Consulta sem resultados registrada
-- **WHEN** se executa `busca importar eric EB4 --retorno 0 --filtro ano=… --texto "…"`
+- **WHEN** se executa `execucoes importar eric EB4 --retorno 0 --filtro ano=… --texto "…"`
 - **THEN** a saída é OK, o registro das execuções ganha a entrada com `retorno` e
   `registros_lidos` zero e `colecao_zotero` vazio, e o Zotero não é acessado
 
 #### Scenario: Sem arquivo e retorno positivo
-- **WHEN** se executa `busca importar eric EB4 --retorno 12 --filtro ano=…` sem ARQUIVO
+- **WHEN** se executa `execucoes importar eric EB4 --retorno 12 --filtro ano=…` sem ARQUIVO
 - **THEN** a saída tem o código USO, e o registro das execuções não muda
 
 #### Scenario: Arquivo vazio continua recusado
-- **WHEN** se executa `busca importar eric EB4 vazio.ris --retorno 0 --filtro ano=…` com um
+- **WHEN** se executa `execucoes importar eric EB4 vazio.ris --retorno 0 --filtro ano=…` com um
   arquivo sem registro legível
 - **THEN** a saída tem o código DADOS, e nada é registrado
 
@@ -293,13 +293,13 @@ das execuções com registros MUST NOT mudar.
 
 ### Requirement: Leitura da execução de retorno zero
 As análises que leem as execuções SHALL ler a execução de retorno zero como zero registros,
-sem exigir cache e sem sair com DADOS por cache ausente. `busca obter` sobre ela SHALL sair
+sem exigir cache e sem sair com DADOS por cache ausente. `execucoes obter` sobre ela SHALL sair
 com OK, informando que a execução não tem exportação, sem acessar o Zotero.
 
 #### Scenario: Derivação com execução vazia
-- **WHEN** `busca derivar` roda com uma execução da EB4 de retorno zero registrada, sem cache
+- **WHEN** `expressoes derivar` roda com uma execução da EB4 de retorno zero registrada, sem cache
 - **THEN** a saída não é DADOS, e as contagens listam a execução com zero registros
 
 #### Scenario: Reobtenção de execução vazia
-- **WHEN** se executa `busca obter` para uma execução de retorno zero
+- **WHEN** se executa `execucoes obter` para uma execução de retorno zero
 - **THEN** a saída é OK, informa que não há exportação, e o Zotero não é acessado

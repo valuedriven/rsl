@@ -32,7 +32,7 @@ from ..busca.fidelidade import fidelidade
 from ..busca.leitores import SEPARADOR_VALORES, TIPOS_RIS, le_ris, le_wos_txt, ris_de
 from ..busca.registro import OBTER_DO_ZOTERO, chave_dedup, identificador_execucao
 from ..busca.sensibilidade import sensibilidade
-from ..busca.simulacao import analisa, valida_termos
+from ..busca.simulacao import diagnostica, simula_base, valida_termos
 from ..busca.simulacao import candidatos as candidatos_da_amostra
 from ..config import Configuracao, relativo
 from ..dados import problemas_registro
@@ -542,20 +542,20 @@ def corpus(ctx, g):
         g.testa(f"relato de `{nome}`: {b.executada} lida; {b.sonda} e {conf} deixadas de "
                 f"fora, com o motivo", esperado[0] in lidas
                 and all(x in fora and x not in lidas for x in esperado[1:]), texto[:300])
-    g.testa(f"`conferencia fidelidade {conf}` lê o arquivo como execução direta (2 registros)",
+    g.testa(f"`fidelidade medir {conf}` lê o arquivo como execução direta (2 registros)",
             re.search(r"execução direta na base\s*:\s*2\b", relato_fid.getvalue()) is not None,
             relato_fid.getvalue()[-300:])
-    g.testa(f"`conferencia fidelidade {sigla} {conf}` sem arquivo lê a execução registrada "
+    g.testa(f"`fidelidade medir {sigla} {conf}` sem arquivo lê a execução registrada "
             f"(2 registros)", re.search(r"execução direta na base\s*:\s*2\b",
                                         relato_reg.getvalue()) is not None,
             relato_reg.getvalue()[-300:])
     g.testa("fidelidade sem a executada registrada sai com DADOS e nomeia o registro",
             cod_sem_executada == Saida.DADOS and b.executada in erro_sem_executada
-            and "busca importar" in erro_sem_executada,
+            and "execucoes importar" in erro_sem_executada,
             f"{cod_sem_executada.name} {erro_sem_executada[:120]}")
     g.testa("fidelidade sem execução direta registrada sai com DADOS e nomeia o registro",
             cod_sem_direta == Saida.DADOS and conf in erro_sem_direta
-            and "busca importar" in erro_sem_direta,
+            and "execucoes importar" in erro_sem_direta,
             f"{cod_sem_direta.name} {erro_sem_direta[:120]}")
     if outra is None:
         g.nao_executa("fidelidade por base: nenhuma segunda base com registro que "
@@ -587,7 +587,7 @@ def acoes_da_derivacao(ctx, g):
     executados = [(f"Registro sintetico {k} da executada no autoteste", b.ano_min,
                    f"10.0000/autoteste.executada.{k}") for k in (1, 2)]
     nomes = ("registros", "contagens", "ordem_triagem")
-    acoes = (("busca derivar", {"contagens"}),
+    acoes = (("expressoes derivar", {"contagens"}),
              ("registros derivar", {"registros"}),
              ("triagem derivar", {"ordem_triagem"}))
     with tempfile.TemporaryDirectory() as tmp:
@@ -619,7 +619,7 @@ def acoes_da_derivacao(ctx, g):
                     so_o_seu(gravados, pedidas)
                     and all(cfg.saida(k).read_bytes() == esperado[k] for k in pedidas),
                     f"gravou {sorted(gravados)}")
-        # A mesma condição reprova a ação que grava as três: um `busca derivar` que também
+        # A mesma condição reprova a ação que grava as três: um `expressoes derivar` que também
         # gravasse registros ou ordem de triagem não passaria no caso acima.
         for k in nomes:
             cfg.saida(k).unlink(missing_ok=True)
@@ -898,7 +898,7 @@ def anatomia(ctx, g):
         (pasta / "executada.ris").write_text(
             _ris_anat([(titulo_exec, 2024, "10.0000/at.f", "eng", "JOUR")]), encoding="utf-8")
         # A execução registrada só se lê com o texto vigente da expressão: o registro
-        # sintético traz o texto composto agora, como `busca importar` o gravaria.
+        # sintético traz o texto composto agora, como `execucoes importar` o gravaria.
         _, _, niveis0 = monta_niveis(Busca(com_fonte(ctx, sigla, dado)), sigla,
                                      sementes)
         vigente = {n["expressao"]: n["texto_expressao"] for n in niveis0 if n["expressao"]}
@@ -1155,7 +1155,7 @@ def _em_cache(ctx, registro, pasta):
     """Põe a exportação de cada execução sintética no cache do identificador, que é a única
     forma de o registro das execuções resolver uma exportação. `arquivo` é só o modo de o caso
     declarar de onde vem o RIS; sai do registro. Execução sem `texto` recebe o vigente da
-    expressão, como `busca importar` o gravaria. Devolve a configuração com os caches em
+    expressão, como `execucoes importar` o gravaria. Devolve a configuração com os caches em
     `pasta/tmp` (a cópia da coleção vai junto)."""
     dado = temporarios_em(copy.deepcopy(ctx.config.dado), pasta / "tmp")
     (pasta / "tmp").mkdir(parents=True, exist_ok=True)
@@ -1298,7 +1298,7 @@ def sensibilidade_analise(ctx, g):
 
         rel = escreve_amostra(amostra)
         bx = Busca(ctx.com_config(cfg))
-        cod, texto, erro = _roda_analise(lambda: analisa(bx, sigla))
+        cod, texto, erro = _roda_analise(lambda: diagnostica(bx, sigla))
         g.testa("amostra inteira casada com a perda e analisada",
                 cod == Saida.OK and "CASAMENTO LOCAL NA AMOSTRA — 3 registros" in texto,
                 f"{cod.name} {erro[:100]}")
@@ -1438,19 +1438,42 @@ def sensibilidade_analise(ctx, g):
         cand = cfg.saida("candidatos", base=sigla)
         cand_antes = cand.read_bytes() if cand.exists() else None
         cod, _, erro = _roda_analise(
-            lambda: analisa(variante("sim_defasada", com_texto(b.executada, b.sonda)), sigla))
-        g.testa("defasagem na simulação: execução defasada recusa antes da amostra",
+            lambda: diagnostica(variante("sim_defasada", com_texto(b.executada, b.sonda)),
+                                sigla))
+        g.testa("defasagem no diagnóstico: execução defasada recusa antes da amostra",
                 cod == Saida.REPROVADO and f"{sigla} {b.executada}" in erro
                 and "texto diferente do vigente" in erro
                 and (cand.read_bytes() if cand.exists() else None) == cand_antes,
                 f"{cod.name} {erro[:200]}")
+        cod, _, erro = _roda_analise(
+            lambda: simula_base(variante("sim_defasada_t", com_texto(b.executada, b.sonda)),
+                                sigla, [(fct, termo)]))
+        g.testa("defasagem na simulação: execução defasada recusa antes da amostra",
+                cod == Saida.REPROVADO and f"{sigla} {b.executada}" in erro
+                and "texto diferente do vigente" in erro, f"{cod.name} {erro[:200]}")
+        # Execução sem texto registrado: a mesma recusa, com o motivo próprio, nas duas ações.
+        cod, _, erro = _roda_analise(
+            lambda: diagnostica(variante("sim_sem_texto", com_texto(b.sonda, valor="")),
+                                sigla))
+        g.testa("sem texto no diagnóstico: execução sem texto registrado recusa com o "
+                "motivo, sem gravar candidatos",
+                cod == Saida.REPROVADO and f"{sigla} {b.sonda}" in erro
+                and "sem texto registrado" in erro
+                and (cand.read_bytes() if cand.exists() else None) == cand_antes,
+                f"{cod.name} {erro[:200]}")
+        cod, _, erro = _roda_analise(
+            lambda: simula_base(variante("sim_sem_texto_t", com_texto(b.sonda, valor="")),
+                                sigla, [(fct, termo)]))
+        g.testa("sem texto na simulação: execução sem texto registrado recusa com o motivo",
+                cod == Saida.REPROVADO and f"{sigla} {b.sonda}" in erro
+                and "sem texto registrado" in erro, f"{cod.name} {erro[:200]}")
         amostra_bytes = rel.read_bytes()
         escreve_amostra([("yes", "yes"), ("yes", ""), ("yes", "no")])
         try:
             cod, _, erro = _roda_analise(
-                lambda: analisa(variante("sim_def_incompleta",
-                                         com_texto(b.executada, b.sonda)), sigla))
-            g.testa("defasagem na simulação: recusa antes de ler a amostra incompleta",
+                lambda: diagnostica(variante("sim_def_incompleta",
+                                             com_texto(b.executada, b.sonda)), sigla))
+            g.testa("defasagem no diagnóstico: recusa antes de ler a amostra incompleta",
                     cod == Saida.REPROVADO and "texto diferente do vigente" in erro,
                     f"{cod.name} {erro[:200]}")
         finally:
@@ -1459,13 +1482,36 @@ def sensibilidade_analise(ctx, g):
         SIM.exige_vigentes = lambda *a, **k: None
         try:
             cod, texto, erro = _roda_analise(
-                lambda: analisa(variante("sim_sem_guarda",
-                                         com_texto(b.executada, b.sonda)), sigla))
+                lambda: diagnostica(variante("sim_sem_guarda",
+                                             com_texto(b.executada, b.sonda)), sigla))
+            cod_s, texto_s, erro_s = _roda_analise(
+                lambda: simula_base(variante("sim_sem_guarda_t",
+                                             com_texto(b.executada, b.sonda)),
+                                    sigla, [(fct, termo)]))
+            cand.unlink(missing_ok=True)
+            cod_st, _, erro_st = _roda_analise(
+                lambda: diagnostica(variante("sim_sem_guarda_st",
+                                             com_texto(b.sonda, valor="")), sigla))
+            grava_st = cand.exists()
+            cod_sts, texto_sts, erro_sts = _roda_analise(
+                lambda: simula_base(variante("sim_sem_guarda_sts",
+                                             com_texto(b.sonda, valor="")),
+                                    sigla, [(fct, termo)]))
         finally:
             SIM.exige_vigentes = original
-        g.testa("defasagem na simulação: com a guarda desligada, a base defasada é "
+        g.testa("sem texto no diagnóstico: com a guarda desligada, a base é analisada e "
+                "grava (o caso falharia)",
+                cod_st == Saida.OK and grava_st, f"{cod_st.name} {erro_st[:120]}")
+        g.testa("sem texto na simulação: com a guarda desligada, a base é simulada (o caso "
+                "falharia)",
+                cod_sts == Saida.OK and "CONJUNTO:" in texto_sts,
+                f"{cod_sts.name} {erro_sts[:120]}")
+        g.testa("defasagem no diagnóstico: com a guarda desligada, a base defasada é "
                 "analisada e grava (o caso falharia)",
                 cod == Saida.OK and cand.exists(), f"{cod.name} {erro[:120]}")
+        g.testa("defasagem na simulação: com a guarda desligada, a base defasada é "
+                "simulada (o caso falharia)",
+                cod_s == Saida.OK and "CONJUNTO:" in texto_s, f"{cod_s.name} {erro_s[:120]}")
 
         # Fronteira na análise: o termo inteiro numa palavra-chave é candidato; o mesmo par
         # partido em duas palavras-chave não alcança o registro da perda.
@@ -1485,7 +1531,22 @@ def sensibilidade_analise(ctx, g):
                 any(p.search(texto_do(com_partes)) for p in [padrao(fronteira)]),
                 texto_do(com_partes))
 
-        cod, texto, erro = _roda_analise(lambda: analisa(bx, sigla, [(fct, termo)]))
+        cand_antes = cand_f.read_bytes() if (cand_f := cfg.saida("candidatos", base=sigla)
+                                              ).exists() else None
+        cod, texto, erro = _roda_analise(lambda: simula_base(bx, sigla, [(fct, termo)]))
+        g.testa("simulação não grava: `[saidas] candidatos` fica como estava, e o relato "
+                "não traz a análise da perda",
+                cod == Saida.OK
+                and (cand_f.read_bytes() if cand_f.exists() else None) == cand_antes
+                and "TERMOS CANDIDATOS" not in texto, f"{cod.name} {erro[:120]}")
+        cand_f.unlink(missing_ok=True)
+        cod_d, _, _ = _roda_analise(lambda: diagnostica(bx, sigla))
+        g.testa("contraprova: o diagnóstico grava `[saidas] candidatos`",
+                cod_d == Saida.OK and cand_f.exists(), cod_d.name)
+        cod_v, _, erro_v = _roda_analise(lambda: simula_base(bx, sigla, []))
+        g.testa("simulação sem termo: USO, remetendo a `sensibilidade diagnosticar`",
+                cod_v == Saida.USO and "sensibilidade diagnosticar" in erro_v,
+                f"{cod_v.name} {erro_v[:120]}")
         g.testa("simulação conta só a perda, com as formas de número do termo: 2/2 "
                 "elegíveis, 1/1 não elegível, +4, total 8",
                 cod == Saida.OK and "CONJUNTO: 2/2 elegíveis" in texto
@@ -1494,12 +1555,12 @@ def sensibilidade_analise(ctx, g):
                 f"{cod.name} {texto[-300:]} {erro[:200]}")
 
         escreve_amostra([("yes", "yes"), ("yes", ""), ("yes", "no")])
-        cod, _, erro = _roda_analise(lambda: analisa(bx, sigla))
+        cod, _, erro = _roda_analise(lambda: diagnostica(bx, sigla))
         g.testa("amostra incompleta reprova com DADOS, informando 2 de 3",
                 cod == Saida.DADOS and "2 de 3" in erro, f"{cod.name} {erro[:120]}")
 
         escreve_amostra(amostra)
-        cod, _, erro = _roda_analise(lambda: analisa(
+        cod, _, erro = _roda_analise(lambda: simula_base(
             bx, sigla, [(sorted(b.ancoras)[0], termo)]))
         g.testa("faceta âncora recusada com USO", cod == Saida.USO and "âncora" in erro,
                 f"{cod.name} {erro[:120]}")
@@ -1581,13 +1642,13 @@ def sensibilidade_analise(ctx, g):
                            encoding="utf-8")
             antes = rel.read_bytes()
             cod, _, erro = _roda_analise(lambda: sensibilidade(bx, sigla))
-            g.testa(f"valor fora do domínio ({valor!r}): `conferencia sensibilidade` sai com "
+            g.testa(f"valor fora do domínio ({valor!r}): `sensibilidade medir` sai com "
                     f"DADOS, nomeia a chave e os valores aceitos, sem gravar",
                     cod == Saida.DADOS and chave_bad in erro and "yes" in erro
                     and "no" in erro and rel.read_bytes() == antes,
                     f"{cod.name} {erro[:140]}")
-            cod, _, erro = _roda_analise(lambda: analisa(bx, sigla))
-            g.testa(f"`conferencia simular` também recusa o valor {valor!r}",
+            cod, _, erro = _roda_analise(lambda: diagnostica(bx, sigla))
+            g.testa(f"`sensibilidade diagnosticar` também recusa o valor {valor!r}",
                     cod == Saida.DADOS and chave_bad in erro, f"{cod.name} {erro[:120]}")
         original = S.confere_elegivel
         S.confere_elegivel = lambda item, onde: None
@@ -1734,7 +1795,7 @@ def sensibilidade_analise(ctx, g):
         rel.write_text(S.texto_sensibilidade(sigla, dado_f["amostra"], link=f"tmp/leitura_sensibilidade_{sigla}.md"), encoding="utf-8")
         antes = rel.read_bytes()
         cod, _, erro = _roda_analise(lambda: sensibilidade(bx, sigla))
-        g.testa("faceta inexistente: `conferencia sensibilidade` sai com DADOS, nomeia a "
+        g.testa("faceta inexistente: `sensibilidade medir` sai com DADOS, nomeia a "
                 "chave, a faceta e as do protocolo, sem gravar",
                 cod == Saida.DADOS and chave_f in erro and inexistente in erro
                 and ids[0] in erro and rel.read_bytes() == antes,
@@ -1751,8 +1812,8 @@ def sensibilidade_analise(ctx, g):
             S.confere_facetas = original
         g.testa("com a conferência de facetas desligada, a faceta inexistente passaria (o "
                 "caso falharia)", passou, "a leitura reprovou mesmo sem a conferência")
-        cod, _, erro = _roda_analise(lambda: analisa(bx, sigla))
-        g.testa("`conferencia simular` também recusa a faceta inexistente",
+        cod, _, erro = _roda_analise(lambda: diagnostica(bx, sigla))
+        g.testa("`sensibilidade diagnosticar` também recusa a faceta inexistente",
                 cod == Saida.DADOS and inexistente in erro, f"{cod.name} {erro[:120]}")
         rel.write_bytes(classificado)
 
@@ -1764,7 +1825,7 @@ def sensibilidade_analise(ctx, g):
             escreve(dado_v)
             antes = rel.read_bytes()
             cod, _, erro = _roda_analise(lambda: sensibilidade(bx, sigla))
-            g.testa(f"valor de faceta inválido ({nome!r}): `conferencia sensibilidade` "
+            g.testa(f"valor de faceta inválido ({nome!r}): `sensibilidade medir` "
                     f"sai com DADOS, nomeia a chave, a faceta e `true`/`false`/lista, sem "
                     f"gravar",
                     cod == Saida.DADOS and chave_v in erro and ids[0] in erro
@@ -1832,7 +1893,7 @@ def sensibilidade_analise(ctx, g):
         rel.write_text(S.texto_sensibilidade(sigla, dado_c["amostra"], link=f"tmp/leitura_sensibilidade_{sigla}.md"), encoding="utf-8")
         antes = rel.read_bytes()
         cod, _, erro = _roda_analise(lambda: sensibilidade(bx, sigla))
-        g.testa("elegível sem prática nem fator: `conferencia sensibilidade` sai com DADOS, "
+        g.testa("elegível sem prática nem fator: `sensibilidade medir` sai com DADOS, "
                 "nomeando a chave, a executada e as facetas",
                 cod == Saida.DADOS and chave_c in erro and b.executada in erro
                 and ids[0] in erro and rel.read_bytes() == antes,
@@ -2095,8 +2156,8 @@ def sensibilidade_analise(ctx, g):
         dado4 = cfg.com("dados.pasta", str(antiga_pasta))
         cfg4 = Configuracao(dado4, cfg.arquivo)
         rel.unlink()
-        cod, _, erro = _roda_analise(lambda: analisa(Busca(ctx.com_config(cfg4)), sigla))
-        g.testa("arquivo de sensibilidade só no lugar antigo: `conferencia simular` sai com "
+        cod, _, erro = _roda_analise(lambda: diagnostica(Busca(ctx.com_config(cfg4)), sigla))
+        g.testa("arquivo de sensibilidade só no lugar antigo: `sensibilidade diagnosticar` sai com "
                 "DADOS, nomeando o caminho de `[analise] sensibilidade`",
                 cod == Saida.DADOS and str(rel.name) in erro
                 and "[analise] sensibilidade" in erro, f"{cod.name} {erro[:140]}")
@@ -2111,8 +2172,8 @@ def sensibilidade_analise(ctx, g):
             json.dumps(registro_sem_sonda), encoding="utf-8")
         dado5 = cfg.com("dados.registro", str(pasta / "registro_sem_sonda.json"))
         cfg5 = Configuracao(dado5, cfg.arquivo)
-        cod, _, erro = _roda_analise(lambda: analisa(Busca(ctx.com_config(cfg5)), sigla))
-        g.testa("sonda não registrada: `conferencia simular` sai com DADOS, nomeando a sonda "
+        cod, _, erro = _roda_analise(lambda: diagnostica(Busca(ctx.com_config(cfg5)), sigla))
+        g.testa("sonda não registrada: `sensibilidade diagnosticar` sai com DADOS, nomeando a sonda "
                 "e a base",
                 cod == Saida.DADOS and b.sonda in erro and sigla in erro,
                 f"{cod.name} {erro[:160]}")
@@ -2182,14 +2243,14 @@ def exportacao_do_cache(ctx, g):
             cod_s, _, erro_s = _roda_analise(lambda: sensibilidade(bx, sigla))
             problemas = problemas_registro(cx, registro, [x["id"] for x in b.d["bases"]])
         esperado = cfg.caminho("dados.execucoes") / sigla / f"{ids['EX1']}.ris"
-        g.testa("cache vazio: `busca derivar` sai com DADOS, nomeia a execução e indica a "
+        g.testa("cache vazio: `expressoes derivar` sai com DADOS, nomeia a execução e indica a "
                 "obtenção do Zotero",
                 cod_d == Saida.DADOS and f"{bd}/EX1" in erro_d and OBTER_DO_ZOTERO in erro_d
                 and esperado.name in erro_d, f"{cod_d.name} {erro_d[:160]}")
-        g.testa("cache vazio: `conferencia sensibilidade` sai com DADOS e indica a obtenção",
+        g.testa("cache vazio: `sensibilidade medir` sai com DADOS e indica a obtenção",
                 cod_s == Saida.DADOS and OBTER_DO_ZOTERO in erro_s,
                 f"{cod_s.name} {erro_s[:160]}")
-        g.testa("cache vazio: `dados conferir` relata a execução e a obtenção do Zotero",
+        g.testa("cache vazio: `dados validar` relata a execução e a obtenção do Zotero",
                 any(f"{bd}/EX1" in x and OBTER_DO_ZOTERO in x for x in problemas),
                 f"{problemas[:1]}")
         g.testa("cache vazio: nenhum pedido ao Zotero nem cliente construído",
@@ -2902,7 +2963,7 @@ def registro_e_dedup(ctx, g):
                 and item.get("itemType") == "journalArticle", str(item)[:160])
         doc = json.loads(b.registro.read_text(encoding="utf-8"))
         todos = [x["id"] for x in b.d["bases"]]
-        g.testa("registro novo: `dados conferir` não reprova",
+        g.testa("registro novo: `dados validar` não reprova",
                 not problemas_registro(cx, doc, todos),
                 str(problemas_registro(cx, doc, todos)[:1]))
         copia = copy.deepcopy(doc)
@@ -2999,7 +3060,7 @@ def registro_e_dedup(ctx, g):
         cod, _, erro = registra(b5, fake5, sem_filtro=True)
         ex5 = (_execucoes_gravadas(b5, bd) or [{}])[0]
         doc5 = json.loads(b5.registro.read_text(encoding="utf-8"))
-        g.testa("registro com --sem-filtro: `filtros` vazio, grava, e `dados conferir` aceita",
+        g.testa("registro com --sem-filtro: `filtros` vazio, grava, e `dados validar` aceita",
                 cod == Saida.OK and ex5.get("filtros") == {}
                 and not problemas_registro(cx5, doc5, [x["id"] for x in b5.d["bases"]]),
                 f"{cod.name} {erro[:120]} {ex5.get('filtros')}")
@@ -3011,9 +3072,9 @@ def registro_e_dedup(ctx, g):
                 and len(_execucoes_gravadas(b5, bd)) == 1, f"{cod.name} {erro[:120]}")
         from ..__main__ import _parser                            # noqa: PLC0415
         _, grupos_ = _parser()
-        sub_ = next(x for x in grupos_["busca"]._actions if x.choices)
+        sub_ = next(x for x in grupos_["execucoes"]._actions if x.choices)
         ajuda = " ".join(sub_.choices["importar"].format_help().split())
-        g.testa("a ajuda de `busca importar` mostra `--sem-filtro` e a exclusão de "
+        g.testa("a ajuda de `execucoes importar` mostra `--sem-filtro` e a exclusão de "
                 "`--filtro`", "--sem-filtro" in ajuda and "filtros" in ajuda
                 and "Exclui --filtro" in ajuda, ajuda[:300])
 
@@ -3078,7 +3139,7 @@ class _FakeFalhaNaColecao(_FakeZotero):
 
 
 def importacao_por_manifesto(ctx, g):
-    """`busca importar --lote`: conferência prévia sem Zotero, recusa conjunta com o código
+    """`execucoes importar --lote`: conferência prévia sem Zotero, recusa conjunta com o código
     mais grave, importação sequencial, pulo da já registrada e parada em FONTE_EXTERNA, com a
     retomada pela repetição do manifesto."""
     import argparse                                                  # noqa: PLC0415
@@ -3225,7 +3286,7 @@ def importacao_por_manifesto(ctx, g):
 
 
 def defasagem_na_importacao(ctx, g):
-    """`busca importar` recusa, antes do Zotero e sem gravar, a STR defasada em qualquer
+    """`execucoes importar` recusa, antes do Zotero e sem gravar, a STR defasada em qualquer
     faceta (bloqueia toda base) e o procedimento defasado da própria base; o procedimento
     defasado de outra base não bloqueia, e o lote com uma base defasada não importa nenhuma
     entrada. Cada caso de recusa se demonstra com a guarda desligada: a importação passa e o
@@ -3326,7 +3387,7 @@ def defasagem_na_importacao(ctx, g):
 
 
 def importacao_sem_registros(ctx, g):
-    """`busca importar` da execução de retorno zero: ARQUIVO dispensado só com retorno zero,
+    """`execucoes importar` da execução de retorno zero: ARQUIVO dispensado só com retorno zero,
     registro sem cliente do Zotero e sem cache, identificador com o texto submetido e o
     arquivo vazio ainda recusado por DADOS. Cada guarda se demonstra desligada: o caso deixa
     de reprovar."""
@@ -3401,7 +3462,7 @@ def importacao_sem_registros(ctx, g):
                 and ex[0].get("colecao_zotero") == ""
                 and ex[0].get("texto") == "consulta sem retorno A",
                 f"{cod.name} {chamadas} {erro[:120]}")
-        g.testa("retorno zero: `dados conferir` aceita a coleção vazia",
+        g.testa("retorno zero: `dados validar` aceita a coleção vazia",
                 not problemas(bx), str(problemas(bx)[:1]))
 
         # Duas vazias: mesma expressão, base e data e hora, textos diferentes.
@@ -3553,7 +3614,7 @@ def leitura_sem_registros(ctx, g):
 
 
 def dedup_e_obtencao_sem_registros(ctx, g):
-    """A deduplicação e `busca obter` da execução de retorno zero não acessam o Zotero: a
+    """A deduplicação e `execucoes obter` da execução de retorno zero não acessam o Zotero: a
     consulta vazia não tem coleção a abrir nem exportação a recompor."""
     b, sigla, motivos = _base_que_compoe(ctx)
     if sigla is None:
@@ -3590,7 +3651,7 @@ def dedup_e_obtencao_sem_registros(ctx, g):
         with _sem_zotero(chamadas):
             cod_o, out_o, erro_o = _roda_analise(
                 lambda: E.obter(bx2, sigla, bx2.executada, cliente=None))
-        g.testa("busca obter da execução vazia: OK, informa a ausência de exportação, sem "
+        g.testa("execucoes obter da execução vazia: OK, informa a ausência de exportação, sem "
                 "cliente do Zotero",
                 cod == Saida.OK and cod_o == Saida.OK and not chamadas
                 and "sem exportação" in out_o,

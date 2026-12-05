@@ -9,7 +9,7 @@ Esta skill cobre o passo 8 do fluxo de busca: os indicadores calculados sobre as
 importadas (`executar-busca`). São dois blocos, cada um com número, limiar e consequência
 declarada: a **recuperação das sementes**, portão do Módulo 3, e as **conferências da busca**
 (calibração, coerência, fidelidade, sensibilidade e fração cega). O comando
-`busca indicadores` calcula e grava o relatório único; `recuperacao` e `conferencia` são os
+`indicadores gerar` calcula e grava o relatório único; `recuperacao` e `conferencia` são os
 instrumentos de detalhe dos mesmos cálculos. O grupo `aderencia` deu lugar a `recuperacao`;
 o nome antigo sai com USO.
 
@@ -25,7 +25,7 @@ Mede uma coisa só: **a busca recupera os estudos que tinha obrigação de recup
 ### 1. Executar
 
 ```
-python3 -m rsl busca indicadores [SIGLA]
+python3 -m rsl indicadores gerar [BASE]
 ```
 
 Calcula todos os indicadores, por base e na união, imprime o relatório e o grava em
@@ -33,7 +33,7 @@ Calcula todos os indicadores, por base e na união, imprime o relatório e o gra
 conjunto medido, as execuções lidas com a data, o numerador, o denominador, o valor, o limiar
 com a origem e a leitura da regra. Confere a cópia das execuções e a das sementes contra a
 coleção viva do Zotero antes de calcular (e `--force` baixa de novo), sem consultar a OpenAlex
-nem o Crossref. Sem `SIGLA`, cobre todas as
+nem o Crossref. Sem `BASE`, cobre todas as
 bases e a união. O detalhe de cada indicador continua nos comandos abaixo.
 
 ```
@@ -64,7 +64,7 @@ muda o denominador; recall de antes e de depois só se comparam com o registro d
 em `data/historico.md` (ver `definir-conjunto-semente`, §4). A entrada externa é a coleção do
 Zotero, cuja cópia é conferida antes do cálculo: a importação leva cada exportação à coleção
 da execução no Zotero, o cache fica em `[dados] execucoes` e a execução se registra com
-`busca importar` antes do teste; sinopse em `docs/procedimentos.md`, M3/E2, e caminhos no
+`execucoes importar` antes do teste; sinopse em `docs/procedimentos.md`, M3/E2, e caminhos no
 `README.md`, seção Mapa.
 
 Antes de executar a busca, o **ensaio seco** antecipa o que cada semente entrega às facetas:
@@ -194,7 +194,7 @@ O teste afere se o cálculo reproduz a base.
 Procedimento: executar EB2 e EB3 **directamente** na base (estado 2 de execução, o
 experimental), e comparar, **base a base**, com o conjunto derivado localmente das
 exportações da executada da mesma base. A comparação é de conjuntos (registros), não só
-de contagens. A sonda de EB5 se mede à parte, por `conferencia sensibilidade`, e não se
+de contagens. A sonda de EB5 se mede à parte, por `sensibilidade medir`, e não se
 confunde com fidelidade.
 
 A amostra da sonda se classifica no próprio arquivo de sensibilidade,
@@ -204,15 +204,15 @@ casamento local reconhece no título, nas palavras-chave e no resumo, por faceta
 termos, troque a lista por `true` ou `false` em cada faceta (uma por linha:
 `facetas.FCT1 = true`), completando as ausentes, e escreva `elegivel` (vazio, `yes` ou `no`);
 `nota` é opcional. A sugestão não fecha a classificação: faceta com lista de termos ainda
-conta como não classificada. `conferencia simular` lê o arquivo dele. O `resumo` de cada
+conta como não classificada. `sensibilidade diagnosticar` e `sensibilidade simular` leem o arquivo dele. O `resumo` de cada
 entrada é o link
 para a visão de leitura (`tmp/leitura_sensibilidade_<base>.md`), não o texto, e permanece
 depois da classificação; a visão é que traz o resumo, regenerável e fora do versionamento. A
 chave se calcula do DOI ou do título; `doi` e `titulo` são calculados e não se editam, porque
 a chave muda com eles. A classificação por
 faceta dá a lacuna de representação (todas as âncoras `true` e nenhuma não âncora `false`) e
-a contagem de `true` por faceta, exibidas por `conferencia sensibilidade` e por `busca
-indicadores` com numerador e denominador, sem limiar. A ordem das entradas é só **ordem de
+a contagem de `true` por faceta, exibidas por `sensibilidade medir` e por `indicadores
+gerar` com numerador e denominador, sem limiar. A ordem das entradas é só **ordem de
 leitura** (semelhança com as sementes), não uma proposta de classificação, e não muda quais
 registros estão na amostra. A visão de leitura, com título, ano, DOI, palavras-chave, resumo e
 semelhança, fica em `tmp/leitura_sensibilidade_<base>.md`, e a perda completa em
@@ -225,7 +225,8 @@ demais saídas das conferências (fidelidade, candidatos, registros, contagens, 
 triagem, anatomia) são regeneráveis: ficam em `[saidas] pasta`, dentro de
 `[dados] temporarios` (`tmp/`), e não se versionam nem se editam.
 
-`conferencia sensibilidade`, `conferencia fidelidade` e `conferencia simular` recusam com
+`sensibilidade medir`, `fidelidade medir`, `sensibilidade diagnosticar` e
+`sensibilidade simular` recusam com
 REPROVADO a execução cujo texto registrado não é o vigente da expressão (ou não tem texto),
 antes de gravar; a correção é reexecutar a busca pelo procedimento vigente e importar o
 resultado.

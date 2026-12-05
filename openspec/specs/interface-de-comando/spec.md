@@ -12,25 +12,31 @@ comandos e para os arquivos que eles gravam.
 Toda operação SHALL ser executada por `python3 -m rsl <subcomando>`, a partir da raiz do
 projeto. Os subcomandos canônicos SHALL ser estes:
 
-- `documentos conferir` e `documentos gramatica`;
-- `dados conferir`;
-- `projeto autoteste`, `projeto pendencias`, `projeto panorama`, `projeto avaliar`,
-  `projeto impacto <componente>`, `projeto cascata` e `projeto atualizar`;
+- `documentos validar`;
+- `dados validar`;
+- `gramatica mostrar`;
+- `projeto mostrar` e `projeto avaliar`;
+- `pendencias mostrar`;
+- `dependencias mostrar <componente>`, `dependencias validar` e `dependencias atualizar`;
+- `autoteste executar`;
 - `configuracao mostrar`;
-- `termos validar` e `termos buscar`;
+- `termos validar`, `termos buscar` e `termos sugerir`;
+- `versoes validar <faceta> <idioma> <termo>...`;
 - `strings gerar`;
 - `catalogo gerar`;
-- `cobertura ensaiar`, `recuperacao medir` e `recuperacao diagnosticar <base>`;
+- `cobertura ensaiar`, `recuperacao medir`, `recuperacao diagnosticar <base>`,
+  `fidelidade medir`, `sensibilidade medir`, `sensibilidade diagnosticar <base>`,
+  `sensibilidade simular <base>` e `indicadores gerar [<base>]`;
 - `sementes sincronizar`;
-- `busca iniciar <sigla>`, `busca sondar <sigla> [<SDn>]`, `busca gerar [<sigla>]`,
-  `busca importar`, `busca obter`, `busca deduplicar`, `busca derivar` e
-  `busca indicadores [<sigla>]`;
-- `registros derivar` e `triagem derivar`;
-- `conferencia fidelidade`, `conferencia sensibilidade` e `conferencia simular`.
+- `busca iniciar <base>`, `busca sondar <base> [<SDn>]` e `busca gerar [<base>]`;
+- `execucoes importar` e `execucoes obter`;
+- `registros deduplicar`, `registros complementar` e `registros derivar`;
+- `expressoes derivar`;
+- `triagem derivar`.
 
-Os nomes antigos definidos na change `namespace-de-comandos-e-skills` MUST NOT ser aceitos,
-conforme o requisito “Nomes antigos recusados”. Os scripts
-`src/protocolo.py`, `src/derivar_expressoes.py`, `src/validar_termos.py` e
+Os nomes antigos de comando definidos nas changes `namespace-de-comandos-e-skills` e
+`padronizar-comandos` MUST NOT ser aceitos, conforme o requisito “Nomes antigos recusados”.
+Os scripts `src/protocolo.py`, `src/derivar_expressoes.py`, `src/validar_termos.py` e
 `src/gen_semente.py` MUST NOT continuar existindo como ponto de entrada. Os subcomandos
 `termos sondar`, `termos exportar`, `termos importar` e `termos recomendar` MUST NOT
 existir, porque `termos validar` e `termos buscar` os absorveram. Os subcomandos
@@ -43,7 +49,7 @@ recusados”).
 
 #### Scenario: Ajuda
 - **WHEN** se executa `python3 -m rsl` sem subcomando
-- **THEN** a ajuda lista apenas os subcomandos canônicos, inclusive `busca`, `projeto panorama` e `projeto avaliar`, e a saída tem o código USO
+- **THEN** a ajuda lista apenas os subcomandos canônicos, inclusive `busca`, `projeto mostrar` e `projeto avaliar`, e a saída tem o código USO
 
 #### Scenario: Ajuda do subcomando de geração
 - **WHEN** se executa `python3 -m rsl strings gerar -h`
@@ -51,8 +57,8 @@ recusados”).
 
 #### Scenario: Ajuda da geração dos procedimentos
 - **WHEN** se executa `python3 -m rsl busca gerar -h`
-- **THEN** a ajuda mostra a sigla opcional e a opção `--gravar`. Diz também que, sem a
-  sigla, o comando age sobre todas as bases, que, sem `--gravar`, nada é gravado, e que o
+- **THEN** a ajuda mostra a base opcional e a opção `--gravar`. Diz também que, sem a
+  base, o comando age sobre todas as bases, que, sem `--gravar`, nada é gravado, e que o
   procedimento é saída e se edita pela fonte
 
 #### Scenario: Ajuda do início da fonte
@@ -61,20 +67,20 @@ recusados”).
   os campos não deriváveis marcados `PENDENTE`, e que não sobrescreve fonte existente
 
 #### Scenario: Ajuda do registro da execução
-- **WHEN** se executa `python3 -m rsl busca importar -h`
+- **WHEN** se executa `python3 -m rsl execucoes importar -h`
 - **THEN** a ajuda mostra `--retorno`, `--data-hora` e `--filtro`, e diz que a execução é
   importada para a coleção do Zotero
 
 #### Scenario: Ajuda da reobtenção da exportação
-- **WHEN** se executa `python3 -m rsl busca obter -h`
+- **WHEN** se executa `python3 -m rsl execucoes obter -h`
 - **THEN** a ajuda diz que a exportação é reobtida da coleção da execução e gravada no cache
 
 #### Scenario: Ajuda da deduplicação
-- **WHEN** se executa `python3 -m rsl busca deduplicar -h`
+- **WHEN** se executa `python3 -m rsl registros deduplicar -h`
 - **THEN** a ajuda mostra a opção `--gravar` e diz que, sem ela, nada é movido nem gravado
 
 #### Scenario: Ajuda das ações da derivação
-- **WHEN** se executa `python3 -m rsl busca derivar -h`, `python3 -m rsl registros derivar -h`
+- **WHEN** se executa `python3 -m rsl expressoes derivar -h`, `python3 -m rsl registros derivar -h`
   ou `python3 -m rsl triagem derivar -h`
 - **THEN** a ajuda nomeia o arquivo que a ação grava e remete às outras duas
 
@@ -118,21 +124,21 @@ recusados”).
   arquivo
 
 #### Scenario: Ajuda do panorama
-- **WHEN** se executa `python3 -m rsl projeto panorama -h`
+- **WHEN** se executa `python3 -m rsl projeto mostrar -h`
 - **THEN** a ajuda mostra `--mapa`, `--etapas`, `--fluxo` e `--json`, e diz que o comando não
   grava arquivo e não acessa rede
 
 #### Scenario: Panorama canônico
-- **WHEN** se executa `python3 -m rsl projeto panorama`
+- **WHEN** se executa `python3 -m rsl projeto mostrar`
 - **THEN** a saída traz a etapa, os artefatos, as execuções, as métricas, as pendências e o
   próximo passo, sem exigir outra conferência
 
 #### Scenario: Impacto canônico
-- **WHEN** se executa `python3 -m rsl projeto impacto CT3`
+- **WHEN** se executa `python3 -m rsl dependencias mostrar CT3`
 - **THEN** a saída lista os dependentes do componente, com a ação de cada aresta
 
 #### Scenario: Cascata canônica
-- **WHEN** se executa `python3 -m rsl projeto cascata`
+- **WHEN** se executa `python3 -m rsl dependencias validar`
 - **THEN** a saída relata o estado de cada aresta do grafo
 
 #### Scenario: Subcomandos de termos absorvidos
@@ -143,17 +149,17 @@ recusados”).
 
 #### Scenario: Ajuda do controle terminológico
 - **WHEN** se executa `python3 -m rsl termos validar -h`
-- **THEN** a ajuda mostra `--gravar` e `--listar`, não pede sigla, diz que sem `--gravar`
+- **THEN** a ajuda mostra `--gravar` e `--listar`, não pede base, diz que sem `--gravar`
   nada é gravado e nenhuma requisição é feita, que o `--gravar` aplica ao quadro a
   substituição pelo termo adotado e a mudança de linha e regenera as STRs, e declara que a
   mudança de `Caminho` e o acréscimo de instrumento não reabrem termo
 
 #### Scenario: Ajuda do controle terminológico
 - **WHEN** se executa `python3 -m rsl termos -h`
-- **THEN** a ajuda lista `validar` e `buscar`
+- **THEN** a ajuda lista `validar`, `buscar` e `sugerir`
 
 #### Scenario: Ajuda da atualização
-- **WHEN** se executa `python3 -m rsl projeto atualizar -h`
+- **WHEN** se executa `python3 -m rsl dependencias atualizar -h`
 - **THEN** a ajuda mostra a opção `--gravar` e diz que, sem ela, nada é gravado, e que só as
   ações `regenerar` com comando declarado são executadas
 
@@ -163,18 +169,18 @@ correspondência:
 
 | Nome antigo | Subcomando |
 | --- | --- |
-| `--conferir` | `documentos conferir` |
-| `--conferir-dados` | `dados conferir` |
-| `--autoteste` | `projeto autoteste` |
+| `--conferir` | `documentos validar` |
+| `--conferir-dados` | `dados validar` |
+| `--autoteste` | `autoteste executar` |
 | `--mostrar` | `configuracao mostrar` |
-| `--pendencias` | `projeto pendencias` |
+| `--pendencias` | `pendencias mostrar` |
 | `gen_semente.py` | `cobertura ensaiar` |
 | `--validar` | `termos validar` |
-| `--registrar` | `busca importar` |
-| `--derivar` | `busca derivar` |
+| `--registrar` | `execucoes importar` |
+| `--derivar` | `expressoes derivar` |
 | `--aderencia` | `recuperacao medir` |
-| `--fidelidade` | `conferencia fidelidade` |
-| `--sensibilidade` | `conferencia sensibilidade` |
+| `--fidelidade` | `fidelidade medir` |
+| `--sensibilidade` | `sensibilidade medir` |
 
 O comportamento exigido por essas specs MUST NOT mudar com a troca de nome. `--sincronizar`
 não tem sucessor: requisito que o cite fica sem efeito. `--sonda`, `--exportar` e
@@ -185,7 +191,7 @@ planilha foi retirada.
 
 #### Scenario: Requisito antigo
 - **WHEN** uma spec exige que `--conferir` reprove um defeito
-- **THEN** `python3 -m rsl documentos conferir` reprova esse defeito
+- **THEN** `python3 -m rsl documentos validar` reprova esse defeito
 
 #### Scenario: Requisito da sonda antiga
 - **WHEN** uma spec exige que `--sonda` mostre um endereço
@@ -193,11 +199,11 @@ planilha foi retirada.
   `termos validar --gravar`
 
 ### Requirement: Autoteste único
-`python3 -m rsl projeto autoteste` SHALL executar, numa só chamada, todos os autotestes do projeto,
-inclusive a prova da composição da derivação, e informar a contagem de cada grupo.
+`python3 -m rsl autoteste executar` SHALL executar, numa só chamada, todos os autotestes do
+projeto, inclusive a prova da composição da derivação, e informar a contagem de cada grupo.
 
 #### Scenario: Composição incluída
-- **WHEN** se executa `python3 -m rsl projeto autoteste`
+- **WHEN** se executa `python3 -m rsl autoteste executar`
 - **THEN** o resumo traz os casos da prova da composição ao lado dos demais grupos
 
 ### Requirement: Códigos de saída semânticos
@@ -206,7 +212,7 @@ Todo subcomando SHALL terminar com um destes códigos, e com nenhum outro:
 | Código | Nome | Quando |
 | --- | --- | --- |
 | 0 | OK | a operação terminou e nada reprovou |
-| 1 | REPROVADO | uma conferência ou uma condição de aceite reprovou o conteúdo: problema de coerência, `busca importar` recusado, fidelidade acima do limiar, autoteste com caso que falhou |
+| 1 | REPROVADO | uma conferência ou uma condição de aceite reprovou o conteúdo: problema de coerência, `execucoes importar` recusado, fidelidade acima do limiar, autoteste com caso que falhou |
 | 2 | USO | argumento ou subcomando inválido |
 | 3 | CONFIGURACAO | `config.toml` ausente, inválido ou incompleto, ou chave `protocolo` que aponta arquivo inexistente |
 | 4 | PROTOCOLO_ILEGIVEL | protocolo ou procedimento de busca fora da gramática que o leitor exige |
@@ -218,20 +224,20 @@ Quando mais de uma condição ocorre, vale a de maior gravidade, nesta ordem: CO
 PROTOCOLO_ILEGIVEL, DADOS, FONTE_EXTERNA, REPROVADO, PARCIAL.
 
 #### Scenario: Protocolo ilegível não é reprovação
-- **WHEN** o protocolo não tem a seção "Expressões de busca" e se executa `documentos conferir`
+- **WHEN** o protocolo não tem a seção "Expressões de busca" e se executa `documentos validar`
 - **THEN** a saída tem o código PROTOCOLO_ILEGIVEL, e não REPROVADO, e a mensagem nomeia a
   seção
 
 #### Scenario: Coerência reprovada
 - **WHEN** o protocolo é legível e uma STR tem termo fora do quadro da sua faceta
-- **THEN** `documentos conferir` sai com REPROVADO
+- **THEN** `documentos validar` sai com REPROVADO
 
 #### Scenario: Configuração inválida
 - **WHEN** o `config.toml` não é TOML válido
 - **THEN** qualquer subcomando sai com CONFIGURACAO, e a mensagem nomeia o arquivo
 
 #### Scenario: Arquivo alimentado ausente
-- **WHEN** `data/consulta_bases.json` não existe e se executa `busca derivar`
+- **WHEN** `data/consulta_bases.json` não existe e se executa `expressoes derivar`
 - **THEN** a saída tem o código DADOS, e a mensagem nomeia o arquivo
 
 #### Scenario: Autoteste parcial
@@ -243,7 +249,7 @@ A tabela de códigos de saída SHALL constar da ajuda de `python3 -m rsl` e do R
 saída diferente de OK MUST trazer, na última linha, o nome do código.
 
 #### Scenario: Última linha
-- **WHEN** `documentos conferir` reprova
+- **WHEN** `documentos validar` reprova
 - **THEN** a última linha da saída contém `REPROVADO`
 
 ### Requirement: Importação sem efeito
@@ -257,11 +263,13 @@ pede.
   subcomando é executado
 
 ### Requirement: Convenção de nomes
-Os subcomandos SHALL ser `grupo ação` quando houver grupo natural, com a ação no infinitivo,
-em português e sem acento; o topo pode ser verbo quando não houver grupo. O grupo SHALL
-nomear o artefato ou domínio (`documentos`, `dados`, `projeto`, `configuracao`, `termos`,
-`strings`, `catalogo`, `cobertura`, `recuperacao`, `busca`, `conferencia`). Os arquivos que os subcomandos
-gravam SHALL seguir estas regras:
+Os subcomandos SHALL ser `<componente> <ação> [<alvo>...]`, com a ação no infinitivo, em
+português e sem acento, e o componente um substantivo do domínio (`documentos`, `dados`,
+`gramatica`, `projeto`, `pendencias`, `dependencias`, `autoteste`, `configuracao`, `termos`,
+`versoes`, `strings`, `catalogo`, `cobertura`, `recuperacao`, `fidelidade`, `sensibilidade`,
+`indicadores`, `sementes`, `busca`, `execucoes`, `registros`, `expressoes`, `triagem`). Não há
+exceção: todo subcomando tem componente e ação. Os arquivos que os subcomandos gravam SHALL
+seguir estas regras:
 
 - `snake_case`, em português e sem acento;
 - o nome é o substantivo do conteúdo;
@@ -273,7 +281,7 @@ O nome de cada arquivo de entrada e de saída SHALL vir do `config.toml`: o das 
 regeneráveis, de `[saidas]`; o do juízo do pesquisador sobre os resultados, de `[analise]`.
 
 #### Scenario: Saída por expressão
-- **WHEN** `conferencia fidelidade wos EB2` confere a EB2 na WoS
+- **WHEN** `fidelidade medir wos EB2` confere a EB2 na WoS
 - **THEN** a saída gravada se chama `fidelidade_wos_eb2.csv`
 
 #### Scenario: Planilha de validação
@@ -287,12 +295,12 @@ regeneráveis, de `[saidas]`; o do juízo do pesquisador sobre os resultados, de
 - **THEN** o nome canônico é `termos validar`, e o substantivo não é aceito como comando
 
 #### Scenario: Arquivo de sensibilidade
-- **WHEN** `conferencia sensibilidade wos` grava a amostra da WoS
+- **WHEN** `sensibilidade medir wos` grava a amostra da WoS
 - **THEN** o arquivo se chama `sensibilidade_wos.toml` e o nome vem de `[analise]
   sensibilidade`
 
 #### Scenario: Saídas da sensibilidade
-- **WHEN** `conferencia sensibilidade wos` roda
+- **WHEN** `sensibilidade medir wos` roda
 - **THEN** a visão de leitura se chama `leitura_sensibilidade_wos.md` e a perda
   `perda_wos.csv`, com os nomes de `[saidas] leitura_sensibilidade` e `[saidas] perda`
 
@@ -326,14 +334,21 @@ validacao`. A seção `[planilha]` MUST reprovar com mensagem que nomeia `[dados
 - **THEN** `termos validar --gravar` grava no caminho novo, e o caminho antigo não é lido
 
 ### Requirement: Nomes antigos recusados
-Os nomes antigos de comando renomeados pela change `namespace-de-comandos-e-skills` e os
-nomes `procedimentos iniciar`, `procedimentos gerar`, `sondagens registrar` e
-`busca registrar`, retirados quando os passos da busca passaram ao grupo `busca`, e o grupo
-`aderencia` (`aderencia ensaiar`, `aderencia medir`, `aderencia diagnosticar`), dividido em
-`cobertura ensaiar`, `recuperacao medir` e `recuperacao diagnosticar` quando a aderência passou
-a se chamar recuperação das sementes, MUST NOT ser aceitos: cada um MUST terminar com o código USO, sem executar operação e sem gravar. A
-recusa MUST NOT encaminhar ao comando novo nem aceitar alias: nenhuma tabela de
-correspondência entre o nome antigo e o novo é mantida. A chave antiga
+Os nomes antigos de comando renomeados pelas changes `namespace-de-comandos-e-skills` e
+`padronizar-comandos`, os nomes `procedimentos iniciar`, `procedimentos gerar`,
+`sondagens registrar` e `busca registrar`, retirados quando os passos da busca passaram ao
+grupo `busca`, e o grupo `aderencia` (`aderencia ensaiar`, `aderencia medir`,
+`aderencia diagnosticar`), dividido em `cobertura ensaiar`, `recuperacao medir` e
+`recuperacao diagnosticar` quando a aderência passou a se chamar recuperação das sementes,
+MUST NOT ser aceitos: cada um MUST terminar com o código USO, sem executar operação e sem
+gravar. A recusa MUST NOT encaminhar ao comando novo nem aceitar alias: nenhuma tabela de
+correspondência entre o nome antigo e o novo é mantida. Pela `padronizar-comandos`, são
+nomes antigos `documentos conferir`, `documentos gramatica`, `dados conferir`,
+`projeto panorama`, `projeto pendencias`, `projeto impacto`, `projeto cascata`,
+`projeto atualizar`, `projeto autoteste`, o uso de `termos buscar --sugerir` e de
+`termos buscar --versao`, `busca importar`, `busca obter`, `busca deduplicar`,
+`busca complementar`, `busca derivar`, `busca indicadores`, `conferencia fidelidade`,
+`conferencia sensibilidade` e `conferencia simular`. A chave antiga
 `[documentos] ficha` do `config.toml` MUST reprovar com o código CONFIGURACAO, e a mensagem
 MUST nomear `[documentos] procedimento`. A chave retirada `[saidas] aderencia` MUST reprovar
 com o código CONFIGURACAO, e a mensagem MUST dizer que a planilha de aderência foi retirada.
@@ -375,6 +390,21 @@ com o código CONFIGURACAO, e a mensagem MUST dizer que a planilha de aderência
 - **THEN** a saída tem o código USO, nada é importado no Zotero e o registro das execuções
   não muda
 
+#### Scenario: Renomeação recusada
+- **WHEN** se executa `python3 -m rsl documentos conferir`
+- **THEN** a saída tem o código USO, nada é lido nem gravado, e `documentos validar` é
+  aceito pelo parser
+
+#### Scenario: Renomeação da métrica
+- **WHEN** se executa `python3 -m rsl conferencia fidelidade`
+- **THEN** a saída tem o código USO, nada é medido nem gravado, e `fidelidade medir` é
+  aceito pelo parser
+
+#### Scenario: Ação em opção recusada
+- **WHEN** se executa `python3 -m rsl termos buscar --sugerir`
+- **THEN** a saída tem o código USO, nada é consultado nem gravado, e `termos sugerir` é
+  aceito pelo parser
+
 #### Scenario: Recusa desligada
 - **WHEN** o autoteste reintroduz o grupo `sondagens` no parser
 - **THEN** o caso de nome antigo recusado falha
@@ -411,18 +441,18 @@ evidência versionado.
   onde fica cada evidência
 
 ### Requirement: Pasta dos registros fechada
-`dados conferir` MUST reprovar todo arquivo ou pasta sob `[dados] pasta` que não seja o
+`dados validar` MUST reprovar todo arquivo ou pasta sob `[dados] pasta` que não seja o
 caminho de uma chave de `[dados]` nem um dos arquivos de `[dados] reservados`. A reprovação
 SHALL nomear o caminho. Nenhum subcomando SHALL gravar sob `[dados] pasta` arquivo que não
 seja o de uma dessas chaves.
 
 #### Scenario: Leitura de apoio em data/
 - **WHEN** existe `data/leitura_sensibilidade_wos.md`
-- **THEN** `dados conferir` reprova, nomeando o arquivo
+- **THEN** `dados validar` reprova, nomeando o arquivo
 
 #### Scenario: Transcrição de sondagem em data/
 - **WHEN** existe `data/evidencia/sondagens/eric/SD1_2026-11-26T1201.md`
-- **THEN** `dados conferir` reprova, nomeando o caminho
+- **THEN** `dados validar` reprova, nomeando o caminho
 
 #### Scenario: Arquivos reservados
 - **WHEN** `data/` contém só `historico.md`, `pendencias.json` e os arquivos das chaves de
@@ -459,13 +489,13 @@ subcomando SHALL localizá-lo por caminho fixo no código.
 - **THEN** a rubrica e o grafo são lidos desse arquivo
 
 ### Requirement: Chave de documento com arquivo ausente reprova
-`documentos conferir` MUST reprovar toda chave de `[documentos]` que aponte arquivo ou pasta
+`documentos validar` MUST reprovar toda chave de `[documentos]` que aponte arquivo ou pasta
 ausente, nomeando a chave e o caminho. O autoteste SHALL provar a reprovação numa cópia, e o
 caso MUST falhar com a conferência desligada.
 
 #### Scenario: Plano renomeado sem atualizar a chave
 - **WHEN** `[documentos] plano` aponta `docs/01_plano.md` e o arquivo não existe
-- **THEN** `documentos conferir` reprova, nomeando `[documentos] plano` e o caminho
+- **THEN** `documentos validar` reprova, nomeando `[documentos] plano` e o caminho
 
 #### Scenario: Conferência desligada
 - **WHEN** a reprovação de documento ausente é desligada no autoteste
@@ -511,16 +541,16 @@ nomeando-a. No projeto, o arquivo é `tmp/indicadores_busca.md`.
 
 #### Scenario: Chave ausente
 - **WHEN** o `config.toml` não traz `[saidas] indicadores`
-- **THEN** `busca indicadores` sai com CONFIGURACAO, nomeando a chave
+- **THEN** `indicadores gerar` sai com CONFIGURACAO, nomeando a chave
 
 ### Requirement: Declaração de execução sem filtro
-`busca importar` SHALL aceitar `--sem-filtro`, que declara a execução sem filtro aplicado e
+`execucoes importar` SHALL aceitar `--sem-filtro`, que declara a execução sem filtro aplicado e
 grava `filtros` vazio. A opção MUST ser exclusiva de `--filtro`: com os dois, o subcomando sai
 com USO e nada é registrado. `--lote` MUST NOT aceitar `--sem-filtro` como opção da linha de
 comando; o manifesto declara `sem_filtro = true` na entrada.
 
 #### Scenario: Ajuda do registro da execução sem filtro
-- **WHEN** se executa `python3 -m rsl busca importar -h`
+- **WHEN** se executa `python3 -m rsl execucoes importar -h`
 - **THEN** a ajuda mostra `--sem-filtro`, dizendo que declara a execução sem filtro e grava
   `filtros` vazio
 
@@ -538,3 +568,75 @@ se compara ao limiar, e que o comando não grava arquivo.
 #### Scenario: Ensaio seco com cobertura lexical
 - **WHEN** se executa `python3 -m rsl cobertura ensaiar`
 - **THEN** o bloco de cobertura lexical (dry run) é impresso e nenhum arquivo é gravado
+
+### Requirement: Lista fechada de ações
+A ação de todo subcomando SHALL ser um verbo desta lista, com o significado declarado:
+
+| Verbo | Significado |
+| --- | --- |
+| `mostrar` | exibe estado, contrato ou roteiro, sem julgar |
+| `validar` | confere contra regras e reprova; com `--gravar`, aplica as correções que calcula |
+| `avaliar` | aplica a rubrica e produz o dossiê, sem reprovar |
+| `medir` | calcula métrica sobre dados reais, com o parâmetro do protocolo |
+| `ensaiar` | prévia sobre caso mínimo, limite inferior, sem valor de aceite |
+| `diagnosticar` | explica a causa de um resultado medido |
+| `simular` | calcula o efeito de alteração hipotética sem aplicá-la |
+| `gerar` | produz saída derivada de fonte do projeto |
+| `derivar` | calcula conjuntos derivados das execuções, sem nova consulta |
+| `iniciar` | cria estrutura a partir do modelo, sem sobrescrever |
+| `sondar` | roteiro e registro de sondagem |
+| `importar` | traz exportação externa e registra a execução |
+| `obter` | recompõe cache a partir da fonte viva |
+| `sincronizar` | alinha fonte externa ao arquivo do projeto e refaz a cópia |
+| `buscar` | consulta fonte externa e grava o registro |
+| `sugerir` | propõe candidatos |
+| `deduplicar` | planeja e, com `--gravar`, executa a deduplicação |
+| `complementar` | preenche campo vazio de registro a partir de fonte externa; sem `--gravar`, mostra o plano |
+| `atualizar` | executa em ordem a regeneração do defasado |
+| `executar` | roda bateria de provas |
+
+Verbo novo exige incluí-lo nesta lista e no parser. `conferir` não está na lista e sai do
+vocabulário; `registrar` não entra.
+
+#### Scenario: Ação fora da lista reprovada
+- **WHEN** a conferência de construção percorre um parser com a ação `conferir`
+- **THEN** a conferência reprova, porque `conferir` não está na lista fechada
+
+### Requirement: Garantia por construção
+Uma conferência SHALL percorrer o parser e reprovar componente sem ação, ação fora da lista
+fechada de ações, placeholder fora da lista fechada de placeholders e opção que recebe valor
+sem placeholder declarado. Opção oculta da ajuda não é conferida. O autoteste SHALL injetar
+um verbo e um placeholder fora das listas e exigir a reprovação; com a conferência
+desligada, o caso SHALL falhar.
+
+#### Scenario: Componente sem ação
+- **WHEN** a conferência de construção encontra um componente sem ação
+- **THEN** reprova, nomeando o componente
+
+#### Scenario: Placeholder fora da lista
+- **WHEN** a conferência de construção encontra um metavar fora da lista fechada
+- **THEN** reprova, nomeando o placeholder
+
+#### Scenario: Conferência desligada
+- **WHEN** o autoteste desliga a conferência e injeta um verbo fora da lista
+- **THEN** o caso de garantia por construção falha
+
+#### Scenario: Opção sem placeholder
+- **WHEN** a conferência de construção encontra uma opção que recebe valor e exibe o nome
+  gerado do destino, como `--data-hora DATA_HORA` sem placeholder declarado
+- **THEN** reprova, nomeando o comando e a opção
+
+### Requirement: Lista fechada de placeholders
+Todo placeholder exibido pela ajuda, de posicional ou de valor de opção, SHALL ser um desta
+lista: `BASE`, `EXPRESSAO`, `SDn`, `FACETA`, `FCTn`, `IDIOMA`, `TERMO`, `COMPONENTE`, `ID`,
+`ARQUIVO`, `MANIFESTO`, `RETORNO`, `NIVEL`, `CONSULTA`, `LEITURA`, `DATA_HORA`, `TEXTO`,
+`CHAVE`, `CAMPO=VALOR`, `BIBLIOTECA` e `CAMPOS`. `BASE` designa só base de busca, e `SIGLA`
+não é placeholder. Placeholder novo exige incluí-lo nesta lista e no parser.
+
+#### Scenario: Base de busca
+- **WHEN** se executa `python3 -m rsl busca gerar -h`
+- **THEN** a sinopse mostra `BASE` como alvo opcional, e não `SIGLA`
+
+#### Scenario: Mesmo valor, mesmo placeholder
+- **WHEN** se compara a ajuda de `execucoes obter` com a de `registros complementar`
+- **THEN** as duas mostram `--execucao ID`

@@ -6,7 +6,7 @@ procedimento gerado.
 Cada elemento declara o que o leitor exige de um documento — seção, tabela, coluna, rótulo
 de linha, marcador, forma de identificador, frase-padrão de onde se lê um parâmetro, domínio
 de valores. Os leitores recebem o elemento, não o literal, e a reprovação nomeia o elemento
-com o mesmo rótulo que `python3 -m rsl documentos gramatica` exibe.
+com o mesmo rótulo que `python3 -m rsl gramatica mostrar` exibe.
 
 A gramática descreve a FORMA. Valor do projeto — sigla de base, faceta existente, limiar,
 idioma, composição — não entra aqui: vem do protocolo ou do `config.toml`.
@@ -698,7 +698,7 @@ C_DOI = _campo("doi", "texto", "liga a semente ao item da cópia da coleção do
 C_REFERENCIA_CURTA = _campo(
     "referencia_curta", "texto",
     "identificação legível, `<sobrenome do primeiro autor> <ano>: <início do título>`, conferida "
-    "contra o item do Zotero por `documentos conferir`; ausente reprova a leitura")
+    "contra o item do Zotero por `documentos validar`; ausente reprova a leitura")
 # Aferição.
 C_BASES = _campo("bases", "lista de textos",
                  "siglas das bases que indexam a semente (indexação, não recuperação); "
@@ -712,8 +712,8 @@ C_ALINHAMENTO = _campo(
     "vira pendência", OPCIONAL)
 C_VERIFICACAO = _campo("verificacao", "booleano",
                        "true: o pesquisador declara conferidos os dados bibliográficos do item "
-                       "no Zotero; false ou ausente: conferência pendente (`projeto "
-                       "pendencias`); texto ou outro tipo reprova", OPCIONAL)
+                       "no Zotero; false ou ausente: conferência pendente (`pendencias "
+                       "mostrar`); texto ou outro tipo reprova", OPCIONAL)
 # `nota`: só informação relativa à revisão sistemática (limitação da semente para o teste ou
 # pendência específica dela); não guarda dado bibliográfico, que fica no Zotero, nem o
 # conteúdo do estudo, que vai ao alinhamento, nem registro de conferência ou de decisão.
@@ -1349,7 +1349,7 @@ FR_PASTA_FECHADA = FrasePadrao(
     r".*", exigencia=OPCIONAL,
     descricao="arquivo ou subpasta estranha na pasta da base reprova a base, e entrada da "
               "pasta das bases que não é sigla do protocolo reprova, nomeando o caminho "
-              "(documentos conferir)")
+              "(documentos validar)")
 F_CITACAO = FrasePadrao(
     "fonte.citacao_execucao", F, None,
     "BDn/<id>  (no texto, `(BDn/<id>)`) em toda menção ao registro das execuções ou ao "
@@ -1358,7 +1358,7 @@ F_CITACAO = FrasePadrao(
     descricao="menção ao arquivo sem a citação, ou citação com BDn de outra base ou com id "
               "ausente do seu arquivo, reprova a base: id na forma de resultado de sondagem "
               f"resolve só no bloco de resultados do {arquivo('sondagens')} da base, e outro, "
-              "só em `execucoes` do registro das execuções (python3 -m rsl dados conferir)")
+              "só em `execucoes` do registro das execuções (python3 -m rsl dados validar)")
 
 # Esqueleto e texto fixo do procedimento gerado (saída; não tem leitura).
 ESQUELETO = {
@@ -1407,7 +1407,7 @@ DISPARO_TEXTO = {
                          f"atribui a perda de sementes ao que este degrau ajusta, com a "
                          f"recuperação abaixo de `limiar_recuperacao_sementes` ({_MOSTRAR}).",
     "volume": f"volume da triagem acima de `capacidade_triagem` ({_MOSTRAR}; indicador "
-              f"`volume_triagem` de `python3 -m rsl busca indicadores`), com a recuperação "
+              f"`volume_triagem` de `python3 -m rsl indicadores gerar`), com a recuperação "
               f"das sementes da união aprovada.",
     "medicao": "medição prevista no procedimento.",
 }
@@ -1430,11 +1430,11 @@ TEXTO_FIXO = {
     "aviso": "<!-- Gerado por `python3 -m rsl busca gerar {sigla} --gravar` a partir "
              "de `{fonte}` (adaptador.toml, sondagens.toml e estrategia.toml), do protocolo "
              "e do arquivo de sementes. Não editar: a edição à mão reprova em `documentos "
-             "conferir`. -->",
+             "validar`. -->",
     "s3_intro": "`STRn` é o identificador do protocolo e `#n` o número da string na "
                 "composição. Mapa das facetas: {mapa}.",
     "s3_declaracao": "Declarada em `{estrategia}`, `[cobertura]`; conferida por `python3 -m "
-                     "rsl documentos conferir`.",
+                     "rsl documentos validar`.",
     "s3_reducao": "**Redução desta base.**",
     "s7_registradas": "Uma linha por sondagem com resultado registrado vigente, no bloco de "
                       "resultados de `{sondagens}`. O roteiro completo de uma delas, para "
@@ -1492,7 +1492,7 @@ ESTATUTO_PAPEL = {"executada": "(executada)", "sonda": "(sonda de sensibilidade)
 # padrão lê TOML e não o escreve. `{...}` é preenchido com o derivável; o resto vem com a marca
 # PENDENTE.
 _CABECALHO_INICIO = '''# {natureza} de {nome} ({bd}): `{arquivo}` da pasta da base, criado por
-# `python3 -m rsl busca iniciar {sigla}`. Esquema: `python3 -m rsl documentos gramatica`.
+# `python3 -m rsl busca iniciar {sigla}`. Esquema: `python3 -m rsl gramatica mostrar`.
 # Toda marca "{pendente}" é trabalho a fazer: a base fica reprovada até não restar nenhuma.
 '''
 MODELOS_INICIO = {
@@ -1533,7 +1533,7 @@ como_executar = "{pendente}"
 # Variantes previstas (opcional): uma tabela [[variantes]] por variante, com `titulo`,
 # `classe` (contingencia, revocacao, precisao, medicao), `degrau` da escada do protocolo (só
 # em revocacao e precisao), `disparo` da classe, `nota_disparo` e `forma`, sem título. A §6
-# as ordena pela escada; `python3 -m rsl documentos gramatica` dá o contrato.
+# as ordena pela escada; `python3 -m rsl gramatica mostrar` dá o contrato.
 ''',
 }
 NATUREZA_INICIO = {"adaptador": "Sintaxe e capacidades", "sondagens": "Sondagens",
@@ -1602,7 +1602,7 @@ CampoFonte(T_RES_SONDAGEM, "data_hora", "texto", descricao="ISO 8601")
 CampoFonte(T_RES_SONDAGEM, "consultas", "lista de tabelas",
            descricao="lista de {texto, retorno, mensagem}, na ordem das consultas declaradas; "
                      "`mensagem` (opcional) é a mensagem exibida pela interface naquela "
-                     "consulta, gravada por `--mensagem K TEXTO`")
+                     "consulta, gravada por `--mensagem CONSULTA TEXTO`")
 CampoFonte(T_RES_SONDAGEM, "leitura", "inteiro",
            descricao="número de uma das leituras declaradas na sondagem do roteiro; o "
                      "resultado e o estado da leitura são lidos do roteiro, não copiados")
@@ -1689,7 +1689,7 @@ COMANDOS_DE_REGENERACAO = ("strings gerar", "busca gerar", "catalogo gerar")
 C_COMANDO_ARESTA = CampoFonte(
     T_ARESTAS, "comando", "texto", OPCIONAL,
     descricao=f"só em aresta `construcao` com ação `regenerar`: o subcomando do rsl que "
-              f"regenera o destino a partir da fonte, executado por `projeto atualizar "
+              f"regenera o destino a partir da fonte, executado por `dependencias atualizar "
               f"--gravar` com `--gravar`; um de {{{', '.join(COMANDOS_DE_REGENERACAO)}}}. Fora "
               f"do conjunto, ou em outra aresta, reprova o grafo com PROTOCOLO_ILEGIVEL, "
               f"nomeando a aresta e o comando; sem ele, a aresta se regenera à mão")

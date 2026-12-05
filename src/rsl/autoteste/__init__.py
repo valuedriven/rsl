@@ -135,7 +135,7 @@ def registro_coerente(d, extras=()):
     classificação corrente e com a validação completa: termo em "Descritores
     correspondentes" com `ok` + `descritor`, em "Termos sinônimos ou relacionados" com `ok` +
     `sinônimo`, os demais consultados sem sugestões, com `ok`. `extras`: [(faceta, idioma, termo, linha interna)] acrescentados ao quadro numa
-    cópia. É a base do autoteste: o registro real é conferido por `documentos conferir`, e
+    cópia. É a base do autoteste: o registro real é conferido por `documentos validar`, e
     o pareceres ainda não dados não impedem o autoteste de provar as conferências."""
     from .. import gramatica as G                                   # noqa: PLC0415
     from ..termos import registro as R                              # noqa: PLC0415
@@ -168,8 +168,9 @@ def conferir_texto(ctx):
 
 def grupos():
     from . import (atualizacao, avaliacao, busca, catalogo, configuracao, dados, derivado,
-                   geracao, gramatica, indicadores, lote, nomes_antigos, procedimentos,
-                   protocolo, sementes, sincronizacao, validacao, versao, zotero)
+                   geracao, gramatica, indicadores, interface, lote, nomes_antigos,
+                   procedimentos, protocolo, sementes, sincronizacao, validacao, versao,
+                   zotero)
     return [
         ("defeitos injetados no protocolo", protocolo.mutacoes),
         ("precedência", protocolo.precedencia),
@@ -191,7 +192,7 @@ def grupos():
         ("padronização e outros idiomas", validacao.fases),
         ("marcador sem equivalente na leitura", versao.marcador),
         ("trava da etapa 1 do --gravar", versao.trava),
-        ("conferência efêmera da versão (--versao)", versao.versao),
+        ("conferência efêmera da versão (`versoes validar`)", versao.versao),
         ("listagem por termo e busca separada", versao.relatorio),
         ("conferências dos arquivos alimentados", dados.casos),
         ("geração das strings", geracao.casos),
@@ -242,6 +243,7 @@ def grupos():
         ("panorama: resumo e falhas", atualizacao.panorama_resumo_falhas),
         ("catálogo de apoio", catalogo.casos),
         ("nomes antigos recusados", nomes_antigos.casos),
+        ("garantia por construção da interface de comando", interface.casos),
         ("contagem dos casos não executados", contagem),
     ]
 
@@ -251,7 +253,7 @@ def lastro_sintetico(ctx):
     capacidade usada sem lastro, um resultado sintético, em memória, da primeira leitura de
     medição de cada sondagem que a sustentaria, e o procedimento dela gerado em memória.
     Decisão do pesquisador (2026-12-01), como o registro da validação sintético: a base
-    bloqueada não impede a prova das conferências, e `documentos conferir` continua a
+    bloqueada não impede a prova das conferências, e `documentos validar` continua a
     reprová-la no documento real. O caso do bloqueio retira o lastro para prová-lo."""
     from .. import gramatica as G                                   # noqa: PLC0415
     from ..erros import ProtocoloInvalido, Reprovado                # noqa: PLC0415
@@ -294,16 +296,16 @@ def lastro_sintetico(ctx):
 def cmd_autoteste(ctx, a=None):
     # A base do autoteste é o documento corrente com um registro da validação sintético,
     # coerente com o quadro: os pareceres que o ReT ainda não deu reprovam o projeto em
-    # `documentos conferir`, e não impedem a prova das conferências. Com lastro sintético
+    # `documentos validar`, e não impedem a prova das conferências. Com lastro sintético
     # nas bases bloqueadas por capacidade sem lastro (decisão de 2026-12-01).
     ctx = ctx.com_validacao(registro_coerente(ctx.protocolo()))
     ctx, sinteticas = lastro_sintetico(ctx)
     print("Base do autoteste: o documento corrente com registro da validação sintético, "
-          "coerente com o quadro; o registro real é conferido por `documentos conferir`.")
+          "coerente com o quadro; o registro real é conferido por `documentos validar`.")
     if sinteticas:
         print("Lastro sintético, em memória, nas bases bloqueadas por capacidade sem lastro: "
               + "; ".join(f"{s} ({', '.join(sds)})" for s, sds in sinteticas.items())
-              + ". O bloqueio real é conferido por `documentos conferir`.")
+              + ". O bloqueio real é conferido por `documentos validar`.")
     corrente = conferir(ctx)
     if corrente:
         for p in corrente:

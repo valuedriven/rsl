@@ -200,7 +200,7 @@ def _plano(ctx, itens, pedidos):
 
 
 def complementar(ctx, a, cliente=None, abrir=None, pausa=M.PAUSA):
-    """`busca complementar`: o plano e, com `--gravar`, a gravação do complemento."""
+    """`registros complementar`: o plano e, com `--gravar`, a gravação do complemento."""
     tipo, _ = _alvos(a)
     b = None
     if tipo == "base":
@@ -232,7 +232,7 @@ def complementar(ctx, a, cliente=None, abrir=None, pausa=M.PAUSA):
     alvo = _ponto_de_restauracao(ctx, marca, biblioteca, itens)
     print(f"Ponto de restauração: {relativo(alvo)}")
     Z.aplica(cliente, biblioteca, None, acoes,
-             refazer="Rodar  busca complementar  e refazer o plano")
+             refazer="Rodar  registros complementar  e refazer o plano")
     return Saida.OK
 
 

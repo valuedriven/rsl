@@ -1,5 +1,5 @@
 """Exibição: o resumo do que foi lido (`configuracao mostrar`) e o contrato da gramática
-(`documentos gramatica`)."""
+(`gramatica mostrar`)."""
 
 from . import gramatica as G
 from .erros import ProtocoloInvalido

@@ -1,5 +1,5 @@
 # Rubrica e grafo do projeto — fonte editada pelo pesquisador; nenhum subcomando grava.
-# Esquema: `python3 -m rsl documentos gramatica`.
+# Esquema: `python3 -m rsl gramatica mostrar`.
 # A primeira rubrica e os seus pesos são proposta; a aprovação é decisão do pesquisador.
 #
 # O grafo declara o que cada componente arrasta. As arestas de construção nomeiam a
@@ -13,12 +13,12 @@
 # (padrão para artefato), `procedimento`, `execucao` ou `metricas`; sem ele, o mapa não
 # depende do id do componente.
 # O campo opcional `comando` da aresta de construção com ação `regenerar` nomeia o
-# subcomando que regenera o destino a partir da fonte; `projeto atualizar --gravar` o
+# subcomando que regenera o destino a partir da fonte; `dependencias atualizar --gravar` o
 # executa, com `--gravar`, na ordem do grafo. Sem ele, a aresta se regenera à mão.
 
 versao = "1.0"
 
-# Nomes fixos pelo esquema (`documentos gramatica`); os mínimos abaixo são a decisão da
+# Nomes fixos pelo esquema (`gramatica mostrar`); os mínimos abaixo são a decisão da
 # rubrica e podem ser alterados pelo pesquisador.
 [faixas]
 excelente = 0.90

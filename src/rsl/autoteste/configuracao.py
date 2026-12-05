@@ -299,7 +299,7 @@ def casos(ctx, g):
 
 
 def _documentos_ausentes(ctx, g):
-    """`documentos conferir` reprova chave de `[documentos]` com arquivo ausente, nomeando a
+    """`documentos validar` reprova chave de `[documentos]` com arquivo ausente, nomeando a
     chave e o caminho; com a regra desligada, o caso falha. O caminho ausente deriva do
     corrente (o mesmo nome, com prefixo do autoteste), e não de literal."""
     from .. import coerencia                                        # noqa: PLC0415

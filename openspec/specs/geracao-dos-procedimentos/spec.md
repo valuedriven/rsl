@@ -174,7 +174,7 @@ Os casos abaixo MUST reprovar, nomeando a base, a expressão e o comprimento:
   não grava
 
 ### Requirement: Ensaio antes de gravar
-`busca gerar [<sigla>]` SHALL exibir a diferença entre o procedimento gravado e o
+`busca gerar [<base>]` SHALL exibir a diferença entre o procedimento gravado e o
 gerado, por base e por seção. A diferença inclui os termos a acrescentar e a retirar em cada
 bloco e as formas da flexão com a sua origem. O ensaio MUST sair com REPROVADO quando há
 diferença, e não grava. Sem sigla, o comando age sobre todas as bases da tabela do
@@ -203,18 +203,18 @@ ser recusada quando:
 - **THEN** `busca gerar --gravar` reprova, nomeando o termo, e não grava
 
 ### Requirement: Procedimento editado à mão reprova
-`documentos conferir` SHALL gerar em memória o procedimento de cada base e reprovar a base
+`documentos validar` SHALL gerar em memória o procedimento de cada base e reprovar a base
 cujo arquivo gravado difere. A reprovação nomeia a base, a primeira linha divergente e
-`busca gerar <sigla> --gravar` como correção. As demais bases não são afetadas.
+`busca gerar <base> --gravar` como correção. As demais bases não são afetadas.
 
 #### Scenario: Termo acrescentado à mão
 - **WHEN** alguém acrescenta à mão um termo ao bloco de EB4 do procedimento da Scopus
-- **THEN** `documentos conferir` reprova a Scopus, nomeando a linha e `busca gerar
+- **THEN** `documentos validar` reprova a Scopus, nomeando a linha e `busca gerar
   scopus --gravar`; as demais bases passam
 
 #### Scenario: Prosa editada no procedimento
 - **WHEN** alguém corrige uma ressalva diretamente no procedimento da WoS
-- **THEN** `documentos conferir` reprova a WoS; a correção tem de ir a `ressalvas` na fonte
+- **THEN** `documentos validar` reprova a WoS; a correção tem de ir a `ressalvas` na fonte
 
 ### Requirement: Autoteste prova a geração
 O autoteste SHALL provar, numa cópia, cada caso abaixo:

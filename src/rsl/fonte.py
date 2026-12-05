@@ -103,7 +103,7 @@ def le_bloco(texto, doc):
 
 def resultado_admitido(r, sondagens):
     """O resultado sustenta o cálculo da situação: selo que confere, `id` na forma, sondagem
-    do roteiro e leitura declarada. O que não sustenta é relatado por `dados conferir`, e o
+    do roteiro e leitura declarada. O que não sustenta é relatado por `dados validar`, e o
     elemento fica sem resultado (`nao_verificado`)."""
     if not isinstance(r, dict) or r.get("selo") != selo_de(r):
         return False
@@ -116,7 +116,7 @@ def resultado_admitido(r, sondagens):
 
 def resultados_vigentes(resultados, sondagens):
     """{SDn: resultado} dos resultados admitidos; sondagem com mais de um resultado não
-    entra (a repetição reprova em `dados conferir`)."""
+    entra (a repetição reprova em `dados validar`)."""
     vezes = collections.Counter(r.get("sondagem") for r in resultados if isinstance(r, dict))
     return {r["sondagem"]: r for r in resultados
             if resultado_admitido(r, sondagens) and vezes[r["sondagem"]] == 1}

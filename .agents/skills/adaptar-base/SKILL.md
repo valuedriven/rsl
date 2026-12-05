@@ -49,7 +49,7 @@ Cada campo de `[prosa]` é string literal de várias linhas (`'''`) e entra em l
 procedimento. A pasta é fechada: arquivo fora dos quatro reprova a base.
 
 O esquema, os domínios, os campos admitidos de `[prosa]` e o que reprova cada um estão em
-`python3 -m rsl documentos gramatica`; não se repetem aqui. Os blocos de termos (strings e expressões)
+`python3 -m rsl gramatica mostrar`; não se repetem aqui. Os blocos de termos (strings e expressões)
 **não se escrevem**: o adaptador os compõe da string genérica do engine, com a flexão de número
 (seção "Flexão de número por base") e a forma declarada na fonte. Cada capacidade de `[adaptador]`
 aponta o `elemento` de `[[sintaxe]]` que a sustenta; o estado **não se escreve**: é calculado
@@ -63,7 +63,7 @@ O passo pressupõe as **fontes registradas no protocolo** (§Fontes de informaç
 protocolo e as sementes atribuídas a cada base. A ordem é sempre: STRs gravadas
 (`termos validar --gravar`; o detalhe é de `strings gerar`) → fonte → `busca gerar`
 (ensaio, revisado) →
-`busca gerar --gravar` → `documentos conferir`. Alterar as sementes depois de gerado o
+`busca gerar --gravar` → `documentos validar`. Alterar as sementes depois de gerado o
 procedimento exige regenerá-lo (`busca gerar --gravar`). O procedimento editado à mão
 reprova na conferência por igualdade; a correção é na fonte.
 
@@ -277,7 +277,7 @@ por idioma: `explícito` — o adaptador acrescenta a forma de número por regra
 declaradas, e exige a capacidade `numero` medida ou documentada no `adaptador.toml` — ou `pela
 lematização`, que exige o elemento de `lematizacao` medido, isto é, com resultado registrado
 de leitura de medição (a situação e a citação são calculadas), para aquele idioma; sem isso,
-`documentos conferir` reprova a base. A flexão de número é a classe
+`documentos validar` reprova a base. A flexão de número é a classe
 `morfologia` de `[cobertura] derivacoes`, aplicada pelo adaptador; o engine não a produz, e o
 pesquisador não declara a forma termo a termo. O singular e as variantes de padrão são classes
 distintas (`singular` e `padrao`), derivadas antes do adaptador.
@@ -355,7 +355,7 @@ efeito delas apareça na recuperação das sementes da execução seguinte.
 ## Forma: o que a gramática exige
 
 O esquema da fonte, os domínios, os campos admitidos de `[prosa]` e o esqueleto do procedimento
-gerado estão em `python3 -m rsl documentos gramatica`, e o leitor reprova o que sair deles.
+gerado estão em `python3 -m rsl gramatica mostrar`, e o leitor reprova o que sair deles.
 Antes de escrever uma fonte, ler ali o que se exige; não copiar a forma de outra fonte como
 se fosse o contrato.
 

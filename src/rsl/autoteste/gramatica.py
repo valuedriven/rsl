@@ -340,13 +340,13 @@ def casos(ctx, g):
     # O contrato exibe o que o leitor exige: a tabela de parâmetros, opcional, com as cinco
     # chaves e a forma do valor de cada uma, e os cinco trechos que remetem a ela.
     contrato = G.contrato()
-    g.testa("documentos gramatica traz a tabela de parâmetros, opcional, com as cinco chaves "
+    g.testa("gramatica mostrar traz a tabela de parâmetros, opcional, com as cinco chaves "
             "e a forma do valor",
             all(x in contrato for x in
                 (f"[{G.OPCIONAL:<9}] {G.S_PARAMETROS.rotulo}", G.T_PARAMETROS.forma(),
                  *G.PARAMETROS_QUALIDADE, *G.PARAMETROS_QUALIDADE.values())),
             "falta a tabela, uma chave ou a forma do valor")
-    g.testa("documentos gramatica traz a subseção da orientação, com o caminho, as duas "
+    g.testa("gramatica mostrar traz a subseção da orientação, com o caminho, as duas "
             "tabelas, os domínios e a frase da orientação geral, como opcionais",
             all(x in contrato for x in
                 (f"[{G.OPCIONAL:<9}] {G.S_OBJETIVOS.rotulo}",
@@ -354,7 +354,7 @@ def casos(ctx, g):
                  G.T_ESCADA.forma(), G.D_ORIENTACAO.forma(), G.D_CLASSE_DEGRAU.forma(),
                  G.D_CATEGORIA_DEGRAU.forma(), G.F_ORIENTACAO.texto, G.TRECHO_ESCADA.texto)),
             "falta a subseção, uma tabela, um domínio, a frase ou a regra")
-    g.testa("documentos gramatica lista os cinco trechos que remetem à tabela e diz que neles "
+    g.testa("gramatica mostrar lista os cinco trechos que remetem à tabela e diz que neles "
             "percentual reprova",
             len(G.trechos()) == 5 and all(e.rotulo in contrato for e in G.trechos())
             and contrato.count("percentual") >= 4, repr([e.rotulo for e in G.trechos()]))

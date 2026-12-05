@@ -49,7 +49,7 @@ MUST reprovar a base com PROTOCOLO_ILEGIVEL, nomeando a base, o arquivo, a tabel
 - **THEN** a leitura da Scopus reprova, nomeando o arquivo e o campo desconhecido
 
 #### Scenario: Tabelas do esquema
-- **WHEN** se executa `documentos gramatica`
+- **WHEN** se executa `gramatica mostrar`
 - **THEN** o contrato traz, distribuídas pelos três arquivos editáveis, as tabelas
   `[[sintaxe]]`, `[[criterios]]`, `[cobertura]`, `[[reducao]]`, `[composicao]`,
   `[[consultas_de_campo]]`, `[[subconjuntos]]`, `[[radical]]`, `[execucao]`,
@@ -63,7 +63,7 @@ mínimas que a gramática declara. Cada categoria SHALL ter ao menos um elemento
 nomeando a categoria. O elemento de `lematizacao` admite `idioma`.
 
 #### Scenario: Domínio das categorias
-- **WHEN** se executa `documentos gramatica`
+- **WHEN** se executa `gramatica mostrar`
 - **THEN** as categorias mínimas exibidas são `campos`, `operadores`, `frase`,
   `truncamento`, `lematizacao`, `proximidade`, `agrupamento`, `limite_consulta`,
   `limite_retorno`, `limite_exportacao`, `filtros`, `vocabulario_controlado`,
@@ -180,7 +180,7 @@ para cada validação desta capacidade, e exigir PROTOCOLO_ILEGIVEL só naquela 
 MUST falhar com a validação correspondente desligada.
 
 #### Scenario: Defeitos cobertos
-- **WHEN** se executa `projeto autoteste`
+- **WHEN** se executa `autoteste executar`
 - **THEN** há caso para campo obrigatório ausente, campo desconhecido, valor fora do domínio,
   categoria mínima sem elemento, filtro sem cláusula, campo de `[prosa]` desconhecido, título
   proibido em campo de `[prosa]`, marca `PENDENTE`, capacidade desconhecida e capacidade com

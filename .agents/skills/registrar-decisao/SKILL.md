@@ -57,13 +57,13 @@ artefato; quem precisa dele o recalcula. O que mais o registro não guarda está
 execução ou métrica), consultar antes:
 
 ```bash
-python3 -m rsl projeto impacto <componente>
+python3 -m rsl dependencias mostrar <componente>
 ```
 
 A entrada do histórico cita os componentes dependentes e a ação de cada aresta — regenerar,
 remedir ou revisar —, sem transcrever contagem. Aresta `manual` entra como revisão manual, e
 não como verificação automática. O estado corrente das arestas, antes e depois da emenda, é
-de `python3 -m rsl projeto cascata`.
+de `python3 -m rsl dependencias validar`.
 
 ## 3. Onde vive cada coisa
 

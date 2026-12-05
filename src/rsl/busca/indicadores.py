@@ -1,4 +1,4 @@
-"""Indicadores de qualidade da busca: o cálculo único que o relatório (`busca indicadores`) e
+"""Indicadores de qualidade da busca: o cálculo único que o relatório (`indicadores gerar`) e
 o dossiê (`projeto avaliar`) consomem.
 
 Cada registro traz a base (ou a união), o conjunto medido, as execuções lidas com a data, o

@@ -17,14 +17,14 @@ de cada termo nativo nos demais idiomas. A **etapa 2** é a dos vocabulários co
 
 | Etapa | Fase | O que faz | Grava? |
 | --- | --- | --- | --- |
-| 1 | Consistência | as regras de `documentos conferir` sobre o quadro e o registro: repetição, linha esperada, domínios, sincronia, atribuição única | não |
+| 1 | Consistência | as regras de `documentos validar` sobre o quadro e o registro: repetição, linha esperada, domínios, sincronia, atribuição única | não |
 | 1 | Padronização | recomenda a forma base de todo termo flexionado e a caixa baixa de todo termo com inicial maiúscula (fora de sigla), propõe uma forma para as que só diferem por hífen e lista a forma igual entre idiomas em linhas diferentes | não; só proposta |
 | 1 | Completude de idiomas | célula vazia de idioma que não é o nativo, numa linha cuja célula nativa tem termo, é pendência; vale para as três linhas, inclusive "Termo livre" | não |
 | 1 | STRs (relato) | depois dos blocos, a diferença por faceta entre a STR do protocolo e a gerada do quadro: termos a acrescentar, a retirar, subsumidos e duplicidades; é só relato, recomenda `strings gerar` para o detalhe e não muda o código de saída | não; só relato |
 | 1 | Sincronização (`termos validar --gravar`) | sem rede: grava o registro sincronizado com o quadro (o termo novo entra aguardando consulta; a tabela órfã sai), adota o termo recomendado com parecer ok, aplica ao quadro a substituição pelo termo adotado (em caixa baixa) e a mudança para a linha esperada, e regenera as STRs divergentes mesmo sem ação sobre o quadro | só com `--gravar` |
 | 2 | Busca (`termos buscar --gravar`) | consulta os termos aguardando consulta nos instrumentos `Automático`, sob a trava, e grava só o registro; não edita o protocolo nem imprime a listagem (para ela e para aplicar as ações: `termos validar` e `termos validar --gravar`) | só com `--gravar` |
 | 2 | Outros idiomas | para cada termo consultado na execução com recomendação, e para o termo livre nativo (sinônimos nas demais línguas), candidatos nos demais idiomas, com identificador, tipo de relação, grupo sugerido e a forma em caixa baixa | não; só impressos |
-| 2 | Sugestão (`termos buscar --sugerir`) | para cada célula pendente, candidatos no idioma dela a partir dos termos nativos da linha | não; só impressos |
+| 2 | Sugestão (`termos sugerir`) | para cada célula pendente, candidatos no idioma dela a partir dos termos nativos da linha | não; só impressos |
 | — | Listagem | só as pendências, por bloco de verificação (1, consistência do quadro; 2, sincronia do registro; 3, validação nos instrumentos), CT e termo, cada ocorrência com a sugestão: o que reprova, dessincronia, células pendentes de idioma (com a sugestão do registro), pareceres a dar, aguardando consulta, termos a adotar, ações sobre o quadro e propostas; de cada termo, só o primeiro dos recomendados | não |
 
 - **A trava.** O `termos buscar --gravar` só executa a etapa 2 sem pendência na etapa 1. Duas coisas
@@ -42,7 +42,7 @@ de cada termo nativo nos demais idiomas. A **etapa 2** é a dos vocabulários co
 - **O quadro prioriza a forma sem flexão.** Termo flexionado (o plural) recebe a forma base
   recomendada, e o agente propõe a versão já na forma base. O plural não se escreve no
   quadro: é derivado por base, na composição de cada base (adaptador e procedimento). A
-  flexão indecidível e o procedimento defasado são de `documentos conferir`, por base, e não
+  flexão indecidível e o procedimento defasado são de `documentos validar`, por base, e não
   de `termos validar`. No descritor no plural, a forma é a do instrumento: adotar a forma base
   é decisão do ReT, e ela é consultada como qualquer termo. A substituição pelo termo adotado
   que é só o plural do termo do quadro é dispensada, e a listagem o diz. A substituição pelo
@@ -64,17 +64,17 @@ de cada termo nativo nos demais idiomas. A **etapa 2** é a dos vocabulários co
 - `termos buscar --gravar`: sem pendência na etapa 1, consulta o que falta e grava o
   registro; as ações sobre o quadro ficam para `termos validar --gravar`. A lista inteira de termos recomendados de cada termo está no registro; a
   listagem mostra só o primeiro.
-- `termos buscar --sugerir`: candidatos dos instrumentos para as células pendentes. **Não
+- `termos sugerir`: candidatos dos instrumentos para as células pendentes. **Não
   grava nada** e não depende da etapa 1.
-- `termos buscar --versao FACETA IDIOMA TERMO...`: conferência efêmera dos candidatos a
-  versão (seção 2.1). **Não grava nada**, não depende da etapa 1 e não se combina com
-  `--gravar`, `--listar` nem `--sugerir`.
+- `versoes validar FACETA IDIOMA TERMO...`: conferência efêmera dos candidatos a
+  versão (seção 2.1). **Não grava nada**, não depende da etapa 1 e não aceita `--gravar`
+  nem `--listar`.
 - **Sugestões só de fonte verificável.** A célula pendente recebe a sugestão do registro (a
-  tabela órfã da mesma faceta e idioma, que sai no próximo `--gravar`) e a do `--sugerir`.
+  tabela órfã da mesma faceta e idioma, que sai no próximo `--gravar`) e a do `termos sugerir`.
   Nenhuma sugestão do script é inventada; a do agente (seção 2.1) é inferência e se declara
   assim.
 
-O código de saída da listagem é o da consistência, como em `documentos conferir`. A
+O código de saída da listagem é o da consistência, como em `documentos validar`. A
 padronização e os outros idiomas nunca o mudam, e o `--gravar` travado sai com REPROVADO.
 
 ## 2. A ordem de trabalho
@@ -86,8 +86,8 @@ padronização e os outros idiomas nunca o mudam, e o `--gravar` travado sai com
    divergente: sem rede. Antes, incluir no quadro, com autorização, a tabela órfã sugerida que
    for adotada, para não perder a consulta.
 3. **Completar o quadro (etapa 1).** Para cada célula pendente, ler as sugestões da
-   listagem e do `termos buscar --sugerir`; o agente propõe a versão (seção 2.1) e confere os
-   candidatos com `termos buscar --versao`. O ReT decide: inclui a versão, ou põe
+   listagem e do `termos sugerir`; o agente propõe a versão (seção 2.1) e confere os
+   candidatos com `versoes validar`. O ReT decide: inclui a versão, ou põe
    o marcador `—` (ou `-`) quando não há equivalente. O agente edita o quadro só com autorização
    expressa do pesquisador, e cada alteração do quadro é emenda registrada pela skill
    `registrar-decisao`.
@@ -105,7 +105,7 @@ padronização e os outros idiomas nunca o mudam, e o `--gravar` travado sai com
    para a linha esperada, e regenera as STRs divergentes, mesmo sem ação no quadro. O
    protocolo é relido antes de gravar: editado durante a execução, não é gravado. **Cada
    aplicação é emenda de busca** (quadro → STR → expressões → procedimentos → execução →
-   recuperação das sementes): conferir com `projeto impacto` e registrar pela skill `registrar-decisao`.
+   recuperação das sementes): conferir com `dependencias mostrar` e registrar pela skill `registrar-decisao`.
 6. **Listar** de novo e conferir que nada reprova.
 
 ### 2.1 A versão nos demais idiomas
@@ -117,11 +117,11 @@ conceito, e por isso a proposta é do agente. A conferência pela forma é do sc
 - **Partir do conceito definido no protocolo, e não da palavra.** Ler a questão, a faceta e
   as observações do CT, e perguntar que termo a literatura da outra língua usa para esse
   conceito. Percorrer termo a termo: a célula preenchida não garante a versão de cada termo.
-- **Propor na forma base**, sem flexão; o `--versao` recomenda a forma base do candidato
+- **Propor na forma base**, sem flexão; `versoes validar` recomenda a forma base do candidato
   flexionado.
 - **Declarar o grau de equivalência** de cada proposta: exata, parcial (mais ampla, mais
   estreita ou com outro recorte, dizendo qual) ou sem equivalente.
-- **Conferir com `termos buscar --versao`.** Ele consulta os candidatos nos instrumentos `Automático` da
+- **Conferir com `versoes validar`.** Ele consulta os candidatos nos instrumentos `Automático` da
   faceta no idioma-alvo, com as regras da busca (ordem da tabela, parada no primeiro
   descritor, pré-checagem, interrupção por fonte externa), e imprime o instrumento, o termo
   encontrado e a linha sugerida: descritor sugere "Descritores correspondentes", e entrada
@@ -129,7 +129,7 @@ conceito, e por isso a proposta é do agente. A conferência pela forma é do sc
   linha: as sugestões por prefixo são só informação, e a ausência é da consulta, não do
   conceito. Sem instrumento `Automático` no idioma, a validação é manual.
 - **Nunca propor termo para "Termo livre".** É linha de inteira responsabilidade do ReT, em
-  qualquer idioma, e nem a skill nem o `--versao` a sugerem.
+  qualquer idioma, e nem a skill nem `versoes validar` a sugerem.
 - **O marcador `—` (ou `-`) só com autorização do ReT.** Ele declara que não há equivalente; não é
   termo, não entra na STR, no registro nem na padronização. O agente não o põe para "liberar"
   a trava.
@@ -156,7 +156,7 @@ A mesma forma em dois idiomas são duas tabelas.
 - **Sincronizado com o quadro por construção.** O `--gravar` regrava o registro a partir
   do quadro: termo novo ganha tabela aguardando consulta; tabela de termo retirado sai, com
   o parecer que tivesse, sem histórico. Registro em disco dessincronizado reprova em
-  `documentos conferir` e na fase 1, nomeando os termos ausentes e excedentes.
+  `documentos validar` e na fase 1, nomeando os termos ausentes e excedentes.
 - **Tabela só com a identificação é termo aguardando consulta.** Na tabela de termo consultado, `parecer_ReT` e `termo_adotado`
   aparecem sempre, vazios até o pesquisador preenchê-los.
 - **Congelamento.** Termo com `consultado_em` não é consultado de novo, com ou sem parecer.
@@ -179,7 +179,7 @@ A mesma forma em dois idiomas são duas tabelas.
 
 - **Os instrumentos de cada faceta são os que o protocolo declara** na tabela da seção
   "Instrumentos para controle terminológico" (coluna `FCTs`), com sigla, modo, caminho e
-  idiomas na mesma linha (forma em `python3 -m rsl documentos gramatica`). Cada termo é
+  idiomas na mesma linha (forma em `python3 -m rsl gramatica mostrar`). Cada termo é
   planejado para cada instrumento da sua faceta que cubra o seu idioma. O que não está na
   tabela não é instrumento.
 - **`Caminho` é o endereço do serviço consultado.** Admite o marcador `{idioma}`, trocado
@@ -188,7 +188,7 @@ A mesma forma em dois idiomas são duas tabelas.
   (`services.php`), no endereço resolvido, qualquer que seja a sigla.
 - **Instrumento `Manual`** gera pendência de validação manual, mostrada na listagem (para o
   termo ainda sem parecer) e em
-  `projeto pendencias`; não é consultado. O pesquisador pode preencher à mão os campos do
+  `pendencias mostrar`; não é consultado. O pesquisador pode preencher à mão os campos do
   script com o resultado da consulta manual. Pendente não é "não encontrado".
 - **Precedência.** Os instrumentos `Automático` do termo são consultados **na ordem da
   tabela**, e a busca **para no primeiro que devolve o termo como descritor** (casamento
@@ -290,7 +290,7 @@ não resolveu, página que não abriu: o termo fica aguardando consulta. O contr
   projeto; onde elas não decidem, o termo não é relatado. A heurística de caixa não reconhece
   nome próprio.
 
-Estado corrente: ler em `termos validar` e em `python3 -m rsl projeto pendencias`; não
+Estado corrente: ler em `termos validar` e em `python3 -m rsl pendencias mostrar`; não
 presumir que a validação foi executada.
 
 ## 7. Ao concluir

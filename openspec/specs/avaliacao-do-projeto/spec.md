@@ -123,7 +123,7 @@ mesma informação legível por máquina. `--secao` restringe a uma seção.
 
 ### Requirement: Dossiê distinto da visão geral
 O dossiê SHALL medir a consistência pela rubrica; a visão geral do estado SHALL ser de
-`projeto panorama`. O dossiê MUST NOT ser apresentado como o andamento da revisão, e o
+`projeto mostrar`. O dossiê MUST NOT ser apresentado como o andamento da revisão, e o
 panorama MUST NOT ser apresentado como avaliação de consistência.
 
 #### Scenario: Papéis distintos
@@ -157,7 +157,7 @@ proposta e que a promoção a `PDnn` é decisão do pesquisador; nenhum subcoman
 ### Requirement: Métricas de qualidade com limiar e origem
 O relatório SHALL exibir recuperação das sementes, calibração, fidelidade, sensibilidade (fração elegível da
 diferença) e as demais métricas da tabela de índices com valor, limiar, origem e data; as
-métricas dos indicadores de busca SHALL vir do mesmo cálculo de `busca indicadores`
+métricas dos indicadores de busca SHALL vir do mesmo cálculo de `indicadores gerar`
 (`relatorio-de-indicadores`), e nenhuma delas SHALL ser calculada em dois lugares. A cobertura de campo (critério B04) mantém
 o cálculo próprio da verificação `cobertura_campo`, porque mede a cobertura dos termos nos
 blocos de cada base, não um indicador do relatório. A verificação `calibracao` SHALL existir
@@ -187,7 +187,7 @@ métrica sem limiar.
   seção não muda por causa dela
 
 #### Scenario: Mesmo valor nos dois relatórios
-- **WHEN** se executam `busca indicadores` e `projeto avaliar` sobre os mesmos dados
+- **WHEN** se executam `indicadores gerar` e `projeto avaliar` sobre os mesmos dados
 - **THEN** a recuperação das sementes, a calibração, a fração elegível (verificação `sensibilidade`) e a
   fidelidade de cada base têm o mesmo valor nas duas saídas
 

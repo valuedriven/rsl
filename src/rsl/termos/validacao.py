@@ -14,7 +14,7 @@ pareia termos.
 As fases:
 
 1. consistência interna do quadro e do registro, com as mesmas funções de `documentos
-   conferir` (repetição, linha esperada, domínio, sincronia) e a atribuição única;
+   validar` (repetição, linha esperada, domínio, sincronia) e a atribuição única;
 2. padronização da forma (número, hífen, caixa), só proposta (`padronizacao.py`);
 3. termos em outros idiomas, só impressos, para os termos consultados na execução com
    `--gravar` (`idiomas.py`);
@@ -29,7 +29,7 @@ As fases:
    termos recomendados; a lista inteira fica no registro.
 
 Sem `--gravar` (ou com `--listar`), nenhuma requisição é feita e nada é gravado. O código de
-saída segue `documentos conferir`: o da fase 1; padronização e outros idiomas nunca o mudam.
+saída segue `documentos validar`: o da fase 1; padronização e outros idiomas nunca o mudam.
 
 CONGELAMENTO: termo com `consultado_em` não é consultado de novo, com ou sem parecer. Para
 reconsultar, o pesquisador apaga os campos do script da tabela. O termo interrompido por
@@ -123,7 +123,7 @@ def consulta_pendentes(d, tabelas, chamar, grava, emite=print, parada=True,
 
 # --------------------------------------------------------------- fase 1: consistência
 def consistencia(ctx, d):
-    """Problemas da fase 1: as regras de `documentos conferir` sobre o quadro e o registro
+    """Problemas da fase 1: as regras de `documentos validar` sobre o quadro e o registro
     (`coerencia.problemas_classificacao`) e a atribuição única do quadro."""
     from ..coerencia import Problema, Resultado, problemas_classificacao  # noqa: PLC0415
     from ..geracao import problemas_atribuicao                      # noqa: PLC0415
@@ -187,7 +187,7 @@ def etapa1_bloqueia(ctx, d):
 # --------------------------------------------------------------- fase 6: listagem
 CMD_SINCRONIZA = "python3 -m rsl termos validar --gravar"
 CMD_BUSCA = "python3 -m rsl termos buscar --gravar"
-CMD_SUGERE = "python3 -m rsl termos buscar --sugerir"
+CMD_SUGERE = "python3 -m rsl termos sugerir"
 CMD_STR = "python3 -m rsl strings gerar"
 
 
@@ -439,7 +439,7 @@ def listagem(ctx, d, tabelas, emite=print, gravou=False, fase3=None, aplicadas=N
         if _sem_sincronia(texto):
             continue
         fid, termo, idioma = _localiza(d, texto)
-        arv.poe(fid, termo, idioma, f"reprova (`documentos conferir`): {texto}")
+        arv.poe(fid, termo, idioma, f"reprova (`documentos validar`): {texto}")
     try:
         lidas = R.le(ctx.texto_validacao, caminho)
     except DadosInvalidos:
@@ -562,7 +562,7 @@ def listagem(ctx, d, tabelas, emite=print, gravou=False, fase3=None, aplicadas=N
             arv.poe(None, None, None,
                     f"{n} divergência(s) da linha \"Descritores correspondentes\" só "
                     f"relatada(s) até todo termo ter parecer (detalhe em `documentos "
-                    f"conferir`)")
+                    f"validar`)")
     if arv:
         arv.imprime(emite)
     else:
@@ -626,28 +626,23 @@ def linha_sugerida(campos):
 
 
 def argumentos_da_versao(d, a):
-    """(faceta, idioma, termos) do `--versao`; Uso no argumento fora da forma."""
-    valores = a.versao
-    if (getattr(a, "gravar", False) or getattr(a, "listar", False)
-            or getattr(a, "sugerir", False)):
-        raise Uso("`--versao` não se combina com `--gravar`, `--listar` nem `--sugerir`: a "
-                  "conferência da versão não grava")
-    if len(valores) < 3:
-        raise Uso(f"`--versao FACETA IDIOMA TERMO...`: faltam argumentos em {valores}; ao "
-                  f"menos um termo é exigido")
-    fid, idioma, termos = valores[0], valores[1], [x.strip() for x in valores[2:]]
+    """(faceta, idioma, termos) de `versoes validar`; Uso no argumento fora da forma."""
+    fid, idioma = a.faceta, a.idioma
+    termos = [x.strip() for x in a.termo]
+    if not termos:
+        raise Uso("`versoes validar FACETA IDIOMA TERMO...`: ao menos um termo é exigido")
     ids = [f["id"] for f in d["tabelas"]]
     if fid not in ids:
-        raise Uso(f"`--versao`: faceta {fid!r} fora da tabela de facetas {ids}")
+        raise Uso(f"`versoes validar`: faceta {fid!r} fora da tabela de facetas {ids}")
     nativa = lingua_nativa(d["idiomas"])
     if idioma not in d["idiomas"]:
-        raise Uso(f"`--versao`: idioma {idioma!r} fora do cabeçalho do quadro "
+        raise Uso(f"`versoes validar`: idioma {idioma!r} fora do cabeçalho do quadro "
                   f"{list(d['idiomas'])}")
     if idioma == nativa:
-        raise Uso(f"`--versao`: {idioma!r} é a língua nativa; a versão é para os demais "
-                  f"idiomas {[i for i in d['idiomas'] if i != nativa]}")
+        raise Uso(f"`versoes validar`: {idioma!r} é a língua nativa; a versão é para os "
+                  f"demais idiomas {[i for i in d['idiomas'] if i != nativa]}")
     if not all(termos):
-        raise Uso("`--versao`: termo vazio")
+        raise Uso("`versoes validar`: termo vazio")
     return fid, idioma, termos
 
 
@@ -797,25 +792,34 @@ def sugestoes_dos_instrumentos(d, celulas, chamar):
     return saida
 
 
-def cmd_buscar(ctx, a, chamar=None, emite=print):
-    """`termos buscar [--gravar | --sugerir | --versao FACETA IDIOMA TERMO...]`: a etapa 2,
-    dos vocabulários controlados. Sem opção, só lista, sem rede. `chamar` injeta respostas
-    no autoteste."""
+def cmd_sugerir(ctx, a, chamar=None, emite=print):
+    """`termos sugerir`: para cada célula pendente de idioma, os candidatos dos instrumentos
+    a partir dos termos nativos da linha. Não grava e não depende da etapa 1."""
     d = ctx.protocolo()
-    if getattr(a, "versao", None) is not None:
-        fid, idioma, termos = argumentos_da_versao(d, a)
-        return confere_versao(d, fid, idioma, termos, _rede(chamar), emite, ctx)
-    gravar, sugerir = getattr(a, "gravar", False), getattr(a, "sugerir", False)
-    if gravar and sugerir:
-        raise Uso("`--sugerir` não se combina com `--gravar`: a sugestão não grava")
+    _, lidas = _le_registro(ctx)
+    tabelas = R.sincroniza(d, lidas)
+    _, celulas = etapa1(ctx, d)
+    emite(f"SUGESTÕES DOS INSTRUMENTOS — {len(celulas)} célula(s) pendente(s) de idioma "
+          f"(nada é gravado: nem o registro nem o protocolo).")
+    fase3 = sugestoes_dos_instrumentos(d, celulas, _rede(chamar)) if celulas else []
+    return listagem(ctx, d, tabelas, emite, fase3=fase3, comando="buscar")
+
+
+def cmd_versoes(ctx, a, chamar=None, emite=print):
+    """`versoes validar FACETA IDIOMA TERMO...`: conferência efêmera da versão de um termo
+    nativo nos instrumentos `Automático` da faceta no idioma. Não grava."""
+    d = ctx.protocolo()
+    fid, idioma, termos = argumentos_da_versao(d, a)
+    return confere_versao(d, fid, idioma, termos, _rede(chamar), emite, ctx)
+
+
+def cmd_buscar(ctx, a, chamar=None, emite=print):
+    """`termos buscar [--gravar]`: a etapa 2, dos vocabulários controlados. Sem opção, só
+    lista, sem rede. `chamar` injeta respostas no autoteste."""
+    d = ctx.protocolo()
+    gravar = getattr(a, "gravar", False)
     caminho, lidas = _le_registro(ctx)
     tabelas = R.sincroniza(d, lidas)
-    if sugerir:
-        _, celulas = etapa1(ctx, d)
-        emite(f"SUGESTÕES DOS INSTRUMENTOS — {len(celulas)} célula(s) pendente(s) de idioma "
-              f"(nada é gravado: nem o registro nem o protocolo).")
-        fase3 = sugestoes_dos_instrumentos(d, celulas, _rede(chamar)) if celulas else []
-        return listagem(ctx, d, tabelas, emite, fase3=fase3, comando="buscar")
     if not gravar:
         return listagem(ctx, d, tabelas, emite, comando="buscar")
     # A trava: antes de qualquer rede, e sem gravar o registro nem editar o protocolo.

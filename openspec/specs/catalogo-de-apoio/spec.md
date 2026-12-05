@@ -15,7 +15,7 @@ ausente ou ilegível MUST terminar com o código DADOS. A leitura dos passos MUS
 bloco gerado do guia.
 
 #### Scenario: Passo com skill e script
-- **WHEN** um passo cita `redigir-questoes-de-revisao` e `busca importar`
+- **WHEN** um passo cita `redigir-questoes-de-revisao` e `execucoes importar`
 - **THEN** o catálogo mostra o passo nas visões por passo, por skill e por script
 
 #### Scenario: Passo sem apoio
@@ -27,7 +27,7 @@ bloco gerado do guia.
 - **THEN** o comando termina com DADOS, nomeando o arquivo
 
 #### Scenario: Citação no bloco gerado não conta
-- **WHEN** o bloco gerado cita `busca importar` no índice por comando
+- **WHEN** o bloco gerado cita `execucoes importar` no índice por comando
 - **THEN** a leitura dos passos não conta essa citação, e a âncora do comando vem só dos
   passos e da tabela de conferências transversais
 
@@ -90,19 +90,19 @@ admitindo continuação.
 A citação num subitem de script SHALL conter só `python3 -m rsl`, o caminho do comando e as
 opções `--longas` que distinguem o uso no passo. Placeholder, posicional, valor de opção,
 colchete ou reticência na citação MUST reprovar com REPROVADO, nomeando o passo, o comando
-e o token, sem interromper as demais conferências. `documentos gramatica` SHALL declarar
+e o token, sem interromper as demais conferências. `gramatica mostrar` SHALL declarar
 esta regra e a da linha única na descrição dos dois rótulos de script.
 
 #### Scenario: Citação com placeholder
-- **WHEN** um subitem `Script principal:` cita `python3 -m rsl busca sondar SIGLA SDn`
-- **THEN** `catalogo gerar` termina com REPROVADO, nomeando o passo, o comando e `SIGLA`
+- **WHEN** um subitem `Script principal:` cita `python3 -m rsl busca sondar BASE SDn`
+- **THEN** `catalogo gerar` termina com REPROVADO, nomeando o passo, o comando e `BASE`
 
 #### Scenario: Citação com valor de opção
-- **WHEN** um subitem `Script:` cita `python3 -m rsl busca importar --retorno RETORNO`
+- **WHEN** um subitem `Script:` cita `python3 -m rsl execucoes importar --retorno RETORNO`
 - **THEN** `catalogo gerar` termina com REPROVADO, nomeando o passo, o comando e `RETORNO`
 
 #### Scenario: Gramática exibida
-- **WHEN** se executa `python3 -m rsl documentos gramatica`
+- **WHEN** se executa `python3 -m rsl gramatica mostrar`
 - **THEN** a descrição de `Script principal` e de `Script` diz que o subitem tem uma linha
   e que a citação traz só o caminho e as opções que distinguem o uso
 
@@ -128,12 +128,12 @@ Caminho ou opção inexistente MUST reprovar.
 - **THEN** a conferência reprova, nomeando a opção
 
 #### Scenario: Placeholder não é comando
-- **WHEN** a citação é `python3 -m rsl busca gerar --gravar SIGLA`
-- **THEN** `SIGLA` não é tratado como comando nem como opção, e a conferência reprova
-  nomeando `SIGLA` como token fora da citação
+- **WHEN** a citação é `python3 -m rsl busca gerar --gravar BASE`
+- **THEN** `BASE` não é tratado como comando nem como opção, e a conferência reprova
+  nomeando `BASE` como token fora da citação
 
 #### Scenario: Comando não citado
-- **WHEN** `projeto pendencias` existe no parser e não é citado nem declarado transversal
+- **WHEN** `pendencias mostrar` existe no parser e não é citado nem declarado transversal
 - **THEN** a conferência reprova, nomeando o comando não integrado
 
 ### Requirement: Cobertura declarada
@@ -305,19 +305,19 @@ Comando sem âncora, principal em mais de um passo, ou transversal e principal a
 reprovar.
 
 #### Scenario: Vários comandos principais no mesmo passo
-- **WHEN** `busca derivar`, `conferencia fidelidade` e `conferencia sensibilidade` são `Script principal:` do mesmo passo
+- **WHEN** `expressoes derivar`, `fidelidade medir` e `sensibilidade medir` são `Script principal:` do mesmo passo
 - **THEN** a conferência aceita, e cada um é principal nesse passo
 
 #### Scenario: Comando só de apoio
-- **WHEN** `busca derivar` é citado só em linhas `Script:` e não é transversal
+- **WHEN** `expressoes derivar` é citado só em linhas `Script:` e não é transversal
 - **THEN** a conferência reprova, nomeando o comando sem passo principal
 
 #### Scenario: Comando principal em dois passos
-- **WHEN** `busca derivar` é `Script principal:` em dois passos
+- **WHEN** `expressoes derivar` é `Script principal:` em dois passos
 - **THEN** a conferência reprova, nomeando o comando e os dois passos
 
 #### Scenario: Transversal como principal
-- **WHEN** `documentos conferir` está na tabela de conferências transversais e é `Script principal:` de um passo
+- **WHEN** `documentos validar` está na tabela de conferências transversais e é `Script principal:` de um passo
 - **THEN** a conferência reprova, nomeando o comando e o passo
 
 ### Requirement: Autoteste das âncoras

@@ -679,7 +679,7 @@ def estruturais(ctx, g):
             and not any("aparece em linhas diferentes entre idiomas" in x for x in sem))
     cod, msgs = resultado(lambda: conferir(ctx))
     g.testa("conferência estrutural não reprova: nenhuma mensagem dela em documentos "
-            "conferir",
+            "validar",
             not any("células vazias" in m or "aparece em linhas diferentes" in m for m in msgs),
             f"{cod.name} {msgs[:1]}")
 
@@ -688,7 +688,7 @@ def estruturais(ctx, g):
 def registros(ctx, g):
     """Forma do registro (ida e volta, campo desconhecido, chave repetida, formato anterior,
     domínios), sincronia com o quadro, a reprovação do registro dessincronizado em
-    `documentos conferir`, e o congelamento."""
+    `documentos validar`, e o congelamento."""
     from ..coerencia import conferir                               # noqa: PLC0415
     from . import resultado                                        # noqa: PLC0415
     d = ctx.protocolo()
@@ -858,14 +858,14 @@ def registros(ctx, g):
             R.chave_de(fora) in [R.chave_de(x) for x in desligada])
 
     cod, msgs = resultado(lambda: conferir(ctx.com_validacao(R.escreve(lidas))))
-    g.testa("documentos conferir reprova o registro dessincronizado, nomeando o termo "
+    g.testa("documentos validar reprova o registro dessincronizado, nomeando o termo "
             "ausente e a tabela excedente",
             cod == Saida.REPROVADO
             and any("ausente do registro" in m and repr(termo) in m for m in msgs)
             and any("sem termo no quadro" in m and repr(fora["termo"]) in m for m in msgs),
             f"{cod.name} {msgs[:2]}")
     cod, msgs = resultado(lambda: conferir(ctx))
-    g.testa("documentos conferir não reprova o registro sincronizado",
+    g.testa("documentos validar não reprova o registro sincronizado",
             not any("dessincronizado" in m for m in msgs), f"{msgs[:1]}")
 
     congelamento(ctx, g)
@@ -1266,7 +1266,7 @@ def comando(ctx, g):
     _, out = _quieto(lambda: cmd_pendencias(ctx_m))
     com_manual = sum(1 for t in R.sincroniza(dm, R.le(ctx.texto_validacao, "registro"))
                      if manuais(dm, t["faceta"], t["idioma"]) and not R.parecer(t))
-    g.testa("projeto pendencias deriva a pendência manual do protocolo",
+    g.testa("pendencias mostrar deriva a pendência manual do protocolo",
             com_manual == 0 or f"{com_manual} termo(s) pendente de validação manual" in out,
             out[:200])
     saida = []
@@ -1363,7 +1363,7 @@ def edicao(ctx, g):
                     == [x["linhas"] for x in d_depois["tabelas"]], out[-300:])
             cod_c, msgs = resultado(lambda: conferir(
                 ctx_t.com_texto(depois).com_validacao(ctx.texto_validacao)))
-            g.testa("`documentos conferir` deixa de reprovar a STR regenerada",
+            g.testa("`documentos validar` deixa de reprovar a STR regenerada",
                     not any("difere da STR gerada" in m for m in msgs),
                     f"{cod_c.name} {msgs[:1]}")
         with tempfile.TemporaryDirectory() as tmp:

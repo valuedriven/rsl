@@ -195,7 +195,7 @@ def tem_resultado(ctx, fonte, sementes):
 
 
 def pendencias(ctx, d):
-    """Linhas de `projeto pendencias`, calculadas das respostas, dos marcadores e da cópia.
+    """Linhas de `pendencias mostrar`, calculadas das respostas, dos marcadores e da cópia.
     Sem resultado da OpenAlex de semente nenhuma, o cache é tratado como ausente, e não como
     consulta interrompida para todas: nenhuma pendência que dependa dela se relata, e só o
     resumo ausente no item, calculado da cópia. A semente cujo item já tem todos os campos

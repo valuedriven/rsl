@@ -23,6 +23,26 @@ objeto legível por máquina.
 """
 
 
+# Seções da ajuda do topo: cada componente em exatamente uma (conferido pelo autoteste).
+SECOES = (
+    ("Documentos e projeto", ("documentos", "gramatica", "dados", "projeto", "pendencias",
+                              "dependencias", "autoteste", "configuracao", "catalogo")),
+    ("Vocabulário e strings", ("termos", "versoes", "strings")),
+    ("Sementes", ("sementes",)),
+    ("Preparação da busca na base", ("busca",)),
+    ("Execuções e derivação", ("execucoes", "registros", "expressoes", "triagem")),
+    ("Medidas da busca", ("cobertura", "recuperacao", "fidelidade", "sensibilidade",
+                          "indicadores")),
+)
+
+
+def _secoes():
+    """Texto das seções da ajuda do topo."""
+    linhas = ["Componentes por seção (`python3 -m rsl <componente> -h` lista as ações):"]
+    linhas += [f"  {titulo}: {', '.join(comps)}" for titulo, comps in SECOES]
+    return "\n".join(linhas) + "\n\n"
+
+
 class _Parser(argparse.ArgumentParser):
     """Erro de argumento sai com USO, e a última linha nomeia o código."""
 
@@ -45,7 +65,7 @@ def _cmd(modulo, funcao, contexto=True):
 
 def _parser():
     """(parser, {grupo: parser do grupo})."""
-    ap = _Parser(prog="python3 -m rsl", description=__doc__, epilog=AJUDA,
+    ap = _Parser(prog="python3 -m rsl", description=__doc__, epilog=_secoes() + AJUDA,
                  formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(title="subcomandos", metavar="<subcomando>")
     grupos = {}          # nome do grupo → parser do grupo (para a ajuda do grupo)
@@ -68,25 +88,23 @@ def _parser():
         return p
 
     grupo("documentos", "protocolo, fontes dos procedimentos de busca, sementes e guia de "
-          "procedimentos: conferência e gramática")
-    novo("documentos", "conferir", "lê o protocolo e a fonte de cada procedimento de busca, "
+          "procedimentos: conferência de coerência")
+    novo("documentos", "validar", "lê o protocolo e a fonte de cada procedimento de busca, "
          "confere o procedimento gravado contra a geração e relata problemas de coerência",
          "coerencia", "cmd_conferir")
-    novo("documentos", "gramatica", "exibe o contrato de forma que o leitor exige do "
+
+    grupo("gramatica", "contrato de forma que o leitor exige dos documentos")
+    novo("gramatica", "mostrar", "exibe o contrato de forma que o leitor exige do "
          "protocolo, da fonte dos procedimentos de busca, do arquivo de sementes, do arquivo "
          "de exceções de flexão, do resultado de sondagem e do arquivo de avaliação",
          "relatorio", "cmd_gramatica", contexto=False)
 
     grupo("dados", "arquivos alimentados pela execução")
-    novo("dados", "conferir", "confere os arquivos alimentados contra o protocolo",
+    novo("dados", "validar", "confere os arquivos alimentados contra o protocolo",
          "dados", "cmd_conferir_dados")
 
-    grupo("projeto", "visão geral, avaliação, cascata, autoteste e pendências")
-    novo("projeto", "autoteste", "injeta defeitos em cópias e exige que cada conferência "
-         "os reprove com o código esperado", "autoteste", "cmd_autoteste")
-    novo("projeto", "pendencias", "relata as pendências dos artefatos, sem escrever",
-         "dados", "cmd_pendencias")
-    p = novo("projeto", "panorama", "imprime numa só execução o estado do projeto: etapa "
+    grupo("projeto", "visão geral e dossiê de consistência do projeto")
+    p = novo("projeto", "mostrar", "imprime numa só execução o estado do projeto: etapa "
              "inferida com a evidência, artefatos, execuções, métricas, pendências e próximo "
              "passo; não grava arquivo e não acessa rede",
              "avaliacao.comandos", "cmd_panorama")
@@ -119,34 +137,45 @@ def _parser():
                    help="emite o dossiê em JSON")
     p.add_argument("--secao", metavar="ID",
                    help="restringe a exibição a uma seção; o índice global não muda")
-    p = novo("projeto", "impacto", "imprime o fecho transitivo dos dependentes do componente, "
-             "em ordem topológica, com o tipo de cada aresta e a ação exigida",
+
+    grupo("pendencias", "pendências registradas dos artefatos")
+    novo("pendencias", "mostrar", "relata as pendências dos artefatos, sem escrever",
+         "dados", "cmd_pendencias")
+
+    grupo("dependencias", "grafo de dependências entre os artefatos: impacto, estado das "
+          "arestas e regeneração do defasado")
+    p = novo("dependencias", "mostrar", "imprime o fecho transitivo dos dependentes do "
+             "componente, em ordem topológica, com o tipo de cada aresta e a ação exigida",
              "avaliacao.comandos", "cmd_impacto")
     p.add_argument("componente", metavar="COMPONENTE",
                    help="id do componente no grafo (ex.: CT3, STR3, ENG)")
     p.add_argument("--json", action="store_true", help="emite o impacto em JSON")
-    p = novo("projeto", "cascata", "relata o estado corrente de cada aresta do grafo, "
+    p = novo("dependencias", "validar", "relata o estado corrente de cada aresta do grafo, "
              "reusando as conferências existentes; aresta manual é declarada não detectável "
              "e componente de código é provado pelo autoteste, não executado por padrão",
              "avaliacao.comandos", "cmd_cascata")
-    p.add_argument("--json", action="store_true", help="emite a cascata em JSON")
-    p = novo("projeto", "atualizar", "lista, em ordem topológica, as arestas de construção "
-             "com ação `regenerar` que `projeto cascata` relata defasadas, com o comando "
-             "declarado de cada uma ou `regenerar à mão`; sem --gravar, nada é gravado. Com "
-             "--gravar, executa na ordem o comando de cada aresta com --gravar e a confere de "
-             "novo, parando no primeiro comando que falha, na primeira aresta que continua "
-             "defasada ou na primeira sem comando. Só as ações `regenerar` com comando "
-             "declarado são executadas: `remedir` e `revisar` ficam listadas como pendentes",
-             "avaliacao.comandos", "cmd_atualizar")
+    p.add_argument("--json", action="store_true", help="emite o estado das arestas em JSON")
+    p = novo("dependencias", "atualizar", "lista, em ordem topológica, as arestas de "
+             "construção com ação `regenerar` que `dependencias validar` relata defasadas, com "
+             "o comando declarado de cada uma ou `regenerar à mão`; sem --gravar, nada é "
+             "gravado. Com --gravar, executa na ordem o comando de cada aresta com --gravar e "
+             "a confere de novo, parando no primeiro comando que falha, na primeira aresta que "
+             "continua defasada ou na primeira sem comando. Só as ações `regenerar` com "
+             "comando declarado são executadas: `remedir` e `revisar` ficam listadas como "
+             "pendentes", "avaliacao.comandos", "cmd_atualizar")
     p.add_argument("--gravar", action="store_true",
                    help="executa os comandos de regeneração; sem ela, nada é gravado")
+
+    grupo("autoteste", "bateria de provas das conferências")
+    novo("autoteste", "executar", "injeta defeitos em cópias e exige que cada conferência "
+         "os reprove com o código esperado", "autoteste", "cmd_autoteste")
 
     grupo("configuracao", "parâmetros em uso e a sua origem")
     novo("configuracao", "mostrar", "resume o que foi lido e os parâmetros em uso, com a "
          "origem", "relatorio", "cmd_mostrar")
 
     grupo("termos", "controle terminológico: consistência do quadro, padronização, busca "
-          "nos instrumentos e registro por termo")
+          "nos instrumentos, registro por termo e sugestão para célula pendente de idioma")
     p = novo("termos", "validar", "etapa 1 do controle terminológico, sem rede: "
              "consistência do quadro e do registro, padronização da forma (a forma base e a "
              "caixa baixa) e completude de idiomas (célula vazia de idioma que não é o "
@@ -180,24 +209,28 @@ def _parser():
              "consultado nem os instrumentos planejados na consulta, de modo que a mudança de "
              "Caminho e o acréscimo de instrumento a uma faceta não reabrem termo (para "
              "reconsultar, apagar os campos do script da tabela). Incluir e retirar termo "
-             "continuam com o pesquisador", "termos.validacao",
-             "cmd_buscar")
+             "continuam com o pesquisador. A sugestão para célula pendente é de "
+             "`termos sugerir`, e a conferência de uma versão, de `versoes validar`",
+             "termos.validacao", "cmd_buscar")
     p.add_argument("--gravar", action="store_true",
                    help="consulta os termos aguardando consulta, uma requisição por vez, e "
                         "grava o registro; não edita o protocolo nem imprime a listagem (para "
                         "elas, `termos validar` e `termos validar --gravar`)")
-    p.add_argument("--sugerir", action="store_true",
-                   help="para cada célula pendente de idioma, consulta os instrumentos a "
-                        "partir dos termos nativos da linha e imprime os candidatos no idioma "
-                        "da célula, uma requisição por vez; nada é gravado; não depende da "
-                        "etapa 1 e não se combina com --gravar")
-    p.add_argument("--versao", nargs="+", metavar=("FACETA IDIOMA TERMO", "TERMO"),
-                   help="--versao FACETA IDIOMA TERMO...: confere candidatos a versão de um "
-                        "termo nativo nos instrumentos Automático da faceta no idioma (que não "
-                        "é o nativo), com as regras da busca, e imprime o instrumento, o termo "
-                        "encontrado, a linha sugerida, a forma base e a caixa baixa; nada é "
-                        "gravado (nem o registro nem o protocolo); não se combina com "
-                        "--gravar, --listar nem --sugerir")
+    novo("termos", "sugerir", "para cada célula pendente de idioma, consulta os instrumentos "
+         "a partir dos termos nativos da linha e imprime os candidatos no idioma da célula, "
+         "uma requisição por vez; nada é gravado (nem o registro nem o protocolo) e não "
+         "depende da etapa 1", "termos.validacao", "cmd_sugerir")
+
+    grupo("versoes", "versão de um termo nativo nos demais idiomas do quadro")
+    p = novo("versoes", "validar", "confere candidatos a versão de um termo nativo nos "
+             "instrumentos Automático da faceta FACETA no idioma IDIOMA (que não é o nativo), "
+             "com as regras da busca, e imprime o instrumento, o termo encontrado, a linha "
+             "sugerida, a forma base e a caixa baixa; nada é gravado (nem o registro nem o "
+             "protocolo) e não depende da etapa 1", "termos.validacao", "cmd_versoes")
+    p.add_argument("faceta", metavar="FACETA", help="faceta da tabela de facetas (ex.: FCT3)")
+    p.add_argument("idioma", metavar="IDIOMA",
+                   help="idioma do cabeçalho do quadro, diferente do nativo (ex.: en)")
+    p.add_argument("termo", metavar="TERMO", nargs="+", help="candidato a versão; um ou mais")
 
     grupo("strings", "strings de busca por faceta geradas do quadro")
     p = novo("strings", "gerar", "calcula cada STR a partir do quadro terminológico e "
@@ -236,13 +269,14 @@ def _parser():
                         "criar → retirar), com controle de versão, e roda as etapas "
                         "encadeadas; conflito, limite ou pedido de espera interrompem sem nova "
                         "tentativa")
-    p.add_argument("--sementes", metavar="CAMINHO",
+    p.add_argument("--sementes", metavar="ARQUIVO",
                    help="arquivo de sementes desta execução, no lugar do de [documentos] "
                         "sementes, usado em todas as etapas encadeadas; dentro da raiz do "
                         "projeto. Outro arquivo que não o configurado gera um aviso: os demais "
                         "comandos leem o configurado e podem reprovar com DADOS")
 
-    grupo("cobertura", "cobertura lexical (dry run) das sementes sobre a cópia do Zotero")
+    grupo("cobertura", "cobertura lexical (dry run) das sementes sobre a "
+          "cópia do Zotero")
     p = novo("cobertura", "ensaiar", "cobertura lexical (dry run) sobre a cópia do Zotero: "
              "imprime os termos de cada faceta no título, nas palavras-chave e no resumo de "
              "cada semente, com o campo onde apareceram, e as composições das facetas "
@@ -252,8 +286,8 @@ def _parser():
     p.add_argument("--force", action="store_true",
                    help="baixa de novo a cópia da coleção de sementes, mesmo sem mudança no "
                         "Zotero")
-    grupo("recuperacao", "recuperação das sementes: medição contra o limiar e diagnóstico "
-          "da perda")
+    grupo("recuperacao", "recuperação das sementes: medição contra o limiar e "
+          "diagnóstico da perda")
     p = novo("recuperacao", "medir", "mede a recuperação das sementes do conjunto-semente, "
              "pelo título e pelo DOI, contra o limiar do protocolo; lê só as execuções "
              "registradas da executada", "busca.recuperacao", "cmd_recuperacao")
@@ -266,26 +300,89 @@ def _parser():
              "grava as saídas", "busca.anatomia", "cmd_diagnosticar")
     p.add_argument("base", metavar="BASE")
     p.add_argument("--retorno", nargs=2, action="append", default=[],
-                   metavar=("N", "K"), type=int,
-                   help="retorno K exibido pelo nível N submetido; um por nível")
+                   metavar=("NIVEL", "RETORNO"), type=int,
+                   help="retorno RETORNO exibido pelo nível NIVEL submetido; um por nível")
     p.add_argument("--exportacao", nargs=2, action="append", default=[],
-                   metavar=("N", "ARQUIVO"),
-                   help="exportação do nível N, quando K > 0")
-    p.add_argument("--data-hora", help="data e hora da submissão, ISO 8601; obrigatória com "
-                                       "resultado, sem padrão")
+                   metavar=("NIVEL", "ARQUIVO"),
+                   help="exportação do nível NIVEL, quando o retorno é maior que zero")
+    p.add_argument("--data-hora", metavar="DATA_HORA",
+                   help="data e hora da submissão, ISO 8601; obrigatória com resultado, sem "
+                        "padrão")
     p.add_argument("--force", action="store_true",
                    help="baixa de novo todas as cópias que o comando usa, inclusive a das "
                         "sementes")
+    grupo("fidelidade", "conjunto derivado contra a execução direta")
+    p = novo("fidelidade", "medir", "compara o conjunto derivado com a execução direta",
+             "busca.fidelidade", "cmd_fidelidade")
+    p.add_argument("base", metavar="BASE")
+    p.add_argument("expressao", metavar="EXPRESSAO")
+    p.add_argument("arquivo", metavar="ARQUIVO", nargs="?", default=None,
+                   help="exportação da execução direta (padrão: a registrada da expressão "
+                        "na base)")
+    p.add_argument("--force", action="store_true",
+                   help="baixa de novo todas as cópias que o comando usa, inclusive a das "
+                        "sementes")
+    grupo("sensibilidade", "perda da sonda para a executada, análise da "
+          "perda e simulação da executada ampliada")
+    p = novo("sensibilidade", "medir", "mede a perda da sonda para a executada e "
+             "grava a amostra a classificar. A amostra fica em `[analise] sensibilidade`, "
+             "com `elegivel` vazio, `yes` ou `no`; o `resumo` é o link para a visão de "
+             "leitura em temporários e permanece em toda entrada, inclusive classificada",
+             "busca.sensibilidade", "cmd_sensibilidade")
+    p.add_argument("base", metavar="BASE", nargs="?", default=None,
+                   help="sigla da base; sem ela, todas as bases")
+    p.add_argument("--force", action="store_true",
+                   help="baixa de novo todas as cópias que o comando usa, inclusive a das "
+                        "sementes")
+    p = novo("sensibilidade", "diagnosticar", "analisa a perda da sensibilidade: facetas "
+             "reconhecidas na amostra classificada, termos candidatos (gravados em "
+             "`[saidas] candidatos`) e palavras-chave excluídas; não altera string, protocolo "
+             "nem fonte. A simulação de termos é de `sensibilidade simular`",
+             "busca.simulacao", "cmd_diagnosticar")
+    p.add_argument("base", metavar="BASE")
+    p.add_argument("--force", action="store_true",
+                   help="baixa de novo todas as cópias que o comando usa, inclusive a das "
+                        "sementes")
+    p = novo("sensibilidade", "simular", "simula a executada ampliada pelos termos de "
+             "--termo sobre os registros da perda e relata, para o conjunto e para cada termo, "
+             "os elegíveis e não elegíveis da amostra recuperados e o acréscimo; exige ao "
+             "menos um --termo e não grava arquivo. A análise da perda é de "
+             "`sensibilidade diagnosticar`", "busca.simulacao", "cmd_simular")
+    p.add_argument("base", metavar="BASE")
+    p.add_argument("--termo", nargs=2, action="append", default=[],
+                   metavar=("FCTn", "TERMO"),
+                   help="termo a acrescentar à faceta não âncora FCTn na simulação; repetível "
+                        "e obrigatório")
+    p.add_argument("--force", action="store_true",
+                   help="baixa de novo todas as cópias que o comando usa, inclusive a das "
+                        "sementes")
+    grupo("indicadores", "relatório dos indicadores de qualidade")
+    p = novo("indicadores", "gerar", "calcula os indicadores de qualidade da busca "
+             "(recuperação das sementes, calibração, sensibilidade, fração elegível, "
+             "fidelidade, fração cega e integridade), com numerador, denominador, limiar e "
+             "origem, imprime e grava o relatório regenerável em `[saidas] indicadores`; sem "
+             "BASE, cobre todas as bases da tabela e a união. Confere com o Zotero cada "
+             "cópia de que precisa (das execuções e das sementes) antes de calcular, sem "
+             "consultar a OpenAlex nem o Crossref; com --force, baixa de novo",
+             "busca.indicadores", "cmd_indicadores")
+    p.add_argument("sigla", metavar="BASE", nargs="?", default=None,
+                   help="sigla da base; sem ela, todas as bases e a união")
+    p.add_argument("--force", action="store_true",
+                   help="baixa de novo todas as cópias que o comando usa, inclusive a das "
+                        "sementes")
+    p.add_argument("--json", action="store_true",
+                   help="emite os registros dos indicadores em JSON no stdout; o relatório "
+                        "Markdown continua sendo gravado em `[saidas] indicadores`")
 
-    grupo("busca", "passos da busca: pasta da base, sondagens de sintaxe, procedimento de "
-          "busca, importação das execuções, deduplicação e derivação das expressões")
+    grupo("busca", "preparação da busca na base: pasta da base, sondagens de sintaxe e "
+          "procedimento de busca")
     p = novo("busca", "iniciar", "cria a pasta de uma base já registrada no protocolo, com "
              "adaptador.toml, sondagens.toml e estrategia.toml, o derivável preenchido e os "
              "campos não deriváveis marcados PENDENTE; não cria o procedimento.md e não "
              "sobrescreve pasta existente", "procedimentos", "cmd_iniciar")
-    p.add_argument("sigla", metavar="SIGLA")
+    p.add_argument("sigla", metavar="BASE")
     p = novo("busca", "sondar", "sem --retorno, imprime o roteiro completo da sondagem SDn "
-             "da base SIGLA, com o resultado registrado vigente, e nada grava; com --retorno, "
+             "da base BASE, com o resultado registrado vigente, e nada grava; com --retorno, "
              "grava o resultado, com selo, no bloco de resultados do sondagens.toml da pasta "
              "da base (só o bloco; o roteiro fica intacto), substituindo o resultado anterior "
              "da mesma sondagem e com o texto de cada consulta como está no roteiro (a "
@@ -298,15 +395,15 @@ def _parser():
              "SDn, exige --folha (grava a folha de sessão em [saidas] folha_sondagens, sem "
              "tocar a pasta da base) ou --lote ARQUIVO (registra as sondagens preenchidas da "
              "folha, tudo ou nada, numa só gravação)", "sondagens", "cmd_sondar")
-    p.add_argument("sigla", metavar="SIGLA")
+    p.add_argument("sigla", metavar="BASE")
     p.add_argument("sondagem", metavar="SDn", nargs="?", default=None)
-    p.add_argument("--retorno", action="append", type=int, default=[],
+    p.add_argument("--retorno", action="append", type=int, default=[], metavar="RETORNO",
                    help="retorno exibido, uma vez por consulta declarada, na ordem; com ele, "
                         "o comando registra")
-    p.add_argument("--leitura", type=int, help="número da leitura observada (1, 2, …); "
-                                               "dispensado quando a leitura é calculada; "
-                                               "diferente da calculada, só a inconclusiva, "
-                                               "com --observacao")
+    p.add_argument("--leitura", type=int, metavar="LEITURA",
+                   help="número da leitura observada (1, 2, …); dispensado quando a leitura é "
+                        "calculada; diferente da calculada, só a inconclusiva, com "
+                        "--observacao")
     p.add_argument("--conferido", action="store_true",
                    help="a conferência qualitativa (`conferir`) da leitura calculada foi "
                         "feita e se confirmou")
@@ -322,38 +419,40 @@ def _parser():
                         "registro individual, numa só gravação do bloco; uma recusa impede "
                         "todas, e a saída as lista com o código mais grave; a sondagem sem "
                         "retorno é ignorada e listada")
-    p.add_argument("--data-hora", help="data e hora da sondagem, ISO 8601; obrigatório no "
-                                       "registro, sem padrão: o registro costuma ser "
-                                       "posterior à sondagem")
+    p.add_argument("--data-hora", metavar="DATA_HORA",
+                   help="data e hora da sondagem, ISO 8601; obrigatório no registro, sem "
+                        "padrão: o registro costuma ser posterior à sondagem")
     # Opção retirada: aceita pelo parser só para ser recusada com USO e a mensagem que
     # remete ao resultado como evidência; não aparece na ajuda.
     p.add_argument("--evidencia", action="append", default=[], help=argparse.SUPPRESS)
     p.add_argument("--mensagem", nargs=2, action="append", default=[],
-                   metavar=("K", "TEXTO"),
-                   help="mensagem exibida pela interface na consulta K (ex.: \"No results "
-                        "matched your query.\"); repetível")
+                   metavar=("CONSULTA", "TEXTO"),
+                   help="mensagem exibida pela interface na consulta CONSULTA (número da "
+                        "consulta; ex.: \"No results matched your query.\"); repetível")
     p.add_argument("--exportacao", metavar="ARQUIVO",
                    help="exportação usada na sondagem, dentro de [dados] temporarios; o "
                         "comando grava o nome, o SHA-256 e as contagens calculadas dela")
     p.add_argument("--submetido", nargs=2, action="append", default=[],
-                   metavar=("K", "TEXTO"),
-                   help="texto efetivamente submetido na consulta K, quando difere do "
+                   metavar=("CONSULTA", "TEXTO"),
+                   help="texto efetivamente submetido na consulta CONSULTA, quando difere do "
                         "declarado")
-    p.add_argument("--observacao", default=None, help="observação livre")
-    p = novo("busca", "gerar", "gera o procedimento de busca da base SIGLA (sem sigla, de "
+    p.add_argument("--observacao", default=None, metavar="TEXTO", help="observação livre")
+    p = novo("busca", "gerar", "gera o procedimento de busca da base BASE (sem BASE, de "
              "todas as bases da tabela do protocolo) e exibe a diferença para o gravado, por "
              "seção, com as variantes do engine, as formas de número e a origem; sem "
              "--gravar, nada é gravado. O "
              "procedimento (`procedimento.md` da pasta da base, `[documentos] buscas`) é "
              "saída: editam-se adaptador.toml, sondagens.toml e estrategia.toml, nunca o "
              "procedimento", "procedimentos", "cmd_gerar")
-    p.add_argument("sigla", metavar="SIGLA", nargs="?", default=None,
+    p.add_argument("sigla", metavar="BASE", nargs="?", default=None,
                    help="sigla da base; sem ela, todas as bases")
     p.add_argument("--gravar", action="store_true",
                    help="substitui o procedimento inteiro, de forma atômica, depois de reler "
                         "as fontes; recusado com leitura reprovada, flexão indecidível ou "
                         "fonte alterada durante a execução")
-    p = novo("busca", "importar", "importa a exportação de uma execução para a coleção da "
+
+    grupo("execucoes", "execuções da busca: importação da exportação e reobtenção do cache")
+    p = novo("execucoes", "importar", "importa a exportação de uma execução para a coleção da "
              "execução no Zotero, grava o cache e registra a execução; confere o retorno "
              "declarado contra o arquivo. Sem ARQUIVO, registra a execução de retorno zero "
              "(--retorno 0) com `registros_lidos` zero, sem coleção e sem cache; sem ARQUIVO "
@@ -376,25 +475,44 @@ def _parser():
     p.add_argument("--lote", metavar="MANIFESTO",
                    help="manifesto TOML das execuções; exclui os argumentos e as opções da "
                         "importação individual")
-    p.add_argument("--retorno", type=int, default=None,
+    p.add_argument("--retorno", type=int, default=None, metavar="RETORNO",
                    help="retorno que a base exibiu; obrigatório sem --lote, e zero dispensa "
                         "ARQUIVO")
-    p.add_argument("--data-hora", help="data e hora da consulta, ISO 8601 (padrão: agora)")
-    p.add_argument("--texto", help="texto completo submetido, quando difere do vigente na "
-                                   "fonte da base")
-    p.add_argument("--filtro", action="append", default=[], metavar="CHAVE=VALOR",
+    p.add_argument("--data-hora", metavar="DATA_HORA",
+                   help="data e hora da consulta, ISO 8601 (padrão: agora)")
+    p.add_argument("--texto", metavar="TEXTO",
+                   help="texto completo submetido, quando difere do vigente na fonte da base")
+    p.add_argument("--filtro", action="append", default=[], metavar="CAMPO=VALOR",
                    help="filtro aplicado (ano, idioma, tipo documental…), repetível; "
                         "exige --sem-filtro quando a execução não aplica nenhum")
     p.add_argument("--sem-filtro", action="store_true",
                    help="declara a execução sem filtro aplicado; grava `filtros` vazio. "
                         "Exclui --filtro")
-    p.add_argument("--justificar", default="",
+    p.add_argument("--justificar", default="", metavar="TEXTO",
                    help="motivo aceito para retorno declarado divergente do arquivo")
-    p = novo("busca", "complementar", "planeja e, com --gravar, preenche no item do Zotero "
-             "o resumo, as palavras-chave e o idioma vazios, a partir da OpenAlex (resumo, "
-             "palavras-chave e idioma) e do Crossref (resumo), consultando só o campo vazio "
-             "de cada DOI e gravando com proveniência no `Extra`; sem --gravar, nada consulta "
-             "nem grava", "busca.complemento", "cmd_complementar")
+    p = novo("execucoes", "obter", "recompõe o cache da execução a partir da coleção viva e "
+             "dos itens que a deduplicação moveu, exigindo os `registros_lidos` do registro; "
+             "a exportação é reobtida da coleção da execução e gravada no cache",
+             "busca.execucao", "cmd_obter")
+    p.add_argument("base", metavar="BASE", help="sigla da base")
+    p.add_argument("expressao", metavar="EXPRESSAO",
+                   help="identificador da expressão no protocolo")
+    p.add_argument("--execucao", metavar="ID",
+                   help="id da execução, quando há mais de uma da expressão")
+
+    grupo("registros", "registros das execuções: deduplicação, complemento dos campos vazios "
+          "e derivação com facetas, expressões, marca de duplicata e ordem")
+    p = novo("registros", "deduplicar", "planeja a deduplicação por DOI ou título "
+             "normalizado das coleções de execução; sem --gravar, nada é movido nem gravado",
+             "busca.deduplicacao", "cmd_deduplicar")
+    p.add_argument("--gravar", action="store_true",
+                   help="move as duplicatas para a subcoleção `duplicatas` e grava as "
+                        "contagens")
+    p = novo("registros", "complementar", "planeja e, com --gravar, preenche no item do "
+             "Zotero o resumo, as palavras-chave e o idioma vazios, a partir da OpenAlex "
+             "(resumo, palavras-chave e idioma) e do Crossref (resumo), consultando só o campo "
+             "vazio de cada DOI e gravando com proveniência no `Extra`; sem --gravar, nada "
+             "consulta nem grava", "busca.complemento", "cmd_complementar")
     p.add_argument("base", metavar="BASE", nargs="?", default=None,
                    help="sigla da base; o alvo são as coleções das execuções válidas dela")
     p.add_argument("expressao", metavar="EXPRESSAO", nargs="?", default=None,
@@ -413,49 +531,19 @@ def _parser():
     p.add_argument("--gravar", action="store_true",
                    help="consulta as fontes para os DOIs sem resultado e grava no Zotero, "
                         "com ponto de restauração e controle de versão")
-    p = novo("busca", "obter", "recompõe o cache da execução a partir da coleção viva e dos "
-             "itens que a deduplicação moveu, exigindo os `registros_lidos` do registro",
-             "busca.execucao", "cmd_obter")
-    p.add_argument("base", metavar="BASE", help="sigla da base")
-    p.add_argument("expressao", metavar="EXPRESSAO",
-                   help="identificador da expressão no protocolo")
-    p.add_argument("--execucao", help="id da execução, quando há mais de uma da expressão")
-    p = novo("busca", "deduplicar", "planeja a deduplicação por DOI ou título normalizado "
-             "das coleções de execução; sem --gravar, nada é movido nem gravado",
-             "busca.deduplicacao", "cmd_deduplicar")
-    p.add_argument("--gravar", action="store_true",
-                   help="move as duplicatas para a subcoleção `duplicatas` e grava as "
-                        "contagens")
-    p = novo("busca", "derivar", "grava as contagens das expressões não executadas "
+    p = novo("registros", "derivar", "grava os registros (`registros.csv`, em `[saidas] "
+             "registros`), com as facetas, as expressões, a marca `duplicata_de` da primeira "
+             "passagem e a ordem; as contagens são de `expressoes derivar` e a ordem de "
+             "triagem é de `triagem derivar`", "busca.derivacao", "cmd_registros_derivar")
+    p.add_argument("--force", action="store_true",
+                   help="baixa de novo todas as cópias que o comando usa, inclusive a das "
+                        "sementes")
+
+    grupo("expressoes", "contagens das expressões de busca derivadas das execuções")
+    p = novo("expressoes", "derivar", "grava as contagens das expressões não executadas "
              "(`contagens_busca.csv`, em `[saidas] contagens`); os registros são de "
              "`registros derivar` e a ordem de triagem é de `triagem derivar`",
              "busca.derivacao", "cmd_derivar")
-    p.add_argument("--force", action="store_true",
-                   help="baixa de novo todas as cópias que o comando usa, inclusive a das "
-                        "sementes")
-    p = novo("busca", "indicadores", "calcula os indicadores de qualidade da busca "
-             "(recuperação das sementes, calibração, sensibilidade, fração elegível, "
-             "fidelidade, fração cega e integridade), com numerador, denominador, limiar e "
-             "origem, imprime e grava o relatório regenerável em `[saidas] indicadores`; sem "
-             "sigla, cobre todas as bases da tabela e a união. Confere com o Zotero cada "
-             "cópia de que precisa (das execuções e das sementes) antes de calcular, sem "
-             "consultar a OpenAlex nem o Crossref; com --force, baixa de novo",
-             "busca.indicadores", "cmd_indicadores")
-    p.add_argument("sigla", metavar="SIGLA", nargs="?", default=None,
-                   help="sigla da base; sem ela, todas as bases e a união")
-    p.add_argument("--force", action="store_true",
-                   help="baixa de novo todas as cópias que o comando usa, inclusive a das "
-                        "sementes")
-    p.add_argument("--json", action="store_true",
-                   help="emite os registros dos indicadores em JSON no stdout; o relatório "
-                        "Markdown continua sendo gravado em `[saidas] indicadores`")
-
-    grupo("registros", "registros da derivação, com facetas, expressões, marca de duplicata "
-          "e ordem")
-    p = novo("registros", "derivar", "grava os registros (`registros.csv`, em `[saidas] "
-             "registros`), com as facetas, as expressões, a marca `duplicata_de` da primeira "
-             "passagem e a ordem; as contagens são de `busca derivar` e a ordem de triagem é "
-             "de `triagem derivar`", "busca.derivacao", "cmd_registros_derivar")
     p.add_argument("--force", action="store_true",
                    help="baixa de novo todas as cópias que o comando usa, inclusive a das "
                         "sementes")
@@ -463,40 +551,8 @@ def _parser():
     grupo("triagem", "ordem de leitura da 1ª filtragem")
     p = novo("triagem", "derivar", "grava a ordem de leitura da 1ª filtragem "
              "(`ordem_triagem.csv`, em `[saidas] ordem_triagem`); as contagens são de "
-             "`busca derivar` e os registros são de `registros derivar`",
+             "`expressoes derivar` e os registros são de `registros derivar`",
              "busca.derivacao", "cmd_triagem_derivar")
-    p.add_argument("--force", action="store_true",
-                   help="baixa de novo todas as cópias que o comando usa, inclusive a das "
-                        "sementes")
-
-    grupo("conferencia", "conferências pós-execução da busca")
-    p = novo("conferencia", "fidelidade", "compara o conjunto derivado com a execução "
-             "direta", "busca.fidelidade", "cmd_fidelidade")
-    p.add_argument("base", metavar="BASE")
-    p.add_argument("expressao", metavar="EXPRESSAO")
-    p.add_argument("arquivo", metavar="ARQUIVO", nargs="?", default=None,
-                   help="exportação da execução direta (padrão: a registrada da expressão "
-                        "na base)")
-    p.add_argument("--force", action="store_true",
-                   help="baixa de novo todas as cópias que o comando usa, inclusive a das "
-                        "sementes")
-    p = novo("conferencia", "sensibilidade", "mede a perda da sonda para a executada e "
-             "grava a amostra a classificar. A amostra fica em `[analise] sensibilidade`, "
-             "com `elegivel` vazio, `yes` ou `no`; o `resumo` é o link para a visão de "
-             "leitura em temporários e permanece em toda entrada, inclusive classificada",
-             "busca.sensibilidade", "cmd_sensibilidade")
-    p.add_argument("base", metavar="BASE", nargs="?", default=None,
-                   help="sigla da base; sem ela, todas as bases")
-    p.add_argument("--force", action="store_true",
-                   help="baixa de novo todas as cópias que o comando usa, inclusive a das "
-                        "sementes")
-    p = novo("conferencia", "simular", "analisa a perda da sensibilidade: facetas "
-             "reconhecidas na amostra, termos candidatos e, com --termo, a executada "
-             "ampliada sobre os registros da perda", "busca.simulacao", "cmd_simular")
-    p.add_argument("base", metavar="BASE")
-    p.add_argument("--termo", nargs=2, action="append", default=[],
-                   metavar=("FCTn", "TERMO"),
-                   help="termo a acrescentar à faceta não âncora FCTn na simulação; repetível")
     p.add_argument("--force", action="store_true",
                    help="baixa de novo todas as cópias que o comando usa, inclusive a das "
                         "sementes")

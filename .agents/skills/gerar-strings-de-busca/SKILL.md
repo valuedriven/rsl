@@ -38,7 +38,7 @@ skill:
   subsumidos e duplicidades; é só relato, não reprova nem grava;
 - `python3 -m rsl strings gerar` detalha a mesma diferença, termo a termo, com o motivo de
   cada retirada, e recusa termo em duas facetas;
-- `python3 -m rsl documentos conferir` relata a coerência entre protocolo e procedimentos de
+- `python3 -m rsl documentos validar` relata a coerência entre protocolo e procedimentos de
   busca, incluindo a consulta acima do teto de caracteres da base e o termo numa só forma de
   número.
 

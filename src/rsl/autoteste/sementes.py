@@ -4,7 +4,7 @@ arquivo ausente termina com CONFIGURACAO. Os casos de campo ausente e de campo d
 saem do esquema declarado na gramática, não de uma lista daqui.
 
 Dado não obtido ou juízo não feito (DOI ausente, facetas vazias, semente sem âncora) não
-reprova: a cópia tem de ser aprovada e `projeto pendencias` tem de relatá-la."""
+reprova: a cópia tem de ser aprovada e `pendencias mostrar` tem de relatá-la."""
 
 import contextlib
 import io
@@ -152,7 +152,7 @@ def casos(ctx, g):
 
 
 def _aprovam_com_pendencia(ctx, g, itens, com, d):
-    """Dado ou juízo pendente: a cópia é aprovada e `projeto pendencias` a relata, nomeando a
+    """Dado ou juízo pendente: a cópia é aprovada e `pendencias mostrar` a relata, nomeando a
     semente. Cópia reprovada, ou pendência não relatada, faz o autoteste falhar."""
     c_id = G.C_ID.chave
     ancoras = d["ancoras"]
@@ -179,7 +179,7 @@ def _aprovam_com_pendencia(ctx, g, itens, com, d):
         achou = any(f"semente {ident} " in l and trecho in l for l in linhas)
         g.testa(f"aprova com pendência{'' if relata else ' (sem relato)'}: {nome}",
                 achou == relata,
-                f"`projeto pendencias` {'não relatou' if relata else 'relatou'} {ident} com "
+                f"`pendencias mostrar` {'não relatou' if relata else 'relatou'} {ident} com "
                 f"{trecho!r}")
 
     ident = itens[0][c_id]
@@ -349,7 +349,7 @@ def ensaio(ctx, g):
 
 
 def _referencia_curta(ctx, g, itens, com, aprova_e_relata, regenerado):
-    """`referencia_curta`: a sugerida do item aprova `documentos conferir`; sobrenome, ano ou
+    """`referencia_curta`: a sugerida do item aprova `documentos validar`; sobrenome, ano ou
     título que não conferem com o item reprovam, sem reprovar a leitura. A ausente reprova a
     leitura, no caso de campo obrigatório retirado."""
     from ..leitura import referencia_curta_sugerida                 # noqa: PLC0415
@@ -375,7 +375,7 @@ def _referencia_curta(ctx, g, itens, com, aprova_e_relata, regenerado):
         cod, msgs = resultado(lambda v=valor: conferir(regenerado(com(0, **{c_rc: v}))))
         leitura, _ = resultado(lambda v=valor: ctx.com_sementes(com(0, **{c_rc: v})).protocolo())
         if aprova:
-            g.testa(f"{nome}: `documentos conferir` aprova", cod == Saida.OK,
+            g.testa(f"{nome}: `documentos validar` aprova", cod == Saida.OK,
                     f"{cod.name} {msgs[:1]}")
         else:
             g.testa(f"reprovou: {nome} — conferência reprova com a forma sugerida e a leitura "
@@ -426,7 +426,7 @@ def juncao(ctx, g):
     novo["data"]["DOI"] = "10.9999/autoteste.fora"
     a_mais["itens"].append(novo)
     linhas = pendencias_sementes(ctx.com_zotero(a_mais).protocolo())
-    g.testa("item da cópia fora do arquivo de sementes é relatado em `projeto pendencias`",
+    g.testa("item da cópia fora do arquivo de sementes é relatado em `pendencias mostrar`",
             any("10.9999/autoteste.fora" in l and "fora do arquivo" in l for l in linhas))
 
     sem_resumo = _copy.deepcopy(doc)

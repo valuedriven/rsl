@@ -406,8 +406,8 @@ def _sintetico(ctx, g):
         depois_sens, erro_s2, cod_s2 = sensibilidade_de(Busca(cx), sigla)
         depois_ind, erro_i2, cod_i2 = indicadores_de(Busca(cx))
         depois_arq = arquivos()
-        g.testa("exportação da base apagada: `busca indicadores` e `conferencia "
-                "sensibilidade` dão o mesmo resultado de antes, lendo o cache",
+        g.testa("exportação da base apagada: `indicadores gerar` e `sensibilidade "
+                "medir` dão o mesmo resultado de antes, lendo o cache",
                 cod_i == Saida.OK and cod_i2 == Saida.OK and cod_s == Saida.OK
                 and cod_s2 == Saida.OK and depois_ind == antes_ind
                 and cod_s2 == cod_s and depois_arq == antes_arq,

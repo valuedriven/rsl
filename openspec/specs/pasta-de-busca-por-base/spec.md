@@ -38,7 +38,7 @@ nomeando o arquivo.
   bases não são afetadas
 
 #### Scenario: Nomes na gramática
-- **WHEN** se executa `documentos gramatica`
+- **WHEN** se executa `gramatica mostrar`
 - **THEN** o contrato nomeia os quatro arquivos da pasta da base e a natureza de cada um
 
 ### Requirement: Natureza de cada arquivo
@@ -48,7 +48,7 @@ registrados; `estrategia.toml`, o que se decide fazer na base. Tabela no arquivo
 reprovar a base com PROTOCOLO_ILEGIVEL, nomeando a tabela e o arquivo onde ela pertence.
 
 #### Scenario: Distribuição das tabelas
-- **WHEN** se executa `documentos gramatica`
+- **WHEN** se executa `gramatica mostrar`
 - **THEN** `adaptador.toml` traz `[[sintaxe]]`, `[[regras_de_montagem]]`, `[adaptador]` e
   `[prosa] notas_sintaxe`; `sondagens.toml` traz `[[sondagens]]` e o bloco de resultados;
   `estrategia.toml` traz `[[criterios]]`, `[cobertura]`, `[[reducao]]`, `[composicao]`,
@@ -60,18 +60,18 @@ reprovar a base com PROTOCOLO_ILEGIVEL, nomeando a tabela e o arquivo onde ela p
 - **THEN** a leitura da WoS reprova, nomeando `[[criterios]]` e `estrategia.toml`
 
 ### Requirement: Pasta da base fechada
-`documentos conferir` MUST reprovar a base cuja pasta contém arquivo ou subpasta diferente
+`documentos validar` MUST reprovar a base cuja pasta contém arquivo ou subpasta diferente
 dos quatro arquivos de nome fixo, nomeando o caminho. Nenhum subcomando SHALL gravar na pasta
 da base arquivo que não seja um dos quatro.
 
 #### Scenario: Cópia esquecida na pasta
 - **WHEN** existe `buscas/wos/estrategia_antiga.toml`
-- **THEN** `documentos conferir` reprova a WoS, nomeando o arquivo
+- **THEN** `documentos validar` reprova a WoS, nomeando o arquivo
 
 #### Scenario: Pasta de tipo ao lado das pastas de base
 - **WHEN** existe `buscas/adaptadores/adaptador_wos.toml`, e `adaptadores` não é sigla da
   tabela de bases
-- **THEN** `documentos conferir` reprova, nomeando a pasta que não corresponde a base do
+- **THEN** `documentos validar` reprova, nomeando a pasta que não corresponde a base do
   protocolo
 
 #### Scenario: Conferência desligada
@@ -79,7 +79,7 @@ da base arquivo que não seja um dos quatro.
 - **THEN** o caso da cópia esquecida falha
 
 ### Requirement: Início da pasta de uma base nova
-`python3 -m rsl busca iniciar <sigla>` SHALL criar, de forma atômica, a pasta da base
+`python3 -m rsl busca iniciar <base>` SHALL criar, de forma atômica, a pasta da base
 com os três arquivos editáveis. O derivável do protocolo, do quadro e do arquivo de sementes
 vem preenchido; o que exige apuração ou decisão vem `PENDENTE`. O comando MUST NOT criar
 `procedimento.md`.
@@ -108,7 +108,7 @@ pasta ausente, o arquivo editável ausente, a tabela no arquivo errado, a pasta 
 início da pasta, e cada caso MUST falhar com a validação correspondente desligada.
 
 #### Scenario: Casos cobertos
-- **WHEN** se executa `projeto autoteste`
+- **WHEN** se executa `autoteste executar`
 - **THEN** há caso para cada validação desta capacidade, e todos passam
 
 #### Scenario: Validação de arquivo errado desligada

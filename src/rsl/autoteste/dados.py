@@ -2,7 +2,7 @@
 
 Os casos são declarados antes de rodar: sem os arquivos alimentados, nenhum roda, e todos
 são contados como não executados — nunca como aprovados. O relato do registro ausente, em
-`projeto pendencias`, roda sempre, com o registro apontado para um diretório temporário.
+`pendencias mostrar`, roda sempre, com o registro apontado para um diretório temporário.
 """
 
 import contextlib
@@ -19,8 +19,8 @@ from .fontes import com_fonte, fonte_de
 
 
 def registro_ausente(ctx, g):
-    """Sem o registro de execução, `projeto pendencias` orienta registrar a primeira
-    execução com `busca importar`, e não reconstituir o registro."""
+    """Sem o registro de execução, `pendencias mostrar` orienta registrar a primeira
+    execução com `execucoes importar`, e não reconstituir o registro."""
     cfg = ctx.config
     with tempfile.TemporaryDirectory() as tmp:
         ausente = pathlib.Path(tmp) / pathlib.Path(cfg.valor("dados.registro")).name
@@ -30,8 +30,8 @@ def registro_ausente(ctx, g):
             cmd_pendencias(cx)
     linha = next((x.strip() for x in saida.getvalue().splitlines()
                   if "[ausente]" in x and ausente.name in x), "")
-    g.testa("registro ausente: `projeto pendencias` orienta a primeira execução com "
-            "`busca importar`",
+    g.testa("registro ausente: `pendencias mostrar` orienta a primeira execução com "
+            "`execucoes importar`",
             CMD_IMPORTAR in linha and "reconstitu" not in linha,
             linha or "a ausência não foi relatada")
 

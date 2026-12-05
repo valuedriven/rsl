@@ -245,7 +245,7 @@ def derivar(b, saidas=None):
               "de fidelidade tende a reprovar.")
     print("\nAs contagens das expressões não executadas são DERIVADAS. Declará-las como tal "
           "nas contagens da busca e no relatório, "
-          "e só aceitá-las após o teste de fidelidade (python3 -m rsl conferencia fidelidade).")
+          "e só aceitá-las após o teste de fidelidade (python3 -m rsl fidelidade medir).")
     return Saida.OK
 
 

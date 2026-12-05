@@ -177,3 +177,20 @@ arestas dependentes com essas ações, como pendentes de quem as executa.
   PROTOCOLO_ILEGIVEL pela pasta da ERIC
 - **THEN** o comando para com PROTOCOLO_ILEGIVEL e, conferida de novo a aresta, diz se ela
   continua defasada ou se o código vem de parte do comando alheia a ela
+
+### Requirement: Comando de regeneração declarado na aresta
+Aresta `construcao` com ação `regenerar` SHALL poder declarar `comando`, o subcomando do `rsl`
+que regenera o seu destino a partir da fonte. O comando MUST pertencer ao conjunto fechado
+que a gramática do arquivo de avaliação declara, formado só por subcomandos que gravam saída
+de geração, com ensaio sem `--gravar`, e que não acessam rede. Comando fora do conjunto, e
+`comando` declarado em aresta que não é `construcao` com ação `regenerar`, MUST reprovar o
+grafo com PROTOCOLO_ILEGIVEL, nomeando a aresta e o comando. Aresta sem `comando` continua
+válida e é regenerada à mão.
+
+#### Scenario: Comando fora do conjunto
+- **WHEN** a aresta `ADP → PROC` declara `comando = "execucoes importar"`
+- **THEN** a leitura do grafo reprova com PROTOCOLO_ILEGIVEL, nomeando a aresta e o comando
+
+#### Scenario: Comando em aresta que não regenera
+- **WHEN** a aresta `EXEC → MET`, de ação `remedir`, declara `comando = "busca gerar"`
+- **THEN** a leitura do grafo reprova com PROTOCOLO_ILEGIVEL, nomeando a aresta e o comando

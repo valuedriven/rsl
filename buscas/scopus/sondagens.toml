@@ -1,6 +1,6 @@
 # sondagens.toml de Scopus (BD2) — os roteiros das sondagens e, no bloco do fim, os resultados registrados (gravados só por `busca sondar`).
 # Um dos três arquivos editáveis da pasta da base; `procedimento.md` é gerado deles por
-# `python3 -m rsl busca gerar scopus --gravar`. Esquema: `python3 -m rsl documentos gramatica`.
+# `python3 -m rsl busca gerar scopus --gravar`. Esquema: `python3 -m rsl gramatica mostrar`.
 
 [[sondagens]]
 id = "SD1"

@@ -61,7 +61,7 @@ dados do Zotero só dessa cópia, sem acesso à rede. Todos SHALL imprimir a dat
 cópia lida.
 
 #### Scenario: Sem rede
-- **WHEN** se executa `documentos conferir` sem acesso à rede e com a cópia presente
+- **WHEN** se executa `documentos validar` sem acesso à rede e com a cópia presente
 - **THEN** o comando termina normalmente e informa a data da cópia usada
 
 #### Scenario: Cópia ausente
@@ -167,7 +167,7 @@ limite da OpenAlex.
 - **THEN** nenhuma consulta ao Crossref é feita nessa execução
 
 ### Requirement: Pendência de dados das sementes calculada das fontes
-`projeto pendencias` SHALL relatar, por semente e sem reprovar, calculando das respostas
+`pendencias mostrar` SHALL relatar, por semente e sem reprovar, calculando das respostas
 gravadas no cache, dos marcadores de 404 e da cópia: "sem resposta da OpenAlex (não
 consultada ou interrompida)", "sem registro na OpenAlex" e "resumo ausente em todas as
 fontes", esta com a indicação de que o pesquisador preenche o resumo no Zotero. As pendências
@@ -176,16 +176,16 @@ alguma semente; sem nenhum, só valem as calculadas da cópia.
 
 #### Scenario: Consulta interrompida
 - **WHEN** a consulta à OpenAlex foi interrompida antes do DOI de uma semente
-- **THEN** `projeto pendencias` relata a semente como sem resposta da OpenAlex, e não como sem registro nem como sem resumo
+- **THEN** `pendencias mostrar` relata a semente como sem resposta da OpenAlex, e não como sem registro nem como sem resumo
 
 #### Scenario: Último recurso
 - **WHEN** nem a OpenAlex, nem o Crossref, nem o item do Zotero trazem resumo para uma semente
-- **THEN** `projeto pendencias` relata "resumo ausente em todas as fontes", indicando o preenchimento no Zotero pelo pesquisador
+- **THEN** `pendencias mostrar` relata "resumo ausente em todas as fontes", indicando o preenchimento no Zotero pelo pesquisador
 
 #### Scenario: Cache das respostas ausente
 - **WHEN** o cache de `[dados] metadados` não tem resultado da OpenAlex de semente nenhuma e o
   item do Zotero de uma semente tem resumo
-- **THEN** `projeto pendencias` não relata pendência da OpenAlex para semente nenhuma, nem
+- **THEN** `pendencias mostrar` não relata pendência da OpenAlex para semente nenhuma, nem
   pendência de resumo para essa semente
 
 ### Requirement: Complemento sem respostas no cache

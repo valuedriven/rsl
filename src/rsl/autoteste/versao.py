@@ -1,5 +1,5 @@
 """Autoteste da versão entre idiomas: o marcador "sem equivalente" na leitura, a trava da
-etapa 1 do `termos validar --gravar` e a conferência efêmera `--versao`.
+etapa 1 do `termos validar --gravar` e a conferência efêmera `versoes validar`.
 
 Tudo sobre cópias em memória do protocolo, registros em diretório temporário e respostas em
 memória: nenhuma requisição de rede é feita. As células, facetas e termos vêm da estrutura
@@ -16,6 +16,7 @@ from .. import gramatica as G
 from .. import leitura as L
 from ..coerencia import relatos_estruturais
 from ..geracao import diferencas, esperada, regrava
+from ..erros import Uso
 from ..saida import Saida
 from ..termos import registro as R
 from ..termos.planejamento import automaticos
@@ -27,6 +28,19 @@ from .validacao import (_ctx_temp, _quieto, marca_celula, nao_preferido, preferi
 M = G.M_SEM_EQUIVALENTE
 TERMO_AUTOTESTE = "termo do autoteste"
 
+
+
+def pelo_parser(argv):
+    """O Namespace do parser real para `argv`; argumento recusado pelo parser vira Uso, como
+    na linha de comando."""
+    import contextlib                                               # noqa: PLC0415
+    import io                                                       # noqa: PLC0415
+    from .. import __main__ as M                                    # noqa: PLC0415
+    with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+        try:
+            return M._parser()[0].parse_args(argv)
+        except SystemExit as x:
+            raise Uso(f"recusado pelo parser: {' '.join(argv)}") from x
 
 def _rotulo(c):
     return next(r.texto for r in G.LINHAS_CT if r.interno == c)
@@ -362,7 +376,7 @@ def trava(ctx, g):
 
 # ------------------------------------------------------- conferência efêmera da versão
 def versao(ctx, g):
-    """`--versao` sobre respostas em memória: descritor, entrada não preferida, só prefixo
+    """`versoes validar` sobre respostas em memória: descritor, entrada não preferida, só prefixo
     (sem linha), já no quadro, idioma só manual, 429 sem nova tentativa; nunca grava, nunca
     sugere "Termo livre" nem linha por prefixo; argumentos fora da forma dão USO sem
     requisição."""
@@ -384,7 +398,9 @@ def versao(ctx, g):
     cand = "candidato do autoteste"
 
     def ns(valores, gravar=False, listar=False):
-        return types.SimpleNamespace(versao=valores, gravar=gravar, listar=listar)
+        """A linha de comando de `versoes validar`, com a opção que o parser recusa."""
+        return (["versoes", "validar"] + (["--gravar"] if gravar else [])
+                + (["--listar"] if listar else []) + list(valores))
 
     def roda(valores, respostas=None, falhas=None, ctx_base=None, a=None):
         """(código, saída, requisições, arquivos idênticos)."""
@@ -395,7 +411,8 @@ def versao(ctx, g):
             antes = (caminho.read_bytes(), proto.read_bytes())
             chamar, feitas = rede_falsa(respostas, falhas)
             (cod, msgs), out = _quieto(lambda: resultado(
-                lambda: V.cmd_buscar(ctx_t, a or ns(valores), chamar=chamar)))
+                lambda: V.cmd_versoes(ctx_t, pelo_parser(a or ns(valores)),
+                                      chamar=chamar)))
             iguais = (caminho.read_bytes(), proto.read_bytes()) == antes
         return cod, out + "\n".join(msgs), feitas, iguais
 
@@ -403,7 +420,7 @@ def versao(ctx, g):
     cod, out, feitas, iguais = roda([f["id"], idioma, cand],
                                     {(end, "search", cand): preferido(cand)})
     saidas.append(out)
-    g.testa("--versao, descritor: sugere 'Descritores correspondentes', com o instrumento e o "
+    g.testa("`versoes validar`, descritor: sugere 'Descritores correspondentes', com o instrumento e o "
             "termo encontrado, e nada é gravado",
             cod == Saida.OK and f"linha sugerida: {G.R_DESCRITORES.texto!r}" in out
             and R.sugerido(cand, insts[0]["sigla"]) in out and iguais, out[-300:])
@@ -411,7 +428,7 @@ def versao(ctx, g):
     cod, out, feitas, iguais = roda([f["id"], idioma, cand],
                                     {(end, "search", cand): nao_preferido(cand, pref)})
     saidas.append(out)
-    g.testa("--versao, entrada não preferida: sugere 'Termos sinônimos ou relacionados' e "
+    g.testa("`versoes validar`, entrada não preferida: sugere 'Termos sinônimos ou relacionados' e "
             "nomeia o preferido",
             f"linha sugerida: {G.R_RELACIONADOS.texto!r}" in out and pref in out and iguais,
             out[-300:])
@@ -419,7 +436,7 @@ def versao(ctx, g):
     respostas_prefixo = {(end, "suggestDetails", cand): preferido(pref_prefixo, 7)}
     cod, out_prefixo, feitas, iguais = roda([f["id"], idioma, cand], respostas_prefixo)
     saidas.append(out_prefixo)
-    g.testa("--versao, só prefixo: nenhuma linha sugerida, a sugestão só como informação, e a "
+    g.testa("`versoes validar`, só prefixo: nenhuma linha sugerida, a sugestão só como informação, e a "
             "ausência atribuída à consulta",
             "linha sugerida:" not in out_prefixo and pref_prefixo in out_prefixo
             and "nenhuma linha é sugerida" in out_prefixo and "não do conceito" in out_prefixo
@@ -432,10 +449,10 @@ def versao(ctx, g):
         termo = ja[0]["linhas"][idioma][ja[1].interno][0]
         cod, out, feitas, iguais = roda([f["id"], idioma, termo])
         saidas.append(out)
-        g.testa("--versao, já no quadro: nomeia a faceta e a linha em que o candidato está",
+        g.testa("`versoes validar`, já no quadro: nomeia a faceta e a linha em que o candidato está",
                 f"já consta do quadro: {ja[0]['id']}, {idioma}, {ja[1].texto!r}" in out
                 and iguais, out[-300:])
-    # Candidato flexionado: o --versao recomenda a forma base.
+    # Candidato flexionado: `versoes validar` recomenda a forma base.
     from ..flexao import plural_por_regra                           # noqa: PLC0415
     from ..termos.padronizacao import singular                      # noqa: PLC0415
     base_v = {"en": "learning environment", "es": "entorno educativo",
@@ -448,16 +465,16 @@ def versao(ctx, g):
         g.falha(f"mutação não aplicada: sem plural decidível de {base_v!r} ({idioma})")
     else:
         cod, out, feitas, iguais = roda([f["id"], idioma, plural_v])
-        g.testa("--versao, candidato flexionado: recomenda a forma base, sem gravar",
+        g.testa("`versoes validar`, candidato flexionado: recomenda a forma base, sem gravar",
                 f"forma base recomendada {base_v!r}" in out and iguais, out[-300:])
         cod, out, feitas, iguais = roda([f["id"], idioma, base_v])
-        g.testa("--versao, candidato na forma base: nenhuma recomendação de forma base",
+        g.testa("`versoes validar`, candidato na forma base: nenhuma recomendação de forma base",
                 "forma base recomendada" not in out, out[-300:])
     cod, out, feitas, iguais = roda([f["id"], idioma, cand], falhas={(end, "search"): "HTTP 429"})
     buscas = [x for x in feitas if x[1] == "search"]
-    g.testa("--versao, HTTP 429: FONTE_EXTERNA, sem nova tentativa e sem gravar",
+    g.testa("`versoes validar`, HTTP 429: FONTE_EXTERNA, sem nova tentativa e sem gravar",
             cod == Saida.FONTE_EXTERNA and len(buscas) == 1 and iguais, f"{cod.name} {feitas}")
-    g.testa("--versao: pré-checagem do endereço antes da primeira consulta",
+    g.testa("`versoes validar`: pré-checagem do endereço antes da primeira consulta",
             bool(feitas) and feitas[0][1] == "fetchVocabularyData", f"{feitas[:2]}")
 
     # Idioma só manual: todos os Automático da faceta no idioma passam a Manual.
@@ -474,15 +491,15 @@ def versao(ctx, g):
     else:
         cod, out, feitas, iguais = roda([f["id"], idioma, cand], ctx_base=ctx_m)
         saidas.append(out)
-        g.testa("--versao, idioma só manual: validação manual, nenhuma requisição, nenhuma "
+        g.testa("`versoes validar`, idioma só manual: validação manual, nenhuma requisição, nenhuma "
                 "linha sugerida",
                 cod == Saida.OK and "validação é manual" in out and not feitas
                 and "linha sugerida:" not in out and iguais, out[-300:])
 
     # Nunca "Termo livre", nunca linha por prefixo, nunca grava.
-    g.testa("--versao nunca sugere 'Termo livre' como linha",
+    g.testa("`versoes validar` nunca sugere 'Termo livre' como linha",
             not any(f"linha sugerida: {G.R_LIVRE.texto!r}" in x for x in saidas))
-    g.testa("--versao do autoteste não toca o protocolo do projeto",
+    g.testa("`versoes validar` do autoteste não toca o protocolo do projeto",
             protocolo_projeto.read_bytes() == antes_projeto)
     original = V.linha_sugerida
     V.linha_sugerida = lambda campos: original(campos) or G.R_LIVRE.texto
@@ -490,7 +507,7 @@ def versao(ctx, g):
         _, out, _, _ = roda([f["id"], idioma, cand], respostas_prefixo)
     finally:
         V.linha_sugerida = original
-    g.testa("--versao sugerindo 'Termo livre' seria detectado (o caso falharia)",
+    g.testa("`versoes validar` sugerindo 'Termo livre' seria detectado (o caso falharia)",
             f"linha sugerida: {G.R_LIVRE.texto!r}" in out)
     V.linha_sugerida = lambda campos: original(campos) or (
         G.R_RELACIONADOS.texto if campos.get("termos_recomendados") else None)
@@ -498,7 +515,7 @@ def versao(ctx, g):
         _, out, _, _ = roda([f["id"], idioma, cand], respostas_prefixo)
     finally:
         V.linha_sugerida = original
-    g.testa("--versao sugerindo linha por prefixo seria detectado (o caso falharia)",
+    g.testa("`versoes validar` sugerindo linha por prefixo seria detectado (o caso falharia)",
             "linha sugerida:" in out)
     conf = V.confere_versao
 
@@ -511,11 +528,11 @@ def versao(ctx, g):
         antes = caminho.read_bytes()
         V.confere_versao = grava_e_confere
         try:
-            _quieto(lambda: resultado(lambda: V.cmd_buscar(
-                ctx_t, ns([f["id"], idioma, cand]), chamar=rede_falsa()[0])))
+            _quieto(lambda: resultado(lambda: V.cmd_versoes(
+                ctx_t, pelo_parser(ns([f["id"], idioma, cand])), chamar=rede_falsa()[0])))
         finally:
             V.confere_versao = conf
-        g.testa("--versao que gravasse o registro seria detectado (o caso falharia)",
+        g.testa("`versoes validar` que gravasse o registro seria detectado (o caso falharia)",
                 caminho.read_bytes() != antes)
 
     # Argumentos fora da forma: USO, sem requisição.
@@ -529,13 +546,13 @@ def versao(ctx, g):
     ]
     for nome, a in recusas:
         cod, out, feitas, iguais = roda(None, {(end, "search", cand): preferido(cand)}, a=a)
-        g.testa(f"--versao, {nome}: USO, sem requisição e sem gravar",
+        g.testa(f"`versoes validar`, {nome}: USO, sem requisição e sem gravar",
                 cod == Saida.USO and not feitas and iguais, f"{cod.name} {len(feitas)}")
 
 
 def relatorio(ctx, g):
     """A listagem por bloco, CT e termo; `termos validar --gravar` sincroniza o registro sem
-    rede; a sugestão do registro e a dos instrumentos (`termos buscar --sugerir`) para a
+    rede; a sugestão do registro e a dos instrumentos (`termos sugerir`) para a
     célula pendente; a substituição só por plural dispensada; a caixa baixa. Cada regra com
     um caso que falha quando ela é desligada."""
     from ..termos import padronizacao as P                          # noqa: PLC0415
@@ -592,7 +609,7 @@ def relatorio(ctx, g):
         g.testa("célula pendente: a tabela do registro do mesmo CT e idioma sem termo no quadro "
                 "é sugerida, em caixa baixa, com o aviso de que sai no próximo `--gravar`",
                 f"sugestão (registro): {P.caixa_baixa(sai)!r}" in bloco
-                and "sai do registro" in bloco and "termos buscar --sugerir" in bloco,
+                and "sai do registro" in bloco and "termos sugerir" in bloco,
                 bloco[:400])
         outra = [t for t in R.le(ctx_t.texto_validacao, "registro")]
         for t in outra:
@@ -646,7 +663,7 @@ def relatorio(ctx, g):
                 cod[0] == Saida.REPROVADO and not feitas
                 and "etapa 2 não executada" in out, f"{cod[0].name} {len(feitas)}")
 
-        # 4. `termos buscar --sugerir`: candidatos no idioma da célula, nada gravado.
+        # 4. `termos sugerir`: candidatos no idioma da célula, nada gravado.
         nat = dp["tabelas"][[x["id"] for x in dp["tabelas"]].index(ff["id"])]
         termo_n = nat["linhas"][nativa][cc][0]
         src = automaticos(dp, ff["id"], nativa)
@@ -658,20 +675,20 @@ def relatorio(ctx, g):
             respostas[(i["endereco"], "search", "Ponte TR")] = preferido("Ponte TR", 12)
         chamar, feitas = rede_falsa(respostas)
         antes = (caminho.read_bytes(), ctx_t2.config.protocolo().read_bytes())
-        cod, out = _quieto(lambda: resultado(lambda: V.cmd_buscar(
-            ctx_t2, types.SimpleNamespace(gravar=False, listar=False, sugerir=True),
-            chamar=chamar)))
+        cod, out = _quieto(lambda: resultado(lambda: V.cmd_sugerir(
+            ctx_t2, pelo_parser(["termos", "sugerir"]), chamar=chamar)))
         bloco = out[out.find(no):]
-        g.testa("`termos buscar --sugerir`: com a célula pendente, consulta e imprime o "
+        g.testa("`termos sugerir`: com a célula pendente, consulta e imprime o "
                 "candidato no idioma da célula, com a caixa baixa (a sigla fica), e nada é gravado",
                 bool(feitas) and "Ponte TR" in bloco and f"de {termo_n!r} ({nativa})" in bloco
                 and "'ponte TR'" in bloco
                 and (caminho.read_bytes(), ctx_t2.config.protocolo().read_bytes()) == antes,
                 bloco[:1500])
-        cod, _ = _quieto(lambda: resultado(lambda: V.cmd_buscar(
-            ctx_t2, types.SimpleNamespace(gravar=True, listar=False, sugerir=True),
-            chamar=chamar)))
-        g.testa("`--sugerir` com `--gravar`: USO", cod[0] == Saida.USO, f"{cod[0].name}")
+        n_feitas = len(feitas)
+        cod, _ = _quieto(lambda: resultado(lambda: V.cmd_sugerir(
+            ctx_t2, pelo_parser(["termos", "sugerir", "--gravar"]), chamar=chamar)))
+        g.testa("`termos sugerir --gravar`: USO, sem consulta",
+                cod[0] == Saida.USO and len(feitas) == n_feitas, f"{cod[0].name}")
 
     # 5. Substituição só pelo plural: dispensada; sem a regra, seria aplicada.
     from ..flexao import Indecidivel, formas                        # noqa: PLC0415

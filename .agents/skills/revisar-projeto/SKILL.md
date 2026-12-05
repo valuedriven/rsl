@@ -22,12 +22,12 @@ Ler o `README.md` e `docs/procedimentos.md` e dizer em que módulo e etapa o pro
 A primeira leitura é **um comando só**, que não grava e não acessa rede:
 
 ```bash
-python3 -m rsl projeto panorama
+python3 -m rsl projeto mostrar
 ```
 
 Ele traz a etapa inferida com a evidência, os artefatos presentes e ausentes, as execuções,
 as métricas medidas e não medidas, as pendências dos artefatos e as registradas, e o próximo
-passo proposto. Para começar pelo que exige ação, `projeto panorama --falhas` mostra só o
+passo proposto. Para começar pelo que exige ação, `projeto mostrar --falhas` mostra só o
 artefato ausente que não é saída regenerável, a métrica defasada, a conferência reprovada,
 as pendências e o próximo passo; `--resumo` agrupa os artefatos por chave e estado. Nenhuma
 das duas omite pendência, conferência reprovada nem métrica defasada, mas o parecer não se
@@ -59,20 +59,20 @@ não entram no índice e não se apresentam como verificadas por código.
 Executar, **só em leitura**, as conferências e os autotestes que `docs/procedimentos.md`
 declara (seção Conferências transversais). A skill não fixa comandos: eles estão no guia e
 mudam com o projeto. Para o estado das arestas e o impacto de uma emenda que se esteja
-julgando, usar `python3 -m rsl projeto cascata` e
-`python3 -m rsl projeto impacto <componente>`; o mesmo grafo de
-`docs/avaliacao.toml` alimenta a view `projeto panorama --mapa`. Na cascata e no mapa, a reprovação
+julgando, usar `python3 -m rsl dependencias validar` e
+`python3 -m rsl dependencias mostrar <componente>`; o mesmo grafo de
+`docs/avaliacao.toml` alimenta a view `projeto mostrar --mapa`. Na cascata e no mapa, a reprovação
 marca só a aresta cujo componente ela nomeia; as demais arestas da mesma verificação saem
 `ok na aresta`, com remissão, e a reprovação que não nomeia componente sai como `reprovado,
 não localizado` — achado a localizar, nunca aresta aprovada.
 
 Saída defasada por fonte alterada se regenera, não se corrige à mão: `python3 -m rsl
-projeto atualizar` lista, na ordem do grafo, as arestas regeneráveis defasadas e o comando de
+dependencias atualizar` lista, na ordem do grafo, as arestas regeneráveis defasadas e o comando de
 cada uma, sem gravar. O `--gravar` regenera e confere aresta a aresta, parando na primeira
 falha; a aresta que continua defasada depois do comando aponta defeito da fonte, que é
 achado. Comando que regrava parte e falha em outra (uma base bloqueada) termina com o código
 dela: a saída diz se a aresta continua defasada ou se o código vem de parte alheia a ela. As ações `remedir` e `revisar` que ficam pendentes ao fim não são executadas pelo
-comando: entram no parecer. Na revisão, rodar `projeto atualizar --gravar` só com o acordo
+comando: entram no parecer. Na revisão, rodar `dependencias atualizar --gravar` só com o acordo
 do pesquisador, porque grava.
 
 Relatar quantos casos rodaram, quantos **não** rodaram e por quê. Caso não executado não é
@@ -98,8 +98,8 @@ contra o artefato citado — arquivo, linha, execução, contagem.
 | questão secundária | objetivo específico | conferência manual: o objetivo nomeia o tema da questão, conferido contra o protocolo (`docs/protocolo_busca.md`) |
 | objeto | questão principal | conferência manual: as mesmas operações nomeadas |
 | regra de inclusão | elegibilidade e 1ª filtragem | fonte única documental: a regra no protocolo e no critério da 1ª filtragem; o plano remete. Conferência manual |
-| quadro terminológico | strings | construção: a seção das STRs de `termos validar` relata a diferença e `termos validar --gravar` regrava as STRs do quadro; `strings gerar` detalha, e `documentos conferir` reprova STR divergente da gerada e termo em duas facetas |
-| facetas | expressões de busca | construção: `busca gerar` compõe os blocos das STRs, e `documentos conferir` reprova composição que cite string inexistente ou omita âncora |
+| quadro terminológico | strings | construção: a seção das STRs de `termos validar` relata a diferença e `termos validar --gravar` regrava as STRs do quadro; `strings gerar` detalha, e `documentos validar` reprova STR divergente da gerada e termo em duas facetas |
+| facetas | expressões de busca | construção: `busca gerar` compõe os blocos das STRs, e `documentos validar` reprova composição que cite string inexistente ou omita âncora |
 | seção do plano (`docs/plano.md`) | remissão de outro instrumento | citação por chave; conferência manual ao alterar a seção |
 | contra-escopo | critérios de exclusão | conferência manual: cada revisão autônoma com o seu critério |
 
@@ -199,7 +199,7 @@ Listar as pendências de verificação na execução, com o que fazer em cada re
 
 1. Protocolo revisado, **no mesmo layout do original** — mesmos títulos de seção, mesma ordem, mesmo formato de tabela. Conferir por comparação automática dos títulos, não a olho.
 2. Tabela de emendas com razão, efeito esperado e risco.
-3. Saída de `termos validar` (com a seção das STRs; `strings gerar` para o detalhe) e de `documentos conferir`, antes e depois.
+3. Saída de `termos validar` (com a seção das STRs; `strings gerar` para o detalhe) e de `documentos validar`, antes e depois.
 4. Lista de pendências de verificação na execução.
 
 Perguntar antes de produzir só se a arquitetura do protocolo for ambígua quanto a **qual expressão é executada em base**, porque disso depende todo o resto. As demais dúvidas resolvem-se propondo com a justificativa à vista e marcando o ponto para decisão.

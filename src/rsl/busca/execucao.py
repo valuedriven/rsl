@@ -1,6 +1,6 @@
 """Registro de uma execução no registro das execuções, com a conferência do retorno
 declarado pela base contra o arquivo exportado, a importação para a coleção do Zotero e o
-cache da exportação. `busca obter` recompõe o cache a partir da coleção viva e dos itens que
+cache da exportação. `execucoes obter` recompõe o cache a partir da coleção viva e dos itens que
 a deduplicação moveu."""
 
 import datetime
@@ -23,7 +23,7 @@ from .registro import (ESTADOS_EXCLUIDOS, STATUS_VALIDOS, chave_dedup, le_regist
 
 
 def _filtros(pares, sem_filtro=False):
-    """{chave: valor} dos `--filtro CHAVE=VALOR`; sem nenhum é USO, salvo `--sem-filtro`,
+    """{chave: valor} dos `--filtro CAMPO=VALOR`; sem nenhum é USO, salvo `--sem-filtro`,
     que declara a execução sem filtro e grava `filtros` vazio. Um dicionário já montado
     (autoteste e migração) passa pela mesma conferência."""
     if isinstance(pares, dict):
@@ -39,7 +39,7 @@ def _filtros(pares, sem_filtro=False):
     filtros = {}
     for par in pares or []:
         if "=" not in par:
-            raise Uso(f"--filtro {par!r}: use CHAVE=VALOR")
+            raise Uso(f"--filtro {par!r}: use CAMPO=VALOR")
         chave, valor = par.split("=", 1)
         chave, valor = chave.strip(), valor.strip()
         if not chave or not valor:
@@ -50,7 +50,7 @@ def _filtros(pares, sem_filtro=False):
     if sem_filtro and filtros:
         raise Uso("--sem-filtro com --filtro: declare um ou outro. Nada foi registrado.")
     if not filtros and not sem_filtro:
-        raise Uso("Informe os filtros aplicados com --filtro CHAVE=VALOR, ou --sem-filtro "
+        raise Uso("Informe os filtros aplicados com --filtro CAMPO=VALOR, ou --sem-filtro "
                   "quando a base se executa sem filtro. Nada foi registrado.")
     return filtros
 
@@ -194,7 +194,7 @@ def importa_preparada(b, p, cliente=None):
         raise DadosInvalidos(
             f"{bd}/{achado.get('id')} já passou pela deduplicação "
             f"({achado['duplicatas_removidas']} removida(s)); repetir a importação reimportaria a "
-            f"duplicata. Use `busca obter` para recompor o cache")
+            f"duplicata. Use `execucoes obter` para recompor o cache")
 
     if p["lidos"] == 0:
         colecao = ""
@@ -414,7 +414,7 @@ def obter(b, base, expressao, execucao=None, cliente=None):
     ident = str(c.get("identificador") or "").strip()
     if not ident:
         raise DadosInvalidos(f"{bd}/{c.get('id')} sem identificador: reimporte a execução "
-                             f"com  python3 -m rsl busca importar")
+                             f"com  python3 -m rsl execucoes importar")
     if vazia(c):
         print(f"{bd}/{c.get('id')}: execução de retorno zero, sem exportação a reobter; "
               f"o Zotero não foi acessado.")

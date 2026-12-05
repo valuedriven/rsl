@@ -13,7 +13,7 @@ casamento, não há grupo sugerido: "Termo livre" é decisão do ReT.
 Os candidatos são impressos e nunca gravados, nem no registro nem no protocolo: ainda não são
 termos do quadro. A inclusão é ato do pesquisador, e o termo se registra em caixa baixa. A
 mesma coleta, restrita ao idioma de uma célula pendente e partindo dos termos nativos da
-linha, é a sugestão de `termos buscar --sugerir`.
+linha, é a sugestão de `termos sugerir`.
 """
 
 from .. import gramatica as G

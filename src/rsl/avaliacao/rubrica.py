@@ -337,7 +337,7 @@ def validar(ctx, rubrica, d=None, ligada=True):
 
 
 def problemas(ctx, d=None):
-    """Para `documentos conferir`: arquivo ausente não reprova aqui (a chave já é
+    """Para `documentos validar`: arquivo ausente não reprova aqui (a chave já é
     conferida); fora da gramática sobe como PROTOCOLO_ILEGIVEL; semântica vira problema."""
     try:
         rubrica = carrega(ctx)
@@ -406,7 +406,7 @@ def fecho_arestas(rubrica, componente):
 
     Diferente de `fecho`, que guarda uma aresta por dependente para listar o conjunto,
     esta função devolve todas as arestas cujos dois lados estão no fecho. É o que o
-    `projeto impacto` imprime: se um dependente é alcançado por mais de um caminho, a ação
+    `dependencias mostrar` imprime: se um dependente é alcançado por mais de um caminho, a ação
     de cada aresta continua visível.
     """
     if componente not in rubrica.componentes:

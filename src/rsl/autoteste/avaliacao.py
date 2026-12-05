@@ -371,14 +371,14 @@ def cascata(ctx, g):
             {("ENG", "ADP"), ("ENG", "PROC"), ("ADP", "PROC"),
              ("PROC", "EXEC"), ("EXEC", "MET")} <= pares, f"{pares}")
 
-    # STR3 defasada: `documentos conferir` reprova a aresta de construção.
+    # STR3 defasada: `documentos validar` reprova a aresta de construção.
     from ..coerencia import conferir                                # noqa: PLC0415
     d = ctx.protocolo()
     idx = d["locais"]["string"]["FCT3"]
     mutante = troca_celula(ctx.texto, idx, 2, '("termo inventado sem origem")')
     problemas = R.CHECKS["estrutura_str"].executa(ctx.com_texto(mutante))
     conferido = conferir(ctx.com_texto(mutante))
-    g.testa("STR3 defasada reprova a aresta de construção em documentos conferir",
+    g.testa("STR3 defasada reprova a aresta de construção em documentos validar",
             bool(problemas) and bool(conferido),
             f"{problemas[:1]} / {[str(x) for x in conferido[:1]]}")
 
@@ -588,7 +588,7 @@ def cli_json(ctx, g):
 
     saida = io.StringIO()
     with contextlib.redirect_stdout(saida):
-        codigo = main(["projeto", "impacto", "FCT9"])
+        codigo = main(["dependencias", "mostrar", "FCT9"])
     g.testa("componente desconhecido termina com USO",
             codigo == 2 and "USO" in saida.getvalue(), f"codigo={codigo}")
 
@@ -603,7 +603,7 @@ def cli_json(ctx, g):
         try:
             saida = io.StringIO()
             with contextlib.redirect_stdout(saida):
-                codigo = main(["projeto", "panorama"])
+                codigo = main(["projeto", "mostrar"])
         finally:
             if antes is None:
                 del os.environ["RSL_CONFIG"]

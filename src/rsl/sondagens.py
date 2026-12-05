@@ -14,7 +14,7 @@ mudança a levar à fonte.
 
 A data e a hora são obrigatórias, sem padrão "agora": a sondagem costuma ser registrada
 depois de feita, e a data presumida seria falsa. O resultado registrado é a evidência da
-sondagem: consultas, retornos, mensagem da interface (`--mensagem K TEXTO`), data e hora,
+sondagem: consultas, retornos, mensagem da interface (`--mensagem CONSULTA TEXTO`), data e hora,
 leitura e observação, sem arquivo de transcrição. A exportação usada na sondagem, quando há,
 fica em `[dados] temporarios`, fora do controle de versão: `--exportacao ARQUIVO` grava o
 nome, o SHA-256 e as contagens calculadas do arquivo pelo leitor das análises. A opção
@@ -24,8 +24,8 @@ evidência.
 O texto submetido de cada consulta é o literal resolvido pela composição corrente da base
 (`Composicao.sondagens`): o `texto` declarado, ou, na consulta por referência (`expressao`),
 o texto da expressão com a transformação declarada, nunca a referência. Assim o registro
-guarda o que foi à base naquela data, ainda que as strings mudem depois. `--submetido K
-TEXTO` substitui o texto da consulta K, depois da resolução.
+guarda o que foi à base naquela data, ainda que as strings mudem depois. `--submetido
+CONSULTA TEXTO` substitui o texto da consulta CONSULTA, depois da resolução.
 """
 
 import datetime
@@ -58,8 +58,8 @@ def recusa_evidencia(evidencias):
     if evidencias:
         raise Uso("--evidencia foi retirada: o resultado registrado (consultas, retornos, "
                   "mensagem, data e hora, leitura e observação) é a evidência da sondagem, "
-                  "sem arquivo de transcrição; a mensagem da interface vai em --mensagem K "
-                  "TEXTO, e a exportação, se houver, vai em --exportacao, dentro de "
+                  "sem arquivo de transcrição; a mensagem da interface vai em --mensagem "
+                  "CONSULTA TEXTO, e a exportação, se houver, vai em --exportacao, dentro de "
                   "`[dados] temporarios`")
 
 
@@ -99,7 +99,7 @@ def _consulta(k, n, opcao, sd):
     try:
         idx = int(k)
     except ValueError:
-        raise Uso(f"{opcao} {k!r}: K é o número da consulta") from None
+        raise Uso(f"{opcao} {k!r}: CONSULTA é o número da consulta") from None
     if not 1 <= idx <= n:
         raise Uso(f"{opcao} {k}: {sd} tem as consultas 1 a {n}; a consulta {k} não existe")
     return idx
