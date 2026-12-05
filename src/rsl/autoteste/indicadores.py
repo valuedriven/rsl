@@ -549,10 +549,14 @@ def casos(ctx, g):
         return [r for r in lista if r["estado"] == "defasado"]
 
     defasados = com_defasagem(registros)
-    # A ausência de defasagem é estado do dado (execuções vigentes), não defeito: o caso
-    # sintético acima prova a marca sobre a execução cujo texto deixou de ser o vigente.
-    g.testa("toda execução defasada é nomeada e marcada",
-            all(r["defasagens"] for r in defasados), repr(defasados[:1]))
+    if not defasados:
+        # A ausência de defasagem é estado do dado (execuções vigentes), não defeito: a
+        # marca é provada no caso sintético acima, e aqui a cobertura perdida fica visível.
+        g.nao_executa("nenhuma execução defasada nos dados correntes: a marca de defasagem "
+                      "é provada no caso sintético", quantos=1)
+    else:
+        g.testa("a execução defasada é nomeada e marcada",
+                all(r["defasagens"] for r in defasados), repr(defasados[:1]))
     anterior = I.defasadas
     I.defasadas = lambda *_: []
     try:
