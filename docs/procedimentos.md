@@ -13,7 +13,7 @@ passos não foi conferida na tese.**
 Cada passo é uma linha na forma genérica, válida para o modelo e para a prática do
 projeto. O que é específico do projeto não está aqui: está na fonte indicada sob o passo.
 A forma deste guia — títulos de módulo, etapa e prosa, passo, subitens e marcadores do bloco
-gerado — e o significado de cada rótulo estão em `python3 -m rsl gramatica mostrar`; a
+gerado — e o significado de cada rótulo estão em `gramatica mostrar`; a
 sinopse e os parâmetros de cada comando estão na ajuda (`-h`). Como executar, o mapa dos
 caminhos e os códigos de saída: `README.md`.
 O papel de cada skill — principal, subordinada ou transversal — está em
@@ -21,13 +21,13 @@ O papel de cada skill — principal, subordinada ou transversal — está em
 
 Os passos não são numerados, e os demais documentos citam um passo pelo módulo, pela etapa
 e pelo nome da atividade, nunca pelo ordinal. Valores de parâmetro e
-limiar não se transcrevem: o valor em uso e a origem saem de `python3 -m rsl configuracao mostrar`.
+limiar não se transcrevem: o valor em uso e a origem saem de `configuracao mostrar`.
 
 Antes de qualquer etapa, e ao retomá-la, a primeira leitura do estado é
-`python3 -m rsl projeto mostrar`: etapa inferida com a evidência, artefatos, execuções,
+`projeto mostrar`: etapa inferida com a evidência, artefatos, execuções,
 métricas, pendências e próximo passo, num comando só, sem gravar. A consistência pela rubrica
-e o grafo da cascata são de `python3 -m rsl projeto avaliar`, `python3 -m rsl dependencias validar`
-e `python3 -m rsl dependencias mostrar`; o grafo é `docs/avaliacao.toml`.
+e o grafo da cascata são de `projeto avaliar`, `dependencias validar`
+e `dependencias mostrar`; o grafo é `docs/avaliacao.toml`.
 Promover um achado a `PDnn` e registrar emenda continuam sendo decisão do pesquisador
 (`registrar-decisao`).
 
@@ -61,7 +61,7 @@ Promover um achado a `PDnn` e registrar emenda continuam sendo decisão do pesqu
   - Apoio: manual — consulta do pesquisador às bibliotecas, fora do repositório
 - Decidir sobre a execução da revisão
   - Fonte: `docs/plano.md` §1.1 e §2.2
-  - Script: `python3 -m rsl projeto mostrar` — leitura do estado antes de decidir: etapa inferida com a evidência, artefatos, execuções, métricas, pendências e próximo passo; não grava
+  - Script: `projeto mostrar` — leitura do estado antes de decidir: etapa inferida com a evidência, artefatos, execuções, métricas, pendências e próximo passo; não grava
   - Skill: `registrar-decisao`
 
 ### E3 — Viabilização dos instrumentos operacionais
@@ -161,10 +161,10 @@ Promover um achado a `PDnn` e registrar emenda continuam sendo decisão do pesqu
     §Strings de busca por faceta é saída de geração e não se edita à mão: cada STR é a união
     das três linhas do CT, regra de `geracao-das-strings`, e é a **STR visual**, não a string
     executável
-  - Script: `python3 -m rsl termos buscar` — consulta os termos aguardando consulta e, com `--gravar`, grava o registro; usar quando `termos validar` apontar termo aguardando consulta
-  - Script: `python3 -m rsl termos sugerir` — candidatos para as células pendentes de idioma, sem gravar; usar quando `termos validar` apontar célula pendente
-  - Script: `python3 -m rsl versoes validar` — confere candidatos a versão nos instrumentos, sem gravar; usar quando `termos validar` apontar parecer a dar
-  - Script principal: `python3 -m rsl termos validar` — pendências do controle terminológico, sem rede e sem gravar, ao final do controle; com `--gravar`, sincroniza o registro, adota o termo recomendado e regenera as STRs
+  - Script: `termos buscar` — consulta os termos aguardando consulta e, com `--gravar`, grava o registro; usar quando `termos validar` apontar termo aguardando consulta
+  - Script: `termos sugerir` — candidatos para as células pendentes de idioma, sem gravar; usar quando `termos validar` apontar célula pendente
+  - Script: `versoes validar` — confere candidatos a versão nos instrumentos, sem gravar; usar quando `termos validar` apontar parecer a dar
+  - Script principal: `termos validar` — pendências do controle terminológico, sem rede e sem gravar, ao final do controle; com `--gravar`, sincroniza o registro, adota o termo recomendado e regenera as STRs
   - Skill principal: `estabelecer-controle-terminologico`
   - Skill: `gerar-strings-de-busca`
 - Elaborar as expressões de busca
@@ -182,27 +182,20 @@ Promover um achado a `PDnn` e registrar emenda continuam sendo decisão do pesqu
   - Fonte: `docs/protocolo_busca.md` §Ferramentas e §Procedimentos
   - Apoio: manual — decisão de gestão do pesquisador
 - Montar o protocolo de revisão (IO 1)
-  - Fonte: `docs/informacoes_gerais.md`; `docs/protocolo_busca.md` §Conjunto-semente,
-    §Acervos pessoais e §Instrumentos; arquivo de sementes (`[documentos] sementes` do
-    `config.toml`); coleção de sementes do Zotero (`[zotero]`), lida da cópia em
-    `[dados] zotero`; pasta de cada base (`[documentos] buscas`, `buscas/<sigla>/`), com
-    `adaptador.toml` (sintaxe, regras de montagem e capacidades em `[adaptador]`),
-    `sondagens.toml` (roteiros e, no bloco do fim, os resultados registrados) e
-    `estrategia.toml` (critérios, cobertura com as classes de derivação em
-    `[cobertura] derivacoes`, composição, execução, sementes, ressalvas e a prosa); arquivo de
-    exceções de flexão (`[dados] flexoes`); `docs/plano.md` §6.2; procedimento de busca de
-    cada base §7, "Sondagens a executar". O procedimento de busca (`procedimento.md` da
-    pasta) é saída de geração e não se edita à mão
-  - Script principal: `python3 -m rsl sementes sincronizar` — plano entre o arquivo de sementes e a coleção do Zotero, sem gravar; com `--gravar`, alinha a coleção e completa os metadados, parando na primeira falha
-  - Script principal: `python3 -m rsl busca iniciar` — cria a pasta da base nova, sem sobrescrever
-  - Script principal: `python3 -m rsl busca gerar` — ensaio da diferença para o procedimento gravado, sem gravar; com `--gravar`, substitui o procedimento inteiro, de forma atômica
-  - Script principal: `python3 -m rsl sondagem executar` — roteiro completo da sondagem, sem gravar; com `--retorno`, registra o resultado no bloco do `sondagens.toml`; com `--folha`, grava a folha de sessão antes da sessão; com `--lote`, registra as sondagens preenchidas da folha ao fim da sessão
-  - Script principal: `python3 -m rsl cobertura ensaiar` — cobertura lexical (dry run) das sementes
-  - Script principal: `python3 -m rsl recuperacao medir` — recuperação das sementes contra o limiar
-  - Script principal: `python3 -m rsl recuperacao diagnosticar` — anatomia da perda, com atribuição de causa
-  - Script: `python3 -m rsl documentos validar` — confere o protocolo e o procedimento gravado contra a geração
-  - Script: `python3 -m rsl dados validar` — confere os arquivos alimentados contra o protocolo
-  - Script: `python3 -m rsl autoteste executar` — injeta defeitos em cópias e exige que cada conferência os reprove (ver [Conferências transversais](#conferências-transversais))
+  - Fontes:
+    - `docs/informacoes_gerais.md`; `docs/protocolo_busca.md` §Conjunto-semente, §Acervos pessoais e §Instrumentos
+    - `[documentos] sementes`
+    - `[dados] flexoes`
+    - `[documentos] buscas` (gerado)
+   - Scripts:
+    - `sementes sincronizar` — plano entre o arquivo de sementes e a coleção do Zotero, sem gravar; com `--gravar`, alinha a coleção e completa os metadados, parando na primeira falha
+    - `busca iniciar` — cria a pasta da base nova, sem sobrescrever
+    -  `sondagem executar` — roteiro completo da sondagem, sem gravar; com `--retorno`, registra o resultado no bloco do `sondagens.toml`; com `--folha`, grava a folha de sessão antes da sessão; com `--lote`, registra as sondagens preenchidas da folha ao fim da sessão
+    - `busca gerar` — ensaio da diferença para o procedimento gravado, sem gravar; com `--gravar`, substitui o procedimento inteiro, de forma atômica
+    - `cobertura ensaiar` — cobertura lexical (dry run) das sementes
+    - `documentos validar` — confere o protocolo e o procedimento gravado contra a geração
+    - `dados validar` — confere os arquivos alimentados contra o protocolo
+    - `autoteste executar` — injeta defeitos em cópias e exige que cada conferência os reprove (ver [Conferências transversais](#conferências-transversais))
   - Skill principal: `revisar-projeto`
   - Skill: `definir-conjunto-semente`; `adaptar-base`; `sondar-base`; `executar-busca`; `avaliar-busca`
   - Ordem: conjunto-semente (arquivo de sementes → `sementes sincronizar` → gravação → conferência do item contra a fonte, no Zotero → `verificacao` no arquivo de sementes → nova gravação, se algum item foi acertado) → fontes registradas no protocolo → pasta de cada base (`buscas/<sigla>/`) → sondagens registradas (`sondagem executar`) → `busca gerar` → gravação → `documentos validar` → `cobertura ensaiar` → `recuperacao medir` → `recuperacao diagnosticar`, se a recuperação ficar abaixo do limiar
@@ -220,13 +213,15 @@ Promover um achado a `PDnn` e registrar emenda continuam sendo decisão do pesqu
 
 ### E2 — Localização dos estudos
 
-- Realizar teste de recuperação das sementes mediante execução aleatória das expressões
+- Realizar teste de aderência
   - Fonte: modelo RS Banyan, M3/E2, 1º passo — estrutura fornecida pelo pesquisador,
     atribuída a Borges (2020); não conferida na tese
   - Apoio: lacuna — o projeto substitui a execução aleatória pela medição da recuperação das
     sementes do conjunto-semente, na Ordem de "Montar o protocolo de revisão (IO 1)"; a
     execução aleatória do modelo não é realizada
-- Acessar as fontes de pesquisa na ordem predefinida
+  - Script principal: `recuperacao medir` — recuperação das sementes contra o limiar
+  - Script principal: `recuperacao diagnosticar` — anatomia da perda, com atribuição de causa
+- Acessar fontes de pesquisa
   - Fonte: `docs/protocolo_busca.md` §Bases de dados (ordem e via de
     acesso); procedimento de busca de cada base §1 (estado de verificação da sintaxe); `docs/plano.md` §7
   - Skill: `executar-busca`
@@ -234,38 +229,38 @@ Promover um achado a `PDnn` e registrar emenda continuam sendo decisão do pesqu
   - Fonte: `docs/protocolo_busca.md` §Expressões de busca e §Notas
     operacionais; procedimento de busca de cada base §4 (expressões e consultas) e §6 (Como
     executar, Variantes previstas e Ressalvas)
-  - Script principal: `python3 -m rsl execucoes importar --retorno` — importa a exportação e registra a execução
-  - Script principal: `python3 -m rsl execucoes importar --lote` — importa as execuções da rodada, uma por vez
-  - Script: `python3 -m rsl execucoes obter` — recompõe o cache da execução
+  - Script principal: `execucoes importar --retorno` — importa a exportação e registra a execução
+  - Script principal: `execucoes importar --lote` — importa as execuções da rodada, uma por vez
+  - Script: `execucoes obter` — recompõe o cache da execução
   - Skill principal: `executar-busca`
-- Avaliar a pertinência e a relevância dos resultados
+- Avaliar resultados das fontes
   - Fonte: `docs/protocolo_busca.md` §Notas operacionais; `docs/plano.md` §6.2
-  - Script principal: `python3 -m rsl indicadores gerar` — indicadores de qualidade da busca; grava o relatório
-  - Script principal: `python3 -m rsl expressoes derivar` — contagens das expressões derivadas, para a pertinência
-  - Script principal: `python3 -m rsl fidelidade medir` — conjunto derivado contra a execução direta
-  - Script principal: `python3 -m rsl sensibilidade medir` — perda da sonda e amostra a classificar
-  - Script principal: `python3 -m rsl sensibilidade diagnosticar` — analisa a perda da sensibilidade
-  - Script principal: `python3 -m rsl sensibilidade simular` — simula a executada ampliada pelos termos escolhidos
+  - Script principal: `indicadores gerar` — indicadores de qualidade da busca; grava o relatório
+  - Script principal: `expressoes derivar` — contagens das expressões derivadas, para a pertinência
+  - Script principal: `fidelidade medir` — conjunto derivado contra a execução direta
+  - Script principal: `sensibilidade medir` — perda da sonda e amostra a classificar
+  - Script principal: `sensibilidade diagnosticar` — analisa a perda da sensibilidade
+  - Script principal: `sensibilidade simular` — simula a executada ampliada pelos termos escolhidos
   - Skill principal: `avaliar-busca`; índices na tabela abaixo
-- Exportar metadados dos resultados
+- Exportar metadados dos estudos 
   - Fonte: `docs/protocolo_busca.md` §Procedimentos; exportações intactas
     no caminho `[dados] execucoes` (mapa no `README.md`)
-  - Script principal: `python3 -m rsl execucoes obter` — recompõe o cache, exigindo os `registros_lidos`
-  - Script principal: `python3 -m rsl registros complementar` — planeja o preenchimento do resumo, das palavras-chave e do idioma no Zotero; com `--gravar`, preenche só os campos vazios
+  - Script principal: `execucoes obter` — recompõe o cache, exigindo os `registros_lidos`
+  - Script principal: `registros complementar` — planeja o preenchimento do resumo, das palavras-chave e do idioma no Zotero; com `--gravar`, preenche só os campos vazios
   - Skill: `executar-busca`
 - Criar alertas de busca nas bases
   - Fonte: `docs/plano.md` §3.1
   - Skill: `executar-busca`
 - Registrar os resultados quantitativos na tabela de composição do portfólio (IO 2)
   - Fonte: `docs/plano.md` §6.2; contagens em `[saidas] contagens`, gravadas por `expressoes derivar`
-  - Script: `python3 -m rsl expressoes derivar` — grava as contagens em `[saidas] contagens`
+  - Script: `expressoes derivar` — grava as contagens em `[saidas] contagens`
   - Skill: `redigir-relatorio`
 
 #### Índices da localização dos estudos
 
 Medidos sobre as execuções registradas em `[dados] registro`. Limiar e origem: o protocolo
 prevalece onde declara; o padrão está em `[padroes]` do `config.toml`; o valor em uso e a
-origem saem de `python3 -m rsl configuracao mostrar`. Saídas em `[saidas]`, na pasta `[saidas] pasta`.
+origem saem de `configuracao mostrar`. Saídas em `[saidas]`, na pasta `[saidas] pasta`.
 
 | Índice | O que mede | Numerador / denominador | Limiar e origem | Script ou manual | Saída |
 | --- | --- | --- | --- | --- | --- |
@@ -293,7 +288,7 @@ Concordância entre revisores e contagens do fluxo PRISMA são da seleção (M3/
   - Fonte: `docs/protocolo_busca.md` §Procedimentos; ordem de leitura em
     `[saidas] ordem_triagem`
   - Skill principal: `filtrar-estudos`
-  - Script principal: `python3 -m rsl triagem derivar` — ordem de leitura em `[saidas] ordem_triagem`
+  - Script principal: `triagem derivar` — ordem de leitura em `[saidas] ordem_triagem`
 - Analisar os resumos (2ª filtragem) e registrar no IO 2
   - Fonte: `docs/protocolo_busca.md` §Procedimentos
   - Skill: `filtrar-estudos`
@@ -307,8 +302,8 @@ Concordância entre revisores e contagens do fluxo PRISMA são da seleção (M3/
   - Fonte: `docs/protocolo_busca.md` §Procedimentos; `docs/plano.md` §6.2 (dupla
     passagem de deduplicação); marca `duplicata_de` em `[saidas] registros`
   - Skill principal: `controlar-duplicatas`
-  - Script principal: `python3 -m rsl registros deduplicar` — planeja a deduplicação; `--gravar` move e grava
-  - Script principal: `python3 -m rsl registros derivar` — registros com a marca `duplicata_de` da primeira passagem
+  - Script principal: `registros deduplicar` — planeja a deduplicação; `--gravar` move e grava
+  - Script principal: `registros derivar` — registros com a marca `duplicata_de` da primeira passagem
 - Analisar as listas de referências dos estudos selecionados e registrar no IO 2
   - Fonte: `docs/protocolo_busca.md` §Procedimentos e §Acervos especiais;
     `docs/plano.md` §3.3 e §7
@@ -384,22 +379,22 @@ quando executar e o que relatam.
 
 | Comando | Quando executar | O que relata |
 | --- | --- | --- |
-| `python3 -m rsl documentos validar` | após alterar o protocolo, um procedimento de busca ou o arquivo de sementes, e antes de qualquer execução | problemas de coerência do protocolo e dos procedimentos de busca |
-| `python3 -m rsl gramatica mostrar` | ao redigir ou reestruturar qualquer instrumento | contrato de forma do protocolo, da fonte dos procedimentos de busca, do arquivo de sementes, do arquivo de exceções de flexão, do resultado de sondagem e do arquivo de avaliação |
-| `python3 -m rsl strings gerar` | ao detalhar uma STR divergente apontada por `termos validar` | termos a acrescentar, a retirar e subsumidos, por faceta, com o motivo de cada retirada; é diagnóstico detalhado e reparo manual, e não grava |
-| `python3 -m rsl termos buscar` | quando `termos validar` aponta termo aguardando consulta | busca de descritor e sinônimo nos instrumentos e termos em outros idiomas; com `--gravar`, grava só o registro |
-| `python3 -m rsl termos sugerir` | quando `termos validar` aponta célula pendente de idioma | candidatos no idioma da célula, uma requisição por vez; não grava |
-| `python3 -m rsl versoes validar` | quando `termos validar` aponta parecer a dar sobre candidato a versão | instrumento, termo encontrado, linha sugerida, forma base e caixa baixa; não grava |
-| `python3 -m rsl dados validar` | após alimentar `data/` ou registrar uma execução | arquivos alimentados confrontados com o protocolo |
-| `python3 -m rsl projeto mostrar` | ao começar ou retomar a revisão | etapa inferida com a evidência, artefatos, execuções, métricas, pendências e próximo passo, num comando só; não grava arquivo. `--resumo` agrupa os artefatos por chave e estado; `--falhas` mostra só o que exige ação |
-| `python3 -m rsl projeto avaliar` | ao revisar a consistência pela rubrica | índice por seção e global, cobertura, achados propostos e o que não foi medido |
-| `python3 -m rsl dependencias validar` | ao revisar o estado das arestas do grafo | estado de cada aresta; a reprovação marca só a aresta cujo componente ela nomeia (`ok na aresta` nas demais) e sai uma vez, sob o componente, ou como `reprovado, não localizado`; `manual` não detectável e código provado no autoteste |
-| `python3 -m rsl dependencias atualizar` | após alterar o quadro, uma STR ou a fonte de uma base; `--gravar` executa a regeneração | arestas de construção regeneráveis defasadas, em ordem topológica, com o comando de cada uma; com `--gravar`, para na primeira falha e lista as ações `remedir` e `revisar` pendentes |
-| `python3 -m rsl dependencias mostrar` | antes de registrar uma emenda que altere componente do grafo | fecho dos dependentes, com o tipo de aresta e a ação exigida |
-| `python3 -m rsl autoteste executar` | após alterar o código, a configuração ou a gramática | se cada conferência reprova os defeitos injetados com o código esperado |
-| `python3 -m rsl configuracao mostrar` | antes de citar um parâmetro ou limiar | o que foi lido e os parâmetros em uso, com a origem |
-| `python3 -m rsl pendencias mostrar` | ao revisar o estado do projeto | pendências encontradas nos artefatos, sem escrever |
-| `python3 -m rsl catalogo gerar` | após alterar este guia, uma skill ou um comando; `--gravar` regrava o bloco gerado do guia | citações de skill e de comando, cobertura de apoio, contagem de passos e bloco gerado defasado |
+| `documentos validar` | após alterar o protocolo, um procedimento de busca ou o arquivo de sementes, e antes de qualquer execução | problemas de coerência do protocolo e dos procedimentos de busca |
+| `gramatica mostrar` | ao redigir ou reestruturar qualquer instrumento | contrato de forma do protocolo, da fonte dos procedimentos de busca, do arquivo de sementes, do arquivo de exceções de flexão, do resultado de sondagem e do arquivo de avaliação |
+| `strings gerar` | ao detalhar uma STR divergente apontada por `termos validar` | termos a acrescentar, a retirar e subsumidos, por faceta, com o motivo de cada retirada; é diagnóstico detalhado e reparo manual, e não grava |
+| `termos buscar` | quando `termos validar` aponta termo aguardando consulta | busca de descritor e sinônimo nos instrumentos e termos em outros idiomas; com `--gravar`, grava só o registro |
+| `termos sugerir` | quando `termos validar` aponta célula pendente de idioma | candidatos no idioma da célula, uma requisição por vez; não grava |
+| `versoes validar` | quando `termos validar` aponta parecer a dar sobre candidato a versão | instrumento, termo encontrado, linha sugerida, forma base e caixa baixa; não grava |
+| `dados validar` | após alimentar `data/` ou registrar uma execução | arquivos alimentados confrontados com o protocolo |
+| `projeto mostrar` | ao começar ou retomar a revisão | etapa inferida com a evidência, artefatos, execuções, métricas, pendências e próximo passo, num comando só; não grava arquivo. `--resumo` agrupa os artefatos por chave e estado; `--falhas` mostra só o que exige ação |
+| `projeto avaliar` | ao revisar a consistência pela rubrica | índice por seção e global, cobertura, achados propostos e o que não foi medido |
+| `dependencias validar` | ao revisar o estado das arestas do grafo | estado de cada aresta; a reprovação marca só a aresta cujo componente ela nomeia (`ok na aresta` nas demais) e sai uma vez, sob o componente, ou como `reprovado, não localizado`; `manual` não detectável e código provado no autoteste |
+| `dependencias atualizar` | após alterar o quadro, uma STR ou a fonte de uma base; `--gravar` executa a regeneração | arestas de construção regeneráveis defasadas, em ordem topológica, com o comando de cada uma; com `--gravar`, para na primeira falha e lista as ações `remedir` e `revisar` pendentes |
+| `dependencias mostrar` | antes de registrar uma emenda que altere componente do grafo | fecho dos dependentes, com o tipo de aresta e a ação exigida |
+| `autoteste executar` | após alterar o código, a configuração ou a gramática | se cada conferência reprova os defeitos injetados com o código esperado |
+| `configuracao mostrar` | antes de citar um parâmetro ou limiar | o que foi lido e os parâmetros em uso, com a origem |
+| `pendencias mostrar` | ao revisar o estado do projeto | pendências encontradas nos artefatos, sem escrever |
+| `catalogo gerar` | após alterar este guia, uma skill ou um comando; `--gravar` regrava o bloco gerado do guia | citações de skill e de comando, cobertura de apoio, contagem de passos e bloco gerado defasado |
 
 Promover um achado de `pendencias mostrar` a pendência registrada em `data/pendencias.json` é
 decisão do pesquisador. Decisão que altere questão, facetas, critérios ou busca é emenda:
@@ -409,11 +404,11 @@ altera-se a fonte e registra-se em `data/historico.md` (skill `registrar-decisao
 
 Este guia é a fonte do mapeamento passo → skill e comando. No fim dele, entre os marcadores
 do bloco gerado, ficam a contagem de passos e os índices por skill e por comando; o bloco é
-saída de geração (`python3 -m rsl catalogo gerar --gravar`) e não se edita à mão: altera-se
+saída de geração (`catalogo gerar --gravar`) e não se edita à mão: altera-se
 este guia e regenera-se. A visão por passo, a cobertura por etapa e os passos sem skill nem
-comando saem só na execução de `python3 -m rsl catalogo gerar`, que também confere as
+comando saem só na execução de `catalogo gerar`, que também confere as
 citações, os papéis e as âncoras; as regras da conferência estão na spec `catalogo-de-apoio`.
-A forma do guia e o significado dos rótulos estão em `python3 -m rsl gramatica mostrar`.
+A forma do guia e o significado dos rótulos estão em `gramatica mostrar`.
 
 ## Papel das skills
 
@@ -443,7 +438,7 @@ O passo da subordinada é o passo em que a sua principal é principal.
 
 ## Catálogo de apoio — índices por skill e por comando
 
-Gerado de `docs/procedimentos.md` por `python3 -m rsl catalogo gerar --gravar`. **Não editar à mão**: altera-se o guia e regenera-se.
+Gerado de `docs/procedimentos.md` por `catalogo gerar --gravar`. **Não editar à mão**: altera-se o guia e regenera-se.
 
 Passos: 63 do modelo + 0 de adaptação do projeto = 63.
 
