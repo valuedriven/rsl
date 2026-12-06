@@ -7,6 +7,57 @@ integridade das citações e declara a cobertura de apoio de cada passo.
 
 ## Requirements
 
+### Requirement: Itens aninhados sob rótulo
+Os subitens de um passo SHALL usar um dos rótulos `Fonte`, `Fontes`, `Script`, `Scripts`,
+`Skill`, `Skills`, `Apoio` e `Ordem`, com o mesmo significado no singular e no plural. Cada
+linha aninhada sob o rótulo que começa por `- ` SHALL ser um item dele, assim como o valor na
+linha do rótulo. Item aninhado sem rótulo acima e indentação fora dos níveis do subitem e do
+item MUST terminar com DADOS, nomeando a linha.
+
+#### Scenario: Skills aninhadas
+- **WHEN** um passo traz `  - Skills:` seguido de `    - \`validar-protocolo\`` e
+  `    - \`registrar-decisao\``
+- **THEN** o catálogo mostra as duas skills citadas nesse passo
+
+#### Scenario: Fonte com texto livre aninhado
+- **WHEN** um passo traz `  - Fontes:` com um item aninhado sem crase
+- **THEN** a leitura aceita o item, e ele entra na fonte do passo
+
+#### Scenario: Singular com itens aninhados
+- **WHEN** um passo traz `  - Fonte:` vazio, seguido de dois itens aninhados
+- **THEN** a leitura aceita os dois itens como fonte do passo
+
+#### Scenario: Indentação fora do nível
+- **WHEN** um passo traz `   - Scripts:`, com três espaços
+- **THEN** `catalogo gerar` termina com DADOS, nomeando a linha
+
+#### Scenario: Rótulo retirado
+- **WHEN** um passo traz `  - Skill principal: \`avaliar-busca\``
+- **THEN** `catalogo gerar` termina com DADOS, nomeando o passo e o rótulo fora da gramática
+
+### Requirement: Subpasso sem rótulo
+Linha no nível do subitem que não começa por rótulo SHALL ser um subpasso do passo. Começa por
+rótulo a linha cujo texto antes do primeiro `:` tem no máximo duas palavras e nenhuma crase;
+esse rótulo MUST estar na lista de rótulos. O subpasso SHALL aparecer sob o passo na visão por
+passo e no `--json`; MUST NOT contar na contagem de passos. O subpasso SHALL valer como
+cobertura do passo, como skill, script ou `Apoio:`.
+
+#### Scenario: Subpasso aceito
+- **WHEN** um passo traz `  - Realizado previamente com dry run das sementes localmente.`
+- **THEN** a leitura aceita a linha como subpasso, e a visão por passo a mostra sob o passo
+
+#### Scenario: Subpasso não é passo
+- **WHEN** um passo tem dois subpassos
+- **THEN** a contagem de passos do guia não muda
+
+#### Scenario: Subpasso cobre o passo
+- **WHEN** um passo tem só subpassos, sem skill, script nem `Apoio:`
+- **THEN** a conferência não reprova o passo por cobertura
+
+#### Scenario: Rótulo de duas palavras fora da lista
+- **WHEN** um passo traz `  - Script auxiliar: \`termos validar\``
+- **THEN** `catalogo gerar` termina com DADOS, nomeando o passo e o rótulo fora da gramática
+
 ### Requirement: Catálogo derivado do guia
 O sistema SHALL ler o guia de procedimentos, localizado por `[documentos] guia`, e produzir
 um catálogo com módulo, etapa, passo, origem, fonte, skills e scripts. O catálogo SHALL ter
@@ -28,7 +79,7 @@ bloco gerado do guia.
 
 #### Scenario: Citação no bloco gerado não conta
 - **WHEN** o bloco gerado cita `execucoes importar` no índice por comando
-- **THEN** a leitura dos passos não conta essa citação, e a âncora do comando vem só dos
+- **THEN** a leitura dos passos não conta essa citação, e a citação do comando vem só dos
   passos e da tabela de conferências transversais
 
 ### Requirement: Passo de adaptação
@@ -50,8 +101,8 @@ conferência SHALL exigir `modelo = 63`, contar os passos marcados como adaptaç
 
 ### Requirement: Skills citadas e órfãs
 Toda skill citada em um passo SHALL existir em `.agents/skills/`; o `name` do frontmatter
-MUST ser igual ao nome da pasta. Toda skill existente MUST ser citada ao menos uma vez ou
-declarada transversal no guia. Skill citada inexistente ou skill existente não citada MUST
+MUST ser igual ao nome da pasta. Toda skill existente MUST ser citada em ao menos um passo,
+e MAY ser citada em vários. Skill citada inexistente ou skill existente não citada MUST
 reprovar.
 
 #### Scenario: Skill citada inexistente
@@ -63,72 +114,76 @@ reprovar.
 - **THEN** a conferência reprova, nomeando a skill não integrada
 
 #### Scenario: Skill transversal declarada
-- **WHEN** `registrar-decisao` é declarada transversal e citada como apoio em mais de um passo
-- **THEN** a conferência não a trata como órfã e registra o papel transversal
+- **WHEN** `registrar-decisao` é citada em mais de um passo
+- **THEN** a conferência não a trata como órfã, e o catálogo lista todos os passos que a citam
 
 ### Requirement: Subitem de script em uma linha
-No guia, o subitem `Script:` ou `Script principal:` de um passo SHALL ocupar uma só linha,
-sem linha de continuação: a citação do comando e uma frase sobre o seu papel no passo. A
-conferência do catálogo MUST reprovar com REPROVADO o subitem com continuação, nomeando o
-passo e o comando, sem interromper as demais conferências. Os demais rótulos continuam
-admitindo continuação.
+No guia, cada item de script de um passo — o valor de `Script:` ou `Scripts:` na linha do
+rótulo, ou cada item aninhado sob ele — SHALL ocupar uma só linha, sem linha de continuação:
+a citação do comando e uma frase sobre o seu papel no passo. A conferência do catálogo MUST
+reprovar com REPROVADO o item com continuação, nomeando o passo e o comando, sem interromper
+as demais conferências. Os demais rótulos continuam admitindo continuação.
 
 #### Scenario: Script em uma linha
-- **WHEN** um passo traz `  - Script principal: \`python3 -m rsl sondagem executar --folha\` — grava a folha de sessão`
-- **THEN** a conferência aceita o subitem
+- **WHEN** um passo traz `  - Scripts:` seguido de `    - \`sondagem executar --folha\` — grava a folha de sessão`
+- **THEN** a conferência aceita o item
 
 #### Scenario: Script com continuação
-- **WHEN** a linha seguinte a um subitem `Script:` é uma continuação indentada que não
-  começa por `-`
-- **THEN** `catalogo gerar` termina com REPROVADO, nomeando o passo e o comando do subitem
+- **WHEN** a linha seguinte a um item de script é uma continuação indentada que não começa
+  por `-`
+- **THEN** `catalogo gerar` termina com REPROVADO, nomeando o passo e o comando do item
 
 #### Scenario: Ordem com continuação
 - **WHEN** um subitem `Ordem:` continua na linha seguinte
 - **THEN** a conferência não reprova por isso
 
 ### Requirement: Citação de comando sem sinopse
-A citação num subitem de script SHALL conter só `python3 -m rsl`, o caminho do comando e as
-opções `--longas` que distinguem o uso no passo. Placeholder, posicional, valor de opção,
-colchete ou reticência na citação MUST reprovar com REPROVADO, nomeando o passo, o comando
-e o token, sem interromper as demais conferências. `gramatica mostrar` SHALL declarar
-esta regra e a da linha única na descrição dos dois rótulos de script.
+Em cada item de script, o primeiro trecho em crase SHALL ser a citação do comando, com ou sem o
+prefixo `python3 -m rsl`; os demais trechos em crase do item são texto e MUST NOT ser lidos
+como citação. Item de script sem trecho em crase é texto livre. A citação SHALL conter só o
+caminho do comando e as opções `--longas` que distinguem o uso no passo. Placeholder,
+posicional, valor de opção, colchete ou reticência na citação MUST reprovar com REPROVADO,
+nomeando o passo, o comando e o token, sem interromper as demais conferências. `gramatica
+mostrar` SHALL declarar esta regra e a da linha única na descrição dos rótulos de script.
 
 #### Scenario: Citação com placeholder
-- **WHEN** um subitem `Script principal:` cita `python3 -m rsl sondagem executar BASE SDn`
+- **WHEN** um item de `Scripts:` cita `sondagem executar BASE SDn`
 - **THEN** `catalogo gerar` termina com REPROVADO, nomeando o passo, o comando e `BASE`
 
 #### Scenario: Citação com valor de opção
-- **WHEN** um subitem `Script:` cita `python3 -m rsl execucoes importar --retorno RETORNO`
+- **WHEN** um item de `Script:` cita `python3 -m rsl execucoes importar --retorno RETORNO`
 - **THEN** `catalogo gerar` termina com REPROVADO, nomeando o passo, o comando e `RETORNO`
 
 #### Scenario: Gramática exibida
 - **WHEN** se executa `python3 -m rsl gramatica mostrar`
-- **THEN** a descrição de `Script principal` e de `Script` diz que o subitem tem uma linha
-  e que a citação traz só o caminho e as opções que distinguem o uso
+- **THEN** a descrição de `Script` e de `Scripts` diz que cada item tem uma linha, que o
+  primeiro trecho em crase é o comando e que a citação traz só o caminho e as opções que
+  distinguem o uso
 
 #### Scenario: Autoteste da linha única e da citação
-- **WHEN** o autoteste injeta um subitem `Script:` com linha de continuação e outro com
+- **WHEN** o autoteste injeta um item de script com linha de continuação e outro com
   placeholder na citação
 - **THEN** cada caso reprova com REPROVADO; com a conferência correspondente desligada, o
   caso falha
 
 ### Requirement: Comandos e opções citados
-Todo caminho de comando em uma linha `Script:` SHALL existir no parser; toda opção longa
-MUST existir para aquele caminho. Todo comando do parser MUST ser citado ou declarado
-transversal. Placeholder, posicional ou valor de opção na citação MUST NOT ser tratado como
-comando nem como opção, e MUST reprovar pelo requisito "Citação de comando sem sinopse".
-Caminho ou opção inexistente MUST reprovar.
+Todo caminho de comando citado em item de script SHALL existir no parser; toda opção longa
+MUST existir para aquele caminho. Todo comando do parser MUST ser citado em ao menos um passo
+ou declarado na tabela de conferências transversais; MAY ser citado em vários passos e
+também estar na tabela. Placeholder, posicional ou valor de opção na citação MUST NOT ser
+tratado como comando nem como opção, e MUST reprovar pelo requisito "Citação de comando sem
+sinopse". Caminho ou opção inexistente MUST reprovar.
 
 #### Scenario: Comando inexistente
-- **WHEN** um passo cita `python3 -m rsl busca inexistente`
+- **WHEN** um passo cita `busca inexistente`
 - **THEN** a conferência reprova, nomeando o caminho e o passo
 
 #### Scenario: Opção inexistente
-- **WHEN** um passo cita `python3 -m rsl termos validar --opcao-que-nao-existe`
+- **WHEN** um passo cita `termos validar --opcao-que-nao-existe`
 - **THEN** a conferência reprova, nomeando a opção
 
 #### Scenario: Placeholder não é comando
-- **WHEN** a citação é `python3 -m rsl busca gerar --gravar BASE`
+- **WHEN** a citação é `busca gerar --gravar BASE`
 - **THEN** `BASE` não é tratado como comando nem como opção, e a conferência reprova
   nomeando `BASE` como token fora da citação
 
@@ -136,8 +191,13 @@ Caminho ou opção inexistente MUST reprovar.
 - **WHEN** `pendencias mostrar` existe no parser e não é citado nem declarado transversal
 - **THEN** a conferência reprova, nomeando o comando não integrado
 
+#### Scenario: Transversal citado em passo
+- **WHEN** `autoteste executar` está na tabela de conferências transversais e é citado num
+  item de script de um passo
+- **THEN** a conferência aceita
+
 ### Requirement: Cobertura declarada
-Todo passo SHALL ter ao menos uma skill, um script, `Apoio: manual — razão` ou
+Todo passo SHALL ter ao menos uma skill, um script, um subpasso, `Apoio: manual — razão` ou
 `Apoio: lacuna — razão`. A razão MUST ser não vazia. Passo sem qualquer um deles ou com
 razão vazia MUST reprovar. `Apoio: lacuna` MUST ser relatado sem, por si só, reprovar.
 
@@ -146,7 +206,7 @@ razão vazia MUST reprovar. `Apoio: lacuna` MUST ser relatado sem, por si só, r
 - **THEN** não é exigido marcador de apoio manual
 
 #### Scenario: Passo sem apoio e sem marcador
-- **WHEN** um passo não cita skill, não cita script e não tem marcador
+- **WHEN** um passo não cita skill, não cita script, não tem subpasso e não tem marcador
 - **THEN** a conferência reprova, nomeando o passo
 
 #### Scenario: Razão vazia
@@ -238,97 +298,3 @@ skill ou de chave de configuração.
 #### Scenario: Saída JSON
 - **WHEN** se executa `python3 -m rsl catalogo gerar --json`
 - **THEN** a saída não tem o campo `correspondencia`
-
-### Requirement: Papel de cada skill
-Toda skill existente SHALL ter exatamente um papel declarado no guia: `principal`, `subordinada` ou
-`transversal`. Skill sem papel, com mais de um papel ou com papel fora desses três MUST reprovar.
-
-#### Scenario: Skill sem papel
-- **WHEN** existe `.agents/skills/skill-nova/` e o guia não lhe atribui papel
-- **THEN** a conferência reprova, nomeando a skill
-
-#### Scenario: Papel antigo
-- **WHEN** o guia atribui a uma skill o papel `artefato`
-- **THEN** a conferência reprova, nomeando a skill e o papel não reconhecido
-
-### Requirement: Marca de principal no passo
-O guia SHALL distinguir, sob cada passo, a citação principal da de apoio pelos rótulos
-`Skill principal:` e `Script principal:`; `Skill:` e `Script:` SHALL significar apoio. O catálogo SHALL
-mostrar, em cada visão, se a citação é principal ou de apoio. A forma dos rótulos é contrato do leitor.
-
-#### Scenario: Passo com principal e apoio
-- **WHEN** um passo tem `Skill principal: \`avaliar-busca\`` e `Skill: \`definir-conjunto-semente\``
-- **THEN** o catálogo mostra a primeira como principal e a segunda como apoio desse passo
-
-#### Scenario: Rótulo fora da forma
-- **WHEN** um passo tem o subitem `Skill (principal):`
-- **THEN** a leitura do guia reprova, nomeando o passo e o rótulo
-
-### Requirement: Skill principal ancorada em um passo
-Toda skill de papel `principal` SHALL ser principal em exatamente um passo. Todo passo SHALL ter no
-máximo uma skill principal. Skill de papel `subordinada` ou `transversal` MUST NOT ser principal em
-passo algum. Cada violação MUST reprovar.
-
-#### Scenario: Principal sem passo
-- **WHEN** a skill `redigir-relatorio` tem papel `principal` e não é principal em nenhum passo
-- **THEN** a conferência reprova, nomeando a skill
-
-#### Scenario: Principal em dois passos
-- **WHEN** a skill `filtrar-estudos` é principal na 1ª e na 2ª filtragem
-- **THEN** a conferência reprova, nomeando a skill e os dois passos
-
-#### Scenario: Passo com duas principais
-- **WHEN** um passo tem duas linhas `Skill principal:`
-- **THEN** a conferência reprova, nomeando o passo
-
-#### Scenario: Transversal como principal
-- **WHEN** `registrar-decisao`, de papel `transversal`, aparece como `Skill principal:` em um passo
-- **THEN** a conferência reprova, nomeando a skill e o passo
-
-### Requirement: Skill subordinada ligada à sua principal
-Toda skill de papel `subordinada` SHALL declarar no guia a skill principal que complementa. A principal
-declarada MUST existir e ter papel `principal`, e a subordinada MUST ser citada no passo em que essa
-principal é principal. Cada violação MUST reprovar.
-
-#### Scenario: Subordinada sem principal declarada
-- **WHEN** `gerar-strings-de-busca` tem papel `subordinada` e não declara principal
-- **THEN** a conferência reprova, nomeando a skill
-
-#### Scenario: Subordinada fora do passo da principal
-- **WHEN** `gerar-strings-de-busca` complementa `estabelecer-controle-terminologico` e não é citada no passo em que esta é principal
-- **THEN** a conferência reprova, nomeando a subordinada e o passo
-
-### Requirement: Comando ancorado em um passo
-Todo comando do parser SHALL ser principal em exatamente um passo ou estar declarado na tabela de
-conferências transversais, e não ambas as coisas. Um passo MAY ter mais de um comando principal.
-Comando sem âncora, principal em mais de um passo, ou transversal e principal ao mesmo tempo MUST
-reprovar.
-
-#### Scenario: Vários comandos principais no mesmo passo
-- **WHEN** `expressoes derivar`, `fidelidade medir` e `sensibilidade medir` são `Script principal:` do mesmo passo
-- **THEN** a conferência aceita, e cada um é principal nesse passo
-
-#### Scenario: Comando só de apoio
-- **WHEN** `expressoes derivar` é citado só em linhas `Script:` e não é transversal
-- **THEN** a conferência reprova, nomeando o comando sem passo principal
-
-#### Scenario: Comando principal em dois passos
-- **WHEN** `expressoes derivar` é `Script principal:` em dois passos
-- **THEN** a conferência reprova, nomeando o comando e os dois passos
-
-#### Scenario: Transversal como principal
-- **WHEN** `documentos validar` está na tabela de conferências transversais e é `Script principal:` de um passo
-- **THEN** a conferência reprova, nomeando o comando e o passo
-
-### Requirement: Autoteste das âncoras
-Cada regra de papel e de âncora SHALL ter um caso de autoteste que injeta o defeito correspondente
-sobre o guia corrente. O caso MUST falhar quando a regra é desligada e MUST reprovar com REPROVADO
-quando ela está ligada.
-
-#### Scenario: Skill principal em dois passos no autoteste
-- **WHEN** o autoteste marca a mesma skill como principal em dois passos
-- **THEN** o caso reprova com REPROVADO; com a regra desligada, o caso falha
-
-#### Scenario: Comando sem âncora no autoteste
-- **WHEN** o autoteste troca o único `Script principal:` de um comando por `Script:`
-- **THEN** o caso reprova com REPROVADO; com a regra desligada, o caso falha

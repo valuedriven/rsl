@@ -35,25 +35,24 @@ Promover um achado a `PDnn` e registrar emenda continuam sendo decisão do pesqu
 
 ### E1 — Definição dos objetivos
 
-- Realizar pesquisas preliminares sobre o tema
+- Realizar pesquisas preliminares sobre o tema de interesse
   - Fonte: `docs/plano.md` §1.1
   - Apoio: manual — pesquisa exploratória do pesquisador, anterior às expressões de busca e sem
     procedimento sistemático
-- Consultar pesquisadores da área sobre as intenções iniciais
+- Consultar professores e pesquisadores da área e discutir as intenções iniciais
   - Apoio: manual — contato do pesquisador com especialistas, fora do repositório
-- Elaborar o escopo da revisão e discuti-lo com a orientação
+- Elaborar o escopo da revisão e discutir com a orientação da pesquisa
   - Fonte: `docs/plano.md` §2.1 a §2.4
   - Apoio: manual — decisão do pesquisador com a orientação
 - Elaborar os objetivos da revisão
   - Fonte: `docs/plano.md` §1.2 e §1.3
-  - Skill: `redigir-questoes-de-revisao`
 
 ### E2 — Avaliação da necessidade
 
 - Pesquisar revisões sistemáticas anteriores
   - Apoio: manual — busca exploratória do pesquisador, anterior às expressões de busca e sem
     procedimento sistemático
-- Consultar biblioteca especializada no tema
+- Consultar biblioteca especializada no tema da pesquisa
   - Fonte: `docs/informacoes_gerais.md` §Bibliotecas especializadas; papel VT
     no `docs/plano.md` §4.2
   - Apoio: manual — consulta do pesquisador às bibliotecas, fora do repositório
@@ -64,13 +63,13 @@ Promover um achado a `PDnn` e registrar emenda continuam sendo decisão do pesqu
 
 ### E3 — Viabilização dos instrumentos operacionais
 
-- Preparar o protocolo de revisão (IO 1)
+- Preparar o protocolo de revisão sistemática (IO 1)
   - Fonte: `docs/informacoes_gerais.md`; `docs/protocolo_busca.md`
   - Apoio: manual — redação dos instrumentos pelo pesquisador, com a conferência de coerência em [Conferências transversais](#conferências-transversais)
 - Preparar a tabela de composição do portfólio (IO 2)
   - Fonte: `docs/plano.md` §2.3
   - Skill: `redigir-relatorio`
-- Preparar o fluxograma da revisão (IO 3)
+- Preparar o fluxograma para revisão (IO 3)
   - Fonte: `docs/plano.md` §1.4 (método de apresentação) e §6.3
   - Skill: `redigir-relatorio`
 - Preparar o formulário de fichamento (IO 4)
@@ -87,10 +86,10 @@ Promover um achado a `PDnn` e registrar emenda continuam sendo decisão do pesqu
 
 ### E4 — Definição da equipe
 
-- Relacionar os agentes aptos a auxiliar na revisão
+- Relacionar os agentes potencialmente aptos a auxiliar na revisão
   - Fonte: `docs/plano.md` §4.2
   - Apoio: manual — gestão da equipe, decisão do pesquisador
-- Validar a proposta de equipe com a orientação
+- Discutir e validar a proposta de equipe com a orientação
   - Fonte: `docs/plano.md` §4.2
   - Apoio: manual — decisão do pesquisador com a orientação
 - Preparar a planilha de competências (IO 6)
@@ -99,10 +98,10 @@ Promover um achado a `PDnn` e registrar emenda continuam sendo decisão do pesqu
 
 ### E5 — Elaboração do cronograma
 
-- Relacionar as tarefas de cada etapa
+- Relacionar as tarefas inerentes a cada etapa
   - Fonte: `docs/plano.md` §3.2 e §3.3
   - Apoio: manual — planejamento do pesquisador
-- Validar a estimativa de prazos com a orientação
+- Discutir e validar a estimativa de prazos com a orientação
   - Fonte: `docs/plano.md` §3.1
   - Apoio: manual — decisão do pesquisador com a orientação
 - Preparar o cronograma (IO 7)
