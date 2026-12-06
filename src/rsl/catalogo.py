@@ -32,10 +32,10 @@ Gramática de leitura do guia (a forma do guia é contrato, exibida por `gramati
 - em item de skill, cada trecho em crase é uma skill;
 - `Apoio: manual — <razão>` ou `Apoio: lacuna — <razão>`, só no passo sem skill nem script.
 
-O bloco gerado fica entre `G.BLOCO_INICIO` e `G.BLOCO_FIM`, no fim do guia; o leitor dos
-passos e das seções o ignora. Fora dos módulos, o guia declara a contagem (`<n> passos do
-modelo … totalizando <t>`) e a tabela da seção "Conferências transversais" (comandos
-transversais).
+Skill, script, subpasso e `Apoio:` são opcionais: o passo pode ter só a fonte. O bloco
+gerado fica entre `G.BLOCO_INICIO` e `G.BLOCO_FIM`, no fim do guia; o leitor dos passos e
+das seções o ignora. Fora dos módulos, o guia traz a tabela da seção "Conferências
+transversais"; a contagem de passos é calculada da estrutura lida, não declarada no topo.
 
 As conferências são funções puras sobre `Entradas`; o autoteste as executa sobre cópias em
 memória e com uma regra desligada por vez.
@@ -162,7 +162,6 @@ class Passo:
 @dataclasses.dataclass
 class Guia:
     passos: list
-    declarada: tuple | None      # (modelo, total) declarados no topo
     transversais: list           # Citacao, da tabela de conferências transversais
     modulos: list                # títulos, na ordem
     etapas: list                 # (módulo, etapa), na ordem
@@ -390,16 +389,12 @@ def le_guia(texto, grupos, comandos, arquivo="[documentos] guia"):
             elif rotulo == "Apoio":
                 passo.apoio.append(valor.strip())
 
-    cabeca = texto.split("\n## ", 1)[0]
-    m = re.search(r"(\d+)\s+passos\s+do\s+modelo.*?totalizando\s+(\d+)", cabeca, re.S)
-    declarada = (int(m.group(1)), int(m.group(2))) if m else None
-
     transversais = []
     for linha in _secoes(texto).get(SECAO_TRANSVERSAIS, []):
         if linha.startswith("|"):
             for trecho in _CRASE.findall(_celulas(linha)[0]):
                 transversais.append(citacao(trecho, grupos, comandos))
-    return Guia(passos, declarada, transversais, modulos, etapas)
+    return Guia(passos, transversais, modulos, etapas)
 
 
 def _frontmatter_nome(texto):
@@ -430,32 +425,15 @@ def confere(e, g=None, desligadas=frozenset()):
         if regra not in desligadas:
             problemas.append((regra, msg))
 
-    # contagem
+    # contagem: calculada dos passos, sem declaração no topo do guia
     n_mod = sum(p.origem == "modelo" for p in g.passos)
-    n_ad = sum(p.origem == "adaptação" for p in g.passos)
-    if g.declarada is None:
-        acusa("contagem", f"{e.nome_guia} não declara a contagem (`<n> passos do modelo … "
-                          f"totalizando <t>`)")
-    else:
-        dm, dt = g.declarada
-        if dm != MODELO:
-            acusa("contagem", f"o guia declara {dm} passos do modelo; o modelo tem {MODELO}")
-        if dt != len(g.passos):
-            acusa("contagem", f"contagem divergente: o guia declara {dt} passos e lista "
-                              f"{len(g.passos)}")
-        if dt - dm != n_ad:
-            acusa("contagem", f"o guia declara {dt - dm} passo(s) de adaptação e marca "
-                              f"{n_ad} com {MARCA_ADAPTACAO}")
     if n_mod != MODELO:
         acusa("contagem", f"{n_mod} passos sem a marca {MARCA_ADAPTACAO}, mas o modelo tem "
                           f"{MODELO}: passo sem origem declarada")
 
-    # cobertura
+    # apoio: opcional; quando declarado, o tipo e a razão são conferidos
     for p in g.passos:
         tem = bool(p.skills or p.scripts)
-        if not tem and not p.subpassos and not p.apoio:
-            acusa("cobertura", f"passo sem skill, script, subpasso ou marcador `Apoio:`: "
-                               f"{p.onde}")
         for valor in p.apoio:
             tipo, razao = _apoio(valor)
             if tipo not in TIPOS_APOIO:

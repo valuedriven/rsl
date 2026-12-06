@@ -1,14 +1,11 @@
 # Guia de procedimentos — módulos, etapas e passos
 
-O que se faz, em que ordem e com que apoio. A revisão segue o **RS Banyan**
-(`docs/plano.md` §1.4): quatro módulos, catorze etapas e 63 passos do modelo, totalizando 63.
+A revisão segue o **RS Banyan** (`docs/plano.md` §1.4): quatro módulos, catorze etapas e 63 passos do modelo.
 As quatro adaptações do projeto — a definição do conjunto-semente, a geração dos
 procedimentos de busca, as sondagens de sintaxe e a medição da recuperação das sementes do
 conjunto-semente — não são passos próprios: estão descritas na Ordem do passo "Montar o
 protocolo de revisão (IO 1)" (M3/E1), que concentra a montagem e a conferência do protocolo.
-Os títulos de módulo e de etapa são os do `docs/plano.md` §1.4; os passos do modelo seguem a
-ordem da estrutura fornecida pelo pesquisador, atribuída a Borges (2020). **Essa estrutura de
-passos não foi conferida na tese.**
+Os títulos de módulo e de etapa são os do `docs/plano.md` §1.4.
 
 Cada passo é uma linha na forma genérica, válida para o modelo e para a prática do
 projeto. O que é específico do projeto não está aqui: está na fonte indicada sob o passo.
@@ -101,7 +98,7 @@ Promover um achado a `PDnn` e registrar emenda continuam sendo decisão do pesqu
 - Relacionar as tarefas inerentes a cada etapa
   - Fonte: `docs/plano.md` §3.2 e §3.3
   - Apoio: manual — planejamento do pesquisador
-- Discutir e validar a estimativa de prazos com a orientação
+- Validar a estimativa de prazos com a orientação
   - Fonte: `docs/plano.md` §3.1
   - Apoio: manual — decisão do pesquisador com a orientação
 - Preparar o cronograma (IO 7)
@@ -153,7 +150,7 @@ Promover um achado a `PDnn` e registrar emenda continuam sendo decisão do pesqu
   - Fonte: `docs/protocolo_busca.md` §Facetas da questão de revisão
   - Skill: `destacar-termos-da-questao`
 - Estabelecer o controle terminológico
-  - Fonte: `docs/protocolo_busca.md` §Controle terminológico,
+  - Fontes: `docs/protocolo_busca.md` §Controle terminológico,
     §Instrumentos para controle terminológico e §Strings de busca por faceta; a tabela
     §Strings de busca por faceta é saída de geração e não se edita à mão: cada STR é a união
     das três linhas do CT, regra de `geracao-das-strings`, e é a **STR visual**, não a string
@@ -180,7 +177,7 @@ Promover um achado a `PDnn` e registrar emenda continuam sendo decisão do pesqu
   - Apoio: manual — decisão de gestão do pesquisador
 - Montar o protocolo de revisão (IO 1)
   - Fontes:
-    - `docs/informacoes_gerais.md`; `docs/protocolo_busca.md` §Conjunto-semente, §Acervos pessoais e §Instrumentos
+    - `docs/protocolo_busca.md` §Conjunto-semente, §Acervos pessoais e §Instrumentos
     - `[documentos] sementes`
     - `[dados] flexoes`
     - `[documentos] buscas` (gerado)
@@ -426,8 +423,8 @@ Passos: 63 do modelo + 0 de adaptação do projeto = 63.
 | `executar-busca` | M3/E1 › Montar o protocolo de revisão (IO 1); M3/E2 › Acessar fontes de pesquisa; M3/E2 › Executar expressões de busca; M3/E2 › Exportar metadados dos estudos; M3/E2 › Criar alertas de busca nas bases | `autoteste executar`; `busca gerar`; `busca iniciar`; `cobertura ensaiar`; `dados validar`; `documentos validar`; `execucoes importar`; `execucoes obter`; `registros complementar`; `sementes sincronizar`; `sondagem executar` | citada |
 | `filtrar-estudos` | M3/E3 › Analisar os títulos dos registros (1ª filtragem) e registrar no IO 2; M3/E3 › Analisar os resumos (2ª filtragem) e registrar no IO 2; M3/E3 › Analisar os textos completos (3ª filtragem) e registrar no IO 2; M3/E3 › Aplicar os critérios de elegibilidade e registrar no IO 2; M3/E3 › Confirmar a seleção por avaliação dupla independente e registrar no IO 2 | `triagem derivar` | citada |
 | `gerar-strings-de-busca` | M3/E1 › Estabelecer o controle terminológico | `termos buscar`; `termos sugerir`; `termos validar`; `versoes validar` | citada |
-| `redigir-questoes-de-revisao` | M1/E1 › Elaborar os objetivos da revisão; M2/E2 › Redigir as questões de revisão e registrá-las no protocolo (IO 1) | — | citada |
-| `redigir-relatorio` | M1/E3 › Preparar a tabela de composição do portfólio (IO 2); M1/E3 › Preparar o fluxograma da revisão (IO 3); M3/E2 › Registrar os resultados quantitativos na tabela de composição do portfólio (IO 2); M3/E3 › Incluir estudos de acervos especiais e pessoais e registrar no IO 2; M4/E2 › Redigir o texto final; M4/E2 › Formatar as seções do relatório; M4/E2 › Revisar o conteúdo do texto final; M4/E3 › Normalizar e formatar o relatório | `expressoes derivar` | citada |
+| `redigir-questoes-de-revisao` | M2/E2 › Redigir as questões de revisão e registrá-las no protocolo (IO 1) | — | citada |
+| `redigir-relatorio` | M1/E3 › Preparar a tabela de composição do portfólio (IO 2); M1/E3 › Preparar o fluxograma para revisão (IO 3); M3/E2 › Registrar os resultados quantitativos na tabela de composição do portfólio (IO 2); M3/E3 › Incluir estudos de acervos especiais e pessoais e registrar no IO 2; M4/E2 › Redigir o texto final; M4/E2 › Formatar as seções do relatório; M4/E2 › Revisar o conteúdo do texto final; M4/E3 › Normalizar e formatar o relatório | `expressoes derivar` | citada |
 | `registrar-decisao` | M1/E2 › Decidir sobre a execução da revisão; M3/E1 › Validar o protocolo com pesquisador expert | `projeto mostrar` | citada |
 | `revisar-projeto` | M1/E5 › Preparar o cronograma (IO 7); M3/E1 › Montar o protocolo de revisão (IO 1) | `autoteste executar`; `busca gerar`; `busca iniciar`; `cobertura ensaiar`; `dados validar`; `documentos validar`; `sementes sincronizar`; `sondagem executar` | citada |
 | `sondar-base` | M3/E1 › Montar o protocolo de revisão (IO 1) | `autoteste executar`; `busca gerar`; `busca iniciar`; `cobertura ensaiar`; `dados validar`; `documentos validar`; `sementes sincronizar`; `sondagem executar` | citada |

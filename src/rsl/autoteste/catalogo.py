@@ -299,19 +299,14 @@ def casos(ctx, g):
     _caso(g, "passo extra sem marca de adaptação", m, e, "contagem",
           f"passos sem a marca {C.MARCA_ADAPTACAO}")
 
-    _dm, dt = g0.declarada
-    m = dataclasses.replace(e, guia=re.sub(rf"totalizando(\s+){dt}\b",
-                                           rf"totalizando\g<1>{dt + 1}", t, count=1))
-    _caso(g, "contagem declarada divergente da listada", m, e, "contagem",
-          f"contagem divergente: o guia declara {dt + 1} passos e lista {len(g0.passos)}")
-
-    # cobertura
+    # cobertura: skill, script, subpasso e Apoio são opcionais
     sem = next(p for p in g0.passos if p.apoio and not (p.skills or p.scripts))
     n_apoio = next(n for n in range(sem.linha + 1, len(t.split("\n")) + 1)
                    if t.split("\n")[n - 1].startswith("  - Apoio:"))
     m = dataclasses.replace(e, guia=_troca_subitem(t, n_apoio, None))
-    _caso(g, "passo sem skill, script, subpasso ou marcador", m, e, "cobertura",
-          f"passo sem skill, script, subpasso ou marcador `Apoio:`: {sem.onde}")
+    cod, msgs = resultado(lambda: C.confere(m, desligadas=frozenset({"defasado"})))
+    g.testa("passo sem skill, script, subpasso ou Apoio é aceito",
+            cod == OK and not msgs, f"{cod.name} {msgs[:2]}")
 
     m = dataclasses.replace(e, guia=_troca_subitem(t, n_apoio, "  - Apoio: manual —"))
     _caso(g, "marcador de apoio sem razão", m, e, "cobertura",
@@ -406,7 +401,7 @@ def casos(ctx, g):
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as fh:
             fh.write("anterior\n")
-        ruim = dataclasses.replace(e, guia=_troca_subitem(t, n_apoio, None))
+        ruim = dataclasses.replace(e, guia=_troca_subitem(t, n_apoio, "  - Apoio: manual —"))
         cod, _x = _grava_em(ruim, caminho)
         with open(caminho, encoding="utf-8") as fh:
             g.testa("conferência reprovada durante --gravar deixa o guia anterior intacto",

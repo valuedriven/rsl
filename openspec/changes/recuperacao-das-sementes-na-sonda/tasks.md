@@ -12,9 +12,16 @@
 
 ## 3. Autoteste
 
-- [ ] 3.1 Em `src/rsl/autoteste/busca.py`, com registro sintético: EB4 em duas datas (só a mais recente lida, a anterior deixada de fora com a data); EB5 em partes com a mesma data (todas lidas); datas com e sem fuso; data ilegível reprova com DADOS; semente só na EB5 não conta na executada e conta na sonda; código de saída igual com e sem a sonda. Cada caso novo falha quando a regra correspondente é desligada. Verificação: `python3 -m rsl autoteste executar` sai com 0.
+- [x] 3.1 Em `src/rsl/autoteste/busca.py`, com registro sintético: EB4 em duas datas (só a mais recente lida, a anterior deixada de fora com a data); EB5 em partes com a mesma data (todas lidas); datas com e sem fuso; data ilegível reprova com DADOS; semente só na EB5 não conta na executada e conta na sonda; código de saída igual com e sem a sonda. Cada caso novo falha quando a regra correspondente é desligada. Verificação: `python3 -m rsl autoteste executar` termina sem caso que falhou (OK, ou PARCIAL só pelos casos dependentes de dados que o projeto ainda não tem).
 
 ## 4. Documentação e execução real
 
-- [ ] 4.1 `docs/procedimentos.md` (linha 228 e linha "Recuperação das sementes" da tabela de indicadores: nova linha para a recuperação informativa da sonda) e skill `avaliar-busca` (o que `recuperacao medir` relata, e que a da sonda não decide). Se o catálogo dos comandos é gerado do guia, `python3 -m rsl catalogo gerar` sem divergência.
-- [ ] 4.2 Rodar `python3 -m rsl recuperacao medir` sobre o registro real e conferir no relato: WoS EB4 só EX16; WoS EB5 EX18–EX22; Scopus EX5 e EX6; ERIC EB4 EX1–EX3 e EX13, EB5 EX4–EX12; BRAPCI EX1 e EX2, cada uma com a data e hora.
+- [x] 4.1 `docs/procedimentos.md` (linha 228 e linha "Recuperação das sementes" da tabela de indicadores: nova linha para a recuperação informativa da sonda) e skill `avaliar-busca` (o que `recuperacao medir` relata, e que a da sonda não decide). Se o catálogo dos comandos é gerado do guia, `python3 -m rsl catalogo gerar` sem divergência.
+- [x] 4.2 Rodar `python3 -m rsl recuperacao medir` sobre o registro real e conferir no relato: WoS EB4 só EX16; WoS EB5 EX18–EX22; Scopus EX5 e EX6; ERIC EB4 EX1–EX3 e EX13, EB5 EX4–EX12; BRAPCI EX1 e EX2, cada uma com a data e hora.
+
+## 5. Catálogo e bloco gerado
+
+- [x] 5.1 Em `src/rsl/catalogo.py`, deixar de exigir e de validar a declaração `totalizando ...` no topo do guia; a contagem de 63 passos do modelo continua calculada dos passos lidos.
+- [x] 5.2 Em `src/rsl/catalogo.py`, deixar skill, script, subpasso e `Apoio:` opcionais; `Apoio:`, quando declarado, continua conferido (tipo, razão e a proibição de acompanhar skill ou script).
+- [x] 5.3 Em `src/rsl/autoteste/catalogo.py`, trocar o caso da contagem declarada e o de passo sem apoio pelos casos de aceitação; cada regra restante continua provada com a regra desligada. Verificação: `python3 -m rsl autoteste executar` termina sem caso que falhou (OK, ou PARCIAL só pelos casos dependentes de dados que o projeto ainda não tem).
+- [x] 5.4 Regravar o bloco gerado com `python3 -m rsl catalogo gerar --gravar` e conferir que `python3 -m rsl catalogo gerar` termina com 0.

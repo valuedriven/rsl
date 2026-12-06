@@ -312,6 +312,7 @@ def casos(ctx, g):
             outra.buscas() == ("groups/9999999", cfg.valor("zotero.search_collection")),
             f"{outra.buscas()}")
     _documentos_ausentes(ctx, g)
+    _protocolo_em_outra_copia(ctx, g)
 
 
 def _documentos_ausentes(ctx, g):
@@ -388,3 +389,33 @@ def _documentos_ausentes(ctx, g):
                           (f"`{C.rotulo(chave)}`", cfg_n.valor(chave))))
     finally:
         C.ESQUEMA = original_esquema
+
+
+def _protocolo_em_outra_copia(ctx, g):
+    """`[documentos.protocolo] busca` apontando outro arquivo, numa cópia, é o lido pelos
+    subcomandos — o texto do contexto vem dele — e `configuracao mostrar` exibe o caminho e
+    a chave."""
+    from .. import relatorio                                        # noqa: PLC0415
+    from ..contexto import Contexto                                 # noqa: PLC0415
+    cfg = ctx.config
+    with tempfile.TemporaryDirectory() as tmp:
+        copia = pathlib.Path(tmp) / "protocolo_copia.md"
+        marca = "<!-- marca do autoteste: protocolo em outra cópia -->\n"
+        copia.write_text(marca + cfg.protocolo().read_text(encoding="utf-8"),
+                         encoding="utf-8")
+        # Cópia nova do contexto: a original pode já ter o texto do protocolo em memória.
+        cfg_c = C.Configuracao(cfg.com(C.PROTOCOLO_BUSCA, str(copia)), cfg.arquivo)
+        ctx_c = Contexto(cfg_c)
+        g.testa("`[documentos.protocolo] busca` apontado noutra cópia é o arquivo lido",
+                cfg_c.protocolo() == copia and ctx_c.texto.startswith(marca),
+                f"{ctx_c.caminho_protocolo!r} {ctx_c.texto[:40]!r}")
+        try:
+            texto = relatorio.relatorio(ctx_c, ctx_c.protocolo())
+        except Exception as e:                                      # noqa: BLE001
+            g.falha(f"`configuracao mostrar` com o protocolo noutra cópia: {e}")
+            return
+        g.testa("`configuracao mostrar` exibe o caminho e a chave do protocolo em outra "
+                "cópia",
+                str(copia) in texto
+                and f"`{C.rotulo(C.PROTOCOLO_BUSCA)}`" in texto,
+                f"{[l for l in texto.splitlines() if 'protocolo:' in l][:1]}")

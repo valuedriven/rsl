@@ -11,7 +11,8 @@ pesquisador a marca `estado = "vencido"` à mão. As datas aparecem com e sem fu
 ## Goals / Non-Goals
 
 **Goals:** recuperação informativa da sonda em `recuperacao medir`; leitura garantida da
-execução mais recente por base e expressão; data e hora no relato.
+execução mais recente por base e expressão; data e hora no relato; catálogo sem exigir a
+declaração de contagem nem apoio em todo passo.
 
 **Non-Goals:** levar a seleção pela mais recente a `expressoes derivar`, `fidelidade medir`,
 `busca indicadores` ou `projeto avaliar`; conferir texto vigente na recuperação.
@@ -34,6 +35,12 @@ execução mais recente por base e expressão; data e hora no relato.
    Sem execução da sonda registrada, a linha diz "não medida".
 4. **Cópias conferidas.** As execuções da sonda passam pela mesma conferência com o Zotero que
    as da executada (ponto único em `coleta`), com `--force` valendo para ambas.
+5. **Contagem e apoio calculados, não exigidos.** A contagem de passos sai da estrutura lida;
+   o topo do guia não precisa declarar `totalizando ...`, e a declaração, se presente, não é
+   validada. Skill, script, subpasso e `Apoio:` são opcionais: um passo com só a fonte é
+   aceito. `Apoio:`, quando declarado, continua conferido (tipo, razão e a proibição de
+   acompanhar skill ou script). A declaração redundante e a cobertura obrigatória reprovavam
+   guias corretos sem acrescentar garantia sobre a busca.
 
 ## Risks / Trade-offs
 
