@@ -21,10 +21,14 @@ import json
 import re
 import tomllib
 
+from . import doi as _doi
 from . import gramatica as G
 from .erros import BlocoInvalido, ProtocoloInvalido
 
 _PENDENTE = re.compile(rf"\b{G.PENDENTE}\b")
+# Semente citada na prosa: pelo marcador `{semente:DOI}`, nunca por `SEn` por extenso.
+MARCADOR_SEMENTE = re.compile(r"\{semente:([^}]+)\}")
+_ID_POR_EXTENSO = re.compile(r"\bSE\d+\b")
 
 
 def documento(sigla, caminho):
@@ -644,11 +648,65 @@ def _forma_do_texto(texto, onde, doc):
                                                 f"(`[execucao] forma`)", doc)
 
 
-def _valida_prosa(prosa, doc):
+def semente_na_prosa(texto, sementes, sigla, onde, doc):
+    """A prosa cita semente só pelo marcador `{semente:DOI}`: o DOI, normalizado, tem de ser
+    de semente do arquivo com a sigla da base em `bases`; `SE` seguido de número, escrito por
+    extenso, reprova. Nomeada para que o autoteste a desligue."""
+    por_doi = {_doi.normaliza(s.get("doi")): s for s in sementes if s.get("doi")}
+    for n, linha in enumerate(linhas_da_prosa(texto), 1):
+        for m in _ID_POR_EXTENSO.finditer(linha):
+            raise ProtocoloInvalido(
+                G.T_PROSA, f"{onde}, linha {n}: semente citada por extenso "
+                           f"{m.group(0)!r} em {linha.strip()[:80]!r}; citar por "
+                           f"`{{semente:DOI}}`", doc)
+        for m in MARCADOR_SEMENTE.finditer(linha):
+            achada = por_doi.get(_doi.normaliza(m.group(1)))
+            if achada is None:
+                raise ProtocoloInvalido(
+                    G.T_PROSA, f"{onde}, linha {n}: marcador {m.group(0)!r} com DOI "
+                               f"{m.group(1)!r} fora do arquivo de sementes, em "
+                               f"{linha.strip()[:80]!r}", doc)
+            if sigla not in achada["bases"]:
+                raise ProtocoloInvalido(
+                    G.T_PROSA, f"{onde}, linha {n}: marcador {m.group(0)!r} com DOI "
+                               f"{m.group(1)!r} da semente {achada['id']}, que não tem "
+                               f"{sigla!r} em `bases`, em {linha.strip()[:80]!r}", doc)
+
+
+def semente_no_texto(texto, doi_para_id):
+    """Troca cada marcador `{semente:DOI}` pelo `id` vigente da semente."""
+    return MARCADOR_SEMENTE.sub(lambda m: doi_para_id[_doi.normaliza(m.group(1))], texto)
+
+
+def sementes_da_fonte(lista, sementes, sigla, doc):
+    """Cada `[[sementes]]` cita, pelo `doi` normalizado, uma semente do arquivo cuja lista
+    `bases` contém a sigla; DOI repetido na fonte reprova. Nomeada para que o autoteste a
+    desligue."""
+    por_doi = {_doi.normaliza(s.get("doi")): s for s in sementes if s.get("doi")}
+    vistos = set()
+    for s in lista:
+        chave = _doi.normaliza(s.get("doi"))
+        achada = por_doi.get(chave)
+        if achada is None:
+            raise ProtocoloInvalido(G.T_SEMENTES_F, f"DOI {s.get('doi')!r} não está no arquivo "
+                                                    f"de sementes", doc)
+        if sigla not in achada["bases"]:
+            raise ProtocoloInvalido(G.T_SEMENTES_F, f"DOI {s.get('doi')!r} é da semente "
+                                                    f"{achada['id']}, que não tem {sigla!r} em "
+                                                    f"`bases`", doc)
+        if chave in vistos:
+            raise ProtocoloInvalido(G.T_SEMENTES_F, f"DOI {s.get('doi')!r} repetido na fonte",
+                                    doc)
+        vistos.add(chave)
+
+
+def _valida_prosa(prosa, sementes, sigla, doc):
     """A forma de cada campo de `[prosa]` (o nome e a presença de `como_executar` já vêm do
-    esquema)."""
+    esquema) e a citação de semente pelo marcador."""
     for nome, texto in prosa.items():
-        _forma_do_texto(texto, f"[{G.T_PROSA.chave}].{nome}", doc)
+        onde = f"[{G.T_PROSA.chave}].{nome}"
+        _forma_do_texto(texto, onde, doc)
+        semente_na_prosa(texto, sementes, sigla, onde, doc)
     return prosa
 
 
@@ -883,7 +941,7 @@ def le_fonte(ctx, d, sigla, sem_pendente=True):
 
 def _valida(ctx, d, sigla, b, pasta, doc, dado, resultados, marcas):
     valida_esquema(dado, doc)
-    prosa = _valida_prosa(dado[G.T_PROSA.chave], doc)
+    prosa = _valida_prosa(dado[G.T_PROSA.chave], d["sementes"], sigla, doc)
     bd = b["id"]
 
     # Facetas, idiomas e expressões do protocolo: a fonte não declara o que não existe.
@@ -1036,11 +1094,7 @@ def _valida(ctx, d, sigla, b, pasta, doc, dado, resultados, marcas):
                                                   f"protocolo {sorted(d['expressoes'])}", doc)
     if execucao["forma"] == "curada" and not dado.get("curadas"):
         raise ProtocoloInvalido(G.T_CURADAS, "forma curada sem [[curadas]]", doc)
-    da_base = {s["id"] for s in d["sementes"] if sigla in s["bases"]}
-    for s in dado.get("sementes", []):
-        if s["id"] not in da_base:
-            raise ProtocoloInvalido(G.T_SEMENTES_F, f"semente {s['id']!r} não tem {sigla!r} em "
-                                                    f"`bases` no arquivo de sementes", doc)
+    sementes_da_fonte(dado.get("sementes", []), d["sementes"], sigla, doc)
 
     return {"sigla": sigla, "bd": bd, "nome": b["nome"], "arquivo": pasta, "pasta": pasta,
             "arquivos": {papel: f"{pasta}/{G.arquivo(papel)}" for papel in G.ARQUIVOS_DA_PASTA},
@@ -1049,4 +1103,6 @@ def _valida(ctx, d, sigla, b, pasta, doc, dado, resultados, marcas):
             "capacidades": capacidades,
             "plural": plural, "teto": teto, "idiomas_base": idiomas_base,
             "proximidade": prox, "composicao": por_faceta, "extras": extras,
-            "doi": modelo_doi, "pendentes": marcas}
+            "doi": modelo_doi, "pendentes": marcas,
+            "doi_para_id": {_doi.normaliza(s["doi"]): s["id"] for s in d["sementes"]
+                            if s.get("doi")}}

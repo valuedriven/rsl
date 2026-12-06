@@ -1179,10 +1179,12 @@ CampoFonte(T_CURADAS, "facetas", "lista de textos")
 
 T_SEMENTES_F = TabelaFonte("fonte.sementes", F, "sementes", multipla=True,
                            exigencia=OPCIONAL, minimo=0,
-                           descricao="observação por semente; semente que não é da base "
-                                     "reprova")
-CampoFonte(T_SEMENTES_F, "id", "texto")
+                           descricao="observação por semente, citada pelo `doi`; DOI fora do "
+                                     "arquivo de sementes ou de semente sem a base reprova")
+CampoFonte(T_SEMENTES_F, "doi", "texto")
 CampoFonte(T_SEMENTES_F, "observacao", "texto")
+T_SEMENTES_F.retirados["id"] = ("a semente se cita pelo `doi`, que não muda quando o `id` "
+                                "é renumerado")
 
 T_SONDAGENS = TabelaFonte("fonte.sondagens", F, "sondagens", multipla=True,
                           exigencia=OPCIONAL, minimo=0,

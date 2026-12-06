@@ -117,9 +117,9 @@ A autoria com quatro ou mais autores se exibe como "primeiro autor et al.".
 O `id` é `SEn`, em **sequência a partir de SE1, sem lacuna**: lacuna ou `id` fora de
 sequência reprova a leitura.
 
-### Retirar uma semente: sai de tudo e renumera as seguintes
+### Retirar uma semente: sai de tudo, renumera as seguintes e regenera
 
-Semente retirada não fica guardada em lugar nenhum. A retirada tem quatro passos, no mesmo
+Semente retirada não fica guardada em lugar nenhum. A retirada tem cinco passos, no mesmo
 trabalho:
 
 1. **tirar a tabela `[[sementes]]` e renumerar as seguintes** — retirar SE3 faz SE4 a SE10
@@ -134,7 +134,12 @@ trabalho:
    **correspondência entre `id` antigo e novo**. As entradas anteriores não se reescrevem:
    citam o `id` vigente na data, e a correspondência permite lê-las. Sem esse registro, o
    recall de antes e o de depois não se comparam, porque o denominador mudou. Nenhuma
-   verificação automática o exige: a semente retirada não deixa marca para conferir.
+   verificação automática o exige: a semente retirada não deixa marca para conferir;
+5. **a fonte cita a semente pelo DOI, não pelo `id`**: a renumeração não toca a fonte. Fonte
+   que ainda cita o DOI retirado — na tabela `[[sementes]]` ou no marcador
+   `{semente:DOI}` da prosa — reprova a leitura, nomeando o DOI; retirar a citação. Por fim,
+   `python3 -m rsl busca gerar --gravar`, sem base, regenera os procedimentos com os `id`
+   novos; conferir que nenhuma observação ou marcador foi para a linha de outro estudo.
 
 Tirar o item da coleção do Zotero vem depois da retirada do arquivo:
 `python3 -m rsl sementes sincronizar` lista o item para retirar, e, autorizado, o
@@ -215,9 +220,12 @@ reaferição. Registrar — `registrar-decisao`.
 ## 9. Sementes no procedimento de busca
 
 O gerador lista, no procedimento de busca de cada base, as sementes que o arquivo de sementes
-atribui àquela base, com o DOI de lá; a fonte do procedimento só acrescenta a observação por
-semente (`[[sementes]]`) e, quando preciso, `[prosa] notas_sementes`. O **estado** da recuperação das sementes não
-entra: está no registro de execução.
+atribui àquela base, com o DOI de lá; a fonte do procedimento cita a semente **pelo DOI** —
+na tabela `[[sementes]]` e, na prosa, pelo marcador `{semente:DOI}` —, nunca pelo `id`. A
+geração troca o marcador pelo `id` vigente, de modo que renumerar não exige editar a fonte.
+DOI fora do arquivo de sementes, DOI de semente sem a base em `bases`, DOI repetido na fonte
+e `id` de semente escrito por extenso na prosa reprovam a leitura. O **estado** da recuperação
+das sementes não entra: está no registro de execução.
 
 Alterar o arquivo de sementes depois de gerado o procedimento defasa a lista de sementes de
 cada base: rodar `python3 -m rsl busca gerar --gravar` antes de

@@ -18,11 +18,12 @@ import pathlib
 import re
 import string
 
+from . import doi as _doi
 from . import gramatica as G
 from .config import RAIZ, relativo
 from .erros import DadosInvalidos, ProtocoloInvalido, Reprovado, Uso
 from .flexao import Indecidivel, formas, formas_de_numero, le_excecoes
-from .fonte import le_fonte, ordem_das_sondagens
+from .fonte import le_fonte, ordem_das_sondagens, semente_no_texto
 from .geracao import (grava_atomico, idiomas_do_termo, string_generica)
 from .leitura import LINHAS, autoria_exibida
 from .saida import Saida, mais_grave
@@ -707,7 +708,9 @@ def _facetas_da_expressao(comp, ident):
 
 def _prosa(fonte, nome):
     texto = fonte["prosa"].get(nome, "").strip("\n")
-    return [texto, ""] if texto else []
+    if not texto:
+        return []
+    return [semente_no_texto(texto, fonte["doi_para_id"]), ""]
 
 
 def variantes_previstas(d, fonte):
@@ -954,11 +957,13 @@ def texto_procedimento(ctx, d, fonte, comp):
     L += [E["separador"], ""]
 
     # §5 — conjunto-semente e procedimento de recuperação das sementes
-    obs = {s["id"]: s["observacao"] for s in dado.get("sementes", [])}
+    obs = {_doi.normaliza(s["doi"]): s["observacao"] for s in dado.get("sementes", [])
+           if s.get("doi")}
     L += [E["s5"], "", T["s5_intro"], ""]
     L += _tabela(("#", "Estudo", "DOI ou identificador", "Observação"),
                  [(s["id"], _estudo(s), f"`{s['doi']}`" if s.get("doi") else "—",
-                   obs.get(s["id"], "—")) for s in d["sementes"] if sigla in s["bases"]],
+                   obs.get(_doi.normaliza(s.get("doi")), "—"))
+                  for s in d["sementes"] if sigla in s["bases"]],
                  centro=(0,)) + [""]
     L += [T["s5_procedimento"].format(executada=executada), "", T["s5_limiar"], ""]
     L += _prosa(fonte, "notas_sementes")
@@ -1199,7 +1204,7 @@ def textos_inicio(d, sigla):
                            f"campo = {P}\nforma = {P}\n" for f in d["facetas"])
     expressoes = "\n".join(f"[[execucao.expressoes]]\nid = {_toml_texto(e)}\ntitulo = {P}\n"
                            for e in sorted(d["expressoes"], key=lambda x: int(x[2:])))
-    sementes = "\n".join(f"[[sementes]]\nid = {_toml_texto(s['id'])}\nobservacao = \"—\"\n"
+    sementes = "\n".join(f"[[sementes]]\ndoi = {_toml_texto(s['doi'])}\nobservacao = \"—\"\n"
                          for s in d["sementes"] if sigla in s["bases"])
     comum = {"nome": b["nome"], "bd": b["id"], "sigla": sigla, "pendente": G.PENDENTE}
     return {papel: G.MODELOS_INICIO[papel].format(

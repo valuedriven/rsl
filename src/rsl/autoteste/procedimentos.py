@@ -454,7 +454,7 @@ def fonte(ctx, g):
         cod2, texto2 = _codigo(lambda: le_fonte(cx, d, alvo))
         lidos = {papel: tomllib.loads((criada / G.arquivo(papel)).read_text(encoding="utf-8"))
                  for papel in G.ARQUIVOS_EDITAVEIS} if criada.is_dir() else {}
-        sementes = [x["id"] for x in d["sementes"] if alvo in x["bases"]]
+        sementes = [x["doi"] for x in d["sementes"] if alvo in x["bases"]]
         g.testa(f"`busca iniciar` cria a pasta com os três arquivos editáveis, sem "
                 f"o procedimento, e a base reprova pela marca [{alvo}]",
                 cod == Saida.OK and nomes == sorted(G.arquivo(p_) for p_ in
@@ -474,7 +474,7 @@ def fonte(ctx, g):
                     .read_text(encoding="utf-8")
                     and len(estr["criterios"]) == len(d["criterios"])
                     and estr["cobertura"]["plural"] == G.PLURAL_EXPLICITO
-                    and [x["id"] for x in estr.get("sementes", [])] == sementes
+                    and [x["doi"] for x in estr.get("sementes", [])] == sementes
                     and estr[prosa] == {obrig: G.PENDENTE},
                     f"{sorted(adapt)} {sond} {sorted(estr)}")
         else:
@@ -493,6 +493,100 @@ def fonte(ctx, g):
         g.testa(f"com `_fonte_inexistente` desligada, o caso falharia: `iniciar` "
                 f"sobrescreveria a pasta existente [{alvo}]", cod4 != U and bool(gravou),
                 f"{cod4} {gravou}")
+
+
+# ------------------------------------------------------------------------ citação da semente
+def citacao_por_doi(ctx, g):
+    """A fonte cita semente pelo DOI, não pelo `id`: a renumeração das sementes leva cada
+    observação e cada marcador ao `id` novo; e cada defeito da citação (tabela com `id`, DOI
+    ausente, DOI de outra base, DOI repetido, `SEn` na prosa, marcador com DOI ausente)
+    reprova, provando-se com a regra desligada."""
+    d = ctx.protocolo()
+    alvo = base_com(ctx, d, lambda x: bool(x.get("sementes")) and any(
+        F.MARCADOR_SEMENTE.search(t) for t in (x.get("prosa") or {}).values()))
+    if alvo is None:
+        g.falha("mutação não aplicada: nenhuma base cita semente pelo DOI na fonte")
+        return
+    dado0 = fonte_de(ctx, d, alvo)
+    prosa0 = dado0.get(G.T_PROSA.chave) or {}
+    campo, texto_prosa = next(
+        ((n, t) for n, t in prosa0.items() if F.MARCADOR_SEMENTE.search(t)), (None, None))
+    doi0 = F._doi.normaliza(dado0["sementes"][0]["doi"])
+    antigo = next(s["id"] for s in d["sementes"] if F._doi.normaliza(s["doi"]) == doi0)
+
+    def caso(nome, mutar=None, trechos=(), codigo=P, desliga=None):
+        dado = copy.deepcopy(dado0)
+        if mutar:
+            mutar(dado)
+        if dado == dado0:
+            g.falha(f"mutação não aplicada: {nome}")
+            return
+        cx = com_fonte(ctx, alvo, dado)
+        trechos_ = (trechos,) if isinstance(trechos, str) else trechos
+        reprova = lambda cod, texto: (cod == codigo
+                                      and all(x in texto for x in trechos_))
+        cod, texto = _codigo(lambda: le_fonte(cx, d, alvo))
+        g.testa(f"reprovou ({codigo.name}): {nome} [{alvo}]", reprova(cod, texto),
+                f"{cod.name}, faltou {[x for x in trechos_ if x not in texto]} — "
+                f"{texto[-160:]}")
+        if desliga is None:
+            return
+        cod2, texto2 = _desligada(F, desliga, _nada, lambda: le_fonte(cx, d, alvo))
+        g.testa(f"com `{desliga}` desligada, o caso falharia: {nome} [{alvo}]",
+                not reprova(cod2, texto2), f"{cod2} — {texto2[-160:]}")
+
+    # Renumerar todas as sementes numa cópia: a fonte não muda, e a saída acompanha o `id`
+    # novo, na tabela da §5 e no marcador da prosa.
+    desloc = 100
+    d2 = copy.deepcopy(d)
+    for s in d2["sementes"]:
+        s["id"] = f"{G.I_SE.prefixo}{int(s['id'][len(G.I_SE.prefixo):]) + desloc}"
+    mapa = {F._doi.normaliza(s["doi"]): s["id"] for s in d2["sementes"]}
+    _, _, texto = gera_base(com_fonte(ctx, alvo, dado0), d2, alvo)
+    for s in dado0["sementes"]:
+        doi = F._doi.normaliza(s["doi"])
+        novo = mapa[doi]
+        velho = next(x["id"] for x in d["sementes"]
+                     if F._doi.normaliza(x["doi"]) == doi)
+        linha = next((l for l in texto.splitlines() if l.startswith(f"| {novo} |")), "")
+        g.testa(f"observação da semente {velho} acompanha a renumeração para {novo} [{alvo}]",
+                bool(linha) and s["observacao"] in linha
+                and texto.count(s["observacao"]) == 1 and f"| {velho} |" not in texto,
+                f"{linha[:100]}")
+    if texto_prosa:
+        esperado = F.semente_no_texto(texto_prosa.strip("\n"), mapa)
+        g.testa(f"marcador de `{campo}` é trocado pelo `id` novo na renumeração [{alvo}]",
+                esperado in texto and not F.MARCADOR_SEMENTE.search(texto),
+                f"{esperado[:100]}")
+
+    # Defeitos da citação: tabela pelo `id` e DOIs que não resolvem na base.
+    caso("tabela [[sementes]] pelo `id`",
+         lambda x: x["sementes"][0].__setitem__("id", antigo),
+         trechos=("campo retirado `id`", "se cita pelo `doi`"), desliga="valida_esquema")
+    caso("DOI ausente do arquivo de sementes",
+         lambda x: x["sementes"][0].__setitem__("doi", "10.9999/autoteste.nao.existe"),
+         trechos=("10.9999/autoteste.nao.existe", "não está no arquivo de sementes"),
+         desliga="sementes_da_fonte")
+    outra = next(s for s in d["sementes"] if alvo not in s["bases"])
+    caso("DOI de semente de outra base",
+         lambda x: x["sementes"][0].__setitem__("doi", outra["doi"]),
+         trechos=(outra["doi"], alvo, "`bases`"), desliga="sementes_da_fonte")
+    caso("DOI repetido na fonte",
+         lambda x: x["sementes"].append(copy.deepcopy(x["sementes"][0])),
+         trechos=(dado0["sementes"][0]["doi"], "repetido"), desliga="sementes_da_fonte")
+
+    # Defeitos da prosa: identificador por extenso e marcador com DOI ausente.
+    if campo is None:
+        g.nao_executa("prosa com marcador de semente: nenhuma base corrente", quantos=3)
+        return
+    caso("`SEn` por extenso na prosa",
+         lambda x: x[G.T_PROSA.chave].__setitem__(campo, f"Ver {antigo}."),
+         trechos=(campo, antigo, "por extenso"), desliga="semente_na_prosa")
+    caso("marcador de semente com DOI ausente",
+         lambda x: x[G.T_PROSA.chave].__setitem__(
+             campo, "{semente:10.9999/autoteste.nao.existe}"),
+         trechos=(campo, "10.9999/autoteste.nao.existe", "fora do arquivo de sementes"),
+         desliga="semente_na_prosa")
 
 
 # ------------------------------------------------------------------------ geração
@@ -2040,10 +2134,17 @@ def restricao_as_sementes(ctx, g):
     g.testa(f"com o grupo das sementes desligado, o caso do controle falharia [{sigla}]",
             r2_sem["texto"] != esperado2, r2_sem["texto"][-100:])
 
-    # Semente esperada sem DOI: fica fora do grupo e é listada como tal na origem.
+    # Semente esperada sem DOI: fica fora do grupo e é listada como tal na origem. A semente
+    # escolhida não é citada pela fonte (nem na tabela, nem no marcador): a semente sem DOI é
+    # o defeito deste caso, e a citação da prosa tem casos próprios.
     d3 = copy.deepcopy(d)
+    citados = {F._doi.normaliza(m.group(1))
+               for txt in (dado1.get("prosa") or {}).values()
+               for m in F.MARCADOR_SEMENTE.finditer(txt)}
+    citados |= {F._doi.normaliza(s.get("doi")) for s in dado1.get("sementes", [])}
     sem = next(s for s in d3["sementes"]
-               if sigla in s["bases"] and str(s.get("doi") or "").strip())
+               if sigla in s["bases"] and str(s.get("doi") or "").strip()
+               and F._doi.normaliza(s["doi"]) not in citados)
     doi_antigo = str(sem["doi"]).strip()
     sem.pop("doi", None)
     grupo3, _, sem3 = PR.grupo_de_dois(
@@ -2168,7 +2269,13 @@ def restricao_as_sementes(ctx, g):
     for s in d5["sementes"]:
         if sigla in s["bases"]:
             s.pop("doi", None)
-    cod, texto = _codigo(lambda: compoe(sigla, dado1, d5))
+    # A fonte copiada perde a tabela e o marcador: sem DOI em nenhuma semente, a citação da
+    # prosa reprovaria antes da composição, e o caso é do grupo vazio.
+    dado5 = copy.deepcopy(dado1)
+    dado5.pop("sementes", None)
+    for nome, txt in list((dado5.get(G.T_PROSA.chave) or {}).items()):
+        dado5[G.T_PROSA.chave][nome] = F.MARCADOR_SEMENTE.sub("", txt)
+    cod, texto = _codigo(lambda: compoe(sigla, dado5, d5))
     g.testa(f"reprovou (PROTOCOLO_ILEGIVEL): nenhuma semente esperada com DOI [{sigla}]",
             cod == P and sd0 in texto and "nenhuma semente" in texto,
             f"{cod.name} {texto[-140:]}")
@@ -2178,6 +2285,6 @@ def restricao_as_sementes(ctx, g):
             esperadas_ = [s for s in self.d.get("sementes", [])
                           if self.fonte["sigla"] in s["bases"]]
             return PR.grupo_de_dois(self.fonte.get("doi"), esperadas_)
-    cod_d, _ = _codigo(lambda: compoe(sigla, dado1, d5, SemRecusaVazia))
+    cod_d, _ = _codigo(lambda: compoe(sigla, dado5, d5, SemRecusaVazia))
     g.testa(f"com a recusa do grupo vazio desligada, o caso falharia [{sigla}]",
             cod_d != P, cod_d.name)

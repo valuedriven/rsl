@@ -12,8 +12,8 @@ sincronização das sementes com o Zotero, planejamento da validação, cliente 
 precedência e rede, linha esperada pelo parecer do ReT, registro por termo, sincronia e congelamento, comandos `validar` e `buscar` do controle
 terminológico, padronização e outros idiomas, marcador "sem equivalente", trava da etapa 1,
 conferência da versão, arquivos alimentados, cobertura por base, fonte do
-procedimento, geração dos procedimentos, sondagens, consulta de sondagem por
-referência, restrição às sementes, flexão dos termos,
+procedimento, citação de semente pelo DOI, geração dos procedimentos, sondagens, consulta de
+sondagem por referência, restrição às sementes, flexão dos termos,
 composição da derivação, recuperação das sementes sobre o conjunto, casamento local pelos
 termos da base,
 corpus da derivação, anatomia da perda, análise da sensibilidade, geração das strings, gramática do protocolo,
@@ -199,6 +199,7 @@ def grupos():
         ("engine de derivação", geracao.engine),
         ("cobertura por base, sobre a fonte", derivado.casos),
         ("fonte do procedimento de busca", procedimentos.fonte),
+        ("citação de semente pelo DOI na fonte", procedimentos.citacao_por_doi),
         ("geração dos procedimentos", procedimentos.geracao),
         ("variantes previstas na §6", procedimentos.variantes_geradas),
         ("sondagens por base", procedimentos.sondagens),

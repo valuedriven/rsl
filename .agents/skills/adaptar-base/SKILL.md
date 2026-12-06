@@ -48,6 +48,11 @@ da pasta que `[documentos] buscas` aponta, um por natureza, cada tabela no seu:
 Cada campo de `[prosa]` é string literal de várias linhas (`'''`) e entra em lugar fixo do
 procedimento. A pasta é fechada: arquivo fora dos quatro reprova a base.
 
+Na fonte, a semente se cita pelo `doi` do arquivo de sementes — na tabela `[[sementes]]` e,
+na prosa, pelo marcador `{semente:DOI}`, que a geração troca pelo `id` vigente. `id` na
+tabela, `SEn` escrito por extenso na prosa e DOI fora do arquivo ou de semente sem a base em
+`bases` reprovam a leitura. Renumerar o arquivo de sementes não toca a fonte.
+
 O esquema, os domínios, os campos admitidos de `[prosa]` e o que reprova cada um estão em
 `python3 -m rsl gramatica mostrar`; não se repetem aqui. Os blocos de termos (strings e expressões)
 **não se escrevem**: o adaptador os compõe da string genérica do engine, com a flexão de número

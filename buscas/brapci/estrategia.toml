@@ -117,8 +117,9 @@ id = "EB5"
 titulo = "sonda de sensibilidade — as duas âncoras, sem exigir prática nem fator situacional"
 
 # ------------------------------------------------------------------ §5 sementes
+# Sousa & Duque (2018): o DOI identifica a semente no arquivo de sementes.
 [[sementes]]
-id = "SE4"
+doi = "10.5433/1981-8920.2018v23n1p271"
 observacao = "**caso-teste de cobertura de campo**: o artefato está fora do título"
 
 # ------------------------------------------------------------------ roteiro de sondagens
@@ -141,7 +142,7 @@ notas_execucao = '''
 **Retorno zero.** EB4 = 0 ou EB5 = 0 é defeito de execução até provado que a consulta longa foi aceita inteira. Contagem derivada nula, com execução válida, registra-se como achado; não relaxar a âncora 🟦 por causa dela.
 '''
 notas_sementes = '''
-**Se a SE4 não aparecer.** Consultar `Duque` em *Local de pesquisa* = **Autor**, abrir o registro e ler resumo e palavras-chave.
+**Se a {semente:10.5433/1981-8920.2018v23n1p271} não aparecer.** Consultar `Duque` em *Local de pesquisa* = **Autor**, abrir o registro e ler resumo e palavras-chave.
 
 | Achado | Leitura |
 | :--- | :--- |

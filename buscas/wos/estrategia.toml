@@ -122,8 +122,9 @@ id = "EB5"
 titulo = "sonda de sensibilidade — as duas âncoras, sem exigir prática nem fator situacional"
 
 # ------------------------------------------------------------------ §5 sementes
+# Khoo & Kan (2020): o DOI identifica a semente no arquivo de sementes.
 [[sementes]]
-id = "SE8"
+doi = "10.5771/9783956507762-484"
 observacao = "caso-teste de cobertura de campo; DOI do capítulo"
 
 # ------------------------------------------------------------------ roteiro de sondagens
@@ -140,7 +141,7 @@ como_executar = '''
 6. Medir a recuperação das sementes (seção 5). Semente não recuperada: `python3 -m rsl recuperacao diagnosticar wos`, que exige `[composicao] doi` na fonte.
 '''
 notas_sementes = '''
-**SE8.** O domínio está fora do título; anotar no registro se EB4 a recupera.
+**{semente:10.5771/9783956507762-484}.** O domínio está fora do título; anotar no registro se EB4 a recupera.
 
 **Anatomia da perda.** A causa da perda não se atribui a olho:
 `python3 -m rsl recuperacao diagnosticar <sigla>` monta, da composição desta base, as
