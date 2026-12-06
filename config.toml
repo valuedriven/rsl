@@ -17,13 +17,11 @@
 # exibida por `python3 -m rsl gramatica mostrar`, e também não entra aqui. As chaves antigas
 # (`padroes.composicao`, `padroes.ancoras`, `padroes.executada`, `padroes.sonda`, `cores`,
 # `fichas`, `instrumentos`, `idiomas`, `[expressoes]`, `[documentos] flexoes`, que passou a
-# `[dados] flexoes`) e qualquer chave fora do esquema reprovam a configuração.
+# `[dados] flexoes`, `protocolo` na raiz e `[documentos] protocolo_analise`, que passaram a
+# `[documentos.protocolo] busca` e `analise`) e qualquer chave fora do esquema reprovam a
+# configuração.
 #
 # Este arquivo é editado pelo pesquisador; nenhum subcomando o grava.
-
-# Documento do protocolo a ser lido. O protocolo não sobrescreve este parâmetro: é ele que
-# localiza o protocolo. Caminho relativo à raiz do projeto.
-protocolo = "docs/protocolo_busca.md"
 
 # ------------------------------------------------------------------ padrões sobrescritos
 # Valores usados só quando o protocolo não declara o parâmetro na tabela "Parâmetros de
@@ -179,13 +177,9 @@ sensibilidade = "sensibilidade_{base}.toml"
 # caminho fixo, e `documentos validar` reprova a chave que aponta arquivo ausente.
 # Plano da revisão.
 plano = "docs/plano.md"
-# Informações gerais do protocolo; a estratégia de pesquisa é o protocolo da chave
-# `protocolo`, na raiz deste arquivo.
+# Informações gerais do protocolo; a estratégia de pesquisa é o protocolo de busca, em
+# `[documentos.protocolo] busca`.
 informacoes_gerais = "docs/informacoes_gerais.md"
-# Protocolo de análise (M4/E1): parâmetros de análise dos artefatos, síntese dos resultados,
-# busca retrospectiva e rastreabilidade. É o documento que a skill
-# `analisar-conteudo-dos-estudos` aplica; o panorama o lista entre os artefatos.
-protocolo_analise = "docs/protocolo_analise.md"
 # Guia de procedimentos: a fonte do catálogo de apoio, cujo bloco gerado fica no fim do
 # próprio guia; lido por `catalogo gerar`.
 guia = "docs/procedimentos.md"
@@ -208,6 +202,17 @@ sementes = "docs/conjunto_semente.toml"
 # `projeto avaliar`, `dependencias mostrar`, `dependencias validar` e a view `--mapa` do panorama.
 # Esquema em `python3 -m rsl gramatica mostrar`.
 avaliacao = "docs/avaliacao.toml"
+
+[documentos.protocolo]
+# Os dois protocolos da revisão, com caminho relativo à raiz, como os demais documentos.
+# Protocolo de busca: o documento que todo subcomando lê. O protocolo não sobrescreve este
+# parâmetro: é ele que localiza o protocolo. Arquivo ausente reprova já na leitura da
+# configuração, e não só em `documentos validar`.
+busca = "docs/protocolo_busca.md"
+# Protocolo de análise (M4/E1): parâmetros de análise dos artefatos, síntese dos resultados,
+# busca retrospectiva e rastreabilidade. É o documento que a skill
+# `analisar-conteudo-dos-estudos` aplica; o panorama o lista entre os artefatos.
+analise = "docs/protocolo_analise.md"
 
 [zotero]
 # Biblioteca e coleção das sementes: guardam os dados das sementes (autoria, ano, título,

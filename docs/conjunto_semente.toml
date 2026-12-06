@@ -16,14 +16,6 @@ verificacao = true
 
 [[sementes]]
 id = "SE3"
-doi = "10.1111/exsy.12246"
-referencia_curta = "Chi 2018: Learning adaptivity in support of flipped learning: an…"
-bases = ["scopus"]
-alinhamento_facetas = { FCT1 = "base de conhecimento com regras semânticas para adaptar o conteúdo", FCT2 = "sistemas de e-learning", FCT3 = "sala de aula invertida e desenho instrucional adaptativo" }
-verificacao = true
-
-[[sementes]]
-id = "SE4"
 doi = "10.58459/rptel.2023.18018"
 referencia_curta = "Palomino 2022: An ontology for modelling user’ profiles and activities…"
 bases = ["scopus"]
@@ -31,7 +23,7 @@ alinhamento_facetas = { FCT1 = "modelo de aplicação que relaciona perfis de us
 verificacao = true
 
 [[sementes]]
-id = "SE5"
+id = "SE4"
 doi = "10.5433/1981-8920.2018v23n1p271"
 referencia_curta = "Sousa 2018: Modelo de sistema da informação para gerar feedback…"
 bases = ["brapci"]
@@ -39,7 +31,7 @@ alinhamento_facetas = { FCT1 = "modelagem da sala de aula pela teoria da ativida
 verificacao = true
 
 [[sementes]]
-id = "SE6"
+id = "SE5"
 doi = "10.1007/s10639-019-09877-4"
 referencia_curta = "Iatrellis 2019: EDUC8 ontology: semantic modeling of multi-facet learning pathways"
 bases = ["eric", "wos", "scopus"]
@@ -47,7 +39,7 @@ alinhamento_facetas = { FCT1 = "modelagem semântica de trajetórias formativas 
 verificacao = true
 
 [[sementes]]
-id = "SE7"
+id = "SE6"
 doi = "10.1186/s40561-020-00135-6"
 referencia_curta = "Chimalakonda 2020: An ontology based modeling framework for design of…"
 bases = ["eric", "wos", "scopus"]
@@ -55,15 +47,7 @@ alinhamento_facetas = { FCT1 = "arcabouço de modelagem do desenho instrucional 
 verificacao = true
 
 [[sementes]]
-id = "SE8"
-doi = "10.1080/10494820.2022.2039947"
-referencia_curta = "Nan Cenka 2023: Personal learning environment toward lifelong learning: an ontology-driven…"
-bases = ["eric", "scopus"]
-alinhamento_facetas = { FCT1 = "componentes de um ambiente pessoal de estudo, extraídos de revisão sistemática e formalizados", FCT2 = "aprendizagem ao longo da vida", FCT3 = "uso de ferramentas digitais para buscar, anotar e discutir", FCT4 = "dimensões pessoal, tecnológica, organizacional e social do ambiente" }
-verificacao = true
-
-[[sementes]]
-id = "SE9"
+id = "SE7"
 doi = "10.1186/s40561-024-00307-8"
 referencia_curta = "Piriyapongpipat 2024: An alternative approach to ontology-based curriculum development in…"
 bases = ["wos", "scopus"]
@@ -71,7 +55,7 @@ alinhamento_facetas = { FCT1 = "representação computável de componentes curri
 verificacao = true
 
 [[sementes]]
-id = "SE10"
+id = "SE8"
 doi = "10.5771/9783956507762-484"
 referencia_curta = "Khoo 2020: An ontology for conceptual analysis of signature pedagogies"
 bases = ["wos"]
@@ -79,16 +63,7 @@ alinhamento_facetas = { FCT1 = "análise conceitual formalizada das pedagogias c
 verificacao = true
 
 [[sementes]]
-id = "SE11"
-doi = "10.1111/ssm.12201"
-referencia_curta = "Quigley 2017: Developing a Conceptual Model of STEAM Teaching Practices"
-bases = ["eric"]
-alinhamento_facetas = { FCT1 = "esquema dos componentes essenciais da abordagem STEAM", FCT2 = "ensino integrado de ciências, artes e humanidades", FCT3 = "ensino por problemas e integração das disciplinas" }
-verificacao = true
-
-
-[[sementes]]
-id = "SE12"
+id = "SE9"
 doi = "10.2478/jtes-2020-0003"
 referencia_curta = "Ferreira 2020: Promoting Sustainable Social Emotional Learning at School through…"
 bases = ["eric"]
@@ -96,7 +71,7 @@ alinhamento_facetas = { FCT1 = "modelo que integra padrões socioemocionais, ava
 verificacao = true
 
 [[sementes]]
-id = "SE13"
+id = "SE10"
 doi = "10.3390/math10091355"
 referencia_curta = "Hernández-Carrasco 2022: A Framework to Assist in Didactic Planning at…"
 bases = ["wos", "scopus"]
@@ -104,7 +79,7 @@ alinhamento_facetas = { FCT1 = "estrutura formal do plano didático apoiada por 
 verificacao = true
 
 [[sementes]]
-id = "SE14"
+id = "SE11"
 doi = "10.15628/holos.2023.10328"
 referencia_curta = "Nunes Passos 2024: Uma ontologia para apoiar o ensino de matemática…"
 bases = ["wos"]
@@ -112,15 +87,7 @@ alinhamento_facetas = { FCT1 = "modelo formal de conteúdos de matemática combi
 verificacao = true
 
 [[sementes]]
-id = "SE15"
-doi = "10.1177/0022487120965525"
-referencia_curta = "Griful-Freixenet 2021: Toward More Inclusive Education: An Empirical Test of…"
-bases = ["eric", "scopus", "wos"]
-alinhamento_facetas = { FCT1 = "modelo do Desenho Universal para a Aprendizagem testado empiricamente", FCT2 = "formação inicial de professores", FCT3 = "práticas docentes associadas ao Desenho Universal para a Aprendizagem", FCT4 = "inclusão de estudantes diversos" }
-verificacao = true
-
-[[sementes]]
-id = "SE16"
+id = "SE12"
 doi = "10.1080/19415257.2023.2248478"
 referencia_curta = "King 2023: A pragmatic meta-model to navigate complexity in teachers’…"
 bases = ["eric", "wos"]
@@ -129,7 +96,7 @@ verificacao = true
 nota = "O artigo não tem resumo publicado."
 
 [[sementes]]
-id = "SE17"
+id = "SE13"
 doi = "10.1080/13603116.2023.2259906"
 referencia_curta = "Hickey 2024: Proposing a conceptual framework for relational pedagogy: pedagogical…"
 bases = ["eric", "scopus", "wos"]
@@ -138,7 +105,7 @@ verificacao = true
 nota = "Indexação em Scopus e Web of Science indicada em fonte bibliográfica secundária. Proposição conceitual, não avaliação empírica do framework."
 
 [[sementes]]
-id = "SE18"
+id = "SE14"
 doi = "10.1007/s10758-024-09784-9"
 referencia_curta = "Tondeur 2024: The DTALE Model: Designing Digital and Physical Spaces…"
 bases = ["scopus", "wos"]
@@ -147,7 +114,7 @@ verificacao = true
 nota = "Modelo desenvolvido a partir de revisão crítica da literatura e validado em quatro casos."
 
 [[sementes]]
-id = "SE19"
+id = "SE15"
 doi = "10.9771/rpa.v14i1.35952"
 referencia_curta = "Lopes 2021: Interfaces de visualização de trilhas de aprendizagem: uma…"
 bases = ["brapci"]

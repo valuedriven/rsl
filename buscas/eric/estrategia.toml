@@ -157,9 +157,6 @@ id = "EB5"
 titulo = "sonda de sensibilidade — as duas âncoras, sem exigir prática nem fator situacional"
 
 # ------------------------------------------------------------------ §5 sementes
-[[sementes]]
-id = "SE8"
-observacao = "alcance depende do hífen (`ontology-driven`)"
 
 # ------------------------------------------------------------------ roteiro de sondagens
 # Comum a todas: na busca de `eric.ed.gov`, no navegador do pesquisador; uma consulta por

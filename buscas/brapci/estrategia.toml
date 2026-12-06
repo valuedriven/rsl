@@ -118,7 +118,7 @@ titulo = "sonda de sensibilidade — as duas âncoras, sem exigir prática nem f
 
 # ------------------------------------------------------------------ §5 sementes
 [[sementes]]
-id = "SE5"
+id = "SE4"
 observacao = "**caso-teste de cobertura de campo**: o artefato está fora do título"
 
 # ------------------------------------------------------------------ roteiro de sondagens
@@ -141,7 +141,7 @@ notas_execucao = '''
 **Retorno zero.** EB4 = 0 ou EB5 = 0 é defeito de execução até provado que a consulta longa foi aceita inteira. Contagem derivada nula, com execução válida, registra-se como achado; não relaxar a âncora 🟦 por causa dela.
 '''
 notas_sementes = '''
-**Se a SE5 não aparecer.** Consultar `Duque` em *Local de pesquisa* = **Autor**, abrir o registro e ler resumo e palavras-chave.
+**Se a SE4 não aparecer.** Consultar `Duque` em *Local de pesquisa* = **Autor**, abrir o registro e ler resumo e palavras-chave.
 
 | Achado | Leitura |
 | :--- | :--- |

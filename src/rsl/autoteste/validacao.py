@@ -1039,7 +1039,7 @@ def _ctx_temp(ctx, pasta, texto_registro, texto_protocolo=None):
     proto = pathlib.Path(pasta) / "protocolo_autoteste.md"
     proto.write_text(texto, encoding="utf-8")
     dado = ctx.config.com("dados.validacao", str(caminho))
-    dado["protocolo"] = str(proto)
+    dado["documentos"]["protocolo"]["busca"] = str(proto)
     cfg = Configuracao(dado, ctx.config.arquivo)
     return Contexto(cfg).com_texto(texto), caminho
 
@@ -1123,7 +1123,7 @@ def comando(ctx, g):
     insts = automaticos(d, alvo["faceta"], alvo["idioma"])
     with tempfile.TemporaryDirectory() as tmp:
         ctx_t, caminho = _ctx_temp(ctx, tmp, R.escreve(base + [fora]))
-        protocolo = ctx.config.caminho("protocolo")
+        protocolo = ctx.config.protocolo()
         antes_proto = protocolo.read_bytes() if protocolo.exists() else None
         chamar, feitas = rede_falsa({(insts[0]["endereco"], "search", alvo["termo"]):
                                      preferido(alvo["termo"])})

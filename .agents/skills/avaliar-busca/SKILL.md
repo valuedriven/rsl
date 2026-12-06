@@ -40,12 +40,20 @@ bases e a união. O detalhe de cada indicador continua nos comandos abaixo.
 python3 -m rsl recuperacao medir
 ```
 
-Lê o conjunto-semente e, de `data/consulta_bases.json`, só as execuções da expressão
-executada (a sonda e as execuções diretas de conferência ficam de fora), casa por título
-normalizado e pelo DOI, relatando por qual dos dois casou, e, na falta de ambos, procura
-candidato por prefixo de título; imprime um **relato único** sobre o
-conjunto-semente, todo de validação: a proporção recuperada e a comparação com o limiar, que
-decide a passagem. Não se exibe intervalo (decisão do pesquisador, 2026-12-02).
+Lê o conjunto-semente e, de `data/consulta_bases.json`, as execuções da expressão
+executada e, à parte, as da sonda — em cada base, só a **execução mais recente** de cada uma
+(as partes com a maior data e hora; a anterior ainda ativa fica de fora, listada com o motivo,
+e cada execução lida ou deixada de fora aparece com a data e hora; as execuções diretas de
+conferência ficam de fora). Casa por título normalizado e pelo DOI, relatando por qual dos
+dois casou, e, na falta de ambos, procura candidato por prefixo de título. Imprime a
+recuperação da executada sobre o conjunto-semente, todo de validação: a proporção recuperada
+e a comparação com o limiar, que **decide a passagem**. Ao lado de cada semente, a situação
+na sonda, e no resumo a **recuperação informativa da sonda**, com o mesmo casamento: não se
+compara ao limiar, não decide a passagem nem muda o código de saída; sem execução da sonda
+registrada, sai "não medida". Uma semente recuperada só na sonda mostra que a perda está no
+que a executada acrescenta à sonda — insumo da anatomia (§3), não acerto da busca. Data e
+hora ilegível numa execução ativa da executada ou da sonda é DADOS, nomeando a execução.
+Não se exibe intervalo (decisão do pesquisador, 2026-12-02).
 **Prefixo é indício, nunca acerto**: o candidato por
 prefixo sem o DOI da semente é impresso como `[? ]` e **não entra no numerador** — exige
 conferência humana; o prefixo confirmado pelo DOI conta, pelo DOI. A razão impressa é sobre as

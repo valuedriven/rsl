@@ -18,7 +18,7 @@ substitui a quantitativa, e a substituição é declarada item a item na lista d
 ## 2. As três dimensões da comparação
 
 Os parâmetros que orientam a comparação estão em `docs/protocolo_analise.md`
-(`[documentos] protocolo_analise`): cobertura conceitual, granularidade, formalização,
+(`[documentos.protocolo] analise`): cobertura conceitual, granularidade, formalização,
 avaliação, limitações e rastreabilidade.
 
 O foco da comparação é a **qualidade da formalização alcançada**:

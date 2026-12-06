@@ -1,6 +1,7 @@
 """Consultas registradas: leitura do registro de execuções, coleta das exportações,
 deduplicação e recorte temporal."""
 
+import datetime
 import hashlib
 import json
 import re
@@ -190,6 +191,40 @@ def consultas_do_corpus(b):
             f"{relativo(b.registro)}: o corpus é só a executada.\n"
             f"  {CMD_IMPORTAR} <base> {b.executada} <arquivo> --retorno <n>")
     return lidas
+
+
+MOTIVO_ANTERIOR = "anterior à execução mais recente"
+
+
+def instante(c):
+    """A data e hora da execução como instante; a sem fuso recebe o fuso local, como
+    `execucoes importar` grava. Vazia ou ilegível é DADOS, nomeando a execução: ordenar por
+    texto ou supor a ordem esconderia uma execução trocada."""
+    texto = str(c.get("data_hora") or "").strip()
+    try:
+        quando = datetime.datetime.fromisoformat(texto) if texto else None
+    except ValueError:
+        quando = None
+    if quando is None:
+        raise DadosInvalidos(
+            f"execução {c.get('execucao') or c.get('id') or '?'} ({c.get('base')} "
+            f"{c.get('expressao')}): data e hora ilegível ({texto!r}) — sem ela não se sabe "
+            f"qual é a execução mais recente. Corrija `data_hora` no registro das execuções.")
+    return quando if quando.tzinfo else quando.astimezone()
+
+
+def mais_recentes(validas, expressao):
+    """(lidas, deixadas de fora) da `expressao`: por base, só as execuções de maior instante,
+    que são as partes de uma mesma execução. As anteriores vão para as deixadas de fora com o
+    motivo; a ordem do registro se mantém."""
+    das = [(c, instante(c)) for c in validas if c.get("expressao") == expressao]
+    maior = {}
+    for c, quando in das:
+        if c.get("base") not in maior or quando > maior[c.get("base")]:
+            maior[c.get("base")] = quando
+    lidas = [c for c, quando in das if quando == maior[c.get("base")]]
+    fora = [(c, MOTIVO_ANTERIOR) for c, quando in das if quando != maior[c.get("base")]]
+    return lidas, fora
 
 
 def coleta(b, consultas, saida=print, retirados=None):

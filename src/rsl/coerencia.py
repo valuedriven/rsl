@@ -209,21 +209,15 @@ def divergencias_estritas(d, tabelas):
 def problemas_documentos(cfg, ligada=True):
     """Chave de `[documentos]` que aponta arquivo ou pasta ausente, nomeando a chave e o
     caminho. É o que impede a renomeação de um documento de deixar a chave órfã em silêncio,
-    inclusive a dos documentos que nenhum subcomando lê. As chaves com marcador (`{sigla}`)
+    inclusive a dos documentos que nenhum subcomando lê. O protocolo de busca fica fora: a
+    carga da configuração já o recusa (`config.NA_CARGA`). As chaves com marcador (`{sigla}`)
     são padrão de caminho, e não um arquivo: a falta do arquivo de uma base reprova aquela
     base, na conferência do procedimento e da fonte. `ligada=False` desliga a regra (para o
     autoteste provar que o caso falha sem ela)."""
     if not ligada:
         return []
-    saida = []
-    for chave in _config.ESQUEMA["documentos"]:
-        completa = f"documentos.{chave}"
-        if completa in _config.MARCADORES:
-            continue
-        if not cfg.caminho(completa).exists():
-            saida.append(Problema(f"`[documentos] {chave}` aponta {cfg.valor(completa)!r}, "
-                                  f"que não existe; corrigir o caminho no {cfg.nome}"))
-    return saida
+    return [Problema(motivo) for chave in _config.documentos()
+            if chave not in _config.NA_CARGA and (motivo := _config.ausente(cfg, chave))]
 
 
 def fora_da_pasta(ctx, d):

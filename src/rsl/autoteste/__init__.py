@@ -224,6 +224,7 @@ def grupos():
         ("conferência das cópias das execuções", busca.copias_conferidas),
         ("recuperação com a cópia das sementes renovada",
          busca.recuperacao_com_copia_renovada),
+        ("recuperação na execução mais recente e na sonda", busca.recuperacao_na_sonda),
         ("importação por manifesto, com servidor simulado", busca.importacao_por_manifesto),
         ("importação da execução de retorno zero", busca.importacao_sem_registros),
         ("leitura da execução de retorno zero", busca.leitura_sem_registros),

@@ -70,8 +70,8 @@ def artefatos(ctx, d=None):
     marcas = _marcas(d)
     saida = []
     for secao in ("documentos", "dados", "analise", "saidas"):
-        for chave in _config.ESQUEMA[secao]:
-            completo = f"{secao}.{chave}"
+        for completo in _config.folhas(secao):
+            chave = completo.split(".", 1)[1]
             valor = cfg.valor(completo)
             if secao == "dados" and chave == "reservados":
                 for nome in valor:

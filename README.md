@@ -155,18 +155,20 @@ DADOS, FONTE_EXTERNA, REPROVADO, PARCIAL.
 
 Cada caminho aparece uma vez. Caminho marcado *sob demanda* é criado quando o primeiro
 arquivo chega. Os caminhos de `data/` vêm de `[dados]`; os de `analise/`, de `[analise]`; os
-de `tmp/`, de `[dados] temporarios`, dos caches de `[dados]` e de `[saidas]`; o protocolo, da
-chave `protocolo`; e o plano, as informações gerais, o guia de procedimentos, as sementes, a
-rubrica e os procedimentos de busca, de `[documentos]`, todos do `config.toml`. `documentos validar`
-reprova a chave de `[documentos]` que aponta arquivo ausente. Os documentos
+de `tmp/`, de `[dados] temporarios`, dos caches de `[dados]` e de `[saidas]`; os protocolos de
+busca e de análise, de `[documentos.protocolo]`; e o plano, as informações gerais, o guia de
+procedimentos, as sementes, a rubrica e os procedimentos de busca, de `[documentos]`, todos do
+`config.toml`. A chave de `[documentos]` ou de `[documentos.protocolo]` que aponta arquivo
+ausente reprova: o protocolo de busca já na leitura da configuração (CONFIGURACAO), os demais
+em `documentos validar`. Os documentos
 citam esses arquivos pela chave, não pelo caminho.
 
 | Caminho | O que contém | Quem escreve |
 | --- | --- | --- |
 | `docs/plano.md` (`[documentos] plano`) | plano: contexto, objetivos, base metodológica, escopo, cronograma, recursos, custos, qualidade, riscos e uso de IA | pesquisador |
 | `docs/informacoes_gerais.md` (`[documentos] informacoes_gerais`) | protocolo, informações gerais: tópicos preliminares, delimitação do assunto e objeto | pesquisador |
-| `docs/protocolo_analise.md` (`[documentos] protocolo_analise`) | protocolo de análise: parâmetros de análise dos artefatos (cobertura conceitual, granularidade, formalização, avaliação, limitações), síntese dos resultados, busca retrospectiva e rastreabilidade; fonte da análise de conteúdo (M4/E1) | pesquisador; a skill `analisar-conteudo-dos-estudos` aplica |
-| `docs/protocolo_busca.md` (`protocolo`) | protocolo de busca: questão, facetas, controle terminológico, strings, expressões, critérios, fontes, conjunto-semente, procedimentos, instrumentos e ferramentas; fonte única dos parâmetros que declara | pesquisador; a tabela "Strings de busca por faceta", `termos validar --gravar`, a partir do quadro terminológico |
+| `docs/protocolo_analise.md` (`[documentos.protocolo] analise`) | protocolo de análise: parâmetros de análise dos artefatos (cobertura conceitual, granularidade, formalização, avaliação, limitações), síntese dos resultados, busca retrospectiva e rastreabilidade; fonte da análise de conteúdo (M4/E1) | pesquisador; a skill `analisar-conteudo-dos-estudos` aplica |
+| `docs/protocolo_busca.md` (`[documentos.protocolo] busca`) | protocolo de busca: questão, facetas, controle terminológico, strings, expressões, critérios, fontes, conjunto-semente, procedimentos, instrumentos e ferramentas; fonte única dos parâmetros que declara | pesquisador; a tabela "Strings de busca por faceta", `termos validar --gravar`, a partir do quadro terminológico |
 | `docs/conjunto_semente.toml` (`[documentos] sementes`) | conjunto-semente, uma tabela `[[sementes]]` por estudo, com o controle e o juízo do pesquisador; os dados de cada semente ficam no Zotero, ligados pelo DOI | pesquisador; nenhum subcomando grava |
 | `buscas/<sigla>/` (`[documentos] buscas`) | pasta de cada base, fechada, com quatro arquivos de nome fixo; esquema em `gramatica mostrar` | ver os quatro abaixo; base nova começa por `busca iniciar`, que cria os três editáveis |
 | `buscas/<sigla>/adaptador.toml` | o que a base faz: sintaxe, regras de montagem e capacidades do adaptador; situação e estado são calculados, não se escrevem | pesquisador e agente, a pedido |

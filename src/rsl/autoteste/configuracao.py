@@ -46,7 +46,14 @@ def casos(ctx, g):
     testa("seção `[planilha]` retirada",
           valida(cfg.com("planilha", {"outra_chave": "x"})),
           "[dados] validacao")
-    testa("caminho do protocolo ausente", valida(cfg.sem("protocolo")), "`protocolo`")
+    testa("caminho do protocolo de busca ausente", valida(cfg.sem(C.PROTOCOLO_BUSCA)),
+          C.PROTOCOLO_BUSCA)
+    # A validação desce à subseção: a subseção ausente e a chave fora dela reprovam.
+    testa("subseção `[documentos.protocolo]` ausente", valida(cfg.sem("documentos.protocolo")),
+          "`[documentos.protocolo]`")
+    testa("chave fora do esquema em `[documentos.protocolo]`",
+          valida(cfg.com("documentos.protocolo.inventada", "docs/x.md")),
+          ("chave desconhecida", "`[documentos.protocolo]`"))
     testa("padrão da pasta da base ausente",
           valida(cfg.sem("documentos.buscas")), "documentos.buscas")
     testa("saída do relatório de indicadores ausente",
@@ -54,10 +61,15 @@ def casos(ctx, g):
     testa("padrão da pasta da base sem o marcador da sigla",
           valida(cfg.com("documentos.buscas", "buscas")),
           ("documentos.buscas", C.MARCADORES["documentos.buscas"]))
-    # Chaves retiradas pela pasta por base: reprovam e remetem a `[documentos] buscas` ou ao
-    # `sondagens.toml` da pasta da base. Com a recusa desligada (a chave fora de RETIRADAS),
-    # ainda reprovaria como chave desconhecida, mas sem remeter ao lugar novo: o caso falharia.
+    # Chaves retiradas pela pasta por base e pela subseção dos protocolos: reprovam e remetem a
+    # `[documentos] buscas`, ao `sondagens.toml` da pasta da base ou à chave nova de
+    # `[documentos.protocolo]`. Com a recusa desligada (a chave fora de RETIRADAS), ainda
+    # reprovaria como chave desconhecida, mas sem remeter ao lugar novo: o caso falharia.
     retiradas_pasta = [
+        ("protocolo", cfg.valor(C.PROTOCOLO_BUSCA),
+         ("`protocolo`", "`[documentos.protocolo] busca`")),
+        ("documentos.protocolo_analise", cfg.valor("documentos.protocolo.analise"),
+         ("`documentos.protocolo_analise`", "`[documentos.protocolo] analise`")),
         ("documentos.procedimento", "docs/procedimentos_busca_{sigla}.md",
          ("documentos.procedimento", "[documentos] buscas")),
         ("documentos.procedimento_fonte", "docs/procedimentos/{sigla}.toml",
@@ -84,7 +96,7 @@ def casos(ctx, g):
     testa("chave antiga `[documentos] flexoes` no lugar de `[dados] flexoes`", valida(movida),
           ("`documentos.flexoes`", "`[dados] flexoes`"))
     for chave in ("documentos.plano", "documentos.informacoes_gerais",
-                  "documentos.protocolo_analise", "documentos.guia"):
+                  "documentos.protocolo.analise", "documentos.guia"):
         testa(f"documento do projeto sem chave ({chave})", valida(cfg.sem(chave)), chave)
     for marca in C.MARCADORES["saidas.fidelidade"]:
         sem_marca = cfg.valor("saidas.fidelidade").replace(marca, "")
@@ -145,11 +157,15 @@ def casos(ctx, g):
               "ausente")
         sem_protocolo = pathlib.Path(tmp) / "sem_protocolo.toml"
         texto = cfg.arquivo.read_text(encoding="utf-8")
-        texto = texto.replace(f'"{cfg.valor("protocolo")}"',
-                              f'"{cfg.valor("protocolo")}.inexistente"', 1)
-        sem_protocolo.write_text(texto, encoding="utf-8")
-        testa("chave `protocolo` apontando arquivo inexistente",
-              lambda: C.carrega(sem_protocolo), "que não existe")
+        valor = cfg.valor(C.PROTOCOLO_BUSCA)
+        mutado = texto.replace(f'busca = "{valor}"', f'busca = "{valor}.inexistente"', 1)
+        sem_protocolo.write_text(mutado, encoding="utf-8")
+        if mutado == texto:
+            g.falha("mutação não aplicada: `[documentos.protocolo] busca` no config.toml")
+        else:
+            testa("`[documentos.protocolo] busca` apontando arquivo inexistente, na carga",
+                  lambda: C.carrega(sem_protocolo),
+                  ("`[documentos.protocolo] busca`", f"{valor}.inexistente", "que não existe"))
 
     # Via de acesso, pasta de temporários e cache das exportações (acesso-ao-zotero). Cada
     # recusa tem o controle: a mesma configuração, sem a mutação, passa.
@@ -304,16 +320,46 @@ def _documentos_ausentes(ctx, g):
     corrente (o mesmo nome, com prefixo do autoteste), e não de literal."""
     from .. import coerencia                                        # noqa: PLC0415
     cfg = ctx.config
-    chaves = [k for k in C.ESQUEMA["documentos"] if f"documentos.{k}" not in C.MARCADORES]
-    g.testa("a regra de documento ausente cobre plano, informações gerais e guia",
-            {"plano", "informacoes_gerais", "guia"} <= set(chaves), f"{chaves}")
-    for chave in chaves:
-        completa = f"documentos.{chave}"
+    chaves = C.documentos()
+    g.testa("a regra de documento ausente cobre plano, informações gerais, guia e os dois "
+            "protocolos",
+            {"documentos.plano", "documentos.informacoes_gerais", "documentos.guia",
+             C.PROTOCOLO_BUSCA, "documentos.protocolo.analise"} <= set(chaves), f"{chaves}")
+
+    def acusa(funcao, trechos):
+        _, msgs = resultado(funcao)
+        return any(all(t in m for t in trechos) for m in msgs)
+
+    for completa in chaves:
+        rot = C.rotulo(completa)
         atual = pathlib.PurePosixPath(cfg.valor(completa))
         ausente = str(atual.with_name(f"ausente_autoteste_{atual.name}"))
-        copia = ctx.com_config(C.Configuracao(cfg.com(completa, ausente), cfg.arquivo))
-        trechos = (f"`[documentos] {chave}`", ausente)
-        g.espera(f"`[documentos] {chave}` com arquivo ausente", copia, ctx,
+        cfg_a = C.Configuracao(cfg.com(completa, ausente), cfg.arquivo)
+        trechos = (f"`{rot}`", ausente)
+        # Cada documento cai em exatamente uma das duas conferências: a carga, para o
+        # protocolo de busca, e `documentos validar`, para os demais.
+        na_carga = acusa(lambda: C.confere_carga(cfg_a), trechos)
+        no_validar = acusa(lambda: coerencia.problemas_documentos(cfg_a), trechos)
+        esperado = "carga" if completa in C.NA_CARGA else "documentos validar"
+        g.testa(f"`{rot}` ausente cai em exatamente uma conferência ({esperado})",
+                na_carga != no_validar and na_carga == (completa in C.NA_CARGA),
+                f"carga={na_carga} documentos validar={no_validar}")
+        if completa in C.NA_CARGA:
+            cod, msgs = resultado(lambda: C.confere_carga(cfg_a))
+            g.testa(f"`{rot}` com arquivo ausente: CONFIGURACAO na carga",
+                    cod == Saida.CONFIGURACAO and acusa(lambda: C.confere_carga(cfg_a), trechos),
+                    f"{cod.name} {msgs[:1]}")
+            original_carga = C.NA_CARGA
+            C.NA_CARGA = ()
+            try:
+                desligada = acusa(lambda: C.confere_carga(cfg_a), trechos)
+            finally:
+                C.NA_CARGA = original_carga
+            g.testa(f"com a recusa na carga desligada, o caso falha: `{rot}`", not desligada,
+                    "ainda acusa")
+            continue
+        copia = ctx.com_config(cfg_a)
+        g.espera(f"`{rot}` com arquivo ausente", copia, ctx,
                  coerencia.conferir, Saida.REPROVADO, trechos)
         original = coerencia.problemas_documentos
         coerencia.problemas_documentos = lambda c, ligada=True: original(c, ligada=False)
@@ -321,7 +367,24 @@ def _documentos_ausentes(ctx, g):
             cod, msgs = resultado(lambda: coerencia.conferir(copia))
         finally:
             coerencia.problemas_documentos = original
-        g.testa(f"com a regra de documento ausente desligada, o caso falha: "
-                f"`[documentos] {chave}`",
+        g.testa(f"com a regra de documento ausente desligada, o caso falha: `{rot}`",
                 not any(all(t in m for t in trechos) for m in msgs),
                 f"ainda acusa: {msgs[:1]}")
+
+    # Chave nova no esquema, em `[documentos]` e na subseção, entra na conferência sem que
+    # ela seja alterada.
+    original_esquema = C.ESQUEMA
+    docs = [{k: (*v, "nova_sub") for k, v in e.items()} if isinstance(e, dict) else e
+            for e in original_esquema["documentos"]]
+    C.ESQUEMA = {**original_esquema, "documentos": (*docs, "nova_chave")}
+    try:
+        dado = cfg.com("documentos.nova_chave", "docs/ausente_autoteste_nova_chave.md")
+        dado["documentos"]["protocolo"]["nova_sub"] = "docs/ausente_autoteste_nova_sub.md"
+        cfg_n = C.Configuracao(dado, cfg.arquivo)
+        for chave in ("documentos.nova_chave", "documentos.protocolo.nova_sub"):
+            g.testa(f"chave nova `{C.rotulo(chave)}` ausente reprova em `documentos validar`, "
+                    f"sem alterar a conferência",
+                    acusa(lambda: coerencia.problemas_documentos(cfg_n),
+                          (f"`{C.rotulo(chave)}`", cfg_n.valor(chave))))
+    finally:
+        C.ESQUEMA = original_esquema

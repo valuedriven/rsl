@@ -393,7 +393,7 @@ def versao(ctx, g):
     f, idioma = par
     insts = automaticos(d, f["id"], idioma)
     end = insts[0]["endereco"]
-    protocolo_projeto = ctx.config.caminho("protocolo")
+    protocolo_projeto = ctx.config.protocolo()
     antes_projeto = protocolo_projeto.read_bytes()
     cand = "candidato do autoteste"
 

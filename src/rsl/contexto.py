@@ -50,7 +50,7 @@ class Contexto:
 
     @property
     def caminho_protocolo(self):
-        return self.config.valor("protocolo")
+        return self.config.valor(_config.PROTOCOLO_BUSCA)
 
     @property
     def texto_sementes(self):

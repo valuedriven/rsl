@@ -13,26 +13,29 @@ Gramática de leitura do guia (a forma do guia é contrato, exibida por `gramati
   sem passos, até o próximo `###` ou `##`;
 - `- <passo>` na coluna 0 é um passo; a marca `(adaptação do projeto)` no fim declara o
   passo de adaptação; sem ela, o passo é do modelo;
-- `  - <Rótulo>: <valor>` é um subitem do passo; os rótulos são `Fonte`, `Script principal`,
-  `Script`, `Skill principal`, `Skill`, `Apoio` e `Ordem`; rótulo fora dessa lista é forma
-  ilegível (DADOS);
-- linha indentada que não começa por `-` continua o subitem anterior; `Script:` e
-  `Script principal:` não admitem continuação, e o subitem com continuação reprova;
-- em `Script:` e `Script principal:`, cada trecho em crase que começa por `python3 -m rsl` é
-  uma citação de comando; o caminho são as palavras minúsculas que o parser reconhece, as
-  opções são os `--longos`; posicionais, placeholders (`BASE`, `EXPRESSAO`…), valores de opção,
-  colchetes e reticências não são caminho nem opção, e reprovam como token fora da citação;
-- em `Skill:` e `Skill principal:`, cada trecho em crase é uma skill;
-- a citação sob `Skill principal:` ou `Script principal:` é principal no passo; sob `Skill:` ou
-  `Script:`, é de apoio;
+- `  - <Rótulo>: <valor>` é um subitem do passo; os rótulos são `Fonte`, `Fontes`, `Script`,
+  `Scripts`, `Skill`, `Skills`, `Apoio` e `Ordem`, com o plural igual ao singular; é rótulo o
+  texto antes do primeiro `:` com até duas palavras e sem crase, e rótulo fora da lista é
+  forma ilegível (DADOS);
+- os itens de um subitem são o valor na linha do rótulo, se não vazio, e cada linha
+  `    - <item>`, em quatro espaços, aninhada sob ele; item sem rótulo acima e indentação
+  fora dos dois níveis são forma ilegível (DADOS);
+- `  - <subpasso>`, linha sem rótulo no nível do subitem, é subpasso: aparece sob o passo,
+  não conta como passo e cobre o passo;
+- linha indentada que não começa por `-` continua o último item (ou o subpasso); item de
+  script não admite continuação, e o item com continuação reprova;
+- em item de script, o primeiro trecho em crase é a citação de comando, com ou sem o prefixo
+  `python3 -m rsl`; os demais trechos em crase são texto, e item sem crase é texto livre; o
+  caminho são as palavras minúsculas que o parser reconhece, as opções são os `--longos`;
+  posicionais, placeholders (`BASE`, `EXPRESSAO`…), valores de opção, colchetes e reticências
+  não são caminho nem opção, e reprovam como token fora da citação;
+- em item de skill, cada trecho em crase é uma skill;
 - `Apoio: manual — <razão>` ou `Apoio: lacuna — <razão>`, só no passo sem skill nem script.
 
 O bloco gerado fica entre `G.BLOCO_INICIO` e `G.BLOCO_FIM`, no fim do guia; o leitor dos
 passos e das seções o ignora. Fora dos módulos, o guia declara a contagem (`<n> passos do
-modelo … totalizando <t>`), a tabela da seção "Conferências transversais" (comandos
-transversais) e, na seção "Papel das skills", a tabela de papéis (`principal`, `subordinada`
-ou `transversal`) e, sob o título `### Skills subordinadas`, a tabela `subordinada | principal
-que complementa`.
+modelo … totalizando <t>`) e a tabela da seção "Conferências transversais" (comandos
+transversais).
 
 As conferências são funções puras sobre `Entradas`; o autoteste as executa sobre cópias em
 memória e com uma regra desligada por vez.
@@ -54,17 +57,13 @@ COMANDO = "python3 -m rsl catalogo gerar --gravar"
 MODELO = 63
 MARCA_ADAPTACAO = G.MARCA_ADAPTACAO
 TIPOS_APOIO = ("manual", "lacuna")
-PAPEIS = ("principal", "subordinada", "transversal")
 SECAO_TRANSVERSAIS = "Conferências transversais"
-SECAO_PAPEIS = "Papel das skills"
-SUBSECAO_SUBORDINADAS = "Skills subordinadas"
 
 # Regras, na ordem do relato. Cada problema leva a regra que o produziu; o autoteste
 # desliga uma por vez.
-REGRAS = ("contagem", "cobertura", "skill_existe", "skill_nome", "skill_orfa", "skill_papel",
-          "skill_ancora", "passo_principal", "skill_subordinada", "script_linha",
-          "comando_existe", "comando_opcao", "comando_citacao", "comando_orfao",
-          "comando_ancora", "marcador", "defasado")
+REGRAS = ("contagem", "cobertura", "skill_existe", "skill_nome", "skill_orfa", "script_linha",
+          "comando_existe", "comando_opcao", "comando_citacao", "comando_orfao", "marcador",
+          "defasado")
 
 
 # ------------------------------------------------------------------------ entradas
@@ -137,7 +136,6 @@ class Citacao:
     caminho: tuple        # palavras de caminho reconhecidas (ou a tentativa)
     opcoes: tuple
     erro: str = ""        # caminho inexistente ou incompleto
-    principal: bool = False
     fora: tuple = ()      # tokens que não são caminho nem opção `--longa`
 
 
@@ -150,11 +148,11 @@ class Passo:
     linha: int
     fonte: list = dataclasses.field(default_factory=list)
     skills: list = dataclasses.field(default_factory=list)    # todas as citadas, na ordem
-    principais: list = dataclasses.field(default_factory=list)  # as de `Skill principal:`
     scripts: list = dataclasses.field(default_factory=list)   # Citacao
-    scripts_subitens: list = dataclasses.field(default_factory=list)  # (rótulo, [Citacao],
-                                                                       # continuou)
+    scripts_itens: list = dataclasses.field(default_factory=list)  # (texto, Citacao | None,
+                                                                    # continuou)
     apoio: list = dataclasses.field(default_factory=list)     # textos de Apoio:
+    subpassos: list = dataclasses.field(default_factory=list)  # linhas sem rótulo
 
     @property
     def onde(self):
@@ -166,8 +164,6 @@ class Guia:
     passos: list
     declarada: tuple | None      # (modelo, total) declarados no topo
     transversais: list           # Citacao, da tabela de conferências transversais
-    papeis: dict                 # skill → [papéis declarados, reconhecidos ou não]
-    subordinadas: dict           # subordinada → [principais que declara complementar]
     modulos: list                # títulos, na ordem
     etapas: list                 # (módulo, etapa), na ordem
 
@@ -179,15 +175,13 @@ _OPCAO = re.compile(r"--[a-z][a-z0-9-]*")
 
 
 def citacao(trecho, grupos, comandos):
-    """A citação de comando em `trecho` (texto em crase), ou None se não for comando.
+    """A citação de comando em `trecho` (texto em crase), com ou sem `python3 -m rsl`.
 
     Os tokens consumidos pelo caminho e os `--longos` são a citação legítima; o resto
     (placeholder, posicional, valor de opção, colchete, reticência) fica em `fora`, para a
     conferência reprovar."""
     m = _RSL.match(trecho.strip())
-    if not m:
-        return None
-    resto = m.group(1)
+    resto = m.group(1) if m else trecho.strip()
     tokens = resto.split()
     caminho, erro, consumidos = (), "", 0
     for i, tok in enumerate(tokens):
@@ -275,6 +269,21 @@ def _com_bloco(texto, bloco):
     return "\n".join(linhas[:ini] + bloco.split("\n") + linhas[fim + 1:])
 
 
+def _rotulo(conteudo):
+    """(rótulo, valor) se `conteudo` (a linha do subitem sem `  - `) começa por rótulo, senão
+    None. É rótulo o texto antes do primeiro `:` com até duas palavras e sem crase."""
+    cabeca, dois, valor = conteudo.partition(":")
+    if not dois or "`" in cabeca or not cabeca.strip() or len(cabeca.split()) > 2:
+        return None
+    return cabeca.strip(), valor.strip()
+
+
+def _trechos_de_comando(valor):
+    """Os trechos em crase de um item de script lidos como citação: só o primeiro; os demais
+    (`--gravar` na descrição) são texto."""
+    return _CRASE.findall(valor)[:1]
+
+
 def le_guia(texto, grupos, comandos, arquivo="[documentos] guia"):
     """O guia lido pela gramática do módulo. Forma ilegível levanta DadosInvalidos com a
     linha e o passo. O bloco gerado não é lido."""
@@ -282,8 +291,9 @@ def le_guia(texto, grupos, comandos, arquivo="[documentos] guia"):
     passos, modulos, etapas = [], [], []
     modulo = etapa = None
     prosa = False
-    ultimo = None          # [rótulo, valor] do último subitem
-    pendentes = []         # (passo, rótulo, valor, linha) a fechar no fim
+    ultimo = None          # [rótulo, [[texto, continuou], ...]] do último subitem, ou
+                           # [None, [[subpasso, continuou]]] do último subpasso
+    pendentes = []         # (passo, subitem) a fechar no fim
 
     def erro(n, msg):
         raise DadosInvalidos(f"{arquivo}, linha {n}: {msg}")
@@ -325,77 +335,71 @@ def le_guia(texto, grupos, comandos, arquivo="[documentos] guia"):
             ultimo = None
             continue
         m = G.SUBITEM_GUIA.match(linha)
-        if m and not linha.startswith("   "):
+        if m:
             if not passos or passos[-1].etapa != etapa or passos[-1].modulo != modulo:
                 erro(n, f"subitem fora de passo: {linha!r}")
-            rotulo = m.group(1).strip()
+            r = _rotulo(m.group(1))
+            if r is None:
+                passos[-1].subpassos.append(m.group(1).strip())
+                ultimo = [None, [[passos[-1].subpassos, len(passos[-1].subpassos) - 1]]]
+                continue
+            rotulo, valor = r
             if rotulo not in G.ROTULOS_GUIA:
                 erro(n, f"passo '{passos[-1].nome}': subitem '{rotulo}' fora da gramática "
                         f"(rótulos: {', '.join(G.ROTULOS_GUIA)})")
-            ultimo = [rotulo, m.group(2), False]
-            pendentes.append((passos[-1], ultimo, n))
+            ultimo = [G.SINGULAR_GUIA.get(rotulo, rotulo), [[valor, False]] if valor else []]
+            pendentes.append((passos[-1], ultimo))
             continue
-        if linha.startswith("  ") and not linha.lstrip().startswith("-"):
+        m = G.ITEM_GUIA.match(linha)
+        if m:
+            if ultimo is None or ultimo[0] is None:
+                erro(n, f"item sem rótulo acima: {linha!r}")
+            ultimo[1].append([m.group(1).strip(), False])
+            continue
+        if linha.startswith(" ") and linha.lstrip().startswith("-"):
+            erro(n, f"indentação fora dos níveis do subitem (2 espaços) e do item "
+                    f"(4 espaços): {linha!r}")
+        if linha.startswith("  "):
             if ultimo is None:
                 erro(n, f"continuação sem subitem: {linha!r}")
-            ultimo[1] += " " + linha.strip()
-            ultimo[2] = True
+            if ultimo[0] is None:            # subpasso: a lista e o índice
+                lista, i = ultimo[1][0]
+                lista[i] += " " + linha.strip()
+            elif ultimo[1]:
+                ultimo[1][-1][0] += " " + linha.strip()
+                ultimo[1][-1][1] = True
+            else:
+                ultimo[1].append([linha.strip(), True])
             continue
         if linha.startswith(("|", "---")) or not linha.startswith((" ", "-")):
             continue            # tabela, separador ou prosa da etapa: não são passos
         erro(n, f"linha fora da gramática do guia: {linha!r}")
 
-    for passo, (rotulo, valor, continuou), _n in pendentes:
-        if rotulo == "Fonte":
-            passo.fonte.append(valor.strip())
-        elif rotulo in ("Skill", "Skill principal"):
-            nomes = _CRASE.findall(valor)
-            passo.skills.extend(nomes)
-            if rotulo == "Skill principal":
-                passo.principais.extend(nomes)
-        elif rotulo in ("Script", "Script principal"):
-            citacoes = []
-            for trecho in _CRASE.findall(valor):
-                c = citacao(trecho, grupos, comandos)
-                if c:
-                    c.principal = rotulo == "Script principal"
-                    citacoes.append(c)
+    for passo, (rotulo, itens) in pendentes:
+        for valor, continuou in itens:
+            if rotulo == "Fonte":
+                passo.fonte.append(valor.strip())
+            elif rotulo == "Skill":
+                passo.skills.extend(_CRASE.findall(valor))
+            elif rotulo == "Script":
+                c = None
+                for trecho in _trechos_de_comando(valor):
+                    c = citacao(trecho, grupos, comandos)
                     passo.scripts.append(c)
-            passo.scripts_subitens.append((rotulo, citacoes, continuou))
-        elif rotulo == "Apoio":
-            passo.apoio.append(valor.strip())
+                passo.scripts_itens.append((valor, c, continuou))
+            elif rotulo == "Apoio":
+                passo.apoio.append(valor.strip())
 
     cabeca = texto.split("\n## ", 1)[0]
     m = re.search(r"(\d+)\s+passos\s+do\s+modelo.*?totalizando\s+(\d+)", cabeca, re.S)
     declarada = (int(m.group(1)), int(m.group(2))) if m else None
 
-    secoes = _secoes(texto)
     transversais = []
-    for linha in secoes.get(SECAO_TRANSVERSAIS, []):
+    for linha in _secoes(texto).get(SECAO_TRANSVERSAIS, []):
         if linha.startswith("|"):
             for trecho in _CRASE.findall(_celulas(linha)[0]):
-                c = citacao(trecho, grupos, comandos)
-                if c:
-                    transversais.append(c)
-    # Linha de tabela sem skill em crase é cabeçalho ou separador. O papel se guarda como
-    # escrito: papel fora de PAPEIS reprova na conferência, nomeando a skill.
-    papeis, subordinadas, em_sub = {}, {}, False
-    for linha in secoes.get(SECAO_PAPEIS, []):
-        if linha.startswith("### "):
-            em_sub = linha[4:].strip() == SUBSECAO_SUBORDINADAS
-            continue
-        if not linha.startswith("|"):
-            continue
-        cel = _celulas(linha)
-        if len(cel) < 2:
-            continue
-        if em_sub:
-            for s in _CRASE.findall(cel[0]):
-                subordinadas.setdefault(s, []).extend(_CRASE.findall(cel[1]))
-        else:
-            for s in _CRASE.findall(cel[1]):
-                papeis.setdefault(s, []).append(cel[0])
-    return Guia(passos, declarada, transversais, papeis, subordinadas, modulos, etapas)
+                transversais.append(citacao(trecho, grupos, comandos))
+    return Guia(passos, declarada, transversais, modulos, etapas)
 
 
 def _frontmatter_nome(texto):
@@ -409,25 +413,6 @@ def _frontmatter_nome(texto):
 
 
 # ------------------------------------------------------------------------ conferência
-def _principal_em(g):
-    """{skill: [passos em que é principal]}, cada passo uma vez."""
-    em = {}
-    for p in g.passos:
-        for s in dict.fromkeys(p.principais):
-            em.setdefault(s, []).append(p)
-    return em
-
-
-def _comando_principal_em(g):
-    """{caminho: [passos em que é principal]}, cada passo uma vez."""
-    em = {}
-    for p in g.passos:
-        for caminho in dict.fromkeys(c.caminho for c in p.scripts
-                                     if c.principal and not c.erro):
-            em.setdefault(caminho, []).append(p)
-    return em
-
-
 def _apoio(valor):
     """(tipo, razão) de um `Apoio:`; razão vazia se faltar o travessão ou o texto."""
     m = re.match(r"(\w+)\s*(?:—\s*(.*))?$", valor)
@@ -468,8 +453,9 @@ def confere(e, g=None, desligadas=frozenset()):
     # cobertura
     for p in g.passos:
         tem = bool(p.skills or p.scripts)
-        if not tem and not p.apoio:
-            acusa("cobertura", f"passo sem skill, script ou marcador `Apoio:`: {p.onde}")
+        if not tem and not p.subpassos and not p.apoio:
+            acusa("cobertura", f"passo sem skill, script, subpasso ou marcador `Apoio:`: "
+                               f"{p.onde}")
         for valor in p.apoio:
             tipo, razao = _apoio(valor)
             if tipo not in TIPOS_APOIO:
@@ -488,81 +474,21 @@ def confere(e, g=None, desligadas=frozenset()):
             if s not in e.skills:
                 acusa("skill_existe", f"skill citada inexistente `{s}` em .agents/skills/: "
                                       f"{p.onde}")
-    for s in sorted(set(g.papeis) | set(g.subordinadas)
-                    | {x for v in g.subordinadas.values() for x in v}):
-        if s not in e.skills:
-            acusa("skill_existe", f"skill citada inexistente `{s}` na seção "
-                                  f"\"{SECAO_PAPEIS}\"")
     for pasta, texto in sorted(e.skills.items()):
         nome = _frontmatter_nome(texto)
         if nome != pasta:
             acusa("skill_nome", f"skill `{pasta}`: `name` do frontmatter é "
                                 f"{nome!r}, diferente do nome da pasta")
-        papel = g.papeis.get(pasta, [])
-        if pasta not in citadas and "transversal" not in papel:
-            acusa("skill_orfa", f"skill não citada em nenhum passo nem declarada "
-                                f"transversal: `{pasta}`")
-        if len(papel) != 1:
-            acusa("skill_papel", f"skill `{pasta}` com {len(papel)} papel(éis) na tabela "
-                                 f"\"{SECAO_PAPEIS}\"; exige-se um")
-        for x in papel:
-            if x not in PAPEIS:
-                acusa("skill_papel", f"skill `{pasta}` com papel não reconhecido `{x}`; "
-                                     f"papéis: {', '.join(PAPEIS)}")
+        if pasta not in citadas:
+            acusa("skill_orfa", f"skill não citada em nenhum passo: `{pasta}`")
 
-    # âncora das skills
-    papel_de = {s: v[0] for s, v in g.papeis.items() if len(v) == 1 and v[0] in PAPEIS}
-    principal_em = _principal_em(g)
+    # item de script em uma linha
     for p in g.passos:
-        unicas = list(dict.fromkeys(p.principais))
-        if len(unicas) > 1:
-            acusa("passo_principal", f"passo com {len(unicas)} skills principais "
-                                     f"({_lista(unicas)}); admite-se uma: {p.onde}")
-    for s in sorted(e.skills):
-        ps = principal_em.get(s, [])
-        papel = papel_de.get(s)
-        if papel == "principal" and not ps:
-            acusa("skill_ancora", f"skill principal `{s}` não é principal em nenhum passo")
-        elif papel == "principal" and len(ps) > 1:
-            acusa("skill_ancora", f"skill principal `{s}` é principal em {len(ps)} passos: "
-                                  f"{'; '.join(p.onde for p in ps)}")
-        elif papel in ("subordinada", "transversal"):
-            for p in ps:
-                acusa("skill_ancora", f"skill `{s}`, de papel {papel}, marcada como "
-                                      f"principal: {p.onde}")
-
-    # subordinadas
-    for s in sorted(e.skills):
-        if papel_de.get(s) != "subordinada":
-            continue
-        declaradas = list(dict.fromkeys(g.subordinadas.get(s, [])))
-        if len(declaradas) != 1:
-            acusa("skill_subordinada", f"skill subordinada `{s}` declara {len(declaradas)} "
-                                       f"principal(is) em \"{SUBSECAO_SUBORDINADAS}\"; "
-                                       f"exige-se uma")
-            continue
-        pr = declaradas[0]
-        if papel_de.get(pr) != "principal":
-            acusa("skill_subordinada", f"skill subordinada `{s}` complementa `{pr}`, que não "
-                                       f"tem papel principal")
-            continue
-        for p in principal_em.get(pr, []):
-            if s not in p.skills:
-                acusa("skill_subordinada", f"skill subordinada `{s}` não citada no passo em "
-                                           f"que `{pr}` é principal: {p.onde}")
-    for s in sorted(g.subordinadas):
-        if s in e.skills and papel_de.get(s) != "subordinada":
-            acusa("skill_subordinada", f"skill `{s}` em \"{SUBSECAO_SUBORDINADAS}\" sem "
-                                       f"papel subordinada")
-
-    # subitem de script em uma linha
-    for p in g.passos:
-        for rotulo, citacoes, continuou in p.scripts_subitens:
-            if not continuou:
-                continue
-            comando = "; ".join(f"`python3 -m rsl {c.texto}`" for c in citacoes)
-            acusa("script_linha", f"subitem `{rotulo}:` com linha de continuação — {p.onde}"
-                                  + (f": {comando}" if comando else ""))
+        for valor, c, continuou in p.scripts_itens:
+            if continuou:
+                comando = f"`{c.texto}`" if c else repr(valor)
+                acusa("script_linha", f"item de script com linha de continuação — {p.onde}: "
+                                      f"{comando}")
 
     # comandos
     citados = set()
@@ -585,22 +511,6 @@ def confere(e, g=None, desligadas=frozenset()):
         if caminho not in citados:
             acusa("comando_orfao", f"comando não citado em passo nem declarado transversal: "
                                    f"`{' '.join(caminho)}`")
-
-    # âncora dos comandos (o não citado é da regra de órfão)
-    transversais = {c.caminho for c in g.transversais if not c.erro}
-    cmd_principal = _comando_principal_em(g)
-    for caminho in sorted(citados):
-        nome, ps = " ".join(caminho), cmd_principal.get(caminho, [])
-        if caminho in transversais:
-            for p in ps:
-                acusa("comando_ancora", f"comando `{nome}`, declarado transversal, marcado "
-                                        f"como principal: {p.onde}")
-        elif not ps:
-            acusa("comando_ancora", f"comando sem passo principal nem declaração "
-                                    f"transversal: `{nome}`")
-        elif len(ps) > 1:
-            acusa("comando_ancora", f"comando `{nome}` é principal em {len(ps)} passos: "
-                                    f"{'; '.join(p.onde for p in ps)}")
 
     # bloco gerado no guia
     if "marcador" not in desligadas:
@@ -628,55 +538,35 @@ def _lista(itens):
     return "; ".join(f"`{i}`" for i in itens) if itens else "—"
 
 
-def _marcadas(citacoes, chave):
-    """Citações de um passo, com a principal marcada."""
-    return "; ".join(f"`{c[chave]}`" + (" (principal)" if c["citacao"] == "principal" else "")
-                     for c in citacoes) or "—"
-
-
-def _citacao(principal):
-    return "principal" if principal else "apoio"
-
-
 def visoes(e, g):
-    """Estrutura do catálogo, usada pelo markdown e pelo JSON. Cada citação de skill e de
-    comando num passo leva o seu papel: `principal` ou `apoio`."""
+    """Estrutura do catálogo, usada pelo markdown e pelo JSON."""
     transversais = {c.caminho for c in g.transversais if not c.erro}
     passos = [{
         "modulo": p.modulo, "etapa": p.etapa, "passo": p.nome, "origem": p.origem,
         "fonte": p.fonte,
-        "skills": [{"skill": s, "citacao": _citacao(s in p.principais)}
-                   for s in dict.fromkeys(p.skills)],
-        "comandos": [{"comando": " ".join(c.caminho), "citacao": _citacao(c.principal)}
-                     for c in p.scripts],
+        "skills": list(dict.fromkeys(p.skills)),
+        "comandos": [" ".join(c.caminho) for c in p.scripts],
+        "subpassos": p.subpassos,
         "apoio": [dict(zip(("tipo", "razao"), _apoio(a))) for a in p.apoio],
     } for p in g.passos]
     skills = []
     for s in sorted(set(e.skills) | {x for p in g.passos for x in p.skills}):
         ps = [p for p in g.passos if s in p.skills]
-        papel = g.papeis.get(s, [])
-        estado = ("inexistente" if s not in e.skills else
-                  "citada" if ps else "transversal" if "transversal" in papel else "órfã")
+        estado = "inexistente" if s not in e.skills else "citada" if ps else "órfã"
         cmds = sorted({" ".join(c.caminho) for p in ps for c in p.scripts if not c.erro})
-        skills.append({"skill": s, "papel": "; ".join(papel) or "—",
-                       "complementa": "; ".join(g.subordinadas.get(s, [])) or None,
-                       "principal_em": [p.onde for p in ps if s in p.principais],
-                       "apoio_em": [p.onde for p in ps if s not in p.principais],
-                       "passos": [p.onde for p in ps], "comandos": cmds, "estado": estado})
+        skills.append({"skill": s, "passos": [p.onde for p in ps], "comandos": cmds,
+                       "estado": estado})
     comandos = []
     for caminho in sorted(e.comandos):
         ps = [p for p in g.passos if any(c.caminho == caminho for c in p.scripts)]
-        princ = [p for p in ps if any(c.caminho == caminho and c.principal
-                                      for c in p.scripts)]
-        estado = ("transversal" if caminho in transversais else "principal" if princ
-                  else "só apoio" if ps else "não citado")
+        estado = "; ".join(x for x, sim in (("citado", ps),
+                                            ("transversal", caminho in transversais)) if sim)
         comandos.append({
             "comando": " ".join(caminho), "opcoes": sorted(e.comandos[caminho].opcoes),
             "ajuda": e.comandos[caminho].ajuda,
-            "principal_em": [p.onde for p in princ],
-            "apoio_em": [p.onde for p in ps if p not in princ],
             "passos": [p.onde for p in ps],
-            "skills": sorted({s for p in ps for s in p.skills}), "estado": estado})
+            "skills": sorted({s for p in ps for s in p.skills}),
+            "estado": estado or "não citado"})
     cobertura = []
     for mod, et in g.etapas:
         ps = [p for p in g.passos if p.modulo == mod and p.etapa == et]
@@ -685,6 +575,7 @@ def visoes(e, g):
             "modulo": mod, "etapa": et, "passos": len(ps),
             "com_skill": sum(bool(p.skills) for p in ps),
             "com_comando": sum(bool(p.scripts) for p in ps),
+            "com_subpasso": sum(bool(p.subpassos) for p in ps),
             "manual": tipos.count("manual"), "lacuna": tipos.count("lacuna")})
     contagem = {"modelo": sum(p.origem == "modelo" for p in g.passos),
                 "adaptacao": sum(p.origem == "adaptação" for p in g.passos),
@@ -694,25 +585,21 @@ def visoes(e, g):
 
 
 def _tabela_skills(v):
-    out = ["| Skill | Papel | Principal em | Apoio em | Comandos dos mesmos passos | Estado |",
-           "| --- | --- | --- | --- | --- | --- |"]
+    out = ["| Skill | Passos que citam | Comandos dos mesmos passos | Estado |",
+           "| --- | --- | --- | --- |"]
     for s in v["skills"]:
-        papel = s["papel"] + (f" de `{s['complementa']}`" if s["complementa"] else "")
-        out.append(f"| `{s['skill']}` | {papel} | "
-                   f"{_cel('; '.join(s['principal_em'])) or '—'} | "
-                   f"{_cel('; '.join(s['apoio_em'])) or '—'} "
-                   f"| {_lista(s['comandos'])} | {s['estado']} |")
+        out.append(f"| `{s['skill']}` | {_cel('; '.join(s['passos'])) or '—'} | "
+                   f"{_lista(s['comandos'])} | {s['estado']} |")
     return out
 
 
 def _tabela_comandos(v):
     out = ["Caminhos lidos do parser; a ajuda é a do próprio comando (`-h`).", "",
-           "| Comando | Ajuda | Principal em | Apoio em | Skills dos mesmos passos | Estado |",
-           "| --- | --- | --- | --- | --- | --- |"]
+           "| Comando | Ajuda | Passos que citam | Skills dos mesmos passos | Estado |",
+           "| --- | --- | --- | --- | --- |"]
     for k in v["comandos"]:
         out.append(f"| `{k['comando']}` | {_cel(k['ajuda'])} | "
-                   f"{_cel('; '.join(k['principal_em'])) or '—'} | "
-                   f"{_cel('; '.join(k['apoio_em'])) or '—'} | {_lista(k['skills'])} | "
+                   f"{_cel('; '.join(k['passos'])) or '—'} | {_lista(k['skills'])} | "
                    f"{k['estado']} |")
     return out
 
@@ -766,28 +653,33 @@ def renderiza(e, g):
         if chave != atual:
             atual = chave
             out += ["", f"### {p['modulo']} › {p['etapa']}", "",
-                    "| Passo | Origem | Fonte | Skills | Comandos | Apoio |",
-                    "| --- | --- | --- | --- | --- | --- |"]
+                    "| Passo | Origem | Fonte | Skills | Comandos | Subpassos | Apoio |",
+                    "| --- | --- | --- | --- | --- | --- | --- |"]
         apoio = "; ".join(f"{a['tipo']} — {a['razao']}" for a in p["apoio"]) or "—"
         out.append(f"| {_cel(p['passo'])} | {p['origem']} | "
-                   f"{_cel('; '.join(p['fonte'])) or '—'} | "
-                   f"{_marcadas(p['skills'], 'skill')} | "
-                   f"{_marcadas(p['comandos'], 'comando')} | {_cel(apoio)} |")
+                   f"{_cel('; '.join(p['fonte'])) or '—'} | {_lista(p['skills'])} | "
+                   f"{_lista(p['comandos'])} | {_cel('; '.join(p['subpassos'])) or '—'} | "
+                   f"{_cel(apoio)} |")
     out += ["", "## Por skill", ""]
     out += _tabela_skills(v)
     out += ["", "## Por comando", ""]
     out += _tabela_comandos(v)
     out += ["", "## Cobertura por etapa", "",
-            "| Módulo | Etapa | Passos | Com skill | Com comando | Manual | Lacuna |",
-            "| --- | --- | --- | --- | --- | --- | --- |"]
+            "| Módulo | Etapa | Passos | Com skill | Com comando | Com subpasso | Manual "
+            "| Lacuna |",
+            "| --- | --- | --- | --- | --- | --- | --- | --- |"]
     for k in v["cobertura"]:
         out.append(f"| {k['modulo']} | {k['etapa']} | {k['passos']} | {k['com_skill']} | "
-                   f"{k['com_comando']} | {k['manual']} | {k['lacuna']} |")
+                   f"{k['com_comando']} | {k['com_subpasso']} | {k['manual']} | "
+                   f"{k['lacuna']} |")
     out += ["", "## Passos sem skill nem comando", "",
             "| Passo | Apoio | Razão |", "| --- | --- | --- |"]
     for p in g.passos:
         if not (p.skills or p.scripts):
-            for a in p.apoio or ["—"]:
+            if p.subpassos and not p.apoio:
+                out.append(f"| {_cel(p.onde)} | subpasso | "
+                           f"{_cel('; '.join(p.subpassos))} |")
+            for a in p.apoio or ([] if p.subpassos else ["—"]):
                 tipo, razao = _apoio(a)
                 out.append(f"| {_cel(p.onde)} | {tipo} | {_cel(razao) or '—'} |")
     return "\n".join(out) + "\n"

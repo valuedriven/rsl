@@ -854,8 +854,8 @@ def panorama(ctx, g):
     # Cobertura estrutural: toda chave das quatro seções de caminho aparece, e o template
     # de {sigla} é expandido por base.
     from .. import config as _config                               # noqa: PLC0415
-    chaves = {f"{secao}.{chave}" for secao in ("documentos", "dados", "analise", "saidas")
-              for chave in _config.ESQUEMA[secao]}
+    chaves = {c for secao in ("documentos", "dados", "analise", "saidas")
+              for c in _config.folhas(secao)}
     vistas = {x["chave"] for x in s["artefatos"]}
     g.testa("toda chave de caminho aparece no panorama", chaves <= vistas,
             f"faltam {sorted(chaves - vistas)}")
@@ -918,12 +918,19 @@ def panorama(ctx, g):
     dado_min["dados"]["temporarios"] = "tmp"
     dado_min["analise"]["pasta"] = str(base.parent.parent / "analise_ausente")
     marcas = ("{sigla}", "{base}", "{expressao}")
-    for chave, valor in list(dado_min["documentos"].items()):
-        if chave == "protocolo":
+    # Toda folha de `[documentos]`, inclusive as da subseção dos protocolos, fica ausente,
+    # menos o protocolo de busca, que o estado mínimo mantém.
+    for completa in _config.folhas("documentos"):
+        if completa == _config.PROTOCOLO_BUSCA:
             continue
-        if isinstance(valor, str):
-            sufixo = "".join(m for m in marcas if m in valor)
-            dado_min["documentos"][chave] = str(base / f"ausente_doc_{chave}") + sufixo
+        *pai, chave = completa.split(".")
+        alvo = dado_min
+        for p in pai:
+            alvo = alvo[p]
+        if isinstance(alvo[chave], str):
+            sufixo = "".join(m for m in marcas if m in alvo[chave])
+            nome = completa.removeprefix("documentos.").replace(".", "_")
+            alvo[chave] = str(base / f"ausente_doc_{nome}") + sufixo
     for chave, valor in list(dado_min["dados"].items()):
         if chave in ("temporarios", "execucoes", "zotero", "metadados", "restauracao"):
             continue

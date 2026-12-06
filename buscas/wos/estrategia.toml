@@ -123,7 +123,7 @@ titulo = "sonda de sensibilidade — as duas âncoras, sem exigir prática nem f
 
 # ------------------------------------------------------------------ §5 sementes
 [[sementes]]
-id = "SE10"
+id = "SE8"
 observacao = "caso-teste de cobertura de campo; DOI do capítulo"
 
 # ------------------------------------------------------------------ roteiro de sondagens
@@ -140,7 +140,7 @@ como_executar = '''
 6. Medir a recuperação das sementes (seção 5). Semente não recuperada: `python3 -m rsl recuperacao diagnosticar wos`, que exige `[composicao] doi` na fonte.
 '''
 notas_sementes = '''
-**SE10.** O domínio está fora do título; anotar no registro se EB4 a recupera.
+**SE8.** O domínio está fora do título; anotar no registro se EB4 a recupera.
 
 **Anatomia da perda.** A causa da perda não se atribui a olho:
 `python3 -m rsl recuperacao diagnosticar <sigla>` monta, da composição desta base, as

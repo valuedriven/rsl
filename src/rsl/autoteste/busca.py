@@ -1155,7 +1155,8 @@ def _em_cache(ctx, registro, pasta):
     """Põe a exportação de cada execução sintética no cache do identificador, que é a única
     forma de o registro das execuções resolver uma exportação. `arquivo` é só o modo de o caso
     declarar de onde vem o RIS; sai do registro. Execução sem `texto` recebe o vigente da
-    expressão, como `execucoes importar` o gravaria. Devolve a configuração com os caches em
+    expressão, e sem `data_hora` uma data fixa, como `execucoes importar` gravaria uma e
+    outra. Devolve a configuração com os caches em
     `pasta/tmp` (a cópia da coleção vai junto)."""
     dado = temporarios_em(copy.deepcopy(ctx.config.dado), pasta / "tmp")
     (pasta / "tmp").mkdir(parents=True, exist_ok=True)
@@ -1167,6 +1168,7 @@ def _em_cache(ctx, registro, pasta):
         for e in base["execucoes"]:
             if "texto" not in e:
                 e["texto"] = _texto_vigente(ctx, base["base"], e["expressao"])
+            e.setdefault("data_hora", "2026-01-01T00:00:00-03:00")
             origem = pathlib.Path(e.pop("arquivo"))
             ident = hashlib.sha256(f"{bd}/{e['id']}".encode()).hexdigest()[:12]
             e["identificador"] = ident
@@ -3580,7 +3582,8 @@ def leitura_sem_registros(ctx, g):
         execucoes.append({
             "id": f"EX{n}", "identificador": ident, "expressao": bx.executada,
             "texto": texto, "filtros": {"ano": "2020-2026"},
-            "data_hora": "2026-01-01T00:00:00-03:00", "retorno": 0, "registros_lidos": 0,
+            # Posterior a toda execução real: a recuperação lê só a mais recente da base.
+            "data_hora": "2099-01-01T00:00:00-03:00", "retorno": 0, "registros_lidos": 0,
             "colecao_zotero": "", "duplicatas_removidas": 0, "duplicatas": [],
             "status": "valida"})
         bx.registro.write_text(json.dumps(doc), encoding="utf-8")
@@ -3592,7 +3595,8 @@ def leitura_sem_registros(ctx, g):
                 f"{cod.name} {erro[:160]}")
         cod, out, erro = _roda_analise(lambda: AN.recuperacao(bx))
         g.testa("recuperação das sementes lê a execução vazia como zero, sem DADOS",
-                cod == Saida.OK, f"{cod.name} {erro[:160]}")
+                cod == Saida.OK and f"{alvo}: 0 registros" in out,
+                f"{cod.name} {erro[:160]}")
         cod, out, erro = _roda_analise(
             lambda: FI.fidelidade(bx, sigla, conferencia))
         g.testa("fidelidade registrada lê a execução vazia como zero, sem DADOS",
@@ -3656,3 +3660,140 @@ def dedup_e_obtencao_sem_registros(ctx, g):
                 cod == Saida.OK and cod_o == Saida.OK and not chamadas
                 and "sem exportação" in out_o,
                 f"{cod.name} {cod_o.name} {chamadas} {erro_o[:120]}")
+
+
+def recuperacao_na_sonda(ctx, g):
+    """`recuperacao medir` lê, por base e expressão, só a execução mais recente e mede à parte
+    a recuperação informativa da sonda.
+
+    Registro sintético de uma base: a EB4 em três datas (sem fuso, com -03:00 e com +00:00,
+    esta posterior como texto e anterior como instante), cada data com uma semente só nela; a
+    EB5 em duas partes com a mesma data e numa data anterior. Só a EB4 mais recente é lida, as
+    duas partes da EB5 também, e a semente só na EB5 conta na sonda e não na executada. Sem a
+    sonda, o código de saída é o mesmo; data ilegível é DADOS nomeando a execução. Cada regra
+    desligada faz o caso correspondente falhar."""
+    import datetime                                                  # noqa: PLC0415
+    from ..busca import recuperacao as R                             # noqa: PLC0415
+    from ..busca import registro as RG                               # noqa: PLC0415
+    from .procedimentos import _desligada                            # noqa: PLC0415
+
+    b, sigla, motivos = _base_que_compoe(ctx)
+    if sigla is None:
+        g.nao_executa("nenhuma base com composição legível — " + "; ".join(motivos),
+                      quantos=12)
+        return
+    sementes = [e for e in b.d["sementes"] if e.get("titulo")][:4]
+    if len(sementes) < 4:
+        g.nao_executa("menos de quatro sementes com título", quantos=12)
+        return
+    s1, s2, s3, s4 = [(e["titulo"], b.ano_min, f"10.0000/autoteste.recsonda.{k}")
+                      for k, e in enumerate(sementes, 1)]
+    i1, i2, i3, i4 = [e["id"] for e in sementes]
+    r1 = ("Registro sintetico comum da recuperacao na sonda 1", b.ano_min,
+          "10.0000/autoteste.recsonda.r1")
+    r2 = ("Registro sintetico comum da recuperacao na sonda 2", b.ano_min,
+          "10.0000/autoteste.recsonda.r2")
+    bd, n = b.bd_de[sigla], len(b.d["sementes"])
+    exe, son = b.executada, b.sonda
+    completo = [
+        ("EX1", exe, "2026-12-03T22:00", [s1, r1]),
+        ("EX2", exe, "2026-12-04T21:00:00-03:00", [r1, r2]),
+        ("EX3", exe, "2026-12-04T23:00:00+00:00", [s2, r1]),
+        ("EX4", son, "2026-12-04T21:05:00-03:00", [r1, r2]),
+        ("EX5", son, "2026-12-04T21:05:00-03:00", [s3]),
+        ("EX6", son, "2026-12-01T00:00:00-03:00", [s4]),
+    ]
+
+    def cenario(pasta, execucoes):
+        pasta.mkdir(parents=True)
+        lista = []
+        for ident, expr, quando, regs in execucoes:
+            arq = pasta / f"{ident}.ris"
+            arq.write_text(_ris(regs), encoding="utf-8")
+            lista.append({"id": ident, "expressao": expr, "data_hora": quando,
+                          "arquivo": str(arq), "registros_lidos": len(regs),
+                          "status": "valida"})
+        registro = {"bases": {bd: {"base": sigla, "execucoes": lista}}}
+        cfg = _em_cache(ctx, registro, pasta)
+        (pasta / "registro.json").write_text(json.dumps(registro), encoding="utf-8")
+        cfg = Configuracao(cfg.com("dados.registro", str(pasta / "registro.json")),
+                           cfg.arquivo)
+        return Busca(ctx.com_config(cfg))
+
+    def linha(texto, ex, *partes):
+        return next((x for x in texto.splitlines()
+                     if f" {bd}/{ex} " in x and all(p in x for p in partes)), None)
+
+    def lida(texto, ex, quando):
+        x = linha(texto, ex, quando)
+        return x is not None and " — " not in x
+
+    def deixada(texto, ex, quando):
+        return linha(texto, ex, quando, RG.MOTIVO_ANTERIOR) is not None
+
+    def semente(texto, ident):
+        return next((x for x in texto.splitlines() if f"] {ident:>4}. " in x), "")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        raiz = pathlib.Path(tmp)
+        bx = cenario(raiz / "completo", completo)
+        cod, out, erro = _roda_analise(lambda: R.recuperacao(bx))
+        g.testa("recuperação: da EB4 em duas datas, só a mais recente é lida, e a anterior "
+                "fica de fora com a data e o motivo",
+                cod == Saida.OK and lida(out, "EX2", "2026-12-04T21:00:00-03:00")
+                and deixada(out, "EX1", "2026-12-03T22:00")
+                and semente(out, i1).startswith("  [   ]"),
+                f"{cod.name} {erro[:120]} {out[:400]!r}")
+        g.testa("recuperação: data e hora comparadas como instante — a posterior como texto "
+                "(+00:00) e anterior como instante fica de fora",
+                deixada(out, "EX3", "2026-12-04T23:00:00+00:00")
+                and semente(out, i2).startswith("  [   ]"), out[:400])
+        g.testa("recuperação: a EB5 em partes com a mesma data é lida inteira, e a anterior "
+                "fica de fora",
+                lida(out, "EX4", "2026-12-04T21:05") and lida(out, "EX5", "2026-12-04T21:05")
+                and deixada(out, "EX6", "2026-12-01T00:00:00-03:00")
+                and "sonda: não recuperada" in semente(out, i4), out[:600])
+        g.testa("recuperação: semente só na EB5 não conta na executada e conta na sonda",
+                semente(out, i3).startswith("  [   ]") and "sonda: OK" in semente(out, i3)
+                and f"— 0/{n} sementes" in out and f"INFORMATIVA — 1/{n} sementes" in out,
+                f"{semente(out, i3)!r} {out[-700:]!r}")
+        g.testa("recuperação: só a da executada se compara ao limiar",
+                out.count("APROVADA") + out.count("REPROVADA") == 1, out[-500:])
+
+        bs = cenario(raiz / "sem_sonda", [x for x in completo if x[1] == exe])
+        cod_s, out_s, erro_s = _roda_analise(lambda: R.recuperacao(bs))
+        g.testa("recuperação sem execução da sonda: não medida, e o código de saída é o mesmo",
+                cod_s == cod and "não medida" in out_s
+                and "INFORMATIVA — não medida" in out_s, f"{cod_s.name} {erro_s[:120]}")
+
+        bi = cenario(raiz / "ilegivel", [(i, e, "ontem" if i == "EX2" else q, r)
+                                         for i, e, q, r in completo])
+        cod_i, _, erro_i = _roda_analise(lambda: R.recuperacao(bi))
+        g.testa("recuperação: data e hora ilegível da executada reprova com DADOS, nomeando a "
+                "execução", cod_i == Saida.DADOS and f"{bd}/EX2" in erro_i,
+                f"{cod_i.name} {erro_i[:160]}")
+
+        def todas(validas, expressao):
+            return [c for c in validas if c.get("expressao") == expressao], []
+        _, txt = _desligada(R, "mais_recentes", todas, lambda: R.recuperacao(bx))
+        g.testa("sem a seleção da mais recente, a semente da EB4 anterior contaria (o caso "
+                "falharia)", semente(txt, i1).startswith("  [OK ]"), txt[-300:])
+        _, txt = _desligada(RG, "instante", lambda c: str(c.get("data_hora")),
+                            lambda: R.recuperacao(bx))
+        g.testa("comparando a data e hora como texto, a execução +00:00 seria a mais recente "
+                "(o caso falharia)", semente(txt, i2).startswith("  [OK ]"), txt[-300:])
+        cod_x, txt = _desligada(RG, "instante",
+                                lambda c: datetime.datetime.fromisoformat(c["data_hora"]),
+                                lambda: R.recuperacao(bx))
+        g.testa("sem o fuso local para a data sem fuso, a comparação quebraria (o caso "
+                "falharia)", cod_x != Saida.OK, f"{cod_x} {txt[-160:]}")
+        cod_x, txt = _desligada(RG, "instante",
+                                lambda c: datetime.datetime.now().astimezone(),
+                                lambda: R.recuperacao(bi))
+        g.testa("sem a recusa da data ilegível, a medição seguiria (o caso falharia)",
+                cod_x != Saida.DADOS, f"{cod_x} {txt[-160:]}")
+        original = R.consultas_da_recuperacao
+        _, txt = _desligada(R, "consultas_da_recuperacao", lambda b_: (original(b_)[0], []),
+                            lambda: R.recuperacao(bx))
+        g.testa("sem a leitura da sonda, a semente só na EB5 não contaria na sonda (o caso "
+                "falharia)", "sonda: OK" not in semente(txt, i3), txt[-300:])

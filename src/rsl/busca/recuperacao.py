@@ -1,11 +1,15 @@
 """Recuperação das sementes, sobre as consultas registradas."""
 
 from .. import doi as _doi
+from ..config import relativo
+from ..dados import CMD_IMPORTAR
+from ..erros import DadosInvalidos
 from ..markdown import normaliza
 from ..saida import Saida
 from . import Busca
 from .copias import relata_status
-from .registro import coleta, consultas_do_corpus, exige_registros, identifica
+from .registro import (MOTIVO_CONFERENCIA, carrega_consultas, coleta, exige_registros,
+                       identifica, mais_recentes)
 
 
 def chave_titulo(t):
@@ -37,10 +41,56 @@ def avalia_recuperacao(sementes, recuperadas, limiar):
             "aprovada": total > 0 and proporcao >= limiar, "limiar": limiar}
 
 
+def _linha_execucao(c, motivo=""):
+    return (f"  {c['execucao']}  {c['base']} {c['expressao']}  {c.get('data_hora') or '?'}"
+            + (f" — {motivo}" if motivo else ""))
+
+
+def consultas_da_recuperacao(b):
+    """(executada, sonda): as execuções lidas de cada uma, com o relato das lidas e das
+    deixadas de fora.
+
+    Por base, só a execução mais recente de cada expressão entra (as partes com a maior data
+    e hora); a anterior ainda ativa fica de fora com o motivo. As execuções diretas das
+    expressões de conferência ficam de fora como no corpus. DADOS se nenhuma execução da
+    executada está registrada; sem execução da sonda, a sonda volta vazia."""
+    _, validas = carrega_consultas(b)
+    executada, fora_e = mais_recentes(validas, b.executada)
+    sonda, fora_s = mais_recentes(validas, b.sonda)
+    conferencia = [c for c in validas if c.get("expressao") not in (b.executada, b.sonda)]
+    for rotulo, lidas, fora in (
+            (f"expressão executada, {b.executada}; decide a passagem", executada, fora_e),
+            (f"sonda, {b.sonda}; recuperação informativa", sonda, fora_s)):
+        print(f"Execuções lidas ({rotulo}):")
+        for c in lidas:
+            print(_linha_execucao(c))
+        if not lidas:
+            print("  nenhuma registrada")
+        if fora:
+            print("  deixadas de fora:")
+            for c, motivo in fora:
+                print("  " + _linha_execucao(c, motivo))
+    if conferencia:
+        print("Execuções registradas deixadas de fora da recuperação:")
+        for c in conferencia:
+            print(_linha_execucao(c, MOTIVO_CONFERENCIA))
+    if not executada:
+        raise DadosInvalidos(
+            f"nenhuma execução de {b.executada} (a executada) registrada em "
+            f"{relativo(b.registro)}: a recuperação que decide a passagem é a da executada.\n"
+            f"  {CMD_IMPORTAR} <base> {b.executada} <arquivo> --retorno <n>")
+    return executada, sonda
+
+
+def _unicos(b, consultas):
+    return [r for r in identifica(coleta(b, consultas)) if not r["duplicata_de"]]
+
+
 def registros_unicos(b):
-    """Registros únicos do corpus: só as execuções da executada, com o relato das lidas."""
-    return [r for r in exige_registros(identifica(coleta(b, consultas_do_corpus(b))))
-            if not r["duplicata_de"]]
+    """Registros únicos da executada (a execução mais recente de cada base), com o relato das
+    lidas; DADOS se nenhum registro foi lido."""
+    executada, _ = consultas_da_recuperacao(b)
+    return exige_registros(_unicos(b, executada))
 
 
 def casa_sementes(sementes, regs):
@@ -78,42 +128,67 @@ def recupera_sementes(sementes, regs):
     return saida
 
 
+def _situacao_na_sonda(item):
+    """A situação da semente na sonda, para a coluna ao lado da executada."""
+    if item is None:
+        return "não medida"
+    _, via, registros, prefixo = item
+    if via:
+        return f"OK ({', '.join(sorted({r.get('base', '?') for r in registros}))}, pelo {via})"
+    return "prefixo sem DOI; conferir à mão" if prefixo else "não recuperada"
+
+
 def recuperacao(b):
     """Mede recall: quantos dos estudos-semente aparecem na exportação. NÃO aplica o
     recorte temporal — o conjunto-semente valida o desenho da busca, não os critérios de
     elegibilidade.
 
-    Relata uma única recuperação das sementes, sobre o conjunto, e a compara ao limiar: é a
-    que decide a passagem. A semente conta como recuperada por
-    casamento exato de título ou pelo DOI, e o relato diz por qual. A indexação declarada de
-    cada semente é o campo `bases` do arquivo de sementes: ausência por falta de indexação
-    não é falha da string, e `recuperacao diagnosticar` separa as causas de cada perda.
+    Relata a recuperação das sementes na executada, sobre o conjunto, e a compara ao limiar:
+    é a que decide a passagem. Relata à parte, com o mesmo casamento, a recuperação na sonda,
+    informativa: não se compara ao limiar nem muda o código de saída; sem execução da sonda
+    registrada, é não medida. Em cada base, só a execução mais recente de cada expressão é
+    lida. A semente conta como recuperada por casamento exato de título ou pelo DOI, e o
+    relato diz por qual. A indexação declarada de cada semente é o campo `bases` do arquivo
+    de sementes: ausência por falta de indexação não é falha da string, e `recuperacao
+    diagnosticar` separa as causas de cada perda.
 
     A recuperação das sementes abaixo do limiar é relatada, sem reprovar; o conjunto vazio já
     reprova na leitura do arquivo de sementes.
     """
     sementes = b.d["sementes"]
-    regs = registros_unicos(b)
+    executada, sonda = consultas_da_recuperacao(b)
+    print(f"\nLeitura da executada ({b.executada}):")
+    regs = exige_registros(_unicos(b, executada))
+    regs_sonda = None
+    if sonda:
+        print(f"\nLeitura da sonda ({b.sonda}):")
+        regs_sonda = _unicos(b, sonda)
+    na_sonda = ({item[0]["id"]: item for item in recupera_sementes(sementes, regs_sonda)}
+                if regs_sonda is not None else {})
 
     z = b.d["zotero"]
+    unicos_sonda = (f"{len(regs_sonda)} na sonda" if regs_sonda is not None
+                    else "sonda não medida")
     print(f"\nRECUPERAÇÃO DAS SEMENTES — {len(sementes)} estudos, "
-          f"{len(regs)} registros únicos (cópia da coleção do Zotero: versão {z['versao']}, "
-          f"lida em {z['lida_em']})\n")
+          f"{len(regs)} registros únicos na executada, {unicos_sonda} (cópia da coleção do "
+          f"Zotero: versão {z['versao']}, lida em {z['lida_em']})\n")
     recuperadas, indicios = set(), set()
     for e, via, registros, prefixo in recupera_sementes(sementes, regs):
+        sonda_txt = f"  │ sonda: {_situacao_na_sonda(na_sonda.get(e['id']))}"
         if via:
             recuperadas.add(e["id"])
             bases = ", ".join(sorted({r.get("base", "?") for r in registros}))
             print(f"  [OK ] {e['id']:>4}. {e['ano']} "
-                  f"{e['titulo'][:48]:<50} {bases} — pelo {via}")
+                  f"{e['titulo'][:48]:<50} {bases} — pelo {via}{sonda_txt}")
         elif prefixo:
             indicios.add(e["id"])
             bases = ", ".join(sorted({r.get("base", "?") for r in prefixo}))
             print(f"  [? ] {e['id']:>4}. {e['ano']} "
-                  f"{e['titulo'][:48]:<50} {bases} — prefixo sem DOI; conferir à mão")
+                  f"{e['titulo'][:48]:<50} {bases} — prefixo sem DOI; conferir à mão"
+                  f"{sonda_txt}")
         else:
             print(f"  [   ] {e['id']:>4}. {e['ano']} "
-                  f"{e['titulo'][:48]:<50} esperado em: {', '.join(e['bases'])}")
+                  f"{e['titulo'][:48]:<50} esperado em: {', '.join(e['bases'])}{sonda_txt}")
 
     av = avalia_recuperacao(sementes, recuperadas, b.d["limiar"])
     print(f"\n  RECUPERAÇÃO DAS SEMENTES — {av['recuperadas']}/{av['total']} sementes "
@@ -121,6 +196,20 @@ def recuperacao(b):
     print(f"    limiar do protocolo: {av['limiar']:.0%} — "
           f"{'APROVADA' if av['aprovada'] else 'REPROVADA'}; esta é a recuperação das "
           f"sementes que decide a passagem")
+    if regs_sonda is None:
+        print(f"\n  RECUPERAÇÃO DAS SEMENTES NA SONDA ({b.sonda}), INFORMATIVA — não medida: "
+              f"nenhuma execução da sonda registrada")
+    else:
+        da_sonda = {i for i, (_, via, _, _) in na_sonda.items() if via}
+        av_s = avalia_recuperacao(sementes, da_sonda, b.d["limiar"])
+        print(f"\n  RECUPERAÇÃO DAS SEMENTES NA SONDA ({b.sonda}), INFORMATIVA — "
+              f"{av_s['recuperadas']}/{av_s['total']} sementes recuperadas = "
+              f"{av_s['proporcao']:.1%}")
+        print("    não decide a passagem nem se compara ao limiar")
+        ind_s = sorted(i for i, (_, via, _, prefixo) in na_sonda.items()
+                       if not via and prefixo)
+        if ind_s:
+            print(f"    indício por prefixo na sonda, NÃO contabilizado: {', '.join(ind_s)}")
     if indicios:
         print(f"\n  INDÍCIO POR PREFIXO — {len(indicios)} semente(s) NÃO contabilizada(s): "
               f"{', '.join(sorted(indicios))}")

@@ -2,6 +2,7 @@
 (`gramatica mostrar`)."""
 
 from . import gramatica as G
+from .config import PROTOCOLO_BUSCA, rotulo
 from .erros import ProtocoloInvalido
 from .derivado import forma_execucao
 from .leitura import endereco, referencia
@@ -47,14 +48,15 @@ def execucao_dos_procedimentos(ctx, d):
 
 def relatorio(ctx, d):
     cfg = ctx.config
-    L = [f"  protocolo: {ctx.caminho_protocolo}  (chave `protocolo` do {cfg.nome})"]
+    L = [f"  protocolo: {ctx.caminho_protocolo}  (chave `{rotulo(PROTOCOLO_BUSCA)}` do "
+         f"{cfg.nome})"]
     L.append("  documentos: " + "; ".join(
         f"{rotulo} {cfg.valor(f'documentos.{k}')}" for k, rotulo in
         (("plano", "plano"), ("informacoes_gerais", "informações gerais"),
-         ("protocolo_analise", "protocolo de análise"), ("guia", "guia"),
+         ("protocolo.analise", "protocolo de análise"), ("guia", "guia"),
          ("avaliacao", "avaliação")))
-        + f"  [{cfg.nome}: [documentos] plano, informacoes_gerais, "
-          f"protocolo_analise, guia, avaliacao]")
+        + f"  [{cfg.nome}: [documentos] plano, informacoes_gerais, guia, avaliacao; "
+          f"[documentos.protocolo] analise]")
     L.append(f"  exceções de flexão: {cfg.valor('dados.flexoes')}  [{cfg.nome}: "
              f"[dados] flexoes]")
     L.append(f"  questão: 1 geral, {len(d['questoes']['questoes_especificas'])} específicas")

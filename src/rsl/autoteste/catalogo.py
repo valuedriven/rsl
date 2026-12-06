@@ -91,100 +91,104 @@ def _linha_de(texto, prefixo):
     return n, texto.split("\n")[n - 1]
 
 
-def _casos_ancora(g, e, g0, t):
-    """Papel e âncora de skill e de comando. O alvo de cada injeção sai da estrutura lida:
-    "a primeira skill principal", "o primeiro passo sem skill principal", "a primeira
-    subordinada", "o primeiro comando transversal"."""
-    papel_de = {s: v[0] for s, v in g0.papeis.items() if len(v) == 1}
-    em = C._principal_em(g0)
-    p0 = next(p for p in g0.passos if p.principais)
-    principal = p0.principais[0]
-    outra = next(s for s in sorted(em) if s != principal)
-    livre = next(p for p in g0.passos if not p.principais and p is not p0)
-    transversal = sorted(s for s, x in papel_de.items() if x == "transversal")[0]
+def _desligado(alvo, nome, valor, funcao):
+    """(código, mensagens) de `funcao` com `alvo.nome` trocado por `valor`: a regra do leitor
+    desligada."""
+    original = getattr(alvo, nome)
+    setattr(alvo, nome, valor)
+    try:
+        return resultado(funcao)
+    finally:
+        setattr(alvo, nome, original)
 
-    # rótulo fora da forma
-    m = dataclasses.replace(e, guia=_apos_linha(t, p0.linha, f"  - Skill (principal): "
-                                                          f"`{principal}`"))
-    g.espera("rótulo `Skill (principal):` fora da forma", m, e,
-             lambda x: C.le_guia(x.guia, x.grupos, x.comandos, x.nome_guia), D,
-             f"passo '{p0.nome}': subitem 'Skill (principal)'")
 
-    # papel
-    n_papel = next(n for n, linha in enumerate(t.split("\n"), 1)
-                   if linha.startswith("|") and f"`{principal}`" in linha
-                   and C._celulas(linha)[0] in C.PAPEIS)
-    m = dataclasses.replace(e, guia=_apos_linha(t, n_papel, f"| artefato | `{principal}` |"))
-    _caso(g, "papel antigo (`artefato`)", m, e, "skill_papel",
-          f"skill `{principal}` com papel não reconhecido `artefato`")
-
-    # âncora das skills
-    n, linha = _linha_de(t, f"  - Skill principal: `{principal}`")
-    m = dataclasses.replace(e, guia=_troca_linha(
-        t, n, linha.replace("  - Skill principal:", "  - Skill:", 1)))
-    _caso(g, "skill principal sem passo", m, e, "skill_ancora",
-          f"skill principal `{principal}` não é principal em nenhum passo")
-
-    m = dataclasses.replace(e, guia=_apos_linha(t, livre.linha,
-                                                f"  - Skill principal: `{principal}`"))
-    _caso(g, "skill principal em dois passos", m, e, "skill_ancora",
-          f"skill principal `{principal}` é principal em 2 passos")
-
-    m = dataclasses.replace(e, guia=_apos_linha(t, livre.linha,
-                                                f"  - Skill principal: `{transversal}`"))
-    _caso(g, "skill transversal marcada como principal", m, e, "skill_ancora",
-          f"skill `{transversal}`, de papel transversal, marcada como principal")
-
-    m = dataclasses.replace(e, guia=_apos_linha(t, p0.linha, f"  - Skill principal: `{outra}`"))
-    _caso(g, "passo com duas skills principais", m, e, "passo_principal",
-          f"passo com 2 skills principais (`{outra}`; `{principal}`); admite-se uma: "
-          f"{p0.onde}")
-
-    # subordinadas
-    sub = sorted(g0.subordinadas)[0]
-    dona = g0.subordinadas[sub][0]
-    passo_dona = em[dona][0]
+def _casos_forma(g, e, g0, t):
+    """Forma do guia: itens aninhados, subpasso, rótulos e indentação, citação no item de
+    script. O alvo de cada injeção sai da estrutura lida: "o primeiro passo com skill", "o
+    primeiro passo só com `Apoio:`", "o primeiro comando do parser"."""
+    com = next(p for p in g0.passos if p.skills)
+    sem = next(p for p in g0.passos if p.apoio and not (p.skills or p.scripts))
+    skill = com.skills[0]
+    folha = " ".join(sorted(e.comandos)[0])
+    grupo = " ".join(sorted(e.grupos)[0])
+    nova = "skill-nova-autoteste"
     linhas = t.split("\n")
-    n_cita = next(n for n in range(passo_dona.linha + 1, len(linhas) + 1)
-                  if linhas[n - 1].startswith("  - Skill:") and f"`{sub}`" in linhas[n - 1])
-    sem = re.sub(rf"`{re.escape(sub)}`(;\s*)?|;\s*`{re.escape(sub)}`", "",
-                 linhas[n_cita - 1], count=1)
-    m = dataclasses.replace(e, guia=_troca_linha(
-        t, n_cita, None if sem.strip() == "- Skill:" else sem))
-    _caso(g, "subordinada fora do passo da sua principal", m, e, "skill_subordinada",
-          f"skill subordinada `{sub}` não citada no passo em que `{dona}` é principal")
+    n_apoio = next(n for n in range(sem.linha + 1, len(linhas) + 1)
+                   if linhas[n - 1].startswith("  - Apoio:"))
 
-    n_decl = next(n for n, linha in enumerate(linhas, 1)
-                  if linha.startswith(f"| `{sub}` |"))
-    m = dataclasses.replace(e, guia=_troca_linha(t, n_decl, None))
-    _caso(g, "subordinada sem principal declarada", m, e, "skill_subordinada",
-          f"skill subordinada `{sub}` declara 0 principal(is)")
+    def le(x):
+        return C.le_guia(x.guia, x.grupos, x.comandos, x.nome_guia)
 
-    # âncora dos comandos
-    n, linha = _linha_de(t, "  - Script principal:")
-    cmd = " ".join(next(c for c in (C.citacao(x, e.grupos, e.comandos)
-                                    for x in C._CRASE.findall(linha)) if c).caminho)
-    unico = [p.onde for p in g0.passos
-             if any(" ".join(c.caminho) == cmd and c.principal for c in p.scripts)]
-    m = dataclasses.replace(e, guia=_troca_linha(
-        t, n, linha.replace("  - Script principal:", "  - Script:", 1)))
-    if len(unico) != 1 or any(" ".join(c.caminho) == cmd and c.principal
-                              for p in g0.passos for c in p.scripts
-                              if p.onde not in unico):
-        g.testa("o primeiro `Script principal:` é o único do seu comando", False, cmd)
-    _caso(g, "comando só de apoio (único `Script principal:` trocado por `Script:`)", m, e,
-          "comando_ancora", f"comando sem passo principal nem declaração transversal: `{cmd}`")
+    def sem_defasado(x):
+        return [m for _r, m in C.confere(x, desligadas=frozenset({"defasado"}))]
+
+    def passo_de(x, alvo):
+        return next(p for p in le(x).passos if p.onde == alvo.onde)
+
+    def aceita(nome, m, prova, desliga):
+        """`m` passa nas conferências e `prova(m)` vale; com a regra desligada
+        (`desliga`: alvo, nome, valor), o caso falha."""
+        cod, msgs = resultado(lambda: sem_defasado(m))
+        ok = cod == OK and prova(m)
+        g.testa(nome, ok, f"código {cod.name}, {msgs[:1]}")
+        cod2, _ = _desligado(*desliga, lambda: sem_defasado(m) or (None if prova(m) else 1))
+        g.testa(f"com a regra '{desliga[1]}' desligada, o caso falha: {nome}", cod2 != OK,
+                f"código {cod2.name}")
+
+    nunca = re.compile(r"(?!)")
+
+    # itens aninhados sob rótulo no plural
+    m = dataclasses.replace(e, skills={**e.skills, nova: f"---\nname: {nova}\n---\n"},
+                            guia=_apos_linha(t, com.linha, f"  - Skills:\n    - `{nova}`\n"
+                                                           f"    - `{skill}`"))
+    aceita("itens aninhados sob `Skills:` são citados", m,
+           lambda x: nova in passo_de(x, com).skills, (G, "ITEM_GUIA", nunca))
+
+    texto = "texto livre aninhado do autoteste"
+    m = dataclasses.replace(e, guia=_apos_linha(t, com.linha, f"  - Fontes:\n    - {texto}"))
+    aceita("texto livre aninhado sob `Fontes:` é aceito como fonte", m,
+           lambda x: texto in passo_de(x, com).fonte, (G, "ITEM_GUIA", nunca))
+
+    # subpasso
+    sub = "Subpasso do autoteste, sem rótulo."
+    m = dataclasses.replace(e, guia=_troca_subitem(t, n_apoio, f"  - {sub}"))
+    aceita("linha sem rótulo é subpasso, fora da contagem, e cobre o passo", m,
+           lambda x: sub in passo_de(x, sem).subpassos
+           and len(le(x).passos) == len(g0.passos),
+           (C, "_rotulo", lambda c: (c.partition(":")[0].strip(), "")))
+
+    # rótulos e indentação: DADOS
+    for nome, linha, trecho in (
+            ("rótulo de duas palavras fora da lista", f"  - Script auxiliar: `{folha}`",
+             f"passo '{com.nome}': subitem 'Script auxiliar' fora da gramática"),
+            ("rótulo retirado `Skill principal:`", f"  - Skill principal: `{skill}`",
+             f"passo '{com.nome}': subitem 'Skill principal' fora da gramática"),
+            ("rótulo `Skill (principal):` fora da forma", f"  - Skill (principal): `{skill}`",
+             f"passo '{com.nome}': subitem 'Skill (principal)' fora da gramática"),
+            ("rótulo em três espaços (`   - Scripts:`)", "   - Scripts:",
+             "indentação fora dos níveis do subitem"),
+            ("item aninhado sem rótulo acima", f"    - `{folha}`", "item sem rótulo acima")):
+        m = dataclasses.replace(e, guia=_apos_linha(t, com.linha, linha))
+        g.espera(nome, m, e, le, D, trecho)
+
+    # citação no item de script
+    m = dataclasses.replace(e, guia=_apos_linha(
+        t, com.linha, f"  - Script: `{folha}` — descrição que cita `--gravar` e `BASE`"))
+    aceita("crase da descrição do item de script não é citação", m,
+           lambda x: len([c for c in passo_de(x, com).scripts if not c.erro])
+           == len(com.scripts) + 1,
+           (C, "_trechos_de_comando", C._CRASE.findall))
+
+    m = dataclasses.replace(e, guia=_apos_linha(t, com.linha,
+                                                f"  - Script: `{grupo} inexistente-autoteste`"))
+    _caso(g, "citação sem o prefixo `python3 -m rsl` é reconhecida", m, e, "comando_existe",
+          f"caminho inexistente: `{grupo} inexistente-autoteste`")
 
     m = dataclasses.replace(e, guia=_apos_linha(
-        t, livre.linha, f"  - Script principal: `python3 -m rsl {cmd}`"))
-    _caso(g, "comando principal em dois passos", m, e, "comando_ancora",
-          f"comando `{cmd}` é principal em 2 passos")
-
-    tcmd = " ".join(sorted(c.caminho for c in g0.transversais if not c.erro)[0])
-    m = dataclasses.replace(e, guia=_apos_linha(
-        t, livre.linha, f"  - Script principal: `python3 -m rsl {tcmd}`"))
-    _caso(g, "comando transversal marcado como principal", m, e, "comando_ancora",
-          f"comando `{tcmd}`, declarado transversal, marcado como principal")
+        t, com.linha, f"  - Scripts:\n    - `{folha}` — item do autoteste\n"
+                      f"      continuação do autoteste"))
+    _caso(g, "item aninhado de script com linha de continuação", m, e, "script_linha",
+          f"item de script com linha de continuação — {com.onde}: `{folha}`")
 
 
 def _guia_pela_chave(ctx, g, t, g0):
@@ -235,7 +239,7 @@ def casos(ctx, g):
     nova = "skill-nova-autoteste"
     m = dataclasses.replace(e, skills={**e.skills, nova: f"---\nname: {nova}\n---\n"})
     _caso(g, "skill existente não citada", m, e, "skill_orfa",
-          f"nem declarada transversal: `{nova}`")
+          f"skill não citada em nenhum passo: `{nova}`")
 
     pasta = sorted(e.skills)[0]
     m = dataclasses.replace(e, skills={**e.skills, pasta: re.sub(
@@ -243,36 +247,24 @@ def casos(ctx, g):
     _caso(g, "`name` do frontmatter diferente da pasta", m, e, "skill_nome",
           f"skill `{pasta}`: `name` do frontmatter")
 
-    s_papel = sorted(g0.papeis)[0]
-    n_papel = next(n for n, linha in enumerate(t.split("\n"), 1)
-                   if linha.startswith("|") and C._celulas(linha)[0] in C.PAPEIS
-                   and f"`{s_papel}`" in linha)
-    linha_papel = t.split("\n")[n_papel - 1]
-    sem_papel = re.sub(rf"`{re.escape(s_papel)}`(;\s*)?|;\s*`{re.escape(s_papel)}`", "",
-                       linha_papel, count=1)
-    m = dataclasses.replace(e, guia=_troca_linha(t, n_papel, sem_papel))
-    _caso(g, "skill sem papel declarado", m, e, "skill_papel",
-          f"skill `{s_papel}` com 0 papel(éis)")
-
-    _casos_ancora(g, e, g0, t)
+    _casos_forma(g, e, g0, t)
 
     # comandos
     n_script = _primeira(t, "  - Script:")
-    linha_script = t.split("\n")[n_script - 1]
     grupo = " ".join(sorted(e.grupos)[0])
     folha = " ".join(sorted(e.comandos)[0])
-    m = dataclasses.replace(e, guia=_troca_linha(
-        t, n_script, linha_script + f"; `python3 -m rsl {grupo} inexistente`"))
+    m = dataclasses.replace(e, guia=_apos_linha(
+        t, n_script, f"  - Script: `python3 -m rsl {grupo} inexistente`"))
     _caso(g, "comando inexistente", m, e, "comando_existe",
           f"caminho inexistente: `{grupo} inexistente`")
 
-    m = dataclasses.replace(e, guia=_troca_linha(
-        t, n_script, linha_script + f"; `python3 -m rsl {folha} --opcao-que-nao-existe`"))
+    m = dataclasses.replace(e, guia=_apos_linha(
+        t, n_script, f"  - Script: `python3 -m rsl {folha} --opcao-que-nao-existe`"))
     _caso(g, "opção inexistente", m, e, "comando_opcao",
           "opção inexistente `--opcao-que-nao-existe`")
 
-    m = dataclasses.replace(e, guia=_troca_linha(
-        t, n_script, linha_script + f"; `python3 -m rsl {folha} BASE`"))
+    m = dataclasses.replace(e, guia=_apos_linha(
+        t, n_script, f"  - Script: `python3 -m rsl {folha} BASE`"))
     msgs = _executa()(m)
     g.testa("placeholder (`BASE`) não é tratado como comando nem como opção, e reprova "
             "como token fora da citação",
@@ -318,8 +310,8 @@ def casos(ctx, g):
     n_apoio = next(n for n in range(sem.linha + 1, len(t.split("\n")) + 1)
                    if t.split("\n")[n - 1].startswith("  - Apoio:"))
     m = dataclasses.replace(e, guia=_troca_subitem(t, n_apoio, None))
-    _caso(g, "passo sem skill, script ou marcador", m, e, "cobertura",
-          f"passo sem skill, script ou marcador `Apoio:`: {sem.onde}")
+    _caso(g, "passo sem skill, script, subpasso ou marcador", m, e, "cobertura",
+          f"passo sem skill, script, subpasso ou marcador `Apoio:`: {sem.onde}")
 
     m = dataclasses.replace(e, guia=_troca_subitem(t, n_apoio, "  - Apoio: manual —"))
     _caso(g, "marcador de apoio sem razão", m, e, "cobertura",
@@ -352,17 +344,18 @@ def casos(ctx, g):
     _caso(g, "passo alterado sem regravar o bloco", m, e, "defasado",
           f"bloco gerado de {e.nome_guia} defasado")
 
-    # o bloco não é lido: uma citação dentro dele não conta como âncora
-    cmd_fantasma = next(" ".join(c.caminho) for p in g0.passos for c in p.scripts
-                        if c.principal)
+    # o bloco não é lido: uma citação dentro dele não conta como citação
+    cmd_fantasma = next(c.caminho for p in g0.passos for c in p.scripts if not c.erro)
+
+    def citam(gx):
+        return sum(any(c.caminho == cmd_fantasma for c in p.scripts) for p in gx.passos)
     dentro = _apos_linha(t, fim, "- Passo fantasma do bloco gerado\n"
-                                  f"  - Script principal: `python3 -m rsl {cmd_fantasma}`")
+                                  f"  - Script: `{' '.join(cmd_fantasma)}`")
     g1 = C.le_guia(dentro, e.grupos, e.comandos, e.nome_guia)
     fantasma = [p for p in g1.passos if "fantasma" in p.nome]
-    ancoras = C._comando_principal_em(g1).get(tuple(cmd_fantasma.split()), [])
-    g.testa("citação de comando dentro do bloco não é lida nem conta como âncora",
-            not fantasma and len(g1.passos) == len(g0.passos)
-            and len(ancoras) == 1, f"{len(fantasma)} passo(s), {len(ancoras)} âncora(s)")
+    g.testa("citação de comando dentro do bloco não é lida nem conta como citação",
+            not fantasma and len(g1.passos) == len(g0.passos) and citam(g1) == citam(g0),
+            f"{len(fantasma)} passo(s), {citam(g1)} × {citam(g0)} passo(s) que citam")
 
     # marcador ausente, repetido ou fora de ordem: DADOS, sem gravar
     def _caso_marcador(nome, mutante, trecho):
@@ -396,7 +389,8 @@ def casos(ctx, g):
     linhas = G.contrato()
     g.testa("gramatica mostrar traz o grupo do guia, com títulos, rótulos e marcadores",
             all(x in linhas for x in (G.GUIA, "## M<n> — ", "### E<n> — ",
-                                      *G.ROTULOS_GUIA, G.BLOCO_INICIO, G.BLOCO_FIM)),
+                                      *(f"  - {r}: <valor>" for r in G.ROTULOS_GUIA),
+                                      "    - <item>", G.BLOCO_INICIO, G.BLOCO_FIM)),
             "falta um literal do grupo")
     original = G.ROTULOS_GUIA
     try:
@@ -480,9 +474,8 @@ def casos(ctx, g):
         v = C.visoes(e, g0)
         skill = ambos.skills[0]
         cmd = next(" ".join(c.caminho) for c in ambos.scripts if not c.erro)
-        por_passo = any(x["passo"] == ambos.nome
-                        and skill in [c["skill"] for c in x["skills"]]
-                        and cmd in [c["comando"] for c in x["comandos"]] for x in v["passos"])
+        por_passo = any(x["passo"] == ambos.nome and skill in x["skills"]
+                        and cmd in x["comandos"] for x in v["passos"])
         por_skill = any(x["skill"] == skill and ambos.onde in x["passos"]
                         and cmd in x["comandos"] for x in v["skills"])
         por_cmd = any(x["comando"] == cmd and ambos.onde in x["passos"]

@@ -289,8 +289,9 @@ def _parser():
     grupo("recuperacao", "recuperação das sementes: medição contra o limiar e "
           "diagnóstico da perda")
     p = novo("recuperacao", "medir", "mede a recuperação das sementes do conjunto-semente, "
-             "pelo título e pelo DOI, contra o limiar do protocolo; lê só as execuções "
-             "registradas da executada", "busca.recuperacao", "cmd_recuperacao")
+             "pelo título e pelo DOI, na execução mais recente de cada base: a da executada "
+             "contra o limiar do protocolo, que decide a passagem, e a da sonda à parte, "
+             "informativa", "busca.recuperacao", "cmd_recuperacao")
     p.add_argument("--force", action="store_true",
                    help="baixa de novo todas as cópias que o comando usa, inclusive a das "
                         "sementes")

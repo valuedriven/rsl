@@ -38,23 +38,26 @@ GUIA = "guia de procedimentos"
 TITULO_MODULO = re.compile(r"^## (M\d+) — (.+)$")
 TITULO_ETAPA = re.compile(r"^### (E\d+) — (.+)$")
 TITULO_PROSA = "#### "
-SUBITEM_GUIA = re.compile(r"^  - ([^:]+):\s?(.*)$")
-ROTULOS_GUIA = ("Fonte", "Script principal", "Script", "Skill principal", "Skill", "Apoio",
-                "Ordem")
+SUBITEM_GUIA = re.compile(r"^  - (.*)$")      # nível do subitem: dois espaços
+ITEM_GUIA = re.compile(r"^    - (.*)$")       # item aninhado sob rótulo: quatro espaços
+ROTULOS_GUIA = ("Fonte", "Fontes", "Script", "Scripts", "Skill", "Skills", "Apoio", "Ordem")
+# O plural tem o mesmo significado do singular: o leitor normaliza antes de classificar.
+SINGULAR_GUIA = {"Fontes": "Fonte", "Scripts": "Script", "Skills": "Skill"}
 MARCA_ADAPTACAO = "(adaptação do projeto)"
 BLOCO_INICIO = "<!-- catalogo: gerado por catalogo gerar --gravar; não editar -->"
 BLOCO_FIM = "<!-- catalogo: fim -->"
 
+_FONTE = "documento e seção onde a decisão está; prevalece sobre o guia"
+_SCRIPT = ("comando do passo; cada item ocupa uma só linha, sem continuação: o primeiro "
+           "trecho em crase é o comando citado, com ou sem `python3 -m rsl`, só com o caminho "
+           "e as opções `--longas` que distinguem o uso, sem sinopse; os demais trechos em "
+           "crase do item são texto, e item sem crase é texto livre; a ajuda (`-h`) traz a "
+           "sinopse e os parâmetros")
+_SKILL = "skill que apoia o passo; cada trecho em crase do item é uma skill"
 _DESCRICAO_ROTULO = {
-    "Fonte": "documento e seção onde a decisão está; prevalece sobre o guia",
-    "Script principal": "comando que executa a atividade do passo, em uma só linha: "
-                        "`python3 -m rsl`, o caminho e as opções `--longas` que distinguem o "
-                        "uso, sem sinopse; a ajuda (`-h`) traz a sinopse e os parâmetros",
-    "Script": "comando de apoio a um passo cuja atividade é de outro, em uma só linha: "
-              "`python3 -m rsl`, o caminho e as opções `--longas` que distinguem o uso, sem "
-              "sinopse; a ajuda (`-h`) traz a sinopse e os parâmetros",
-    "Skill principal": "skill que conduz a atividade do passo; no máximo uma por passo",
-    "Skill": "skill de apoio ao passo",
+    "Fonte": _FONTE, "Fontes": _FONTE,
+    "Script": _SCRIPT, "Scripts": _SCRIPT,
+    "Skill": _SKILL, "Skills": _SKILL,
     "Apoio": "`manual — <razão>` ou `lacuna — <razão>`, só no passo sem skill nem script",
     "Ordem": "sequência de execução dos comandos do passo",
 }
@@ -75,6 +78,16 @@ def forma_guia():
     linhas += [("rótulo de subitem", f"  - {r}: <valor>",
                 _DESCRICAO_ROTULO.get(r, "rótulo de subitem do passo"))
                for r in ROTULOS_GUIA]
+    linhas += [
+        ("item aninhado sob rótulo", "    - <item>",
+         "em quatro espaços, sob um rótulo; o valor na linha do rótulo, se houver, também é "
+         "item; item sem rótulo acima ou indentação fora dos níveis do subitem e do item "
+         "termina com DADOS; linha indentada que não começa por `-` continua o último item"),
+        ("subpasso", "  - <subpasso>",
+         "linha sem rótulo no nível do subitem; é rótulo o texto antes do primeiro `:` com "
+         "até duas palavras e sem crase, e rótulo fora da lista termina com DADOS; o subpasso "
+         "não conta como passo e cobre o passo"),
+    ]
     linhas += [
         ("marcador — início do bloco gerado", BLOCO_INICIO,
          "o bloco gerado começa aqui; o leitor dos passos não o lê"),

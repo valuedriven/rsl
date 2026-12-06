@@ -20,9 +20,11 @@ VARIAVEL = "RSL_CONFIG"
 NOME = "config.toml"
 
 # Esquema do arquivo: seção → chaves. É a forma da configuração, não parâmetro do projeto.
-# Chave fora do esquema reprova: chave com erro de grafia seria ignorada em silêncio.
+# Chave fora do esquema reprova: chave com erro de grafia seria ignorada em silêncio. Uma
+# entrada da seção pode ser uma subseção, `{nome: chaves}` (`[documentos.protocolo]`); a
+# validação desce a ela, e `folhas` a percorre.
 ESQUEMA = {
-    "": ("protocolo",),
+    "": (),
     "padroes": ("recorte_ano_min", "limiar_recuperacao_sementes", "sensibilidade",
                 "divergencia_fidelidade", "fracao_cega", "capacidade_triagem"),
     "conferencia": ("dimensoes_criterio", "dimensao_recorte"),
@@ -33,8 +35,8 @@ ESQUEMA = {
                "anatomia", "anatomia_consultas", "candidatos", "leitura_sensibilidade",
                "perda", "indicadores", "folha_sondagens"),
     "analise": ("pasta", "sensibilidade"),
-    "documentos": ("plano", "informacoes_gerais", "protocolo_analise", "guia", "buscas",
-                   "sementes", "avaliacao"),
+    "documentos": ("plano", "informacoes_gerais", "guia", "buscas", "sementes", "avaliacao",
+                   {"protocolo": ("busca", "analise")}),
     "zotero": ("seeds_library", "seeds_collection", "acesso", "search_library",
                "search_collection"),
     "metadados": ("campos",),
@@ -57,7 +59,11 @@ _PASTA_DA_BASE = ("o procedimento de busca e a sua fonte passaram à pasta de ca
                   "localizada por `[documentos] buscas` (padrão com {sigla}, como "
                   "`buscas/{sigla}`), com `adaptador.toml`, `sondagens.toml`, "
                   "`estrategia.toml` e `procedimento.md`" + _RETIRAR)
+_PROTOCOLOS = ("os dois protocolos ficam juntos na subseção `[documentos.protocolo]`: "
+               "renomeá-la para `[documentos.protocolo] {}`, mantendo o valor")
 RETIRADAS = {
+    "protocolo": _PROTOCOLOS.format("busca"),
+    "documentos.protocolo_analise": _PROTOCOLOS.format("analise"),
     "padroes.composicao": _ESTRUTURAL, "cores": _ESTRUTURAL, "fichas": _ESTRUTURAL,
     "instrumentos": _ESTRUTURAL, "idiomas": _ESTRUTURAL,
     "padroes.ancoras": "as âncoras vêm da coluna 'Âncora obrigatória' da tabela de facetas "
@@ -127,6 +133,55 @@ MARCADORES = {"documentos.buscas": "{sigla}",
               "saidas.leitura_sensibilidade": "{base}",
               "saidas.perda": "{base}",
               "saidas.folha_sondagens": "{base}"}
+
+
+# O protocolo de busca: todo subcomando depende dele, e por isso a carga o confere.
+PROTOCOLO_BUSCA = "documentos.protocolo.busca"
+# Documentos cuja ausência a carga recusa; os demais, `documentos validar` reprova.
+NA_CARGA = (PROTOCOLO_BUSCA,)
+
+
+def _entradas(chaves):
+    """(nome, subchaves ou None) de cada entrada de uma seção do esquema."""
+    for e in chaves:
+        if isinstance(e, dict):
+            yield from e.items()
+        else:
+            yield e, None
+
+
+def folhas(secao):
+    """Chaves completas dos valores de uma seção do esquema, descendo à subseção."""
+    saida = []
+    for nome, sub in _entradas(ESQUEMA[secao]):
+        if sub is None:
+            saida.append(f"{secao}.{nome}")
+        else:
+            saida.extend(f"{secao}.{nome}.{s}" for s in sub)
+    return saida
+
+
+def documentos():
+    """Chaves de documento: as folhas de `[documentos]`, sem os padrões com marcador
+    (`{sigla}`), que não são um arquivo. Cada uma tem a ausência conferida na carga
+    (`NA_CARGA`) ou em `documentos validar`, e em nenhum outro lugar."""
+    return [c for c in folhas("documentos") if c not in MARCADORES]
+
+
+def rotulo(chave):
+    """A chave na forma do arquivo: `documentos.protocolo.busca` → `[documentos.protocolo]
+    busca`."""
+    secao, campo = chave.rsplit(".", 1)
+    return f"[{secao}] {campo}"
+
+
+def ausente(cfg, chave):
+    """Mensagem do documento da chave que aponta arquivo ou pasta ausente, nomeando a chave e
+    o caminho; None quando existe. A mesma forma na carga e em `documentos validar`."""
+    if cfg.caminho(chave).exists():
+        return None
+    return (f"`{rotulo(chave)}` aponta {cfg.valor(chave)!r}, que não existe; corrigir o "
+            f"caminho no {cfg.nome}")
 
 
 def caminho_padrao():
@@ -257,6 +312,24 @@ def _temporarios(dado, nome, gitignore):
             f"resultados é versionado; retirar a linha do .gitignore")
 
 
+def _secao(alvo, chaves, secao, nome, desconhecidas=True):
+    """Confere uma seção (e as suas subseções): falta de seção ou de chave e, quando
+    `desconhecidas`, chave fora do esquema."""
+    if secao and not isinstance(alvo, dict):
+        raise ConfiguracaoInvalida(f"{nome}: falta a seção `[{secao}]`")
+    entradas = dict(_entradas(chaves))
+    for chave, sub in entradas.items():
+        completa = f"{secao}.{chave}" if secao else chave
+        if sub is not None:
+            _secao(alvo.get(chave), sub, completa, nome)
+        elif chave not in alvo and completa not in OPCIONAIS:
+            raise ConfiguracaoInvalida(f"{nome}: falta a chave `{completa}`")
+    if desconhecidas:
+        fora = sorted(set(alvo) - set(entradas))
+        if fora:
+            raise ConfiguracaoInvalida(f"{nome}: chave desconhecida em `[{secao}]`: {fora}")
+
+
 def valida(dado, nome=NOME, gitignore=None):
     """Confere o esquema; levanta ConfiguracaoInvalida no primeiro defeito. Devolve o dado.
     `gitignore` substitui o `.gitignore` da raiz (autoteste)."""
@@ -265,20 +338,12 @@ def valida(dado, nome=NOME, gitignore=None):
             raise ConfiguracaoInvalida(
                 f"{nome}: a chave `{chave}` não pertence mais à configuração — {motivo}")
     for secao, chaves in ESQUEMA.items():
-        alvo = dado if not secao else dado.get(secao)
-        if secao and not isinstance(alvo, dict):
-            raise ConfiguracaoInvalida(f"{nome}: falta a seção `[{secao}]`")
-        for chave in chaves:
-            completa = f"{secao}.{chave}" if secao else chave
-            if chave not in alvo and completa not in OPCIONAIS:
-                raise ConfiguracaoInvalida(f"{nome}: falta a chave `{completa}`")
-    for chave, valor in dado.items():
-        if chave in ESQUEMA and chave:
-            desconhecidas = sorted(set(valor) - set(ESQUEMA[chave]))
-            if desconhecidas:
-                raise ConfiguracaoInvalida(
-                    f"{nome}: chave desconhecida em `[{chave}]`: {desconhecidas}")
-        elif chave not in ESQUEMA[""]:
+        if secao:
+            _secao(dado.get(secao), chaves, secao, nome)
+        else:
+            _secao(dado, chaves, secao, nome, desconhecidas=False)
+    for chave in dado:
+        if chave not in ESQUEMA and chave not in dict(_entradas(ESQUEMA[""])):
             raise ConfiguracaoInvalida(f"{nome}: chave ou seção desconhecida `{chave}`")
     for chave, marcas in MARCADORES.items():
         secao, campo = chave.split(".")
@@ -396,7 +461,8 @@ class Configuracao:
         return valor[:-len(marca) - 1]
 
     def protocolo(self):
-        return RAIZ / self.valor("protocolo")
+        """O protocolo de busca, `[documentos.protocolo] busca`, resolvido contra a raiz."""
+        return self.caminho(PROTOCOLO_BUSCA)
 
     def sementes(self):
         """Arquivo de sementes; ausente termina com CONFIGURACAO, nomeando chave e caminho."""
@@ -451,8 +517,18 @@ def relativo(caminho):
         return str(caminho)
 
 
+def confere_carga(cfg):
+    """Recusa com CONFIGURACAO o documento de `NA_CARGA` ausente, nomeando chave e
+    caminho. Devolve a configuração."""
+    for chave in NA_CARGA:
+        motivo = ausente(cfg, chave)
+        if motivo:
+            raise ConfiguracaoInvalida(f"{cfg.nome}: {motivo}")
+    return cfg
+
+
 def carrega(caminho=None):
-    """Lê e valida o config.toml; confere que o protocolo apontado existe."""
+    """Lê e valida o config.toml; confere que o protocolo de busca apontado existe."""
     caminho = pathlib.Path(caminho) if caminho else caminho_padrao()
     if not caminho.exists():
         raise ConfiguracaoInvalida(f"{caminho.name} ausente em {caminho.parent}")
@@ -461,8 +537,4 @@ def carrega(caminho=None):
             dado = tomllib.load(fh)
     except tomllib.TOMLDecodeError as e:
         raise ConfiguracaoInvalida(f"{caminho} não é TOML válido: {e}") from None
-    cfg = Configuracao(dado, caminho)
-    if not cfg.protocolo().exists():
-        raise ConfiguracaoInvalida(f"{cfg.nome}: a chave `protocolo` aponta "
-                                   f"{cfg.valor('protocolo')!r}, que não existe")
-    return cfg
+    return confere_carga(Configuracao(dado, caminho))
