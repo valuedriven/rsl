@@ -34,25 +34,18 @@ Promover um achado a `PDnn` e registrar emenda continuam sendo decisão do pesqu
 
 - Realizar pesquisas preliminares sobre o tema de interesse
   - Fonte: `docs/plano.md` §1.1
-  - Apoio: manual — pesquisa exploratória do pesquisador, anterior às expressões de busca e sem
-    procedimento sistemático
 - Consultar professores e pesquisadores da área e discutir as intenções iniciais
-  - Apoio: manual — contato do pesquisador com especialistas, fora do repositório
 - Elaborar o escopo da revisão e discutir com a orientação da pesquisa
   - Fonte: `docs/plano.md` §2.1 a §2.4
-  - Apoio: manual — decisão do pesquisador com a orientação
 - Elaborar os objetivos da revisão
   - Fonte: `docs/plano.md` §1.2 e §1.3
 
 ### E2 — Avaliação da necessidade
 
 - Pesquisar revisões sistemáticas anteriores
-  - Apoio: manual — busca exploratória do pesquisador, anterior às expressões de busca e sem
-    procedimento sistemático
 - Consultar biblioteca especializada no tema da pesquisa
   - Fonte: `docs/informacoes_gerais.md` §Bibliotecas especializadas; papel VT
     no `docs/plano.md` §4.2
-  - Apoio: manual — consulta do pesquisador às bibliotecas, fora do repositório
 - Decidir sobre a execução da revisão
   - Fonte: `docs/plano.md` §1.1 e §2.2
   - Script: `projeto mostrar` — leitura do estado antes de decidir: etapa inferida com a evidência, artefatos, execuções, métricas, pendências e próximo passo; não grava
@@ -62,47 +55,35 @@ Promover um achado a `PDnn` e registrar emenda continuam sendo decisão do pesqu
 
 - Preparar o protocolo de revisão sistemática (IO 1)
   - Fonte: `docs/informacoes_gerais.md`; `docs/protocolo_busca.md`
-  - Apoio: manual — redação dos instrumentos pelo pesquisador, com a conferência de coerência em [Conferências transversais](#conferências-transversais)
 - Preparar a tabela de composição do portfólio (IO 2)
   - Fonte: `docs/plano.md` §2.3
-  - Skill: `redigir-relatorio`
 - Preparar o fluxograma para revisão (IO 3)
   - Fonte: `docs/plano.md` §1.4 (método de apresentação) e §6.3
-  - Skill: `redigir-relatorio`
 - Preparar o formulário de fichamento (IO 4)
   - Fonte: `docs/protocolo_busca.md` §Instrumentos
-  - Skill: `coletar-dados-dos-estudos`
 - Preparar o glossário (IO 5)
   - Fonte: `docs/plano.md` §2.3
-  - Skill: `coletar-dados-dos-estudos`
 - Definir a ferramenta de gestão de dados bibliográficos
   - Fonte: `docs/protocolo_busca.md` §Ferramentas; `docs/plano.md` §4.1
-  - Apoio: manual — decisão de gestão do pesquisador
 - Definir as ferramentas de visualização da informação
-  - Apoio: manual — decisão de gestão do pesquisador
 
 ### E4 — Definição da equipe
 
 - Relacionar os agentes potencialmente aptos a auxiliar na revisão
   - Fonte: `docs/plano.md` §4.2
-  - Apoio: manual — gestão da equipe, decisão do pesquisador
 - Discutir e validar a proposta de equipe com a orientação
   - Fonte: `docs/plano.md` §4.2
-  - Apoio: manual — decisão do pesquisador com a orientação
 - Preparar a planilha de competências (IO 6)
-  - Fonte: `docs/plano.md` §4.2 (a planilha está fora deste repositório)
-  - Apoio: manual — instrumento mantido fora do repositório
+  - Fonte: `docs/plano.md` §4.2
 
 ### E5 — Elaboração do cronograma
 
 - Relacionar as tarefas inerentes a cada etapa
   - Fonte: `docs/plano.md` §3.2 e §3.3
-  - Apoio: manual — planejamento do pesquisador
 - Validar a estimativa de prazos com a orientação
   - Fonte: `docs/plano.md` §3.1
-  - Apoio: manual — decisão do pesquisador com a orientação
 - Preparar o cronograma (IO 7)
-  - Fonte: `docs/plano.md` §3.2 (o cronograma está fora deste repositório e é o único lugar das datas)
+  - Fonte: `docs/plano.md` §3.2
   - Skill: `revisar-projeto`
 
 ---
@@ -113,32 +94,24 @@ Promover um achado a `PDnn` e registrar emenda continuam sendo decisão do pesqu
 
 - Consultar obras de referência da área
   - Fonte: `docs/informacoes_gerais.md` §Obras de referência a consultar
-  - Apoio: manual — consulta do pesquisador às obras de referência, fora do repositório
 - Consultar biblioteca especializada no tema
   - Fonte: `docs/informacoes_gerais.md` §Bibliotecas especializadas
-  - Apoio: manual — consulta do pesquisador às bibliotecas, fora do repositório
 - Verificar estudos iniciais sobre o tema
-  - Fonte: `docs/informacoes_gerais.md` §Estudos inicialmente consultados acerca
-    do tema da revisão
-  - Apoio: manual — leitura dos estudos iniciais pelo pesquisador, fora do repositório
+  - Fonte: `docs/informacoes_gerais.md` §Estudos inicialmente consultados acerca do tema da revisão
+  - Skill: `redigir-questoes-de-revisao`
 
 ### E2 — Delimitação do assunto
 
 - Especificar a temática da revisão
   - Fonte: `docs/informacoes_gerais.md` §Especificação da temática da revisão
-  - Apoio: manual — decisão do pesquisador sobre a temática
 - Delimitar a abordagem sobre a temática
   - Fonte: `docs/informacoes_gerais.md` §Delimitação da abordagem sobre a temática
-  - Apoio: manual — decisão do pesquisador sobre a abordagem
 - Identificar o objeto de estudo da revisão
   - Fonte: `docs/informacoes_gerais.md` §Objeto de estudo da revisão
-  - Apoio: manual — decisão do pesquisador sobre o objeto de estudo
 - Especificar o objeto de estudo da revisão
   - Fonte: `docs/informacoes_gerais.md` §Objeto da revisão
-  - Apoio: manual — redação da especificação do objeto pelo pesquisador
 - Redigir as questões de revisão e registrá-las no protocolo (IO 1)
   - Fonte: `docs/protocolo_busca.md` §Questão de revisão
-  - Skill: `redigir-questoes-de-revisao`
 
 ---
 
@@ -150,46 +123,39 @@ Promover um achado a `PDnn` e registrar emenda continuam sendo decisão do pesqu
   - Fonte: `docs/protocolo_busca.md` §Facetas da questão de revisão
   - Skill: `destacar-termos-da-questao`
 - Estabelecer o controle terminológico
-  - Fontes: `docs/protocolo_busca.md` §Controle terminológico,
-    §Instrumentos para controle terminológico e §Strings de busca por faceta; a tabela
-    §Strings de busca por faceta é saída de geração e não se edita à mão: cada STR é a união
-    das três linhas do CT, regra de `geracao-das-strings`, e é a **STR visual**, não a string
-    executável
-  - Script: `termos buscar` — consulta os termos aguardando consulta e, com `--gravar`, grava o registro; usar quando `termos validar` apontar termo aguardando consulta
-  - Script: `termos sugerir` — candidatos para as células pendentes de idioma, sem gravar; usar quando `termos validar` apontar célula pendente
-  - Script: `versoes validar` — confere candidatos a versão nos instrumentos, sem gravar; usar quando `termos validar` apontar parecer a dar
-  - Script: `termos validar` — pendências do controle terminológico, sem rede e sem gravar, ao final do controle; com `--gravar`, sincroniza o registro, adota o termo recomendado e regenera as STRs
-  - Skill: `estabelecer-controle-terminologico`
-  - Skill: `gerar-strings-de-busca`
+  - Fonte:  `docs/protocolo_busca.md` §Controle terminológico, §Instrumentos para controle terminológico
+  - Script: `termos validar` — pendências do controle terminológico
+  - Skills:
+    - `estabelecer-controle-terminologico`
+    - `gerar-strings-de-busca`
 - Elaborar as expressões de busca
-  - Fonte: `docs/protocolo_busca.md` §Strings de busca por faceta,
-    §Expressões de busca e §Notas operacionais
-  - Skill: `elaborar-expressoes-de-busca`
+  - Fontes: 
+    - `docs/protocolo_busca.md` §Strings de busca por faceta, §Expressões de busca e §Notas operacionais
+  - Skills:
+    - `elaborar-expressoes-de-busca`
 - Definir os critérios de elegibilidade
-  - Fonte: `docs/protocolo_busca.md` §Critérios de elegibilidade
-  - Skill: `definir-criterios-de-elegibilidade`
+  - Fontes:
+    - `docs/protocolo_busca.md` §Critérios de elegibilidade
+  - Skills:
+    - `definir-criterios-de-elegibilidade`
 - Avaliar e definir as fontes de pesquisa
-  - Fonte: `docs/protocolo_busca.md` §Fontes de informação (§Bases de
-    dados, §Acervos especiais, §Acervos pessoais)
-  - Apoio: manual — escolha das fontes pelo pesquisador, registrada no protocolo
+  - Fontes:
+    - `docs/protocolo_busca.md` §Fontes de informação (§Bases de dados, §Acervos especiais, §Acervos pessoais)
 - Definir a ferramenta de gestão bibliográfica
-  - Fonte: `docs/protocolo_busca.md` §Ferramentas e §Procedimentos
-  - Apoio: manual — decisão de gestão do pesquisador
+  - Fontes:
+    - `docs/protocolo_busca.md` §Ferramentas e §Procedimentos
 - Montar o protocolo de revisão (IO 1)
   - Fontes:
-    - `docs/protocolo_busca.md` §Conjunto-semente, §Acervos pessoais e §Instrumentos
     - `[documentos] sementes`
     - `[dados] flexoes`
     - `[documentos] buscas` (gerado)
   - Scripts:
-    - `sementes sincronizar` — plano entre o arquivo de sementes e a coleção do Zotero, sem gravar; com `--gravar`, alinha a coleção e completa os metadados, parando na primeira falha
+    - `sementes sincronizar` — plano entre o arquivo de sementes e a coleção do Zotero
     - `busca iniciar` — cria a pasta da base nova, sem sobrescrever
     - `sondagem executar` — roteiro completo da sondagem, sem gravar; com `--retorno`, registra o resultado no bloco do `sondagens.toml`; com `--folha`, grava a folha de sessão antes da sessão; com `--lote`, registra as sondagens preenchidas da folha ao fim da sessão
     - `busca gerar` — ensaio da diferença para o procedimento gravado, sem gravar; com `--gravar`, substitui o procedimento inteiro, de forma atômica
     - `cobertura ensaiar` — cobertura lexical (dry run) das sementes
     - `documentos validar` — confere o protocolo e o procedimento gravado contra a geração
-    - `dados validar` — confere os arquivos alimentados contra o protocolo
-    - `autoteste executar` — injeta defeitos em cópias e exige que cada conferência os reprove (ver [Conferências transversais](#conferências-transversais))
   - Skills: 
     - `revisar-projeto`, `definir-conjunto-semente`; `adaptar-base`; `sondar-base`; `executar-busca`; `avaliar-busca`
 - Validar o protocolo com pesquisador expert
@@ -409,25 +375,25 @@ Passos: 63 do modelo + 0 de adaptação do projeto = 63.
 
 | Skill | Passos que citam | Comandos dos mesmos passos | Estado |
 | --- | --- | --- | --- |
-| `adaptar-base` | M3/E1 › Montar o protocolo de revisão (IO 1) | `autoteste executar`; `busca gerar`; `busca iniciar`; `cobertura ensaiar`; `dados validar`; `documentos validar`; `sementes sincronizar`; `sondagem executar` | citada |
+| `adaptar-base` | M3/E1 › Montar o protocolo de revisão (IO 1) | `busca gerar`; `busca iniciar`; `cobertura ensaiar`; `documentos validar`; `sementes sincronizar`; `sondagem executar` | citada |
 | `analisar-conteudo-dos-estudos` | M4/E1 › Realizar a análise bibliométrica dos estudos; M4/E1 › Realizar a análise de conteúdo dos estudos; M4/E2 › Redigir o texto final | — | citada |
-| `avaliar-busca` | M3/E1 › Montar o protocolo de revisão (IO 1); M3/E2 › Avaliar resultados das fontes | `autoteste executar`; `busca gerar`; `busca iniciar`; `cobertura ensaiar`; `dados validar`; `documentos validar`; `expressoes derivar`; `fidelidade medir`; `indicadores gerar`; `recuperacao diagnosticar`; `recuperacao medir`; `sementes sincronizar`; `sensibilidade diagnosticar`; `sensibilidade medir`; `sensibilidade simular`; `sondagem executar` | citada |
-| `coletar-dados-dos-estudos` | M1/E3 › Preparar o formulário de fichamento (IO 4); M1/E3 › Preparar o glossário (IO 5); M3/E4 › Coletar dados com o formulário de fichamento (IO 4) | — | citada |
+| `avaliar-busca` | M3/E1 › Montar o protocolo de revisão (IO 1); M3/E2 › Avaliar resultados das fontes | `busca gerar`; `busca iniciar`; `cobertura ensaiar`; `documentos validar`; `expressoes derivar`; `fidelidade medir`; `indicadores gerar`; `recuperacao diagnosticar`; `recuperacao medir`; `sementes sincronizar`; `sensibilidade diagnosticar`; `sensibilidade medir`; `sensibilidade simular`; `sondagem executar` | citada |
+| `coletar-dados-dos-estudos` | M3/E4 › Coletar dados com o formulário de fichamento (IO 4) | — | citada |
 | `conferir-referencia` | M3/E3 › Analisar as listas de referências dos estudos selecionados e registrar no IO 2; M3/E4 › Coletar dados com o formulário de fichamento (IO 4); M4/E2 › Revisar o conteúdo do texto final; M4/E3 › Normalizar e formatar o relatório | — | citada |
 | `controlar-duplicatas` | M3/E3 › Controlar duplicatas e registrar no IO 2 | `registros deduplicar`; `registros derivar` | citada |
-| `definir-conjunto-semente` | M3/E1 › Montar o protocolo de revisão (IO 1); M3/E3 › Incluir estudos de acervos especiais e pessoais e registrar no IO 2 | `autoteste executar`; `busca gerar`; `busca iniciar`; `cobertura ensaiar`; `dados validar`; `documentos validar`; `sementes sincronizar`; `sondagem executar` | citada |
+| `definir-conjunto-semente` | M3/E1 › Montar o protocolo de revisão (IO 1); M3/E3 › Incluir estudos de acervos especiais e pessoais e registrar no IO 2 | `busca gerar`; `busca iniciar`; `cobertura ensaiar`; `documentos validar`; `sementes sincronizar`; `sondagem executar` | citada |
 | `definir-criterios-de-elegibilidade` | M3/E1 › Definir os critérios de elegibilidade; M3/E3 › Aplicar os critérios de elegibilidade e registrar no IO 2 | — | citada |
 | `destacar-termos-da-questao` | M3/E1 › Destacar as palavras significativas da questão de revisão | — | citada |
 | `elaborar-expressoes-de-busca` | M3/E1 › Elaborar as expressões de busca | — | citada |
-| `estabelecer-controle-terminologico` | M3/E1 › Estabelecer o controle terminológico | `termos buscar`; `termos sugerir`; `termos validar`; `versoes validar` | citada |
-| `executar-busca` | M3/E1 › Montar o protocolo de revisão (IO 1); M3/E2 › Acessar fontes de pesquisa; M3/E2 › Executar expressões de busca; M3/E2 › Exportar metadados dos estudos; M3/E2 › Criar alertas de busca nas bases | `autoteste executar`; `busca gerar`; `busca iniciar`; `cobertura ensaiar`; `dados validar`; `documentos validar`; `execucoes importar`; `execucoes obter`; `registros complementar`; `sementes sincronizar`; `sondagem executar` | citada |
+| `estabelecer-controle-terminologico` | M3/E1 › Estabelecer o controle terminológico | `termos validar` | citada |
+| `executar-busca` | M3/E1 › Montar o protocolo de revisão (IO 1); M3/E2 › Acessar fontes de pesquisa; M3/E2 › Executar expressões de busca; M3/E2 › Exportar metadados dos estudos; M3/E2 › Criar alertas de busca nas bases | `busca gerar`; `busca iniciar`; `cobertura ensaiar`; `documentos validar`; `execucoes importar`; `execucoes obter`; `registros complementar`; `sementes sincronizar`; `sondagem executar` | citada |
 | `filtrar-estudos` | M3/E3 › Analisar os títulos dos registros (1ª filtragem) e registrar no IO 2; M3/E3 › Analisar os resumos (2ª filtragem) e registrar no IO 2; M3/E3 › Analisar os textos completos (3ª filtragem) e registrar no IO 2; M3/E3 › Aplicar os critérios de elegibilidade e registrar no IO 2; M3/E3 › Confirmar a seleção por avaliação dupla independente e registrar no IO 2 | `triagem derivar` | citada |
-| `gerar-strings-de-busca` | M3/E1 › Estabelecer o controle terminológico | `termos buscar`; `termos sugerir`; `termos validar`; `versoes validar` | citada |
-| `redigir-questoes-de-revisao` | M2/E2 › Redigir as questões de revisão e registrá-las no protocolo (IO 1) | — | citada |
-| `redigir-relatorio` | M1/E3 › Preparar a tabela de composição do portfólio (IO 2); M1/E3 › Preparar o fluxograma para revisão (IO 3); M3/E2 › Registrar os resultados quantitativos na tabela de composição do portfólio (IO 2); M3/E3 › Incluir estudos de acervos especiais e pessoais e registrar no IO 2; M4/E2 › Redigir o texto final; M4/E2 › Formatar as seções do relatório; M4/E2 › Revisar o conteúdo do texto final; M4/E3 › Normalizar e formatar o relatório | `expressoes derivar` | citada |
+| `gerar-strings-de-busca` | M3/E1 › Estabelecer o controle terminológico | `termos validar` | citada |
+| `redigir-questoes-de-revisao` | M2/E1 › Verificar estudos iniciais sobre o tema | — | citada |
+| `redigir-relatorio` | M3/E2 › Registrar os resultados quantitativos na tabela de composição do portfólio (IO 2); M3/E3 › Incluir estudos de acervos especiais e pessoais e registrar no IO 2; M4/E2 › Redigir o texto final; M4/E2 › Formatar as seções do relatório; M4/E2 › Revisar o conteúdo do texto final; M4/E3 › Normalizar e formatar o relatório | `expressoes derivar` | citada |
 | `registrar-decisao` | M1/E2 › Decidir sobre a execução da revisão; M3/E1 › Validar o protocolo com pesquisador expert | `projeto mostrar` | citada |
-| `revisar-projeto` | M1/E5 › Preparar o cronograma (IO 7); M3/E1 › Montar o protocolo de revisão (IO 1) | `autoteste executar`; `busca gerar`; `busca iniciar`; `cobertura ensaiar`; `dados validar`; `documentos validar`; `sementes sincronizar`; `sondagem executar` | citada |
-| `sondar-base` | M3/E1 › Montar o protocolo de revisão (IO 1) | `autoteste executar`; `busca gerar`; `busca iniciar`; `cobertura ensaiar`; `dados validar`; `documentos validar`; `sementes sincronizar`; `sondagem executar` | citada |
+| `revisar-projeto` | M1/E5 › Preparar o cronograma (IO 7); M3/E1 › Montar o protocolo de revisão (IO 1) | `busca gerar`; `busca iniciar`; `cobertura ensaiar`; `documentos validar`; `sementes sincronizar`; `sondagem executar` | citada |
+| `sondar-base` | M3/E1 › Montar o protocolo de revisão (IO 1) | `busca gerar`; `busca iniciar`; `cobertura ensaiar`; `documentos validar`; `sementes sincronizar`; `sondagem executar` | citada |
 | `validar-protocolo` | M3/E1 › Validar o protocolo com pesquisador expert | — | citada |
 
 ### Por comando
@@ -436,13 +402,13 @@ Caminhos lidos do parser; a ajuda é a do próprio comando (`-h`).
 
 | Comando | Ajuda | Passos que citam | Skills dos mesmos passos | Estado |
 | --- | --- | --- | --- | --- |
-| `autoteste executar` | injeta defeitos em cópias e exige que cada conferência os reprove com o código esperado | M3/E1 › Montar o protocolo de revisão (IO 1) | `adaptar-base`; `avaliar-busca`; `definir-conjunto-semente`; `executar-busca`; `revisar-projeto`; `sondar-base` | citado; transversal |
+| `autoteste executar` | injeta defeitos em cópias e exige que cada conferência os reprove com o código esperado | — | — | transversal |
 | `busca gerar` | gera o procedimento de busca da base BASE (sem BASE, de todas as bases da tabela do protocolo) e exibe a diferença para o gravado, por seção, com as variantes do engine, as formas de número e a origem; sem --gravar, nada é gravado. O procedimento (`procedimento.md` da pasta da base, `[documentos] buscas`) é saída: editam-se adaptador.toml, sondagens.toml e estrategia.toml, nunca o procedimento | M3/E1 › Montar o protocolo de revisão (IO 1) | `adaptar-base`; `avaliar-busca`; `definir-conjunto-semente`; `executar-busca`; `revisar-projeto`; `sondar-base` | citado |
 | `busca iniciar` | cria a pasta de uma base já registrada no protocolo, com adaptador.toml, sondagens.toml e estrategia.toml, o derivável preenchido e os campos não deriváveis marcados PENDENTE; não cria o procedimento.md e não sobrescreve pasta existente | M3/E1 › Montar o protocolo de revisão (IO 1) | `adaptar-base`; `avaliar-busca`; `definir-conjunto-semente`; `executar-busca`; `revisar-projeto`; `sondar-base` | citado |
 | `catalogo gerar` | deriva do guia de procedimentos o catálogo de skills e comandos por passo, imprime-o e confere as citações, a cobertura, a contagem de passos e o bloco gerado do guia; sem --gravar, nada é gravado | — | — | transversal |
 | `cobertura ensaiar` | cobertura lexical (dry run) sobre a cópia do Zotero: imprime os termos de cada faceta no título, nas palavras-chave e no resumo de cada semente, com o campo onde apareceram, e as composições das facetas âncora, da executada e da sonda; é dry run, não a recuperação das sementes de `recuperacao medir`, a única que se compara ao limiar; não grava arquivo | M3/E1 › Montar o protocolo de revisão (IO 1) | `adaptar-base`; `avaliar-busca`; `definir-conjunto-semente`; `executar-busca`; `revisar-projeto`; `sondar-base` | citado |
 | `configuracao mostrar` | resume o que foi lido e os parâmetros em uso, com a origem | — | — | transversal |
-| `dados validar` | confere os arquivos alimentados contra o protocolo | M3/E1 › Montar o protocolo de revisão (IO 1) | `adaptar-base`; `avaliar-busca`; `definir-conjunto-semente`; `executar-busca`; `revisar-projeto`; `sondar-base` | citado; transversal |
+| `dados validar` | confere os arquivos alimentados contra o protocolo | — | — | transversal |
 | `dependencias atualizar` | lista, em ordem topológica, as arestas de construção com ação `regenerar` que `dependencias validar` relata defasadas, com o comando declarado de cada uma ou `regenerar à mão`; sem --gravar, nada é gravado. Com --gravar, executa na ordem o comando de cada aresta com --gravar e a confere de novo, parando no primeiro comando que falha, na primeira aresta que continua defasada ou na primeira sem comando. Só as ações `regenerar` com comando declarado são executadas: `remedir` e `revisar` ficam listadas como pendentes | — | — | transversal |
 | `dependencias mostrar` | imprime o fecho transitivo dos dependentes do componente, em ordem topológica, com o tipo de cada aresta e a ação exigida | — | — | transversal |
 | `dependencias validar` | relata o estado corrente de cada aresta do grafo, reusando as conferências existentes; aresta manual é declarada não detectável e componente de código é provado pelo autoteste, não executado por padrão | — | — | transversal |
@@ -467,9 +433,9 @@ Caminhos lidos do parser; a ajuda é a do próprio comando (`-h`).
 | `sensibilidade simular` | simula a executada ampliada pelos termos de --termo sobre os registros da perda e relata, para o conjunto e para cada termo, os elegíveis e não elegíveis da amostra recuperados e o acréscimo; exige ao menos um --termo e não grava arquivo. A análise da perda é de `sensibilidade diagnosticar` | M3/E2 › Avaliar resultados das fontes | `avaliar-busca` | citado |
 | `sondagem executar` | sem --retorno, imprime o roteiro completo da sondagem SDn da base BASE, com o resultado registrado vigente, e nada grava; com --retorno, grava o resultado, com selo, no bloco de resultados do sondagens.toml da pasta da base (só o bloco; o roteiro fica intacto), substituindo o resultado anterior da mesma sondagem e com o texto de cada consulta como está no roteiro (a consulta por referência a uma expressão, já resolvida), e exibe a citação e a situação e o estado calculados dos elementos e capacidades da sondagem. O resultado registrado é a evidência da sondagem: não há arquivo de transcrição, e não há mudança a levar à fonte — regenerar o procedimento. Opção de registro sem --retorno sai com USO. Quando toda leitura não inconclusiva declara `relacao`, a leitura é calculada pelos retornos e --leitura é dispensado. Sem SDn, exige --folha (grava a folha de sessão em [saidas] folha_sondagens, sem tocar a pasta da base) ou --lote ARQUIVO (registra as sondagens preenchidas da folha, tudo ou nada, numa só gravação) | M3/E1 › Montar o protocolo de revisão (IO 1) | `adaptar-base`; `avaliar-busca`; `definir-conjunto-semente`; `executar-busca`; `revisar-projeto`; `sondar-base` | citado |
 | `strings gerar` | calcula cada STR a partir do quadro terminológico e exibe a diferença para a tabela do protocolo; sem --gravar, nada é gravado | — | — | transversal |
-| `termos buscar` | etapa 2 do controle terminológico: busca de descritor e sinônimo nos instrumentos Automático (na ordem da tabela, parando no primeiro descritor) e termos em outros idiomas, inclusive sinônimos do termo livre da língua nativa. O --gravar só corre sem pendência na etapa 1 e, com pendência (inclusive célula vazia de idioma que não é o nativo numa linha com termo na língua nativa), termina com REPROVADO sem requisição e sem gravar, até o ReT incluir a versão ou pôr o marcador `—` ou `-` (sem equivalente). Sem opção, só lista, sem rede e sem gravar; com --gravar, grava só o registro. Termo já consultado fica congelado; o registro não guarda o endereço consultado nem os instrumentos planejados na consulta, de modo que a mudança de Caminho e o acréscimo de instrumento a uma faceta não reabrem termo (para reconsultar, apagar os campos do script da tabela). Incluir e retirar termo continuam com o pesquisador. A sugestão para célula pendente é de `termos sugerir`, e a conferência de uma versão, de `versoes validar` | M3/E1 › Estabelecer o controle terminológico | `estabelecer-controle-terminologico`; `gerar-strings-de-busca` | citado; transversal |
-| `termos sugerir` | para cada célula pendente de idioma, consulta os instrumentos a partir dos termos nativos da linha e imprime os candidatos no idioma da célula, uma requisição por vez; nada é gravado (nem o registro nem o protocolo) e não depende da etapa 1 | M3/E1 › Estabelecer o controle terminológico | `estabelecer-controle-terminologico`; `gerar-strings-de-busca` | citado; transversal |
+| `termos buscar` | etapa 2 do controle terminológico: busca de descritor e sinônimo nos instrumentos Automático (na ordem da tabela, parando no primeiro descritor) e termos em outros idiomas, inclusive sinônimos do termo livre da língua nativa. O --gravar só corre sem pendência na etapa 1 e, com pendência (inclusive célula vazia de idioma que não é o nativo numa linha com termo na língua nativa), termina com REPROVADO sem requisição e sem gravar, até o ReT incluir a versão ou pôr o marcador `—` ou `-` (sem equivalente). Sem opção, só lista, sem rede e sem gravar; com --gravar, grava só o registro. Termo já consultado fica congelado; o registro não guarda o endereço consultado nem os instrumentos planejados na consulta, de modo que a mudança de Caminho e o acréscimo de instrumento a uma faceta não reabrem termo (para reconsultar, apagar os campos do script da tabela). Incluir e retirar termo continuam com o pesquisador. A sugestão para célula pendente é de `termos sugerir`, e a conferência de uma versão, de `versoes validar` | — | — | transversal |
+| `termos sugerir` | para cada célula pendente de idioma, consulta os instrumentos a partir dos termos nativos da linha e imprime os candidatos no idioma da célula, uma requisição por vez; nada é gravado (nem o registro nem o protocolo) e não depende da etapa 1 | — | — | transversal |
 | `termos validar` | etapa 1 do controle terminológico, sem rede: consistência do quadro e do registro, padronização da forma (a forma base e a caixa baixa) e completude de idiomas (célula vazia de idioma que não é o nativo, numa linha com termo na língua nativa, é pendência até ter a versão ou o marcador sem equivalente). A listagem das pendências é por bloco de verificação (consistência do quadro, sincronia do registro, validação nos instrumentos), CT e termo, cada ocorrência com a sugestão (o que reprova, a dessincronia do registro, a célula pendente de idioma, o parecer a dar, o termo aguardando consulta e a ação sobre o quadro; o plural é derivado por base); depois dos blocos, a seção das STRs relata, por faceta, a diferença entre a STR do protocolo e a gerada do quadro, sem reprovar (o detalhe é de `strings gerar`). Sem --gravar, nada é gravado; nunca faz requisição (a busca é de `termos buscar`) | M3/E1 › Estabelecer o controle terminológico | `estabelecer-controle-terminologico`; `gerar-strings-de-busca` | citado |
 | `triagem derivar` | grava a ordem de leitura da 1ª filtragem (`ordem_triagem.csv`, em `[saidas] ordem_triagem`); as contagens são de `expressoes derivar` e os registros são de `registros derivar` | M3/E3 › Analisar os títulos dos registros (1ª filtragem) e registrar no IO 2 | `filtrar-estudos` | citado |
-| `versoes validar` | confere candidatos a versão de um termo nativo nos instrumentos Automático da faceta FACETA no idioma IDIOMA (que não é o nativo), com as regras da busca, e imprime o instrumento, o termo encontrado, a linha sugerida, a forma base e a caixa baixa; nada é gravado (nem o registro nem o protocolo) e não depende da etapa 1 | M3/E1 › Estabelecer o controle terminológico | `estabelecer-controle-terminologico`; `gerar-strings-de-busca` | citado; transversal |
+| `versoes validar` | confere candidatos a versão de um termo nativo nos instrumentos Automático da faceta FACETA no idioma IDIOMA (que não é o nativo), com as regras da busca, e imprime o instrumento, o termo encontrado, a linha sugerida, a forma base e a caixa baixa; nada é gravado (nem o registro nem o protocolo) e não depende da etapa 1 | — | — | transversal |
 <!-- catalogo: fim -->

@@ -23,5 +23,5 @@
 
 - [x] 5.1 Em `src/rsl/catalogo.py`, deixar de exigir e de validar a declaração `totalizando ...` no topo do guia; a contagem de 63 passos do modelo continua calculada dos passos lidos.
 - [x] 5.2 Em `src/rsl/catalogo.py`, deixar skill, script, subpasso e `Apoio:` opcionais; `Apoio:`, quando declarado, continua conferido (tipo, razão e a proibição de acompanhar skill ou script).
-- [x] 5.3 Em `src/rsl/autoteste/catalogo.py`, trocar o caso da contagem declarada e o de passo sem apoio pelos casos de aceitação; cada regra restante continua provada com a regra desligada. Verificação: `python3 -m rsl autoteste executar` termina sem caso que falhou (OK, ou PARCIAL só pelos casos dependentes de dados que o projeto ainda não tem).
+- [x] 5.3 Em `src/rsl/autoteste/catalogo.py`, trocar o caso da contagem declarada e o de passo sem apoio pelos casos de aceitação, e cobrir os cenários de 63 passos do modelo + 1 de adaptação e de lacuna declarada; cada regra restante continua provada com a regra desligada. Verificação: `python3 -m rsl autoteste executar` termina sem caso que falhou (OK, ou PARCIAL só pelos casos dependentes de dados que o projeto ainda não tem).
 - [x] 5.4 Regravar o bloco gerado com `python3 -m rsl catalogo gerar --gravar` e conferir que `python3 -m rsl catalogo gerar` termina com 0.

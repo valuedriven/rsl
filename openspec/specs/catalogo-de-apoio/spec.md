@@ -39,8 +39,7 @@ item MUST terminar com DADOS, nomeando a linha.
 Linha no nível do subitem que não começa por rótulo SHALL ser um subpasso do passo. Começa por
 rótulo a linha cujo texto antes do primeiro `:` tem no máximo duas palavras e nenhuma crase;
 esse rótulo MUST estar na lista de rótulos. O subpasso SHALL aparecer sob o passo na visão por
-passo e no `--json`; MUST NOT contar na contagem de passos. O subpasso SHALL valer como
-cobertura do passo, como skill, script ou `Apoio:`.
+passo e no `--json`; MUST NOT contar na contagem de passos.
 
 #### Scenario: Subpasso aceito
 - **WHEN** um passo traz `  - Realizado previamente com dry run das sementes localmente.`
@@ -82,10 +81,11 @@ bloco gerado do guia.
 - **THEN** a leitura dos passos não conta essa citação, e a citação do comando vem só dos
   passos e da tabela de conferências transversais
 
-### Requirement: Passo de adaptação
-O catálogo SHALL registrar a origem de cada passo como `modelo` ou `adaptação`. A
-conferência SHALL exigir `modelo = 63`, contar os passos marcados como adaptação e exigir
-`total = modelo + adaptação`. Passo extra sem a marca ou contagem divergente MUST reprovar.
+### Requirement: Contagem de passos calculada
+O catálogo SHALL registrar a origem de cada passo como `modelo` ou `adaptação`. A conferência
+SHALL exigir `modelo = 63`, calculado dos passos lidos, e contar os passos marcados como
+adaptação; a contagem total SHALL ser calculada da estrutura do guia, sem exigir nem validar
+declaração de contagem no topo. Passo extra sem a marca MUST reprovar.
 
 #### Scenario: Conta 63 + 1
 - **WHEN** o guia tem 63 passos do modelo e um passo marcado como adaptação
@@ -95,9 +95,9 @@ conferência SHALL exigir `modelo = 63`, contar os passos marcados como adaptaç
 - **WHEN** o guia tem 64 passos e nenhum está marcado como adaptação
 - **THEN** a conferência reprova, nomeando o passo sem origem
 
-#### Scenario: Contagem declarada errada
-- **WHEN** o guia declara 63 passos e lista 64, sem explicar a diferença
-- **THEN** a conferência reprova com a contagem encontrada e a declarada
+#### Scenario: Guia sem declaração de contagem
+- **WHEN** o guia tem 63 passos do modelo e não declara `totalizando ...`
+- **THEN** a conferência aprova, e a contagem é calculada dos passos lidos
 
 ### Requirement: Skills citadas e órfãs
 Toda skill citada em um passo SHALL existir em `.agents/skills/`; o `name` do frontmatter
@@ -196,18 +196,15 @@ sinopse". Caminho ou opção inexistente MUST reprovar.
   item de script de um passo
 - **THEN** a conferência aceita
 
-### Requirement: Cobertura declarada
-Todo passo SHALL ter ao menos uma skill, um script, um subpasso, `Apoio: manual — razão` ou
-`Apoio: lacuna — razão`. A razão MUST ser não vazia. Passo sem qualquer um deles ou com
-razão vazia MUST reprovar. `Apoio: lacuna` MUST ser relatado sem, por si só, reprovar.
+### Requirement: Apoio declarado
+Skill, script, subpasso e `Apoio:` SHALL ser opcionais: um passo pode ter só a fonte. Quando
+declarado, `Apoio:` MUST ter tipo `manual` ou `lacuna` e razão não vazia; `Apoio:` em passo
+que já tem skill ou script MUST reprovar. `Apoio: lacuna` MUST ser relatado sem, por si só,
+reprovar.
 
-#### Scenario: Passo com skill
-- **WHEN** um passo cita uma skill existente
-- **THEN** não é exigido marcador de apoio manual
-
-#### Scenario: Passo sem apoio e sem marcador
+#### Scenario: Passo sem apoio
 - **WHEN** um passo não cita skill, não cita script, não tem subpasso e não tem marcador
-- **THEN** a conferência reprova, nomeando o passo
+- **THEN** a conferência não reprova o passo por cobertura
 
 #### Scenario: Razão vazia
 - **WHEN** um passo tem `Apoio: manual —` sem razão
@@ -216,6 +213,10 @@ razão vazia MUST reprovar. `Apoio: lacuna` MUST ser relatado sem, por si só, r
 #### Scenario: Lacuna declarada
 - **WHEN** um passo tem `Apoio: lacuna — skill a decidir`
 - **THEN** a conferência relata a lacuna e não reprova por ela
+
+#### Scenario: Apoio em passo com skill ou script
+- **WHEN** um passo cita skill ou script e também traz `Apoio: manual — razão`
+- **THEN** a conferência reprova, nomeando o passo
 
 ### Requirement: Catálogo gravado e atualizado
 `catalogo gerar --gravar` SHALL gravar, de forma atômica, o bloco gerado do guia, delimitado

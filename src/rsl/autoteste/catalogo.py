@@ -107,14 +107,11 @@ def _casos_forma(g, e, g0, t):
     script. O alvo de cada injeção sai da estrutura lida: "o primeiro passo com skill", "o
     primeiro passo só com `Apoio:`", "o primeiro comando do parser"."""
     com = next(p for p in g0.passos if p.skills)
-    sem = next(p for p in g0.passos if p.apoio and not (p.skills or p.scripts))
+    sem = next((p for p in g0.passos if not (p.skills or p.scripts)), g0.passos[0])
     skill = com.skills[0]
     folha = " ".join(sorted(e.comandos)[0])
     grupo = " ".join(sorted(e.grupos)[0])
     nova = "skill-nova-autoteste"
-    linhas = t.split("\n")
-    n_apoio = next(n for n in range(sem.linha + 1, len(linhas) + 1)
-                   if linhas[n - 1].startswith("  - Apoio:"))
 
     def le(x):
         return C.le_guia(x.guia, x.grupos, x.comandos, x.nome_guia)
@@ -151,7 +148,7 @@ def _casos_forma(g, e, g0, t):
 
     # subpasso
     sub = "Subpasso do autoteste, sem rótulo."
-    m = dataclasses.replace(e, guia=_troca_subitem(t, n_apoio, f"  - {sub}"))
+    m = dataclasses.replace(e, guia=_apos_linha(t, sem.linha, f"  - {sub}"))
     aceita("linha sem rótulo é subpasso, fora da contagem, e cobre o passo", m,
            lambda x: sub in passo_de(x, sem).subpassos
            and len(le(x).passos) == len(g0.passos),
@@ -299,23 +296,51 @@ def casos(ctx, g):
     _caso(g, "passo extra sem marca de adaptação", m, e, "contagem",
           f"passos sem a marca {C.MARCA_ADAPTACAO}")
 
-    # cobertura: skill, script, subpasso e Apoio são opcionais
-    sem = next(p for p in g0.passos if p.apoio and not (p.skills or p.scripts))
-    n_apoio = next(n for n in range(sem.linha + 1, len(t.split("\n")) + 1)
-                   if t.split("\n")[n - 1].startswith("  - Apoio:"))
-    m = dataclasses.replace(e, guia=_troca_subitem(t, n_apoio, None))
+    extra_ad = (f"- Passo extra do autoteste {C.MARCA_ADAPTACAO}\n"
+                f"  - Skill: `{pasta}`")
+    m = dataclasses.replace(e, guia=_apos_linha(t, primeiro.linha - 1, extra_ad))
+    cod, msgs = resultado(lambda: C.confere(m, desligadas=frozenset({"defasado"})))
+    lido = C.le_guia(m.guia, m.grupos, m.comandos, m.nome_guia)
+    ad = next((p for p in lido.passos if p.nome == "Passo extra do autoteste"), None)
+    g.testa("63 passos do modelo + 1 de adaptação é aceito, com a origem registrada",
+            cod == OK and not msgs and ad is not None and ad.origem == "adaptação"
+            and len(lido.passos) == len(g0.passos) + 1,
+            f"{cod.name} {ad and ad.origem} {msgs[:2]}")
+
+    # cobertura: skill, script, subpasso e Apoio são opcionais, e o Apoio, quando
+    # declarado, é mutado a partir de uma linha inserida — não de um Apoio do guia.
+    ad = (f"- Passo sem apoio do autoteste {C.MARCA_ADAPTACAO}\n"
+          f"  - Fonte: `docs/plano.md` §1.1")
+    m = dataclasses.replace(e, guia=_apos_linha(t, primeiro.linha - 1, ad))
     cod, msgs = resultado(lambda: C.confere(m, desligadas=frozenset({"defasado"})))
     g.testa("passo sem skill, script, subpasso ou Apoio é aceito",
             cod == OK and not msgs, f"{cod.name} {msgs[:2]}")
 
-    m = dataclasses.replace(e, guia=_troca_subitem(t, n_apoio, "  - Apoio: manual —"))
-    _caso(g, "marcador de apoio sem razão", m, e, "cobertura",
-          f"`Apoio: manual` sem razão: {sem.onde}")
+    sem = next((p for p in g0.passos if not (p.skills or p.scripts)), None)
 
-    m = dataclasses.replace(e, guia=_troca_subitem(
-        t, n_apoio, "  - Apoio: tipo-autoteste — razão do autoteste"))
-    _caso(g, "marcador de apoio com tipo fora de manual/lacuna", m, e, "cobertura",
-          f"com tipo fora de {C.TIPOS_APOIO}: {sem.onde}")
+    def com_apoio(valor):
+        return dataclasses.replace(e, guia=_apos_linha(t, sem.linha, f"  - {valor}"))
+
+    if sem is None:
+        g.nao_executa("nenhum passo sem skill ou script para injetar `Apoio:`", quantos=3)
+    else:
+        m = com_apoio("Apoio: lacuna — skill a decidir")
+        cod, msgs = resultado(lambda: C.confere(m, desligadas=frozenset({"defasado"})))
+        saidas = []
+        C.gera(m, saida=saidas.append)
+        relatado = "\n".join(saidas)
+        g.testa("lacuna declarada é relatada e não reprova",
+                cod == OK and not msgs and "Lacunas declaradas" in relatado
+                and f"- {sem.onde} — skill a decidir" in relatado,
+                f"{cod.name} {msgs[:2]} {relatado[-200:]!r}")
+
+        m = com_apoio("Apoio: manual —")
+        _caso(g, "marcador de apoio sem razão", m, e, "cobertura",
+              f"`Apoio: manual` sem razão: {sem.onde}")
+
+        m = com_apoio("Apoio: tipo-autoteste — razão do autoteste")
+        _caso(g, "marcador de apoio com tipo fora de manual/lacuna", m, e, "cobertura",
+              f"com tipo fora de {C.TIPOS_APOIO}: {sem.onde}")
 
     com = next(p for p in g0.passos if p.skills or p.scripts)
     m = dataclasses.replace(e, guia=_apos_linha(
@@ -401,7 +426,7 @@ def casos(ctx, g):
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as fh:
             fh.write("anterior\n")
-        ruim = dataclasses.replace(e, guia=_troca_subitem(t, n_apoio, "  - Apoio: manual —"))
+        ruim = com_apoio("Apoio: manual —")
         cod, _x = _grava_em(ruim, caminho)
         with open(caminho, encoding="utf-8") as fh:
             g.testa("conferência reprovada durante --gravar deixa o guia anterior intacto",

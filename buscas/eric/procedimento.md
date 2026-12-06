@@ -95,7 +95,7 @@ Declarada em `buscas/eric/estrategia.toml`, `[cobertura]`; conferida por `python
 ### `STR1` — string `#1` — 🟦 FCT1 — Artefatos de representação e organização do conhecimento — **âncora obrigatória**
 
 ```
-(title:thesaurus OR title:thesauri OR title:"controlled vocabulary" OR title:"controlled vocabularies" OR title:taxonomy OR title:taxonomies OR title:"classification scheme" OR title:"classification schemes" OR title:ontology OR title:ontologies OR title:"knowledge representation" OR title:"knowledge representations" OR title:"knowledge organization" OR title:"knowledge organizations" OR title:"conceptual model" OR title:"conceptual models")
+(title:thesaurus OR title:thesauri OR title:"controlled vocabulary" OR title:"controlled vocabularies" OR title:taxonomy OR title:taxonomies OR title:"classification scheme" OR title:"classification schemes" OR title:ontology OR title:ontologies OR title:"knowledge representation" OR title:"knowledge representations" OR title:"knowledge organization" OR title:"knowledge organizations" OR title:"conceptual model" OR title:"conceptual models" OR title:"meta-model" OR title:"meta-models")
 ```
 
 ### `STR1b` — string `#1b` — 🟦 FCT1 — Artefatos, subconjunto específico, no resumo
@@ -160,7 +160,7 @@ EB5 = #1 AND #2                    (sonda de sensibilidade)
 **Consulta 2a — artefato no título**
 
 ```
-(title:thesaurus OR title:thesauri OR title:"controlled vocabulary" OR title:"controlled vocabularies" OR title:taxonomy OR title:taxonomies OR title:"classification scheme" OR title:"classification schemes" OR title:ontology OR title:ontologies OR title:"knowledge representation" OR title:"knowledge representations" OR title:"knowledge organization" OR title:"knowledge organizations" OR title:"conceptual model" OR title:"conceptual models") AND (abstract:education OR abstract:educational OR abstract:learning OR abstract:teaching OR abstract:learner OR abstract:learners) AND (abstract:"instructional technique" OR abstract:"instructional techniques" OR abstract:"pedagogical practice" OR abstract:"pedagogical practices" OR abstract:"educational practices" OR abstract:"educational practice" OR abstract:"teaching methods" OR abstract:"teaching method" OR abstract:"teaching practice" OR abstract:"teaching practices")
+(title:thesaurus OR title:thesauri OR title:"controlled vocabulary" OR title:"controlled vocabularies" OR title:taxonomy OR title:taxonomies OR title:"classification scheme" OR title:"classification schemes" OR title:ontology OR title:ontologies OR title:"knowledge representation" OR title:"knowledge representations" OR title:"knowledge organization" OR title:"knowledge organizations" OR title:"conceptual model" OR title:"conceptual models" OR title:"meta-model" OR title:"meta-models") AND (abstract:education OR abstract:educational OR abstract:learning OR abstract:teaching OR abstract:learner OR abstract:learners) AND (abstract:"instructional technique" OR abstract:"instructional techniques" OR abstract:"pedagogical practice" OR abstract:"pedagogical practices" OR abstract:"educational practices" OR abstract:"educational practice" OR abstract:"teaching methods" OR abstract:"teaching method" OR abstract:"teaching practice" OR abstract:"teaching practices")
 ```
 
 **Consulta 2b — termo específico no resumo**
@@ -176,7 +176,7 @@ EB5 = #1 AND #2                    (sonda de sensibilidade)
 **Consulta 3a — artefato no título**
 
 ```
-(title:thesaurus OR title:thesauri OR title:"controlled vocabulary" OR title:"controlled vocabularies" OR title:taxonomy OR title:taxonomies OR title:"classification scheme" OR title:"classification schemes" OR title:ontology OR title:ontologies OR title:"knowledge representation" OR title:"knowledge representations" OR title:"knowledge organization" OR title:"knowledge organizations" OR title:"conceptual model" OR title:"conceptual models") AND (abstract:education OR abstract:educational OR abstract:learning OR abstract:teaching OR abstract:learner OR abstract:learners) AND (abstract:"situational factor" OR abstract:"situational factors" OR abstract:"interfering factor" OR abstract:"interfering factors" OR abstract:"educational environment" OR abstract:"educational environments")
+(title:thesaurus OR title:thesauri OR title:"controlled vocabulary" OR title:"controlled vocabularies" OR title:taxonomy OR title:taxonomies OR title:"classification scheme" OR title:"classification schemes" OR title:ontology OR title:ontologies OR title:"knowledge representation" OR title:"knowledge representations" OR title:"knowledge organization" OR title:"knowledge organizations" OR title:"conceptual model" OR title:"conceptual models" OR title:"meta-model" OR title:"meta-models") AND (abstract:education OR abstract:educational OR abstract:learning OR abstract:teaching OR abstract:learner OR abstract:learners) AND (abstract:"situational factor" OR abstract:"situational factors" OR abstract:"interfering factor" OR abstract:"interfering factors" OR abstract:"educational environment" OR abstract:"educational environments")
 ```
 
 **Consulta 3b — termo específico no resumo**
@@ -192,13 +192,13 @@ EB5 = #1 AND #2                    (sonda de sensibilidade)
 **Consulta 4a — artefato no título × prática**
 
 ```
-(title:thesaurus OR title:thesauri OR title:"controlled vocabulary" OR title:"controlled vocabularies" OR title:taxonomy OR title:taxonomies OR title:"classification scheme" OR title:"classification schemes" OR title:ontology OR title:ontologies OR title:"knowledge representation" OR title:"knowledge representations" OR title:"knowledge organization" OR title:"knowledge organizations" OR title:"conceptual model" OR title:"conceptual models") AND (abstract:education OR abstract:educational OR abstract:learning OR abstract:teaching OR abstract:learner OR abstract:learners) AND (abstract:"instructional technique" OR abstract:"instructional techniques" OR abstract:"pedagogical practice" OR abstract:"pedagogical practices" OR abstract:"educational practices" OR abstract:"educational practice" OR abstract:"teaching methods" OR abstract:"teaching method" OR abstract:"teaching practice" OR abstract:"teaching practices")
+(title:thesaurus OR title:thesauri OR title:"controlled vocabulary" OR title:"controlled vocabularies" OR title:taxonomy OR title:taxonomies OR title:"classification scheme" OR title:"classification schemes" OR title:ontology OR title:ontologies OR title:"knowledge representation" OR title:"knowledge representations" OR title:"knowledge organization" OR title:"knowledge organizations" OR title:"conceptual model" OR title:"conceptual models" OR title:"meta-model" OR title:"meta-models") AND (abstract:education OR abstract:educational OR abstract:learning OR abstract:teaching OR abstract:learner OR abstract:learners) AND (abstract:"instructional technique" OR abstract:"instructional techniques" OR abstract:"pedagogical practice" OR abstract:"pedagogical practices" OR abstract:"educational practices" OR abstract:"educational practice" OR abstract:"teaching methods" OR abstract:"teaching method" OR abstract:"teaching practice" OR abstract:"teaching practices")
 ```
 
 **Consulta 4b — artefato no título × fator situacional**
 
 ```
-(title:thesaurus OR title:thesauri OR title:"controlled vocabulary" OR title:"controlled vocabularies" OR title:taxonomy OR title:taxonomies OR title:"classification scheme" OR title:"classification schemes" OR title:ontology OR title:ontologies OR title:"knowledge representation" OR title:"knowledge representations" OR title:"knowledge organization" OR title:"knowledge organizations" OR title:"conceptual model" OR title:"conceptual models") AND (abstract:education OR abstract:educational OR abstract:learning OR abstract:teaching OR abstract:learner OR abstract:learners) AND (abstract:"situational factor" OR abstract:"situational factors" OR abstract:"interfering factor" OR abstract:"interfering factors" OR abstract:"educational environment" OR abstract:"educational environments")
+(title:thesaurus OR title:thesauri OR title:"controlled vocabulary" OR title:"controlled vocabularies" OR title:taxonomy OR title:taxonomies OR title:"classification scheme" OR title:"classification schemes" OR title:ontology OR title:ontologies OR title:"knowledge representation" OR title:"knowledge representations" OR title:"knowledge organization" OR title:"knowledge organizations" OR title:"conceptual model" OR title:"conceptual models" OR title:"meta-model" OR title:"meta-models") AND (abstract:education OR abstract:educational OR abstract:learning OR abstract:teaching OR abstract:learner OR abstract:learners) AND (abstract:"situational factor" OR abstract:"situational factors" OR abstract:"interfering factor" OR abstract:"interfering factors" OR abstract:"educational environment" OR abstract:"educational environments")
 ```
 
 **Consulta 4c — termo específico no resumo × prática**
@@ -220,7 +220,7 @@ EB5 = #1 AND #2                    (sonda de sensibilidade)
 **Consulta 5a — artefato no título**
 
 ```
-(title:thesaurus OR title:thesauri OR title:"controlled vocabulary" OR title:"controlled vocabularies" OR title:taxonomy OR title:taxonomies OR title:"classification scheme" OR title:"classification schemes" OR title:ontology OR title:ontologies OR title:"knowledge representation" OR title:"knowledge representations" OR title:"knowledge organization" OR title:"knowledge organizations" OR title:"conceptual model" OR title:"conceptual models") AND (abstract:education OR abstract:educational OR abstract:learning OR abstract:teaching OR abstract:learner OR abstract:learners)
+(title:thesaurus OR title:thesauri OR title:"controlled vocabulary" OR title:"controlled vocabularies" OR title:taxonomy OR title:taxonomies OR title:"classification scheme" OR title:"classification schemes" OR title:ontology OR title:ontologies OR title:"knowledge representation" OR title:"knowledge representations" OR title:"knowledge organization" OR title:"knowledge organizations" OR title:"conceptual model" OR title:"conceptual models" OR title:"meta-model" OR title:"meta-models") AND (abstract:education OR abstract:educational OR abstract:learning OR abstract:teaching OR abstract:learner OR abstract:learners)
 ```
 
 **Consulta 5b — termo específico no resumo**

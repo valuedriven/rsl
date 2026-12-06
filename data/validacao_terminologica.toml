@@ -120,6 +120,15 @@ termo_adotado = ""
 
 [[termos]]
 faceta = "FCT1"
+idioma = "pt"
+termo = "meta-modelo"
+consultado_em = "2026-12-06T09:03:22-03:00"
+termos_recomendados = ["sem sugestões"]
+parecer_ReT = "ok"
+termo_adotado = ""
+
+[[termos]]
+faceta = "FCT1"
 idioma = "en"
 termo = "controlled vocabulary"
 consultado_em = "2026-12-01T11:32:24-03:00"
@@ -203,6 +212,15 @@ termo_adotado = ""
 
 [[termos]]
 faceta = "FCT1"
+idioma = "en"
+termo = "meta-model"
+consultado_em = "2026-12-06T09:03:29-03:00"
+termos_recomendados = ["sem sugestões"]
+parecer_ReT = "ok"
+termo_adotado = ""
+
+[[termos]]
+faceta = "FCT1"
 idioma = "es"
 termo = "vocabulario controlado"
 consultado_em = "2026-12-01T11:32:35-03:00"
@@ -273,6 +291,15 @@ termo = "sistema de clasificación"
 consultado_em = "2026-12-01T11:32:37-03:00"
 termos_recomendados = ["Sistema de clasificación (unesco)"]
 recomendacao = "sinônimo"
+parecer_ReT = "ok"
+termo_adotado = ""
+
+[[termos]]
+faceta = "FCT1"
+idioma = "es"
+termo = "metamodelo"
+consultado_em = "2026-12-06T09:03:36-03:00"
+termos_recomendados = ["sem sugestões"]
 parecer_ReT = "ok"
 termo_adotado = ""
 
