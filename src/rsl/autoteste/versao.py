@@ -287,7 +287,7 @@ def trava(ctx, g):
         g.falha("mutação não aplicada: sem termo a consultar ou sem célula pendente")
         return
 
-    def roda(texto_protocolo, desligada=False, registro=None, sem_pulo=False):
+    def roda(texto_protocolo, desligada=False, registro=None, sem_pulo=False, a=None):
         with tempfile.TemporaryDirectory() as tmp:
             ctx_t, caminho = _ctx_temp(ctx, tmp, R.escreve(registro or base),
                                        texto_protocolo)
@@ -301,7 +301,7 @@ def trava(ctx, g):
                 V.termos_pulados = lambda *a: set()
             try:
                 cod, out = _quieto(lambda: resultado(
-                    lambda: V.cmd_buscar(ctx_t, gravar, chamar=chamar)))
+                    lambda: V.cmd_buscar(ctx_t, a or gravar, chamar=chamar)))
             finally:
                 V.etapa1_bloqueia, V.termos_pulados = original, original_p
             return cod[0], out, feitas, (caminho.read_bytes(), proto.read_bytes()) == antes
@@ -390,6 +390,28 @@ def trava(ctx, g):
     g.testa("padronização pendente: o `--gravar` consulta os demais, pula o termo e o nomeia",
             bool(feitas) and not buscou(feitas, termo_p) and cod == Saida.OK
             and "pulado" in out and repr(maiusc) in out, f"{cod.name} {len(feitas)}")
+    # Sem `--gravar`: o plano da busca, e não a listagem de `termos validar`.
+    so_lista = types.SimpleNamespace(gravar=False, listar=False)
+    cod, out, feitas, iguais = roda(texto_p, registro=base_p, a=so_lista)
+    plano_ok = (cod == Saida.OK and not feitas and iguais and "plano do `--gravar`" in out
+                and "CONTROLE TERMINOLÓGICO" not in out and "pulado" in out
+                and repr(maiusc) in out.split("pulado")[-1])
+    g.testa("`termos buscar` sem `--gravar`: imprime o plano (a consultar e pulados), sem a "
+            "listagem de `termos validar`, sem requisição e sem gravar", plano_ok, out[:300])
+    cod, out, feitas, iguais = roda(repetido, a=so_lista)
+    g.testa("`termos buscar` sem `--gravar`, com consistência reprovada: o plano diz que o "
+            "`--gravar` travaria, nomeia o Bloco 1.1 e dá REPROVADO",
+            cod == Saida.REPROVADO and not feitas and iguais and "Bloco 1.1" in out
+            and "CONTROLE TERMINOLÓGICO" not in out, f"{cod.name} {out[:300]}")
+    original_pl = V._imprime_plano_da_busca
+    V._imprime_plano_da_busca = lambda d_, arv_, tabs_, emite: V.listagem(
+        ctx, d_, tabs_, emite, comando="buscar")
+    try:
+        cod, out, feitas, iguais = roda(texto_p, registro=base_p, a=so_lista)
+    finally:
+        V._imprime_plano_da_busca = original_pl
+    g.testa("`termos buscar` sem `--gravar` com a listagem de `termos validar`: seria "
+            "detectado (o caso falharia)", "CONTROLE TERMINOLÓGICO" in out)
     recusado = [({**t, "recusa_padronizacao": "nome próprio (autoteste)"}
                  if R.chave_de(t) == chave_p else t) for t in base_p]
     cod, out, feitas, iguais = roda(texto_p, registro=recusado)

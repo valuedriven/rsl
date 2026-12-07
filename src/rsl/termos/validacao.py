@@ -403,7 +403,8 @@ class Arvore:
         t = forma.get((no[1], no[2]), self.formas.get((no[1], no[2])))
         return f"{t!r} ({no[2]})" if no[2] else repr(t)
 
-    def imprime(self, emite):
+    def imprime(self, emite, fases=None):
+        """`fases`: só esses blocos (todos, sem ela)."""
         d = self.d
         if self.geral:
             emite("\nGeral:")
@@ -411,6 +412,8 @@ class Arvore:
                 emite(f"  - {x}")
         ordem_idioma = {i: n for n, i in enumerate(d["idiomas"])}
         for fase, titulo in FASES.items():
+            if fases is not None and fase not in fases:
+                continue
             da_fase = [x for x in self.itens if x[0] == fase]
             if not da_fase:
                 emite(f"\n{titulo} — sem ocorrências")
@@ -1069,15 +1072,66 @@ def cmd_versoes(ctx, a, chamar=None, emite=print):
     return confere_versao(d, fid, idioma, termos, _rede(chamar), emite, ctx)
 
 
+def plano_da_busca(d, arv, tabelas):
+    """(trava global, termos a consultar, termos pulados) do `termos buscar --gravar`,
+    calculados da mesma árvore dos Blocos 1 e 2 que a trava usa."""
+    pular = termos_pulados(d, arv)
+    aguardando = pendentes(d, tabelas)
+    return (trava_global(arv), [t for t in aguardando if R.chave_de(t) not in pular],
+            [t for t in aguardando if R.chave_de(t) in pular])
+
+
+def _imprime_plano_da_busca(d, arv, tabelas, emite):
+    """O plano da busca sem `--gravar`: o que trava, os termos que seriam consultados, com os
+    instrumentos na ordem da tabela, e os pulados. Não é a listagem de `termos validar`."""
+    trava, consultar, pulados = plano_da_busca(d, arv, tabelas)
+    emite(f"TERMOS BUSCAR — plano do `--gravar` (nada gravado; nenhuma requisição): "
+          f"{len(consultar)} termo(s) a consultar, {len(pulados)} pulado(s).")
+    if trava:
+        emite("\nO `--gravar` não executaria a etapa 2: há ocorrência que trava toda a busca "
+              "(Bloco 1.1, consistência do quadro, ou Bloco 2, sincronia do registro). Corrigir "
+              "antes, pelo comando indicado em cada uma:")
+        so = Arvore(d)
+        so.geral = list(arv.geral)
+        so.itens = [x for x in arv.itens if x[0] in TRAVA_GLOBAL]
+        so.formas = arv.formas
+        for linha in _linhas_da_arvore(so, TRAVA_GLOBAL):
+            emite(linha)
+        return Saida.REPROVADO
+    if consultar:
+        emite("\nTermos que o `--gravar` consultaria (instrumentos na ordem da tabela):")
+        for t in consultar:
+            insts = ", ".join(i["sigla"] for i in automaticos(d, t["faceta"], t["idioma"]))
+            emite(f"  - {R.nome(t)}: {insts}")
+    if pulados:
+        emite("\nTermos pulados por ocorrência dos Blocos 1.2 a 1.4 (ficam aguardando "
+              "consulta; o motivo e o comando que corrige cada um estão em `python3 -m rsl "
+              "termos validar`):")
+        for t in pulados:
+            emite(f"  - {R.nome(t)}")
+    if not consultar and not pulados:
+        emite("\nNenhum termo aguardando consulta.")
+    emite(f"\nPara consultar e gravar: `{CMD_BUSCA}`. Pendências do quadro e do registro: "
+          f"`python3 -m rsl termos validar`.")
+    return Saida.OK
+
+
+def _linhas_da_arvore(arv, fases):
+    saida = []
+    arv.imprime(saida.append, fases=fases)
+    return saida
+
+
 def cmd_buscar(ctx, a, chamar=None, emite=print):
-    """`termos buscar [--gravar]`: a etapa 2, dos vocabulários controlados. Sem opção, só
-    lista, sem rede. `chamar` injeta respostas no autoteste."""
+    """`termos buscar [--gravar]`: a etapa 2, dos vocabulários controlados. Sem opção,
+    imprime o plano do `--gravar` (o que trava, o que seria consultado e o que seria pulado),
+    sem rede e sem gravar. `chamar` injeta respostas no autoteste."""
     d = ctx.protocolo()
     gravar = getattr(a, "gravar", False)
     caminho, lidas = _le_registro(ctx)
     tabelas = R.sincroniza(d, lidas, excecoes=_excecoes(ctx))
     if not gravar:
-        return listagem(ctx, d, tabelas, emite, comando="buscar")
+        return _imprime_plano_da_busca(d, pendencias12(ctx, d, tabelas), tabelas, emite)
     # A trava: antes de qualquer rede, e sem gravar o registro nem editar o protocolo.
     if etapa1_bloqueia(ctx, d, tabelas):
         arv = pendencias12(ctx, d, tabelas)

@@ -133,8 +133,10 @@ as ações decorrentes do registro e regenerar as STRs; MUST NOT aplicar a padro
 sinônimo, termos em outros idiomas), e, com `--gravar`, sob a trava por subbloco (requisito
 "Trava da etapa 2 por subbloco");
 ele grava só o registro e MUST NOT editar o protocolo nem imprimir a listagem de `termos
-validar`. Sem opção, `termos buscar` SHALL só listar, sem rede e sem gravar. Nenhum dos
-comandos MUST exigir sigla de instrumento.
+validar`. Sem opção, `termos buscar` SHALL imprimir o plano do `--gravar` — o que trava toda a
+busca, os termos que seriam consultados, com os instrumentos, e os que seriam pulados —, sem
+rede e sem gravar, MUST NOT imprimir a listagem de `termos validar`, e SHALL sair com REPROVADO
+quando o `--gravar` seria travado. Nenhum dos comandos MUST exigir sigla de instrumento.
 
 #### Scenario: Sem parâmetro
 - **WHEN** se executa `termos validar` com célula pendente de idioma
@@ -162,6 +164,12 @@ comandos MUST exigir sigla de instrumento.
 - **THEN** os termos sem consulta são consultados e o registro é gravado; o protocolo não é
   editado, a listagem de `termos validar` não é impressa, e a saída termina com o resumo e a
   indicação de `termos validar`
+
+#### Scenario: Plano da busca
+- **WHEN** se executa `termos buscar` sem opção
+- **THEN** a saída traz os termos que o `--gravar` consultaria e os que pularia, sem a
+  listagem de `termos validar`, nenhuma requisição é feita e nada é gravado; com ocorrência no
+  Bloco 1.1 ou no Bloco 2, a saída as nomeia e o código é REPROVADO
 
 #### Scenario: Buscar com pendência na etapa 1
 - **WHEN** se executa `termos buscar --gravar` e a célula `en` de "Termos sinônimos ou

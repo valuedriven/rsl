@@ -87,6 +87,10 @@ controlados.
 - `termos padronizar`: **sem gravar**, imprime as trocas e retiradas que faria e as que
   ficam a decidir à mão, e a listagem; nenhuma requisição. Com `--gravar`, aplica-as ao
   quadro, regenera as STRs e sincroniza o registro, sem rede.
+- `termos buscar` (sem opção): **o plano do `--gravar`**, sem rede e sem gravar — o que
+  trava toda a busca, os termos que seriam consultados, com os instrumentos, e os que seriam
+  pulados. Não repete a listagem de `termos validar`; sai com REPROVADO quando o `--gravar`
+  seria travado.
 - `termos buscar --gravar`: sem ocorrência que trave toda a busca, consulta o que falta,
   menos os termos pulados, e grava o
   registro; as ações sobre o quadro ficam para `termos validar --gravar`. A lista inteira de

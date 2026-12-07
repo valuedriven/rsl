@@ -65,3 +65,6 @@
   só os termos da ocorrência, nomeados na saída. Verificar: casos da trava com célula
   pendente, padronização pendente e recusada, consistência reprovada e versão recém-incluída,
   cada um com a contraprova da regra desligada.
+- [x] 7.3 `termos buscar` sem `--gravar` imprime o plano do `--gravar` (trava, a consultar com
+  os instrumentos, pulados), e não a listagem de `termos validar`. Verificar: casos do
+  autoteste do plano, do plano travado e da listagem impressa no lugar dele.
