@@ -20,7 +20,8 @@ projeto. Os subcomandos canônicos SHALL ser estes:
 - `dependencias mostrar <componente>`, `dependencias validar` e `dependencias atualizar`;
 - `autoteste executar`;
 - `configuracao mostrar`;
-- `termos validar`, `termos buscar` e `termos sugerir`;
+- `termos validar`, `termos padronizar`, `termos buscar` e `termos sugerir`;
+- `versoes validar <faceta> <idioma> <termo>...`;
 - `versoes validar <faceta> <idioma> <termo>...`;
 - `strings gerar`;
 - `catalogo gerar`;
@@ -156,12 +157,17 @@ recusados”).
 
 #### Scenario: Ajuda do controle terminológico
 - **WHEN** se executa `python3 -m rsl termos -h`
-- **THEN** a ajuda lista `validar`, `buscar` e `sugerir`
+- **THEN** a ajuda lista `validar`, `padronizar`, `buscar` e `sugerir`
 
 #### Scenario: Ajuda da atualização
 - **WHEN** se executa `python3 -m rsl dependencias atualizar -h`
 - **THEN** a ajuda mostra a opção `--gravar` e diz que, sem ela, nada é gravado, e que só as
   ações `regenerar` com comando declarado são executadas
+
+#### Scenario: Padronização na ajuda
+- **WHEN** se executa `python3 -m rsl termos padronizar -h`
+- **THEN** a ajuda mostra a opção `--gravar` e diz que, sem ela, nada é gravado e nenhuma
+  requisição é feita
 
 ### Requirement: Correspondência com os nomes das specs
 As specs que citam as operações pelos nomes antigos SHALL ser lidas por esta
