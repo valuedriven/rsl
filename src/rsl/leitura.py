@@ -19,7 +19,7 @@ from . import doi as _doi
 from . import gramatica as G
 from .erros import DadosInvalidos, ProtocoloInvalido
 from .markdown import (blocos_de_tabela, celulas, desescapa, le_tabela, linhas,
-                       linhas_de_tabela, lista, normaliza, paragrafos, secao,
+                       linhas_de_tabela, lista, normaliza, normaliza_termo, paragrafos, secao,
                        linha_do_cabecalho, tabela_da_secao, tem_secao)
 
 LINHAS = tuple(r.interno for r in G.LINHAS_CT)
@@ -72,7 +72,7 @@ def percentual(s):
 def sem_repeticao(seq):
     vistos, saida = set(), []
     for x in seq:
-        k = normaliza(x)
+        k = normaliza_termo(x)
         if k and k not in vistos:
             vistos.add(k)
             saida.append(x)

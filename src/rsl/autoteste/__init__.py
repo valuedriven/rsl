@@ -191,6 +191,7 @@ def grupos():
         ("comandos validar e buscar do controle terminológico", validacao.comando),
         ("edição do quadro pelo --gravar", validacao.edicao),
         ("padronização e outros idiomas", validacao.fases),
+        ("aplicação e recusa da padronização", validacao.padronizacao_aplicada),
         ("marcador sem equivalente na leitura", versao.marcador),
         ("trava da etapa 1 do --gravar", versao.trava),
         ("conferência efêmera da versão (`versoes validar`)", versao.versao),

@@ -18,7 +18,7 @@ from .flexao import le_excecoes, orfas
 from .geracao import candidatos, problemas_atribuicao, problemas_str
 from .leitura import (LINHAS, confere_referencia_curta, lingua_nativa,
                       referencia_curta_sugerida)
-from .markdown import normaliza
+from .markdown import normaliza, normaliza_termo
 from .saida import Saida, mais_grave
 
 
@@ -122,7 +122,7 @@ def problemas_classificacao(ctx, d):
     sincronizado com o quadro.
 
     A repetição na mesma célula e entre as três linhas do mesmo CT e idioma reprova, na
-    comparação por `normaliza`; a duplicata entre células e entre idiomas reprova pela
+    comparação por `normaliza_termo`; a duplicata entre células e entre idiomas reprova pela
     comparação de `problemas_duplicata`. A classificação é híbrida: só "Descritores
     correspondentes" é estrita, porque é a única linha que afirma autoridade — termo nela sem
     `aceite_ReT = true` + `descritor` reprova, e termo com `true` + `descritor` fora dela
@@ -144,7 +144,7 @@ def problemas_classificacao(ctx, d):
 
 def problemas_repeticao(d):
     """A parte de `problemas_classificacao` que depende só do quadro: repetição na mesma
-    célula e entre as três linhas do mesmo CT e idioma, comparada por `normaliza`."""
+    célula e entre as três linhas do mesmo CT e idioma, comparada por `normaliza_termo`."""
     from .termos.decisao import ROTULO
     saida = []
     for f in d["tabelas"]:
@@ -153,7 +153,7 @@ def problemas_repeticao(d):
             for c in LINHAS:
                 vistos = {}
                 for termo in f["linhas"][i][c]:
-                    k = normaliza(termo)
+                    k = normaliza_termo(termo)
                     if k in vistos:
                         saida.append(Problema(
                             f"faceta {f['id']} {i}: {termo!r} repetido na linha "
@@ -178,11 +178,11 @@ MARCA_DUPLICATA = "duplicata no CT"
 
 def mesma_forma(termo_a, idioma_a, termo_b, idioma_b):
     """A mesma forma em duas ocorrências do CT: dentro do mesmo idioma, a comparação é a de
-    `normaliza` (caixa e acento removidos); entre idiomas, a de `grafia_entre_idiomas`
+    `normaliza_termo` (caixa e acento removidos, hífen preservado); entre idiomas, a de `grafia_entre_idiomas`
     (acento preservado: `taxonomia` pt e `taxonomía` es são formas distintas). Nomeada para
     que o autoteste a troque e prove que o caso falharia com a comparação errada."""
     if idioma_a == idioma_b:
-        return normaliza(termo_a) == normaliza(termo_b)
+        return normaliza_termo(termo_a) == normaliza_termo(termo_b)
     return grafia_entre_idiomas(termo_a) == grafia_entre_idiomas(termo_b)
 
 
@@ -218,7 +218,7 @@ def grupos_duplicata(ocorrencias, prioridade, nativa=None):
 def problemas_duplicata(d):
     """A mesma forma em mais de uma ocorrência do mesmo CT: reprova, nomeando o CT, a forma e
     as células. A repetição dentro da mesma célula é de `problemas_repeticao`; aqui entram as
-    ocorrências em células diferentes, no mesmo idioma (`normaliza`) ou em idiomas
+    ocorrências em células diferentes, no mesmo idioma (`normaliza_termo`) ou em idiomas
     diferentes (`grafia_entre_idiomas`). O agrupamento é o de `grupos_duplicata` (par a
     par)."""
     from .termos.decisao import ROTULO                              # noqa: PLC0415
@@ -344,11 +344,11 @@ def conferir(ctx):
     # Não há mínimo de termos por string (retirado em 2026-11-24).
     rotulos = (", ".join(repr(r.texto) for r in G.LINHAS_CT[:-1]) +
                f" e {G.LINHAS_CT[-1].texto!r}")
-    quadro = {f["id"]: {normaliza(x) for x in candidatos(f, d["idiomas"])}
+    quadro = {f["id"]: {normaliza_termo(x) for x in candidatos(f, d["idiomas"])}
               for f in d["tabelas"]}
     for n, s in d["strings"].items():
         for termo in s["termos"]:
-            if normaliza(termo) not in quadro[n]:
+            if normaliza_termo(termo) not in quadro[n]:
                 problemas.append(f"faceta {n}: termo {termo!r} da string não consta das "
                                  f"linhas {rotulos} do CT da faceta")
 
@@ -452,19 +452,22 @@ def relatos_classificacao(ctx, d):
 def grafia_entre_idiomas(termo):
     """A chave da comparação entre idiomas: caixa baixa e pontuação e espaços reduzidos a um
     espaço, **com** os acentos. Entre línguas, o acento distingue a forma (`taxonomia` pt e
-    `taxonomía` es são formas diferentes), por decisão do pesquisador (2026-12-01). Nomeada
+    `taxonomía` es são formas diferentes), por decisão do pesquisador (2026-12-01). O hífen
+    interno também é preservado: o termo com hífen é um termo único (2026-12-07). Nomeada
     para que o autoteste a troque e prove que o caso falharia."""
     import re                                                       # noqa: PLC0415
     import unicodedata                                              # noqa: PLC0415
     t = unicodedata.normalize("NFC", (termo or "").lower())
-    return re.sub(r"[^\w]+", " ", t).strip()
+    t = re.sub(r"[^\w-]+", " ", t)
+    t = re.sub(r"(?<!\w)-+|-+(?!\w)", " ", t)
+    return re.sub(r" +", " ", t).strip()
 
 
-def formas_entre_idiomas(d):
-    """[texto] de cada forma que aparece em linhas diferentes entre idiomas do mesmo CT,
-    comparada pela grafia com os acentos (`grafia_entre_idiomas`). Conferência lexical: não
-    pareia formas diferentes do mesmo conceito."""
-    from .termos.decisao import ROTULO                            # noqa: PLC0415
+def grupos_forma_entre_idiomas(d):
+    """[(faceta, forma, ocorrências)] de cada forma que aparece em linhas diferentes entre
+    idiomas do mesmo CT, comparada pela grafia com os acentos (`grafia_entre_idiomas`). Cada
+    ocorrência é (idioma, linha interna, termo). Conferência lexical: não pareia formas
+    diferentes do mesmo conceito."""
     saida = []
     for f in d["tabelas"]:
         por_forma = {}
@@ -477,11 +480,18 @@ def formas_entre_idiomas(d):
                 continue
             if len({c for _, c, _ in ocorrencias}) < 2:
                 continue
-            detalhe = "; ".join(f"{i} {ROTULO[c]!r} {termo!r}"
-                                for i, c, termo in ocorrencias)
-            saida.append(f"{f['ct']}: a forma {forma!r} aparece em linhas diferentes entre "
-                         f"idiomas — {detalhe}")
+            saida.append((f, forma, ocorrencias))
     return saida
+
+
+def formas_entre_idiomas(d):
+    """[texto] de cada forma que aparece em linhas diferentes entre idiomas do mesmo CT,
+    comparada pela grafia com os acentos (`grafia_entre_idiomas`). Conferência lexical: não
+    pareia formas diferentes do mesmo conceito."""
+    from .termos.decisao import ROTULO                            # noqa: PLC0415
+    return [f"{f['ct']}: a forma {forma!r} aparece em linhas diferentes entre idiomas — "
+            + "; ".join(f"{i} {ROTULO[c]!r} {termo!r}" for i, c, termo in ocorrencias)
+            for f, forma, ocorrencias in grupos_forma_entre_idiomas(d)]
 
 
 LIMITE_LEXICAL = ("A conferência entre idiomas é LEXICAL: compara a forma, com os acentos (a "

@@ -17,7 +17,7 @@ linha, é a sugestão de `termos sugerir`.
 """
 
 from .. import gramatica as G
-from ..markdown import normaliza
+from ..markdown import normaliza_termo
 from . import tematres
 from .planejamento import automaticos
 
@@ -51,7 +51,7 @@ def _relacoes_da_origem(d, fid, origem, termo, chamar):
         pontes = [("termo", termo, None)]
     vistos, unicas = set(), []
     for p in pontes:
-        k = (p[0], normaliza(p[1]))
+        k = (p[0], normaliza_termo(p[1]))
         if k not in vistos:
             vistos.add(k)
             unicas.append(p)
@@ -88,7 +88,7 @@ def candidatos(d, fid, alvo, pontes, chamar):
             cand = {"instrumento": i["sigla"], "rotulo": rotulo, "id": cid,
                     "forma": forma_, "tipo": tipo_final, "grupo": grupo,
                     "fonte": sigla_ponte, "ponte": rotulo_ponte}
-            k = (i["sigla"], cid or normaliza(rotulo))
+            k = (i["sigla"], cid or normaliza_termo(rotulo))
             if k not in por_chave or _peso(cand) > _peso(por_chave[k]):
                 por_chave[k] = cand
     return list(por_chave.values())
@@ -113,7 +113,7 @@ def _percorre(d, pedidos, chamar):
             cab += f", conceito de origem {conceito!r}"
         yield ("cab", cab)
         for alvo in alvos:
-            no_quadro = {normaliza(x) for x in f["termos"][alvo]}
+            no_quadro = {normaliza_termo(x) for x in f["termos"][alvo]}
             cands = candidatos(d, fid, alvo, pontes, chamar)
             if not cands:
                 yield ("cand", fid, origem, termo, alvo, SEM_CANDIDATO, None)
@@ -121,7 +121,7 @@ def _percorre(d, pedidos, chamar):
             for c in cands:
                 ident = f" [{c['id']}]" if c["id"] else " [sem identificador]"
                 grupo = c["grupo"] or "nenhum (a linha é decisão do ReT)"
-                ja = " — já consta do quadro" if normaliza(c["rotulo"]) in no_quadro else ""
+                ja = " — já consta do quadro" if normaliza_termo(c["rotulo"]) in no_quadro else ""
                 baixa = caixa_baixa(c["rotulo"])
                 forma = (f"; no quadro, em caixa baixa: {baixa!r}" if baixa != c["rotulo"]
                          else "")

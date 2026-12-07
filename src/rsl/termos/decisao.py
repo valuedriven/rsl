@@ -15,7 +15,7 @@ pesquisador. Os domínios dos dois campos são conferidos na leitura do registro
 
 from .. import gramatica as G
 from ..config import relativo
-from ..markdown import normaliza
+from ..markdown import normaliza_termo
 from . import registro as R
 
 ROTULO = {r.interno: r.texto for r in G.LINHAS_CT}
@@ -60,7 +60,7 @@ def linhas_esperadas(d, tabelas):
 def esperada(mapa, fid, idioma, termo):
     """Linha esperada internamente, ou None quando não há. A ausência não significa "Termo
     livre": significa que a linha fica a decidir pelo ReT."""
-    return mapa.get((fid, idioma, normaliza(termo)))
+    return mapa.get((fid, idioma, normaliza_termo(termo)))
 
 
 def sem_aceite(d, tabelas):

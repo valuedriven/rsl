@@ -201,13 +201,32 @@ def _parser():
                         "divergentes mesmo sem ação sobre o quadro e lista as pendências ao fim")
     p.add_argument("--listar", action="store_true",
                    help="só lista as pendências, sem gravar (o mesmo que sem opção)")
+    p = novo("termos", "padronizar", "aplica ao quadro as propostas de padronização com "
+             "resposta única: retira o termo repetido na célula e a duplicata pela precedência "
+             "e troca o termo pela forma base (o singular) e pela caixa baixa, preservando "
+             "sigla e palavra com maiúscula interna. Não aplica a troca do termo com "
+             "`recusa_padronizacao` nem a que resultaria em forma já constante do mesmo CT e "
+             "idioma (a listagem diz que fica a decidir à mão); hífen, forma igual entre "
+             "idiomas, célula pendente de idioma e atribuição única não são aplicados. Sem "
+             "--gravar, imprime as trocas e retiradas que faria e não altera arquivo. Com "
+             "--gravar, edita o quadro, regenera as STRs divergentes e sincroniza o registro "
+             "(a troca só de caixa conserva a tabela; a de número põe a forma base aguardando "
+             "consulta), sem adotar termo, gravar aceite nem consultar instrumento; termina "
+             "com a listagem de `termos validar`. Nenhuma requisição é feita",
+             "termos.validacao", "cmd_padronizar")
+    p.add_argument("--gravar", action="store_true",
+                   help="edita o quadro, regenera as STRs divergentes e sincroniza o registro; "
+                        "sem ela, nada é gravado e nenhuma requisição é feita")
     p = novo("termos", "buscar", "etapa 2 do controle terminológico: busca de descritor e "
              "sinônimo nos instrumentos Automático (na ordem da tabela, parando no primeiro "
              "descritor) e termos em outros idiomas, inclusive sinônimos do termo livre da "
-             "língua nativa. O --gravar só corre sem pendência na etapa 1 e, com pendência "
-             "(inclusive célula vazia de idioma que não é o nativo numa linha com termo na "
-             "língua nativa), termina com REPROVADO sem requisição e sem gravar, até o ReT "
-             "incluir a versão ou pôr o marcador `—` ou `-` (sem equivalente). Sem opção, só "
+             "língua nativa. O --gravar só corre sem ocorrência nos Blocos 1 e 2 da listagem "
+             "de `termos validar` (consistência do quadro, proposta de padronização sem "
+             "recusa, exceção de flexão invertida, célula vazia de idioma que não é o nativo "
+             "numa linha com termo na língua nativa e dessincronia do registro); com "
+             "ocorrência, termina com REPROVADO sem requisição e sem gravar, nomeando cada "
+             "uma com o comando que a corrige (`termos padronizar --gravar`, `termos validar "
+             "--gravar`, a versão ou o marcador `—` ou `-` na célula). Sem opção, só "
              "lista, sem rede e sem gravar; com --gravar, grava só o registro. Termo já "
              "consultado fica congelado; o registro não guarda o endereço "
              "consultado nem os instrumentos planejados na consulta, de modo que a mudança de "

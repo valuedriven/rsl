@@ -191,8 +191,6 @@ def trava(ctx, g):
     temporárias: com pendência, nenhuma requisição, registro e protocolo idênticos e
     REPROVADO; a trava desligada deixaria a rede correr (o caso falharia)."""
     from ..termos import validacao as V                             # noqa: PLC0415
-    from ..termos.padronizacao import propostas                     # noqa: PLC0415
-    from ..flexao import le_excecoes                                # noqa: PLC0415
     d = ctx.protocolo()
     dc = _d_completo(ctx)
     nativa = L.lingua_nativa(dc["idiomas"])
@@ -256,18 +254,6 @@ def trava(ctx, g):
             and len(fm["linhas"][nativa][livre]) >= len(fm["linhas"][alvo][livre])
             and V.COMPLETUDE_POR_CELULA in out, f"{pend}")
 
-    # Padronização não bloqueia.
-    try:
-        achados = propostas(dc, le_excecoes(ctx))
-    except Exception:                                               # noqa: BLE001
-        achados = []
-    ctx_c = ctx.com_texto(texto_completo(ctx))
-    if achados:
-        g.testa("padronização não bloqueia: há proposta, e a etapa 1 não tem pendência",
-                not V.etapa1_bloqueia(ctx_c, dc), f"{achados[:1]}")
-    else:
-        g.nao_executa("o quadro corrente não tem proposta de padronização", quantos=1)
-
     # A trava no comando: registro com termos aguardando consulta, para que a etapa 2 fizesse
     # requisição.
     base = R.le(ctx.texto_validacao, "registro")
@@ -295,9 +281,10 @@ def trava(ctx, g):
         g.falha("mutação não aplicada: sem termo a consultar ou sem célula pendente")
         return
 
-    def roda(texto_protocolo, desligada=False):
+    def roda(texto_protocolo, desligada=False, registro=None):
         with tempfile.TemporaryDirectory() as tmp:
-            ctx_t, caminho = _ctx_temp(ctx, tmp, R.escreve(base), texto_protocolo)
+            ctx_t, caminho = _ctx_temp(ctx, tmp, R.escreve(registro or base),
+                                       texto_protocolo)
             proto = ctx_t.config.protocolo()
             antes = (caminho.read_bytes(), proto.read_bytes())
             chamar, feitas = rede_falsa()
@@ -316,10 +303,12 @@ def trava(ctx, g):
     g.testa(f"trava: célula pendente ({ff['ct']}, {_rotulo(cc)!r}, {ii}) → nenhuma "
             f"requisição, registro e protocolo idênticos, REPROVADO",
             not feitas and iguais and cod == Saida.REPROVADO, f"{cod.name} {len(feitas)}")
-    g.testa("trava: a listagem nomeia a célula pendente e diz que a etapa 2 aguarda o ReT",
-            f"{ff['ct']} ({ff['id']}), {_rotulo(cc)!r}, {ii}: vazia" in out
+    g.testa("trava: a saída nomeia a célula pendente, sob o CT e a linha, com o comando que a "
+            "corrige, e diz que a etapa 2 aguarda o ReT, sem a listagem de `termos validar`",
+            f"{ff['ct']} ({ff['id']})" in out and f"linha {V.rotulo_da_linha(cc)!r}" in out
+            and "célula vazia" in out and "versoes validar" in out
             and "aguarda a decisão do ReT" in out and "CONTROLE TERMINOLÓGICO" not in out,
-            out[:300])
+            out[:600])
     cod, out, feitas, iguais = roda(texto_pend, desligada=True)
     g.testa("trava desligada: o `--gravar` faria requisição com a célula pendente (o caso "
             "falharia)", bool(feitas) or not iguais, f"{len(feitas)}")
@@ -344,8 +333,47 @@ def trava(ctx, g):
     g.testa("contraprova: quadro completo e consistente, o `--gravar` consulta",
             bool(feitas), f"{cod.name} {len(feitas)}")
 
-    # Versão recém-incluída: o registro fica dessincronizado, a consistência reprova, e mesmo
-    # assim a etapa 2 corre e consulta a versão. Travá-la impediria a consulta.
+    # Padronização sem recusa bloqueia; a recusa no registro libera. O termo nativo em
+    # minúscula ganha inicial maiúscula (proposta de caixa baixa), com a STR regenerada, para
+    # que a única ocorrência dos Blocos 1 e 2 seja a proposta.
+    from ..termos import padronizacao as P                          # noqa: PLC0415
+    fp, termo_p = next(((x, t) for x in dc["tabelas"] for t in x["linhas"][nativa][livre]
+                        if t[:1].islower() and t[:1].upper() != t[:1]), (None, None))
+    if fp is None:
+        g.falha("mutação não aplicada: nenhum termo nativo em minúscula em 'Termo livre'")
+        return
+    maiusc = termo_p[0].upper() + termo_p[1:]
+    texto_p = marca_celula(texto_c, dc, fp["id"], livre, nativa, ", ".join(
+        maiusc if t == termo_p else t for t in fp["linhas"][nativa][livre]))
+    texto_p = regrava(texto_p, ctx.com_texto(texto_p).protocolo())
+    ctx_p = ctx.com_texto(texto_p)
+    dp = ctx_p.protocolo()
+    arv_p = V.pendencias12(ctx_p, dp)
+    g.testa(f"padronização pendente ({maiusc!r}): é a única ocorrência dos Blocos 1 e 2, e a "
+            f"etapa 1 bloqueia",
+            V.etapa1_bloqueia(ctx_p, dp) and all("caixa" in x[3] for x in arv_p.itens),
+            f"{[x[3][:90] for x in arv_p.itens][:3]}")
+    cod, out, feitas, iguais = roda(texto_p)
+    g.testa("padronização pendente: o `--gravar` não faz requisição, não grava, indica "
+            "`termos padronizar --gravar` e dá REPROVADO",
+            not feitas and iguais and cod == Saida.REPROVADO
+            and "termos padronizar --gravar" in out, f"{cod.name} {len(feitas)}")
+    recusado = [({**t, "recusa_padronizacao": "nome próprio (autoteste)"}
+                 if R.chave_de(t) == R.chave(fp["id"], nativa, termo_p) else t) for t in base]
+    cod, out, feitas, iguais = roda(texto_p, registro=recusado)
+    g.testa("padronização recusada no registro: o `--gravar` executa a etapa 2 e consulta",
+            bool(feitas), f"{cod.name} {len(feitas)} {out[:300]}")
+    original_ar = P.achados_e_recusadas
+    P.achados_e_recusadas = lambda d_, e_, t_=None: ([], 0)
+    try:
+        sem_regra = V.etapa1_bloqueia(ctx_p, dp)
+    finally:
+        P.achados_e_recusadas = original_ar
+    g.testa("trava da padronização desligada: a proposta pendente deixaria a etapa 2 correr "
+            "(o caso falharia)", not sem_regra)
+
+    # Versão recém-incluída: o registro fica dessincronizado, e a etapa 2 aguarda a sincronia
+    # (`termos validar --gravar`).
     fv = next((x for x in dc["tabelas"] if automaticos(dc, x["id"], alvo)), None)
     if fv is None:
         g.falha("mutação não aplicada: nenhuma faceta com instrumento Automático no idioma")
@@ -353,25 +381,49 @@ def trava(ctx, g):
     nova = "versão recém-incluída do autoteste"
     celula_v = fv["linhas"][alvo][livre]
     texto_v = marca_celula(texto_c, dc, fv["id"], livre, alvo, ", ".join(celula_v + [nova]))
+    texto_v = regrava(texto_v, ctx.com_texto(texto_v).protocolo())
     dv = ctx.com_texto(texto_v).protocolo()
     ctx_v = ctx.com_texto(texto_v)
-    reprova = V.consistencia(ctx_v, dv)
-    g.testa("versão recém-incluída: o registro dessincronizado reprova a consistência, mas não "
-            "a do quadro, e a etapa 1 não bloqueia",
-            any("dessincronizado" in p for p in reprova) and not V.consistencia_do_quadro(dv)
-            and not V.etapa1_bloqueia(ctx_v, dv), f"{reprova[:1]}")
+    g.testa("versão recém-incluída: a dessincronia do registro (Bloco 2) bloqueia, e o quadro "
+            "não reprova", not V.consistencia_do_quadro(dv) and V.etapa1_bloqueia(ctx_v, dv))
     cod, out, feitas, iguais = roda(texto_v)
-    g.testa("versão recém-incluída: o `--gravar` consulta a versão",
-            any(x[1] == "search" and x[2] == nova for x in feitas), f"{len(feitas)}")
-    original = V.etapa1_bloqueia
-    V.etapa1_bloqueia = lambda c, d_: bool(V.consistencia(c, d_)) or bool(
-        V.celulas_pendentes(d_))
+    g.testa("versão recém-incluída: o `--gravar` não faz requisição, não grava, indica "
+            "`termos validar --gravar` e dá REPROVADO",
+            not feitas and iguais and cod == Saida.REPROVADO
+            and "termos validar --gravar" in out and repr(nova) in out,
+            f"{cod.name} {len(feitas)}")
+    original_dif = R.diferenca
+    R.diferenca = lambda d_, l_: ([], [])
     try:
-        travaria = V.etapa1_bloqueia(ctx_v, dv)
+        sem_regra = V.etapa1_bloqueia(ctx_v, dv)
     finally:
-        V.etapa1_bloqueia = original
-    g.testa("trava pela consistência inteira bloquearia a versão recém-incluída (o caso "
-            "falharia)", travaria)
+        R.diferenca = original_dif
+    g.testa("trava da sincronia desligada: a versão recém-incluída deixaria a etapa 2 correr "
+            "(o caso falharia)", not sem_regra)
+
+    # Divergência só relatada não bloqueia: termo sem aceite movido para 'Descritores
+    # correspondentes' é relatado (validação incompleta), não reprovado.
+    desc = G.R_DESCRITORES.interno
+    fd_ = next(x for x in dc["tabelas"] if len(x["linhas"][nativa][livre]) > 1)
+    termo_d = fd_["linhas"][nativa][livre][-1]
+    texto_d = marca_celula(texto_c, dc, fd_["id"], livre, nativa, ", ".join(
+        t for t in fd_["linhas"][nativa][livre] if t != termo_d))
+    d_tmp = ctx.com_texto(texto_d).protocolo()
+    texto_d = marca_celula(texto_d, d_tmp, fd_["id"], desc, nativa, ", ".join(
+        fd_["linhas"][nativa][desc] + [termo_d]))
+    texto_d = regrava(texto_d, ctx.com_texto(texto_d).protocolo())
+    sem_aceite = [({k: v for k, v in t.items() if k != "aceite_ReT"}
+                   if R.chave_de(t) == R.chave(fd_["id"], nativa, termo_d) else t)
+                  for t in base]
+    ctx_d = ctx.com_texto(texto_d).com_validacao(R.escreve(sem_aceite))
+    dd = ctx_d.protocolo()
+    g.testa(f"divergência só relatada ({termo_d!r} sem aceite em 'Descritores "
+            f"correspondentes'): não bloqueia",
+            not V.etapa1_bloqueia(ctx_d, dd),
+            f"{[x[3][:90] for x in V.pendencias12(ctx_d, dd).itens][:3]}")
+    cod, out, feitas, iguais = roda(texto_d, registro=sem_aceite)
+    g.testa("divergência só relatada: o `--gravar` executa a etapa 2 e consulta",
+            bool(feitas), f"{cod.name} {len(feitas)} {out[:300]}")
 
 
 # ------------------------------------------------------- conferência efêmera da versão
@@ -837,7 +889,12 @@ def relatorio(ctx, g):
             and V.variante_registrada({**tab, "recomendacao": R.REC_DESCRITOR}, {}) is None,
             f"{V.variante_registrada(tab, {})}")
     adotavel = {**tab, "recomendacao": R.REC_DESCRITOR, "termos_localizados": ["tesauros (tbci)"]}
-    g.testa("adoção: o termo recomendado que é só o plural do termo não é adotado (o quadro "
-            "fica na forma base); sem a restrição, seria",
-            R.adota(dict(adotavel)) is None
-            and R.adota(dict(adotavel), restrita=False) == "tesauros")
+    g.testa("termo recomendado na forma base: o descritor no plural dá `termo_recomendado` "
+            "no singular, e nada é adotado",
+            R.recomendado(dict(adotavel)) == "tesauro" and R.adota(dict(adotavel)) is None,
+            f"{R.recomendado(dict(adotavel))}")
+    gravado = {**adotavel, "termo_recomendado": "tesauros"}
+    g.testa("adoção: o termo recomendado gravado que é só o plural do termo não é adotado (o "
+            "quadro fica na forma base); sem a restrição, seria",
+            R.adota(dict(gravado)) is None
+            and R.adota(dict(gravado), restrita=False) == "tesauros")

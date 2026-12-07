@@ -34,6 +34,20 @@ def normaliza(s):
     return re.sub(r"[^a-z0-9]+", " ", s).strip()
 
 
+def normaliza_termo(s):
+    """A identidade de um termo do quadro: a de `normaliza` (caixa baixa, sem acento, só letras
+    e dígitos separados por um espaço), com o hífen interno preservado. O termo com hífen é um
+    termo único: `ensino-aprendizagem` não é `ensino aprendizagem`, nem a soma de `ensino` e
+    `aprendizagem` (decisão do pesquisador, 2026-12-07). Vale para repetição, duplicata,
+    atribuição única, chave do registro e padronização; título, nome e cabeçalho continuam com
+    `normaliza`."""
+    s = unicodedata.normalize("NFKD", (s or "").lower())
+    s = "".join(c for c in s if not unicodedata.combining(c))
+    s = re.sub(r"[^a-z0-9-]+", " ", s)
+    s = re.sub(r"(?<![a-z0-9])-+|-+(?![a-z0-9])", " ", s)     # hífen solto ou de borda
+    return re.sub(r" +", " ", s).strip()
+
+
 def desescapa(s):
     """Desfaz os escapes do Markdown de origem (`\\-`, `\\(`, `\\.`, `\\_`)."""
     for de, para in (("\\-", "-"), ("\\_", "_"), ("\\*", "*"), ("\\(", "("),

@@ -491,7 +491,7 @@ def classificacao(ctx, g):
     g.testa("linha esperada: `aceite_ReT` fora do domínio reprova a leitura (DADOS), "
             "nomeando o termo e o valor",
             cod == Saida.DADOS and repr(termo) in msgs[0] and "'aceito'" in msgs[0]
-            and "não é booleano" in msgs[0], f"{cod.name} {msgs[:1]}")
+            and "fora do domínio" in msgs[0], f"{cod.name} {msgs[:1]}")
 
     # Conferência cruzada: o registro coerente com o quadro, com a tabela do termo trocada.
     base = R.le(registro_coerente(d), "registro")
@@ -587,7 +587,7 @@ def classificacao(ctx, g):
              lambda m: conferir(ctx.com_texto(m).com_validacao(
                  R.escreve(base).replace("\naceite_ReT = true",
                                          '\naceite_ReT = "aceito"', 1))),
-             Saida.DADOS, ("não é booleano", "'aceito'"))
+             Saida.DADOS, ("fora do domínio", "'aceito'"))
     g.espera("registro ilegível", t + "\n", t,
              lambda m: conferir(ctx.com_texto(m).com_validacao('[[termos]]\nidioma = "pt"\n')),
              Saida.DADOS, ("falta a identificação", "faceta"))
@@ -858,6 +858,36 @@ def registros(ctx, g):
     g.testa("termo_recomendado: sem sugestões, o próprio `termo_informado`",
             R.recomendado({"faceta": "FCT1", "idioma": "pt", "termo_informado": "ontologia",
                            "termos_localizados": [R.SEM_SUGESTOES]}) == "ontologia")
+    grupo = {"faceta": "FCT1", "idioma": "en", "termo_informado": "ontology",
+             "consultado_em": DATA, "recomendacao": R.REC_DESCRITOR,
+             "termos_localizados": ["Ontology (unesco)", "Ontologies (eric)"]}
+    g.testa("termo_recomendado: grupo da recomendação — com `descritor`, o primeiro item "
+            "(`ontology`), e não `Ontologies` da consulta anterior",
+            R.recomendado(dict(grupo)) == "ontology", f"{R.recomendado(dict(grupo))}")
+    proxima = {"faceta": "FCT1", "idioma": "pt", "termo_informado": "taxonomia",
+               "consultado_em": DATA, "aceite_ReT": True,
+               "termos_localizados": ["Taxonomias (unesco)"]}
+    g.testa("termo_recomendado: sugestão mais próxima adotada — `Taxonomias (unesco)` dá "
+            "`taxonomia`, na forma base e em caixa baixa, e nada é adotado",
+            R.recomendado(dict(proxima)) == "taxonomia"
+            and R.adota(R.atualiza(dict(proxima))) is None, f"{R.recomendado(dict(proxima))}")
+    varios = {"faceta": "FCT3", "idioma": "en", "termo_informado": "teaching method",
+              "consultado_em": DATA,
+              "termos_localizados": ["Teaching methods (unesco)",
+                                     "Teaching method innovations (unesco)",
+                                     "Self instruction (unesco)"]}
+    g.testa("termo_recomendado: vários itens sem recomendação — o mais próximo, na forma "
+            "base e em caixa baixa (`teaching method`)",
+            R.recomendado(dict(varios)) == "teaching method", f"{R.recomendado(dict(varios))}")
+    original_fb = R._forma_base
+    R._forma_base = lambda rotulo, tabela, excecoes: rotulo
+    try:
+        sem_fb = R.recomendado(dict(varios)), R.recomendado(dict(proxima))
+    finally:
+        R._forma_base = original_fb
+    g.testa("termo_recomendado sem a forma base e a caixa baixa: ficaria a forma do "
+            "instrumento (o caso falharia)", sem_fb == ("Teaching methods", "Taxonomias"),
+            f"{sem_fb}")
     auto = {"faceta": "FCT1", "idioma": "pt", "termo_informado": "ontologia",
             "termos_localizados": [R.SEM_SUGESTOES]}
     R.atualiza(auto)
@@ -909,9 +939,11 @@ def registros(ctx, g):
                              "consultado_em": DATA}]).split("\n[[termos]]\n")[-1]
     aguardando = R.escreve([{"faceta": "FCT1", "idioma": "pt", "termo_informado": "x"}]
                            ).split("\n[[termos]]\n")[-1]
-    g.testa("registro: a tabela de termo consultado traz `termo_adotado = \"\"` e não traz "
-            "`aceite_ReT` sem decisão; a do termo aguardando consulta, só a identificação",
-            'termo_adotado = ""' in consultada and "aceite_ReT" not in consultada
+    g.testa("registro: a tabela de termo consultado termina com `termo_adotado = \"\"` e "
+            "`aceite_ReT = \"\"` (sem decisão), nessa ordem; a do termo aguardando consulta, "
+            "só a identificação",
+            consultada.rstrip().endswith('termo_adotado = ""\naceite_ReT = ""')
+            and R.aceite(R.le("[[termos]]\n" + consultada, "registro")[0]) is None
             and "termo_adotado" not in aguardando and "aceite_ReT" not in aguardando
             and not R.consultado(R.le("[[termos]]\n" + aguardando, "registro")[0]),
             consultada[-120:])
@@ -934,7 +966,7 @@ def registros(ctx, g):
         ("recomendação `termo livre`", so_id + 'recomendacao = "termo livre"\n',
          ("fora do domínio", "'descritor'", "'sinônimo'", "'ontologia'")),
         ("aceite textual `aceite_ReT = \"aceito\"`", so_id + 'aceite_ReT = "aceito"\n',
-         ("não é booleano", "'aceito'", "'ontologia'")),
+         ("fora do domínio", "'aceito'", "'ontologia'")),
         ("`termos_localizados` que não é lista", so_id + 'termos_localizados = "x"\n',
          ("`termos_localizados` não é lista",)),
         ("campo renomeado `termo_ajustado`", so_id + 'termo_ajustado = "x"\n',
@@ -1262,11 +1294,14 @@ def comando(ctx, g):
         quieto = next((t for t in R.le(ctx.texto_validacao, "registro")
                        if R.sem_sugestoes(t) and R.decidido(t)), None)
         linhas1 = out1.split("\n")
+        blocos = [x for x in linhas1 if x.startswith("Bloco")]
         vazias = [x for n, x in enumerate(linhas1) if x.startswith("Bloco")
+                  and not x.endswith("— sem ocorrências")
                   and not (n + 1 < len(linhas1) and linhas1[n + 1].startswith("  CT"))]
-        g.testa("listagem enxuta: o resumo e só as pendências, sem fase vazia nem o termo "
-                "sem pendência",
+        g.testa("listagem enxuta: o resumo e só as pendências, com os três blocos sempre "
+                "presentes (o vazio com \"sem ocorrências\") e sem o termo sem pendência",
                 "CONTROLE TERMINOLÓGICO" in out1 and not vazias
+                and [x.split(" ")[1] for x in blocos] == ["1", "2", "3"]
                 and quieto is not None and repr(quieto["termo_informado"]) not in out1, out1[:300])
         # Contraprova do detector: uma listagem que fizesse uma requisição seria pega.
         listagem = V.listagem
@@ -1304,7 +1339,8 @@ def comando(ctx, g):
     alvo = aguardando[0]
     insts = automaticos(d, alvo["faceta"], alvo["idioma"])
     with tempfile.TemporaryDirectory() as tmp:
-        ctx_t, caminho = _ctx_temp(ctx, tmp, R.escreve(base + [fora]))
+        # A busca corre com o registro sincronizado: a dessincronia (Bloco 2) a travaria.
+        ctx_t, caminho = _ctx_temp(ctx, tmp, R.escreve(base))
         protocolo = ctx.config.protocolo()
         antes_proto = protocolo.read_bytes() if protocolo.exists() else None
         chamar, feitas = rede_falsa({(insts[0]["endereco"], "search", alvo["termo_informado"]):
@@ -1316,7 +1352,10 @@ def comando(ctx, g):
                 and "termos validar" in out_b
                 and ctx_t.config.protocolo().read_bytes() == ctx_t.texto.encode("utf-8"),
                 out_b[-300:])
-        # As ações sobre o quadro são de `termos validar --gravar`, sem rede.
+        # As ações sobre o quadro são de `termos validar --gravar`, sem rede; o termo
+        # excedente entra depois da busca, para que a sincronia o retire.
+        caminho.write_text(R.escreve(R.le(caminho.read_text(encoding="utf-8"), "registro")
+                                     + [fora]), encoding="utf-8")
         ctx_v = ctx_t.com_validacao(caminho.read_text(encoding="utf-8"))
         chamar_v, feitas_v = rede_falsa()
         cod, out = _quieto(lambda: V.cmd_validar(ctx_v, gravar, chamar=chamar_v))
@@ -1822,22 +1861,17 @@ def fases(ctx, g):
                                                "formas": ["thesauri"]}})
     g.testa("padronização: termo com exceção de flexão declarada não é relatado por número",
             not any("número" in x for x in achados), f"{achados}")
+    achados = propostas(quadro(["Thesaurus", "ontologia", "tesauro", "folksonomia"]),
+                        {("thesaurus", "pt"): {"tipo": G.EXC_IRREGULAR,
+                                               "formas": ["thesauri"]}})
+    g.testa("padronização: a exceção vale para o termo com inicial maiúscula — `Thesaurus` "
+            "recebe só a caixa baixa, sem a falsa forma base `thesauru`",
+            not any("número" in x for x in achados)
+            and any("caixa" in x and "'thesaurus'" in x for x in achados), f"{achados}")
 
     d = ctx.protocolo()
-    texto_antes = ctx.texto
-    registro_antes = ctx.texto_validacao
-    saida = []
-    cod = V.listagem(ctx, d, R.sincroniza(d, R.le(ctx.texto_validacao, "registro")),
-                     saida.append)
-    from ..termos.padronizacao import achados as achados_                # noqa: PLC0415
-    if achados_(d, le_excecoes(ctx)):
-        g.testa("padronização no quadro corrente: listada sem reprovar e sem gravar",
-                "padronização (proposta; não reprova)" in "\n".join(saida)
-                and cod == Saida.OK
-                and ctx.texto == texto_antes and ctx.texto_validacao == registro_antes,
-                f"{cod}")
-    else:
-        g.nao_executa("o quadro corrente não tem proposta de padronização", quantos=1)
+    # A proposta na listagem e a trava são provadas em memória, em "aplicação e recusa da
+    # padronização" e na trava da etapa 1: não dependem de o quadro corrente ter proposta.
 
     # Fase 3, com respostas em memória.
     caso = None
@@ -1912,3 +1946,254 @@ def fases(ctx, g):
                 and R.diferenca(d, R.le(gravado, "registro")) == ([], [])
                 and "Candidato" not in ctx_t.config.protocolo().read_text(encoding="utf-8"),
                 out[-400:])
+
+
+# ------------------------------------------------- aplicação da padronização ao quadro
+def padronizacao_aplicada(ctx, g):
+    """`termos padronizar` sobre cópias temporárias: sem `--gravar`, nada muda; com ele, a
+    caixa e a forma base são aplicadas sem rede, a troca só de caixa conserva a tabela, a de
+    número põe a forma base aguardando consulta, e ficam sem troca o termo com recusa e a
+    forma já no CT (a listagem diz que fica a decidir à mão). Cada regra tem um caso que
+    falha quando ela é desligada. Também a exceção de flexão invertida, em memória."""
+    from ..flexao import formas, le_excecoes                        # noqa: PLC0415
+    from ..geracao import diferencas, regrava                       # noqa: PLC0415
+    from ..leitura import lingua_nativa                             # noqa: PLC0415
+    from ..termos import padronizacao as P                          # noqa: PLC0415
+    from ..termos import quadro as Q                                # noqa: PLC0415
+    from ..termos import tematres as T                              # noqa: PLC0415
+    from ..termos import validacao as V                             # noqa: PLC0415
+
+    # Exceção invertida, em memória: a exceção declara `métodos de ensino` com a forma
+    # `método de ensino`, e o quadro só traz `método de ensino`.
+    linhas = {r.interno: [] for r in G.LINHAS_CT}
+    linhas[G.R_LIVRE.interno] = ["método de ensino", "didática"]
+    dq = {"idiomas": ["pt"], "tabelas": [{"id": "FCT1", "ct": "CT1", "linhas": {"pt": linhas},
+                                          "termos": {"pt": linhas[G.R_LIVRE.interno]}}]}
+    exc = {("métodos de ensino", "pt"): {"tipo": G.EXC_IRREGULAR,
+                                         "formas": ["método de ensino"]}}
+    achados = P.propostas(dq, exc)
+    g.testa("exceção invertida: não recomenda `métodos de ensino` como forma base e aponta a "
+            "exceção no Bloco 1, sob o termo do quadro",
+            not any("'métodos de ensino'" in x and "recomendada" in x for x in achados)
+            and any("'método de ensino'" in x and "exceção de flexão invertida" in x
+                    for x in achados), f"{achados}")
+    original_inv = P.excecao_invertida
+    P.excecao_invertida = lambda *a: None
+    try:
+        sem_regra = P.propostas(dq, exc)
+    finally:
+        P.excecao_invertida = original_inv
+    g.testa("exceção invertida desligada: o plural `métodos de ensino` seria recomendado como "
+            "forma base (o caso falharia)",
+            any("recomendada 'métodos de ensino'" in x for x in sem_regra), f"{sem_regra}")
+
+    # O termo com hífen é um termo único (decisão de 2026-12-07): nem repete a grafia com
+    # espaço nem as palavras que o compõem; `termos padronizar` não retira nenhum deles, e a
+    # diferença de hífen fica no Bloco 1 como proposta.
+    from .. import coerencia as CO                                  # noqa: PLC0415
+    from ..markdown import normaliza as normaliza_geral             # noqa: PLC0415
+
+    def quadro_h(termos):
+        lh = {r.interno: [] for r in G.LINHAS_CT}
+        lh[G.R_LIVRE.interno] = termos
+        return {"idiomas": ["pt"], "tabelas": [{"id": "FCT1", "ct": "CT1",
+                                                "linhas": {"pt": lh}, "termos": {"pt": termos}}]}
+
+    def avalia_h():
+        dh = quadro_h(["ensino-aprendizagem", "ensino aprendizagem", "didática"])
+        dp_ = quadro_h(["ensino-aprendizagem", "ensino", "aprendizagem"])
+        ph, pp = P.plano(dh, [], {}), P.plano(dp_, [], {})
+        return (not CO.problemas_repeticao(dh) and not ph.aplicaveis
+                and not CO.problemas_repeticao(dp_) and not pp.aplicaveis
+                and not P.propostas(dp_, {})
+                and any("hífen" in x for x in P.propostas(dh, {})))
+    g.testa("termo com hífen é termo único: `ensino-aprendizagem` não repete `ensino "
+            "aprendizagem` nem `ensino` e `aprendizagem`; nada é retirado, e o hífen fica como "
+            "proposta no Bloco 1", avalia_h())
+    original_nt = CO.normaliza_termo
+    CO.normaliza_termo = normaliza_geral
+    try:
+        sem_regra = avalia_h()
+    finally:
+        CO.normaliza_termo = original_nt
+    g.testa("hífen tratado como espaço: a grafia com espaço seria repetição e retirada (o caso "
+            "falharia)", not sem_regra)
+
+    # Quadro mutado: caixa (Tc), número (pl → tn), recusa (Tr) e forma já no CT (px ao lado
+    # de tx).
+    texto_c = texto_completo(ctx)
+    dc = ctx.com_texto(texto_c).protocolo()
+    nativa = lingua_nativa(dc["idiomas"])
+    livre, rel = G.R_LIVRE.interno, G.R_RELACIONADOS.interno
+    excecoes = le_excecoes(ctx)
+    todos = {normaliza(t) for f in dc["tabelas"] for i in dc["idiomas"]
+             for c in G.LINHAS_CT for t in f["linhas"][i][c.interno]}
+
+    def plural_de(t):
+        try:
+            p = next((x for x, _ in formas(t, nativa, excecoes) if x != t), None)
+        except Exception:                                           # noqa: BLE001
+            return None
+        return p if p and normaliza(p) not in todos and \
+            P.singular(p, nativa, excecoes) == t else None
+
+    cands = [(f, t) for f in dc["tabelas"] for t in f["linhas"][nativa][livre]
+             if t[:1].islower() and t[:1].upper() != t[:1] and t == t.lower()]
+    com_plural = [(f, t, p) for f, t in cands if (p := plural_de(t))]
+    if len(com_plural) < 2 or len(cands) < 4:
+        g.falha("mutação não aplicada: termos nativos em minúscula, com plural regular, "
+                "insuficientes")
+        return
+    (fn, tn, pl), (fx, tx, px) = com_plural[0], com_plural[1]
+    resto = [(f, t) for f, t in cands if t not in (tn, tx)]
+    (fc, tc), (fr, tr) = resto[0], resto[1]
+    Tc, Tr = tc[0].upper() + tc[1:], tr[0].upper() + tr[1:]
+    texto = texto_c
+    for f, velho, novo in ((fc, tc, Tc), (fr, tr, Tr), (fn, tn, pl)):
+        d_ = ctx.com_texto(texto).protocolo()
+        atual = next(x for x in d_["tabelas"] if x["id"] == f["id"])
+        texto = marca_celula(texto, d_, f["id"], livre, nativa, ", ".join(
+            novo if x == velho else x for x in atual["linhas"][nativa][livre]))
+    d_ = ctx.com_texto(texto).protocolo()
+    atual = next(x for x in d_["tabelas"] if x["id"] == fx["id"])
+    texto = marca_celula(texto, d_, fx["id"], rel, nativa,
+                         ", ".join(atual["linhas"][nativa][rel] + [px]))
+    texto = regrava(texto, ctx.com_texto(texto).protocolo())
+    dm = ctx.com_texto(texto).protocolo()
+    base = R.le(ctx.texto_validacao, "registro")
+    for t in base:                     # a consulta de `tn` passa a ser a do plural `pl`
+        if R.chave_de(t) == R.chave(fn["id"], nativa, tn):
+            t["termo_informado"] = pl
+    tabelas = R.sincroniza(dm, base, excecoes=excecoes)
+    for t in tabelas:
+        if R.chave_de(t) == R.chave(fr["id"], nativa, Tr):
+            t["recusa_padronizacao"] = "nome próprio (autoteste)"
+    registro = R.escreve(tabelas)
+
+    def roda(gravar):
+        with tempfile.TemporaryDirectory() as tmp:
+            ctx_t, caminho = _ctx_temp(ctx, tmp, registro, texto)
+            proto = ctx_t.config.protocolo()
+            antes = (caminho.read_bytes(), proto.read_bytes())
+            feitas = []
+            original = T.chamada
+            T.chamada = lambda *a, **k: feitas.append(a)
+            try:
+                cod, out = _quieto(lambda: V.cmd_padronizar(
+                    ctx_t, types.SimpleNamespace(gravar=gravar)))
+            finally:
+                T.chamada = original
+            depois = (caminho.read_bytes(), proto.read_bytes())
+            return (cod, out, feitas, antes == depois,
+                    R.le(depois[0].decode("utf-8"), "registro"),
+                    ctx.com_texto(depois[1].decode("utf-8")).protocolo())
+
+    cod, out, feitas, iguais, _, _ = roda(False)
+    g.testa("`termos padronizar` sem `--gravar`: lista as trocas, nenhum arquivo alterado e "
+            "nenhuma requisição",
+            iguais and not feitas and f"trocar {Tc!r} por {tc!r}" in out
+            and f"trocar {pl!r} por {tn!r}" in out and f"trocar {Tr!r}" not in out,
+            out[:400])
+    g.testa("listagem: a proposta de caixa no Bloco 1 indica `termos padronizar --gravar`, e "
+            "a recusa entra na contagem do resumo",
+            "Bloco 1" in out and f"{Tc!r}" in out and CMD_PAD in out
+            and "1 proposta(s) de padronização recusada(s)" in out, out[:400])
+    cod, out, feitas, iguais, gravadas, d2 = roda(True)
+    f2 = {f["id"]: f for f in d2["tabelas"]}
+    cel = lambda fid, c: f2[fid]["linhas"][nativa][c]               # noqa: E731
+    por = R.por_chave(gravadas)
+    g.testa("`termos padronizar --gravar`: nenhuma requisição, a caixa e a forma base "
+            "aplicadas ao quadro, e as STRs regeneradas",
+            not feitas and tc in cel(fc["id"], livre) and Tc not in cel(fc["id"], livre)
+            and tn in cel(fn["id"], livre) and pl not in cel(fn["id"], livre)
+            and not diferencas(d2), f"{len(feitas)} {cod.name}")
+
+    def caixa_conserva(por_):
+        t = por_.get(R.chave(fc["id"], nativa, tc), {})
+        return R.consultado(t) and R.aceite(t) is True
+
+    def numero_aguarda(por_):
+        t = por_.get(R.chave(fn["id"], nativa, tn))
+        return t is not None and not R.consultado(t) \
+            and R.chave(fn["id"], nativa, pl) not in por_
+
+    g.testa("troca só de caixa: a tabela do termo conserva consulta e aceite",
+            caixa_conserva(por), f"{por.get(R.chave(fc['id'], nativa, tc))}")
+    g.testa("troca de número: a forma base entra aguardando consulta, e a tabela do plural "
+            "sai", numero_aguarda(por), f"{por.get(R.chave(fn['id'], nativa, tn))}")
+    injetado = dict(por)
+    injetado[R.chave(fc["id"], nativa, tc)] = {"faceta": fc["id"], "idioma": nativa,
+                                               "termo_informado": tc}
+    injetado[R.chave(fn["id"], nativa, tn)] = {**por[R.chave(fn["id"], nativa, tn)],
+                                               "consultado_em": DATA}
+    g.testa("tabela perdida na caixa ou transferida no número seriam detectadas (o caso "
+            "falharia)", not caixa_conserva(injetado) and not numero_aguarda(injetado))
+    g.testa("recusa: o termo recusado fica sem troca, e a tabela conserva "
+            "`recusa_padronizacao`",
+            Tr in cel(fr["id"], livre)
+            and por.get(R.chave(fr["id"], nativa, Tr), {}).get("recusa_padronizacao"),
+            f"{cel(fr['id'], livre)}")
+    g.testa("forma já no CT: a troca não é aplicada, e a listagem diz que fica a decidir à mão",
+            px in cel(fx["id"], rel) and tx in cel(fx["id"], livre)
+            and any(repr(px) in x and "decidir à mão" in x for x in out.split("\n")),
+            out[-400:])
+    g.testa("`termos padronizar --gravar` não adota termo nem grava aceite",
+            not any(t.get("termo_adotado") for t in gravadas)
+            and all(R.aceite(t) == R.aceite(R.por_chave(tabelas).get(R.chave_de(t), {}))
+                    for t in gravadas if R.chave_de(t) in R.por_chave(tabelas)))
+
+    aguardando_r = [{"faceta": fr["id"], "idioma": nativa, "termo_informado": Tr,
+                     "recusa_padronizacao": "nome próprio (autoteste)"}]
+
+    def preserva():
+        regravada = R.le(R.escreve(R.sincroniza(dm, aguardando_r, excecoes=excecoes)),
+                         "registro")
+        return R.por_chave(regravada).get(R.chave(fr["id"], nativa, Tr), {}).get(
+            "recusa_padronizacao") == "nome próprio (autoteste)"
+    original_ret = R.CAMPOS_RET
+    R.CAMPOS_RET = tuple(c for c in original_ret if c != "recusa_padronizacao")
+    try:
+        sem_regra = preserva()
+    finally:
+        R.CAMPOS_RET = original_ret
+    g.testa("recusa sobrevive à regravação do registro, inclusive na tabela aguardando "
+            "consulta; sem a regra, sairia (o caso falharia)", preserva() and not sem_regra)
+    from . import resultado                                         # noqa: PLC0415
+    cod_r, msgs_r = resultado(lambda: R.le(R.escreve(aguardando_r).replace(
+        '"nome próprio (autoteste)"', "true"), "registro"))
+    g.testa("recusa não textual reprova a leitura (DADOS), nomeando a tabela e o campo",
+            cod_r == Saida.DADOS and repr(Tr) in msgs_r[0]
+            and "recusa_padronizacao" in msgs_r[0], f"{cod_r.name} {msgs_r[:1]}")
+
+    original_rec = P.recusas
+    P.recusas = lambda t: set()
+    try:
+        sem_recusa = P.plano(dm, tabelas, excecoes)
+    finally:
+        P.recusas = original_rec
+    g.testa("recusa ignorada: a troca do termo recusado seria aplicada (o caso falharia)",
+            any(f"trocar {Tr!r}" in x for x in sem_recusa.aplicaveis))
+    original_pres, original_dup = P._presente, Q.duplicata
+    P._presente, Q.duplicata = (lambda *a: False), (lambda *a: False)
+    try:
+        sem_ct = P.plano(dm, tabelas, excecoes)
+    finally:
+        P._presente, Q.duplicata = original_pres, original_dup
+    g.testa("forma já no CT desligada: a troca de `px` seria aplicada (o caso falharia)",
+            any(f"trocar {px!r}" in x for x in sem_ct.aplicaveis))
+    original_chamada, original_plano = T.chamada, P.plano
+    T.chamada = lambda *a, **k: (_ for _ in ()).throw(AssertionError("requisição"))
+    P.plano = lambda *a, **k: T.chamada("u", "search", "x")
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            ctx_t, _ = _ctx_temp(ctx, tmp, registro, texto)
+            _quieto(lambda: V.cmd_padronizar(ctx_t, types.SimpleNamespace(gravar=True)))
+        pegou = False
+    except AssertionError:
+        pegou = True
+    finally:
+        T.chamada, P.plano = original_chamada, original_plano
+    g.testa("padronização com rede: uma requisição seria detectada (o caso falharia)", pegou)
+
+
+CMD_PAD = "termos padronizar --gravar"

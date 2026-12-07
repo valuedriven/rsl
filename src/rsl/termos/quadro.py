@@ -6,7 +6,7 @@ As ações vêm do registro da validação (`[dados] validacao`), na ordem:
    "Descritores correspondentes", senão a de "Termos sinônimos ou relacionados", senão a de
    "Termo livre"; dentro da linha, o idioma nativo antes dos demais; persistindo empate, a
    primeira ocorrência. A célula esvaziada segue a completude de idiomas;
-1. **substituir** o termo pelo `termo_adotado`, quando a forma difere pela normalização. O
+1. **substituir** o termo pelo `termo_adotado`, quando a forma difere pela normaliza_termoção. O
    termo adotado ocupa o lugar do termo na mesma célula, e a tabela do registro é
    **transferida** para ele: mantém consulta, recomendação e aceite, com `termo_adotado`
    esvaziado, e o termo não volta a ser consultado;
@@ -40,7 +40,7 @@ from dataclasses import dataclass, field
 
 from .. import gramatica as G
 from ..leitura import LINHAS, lingua_nativa
-from ..markdown import celulas, monta_linha, normaliza
+from ..markdown import celulas, monta_linha, normaliza_termo
 from . import registro as R
 from .decisao import ROTULO, linha_da_tabela
 
@@ -80,7 +80,7 @@ def ja_no_mesmo_ct(ja, f):
 
 def duplicata(d, fid, idioma, termo):
     """A forma `termo`, no `idioma`, já consta de outra célula do CT `fid`: regra de
-    `coerencia.mesma_forma` (normalização dentro do idioma, acento preservado entre idiomas).
+    `coerencia.mesma_forma` (normaliza_termoção dentro do idioma, acento preservado entre idiomas).
     Nomeada para que o autoteste a troque e prove que o caso falharia sem ela."""
     from ..coerencia import mesma_forma                            # noqa: PLC0415
     f = next((x for x in d["tabelas"] if x["id"] == fid), None)
@@ -135,7 +135,7 @@ def planeja(d, tabelas, excecoes=None, incluir=()):
             plano.por_termo.append((f["id"], termo, idioma, texto))
 
     def presentes(idioma):
-        return {normaliza(x): (fid, c) for fid, ls in linhas.items()
+        return {normaliza_termo(x): (fid, c) for fid, ls in linhas.items()
                 for c in LINHAS for x in ls[idioma][c]}
 
     # 1. substituições, com a transferência da tabela.
@@ -147,17 +147,17 @@ def planeja(d, tabelas, excecoes=None, incluir=()):
                 for pos, termo in enumerate(list(celula)):
                     t = por.get(R.chave(f["id"], idioma, termo))
                     aj = caixa_baixa(((t or {}).get("termo_adotado") or "").strip())
-                    if not aj or normaliza(aj) == normaliza(termo):
+                    if not aj or normaliza_termo(aj) == normaliza_termo(termo):
                         continue
                     acao = f"substituir {termo!r} por {aj!r} {_onde(f, idioma)}"
-                    if normaliza(singular(aj, idioma, excecoes or {}) or "") == normaliza(termo):
+                    if normaliza_termo(singular(aj, idioma, excecoes or {}) or "") == normaliza_termo(termo):
                         texto = (f"{acao}: dispensada — {aj!r} é o plural de {termo!r}; o "
                                  f"quadro fica na forma sem flexão, e o plural é derivado por "
                                  f"base")
                         plano.dispensadas.append(texto)
                         plano.por_termo.append((f["id"], idioma, termo, texto))
                         continue
-                    ja = presentes(idioma).get(normaliza(aj))
+                    ja = presentes(idioma).get(normaliza_termo(aj))
                     if ja is not None and ja_no_mesmo_ct(ja, f):
                         continue        # já no mesmo CT: trocar duplicaria o termo
                     if ja is not None:

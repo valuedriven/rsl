@@ -116,11 +116,11 @@ tipo = "nao_contavel"
 origem = "substantivo de processo ou de área, sem plural (decisão de 2026-11-23)"
 
 [[excecoes]]
-termo = "métodos de ensino"
+termo = "método de ensino"
 idioma = "pt"
 tipo = "irregular"
-formas = ["método de ensino"]
-origem = "descritor já flexionado no plural; o singular é a forma de número complementar, como em `fatores de rendimento escolar`"
+formas = ["métodos de ensino"]
+origem = "descritor no plural no instrumento (`métodos de ensino`); o quadro adota a forma base, e o plural é a forma de número"
 
 [[excecoes]]
 termo = "educational practices"

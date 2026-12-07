@@ -9,10 +9,12 @@ Campos e quem os escreve:
 - do script: `consultado_em` (marcador de congelamento), `termos_localizados` (lista de
   termos, cada um com o instrumento que o devolveu entre parênteses,
   `"Teaching methods (unesco)"`; com recomendação, o primeiro é o recomendado; sem nada
-  devolvido, `["sem sugestões"]`), `recomendacao` (`descritor`, `sinônimo` ou vazio) e
-  `termo_recomendado` (o rótulo, sem o instrumento, calculado de `termos_localizados`);
-- do pesquisador: `aceite_ReT` (booleano; ausente é sem decisão) e `termo_adotado` (a forma
-  aceita, quando diferente).
+  devolvido, `["sem sugestões"]`), `termo_recomendado` (o rótulo, sem o instrumento, na
+  forma base e em caixa baixa, calculado de `termos_localizados`) e `recomendacao`
+  (`descritor`, `sinônimo` ou vazio);
+- do pesquisador: `recusa_padronizacao` (o motivo, quando o ReT recusa a padronização do
+  termo), `termo_adotado` (a forma aceita, quando diferente) e `aceite_ReT` (booleano ou
+  vazio; vazio ou ausente é sem decisão), este por último.
 
 A tabela só com a identificação é termo aguardando consulta. O registro é sincronizado com o
 quadro por construção (`sincroniza`): o registro em memória é sempre gerado das chaves do
@@ -23,9 +25,10 @@ A leitura aceita o layout anterior e converte em memória `termo` → `termo_inf
 `termos_recomendados` → `termos_localizados` e `parecer_ReT = ok/não` → `aceite_ReT =
 true/false`, com valor vazio ausente; o primeiro `--gravar` regrava no layout novo. Campo
 desconhecido, identificação ausente, chave repetida, valor fora do domínio, nome antigo e
-nome novo na mesma tabela, `aceite_ReT` não booleano, `termo_recomendado` no layout anterior e
-o formato anterior (`[[decisoes]]`) reprovam a leitura com DADOS, nomeando a tabela. A
-regravação normaliza o arquivo e descarta comentários escritos à mão.
+nome novo na mesma tabela, `aceite_ReT` que não seja booleano nem vazio, `recusa_padronizacao`
+que não seja texto, `termo_recomendado` no layout anterior e o formato anterior
+(`[[decisoes]]`) reprovam a leitura com DADOS, nomeando a tabela. A regravação normaliza_termo o
+arquivo e descarta comentários escritos à mão.
 
 Este módulo não decide nem consulta: valida a forma, lê, sincroniza e escreve.
 """
@@ -38,14 +41,13 @@ import re
 import tomllib
 
 from ..erros import DadosInvalidos
-from ..markdown import normaliza
+from ..markdown import normaliza_termo
 
 CAMPOS_ID = ("faceta", "idioma", "termo_informado")
-# `termos_localizados` antes de `recomendacao`: a ordem é a do arquivo, e o termo
-# recomendado é o primeiro item da lista.
-CAMPOS_SCRIPT = ("consultado_em", "termos_localizados", "recomendacao",
-                 "termo_recomendado")
-CAMPOS_RET = ("aceite_ReT", "termo_adotado")
+# `termo_recomendado` antes de `recomendacao`: o termo recomendado é o primeiro item da
+# lista e a recomendação é a linha esperada dele.
+CAMPOS_SCRIPT = ("consultado_em", "termos_localizados", "termo_recomendado", "recomendacao")
+CAMPOS_RET = ("recusa_padronizacao", "termo_adotado", "aceite_ReT")
 CAMPOS = CAMPOS_ID + CAMPOS_SCRIPT + CAMPOS_RET
 
 # Layout anterior: o nome antigo é aceito e convertido; antigo e novo na mesma tabela
@@ -66,17 +68,18 @@ RECOMENDACOES = (REC_DESCRITOR, REC_SINONIMO)
 
 CABECALHO = (
     "# Registro da validação terminológica: uma tabela [[termos]] por termo do quadro.\n"
-    "# O pesquisador edita só `aceite_ReT` (true ou false; ausente é sem decisão) e\n"
-    "# `termo_adotado`. Os demais campos são do script (`python3 -m rsl termos buscar\n"
-    "# --gravar`); para reconsultar um termo, apagar consultado_em, termos_localizados,\n"
-    "# recomendacao e termo_recomendado. Termo consultado sem sugestão recebe\n"
-    "# `aceite_ReT = true` do script.\n"
-    "# A regravação normaliza o arquivo e descarta comentários escritos à mão.\n")
+    "# O pesquisador edita `recusa_padronizacao` (o motivo da recusa da padronização), "
+    "`termo_adotado`\n"
+    "# e `aceite_ReT` (true, false ou \"\"; vazio ou ausente é sem decisão). Os demais campos\n"
+    "# são do script (`python3 -m rsl termos buscar --gravar`); para reconsultar um termo,\n"
+    "# apagar consultado_em, termos_localizados, termo_recomendado e recomendacao. Termo\n"
+    "# consultado sem sugestão recebe `aceite_ReT = true` do script.\n"
+    "# A regravação normaliza_termo o arquivo e descarta comentários escritos à mão.\n")
 
 
 def chave(faceta, idioma, termo):
     """Chave lógica de uma tabela: faceta, idioma e termo normalizado."""
-    return (str(faceta), idioma, normaliza(termo))
+    return (str(faceta), idioma, normaliza_termo(termo))
 
 
 def chave_de(tabela):
@@ -210,10 +213,14 @@ def le(texto, caminho):
             if campo not in t:
                 continue
             if campo == "aceite_ReT":
-                if not isinstance(t[campo], bool):
-                    raise DadosInvalidos(f"{onde}: `aceite_ReT` {t[campo]!r} não é booleano; "
-                                         f"admitidos: true, false ou ausente")
-                item[campo] = t[campo]
+                valor = t[campo]
+                if isinstance(valor, bool):
+                    item[campo] = valor
+                elif isinstance(valor, str) and valor.strip() == "":
+                    pass                    # vazio é sem decisão
+                else:
+                    raise DadosInvalidos(f"{onde}: `aceite_ReT` {valor!r} fora do domínio; "
+                                         f"admitidos: true, false, \"\" ou ausente")
                 continue
             if campo == "termos_localizados":
                 valor = t[campo]
@@ -238,17 +245,19 @@ def _string(valor):
 
 def escreve(tabelas):
     """Texto TOML determinístico: as tabelas na ordem recebida, sem campo vazio do script.
-    Na tabela de termo consultado, `termo_adotado` é sempre escrito, vazio quando não
-    preenchido, para que o pesquisador o encontre no arquivo; `aceite_ReT` só é escrito
-    quando há decisão (true ou false). A do termo aguardando consulta fica só com a
-    identificação."""
+    Na tabela de termo consultado, `termo_adotado` e `aceite_ReT` são sempre escritos, vazios
+    quando não preenchidos, para que o pesquisador os encontre no arquivo; `aceite_ReT` vazio
+    é sem decisão. A do termo aguardando consulta fica com a identificação e, se houver, a
+    `recusa_padronizacao` e o aceite já dado (true ou false)."""
     partes = [CABECALHO.rstrip()]
     for t in tabelas:
         linhas = ["[[termos]]"]
         for campo in CAMPOS:
             if campo == "aceite_ReT":
-                if isinstance(t.get(campo), bool):
-                    linhas.append(f"{campo} = {'true' if t[campo] else 'false'}")
+                valor = t.get(campo)
+                if isinstance(valor, bool) or consultado(t):
+                    linhas.append(f"{campo} = " + ("true" if valor is True else
+                                                   "false" if valor is False else '""'))
                 continue
             if campo == "termo_adotado":
                 if consultado(t):
@@ -286,11 +295,14 @@ def termos_do_quadro(d):
                 yield f["id"], idioma, termo
 
 
-def sincroniza(d, tabelas, ligada=True):
+def sincroniza(d, tabelas, ligada=True, excecoes=None, recalcula=True):
     """O registro em memória gerado das chaves do quadro: para cada termo, a tabela lida com
     a mesma chave (com a grafia do quadro), ou uma tabela nova, só com a identificação.
-    Tabela sem termo no quadro não é copiada. `ligada=False` desliga a regra, copiando também
-    as tabelas excedentes (para o autoteste provar que o caso falharia sem ela)."""
+    Tabela sem termo no quadro não é copiada. `excecoes`: as exceções de flexão, para o
+    `termo_recomendado` na forma base. `recalcula=False` conserva a tabela lida como está
+    (sem recalcular o termo recomendado nem preencher aceite), para a padronização, que não
+    adota termo nem grava aceite. `ligada=False` desliga a regra, copiando também as tabelas
+    excedentes (para o autoteste provar que o caso falharia sem ela)."""
     por_chave = {chave_de(t): t for t in tabelas or []}
     saida, usadas = [], set()
     for fid, idioma, termo in termos_do_quadro(d):
@@ -300,8 +312,8 @@ def sincroniza(d, tabelas, ligada=True):
         usadas.add(k)
         lida = por_chave.get(k, {})
         nova = {c: lida[c] for c in CAMPOS_SCRIPT + CAMPOS_RET if c in lida}
-        saida.append(atualiza({"faceta": fid, "idioma": idioma, "termo_informado": termo,
-                               **nova}))
+        tabela = {"faceta": fid, "idioma": idioma, "termo_informado": termo, **nova}
+        saida.append(atualiza(tabela, excecoes) if recalcula else tabela)
     if not ligada:
         saida += [t for k, t in por_chave.items() if k not in usadas]
     return saida
@@ -360,7 +372,7 @@ def rotulo(item):
 
 
 def _forma(texto):
-    return normaliza(texto).replace("-", " ")
+    return normaliza_termo(texto).replace("-", " ")
 
 
 def semelhanca(termo, item):
@@ -378,50 +390,64 @@ def ordena(termo, itens, fixo=0):
     return list(itens[:fixo]) + [x for _, x in resto]
 
 
-def recomendado(tabela):
+def _forma_base(rotulo, tabela, excecoes):
+    """O rótulo na forma base (quando as regras e exceções de flexão a decidem) e em caixa
+    baixa, preservando sigla e palavra com maiúscula interna. O número do rótulo fica quando
+    é indecidível."""
+    from .padronizacao import caixa_baixa, singular                 # noqa: PLC0415
+    base = singular(rotulo, tabela.get("idioma", ""), excecoes or {}) or rotulo
+    return caixa_baixa(base)
+
+
+def recomendado(tabela, excecoes=None):
     """O `termo_recomendado` calculado de `termos_localizados`: com `recomendacao`, o primeiro
     item, que é o termo recomendado; sem recomendação, o mais próximo de `termo_informado`
     pela semelhança de grafia; sem sugestões, o próprio `termo_informado`. Devolve o rótulo,
-    sem o instrumento."""
+    sem o instrumento, na forma base e em caixa baixa (o número do rótulo fica quando é
+    indecidível)."""
     itens = tabela.get("termos_localizados") or []
     if not itens or sem_sugestoes(tabela):
         return (tabela.get("termo_informado") or "").strip()
     if tabela.get("recomendacao"):
-        return rotulo(itens[0])
-    return rotulo(ordena(tabela.get("termo_informado") or "", itens)[0])
+        escolhido = rotulo(itens[0])
+    else:
+        escolhido = rotulo(ordena(tabela.get("termo_informado") or "", itens)[0])
+    return _forma_base(escolhido, tabela, excecoes)
 
 
-def atualiza(tabela):
+def atualiza(tabela, excecoes=None):
     """Recalcula `termo_recomendado` e preenche `aceite_ReT = true` quando a lista é
-    `["sem sugestões"]` e o aceite está ausente (decisão do pesquisador, 2026-12-04). Aceite
-    já dado, true ou false, não é sobrescrito."""
+    `["sem sugestões"]` e o aceite está sem decisão (decisão do pesquisador, 2026-12-04).
+    Aceite já dado, true ou false, não é sobrescrito."""
     if tabela.get("termos_localizados"):
-        tabela["termo_recomendado"] = recomendado(tabela)
-    if sem_sugestoes(tabela) and "aceite_ReT" not in tabela:
+        tabela["termo_recomendado"] = recomendado(tabela, excecoes)
+    if sem_sugestoes(tabela) and not decidido(tabela):
         tabela["aceite_ReT"] = True
     return tabela
 
 
-def adota(tabela, restrita=True):
+def adota(tabela, restrita=True, excecoes=None):
     """Com `aceite_ReT = true` e `termo_adotado` vazio, o termo adotado é o
-    `termo_recomendado`, quando a forma dele difere da do `termo_informado` pela normalização,
-    haja ou não recomendação, escrito em caixa baixa. Sem aceite (false ou ausente), nada é
-    adotado. Devolve o termo adotado agora, ou None. `restrita=False` desliga as restrições de
-    aceite, de forma igual e de plural (para o autoteste provar que o caso falharia sem elas).
+    `termo_recomendado`, quando a forma dele difere da do `termo_informado` pela normaliza_termoção,
+    haja ou não recomendação, escrito na forma base e em caixa baixa. Sem aceite (false ou
+    ausente), nada é adotado. Devolve o termo adotado agora, ou None. `restrita=False` desliga
+    as restrições de aceite, de forma igual e de plural (para o autoteste provar que o caso
+    falharia sem elas).
     """
     if (tabela.get("termo_adotado") or "").strip():
         return None
     if restrita and aceite(tabela) is not True:
         return None
-    rec = (tabela.get("termo_recomendado") or "").strip() or recomendado(tabela)
+    rec = (tabela.get("termo_recomendado") or "").strip() \
+        or recomendado(tabela, excecoes)
     if not rec:
         return None
     termo = tabela.get("termo_informado", "")
-    if restrita and normaliza(rec) == normaliza(termo):
+    if restrita and normaliza_termo(rec) == normaliza_termo(termo):
         return None
     from .padronizacao import caixa_baixa, singular                 # noqa: PLC0415
-    if restrita and normaliza(singular(rec, tabela.get("idioma", ""), {}) or "") \
-            == normaliza(termo):
+    if restrita and normaliza_termo(singular(rec, tabela.get("idioma", ""), excecoes or {}) or "") \
+            == normaliza_termo(termo):
         return None         # só o plural do termo: o quadro fica na forma base
     rec = caixa_baixa(rec)          # o quadro registra o termo em caixa baixa
     tabela["termo_adotado"] = rec

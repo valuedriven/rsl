@@ -1,6 +1,6 @@
 ---
 name: estabelecer-controle-terminologico
-description: "Controle terminológico (M3/E1) com `termos validar` e `termos buscar`: consistência do quadro, duplicata no CT, versão entre idiomas, consulta a tesauros, aceite e adoção do termo recomendado. Use ao validar vocabulário ou consultar tesauro."
+description: "Controle terminológico (M3/E1) com `termos validar`, `termos padronizar` e `termos buscar`: consistência do quadro, padronização, duplicata no CT, versão entre idiomas, consulta a tesauros, aceite e adoção do termo recomendado. Use ao validar vocabulário ou consultar tesauro."
 ---
 
 # Controle terminológico
@@ -13,32 +13,40 @@ sistemática isso contamina o registro e destrói a reprodutibilidade.
 
 O passo é conduzido por dois comandos: `python3 -m rsl termos validar`, a etapa 1, a
 listagem e a sugestão de versão nas células pendentes, e `python3 -m rsl termos buscar`, a
-etapa 2. A **etapa 1** é a do quadro completo: o quadro tem de estar consistente e com a
+etapa 2. `python3 -m rsl termos padronizar` aplica ao quadro o que o Bloco 1 tem de resposta
+única. A **etapa 1** é a do quadro completo: o quadro tem de estar consistente e com a
 versão de cada termo nativo nos demais idiomas. A **etapa 2** é a dos vocabulários
 controlados.
 
 | Etapa | Fase | O que faz | Grava? |
 | --- | --- | --- | --- |
 | 1 | Consistência | as regras de `documentos validar` sobre o quadro e o registro: repetição, duplicata no CT, linha esperada, domínios, sincronia, atribuição única | não |
-| 1 | Padronização | recomenda a forma base de todo termo flexionado e a caixa baixa de todo termo com inicial maiúscula (fora de sigla), propõe uma forma para as que só diferem por hífen e lista a forma igual entre idiomas em linhas diferentes | não; só proposta |
+| 1 | Padronização | recomenda a forma base de todo termo flexionado e a caixa baixa de todo termo com inicial maiúscula (fora de sigla), propõe uma forma para as que só diferem por hífen, lista a forma igual entre idiomas em linhas diferentes e aponta a exceção de flexão invertida; a proposta de termo com `recusa_padronizacao` sai da listagem e entra na contagem do resumo | não; só proposta |
+| 1 | Aplicação da padronização (`termos padronizar --gravar`) | sem rede, retira a repetição e a duplicata pela precedência publicada e troca o termo pela forma base e pela caixa baixa; não troca termo com recusa nem para forma já no mesmo CT e idioma (fica a decidir à mão); não aplica hífen, forma entre idiomas, célula pendente nem atribuição única; edita o quadro, regenera as STRs e sincroniza o registro (a troca só de caixa conserva a tabela; a de número põe a forma base aguardando consulta), sem adotar nem gravar aceite | só com `--gravar` |
 | 1 | Completude de idiomas | célula vazia de idioma que não é o nativo, numa linha cuja célula nativa tem termo, é pendência; vale para as três linhas, inclusive "Termo livre" | não |
 | 1 | STRs (relato) | depois dos blocos, a diferença por faceta entre a STR do protocolo e a gerada do quadro: termos a acrescentar, a retirar, subsumidos e duplicidades; é só relato, recomenda `strings gerar` para o detalhe e não muda o código de saída | não; só relato |
 | 1 | Sincronização (`termos validar --gravar`) | consulta só as células pendentes de idioma e inclui o candidato mais próximo que não recrie duplicata; grava o registro sincronizado com o quadro (o termo novo entra aguardando consulta; a tabela órfã sai), recalcula `termo_recomendado`, adota com `aceite_ReT = true`, retira as duplicatas pela precedência publicada, aplica ao quadro a substituição pelo termo adotado (em caixa baixa) e a mudança para a linha esperada, e regenera as STRs divergentes mesmo sem ação sobre o quadro | só com `--gravar` |
 | 2 | Busca (`termos buscar --gravar`) | consulta os termos aguardando consulta nos instrumentos `Automático`, sob a trava, e grava só o registro; não edita o protocolo nem imprime a listagem (para ela e para aplicar as ações: `termos validar` e `termos validar --gravar`) | só com `--gravar` |
 | 2 | Outros idiomas | para cada termo consultado na execução com recomendação, e para o termo livre nativo (sinônimos nas demais línguas), candidatos nos demais idiomas, com identificador, tipo de relação, grupo sugerido e a forma em caixa baixa | não; só impressos |
 | 2 | Sugestão (`termos sugerir`) | para cada célula pendente, candidatos no idioma dela a partir dos termos nativos da linha | não; só impressos |
-| — | Listagem | só as pendências, por bloco de verificação (1, consistência do quadro; 2, sincronia do registro; 3, validação nos instrumentos), CT e termo, cada ocorrência com a sugestão: o que reprova (inclusive a duplicata, o que será retirado e o que sobrevive), dessincronia, células pendentes de idioma (com a sugestão do registro e os candidatos dos instrumentos), aceites a dar, aguardando consulta, termos a adotar, ações sobre o quadro e propostas; de cada termo, só o primeiro dos termos localizados | não |
+| — | Listagem | só as pendências, por bloco de verificação (1, consistência do quadro; 2, sincronia do registro; 3, validação nos instrumentos), CT e termo; os três blocos aparecem sempre, o vazio com "Bloco N — sem ocorrências"; cada ocorrência com a sugestão, e a do Bloco 1 com o que a corrige: o que reprova (inclusive a duplicata, o que será retirado e o que sobrevive), dessincronia, células pendentes de idioma (com a sugestão do registro e os candidatos dos instrumentos), aceites a dar, aguardando consulta, termos a adotar, ações sobre o quadro e propostas; de cada termo, só o primeiro dos termos localizados | não |
 
-- **A trava.** O `termos buscar --gravar` só executa a etapa 2 sem pendência na etapa 1. Duas
-  coisas travam: a reprovação da consistência **do quadro** (termo repetido na célula,
-  duplicata no CT, termo em mais de uma linha do CT, atribuição única) e a célula pendente
-  de idioma. Com pendência, nenhuma requisição é feita, o registro e o protocolo ficam
-  idênticos, a listagem nomeia cada pendência e o código é REPROVADO. Não travam: a
-  reprovação que depende do registro (dessincronia, divergência estrita de "Descritores
-  correspondentes"), que a sincronização corrige, e a padronização, que é só proposta. O
-  `termos validar --gravar` não é travado: consulta só as células pendentes e retira a
-  duplicata mesmo com a etapa 1 reprovada por duplicata; as demais reprovações continuam
-  bloqueando a edição do protocolo.
+- **A trava.** O `termos buscar --gravar` só executa a etapa 2 sem ocorrência nos Blocos 1 e
+  2 da listagem: a trava é calculada das mesmas ocorrências que a listagem mostra nesses
+  blocos. Travam a reprovação da consistência **do quadro** (termo repetido na célula,
+  duplicata no CT, termo em mais de uma linha do CT, atribuição única), a célula pendente de
+  idioma, a proposta de padronização sem recusa, a exceção de flexão invertida e a
+  dessincronia do registro (inclusive a versão recém-incluída, que ainda não tem tabela). Com
+  ocorrência, nenhuma requisição é feita, o registro e o protocolo ficam idênticos, a saída
+  nomeia cada ocorrência com o comando que a corrige e o código é REPROVADO. Não travam a
+  divergência só relatada (validação incompleta) nem o Bloco 3. O `termos validar --gravar`
+  não é travado: consulta só as células pendentes e retira a duplicata mesmo com a etapa 1
+  reprovada por duplicata; as demais reprovações continuam bloqueando a edição do protocolo.
+- **O que corrige cada ocorrência do Bloco 1.** Repetição, duplicata, forma base e caixa:
+  `termos padronizar --gravar`, ou a recusa no registro. Hífen e forma igual entre idiomas: a
+  edição do quadro pelo ReT, ou a recusa. Célula pendente: a versão ou o marcador, com
+  `termos sugerir` e `versoes validar`. Exceção invertida: inverter ou retirar a exceção no
+  arquivo de flexões. Atribuição única: a edição do quadro.
 - **O quadro prioriza a caixa baixa.** A padronização recomenda a caixa baixa de todo termo
   com inicial maiúscula (conferir nome próprio), e a adoção e a substituição escrevem em
   caixa baixa, preservando sigla e palavra com maiúscula interna. O rótulo do instrumento é
@@ -68,7 +76,10 @@ controlados.
   adota com `aceite_ReT = true`, retira as duplicatas, aplica as ações ao quadro e regenera
   as STRs divergentes, mesmo sem ação no quadro; e lista ao fim. É o que corrige a
   dessincronia e o que grava a STR do quadro.
-- `termos buscar --gravar`: sem pendência na etapa 1, consulta o que falta e grava o
+- `termos padronizar`: **sem gravar**, imprime as trocas e retiradas que faria e as que
+  ficam a decidir à mão, e a listagem; nenhuma requisição. Com `--gravar`, aplica-as ao
+  quadro, regenera as STRs e sincroniza o registro, sem rede.
+- `termos buscar --gravar`: sem ocorrência nos Blocos 1 e 2, consulta o que falta e grava o
   registro; as ações sobre o quadro ficam para `termos validar --gravar`. A lista inteira de
   termos localizados de cada termo está no registro; a listagem mostra só o primeiro.
 - `termos sugerir`: candidatos dos instrumentos para as células pendentes. **Não
@@ -82,40 +93,46 @@ controlados.
   assim.
 
 O código de saída da listagem é o da consistência, como em `documentos validar`. A
-padronização e os outros idiomas nunca o mudam, e o `--gravar` travado sai com REPROVADO.
+padronização e os outros idiomas nunca o mudam; a proposta de padronização sem recusa trava
+o `termos buscar --gravar`, que sai com REPROVADO.
 
 ## 2. A ordem de trabalho
 
 1. **Listar** (`termos validar`) e ler o que reprova (inclusive a duplicata), as células
    pendentes de idioma e os candidatos dos instrumentos, os aceites pendentes e, na seção das
    STRs, a diferença entre a STR do protocolo e a gerada do quadro.
-2. **Sincronizar** (`termos validar --gravar`), se a listagem aponta dessincronia, duplicata,
+2. **Padronizar** (`termos padronizar`, depois `termos padronizar --gravar`), se o Bloco 1
+   aponta repetição, duplicata, forma base ou caixa. Antes, o ReT recusa no registro
+   (`recusa_padronizacao`, com o motivo) o que não deve mudar, como o nome próprio; a troca
+   que resultaria em forma já no CT fica a decidir à mão. Hífen, forma igual entre idiomas e
+   exceção invertida são decisão do ReT sobre o quadro ou o arquivo de flexões.
+3. **Sincronizar** (`termos validar --gravar`), se a listagem aponta dessincronia, duplicata,
    célula pendente com candidato seguro ou STR divergente. Antes, incluir no quadro, com
    autorização, a tabela órfã sugerida que for adotada, para não perder a consulta. A
    duplicata que resta é retirada pela precedência publicada (linha antes de idioma), mesmo
    com a etapa 1 reprovada só por ela.
-3. **Completar o quadro (etapa 1).** Para cada célula pendente, ler as sugestões da
+4. **Completar o quadro (etapa 1).** Para cada célula pendente, ler as sugestões da
    listagem e do `termos sugerir`; o agente propõe a versão (seção 2.1) e confere os
    candidatos com `versoes validar`. O ReT decide: inclui a versão, ou põe
    o marcador `—` (ou `-`) quando não há equivalente. O agente edita o quadro só com autorização
    expressa do pesquisador, e cada alteração do quadro é emenda registrada pela skill
    `registrar-decisao`.
-4. **Decidir**, o pesquisador (ReT), com a Validação Temática:
+5. **Decidir**, o pesquisador (ReT), com a Validação Temática:
    - `aceite_ReT = true` ou `false` na tabela de cada termo consultado;
    - `termo_adotado`, quando a forma aceita difere da do quadro;
    - a edição que o comando não faz: incluir candidato de outro idioma, retirar termo, e as
      ações listadas como "a decidir à mão" (termo adotado que já consta do quadro, linha
      do termo com aceite `false`). O agente edita o quadro só com autorização expressa do
      pesquisador.
-5. **Buscar e aplicar** (`termos buscar --gravar`, depois `termos validar --gravar`): sem
-   pendência na etapa 1, o primeiro consulta os termos novos, inclusive as versões
+6. **Buscar e aplicar** (`termos buscar --gravar`, depois `termos validar --gravar`): sem
+   ocorrência nos Blocos 1 e 2, o primeiro consulta os termos novos, inclusive as versões
    recém-incluídas, e grava o registro; depois dos aceites, o segundo aplica ao quadro a
    substituição pelo termo adotado (com a tabela transferida ao termo adotado) e a mudança
    para a linha esperada, e regenera as STRs divergentes, mesmo sem ação no quadro. O
    protocolo é relido antes de gravar: editado durante a execução, não é gravado. **Cada
    aplicação é emenda de busca** (quadro → STR → expressões → procedimentos → execução →
    recuperação das sementes): conferir com `dependencias mostrar` e registrar pela skill `registrar-decisao`.
-6. **Listar** de novo e conferir que nada reprova.
+7. **Listar** de novo e conferir que nada reprova.
 
 ### 2.1 A versão nos demais idiomas
 
@@ -157,16 +174,18 @@ quadro). A mesma forma em dois idiomas são duas tabelas.
 | Campo | Quem escreve | O que é |
 | --- | --- | --- |
 | `consultado_em` | script | data da consulta; marca o termo como congelado |
+| `termos_localizados` | script | lista de termos com o instrumento entre parênteses, na forma do instrumento, `["Teaching methods (unesco)"]`; com recomendação, o recomendado primeiro; sem nada devolvido, `["sem sugestões"]` |
+| `termo_recomendado` | script | o rótulo do primeiro de `termos_localizados` quando há recomendação; sem recomendação, o mais próximo de `termo_informado` pela grafia; gravado na forma base (quando as regras e exceções de flexão a decidem) e em caixa baixa, preservando sigla e maiúscula interna (`Teaching methods` → `teaching method`); em `["sem sugestões"]`, o próprio `termo_informado` |
 | `recomendacao` | script | `descritor`, `sinônimo` ou vazio; nunca "termo livre" |
-| `termos_localizados` | script | lista de termos com o instrumento entre parênteses, `["Teaching methods (unesco)"]`; com recomendação, o recomendado primeiro; sem nada devolvido, `["sem sugestões"]` |
-| `termo_recomendado` | script | o primeiro de `termos_localizados` quando há recomendação; sem recomendação, o mais próximo de `termo_informado` pela grafia; em `["sem sugestões"]`, o próprio `termo_informado` |
-| `aceite_ReT` | pesquisador; o script só preenche `true` no termo sem sugestões | `true`, `false` ou ausente (sem decisão) |
+| `recusa_padronizacao` | pesquisador | o motivo da recusa da padronização do termo (texto); as propostas em que o termo figura saem da listagem e não são aplicadas; preservado enquanto o termo estiver no quadro |
 | `termo_adotado` | pesquisador | a forma aceita, se diferente; gravado sempre, vazio quando não há |
+| `aceite_ReT` | pesquisador; o script só preenche `true` no termo sem sugestões | `true`, `false` ou `""` (sem decisão; a ausência também é); por último, gravado sempre na tabela consultada |
 
 - **Layout anterior migrado.** A leitura aceita o layout antigo e converte em memória:
   `termo` → `termo_informado`, `termos_recomendados` → `termos_localizados`, `parecer_ReT =
   ok/não` → `aceite_ReT = true/false`, valor vazio → ausente. Nome antigo e nome novo na
-  mesma tabela, `aceite_ReT` não booleano e `termo_recomendado` no arquivo antigo reprovam. O
+  mesma tabela, `aceite_ReT` fora de `true`, `false` e `""`, `recusa_padronizacao` que não
+  seja texto e `termo_recomendado` no arquivo antigo reprovam. O
   primeiro `--gravar` regrava no layout novo.
 
 - **Sincronizado com o quadro por construção.** O `--gravar` regrava o registro a partir
@@ -174,7 +193,8 @@ quadro). A mesma forma em dois idiomas são duas tabelas.
   o parecer que tivesse, sem histórico. Registro em disco dessincronizado reprova em
   `documentos validar` e na fase 1, nomeando os termos ausentes e excedentes.
 - **Tabela só com a identificação é termo aguardando consulta.** Na tabela de termo
-  consultado, `termo_adotado` aparece sempre, vazio; `aceite_ReT` só quando há decisão.
+  consultado, `termo_adotado` e `aceite_ReT` aparecem sempre, nessa ordem, vazios sem
+  decisão (`""`).
 - **Congelamento.** Termo com `consultado_em` não é consultado de novo, com ou sem parecer.
   Para reconsultar, o pesquisador apaga `consultado_em`, `recomendacao`,
   `termos_localizados` e `termo_recomendado` da tabela. A mudança da tabela de
@@ -221,7 +241,7 @@ quadro). A mesma forma em dois idiomas são duas tabelas.
 - **A forma não se infere.** Casamento exato sem a forma informada pelo serviço (preferido
   ou não preferido) não gera recomendação: o rótulo vai para `termos_localizados`.
 - **Adoção do termo recomendado.** Com `aceite_ReT = true` e `termo_adotado` vazio, o
-  `--gravar` adota o `termo_recomendado` (sem o instrumento), haja ou não recomendação, quando
+  `--gravar` adota o `termo_recomendado` (sem o instrumento, na forma base e em caixa baixa), haja ou não recomendação, quando
   a forma dele difere da do termo pela normalização; a listagem anuncia antes o que será
   adotado, e `termo_adotado` já preenchido não é sobrescrito. O termo adotado diferente do
   termo do quadro é aplicado ao quadro pelo `--gravar`, salvo se já constar dele.
@@ -300,9 +320,11 @@ não resolveu, página que não abriu: o termo fica aguardando consulta. O contr
   a fase de outros idiomas parte das relações do termo de origem, e mesmo assim pode não
   achar candidato. **Ausência de candidato não é ausência de equivalente**: a consulta é
   pela forma, e a correspondência semântica entre idiomas não é verificada pela máquina.
-- **A padronização é proposta.** A forma base vem das exceções e regras de flexão do
-  projeto; onde elas não decidem, o termo não é relatado. A heurística de caixa não reconhece
-  nome próprio.
+- **A padronização é proposta até o `termos padronizar --gravar`.** A forma base vem das
+  exceções e regras de flexão do projeto; onde elas não decidem, o termo não é relatado. A
+  exceção invertida (a que declara como base o plural, pela regra, da forma que declara) não
+  gera proposta: é apontada para correção no arquivo de flexões. A heurística de caixa não
+  reconhece nome próprio: o ReT o protege com `recusa_padronizacao`.
 
 Estado corrente: ler em `termos validar` e em `python3 -m rsl pendencias mostrar`; não
 presumir que a validação foi executada.

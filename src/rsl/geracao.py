@@ -22,7 +22,7 @@ from . import gramatica as G
 from .erros import ProtocoloInvalido
 from .flexao import Indecidivel, plural_por_regra
 from .leitura import LINHAS
-from .markdown import celulas, linhas_de_tabela, normaliza, secao
+from .markdown import celulas, linhas_de_tabela, normaliza, normaliza_termo, secao
 from .saida import Saida
 
 
@@ -138,7 +138,7 @@ def atribuicao_unica(d):
     onde, grafia = {}, {}
     for f in d["tabelas"]:
         for x in candidatos(f, d["idiomas"], LINHAS):
-            k = normaliza(x)
+            k = normaliza_termo(x)
             grafia.setdefault(k, x)
             onde.setdefault(k, [])
             if f["id"] not in onde[k]:

@@ -14,7 +14,7 @@ import argparse
 VERBOS = frozenset({
     "mostrar", "validar", "avaliar", "medir", "ensaiar", "diagnosticar", "simular", "gerar",
     "derivar", "iniciar", "sondar", "importar", "obter", "sincronizar", "buscar", "sugerir",
-    "deduplicar", "complementar", "atualizar", "executar",
+    "padronizar", "deduplicar", "complementar", "atualizar", "executar",
 })
 
 PLACEHOLDERS = frozenset({
