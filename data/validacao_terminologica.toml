@@ -167,6 +167,12 @@ aceite_ReT = false
 faceta = "FCT1"
 idioma = "en"
 termo_informado = "classification system"
+consultado_em = "2026-12-07T12:50:55-03:00"
+termos_localizados = ["Classification systems (unesco)"]
+termo_recomendado = "classification system"
+recomendacao = "descritor"
+termo_adotado = ""
+aceite_ReT = ""
 
 [[termos]]
 faceta = "FCT1"
@@ -980,24 +986,24 @@ aceite_ReT = true
 [[termos]]
 faceta = "FCT3"
 idioma = "en"
-termo_informado = "educational practices"
-consultado_em = "2026-11-25T10:05:53-03:00"
+termo_informado = "educational practice"
+consultado_em = "2026-12-07T07:39:50-03:00"
 termos_localizados = ["Educational Practices (eric)"]
 termo_recomendado = "educational practice"
 recomendacao = "descritor"
-termo_adotado = "Educational Practices"
-aceite_ReT = true
+termo_adotado = ""
+aceite_ReT = ""
 
 [[termos]]
 faceta = "FCT3"
 idioma = "en"
-termo_informado = "teaching methods"
-consultado_em = "2026-11-25T10:06:04-03:00"
+termo_informado = "teaching method"
+consultado_em = "2026-12-07T12:50:57-03:00"
 termos_localizados = ["Teaching methods (unesco)"]
 termo_recomendado = "teaching method"
 recomendacao = "descritor"
-termo_adotado = "Teaching methods"
-aceite_ReT = true
+termo_adotado = ""
+aceite_ReT = ""
 
 [[termos]]
 faceta = "FCT3"
@@ -1009,17 +1015,6 @@ termo_recomendado = "teaching practice"
 recomendacao = "descritor"
 termo_adotado = "Teaching practice"
 aceite_ReT = true
-
-[[termos]]
-faceta = "FCT3"
-idioma = "en"
-termo_informado = "educational practice"
-consultado_em = "2026-12-07T07:39:50-03:00"
-termos_localizados = ["Educational Practices (eric)"]
-termo_recomendado = "educational practice"
-recomendacao = "descritor"
-termo_adotado = ""
-aceite_ReT = ""
 
 [[termos]]
 faceta = "FCT3"
@@ -1046,6 +1041,11 @@ aceite_ReT = ""
 faceta = "FCT3"
 idioma = "en"
 termo_informado = "teacher technique"
+consultado_em = "2026-12-07T12:54:43-03:00"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "teacher technique"
+termo_adotado = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT3"
@@ -1096,11 +1096,6 @@ termo_informado = "educational method"
 faceta = "FCT3"
 idioma = "en"
 termo_informado = "instructional method"
-
-[[termos]]
-faceta = "FCT3"
-idioma = "en"
-termo_informado = "teaching method"
 
 [[termos]]
 faceta = "FCT3"
@@ -1288,13 +1283,7 @@ aceite_ReT = true
 [[termos]]
 faceta = "FCT4"
 idioma = "pt"
-termo_informado = "fatores de rendimento escolar"
-consultado_em = "2026-11-26T18:07:19-03:00"
-termos_localizados = ["Fatores de Rendimento Escolar (brased)"]
-termo_recomendado = "fatores de rendimento escolar"
-recomendacao = "descritor"
-termo_adotado = "Fatores de Rendimento Escolar"
-aceite_ReT = true
+termo_informado = "fator de rendimento escolar"
 
 [[termos]]
 faceta = "FCT4"
