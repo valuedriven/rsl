@@ -1,34 +1,43 @@
 ## ADDED Requirements
 
-### Requirement: Pendência dos Blocos 1 e 2 bloqueia a etapa 2
-Toda ocorrência dos Blocos 1 e 2 da listagem MUST impedir a etapa 2 do `termos buscar
---gravar`: a reprovação da consistência do quadro, a célula pendente de idioma, a proposta de
-padronização sem recusa, a exceção de flexão invertida e a dessincronia do registro. A
-divergência só relatada (nível geral) e as ocorrências do Bloco 3 MUST NOT bloquear. Com
-bloqueio, nenhuma requisição SHALL ser feita, o registro e o protocolo SHALL ficar idênticos,
-a saída SHALL nomear cada ocorrência com o comando que a corrige, e o código SHALL ser
-REPROVADO.
+### Requirement: Trava da etapa 2 por subbloco
+A ocorrência do Bloco 1.1 (consistência estrutural do quadro), do Bloco 2 (dessincronia do
+registro) ou do nível geral MUST impedir toda a etapa 2 do `termos buscar --gravar`: nenhuma
+requisição SHALL ser feita, o registro e o protocolo SHALL ficar idênticos, a saída SHALL
+nomear cada ocorrência com o comando que a corrige, e o código SHALL ser REPROVADO. A
+ocorrência dos Blocos 1.2 a 1.4 MUST NOT impedir a etapa 2: o `--gravar` SHALL consultar e
+gravar os demais termos e SHALL pular só os termos da ocorrência — o termo dela e, na célula
+pendente, os termos nativos da linha —, que ficam aguardando consulta, e a saída SHALL nomear
+cada termo pulado. A ocorrência no nível do CT (forma entre idiomas) não pula termo. A
+divergência só relatada e as ocorrências do Bloco 3 MUST NOT travar.
 
 #### Scenario: Consistência reprovada
 - **WHEN** um termo consta de duas linhas do mesmo CT e idioma e se executa `termos buscar
   --gravar`
-- **THEN** nenhuma requisição é feita, nada é gravado, e o código é REPROVADO
+- **THEN** nenhuma requisição é feita, nada é gravado, a saída nomeia o Bloco 1.1, e o código
+  é REPROVADO
 
-#### Scenario: Padronização pendente bloqueia
-- **WHEN** a única ocorrência dos Blocos 1 e 2 é a proposta de `ontologia` para `ontologias`,
-  sem recusa, e se executa `termos buscar --gravar`
-- **THEN** nenhuma requisição é feita, nada é gravado, a saída indica `termos padronizar
-  --gravar`, e o código é REPROVADO
+#### Scenario: Padronização pendente pula o termo
+- **WHEN** a única ocorrência dos Blocos 1 e 2 é a proposta de caixa baixa de `Taxonomia`, sem
+  recusa, com `Taxonomia` aguardando consulta, e se executa `termos buscar --gravar`
+- **THEN** os demais termos aguardando consulta são consultados e gravados, `Taxonomia` não é
+  consultado e é nomeado como pulado, e o código é OK
 
-#### Scenario: Padronização recusada não bloqueia
+#### Scenario: Padronização recusada não pula
 - **WHEN** a única proposta de padronização é a de um termo cuja tabela traz a recusa do ReT
-- **THEN** o `termos buscar --gravar` executa a etapa 2
+- **THEN** o `termos buscar --gravar` consulta o termo
+
+#### Scenario: Célula pendente pula a linha
+- **WHEN** a célula `en` de "Termo livre" do CT1 está vazia, com `vocabulário controlado` em
+  `pt` na mesma linha aguardando consulta, e se executa `termos buscar --gravar`
+- **THEN** os demais termos são consultados, e `vocabulário controlado` fica aguardando
+  consulta, nomeado como pulado
 
 #### Scenario: Versão recém-incluída
 - **WHEN** o ReT inclui uma versão nova na célula `en` de um CT, o registro ainda não tem a
   tabela dela e se executa `termos buscar --gravar`
-- **THEN** a dessincronia bloqueia, nada é gravado, e a saída indica `termos validar
-  --gravar` antes da busca
+- **THEN** a dessincronia (Bloco 2) trava toda a busca, nada é gravado, e a saída indica
+  `termos validar --gravar` antes da busca
 
 #### Scenario: Divergência só relatada
 - **WHEN** a única ocorrência é a divergência de "Descritores correspondentes" só relatada,
@@ -93,25 +102,12 @@ MUST reprovar a leitura, nomeando a tabela.
 - **WHEN** a tabela traz `recusa_padronizacao = true`
 - **THEN** a leitura reprova, nomeando a tabela e o campo
 
-### Requirement: Exceção de flexão invertida
-Exceção irregular de flexão cuja forma declarada é, pela regra, o plural do termo que a
-exceção declara como base MUST NOT gerar proposta de forma base. Se a forma declarada está no
-quadro e o termo da exceção não está, a padronização SHALL relatar no Bloco 1, sob o termo do
-quadro, a exceção invertida, com a sugestão de inverter ou retirar a exceção no arquivo de
-flexões.
-
-#### Scenario: Exceção desatualizada
-- **WHEN** a exceção declara `métodos de ensino` com a forma `método de ensino`, e o quadro só
-  traz `método de ensino`
-- **THEN** a listagem não recomenda `métodos de ensino` como forma base e aponta a exceção
-  invertida no Bloco 1
-
 ### Requirement: Autoteste da padronização aplicada e da recusa
 O autoteste SHALL verificar, sobre cópias, que `termos padronizar --gravar` não faz
 requisição, não aplica troca a termo com recusa nem a forma já no CT, mantém a tabela na troca
 só de caixa e põe a forma base aguardando consulta; que a padronização pendente e a
-dessincronia bloqueiam o `termos buscar --gravar` e a recusa libera; e que a exceção invertida
-não gera proposta. Cada regra MUST ter um caso que falha quando ela é desligada.
+dessincronia bloqueiam o `termos buscar --gravar` e a recusa libera; e que o plural com
+exceção declarada no arquivo de flexões é apontado. Cada regra MUST ter um caso que falha quando ela é desligada.
 
 #### Scenario: Recusa ignorada
 - **WHEN** a aplicação troca a forma de um termo com recusa
@@ -134,7 +130,8 @@ sincronizar o registro com o quadro, adotar o termo recomendado com `aceite_ReT 
 incluir na célula pendente o candidato mais próximo, retirar as duplicatas, aplicar ao quadro
 as ações decorrentes do registro e regenerar as STRs; MUST NOT aplicar a padronização.
 `termos buscar` SHALL executar a etapa 2, dos vocabulários controlados (busca de descritor e
-sinônimo, termos em outros idiomas), e, com `--gravar`, só sem ocorrência nos Blocos 1 e 2;
+sinônimo, termos em outros idiomas), e, com `--gravar`, sob a trava por subbloco (requisito
+"Trava da etapa 2 por subbloco");
 ele grava só o registro e MUST NOT editar o protocolo nem imprimir a listagem de `termos
 validar`. Sem opção, `termos buscar` SHALL só listar, sem rede e sem gravar. Nenhum dos
 comandos MUST exigir sigla de instrumento.
@@ -160,7 +157,8 @@ comandos MUST exigir sigla de instrumento.
   para a busca dos termos do quadro
 
 #### Scenario: Gravar
-- **WHEN** se executa `termos buscar --gravar` e os Blocos 1 e 2 não têm ocorrência
+- **WHEN** se executa `termos buscar --gravar` e os Blocos 1 e 2 não têm ocorrência que trave
+  toda a busca
 - **THEN** os termos sem consulta são consultados e o registro é gravado; o protocolo não é
   editado, a listagem de `termos validar` não é impressa, e a saída termina com o resumo e a
   indicação de `termos validar`
@@ -168,24 +166,27 @@ comandos MUST exigir sigla de instrumento.
 #### Scenario: Buscar com pendência na etapa 1
 - **WHEN** se executa `termos buscar --gravar` e a célula `en` de "Termos sinônimos ou
   relacionados" do CT1 está vazia, com termo em `pt` na mesma linha
-- **THEN** nenhuma requisição é feita, o registro e o protocolo ficam idênticos, a saída
-  nomeia a célula pendente e diz que a etapa 2 aguarda a decisão do ReT, sem a listagem de
-  `termos validar`, e o código é REPROVADO
+- **THEN** a busca corre para os demais termos, os termos `pt` da linha ficam aguardando
+  consulta e são nomeados como pulados, o protocolo não é editado, e o código é OK
 
 ### Requirement: Listagem só das pendências
 A listagem SHALL trazer uma linha de resumo e só o que está pendente, organizado por bloco
 de verificação, depois por CT, depois por termo (com o idioma), com cada ocorrência
-acompanhada da sugestão. Os blocos SHALL ser: 1, consistência do quadro (o que reprova no
-quadro, as células pendentes de idioma, as propostas de padronização sem recusa e a exceção de
-flexão invertida); 2, sincronia do registro (a dessincronia); 3, validação nos instrumentos
-(os termos aguardando consulta, os aceites a dar, a validação manual, os congelados em
-instrumento retirado, os termos a adotar, as ações sobre o quadro e os candidatos em outros
-idiomas). Os três blocos SHALL aparecer sempre, e o bloco sem ocorrência SHALL trazer "Bloco
-N — sem ocorrências". Cada ocorrência do Bloco 1 SHALL nomear o que a corrige: `termos
+acompanhada da sugestão. Os blocos SHALL ser: 1, consistência do quadro, dividido em 1.1
+(duplicados, repetição, termo em mais de uma linha, atribuição única e o mais que reprova no
+quadro), 1.2 (completude de idiomas: célula pendente), 1.3 (singular e plural: forma base,
+inclusive indecidível, e consulta anterior ao casamento pela forma base) e 1.4 (caixa, hífen e
+forma igual entre idiomas); 2, sincronia do registro (a dessincronia); 3, validação nos
+instrumentos (os termos aguardando consulta, os aceites a dar, a validação manual, os
+congelados em instrumento retirado, os termos a adotar, as ações sobre o quadro e os
+candidatos em outros idiomas). Os blocos e subblocos SHALL aparecer sempre, cada título dizendo
+se trava toda a busca ou pula o termo, e o vazio SHALL trazer "— sem ocorrências". Cada
+ocorrência do Bloco 1 SHALL nomear o que a corrige: `termos
 padronizar --gravar` para repetição, duplicata, forma base e caixa; a edição do quadro pelo
 ReT ou a recusa no registro para hífen e forma igual entre idiomas; a versão ou o marcador,
-com `termos sugerir` e `versoes validar`, para a célula pendente; a edição do arquivo de
-flexões para a exceção invertida; e a edição do quadro para a atribuição única. A ocorrência
+com `termos sugerir` e `versoes validar`, para a célula pendente; a edição do quadro pelo ReT
+ou a recusa para o plural de forma base indecidível; e a edição do quadro para a atribuição
+única. A ocorrência
 que não se localiza num CT SHALL ficar no nível geral. De cada termo, SHALL mostrar só o
 primeiro dos termos localizados, com a contagem dos demais, que ficam no registro. Sem
 pendência em bloco algum, SHALL dizer também "Nada pendente".
@@ -212,17 +213,17 @@ pendência em bloco algum, SHALL dizer também "Nada pendente".
 #### Scenario: Célula pendente de idioma listada
 - **WHEN** a célula `es` de "Termos sinônimos ou relacionados" do CT2 está vazia e a de `pt`
   traz `educacional`
-- **THEN** a listagem traz, no bloco 1 e sob o CT2, o nó da linha com `educacional` e `es`, e
+- **THEN** a listagem traz, no Bloco 1.2 e sob o CT2, o nó da linha com `educacional` e `es`, e
   a célula vazia com as saídas (versão ou marcador) e as sugestões, e declara que a completude
   é conferida por célula
 
 #### Scenario: Bloco sem ocorrência
 - **WHEN** só o Bloco 3 tem ocorrência
-- **THEN** a listagem traz "Bloco 1 — sem ocorrências" e "Bloco 2 — sem ocorrências" antes do
-  Bloco 3
+- **THEN** a listagem traz os Blocos 1.1 a 1.4 e o Bloco 2, cada um com "— sem ocorrências",
+  antes do Bloco 3
 
 #### Scenario: Comando de correção no Bloco 1
-- **WHEN** o Bloco 1 traz a proposta de forma base de `ontologias`
+- **WHEN** o Bloco 1.3 traz a proposta de forma base de `ontologias`
 - **THEN** a ocorrência indica `termos padronizar --gravar` e a recusa no registro
 
 ### Requirement: Registro por termo em TOML
@@ -319,10 +320,15 @@ A fase de padronização SHALL relatar, por CT, termo e idioma, os termos cuja f
 demais em hífen, com a forma proposta; todo termo com palavra de inicial maiúscula (fora de
 sigla e de palavra com maiúscula interna), com a forma em caixa baixa recomendada; e todo
 termo flexionado, com a forma base recomendada, qualquer que seja o número ou a caixa dos
-demais termos. A forma base SHALL vir das regras e exceções de flexão do projeto; onde forem
-indecidíveis, o termo não é relatado, e a exceção invertida segue o requisito "Exceção de
-flexão invertida". A proposta sem recusa SHALL ser ocorrência do Bloco 1 e bloquear a etapa 2
-(requisito "Pendência dos Blocos 1 e 2 bloqueia a etapa 2"), e MUST NOT reprovar a
+demais termos. A forma base SHALL vir só das regras de flexão do projeto: o controle
+terminológico MUST NOT usar as exceções do arquivo de flexões, que servem só à geração das
+expressões de busca por base, de modo que o termo no plural é relatado mesmo com exceção
+declarada, e cabe ao ReT ignorar a proposta ou recusá-la no registro. Quando as regras dão mais
+de um candidato a forma base, o termo SHALL ser relatado com os candidatos, para decisão do
+ReT, e `termos padronizar` MUST NOT trocá-lo; quando a regra não se aplica ao termo (por
+exemplo, termo com conjunção), ele não é relatado por número. A proposta sem recusa SHALL ser
+ocorrência do Bloco 1.3 (número) ou 1.4 (caixa, hífen, forma entre idiomas) e pular o termo no
+`termos buscar --gravar` (requisito "Trava da etapa 2 por subbloco"), e MUST NOT reprovar a
 consistência nem alterar o quadro fora de `termos padronizar --gravar`. O termo com hífen
 SHALL ser um termo único: a forma com hífen e a forma com espaço, e o termo com hífen e as
 palavras que o compõem, MUST NOT ser tratados como repetição nem como duplicata.
@@ -352,8 +358,18 @@ palavras que o compõem, MUST NOT ser tratados como repetição nem como duplica
 - **WHEN** o mesmo CT e idioma trazem `ensino-aprendizagem` e `ensino aprendizagem`
 - **THEN** a listagem aponta as duas formas e propõe uma delas
 
+#### Scenario: Plural com exceção declarada
+- **WHEN** o CT3 en traz `teaching methods`, e o arquivo de flexões declara exceção para ele
+- **THEN** a listagem recomenda a forma base `teaching method` no Bloco 1
+
 #### Scenario: Número indecidível
-- **WHEN** as regras de flexão não decidem o número de um termo
+- **WHEN** o CT4 pt traz `fatores de rendimento escolar`, e as regras dão os candidatos `fator
+  de rendimento escolar` e `fatore de rendimento escolar`
+- **THEN** a listagem aponta o termo no Bloco 1 com os dois candidatos, e `termos padronizar
+  --gravar` não o troca
+
+#### Scenario: Regra não aplicável
+- **WHEN** o termo tem conjunção, e a regra de flexão não se aplica a ele
 - **THEN** a fase não relata o termo por número
 
 #### Scenario: Termo com hífen é termo único
@@ -399,7 +415,7 @@ ou não `recomendacao`. A listagem sem `--gravar` SHALL anunciar o que será ado
 ### Requirement: Termo recomendado calculado
 `termo_recomendado` SHALL ser calculado a partir do rótulo, sem o instrumento, mais próximo de
 `termo_informado` entre os itens de `termos_localizados`, e gravado na forma base, quando as
-regras e exceções de flexão a decidem, e em caixa baixa, preservando sigla e palavra com
+regras de flexão a decidem (sem as exceções do arquivo de flexões), e em caixa baixa, preservando sigla e palavra com
 maiúscula interna; onde o número é indecidível, fica o número do rótulo. Com `recomendacao`
 preenchida, o rótulo SHALL ser o do primeiro item, que é o termo recomendado, ainda que a
 lista traga item de consulta anterior; as sugestões por prefixo não entram no grupo. Sem
@@ -425,16 +441,16 @@ conserva a forma do instrumento.
 ### Requirement: Autoteste da trava e da versão
 O autoteste SHALL verificar, sobre quadros e respostas em memória:
 
-- que a célula vazia de outro idioma bloqueia a etapa 2;
+- que a célula vazia de outro idioma é pendência e pula os termos nativos da linha na etapa 2;
 - que o marcador libera a célula;
-- que a reprovação da consistência do quadro, a padronização sem recusa e a dessincronia do
-  registro bloqueiam, e a divergência só relatada não;
+- que a reprovação da consistência do quadro e a dessincronia do registro travam toda a etapa
+  2, que a padronização sem recusa pula só o termo, e que a divergência só relatada não trava;
 - que `versoes validar` não grava, não sugere "Termo livre" e não sugere linha por prefixo.
 
 Cada regra MUST ter um caso que falha quando ela é desligada.
 
 #### Scenario: Trava desligada
-- **WHEN** o `--gravar` consulta com célula pendente de idioma
+- **WHEN** o `--gravar` consulta o termo nativo da linha de uma célula pendente de idioma
 - **THEN** o autoteste falha, nomeando o caso
 
 #### Scenario: Versão gravada
@@ -448,7 +464,9 @@ Cada regra MUST ter um caso que falha quando ela é desligada.
 ## REMOVED Requirements
 
 ### Requirement: Reprovação da consistência do quadro bloqueia a etapa 2
-**Reason**: a trava passou a toda ocorrência dos Blocos 1 e 2, inclusive padronização sem
-recusa e dessincronia, por decisão do pesquisador de 2026-12-07.
-**Migration**: requisito "Pendência dos Blocos 1 e 2 bloqueia a etapa 2"; antes de `termos
-buscar --gravar`, rodar `termos padronizar --gravar` e `termos validar --gravar`.
+**Reason**: a trava passou a ser por subbloco: a consistência estrutural e a dessincronia
+travam toda a busca, e a célula pendente e a padronização pulam só os termos delas (decisões
+do pesquisador de 2026-12-07).
+**Migration**: requisito "Trava da etapa 2 por subbloco"; antes de `termos buscar --gravar`,
+rodar `termos padronizar --gravar` e `termos validar --gravar` para que nenhum termo fique
+pulado.

@@ -1,10 +1,10 @@
 # Registro da validação terminológica: uma tabela [[termos]] por termo do quadro.
-# O pesquisador edita só `aceite_ReT` (true ou false; ausente é sem decisão) e
-# `termo_adotado`. Os demais campos são do script (`python3 -m rsl termos buscar
-# --gravar`); para reconsultar um termo, apagar consultado_em, termos_localizados,
-# recomendacao e termo_recomendado. Termo consultado sem sugestão recebe
-# `aceite_ReT = true` do script.
-# A regravação normaliza o arquivo e descarta comentários escritos à mão.
+# O pesquisador edita `recusa_padronizacao` (o motivo da recusa da padronização), `termo_adotado`
+# e `aceite_ReT` (true, false ou ""; vazio ou ausente é sem decisão). Os demais campos
+# são do script (`python3 -m rsl termos buscar --gravar`); para reconsultar um termo,
+# apagar consultado_em, termos_localizados, termo_recomendado e recomendacao. Termo
+# consultado sem sugestão recebe `aceite_ReT = true` do script.
+# A regravação normaliza_termo o arquivo e descarta comentários escritos à mão.
 
 [[termos]]
 faceta = "FCT1"
@@ -13,8 +13,8 @@ termo_informado = "vocabulário controlado"
 consultado_em = "2026-11-30T21:53:40-03:00"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "vocabulário controlado"
-aceite_ReT = true
 termo_adotado = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT1"
@@ -23,8 +23,8 @@ termo_informado = "esquema de classificação"
 consultado_em = "2026-11-30T21:53:51-03:00"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "esquema de classificação"
-aceite_ReT = true
 termo_adotado = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT1"
@@ -33,8 +33,9 @@ termo_informado = "thesaurus"
 consultado_em = "2026-12-01T15:27:03-03:00"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "thesaurus"
-aceite_ReT = true
+recusa_padronizacao = "palavra estrangeira: a regra do pt daria a falsa forma base 'thesauru'"
 termo_adotado = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT1"
@@ -42,10 +43,10 @@ idioma = "pt"
 termo_informado = "representação do conhecimento"
 consultado_em = "2026-11-25T09:57:40-03:00"
 termos_localizados = ["representação do conhecimento (tbci)"]
-recomendacao = "descritor"
 termo_recomendado = "representação do conhecimento"
-aceite_ReT = true
+recomendacao = "descritor"
 termo_adotado = "representação do conhecimento"
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT1"
@@ -53,10 +54,10 @@ idioma = "pt"
 termo_informado = "organização do conhecimento"
 consultado_em = "2026-11-25T09:57:50-03:00"
 termos_localizados = ["organização do conhecimento (tbci)"]
-recomendacao = "descritor"
 termo_recomendado = "organização do conhecimento"
-aceite_ReT = true
+recomendacao = "descritor"
 termo_adotado = "organização do conhecimento"
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT1"
@@ -64,10 +65,10 @@ idioma = "pt"
 termo_informado = "tesauro"
 consultado_em = "2026-12-01T12:00:54-03:00"
 termos_localizados = ["tesauros (tbci)"]
+termo_recomendado = "tesauro"
 recomendacao = "descritor"
-termo_recomendado = "tesauros"
-aceite_ReT = true
 termo_adotado = "tesauro"
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT1"
@@ -75,10 +76,10 @@ idioma = "pt"
 termo_informado = "ontologia"
 consultado_em = "2026-12-01T12:00:58-03:00"
 termos_localizados = ["ontologias (tbci)"]
+termo_recomendado = "ontologia"
 recomendacao = "descritor"
-termo_recomendado = "ontologias"
-aceite_ReT = true
 termo_adotado = "ontologia"
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT1"
@@ -86,10 +87,10 @@ idioma = "pt"
 termo_informado = "taxonomia"
 consultado_em = "2026-12-01T12:02:38-03:00"
 termos_localizados = ["taxonomias (tbci)"]
+termo_recomendado = "taxonomia"
 recomendacao = "descritor"
-termo_recomendado = "taxonomias"
-aceite_ReT = true
 termo_adotado = "taxonomia"
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT1"
@@ -98,8 +99,8 @@ termo_informado = "sistema de organização do conhecimento"
 consultado_em = "2026-11-25T09:58:05-03:00"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "sistema de organização do conhecimento"
-aceite_ReT = true
 termo_adotado = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT1"
@@ -108,8 +109,8 @@ termo_informado = "modelo conceitual"
 consultado_em = "2026-11-25T09:58:02-03:00"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "modelo conceitual"
-aceite_ReT = true
 termo_adotado = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT1"
@@ -118,8 +119,8 @@ termo_informado = "modelo semântico"
 consultado_em = "2026-11-30T21:54:01-03:00"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "modelo semântico"
-aceite_ReT = true
 termo_adotado = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT1"
@@ -128,8 +129,8 @@ termo_informado = "framework conceitual"
 consultado_em = "2026-11-30T21:54:07-03:00"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "framework conceitual"
-aceite_ReT = true
 termo_adotado = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT1"
@@ -138,8 +139,8 @@ termo_informado = "meta-modelo"
 consultado_em = "2026-12-06T09:03:22-03:00"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "meta-modelo"
-aceite_ReT = true
 termo_adotado = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT1"
@@ -148,8 +149,8 @@ termo_informado = "controlled vocabulary"
 consultado_em = "2026-12-01T11:32:24-03:00"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "controlled vocabulary"
-aceite_ReT = true
 termo_adotado = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT1"
@@ -157,20 +158,15 @@ idioma = "en"
 termo_informado = "taxonomy"
 consultado_em = "2026-12-01T11:32:25-03:00"
 termos_localizados = ["Typology (unesco)"]
+termo_recomendado = "typology"
 recomendacao = "sinônimo"
-termo_recomendado = "Typology"
-aceite_ReT = false
 termo_adotado = ""
+aceite_ReT = false
 
 [[termos]]
 faceta = "FCT1"
 idioma = "en"
-termo_informado = "classification systems"
-consultado_em = "2026-12-01T11:32:28-03:00"
-termos_localizados = ["Classification systems (unesco)"]
-termo_recomendado = "Classification systems"
-aceite_ReT = true
-termo_adotado = ""
+termo_informado = "classification system"
 
 [[termos]]
 faceta = "FCT1"
@@ -178,10 +174,10 @@ idioma = "en"
 termo_informado = "ontology"
 consultado_em = "2026-11-25T09:58:32-03:00"
 termos_localizados = ["Ontology (unesco)"]
+termo_recomendado = "ontology"
 recomendacao = "descritor"
-termo_recomendado = "Ontology"
-aceite_ReT = true
 termo_adotado = "Ontology"
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT1"
@@ -190,8 +186,8 @@ termo_informado = "knowledge representation"
 consultado_em = "2026-11-25T09:58:19-03:00"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "knowledge representation"
-aceite_ReT = true
 termo_adotado = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT1"
@@ -200,8 +196,8 @@ termo_informado = "knowledge organization"
 consultado_em = "2026-11-25T09:58:22-03:00"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "knowledge organization"
-aceite_ReT = true
 termo_adotado = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT1"
@@ -210,8 +206,8 @@ termo_informado = "conceptual model"
 consultado_em = "2026-11-25T09:58:34-03:00"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "conceptual model"
-aceite_ReT = true
 termo_adotado = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT1"
@@ -220,8 +216,8 @@ termo_informado = "knowledge organization system"
 consultado_em = "2026-11-25T09:58:37-03:00"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "knowledge organization system"
-aceite_ReT = true
 termo_adotado = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT1"
@@ -230,8 +226,8 @@ termo_informado = "meta-model"
 consultado_em = "2026-12-06T09:03:29-03:00"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "meta-model"
-aceite_ReT = true
 termo_adotado = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT1"
@@ -240,8 +236,8 @@ termo_informado = "vocabulario controlado"
 consultado_em = "2026-12-01T11:32:35-03:00"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "vocabulario controlado"
-aceite_ReT = true
 termo_adotado = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT1"
@@ -249,10 +245,10 @@ idioma = "es"
 termo_informado = "taxonomía"
 consultado_em = "2026-12-01T11:32:36-03:00"
 termos_localizados = ["Tipología (unesco)"]
+termo_recomendado = "tipología"
 recomendacao = "sinônimo"
-termo_recomendado = "Tipología"
-aceite_ReT = false
 termo_adotado = ""
+aceite_ReT = false
 
 [[termos]]
 faceta = "FCT1"
@@ -260,10 +256,10 @@ idioma = "es"
 termo_informado = "ontología"
 consultado_em = "2026-11-25T09:58:52-03:00"
 termos_localizados = ["Ontología (unesco)"]
+termo_recomendado = "ontología"
 recomendacao = "descritor"
-termo_recomendado = "Ontología"
-aceite_ReT = true
 termo_adotado = "Ontología"
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT1"
@@ -272,8 +268,8 @@ termo_informado = "representación del conocimiento"
 consultado_em = "2026-11-25T09:58:41-03:00"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "representación del conocimiento"
-aceite_ReT = true
 termo_adotado = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT1"
@@ -282,8 +278,8 @@ termo_informado = "organización del conocimiento"
 consultado_em = "2026-11-25T09:58:43-03:00"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "organización del conocimiento"
-aceite_ReT = true
 termo_adotado = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT1"
@@ -292,8 +288,8 @@ termo_informado = "modelo conceptual"
 consultado_em = "2026-11-25T09:58:56-03:00"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "modelo conceptual"
-aceite_ReT = true
 termo_adotado = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT1"
@@ -302,8 +298,8 @@ termo_informado = "sistema de organización del conocimiento"
 consultado_em = "2026-11-25T09:58:59-03:00"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "sistema de organización del conocimiento"
-aceite_ReT = true
 termo_adotado = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT1"
@@ -311,10 +307,10 @@ idioma = "es"
 termo_informado = "sistema de clasificación"
 consultado_em = "2026-12-01T11:32:37-03:00"
 termos_localizados = ["Sistema de clasificación (unesco)"]
+termo_recomendado = "sistema de clasificación"
 recomendacao = "sinônimo"
-termo_recomendado = "Sistema de clasificación"
-aceite_ReT = true
 termo_adotado = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT1"
@@ -323,8 +319,8 @@ termo_informado = "metamodelo"
 consultado_em = "2026-12-06T09:03:36-03:00"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "metamodelo"
-aceite_ReT = true
 termo_adotado = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT2"
@@ -332,9 +328,9 @@ idioma = "pt"
 termo_informado = "ensino-aprendizagem"
 consultado_em = "2026-11-25T09:59:17-03:00"
 termos_localizados = ["Integração Ensino-Aprendizagem (brased)", "Processo de Ensino-Aprendizagem (brased)", "Técnicas de Ensino-Aprendizagem (brased)", "Objetivos do Ensino-Aprendizagem (brased)", "Atividades de Ensino-Aprendizagem (brased)", "Eficiência do Ensino-Aprendizagem (brased)", "Condições Para Ensino-aprendizagem (brased)"]
-termo_recomendado = "Integração Ensino-Aprendizagem"
-aceite_ReT = true
+termo_recomendado = "integração Ensino-Aprendizagem"
 termo_adotado = "ensino-aprendizagem"
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT2"
@@ -342,10 +338,10 @@ idioma = "pt"
 termo_informado = "processo de ensino-aprendizagem"
 consultado_em = "2026-12-01T11:32:42-03:00"
 termos_localizados = ["Processo de Ensino-Aprendizagem (brased)"]
+termo_recomendado = "processo de Ensino-Aprendizagem"
 recomendacao = "descritor"
-termo_recomendado = "Processo de Ensino-Aprendizagem"
-aceite_ReT = true
 termo_adotado = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT2"
@@ -354,8 +350,8 @@ termo_informado = "ensino escolar"
 consultado_em = "2026-12-07T07:18:41-03:00"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "ensino escolar"
-aceite_ReT = true
 termo_adotado = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT2"
@@ -363,9 +359,10 @@ idioma = "pt"
 termo_informado = "aprendizagem escolar"
 consultado_em = "2026-12-07T07:18:45-03:00"
 termos_localizados = ["Aprendizagem Escolar (brased)"]
+termo_recomendado = "aprendizagem escolar"
 recomendacao = "descritor"
-termo_recomendado = "Aprendizagem Escolar"
 termo_adotado = ""
+aceite_ReT = ""
 
 [[termos]]
 faceta = "FCT2"
@@ -373,9 +370,10 @@ idioma = "pt"
 termo_informado = "educação escolar"
 consultado_em = "2026-12-07T07:18:51-03:00"
 termos_localizados = ["Educação Escolar (brased)"]
+termo_recomendado = "educação escolar"
 recomendacao = "descritor"
-termo_recomendado = "Educação Escolar"
 termo_adotado = ""
+aceite_ReT = ""
 
 [[termos]]
 faceta = "FCT2"
@@ -383,9 +381,10 @@ idioma = "pt"
 termo_informado = "educação formal"
 consultado_em = "2026-12-07T07:23:45-03:00"
 termos_localizados = ["Educação Formal (brased)"]
+termo_recomendado = "educação formal"
 recomendacao = "descritor"
-termo_recomendado = "Educação Formal"
 termo_adotado = ""
+aceite_ReT = ""
 
 [[termos]]
 faceta = "FCT2"
@@ -393,9 +392,10 @@ idioma = "pt"
 termo_informado = "educação básica"
 consultado_em = "2026-12-07T07:23:46-03:00"
 termos_localizados = ["Educação Básica (brased)"]
+termo_recomendado = "educação básica"
 recomendacao = "descritor"
-termo_recomendado = "Educação Básica"
 termo_adotado = ""
+aceite_ReT = ""
 
 [[termos]]
 faceta = "FCT2"
@@ -403,9 +403,10 @@ idioma = "pt"
 termo_informado = "educação superior"
 consultado_em = "2026-12-07T07:23:47-03:00"
 termos_localizados = ["Educação Superior (brased)"]
+termo_recomendado = "educação superior"
 recomendacao = "descritor"
-termo_recomendado = "Educação Superior"
 termo_adotado = ""
+aceite_ReT = ""
 
 [[termos]]
 faceta = "FCT2"
@@ -413,9 +414,10 @@ idioma = "pt"
 termo_informado = "ensino superior"
 consultado_em = "2026-12-07T07:23:52-03:00"
 termos_localizados = ["Ensino Superior (brased)"]
+termo_recomendado = "ensino superior"
 recomendacao = "descritor"
-termo_recomendado = "Ensino Superior"
 termo_adotado = ""
+aceite_ReT = ""
 
 [[termos]]
 faceta = "FCT2"
@@ -423,9 +425,10 @@ idioma = "pt"
 termo_informado = "ensino fundamental"
 consultado_em = "2026-12-07T07:24:06-03:00"
 termos_localizados = ["Ensino Fundamental (brased)"]
+termo_recomendado = "ensino fundamental"
 recomendacao = "descritor"
-termo_recomendado = "Ensino Fundamental"
 termo_adotado = ""
+aceite_ReT = ""
 
 [[termos]]
 faceta = "FCT2"
@@ -433,9 +436,10 @@ idioma = "pt"
 termo_informado = "ensino médio"
 consultado_em = "2026-12-07T07:24:09-03:00"
 termos_localizados = ["Ensino Médio (brased)"]
+termo_recomendado = "ensino médio"
 recomendacao = "descritor"
-termo_recomendado = "Ensino Médio"
 termo_adotado = ""
+aceite_ReT = ""
 
 [[termos]]
 faceta = "FCT2"
@@ -443,9 +447,10 @@ idioma = "pt"
 termo_informado = "educação infantil"
 consultado_em = "2026-12-07T07:37:45-03:00"
 termos_localizados = ["Educação Infantil (brased)"]
+termo_recomendado = "educação infantil"
 recomendacao = "descritor"
-termo_recomendado = "Educação Infantil"
 termo_adotado = ""
+aceite_ReT = ""
 
 [[termos]]
 faceta = "FCT2"
@@ -453,9 +458,10 @@ idioma = "pt"
 termo_informado = "educação profissional"
 consultado_em = "2026-12-07T07:37:47-03:00"
 termos_localizados = ["Educação Profissional (brased)"]
+termo_recomendado = "educação profissional"
 recomendacao = "descritor"
-termo_recomendado = "Educação Profissional"
 termo_adotado = ""
+aceite_ReT = ""
 
 [[termos]]
 faceta = "FCT2"
@@ -464,8 +470,8 @@ termo_informado = "educação técnica"
 consultado_em = "2026-12-07T07:37:52-03:00"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "educação técnica"
-aceite_ReT = true
 termo_adotado = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT2"
@@ -473,9 +479,10 @@ idioma = "pt"
 termo_informado = "educação especial"
 consultado_em = "2026-12-07T07:37:54-03:00"
 termos_localizados = ["Educação Especial (brased)"]
+termo_recomendado = "educação especial"
 recomendacao = "descritor"
-termo_recomendado = "Educação Especial"
 termo_adotado = ""
+aceite_ReT = ""
 
 [[termos]]
 faceta = "FCT2"
@@ -483,9 +490,10 @@ idioma = "pt"
 termo_informado = "educação inclusiva"
 consultado_em = "2026-12-07T07:37:55-03:00"
 termos_localizados = ["Educação Inclusiva (brased)"]
+termo_recomendado = "educação inclusiva"
 recomendacao = "descritor"
-termo_recomendado = "Educação Inclusiva"
 termo_adotado = ""
+aceite_ReT = ""
 
 [[termos]]
 faceta = "FCT2"
@@ -493,9 +501,10 @@ idioma = "pt"
 termo_informado = "educação a distância"
 consultado_em = "2026-12-07T07:37:57-03:00"
 termos_localizados = ["Educação a Distância (brased)"]
+termo_recomendado = "educação a distância"
 recomendacao = "descritor"
-termo_recomendado = "Educação a Distância"
 termo_adotado = ""
+aceite_ReT = ""
 
 [[termos]]
 faceta = "FCT2"
@@ -504,8 +513,8 @@ termo_informado = "educação online"
 consultado_em = "2026-12-07T07:38:00-03:00"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "educação online"
-aceite_ReT = true
 termo_adotado = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT2"
@@ -514,8 +523,8 @@ termo_informado = "educação digital"
 consultado_em = "2026-12-07T07:38:05-03:00"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "educação digital"
-aceite_ReT = true
 termo_adotado = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT2"
@@ -523,9 +532,10 @@ idioma = "pt"
 termo_informado = "educação matemática"
 consultado_em = "2026-12-07T07:38:08-03:00"
 termos_localizados = ["Educação Matemática (brased)"]
+termo_recomendado = "educação matemática"
 recomendacao = "descritor"
-termo_recomendado = "Educação Matemática"
 termo_adotado = ""
+aceite_ReT = ""
 
 [[termos]]
 faceta = "FCT2"
@@ -533,9 +543,10 @@ idioma = "pt"
 termo_informado = "educação científica"
 consultado_em = "2026-12-07T07:38:11-03:00"
 termos_localizados = ["Educação Científica (brased)"]
+termo_recomendado = "educação científica"
 recomendacao = "descritor"
-termo_recomendado = "Educação Científica"
 termo_adotado = ""
+aceite_ReT = ""
 
 [[termos]]
 faceta = "FCT2"
@@ -544,8 +555,8 @@ termo_informado = "educação linguística"
 consultado_em = "2026-12-07T07:38:14-03:00"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "educação linguística"
-aceite_ReT = true
 termo_adotado = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT2"
@@ -553,9 +564,10 @@ idioma = "pt"
 termo_informado = "educação de adultos"
 consultado_em = "2026-12-07T07:38:16-03:00"
 termos_localizados = ["Educação de Adultos (brased)"]
+termo_recomendado = "educação de adultos"
 recomendacao = "descritor"
-termo_recomendado = "Educação de Adultos"
 termo_adotado = ""
+aceite_ReT = ""
 
 [[termos]]
 faceta = "FCT2"
@@ -563,9 +575,10 @@ idioma = "pt"
 termo_informado = "formação de professores"
 consultado_em = "2026-12-07T07:38:17-03:00"
 termos_localizados = ["Formação de Professores (brased)"]
+termo_recomendado = "formação de professores"
 recomendacao = "descritor"
-termo_recomendado = "Formação de Professores"
 termo_adotado = ""
+aceite_ReT = ""
 
 [[termos]]
 faceta = "FCT2"
@@ -573,9 +586,10 @@ idioma = "pt"
 termo_informado = "formação docente"
 consultado_em = "2026-12-07T07:38:19-03:00"
 termos_localizados = ["Formação Docente (brased)"]
+termo_recomendado = "formação docente"
 recomendacao = "descritor"
-termo_recomendado = "Formação Docente"
 termo_adotado = ""
+aceite_ReT = ""
 
 [[termos]]
 faceta = "FCT2"
@@ -584,8 +598,8 @@ termo_informado = "teaching-learning"
 consultado_em = "2026-11-25T09:59:53-03:00"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "teaching-learning"
-aceite_ReT = true
 termo_adotado = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT2"
@@ -594,8 +608,8 @@ termo_informado = "teaching-learning process"
 consultado_em = "2026-12-01T11:32:51-03:00"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "teaching-learning process"
-aceite_ReT = true
 termo_adotado = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT2"
@@ -603,8 +617,9 @@ idioma = "en"
 termo_informado = "pedagogical"
 consultado_em = "2026-12-07T07:38:32-03:00"
 termos_localizados = ["Pedagogical Content Knowledge (eric)", "Technological Literacy (eric)", "Educational research (unesco)"]
-termo_recomendado = "Pedagogical Content Knowledge"
+termo_recomendado = "pedagogical content knowledge"
 termo_adotado = ""
+aceite_ReT = ""
 
 [[termos]]
 faceta = "FCT2"
@@ -612,9 +627,10 @@ idioma = "en"
 termo_informado = "pedagogy"
 consultado_em = "2026-12-07T07:38:37-03:00"
 termos_localizados = ["Educational sciences (unesco)", "Instruction (eric)"]
+termo_recomendado = "educational science"
 recomendacao = "sinônimo"
-termo_recomendado = "Educational sciences"
 termo_adotado = ""
+aceite_ReT = ""
 
 [[termos]]
 faceta = "FCT2"
@@ -622,9 +638,10 @@ idioma = "en"
 termo_informado = "instructional design"
 consultado_em = "2026-12-07T07:38:45-03:00"
 termos_localizados = ["Instructional Design (eric)"]
+termo_recomendado = "instructional design"
 recomendacao = "descritor"
-termo_recomendado = "Instructional Design"
 termo_adotado = ""
+aceite_ReT = ""
 
 [[termos]]
 faceta = "FCT2"
@@ -633,8 +650,8 @@ termo_informado = "learning path"
 consultado_em = "2026-12-07T07:38:52-03:00"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "learning path"
-aceite_ReT = true
 termo_adotado = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT2"
@@ -643,8 +660,8 @@ termo_informado = "enseñanza-aprendizaje"
 consultado_em = "2026-11-25T10:00:26-03:00"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "enseñanza-aprendizaje"
-aceite_ReT = true
 termo_adotado = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT2"
@@ -653,8 +670,8 @@ termo_informado = "proceso de enseñanza-aprendizaje"
 consultado_em = "2026-12-01T11:32:54-03:00"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "proceso de enseñanza-aprendizaje"
-aceite_ReT = true
 termo_adotado = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT2"
@@ -662,8 +679,9 @@ idioma = "es"
 termo_informado = "pedagógico"
 consultado_em = "2026-12-07T07:39:00-03:00"
 termos_localizados = ["Centro pedagógico (unesco)", "Taller (método pedagógico) (unesco)", "Discusión (método pedagógico) (unesco)", "Seminario (método pedagógico) (unesco)", "Interrogación (método pedagógico) (unesco)", "Material didáctico (unesco)", "Método heurístico (enseñanza) (unesco)", "Juego educativo (unesco)", "Centro de material didáctico (unesco)", "Programa informático didáctico (unesco)", "Tutoría (educación) (unesco)", "Juguete educativo (unesco)", "Agrupamiento educacional (unesco)", "Control escolar (unesco)"]
-termo_recomendado = "Centro pedagógico"
+termo_recomendado = "centro pedagógico"
 termo_adotado = ""
+aceite_ReT = ""
 
 [[termos]]
 faceta = "FCT2"
@@ -671,9 +689,10 @@ idioma = "es"
 termo_informado = "pedagogía"
 consultado_em = "2026-12-07T07:39:02-03:00"
 termos_localizados = ["Ciencias de la educación (unesco)"]
+termo_recomendado = "ciencia de la educación"
 recomendacao = "sinônimo"
-termo_recomendado = "Ciencias de la educación"
 termo_adotado = ""
+aceite_ReT = ""
 
 [[termos]]
 faceta = "FCT2"
@@ -682,8 +701,8 @@ termo_informado = "diseño instruccional"
 consultado_em = "2026-12-07T07:39:07-03:00"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "diseño instruccional"
-aceite_ReT = true
 termo_adotado = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT2"
@@ -692,8 +711,8 @@ termo_informado = "ruta de aprendizaje"
 consultado_em = "2026-12-07T07:39:11-03:00"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "ruta de aprendizaje"
-aceite_ReT = true
 termo_adotado = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT3"
@@ -702,8 +721,8 @@ termo_informado = "técnica instrucional"
 consultado_em = "2026-11-30T21:54:34-03:00"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "técnica instrucional"
-aceite_ReT = true
 termo_adotado = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT3"
@@ -711,10 +730,10 @@ idioma = "pt"
 termo_informado = "prática pedagógica"
 consultado_em = "2026-12-01T11:32:56-03:00"
 termos_localizados = ["Prática Pedagógica (brased)"]
+termo_recomendado = "prática pedagógica"
 recomendacao = "descritor"
-termo_recomendado = "Prática Pedagógica"
-aceite_ReT = true
 termo_adotado = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT3"
@@ -723,8 +742,8 @@ termo_informado = "método de ensino"
 consultado_em = "2026-12-07T07:39:15-03:00"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "método de ensino"
-aceite_ReT = true
 termo_adotado = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT3"
@@ -732,10 +751,10 @@ idioma = "pt"
 termo_informado = "prática de ensino"
 consultado_em = "2026-11-30T21:54:31-03:00"
 termos_localizados = ["Prática de Ensino (brased)"]
+termo_recomendado = "prática de ensino"
 recomendacao = "descritor"
-termo_recomendado = "Prática de Ensino"
-aceite_ReT = true
 termo_adotado = "Prática de Ensino"
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT3"
@@ -743,10 +762,10 @@ idioma = "pt"
 termo_informado = "prática docente"
 consultado_em = "2026-11-30T21:54:44-03:00"
 termos_localizados = ["Prática Docente (brased)"]
+termo_recomendado = "prática docente"
 recomendacao = "descritor"
-termo_recomendado = "Prática Docente"
-aceite_ReT = true
 termo_adotado = "Prática Docente"
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT3"
@@ -755,8 +774,8 @@ termo_informado = "prática educacional"
 consultado_em = "2026-11-30T21:54:40-03:00"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "prática educacional"
-aceite_ReT = true
 termo_adotado = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT3"
@@ -765,8 +784,8 @@ termo_informado = "prática instrucional"
 consultado_em = "2026-11-30T21:54:43-03:00"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "prática instrucional"
-aceite_ReT = true
 termo_adotado = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT3"
@@ -775,8 +794,8 @@ termo_informado = "técnica de ensino"
 consultado_em = "2026-11-30T21:54:47-03:00"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "técnica de ensino"
-aceite_ReT = true
 termo_adotado = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT3"
@@ -785,8 +804,8 @@ termo_informado = "técnica docente"
 consultado_em = "2026-11-30T21:54:52-03:00"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "técnica docente"
-aceite_ReT = true
 termo_adotado = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT3"
@@ -795,8 +814,8 @@ termo_informado = "atividade de ensino"
 consultado_em = "2026-11-30T21:54:55-03:00"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "atividade de ensino"
-aceite_ReT = true
 termo_adotado = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT3"
@@ -805,8 +824,8 @@ termo_informado = "atividade educacional"
 consultado_em = "2026-11-30T21:54:57-03:00"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "atividade educacional"
-aceite_ReT = true
 termo_adotado = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT3"
@@ -815,8 +834,8 @@ termo_informado = "atividade instrucional"
 consultado_em = "2026-11-30T21:55:05-03:00"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "atividade instrucional"
-aceite_ReT = true
 termo_adotado = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT3"
@@ -825,8 +844,8 @@ termo_informado = "atividade docente"
 consultado_em = "2026-11-30T21:55:07-03:00"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "atividade docente"
-aceite_ReT = true
 termo_adotado = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT3"
@@ -835,8 +854,8 @@ termo_informado = "intervenção de ensino"
 consultado_em = "2026-11-30T21:55:13-03:00"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "intervenção de ensino"
-aceite_ReT = true
 termo_adotado = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT3"
@@ -845,8 +864,8 @@ termo_informado = "intervenção educacional"
 consultado_em = "2026-11-30T21:55:15-03:00"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "intervenção educacional"
-aceite_ReT = true
 termo_adotado = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT3"
@@ -855,8 +874,8 @@ termo_informado = "intervenção instrucional"
 consultado_em = "2026-11-30T21:55:20-03:00"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "intervenção instrucional"
-aceite_ReT = true
 termo_adotado = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT3"
@@ -865,8 +884,8 @@ termo_informado = "intervenção docente"
 consultado_em = "2026-11-30T21:55:25-03:00"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "intervenção docente"
-aceite_ReT = true
 termo_adotado = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT3"
@@ -875,8 +894,8 @@ termo_informado = "método educacional"
 consultado_em = "2026-12-07T07:39:18-03:00"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "método educacional"
-aceite_ReT = true
 termo_adotado = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT3"
@@ -885,8 +904,8 @@ termo_informado = "método instrucional"
 consultado_em = "2026-12-07T07:39:22-03:00"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "método instrucional"
-aceite_ReT = true
 termo_adotado = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT3"
@@ -895,8 +914,8 @@ termo_informado = "método de aprendizagem"
 consultado_em = "2026-12-07T07:39:26-03:00"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "método de aprendizagem"
-aceite_ReT = true
 termo_adotado = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT3"
@@ -905,8 +924,8 @@ termo_informado = "estratégia educacional"
 consultado_em = "2026-12-07T07:39:29-03:00"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "estratégia educacional"
-aceite_ReT = true
 termo_adotado = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT3"
@@ -915,8 +934,8 @@ termo_informado = "estratégia instrucional"
 consultado_em = "2026-12-07T07:39:35-03:00"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "estratégia instrucional"
-aceite_ReT = true
 termo_adotado = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT3"
@@ -925,8 +944,8 @@ termo_informado = "estratégia de ensino"
 consultado_em = "2026-12-07T07:39:39-03:00"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "estratégia de ensino"
-aceite_ReT = true
 termo_adotado = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT3"
@@ -935,8 +954,8 @@ termo_informado = "estratégia de aprendizagem"
 consultado_em = "2026-12-07T07:39:44-03:00"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "estratégia de aprendizagem"
-aceite_ReT = true
 termo_adotado = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT3"
@@ -945,8 +964,8 @@ termo_informado = "instructional technique"
 consultado_em = "2026-11-30T21:56:06-03:00"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "instructional technique"
-aceite_ReT = true
 termo_adotado = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT3"
@@ -955,8 +974,8 @@ termo_informado = "pedagogical practice"
 consultado_em = "2026-12-01T11:33:04-03:00"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "pedagogical practice"
-aceite_ReT = true
 termo_adotado = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT3"
@@ -964,10 +983,10 @@ idioma = "en"
 termo_informado = "educational practices"
 consultado_em = "2026-11-25T10:05:53-03:00"
 termos_localizados = ["Educational Practices (eric)"]
+termo_recomendado = "educational practice"
 recomendacao = "descritor"
-termo_recomendado = "Educational Practices"
-aceite_ReT = true
 termo_adotado = "Educational Practices"
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT3"
@@ -975,10 +994,10 @@ idioma = "en"
 termo_informado = "teaching methods"
 consultado_em = "2026-11-25T10:06:04-03:00"
 termos_localizados = ["Teaching methods (unesco)"]
+termo_recomendado = "teaching method"
 recomendacao = "descritor"
-termo_recomendado = "Teaching methods"
-aceite_ReT = true
 termo_adotado = "Teaching methods"
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT3"
@@ -986,10 +1005,10 @@ idioma = "en"
 termo_informado = "teaching practice"
 consultado_em = "2026-11-30T21:55:26-03:00"
 termos_localizados = ["Teaching practice (unesco)"]
+termo_recomendado = "teaching practice"
 recomendacao = "descritor"
-termo_recomendado = "Teaching practice"
-aceite_ReT = true
 termo_adotado = "Teaching practice"
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT3"
@@ -997,9 +1016,10 @@ idioma = "en"
 termo_informado = "educational practice"
 consultado_em = "2026-12-07T07:39:50-03:00"
 termos_localizados = ["Educational Practices (eric)"]
+termo_recomendado = "educational practice"
 recomendacao = "descritor"
-termo_recomendado = "Educational Practices"
 termo_adotado = ""
+aceite_ReT = ""
 
 [[termos]]
 faceta = "FCT3"
@@ -1008,8 +1028,8 @@ termo_informado = "instructional practice"
 consultado_em = "2026-12-07T07:39:57-03:00"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "instructional practice"
-aceite_ReT = true
 termo_adotado = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT3"
@@ -1017,9 +1037,10 @@ idioma = "en"
 termo_informado = "teaching technique"
 consultado_em = "2026-12-07T07:40:07-03:00"
 termos_localizados = ["Teaching methods (unesco)", "Teaching Methods (eric)"]
+termo_recomendado = "teaching method"
 recomendacao = "sinônimo"
-termo_recomendado = "Teaching methods"
 termo_adotado = ""
+aceite_ReT = ""
 
 [[termos]]
 faceta = "FCT3"
@@ -1113,8 +1134,8 @@ termo_informado = "técnica instruccional"
 consultado_em = "2026-11-30T21:56:19-03:00"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "técnica instruccional"
-aceite_ReT = true
 termo_adotado = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT3"
@@ -1123,8 +1144,8 @@ termo_informado = "práctica docente"
 consultado_em = "2026-11-30T21:56:14-03:00"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "práctica docente"
-aceite_ReT = true
 termo_adotado = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT3"
@@ -1132,10 +1153,10 @@ idioma = "es"
 termo_informado = "práctica pedagógica"
 consultado_em = "2026-12-03T16:58:21-03:00"
 termos_localizados = ["Práctica pedagógica (unesco)"]
+termo_recomendado = "práctica pedagógica"
 recomendacao = "descritor"
-termo_recomendado = "Práctica pedagógica"
-aceite_ReT = true
 termo_adotado = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT3"
@@ -1143,10 +1164,10 @@ idioma = "es"
 termo_informado = "método de enseñanza"
 consultado_em = "2026-11-25T10:06:37-03:00"
 termos_localizados = ["Método de enseñanza (unesco)"]
+termo_recomendado = "método de enseñanza"
 recomendacao = "descritor"
-termo_recomendado = "Método de enseñanza"
-aceite_ReT = true
 termo_adotado = "Método de enseñanza"
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT3"
@@ -1164,10 +1185,10 @@ idioma = "es"
 termo_informado = "técnica de enseñanza"
 consultado_em = "2026-11-30T21:56:16-03:00"
 termos_localizados = ["Método de enseñanza (unesco)"]
+termo_recomendado = "método de enseñanza"
 recomendacao = "sinônimo"
-termo_recomendado = "Método de enseñanza"
-aceite_ReT = true
 termo_adotado = "Método de enseñanza"
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT3"
@@ -1251,8 +1272,8 @@ termo_informado = "fator situacional"
 consultado_em = "2026-11-25T10:07:20-03:00"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "fator situacional"
-aceite_ReT = true
 termo_adotado = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT4"
@@ -1261,8 +1282,8 @@ termo_informado = "fator de interferência"
 consultado_em = "2026-12-01T11:33:10-03:00"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "fator de interferência"
-aceite_ReT = true
 termo_adotado = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT4"
@@ -1270,10 +1291,10 @@ idioma = "pt"
 termo_informado = "fatores de rendimento escolar"
 consultado_em = "2026-11-26T18:07:19-03:00"
 termos_localizados = ["Fatores de Rendimento Escolar (brased)"]
+termo_recomendado = "fatores de rendimento escolar"
 recomendacao = "descritor"
-termo_recomendado = "Fatores de Rendimento Escolar"
-aceite_ReT = true
 termo_adotado = "Fatores de Rendimento Escolar"
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT4"
@@ -1281,9 +1302,9 @@ idioma = "pt"
 termo_informado = "contexto educacional"
 consultado_em = "2026-11-25T10:07:08-03:00"
 termos_localizados = ["Estatísticas do Contexto Educacional (brased)"]
-termo_recomendado = "Estatísticas do Contexto Educacional"
-aceite_ReT = false
+termo_recomendado = "estatística do contexto educacional"
 termo_adotado = ""
+aceite_ReT = false
 
 [[termos]]
 faceta = "FCT4"
@@ -1292,8 +1313,8 @@ termo_informado = "contexto de aprendizagem"
 consultado_em = "2026-11-25T10:07:12-03:00"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "contexto de aprendizagem"
-aceite_ReT = true
 termo_adotado = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT4"
@@ -1302,8 +1323,8 @@ termo_informado = "fator contextual"
 consultado_em = "2026-11-25T10:07:15-03:00"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "fator contextual"
-aceite_ReT = true
 termo_adotado = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT4"
@@ -1312,8 +1333,8 @@ termo_informado = "situational factor"
 consultado_em = "2026-11-25T10:08:08-03:00"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "situational factor"
-aceite_ReT = true
 termo_adotado = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT4"
@@ -1322,8 +1343,8 @@ termo_informado = "interfering factor"
 consultado_em = "2026-12-01T11:33:17-03:00"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "interfering factor"
-aceite_ReT = true
 termo_adotado = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT4"
@@ -1331,10 +1352,10 @@ idioma = "en"
 termo_informado = "educational environment"
 consultado_em = "2026-11-25T10:08:22-03:00"
 termos_localizados = ["Educational environment (unesco)"]
+termo_recomendado = "educational environment"
 recomendacao = "descritor"
-termo_recomendado = "Educational environment"
-aceite_ReT = true
 termo_adotado = "Educational environment"
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT4"
@@ -1358,8 +1379,8 @@ termo_informado = "factor situacional"
 consultado_em = "2026-11-25T10:08:56-03:00"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "factor situacional"
-aceite_ReT = true
 termo_adotado = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT4"
@@ -1368,8 +1389,8 @@ termo_informado = "factor de interferencia"
 consultado_em = "2026-12-01T11:33:20-03:00"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "factor de interferencia"
-aceite_ReT = true
 termo_adotado = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT4"
@@ -1377,10 +1398,10 @@ idioma = "es"
 termo_informado = "ambiente educacional"
 consultado_em = "2026-11-25T10:32:04-03:00"
 termos_localizados = ["Ambiente educacional (unesco)"]
+termo_recomendado = "ambiente educacional"
 recomendacao = "descritor"
-termo_recomendado = "Ambiente educacional"
-aceite_ReT = true
 termo_adotado = "Ambiente educacional"
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT4"

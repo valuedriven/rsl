@@ -4,12 +4,15 @@ O controle tem duas etapas e a aplicação da padronização. A etapa 1, do quad
 reúne a consistência (fase 1), a padronização (fase 2) e a completude de idiomas: célula
 vazia de idioma que não é o nativo, numa linha cuja célula nativa tem termo, é pendência. A
 etapa 2, dos vocabulários controlados, reúne as fases 3 a 5. `termos padronizar` aplica ao
-quadro as propostas de padronização com resposta única, sem rede. Com `termos buscar
---gravar`, a etapa 2 só corre sem ocorrência nos Blocos 1 e 2 da listagem — a reprovação da
-consistência, a célula pendente de idioma, a proposta de padronização sem recusa, a exceção
-de flexão invertida e a dessincronia do registro: com ocorrência, nada se consulta nem se
-grava, a listagem nomeia cada uma com o comando que a corrige e o código é REPROVADO. A
-divergência só relatada (validação incompleta) e as ocorrências do Bloco 3 não bloqueiam. A
+quadro as propostas de padronização com resposta única, sem rede. O Bloco 1 da listagem
+se divide em 1.1 (consistência estrutural: duplicados, repetição, linha, atribuição única),
+1.2 (célula pendente de idioma), 1.3 (singular e plural) e 1.4 (caixa, hífen e forma entre
+idiomas). Com `termos buscar --gravar`, a ocorrência do Bloco 1.1 ou do Bloco 2
+(dessincronia) trava toda a etapa 2: nada se consulta nem se grava, a saída nomeia cada uma
+com o comando que a corrige e o código é REPROVADO. A dos Blocos 1.2 a 1.4 pula só os termos
+dela (na célula pendente, os termos nativos da linha), que ficam aguardando consulta, e a
+busca corre para os demais. A divergência só relatada (validação incompleta) e as
+ocorrências do Bloco 3 não travam. A
 língua nativa é o primeiro idioma do quadro (`leitura.lingua_nativa`); a célula com o
 marcador "sem equivalente" não é pendência. A completude é conferida por célula e não pareia
 termos.
@@ -65,7 +68,6 @@ from . import idiomas
 from . import padronizacao as P
 from . import registro as R
 from . import quadro as Q
-from ..flexao import le_excecoes
 from .consulta import Rede, consulta_termo
 from .padronizacao import caixa_baixa, singular
 from .planejamento import STATUS_MANUAL, automaticos, manuais
@@ -87,12 +89,12 @@ def pendentes(d, tabelas, congelamento=True):
 
 
 def consulta_pendentes(d, tabelas, chamar, grava, emite=print, parada=True,
-                       congelamento=True, excecoes=None):
+                       congelamento=True, excecoes=None, pular=frozenset()):
     """Consulta, um termo por vez, as tabelas pendentes, atualizando-as no lugar, e chama
     `grava()` a cada GRAVA_A_CADA termos e ao fim. Devolve as tabelas consultadas. Na falha
     de fonte externa, grava o que já foi consultado e levanta FonteExterna; o termo
     interrompido fica aguardando consulta, sem resultado parcial."""
-    lista = pendentes(d, tabelas, congelamento)
+    lista = [t for t in pendentes(d, tabelas, congelamento) if R.chave_de(t) not in pular]
     feitas = []
     for k, t in enumerate(lista):
         try:
@@ -170,7 +172,7 @@ def consistencia_do_quadro(d):
     violação da atribuição única. É a parte que a edição do quadro resolve, e a que
     `termos validar --gravar` exige sem duplicata. A trava da etapa 2 é mais ampla
     (`pendencias12`): além desta, a célula pendente de idioma, a proposta de padronização sem
-    recusa, a exceção de flexão invertida e a dessincronia do registro."""
+    recusa e a dessincronia do registro."""
     from ..coerencia import (Problema, Resultado, problemas_duplicata,  # noqa: PLC0415
                              problemas_repeticao)
     from ..geracao import problemas_atribuicao                      # noqa: PLC0415
@@ -199,10 +201,34 @@ def pendencias12(ctx, d, tabelas=None):
     return arv
 
 
+def trava_global(arv):
+    """Se a árvore dos Blocos 1 e 2 tem ocorrência que trava toda a busca: a do nível geral
+    (não localizada num CT), a do Bloco 1.1 (consistência estrutural) e a do Bloco 2
+    (dessincronia)."""
+    return bool(arv.geral) or any(x[0] in TRAVA_GLOBAL for x in arv.itens)
+
+
+def termos_pulados(d, arv):
+    """{chave do registro} dos termos que o `termos buscar --gravar` pula: o termo de cada
+    ocorrência dos Blocos 1.2 a 1.4 e, na célula pendente, os termos nativos da linha. A
+    ocorrência no nível do CT (forma entre idiomas) não pula termo."""
+    nativa = lingua_nativa(d["idiomas"])
+    por_id = {f["id"]: f for f in d["tabelas"]}
+    saida = set()
+    for fase, fid, no, _ in arv.itens:
+        if fase in TRAVA_GLOBAL or fase == "3" or no is None:
+            continue
+        if no[0] == "linha":
+            saida |= {R.chave(fid, nativa, t) for t in por_id[fid]["linhas"][nativa][no[1]]}
+        else:
+            saida.add((str(fid), no[2], no[1]))
+    return saida
+
+
 def etapa1_bloqueia(ctx, d, tabelas=None):
-    """Se os Blocos 1 e 2 têm ocorrência. Nomeada para que o autoteste a troque e prove que o
-    caso falharia com a trava desligada."""
-    return bool(pendencias12(ctx, d, tabelas))
+    """Se os Blocos 1 e 2 têm ocorrência que trava toda a busca (`trava_global`). Nomeada para
+    que o autoteste a troque e prove que o caso falharia com a trava desligada."""
+    return trava_global(pendencias12(ctx, d, tabelas))
 
 
 # --------------------------------------------------------------- fase 6: listagem
@@ -248,10 +274,12 @@ def no_da_linha(f, c, nativa):
 
 
 def _excecoes(ctx):
-    try:
-        return le_excecoes(ctx)
-    except ProtocoloInvalido:
-        return {}
+    """As exceções de flexão que o controle terminológico usa: nenhuma. O arquivo de flexões
+    serve só à geração das expressões de busca por base; no quadro, todo termo flexionado
+    pelas regras é apontado, com exceção declarada ou não, e cabe ao ReT ignorar a proposta ou
+    recusá-la no registro (decisão do pesquisador, 2026-12-07). Ponto único, para que nenhuma
+    fase do controle volte a consultar o arquivo."""
+    return {}
 
 
 def sugestoes_do_registro(d, lidas, f, idioma):
@@ -324,9 +352,20 @@ def _localiza(d, texto):
     return fid, (t.group(1) if t else None), idioma
 
 
-FASES = {1: "Bloco 1 — consistência do quadro",
-         2: "Bloco 2 — sincronia do registro (registro dessincronizado)",
-         3: "Bloco 3 — validação nos instrumentos (consulta, aceites e ações sobre o quadro)"}
+FASES = {
+    "1.1": "Bloco 1.1 — consistência do quadro: duplicados, repetição, linha e atribuição "
+           "única (trava toda a busca)",
+    "1.2": "Bloco 1.2 — completude de idiomas: célula pendente (a busca pula os termos "
+           "nativos da linha)",
+    "1.3": "Bloco 1.3 — singular e plural (a busca pula o termo)",
+    "1.4": "Bloco 1.4 — caixa, hífen e forma entre idiomas (a busca pula o termo)",
+    "2": "Bloco 2 — sincronia do registro: registro dessincronizado (trava toda a busca)",
+    "3": "Bloco 3 — validação nos instrumentos (consulta, aceites e ações sobre o quadro)"}
+# Os subblocos que travam o `termos buscar --gravar` inteiro; os demais dos Blocos 1 e 2
+# pulam só os termos da ocorrência (`termos_pulados`).
+TRAVA_GLOBAL = ("1.1", "2")
+SUBBLOCO_DA_PROPOSTA = {"número": "1.3", "caixa": "1.4", "hífen": "1.4",
+                        "forma entre idiomas": "1.4"}
 
 
 class Arvore:
@@ -340,7 +379,7 @@ class Arvore:
         self.geral = []
         self.itens = []                 # (fase, faceta, nó, texto)
         self.formas = {}                # forma normalizada -> a primeira grafia vista
-        self.fase = 1
+        self.fase = "1.1"
 
     def poe(self, fid, termo, idioma, texto):
         if fid is None:
@@ -464,7 +503,7 @@ def _fases12(ctx, d, tabelas, arv):
         lidas = R.le(ctx.texto_validacao, caminho)
     except DadosInvalidos:
         lidas = []
-    arv.fase = 2
+    arv.fase = "2"
     ausentes, excedentes = (R.diferenca(d, lidas) if ctx.texto_validacao is not None
                             else ([], []))
     sem_tabela = {R.chave(*x) for x in ausentes}
@@ -488,7 +527,7 @@ def _fases12(ctx, d, tabelas, arv):
                     f"tabela sem termo no quadro{nota} — sugestão: "
                     f"`{CMD_SINCRONIZA}` a retira, sem busca")
 
-    arv.fase = 1
+    arv.fase = "1.3"
     for t in tabelas:
         var = variante_registrada(t, excecoes)
         if var:
@@ -498,12 +537,13 @@ def _fases12(ctx, d, tabelas, arv):
                     f"reconheceu, de modo que o termo ficou sem recomendação — sugestão: "
                     f"reconsultar (apagar `consultado_em`, `recomendacao` e "
                     f"`termos_localizados` da tabela) e rodar `{CMD_BUSCA}`")
+    arv.fase = "1.2"
     for f, c, i in celulas:
         sug = sugestoes_do_registro(d, lidas, f, i)
         texto = (f"célula vazia, com termo em {nativa} — incluir a versão ou, por decisão do "
                  f"ReT, pôr o marcador `{G.SEM_EQUIVALENTE}` ou `-` (sem equivalente); a etapa 2 "
-                 f"(`{CMD_BUSCA}`) não corre com ela; versão por `versoes validar`, candidatos "
-                 f"por `{CMD_SUGERE}`")
+                 f"(`{CMD_BUSCA}`) pula os termos nativos da linha enquanto ela estiver vazia; "
+                 f"versão por `versoes validar`, candidatos por `{CMD_SUGERE}`")
         arv.poe(f["id"], no_da_linha(f, c, nativa), i, texto)
         for x in sug:
             arv.poe(f["id"], no_da_linha(f, c, nativa), i, x)
@@ -523,6 +563,7 @@ def _fases12(ctx, d, tabelas, arv):
             texto = texto.replace(f"corrigir com `{CMD_PADRONIZA}`",
                                   f"fica a decidir à mão no quadro ({motivo}; `termos "
                                   f"padronizar` não a aplica)")
+        arv.fase = SUBBLOCO_DA_PROPOSTA.get(texto.split(" —")[0], "1.4")
         arv.poe(x["fid"], x["termo"], x["idioma"], texto)
     return problemas, do_quadro, celulas, lidas, recusadas, sem_tabela
 
@@ -552,7 +593,7 @@ def listagem(ctx, d, tabelas, emite=print, gravou=False, fase3=None, aplicadas=N
              else "") + feito)
     emite(COMPLETUDE_POR_CELULA)
     emite("Ocorrências por bloco de verificação, CT e termo, cada uma com a sugestão.")
-    arv.fase = 3
+    arv.fase = "3"
     for t in sem_aceite:
         arv.poe(t["faceta"], t["termo_informado"], t["idioma"],
                 "aceite a dar (`aceite_ReT` = true ou false): "
@@ -814,10 +855,7 @@ def confere_versao(d, fid, idioma, termos, chamar, emite=print, ctx=None):
               + "; nenhuma requisição feita e nenhuma linha sugerida.")
         return Saida.OK
     emite(f"Instrumentos, na ordem da tabela: {', '.join(i['sigla'] for i in insts)}.")
-    try:
-        excecoes = le_excecoes(ctx) if ctx is not None else {}
-    except ProtocoloInvalido:
-        excecoes = {}
+    excecoes = _excecoes(ctx)
     for termo in termos:
         campos = consulta_termo(termo, insts, chamar, idioma=idioma, excecoes=excecoes)
         linha = linha_sugerida(campos)
@@ -1043,23 +1081,34 @@ def cmd_buscar(ctx, a, chamar=None, emite=print):
     # A trava: antes de qualquer rede, e sem gravar o registro nem editar o protocolo.
     if etapa1_bloqueia(ctx, d, tabelas):
         arv = pendencias12(ctx, d, tabelas)
-        emite(f"TERMOS BUSCAR — etapa 2 não executada: o `--gravar` aguarda a decisão do ReT "
-              f"sobre as pendências dos Blocos 1 e 2 (consistência do quadro, padronização, "
-              f"célula pendente de idioma e sincronia do registro). Nenhuma requisição foi "
-              f"feita, e nada foi gravado.")
+        emite(f"TERMOS BUSCAR — etapa 2 não executada: o `--gravar` aguarda a correção das "
+              f"ocorrências que travam toda a busca (Bloco 1.1, consistência do quadro, e "
+              f"Bloco 2, sincronia do registro). Nenhuma requisição foi feita, e nada foi "
+              f"gravado.")
         arv.imprime(emite)
         emite(f"Detalhe e sugestões: `python3 -m rsl termos validar`.")
         return Saida.REPROVADO
 
+    arv = pendencias12(ctx, d, tabelas)
+    pular = termos_pulados(d, arv)
     rede = _rede(chamar)
     erro = None
 
     def grava():
         R.grava(caminho, tabelas)
 
-    emite(f"TERMOS BUSCAR — {len(pendentes(d, tabelas))} termo(s) aguardando consulta.")
+    aguardando = pendentes(d, tabelas)
+    pulados = [t for t in aguardando if R.chave_de(t) in pular]
+    emite(f"TERMOS BUSCAR — {len(aguardando)} termo(s) aguardando consulta"
+          + (f"; {len(pulados)} pulado(s) por ocorrência dos Blocos 1.2 a 1.4, que ficam "
+             f"aguardando consulta até a correção:" if pulados else "."))
+    for t in pulados:
+        emite(f"  - pulado: {R.nome(t)}")
+    if pulados:
+        emite("Ocorrências e o comando que corrige cada uma: `python3 -m rsl termos validar`.")
     try:
-        feitas = consulta_pendentes(d, tabelas, rede, grava, emite, excecoes=_excecoes(ctx))
+        feitas = consulta_pendentes(d, tabelas, rede, grava, emite, excecoes=_excecoes(ctx),
+                                    pular=pular)
     except FonteExterna as e:
         erro, feitas = e, []
     if erro is None:

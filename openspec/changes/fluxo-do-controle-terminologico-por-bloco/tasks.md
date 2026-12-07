@@ -14,9 +14,10 @@
 
 ## 2. Padronização e trava
 
-- [x] 2.1 Exceção de flexão invertida em `termos/padronizacao.py`: suprime a proposta e gera
-  ocorrência do Bloco 1. Verificar: caso do autoteste com exceção de plural declarada como
-  base e só o singular no quadro — a listagem aponta a exceção e não propõe o plural.
+- [x] 2.1 Controle terminológico sem o arquivo de flexões (`validacao._excecoes` vazio): o plural
+  com exceção declarada é apontado, e o de forma base indecidível vai ao Bloco 1 com os
+  candidatos, sem troca por `termos padronizar`. Verificar: casos do autoteste com
+  `teaching methods` sob exceção declarada e com `fatores de rendimento escolar`.
 - [x] 2.2 Recusa: propostas de termo com `recusa_padronizacao` saem da listagem e entram na
   contagem do resumo.
 - [x] 2.3 Trava calculada das ocorrências dos Blocos 1 e 2 da listagem; saída do
@@ -48,3 +49,19 @@
   entre idiomas; título, nome e cabeçalho continuam com `normaliza`. Verificar: caso do
   autoteste com `ensino-aprendizagem` ao lado de `ensino aprendizagem` e de `ensino` e
   `aprendizagem`, reprovando com o hífen tratado como espaço.
+
+## 6. Rede no autoteste
+
+- [x] 6.1 O autoteste recusa requisição real (`termos.http.requisicao` só aceita endereço
+  local) e o caso da listagem por termo usa rede simulada. Verificar: caso que reprova a
+  chamada ao instrumento externo sem requisição.
+
+## 7. Subblocos e trava por termo
+
+- [x] 7.1 Bloco 1 da listagem dividido em 1.1 (consistência estrutural), 1.2 (célula
+  pendente), 1.3 (singular e plural) e 1.4 (caixa, hífen, forma entre idiomas), sempre
+  presentes. Verificar: caso da listagem enxuta com os subblocos.
+- [x] 7.2 Trava por subbloco: 1.1, Bloco 2 e nível geral travam toda a busca; 1.2 a 1.4 pulam
+  só os termos da ocorrência, nomeados na saída. Verificar: casos da trava com célula
+  pendente, padronização pendente e recusada, consistência reprovada e versão recém-incluída,
+  cada um com a contraprova da regra desligada.

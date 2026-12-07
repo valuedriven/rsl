@@ -9,16 +9,13 @@ Por CT e idioma, sobre todas as linhas do quadro:
 - **hífen**: formas que só diferem por hífen ou espaço; propõe-se a mais frequente, e, no
   empate, a primeira na ordem do quadro;
 - **número**: o quadro prioriza a forma sem flexão (a forma base, o singular). Todo termo
-  flexionado, cuja forma base pelas regras e exceções de flexão do projeto (`flexao.py`)
-  difere dele, recebe a forma base recomendada, qualquer que seja o número dos demais termos
-  do CT. A forma base é o candidato cujo plural, pela regra ou pela exceção declarada, é o
-  termo; com mais de um candidato, ou nenhum, o número é indecidível e o termo não é
-  relatado. O plural não se escreve no quadro: é derivado por base, na composição de cada
+  flexionado, cuja forma base pelas regras de flexão do projeto (`flexao.py`) difere dele,
+  recebe a forma base recomendada, qualquer que seja o número dos demais termos do CT. A
+  forma base é o candidato cujo plural, pela regra, é o termo; com mais de um candidato, ou
+  nenhum, o número é indecidível e o termo não é relatado. O controle terminológico chama a
+  fase sem as exceções do arquivo de flexões (`validacao._excecoes`), que servem só à
+  geração das expressões por base: o termo no plural é apontado mesmo com exceção declarada. O plural não se escreve no quadro: é derivado por base, na composição de cada
   base (adaptador e procedimento), e conferido por `documentos validar`.
-
-A exceção irregular invertida — a que declara como base o plural, pela regra, da forma que
-declara — não gera proposta de forma base; a ocorrência vai ao Bloco 1 com a sugestão de
-inverter ou retirar a exceção no arquivo de flexões.
 
 A fase também lista a forma igual entre idiomas em linhas diferentes (conferência lexical de
 `coerencia.grupos_forma_entre_idiomas`). A proposta de termo com `recusa_padronizacao` no
@@ -122,33 +119,24 @@ def _candidatas(palavra, idioma):
     return saida
 
 
-def excecao_invertida(termo, idioma, excecoes):
-    """O termo da exceção irregular que declara `termo` como forma e é, pela regra, o plural
-    de `termo`; None quando não há exceção invertida. A exceção invertida declara como base
-    o plural da forma que declara."""
-    for (t, i), e in (excecoes or {}).items():
-        if i != idioma or e["tipo"] != G.EXC_IRREGULAR or termo not in e.get("formas", ()):
-            continue
-        try:
-            if t in {f for f, _ in formas(termo, idioma, {})}:
-                return t
-        except Indecidivel:
-            continue
-    return None
-
-
 def singular(termo, idioma, excecoes):
     """O singular do termo, se ele é plural decidível de um único candidato; senão None
-    (singular, não contável, indecidível ou exceção invertida). O número se decide sobre a
-    forma em caixa baixa, que é a das exceções de flexão: `Thesaurus` segue a exceção de
-    `thesaurus`, e a forma base devolvida fica em caixa baixa."""
+    (singular, não contável ou indecidível). O número se decide sobre a forma em caixa
+    baixa, e a forma base devolvida fica em caixa baixa."""
+    c = candidatos_singular(termo, idioma, excecoes)
+    return next(iter(c)) if len(c) == 1 else None
+
+
+def candidatos_singular(termo, idioma, excecoes):
+    """As formas base cujo plural, pela regra (ou pela exceção, quando `excecoes` a traz), é o
+    termo: vazio no termo singular, não contável ou de número indecidível pela regra
+    (`flexao.Indecidivel`); dois ou mais quando a regra não decide entre eles (`fatores` ←
+    `fator` ou `fatore`)."""
     if caixa_baixa(termo) != termo:
-        return singular(caixa_baixa(termo), idioma, excecoes)
+        return candidatos_singular(caixa_baixa(termo), idioma, excecoes)
     palavras = termo.split()
     if not palavras or (termo, idioma) in (excecoes or {}):
-        return None             # a exceção declara o termo como forma de base
-    if excecao_invertida(termo, idioma, excecoes):
-        return None             # a exceção invertida não sustenta proposta de forma base
+        return set()            # a exceção declara o termo como forma de base
     if idioma == "en":
         flexionadas = [len(palavras) - 1]
     else:
@@ -172,7 +160,7 @@ def singular(termo, idioma, excecoes):
     for (t, i), e in (excecoes or {}).items():
         if i == idioma and e["tipo"] == G.EXC_IRREGULAR and termo in e["formas"]:
             candidatos.add(t)
-    return next(iter(candidatos)) if len(candidatos) == 1 else None
+    return candidatos
 
 
 def numero(termos, idioma, excecoes):
@@ -212,12 +200,13 @@ def _achados(d, excecoes, chaves):
             termos = _todos(f, idioma)
             descritores = {normaliza_termo(x) for x in f["linhas"][idioma][G.R_DESCRITORES.interno]}
             for t in termos:
-                inv = excecao_invertida(t, idioma, excecoes)
-                if inv and inv not in termos:
+                cands = candidatos_singular(t, idioma, excecoes)
+                if len(cands) > 1:
                     acha(f, idioma, t,
-                         f"exceção de flexão invertida — a exceção declara como base {inv!r}, "
-                         f"que é, pela regra, o plural de {t!r}; a proposta de forma base é "
-                         f"suprimida: inverter ou retirar a exceção no arquivo de flexões")
+                         f"número — flexionado (plural); forma base indecidível pelas regras "
+                         f"de flexão (candidatos {', '.join(repr(x) for x in sorted(cands))}): "
+                         f"o quadro prioriza a forma sem flexão; editar o quadro (decisão do "
+                         f"ReT), ou recusar a padronização no registro")
             for t, s in numero(termos, idioma, excecoes):
                 nota = (" (descritor: a forma é a do instrumento, e a forma base, se adotada, "
                         "é consultada como qualquer termo)"

@@ -207,6 +207,16 @@ def cliente(ctx, g):
     from ..termos import consulta as C                              # noqa: PLC0415
     from ..termos import http                                       # noqa: PLC0415
     from ..termos.tematres import FORMA_NAO_PREFERIDO, FORMA_PREFERIDO  # noqa: PLC0415
+    from ..termos import tematres as T_                             # noqa: PLC0415
+    try:
+        T_.chamada("https://exemplo.invalid/services.php", "fetchVocabularyData", "")
+        recusada = False
+    except AssertionError:
+        recusada = True
+    except Exception:                                               # noqa: BLE001
+        recusada = False
+    g.testa("rede real recusada no autoteste: a chamada ao instrumento externo reprova sem "
+            "requisição (o caso que a esquecesse de simular a rede falharia)", recusada)
 
     eric = {"result": {
         "104": {"term_id": 104, "string": "Academic Accommodations (Disabilities)",
@@ -1298,10 +1308,10 @@ def comando(ctx, g):
         vazias = [x for n, x in enumerate(linhas1) if x.startswith("Bloco")
                   and not x.endswith("— sem ocorrências")
                   and not (n + 1 < len(linhas1) and linhas1[n + 1].startswith("  CT"))]
-        g.testa("listagem enxuta: o resumo e só as pendências, com os três blocos sempre "
+        g.testa("listagem enxuta: o resumo e só as pendências, com os blocos e subblocos sempre "
                 "presentes (o vazio com \"sem ocorrências\") e sem o termo sem pendência",
                 "CONTROLE TERMINOLÓGICO" in out1 and not vazias
-                and [x.split(" ")[1] for x in blocos] == ["1", "2", "3"]
+                and [x.split(" ")[1] for x in blocos] == ["1.1", "1.2", "1.3", "1.4", "2", "3"]
                 and quieto is not None and repr(quieto["termo_informado"]) not in out1, out1[:300])
         # Contraprova do detector: uma listagem que fizesse uma requisição seria pega.
         listagem = V.listagem
@@ -1856,18 +1866,28 @@ def fases(ctx, g):
                                 "folksonomia"]), {})
     g.testa("padronização: número indecidível (termo com conjunção) não é relatado",
             not any("número" in x for x in achados), f"{achados}")
-    achados = propostas(quadro(["thesaurus", "ontologia", "tesauro", "folksonomia"]),
-                        {("thesaurus", "pt"): {"tipo": G.EXC_IRREGULAR,
-                                               "formas": ["thesauri"]}})
-    g.testa("padronização: termo com exceção de flexão declarada não é relatado por número",
-            not any("número" in x for x in achados), f"{achados}")
-    achados = propostas(quadro(["Thesaurus", "ontologia", "tesauro", "folksonomia"]),
-                        {("thesaurus", "pt"): {"tipo": G.EXC_IRREGULAR,
-                                               "formas": ["thesauri"]}})
-    g.testa("padronização: a exceção vale para o termo com inicial maiúscula — `Thesaurus` "
-            "recebe só a caixa baixa, sem a falsa forma base `thesauru`",
-            not any("número" in x for x in achados)
-            and any("caixa" in x and "'thesaurus'" in x for x in achados), f"{achados}")
+    achados = propostas(quadro(["Ontologias", "tesauro", "folksonomia"]), {})
+    g.testa("padronização: o número se decide sobre a caixa baixa — `Ontologias` recebe a "
+            "forma base `ontologia` e a caixa baixa",
+            any("número" in x and "recomendada 'ontologia'" in x for x in achados)
+            and any("caixa" in x and "'Ontologias'" in x for x in achados), f"{achados}")
+    from ..termos import padronizacao as P_i                        # noqa: PLC0415
+    dq_i = quadro(["fatores de rendimento escolar", "tesauro"])
+    achados = propostas(dq_i, {})
+    g.testa("padronização: plural de forma base indecidível pela regra é apontado, com os "
+            "candidatos, e `termos padronizar` não o troca",
+            any("indecidível" in x and "'fator de rendimento escolar'" in x
+                and "'fatore de rendimento escolar'" in x for x in achados)
+            and not any("fatores" in x for x in P_i.plano(dq_i, [], {}).aplicaveis),
+            f"{achados}")
+    original_cs = P_i.candidatos_singular
+    P_i.candidatos_singular = lambda *a: set()
+    try:
+        sem_regra = propostas(dq_i, {})
+    finally:
+        P_i.candidatos_singular = original_cs
+    g.testa("plural indecidível sem a regra de apontá-lo: ficaria fora da listagem (o caso "
+            "falharia)", not any("indecidível" in x for x in sem_regra), f"{sem_regra}")
 
     d = ctx.protocolo()
     # A proposta na listagem e a trava são provadas em memória, em "aplicação e recusa da
@@ -1954,7 +1974,8 @@ def padronizacao_aplicada(ctx, g):
     caixa e a forma base são aplicadas sem rede, a troca só de caixa conserva a tabela, a de
     número põe a forma base aguardando consulta, e ficam sem troca o termo com recusa e a
     forma já no CT (a listagem diz que fica a decidir à mão). Cada regra tem um caso que
-    falha quando ela é desligada. Também a exceção de flexão invertida, em memória."""
+    falha quando ela é desligada. Também o plural com exceção declarada, apontado porque o
+    controle não usa o arquivo de flexões."""
     from ..flexao import formas, le_excecoes                        # noqa: PLC0415
     from ..geracao import diferencas, regrava                       # noqa: PLC0415
     from ..leitura import lingua_nativa                             # noqa: PLC0415
@@ -1963,29 +1984,29 @@ def padronizacao_aplicada(ctx, g):
     from ..termos import tematres as T                              # noqa: PLC0415
     from ..termos import validacao as V                             # noqa: PLC0415
 
-    # Exceção invertida, em memória: a exceção declara `métodos de ensino` com a forma
-    # `método de ensino`, e o quadro só traz `método de ensino`.
+    # O controle terminológico não usa o arquivo de flexões (decisão de 2026-12-07): o plural
+    # com exceção declarada é apontado.
     linhas = {r.interno: [] for r in G.LINHAS_CT}
-    linhas[G.R_LIVRE.interno] = ["método de ensino", "didática"]
-    dq = {"idiomas": ["pt"], "tabelas": [{"id": "FCT1", "ct": "CT1", "linhas": {"pt": linhas},
-                                          "termos": {"pt": linhas[G.R_LIVRE.interno]}}]}
-    exc = {("métodos de ensino", "pt"): {"tipo": G.EXC_IRREGULAR,
-                                         "formas": ["método de ensino"]}}
-    achados = P.propostas(dq, exc)
-    g.testa("exceção invertida: não recomenda `métodos de ensino` como forma base e aponta a "
-            "exceção no Bloco 1, sob o termo do quadro",
-            not any("'métodos de ensino'" in x and "recomendada" in x for x in achados)
-            and any("'método de ensino'" in x and "exceção de flexão invertida" in x
-                    for x in achados), f"{achados}")
-    original_inv = P.excecao_invertida
-    P.excecao_invertida = lambda *a: None
+    linhas[G.R_LIVRE.interno] = ["teaching methods", "didactics"]
+    dq = {"idiomas": ["en"], "tabelas": [{"id": "FCT1", "ct": "CT1", "linhas": {"en": linhas},
+                                          "termos": {"en": linhas[G.R_LIVRE.interno]}}]}
+    exc = {("teaching methods", "en"): {"tipo": G.EXC_IRREGULAR,
+                                        "formas": ["teaching methodss"]}}
     try:
-        sem_regra = P.propostas(dq, exc)
-    finally:
-        P.excecao_invertida = original_inv
-    g.testa("exceção invertida desligada: o plural `métodos de ensino` seria recomendado como "
-            "forma base (o caso falharia)",
-            any("recomendada 'métodos de ensino'" in x for x in sem_regra), f"{sem_regra}")
+        do_projeto = le_excecoes(ctx)
+    except Exception:                                               # noqa: BLE001
+        do_projeto = {}
+    g.testa("o controle terminológico não usa o arquivo de flexões: nenhuma exceção chega à "
+            "padronização, embora o arquivo declare exceções",
+            V._excecoes(ctx) == {} and bool(do_projeto), f"{len(do_projeto)}")
+    achados = P.propostas(dq, V._excecoes(ctx))
+    com_arquivo = P.propostas(dq, exc)
+    g.testa("plural com exceção declarada é apontado: `teaching methods` recebe a forma base "
+            "`teaching method`; com o arquivo de flexões, a exceção o esconderia (o caso "
+            "falharia)",
+            any("recomendada 'teaching method'" in x for x in achados)
+            and not any("recomendada 'teaching method'" in x for x in com_arquivo),
+            f"{achados} / {com_arquivo}")
 
     # O termo com hífen é um termo único (decisão de 2026-12-07): nem repete a grafia com
     # espaço nem as palavras que o compõem; `termos padronizar` não retira nenhum deles, e a
@@ -2025,7 +2046,7 @@ def padronizacao_aplicada(ctx, g):
     dc = ctx.com_texto(texto_c).protocolo()
     nativa = lingua_nativa(dc["idiomas"])
     livre, rel = G.R_LIVRE.interno, G.R_RELACIONADOS.interno
-    excecoes = le_excecoes(ctx)
+    excecoes = V._excecoes(ctx)          # o mesmo que o comando usa
     todos = {normaliza(t) for f in dc["tabelas"] for i in dc["idiomas"]
              for c in G.LINHAS_CT for t in f["linhas"][i][c.interno]}
 
@@ -2038,7 +2059,8 @@ def padronizacao_aplicada(ctx, g):
             P.singular(p, nativa, excecoes) == t else None
 
     cands = [(f, t) for f in dc["tabelas"] for t in f["linhas"][nativa][livre]
-             if t[:1].islower() and t[:1].upper() != t[:1] and t == t.lower()]
+             if t[:1].islower() and t[:1].upper() != t[:1] and t == t.lower()
+             and not P.candidatos_singular(t, nativa, excecoes)]   # sem proposta própria
     com_plural = [(f, t, p) for f, t in cands if (p := plural_de(t))]
     if len(com_plural) < 2 or len(cands) < 4:
         g.falha("mutação não aplicada: termos nativos em minúscula, com plural regular, "
@@ -2097,7 +2119,8 @@ def padronizacao_aplicada(ctx, g):
     g.testa("listagem: a proposta de caixa no Bloco 1 indica `termos padronizar --gravar`, e "
             "a recusa entra na contagem do resumo",
             "Bloco 1" in out and f"{Tc!r}" in out and CMD_PAD in out
-            and "1 proposta(s) de padronização recusada(s)" in out, out[:400])
+            and "proposta(s) de padronização recusada(s)" in out
+            and f"    {Tr!r} ({nativa})" not in out, out[:400])
     cod, out, feitas, iguais, gravadas, d2 = roda(True)
     f2 = {f["id"]: f for f in d2["tabelas"]}
     cel = lambda fid, c: f2[fid]["linhas"][nativa][c]               # noqa: E731

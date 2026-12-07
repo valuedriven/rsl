@@ -16,6 +16,7 @@ from .. import gramatica as G
 from .. import leitura as L
 from ..coerencia import relatos_estruturais
 from ..geracao import diferencas, esperada, regrava
+from ..markdown import normaliza_termo
 from ..erros import Uso
 from ..saida import Saida
 from ..termos import registro as R
@@ -231,8 +232,13 @@ def trava(ctx, g):
     pend = [(x[0]["id"], x[1], x[2]) for x in V.celulas_pendentes(dm)]
     g.testa(f"'Termo livre' sem versão ({f['ct']}, {alvo}): pendência da etapa 1",
             (f["id"], livre, alvo) in pend, f"{pend}")
-    g.testa("'Termo livre' sem versão: a etapa 1 bloqueia",
-            V.etapa1_bloqueia(ctx.com_texto(texto_completo(ctx)), dm))
+    ctx_c0 = ctx.com_texto(texto_completo(ctx))
+    arv_v = V.pendencias12(ctx_c0, dm)
+    nativos = {R.chave(f["id"], nativa, t) for t in f["linhas"][nativa][livre]}
+    g.testa("'Termo livre' sem versão: ocorrência do Bloco 1.2, que não trava toda a busca e "
+            "pula os termos nativos da linha",
+            any(x[0] == "1.2" for x in arv_v.itens) and not V.etapa1_bloqueia(ctx_c0, dm)
+            and nativos <= V.termos_pulados(dm, arv_v), f"{[x[0] for x in arv_v.itens]}")
 
     # Marcador libera; desligado (sem o marcador), a pendência volta.
     def com_marcador(fm):
@@ -281,37 +287,55 @@ def trava(ctx, g):
         g.falha("mutação não aplicada: sem termo a consultar ou sem célula pendente")
         return
 
-    def roda(texto_protocolo, desligada=False, registro=None):
+    def roda(texto_protocolo, desligada=False, registro=None, sem_pulo=False):
         with tempfile.TemporaryDirectory() as tmp:
             ctx_t, caminho = _ctx_temp(ctx, tmp, R.escreve(registro or base),
                                        texto_protocolo)
             proto = ctx_t.config.protocolo()
             antes = (caminho.read_bytes(), proto.read_bytes())
             chamar, feitas = rede_falsa()
-            original = V.etapa1_bloqueia
+            original, original_p = V.etapa1_bloqueia, V.termos_pulados
             if desligada:
                 V.etapa1_bloqueia = lambda *a: False
+            if sem_pulo:
+                V.termos_pulados = lambda *a: set()
             try:
                 cod, out = _quieto(lambda: resultado(
                     lambda: V.cmd_buscar(ctx_t, gravar, chamar=chamar)))
             finally:
-                V.etapa1_bloqueia = original
+                V.etapa1_bloqueia, V.termos_pulados = original, original_p
             return cod[0], out, feitas, (caminho.read_bytes(), proto.read_bytes()) == antes
 
-    cod, out, feitas, iguais = roda(texto_pend)
+    def buscou(feitas, termo):
+        return any(x[1] == "search" and normaliza_termo(x[2]) == normaliza_termo(termo)
+                   for x in feitas)
+
+    # Célula pendente (Bloco 1.2): a busca corre e pula só os termos nativos da linha, que
+    # ficam aguardando consulta.
     ff, cc, ii = cel
-    g.testa(f"trava: célula pendente ({ff['ct']}, {_rotulo(cc)!r}, {ii}) → nenhuma "
-            f"requisição, registro e protocolo idênticos, REPROVADO",
-            not feitas and iguais and cod == Saida.REPROVADO, f"{cod.name} {len(feitas)}")
-    g.testa("trava: a saída nomeia a célula pendente, sob o CT e a linha, com o comando que a "
-            "corrige, e diz que a etapa 2 aguarda o ReT, sem a listagem de `termos validar`",
-            f"{ff['ct']} ({ff['id']})" in out and f"linha {V.rotulo_da_linha(cc)!r}" in out
-            and "célula vazia" in out and "versoes validar" in out
-            and "aguarda a decisão do ReT" in out and "CONTROLE TERMINOLÓGICO" not in out,
-            out[:600])
-    cod, out, feitas, iguais = roda(texto_pend, desligada=True)
-    g.testa("trava desligada: o `--gravar` faria requisição com a célula pendente (o caso "
-            "falharia)", bool(feitas) or not iguais, f"{len(feitas)}")
+    da_linha = list(ff["linhas"][nativa][cc])
+    # O registro sincronizado com o quadro da célula esvaziada: sem dessincronia (Bloco 2),
+    # que travaria toda a busca.
+    base_cel = [({k: v for k, v in t.items() if k not in R.CAMPOS_SCRIPT + ("aceite_ReT",)}
+                 if R.chave_de(t) == R.chave(ff["id"], nativa, da_linha[0]) else t)
+                for t in R.sincroniza(ctx.com_texto(texto_pend).protocolo(), base,
+                                      recalcula=False)]
+    linha_k = {R.chave(ff["id"], nativa, t) for t in da_linha}
+    fora_k = next((R.chave_de(t) for t in base_cel if R.chave_de(t) not in linha_k
+                   and automaticos(d, t["faceta"], t["idioma"])), None)
+    for t in base_cel:                 # um termo aguardando fora da linha, para ser consultado
+        if R.chave_de(t) == fora_k:
+            for k in R.CAMPOS_SCRIPT + ("aceite_ReT",):
+                t.pop(k, None)
+    cod, out, feitas, iguais = roda(texto_pend, registro=base_cel)
+    g.testa(f"célula pendente ({ff['ct']}, {_rotulo(cc)!r}, {ii}): a busca corre para os "
+            f"demais termos e pula o termo nativo da linha ({da_linha[0]!r}), nomeando-o",
+            bool(feitas) and not buscou(feitas, da_linha[0]) and cod == Saida.OK
+            and "pulado" in out and repr(da_linha[0]) in out,
+            f"{cod.name} {len(feitas)} {out[:300]}")
+    cod, out, feitas, iguais = roda(texto_pend, registro=base_cel, sem_pulo=True)
+    g.testa("pulo desligado: o termo nativo da linha da célula pendente seria consultado (o "
+            "caso falharia)", buscou(feitas, da_linha[0]), f"{len(feitas)}")
 
     # Consistência reprovada bloqueia: termo nativo repetido em outra linha do mesmo CT.
     fr = next(x for x in dc["tabelas"] if x["linhas"][nativa][livre])
@@ -326,9 +350,13 @@ def trava(ctx, g):
             bool(reprova) and V.etapa1_bloqueia(ctx.com_texto(repetido), dr)
             and not V.celulas_pendentes(dr), f"{reprova[:1]}")
     cod, out, feitas, iguais = roda(repetido)
-    g.testa("consistência reprovada: o `--gravar` não faz requisição, não grava e dá "
-            "REPROVADO", not feitas and iguais and cod == Saida.REPROVADO,
-            f"{cod.name} {len(feitas)}")
+    g.testa("consistência reprovada (Bloco 1.1): o `--gravar` não faz requisição, não grava, "
+            "nomeia a ocorrência e dá REPROVADO",
+            not feitas and iguais and cod == Saida.REPROVADO and "Bloco 1.1" in out
+            and "CONTROLE TERMINOLÓGICO" not in out, f"{cod.name} {len(feitas)}")
+    cod, out, feitas, iguais = roda(repetido, desligada=True)
+    g.testa("trava global desligada: o `--gravar` faria requisição com a consistência "
+            "reprovada (o caso falharia)", bool(feitas) or not iguais, f"{len(feitas)}")
     cod, out, feitas, iguais = roda(texto_c)
     g.testa("contraprova: quadro completo e consistente, o `--gravar` consulta",
             bool(feitas), f"{cod.name} {len(feitas)}")
@@ -338,7 +366,8 @@ def trava(ctx, g):
     # que a única ocorrência dos Blocos 1 e 2 seja a proposta.
     from ..termos import padronizacao as P                          # noqa: PLC0415
     fp, termo_p = next(((x, t) for x in dc["tabelas"] for t in x["linhas"][nativa][livre]
-                        if t[:1].islower() and t[:1].upper() != t[:1]), (None, None))
+                        if t[:1].islower() and t[:1].upper() != t[:1]
+                        and not P.candidatos_singular(t, nativa, {})), (None, None))
     if fp is None:
         g.falha("mutação não aplicada: nenhum termo nativo em minúscula em 'Termo livre'")
         return
@@ -349,28 +378,31 @@ def trava(ctx, g):
     ctx_p = ctx.com_texto(texto_p)
     dp = ctx_p.protocolo()
     arv_p = V.pendencias12(ctx_p, dp)
-    g.testa(f"padronização pendente ({maiusc!r}): é a única ocorrência dos Blocos 1 e 2, e a "
-            f"etapa 1 bloqueia",
-            V.etapa1_bloqueia(ctx_p, dp) and all("caixa" in x[3] for x in arv_p.itens),
-            f"{[x[3][:90] for x in arv_p.itens][:3]}")
-    cod, out, feitas, iguais = roda(texto_p)
-    g.testa("padronização pendente: o `--gravar` não faz requisição, não grava, indica "
-            "`termos padronizar --gravar` e dá REPROVADO",
-            not feitas and iguais and cod == Saida.REPROVADO
-            and "termos padronizar --gravar" in out, f"{cod.name} {len(feitas)}")
+    chave_p = R.chave(fp["id"], nativa, termo_p)
+    g.testa(f"padronização pendente ({maiusc!r}): a única ocorrência é a do Bloco 1.4, que "
+            f"não trava a busca inteira e pula o termo",
+            not V.etapa1_bloqueia(ctx_p, dp) and all(x[0] == "1.4" for x in arv_p.itens)
+            and V.termos_pulados(dp, arv_p) == {chave_p},
+            f"{[(x[0], x[3][:80]) for x in arv_p.itens][:3]}")
+    base_p = [({k: v for k, v in t.items() if k not in R.CAMPOS_SCRIPT + ("aceite_ReT",)}
+               if R.chave_de(t) == chave_p else t) for t in base]
+    cod, out, feitas, iguais = roda(texto_p, registro=base_p)
+    g.testa("padronização pendente: o `--gravar` consulta os demais, pula o termo e o nomeia",
+            bool(feitas) and not buscou(feitas, termo_p) and cod == Saida.OK
+            and "pulado" in out and repr(maiusc) in out, f"{cod.name} {len(feitas)}")
     recusado = [({**t, "recusa_padronizacao": "nome próprio (autoteste)"}
-                 if R.chave_de(t) == R.chave(fp["id"], nativa, termo_p) else t) for t in base]
+                 if R.chave_de(t) == chave_p else t) for t in base_p]
     cod, out, feitas, iguais = roda(texto_p, registro=recusado)
-    g.testa("padronização recusada no registro: o `--gravar` executa a etapa 2 e consulta",
-            bool(feitas), f"{cod.name} {len(feitas)} {out[:300]}")
+    g.testa("padronização recusada no registro: o termo é consultado",
+            buscou(feitas, termo_p), f"{cod.name} {len(feitas)} {out[:300]}")
     original_ar = P.achados_e_recusadas
     P.achados_e_recusadas = lambda d_, e_, t_=None: ([], 0)
     try:
-        sem_regra = V.etapa1_bloqueia(ctx_p, dp)
+        sem_regra = V.termos_pulados(dp, V.pendencias12(ctx_p, dp))
     finally:
         P.achados_e_recusadas = original_ar
-    g.testa("trava da padronização desligada: a proposta pendente deixaria a etapa 2 correr "
-            "(o caso falharia)", not sem_regra)
+    g.testa("padronização fora da trava: a proposta pendente deixaria o termo ser consultado "
+            "(o caso falharia)", chave_p not in sem_regra)
 
     # Versão recém-incluída: o registro fica dessincronizado, e a etapa 2 aguarda a sincronia
     # (`termos validar --gravar`).
@@ -384,7 +416,7 @@ def trava(ctx, g):
     texto_v = regrava(texto_v, ctx.com_texto(texto_v).protocolo())
     dv = ctx.com_texto(texto_v).protocolo()
     ctx_v = ctx.com_texto(texto_v)
-    g.testa("versão recém-incluída: a dessincronia do registro (Bloco 2) bloqueia, e o quadro "
+    g.testa("versão recém-incluída: a dessincronia do registro (Bloco 2) trava toda a busca, e o quadro "
             "não reprova", not V.consistencia_do_quadro(dv) and V.etapa1_bloqueia(ctx_v, dv))
     cod, out, feitas, iguais = roda(texto_v)
     g.testa("versão recém-incluída: o `--gravar` não faz requisição, não grava, indica "
@@ -640,8 +672,9 @@ def relatorio(ctx, g):
     # 1. Árvore: o termo sob o CT, com a língua, e a ocorrência sob a língua.
     with tempfile.TemporaryDirectory() as tmp:
         ctx_t, caminho = _ctx_temp(ctx, tmp, R.escreve(base), texto_pend)
+        chamar_l, _ = rede_falsa()          # a célula pendente seria consultada: rede simulada
         cod, out = _quieto(lambda: resultado(lambda: V.cmd_validar(
-            ctx_t, types.SimpleNamespace(gravar=False, listar=False))))
+            ctx_t, types.SimpleNamespace(gravar=False, listar=False), chamar=chamar_l)))
         linhas = out.split("\n")
         sob = ocorrencias_do_termo(linhas, sai, ii)
         g.testa("listagem por bloco, CT e termo: a tabela que perdeu o termo do quadro sai no "
@@ -720,10 +753,12 @@ def relatorio(ctx, g):
         chamar, feitas = rede_falsa()
         cod, out = _quieto(lambda: resultado(lambda: V.cmd_buscar(
             ctx_t2, types.SimpleNamespace(gravar=True, listar=False), chamar=chamar)))
-        g.testa("contraprova: no mesmo estado, `termos buscar --gravar` é travado pela célula "
-                "pendente, sem requisição",
-                cod[0] == Saida.REPROVADO and not feitas
-                and "etapa 2 não executada" in out, f"{cod[0].name} {len(feitas)}")
+        linha_n = ff["linhas"][nativa][cc]
+        g.testa("no mesmo estado, `termos buscar --gravar` não é travado pela célula pendente: "
+                "corre e pula os termos nativos da linha dela",
+                cod[0] == Saida.OK and "etapa 2 não executada" not in out
+                and not any(x[1] == "search" and x[2] in linha_n for x in feitas),
+                f"{cod[0].name} {len(feitas)}")
 
         # 3b. Candidato seguro: impresso sem `--gravar` e incluído na célula com `--gravar`;
         # sem célula pendente, nenhuma requisição.

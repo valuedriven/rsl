@@ -137,7 +137,10 @@ def registro_coerente(d, extras=()):
     relacionados" com `true` + `sinônimo`, os demais consultados sem sugestões, com `true`.
     `extras`: [(faceta, idioma, termo, linha interna)] acrescentados ao quadro numa cópia. É
     a base do autoteste: o registro real é conferido por `documentos validar`, e os aceites
-    ainda não dados não impedem o autoteste de provar as conferências."""
+    ainda não dados não impedem o autoteste de provar as conferências. Pela mesma razão, o
+    termo com proposta de padronização no quadro corrente traz `recusa_padronizacao`: a
+    proposta real é listada por `termos validar`, e não trava o `--gravar` dos casos que
+    provam a etapa 2; os casos da padronização partem de termos sem proposta."""
     from .. import gramatica as G                                   # noqa: PLC0415
     from ..termos import registro as R                              # noqa: PLC0415
     rec = {G.R_DESCRITORES.interno: R.REC_DESCRITOR,
@@ -148,10 +151,16 @@ def registro_coerente(d, extras=()):
             for c, termos in f["linhas"][i].items():
                 for x in termos:
                     linha_de.setdefault(R.chave(f["id"], i, x), c)
+    from ..termos import padronizacao as P                          # noqa: PLC0415
     tabelas = R.sincroniza(d, [])
+    com_proposta = {R.chave(x["fid"], x["idioma"], x["termo"])
+                    for x in P.achados(d, {}) if x["termo"]}
     for fid, idioma, termo, c in extras:
         tabelas.append({"faceta": fid, "idioma": idioma, "termo_informado": termo})
         linha_de[R.chave(fid, idioma, termo)] = c
+    for t in tabelas:
+        if R.chave_de(t) in com_proposta:
+            t["recusa_padronizacao"] = "autoteste: proposta do quadro corrente"
     for t in tabelas:
         r = rec.get(linha_de.get(R.chave_de(t)))
         t.update({"consultado_em": "2026-01-01T00:00:00-03:00", "aceite_ReT": True,
@@ -297,7 +306,32 @@ def lastro_sintetico(ctx):
     return ctx, sinteticas
 
 
+def _rede_real_proibida(original):
+    """`termos.http.requisicao` do autoteste: o endereço local (servidor simulado) passa; o
+    externo reprova com AssertionError, sem requisição. Garante por construção que nenhum caso
+    consulte instrumento real (regra de acesso: nenhuma requisição fora do pedido do
+    pesquisador)."""
+    import urllib.parse                                             # noqa: PLC0415
+
+    def requisicao(url, *args, **kwargs):
+        host = urllib.parse.urlsplit(url).hostname or ""
+        if host in ("localhost", "127.0.0.1", "::1"):
+            return original(url, *args, **kwargs)
+        raise AssertionError(f"requisição real no autoteste, recusada: {url}")
+    return requisicao
+
+
 def cmd_autoteste(ctx, a=None):
+    from ..termos import http as H                                  # noqa: PLC0415
+    original = H.requisicao
+    H.requisicao = _rede_real_proibida(original)
+    try:
+        return _executa(ctx, a)
+    finally:
+        H.requisicao = original
+
+
+def _executa(ctx, a=None):
     # A base do autoteste é o documento corrente com um registro da validação sintético,
     # coerente com o quadro: os aceites que o ReT ainda não deu reprovam o projeto em
     # `documentos validar`, e não impedem a prova das conferências. Com lastro sintético
