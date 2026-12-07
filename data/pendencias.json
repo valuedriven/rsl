@@ -43,7 +43,7 @@
       "descricao": "Candidatos em outros idiomas não gerados para os termos consultados com recomendação na execução de `termos validar --gravar` de 2026-11-30 (os de `consultado_em` nessa data, em `data/validacao_terminologica.toml`): a fase 3 parou com FONTE_EXTERNA (erro de rede, `ConnectionResetError`, na ERIC), sem nova tentativa, depois de as fases 4 e 5 gravarem o registro. Os candidatos não são gravados e, com os termos congelados, não saem de novo sem reconsulta. Falha de acesso não é ausência de candidato.",
       "origem": "verificação da change controle-terminologico-em-comando-unico (2026-11-30), tarefa 9.2; design D8",
       "bloqueia": "a proposta de termos em outros idiomas para esses termos; não bloqueia a busca nem a classificação",
-      "acao_sugerida": "quando o pesquisador decidir retomar, apagar `consultado_em`, `recomendacao` e `termos_recomendados` das tabelas desses termos (o parecer é preservado e deve ser revisto se a recomendação mudar) e rodar uma vez `python3 -m rsl termos validar --gravar`; se o serviço recusar de novo, parar com FONTE_EXTERNA, sem nova tentativa e sem outra rota.",
+      "acao_sugerida": "quando o pesquisador decidir retomar, apagar `consultado_em`, `recomendacao`, `termo_recomendado` e `termos_localizados` das tabelas desses termos (o aceite é preservado e deve ser revisto se a recomendação mudar) e rodar uma vez `python3 -m rsl termos validar --gravar`; se o serviço recusar de novo, parar com FONTE_EXTERNA, sem nova tentativa e sem outra rota.",
       "responsavel": "pesquisador"
     },
     {

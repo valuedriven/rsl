@@ -469,7 +469,7 @@ SEPARADOR_TERMOS = r"\s*,\s*"
 # Forma antiga da lista de termos (`\- termo \- termo`): reprova, em vez de virar um termo só.
 SEPARADOR_ANTIGO = r"(?:^|\s)\\-\s"
 # As linhas classificam o termo pela natureza dele, e a linha de cada termo resulta da
-# recomendação e do parecer do ReT no registro da validação (`termos/decisao.py`).
+# recomendação e do aceite do ReT no registro da validação (`termos/decisao.py`).
 R_LIVRE = RotuloLinha("livre", P, T_QUADRO, "Termo livre", "livre",
                       descricao="linha ausente ou repetida reprova")
 R_DESCRITORES = RotuloLinha("descritores", P, T_QUADRO, "Descritores correspondentes",

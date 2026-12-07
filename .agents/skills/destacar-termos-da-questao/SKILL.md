@@ -34,23 +34,23 @@ relacionados" (`livre` · `descritores` · `relacionados`), em `pt`, `en`, `es`.
 está em `python3 -m rsl gramatica mostrar`.
 
 A linha **não é distância conceitual nem grau de confiança**: é a **proveniência do termo**,
-declarada pelo pesquisador e, onde há validação, pela recomendação do script e pelo parecer
-do ReT (`recomendacao` e `parecer_ReT`, no registro por termo de `termos validar`):
+declarada pelo pesquisador e, onde há validação, pela recomendação do script e pelo aceite
+do ReT (`recomendacao` e `aceite_ReT`, no registro por termo de `termos validar`):
 
 - **"Termo livre"** — termo das referências adotadas, ainda sem correspondência validada.
   É sempre decisão do ReT: a ferramenta não o recomenda, e o termo sem decisão **não tem
   linha imposta** (ausência de decisão não é decisão de termo livre).
-- **"Descritores correspondentes"** — descritor num instrumento, com `ok` do ReT. É a
-  única linha estrita: termo nela sem `ok` + `descritor` reprova, e termo com `ok` +
+- **"Descritores correspondentes"** — descritor num instrumento, com `aceite_ReT = true`. É
+  a única linha estrita: termo nela sem `true` + `descritor` reprova, e termo com `true` +
   `descritor` fora dela também.
 - **"Termos sinônimos ou relacionados"** — termo da prática de busca, USE/UP (mesmo conceito,
   outro rótulo) ou TR (conceito relacionado, não sinônimo) de um descritor. É linha
   editorial; a validação que a contradiz é relatada, não reprovada. USE/UP e TR
   **recomendam** esta linha; TG e TE são vizinhos hierárquicos e não a recomendam.
 
-**A linha recomendada não é imposta.** Sem parecer `ok`, nenhuma linha é afirmada; com `ok` +
-`sinônimo`, a linha esperada é "Termos sinônimos ou relacionados"; com `ok` + `descritor`,
-"Descritores correspondentes". "Termo livre" é reservado ao ReT.
+**A linha recomendada não é imposta.** Sem `aceite_ReT = true`, nenhuma linha é afirmada;
+com `true` + `sinônimo`, a linha esperada é "Termos sinônimos ou relacionados"; com `true` +
+`descritor`, "Descritores correspondentes". "Termo livre" é reservado ao ReT.
 
 **A autoridade não atravessa a língua.** O descritor confirmado em `pt` não autoriza a forma
 em `en` ou `es`; cada idioma se valida no instrumento que o cobre. A fase de outros idiomas

@@ -1,26 +1,31 @@
 """O registro da validação terminológica: um TOML, uma tabela `[[termos]]` por termo do quadro.
 
 O registro (`[dados] validacao`) tem uma tabela por termo do quadro terminológico,
-identificada por `faceta`, `idioma` e `termo` (na grafia do quadro). A chave lógica é
-`(faceta, idioma, termo normalizado)`: a mesma forma em dois idiomas são duas tabelas.
+identificada por `faceta`, `idioma` e `termo_informado` (na grafia do quadro). A chave lógica
+é `(faceta, idioma, termo normalizado)`: a mesma forma em dois idiomas são duas tabelas.
 
 Campos e quem os escreve:
 
-- do script: `consultado_em` (marcador de congelamento), `recomendacao` (`descritor`,
-  `sinônimo` ou vazio) e `termos_recomendados` (lista de termos, cada um com o instrumento que o
-  devolveu entre parênteses, `"Teaching methods (unesco)"`; com recomendação, o primeiro é o
-  recomendado; sem nada devolvido, `["sem sugestões"]`);
-- do pesquisador: `parecer_ReT` (`ok`, `não` ou vazio, sem distinção de caixa) e
-  `termo_adotado` (a forma aceita, quando diferente).
+- do script: `consultado_em` (marcador de congelamento), `termos_localizados` (lista de
+  termos, cada um com o instrumento que o devolveu entre parênteses,
+  `"Teaching methods (unesco)"`; com recomendação, o primeiro é o recomendado; sem nada
+  devolvido, `["sem sugestões"]`), `recomendacao` (`descritor`, `sinônimo` ou vazio) e
+  `termo_recomendado` (o rótulo, sem o instrumento, calculado de `termos_localizados`);
+- do pesquisador: `aceite_ReT` (booleano; ausente é sem decisão) e `termo_adotado` (a forma
+  aceita, quando diferente).
 
 A tabela só com a identificação é termo aguardando consulta. O registro é sincronizado com o
 quadro por construção (`sincroniza`): o registro em memória é sempre gerado das chaves do
 quadro, e o que se grava é esse conjunto, sem termo a mais nem a menos. A conferência do
 arquivo em disco é `diferenca`.
 
-Campo desconhecido, identificação ausente, chave repetida, valor fora do domínio e o formato
-anterior (`[[decisoes]]`) reprovam a leitura com DADOS, nomeando a tabela. A regravação
-normaliza o arquivo e descarta comentários escritos à mão.
+A leitura aceita o layout anterior e converte em memória `termo` → `termo_informado`,
+`termos_recomendados` → `termos_localizados` e `parecer_ReT = ok/não` → `aceite_ReT =
+true/false`, com valor vazio ausente; o primeiro `--gravar` regrava no layout novo. Campo
+desconhecido, identificação ausente, chave repetida, valor fora do domínio, nome antigo e
+nome novo na mesma tabela, `aceite_ReT` não booleano, `termo_recomendado` no layout anterior e
+o formato anterior (`[[decisoes]]`) reprovam a leitura com DADOS, nomeando a tabela. A
+regravação normaliza o arquivo e descarta comentários escritos à mão.
 
 Este módulo não decide nem consulta: valida a forma, lê, sincroniza e escreve.
 """
@@ -35,28 +40,37 @@ import tomllib
 from ..erros import DadosInvalidos
 from ..markdown import normaliza
 
-CAMPOS_ID = ("faceta", "idioma", "termo")
-CAMPOS_SCRIPT = ("consultado_em", "termos_recomendados", "recomendacao")
-# Campos renomeados: o nome antigo reprova, nomeando o novo.
+CAMPOS_ID = ("faceta", "idioma", "termo_informado")
+# `termos_localizados` antes de `recomendacao`: a ordem é a do arquivo, e o termo
+# recomendado é o primeiro item da lista.
+CAMPOS_SCRIPT = ("consultado_em", "termos_localizados", "recomendacao",
+                 "termo_recomendado")
+CAMPOS_RET = ("aceite_ReT", "termo_adotado")
+CAMPOS = CAMPOS_ID + CAMPOS_SCRIPT + CAMPOS_RET
+
+# Layout anterior: o nome antigo é aceito e convertido; antigo e novo na mesma tabela
+# reprovam, em vez de escolher um deles.
+ANTIGOS = {"termo": "termo_informado",
+           "termos_recomendados": "termos_localizados",
+           "parecer_ReT": "aceite_ReT"}
+NOVOS = tuple(ANTIGOS.values())
+# Campos renomeados em versão anterior do layout: o nome antigo reprova, nomeando o novo.
 RENOMEADOS = {"termo_ajustado": "termo_adotado",
-              "termos_sugeridos": "termos_recomendados"}
-# Campos do formato anterior, absorvidos por `termos_recomendados`.
+              "termos_sugeridos": "termos_localizados"}
+# Campos do formato anterior, absorvidos por `termos_localizados`.
 RETIRADOS = ("instrumento", "termo_encontrado", "encontrados")
 SEM_SUGESTOES = "sem sugestões"
-CAMPOS_RET = ("parecer_ReT", "termo_adotado")
-CAMPOS = CAMPOS_ID + CAMPOS_SCRIPT + CAMPOS_RET
 
 REC_DESCRITOR, REC_SINONIMO = "descritor", "sinônimo"
 RECOMENDACOES = (REC_DESCRITOR, REC_SINONIMO)
-PARECER_OK, PARECER_NAO = "ok", "não"
-PARECERES = (PARECER_OK, PARECER_NAO)
 
 CABECALHO = (
     "# Registro da validação terminológica: uma tabela [[termos]] por termo do quadro.\n"
-    "# O pesquisador edita só `parecer_ReT` (ok ou não) e `termo_adotado`. Os demais campos\n"
-    "# são do script (`python3 -m rsl termos buscar --gravar`); para reconsultar um termo,\n"
-    "# apagar consultado_em, recomendacao e termos_recomendados. Termo consultado sem sugestão\n"
-    "# recebe `parecer_ReT = \"ok\"` do script.\n"
+    "# O pesquisador edita só `aceite_ReT` (true ou false; ausente é sem decisão) e\n"
+    "# `termo_adotado`. Os demais campos são do script (`python3 -m rsl termos buscar\n"
+    "# --gravar`); para reconsultar um termo, apagar consultado_em, termos_localizados,\n"
+    "# recomendacao e termo_recomendado. Termo consultado sem sugestão recebe\n"
+    "# `aceite_ReT = true` do script.\n"
     "# A regravação normaliza o arquivo e descarta comentários escritos à mão.\n")
 
 
@@ -66,12 +80,13 @@ def chave(faceta, idioma, termo):
 
 
 def chave_de(tabela):
-    return chave(tabela["faceta"], tabela["idioma"], tabela["termo"])
+    return chave(tabela["faceta"], tabela["idioma"], tabela["termo_informado"])
 
 
 def nome(tabela):
     """O termo, a faceta e o idioma, para mensagens."""
-    return f"{tabela.get('termo')!r} ({tabela.get('faceta')}, {tabela.get('idioma')})"
+    return (f"{tabela.get('termo_informado')!r} ({tabela.get('faceta')}, "
+            f"{tabela.get('idioma')})")
 
 
 def consultado(tabela):
@@ -79,9 +94,15 @@ def consultado(tabela):
     return bool((tabela.get("consultado_em") or "").strip())
 
 
-def parecer(tabela):
-    """O parecer do ReT, em minúsculas; "" sem parecer."""
-    return (tabela.get("parecer_ReT") or "").strip().casefold()
+def aceite(tabela):
+    """O aceite do ReT: True, False, ou None quando ainda não há decisão."""
+    valor = tabela.get("aceite_ReT")
+    return valor if isinstance(valor, bool) else None
+
+
+def decidido(tabela):
+    """O ReT deu aceite (True) ou recusou (False); ausente é sem decisão."""
+    return aceite(tabela) is not None
 
 
 # --------------------------------------------------------------------------- leitura
@@ -99,6 +120,42 @@ def _dominio(valor, admitidos, onde, campo, quem):
         raise DadosInvalidos(f"{onde}: `{campo}` {valor!r} fora do domínio para {quem}; "
                              f"admitidos: {', '.join(repr(a) for a in admitidos)} ou vazio")
     return v
+
+
+def _converte_antigo(t, onde):
+    """Traduz a tabela do layout anterior para os nomes novos, em memória. Nome antigo já
+    convertido não se mistura com o novo; `termo_recomendado` não existe no layout anterior."""
+    antigos = [c for c in ANTIGOS if c in t]
+    if not antigos:
+        return t
+    novos = [c for c in NOVOS if c in t]
+    if novos:
+        pares = [f"`{a}` e `{n}`" for a, n in ANTIGOS.items() if a in t and n in t]
+        if not pares:
+            pares = [f"`{antigos[0]}` e `{novos[0]}`"]
+        raise DadosInvalidos(f"{onde}: nome antigo e nome novo na mesma tabela "
+                             f"({', '.join(pares)}); use só o nome novo")
+    if "termo_recomendado" in t:
+        raise DadosInvalidos(f"{onde}: `termo_recomendado` no layout anterior; o campo é do "
+                             f"layout novo, e a tabela antiga se converte por inteiro")
+    novo = {}
+    for campo, valor in t.items():
+        novo[ANTIGOS.get(campo, campo)] = valor
+    parecer = t.get("parecer_ReT")
+    if parecer is not None:
+        if not isinstance(parecer, str):
+            raise DadosInvalidos(f"{onde}: `parecer_ReT` não é texto no layout anterior")
+        v = parecer.strip().casefold()
+        if v == "ok":
+            novo["aceite_ReT"] = True
+        elif v == "não":
+            novo["aceite_ReT"] = False
+        elif v == "":
+            novo.pop("aceite_ReT", None)
+        else:
+            raise DadosInvalidos(f"{onde}: `parecer_ReT` {parecer!r} fora do domínio do "
+                                 f"layout anterior; admitidos: 'ok', 'não' ou vazio")
+    return novo
 
 
 def le(texto, caminho):
@@ -122,24 +179,25 @@ def le(texto, caminho):
     if not isinstance(tabelas, list):
         raise DadosInvalidos(f"{caminho}: `termos` não é lista de tabelas")
     saida, vistas = [], {}
-    for n, t in enumerate(tabelas, 1):
+    for n, bruta in enumerate(tabelas, 1):
         onde = f"{caminho}: termos[{n}]"
-        if not isinstance(t, dict):
+        if not isinstance(bruta, dict):
             raise DadosInvalidos(f"{onde}: não é tabela")
+        t = _converte_antigo(bruta, onde)
         for campo in CAMPOS_ID:
             if campo not in t or not isinstance(t[campo], str) or not t[campo].strip():
                 raise DadosInvalidos(f"{onde}: falta a identificação `{campo}`")
         item = {c: t[c].strip() for c in CAMPOS_ID}
         onde = f"{onde} {nome(item)}"
+        retirados = [c for c in RETIRADOS if c in t]
+        if retirados:
+            raise DadosInvalidos(f"{onde}: campo retirado {retirados}; as respostas passaram ao "
+                                 f"campo único `termos_localizados`, cada termo com o "
+                                 f"instrumento entre parênteses")
         for antigo, novo in RENOMEADOS.items():
             if antigo in t:
                 raise DadosInvalidos(f"{onde}: campo renomeado `{antigo}`; o nome passou a "
                                      f"`{novo}`")
-        retirados = [c for c in RETIRADOS if c in t]
-        if retirados:
-            raise DadosInvalidos(f"{onde}: campo retirado {retirados}; as respostas passaram ao "
-                                 f"campo único `termos_recomendados`, cada termo com o "
-                                 f"instrumento entre parênteses")
         fora = sorted(set(t) - set(CAMPOS))
         if fora:
             raise DadosInvalidos(f"{onde}: campo desconhecido {fora} (admitidos: "
@@ -151,17 +209,21 @@ def le(texto, caminho):
         for campo in CAMPOS_SCRIPT + CAMPOS_RET:
             if campo not in t:
                 continue
-            if campo == "termos_recomendados":
+            if campo == "aceite_ReT":
+                if not isinstance(t[campo], bool):
+                    raise DadosInvalidos(f"{onde}: `aceite_ReT` {t[campo]!r} não é booleano; "
+                                         f"admitidos: true, false ou ausente")
+                item[campo] = t[campo]
+                continue
+            if campo == "termos_localizados":
                 valor = t[campo]
                 if not isinstance(valor, list) or not all(isinstance(x, str) for x in valor):
-                    raise DadosInvalidos(f"{onde}: `termos_recomendados` não é lista de textos")
-                valor = [x.strip() for x in valor if x.strip()]
-            else:
-                valor = _texto(t[campo], onde, campo)
+                    raise DadosInvalidos(f"{onde}: `termos_localizados` não é lista de textos")
+                item[campo] = [x.strip() for x in valor if x.strip()]
+                continue
+            valor = _texto(t[campo], onde, campo)
             if campo == "recomendacao":
                 valor = _dominio(valor, RECOMENDACOES, onde, campo, nome(item))
-            elif campo == "parecer_ReT":
-                valor = _dominio(valor, PARECERES, onde, campo, nome(item))
             if valor:
                 item[campo] = valor
         saida.append(item)
@@ -176,21 +238,27 @@ def _string(valor):
 
 def escreve(tabelas):
     """Texto TOML determinístico: as tabelas na ordem recebida, sem campo vazio do script.
-    Na tabela de termo consultado, os campos do pesquisador (`parecer_ReT` e
-    `termo_adotado`) são sempre escritos, vazios quando não preenchidos, para que ele os
-    encontre no arquivo; a do termo aguardando consulta fica só com a identificação."""
+    Na tabela de termo consultado, `termo_adotado` é sempre escrito, vazio quando não
+    preenchido, para que o pesquisador o encontre no arquivo; `aceite_ReT` só é escrito
+    quando há decisão (true ou false). A do termo aguardando consulta fica só com a
+    identificação."""
     partes = [CABECALHO.rstrip()]
     for t in tabelas:
         linhas = ["[[termos]]"]
         for campo in CAMPOS:
-            if campo in CAMPOS_RET and consultado(t) and not (t.get(campo) or "").strip():
-                linhas.append(f"{campo} = \"\"")
+            if campo == "aceite_ReT":
+                if isinstance(t.get(campo), bool):
+                    linhas.append(f"{campo} = {'true' if t[campo] else 'false'}")
+                continue
+            if campo == "termo_adotado":
+                if consultado(t):
+                    linhas.append(f"{campo} = {_string(t.get(campo) or '')}")
                 continue
             valor = t.get(campo)
-            if campo == "termos_recomendados":
+            if campo == "termos_localizados":
                 itens = [x for x in (valor or []) if str(x).strip()]
                 if itens:
-                    linhas.append("termos_recomendados = [" +
+                    linhas.append("termos_localizados = [" +
                                   ", ".join(_string(x) for x in itens) + "]")
                 continue
             valor = (valor or "").strip() if isinstance(valor, str) else valor
@@ -231,8 +299,9 @@ def sincroniza(d, tabelas, ligada=True):
             continue
         usadas.add(k)
         lida = por_chave.get(k, {})
-        nova = {c: lida[c] for c in CAMPOS_SCRIPT + CAMPOS_RET if lida.get(c)}
-        saida.append({"faceta": fid, "idioma": idioma, "termo": termo, **nova})
+        nova = {c: lida[c] for c in CAMPOS_SCRIPT + CAMPOS_RET if c in lida}
+        saida.append(atualiza({"faceta": fid, "idioma": idioma, "termo_informado": termo,
+                               **nova}))
     if not ligada:
         saida += [t for k, t in por_chave.items() if k not in usadas]
     return saida
@@ -242,7 +311,8 @@ def diferenca(d, tabelas):
     """(ausentes, excedentes): termos do quadro sem tabela no registro, e tabelas sem termo
     no quadro, cada um como (faceta, idioma, termo)."""
     quadro = {chave(*x): x for x in termos_do_quadro(d)}
-    lidas = {chave_de(t): (t["faceta"], t["idioma"], t["termo"]) for t in tabelas or []}
+    lidas = {chave_de(t): (t["faceta"], t["idioma"], t["termo_informado"])
+             for t in tabelas or []}
     ausentes = [x for k, x in quadro.items() if k not in lidas]
     excedentes = [x for k, x in lidas.items() if k not in quadro]
     return ausentes, excedentes
@@ -256,24 +326,24 @@ _ORIGEM = re.compile(r"\(([^()]+)\)\s*$")
 
 
 def sugerido(rotulo, sigla):
-    """Item de `termos_recomendados`: o termo e o instrumento entre parênteses."""
+    """Item de `termos_localizados`: o termo e o instrumento entre parênteses."""
     return f"{rotulo} ({sigla})"
 
 
 def instrumento(tabela):
-    """Sigla do instrumento do termo recomendado (o primeiro de `termos_recomendados`), ou ""
+    """Sigla do instrumento do termo recomendado (o primeiro de `termos_localizados`), ou ""
     sem recomendação."""
     if not tabela.get("recomendacao"):
         return ""
-    itens = tabela.get("termos_recomendados") or []
+    itens = tabela.get("termos_localizados") or []
     m = _ORIGEM.search(itens[0]) if itens else None
     return m.group(1).strip() if m else ""
 
 
 def siglas(tabela):
-    """Siglas dos instrumentos que devolveram algum item de `termos_recomendados`."""
+    """Siglas dos instrumentos que devolveram algum item de `termos_localizados`."""
     saida = set()
-    for item in tabela.get("termos_recomendados") or []:
+    for item in tabela.get("termos_localizados") or []:
         m = _ORIGEM.search(item)
         if m:
             saida.add(m.group(1).strip())
@@ -281,11 +351,11 @@ def siglas(tabela):
 
 
 def sem_sugestoes(tabela):
-    return (tabela.get("termos_recomendados") or []) == [SEM_SUGESTOES]
+    return (tabela.get("termos_localizados") or []) == [SEM_SUGESTOES]
 
 
 def rotulo(item):
-    """O termo de um item de `termos_recomendados`, sem o instrumento entre parênteses."""
+    """O termo de um item de `termos_localizados`, sem o instrumento entre parênteses."""
     return _ORIGEM.sub("", item).strip()
 
 
@@ -308,27 +378,51 @@ def ordena(termo, itens, fixo=0):
     return list(itens[:fixo]) + [x for _, x in resto]
 
 
+def recomendado(tabela):
+    """O `termo_recomendado` calculado de `termos_localizados`: com `recomendacao`, o primeiro
+    item, que é o termo recomendado; sem recomendação, o mais próximo de `termo_informado`
+    pela semelhança de grafia; sem sugestões, o próprio `termo_informado`. Devolve o rótulo,
+    sem o instrumento."""
+    itens = tabela.get("termos_localizados") or []
+    if not itens or sem_sugestoes(tabela):
+        return (tabela.get("termo_informado") or "").strip()
+    if tabela.get("recomendacao"):
+        return rotulo(itens[0])
+    return rotulo(ordena(tabela.get("termo_informado") or "", itens)[0])
+
+
+def atualiza(tabela):
+    """Recalcula `termo_recomendado` e preenche `aceite_ReT = true` quando a lista é
+    `["sem sugestões"]` e o aceite está ausente (decisão do pesquisador, 2026-12-04). Aceite
+    já dado, true ou false, não é sobrescrito."""
+    if tabela.get("termos_localizados"):
+        tabela["termo_recomendado"] = recomendado(tabela)
+    if sem_sugestoes(tabela) and "aceite_ReT" not in tabela:
+        tabela["aceite_ReT"] = True
+    return tabela
+
+
 def adota(tabela, restrita=True):
-    """Com parecer `ok`, recomendação (`descritor` ou `sinônimo`) e `termo_adotado` vazio, o
-    termo adotado é o primeiro da lista, o termo recomendado, quando a forma dele difere da
-    do termo pela normalização (decisões do pesquisador, 2026-11-30), escrito em caixa baixa
-    (decisão do pesquisador, 2026-12-01). Sem recomendação, a
-    lista é só de sugestões por similaridade, e o `ok` não escolhe nenhuma: a escolha, se
-    houver, é do ReT em `termo_adotado`. Devolve o termo adotado agora, ou None.
-    `restrita=False` desliga as duas restrições (para o autoteste provar que o caso
-    falharia sem elas)."""
-    itens = tabela.get("termos_recomendados") or []
-    if (parecer(tabela) != PARECER_OK or not itens or sem_sugestoes(tabela)
-            or (tabela.get("termo_adotado") or "").strip()):
+    """Com `aceite_ReT = true` e `termo_adotado` vazio, o termo adotado é o
+    `termo_recomendado`, quando a forma dele difere da do `termo_informado` pela normalização,
+    haja ou não recomendação, escrito em caixa baixa. Sem aceite (false ou ausente), nada é
+    adotado. Devolve o termo adotado agora, ou None. `restrita=False` desliga as restrições de
+    aceite, de forma igual e de plural (para o autoteste provar que o caso falharia sem elas).
+    """
+    if (tabela.get("termo_adotado") or "").strip():
         return None
-    primeiro = rotulo(itens[0])
-    if restrita and (not tabela.get("recomendacao")
-                     or normaliza(primeiro) == normaliza(tabela.get("termo", ""))):
+    if restrita and aceite(tabela) is not True:
+        return None
+    rec = (tabela.get("termo_recomendado") or "").strip() or recomendado(tabela)
+    if not rec:
+        return None
+    termo = tabela.get("termo_informado", "")
+    if restrita and normaliza(rec) == normaliza(termo):
         return None
     from .padronizacao import caixa_baixa, singular                 # noqa: PLC0415
-    if restrita and normaliza(singular(primeiro, tabela.get("idioma", ""), {}) or "") \
-            == normaliza(tabela.get("termo", "")):
+    if restrita and normaliza(singular(rec, tabela.get("idioma", ""), {}) or "") \
+            == normaliza(termo):
         return None         # só o plural do termo: o quadro fica na forma base
-    primeiro = caixa_baixa(primeiro)        # o quadro registra o termo em caixa baixa
-    tabela["termo_adotado"] = primeiro
-    return primeiro
+    rec = caixa_baixa(rec)          # o quadro registra o termo em caixa baixa
+    tabela["termo_adotado"] = rec
+    return rec

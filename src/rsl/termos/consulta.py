@@ -7,23 +7,23 @@ instrumentos do protocolo, e para cada um se faz a consulta do cliente TemaTres:
 2. casamento exato com um não preferido: guarda o sinônimo (o primeiro, na ordem) e
    continua, porque um instrumento seguinte pode ter o termo como descritor;
 3. casamento exato sem a forma informada pelo serviço: não recomenda (a forma não se
-   infere); o rótulo vai para `termos_recomendados`;
+   infere); o rótulo vai para `termos_localizados`;
    O casamento exato admite a variante de número (decisão do pesquisador, 2026-12-01): o
    quadro prioriza a forma sem flexão, e o instrumento pode registrar o descritor no plural
    (`tesauro` casa com o descritor `tesauros` do TBCI). A variante só vale quando não há
    casamento pela grafia, e a forma base vem das regras e exceções de flexão
    (`variante_de_numero`); o rótulo registrado é o do instrumento;
 4. sem casamento exato: a consulta por prefixo (`suggestDetails`), com o termo inteiro; os
-   itens vão para `termos_recomendados`, sem recomendação, e a escolha é do ReT.
+   itens vão para `termos_localizados`, sem recomendação, e a escolha é do ReT.
 
 Cada termo sugerido traz o instrumento entre parênteses (`registro.sugerido`); da entrada não
-preferida, sugere-se o preferido a que ela remete. Com descritor, `termos_recomendados` é só o
+preferida, sugere-se o preferido a que ela remete. Com descritor, `termos_localizados` é só o
 descritor. Sem descritor, lista o que todos os instrumentos devolveram, sem repetição;
 havendo sinônimo, `recomendacao = sinônimo`, e o preferido dele vem primeiro. Fora o termo
 recomendado, que fica em primeiro, a lista vai em ordem decrescente de semelhança de grafia
 com o termo buscado (`registro.ordena`). Sem nada
-devolvido, `["sem sugestões"]`. O script nunca recomenda termo livre; o parecer, ele só
-preenche como `ok` no termo sem sugestões (`validacao.py`).
+devolvido, `["sem sugestões"]`. O script nunca recomenda termo livre; o aceite, ele só
+preenche como `true` no termo sem sugestões (`registro.atualiza`).
 
 A rede (`Rede`) faz uma requisição por vez, com pausa entre elas, e pede os metadados do
 vocabulário (`fetchVocabularyData`) antes da primeira consulta a cada endereço resolvido. A
@@ -92,7 +92,7 @@ def variante_de_numero(idioma, excecoes=None):
 
 
 def consulta_termo(termo, instrumentos, chamar, parada=True, idioma=None, excecoes=None):
-    """Campos do script para o termo: `recomendacao` e `termos_recomendados`. `instrumentos`:
+    """Campos do script para o termo: `recomendacao` e `termos_localizados`. `instrumentos`:
     os `Automático` planejados, na ordem da tabela, cada um com `sigla` e `endereco`.
     `parada=False` desliga a parada no primeiro descritor (para o autoteste provar que o caso
     falharia). `idioma`: com ele, o casamento admite a variante de número
@@ -120,7 +120,7 @@ def consulta_termo(termo, instrumentos, chamar, parada=True, idioma=None, exceco
         if rotulo is not None:
             if forma == tematres.FORMA_PREFERIDO:
                 descritor = descritor or {"recomendacao": R.REC_DESCRITOR,
-                                          "termos_recomendados": [R.sugerido(rotulo, sigla)]}
+                                          "termos_localizados": [R.sugerido(rotulo, sigla)]}
                 if parada:
                     return descritor
                 continue
@@ -137,7 +137,7 @@ def consulta_termo(termo, instrumentos, chamar, parada=True, idioma=None, exceco
             par = next(((rot, f) for ent, rot, _, f in sugs if mesmo(ent, termo)), None)
             if par and par[1] == tematres.FORMA_PREFERIDO:
                 descritor = descritor or {"recomendacao": R.REC_DESCRITOR,
-                                          "termos_recomendados": [R.sugerido(par[0], sigla)]}
+                                          "termos_localizados": [R.sugerido(par[0], sigla)]}
                 if parada:
                     return descritor
                 continue
@@ -149,12 +149,12 @@ def consulta_termo(termo, instrumentos, chamar, parada=True, idioma=None, exceco
         rec = proposta_da_similaridade(sugs)
         if rec:
             descritor = descritor or {"recomendacao": rec,
-                                      "termos_recomendados": [R.sugerido(sugs[0][1], sigla)]}
+                                      "termos_localizados": [R.sugerido(sugs[0][1], sigla)]}
     if descritor:
         return descritor
     if sinonimo:
         return {"recomendacao": R.REC_SINONIMO,
-                "termos_recomendados": R.ordena(
+                "termos_localizados": R.ordena(
                     termo, [sinonimo] + [x for x in sugeridos if x != sinonimo], fixo=1)}
     return {"recomendacao": "",
-            "termos_recomendados": R.ordena(termo, sugeridos) or [R.SEM_SUGESTOES]}
+            "termos_localizados": R.ordena(termo, sugeridos) or [R.SEM_SUGESTOES]}

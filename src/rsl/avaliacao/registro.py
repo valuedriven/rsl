@@ -281,11 +281,11 @@ def _medida_controle_terminologico(ctx):
                                    relativo(ctx.config.caminho("dados.validacao"))))
     if not tabelas:
         raise SemDado("o protocolo não tem termo a validar")
-    feitas = sum(1 for t in tabelas if R.parecer(t))
+    feitas = sum(1 for t in tabelas if R.decidido(t))
     return Medida(valor=feitas / len(tabelas), limiar=None,
                   origem="registro da validação (`[dados] validacao`)",
                   data=_data_de_arquivo(ctx.config.caminho("dados.validacao")),
-                  detalhe=f"{feitas}/{len(tabelas)} termos com parecer do ReT")
+                  detalhe=f"{feitas}/{len(tabelas)} termos com aceite do ReT")
 
 
 def _medida_sintaxe(ctx):

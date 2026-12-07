@@ -9,7 +9,7 @@ motivo ou com outro código faz o autoteste falhar; mutação que não se aplica
 Grupos executados numa só chamada, cada um com a sua contagem: defeitos injetados no
 protocolo, precedência, configuração, arquivo de sementes, leitura estrutural que aprova,
 sincronização das sementes com o Zotero, planejamento da validação, cliente TemaTres,
-precedência e rede, linha esperada pelo parecer do ReT, registro por termo, sincronia e congelamento, comandos `validar` e `buscar` do controle
+precedência e rede, linha esperada pelo aceite do ReT, registro por termo, sincronia e congelamento, comandos `validar` e `buscar` do controle
 terminológico, padronização e outros idiomas, marcador "sem equivalente", trava da etapa 1,
 conferência da versão, arquivos alimentados, cobertura por base, fonte do
 procedimento, citação de semente pelo DOI, geração dos procedimentos, sondagens, consulta de
@@ -133,10 +133,11 @@ def resultado(funcao):
 def registro_coerente(d, extras=()):
     """Texto de um registro da validação sincronizado com o quadro de `d` e coerente com a
     classificação corrente e com a validação completa: termo em "Descritores
-    correspondentes" com `ok` + `descritor`, em "Termos sinônimos ou relacionados" com `ok` +
-    `sinônimo`, os demais consultados sem sugestões, com `ok`. `extras`: [(faceta, idioma, termo, linha interna)] acrescentados ao quadro numa
-    cópia. É a base do autoteste: o registro real é conferido por `documentos validar`, e
-    o pareceres ainda não dados não impedem o autoteste de provar as conferências."""
+    correspondentes" com `aceite_ReT = true` + `descritor`, em "Termos sinônimos ou
+    relacionados" com `true` + `sinônimo`, os demais consultados sem sugestões, com `true`.
+    `extras`: [(faceta, idioma, termo, linha interna)] acrescentados ao quadro numa cópia. É
+    a base do autoteste: o registro real é conferido por `documentos validar`, e os aceites
+    ainda não dados não impedem o autoteste de provar as conferências."""
     from .. import gramatica as G                                   # noqa: PLC0415
     from ..termos import registro as R                              # noqa: PLC0415
     rec = {G.R_DESCRITORES.interno: R.REC_DESCRITOR,
@@ -149,12 +150,12 @@ def registro_coerente(d, extras=()):
                     linha_de.setdefault(R.chave(f["id"], i, x), c)
     tabelas = R.sincroniza(d, [])
     for fid, idioma, termo, c in extras:
-        tabelas.append({"faceta": fid, "idioma": idioma, "termo": termo})
+        tabelas.append({"faceta": fid, "idioma": idioma, "termo_informado": termo})
         linha_de[R.chave(fid, idioma, termo)] = c
     for t in tabelas:
         r = rec.get(linha_de.get(R.chave_de(t)))
-        t.update({"consultado_em": "2026-01-01T00:00:00-03:00", "parecer_ReT": "ok",
-                  "termos_recomendados": [R.sugerido(t["termo"], "autoteste")] if r
+        t.update({"consultado_em": "2026-01-01T00:00:00-03:00", "aceite_ReT": True,
+                  "termos_localizados": [R.sugerido(t["termo_informado"], "autoteste")] if r
                   else [R.SEM_SUGESTOES]})
         if r:
             t["recomendacao"] = r
@@ -184,7 +185,7 @@ def grupos():
         ("leitura estrutural que aprova", protocolo.estrutural),
         ("planejamento da validação", validacao.casos),
         ("cliente TemaTres, precedência e rede", validacao.cliente),
-        ("linha esperada pelo parecer do ReT", validacao.classificacao),
+        ("linha esperada pelo aceite do ReT", validacao.classificacao),
         ("conferência estrutural do CT", validacao.estruturais),
         ("registro por termo, sincronia e congelamento", validacao.registros),
         ("comandos validar e buscar do controle terminológico", validacao.comando),
@@ -297,7 +298,7 @@ def lastro_sintetico(ctx):
 
 def cmd_autoteste(ctx, a=None):
     # A base do autoteste é o documento corrente com um registro da validação sintético,
-    # coerente com o quadro: os pareceres que o ReT ainda não deu reprovam o projeto em
+    # coerente com o quadro: os aceites que o ReT ainda não deu reprovam o projeto em
     # `documentos validar`, e não impedem a prova das conferências. Com lastro sintético
     # nas bases bloqueadas por capacidade sem lastro (decisão de 2026-12-01).
     ctx = ctx.com_validacao(registro_coerente(ctx.protocolo()))

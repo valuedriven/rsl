@@ -123,7 +123,8 @@ Promover um achado a `PDnn` e registrar emenda continuam sendo decisão do pesqu
   - Fonte: `docs/protocolo_busca.md` §Facetas da questão de revisão
   - Skill: `destacar-termos-da-questao`
 - Estabelecer o controle terminológico
-  - Fonte:  `docs/protocolo_busca.md` §Controle terminológico, §Instrumentos para controle terminológico
+  - Fontes: 
+    - `docs/protocolo_busca.md` §Controle terminológico, §Instrumentos para controle terminológico
   - Script: `termos validar` — pendências do controle terminológico
   - Skills:
     - `estabelecer-controle-terminologico`
@@ -148,13 +149,12 @@ Promover um achado a `PDnn` e registrar emenda continuam sendo decisão do pesqu
   - Fontes:
     - `[documentos] sementes`
     - `[dados] flexoes`
-    - `[documentos] buscas` (gerado)
   - Scripts:
     - `sementes sincronizar` — plano entre o arquivo de sementes e a coleção do Zotero
+    - `cobertura ensaiar` — cobertura lexical (dry run) das sementes
     - `busca iniciar` — cria a pasta da base nova, sem sobrescrever
     - `sondagem executar` — roteiro completo da sondagem, sem gravar; com `--retorno`, registra o resultado no bloco do `sondagens.toml`; com `--folha`, grava a folha de sessão antes da sessão; com `--lote`, registra as sondagens preenchidas da folha ao fim da sessão
-    - `busca gerar` — ensaio da diferença para o procedimento gravado, sem gravar; com `--gravar`, substitui o procedimento inteiro, de forma atômica
-    - `cobertura ensaiar` — cobertura lexical (dry run) das sementes
+    - `busca gerar` — ensaio da diferença para o procedimento gravado, sem gravar; com `--gravar`, substitui o procedimento inteiro, de forma atômica    
     - `documentos validar` — confere o protocolo e o procedimento gravado contra a geração
   - Skills: 
     - `revisar-projeto`, `definir-conjunto-semente`; `adaptar-base`; `sondar-base`; `executar-busca`; `avaliar-busca`
@@ -435,7 +435,7 @@ Caminhos lidos do parser; a ajuda é a do próprio comando (`-h`).
 | `strings gerar` | calcula cada STR a partir do quadro terminológico e exibe a diferença para a tabela do protocolo; sem --gravar, nada é gravado | — | — | transversal |
 | `termos buscar` | etapa 2 do controle terminológico: busca de descritor e sinônimo nos instrumentos Automático (na ordem da tabela, parando no primeiro descritor) e termos em outros idiomas, inclusive sinônimos do termo livre da língua nativa. O --gravar só corre sem pendência na etapa 1 e, com pendência (inclusive célula vazia de idioma que não é o nativo numa linha com termo na língua nativa), termina com REPROVADO sem requisição e sem gravar, até o ReT incluir a versão ou pôr o marcador `—` ou `-` (sem equivalente). Sem opção, só lista, sem rede e sem gravar; com --gravar, grava só o registro. Termo já consultado fica congelado; o registro não guarda o endereço consultado nem os instrumentos planejados na consulta, de modo que a mudança de Caminho e o acréscimo de instrumento a uma faceta não reabrem termo (para reconsultar, apagar os campos do script da tabela). Incluir e retirar termo continuam com o pesquisador. A sugestão para célula pendente é de `termos sugerir`, e a conferência de uma versão, de `versoes validar` | — | — | transversal |
 | `termos sugerir` | para cada célula pendente de idioma, consulta os instrumentos a partir dos termos nativos da linha e imprime os candidatos no idioma da célula, uma requisição por vez; nada é gravado (nem o registro nem o protocolo) e não depende da etapa 1 | — | — | transversal |
-| `termos validar` | etapa 1 do controle terminológico, sem rede: consistência do quadro e do registro, padronização da forma (a forma base e a caixa baixa) e completude de idiomas (célula vazia de idioma que não é o nativo, numa linha com termo na língua nativa, é pendência até ter a versão ou o marcador sem equivalente). A listagem das pendências é por bloco de verificação (consistência do quadro, sincronia do registro, validação nos instrumentos), CT e termo, cada ocorrência com a sugestão (o que reprova, a dessincronia do registro, a célula pendente de idioma, o parecer a dar, o termo aguardando consulta e a ação sobre o quadro; o plural é derivado por base); depois dos blocos, a seção das STRs relata, por faceta, a diferença entre a STR do protocolo e a gerada do quadro, sem reprovar (o detalhe é de `strings gerar`). Sem --gravar, nada é gravado; nunca faz requisição (a busca é de `termos buscar`) | M3/E1 › Estabelecer o controle terminológico | `estabelecer-controle-terminologico`; `gerar-strings-de-busca` | citado |
+| `termos validar` | etapa 1 do controle terminológico: consistência do quadro e do registro, padronização da forma (a forma base e a caixa baixa) e completude de idiomas (célula vazia de idioma que não é o nativo, numa linha com termo na língua nativa, é pendência até ter a versão ou o marcador sem equivalente). Consulta os instrumentos só para as células pendentes de idioma, a partir dos termos nativos da linha, e imprime os candidatos no idioma da célula. A listagem das pendências é por bloco de verificação (consistência do quadro, sincronia do registro, validação nos instrumentos), CT e termo, cada ocorrência com a sugestão (o que reprova, inclusive a duplicata da mesma forma no CT, a dessincronia do registro, a célula pendente de idioma, o aceite a dar, o termo aguardando consulta e a ação sobre o quadro; o plural é derivado por base); depois dos blocos, a seção das STRs relata, por faceta, a diferença entre a STR do protocolo e a gerada do quadro, sem reprovar (o detalhe é de `strings gerar`). Sem --gravar, nada é gravado e nenhum arquivo é alterado | M3/E1 › Estabelecer o controle terminológico | `estabelecer-controle-terminologico`; `gerar-strings-de-busca` | citado |
 | `triagem derivar` | grava a ordem de leitura da 1ª filtragem (`ordem_triagem.csv`, em `[saidas] ordem_triagem`); as contagens são de `expressoes derivar` e os registros são de `registros derivar` | M3/E3 › Analisar os títulos dos registros (1ª filtragem) e registrar no IO 2 | `filtrar-estudos` | citado |
 | `versoes validar` | confere candidatos a versão de um termo nativo nos instrumentos Automático da faceta FACETA no idioma IDIOMA (que não é o nativo), com as regras da busca, e imprime o instrumento, o termo encontrado, a linha sugerida, a forma base e a caixa baixa; nada é gravado (nem o registro nem o protocolo) e não depende da etapa 1 | — | — | transversal |
 <!-- catalogo: fim -->

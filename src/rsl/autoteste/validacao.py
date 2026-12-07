@@ -1,6 +1,6 @@
 """Autoteste do controle terminológico: planejamento, cliente TemaTres e precedência,
 similaridade, pré-checagem, registro por termo e sincronia, congelamento, linha esperada
-pelo parecer do ReT, comandos `validar` e `buscar` (listagem e gravação) e as fases de padronização e de
+pelo aceite do ReT, comandos `validar` e `buscar` (listagem e gravação) e as fases de padronização e de
 outros idiomas.
 
 Tudo sobre cópias em memória do protocolo, registros em memória ou em diretório temporário e
@@ -259,7 +259,7 @@ def cliente(ctx, g):
     so_a = {(ea, "search", termo): preferido(termo.title())}
     r, feitas = consulta(so_a)
     caso_parada = (r["recomendacao"] == R.REC_DESCRITOR
-                   and r["termos_recomendados"] == [f"{termo.title()} ({sa})"]
+                   and r["termos_localizados"] == [f"{termo.title()} ({sa})"]
                    and not consultou(feitas, eb))
     g.testa(f"precedência: descritor no primeiro instrumento para a busca — {nome}",
             caso_parada, f"{r} {feitas}")
@@ -273,21 +273,21 @@ def cliente(ctx, g):
                           (eb, "search", termo): preferido(termo)})
     g.testa("precedência: descritor só no segundo; as sugestões do primeiro não entram",
             r["recomendacao"] == R.REC_DESCRITOR
-            and r["termos_recomendados"] == [f"{termo} ({sb})"], f"{r}")
+            and r["termos_localizados"] == [f"{termo} ({sb})"], f"{r}")
 
     r, feitas = consulta({(ea, "search", termo): nao_preferido(termo, "Conceito Preferido"),
                           (eb, "suggestDetails", termo): sug})
     g.testa("precedência: sinônimo sem descritor consulta todos, recomenda sinônimo e põe o "
             "preferido primeiro, com o instrumento; as sugestões dos demais seguem",
             r["recomendacao"] == R.REC_SINONIMO and consultou(feitas, eb)
-            and r["termos_recomendados"] == [f"Conceito Preferido ({sa})",
+            and r["termos_localizados"] == [f"Conceito Preferido ({sa})",
                                           f"{termo} xyz ({sb})"], f"{r}")
 
     r, feitas = consulta({})
     g.testa("precedência: nenhum descritor e nada devolvido — todos consultados, "
-            "`termos_recomendados` é `[\"sem sugestões\"]`",
+            "`termos_localizados` é `[\"sem sugestões\"]`",
             r["recomendacao"] == "" and consultou(feitas, ea) and consultou(feitas, eb)
-            and r["termos_recomendados"] == [R.SEM_SUGESTOES], f"{r}")
+            and r["termos_localizados"] == [R.SEM_SUGESTOES], f"{r}")
 
     similaridade(g, C, a)
     rede(ctx, g, C)
@@ -336,14 +336,14 @@ def similaridade(g, C, inst):
         falhas = []
         for rotulo, termo, respostas, esperado in casos_:
             r, _ = roda(termo, respostas)
-            if r["recomendacao"] or r["termos_recomendados"] != esperado:
+            if r["recomendacao"] or r["termos_localizados"] != esperado:
                 falhas.append((rotulo, r))
         return falhas
 
     falhas = avalia()
     for rotulo, *_ in casos_:
         falhou = next((r for x, r in falhas if x == rotulo), None)
-        g.testa(f"similaridade: {rotulo} → `termos_recomendados`, sem recomendação",
+        g.testa(f"similaridade: {rotulo} → `termos_localizados`, sem recomendação",
                 falhou is None, f"{falhou}")
     original = C.proposta_da_similaridade
     C.proposta_da_similaridade = lambda s: R.REC_DESCRITOR if len(s) == 1 else None
@@ -397,7 +397,7 @@ def rede(ctx, g, C):
     terceiro = alvo[2]
     insts3 = automaticos(d, terceiro["faceta"], terceiro["idioma"])
     chamar, feitas = rede_falsa(
-        falhas={(insts3[-1]["endereco"], "search", terceiro["termo"]):
+        falhas={(insts3[-1]["endereco"], "search", terceiro["termo_informado"]):
                 "limite excedido (HTTP 429)"})
     tabs = copy.deepcopy(tabelas)
     gravacoes.clear()
@@ -406,13 +406,13 @@ def rede(ctx, g, C):
     g.testa("429 no terceiro termo: os dois anteriores consultados e gravados, o terceiro "
             "aguardando consulta, sem resultado parcial",
             erro is not None and "429" in erro and insts3[-1]["sigla"] in erro
-            and repr(terceiro["termo"]) in erro
+            and repr(terceiro["termo_informado"]) in erro
             and [R.consultado(t) for t in tabs[:tabs.index(t3)]
                  if automaticos(d, t["faceta"], t["idioma"])] == [True, True]
             and set(t3) == set(R.CAMPOS_ID) and gravacoes and gravacoes[-1] == 2,
             f"{erro} {t3} {gravacoes}")
     g.testa("429: nenhuma requisição depois da falha",
-            feitas[-1][1:] == ("search", terceiro["termo"]), f"{feitas[-2:]}")
+            feitas[-1][1:] == ("search", terceiro["termo_informado"]), f"{feitas[-2:]}")
 
     # Recusa na pré-checagem do segundo endereço: nada depois dela.
     enderecos = list(dict.fromkeys(i["endereco"] for t in alvo
@@ -434,7 +434,7 @@ def rede(ctx, g, C):
 
 # ------------------------------------------------- linha esperada e conferência cruzada
 def classificacao(ctx, g):
-    """Regra da linha esperada sobre recomendação e parecer, e a conferência cruzada CT ×
+    """Regra da linha esperada sobre recomendação e aceite, e a conferência cruzada CT ×
     registro, sobre registros em memória e cópias do protocolo."""
     from ..coerencia import conferir, relatos                       # noqa: PLC0415
     from ..termos import decisao as D                               # noqa: PLC0415
@@ -450,21 +450,22 @@ def classificacao(ctx, g):
     idioma = next(i for i in d["idiomas"] if f["linhas"][i][livre])
     termo = f["linhas"][idioma][livre][0]
     fid = f["id"]
-    ident = {"faceta": fid, "idioma": idioma, "termo": termo}
+    ident = {"faceta": fid, "idioma": idioma, "termo_informado": termo}
 
     def linha(**campos):
         return D.esperada(D.linhas_esperadas(d, [{**ident, **campos}]), fid, idioma, termo)
 
     casos_ = [
-        ("`ok` + `descritor` → Descritores correspondentes",
-         dict(recomendacao="descritor", parecer_ReT="ok"), desc),
-        ("`ok` + `sinônimo` → Termos sinônimos ou relacionados",
-         dict(recomendacao="sinônimo", parecer_ReT="ok"), rel),
-        ("`não` + `descritor` → sem linha esperada",
-         dict(recomendacao="descritor", parecer_ReT="não"), None),
-        ("parecer vazio + `descritor` → sem linha esperada",
+        ("`aceite_ReT = true` + `descritor` → Descritores correspondentes",
+         dict(recomendacao="descritor", aceite_ReT=True), desc),
+        ("`aceite_ReT = true` + `sinônimo` → Termos sinônimos ou relacionados",
+         dict(recomendacao="sinônimo", aceite_ReT=True), rel),
+        ("`aceite_ReT = false` + `descritor` → sem linha esperada",
+         dict(recomendacao="descritor", aceite_ReT=False), None),
+        ("aceite ausente + `descritor` → sem linha esperada",
          dict(recomendacao="descritor"), None),
-        ("`ok` sem recomendação → sem linha esperada", dict(parecer_ReT="ok"), None),
+        ("`aceite_ReT = true` sem recomendação → sem linha esperada", dict(aceite_ReT=True),
+         None),
     ]
 
     def avalia():
@@ -476,21 +477,21 @@ def classificacao(ctx, g):
     g.testa("linha esperada: registro ausente → sem linha esperada",
             D.esperada(D.linhas_esperadas(d, None), fid, idioma, termo) is None)
     original = D.aceito
-    D.aceito = lambda tab: R.parecer(tab) in (R.PARECER_OK, R.PARECER_NAO)
+    D.aceito = lambda tab: R.aceite(tab) is not None
     try:
         desligada = avalia()
     finally:
         D.aceito = original
-    g.testa("linha esperada: com `não` tratado como `ok`, o caso do parecer recusado falha "
-            "(o caso falharia)",
-            any("`não`" in x for x, _ in desligada), f"{desligada}")
-    texto_fora = R.escreve([{**ident, "recomendacao": "descritor", "parecer_ReT": "ok"}]
-                           ).replace('"ok"', '"aceito"')
+    g.testa("linha esperada: com `aceite_ReT = false` tratado como `true`, o caso do aceite "
+            "recusado falha (o caso falharia)",
+            any("`aceite_ReT = false`" in x for x, _ in desligada), f"{desligada}")
+    texto_fora = R.escreve([{**ident, "consultado_em": DATA, "aceite_ReT": True}]
+                           ).replace("aceite_ReT = true", 'aceite_ReT = "aceito"')
     cod, msgs = resultado(lambda: R.le(texto_fora, "registro"))
-    g.testa("linha esperada: parecer fora do domínio reprova a leitura (DADOS), nomeando o "
-            "termo e os valores ok e não",
-            cod == Saida.DADOS and repr(termo) in msgs[0] and "'ok'" in msgs[0]
-            and "'não'" in msgs[0], f"{cod.name} {msgs[:1]}")
+    g.testa("linha esperada: `aceite_ReT` fora do domínio reprova a leitura (DADOS), "
+            "nomeando o termo e o valor",
+            cod == Saida.DADOS and repr(termo) in msgs[0] and "'aceito'" in msgs[0]
+            and "não é booleano" in msgs[0], f"{cod.name} {msgs[:1]}")
 
     # Conferência cruzada: o registro coerente com o quadro, com a tabela do termo trocada.
     base = R.le(registro_coerente(d), "registro")
@@ -507,21 +508,21 @@ def classificacao(ctx, g):
     movido = edita_celula(edita_celula(t, q[livre], k, sem_termo), q[desc], k,
                           lambda c: ", ".join([x for x in (c.strip(), termo) if x]))
     REP = Saida.REPROVADO
-    g.espera("validação completa: termo com `ok` sem recomendação movido para Descritores",
-             movido, t, com(parecer_ReT="ok", consultado_em=DATA,
-                            termos_recomendados=[R.SEM_SUGESTOES]), REP,
-             (repr(termo), "não há `ok` + `descritor`", "pelo registro da validação"))
+    g.espera("validação completa: termo com `aceite_ReT = true` sem recomendação movido para Descritores",
+             movido, t, com(aceite_ReT=True, consultado_em=DATA,
+                            termos_localizados=[R.SEM_SUGESTOES]), REP,
+             (repr(termo), "não há `aceite_ReT = true` + `descritor`", "pelo registro da validação"))
     cod, msgs = resultado(lambda: com()(movido))
     ctx_i = ctx.com_texto(movido).com_validacao(R.escreve(
         [(ident if R.chave_de(x) == R.chave_de(ident) else x) for x in base]))
-    g.testa("validação incompleta (um termo sem parecer): termo em Descritores sem `ok` + "
+    g.testa("validação incompleta (um termo sem aceite): termo em Descritores sem `aceite_ReT = true` + "
             "`descritor` é relatado, sem reprovar",
-            not any("não há `ok` + `descritor`" in m for m in msgs)
+            not any("não há `aceite_ReT = true` + `descritor`" in m for m in msgs)
             and any("validação incompleta" in x and repr(termo) in x
-                    and "não há `ok` + `descritor`" in x
+                    and "não há `aceite_ReT = true` + `descritor`" in x
                     for x in relatos(ctx_i, ctx_i.protocolo())), f"{cod.name} {msgs[:2]}")
     from ..coerencia import validacao_completa                      # noqa: PLC0415
-    g.testa("validação completa só com parecer em todo termo do quadro",
+    g.testa("validação completa só com aceite em todo termo do quadro",
             validacao_completa(d, base) and not validacao_completa(d, None)
             and not validacao_completa(d, [x for x in base if R.chave_de(x) !=
                                            R.chave_de(ident)] + [ident]))
@@ -533,17 +534,17 @@ def classificacao(ctx, g):
         cod_d, msgs_d = resultado(lambda: com()(movido))
     finally:
         co.validacao_completa = original
-    g.testa("com a condição de validação completa desligada, o termo sem parecer reprova "
+    g.testa("com a condição de validação completa desligada, o termo sem aceite reprova "
             "(o caso da validação incompleta falharia)",
-            any("não há `ok` + `descritor`" in m for m in msgs_d), f"{msgs_d[:1]}")
+            any("não há `aceite_ReT = true` + `descritor`" in m for m in msgs_d), f"{msgs_d[:1]}")
     g.espera("termo com `não` + `descritor` movido para Descritores", movido, t,
-             com(recomendacao="descritor", parecer_ReT="não"), REP,
-             (repr(termo), "não há `ok` + `descritor`"))
-    g.espera("`ok` + `descritor` ainda em Termo livre", t + "\n", t,
-             com(recomendacao="descritor", parecer_ReT="ok"), REP,
+             com(recomendacao="descritor", aceite_ReT=False), REP,
+             (repr(termo), "não há `aceite_ReT = true` + `descritor`"))
+    g.espera("`aceite_ReT = true` + `descritor` ainda em Termo livre", t + "\n", t,
+             com(recomendacao="descritor", aceite_ReT=True), REP,
              (repr(termo), f"a linha esperada é {G.R_DESCRITORES.texto!r}"))
-    cod, msgs = resultado(lambda: com(recomendacao="descritor", parecer_ReT="ok")(movido))
-    g.testa("`ok` + `descritor` na linha de descritores: nenhuma reprovação de "
+    cod, msgs = resultado(lambda: com(recomendacao="descritor", aceite_ReT=True)(movido))
+    g.testa("`aceite_ReT = true` + `descritor` na linha de descritores: nenhuma reprovação de "
             "classificação, só a STR em outra ordem",
             bool(msgs) and all("ordem diferente" in m for m in msgs), f"{cod.name} {msgs[:2]}")
 
@@ -551,20 +552,20 @@ def classificacao(ctx, g):
                              lambda c: ", ".join([x for x in (c.strip(), termo) if x]))
     cod, msgs = resultado(lambda: com()(editorial))
     ctx_e = ctx.com_texto(editorial).com_validacao(R.escreve(base))
-    g.testa("termo sem parecer em 'Termos sinônimos ou relacionados' não reprova pela "
+    g.testa("termo sem aceite em 'Termos sinônimos ou relacionados' não reprova pela "
             "classificação e vai ao relato",
             editorial != t and not any("a linha esperada" in m and repr(termo) in m
                                        for m in msgs)
             and any("editorial" in x and repr(termo) in x
                     for x in relatos(ctx_e, ctx_e.protocolo())), f"{cod.name} {msgs[:2]}")
-    g.espera("`ok` + `descritor` em 'Termos sinônimos ou relacionados'", editorial, t,
-             com(recomendacao="descritor", parecer_ReT="ok"), REP,
+    g.espera("`aceite_ReT = true` + `descritor` em 'Termos sinônimos ou relacionados'", editorial, t,
+             com(recomendacao="descritor", aceite_ReT=True), REP,
              (repr(termo), f"a linha esperada é {G.R_DESCRITORES.texto!r}"))
-    tabs_r = [({**ident, "recomendacao": "sinônimo", "parecer_ReT": "ok"}
+    tabs_r = [({**ident, "recomendacao": "sinônimo", "aceite_ReT": True}
                if R.chave_de(x) == R.chave_de(ident) else x) for x in base]
     ctx_r = ctx.com_validacao(R.escreve(tabs_r))
     cod, msgs = resultado(lambda: conferir(ctx_r))
-    g.testa("`ok` + `sinônimo` ainda em 'Termo livre' não reprova e vai ao relato",
+    g.testa("`aceite_ReT = true` + `sinônimo` ainda em 'Termo livre' não reprova e vai ao relato",
             not any("a linha esperada" in m and repr(termo) in m for m in msgs)
             and any("recomenda 'Termos sinônimos ou relacionados'" in x and repr(termo) in x
                     for x in relatos(ctx_r, ctx_r.protocolo())), f"{cod.name} {msgs[:2]}")
@@ -582,11 +583,11 @@ def classificacao(ctx, g):
     repetido = edita_celula(t, q[desc], k, lambda c: termo)
     g.espera("termo em duas linhas do mesmo CT e idioma", repetido, t, com(), REP,
              (repr(termo), "mais de uma linha", f["ct"]))
-    g.espera("parecer fora do domínio no registro", t + "\n", t,
+    g.espera("aceite_ReT fora do domínio no registro", t + "\n", t,
              lambda m: conferir(ctx.com_texto(m).com_validacao(
-                 R.escreve(base).replace('\nparecer_ReT = "ok"', '\nparecer_ReT = "aceito"',
-                                         1))),
-             Saida.DADOS, ("fora do domínio", "'aceito'", "'ok'", "'não'"))
+                 R.escreve(base).replace("\naceite_ReT = true",
+                                         '\naceite_ReT = "aceito"', 1))),
+             Saida.DADOS, ("não é booleano", "'aceito'"))
     g.espera("registro ilegível", t + "\n", t,
              lambda m: conferir(ctx.com_texto(m).com_validacao('[[termos]]\nidioma = "pt"\n')),
              Saida.DADOS, ("falta a identificação", "faceta"))
@@ -595,8 +596,131 @@ def classificacao(ctx, g):
         k2 = coluna(t, q["cabecalho"], outro)
         mesma = edita_celula(t, q[livre], k2, lambda c: f"{c}, {termo}" if c else termo)
         cod, msgs = resultado(lambda: com()(mesma))
-        g.testa("mesma forma em Termo livre de dois idiomas não reprova por repetição",
-                mesma != t and not any("mais de uma linha" in m for m in msgs), f"{msgs[:1]}")
+        g.testa("mesma forma em Termo livre de dois idiomas reprova como duplicata, e a "
+                "forma consta uma única vez do CT",
+                mesma != t and any("duplicata no CT" in m and repr(termo) in m for m in msgs),
+                f"{cod.name} {msgs[:1]}")
+
+        # Remoção da duplicata: a linha vence o idioma, e o acento distingue entre idiomas.
+        from .. import coerencia as CO                              # noqa: PLC0415
+        from ..termos import quadro as Q                            # noqa: PLC0415
+        d_dup = copy.deepcopy(d)
+        fd = next(x for x in d_dup["tabelas"] if x["id"] == fid)
+        fd["linhas"][idioma][livre] = [x for x in fd["linhas"][idioma][livre]
+                                       if x != termo]
+        fd["linhas"][idioma][rel] = fd["linhas"][idioma][rel] + [termo]
+        fd["linhas"][outro][desc] = fd["linhas"][outro][desc] + [termo]
+        plano = Q.planeja(d_dup, [])
+        g.testa("duplicata: a linha vence o idioma — sobrevive a de 'Descritores "
+                "correspondentes' no idioma não nativo, e a de 'Termos sinônimos ou "
+                "relacionados' no nativo é retirada",
+                termo in plano.linhas[fid][outro][desc]
+                and termo not in plano.linhas[fid][idioma][rel]
+                and any("retirar" in x and "duplicata de" in x for x in plano.aplicaveis),
+                f"{plano.linhas[fid][outro][desc]} / {plano.linhas[fid][idioma][rel]}")
+        original_prio = Q.PRIORIDADE_LINHA
+        Q.PRIORIDADE_LINHA = {k: -v for k, v in original_prio.items()}
+        try:
+            invertida = Q._retiradas(fd, d_dup["idiomas"])
+        finally:
+            Q.PRIORIDADE_LINHA = original_prio
+        g.testa("precedência desligada: com a linha invertida, a ocorrência nativa de "
+                "'Termos sinônimos ou relacionados' sobreviveria (o caso falharia)",
+                any(s[2] == termo and s[0] == idioma and s[1] == rel
+                    and r[2] == termo and r[0] == outro and r[1] == desc
+                    for s, r in invertida), f"{invertida}")
+
+        # Acento preservado entre idiomas: a grafia que só difere no acento é outra forma.
+        acentuada, sem_acento = "grafía do autoteste", "grafia do autoteste"
+        fd["linhas"][idioma][rel] = [x for x in fd["linhas"][idioma][rel]
+                                     if x not in (termo, sem_acento)] + [sem_acento]
+        fd["linhas"][outro][desc] = [x for x in fd["linhas"][outro][desc]
+                                     if x not in (termo, acentuada)] + [acentuada]
+        ret = Q._retiradas(fd, d_dup["idiomas"])
+        g.testa("duplicata: o acento preservado entre idiomas distingue a forma — a grafia "
+                "que só difere no acento não é retirada",
+                not any(x[2] in (acentuada, sem_acento) for par in ret for x in par),
+                f"{ret}")
+        original_mf = CO.mesma_forma
+        CO.mesma_forma = lambda a, ia, b, ib: CO.normaliza(a) == CO.normaliza(b)
+        try:
+            sem_acento_ret = Q._retiradas(fd, d_dup["idiomas"])
+        finally:
+            CO.mesma_forma = original_mf
+        g.testa("acento ignorado: com a comparação sem acento entre idiomas, a grafia que "
+                "só difere no acento seria retirada (o caso falharia)",
+                any(x[2] in (acentuada, sem_acento) for par in sem_acento_ret for x in par),
+                f"{sem_acento_ret}")
+
+        # Cadeia: uma terceira ocorrência não pode unir duas formas distintas. A ponta
+        # acentuada (Descritores, es) e a não acentuada (Termo livre, pt) diferem entre
+        # idiomas; a intermediária (Relacionados, es) é a mesma forma das duas e sai.
+        d_cad = copy.deepcopy(d)
+        fc = next(x for x in d_cad["tabelas"] if x["id"] == fid)
+        cad_pt, cad_es = "taxonomia corrente", "taxonomía corrente"
+        for i in d_cad["idiomas"]:
+            for c in (livre, rel, desc):
+                fc["linhas"][i][c] = [x for x in fc["linhas"][i][c]
+                                      if x not in (cad_pt, cad_es)]
+        fc["linhas"][idioma][livre] = fc["linhas"][idioma][livre] + [cad_pt]
+        fc["linhas"][outro][rel] = fc["linhas"][outro][rel] + [cad_pt]
+        fc["linhas"][outro][desc] = fc["linhas"][outro][desc] + [cad_es]
+        ret_cad = Q._retiradas(fc, d_cad["idiomas"])
+        removidas_cad = {(r[2], r[0], r[1]) for _, r in ret_cad}
+        g.testa("duplicata: a cadeia não une formas distintas — a intermediária sai e as "
+                "duas pontas, que o acento distingue, sobrevivem",
+                (cad_pt, outro, rel) in removidas_cad
+                and (cad_es, outro, desc) not in removidas_cad
+                and (cad_pt, idioma, livre) not in removidas_cad
+                and sum(r[2] in (cad_pt, cad_es) for _, r in ret_cad) == 1,
+                f"{ret_cad}")
+        probs_cad = [str(x) for x in CO.problemas_duplicata(d_cad) if "corrente" in str(x)]
+        g.testa("duplicata: na cadeia, a detecção relata a intermediária só com a ponta da "
+                "mesma forma, sem arrastar a forma distinta da outra ponta",
+                len(probs_cad) == 1 and probs_cad[0].count(repr(cad_pt)) == 1,
+                f"{probs_cad}")
+
+        def _uniao(ocorrencias_, prioridade_, nativa_=None):
+            """O agrupamento por união (o que a cadeia tinha), só para a contraprova."""
+            n_ = len(ocorrencias_)
+            pai = list(range(n_))
+
+            def raiz(x):
+                while pai[x] != x:
+                    pai[x] = pai[pai[x]]
+                    x = pai[x]
+                return x
+
+            for a in range(n_):
+                for b in range(a + 1, n_):
+                    if CO.mesma_forma(ocorrencias_[a][2], ocorrencias_[a][0],
+                                      ocorrencias_[b][2], ocorrencias_[b][0]):
+                        ra, rb = raiz(a), raiz(b)
+                        if ra != rb:
+                            pai[rb] = ra
+            grupos = {}
+            for k in range(n_):
+                grupos.setdefault(raiz(k), []).append(k)
+            saida = []
+            for idxs in grupos.values():
+                if len(idxs) < 2:
+                    continue
+                sob = min(idxs, key=lambda k: (prioridade_[ocorrencias_[k][1]],
+                                               0 if ocorrencias_[k][0] == nativa_ else 1, k))
+                saida.append((ocorrencias_[sob],
+                              [ocorrencias_[k] for k in idxs if k != sob]))
+            return saida
+
+        original_grupos = CO.grupos_duplicata
+        CO.grupos_duplicata = _uniao
+        try:
+            ret_uniao = Q._retiradas(fc, d_cad["idiomas"])
+        finally:
+            CO.grupos_duplicata = original_grupos
+        g.testa("cadeia desligada: com o agrupamento por união, a intermediária arrastaria a "
+                "forma distinta da outra ponta (o caso falharia)",
+                sum(r[2] in (cad_pt, cad_es) for _, r in ret_uniao) == 2,
+                f"{ret_uniao}")
 
     # Registro ausente: validação incompleta; o termo em Descritores é relatado.
     em_desc = [(ff, i, x) for ff in d["tabelas"] for i in d["idiomas"]
@@ -606,7 +730,7 @@ def classificacao(ctx, g):
     rel_a = relatos(ctx_a, ctx_a.protocolo())
     g.testa("registro ausente: a ausência é um problema só, e o termo em Descritores é "
             "relatado como validação incompleta, sem reprovar",
-            bool(em_desc) and not any("não há `ok` + `descritor`" in m for m in msgs)
+            bool(em_desc) and not any("não há `aceite_ReT = true` + `descritor`" in m for m in msgs)
             and all(any(repr(x) in r and "validação incompleta" in r for r in rel_a)
                     for _, _, x in em_desc)
             and sum("registro da validação ausente" in m for m in msgs) == 1,
@@ -693,16 +817,16 @@ def registros(ctx, g):
     from . import resultado                                        # noqa: PLC0415
     d = ctx.protocolo()
 
-    tabela = {"faceta": "FCT1", "idioma": "pt", "termo": 'ontologia "aspas" \\ #',
+    tabela = {"faceta": "FCT1", "idioma": "pt", "termo_informado": 'ontologia "aspas" \\ #',
               "consultado_em": DATA, "recomendacao": "sinônimo",
-              "termos_recomendados": ["rótulo\ncom quebra (tbci)", 'outro "termo" (eric)'],
-              "parecer_ReT": "ok", "termo_adotado": "ontologia"}
+              "termos_localizados": ["rótulo\ncom quebra (tbci)", 'outro "termo" (eric)'],
+              "aceite_ReT": True, "termo_adotado": "ontologia"}
     lido = R.le(R.escreve([tabela]), "registro")
     g.testa("TOML ida e volta com acento, aspas, barra invertida, quebra de linha, `#` e a "
-            "lista `termos_recomendados`", lido == [tabela], f"{lido!r}")
+            "lista `termos_localizados`", lido == [tabela], f"{lido!r}")
     texto_t = R.escreve([tabela])
-    g.testa("registro: `termos_recomendados` é gravado antes de `recomendacao`",
-            texto_t.index("termos_recomendados =") < texto_t.index("recomendacao ="))
+    g.testa("registro: `termos_localizados` é gravado antes de `recomendacao`",
+            texto_t.index("termos_localizados =") < texto_t.index("recomendacao ="))
     itens = ["Self instruction (unesco)", "Teaching method innovations (unesco)",
              "Teaching methods (unesco)"]
     g.testa("ordenação: do mais ao menos semelhante ao termo buscado, pela grafia",
@@ -712,38 +836,56 @@ def registros(ctx, g):
             R.ordena("teaching method", itens, fixo=1)[0] == itens[0])
     g.testa("ordenação desligada: a ordem do serviço difere da esperada (o caso falharia)",
             itens != list(reversed(itens)))
-    base_ad = {"faceta": "FCT1", "idioma": "pt", "termo": "ontologia", "consultado_em": DATA,
+    base_ad = {"faceta": "FCT1", "idioma": "pt", "termo_informado": "ontologia", "consultado_em": DATA,
                "recomendacao": R.REC_SINONIMO,
-               "termos_recomendados": ["modelo ontológico (tbci)", "ontologia formal (tbci)"]}
-    t1 = {**base_ad, "parecer_ReT": "ok"}
-    t2 = {**base_ad, "parecer_ReT": "ok", "termo_adotado": "escolha do ReT"}
-    t3 = {**base_ad, "parecer_ReT": "não"}
-    t4 = {**base_ad, "termos_recomendados": [R.SEM_SUGESTOES], "parecer_ReT": "ok"}
+               "termos_localizados": ["modelo ontológico (tbci)", "ontologia formal (tbci)"]}
+    t1 = {**base_ad, "aceite_ReT": True}
+    t2 = {**base_ad, "aceite_ReT": True, "termo_adotado": "escolha do ReT"}
+    t3 = {**base_ad, "aceite_ReT": False}
+    t4 = {**base_ad, "termos_localizados": [R.SEM_SUGESTOES], "aceite_ReT": True}
     # Sem recomendação: a lista é só de sugestões por similaridade (como `taxonomia` →
     # `taxonomias`); forma igual à do termo (como `ontology` → `Ontology`).
     sem_rec = {k: v for k, v in base_ad.items() if k != "recomendacao"}
-    t5 = {**sem_rec, "parecer_ReT": "ok"}
-    t6 = {**base_ad, "recomendacao": R.REC_DESCRITOR, "parecer_ReT": "ok",
-          "termos_recomendados": ["Ontologia (tbci)"]}
-    g.testa("adoção: parecer ok, recomendação e termo adotado vazio → adota o termo "
+    t5 = {**sem_rec, "aceite_ReT": True}
+    t6 = {**base_ad, "recomendacao": R.REC_DESCRITOR, "aceite_ReT": True,
+          "termos_localizados": ["Ontologia (tbci)"]}
+    t8 = {**base_ad}                       # aceite ausente
+    g.testa("termo_recomendado: com recomendação, o primeiro item, sem o instrumento",
+            R.recomendado({**base_ad}) == "modelo ontológico")
+    g.testa("termo_recomendado: sem recomendação, o mais próximo de `termo_informado` pela "
+            "grafia", R.recomendado(dict(sem_rec)) == "ontologia formal",
+            f"{R.recomendado(dict(sem_rec))}")
+    g.testa("termo_recomendado: sem sugestões, o próprio `termo_informado`",
+            R.recomendado({"faceta": "FCT1", "idioma": "pt", "termo_informado": "ontologia",
+                           "termos_localizados": [R.SEM_SUGESTOES]}) == "ontologia")
+    auto = {"faceta": "FCT1", "idioma": "pt", "termo_informado": "ontologia",
+            "termos_localizados": [R.SEM_SUGESTOES]}
+    R.atualiza(auto)
+    g.testa("`termo_recomendado`: `atualiza` preenche `aceite_ReT = true` no termo sem "
+            "sugestões e não sobrescreve decisão já dada",
+            auto.get("termo_recomendado") == "ontologia" and auto.get("aceite_ReT") is True
+            and R.atualiza({"termo_informado": "x", "termos_localizados": [R.SEM_SUGESTOES],
+                            "aceite_ReT": False}).get("aceite_ReT") is False)
+    g.testa("adoção: `aceite_ReT = true`, recomendação e termo adotado vazio → adota o termo "
             "recomendado, sem o instrumento",
             R.adota(t1) == "modelo ontológico" and t1["termo_adotado"] == "modelo ontológico",
             f"{t1}")
-    g.testa("adoção: não sobrescreve o termo adotado pelo ReT, nem adota com parecer `não` "
-            "ou sem sugestões",
+    g.testa("adoção: não sobrescreve o termo adotado pelo ReT, nem adota com "
+            "`aceite_ReT = false` ou ausente, ou sem sugestões",
             R.adota(t2) is None and t2["termo_adotado"] == "escolha do ReT"
             and R.adota(t3) is None and "termo_adotado" not in t3
+            and R.adota(dict(t8)) is None and "termo_adotado" not in t8
             and R.adota(t4) is None and "termo_adotado" not in t4)
-    g.testa("adoção: sem recomendação (só sugestões por similaridade) não adota",
-            R.adota(dict(t5)) is None, f"{t5}")
+    g.testa("adoção: sem recomendação, adota o termo mais próximo pela semelhança",
+            R.adota(dict(t5)) == "ontologia formal", f"{t5}")
     g.testa("adoção: termo recomendado de forma igual à do termo, pela normalização, não "
             "adota", R.adota(dict(t6)) is None, f"{t6}")
-    g.testa("adoção sem as restrições: as sugestões e a forma igual seriam adotadas (o caso "
-            "falharia)",
-            R.adota(dict(t5), restrita=False) == "modelo ontológico"
+    g.testa("adoção sem as restrições: o termo de forma igual seria adotado e o sem "
+            "recomendação adotaria o mais próximo (o caso falharia)",
+            R.adota(dict(t5), restrita=False) == "ontologia formal"
             and R.adota(dict(t6), restrita=False) == "ontologia")
-    t7 = {**base_ad, "recomendacao": R.REC_DESCRITOR, "parecer_ReT": "ok",
-          "termos_recomendados": ["Ontologias Formais (tbci)", "UNESCO thesaurus (tbci)"]}
+    t7 = {**base_ad, "recomendacao": R.REC_DESCRITOR, "aceite_ReT": True,
+          "termos_localizados": ["Ontologias Formais (tbci)", "UNESCO thesaurus (tbci)"]}
     g.testa("adoção: o termo adotado se registra em caixa baixa (decisão do pesquisador)",
             R.adota(dict(t7)) == "ontologias formais", f"{t7}")
     from ..termos import padronizacao as P_                         # noqa: PLC0415
@@ -757,23 +899,28 @@ def registros(ctx, g):
             sem_caixa == "Ontologias Formais", f"{sem_caixa}")
     g.testa("registro: o instrumento do termo recomendado sai do primeiro sugerido",
             R.instrumento(tabela) == "tbci"
-            and R.instrumento({"termos_recomendados": ["Demonstrations (Educational) (eric)"],
+            and R.instrumento({"termos_localizados": ["Demonstrations (Educational) (eric)"],
                                "recomendacao": "descritor"}) == "eric"
-            and R.instrumento({"termos_recomendados": ["x (eric)"]}) == "")
+            and R.instrumento({"termos_localizados": ["x (eric)"]}) == "")
     g.testa("tabela só com a identificação é termo aguardando consulta",
             not R.consultado(R.le(R.escreve([{"faceta": "FCT1", "idioma": "pt",
-                                              "termo": "x"}]), "registro")[0]))
-    consultada = R.escreve([{"faceta": "FCT1", "idioma": "pt", "termo": "x",
+                                              "termo_informado": "x"}]), "registro")[0]))
+    consultada = R.escreve([{"faceta": "FCT1", "idioma": "pt", "termo_informado": "x",
                              "consultado_em": DATA}]).split("\n[[termos]]\n")[-1]
-    aguardando = R.escreve([{"faceta": "FCT1", "idioma": "pt", "termo": "x"}]
+    aguardando = R.escreve([{"faceta": "FCT1", "idioma": "pt", "termo_informado": "x"}]
                            ).split("\n[[termos]]\n")[-1]
-    g.testa("registro: a tabela de termo consultado traz os campos do pesquisador, vazios, "
-            "e a do termo aguardando consulta, só a identificação",
-            'parecer_ReT = ""' in consultada and 'termo_adotado = ""' in consultada
-            and "parecer_ReT" not in aguardando and "termo_adotado" not in aguardando
-            and not R.le("[[termos]]\n" + consultada, "registro")[0].get("parecer_ReT"),
+    g.testa("registro: a tabela de termo consultado traz `termo_adotado = \"\"` e não traz "
+            "`aceite_ReT` sem decisão; a do termo aguardando consulta, só a identificação",
+            'termo_adotado = ""' in consultada and "aceite_ReT" not in consultada
+            and "termo_adotado" not in aguardando and "aceite_ReT" not in aguardando
+            and not R.consultado(R.le("[[termos]]\n" + aguardando, "registro")[0]),
             consultada[-120:])
-    so_id = '[[termos]]\nfaceta = "FCT1"\nidioma = "pt"\ntermo = "ontologia"\n'
+    so_id = ('[[termos]]\nfaceta = "FCT1"\nidioma = "pt"\n'
+             'termo_informado = "ontologia"\n')
+    antigo = ('[[termos]]\nfaceta = "FCT1"\nidioma = "pt"\ntermo = "Ontologia"\n'
+              f'consultado_em = "{DATA}"\n'
+              'termos_recomendados = ["Ontologia (tbci)"]\n'
+              'parecer_ReT = "ok"\ntermo_adotado = "Ontologia formal"\n')
     defeitos = [
         ("campo desconhecido `decisao_ReT`", so_id + 'decisao_ReT = "descritor"\n',
          ("campo desconhecido", "decisao_ReT", "termos[1]", "'ontologia'")),
@@ -782,21 +929,27 @@ def registros(ctx, g):
         ("formato anterior `[[decisoes]]`",
          '[[decisoes]]\nfaceta = "FCT1"\nidioma = "pt"\ntermo = "x"\ninstrumento = "tbci"\n',
          ("[[decisoes]]", "[[termos]]")),
-        ("identificação ausente", '[[termos]]\nfaceta = "FCT1"\ntermo = "x"\n',
+        ("identificação ausente", '[[termos]]\nfaceta = "FCT1"\ntermo_informado = "x"\n',
          ("falta a identificação", "idioma")),
         ("recomendação `termo livre`", so_id + 'recomendacao = "termo livre"\n',
          ("fora do domínio", "'descritor'", "'sinônimo'", "'ontologia'")),
-        ("parecer `aceito`", so_id + 'parecer_ReT = "aceito"\n',
-         ("fora do domínio", "'ok'", "'não'", "'ontologia'")),
-        ("`termos_recomendados` que não é lista", so_id + 'termos_recomendados = "x"\n',
-         ("`termos_recomendados` não é lista",)),
+        ("aceite textual `aceite_ReT = \"aceito\"`", so_id + 'aceite_ReT = "aceito"\n',
+         ("não é booleano", "'aceito'", "'ontologia'")),
+        ("`termos_localizados` que não é lista", so_id + 'termos_localizados = "x"\n',
+         ("`termos_localizados` não é lista",)),
         ("campo renomeado `termo_ajustado`", so_id + 'termo_ajustado = "x"\n',
          ("campo renomeado", "termo_ajustado", "termo_adotado")),
         ("campo renomeado `termos_sugeridos`", so_id + 'termos_sugeridos = ["x"]\n',
-         ("campo renomeado", "termos_sugeridos", "termos_recomendados")),
+         ("campo renomeado", "termos_sugeridos", "termos_localizados")),
         ("campos retirados `instrumento`, `termo_encontrado` e `encontrados`",
          so_id + 'instrumento = "tbci"\ntermo_encontrado = "x"\nencontrados = []\n',
-         ("campo retirado", "instrumento", "termos_recomendados")),
+         ("campo retirado", "instrumento", "termos_localizados")),
+        ("nome antigo e nome novo na mesma tabela", so_id + 'termo = "ontologia"\n',
+         ("nome antigo e nome novo", "`termo` e `termo_informado`")),
+        ("`termo_recomendado` no layout anterior",
+         '[[termos]]\nfaceta = "FCT1"\nidioma = "pt"\ntermo = "ontologia"\n'
+         'termo_recomendado = "Ontologia"\n',
+         ("`termo_recomendado` no layout anterior", "layout novo")),
     ]
     for rotulo, texto, trechos in defeitos:
         cod, msgs = resultado(lambda texto=texto: R.le(texto, "registro"))
@@ -810,9 +963,25 @@ def registros(ctx, g):
             sintaxe = False
         g.testa(f"registro: {rotulo} é TOML válido — sem a validação da forma, passaria (o "
                 f"caso falharia)", sintaxe)
-    lido = R.le(so_id + 'parecer_ReT = "OK"\n', "registro")
-    g.testa("registro: `parecer_ReT = \"OK\"` é lido como `ok`",
-            lido[0].get("parecer_ReT") == "ok", f"{lido}")
+    lido = R.le(so_id + "aceite_ReT = true\n", "registro")
+    g.testa("registro: `aceite_ReT = true` é lido como booleano verdadeiro",
+            lido[0].get("aceite_ReT") is True, f"{lido}")
+    migrado = R.le(antigo, "registro")
+    g.testa("registro: layout anterior é lido convertido em memória, com consulta, "
+            "recomendação e termo adotado preservados",
+            migrado == [{"faceta": "FCT1", "idioma": "pt", "termo_informado": "Ontologia",
+                         "consultado_em": DATA,
+                         "termos_localizados": ["Ontologia (tbci)"], "aceite_ReT": True,
+                         "termo_adotado": "Ontologia formal"}], f"{migrado}")
+    texto_novo = R.escreve(migrado)
+    g.testa("registro: o layout anterior regravado sai no layout novo, sem perder campo",
+            "termo_informado = " in texto_novo and "termos_localizados = " in texto_novo
+            and "aceite_ReT = true" in texto_novo and "termo_adotado = " in texto_novo
+            and "\ntermo = " not in texto_novo and "parecer_ReT" not in texto_novo
+            and "termos_recomendados" not in texto_novo, texto_novo[-300:])
+    vazio = R.le(antigo.replace('parecer_ReT = "ok"', 'parecer_ReT = ""'), "registro")
+    g.testa("registro: `parecer_ReT` vazio no layout anterior é aceite ausente",
+            "aceite_ReT" not in vazio[0], f"{vazio[0]}")
     dois = so_id + "\n" + so_id.replace('"pt"', '"es"')
     cod, msgs = resultado(lambda: len(R.le(dois, "registro")) and None)
     g.testa("registro: a mesma forma em dois idiomas são duas tabelas, sem chave repetida",
@@ -823,11 +992,11 @@ def registros(ctx, g):
     quadro = list(R.termos_do_quadro(d))
     fid, idioma, termo = quadro[0]
     fid2, idioma2, termo2 = quadro[1]
-    fora = {"faceta": fid, "idioma": idioma, "termo": "termo retirado do autoteste",
-            "consultado_em": DATA, "parecer_ReT": "ok"}
-    preservada = {"faceta": fid2, "idioma": idioma2, "termo": termo2.upper(),
-                  "consultado_em": DATA, "termos_recomendados": ["Y (x)"],
-                  "recomendacao": "descritor", "parecer_ReT": "ok"}
+    fora = {"faceta": fid, "idioma": idioma, "termo_informado": "termo retirado do autoteste",
+            "consultado_em": DATA, "aceite_ReT": True}
+    preservada = {"faceta": fid2, "idioma": idioma2, "termo_informado": termo2.upper(),
+                  "consultado_em": DATA, "termos_localizados": ["Y (x)"],
+                  "recomendacao": "descritor", "aceite_ReT": False}
     lidas = [x for x in base if R.chave_de(x) not in {R.chave(fid, idioma, termo),
                                                      R.chave(fid2, idioma2, termo2)}]
     lidas += [fora, preservada]
@@ -837,14 +1006,16 @@ def registros(ctx, g):
     mantida = next((x for x in sinc if R.chave_de(x) == R.chave(fid2, idioma2, termo2)), {})
     g.testa("sincronia: termo acrescentado ao quadro ganha tabela aguardando consulta",
             nova is not None and set(nova) == set(R.CAMPOS_ID), f"{nova}")
-    g.testa("sincronia: tabela de termo retirado do quadro sai, com o parecer que tivesse",
+    g.testa("sincronia: tabela de termo retirado do quadro sai, com o aceite que tivesse",
             R.chave_de(fora) not in chaves)
     g.testa("sincronia: uma tabela por termo do quadro, na ordem do protocolo",
             chaves == list(dict.fromkeys(R.chave(*x) for x in quadro)))
-    g.testa("sincronia: campos preservados, com a grafia do quadro",
-            mantida.get("termo") == termo2
+    g.testa("sincronia: campos preservados, com a grafia do quadro, inclusive "
+            "`aceite_ReT = false`",
+            mantida.get("termo_informado") == termo2
+            and mantida.get("aceite_ReT") is False
             and all(mantida.get(c) == preservada[c] for c in
-                    ("consultado_em", "termos_recomendados", "recomendacao", "parecer_ReT")),
+                    ("consultado_em", "termos_localizados", "recomendacao", "aceite_ReT")),
             f"{mantida}")
     mesma = [(f_["id"], i) for f_ in d["tabelas"] for i in d["idiomas"]]
     duas = next(((a, b, x) for x in {normaliza(t) for _, _, t in quadro}
@@ -862,7 +1033,7 @@ def registros(ctx, g):
             "ausente e a tabela excedente",
             cod == Saida.REPROVADO
             and any("ausente do registro" in m and repr(termo) in m for m in msgs)
-            and any("sem termo no quadro" in m and repr(fora["termo"]) in m for m in msgs),
+            and any("sem termo no quadro" in m and repr(fora["termo_informado"]) in m for m in msgs),
             f"{cod.name} {msgs[:2]}")
     cod, msgs = resultado(lambda: conferir(ctx))
     g.testa("documentos validar não reprova o registro sincronizado",
@@ -889,9 +1060,9 @@ def congelamento(ctx, g):
         if t is not novo:
             insts_t = automaticos(d, t["faceta"], t["idioma"])
             t.update({"consultado_em": DATA, "recomendacao": "descritor",
-                      "termos_recomendados": [R.sugerido(t["termo"], insts_t[0]["sigla"]
+                      "termos_localizados": [R.sugerido(t["termo_informado"], insts_t[0]["sigla"]
                                                       if insts_t else "x")],
-                      "parecer_ReT": "ok"})
+                      "aceite_ReT": True})
     for c in R.CAMPOS_SCRIPT:
         reconsulta.pop(c, None)
     antes = copy.deepcopy(congelado)
@@ -907,29 +1078,30 @@ def congelamento(ctx, g):
     tc = next(t for t in tabs if R.chave_de(t) == R.chave_de(congelado))
     tr = next(t for t in tabs if R.chave_de(t) == R.chave_de(reconsulta))
     g.testa("congelamento: termo com `consultado_em` não é consultado e a tabela fica "
-            "idêntica", congelado["termo"] not in buscados and tc == antes, f"{buscados}")
+            "idêntica", congelado["termo_informado"] not in buscados and tc == antes, f"{buscados}")
     g.testa("congelamento: termo com os campos do script apagados volta a ser consultado",
-            reconsulta["termo"] in buscados and R.consultado(tr), f"{buscados}")
-    g.testa("congelamento: termo novo é consultado", novo["termo"] in buscados)
+            reconsulta["termo_informado"] in buscados and R.consultado(tr), f"{buscados}")
+    g.testa("congelamento: termo novo é consultado", novo["termo_informado"] in buscados)
     tn = next(t for t in tabs if R.chave_de(t) == R.chave_de(novo))
-    g.testa("termo novo consultado sem sugestões recebe o parecer `ok`",
-            tn.get("termos_recomendados") == [R.SEM_SUGESTOES] and R.parecer(tn) == "ok", f"{tn}")
+    g.testa("termo novo consultado sem sugestões recebe `aceite_ReT = true`",
+            tn.get("termos_localizados") == [R.SEM_SUGESTOES] and R.aceite(tn) is True,
+            f"{tn}")
     tabs = copy.deepcopy(tabelas)
-    next(t for t in tabs if R.chave_de(t) == R.chave_de(novo))["parecer_ReT"] = "não"
+    next(t for t in tabs if R.chave_de(t) == R.chave_de(novo))["aceite_ReT"] = False
     roda(tabs)
     tn = next(t for t in tabs if R.chave_de(t) == R.chave_de(novo))
-    g.testa("o parecer `ok` automático não sobrescreve parecer já dado",
-            R.parecer(tn) == "não", f"{tn}")
+    g.testa("o aceite automático não sobrescreve aceite já dado",
+            R.aceite(tn) is False, f"{tn}")
     buscados = roda(copy.deepcopy(tabelas), congelamento_=False)
     g.testa("congelamento desligado: o termo congelado volta a ser consultado (o caso "
-            "falharia)", congelado["termo"] in buscados)
+            "falharia)", congelado["termo_informado"] in buscados)
 
     # Termo interrompido: o primeiro instrumento devolve sinônimo, o segundo falha.
     par = _par_automatico(d)
     if par:
         f, idioma, insts = par
         termo = f["termos"][idioma][0]
-        tabs = [{"faceta": f["id"], "idioma": idioma, "termo": termo}]
+        tabs = [{"faceta": f["id"], "idioma": idioma, "termo_informado": termo}]
         chamar, feitas = rede_falsa(
             {(insts[0]["endereco"], "search", termo): nao_preferido(termo, "Outro")},
             {(insts[1]["endereco"], "search", termo): "limite excedido (HTTP 429)"})
@@ -946,14 +1118,14 @@ def congelamento(ctx, g):
     # Congelado em instrumento que deixou de ser planejado: relatado, não reconsultado.
     tabs = copy.deepcopy(tabelas)
     alvo = next(t for t in tabs if R.chave_de(t) == R.chave_de(congelado))
-    alvo["termos_recomendados"] = [R.sugerido(alvo["termo"], "instrumento-retirado")]
+    alvo["termos_localizados"] = [R.sugerido(alvo["termo_informado"], "instrumento-retirado")]
     saida = []
     V.listagem(ctx, d, tabs, saida.append)
     texto = "\n".join(saida)
     g.testa("congelado em instrumento que já não é planejado: a listagem o aponta, sem "
             "reconsulta",
             "CONGELADO em instrumento que já não é planejado" in texto
-            and repr(alvo["termo"]) in texto
+            and repr(alvo["termo_informado"]) in texto
             and alvo not in V.pendentes(d, tabs), texto[-300:])
     from ..__main__ import _parser                                  # noqa: PLC0415
     _, grupos_ = _parser()
@@ -962,17 +1134,27 @@ def congelamento(ctx, g):
     g.testa("a ajuda de `termos buscar` declara o limite: mudança de Caminho e acréscimo "
             "de instrumento não reabrem termo",
             "mudança de Caminho" in ajuda and "acréscimo de instrumento" in ajuda, ajuda[:300])
+    ajuda_v = " ".join(sub_.choices["validar"].format_help().split())
+    g.testa("a ajuda de `termos validar` mostra `--gravar` e `--listar`, não pede base, "
+            "declara que sem `--gravar` nada é gravado e a consulta é das células pendentes "
+            "de idioma, e descreve as ações do `--gravar`",
+            "--gravar" in ajuda_v and "--listar" in ajuda_v and "--base" not in ajuda_v
+            and "Sem --gravar, nada é gravado" in ajuda_v
+            and "células pendentes de idioma" in ajuda_v
+            and all(x in ajuda_v for x in ("duplicatas", "termo recomendado", "substituição",
+                                           "mudança para a linha esperada", "STRs")),
+            ajuda_v[:400])
 
     # Congelado sem recomendação, com sugestão de instrumento que deixou de ser planejado:
     # também relatado, sem reconsulta.
     tabs = copy.deepcopy(tabelas)
     alvo = next(t for t in tabs if R.chave_de(t) == R.chave_de(congelado))
     alvo.pop("recomendacao", None)
-    alvo["termos_recomendados"] = [R.sugerido("sugestão", "instrumento-retirado")]
+    alvo["termos_localizados"] = [R.sugerido("sugestão", "instrumento-retirado")]
     saida = []
     V.listagem(ctx, d, tabs, saida.append)
     texto = "\n".join(saida)
-    linha_alvo = " ".join(ocorrencias_do_termo(saida, alvo["termo"], alvo["idioma"]))
+    linha_alvo = " ".join(ocorrencias_do_termo(saida, alvo["termo_informado"], alvo["idioma"]))
     g.testa("congelado sem recomendação, com sugestão de instrumento que já não é planejado: "
             "a listagem o aponta, sem reconsulta",
             "CONGELADO em instrumento que já não é planejado" in linha_alvo
@@ -985,7 +1167,7 @@ def congelamento(ctx, g):
         V.listagem(ctx, d, tabs, saida.append)
     finally:
         R.siglas = original_siglas
-    linha_alvo = " ".join(ocorrencias_do_termo(saida, alvo["termo"], alvo["idioma"]))
+    linha_alvo = " ".join(ocorrencias_do_termo(saida, alvo["termo_informado"], alvo["idioma"]))
     g.testa("só pelo instrumento recomendado, a sugestão de instrumento retirado não seria "
             "relatada (o caso falharia)",
             "CONGELADO" not in linha_alvo, linha_alvo)
@@ -1078,14 +1260,14 @@ def comando(ctx, g):
         g.testa("listagem: `--listar` é o mesmo que sem parâmetro",
                 not fez and out1 == out2 and cod1 == cod2 == Saida.OK, f"{cod1} {cod2}")
         quieto = next((t for t in R.le(ctx.texto_validacao, "registro")
-                       if R.sem_sugestoes(t) and R.parecer(t)), None)
+                       if R.sem_sugestoes(t) and R.decidido(t)), None)
         linhas1 = out1.split("\n")
         vazias = [x for n, x in enumerate(linhas1) if x.startswith("Bloco")
                   and not (n + 1 < len(linhas1) and linhas1[n + 1].startswith("  CT"))]
         g.testa("listagem enxuta: o resumo e só as pendências, sem fase vazia nem o termo "
                 "sem pendência",
                 "CONTROLE TERMINOLÓGICO" in out1 and not vazias
-                and quieto is not None and repr(quieto["termo"]) not in out1, out1[:300])
+                and quieto is not None and repr(quieto["termo_informado"]) not in out1, out1[:300])
         # Contraprova do detector: uma listagem que fizesse uma requisição seria pega.
         listagem = V.listagem
         T.chamada = proibida
@@ -1107,17 +1289,17 @@ def comando(ctx, g):
             t.update({"consultado_em": DATA})
     aguardando = [t for t in base if automaticos(d, t["faceta"], t["idioma"])][:3]
     for t in aguardando:
-        for c in R.CAMPOS_SCRIPT + ("parecer_ReT",):
+        for c in R.CAMPOS_SCRIPT + ("aceite_ReT",):
             t.pop(c, None)
     fora = {"faceta": base[0]["faceta"], "idioma": base[0]["idioma"],
-            "termo": "termo fora do quadro", "consultado_em": DATA}
+            "termo_informado": "termo fora do quadro", "consultado_em": DATA}
     # Um termo com recomendação de forma diferente da do quadro: o único a adotar. Os demais
     # com `ok` + recomendação trazem a própria forma e não são adotados.
     pend = {R.chave_de(x) for x in aguardando}
-    adotavel = next((t for t in base if t.get("recomendacao") and R.parecer(t) == "ok"
+    adotavel = next((t for t in base if t.get("recomendacao") and R.aceite(t) is True
                      and R.chave_de(t) not in pend), None)
     if adotavel is not None:
-        adotavel["termos_recomendados"] = [R.sugerido("forma recomendada diferente",
+        adotavel["termos_localizados"] = [R.sugerido("forma recomendada diferente",
                                                       "autoteste")]
     alvo = aguardando[0]
     insts = automaticos(d, alvo["faceta"], alvo["idioma"])
@@ -1125,8 +1307,8 @@ def comando(ctx, g):
         ctx_t, caminho = _ctx_temp(ctx, tmp, R.escreve(base + [fora]))
         protocolo = ctx.config.protocolo()
         antes_proto = protocolo.read_bytes() if protocolo.exists() else None
-        chamar, feitas = rede_falsa({(insts[0]["endereco"], "search", alvo["termo"]):
-                                     preferido(alvo["termo"])})
+        chamar, feitas = rede_falsa({(insts[0]["endereco"], "search", alvo["termo_informado"]):
+                                     preferido(alvo["termo_informado"])})
         cod_b, out_b = _quieto(lambda: V.cmd_buscar(ctx_t, gravar, chamar=chamar))
         g.testa("`termos buscar --gravar`: consulta e grava o registro, sem a listagem nem a "
                 "sincronização de `termos validar`, e indica o comando",
@@ -1145,36 +1327,36 @@ def comando(ctx, g):
         d_t = ctx.com_texto(texto_t).protocolo()
         buscados = {a for _, t, a in feitas if t == "search"}
         g.testa("`--gravar`: só os termos aguardando consulta vão à rede",
-                buscados <= {t["termo"] for t in aguardando}
-                and {t["termo"] for t in aguardando} <= buscados, f"{sorted(buscados)}")
+                buscados <= {t["termo_informado"] for t in aguardando}
+                and {t["termo_informado"] for t in aguardando} <= buscados, f"{sorted(buscados)}")
         g.testa("`--gravar`: o registro gravado fica sincronizado com o quadro, sem o termo "
                 "excedente",
                 R.diferenca(d_t, gravadas) == ([], []), f"{R.diferenca(d_t, gravadas)}")
         ga = next(t for t in gravadas if R.chave_de(t) == R.chave_de(alvo))
         g.testa("`--gravar`: descritor gravado com o termo e o instrumento em "
-                "`termos_recomendados` e a data, e os campos do pesquisador vazios",
+                "`termos_localizados` e a data, e os campos do pesquisador vazios",
                 ga.get("recomendacao") == R.REC_DESCRITOR
-                and ga.get("termos_recomendados") == [R.sugerido(alvo["termo"],
+                and ga.get("termos_localizados") == [R.sugerido(alvo["termo_informado"],
                                                               insts[0]["sigla"])]
                 and R.consultado(ga)
-                and not ga.get("parecer_ReT") and not ga.get("termo_adotado"), f"{ga}")
+                and ga.get("aceite_ReT") is None and not ga.get("termo_adotado"), f"{ga}")
         sem = [t for t in gravadas if R.chave_de(t) in {R.chave_de(x) for x in aguardando[1:]}]
         g.testa("`--gravar`: termo consultado sem sugestões recebe `[\"sem sugestões\"]` e o "
-                "parecer `ok`",
-                sem and all(t.get("termos_recomendados") == [R.SEM_SUGESTOES]
-                            and t.get("parecer_ReT") == R.PARECER_OK for t in sem), f"{sem}")
+                "aceite `true`",
+                sem and all(t.get("termos_localizados") == [R.SEM_SUGESTOES]
+                            and t.get("aceite_ReT") is True for t in sem), f"{sem}")
         novo = "forma recomendada diferente"
         transferida = next((t for t in gravadas
                             if R.chave_de(t) == R.chave(adotavel["faceta"],
                                                         adotavel["idioma"], novo)), None)
-        g.testa("`--gravar`: parecer ok com recomendação de forma diferente → o termo "
+        g.testa("`--gravar`: aceite true com recomendação de forma diferente → o termo "
                 "recomendado é adotado, e a saída o relata",
                 adotavel is not None and "termo adotado (termo recomendado" in out, out[:300])
         g.testa("`--gravar`: o termo adotado substitui o termo no quadro do protocolo, na "
-                "mesma linha, e a tabela é transferida (consulta e parecer mantidos, termo "
+                "mesma linha, e a tabela é transferida (consulta e aceite mantidos, termo "
                 "adotado esvaziado, sem nova consulta)",
                 transferida is not None and R.consultado(transferida)
-                and R.parecer(transferida) == "ok"
+                and R.aceite(transferida) is True
                 and not transferida.get("termo_adotado")
                 and novo not in buscados
                 and any(novo in f_["linhas"][adotavel["idioma"]][c]
@@ -1224,8 +1406,8 @@ def comando(ctx, g):
     tabs = R.le(ctx.texto_validacao, "registro")
     for t in tabs:
         if R.chave_de(t) == R.chave(f["id"], idioma, termo):
-            t.update({"consultado_em": DATA, "termos_recomendados": [R.sugerido(termo, "x")],
-                      "recomendacao": "descritor", "parecer_ReT": "ok",
+            t.update({"consultado_em": DATA, "termos_localizados": [R.sugerido(termo, "x")],
+                      "recomendacao": "descritor", "aceite_ReT": True,
                       "termo_adotado": termo + " ajustado"})
     acoes = V.acoes(d, tabs)
     ajustado = termo + " ajustado"
@@ -1239,6 +1421,61 @@ def comando(ctx, g):
             cod == Saida.REPROVADO and "substituir" in out, f"{cod}")
     cod, _ = _quieto(lambda: V.listagem(ctx, d, R.le(ctx.texto_validacao, "registro")))
     g.testa("listagem: fase 1 sem problema dá OK", cod == Saida.OK, f"{cod}")
+
+    # Duplicata: `termos buscar --gravar` é travado sem requisição; `termos validar --gravar`
+    # retira a duplicata mesmo com a etapa 1 reprovada só por ela, e revalida.
+    from .. import coerencia as CO                                  # noqa: PLC0415
+    outro = next((i for i in d["idiomas"] if i != idioma), None)
+    if outro:
+        q = d["locais"]["quadro"][f["id"]]
+        k = coluna(ctx.texto, q["cabecalho"], outro)
+        texto_dup = edita_celula(ctx.texto, q[livre], k,
+                                 lambda c: f"{c}, {termo}" if c.strip() else termo)
+        d_dup = ctx.com_texto(texto_dup).protocolo()
+        probs = V.consistencia_do_quadro(d_dup)
+        if not any(CO.MARCA_DUPLICATA in str(x) for x in probs):
+            g.falha("duplicata: a cópia do protocolo não criou a duplicata")
+        else:
+            with tempfile.TemporaryDirectory() as tmp:
+                ctx_d, _ = _ctx_temp(ctx, tmp, R.escreve(base), texto_dup)
+                chamar_d, feitas_d = rede_falsa()
+                cod_d, out_d = _quieto(lambda: V.cmd_buscar(ctx_d, gravar,
+                                                            chamar=chamar_d))
+                g.testa("duplicata: `termos buscar --gravar` é travado, sem requisição, e "
+                        "nomeia a duplicata",
+                        cod_d == Saida.REPROVADO and not feitas_d
+                        and "duplicata no CT" in out_d, f"{cod_d.name} {len(feitas_d)}")
+                cod_v, out_v = _quieto(lambda: V.cmd_validar(ctx_d, gravar,
+                                                              chamar=chamar_d))
+                # O contexto guarda o protocolo lido no início do comando: o estado gravado
+                # lê-se do arquivo, não do cache.
+                d_depois = ctx_d.com_texto(ctx_d.config.protocolo()
+                                           .read_text(encoding="utf-8")).protocolo()
+                tabelas_d = R.le(ctx_d.config.caminho("dados.validacao")
+                                 .read_text(encoding="utf-8"), "registro")
+                g.testa("duplicata: `termos validar --gravar` a retira mesmo com a etapa 1 "
+                        "reprovada só por ela, revalida e deixa o registro sincronizado",
+                        cod_v == Saida.OK
+                        and not V.consistencia_do_quadro(d_depois)
+                        and R.diferenca(d_depois, tabelas_d) == ([], []),
+                        f"{cod_v.name} consistencia={list(V.consistencia_do_quadro(d_depois))} "
+                        f"diferenca={R.diferenca(d_depois, tabelas_d)} {out_v[-200:]}")
+                # Contraprova: sem a retirada, a duplicata continua reprovando e o protocolo
+                # não é editado.
+                original_so = V._so_duplicata
+                V._so_duplicata = lambda dd: False
+                try:
+                    with tempfile.TemporaryDirectory() as tmp2:
+                        ctx_r, _ = _ctx_temp(ctx, tmp2, R.escreve(base), texto_dup)
+                        antes_r = ctx_r.config.protocolo().read_bytes()
+                        _, out_r = _quieto(lambda: V.cmd_validar(ctx_r, gravar,
+                                                                  chamar=chamar_d))
+                        igual = ctx_r.config.protocolo().read_bytes() == antes_r
+                finally:
+                    V._so_duplicata = original_so
+                g.testa("remover-duplicata desligado: com a etapa 1 reprovada só por "
+                        "duplicata, o protocolo não seria editado (o caso falharia)",
+                        igual and "não é editado" in out_r, out_r[-200:])
 
     # Instrumento Manual: pendência derivada do protocolo, sem consulta.
     from ..dados import cmd_pendencias                              # noqa: PLC0415
@@ -1265,7 +1502,7 @@ def comando(ctx, g):
                     for e, _, _ in feitas), f"{sorted(end_manual)}")
     _, out = _quieto(lambda: cmd_pendencias(ctx_m))
     com_manual = sum(1 for t in R.sincroniza(dm, R.le(ctx.texto_validacao, "registro"))
-                     if manuais(dm, t["faceta"], t["idioma"]) and not R.parecer(t))
+                     if manuais(dm, t["faceta"], t["idioma"]) and not R.decidido(t))
     g.testa("pendencias mostrar deriva a pendência manual do protocolo",
             com_manual == 0 or f"{com_manual} termo(s) pendente de validação manual" in out,
             out[:200])
@@ -1456,13 +1693,13 @@ def edicao(ctx, g):
             "falharia)",
             any(x.startswith(f"substituir {termo!r}") for x in plano_sem.a_decidir),
             f"{plano_sem.a_decidir}")
-    tabs_r = com(termo_adotado=existente, recomendacao=R.REC_SINONIMO, parecer_ReT="ok",
-                 termos_recomendados=[R.sugerido(existente.capitalize(), "autoteste")],
+    tabs_r = com(termo_adotado=existente, recomendacao=R.REC_SINONIMO, aceite_ReT=True,
+                 termos_localizados=[R.sugerido(existente.capitalize(), "autoteste")],
                  consultado_em=DATA)
     g.testa("adoção pelo termo recomendado que já consta do mesmo CT: não proposta",
             V.no_mesmo_ct(d, next(t for t in tabs_r if R.chave_de(t)
                                   == R.chave(f["id"], idioma, termo)),
-                          R.sugerido(existente.capitalize(), "autoteste")))
+                          R.rotulo(R.sugerido(existente.capitalize(), "autoteste"))))
     # Em outro CT: a troca violaria a atribuição única, e fica a decidir à mão.
     outro = next((x for x in d["tabelas"] if x["id"] != f["id"] and x["termos"][idioma]), None)
     if outro is None:
@@ -1480,10 +1717,11 @@ def edicao(ctx, g):
     tabs = [dict(t) for t in base]
     for t in tabs:
         if R.chave_de(t) == R.chave(f["id"], idioma, existente):
-            t["parecer_ReT"] = "não"
+            t["aceite_ReT"] = False
     plano = Q.planeja(d, tabs)
-    g.testa("termo em Descritores com parecer `não`: a linha fica a decidir à mão, sem "
-            "movimento", any(repr(existente) in x and "`não`" in x for x in plano.a_decidir)
+    g.testa("termo em Descritores com `aceite_ReT = false`: a linha fica a decidir à mão, "
+            "sem movimento", any(repr(existente) in x and "`aceite_ReT = false`" in x
+                                  for x in plano.a_decidir)
             and existente in plano.linhas[f["id"]][idioma][desc], f"{plano.a_decidir}")
 
     # Substituição aplicável, com o protocolo mudado durante a execução: nada gravado nele.

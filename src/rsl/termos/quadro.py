@@ -2,11 +2,15 @@
 
 As ações vêm do registro da validação (`[dados] validacao`), na ordem:
 
+0. **retirar** a ocorrência duplicada da mesma forma no CT: sobrevive a da linha
+   "Descritores correspondentes", senão a de "Termos sinônimos ou relacionados", senão a de
+   "Termo livre"; dentro da linha, o idioma nativo antes dos demais; persistindo empate, a
+   primeira ocorrência. A célula esvaziada segue a completude de idiomas;
 1. **substituir** o termo pelo `termo_adotado`, quando a forma difere pela normalização. O
    termo adotado ocupa o lugar do termo na mesma célula, e a tabela do registro é
-   **transferida** para ele: mantém consulta, recomendação e parecer, com `termo_adotado`
+   **transferida** para ele: mantém consulta, recomendação e aceite, com `termo_adotado`
    esvaziado, e o termo não volta a ser consultado;
-2. **mover** o termo para a linha esperada pela recomendação e pelo parecer
+2. **mover** o termo para a linha esperada pela recomendação e pelo aceite
    (`decisao.linha_da_tabela`), já sobre o quadro com as substituições. O termo sai da célula
    em que está e vai para o fim da célula da linha esperada, no mesmo idioma.
 
@@ -23,8 +27,8 @@ Não se aplica, e fica para o pesquisador decidir à mão:
 
 - a substituição cujo termo adotado já consta do quadro no mesmo idioma, em outro CT: a
   troca violaria a atribuição única;
-- o termo em "Descritores correspondentes" com parecer `não`: não há linha esperada, e a
-  linha é decisão do ReT.
+- o termo em "Descritores correspondentes" com `aceite_ReT = false`: não há linha esperada, e
+  a linha é decisão do ReT.
 
 Este módulo só planeja e escreve o texto; quem grava, relê e regenera as STRs é
 `validacao.py`. A garantia de que o texto escrito diz o que o plano diz é a releitura do
@@ -35,10 +39,14 @@ import copy
 from dataclasses import dataclass, field
 
 from .. import gramatica as G
-from ..leitura import LINHAS
+from ..leitura import LINHAS, lingua_nativa
 from ..markdown import celulas, monta_linha, normaliza
 from . import registro as R
 from .decisao import ROTULO, linha_da_tabela
+
+PRIORIDADE_LINHA = {G.R_DESCRITORES.interno: 0,
+                    G.R_RELACIONADOS.interno: 1,
+                    G.R_LIVRE.interno: 2}
 
 
 @dataclass
@@ -53,10 +61,11 @@ class Plano:
     tabelas: list = field(default_factory=list)
     dispensadas: list = field(default_factory=list)
     por_termo: list = field(default_factory=list)
+    incluidas: list = field(default_factory=list)      # candidatos das células pendentes
 
     @property
     def muda(self):
-        return bool(self.aplicaveis)
+        return bool(self.aplicaveis or self.incluidas)
 
 
 def _onde(f, idioma):
@@ -69,15 +78,61 @@ def ja_no_mesmo_ct(ja, f):
     return ja[0] == f["id"]
 
 
-def planeja(d, tabelas, excecoes=None):
+def duplicata(d, fid, idioma, termo):
+    """A forma `termo`, no `idioma`, já consta de outra célula do CT `fid`: regra de
+    `coerencia.mesma_forma` (normalização dentro do idioma, acento preservado entre idiomas).
+    Nomeada para que o autoteste a troque e prove que o caso falharia sem ela."""
+    from ..coerencia import mesma_forma                            # noqa: PLC0415
+    f = next((x for x in d["tabelas"] if x["id"] == fid), None)
+    if f is None:
+        return False
+    return any(mesma_forma(termo, idioma, x, i)
+               for i in d["idiomas"] for c in LINHAS for x in f["linhas"][i][c])
+
+
+def _retiradas(f, idiomas):
+    """[(sobrevivente, retirada)] das duplicatas do CT `f`, cada ocorrência como
+    (idioma, linha, termo). O agrupamento é `coerencia.grupos_duplicata` (par a par): o
+    sobrevivente é o da precedência `PRIORIDADE_LINHA`, e, dentro da linha, o idioma nativo
+    antes dos demais; no empate, a primeira ocorrência. Uma ocorrência intermediária não une
+    duas formas distintas que só ela liga."""
+    from ..coerencia import grupos_duplicata                    # noqa: PLC0415
+    nativa = lingua_nativa(idiomas)
+    ocorrencias = [(i, c, termo) for i in idiomas for c in LINHAS
+                   for termo in f["linhas"][i][c]]
+    return [(sobrevive, retirada)
+            for sobrevive, retiradas in grupos_duplicata(ocorrencias, PRIORIDADE_LINHA, nativa)
+            for retirada in retiradas]
+
+
+def planeja(d, tabelas, excecoes=None, incluir=()):
     """O plano das ações sobre o quadro de `d`, a partir das tabelas do registro.
     `excecoes`: as exceções de flexão (`flexao.le_excecoes`), para reconhecer o termo
-    adotado que é só o plural do termo do quadro; None usa só as regras."""
+    adotado que é só o plural do termo do quadro; None usa só as regras. `incluir`:
+    (faceta, idioma, linha, termo) dos candidatos que o `--gravar` de `termos validar`
+    inclui nas células pendentes (a inclusão é a única alteração que não vem do registro)."""
     from .padronizacao import caixa_baixa, singular                 # noqa: PLC0415
     linhas = {f["id"]: copy.deepcopy(f["linhas"]) for f in d["tabelas"]}
+    incluidas = []
+    for fid, idioma, c, termo in incluir:
+        celula = linhas[fid][idioma][c]
+        if termo not in celula:
+            celula.append(termo)
+            incluidas.append((fid, idioma, c, termo))
     por = R.por_chave(tabelas)
     ct_de = {f["id"]: f for f in d["tabelas"]}
-    plano = Plano(linhas)
+    plano = Plano(linhas, incluidas=incluidas)
+
+    # 0. duplicatas: retira as ocorrências que não sobrevivem à precedência.
+    for f in d["tabelas"]:
+        for sobrevive, (idioma, c, termo) in _retiradas(f, d["idiomas"]):
+            if termo in linhas[f["id"]][idioma][c]:
+                linhas[f["id"]][idioma][c].remove(termo)
+            si, sc, st = sobrevive
+            texto = (f"retirar {termo!r} ({idioma} {ROTULO[c]!r}): duplicata de {st!r} "
+                     f"({si} {ROTULO[sc]!r}) no {f['ct']}; a forma fica uma única vez")
+            plano.aplicaveis.append(texto)
+            plano.por_termo.append((f["id"], termo, idioma, texto))
 
     def presentes(idioma):
         return {normaliza(x): (fid, c) for fid, ls in linhas.items()
@@ -115,7 +170,8 @@ def planeja(d, tabelas, excecoes=None):
                     celula[pos] = aj
                     plano.aplicaveis.append(acao)
                     plano.por_termo.append((f["id"], idioma, termo, acao))
-                    transferidas[R.chave_de(t)] = {**t, "termo": aj, "termo_adotado": ""}
+                    transferidas[R.chave_de(t)] = {**t, "termo_informado": aj,
+                                                   "termo_adotado": ""}
 
     plano.tabelas = [transferidas.get(R.chave_de(t), t) for t in tabelas]
     por = R.por_chave(plano.tabelas)
@@ -136,9 +192,9 @@ def planeja(d, tabelas, excecoes=None):
                         plano.aplicaveis.append(texto)
                         plano.por_termo.append((f["id"], idioma, termo, texto))
                     elif (c == G.R_DESCRITORES.interno and e is None
-                          and R.parecer(t) == R.PARECER_NAO):
-                        texto = (f"{termo!r} em {ROTULO[c]!r} {_onde(f, idioma)} com parecer "
-                                 f"`não`: escolher a linha (decisão do ReT)")
+                          and R.aceite(t) is False):
+                        texto = (f"{termo!r} em {ROTULO[c]!r} {_onde(f, idioma)} com "
+                                 f"`aceite_ReT = false`: escolher a linha (decisão do ReT)")
                         plano.a_decidir.append(texto)
                         plano.por_termo.append((f["id"], idioma, termo, texto))
     return plano

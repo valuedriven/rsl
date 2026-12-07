@@ -16,7 +16,8 @@ from .erros import DadosInvalidos, ProtocoloInvalido
 from .derivado import base_derivada
 from .flexao import le_excecoes, orfas
 from .geracao import candidatos, problemas_atribuicao, problemas_str
-from .leitura import LINHAS, confere_referencia_curta, referencia_curta_sugerida
+from .leitura import (LINHAS, confere_referencia_curta, lingua_nativa,
+                      referencia_curta_sugerida)
 from .markdown import normaliza
 from .saida import Saida, mais_grave
 
@@ -116,18 +117,21 @@ def problemas_sincronia(d, tabelas, ausente=False):
 
 
 def problemas_classificacao(ctx, d):
-    """A linha de cada termo do CT confere com a recomendação e o parecer do ReT
-    (`termos/decisao.py`), e o registro da validação está sincronizado com o quadro.
+    """A linha de cada termo do CT confere com a recomendação e o aceite do ReT
+    (`termos/decisao.py`), a forma não se duplica no CT e o registro da validação está
+    sincronizado com o quadro.
 
     A repetição na mesma célula e entre as três linhas do mesmo CT e idioma reprova, na
-    comparação por `normaliza`. A classificação é híbrida: só "Descritores correspondentes"
-    é estrita, porque é a única linha que afirma autoridade — termo nela sem `ok` +
-    `descritor` reprova, e termo com `ok` + `descritor` fora dela também. A divergência em
-    "Termo livre" e em "Termos sinônimos ou relacionados" é editorial e vai ao relato, sem
-    reprovar. Registro ilegível ou com valor fora do domínio não é ausente: DADOS.
+    comparação por `normaliza`; a duplicata entre células e entre idiomas reprova pela
+    comparação de `problemas_duplicata`. A classificação é híbrida: só "Descritores
+    correspondentes" é estrita, porque é a única linha que afirma autoridade — termo nela sem
+    `aceite_ReT = true` + `descritor` reprova, e termo com `true` + `descritor` fora dela
+    também. A divergência em "Termo livre" e em "Termos sinônimos ou relacionados" é
+    editorial e vai ao relato, sem reprovar. Registro ilegível ou com valor fora do domínio
+    não é ausente: DADOS.
     """
     from .termos.decisao import registro
-    saida = problemas_repeticao(d)
+    saida = problemas_repeticao(d) + problemas_duplicata(d)
     try:
         tabelas = registro(ctx)
     except DadosInvalidos as e:
@@ -169,19 +173,88 @@ def problemas_repeticao(d):
     return saida
 
 
+MARCA_DUPLICATA = "duplicata no CT"
+
+
+def mesma_forma(termo_a, idioma_a, termo_b, idioma_b):
+    """A mesma forma em duas ocorrências do CT: dentro do mesmo idioma, a comparação é a de
+    `normaliza` (caixa e acento removidos); entre idiomas, a de `grafia_entre_idiomas`
+    (acento preservado: `taxonomia` pt e `taxonomía` es são formas distintas). Nomeada para
+    que o autoteste a troque e prove que o caso falharia com a comparação errada."""
+    if idioma_a == idioma_b:
+        return normaliza(termo_a) == normaliza(termo_b)
+    return grafia_entre_idiomas(termo_a) == grafia_entre_idiomas(termo_b)
+
+
+def grupos_duplicata(ocorrencias, prioridade, nativa=None):
+    """[(sobrevivente, [retiradas])] das ocorrências duplicadas de um CT, cada ocorrência
+    como (idioma, linha, termo). O agrupamento é **par a par**: a ocorrência que não é a
+    mesma forma de nenhuma já sobrevivente sobrevive; a que é a mesma forma de uma sobrevivente
+    é retirada, atribuída à primeira delas. Uma ocorrência intermediária não une duas
+    formas distintas que só ela liga (cadeia): `taxonomia` pt, `taxonomia` es e `taxonomía`
+    es têm duplicata entre as duas primeiras, mas a ponta acentuada difere da não acentuada
+    em outro idioma e sobrevive. A ordem de preferência é `prioridade[linha]`, depois o
+    idioma nativo (`nativa`), depois a posição na lista (a primeira ocorrência). Usada pela
+    detecção (`problemas_duplicata`) e pela remoção (`termos.quadro._retiradas`), para que as
+    duas não divirjam."""
+    ordem = sorted(range(len(ocorrencias)),
+                   key=lambda k: (prioridade[ocorrencias[k][1]],
+                                  0 if ocorrencias[k][0] == nativa else 1, k))
+    sobreviventes, retiradas = [], {}
+    for k in ordem:
+        idioma, _, termo = ocorrencias[k]
+        conflito = next((s for s in sobreviventes
+                         if mesma_forma(termo, idioma, ocorrencias[s][2], ocorrencias[s][0])),
+                        None)
+        if conflito is None:
+            sobreviventes.append(k)
+            retiradas[k] = []
+        else:
+            retiradas[conflito].append(k)
+    return [(ocorrencias[s], [ocorrencias[r] for r in rs])
+            for s, rs in retiradas.items() if rs]
+
+
+def problemas_duplicata(d):
+    """A mesma forma em mais de uma ocorrência do mesmo CT: reprova, nomeando o CT, a forma e
+    as células. A repetição dentro da mesma célula é de `problemas_repeticao`; aqui entram as
+    ocorrências em células diferentes, no mesmo idioma (`normaliza`) ou em idiomas
+    diferentes (`grafia_entre_idiomas`). O agrupamento é o de `grupos_duplicata` (par a
+    par)."""
+    from .termos.decisao import ROTULO                              # noqa: PLC0415
+    from .termos.quadro import PRIORIDADE_LINHA                     # noqa: PLC0415
+    saida = []
+    for f in d["tabelas"]:
+        ocorrencias = [(i, c, termo) for i in d["idiomas"] for c in LINHAS
+                       for termo in f["linhas"][i][c]]
+        if len(ocorrencias) < 2:
+            continue
+        for sobrevive, retiradas in grupos_duplicata(
+                ocorrencias, PRIORIDADE_LINHA, lingua_nativa(d["idiomas"])):
+            grupo = [sobrevive] + retiradas
+            if len({(i, c) for i, c, _ in grupo}) < 2:
+                continue                    # repetição na mesma célula: outra reprovação
+            detalhe = "; ".join(f"{i} {ROTULO[c]!r} {termo!r}" for i, c, termo in grupo)
+            saida.append(Problema(
+                f"{MARCA_DUPLICATA}: faceta {f['id']} ({f['ct']}): a forma {sobrevive[2]!r} "
+                f"aparece mais de uma vez — {detalhe}; a mesma forma consta uma única vez do "
+                f"CT"))
+    return saida
+
+
 def validacao_completa(d, tabelas):
     """A tabela de controle terminológico está toda validada: há registro e todo termo do
-    quadro tem parecer do ReT. Só então a linha esperada em "Descritores correspondentes" é
-    cobrada com reprovação; antes, a divergência é relatada (decisão do pesquisador,
-    2026-11-30). As ações pendentes não entram na condição: aplicá-las é o que a cobrança
-    exige depois."""
-    from .termos.decisao import sem_parecer                         # noqa: PLC0415
-    return tabelas is not None and not sem_parecer(d, tabelas)
+    quadro tem decisão do ReT (`aceite_ReT`, true ou false). Só então a linha esperada em
+    "Descritores correspondentes" é cobrada com reprovação; antes, a divergência é relatada
+    (decisão do pesquisador, 2026-11-30). As ações pendentes não entram na condição: aplicá-las
+    é o que a cobrança exige depois."""
+    from .termos.decisao import sem_aceite                          # noqa: PLC0415
+    return tabelas is not None and not sem_aceite(d, tabelas)
 
 
 def divergencias_estritas(d, tabelas):
     """[texto] das divergências da linha estrita: termo em "Descritores correspondentes"
-    sem `ok` + `descritor`, e termo com `ok` + `descritor` fora dela."""
+    sem `aceite_ReT = true` + `descritor`, e termo com `true` + `descritor` fora dela."""
     from .termos.decisao import ROTULO, esperada, linhas_esperadas
     origem = "pelo registro da validação" if tabelas is not None else \
         "sem registro da validação, sem linha esperada"
@@ -195,7 +268,8 @@ def divergencias_estritas(d, tabelas):
                     if c == G.R_DESCRITORES.interno:
                         if e == G.R_DESCRITORES.interno:
                             continue
-                        motivo = ("não há `ok` + `descritor` para o termo" if e is None
+                        motivo = ("não há `aceite_ReT = true` + `descritor` para o termo"
+                                  if e is None
                                   else f"a linha esperada é {ROTULO[e]!r}")
                         saida.append(f"faceta {f['id']} {i}: {termo!r} na linha "
                                      f"{ROTULO[c]!r} do {f['ct']}; {motivo} ({origem})")
@@ -338,7 +412,7 @@ def conferir(ctx):
 
 
 def relatos_classificacao(ctx, d):
-    """Divergências editoriais entre a linha do termo e o parecer do ReT: a posição em
+    """Divergências editoriais entre a linha do termo e o aceite do ReT: a posição em
     "Termo livre" ou em "Termos sinônimos ou relacionados" é declaração de proveniência e
     não se reprova. Só "Descritores correspondentes" é estrita (`problemas_classificacao`).
     """
@@ -350,11 +424,11 @@ def relatos_classificacao(ctx, d):
     mapa = linhas_esperadas(d, tabelas)
     saida = []
     if not validacao_completa(d, tabelas):
-        from .termos.decisao import sem_parecer                     # noqa: PLC0415
+        from .termos.decisao import sem_aceite                      # noqa: PLC0415
         falta = ("sem registro da validação" if tabelas is None
-                 else f"{len(sem_parecer(d, tabelas))} termo(s) sem parecer do ReT")
+                 else f"{len(sem_aceite(d, tabelas))} termo(s) sem aceite do ReT")
         saida += [f"{x} — validação incompleta ({falta}): passa a reprovar quando todo termo "
-                  f"do quadro tiver parecer" for x in divergencias_estritas(d, tabelas)]
+                  f"do quadro tiver aceite" for x in divergencias_estritas(d, tabelas)]
     for f in d["tabelas"]:
         for i in d["idiomas"]:
             for c in LINHAS:
@@ -365,12 +439,12 @@ def relatos_classificacao(ctx, d):
                     if e == G.R_RELACIONADOS.interno and c != G.R_RELACIONADOS.interno:
                         saida.append(
                             f"faceta {f['id']} {i}: {termo!r} em {ROTULO[c]!r} do {f['ct']}; "
-                            f"o parecer `ok` + `sinônimo` recomenda {ROTULO[e]!r} — posição "
+                            f"o aceite `true` + `sinônimo` recomenda {ROTULO[e]!r} — posição "
                             f"editorial, não reprova")
                     elif c == G.R_RELACIONADOS.interno and e is None:
                         saida.append(
                             f"faceta {f['id']} {i}: {termo!r} em {ROTULO[c]!r} do {f['ct']}; "
-                            f"não há `ok` + `sinônimo` — a posição é editorial e a linha fica "
+                            f"não há `true` + `sinônimo` — a posição é editorial e a linha fica "
                             f"a decidir pelo ReT, sem reprovar")
     return saida
 

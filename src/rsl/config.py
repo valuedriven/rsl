@@ -117,10 +117,10 @@ RETIRADAS = {
     # Primeiro a chave, depois a seção: o caso mais provável é o config.toml antigo, com a
     # lista de colunas; a mensagem nomeia as duas chaves que substituem o formato antigo.
     "planilha.campos_validacao": "a lista de colunas do formato antigo foi retirada: o "
-                                 "registro da validação, com recomendação e parecer do "
+                                 "registro da validação, com recomendação e aceite do "
                                  "ReT, fica em `[dados] validacao` (TOML)" + _RETIRAR,
     "planilha": "a seção `[planilha]` foi retirada: o registro da validação, com "
-                "recomendação e parecer do ReT, fica em `[dados] validacao` (TOML)" + _RETIRAR,
+                "recomendação e aceite do ReT, fica em `[dados] validacao` (TOML)" + _RETIRAR,
 }
 # Marcadores que cada padrão de caminho tem de conter. A fidelidade é por base e por
 # expressão: sem a base no nome, a conferência de uma base sobrescreveria a de outra.

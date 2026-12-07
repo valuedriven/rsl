@@ -73,6 +73,21 @@ faceta = "FCT2"
 termo = "massive open online course"
 motivo = "redução desta base"
 
+[[reducao]]
+faceta = "FCT2"
+termo = "pedagogical"
+motivo = "redução desta base"
+
+[[reducao]]
+faceta = "FCT2"
+termo = "pedagogy"
+motivo = "redução desta base"
+
+[[reducao]]
+faceta = "FCT2"
+termo = "instructional design"
+motivo = "redução desta base"
+
 [composicao]
 aspas = "locucao"
 proximidade = "nenhum"

@@ -150,9 +150,9 @@ recusados”).
 #### Scenario: Ajuda do controle terminológico
 - **WHEN** se executa `python3 -m rsl termos validar -h`
 - **THEN** a ajuda mostra `--gravar` e `--listar`, não pede base, diz que sem `--gravar`
-  nada é gravado e nenhuma requisição é feita, que o `--gravar` aplica ao quadro a
-  substituição pelo termo adotado e a mudança de linha e regenera as STRs, e declara que a
-  mudança de `Caminho` e o acréscimo de instrumento não reabrem termo
+  nada é gravado e a consulta fica restrita às células pendentes de idioma, e descreve as
+  ações do `--gravar` sobre a célula pendente, as duplicatas, a adoção, a substituição, a
+  mudança de linha e as STRs
 
 #### Scenario: Ajuda do controle terminológico
 - **WHEN** se executa `python3 -m rsl termos -h`

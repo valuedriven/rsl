@@ -176,25 +176,29 @@ def _parser():
 
     grupo("termos", "controle terminológico: consistência do quadro, padronização, busca "
           "nos instrumentos, registro por termo e sugestão para célula pendente de idioma")
-    p = novo("termos", "validar", "etapa 1 do controle terminológico, sem rede: "
-             "consistência do quadro e do registro, padronização da forma (a forma base e a "
-             "caixa baixa) e completude de idiomas (célula vazia de idioma que não é o "
-             "nativo, numa linha com termo na língua nativa, é pendência até ter a versão ou "
-             "o marcador sem equivalente). A listagem das pendências é por bloco de verificação "
-             "(consistência do quadro, sincronia do registro, validação nos instrumentos), CT e termo, "
-             "cada ocorrência com a sugestão (o que reprova, a dessincronia do registro, a célula "
-             "pendente de idioma, o parecer a dar, o termo aguardando consulta e a ação sobre o "
-             "quadro; o plural é derivado por base); depois dos blocos, a seção das STRs relata, por "
-             "faceta, a diferença entre a STR do protocolo e a gerada do quadro, sem reprovar "
-             "(o detalhe é de `strings gerar`). Sem --gravar, nada é gravado; nunca faz "
-             "requisição (a busca é de `termos buscar`)", "termos.validacao", "cmd_validar")
+    p = novo("termos", "validar", "etapa 1 do controle terminológico: consistência do quadro "
+             "e do registro, padronização da forma (a forma base e a caixa baixa) e completude "
+             "de idiomas (célula vazia de idioma que não é o nativo, numa linha com termo na "
+             "língua nativa, é pendência até ter a versão ou o marcador sem equivalente). "
+             "Consulta os instrumentos só para as células pendentes de idioma, a partir dos "
+             "termos nativos da linha, e imprime os candidatos no idioma da célula. A listagem "
+             "das pendências é por bloco de verificação (consistência do quadro, sincronia do "
+             "registro, validação nos instrumentos), CT e termo, cada ocorrência com a "
+             "sugestão (o que reprova, inclusive a duplicata da mesma forma no CT, a "
+             "dessincronia do registro, a célula pendente de idioma, o aceite a dar, o termo "
+             "aguardando consulta e a ação sobre o quadro; o plural é derivado por base); "
+             "depois dos blocos, a seção das STRs relata, por faceta, a diferença entre a STR "
+             "do protocolo e a gerada do quadro, sem reprovar (o detalhe é de `strings "
+             "gerar`). Sem --gravar, nada é gravado e nenhum arquivo é alterado",
+             "termos.validacao", "cmd_validar")
     p.add_argument("--gravar", action="store_true",
-                   help="sincroniza o registro com o quadro, sem busca (inclui o termo novo, "
-                        "aguardando consulta, e retira a tabela sem termo no quadro), adota o "
-                        "termo recomendado com parecer ok, aplica ao quadro do protocolo a "
-                        "substituição pelo termo adotado (em caixa baixa) e a mudança para a "
-                        "linha esperada, regenera as STRs divergentes mesmo sem ação sobre o "
-                        "quadro e lista as pendências ao fim")
+                   help="sincroniza o registro com o quadro (inclui o termo novo, aguardando "
+                        "consulta, e retira a tabela sem termo no quadro), adota o termo "
+                        "recomendado com `aceite_ReT = true`, inclui na célula pendente o "
+                        "candidato mais próximo que não recrie duplicata, retira as duplicatas "
+                        "do quadro, aplica ao protocolo a substituição pelo termo adotado (em "
+                        "caixa baixa) e a mudança para a linha esperada, regenera as STRs "
+                        "divergentes mesmo sem ação sobre o quadro e lista as pendências ao fim")
     p.add_argument("--listar", action="store_true",
                    help="só lista as pendências, sem gravar (o mesmo que sem opção)")
     p = novo("termos", "buscar", "etapa 2 do controle terminológico: busca de descritor e "

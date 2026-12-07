@@ -196,3 +196,131 @@ idioma = "pt"
 tipo = "irregular"
 formas = ["intervenções docentes"]
 origem = "substantivo em -ção, plural em -ções; adjetivo em -e, plural em -es"
+
+[[excecoes]]
+termo = "classification systems"
+idioma = "en"
+tipo = "irregular"
+formas = ["classification system"]
+origem = "descritor já flexionado no plural; o singular é a forma de número complementar, como em `métodos de ensino`"
+
+[[excecoes]]
+termo = "pedagogical"
+idioma = "en"
+tipo = "nao_contavel"
+origem = "adjetivo, sem número"
+
+[[excecoes]]
+termo = "pedagógico"
+idioma = "es"
+tipo = "irregular"
+formas = ["pedagógicos"]
+origem = "adjetivo isolado, que a regra não decide; plural do adjetivo"
+
+[[excecoes]]
+termo = "educação a distância"
+idioma = "pt"
+tipo = "nao_contavel"
+origem = "substantivo de processo ou de área, sem plural"
+
+[[excecoes]]
+termo = "educação básica"
+idioma = "pt"
+tipo = "nao_contavel"
+origem = "substantivo de processo ou de área, sem plural"
+
+[[excecoes]]
+termo = "educação científica"
+idioma = "pt"
+tipo = "nao_contavel"
+origem = "substantivo de processo ou de área, sem plural"
+
+[[excecoes]]
+termo = "educação de adultos"
+idioma = "pt"
+tipo = "nao_contavel"
+origem = "substantivo de processo ou de área, sem plural"
+
+[[excecoes]]
+termo = "educação digital"
+idioma = "pt"
+tipo = "nao_contavel"
+origem = "substantivo de processo ou de área, sem plural"
+
+[[excecoes]]
+termo = "educação escolar"
+idioma = "pt"
+tipo = "nao_contavel"
+origem = "substantivo de processo ou de área, sem plural"
+
+[[excecoes]]
+termo = "educação especial"
+idioma = "pt"
+tipo = "nao_contavel"
+origem = "substantivo de processo ou de área, sem plural"
+
+[[excecoes]]
+termo = "educação formal"
+idioma = "pt"
+tipo = "nao_contavel"
+origem = "substantivo de processo ou de área, sem plural"
+
+[[excecoes]]
+termo = "educação inclusiva"
+idioma = "pt"
+tipo = "nao_contavel"
+origem = "substantivo de processo ou de área, sem plural"
+
+[[excecoes]]
+termo = "educação infantil"
+idioma = "pt"
+tipo = "nao_contavel"
+origem = "substantivo de processo ou de área, sem plural"
+
+[[excecoes]]
+termo = "educação linguística"
+idioma = "pt"
+tipo = "nao_contavel"
+origem = "substantivo de processo ou de área, sem plural"
+
+[[excecoes]]
+termo = "educação matemática"
+idioma = "pt"
+tipo = "nao_contavel"
+origem = "substantivo de processo ou de área, sem plural"
+
+[[excecoes]]
+termo = "educação online"
+idioma = "pt"
+tipo = "nao_contavel"
+origem = "substantivo de processo ou de área, sem plural"
+
+[[excecoes]]
+termo = "educação profissional"
+idioma = "pt"
+tipo = "nao_contavel"
+origem = "substantivo de processo ou de área, sem plural"
+
+[[excecoes]]
+termo = "educação superior"
+idioma = "pt"
+tipo = "nao_contavel"
+origem = "substantivo de processo ou de área, sem plural"
+
+[[excecoes]]
+termo = "educação técnica"
+idioma = "pt"
+tipo = "nao_contavel"
+origem = "substantivo de processo ou de área, sem plural"
+
+[[excecoes]]
+termo = "formação de professores"
+idioma = "pt"
+tipo = "nao_contavel"
+origem = "substantivo de processo ou de área, sem plural"
+
+[[excecoes]]
+termo = "formação docente"
+idioma = "pt"
+tipo = "nao_contavel"
+origem = "substantivo de processo ou de área, sem plural"

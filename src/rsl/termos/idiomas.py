@@ -116,7 +116,7 @@ def _percorre(d, pedidos, chamar):
             no_quadro = {normaliza(x) for x in f["termos"][alvo]}
             cands = candidatos(d, fid, alvo, pontes, chamar)
             if not cands:
-                yield ("cand", fid, origem, termo, alvo, SEM_CANDIDATO)
+                yield ("cand", fid, origem, termo, alvo, SEM_CANDIDATO, None)
                 continue
             for c in cands:
                 ident = f" [{c['id']}]" if c["id"] else " [sem identificador]"
@@ -128,13 +128,19 @@ def _percorre(d, pedidos, chamar):
                 yield ("cand", fid, origem, termo, alvo,
                        f"[{c['instrumento']}] {c['rotulo']}{ident} — tipo: {c['tipo']}; grupo "
                        f"sugerido: {grupo}; ponte: {c['ponte']!r}"
-                       + (f" em {c['fonte']}" if c["fonte"] else "") + forma + ja)
+                       + (f" em {c['fonte']}" if c["fonte"] else "") + forma + ja, c)
 
 
 def coleta(d, pedidos, chamar):
     """[(faceta, origem, termo, alvo, texto)] dos candidatos em outros idiomas (`_percorre`).
     Não grava. FonteExterna sobe sem nova tentativa."""
-    return [x[1:] for x in _percorre(d, pedidos, chamar) if x[0] == "cand"]
+    return [x[1:6] for x in _percorre(d, pedidos, chamar) if x[0] == "cand"]
+
+
+def coleta_detalhada(d, pedidos, chamar):
+    """[(faceta, origem, termo, alvo, texto, candidato)] como `coleta`, com o candidato
+    estruturado (`None` sem candidato), para a inclusão do `--gravar` de `termos validar`."""
+    return [x[1:7] for x in _percorre(d, pedidos, chamar) if x[0] == "cand"]
 
 
 def propostas(d, consultados, chamar, emite):

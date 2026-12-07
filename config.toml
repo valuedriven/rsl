@@ -87,7 +87,7 @@ reservados = ["historico.md", "pendencias.json"]
 registro = "data/consulta_bases.json"
 # Registro da validação terminológica (TOML): uma tabela [[termos]] por termo do quadro,
 # identificada por faceta, idioma e termo, sincronizada com o quadro por
-# `termos validar --gravar`. O pesquisador edita só `parecer_ReT` e `termo_adotado`; os
+# `termos validar --gravar`. O pesquisador edita só `aceite_ReT` e `termo_adotado`; os
 # demais campos são do script.
 validacao = "data/validacao_terminologica.toml"
 # Exceções de flexão de número (TOML, editado pelo pesquisador: irregular, não contável,

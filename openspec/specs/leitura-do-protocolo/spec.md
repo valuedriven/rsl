@@ -536,10 +536,12 @@ numa linha em que a língua nativa tem termo, é pendência de `termos validar`
 
 ### Requirement: Termo em uma única linha do CT
 O mesmo termo, comparado na forma normalizada, MUST NOT constar mais de uma vez da mesma
-célula nem de mais de uma linha do mesmo CT no mesmo idioma. A repetição MUST reprovar em
-`--conferir`, nomeando a faceta, o idioma, o termo e a célula ou as linhas. A mesma forma em
-idiomas diferentes do mesmo CT é admitida e vai ao relatório estrutural quando as linhas
-diferem.
+célula nem de mais de uma linha do mesmo CT no mesmo idioma. A mesma forma MUST NOT constar
+também de mais de um idioma do mesmo CT, comparada com o acento preservado. A duplicata MUST
+reprovar em `--conferir`, nomeando a faceta, o idioma ou os idiomas, o termo e a célula ou as
+células. A definição de duplicata e a precedência da remoção são as dos requisitos "Duplicata
+no CT" e "Precedência e remoção da duplicata", de `validacao-terminologica`; `--conferir` só
+reprova, sem escolher sobrevivente.
 
 #### Scenario: Termo livre e descritor ao mesmo tempo
 - **WHEN** `ontology` consta das linhas "Termo livre" e "Descritores correspondentes" do CT1,
@@ -552,7 +554,16 @@ diferem.
 
 #### Scenario: Mesma forma em dois idiomas
 - **WHEN** `educacional` consta da linha "Termo livre" do CT2 em `pt` e em `es`
-- **THEN** `--conferir` não reprova por repetição entre linhas
+- **THEN** `--conferir` reprova, nomeando CT2, `educacional` e as duas células
+
+#### Scenario: Mesma forma em linhas diferentes entre idiomas
+- **WHEN** `ambiente educacional` está em "Termo livre" no `pt` e em "Descritores
+  correspondentes" no `es` do CT4
+- **THEN** `--conferir` reprova, nomeando CT4, a forma e as duas células
+
+#### Scenario: Acento distingue a forma
+- **WHEN** `taxonomia` está no `pt` e `taxonomía` no `es` do mesmo CT
+- **THEN** `--conferir` não reprova por duplicata
 
 ### Requirement: Linha do termo confere com a validação terminológica
 `--conferir` SHALL calcular a linha esperada de cada termo pela regra de
@@ -595,16 +606,16 @@ e a decisão SHALL ser relatada, sem reprovar. Planilha ausente MUST NOT reprova
 
 ### Requirement: Conferência estrutural entre idiomas do quadro
 `documentos validar` SHALL relatar, sem reprovar, por faceta e idioma, a contagem de termos
-em cada linha, de células vazias e de células com o marcador "sem equivalente", e cada forma
-que aparece em linhas diferentes entre idiomas do mesmo CT, exibindo a forma de cada idioma e
-a linha. A comparação entre idiomas SHALL ignorar caixa e pontuação e MUST preservar os
-acentos: a grafia que só difere no acento é outra forma. A conferência é lexical: MUST NOT parear formas diferentes que
-designem o mesmo conceito, e a saída MUST declarar esse limite.
+em cada linha, de células vazias e de células com o marcador "sem equivalente". A mesma forma
+em idiomas diferentes do mesmo CT SHALL ser tratada como duplicata pelo requisito "Termo em
+uma única linha do CT", e não por este relato. A conferência é lexical: MUST NOT parear
+formas diferentes que designem o mesmo conceito, e a saída MUST declarar esse limite.
 
 #### Scenario: Mesma forma em linhas diferentes
 - **WHEN** `ambiente educacional` está em "Termo livre" no pt e em "Descritores
   correspondentes" no es do CT4
-- **THEN** o relato nomeia CT4, as duas linhas e as duas grafias, sem reprovar
+- **THEN** `--conferir` reprova pelo requisito de duplicata, e o relato estrutural não a
+  conta como forma entre idiomas
 
 #### Scenario: Formas diferentes do mesmo conceito
 - **WHEN** `fatores de rendimento escolar` (pt) e `educational environment` (en) designam
@@ -630,13 +641,18 @@ designem o mesmo conceito, e a saída MUST declarar esse limite.
 `autoteste executar` SHALL injetar, numa cópia em memória, cada defeito de forma e de
 coerência do controle terminológico: título fora da forma, número divergente, duas facetas,
 forma antiga, primeira célula do cabeçalho fora da forma, rótulo desconhecido, termo em duas
-linhas, termo fora da linha esperada com e sem planilha, termo de "Termos sinônimos ou
-relacionados" ausente da STR. Defeito não reprovado, ou reprovado com outro código, MUST
-fazer o autoteste falhar.
+linhas, termo repetido entre idiomas, termo fora da linha esperada com e sem planilha, termo
+de "Termos sinônimos ou relacionados" ausente da STR. Defeito não reprovado, ou reprovado com
+outro código, MUST fazer o autoteste falhar.
 
 #### Scenario: Conferência cruzada que não reprova
 - **WHEN** o autoteste move, numa cópia, um termo sem decisão para "Descritores
   correspondentes" e `--conferir` não reprova
+- **THEN** `autoteste executar` falha, nomeando o defeito
+
+#### Scenario: Duplicata entre idiomas não reprovada
+- **WHEN** o autoteste põe a mesma forma em dois idiomas do mesmo CT numa cópia e `--conferir`
+  não reprova
 - **THEN** `autoteste executar` falha, nomeando o defeito
 
 #### Scenario: Forma antiga ignorada

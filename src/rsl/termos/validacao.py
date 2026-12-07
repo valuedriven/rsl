@@ -24,14 +24,14 @@ As fases:
    atômico e a cada N termos; depois, as ações sobre o quadro do protocolo (`quadro.py`) —
    substituir pelo termo adotado e mover para a linha esperada — e a regeneração das STRs
    divergentes, mesmo sem ação no quadro;
-6. listagem, só das pendências: o que reprova, os pareceres a dar, os termos aguardando
+6. listagem, só das pendências: o que reprova, os aceites a dar, os termos aguardando
    consulta, as propostas e as ações sobre o quadro. De cada termo, só o primeiro dos
    termos recomendados; a lista inteira fica no registro.
 
 Sem `--gravar` (ou com `--listar`), nenhuma requisição é feita e nada é gravado. O código de
 saída segue `documentos validar`: o da fase 1; padronização e outros idiomas nunca o mudam.
 
-CONGELAMENTO: termo com `consultado_em` não é consultado de novo, com ou sem parecer. Para
+CONGELAMENTO: termo com `consultado_em` não é consultado de novo, com ou sem aceite. Para
 reconsultar, o pesquisador apaga os campos do script da tabela. O termo interrompido por
 fonte externa não recebe `consultado_em`, e os resultados parciais dele são descartados.
 A mudança de instrumentos ou de `Caminho` não reabre termo: o congelado com resultado
@@ -40,13 +40,13 @@ endereço de um instrumento que continua planejado e o acréscimo de instrumento
 não são detectáveis (o registro não guarda a URL nem os instrumentos planejados na consulta),
 e a ajuda do comando declara o limite.
 
-FRONTEIRA DE USO: o parecer e a escolha do termo são atos do pesquisador — salvo, por
-decisão do pesquisador (2026-11-30), o parecer `ok` do termo consultado sem sugestões e, com
-parecer `ok`, recomendação e termo adotado vazio, a adoção do termo recomendado de forma
+FRONTEIRA DE USO: o aceite e a escolha do termo são atos do pesquisador — salvo, por
+decisão do pesquisador (2026-11-30), o `aceite_ReT = true` do termo consultado sem sugestões
+e, com `aceite_ReT = true` e `termo_adotado` vazio, a adoção do `termo_recomendado` de forma
 diferente da do quadro, sempre sem sobrescrever o que o pesquisador preencheu. Por decisão
 do pesquisador (2026-12-01), o `--gravar` aplica ao quadro as consequências desses atos
 (substituir pelo termo adotado, mover para a linha esperada) e regenera as STRs; a ação que
-repetiria termo do quadro, e a linha do termo com parecer `não`, ficam para decidir à mão.
+repetiria termo do quadro, e a linha do termo com `aceite_ReT = false`, ficam para decidir à mão.
 O protocolo é relido antes de gravar: se mudou durante a execução, nada é gravado nele.
 """
 
@@ -92,12 +92,12 @@ def consulta_pendentes(d, tabelas, chamar, grava, emite=print, parada=True,
     feitas = []
     for k, t in enumerate(lista):
         try:
-            campos = consulta_termo(t["termo"], automaticos(d, t["faceta"], t["idioma"]),
+            campos = consulta_termo(t["termo_informado"], automaticos(d, t["faceta"], t["idioma"]),
                                     chamar, parada, idioma=t["idioma"], excecoes=excecoes)
         except FonteExterna as e:
             grava()
             raise FonteExterna(
-                f"termo {t['termo']!r} ({t['faceta']}, {t['idioma']}): {e}. Validação "
+                f"termo {t['termo_informado']!r} ({t['faceta']}, {t['idioma']}): {e}. Validação "
                 f"interrompida sem nova tentativa; {len(feitas)} termo(s) consultado(s) e "
                 f"gravado(s) nesta execução, {len(lista) - k} sem consulta (inclusive este, "
                 f"que fica aguardando consulta).") from None
@@ -105,15 +105,16 @@ def consulta_pendentes(d, tabelas, chamar, grava, emite=print, parada=True,
             t.pop(c, None)
         t.update({c: v for c, v in campos.items() if v})
         t["consultado_em"] = agora()
-        if R.sem_sugestoes(t) and not R.parecer(t):
-            # Decisão do pesquisador: termo consultado sem sugestão recebe o parecer `ok`.
-            t["parecer_ReT"] = R.PARECER_OK
+        R.atualiza(t)
+        if R.sem_sugestoes(t) and not R.decidido(t):
+            # Decisão do pesquisador: termo consultado sem sugestão recebe `aceite_ReT = true`.
+            t["aceite_ReT"] = True
         feitas.append(t)
         rec = t.get("recomendacao")
-        emite(f"[{len(feitas):>3}] {t['faceta']} {t['idioma']} {t['termo'][:44]!r}: "
-              + (f"{rec}: {t['termos_recomendados'][0]}" if rec
-                 else "sem sugestões (parecer ok)" if R.sem_sugestoes(t)
-                 else f"sem recomendação, {len(t['termos_recomendados'])} termo(s) "
+        emite(f"[{len(feitas):>3}] {t['faceta']} {t['idioma']} {t['termo_informado'][:44]!r}: "
+              + (f"{rec}: {t['termos_localizados'][0]}" if rec
+                 else "sem sugestões (aceite true)" if R.sem_sugestoes(t)
+                 else f"sem recomendação, {len(t['termos_localizados'])} termo(s) "
                       f"sugerido(s)"))
         if len(feitas) % GRAVA_A_CADA == 0:
             grava()
@@ -161,13 +162,15 @@ def descreve_celula(f, c, idioma, nativa):
 
 def consistencia_do_quadro(d):
     """A reprovação da consistência que depende só do quadro: termo repetido na célula, termo
-    em mais de uma linha do CT e violação da atribuição única. É a que trava a etapa 2. A que
-    depende do registro (dessincronia, divergência estrita de "Descritores
+    em mais de uma linha do CT, a mesma forma em mais de uma ocorrência do CT (duplicata) e
+    violação da atribuição única. É a que trava a etapa 2. A que depende do registro
+    (dessincronia, divergência estrita de "Descritores
     correspondentes") não trava: o `--gravar` a corrige, sincronizando o registro e aplicando
     as ações sobre o quadro; travá-la impediria a consulta da versão recém-incluída."""
-    from ..coerencia import Problema, Resultado, problemas_repeticao  # noqa: PLC0415
+    from ..coerencia import (Problema, Resultado, problemas_duplicata,  # noqa: PLC0415
+                             problemas_repeticao)
     from ..geracao import problemas_atribuicao                      # noqa: PLC0415
-    return Resultado(list(problemas_repeticao(d)) +
+    return Resultado(list(problemas_repeticao(d)) + list(problemas_duplicata(d)) +
                      [Problema(x) for x in problemas_atribuicao(d)])
 
 
@@ -200,7 +203,7 @@ def acoes(d, tabelas):
 
 def _primeiro(t):
     """O primeiro dos termos recomendados e quantos outros ficam no registro."""
-    itens = t.get("termos_recomendados") or []
+    itens = t.get("termos_localizados") or []
     if not itens:
         return ""
     resto = len(itens) - 1
@@ -243,7 +246,7 @@ def sugestoes_do_registro(d, lidas, f, idioma):
     for t in lidas:
         if t["faceta"] != f["id"] or t["idioma"] != idioma or R.chave_de(t) in no_q:
             continue
-        forma = caixa_baixa(t["termo"])
+        forma = caixa_baixa(t["termo_informado"])
         if R.consultado(t):
             rec = t.get("recomendacao")
             linha = LINHA_SUGERIDA.get(rec or "")
@@ -264,7 +267,7 @@ def _variante(d, t, excecoes):
     f = next((x for x in d["tabelas"] if x["id"] == t["faceta"]), None)
     if f is None or t["idioma"] not in f["termos"]:
         return None
-    base = normaliza(_sing(t["termo"], t["idioma"], excecoes) or t["termo"])
+    base = normaliza(_sing(t["termo_informado"], t["idioma"], excecoes) or t["termo_informado"])
     return next((x for x in f["termos"][t["idioma"]] if normaliza(x) == base), None)
 
 
@@ -276,9 +279,9 @@ def variante_registrada(t, excecoes):
     if not R.consultado(t) or t.get("recomendacao") or R.sem_sugestoes(t):
         return None
     mesmo = variante_de_numero(t["idioma"], excecoes)
-    return next((R.rotulo(x) for x in t.get("termos_recomendados") or []
-                 if normaliza(R.rotulo(x)) != normaliza(t["termo"])
-                 and mesmo(R.rotulo(x), t["termo"])), None)
+    return next((R.rotulo(x) for x in t.get("termos_localizados") or []
+                 if normaliza(R.rotulo(x)) != normaliza(t["termo_informado"])
+                 and mesmo(R.rotulo(x), t["termo_informado"])), None)
 
 
 def _sem_sincronia(texto):
@@ -304,7 +307,7 @@ def _localiza(d, texto):
 
 FASES = {1: "Bloco 1 — consistência do quadro",
          2: "Bloco 2 — sincronia do registro (registro dessincronizado)",
-         3: "Bloco 3 — validação nos instrumentos (consulta, pareceres e ações sobre o quadro)"}
+         3: "Bloco 3 — validação nos instrumentos (consulta, aceites e ações sobre o quadro)"}
 
 
 class Arvore:
@@ -420,12 +423,12 @@ def listagem(ctx, d, tabelas, emite=print, gravou=False, fase3=None, aplicadas=N
     from .padronizacao import achados                               # noqa: PLC0415
     caminho = relativo(ctx.config.caminho("dados.validacao"))
     aguardando = pendentes(d, tabelas)
-    sem_parecer = [t for t in tabelas if R.consultado(t) and not R.parecer(t)]
+    sem_aceite = [t for t in tabelas if R.consultado(t) and not R.decidido(t)]
     feito = (" (gravado nesta execução" + (", com busca)." if comando == "buscar"
                                            else ", sem busca).") if gravou
              else " (nada gravado; nenhuma requisição).")
     emite(f"CONTROLE TERMINOLÓGICO — {caminho}: {len(tabelas)} termo(s), "
-          f"{len(aguardando)} aguardando consulta, {len(sem_parecer)} sem parecer" + feito)
+          f"{len(aguardando)} aguardando consulta, {len(sem_aceite)} sem aceite" + feito)
     emite(COMPLETUDE_POR_CELULA)
     emite("Ocorrências por bloco de verificação, CT e termo, cada uma com a sugestão.")
     arv = Arvore(d)
@@ -458,7 +461,7 @@ def listagem(ctx, d, tabelas, emite=print, gravou=False, fase3=None, aplicadas=N
         por = R.por_chave(lidas)
         for fid, idioma, t in excedentes:
             tab = por.get(R.chave(fid, idioma, t), {"faceta": fid, "idioma": idioma,
-                                                    "termo": t})
+                                                    "termo_informado": t})
             var = _variante(d, tab, excecoes)
             nota = (f"; é variante de {var!r}, que está no quadro (a consulta de {t!r} não "
                     f"vale para {var!r})" if var else "")
@@ -472,12 +475,12 @@ def listagem(ctx, d, tabelas, emite=print, gravou=False, fase3=None, aplicadas=N
     for t in tabelas:
         var = variante_registrada(t, excecoes)
         if var:
-            arv.poe(t["faceta"], t["termo"], t["idioma"],
+            arv.poe(t["faceta"], t["termo_informado"], t["idioma"],
                     f"consulta anterior ao casamento pela forma base: o instrumento registra "
-                    f"{var!r}, variante de número de {t['termo']!r}, e a consulta não o "
+                    f"{var!r}, variante de número de {t['termo_informado']!r}, e a consulta não o "
                     f"reconheceu, de modo que o termo ficou sem recomendação — sugestão: "
                     f"reconsultar (apagar `consultado_em`, `recomendacao` e "
-                    f"`termos_recomendados` da tabela) e rodar `{CMD_BUSCA}`")
+                    f"`termos_localizados` da tabela) e rodar `{CMD_BUSCA}`")
     for f, c, i in celulas:
         sug = sugestoes_do_registro(d, lidas, f, i)
         texto = (f"célula vazia, com termo em {nativa} — incluir a versão ou, por decisão do "
@@ -493,22 +496,22 @@ def listagem(ctx, d, tabelas, emite=print, gravou=False, fase3=None, aplicadas=N
         arv.poe(x["fid"], x["termo"], x["idioma"], f"padronização (proposta; não reprova): "
                                                   f"{x['texto']}")
     arv.fase = 3
-    for t in sem_parecer:
-        arv.poe(t["faceta"], t["termo"], t["idioma"],
-                "parecer a dar (`parecer_ReT` = ok ou não): "
+    for t in sem_aceite:
+        arv.poe(t["faceta"], t["termo_informado"], t["idioma"],
+                "aceite a dar (`aceite_ReT` = true ou false): "
                 + (f"{t['recomendacao']} — " if t.get("recomendacao")
                    else "sem recomendação — ") + _primeiro(t))
     for t in aguardando:
         if R.chave_de(t) in sem_tabela:
             continue                    # a ocorrência da dessincronia já traz os dois passos
-        arv.poe(t["faceta"], t["termo"], t["idioma"],
+        arv.poe(t["faceta"], t["termo_informado"], t["idioma"],
                 "aguardando consulta em " + ", ".join(
                     i["sigla"] for i in automaticos(d, t["faceta"], t["idioma"]))
                 + f" — sugestão: `{CMD_BUSCA}`")
     for t in tabelas:
-        if not R.parecer(t):
+        if not R.decidido(t):
             for m in manuais(d, t["faceta"], t["idioma"]):
-                arv.poe(t["faceta"], t["termo"], t["idioma"],
+                arv.poe(t["faceta"], t["termo_informado"], t["idioma"],
                         f"validação manual: {STATUS_MANUAL} em {m['sigla']}")
     for t in tabelas:
         if not R.consultado(t):
@@ -516,17 +519,17 @@ def listagem(ctx, d, tabelas, emite=print, gravou=False, fase3=None, aplicadas=N
         planejados = {i["sigla"] for i in automaticos(d, t["faceta"], t["idioma"])}
         fora = sorted(R.siglas(t) - planejados)
         if fora:
-            arv.poe(t["faceta"], t["termo"], t["idioma"],
+            arv.poe(t["faceta"], t["termo_informado"], t["idioma"],
                     f"CONGELADO em instrumento que já não é planejado ({', '.join(fora)}); "
                     f"reconsultar apagando os campos do script")
     if not gravou:
         for t in tabelas:
-            if no_mesmo_ct(d, t, (t.get("termos_recomendados") or [""])[0]):
+            if no_mesmo_ct(d, t, t.get("termo_recomendado") or ""):
                 continue
             if (a := R.adota(dict(t))):
-                arv.poe(t["faceta"], t["termo"], t["idioma"],
-                        f"termo a adotar no próximo `--gravar` (parecer ok, recomendação, "
-                        f"termo adotado vazio) → {a!r}")
+                arv.poe(t["faceta"], t["termo_informado"], t["idioma"],
+                        f"termo a adotar no próximo `--gravar` (aceite true, termo recomendado "
+                        f"calculado, termo adotado vazio) → {a!r}")
     plano = Q.planeja(d, tabelas, excecoes)
     aplicaveis = set(plano.aplicaveis)
     if aplicadas is not None:
@@ -552,7 +555,7 @@ def listagem(ctx, d, tabelas, emite=print, gravou=False, fase3=None, aplicadas=N
         if do_quadro:
             arv.poe(None, None, None,
                     f"a consistência do quadro reprova ({len(do_quadro)} problema(s), de "
-                    f"repetição ou de atribuição única): pendência da etapa 1")
+                    f"repetição, de duplicata ou de atribuição única): pendência da etapa 1")
         arv.poe(None, None, None,
                 "etapa 2 não executada: o `--gravar` aguarda a decisão do ReT sobre as "
                 "pendências da etapa 1. Nenhuma requisição foi feita, e nada foi gravado")
@@ -561,7 +564,7 @@ def listagem(ctx, d, tabelas, emite=print, gravou=False, fase3=None, aplicadas=N
         if n:
             arv.poe(None, None, None,
                     f"{n} divergência(s) da linha \"Descritores correspondentes\" só "
-                    f"relatada(s) até todo termo ter parecer (detalhe em `documentos "
+                    f"relatada(s) até todo termo ter aceite (detalhe em `documentos "
                     f"validar`)")
     if arv:
         arv.imprime(emite)
@@ -572,14 +575,15 @@ def listagem(ctx, d, tabelas, emite=print, gravou=False, fase3=None, aplicadas=N
 
 
 # --------------------------------------------------------- gravação no protocolo
-def edita_protocolo(ctx, d, tabelas, emite=print):
+def edita_protocolo(ctx, d, tabelas, emite=print, incluir=()):
     """Aplica ao protocolo as ações do plano e regenera as STRs divergentes. Devolve
     (contexto, d, tabelas, aplicadas, recusa, regravadas): sem gravação, os de entrada, o
     motivo da recusa (ou None) e 0. `regravadas` é o número de STRs que o `--gravar`
-    regravou nesta execução; a regeneração não altera o quadro."""
+    regravou nesta execução; a regeneração não altera o quadro. `incluir`: (faceta, idioma,
+    linha, termo) dos candidatos das células pendentes."""
     from ..geracao import (diferencas, grava_atomico, problemas_atribuicao,  # noqa: PLC0415
                            regrava)
-    plano = Q.planeja(d, tabelas, _excecoes(ctx))
+    plano = Q.planeja(d, tabelas, _excecoes(ctx), incluir)
     caminho = ctx.config.protocolo()
     try:
         base = Q.texto_com(ctx.texto, d, plano.linhas) if plano.muda else ctx.texto
@@ -676,7 +680,7 @@ def confere_versao(d, fid, idioma, termos, chamar, emite=print, ctx=None):
     for termo in termos:
         campos = consulta_termo(termo, insts, chamar, idioma=idioma, excecoes=excecoes)
         linha = linha_sugerida(campos)
-        itens = campos.get("termos_recomendados") or []
+        itens = campos.get("termos_localizados") or []
         emite(f"\n{termo!r}:")
         if linha:
             emite(f"  {campos['recomendacao']}: {itens[0]} — linha sugerida: {linha!r}")
@@ -719,38 +723,65 @@ def _le_registro(ctx):
     return caminho, lidas
 
 
-def no_mesmo_ct(d, t, item):
-    """Se o termo recomendado `item` (com o instrumento entre parênteses) já consta do CT da
-    tabela, no idioma dela, com forma diferente da do termo: adotá-lo duplicaria o termo."""
-    rot = normaliza(R.rotulo(item)) if item else ""
-    if not rot or rot == normaliza(t["termo"]):
+def no_mesmo_ct(d, t, termo):
+    """Se o termo recomendado `termo` (sem o instrumento) já consta do CT da tabela, no
+    idioma dela, com forma diferente da do termo: adotá-lo duplicaria o termo."""
+    rot = normaliza(termo) if termo else ""
+    if not rot or rot == normaliza(t["termo_informado"]):
         return False
     f = next((x for x in d["tabelas"] if x["id"] == t["faceta"]), None)
     return bool(f) and any(normaliza(x) == rot for x in f["termos"].get(t["idioma"], []))
 
 
+def _so_duplicata(d):
+    """A etapa 1 reprova só pelo que a retirada da duplicata resolve: repetição na célula,
+    linha única e a própria duplicata. Simula a retirada (`quadro._retiradas`) e reconfere; se
+    sobrar outra reprovação — a atribuição única, por exemplo —, a edição do protocolo continua
+    bloqueada."""
+    if not consistencia_do_quadro(d):
+        return False
+    import copy                                                      # noqa: PLC0415
+    from . import quadro as Q                                       # noqa: PLC0415
+    linhas = {f["id"]: copy.deepcopy(f["linhas"]) for f in d["tabelas"]}
+    for f in d["tabelas"]:
+        for _, (idioma, c, termo) in Q._retiradas(f, d["idiomas"]):
+            if termo in linhas[f["id"]][idioma][c]:
+                linhas[f["id"]][idioma][c].remove(termo)
+    d2 = copy.deepcopy(d)
+    for f in d2["tabelas"]:
+        f["linhas"] = linhas[f["id"]]
+    return not consistencia_do_quadro(d2)
+
+
 def sincroniza_sem_busca(ctx, d, tabelas, caminho, emite=print, comando="validar",
-                         fase3=None):
-    """A gravação sem rede: adota o termo recomendado (parecer ok, recomendação, termo
-    adotado vazio), grava o registro sincronizado com o quadro (inclui a tabela do termo
-    novo, aguardando consulta, e retira a tabela sem termo no quadro), aplica ao quadro as
-    ações do plano e regenera as STRs divergentes, mesmo sem ação no quadro. Com a
-    consistência do quadro reprovada, o protocolo não é editado. Devolve o código da
-    listagem, REPROVADO quando a gravação é recusada."""
+                         fase3=None, incluir=()):
+    """A gravação sem rede: adota o termo recomendado (aceite true, termo adotado vazio),
+    grava o registro sincronizado com o quadro (inclui a tabela do termo novo, aguardando
+    consulta, e retira a tabela sem termo no quadro), inclui os candidatos das células
+    pendentes (`incluir`), retira as duplicatas, aplica ao quadro as ações do plano e regenera
+    as STRs divergentes, mesmo sem ação no quadro. Com a consistência do quadro reprovada por
+    outra causa que não a duplicata, o protocolo não é editado; a duplicata é removida mesmo
+    com a etapa 1 reprovada por ela. Devolve o código da listagem, REPROVADO quando a gravação
+    é recusada."""
     for t in tabelas:
-        if no_mesmo_ct(d, t, (t.get("termos_recomendados") or [""])[0]):
+        if no_mesmo_ct(d, t, t.get("termo_recomendado") or ""):
             continue        # o recomendado já está no CT: adotá-lo duplicaria o termo
         if (a := R.adota(t)):
-            emite(f"termo adotado (termo recomendado, parecer ok): {R.nome(t)} → {a!r}")
+            emite(f"termo adotado (termo recomendado, aceite true): {R.nome(t)} → {a!r}")
     R.grava(caminho, tabelas)
-    if consistencia_do_quadro(d):
+    problemas = consistencia_do_quadro(d)
+    if problemas and not _so_duplicata(d):
         ctx2, d2, tabelas2, aplicadas, recusa = (
-            ctx, d, tabelas, [], "a consistência do quadro reprova (repetição ou atribuição "
-                                 "única); o quadro não é editado até a correção pelo ReT.")
+            ctx, d, tabelas, [], "a consistência do quadro reprova (repetição, duplicata ou "
+                                 "atribuição única); o quadro não é editado até a correção "
+                                 "pelo ReT.")
         regravadas = 0
     else:
         ctx2, d2, tabelas2, aplicadas, recusa, regravadas = edita_protocolo(
-            ctx, d, tabelas, emite)
+            ctx, d, tabelas, emite, incluir=incluir)
+        if recusa is None and incluir:
+            aplicadas = [f"incluir {termo!r} em {idioma} ({rotulo_da_linha(c)!r})"
+                         for _fid, idioma, c, termo in incluir] + aplicadas
         if aplicadas:
             R.grava(caminho, tabelas2)
     codigo = listagem(ctx2.com_validacao(R.escreve(tabelas2)), d2, tabelas2, emite,
@@ -760,36 +791,81 @@ def sincroniza_sem_busca(ctx, d, tabelas, caminho, emite=print, comando="validar
     return Saida.REPROVADO if recusa else codigo
 
 
+def _inclusoes(d, coletados):
+    """[(faceta, idioma, linha, forma)] dos candidatos mais próximos que não recriam
+    duplicata, uma inclusão por célula pendente. Sem candidato seguro, a célula continua
+    pendente."""
+    from ..coerencia import mesma_forma                               # noqa: PLC0415
+    from .padronizacao import caixa_baixa as _baixa                  # noqa: PLC0415
+    por_celula = {}
+    for x in coletados:
+        if x["cand"] is None or not x["termo"]:
+            continue
+        por_celula.setdefault((x["fid"], x["linha"], x["idioma"]), []).append(x)
+    saida, adicionados = [], []
+    for (fid, c, i), cands in por_celula.items():
+        cands.sort(key=lambda x: (-R.semelhanca(x["termo"], x["cand"]["rotulo"]),))
+        for x in cands:
+            forma = _baixa(x["cand"]["rotulo"])
+            if Q.duplicata(d, fid, i, forma):
+                continue
+            if any(mesma_forma(forma, i, t, j) for j, t in adicionados):
+                continue
+            adicionados.append((i, forma))
+            saida.append((fid, i, c, forma))
+            break
+    return saida
+
+
 def cmd_validar(ctx, a, chamar=None, emite=print):
-    """`termos validar [--gravar] [--listar]`: a etapa 1 e a listagem, sem rede. Com
-    `--gravar`, a sincronização sem busca (`sincroniza_sem_busca`). `chamar` não é usado:
-    o comando não faz requisição."""
+    """`termos validar [--gravar] [--listar]`: a etapa 1, a listagem e a sugestão de versão
+    nas células pendentes de idioma. Consulta os instrumentos só para a célula pendente, com
+    ou sem `--gravar`; sem `--gravar`, nada é gravado. Com `--gravar`, a sincronização sem
+    busca (`sincroniza_sem_busca`), que inclui o candidato mais próximo que não recrie
+    duplicata e retira as duplicatas."""
+    gravar = getattr(a, "gravar", False)
+    if gravar and getattr(a, "listar", False):
+        raise Uso("`--gravar` não se combina com `--listar`")
     d = ctx.protocolo()
     caminho, lidas = _le_registro(ctx)
     tabelas = R.sincroniza(d, lidas)
-    if not getattr(a, "gravar", False) or getattr(a, "listar", False):
-        if getattr(a, "gravar", False):
-            raise Uso("`--gravar` não se combina com `--listar`")
-        return listagem(ctx, d, tabelas, emite)
-    return sincroniza_sem_busca(ctx, d, tabelas, caminho, emite)
+    _, celulas = etapa1(ctx, d)
+    coletados = coleta_das_celulas(d, celulas, _rede(chamar)) if celulas else []
+    fase3 = [(x["fid"], x["no"], x["idioma"], x["texto"]) for x in coletados]
+    if not gravar:
+        return listagem(ctx, d, tabelas, emite, fase3=fase3)
+    return sincroniza_sem_busca(ctx, d, tabelas, caminho, emite, fase3=fase3,
+                                incluir=_inclusoes(d, coletados))
 
 
-def sugestoes_dos_instrumentos(d, celulas, chamar):
-    """[(faceta, nó, idioma, texto)] dos candidatos, em cada célula pendente, a partir dos
-    termos nativos da linha: as relações deles nos instrumentos da língua nativa e o
-    casamento exato no instrumento do idioma da célula (`idiomas.coleta`). Não grava."""
+def coleta_das_celulas(d, celulas, chamar):
+    """[{fid, no, idioma, linha, termo, cand, texto}] dos candidatos em cada célula pendente, a
+    partir dos termos nativos da linha: as relações deles nos instrumentos da língua nativa e
+    o casamento exato no instrumento do idioma da célula (`idiomas.coleta_detalhada`). `cand`
+    é o candidato estruturado (ou None), para a inclusão do `--gravar`. Não grava."""
     nativa = lingua_nativa(d["idiomas"])
     saida = []
     for f, c, i in celulas:
         no = no_da_linha(f, c, nativa)
         if not automaticos(d, f["id"], i):
-            saida.append((f["id"], no, i, f"sem instrumento `Automático` em {i}: a sugestão "
-                                          f"dos instrumentos é manual"))
+            saida.append({"fid": f["id"], "no": no, "idioma": i, "linha": c, "termo": None,
+                          "cand": None,
+                          "texto": f"sem instrumento `Automático` em {i}: a sugestão "
+                                   f"dos instrumentos é manual"})
             continue
         pedidos = [(f["id"], nativa, t, [i]) for t in f["linhas"][nativa][c]]
-        for fid, origem, termo, alvo, texto in idiomas.coleta(d, pedidos, chamar):
-            saida.append((fid, no, alvo, f"de {termo!r} ({origem}): {texto}"))
+        for fid, origem, termo, alvo, texto, cand in idiomas.coleta_detalhada(
+                d, pedidos, chamar):
+            saida.append({"fid": fid, "no": no, "idioma": alvo, "linha": c, "termo": termo,
+                          "cand": cand, "texto": f"de {termo!r} ({origem}): {texto}"})
     return saida
+
+
+def sugestoes_dos_instrumentos(d, celulas, chamar):
+    """[(faceta, nó, idioma, texto)] dos candidatos, em cada célula pendente, a partir dos
+    termos nativos da linha. Não grava."""
+    return [(x["fid"], x["no"], x["idioma"], x["texto"])
+            for x in coleta_das_celulas(d, celulas, chamar)]
 
 
 def cmd_sugerir(ctx, a, chamar=None, emite=print):
@@ -853,9 +929,9 @@ def cmd_buscar(ctx, a, chamar=None, emite=print):
         nativa = lingua_nativa(d["idiomas"])
         livres = {(f["id"], normaliza(t)) for f in d["tabelas"]
                   for t in f["linhas"][nativa][G.R_LIVRE.interno]}
-        pedidos = [(t["faceta"], t["idioma"], t["termo"], None) for t in feitas
+        pedidos = [(t["faceta"], t["idioma"], t["termo_informado"], None) for t in feitas
                    if t.get("recomendacao")
-                   or (t["idioma"] == nativa and (t["faceta"], normaliza(t["termo"])) in livres)]
+                   or (t["idioma"] == nativa and (t["faceta"], normaliza(t["termo_informado"])) in livres)]
         try:
             linhas = []
             idiomas.propostas(d, pedidos, rede, linhas.append)
@@ -868,7 +944,7 @@ def cmd_buscar(ctx, a, chamar=None, emite=print):
                                 f"os candidatos não são gravados e saem de novo só se o "
                                 f"termo for reconsultado.")
     emite(f"\n{len(feitas)} termo(s) consultado(s) e gravado(s) no registro. Pendências, "
-          f"pareceres e ações sobre o quadro: `python3 -m rsl termos validar`; aplicar as "
+          f"aceites e ações sobre o quadro: `python3 -m rsl termos validar`; aplicar as "
           f"ações: `{CMD_SINCRONIZA}`.")
     if erro is not None:
         raise erro

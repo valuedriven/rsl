@@ -1,15 +1,16 @@
-"""Recomendação, parecer do ReT e linha do termo no controle terminológico.
+"""Recomendação, aceite do ReT e linha do termo no controle terminológico.
 
 A linha esperada de um termo no CT resulta da tabela desse termo no registro
 (`[dados] validacao`), na faceta e no idioma dele:
 
-- `parecer_ReT = ok` e `recomendacao = descritor` → "Descritores correspondentes";
-- `parecer_ReT = ok` e `recomendacao = sinônimo` → "Termos sinônimos ou relacionados";
-- qualquer outro caso (`não`, parecer vazio, recomendação vazia, registro ausente) → sem
+- `aceite_ReT = true` e `recomendacao = descritor` → "Descritores correspondentes";
+- `aceite_ReT = true` e `recomendacao = sinônimo` → "Termos sinônimos ou relacionados";
+- qualquer outro caso (`false`, aceite ausente, recomendação vazia, registro ausente) → sem
   linha esperada: a linha fica a decidir pelo ReT. A ausência não é "Termo livre".
 
-`recomendacao` é a proposta da máquina e sozinha não classifica. Os domínios dos dois campos
-são conferidos na leitura do registro (`registro.le`).
+`recomendacao` é a proposta da máquina e sozinha não classifica; o aceite é a decisão do
+pesquisador. Os domínios dos dois campos são conferidos na leitura do registro
+(`registro.le`).
 """
 
 from .. import gramatica as G
@@ -24,8 +25,8 @@ _LINHA_DA_RECOMENDACAO = {R.REC_DESCRITOR: G.R_DESCRITORES.interno,
 
 def aceito(tabela):
     """O ReT aceitou a recomendação. Nomeada para que o autoteste a troque e prove que o
-    caso falharia com `não` tratado como `ok`."""
-    return R.parecer(tabela) == R.PARECER_OK
+    caso falharia com `false` tratado como `true`."""
+    return R.aceite(tabela) is True
 
 
 def linha_da_tabela(tabela):
@@ -62,7 +63,7 @@ def esperada(mapa, fid, idioma, termo):
     return mapa.get((fid, idioma, normaliza(termo)))
 
 
-def sem_parecer(d, tabelas):
-    """Tabelas, sincronizadas com o quadro, de termo ainda sem parecer do ReT (inclusive o
-    aguardando consulta)."""
-    return [t for t in R.sincroniza(d, tabelas or []) if not R.parecer(t)]
+def sem_aceite(d, tabelas):
+    """Tabelas, sincronizadas com o quadro, de termo ainda sem decisão do ReT (inclusive o
+    aguardando consulta). `aceite_ReT = false` é decisão e não entra."""
+    return [t for t in R.sincroniza(d, tabelas or []) if not R.decidido(t)]

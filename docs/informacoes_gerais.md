@@ -28,7 +28,6 @@
 
 ### Estudos inicialmente consultados acerca do tema da revisão
 
-- ABU-SALIH, Bilal; ALOTAIBI, Salihah. A systematic literature review of knowledge graph construction and application in education. Heliyon, v. 10, n. 3, p. e25383, fev. 2024.
 - CREEMERS, Bert; KYRIAKIDES, Leonidas. Situational effects of the school factors included in the dynamic model of educational effectiveness. South African Journal of Education, v. 29, n. 3, p. 293–315, 13 ago. 2009.
 - CARTER, Emma et al. Evidence-based teaching: effective teaching practices in primary school classrooms. London Review of Education, v. 22, n. 1, 20 mar. 2024.
 - FINK, L. Dee. Creating significant learning experiences: an integrated approach to designing college courses. San Francisco: Jossey-Bass, 2003\. Ed. rev. e atual., 2013.

@@ -530,7 +530,7 @@ def pendencias_artefatos(ctx):
     # Validação terminológica: o registro em memória é o sincronizado com o quadro, de
     # modo que o termo ainda sem tabela conta como aguardando consulta.
     if not validacao_.exists():
-        linhas.append(f"[validação] {relativo(validacao_)} ausente: nenhum termo tem parecer "
+        linhas.append(f"[validação] {relativo(validacao_)} ausente: nenhum termo tem aceite "
                       f"do ReT — rode  {CMD_VALIDAR}")
     tabelas = R.sincroniza(d, R.le(ctx.texto_validacao, relativo(validacao_)))
     aguardando = sum(1 for t in tabelas
@@ -538,18 +538,18 @@ def pendencias_artefatos(ctx):
     if aguardando:
         linhas.append(f"[validação] {aguardando} termo(s) aguardando consulta — rode  "
                       f"{CMD_BUSCAR}")
-    sem_parecer = sum(1 for t in tabelas if R.consultado(t) and not R.parecer(t))
-    if sem_parecer:
-        linhas.append(f"[validação] {sem_parecer} termo(s) consultado(s) sem parecer do ReT — "
-                      f"preencher `parecer_ReT` em {relativo(validacao_)}; até todo termo ter "
-                      f"parecer, a linha \"Descritores correspondentes\" é só relatada")
+    sem_aceite = sum(1 for t in tabelas if R.consultado(t) and not R.decidido(t))
+    if sem_aceite:
+        linhas.append(f"[validação] {sem_aceite} termo(s) consultado(s) sem aceite do ReT — "
+                      f"preencher `aceite_ReT` em {relativo(validacao_)}; até todo termo ter "
+                      f"aceite, a linha \"Descritores correspondentes\" é só relatada")
     # A pendência manual é derivada do protocolo: fica pendente o termo com instrumento
-    # `Manual` planejado e sem parecer do ReT.
+    # `Manual` planejado e sem aceite do ReT.
     pend_manual = sum(1 for t in tabelas
-                      if manuais(d, t["faceta"], t["idioma"]) and not R.parecer(t))
+                      if manuais(d, t["faceta"], t["idioma"]) and not R.decidido(t))
     if pend_manual:
         linhas.append(f"[validação] {pend_manual} termo(s) {STATUS_MANUAL} — consultar o "
-                      f"instrumento e registrar o parecer em {relativo(validacao_)}")
+                      f"instrumento e registrar o aceite em {relativo(validacao_)}")
 
     # Lacuna que o próprio procedimento de busca declara e deixa em aberto. A decisão é do
     # pesquisador: acrescentar o termo à string, com nova execução e nova medição da

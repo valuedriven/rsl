@@ -900,9 +900,9 @@ onde = "caixa de busca"
 [[sondagens.consultas]]
 papel = "teste"
 expressao = "EB4"
-consulta = "4a"
+consulta = "4a1"
 onde = "caixa de busca"
-muda = "acrescenta o grupo 🟥 da prática"
+muda = "acrescenta a parte 1 do grupo 🟥 da prática"
 
 [[sondagens.consultas]]
 papel = "teste"
