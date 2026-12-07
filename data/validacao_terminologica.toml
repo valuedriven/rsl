@@ -352,6 +352,70 @@ aceite_ReT = true
 [[termos]]
 faceta = "FCT2"
 idioma = "pt"
+termo_informado = "ensino"
+consultado_em = "2026-12-07T15:29:35-03:00"
+termos_localizados = ["Ensino (brased)"]
+termo_recomendado = "ensino"
+recomendacao = "descritor"
+termo_adotado = ""
+aceite_ReT = ""
+
+[[termos]]
+faceta = "FCT2"
+idioma = "pt"
+termo_informado = "aprendizagem"
+consultado_em = "2026-12-07T19:26:27-03:00"
+termos_localizados = ["Aprendizagem (brased)"]
+termo_recomendado = "aprendizagem"
+recomendacao = "descritor"
+termo_adotado = ""
+aceite_ReT = ""
+
+[[termos]]
+faceta = "FCT2"
+idioma = "pt"
+termo_informado = "domínio educacional"
+consultado_em = "2026-12-07T19:26:33-03:00"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "domínio educacional"
+termo_adotado = ""
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT2"
+idioma = "pt"
+termo_informado = "domínio da educação"
+consultado_em = "2026-12-07T19:26:57-03:00"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "domínio da educação"
+termo_adotado = ""
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT2"
+idioma = "pt"
+termo_informado = "educação"
+consultado_em = "2026-12-07T19:27:16-03:00"
+termos_localizados = ["Educação (brased)"]
+termo_recomendado = "educação"
+recomendacao = "descritor"
+termo_adotado = ""
+aceite_ReT = ""
+
+[[termos]]
+faceta = "FCT2"
+idioma = "pt"
+termo_informado = "pedagogia"
+consultado_em = "2026-12-07T19:27:18-03:00"
+termos_localizados = ["Pedagogia (brased)"]
+termo_recomendado = "pedagogia"
+recomendacao = "descritor"
+termo_adotado = ""
+aceite_ReT = ""
+
+[[termos]]
+faceta = "FCT2"
+idioma = "pt"
 termo_informado = "ensino escolar"
 consultado_em = "2026-12-07T07:18:41-03:00"
 termos_localizados = ["sem sugestões"]
@@ -620,12 +684,44 @@ aceite_ReT = true
 [[termos]]
 faceta = "FCT2"
 idioma = "en"
-termo_informado = "pedagogical"
-consultado_em = "2026-12-07T07:38:32-03:00"
-termos_localizados = ["Pedagogical Content Knowledge (eric)", "Technological Literacy (eric)", "Educational research (unesco)"]
-termo_recomendado = "pedagogical content knowledge"
+termo_informado = "teaching"
+consultado_em = "2026-12-07T19:27:26-03:00"
+termos_localizados = ["Teaching (unesco)"]
+termo_recomendado = "teaching"
+recomendacao = "descritor"
 termo_adotado = ""
 aceite_ReT = ""
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo_informado = "learning"
+consultado_em = "2026-12-07T19:27:27-03:00"
+termos_localizados = ["Learning (unesco)"]
+termo_recomendado = "learning"
+recomendacao = "descritor"
+termo_adotado = ""
+aceite_ReT = ""
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo_informado = "educational domain"
+consultado_em = "2026-12-07T19:27:39-03:00"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "educational domain"
+termo_adotado = ""
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo_informado = "education domain"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo_informado = "education"
 
 [[termos]]
 faceta = "FCT2"
@@ -641,23 +737,117 @@ aceite_ReT = ""
 [[termos]]
 faceta = "FCT2"
 idioma = "en"
-termo_informado = "instructional design"
-consultado_em = "2026-12-07T07:38:45-03:00"
-termos_localizados = ["Instructional Design (eric)"]
-termo_recomendado = "instructional design"
-recomendacao = "descritor"
-termo_adotado = ""
-aceite_ReT = ""
+termo_informado = "school teaching"
 
 [[termos]]
 faceta = "FCT2"
 idioma = "en"
-termo_informado = "learning path"
-consultado_em = "2026-12-07T07:38:52-03:00"
-termos_localizados = ["sem sugestões"]
-termo_recomendado = "learning path"
-termo_adotado = ""
-aceite_ReT = true
+termo_informado = "school learning"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo_informado = "school education"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo_informado = "formal education"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo_informado = "basic education"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo_informado = "higher education"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo_informado = "tertiary education"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo_informado = "primary education"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo_informado = "secondary education"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo_informado = "early childhood education"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo_informado = "vocational education"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo_informado = "technical education"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo_informado = "special education"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo_informado = "inclusive education"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo_informado = "distance education"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo_informado = "online education"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo_informado = "digital education"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo_informado = "mathematics education"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo_informado = "science education"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo_informado = "language education"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo_informado = "adult education"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo_informado = "teacher education"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo_informado = "teacher training"
 
 [[termos]]
 faceta = "FCT2"
@@ -682,12 +872,7 @@ aceite_ReT = true
 [[termos]]
 faceta = "FCT2"
 idioma = "es"
-termo_informado = "pedagógico"
-consultado_em = "2026-12-07T07:39:00-03:00"
-termos_localizados = ["Centro pedagógico (unesco)", "Taller (método pedagógico) (unesco)", "Discusión (método pedagógico) (unesco)", "Seminario (método pedagógico) (unesco)", "Interrogación (método pedagógico) (unesco)", "Material didáctico (unesco)", "Método heurístico (enseñanza) (unesco)", "Juego educativo (unesco)", "Centro de material didáctico (unesco)", "Programa informático didáctico (unesco)", "Tutoría (educación) (unesco)", "Juguete educativo (unesco)", "Agrupamiento educacional (unesco)", "Control escolar (unesco)"]
-termo_recomendado = "centro pedagógico"
-termo_adotado = ""
-aceite_ReT = ""
+termo_informado = "dominio educativo"
 
 [[termos]]
 faceta = "FCT2"
@@ -703,22 +888,117 @@ aceite_ReT = ""
 [[termos]]
 faceta = "FCT2"
 idioma = "es"
-termo_informado = "diseño instruccional"
-consultado_em = "2026-12-07T07:39:07-03:00"
-termos_localizados = ["sem sugestões"]
-termo_recomendado = "diseño instruccional"
-termo_adotado = ""
-aceite_ReT = true
+termo_informado = "enseñanza escolar"
 
 [[termos]]
 faceta = "FCT2"
 idioma = "es"
-termo_informado = "ruta de aprendizaje"
-consultado_em = "2026-12-07T07:39:11-03:00"
-termos_localizados = ["sem sugestões"]
-termo_recomendado = "ruta de aprendizaje"
-termo_adotado = ""
-aceite_ReT = true
+termo_informado = "aprendizaje escolar"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo_informado = "educación escolar"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo_informado = "educación formal"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo_informado = "educación básica"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo_informado = "educación superior"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo_informado = "enseñanza superior"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo_informado = "educación primaria"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo_informado = "educación secundaria"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo_informado = "educación infantil"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo_informado = "educación profesional"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo_informado = "educación técnica"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo_informado = "educación especial"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo_informado = "educación inclusiva"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo_informado = "educación a distancia"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo_informado = "educación en línea"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo_informado = "educación digital"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo_informado = "educación matemática"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo_informado = "educación científica"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo_informado = "educación lingüística"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo_informado = "educación de adultos"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo_informado = "formación de profesores"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo_informado = "formación docente"
 
 [[termos]]
 faceta = "FCT3"
@@ -792,6 +1072,11 @@ termos_localizados = ["sem sugestões"]
 termo_recomendado = "prática instrucional"
 termo_adotado = ""
 aceite_ReT = true
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo_informado = "design instrucional"
 
 [[termos]]
 faceta = "FCT3"
@@ -1019,6 +1304,11 @@ aceite_ReT = true
 [[termos]]
 faceta = "FCT3"
 idioma = "en"
+termo_informado = "instructional design"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "en"
 termo_informado = "instructional practice"
 consultado_em = "2026-12-07T07:39:57-03:00"
 termos_localizados = ["sem sugestões"]
@@ -1061,16 +1351,31 @@ aceite_ReT = true
 faceta = "FCT3"
 idioma = "en"
 termo_informado = "educational activity"
+consultado_em = "2026-12-07T13:59:24-03:00"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "educational activity"
+termo_adotado = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT3"
 idioma = "en"
 termo_informado = "instructional activity"
+consultado_em = "2026-12-07T14:20:01-03:00"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "instructional activity"
+termo_adotado = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT3"
 idioma = "en"
 termo_informado = "teacher activity"
+consultado_em = "2026-12-07T14:20:10-03:00"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "teacher activity"
+termo_adotado = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT3"
@@ -1322,6 +1627,11 @@ aceite_ReT = true
 
 [[termos]]
 faceta = "FCT4"
+idioma = "pt"
+termo_informado = "ambiente de aprendizagem"
+
+[[termos]]
+faceta = "FCT4"
 idioma = "en"
 termo_informado = "situational factor"
 consultado_em = "2026-11-25T10:08:08-03:00"
@@ -1365,6 +1675,11 @@ termo_informado = "learning context"
 faceta = "FCT4"
 idioma = "en"
 termo_informado = "contextual factor"
+
+[[termos]]
+faceta = "FCT4"
+idioma = "en"
+termo_informado = "learning environment"
 
 [[termos]]
 faceta = "FCT4"

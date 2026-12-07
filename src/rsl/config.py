@@ -8,6 +8,7 @@ Caminhos da configuração são relativos à raiz do projeto; caminho absoluto v
 """
 
 import copy
+import math
 import os
 import pathlib
 import re
@@ -29,6 +30,7 @@ ESQUEMA = {
                 "divergencia_fidelidade", "fracao_cega", "capacidade_triagem"),
     "conferencia": ("dimensoes_criterio", "dimensao_recorte"),
     "busca": ("ano_recencia", "amostra_sensibilidade"),
+    "termos": ("pausa",),
     "dados": ("pasta", "reservados", "registro", "validacao", "flexoes",
               "execucoes", "zotero", "metadados", "restauracao", "temporarios"),
     "saidas": ("pasta", "registros", "contagens", "ordem_triagem", "fidelidade",
@@ -372,6 +374,12 @@ def valida(dado, nome=NOME, gitignore=None):
             f"{', '.join(CAMPOS_METADADOS)}")
     if len(set(campos)) != len(campos):
         raise ConfiguracaoInvalida(f"{nome}: `[metadados] campos` {campos!r} repete um campo")
+    pausa = dado["termos"]["pausa"]
+    if (not isinstance(pausa, (int, float)) or isinstance(pausa, bool)
+            or not math.isfinite(pausa) or pausa < 0):
+        raise ConfiguracaoInvalida(
+            f"{nome}: `[termos] pausa` fora da forma exigida, número finito não negativo: "
+            f"{pausa!r}")
     _registros(dado, nome)
     _temporarios(dado, nome, RAIZ / ".gitignore" if gitignore is None else gitignore)
     # Todo padrão de qualidade é validado no mesmo domínio da tabela do protocolo, mesmo

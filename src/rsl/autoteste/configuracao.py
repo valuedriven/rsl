@@ -173,6 +173,15 @@ def casos(ctx, g):
         cod, msgs = resultado(funcao)
         g.testa(f"controle: {nome} passa", cod == Saida.OK, f"{cod.name} — {msgs[:1]}")
 
+    testa("pausa do TemaTres ausente", valida(cfg.sem("termos.pausa")), "termos.pausa")
+    testa("pausa do TemaTres negativa", valida(cfg.com("termos.pausa", -1)),
+          "`[termos] pausa`")
+    testa("pausa do TemaTres não numérica", valida(cfg.com("termos.pausa", "1s")),
+          "`[termos] pausa`")
+    testa("pausa do TemaTres infinita", valida(cfg.com("termos.pausa", float("inf"))),
+          "`[termos] pausa`")
+    passa("pausa do TemaTres zero", valida(cfg.com("termos.pausa", 0)))
+
     testa("`[zotero] acesso` fora de local/web", valida(cfg.com("zotero.acesso", "nuvem")),
           "`[zotero] acesso`")
     for via in C.ACESSOS:

@@ -892,11 +892,14 @@ def confere_versao(d, fid, idioma, termos, chamar, emite=print, ctx=None):
 
 
 # ----------------------------------------------------------------------- comando
-def _rede(chamar):
-    rede = Rede(chamar) if chamar is not None else Rede()
-    if chamar is not None:
-        rede.pausa = 0
-    return rede
+def pausa_da_rede(cfg, chamar):
+    """Segundos entre requisições ao TemaTres: zero no cliente injetado (autoteste), que
+    responde em memória; senão, o valor de `[termos] pausa`."""
+    return 0 if chamar is not None else cfg.valor("termos.pausa")
+
+
+def _rede(ctx, chamar):
+    return Rede(chamar, pausa=pausa_da_rede(ctx.config, chamar))
 
 
 def _le_registro(ctx):
@@ -1013,7 +1016,7 @@ def cmd_validar(ctx, a, chamar=None, emite=print):
     caminho, lidas = _le_registro(ctx)
     tabelas = R.sincroniza(d, lidas, excecoes=_excecoes(ctx))
     _, celulas = etapa1(ctx, d)
-    coletados = coleta_das_celulas(d, celulas, _rede(chamar)) if celulas else []
+    coletados = coleta_das_celulas(d, celulas, _rede(ctx, chamar)) if celulas else []
     fase3 = [(x["fid"], x["no"], x["idioma"], x["texto"]) for x in coletados]
     if not gravar:
         return listagem(ctx, d, tabelas, emite, fase3=fase3)
@@ -1060,7 +1063,7 @@ def cmd_sugerir(ctx, a, chamar=None, emite=print):
     _, celulas = etapa1(ctx, d)
     emite(f"SUGESTÕES DOS INSTRUMENTOS — {len(celulas)} célula(s) pendente(s) de idioma "
           f"(nada é gravado: nem o registro nem o protocolo).")
-    fase3 = sugestoes_dos_instrumentos(d, celulas, _rede(chamar)) if celulas else []
+    fase3 = sugestoes_dos_instrumentos(d, celulas, _rede(ctx, chamar)) if celulas else []
     return listagem(ctx, d, tabelas, emite, fase3=fase3, comando="buscar")
 
 
@@ -1069,7 +1072,7 @@ def cmd_versoes(ctx, a, chamar=None, emite=print):
     nativo nos instrumentos `Automático` da faceta no idioma. Não grava."""
     d = ctx.protocolo()
     fid, idioma, termos = argumentos_da_versao(d, a)
-    return confere_versao(d, fid, idioma, termos, _rede(chamar), emite, ctx)
+    return confere_versao(d, fid, idioma, termos, _rede(ctx, chamar), emite, ctx)
 
 
 def plano_da_busca(d, arv, tabelas):
@@ -1145,7 +1148,7 @@ def cmd_buscar(ctx, a, chamar=None, emite=print):
 
     arv = pendencias12(ctx, d, tabelas)
     pular = termos_pulados(d, arv)
-    rede = _rede(chamar)
+    rede = _rede(ctx, chamar)
     erro = None
 
     def grava():

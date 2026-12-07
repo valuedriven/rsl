@@ -68,6 +68,12 @@ ano_recencia = 2022
 # max(1, perdidos // N) registros perdidos pela executada vai à classificação manual.
 amostra_sensibilidade = 50
 
+[termos]
+# Segundos entre requisições ao serviço TemaTres, uma por vez. `0` desliga a pausa. O valor
+# não muda a regra de uma requisição por vez, sem nova tentativa (AGENTS.md §9); aumentá-lo
+# reduz a taxa de consultas ao serviço público de terceiro.
+pausa = 1.0
+
 [dados]
 # Arquivos alimentados e pastas de entrada. Caminhos relativos à raiz do projeto.
 # Pasta dos registros alimentados, versionada e fechada: `dados validar` reprova todo

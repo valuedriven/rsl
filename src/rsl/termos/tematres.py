@@ -11,7 +11,7 @@ preferido (`item_exato`) e os itens da consulta por prefixo (`sugestoes`). O que
 eles, a precedência entre instrumentos e a recomendação, é de `consulta.py`.
 
 Interface:
-  PAUSA                               segundos entre requisições ao serviço
+  PAUSA                               padrão de segundos entre requisições, sem configuração
   chamada(endereco, task, arg)        (url, payload); falha de fonte é FonteExterna
   item_exato(resposta, termo)         (rótulo, id, forma) do casamento exato
   sugestoes(resposta)                 itens de suggestDetails: (entrada, rótulo, id, forma)
@@ -23,7 +23,9 @@ import urllib.parse
 from . import http
 from .planejamento import norm
 
-PAUSA = 1.0          # segundo entre requisições; serviço público de terceiro
+# Segundo entre requisições quando o cliente é construído sem valor da configuração; no uso
+# real vale `[termos] pausa`. Serviço público de terceiro.
+PAUSA = 1.0
 ROTULOS = {"term", "string", "value", "nombre", "term_name", "label"}
 IDS = {"id", "key", "term_id", "tema"}
 # Forma do termo no instrumento, pela resposta de `search` (medida na sonda de 2026-11-24):

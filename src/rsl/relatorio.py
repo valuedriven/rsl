@@ -116,6 +116,8 @@ def relatorio(ctx, d):
     L.append("  sementes (referência montada do item do Zotero, ligado pelo DOI; só exibição):")
     for e in d["sementes"]:
         L.append(f"    {e['id']:>4} {referencia(e)}")
+    L.append(f"  pausa entre requisições ao TemaTres: {cfg.valor('termos.pausa')} s  "
+             f"[{cfg.nome}: [termos] pausa]")
     L.append("  instrumentos (endereço resolvido por idioma):")
     for s, i in d["instrumentos"].items():
         for x in i["idiomas"]:

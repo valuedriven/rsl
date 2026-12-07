@@ -108,7 +108,10 @@ identificação pessoal, faz uma consulta por vez e para no primeiro erro, sem n
 | API web do Zotero | Sem limite numérico publicado; pode enviar `Backoff` e responde 429 com `Retry-After`; no máximo cerca de 4 requisições concorrentes. A API local não aplica limite. Os termos proíbem sobrecarregar o serviço e acessá-lo por rastreamento fora da API. | <https://www.zotero.org/support/dev/web_api/v3/basics> e <https://www.zotero.org/support/terms/terms_of_service> |
 
 Como a consulta é uma por DOI, com pausa de 1 s (`metadados.PAUSA`), ela fica dentro dos
-limites acima. Aumentar a cadência ou paralelizar exige conferir de novo estes limites.
+limites acima. A consulta aos instrumentos TemaTres também é uma por vez, com a pausa de
+`[termos] pausa` do `config.toml` (padrão 1,0 s); aumentá-la reduz a taxa de requisições ao
+serviço público de terceiro. Aumentar a cadência ou paralelizar exige conferir de novo estes
+limites.
 
 ### Primeira leitura do estado
 

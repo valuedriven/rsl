@@ -372,7 +372,35 @@ def similaridade(g, C, inst):
 def rede(ctx, g, C):
     """Pré-checagem antes da primeira consulta a cada endereço e interrupção por fonte
     externa sem nova requisição, sobre `consulta_pendentes` e respostas em memória."""
+    from ..config import Configuracao                               # noqa: PLC0415
     from ..termos import validacao as V                             # noqa: PLC0415
+    cfg = ctx.config
+    cfg_pausa = Configuracao(cfg.com("termos.pausa", 2.5), cfg.arquivo)
+    chamar_stub, _ = rede_falsa()
+    g.testa("pausa da rede: valor de `[termos] pausa` no cliente real e zero no injetado",
+            V.pausa_da_rede(cfg_pausa, None) == 2.5
+            and V.pausa_da_rede(cfg, chamar_stub) == 0,
+            f"{V.pausa_da_rede(cfg_pausa, None)} "
+            f"{V.pausa_da_rede(cfg, chamar_stub)}")
+    # A pausa é esperada entre requisições, e não antes da primeira; o `sleep` é trocado
+    # para não esperar de fato.
+    def esperas_de(pausa):
+        esperas = []
+        original_sleep = C.time.sleep
+        C.time.sleep = esperas.append
+        try:
+            rede_ = C.Rede(lambda end, task, arg: (f"{end}?task={task}", {}), pausa=pausa)
+            rede_("e", "search", "x")
+            rede_("e", "search", "y")
+        finally:
+            C.time.sleep = original_sleep
+        return esperas
+
+    esperas_25, esperas_0 = esperas_de(2.5), esperas_de(0)
+    g.testa("pausa configurada: 2,5 s entre requisições, nenhuma espera antes da primeira",
+            esperas_25 == [2.5, 2.5], f"{esperas_25}")
+    g.testa("pausa zero: requisições em sequência, sem espera",
+            esperas_0 == [], f"{esperas_0}")
     d = ctx.protocolo()
     tabelas = R.sincroniza(d, [])
     alvo = [t for t in tabelas if automaticos(d, t["faceta"], t["idioma"])]
