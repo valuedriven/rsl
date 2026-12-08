@@ -27,7 +27,7 @@ from ..busca.composicao import satisfaz_em
 from ..busca.derivacao import carrega_facetas, facetas_atingidas
 from ..config import Configuracao
 from ..erros import DadosInvalidos, ErroRSL
-from ..memo import Memo
+from ..memo import Memo, le_toml
 from ..procedimentos import composicao_da_base
 from ..saida import Saida
 from .busca import _em_cache, _ris, _ris_sim, _roda_analise
@@ -868,3 +868,18 @@ def casos(ctx, g):
                 and (depois_m or [{}])[0].get("titulo") == "Segundo",
                 f"{(antes_m or [{}])[0].get('titulo')!r} × "
                 f"{(depois_m or [{}])[0].get('titulo')!r}")
+
+    # Leitura de TOML guardada por processo (`le_toml`): cada chamada recebe cópia nova, e
+    # texto diferente dá leitura diferente. Se o cache devolvesse o próprio dado guardado, a
+    # alteração feita por um chamador apareceria na leitura seguinte do mesmo texto.
+    texto_t = 'lista = ["a"]\n[tabela]\nchave = "v"\n'
+    primeira = le_toml(texto_t)
+    primeira["lista"].append("intrusa")
+    primeira["tabela"]["chave"] = "alterada"
+    segunda = le_toml(texto_t)
+    outro = le_toml(texto_t.replace('"v"', '"w"'))
+    g.testa("leitura de TOML guardada: alterar o dado devolvido não altera a leitura "
+            "seguinte, e outro texto dá outra leitura",
+            segunda == {"lista": ["a"], "tabela": {"chave": "v"}}
+            and outro["tabela"]["chave"] == "w",
+            f"{segunda!r} × {outro!r}")

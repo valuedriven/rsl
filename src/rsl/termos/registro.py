@@ -44,6 +44,7 @@ import tomllib
 
 from ..erros import DadosInvalidos
 from ..markdown import normaliza_termo
+from ..memo import le_toml
 
 CAMPOS_ID = ("faceta", "idioma", "termo_informado")
 # `origem_da_consulta` logo depois de `consultado_em`: sem a consulta, a origem é órfã e a
@@ -183,7 +184,7 @@ def le(texto, caminho):
     if texto is None:
         return []
     try:
-        dado = tomllib.loads(texto)
+        dado = le_toml(texto)
     except tomllib.TOMLDecodeError as e:
         raise DadosInvalidos(f"{caminho}: registro da validação ilegível ({e})") from None
     if "decisoes" in dado:

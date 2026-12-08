@@ -19,6 +19,7 @@ import unicodedata
 from . import gramatica as G
 from .erros import ProtocoloInvalido
 from .fonte import valida_esquema
+from .memo import le_toml
 
 ORIGEM_REGRA, ORIGEM_EXCECAO = "regra", "exceção"
 
@@ -162,7 +163,7 @@ def le_excecoes(ctx):
     if not texto.strip():
         return {}
     try:
-        dado = tomllib.loads(texto)
+        dado = le_toml(texto)
     except tomllib.TOMLDecodeError as e:
         raise ProtocoloInvalido(G.T_EXCECOES, f"não é TOML válido: {e}", doc) from None
     valida_esquema(dado, doc, raiz=G.T_RAIZ_FLEXOES)

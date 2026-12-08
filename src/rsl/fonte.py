@@ -24,6 +24,7 @@ import tomllib
 from . import doi as _doi
 from . import gramatica as G
 from .erros import BlocoInvalido, ProtocoloInvalido
+from .memo import le_toml
 
 _PENDENTE = re.compile(rf"\b{G.PENDENTE}\b")
 # Semente citada na prosa: pelo marcador `{semente:DOI}`, nunca por `SEn` por extenso.
@@ -94,7 +95,7 @@ def le_bloco(texto, doc):
     if bloco is None:
         return roteiro, []
     try:
-        lido = tomllib.loads(bloco)
+        lido = le_toml(bloco)
     except tomllib.TOMLDecodeError as e:
         raise BlocoInvalido(G.T_RES_SONDAGEM, f"bloco de resultados ilegível: {e}",
                             doc) from None
@@ -868,7 +869,7 @@ def _le_arquivos(sigla, pasta, bruta, b):
             if papel == "sondagens":
                 conteudo, resultados = le_bloco(conteudo, doc)
             try:
-                conteudo = tomllib.loads(conteudo)
+                conteudo = le_toml(conteudo)
             except tomllib.TOMLDecodeError as e:
                 raise ProtocoloInvalido(G.T_RAIZ, f"{caminho} não é TOML válido: {e}",
                                         doc) from None

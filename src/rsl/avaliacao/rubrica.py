@@ -17,6 +17,7 @@ from ..erros import DadosInvalidos, ProtocoloInvalido
 from ..fonte import valida_esquema
 from . import etapa as E
 from . import registro as R
+from ..memo import le_toml
 
 
 @dataclass
@@ -114,7 +115,7 @@ def carrega_texto(texto, caminho=""):
         raise DadosInvalidos("arquivo de avaliação ausente (`[documentos] avaliacao`): "
                              "criar a rubrica antes de avaliar")
     try:
-        dado = tomllib.loads(texto)
+        dado = le_toml(texto)
     except tomllib.TOMLDecodeError as e:
         raise ProtocoloInvalido(G.T_RAIZ_AVAL, f"não é TOML válido: {e}", G.AVALIACAO) from None
     return le_dado(dado, caminho)

@@ -21,6 +21,7 @@ from .erros import DadosInvalidos, ProtocoloInvalido
 from .markdown import (blocos_de_tabela, celulas, desescapa, le_tabela, linhas,
                        linhas_de_tabela, lista, normaliza, normaliza_termo, paragrafos, secao,
                        linha_do_cabecalho, tabela_da_secao, tem_secao)
+from .memo import le_toml
 
 LINHAS = tuple(r.interno for r in G.LINHAS_CT)
 ORIGEM_PROTOCOLO = "protocolo"
@@ -962,7 +963,7 @@ def sementes(texto, siglas, facetas_, locais):
     T = G.TT_SEMENTES
     campos = {c.chave: c for c in T.campos}
     try:
-        dado = tomllib.loads(texto)
+        dado = le_toml(texto)
     except tomllib.TOMLDecodeError as e:
         raise ProtocoloInvalido(T, f"não é TOML válido: {e}") from None
     fora = sorted(set(dado) - {T.chave})

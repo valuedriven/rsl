@@ -7,10 +7,10 @@ injeta na cópia, que se divide de volta pelos arquivos que a gramática declara
 """
 
 import copy
-import tomllib
 
 from .. import gramatica as G
 from ..fonte import le_bloco, selo_de
+from ..memo import le_toml
 
 
 def _lido(papel, conteudo):
@@ -22,11 +22,11 @@ def _lido(papel, conteudo):
         return copy.deepcopy(conteudo)
     if papel == "sondagens":
         roteiro, resultados = le_bloco(conteudo, papel)
-        dado = tomllib.loads(roteiro)
+        dado = le_toml(roteiro)
         if resultados:
             dado[G.TABELA_RESULTADOS] = resultados
         return dado
-    return tomllib.loads(conteudo)
+    return le_toml(conteudo)
 
 
 def fonte_de(ctx, d, sigla):
