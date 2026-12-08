@@ -2,8 +2,14 @@
 
 A chave de cada entrada é derivada do conteúdo das entradas da primitiva — nunca de um
 contador mantido à mão —, e a vida é a do contexto que o criou: o comando o descarta ao
-terminar. Não há cache de módulo nem `lru_cache`, para que o autoteste que troca I/O, uma
-fonte ou uma marca continue a ver a troca.
+terminar. Primitiva que lê arquivo, configuração, fonte ou contexto não ganha cache de
+módulo: o autoteste troca esses insumos e precisa ver a troca.
+
+Exceção: função folha pura, cujo resultado depende só dos argumentos imutáveis e que não
+chama outro nome de módulo que o autoteste troque (`markdown.normaliza_termo`,
+`coerencia.grafia_entre_idiomas`), pode usar `functools.lru_cache` limitado. A troca feita
+pelo autoteste religa o nome no módulo e contorna o cache, de modo que o caso continua a
+falhar com a regra trocada.
 """
 
 import hashlib

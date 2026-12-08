@@ -8,6 +8,8 @@ reprova só a sua base, como problema de código PROTOCOLO_ILEGIVEL; as demais b
 conferidas. O procedimento gravado é saída: confere-se por igualdade com a geração.
 """
 
+import functools
+
 from . import config as _config
 from . import gramatica as G
 from . import achados as A
@@ -447,6 +449,7 @@ def relatos_classificacao(ctx, d):
     return [Relato(x, A.CLASSIFICACAO) for x in saida]
 
 
+@functools.lru_cache(maxsize=65536)
 def grafia_entre_idiomas(termo):
     """A chave da comparação entre idiomas: caixa baixa e pontuação e espaços reduzidos a um
     espaço, **com** os acentos. Entre línguas, o acento distingue a forma (`taxonomia` pt e

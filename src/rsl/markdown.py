@@ -5,6 +5,7 @@ em que começa: a localização de cada valor lido sai daí, e o autoteste gera 
 defeituosas a partir dela, não de literais do documento.
 """
 
+import functools
 import re
 import unicodedata
 
@@ -34,6 +35,7 @@ def normaliza(s):
     return re.sub(r"[^a-z0-9]+", " ", s).strip()
 
 
+@functools.lru_cache(maxsize=65536)
 def normaliza_termo(s):
     """A identidade de um termo do quadro: a de `normaliza` (caixa baixa, sem acento, só letras
     e dígitos separados por um espaço), com o hífen interno preservado. O termo com hífen é um
