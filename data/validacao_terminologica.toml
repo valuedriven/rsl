@@ -1172,6 +1172,54 @@ aceite_ReT = true
 [[termos]]
 faceta = "FCT2"
 idioma = "es"
+termo_informado = "educación especial"
+consultado_em = "2026-12-08T07:32:17-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Educación especial (unesco)"]
+termo_recomendado = "educación especial"
+recomendacao = "descritor"
+termo_adotado = ""
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo_informado = "educación inclusiva"
+consultado_em = "2026-12-08T07:32:19-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Educación inclusiva (unesco)"]
+termo_recomendado = "educación inclusiva"
+recomendacao = "descritor"
+termo_adotado = ""
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo_informado = "educación a distancia"
+consultado_em = "2026-12-08T07:32:23-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Educación a distancia (unesco)"]
+termo_recomendado = "educación a distancia"
+recomendacao = "descritor"
+termo_adotado = ""
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo_informado = "educación de adultos"
+consultado_em = "2026-12-08T07:33:12-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Educación de adultos (unesco)"]
+termo_recomendado = "educación de adultos"
+recomendacao = "descritor"
+termo_adotado = ""
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
 termo_informado = "dominio educativo"
 consultado_em = "2026-12-08T06:20:04-03:00"
 origem_da_consulta = "automática"
@@ -1268,67 +1316,31 @@ origem_da_consulta = "automática"
 termos_localizados = ["Educación especial (unesco)"]
 termo_recomendado = "educación especial"
 termo_adotado = ""
-aceite_ReT = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT2"
 idioma = "es"
-termo_informado = "educación profesional"
+termo_informado = "enseñanza profesional"
 consultado_em = "2026-12-08T07:32:03-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Enseñanza profesional (unesco)"]
 termo_recomendado = "enseñanza profesional"
 recomendacao = "sinônimo"
 termo_adotado = ""
-aceite_ReT = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT2"
 idioma = "es"
-termo_informado = "educación técnica"
+termo_informado = "enseñanza técnica"
 consultado_em = "2026-12-08T07:32:06-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Enseñanza técnica (unesco)"]
 termo_recomendado = "enseñanza técnica"
 recomendacao = "sinônimo"
 termo_adotado = ""
-aceite_ReT = ""
-
-[[termos]]
-faceta = "FCT2"
-idioma = "es"
-termo_informado = "educación especial"
-consultado_em = "2026-12-08T07:32:17-03:00"
-origem_da_consulta = "automática"
-termos_localizados = ["Educación especial (unesco)"]
-termo_recomendado = "educación especial"
-recomendacao = "descritor"
-termo_adotado = ""
-aceite_ReT = ""
-
-[[termos]]
-faceta = "FCT2"
-idioma = "es"
-termo_informado = "educación inclusiva"
-consultado_em = "2026-12-08T07:32:19-03:00"
-origem_da_consulta = "automática"
-termos_localizados = ["Educación inclusiva (unesco)"]
-termo_recomendado = "educación inclusiva"
-recomendacao = "descritor"
-termo_adotado = ""
-aceite_ReT = ""
-
-[[termos]]
-faceta = "FCT2"
-idioma = "es"
-termo_informado = "educación a distancia"
-consultado_em = "2026-12-08T07:32:23-03:00"
-origem_da_consulta = "automática"
-termos_localizados = ["Educación a distancia (unesco)"]
-termo_recomendado = "educación a distancia"
-recomendacao = "descritor"
-termo_adotado = ""
-aceite_ReT = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT2"
@@ -1388,26 +1400,14 @@ aceite_ReT = true
 [[termos]]
 faceta = "FCT2"
 idioma = "es"
-termo_informado = "educación de adultos"
-consultado_em = "2026-12-08T07:33:12-03:00"
-origem_da_consulta = "automática"
-termos_localizados = ["Educación de adultos (unesco)"]
-termo_recomendado = "educación de adultos"
-recomendacao = "descritor"
-termo_adotado = ""
-aceite_ReT = ""
-
-[[termos]]
-faceta = "FCT2"
-idioma = "es"
-termo_informado = "formación de profesores"
+termo_informado = "formación de docentes"
 consultado_em = "2026-12-08T07:33:19-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Formación de docentes (unesco)"]
 termo_recomendado = "formación de docentes"
 recomendacao = "sinônimo"
 termo_adotado = ""
-aceite_ReT = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT2"
@@ -1423,13 +1423,13 @@ aceite_ReT = true
 [[termos]]
 faceta = "FCT2"
 idioma = "es"
-termo_informado = "pedagógico"
+termo_informado = "centro pedagógico"
 consultado_em = "2026-12-08T07:33:30-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Centro pedagógico (unesco)", "Taller (método pedagógico) (unesco)", "Discusión (método pedagógico) (unesco)", "Seminario (método pedagógico) (unesco)", "Interrogación (método pedagógico) (unesco)", "Material didáctico (unesco)", "Método heurístico (enseñanza) (unesco)", "Juego educativo (unesco)", "Centro de material didáctico (unesco)", "Programa informático didáctico (unesco)", "Tutoría (educación) (unesco)", "Juguete educativo (unesco)", "Agrupamiento educacional (unesco)", "Control escolar (unesco)"]
 termo_recomendado = "centro pedagógico"
 termo_adotado = ""
-aceite_ReT = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT2"
@@ -1462,17 +1462,6 @@ origem_da_consulta = "automática"
 termos_localizados = ["Prática Pedagógica (brased)"]
 termo_recomendado = "prática pedagógica"
 recomendacao = "descritor"
-termo_adotado = ""
-aceite_ReT = true
-
-[[termos]]
-faceta = "FCT3"
-idioma = "pt"
-termo_informado = "método de ensino"
-consultado_em = "2026-12-07T07:39:15-03:00"
-origem_da_consulta = "automática"
-termos_localizados = ["sem sugestões"]
-termo_recomendado = "método de ensino"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -1541,6 +1530,17 @@ consultado_em = "2026-11-30T21:54:47-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "técnica de ensino"
+termo_adotado = ""
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo_informado = "método de ensino"
+consultado_em = "2026-12-07T07:39:15-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "método de ensino"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -1788,7 +1788,31 @@ termos_localizados = ["Instructional Design (eric)"]
 termo_recomendado = "instructional design"
 recomendacao = "descritor"
 termo_adotado = ""
-aceite_ReT = ""
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT3"
+idioma = "en"
+termo_informado = "educational method"
+consultado_em = "2026-12-08T07:34:06-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Educational Methods (eric)"]
+termo_recomendado = "educational method"
+recomendacao = "descritor"
+termo_adotado = ""
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT3"
+idioma = "en"
+termo_informado = "learning method"
+consultado_em = "2026-12-08T07:34:13-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Learning methods (unesco)"]
+termo_recomendado = "learning method"
+recomendacao = "descritor"
+termo_adotado = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT3"
@@ -1915,18 +1939,6 @@ aceite_ReT = true
 [[termos]]
 faceta = "FCT3"
 idioma = "en"
-termo_informado = "educational method"
-consultado_em = "2026-12-08T07:34:06-03:00"
-origem_da_consulta = "automática"
-termos_localizados = ["Educational Methods (eric)"]
-termo_recomendado = "educational method"
-recomendacao = "descritor"
-termo_adotado = ""
-aceite_ReT = ""
-
-[[termos]]
-faceta = "FCT3"
-idioma = "en"
 termo_informado = "instructional method"
 consultado_em = "2026-12-08T07:34:12-03:00"
 origem_da_consulta = "automática"
@@ -1934,19 +1946,7 @@ termos_localizados = ["Teaching methods (unesco)", "Teaching Methods (eric)"]
 termo_recomendado = "teaching method"
 recomendacao = "sinônimo"
 termo_adotado = ""
-aceite_ReT = ""
-
-[[termos]]
-faceta = "FCT3"
-idioma = "en"
-termo_informado = "learning method"
-consultado_em = "2026-12-08T07:34:13-03:00"
-origem_da_consulta = "automática"
-termos_localizados = ["Learning methods (unesco)"]
-termo_recomendado = "learning method"
-recomendacao = "descritor"
-termo_adotado = ""
-aceite_ReT = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT3"
@@ -2041,13 +2041,25 @@ aceite_ReT = true
 [[termos]]
 faceta = "FCT3"
 idioma = "es"
-termo_informado = "práctica educativa"
+termo_informado = "método de aprendizaje"
+consultado_em = "2026-12-08T07:35:43-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Método de aprendizaje (unesco)"]
+termo_recomendado = "método de aprendizaje"
+recomendacao = "descritor"
+termo_adotado = ""
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT3"
+idioma = "es"
+termo_informado = "crianza del niño"
 consultado_em = "2026-12-08T07:34:45-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["Crianza del niño (unesco)"]
 termo_recomendado = "crianza del niño"
 termo_adotado = ""
-aceite_ReT = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT3"
@@ -2181,7 +2193,7 @@ termos_localizados = ["Método de enseñanza (unesco)"]
 termo_recomendado = "método de enseñanza"
 recomendacao = "sinônimo"
 termo_adotado = ""
-aceite_ReT = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT3"
@@ -2193,18 +2205,6 @@ termos_localizados = ["sem sugestões"]
 termo_recomendado = "método instruccional"
 termo_adotado = ""
 aceite_ReT = true
-
-[[termos]]
-faceta = "FCT3"
-idioma = "es"
-termo_informado = "método de aprendizaje"
-consultado_em = "2026-12-08T07:35:43-03:00"
-origem_da_consulta = "automática"
-termos_localizados = ["Método de aprendizaje (unesco)"]
-termo_recomendado = "método de aprendizaje"
-recomendacao = "descritor"
-termo_adotado = ""
-aceite_ReT = ""
 
 [[termos]]
 faceta = "FCT3"
@@ -2238,7 +2238,7 @@ termos_localizados = ["Método de enseñanza (unesco)"]
 termo_recomendado = "método de enseñanza"
 recomendacao = "sinônimo"
 termo_adotado = ""
-aceite_ReT = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT3"
@@ -2270,6 +2270,18 @@ consultado_em = "2026-12-01T11:33:10-03:00"
 origem_da_consulta = "automática"
 termos_localizados = ["sem sugestões"]
 termo_recomendado = "fator de interferência"
+termo_adotado = ""
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT4"
+idioma = "pt"
+termo_informado = "ambiente de aprendizagem"
+consultado_em = "2026-12-08T07:36:05-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Ambiente de Aprendizagem (brased)"]
+termo_recomendado = "ambiente de aprendizagem"
+recomendacao = "descritor"
 termo_adotado = ""
 aceite_ReT = true
 
@@ -2316,18 +2328,6 @@ termos_localizados = ["sem sugestões"]
 termo_recomendado = "fator contextual"
 termo_adotado = ""
 aceite_ReT = true
-
-[[termos]]
-faceta = "FCT4"
-idioma = "pt"
-termo_informado = "ambiente de aprendizagem"
-consultado_em = "2026-12-08T07:36:05-03:00"
-origem_da_consulta = "automática"
-termos_localizados = ["Ambiente de Aprendizagem (brased)"]
-termo_recomendado = "ambiente de aprendizagem"
-recomendacao = "descritor"
-termo_adotado = ""
-aceite_ReT = ""
 
 [[termos]]
 faceta = "FCT4"
@@ -2406,7 +2406,7 @@ termos_localizados = ["Educational environment (unesco)", "Educational Environme
 termo_recomendado = "educational environment"
 recomendacao = "sinônimo"
 termo_adotado = ""
-aceite_ReT = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT4"
@@ -2474,7 +2474,7 @@ termos_localizados = ["Ambiente educacional (unesco)"]
 termo_recomendado = "ambiente educacional"
 recomendacao = "sinônimo"
 termo_adotado = ""
-aceite_ReT = ""
+aceite_ReT = true
 
 [[termos]]
 faceta = "FCT4"

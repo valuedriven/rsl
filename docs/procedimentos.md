@@ -127,6 +127,7 @@ Promover um achado a `PDnn` e registrar emenda continuam sendo decisão do pesqu
     - `docs/protocolo_busca.md` §Controle terminológico, §Instrumentos para controle terminológico
   - Scripts:
     - `termos validar` - pendências do controle terminológico
+    - `termos buscar` - pendências do controle terminológico
     - `strings gerar` - caso necessário
   - Skills:
     - `estabelecer-controle-terminologico`
