@@ -27,21 +27,21 @@ A estrutura da questão adota o mnemônico PCC (População, Conceito, Contexto)
 
 ## Controle terminológico
 
-### CT1 (FCT1)
+### QT1 (FCT1)
 | Termo    | pt | en | es |
 | ----- | ----- | ----- | ----- |
 | *Termo livre* | vocabulário controlado, esquema de classificação, thesaurus | controlled vocabulary, taxonomy | vocabulario controlado, taxonomía |
 | *Descritores correspondentes* | representação do conhecimento, organização do conhecimento, tesauro, ontologia, taxonomia | ontology, classification system | ontología |
 | *Termos sinônimos ou relacionados* | sistema de organização do conhecimento, modelo conceitual, modelo semântico, framework conceitual, meta-modelo | knowledge representation, knowledge organization, conceptual model, knowledge organization system, meta-model | representación del conocimiento, organización del conocimiento, modelo conceptual, sistema de organización del conocimiento, sistema de clasificación, metamodelo |
 
-### CT2 (FCT2)
+### QT2 (FCT2)
 | Termo | pt | en | es |
 | ----: | ----- | ----- | ----- |
 | *Termo livre* | ensino-aprendizagem | teaching-learning, teaching-learning process | enseñanza-aprendizaje, proceso de enseñanza-aprendizaje |
 | *Descritores correspondentes* | processo de ensino-aprendizagem, ensino, aprendizagem, educação, pedagogia, aprendizagem escolar, educação escolar, educação formal, educação básica, educação superior, ensino superior, ensino fundamental, ensino médio, educação infantil, educação profissional, educação especial, educação inclusiva, educação a distância, educação matemática, educação científica, educação de adultos, formação de professores, formação docente | teaching, learning, education, formal education, basic education, higher education, primary education, secondary education, early childhood education, vocational education, technical education, special education, inclusive education, distance education, mathematics education, science education, adult education, teacher education | educación formal, educación básica, enseñanza superior, educación especial, educación inclusiva, educación a distancia, educación de adultos |
 | *Termos sinônimos ou relacionados* | domínio educacional, domínio da educação, ensino escolar, educação técnica, educação online, educação digital, educação linguística | educational domain, education domain, educational science, school teaching, school learning, after school education, tertiary education, online education, digital education, language instruction, teacher training, pedagogical content knowledge, learning path | dominio educativo, ciencia de la educación, enseñanza escolar, aprendizaje escolar, educación escolar, educación superior, educación primaria, educación secundaria, educación infantil, enseñanza profesional, enseñanza técnica, educación en línea, educación digital, educación matemática, educación científica, educación lingüística, formación de docentes, formación docente, centro pedagógico, ruta de aprendizaje |
 
-### CT3 (FCT3)
+### QT3 (FCT3)
 | Termo | pt | en | es |
 | ----: | ----- | ----- | ----- |
 | *Termo livre* | técnica instrucional  | instructional technique, pedagogical practice | técnica instruccional, práctica docente |
@@ -49,7 +49,7 @@ A estrutura da questão adota o mnemônico PCC (População, Conceito, Contexto)
 | *Termos sinônimos ou relacionados* | prática educacional, prática instrucional, design instrucional, técnica de ensino, método de ensino, técnica docente, atividade de ensino, atividade educacional, atividade instrucional, atividade docente, intervenção de ensino, intervenção educacional, intervenção instrucional, intervenção docente, método educacional, método instrucional, método de aprendizagem, estratégia educacional, estratégia instrucional, estratégia de ensino, estratégia de aprendizagem | instructional practice, teaching technique, teacher technique, teaching activity, educational activity, instructional activity, teacher activity, teaching intervention, educational intervention, instructional intervention, teacher intervention, instructional method, educational strategy, instructional strategy, teaching strategy, learning strategy | crianza del niño, práctica instruccional, diseño instruccional, técnica de enseñanza, actividad de enseñanza, actividad educativa, actividad instruccional, actividad docente, intervención de enseñanza, intervención educativa, intervención instruccional, intervención docente, método educativo, método instruccional, estrategia educativa, estrategia instruccional, estrategia de enseñanza, estrategia de aprendizaje |
 
 
-### CT4 (FCT4)
+### QT4 (FCT4)
 | Termo | pt | en | es |
 | ----: | ----- | ----- | ----- |
 | *Termo livre* | fator situacional, fator de interferência | situational factor, interfering factor | factor situacional, factor de interferencia |
@@ -77,9 +77,9 @@ A estrutura da questão adota o mnemônico PCC (População, Conceito, Contexto)
 
 ## Expressões de busca
 
-| ID | Expressão | Finalidade | Execução | Uso dos resultados |
+| ID | Expressão | Finalidade | Modo de execução | Uso dos resultados |
 | :-- | :-- | :-- | :-- | :-- |
-| EB1 | STR1 AND STR2 AND STR3 AND STR4 | Calibração e caracterização da maior interseção; sonda de precisão, nunca de exclusão. | Calculada localmente sobre a exportação da EB4, a partir das strings das quatro facetas. | Calibração inicial e caracterização da interseção; documentada como calibração, não como avaliação independente da confiabilidade dos critérios. |
+| EB1 | STR1 AND STR2 AND STR3 AND STR4 | Calibração e caracterização da maior interseção; expressão de controle de precisão, nunca de exclusão. | Calculada localmente sobre a exportação da EB4, a partir das strings das quatro facetas. | Calibração inicial e caracterização da interseção; documentada como calibração, não como avaliação independente da confiabilidade dos critérios. |
 | EB2 | STR1 AND STR2 AND STR3 | Análise de sensibilidade e fidelidade da derivação local, sem a FCT4. | Subconjunto da EB4 calculado localmente; executada na base apenas no procedimento-piloto de fidelidade, fora do corpus. | Comparação de conjuntos, identificadores e diferenças com a EB4; divergências por stemming, expansão automática, indexação ou sintaxe são registradas. |
 | EB3 | STR1 AND STR2 AND STR4 | Análise de sensibilidade e fidelidade da derivação local, sem a FCT3. | Subconjunto da EB4 calculado localmente; executada na base apenas no procedimento-piloto de fidelidade, fora do corpus. | Comparação de conjuntos, identificadores e diferenças com a EB4; divergências por stemming, expansão automática, indexação ou sintaxe são registradas. |
 | EB4 | STR1 AND STR2 AND (STR3 OR STR4) | Busca definitiva para definição do corpus; exige termo de prática ou de fator situacional. | Única expressão executada como busca definitiva nas bases; equivale a EB2 ∪ EB3. | Define o corpus; a decisão sobre mantê-la usa a diferença EB5 − EB4 e a regra da linha `sensibilidade` da tabela "Parâmetros de qualidade da busca". |
@@ -101,13 +101,13 @@ A estrutura da questão adota o mnemônico PCC (População, Conceito, Contexto)
 | `sensibilidade` | 5% a 15% | Fração elegível da diferença EB5 − EB4: abaixo do limite inferior, manter a EB4; acima do superior, reconsiderar e, se necessário, emendar; entre os dois, inconclusivo, com análise qualitativa dos elegíveis, das razões de não recuperação e da viabilidade de ampliar a expressão. |
 | `divergencia_fidelidade` | 10% | Divergência simétrica acima deste limite reprova a derivação local no teste de fidelidade. |
 | `fracao_cega` | 15% | Proporção de registros da exportação sem resumo e sem palavras-chave acima deste limite indica casamento além do título pouco sustentado; a classificação manual considera título e texto completo. |
-| `capacidade_triagem` | 2000 | Registros únicos da EB4 na união, após a primeira passagem de deduplicação, que é o que a 1ª filtragem recebe. Volume acima deste valor, com a recuperação das sementes aprovada, indica a escada de precisão; com a recuperação reprovada, conflito a decidir por emenda (regra de decisão da subseção "Objetivos da pesquisa e nível de revocação"). |
+| `capacidade_filtragem` | 2000 | Registros únicos da EB4 na união, após a primeira passagem de deduplicação, que é o que a 1ª filtragem recebe. Volume acima deste valor, com a recuperação das sementes aprovada, indica a escada de precisão; com a recuperação reprovada, conflito a decidir por emenda (regra de decisão da subseção "Objetivos da pesquisa e nível de revocação"). |
 
 ### Critérios de elegibilidade
 
 | ID critério | Dimensão | Ação | Critério |  | Justificativa |
 | :---- | :---- | :---- | :---- | ----- | :---- |
-| CE1 | Intervalo temporal | Incluir | Documentos publicados a partir de 1º de janeiro de 2017 — isto é, após o ano 2016 — até a data de execução da busca em cada base, com o ano de 2026 parcialmente coberto conforme a data de consulta e a atualização de cada fonte. |  | Decisão de projeto, por restrição de prazo e de equipe, que fixa o início pela capacidade de triagem no prazo disponível. Não é marco técnico-conceitual: o marco anterior, 2012, apoiava-se na difusão da noção de knowledge graph e na maturidade dos padrões da Web Semântica, razão que sai do protocolo com a faceta de instanciação. O teto não é o ano de 2026 fechado, e sim a data de execução: publicação posterior à consulta fica fora, e o ano em curso entra parcialmente. |
+| CE1 | Intervalo temporal | Incluir | Documentos publicados a partir de 1º de janeiro de 2017 — isto é, após o ano 2016 — até a data de execução da busca em cada base, com o ano de 2026 parcialmente coberto conforme a data de consulta e a atualização de cada fonte. |  | Decisão de projeto, por restrição de prazo e de equipe, que fixa o início pela capacidade de filtragem no prazo disponível. Não é marco técnico-conceitual: o marco anterior, 2012, apoiava-se na difusão da noção de knowledge graph e na maturidade dos padrões da Web Semântica, razão que sai do protocolo com a faceta de instanciação. O teto não é o ano de 2026 fechado, e sim a data de execução: publicação posterior à consulta fica fora, e o ano em curso entra parcialmente. |
 | CE2 | Intervalo temporal| Excluir | Documentos publicados antes do ano 2017 ou após a data de execução da busca na base. |  | Decisão de projeto, e não por mérito. A perda é declarada como limitação no relatório: os documentos de 2012 a 2016 — e as obras seminais anteriores, incluindo as especificações fundadoras de metadados educacionais — são recuperados exclusivamente por backward search sobre os estudos incluídos e utilizados como fundamentação teórica, sem integrar o cômputo do portfólio. |
 | CE3 | Idioma | Incluir | Documentos publicados nos idiomas português, inglês e espanhol. |  | idiomas de domínio da equipe de revisão, que cobrem a produção internacional dominante do campo e a produção nacional e ibero-americana em Ciência da Informação e em Informática na Educação, dispensando tradução automática e o risco de erro interpretativo dela decorrente. |
 | CE4 | Tipo documental | Incluir | Artigos de periódicos revisados por pares; trabalhos completos em anais de eventos; teses e dissertações; capítulos de livro; relatórios técnicos e especificações de ontologias e vocabulários que constituam fontes primárias de descrição ou formalização do artefato e atendam aos demais critérios. | | A condição de literatura cinzenta não exclui, por si só, uma fonte primária elegível. Outras publicações de literatura cinzenta serão tratadas como material suplementar. |
@@ -125,7 +125,7 @@ A estrutura da questão adota o mnemônico PCC (População, Conceito, Contexto)
 | :-- | :-- | :-- | :-- |
 | A | Finalidade da revisão: mapear artefatos e lacunas para a decisão entre reutilizar, alinhar, estender ou construir. | Revocação | Questão de revisão; critérios de elegibilidade |
 | B | Dispersão terminológica: Ciência da Informação e Educação, com vocabulários próprios. | Revocação | Controle terminológico; strings de busca |
-| C | Capacidade de triagem: dois revisores, prazo curto. | Precisão | `capacidade_triagem` |
+| C | Capacidade de filtragem: dois revisores, prazo curto. | Precisão | `capacidade_filtragem` |
 | D | Mecanismos compensatórios: *backward search* e conjunto-semente. | Equilíbrio | Conjunto-semente; P11 |
 | E | Inferência por ausência: lacunas declaradas sobre a literatura alcançada, sem pretensão de exaustividade. | Equilíbrio | Relato |
 
@@ -147,7 +147,7 @@ Orientação geral: Revocação.
 
 Ordem: na revocação, do acréscimo mais controlado (termo autorizado) ao mais ruidoso (radical polissêmico); R5 por último, porque só corrige erro de indexação do filtro. Na precisão, do ajuste que preserva os termos ao que exclui registros por um termo.
 
-Regra de decisão: recuperação das sementes da união abaixo de `limiar_recuperacao_sementes` e volume da triagem dentro de `capacidade_triagem` → escada de revocação, um degrau por vez, cada degrau medido contra o conjunto-semente; volume acima de `capacidade_triagem` e recuperação aprovada → escada de precisão, um degrau por vez, enquanto a recuperação seguir aprovada; os dois reprovados → conflito, decidido pelo pesquisador por emenda à capacidade, ao limiar ou ao escopo. Os valores estão na tabela "Parâmetros de qualidade da busca". Degrau adotado é emenda ao protocolo.
+Regra de decisão: recuperação das sementes da união abaixo de `limiar_recuperacao_sementes` e volume da filtragem dentro de `capacidade_filtragem` → escada de revocação, um degrau por vez, cada degrau medido contra o conjunto-semente; volume acima de `capacidade_filtragem` e recuperação aprovada → escada de precisão, um degrau por vez, enquanto a recuperação seguir aprovada; os dois reprovados → conflito, decidido pelo pesquisador por emenda à capacidade, ao limiar ou ao escopo. Os valores estão na tabela "Parâmetros de qualidade da busca". Degrau adotado é emenda ao protocolo.
 
 #### Bases de dados
 

@@ -360,7 +360,7 @@ def relata(ctx, d, sigla, gravados, saida=print):
             saida("Estado calculado das capacidades que esses elementos sustentam:")
             for c, x in caps.items():
                 saida(f"  - {c}: {x['estado']}")
-    saida(f"O procedimento traz o resultado na §7: gerar com `python3 -m rsl busca gerar "
+    saida(f"O procedimento traz o resultado na §7: gerar com `python3 -m rsl base gerar "
           f"{sigla} --gravar`.")
 
 

@@ -1,17 +1,17 @@
 """Busca: registro das execuções, derivação local das expressões não executadas, recuperação
-das sementes, teste de fidelidade e sonda de sensibilidade.
+das sementes, teste de fidelidade e expressão de controle de sensibilidade.
 
 Executa-se nas bases a expressão que o protocolo declara executada, uma vez por base; a
-sonda, uma única vez, para medir o custo em recall da executada. As demais expressões que a
+controle, uma única vez, para medir o custo em recall da executada. As demais expressões que a
 composição prova contidas na executada são calculadas aqui, sobre a exportação dela. A
-composição, a executada, a sonda, o recorte e os limiares vêm do protocolo
+composição, a executada, a expressão de controle, o recorte e os limiares vêm do protocolo
 (`configuracao mostrar` exibe os valores em uso).
 
 Corpus: a derivação, o conjunto derivado da fidelidade e a recuperação das sementes leem só
 as execuções
-registradas da executada; a sonda e as execuções diretas das expressões de conferência ficam
+registradas da executada; a expressão de controle e as execuções diretas das expressões de conferência ficam
 de fora, e cada comando relata as lidas e as deixadas de fora, com o motivo. A sensibilidade
-lê a executada e a sonda, cada uma pela sua execução; a fidelidade lê a execução direta do
+lê a executada e a expressão de controle, cada uma pela sua execução; a fidelidade lê a execução direta do
 arquivo que recebe ou, sem ele, da execução registrada da expressão na base.
 
 Vocabulário do casamento local: em cada base, os termos da string composta para ela (a mesma
@@ -29,7 +29,7 @@ registro`), escrito por `execucoes importar`; o cache da exportação de cada ex
 (`[dados] execucoes`); o arquivo de sementes (`[documentos] sementes`); a cópia da coleção
 do Zotero (`[dados] zotero`).
 
-Saídas (`[saidas]` do config.toml): registros, contagens da busca, ordem de triagem,
+Saídas (`[saidas]` do config.toml): registros, contagens da busca, ordem de filtragem,
 fidelidade por expressão, visão de leitura da sensibilidade por base e perda completa por
 base. O juízo da sensibilidade (`elegivel`, `facetas`, `nota`) fica em `[analise]`,
 versionado.
@@ -69,7 +69,7 @@ class Busca:
         self.faceta_de = {v["id"]: fid for fid, v in d["strings"].items()}
         self.grupos = grupos_em_facetas(d["expressoes"], self.faceta_de)
         self.executada = d["executada"]
-        self.sonda = d["sonda"]
+        self.controle = d[G.PAPEL_CONTROLE]
         self.ancoras = {f["id"] for f in d["facetas"] if f.get("ancora")}
         # Recorte temporal do protocolo, aplicado como CONFERÊNCIA: o filtro de ano vai na
         # consulta ou no filtro da página de cada base, e esta etapa não deveria retirar

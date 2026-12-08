@@ -142,8 +142,8 @@ def _casos_forma(g, e, g0, t):
            lambda x: nova in passo_de(x, com).skills, (G, "ITEM_GUIA", nunca))
 
     texto = "texto livre aninhado do autoteste"
-    m = dataclasses.replace(e, guia=_apos_linha(t, com.linha, f"  - Fontes:\n    - {texto}"))
-    aceita("texto livre aninhado sob `Fontes:` é aceito como fonte", m,
+    m = dataclasses.replace(e, guia=_apos_linha(t, com.linha, f"  - Documentos:\n    - {texto}"))
+    aceita("texto livre aninhado sob `Documentos:` é aceito como documento", m,
            lambda x: texto in passo_de(x, com).fonte, (G, "ITEM_GUIA", nunca))
 
     # subpasso
@@ -167,6 +167,15 @@ def _casos_forma(g, e, g0, t):
             ("item aninhado sem rótulo acima", f"    - `{folha}`", "item sem rótulo acima")):
         m = dataclasses.replace(e, guia=_apos_linha(t, com.linha, linha))
         g.espera(nome, m, e, le, D, trecho)
+
+    # rótulo `Fonte:` do guia anterior (renomeado `Documento:`): DADOS; com a regra desligada
+    # (o rótulo de volta à lista), é aceito
+    m = dataclasses.replace(e, guia=_apos_linha(t, com.linha, "  - Fonte: `docs/plano.md`"))
+    g.espera("rótulo `Fonte:` do guia anterior", m, e, le, D,
+             f"passo '{com.nome}': subitem 'Fonte' fora da gramática")
+    cod, _ = _desligado(G, "ROTULOS_GUIA", G.ROTULOS_GUIA + ("Fonte",), lambda: le(m))
+    g.testa("com a regra desligada (`Fonte` na lista de rótulos), o caso falha: rótulo "
+            "`Fonte:` do guia anterior", cod == OK, f"código {cod.name}")
 
     # citação no item de script
     m = dataclasses.replace(e, guia=_apos_linha(
@@ -310,7 +319,7 @@ def casos(ctx, g):
     # cobertura: skill, script, subpasso e Apoio são opcionais, e o Apoio, quando
     # declarado, é mutado a partir de uma linha inserida — não de um Apoio do guia.
     ad = (f"- Passo sem apoio do autoteste {C.MARCA_ADAPTACAO}\n"
-          f"  - Fonte: `docs/plano.md` §1.1")
+          f"  - Documento: `docs/plano.md` §1.1")
     m = dataclasses.replace(e, guia=_apos_linha(t, primeiro.linha - 1, ad))
     cod, msgs = resultado(lambda: C.confere(m, desligadas=frozenset({"defasado"})))
     g.testa("passo sem skill, script, subpasso ou Apoio é aceito",

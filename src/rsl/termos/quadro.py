@@ -2,7 +2,7 @@
 
 As ações vêm do registro da validação (`[dados] validacao`), na ordem:
 
-0. **retirar** a ocorrência duplicada da mesma forma no CT: sobrevive a da linha
+0. **retirar** a ocorrência duplicada da mesma forma no QT: sobrevive a da linha
    "Descritores correspondentes", senão a de "Termos sinônimos ou relacionados", senão a de
    "Termo livre"; dentro da linha, o idioma nativo antes dos demais; persistindo empate, a
    primeira ocorrência. A célula esvaziada segue a completude de idiomas;
@@ -18,14 +18,14 @@ O termo adotado é escrito em caixa baixa (`padronizacao.caixa_baixa`). A substi
 termo adotado é só a forma flexionada (plural) do termo do quadro é dispensada: o quadro
 prioriza a forma sem flexão, e o plural é derivado por base. A dispensa é relatada.
 
-Não se propõe a substituição cujo termo adotado já consta do mesmo CT e idioma: o termo é
+Não se propõe a substituição cujo termo adotado já consta do mesmo QT e idioma: o termo é
 outra forma (por exemplo, a entrada não preferida) de um termo que o quadro já tem, e trocá-lo
 duplicaria o termo. Ele fica como está, e o movimento para a linha esperada (passo 2) é o que
 vale; o sinônimo convive com o descritor dele.
 
 Não se aplica, e fica para o pesquisador decidir à mão:
 
-- a substituição cujo termo adotado já consta do quadro no mesmo idioma, em outro CT: a
+- a substituição cujo termo adotado já consta do quadro no mesmo idioma, em outro QT: a
   troca violaria a atribuição única;
 - o termo em "Descritores correspondentes" com `aceite_ReT = false`: não há linha esperada, e
   a linha é decisão do ReT.
@@ -73,13 +73,13 @@ def _onde(f, idioma):
 
 
 def ja_no_mesmo_ct(ja, f):
-    """O termo adotado já consta do CT `f` (`ja` = (faceta, linha)). Nomeada para que o
+    """O termo adotado já consta do QT `f` (`ja` = (faceta, linha)). Nomeada para que o
     autoteste a troque e prove que o caso falharia sem a regra."""
     return ja[0] == f["id"]
 
 
 def duplicata(d, fid, idioma, termo):
-    """A forma `termo`, no `idioma`, já consta de outra célula do CT `fid`: regra de
+    """A forma `termo`, no `idioma`, já consta de outra célula do QT `fid`: regra de
     `coerencia.mesma_forma` (normaliza_termoção dentro do idioma, acento preservado entre idiomas).
     Nomeada para que o autoteste a troque e prove que o caso falharia sem ela."""
     from ..coerencia import mesma_forma                            # noqa: PLC0415
@@ -91,7 +91,7 @@ def duplicata(d, fid, idioma, termo):
 
 
 def _retiradas(f, idiomas):
-    """[(sobrevivente, retirada)] das duplicatas do CT `f`, cada ocorrência como
+    """[(sobrevivente, retirada)] das duplicatas do QT `f`, cada ocorrência como
     (idioma, linha, termo). O agrupamento é `coerencia.grupos_duplicata` (par a par): o
     sobrevivente é o da precedência `PRIORIDADE_LINHA`, e, dentro da linha, o idioma nativo
     antes dos demais; no empate, a primeira ocorrência. Uma ocorrência intermediária não une
@@ -159,7 +159,7 @@ def planeja(d, tabelas, excecoes=None, incluir=()):
                         continue
                     ja = presentes(idioma).get(normaliza_termo(aj))
                     if ja is not None and ja_no_mesmo_ct(ja, f):
-                        continue        # já no mesmo CT: trocar duplicaria o termo
+                        continue        # já no mesmo QT: trocar duplicaria o termo
                     if ja is not None:
                         outro = ct_de[ja[0]]
                         texto = (f"{acao}: {aj!r} já consta do {outro['ct']} {idioma} "

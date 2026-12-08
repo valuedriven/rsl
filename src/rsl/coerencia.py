@@ -49,7 +49,7 @@ def coerencia_expressoes(d):
         for g in ancora:
             if g not in grupos:
                 problemas.append(f"{ident}: falta a âncora obrigatória {g[0]}")
-    # A sonda ser a conjunção das âncoras é garantido pela identificação (leitura).
+    # A expressão de controle ser a conjunção das âncoras é garantido pela identificação (leitura).
     resto = [g for g in comp.get(exec_, []) if g not in ancora]
     especificas = p["especificas"]
     uniao = sorted(set(especificas.values()))
@@ -112,11 +112,11 @@ def problemas_sincronia(d, tabelas, ausente=False):
 
 
 def problemas_classificacao(ctx, d):
-    """A linha de cada termo do CT confere com a recomendação e o aceite do ReT
-    (`termos/decisao.py`), a forma não se duplica no CT e o registro da validação está
+    """A linha de cada termo do QT confere com a recomendação e o aceite do ReT
+    (`termos/decisao.py`), a forma não se duplica no QT e o registro da validação está
     sincronizado com o quadro.
 
-    A repetição na mesma célula e entre as três linhas do mesmo CT e idioma reprova, na
+    A repetição na mesma célula e entre as três linhas do mesmo QT e idioma reprova, na
     comparação por `normaliza_termo`; a duplicata entre células e entre idiomas reprova pela
     comparação de `problemas_duplicata`. A classificação é híbrida: só "Descritores
     correspondentes" é estrita, porque é a única linha que afirma autoridade — termo nela sem
@@ -139,7 +139,7 @@ def problemas_classificacao(ctx, d):
 
 def problemas_repeticao(d):
     """A parte de `problemas_classificacao` que depende só do quadro: repetição na mesma
-    célula e entre as três linhas do mesmo CT e idioma, comparada por `normaliza_termo`."""
+    célula e entre as três linhas do mesmo QT e idioma, comparada por `normaliza_termo`."""
     from .termos.decisao import ROTULO
     saida = []
     for f in d["tabelas"]:
@@ -168,11 +168,11 @@ def problemas_repeticao(d):
     return saida
 
 
-MARCA_DUPLICATA = "duplicata no CT"
+MARCA_DUPLICATA = "duplicata no QT"
 
 
 def mesma_forma(termo_a, idioma_a, termo_b, idioma_b):
-    """A mesma forma em duas ocorrências do CT: dentro do mesmo idioma, a comparação é a de
+    """A mesma forma em duas ocorrências do QT: dentro do mesmo idioma, a comparação é a de
     `normaliza_termo` (caixa e acento removidos, hífen preservado); entre idiomas, a de `grafia_entre_idiomas`
     (acento preservado: `taxonomia` pt e `taxonomía` es são formas distintas). Nomeada para
     que o autoteste a troque e prove que o caso falharia com a comparação errada."""
@@ -182,7 +182,7 @@ def mesma_forma(termo_a, idioma_a, termo_b, idioma_b):
 
 
 def grupos_duplicata(ocorrencias, prioridade, nativa=None):
-    """[(sobrevivente, [retiradas])] das ocorrências duplicadas de um CT, cada ocorrência
+    """[(sobrevivente, [retiradas])] das ocorrências duplicadas de um QT, cada ocorrência
     como (idioma, linha, termo). O agrupamento é **par a par**: a ocorrência que não é a
     mesma forma de nenhuma já sobrevivente sobrevive; a que é a mesma forma de uma sobrevivente
     é retirada, atribuída à primeira delas. Uma ocorrência intermediária não une duas
@@ -211,7 +211,7 @@ def grupos_duplicata(ocorrencias, prioridade, nativa=None):
 
 
 def problemas_duplicata(d):
-    """A mesma forma em mais de uma ocorrência do mesmo CT: reprova, nomeando o CT, a forma e
+    """A mesma forma em mais de uma ocorrência do mesmo QT: reprova, nomeando o QT, a forma e
     as células. A repetição dentro da mesma célula é de `problemas_repeticao`; aqui entram as
     ocorrências em células diferentes, no mesmo idioma (`normaliza_termo`) ou em idiomas
     diferentes (`grafia_entre_idiomas`). O agrupamento é o de `grupos_duplicata` (par a
@@ -233,7 +233,7 @@ def problemas_duplicata(d):
             saida.append(Problema(
                 f"{MARCA_DUPLICATA}: faceta {f['id']} ({f['ct']}): a forma {sobrevive[2]!r} "
                 f"aparece mais de uma vez — {detalhe}; a mesma forma consta uma única vez do "
-                f"CT"))
+                f"QT"))
     return saida
 
 
@@ -334,7 +334,7 @@ def conferir(ctx):
     # Célula vazia é admitida: sem decisão de validação, as linhas de descritores e de
     # sinônimos ou relacionados ficam vazias, e essa é a classificação correta. A repetição
     # na célula e entre linhas é conferida em `problemas_classificacao`.
-    # A string só pode usar termo das linhas do CT da própria faceta que compõem a STR — as
+    # A string só pode usar termo das linhas do QT da própria faceta que compõem a STR — as
     # três do quadro. É a remissão que impede string e vocabulário de divergirem em silêncio.
     # Não há mínimo de termos por string (retirado em 2026-11-24).
     rotulos = (", ".join(repr(r.texto) for r in G.LINHAS_CT[:-1]) +
@@ -345,7 +345,7 @@ def conferir(ctx):
         for termo in s["termos"]:
             if normaliza_termo(termo) not in quadro[n]:
                 problemas.append(f"faceta {n}: termo {termo!r} da string não consta das "
-                                 f"linhas {rotulos} do CT da faceta")
+                                 f"linhas {rotulos} do QT da faceta")
 
     # A STR é saída de geração a partir do quadro: a editada à mão, ou a que ficou para trás
     # de uma alteração do quadro, reprova mesmo sem que ninguém rode o gerador. E o quadro
@@ -463,7 +463,7 @@ def grafia_entre_idiomas(termo):
 
 def grupos_forma_entre_idiomas(d):
     """[(faceta, forma, ocorrências)] de cada forma que aparece em linhas diferentes entre
-    idiomas do mesmo CT, comparada pela grafia com os acentos (`grafia_entre_idiomas`). Cada
+    idiomas do mesmo QT, comparada pela grafia com os acentos (`grafia_entre_idiomas`). Cada
     ocorrência é (idioma, linha interna, termo). Conferência lexical: não pareia formas
     diferentes do mesmo conceito."""
     saida = []
@@ -483,7 +483,7 @@ def grupos_forma_entre_idiomas(d):
 
 
 def formas_entre_idiomas(d):
-    """[texto] de cada forma que aparece em linhas diferentes entre idiomas do mesmo CT,
+    """[texto] de cada forma que aparece em linhas diferentes entre idiomas do mesmo QT,
     comparada pela grafia com os acentos (`grafia_entre_idiomas`). Conferência lexical: não
     pareia formas diferentes do mesmo conceito."""
     from .termos.decisao import ROTULO                            # noqa: PLC0415
@@ -499,7 +499,7 @@ LIMITE_LEXICAL = ("A conferência entre idiomas é LEXICAL: compara a forma, com
 
 def relatos_estruturais(d):
     """Contagem por faceta e idioma e formas normalizadas em linhas diferentes entre
-    idiomas do mesmo CT. É conferência lexical, e a saída declara esse limite."""
+    idiomas do mesmo QT. É conferência lexical, e a saída declara esse limite."""
     from .termos.decisao import ROTULO                            # noqa: PLC0415
     saida = []
     for f in d["tabelas"]:
@@ -521,7 +521,7 @@ def relatos_estruturais(d):
 
 def relatos(ctx, d, estrutural=True):
     """Achados que não reprovam: divergências editoriais da classificação, contagem e
-    formas entre idiomas do CT, subsumidos usados nos blocos da base, a maior consulta da
+    formas entre idiomas do QT, subsumidos usados nos blocos da base, a maior consulta da
     base sem teto de caracteres, exceções de flexão órfãs e sondagens sem elemento.
     `estrutural=False` desliga só a conferência entre idiomas, para o autoteste provar que
     o caso falharia sem ela."""

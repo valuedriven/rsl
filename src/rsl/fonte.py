@@ -7,7 +7,7 @@ cada tabela no arquivo que a gramática declara, com a prosa na tabela `[prosa]`
 A leitura une os três num só dicionário (`fonte["dado"]`), com os campos calculados: a
 situação e a citação de todo elemento e regra que aponta sondagem, calculadas do resultado
 registrado, e o estado de cada capacidade, calculado do elemento que a sustenta. Nada disso
-se transcreve. O procedimento de busca é saída de `busca gerar` e não se lê.
+se transcreve. O procedimento de busca é saída de `base gerar` e não se lê.
 
 A validação reprova a base com PROTOCOLO_ILEGIVEL, nomeando a base, a tabela e o campo, ou o
 campo de `[prosa]` e a linha dentro dele; as demais bases não são afetadas. A marca PENDENTE reprova antes de

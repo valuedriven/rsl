@@ -5,6 +5,7 @@ Toda cópia defeituosa é gerada da estrutura lida (`d["locais"]`): "a última f
 sigla, termo ou valor do protocolo vigente.
 """
 
+import contextlib
 import re
 
 from .. import gramatica as G
@@ -33,7 +34,7 @@ def _titulo_ct(ct, *facetas):
 def casos_forma_ct(t, d):
     """[(nome, mutante, trecho)] dos defeitos de forma do controle terminológico, todos com
     PROTOCOLO_ILEGIVEL: título fora da forma, número divergente, duas facetas, faceta
-    inexistente, CT repetido, tabela sem título, forma antiga, primeira célula do cabeçalho
+    inexistente, QT repetido, tabela sem título, forma antiga, primeira célula do cabeçalho
     fora da forma, rótulo desconhecido, linha
     repetida e linha ausente. Gerados da estrutura lida: a primeira, a segunda e a última
     faceta."""
@@ -48,29 +49,29 @@ def casos_forma_ct(t, d):
     def caso(nome, mutante, trecho):
         saida.append((nome, mutante, trecho))
 
-    caso("título do CT fora da forma",
+    caso("título do QT fora da forma",
          troca_linha(t, qa["titulo"], f"{'#' * G.NIVEL_CT} Quadro de {a['id']}"),
          (G.F_TITULO_CT.rotulo, "fora da forma"))
     outra = z if z is not b else a
-    caso("CT com o número de outra faceta",
+    caso("QT com o número de outra faceta",
          troca_linha(t, qb["titulo"], _titulo_ct(b["ct"], outra["id"]))
          if outra is not b else None, (G.I_CT.rotulo, b["ct"], outra["id"]))
-    caso("CT com duas facetas",
+    caso("QT com duas facetas",
          troca_linha(t, qb["titulo"], _titulo_ct(b["ct"], b["id"], outra["id"]))
          if outra is not b else None, (G.F_TITULO_CT.rotulo, "única faceta"))
     n = len(tabs) + 90
-    caso("CT de faceta inexistente",
+    caso("QT de faceta inexistente",
          troca_linha(t, qa["titulo"], _titulo_ct(f"{p_ct}{n}", f"{p_fct}{n}")),
          (G.F_TITULO_CT.rotulo, f"{p_fct}{n}", "sem linha"))
-    caso("CT repetido",
+    caso("QT repetido",
          troca_linha(t, qb["titulo"], _titulo_ct(a["ct"], a["id"])) if b is not a else None,
          (G.I_CT.rotulo, f"{a['ct']} repetido"))
-    caso("tabela do CT sem título", remove_linhas(t, [qb["titulo"]]),
+    caso("tabela do QT sem título", remove_linhas(t, [qb["titulo"]]),
          (G.F_TITULO_CT.rotulo, "sem título", forma))
     caso("forma antiga: tabela sem título, faceta na primeira célula do cabeçalho",
          remove_linhas(troca_celula(t, qb["cabecalho"], 0, b["id"]), [qb["titulo"]]),
          (G.F_TITULO_CT.rotulo, forma, "forma antiga"))
-    caso("cabeçalho antigo sob o título CT", troca_celula(t, qa["cabecalho"], 0, a["id"]),
+    caso("cabeçalho antigo sob o título QT", troca_celula(t, qa["cabecalho"], 0, a["id"]),
          (G.T_QUADRO.rotulo, "forma antiga"))
     caso(f"primeira célula do cabeçalho diferente de `{G.CAB_QUADRO}`",
          troca_celula(t, qa["cabecalho"], 0, "Linha"),
@@ -84,10 +85,10 @@ def casos_forma_ct(t, d):
     caso("rótulo de linha com sufixo (`Termo livre e variantes`)",
          troca_celula(t, qa[G.R_LIVRE.interno], 0, f"*{G.R_LIVRE.texto} e variantes*"),
          (G.R_LIVRE.rotulo, "falta a linha"))
-    caso("linha do CT repetida",
+    caso("linha do QT repetida",
          insere_depois(t, qa[G.R_DESCRITORES.interno], linhas(t)[qa[G.R_DESCRITORES.interno]]),
          (G.R_DESCRITORES.rotulo, "repetida"))
-    caso("linha do CT ausente", remove_linhas(t, [qb[G.R_RELACIONADOS.interno]]),
+    caso("linha do QT ausente", remove_linhas(t, [qb[G.R_RELACIONADOS.interno]]),
          (G.R_RELACIONADOS.rotulo, b["ct"], "falta a linha"))
     return saida
 
@@ -109,7 +110,7 @@ def mutacoes(ctx, g):
     livres = [f["id"] for f in d["facetas"] if not f["ancora"]]
     p = d["papeis"]
     especifica = sorted(p["especificas"])[0] if p["especificas"] else None
-    idx_exec, idx_sonda = L["expressao"][d["executada"]], L["expressao"][d["sonda"]]
+    idx_exec, idx_controle = L["expressao"][d["executada"]], L["expressao"][d["controle"]]
     idx_espec = L["expressao"].get(especifica)
     c_e_comp = G.T_EXPRESSOES.colunas[1]
     c_e_finalidade = G.T_EXPRESSOES.colunas[2]
@@ -125,13 +126,13 @@ def mutacoes(ctx, g):
     def cel_inst(sigla, nome_col, valor):
         return troca_celula(t, L["instrumento"][sigla], coluna(t, cab_i, nome_col), valor)
 
-    # --- controle terminológico: forma (título CT, cabeçalho, rótulos) e coerência
+    # --- controle terminológico: forma (título QT, cabeçalho, rótulos) e coerência
     q1 = L["quadro"][f1]
     k_id0 = coluna(t, q1["cabecalho"], idiomas[0])
     livre = q1[G.R_LIVRE.interno]
     primeiro = re.split(G.SEPARADOR_TERMOS, celula(t, livre, k_id0))
     primeiro = next((x.strip() for x in primeiro if x.strip()), "")
-    caso("termo duplicado na mesma linha do CT",
+    caso("termo duplicado na mesma linha do QT",
          edita_celula(t, livre, k_id0, lambda c: f"{primeiro}, {c}"), R,
          "repetido na linha")
     caso("quadro com o separador antigo `\\- `",
@@ -175,7 +176,7 @@ def mutacoes(ctx, g):
         caso("âncora desmarcada",
              troca_celula(t, L["faceta"][ancoradas[-1]], k_f_ancora,
                           next(k for k, v in G.D_ANCORA.valores.items() if not v)),
-             P, ("candidata", "sonda"))
+             P, ("candidata", "controle"))
 
     # --- strings
     caso("string fora do padrão OR", sub_na_linha(t, L["string"][f2], r" OR ", ", "), P,
@@ -231,18 +232,18 @@ def mutacoes(ctx, g):
                           lambda c: re.sub(rf"\b{str_espec}\b", grupo_or, c, count=1)), P,
              ("2 candidatas a executada", especifica, d["executada"]))
         caso("nenhuma expressão formada só pelas âncoras",
-             edita_celula(t, idx_sonda, k_comp,
+             edita_celula(t, idx_controle, k_comp,
                           lambda c: c.rstrip("\\").rstrip() + f" AND {str_espec}" +
                           ("\\" if c.endswith("\\") else "")), P,
-             "nenhuma candidata a sonda")
-    # Sonda pela composição: uma segunda expressão só de âncoras é ambiguidade.
+             "nenhuma candidata a expressão de controle")
+    # Expressão de controle pela composição: uma segunda expressão só de âncoras é ambiguidade.
     ultima = sorted(L["expressao"], key=lambda k: _numero(k, G.I_EB.prefixo))[-1]
     nova = f"{G.I_EB.prefixo}{_numero(ultima, G.I_EB.prefixo) + 1}"
-    linha_sonda = celulas(linhas(t)[idx_sonda])
-    linha_sonda[0] = nova
+    linha_controle = celulas(linhas(t)[idx_controle])
+    linha_controle[0] = nova
     caso("duas sondas",
-         insere_depois(t, L["expressao"][ultima], monta_linha(linha_sonda)), P,
-         ("2 candidatas a sonda", d["sonda"], nova))
+         insere_depois(t, L["expressao"][ultima], monta_linha(linha_controle)), P,
+         ("2 candidatas a expressão de controle", d["controle"], nova))
     if len(p["especificas"]) > 1:
         # A executada continua a única com OR, mas deixa de ser a união das específicas.
         e_a, e_b = sorted(p["especificas"])[:2]
@@ -293,8 +294,8 @@ def mutacoes(ctx, g):
                           "limiar_precisao"), P,
              ("limiar_precisao", "desconhecido", "fracao_cega"))
         caso("capacidade de triagem não inteira",
-             troca_celula(t, L["parametro_qualidade"]["capacidade_triagem"], k_valor, "15%"),
-             P, ("capacidade_triagem", "inteiro positivo"))
+             troca_celula(t, L["parametro_qualidade"]["capacidade_filtragem"], k_valor, "15%"),
+             P, ("capacidade_filtragem", "inteiro positivo"))
         caso("chave antiga do limiar de recuperação na tabela",
              troca_celula(
                  t, L["parametro_qualidade"]["limiar_recuperacao_sementes"], k_param,
@@ -312,11 +313,11 @@ def mutacoes(ctx, g):
                           lambda c: c + " Abaixo de 5%, manter.")
              if idx_uso_exec is not None else None, P,
              ("Uso dos resultados", "percentual", "sensibilidade"))
-        idx_uso_sonda = L["expressao"].get(d["sonda"])
-        caso("percentual repetido no uso da sonda",
-             edita_celula(t, idx_uso_sonda, G.COLUNA_USO,
+        idx_uso_controle = L["expressao"].get(d["controle"])
+        caso("percentual repetido no uso da expressão de controle",
+             edita_celula(t, idx_uso_controle, G.COLUNA_USO,
                           lambda c: c + " Entre 5% e 15%, inconclusivo.")
-             if idx_uso_sonda is not None else None, P,
+             if idx_uso_controle is not None else None, P,
              ("Uso dos resultados", "percentual", "sensibilidade"))
     else:
         g.falha("mutação não aplicada: tabela de parâmetros de qualidade ausente")
@@ -365,9 +366,9 @@ def mutacoes(ctx, g):
         regra = next((i for i, l in linhas_do_trecho(t, G.S_ESCADA)
                       if G.TRECHO_ESCADA.padrao.search(l)), None)
         caso("valor repetido na regra de decisão",
-             sub_na_linha(t, regra, r"volume acima de `capacidade_triagem`",
+             sub_na_linha(t, regra, r"volume acima de `capacidade_filtragem`",
                           "volume acima de 2000 registros") if regra is not None else None,
-             P, ("Regra de decisão da escada", "capacidade_triagem"))
+             P, ("Regra de decisão da escada", "capacidade_filtragem"))
         caso("percentual repetido na regra de decisão",
              sub_na_linha(t, regra, r"abaixo de `limiar_recuperacao_sementes`",
                           "abaixo de 80%") if regra is not None else None,
@@ -487,9 +488,9 @@ def precedencia(ctx, g):
         ("limiar sem linha na tabela vale pelo padrão", "limiar_recuperacao_sementes",
          remove_linhas(t, [L["parametro_qualidade"]["limiar_recuperacao_sementes"]])
          if "parametro_qualidade" in L else None),
-        ("capacidade de triagem sem linha na tabela vale pelo padrão", "capacidade_triagem",
-         remove_linhas(t, [L["parametro_qualidade"]["capacidade_triagem"]])
-         if "capacidade_triagem" in L.get("parametro_qualidade", {}) else None),
+        ("capacidade de triagem sem linha na tabela vale pelo padrão", "capacidade_filtragem",
+         remove_linhas(t, [L["parametro_qualidade"]["capacidade_filtragem"]])
+         if "capacidade_filtragem" in L.get("parametro_qualidade", {}) else None),
         ("tabela ausente: todos os parâmetros valem pelo padrão", None, sem_tabela(t)),
     ]
     for nome, param, mutante in casos:
@@ -619,7 +620,7 @@ def estrutural(ctx, g):
     else:
         g.falha("quadro com colunas de idioma em outra ordem: o protocolo tem um só idioma")
 
-    # Rótulos do CT sem a ênfase e com espaços nas pontas: lidos como as mesmas linhas.
+    # Rótulos do QT sem a ênfase e com espaços nas pontas: lidos como as mesmas linhas.
     mut = t
     for q in L["quadro"].values():
         for r in G.LINHAS_CT:
@@ -627,7 +628,7 @@ def estrutural(ctx, g):
     cod, msgs = resultado(lambda: ctx.com_texto(mut).protocolo())
     iguais = cod == Saida.OK and [f["linhas"] for f in ctx.com_texto(mut).protocolo()[
         "tabelas"]] == [f["linhas"] for f in d["tabelas"]]
-    g.testa("rótulos do CT sem ênfase são lidos como as mesmas linhas", mut != t and iguais,
+    g.testa("rótulos do QT sem ênfase são lidos como as mesmas linhas", mut != t and iguais,
             f"{cod.name} {msgs[:1]}")
 
     # Critério "Não aplicável": é lido e fica fora da seleção. O critério que declara o
@@ -653,3 +654,61 @@ def estrutural(ctx, g):
     else:
         g.falha("mutação não aplicada: critério com ação "
                 f"{G.ACAO_NAO_APLICAVEL!r} (o protocolo não declara o recorte)")
+
+
+@contextlib.contextmanager
+def _gramatica_antiga(trocas):
+    """A gramática com o nome antigo de volta: `{(objeto, atributo): valor}`. É a recusa
+    desligada, que prova que o caso reprova pelo nome e não por outra causa."""
+    guardados = {(o, a): getattr(o, a) for (o, a) in trocas}
+    for (o, a), v in trocas.items():
+        setattr(o, a, v)
+    try:
+        yield
+    finally:
+        for (o, a), v in guardados.items():
+            setattr(o, a, v)
+
+
+def formas_antigas(ctx, g):
+    """Formas do protocolo renomeadas pela change `refatoracao-terminologica`: `### CTn`, a
+    coluna "Execução" e o parâmetro `capacidade_triagem` reprovam com PROTOCOLO_ILEGIVEL,
+    nomeando a forma nova. Com a recusa desligada (a gramática antiga de volta, ou o
+    nome antigo fora da tabela de renomeados), o caso deixa de reprovar pelo nome novo: não
+    reprova por outra causa."""
+    t, d = ctx.texto, ctx.protocolo()
+    L = d["locais"]
+    le = lambda m: ctx.com_texto(m).protocolo()                      # noqa: E731
+
+    def com_desligada(nome, mutante, trechos, trocas):
+        g.espera(nome, mutante, t, le, P, trechos)
+        if mutante is not None:
+            with _gramatica_antiga(trocas):
+                cod, msgs = resultado(lambda: le(mutante))
+            tr = (trechos,) if isinstance(trechos, str) else trechos
+            g.testa(f"com a recusa desligada, o caso falha: {nome}",
+                    cod == Saida.OK or not all(x in " ".join(msgs) for x in tr),
+                    f"{cod.name} {msgs[:1]}")
+
+    antigo = t
+    for f in d["tabelas"]:
+        antigo = troca_linha(antigo, L["quadro"][f["id"]]["titulo"],
+                             _titulo_ct("CT" + f["id"][len(G.I_FCT.prefixo):], f["id"]))
+    com_desligada("título `### CTn (FCTn)` do quadro terminológico", antigo,
+                  (G.F_TITULO_CT.rotulo, G.F_TITULO_CT.texto),
+                  {(G.I_CT, "prefixo"): "CT", (G.I_CT, "padrao"): re.compile(r"CT(\d+)")})
+
+    cab_e = L["cabecalho_expressoes"]
+    k_modo = G.T_EXPRESSOES.colunas.index("Modo de execução")
+    antiga = tuple("Execução" if c == "Modo de execução" else c for c in G.T_EXPRESSOES.colunas)
+    com_desligada("coluna `Execução` da tabela de expressões",
+                  troca_celula(t, cab_e, k_modo, "Execução"), "Modo de execução",
+                  {(G.T_EXPRESSOES, "colunas"): antiga})
+
+    if "parametro_qualidade" in L:
+        k_param = coluna(t, L["cabecalho_parametros"], "Parâmetro")
+        nova, velha = "capacidade_filtragem", "capacidade_triagem"
+        com_desligada("parâmetro `capacidade_triagem` na tabela de parâmetros",
+                      troca_celula(t, L["parametro_qualidade"][nova], k_param, velha),
+                      (velha, f"renomeado para `{nova}`"),
+                      {(G, "PARAMETRO_RENOMEADO"): {}})

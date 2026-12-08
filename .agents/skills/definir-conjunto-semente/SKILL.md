@@ -138,7 +138,7 @@ trabalho:
 5. **a fonte cita a semente pelo DOI, não pelo `id`**: a renumeração não toca a fonte. Fonte
    que ainda cita o DOI retirado — na tabela `[[sementes]]` ou no marcador
    `{semente:DOI}` da prosa — reprova a leitura, nomeando o DOI; retirar a citação. Por fim,
-   `python3 -m rsl busca gerar --gravar`, sem base, regenera os procedimentos com os `id`
+   `python3 -m rsl base gerar --gravar`, sem base, regenera os procedimentos com os `id`
    novos; conferir que nenhuma observação ou marcador foi para a linha de outro estudo.
 
 Tirar o item da coleção do Zotero vem depois da retirada do arquivo:
@@ -173,7 +173,7 @@ python3 -m rsl cobertura ensaiar
 O comando lê as sementes do arquivo de sementes e o título, as palavras-chave e o resumo de
 cada uma da cópia da coleção do Zotero, e **imprime no terminal**, por semente e faceta, os
 termos encontrados e o campo onde apareceram, quantas sementes satisfazem as composições da
-executada e da sonda só pelo título e pelos três campos, com as que não a satisfazem, o
+executada e da expressão de controle só pelo título e pelos três campos, com as que não a satisfazem, o
 campo ausente na cópia e a faceta alinhada
 sem termo. Não grava arquivo. As palavras-chave vêm da OpenAlex, e não da base: é ensaio,
 não medição.
@@ -228,5 +228,5 @@ e `id` de semente escrito por extenso na prosa reprovam a leitura. O **estado** 
 das sementes não entra: está no registro de execução.
 
 Alterar o arquivo de sementes depois de gerado o procedimento defasa a lista de sementes de
-cada base: rodar `python3 -m rsl busca gerar --gravar` antes de
+cada base: rodar `python3 -m rsl base gerar --gravar` antes de
 `python3 -m rsl documentos validar`.

@@ -13,7 +13,7 @@ Gramática de leitura do guia (a forma do guia é contrato, exibida por `gramati
   sem passos, até o próximo `###` ou `##`;
 - `- <passo>` na coluna 0 é um passo; a marca `(adaptação do projeto)` no fim declara o
   passo de adaptação; sem ela, o passo é do modelo;
-- `  - <Rótulo>: <valor>` é um subitem do passo; os rótulos são `Fonte`, `Fontes`, `Script`,
+- `  - <Rótulo>: <valor>` é um subitem do passo; os rótulos são `Documento`, `Documentos`, `Script`,
   `Scripts`, `Skill`, `Skills`, `Apoio` e `Ordem`, com o plural igual ao singular; é rótulo o
   texto antes do primeiro `:` com até duas palavras e sem crase, e rótulo fora da lista é
   forma ilegível (DADOS);
@@ -376,7 +376,7 @@ def le_guia(texto, grupos, comandos, arquivo="[documentos] guia"):
 
     for passo, (rotulo, itens) in pendentes:
         for valor, continuou in itens:
-            if rotulo == "Fonte":
+            if rotulo == "Documento":
                 passo.fonte.append(valor.strip())
             elif rotulo == "Skill":
                 passo.skills.extend(_CRASE.findall(valor))

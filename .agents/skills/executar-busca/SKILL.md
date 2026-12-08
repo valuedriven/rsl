@@ -28,7 +28,7 @@ se executa até a sondagem que a sustenta ter resultado.
 
 Só **EB4** é busca definitiva nas bases. EB1 tem a pertinência calculada localmente sobre os
 registros exportados; EB2 e EB3 vão à base apenas no teste de fidelidade da derivação; e
-**EB5** roda uma única vez como sonda de sensibilidade, fora do corpus.
+**EB5** roda uma única vez como expressão de controle de sensibilidade, fora do corpus.
 
 **Recorte local.** A base cujo procedimento declara o critério de intervalo temporal com
 `destino = "local"` executa a consulta e a página **sem filtro de data**: o recorte se aplica
@@ -113,7 +113,7 @@ sem coleção no Zotero e sem cache, e as análises a leem como zero registros. 
 perder, `execucoes obter` recompõe a partir da coleção e dos itens movidos pela deduplicação. A
 importação recusa, antes do Zotero e sem gravar, a execução cuja STR do protocolo ou cujo
 procedimento da base esteja defasado em relação à geração; a correção é regenerar a fonte
-(`termos validar --gravar` para a STR, `busca gerar <sigla> --gravar` para o procedimento).
+(`termos validar --gravar` para a STR, `base gerar <sigla> --gravar` para o procedimento).
 
 **Rodada inteira por manifesto.** Exportadas as execuções de uma rodada, anota-se cada uma
 num manifesto TOML (uma `[[execucoes]]` por exportação, com `base`, `expressao`, `arquivo`,
@@ -139,4 +139,4 @@ registro, estado, histórico nem justificativa de decisão.
 
 Medida nova que entre em documento é **calculada a partir dos dados**, nunca transcrita da
 conversa — ver `AGENTS.md` §7. Retenção de proximidade medida em par mínimo é **limite inferior**:
-11,0% na sonda contra 15,4% e 18,1% nas facetas completas.
+11,0% na expressão de controle contra 15,4% e 18,1% nas facetas completas.

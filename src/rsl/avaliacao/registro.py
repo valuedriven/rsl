@@ -9,6 +9,7 @@ import pathlib
 import re
 from dataclasses import dataclass, field
 
+from .. import gramatica as G
 from ..config import relativo
 
 
@@ -72,11 +73,11 @@ def _mesma_familia(a, fa, b, fb, exigir_mesmo_numero=True):
 
 
 def _impoe_fct_ct(de, para, d=None):
-    return _mesma_familia(de, "FCT", para, "CT")
+    return _mesma_familia(de, "FCT", para, "QT")
 
 
 def _impoe_ct_str(de, para, d=None):
-    return _mesma_familia(de, "CT", para, "STR")
+    return _mesma_familia(de, "QT", para, "STR")
 
 
 def _impoe_str_eng(de, para, d=None):
@@ -207,7 +208,7 @@ def _medida_fidelidade(ctx):
 
 def _medida_sensibilidade(ctx):
     """A verificação `sensibilidade` do dossiê é a fração elegível da amostra (critério B03);
-    a perda bruta da sonda é o indicador `sensibilidade` do relatório, que não entra na
+    a perda bruta da expressão de controle é o indicador `sensibilidade` do relatório, que não entra na
     rubrica."""
     from ..busca import Busca                                      # noqa: PLC0415
     from ..busca.indicadores import calcula                        # noqa: PLC0415
@@ -415,7 +416,7 @@ MEDIDAS = {
                               "Divergência simétrica do teste de fidelidade",
                               executa=_medida_fidelidade),
     "sensibilidade": Verificacao("sensibilidade", "medida",
-                                 "Amostra da sonda classificada e fração elegível",
+                                 f"Amostra da {G.EXPRESSAO_CONTROLE} classificada e fração elegível",
                                  executa=_medida_sensibilidade),
     "calibracao": Verificacao("calibracao", "medida",
                               "Registros da executada reconhecidos na EB1 (descritiva)",
@@ -484,7 +485,7 @@ def componentes_nomeados(v, problema, componentes, bases):
     """O componente do grafo de que a reprovação `problema` da verificação `v` trata: o
     primeiro que ela nomeia, o sujeito da mensagem (`STR4: difere da gerada do quadro de
     FCT4` trata de STR4, e FCT4 é só a origem citada). Conta como nomeado o id do grafo
-    citado no texto (FCTn, CTn, STRn, EBn…) e a base (`<sigla>:` no início ou a pasta da
+    citado no texto (FCTn, QTn, STRn, EBn…) e a base (`<sigla>:` no início ou a pasta da
     base), que vale o componente da base da verificação (`v.componente_da_base`, ou PROC
     quando cita o procedimento). `bases` é {sigla: pasta}. Vazio: não localizada. Nomeada
     para que o autoteste a desligue e prove que o caso falharia."""
@@ -507,6 +508,6 @@ def componentes_nomeados(v, problema, componentes, bases):
 
 def casa(componente, lado):
     """O componente nomeado pela reprovação é o lado da aresta ou membro numerado da família
-    genérica que o lado nomeia (CT2 casa com CT; CT não casa com CT2)."""
+    genérica que o lado nomeia (QT2 casa com QT; QT não casa com QT2)."""
     return componente == lado or (lado.isalpha() and componente.startswith(lado)
                                   and componente[len(lado):].isdigit())

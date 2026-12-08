@@ -19,7 +19,7 @@ vocabulário canônico em conteúdo: uma acrescenta flexão morfológica, outra 
 outra deixa termos fora da string, declarados um a um, e executa por consultas curadas. Tratá-las como cópias produziria a
 sintaxe de uma com o vocabulário suposto de outra.
 
-A cadeia é **CT → STR visual → engine → adaptador → STR por base → procedimento**. O CT é a
+A cadeia é **QT → STR visual → engine → adaptador → STR por base → procedimento**. O QT é a
 fonte; a STR visual é a leitura básica do quadro, relatada pela seção das STRs de `termos
 validar` e detalhada por `strings gerar`; o engine
 deriva singular e variantes de padrão sem conhecer base; o adaptador escolhe as classes de
@@ -66,10 +66,10 @@ não declarada não se aplica.
 O passo pressupõe as **fontes registradas no protocolo** (§Fontes de informação) e o
 **conjunto-semente definido** (`definir-conjunto-semente`): o procedimento lê as bases do
 protocolo e as sementes atribuídas a cada base. A ordem é sempre: STRs gravadas
-(`termos validar --gravar`; o detalhe é de `strings gerar`) → fonte → `busca gerar`
+(`termos validar --gravar`; o detalhe é de `strings gerar`) → fonte → `base gerar`
 (ensaio, revisado) →
-`busca gerar --gravar` → `documentos validar`. Alterar as sementes depois de gerado o
-procedimento exige regenerá-lo (`busca gerar --gravar`). O procedimento editado à mão
+`base gerar --gravar` → `documentos validar`. Alterar as sementes depois de gerado o
+procedimento exige regenerá-lo (`base gerar --gravar`). O procedimento editado à mão
 reprova na conferência por igualdade; a correção é na fonte.
 
 ## O procedimento de busca é operacional
@@ -104,7 +104,7 @@ a importação dos retornos, de `executar-busca`.
 
 | Operação | Disparo | O que muda no procedimento |
 | --- | --- | --- |
-| **Procedimento novo** | base nova nas fontes do protocolo | tudo; exige a base já registrada no protocolo; começa por `python3 -m rsl busca iniciar <sigla>`, e a lista de marcas `PENDENTE` da fonte criada é a lista de trabalho |
+| **Procedimento novo** | base nova nas fontes do protocolo | tudo; exige a base já registrada no protocolo; começa por `python3 -m rsl base iniciar <sigla>`, e a lista de marcas `PENDENTE` da fonte criada é a lista de trabalho |
 | **Propagação de emenda** | mudou vocabulário, expressão, critério ou recorte no protocolo | as seções afetadas; mudança que altere a recuperação é emenda de busca |
 | **Sintaxe nova** | documentação consultada ou sondagem registrada | `[[sintaxe]]` e o que dela depende |
 | **Auditoria** | pedido de revisão ou divergência encontrada | nada, até o pesquisador decidir; relatar |
@@ -131,7 +131,7 @@ desde a última leitura, e essa edição é o ponto de partida:
 1. `README.md` — mapa, nomes de arquivo e precedência; `docs/procedimentos.md` — comandos;
    `python3 -m rsl configuracao mostrar` — limiares em uso e a origem de cada um.
 2. O protocolo de estratégia: questão, facetas e âncoras, controle terminológico por linha e
-   idioma, strings, expressões (a executada e a sonda, identificadas pela composição) e as
+   idioma, strings, expressões (a executada e a expressão de controle, identificadas pela composição) e as
    suas notas, critérios de elegibilidade e fontes; o conjunto-semente vem do arquivo de
    sementes (`[documentos] sementes`). **É a fonte do vocabulário**; nada dele se reescreve
    de memória.
@@ -228,7 +228,7 @@ esperado em recall, e pede a decisão.
 
 - As **cinco expressões** mantêm a composição e a contenção do protocolo
   (`elaborar-expressoes-de-busca`). `[[execucao.expressoes]]` dá o título de cada uma e, só quando difere do papel lido do
-  protocolo, o `estatuto` (executada, fidelidade, derivada, sonda). Expressão derivada não
+  protocolo, o `estatuto` (executada, fidelidade, derivada, expressão de controle). Expressão derivada não
   leva bloco.
 - **Forma de execução** (`[execucao] forma`): `unica`, `particionada` (o gerador parte pelo
   teto, com as mesmas âncoras em todas as partes) ou `curada`, com as consultas escritas à

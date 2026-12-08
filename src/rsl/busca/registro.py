@@ -6,6 +6,7 @@ import hashlib
 import json
 import re
 
+from .. import gramatica as G
 from ..config import relativo
 from ..dados import CMD_IMPORTAR
 from ..erros import DadosInvalidos, Reprovado
@@ -154,14 +155,14 @@ def exige_vigentes(b, sigla, expressoes, validas):
     raise Reprovado("\n".join(linhas))
 
 
-MOTIVO_SONDA = "sonda"
+MOTIVO_CONTROLE = G.PAPEL_CONTROLE
 MOTIVO_CONFERENCIA = "execução direta de conferência"
 
 
 def selecao_do_corpus(b, validas):
     """(lidas, deixadas de fora): o corpus é só a expressão executada.
 
-    A sonda fica fora do corpus pelo protocolo, e as execuções diretas das expressões de
+    A expressão de controle fica fora do corpus pelo protocolo, e as execuções diretas das expressões de
     conferência são subconjuntos da executada: lidas, inflariam as contagens brutas e a
     coluna `duplicata_de` sem acrescentar registro. Cada deixada de fora leva o motivo."""
     lidas, fora = [], []
@@ -169,7 +170,7 @@ def selecao_do_corpus(b, validas):
         if c.get("expressao") == b.executada:
             lidas.append(c)
         else:
-            motivo = MOTIVO_SONDA if c.get("expressao") == b.sonda else MOTIVO_CONFERENCIA
+            motivo = MOTIVO_CONTROLE if c.get("expressao") == b.controle else MOTIVO_CONFERENCIA
             fora.append((c, motivo))
     return lidas, fora
 

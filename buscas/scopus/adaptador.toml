@@ -1,6 +1,6 @@
 # adaptador.toml de Scopus (BD2) — o que a base faz: sintaxe, regras de montagem, capacidades e notas de sintaxe.
 # Um dos três arquivos editáveis da pasta da base; `procedimento.md` é gerado deles por
-# `python3 -m rsl busca gerar scopus --gravar`. Esquema: `python3 -m rsl gramatica mostrar`.
+# `python3 -m rsl base gerar scopus --gravar`. Esquema: `python3 -m rsl gramatica mostrar`.
 
 # ------------------------------------------------------------------ §1 sintaxe
 [[sintaxe]]

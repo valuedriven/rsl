@@ -4,6 +4,7 @@ mesma expressão na base."""
 import csv
 import pathlib
 
+from .. import gramatica as G
 from ..config import relativo
 from ..erros import DadosInvalidos, Uso
 from ..saida import Saida
@@ -27,8 +28,8 @@ def mede_divergencia(b, base, expr, caminho=None, saida=print):
     """
     ident = b.exige_expressao(expr)
     bd, sigla = b.exige_bd(base)
-    if ident == b.sonda:
-        raise Uso(f"{b.sonda} é a sonda de sensibilidade, não expressão de conferência: o "
+    if ident == b.controle:
+        raise Uso(f"{b.controle} é a {G.EXPRESSAO_CONTROLE} de sensibilidade, não expressão de conferência: o "
                   f"conjunto dela é superconjunto de {b.executada} e não se deriva da "
                   f"exportação da executada. Use  python3 -m rsl sensibilidade medir <base>.")
     if ident == b.executada:
@@ -106,8 +107,8 @@ def fidelidade(b, base, expr, caminho=None):
     Sem ARQUIVO, a execução direta são as exportações registradas da expressão na base."""
     _, sigla = b.exige_bd(base)
     ident = b.exige_expressao(expr)
-    if ident not in (b.sonda, b.executada):
-        # `mede_divergencia` recusa a sonda e a executada com USO; para as demais, a guarda
+    if ident not in (b.controle, b.executada):
+        # `mede_divergencia` recusa a expressão de controle e a executada com USO; para as demais, a guarda
         # vem antes de ler o conjunto derivado. Com ARQUIVO, só a executada se confere.
         _, validas = carrega_consultas(b)
         exige_vigentes(b, sigla, (b.executada,) if caminho is not None else (b.executada, ident),

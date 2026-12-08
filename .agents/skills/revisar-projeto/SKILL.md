@@ -99,7 +99,7 @@ contra o artefato citado — arquivo, linha, execução, contagem.
 | objeto | questão principal | conferência manual: as mesmas operações nomeadas |
 | regra de inclusão | elegibilidade e 1ª filtragem | fonte única documental: a regra no protocolo e no critério da 1ª filtragem; o plano remete. Conferência manual |
 | quadro terminológico | strings | construção: a seção das STRs de `termos validar` relata a diferença e `termos validar --gravar` regrava as STRs do quadro; `strings gerar` detalha, e `documentos validar` reprova STR divergente da gerada e termo em duas facetas |
-| facetas | expressões de busca | construção: `busca gerar` compõe os blocos das STRs, e `documentos validar` reprova composição que cite string inexistente ou omita âncora |
+| facetas | expressões de busca | construção: `base gerar` compõe os blocos das STRs, e `documentos validar` reprova composição que cite string inexistente ou omita âncora |
 | seção do plano (`docs/plano.md`) | remissão de outro instrumento | citação por chave; conferência manual ao alterar a seção |
 | contra-escopo | critérios de exclusão | conferência manual: cada revisão autônoma com o seu critério |
 
@@ -157,7 +157,7 @@ questão):
 - termo genérico que satisfaz a faceta quase sempre;
 - conceito da questão sem termo na string;
 - operador que muda a definição operacional entre bases;
-- sonda que não mede o que declara medir.
+- expressão de controle que não mede o que declara medir.
 
 ## 6. Conjunto-semente
 

@@ -218,7 +218,7 @@ roteiro fica intacto, e o bloco não se edita à mão (o selo divergente reprova
 resultado, o elemento **já está** na situação da leitura observada, com a citação do
 resultado: a situação, a citação e o estado das capacidades que o elemento sustenta são
 calculados na leitura da fonte, e o comando os exibe. Não há mudança a levar à fonte; basta
-regenerar o procedimento (`busca gerar <sigla> --gravar`, em `adaptar-base`). Elemento que continua não verificado mantém a sondagem no roteiro,
+regenerar o procedimento (`base gerar <sigla> --gravar`, em `adaptar-base`). Elemento que continua não verificado mantém a sondagem no roteiro,
 ou passa a declarar `situacao = "nao_verificado"` com o motivo de não a ter.
 
 Sondagem refeita substitui o resultado anterior, e a citação calculada acompanha o resultado

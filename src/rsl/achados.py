@@ -23,8 +23,8 @@ CMD = "python3 -m rsl"
 
 
 def _gerar(siglas):
-    return " e ".join(f"`{CMD} busca gerar {s} --gravar`" for s in siglas) \
-        or f"`{CMD} busca gerar <sigla> --gravar`"
+    return " e ".join(f"`{CMD} base gerar {s} --gravar`" for s in siglas) \
+        or f"`{CMD} base gerar <sigla> --gravar`"
 
 
 def _arquivo(siglas, nome):

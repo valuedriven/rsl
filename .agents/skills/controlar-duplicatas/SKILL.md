@@ -12,7 +12,7 @@ e em toda contagem do relato.
 ## 1. A passagem por identificador é do script
 
 `registros deduplicar` lê as coleções de execução do corpus no Zotero — o mesmo corpus da
-derivação: só as execuções da expressão executada, com status válido; a sonda e as execuções
+derivação: só as execuções da expressão executada, com status válido; a expressão de controle e as execuções
 diretas de conferência ficam de fora, não são tocadas e não entram na contagem —, na ordem
 do corpus (bases na ordem da tabela do protocolo; execuções na ordem do registro), e agrupa
 pela chave de deduplicação: o **DOI normalizado**; sem DOI, o **título normalizado**. Só a chave exata

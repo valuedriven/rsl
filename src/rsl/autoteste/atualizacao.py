@@ -3,7 +3,7 @@
 
 A cascata roda sobre o contexto do autoteste (documento corrente coerente), com o defeito
 injetado em memória: a pasta de uma base ilegível, uma reprovação que não nomeia componente,
-uma que nomeia CT de uma faceta. `dependencias atualizar` roda com executor e recarga simulados:
+uma que nomeia QT de uma faceta. `dependencias atualizar` roda com executor e recarga simulados:
 nenhum comando grava em disco.
 """
 
@@ -66,7 +66,7 @@ def atribuicao(ctx, g):
             not por_comp and not soltas, f"{list(por_comp)} {soltas[:1]}")
 
     # Pasta ilegível de uma base: a reprovação de `documento_coerente` nomeia a base, cabe
-    # ao ADP e não a FCT → CT nem a FCTn → CTn.
+    # ao ADP e não a FCT → QT nem a FCTn → QTn.
     sigla = d["bases"][-1]["sigla"]
     bruta = ctx.fonte_bruta(sigla, ctx.config.fonte(sigla))
     arquivos = dict(bruta["arquivos"])
@@ -116,13 +116,13 @@ def atribuicao(ctx, g):
     # Reprovação que nomeia a faceta: cabe à aresta dela e à genérica, não às outras.
     fct = d["facetas"][0]["id"]
     n = fct[len("FCT"):]
-    with _check("documento_coerente", [f"faceta {fct}: termo sintético fora do CT{n}"]):
+    with _check("documento_coerente", [f"faceta {fct}: termo sintético fora do QT{n}"]):
         itens, por_comp, soltas, cod = C.cascata(ctx, r, d)
     doc = _arestas(itens, "documento_coerente")
-    outras = {k: v for k, v in doc.items() if k not in ((fct, f"CT{n}"), ("FCT", "CT"))}
-    g.testa(f"reprovação de {fct}: defasa {fct} → CT{n} e FCT → CT, e as demais saem "
+    outras = {k: v for k, v in doc.items() if k not in ((fct, f"QT{n}"), ("FCT", "QT"))}
+    g.testa(f"reprovação de {fct}: defasa {fct} → QT{n} e FCT → QT, e as demais saem "
             f"`ok na aresta`",
-            doc.get((fct, f"CT{n}")) == "defasado" and doc.get(("FCT", "CT")) == "defasado"
+            doc.get((fct, f"QT{n}")) == "defasado" and doc.get(("FCT", "QT")) == "defasado"
             and outras and set(outras.values()) == {"ok na aresta"}, f"{doc}")
 
 
@@ -146,18 +146,18 @@ def comando_da_aresta(ctx, g):
             cod == P and f"{manual['de']} → {manual['para']}" in texto, f"{cod} {texto[-120:]}")
     manual.pop("comando")
     remedir = next(a for a in dado["arestas"] if a["de"] == "EXEC" and a["para"] == "MET")
-    remedir["comando"] = "busca gerar"
+    remedir["comando"] = "base gerar"
     cod, texto = _quieto(lambda: RUB.le_dado(dado))
     g.testa("comando em aresta `remedir` (EXEC → MET) reprova com PROTOCOLO_ILEGIVEL, "
             "nomeando a aresta e o comando",
-            cod == P and "EXEC → MET" in texto and "busca gerar" in texto,
+            cod == P and "EXEC → MET" in texto and "base gerar" in texto,
             f"{cod} {texto[-160:]}")
     remedir.pop("comando")
     cod, texto = _quieto(lambda: RUB.le_dado(dado))
     g.testa("o grafo corrente, com os comandos declarados, é lido",
             not isinstance(cod, Saida) or cod != P, texto[-120:])
     g.testa("a gramática declara o conjunto fechado dos comandos",
-            set(G.COMANDOS_DE_REGENERACAO) == {"strings gerar", "busca gerar",
+            set(G.COMANDOS_DE_REGENERACAO) == {"strings gerar", "base gerar",
                                                 "catalogo gerar"})
 
 
@@ -165,8 +165,8 @@ def atualizar(ctx, g):
     d = ctx.protocolo()
     fct = d["facetas"][-1]["id"]
     idx = d["locais"]["string"][fct]
-    # STR que só difere da gerada: sem o primeiro termo, todos os demais do próprio CT (o
-    # termo inventado reprovaria também a pertença ao CT, que é de outra aresta).
+    # STR que só difere da gerada: sem o primeiro termo, todos os demais do próprio QT (o
+    # termo inventado reprovaria também a pertença ao QT, que é de outra aresta).
     termos = d["strings"][fct]["termos"][1:]
     defasado = ctx.com_texto(troca_celula(ctx.texto, idx, 2, "(" + " OR ".join(
         f'"{x}"' for x in termos) + ")"))
@@ -190,14 +190,14 @@ def atualizar(ctx, g):
                                           recarrega=lambda: estado["ctx"]))
 
     cod, out = roda(False)
-    g.testa(f"ensaio: lista CT{n} → STR{n} com `strings gerar`, e nenhum comando é "
-            f"executado", cod == Saida.OK and f"CT{n} → STR{n}" in out
+    g.testa(f"ensaio: lista QT{n} → STR{n} com `strings gerar`, e nenhum comando é "
+            f"executado", cod == Saida.OK and f"QT{n} → STR{n}" in out
             and "strings gerar" in out and not executados and "nada foi gravado" in out,
             f"{cod} {executados} {out[-200:]}")
     cod, out = roda(True)
     g.testa("regeneração em cadeia: executa `strings gerar` uma vez, confere a aresta e "
             "termina com OK", cod == Saida.OK and executados == ["strings gerar"]
-            and f"CT{n} → STR{n}" in out and "PARADA" not in out,
+            and f"QT{n} → STR{n}" in out and "PARADA" not in out,
             f"{cod} {executados} {out[-300:]}")
     g.testa("regeneração em cadeia: lista `EXEC → MET` como `remedir`, pendente, e não o "
             "executa", "EXEC → MET: remedir" in out

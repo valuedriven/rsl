@@ -1,6 +1,6 @@
 # estrategia.toml de BRAPCI (BD4) — o que se decide fazer na base: critérios, cobertura, composição, execução, sementes, ressalvas e prosa de execução.
 # Um dos três arquivos editáveis da pasta da base; `procedimento.md` é gerado deles por
-# `python3 -m rsl busca gerar brapci --gravar`. Esquema: `python3 -m rsl gramatica mostrar`.
+# `python3 -m rsl base gerar brapci --gravar`. Esquema: `python3 -m rsl gramatica mostrar`.
 
 ressalvas = [
   "Alterar as consultas exige repetir as sondagens pertinentes da seção 1.",

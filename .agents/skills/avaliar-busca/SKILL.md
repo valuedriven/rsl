@@ -41,18 +41,18 @@ python3 -m rsl recuperacao medir
 ```
 
 Lê o conjunto-semente e, de `data/consulta_bases.json`, as execuções da expressão
-executada e, à parte, as da sonda — em cada base, só a **execução mais recente** de cada uma
+executada e, à parte, as da expressão de controle — em cada base, só a **execução mais recente** de cada uma
 (as partes com a maior data e hora; a anterior ainda ativa fica de fora, listada com o motivo,
 e cada execução lida ou deixada de fora aparece com a data e hora; as execuções diretas de
 conferência ficam de fora). Casa por título normalizado e pelo DOI, relatando por qual dos
 dois casou, e, na falta de ambos, procura candidato por prefixo de título. Imprime a
 recuperação da executada sobre o conjunto-semente, todo de validação: a proporção recuperada
 e a comparação com o limiar, que **decide a passagem**. Ao lado de cada semente, a situação
-na sonda, e no resumo a **recuperação informativa da sonda**, com o mesmo casamento: não se
-compara ao limiar, não decide a passagem nem muda o código de saída; sem execução da sonda
-registrada, sai "não medida". Uma semente recuperada só na sonda mostra que a perda está no
-que a executada acrescenta à sonda — insumo da anatomia (§3), não acerto da busca. Data e
-hora ilegível numa execução ativa da executada ou da sonda é DADOS, nomeando a execução.
+na expressão de controle, e no resumo a **recuperação informativa da expressão de controle**, com o mesmo casamento: não se
+compara ao limiar, não decide a passagem nem muda o código de saída; sem execução da expressão de controle
+registrada, sai "não medida". Uma semente recuperada só na expressão de controle mostra que a perda está no
+que a executada acrescenta à expressão de controle — insumo da anatomia (§3), não acerto da busca. Data e
+hora ilegível numa execução ativa da executada ou da expressão de controle é DADOS, nomeando a execução.
 Não se exibe intervalo (decisão do pesquisador, 2026-12-02).
 **Prefixo é indício, nunca acerto**: o candidato por
 prefixo sem o DOI da semente é impresso como `[? ]` e **não entra no numerador** — exige
@@ -83,7 +83,7 @@ python3 -m rsl cobertura ensaiar
 
 Imprime, por semente e faceta, os termos encontrados e o campo onde apareceram (T título,
 P palavras-chave, R resumo), quantas sementes satisfazem as composições da executada e da
-sonda só pelo título e pelos três campos, com as que não a satisfazem, o campo ausente na
+expressão de controle só pelo título e pelos três campos, com as que não a satisfazem, o campo ausente na
 cópia e a faceta alinhada sem termo. Não grava nada. É ensaio, não medição: as palavras-chave
 vêm da OpenAlex, e não da base, e a base pode indexar outros campos. Campo ausente não é
 termo ausente. Quem mede é
@@ -141,7 +141,7 @@ recuperado, se é caso isolado ou classe de termos.
 ### 4. O que a medição deste projeto ensinou
 
 - **Retenção de proximidade medida em par mínimo é LIMITE INFERIOR**, não estimativa.
-  Sonda deu 11,0%; nas facetas completas foram 15,4% e 18,1%. Prever a partir da sonda
+  Expressão de controle deu 11,0%; nas facetas completas foram 15,4% e 18,1%. Prever a partir da expressão de controle
   errou por larga margem, e foi preciso retratar.
 - **Ausência de vocabulário não é ausência do conceito.** Fração medida por presença
   de termo é teto do que se pode descartar por essa via, não estimativa de
@@ -196,16 +196,16 @@ Quatro regras de diagnóstico:
 ### 2. Fidelidade da derivação
 
 EB1 tem a pertinência **calculada localmente** sobre os registros exportados; EB2 e EB3
-se executam apenas no teste de fidelidade, e EB5 é a sonda de sensibilidade.
+se executam apenas no teste de fidelidade, e EB5 é a expressão de controle de sensibilidade.
 O teste afere se o cálculo reproduz a base.
 
 Procedimento: executar EB2 e EB3 **directamente** na base (estado 2 de execução, o
 experimental), e comparar, **base a base**, com o conjunto derivado localmente das
 exportações da executada da mesma base. A comparação é de conjuntos (registros), não só
-de contagens. A sonda de EB5 se mede à parte, por `sensibilidade medir`, e não se
+de contagens. A expressão de controle de EB5 se mede à parte, por `sensibilidade medir`, e não se
 confunde com fidelidade.
 
-A amostra da sonda se classifica no próprio arquivo de sensibilidade,
+A amostra da expressão de controle se classifica no próprio arquivo de sensibilidade,
 `analise/sensibilidade_<base>.toml` (`[analise] sensibilidade`), versionado porque guarda o
 juízo do pesquisador: em cada `[[amostra]]`, `facetas` já chega com a lista dos termos que o
 casamento local reconhece no título, nas palavras-chave e no resumo, por faceta; confira os
@@ -230,7 +230,7 @@ que deixou a amostra sem deixar a perda e relata, com o valor, a de chave que sa
 `resumo` se mantém como link em toda entrada da amostra e não se grava em
 `[[fora_da_amostra]]`. As
 demais saídas das conferências (fidelidade, candidatos, registros, contagens, ordem de
-triagem, anatomia) são regeneráveis: ficam em `[saidas] pasta`, dentro de
+filtragem, anatomia) são regeneráveis: ficam em `[saidas] pasta`, dentro de
 `[dados] temporarios` (`tmp/`), e não se versionam nem se editam.
 
 `sensibilidade medir`, `fidelidade medir`, `sensibilidade diagnosticar` e

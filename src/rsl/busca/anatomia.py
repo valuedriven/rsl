@@ -2,7 +2,7 @@
 
 A consulta de cada nível é montada da mesma composição que gerou as consultas executadas:
 (1) só os DOIs das sementes diagnosticadas; (2) mais as cláusulas de filtro; (3) mais a
-sonda sem proximidade; (4) mais a sonda; (5) mais a executada. O nível cuja expressão tem
+a expressão de controle sem proximidade; (4) mais a expressão de controle; (5) mais a executada. O nível cuja expressão tem
 execução registrada é lido da exportação, filtrado pelos DOIs, e não se submete. A causa de
 cada semente é o primeiro nível em que o DOI dela desaparece.
 
@@ -78,7 +78,7 @@ def monta_niveis(b, sigla, sementes):
     identificador da expressão cuja execução registrada pode ser lida, ou None quando o nível
     se submete; `texto_expressao`, o texto vigente dela, que a execução registrada tem de
     trazer para ser lida.
-    Base sem `[composicao] doi` ou com a sonda/executada particionada reprova.
+    Base sem `[composicao] doi` ou com a expressão de controle/executada particionada reprova.
     """
     fonte, comp = composicao_da_base(b.ctx, b.d, sigla)
     modelo = fonte.get("doi")
@@ -94,18 +94,18 @@ def monta_niveis(b, sigla, sementes):
     niveis.append({"nivel": 2, "texto": texto2, "expressao": None,
                    "rotulo": "mais as cláusulas de filtro"})
 
-    sonda = comp.texto_da_expressao(b.sonda)
+    controle = comp.texto_da_expressao(b.controle)
     executada = comp.texto_da_expressao(b.executada)
     if fonte["proximidade"] is not None:
-        sem = comp.texto_da_expressao(b.sonda, sem_proximidade=True)
+        sem = comp.texto_da_expressao(b.controle, sem_proximidade=True)
         niveis.append({"nivel": 3, "texto": f"{dois} AND {sem}", "expressao": None,
                        "rotulo": "mais as âncoras, sem proximidade"})
-        niveis.append({"nivel": 4, "texto": f"{dois} AND {sonda}", "expressao": b.sonda,
-                       "texto_expressao": sonda, "rotulo": "mais a proximidade"})
+        niveis.append({"nivel": 4, "texto": f"{dois} AND {controle}", "expressao": b.controle,
+                       "texto_expressao": controle, "rotulo": "mais a proximidade"})
     else:
         # Sem proximidade, os níveis 3 e 4 coincidem: um só nível de âncoras.
-        niveis.append({"nivel": 3, "texto": f"{dois} AND {sonda}", "expressao": b.sonda,
-                       "texto_expressao": sonda,
+        niveis.append({"nivel": 3, "texto": f"{dois} AND {controle}", "expressao": b.controle,
+                       "texto_expressao": controle,
                        "rotulo": "mais as âncoras (a base não declara proximidade)"})
     niveis.append({"nivel": 5, "texto": f"{dois} AND {executada}", "expressao": b.executada,
                    "texto_expressao": executada, "rotulo": "mais a executada"})

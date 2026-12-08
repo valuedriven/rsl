@@ -116,7 +116,7 @@ def facetas(t, locais=None):
 
     O nome é a célula inteira, hífens incluídos. A âncora vem da coluna, só `Sim` ou `Não`,
     sem distinção de caixa: valor fora do domínio reprova, em vez de virar `Não` em
-    silêncio. Sem nenhuma âncora a sonda não seria identificável: reprova aqui.
+    silêncio. Sem nenhuma âncora a expressão de controle não seria identificável: reprova aqui.
     """
     T = G.T_FACETAS
     c_id, c_nome, c_ancora = T.colunas
@@ -149,7 +149,7 @@ def facetas(t, locais=None):
         locais["faceta"][ident] = linha["_linha"]
     numeracao([f["id"] for f in saida], G.I_FCT, "facetas")
     if not any(f["ancora"] for f in saida):
-        raise ProtocoloInvalido(T, f"nenhuma faceta marcada como {c_ancora}: a sonda não "
+        raise ProtocoloInvalido(T, f"nenhuma faceta marcada como {c_ancora}: a {G.EXPRESSAO_CONTROLE} não "
                                    f"seria identificável")
     return saida
 
@@ -218,7 +218,7 @@ def _trecho_de(pares):
 
 
 def _faceta_do_titulo(titulo, nomes):
-    """(CTn, FCTn) do título `CTn (FCTn)`; reprova título fora da forma, mais de uma faceta,
+    """(QTn, FCTn) do título `QTn (FCTn)`; reprova título fora da forma, mais de uma faceta,
     faceta inexistente e número divergente."""
     forma = G.F_TITULO_CT.texto
     m = G.FORMA_TITULO_CT.fullmatch(titulo)
@@ -227,7 +227,7 @@ def _faceta_do_titulo(titulo, nomes):
     ct = m.group(1)
     dentro = [x.strip() for x in m.group(2).split(",")]
     if len(dentro) != 1:
-        raise ProtocoloInvalido(G.F_TITULO_CT, f"{ct} declara {dentro}: cada CT tem uma "
+        raise ProtocoloInvalido(G.F_TITULO_CT, f"{ct} declara {dentro}: cada QT tem uma "
                                                f"única faceta")
     fct = dentro[0]
     if not G.I_FCT.casa(fct):
@@ -237,21 +237,21 @@ def _faceta_do_titulo(titulo, nomes):
         raise ProtocoloInvalido(G.F_TITULO_CT, f"{ct} cita a faceta {fct}, sem linha na "
                                                f"{G.T_FACETAS.rotulo}")
     if int(G.I_CT.casa(ct).group(1)) != int(G.I_FCT.casa(fct).group(1)):
-        raise ProtocoloInvalido(G.I_CT, f"{ct} e {fct} com números diferentes: o CT tem o "
+        raise ProtocoloInvalido(G.I_CT, f"{ct} e {fct} com números diferentes: o QT tem o "
                                         f"número da sua faceta")
     return ct, fct
 
 
 def lingua_nativa(idiomas):
     """A língua nativa: o primeiro idioma do primeiro quadro, que fixa a ordem do projeto.
-    Vale pelo nome, e não pela posição da coluna em cada CT."""
+    Vale pelo nome, e não pela posição da coluna em cada QT."""
     return idiomas[0]
 
 
 def tabelas(t, pal, locais):
     """As tabelas do controle terminológico, uma por faceta, com as linhas por idioma.
 
-    Cada tabela fica sob um título `### CTn (FCTn)`, que dá a faceta. O cabeçalho
+    Cada tabela fica sob um título `### QTn (FCTn)`, que dá a faceta. O cabeçalho
     `| Termo | pt | en | es |` dá os idiomas, a partir da segunda célula: o idioma de cada coluna é
     o nome no cabeçalho, não a posição. O primeiro quadro fixa a ordem dos idiomas do
     projeto; os demais têm de ter o mesmo conjunto, em qualquer ordem. As três linhas são
@@ -535,11 +535,11 @@ def _papel_pela_composicao(papel, candidatas, criterio):
 
 
 def expressoes(ctx, t, params, locais, ancoras_, strings_):
-    """Composição das expressões, a executada e a sonda.
+    """Composição das expressões, a executada e a expressão de controle.
 
-    Devolve (composição, executada, sonda). A composição é estrutural: sem a tabela, a leitura
-    reprova. Executada e sonda são identificadas pela composição e pelas âncoras, sem texto
-    da tabela: a executada é a única com grupo `OR`; a sonda, a única formada exatamente pelas
+    Devolve (composição, executada, controle). A composição é estrutural: sem a tabela, a leitura
+    reprova. Executada e expressão de controle são identificadas pela composição e pelas âncoras, sem texto
+    da tabela: a executada é a única com grupo `OR`; a expressão de controle, a única formada exatamente pelas
     STR das âncoras. Os parâmetros de qualidade, inclusive a faixa de sensibilidade, são
     lidos da tabela própria (`parametros_de_qualidade`).
     """
@@ -578,12 +578,12 @@ def expressoes(ctx, t, params, locais, ancoras_, strings_):
         "com grupo OR")
     str_de = {fid: s_["id"] for fid, s_ in strings_.items()}
     alvo = sorted([str_de[a]] for a in ancoras_ if a in str_de)
-    sonda = _papel_pela_composicao(
-        "sonda", sorted(k for k, v in comp.items() if sorted(v) == alvo),
+    controle = _papel_pela_composicao(
+        G.PAPEL_CONTROLE, sorted(k for k, v in comp.items() if sorted(v) == alvo),
         f"formada só pelas âncoras ({' AND '.join(g[0] for g in alvo)})")
-    for nome, valor in (("executada", executada), ("sonda", sonda)):
+    for nome, valor in ((G.PAPEL_EXECUTADA, executada), (G.PAPEL_CONTROLE, controle)):
         params[nome] = {"valor": valor, "origem": ORIGEM_COMPOSICAO}
-    return comp, executada, sonda
+    return comp, executada, controle
 
 
 # ---------------------------------------------------------------------- critérios
@@ -645,7 +645,7 @@ _NUMERO_NO_TEXTO = re.compile(r"(?<![\w.,])\d+(?:[.,]\d+)*(?![\w%])")
 def _valor_do_parametro(chave, celula):
     """Valor da linha da tabela de parâmetros, no domínio 0–1; faixa ordenada."""
     bruto = desescapa(celula).strip()
-    if chave == "capacidade_triagem":
+    if chave == "capacidade_filtragem":
         m = _INTEIRO.fullmatch(bruto)
         if not m or int(m.group(1).replace(".", "")) < 1:
             raise ProtocoloInvalido(
@@ -693,6 +693,10 @@ def parametros_de_qualidade(ctx, t, params, locais):
         c_param, c_valor, c_uso = G.T_PARAMETROS.colunas
         for linha in tabela:
             chave = desescapa(linha[c_param]).strip().strip("`*_ ")
+            if chave in G.PARAMETRO_RENOMEADO:
+                raise ProtocoloInvalido(
+                    G.D_PARAMETRO, f"linha {chave!r}: parâmetro renomeado para "
+                                   f"`{G.PARAMETRO_RENOMEADO[chave]}`")
             if chave not in G.PARAMETROS_QUALIDADE:
                 raise ProtocoloInvalido(
                     G.D_PARAMETRO, f"linha {chave!r}: parâmetro desconhecido; admitidos "
@@ -1182,22 +1186,22 @@ def papeis(d):
     """Papéis das expressões, calculados uma única vez a partir da composição e das âncoras.
 
     Função pura sobre o resultado de `analisa()` (precisa de `expressoes`, `executada`,
-    `sonda`, `ancoras` e `strings`). Devolve:
+    `controle`, `ancoras` e `strings`). Devolve:
       ancoras             grupos unitários das STR das facetas-âncora, na ordem declarada
       ancoras_sem_string  âncoras que não são faceta com string (a conferência reprova)
-      especificas         {expressão: STR distintiva} — exceto executada e sonda, com
+      especificas         {expressão: STR distintiva} — exceto executada e controle, com
                           exatamente um grupo unitário além das âncoras
-      gerais              {expressão: grupos além das âncoras} — exceto executada e sonda,
+      gerais              {expressão: grupos além das âncoras} — exceto executada e controle,
                           com mais de um grupo além das âncoras
-      executada, sonda    os identificadores declarados
+      executada, controle    os identificadores declarados
     É este cálculo que a conferência de coerência e a derivação usam; não se recalcula.
     """
-    comp, exec_, sonda = d["expressoes"], d["executada"], d["sonda"]
+    comp, exec_, controle = d["expressoes"], d[G.PAPEL_EXECUTADA], d[G.PAPEL_CONTROLE]
     str_de = {fid: s["id"] for fid, s in d["strings"].items()}
     ancora = [[str_de[a]] for a in d["ancoras"] if a in str_de]
     especificas, gerais = {}, {}
     for k, v in comp.items():
-        if k in (exec_, sonda):
+        if k in (exec_, controle):
             continue
         alem = [g for g in v if g not in ancora]
         if len(alem) == 1 and len(alem[0]) == 1:
@@ -1210,7 +1214,7 @@ def papeis(d):
         "especificas": especificas,
         "gerais": gerais,
         "executada": exec_,
-        "sonda": sonda,
+        G.PAPEL_CONTROLE: controle,
     }
 
 
@@ -1247,7 +1251,7 @@ def analisa(ctx):
                               if st[n]["termos"].count(x) > 1}
         st[n]["termos"] = sem_repeticao(st[n]["termos"])
     anc = ancoras(pal, params)
-    comp, exec_, sonda = expressoes(ctx, t, params, locais, anc, st)
+    comp, exec_, controle = expressoes(ctx, t, params, locais, anc, st)
     par = parametros_de_qualidade(ctx, t, params, locais)
     ori = orientacao(t, locais)
     crit = criterios(t, locais)
@@ -1272,7 +1276,7 @@ def analisa(ctx):
         "strings": st,
         "expressoes": comp,
         "executada": exec_,
-        "sonda": sonda,
+        G.PAPEL_CONTROLE: controle,
         "sensibilidade": par["sensibilidade"]["valor"],
         "criterios": crit,
         "recorte": recorte(ctx, crit, params, locais),
@@ -1285,7 +1289,7 @@ def analisa(ctx):
         "distribuicao": distribuicao(est, siglas),
     }
     d["divergencia"] = par["divergencia_fidelidade"]["valor"]
-    d["capacidade_triagem"] = par["capacidade_triagem"]
+    d["capacidade_filtragem"] = par["capacidade_filtragem"]
     d["orientacao"] = ori
     d["escada"] = ori["escada"] if ori else None
     # Parâmetro só da configuração; o protocolo não o declara.

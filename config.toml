@@ -7,7 +7,7 @@
 # mostrar` exibe o valor em uso e a origem de cada parâmetro.
 #
 # Parâmetros ESTRUTURAIS não têm padrão e não entram aqui: composição das expressões (de
-# onde se identificam a executada e a sonda), facetas e âncoras, instrumentos (sigla, modo,
+# onde se identificam a executada e a expressão de controle), facetas e âncoras, instrumentos (sigla, modo,
 # caminho, idiomas, facetas), bases (sigla, nome) e idiomas do quadro vêm só do protocolo;
 # o conjunto-semente vem só do arquivo de sementes (`[documentos] sementes`); a forma de
 # execução de cada base vem da fonte do procedimento de busca. A FORMA exigida do
@@ -43,10 +43,10 @@ divergencia_fidelidade = 0.10
 # Fração cega máxima das exportações (chave `fracao_cega`): proporção de registros sem
 # resumo e sem palavras-chave. Decisão do pesquisador de 2026-12-02.
 fracao_cega = 0.15
-# Capacidade de triagem (chave `capacidade_triagem`): registros únicos da EB4 na união, após a
+# Capacidade de filtragem (chave `capacidade_filtragem`): registros únicos da EB4 na união, após a
 # primeira passagem de deduplicação. Acima dela, a regra de decisão indica a escada de
 # precisão. Inteiro positivo. Decisão do pesquisador de 2026-12-05.
-capacidade_triagem = 2000
+capacidade_filtragem = 2000
 
 # ------------------------------------------------------- parâmetros só desta configuração
 [conferencia]
@@ -64,7 +64,7 @@ dimensao_recorte = "Intervalo temporal"
 # Ordem de leitura da 1ª filtragem (Medida 4): registro publicado neste ano ou depois conta
 # como recente, depois da riqueza das expressões atingidas. Ordem de leitura, não critério.
 ano_recencia = 2022
-# Tamanho-alvo da amostra sistemática da sonda de sensibilidade: um a cada
+# Tamanho-alvo da amostra sistemática da expressão de controle de sensibilidade: um a cada
 # max(1, perdidos // N) registros perdidos pela executada vai à classificação manual.
 amostra_sensibilidade = 50
 
@@ -145,16 +145,16 @@ restauracao = "tmp/restauracao"
 pasta = "tmp"
 registros = "registros.csv"
 contagens = "contagens_busca.csv"
-ordem_triagem = "ordem_triagem.csv"
+ordem_filtragem = "ordem_filtragem.csv"
 fidelidade = "fidelidade_{base}_{expressao}.csv"
 anatomia = "anatomia_{base}.csv"
 anatomia_consultas = "anatomia_consultas_{base}.csv"
 candidatos = "candidatos_{base}.csv"
-# Visão de leitura da amostra da sonda de sensibilidade, por base (Markdown): título, ano,
+# Visão de leitura da amostra da expressão de controle de sensibilidade, por base (Markdown): título, ano,
 # DOI, palavras-chave, resumo e semelhança com as sementes, na ordem de leitura. Regenerável;
 # o `resumo` dos arquivos de `[analise] sensibilidade` aponta para ela.
 leitura_sensibilidade = "leitura_sensibilidade_{base}.md"
-# Perda completa da sonda para a executada, por base (CSV): todos os registros da perda, com
+# Perda completa da expressão de controle para a executada, por base (CSV): todos os registros da perda, com
 # chave, ano, título e DOI, na ordem do título. Regenerável.
 perda = "perda_{base}.csv"
 # Relatório dos indicadores de qualidade da busca (Markdown): uma seção por base, a união e
@@ -170,7 +170,7 @@ folha_sondagens = "folha_sondagens_{base}.toml"
 # Juízo do pesquisador sobre os resultados, versionado: `pasta` não pode ficar dentro de
 # `[dados] temporarios` nem constar do .gitignore, ou a configuração reprova.
 pasta = "analise"
-# Amostra da sonda de sensibilidade, por base (TOML): uma tabela `[[amostra]]` por registro
+# Amostra da expressão de controle de sensibilidade, por base (TOML): uma tabela `[[amostra]]` por registro
 # da amostra, com DOI, ano, título, palavras-chave e resumo (calculados) e `facetas`, `nota`
 # e `elegivel` (do pesquisador). A chave se calcula na leitura, do DOI ou do título. A parte
 # calculada é gravada por `sensibilidade medir`, que preserva a classificação já feita
@@ -202,7 +202,7 @@ guia = "docs/procedimentos.md"
 # de nome fixo: `adaptador.toml` (o que a base faz), `sondagens.toml` (roteiros e, no bloco do
 # fim, os resultados registrados por `sondagem executar`) e `estrategia.toml` (o que se
 # decide fazer na base), que se editam, e `procedimento.md`, SAÍDA de
-# `python3 -m rsl busca gerar <sigla> --gravar`, que não se edita. Esquema em
+# `python3 -m rsl base gerar <sigla> --gravar`, que não se edita. Esquema em
 # `python3 -m rsl gramatica mostrar`.
 buscas = "buscas/{sigla}"
 # Arquivo do conjunto-semente (TOML, uma tabela [[sementes]] por estudo, com o controle e o

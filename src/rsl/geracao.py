@@ -1,7 +1,7 @@
 """Geração das strings de busca por faceta (STR) a partir do quadro terminológico.
 
 A STR esperada de uma faceta é a união dos termos das linhas "Termo livre", "Descritores
-correspondentes" e "Termos sinônimos ou relacionados" do CT dessa faceta, nos idiomas do
+correspondentes" e "Termos sinônimos ou relacionados" do QT dessa faceta, nos idiomas do
 cabeçalho, menos os subsumidos por outro termo da mesma STR. A STR é transformação básica do
 quadro para validação visual, e não string executável (G.LINHAS_CT). O quadro é a fonte; a
 tabela "Strings de busca por faceta" do protocolo é saída de geração, regravada por
@@ -56,7 +56,7 @@ def subsumidos(termos):
 
 # ------------------------------------------------------------------- STR esperada
 def candidatos(f, idiomas, linhas=LINHAS):
-    """Termos das `linhas` do CT da faceta na ordem da STR: idioma do cabeçalho, linha do CT
+    """Termos das `linhas` do QT da faceta na ordem da STR: idioma do cabeçalho, linha do QT
     (termo livre, descritores, sinônimos ou relacionados), célula. Sem `linhas`, o quadro
     inteiro; a STR usa as mesmas linhas, na mesma ordem.
 

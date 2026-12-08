@@ -286,7 +286,7 @@ def indice(ctx, g):
             (E.ordem("M4/E2") or 0) > (E.ordem("M3/E2") or 0))
 
     # Achados A01…: o reprovado vira achado com componente, evidência e dependentes.
-    criterio = next(c for c in todas if c.componente in ("STR", "PROC", "CT"))
+    criterio = next(c for c in todas if c.componente in ("STR", "PROC", "QT"))
     estados = {c.id: RUB.ATENDIDO for c in todas}
     estados[criterio.id] = RUB.REPROVADO
     achados = C._achados(r, estados, {criterio.id: "evidência injetada"})
@@ -327,14 +327,14 @@ def cascata(ctx, g):
     ordem = RUB.ordem_topologica(r)
     g.testa("ordem topológica cobre todos os componentes e põe a fonte antes do dependente",
             len(ordem) == len(r.componentes)
-            and ordem.index("FCT3") < ordem.index("CT3") < ordem.index("STR3")
+            and ordem.index("FCT3") < ordem.index("QT3") < ordem.index("STR3")
             < ordem.index("ENG") < ordem.index("ADP") < ordem.index("PROC"),
             f"{ordem}")
 
-    fecho = RUB.fecho(r, "CT3") or []
+    fecho = RUB.fecho(r, "QT3") or []
     nomes = [x for x, _ in fecho]
-    g.testa("fecho de CT3 inclui STR3, ENG, ADP e PROC",
-            all(x in nomes for x in ("CT3", "STR3", "ENG", "ADP", "PROC")), f"{nomes}")
+    g.testa("fecho de QT3 inclui STR3, ENG, ADP e PROC",
+            all(x in nomes for x in ("QT3", "STR3", "ENG", "ADP", "PROC")), f"{nomes}")
     g.testa("componente desconhecido não tem fecho", RUB.fecho(r, "FCT9") is None)
 
     manual = next(a for a in r.arestas if a.tipo == "manual")
@@ -708,11 +708,11 @@ def panorama(ctx, g):
                   checagens=[{"id": "estrutura_str", "estado": "reprovado",
                               "problemas": ["STR1: exemplo"]}])
     estados = {x["id"]: x["estado"] for x in mapa["componentes"]}
-    g.testa("mapa marca STR1 e CT1 como defasados",
-            estados.get("STR1") == "defasado" and estados.get("CT1") == "defasado",
+    g.testa("mapa marca STR1 e QT1 como defasados",
+            estados.get("STR1") == "defasado" and estados.get("QT1") == "defasado",
             f"{estados}")
 
-    # O mapa atribui como a cascata: a reprovação de uma base (ADP) não marca CT nem STR;
+    # O mapa atribui como a cascata: a reprovação de uma base (ADP) não marca QT nem STR;
     # a que não nomeia componente deixa as arestas da verificação sem dado, nunca ok.
     sigla = (ctx.protocolo().get("bases") or [{}])[0].get("sigla", "")
     chk_base = [{"id": "documento_coerente", "estado": "reprovado",
@@ -723,9 +723,9 @@ def panorama(ctx, g):
                    mets=s["metricas"], checagens=chk)
         return {x["id"]: x["estado"] for x in m["componentes"]}
     e_base = estados_do_mapa(chk_base)
-    g.testa("mapa: reprovação da base marca ADP e não CT nem STR",
+    g.testa("mapa: reprovação da base marca ADP e não QT nem STR",
             bool(sigla) and e_base.get("ADP") == "defasado"
-            and e_base.get("CT") != "defasado" and e_base.get("STR") != "defasado",
+            and e_base.get("QT") != "defasado" and e_base.get("STR") != "defasado",
             f"{sigla} {e_base}")
     original_nomeados = R.componentes_nomeados
     R.componentes_nomeados = lambda v, p, comps, bases: set(comps)
@@ -733,12 +733,12 @@ def panorama(ctx, g):
         e_desligada = estados_do_mapa(chk_base)
     finally:
         R.componentes_nomeados = original_nomeados
-    g.testa("mapa: sem a atribuição, a mesma reprovação marcaria CT (prova da regra)",
-            e_desligada.get("CT") == "defasado", f"{e_desligada}")
+    g.testa("mapa: sem a atribuição, a mesma reprovação marcaria QT (prova da regra)",
+            e_desligada.get("QT") == "defasado", f"{e_desligada}")
     e_solta = estados_do_mapa([{"id": "documento_coerente", "estado": "reprovado",
                                 "problemas": ["reprovação sem componente nomeado"]}])
-    g.testa("mapa: reprovação não localizada não deixa CT ok",
-            e_solta.get("CT") == "não medido", f"{e_solta}")
+    g.testa("mapa: reprovação não localizada não deixa QT ok",
+            e_solta.get("QT") == "não medido", f"{e_solta}")
 
     # W4: o painel mostra as conferências, o autoteste não executado e a causa do código.
     s_rep = dict(s)

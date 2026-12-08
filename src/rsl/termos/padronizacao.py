@@ -1,6 +1,6 @@
-"""Fase de padronização: proposta de forma para os termos que destoam no CT e idioma.
+"""Fase de padronização: proposta de forma para os termos que destoam no QT e idioma.
 
-Por CT e idioma, sobre todas as linhas do quadro:
+Por QT e idioma, sobre todas as linhas do quadro:
 
 - **caixa**: o quadro prioriza o registro em caixa baixa. Todo termo com palavra de inicial
   maiúscula (fora de sigla, toda em maiúsculas, e de palavra com maiúscula interna) recebe a
@@ -10,7 +10,7 @@ Por CT e idioma, sobre todas as linhas do quadro:
   empate, a primeira na ordem do quadro;
 - **número**: o quadro prioriza a forma sem flexão (a forma base, o singular). Todo termo
   flexionado, cuja forma base pelas regras de flexão do projeto (`flexao.py`) difere dele,
-  recebe a forma base recomendada, qualquer que seja o número dos demais termos do CT. A
+  recebe a forma base recomendada, qualquer que seja o número dos demais termos do QT. A
   forma base é o candidato cujo plural, pela regra, é o termo; com mais de um candidato, ou
   nenhum, o número é indecidível e o termo não é relatado. O controle terminológico chama a
   fase sem as exceções do arquivo de flexões (`validacao._excecoes`), que servem só à
@@ -37,7 +37,7 @@ from ..markdown import normaliza_termo
 
 
 def _todos(f, idioma):
-    """Termos do CT no idioma, na ordem das linhas do quadro."""
+    """Termos do QT no idioma, na ordem das linhas do quadro."""
     return [t for r in G.LINHAS_CT for t in f["linhas"][idioma][r.interno]]
 
 
@@ -49,7 +49,7 @@ def _em_outro_ct(d, fid, idioma, termo):
 
 
 def _presente(linhas, fid, idioma, termo):
-    """O termo normalizado já consta das linhas editadas do CT, no idioma."""
+    """O termo normalizado já consta das linhas editadas do QT, no idioma."""
     alvo = normaliza_termo(termo)
     return any(normaliza_termo(x) == alvo for c in G.LINHAS_CT
                for x in linhas[fid][idioma][c.interno])
@@ -165,7 +165,7 @@ def candidatos_singular(termo, idioma, excecoes):
 
 def numero(termos, idioma, excecoes):
     """[(termo, forma base recomendada)] de cada termo flexionado, qualquer que seja o número
-    dos demais termos do CT e idioma."""
+    dos demais termos do QT e idioma."""
     return [(t, s) for t in termos if (s := singular(t, idioma, excecoes))]
 
 
@@ -245,9 +245,9 @@ def ocorrencias_texto(idioma, linha, termo):
 
 
 def achados(d, excecoes, tabelas=None):
-    """[{fid, ct, idioma, termo, texto}] das propostas de padronização sem recusa, por CT,
+    """[{fid, ct, idioma, termo, texto}] das propostas de padronização sem recusa, por QT,
     termo e idioma, e das formas iguais entre idiomas em linhas diferentes (com `idioma` e
-    `termo` None, no nível do CT). A proposta de termo com `recusa_padronizacao` (`tabelas`)
+    `termo` None, no nível do QT). A proposta de termo com `recusa_padronizacao` (`tabelas`)
     sai da listagem. Não reprova nem grava."""
     return [x for x, recusado in _achados(d, excecoes, recusas(tabelas)) if not recusado]
 
@@ -259,7 +259,7 @@ def achados_e_recusadas(d, excecoes, tabelas=None):
 
 
 def propostas(d, excecoes, tabelas=None):
-    """[texto] das propostas de padronização (`achados`), cada uma com o CT, o idioma e o
+    """[texto] das propostas de padronização (`achados`), cada uma com o QT, o idioma e o
     termo. Não reprova nem grava."""
     return [x["texto"] if x["termo"] is None
             else f"{x['ct']} {x['idioma']}: {x['termo']!r}: {x['texto']}"
@@ -290,7 +290,7 @@ def _retiradas(d, f):
 def plano(d, tabelas=None, excecoes=None):
     """O plano das edições de `termos padronizar`: retira a repetição e a duplicata pela
     precedência publicada e troca o termo pela forma base e pela caixa baixa. Fica a decidir à
-    mão a troca de termo com `recusa_padronizacao`, a cuja forma já consta do mesmo CT e
+    mão a troca de termo com `recusa_padronizacao`, a cuja forma já consta do mesmo QT e
     idioma e a que constaria de outra faceta. Hífen e forma entre idiomas não se aplicam."""
     from .decisao import ROTULO                                     # noqa: PLC0415
     from .quadro import duplicata as ja_no_ct                       # noqa: PLC0415
@@ -332,7 +332,7 @@ def plano(d, tabelas=None, excecoes=None):
                     if _presente(linhas, f["id"], idioma, alvo) or ja_no_ct(
                             d, f["id"], idioma, alvo):
                         texto = (f"trocar {termo!r} por {alvo!r} no {f['ct']} {idioma}: "
-                                 f"{alvo!r} já consta do mesmo CT e idioma; decidir à mão")
+                                 f"{alvo!r} já consta do mesmo QT e idioma; decidir à mão")
                         p.a_decidir.append(texto)
                         p.por_termo.append((f["id"], idioma, termo, texto))
                         continue

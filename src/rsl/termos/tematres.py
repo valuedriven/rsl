@@ -30,7 +30,7 @@ from .planejamento import norm
 PAUSA = 1.0
 ROTULOS = {"term", "string", "value", "nombre", "term_name", "label"}
 IDS = {"id", "key", "term_id", "tema"}
-# Forma do termo no instrumento, pela resposta de `search` (medida na sonda de 2026-11-24):
+# Forma do termo no instrumento, pela resposta de `search` (medida na expressão de controle de 2026-11-24):
 # item com `no_term_string` = false é termo preferido em `string`; item com `no_term_string`
 # texto é a entrada do termo não preferido `no_term_string`, que remete ao preferido
 # `string` (o `term_id` é o do preferido). Item sem o campo não informa a forma.

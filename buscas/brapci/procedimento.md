@@ -1,6 +1,6 @@
 # Strings de busca — BRAPCI
 
-<!-- Gerado por `python3 -m rsl busca gerar brapci --gravar` a partir de `buscas/brapci/` (adaptador.toml, sondagens.toml e estrategia.toml), do protocolo e do arquivo de sementes. Não editar: a edição à mão reprova em `documentos validar`. -->
+<!-- Gerado por `python3 -m rsl base gerar brapci --gravar` a partir de `buscas/brapci/` (adaptador.toml, sondagens.toml e estrategia.toml), do protocolo e do arquivo de sementes. Não editar: a edição à mão reprova em `documentos validar`. -->
 
 ## 1. Estado de verificação da sintaxe e capacidades
 
@@ -111,7 +111,7 @@ EB1 = #1 AND #2 AND #3 AND #4
 EB2 = #1 AND #2 AND #3
 EB3 = #1 AND #2 AND #4
 EB4 = #1 AND #2 AND (#3 OR #4)     (executada)
-EB5 = #1 AND #2                    (sonda de sensibilidade)
+EB5 = #1 AND #2                    (expressão de controle de sensibilidade)
 ```
 
 | Expressão | Execução |
@@ -151,7 +151,7 @@ EB5 = #1 AND #2                    (sonda de sensibilidade)
 
 ### EB5 (sonda de sensibilidade — as duas âncoras, sem exigir prática nem fator situacional)
 
-*Sonda de sensibilidade — executada uma única vez; não compõe o corpus.* **Facetas:** FCT1 (🟦) AND FCT2 (🟨)
+*Expressão de controle de sensibilidade — executada uma única vez; não compõe o corpus.* **Facetas:** FCT1 (🟦) AND FCT2 (🟨)
 
 ```
 ("vocabulário controlado" OR "vocabulários controlados" OR "esquema de classificação" OR "esquemas de classificação" OR "thesaurus" OR "thesauri" OR "representação do conhecimento" OR "organização do conhecimento" OR "tesauro" OR "tesauros" OR "ontologia" OR "ontologias" OR "taxonomia" OR "taxonomias" OR "modelo conceitual" OR "modelos conceituais" OR "modelo semântico" OR "modelos semânticos" OR "framework conceitual" OR "frameworks conceituais" OR "meta-modelo" OR "meta-modelos" OR "controlled vocabulary" OR "controlled vocabularies" OR "taxonomy" OR "taxonomies" OR "ontology" OR "ontologies" OR "classification system" OR "classification systems" OR "knowledge representation" OR "knowledge representations" OR "knowledge organization" OR "knowledge organizations" OR "conceptual model" OR "conceptual models" OR "meta-model" OR "meta-models") AND ("ensino-aprendizagem" OR "ensino" OR "aprendizagem" OR "educação" OR "pedagogia" OR "pedagogias" OR "formação de professores" OR "formação docente" OR "domínio educacional" OR "domínios educacionais")

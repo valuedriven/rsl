@@ -162,10 +162,10 @@ def _aprovam_com_pendencia(ctx, g, itens, com, d):
     def regenerado(mutante):
         """Contexto com a cópia do arquivo de sementes e os procedimentos regenerados em
         memória: a seção 5 é gerada do arquivo de sementes, e a cópia só se aprova depois
-        de `busca gerar`."""
+        de `base gerar`."""
         cx = ctx.com_sementes(mutante)
         dx = cx.protocolo()
-        # Como `busca gerar`: o roteiro traz os resultados de sondagem do bloco de
+        # Como `base gerar`: o roteiro traz os resultados de sondagem do bloco de
         # cada base.
         return cx.com_procedimentos({b["sigla"]: gera_base(cx, dx, b["sigla"])[2]
                                      for b in dx["bases"]})
@@ -258,26 +258,26 @@ def ensaio(ctx, g):
             "só pelo título" in texto and "pelos três campos juntos" in texto
             and "OpenAlex" in texto, texto[-300:])
 
-    # Composição da sonda, lida do protocolo, ao lado da executada; com a sonda desligada,
+    # Composição da expressão de controle, lida do protocolo, ao lado da executada; com a expressão de controle desligada,
     # o relato não a traz e o caso falharia.
-    if d.get("sonda") and d["sonda"] != d["executada"]:
-        g.testa("o ensaio relata as composições da executada e da sonda, lidas do protocolo",
+    if d.get("controle") and d["controle"] != d["executada"]:
+        g.testa("o ensaio relata as composições da executada e da expressão de controle, lidas do protocolo",
                 f"Composição de {d['executada']}:" in texto
-                and f"Composição de {d['sonda']}:" in texto, texto[-900:])
-        sem_sonda = "\n".join(S.relata(dict(d, sonda=None)))
-        g.testa("com a sonda desligada, a composição da sonda não é relatada (o caso "
+                and f"Composição de {d['controle']}:" in texto, texto[-900:])
+        sem_controle = "\n".join(S.relata(dict(d, controle=None)))
+        g.testa("com a expressão de controle desligada, a composição da expressão de controle não é relatada (o caso "
                 "falharia)",
-                f"Composição de {d['sonda']}:" not in sem_sonda, sem_sonda[-400:])
+                f"Composição de {d['controle']}:" not in sem_controle, sem_controle[-400:])
         i = next((k for k, l in enumerate(linhas)
-                  if l.startswith("Sementes que só a sonda")), None)
+                  if l.startswith("Sementes que só a expressão de controle")), None)
         bloco_so = linhas[i:i + 6] if i is not None else []
-        g.testa("a lista das que só a sonda alcança traz a semente e as facetas da "
+        g.testa("a lista das que só a expressão de controle alcança traz a semente e as facetas da "
                 "executada sem termo",
                 any("SX2" in l for l in bloco_so)
                 and any("facetas da executada sem termo" in l for l in bloco_so),
                 "\n".join(bloco_so)[:400])
     else:
-        g.nao_executa("sonda igual à executada", quantos=3)
+        g.nao_executa("controle igual à executada", quantos=3)
 
     # A marca dry run em toda linha da medida; sem ela, o caso falharia.
     i = next((k for k, l in enumerate(linhas) if l.startswith(S.MARCA_DRY_RUN)), None)

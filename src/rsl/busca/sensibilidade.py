@@ -1,4 +1,4 @@
-"""Sonda de sensibilidade: a fração da sonda que a executada não recupera, com a amostra
+"""Expressão de controle de sensibilidade: a fração da expressão de controle que a executada não recupera, com a amostra
 a classificar à mão.
 
 O arquivo versionado (`[analise] sensibilidade`) guarda a amostra, em TOML: o que se
@@ -26,6 +26,7 @@ import tempfile
 import tomllib
 from collections import Counter
 
+from .. import gramatica as G
 from .. import zotero as Z
 from ..config import relativo
 from ..erros import DadosInvalidos, Reprovado
@@ -41,7 +42,7 @@ from .registro import (carrega_consultas, chave_dedup, coleta, exige_vigentes)
 CAMPOS = ("doi", "ano", "titulo", "palavras_chave", "resumo", "facetas", "nota", "elegivel")
 TABELAS = ("amostra", "fora_da_amostra")
 VALORES_ELEGIVEL = ("", "yes", "no")
-CABECALHO = """# Sensibilidade da base {base} — amostra da sonda a classificar à mão.
+CABECALHO = """# Sensibilidade da base {base} — amostra da {expressao_controle} a classificar à mão.
 #
 # Edite `elegivel` (vazio, "yes" ou "no"), `facetas` e `nota` (texto livre) de cada
 # [[amostra]]. Nas entradas ainda sem classificação, `facetas` traz, por faceta reconhecida, a
@@ -339,7 +340,7 @@ def texto_sensibilidade(base, amostra, fora=(), *, link):
     `[[fora_da_amostra]]` não se escreve. `facetas` sai uma por linha, como chave pontuada. O
     `link` é obrigatório: sem ele, a gravação produziria `resumo = ""`, o estado que a change
     `resumo-da-sensibilidade-como-link` elimina."""
-    partes = [CABECALHO.format(base=base)]
+    partes = [CABECALHO.format(base=base, expressao_controle=G.EXPRESSAO_CONTROLE)]
     for tabela, itens in (("amostra", amostra), ("fora_da_amostra", fora)):
         for item in itens:
             linhas = [f"[[{tabela}]]"]
@@ -569,7 +570,7 @@ def relata_lacuna(b, entradas):
                              for v in (x.get("facetas") or {}).values()))
     print(f"    entradas por classificar: {total - classificadas} "
           f"({por_revisar} com sugestão de termos por revisar)")
-    print("    Descritivo: sem limiar e sem leitura de regra; mede só a amostra da sonda.")
+    print(f"    Descritivo: sem limiar e sem leitura de regra; mede só a amostra da {G.EXPRESSAO_CONTROLE}.")
 
 
 def registros_da_expressao(b, base, ident, validas):
@@ -593,7 +594,7 @@ def sensibilidade(b, base=None):
     perdidos, não o tamanho da perda. Sem essa classificação, o número impresso é limite
     superior do custo em recall, não estimativa dele.
 
-    Base sem a executada ou sem a sonda registrada é pulada e faz o subcomando sair com
+    Base sem a executada ou sem a expressão de controle registrada é pulada e faz o subcomando sair com
     DADOS, depois de processar as demais.
     """
     _, validas = carrega_consultas(b)
@@ -611,29 +612,29 @@ def sensibilidade(b, base=None):
     codigo = Saida.OK
     for sigla in alvos:
         executada = registros_da_expressao(b, sigla, b.executada, validas)
-        sonda = registros_da_expressao(b, sigla, b.sonda, validas)
-        if executada is None or sonda is None:
-            falta = b.executada if executada is None else b.sonda
-            print(f"{sigla}: sem {falta} registrada — a sonda exige {b.executada} e "
-                  f"{b.sonda} registradas na mesma base. Pulada.")
+        controle = registros_da_expressao(b, sigla, b.controle, validas)
+        if executada is None or controle is None:
+            falta = b.executada if executada is None else b.controle
+            print(f"{sigla}: sem {falta} registrada — a {G.EXPRESSAO_CONTROLE} exige {b.executada} e "
+                  f"{b.controle} registradas na mesma base. Pulada.")
             codigo = Saida.DADOS
             continue
         try:
-            exige_vigentes(b, sigla, (b.executada, b.sonda), validas)
+            exige_vigentes(b, sigla, (b.executada, b.controle), validas)
         except Reprovado as e:
             print(e)
             codigo = mais_grave(codigo, Saida.REPROVADO)
             continue
         chaves_exec = {chave_dedup(r) for r in executada}
-        perdidos = [r for r in sonda if chave_dedup(r) not in chaves_exec]
-        total_sonda = len({chave_dedup(r) for r in sonda})
-        fracao_perda = len(perdidos) / total_sonda if total_sonda else 0.0
+        perdidos = [r for r in controle if chave_dedup(r) not in chaves_exec]
+        total_controle = len({chave_dedup(r) for r in controle})
+        fracao_perda = len(perdidos) / total_controle if total_controle else 0.0
 
-        print(f"\nSONDA DE SENSIBILIDADE — {sigla}")
-        print(f"  {b.sonda} recupera .......... {total_sonda}")
+        print(f"\n{G.EXPRESSAO_CONTROLE.upper()} — SENSIBILIDADE — {sigla}")
+        print(f"  {b.controle} recupera .......... {total_controle}")
         print(f"  {b.executada} recupera ...... {len(chaves_exec)}")
-        print(f"  só em {b.sonda} (perda) .... {len(perdidos)}  "
-              f"({fracao_perda:.1%} de {b.sonda})")
+        print(f"  só em {b.controle} (perda) .... {len(perdidos)}  "
+              f"({fracao_perda:.1%} de {b.controle})")
         print("  Este é o TAMANHO da perda, não a fração que decide: o protocolo decide pela "
               "fração ELEGÍVEL da amostra, classificada à mão.")
 

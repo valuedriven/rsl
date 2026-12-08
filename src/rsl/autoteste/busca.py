@@ -55,7 +55,7 @@ def composicao(ctx, g):
     reprovar pelo motivo esperado. Os identificadores vêm dos papéis do protocolo."""
     d = ctx.protocolo()
     p = d["papeis"]
-    exec_, sonda, ancoras = p["executada"], p["sonda"], p["ancoras"]
+    exec_, controle, ancoras = p["executada"], p["controle"], p["ancoras"]
     faceta_de = {v["id"]: fid for fid, v in d["strings"].items()}
 
     def prova(expressoes):
@@ -90,8 +90,8 @@ def composicao(ctx, g):
     g.testa("a reprovação da executada nomeia a combinação de facetas",
             any(" em [" in x for x in prova(m) if f"{exec_} ≠ " in x))
     m = copy.deepcopy(d["expressoes"])
-    m[sonda] = ancoras + [[uma]]
-    testa(f"sonda {sonda} restrita por {uma}", m, f"{sonda} não contém")
+    m[controle] = ancoras + [[uma]]
+    testa(f"controle {controle} restrita por {uma}", m, f"{controle} não contém")
     m = copy.deepcopy(d["expressoes"])
     m[geral] = [x for x in m[geral] if x != ancoras[-1]]
     testa(f"geral {geral} sem a âncora {ancoras[-1][0]}", m, "não está contida")
@@ -412,9 +412,9 @@ def _registro_de_outra_base(b, sigla, conf):
 
 
 def corpus(ctx, g):
-    """Executada com N registros e sonda com N + 1, num registro de execução e numa pasta de
+    """Executada com N registros e controle com N + 1, num registro de execução e numa pasta de
     saídas temporários, mais a execução direta de uma expressão de conferência: o excedente
-    da sonda não entra nos registros, na ordem de triagem, na contagem da executada nem na
+    da expressão de controle não entra nos registros, na ordem de triagem, na contagem da executada nem na
     recuperação das sementes; a execução direta não entra nos registros e é lida pela fidelidade como
     arquivo; e `derivar` e `fidelidade` relatam as lidas e as deixadas de fora, com o motivo."""
     b, sigla, motivos = _base_que_compoe(ctx)
@@ -424,8 +424,8 @@ def corpus(ctx, g):
     bd = b.bd_de[sigla]
     executados = [(f"Registro sintetico {k} da executada no autoteste", b.ano_min,
                    f"10.0000/autoteste.executada.{k}") for k in (1, 2)]
-    excedente = ("Registro sintetico excedente presente so na sonda", b.ano_min,
-                 "10.0000/autoteste.sonda.1")
+    excedente = ("Registro sintetico excedente presente so na expressão de controle", b.ano_min,
+                 "10.0000/autoteste.controle.1")
     so_conferencia = ("Registro sintetico presente so na execucao direta de conferencia",
                       b.ano_min, "10.0000/autoteste.conferencia.1")
     conf = sorted(b.d["papeis"]["especificas"])[0]
@@ -433,13 +433,13 @@ def corpus(ctx, g):
     with tempfile.TemporaryDirectory() as tmp:
         pasta = pathlib.Path(tmp)
         (pasta / "executada.ris").write_text(_ris(executados), encoding="utf-8")
-        (pasta / "sonda.ris").write_text(_ris(executados + [excedente]), encoding="utf-8")
+        (pasta / "controle.ris").write_text(_ris(executados + [excedente]), encoding="utf-8")
         (pasta / "conferencia.ris").write_text(_ris(executados[:1] + [so_conferencia]),
                                                encoding="utf-8")
         registro = {"bases": {bd: {"base": sigla, "execucoes": [
             {"id": "EX1", "expressao": b.executada, "arquivo": str(pasta / "executada.ris"),
              "registros_lidos": n, "status": "valida"},
-            {"id": "EX2", "expressao": b.sonda, "arquivo": str(pasta / "sonda.ris"),
+            {"id": "EX2", "expressao": b.controle, "arquivo": str(pasta / "controle.ris"),
              "registros_lidos": n + 1, "status": "valida"},
             {"id": "EX3", "expressao": conf, "arquivo": str(pasta / "conferencia.ris"),
              "registros_lidos": 2, "status": "valida"}]}}}
@@ -483,7 +483,7 @@ def corpus(ctx, g):
         # Só os da base sob teste: a segunda base, quando há, entra nas saídas pela sua
         # própria executada.
         registros = [x for x in _linhas_csv(cfg.saida("registros")) if x["base"] == sigla]
-        ordem = [x for x in _linhas_csv(cfg.saida("ordem_triagem")) if x["base"] == sigla]
+        ordem = [x for x in _linhas_csv(cfg.saida("ordem_filtragem")) if x["base"] == sigla]
         contagem = next((x for x in _linhas_csv(cfg.saida("contagens"))
                          if x["base"] == sigla and x["expressao"] == b.executada), {})
 
@@ -548,16 +548,16 @@ def corpus(ctx, g):
                 "TESTE DE FIDELIDADE" in texto and rel_fid.exists(),
                 f"{cod.name} {erro[:120]}")
     chave = normaliza(excedente[0])
-    g.testa(f"registro só da sonda fora de `registros.csv` ({len(registros)} de {n})",
+    g.testa(f"registro só da expressão de controle fora de `registros.csv` ({len(registros)} de {n})",
             len(registros) == n and all(normaliza(x["titulo"]) != chave for x in registros))
     g.testa(f"execução direta de {conf} fora de `registros.csv`",
             all(normaliza(x["titulo"]) != normaliza(so_conferencia[0]) for x in registros))
     esperado = [f"{bd}/EX1  {sigla} {b.executada}\n",
-                f"{bd}/EX2  {sigla} {b.sonda} — sonda\n",
+                f"{bd}/EX2  {sigla} {b.controle} — controle\n",
                 f"{bd}/EX3  {sigla} {conf} — execução direta de conferência\n"]
     for nome, texto in (("derivar", relato.getvalue()), ("fidelidade", relato_fid.getvalue())):
         lidas, _, fora = texto.partition("deixadas de fora")
-        g.testa(f"relato de `{nome}`: {b.executada} lida; {b.sonda} e {conf} deixadas de "
+        g.testa(f"relato de `{nome}`: {b.executada} lida; {b.controle} e {conf} deixadas de "
                 f"fora, com o motivo", esperado[0] in lidas
                 and all(x in fora and x not in lidas for x in esperado[1:]), texto[:300])
     g.testa(f"`fidelidade medir {conf}` lê o arquivo como execução direta (2 registros)",
@@ -583,14 +583,14 @@ def corpus(ctx, g):
                 f"satisfaz {conf} (conjunto derivado 0)",
                 re.search(r"conjunto derivado\s*:\s*0\b", relato_fid.getvalue()) is not None,
                 relato_fid.getvalue()[-300:])
-    g.testa(f"registro só da sonda fora de `ordem_triagem.csv` ({len(ordem)} de {n})",
+    g.testa(f"registro só da expressão de controle fora de `ordem_filtragem.csv` ({len(ordem)} de {n})",
             len(ordem) == n and all(normaliza(x["titulo"]) != chave for x in ordem))
     g.testa(f"contagem de {b.executada} igual aos registros da executada ({n})",
             contagem.get("registros") == str(n)
             and contagem.get("registros_com_duplicatas") == str(n), str(contagem))
     sementes = [{"id": "SX1", "titulo": excedente[0]}, {"id": "SX2", "titulo": executados[0][0]}]
     casados = {e["id"]: bool(exatas) for e, exatas, _ in casa_sementes(sementes, unicos)}
-    g.testa("semente só na sonda não conta na recuperação das sementes; a da executada conta",
+    g.testa("semente só na expressão de controle não conta na recuperação das sementes; a da executada conta",
             casados == {"SX1": False, "SX2": True}, str(casados))
 
 
@@ -604,10 +604,10 @@ def acoes_da_derivacao(ctx, g):
     bd = b.bd_de[sigla]
     executados = [(f"Registro sintetico {k} da executada no autoteste", b.ano_min,
                    f"10.0000/autoteste.executada.{k}") for k in (1, 2)]
-    nomes = ("registros", "contagens", "ordem_triagem")
+    nomes = ("registros", "contagens", "ordem_filtragem")
     acoes = (("expressoes derivar", {"contagens"}),
              ("registros derivar", {"registros"}),
-             ("triagem derivar", {"ordem_triagem"}))
+             ("filtragem derivar", {"ordem_filtragem"}))
     with tempfile.TemporaryDirectory() as tmp:
         pasta = pathlib.Path(tmp)
         (pasta / "executada.ris").write_text(_ris(executados), encoding="utf-8")
@@ -693,31 +693,31 @@ def recorte_local(ctx, g):
                "10.0000/autoteste.recorte.perdido")
     velho_exec = ("Registro sintetico anterior a janela na executada", str(ano - 1),
                   "10.0000/autoteste.recorte.velhoexec")
-    velho_sonda = ("Registro sintetico anterior a janela so na sonda", str(ano - 2),
+    velho_controle = ("Registro sintetico anterior a janela so na expressão de controle", str(ano - 2),
                    "10.0000/autoteste.recorte.velhosonda")
     sem_ano = ("Registro sintetico sem ano do autoteste", "",
                "10.0000/autoteste.recorte.semano")
     executada = [in1, in2, velho_exec, sem_ano]
-    sonda = [in1, in2, velho_exec, velho_sonda, sem_ano, perdido]
+    controle = [in1, in2, velho_exec, velho_controle, sem_ano, perdido]
     conferencia = [in1, velho_exec, sem_ano]
 
     def chave(reg):
         return chave_dedup({"doi": reg[2], "titulo": reg[0]})
 
-    velho_exec_k, velho_sonda_k, sem_ano_k = (chave(velho_exec), chave(velho_sonda),
+    velho_exec_k, velho_sonda_k, sem_ano_k = (chave(velho_exec), chave(velho_controle),
                                               chave(sem_ano))
     with tempfile.TemporaryDirectory() as tmp:
         pasta = pathlib.Path(tmp)
         (pasta / "executada.ris").write_text(_ris(executada), encoding="utf-8")
-        (pasta / "sonda.ris").write_text(_ris(sonda), encoding="utf-8")
+        (pasta / "controle.ris").write_text(_ris(controle), encoding="utf-8")
         (pasta / "conferencia.ris").write_text(_ris(conferencia), encoding="utf-8")
         bd = b.bd_de[sigla]
         registro = {"bases": {bd: {"base": sigla, "execucoes": [
             {"id": "EX1", "expressao": b.executada,
              "arquivo": str(pasta / "executada.ris"), "registros_lidos": len(executada),
              "status": "valida"},
-            {"id": "EX2", "expressao": b.sonda, "arquivo": str(pasta / "sonda.ris"),
-             "registros_lidos": len(sonda), "status": "valida"},
+            {"id": "EX2", "expressao": b.controle, "arquivo": str(pasta / "controle.ris"),
+             "registros_lidos": len(controle), "status": "valida"},
             {"id": "EX3", "expressao": conf, "arquivo": str(pasta / "conferencia.ris"),
              "registros_lidos": len(conferencia), "status": "valida"}]}}}
         cfg = _em_cache(ctx, registro, pasta)
@@ -799,12 +799,12 @@ def recorte_local(ctx, g):
                 velho_exec_k not in arq_l and sem_ano_k in arq_l
                 and velho_exec_k in arq_d, f"{len(arq_l)} com, {len(arq_d)} sem")
 
-        _, sonda_l, perda_l = SI.leitura_da_perda(bx, sigla)
-        _, sonda_d, perda_d = SI.leitura_da_perda(desligada, sigla)
-        g.testa("sensibilidade e simulação: registro anterior ao intervalo fora da sonda e "
+        _, controle_l, perda_l = SI.leitura_da_perda(bx, sigla)
+        _, controle_d, perda_d = SI.leitura_da_perda(desligada, sigla)
+        g.testa("sensibilidade e simulação: registro anterior ao intervalo fora da expressão de controle e "
                 "da perda; sem o recorte, ele entra",
                 velho_sonda_k not in perda_l and velho_exec_k not in perda_l
-                and sem_ano_k in {chave_dedup(r) for r in sonda_l}
+                and sem_ano_k in {chave_dedup(r) for r in controle_l}
                 and len(perda_l) == 1
                 and velho_sonda_k in perda_d and len(perda_d) == 2,
                 f"perda {len(perda_l)} com, {len(perda_d)} sem")
@@ -814,7 +814,7 @@ def recorte_local(ctx, g):
                         if x["indicador"] == "sensibilidade")
 
         ind_l, ind_d = indicador(bx), indicador(desligada)
-        g.testa("indicadores: a sonda lida pelo indicador não traz o registro anterior ao "
+        g.testa("indicadores: a expressão de controle lida pelo indicador não traz o registro anterior ao "
                 "intervalo; sem o recorte, traz",
                 (ind_l["numerador"], ind_l["denominador"]) == (1, 4)
                 and (ind_d["numerador"], ind_d["denominador"]) == (2, 6),
@@ -847,7 +847,7 @@ def _roda_anatomia(funcao):
 
 
 def _base_com_proximidade(ctx, b):
-    """(sigla, dado da fonte) da primeira base com proximidade e sonda e
+    """(sigla, dado da fonte) da primeira base com proximidade e controle e
     executada de consulta única, legível."""
     for base in b.d["bases"]:
         sigla = base["sigla"]
@@ -858,7 +858,7 @@ def _base_com_proximidade(ctx, b):
             _, comp = composicao_da_base(ctx, b.d, sigla)
         except ErroRSL:
             continue
-        if len(comp.expressoes[b.sonda]["consultas"]) == 1 and \
+        if len(comp.expressoes[b.controle]["consultas"]) == 1 and \
                 len(comp.expressoes[b.executada]["consultas"]) == 1:
             return sigla, dado
     return None
@@ -877,7 +877,7 @@ def anatomia(ctx, g):
     b = Busca(ctx)
     achado = _base_com_proximidade(ctx, b)
     if achado is None:
-        g.nao_executa("nenhuma base com proximidade e sonda/executada de consulta única")
+        g.nao_executa("nenhuma base com proximidade e controle/executada de consulta única")
         return
     sigla, dado0 = achado
     dado = copy.deepcopy(dado0)
@@ -912,7 +912,7 @@ def anatomia(ctx, g):
         l1.write_text(registros(["SX2", "SX3", "SX4", "SX5", "SX6"]), encoding="utf-8")
         l2.write_text(registros(["SX3", "SX4", "SX5", "SX6"]), encoding="utf-8")
         l3.write_text(registros(["SX4", "SX5", "SX6"]), encoding="utf-8")
-        (pasta / "sonda.ris").write_text(registros(["SX5", "SX6"]), encoding="utf-8")
+        (pasta / "controle.ris").write_text(registros(["SX5", "SX6"]), encoding="utf-8")
         (pasta / "executada.ris").write_text(
             _ris_anat([(titulo_exec, 2024, "10.0000/at.f", "eng", "JOUR")]), encoding="utf-8")
         # A execução registrada só se lê com o texto vigente da expressão: o registro
@@ -921,9 +921,9 @@ def anatomia(ctx, g):
                                      sementes)
         vigente = {n["expressao"]: n["texto_expressao"] for n in niveis0 if n["expressao"]}
         registro = {"bases": {b.bd_de[sigla]: {"base": sigla, "execucoes": [
-            {"id": "EX1", "expressao": b.sonda, "arquivo": str(pasta / "sonda.ris"),
+            {"id": "EX1", "expressao": b.controle, "arquivo": str(pasta / "controle.ris"),
              "registros_lidos": 2, "status": "valida", "data_hora": "2026-11-25T10:00",
-             "texto": vigente[b.sonda]},
+             "texto": vigente[b.controle]},
             {"id": "EX2", "expressao": b.executada, "arquivo": str(pasta / "executada.ris"),
              "registros_lidos": 1, "status": "valida", "data_hora": "2026-11-25T10:00",
              "texto": vigente[b.executada]}]}}}
@@ -949,7 +949,7 @@ def anatomia(ctx, g):
         fonte, comp, niveis = monta_niveis(bx, sigla, sementes)
         g.testa(f"níveis da base com proximidade: 1, 2, 3, 4, 5 [{sigla}]",
                 [n["nivel"] for n in niveis] == [1, 2, 3, 4, 5]
-                and niveis[3]["expressao"] == b.sonda
+                and niveis[3]["expressao"] == b.controle
                 and niveis[4]["expressao"] == b.executada,
                 [(n["nivel"], n["expressao"]) for n in niveis])
 
@@ -964,7 +964,7 @@ def anatomia(ctx, g):
         _, _, niveis_np = monta_niveis(Busca(cx_np), sigla, sementes)
         g.testa("base sem proximidade funde os níveis 3 e 4 e mantém o 5",
                 [n["nivel"] for n in niveis_np] == [1, 2, 3, 5]
-                and niveis_np[2]["expressao"] == b.sonda,
+                and niveis_np[2]["expressao"] == b.controle,
                 [(n["nivel"], n["expressao"]) for n in niveis_np])
 
         particionada = None
@@ -1207,7 +1207,7 @@ def _roda_analise(funcao):
 
 
 def sensibilidade_analise(ctx, g):
-    """Análise da sensibilidade com executada e sonda sintéticas e amostra classificada em
+    """Análise da sensibilidade com executada e controle sintéticas e amostra classificada em
     TOML: o casamento da amostra, a exclusão do candidato já no vocabulário, a contagem da
     simulação só sobre a perda, a recusa por amostra incompleta e por faceta âncora, a ordem
     de leitura por semelhança (sem a medida no arquivo), a visão de leitura com o `resumo`
@@ -1261,11 +1261,11 @@ def sensibilidade_analise(ctx, g):
     with tempfile.TemporaryDirectory() as tmp:
         pasta = pathlib.Path(tmp)
         (pasta / "executada.ris").write_text(_ris_sim(executados), encoding="utf-8")
-        (pasta / "sonda.ris").write_text(_ris_sim(executados + perdidos), encoding="utf-8")
+        (pasta / "controle.ris").write_text(_ris_sim(executados + perdidos), encoding="utf-8")
         registro = {"bases": {b.bd_de[sigla]: {"base": sigla, "execucoes": [
             {"id": "EX1", "expressao": b.executada, "arquivo": str(pasta / "executada.ris"),
              "registros_lidos": len(executados), "status": "valida"},
-            {"id": "EX2", "expressao": b.sonda, "arquivo": str(pasta / "sonda.ris"),
+            {"id": "EX2", "expressao": b.controle, "arquivo": str(pasta / "controle.ris"),
              "registros_lidos": len(executados) + len(perdidos), "status": "valida"}]}}}
         # Uma segunda base, com as mesmas exportações, para o caso de uma base defasada entre
         # várias; só entra se a composição dela se lê.
@@ -1275,7 +1275,7 @@ def sensibilidade_analise(ctx, g):
                 {"id": "EX1", "expressao": b.executada,
                  "arquivo": str(pasta / "executada.ris"),
                  "registros_lidos": len(executados), "status": "valida"},
-                {"id": "EX2", "expressao": b.sonda, "arquivo": str(pasta / "sonda.ris"),
+                {"id": "EX2", "expressao": b.controle, "arquivo": str(pasta / "controle.ris"),
                  "registros_lidos": len(executados) + len(perdidos), "status": "valida"}]}
         cfg = _em_cache(ctx, registro, pasta)
         (pasta / "registro.json").write_text(json.dumps(registro), encoding="utf-8")
@@ -1384,26 +1384,26 @@ def sensibilidade_analise(ctx, g):
         perda_tmp = cfg.saida("perda", base=sigla)
         cod, texto, erro = _roda_analise(
             lambda: sensibilidade(variante("defasada_ambas", com_texto(
-                b.executada, b.sonda)), sigla))
+                b.executada, b.controle)), sigla))
         g.testa("defasagem: EB4 e EB5 com texto diferente do vigente recusam, e nada é gravado",
                 cod == Saida.REPROVADO
-                and f"{sigla} {b.executada}" in texto and f"{sigla} {b.sonda}" in texto
+                and f"{sigla} {b.executada}" in texto and f"{sigla} {b.controle}" in texto
                 and "texto diferente do vigente" in texto
-                and "SONDA DE SENSIBILIDADE" not in texto and "fração ELEGÍVEL" not in texto
+                and "EXPRESSÃO DE CONTROLE DE SENSIBILIDADE" not in texto and "fração ELEGÍVEL" not in texto
                 and rel.read_bytes() == antes
                 and not leitura_tmp.exists() and not perda_tmp.exists(),
                 f"{cod.name} {texto[-240:]} {erro[:80]}")
         cod, texto, erro = _roda_analise(
-            lambda: sensibilidade(variante("defasada_eb5", com_texto(b.sonda)), sigla))
-        g.testa("defasagem: só a sonda defasada recusa, nomeando só a EB5",
-                cod == Saida.REPROVADO and f"{sigla} {b.sonda}" in texto
+            lambda: sensibilidade(variante("defasada_eb5", com_texto(b.controle)), sigla))
+        g.testa("defasagem: só a expressão de controle defasada recusa, nomeando só a EB5",
+                cod == Saida.REPROVADO and f"{sigla} {b.controle}" in texto
                 and f"{sigla} {b.executada}" not in texto
                 and "texto diferente do vigente" in texto
                 and rel.read_bytes() == antes, f"{cod.name} {texto[-240:]}")
         cod, texto, erro = _roda_analise(
-            lambda: sensibilidade(variante("sem_texto", com_texto(b.sonda, valor="")), sigla))
+            lambda: sensibilidade(variante("sem_texto", com_texto(b.controle, valor="")), sigla))
         g.testa("defasagem: execução sem texto registrado recusa com o motivo",
-                cod == Saida.REPROVADO and f"{sigla} {b.sonda}" in texto
+                cod == Saida.REPROVADO and f"{sigla} {b.controle}" in texto
                 and "sem texto registrado" in texto and rel.read_bytes() == antes,
                 f"{cod.name} {texto[-240:]}")
         original = S.exige_vigentes
@@ -1411,15 +1411,15 @@ def sensibilidade_analise(ctx, g):
         try:
             cod, texto, _ = _roda_analise(
                 lambda: sensibilidade(variante("defasada_sem_guarda", com_texto(
-                    b.executada, b.sonda)), sigla))
+                    b.executada, b.controle)), sigla))
         finally:
             S.exige_vigentes = original
         g.testa("defasagem: com a guarda desligada, a base defasada é medida (o caso falharia)",
-                cod == Saida.OK and "SONDA DE SENSIBILIDADE" in texto,
+                cod == Saida.OK and "EXPRESSÃO DE CONTROLE DE SENSIBILIDADE" in texto,
                 f"{cod.name} {texto[:160]}")
         cod, texto, erro = _roda_analise(lambda: sensibilidade(bx, sigla))
         g.testa("defasagem: execuções com o texto vigente continuam medidas e gravadas",
-                cod == Saida.OK and "SONDA DE SENSIBILIDADE" in texto and rel.exists(),
+                cod == Saida.OK and "EXPRESSÃO DE CONTROLE DE SENSIBILIDADE" in texto and rel.exists(),
                 f"{cod.name} {texto[:120]}")
         if segunda is None:
             g.nao_executa("defasagem entre várias bases: nenhuma segunda base com "
@@ -1427,24 +1427,24 @@ def sensibilidade_analise(ctx, g):
         else:
             cod, texto, erro = _roda_analise(
                 lambda: sensibilidade(variante("uma_defasada", com_texto(
-                    b.executada, b.sonda))))
+                    b.executada, b.controle))))
             g.testa("defasagem: sem base, a vigente é medida e a defasada recusada; sai "
                     "REPROVADO",
                     cod == Saida.REPROVADO
-                    and f"SONDA DE SENSIBILIDADE — {segunda}" in texto
-                    and f"SONDA DE SENSIBILIDADE — {sigla}" not in texto
+                    and f"EXPRESSÃO DE CONTROLE DE SENSIBILIDADE — {segunda}" in texto
+                    and f"EXPRESSÃO DE CONTROLE DE SENSIBILIDADE — {sigla}" not in texto
                     and f"{sigla} {b.executada}" in texto,
                     f"{cod.name} {texto[-240:]}")
             S.exige_vigentes = lambda *a, **k: None
             try:
                 cod, texto, _ = _roda_analise(
                     lambda: sensibilidade(variante("uma_defasada_sem_guarda", com_texto(
-                        b.executada, b.sonda))))
+                        b.executada, b.controle))))
             finally:
                 S.exige_vigentes = original
             g.testa("defasagem: sem a guarda, a base defasada também seria medida (o caso "
                     "falharia)",
-                    cod == Saida.OK and f"SONDA DE SENSIBILIDADE — {sigla}" in texto,
+                    cod == Saida.OK and f"EXPRESSÃO DE CONTROLE DE SENSIBILIDADE — {sigla}" in texto,
                     f"{cod.name} {texto[:160]}")
 
         # Os casos com a guarda desligada e o da execução vigente regravam a amostra e
@@ -1458,7 +1458,7 @@ def sensibilidade_analise(ctx, g):
         cand = cfg.saida("candidatos", base=sigla)
         cand_antes = cand.read_bytes() if cand.exists() else None
         cod, _, erro = _roda_analise(
-            lambda: diagnostica(variante("sim_defasada", com_texto(b.executada, b.sonda)),
+            lambda: diagnostica(variante("sim_defasada", com_texto(b.executada, b.controle)),
                                 sigla))
         g.testa("defasagem no diagnóstico: execução defasada recusa antes da amostra",
                 cod == Saida.REPROVADO and f"{sigla} {b.executada}" in erro
@@ -1466,33 +1466,33 @@ def sensibilidade_analise(ctx, g):
                 and (cand.read_bytes() if cand.exists() else None) == cand_antes,
                 f"{cod.name} {erro[:200]}")
         cod, _, erro = _roda_analise(
-            lambda: simula_base(variante("sim_defasada_t", com_texto(b.executada, b.sonda)),
+            lambda: simula_base(variante("sim_defasada_t", com_texto(b.executada, b.controle)),
                                 sigla, [(fct, termo)]))
         g.testa("defasagem na simulação: execução defasada recusa antes da amostra",
                 cod == Saida.REPROVADO and f"{sigla} {b.executada}" in erro
                 and "texto diferente do vigente" in erro, f"{cod.name} {erro[:200]}")
         # Execução sem texto registrado: a mesma recusa, com o motivo próprio, nas duas ações.
         cod, _, erro = _roda_analise(
-            lambda: diagnostica(variante("sim_sem_texto", com_texto(b.sonda, valor="")),
+            lambda: diagnostica(variante("sim_sem_texto", com_texto(b.controle, valor="")),
                                 sigla))
         g.testa("sem texto no diagnóstico: execução sem texto registrado recusa com o "
                 "motivo, sem gravar candidatos",
-                cod == Saida.REPROVADO and f"{sigla} {b.sonda}" in erro
+                cod == Saida.REPROVADO and f"{sigla} {b.controle}" in erro
                 and "sem texto registrado" in erro
                 and (cand.read_bytes() if cand.exists() else None) == cand_antes,
                 f"{cod.name} {erro[:200]}")
         cod, _, erro = _roda_analise(
-            lambda: simula_base(variante("sim_sem_texto_t", com_texto(b.sonda, valor="")),
+            lambda: simula_base(variante("sim_sem_texto_t", com_texto(b.controle, valor="")),
                                 sigla, [(fct, termo)]))
         g.testa("sem texto na simulação: execução sem texto registrado recusa com o motivo",
-                cod == Saida.REPROVADO and f"{sigla} {b.sonda}" in erro
+                cod == Saida.REPROVADO and f"{sigla} {b.controle}" in erro
                 and "sem texto registrado" in erro, f"{cod.name} {erro[:200]}")
         amostra_bytes = rel.read_bytes()
         escreve_amostra([("yes", "yes"), ("yes", ""), ("yes", "no")])
         try:
             cod, _, erro = _roda_analise(
                 lambda: diagnostica(variante("sim_def_incompleta",
-                                             com_texto(b.executada, b.sonda)), sigla))
+                                             com_texto(b.executada, b.controle)), sigla))
             g.testa("defasagem no diagnóstico: recusa antes de ler a amostra incompleta",
                     cod == Saida.REPROVADO and "texto diferente do vigente" in erro,
                     f"{cod.name} {erro[:200]}")
@@ -1503,19 +1503,19 @@ def sensibilidade_analise(ctx, g):
         try:
             cod, texto, erro = _roda_analise(
                 lambda: diagnostica(variante("sim_sem_guarda",
-                                             com_texto(b.executada, b.sonda)), sigla))
+                                             com_texto(b.executada, b.controle)), sigla))
             cod_s, texto_s, erro_s = _roda_analise(
                 lambda: simula_base(variante("sim_sem_guarda_t",
-                                             com_texto(b.executada, b.sonda)),
+                                             com_texto(b.executada, b.controle)),
                                     sigla, [(fct, termo)]))
             cand.unlink(missing_ok=True)
             cod_st, _, erro_st = _roda_analise(
                 lambda: diagnostica(variante("sim_sem_guarda_st",
-                                             com_texto(b.sonda, valor="")), sigla))
+                                             com_texto(b.controle, valor="")), sigla))
             grava_st = cand.exists()
             cod_sts, texto_sts, erro_sts = _roda_analise(
                 lambda: simula_base(variante("sim_sem_guarda_sts",
-                                             com_texto(b.sonda, valor="")),
+                                             com_texto(b.controle, valor="")),
                                     sigla, [(fct, termo)]))
         finally:
             SIM.exige_vigentes = original
@@ -2032,10 +2032,10 @@ def sensibilidade_analise(ctx, g):
         # A perda cresce, o passo da seleção muda e uma chave classificada deixa a amostra
         # sem deixar a perda: a classificação vai a `[[fora_da_amostra]]` e volta com a chave.
         ident = hashlib.sha256(f"{b.bd_de[sigla]}/EX2".encode()).hexdigest()[:12]
-        sonda_cache = cfg.caminho("dados.execucoes") / sigla / f"{ident}.ris"
-        sonda_antes = sonda_cache.read_bytes()
+        controle_cache = cfg.caminho("dados.execucoes") / sigla / f"{ident}.ris"
+        controle_antes = controle_cache.read_bytes()
 
-        def conta_da_sonda(n):
+        def conta_da_controle(n):
             """A contagem do registro acompanha a exportação regravada: `coleta` reconfere."""
             for base in registro["bases"].values():
                 for e in base["execucoes"]:
@@ -2045,8 +2045,8 @@ def sensibilidade_analise(ctx, g):
 
         extras = [(f"Registro extra {i:03d}", 2020, f"10.0000/sim.x{i:03d}", "", "")
                   for i in range(1, 103)]
-        sonda_cache.write_text(_ris_sim(executados + extras + perdidos), encoding="utf-8")
-        conta_da_sonda(len(executados) + len(extras) + len(perdidos))
+        controle_cache.write_text(_ris_sim(executados + extras + perdidos), encoding="utf-8")
+        conta_da_controle(len(executados) + len(extras) + len(perdidos))
         chaves = [chave_dedup({"doi": d, "titulo": t}) for t, _, d, _, _ in perdidos]
         cod, texto, erro = _roda_analise(lambda: sensibilidade(bx, sigla))
         crescido = le(rel)
@@ -2077,8 +2077,8 @@ def sensibilidade_analise(ctx, g):
                 and chaves[0] not in {chave_da_entrada(x) for x in sem_guarda["amostra"]},
                 str(sem_guarda)[:160])
         rel.write_bytes(fora_bytes)
-        sonda_cache.write_bytes(sonda_antes)
-        conta_da_sonda(len(executados) + len(perdidos))
+        controle_cache.write_bytes(controle_antes)
+        conta_da_controle(len(executados) + len(perdidos))
         _roda_analise(lambda: sensibilidade(bx, sigla))
         voltou = le(rel)
         voltaram = {chave_da_entrada(x): x["elegivel"] for x in voltou["amostra"]}
@@ -2183,19 +2183,19 @@ def sensibilidade_analise(ctx, g):
                 and "[analise] sensibilidade" in erro, f"{cod.name} {erro[:140]}")
         rel.write_bytes(classificado)
 
-        # Sonda não registrada: a análise exige as duas execuções e nomeia a que falta.
-        registro_sem_sonda = copy.deepcopy(registro)
-        execucoes = registro_sem_sonda["bases"][b.bd_de[sigla]]["execucoes"]
-        registro_sem_sonda["bases"][b.bd_de[sigla]]["execucoes"] = [
+        # Expressão de controle não registrada: a análise exige as duas execuções e nomeia a que falta.
+        registro_sem_controle = copy.deepcopy(registro)
+        execucoes = registro_sem_controle["bases"][b.bd_de[sigla]]["execucoes"]
+        registro_sem_controle["bases"][b.bd_de[sigla]]["execucoes"] = [
             e for e in execucoes if e["expressao"] == b.executada]
-        (pasta / "registro_sem_sonda.json").write_text(
-            json.dumps(registro_sem_sonda), encoding="utf-8")
-        dado5 = cfg.com("dados.registro", str(pasta / "registro_sem_sonda.json"))
+        (pasta / "registro_sem_controle.json").write_text(
+            json.dumps(registro_sem_controle), encoding="utf-8")
+        dado5 = cfg.com("dados.registro", str(pasta / "registro_sem_controle.json"))
         cfg5 = Configuracao(dado5, cfg.arquivo)
         cod, _, erro = _roda_analise(lambda: diagnostica(Busca(ctx.com_config(cfg5)), sigla))
-        g.testa("sonda não registrada: `sensibilidade diagnosticar` sai com DADOS, nomeando a sonda "
+        g.testa("controle não registrada: `sensibilidade diagnosticar` sai com DADOS, nomeando a expressão de controle "
                 "e a base",
-                cod == Saida.DADOS and b.sonda in erro and sigla in erro,
+                cod == Saida.DADOS and b.controle in erro and sigla in erro,
                 f"{cod.name} {erro[:160]}")
 
 @contextlib.contextmanager
@@ -2245,7 +2245,7 @@ def exportacao_do_cache(ctx, g):
              "retorno": len(executados), "registros_lidos": len(executados),
              "colecao_zotero": "COL1", "duplicatas_removidas": 0, "duplicatas": [],
              "status": "valida"},
-            {"id": "EX2", "expressao": b.sonda, "identificador": ids["EX2"],
+            {"id": "EX2", "expressao": b.controle, "identificador": ids["EX2"],
              "texto": "T", "filtros": {"ano": str(b.ano_min)}, "data_hora": "2026-01-01T00:00",
              "retorno": len(executados), "registros_lidos": len(executados),
              "colecao_zotero": "COL2", "duplicatas_removidas": 0, "duplicatas": [],
@@ -2959,10 +2959,10 @@ def registro_e_dedup(ctx, g):
         chave_buscas = cx.config.valor("zotero.search_collection")
         arquivo = raiz / "execucao.ris"
         arquivo.write_bytes(_ris_dedup(registros))
-        sonda = raiz / "sonda.ris"
-        sonda.write_bytes(_ris_dedup([("Estudo sintético na sonda", 2021,
+        controle = raiz / "controle.ris"
+        controle.write_bytes(_ris_dedup([("Estudo sintético na expressão de controle", 2021,
                                        "10.0000/autoteste.dedup.1"),
-                                      ("Estudo sintético só da sonda", 2022,
+                                      ("Estudo sintético só da expressão de controle", 2022,
                                        "10.0000/autoteste.dedup.9")]))
 
         def registra(bx, fake, arq=arquivo, expr=None, n=len(registros), sem_filtro=False):
@@ -3019,15 +3019,15 @@ def registro_e_dedup(ctx, g):
                 len(fake.itens) == n_itens and len(_execucoes_gravadas(b, bd)) == 1,
                 str(len(fake.itens)))
 
-        # A sonda traz a mesma duplicata e fica fora do corpus: a deduplicação não a toca.
-        cod, _, erro = registra(b, fake, sonda, b.sonda, 2)
+        # A expressão de controle traz a mesma duplicata e fica fora do corpus: a deduplicação não a toca.
+        cod, _, erro = registra(b, fake, controle, b.controle, 2)
         exec_col = ex["colecao_zotero"]
-        sonda_col = next((e["colecao_zotero"] for e in _execucoes_gravadas(b, bd)
-                          if e["expressao"] == b.sonda), None)
-        g.testa("sonda registrada, com a duplicata da executada",
-                cod == Saida.OK and sonda_col is not None, f"{cod.name} {erro[:100]}")
-        itens_sonda = {k for k, i in fake.itens.items()
-                       if sonda_col in i["data"]["collections"]}
+        controle_col = next((e["colecao_zotero"] for e in _execucoes_gravadas(b, bd)
+                          if e["expressao"] == b.controle), None)
+        g.testa("controle registrada, com a duplicata da executada",
+                cod == Saida.OK and controle_col is not None, f"{cod.name} {erro[:100]}")
+        itens_controle = {k for k, i in fake.itens.items()
+                       if controle_col in i["data"]["collections"]}
         movido = [k for k, i in fake.itens.items()
                   if exec_col in i["data"]["collections"]
                   and i["data"].get("DOI") == "10.0000/autoteste.dedup.1"][1]
@@ -3052,10 +3052,10 @@ def registro_e_dedup(ctx, g):
                 and any(fake.cols.get(c, ("",))[0] == D.NOME_DUPLICATAS for c in cols),
                 str(cols))
         alvos = {c.rstrip("/").split("/")[-1] for m, c, _ in fake.pedidos if m == "PATCH"}
-        g.testa("deduplicação: a sonda, fora do corpus, não é movida nem contada",
-                not (alvos & itens_sonda) and len(itens_sonda) == 2
-                and all(sonda_col in fake.itens[k]["data"]["collections"]
-                        for k in itens_sonda)
+        g.testa("deduplicação: a expressão de controle, fora do corpus, não é movida nem contada",
+                not (alvos & itens_controle) and len(itens_controle) == 2
+                and all(controle_col in fake.itens[k]["data"]["collections"]
+                        for k in itens_controle)
                 and f"lidos: {len(registros)};" in out, f"{sorted(alvos)} {out[-160:]}")
         n_patch = _patches(fake)
         cod, _, erro = _roda_analise(lambda: D.deduplicar(b, gravar=True, cliente=fake))
@@ -3382,7 +3382,7 @@ def defasagem_na_importacao(ctx, g):
         cod, out, erro = importa(bx, fake)
         g.testa("procedimento da própria base defasado: REPROVADO, nomeia a base e a correção",
                 cod == Saida.REPROVADO and sigla in erro
-                and f"busca gerar {sigla} --gravar" in erro and not fake.pedidos
+                and f"base gerar {sigla} --gravar" in erro and not fake.pedidos
                 and not _execucoes_gravadas(bx, bd), f"{cod.name} {erro[:160]}")
         cod, _ = sem_guarda(lambda: registra(bx, fake))
         g.testa("procedimento da própria base defasado: com a guarda desligada, a importação "
@@ -3696,15 +3696,15 @@ def dedup_e_obtencao_sem_registros(ctx, g):
                 f"{cod.name} {cod_o.name} {chamadas} {erro_o[:120]}")
 
 
-def recuperacao_na_sonda(ctx, g):
+def recuperacao_no_controle(ctx, g):
     """`recuperacao medir` lê, por base e expressão, só a execução mais recente e mede à parte
-    a recuperação informativa da sonda.
+    a recuperação informativa da expressão de controle.
 
     Registro sintético de uma base: a EB4 em três datas (sem fuso, com -03:00 e com +00:00,
     esta posterior como texto e anterior como instante), cada data com uma semente só nela; a
     EB5 em duas partes com a mesma data e numa data anterior. Só a EB4 mais recente é lida, as
-    duas partes da EB5 também, e a semente só na EB5 conta na sonda e não na executada. Sem a
-    sonda, o código de saída é o mesmo; data ilegível é DADOS nomeando a execução. Cada regra
+    duas partes da EB5 também, e a semente só na EB5 conta na expressão de controle e não na executada. Sem a
+    controle, o código de saída é o mesmo; data ilegível é DADOS nomeando a execução. Cada regra
     desligada faz o caso correspondente falhar."""
     import datetime                                                  # noqa: PLC0415
     from ..busca import recuperacao as R                             # noqa: PLC0415
@@ -3723,12 +3723,12 @@ def recuperacao_na_sonda(ctx, g):
     s1, s2, s3, s4 = [(e["titulo"], b.ano_min, f"10.0000/autoteste.recsonda.{k}")
                       for k, e in enumerate(sementes, 1)]
     i1, i2, i3, i4 = [e["id"] for e in sementes]
-    r1 = ("Registro sintetico comum da recuperacao na sonda 1", b.ano_min,
+    r1 = ("Registro sintetico comum da recuperacao na expressão de controle 1", b.ano_min,
           "10.0000/autoteste.recsonda.r1")
-    r2 = ("Registro sintetico comum da recuperacao na sonda 2", b.ano_min,
+    r2 = ("Registro sintetico comum da recuperacao na expressão de controle 2", b.ano_min,
           "10.0000/autoteste.recsonda.r2")
     bd, n = b.bd_de[sigla], len(b.d["sementes"])
-    exe, son = b.executada, b.sonda
+    exe, son = b.executada, b.controle
     completo = [
         ("EX1", exe, "2026-12-03T22:00", [s1, r1]),
         ("EX2", exe, "2026-12-04T21:00:00-03:00", [r1, r2]),
@@ -3786,17 +3786,17 @@ def recuperacao_na_sonda(ctx, g):
                 "fica de fora",
                 lida(out, "EX4", "2026-12-04T21:05") and lida(out, "EX5", "2026-12-04T21:05")
                 and deixada(out, "EX6", "2026-12-01T00:00:00-03:00")
-                and "sonda: não recuperada" in semente(out, i4), out[:600])
-        g.testa("recuperação: semente só na EB5 não conta na executada e conta na sonda",
-                semente(out, i3).startswith("  [   ]") and "sonda: OK" in semente(out, i3)
+                and "controle: não recuperada" in semente(out, i4), out[:600])
+        g.testa("recuperação: semente só na EB5 não conta na executada e conta na expressão de controle",
+                semente(out, i3).startswith("  [   ]") and "controle: OK" in semente(out, i3)
                 and f"— 0/{n} sementes" in out and f"INFORMATIVA — 1/{n} sementes" in out,
                 f"{semente(out, i3)!r} {out[-700:]!r}")
         g.testa("recuperação: só a da executada se compara ao limiar",
                 out.count("APROVADA") + out.count("REPROVADA") == 1, out[-500:])
 
-        bs = cenario(raiz / "sem_sonda", [x for x in completo if x[1] == exe])
+        bs = cenario(raiz / "sem_controle", [x for x in completo if x[1] == exe])
         cod_s, out_s, erro_s = _roda_analise(lambda: R.recuperacao(bs))
-        g.testa("recuperação sem execução da sonda: não medida, e o código de saída é o mesmo",
+        g.testa("recuperação sem execução da expressão de controle: não medida, e o código de saída é o mesmo",
                 cod_s == cod and "não medida" in out_s
                 and "INFORMATIVA — não medida" in out_s, f"{cod_s.name} {erro_s[:120]}")
 
@@ -3829,5 +3829,5 @@ def recuperacao_na_sonda(ctx, g):
         original = R.consultas_da_recuperacao
         _, txt = _desligada(R, "consultas_da_recuperacao", lambda b_: (original(b_)[0], []),
                             lambda: R.recuperacao(bx))
-        g.testa("sem a leitura da sonda, a semente só na EB5 não contaria na sonda (o caso "
-                "falharia)", "sonda: OK" not in semente(txt, i3), txt[-300:])
+        g.testa("sem a leitura da expressão de controle, a semente só na EB5 não contaria na expressão de controle (o caso "
+                "falharia)", "controle: OK" not in semente(txt, i3), txt[-300:])

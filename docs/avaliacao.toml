@@ -70,34 +70,34 @@ fonte = "protocolo"
 ancora = "FCT4"
 
 [[componentes]]
-id = "CT"
+id = "QT"
 nome = "Controle terminológico"
 fonte = "protocolo"
 ancora = "Controle terminológico"
 
 [[componentes]]
-id = "CT1"
+id = "QT1"
 nome = "Controle terminológico — FCT1"
 fonte = "protocolo"
-ancora = "CT1"
+ancora = "QT1"
 
 [[componentes]]
-id = "CT2"
+id = "QT2"
 nome = "Controle terminológico — FCT2"
 fonte = "protocolo"
-ancora = "CT2"
+ancora = "QT2"
 
 [[componentes]]
-id = "CT3"
+id = "QT3"
 nome = "Controle terminológico — FCT3"
 fonte = "protocolo"
-ancora = "CT3"
+ancora = "QT3"
 
 [[componentes]]
-id = "CT4"
+id = "QT4"
 nome = "Controle terminológico — FCT4"
 fonte = "protocolo"
-ancora = "CT4"
+ancora = "QT4"
 
 [[componentes]]
 id = "STR"
@@ -203,13 +203,13 @@ estado = "metricas"
 # ------------------------------------------------------------------------------- arestas
 [[arestas]]
 de = "FCT"
-para = "CT"
+para = "QT"
 tipo = "construcao"
 verificacao = "documento_coerente"
 acao = "regenerar"
 
 [[arestas]]
-de = "CT"
+de = "QT"
 para = "STR"
 tipo = "construcao"
 verificacao = "estrutura_str"
@@ -243,7 +243,7 @@ para = "PROC"
 tipo = "construcao"
 verificacao = "procedimento_igual_geracao"
 acao = "regenerar"
-comando = "busca gerar"
+comando = "base gerar"
 
 [[arestas]]
 de = "ENG"
@@ -251,7 +251,7 @@ para = "PROC"
 tipo = "construcao"
 verificacao = "procedimento_igual_geracao"
 acao = "regenerar"
-comando = "busca gerar"
+comando = "base gerar"
 
 [[arestas]]
 de = "EB"
@@ -276,34 +276,34 @@ acao = "remedir"
 
 [[arestas]]
 de = "FCT1"
-para = "CT1"
+para = "QT1"
 tipo = "construcao"
 verificacao = "documento_coerente"
 acao = "regenerar"
 
 [[arestas]]
 de = "FCT2"
-para = "CT2"
+para = "QT2"
 tipo = "construcao"
 verificacao = "documento_coerente"
 acao = "regenerar"
 
 [[arestas]]
 de = "FCT3"
-para = "CT3"
+para = "QT3"
 tipo = "construcao"
 verificacao = "documento_coerente"
 acao = "regenerar"
 
 [[arestas]]
 de = "FCT4"
-para = "CT4"
+para = "QT4"
 tipo = "construcao"
 verificacao = "documento_coerente"
 acao = "regenerar"
 
 [[arestas]]
-de = "CT1"
+de = "QT1"
 para = "STR1"
 tipo = "construcao"
 verificacao = "estrutura_str"
@@ -311,7 +311,7 @@ acao = "regenerar"
 comando = "strings gerar"
 
 [[arestas]]
-de = "CT2"
+de = "QT2"
 para = "STR2"
 tipo = "construcao"
 verificacao = "estrutura_str"
@@ -319,7 +319,7 @@ acao = "regenerar"
 comando = "strings gerar"
 
 [[arestas]]
-de = "CT3"
+de = "QT3"
 para = "STR3"
 tipo = "construcao"
 verificacao = "estrutura_str"
@@ -327,7 +327,7 @@ acao = "regenerar"
 comando = "strings gerar"
 
 [[arestas]]
-de = "CT4"
+de = "QT4"
 para = "STR4"
 tipo = "construcao"
 verificacao = "estrutura_str"
@@ -512,7 +512,7 @@ peso = 2
 [[secoes.criterios]]
 id = "T01"
 nome = "Quadro, instrumentos, facetas e strings estão coerentes"
-componente = "CT"
+componente = "QT"
 tipo = "check"
 verificacao = "documento_coerente"
 peso = 3
@@ -520,7 +520,7 @@ peso = 3
 [[secoes.criterios]]
 id = "T02"
 nome = "Cobertura da decisão do ReT sobre os termos do protocolo"
-componente = "CT"
+componente = "QT"
 tipo = "medida"
 verificacao = "controle_terminologico"
 peso = 2
@@ -528,7 +528,7 @@ peso = 2
 [[secoes.criterios]]
 id = "T03"
 nome = "A decisão terminológica foi revista e registrada"
-componente = "CT"
+componente = "QT"
 tipo = "manual"
 verificacao = "revisao_terminologica"
 peso = 1
@@ -593,7 +593,7 @@ peso = 2
 
 [[secoes.criterios]]
 id = "B03"
-nome = "Fração elegível da amostra da sonda"
+nome = "Fração elegível da amostra da expressão de controle"
 componente = "MET"
 tipo = "medida"
 verificacao = "sensibilidade"
@@ -646,7 +646,7 @@ peso = 2
 
 [[secoes.criterios]]
 id = "C01"
-nome = "A aresta CT → STR é imposta pela verificação da STR"
+nome = "A aresta QT → STR é imposta pela verificação da STR"
 componente = "STR"
 tipo = "check"
 verificacao = "estrutura_str"

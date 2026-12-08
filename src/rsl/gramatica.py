@@ -22,6 +22,11 @@ ele deformado: elemento exigido sem gerador de defeito faz o autoteste falhar.
 
 import re
 
+# Papéis da expressão: nome na chave e no JSON, e forma por extenso na ajuda e nos relatórios.
+PAPEL_EXECUTADA = "executada"
+PAPEL_CONTROLE = "controle"
+EXPRESSAO_CONTROLE = "expressão de controle"
+
 PROTOCOLO = "protocolo"
 FONTE = "fonte do procedimento de busca"
 SEMENTES = "arquivo de sementes"
@@ -40,9 +45,9 @@ TITULO_ETAPA = re.compile(r"^### (E\d+) — (.+)$")
 TITULO_PROSA = "#### "
 SUBITEM_GUIA = re.compile(r"^  - (.*)$")      # nível do subitem: dois espaços
 ITEM_GUIA = re.compile(r"^    - (.*)$")       # item aninhado sob rótulo: quatro espaços
-ROTULOS_GUIA = ("Fonte", "Fontes", "Script", "Scripts", "Skill", "Skills", "Apoio", "Ordem")
+ROTULOS_GUIA = ("Documento", "Documentos", "Script", "Scripts", "Skill", "Skills", "Apoio", "Ordem")
 # O plural tem o mesmo significado do singular: o leitor normaliza antes de classificar.
-SINGULAR_GUIA = {"Fontes": "Fonte", "Scripts": "Script", "Skills": "Skill"}
+SINGULAR_GUIA = {"Documentos": "Documento", "Scripts": "Script", "Skills": "Skill"}
 MARCA_ADAPTACAO = "(adaptação do projeto)"
 BLOCO_INICIO = "<!-- catalogo: gerado por catalogo gerar --gravar; não editar -->"
 BLOCO_FIM = "<!-- catalogo: fim -->"
@@ -55,7 +60,7 @@ _SCRIPT = ("comando do passo; cada item ocupa uma só linha, sem continuação: 
            "sinopse e os parâmetros")
 _SKILL = "skill que apoia o passo; cada trecho em crase do item é uma skill"
 _DESCRICAO_ROTULO = {
-    "Fonte": _FONTE, "Fontes": _FONTE,
+    "Documento": _FONTE, "Documentos": _FONTE,
     "Script": _SCRIPT, "Scripts": _SCRIPT,
     "Skill": _SKILL, "Skills": _SKILL,
     "Apoio": "`manual — <razão>` ou `lacuna — <razão>`, só no passo sem skill nem script",
@@ -412,7 +417,7 @@ T_FACETAS = Tabela(
     "facetas", P, S_FACETAS, ("Id faceta", "Faceta", "Âncora obrigatória"), modo="exato",
     linhas="uma por faceta: `| FCTn | <nome> | Sim/Não |`",
     descricao="cabeçalho diferente, nome vazio e tabela sem nenhuma âncora reprovam (sem "
-              "âncora, a sonda não seria identificável)")
+              f"âncora, a {EXPRESSAO_CONTROLE} não seria identificável)")
 I_FCT = Identificador("fct", P, S_FACETAS, "FCT")
 # Valor do documento, sem distinção de caixa → a faceta é âncora obrigatória.
 D_ANCORA = Dominio("ancora", P, S_FACETAS, "Âncora obrigatória", {"Sim": True, "Não": False},
@@ -441,25 +446,25 @@ D_MODO = Dominio("modo", P, S_INSTRUMENTOS, "Modo",
 MODO_MANUAL, MODO_AUTOMATICO = D_MODO.valores
 
 S_CONTROLE = Secao("controle", P, "Controle terminológico", 2)
-# Cada tabela do controle terminológico (CT) fica sob um título de nível 3 que a liga a uma
-# única faceta, com o mesmo número: `### CT2 (FCT2)`. O padrão casa todo título de nível 3
+# Cada tabela do controle terminológico (QT) fica sob um título de nível 3 que a liga a uma
+# única faceta, com o mesmo número: `### QT2 (FCT2)`. O padrão casa todo título de nível 3
 # da seção; a forma do texto do título é FORMA_TITULO_CT.
 NIVEL_CT = 3
 F_TITULO_CT = FrasePadrao(
-    "titulo_ct", P, S_CONTROLE, f"{'#' * NIVEL_CT} CTn (FCTn)",
+    "titulo_ct", P, S_CONTROLE, f"{'#' * NIVEL_CT} QTn (FCTn)",
     rf"^#{{{NIVEL_CT}}}[ \t]+(.*?)[ \t]*$",
     descricao="um título por tabela, de nível 3, com uma única faceta; tabela sem título, "
               "título fora da forma, faceta inexistente ou mais de uma faceta reprovam")
 FORMA_TITULO_CT = re.compile(r"(\S+?)\s*\(\s*(.*?)\s*\)")
-I_CT = Identificador("ct", P, S_CONTROLE, "CT", sequencia=False,
-                     descricao="CTn tem o número da faceta FCTn do título; CT repetido "
+I_CT = Identificador("qt", P, S_CONTROLE, "QT", sequencia=False,
+                     descricao="QTn tem o número da faceta FCTn do título; QT repetido "
                                "reprova")
-# Primeira célula do cabeçalho de cada CT: a coluna dos rótulos de linha.
+# Primeira célula do cabeçalho de cada QT: a coluna dos rótulos de linha.
 CAB_QUADRO = "Termo"
 T_QUADRO = Tabela(
     "quadro", P, S_CONTROLE, (CAB_QUADRO, "<idioma>", "…"), modo="por_nome",
     linhas="uma linha por rótulo; termos separados por vírgula; célula vazia admitida",
-    descricao="uma tabela por faceta, logo abaixo do seu título CT; a primeira célula do "
+    descricao="uma tabela por faceta, logo abaixo do seu título QT; a primeira célula do "
               f"cabeçalho é `{CAB_QUADRO}` (sem ênfase nem espaços nas pontas), e outra "
               "primeira célula, inclusive a do cabeçalho antigo `| FCTn | … |`, reprova; as "
               "demais células nomeiam os idiomas, os mesmos em todas as tabelas, em qualquer "
@@ -538,11 +543,11 @@ F_STRING = FrasePadrao("string", P, S_STRINGS, '("termo" OR "termo" OR …)',
 S_EXPRESSOES = Secao("expressoes", P, "Expressões de busca", 2)
 T_EXPRESSOES = Tabela(
     "expressoes", P, S_EXPRESSOES,
-    ("ID", "Expressão", "Finalidade", "Execução", "Uso dos resultados"),
+    ("ID", "Expressão", "Finalidade", "Modo de execução", "Uso dos resultados"),
     modo="exato",
     descricao="cabeçalho diferente reprova: as colunas são lidas pela posição. A composição "
               "está na coluna 'Expressão'; as demais são texto livre, de que nada se lê. "
-              "Executada e sonda são identificadas pela composição: nenhuma ou mais de uma "
+              f"Executada e {EXPRESSAO_CONTROLE} são identificadas pela composição: nenhuma ou mais de uma "
               "candidata reprova")
 I_EB = Identificador("eb", P, S_EXPRESSOES, "EB")
 F_COMPOSICAO = FrasePadrao(
@@ -564,7 +569,7 @@ PARAMETROS_QUALIDADE = {
     "sensibilidade": "dois percentuais (`5% a 15%`)",
     "divergencia_fidelidade": "percentual",
     "fracao_cega": "percentual",
-    "capacidade_triagem": "inteiro positivo de registros",
+    "capacidade_filtragem": "inteiro positivo de registros",
 }
 T_PARAMETROS = Tabela(
     "parametros_qualidade", P, S_PARAMETROS, ("Parâmetro", "Valor", "Uso"),
@@ -657,12 +662,14 @@ D_CATEGORIA_DEGRAU = Dominio("categoria_degrau", P, S_ESCADA, "Categoria de sint
                                        "crase; fora do domínio reprova")
 PREFIXO_DA_CLASSE = {"revocacao": I_DEGRAU_R, "precisao": I_DEGRAU_P}
 # Parâmetros que a regra de decisão cita pelo nome: sem o nome, a regra não remete à tabela.
-PARAMETROS_DA_REGRA = ("limiar_recuperacao_sementes", "capacidade_triagem")
+# Nome antigo recusado → nome vigente: o leitor reprova nomeando o novo, sem alias.
+PARAMETRO_RENOMEADO = {"capacidade_triagem": "capacidade_filtragem"}
+PARAMETROS_DA_REGRA = ("limiar_recuperacao_sementes", "capacidade_filtragem")
 TRECHO_ESCADA = TrechoRegra(
     "regra_escada", P, S_ESCADA, "Regra de decisão da escada", r"^Regra de decisão:",
-    parametro="limiar_recuperacao_sementes", parametro_numero="capacidade_triagem",
+    parametro="limiar_recuperacao_sementes", parametro_numero="capacidade_filtragem",
     descricao="exigida quando a escada existe; sem `limiar_recuperacao_sementes` ou "
-              "`capacidade_triagem` pelo nome, ou com percentual ou número de registros, "
+              "`capacidade_filtragem` pelo nome, ou com percentual ou número de registros, "
               "reprova")
 S_BASES = Secao("bases", P, "Bases de dados", 4, pai=S_FONTES)
 T_BASES = Tabela("bases", P, S_BASES, ("ID Base", "Sigla", "Nome da base"),
@@ -745,7 +752,7 @@ F_DOI = FrasePadrao("doi", A, None, "10.<prefixo>/<sufixo>  (no campo doi, sem `
 # Cada base tem a sua pasta (`[documentos] buscas`, padrão com `{sigla}`), fechada, com
 # quatro arquivos de nome fixo: três TOML de esquema fechado, que se editam e formam a fonte
 # do procedimento de busca, cada um com uma natureza, e o procedimento, SAÍDA de
-# `busca gerar`, sem gramática de leitura. A prosa fica na tabela `[prosa]` de cada
+# `base gerar`, sem gramática de leitura. A prosa fica na tabela `[prosa]` de cada
 # arquivo. Nenhum valor de base entra aqui: só a forma.
 F = FONTE
 
@@ -948,8 +955,8 @@ DESTINO_TEXTO = {"consulta": "**Sim**", "ancora": "**Sim**, por âncora",
                  "variante": "Em variante", "aproximado": "Aproximado",
                  "dispensado": "**Dispensado**", "nao": "**Não**"}
 PAPEIS_CONSULTA = ("teste", "controle")
-ESTATUTOS = ("executada", "sonda", "fidelidade", "derivada")
-ESTATUTOS_COM_BLOCO = ("executada", "sonda", "fidelidade")
+ESTATUTOS = (PAPEL_EXECUTADA, PAPEL_CONTROLE, "fidelidade", "derivada")
+ESTATUTOS_COM_BLOCO = (PAPEL_EXECUTADA, PAPEL_CONTROLE, "fidelidade")
 
 # A situação: declarada só no elemento sem sondagem; calculada no que aponta sondagem.
 _DESCRICAO_SITUACAO = (
@@ -1417,12 +1424,12 @@ DISPARO_TEXTO = {
     "teto_retorno": "o retorno excede o teto de exibição ou de exportação da base (§1).",
     "recuperacao_sementes": f"recuperação das sementes da união abaixo de "
                             f"`limiar_recuperacao_sementes` ({_MOSTRAR}), com o volume da "
-                            f"triagem dentro de `capacidade_triagem`.",
+                            f"filtragem dentro de `capacidade_filtragem`.",
     "anatomia_da_perda": f"a anatomia da perda (`python3 -m rsl recuperacao diagnosticar`) "
                          f"atribui a perda de sementes ao que este degrau ajusta, com a "
                          f"recuperação abaixo de `limiar_recuperacao_sementes` ({_MOSTRAR}).",
-    "volume": f"volume da triagem acima de `capacidade_triagem` ({_MOSTRAR}; indicador "
-              f"`volume_triagem` de `python3 -m rsl indicadores gerar`), com a recuperação "
+    "volume": f"volume da filtragem acima de `capacidade_filtragem` ({_MOSTRAR}; indicador "
+              f"`volume_filtragem` de `python3 -m rsl indicadores gerar`), com a recuperação "
               f"das sementes da união aprovada.",
     "medicao": "medição prevista no procedimento.",
 }
@@ -1442,7 +1449,7 @@ NEGACAO = re.compile(r"\bNOT\b")
 # As sete seções de nível 2 do procedimento, na ordem.
 SECOES_DO_PROCEDIMENTO = tuple(ESQUELETO[f"s{n}"] for n in range(1, 8))
 TEXTO_FIXO = {
-    "aviso": "<!-- Gerado por `python3 -m rsl busca gerar {sigla} --gravar` a partir "
+    "aviso": "<!-- Gerado por `python3 -m rsl base gerar {sigla} --gravar` a partir "
              "de `{fonte}` (adaptador.toml, sondagens.toml e estrategia.toml), do protocolo "
              "e do arquivo de sementes. Não editar: a edição à mão reprova em `documentos "
              "validar`. -->",
@@ -1462,11 +1469,11 @@ TEXTO_FIXO = {
     "fidelidade": "- **Fidelidade:** divergência acima de `divergencia_fidelidade` "
                   "(`python3 -m rsl configuracao mostrar`) entre {expressoes} executadas e "
                   "derivadas reprova a derivação.",
-    "sensibilidade": "- **Sensibilidade:** fração elegível de `{sonda} \\ {executada}` abaixo "
+    "sensibilidade": "- **Sensibilidade:** fração elegível de `{controle} \\ {executada}` abaixo "
                      "do limite inferior da faixa `sensibilidade` (`python3 -m rsl "
                      "configuracao mostrar`) mantém {executada}; acima do superior, leva à "
                      "reconsideração, com emenda.",
-    "retorno_zero": "- **Retorno zero:** {executada} = 0 ou {sonda} = 0 é defeito de "
+    "retorno_zero": "- **Retorno zero:** {executada} = 0 ou {controle} = 0 é defeito de "
                     "execução até prova em contrário; contagem derivada próxima de zero "
                     "exige execução direta antes do relato.",
     "s5_intro": "Esperadas nesta base, conforme o protocolo. Estado de conferência e "
@@ -1492,22 +1499,22 @@ TEXTO_FIXO = {
                  "faceta falharam.",
 }
 EXECUCAO_TEXTO = {"executada": "executar e exportar: é o corpus desta base",
-                  "sonda": "executar uma única vez, na mesma data; não compõe o corpus",
+                  PAPEL_CONTROLE: "executar uma única vez, na mesma data; não compõe o corpus",
                   "fidelidade": "executar só para o teste de fidelidade da derivação",
                   "derivada": "não executar; derivação local"}
 ESTATUTO_FRASE = {"executada": "Executada e exportada nesta base.",
-                  "sonda": "Sonda de sensibilidade — executada uma única vez; não compõe o "
+                  PAPEL_CONTROLE: f"{EXPRESSAO_CONTROLE.capitalize()} de sensibilidade — executada uma única vez; não compõe o "
                            "corpus.",
                   "fidelidade": "Derivada localmente — executar apenas no teste de "
                                 "fidelidade.",
                   "derivada": "Derivada localmente — não executar."}
-ESTATUTO_PAPEL = {"executada": "(executada)", "sonda": "(sonda de sensibilidade)"}
+ESTATUTO_PAPEL = {PAPEL_EXECUTADA: "(executada)", PAPEL_CONTROLE: f"({EXPRESSAO_CONTROLE} de sensibilidade)"}
 
-# Modelos textuais de `busca iniciar`, um por arquivo editável da pasta: a biblioteca
+# Modelos textuais de `base iniciar`, um por arquivo editável da pasta: a biblioteca
 # padrão lê TOML e não o escreve. `{...}` é preenchido com o derivável; o resto vem com a marca
 # PENDENTE.
 _CABECALHO_INICIO = '''# {natureza} de {nome} ({bd}): `{arquivo}` da pasta da base, criado por
-# `python3 -m rsl busca iniciar {sigla}`. Esquema: `python3 -m rsl gramatica mostrar`.
+# `python3 -m rsl base iniciar {sigla}`. Esquema: `python3 -m rsl gramatica mostrar`.
 # Toda marca "{pendente}" é trabalho a fazer: a base fica reprovada até não restar nenhuma.
 '''
 MODELOS_INICIO = {
@@ -1665,7 +1672,7 @@ CampoFonte(T_FAIXAS, "insuficiente", "numero", descricao="mínimo do índice par
 
 T_COMPONENTES = TabelaFonte("avaliacao.componentes", V, "componentes", multipla=True,
                             descricao="um componente por item; id repetido reprova")
-CampoFonte(T_COMPONENTES, "id", "texto", descricao="FCTn, CTn, STRn, EBn ou id de código "
+CampoFonte(T_COMPONENTES, "id", "texto", descricao="FCTn, QTn, STRn, EBn ou id de código "
                                                    "ou artefato")
 CampoFonte(T_COMPONENTES, "nome", "texto")
 D_FONTE_COMPONENTE = CampoFonte(
@@ -1700,7 +1707,7 @@ D_ACAO_ARESTA = CampoFonte(T_ARESTAS, "acao", "texto",
 # Conjunto fechado dos comandos de regeneração: subcomandos que gravam saída de geração só
 # com `--gravar` (sem ele, ensaio) e não acessam rede. `termos validar --gravar` fica fora:
 # aplica ao quadro decisão do pesquisador, não regenera.
-COMANDOS_DE_REGENERACAO = ("strings gerar", "busca gerar", "catalogo gerar")
+COMANDOS_DE_REGENERACAO = ("strings gerar", "base gerar", "catalogo gerar")
 C_COMANDO_ARESTA = CampoFonte(
     T_ARESTAS, "comando", "texto", OPCIONAL,
     descricao=f"só em aresta `construcao` com ação `regenerar`: o subcomando do rsl que "
@@ -1810,7 +1817,7 @@ def contrato():
         linhas.append(f"      reprova: {descricao}")
     linhas.append("")
     linhas.append(f"O {PROCEDIMENTO} de cada base ({arquivo('procedimento')}, na pasta da "
-                  f"base) não tem grupo: é saída de `python3 -m rsl busca gerar`, "
+                  f"base) não tem grupo: é saída de `python3 -m rsl base gerar`, "
                   f"gerado da fonte, do protocolo e do arquivo de sementes; edita-se a fonte. "
                   f"Categorias mínimas de [[sintaxe]]: {', '.join(CATEGORIAS)}.")
     linhas.append("Níveis: exigido — ausente ou fora da forma, PROTOCOLO_ILEGIVEL; opcional — "

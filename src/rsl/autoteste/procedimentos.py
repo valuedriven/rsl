@@ -432,7 +432,7 @@ def fonte(ctx, g):
     # Início de base nova: recusado fora do protocolo e com pasta existente; cria a pasta
     # com os três arquivos editáveis, sem o procedimento.
     cod, texto = _codigo(lambda: inicia(ctx, "base-inexistente-autoteste"))
-    g.testa("`busca iniciar` recusa base fora do protocolo", cod == U, texto[-120:])
+    g.testa("`base iniciar` recusa base fora do protocolo", cod == U, texto[-120:])
     # Contraprova sem gravar: com a recusa desligada, a leitura do protocolo segue até a
     # gravação, que a substituta de `cria_pasta_atomica` intercepta.
     gravou = []
@@ -455,7 +455,7 @@ def fonte(ctx, g):
         lidos = {papel: tomllib.loads((criada / G.arquivo(papel)).read_text(encoding="utf-8"))
                  for papel in G.ARQUIVOS_EDITAVEIS} if criada.is_dir() else {}
         sementes = [x["doi"] for x in d["sementes"] if alvo in x["bases"]]
-        g.testa(f"`busca iniciar` cria a pasta com os três arquivos editáveis, sem "
+        g.testa(f"`base iniciar` cria a pasta com os três arquivos editáveis, sem "
                 f"o procedimento, e a base reprova pela marca [{alvo}]",
                 cod == Saida.OK and nomes == sorted(G.arquivo(p_) for p_ in
                                                      G.ARQUIVOS_EDITAVEIS)
@@ -478,9 +478,9 @@ def fonte(ctx, g):
                     and estr[prosa] == {obrig: G.PENDENTE},
                     f"{sorted(adapt)} {sond} {sorted(estr)}")
         else:
-            g.falha(f"`busca iniciar` não criou a pasta [{alvo}]")
+            g.falha(f"`base iniciar` não criou a pasta [{alvo}]")
         cod3, texto3 = _codigo(lambda: inicia(cx, alvo))
-        g.testa(f"`busca iniciar` recusa a pasta já existente [{alvo}]",
+        g.testa(f"`base iniciar` recusa a pasta já existente [{alvo}]",
                 cod3 == U and "já existe" in texto3 and f"{tmp}/{alvo}" in texto3,
                 texto3[-120:])
         gravou = []
@@ -633,7 +633,7 @@ def geracao(ctx, g):
     alvo = d["bases"][0]["sigla"]
     dado = fonte_de(ctx, d, alvo)
     fidel = [e for e in dado["execucao"]["expressoes"]
-             if e["id"] not in (executada, d["sonda"])]
+             if e["id"] not in (executada, d["controle"])]
     for e in fidel:
         e["estatuto"] = "derivada"
     cx = com_fonte(ctx, alvo, dado)
@@ -808,7 +808,7 @@ def geracao(ctx, g):
             item_f.update(situacao=G.SITUACAO_NAO_VERIFICADO, sem_sondagem="autoteste")
         cx_q = com_fonte(ctx, base_q, dado_q)
         cod, texto = _codigo(lambda: gera(cx_q, [base_q], gravar=True))
-        g.testa(f"aspas sem lastro: `busca gerar` reprova, nomeando `frase`, o campo "
+        g.testa(f"aspas sem lastro: `base gerar` reprova, nomeando `frase`, o campo "
                 f"da composição e a sondagem, e não grava [{base_q}]",
                 cod == P and "'frase'" in texto and "[composicao] aspas" in texto
                 and (item_f.get("sondagem") or "sem sondagem") in texto
@@ -875,7 +875,7 @@ def geracao(ctx, g):
         arq.write_text(editado, encoding="utf-8")
         pi = [x for s_, x in problemas_igualdade(cx, dx) if s_ == disco]
         g.testa(f"termo acrescentado à mão reprova na igualdade [{disco}]",
-                bool(pi) and f"busca gerar {disco} --gravar" in pi[0], f"{pi[:1]}")
+                bool(pi) and f"base gerar {disco} --gravar" in pi[0], f"{pi[:1]}")
         prosa = esperado.replace(G.ESQUELETO["s5"], G.ESQUELETO["s5"] + " (editada)", 1)
         arq.write_text(prosa, encoding="utf-8")
         g.testa(f"prosa editada no procedimento reprova [{disco}]",
@@ -999,9 +999,9 @@ def variantes_geradas(ctx, g):
     g.testa("§6: título da variante com o degrau e o ajuste da escada",
             f"{p1['degrau']} ({p1['ajuste'].rstrip('.')}): Primeira da precisão" in L,
             L[:200])
-    cap = str(d["capacidade_triagem"]["valor"])
-    g.testa("§6: disparo por volume cita `capacidade_triagem` e o comando, sem o número",
-            "`capacidade_triagem`" in L and "configuracao mostrar" in L and cap not in L, cap)
+    cap = str(d["capacidade_filtragem"]["valor"])
+    g.testa("§6: disparo por volume cita `capacidade_filtragem` e o comando, sem o número",
+            "`capacidade_filtragem`" in L and "configuracao mostrar" in L and cap not in L, cap)
     g.testa("§6: abre com a orientação geral do protocolo",
             d["orientacao"]["geral"] in L.split("#### ")[0], L[:200])
     neg = next((x for x in pre if G.NEGACAO.search(x["ajuste"])), None)
@@ -2291,7 +2291,7 @@ def restricao_as_sementes(ctx, g):
 
 
 def diferenca_do_ensaio(ctx, g):
-    """O resumo de `busca gerar` em ensaio lista cada termo de campo (`campo:"locução"`)
+    """O resumo de `base gerar` em ensaio lista cada termo de campo (`campo:"locução"`)
     inteiro. Partido em pedaços, um pedaço que já existia noutro termo esconde o acréscimo
     (`environment"` de `educational environment` cobria `learning environment`)."""
     velho = ('(abstract:"educational environment" OR abstract:"educational environments" '

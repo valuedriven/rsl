@@ -18,6 +18,7 @@ import pathlib
 import tempfile
 import urllib.request
 
+from .. import gramatica as G
 from .. import zotero as Z
 from ..busca import Busca
 from ..busca import indicadores as I
@@ -47,6 +48,21 @@ def _titulo_que_satisfaz(b, sigla, expressao, vocab):
             return None
         partes.append(termo)
     return " ".join(partes)
+
+
+def _ajuda_de_todos_os_comandos():
+    """O texto da ajuda de todos os subcomandos, do parser real, montado agora."""
+    import argparse                                                # noqa: PLC0415
+    from .. import __main__ as M                                   # noqa: PLC0415
+
+    def percorre(p):
+        yield p.format_help()
+        for a in p._actions:
+            if isinstance(a, argparse._SubParsersAction):
+                for filho in a.choices.values():
+                    yield from percorre(filho)
+    ap, _ = M._parser()
+    return "\n".join(percorre(ap))
 
 
 def _sintetico(ctx, g):
@@ -89,7 +105,7 @@ def _sintetico(ctx, g):
     rec2_doi = "10.0000/autoteste.indicador.rec2"
     perda_doi = "10.0000/autoteste.indicador.perda1"
     ano = b0.ano_min
-    titulo_perda = titulo2 + " perda da sonda do autoteste"
+    titulo_perda = titulo2 + " perda da expressão de controle do autoteste"
     registros = [
         {"titulo": semente["titulo"], "ano": str(ano), "doi": semente["doi"]},
         {"titulo": titulo2, "ano": str(ano + 1), "doi": rec2_doi},
@@ -132,8 +148,8 @@ def _sintetico(ctx, g):
              "retorno": len(eb4), "registros_lidos": len(eb4),
              "colecao_zotero": "AUTOCOL1", "duplicatas_removidas": 0,
              "status": "valida", "arquivo": str(pasta / "eb4.ris")},
-            {"id": "EX2", "expressao": b0.sonda,
-             "texto": comp.texto_da_expressao(b0.sonda),
+            {"id": "EX2", "expressao": b0.controle,
+             "texto": comp.texto_da_expressao(b0.controle),
              "filtros": {}, "data_hora": "2026-01-01T10:01",
              "retorno": len(eb5), "registros_lidos": len(eb5),
              "colecao_zotero": "AUTOCOL2", "duplicatas_removidas": 0,
@@ -178,28 +194,44 @@ def _sintetico(ctx, g):
         g.testa("sintético: fração elegível 1/2 lida pela faixa",
                 ele is not None and (ele["numerador"], ele["denominador"]) == (1, 2)
                 and "reconsiderar" in ele["leitura"], repr(ele))
-        g.testa("sintético: fração elegível declara o alcance dentro da sonda",
-                ele is not None and "dentro da sonda" in ele["detalhe"]
+        g.testa("sintético: fração elegível declara o alcance dentro da expressão de controle",
+                ele is not None and "dentro da expressão de controle" in ele["detalhe"]
                 and "fora de STR1 AND STR2" in ele["detalhe"]
                 and "limite superior" not in ele["detalhe"]
                 and "recall" not in ele["detalhe"], repr(ele))
         texto_alcance = I.texto_relatorio(base, regs)
         g.testa("sintético: o relatório declara o alcance da fração elegível",
-                "dentro da sonda" in texto_alcance
+                "dentro da expressão de controle" in texto_alcance
                 and "fora de STR1 AND STR2" in texto_alcance,
                 texto_alcance[-260:])
+        # Prova por construção do papel: com o nome declarado trocado, numa cópia, o relatório
+        # sintético e a ajuda exibem o nome trocado, e nenhum literal do papel fica de fora.
+        ensaio = "expressão-ensaio-do-autoteste"
+        declarado = G.EXPRESSAO_CONTROLE
+        G.EXPRESSAO_CONTROLE = ensaio
+        try:
+            texto_trocado = I.texto_relatorio(base, regs)
+            ajuda_trocada = _ajuda_de_todos_os_comandos()
+        finally:
+            G.EXPRESSAO_CONTROLE = declarado
+        g.testa("com o nome do papel trocado, o relatório sintético exibe o nome trocado e "
+                "não o declarado", ensaio in texto_trocado and declarado not in texto_trocado,
+                texto_trocado[-200:])
+        g.testa("com o nome do papel trocado, a ajuda exibe o nome trocado e não o declarado",
+                ensaio in ajuda_trocada and declarado not in ajuda_trocada,
+                f"{declarado in ajuda_trocada=}")
         lac = um("lacuna_representacao")
         g.testa("sintético: lacuna 1/2, estado medido, sem limiar e com o perfil por faceta",
                 lac is not None and (lac["numerador"], lac["denominador"]) == (1, 2)
                 and lac["valor"] == 0.5 and lac["limiar"] is None
                 and lac["estado"] == "medido"
                 and all(f"{fid}=" in lac["detalhe"] for fid in ids), repr(lac))
-        g.testa("sintético: a lacuna declara o alcance dentro da sonda e da literatura "
+        g.testa("sintético: a lacuna declara o alcance dentro da expressão de controle e da literatura "
                 "alcançada",
-                lac is not None and "dentro da sonda" in lac["detalhe"]
-                and "fora da expressão da sonda" in lac["detalhe"], repr(lac))
+                lac is not None and "dentro da expressão de controle" in lac["detalhe"]
+                and "fora da expressão de controle" in lac["detalhe"], repr(lac))
         g.testa("sintético: o relatório declara o alcance da lacuna",
-                "A lacuna de representação vale dentro da sonda" in texto_alcance,
+                "A lacuna de representação vale dentro da expressão de controle" in texto_alcance,
                 texto_alcance[-260:])
         from ..avaliacao import registro as R                      # noqa: PLC0415
         medida_sens = R._medida_sensibilidade(cx)
@@ -222,7 +254,7 @@ def _sintetico(ctx, g):
         integ = [r for r in regs if r["indicador"] == "integridade" and r["base"] == sigla]
         g.testa("sintético: integridade confere retorno e as duas continências",
                 any("retorno" in r["conjunto"] and r["valor"] == 1.0 for r in integ)
-                and any("executada ⊆ sonda" in r["conjunto"] and r["valor"] == 1.0
+                and any("executada ⊆ controle" in r["conjunto"] and r["valor"] == 1.0
                         for r in integ)
                 and any(f"{fidelidade} ⊆" in r["conjunto"] and r["valor"] == 1.0
                         for r in integ), repr([(r["conjunto"], r["valor"]) for r in integ]))
@@ -452,16 +484,16 @@ def _sintetico(ctx, g):
                                          for r in regs_v), repr(regs_v))
 
         vazia(1, "registro_eb5_vazio.json", ["sensibilidade"],
-              "exportação da sonda")
+              "exportação da expressão de controle")
         vazia(0, "registro_eb4_vazio.json", ["calibracao", "fracao_cega"],
               "exportação da executada")
-        # Só a sonda registrada: a união da recuperação das sementes não tem dado, e não é 0,0%.
-        so_sonda = copy.deepcopy(registro)
-        so_sonda["bases"][bd]["execucoes"] = [so_sonda["bases"][bd]["execucoes"][1]]
-        (pasta / "registro_so_sonda.json").write_text(json.dumps(so_sonda),
+        # Só a expressão de controle registrada: a união da recuperação das sementes não tem dado, e não é 0,0%.
+        so_controle = copy.deepcopy(registro)
+        so_controle["bases"][bd]["execucoes"] = [so_controle["bases"][bd]["execucoes"][1]]
+        (pasta / "registro_so_controle.json").write_text(json.dumps(so_controle),
                                                        encoding="utf-8")
         cfg_s = Configuracao(cx.config.com("dados.registro",
-                                           str(pasta / "registro_so_sonda.json")),
+                                           str(pasta / "registro_so_controle.json")),
                              cx.config.arquivo)
         regs_s = I.calcula(Busca(cx.com_config(cfg_s)), apenas=["recuperacao_sementes"])
         uniao_s = next((r for r in regs_s if r["base"] is None), None)
@@ -472,14 +504,14 @@ def _sintetico(ctx, g):
 
 
 def _volume(g):
-    """`volume_triagem`: registros únicos da união contra a capacidade, com a leitura da
+    """`volume_filtragem`: registros únicos da união contra a capacidade, com a leitura da
     regra de decisão da escada e a origem da capacidade."""
     class B:
         pass
 
     def base(capacidade, origem):
         b = B()
-        b.d = {"capacidade_triagem": {"valor": capacidade, "origem": origem}}
+        b.d = {"capacidade_filtragem": {"valor": capacidade, "origem": origem}}
         return b
 
     def regs(n, prefixo):

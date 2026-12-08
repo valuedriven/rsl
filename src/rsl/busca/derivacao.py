@@ -1,9 +1,10 @@
 """Derivação local: a pertinência de cada registro da exportação da executada às demais
-expressões, as contagens da busca e a ordem de triagem."""
+expressões, as contagens da busca e a ordem de filtragem."""
 
 import csv
 import re
 
+from .. import gramatica as G
 from ..config import relativo
 from ..erros import Reprovado
 from ..flexao import formas_de_numero
@@ -131,12 +132,12 @@ def facetas_atingidas(reg, vocabulario, memo=None):
 
 
 def expressoes_de(b, fac):
-    """Expressões do corpus a que o registro pertence — a sonda fica de fora.
+    """Expressões do corpus a que o registro pertence — a expressão de controle fica de fora.
 
-    A sonda não compõe o corpus e só se mede contra a exportação própria; listá-la aqui
+    A expressão de controle não compõe o corpus e só se mede contra a exportação própria; listá-la aqui
     diria que todo registro da executada pertence a ela, o que é verdade e não informa nada.
     """
-    return [n for n in b.grupos if n != b.sonda and satisfaz_em(b.grupos, n, fac)]
+    return [n for n in b.grupos if n != b.controle and satisfaz_em(b.grupos, n, fac)]
 
 
 def chave_ordem(b, reg, exprs):
@@ -158,9 +159,9 @@ def derivar(b, saidas=None):
     """Calcula a derivação e grava as saídas pedidas.
 
     `saidas` é o conjunto de chaves de `[saidas]` a gravar — `registros`, `contagens`,
-    `ordem_triagem` —; sem ele, grava as três, como o comando único anterior. O cálculo é
+    `ordem_filtragem` —; sem ele, grava as três, como o comando único anterior. O cálculo é
     o mesmo para as três ações, e cada ação grava só o seu arquivo."""
-    saidas = {"registros", "contagens", "ordem_triagem"} if saidas is None else set(saidas)
+    saidas = {"registros", "contagens", "ordem_filtragem"} if saidas is None else set(saidas)
     lidas = consultas_do_corpus(b)
     facetas = carrega_facetas(b, (c["base"] for c in lidas))
     print("\nLendo as exportações da executada:")
@@ -185,7 +186,7 @@ def derivar(b, saidas=None):
     regs, fora = aplica_recorte(b, regs)
     unicos = [r for r in regs if not r["duplicata_de"]]
 
-    destinos = {k: b.config.saida(k) for k in ("registros", "contagens", "ordem_triagem")}
+    destinos = {k: b.config.saida(k) for k in ("registros", "contagens", "ordem_filtragem")}
     for k in saidas:
         destinos[k].parent.mkdir(parents=True, exist_ok=True)
     por_registro = {}
@@ -241,9 +242,9 @@ def derivar(b, saidas=None):
                     composicao = " AND ".join(
                         grupo[0] if len(grupo) == 1 else "(" + " OR ".join(grupo) + ")"
                         for grupo in b.grupos[n])
-                    if n == b.sonda:
+                    if n == b.controle:
                         w.writerow([base, n, composicao, "", "",
-                                    "SONDA — fora do corpus, executada à parte"])
+                                    f"{G.EXPRESSAO_CONTROLE.upper()} — fora do corpus, executada à parte"])
                     elif n == b.executada:
                         w.writerow([base, n, composicao, contagens.get((base, n), 0),
                                     brutas.get((base, n), 0), "EXECUTADA"])
@@ -251,8 +252,8 @@ def derivar(b, saidas=None):
                         w.writerow([base, n, composicao, contagens.get((base, n), 0),
                                     brutas.get((base, n), 0), "DERIVADA"])
 
-    if "ordem_triagem" in saidas:
-        with destinos["ordem_triagem"].open("w", encoding="utf-8-sig", newline="") as fh:
+    if "ordem_filtragem" in saidas:
+        with destinos["ordem_filtragem"].open("w", encoding="utf-8-sig", newline="") as fh:
             w = csv.writer(fh, delimiter=";")
             w.writerow(["ordem", "base", "ano", "expressoes", "titulo", "doi"])
             for r in unicos:
@@ -262,7 +263,7 @@ def derivar(b, saidas=None):
 
     print(f"\n{len(linhas)} registros processados, {len(unicos)} únicos.")
     escritos = [relativo(destinos[k]) for k in
-                ("registros", "contagens", "ordem_triagem") if k in saidas]
+                ("registros", "contagens", "ordem_filtragem") if k in saidas]
     print(", ".join(escritos) + (" gravado." if len(escritos) == 1 else " gravados."))
     sem_ancora = sum(1 for r in unicos if not (b.ancoras <= por_registro[r["registro"]][0]))
     if sem_ancora:
@@ -294,6 +295,6 @@ def cmd_registros_derivar(ctx, a=None):
     return _cmd(ctx, a, {"registros"})
 
 
-def cmd_triagem_derivar(ctx, a=None):
-    """Grava só a ordem de triagem (`ordem_triagem.csv`)."""
-    return _cmd(ctx, a, {"ordem_triagem"})
+def cmd_filtragem_derivar(ctx, a=None):
+    """Grava só a ordem de filtragem (`ordem_filtragem.csv`)."""
+    return _cmd(ctx, a, {"ordem_filtragem"})

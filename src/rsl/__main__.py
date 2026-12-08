@@ -11,6 +11,7 @@ import json
 import sys
 
 from . import erros
+from . import gramatica as G
 from .saida import Saida, linha_final, tabela
 
 AJUDA = f"""\
@@ -29,8 +30,8 @@ SECOES = (
                               "dependencias", "autoteste", "configuracao", "catalogo")),
     ("Vocabulário e strings", ("termos", "versoes", "strings")),
     ("Sementes", ("sementes",)),
-    ("Preparação da busca na base", ("busca", "sondagem")),
-    ("Execuções e derivação", ("execucoes", "registros", "expressoes", "triagem")),
+    ("Preparação da busca na base", ("base", "sondagem")),
+    ("Execuções e derivação", ("execucoes", "registros", "expressoes", "filtragem")),
     ("Medidas da busca", ("cobertura", "recuperacao", "fidelidade", "sensibilidade",
                           "indicadores")),
 )
@@ -148,7 +149,7 @@ def _parser():
              "componente, em ordem topológica, com o tipo de cada aresta e a ação exigida",
              "avaliacao.comandos", "cmd_impacto")
     p.add_argument("componente", metavar="COMPONENTE",
-                   help="id do componente no grafo (ex.: CT3, STR3, ENG)")
+                   help="id do componente no grafo (ex.: QT3, STR3, ENG)")
     p.add_argument("--json", action="store_true", help="emite o impacto em JSON")
     p = novo("dependencias", "validar", "relata o estado corrente de cada aresta do grafo, "
              "reusando as conferências existentes; aresta manual é declarada não detectável "
@@ -193,8 +194,8 @@ def _parser():
              "Consulta os instrumentos só para as células pendentes de idioma, a partir dos "
              "termos nativos da linha, e imprime os candidatos no idioma da célula. A listagem "
              "das pendências é por bloco de verificação (consistência do quadro, sincronia do "
-             "registro, validação nos instrumentos), CT e termo, cada ocorrência com a "
-             "sugestão (o que reprova, inclusive a duplicata da mesma forma no CT, a "
+             "registro, validação nos instrumentos), QT e termo, cada ocorrência com a "
+             "sugestão (o que reprova, inclusive a duplicata da mesma forma no QT, a "
              "dessincronia do registro, a célula pendente de idioma, o aceite a dar, o termo "
              "aguardando consulta e a ação sobre o quadro; o plural é derivado por base); "
              "depois dos blocos, a seção das STRs relata, por faceta, a diferença entre a STR "
@@ -217,7 +218,7 @@ def _parser():
              "resposta única: retira o termo repetido na célula e a duplicata pela precedência "
              "e troca o termo pela forma base (o singular) e pela caixa baixa, preservando "
              "sigla e palavra com maiúscula interna. Não aplica a troca do termo com "
-             "`recusa_padronizacao` nem a que resultaria em forma já constante do mesmo CT e "
+             "`recusa_padronizacao` nem a que resultaria em forma já constante do mesmo QT e "
              "idioma (a listagem diz que fica a decidir à mão); hífen, forma igual entre "
              "idiomas, célula pendente de idioma e atribuição única não são aplicados. Sem "
              "--gravar, imprime as trocas e retiradas que faria e não altera arquivo. Com "
@@ -317,7 +318,7 @@ def _parser():
     p = novo("cobertura", "ensaiar", "cobertura lexical (dry run) sobre a cópia do Zotero: "
              "imprime os termos de cada faceta no título, nas palavras-chave e no resumo de "
              "cada semente, com o campo onde apareceram, e as composições das facetas "
-             "âncora, da executada e da sonda; é dry run, não a recuperação das sementes de "
+             f"âncora, da executada e da {G.EXPRESSAO_CONTROLE}; é dry run, não a recuperação das sementes de "
              "`recuperacao medir`, a única que se compara ao limiar; não grava arquivo",
              "sementes", "cmd_ensaiar")
     p.add_argument("--force", action="store_true",
@@ -327,7 +328,7 @@ def _parser():
           "diagnóstico da perda")
     p = novo("recuperacao", "medir", "mede a recuperação das sementes do conjunto-semente, "
              "pelo título e pelo DOI, na execução mais recente de cada base: a da executada "
-             "contra o limiar do protocolo, que decide a passagem, e a da sonda à parte, "
+             f"contra o limiar do protocolo, que decide a passagem, e a da {G.EXPRESSAO_CONTROLE} à parte, "
              "informativa", "busca.recuperacao", "cmd_recuperacao")
     p.add_argument("--force", action="store_true",
                    help="baixa de novo todas as cópias que o comando usa, inclusive a das "
@@ -360,9 +361,9 @@ def _parser():
     p.add_argument("--force", action="store_true",
                    help="baixa de novo todas as cópias que o comando usa, inclusive a das "
                         "sementes")
-    grupo("sensibilidade", "perda da sonda para a executada, análise da "
+    grupo("sensibilidade", f"perda da {G.EXPRESSAO_CONTROLE} para a executada, análise da "
           "perda e simulação da executada ampliada")
-    p = novo("sensibilidade", "medir", "mede a perda da sonda para a executada e "
+    p = novo("sensibilidade", "medir", f"mede a perda da {G.EXPRESSAO_CONTROLE} para a executada e "
              "grava a amostra a classificar. A amostra fica em `[analise] sensibilidade`, "
              "com `elegivel` vazio, `yes` ou `no`; o `resumo` é o link para a visão de "
              "leitura em temporários e permanece em toda entrada, inclusive classificada",
@@ -412,8 +413,8 @@ def _parser():
                    help="emite os registros dos indicadores em JSON no stdout; o relatório "
                         "Markdown continua sendo gravado em `[saidas] indicadores`")
 
-    grupo("busca", "preparação da busca na base: pasta da base e procedimento de busca")
-    p = novo("busca", "iniciar", "cria a pasta de uma base já registrada no protocolo, com "
+    grupo("base", "preparação da busca na base: pasta da base e procedimento de busca")
+    p = novo("base", "iniciar", "cria a pasta de uma base já registrada no protocolo, com "
              "adaptador.toml, sondagens.toml e estrategia.toml, o derivável preenchido e os "
              "campos não deriváveis marcados PENDENTE; não cria o procedimento.md e não "
              "sobrescreve pasta existente", "procedimentos", "cmd_iniciar")
@@ -476,7 +477,7 @@ def _parser():
                    help="texto efetivamente submetido na consulta CONSULTA, quando difere do "
                         "declarado")
     p.add_argument("--observacao", default=None, metavar="TEXTO", help="observação livre")
-    p = novo("busca", "gerar", "gera o procedimento de busca da base BASE (sem BASE, de "
+    p = novo("base", "gerar", "gera o procedimento de busca da base BASE (sem BASE, de "
              "todas as bases da tabela do protocolo) e exibe a diferença para o gravado, por "
              "seção, com as variantes do engine, as formas de número e a origem; sem "
              "--gravar, nada é gravado. O "
@@ -573,7 +574,7 @@ def _parser():
     p = novo("registros", "derivar", "grava os registros (`registros.csv`, em `[saidas] "
              "registros`), com as facetas, as expressões, a marca `duplicata_de` da primeira "
              "passagem e a ordem; as contagens são de `expressoes derivar` e a ordem de "
-             "triagem é de `triagem derivar`", "busca.derivacao", "cmd_registros_derivar")
+             "filtragem é de `filtragem derivar`", "busca.derivacao", "cmd_registros_derivar")
     p.add_argument("--force", action="store_true",
                    help="baixa de novo todas as cópias que o comando usa, inclusive a das "
                         "sementes")
@@ -581,17 +582,17 @@ def _parser():
     grupo("expressoes", "contagens das expressões de busca derivadas das execuções")
     p = novo("expressoes", "derivar", "grava as contagens das expressões não executadas "
              "(`contagens_busca.csv`, em `[saidas] contagens`); os registros são de "
-             "`registros derivar` e a ordem de triagem é de `triagem derivar`",
+             "`registros derivar` e a ordem de filtragem é de `filtragem derivar`",
              "busca.derivacao", "cmd_derivar")
     p.add_argument("--force", action="store_true",
                    help="baixa de novo todas as cópias que o comando usa, inclusive a das "
                         "sementes")
 
-    grupo("triagem", "ordem de leitura da 1ª filtragem")
-    p = novo("triagem", "derivar", "grava a ordem de leitura da 1ª filtragem "
-             "(`ordem_triagem.csv`, em `[saidas] ordem_triagem`); as contagens são de "
+    grupo("filtragem", "ordem de leitura da 1ª filtragem")
+    p = novo("filtragem", "derivar", "grava a ordem de leitura da 1ª filtragem "
+             "(`ordem_filtragem.csv`, em `[saidas] ordem_filtragem`); as contagens são de "
              "`expressoes derivar` e os registros são de `registros derivar`",
-             "busca.derivacao", "cmd_triagem_derivar")
+             "busca.derivacao", "cmd_filtragem_derivar")
     p.add_argument("--force", action="store_true",
                    help="baixa de novo todas as cópias que o comando usa, inclusive a das "
                         "sementes")

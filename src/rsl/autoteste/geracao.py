@@ -189,14 +189,14 @@ def casos(ctx, g):
         g.testa("mesma forma em dois idiomas entra uma vez na STR esperada",
                 termos == ["educacional"], f"STR esperada {termos}")
 
-    # Linhas da STR: as três linhas do CT, na ordem do quadro.
+    # Linhas da STR: as três linhas do QT, na ordem do quadro.
     vazio = {c: [] for c in LINHAS}
     faceta = {"linhas": {i: dict(vazio) for i in idiomas}}
     faceta["linhas"][idiomas[0]] = {G.R_LIVRE.interno: ["livre do autoteste"],
                                     G.R_DESCRITORES.interno: ["descritor do autoteste"],
                                     G.R_RELACIONADOS.interno: ["relacionado do autoteste"]}
     termos = esperada(faceta, idiomas)[0]
-    g.testa("STR esperada: as três linhas do CT, na ordem do quadro",
+    g.testa("STR esperada: as três linhas do QT, na ordem do quadro",
             termos == ["livre do autoteste", "descritor do autoteste",
                        "relacionado do autoteste"],
             f"STR esperada {termos}")
@@ -254,7 +254,7 @@ def engine(ctx, g):
     fid0 = next(iter(d["strings"]))
     entradas = string_generica(d, fid0)
     originais = set(d["strings"][fid0]["literais"])
-    g.testa("engine não altera o CT nem a STR visual e preserva a forma original",
+    g.testa("engine não altera o QT nem a STR visual e preserva a forma original",
             d == antes and all(any(x["termo"] == t and x["classe"] == "original"
                                    for x in entradas) for t in originais),
             f"{len(entradas)} entradas")

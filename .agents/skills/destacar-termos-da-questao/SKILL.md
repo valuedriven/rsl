@@ -23,12 +23,12 @@ Nesta revisão são quatro, e a sua natureza decide a arquitetura de busca:
 **Âncora é obrigatória em toda expressão.** As temáticas compõem as demais. Daí a
 arquitetura de contenção `EB1 ⊆ EB2 ⊆ EB4`, `EB1 ⊆ EB3 ⊆ EB4` e `EB4 ⊆ EB5` — exigir
 mais facetas restringe. "Geral" nomeia a composição, não o alcance: a expressão das
-quatro facetas é a **mais restritiva**, e serve de sonda de precisão, nunca de critério
+quatro facetas é a **mais restritiva**, e serve de expressão de controle de precisão, nunca de critério
 de exclusão.
 
 ## 2. Três linhas pela natureza do termo, três idiomas
 
-Cada faceta tem uma tabela sob `### CTn (FCTn)` em `docs/protocolo_busca.md`,
+Cada faceta tem uma tabela sob `### QTn (FCTn)` em `docs/protocolo_busca.md`,
 com o cabeçalho `| Termo | pt | en | es |` e as linhas "Termo livre", "Descritores correspondentes" e "Termos sinônimos ou
 relacionados" (`livre` · `descritores` · `relacionados`), em `pt`, `en`, `es`. A forma exata
 está em `python3 -m rsl gramatica mostrar`.
@@ -63,7 +63,7 @@ registro da validação não existe. Linhas de descritores e de sinônimos vazia
 validado", não "inexistente". Mover um termo para "Descritores" sem `ok` + `descritor`
 reprova em `documentos validar`; mover para "Termo livre" ou para "Termos sinônimos ou
 relacionados" é posição editorial, e a divergência é relatada. O mesmo termo não fica em
-duas linhas do mesmo CT e idioma, nem repetido na mesma célula.
+duas linhas do mesmo QT e idioma, nem repetido na mesma célula.
 
 **As três linhas do quadro são vocabulário de busca, e a STR da faceta é a união delas**:
 "Termo livre", "Descritores correspondentes" e "Termos sinônimos ou relacionados", nos

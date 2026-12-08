@@ -33,6 +33,22 @@ def casos(ctx, g):
     testa("chave antiga `padroes.limiar_aderencia` na configuração",
           valida(cfg.com("padroes.limiar_aderencia", 0.8)),
           ("padroes.limiar_aderencia", "limiar_recuperacao_sementes"))
+    # Chaves renomeadas pela change refatoracao-terminologica: reprovam nomeando a nova; com a
+    # recusa desligada (a chave fora de `RETIRADAS`), a mensagem deixa de nomeá-la.
+    for chave, valor, nova in (("padroes.capacidade_triagem", 2000, "capacidade_filtragem"),
+                               ("saidas.ordem_triagem", "ordem_triagem.csv",
+                                "ordem_filtragem")):
+        dado = cfg.com(chave, valor)
+        espera = (chave, nova)
+        testa(f"chave antiga `{chave}` na configuração", valida(dado), espera)
+        guardada = C.RETIRADAS
+        C.RETIRADAS = {k: v for k, v in guardada.items() if k != chave}
+        try:
+            _cod, msgs = resultado(valida(dado))
+        finally:
+            C.RETIRADAS = guardada
+        g.testa(f"com a recusa desligada, o caso falha: chave antiga `{chave}`",
+                not all(x in " ".join(msgs) for x in espera), f"{msgs[:1]}")
     testa("registro da validação ausente", valida(cfg.sem("dados.validacao")),
           "dados.validacao")
     # O resultado técnico foi absorvido pelo registro único: a chave reprova e nomeia a que o
@@ -129,13 +145,13 @@ def casos(ctx, g):
     testa("faixa padrão acima de 100%",
           valida(cfg.com("padroes.sensibilidade", [baixo, alto + 1])), "0–1")
     testa("capacidade de triagem padrão ausente",
-          valida(cfg.sem("padroes.capacidade_triagem")), "padroes.capacidade_triagem")
+          valida(cfg.sem("padroes.capacidade_filtragem")), "padroes.capacidade_filtragem")
     testa("capacidade de triagem padrão zero",
-          valida(cfg.com("padroes.capacidade_triagem", 0)),
-          ("padroes.capacidade_triagem", "inteiro positivo"))
+          valida(cfg.com("padroes.capacidade_filtragem", 0)),
+          ("padroes.capacidade_filtragem", "inteiro positivo"))
     testa("capacidade de triagem padrão fracionária",
-          valida(cfg.com("padroes.capacidade_triagem", 0.5)),
-          ("padroes.capacidade_triagem", "inteiro positivo"))
+          valida(cfg.com("padroes.capacidade_filtragem", 0.5)),
+          ("padroes.capacidade_filtragem", "inteiro positivo"))
     testa("fração cega padrão ausente",
           valida(cfg.sem("padroes.fracao_cega")), "padroes.fracao_cega")
     testa("fração cega padrão acima de 100%",

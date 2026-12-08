@@ -8,7 +8,7 @@ compositor deveria ter posto é recalculado aqui, da STR, da fonte e da flexão,
 compositor errado reprove.
 
 A cobertura é medida contra o vocabulário vigente — os termos da STR do protocolo, nos
-idiomas que o procedimento de busca declara, sem filtro por linha do CT — e contra a redução própria da base,
+idiomas que o procedimento de busca declara, sem filtro por linha do QT — e contra a redução própria da base,
 declarada termo a termo: termo vigente ausente e não declarado reprova, e termo da base que
 não derive da STR também, inclusive o que só conste do quadro terminológico. A cobertura por
 faceta sai como número, porque é ela que mede o preço da forma de cada base.
@@ -110,7 +110,7 @@ def _vocabulario(fid, d, decl):
     """Vocabulário de uma faceta para uma base.
 
     Devolve (vigentes, fora_da_string): `vigentes` são os termos da STR do protocolo nos
-    idiomas que o procedimento de busca declara, em todas as linhas do CT, classificados pelo
+    idiomas que o procedimento de busca declara, em todas as linhas do QT, classificados pelo
     quadro; `fora_da_string` são os termos do quadro da faceta, em qualquer idioma, que a
     STR não traz. O quadro é vocabulário de referência; o que vale para a busca é a STR.
     """

@@ -1,6 +1,6 @@
 # Strings de busca — Scopus
 
-<!-- Gerado por `python3 -m rsl busca gerar scopus --gravar` a partir de `buscas/scopus/` (adaptador.toml, sondagens.toml e estrategia.toml), do protocolo e do arquivo de sementes. Não editar: a edição à mão reprova em `documentos validar`. -->
+<!-- Gerado por `python3 -m rsl base gerar scopus --gravar` a partir de `buscas/scopus/` (adaptador.toml, sondagens.toml e estrategia.toml), do protocolo e do arquivo de sementes. Não editar: a edição à mão reprova em `documentos validar`. -->
 
 ## 1. Estado de verificação da sintaxe e capacidades
 
@@ -110,7 +110,7 @@ EB1 = #1 AND #2 AND #3 AND #4
 EB2 = #1 AND #2 AND #3
 EB3 = #1 AND #2 AND #4
 EB4 = #1 AND #2 AND (#3 OR #4)     (executada)
-EB5 = #1 AND #2                    (sonda de sensibilidade)
+EB5 = #1 AND #2                    (expressão de controle de sensibilidade)
 ```
 
 | Expressão | Execução |
@@ -150,7 +150,7 @@ TITLE-ABS-KEY(("vocabulário controlado" OR "vocabulários controlados" OR "esqu
 
 ### EB5 (sonda de sensibilidade — as duas âncoras, sem exigir prática nem fator situacional)
 
-*Sonda de sensibilidade — executada uma única vez; não compõe o corpus.* **Facetas:** FCT1 (🟦) AND FCT2 (🟨)
+*Expressão de controle de sensibilidade — executada uma única vez; não compõe o corpus.* **Facetas:** FCT1 (🟦) AND FCT2 (🟨)
 
 ```
 TITLE-ABS-KEY(("vocabulário controlado" OR "vocabulários controlados" OR "esquema de classificação" OR "esquemas de classificação" OR "thesaurus" OR "thesauri" OR "representação do conhecimento" OR "organização do conhecimento" OR "tesauro" OR "tesauros" OR "ontologia" OR "ontologias" OR "taxonomia" OR "taxonomias" OR "modelo conceitual" OR "modelos conceituais" OR "modelo semântico" OR "modelos semânticos" OR "framework conceitual" OR "frameworks conceituais" OR "meta-modelo" OR "meta-modelos" OR "controlled vocabulary" OR "controlled vocabularies" OR "taxonomy" OR "taxonomies" OR "ontology" OR "ontologies" OR "classification system" OR "classification systems" OR "knowledge representation" OR "knowledge representations" OR "knowledge organization" OR "knowledge organizations" OR "conceptual model" OR "conceptual models" OR "meta-model" OR "meta-models" OR "vocabulario controlado" OR "vocabularios controlados" OR "taxonomía" OR "taxonomías" OR "ontología" OR "ontologías" OR "representación del conocimiento" OR "organización del conocimiento" OR "modelo conceptual" OR "modelos conceptuales" OR "sistema de clasificación" OR "sistemas de clasificación" OR "metamodelo" OR "metamodelos") W/5 ("ensino-aprendizagem" OR "ensino" OR "aprendizagem" OR "educação" OR "pedagogia" OR "pedagogias" OR "formação de professores" OR "formação docente" OR "domínio educacional" OR "domínios educacionais" OR "teaching-learning" OR "teaching" OR "learning" OR "education" OR "educational domain" OR "educational domains" OR "educational science" OR "educational sciences" OR "language instruction" OR "teacher training" OR "pedagogical content knowledge" OR "enseñanza-aprendizaje" OR "educación formal" OR "educación básica" OR "enseñanza superior" OR "educación especial" OR "educación inclusiva" OR "educación a distancia" OR "educación de adultos" OR "dominio educativo" OR "dominios educativos" OR "ciencia de la educación" OR "ciencias de la educación" OR "enseñanza escolar" OR "aprendizaje escolar" OR "educación escolar" OR "educación superior" OR "educación primaria" OR "educación secundaria" OR "educación infantil" OR "enseñanza profesional" OR "enseñanzas profesionales" OR "enseñanza técnica" OR "enseñanzas técnicas" OR "educación en línea" OR "educación digital" OR "educación matemática" OR "educación científica" OR "educación lingüística" OR "formación de docentes" OR "formaciones de docentes" OR "formación docente" OR "centro pedagógico" OR "centros pedagógicos" OR "ruta de aprendizaje" OR "rutas de aprendizaje")) AND PUBYEAR > 2016 AND PUBYEAR < 2027 AND (LANGUAGE(portuguese) OR LANGUAGE(english) OR LANGUAGE(spanish)) AND (DOCTYPE(ar) OR DOCTYPE(re) OR DOCTYPE(cp) OR DOCTYPE(ch))
@@ -230,7 +230,7 @@ Trocar a proximidade entre as duas âncoras por `AND` entre os grupos, nas cinco
 
 ##### R4 (Truncamento no radical): Truncamento
 
-- **Disparo:** recuperação das sementes da união abaixo de `limiar_recuperacao_sementes` (`python3 -m rsl configuracao mostrar`), com o volume da triagem dentro de `capacidade_triagem`.
+- **Disparo:** recuperação das sementes da união abaixo de `limiar_recuperacao_sementes` (`python3 -m rsl configuracao mostrar`), com o volume da filtragem dentro de `capacidade_filtragem`.
 - **Regra:** medir o degrau contra o conjunto-semente; degrau com recuperação das sementes abaixo de `limiar_recuperacao_sementes` é reprovado; a adoção exige emenda ao protocolo.
 
 Não usar curinga na forma vigente. Testar a consulta abaixo.
@@ -243,7 +243,7 @@ TITLE-ABS-KEY(ontolog* W/5 educat*)
 
 ##### P3 (Restringir por categoria ou área, com *backward search* compensatório): Restrição por `SUBJAREA`
 
-- **Disparo:** volume da triagem acima de `capacidade_triagem` (`python3 -m rsl configuracao mostrar`; indicador `volume_triagem` de `python3 -m rsl indicadores gerar`), com a recuperação das sementes da união aprovada.
+- **Disparo:** volume da filtragem acima de `capacidade_filtragem` (`python3 -m rsl configuracao mostrar`; indicador `volume_filtragem` de `python3 -m rsl indicadores gerar`), com a recuperação das sementes da união aprovada.
 - **Regra:** medir o degrau contra o conjunto-semente; degrau com recuperação das sementes abaixo de `limiar_recuperacao_sementes` é reprovado; a adoção exige emenda ao protocolo.
 
 Restringir por `SUBJAREA`, com os códigos conferidos na documentação.

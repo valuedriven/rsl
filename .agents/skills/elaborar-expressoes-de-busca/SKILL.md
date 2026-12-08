@@ -27,7 +27,7 @@ específicas é igual à de cobertura porque o grupo temático é uma disjunçã
 álgebra que faz a derivação local valer a execução.
 
 **"Geral" nomeia a composição, não o alcance.** EB1 exige as quatro facetas e é a mais
-restritiva — o menor dos cinco conjuntos. Serve de sonda de precisão máxima, nunca
+restritiva — o menor dos cinco conjuntos. Serve de expressão de controle de precisão máxima, nunca
 de critério de exclusão.
 
 ### Os três estados de execução
@@ -39,7 +39,7 @@ São três estados, e o quadro terminológico do protocolo (`docs/protocolo_busc
 2. **Execução experimental de aferição** — execução direta na base só para medir a
    fidelidade da derivação; o retorno é descartado após a comparação. EB2 e EB3, no
    teste de fidelidade.
-3. **Sonda de sensibilidade** — EB5 vai à base uma vez, fora do corpus, para medir
+3. **Expressão de controle de sensibilidade** — EB5 vai à base uma vez, fora do corpus, para medir
    quanto a restrição de EB4 custa em alcance. A fração elegível da perda decide.
 4. **Pertinência calculada localmente** — a expressão não vai à base; a contagem sai
    da aplicação dos seus termos aos registros já exportados, por
@@ -50,7 +50,7 @@ São três estados, e o quadro terminológico do protocolo (`docs/protocolo_busc
 EB4 é a expressão de **cobertura**: a mais larga da busca definitiva, e a única cujo
 retorno é o corpus. As demais derivam-se dela localmente, o que poupa execuções e
 torna a contagem reprodutível. O preço é que a derivação precisa ser aferida — ver
-`avaliar-busca` —, e a decisão de restringir EB5 a EB4 se mede pela sonda.
+`avaliar-busca` —, e a decisão de restringir EB5 a EB4 se mede pela expressão de controle.
 
 O preço de EB4 ser larga se mede, não se presume. A medida é a fração dos registros únicos da
 executada sem termo algum das facetas temáticas em título, resumo ou palavras-chave. Uma
@@ -137,7 +137,7 @@ afirmação:
 - **comportamento medido** com grupos grandes de cada lado, com frase entre aspas,
   truncamento e restrição de campo. Há base que recusa ou zera a consulta sem aviso, e
   documentação não substitui sondagem;
-- **o preço em recall**: sementes que a proximidade exclui e a anatomia da perda da sonda.
+- **o preço em recall**: sementes que a proximidade exclui e a anatomia da perda da expressão de controle.
   Esse é o disparo da forma sem proximidade, que fica nas variantes (`[[variantes]]`, no
   degrau de proximidade da escada de revocação do protocolo);
 - **simetria e derivação**: a mesma cláusula em todas as expressões, ou em nenhuma. O teste

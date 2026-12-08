@@ -25,7 +25,7 @@ registro_unico = """Dois registros são o mesmo quando têm a mesma chave de ded
 normalizado (caixa baixa, sem prefixo de URL) ou, sem DOI, os 120 primeiros caracteres do título \
 normalizado (sem acento, caixa nem pontuação). Toda contagem por base é de registros únicos."""
 executada = """A expressão que define o corpus (hoje a EB4). Lida do protocolo, não fixada no código."""
-sonda = """A expressão de controle de sensibilidade (hoje a EB5): executada uma vez, na mesma base \
+controle = """A expressão de controle de sensibilidade (hoje a EB5): executada uma vez, na mesma base \
 e data da executada, com os mesmos campos e filtros, sem compor o corpus."""
 casamento_local = """Reconhecimento das facetas num registro exportado, sem consultar a base. Os \
 termos da STR de cada faceta, nas formas de número que a base usa, são procurados por palavra \
@@ -52,7 +52,7 @@ conjunto = """Por base: as sementes que declaram a base no campo `bases` do arqu
 numerador = "Sementes encontradas entre os registros únicos das exportações da executada."
 denominador = "Sementes do conjunto (da base ou da união)."
 calculo = [
-  "Ler só as execuções da executada; a sonda e as execuções diretas de conferência ficam de fora.",
+  "Ler só as execuções da executada; a expressão de controle e as execuções diretas de conferência ficam de fora.",
   "Deduplicar os registros lidos (registro único).",
   "Para cada semente, procurar um registro com o mesmo título normalizado ou o mesmo DOI normalizado; o relato diz por qual dos dois casou.",
   "Sem casamento exato, procurar candidato pelos 60 primeiros caracteres do título. O candidato por prefixo sem o DOI da semente é indício: sai como [? ] e não entra no numerador.",
@@ -78,7 +78,7 @@ numerador = "Sementes com ao menos um termo da STR de cada faceta exigida pela c
 denominador = "Todas as sementes."
 calculo = [
   "Para cada semente e faceta, procurar os termos da STR por frase inteira, sem distinguir acento nem caixa, no título (T), nas palavras-chave (P) e no resumo (R).",
-  "Composições contadas: cada faceta âncora sozinha, a conjunção das âncoras e as composições da executada e da sonda.",
+  "Composições contadas: cada faceta âncora sozinha, a conjunção das âncoras e as composições da executada e da expressão de controle.",
   "Cada composição se conta duas vezes: pelos três campos e só pelo título.",
   "Listar as sementes que não satisfazem cada composição, com a marca de alinhamento_facetas, e as facetas alinhadas sem termo em campo nenhum.",
 ]
@@ -94,26 +94,26 @@ que cada base indexa. Por isso fica acima da recuperação das sementes. Campo a
 # --- Exportação da executada -------------------------------------------------------------
 
 [[metrica]]
-id = "volume_triagem"
-nome = "Volume da triagem"
-chave = "volume_triagem"
+id = "volume_filtragem"
+nome = "Volume da filtragem"
+chave = "volume_filtragem"
 comando = "indicadores gerar, seção da união"
-pergunta = "A 1ª filtragem cabe na capacidade de triagem da equipe?"
+pergunta = "A 1ª filtragem cabe na capacidade de filtragem da equipe?"
 conjunto = """Registros da executada em todas as bases, após a primeira passagem de deduplicação: o \
 que a 1ª filtragem recebe."""
 numerador = "Registros únicos da executada na união (registro único; sem DOI e sem título, cada um conta)."
-denominador = "A capacidade de triagem; o relatório traz a origem, protocolo ou padrão."
+denominador = "A capacidade de filtragem; o relatório traz a origem, protocolo ou padrão."
 calculo = [
-  "Ler as exportações da executada de cada base; a sonda e as execuções de conferência ficam de fora.",
+  "Ler as exportações da executada de cada base; a expressão de controle e as execuções de conferência ficam de fora.",
   "Deduplicar entre as bases (registro único) e contar.",
   "Comparar com a capacidade e combinar com a recuperação das sementes da união pela regra de decisão da escada.",
 ]
-parametro = "capacidade_triagem"
+parametro = "capacidade_filtragem"
 consequencia = """Acima da capacidade com a recuperação aprovada: escada de precisão, um degrau por \
 vez. Dentro da capacidade com a recuperação reprovada: escada de revocação. Os dois reprovados: \
 conflito decidido pelo pesquisador por emenda. União incompleta: o volume é limite inferior; \
 execução defasada: não se compara."""
-limites = """Não mede o tempo de triagem nem a elegibilidade. A deduplicação é a primeira passagem, \
+limites = """Não mede o tempo de filtragem nem a elegibilidade. A deduplicação é a primeira passagem, \
 por chave; pares duvidosos ainda não conferidos contam em dobro."""
 
 [[metrica]]
@@ -160,29 +160,29 @@ defeito: a EB1 é muito restritiva por construção."""
 
 [[metrica]]
 id = "sensibilidade"
-nome = "Sensibilidade (tamanho da perda da sonda)"
+nome = "Sensibilidade (tamanho da perda da expressão de controle)"
 chave = "sensibilidade"
 comando = "indicadores gerar; detalhe em sensibilidade medir"
-pergunta = "Que parte do que a sonda recupera a executada deixa de recuperar?"
-conjunto = "Registros únicos da sonda, por base."
-numerador = "Registros da sonda ausentes da executada (a diferença EB5 − EB4, pela chave de deduplicação)."
-denominador = "Registros únicos da sonda."
+pergunta = "Que parte do que a expressão de controle recupera a executada deixa de recuperar?"
+conjunto = "Registros únicos da expressão de controle, por base."
+numerador = "Registros da expressão de controle ausentes da executada (a diferença EB5 − EB4, pela chave de deduplicação)."
+denominador = "Registros únicos da expressão de controle."
 calculo = [
-  "Ler a executada e a sonda da mesma base e deduplicar cada uma.",
-  "A perda é o conjunto dos registros da sonda cuja chave não está na executada.",
-  "Dividir o tamanho da perda pelo da sonda.",
+  "Ler a executada e a expressão de controle da mesma base e deduplicar cada uma.",
+  "A perda é o conjunto dos registros da expressão de controle cuja chave não está na executada.",
+  "Dividir o tamanho da perda pelo da expressão de controle.",
 ]
 parametro = ""
 consequencia = """Nenhuma por si: é o tamanho da perda, não a sua relevância. Quem decide é a fração \
 elegível da amostra dessa perda."""
-limites = "Não diz quanto da perda é elegível. Não mede o que fica fora da própria sonda."
+limites = "Não diz quanto da perda é elegível. Não mede o que fica fora da própria expressão de controle."
 
 [[metrica]]
 id = "fracao_elegivel"
 nome = "Fração elegível da diferença EB5 − EB4"
 chave = "fracao_elegivel"
 comando = "indicadores gerar; amostra gravada por sensibilidade medir"
-pergunta = "Dos registros que só a sonda recupera, quantos seriam elegíveis para a revisão?"
+pergunta = "Dos registros que só a expressão de controle recupera, quantos seriam elegíveis para a revisão?"
 conjunto = """Amostra da perda EB5 − EB4 da base, em analise/sensibilidade_<base>.toml \
 ([analise] sensibilidade), classificada pelo pesquisador."""
 numerador = "Entradas da amostra com elegivel = \"yes\"."
@@ -197,7 +197,7 @@ parametro = "sensibilidade (faixa: limite inferior e superior)"
 consequencia = """Abaixo do limite inferior: manter a executada. Acima do superior: reconsiderar a \
 executada e, se necessário, emendar o protocolo. Entre os dois: inconclusivo, com análise qualitativa \
 dos elegíveis, das razões de não recuperação e da viabilidade de ampliar a expressão."""
-limites = """Vale dentro da sonda: não mede elegíveis fora de STR1 AND STR2. Para a perda total é no \
+limites = """Vale dentro da expressão de controle: não mede elegíveis fora de STR1 AND STR2. Para a perda total é no \
 máximo um limite inferior. É estimativa amostral: o relato traz numerador, denominador e o método de \
 amostragem. O arquivo da amostra traz o resumo como link para a visão de leitura em temporários, em \
 toda entrada inclusive a classificada: o texto do resumo não é versionado e o commit não é recusado."""
@@ -220,7 +220,7 @@ calculo = [
 parametro = ""
 consequencia = """Nenhuma decisão: sustenta a lacuna de representação como medida sobre a literatura \
 alcançada, e não como inferência por ausência. Esses registros não entram no corpus."""
-limites = "Vale só para a amostra da sonda e a literatura que ela alcança."
+limites = "Vale só para a amostra da expressão de controle e a literatura que ela alcança."
 
 # --- Derivação local --------------------------------------------------------------------
 
@@ -273,7 +273,7 @@ nome = "Integridade: contenção entre expressões"
 chave = "integridade"
 comando = "indicadores gerar"
 pergunta = "As relações de contenção que a composição das facetas impõe se verificam nos registros exportados?"
-conjunto = """Executada ⊆ sonda; e, onde houve execução direta, cada expressão de conferência ⊆ \
+conjunto = """Executada ⊆ expressão de controle; e, onde houve execução direta, cada expressão de conferência ⊆ \
 executada (EB1, EB2, EB3 ⊆ EB4)."""
 numerador = "Registros do conjunto menor também presentes no maior."
 denominador = "Registros do conjunto menor."
@@ -295,8 +295,8 @@ nome = "Amostra de sensibilidade"
 comando = "sensibilidade medir <base>"
 alimenta = ["fracao_elegivel", "lacuna_representacao"]
 passos = [
-  "Pré-requisito: executada e sonda da base executadas na mesma data e importadas, com o texto vigente; execução defasada é recusada.",
-  "Calcular a perda EB5 − EB4 (registros únicos da sonda ausentes da executada).",
+  "Pré-requisito: executada e expressão de controle da base executadas na mesma data e importadas, com o texto vigente; execução defasada é recusada.",
+  "Calcular a perda EB5 − EB4 (registros únicos da expressão de controle ausentes da executada).",
   "Ordenar a perda por título normalizado.",
   "Passo = maior inteiro de (tamanho da perda ÷ amostra_sensibilidade do config.toml), no mínimo 1.",
   "Amostra sistemática: o 1º registro da lista ordenada e, depois, um a cada passo.",

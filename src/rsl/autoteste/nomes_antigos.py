@@ -18,8 +18,11 @@ consultado.
 import argparse
 import contextlib
 import io
+import pathlib
+import tokenize
 
 from .. import __main__ as M
+from .. import gramatica as G
 from ..saida import Saida
 
 # {nome antigo: canônico}, como na change que os renomeou ou absorveu.
@@ -31,7 +34,7 @@ NOMES_ANTIGOS = {
     "sementes planilha": "cobertura ensaiar",
     "aderencia planilhar": "cobertura ensaiar",
     "busca aderencia": "recuperacao medir",
-    "termos sonda": "termos validar",
+    "termos controle": "termos validar",
     # Absorvidos por `termos validar` (change controle-terminologico-em-comando-unico).
     "termos sondar": "termos validar",
     "termos exportar": "termos validar",
@@ -74,14 +77,18 @@ PADRONIZADOS = {
 # Comandos da busca renomeados recusados (change superficie-da-busca) e grupo `aderencia`
 # dividido (change sondagem-restrita-as-sementes).
 BUSCA_RENOMEADOS = {
-    "procedimentos iniciar": "busca iniciar",
-    "procedimentos gerar": "busca gerar",
+    "procedimentos iniciar": "base iniciar",
+    "procedimentos gerar": "base gerar",
     "sondagens registrar": "sondagem executar",
     "busca sondar": "sondagem executar",
     "busca registrar": "execucoes importar",
     "aderencia ensaiar": "cobertura ensaiar",
     "aderencia medir": "recuperacao medir",
     "aderencia diagnosticar": "recuperacao diagnosticar",
+    # Grupos renomeados pela change refatoracao-terminologica.
+    "busca iniciar": "base iniciar",
+    "busca gerar": "base gerar",
+    "triagem derivar": "filtragem derivar",
 }
 
 
@@ -154,3 +161,42 @@ def casos(_ctx, g):
         g.testa(f"`{antigo}` sai com USO", cod == int(Saida.USO), f"código {cod}")
         cod = _codigo(ap, canonico.split())
         g.testa(f"contraprova: `{canonico}` é aceito", cod is None, f"código {cod}")
+
+
+def literais_do_nome(fonte, nome):
+    """[linha] dos literais de texto de `fonte` (código Python) que contêm `nome`, sem
+    distinção de caixa. Docstring e comentário não são saída e ficam de fora."""
+    achados, anterior = [], tokenize.ENCODING
+    for t in tokenize.generate_tokens(io.StringIO(fonte).readline):
+        docstring = (t.type == tokenize.STRING and t.string.lstrip("rRbBuU")[:3] in
+                     ('"""', "'''") and anterior in (tokenize.ENCODING, tokenize.NEWLINE,
+                                                        tokenize.INDENT, tokenize.DEDENT))
+        if t.type in (tokenize.STRING, tokenize.FSTRING_MIDDLE) and not docstring \
+                and nome.lower() in t.string.lower():
+            achados.append(t.start[0])
+        if t.type not in (tokenize.NL, tokenize.COMMENT):
+            anterior = t.type
+    return achados
+
+
+def papel_sem_literal(_ctx, g):
+    """O nome por extenso do papel da expressão de controle está declarado na gramática e em
+    nenhum outro literal de texto do código: ajuda, mensagem e relatório o importam. A
+    conferência reprova um literal repetido (a prova é o trecho sintético)."""
+    nome = G.EXPRESSAO_CONTROLE
+    g.testa("conferência do literal do papel: um literal repetido é achado",
+            literais_do_nome(f'x = "a {nome} do protocolo"\n', nome) == [1]
+            and literais_do_nome(f'x = f"a {{y}} {nome}"\n', nome) == [1])
+    g.testa("conferência do literal do papel: docstring e comentário não são achado",
+            literais_do_nome(f'def f():\n    """A {nome}."""\n    # a {nome}\n', nome) == [])
+    raiz = pathlib.Path(G.__file__).parent
+    fora = []
+    for arq in sorted(raiz.rglob("*.py")):
+        if "autoteste" in arq.parts:
+            continue
+        achados = literais_do_nome(arq.read_text(encoding="utf-8"), nome)
+        if arq.name == "gramatica.py":
+            achados = achados[1:] if achados else achados        # a declaração
+        fora += [f"{arq.name}:{n}" for n in achados]
+    g.testa(f"o nome \"{nome}\" só consta, como literal de texto, da declaração da "
+            f"gramática", not fora, f"{fora[:5]}")

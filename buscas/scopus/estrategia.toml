@@ -1,6 +1,6 @@
 # estrategia.toml de Scopus (BD2) — o que se decide fazer na base: critérios, cobertura, composição, execução, sementes, ressalvas e prosa de execução.
 # Um dos três arquivos editáveis da pasta da base; `procedimento.md` é gerado deles por
-# `python3 -m rsl busca gerar scopus --gravar`. Esquema: `python3 -m rsl gramatica mostrar`.
+# `python3 -m rsl base gerar scopus --gravar`. Esquema: `python3 -m rsl gramatica mostrar`.
 
 ressalvas = [
   "Todos os termos são **termos livres**; não apresentá-los como descritores autorizados.",

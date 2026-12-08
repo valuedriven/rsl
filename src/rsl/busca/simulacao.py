@@ -1,7 +1,7 @@
 """Análise da sensibilidade: o que os elegíveis perdidos têm que a executada não alcança.
 
-Lê a amostra classificada da sonda de sensibilidade e as exportações registradas da
-executada e da sonda. A perda é a sonda menos a executada, chaveada como na sensibilidade.
+Lê a amostra classificada da expressão de controle de sensibilidade e as exportações registradas da
+executada e da expressão de controle. A perda é a expressão de controle menos a executada, chaveada como na sensibilidade.
 O casamento local, com o vocabulário da base, diz quais facetas reconhece em cada registro
 da amostra; as palavras-chave dos elegíveis, menos as que o vocabulário já reconhece, são os
 candidatos (`sensibilidade diagnosticar`), e `sensibilidade simular --termo` simula
@@ -14,6 +14,7 @@ O comando não altera string, protocolo nem fonte: informa a decisão do pesquis
 
 import csv
 
+from .. import gramatica as G
 from ..config import relativo
 from ..erros import DadosInvalidos, Uso
 from ..flexao import Indecidivel, formas, le_excecoes
@@ -61,25 +62,25 @@ def le_amostra(b, sigla):
 
 
 def leitura_da_perda(b, sigla):
-    """(registros da executada, registros da sonda, perda por chave)."""
+    """(registros da executada, registros da expressão de controle, perda por chave)."""
     _, validas = carrega_consultas(b)
     executada = registros_da_expressao(b, sigla, b.executada, validas)
-    sonda = registros_da_expressao(b, sigla, b.sonda, validas)
+    controle = registros_da_expressao(b, sigla, b.controle, validas)
     if executada is None:
         raise DadosInvalidos(f"{sigla}: sem execução registrada de {b.executada} (a "
-                             f"executada); a perda é {b.sonda} \\ {b.executada}")
-    if sonda is None:
-        raise DadosInvalidos(f"{sigla}: sem execução registrada de {b.sonda} (a sonda); a "
-                             f"perda é {b.sonda} \\ {b.executada}")
-    for r in sonda:
+                             f"executada); a perda é {b.controle} \\ {b.executada}")
+    if controle is None:
+        raise DadosInvalidos(f"{sigla}: sem execução registrada de {b.controle} (a {G.EXPRESSAO_CONTROLE}); a "
+                             f"perda é {b.controle} \\ {b.executada}")
+    for r in controle:
         r["base"] = sigla
     chaves_exec = {chave_dedup(r) for r in executada}
     perda = {}
-    for r in sonda:
+    for r in controle:
         k = chave_dedup(r)
         if k not in chaves_exec:
             perda[k] = r
-    return executada, sonda, perda
+    return executada, controle, perda
 
 
 def casa_amostra(amostra, perda, sigla):
@@ -93,7 +94,7 @@ def casa_amostra(amostra, perda, sigla):
             pares.append((linha, reg))
     if faltam:
         raise DadosInvalidos(
-            f"{len(faltam)} linha(s) da amostra sem par na perda (sonda \\ executada): "
+            f"{len(faltam)} linha(s) da amostra sem par na perda (controle \\ executada): "
             f"{', '.join(faltam[:5])}{' …' if len(faltam) > 5 else ''}. A amostra e as "
             f"exportações registradas não são do mesmo conjunto: refaça `sensibilidade "
             f"medir {sigla}` sobre as execuções correntes e reclassifique")
@@ -291,7 +292,7 @@ def valida_termos(b, termos):
                       f"{', '.join(nao_ancora)}")
         if fct in b.ancoras:
             raise Uso(f"{fct} é âncora obrigatória: a perda está dentro das âncoras da "
-                      f"sonda, e ampliar âncora não se simula sobre ela. As facetas não "
+                      f"controle, e ampliar âncora não se simula sobre ela. As facetas não "
                       f"âncora são {', '.join(nao_ancora)}")
         t = (termo or "").strip()
         if not t:
@@ -362,7 +363,7 @@ def _prepara(b, base, termos=()):
     _, sigla = b.exige_bd(base)
     termos = valida_termos(b, termos) if termos else ()
     _, validas = carrega_consultas(b)
-    exige_vigentes(b, sigla, (b.executada, b.sonda), validas)
+    exige_vigentes(b, sigla, (b.executada, b.controle), validas)
     amostra = le_amostra(b, sigla)
     executada, _, perda = leitura_da_perda(b, sigla)
     pares = casa_amostra(amostra, perda, sigla)

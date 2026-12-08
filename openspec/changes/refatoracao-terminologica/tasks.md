@@ -5,13 +5,13 @@ Os blocos 1 a 4 mudam código e os documentos que o código lê, e entram no mes
 
 ## 1. Gramática e leitores
 
-- [ ] 1.1 Em `src/rsl/gramatica.py`: forma `### QTn (FCTn)` dos quadros (o título da seção, "Controle terminológico", termo do RS Banyan, não muda) e identificador `QTn`; coluna "Modo de execução" na tabela de expressões; rótulos do guia `Documento`/`Documentos`, que substituem `Fonte`/`Fontes`; parâmetro `capacidade_filtragem` (também em `PARAMETROS_DA_REGRA`); declaração dos papéis `executada` e `controle`, com a forma por extenso "expressão de controle". Fora de escopo: a coluna `Fonte` de `s1_colunas` do procedimento. Verificação: `gramatica mostrar` exibe as formas novas e não exibe `CTn`, `Fonte` nem `Execução`.
+- [x] 1.1 Em `src/rsl/gramatica.py`: forma `### QTn (FCTn)` dos quadros (o título da seção, "Controle terminológico", termo do RS Banyan, não muda) e identificador `QTn`; coluna "Modo de execução" na tabela de expressões; rótulos do guia `Documento`/`Documentos`, que substituem `Fonte`/`Fontes`; parâmetro `capacidade_filtragem` (também em `PARAMETROS_DA_REGRA`); declaração dos papéis `executada` e `controle`, com a forma por extenso "expressão de controle". Fora de escopo: a coluna `Fonte` de `s1_colunas` do procedimento. Verificação: `gramatica mostrar` exibe as formas novas e não exibe `CTn`, `Fonte` nem `Execução`.
 - [ ] 1.2 Leitores (`leitura.py`, `catalogo.py`, `coerencia.py`, `avaliacao/registro.py`, `avaliacao/rubrica.py`, `termos/validacao.py`): passam a usar as declarações de 1.1, sem literal repetido. `### CTn`, a coluna "Execução" e `capacidade_triagem` no protocolo reprovam com PROTOCOLO_ILEGIVEL, nomeando a forma nova. `Fonte:` no guia reprova com DADOS. Verificação: com cópias do protocolo e do guia na forma antiga (via `RSL_CONFIG`), `documentos validar` e `catalogo gerar` saem com esses códigos.
-- [ ] 1.3 Papel `sonda` → `controle` em leitura, contexto e configuração (`config.py`, `padroes.sonda` mantido na lista de chaves recusadas). Verificação: `configuracao mostrar` traz `controle: EB5`.
+- [x] 1.3 Papel `sonda` → `controle` em leitura, contexto e configuração (`config.py`, `padroes.sonda` mantido na lista de chaves recusadas). Verificação: `configuracao mostrar` traz `controle: EB5`.
 
 ## 2. Parser e configuração
 
-- [ ] 2.1 Em `src/rsl/__main__.py`: grupo `busca` → `base` (`iniciar`, `gerar`) e `triagem` → `filtragem` (`derivar`), com a ajuda, as descrições e a ajuda do topo ("Preparação da busca na base"). Verificação: `python3 -m rsl -h` lista `base` e `filtragem`; `busca gerar` e `triagem derivar` saem com USO.
+- [x] 2.1 Em `src/rsl/__main__.py`: grupo `busca` → `base` (`iniciar`, `gerar`) e `triagem` → `filtragem` (`derivar`), com a ajuda, as descrições e a ajuda do topo ("Preparação da busca na base"). Verificação: `python3 -m rsl -h` lista `base` e `filtragem`; `busca gerar` e `triagem derivar` saem com USO.
 - [ ] 2.2 Em `src/rsl/config.py`: `[saidas] ordem_triagem` → `ordem_filtragem` (`ordem_filtragem.csv`) e `capacidade_triagem` → `capacidade_filtragem`. As chaves antigas reprovam com CONFIGURACAO, nomeando a nova. Verificação: um `config.toml` de ensaio com a chave antiga sai com CONFIGURACAO.
 
 ## 3. Saídas

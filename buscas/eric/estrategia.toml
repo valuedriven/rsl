@@ -1,6 +1,6 @@
 # estrategia.toml de ERIC (BD3) — o que se decide fazer na base: critérios, cobertura, composição, execução, sementes, ressalvas e prosa de execução.
 # Um dos três arquivos editáveis da pasta da base; `procedimento.md` é gerado deles por
-# `python3 -m rsl busca gerar eric --gravar`. Esquema: `python3 -m rsl gramatica mostrar`.
+# `python3 -m rsl base gerar eric --gravar`. Esquema: `python3 -m rsl gramatica mostrar`.
 
 ressalvas = [
   "Todos os termos são **termos livres**; não apresentar as expressões como compostas de descritores ERIC.",

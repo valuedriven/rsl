@@ -1,6 +1,6 @@
 # adaptador.toml de Web of Science (BD1) — o que a base faz: sintaxe, regras de montagem, capacidades e notas de sintaxe.
 # Um dos três arquivos editáveis da pasta da base; `procedimento.md` é gerado deles por
-# `python3 -m rsl busca gerar wos --gravar`. Esquema: `python3 -m rsl gramatica mostrar`.
+# `python3 -m rsl base gerar wos --gravar`. Esquema: `python3 -m rsl gramatica mostrar`.
 
 # ------------------------------------------------------------------ §1 sintaxe
 [[sintaxe]]

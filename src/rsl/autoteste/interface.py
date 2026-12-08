@@ -47,7 +47,7 @@ def _verbo():
 
 def _placeholder():
     ap, topo = _copia()
-    _acao(topo, "busca", "gerar").add_argument("--outra", metavar="SIGLA")
+    _acao(topo, "base", "gerar").add_argument("--outra", metavar="SIGLA")
     return ap, "(SIGLA)"
 
 

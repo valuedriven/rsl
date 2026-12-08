@@ -4,7 +4,7 @@ resumo de cada semente entregam às facetas.
 O ensaio só imprime: não grava arquivo. Para cada semente e faceta, imprime os termos da STR
 da faceta encontrados, cada um marcado com o campo onde apareceu (T título, P
 palavras-chave, R resumo), por frase inteira e sem distinguir acento nem caixa. Relata
-quantas sementes satisfazem a composição da executada e a da sonda, cada uma declarada no
+quantas sementes satisfazem a composição da executada e a da expressão de controle, cada uma declarada no
 protocolo, só pelo título e pelos três campos juntos, com as sementes que não a satisfazem, e
 lista a faceta alinhada à semente (`alinhamento_facetas`) sem termo em campo nenhum, como
 indício de lacuna de vocabulário. Campo que a cópia da coleção não traz é "campo ausente", e
@@ -23,6 +23,7 @@ explica uma perda é `recuperacao diagnosticar`. O ensaio não é declaração d
 alinhamento é juízo do pesquisador e não se copia do ensaio.
 """
 
+from . import gramatica as G
 from .markdown import normaliza
 from .saida import Saida
 
@@ -193,15 +194,15 @@ def relata(d):
     L.append("")
     L_exec, satisfeitas_exec = composicao(d, ens, d["executada"])
     L += L_exec
-    if d.get("sonda") and d["sonda"] != d["executada"]:
-        L_sonda, satisfeitas_sonda = composicao(d, ens, d["sonda"])
-        L += L_sonda
+    if d.get(G.PAPEL_CONTROLE) and d[G.PAPEL_CONTROLE] != d[G.PAPEL_EXECUTADA]:
+        L_controle, satisfeitas_controle = composicao(d, ens, d[G.PAPEL_CONTROLE])
+        L += L_controle
         grupos_exec = _grupos(d, d["executada"])
-        so_sonda = [(e, pf) for e, pf in ens
-                    if e["id"] in satisfeitas_sonda and e["id"] not in satisfeitas_exec]
-        if so_sonda:
-            L.append(f"Sementes que só a sonda ({d['sonda']}) alcança:")
-            for e, pf in so_sonda:
+        so_controle = [(e, pf) for e, pf in ens
+                    if e["id"] in satisfeitas_controle and e["id"] not in satisfeitas_exec]
+        if so_controle:
+            L.append(f"Sementes que só a {G.EXPRESSAO_CONTROLE} ({d[G.PAPEL_CONTROLE]}) alcança:")
+            for e, pf in so_controle:
                 sem = _sem_termo(pf, grupos_exec)
                 L.append(f"  {e['id']} — facetas da executada sem termo: "
                          f"{', '.join(sem) if sem else '—'}")

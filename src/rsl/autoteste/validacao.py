@@ -64,7 +64,7 @@ def rede_falsa(respostas=None, falhas=None):
 
 
 def ocorrencias_do_termo(linhas, termo, idioma=None):
-    """As linhas de ocorrência sob o nó do termo na listagem por bloco, CT e termo
+    """As linhas de ocorrência sob o nó do termo na listagem por bloco, QT e termo
     ("'tesauro' (pt)"), em qualquer fase; com `idioma`, só o nó desse idioma."""
     alvo = f"{termo!r} ({idioma})" if idioma else None
     saida, dentro = [], False
@@ -226,10 +226,10 @@ def cliente(ctx, g):
         "107": {"term_id": 107, "string": "Access to Education",
                 "no_term_string": "Educational Access"}}}
     got = item_exato(eric, "demonstrations (educational)")
-    g.testa("TemaTres (payload da sonda): rótulo preferido, forma preferido",
+    g.testa("TemaTres (payload da expressão de controle): rótulo preferido, forma preferido",
             got == ("Demonstrations (Educational)", "6259", FORMA_PREFERIDO), f"{got}")
     got = item_exato(eric, "Educational  access")
-    g.testa("TemaTres (payload da sonda): rótulo não preferido devolve o preferido e o "
+    g.testa("TemaTres (payload da expressão de controle): rótulo não preferido devolve o preferido e o "
             "identificador dele, forma não preferido",
             got == ("Access to Education", "107", FORMA_NAO_PREFERIDO), f"{got}")
     g.testa("TemaTres: o `string` de uma entrada de não preferido não conta como casamento "
@@ -585,7 +585,7 @@ def rede(ctx, g, C):
 
 # ------------------------------------------------- linha esperada e conferência cruzada
 def classificacao(ctx, g):
-    """Regra da linha esperada sobre recomendação e aceite, e a conferência cruzada CT ×
+    """Regra da linha esperada sobre recomendação e aceite, e a conferência cruzada QT ×
     registro, sobre registros em memória e cópias do protocolo."""
     from ..coerencia import conferir, relatos                       # noqa: PLC0415
     from ..termos import decisao as D                               # noqa: PLC0415
@@ -729,12 +729,12 @@ def classificacao(ctx, g):
     cod, msgs = resultado(lambda: com()(duplicado))
     na_str = sum(1 for x in d["strings"][fid]["literais"]
                  if x.casefold() == termo.casefold())
-    g.testa("termo repetido na mesma célula do CT reprova, e a STR traz a forma uma vez",
+    g.testa("termo repetido na mesma célula do QT reprova, e a STR traz a forma uma vez",
             duplicado != t and na_str == 1
             and any("repetido na linha" in m and repr(termo) in m for m in msgs),
             f"{cod.name} {na_str} na STR {msgs[:2]}")
     repetido = edita_celula(t, q[desc], k, lambda c: termo)
-    g.espera("termo em duas linhas do mesmo CT e idioma", repetido, t, com(), REP,
+    g.espera("termo em duas linhas do mesmo QT e idioma", repetido, t, com(), REP,
              (repr(termo), "mais de uma linha", f["ct"]))
     g.espera("aceite_ReT fora do domínio no registro", t + "\n", t,
              lambda m: conferir(ctx.com_texto(m).com_validacao(
@@ -750,8 +750,8 @@ def classificacao(ctx, g):
         mesma = edita_celula(t, q[livre], k2, lambda c: f"{c}, {termo}" if c else termo)
         cod, msgs = resultado(lambda: com()(mesma))
         g.testa("mesma forma em Termo livre de dois idiomas reprova como duplicata, e a "
-                "forma consta uma única vez do CT",
-                mesma != t and any("duplicata no CT" in m and repr(termo) in m for m in msgs),
+                "forma consta uma única vez do QT",
+                mesma != t and any("duplicata no QT" in m and repr(termo) in m for m in msgs),
                 f"{cod.name} {msgs[:1]}")
 
         # Remoção da duplicata: a linha vence o idioma, e o acento distingue entre idiomas.
@@ -897,11 +897,11 @@ def classificacao(ctx, g):
     vazias = [(x["id"], i, c) for x in dv["tabelas"] for i in dv["idiomas"]
               for c in (desc, rel) if not x["linhas"][i][c]]
     cod, msgs = resultado(lambda: conferir(ctx_v))
-    g.testa("célula vazia no CT não reprova (cópia sintética com célula vazia aprova)",
+    g.testa("célula vazia no QT não reprova (cópia sintética com célula vazia aprova)",
             bool(vazias) and cod == Saida.OK, f"{len(vazias)} vazias, {cod.name} {msgs[:1]}")
 
 
-# --------------------------------------------------------- conferência estrutural do CT
+# --------------------------------------------------------- conferência estrutural do QT
 def estruturais(ctx, g):
     """Contagem por faceta e idioma, pareamento por forma normalizada entre idiomas, limite
     lexical declarado e o caso desligado: a conferência não reprova."""
@@ -977,8 +977,8 @@ def orientacao(ctx, g):
     esperados = {A.CLASSIFICACAO: ("termos validar --gravar",),
                  A.FLEXAO_ORFA: ("[dados] flexoes",),
                  A.FORA_DA_LISTA: ("buscas/eric/estrategia.toml", "[[reducao]]",
-                                   "busca gerar eric --gravar"),
-                 A.PROCEDIMENTO_DIFERENTE: ("busca gerar eric --gravar",),
+                                   "base gerar eric --gravar"),
+                 A.PROCEDIMENTO_DIFERENTE: ("base gerar eric --gravar",),
                  A.SONDAGEM_SEM_ELEMENTO: ("buscas/eric/sondagens.toml", "`elementos`")}
     for tipo, trechos in esperados.items():
         texto = " ".join(A.orientacao([A.Relato("x", tipo, "eric")]))
@@ -1073,7 +1073,7 @@ def orientacao(ctx, g):
         g.testa(f"termo {retirado!r} retirado da lista de {sigla}: o problema chega com o "
                 f"tipo fora da lista e a orientação nomeia buscas/{sigla}/estrategia.toml",
                 bool(alvo) and f"buscas/{sigla}/estrategia.toml" in texto
-                and f"busca gerar {sigla} --gravar" in texto, f"{probs[:2]}")
+                and f"base gerar {sigla} --gravar" in texto, f"{probs[:2]}")
 
 
 def relato_da_classificacao(ctx, g):
@@ -1761,7 +1761,7 @@ def comando(ctx, g):
         blocos = [x for x in linhas1 if x.startswith("Bloco")]
         vazias = [x for n, x in enumerate(linhas1) if x.startswith("Bloco")
                   and not x.endswith("— sem ocorrências")
-                  and not (n + 1 < len(linhas1) and linhas1[n + 1].startswith("  CT"))]
+                  and not (n + 1 < len(linhas1) and linhas1[n + 1].startswith("  QT"))]
         g.testa("listagem enxuta: o resumo e só as pendências, com os blocos e subblocos sempre "
                 "presentes (o vazio com \"sem ocorrências\") e sem o termo sem pendência",
                 "CONTROLE TERMINOLÓGICO" in out1 and not vazias
@@ -1915,7 +1915,7 @@ def comando(ctx, g):
     acoes = V.acoes(d, tabs)
     ajustado = termo + " ajustado"
     g.testa("ações sobre o quadro: substituir pelo termo adotado e, já com ele, mover de "
-            "linha, no CT e idioma",
+            "linha, no QT e idioma",
             f"substituir {termo!r} por {ajustado!r} no {f['ct']} {idioma}" in acoes
             and any(x.startswith(f"mover {ajustado!r} de {G.R_LIVRE.texto!r} para "
                                  f"{G.R_DESCRITORES.texto!r}") for x in acoes), f"{acoes}")
@@ -1947,7 +1947,7 @@ def comando(ctx, g):
                 g.testa("duplicata: `termos buscar --gravar` é travado, sem requisição, e "
                         "nomeia a duplicata",
                         cod_d == Saida.REPROVADO and not feitas_d
-                        and "duplicata no CT" in out_d, f"{cod_d.name} {len(feitas_d)}")
+                        and "duplicata no QT" in out_d, f"{cod_d.name} {len(feitas_d)}")
                 cod_v, out_v = _quieto(lambda: V.cmd_validar(ctx_d, gravar,
                                                               chamar=chamar_d))
                 # O contexto guarda o protocolo lido no início do comando: o estado gravado
@@ -2404,11 +2404,11 @@ def edicao(ctx, g):
             g.testa("sem a conferência do protocolo alterado, a STR seria gravada (o caso "
                     "falharia)", proto.read_text(encoding="utf-8") == limpo)
 
-    # Substituição pelo termo que já consta do mesmo CT: nem aplicada nem proposta (duplicaria
+    # Substituição pelo termo que já consta do mesmo QT: nem aplicada nem proposta (duplicaria
     # o termo; o sinônimo convive com o descritor dele).
     tabs = com(termo_adotado=existente)
     plano = Q.planeja(d, tabs)
-    g.testa("substituição pelo termo que já consta do mesmo CT: nem aplicada nem proposta a "
+    g.testa("substituição pelo termo que já consta do mesmo QT: nem aplicada nem proposta a "
             "decidir à mão, e o termo fica",
             not any(x.startswith(f"substituir {termo!r}") for x in plano.aplicaveis)
             and not any(x.startswith(f"substituir {termo!r}") for x in plano.a_decidir)
@@ -2419,26 +2419,26 @@ def edicao(ctx, g):
         plano_sem = Q.planeja(d, tabs)
     finally:
         Q.ja_no_mesmo_ct = original
-    g.testa("sem a regra do mesmo CT, a substituição duplicada seria proposta (o caso "
+    g.testa("sem a regra do mesmo QT, a substituição duplicada seria proposta (o caso "
             "falharia)",
             any(x.startswith(f"substituir {termo!r}") for x in plano_sem.a_decidir),
             f"{plano_sem.a_decidir}")
     tabs_r = com(termo_adotado=existente, recomendacao=R.REC_SINONIMO, aceite_ReT=True,
                  termos_localizados=[R.sugerido(existente.capitalize(), "autoteste")],
                  consultado_em=DATA)
-    g.testa("adoção pelo termo recomendado que já consta do mesmo CT: não proposta",
+    g.testa("adoção pelo termo recomendado que já consta do mesmo QT: não proposta",
             V.no_mesmo_ct(d, next(t for t in tabs_r if R.chave_de(t)
                                   == R.chave(f["id"], idioma, termo)),
                           R.rotulo(R.sugerido(existente.capitalize(), "autoteste"))))
-    # Em outro CT: a troca violaria a atribuição única, e fica a decidir à mão.
+    # Em outro QT: a troca violaria a atribuição única, e fica a decidir à mão.
     outro = next((x for x in d["tabelas"] if x["id"] != f["id"] and x["termos"][idioma]), None)
     if outro is None:
-        g.falha("mutação não aplicada: nenhum outro CT com termo no idioma")
+        g.falha("mutação não aplicada: nenhum outro QT com termo no idioma")
     else:
         de_outro = outro["termos"][idioma][0]
         plano = Q.planeja(d, com(termo_adotado=de_outro))
-        g.testa("substituição pelo termo que já consta de outro CT: a decidir à mão, não "
-                "aplicada (a regra do mesmo CT não a cala)",
+        g.testa("substituição pelo termo que já consta de outro QT: a decidir à mão, não "
+                "aplicada (a regra do mesmo QT não a cala)",
                 not any(x.startswith(f"substituir {termo!r}") for x in plano.aplicaveis)
                 and any(x.startswith(f"substituir {termo!r}") and "decidir à mão" in x
                         for x in plano.a_decidir), f"{plano.a_decidir}")
@@ -2500,7 +2500,7 @@ def fases(ctx, g):
     def quadro(termos, idioma="pt"):
         linhas = {r.interno: [] for r in G.LINHAS_CT}
         linhas[G.R_LIVRE.interno] = termos
-        return {"idiomas": [idioma], "tabelas": [{"id": "FCT1", "ct": "CT1",
+        return {"idiomas": [idioma], "tabelas": [{"id": "FCT1", "ct": "QT1",
                                                   "linhas": {idioma: linhas},
                                                   "termos": {idioma: termos}}]}
 
@@ -2654,7 +2654,7 @@ def padronizacao_aplicada(ctx, g):
     """`termos padronizar` sobre cópias temporárias: sem `--gravar`, nada muda; com ele, a
     caixa e a forma base são aplicadas sem rede, a troca só de caixa conserva a tabela, a de
     número põe a forma base aguardando consulta, e ficam sem troca o termo com recusa e a
-    forma já no CT (a listagem diz que fica a decidir à mão). Cada regra tem um caso que
+    forma já no QT (a listagem diz que fica a decidir à mão). Cada regra tem um caso que
     falha quando ela é desligada. Também o plural com exceção declarada, apontado porque o
     controle não usa o arquivo de flexões."""
     from ..flexao import formas, le_excecoes                        # noqa: PLC0415
@@ -2669,7 +2669,7 @@ def padronizacao_aplicada(ctx, g):
     # com exceção declarada é apontado.
     linhas = {r.interno: [] for r in G.LINHAS_CT}
     linhas[G.R_LIVRE.interno] = ["teaching methods", "didactics"]
-    dq = {"idiomas": ["en"], "tabelas": [{"id": "FCT1", "ct": "CT1", "linhas": {"en": linhas},
+    dq = {"idiomas": ["en"], "tabelas": [{"id": "FCT1", "ct": "QT1", "linhas": {"en": linhas},
                                           "termos": {"en": linhas[G.R_LIVRE.interno]}}]}
     exc = {("teaching methods", "en"): {"tipo": G.EXC_IRREGULAR,
                                         "formas": ["teaching methodss"]}}
@@ -2698,7 +2698,7 @@ def padronizacao_aplicada(ctx, g):
     def quadro_h(termos):
         lh = {r.interno: [] for r in G.LINHAS_CT}
         lh[G.R_LIVRE.interno] = termos
-        return {"idiomas": ["pt"], "tabelas": [{"id": "FCT1", "ct": "CT1",
+        return {"idiomas": ["pt"], "tabelas": [{"id": "FCT1", "ct": "QT1",
                                                 "linhas": {"pt": lh}, "termos": {"pt": termos}}]}
 
     def avalia_h():
@@ -2721,7 +2721,7 @@ def padronizacao_aplicada(ctx, g):
     g.testa("hífen tratado como espaço: a grafia com espaço seria repetição e retirada (o caso "
             "falharia)", not sem_regra)
 
-    # Quadro mutado: caixa (Tc), número (pl → tn), recusa (Tr) e forma já no CT (px ao lado
+    # Quadro mutado: caixa (Tc), número (pl → tn), recusa (Tr) e forma já no QT (px ao lado
     # de tx).
     texto_c = texto_completo(ctx)
     dc = ctx.com_texto(texto_c).protocolo()
@@ -2837,7 +2837,7 @@ def padronizacao_aplicada(ctx, g):
             Tr in cel(fr["id"], livre)
             and por.get(R.chave(fr["id"], nativa, Tr), {}).get("recusa_padronizacao"),
             f"{cel(fr['id'], livre)}")
-    g.testa("forma já no CT: a troca não é aplicada, e a listagem diz que fica a decidir à mão",
+    g.testa("forma já no QT: a troca não é aplicada, e a listagem diz que fica a decidir à mão",
             px in cel(fx["id"], rel) and tx in cel(fx["id"], livre)
             and any(repr(px) in x and "decidir à mão" in x for x in out.split("\n")),
             out[-400:])
@@ -2883,7 +2883,7 @@ def padronizacao_aplicada(ctx, g):
         sem_ct = P.plano(dm, tabelas, excecoes)
     finally:
         P._presente, Q.duplicata = original_pres, original_dup
-    g.testa("forma já no CT desligada: a troca de `px` seria aplicada (o caso falharia)",
+    g.testa("forma já no QT desligada: a troca de `px` seria aplicada (o caso falharia)",
             any(f"trocar {px!r}" in x for x in sem_ct.aplicaveis))
     original_chamada, original_plano = T.chamada, P.plano
     T.chamada = lambda *a, **k: (_ for _ in ()).throw(AssertionError("requisição"))

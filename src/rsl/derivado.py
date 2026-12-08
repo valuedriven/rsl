@@ -17,7 +17,7 @@ MODO_CURADA = "curada"
 # Tudo o que a composição de uma base lê do protocolo. O texto editorial do documento
 # (prosa, títulos) fica de fora: mudá-lo não muda o derivado e não deve invalidar o cache.
 _CHAVES_DERIVACAO = ("bases", "facetas", "strings", "tabelas", "expressoes", "executada",
-                     "sonda", "papeis", "idiomas", "criterios", "ancoras", "sementes")
+                     G.PAPEL_CONTROLE, "papeis", "idiomas", "criterios", "ancoras", "sementes")
 
 
 
@@ -37,7 +37,7 @@ def forma_execucao(ctx, d, sigla):
 
 def _chave_derivacao(ctx, d, sigla, flexao):
     """Digest de tudo o que `base_derivada` lê para a base: facetas, strings, expressões,
-    tabelas do CT e demais campos do protocolo, a fonte bruta da base e as exceções de
+    tabelas do QT e demais campos do protocolo, a fonte bruta da base e as exceções de
     flexão. Mudar um termo da faceta, a fonte ou a exceção muda a chave."""
     pasta = ctx.config.fonte(sigla)
     return digest({

@@ -2,7 +2,7 @@
 sementes, da fonte da base (`fonte.py`) e da flexão dos termos (`flexao.py`).
 
 O procedimento (`procedimento.md` da pasta da base, `[documentos] buscas`) é saída:
-`busca gerar` mostra a diferença e, com `--gravar`, substitui o arquivo de forma
+`base gerar` mostra a diferença e, com `--gravar`, substitui o arquivo de forma
 atômica; `documentos validar`
 reprova o arquivo que difere do que se geraria. O esqueleto e o texto fixo são forma e vêm
 da gramática; o que difere de base para base vem da fonte.
@@ -86,7 +86,7 @@ def _exige_capacidade(fonte, nome, uso, faltas=None):
 
 
 def vigentes(fonte, d, fid):
-    """Termos da STR da faceta nos idiomas que a fonte declara, em todas as linhas do CT, na
+    """Termos da STR da faceta nos idiomas que a fonte declara, em todas as linhas do QT, na
     ordem da STR, menos a redução declarada."""
     cob = fonte["dado"]["cobertura"]
     idiomas = cob["idiomas"].get(fid, [])
@@ -300,8 +300,8 @@ class Composicao:
         p = self.d["papeis"]
         if ident == p["executada"]:
             return "executada"
-        if ident == p["sonda"]:
-            return "sonda"
+        if ident == p[G.PAPEL_CONTROLE]:
+            return G.PAPEL_CONTROLE
         if ident in p["especificas"]:
             return "fidelidade"
         return "derivada"
@@ -646,7 +646,7 @@ class Composicao:
     def texto_da_expressao(self, ident, sem_proximidade=False):
         """Texto da consulta única de `ident`; com `sem_proximidade`, as âncoras unidas por
         AND no lugar do operador. Expressão sem consulta única reprova: o diagnóstico da
-        perda e a sonda de sensibilidade leem uma consulta por nível."""
+        perda e a expressão de controle de sensibilidade leem uma consulta por nível."""
         e = self.expressoes[ident]
         if len(e["consultas"]) != 1:
             raise Reprovado(f"{self.fonte['sigla']}: {ident} tem {len(e['consultas'])} "
@@ -861,7 +861,7 @@ def _capacidades(fonte):
 def texto_procedimento(ctx, d, fonte, comp):
     """O procedimento inteiro, como texto, nas sete seções da gramática."""
     E, T, dado = G.ESQUELETO, G.TEXTO_FIXO, fonte["dado"]
-    sigla, executada, sonda = fonte["sigla"], d["executada"], d["sonda"]
+    sigla, executada, controle = fonte["sigla"], d[G.PAPEL_EXECUTADA], d[G.PAPEL_CONTROLE]
     L = [E["titulo"].format(nome=fonte["nome"]), "",
          T["aviso"].format(sigla=sigla, fonte=f"{fonte['pasta']}/"), ""]
 
@@ -926,7 +926,7 @@ def texto_procedimento(ctx, d, fonte, comp):
                   "(" + " OR ".join(f"#{x[3:]}" for x in g) + ")" for g in grupos]
         linhas.append((f"{ident} = {' AND '.join(partes)}",
                        G.ESTATUTO_PAPEL.get("executada" if ident == executada else
-                                            "sonda" if ident == sonda else "", "")))
+                                            G.PAPEL_CONTROLE if ident == controle else "", "")))
     largura = max(len(a) for a, _ in linhas) + 5
     L += [(a.ljust(largura) + b).rstrip() for a, b in linhas] + ["```", ""]
     por_estatuto = {}
@@ -974,9 +974,9 @@ def texto_procedimento(ctx, d, fonte, comp):
     L.append(f"{G.LINHA_EXECUCAO} {G.FORMA_EXECUCAO_TEXTO[dado['execucao']['forma']]}")
     if "fidelidade" in por_estatuto:
         L.append(T["fidelidade"].format(expressoes="/".join(por_estatuto["fidelidade"])))
-    if comp.estatuto(sonda) == "sonda":
-        L.append(T["sensibilidade"].format(sonda=sonda, executada=executada))
-    L.append(T["retorno_zero"].format(sonda=sonda, executada=executada))
+    if comp.estatuto(controle) == G.PAPEL_CONTROLE:
+        L.append(T["sensibilidade"].format(controle=controle, executada=executada))
+    L.append(T["retorno_zero"].format(controle=controle, executada=executada))
     L.append("")
     L += _prosa(fonte, "notas_execucao")
     L += [E["s6_como"], ""] + _prosa(fonte, "como_executar")
@@ -1070,7 +1070,7 @@ def problemas_igualdade(ctx, d):
         except (ProtocoloInvalido, Reprovado):
             continue
         atual = ctx.procedimento(sigla, b["procedimento"])
-        correcao = f"`python3 -m rsl busca gerar {sigla} --gravar`"
+        correcao = f"`python3 -m rsl base gerar {sigla} --gravar`"
         if atual is None:
             saida.append((sigla, f"procedimento de busca {b['procedimento']} não existe; gerar com "
                                  f"{correcao}"))
@@ -1256,7 +1256,7 @@ def inicia(ctx, sigla, saida=print):
                                for papel, texto in textos_inicio(d, sigla).items()})
     saida(f"Criada a pasta da base {ctx.config.busca(sigla)}/, com "
           f"{', '.join(G.arquivo(p) for p in G.ARQUIVOS_EDITAVEIS)}; o "
-          f"{G.arquivo('procedimento')} sai de `python3 -m rsl busca gerar {sigla} "
+          f"{G.arquivo('procedimento')} sai de `python3 -m rsl base gerar {sigla} "
           f"--gravar`. Os campos {G.PENDENTE} são a lista de trabalho; a base fica reprovada "
           f"até não restar nenhum (`python3 -m rsl documentos validar`).")
     return Saida.OK

@@ -1,6 +1,6 @@
 ---
 name: estabelecer-controle-terminologico
-description: "Controle terminológico (M3/E1) com `termos validar`, `termos padronizar` e `termos buscar`: consistência do quadro, padronização, duplicata no CT, versão entre idiomas, consulta a tesauros, aceite e adoção do termo recomendado. Use ao validar vocabulário ou consultar tesauro."
+description: "Controle terminológico (M3/E1) com `termos validar`, `termos padronizar` e `termos buscar`: consistência do quadro, padronização, duplicata no QT, versão entre idiomas, consulta a tesauros, aceite e adoção do termo recomendado. Use ao validar vocabulário ou consultar tesauro."
 ---
 
 # Controle terminológico
@@ -20,26 +20,26 @@ controlados.
 
 | Etapa | Fase | O que faz | Grava? |
 | --- | --- | --- | --- |
-| 1 | Consistência | as regras de `documentos validar` sobre o quadro e o registro: repetição, duplicata no CT, linha esperada, domínios, sincronia, atribuição única | não |
+| 1 | Consistência | as regras de `documentos validar` sobre o quadro e o registro: repetição, duplicata no QT, linha esperada, domínios, sincronia, atribuição única | não |
 | 1 | Padronização | recomenda a forma base de todo termo flexionado e a caixa baixa de todo termo com inicial maiúscula (fora de sigla), propõe uma forma para as que só diferem por hífen, lista a forma igual entre idiomas em linhas diferentes e aponta o plural de forma base indecidível, com os candidatos; a proposta de termo com `recusa_padronizacao` sai da listagem e entra na contagem do resumo | não; só proposta |
-| 1 | Aplicação da padronização (`termos padronizar --gravar`) | sem rede, retira a repetição e a duplicata pela precedência publicada e troca o termo pela forma base e pela caixa baixa; não troca termo com recusa nem para forma já no mesmo CT e idioma (fica a decidir à mão); não aplica hífen, forma entre idiomas, célula pendente nem atribuição única; edita o quadro, regenera as STRs e sincroniza o registro (a troca só de caixa conserva a tabela; a de número põe a forma base aguardando consulta), sem adotar nem gravar aceite | só com `--gravar` |
+| 1 | Aplicação da padronização (`termos padronizar --gravar`) | sem rede, retira a repetição e a duplicata pela precedência publicada e troca o termo pela forma base e pela caixa baixa; não troca termo com recusa nem para forma já no mesmo QT e idioma (fica a decidir à mão); não aplica hífen, forma entre idiomas, célula pendente nem atribuição única; edita o quadro, regenera as STRs e sincroniza o registro (a troca só de caixa conserva a tabela; a de número põe a forma base aguardando consulta), sem adotar nem gravar aceite | só com `--gravar` |
 | 1 | Completude de idiomas | célula vazia de idioma que não é o nativo, numa linha cuja célula nativa tem termo, é pendência; vale para as três linhas, inclusive "Termo livre" | não |
 | 1 | STRs (relato) | depois dos blocos, a diferença por faceta entre a STR do protocolo e a gerada do quadro: termos a acrescentar, a retirar, subsumidos e duplicidades; é só relato, recomenda `strings gerar` para o detalhe e não muda o código de saída | não; só relato |
 | 1 | Sincronização (`termos validar --gravar`) | consulta só as células pendentes de idioma e inclui o candidato mais próximo que não recrie duplicata; grava o registro sincronizado com o quadro (o termo novo entra aguardando consulta; a tabela órfã sai), recalcula `termo_recomendado`, adota com `aceite_ReT = true`, retira as duplicatas pela precedência publicada, aplica ao quadro a substituição pelo termo adotado (em caixa baixa) e a mudança para a linha esperada, e regenera as STRs divergentes mesmo sem ação sobre o quadro | só com `--gravar` |
 | 2 | Busca (`termos buscar --gravar`) | consulta os termos aguardando consulta nos instrumentos `Automático`, sob a trava por subbloco (pulando os termos das ocorrências dos Blocos 1.2 a 1.4), e grava só o registro; não edita o protocolo nem imprime a listagem (para ela e para aplicar as ações: `termos validar` e `termos validar --gravar`) | só com `--gravar` |
 | 2 | Outros idiomas | para cada termo consultado na execução com recomendação, e para o termo livre nativo (sinônimos nas demais línguas), candidatos nos demais idiomas, com identificador, tipo de relação, grupo sugerido e a forma em caixa baixa | não; só impressos |
 | 2 | Sugestão (`termos sugerir`) | para cada célula pendente, candidatos no idioma dela a partir dos termos nativos da linha | não; só impressos |
-| — | Listagem | só as pendências, por bloco de verificação (1.1, consistência estrutural: duplicados, repetição, linha, atribuição única; 1.2, completude de idiomas; 1.3, singular e plural; 1.4, caixa, hífen e forma entre idiomas; 2, sincronia do registro; 3, validação nos instrumentos), CT e termo; os blocos e subblocos aparecem sempre, o vazio com "— sem ocorrências", e o título diz se trava toda a busca ou pula o termo; cada ocorrência com a sugestão, e a do Bloco 1 com o que a corrige: o que reprova (inclusive a duplicata, o que será retirado e o que sobrevive), dessincronia, células pendentes de idioma (com a sugestão do registro e os candidatos dos instrumentos), aceites a dar, aguardando consulta, termos a adotar, ações sobre o quadro e propostas; de cada termo, só o primeiro dos termos localizados | não |
+| — | Listagem | só as pendências, por bloco de verificação (1.1, consistência estrutural: duplicados, repetição, linha, atribuição única; 1.2, completude de idiomas; 1.3, singular e plural; 1.4, caixa, hífen e forma entre idiomas; 2, sincronia do registro; 3, validação nos instrumentos), QT e termo; os blocos e subblocos aparecem sempre, o vazio com "— sem ocorrências", e o título diz se trava toda a busca ou pula o termo; cada ocorrência com a sugestão, e a do Bloco 1 com o que a corrige: o que reprova (inclusive a duplicata, o que será retirado e o que sobrevive), dessincronia, células pendentes de idioma (com a sugestão do registro e os candidatos dos instrumentos), aceites a dar, aguardando consulta, termos a adotar, ações sobre o quadro e propostas; de cada termo, só o primeiro dos termos localizados | não |
 
 - **A trava, por subbloco.** A trava do `termos buscar --gravar` é calculada das mesmas
   ocorrências que a listagem mostra. **Travam toda a busca** o Bloco 1.1 (consistência **do
-  quadro**: termo repetido na célula, duplicata no CT, termo em mais de uma linha do CT,
+  quadro**: termo repetido na célula, duplicata no QT, termo em mais de uma linha do QT,
   atribuição única), o Bloco 2 (dessincronia do registro, inclusive a versão recém-incluída,
   que ainda não tem tabela) e a ocorrência do nível geral: nenhuma requisição é feita, o
   registro e o protocolo ficam idênticos, a saída nomeia cada ocorrência com o comando que a
   corrige e o código é REPROVADO. **Pulam só o termo** os Blocos 1.2 (célula pendente: os
   termos nativos da linha), 1.3 (singular e plural) e 1.4 (caixa, hífen; a forma entre
-  idiomas, no nível do CT, não pula termo): a busca consulta e grava os demais, e o termo
+  idiomas, no nível do QT, não pula termo): a busca consulta e grava os demais, e o termo
   pulado fica aguardando consulta, nomeado na saída. Não travam a divergência só relatada
   (validação incompleta) nem o Bloco 3. O `termos validar --gravar`
   não é travado: consulta só as células pendentes e retira a duplicata mesmo com a etapa 1
@@ -66,7 +66,7 @@ controlados.
   validar`, por base, e não de `termos validar`. No descritor no plural, a forma é a do instrumento: adotar a forma base
   é decisão do ReT, e ela é consultada como qualquer termo. A substituição pelo termo adotado
   que é só o plural do termo do quadro é dispensada, e a listagem o diz. A substituição pelo
-  termo que já consta do mesmo CT e idioma não é proposta: o sinônimo convive com o descritor
+  termo que já consta do mesmo QT e idioma não é proposta: o sinônimo convive com o descritor
   dele, sem duplicar o termo. Na consulta, o termo
   na forma base casa com o descritor do instrumento no plural (`tesauro` ↔ `tesauros`), só
   sem casamento pela grafia; o termo consultado antes dessa regra é apontado para reconsulta.
@@ -118,7 +118,7 @@ travam por inteiro, com REPROVADO.
 2. **Padronizar** (`termos padronizar`, depois `termos padronizar --gravar`), se o Bloco 1
    aponta repetição, duplicata, forma base ou caixa. Antes, o ReT recusa no registro
    (`recusa_padronizacao`, com o motivo) o que não deve mudar, como o nome próprio; a troca
-   que resultaria em forma já no CT fica a decidir à mão. Hífen, forma igual entre idiomas e
+   que resultaria em forma já no QT fica a decidir à mão. Hífen, forma igual entre idiomas e
    forma base indecidível são decisão do ReT sobre o quadro. A falsa forma base da regra
    (`thesauru`) se recusa antes do `--gravar`, porque ele a aplicaria.
 3. **Sincronizar** (`termos validar --gravar`), se a listagem aponta dessincronia, duplicata,
@@ -156,7 +156,7 @@ palavra a palavra. Nenhum instrumento declarado liga a língua nativa aos demais
 conceito, e por isso a proposta é do agente. A conferência pela forma é do script.
 
 - **Partir do conceito definido no protocolo, e não da palavra.** Ler a questão, a faceta e
-  as observações do CT, e perguntar que termo a literatura da outra língua usa para esse
+  as observações do QT, e perguntar que termo a literatura da outra língua usa para esse
   conceito. Percorrer termo a termo: a célula preenchida não garante a versão de cada termo.
 - **Propor na forma base**, sem flexão; `versoes validar` recomenda a forma base do candidato
   flexionado.

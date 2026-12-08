@@ -146,7 +146,7 @@ def regra_faixas(rubrica, ligada=True):
 
 def _protocolo_tem(d, ident):
     """O componente numerado existe no protocolo; genérico é do vocabulário fixo."""
-    genericos = {"FCT", "CT", "STR", "EB", "QGR", "QER", "CE", "BD"}
+    genericos = {"FCT", "QT", "STR", "EB", "QGR", "QER", "CE", "BD"}
     if ident in genericos:
         return True
     if len(ident) < 3 or not ident[-1].isdigit():
@@ -155,7 +155,7 @@ def _protocolo_tem(d, ident):
     familia = "".join(c for c in ident if c.isalpha())
     if familia == "FCT":
         return ident in {f["id"] for f in d["facetas"]}
-    if familia == "CT":
+    if familia == "QT":
         return ident in {f["ct"] for f in d["tabelas"]}
     if familia == "STR":
         return ident in {s["id"] for s in d["strings"].values()}

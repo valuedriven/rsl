@@ -208,7 +208,7 @@ def trava(ctx, g):
 
     f = next((x for x in dc["tabelas"] if x["linhas"][nativa][livre]), None)
     if f is None or not outros:
-        g.falha("mutação não aplicada: nenhum CT com termo livre na língua nativa")
+        g.falha("mutação não aplicada: nenhum QT com termo livre na língua nativa")
         return
     alvo = outros[0]
 
@@ -341,7 +341,7 @@ def trava(ctx, g):
     g.testa("pulo desligado: o termo nativo da linha da célula pendente seria consultado (o "
             "caso falharia)", buscou(feitas, da_linha[0]), f"{len(feitas)}")
 
-    # Consistência reprovada bloqueia: termo nativo repetido em outra linha do mesmo CT.
+    # Consistência reprovada bloqueia: termo nativo repetido em outra linha do mesmo QT.
     fr = next(x for x in dc["tabelas"] if x["linhas"][nativa][livre])
     rel = G.R_RELACIONADOS.interno
     termo = fr["linhas"][nativa][livre][0]
@@ -350,7 +350,7 @@ def trava(ctx, g):
     repetido = marca_celula(texto_c, dc, fr["id"], rel, nativa, ", ".join(atuais + [termo]))
     dr = ctx.com_texto(repetido).protocolo()
     reprova = V.consistencia(ctx.com_texto(repetido), dr)
-    g.testa("consistência reprovada (termo em duas linhas do CT): a etapa 1 bloqueia",
+    g.testa("consistência reprovada (termo em duas linhas do QT): a etapa 1 bloqueia",
             bool(reprova) and V.etapa1_bloqueia(ctx.com_texto(repetido), dr)
             and not V.celulas_pendentes(dr), f"{reprova[:1]}")
     cod, out, feitas, iguais = roda(repetido)
@@ -661,7 +661,7 @@ def versao(ctx, g):
 
 
 def relatorio(ctx, g):
-    """A listagem por bloco, CT e termo; `termos validar --gravar` sincroniza o registro sem
+    """A listagem por bloco, QT e termo; `termos validar --gravar` sincroniza o registro sem
     rede; a sugestão do registro e a dos instrumentos (`termos sugerir`) para a
     célula pendente; a substituição só por plural dispensada; a caixa baixa. Cada regra com
     um caso que falha quando ela é desligada."""
@@ -695,7 +695,7 @@ def relatorio(ctx, g):
     dp = ctx.com_texto(texto_pend).protocolo()
     sai = ff["linhas"][ii][cc][0]                   # o termo que a célula esvaziada tinha
 
-    # 1. Árvore: o termo sob o CT, com a língua, e a ocorrência sob a língua.
+    # 1. Árvore: o termo sob o QT, com a língua, e a ocorrência sob a língua.
     with tempfile.TemporaryDirectory() as tmp:
         ctx_t, caminho = _ctx_temp(ctx, tmp, R.escreve(base), texto_pend)
         chamar_l, _ = rede_falsa()          # a célula pendente seria consultada: rede simulada
@@ -703,7 +703,7 @@ def relatorio(ctx, g):
             ctx_t, types.SimpleNamespace(gravar=False, listar=False), chamar=chamar_l)))
         linhas = out.split("\n")
         sob = ocorrencias_do_termo(linhas, sai, ii)
-        g.testa("listagem por bloco, CT e termo: a tabela que perdeu o termo do quadro sai no "
+        g.testa("listagem por bloco, QT e termo: a tabela que perdeu o termo do quadro sai no "
                 "bloco 2, "
                 "sob o termo e o idioma, com a sugestão",
                 f"{ff['ct']} ({ff['id']})" in out
@@ -714,10 +714,10 @@ def relatorio(ctx, g):
         g.testa("a forma plana (ocorrência sem o nó do termo) seria detectada (o caso "
                 "falharia)", not ocorrencias_do_termo(plano.split("\n"), sai, ii), plano[:200])
 
-        # 2. Sugestão do registro para a célula pendente: a tabela órfã do mesmo CT e idioma.
+        # 2. Sugestão do registro para a célula pendente: a tabela órfã do mesmo QT e idioma.
         no = f"linha {_rotulo(cc)!r}"
         bloco = out[out.find(no):]
-        g.testa("célula pendente: a tabela do registro do mesmo CT e idioma sem termo no quadro "
+        g.testa("célula pendente: a tabela do registro do mesmo QT e idioma sem termo no quadro "
                 "é sugerida, em caixa baixa, com o aviso de que sai no próximo `--gravar`",
                 f"sugestão (registro): {P.caixa_baixa(sai)!r}" in bloco
                 and "sai do registro" in bloco and "termos sugerir" in bloco,

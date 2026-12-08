@@ -1,6 +1,6 @@
 # Strings de busca — ERIC
 
-<!-- Gerado por `python3 -m rsl busca gerar eric --gravar` a partir de `buscas/eric/` (adaptador.toml, sondagens.toml e estrategia.toml), do protocolo e do arquivo de sementes. Não editar: a edição à mão reprova em `documentos validar`. -->
+<!-- Gerado por `python3 -m rsl base gerar eric --gravar` a partir de `buscas/eric/` (adaptador.toml, sondagens.toml e estrategia.toml), do protocolo e do arquivo de sementes. Não editar: a edição à mão reprova em `documentos validar`. -->
 
 ## 1. Estado de verificação da sintaxe e capacidades
 
@@ -135,7 +135,7 @@ EB1 = #1 AND #2 AND #3 AND #4
 EB2 = #1 AND #2 AND #3
 EB3 = #1 AND #2 AND #4
 EB4 = #1 AND #2 AND (#3 OR #4)     (executada)
-EB5 = #1 AND #2                    (sonda de sensibilidade)
+EB5 = #1 AND #2                    (expressão de controle de sensibilidade)
 ```
 
 | Expressão | Execução |
@@ -255,7 +255,7 @@ EB5 = #1 AND #2                    (sonda de sensibilidade)
 
 ### EB5 (sonda de sensibilidade — as duas âncoras, sem exigir prática nem fator situacional)
 
-*Sonda de sensibilidade — executada uma única vez; não compõe o corpus.* **Facetas:** FCT1 (🟦) AND FCT2 (🟨)
+*Expressão de controle de sensibilidade — executada uma única vez; não compõe o corpus.* **Facetas:** FCT1 (🟦) AND FCT2 (🟨)
 
 **Consulta 5a — artefato no título**
 
@@ -325,7 +325,7 @@ A consulta abaixo. Antes do uso, sondar cada descritor nas formas `descriptor:` 
 
 ##### R3 (Ampliar o campo: título → título, resumo e palavras-chave → todos os campos): Consultas curtas, sem agrupamento
 
-- **Disparo:** recuperação das sementes da união abaixo de `limiar_recuperacao_sementes` (`python3 -m rsl configuracao mostrar`), com o volume da triagem dentro de `capacidade_triagem`. Na ERIC, a recuperação reprovada na busca por campo.
+- **Disparo:** recuperação das sementes da união abaixo de `limiar_recuperacao_sementes` (`python3 -m rsl configuracao mostrar`), com o volume da filtragem dentro de `capacidade_filtragem`. Na ERIC, a recuperação reprovada na busca por campo.
 - **Regra:** medir o degrau contra o conjunto-semente; degrau com recuperação das sementes abaixo de `limiar_recuperacao_sementes` é reprovado; a adoção exige emenda ao protocolo.
 
 Executar todas as consultas abaixo, sem filtro de data, exportar e deduplicar em conjunto; o recorte de CE1/CE2 se aplica localmente, pelo ano do registro exportado. Não reproduzem EB4; a adoção exige também a recomposição de FCT1 AND FCT2 AND (FCT3 OR FCT4) com `AND` entre um termo de cada faceta.
@@ -359,7 +359,7 @@ Levar ao resumo termos de `STR1` hoje restritos ao título.
 
 ##### P2 (Restringir o campo de uma faceta âncora): Refinamento por cruzamento título × resumo
 
-- **Disparo:** volume da triagem acima de `capacidade_triagem` (`python3 -m rsl configuracao mostrar`; indicador `volume_triagem` de `python3 -m rsl indicadores gerar`), com a recuperação das sementes da união aprovada. Na ERIC, o volume se lê no retorno da 4a.
+- **Disparo:** volume da filtragem acima de `capacidade_filtragem` (`python3 -m rsl configuracao mostrar`; indicador `volume_filtragem` de `python3 -m rsl indicadores gerar`), com a recuperação das sementes da união aprovada. Na ERIC, o volume se lê no retorno da 4a.
 - **Regra:** medir o degrau contra o conjunto-semente; degrau com recuperação das sementes abaixo de `limiar_recuperacao_sementes` é reprovado; a adoção exige emenda ao protocolo.
 
 Substituir a 4a pelas consultas abaixo, executando cada uma sem filtro de data; registrar o retorno. O recorte de CE1/CE2 se aplica localmente, pelo ano do registro exportado.
@@ -378,7 +378,7 @@ Substituir a 4a pelas consultas abaixo, executando cada uma sem filtro de data; 
 
 ##### P4 (Negar o ruído com `NOT`): Negação do ruído por descritor
 
-- **Disparo:** volume da triagem acima de `capacidade_triagem` (`python3 -m rsl configuracao mostrar`; indicador `volume_triagem` de `python3 -m rsl indicadores gerar`), com a recuperação das sementes da união aprovada. Na ERIC, o volume trazido pela ampliação de `STR1` ao resumo.
+- **Disparo:** volume da filtragem acima de `capacidade_filtragem` (`python3 -m rsl configuracao mostrar`; indicador `volume_filtragem` de `python3 -m rsl indicadores gerar`), com a recuperação das sementes da união aprovada. Na ERIC, o volume trazido pela ampliação de `STR1` ao resumo.
 - **Regra:** medir o degrau contra o conjunto-semente; degrau com recuperação das sementes abaixo de `limiar_recuperacao_sementes` é reprovado; a adoção exige emenda ao protocolo.
 - **Inspeção:** antes da adoção, listar e inspecionar os registros que a negação retira.
 

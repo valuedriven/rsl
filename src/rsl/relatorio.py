@@ -129,7 +129,7 @@ def relatorio(ctx, d):
     L.append("  expressões: " + ", ".join(
         f"{n}=" + composicao_legivel(c)
         for n, c in sorted(d["expressoes"].items())) +
-        f"   executada: {d['executada']}   sonda: {d['sonda']}")
+        f"   executada: {d['executada']}   controle: {d[G.PAPEL_CONTROLE]}")
     recorte = (f"{d['recorte']['ano_min']} a {d['recorte']['ano_max']}"
                if d["recorte"]["ano_max"]
                else f"{d['recorte']['ano_min']} até a data de execução")

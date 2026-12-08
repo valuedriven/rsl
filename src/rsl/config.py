@@ -14,6 +14,7 @@ import pathlib
 import re
 import tomllib
 
+from . import gramatica as G
 from .erros import ConfiguracaoInvalida
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent.parent
@@ -27,13 +28,13 @@ NOME = "config.toml"
 ESQUEMA = {
     "": (),
     "padroes": ("recorte_ano_min", "limiar_recuperacao_sementes", "sensibilidade",
-                "divergencia_fidelidade", "fracao_cega", "capacidade_triagem"),
+                "divergencia_fidelidade", "fracao_cega", "capacidade_filtragem"),
     "conferencia": ("dimensoes_criterio", "dimensao_recorte"),
     "busca": ("ano_recencia", "amostra_sensibilidade"),
     "termos": ("pausa", "novas_tentativas", "espera_nova_tentativa"),
     "dados": ("pasta", "reservados", "registro", "validacao", "flexoes",
               "execucoes", "zotero", "metadados", "restauracao", "temporarios"),
-    "saidas": ("pasta", "registros", "contagens", "ordem_triagem", "fidelidade",
+    "saidas": ("pasta", "registros", "contagens", "ordem_filtragem", "fidelidade",
                "anatomia", "anatomia_consultas", "candidatos", "leitura_sensibilidade",
                "perda", "indicadores", "folha_sondagens"),
     "analise": ("pasta", "sensibilidade"),
@@ -70,14 +71,17 @@ RETIRADAS = {
     "instrumentos": _ESTRUTURAL, "idiomas": _ESTRUTURAL,
     "padroes.ancoras": "as âncoras vêm da coluna 'Âncora obrigatória' da tabela de facetas "
                        "do protocolo (parâmetro estrutural, sem padrão)" + _RETIRAR,
-    "expressoes": "executada e sonda são identificadas pela composição das expressões "
+    "expressoes": f"executada e {G.EXPRESSAO_CONTROLE} são identificadas pela composição das expressões "
                   "do protocolo; o cabeçalho da tabela é forma e vem da gramática "
                   "(`python3 -m rsl gramatica mostrar`)" + _RETIRAR,
     "padroes.limiar_aderencia": "renomeada para `limiar_recuperacao_sementes`; renomeá-la, "
                                 "mantendo o valor",
+    "padroes.capacidade_triagem": "renomeada para `capacidade_filtragem`; renomeá-la, "
+                                  "mantendo o valor",
+    "saidas.ordem_triagem": "renomeada para `ordem_filtragem`; renomeá-la, mantendo o valor",
     "padroes.executada": "a executada é identificada pela composição (a única expressão "
                          "com grupo OR)" + _RETIRAR,
-    "padroes.sonda": "a sonda é identificada pela composição (a única expressão formada "
+    "padroes.sonda": f"a {G.EXPRESSAO_CONTROLE} é identificada pela composição (a única expressão formada "
                      "só pelas âncoras)" + _RETIRAR,
     "conferencia.minimo_termos_string": "o mínimo de termos por string foi retirado, e o "
                                         "tamanho da STR resulta do controle terminológico "
@@ -403,9 +407,9 @@ def valida(dado, nome=NOME, gitignore=None):
                 or not 0 <= valor <= 1):
             raise ConfiguracaoInvalida(f"{nome}: `padroes.{chave}` fora do intervalo 0–1: "
                                        f"{valor!r}")
-    capacidade = dado["padroes"]["capacidade_triagem"]
+    capacidade = dado["padroes"]["capacidade_filtragem"]
     if not isinstance(capacidade, int) or isinstance(capacidade, bool) or capacidade < 1:
-        raise ConfiguracaoInvalida(f"{nome}: `padroes.capacidade_triagem` fora da forma "
+        raise ConfiguracaoInvalida(f"{nome}: `padroes.capacidade_filtragem` fora da forma "
                                    f"exigida, inteiro positivo: {capacidade!r}")
     lo, hi = dado["padroes"]["sensibilidade"]
     if not lo < hi:
@@ -463,7 +467,7 @@ class Configuracao:
         return f"{self.busca(sigla)}/{arquivo(papel)}"
 
     def procedimento(self, sigla):
-        """O procedimento de busca de uma base (saída de `busca gerar`): o
+        """O procedimento de busca de uma base (saída de `base gerar`): o
         `procedimento.md` da pasta da base, relativo à raiz."""
         return self.arquivo_da_base(sigla, "procedimento")
 

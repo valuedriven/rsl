@@ -71,7 +71,7 @@ conjunto-semente, tabela de emendas, pendências de verificação e entregáveis
 
 ### Arquitetura — o que cada faceta pode conter
 
-**4. Atribuição única.** Cada termo pertence a uma faceta só. Em protocolo que calcula pertinência localmente, termo em duas facetas faz uma implicar a outra e a expressão deixa de discriminar: uma "sonda de precisão máxima" passa a medir a si mesma. A regra incide sobre o termo, não sobre a cadeia de caracteres — que `"educational setting"` contenha `educa` não a torna termo da faceta de domínio.
+**4. Atribuição única.** Cada termo pertence a uma faceta só. Em protocolo que calcula pertinência localmente, termo em duas facetas faz uma implicar a outra e a expressão deixa de discriminar: uma "expressão de controle de precisão máxima" passa a medir a si mesma. A regra incide sobre o termo, não sobre a cadeia de caracteres — que `"educational setting"` contenha `educa` não a torna termo da faceta de domínio.
 
 **5. Distinção entre termo de recuperação e variável de extração.** Nível de ensino, modalidade, instituição, população-alvo, recurso disponível não são termos de busca: são coisas que se extraem do estudo incluído. Todo documento do recorte as satisfaz trivialmente, logo não discriminam. Migram para o instrumento de fichamento.
 

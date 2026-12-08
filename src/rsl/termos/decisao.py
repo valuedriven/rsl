@@ -1,6 +1,6 @@
 """Recomendação, aceite do ReT e linha do termo no controle terminológico.
 
-A linha esperada de um termo no CT resulta da tabela desse termo no registro
+A linha esperada de um termo no QT resulta da tabela desse termo no registro
 (`[dados] validacao`), na faceta e no idioma dele:
 
 - `aceite_ReT = true` e `recomendacao = descritor` → "Descritores correspondentes";
