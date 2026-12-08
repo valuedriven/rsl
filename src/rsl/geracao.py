@@ -14,6 +14,7 @@ conservadora porque o tratamento de diacrítico e de hífen pelas bases não est
 deixar de retirar custa comprimento; retirar demais custa recall.
 """
 
+import functools
 import os
 import re
 import tempfile
@@ -45,13 +46,21 @@ def subsumidos(termos):
 
     O termo que subsume é o primeiro, na ordem da lista, que não é ele mesmo subsumido —
     é o que fica na STR. A contiguidade é transitiva, de modo que esse termo sempre existe.
+
+    Função pura dos termos: o resultado de cada lista fica guardado por processo
+    (`memo.py`, exceção da função folha pura), e cada chamada recebe um dict novo.
     """
+    return dict(_subsumidos(tuple(termos)))
+
+
+@functools.lru_cache(maxsize=1024)
+def _subsumidos(termos):
     sub = {b for b in termos if any(subsume(a, b) for a in termos)}
     saida = {}
     for b in termos:
         if b in sub:
             saida[b] = next(a for a in termos if a not in sub and subsume(a, b))
-    return saida
+    return tuple(saida.items())
 
 
 # ------------------------------------------------------------------- STR esperada
