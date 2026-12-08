@@ -19,7 +19,7 @@ import re
 from .. import gramatica as G
 from ..cobertura import cobertura_base, cobertura_por_faceta, esperado_por_faceta
 from ..erros import ProtocoloInvalido, Reprovado
-from ..derivado import base_derivada
+from ..derivado import _chave_derivacao, base_derivada
 from ..flexao import Indecidivel, le_excecoes, plural_por_regra
 from ..geracao import analisa_termo, idiomas_do_termo
 from ..procedimentos import Composicao, gera_base
@@ -385,3 +385,19 @@ def casos(ctx, g):
                 f"cobertura",
                 cob_antes.get(fid_m) != cob_depois.get(fid_m),
                 f"antes={cob_antes.get(fid_m)} depois={cob_depois.get(fid_m)}")
+
+    # A chave cobre tudo o que a leitura da fonte consulta além do texto: a escada do
+    # protocolo (variantes) e, na configuração, a pasta e a dimensão do recorte. A geração
+    # reusa a composição do memo; chave sem esses insumos devolveria a composição de antes.
+    chave = _chave_derivacao(ctx, d, primeira, True)
+    d_e = copy.deepcopy(d)
+    d_e["escada"] = list(d.get("escada") or []) + [{"degrau": "autoteste"}]
+    cfg_c = copy.copy(ctx.config)
+    cfg_c.dado = copy.deepcopy(ctx.config.dado)
+    cfg_c.dado["conferencia"]["dimensao_recorte"] += "-autoteste"
+    g.testa(f"memo da derivação ({primeira}): mudar a escada do protocolo muda a chave",
+            _chave_derivacao(ctx, d_e, primeira, True) != chave, "chave igual")
+    g.testa(f"memo da derivação ({primeira}): mudar a dimensão do recorte na configuração "
+            f"muda a chave",
+            _chave_derivacao(ctx.com_config(cfg_c), d, primeira, True) != chave,
+            "chave igual")

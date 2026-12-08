@@ -995,9 +995,17 @@ def texto_procedimento(ctx, d, fonte, comp):
 # --------------------------------------------------------------------- geração
 def composicao_da_base(ctx, d, sigla, flexao=True, lastro=True):
     """(fonte, composição) da base; a flexão indecidível reprova nomeando a base, e, com
-    `lastro`, a capacidade usada sem lastro. ProtocoloInvalido ou Reprovado sobem."""
-    fonte = le_fonte(ctx, d, sigla)
-    comp = Composicao(ctx, d, fonte, flexao=flexao, lastro=lastro)
+    `lastro`, a capacidade usada sem lastro. ProtocoloInvalido ou Reprovado sobem.
+
+    Com `lastro` e memo no contexto, a composição é a de `base_derivada`, pela mesma chave de
+    conteúdo: o portão compõe cada base uma vez para o derivado e para a igualdade."""
+    if lastro and getattr(ctx, "memo", None) is not None:
+        from .derivado import base_derivada                         # noqa: PLC0415
+        base = base_derivada(ctx, d, sigla, flexao=flexao)
+        fonte, comp = base["fonte"], base["comp"]
+    else:
+        fonte = le_fonte(ctx, d, sigla)
+        comp = Composicao(ctx, d, fonte, flexao=flexao, lastro=lastro)
     if comp.indecidiveis:
         raise Reprovado(f"{sigla}: flexão indecidível — " + "; ".join(
             f"{e.termo!r} ({e.idioma}): {e.motivo}" for e in comp.indecidiveis)
