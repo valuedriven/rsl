@@ -14,7 +14,7 @@ from ..markdown import normaliza
 from .leitores import le_arquivo
 
 STATUS_VALIDOS = ("valida", "divergente_justificada")
-ESTADOS_EXCLUIDOS = ("vencido", "nao executado")
+ESTADOS = ("ativa", "vencido", "expurgada")
 
 
 # Indicação de quem obtém a exportação do cache.
@@ -69,9 +69,47 @@ def registros_da_consulta(c, memo=None):
     return le_arquivo(exige_exportacao(c), memo=memo)
 
 
-def consultas_do_registro(b, dado):
-    """Execuções do registro, por base, com a exportação resolvida no cache; execução sem
-    `identificador` é DADOS."""
+def estado_gravado(e):
+    """O `estado` da execução normalizado; ausente é None.
+
+    `nao executado`, ausente do contrato e dos dados, lê-se como `vencido` durante a
+    transição (design, decisão 6)."""
+    estado = normaliza(e.get("estado"))
+    if estado == "nao executado":
+        return "vencido"
+    return estado or None
+
+
+def _consulta(b, bd, nome, e):
+    """A execução do registro como consulta, sem resolver a exportação."""
+    ident = str(e.get("identificador") or "").strip()
+    try:
+        removidas = int(e.get("duplicatas_removidas") or 0)
+    except (TypeError, ValueError):
+        removidas = 0
+    return {
+        "id": f"{nome}-{e.get('expressao')}-{ident}",
+        "execucao": f"{bd}/{e.get('id') or '?'}",
+        "execucao_id": e.get("id") or "?",
+        "base": nome,
+        "expressao": e.get("expressao"),
+        "data_hora": e.get("data_hora") or e.get("data") or "",
+        "retorno_declarado": e.get("retorno"),
+        "registros_lidos": e.get("registros_lidos"),
+        "duplicatas_removidas": removidas,
+        "duplicatas": e.get("duplicatas") or [],
+        "identificador": ident,
+        "colecao_zotero": e.get("colecao_zotero", ""),
+        "status": e.get("status") or "valida",
+        "justificativa_divergencia": e.get("justificativa_divergencia", ""),
+        "texto": str(e.get("texto") or ""),
+        "estado": estado_gravado(e),
+    }
+
+
+def consultas_todas(b, dado):
+    """Todas as execuções do registro, com a base canonicalizada e sem resolver a
+    exportação. A versão ativa é calculada a partir daqui (design, decisão 3)."""
     consultas = []
     for bd, base in (dado.get("bases") or {}).items():
         if not isinstance(base, dict):
@@ -80,30 +118,88 @@ def consultas_do_registro(b, dado):
         for e in base.get("execucoes") or []:
             if not isinstance(e, dict):
                 continue
-            ident = str(e.get("identificador") or "").strip()
-            if normaliza(e.get("estado")) in ESTADOS_EXCLUIDOS:
-                continue
-            status = e.get("status") or "valida"
-            if status not in STATUS_VALIDOS:
-                continue
-            consultas.append({
-                "id": f"{nome}-{e.get('expressao')}-{ident}",
-                "execucao": f"{bd}/{e.get('id') or '?'}",
-                "base": nome,
-                "expressao": e.get("expressao"),
-                "data_hora": e.get("data_hora") or e.get("data") or "",
-                "retorno_declarado": e.get("retorno"),
-                "registros_lidos": e.get("registros_lidos"),
-                "duplicatas_removidas": int(e.get("duplicatas_removidas") or 0),
-                "duplicatas": e.get("duplicatas") or [],
-                "identificador": ident,
-                "colecao_zotero": e.get("colecao_zotero", ""),
-                "exportacao": exportacao(b.config, {**e, "base": nome}),
-                "status": status,
-                "justificativa_divergencia": e.get("justificativa_divergencia", ""),
-                "texto": str(e.get("texto") or ""),
-            })
+            consultas.append(_consulta(b, bd, nome, e))
     return consultas
+
+
+def versao_ativa(consultas):
+    """(ativas, vencidas, expurgadas, sem_ativa) por par `(base, expressao)`.
+
+    A versão ativa é o grupo de execuções do par com o maior `data_hora`, empates
+    incluídos; as anteriores ficam `vencidas`. A execução `expurgada` não concorre. Se o
+    grupo de maior `data_hora` tiver status inválido, o par fica sem versão ativa — a
+    anterior não é reativada (design, decisão 4) —, e o par e as execuções do grupo voltam
+    em `sem_ativa`."""
+    grupos, expurgadas = {}, []
+    for c in consultas:
+        if c.get("estado") == "expurgada":
+            expurgadas.append(c)
+            continue
+        grupos.setdefault((c.get("base"), c.get("expressao")), []).append(c)
+    ativas, vencidas, sem_ativa = [], [], {}
+    for par, grupo in grupos.items():
+        maior = max(instante(c) for c in grupo)
+        do_grupo = [c for c in grupo if instante(c) == maior]
+        anteriores = [c for c in grupo if instante(c) != maior]
+        invalidas = [c for c in do_grupo if c.get("status") not in STATUS_VALIDOS]
+        if invalidas:
+            sem_ativa[par] = invalidas
+            vencidas.extend(anteriores)
+        else:
+            ativas.extend(do_grupo)
+            vencidas.extend(anteriores)
+    return ativas, vencidas, expurgadas, sem_ativa
+
+
+def exige_ativa(sem_ativa):
+    """DADOS quando algum par tem a execução mais recente com status inválido."""
+    if not sem_ativa:
+        return
+    par, execucoes = next(iter(sem_ativa.items()))
+    nomes = ", ".join(f"{c['execucao']} (status {c.get('status')!r})"
+                      for c in execucoes)
+    raise DadosInvalidos(
+        f"{par[0]} {par[1]}: a execução mais recente tem status inválido ({nomes}) — o "
+        f"par fica sem versão ativa e nenhuma execução anterior é reativada. Corrija o "
+        f"status no registro das execuções e reimporte ou justifique a divergência.")
+
+
+def consultas_do_registro(b, dado):
+    """A versão ativa de cada par, com a exportação resolvida no cache.
+
+    O cálculo é do registro e não do campo `estado` (design, decisão 3). A leitura de um
+    par sem versão ativa reprova com DADOS (decisão 4)."""
+    todas = consultas_todas(b, dado)
+    ativas, _, _, sem_ativa = versao_ativa(todas)
+    exige_ativa(sem_ativa)
+    ativas_ids = {id(c) for c in ativas}
+    ativas = [c for c in todas if id(c) in ativas_ids]
+    for c in ativas:
+        c["exportacao"] = exportacao(b.config, c)
+    return ativas
+
+
+def recalcula_par(dado, bd, expressao):
+    """Grava o `estado` de um par no próprio registro e devolve `(ativas, vencidas)`.
+
+    O grupo de maior `data_hora` fica `ativa`; as anteriores, `vencido`; a `expurgada` não
+    muda e não disputa. O par sem versão ativa (maior grupo com status inválido) não tem
+    estado gravado, porque não há versão a materializar."""
+    base = (dado.get("bases") or {}).get(bd)
+    if not isinstance(base, dict):
+        return [], []
+    nome = base.get("base") or bd
+    entradas = [e for e in base.get("execucoes") or []
+                if isinstance(e, dict) and e.get("expressao") == expressao]
+    por_execucao = {f"{bd}/{e.get('id') or '?'}": e for e in entradas}
+    consultas = [_consulta(None, bd, nome, e) for e in entradas]
+    ativas, vencidas, _, _ = versao_ativa(consultas)
+    for c in ativas:
+        por_execucao[c["execucao"]]["estado"] = "ativa"
+    for c in vencidas:
+        por_execucao[c["execucao"]]["estado"] = "vencido"
+    return ([por_execucao[c["execucao"]] for c in ativas],
+            [por_execucao[c["execucao"]] for c in vencidas])
 
 
 def le_registro(b):

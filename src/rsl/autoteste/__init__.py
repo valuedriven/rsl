@@ -251,6 +251,8 @@ def grupos():
         ("identificador da execução", "busca", busca.identificador),
         ("plano de duplicatas", "busca", busca.plano_de_duplicatas),
         ("registro, importação e deduplicação", "busca", busca.registro_e_dedup),
+        ("versão ativa, estado e `execucoes versoes`", "busca",
+         busca.versoes_das_execucoes),
         ("conferência das cópias das execuções", "busca", busca.copias_conferidas),
         ("recuperação com a cópia das sementes renovada", "busca",
          busca.recuperacao_com_copia_renovada),

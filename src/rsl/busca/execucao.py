@@ -10,7 +10,7 @@ import tomllib
 
 from .. import zotero as Z
 from ..config import RAIZ, relativo
-from ..erros import DadosInvalidos, ErroRSL, Recusas, Reprovado, Uso
+from ..erros import DadosInvalidos, ErroRSL, FonteExterna, Recusas, Reprovado, Uso
 from ..geracao import grava_atomico
 from ..procedimentos import composicao_da_base
 from ..saida import Saida
@@ -18,8 +18,8 @@ from . import Busca
 from .copias import baixa_execucao
 from .importacao import importa
 from .leitores import le_arquivo
-from .registro import (ESTADOS_EXCLUIDOS, STATUS_VALIDOS, chave_dedup, le_registro,
-                       identificador_execucao, vazia)
+from .registro import (consultas_todas, exige_ativa, le_registro,
+                       identificador_execucao, recalcula_par, versao_ativa, vazia)
 
 
 def _filtros(pares, sem_filtro=False):
@@ -79,6 +79,365 @@ def _grava_registro(b, dado):
 
 def _cache(b, sigla, identificador):
     return b.config.caminho("dados.execucoes") / sigla / f"{identificador}.ris"
+
+
+NOME_OBSOLETAS = "obsoletas"
+NOME_DUPLICATAS = "duplicatas"
+
+
+def _entrada_do_registro(b, dado, c):
+    """A entrada crua do registro correspondente à consulta `c`."""
+    bd = b.bd_de.get(c.get("base"))
+    base = (dado.get("bases") or {}).get(bd) or {}
+    return next((e for e in base.get("execucoes") or []
+                 if isinstance(e, dict) and e.get("id") == c.get("execucao_id")), None)
+
+
+def _nome_lido(cliente, biblioteca, chave, nomes):
+    """O nome da coleção, lido só quando fora do mapa das coleções das buscas; falha de
+    leitura volta como a própria chave, para o relato não interromper o plano."""
+    if chave in nomes:
+        return nomes[chave]
+    caminho = f"{biblioteca}/collections/{chave}"
+    try:
+        status, _, texto = cliente.pedido("GET", caminho, aceitar=(404,))
+        doc = json.loads(texto) if status == 200 else {}
+        nome = str((doc.get("data") or {}).get("name") or "")
+    except (ErroRSL, json.JSONDecodeError, AttributeError):
+        nome = ""
+    nomes[chave] = nome or chave
+    return nomes[chave]
+
+
+def _plano_do_expurgo(b, dado, cliente, vencidas, biblioteca, busca):
+    """(colecoes, itens, nomes) do expurgo: lê as coleções vencidas e classifica os itens.
+
+    `colecoes` é [(consulta, itens)]; `itens` é {chave: (item, motivo ou None)}; `nomes` é
+    {chave: nome} das coleções conhecidas."""
+    nomes = {}
+
+    def registra(filhas):
+        for k, n in filhas:
+            nomes[k] = n
+
+    registra(Z.subcolecoes(cliente, biblioteca, busca))
+    for k, n in list(nomes.items()):
+        if n not in (NOME_OBSOLETAS, NOME_DUPLICATAS):
+            registra(Z.subcolecoes(cliente, biblioteca, k))
+    duplicatas = next((k for k, n in nomes.items() if n == NOME_DUPLICATAS), None)
+    sementes = b.ctx.config.valor("zotero.seeds_collection")
+    nomes.setdefault(sementes, "sementes")
+    colecoes = []
+    itens = {}
+    for c in vencidas:
+        chave = str(c.get("colecao_zotero") or "")
+        if not chave:
+            continue
+        doc = Z.le_colecao(cliente, biblioteca, chave)
+        colecoes.append((c, doc["itens"]))
+        for item in doc["itens"]:
+            item = item if isinstance(item, dict) else {}
+            k = str(item.get("key") or (item.get("data") or {}).get("key") or "")
+            if k and k not in itens:
+                itens[k] = item
+    expurgo = {str(c.get("colecao_zotero")) for c in vencidas if c.get("colecao_zotero")}
+    vencidas_ids = set()
+    for c in vencidas:
+        bd = b.bd_de.get(c.get("base"))
+        vencidas_ids.add((bd, c.get("execucao_id")))
+    em_duplicatas = set()
+    for bd, base in (dado.get("bases") or {}).items():
+        if not isinstance(base, dict):
+            continue
+        for e in base.get("execucoes") or []:
+            if not isinstance(e, dict) or (bd, e.get("id")) in vencidas_ids:
+                continue
+            if e.get("estado") == "expurgada":
+                continue
+            for d in e.get("duplicatas") or []:
+                if isinstance(d, dict) and d.get("item"):
+                    em_duplicatas.add(str(d["item"]))
+    plano = {}
+    for k, item in itens.items():
+        dado_item = item.get("data") or {}
+        colecoes_do_item = {str(x) for x in dado_item.get("collections") or []}
+        if (duplicatas and duplicatas in colecoes_do_item) or k in em_duplicatas:
+            plano[k] = (item, "em `duplicatas` de execução preservada")
+        elif sementes in colecoes_do_item:
+            plano[k] = (item, "na coleção de sementes")
+        else:
+            fora = [x for x in colecoes_do_item if x not in expurgo]
+            if fora:
+                plano[k] = (item, "também na coleção "
+                            + ", ".join(_nome_lido(cliente, biblioteca, x, nomes)
+                                        for x in sorted(fora)))
+            elif not colecoes_do_item:
+                plano[k] = (item, "sem coleção no Zotero")
+            else:
+                plano[k] = (item, None)
+    return colecoes, plano, nomes
+
+
+def cmd_expurgar(ctx, a):
+    """Planeja e, com `--gravar`, apaga itens e coleções das versões vencidas do escopo."""
+    b = Busca(ctx)
+    dado = le_registro(b)
+    todas, pares = _pares_do_registro(b, dado, a.base, a.expressao)
+    alvo = {par for par, _ in pares}
+    _, vencidas, _, _ = versao_ativa(todas)
+    vencidas = [c for c in vencidas if (c.get("base"), c.get("expressao")) in alvo]
+    print(f"Expurgo das versões — {relativo(b.registro)}")
+    if not vencidas:
+        print("Nenhuma execução vencida no escopo; nada a expurgar.")
+        return Saida.OK
+
+    cliente = None
+    colecoes, plano = [], {}
+    if any(c.get("colecao_zotero") for c in vencidas):
+        cliente = Z.cliente(b.ctx)
+        biblioteca, busca = Z.colecao_das_buscas(b.ctx, cliente)
+        colecoes, plano, _ = _plano_do_expurgo(b, dado, cliente, vencidas, biblioteca,
+                                               busca)
+    apagar = sorted(k for k, (_, motivo) in plano.items() if motivo is None)
+    manter = sorted(k for k, (_, motivo) in plano.items() if motivo is not None)
+
+    print(f"\nColeções vencidas no escopo ({len(colecoes)}):")
+    for c, itens in colecoes:
+        print(f"  {c.get('execucao')} ({c.get('colecao_zotero')}) — {c.get('base')} "
+              f"{c.get('expressao')}, {len(itens)} item(ns)")
+    print(f"\nItens a apagar ({len(apagar)}):")
+    for k in apagar:
+        item = plano[k][0]
+        print(f"  {k} — {(item.get('data') or {}).get('title') or '(sem título)'}")
+    print(f"\nItens mantidos ({len(manter)}), com o motivo:")
+    for k in manter:
+        item, motivo = plano[k]
+        print(f"  {k} — {(item.get('data') or {}).get('title') or '(sem título)'} — {motivo}")
+    if not a.gravar:
+        print("\nSem --gravar: nada foi apagado no Zotero nem gravado no registro.")
+        return Saida.OK
+
+    versao = None
+    if apagar:
+        _, versao = Z.versao_biblioteca(cliente, biblioteca)
+    for i in range(0, len(apagar), 50):
+        lote = apagar[i:i + 50]
+        _, atual = Z.versao_biblioteca(cliente, biblioteca)
+        if versao is not None and atual != versao:
+            raise FonteExterna(
+                f"a biblioteca mudou desde o plano; o lote {i // 50 + 1} "
+                f"({len(lote)} item(ns), começa em {lote[0]}) não foi executado e nada foi "
+                f"repetido")
+        h = Z.apagar_itens(cliente, biblioteca, lote, atual)
+        try:
+            versao = int(h["last-modified-version"])
+        except (KeyError, TypeError, ValueError):
+            _, versao = Z.versao_biblioteca(cliente, biblioteca)
+        for k in lote:
+            existe, lixeira = Z.item_na_lixeira(cliente, biblioteca, k)
+            if lixeira:
+                print(f"  item na lixeira (não esvaziada): {k}")
+            elif existe:
+                print(f"  item ainda presente na biblioteca: {k}")
+
+    for c, _ in colecoes:
+        chave = str(c.get("colecao_zotero"))
+        Z.apagar_colecao(cliente, biblioteca, chave)
+        print(f"  coleção apagada: {c.get('execucao')} ({chave})")
+    for c in vencidas:
+        e = _entrada_do_registro(b, dado, c)
+        if e is None:
+            raise DadosInvalidos(f"execução {c.get('execucao')} desapareceu do registro "
+                                 f"durante o expurgo")
+        e["estado"] = "expurgada"
+        _grava_registro(b, dado)
+        print(f"  expurgada: {c.get('execucao')} ({c.get('base')} {c.get('expressao')})")
+    print(f"\nExpurgo gravado: {len(colecoes)} coleção(ões), {len(apagar)} item(ns) "
+          f"apagado(s), {len(manter)} mantido(s).")
+    return Saida.OK
+
+
+def _move_vencidas(b, dado, cliente, escopo):
+    """Acerta as coleções de `obsoletas`: move as vencidas e devolve as ativas.
+
+    `escopo` é [(sigla, expressao)]; só as execuções desses pares entram. A coleção que já
+    está em `obsoletas` não é movida de novo, e a coleção da ativa encontrada ali volta para
+    a subcoleção da base. O cliente só é construído quando há coleção a acertar."""
+    todas = consultas_todas(b, dado)
+    ativas, vencidas, _, _ = versao_ativa(todas)
+    alvo = set(escopo)
+    a_mover = [c for c in vencidas if (c.get("base"), c.get("expressao")) in alvo
+               and c.get("colecao_zotero")]
+    a_voltar = [c for c in ativas if (c.get("base"), c.get("expressao")) in alvo
+                and c.get("colecao_zotero")]
+    if not a_mover and not a_voltar:
+        return
+    cliente = cliente or Z.cliente(b.ctx)
+    biblioteca, busca = Z.colecao_das_buscas(b.ctx, cliente)
+    obsoletas = Z.localiza(Z.subcolecoes(cliente, biblioteca, busca), NOME_OBSOLETAS)
+    filhas_obsoletas = Z.subcolecoes(cliente, biblioteca, obsoletas) if obsoletas else []
+    bases = {}
+
+    def filhas_da_base(sigla):
+        if sigla not in bases:
+            chave = Z.garante(cliente, biblioteca, busca, sigla)
+            bases[sigla] = (chave, Z.subcolecoes(cliente, biblioteca, chave))
+        return bases[sigla]
+
+    for c in a_mover:
+        chave = str(c.get("colecao_zotero"))
+        _, filhas = filhas_da_base(c.get("base"))
+        if any(k == chave for k, _ in filhas):
+            if obsoletas is None:
+                obsoletas = Z.garante(cliente, biblioteca, busca, NOME_OBSOLETAS)
+                filhas_obsoletas = []
+            try:
+                Z.mover_colecao(cliente, biblioteca, chave, obsoletas)
+            except FonteExterna as e:
+                raise FonteExterna(
+                    f"{e} — o registro já tem a versão; conclua a movimentação com  "
+                    f"python3 -m rsl execucoes versoes --gravar") from None
+            print(f"  coleção da execução vencida movida para {NOME_OBSOLETAS}: "
+                  f"{c.get('execucao')} ({chave})")
+        elif any(k == chave for k, _ in filhas_obsoletas):
+            print(f"  coleção já em {NOME_OBSOLETAS}: {c.get('execucao')} ({chave})")
+        else:
+            print(f"  coleção ausente na base e em {NOME_OBSOLETAS}: {c.get('execucao')} "
+                  f"({chave}) — nada a mover")
+    for c in a_voltar:
+        chave = str(c.get("colecao_zotero"))
+        base_col, filhas = filhas_da_base(c.get("base"))
+        if any(k == chave for k, _ in filhas_obsoletas):
+            try:
+                Z.mover_colecao(cliente, biblioteca, chave, base_col)
+            except FonteExterna as e:
+                raise FonteExterna(
+                    f"{e} — o registro já tem a versão; conclua a movimentação com  "
+                    f"python3 -m rsl execucoes versoes --gravar") from None
+            print(f"  coleção da execução ativa devolvida à base: {c.get('execucao')} "
+                  f"({chave})")
+        elif not any(k == chave for k, _ in filhas):
+            print(f"  coleção ausente na base e em {NOME_OBSOLETAS}: {c.get('execucao')} "
+                  f"({chave}) — nada a devolver")
+
+
+def _ordem_das_expressoes(b):
+    return {e: k for k, e in enumerate(b.grupos)}
+
+
+def _pares_do_registro(b, dado, base=None, expressao=None):
+    """(todas, pares) do escopo pedido; base ou expressão fora do protocolo é DADOS."""
+    sigla = None
+    if base:
+        bd, sigla = b.bd(base)
+        if bd is None:
+            raise DadosInvalidos(f"base {base!r} não existe no protocolo; use "
+                                 f"{b.bases_validas()}")
+    id_expr = None
+    if expressao:
+        id_expr = b.id_expressao(expressao)
+        if id_expr is None:
+            raise DadosInvalidos(f"expressão {expressao!r} não existe no protocolo; use "
+                                 f"{b.expressoes_validas()}")
+    todas = [c for c in consultas_todas(b, dado)
+             if (sigla is None or c.get("base") == sigla)
+             and (id_expr is None or c.get("expressao") == id_expr)]
+    if not todas:
+        alvo = " ".join(x for x in (sigla, id_expr) if x) or "o registro"
+        raise DadosInvalidos(f"{alvo}: nenhuma execução registrada em "
+                             f"{relativo(b.registro)}")
+    pares = {}
+    for c in todas:
+        pares.setdefault((c.get("base"), c.get("expressao")), []).append(c)
+    ordem_base = {x["sigla"]: k for k, x in enumerate(b.d["bases"])}
+    ordem_expr = _ordem_das_expressoes(b)
+    return todas, sorted(pares.items(),
+                         key=lambda p: (ordem_base.get(p[0][0], len(ordem_base)),
+                                        ordem_expr.get(p[0][1], len(ordem_expr)),
+                                        p[0][0], p[0][1]))
+
+
+def _versao_do_par(execucoes):
+    """(ativas, vencidas, expurgadas, sem_ativa) das execuções de um par."""
+    return versao_ativa(execucoes)
+
+
+def _linha_da_execucao(c, rotulo):
+    data = str(c.get("data_hora") or "—")
+    ident = str(c.get("identificador") or "—")
+    return f"  {rotulo:<9} {c.get('execucao') or '?':<8} {data:<25} {ident}"
+
+
+def cmd_versoes(ctx, a):
+    """Planeja e, com `--gravar`, materializa a versão ativa de cada par no registro."""
+    b = Busca(ctx)
+    dado = le_registro(b)
+    todas, pares = _pares_do_registro(b, dado, a.base, a.expressao)
+    ativas, vencidas, expurgadas, sem_ativa = versao_ativa(todas)
+    alvo = {par for par, _ in pares}
+    ativas = [c for c in ativas if (c.get("base"), c.get("expressao")) in alvo]
+    vencidas = [c for c in vencidas if (c.get("base"), c.get("expressao")) in alvo]
+    expurgadas = [c for c in expurgadas if (c.get("base"), c.get("expressao")) in alvo]
+    sem_ativa = {par: x for par, x in sem_ativa.items() if par in alvo}
+
+    print(f"Versões das execuções — {relativo(b.registro)}")
+    divergencias = []
+    for (base, expressao), execucoes in pares:
+        at, ve, ex, sem = _versao_do_par(execucoes)
+        print(f"\n{base} {expressao}")
+        for c in at:
+            print(_linha_da_execucao(c, "ativa"))
+        for c in ve:
+            print(_linha_da_execucao(c, "vencida"))
+        for c in ex:
+            print(_linha_da_execucao(c, "expurgada"))
+        for c in at:
+            if c.get("estado") != "ativa":
+                divergencias.append((c, "ativa"))
+        for c in ve:
+            if c.get("estado") != "vencido":
+                divergencias.append((c, "vencido"))
+        for c in ex:
+            if c.get("estado") != "expurgada":
+                divergencias.append((c, "expurgada"))
+        for par, invalidas in sem.items():
+            nomes = ", ".join(f"{x.get('execucao')} (status {x.get('status')!r})"
+                              for x in invalidas)
+            print(f"  sem versão ativa: {par[0]} {par[1]} — a execução mais recente tem "
+                  f"status inválido ({nomes}); nenhuma anterior é reativada")
+    for c, calculado in divergencias:
+        print(f"\nDivergência: {c.get('execucao')} ({c.get('base')} {c.get('expressao')}): "
+              f"estado gravado {c.get('estado')!r}, calculado {calculado!r}")
+    if not divergencias:
+        print("\nEstado gravado coerente com a versão calculada em todos os pares.")
+
+    print(f"\nResumo: {len(ativas)} ativa(s), {len(vencidas)} vencida(s), "
+          f"{len(expurgadas)} expurgada(s), {len(sem_ativa)} par(es) sem versão ativa.")
+    if not a.gravar:
+        print("Sem --gravar: nada foi gravado no registro nem no Zotero.")
+        return Saida.OK
+
+    if sem_ativa:
+        par, execucoes = next(iter(sem_ativa.items()))
+        nomes = ", ".join(f"{c.get('execucao')} (status {c.get('status')!r})"
+                          for c in execucoes)
+        raise Reprovado(
+            f"{par[0]} {par[1]}: a execução mais recente tem status inválido ({nomes}) — "
+            f"o par fica sem versão ativa e nenhuma execução anterior é reativada. Nada foi "
+            f"gravado; corrija o status no registro das execuções.")
+
+    alteradas = 0
+    for (base, expressao), _ in pares:
+        bd = next(bd for bd, sigla in b.sigla_de_bd.items() if sigla == base)
+        entradas = [e for e in (dado.get("bases") or {}).get(bd, {}).get("execucoes") or []
+                    if isinstance(e, dict) and e.get("expressao") == expressao]
+        antes = {id(e): e.get("estado") for e in entradas}
+        recalcula_par(dado, bd, expressao)
+        alteradas += sum(1 for e in entradas if e.get("estado") != antes[id(e)])
+    _grava_registro(b, dado)
+    print(f"Gravado: estado de {alteradas} execução(ões) atualizado no registro.")
+    _move_vencidas(b, dado, None, [par for par, _ in pares])
+    return Saida.OK
 
 
 class Divergente(Reprovado):
@@ -230,7 +589,9 @@ def importa_preparada(b, p, cliente=None):
         "colecao_zotero": colecao,
         "status": p["status"],
         "justificativa_divergencia": p["justificativa"],
+        "estado": "ativa",
     })
+    recalcula_par(dado, bd, id_expr)
     _grava_registro(b, dado)
 
     print(f"Execução registrada em {relativo(b.registro)}:\n"
@@ -239,6 +600,7 @@ def importa_preparada(b, p, cliente=None):
           f"  retorno declarado {p['retorno']}, registros lidos {p['lidos']} — {p['status']}")
     if p["status"] != "valida":
         print(f"  divergência justificada: {p['justificativa']}")
+    _move_vencidas(b, dado, cliente, [(nome, id_expr)])
     return achado
 
 
@@ -387,13 +749,12 @@ def recusa_lote_com_individual(a):
 
 
 def _execucoes(b, sigla, expressao):
-    bd, _ = b.exige_bd(sigla)
+    """As execuções da versão ativa do par base e expressão."""
     dado = le_registro(b)
-    base = (dado.get("bases") or {}).get(bd) or {}
-    return [e for e in base.get("execucoes") or []
-            if isinstance(e, dict) and e.get("expressao") == expressao
-            and (e.get("status") or "valida") in STATUS_VALIDOS
-            and (e.get("estado") or "") not in ESTADOS_EXCLUIDOS]
+    ativas, _, _, sem_ativa = versao_ativa(consultas_todas(b, dado))
+    exige_ativa(sem_ativa)
+    return [c for c in ativas
+            if c.get("base") == sigla and c.get("expressao") == expressao]
 
 
 def obter(b, base, expressao, execucao=None, cliente=None):
@@ -402,21 +763,21 @@ def obter(b, base, expressao, execucao=None, cliente=None):
     Exige `registros_lidos` registros e não sobrescreve o cache anterior quando a conta não
     fecha. É o `--force` de uma execução: baixa sempre e regrava o marcador."""
     id_expr = b.exige_expressao(expressao)
-    bd, sigla = b.exige_bd(base)
+    _, sigla = b.exige_bd(base)
     candidatas = _execucoes(b, sigla, id_expr)
     if execucao:
-        candidatas = [e for e in candidatas if e.get("id") == execucao]
+        candidatas = [e for e in candidatas if e.get("execucao_id") == execucao]
     if len(candidatas) != 1:
-        ids = ", ".join(str(e.get("id")) for e in candidatas) or "nenhuma"
+        ids = ", ".join(str(e.get("execucao")) for e in candidatas) or "nenhuma"
         raise DadosInvalidos(f"{sigla} {id_expr}: {len(candidatas)} execução(ões) no registro "
                              f"({ids}); use --execucao <id> para escolher uma")
     c = candidatas[0]
     ident = str(c.get("identificador") or "").strip()
     if not ident:
-        raise DadosInvalidos(f"{bd}/{c.get('id')} sem identificador: reimporte a execução "
+        raise DadosInvalidos(f"{c.get('execucao')} sem identificador: reimporte a execução "
                              f"com  python3 -m rsl execucoes importar")
     if vazia(c):
-        print(f"{bd}/{c.get('id')}: execução de retorno zero, sem exportação a reobter; "
+        print(f"{c.get('execucao')}: execução de retorno zero, sem exportação a reobter; "
               f"o Zotero não foi acessado.")
         return Saida.OK
 

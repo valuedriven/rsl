@@ -26,18 +26,26 @@ from ..saida import Saida
 from . import Busca
 from .execucao import _grava_registro
 from .importacao import chave_vazia
-from .registro import (STATUS_VALIDOS, chave_dedup, consultas_do_registro, le_registro,
-                       selecao_do_corpus, vazia)
+from .registro import (STATUS_VALIDOS, chave_dedup, consultas_todas, exige_ativa,
+                       le_registro, selecao_do_corpus, versao_ativa, vazia)
 
 NOME_DUPLICATAS = "duplicatas"
 
 
 def corpus(b, registro):
     """As execuções do corpus, na ordem do corpus, com o relato das deixadas de fora; DADOS
-    se nenhuma execução da executada está registrada."""
-    validas = [c for c in consultas_do_registro(b, registro)
-               if c.get("status") in STATUS_VALIDOS]
+    se nenhuma execução da executada está registrada.
+
+    O corpus é a versão ativa de cada par (o grupo de maior `data_hora`, empates
+    incluídos); as vencidas e as expurgadas ficam de fora e o relato as nomeia."""
+    todas = consultas_todas(b, registro)
+    ativas, vencidas, expurgadas, sem_ativa = versao_ativa(todas)
+    exige_ativa(sem_ativa)
+    validas = [c for c in ativas if c.get("status") in STATUS_VALIDOS]
     lidas, fora = selecao_do_corpus(b, validas)
+    fora = list(fora)
+    fora += [(c, "versão vencida") for c in vencidas]
+    fora += [(c, "expurgada") for c in expurgadas]
     ordem = {x["sigla"]: k for k, x in enumerate(b.d["bases"])}
     lidas.sort(key=lambda c: ordem.get(c["base"], len(ordem)))
     print(f"Execuções deduplicadas (expressão executada, {b.executada}):")

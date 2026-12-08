@@ -9,8 +9,8 @@ from ..markdown import normaliza
 from ..saida import Saida
 from . import Busca
 from .copias import relata_status
-from .registro import (MOTIVO_CONFERENCIA, carrega_consultas, coleta, exige_registros,
-                       identifica, mais_recentes)
+from .registro import (MOTIVO_CONFERENCIA, carrega_consultas, consultas_todas, coleta,
+                       exige_registros, identifica, mais_recentes)
 
 
 def chave_titulo(t):
@@ -55,9 +55,12 @@ def consultas_da_recuperacao(b):
     e hora); a anterior ainda ativa fica de fora com o motivo. As execuções diretas das
     expressões de conferência ficam de fora como no corpus. DADOS se nenhuma execução da
     executada está registrada; sem execução da expressão de controle, a expressão de controle volta vazia."""
-    _, validas = carrega_consultas(b)
-    executada, fora_e = mais_recentes(validas, b.executada)
-    controle, fora_s = mais_recentes(validas, b.controle)
+    dado, validas = carrega_consultas(b)
+    todas = [c for c in consultas_todas(b, dado) if c.get("estado") != "expurgada"]
+    executada = [c for c in validas if c.get("expressao") == b.executada]
+    controle = [c for c in validas if c.get("expressao") == b.controle]
+    _, fora_e = mais_recentes(todas, b.executada)
+    _, fora_s = mais_recentes(todas, b.controle)
     conferencia = [c for c in validas if c.get("expressao") not in (b.executada, b.controle)]
     for rotulo, lidas, fora in (
             (f"expressão executada, {b.executada}; decide a passagem", executada, fora_e),

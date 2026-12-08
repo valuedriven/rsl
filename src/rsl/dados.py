@@ -26,6 +26,7 @@ CMD_IMPORTAR = "python3 -m rsl execucoes importar"
 CMD_VALIDAR = "python3 -m rsl termos validar --gravar"
 CMD_BUSCAR = "python3 -m rsl termos buscar --gravar"
 STATUS_EXECUCAO = ("valida", "divergente_justificada")
+ESTADOS_EXECUCAO = ("ativa", "vencido", "expurgada")
 
 
 def le_json(caminho):
@@ -48,7 +49,8 @@ def exige_json(caminho):
 
 
 Obrigatorios = ("id", "identificador", "expressao", "texto", "filtros", "data_hora",
-                "retorno", "registros_lidos", "colecao_zotero", "duplicatas_removidas")
+                "retorno", "registros_lidos", "colecao_zotero", "duplicatas_removidas",
+                "estado")
 RETIRADOS = ("forma", "mede", "origem", "arquivo", "vinculo", "edicao", "observacao")
 # Esquema fechado da base do registro das execuções: qualquer outra chave reprova.
 CHAVES_DA_BASE = frozenset(("base", "execucoes"))
@@ -136,6 +138,63 @@ def problemas_registro(ctx, dado, bds):
             if status and status not in STATUS_EXECUCAO:
                 problemas.append(f"{nome}: {bd}/{e.get('id')} com status {status!r} "
                                  f"desconhecido")
+            estado = e.get("estado")
+            if estado not in ESTADOS_EXECUCAO:
+                problemas.append(f"{nome}: {bd}/{e.get('id')} com estado {estado!r} fora de "
+                                 f"{list(ESTADOS_EXECUCAO)}")
+    problemas += _problemas_versao_ativa(dado, sigla_de, nome)
+    return problemas
+
+
+def _problemas_versao_ativa(dado, sigla_de, nome):
+    """Confere o `estado` gravado contra a versão ativa calculada.
+
+    O grupo de maior `data_hora` de cada par tem de estar `ativa`; as anteriores, `vencido`
+    ou `expurgada`; e nenhuma `expurgada` pode ser mais recente que o grupo ativo. O estado
+    ausente já reprova como campo obrigatório e não entra na coerência, para não repetir o
+    mesmo defeito."""
+    from types import SimpleNamespace                                # noqa: PLC0415
+    from .busca.registro import consultas_todas, instante, versao_ativa  # noqa: PLC0415
+    try:
+        todas = consultas_todas(SimpleNamespace(sigla_de_bd=sigla_de), dado)
+        ativas, vencidas, expurgadas, sem_ativa = versao_ativa(todas)
+    except DadosInvalidos as e:
+        return [f"{nome}: {e}"]
+    problemas = []
+
+    def divergencia(c, calculado):
+        return (f"{nome}: {c['execucao']} ({c['base']} {c['expressao']}): estado gravado "
+                f"{c['estado']!r}, calculado {calculado!r}")
+
+    for c in ativas:
+        if c["estado"] is not None and c["estado"] != "ativa":
+            problemas.append(divergencia(c, "ativa"))
+    for c in vencidas:
+        if c["estado"] is not None and c["estado"] not in ("vencido", "expurgada"):
+            problemas.append(divergencia(c, "vencido"))
+    for par, execucoes in sem_ativa.items():
+        nomes = ", ".join(f"{c['execucao']} (status {c.get('status')!r})"
+                          for c in execucoes)
+        problemas.append(f"{nome}: {par[0]} {par[1]} sem versão ativa: a execução mais "
+                         f"recente tem status inválido ({nomes})")
+    grupos = {}
+    for c in ativas:
+        grupos.setdefault((c["base"], c["expressao"]), []).append(c)
+    for c in expurgadas:
+        grupo = grupos.get((c["base"], c["expressao"]))
+        if not grupo:
+            continue
+        try:
+            quando, maior = instante(c), max(instante(x) for x in grupo)
+        except DadosInvalidos as e:
+            problemas.append(f"{nome}: {e}")
+            continue
+        if quando > maior:
+            problemas.append(
+                f"{nome}: {c['execucao']} ({c['base']} {c['expressao']}): execução expurgada "
+                f"em {c.get('data_hora')}, mais recente que o grupo ativo "
+                f"({', '.join(x['execucao'] for x in grupo)}); o expurgo só vale para a versão "
+                f"vencida")
     return problemas
 
 

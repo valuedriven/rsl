@@ -537,6 +537,115 @@ def colecao_das_buscas(ctx, cliente):
     return biblioteca, chave
 
 
+def _versao_do_documento(doc, rotulo):
+    """A versão de um documento do Zotero, no topo ou em `data`; ausente é FONTE_EXTERNA."""
+    versao = doc.get("version")
+    if versao is None:
+        versao = (doc.get("data") or {}).get("version")
+    try:
+        return int(versao)
+    except (TypeError, ValueError):
+        raise FonteExterna(f"versão ausente na resposta de {rotulo}") from None
+
+
+def versao_da_colecao(cliente, biblioteca, chave):
+    """A versão corrente da coleção, lida na hora da escrita."""
+    caminho = f"{biblioteca}/collections/{chave}"
+    doc = confere_colecao(cliente, biblioteca, chave)
+    return _versao_do_documento(doc, cliente.rotulo("GET", caminho))
+
+
+def mover_colecao(cliente, biblioteca, chave, mae, versao=None):
+    """Move a coleção `chave` para a mãe `mae`, trocando só `parentCollection`.
+
+    Um pedido único, com `If-Unmodified-Since-Version`; conflito, erro da fonte ou pedido de
+    espera interrompem sem nova tentativa."""
+    if versao is None:
+        versao = versao_da_colecao(cliente, biblioteca, chave)
+    caminho = f"{biblioteca}/collections/{chave}"
+    try:
+        status, h, _ = cliente.pedido(
+            "PATCH", caminho, {"parentCollection": mae},
+            {"If-Unmodified-Since-Version": str(versao)})
+    except Conflito:
+        raise FonteExterna(
+            f"conflito de versão ao mover a coleção {chave} para {mae}: a coleção mudou no "
+            f"Zotero depois da leitura; nada foi repetido") from None
+    rotulo = cliente.rotulo("PATCH", caminho)
+    if status != 204:
+        raise FonteExterna(f"resposta HTTP {status} em {rotulo}")
+    _sem_espera(h, rotulo)
+
+
+def apagar_colecao(cliente, biblioteca, chave, versao=None):
+    """Apaga a coleção `chave`, um pedido único com `If-Unmodified-Since-Version`.
+
+    A coleção é apagada; os itens continuam na biblioteca, e a coleção some da pertença
+    deles."""
+    if versao is None:
+        versao = versao_da_colecao(cliente, biblioteca, chave)
+    caminho = f"{biblioteca}/collections/{chave}"
+    try:
+        status, h, _ = cliente.pedido(
+            "DELETE", caminho, None,
+            {"If-Unmodified-Since-Version": str(versao)})
+    except Conflito:
+        raise FonteExterna(
+            f"conflito de versão ao apagar a coleção {chave}: a coleção mudou no Zotero "
+            f"depois da leitura; nada foi repetido") from None
+    rotulo = cliente.rotulo("DELETE", caminho)
+    if status != 204:
+        raise FonteExterna(f"resposta HTTP {status} em {rotulo}")
+    _sem_espera(h, rotulo)
+
+
+def apagar_itens(cliente, biblioteca, chaves, versao):
+    """Apaga os itens em lotes de até 50, um pedido por lote, com a versão da biblioteca.
+
+    `versao` é a versão conferida imediatamente antes do lote; mudança entre a conferência e
+    o pedido chega como conflito (HTTP 412) e interrompe sem nova tentativa. Devolve os
+    cabeçalhos do último lote."""
+    chaves = [str(c) for c in chaves if c]
+    h = {}
+    for i in range(0, len(chaves), 50):
+        lote = chaves[i:i + 50]
+        caminho = (f"{biblioteca}/items?"
+                   + urllib.parse.urlencode({"itemKey": ",".join(lote)}))
+        try:
+            status, h, _ = cliente.pedido(
+                "DELETE", caminho, None,
+                {"If-Unmodified-Since-Version": str(versao)})
+        except Conflito:
+            raise FonteExterna(
+                f"conflito de versão ao apagar o lote de {len(lote)} item(ns) "
+                f"(começa em {lote[0]}): a biblioteca mudou desde a conferência; nada foi "
+                f"repetido") from None
+        rotulo = cliente.rotulo("DELETE", caminho)
+        if status != 204:
+            raise FonteExterna(f"resposta HTTP {status} em {rotulo}")
+        _sem_espera(h, rotulo)
+    return h
+
+
+def item_na_lixeira(cliente, biblioteca, chave):
+    """(existe, na_lixeira) do item depois da exclusão: ausente é (False, False); encontrado
+    com `deleted` é (True, True). Só leitura."""
+    caminho = (f"{biblioteca}/items/{chave}?"
+               + urllib.parse.urlencode({"format": "json", "includeTrashed": "1"}))
+    status, h, texto = cliente.pedido("GET", caminho, aceitar=(404,))
+    rotulo = cliente.rotulo("GET", caminho)
+    if status == 404:
+        return False, False
+    if status != 200:
+        raise FonteExterna(f"resposta HTTP {status} em {rotulo}")
+    _sem_espera(h, rotulo)
+    try:
+        doc = json.loads(texto)
+    except json.JSONDecodeError:
+        raise FonteExterna(f"resposta fora do formato esperado em {rotulo}") from None
+    return True, bool((doc.get("data") or {}).get("deleted"))
+
+
 # ------------------------------------------------------------------------ campos
 def doi_do_item(dado):
     """DOI do campo DOI ou, na falta, da linha `DOI:` do campo extra; normalizado."""

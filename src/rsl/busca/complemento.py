@@ -20,7 +20,8 @@ from ..config import CAMPOS_METADADOS, biblioteca_zotero, chave_zotero, relativo
 from ..erros import DadosInvalidos, Uso
 from ..saida import Saida
 from . import Busca
-from .registro import (ESTADOS_EXCLUIDOS, STATUS_VALIDOS, le_registro, vazia)
+from .registro import (STATUS_VALIDOS, consultas_todas, exige_ativa, le_registro,
+                       versao_ativa, vazia)
 
 
 def _campos(valor, configurados):
@@ -69,46 +70,45 @@ def _alvos(a):
     return alvos[0]
 
 
-def _valida(e):
-    return ((e.get("status") or "valida") in STATUS_VALIDOS
-            and (e.get("estado") or "") not in ESTADOS_EXCLUIDOS)
-
-
-def _motivo_exclusao(e):
-    if (e.get("estado") or "") in ESTADOS_EXCLUIDOS:
-        return e["estado"]
-    return f"status {e.get('status')}"
+def _motivo_exclusao(c):
+    if c.get("estado") == "expurgada":
+        return "expurgada"
+    if c.get("status") not in STATUS_VALIDOS:
+        return f"status {c.get('status')}"
+    return "versão vencida"
 
 
 def _execucoes_da_base(b, base, expressao, execucao):
-    """(válidas, excluídas) das execuções da base, filtradas por expressão e execução."""
+    """(válidas, excluídas) da base, filtradas por expressão e execução.
+
+    Só a versão ativa de cada par entra; vencidas, expurgadas e status inválido ficam de
+    fora com o motivo."""
     bd, sigla = b.exige_bd(base)
     dado = le_registro(b)
-    item = ((dado.get("bases") or {}).get(bd) or {})
-    if not isinstance(item, dict):
-        raise DadosInvalidos(f"{relativo(b.registro)}: a base {bd} não é um objeto")
-    todas = [e for e in item.get("execucoes") or [] if isinstance(e, dict)]
-    alvo = None
-    if expressao:
-        alvo = b.exige_expressao(expressao)
-        todas = [e for e in todas if e.get("expressao") == alvo]
+    todas = consultas_todas(b, dado)
+    ativas, vencidas, expurgadas, sem_ativa = versao_ativa(todas)
+    exige_ativa(sem_ativa)
+    alvo = b.exige_expressao(expressao) if expressao else None
+    no_alvo = [c for c in todas if c.get("base") == sigla
+               and (alvo is None or c.get("expressao") == alvo)]
     if execucao:
-        todas = [e for e in todas if e.get("id") == execucao]
-        if not todas:
-            ids = ", ".join(str(e.get("id")) for e in
-                            ((dado.get("bases") or {}).get(bd) or {}).get("execucoes") or []
-                            if isinstance(e, dict)) or "nenhuma"
+        no_alvo = [c for c in no_alvo if c.get("execucao_id") == execucao]
+        if not no_alvo:
+            ids = ", ".join(str(c.get("execucao_id")) for c in todas
+                            if c.get("base") == sigla) or "nenhuma"
             raise DadosInvalidos(f"{bd}: execução {execucao!r} não registrada na base; "
                                  f"disponíveis: {ids}")
-    if not todas:
+    if not no_alvo:
         raise DadosInvalidos(
             f"{bd}{' ' + alvo if alvo else ''}: nenhuma execução registrada em "
             f"{relativo(b.registro)}")
-    validas = [e for e in todas if _valida(e)]
-    excluidas = [(e, _motivo_exclusao(e)) for e in todas if not _valida(e)]
+    alvo_ids = {id(c) for c in no_alvo}
+    validas = [c for c in ativas if id(c) in alvo_ids]
+    excluidas = [(c, _motivo_exclusao(c)) for c in (*vencidas, *expurgadas)
+                 if id(c) in alvo_ids]
     if not validas:
-        nomes = "; ".join(f"{e.get('id')} ({motivo})" for e, motivo in excluidas)
-        raise DadosInvalidos(f"{bd}{' ' + alvo if alvo else ''}: nenhuma execução válida; "
+        nomes = "; ".join(f"{c.get('execucao')} ({motivo})" for c, motivo in excluidas)
+        raise DadosInvalidos(f"{bd}{' ' + alvo if alvo else ''}: nenhuma execução ativa; "
                              f"excluídas: {nomes}")
     return bd, sigla, validas, excluidas
 
@@ -129,18 +129,19 @@ def _itens_do_alvo(a, b, cliente, biblioteca):
               + (f", expressão {a.expressao}" if a.expressao else "")
               + (f", execução {a.execucao}" if a.execucao else "") + ".")
         for e, motivo in excluidas:
-            print(f"  excluída: {bd}/{e.get('id')} {e.get('expressao')} — {motivo}")
+            print(f"  excluída: {e.get('execucao')} {e.get('expressao')} — {motivo}")
         vistos = {}
         for e in validas:
             if vazia(e):
-                print(f"  {bd}/{e.get('id')} {e.get('expressao')}: retorno zero, sem coleção.")
+                print(f"  {e.get('execucao')} {e.get('expressao')}: retorno zero, sem "
+                      f"coleção.")
                 continue
             colecao = str(e.get("colecao_zotero") or "")
             if not colecao:
-                print(f"  {bd}/{e.get('id')} {e.get('expressao')}: sem coleção no Zotero.")
+                print(f"  {e.get('execucao')} {e.get('expressao')}: sem coleção no Zotero.")
                 continue
             for item in _le_coluna(cliente, biblioteca, colecao,
-                                   f"coleção da execução {bd}/{e.get('id')}"):
+                                   f"coleção da execução {e.get('execucao')}"):
                 chave = str(item.get("key") or (item.get("data") or {}).get("key") or "")
                 if not chave:
                     raise DadosInvalidos(f"item sem chave na coleção {colecao}")

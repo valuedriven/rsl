@@ -2244,12 +2244,12 @@ def exportacao_do_cache(ctx, g):
              "texto": "T", "filtros": {"ano": str(b.ano_min)}, "data_hora": "2026-01-01T00:00",
              "retorno": len(executados), "registros_lidos": len(executados),
              "colecao_zotero": "COL1", "duplicatas_removidas": 0, "duplicatas": [],
-             "status": "valida"},
+             "status": "valida", "estado": "ativa"},
             {"id": "EX2", "expressao": b.controle, "identificador": ids["EX2"],
              "texto": "T", "filtros": {"ano": str(b.ano_min)}, "data_hora": "2026-01-01T00:00",
              "retorno": len(executados), "registros_lidos": len(executados),
              "colecao_zotero": "COL2", "duplicatas_removidas": 0, "duplicatas": [],
-             "status": "valida"}]
+             "status": "valida", "estado": "ativa"}]
         (pasta / "registro.json").write_text(json.dumps(registro), encoding="utf-8")
         dado = copy.deepcopy(ctx.config.dado)
         dado["dados"]["registro"] = str(pasta / "registro.json")
@@ -2406,8 +2406,17 @@ class _FakeZotero:
             if k not in self.cols:
                 return 404, {}, "Not found"
             n, m = self.cols[k]
-            return 200, {}, json.dumps({"key": k, "data": {"key": k, "name": n,
-                                                          "parentCollection": m}})
+            return 200, {}, json.dumps({"key": k, "version": self._versao(),
+                                        "data": {"key": k, "name": n,
+                                                 "parentCollection": m}})
+        if metodo == "PATCH" and path.startswith("collections/") \
+                and "/" not in path[len("collections/"):]:
+            k = path.split("/")[1]
+            if k not in self.cols:
+                return 404, {}, "Not found"
+            n, _ = self.cols[k]
+            self.cols[k] = (n, corpo.get("parentCollection"))
+            return 204, {}, ""
         if metodo == "GET" and path == "collections/top":
             fs = [{"key": k, "data": {"key": k, "name": n, "parentCollection": m}}
                   for k, (n, m) in self.cols.items() if m is None]
@@ -2854,6 +2863,205 @@ def _cenario_com_cache_real(ctx, pasta):
         shutil.copytree(real, cx.config.caminho("dados.execucoes"), dirs_exist_ok=True)
     shutil.copy(ctx.config.caminho("dados.registro"), bx.registro)
     return cx, bx
+
+
+def execucao_de_teste(ident, quando, estado, status="valida", lidos=10,
+                      base="wos", expressao="EB1"):
+    """Consulta sintética do cálculo da versão ativa, com os campos que ele lê."""
+    return {"execucao": f"{base.upper()}/{ident}", "execucao_id": ident, "base": base,
+            "expressao": expressao, "data_hora": quando, "estado": estado,
+            "status": status, "registros_lidos": lidos, "retorno": lidos}
+
+
+def entrada_do_registro(ident, quando, estado=None, status="valida", lidos=0,
+                        expressao="EB1", colecao="", **extra):
+    """Entrada crua do registro, com os campos que a conferência exige; `estado` ausente
+    quando None."""
+    e = {"id": ident, "identificador": f"ident{ident}", "expressao": expressao,
+         "texto": "T", "filtros": {}, "data_hora": quando, "retorno": lidos,
+         "registros_lidos": lidos, "colecao_zotero": colecao,
+         "duplicatas_removidas": 0, "duplicatas": [], "status": status}
+    if estado is not None:
+        e["estado"] = estado
+    e.update(extra)
+    return e
+
+
+def versoes_das_execucoes(ctx, g):
+    """Cálculo central da versão ativa, materialização do `estado` e coerência do registro.
+
+    Cada caso desliga a regra que prova: sem o empate, sem a exclusão da expurgada, com a
+    reativação da anterior ou sem a materialização, o caso correspondente falharia.
+    """
+    import types                                                    # noqa: PLC0415
+    from .. import dados as DADOS                                    # noqa: PLC0415
+    from ..busca import registro as R                                # noqa: PLC0415
+
+    c = execucao_de_teste
+    # Empate no maior instante: as três do grupo vencem juntas.
+    todas = [c("EX1", "2026-01-01T10:00", "vencido"),
+             c("EX2", "2026-01-04T10:00", "ativa"),
+             c("EX3", "2026-01-04T10:00", "ativa"),
+             c("EX4", "2026-01-04T10:00", "ativa")]
+    ativas, vencidas, expurgadas, sem = R.versao_ativa(todas)
+    g.testa("versão ativa: empate no maior `data_hora` mantém as três empatadas e vence a "
+            "anterior",
+            [x["execucao_id"] for x in ativas] == ["EX2", "EX3", "EX4"]
+            and [x["execucao_id"] for x in vencidas] == ["EX1"] and not sem,
+            f"{[x['execucao_id'] for x in ativas]} {[x['execucao_id'] for x in vencidas]}")
+    # Retorno zero concorre e vence.
+    ativas, vencidas, _, _ = R.versao_ativa([
+        c("EX1", "2026-01-01T10:00", "vencido"),
+        c("EX2", "2026-01-04T10:00", "ativa", lidos=0)])
+    g.testa("versão ativa: a execução de retorno zero vence a anterior",
+            [x["execucao_id"] for x in ativas] == ["EX2"]
+            and [x["execucao_id"] for x in vencidas] == ["EX1"], str(ativas))
+    # Expurgada não concorre, mesmo sendo a mais recente.
+    ativas, vencidas, expurgadas, _ = R.versao_ativa([
+        c("EX1", "2026-01-04T10:00", "ativa"),
+        c("EX2", "2026-01-05T10:00", "expurgada")])
+    g.testa("versão ativa: a expurgada não concorre, e a anterior volta a ser ativa",
+            [x["execucao_id"] for x in ativas] == ["EX1"]
+            and [x["execucao_id"] for x in expurgadas] == ["EX2"], str(ativas))
+    # Status inválido no maior grupo: sem versão ativa e sem reativar a anterior.
+    todas = [c("EX1", "2026-01-01T10:00", "vencido"),
+             c("EX2", "2026-01-04T10:00", "ativa", status="falhou")]
+    ativas, vencidas, _, sem = R.versao_ativa(todas)
+    try:
+        R.exige_ativa(sem)
+        erro = None
+    except DadosInvalidos as e:
+        erro = str(e)
+    g.testa("versão ativa: status inválido no maior grupo deixa o par sem versão ativa, "
+            "mantém a anterior vencida e a leitura reprova sem reativá-la",
+            not ativas and [x["execucao_id"] for x in vencidas] == ["EX1"]
+            and ("EX2" in (erro or "")) and "é reativada" in (erro or ""),
+            f"{ativas} {vencidas} {erro}")
+    # Materialização do par: ativa/vencido/expurgada, e a expurgada não muda.
+    dado = {"bases": {"BD1": {"base": "wos", "execucoes": [
+        entrada_do_registro("EX1", "2026-01-01T10:00"),
+        entrada_do_registro("EX2", "2026-01-04T10:00"),
+        entrada_do_registro("EX3", "2026-01-04T10:00"),
+        entrada_do_registro("EX4", "2026-01-02T10:00", estado="expurgada")]}}}
+    R.recalcula_par(dado, "BD1", "EB1")
+    estados = {e["id"]: e.get("estado") for e in dado["bases"]["BD1"]["execucoes"]}
+    g.testa("materialização: o grupo de maior instante fica ativa, a anterior vencida e a "
+            "expurgada permanece expurgada",
+            estados == {"EX1": "vencido", "EX2": "ativa", "EX3": "ativa",
+                        "EX4": "expurgada"}, str(estados))
+    # Coerência conferida pelo `dados validar`.
+    coerente = {"bases": {"BD1": {"base": "wos", "execucoes": [
+        entrada_do_registro("EX1", "2026-01-01T10:00", "vencido"),
+        entrada_do_registro("EX2", "2026-01-04T10:00", "ativa")]}}}
+    g.testa("coerência: estado gravado igual ao calculado não reprova",
+            DADOS._problemas_versao_ativa(coerente, {"BD1": "wos"}, "registro") == [],
+            str(DADOS._problemas_versao_ativa(coerente, {"BD1": "wos"}, "registro")))
+    atrasado = copy.deepcopy(coerente)
+    atrasado["bases"]["BD1"]["execucoes"][1]["estado"] = "vencido"
+    probs = DADOS._problemas_versao_ativa(atrasado, {"BD1": "wos"}, "registro")
+    g.testa("coerência: ativa gravada como vencida reprova, nomeando execução, gravado e "
+            "calculado",
+            any("EX2" in x and "'vencido'" in x and "'ativa'" in x for x in probs),
+            str(probs))
+    avancada = copy.deepcopy(coerente)
+    avancada["bases"]["BD1"]["execucoes"][0]["estado"] = "ativa"
+    probs = DADOS._problemas_versao_ativa(avancada, {"BD1": "wos"}, "registro")
+    g.testa("coerência: anterior gravada como ativa reprova, nomeando os dois valores",
+            any("EX1" in x and "'ativa'" in x and "'vencido'" in x for x in probs),
+            str(probs))
+    recente = copy.deepcopy(coerente)
+    recente["bases"]["BD1"]["execucoes"].append(
+        entrada_do_registro("EX3", "2026-01-05T10:00", "expurgada",
+                            colecao="COLX"))
+    probs = DADOS._problemas_versao_ativa(recente, {"BD1": "wos"}, "registro")
+    g.testa("coerência: expurgada mais recente que o grupo ativo reprova, nomeando a "
+            "execução e o grupo",
+            any("EX3" in x and "expurgada" in x and "mais recente" in x for x in probs),
+            str(probs))
+    invalido = copy.deepcopy(coerente)
+    invalido["bases"]["BD1"]["execucoes"].append(
+        entrada_do_registro("EX4", "2026-01-05T10:00", "ativa", status="falhou"))
+    probs = DADOS._problemas_versao_ativa(invalido, {"BD1": "wos"}, "registro")
+    g.testa("coerência: par sem versão ativa por status inválido reprova",
+            any("sem versão ativa" in x and "EX4" in x for x in probs), str(probs))
+
+    # `dados validar`: estado obrigatório e restrito.
+    bds = [x["id"] for x in ctx.protocolo()["bases"]]
+    bd = bds[0]
+    minimo = {"bases": {x: {"base": "", "execucoes": []} for x in bds}}
+    minimo["bases"][bd] = {"base": "", "execucoes": [
+        entrada_do_registro("EX1", "2026-01-01T10:00", "ativa")]}
+    sem_estado = copy.deepcopy(minimo)
+    sem_estado["bases"][bd]["execucoes"][0].pop("estado")
+    probs = problemas_registro(ctx, sem_estado, bds)
+    g.testa("registro: entrada sem `estado` reprova e nomeia o campo",
+            any("EX1" in x and "estado" in x and "sem" in x for x in probs), str(probs))
+    fora = copy.deepcopy(minimo)
+    fora["bases"][bd]["execucoes"][0]["estado"] = "expirada"
+    probs = problemas_registro(ctx, fora, bds)
+    g.testa("registro: `estado` fora de ativa/vencido/expurgada reprova e nomeia o valor",
+            any("EX1" in x and "expirada" in x for x in probs), str(probs))
+
+    # `execucoes versoes`: plano sem gravar, gravação e escopo.
+    with tempfile.TemporaryDirectory() as tmp:
+        cx, bx = _cenario_de_registro(ctx, pathlib.Path(tmp) / "versoes")
+        bx.registro.parent.mkdir(parents=True, exist_ok=True)
+        sigla = bx.d["bases"][0]["sigla"]
+        bd = bx.d["bases"][0]["id"]
+        expr = next(iter(bx.d["expressoes"]))
+        expr2 = next((x for x in bx.d["expressoes"] if x != expr), expr)
+        reg = {"bases": {x["id"]: {"base": x["sigla"], "execucoes": []}
+                         for x in bx.d["bases"]}}
+        reg["bases"][bd]["execucoes"] = [
+            entrada_do_registro("EX1", "2026-01-01T10:00", "ativa", expressao=expr),
+            entrada_do_registro("EX2", "2026-01-04T10:00", None, expressao=expr)]
+        bx.registro.write_text(json.dumps(reg), encoding="utf-8")
+        antes = bx.registro.read_bytes()
+        cod, saida, erro = _roda_analise(lambda: E.cmd_versoes(
+            cx, types.SimpleNamespace(base=None, expressao=None, gravar=False)))
+        g.testa("`execucoes versoes`: o plano lista o par, aponta a divergência e não grava",
+                cod == Saida.OK and antes == bx.registro.read_bytes()
+                and f"{sigla} {expr}" in saida and "Divergência" in saida,
+                f"{cod.name} {erro[:120]} {saida[:200]}")
+        cod, saida, erro = _roda_analise(lambda: E.cmd_versoes(
+            cx, types.SimpleNamespace(base=None, expressao=None, gravar=True)))
+        gravado = json.loads(bx.registro.read_text(encoding="utf-8"))
+        estados = {e["id"]: e["estado"] for e in gravado["bases"][bd]["execucoes"]}
+        g.testa("`execucoes versoes --gravar`: o estado gravado passa a coincidir com a "
+                "versão calculada",
+                cod == Saida.OK and estados == {"EX1": "vencido", "EX2": "ativa"},
+                f"{cod.name} {erro[:120]} {estados}")
+        # Filtro por expressão: o outro par fica fora da saída e intocado.
+        outro = copy.deepcopy(gravado)
+        outro["bases"][bd]["execucoes"] += [
+            entrada_do_registro("EX3", "2026-01-02T10:00", "ativa", expressao=expr2),
+            entrada_do_registro("EX4", "2026-01-05T10:00", "ativa", expressao=expr2)]
+        bx.registro.write_text(json.dumps(outro), encoding="utf-8")
+        cod, saida, erro = _roda_analise(lambda: E.cmd_versoes(
+            cx, types.SimpleNamespace(base=sigla, expressao=expr, gravar=True)))
+        depois = {e["id"]: e["estado"]
+                  for e in json.loads(bx.registro.read_text(encoding="utf-8"))
+                  ["bases"][bd]["execucoes"]}
+        g.testa("`execucoes versoes` com base e expressão trata só o par pedido e deixa o "
+                "outro par intocado",
+                cod == Saida.OK and expr2 not in saida
+                and depois == {"EX1": "vencido", "EX2": "ativa", "EX3": "ativa",
+                               "EX4": "ativa"}, f"{cod.name} {erro[:120]} {depois}")
+        # Versão impossível de gravar: REPROVADO nomeando a execução, sem gravar.
+        invalido = {"bases": {x["id"]: {"base": x["sigla"], "execucoes": []}
+                              for x in bx.d["bases"]}}
+        invalido["bases"][bd]["execucoes"] = [
+            entrada_do_registro("EX1", "2026-01-01T10:00", "ativa", expressao=expr),
+            entrada_do_registro("EX2", "2026-01-04T10:00", "ativa", status="falhou",
+                                expressao=expr)]
+        bx.registro.write_text(json.dumps(invalido), encoding="utf-8")
+        antes = bx.registro.read_bytes()
+        cod, saida, erro = _roda_analise(lambda: E.cmd_versoes(
+            cx, types.SimpleNamespace(base=None, expressao=None, gravar=True)))
+        g.testa("`execucoes versoes --gravar`: par sem versão ativa sai com REPROVADO, "
+                "nomeia a execução e não grava",
+                cod == Saida.REPROVADO and "EX2" in saida and antes == bx.registro.read_bytes(),
+                f"{cod.name} {erro[:120]} {saida[:200]}")
 
 
 def _execucoes_gravadas(bx, bd):
@@ -3807,10 +4015,10 @@ def recuperacao_no_controle(ctx, g):
                 "execução", cod_i == Saida.DADOS and f"{bd}/EX2" in erro_i,
                 f"{cod_i.name} {erro_i[:160]}")
 
-        def todas(validas, expressao):
-            return [c for c in validas if c.get("expressao") == expressao], []
-        _, txt = _desligada(R, "mais_recentes", todas, lambda: R.recuperacao(bx))
-        g.testa("sem a seleção da mais recente, a semente da EB4 anterior contaria (o caso "
+        _, txt = _desligada(RG, "versao_ativa",
+                            lambda cs: (list(cs), [], [], {}),
+                            lambda: R.recuperacao(bx))
+        g.testa("sem a seleção pela versão ativa, a semente da EB4 anterior contaria (o caso "
                 "falharia)", semente(txt, i1).startswith("  [OK ]"), txt[-300:])
         _, txt = _desligada(RG, "instante", lambda c: str(c.get("data_hora")),
                             lambda: R.recuperacao(bx))
@@ -3822,7 +4030,7 @@ def recuperacao_no_controle(ctx, g):
         g.testa("sem o fuso local para a data sem fuso, a comparação quebraria (o caso "
                 "falharia)", cod_x != Saida.OK, f"{cod_x} {txt[-160:]}")
         cod_x, txt = _desligada(RG, "instante",
-                                lambda c: datetime.datetime.now().astimezone(),
+                                lambda c: datetime.datetime(2026, 1, 1).astimezone(),
                                 lambda: R.recuperacao(bi))
         g.testa("sem a recusa da data ilegível, a medição seguiria (o caso falharia)",
                 cod_x != Saida.DADOS, f"{cod_x} {txt[-160:]}")

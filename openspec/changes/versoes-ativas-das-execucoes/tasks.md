@@ -2,13 +2,13 @@
 
 ## 1. Versão ativa no registro
 
-- [ ] 1.1 Cálculo central da versão ativa por `(base, expressao)`: grupo de maior `data_hora`,
+- [x] 1.1 Cálculo central da versão ativa por `(base, expressao)`: grupo de maior `data_hora`,
       empate incluído, `expurgada` fora da disputa, status inválido sem reativação da execução
       anterior, retorno zero concorrendo
-- [ ] 1.2 Todos os leitores de análise passam a usar a versão calculada: consultas do registro,
+- [x] 1.2 Todos os leitores de análise passam a usar a versão calculada: consultas do registro,
       indicadores, sensibilidade, fidelidade, anatomia, simulação, deduplicação, derivação,
       complemento e `execucoes obter`; a leitura recusa execução `expurgada`
-- [ ] 1.3 `dados validar`: `estado` obrigatório e restrito a `ativa`/`vencido`/`expurgada`;
+- [x] 1.3 `dados validar`: `estado` obrigatório e restrito a `ativa`/`vencido`/`expurgada`;
       coerência entre estado gravado e cálculo; expurgada não mais recente que a ativa
 
 ## 2. Estado materializado e comandos

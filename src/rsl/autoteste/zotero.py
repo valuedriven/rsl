@@ -28,6 +28,8 @@ import urllib.parse
 from .. import doi as _doi
 from .. import metadados as OA
 from .. import zotero as Z
+from ..busca import Busca
+from ..busca import execucao as E
 from ..config import RAIZ, Configuracao, relativo
 from ..erros import FonteExterna
 from ..saida import Saida
@@ -206,6 +208,242 @@ def vazou(chave, *textos):
 
 
 # -------------------------------------------------------------------------- casos
+def _entrada_das_versoes(ident, expr, quando, estado, colecao, **extra):
+    e = {"id": ident, "identificador": f"id{ident}", "expressao": expr, "texto": "T",
+         "filtros": {}, "data_hora": quando, "retorno": 1, "registros_lidos": 1,
+         "colecao_zotero": colecao, "duplicatas_removidas": 0, "duplicatas": [],
+         "status": "valida", "estado": estado}
+    e.update(extra)
+    return e
+
+
+def _item_da_versao(chave, titulo, colecoes):
+    return {"key": chave, "version": 1,
+            "data": {"key": chave, "version": 1, "itemType": "journalArticle",
+                     "title": titulo, "collections": list(colecoes), "tags": []}}
+
+
+def _contexto_das_versoes(ctx, pasta, registro):
+    dado = copy.deepcopy(ctx.config.dado)
+    temporarios_em(dado, pathlib.Path(pasta) / "tmp", zotero="zotero.json")
+    dado["zotero"]["acesso"] = "web"
+    dado["dados"]["registro"] = str(pathlib.Path(pasta) / "registro.json")
+    origem = ctx.config.caminho("dados.zotero")
+    if origem.exists():
+        shutil.copy(origem, pathlib.Path(dado["dados"]["zotero"]))
+    cfg = Configuracao(dado, ctx.config.arquivo)
+    cx = ctx.com_config(cfg)
+    pathlib.Path(dado["dados"]["registro"]).write_text(json.dumps(registro),
+                                                       encoding="utf-8")
+    return cx, Busca(cx)
+
+
+def _movimentacao_e_expurgo(ctx, g):
+    """Movimentação para `obsoletas` e expurgo, com a biblioteca simulada.
+
+    Prova a criação de `obsoletas`, a idempotência, a devolução da ativa, a falha que remete a
+    `execucoes versoes --gravar`, o plano sem escrita, a regra de segurança dos itens, os
+    lotes de até 50, a ordem itens→coleções, a conferência da versão entre lotes e o relato da
+    lixeira. Cada caso desliga a condição que prova: sem a regra, o item compartilhado seria
+    apagado; sem o lote, a contagem mudaria; sem a conferência, o segundo lote seria enviado.
+    """
+    import types                                                    # noqa: PLC0415
+    d = ctx.protocolo()
+    sigla, bd = d["bases"][0]["sigla"], d["bases"][0]["id"]
+    expr = next(iter(d["expressoes"]))
+    biblioteca = ctx.config.valor("zotero.search_library")
+    busca = ctx.config.valor("zotero.search_collection")
+    sementes = ctx.config.valor("zotero.seeds_collection")
+    base = "BASE0001"
+    venc, ativa = "EXV00001", "EXA00001"
+    nome_venc = f"idEXV {sigla} {expr} 2026-01-01"
+    nome_ativa = f"idEXA {sigla} {expr} 2026-01-04"
+
+    def registro(col_venc=venc, col_ativa=ativa, duplicatas=()):
+        return {"bases": {x["id"]: {"base": x["sigla"], "execucoes": []}
+                          for x in d["bases"]}
+                | {bd: {"base": sigla, "execucoes": [
+                    _entrada_das_versoes("EXV", expr, "2026-01-01T10:00", "vencido",
+                                         col_venc),
+                    _entrada_das_versoes("EXA", expr, "2026-01-04T10:00", "ativa",
+                                         col_ativa, duplicatas=list(duplicatas))]}}}
+
+    with tempfile.TemporaryDirectory() as tmp:
+        cols = {busca: ("buscas", None), base: (sigla, busca),
+                venc: (nome_venc, base), ativa: (nome_ativa, base),
+                sementes: ("sementes", None)}
+        srv = ServidorVersoes(biblioteca, cols, {})
+        cli = Z.Cliente("web", CHAVE_SINTETICA, srv)
+        cx, bx = _contexto_das_versoes(ctx, pathlib.Path(tmp) / "movimento", registro())
+        original = Z.cliente
+        Z.cliente = lambda _ctx, abrir=None: cli
+        try:
+            cod, msgs, saida = _calado(lambda: E.cmd_versoes(
+                cx, types.SimpleNamespace(base=None, expressao=None, gravar=True)))
+            obs = next((k for k, (n, _m) in srv.colecoes.items() if n == "obsoletas"), None)
+            g.testa("movimentação: `execucoes versoes --gravar` cria `obsoletas` e move a "
+                    "coleção vencida, mantendo a ativa na base",
+                    cod == Saida.OK and obs is not None
+                    and srv.colecoes[venc][1] == obs and srv.colecoes[ativa][1] == base,
+                    f"{cod.name} {msgs[:1]} {srv.colecoes}")
+            antes = sum(1 for m, u, *_ in srv.pedidos
+                        if m == "PATCH" and "/collections/" in u)
+            cod, msgs, saida = _calado(lambda: E.cmd_versoes(
+                cx, types.SimpleNamespace(base=None, expressao=None, gravar=True)))
+            depois = sum(1 for m, u, *_ in srv.pedidos
+                         if m == "PATCH" and "/collections/" in u)
+            g.testa("movimentação: coleção já em `obsoletas` não é movida de novo",
+                    cod == Saida.OK and depois == antes, f"{cod.name} {msgs[:1]}")
+            srv.colecoes[ativa] = (nome_ativa, obs)
+            cod, msgs, saida = _calado(lambda: E.cmd_versoes(
+                cx, types.SimpleNamespace(base=None, expressao=None, gravar=True)))
+            g.testa("movimentação: a coleção ativa encontrada em `obsoletas` volta à "
+                    "subcoleção da base",
+                    cod == Saida.OK and srv.colecoes[ativa][1] == base,
+                    f"{cod.name} {msgs[:1]} {srv.colecoes}")
+            # Falha depois da gravação: a movimentação interrompe, sem desfazer o registro.
+            srv.colecoes[venc] = (nome_venc, base)
+            srv.recusa_patch = True
+            cod, msgs, saida = _calado(lambda: E.cmd_versoes(
+                cx, types.SimpleNamespace(base=None, expressao=None, gravar=True)))
+            estado = json.loads(bx.registro.read_text(encoding="utf-8"))["bases"][bd][
+                "execucoes"][0]["estado"]
+            g.testa("movimentação: falha no Zotero depois do registro sai com FONTE_EXTERNA, "
+                    "nomeia a coleção e remete a `execucoes versoes --gravar`, sem desfazer o "
+                    "registro",
+                    cod == Saida.FONTE_EXTERNA and venc in (msgs[0] if msgs else "")
+                    and "execucoes versoes --gravar" in (msgs[0] if msgs else "")
+                    and estado == "vencido", f"{cod.name} {msgs[:1]} {estado}")
+        finally:
+            Z.cliente = original
+
+    with tempfile.TemporaryDirectory() as tmp:
+        exclusivo = _item_da_versao("EXCL0001", "Exclusivo", [venc])
+        compartilhado = _item_da_versao("SHARED01", "Compartilhado", [venc, ativa])
+        dup = _item_da_versao("DUPITEM1", "Duplicata", [venc, "DUP00001"])
+        listado = _item_da_versao("DUPLIST1", "Listado em duplicatas", [venc])
+        semente = _item_da_versao("SEEDITEM", "Semente", [venc, sementes])
+        fora = _item_da_versao("OUTROIT1", "Fora", [venc, "OUTRA001"])
+        itens = {i["key"]: i for i in (exclusivo, compartilhado, dup, listado, semente, fora)}
+        cols = {busca: ("buscas", None), base: (sigla, busca),
+                venc: (nome_venc, base), ativa: (nome_ativa, base),
+                "DUP00001": ("duplicatas", busca), "OUTRA001": ("Outra coleção", None),
+                sementes: ("sementes", None)}
+        srv = ServidorVersoes(biblioteca, cols, itens)
+        cli = Z.Cliente("web", CHAVE_SINTETICA, srv)
+        cx, bx = _contexto_das_versoes(ctx, pathlib.Path(tmp) / "expurgo",
+                                       registro(duplicatas=[{"item": "DUPLIST1"}]))
+        antes = bx.registro.read_bytes()
+        original = Z.cliente
+        Z.cliente = lambda _ctx, abrir=None: cli
+        try:
+            cod, msgs, saida = _calado(lambda: E.cmd_expurgar(
+                cx, types.SimpleNamespace(base=None, expressao=None, gravar=False)))
+            g.testa("expurgo sem `--gravar`: lista as coleções, o item a apagar e os mantidos "
+                    "com o motivo, e não escreve no Zotero nem no registro",
+                    cod == Saida.OK and antes == bx.registro.read_bytes()
+                    and "EXCL0001 — Exclusivo" in saida and "SHARED01" in saida
+                    and nome_ativa in saida and "duplicatas" in saida
+                    and "sementes" in saida and "Outra coleção" in saida
+                    and not [p for p in srv.pedidos
+                             if p[0] in ("POST", "PATCH", "DELETE")],
+                    f"{cod.name} {msgs[:1]} {saida[-300:]}")
+            cod, msgs, saida = _calado(lambda: E.cmd_expurgar(
+                cx, types.SimpleNamespace(base=None, expressao=None, gravar=True)))
+            reg = json.loads(bx.registro.read_text(encoding="utf-8"))
+            ex = reg["bases"][bd]["execucoes"]
+            vencida = next(x for x in ex if x["id"] == "EXV")
+            pedidos = [(m, u, q) for m, u, _c, q in srv.pedidos]
+            del_items = [p for p in pedidos if p[0] == "DELETE" and "/items" in p[1]]
+            del_col = [p for p in pedidos if p[0] == "DELETE" and "/collections/" in p[1]]
+            g.testa("expurgo: o item exclusivo é apagado, os compartilhados e de "
+                    "`duplicatas` e sementes são mantidos, e a coleção vencida é apagada",
+                    cod == Saida.OK and venc not in srv.colecoes
+                    and srv.itens["EXCL0001"]["data"].get("deleted") is True
+                    and not srv.itens["SHARED01"]["data"].get("deleted")
+                    and not srv.itens["DUPITEM1"]["data"].get("deleted")
+                    and not srv.itens["DUPLIST1"]["data"].get("deleted")
+                    and not srv.itens["SEEDITEM"]["data"].get("deleted")
+                    and not srv.itens["OUTROIT1"]["data"].get("deleted")
+                    and len(del_items) == 1 and len(del_col) == 1
+                    and vencida["estado"] == "expurgada"
+                    and vencida["colecao_zotero"] == venc
+                    and "item na lixeira (não esvaziada): EXCL0001" in saida,
+                    f"{cod.name} {msgs[:1]} {saida[-300:]}")
+            antes_delete = len([p for p in srv.pedidos if p[0] == "DELETE"])
+            cod, msgs, saida = _calado(lambda: E.cmd_expurgar(
+                cx, types.SimpleNamespace(base=None, expressao=None, gravar=True)))
+            g.testa("expurgo repetido: a execução `expurgada` não é apagada de novo e a saída "
+                    "é OK",
+                    cod == Saida.OK
+                    and len([p for p in srv.pedidos if p[0] == "DELETE"]) == antes_delete,
+                    f"{cod.name} {msgs[:1]}")
+        finally:
+            Z.cliente = original
+
+    with tempfile.TemporaryDirectory() as tmp:
+        muitos = {f"EXC{k:04d}": _item_da_versao(f"EXC{k:04d}", f"Exclusivo {k}", [venc])
+                  for k in range(51)}
+        itens = {i["key"]: i for i in muitos.values()}
+        cols = {busca: ("buscas", None), base: (sigla, busca),
+                venc: (nome_venc, base), ativa: (nome_ativa, base),
+                "DUP00001": ("duplicatas", busca), sementes: ("sementes", None)}
+        srv = ServidorVersoes(biblioteca, cols, itens)
+        cli = Z.Cliente("web", CHAVE_SINTETICA, srv)
+        cx, bx = _contexto_das_versoes(ctx, pathlib.Path(tmp) / "lotes", registro())
+        original = Z.cliente
+        Z.cliente = lambda _ctx, abrir=None: cli
+        try:
+            cod, msgs, saida = _calado(lambda: E.cmd_expurgar(
+                cx, types.SimpleNamespace(base=None, expressao=None, gravar=True)))
+            del_items = [json.loads(urllib.parse.urlparse(u).query)["itemKey"][0].split(",")
+                         for m, u, _c, _q in srv.pedidos
+                         if m == "DELETE" and "/items" in u]
+            indices = [i for i, (m, u, _c, _q) in enumerate(srv.pedidos)
+                       if m == "DELETE" and "/items" in u]
+            indice_col = next((i for i, (m, u, _c, _q) in enumerate(srv.pedidos)
+                               if m == "DELETE" and "/collections/" in u), None)
+            g.testa("expurgo: os itens vão em lotes de até 50, antes das coleções",
+                    cod == Saida.OK and [len(x) for x in del_items] == [50, 1]
+                    and indice_col is not None and max(indices) < indice_col,
+                    f"{cod.name} {[len(x) for x in del_items]} {indices} {indice_col}")
+        finally:
+            Z.cliente = original
+
+    with tempfile.TemporaryDirectory() as tmp:
+        muitos = {f"EXC{k:04d}": _item_da_versao(f"EXC{k:04d}", f"Exclusivo {k}", [venc])
+                  for k in range(51)}
+        itens = {i["key"]: i for i in muitos.values()}
+        cols = {busca: ("buscas", None), base: (sigla, busca),
+                venc: (nome_venc, base), ativa: (nome_ativa, base),
+                "DUP00001": ("duplicatas", busca), sementes: ("sementes", None)}
+        srv = ServidorVersoes(biblioteca, cols, itens)
+        marca = {"feito": False}
+
+        def altera(metodo, url):
+            if srv.deletes == 1 and not marca["feito"]:
+                marca["feito"] = True
+                srv.versao += 100
+        srv.ao_pedir = altera
+        cli = Z.Cliente("web", CHAVE_SINTETICA, srv)
+        cx, bx = _contexto_das_versoes(ctx, pathlib.Path(tmp) / "mudanca", registro())
+        original = Z.cliente
+        Z.cliente = lambda _ctx, abrir=None: cli
+        try:
+            cod, msgs, saida = _calado(lambda: E.cmd_expurgar(
+                cx, types.SimpleNamespace(base=None, expressao=None, gravar=True)))
+            estado = json.loads(bx.registro.read_text(encoding="utf-8"))["bases"][bd][
+                "execucoes"][0]["estado"]
+            g.testa("expurgo: versão da biblioteca alterada entre lotes interrompe com "
+                    "FONTE_EXTERNA, nomeia o lote não executado e não repete",
+                    cod == Saida.FONTE_EXTERNA and "lote 2" in (msgs[0] if msgs else "")
+                    and len([p for p in srv.pedidos
+                             if p[0] == "DELETE" and "/items" in p[1]]) == 1
+                    and estado == "vencido", f"{cod.name} {msgs[:1]} {estado}")
+        finally:
+            Z.cliente = original
+
+
 def casos(ctx, g):
     sementes = [e for e in ctx.protocolo()["sementes"] if e.get("doi")]
     if len(sementes) < 5:
@@ -247,6 +485,138 @@ def casos(ctx, g):
     _colecao_das_buscas(ctx, g)
     with tempfile.TemporaryDirectory() as tmp:
         _obtencao(g, pathlib.Path(tmp))
+
+
+class ServidorVersoes:
+    """Biblioteca em memória para a movimentação das coleções e o expurgo: coleções, itens,
+    versão da biblioteca e condicionais. `falhas` é {nº do pedido: código}; `recusa_patch`
+    recusa todo PATCH de coleção. Registra cada pedido."""
+
+    def __init__(self, biblioteca, colecoes, itens, falhas=None):
+        self.biblioteca = biblioteca
+        self.colecoes = {k: (n, m) for k, (n, m) in colecoes.items()}
+        self.itens = {k: copy.deepcopy(i) for k, i in itens.items()}
+        self.versao = max([i.get("version", 1) for i in itens.values()] or [1])
+        self.falhas = dict(falhas or {})
+        self.pedidos = []
+        self.ao_pedir = None
+        self.recusa_patch = False
+        self.deletes = 0
+
+    def _bump(self):
+        self.versao += 1
+        return {"last-modified-version": str(self.versao)}
+
+    def _versao_ok(self, cab, url):
+        if str(cab.get("if-unmodified-since-version")) != str(self.versao):
+            raise _erro(url, 412)
+
+    def __call__(self, req, timeout=None):
+        url, metodo = req.full_url, req.get_method()
+        cab = {k.lower(): v for k, v in req.header_items()}
+        corpo = json.loads(req.data.decode("utf-8")) if req.data else None
+        self.pedidos.append((metodo, url, cab, corpo))
+        n = len(self.pedidos)
+        if n in self.falhas:
+            raise _erro(url, self.falhas[n])
+        if self.ao_pedir:
+            self.ao_pedir(metodo, url)
+        partes = urllib.parse.urlparse(url)
+        caminho = partes.path.lstrip("/")
+        if partes.netloc == LOCAL and caminho.startswith("api/"):
+            caminho = caminho[len("api/"):]
+        if caminho.startswith(self.biblioteca + "/"):
+            caminho = caminho[len(self.biblioteca) + 1:]
+        q = urllib.parse.parse_qs(partes.query)
+        if metodo == "GET" and caminho.startswith("collections/") \
+                and caminho.endswith("/items/top"):
+            chave = caminho.split("/")[1]
+            itens = [i for i in self.itens.values()
+                     if chave in (i.get("data") or {}).get("collections", [])
+                     and not (i.get("data") or {}).get("deleted")]
+            inicio = int(q.get("start", ["0"])[0])
+            limite = int(q.get("limit", ["100"])[0])
+            return _Resposta(200, json.dumps(itens[inicio:inicio + limite]).encode("utf-8"),
+                             {"Total-Results": str(len(itens)),
+                              "Last-Modified-Version": str(self.versao)})
+        if metodo == "GET" and caminho.startswith("collections/") \
+                and caminho.count("/") == 1:
+            chave = caminho.split("/")[1]
+            if chave not in self.colecoes:
+                raise _erro(url, 404)
+            nome, mae = self.colecoes[chave]
+            return _Resposta(200, json.dumps(
+                {"key": chave, "version": self.versao,
+                 "data": {"key": chave, "name": nome,
+                          "parentCollection": mae}}).encode("utf-8"))
+        if metodo == "GET" and (caminho == "collections/top"
+                                or caminho.startswith("collections/")
+                                and caminho.endswith("/collections")):
+            mae = None if caminho == "collections/top" \
+                else caminho[len("collections/"):-len("/collections")]
+            inicio = int(q.get("start", ["0"])[0])
+            limite = int(q.get("limit", ["100"])[0])
+            filhas = [{"key": k, "data": {"key": k, "name": nm, "parentCollection": m}}
+                      for k, (nm, m) in sorted(self.colecoes.items()) if m == mae]
+            return _Resposta(200, json.dumps(filhas[inicio:inicio + limite]).encode("utf-8"),
+                             {"Total-Results": str(len(filhas)),
+                              "Last-Modified-Version": str(self.versao)})
+        if metodo == "POST" and caminho == "collections":
+            chave = f"NOVA{len(self.colecoes):04d}"
+            self.colecoes[chave] = (corpo[0]["name"], corpo[0].get("parentCollection"))
+            return _Resposta(200, json.dumps(
+                {"successful": {"0": {"key": chave}}, "success": {"0": chave},
+                 "unchanged": {}, "failed": {}}).encode("utf-8"))
+        if metodo == "PATCH" and caminho.startswith("collections/") \
+                and caminho.count("/") == 1:
+            if self.recusa_patch:
+                raise _erro(url, 500)
+            chave = caminho.split("/")[1]
+            if chave not in self.colecoes:
+                raise _erro(url, 404)
+            self._versao_ok(cab, url)
+            nome, _ = self.colecoes[chave]
+            self.colecoes[chave] = (nome, corpo.get("parentCollection"))
+            return _Resposta(204, b"", self._bump())
+        if metodo == "DELETE" and caminho.startswith("collections/") \
+                and caminho.count("/") == 1:
+            chave = caminho.split("/")[1]
+            if chave not in self.colecoes:
+                raise _erro(url, 404)
+            self._versao_ok(cab, url)
+            self.colecoes.pop(chave)
+            return _Resposta(204, b"", self._bump())
+        if metodo == "GET" and caminho == "items":
+            if "itemKey" in q:
+                chaves = [c for c in q["itemKey"][0].split(",") if c]
+                if q.get("format", ["versions"])[0] == "json":
+                    corpo_itens = [self.itens[k] for k in chaves if k in self.itens]
+                else:
+                    corpo_itens = {k: self.itens[k].get("version", 1)
+                                   for k in chaves if k in self.itens}
+                return _Resposta(200, json.dumps(corpo_itens).encode("utf-8"),
+                                 {"Total-Results": str(len(chaves)),
+                                  "Last-Modified-Version": str(self.versao)})
+            limite = int(q.get("limit", ["100"])[0])
+            vivos = [i for i in self.itens.values()
+                     if not (i.get("data") or {}).get("deleted")]
+            return _Resposta(200, json.dumps(vivos[:limite]).encode("utf-8"),
+                             {"Total-Results": str(len(vivos)),
+                              "Last-Modified-Version": str(self.versao)})
+        if metodo == "DELETE" and caminho == "items":
+            self._versao_ok(cab, url)
+            chaves = [c for c in q.get("itemKey", [""])[0].split(",") if c]
+            for k in chaves:
+                if k in self.itens:
+                    self.itens[k].setdefault("data", {})["deleted"] = True
+            self.deletes += 1
+            return _Resposta(204, b"", self._bump())
+        if metodo == "GET" and caminho.startswith("items/") and caminho.count("/") == 1:
+            chave = caminho.split("/")[1]
+            if chave not in self.itens:
+                raise _erro(url, 404)
+            return _Resposta(200, json.dumps(self.itens[chave]).encode("utf-8"))
+        raise _erro(url, 400)
 
 
 class ServidorColecoes:
@@ -1141,23 +1511,25 @@ def _complementar_busca(cx, g, biblioteca, colecao, sementes):
     cod, msgs, saida = _calado(lambda: C.complementar(
         cx_base, alvo(base="wos", expressao="EB4"), cliente=cli_base, abrir=srv_base,
         pausa=0))
-    g.testa("complementar wos EB4: o plano cobre as execuções válidas da base e a vencida "
-            "aparece como excluída",
+    g.testa("complementar wos EB4: o plano cobre a versão ativa da base e a vencida aparece "
+            "como excluída",
             cod == Saida.OK
             and "Alvo: execuções válidas de wos (BD1), expressão EB4" in saida
-            and "excluída: BD1/EB4EX2 EB4 — vencido" in saida
+            and "excluída: BD1/EB4EX1 EB4 — versão vencida" in saida
             and f"{len(itens)} item(ns) no alvo" in saida,
             f"{cod.name} {msgs[:1]} {saida[:200]!r}")
-    original_valida = C._valida
-    C._valida = lambda e: True
+    # Desliga o cálculo da versão ativa: as duas execuções entram e a vencida deixa de ser
+    # excluída, então o caso acima falharia.
+    original_versao = C.versao_ativa
+    C.versao_ativa = lambda consultas: (list(consultas), [], [], {})
     try:
         cod_m, _, saida_m = _calado(lambda: C.complementar(
             cx_base, alvo(base="wos", expressao="EB4"), cliente=cli_base, abrir=srv_base,
             pausa=0))
     finally:
-        C._valida = original_valida
-    g.testa("complementar: com a validação das execuções desligada, a vencida entraria e o "
-            "caso acima falharia",
+        C.versao_ativa = original_versao
+    g.testa("complementar: sem o cálculo da versão ativa, a vencida entraria e o caso acima "
+            "falharia",
             cod_m == Saida.OK and "excluída:" not in saida_m, saida_m[:200])
 
     # --execucao inexistente: DADOS com as disponíveis; sem o filtro, o caso passaria.

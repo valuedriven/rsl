@@ -539,6 +539,28 @@ def _parser():
                    help="identificador da expressão no protocolo")
     p.add_argument("--execucao", metavar="ID",
                    help="id da execução, quando há mais de uma da expressão")
+    p = novo("execucoes", "versoes", "calcula a versão ativa por base e expressão e lista as "
+             "execuções ativas, vencidas e expurgadas, com data e identificador, e as "
+             "divergências entre o estado gravado e o calculado; sem --gravar, nada é gravado "
+             "no registro nem no Zotero", "busca.execucao", "cmd_versoes")
+    p.add_argument("base", metavar="BASE", nargs="?", default=None,
+                   help="sigla da tabela de bases")
+    p.add_argument("expressao", metavar="EXPRESSAO", nargs="?", default=None,
+                   help="identificador da expressão no protocolo")
+    p.add_argument("--gravar", action="store_true",
+                   help="grava `estado` de cada execução e move as coleções vencidas para "
+                        "`obsoletas`; sem a opção, só mostra o plano")
+    p = novo("execucoes", "expurgar", "planeja e, com --gravar, apaga os itens exclusivos e as "
+             "coleções das execuções vencidas do escopo, preservando item compartilhado, de "
+             "`duplicatas` e de sementes; sem --gravar, nada é apagado", "busca.execucao",
+             "cmd_expurgar")
+    p.add_argument("base", metavar="BASE", nargs="?", default=None,
+                   help="sigla da tabela de bases")
+    p.add_argument("expressao", metavar="EXPRESSAO", nargs="?", default=None,
+                   help="identificador da expressão no protocolo")
+    p.add_argument("--gravar", action="store_true",
+                   help="apaga os itens e as coleções e grava `estado` `expurgada`; sem a "
+                        "opção, só mostra o plano")
 
     grupo("registros", "registros das execuções: deduplicação, complemento dos campos vazios "
           "e derivação com facetas, expressões, marca de duplicata e ordem")
