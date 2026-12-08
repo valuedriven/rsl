@@ -189,6 +189,7 @@ quadro). A mesma forma em dois idiomas são duas tabelas.
 | Campo | Quem escreve | O que é |
 | --- | --- | --- |
 | `consultado_em` | script | data da consulta; marca o termo como congelado |
+| `origem_da_consulta` | script (`"automática"`); pesquisador (`"manual"`, só no termo interrompido) | de onde veio a consulta: `"automática"`, `"manual"` ou vazio/ausente; ausente com `consultado_em` é lida como automática (registro anterior), e presente sem `consultado_em` reprova |
 | `termos_localizados` | script | lista de termos com o instrumento entre parênteses, na forma do instrumento, `["Teaching methods (unesco)"]`; com recomendação, o recomendado primeiro; sem nada devolvido, `["sem sugestões"]` |
 | `termo_recomendado` | script | o rótulo do primeiro de `termos_localizados` quando há recomendação; sem recomendação, o mais próximo de `termo_informado` pela grafia; gravado na forma base (quando as regras de flexão a decidem, sem o arquivo de flexões) e em caixa baixa, preservando sigla e maiúscula interna (`Teaching methods` → `teaching method`); em `["sem sugestões"]`, o próprio `termo_informado` |
 | `recomendacao` | script | `descritor`, `sinônimo` ou vazio; nunca "termo livre" |
@@ -211,7 +212,7 @@ quadro). A mesma forma em dois idiomas são duas tabelas.
   consultado, `termo_adotado` e `aceite_ReT` aparecem sempre, nessa ordem, vazios sem
   decisão (`""`).
 - **Congelamento.** Termo com `consultado_em` não é consultado de novo, com ou sem parecer.
-  Para reconsultar, o pesquisador apaga `consultado_em`, `recomendacao`,
+  Para reconsultar, o pesquisador apaga `consultado_em`, `origem_da_consulta`, `recomendacao`,
   `termos_localizados` e `termo_recomendado` da tabela. A mudança da tabela de
   instrumentos não reabre termo: o congelado com resultado (recomendado ou sugerido) de
   instrumento que deixou de ser planejado é apontado na listagem. A mudança de `Caminho` de
@@ -337,6 +338,17 @@ não resolveu, página que não abriu: o termo fica aguardando consulta. O contr
   a fase de outros idiomas parte das relações do termo de origem, e mesmo assim pode não
   achar candidato. **Ausência de candidato não é ausência de equivalente**: a consulta é
   pela forma, e a correspondência semântica entre idiomas não é verificada pela máquina.
+- **Interrupção por fonte externa.** Quando `termos buscar --gravar` é interrompido, ele grava
+  em `tmp/consulta_manual_termos_<AAAAMMDD-HHMMSS>.md` um manifesto passivo: a requisição
+  interrompida primeiro e as restantes na ordem do quadro e da tabela de instrumentos, com
+  termo, faceta, idioma, instrumento, tarefa e URL. O arquivo não faz requisição, não tenta de
+  novo e não abre navegador; com causa HTTP 403, HTTP 429 ou captcha, a execução manual só
+  ocorre depois de cessada a restrição. O termo interrompido fica aguardando consulta: o
+  pesquisador pode preencher à mão os campos do script com o resultado da consulta no
+  navegador, respeitando os mesmos domínios e regras de cálculo da consulta automática, e
+  gravar `origem_da_consulta = "manual"`. A tabela com `consultado_em` fica congelada e o
+  `termos buscar --gravar` seguinte não a reconsulta; para reconsultar, apagar também
+  `origem_da_consulta`.
 - **A padronização é proposta até o `termos padronizar --gravar`.** A forma base vem só das
   regras de flexão; o arquivo de flexões não entra. Onde a regra dá mais de um candidato, o
   termo é apontado com eles; onde ela não se aplica (termo com conjunção), não é relatado por

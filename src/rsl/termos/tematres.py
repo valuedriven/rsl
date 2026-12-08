@@ -12,6 +12,7 @@ eles, a precedência entre instrumentos e a recomendação, é de `consulta.py`.
 
 Interface:
   PAUSA                               padrão de segundos entre requisições, sem configuração
+  url(endereco, task, arg)            URL da requisição, sem rede
   chamada(endereco, task, arg)        (url, payload); falha de fonte é FonteExterna
   item_exato(resposta, termo)         (rótulo, id, forma) do casamento exato
   sugestoes(resposta)                 itens de suggestDetails: (entrada, rótulo, id, forma)
@@ -95,9 +96,14 @@ def item_exato(achado, termo, mesmo=None):
     return None, None, None
 
 
+def url(endereco, task, arg):
+    """A URL da requisição ao TemaTres, sem rede."""
+    return f"{endereco}?{urllib.parse.urlencode({'task': task, 'arg': arg, 'output': 'json'})}"
+
+
 def chamada(endereco, task, arg):
-    url = f"{endereco}?{urllib.parse.urlencode({'task': task, 'arg': arg, 'output': 'json'})}"
-    return url, http.json_de(http.requisicao(url), url)
+    endereco = url(endereco, task, arg)
+    return endereco, http.json_de(http.requisicao(endereco), endereco)
 
 
 def texto_versao(payload):

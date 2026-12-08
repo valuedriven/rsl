@@ -1034,8 +1034,11 @@ def diferenca(atual, novo):
             ultima = sec
         velhas, novas = a[i1:i2], b[j1:j2]
         if len(velhas) == len(novas) == 1 and " OR " in velhas[0] + novas[0]:
-            ta = set(re.findall(r'"[^"]+"|[^\s()]+', velhas[0]))
-            tb = set(re.findall(r'"[^"]+"|[^\s()]+', novas[0]))
+            # O termo de campo (`campo:"locução"`) é uma unidade: partido nas aspas, um
+            # pedaço já presente noutro termo esconderia o acréscimo ou a retirada.
+            termo = r'[^\s()"]*"[^"]*"|[^\s()"]+'
+            ta = set(re.findall(termo, velhas[0]))
+            tb = set(re.findall(termo, novas[0]))
             mais, menos = sorted(tb - ta), sorted(ta - tb)
             saida.append(f"    bloco na linha {j1 + 1}: +{len(mais)} −{len(menos)} "
                          f"{('acrescenta ' + ', '.join(mais[:12])) if mais else ''}"

@@ -65,6 +65,7 @@ from ..leitura import LINHAS, lingua_nativa
 from ..markdown import normaliza_termo
 from ..saida import Saida
 from . import idiomas
+from . import manifesto as M
 from . import padronizacao as P
 from . import registro as R
 from . import quadro as Q
@@ -89,11 +90,12 @@ def pendentes(d, tabelas, congelamento=True):
 
 
 def consulta_pendentes(d, tabelas, chamar, grava, emite=print, parada=True,
-                       congelamento=True, excecoes=None, pular=frozenset()):
+                       congelamento=True, excecoes=None, pular=frozenset(), ao_falhar=None):
     """Consulta, um termo por vez, as tabelas pendentes, atualizando-as no lugar, e chama
     `grava()` a cada GRAVA_A_CADA termos e ao fim. Devolve as tabelas consultadas. Na falha
-    de fonte externa, grava o que já foi consultado e levanta FonteExterna; o termo
-    interrompido fica aguardando consulta, sem resultado parcial."""
+    de fonte externa, chama `ao_falhar(termo, restantes, erro, histórico)` quando dado,
+    grava o que já foi consultado e levanta FonteExterna; o termo interrompido fica
+    aguardando consulta, sem resultado parcial."""
     lista = [t for t in pendentes(d, tabelas, congelamento) if R.chave_de(t) not in pular]
     feitas = []
     for k, t in enumerate(lista):
@@ -101,6 +103,8 @@ def consulta_pendentes(d, tabelas, chamar, grava, emite=print, parada=True,
             campos = consulta_termo(t["termo_informado"], automaticos(d, t["faceta"], t["idioma"]),
                                     chamar, parada, idioma=t["idioma"], excecoes=excecoes)
         except FonteExterna as e:
+            if ao_falhar is not None:
+                ao_falhar(t, lista[k + 1:], e, list(getattr(chamar, "feitas", [])))
             grava()
             raise FonteExterna(
                 f"termo {t['termo_informado']!r} ({t['faceta']}, {t['idioma']}): {e}. Validação "
@@ -111,6 +115,7 @@ def consulta_pendentes(d, tabelas, chamar, grava, emite=print, parada=True,
             t.pop(c, None)
         t.update({c: v for c, v in campos.items() if v})
         t["consultado_em"] = agora()
+        t["origem_da_consulta"] = R.ORIGEM_AUTOMATICA
         R.atualiza(t, excecoes)
         if R.sem_sugestoes(t) and not R.decidido(t):
             # Decisão do pesquisador: termo consultado sem sugestão recebe `aceite_ReT = true`.
@@ -609,6 +614,12 @@ def listagem(ctx, d, tabelas, emite=print, gravou=False, fase3=None, aplicadas=N
                 "aguardando consulta em " + ", ".join(
                     i["sigla"] for i in automaticos(d, t["faceta"], t["idioma"]))
                 + f" — sugestão: `{CMD_BUSCA}`")
+    for t in tabelas:
+        if R.origem(t) == R.ORIGEM_MANUAL:
+            arv.poe(t["faceta"], t["termo_informado"], t["idioma"],
+                    f"consulta manual (`origem_da_consulta = \"manual\"`, em "
+                    f"{t.get('consultado_em')}): os campos do script foram preenchidos pelo "
+                    f"pesquisador, não pela consulta automática")
     for t in tabelas:
         if not R.decidido(t):
             for m in manuais(d, t["faceta"], t["idioma"]):
@@ -1163,9 +1174,23 @@ def cmd_buscar(ctx, a, chamar=None, emite=print):
         emite(f"  - pulado: {R.nome(t)}")
     if pulados:
         emite("Ocorrências e o comando que corrige cada uma: `python3 -m rsl termos validar`.")
+    a_consultar = len(aguardando) - len(pulados)
+    falhas_manifesto = []
+
+    def ao_falhar(t, restantes, erro_fonte, historico):
+        try:
+            caminho_m = M.grava(d, ctx.config.caminho("dados.temporarios"), t, restantes,
+                                erro_fonte, historico, a_consultar - len(restantes) - 1,
+                                registro=relativo(ctx.config.caminho("dados.validacao")))
+        except OSError as exc:
+            falhas_manifesto.append(
+                f"o manifesto da consulta manual não foi gravado em "
+                f"{relativo(ctx.config.caminho('dados.temporarios'))}: {exc}")
+        else:
+            emite(f"Manifesto da consulta manual gravado em {relativo(caminho_m)}.")
     try:
         feitas = consulta_pendentes(d, tabelas, rede, grava, emite, excecoes=_excecoes(ctx),
-                                    pular=pular)
+                                    pular=pular, ao_falhar=ao_falhar)
     except FonteExterna as e:
         erro, feitas = e, []
     if erro is None:
@@ -1192,5 +1217,7 @@ def cmd_buscar(ctx, a, chamar=None, emite=print):
           f"aceites e ações sobre o quadro: `python3 -m rsl termos validar`; aplicar as "
           f"ações: `{CMD_SINCRONIZA}`.")
     if erro is not None:
+        if falhas_manifesto:
+            raise FonteExterna(f"{erro} {falhas_manifesto[0]}") from None
         raise erro
     return Saida.OK

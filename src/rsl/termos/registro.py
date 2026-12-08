@@ -6,7 +6,9 @@ identificada por `faceta`, `idioma` e `termo_informado` (na grafia do quadro). A
 
 Campos e quem os escreve:
 
-- do script: `consultado_em` (marcador de congelamento), `termos_localizados` (lista de
+- do script: `consultado_em` (marcador de congelamento), `origem_da_consulta`
+  (`"automática"`; o pesquisador grava `"manual"` no termo interrompido por fonte externa e
+  preenche os demais campos do script à mão), `termos_localizados` (lista de
   termos, cada um com o instrumento que o devolveu entre parênteses,
   `"Teaching methods (unesco)"`; com recomendação, o primeiro é o recomendado; sem nada
   devolvido, `["sem sugestões"]`), `termo_recomendado` (o rótulo, sem o instrumento, na
@@ -44,9 +46,11 @@ from ..erros import DadosInvalidos
 from ..markdown import normaliza_termo
 
 CAMPOS_ID = ("faceta", "idioma", "termo_informado")
-# `termo_recomendado` antes de `recomendacao`: o termo recomendado é o primeiro item da
-# lista e a recomendação é a linha esperada dele.
-CAMPOS_SCRIPT = ("consultado_em", "termos_localizados", "termo_recomendado", "recomendacao")
+# `origem_da_consulta` logo depois de `consultado_em`: sem a consulta, a origem é órfã e a
+# leitura reprova. `termo_recomendado` antes de `recomendacao`: o termo recomendado é o
+# primeiro item da lista e a recomendação é a linha esperada dele.
+CAMPOS_SCRIPT = ("consultado_em", "origem_da_consulta", "termos_localizados",
+                 "termo_recomendado", "recomendacao")
 CAMPOS_RET = ("recusa_padronizacao", "termo_adotado", "aceite_ReT")
 CAMPOS = CAMPOS_ID + CAMPOS_SCRIPT + CAMPOS_RET
 
@@ -66,13 +70,19 @@ SEM_SUGESTOES = "sem sugestões"
 REC_DESCRITOR, REC_SINONIMO = "descritor", "sinônimo"
 RECOMENDACOES = (REC_DESCRITOR, REC_SINONIMO)
 
+ORIGEM_AUTOMATICA, ORIGEM_MANUAL = "automática", "manual"
+ORIGENS = (ORIGEM_AUTOMATICA, ORIGEM_MANUAL)
+
 CABECALHO = (
     "# Registro da validação terminológica: uma tabela [[termos]] por termo do quadro.\n"
     "# O pesquisador edita `recusa_padronizacao` (o motivo da recusa da padronização), "
     "`termo_adotado`\n"
     "# e `aceite_ReT` (true, false ou \"\"; vazio ou ausente é sem decisão). Os demais campos\n"
-    "# são do script (`python3 -m rsl termos buscar --gravar`); para reconsultar um termo,\n"
-    "# apagar consultado_em, termos_localizados, termo_recomendado e recomendacao. Termo\n"
+    "# são do script (`python3 -m rsl termos buscar --gravar`), que grava\n"
+    "# `origem_da_consulta = \"automática\"`. No termo interrompido por fonte externa, o\n"
+    "# pesquisador preenche os campos do script à mão e grava\n"
+    "# `origem_da_consulta = \"manual\"`. Para reconsultar um termo, apagar consultado_em,\n"
+    "# origem_da_consulta, termos_localizados, termo_recomendado e recomendacao. Termo\n"
     "# consultado sem sugestão recebe `aceite_ReT = true` do script.\n"
     "# A regravação normaliza_termo o arquivo e descarta comentários escritos à mão.\n")
 
@@ -95,6 +105,12 @@ def nome(tabela):
 def consultado(tabela):
     """O termo tem consulta registrada (congelado)."""
     return bool((tabela.get("consultado_em") or "").strip())
+
+
+def origem(tabela):
+    """A origem da consulta: `"automática"` (também quando o campo falta no registro
+    anterior), `"manual"`, ou "" no termo ainda não consultado."""
+    return (tabela.get("origem_da_consulta") or "").strip().casefold()
 
 
 def aceite(tabela):
@@ -228,11 +244,24 @@ def le(texto, caminho):
                     raise DadosInvalidos(f"{onde}: `termos_localizados` não é lista de textos")
                 item[campo] = [x.strip() for x in valor if x.strip()]
                 continue
+            if campo == "origem_da_consulta":
+                # A presença é conferida fora do laço: a ordem dos campos no arquivo não
+                # decide se a origem é órfã.
+                valor = _dominio(_texto(t[campo], onde, campo), ORIGENS, onde, campo, nome(item))
+                item[campo] = valor
+                continue
             valor = _texto(t[campo], onde, campo)
             if campo == "recomendacao":
                 valor = _dominio(valor, RECOMENDACOES, onde, campo, nome(item))
             if valor:
                 item[campo] = valor
+        if "origem_da_consulta" in item and not consultado(item):
+            raise DadosInvalidos(
+                f"{onde}: `origem_da_consulta` sem `consultado_em`; a origem só existe em "
+                f"termo consultado — para reconsultar, apague também a origem")
+        if consultado(item) and not item.get("origem_da_consulta"):
+            # Layout anterior, ou origem vazia: consulta registrada é automática.
+            item["origem_da_consulta"] = ORIGEM_AUTOMATICA
         saida.append(item)
     return saida
 

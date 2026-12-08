@@ -297,3 +297,165 @@ termo = "formação docente"
 idioma = "pt"
 tipo = "nao_contavel"
 origem = "substantivo de processo ou de área, sem plural"
+
+[[excecoes]]
+termo = "teacher training"
+idioma = "en"
+tipo = "nao_contavel"
+origem = "substantivo de processo ou de área, sem plural; mesmo tratamento de formação de professores"
+
+[[excecoes]]
+termo = "instructional design"
+idioma = "en"
+tipo = "nao_contavel"
+origem = "substantivo de processo ou de área, sem plural; mesmo tratamento em en, pt e es (decisão do pesquisador)"
+
+[[excecoes]]
+termo = "design instrucional"
+idioma = "pt"
+tipo = "nao_contavel"
+origem = "substantivo de processo ou de área, sem plural; mesmo tratamento em en, pt e es (decisão do pesquisador)"
+
+[[excecoes]]
+termo = "enseñanza escolar"
+idioma = "es"
+tipo = "nao_contavel"
+origem = "substantivo de processo ou de área, sem plural; mesmo tratamento do equivalente em pt (decisão do pesquisador)"
+
+[[excecoes]]
+termo = "aprendizaje escolar"
+idioma = "es"
+tipo = "nao_contavel"
+origem = "substantivo de processo ou de área, sem plural; mesmo tratamento do equivalente em pt (decisão do pesquisador)"
+
+[[excecoes]]
+termo = "educación escolar"
+idioma = "es"
+tipo = "nao_contavel"
+origem = "substantivo de processo ou de área, sem plural; mesmo tratamento do equivalente em pt (decisão do pesquisador)"
+
+[[excecoes]]
+termo = "educación formal"
+idioma = "es"
+tipo = "nao_contavel"
+origem = "substantivo de processo ou de área, sem plural; mesmo tratamento do equivalente em pt (decisão do pesquisador)"
+
+[[excecoes]]
+termo = "educación básica"
+idioma = "es"
+tipo = "nao_contavel"
+origem = "substantivo de processo ou de área, sem plural; mesmo tratamento do equivalente em pt (decisão do pesquisador)"
+
+[[excecoes]]
+termo = "educación superior"
+idioma = "es"
+tipo = "nao_contavel"
+origem = "substantivo de processo ou de área, sem plural; mesmo tratamento do equivalente em pt (decisão do pesquisador)"
+
+[[excecoes]]
+termo = "enseñanza superior"
+idioma = "es"
+tipo = "nao_contavel"
+origem = "substantivo de processo ou de área, sem plural; mesmo tratamento do equivalente em pt (decisão do pesquisador)"
+
+[[excecoes]]
+termo = "educación primaria"
+idioma = "es"
+tipo = "nao_contavel"
+origem = "substantivo de processo ou de área, sem plural; mesmo tratamento do equivalente em pt (decisão do pesquisador)"
+
+[[excecoes]]
+termo = "educación secundaria"
+idioma = "es"
+tipo = "nao_contavel"
+origem = "substantivo de processo ou de área, sem plural; mesmo tratamento do equivalente em pt (decisão do pesquisador)"
+
+[[excecoes]]
+termo = "educación infantil"
+idioma = "es"
+tipo = "nao_contavel"
+origem = "substantivo de processo ou de área, sem plural; mesmo tratamento do equivalente em pt (decisão do pesquisador)"
+
+[[excecoes]]
+termo = "educación profesional"
+idioma = "es"
+tipo = "nao_contavel"
+origem = "substantivo de processo ou de área, sem plural; mesmo tratamento do equivalente em pt (decisão do pesquisador)"
+
+[[excecoes]]
+termo = "educación técnica"
+idioma = "es"
+tipo = "nao_contavel"
+origem = "substantivo de processo ou de área, sem plural; mesmo tratamento do equivalente em pt (decisão do pesquisador)"
+
+[[excecoes]]
+termo = "educación especial"
+idioma = "es"
+tipo = "nao_contavel"
+origem = "substantivo de processo ou de área, sem plural; mesmo tratamento do equivalente em pt (decisão do pesquisador)"
+
+[[excecoes]]
+termo = "educación inclusiva"
+idioma = "es"
+tipo = "nao_contavel"
+origem = "substantivo de processo ou de área, sem plural; mesmo tratamento do equivalente em pt (decisão do pesquisador)"
+
+[[excecoes]]
+termo = "educación a distancia"
+idioma = "es"
+tipo = "nao_contavel"
+origem = "substantivo de processo ou de área, sem plural; mesmo tratamento do equivalente em pt (decisão do pesquisador)"
+
+[[excecoes]]
+termo = "educación en línea"
+idioma = "es"
+tipo = "nao_contavel"
+origem = "substantivo de processo ou de área, sem plural; mesmo tratamento do equivalente em pt (decisão do pesquisador)"
+
+[[excecoes]]
+termo = "educación digital"
+idioma = "es"
+tipo = "nao_contavel"
+origem = "substantivo de processo ou de área, sem plural; mesmo tratamento do equivalente em pt (decisão do pesquisador)"
+
+[[excecoes]]
+termo = "educación matemática"
+idioma = "es"
+tipo = "nao_contavel"
+origem = "substantivo de processo ou de área, sem plural; mesmo tratamento do equivalente em pt (decisão do pesquisador)"
+
+[[excecoes]]
+termo = "educación científica"
+idioma = "es"
+tipo = "nao_contavel"
+origem = "substantivo de processo ou de área, sem plural; mesmo tratamento do equivalente em pt (decisão do pesquisador)"
+
+[[excecoes]]
+termo = "educación lingüística"
+idioma = "es"
+tipo = "nao_contavel"
+origem = "substantivo de processo ou de área, sem plural; mesmo tratamento do equivalente em pt (decisão do pesquisador)"
+
+[[excecoes]]
+termo = "educación de adultos"
+idioma = "es"
+tipo = "nao_contavel"
+origem = "substantivo de processo ou de área, sem plural; mesmo tratamento do equivalente em pt (decisão do pesquisador)"
+
+[[excecoes]]
+termo = "formación de profesores"
+idioma = "es"
+tipo = "nao_contavel"
+origem = "substantivo de processo ou de área, sem plural; mesmo tratamento do equivalente em pt (decisão do pesquisador)"
+
+[[excecoes]]
+termo = "formación docente"
+idioma = "es"
+tipo = "nao_contavel"
+origem = "substantivo de processo ou de área, sem plural; mesmo tratamento do equivalente em pt (decisão do pesquisador)"
+
+[[excecoes]]
+termo = "diseño instruccional"
+idioma = "es"
+tipo = "nao_contavel"
+origem = "substantivo de processo ou de área, sem plural; mesmo tratamento em en, pt e es (decisão do pesquisador)"

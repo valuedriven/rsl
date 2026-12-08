@@ -43,7 +43,7 @@ como = "exclusões temáticas manifestas na 2ª filtragem; aplicação integral 
 ids = ["CE7", "CE8"]
 rotulo = "Domínio de aplicação educacional"
 destino = "ancora"
-como = "faceta 🟨 (FCT2) como grupo de quatro palavras-raiz, em forma radical"
+como = "faceta 🟨 (FCT2) como grupo de palavras-raiz, em forma radical"
 
 [[criterios]]
 ids = ["CE9"]
@@ -86,6 +86,11 @@ motivo = "redução desta base"
 [[reducao]]
 faceta = "FCT2"
 termo = "instructional design"
+motivo = "redução desta base"
+
+[[reducao]]
+faceta = "FCT2"
+termo = "teacher training"
 motivo = "redução desta base"
 
 [composicao]
@@ -144,7 +149,7 @@ rotulo = "Artefatos, subconjunto específico, no resumo"
 id = "STR2"
 faceta = "FCT2"
 campo = "abstract:"
-termos = ["education", "educational", "learning", "teaching", "learner", "learners"]
+termos = ["education", "educational", "learning", "teaching", "learner", "learners", "teacher training"]
 rotulo = "palavras-raiz no resumo; `learner` e `learners` são forma desta base, fora do quadro da FCT2"
 
 # ------------------------------------------------------------------ §4 execução

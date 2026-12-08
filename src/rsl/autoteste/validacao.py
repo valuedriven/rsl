@@ -861,7 +861,8 @@ def registros(ctx, g):
               "aceite_ReT": True, "termo_adotado": "ontologia"}
     lido = R.le(R.escreve([tabela]), "registro")
     g.testa("TOML ida e volta com acento, aspas, barra invertida, quebra de linha, `#` e a "
-            "lista `termos_localizados`", lido == [tabela], f"{lido!r}")
+            "lista `termos_localizados`",
+            lido == [{**tabela, "origem_da_consulta": R.ORIGEM_AUTOMATICA}], f"{lido!r}")
     texto_t = R.escreve([tabela])
     g.testa("registro: `termos_localizados` é gravado antes de `recomendacao`",
             texto_t.index("termos_localizados =") < texto_t.index("recomendacao ="))
@@ -1003,6 +1004,11 @@ def registros(ctx, g):
          ("falta a identificação", "idioma")),
         ("recomendação `termo livre`", so_id + 'recomendacao = "termo livre"\n',
          ("fora do domínio", "'descritor'", "'sinônimo'", "'ontologia'")),
+        ("origem fora do domínio",
+         so_id + f'consultado_em = "{DATA}"\norigem_da_consulta = "manualx"\n',
+         ("fora do domínio", "origem_da_consulta", "'manualx'", "'ontologia'")),
+        ("origem sem consulta", so_id + 'origem_da_consulta = "manual"\n',
+         ("`origem_da_consulta` sem `consultado_em`", "termos[1]", "'ontologia'")),
         ("aceite textual `aceite_ReT = \"aceito\"`", so_id + 'aceite_ReT = "aceito"\n',
          ("fora do domínio", "'aceito'", "'ontologia'")),
         ("`termos_localizados` que não é lista", so_id + 'termos_localizados = "x"\n',
@@ -1036,11 +1042,27 @@ def registros(ctx, g):
     lido = R.le(so_id + "aceite_ReT = true\n", "registro")
     g.testa("registro: `aceite_ReT = true` é lido como booleano verdadeiro",
             lido[0].get("aceite_ReT") is True, f"{lido}")
+    manual = R.le(so_id + f'consultado_em = "{DATA}"\norigem_da_consulta = "manual"\n',
+                  "registro")
+    g.testa("registro: `origem_da_consulta = \"manual\"` com `consultado_em` é lida e "
+            "preservada", manual[0].get("origem_da_consulta") == R.ORIGEM_MANUAL, f"{manual}")
+    anterior = R.le(so_id + f'consultado_em = "{DATA}"\n', "registro")
+    g.testa("registro: layout anterior (`consultado_em` sem origem) é lido como consulta "
+            "automática", anterior[0].get("origem_da_consulta") == R.ORIGEM_AUTOMATICA,
+            f"{anterior}")
+    texto_origem = R.escreve([{**tabela, "consultado_em": DATA,
+                               "origem_da_consulta": R.ORIGEM_MANUAL}])
+    corpo_origem = texto_origem[texto_origem.index("\n[[termos]]\n"):]
+    g.testa("registro: `origem_da_consulta` é gravada depois de `consultado_em`",
+            corpo_origem.index("consultado_em =")
+            < corpo_origem.index("origem_da_consulta =")
+            < corpo_origem.index("termos_localizados ="), texto_origem[-300:])
     migrado = R.le(antigo, "registro")
     g.testa("registro: layout anterior é lido convertido em memória, com consulta, "
             "recomendação e termo adotado preservados",
             migrado == [{"faceta": "FCT1", "idioma": "pt", "termo_informado": "Ontologia",
                          "consultado_em": DATA,
+                         "origem_da_consulta": R.ORIGEM_AUTOMATICA,
                          "termos_localizados": ["Ontologia (tbci)"], "aceite_ReT": True,
                          "termo_adotado": "Ontologia formal"}], f"{migrado}")
     texto_novo = R.escreve(migrado)
@@ -1065,7 +1087,8 @@ def registros(ctx, g):
     fora = {"faceta": fid, "idioma": idioma, "termo_informado": "termo retirado do autoteste",
             "consultado_em": DATA, "aceite_ReT": True}
     preservada = {"faceta": fid2, "idioma": idioma2, "termo_informado": termo2.upper(),
-                  "consultado_em": DATA, "termos_localizados": ["Y (x)"],
+                  "consultado_em": DATA, "origem_da_consulta": R.ORIGEM_MANUAL,
+                  "termos_localizados": ["Y (x)"],
                   "recomendacao": "descritor", "aceite_ReT": False}
     lidas = [x for x in base if R.chave_de(x) not in {R.chave(fid, idioma, termo),
                                                      R.chave(fid2, idioma2, termo2)}]
@@ -1085,7 +1108,8 @@ def registros(ctx, g):
             mantida.get("termo_informado") == termo2
             and mantida.get("aceite_ReT") is False
             and all(mantida.get(c) == preservada[c] for c in
-                    ("consultado_em", "termos_localizados", "recomendacao", "aceite_ReT")),
+                    ("consultado_em", "origem_da_consulta", "termos_localizados",
+                     "recomendacao", "aceite_ReT")),
             f"{mantida}")
     mesma = [(f_["id"], i) for f_ in d["tabelas"] for i in d["idiomas"]]
     duas = next(((a, b, x) for x in {normaliza(t) for _, _, t in quadro}
@@ -1097,6 +1121,33 @@ def registros(ctx, g):
     desligada = R.sincroniza(d, lidas, ligada=False)
     g.testa("sincronia desligada: o termo retirado permanece no registro (o caso falharia)",
             R.chave_de(fora) in [R.chave_de(x) for x in desligada])
+
+    # Caminho manual: listagem e ação sobre o quadro, sem reconsulta.
+    from ..termos import validacao as V                              # noqa: PLC0415
+    tabs_manual = R.sincroniza(d, [])
+    alvo_manual = next(t for t in tabs_manual
+                       if automaticos(d, t["faceta"], t["idioma"]))
+    adotado_manual = alvo_manual["termo_informado"] + " ajustado"
+    alvo_manual.update({"consultado_em": DATA,
+                        "origem_da_consulta": R.ORIGEM_MANUAL,
+                        "termos_localizados": [R.sugerido(alvo_manual["termo_informado"], "x")],
+                        "recomendacao": R.REC_DESCRITOR, "aceite_ReT": True,
+                        "termo_adotado": adotado_manual})
+    saida_manual = []
+    V.listagem(ctx, d, tabs_manual, saida_manual.append)
+    linha_manual = " ".join(ocorrencias_do_termo(saida_manual, alvo_manual["termo_informado"],
+                                                 alvo_manual["idioma"]))
+    g.testa("listagem: `origem_da_consulta = \"manual\"` é nomeada consulta manual, sem "
+            "confundi-la com a automática",
+            "consulta manual" in linha_manual
+            and "não pela consulta automática" in linha_manual,
+            linha_manual or "sem linha")
+    acoes_manual = V.acoes(d, tabs_manual)
+    g.testa("ações sobre o quadro: o termo manual é adotado como qualquer termo consultado",
+            any(f"substituir {alvo_manual['termo_informado']!r} por "
+                f"{adotado_manual!r}" in x for x in acoes_manual), f"{acoes_manual}")
+    g.testa("termo manual com `consultado_em` não volta a ser consultado",
+            alvo_manual not in V.pendentes(d, tabs_manual))
 
     cod, msgs = resultado(lambda: conferir(ctx.com_validacao(R.escreve(lidas))))
     g.testa("documentos validar reprova o registro dessincronizado, nomeando o termo "
@@ -1587,6 +1638,233 @@ def comando(ctx, g):
     V.listagem(ctx_m.com_validacao(R.escreve(tabs)), dm, tabs, saida.append)
     g.testa("listagem mostra a pendência de validação manual",
             f"pendente de validação manual em {sigla}" in "\n".join(saida))
+
+
+def manifesto(ctx, g):
+    """O gancho de falha, o manifesto passivo em `[dados] temporarios` e o caminho manual do
+    termo interrompido: nada de rede além das respostas em memória."""
+    from ..config import Configuracao                            # noqa: PLC0415
+    from ..leitura import lingua_nativa                          # noqa: PLC0415
+    from ..termos import consulta as C                          # noqa: PLC0415
+    from ..termos import manifesto as M                         # noqa: PLC0415
+    from ..termos import tematres as T                          # noqa: PLC0415
+    from ..termos import validacao as V                         # noqa: PLC0415
+    from . import resultado, temporarios_em                     # noqa: PLC0415
+    d = ctx.protocolo()
+    tabelas = R.sincroniza(d, [])
+    autos = [t for t in tabelas if automaticos(d, t["faceta"], t["idioma"])]
+    if len(autos) < 4:
+        g.falha("manifesto: menos de quatro termos com instrumento Automático")
+        return
+    # Os termos que o `termos buscar --gravar` pularia por ocorrência dos Blocos 1.2 a 1.4
+    # não são consultados: ficam fora do caso.
+    pular0 = V.termos_pulados(d, V.pendencias12(ctx, d, tabelas))
+    livres = [t for t in autos if R.chave_de(t) not in pular0]
+    if len(livres) < 4:
+        g.falha("manifesto: menos de quatro termos consultáveis sem ocorrência dos Blocos 1.2 a 1.4")
+        return
+    pendentes_ = livres[:3]
+    for t in autos[:autos.index(pendentes_[0])]:
+        t["consultado_em"] = DATA
+    base = R.escreve(tabelas)
+    insts = [automaticos(d, t["faceta"], t["idioma"]) for t in pendentes_]
+    alvo = pendentes_[2]
+    falha = {(insts[2][-1]["endereco"], "search", alvo["termo_informado"]):
+             "limite excedido (HTTP 429)"}
+    gravar = types.SimpleNamespace(gravar=True, listar=False)
+    listar = types.SimpleNamespace(gravar=False, listar=False)
+    pausa = 0
+
+    def lista_de_manifestos(ctx_t):
+        return sorted(ctx_t.config.caminho("dados.temporarios")
+                      .glob("consulta_manual_termos_*.md"))
+
+    def contexto_em(pasta):
+        ctx_t, caminho = _ctx_temp(ctx, pasta, base)
+        dado = temporarios_em(copy.deepcopy(ctx_t.config.dado),
+                              pathlib.Path(pasta) / "tmp")
+        return (ctx_t.com_config(Configuracao(dado, ctx_t.config.arquivo))
+                .com_zotero(ctx.zotero)), caminho
+
+    # 1.1 — o gancho recebe o termo interrompido, as restantes, o erro e o histórico.
+    lista_spy = V.pendentes(d, copy.deepcopy(tabelas))
+    k_alvo = next(i for i, x in enumerate(lista_spy)
+                  if R.chave_de(x) == R.chave_de(alvo))
+    restantes_esperadas = [R.chave_de(x) for x in lista_spy[k_alvo + 1:]]
+    spy = []
+    chamar, feitas = rede_falsa(falhas=falha)
+    try:
+        V.consulta_pendentes(d, copy.deepcopy(tabelas), C.Rede(chamar, pausa=pausa),
+                             lambda: None, emite=lambda x: None,
+                             ao_falhar=lambda *a: spy.append(a))
+        erro = None
+    except FonteExterna as e:
+        erro = e
+    ultimo = spy[0][3][-1] if spy and spy[0][3] else None
+    g.testa("gancho de falha: recebe o termo interrompido, as tabelas restantes, o erro e a "
+            "última requisição, sem requisição depois da falha",
+            erro is not None and spy and R.chave_de(spy[0][0]) == R.chave_de(alvo)
+            and [R.chave_de(x) for x in spy[0][1]] == restantes_esperadas
+            and isinstance(spy[0][2], FonteExterna)
+            and "429" in str(spy[0][2])
+            and ultimo == (insts[2][-1]["endereco"], "search", alvo["termo_informado"])
+            and {a for _, t, a in feitas if t == "search"}
+            == {x["termo_informado"] for x in lista_spy[:k_alvo + 1]}, f"{spy} {feitas[-2:]}")
+
+    # 1.2/1.3 — falha no terceiro termo: manifesto gravado, registro dos dois primeiros.
+    with tempfile.TemporaryDirectory() as tmp:
+        ctx_t, caminho = contexto_em(tmp)
+        chamar, feitas = rede_falsa(falhas=falha)
+        try:
+            _quieto(lambda: V.cmd_buscar(ctx_t, gravar, chamar=chamar))
+            erro_busca = None
+        except FonteExterna as e:
+            erro_busca = str(e)
+        arqs = lista_de_manifestos(ctx_t)
+        texto = arqs[0].read_text(encoding="utf-8") if arqs else ""
+        interrompida, _, restantes = texto.partition("## Requisições restantes")
+        g.testa("manifesto: a falha no terceiro termo termina com FONTE_EXTERNA e grava um "
+                "único arquivo com data e hora no nome",
+                erro_busca is not None and len(arqs) == 1
+                and arqs[0].name.startswith("consulta_manual_termos_")
+                and arqs[0].suffix == ".md", f"{erro_busca} {[a.name for a in arqs]}")
+        g.testa("manifesto: a requisição interrompida abre o arquivo, com a URL que falhou",
+                f"| {alvo['termo_informado']} |" in interrompida
+                and T.url(insts[2][-1]["endereco"], "search", alvo["termo_informado"])
+                in interrompida, interrompida[-300:])
+        g.testa("manifesto: as requisições restantes vêm na ordem do quadro, e os termos já "
+                "gravados não constam do arquivo",
+                f"| {pendentes_[0]['termo_informado']} |" not in texto
+                and f"| {pendentes_[1]['termo_informado']} |" not in texto
+                and (not restantes or "search" in restantes),
+                texto[:400])
+        g.testa("manifesto: a causa HTTP 429 avisa que a execução manual só ocorre depois de "
+                "cessada a restrição", "restrição" in texto and "HTTP 429" in texto)
+        g.testa("manifesto: nenhuma quarta requisição é feita",
+                feitas[-1][1:] == ("search", alvo["termo_informado"]), f"{feitas[-2:]}")
+        gravadas = R.le(caminho.read_text(encoding="utf-8"), "registro")
+        primeiras = [t for t in gravadas
+                     if R.chave_de(t) in {R.chave_de(x) for x in pendentes_[:2]}]
+        g.testa("manifesto: os dois primeiros termos continuam gravados, com origem "
+                "automática, e o interrompido fica aguardando consulta",
+                len(primeiras) == 2
+                and all(R.consultado(t) and R.origem(t) == R.ORIGEM_AUTOMATICA
+                        for t in primeiras)
+                and next(t for t in gravadas
+                         if R.chave_de(t) == R.chave_de(alvo)).keys()
+                == {"faceta", "idioma", "termo_informado"},
+                f"{primeiras}")
+
+        # 3.1 — preenchimento manual do terceiro e adoção por `termos validar --gravar`.
+        t3 = next(t for t in gravadas if R.chave_de(t) == R.chave_de(alvo))
+        t3.update({"consultado_em": DATA, "origem_da_consulta": R.ORIGEM_MANUAL,
+                   "termos_localizados": ["forma manual (manual)"],
+                   "termo_recomendado": "forma manual",
+                   "recomendacao": R.REC_DESCRITOR, "aceite_ReT": True,
+                   "termo_adotado": "forma manual adotada"})
+        caminho.write_text(R.escreve(gravadas), encoding="utf-8")
+        # Contexto novo: o texto do registro fica em memória por execução.
+        ctx_manual = ctx_t.com_validacao(caminho.read_text(encoding="utf-8"))
+        antes = lista_de_manifestos(ctx_t)
+        chamar, feitas = rede_falsa()
+        cod, out = _quieto(lambda: V.cmd_buscar(ctx_manual, gravar, chamar=chamar))
+        buscados = {a for _, t, a in feitas if t == "search"}
+        g.testa("termo manual: a leitura aceita e o `termos buscar --gravar` seguinte não o "
+                "reconsulta nem grava manifesto",
+                cod == Saida.OK and alvo["termo_informado"] not in buscados
+                and lista_de_manifestos(ctx_t) == antes,
+                f"{cod.name} {sorted(buscados)[:3]}")
+        ctx_v = ctx_manual.com_validacao(caminho.read_text(encoding="utf-8"))
+        cod_v, out_v = _quieto(lambda: V.cmd_validar(ctx_v, gravar, chamar=chamar))
+        protocolo_t = ctx_t.config.protocolo().read_text(encoding="utf-8")
+        g.testa("termo manual: `termos validar --gravar` aplica ao quadro a adoção do termo "
+                "manual, como em qualquer termo consultado",
+                cod_v == Saida.OK and "forma manual adotada" in protocolo_t
+                and "aplicado ao quadro do protocolo nesta execução" in out_v,
+                f"{cod_v.name} {out_v[-200:]}")
+
+    # Cabeçalho e alternativas, sem rede: instrumento interrompido, prefixo e restrição.
+    erro_fonte = FonteExterna("limite excedido (HTTP 429)")
+    historico = [(insts[0][0]["endereco"], "search", pendentes_[0]["termo_informado"])]
+    cabecalho = M.texto(d, pendentes_[0], pendentes_[1:], erro_fonte, historico, 0)
+    g.testa("manifesto: o cabeçalho nomeia o instrumento interrompido",
+            any(linha.startswith("- Termo e instrumento interrompidos")
+                and insts[0][0]["sigla"] in linha
+                for linha in cabecalho.splitlines()), cabecalho[:400])
+    g.testa("manifesto: a consulta por prefixo (`suggestDetails`) aparece como alternativa "
+            "para os termos restantes, sem substituir a consulta principal",
+            "Alternativa por prefixo" in cabecalho
+            and "não substitui a consulta principal" in cabecalho
+            and T.url(insts[1][0]["endereco"], "suggestDetails",
+                      pendentes_[1]["termo_informado"]) in cabecalho,
+            cabecalho[-600:])
+    captcha = M.texto(d, pendentes_[0], [], FonteExterna("página com marca de captcha"), [], 0)
+    proibido = M.texto(d, pendentes_[0], [], FonteExterna("bloqueio (HTTP 403)"), [], 0)
+    g.testa("manifesto: captcha e HTTP 403 também avisam que a execução manual só ocorre "
+            "depois de cessada a restrição",
+            "restrição" in captcha and "restrição" in proibido)
+
+    # Sem falha: nenhum manifesto. Sem `--gravar`: nenhuma requisição e nenhum manifesto.
+    with tempfile.TemporaryDirectory() as tmp:
+        ctx_t, _ = contexto_em(tmp)
+        chamar, feitas = rede_falsa()
+        cod, _ = _quieto(lambda: V.cmd_buscar(ctx_t, gravar, chamar=chamar))
+        g.testa("manifesto: todos os termos consultados sem falha não grava manifesto",
+                cod == Saida.OK and not lista_de_manifestos(ctx_t), cod.name)
+    with tempfile.TemporaryDirectory() as tmp:
+        ctx_t, _ = contexto_em(tmp)
+        chamar, feitas = rede_falsa()
+        _quieto(lambda: V.cmd_buscar(ctx_t, listar, chamar=chamar))
+        g.testa("manifesto: o plano sem `--gravar` não faz requisição nem grava manifesto",
+                not feitas and not lista_de_manifestos(ctx_t))
+
+    # Falha ao gravar o manifesto não mascara a FONTE_EXTERNA.
+    with tempfile.TemporaryDirectory() as tmp:
+        ctx_t, caminho = contexto_em(tmp)
+        original = V.M.grava
+        V.M.grava = lambda *a, **k: (_ for _ in ()).throw(OSError("permissão negada"))
+        try:
+            chamar, feitas = rede_falsa(falhas=falha)
+            cod, msgs = resultado(lambda: V.cmd_buscar(ctx_t, gravar, chamar=chamar))
+        finally:
+            V.M.grava = original
+        g.testa("manifesto: falha ao gravar termina com FONTE_EXTERNA, nomeia a causa "
+                "original e a falha do arquivo, sem mascarar o erro",
+                cod == Saida.FONTE_EXTERNA and "429" in msgs[0]
+                and "permissão negada" in msgs[0] and "manifesto" in msgs[0], f"{msgs[:1]}")
+        gravadas = R.le(caminho.read_text(encoding="utf-8"), "registro")
+        g.testa("manifesto: a falha de escrita mantém o registro já gravado",
+                len([t for t in gravadas if R.consultado(t)]) == 2, f"{gravadas[:3]}")
+
+    # Outros comandos que consultam não gravam manifesto.
+    with tempfile.TemporaryDirectory() as tmp:
+        ctx_t, _ = contexto_em(tmp)
+        chamar, feitas = rede_falsa(falhas=falha)
+        resultado(lambda: V.cmd_validar(ctx_t, gravar, chamar=chamar))
+        g.testa("manifesto: `termos validar --gravar` não grava manifesto de consulta manual",
+                not lista_de_manifestos(ctx_t))
+    with tempfile.TemporaryDirectory() as tmp:
+        ctx_t, _ = contexto_em(tmp)
+        nao_nativa = next(i for i in d["idiomas"] if i != lingua_nativa(d["idiomas"]))
+        termo = d["tabelas"][0]["termos"][nao_nativa][0]
+        chamar, feitas = rede_falsa(falhas={(insts[0][0]["endereco"], "search"): "erro de rede"})
+        resultado(lambda: V.cmd_versoes(
+            ctx_t, types.SimpleNamespace(faceta=d["tabelas"][0]["id"], idioma=nao_nativa,
+                                         termo=[termo]), chamar=chamar))
+        g.testa("manifesto: `versoes validar` não grava manifesto de consulta manual",
+                not lista_de_manifestos(ctx_t))
+
+    # Contraprova: sem o gancho, a mesma falha não grava arquivo.
+    with tempfile.TemporaryDirectory() as tmp:
+        ctx_t, _ = contexto_em(tmp)
+        chamar, feitas = rede_falsa(falhas=falha)
+        try:
+            V.consulta_pendentes(d, R.le(base, "registro"), C.Rede(chamar, pausa=pausa),
+                                 lambda: None, emite=lambda x: None)
+        except FonteExterna:
+            pass
+        g.testa("manifesto: com o gancho desligado, a mesma falha não grava arquivo (o caso "
+                "falharia)", not lista_de_manifestos(ctx_t))
 
 
 # ------------------------------------------------ edição do quadro pelo --gravar

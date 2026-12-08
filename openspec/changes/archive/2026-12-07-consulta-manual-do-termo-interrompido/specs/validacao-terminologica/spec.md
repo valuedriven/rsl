@@ -131,17 +131,17 @@ preservada, e a sincronização SHALL preservar o campo.
 ### Requirement: Registro por termo em TOML
 O registro SHALL ser um único TOML, no caminho de `[dados] validacao`, com uma tabela
 `[[termos]]` por termo do quadro, identificada por `faceta`, `idioma` e `termo_informado`. Os
-campos do script SHALL ser `consultado_em`, `recomendacao`, `termos_localizados` e
-`termo_recomendado`; os do pesquisador, `aceite_ReT` e `termo_adotado`; `origem_da_consulta`
-SHALL ser escrito pelo script (`"automática"`) ou pelo pesquisador (`"manual"`, só no termo
-interrompido), depois de `consultado_em`. `aceite_ReT` SHALL ser
-booleano, e a ausência significa sem decisão. A leitura SHALL aceitar o layout anterior e
-convertê-lo em memória: `termo` → `termo_informado`, `termos_recomendados` →
-`termos_localizados`, `parecer_ReT = ok`/`não` → `aceite_ReT = true`/`false`, e valor vazio →
-ausente; o primeiro `--gravar` SHALL regravar o arquivo no layout novo, preservando os demais
-campos. Nome antigo e nome novo na mesma tabela, campo desconhecido, campo retirado
-(`instrumento`, `termo_encontrado`, `encontrados`), identificação ausente ou chave repetida
-MUST reprovar, nomeando a tabela.
+campos do script SHALL ser `consultado_em`, `origem_da_consulta`, `termos_localizados`,
+`termo_recomendado` e `recomendacao`, nessa ordem; os do pesquisador, `recusa_padronizacao`,
+`termo_adotado` e `aceite_ReT`, este por último. `origem_da_consulta` SHALL ser escrito pelo
+script (`"automática"`) ou pelo pesquisador (`"manual"`, só no termo interrompido). `aceite_ReT`
+SHALL ser booleano ou vazio, e o vazio ou a ausência significam sem decisão. A leitura SHALL
+aceitar o layout anterior e convertê-lo em memória: `termo` → `termo_informado`,
+`termos_recomendados` → `termos_localizados`, `parecer_ReT = ok`/`não` → `aceite_ReT =
+true`/`false`, e valor vazio → ausente; o primeiro `--gravar` SHALL regravar o arquivo no layout
+novo, preservando os demais campos. Nome antigo e nome novo na mesma tabela, campo desconhecido,
+campo retirado (`instrumento`, `termo_encontrado`, `encontrados`), identificação ausente ou
+chave repetida MUST reprovar, nomeando a tabela.
 
 #### Scenario: Termo com descritor
 - **WHEN** `teaching methods` (FCT3, en) foi consultado e a UNESCO o devolveu como preferido

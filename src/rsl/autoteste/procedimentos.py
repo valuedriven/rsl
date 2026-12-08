@@ -2288,3 +2288,23 @@ def restricao_as_sementes(ctx, g):
     cod_d, _ = _codigo(lambda: compoe(sigla, dado5, d5, SemRecusaVazia))
     g.testa(f"com a recusa do grupo vazio desligada, o caso falharia [{sigla}]",
             cod_d != P, cod_d.name)
+
+
+def diferenca_do_ensaio(ctx, g):
+    """O resumo de `busca gerar` em ensaio lista cada termo de campo (`campo:"locução"`)
+    inteiro. Partido em pedaços, um pedaço que já existia noutro termo esconde o acréscimo
+    (`environment"` de `educational environment` cobria `learning environment`)."""
+    velho = ('(abstract:"educational environment" OR abstract:"educational environments" '
+             'OR abstract:"teaching activity")')
+    novo = ('(abstract:"educational environment" OR abstract:"educational environments" '
+            'OR abstract:"learning environment" OR abstract:"learning environments")')
+    saida = "\n".join(PR.diferenca(velho, novo))
+    g.testa("acréscimo de locução com palavra já presente aparece inteiro",
+            '+2 −1' in saida and 'abstract:"learning environment"' in saida
+            and 'abstract:"learning environments"' in saida, saida)
+    g.testa("retirada de locução aparece inteira",
+            'retira abstract:"teaching activity"' in saida, saida)
+    itens = [t for parte in re.findall(r'(?:acrescenta|retira) ([^;]+)', saida)
+             for t in parte.strip().split(", ")]
+    g.testa("nenhum pedaço de locução no resumo",
+            itens and all(t.count('"') % 2 == 0 for t in itens), saida)
