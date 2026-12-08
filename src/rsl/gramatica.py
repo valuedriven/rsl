@@ -1498,11 +1498,11 @@ TEXTO_FIXO = {
                  "sobre a união das bases. A recuperação por base indica qual base e qual "
                  "faceta falharam.",
 }
-EXECUCAO_TEXTO = {"executada": "executar e exportar: é o corpus desta base",
+EXECUCAO_TEXTO = {PAPEL_EXECUTADA: "executar e exportar: é o corpus desta base",
                   PAPEL_CONTROLE: "executar uma única vez, na mesma data; não compõe o corpus",
                   "fidelidade": "executar só para o teste de fidelidade da derivação",
                   "derivada": "não executar; derivação local"}
-ESTATUTO_FRASE = {"executada": "Executada e exportada nesta base.",
+ESTATUTO_FRASE = {PAPEL_EXECUTADA: "Executada e exportada nesta base.",
                   PAPEL_CONTROLE: f"{EXPRESSAO_CONTROLE.capitalize()} de sensibilidade — executada uma única vez; não compõe o "
                            "corpus.",
                   "fidelidade": "Derivada localmente — executar apenas no teste de "

@@ -192,12 +192,12 @@ def relata(d):
             L.append(f"         alinhada sem termo em campo nenhum (indício de lacuna de "
                      f"vocabulário): {', '.join(lacuna)}")
     L.append("")
-    L_exec, satisfeitas_exec = composicao(d, ens, d["executada"])
+    L_exec, satisfeitas_exec = composicao(d, ens, d[G.PAPEL_EXECUTADA])
     L += L_exec
     if d.get(G.PAPEL_CONTROLE) and d[G.PAPEL_CONTROLE] != d[G.PAPEL_EXECUTADA]:
         L_controle, satisfeitas_controle = composicao(d, ens, d[G.PAPEL_CONTROLE])
         L += L_controle
-        grupos_exec = _grupos(d, d["executada"])
+        grupos_exec = _grupos(d, d[G.PAPEL_EXECUTADA])
         so_controle = [(e, pf) for e, pf in ens
                     if e["id"] in satisfeitas_controle and e["id"] not in satisfeitas_exec]
         if so_controle:

@@ -32,14 +32,14 @@ agrupado com outro; fica como registro distinto e é relatado.
 
 ### Requirement: Corpus da deduplicação
 O corpus da deduplicação SHALL ser o mesmo da derivação: só as execuções da expressão que o
-protocolo declara executada, com status válido e estado não excluído. As execuções da sonda
+protocolo declara executada, com status válido e estado não excluído. As execuções da expressão de controle
 e as execuções diretas das expressões de conferência MUST NOT ser lidas, movidas nem
 contadas, e o relato SHALL nomeá-las como deixadas de fora.
 
-#### Scenario: Sonda fora do corpus
-- **WHEN** o mesmo estudo aparece na execução da executada e na da sonda
-- **THEN** a sonda não é lida nem tocada no Zotero, o item da executada permanece, e os
-  registros lidos da sonda não entram na contagem dos únicos
+#### Scenario: Expressão de controle fora do corpus
+- **WHEN** o mesmo estudo aparece na execução da executada e na da expressão de controle
+- **THEN** a expressão de controle não é lida nem tocada no Zotero, o item da executada permanece, e os
+  registros lidos da expressão de controle não entram na contagem dos únicos
 
 ### Requirement: Primeira ocorrência permanece
 A ordem do corpus SHALL ser a das bases na tabela do protocolo e, dentro de cada base, a das

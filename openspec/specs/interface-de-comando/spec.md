@@ -22,21 +22,21 @@ projeto. Os subcomandos canônicos SHALL ser estes:
 - `configuracao mostrar`;
 - `termos validar`, `termos padronizar`, `termos buscar` e `termos sugerir`;
 - `versoes validar <faceta> <idioma> <termo>...`;
-- `versoes validar <faceta> <idioma> <termo>...`;
 - `strings gerar`;
 - `catalogo gerar`;
 - `cobertura ensaiar`, `recuperacao medir`, `recuperacao diagnosticar <base>`,
   `fidelidade medir`, `sensibilidade medir`, `sensibilidade diagnosticar <base>`,
   `sensibilidade simular <base>` e `indicadores gerar [<base>]`;
 - `sementes sincronizar`;
-- `busca iniciar <base>`, `sondagem executar <base> [<SDn>]` e `busca gerar [<base>]`;
+- `base iniciar <base>`, `sondagem executar <base> [<SDn>]` e `base gerar [<base>]`;
 - `execucoes importar` e `execucoes obter`;
 - `registros deduplicar`, `registros complementar` e `registros derivar`;
 - `expressoes derivar`;
-- `triagem derivar`.
+- `filtragem derivar`.
 
-Os nomes antigos de comando definidos nas changes `namespace-de-comandos-e-skills` e
-`padronizar-comandos` MUST NOT ser aceitos, conforme o requisito “Nomes antigos recusados”.
+Os nomes antigos de comando definidos nas changes `namespace-de-comandos-e-skills`,
+`padronizar-comandos` e `refatoracao-terminologica` MUST NOT ser aceitos, conforme os
+requisitos “Nomes antigos recusados” e “Nomes retirados pela refatoração terminológica”.
 Os scripts `src/protocolo.py`, `src/derivar_expressoes.py`, `src/validar_termos.py` e
 `src/gen_semente.py` MUST NOT continuar existindo como ponto de entrada. Os subcomandos
 `termos sondar`, `termos exportar`, `termos importar` e `termos recomendar` MUST NOT
@@ -44,26 +44,28 @@ existir, porque `termos validar` e `termos buscar` os absorveram. Os subcomandos
 `sementes copiar`, `sementes metadados` e `sementes completar` MUST NOT existir, porque
 `sementes sincronizar` os absorveu: a cópia, os metadados e o complemento são etapas dele. O
 subcomando `aderencia planilhar` MUST NOT existir, porque a planilha de aderência foi
-retirada. Os grupos `procedimentos` e `sondagens` e o subcomando `busca registrar` MUST NOT
-existir, porque os passos da busca passaram ao grupo `busca` (“Nomes antigos
-recusados”).
+retirada. Os grupos `procedimentos`, `sondagens`, `busca` e `triagem` MUST NOT existir: os
+passos de preparação da base passaram ao grupo `base`, e a ordem de leitura da 1ª filtragem,
+ao grupo `filtragem`.
 
 #### Scenario: Ajuda
 - **WHEN** se executa `python3 -m rsl` sem subcomando
-- **THEN** a ajuda lista apenas os subcomandos canônicos, inclusive `busca`, `projeto mostrar` e `projeto avaliar`, e a saída tem o código USO
+- **THEN** a ajuda lista apenas os subcomandos canônicos, inclusive `base`, `filtragem`,
+  `projeto mostrar` e `projeto avaliar`, não lista `busca` nem `triagem`, e a saída tem o
+  código USO
 
 #### Scenario: Ajuda do subcomando de geração
 - **WHEN** se executa `python3 -m rsl strings gerar -h`
 - **THEN** a ajuda mostra a opção `--gravar` e diz que, sem ela, nada é gravado
 
 #### Scenario: Ajuda da geração dos procedimentos
-- **WHEN** se executa `python3 -m rsl busca gerar -h`
+- **WHEN** se executa `python3 -m rsl base gerar -h`
 - **THEN** a ajuda mostra a base opcional e a opção `--gravar`. Diz também que, sem a
   base, o comando age sobre todas as bases, que, sem `--gravar`, nada é gravado, e que o
   procedimento é saída e se edita pela fonte
 
 #### Scenario: Ajuda do início da fonte
-- **WHEN** se executa `python3 -m rsl busca iniciar -h`
+- **WHEN** se executa `python3 -m rsl base iniciar -h`
 - **THEN** a ajuda diz que o comando cria a fonte de uma base já registrada no protocolo, com
   os campos não deriváveis marcados `PENDENTE`, e que não sobrescreve fonte existente
 
@@ -82,7 +84,7 @@ recusados”).
 
 #### Scenario: Ajuda das ações da derivação
 - **WHEN** se executa `python3 -m rsl expressoes derivar -h`, `python3 -m rsl registros derivar -h`
-  ou `python3 -m rsl triagem derivar -h`
+  ou `python3 -m rsl filtragem derivar -h`
 - **THEN** a ajuda nomeia o arquivo que a ação grava e remete às outras duas
 
 #### Scenario: Script antigo
@@ -135,7 +137,7 @@ recusados”).
   próximo passo, sem exigir outra conferência
 
 #### Scenario: Impacto canônico
-- **WHEN** se executa `python3 -m rsl dependencias mostrar CT3`
+- **WHEN** se executa `python3 -m rsl dependencias mostrar QT3`
 - **THEN** a saída lista os dependentes do componente, com a ação de cada aresta
 
 #### Scenario: Cascata canônica
@@ -189,7 +191,7 @@ correspondência:
 | `--sensibilidade` | `sensibilidade medir` |
 
 O comportamento exigido por essas specs MUST NOT mudar com a troca de nome. `--sincronizar`
-não tem sucessor: requisito que o cite fica sem efeito. `--sonda`, `--exportar` e
+não tem sucessor: requisito que o cite fica sem efeito. `--expressão de controle`, `--exportar` e
 `--importar` também não têm sucessor, porque `termos validar` os absorveu: requisito que os
 cite fica sem efeito. Requisito que exija de
 `gen_semente.py` a gravação da planilha de aderência também fica sem efeito, porque a
@@ -199,8 +201,8 @@ planilha foi retirada.
 - **WHEN** uma spec exige que `--conferir` reprove um defeito
 - **THEN** `python3 -m rsl documentos validar` reprova esse defeito
 
-#### Scenario: Requisito da sonda antiga
-- **WHEN** uma spec exige que `--sonda` mostre um endereço
+#### Scenario: Requisito da expressão de controle antiga
+- **WHEN** uma spec exige que `--expressão de controle` mostre um endereço
 - **THEN** o requisito fica sem efeito, e a verificação do endereço é a pré-checagem de
   `termos validar --gravar`
 
@@ -642,7 +644,7 @@ comando; o manifesto declara `sem_filtro = true` na entrada.
 
 ### Requirement: Ajuda do ensaio seco com cobertura lexical
 A ajuda de `cobertura ensaiar` SHALL nomear o comando como cobertura lexical em dry run, sobre
-a cópia do Zotero, e as composições que ele relata (facetas âncora, executada e sonda), e SHALL
+a cópia do Zotero, e as composições que ele relata (facetas âncora, executada e expressão de controle), e SHALL
 dizer que o dry run é distinto da recuperação das sementes de `recuperacao medir`, a única que
 se compara ao limiar, e que o comando não grava arquivo.
 
@@ -720,9 +722,62 @@ lista: `BASE`, `EXPRESSAO`, `SDn`, `FACETA`, `FCTn`, `IDIOMA`, `TERMO`, `COMPONE
 não é placeholder. Placeholder novo exige incluí-lo nesta lista e no parser.
 
 #### Scenario: Base de busca
-- **WHEN** se executa `python3 -m rsl busca gerar -h`
+- **WHEN** se executa `python3 -m rsl base gerar -h`
 - **THEN** a sinopse mostra `BASE` como alvo opcional, e não `SIGLA`
 
 #### Scenario: Mesmo valor, mesmo placeholder
 - **WHEN** se compara a ajuda de `execucoes obter` com a de `registros complementar`
 - **THEN** as duas mostram `--execucao ID`
+
+### Requirement: Nomes retirados pela refatoração terminológica
+Os comandos `busca iniciar`, `busca gerar` e `triagem derivar` MUST terminar com o código
+USO, sem executar operação e sem gravar, e MUST NOT encaminhar a `base iniciar`,
+`base gerar` ou `filtragem derivar` nem aceitar alias. O autoteste SHALL provar a recusa,
+com contraprova de que o canônico é aceito, e SHALL falhar quando o nome antigo é
+reintroduzido numa cópia do parser.
+
+#### Scenario: Geração pelo grupo antigo
+- **WHEN** se executa `python3 -m rsl busca gerar wos --gravar`
+- **THEN** a saída tem o código USO, `buscas/wos/procedimento.md` não muda, e `base gerar wos`
+  é aceito pelo parser
+
+#### Scenario: Ordem da filtragem pelo nome antigo
+- **WHEN** se executa `python3 -m rsl triagem derivar`
+- **THEN** a saída tem o código USO, nenhum arquivo é gravado, e `filtragem derivar` é aceito
+  pelo parser
+
+#### Scenario: Recusa desligada
+- **WHEN** o autoteste reintroduz o grupo `busca` numa cópia do parser
+- **THEN** o caso de nome retirado falha
+
+### Requirement: Chaves retiradas pela refatoração terminológica
+As chaves `[saidas] ordem_triagem` e `capacidade_triagem` do `config.toml` MUST reprovar com
+o código CONFIGURACAO, com mensagem que nomeie a chave nova (`[saidas] ordem_filtragem`,
+`capacidade_filtragem`).
+
+#### Scenario: Chave antiga da saída
+- **WHEN** o `config.toml` traz `[saidas] ordem_triagem`
+- **THEN** qualquer subcomando que lê a configuração sai com CONFIGURACAO, e a mensagem nomeia
+  `[saidas] ordem_filtragem`
+
+### Requirement: Papel da expressão de controle nas saídas
+A expressão formada exatamente pelas facetas âncora SHALL ser nomeada "expressão de controle"
+na ajuda, nas mensagens, nos relatórios, nos arquivos gravados e nos cabeçalhos que os
+comandos escrevem, e `controle` nas chaves de saída legível por máquina (`--json`). Nenhuma
+saída de comando MUST usar "sonda" para designar esse papel. "Sondagem" continua designando
+só a sondagem de sintaxe da base.
+
+#### Scenario: Configuração exibida
+- **WHEN** se executa `python3 -m rsl configuracao mostrar`
+- **THEN** a saída traz `controle: EB5` ao lado de `executada: EB4`, com a origem
+  `protocolo (composição)`, e não traz `sonda`
+
+#### Scenario: Relatório de indicadores
+- **WHEN** se executa `python3 -m rsl indicadores gerar`
+- **THEN** o relatório nomeia a EB5 como expressão de controle, e a palavra "sonda" não
+  aparece nele
+
+#### Scenario: Prova por construção
+- **WHEN** o autoteste troca, numa cópia, o nome declarado do papel
+- **THEN** a ajuda e o relatório sintético passam a exibir o nome trocado, o que prova que
+  nenhum literal do papel está repetido fora da declaração

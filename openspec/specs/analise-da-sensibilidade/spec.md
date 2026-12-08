@@ -2,25 +2,25 @@
 
 ## Purpose
 
-Explicar a perda medida pela sonda de sensibilidade de uma base: o que os registros
+Explicar a perda medida pela expressão de controle de sensibilidade de uma base: o que os registros
 elegíveis da amostra têm que a executada não alcança, quais termos os alcançariam e quanto
-cada ampliação do vocabulário custaria, estimado localmente sobre a exportação da sonda.
+cada ampliação do vocabulário custaria, estimado localmente sobre a exportação da expressão de controle.
 
 ## Requirements
 
 ### Requirement: Entrada da análise
 `sensibilidade diagnosticar <base>` e `sensibilidade simular <base>` SHALL ler a amostra
 classificada de `[analise] sensibilidade` da base e as exportações registradas da executada e
-da sonda. Amostra com linha sem `elegivel`, base sem as duas execuções ou arquivo de
+da expressão de controle. Amostra com linha sem `elegivel`, base sem as duas execuções ou arquivo de
 sensibilidade ausente saem com DADOS, sem gravar, nomeando o que falta.
 
 #### Scenario: Amostra incompleta
 - **WHEN** 4 das 53 linhas da amostra da Scopus estão classificadas
 - **THEN** o comando sai com DADOS, informando 4 de 53 e remetendo à classificação
 
-#### Scenario: Sonda não registrada
-- **WHEN** a base não tem execução registrada da sonda
-- **THEN** o comando sai com DADOS, nomeando a sonda e a base
+#### Scenario: Expressão de controle não registrada
+- **WHEN** a base não tem execução registrada da expressão de controle
+- **THEN** o comando sai com DADOS, nomeando a expressão de controle e a base
 
 #### Scenario: Arquivo de sensibilidade no lugar antigo
 - **WHEN** existe `data/sensibilidade_scopus.toml` e não existe
@@ -28,14 +28,14 @@ sensibilidade ausente saem com DADOS, sem gravar, nomeando o que falta.
 - **THEN** o comando sai com DADOS, nomeando o caminho de `[analise] sensibilidade`, e não lê
   o arquivo de `data/`
 
-### Requirement: Perda definida pela sonda e pela executada
-O conjunto analisado SHALL ser o dos registros da sonda que a executada não traz, chaveados
+### Requirement: Perda definida pela expressão de controle e pela executada
+O conjunto analisado SHALL ser o dos registros da expressão de controle que a executada não traz, chaveados
 como na sensibilidade. Cada registro da amostra SHALL ser casado com esse conjunto pela
 chave; linha da amostra sem par sai com DADOS, sem gravar.
 
 #### Scenario: Amostra da Scopus
 - **WHEN** a amostra tem 53 linhas, todas classificadas, e a perda tem 949 registros
-- **THEN** os 53 se casam com registros da exportação da sonda, com título, resumo e
+- **THEN** os 53 se casam com registros da exportação da expressão de controle, com título, resumo e
   palavras-chave
 
 ### Requirement: Facetas reconhecidas na amostra
@@ -138,7 +138,7 @@ intervalo de Wilson), não elegíveis recuperados e registros acrescentados à e
 
 #### Scenario: Faceta âncora recusada
 - **WHEN** se passa `--termo FCT1 ontology`
-- **THEN** o comando sai com USO: a perda está dentro das âncoras da sonda, e ampliar âncora
+- **THEN** o comando sai com USO: a perda está dentro das âncoras da expressão de controle, e ampliar âncora
   não se simula sobre ela
 
 #### Scenario: Faceta inexistente
@@ -162,7 +162,7 @@ conferência de fidelidade como a medida dessa aproximação.
   remissão a `fidelidade medir`
 
 ### Requirement: Autoteste prova a análise
-O autoteste SHALL provar, com exportações sintéticas da executada e da sonda e uma amostra
+O autoteste SHALL provar, com exportações sintéticas da executada e da expressão de controle e uma amostra
 classificada, o casamento da amostra, a exclusão de candidato reconhecido por faceta não
 âncora ou igual a termo de âncora, a permanência do que só contém termo de âncora, o
 agrupamento por formas de número, a contagem da simulação e a recusa por amostra incompleta.
@@ -455,7 +455,7 @@ depender desse número.
 
 ### Requirement: Sensibilidade recusa execução defasada
 `sensibilidade medir` MUST recusar com REPROVADO a base em que alguma execução lida da
-executada ou da sonda está defasada: texto registrado diferente do texto vigente da expressão
+executada ou da expressão de controle está defasada: texto registrado diferente do texto vigente da expressão
 na fonte da base, ou sem texto registrado. A recusa SHALL vir antes de qualquer gravação e
 nomear base, expressão, execução e motivo, com a ação que a corrige. Sem base, as demais
 bases SHALL ser processadas, e o código de saída é o mais grave.
@@ -472,7 +472,7 @@ bases SHALL ser processadas, e o código de saída é o mais grave.
 - **THEN** o arquivo fica byte a byte como estava, e a leitura e a perda em `tmp/` não são
   regravadas
 
-#### Scenario: Só a sonda defasada
+#### Scenario: Só a expressão de controle defasada
 - **WHEN** a EB4 da WoS tem o texto vigente e a EB5 não
 - **THEN** o comando sai com REPROVADO, nomeando só a EB5 da WoS
 
@@ -492,7 +492,7 @@ bases SHALL ser processadas, e o código de saída é o mais grave.
 ### Requirement: Simulação recusa execução defasada
 `sensibilidade diagnosticar` e `sensibilidade simular` MUST recusar com REPROVADO, antes de
 qualquer gravação, a base em que
-alguma execução lida da executada ou da sonda está defasada, pelo mesmo critério e com o
+alguma execução lida da executada ou da expressão de controle está defasada, pelo mesmo critério e com o
 mesmo relato de `sensibilidade medir`.
 
 #### Scenario: Perda de execução antiga
@@ -505,7 +505,7 @@ mesmo relato de `sensibilidade medir`.
 - **WHEN** a execução está defasada e a amostra está incompleta
 - **THEN** o comando sai com REPROVADO pela defasagem, sem chegar a ler a amostra
 
-### Requirement: Autoteste prova a recusa da defasagem nas conferências da sonda
+### Requirement: Autoteste prova a recusa da defasagem nas conferências da expressão de controle
 O autoteste SHALL provar, com exportações sintéticas, que `sensibilidade medir`,
 `sensibilidade diagnosticar` e `sensibilidade simular` recusam a execução defasada e a sem texto sem gravar, e que aceitam a
 vigente; cada caso MUST falhar com a guarda desligada.

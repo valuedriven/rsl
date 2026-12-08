@@ -68,7 +68,7 @@ class Busca:
         self.memo = getattr(ctx, "memo", None)
         self.faceta_de = {v["id"]: fid for fid, v in d["strings"].items()}
         self.grupos = grupos_em_facetas(d["expressoes"], self.faceta_de)
-        self.executada = d["executada"]
+        self.executada = d[G.PAPEL_EXECUTADA]
         self.controle = d[G.PAPEL_CONTROLE]
         self.ancoras = {f["id"] for f in d["facetas"] if f.get("ancora")}
         # Recorte temporal do protocolo, aplicado como CONFERÊNCIA: o filtro de ano vai na

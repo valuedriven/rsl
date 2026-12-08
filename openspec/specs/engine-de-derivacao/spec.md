@@ -22,7 +22,7 @@ de base.
 - **THEN** ela não contém `TS=`, `TITLE-ABS-KEY`, `abstract:` nem outro campo de base
 
 #### Scenario: Mesma string para bases diferentes
-- **WHEN** o engine roda com a mesma STR visual e o mesmo CT para duas bases
+- **WHEN** o engine roda com a mesma STR visual e o mesmo QT para duas bases
 - **THEN** a string genérica é a mesma, porque o engine não conhece a base
 
 ### Requirement: Padrão reconhecido gera variantes marcadas
@@ -32,18 +32,18 @@ SHALL ser marcada com a origem (`singular`, `padrão N+PREP+N`, `padrão ADJ+N` 
 e com o estado de revisão. A forma original MUST NOT ser sobrescrita.
 
 #### Scenario: N+ADJ deriva N+PREP+N
-- **WHEN** o CT3 traz `prática educacional` em pt, no padrão `N+ADJ`
+- **WHEN** o QT3 traz `prática educacional` em pt, no padrão `N+ADJ`
 - **THEN** a string genérica traz `prática de ensino` como variante marcada, além de
   `prática educacional`
 
 #### Scenario: ADJ+N deriva N+PREP+N
-- **WHEN** o CT3 traz `educational practice` em en, no padrão `ADJ+N`
+- **WHEN** o QT3 traz `educational practice` em en, no padrão `ADJ+N`
 - **THEN** a string genérica traz `practice of education` como variante marcada, além de
   `educational practice`
 
 #### Scenario: Variante não substitui a original
 - **WHEN** o engine gera uma variante de padrão para um termo
-- **THEN** a forma original continua na string genérica e no CT
+- **THEN** a forma original continua na string genérica e no QT
 
 ### Requirement: Indecição não vira fato
 Quando o padrão não for reconhecível sem ambiguidade, o engine MUST manter a forma original
@@ -51,11 +51,11 @@ e registrar o termo como `indeterminado`. O engine MUST NOT inventar variante pa
 gerúndio, locução com preposição que muda o núcleo ou termo de classe ambígua.
 
 #### Scenario: Composto
-- **WHEN** o CT2 traz `ensino-aprendizagem`
+- **WHEN** o QT2 traz `ensino-aprendizagem`
 - **THEN** a string genérica mantém `ensino-aprendizagem` e não gera variante de padrão
 
 #### Scenario: Locução ambígua
-- **WHEN** o CT4 traz `fator de rendimento escolar`
+- **WHEN** o QT4 traz `fator de rendimento escolar`
 - **THEN** a string genérica mantém a forma e registra `indeterminado`
 
 ### Requirement: Ordenação e composição genérica
@@ -72,13 +72,13 @@ A composição genérica MUST NOT aplicar campo, filtro ou sintaxe de base.
 - **WHEN** o engine roda duas vezes com a mesma entrada
 - **THEN** a string genérica e a composição são idênticas
 
-### Requirement: Engine não altera CT nem STR visual
-O engine SHALL ser somente leitura sobre o CT e a STR visual. A saída do engine MUST NOT
+### Requirement: Engine não altera QT nem STR visual
+O engine SHALL ser somente leitura sobre o QT e a STR visual. A saída do engine MUST NOT
 alterar o protocolo, a STR visual nem o arquivo de exceções.
 
 #### Scenario: Entrada intacta
 - **WHEN** o engine produz a string genérica
-- **THEN** o CT e a STR visual permanecem iguais aos da entrada
+- **THEN** o QT e a STR visual permanecem iguais aos da entrada
 
 ### Requirement: Autoteste prova o engine
 O autoteste SHALL provar a derivação de padrão, a preservação da forma original, a recusa de

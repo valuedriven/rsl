@@ -36,7 +36,7 @@ def coerencia_expressoes(d):
     """Relações entre as expressões, sem valor esperado: âncoras e executada."""
     problemas = []
     p = d["papeis"]
-    comp, exec_ = d["expressoes"], p["executada"]
+    comp, exec_ = d["expressoes"], p[G.PAPEL_EXECUTADA]
     existentes = {s["id"] for s in d["strings"].values()}
     if p["ancoras_sem_string"]:
         return [f"âncoras {p['ancoras_sem_string']} não são facetas com string no protocolo"]

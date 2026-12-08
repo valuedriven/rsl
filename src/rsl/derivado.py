@@ -16,7 +16,7 @@ MODO_CURADA = "curada"
 
 # Tudo o que a composição de uma base lê do protocolo. O texto editorial do documento
 # (prosa, títulos) fica de fora: mudá-lo não muda o derivado e não deve invalidar o cache.
-_CHAVES_DERIVACAO = ("bases", "facetas", "strings", "tabelas", "expressoes", "executada",
+_CHAVES_DERIVACAO = ("bases", "facetas", "strings", "tabelas", "expressoes", G.PAPEL_EXECUTADA,
                      G.PAPEL_CONTROLE, "papeis", "idiomas", "criterios", "ancoras", "sementes")
 
 
@@ -87,7 +87,7 @@ def _constroi_base(ctx, d, sigla, flexao, composicao):
         fids = sorted({faceta_de[x] for g in d["expressoes"][ident] for x in g})
         expressoes[ident] = {"id": ident, "estatuto": e["estatuto"], "facetas": fids,
                              "consultas": e["consultas"]}
-    executada = d["executada"]
+    executada = d[G.PAPEL_EXECUTADA]
     itens = [{"rotulo": c["rotulo"] or c["id"], "consulta": c["texto"], "id": c["id"]}
              for c in comp.expressoes[executada]["consultas"]]
     cob = dado["cobertura"]

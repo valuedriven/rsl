@@ -95,10 +95,10 @@ def casos(_ctx, g):
             any("`orfao`" in x for x in achados), "; ".join(achados) or "nada acusado")
     g.testa("componente fora das seções: com a conferência desligada, o caso falharia",
             not any("`orfao`" in x for x in _desligada(ap_s)), "")
-    repetida = M.SECOES + (("Repetida", ("busca",)),)
+    repetida = M.SECOES + (("Repetida", ("base",)),)
     achados = I.confere_secoes(ap, repetida)
-    g.testa("componente em duas seções: reprova, nomeando `busca`",
-            any("`busca`" in x and "mais de uma" in x for x in achados),
+    g.testa("componente em duas seções: reprova, nomeando `base`",
+            any("`base`" in x and "mais de uma" in x for x in achados),
             "; ".join(achados) or "nada acusado")
 
     # Opções de leitura do autoteste: chave de área, escopo reduzido e relato.

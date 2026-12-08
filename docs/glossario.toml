@@ -152,7 +152,7 @@ calculo = [
 ]
 parametro = ""
 consequencia = """Nenhuma: é descritiva. Caracteriza a maior interseção e serve de calibração inicial \
-da triagem; nunca exclui registro."""
+da 1ª filtragem; nunca exclui registro."""
 limites = """O casamento local só aproxima a base (sem proximidade nem campo). Valor baixo não indica \
 defeito: a EB1 é muito restritiva por construção."""
 

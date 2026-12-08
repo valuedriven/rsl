@@ -630,7 +630,7 @@ def sensibilidade(b, base=None):
         total_controle = len({chave_dedup(r) for r in controle})
         fracao_perda = len(perdidos) / total_controle if total_controle else 0.0
 
-        print(f"\n{G.EXPRESSAO_CONTROLE.upper()} — SENSIBILIDADE — {sigla}")
+        print(f"\n{G.EXPRESSAO_CONTROLE.upper()} DE SENSIBILIDADE — {sigla}")
         print(f"  {b.controle} recupera .......... {total_controle}")
         print(f"  {b.executada} recupera ...... {len(chaves_exec)}")
         print(f"  só em {b.controle} (perda) .... {len(perdidos)}  "

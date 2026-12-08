@@ -13,7 +13,7 @@ O grafo SHALL ser lido do arquivo de `[documentos] avaliacao` (no projeto,
 (`construcao`, `conferencia` ou `manual`), a verificação e a ação. O grafo MUST ser acíclico.
 
 #### Scenario: Grafo válido
-- **WHEN** o arquivo declara `FCT3` para `CT3` e `CT3` para `STR3`
+- **WHEN** o arquivo declara `FCT3` para `QT3` e `QT3` para `STR3`
 - **THEN** `dependencias mostrar` percorre a cadeia e lista os dependentes
 
 #### Scenario: Ciclo
@@ -45,7 +45,7 @@ adaptador é provada pelo autoteste do engine/adaptador e por `documentos valida
 reprova o procedimento defasado.
 
 #### Scenario: Aresta imposta
-- **WHEN** a aresta `CT3` para `STR3` nomeia `documentos validar`
+- **WHEN** a aresta `QT3` para `STR3` nomeia `documentos validar`
 - **THEN** o autoteste confirma que `STR3` defasada reprova
 
 #### Scenario: Aresta do engine
@@ -67,7 +67,7 @@ topológica, com o tipo de cada aresta e a ação exigida: regenerar, remedir ou
 Componente fora do grafo MUST terminar com USO, listando os componentes conhecidos.
 
 #### Scenario: Impacto de um termo
-- **WHEN** se executa `dependencias mostrar CT3`
+- **WHEN** se executa `dependencias mostrar QT3`
 - **THEN** a saída lista `STR3`, as expressões que a usam e os procedimentos, com a ação de
   cada aresta
 
@@ -97,7 +97,7 @@ como defasada nem como `ok`.
 
 #### Scenario: Reprovação alheia à aresta
 - **WHEN** a verificação `documento_coerente` reprova só pela pasta da ERIC
-- **THEN** as arestas `FCT → CT` e `FCTn → CTn` saem como `ok na aresta`, com remissão, e a
+- **THEN** as arestas `FCT → QT` e `FCTn → QTn` saem como `ok na aresta`, com remissão, e a
   reprovação aparece uma vez, sob o componente `ADP`
 
 #### Scenario: Reprovação não localizada
@@ -127,7 +127,7 @@ componente. Sem o arquivo de avaliação, o mapa mínimo MUST listar só os arte
 e MUST NOT inventar arestas.
 
 #### Scenario: Mapa com grafo
-- **WHEN** o grafo existe e declara `FCT -> CT -> STR -> ENG -> PROC`
+- **WHEN** o grafo existe e declara `FCT -> QT -> STR -> ENG -> PROC`
 - **THEN** `projeto mostrar --mapa` mostra essa cadeia, com `ok`, `defasado`, `ausente` ou
   `não medido` por componente
 
@@ -142,7 +142,7 @@ histórico, os dependentes impactados lidos de `dependencias mostrar`, com as a�
 registro MUST citar os componentes e as ações, sem transcrever contagem.
 
 #### Scenario: Emenda com impacto
-- **WHEN** uma emenda altera `CT3`
+- **WHEN** uma emenda altera `QT3`
 - **THEN** a entrada do histórico nomeia `STR3` e os procedimentos, e as ações de cada aresta
 
 #### Scenario: Emenda de aresta manual
@@ -163,7 +163,7 @@ válida e é regenerada à mão.
 - **THEN** a leitura do grafo reprova com PROTOCOLO_ILEGIVEL, nomeando a aresta e o comando
 
 #### Scenario: Comando em aresta que não regenera
-- **WHEN** a aresta `EXEC → MET`, de ação `remedir`, declara `comando = "busca gerar"`
+- **WHEN** a aresta `EXEC → MET`, de ação `remedir`, declara `comando = "base gerar"`
 - **THEN** a leitura do grafo reprova com PROTOCOLO_ILEGIVEL, nomeando a aresta e o comando
 
 ### Requirement: Atualização das saídas defasadas
@@ -180,7 +180,7 @@ arestas dependentes com essas ações, como pendentes de quem as executa.
 
 #### Scenario: Ensaio
 - **WHEN** a `STR2` está defasada e se executa `dependencias atualizar`
-- **THEN** a saída lista as arestas defasadas a partir de `CT2 → STR2`, com o comando de cada
+- **THEN** a saída lista as arestas defasadas a partir de `QT2 → STR2`, com o comando de cada
   uma, e nenhum arquivo muda
 
 #### Scenario: Regeneração em cadeia

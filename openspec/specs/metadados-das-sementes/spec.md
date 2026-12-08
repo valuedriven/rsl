@@ -276,8 +276,8 @@ cada termo encontrado com o campo onde apareceu. O comando MUST NOT gravar arqui
 - **WHEN** se executa `cobertura ensaiar`
 - **THEN** nenhum arquivo do projeto é criado ou alterado
 
-### Requirement: Composição da executada e da sonda no ensaio
-`cobertura ensaiar` SHALL relatar, para a expressão executada e para a sonda, cada uma com a
+### Requirement: Composição da executada e da expressão de controle no ensaio
+`cobertura ensaiar` SHALL relatar, para a expressão executada e para a expressão de controle, cada uma com a
 composição de facetas declarada no protocolo, quantas sementes a satisfazem só pelo título e
 quantas pelos três campos juntos, com a lista das que não a satisfazem. O relato SHALL dizer
 que é dry run sobre a cópia do Zotero, que as palavras-chave vêm da OpenAlex, e não da base,
@@ -285,16 +285,16 @@ e que a composição ignora a proximidade e os campos que cada base indexa.
 
 #### Scenario: Contagem nos dois níveis
 - **WHEN** o ensaio termina
-- **THEN** a saída traz as duas contagens da executada e as duas da sonda, cada uma com o
+- **THEN** a saída traz as duas contagens da executada e as duas da expressão de controle, cada uma com o
   total de sementes, e a ressalva sobre a origem das palavras-chave
 
-#### Scenario: Sonda do protocolo atual
-- **WHEN** o protocolo declara a EB5 como sonda, com a composição STR1 AND STR2
+#### Scenario: Expressão de controle do protocolo atual
+- **WHEN** o protocolo declara a EB5 como expressão de controle, com a composição STR1 AND STR2
 - **THEN** o ensaio imprime a composição da EB5 ao lado da composição da EB4, lida do
   protocolo, e não fixada no código
 
-#### Scenario: Semente que só a sonda alcança
-- **WHEN** uma semente satisfaz a composição da sonda e não a da executada
+#### Scenario: Semente que só a expressão de controle alcança
+- **WHEN** uma semente satisfaz a composição da expressão de controle e não a da executada
 - **THEN** o ensaio a lista entre as que a executada não alcança, e a lista indica as facetas
   da executada sem termo na semente
 

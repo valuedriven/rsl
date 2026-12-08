@@ -199,7 +199,7 @@ sai por `sondagem executar <base> SDn`, ou pela folha de sessão (`--folha`).
 
 #### Scenario: Sondagem que bloqueia a base
 - **WHEN** a SD22 da ERIC sustenta `numero` e não tem resultado
-- **THEN** `busca gerar eric` reprova, e `sondagem executar eric SD22` imprime o roteiro completo,
+- **THEN** `base gerar eric` reprova, e `sondagem executar eric SD22` imprime o roteiro completo,
   sem gerar procedimento
 
 ### Requirement: Forma de cada sondagem no roteiro
@@ -437,7 +437,7 @@ guardar resultado de sondagem.
 
 #### Scenario: Arquivo de sondagens ausente
 - **WHEN** nenhum `sondagens.toml` tem bloco de resultados e se executa `dados validar` ou
-  `busca gerar`
+  `base gerar`
 - **THEN** nenhuma base reprova por isso, e o roteiro sai sem resultado registrado
 
 #### Scenario: Resultado repetido da mesma sondagem

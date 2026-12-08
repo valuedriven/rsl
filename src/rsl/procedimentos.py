@@ -298,8 +298,8 @@ class Composicao:
         if declarado:
             return declarado
         p = self.d["papeis"]
-        if ident == p["executada"]:
-            return "executada"
+        if ident == p[G.PAPEL_EXECUTADA]:
+            return G.PAPEL_EXECUTADA
         if ident == p[G.PAPEL_CONTROLE]:
             return G.PAPEL_CONTROLE
         if ident in p["especificas"]:
@@ -403,7 +403,7 @@ class Composicao:
 
     def _curada(self, ident):
         return self.fonte["dado"]["execucao"]["forma"] == "curada" and \
-            ident == self.d["executada"]
+            ident == self.d[G.PAPEL_EXECUTADA]
 
     def _expressao(self, ident):
         estatuto = self.estatuto(ident)
@@ -925,7 +925,7 @@ def texto_procedimento(ctx, d, fonte, comp):
         partes = [f"#{g[0][3:]}" if len(g) == 1 else
                   "(" + " OR ".join(f"#{x[3:]}" for x in g) + ")" for g in grupos]
         linhas.append((f"{ident} = {' AND '.join(partes)}",
-                       G.ESTATUTO_PAPEL.get("executada" if ident == executada else
+                       G.ESTATUTO_PAPEL.get(G.PAPEL_EXECUTADA if ident == executada else
                                             G.PAPEL_CONTROLE if ident == controle else "", "")))
     largura = max(len(a) for a, _ in linhas) + 5
     L += [(a.ljust(largura) + b).rstrip() for a, b in linhas] + ["```", ""]

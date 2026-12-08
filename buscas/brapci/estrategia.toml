@@ -5,7 +5,7 @@
 ressalvas = [
   "Alterar as consultas exige repetir as sondagens pertinentes da seção 1.",
   "Todos os termos são **termos livres**; não apresentá-los como descritores autorizados.",
-  "No relato, declarar que o corpus desta base é a EB4, com o custo da âncora 🟨 medido pela sonda EB5 e pela varredura da faceta 🟦 isolada.",
+  "No relato, declarar que o corpus desta base é a EB4, com o custo da âncora 🟨 medido por EB5 e pela varredura da faceta 🟦 isolada.",
 ]
 
 # ------------------------------------------------------------------ §2 critérios
@@ -114,7 +114,7 @@ titulo = "de cobertura restrita — artefatos de representação no domínio edu
 
 [[execucao.expressoes]]
 id = "EB5"
-titulo = "sonda de sensibilidade — as duas âncoras, sem exigir prática nem fator situacional"
+titulo = "verificação de sensibilidade — as duas âncoras, sem exigir prática nem fator situacional"
 
 # ------------------------------------------------------------------ §5 sementes
 # Sousa & Duque (2018): o DOI identifica a semente no arquivo de sementes.

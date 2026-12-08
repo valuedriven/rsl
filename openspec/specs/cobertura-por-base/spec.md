@@ -11,7 +11,7 @@ de modo que termo retirado não volte e termo vigente não falte sem redução d
 O termo vigente de uma faceta SHALL ser o que consta da STR correspondente no protocolo,
 filtrado pelos idiomas que o procedimento de busca declara. O controle terminológico MUST
 servir apenas para classificar o termo por idioma, e nenhuma lista de retirados SHALL ser
-mantida no código ou no procedimento de busca. Nenhum filtro por linha do CT SHALL ser
+mantida no código ou no procedimento de busca. Nenhum filtro por linha do QT SHALL ser
 aplicado.
 
 #### Scenario: Termo vigente ausente da base
@@ -109,7 +109,7 @@ Na forma curada do procedimento de busca, a faceta de cada consulta SHALL ser id
 - **THEN** a consulta é lida sem faceta atribuída
 
 ### Requirement: Expressão executada é bloco literal
-Os blocos das expressões que se executam — a executada, as de fidelidade e a sonda — SHALL
+Os blocos das expressões que se executam — a executada, as de fidelidade e a expressão de controle — SHALL
 ser submetidos como estão. Nenhum desses blocos SHALL referenciar conjunto de busca `#n`;
 referência MUST reprovar a conferência daquela base, nomeando base e expressão.
 
@@ -119,7 +119,7 @@ referência MUST reprovar a conferência daquela base, nomeando base e expressã
   demais bases não são afetadas
 
 #### Scenario: Bloco literal
-- **WHEN** todos os blocos das expressões executadas, de fidelidade e de sonda se submetem
+- **WHEN** todos os blocos das expressões executadas, de fidelidade e de expressão de controle se submetem
   como estão, sem `#n`
 - **THEN** essa dimensão não reprova nenhuma base
 
@@ -138,7 +138,7 @@ declarada é representação não executada e não entra nessa conferência.
   não são afetadas
 
 ### Requirement: Termos do bloco conferem com as facetas declaradas
-O conjunto de termos de cada bloco executado, de fidelidade e de sonda SHALL ser o das
+O conjunto de termos de cada bloco executado, de fidelidade e de expressão de controle SHALL ser o das
 strings das facetas que a expressão declara. Operador, campo e valor de filtro MUST NOT
 contar como termo. Termo ausente ou termo estranho MUST reprovar a conferência daquela
 base, nomeando expressão e termo.
@@ -189,7 +189,7 @@ campo ou a linha e a referência, nestes casos:
   não são afetadas
 
 #### Scenario: Base trocada na citação
-- **WHEN** a prosa da ERIC cita `BD1/sonda-near`
+- **WHEN** a prosa da ERIC cita `BD1/expressão de controle-near`
 - **THEN** `dados validar` reprova a ERIC, nomeando a citação de outra base
 
 #### Scenario: Citação de sondagem registrada
@@ -199,12 +199,12 @@ campo ou a linha e a referência, nestes casos:
   resultado
 
 #### Scenario: Execução citada inexistente
-- **WHEN** a prosa da Scopus cita `BD2/sonda-w5` e o registro das execuções não tem esse
+- **WHEN** a prosa da Scopus cita `BD2/expressão de controle-w5` e o registro das execuções não tem esse
   `id` em BD2
 - **THEN** `dados validar` reprova a Scopus, nomeando a referência ausente
 
 #### Scenario: Execução citada só no arquivo de sondagens
-- **WHEN** a prosa da Scopus cita `BD2/sonda-w5`, o bloco de resultados da Scopus tem um
+- **WHEN** a prosa da Scopus cita `BD2/expressão de controle-w5`, o bloco de resultados da Scopus tem um
   resultado com esse `id` e o registro das execuções não
 - **THEN** `dados validar` reprova a Scopus: a citação de execução não resolve no bloco de
   sondagens
@@ -219,7 +219,7 @@ campo ou a linha e a referência, nestes casos:
 - **THEN** essa dimensão não reprova
 
 #### Scenario: Citação válida
-- **WHEN** a prosa da WoS cita `BD1/sonda-near` e o registro das execuções tem esse `id` em
+- **WHEN** a prosa da WoS cita `BD1/expressão de controle-near` e o registro das execuções tem esse `id` em
   `bases.BD1.execucoes`
 - **THEN** essa dimensão não reprova
 
@@ -310,9 +310,9 @@ não há elemento medido com citação.
 
 #### Scenario: Lematização medida
 - **WHEN** a fonte declara `plural = "pela lematização"` e o elemento de `lematizacao`, sem
-  `idioma`, é `medicao` com `citacao = "BD3/sonda-plural"`
+  `idioma`, é `medicao` com `citacao = "BD3/expressão de controle-plural"`
 - **THEN** essa dimensão não reprova em `documentos validar`, porque a medição vale para
-  todos os idiomas, e a existência de `BD3/sonda-plural` é conferida por `dados validar`
+  todos os idiomas, e a existência de `BD3/expressão de controle-plural` é conferida por `dados validar`
 
 #### Scenario: Lematização medida num idioma só
 - **WHEN** a fonte da WoS declara en `pela lematização`, e o elemento de `lematizacao` com

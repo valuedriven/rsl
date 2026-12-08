@@ -525,7 +525,8 @@ ORIGEM_COMPOSICAO = "protocolo (composição)"
 
 
 def _papel_pela_composicao(papel, candidatas, criterio):
-    """O único candidato; nenhum ou mais de um reprova, nomeando os candidatos."""
+    """O único candidato; nenhum ou mais de um reprova, nomeando os candidatos e o papel
+    pela sua forma por extenso (`papel`)."""
     if len(candidatas) == 1:
         return candidatas[0]
     achado = (f"nenhuma candidata a {papel}" if not candidatas
@@ -574,12 +575,12 @@ def expressoes(ctx, t, params, locais, ancoras_, strings_):
     comp = _estrutural(params, "composicao", composicao)
 
     executada = _papel_pela_composicao(
-        "executada", sorted(k for k, v in comp.items() if any(len(g) > 1 for g in v)),
+        G.PAPEL_EXECUTADA, sorted(k for k, v in comp.items() if any(len(g) > 1 for g in v)),
         "com grupo OR")
     str_de = {fid: s_["id"] for fid, s_ in strings_.items()}
     alvo = sorted([str_de[a]] for a in ancoras_ if a in str_de)
     controle = _papel_pela_composicao(
-        G.PAPEL_CONTROLE, sorted(k for k, v in comp.items() if sorted(v) == alvo),
+        G.EXPRESSAO_CONTROLE, sorted(k for k, v in comp.items() if sorted(v) == alvo),
         f"formada só pelas âncoras ({' AND '.join(g[0] for g in alvo)})")
     for nome, valor in ((G.PAPEL_EXECUTADA, executada), (G.PAPEL_CONTROLE, controle)):
         params[nome] = {"valor": valor, "origem": ORIGEM_COMPOSICAO}
@@ -1213,7 +1214,7 @@ def papeis(d):
         "ancoras_sem_string": [a for a in d["ancoras"] if a not in str_de],
         "especificas": especificas,
         "gerais": gerais,
-        "executada": exec_,
+        G.PAPEL_EXECUTADA: exec_,
         G.PAPEL_CONTROLE: controle,
     }
 
@@ -1275,7 +1276,7 @@ def analisa(ctx):
         "instrumentos_por_faceta": insts_faceta,
         "strings": st,
         "expressoes": comp,
-        "executada": exec_,
+        G.PAPEL_EXECUTADA: exec_,
         G.PAPEL_CONTROLE: controle,
         "sensibilidade": par["sensibilidade"]["valor"],
         "criterios": crit,

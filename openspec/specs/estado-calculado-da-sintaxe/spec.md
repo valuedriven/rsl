@@ -83,7 +83,7 @@ gramática.
 #### Scenario: Aspas sem lastro
 - **WHEN** a estratégia da BRAPCI põe todo termo entre aspas e `frase` da BRAPCI está
   `nao_verificado`
-- **THEN** `busca gerar brapci` reprova, nomeando `frase`, o campo da composição e a
+- **THEN** `base gerar brapci` reprova, nomeando `frase`, o campo da composição e a
   sondagem do elemento, e não grava
 
 #### Scenario: Capacidade documentada aplicada
@@ -110,7 +110,7 @@ não integra procedimento gerado: a base reprova na geração, e o roteiro dela 
 
 #### Scenario: Sondagem que bloqueia a base
 - **WHEN** a SD2 da BRAPCI sustenta `frase` e não tem resultado
-- **THEN** `busca gerar brapci` reprova, nomeando a SD2, e `sondagem executar brapci SD2` imprime
+- **THEN** `base gerar brapci` reprova, nomeando a SD2, e `sondagem executar brapci SD2` imprime
   o roteiro completo, sem gerar procedimento
 
 ### Requirement: Autoteste prova o estado calculado

@@ -91,8 +91,8 @@ interseção, nunca exclusão, e que o casamento local só aproxima a base.
 - **THEN** a calibração da WoS é 60/200, sem limiar, com a declaração do casamento local
 
 ### Requirement: Sensibilidade e fração elegível da diferença
-A sensibilidade SHALL ser, por base, os registros da sonda que a executada não traz sobre os
-registros da sonda, sem limiar. A fração elegível da diferença SHALL ser os elegíveis sobre os
+A sensibilidade SHALL ser, por base, os registros da expressão de controle que a executada não traz sobre os
+registros da expressão de controle, sem limiar. A fração elegível da diferença SHALL ser os elegíveis sobre os
 registros classificados da amostra da diferença, com o método de amostragem, a fração
 classificada e a faixa de sensibilidade.
 
@@ -102,12 +102,12 @@ classificada e a faixa de sensibilidade.
 
 ### Requirement: Alcance da fração elegível declarado
 O relatório SHALL declarar que a fração elegível estima a fração elegível da perda **dentro
-da sonda** e não mede a perda de elegíveis fora dela, e MUST NOT chamá-la de recall nem de
+da expressão de controle** e não mede a perda de elegíveis fora dela, e MUST NOT chamá-la de recall nem de
 limite superior da perda.
 
 #### Scenario: Declaração do alcance
 - **WHEN** a fração elegível da WoS é exibida
-- **THEN** a linha diz que a medida vale dentro da sonda e que elegíveis fora de STR1 AND
+- **THEN** a linha diz que a medida vale dentro da expressão de controle e que elegíveis fora de STR1 AND
   STR2 não são medidos
 
 ### Requirement: Lacuna de representação na amostra da diferença
@@ -128,14 +128,14 @@ descritivo e MUST NOT ter limiar nem leitura de regra.
 - **THEN** o indicador sai `parcial`, com a fração classificada
 
 ### Requirement: Alcance e estado do indicador da lacuna
-A linha do indicador SHALL declarar que a medida vale dentro da sonda e da literatura
-alcançada e não mede registros fora da expressão da sonda. Amostra ausente sai `não medido`;
-execução da executada ou da sonda defasada sai `defasado`, com a mesma marca dos demais
+A linha do indicador SHALL declarar que a medida vale dentro da expressão de controle e da literatura
+alcançada e não mede registros fora da expressão de controle. Amostra ausente sai `não medido`;
+execução da executada ou da expressão de controle defasada sai `defasado`, com a mesma marca dos demais
 indicadores.
 
 #### Scenario: Declaração do alcance
 - **WHEN** o indicador da lacuna da WoS é exibido
-- **THEN** a linha diz que a medida vale dentro da sonda e da literatura alcançada
+- **THEN** a linha diz que a medida vale dentro da expressão de controle e da literatura alcançada
 
 #### Scenario: Amostra ausente
 - **WHEN** a ERIC não tem arquivo de sensibilidade
@@ -200,7 +200,7 @@ declarado no protocolo.
 ### Requirement: Indicadores de integridade
 O relatório SHALL trazer, por base, o retorno exibido contra os registros lidos de cada
 execução e as relações de continência entre expressões **executadas na base**: a executada
-contida na sonda e, onde houver piloto, cada expressão de fidelidade executada contida na
+contida na expressão de controle e, onde houver piloto, cada expressão de fidelidade executada contida na
 executada. Relação entre expressão derivada localmente e a executada é verdadeira por
 construção e MUST NOT ser exibida como verificada; relação sem as duas execuções SHALL sair
 `não medido`.
@@ -211,13 +211,13 @@ construção e MUST NOT ser exibida como verificada; relação sem as duas execu
 - **THEN** a linha mostra os dois números e a justificativa registrada
 
 #### Scenario: Continência só derivada
-- **WHEN** a ERIC tem só a executada e a sonda, sem piloto de fidelidade
-- **THEN** a relação executada ⊆ sonda é verificada, e as relações das EB1–EB3 com a executada
+- **WHEN** a ERIC tem só a executada e a expressão de controle, sem piloto de fidelidade
+- **THEN** a relação executada ⊆ expressão de controle é verificada, e as relações das EB1–EB3 com a executada
   saem `não medido`, com o motivo "derivada localmente"
 
-#### Scenario: Executada fora da sonda
-- **WHEN** um registro da executada da WoS não está na exportação da sonda
-- **THEN** a relação executada ⊆ sonda sai violada, nomeando o registro
+#### Scenario: Executada fora da expressão de controle
+- **WHEN** um registro da executada da WoS não está na exportação da expressão de controle
+- **THEN** a relação executada ⊆ expressão de controle sai violada, nomeando o registro
 
 ### Requirement: Relatório não decide
 A leitura da regra SHALL repetir o que a regra do protocolo indica para o valor medido e MUST
@@ -240,18 +240,25 @@ desligada.
 - **WHEN** a marca `defasado` é desligada
 - **THEN** o caso das strings que mudaram depois da execução falha
 
-### Requirement: Volume da triagem
-O relatório SHALL trazer, na seção da união, o indicador `volume_triagem`: os registros
+### Requirement: Volume da filtragem
+O relatório SHALL trazer, na seção da união, o indicador `volume_filtragem`: os registros
 únicos da executada na união, após a primeira passagem de deduplicação, contra a capacidade
-de triagem, na forma dos demais indicadores. A capacidade SHALL sair com a origem,
-`protocolo` ou `padrão (config.toml)`. Execução defasada SHALL marcar o indicador `defasado`.
+de filtragem (`capacidade_filtragem`), na forma dos demais indicadores. A capacidade SHALL
+sair com a origem, `protocolo` ou `padrão (config.toml)`. Execução defasada SHALL marcar o
+indicador `defasado`. O parâmetro com o nome antigo `capacidade_triagem` MUST reprovar: na
+tabela de parâmetros do protocolo, com PROTOCOLO_ILEGIVEL; no `config.toml`, com
+CONFIGURACAO; em ambos, com mensagem que nomeie `capacidade_filtragem`.
 
 #### Scenario: Capacidade pelo padrão
-- **WHEN** o protocolo não traz `capacidade_triagem` e o `config.toml` traz 2000
+- **WHEN** o protocolo não traz `capacidade_filtragem` e o `config.toml` traz 2000
 - **THEN** o indicador compara com 2000, com a origem `padrão (config.toml)`
 
+#### Scenario: Nome antigo no protocolo
+- **WHEN** a tabela "Parâmetros de qualidade da busca" traz `capacidade_triagem`
+- **THEN** a leitura reprova com PROTOCOLO_ILEGIVEL, nomeando `capacidade_filtragem`
+
 ### Requirement: Leitura da regra pelo volume
-A leitura do `volume_triagem` SHALL repetir a regra de decisão da escada para o volume e a
+A leitura do `volume_filtragem` SHALL repetir a regra de decisão da escada para o volume e a
 recuperação das sementes da união: volume acima da capacidade indica a escada de precisão;
 recuperação abaixo do limiar com volume dentro da capacidade, a de revocação; os dois
 reprovados, conflito a decidir pelo pesquisador. O cálculo MUST NOT gravar arquivo.

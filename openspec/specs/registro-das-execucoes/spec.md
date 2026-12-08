@@ -149,7 +149,7 @@ bloqueia só a sua base; não há dispensa.
 #### Scenario: Procedimento da base defasado
 - **WHEN** o procedimento gravado da Scopus difere da geração e se importa uma execução da
   Scopus
-- **THEN** a saída nomeia a Scopus e a correção por `busca gerar scopus --gravar` e termina com
+- **THEN** a saída nomeia a Scopus e a correção por `base gerar scopus --gravar` e termina com
   REPROVADO, sem gravar
 
 #### Scenario: Procedimento de outra base defasado

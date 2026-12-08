@@ -241,7 +241,7 @@ def mutacoes(ctx, g):
     nova = f"{G.I_EB.prefixo}{_numero(ultima, G.I_EB.prefixo) + 1}"
     linha_controle = celulas(linhas(t)[idx_controle])
     linha_controle[0] = nova
-    caso("duas sondas",
+    caso("duas expressões de controle",
          insere_depois(t, L["expressao"][ultima], monta_linha(linha_controle)), P,
          ("2 candidatas a expressão de controle", d["controle"], nova))
     if len(p["especificas"]) > 1:

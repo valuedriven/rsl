@@ -74,9 +74,9 @@ def composicao(ctx, g):
         else:
             g.falha(f"não reprovou pelo motivo esperado ({espera!r}): {nome}")
 
-    controle = prova(copy.deepcopy(d["expressoes"]))
-    g.testa("composição do protocolo aprovada pela prova", not controle,
-            controle[0][:80] if controle else "")
+    achados_base = prova(copy.deepcopy(d["expressoes"]))
+    g.testa("composição do protocolo aprovada pela prova", not achados_base,
+            achados_base[0][:80] if achados_base else "")
     if not p["especificas"] or not p["gerais"]:
         g.falha(f"o protocolo não tem específica e geral para mutar: {p}")
         return
@@ -91,7 +91,7 @@ def composicao(ctx, g):
             any(" em [" in x for x in prova(m) if f"{exec_} ≠ " in x))
     m = copy.deepcopy(d["expressoes"])
     m[controle] = ancoras + [[uma]]
-    testa(f"controle {controle} restrita por {uma}", m, f"{controle} não contém")
+    testa(f"expressão de controle {controle} restrita por {uma}", m, f"{controle} não contém")
     m = copy.deepcopy(d["expressoes"])
     m[geral] = [x for x in m[geral] if x != ancoras[-1]]
     testa(f"geral {geral} sem a âncora {ancoras[-1][0]}", m, "não está contida")

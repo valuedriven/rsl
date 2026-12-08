@@ -267,7 +267,7 @@ validacao`. No projeto, ele é `data/validacao_terminologica.toml`.
   antigo não é lido
 
 ### Requirement: Linha do termo resulta da decisão do ReT
-A linha esperada de um termo no CT SHALL ser calculada sobre a tabela desse termo, na faceta
+A linha esperada de um termo no QT SHALL ser calculada sobre a tabela desse termo, na faceta
 e no idioma dele: `descritores`, se `aceite_ReT = true` e `recomendacao = descritor`;
 `relacionados`, se `aceite_ReT = true` e `recomendacao = sinônimo`; senão **sem
 recomendação**. Com a validação completa (registro presente e todo termo do quadro com
@@ -540,13 +540,13 @@ quando o `--gravar` seria travado. Nenhum dos comandos MUST exigir sigla de inst
 
 #### Scenario: Buscar com pendência na etapa 1
 - **WHEN** se executa `termos buscar --gravar` e a célula `en` de "Termos sinônimos ou
-  relacionados" do CT1 está vazia, com termo em `pt` na mesma linha
+  relacionados" do QT1 está vazia, com termo em `pt` na mesma linha
 - **THEN** a busca corre para os demais termos, os termos `pt` da linha ficam aguardando
   consulta e são nomeados como pulados, o protocolo não é editado, e o código é OK
 
 ### Requirement: Listagem só das pendências
 A listagem SHALL trazer uma linha de resumo e só o que está pendente, organizado por bloco
-de verificação, depois por CT, depois por termo (com o idioma), com cada ocorrência
+de verificação, depois por QT, depois por termo (com o idioma), com cada ocorrência
 acompanhada da sugestão. Os blocos SHALL ser: 1, consistência do quadro, dividido em 1.1
 (duplicados, repetição, termo em mais de uma linha, atribuição única e o mais que reprova no
 quadro), 1.2 (completude de idiomas: célula pendente), 1.3 (singular e plural: forma base,
@@ -562,7 +562,7 @@ ReT ou a recusa no registro para hífen e forma igual entre idiomas; a versão o
 com `termos sugerir` e `versoes validar`, para a célula pendente; a edição do quadro pelo ReT
 ou a recusa para o plural de forma base indecidível; e a edição do quadro para a atribuição
 única. A ocorrência
-que não se localiza num CT SHALL ficar no nível geral. De cada termo, SHALL mostrar só o
+que não se localiza num QT SHALL ficar no nível geral. De cada termo, SHALL mostrar só o
 primeiro dos termos localizados, com a contagem dos demais, que ficam no registro. Sem
 pendência em bloco algum, SHALL dizer também "Nada pendente".
 
@@ -579,16 +579,16 @@ pendência em bloco algum, SHALL dizer também "Nada pendente".
 - **WHEN** se executa `termos validar unesco`
 - **THEN** a saída tem o código USO, e nada é consultado nem gravado
 
-#### Scenario: Ocorrência por bloco, CT e termo
-- **WHEN** `tesauro` está no CT1 em `pt` e em `es`, ambos ausentes do registro
-- **THEN** a listagem traz, no bloco 2, o CT1 e, sob ele, os nós `'tesauro' (pt)` e
+#### Scenario: Ocorrência por bloco, QT e termo
+- **WHEN** `tesauro` está no QT1 em `pt` e em `es`, ambos ausentes do registro
+- **THEN** a listagem traz, no bloco 2, o QT1 e, sob ele, os nós `'tesauro' (pt)` e
   `'tesauro' (es)`, cada um com a dessincronia e a sugestão de `termos validar --gravar` e,
   depois, `termos buscar --gravar`
 
 #### Scenario: Célula pendente de idioma listada
-- **WHEN** a célula `es` de "Termos sinônimos ou relacionados" do CT2 está vazia e a de `pt`
+- **WHEN** a célula `es` de "Termos sinônimos ou relacionados" do QT2 está vazia e a de `pt`
   traz `educacional`
-- **THEN** a listagem traz, no Bloco 1.2 e sob o CT2, o nó da linha com `educacional` e `es`, e
+- **THEN** a listagem traz, no Bloco 1.2 e sob o QT2, o nó da linha com `educacional` e `es`, e
   a célula vazia com as saídas (versão ou marcador) e as sugestões, e declara que a completude
   é conferida por célula
 
@@ -855,14 +855,14 @@ ações sobre o quadro".
 - **WHEN** `vocabulário controlado` tem `termo_adotado = "vocabulários controlados"` e o quadro
   ainda traz `vocabulário controlado`
 - **THEN** a listagem sem `--gravar` mostra a ação "substituir 'vocabulário controlado' por
-  'vocabulários controlados'" no CT1 pt, e nada é gravado
+  'vocabulários controlados'" no QT1 pt, e nada é gravado
 
 #### Scenario: Ajuste feito à mão no quadro
 - **WHEN** o pesquisador troca `ontologias` por `ontologia` no quadro e roda `--gravar`
 - **THEN** a tabela de `ontologias` sai e a de `ontologia` entra aguardando consulta
 
 ### Requirement: Padronização da forma proposta
-A fase de padronização SHALL relatar, por CT, termo e idioma, os termos cuja forma destoa das
+A fase de padronização SHALL relatar, por QT, termo e idioma, os termos cuja forma destoa das
 demais em hífen, com a forma proposta; todo termo com palavra de inicial maiúscula (fora de
 sigla e de palavra com maiúscula interna), com a forma em caixa baixa recomendada; e todo
 termo flexionado, com a forma base recomendada, qualquer que seja o número ou a caixa dos
@@ -880,7 +880,7 @@ SHALL ser um termo único: a forma com hífen e a forma com espaço, e o termo c
 palavras que o compõem, MUST NOT ser tratados como repetição nem como duplicata.
 
 #### Scenario: Plural entre singulares
-- **WHEN** o CT1 pt traz `ontologias` ao lado de termos no singular
+- **WHEN** o QT1 pt traz `ontologias` ao lado de termos no singular
 - **THEN** a listagem recomenda a forma base `ontologia`, nada é gravado, e a consistência não
   reprova
 
@@ -893,7 +893,7 @@ palavras que o compõem, MUST NOT ser tratados como repetição nem como duplica
 - **THEN** a fase não relata termo por número
 
 #### Scenario: Singular terminado em s
-- **WHEN** o CT1 en traz `thesaurus`
+- **WHEN** o QT1 en traz `thesaurus`
 - **THEN** a fase não recomenda a falsa forma base `thesauru`
 
 #### Scenario: Caixa sem maioria em minúsculas
@@ -901,15 +901,15 @@ palavras que o compõem, MUST NOT ser tratados como repetição nem como duplica
 - **THEN** a listagem recomenda `taxonomia` e `ontologia`, e não relata a sigla
 
 #### Scenario: Hífen divergente
-- **WHEN** o mesmo CT e idioma trazem `ensino-aprendizagem` e `ensino aprendizagem`
+- **WHEN** o mesmo QT e idioma trazem `ensino-aprendizagem` e `ensino aprendizagem`
 - **THEN** a listagem aponta as duas formas e propõe uma delas
 
 #### Scenario: Plural com exceção declarada
-- **WHEN** o CT3 en traz `teaching methods`, e o arquivo de flexões declara exceção para ele
+- **WHEN** o QT3 en traz `teaching methods`, e o arquivo de flexões declara exceção para ele
 - **THEN** a listagem recomenda a forma base `teaching method` no Bloco 1
 
 #### Scenario: Número indecidível
-- **WHEN** o CT4 pt traz `fatores de rendimento escolar`, e as regras dão os candidatos `fator
+- **WHEN** o QT4 pt traz `fatores de rendimento escolar`, e as regras dão os candidatos `fator
   de rendimento escolar` e `fatore de rendimento escolar`
 - **THEN** a listagem aponta o termo no Bloco 1 com os dois candidatos, e `termos padronizar
   --gravar` não o troca
@@ -924,7 +924,7 @@ palavras que o compõem, MUST NOT ser tratados como repetição nem como duplica
   `termos padronizar --gravar` não retira nenhum deles
 
 #### Scenario: Hífen e espaço não são repetição
-- **WHEN** o mesmo CT e idioma trazem `ensino-aprendizagem` e `ensino aprendizagem`
+- **WHEN** o mesmo QT e idioma trazem `ensino-aprendizagem` e `ensino aprendizagem`
 - **THEN** a consistência não reprova por repetição nem por duplicata, e a diferença de hífen é
   relatada como proposta no Bloco 1
 
@@ -1023,7 +1023,7 @@ alteradas mudam.
 
 #### Scenario: Mudança de linha
 - **WHEN** `teaching` está em "Termo livre" com `aceite_ReT = true` + `descritor`
-- **THEN** o `--gravar` o leva para o fim de "Descritores correspondentes" do CT2 en, a STR2 é
+- **THEN** o `--gravar` o leva para o fim de "Descritores correspondentes" do QT2 en, a STR2 é
   regenerada, e `documentos validar` deixa de reprovar o termo
 
 #### Scenario: Substituição com transferência
@@ -1039,7 +1039,7 @@ false`;
 SHALL listá-las como a decidir à mão, com o motivo.
 
 #### Scenario: Termo adotado já no quadro
-- **WHEN** `ontologia` tem `termo_adotado = "ontologias"` e `ontologias` já está no CT1 pt
+- **WHEN** `ontologia` tem `termo_adotado = "ontologias"` e `ontologias` já está no QT1 pt
 - **THEN** o quadro e a tabela ficam como estão, e a listagem mostra a substituição como a
   decidir à mão, nomeando a linha em que `ontologias` está
 
@@ -1070,7 +1070,7 @@ assim, nenhum termo é sugerido pelo registro. Os candidatos dos instrumentos, q
 rede, seguem o requisito "Sugestão dos instrumentos para célula pendente".
 
 #### Scenario: Sugestão do registro
-- **WHEN** a célula `en` de "Termos sinônimos ou relacionados" do CT2 está vazia e o registro
+- **WHEN** a célula `en` de "Termos sinônimos ou relacionados" do QT2 está vazia e o registro
   tem a tabela de `educational` (FCT2, en) sem termo no quadro
 - **THEN** a listagem sugere `educational` sob a célula, com o aviso
 
@@ -1114,7 +1114,7 @@ A substituição do termo do quadro por um termo adotado que é só o plural del
 aplicada; a listagem SHALL relatá-la como dispensada.
 
 #### Scenario: Plural derivado por base
-- **WHEN** o CT1 pt traz `taxonomia`
+- **WHEN** o QT1 pt traz `taxonomia`
 - **THEN** `termos validar` não pede `taxonomias`, e a forma plural, quando a base a usa, sai
   da composição da base
 
@@ -1144,22 +1144,22 @@ rótulo do instrumento SHALL ser mostrado como foi devolvido, ao lado da forma e
 ### Requirement: Completude de idiomas na etapa 1
 A língua nativa SHALL ser o primeiro idioma do cabeçalho do quadro. Célula vazia de outro
 idioma, numa linha cuja célula nativa tem termo, MUST ser pendência da etapa 1, nas três
-linhas do CT. A célula com termo ou com o marcador "sem equivalente" MUST NOT ser pendência.
+linhas do QT. A célula com termo ou com o marcador "sem equivalente" MUST NOT ser pendência.
 A conferência é por célula e MUST NOT parear termos; a listagem SHALL declarar esse limite.
 
 #### Scenario: Linha nativa vazia
-- **WHEN** a célula `pt` de "Termos sinônimos ou relacionados" de um CT está vazia, e as de
+- **WHEN** a célula `pt` de "Termos sinônimos ou relacionados" de um QT está vazia, e as de
   `en` e `es` também
 - **THEN** nenhuma das três células é pendência de idioma
 
 #### Scenario: Termo livre sem versão
-- **WHEN** a célula `es` de "Termo livre" do CT2 está vazia e a de `pt` traz
+- **WHEN** a célula `es` de "Termo livre" do QT2 está vazia e a de `pt` traz
   `ensino-aprendizagem`
 - **THEN** a célula é pendência da etapa 1
 
 #### Scenario: Marcador sem equivalente
 - **WHEN** o ReT põe o marcador "sem equivalente" na célula `en` de "Termos sinônimos ou
-  relacionados" do CT4
+  relacionados" do QT4
 - **THEN** a célula deixa de ser pendência de idioma
 
 #### Scenario: Célula preenchida sem versão de cada termo
@@ -1258,7 +1258,7 @@ Cada regra MUST ter um caso que falha quando ela é desligada.
 ### Requirement: Autoteste da listagem por termo e da busca separada
 O autoteste SHALL verificar, sobre cópias, que `termos validar --gravar` não consulta termo já
 registrado nem termo fora de célula pendente de idioma e que `termos buscar --gravar` é
-travado no mesmo estado; que a ocorrência fica sob o bloco, o CT e o termo; que a sugestão do
+travado no mesmo estado; que a ocorrência fica sob o bloco, o QT e o termo; que a sugestão do
 registro filtra o idioma; que `termos sugerir` não grava; que a substituição pelo plural é
 dispensada; e que o termo adotado vem em caixa baixa. Cada regra MUST ter um caso que falha
 quando ela é desligada.
@@ -1301,20 +1301,20 @@ SHALL ser apontada na listagem para reconsulta, que é ato do pesquisador.
 - **THEN** a listagem aponta, no bloco 1, a reconsulta (apagar os campos do script e rodar
   `termos buscar --gravar`)
 
-### Requirement: Termo adotado que já consta do mesmo CT
+### Requirement: Termo adotado que já consta do mesmo QT
 A substituição do termo pelo termo adotado, e a adoção do termo recomendado, MUST NOT ser
-propostas nem aplicadas quando o termo adotado já consta do mesmo CT, no mesmo idioma. O termo
-fica, e vale o movimento para a linha esperada. Em outro CT, a
+propostas nem aplicadas quando o termo adotado já consta do mesmo QT, no mesmo idioma. O termo
+fica, e vale o movimento para a linha esperada. Em outro QT, a
 substituição SHALL ficar a decidir à mão (atribuição única).
 
 #### Scenario: Sinônimo com o descritor no quadro
-- **WHEN** `técnica de enseñanza` (CT3, es) tem `aceite_ReT = true`, recomendação `sinônimo` e termo
-  recomendado `Método de enseñanza`, que já está em "Descritores correspondentes" do CT3 es
+- **WHEN** `técnica de enseñanza` (QT3, es) tem `aceite_ReT = true`, recomendação `sinônimo` e termo
+  recomendado `Método de enseñanza`, que já está em "Descritores correspondentes" do QT3 es
 - **THEN** a listagem não propõe substituição nem a deixa a decidir à mão, e o termo fica em
   "Termos sinônimos ou relacionados"
 
-#### Scenario: Termo adotado de outro CT
-- **WHEN** o termo adotado já consta de outro CT, no mesmo idioma
+#### Scenario: Termo adotado de outro QT
+- **WHEN** o termo adotado já consta de outro QT, no mesmo idioma
 - **THEN** a substituição não é aplicada e fica a decidir à mão
 
 ### Requirement: Seção das STRs na listagem
@@ -1324,7 +1324,7 @@ subsumidos e duplicidades. A seção é relato: MUST NOT alterar o código de sa
 gravar e SHALL recomendar `strings gerar` para o detalhe.
 
 #### Scenario: Diferença relatada sem reprovar
-- **WHEN** o CT3 deixou de ter `practice` e a STR3 do protocolo ainda o contém, sem outra
+- **WHEN** o QT3 deixou de ter `practice` e a STR3 do protocolo ainda o contém, sem outra
   pendência nos blocos
 - **THEN** a seção mostra a STR3 com o termo a retirar, recomenda `strings gerar` e o código
   de saída é o dos blocos, sem reprovação por essa diferença
@@ -1438,23 +1438,23 @@ conserva a forma do instrumento.
 - **WHEN** `termos_localizados = ["sem sugestões"]`
 - **THEN** `termo_recomendado` é o próprio `termo_informado`
 
-### Requirement: Duplicata no CT
-A mesma forma MUST NOT constar mais de uma vez do mesmo CT. A comparação SHALL usar a forma
+### Requirement: Duplicata no QT
+A mesma forma MUST NOT constar mais de uma vez do mesmo QT. A comparação SHALL usar a forma
 normalizada, sem acento, quando as ocorrências estão no mesmo idioma, e SHALL preservar o
 acento quando estão em idiomas diferentes: a grafia que só difere no acento é outra forma. A
-duplicata MUST reprovar na etapa 1 e em `documentos validar`, nomeando o CT, a forma e as
+duplicata MUST reprovar na etapa 1 e em `documentos validar`, nomeando o QT, a forma e as
 células. A célula esvaziada pela retirada SHALL seguir a regra de completude de idiomas.
 
 #### Scenario: Mesma forma em dois idiomas
-- **WHEN** `educacional` consta da mesma linha do CT2 em `pt` e em `es`
+- **WHEN** `educacional` consta da mesma linha do QT2 em `pt` e em `es`
 - **THEN** a duplicata reprova, e o `--gravar` mantém a ocorrência de `pt` e retira a de `es`
 
 #### Scenario: Acento distingue
-- **WHEN** `taxonomia` está no `pt` e `taxonomía` no `es` do mesmo CT
+- **WHEN** `taxonomia` está no `pt` e `taxonomía` no `es` do mesmo QT
 - **THEN** não há duplicata
 
 #### Scenario: Acento distingue na cadeia
-- **WHEN** `taxonomia` está no `pt`, `taxonomia` no `es` e `taxonomía` no `es` do mesmo CT
+- **WHEN** `taxonomia` está no `pt`, `taxonomia` no `es` e `taxonomía` no `es` do mesmo QT
 - **THEN** há duplicata só entre as duas formas iguais, e o `--gravar` retira a ocorrência
   intermediária e mantém as duas pontas, que o acento distingue
 
@@ -1471,7 +1471,7 @@ revalidar; as demais reprovações da etapa 1 continuam bloqueando a edição do
 
 #### Scenario: Descritor antes da linha
 - **WHEN** `ambiente educacional` está em "Termos sinônimos ou relacionados" no `pt` e em
-  "Descritores correspondentes" no `es` do CT4
+  "Descritores correspondentes" no `es` do QT4
 - **THEN** a duplicata reprova, e o `--gravar` mantém a de `es` e retira a de `pt`
 
 #### Scenario: Retirada com a etapa 1 reprovada por duplicata
@@ -1505,11 +1505,11 @@ nomear cada ocorrência com o comando que a corrige, e o código SHALL ser REPRO
 ocorrência dos Blocos 1.2 a 1.4 MUST NOT impedir a etapa 2: o `--gravar` SHALL consultar e
 gravar os demais termos e SHALL pular só os termos da ocorrência — o termo dela e, na célula
 pendente, os termos nativos da linha —, que ficam aguardando consulta, e a saída SHALL nomear
-cada termo pulado. A ocorrência no nível do CT (forma entre idiomas) não pula termo. A
+cada termo pulado. A ocorrência no nível do QT (forma entre idiomas) não pula termo. A
 divergência só relatada e as ocorrências do Bloco 3 MUST NOT travar.
 
 #### Scenario: Consistência reprovada
-- **WHEN** um termo consta de duas linhas do mesmo CT e idioma e se executa `termos buscar
+- **WHEN** um termo consta de duas linhas do mesmo QT e idioma e se executa `termos buscar
   --gravar`
 - **THEN** nenhuma requisição é feita, nada é gravado, a saída nomeia o Bloco 1.1, e o código
   é REPROVADO
@@ -1525,13 +1525,13 @@ divergência só relatada e as ocorrências do Bloco 3 MUST NOT travar.
 - **THEN** o `termos buscar --gravar` consulta o termo
 
 #### Scenario: Célula pendente pula a linha
-- **WHEN** a célula `en` de "Termo livre" do CT1 está vazia, com `vocabulário controlado` em
+- **WHEN** a célula `en` de "Termo livre" do QT1 está vazia, com `vocabulário controlado` em
   `pt` na mesma linha aguardando consulta, e se executa `termos buscar --gravar`
 - **THEN** os demais termos são consultados, e `vocabulário controlado` fica aguardando
   consulta, nomeado como pulado
 
 #### Scenario: Versão recém-incluída
-- **WHEN** o ReT inclui uma versão nova na célula `en` de um CT, o registro ainda não tem a
+- **WHEN** o ReT inclui uma versão nova na célula `en` de um QT, o registro ainda não tem a
   tabela dela e se executa `termos buscar --gravar`
 - **THEN** a dessincronia (Bloco 2) trava toda a busca, nada é gravado, e a saída indica
   `termos validar --gravar` antes da busca
@@ -1545,7 +1545,7 @@ divergência só relatada e as ocorrências do Bloco 3 MUST NOT travar.
 `termos padronizar` SHALL resolver só o Bloco 1 no que tem resposta única, sem rede: retirar o
 termo repetido na célula e a duplicata pela precedência publicada, e trocar o termo pela forma
 base e pela caixa baixa propostas (preservando sigla e palavra com maiúscula interna). A troca
-MUST NOT ser aplicada ao termo com recusa nem quando a forma resultante já consta do mesmo CT
+MUST NOT ser aplicada ao termo com recusa nem quando a forma resultante já consta do mesmo QT
 e idioma; nesse caso, a listagem SHALL dizer que fica a decidir à mão. Hífen, forma igual entre
 idiomas, célula pendente de idioma e atribuição única MUST NOT ser aplicados. Sem `--gravar`,
 SHALL imprimir as trocas e retiradas que faria e MUST NOT alterar arquivo. Com `--gravar`,
@@ -1555,18 +1555,18 @@ consulta. MUST NOT adotar termo, gravar aceite nem consultar instrumento. Termin
 listagem de `termos validar`.
 
 #### Scenario: Forma base aplicada
-- **WHEN** o CT1 pt traz `ontologias`, sem `ontologia`, e se executa `termos padronizar
+- **WHEN** o QT1 pt traz `ontologias`, sem `ontologia`, e se executa `termos padronizar
   --gravar`
-- **THEN** o quadro passa a trazer `ontologia`, a STR do CT1 é regenerada, a tabela de
+- **THEN** o quadro passa a trazer `ontologia`, a STR do QT1 é regenerada, a tabela de
   `ontologia` entra aguardando consulta e a de `ontologias` sai, e nenhuma requisição é feita
 
 #### Scenario: Caixa aplicada
-- **WHEN** o CT1 pt traz `Taxonomia` e `UNESCO`, e se executa `termos padronizar --gravar`
+- **WHEN** o QT1 pt traz `Taxonomia` e `UNESCO`, e se executa `termos padronizar --gravar`
 - **THEN** o quadro passa a trazer `taxonomia`, mantém `UNESCO`, e a tabela de `taxonomia`
   conserva consulta e aceite
 
-#### Scenario: Forma já no CT
-- **WHEN** o CT3 en traz `teaching methods` em "Descritores correspondentes" e `teaching
+#### Scenario: Forma já no QT
+- **WHEN** o QT3 en traz `teaching methods` em "Descritores correspondentes" e `teaching
   method` em "Termos sinônimos ou relacionados"
 - **THEN** a troca não é aplicada, e a listagem diz que fica a decidir à mão
 
@@ -1575,7 +1575,7 @@ listagem de `termos validar`.
 - **THEN** a saída lista as trocas e retiradas que seriam feitas, e nenhum arquivo é alterado
 
 #### Scenario: Hífen não aplicado
-- **WHEN** o mesmo CT e idioma trazem `ensino-aprendizagem` e `ensino aprendizagem`
+- **WHEN** o mesmo QT e idioma trazem `ensino-aprendizagem` e `ensino aprendizagem`
 - **THEN** `termos padronizar --gravar` não altera nenhum dos dois, e a ocorrência continua no
   Bloco 1
 
@@ -1601,7 +1601,7 @@ MUST reprovar a leitura, nomeando a tabela.
 
 ### Requirement: Autoteste da padronização aplicada e da recusa
 O autoteste SHALL verificar, sobre cópias, que `termos padronizar --gravar` não faz
-requisição, não aplica troca a termo com recusa nem a forma já no CT, mantém a tabela na troca
+requisição, não aplica troca a termo com recusa nem a forma já no QT, mantém a tabela na troca
 só de caixa e põe a forma base aguardando consulta; que a padronização pendente e a
 dessincronia bloqueiam o `termos buscar --gravar` e a recusa libera; e que o plural com
 exceção declarada no arquivo de flexões é apontado. Cada regra MUST ter um caso que falha quando ela é desligada.

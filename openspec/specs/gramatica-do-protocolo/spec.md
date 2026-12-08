@@ -13,12 +13,13 @@ Todo literal de forma que o leitor exige SHALL ser declarado num único lugar do
 
 - título de seção e o seu nível;
 - cabeçalho e colunas exigidas de cada tabela;
-- rótulo de linha (por exemplo, as linhas do controle terminológico);
+- rótulo de linha (por exemplo, as linhas do quadro terminológico);
 - marcador de lista (por exemplo, `- QGR:` e `- Execução:`);
-- forma de identificador (`QERn`, `FCTn`, `CTn`, `STRn`, `EBn`, `CEn`, `BDn`, `SEn`);
-- frase-padrão de onde se lê um parâmetro (por exemplo, "recuperação inferior a N%").
+- forma de identificador (`QERn`, `FCTn`, `QTn`, `STRn`, `EBn`, `CEn`, `BDn`, `SEn`);
+- frase-padrão de onde se lê um parâmetro (por exemplo, "recuperação inferior a N%");
+- nome dos papéis das expressões (`executada` e `controle`) e a sua forma por extenso.
 
-Os leitores MUST usar essas declarações e MUST NOT repetir o literal.
+Os leitores e as saídas MUST usar essas declarações e MUST NOT repetir o literal.
 
 #### Scenario: Título repetido no leitor
 - **WHEN** se procura, nos módulos de leitura, o título "Strings de busca por faceta" como
@@ -27,9 +28,14 @@ Os leitores MUST usar essas declarações e MUST NOT repetir o literal.
 
 #### Scenario: Título do controle terminológico no contrato
 - **WHEN** se executa `rsl gramatica mostrar`
-- **THEN** a saída traz a forma `### CTn (FCTn)`, o cabeçalho `| Termo | <idioma> | … |` e
-  os três rótulos de linha do controle terminológico, cada um com o nome interno, e não traz
-  o campo `camadas` da cobertura
+- **THEN** a saída traz a seção "Controle terminológico", a forma `### QTn (FCTn)`, o
+  cabeçalho `| Termo | <idioma> | … |` e os três rótulos de linha do quadro, cada um com o
+  nome interno, e não traz o campo `camadas` da cobertura nem a forma `CTn`
+
+#### Scenario: Coluna do modo de execução no contrato
+- **WHEN** se executa `rsl gramatica mostrar`
+- **THEN** o cabeçalho exigido da tabela "Expressões de busca" é `ID`, `Expressão`,
+  `Finalidade`, `Modo de execução` e `Uso dos resultados`
 
 ### Requirement: Contrato exibido a partir do leitor
 `python3 -m rsl gramatica mostrar` SHALL exibir o contrato completo a partir dessas
@@ -74,7 +80,7 @@ ao subcomando.
 #### Scenario: Procedimento gerado fora do contrato
 - **WHEN** se executa `rsl gramatica mostrar`
 - **THEN** não há grupo de forma do markdown do procedimento de busca, e a saída diz que ele
-  é gerado por `busca gerar`
+  é gerado por `base gerar`
 
 #### Scenario: Resultado de sondagem no contrato
 - **WHEN** se executa `rsl gramatica mostrar`
@@ -91,8 +97,9 @@ O guia MUST NOT repetir esse contrato em prosa: remete ao subcomando.
 #### Scenario: Grupo do guia
 - **WHEN** se executa `rsl gramatica mostrar`
 - **THEN** a saída traz o grupo do guia, com `## M<n> — `, `### E<n> — `, os rótulos
-  `Fonte`, `Fontes`, `Script`, `Scripts`, `Skill`, `Skills`, `Apoio` e `Ordem`, o item
-  aninhado `    - <item>` e os dois marcadores do bloco gerado
+  `Documento`, `Documentos`, `Script`, `Scripts`, `Skill`, `Skills`, `Apoio` e `Ordem`, o
+  item aninhado `    - <item>` e os dois marcadores do bloco gerado, e não traz os rótulos
+  `Fonte` e `Fontes`
 
 #### Scenario: Rótulo novo no leitor
 - **WHEN** uma change acrescenta um rótulo de subitem ao leitor do guia
@@ -214,8 +221,8 @@ estado do componente; sem ele, a apuração é a presença do artefato. A aresta
 ### Requirement: Tabela de parâmetros de qualidade no contrato
 A gramática SHALL declarar a tabela "Parâmetros de qualidade da busca": o título, as colunas
 `Parâmetro`, `Valor` e `Uso`, as chaves admitidas (`limiar_recuperacao_sementes`, `sensibilidade`,
-`divergencia_fidelidade`, `fracao_cega`, `capacidade_triagem`) e a forma do valor de cada uma
-(percentual; para a faixa, dois percentuais; para `capacidade_triagem`, inteiro positivo de
+`divergencia_fidelidade`, `fracao_cega`, `capacidade_filtragem`) e a forma do valor de cada uma
+(percentual; para a faixa, dois percentuais; para `capacidade_filtragem`, inteiro positivo de
 registros). `gramatica mostrar` SHALL exibi-la no grupo do protocolo, como opcional.
 
 #### Scenario: Tabela no contrato

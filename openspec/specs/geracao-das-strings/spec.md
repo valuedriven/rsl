@@ -9,24 +9,24 @@ de modo que a STR seja reprodutível a partir do quadro e não divirja dele sem 
 
 ### Requirement: STR é a união do quadro da faceta
 A STR esperada de uma faceta SHALL conter todo termo das linhas "Termo livre", "Descritores
-correspondentes" e "Termos sinônimos ou relacionados" do CT dessa faceta, nos idiomas do
-cabeçalho, uma única vez, exceto o subsumido. A STR é transformação básica do CT para
+correspondentes" e "Termos sinônimos ou relacionados" do QT dessa faceta, nos idiomas do
+cabeçalho, uma única vez, exceto o subsumido. A STR é transformação básica do QT para
 validação visual e não é string executável: ela MUST NOT aplicar singularização, variante de
 padrão, ordenação operacional nem sintaxe de base. A ordem SHALL ser a dos idiomas do
 cabeçalho; dentro do idioma, a das linhas (termo livre, descritores correspondentes, termos
-sinônimos ou relacionados); dentro da linha, a do CT.
+sinônimos ou relacionados); dentro da linha, a do QT.
 
 #### Scenario: Termo acrescentado ao quadro
-- **WHEN** o pesquisador acrescenta `taxonomía facetada` à linha "Termo livre" do CT1, em es
+- **WHEN** o pesquisador acrescenta `taxonomía facetada` à linha "Termo livre" do QT1, em es
 - **THEN** a STR esperada de FCT1 contém `"taxonomía facetada"` na posição dos termos es da
   linha "Termo livre"
 
 #### Scenario: Termo retirado do quadro
-- **WHEN** `practice` sai do CT3
+- **WHEN** `practice` sai do QT3
 - **THEN** a STR esperada de FCT3 não contém `"practice"`
 
 #### Scenario: Mesma forma em dois idiomas
-- **WHEN** `educacional` consta das colunas pt e es do CT2
+- **WHEN** `educacional` consta das colunas pt e es do QT2
 - **THEN** a STR esperada contém `"educacional"` uma vez
 
 #### Scenario: Termo em duplicidade na STR do protocolo
@@ -37,32 +37,32 @@ sinônimos ou relacionados); dentro da linha, a do CT.
   STR com o termo uma vez
 
 #### Scenario: Termo reclassificado
-- **WHEN** `ontology` passa da linha "Termo livre" para "Descritores correspondentes" do CT1
+- **WHEN** `ontology` passa da linha "Termo livre" para "Descritores correspondentes" do QT1
 - **THEN** a STR esperada de FCT1 tem os mesmos termos, e `ontology` muda de posição
 
 #### Scenario: Termo em sinônimos ou relacionados
-- **WHEN** `thesauri` está na linha "Termos sinônimos ou relacionados" do CT1, em `en`
+- **WHEN** `thesauri` está na linha "Termos sinônimos ou relacionados" do QT1, em `en`
 - **THEN** a STR esperada de FCT1 contém `"thesauri"` na posição dos termos `en` da linha
   "Termos sinônimos ou relacionados"
 
 #### Scenario: Termo de sinônimos ou relacionados posto na STR
 - **WHEN** a STR1 do protocolo traz `"thesauri"`, que está na linha "Termos sinônimos ou
-  relacionados" do CT1, em `en`
+  relacionados" do QT1, em `en`
 - **THEN** `documentos validar` não reprova por esse termo: a STR é a união dos três blocos
 
 #### Scenario: Sinônimo ausente da STR
 - **WHEN** a STR1 do protocolo não traz `"thesauri"`, que está na linha "Termos sinônimos ou
-  relacionados" do CT1, em `en`
+  relacionados" do QT1, em `en`
 - **THEN** `documentos validar` reprova a STR1, dizendo que o termo da linha de sinônimos
   está ausente, e `strings gerar --gravar` grava a STR com ele
 
 #### Scenario: STR visual não singulariza
-- **WHEN** o CT3 traz `práticas educacionais` e a STR3 é gerada
-- **THEN** a STR3 contém `"práticas educacionais"` como está no CT e não contém
+- **WHEN** o QT3 traz `práticas educacionais` e a STR3 é gerada
+- **THEN** a STR3 contém `"práticas educacionais"` como está no QT e não contém
   `"prática educacional"`
 
 #### Scenario: STR visual não deriva padrão
-- **WHEN** o CT3 traz `prática educacional` e a STR3 é gerada
+- **WHEN** o QT3 traz `prática educacional` e a STR3 é gerada
 - **THEN** a STR3 contém `"prática educacional"` e não contém `"prática de ensino"` nem
   `"educational practice"`
 
@@ -125,7 +125,7 @@ tocar no arquivo.
 ### Requirement: Autoteste prova a geração e a recusa
 O autoteste SHALL provar, numa cópia, que a STR editada à mão é reprovada por `documentos validar`;
 que a gravação produz STR igual à esperada e preserva o restante do arquivo; que termo em
-duas facetas impede a gravação; e que termo das três linhas do CT entra na STR, inclusive o
+duas facetas impede a gravação; e que termo das três linhas do QT entra na STR, inclusive o
 da linha "Termos sinônimos ou relacionados".
 
 #### Scenario: STR editada à mão
@@ -134,9 +134,9 @@ da linha "Termos sinônimos ou relacionados".
 
 #### Scenario: Sinônimo ausente da STR
 - **WHEN** o autoteste retira da cópia da STR1 um termo que está na linha "Termos sinônimos
-  ou relacionados" do CT1
+  ou relacionados" do QT1
 - **THEN** `documentos validar` reprova com REPROVADO, e o autoteste falha se não reprovar
 
 #### Scenario: Sinônimo na STR
-- **WHEN** a cópia da STR1 traz o termo da linha "Termos sinônimos ou relacionados" do CT1
+- **WHEN** a cópia da STR1 traz o termo da linha "Termos sinônimos ou relacionados" do QT1
 - **THEN** `documentos validar` não reprova por esse termo

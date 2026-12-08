@@ -49,7 +49,7 @@ não diagnosticáveis por DOI, com o identificador.
 ### Requirement: Consultas por nível montadas da composição
 O comando SHALL montar uma consulta por nível, com os DOIs das sementes diagnosticadas
 unidos por `OR`. Os níveis SHALL ser cumulativos: (1) só os DOIs; (2) mais as cláusulas
-de filtro da consulta; (3) mais a sonda sem proximidade; (4) mais a sonda; (5) mais a
+de filtro da consulta; (3) mais a expressão de controle sem proximidade; (4) mais a expressão de controle; (5) mais a
 executada. Sem proximidade na base, o nível 3 se funde ao 4.
 
 #### Scenario: Níveis da Scopus
@@ -72,7 +72,7 @@ executada. Sem proximidade na base, o nível 3 se funde ao 4.
 - **THEN** o comando sai com REPROVADO, nomeando a base e o campo a declarar, sem gravar
 
 #### Scenario: Base particionada
-- **WHEN** a sonda ou a executada da base tem mais de uma consulta
+- **WHEN** a expressão de controle ou a executada da base tem mais de uma consulta
 - **THEN** o comando sai com REPROVADO, nomeando a base e a expressão, sem gravar
 
 ### Requirement: Nível lido da execução registrada
@@ -82,7 +82,7 @@ e não ser pedido ao pesquisador. A execução sem texto registrado, ou com text
 vigente, MUST NOT ser lida: o nível vai ao roteiro, com o motivo. O relato SHALL dizer, por
 nível, se ele é submetido ou lido de execução registrada, com a execução.
 
-#### Scenario: Sonda e executada registradas
+#### Scenario: Expressão de controle e executada registradas
 - **WHEN** a Scopus tem EB4 e EB5 registradas, com o texto vigente de cada uma
 - **THEN** os níveis 4 e 5 são lidos de BD2/EX4 e BD2/EX1, e o pesquisador submete só os
   níveis 1 a 3

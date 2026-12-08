@@ -95,7 +95,7 @@ Truncamento e vocabulário controlado são capacidades de `[adaptador]`, não es
 
 ### Requirement: Adaptador é a única camada que conhece a base
 Sigla, campo, operador, cláusula e texto de base SHALL vir da fonte do procedimento. O
-engine, o CT e a STR visual MUST NOT conter valor de base.
+engine, o QT e a STR visual MUST NOT conter valor de base.
 
 #### Scenario: Valor de base no engine
 - **WHEN** se procura uma sigla de base ou um campo de base na saída do engine

@@ -81,7 +81,7 @@ estrutura legível por máquina.
 
 #### Scenario: Mapa
 - **WHEN** se executa `projeto mostrar --mapa`
-- **THEN** a saída mostra o encadeamento FCT → CT → STR → engine → adaptador → EB →
+- **THEN** a saída mostra o encadeamento FCT → QT → STR → engine → adaptador → EB →
   procedimento → execução, com `ok`, `defasado`, `ausente` ou `não medido` por componente
 
 #### Scenario: Mapa com reprovação de uma base

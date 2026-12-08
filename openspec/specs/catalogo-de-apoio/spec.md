@@ -8,11 +8,12 @@ integridade das citações e declara a cobertura de apoio de cada passo.
 ## Requirements
 
 ### Requirement: Itens aninhados sob rótulo
-Os subitens de um passo SHALL usar um dos rótulos `Fonte`, `Fontes`, `Script`, `Scripts`,
-`Skill`, `Skills`, `Apoio` e `Ordem`, com o mesmo significado no singular e no plural. Cada
-linha aninhada sob o rótulo que começa por `- ` SHALL ser um item dele, assim como o valor na
-linha do rótulo. Item aninhado sem rótulo acima e indentação fora dos níveis do subitem e do
-item MUST terminar com DADOS, nomeando a linha.
+Os subitens de um passo SHALL usar um dos rótulos `Documento`, `Documentos`, `Script`,
+`Scripts`, `Skill`, `Skills`, `Apoio` e `Ordem`, com o mesmo significado no singular e no
+plural. Cada linha aninhada sob o rótulo que começa por `- ` SHALL ser um item dele, assim
+como o valor na linha do rótulo. Item aninhado sem rótulo acima e indentação fora dos níveis
+do subitem e do item MUST terminar com DADOS, nomeando a linha. Os rótulos `Fonte` e
+`Fontes` estão fora da gramática.
 
 #### Scenario: Skills aninhadas
 - **WHEN** um passo traz `  - Skills:` seguido de `    - \`validar-protocolo\`` e
@@ -20,12 +21,12 @@ item MUST terminar com DADOS, nomeando a linha.
 - **THEN** o catálogo mostra as duas skills citadas nesse passo
 
 #### Scenario: Fonte com texto livre aninhado
-- **WHEN** um passo traz `  - Fontes:` com um item aninhado sem crase
-- **THEN** a leitura aceita o item, e ele entra na fonte do passo
+- **WHEN** um passo traz `  - Documentos:` com um item aninhado sem crase
+- **THEN** a leitura aceita o item, e ele entra nos documentos do passo
 
 #### Scenario: Singular com itens aninhados
-- **WHEN** um passo traz `  - Fonte:` vazio, seguido de dois itens aninhados
-- **THEN** a leitura aceita os dois itens como fonte do passo
+- **WHEN** um passo traz `  - Documento:` vazio, seguido de dois itens aninhados
+- **THEN** a leitura aceita os dois itens como documentos do passo
 
 #### Scenario: Indentação fora do nível
 - **WHEN** um passo traz `   - Scripts:`, com três espaços
@@ -33,6 +34,10 @@ item MUST terminar com DADOS, nomeando a linha.
 
 #### Scenario: Rótulo retirado
 - **WHEN** um passo traz `  - Skill principal: \`avaliar-busca\``
+- **THEN** `catalogo gerar` termina com DADOS, nomeando o passo e o rótulo fora da gramática
+
+#### Scenario: Rótulo Fonte retirado
+- **WHEN** um passo traz `  - Fonte: \`docs/plano.md\` §1.1`
 - **THEN** `catalogo gerar` termina com DADOS, nomeando o passo e o rótulo fora da gramática
 
 ### Requirement: Subpasso sem rótulo
@@ -183,7 +188,7 @@ sinopse". Caminho ou opção inexistente MUST reprovar.
 - **THEN** a conferência reprova, nomeando a opção
 
 #### Scenario: Placeholder não é comando
-- **WHEN** a citação é `busca gerar --gravar BASE`
+- **WHEN** a citação é `base gerar --gravar BASE`
 - **THEN** `BASE` não é tratado como comando nem como opção, e a conferência reprova
   nomeando `BASE` como token fora da citação
 

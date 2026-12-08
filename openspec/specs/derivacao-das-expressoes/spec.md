@@ -10,25 +10,25 @@ bases fixados no código.
 
 ### Requirement: Prova da composição pelas relações do protocolo
 A prova da composição da derivação SHALL verificar, sobre todas as combinações de facetas,
-as relações lidas do protocolo: a executada é a união das específicas, a sonda contém toda
+as relações lidas do protocolo: a executada é a união das específicas, a expressão de controle contém toda
 expressão, e a expressão geral está contida em cada específica. Os identificadores das
 expressões MUST NOT ser fixados no código.
 
 #### Scenario: Protocolo atual
 - **WHEN** a derivação roda com a composição atual do protocolo
 - **THEN** a prova não reporta problema e as expressões derivadas são as que não são
-  executada nem sonda
+  executada nem expressão de controle
 
 #### Scenario: Executada que não é a união das específicas
 - **WHEN** a composição lida tem a executada diferente da união das específicas
 - **THEN** a prova reporta a combinação de facetas em que a relação falha
 
 ### Requirement: Expressões deriváveis vêm dos papéis
-As expressões deriváveis SHALL ser todas as da composição exceto a executada e a sonda
+As expressões deriváveis SHALL ser todas as da composição exceto a executada e a expressão de controle
 identificadas pelo leitor a partir da composição e das âncoras.
 
 #### Scenario: Papéis lidos
-- **WHEN** a composição identifica EB4 como executada e EB5 como sonda
+- **WHEN** a composição identifica EB4 como executada e EB5 como expressão de controle
 - **THEN** as deriváveis são as demais expressões da composição
 
 ### Requirement: Bases vêm do protocolo
@@ -123,7 +123,7 @@ de título ou pelo DOI.
 ### Requirement: Recuperação das sementes relatada sobre o conjunto
 A recuperação das sementes SHALL relatar a recuperação do conjunto-semente com um único numerador e
 denominador e SHALL compará-la ao limiar de recuperação das sementes, identificando-a como a que decide a
-passagem. `recuperacao medir` SHALL relatar também, à parte, a recuperação do conjunto-semente na sonda,
+passagem. `recuperacao medir` SHALL relatar também, à parte, a recuperação do conjunto-semente na expressão de controle,
 com o mesmo casamento, numerador e denominador, identificada como informativa; ela MUST NOT decidir a
 passagem nem alterar o código de saída.
 
@@ -136,18 +136,18 @@ passagem nem alterar o código de saída.
 - **WHEN** a recuperação do conjunto fica abaixo do limiar
 - **THEN** o relato declara a recuperação das sementes abaixo do limiar
 
-#### Scenario: Recuperação informativa da sonda
-- **WHEN** há 10 sementes, 8 recuperadas na executada e 9 na sonda
+#### Scenario: Recuperação informativa da expressão de controle
+- **WHEN** há 10 sementes, 8 recuperadas na executada e 9 na expressão de controle
 - **THEN** o relato mostra 8/10 como a que decide a passagem e 9/10 como recuperação
-  informativa da sonda, e o código de saída é o mesmo que sem a sonda
+  informativa da expressão de controle, e o código de saída é o mesmo que sem a expressão de controle
 
-#### Scenario: Sonda sem execução registrada
-- **WHEN** nenhuma execução da sonda está registrada
-- **THEN** o relato declara a recuperação da sonda não medida, sem número, e a da executada é
+#### Scenario: Expressão de controle sem execução registrada
+- **WHEN** nenhuma execução da expressão de controle está registrada
+- **THEN** o relato declara a recuperação da expressão de controle não medida, sem número, e a da executada é
   relatada e decide a passagem como antes
 
 ### Requirement: Recuperação das sementes na execução mais recente
-`recuperacao medir` SHALL ler, em cada base e para cada expressão (executada e sonda), só a
+`recuperacao medir` SHALL ler, em cada base e para cada expressão (executada e expressão de controle), só a
 execução mais recente: as execuções registradas e ativas com a maior data e hora, que formam
 as partes de uma mesma execução. As execuções ativas da mesma base e expressão com data e
 hora anterior MUST NOT entrar na medição e SHALL aparecer no relato como deixadas de fora,
@@ -161,11 +161,11 @@ de cada execução lida e deixada de fora.
 
 #### Scenario: Execução em partes
 - **WHEN** a EB5 da ERIC está registrada em nove partes com a mesma data e hora
-- **THEN** as nove partes entram na recuperação da sonda, cada uma listada com a data e hora
+- **THEN** as nove partes entram na recuperação da expressão de controle, cada uma listada com a data e hora
 
 ### Requirement: Data e hora das execuções da recuperação das sementes
 `recuperacao medir` SHALL comparar as datas e horas como instantes, tomando o fuso local para a
-que não o declara. Execução ativa da executada ou da sonda sem data e hora legível MUST
+que não o declara. Execução ativa da executada ou da expressão de controle sem data e hora legível MUST
 reprovar com DADOS, nomeando a execução.
 
 #### Scenario: Data e hora com e sem fuso
@@ -175,20 +175,20 @@ reprovar com DADOS, nomeando a execução.
   de instante posterior
 
 #### Scenario: Data e hora ilegível
-- **WHEN** uma execução ativa da executada ou da sonda não tem data e hora legível
+- **WHEN** uma execução ativa da executada ou da expressão de controle não tem data e hora legível
 - **THEN** o comando sai com DADOS, nomeando a execução
 
 ### Requirement: Uma ação por saída da derivação
 A derivação SHALL ter três ações, cada uma gravando só a sua saída em `[saidas]`:
 `expressoes derivar` grava as contagens (`contagens_busca.csv`), `registros derivar` grava os
-registros (`registros.csv`) e `triagem derivar` grava a ordem de triagem
-(`ordem_triagem.csv`). O conteúdo de cada arquivo MUST ser idêntico ao que
-`expressoes derivar` gravava antes da mudança, sobre as mesmas exportações, e a saída de cada
-ação MUST nomear o arquivo gravado.
+registros (`registros.csv`) e `filtragem derivar` grava a ordem de leitura da 1ª filtragem
+(`ordem_filtragem.csv`, em `[saidas] ordem_filtragem`). O conteúdo de cada arquivo MUST ser
+idêntico ao que a ação gravava antes da renomeação, sobre as mesmas exportações, e a saída de
+cada ação MUST nomear o arquivo gravado.
 
 #### Scenario: Contagens
 - **WHEN** se executa `expressoes derivar`
-- **THEN** só `contagens_busca.csv` é gravado, e `registros.csv` e `ordem_triagem.csv` não
+- **THEN** só `contagens_busca.csv` é gravado, e `registros.csv` e `ordem_filtragem.csv` não
   são tocados
 
 #### Scenario: Registros
@@ -196,12 +196,11 @@ ação MUST nomear o arquivo gravado.
 - **THEN** só `registros.csv` é gravado, com a marca `duplicata_de` da primeira passagem
 
 #### Scenario: Ordem de triagem
-- **WHEN** se executa `triagem derivar`
-- **THEN** só `ordem_triagem.csv` é gravado
+- **WHEN** se executa `filtragem derivar`
+- **THEN** só `ordem_filtragem.csv` é gravado
 
 #### Scenario: Conteúdo preservado
-- **WHEN** as três ações rodam sobre as mesmas exportações sintéticas que o comando único
-  anterior
+- **WHEN** as três ações rodam sobre as mesmas exportações sintéticas de antes da renomeação
 - **THEN** cada arquivo é idêntico byte a byte ao correspondente anterior
 
 #### Scenario: Autoteste das três ações
@@ -220,7 +219,7 @@ de `[dados] temporarios`, e o arquivo de sensibilidade de `[analise]`.
 #### Scenario: Registro em outro caminho
 - **WHEN** o `config.toml` aponta o registro das execuções para outro caminho
 - **THEN** `execucoes importar`, `execucoes obter`, `registros deduplicar`, `expressoes derivar`,
-  `registros derivar`, `triagem derivar` e `dados validar` leem e gravam esse caminho, e as
+  `registros derivar`, `filtragem derivar` e `dados validar` leem e gravam esse caminho, e as
   mensagens o nomeiam
 
 #### Scenario: Cache em outro caminho
@@ -241,9 +240,9 @@ de `[dados] temporarios`, e o arquivo de sensibilidade de `[analise]`.
   gravam esse arquivo
 
 #### Scenario: Saídas da derivação fora de data/
-- **WHEN** `expressoes derivar`, `registros derivar` e `triagem derivar` rodam com a
+- **WHEN** `expressoes derivar`, `registros derivar` e `filtragem derivar` rodam com a
   configuração do projeto
-- **THEN** `contagens_busca.csv`, `registros.csv` e `ordem_triagem.csv` são gravados em
+- **THEN** `contagens_busca.csv`, `registros.csv` e `ordem_filtragem.csv` são gravados em
   `tmp/`, e nenhum deles se grava em `data/`
 
 ### Requirement: Retorno declarado obrigatório no registro de execução
@@ -302,22 +301,22 @@ por aproximação. O `*` casa qualquer continuação da palavra.
 
 ### Requirement: Corpus da derivação é a executada
 `expressoes derivar`, o conjunto derivado de `fidelidade medir` e `recuperacao medir` SHALL
-ler só as execuções registradas da expressão executada. As execuções da sonda e das
+ler só as execuções registradas da expressão executada. As execuções da expressão de controle e das
 expressões de conferência MUST NOT entrar nos registros, nas contagens, na ordem de
 triagem nem na recuperação das sementes que decide a passagem. `recuperacao medir` SHALL
-ler, à parte, as execuções da sonda para a recuperação informativa da sonda.
-`sensibilidade medir` SHALL continuar lendo a executada e a sonda.
+ler, à parte, as execuções da expressão de controle para a recuperação informativa da expressão de controle.
+`sensibilidade medir` SHALL continuar lendo a executada e a expressão de controle.
 
-#### Scenario: Registro só da sonda
+#### Scenario: Registro só da expressão de controle
 - **WHEN** a base tem EB4 e EB5 registradas, e um registro está só na exportação da EB5
-- **THEN** esse registro não aparece em `registros.csv` nem em `ordem_triagem.csv`, e a
+- **THEN** esse registro não aparece em `registros.csv` nem em `ordem_filtragem.csv`, e a
   contagem da executada em `contagens_busca.csv` é igual ao número de registros únicos da
   EB4
 
-#### Scenario: Semente só na sonda
+#### Scenario: Semente só na expressão de controle
 - **WHEN** uma semente aparece só na exportação da EB5
 - **THEN** `recuperacao medir` não a conta como recuperada na recuperação da executada, que
-  decide a passagem, e a conta como recuperada na recuperação informativa da sonda
+  decide a passagem, e a conta como recuperada na recuperação informativa da expressão de controle
 
 #### Scenario: Execução direta da expressão de conferência
 - **WHEN** a EB2 está registrada com exportação própria
@@ -337,27 +336,27 @@ expressão e o motivo.
 #### Scenario: Execuções deixadas de fora
 - **WHEN** a base tem EB2, EB3, EB4 e EB5 registradas e se executa `expressoes derivar`
 - **THEN** o relato lista a EB4 como lida, e a EB2, a EB3 e a EB5 como deixadas de fora,
-  a EB5 como sonda e as outras como execução direta de conferência
+  a EB5 como expressão de controle e as outras como execução direta de conferência
 
 ### Requirement: Autoteste prova o casamento e o corpus
 O autoteste SHALL provar, com registros sintéticos e termos lidos da composição, que o
 casamento local reconhece um plural que o sufixo `s`/`es` não alcança, e que um registro só
-da sonda fica fora das contagens, da ordem de triagem e da recuperação das sementes.
+da expressão de controle fica fora das contagens, da ordem de triagem e da recuperação das sementes.
 
 #### Scenario: Volta do sufixo aproximado
 - **WHEN** o casamento local volta a usar os termos do protocolo com sufixo `s`/`es`
 - **THEN** o autoteste falha no caso do plural irregular
 
-#### Scenario: Sonda de volta ao corpus
+#### Scenario: Expressão de controle de volta ao corpus
 - **WHEN** a derivação volta a ler todas as execuções registradas
-- **THEN** o autoteste falha no caso do registro só da sonda
+- **THEN** o autoteste falha no caso do registro só da expressão de controle
 
 ### Requirement: Fidelidade por base
 `fidelidade medir` SHALL receber a base e SHALL derivar o conjunto só das exportações
 da executada dessa base, com o vocabulário dela. A execução direta SHALL ser o arquivo
 dado ou, sem ele, as exportações registradas da expressão na base. Base sem a executada
 registrada, ou sem execução direta registrada quando não se dá arquivo, MUST sair com
-DADOS e nomear o registro que falta. A executada e a sonda MUST ser recusadas com USO.
+DADOS e nomear o registro que falta. A executada e a expressão de controle MUST ser recusadas com USO.
 
 #### Scenario: Corpus de outra base
 - **WHEN** a WoS e a Scopus têm a EB4 registrada, e um registro só da EB4 da Scopus
@@ -479,7 +478,7 @@ uso, em `expressoes derivar`, `recuperacao medir`, `recuperacao diagnosticar`,
 Registro sem ano legível MUST ser mantido e marcado, como na regra geral. Nas demais bases, a
 leitura não muda.
 
-#### Scenario: Perda da sonda sem registros antigos
+#### Scenario: Perda da expressão de controle sem registros antigos
 - **WHEN** a EB5 da ERIC exportada sem filtro de data traz registros de 2005 que a EB4 não
   traz
 - **THEN** `sensibilidade medir eric` não os conta na perda nem os põe na amostra
@@ -520,4 +519,4 @@ MUST falhar com o recorte local desligado.
 
 #### Scenario: Recorte local desligado
 - **WHEN** o recorte local é desligado
-- **THEN** o caso da perda da sonda com registro anterior ao intervalo falha
+- **THEN** o caso da perda da expressão de controle com registro anterior ao intervalo falha

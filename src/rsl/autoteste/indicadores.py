@@ -50,6 +50,18 @@ def _titulo_que_satisfaz(b, sigla, expressao, vocab):
     return " ".join(partes)
 
 
+def _fora_do_documento(texto, nome, documento, margem=25):
+    """[trecho] de cada ocorrência de `nome` em `texto` cujo entorno não está em `documento`:
+    a ocorrência que não é transcrição do documento."""
+    fora, i = [], texto.find(nome)
+    while i >= 0:
+        trecho = texto[max(0, i - margem):i + len(nome) + margem]
+        if trecho not in documento:
+            fora.append(trecho)
+        i = texto.find(nome, i + len(nome))
+    return fora
+
+
 def _ajuda_de_todos_os_comandos():
     """O texto da ajuda de todos os subcomandos, do parser real, montado agora."""
     import argparse                                                # noqa: PLC0415
@@ -105,7 +117,7 @@ def _sintetico(ctx, g):
     rec2_doi = "10.0000/autoteste.indicador.rec2"
     perda_doi = "10.0000/autoteste.indicador.perda1"
     ano = b0.ano_min
-    titulo_perda = titulo2 + " perda da expressão de controle do autoteste"
+    titulo_perda = titulo2 + " registro da perda do autoteste"
     registros = [
         {"titulo": semente["titulo"], "ano": str(ano), "doi": semente["doi"]},
         {"titulo": titulo2, "ano": str(ano + 1), "doi": rec2_doi},
@@ -210,13 +222,16 @@ def _sintetico(ctx, g):
         declarado = G.EXPRESSAO_CONTROLE
         G.EXPRESSAO_CONTROLE = ensaio
         try:
-            texto_trocado = I.texto_relatorio(base, regs)
+            texto_trocado = I.texto_relatorio(base, I.calcula(base))
             ajuda_trocada = _ajuda_de_todos_os_comandos()
         finally:
             G.EXPRESSAO_CONTROLE = declarado
+        # O relatório transcreve texto do protocolo (a finalidade de cada expressão): o nome
+        # declarado que ainda aparece tem de vir de lá, e não de literal do código.
+        fora = _fora_do_documento(texto_trocado, declarado, ctx.texto)
         g.testa("com o nome do papel trocado, o relatório sintético exibe o nome trocado e "
-                "não o declarado", ensaio in texto_trocado and declarado not in texto_trocado,
-                texto_trocado[-200:])
+                "não o declarado, salvo onde transcreve o protocolo",
+                ensaio in texto_trocado and not fora, f"{fora[:2]}")
         g.testa("com o nome do papel trocado, a ajuda exibe o nome trocado e não o declarado",
                 ensaio in ajuda_trocada and declarado not in ajuda_trocada,
                 f"{declarado in ajuda_trocada=}")

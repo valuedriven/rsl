@@ -493,9 +493,9 @@ def _cobertura_base(base, d, excecoes=None):
                                  f"declaradas ({', '.join(expr['facetas'])})")
 
     execucao = base["execucao"]
-    if execucao["expressao"] != d["executada"]:
+    if execucao["expressao"] != d[G.PAPEL_EXECUTADA]:
         problemas.append(f"a base executa {execucao['expressao']}, e o protocolo declara "
-                         f"executada {d['executada']}")
+                         f"executada {d[G.PAPEL_EXECUTADA]}")
     if execucao["modo"] not in MODOS_EXECUCAO:
         problemas.append(f"modo de execução desconhecido: {execucao['modo']!r}")
     if not execucao["itens"]:

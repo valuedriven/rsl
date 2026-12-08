@@ -253,7 +253,7 @@ EB5 = #1 AND #2                    (expressão de controle de sensibilidade)
 (abstract:"controlled vocabulary" OR abstract:"controlled vocabularies" OR abstract:"metadata schema" OR abstract:thesauri OR abstract:"ontology engineering" OR abstract:"ontology design pattern") AND (abstract:education OR abstract:educational OR abstract:learning OR abstract:teaching OR abstract:learner OR abstract:learners OR abstract:"teacher training" OR abstract:"language instruction" OR abstract:"pedagogical content knowledge") AND (abstract:"situational factor" OR abstract:"situational factors" OR abstract:"interfering factor" OR abstract:"interfering factors" OR abstract:"educational environment" OR abstract:"educational environments" OR abstract:"educational context" OR abstract:"educational contexts" OR abstract:"learning context" OR abstract:"learning contexts" OR abstract:"contextual factor" OR abstract:"contextual factors" OR abstract:"learning environment" OR abstract:"learning environments")
 ```
 
-### EB5 (sonda de sensibilidade — as duas âncoras, sem exigir prática nem fator situacional)
+### EB5 (verificação de sensibilidade — as duas âncoras, sem exigir prática nem fator situacional)
 
 *Expressão de controle de sensibilidade — executada uma única vez; não compõe o corpus.* **Facetas:** FCT1 (🟦) AND FCT2 (🟨)
 

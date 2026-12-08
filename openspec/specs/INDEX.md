@@ -9,7 +9,7 @@ medidos nos arquivos em 2026-12-04 (KB = 1.000 bytes); a autoridade é sempre a 
 | --- | --- | ---: | ---: | ---: |
 | `acesso-ao-zotero` | Acesso único ao Zotero, fonte das referências, por via local ou web escolhida na configuração. | 14 | 38 | 15,3 |
 | `adaptador-de-base` | Traduzir a string genérica na string executável de cada base, com capacidades declaradas e sem levar regra de uma base para outra. | 7 | 17 | 5,4 |
-| `analise-da-sensibilidade` | Explicar a perda da sonda de sensibilidade: o que a amostra alcança, quais termos a alcançariam e quanto custaria ampliar o vocabulário. | 22 | 60 | 23,1 |
+| `analise-da-sensibilidade` | Explicar a perda da expressão de controle de sensibilidade: o que a amostra alcança, quais termos a alcançariam e quanto custaria ampliar o vocabulário. | 22 | 60 | 23,1 |
 | `anatomia-da-perda` | Atribuir a cada semente não recuperada a causa da perda, por consultas de nível e pelas exportações obtidas no navegador. | 10 | 28 | 9,7 |
 | `avaliacao-do-projeto` | Dossiê de avaliação do projeto, com índice de consistência por seção, a partir de rubrica declarada. | 11 | 37 | 11,3 |
 | `cascata-dos-artefatos` | Grafo declarado do que cada componente arrasta, para análise de impacto e estado das arestas. | 9 | 29 | 10,6 |
