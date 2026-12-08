@@ -39,8 +39,7 @@ literais ficam na gramática, ao lado do papel `executada`, e as saídas os impo
 `padroes.sonda` continua na lista de chaves estruturais recusadas.
 
 ### D4. Recusa pelo leitor que encontra o nome antigo
-Comando antigo: USO, pelo mecanismo existente. Forma antiga no protocolo (`### CTn`, título
-"Controle terminológico" da seção dos quadros, coluna "Execução", parâmetro
+Comando antigo: USO, pelo mecanismo existente. Forma antiga no protocolo (`### CTn`, coluna "Execução", parâmetro
 `capacidade_triagem`): PROTOCOLO_ILEGIVEL, com mensagem que nomeia a forma nova. Rótulo
 `Fonte`/`Fontes` no guia: DADOS, como todo rótulo fora da gramática. Componente `CT`/`CTn`
 no grafo: reprovação de referência inexistente, como hoje. Chave `[saidas] ordem_triagem` ou

@@ -20,7 +20,7 @@ Os leitores e as saídas MUST usar essas declarações e MUST NOT repetir o lite
 
 #### Scenario: Título do controle terminológico no contrato
 - **WHEN** se executa `rsl gramatica mostrar`
-- **THEN** a saída traz a seção "Quadros terminológicos", a forma `### QTn (FCTn)`, o
+- **THEN** a saída traz a seção "Controle terminológico", a forma `### QTn (FCTn)`, o
   cabeçalho `| Termo | <idioma> | … |` e os três rótulos de linha do quadro, cada um com o
   nome interno, e não traz o campo `camadas` da cobertura nem a forma `CTn`
 

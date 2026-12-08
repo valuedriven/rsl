@@ -12,7 +12,7 @@ filtragem do RS Banyan; e CT, coluna "Execução" e rótulo "Fonte" duplicam out
 - **BREAKING** `triagem derivar` → `filtragem derivar`; `[saidas] ordem_triagem` →
   `ordem_filtragem`; `capacidade_triagem` → `capacidade_filtragem`; indicador
   `volume_triagem` → `volume_filtragem`.
-- **BREAKING** Protocolo: seção "Quadros terminológicos" com `### QTn (FCTn)`; coluna
+- **BREAKING** Protocolo: quadros com `### QTn (FCTn)`; coluna
   "Modo de execução". Guia: rótulos `Documento`/`Documentos`. Grafo: componentes `QT`/`QTn`.
 - **BREAKING** Papel "sonda" → "expressão de controle" (`controle` em chave e JSON).
 - Nomes antigos saem com USO, PROTOCOLO_ILEGIVEL ou CONFIGURACAO, sem alias.
