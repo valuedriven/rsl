@@ -239,7 +239,15 @@ def panorama_resumo_falhas(ctx, g):
     import copy                                                      # noqa: PLC0415
     from types import SimpleNamespace                                # noqa: PLC0415
     from ..avaliacao import estado as S                              # noqa: PLC0415
-    s = copy.deepcopy(S.coletar(ctx))
+    coletas = []
+    original_coletar = S.coletar
+
+    def conta_coleta(*a, **k):
+        coletas.append(1)
+        return original_coletar(*a, **k)
+    with _trocada(S, "coletar", conta_coleta):
+        estado = S.coletar(ctx)
+    s = copy.deepcopy(estado)
     juizo = {"secao": "analise", "chave": "analise.sensibilidade", "rotulo": "sensibilidade",
              "caminho": "analise/sensibilidade_autoteste.toml", "estado": "ausente",
              "consequencia": "juízo do pesquisador ausente"}
@@ -299,10 +307,13 @@ def panorama_resumo_falhas(ctx, g):
     g.testa("--resumo: o juízo ausente sai um por um", juizo["caminho"] in resumo)
     g.testa("--resumo não omite pendência, conferência reprovada nem métrica defasada",
             not faltam, f"faltam {faltam}")
-    for opcao in ("resumo", "falhas"):
-        a = SimpleNamespace(json=False, mapa=False, etapas=False, fluxo=False,
-                            resumo=opcao == "resumo", falhas=opcao == "falhas")
-        cod, out = _quieto(lambda: C.cmd_panorama(ctx, a))
-        g.testa(f"`projeto mostrar --{opcao}` roda sobre o projeto, com o código da visão "
-                f"geral", cod == Saida(S.coletar(ctx)["codigo"]) and out.strip(),
-                f"{cod} {out[-120:]}")
+    with _trocada(S, "coletar", conta_coleta):
+        for opcao in ("resumo", "falhas"):
+            a = SimpleNamespace(json=False, mapa=False, etapas=False, fluxo=False,
+                                resumo=opcao == "resumo", falhas=opcao == "falhas")
+            cod, out = _quieto(lambda: C.cmd_panorama(ctx, a, estado=s))
+            g.testa(f"`projeto mostrar --{opcao}` roda sobre o estado da visão geral, com "
+                    f"o código dele", cod == Saida(s["codigo"]) and out.strip(),
+                    f"{cod} {out[-120:]}")
+    g.testa("as duas opções renderizam o mesmo estado: uma coleta no grupo",
+            len(coletas) == 1, f"{len(coletas)} coletas")

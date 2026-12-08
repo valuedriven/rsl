@@ -108,7 +108,7 @@ def facetas_reconhecidas(b, sigla, pares):
     contagem = {f["id"]: {"elegivel": 0, "nao": 0} for f in b.d["facetas"]}
     divergencias = []
     for linha, reg in pares:
-        fac = facetas_atingidas(reg, vocab)
+        fac = facetas_atingidas(reg, vocab, memo=getattr(b, "memo", None))
         e = elegivel(linha)
         for fid in fac:
             if fid in contagem:

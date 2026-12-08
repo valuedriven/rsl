@@ -63,6 +63,9 @@ class Busca:
             confere_sementes(ctx, force=self.force)
         d = ctx.protocolo()
         self.ctx, self.config, self.d = ctx, ctx.config, d
+        # Memo das primitivas puras compartilhado pelas buscas do mesmo contexto; a chave de
+        # cada entrada deriva do conteúdo, e o comando o descarta ao terminar.
+        self.memo = getattr(ctx, "memo", None)
         self.faceta_de = {v["id"]: fid for fid, v in d["strings"].items()}
         self.grupos = grupos_em_facetas(d["expressoes"], self.faceta_de)
         self.executada = d["executada"]

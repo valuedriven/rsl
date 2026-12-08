@@ -1,0 +1,56 @@
+"""Memo explícito das primitivas puras de uma execução.
+
+A chave de cada entrada é derivada do conteúdo das entradas da primitiva — nunca de um
+contador mantido à mão —, e a vida é a do contexto que o criou: o comando o descarta ao
+terminar. Não há cache de módulo nem `lru_cache`, para que o autoteste que troca I/O, uma
+fonte ou uma marca continue a ver a troca.
+"""
+
+import hashlib
+import json
+
+
+def _canonico(valor):
+    """Forma JSON-estável de `valor`: dicionários viram pares ordenados pelo `repr` da chave,
+    e o que não é JSON vira o seu `repr`. Assim chave de tupla (`excecoes` de flexão) não
+    derruba o digest, e dois conteúdos iguais produzem o mesmo texto."""
+    if isinstance(valor, dict):
+        return [[repr(k), _canonico(v)] for k, v in sorted(valor.items(), key=lambda i: repr(i[0]))]
+    if isinstance(valor, (list, tuple)):
+        return [_canonico(x) for x in valor]
+    if isinstance(valor, (str, int, float, bool)) or valor is None:
+        return valor
+    return repr(valor)
+
+
+def digest(valor):
+    """SHA-256 de uma representação canônica de `valor` (dict, list, str, número).
+
+    Dois conteúdos iguais produzem o mesmo digest e um termo alterado produz outro.
+    """
+    texto = json.dumps(_canonico(valor), ensure_ascii=False, separators=(",", ":"))
+    return hashlib.sha256(texto.encode("utf-8")).hexdigest()
+
+
+class Memo:
+    """Dicionário de resultados por espaço de nome e chave de conteúdo.
+
+    A chave deve conter todo insumo da primitiva: um cache com chave incompleta devolveria
+    resultado velho quando o teste troca o insumo. `pega` não guarda nada quando `calcula`
+    levanta: a falha se repete na próxima chamada, em vez de virar resultado.
+    """
+
+    def __init__(self):
+        self._dados = {}
+
+    def pega(self, espaco, chave, calcula):
+        k = (espaco, chave)
+        if k not in self._dados:
+            self._dados[k] = calcula()
+        return self._dados[k]
+
+    def limpa(self):
+        self._dados.clear()
+
+    def __len__(self):
+        return len(self._dados)

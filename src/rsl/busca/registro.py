@@ -56,15 +56,16 @@ def vazia(c):
     return int(c.get("registros_lidos") or 0) == 0
 
 
-def registros_da_consulta(c):
+def registros_da_consulta(c, memo=None):
     """Os registros da consulta, num único ponto de leitura.
 
     A execução de retorno zero tem zero registros e não toca o disco; as demais leem o cache
     da exportação, ou DADOS quando ele falta. Assim nenhum leitor novo pode esquecer o caso
-    vazio (design, decisão 3)."""
+    vazio (design, decisão 3). Com `memo`, a leitura fica cacheada por caminho, tamanho e
+    mtime dentro do cálculo."""
     if vazia(c):
         return []
-    return le_arquivo(exige_exportacao(c))
+    return le_arquivo(exige_exportacao(c), memo=memo)
 
 
 def consultas_do_registro(b, dado):
@@ -227,20 +228,22 @@ def mais_recentes(validas, expressao):
     return lidas, fora
 
 
-def coleta(b, consultas, saida=print, retirados=None):
+def coleta(b, consultas, saida=print, retirados=None, memo=None):
     """Lê as exportações registradas e reconfere a contagem de cada uma.
 
     Na base que declara o recorte local, o registro fora da janela do protocolo sai da
     leitura depois de conferida a contagem do arquivo inteiro. `retirados`, quando dado,
     recebe esses registros (marcados com `recorte = "local"`). Com `b.conferir`, a cópia de
-    cada consulta é conferida com o Zotero antes da leitura (ponto único)."""
+    cada consulta é conferida com o Zotero antes da leitura (ponto único). A leitura usa o
+    memo do cálculo (caminho, tamanho e mtime do arquivo)."""
+    memo = b.memo if memo is None else memo
     if getattr(b, "conferir", False):
         from .copias import confere_execucoes                       # noqa: PLC0415
         confere_execucoes(b, consultas, force=getattr(b, "force", False))
     tudo = []
     for c in consultas:
         caminho = c["exportacao"]
-        regs = registros_da_consulta(c)
+        regs = registros_da_consulta(c, memo=memo)
         if len(regs) != int(c.get("registros_lidos", -1)):
             raise DadosInvalidos(
                 f"consulta {c.get('id')}: o arquivo tem {len(regs)} registros e o registro "

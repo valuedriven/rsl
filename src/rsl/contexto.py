@@ -8,6 +8,7 @@ alterada) sem reimportar nada.
 """
 
 from . import config as _config
+from .memo import Memo
 
 # Registros da validação ainda não lidos (None quer dizer "ausente").
 _NAO_LIDA = object()
@@ -16,8 +17,11 @@ _NAO_LIDA = object()
 class Contexto:
     def __init__(self, cfg, texto=None, procedimentos=None, sementes=None, fontes=None,
                  flexoes=None, validacao=_NAO_LIDA, zotero=None,
-                 avaliacao=_NAO_LIDA, caminho_sementes=None):
+                 avaliacao=_NAO_LIDA, caminho_sementes=None, memo=None):
         self.config = cfg
+        # Memo das primitivas puras, compartilhado pelas cópias do mesmo comando e
+        # descartado com o contexto. A chave de cada entrada deriva do conteúdo.
+        self.memo = memo if memo is not None else Memo()
         self._texto = texto
         self._procedimentos = dict(procedimentos or {})
         self._sementes = sementes
@@ -162,7 +166,8 @@ class Contexto:
                  "sementes": self._sementes, "fontes": self._fontes,
                  "flexoes": self._flexoes, "validacao": self._validacao,
                  "zotero": self._zotero,
-                 "avaliacao": self._avaliacao, "caminho_sementes": self._caminho_sementes}
+                 "avaliacao": self._avaliacao, "caminho_sementes": self._caminho_sementes,
+                 "memo": self.memo}
         atual.update(mudou)
         return Contexto(**atual)
 

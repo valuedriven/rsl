@@ -156,8 +156,25 @@ def ris_de(regs):
     return "\n".join(linhas) + ("\n" if linhas else "")
 
 
-def le_arquivo(caminho):
+def le_arquivo(caminho, memo=None):
+    """Registros de uma exportação; com `memo`, o resultado por caminho, tamanho e mtime.
+
+    O conteúdo lido é o da chave: reescrever o arquivo muda tamanho ou mtime e o cálculo lê
+    o conteúdo novo. Os registros devolvidos são cópias, porque `coleta` os marca e os
+    recorta; o cache guarda a leitura, não o estado do chamador."""
     caminho = pathlib.Path(caminho)
+    if memo is None:
+        return _le_arquivo(caminho)
+    try:
+        estado = caminho.stat()
+    except OSError:
+        return _le_arquivo(caminho)
+    chave = (str(caminho), estado.st_size, estado.st_mtime_ns)
+    guardados = memo.pega("exportacao", chave, lambda: _le_arquivo(caminho))
+    return [dict(r) for r in guardados]
+
+
+def _le_arquivo(caminho):
     ext = caminho.suffix.lower()
     if ext == ".ris":
         return le_ris(caminho.read_text(encoding="utf-8", errors="replace"))

@@ -8,9 +8,13 @@ aprova em silêncio. Nada é executado: o parser só é percorrido.
 """
 
 import argparse
+import contextlib
+import io
 
 from .. import __main__ as M
 from .. import interface as I
+from ..saida import Saida
+from . import Grupo, conclusao, relatorio, seleciona
 
 
 def _desligada(_ap):
@@ -96,3 +100,61 @@ def casos(_ctx, g):
     g.testa("componente em duas seções: reprova, nomeando `busca`",
             any("`busca`" in x and "mais de uma" in x for x in achados),
             "; ".join(achados) or "nada acusado")
+
+    # Opções de leitura do autoteste: chave de área, escopo reduzido e relato.
+    ajuda = _acao(topo, "autoteste", "executar").format_help()
+    g.testa("ajuda do autoteste mostra --detalhado, --grupo e --tempo, e a regra do PARCIAL",
+            all(x in ajuda for x in ("--detalhado", "--grupo", "--tempo"))
+            and "PARCIAL" in ajuda, ajuda[-600:])
+
+    lista = [("grupo a", "area", None), ("grupo b", "outra", None)]
+    escolhidos, fora = seleciona(lista, "area")
+    g.testa("--grupo seleciona pela chave de área e conta os grupos fora",
+            [n for n, _, _ in escolhidos] == ["grupo a"] and fora == 1,
+            f"{escolhidos} fora={fora}")
+    g.testa("--grupo ausente: todos os grupos, nenhum fora",
+            seleciona(lista, None) == (lista, 0), "")
+    g.testa("--grupo com chave inexistente: nenhum grupo, sinal de USO",
+            seleciona(lista, "nada") == (None, 0), "")
+
+    f = Grupo("grupo a", "area")
+    f.testa("caso aprovado", True)
+    cod, texto = conclusao([f])
+    g.testa("sem --grupo e sem falha: OK, sem nota de escopo",
+            cod == Saida.OK and "PARCIAL" not in texto, f"{cod.name} {texto[:120]}")
+    cod, texto = conclusao([f], fora=1)
+    g.testa("--grupo sem falha: PARCIAL com o número de grupos fora",
+            cod == Saida.PARCIAL and "1 grupo(s) fora do escopo de --grupo" in texto,
+            f"{cod.name} {texto[:200]}")
+    f2 = Grupo("grupo a", "area")
+    with contextlib.redirect_stdout(io.StringIO()):
+        f2.falha("caso que falha")
+    cod, texto = conclusao([f2], fora=1)
+    g.testa("--grupo com falha: REPROVADO, não PARCIAL",
+            cod == Saida.REPROVADO, f"{cod.name} {texto[:160]}")
+
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        f.ok("aprovado silencioso")
+    g.testa("saída padrão: caso aprovado não imprime",
+            buf.getvalue() == "" and "aprovado silencioso" in f.aprovados,
+            f"imprimiu {buf.getvalue()!r}")
+    saida = io.StringIO()
+    with contextlib.redirect_stdout(saida):
+        relatorio([f], detalhado=True)
+    texto_detalhado = saida.getvalue()
+    saida = io.StringIO()
+    with contextlib.redirect_stdout(saida):
+        relatorio([f], detalhado=False)
+    texto_padrao = saida.getvalue()
+    g.testa("--detalhado lista o aprovado; a saída padrão não",
+            "[ok] aprovado silencioso" in texto_detalhado and "[ok]" not in texto_padrao,
+            f"detalhado={texto_detalhado!r} padrão={texto_padrao!r}")
+    f.segundos = 1.25
+    saida = io.StringIO()
+    with contextlib.redirect_stdout(saida):
+        relatorio([f], tempo=True)
+    texto_tempo = saida.getvalue()
+    g.testa("--tempo relata o tempo por grupo e o total; a saída padrão não",
+            "1.2s" in texto_tempo and "Tempo total: 1.2s" in texto_tempo
+            and "Tempo total" not in texto_padrao, texto_tempo[-200:])

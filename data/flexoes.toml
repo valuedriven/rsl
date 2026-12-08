@@ -459,3 +459,15 @@ termo = "diseño instruccional"
 idioma = "es"
 tipo = "nao_contavel"
 origem = "substantivo de processo ou de área, sem plural; mesmo tratamento em en, pt e es (decisão do pesquisador)"
+
+[[excecoes]]
+termo = "pedagogical content knowledge"
+idioma = "en"
+tipo = "nao_contavel"
+origem = "substantivo não contável (knowledge), sem plural (decisão do pesquisador, 2026-12-08)"
+
+[[excecoes]]
+termo = "language instruction"
+idioma = "en"
+tipo = "nao_contavel"
+origem = "substantivo de processo, sem plural; o plural desliza para 'instruções de uso' (decisão do pesquisador, 2026-12-08)"

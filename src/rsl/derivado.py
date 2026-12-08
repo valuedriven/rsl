@@ -9,9 +9,16 @@ nem filtro pelo texto.
 from . import gramatica as G
 from .erros import ProtocoloInvalido
 from .fonte import le_fonte
+from .memo import digest
 
 MODOS_EXECUCAO = G.FORMAS_EXECUCAO
 MODO_CURADA = "curada"
+
+# Tudo o que a composição de uma base lê do protocolo. O texto editorial do documento
+# (prosa, títulos) fica de fora: mudá-lo não muda o derivado e não deve invalidar o cache.
+_CHAVES_DERIVACAO = ("bases", "facetas", "strings", "tabelas", "expressoes", "executada",
+                     "sonda", "papeis", "idiomas", "criterios", "ancoras", "sementes")
+
 
 
 def base_de(d, sigla):
@@ -28,9 +35,40 @@ def forma_execucao(ctx, d, sigla):
     return le_fonte(ctx, d, sigla)["dado"]["execucao"]["forma"]
 
 
-def base_derivada(ctx, d, sigla, flexao=True, composicao=None):
+def _chave_derivacao(ctx, d, sigla, flexao):
+    """Digest de tudo o que `base_derivada` lê para a base: facetas, strings, expressões,
+    tabelas do CT e demais campos do protocolo, a fonte bruta da base e as exceções de
+    flexão. Mudar um termo da faceta, a fonte ou a exceção muda a chave."""
+    pasta = ctx.config.fonte(sigla)
+    return digest({
+        "sigla": sigla,
+        "flexao": bool(flexao),
+        "protocolo": {k: d[k] for k in _CHAVES_DERIVACAO if k in d},
+        "fonte": ctx.fonte_bruta(sigla, pasta),
+        "flexoes": ctx.texto_flexoes,
+    })
+
+
+def base_derivada(ctx, d, sigla, flexao=True, composicao=None, memo=None):
     """O derivado de uma base: facetas, critérios, expressões, execução e declaração.
-    `composicao` substitui a classe compositora (o autoteste injeta defeito por aqui)."""
+    `composicao` substitui a classe compositora (o autoteste injeta defeito por aqui).
+
+    Com a composição padrão, o resultado fica no memo do contexto pela chave de conteúdo;
+    a chave viaja no próprio derivado (`_memo_chave`) para que a cobertura possa reusar o
+    mesmo cálculo. Compositor injetado não entra no cache: o resultado não é o da fonte.
+    """
+    memo = memo if memo is not None else getattr(ctx, "memo", None)
+    if composicao is not None or memo is None:
+        return _constroi_base(ctx, d, sigla, flexao, composicao)
+    chave = _chave_derivacao(ctx, d, sigla, flexao)
+    base = memo.pega("base_derivada", chave,
+                     lambda: _constroi_base(ctx, d, sigla, flexao, None))
+    base["_memo_chave"] = chave
+    base["_memo"] = memo
+    return base
+
+
+def _constroi_base(ctx, d, sigla, flexao, composicao):
     from .procedimentos import Composicao                           # noqa: PLC0415
     b = base_de(d, sigla)
     fonte = le_fonte(ctx, d, sigla)

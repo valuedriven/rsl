@@ -167,8 +167,18 @@ def _parser():
                    help="executa os comandos de regeneração; sem ela, nada é gravado")
 
     grupo("autoteste", "bateria de provas das conferências")
-    novo("autoteste", "executar", "injeta defeitos em cópias e exige que cada conferência "
-         "os reprove com o código esperado", "autoteste", "cmd_autoteste")
+    p = novo("autoteste", "executar", "injeta defeitos em cópias e exige que cada conferência "
+             "os reprove com o código esperado; por padrão, lista só as falhas, os casos não "
+             "executados e o resumo por grupo",
+             "autoteste", "cmd_autoteste")
+    p.add_argument("--detalhado", action="store_true",
+                   help="lista também cada caso aprovado")
+    p.add_argument("--grupo", metavar="CHAVE",
+                   help="executa só os grupos da chave de área CHAVE, depois do portão de "
+                        "coerência; sem falha, termina PARCIAL informando quantos grupos "
+                        "ficaram fora; chave inexistente termina USO")
+    p.add_argument("--tempo", action="store_true",
+                   help="relata o tempo de cada grupo e o total, sem alterar o resultado")
 
     grupo("configuracao", "parâmetros em uso e a sua origem")
     novo("configuracao", "mostrar", "resume o que foi lido e os parâmetros em uso, com a "

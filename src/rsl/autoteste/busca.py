@@ -29,7 +29,8 @@ from ..busca.composicao import grupos_em_facetas, prova_da_composicao, satisfaz_
 from ..busca.derivacao import (carrega_facetas, derivar, facetas_atingidas, padrao,
                                texto_do, vocabulario_da_base)
 from ..busca.fidelidade import fidelidade
-from ..busca.leitores import SEPARADOR_VALORES, TIPOS_RIS, le_ris, le_wos_txt, ris_de
+from ..busca.leitores import (SEPARADOR_VALORES, TIPOS_RIS, le_arquivo, le_ris,
+                              le_wos_txt, ris_de)
 from ..busca.registro import OBTER_DO_ZOTERO, chave_dedup, identificador_execucao
 from ..busca.sensibilidade import sensibilidade
 from ..busca.simulacao import diagnostica, simula_base, valida_termos
@@ -40,6 +41,7 @@ from ..erros import DadosInvalidos, ErroRSL, FonteExterna, Uso
 from ..flexao import formas_de_numero
 from ..leitura import papeis
 from ..markdown import normaliza
+from ..memo import Memo
 from ..saida import Saida
 from ..procedimentos import composicao_da_base, idiomas_do_termo
 from . import temporarios_em
@@ -239,6 +241,22 @@ def casamento(ctx, g):
     _leitor_wos_txt(g)
     _lematizacao(ctx, g, b, sigla)
     _outra_base(ctx, g, b)
+
+    # Memo do casamento: o registro alterado tem outra chave e o resultado muda; desligada a
+    # chave de conteúdo, o segundo caso devolveria o conjunto do primeiro.
+    par = next(((fid, t) for fid, f in vocab[sigla].items() for t in f["termos"]
+                if "*" not in t and t), None)
+    if par is None:
+        g.nao_executa(f"{sigla}: nenhum termo literal para provar a invalidação do memo")
+    else:
+        fid, termo = par
+        memo = Memo()
+        com = facetas_atingidas({"titulo": termo, "resumo": "", "palavras_chave": "",
+                                 "base": sigla}, vocab, memo=memo)
+        sem = facetas_atingidas({"titulo": "texto sem o termo", "resumo": "",
+                                 "palavras_chave": "", "base": sigla}, vocab, memo=memo)
+        g.testa(f"memo do casamento ({sigla}, {fid}, {termo!r}): registro alterado muda o "
+                f"resultado", fid in com and fid not in sem, f"{sorted(com)} × {sorted(sem)}")
 
 
 def _leitor_wos_txt(g):
@@ -2306,6 +2324,22 @@ def leitor_ris(ctx, g):
             tipos == {"CPAPER": "CPAPER", "CONF": "CPAPER", "CHAP": "CHAP",
                       "label.ris.referenceType.BOOK_CHAPTER": "CHAP", "JOUR": "JOUR"}
             and set(TIPOS_RIS.values()) <= {"CPAPER", "CHAP"}, f"{tipos}")
+
+    # Memo da exportação: caminho, tamanho e mtime na chave; reescrever o arquivo muda o
+    # tamanho e a leitura nova aparece. Sem memo, a leitura é sempre nova.
+    with tempfile.TemporaryDirectory() as tmp:
+        caminho = pathlib.Path(tmp) / "lidos.ris"
+        caminho.write_text(_ris([("Um", 2020, "10.0000/autoteste.um")]), encoding="utf-8")
+        memo = Memo()
+        antes = le_arquivo(caminho, memo=memo)
+        caminho.write_text(_ris([("Um", 2020, "10.0000/autoteste.um"),
+                                 ("Dois", 2021, "10.0000/autoteste.dois")]),
+                           encoding="utf-8")
+        depois = le_arquivo(caminho, memo=memo)
+        g.testa("memo da exportação: reescrever o arquivo muda o resultado",
+                len(antes) == 1 and len(depois) == 2, f"{len(antes)} × {len(depois)}")
+        g.testa("memo da exportação: sem memo, a leitura é sempre nova",
+                len(le_arquivo(caminho)) == 2, f"{len(le_arquivo(caminho))}")
 
 
 def identificador(ctx, g):

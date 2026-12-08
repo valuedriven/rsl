@@ -84,7 +84,7 @@ def mede_divergencia(b, base, expr, caminho=None, saida=print):
     for r in identifica(coleta(b, lidas, saida=saida), saida=saida):
         if r["duplicata_de"]:
             continue
-        fac = facetas_atingidas(r, facetas)
+        fac = facetas_atingidas(r, facetas, memo=getattr(b, "memo", None))
         if satisfaz_em(b.grupos, ident, fac):
             derivado.add(chave_dedup(r))
 

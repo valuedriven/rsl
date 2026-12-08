@@ -504,9 +504,10 @@ def cli_json(ctx, g):
     with contextlib.redirect_stdout(saida), contextlib.redirect_stderr(erro):
         codigo = main(["projeto", "avaliar", "--json"])
     try:
-        json.loads(saida.getvalue())
+        base = json.loads(saida.getvalue())
         puro = True
     except json.JSONDecodeError:
+        base = None
         puro = False
     g.testa("avaliar --json mantém stdout em JSON puro",
             puro and (codigo == 0 or "Código de saída" in erro.getvalue()),
@@ -518,7 +519,7 @@ def cli_json(ctx, g):
     usados = {c.verificacao for c in secao.criterios if c.tipo == "medida"}
     saida = io.StringIO()
     with contextlib.redirect_stdout(saida):
-        C.cmd_avaliar(ctx, SimpleNamespace(secao=secao.id, json=True))
+        C.cmd_avaliar(ctx, SimpleNamespace(secao=secao.id, json=True), dados=base)
     d = json.loads(saida.getvalue())
     g.testa("--secao restringe também as métricas no JSON",
             d["secoes"] and all(m["id"] in usados for m in d["metricas"]),
@@ -528,7 +529,8 @@ def cli_json(ctx, g):
                             if not any(c.tipo == "medida" for c in s.criterios))
     saida = io.StringIO()
     with contextlib.redirect_stdout(saida):
-        C.cmd_avaliar(ctx, SimpleNamespace(secao=secao_sem_medida.id, json=True))
+        C.cmd_avaliar(ctx, SimpleNamespace(secao=secao_sem_medida.id, json=True),
+                      dados=base)
     d = json.loads(saida.getvalue())
     g.testa("--secao sem critério de medida não exibe métricas",
             d["secoes"] and d["metricas"] == [],
@@ -536,7 +538,8 @@ def cli_json(ctx, g):
 
     saida = io.StringIO()
     with contextlib.redirect_stdout(saida):
-        C.cmd_avaliar(ctx, SimpleNamespace(secao=secao_sem_medida.id, json=False))
+        C.cmd_avaliar(ctx, SimpleNamespace(secao=secao_sem_medida.id, json=False),
+                      dados=base)
     g.testa("--secao sem critério de medida não imprime métricas",
             "MÉTRICAS DE QUALIDADE" in saida.getvalue()
             and "recuperacao_sementes" not in saida.getvalue(),
@@ -544,7 +547,8 @@ def cli_json(ctx, g):
 
     saida = io.StringIO()
     with contextlib.redirect_stdout(saida):
-        codigo = main(["projeto", "avaliar", "--detalhado"])
+        codigo = C.cmd_avaliar(ctx, SimpleNamespace(json=False, detalhado=True),
+                               dados=base)
     g.testa("avaliar --detalhado mostra critério e componente",
             "Q01" in saida.getvalue() and "componente" in saida.getvalue(), f"codigo={codigo}")
 
@@ -578,7 +582,7 @@ def cli_json(ctx, g):
         setattr(os, nome, guarda_os)
     try:
         with contextlib.redirect_stdout(io.StringIO()):
-            C.cmd_avaliar(ctx, SimpleNamespace(json=False, ligada=True))
+            C.cmd_avaliar(ctx, SimpleNamespace(json=False, ligada=True), dados=base)
     finally:
         io.open = abrir
         builtins.open = abrir
@@ -627,6 +631,8 @@ def panorama(ctx, g):
     import subprocess
     import tempfile
     import urllib.request
+
+    from .atualizacao import _trocada
 
     # Snapshot do backlog e de todos os arquivos de data/ antes da coleta.
     dados = pathlib.Path(ctx.config.caminho("dados.pasta"))
@@ -788,35 +794,51 @@ def panorama(ctx, g):
             isinstance(erro, DadosInvalidos),
             f"{type(erro).__name__ if erro else None}")
 
-    # Rubrica ausente: a visão continua e o mapa não inventa arestas.
-    s2 = S.coletar(ctx.com_avaliacao(""))
-    g.testa("sem rubrica, o panorama continua e o mapa mínimo não inventa arestas",
-            s2["mapa"].get("configurado") is False
-            and not s2["mapa"].get("arestas")
-            and s2["mapa"].get("artefatos"), f"{s2['mapa'].get('motivo')}")
-    buf = io.StringIO()
-    with contextlib.redirect_stdout(buf):
-        C._imprime_panorama(s2)
-    g.testa("rubrica ausente sai como não configurada no painel",
-            "não configurada" in buf.getvalue(), f"{buf.getvalue()[-160:]!r}")
+    # As degradações partem do estado já coletado e recalculam só a parte afetada; a
+    # coleta completa não se repete. A contagem prova o reúso.
+    coletas_degradacao = []
+    original_coletar = S.coletar
+
+    def conta_degradacao(*a, **k):
+        coletas_degradacao.append(1)
+        return original_coletar(*a, **k)
+
+    # Rubrica ausente: só o mapa depende da rubrica; o resto do estado é o já coletado.
+    with _trocada(S, "coletar", conta_degradacao):
+        ctx2 = ctx.com_avaliacao("")
+        mapa2 = S.mapa(ctx2, ctx2.protocolo(), art=s["artefatos"], execs=s["execucoes"],
+                       mets=s["metricas"], checagens=s["checagens"])
+        s2 = dict(s, mapa=mapa2)
+        g.testa("sem rubrica, o panorama continua e o mapa mínimo não inventa arestas",
+                s2["mapa"].get("configurado") is False
+                and not s2["mapa"].get("arestas")
+                and s2["mapa"].get("artefatos"), f"{s2['mapa'].get('motivo')}")
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            C._imprime_panorama(s2)
+        g.testa("rubrica ausente sai como não configurada no painel",
+                "não configurada" in buf.getvalue(), f"{buf.getvalue()[-160:]!r}")
 
     # Com a degradação desligada, a ausência interrompe: o caso falha sem a regra.
     try:
-        S.coletar(ctx.com_avaliacao(""), ligada=False)
+        S.coletar(ctx2, ligada=False)
         interrompeu = False
     except DadosInvalidos:
         interrompeu = True
     g.testa("com a degradação desligada, a ausência interrompe a visão", interrompeu)
 
-    # Exportação/registro ausente: a visão degrada, sem falhar.
+    # Exportação/registro ausente: recalculam-se as execuções e as métricas afetadas.
     cfg = ctx.config
     dado = cfg.com("dados.registro", str(dados / "nao_existe.json"))
     cfg2 = Configuracao(dado, cfg.arquivo)
-    s3 = S.coletar(ctx.com_config(cfg2))
-    g.testa("registro ausente degrada a visão, sem interromper",
-            s3["execucoes"]["estado"] == "ausente"
-            and any(m["estado"] == "não medido" for m in s3["metricas"]),
-            f"{s3['execucoes']['estado']}")
+    with _trocada(S, "coletar", conta_degradacao):
+        ctx3 = ctx.com_config(cfg2)
+        s3 = dict(s, execucoes=S.execucoes(ctx3, ctx3.protocolo()),
+                  metricas=S.metricas(ctx3))
+        g.testa("registro ausente degrada a visão, sem interromper",
+                s3["execucoes"]["estado"] == "ausente"
+                and any(m["estado"] == "não medido" for m in s3["metricas"]),
+                f"{s3['execucoes']['estado']}")
 
     # Exportação ausente: a execução continua listada, com o cache marcado.
     with tempfile.TemporaryDirectory(
@@ -824,11 +846,16 @@ def panorama(ctx, g):
         cfg_cache = Configuracao(
             ctx.config.com("dados.execucoes", str(pathlib.Path(pasta) / "cache")),
             ctx.config.arquivo)
-        s4 = S.coletar(ctx.com_config(cfg_cache))
+        with _trocada(S, "coletar", conta_degradacao):
+            ctx4 = ctx.com_config(cfg_cache)
+            s4 = dict(s, execucoes=S.execucoes(ctx4, ctx4.protocolo()),
+                      metricas=S.metricas(ctx4))
     itens_cache = s4["execucoes"]["itens"]
     g.testa("exportação ausente sai como cache ausente",
             bool(itens_cache) and all(x["cache"] == "ausente" for x in itens_cache),
             f"{[(x['id'], x['cache']) for x in itens_cache[:3]]}")
+    g.testa("as degradações recalculam só a parte afetada, sem nova coleta completa",
+            not coletas_degradacao, f"{len(coletas_degradacao)} coletas completas")
 
     # Etapa não representada por artefato: remete ao IO 2, sem inventar contagem.
     pp = S.proximo_passo("M3/E3", [], None, {"itens": []}, [])

@@ -22,6 +22,7 @@ from .geracao import analisa_termo, subsume
 from .derivado import MODO_CURADA, MODOS_EXECUCAO
 from .leitura import LINHAS, sem_repeticao
 from .markdown import normaliza
+from .memo import digest
 
 # Palavras de ligação não distinguem termo de termo: "característica do aluno" e
 # "características dos alunos" são o mesmo termo qualificado, não dois.
@@ -322,8 +323,21 @@ def _ordem_criterio(cid):
     return int(cid[2:])
 
 
-def cobertura_base(base, d, excecoes=None):
-    """Problemas da base: critérios, vocabulário, plural, teto, expressões e execução."""
+def cobertura_base(base, d, excecoes=None, memo=None):
+    """Problemas da base: critérios, vocabulário, plural, teto, expressões e execução.
+
+    Com o derivado vindo do memo (`_memo_chave`), a cobertura fica na mesma chave, mais o
+    digest das exceções de flexão. Compositor injetado não traz `_memo_chave` e é sempre
+    recalculado; a lista devolvida é cópia, porque o chamador pode acrescentar problemas."""
+    memo = memo if memo is not None else base.get("_memo")
+    chave = base.get("_memo_chave")
+    if memo is None or chave is None:
+        return _cobertura_base(base, d, excecoes)
+    return list(memo.pega("cobertura_base", (chave, digest(excecoes or {})),
+                          lambda: _cobertura_base(base, d, excecoes)))
+
+
+def _cobertura_base(base, d, excecoes=None):
     excecoes = excecoes or {}
     problemas = []
     decl = base.get("declaracao") or {}
@@ -514,13 +528,26 @@ def _formas_por_classe(base, d, excecoes, fid):
     return {c: {t for t in ts if t} for c, ts in saida.items()}
 
 
-def cobertura_por_faceta(base, d, excecoes=None):
+def cobertura_por_faceta(base, d, excecoes=None, memo=None):
     """Números de cobertura por faceta e por classe. É medida, não aprovação.
 
     `original`, `singular`, `padrao`, `morfologia`, `radical` e `subconjunto` contam as
     formas que a base deveria trazer e as que os blocos trazem. A separação mostra o preço de
     cada classe; não é recall, que exige execução na base.
-    """
+
+    Mesma chave da derivação e das exceções de flexão; o resultado cacheado é devolvido como
+    cópia, para que o chamador não altere o memo."""
+    memo = memo if memo is not None else base.get("_memo")
+    chave = base.get("_memo_chave")
+    if memo is None or chave is None:
+        return _cobertura_por_faceta(base, d, excecoes)
+    guardada = memo.pega("cobertura_por_faceta", (chave, digest(excecoes or {})),
+                         lambda: _cobertura_por_faceta(base, d, excecoes))
+    return {fid: {**v, "classes": {k: dict(x) for k, x in v["classes"].items()}}
+            for fid, v in guardada.items()}
+
+
+def _cobertura_por_faceta(base, d, excecoes=None):
     excecoes = excecoes or {}
     decl = base.get("declaracao") or {}
     modos = set(decl.get("derivacoes") or [])

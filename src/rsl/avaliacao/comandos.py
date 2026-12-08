@@ -6,6 +6,7 @@ o mesmo grafo e o mesmo registro.
 """
 
 import contextlib
+import copy
 import json
 import sys
 
@@ -319,7 +320,35 @@ def _imprime_dossie(d, detalhado=False, secao=None):
         print("  —")
 
 
-def cmd_avaliar(ctx, a=None):
+def _renderiza_avaliacao(a, dados):
+    """Recorte por `--secao` e renderização do dossiê já avaliado (`--json` ou texto)."""
+    filtro = getattr(a, "secao", None)
+    if filtro:
+        if not any(s["id"] == filtro for s in dados["secoes"]):
+            raise Uso(f"seção {filtro!r} não existe na rubrica. Seções: "
+                      f"{', '.join(s['id'] for s in dados['secoes'])}")
+        dados["secoes"] = [s for s in dados["secoes"] if s["id"] == filtro]
+        for chave in ("achados", "nao_medido", "nao_aplicavel", "manual"):
+            dados[chave] = [x for x in dados[chave] if x.get("secao") == filtro]
+        usados = {c["verificacao"] for s in dados["secoes"] for c in s["criterios"]
+                  if c["tipo"] == "medida"}
+        dados["metricas"] = [m for m in dados["metricas"] if m["id"] in usados]
+        dados["secao_exibida"] = filtro
+    codigo = Saida.REPROVADO if dados["achados"] else Saida.OK
+    if getattr(a, "json", False):
+        dados["codigo"] = int(codigo)
+        _json(dados)
+        return codigo
+    _imprime_dossie(dados, detalhado=getattr(a, "detalhado", False),
+                    secao=getattr(a, "secao", None))
+    return codigo
+
+
+def cmd_avaliar(ctx, a=None, dados=None):
+    # Com o dossiê já avaliado, as variantes de renderização e de `--secao` não repetem a
+    # avaliação; a cópia protege o estado do chamador do recorte de `--secao`.
+    if dados is not None:
+        return _renderiza_avaliacao(a, copy.deepcopy(dados))
     caminho = ctx.config.valor("documentos.avaliacao")
     try:
         rubrica = RUB.carrega(ctx)
@@ -355,26 +384,7 @@ def cmd_avaliar(ctx, a=None):
             for p in problemas:
                 print("  -", p)
         return Saida.REPROVADO
-    filtro = getattr(a, "secao", None)
-    if filtro:
-        if not any(s["id"] == filtro for s in dados["secoes"]):
-            raise Uso(f"seção {filtro!r} não existe na rubrica. Seções: "
-                      f"{', '.join(s['id'] for s in dados['secoes'])}")
-        dados["secoes"] = [s for s in dados["secoes"] if s["id"] == filtro]
-        for chave in ("achados", "nao_medido", "nao_aplicavel", "manual"):
-            dados[chave] = [x for x in dados[chave] if x.get("secao") == filtro]
-        usados = {c["verificacao"] for s in dados["secoes"] for c in s["criterios"]
-                  if c["tipo"] == "medida"}
-        dados["metricas"] = [m for m in dados["metricas"] if m["id"] in usados]
-        dados["secao_exibida"] = filtro
-    codigo = Saida.REPROVADO if dados["achados"] else Saida.OK
-    if getattr(a, "json", False):
-        dados["codigo"] = int(codigo)
-        _json(dados)
-        return codigo
-    _imprime_dossie(dados, detalhado=getattr(a, "detalhado", False),
-                    secao=getattr(a, "secao", None))
-    return codigo
+    return _renderiza_avaliacao(a, dados)
 
 
 # ---------------------------------------------------------------------------- impacto
@@ -932,8 +942,8 @@ def _imprime_fluxo(s):
     print("  extração: não registrada neste repositório")
 
 
-def cmd_panorama(ctx, a=None):
-    s = S.coletar(ctx)
+def cmd_panorama(ctx, a=None, estado=None):
+    s = S.coletar(ctx) if estado is None else estado
     if getattr(a, "json", False):
         _json(s)
         return Saida(s["codigo"])

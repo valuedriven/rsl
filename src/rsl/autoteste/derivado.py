@@ -17,7 +17,7 @@ import copy
 import re
 
 from .. import gramatica as G
-from ..cobertura import cobertura_base, esperado_por_faceta
+from ..cobertura import cobertura_base, cobertura_por_faceta, esperado_por_faceta
 from ..erros import ProtocoloInvalido, Reprovado
 from ..derivado import base_derivada
 from ..flexao import Indecidivel, le_excecoes, plural_por_regra
@@ -353,3 +353,35 @@ def casos(ctx, g):
     else:
         g.falha("mutação não aplicada: estratégia de proximidade (nenhuma base com "
                 "proximidade)")
+
+    # Memo da derivação: mudar um termo da faceta, com a mesma fonte, muda o derivado e a
+    # chave. Desligada a chave de conteúdo, o segundo caso devolveria o derivado do primeiro.
+    radicais = {r["faceta"] for r in fonte_de(ctx, d, primeira).get("radical", [])}
+    fid_m = next((f for f in sorted(d["strings"])
+                  if f not in radicais and len(d["strings"][f]["literais"]) >= 2), None)
+    if fid_m is None:
+        g.nao_executa("memo da derivação: nenhuma faceta com dois termos para retirar")
+    else:
+        termo_m = d["strings"][fid_m]["literais"][-1]
+        d_m = copy.deepcopy(d)
+        d_m["strings"][fid_m]["literais"].remove(termo_m)
+        antes = base_derivada(ctx, d, primeira)
+        depois = base_derivada(ctx, d_m, primeira)
+        termos_antes = {t for x in antes["facetas"] if x["faceta"] == fid_m
+                        for t in x["termos"]}
+        termos_depois = {t for x in depois["facetas"] if x["faceta"] == fid_m
+                         for t in x["termos"]}
+        g.testa(f"memo da derivação ({primeira}, {fid_m}): mudar um termo da faceta muda o "
+                f"derivado e a chave",
+                termo_m in termos_antes and termo_m not in termos_depois
+                and antes.get("_memo_chave") != depois.get("_memo_chave"),
+                f"{termo_m!r} em antes={termo_m in termos_antes}, "
+                f"em depois={termo_m in termos_depois}")
+        # A cobertura usa a mesma chave da derivação: rederivada a base com o termo retirado,
+        # a cobertura da faceta muda e não volta do memo anterior.
+        cob_antes = cobertura_por_faceta(antes, d, le_excecoes(ctx))
+        cob_depois = cobertura_por_faceta(depois, d_m, le_excecoes(ctx))
+        g.testa(f"memo da cobertura ({primeira}, {fid_m}): mudar um termo da faceta muda a "
+                f"cobertura",
+                cob_antes.get(fid_m) != cob_depois.get(fid_m),
+                f"antes={cob_antes.get(fid_m)} depois={cob_depois.get(fid_m)}")

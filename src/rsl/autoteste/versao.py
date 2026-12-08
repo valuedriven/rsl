@@ -23,8 +23,8 @@ from ..termos import registro as R
 from ..termos.planejamento import automaticos
 from . import conferir_texto, resultado
 from .textos import coluna, troca_celula
-from .validacao import (_ctx_temp, _quieto, marca_celula, nao_preferido, preferido,
-                        rede_falsa, texto_completo)
+from .validacao import (com_celula_vazia, _ctx_temp, _quieto, marca_celula, nao_preferido,
+                        preferido, rede_falsa, texto_completo)
 
 M = G.M_SEM_EQUIVALENTE
 TERMO_AUTOTESTE = "termo do autoteste"
@@ -83,7 +83,11 @@ def marcador(ctx, g):
     """O marcador sozinho é lido à parte, sem mudar quadro, STR nem registro; ao lado de
     termo, na coluna nativa, e o traço que não é o marcador reprovam com PROTOCOLO_ILEGIVEL;
     a conferência estrutural o conta à parte. Cada recusa, com a regra desligada, deixa de
-    reprovar (o caso falharia)."""
+    reprovar (o caso falharia).
+
+    A base é uma cópia sintética do quadro com uma coluna de idioma sem termo: a célula
+    vazia que o documento corrente não tem, e que a leitura admite."""
+    ctx = com_celula_vazia(ctx)
     d = ctx.protocolo()
     t = ctx.texto
     alvo = _celula_alvo(d)

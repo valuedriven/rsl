@@ -26,9 +26,10 @@ from ..busca.composicao import satisfaz_em
 from ..busca.derivacao import carrega_facetas, facetas_atingidas
 from ..config import Configuracao
 from ..erros import DadosInvalidos, ErroRSL
+from ..memo import Memo
 from ..procedimentos import composicao_da_base
 from ..saida import Saida
-from .busca import _em_cache, _ris_sim, _roda_analise
+from .busca import _em_cache, _ris, _ris_sim, _roda_analise
 
 
 def _calcula(b):
@@ -576,12 +577,37 @@ def casos(ctx, g):
             guarda.tentativas == ["arquivo-do-autoteste"], repr(guarda.tentativas))
     _sintetico(ctx, g)
     b = Busca(ctx)
+    chamadas_rede = []
+    antes_url, antes_cliente = urllib.request.urlopen, Z.cliente
+
+    def bloqueia(*a, **k):
+        chamadas_rede.append(a)
+        raise AssertionError("o relatório tentou acessar a rede")
+
+    # A base inteira é calculada uma vez; a prova da marca desligada recalcula só o
+    # indicador afetado, sobre a mesma base. O contador prova que a execução completa não
+    # se repete.
+    calculos_inteiros = []
+    original_calcula = I.calcula
+
+    def conta_calculo(base, apenas=None, **kw):
+        if apenas is None:
+            calculos_inteiros.append(1)
+        return original_calcula(base, apenas=apenas, **kw)
+
+    urllib.request.urlopen, Z.cliente = bloqueia, bloqueia
+    I.calcula = conta_calculo
     try:
         with _SemGravacao() as guarda:
             registros = _calcula(b)
     except DadosInvalidos as e:
         g.nao_executa(f"sem exportação registrada: {e}", quantos=24)
         return
+    finally:
+        urllib.request.urlopen, Z.cliente = antes_url, antes_cliente
+        I.calcula = original_calcula
+    g.testa("o cálculo do relatório não acessa rede nem o Zotero", not chamadas_rede,
+            repr(chamadas_rede[:1]))
     g.testa("o cálculo dos indicadores, volume e regra da escada incluídos, não grava "
             "arquivo: só o relatório o faz", not guarda.tentativas, repr(guarda.tentativas))
 
@@ -608,16 +634,22 @@ def casos(ctx, g):
             bool(lac) and all(r["limiar"] is None for r in lac), repr(lac[:1]))
 
     # A amostra parcial da WoS está sobre execução defasada: a defasagem prevalece. Para
-    # provar o estado parcial, o cálculo roda com a marca de defasagem desligada.
+    # provar o estado parcial, o cálculo do indicador afetado roda com a marca de defasagem
+    # desligada — não a base inteira.
     anterior_defas = I.defasadas
     I.defasadas = lambda *_: []
+    I.calcula = conta_calculo
     try:
-        sem_defas = _calcula(b)
+        sem_defas = I.calcula(b, apenas=["fracao_elegivel"])
     finally:
         I.defasadas = anterior_defas
+        I.calcula = original_calcula
     parcial = [r for r in sem_defas if r["estado"] == "parcial"]
     g.testa("fração elegível parcial informa a fração classificada",
             any("classificados" in r["detalhe"] for r in parcial), repr(parcial[:1]))
+    g.testa("só uma execução calcula a base inteira; a marca desligada recalcula só o "
+            "indicador afetado",
+            len(calculos_inteiros) == 1, f"{len(calculos_inteiros)} cálculos da base inteira")
     cega = [r for r in registros if r["indicador"] == "fracao_cega"
             and r["valor"] is not None]
     g.testa("fração cega traz o limiar, a origem e a leitura (uso declarado ou defasagem)",
@@ -663,12 +695,7 @@ def casos(ctx, g):
     else:
         g.testa("a execução defasada é nomeada e marcada",
                 all(r["defasagens"] for r in defasados), repr(defasados[:1]))
-    anterior = I.defasadas
-    I.defasadas = lambda *_: []
-    try:
-        sem_marca = _calcula(b)
-    finally:
-        I.defasadas = anterior
+    sem_marca = sem_defas
     g.testa("com a marca de defasagem desligada, o caso falha (nenhum defasado)",
             not com_defasagem(sem_marca), repr(com_defasagem(sem_marca)[:1]))
 
@@ -692,21 +719,8 @@ def casos(ctx, g):
     g.testa("com a leitura pela estimativa desligada, o caso 'abaixo' falha",
             "manter" not in desligada, desligada)
 
-    # Sem rede: o cálculo não abre URL nem chama o cliente do Zotero.
-    chamadas = []
-    antes_url, antes_cliente = urllib.request.urlopen, Z.cliente
-
-    def bloqueia(*a, **k):
-        chamadas.append(a)
-        raise AssertionError("o relatório tentou acessar a rede")
-
-    urllib.request.urlopen, Z.cliente = bloqueia, bloqueia
-    try:
-        _calcula(b)
-    finally:
-        urllib.request.urlopen, Z.cliente = antes_url, antes_cliente
-    g.testa("o cálculo do relatório não acessa rede nem o Zotero", not chamadas,
-            repr(chamadas[:1]))
+    # Sem rede: o cálculo do relatório não abre URL nem chama o cliente do Zotero. O
+    # primeiro cálculo real já roda sob a guarda e produz o relatório.
 
     texto = I.texto_relatorio(b, registros)
     g.testa("o relatório traz as seções das bases, a união e o que não foi medido",
@@ -739,15 +753,14 @@ def casos(ctx, g):
 
     # Mesmo valor nos dois relatórios (task 2.2): o dossiê consome os mesmos registros.
     from ..avaliacao import registro as R
-    from ..busca.indicadores import calcula as calcula_padrao
-    uniao = next((r for r in calcula_padrao(b, apenas=["recuperacao_sementes"]) if r["base"] is None),
-                 None)
+    uniao = next((r for r in registros if r["indicador"] == "recuperacao_sementes"
+                  and r["base"] is None), None)
     medida = R._medida_recuperacao_sementes(ctx)
     g.testa("recuperação das sementes do dossiê é o mesmo valor do relatório",
             uniao is not None and medida.valor == uniao["valor"],
             f"{getattr(medida, 'valor', None)!r} × {uniao['valor'] if uniao else None!r}")
-    calib_pior = min((r for r in calcula_padrao(b, apenas=["calibracao"])
-                      if r["valor"] is not None), key=lambda r: r["valor"], default=None)
+    calib_pior = min((r for r in registros if r["indicador"] == "calibracao"
+                      and r["valor"] is not None), key=lambda r: r["valor"], default=None)
     medida_calib = R._medida_calibracao(ctx)
     g.testa("calibração do dossiê é a pior base do relatório",
             calib_pior is not None and medida_calib.valor == calib_pior["valor"],
@@ -781,3 +794,30 @@ def casos(ctx, g):
             estados.get("B08") in (RUB.MEDIDO, RUB.SEM_DADO) and com == sem,
             f"B08 {estados.get('B08')!r}; índice {com!r} × {sem!r}; "
             f"{(detalhes.get('B08') or '')[:60]}")
+
+    # Memo da leitura da execução que a calibração e a recuperação compartilham: a chave
+    # cobre o arquivo; reescrever a exportação com outro conteúdo muda o resultado. Sem a
+    # chave, o segundo caso receberia a leitura velha.
+    class _Base:
+        conferir = False
+        _bases_recorte_local = frozenset()
+        bases_recorte_local = frozenset()
+        ano_min, ano_max = 1900, 2100
+        memo = Memo()
+
+    with tempfile.TemporaryDirectory() as tmp:
+        caminho = pathlib.Path(tmp) / "memo.ris"
+        caminho.write_text(_ris([("Primeiro", 2020, "10.0000/memo.um")]), encoding="utf-8")
+        validas = [{"id": "autoteste-memo", "base": "wos", "expressao": "EB4",
+                    "exportacao": caminho, "registros_lidos": 1}]
+        base_memo = _Base()
+        base_memo.d = ctx.protocolo()
+        antes_m = I._registros_unicos(base_memo, "wos", "EB4", validas)
+        caminho.write_text(_ris([("Segundo", 2021, "10.0000/memo.dois")]), encoding="utf-8")
+        depois_m = I._registros_unicos(base_memo, "wos", "EB4", validas)
+        g.testa("memo da leitura da execução: reescrever a exportação muda o resultado da "
+                "calibração",
+                (antes_m or [{}])[0].get("titulo") == "Primeiro"
+                and (depois_m or [{}])[0].get("titulo") == "Segundo",
+                f"{(antes_m or [{}])[0].get('titulo')!r} × "
+                f"{(depois_m or [{}])[0].get('titulo')!r}")

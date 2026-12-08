@@ -887,10 +887,15 @@ def classificacao(ctx, g):
             and sum("registro da validação ausente" in m for m in msgs) == 1,
             f"{cod.name} {msgs[:2]}")
 
-    vazias = [(x["id"], i, c) for x in d["tabelas"] for i in d["idiomas"]
+    # O documento corrente não tem célula vazia no quadro: a base do autoteste é uma cópia
+    # sintética com uma coluna de idioma sem termo, que não muda STR, procedimentos nem
+    # registro.
+    ctx_v = com_celula_vazia(ctx)
+    dv = ctx_v.protocolo()
+    vazias = [(x["id"], i, c) for x in dv["tabelas"] for i in dv["idiomas"]
               for c in (desc, rel) if not x["linhas"][i][c]]
-    cod, msgs = resultado(lambda: conferir(ctx))
-    g.testa("célula vazia no CT não reprova (base do autoteste com células vazias aprova)",
+    cod, msgs = resultado(lambda: conferir(ctx_v))
+    g.testa("célula vazia no CT não reprova (cópia sintética com célula vazia aprova)",
             bool(vazias) and cod == Saida.OK, f"{len(vazias)} vazias, {cod.name} {msgs[:1]}")
 
 
@@ -1427,6 +1432,52 @@ def marca_celula(texto, d, fid, linha, idioma, valor=G.SEM_EQUIVALENTE):
     `valor`, localizada pela leitura de `d`."""
     local = d["locais"]["quadro"][fid]
     return troca_celula(texto, local[linha], coluna(texto, local["cabecalho"], idioma), valor)
+
+
+IDIOMA_SINTETICO = "xx"
+
+
+def _idioma_livre(d):
+    """Um código de idioma fora do quadro, para a coluna sintética não colidir com uma real."""
+    idiomas = set(d["idiomas"])
+    codigo, k = IDIOMA_SINTETICO, 0
+    while codigo in idiomas:
+        k += 1
+        codigo = f"{IDIOMA_SINTETICO}{k}"
+    return codigo
+
+
+def _acrescenta_idioma_vazio(texto, d, idioma):
+    """O protocolo com uma coluna de idioma a mais, sem termo em célula alguma.
+
+    A coluna sem termo não muda a STR, os procedimentos nem o registro, e dá à base do
+    autoteste a célula vazia que a leitura admite. A coluna entra no fim de cada tabela do
+    quadro, sem deslocar as colunas dos idiomas correntes.
+    """
+    from ..markdown import celulas, monta_linha                    # noqa: PLC0415
+    from .textos import extensao_da_tabela                          # noqa: PLC0415
+    ls = texto.split("\n")
+    for local in d["locais"]["quadro"].values():
+        cabecalho = local["cabecalho"]
+        ini, fim = extensao_da_tabela(texto, cabecalho)
+        for k in range(ini, fim + 1):
+            cels = celulas(ls[k])
+            cels.append(idioma if k == cabecalho
+                        else "-----" if k == cabecalho + 1 else "")
+            ls[k] = monta_linha(cels)
+    return "\n".join(ls)
+
+
+def com_celula_vazia(ctx, idioma=None):
+    """Contexto com uma coluna de idioma sem termo: a célula vazia da base do autoteste.
+
+    O documento corrente não tem célula vazia no quadro e não é o caso de criá-la nele; a
+    cópia sintética a tem e continua coerente, porque uma coluna sem termo não muda STR,
+    procedimentos nem registro. O idioma é um código livre do quadro (`xx`, `xx1`, …), para
+    não colidir com uma coluna real."""
+    d = ctx.protocolo()
+    return ctx.com_texto(_acrescenta_idioma_vazio(
+        ctx.texto, d, idioma if idioma is not None else _idioma_livre(d)))
 
 
 def texto_completo(ctx):

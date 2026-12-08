@@ -32,6 +32,11 @@ valor em uso de cada parâmetro e a
 sua origem, em `python3 -m rsl configuracao mostrar`. O que cada subcomando faz e aceita está na sua ajuda (`-h`) e,
 como contrato, em `openspec/specs/`; a ordem de uso, em `docs/procedimentos.md`.
 
+A bateria de provas é `python3 -m rsl autoteste executar`: por padrão ela lista só as falhas,
+os casos não executados e o resumo por grupo; `--detalhado` lista também cada caso aprovado,
+`--grupo CHAVE` roda só uma área de desenvolvimento e, sem falha, termina PARCIAL, e `--tempo`
+relata o custo de cada grupo e o total.
+
 ### Zotero
 
 As sementes ficam na coleção de `[zotero] seeds_library`/`seeds_collection`; os registros

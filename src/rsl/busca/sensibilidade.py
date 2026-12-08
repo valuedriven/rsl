@@ -670,7 +670,8 @@ def sensibilidade(b, base=None):
                 # Sugestão, não classificação: cada faceta reconhecida recebe a lista dos
                 # termos que a sustentam; as não reconhecidas ficam ausentes e a entrada
                 # continua incompleta até a revisão humana.
-                atingidas = termos_atingidos({**r, "base": sigla}, vocab)
+                atingidas = termos_atingidos({**r, "base": sigla}, vocab,
+                                             memo=getattr(b, "memo", None))
                 facetas = {fid: atingidas[fid] for fid in ids if fid in atingidas}
             entradas.append({"doi": r.get("doi", ""),
                              "titulo": r.get("titulo", ""),

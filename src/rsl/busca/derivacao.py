@@ -5,9 +5,10 @@ import csv
 import re
 
 from ..config import relativo
+from ..erros import Reprovado
 from ..flexao import formas_de_numero
 from ..markdown import normaliza
-from ..procedimentos import composicao_da_base, idiomas_do_termo
+from ..procedimentos import idiomas_do_termo
 from ..saida import Saida
 from . import Busca
 from .composicao import satisfaz_em
@@ -41,23 +42,41 @@ def vocabulario_da_base(b, sigla):
     (`Composicao`: idiomas e redução da fonte, formas de número da regra e da exceção,
     radical truncado), mais as formas de número de cada termo sem '*', mesmo quando a base
     lematiza — a string dela não traz o plural, mas a base o casa. A soma não muda a
-    consulta, só o casamento local. Flexão indecidível reprova nomeando a base."""
-    _, comp = composicao_da_base(b.ctx, b.d, sigla)
-    facetas = {}
-    for fid, s in comp.strings.items():
-        idioma_de = idiomas_do_termo(b.d, fid)
-        numero = formas_de_numero([t for t in s["termos"] if "*" not in t],
-                                  lambda x, m=idioma_de: m.get(x, []), comp.excecoes)
-        vistos, limpos = set(), []
-        for t in list(s["termos"]) + sorted(numero):
-            k = t.lower()
-            if k not in vistos:
-                vistos.add(k)
-                limpos.append(t)
-        nome = next((f["nome"] for f in b.d["facetas"] if f["id"] == fid), "")
-        facetas[fid] = {"nome": nome, "termos": limpos,
-                        "padroes": [padrao(t) for t in limpos]}
-    return facetas
+    consulta, só o casamento local. Flexão indecidível reprova nomeando a base.
+
+    A composição vem do derivado da base, que o memo do contexto guarda pela chave de
+    conteúdo; o vocabulário fica na mesma chave, e a flexão indecidível continua a reprovar
+    como em `composicao_da_base`."""
+    from ..derivado import base_derivada                            # noqa: PLC0415
+    base = base_derivada(b.ctx, b.d, sigla)
+    comp = base["comp"]
+    if comp.indecidiveis:
+        raise Reprovado(f"{sigla}: flexão indecidível — " + "; ".join(
+            f"{e.termo!r} ({e.idioma}): {e.motivo}" for e in comp.indecidiveis)
+            + f"; declarar a exceção em `{b.ctx.config.valor('dados.flexoes')}`")
+
+    def calcula():
+        facetas = {}
+        for fid, s in comp.strings.items():
+            idioma_de = idiomas_do_termo(b.d, fid)
+            numero = formas_de_numero([t for t in s["termos"] if "*" not in t],
+                                      lambda x, m=idioma_de: m.get(x, []), comp.excecoes)
+            vistos, limpos = set(), []
+            for t in list(s["termos"]) + sorted(numero):
+                k = t.lower()
+                if k not in vistos:
+                    vistos.add(k)
+                    limpos.append(t)
+            nome = next((f["nome"] for f in b.d["facetas"] if f["id"] == fid), "")
+            facetas[fid] = {"nome": nome, "termos": limpos,
+                            "padroes": [padrao(t) for t in limpos]}
+        return facetas
+
+    memo = getattr(b, "memo", None)
+    chave = base.get("_memo_chave")
+    if memo is None or chave is None:
+        return calcula()
+    return memo.pega("vocabulario", chave, calcula)
 
 
 def carrega_facetas(b, siglas):
@@ -81,25 +100,34 @@ def segmentos_do(reg):
     return [t for t in (normaliza(x) for x in trechos) if t]
 
 
-def termos_atingidos(reg, vocabulario):
+def termos_atingidos(reg, vocabulario, memo=None):
     """{fid: [termos]} das facetas reconhecidas no registro, trecho a trecho.
 
     Os termos são os da base do registro, na ordem do vocabulário, e só entram os que casam
     em pelo menos um trecho (título, resumo ou palavra-chave). É a evidência da sugestão de
-    faceta: a faceta que não casa não aparece, e a que casa traz os termos que a sustentam."""
+    faceta: a faceta que não casa não aparece, e a que casa traz os termos que a sustentam.
+
+    Com `memo`, o resultado por vocabulário e por conteúdo do registro (os trechos que o
+    casamento lê) fica no memo do cálculo: registro novo ou alterado tem outra chave. O
+    vocabulário fica retido pelo memo, de modo que o `id` usado na chave não se reaproveita."""
+    vocab = vocabulario[reg["base"]]
     trechos = segmentos_do(reg)
-    achados = {}
-    for fid, f in vocabulario[reg["base"]].items():
-        termos = [t for t, p in zip(f["termos"], f["padroes"])
-                  if any(p.search(tr) for tr in trechos)]
-        if termos:
-            achados[fid] = termos
-    return achados
+
+    def calcula():
+        return vocab, {fid: [t for t, p in zip(f["termos"], f["padroes"])
+                             if any(p.search(tr) for tr in trechos)]
+                       for fid, f in vocab.items()}
+
+    if memo is None:
+        achados = calcula()[1]
+    else:
+        achados = memo.pega("termos_atingidos", (id(vocab), tuple(trechos)), calcula)[1]
+    return {fid: list(termos) for fid, termos in achados.items() if termos}
 
 
-def facetas_atingidas(reg, vocabulario):
+def facetas_atingidas(reg, vocabulario, memo=None):
     """Facetas reconhecidas no registro pelos termos da base dele, trecho a trecho."""
-    return set(termos_atingidos(reg, vocabulario))
+    return set(termos_atingidos(reg, vocabulario, memo=memo))
 
 
 def expressoes_de(b, fac):
@@ -162,7 +190,7 @@ def derivar(b, saidas=None):
         destinos[k].parent.mkdir(parents=True, exist_ok=True)
     por_registro = {}
     for r in regs:
-        fac = facetas_atingidas(r, facetas)
+        fac = facetas_atingidas(r, facetas, memo=getattr(b, "memo", None))
         exprs = expressoes_de(b, fac)
         if b.executada not in exprs:
             # O registro veio da executada na base, mas o casamento local não confirma as

@@ -14,9 +14,11 @@ texto registrado difere do vigente na fonte da base.
 
 import datetime
 import json
+import pathlib
 import sys
 
 from ..erros import DadosInvalidos
+from ..memo import digest
 from ..procedimentos import composicao_da_base
 from . import Busca
 from .copias import bibliotecas_conferidas, relata_status
@@ -171,7 +173,7 @@ def _recuperacao_base(b, sigla, validas):
     if not sementes:
         return [_nao_medido(sigla, "recuperacao_sementes", conjunto,
                             "nenhuma semente indexada na base")]
-    regs = _unicos(registros_da_expressao(b, sigla, b.executada, validas))
+    regs = _registros_unicos(b, sigla, b.executada, validas) or []
     recuperadas = {e["id"] for e, via, _, _ in recupera_sementes(sementes, regs) if via}
     av = avalia_recuperacao(sementes, recuperadas, b.d["limiar"])
     defas = defasadas(b, consultas)
@@ -293,7 +295,7 @@ def _calibracao(b, sigla, validas):
     if expr is None:
         return [_nao_medido(sigla, "calibracao", conjunto,
                             "protocolo sem expressão que exija todas as facetas")]
-    regs = _unicos(registros_da_expressao(b, sigla, b.executada, validas))
+    regs = _registros_unicos(b, sigla, b.executada, validas)
     if not regs:
         return [_nao_medido(sigla, "calibracao", conjunto,
                             "exportação da executada sem registros")]
@@ -306,7 +308,8 @@ def _calibracao(b, sigla, validas):
                             f"casamento local indisponível: {e}")]
     casam = sum(1 for r in regs
                 if expr in b.grupos
-                and satisfaz_em(b.grupos, expr, facetas_atingidas(r, facetas)))
+                and satisfaz_em(b.grupos, expr,
+                                facetas_atingidas(r, facetas, memo=getattr(b, "memo", None))))
     defas = defasadas(b, consultas)
     return [_registro(
         sigla, "calibracao", conjunto, _execucoes(consultas), numerador=casam,
@@ -319,14 +322,63 @@ def _calibracao(b, sigla, validas):
         defasagens=defas)]
 
 
+def _registros_unicos(b, sigla, expr, validas):
+    """Registros únicos (por chave de deduplicação) de uma expressão numa base, ou None sem
+    execução registrada.
+
+    A leitura e a deduplicação são a parte caras dos indicadores; ficam no memo do cálculo
+    pela chave de conteúdo — protocolo, consultas, estado das exportações e recorte local da
+    base —, de modo que a medida do dossiê e o relatório de indicadores as compartilhem. A
+    marca de defasagem e o casamento continuam recalculados a cada chamada, porque o
+    autoteste os desliga para provar o caso. A lista volta copiada: os indicadores marcam
+    `base` no registro, e um não pode contaminar o outro. Com `conferir`, a conferência das
+    cópias lê o mundo a cada chamada e não se cacheia.
+    """
+    consultas = [c for c in validas
+                 if c.get("base") == sigla and c.get("expressao") == expr]
+    if not consultas:
+        return None
+    memo = getattr(b, "memo", None)
+    if memo is None or getattr(b, "conferir", False):
+        return _unicos(registros_da_expressao(b, sigla, expr, validas))
+    chave = digest({
+        "sigla": sigla,
+        "expr": expr,
+        "d": b.d,
+        "validas": validas,
+        "arquivos": _estado_das_exportacoes(consultas),
+        "recorte": sorted(getattr(b, "_bases_recorte_local", None) or ()),
+    })
+    guardados = memo.pega("registros_expressao", chave,
+                          lambda: _unicos(registros_da_expressao(b, sigla, expr, validas)))
+    return [dict(r) for r in guardados]
+
+
+def _estado_das_exportacoes(consultas):
+    """(caminho, tamanho, mtime) das exportações que a leitura vai abrir: reescrever o
+    arquivo muda a chave."""
+    saida = []
+    for c in consultas:
+        caminho = c.get("exportacao")
+        if not caminho:
+            continue
+        try:
+            e = pathlib.Path(caminho).stat()
+        except OSError:
+            saida.append([str(caminho), None, None])
+            continue
+        saida.append([str(caminho), e.st_size, e.st_mtime_ns])
+    return saida
+
+
 def _sensibilidade(b, sigla, validas):
     conjunto = f"registros únicos da sonda em {sigla}"
     consultas = _consultas(validas, sigla, b.sonda)
     if not consultas:
         return [_nao_medido(sigla, "sensibilidade", conjunto,
                             f"sem execução de {b.sonda} registrada em {sigla}")]
-    exec_regs = registros_da_expressao(b, sigla, b.executada, validas)
-    sonda_regs = registros_da_expressao(b, sigla, b.sonda, validas)
+    exec_regs = _registros_unicos(b, sigla, b.executada, validas)
+    sonda_regs = _registros_unicos(b, sigla, b.sonda, validas)
     if exec_regs is None or sonda_regs is None:
         return [_nao_medido(sigla, "sensibilidade", conjunto,
                             f"a sonda exige {b.executada} e {b.sonda} registradas")]
@@ -537,8 +589,8 @@ def _integridade(b, sigla, validas):
                      else "retorno diverge dos registros lidos"),
             detalhe=detalhe))
 
-    exec_regs = registros_da_expressao(b, sigla, b.executada, validas)
-    sonda_regs = registros_da_expressao(b, sigla, b.sonda, validas)
+    exec_regs = _registros_unicos(b, sigla, b.executada, validas)
+    sonda_regs = _registros_unicos(b, sigla, b.sonda, validas)
     if exec_regs is None:
         registros.append(_nao_medido(
             sigla, "integridade", f"{EXECUTADA_CONTIDA_SONDA} em {sigla}",
@@ -568,7 +620,7 @@ def _integridade(b, sigla, validas):
                 sigla, "integridade", f"{expr} ⊆ {b.executada} em {sigla}",
                 "derivada localmente"))
             continue
-        diretos = _conjunto(registros_da_expressao(b, sigla, expr, validas))
+        diretos = _conjunto(_registros_unicos(b, sigla, expr, validas) or [])
         if not diretos:
             registros.append(_nao_medido(
                 sigla, "integridade", f"{expr} ⊆ {b.executada} em {sigla}",
@@ -622,7 +674,8 @@ def calcula(b, sigla=None, apenas=None):
         if da_uniao:
             consultas = _consultas(validas, s, b.executada)
             if consultas:
-                regs_por_base[s] = _unicos(registros_da_expressao(b, s, b.executada, validas))
+                regs_por_base[s] = (_registros_unicos(b, s, b.executada, validas)
+                                    or [])
                 execucoes += _execucoes(consultas)
                 consultas_uniao += consultas
             else:

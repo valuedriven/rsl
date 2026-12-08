@@ -24,6 +24,7 @@ nunca OK.
 """
 
 import pathlib
+import time
 
 from ..coerencia import conferir
 from ..config import DENTRO_DE_TEMPORARIOS
@@ -32,19 +33,25 @@ from ..saida import Saida
 
 
 class Grupo:
-    """Contagem e relato dos casos de um grupo."""
+    """Contagem e relato dos casos de um grupo.
 
-    def __init__(self, nome):
+    `ok` não imprime: o aprovado fica guardado e o relator só o mostra com `--detalhado`.
+    `falha` e `nao_executa` imprimem sempre."""
+
+    def __init__(self, nome, chave=None):
         self.nome = nome
+        self.chave = chave
         self.falhas = 0
         self.n = 0
         self.nao_executados = 0
         self.blocos_pulados = 0
         self.motivos = []
+        self.aprovados = []
+        self.segundos = 0.0
 
     def ok(self, texto):
         self.n += 1
-        print(f"  [ok] {texto}")
+        self.aprovados.append(texto)
 
     def falha(self, texto):
         self.n += 1
@@ -182,84 +189,92 @@ def grupos():
                    procedimentos, protocolo, sementes, sincronizacao, validacao, versao,
                    zotero)
     return [
-        ("defeitos injetados no protocolo", protocolo.mutacoes),
-        ("precedência", protocolo.precedencia),
-        ("configuração", configuracao.casos),
-        ("arquivo de sementes", sementes.casos),
-        ("junção com a cópia do Zotero", sementes.juncao),
-        ("regra do et al.", sementes.et_al),
-        ("ensaio seco por campo", sementes.ensaio),
-        ("Zotero e OpenAlex, com servidor simulado", zotero.casos),
-        ("sincronização das sementes, com servidor simulado", sincronizacao.casos),
-        ("leitura estrutural que aprova", protocolo.estrutural),
-        ("planejamento da validação", validacao.casos),
-        ("cliente TemaTres, precedência e rede", validacao.cliente),
-        ("linha esperada pelo aceite do ReT", validacao.classificacao),
-        ("conferência estrutural do CT", validacao.estruturais),
-        ("registro por termo, sincronia e congelamento", validacao.registros),
-        ("comandos validar e buscar do controle terminológico", validacao.comando),
-        ("manifesto da consulta manual e origem", validacao.manifesto),
-        ("edição do quadro pelo --gravar", validacao.edicao),
-        ("padronização e outros idiomas", validacao.fases),
-        ("aplicação e recusa da padronização", validacao.padronizacao_aplicada),
-        ("marcador sem equivalente na leitura", versao.marcador),
-        ("trava da etapa 1 do --gravar", versao.trava),
-        ("conferência efêmera da versão (`versoes validar`)", versao.versao),
-        ("listagem por termo e busca separada", versao.relatorio),
-        ("conferências dos arquivos alimentados", dados.casos),
-        ("geração das strings", geracao.casos),
-        ("engine de derivação", geracao.engine),
-        ("cobertura por base, sobre a fonte", derivado.casos),
-        ("fonte do procedimento de busca", procedimentos.fonte),
-        ("citação de semente pelo DOI na fonte", procedimentos.citacao_por_doi),
-        ("geração dos procedimentos", procedimentos.geracao),
-        ("resumo da diferença no ensaio", procedimentos.diferenca_do_ensaio),
-        ("variantes previstas na §6", procedimentos.variantes_geradas),
-        ("sondagens por base", procedimentos.sondagens),
-        ("leitura calculada das sondagens", lote.leitura_calculada),
-        ("folha de sessão e registro em lote das sondagens", lote.sondagens_em_lote),
-        ("consulta de sondagem por referência", procedimentos.referencias),
-        ("restrição às sementes", procedimentos.restricao_as_sementes),
-        ("flexão dos termos", procedimentos.flexao),
-        ("prova da composição da derivação", busca.composicao),
-        ("recuperação das sementes sobre o conjunto", busca.recuperacao),
-        ("casamento local pelos termos da base", busca.casamento),
-        ("corpus da derivação é a executada", busca.corpus),
-        ("ações da derivação gravam só a sua saída", busca.acoes_da_derivacao),
-        ("recorte local na leitura das exportações", busca.recorte_local),
-        ("anatomia da perda", busca.anatomia),
-        ("análise da sensibilidade", busca.sensibilidade_analise),
-        ("indicadores da busca", indicadores.casos),
-        ("exportação do cache, sem consultar o Zotero", busca.exportacao_do_cache),
-        ("leitura RIS do original e da reexportação do Zotero", busca.leitor_ris),
-        ("identificador da execução", busca.identificador),
-        ("plano de duplicatas", busca.plano_de_duplicatas),
-        ("registro, importação e deduplicação", busca.registro_e_dedup),
-        ("conferência das cópias das execuções", busca.copias_conferidas),
-        ("recuperação com a cópia das sementes renovada",
+        ("defeitos injetados no protocolo", "protocolo", protocolo.mutacoes),
+        ("precedência", "protocolo", protocolo.precedencia),
+        ("configuração", "configuracao", configuracao.casos),
+        ("arquivo de sementes", "sementes", sementes.casos),
+        ("junção com a cópia do Zotero", "sementes", sementes.juncao),
+        ("regra do et al.", "sementes", sementes.et_al),
+        ("ensaio seco por campo", "sementes", sementes.ensaio),
+        ("Zotero e OpenAlex, com servidor simulado", "zotero", zotero.casos),
+        ("sincronização das sementes, com servidor simulado", "sementes",
+         sincronizacao.casos),
+        ("leitura estrutural que aprova", "protocolo", protocolo.estrutural),
+        ("planejamento da validação", "validacao", validacao.casos),
+        ("cliente TemaTres, precedência e rede", "validacao", validacao.cliente),
+        ("linha esperada pelo aceite do ReT", "validacao", validacao.classificacao),
+        ("conferência estrutural do CT", "validacao", validacao.estruturais),
+        ("registro por termo, sincronia e congelamento", "validacao", validacao.registros),
+        ("comandos validar e buscar do controle terminológico", "validacao",
+         validacao.comando),
+        ("manifesto da consulta manual e origem", "validacao", validacao.manifesto),
+        ("edição do quadro pelo --gravar", "validacao", validacao.edicao),
+        ("padronização e outros idiomas", "validacao", validacao.fases),
+        ("aplicação e recusa da padronização", "validacao", validacao.padronizacao_aplicada),
+        ("marcador sem equivalente na leitura", "versao", versao.marcador),
+        ("trava da etapa 1 do --gravar", "versao", versao.trava),
+        ("conferência efêmera da versão (`versoes validar`)", "versao", versao.versao),
+        ("listagem por termo e busca separada", "versao", versao.relatorio),
+        ("conferências dos arquivos alimentados", "dados", dados.casos),
+        ("geração das strings", "geracao", geracao.casos),
+        ("engine de derivação", "geracao", geracao.engine),
+        ("cobertura por base, sobre a fonte", "derivado", derivado.casos),
+        ("fonte do procedimento de busca", "procedimentos", procedimentos.fonte),
+        ("citação de semente pelo DOI na fonte", "procedimentos",
+         procedimentos.citacao_por_doi),
+        ("geração dos procedimentos", "procedimentos", procedimentos.geracao),
+        ("resumo da diferença no ensaio", "procedimentos",
+         procedimentos.diferenca_do_ensaio),
+        ("variantes previstas na §6", "procedimentos", procedimentos.variantes_geradas),
+        ("sondagens por base", "procedimentos", procedimentos.sondagens),
+        ("leitura calculada das sondagens", "lote", lote.leitura_calculada),
+        ("folha de sessão e registro em lote das sondagens", "lote", lote.sondagens_em_lote),
+        ("consulta de sondagem por referência", "procedimentos", procedimentos.referencias),
+        ("restrição às sementes", "procedimentos", procedimentos.restricao_as_sementes),
+        ("flexão dos termos", "procedimentos", procedimentos.flexao),
+        ("prova da composição da derivação", "busca", busca.composicao),
+        ("recuperação das sementes sobre o conjunto", "busca", busca.recuperacao),
+        ("casamento local pelos termos da base", "busca", busca.casamento),
+        ("corpus da derivação é a executada", "busca", busca.corpus),
+        ("ações da derivação gravam só a sua saída", "busca", busca.acoes_da_derivacao),
+        ("recorte local na leitura das exportações", "busca", busca.recorte_local),
+        ("anatomia da perda", "busca", busca.anatomia),
+        ("análise da sensibilidade", "busca", busca.sensibilidade_analise),
+        ("indicadores da busca", "indicadores", indicadores.casos),
+        ("exportação do cache, sem consultar o Zotero", "busca",
+         busca.exportacao_do_cache),
+        ("leitura RIS do original e da reexportação do Zotero", "busca", busca.leitor_ris),
+        ("identificador da execução", "busca", busca.identificador),
+        ("plano de duplicatas", "busca", busca.plano_de_duplicatas),
+        ("registro, importação e deduplicação", "busca", busca.registro_e_dedup),
+        ("conferência das cópias das execuções", "busca", busca.copias_conferidas),
+        ("recuperação com a cópia das sementes renovada", "busca",
          busca.recuperacao_com_copia_renovada),
-        ("recuperação na execução mais recente e na sonda", busca.recuperacao_na_sonda),
-        ("importação por manifesto, com servidor simulado", busca.importacao_por_manifesto),
-        ("importação da execução de retorno zero", busca.importacao_sem_registros),
-        ("leitura da execução de retorno zero", busca.leitura_sem_registros),
-        ("deduplicação e reobtenção da execução de retorno zero",
+        ("recuperação na execução mais recente e na sonda", "busca",
+         busca.recuperacao_na_sonda),
+        ("importação por manifesto, com servidor simulado", "busca",
+         busca.importacao_por_manifesto),
+        ("importação da execução de retorno zero", "busca", busca.importacao_sem_registros),
+        ("leitura da execução de retorno zero", "busca", busca.leitura_sem_registros),
+        ("deduplicação e reobtenção da execução de retorno zero", "busca",
          busca.dedup_e_obtencao_sem_registros),
-        ("importação recusa STR e procedimento defasados", busca.defasagem_na_importacao),
-        ("gramática do protocolo", gramatica.casos),
-        ("rubrica e grafo da avaliação", avaliacao.casos),
-        ("índice e cobertura da avaliação", avaliacao.indice),
-        ("cascata e impacto", avaliacao.cascata),
-        ("atribuição da reprovação na cascata", atualizacao.atribuicao),
-        ("comando de regeneração das arestas", atualizacao.comando_da_aresta),
-        ("atualização das saídas defasadas", atualizacao.atualizar),
-        ("defasagem das métricas", avaliacao.defasagem),
-        ("contrato de --json", avaliacao.cli_json),
-        ("panorama e degradação", avaliacao.panorama),
-        ("panorama: resumo e falhas", atualizacao.panorama_resumo_falhas),
-        ("catálogo de apoio", catalogo.casos),
-        ("nomes antigos recusados", nomes_antigos.casos),
-        ("garantia por construção da interface de comando", interface.casos),
-        ("contagem dos casos não executados", contagem),
+        ("importação recusa STR e procedimento defasados", "busca",
+         busca.defasagem_na_importacao),
+        ("gramática do protocolo", "gramatica", gramatica.casos),
+        ("rubrica e grafo da avaliação", "avaliacao", avaliacao.casos),
+        ("índice e cobertura da avaliação", "avaliacao", avaliacao.indice),
+        ("cascata e impacto", "avaliacao", avaliacao.cascata),
+        ("atribuição da reprovação na cascata", "atualizacao", atualizacao.atribuicao),
+        ("comando de regeneração das arestas", "atualizacao", atualizacao.comando_da_aresta),
+        ("atualização das saídas defasadas", "atualizacao", atualizacao.atualizar),
+        ("defasagem das métricas", "avaliacao", avaliacao.defasagem),
+        ("contrato de --json", "avaliacao", avaliacao.cli_json),
+        ("panorama e degradação", "avaliacao", avaliacao.panorama),
+        ("panorama: resumo e falhas", "atualizacao", atualizacao.panorama_resumo_falhas),
+        ("catálogo de apoio", "catalogo", catalogo.casos),
+        ("nomes antigos recusados", "nomes-antigos", nomes_antigos.casos),
+        ("garantia por construção da interface de comando", "interface", interface.casos),
+        ("contagem dos casos não executados", "contagem", contagem),
     ]
 
 
@@ -333,11 +348,55 @@ def cmd_autoteste(ctx, a=None):
         H.requisicao = original
 
 
+def seleciona(lista, chave=None):
+    """(selecionados, fora) de `--grupo`: os grupos da chave `chave` e quantos ficaram fora;
+    sem `chave`, todos e nenhum fora. Chave inexistente devolve `(None, 0)`."""
+    if chave is None:
+        return list(lista), 0
+    escolhidos = [t for t in lista if t[1] == chave]
+    if not escolhidos:
+        return None, 0
+    return escolhidos, len(lista) - len(escolhidos)
+
+
+def relatorio(feitos, *, detalhado=False, tempo=False, escopo=None, fora=0):
+    """Resumo por grupo, com a contagem e a chave de área de cada um; os aprovados só com
+    `detalhado`, o tempo de cada grupo e o total só com `tempo`. `escopo` e `fora` anunciam
+    o recorte de `--grupo`."""
+    if fora:
+        print(f"\nEscopo reduzido: {fora} grupo(s) ficaram fora de --grupo {escopo!r}; o "
+              f"resultado sem falha termina PARCIAL.")
+    print("\nResumo por grupo:")
+    for g in feitos:
+        if detalhado:
+            for texto in g.aprovados:
+                print(f"  [ok] {texto}")
+        extra = f", {g.nao_executados} NÃO executado(s)" if g.nao_executados else ""
+        extra += (f", {g.blocos_pulados} bloco(s) NÃO executado(s)" if g.blocos_pulados
+                  else "")
+        falhou = f", {g.falhas} FALHA(S)" if g.falhas else ""
+        linha = f"  [{g.chave}] {g.nome:<42} {g.n:>3} executado(s){falhou}{extra}"
+        if tempo:
+            linha += f" {g.segundos:7.1f}s"
+        print(linha)
+    if tempo:
+        print(f"  Tempo total: {sum(g.segundos for g in feitos):.1f}s")
+
+
 def _executa(ctx, a=None):
     # A base do autoteste é o documento corrente com um registro da validação sintético,
     # coerente com o quadro: os aceites que o ReT ainda não deu reprovam o projeto em
     # `documentos validar`, e não impedem a prova das conferências. Com lastro sintético
     # nas bases bloqueadas por capacidade sem lastro (decisão de 2026-12-01).
+    detalhado = bool(getattr(a, "detalhado", False))
+    tempo = bool(getattr(a, "tempo", False))
+    escopo = getattr(a, "grupo", None)
+    selecionados, fora = seleciona(grupos(), escopo)
+    if selecionados is None:
+        chaves = ", ".join(sorted({c for _, c, _ in grupos()}))
+        print(f"Chave de grupo inexistente: {escopo!r}; as chaves são: {chaves}.")
+        print("Nenhum caso foi executado.")
+        return Saida.USO
     ctx = ctx.com_validacao(registro_coerente(ctx.protocolo()))
     ctx, sinteticas = lastro_sintetico(ctx)
     print("Base do autoteste: o documento corrente com registro da validação sintético, "
@@ -355,46 +414,45 @@ def _executa(ctx, a=None):
     z = ctx.protocolo()["zotero"]
     print(f"Cópia da coleção do Zotero: versão {z['versao']}, lida em {z['lida_em']}.")
     feitos = []
-    for nome, funcao in grupos():
-        print(f"\n== {nome}")
-        g = Grupo(nome)
+    for nome, chave, funcao in selecionados:
+        print(f"\n== [{chave}] {nome}")
+        g = Grupo(nome, chave)
+        inicio = time.perf_counter()
         funcao(ctx, g)
+        g.segundos = time.perf_counter() - inicio
         feitos.append(g)
-    print("\nResumo por grupo:")
-    for g in feitos:
-        extra = f", {g.nao_executados} NÃO executado(s)" if g.nao_executados else ""
-        extra += (f", {g.blocos_pulados} bloco(s) NÃO executado(s)" if g.blocos_pulados
-                  else "")
-        falhou = f", {g.falhas} FALHA(S)" if g.falhas else ""
-        print(f"  {g.nome:<42} {g.n:>3} executado(s){falhou}{extra}")
-    codigo, texto = conclusao(feitos)
+    relatorio(feitos, detalhado=detalhado, tempo=tempo, escopo=escopo, fora=fora)
+    codigo, texto = conclusao(feitos, fora)
     print(f"\n{texto}")
     return codigo
 
 
-def conclusao(feitos):
+def conclusao(feitos, fora=0):
     """(código, última mensagem) do autoteste a partir dos grupos executados. O número de
     casos não executados é só o contado (`quantos=`); o bloco pulado se relata como bloco,
-    sem número."""
+    sem número. `fora` é o número de grupos que `--grupo` deixou de fora."""
     falhas = sum(g.falhas for g in feitos)
     executados = sum(g.n for g in feitos)
     nao_exec = sum(g.nao_executados for g in feitos)
     blocos = sum(g.blocos_pulados for g in feitos)
+    partes = []
+    if nao_exec:
+        partes.append(f"{nao_exec} caso(s) contado(s)")
+    if blocos:
+        partes.append(f"{blocos} bloco(s) inteiro(s), de tamanho não contado")
+    if fora:
+        partes.append(f"{fora} grupo(s) fora do escopo de --grupo")
     parcial = ""
-    if nao_exec or blocos:
+    if partes:
         motivos = "; ".join(f"{g.nome}: {' / '.join(g.motivos)}" for g in feitos if g.pulou)
-        partes = []
-        if nao_exec:
-            partes.append(f"{nao_exec} caso(s) contado(s)")
-        if blocos:
-            partes.append(f"{blocos} bloco(s) inteiro(s), de tamanho não contado")
-        parcial = (f"\nAUTOTESTE PARCIAL: NÃO foram executados {' e '.join(partes)} "
-                   f"({motivos}). Esses casos não foram aprovados nem reprovados: "
+        onde = f" ({motivos})" if motivos else ""
+        parcial = (f"\nAUTOTESTE PARCIAL: NÃO foram executados {' e '.join(partes)}{onde}. "
+                   f"Esses casos não foram aprovados nem reprovados: "
                    f"não se sabe se as conferências correspondentes reprovam os defeitos que "
                    f"deveriam.")
     if falhas:
         return Saida.REPROVADO, f"{falhas} de {executados} caso(s) executado(s) falharam.{parcial}"
-    if nao_exec or blocos:
+    if partes:
         return (Saida.PARCIAL,
                 f"Os {executados} casos executados tiveram o resultado esperado.{parcial}")
     return Saida.OK, f"Todos os {executados} casos tiveram o resultado esperado."
