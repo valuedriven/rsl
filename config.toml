@@ -70,9 +70,16 @@ amostra_sensibilidade = 50
 
 [termos]
 # Segundos entre requisições ao serviço TemaTres, uma por vez. `0` desliga a pausa. O valor
-# não muda a regra de uma requisição por vez, sem nova tentativa (AGENTS.md §9); aumentá-lo
-# reduz a taxa de consultas ao serviço público de terceiro.
+# não muda a regra de uma requisição por vez (AGENTS.md §9); aumentá-lo reduz a taxa de
+# consultas ao serviço público de terceiro.
 pausa = 1.0
+# Novas tentativas da mesma requisição, só no erro de rede transitório (conexão reiniciada ou
+# interrompida, tempo esgotado); inteiro de 0 a 2, teto do AGENTS.md §9. `0` desliga. Bloqueio
+# (403), limite (429), erro do servidor (5xx) e captcha nunca são repetidos.
+novas_tentativas = 2
+# Segundos antes da primeira nova tentativa; a espera dobra a cada uma, com até 50 % a mais
+# sorteados. Número finito positivo.
+espera_nova_tentativa = 5.0
 
 [dados]
 # Arquivos alimentados e pastas de entrada. Caminhos relativos à raiz do projeto.

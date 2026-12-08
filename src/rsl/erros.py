@@ -55,9 +55,15 @@ class DadosInvalidos(ErroRSL):
 
 class FonteExterna(ErroRSL):
     """Fonte externa com erro de rede, bloqueio, captcha, limite ou resposta fora do
-    formato esperado. Interrompe sem nova tentativa."""
+    formato esperado. Interrompe sem nova tentativa, salvo a subclasse `FonteTransitoria`."""
 
     codigo = Saida.FONTE_EXTERNA
+
+
+class FonteTransitoria(FonteExterna):
+    """Erro de rede transitório (conexão interrompida ou tempo esgotado). É `FonteExterna`
+    para quem não o distingue; só a rede do TemaTres o repete, em número limitado
+    (AGENTS.md §9)."""
 
 
 class Reprovado(ErroRSL):

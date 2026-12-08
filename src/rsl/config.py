@@ -30,7 +30,7 @@ ESQUEMA = {
                 "divergencia_fidelidade", "fracao_cega", "capacidade_triagem"),
     "conferencia": ("dimensoes_criterio", "dimensao_recorte"),
     "busca": ("ano_recencia", "amostra_sensibilidade"),
-    "termos": ("pausa",),
+    "termos": ("pausa", "novas_tentativas", "espera_nova_tentativa"),
     "dados": ("pasta", "reservados", "registro", "validacao", "flexoes",
               "execucoes", "zotero", "metadados", "restauracao", "temporarios"),
     "saidas": ("pasta", "registros", "contagens", "ordem_triagem", "fidelidade",
@@ -380,6 +380,19 @@ def valida(dado, nome=NOME, gitignore=None):
         raise ConfiguracaoInvalida(
             f"{nome}: `[termos] pausa` fora da forma exigida, número finito não negativo: "
             f"{pausa!r}")
+    # Teto de duas novas tentativas: o que o AGENTS.md §9 autoriza para o erro de rede
+    # transitório. Ampliá-lo exige emendar o contrato, não só a configuração.
+    novas = dado["termos"]["novas_tentativas"]
+    if not isinstance(novas, int) or isinstance(novas, bool) or not 0 <= novas <= 2:
+        raise ConfiguracaoInvalida(
+            f"{nome}: `[termos] novas_tentativas` fora da forma exigida, inteiro de 0 a 2 "
+            f"(teto do AGENTS.md §9): {novas!r}")
+    espera = dado["termos"]["espera_nova_tentativa"]
+    if (not isinstance(espera, (int, float)) or isinstance(espera, bool)
+            or not math.isfinite(espera) or espera <= 0):
+        raise ConfiguracaoInvalida(
+            f"{nome}: `[termos] espera_nova_tentativa` fora da forma exigida, número finito "
+            f"positivo: {espera!r}")
     _registros(dado, nome)
     _temporarios(dado, nome, RAIZ / ".gitignore" if gitignore is None else gitignore)
     # Todo padrão de qualidade é validado no mesmo domínio da tabela do protocolo, mesmo

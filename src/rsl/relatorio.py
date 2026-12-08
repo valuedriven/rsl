@@ -118,6 +118,10 @@ def relatorio(ctx, d):
         L.append(f"    {e['id']:>4} {referencia(e)}")
     L.append(f"  pausa entre requisições ao TemaTres: {cfg.valor('termos.pausa')} s  "
              f"[{cfg.nome}: [termos] pausa]")
+    L.append(f"  novas tentativas no erro de rede transitório do TemaTres: "
+             f"{cfg.valor('termos.novas_tentativas')}, espera base "
+             f"{cfg.valor('termos.espera_nova_tentativa')} s, dobrando a cada uma  "
+             f"[{cfg.nome}: [termos] novas_tentativas, espera_nova_tentativa]")
     L.append("  instrumentos (endereço resolvido por idioma):")
     for s, i in d["instrumentos"].items():
         for x in i["idiomas"]:

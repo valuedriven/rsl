@@ -207,7 +207,11 @@ pesquisador. Não há urgência que justifique.
   do pesquisador. Autenticação institucional ou federada é feita **por ele, no navegador
   dele**. O agente não autentica em nome de ninguém.
 - **Nenhuma requisição em paralelo. Nenhum rastejamento. Nenhuma nova tentativa automática
-  após erro.**
+  após erro.** Única exceção: erro de rede **transitório** — conexão interrompida pelo par
+  ou tempo esgotado, sem resposta do servidor — admite no máximo **duas** novas tentativas
+  da mesma requisição, no mesmo endereço, com espera crescente e avisada. Resposta do
+  servidor (qualquer código diferente de sucesso), captcha, falha de nome ou de certificado
+  e conexão recusada nunca se repetem.
 - **Parada imediata** diante de captcha, aviso de atividade atípica, bloqueio ou limite
   excedido. Parar, relatar, **não** tentar outra rota, outro endereço ou outro horário.
 - **Não contornar** mecanismo de segurança, restrição de licença ou limite de uso de fonte.

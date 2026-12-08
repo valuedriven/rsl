@@ -270,7 +270,11 @@ quadro). A mesma forma em dois idiomas são duas tabelas.
   `[termos] pausa` do `config.toml`, em segundos (padrão 1,0 s; `0` desliga); aumentá-la
   reduz a taxa, sem mudar a regra de uma por vez. Erro de rede, HTTP 403, 429 ou 5xx,
   verificação anti-robô ou resposta fora do formato interrompem na hora, com FONTE_EXTERNA,
-  sem nova tentativa, sem outro endereço. O que já foi consultado fica gravado; o termo
+  sem nova tentativa, sem outro endereço. Única exceção: o erro de rede transitório
+  (conexão reiniciada, leitura incompleta, EOF do TLS, tempo esgotado) tem até
+  `[termos] novas_tentativas` novas tentativas da mesma requisição (teto 2), com espera
+  crescente a partir de `[termos] espera_nova_tentativa`, avisadas na saída; esgotadas, a
+  interrupção é a mesma. O que já foi consultado fica gravado; o termo
   interrompido fica aguardando consulta, sem resultado parcial. Retomar é decisão do
   pesquisador e é natural: só os pendentes são consultados.
 

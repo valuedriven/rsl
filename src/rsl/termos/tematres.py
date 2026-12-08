@@ -3,8 +3,9 @@
 O endereço não pertence ao cliente: é o `Caminho` do instrumento no protocolo, resolvido
 para o idioma do termo (`leitura.endereco`). O cliente sabe só o protocolo de consulta do
 TemaTres — `search`, `suggestDetails`, `fetchAlt`, `fetchUp`, `fetchDown`, `fetchRelated` e
-`fetchVocabularyData`, com `output=json` — e a pausa entre requisições. Uma requisição por
-vez, sem nova tentativa (`http.py`).
+`fetchVocabularyData`, com `output=json` — e a pausa padrão entre requisições. Uma
+requisição por vez; a pausa e a nova tentativa do erro de rede transitório são da rede
+(`consulta.Rede`), e a classificação do erro, de `http.py`.
 
 A interpretação da resposta é daqui: o casamento exato pelo rótulo preferido ou não
 preferido (`item_exato`) e os itens da consulta por prefixo (`sugestoes`). O que se faz com

@@ -99,7 +99,7 @@ comando só lê o Zotero e o cache e imprime o plano, sem consultar fonte extern
 
 Conferidos em **2026-12-04** nas páginas oficiais. O projeto não envia e-mail nem outra
 identificação pessoal, faz uma consulta por vez e para no primeiro erro, sem nova tentativa
-(AGENTS.md §9).
+(AGENTS.md §9), salvo a exceção do erro de rede transitório no TemaTres, descrita abaixo.
 
 | Fonte | Termo e limite vigente | Fonte da informação |
 | --- | --- | --- |
@@ -112,6 +112,14 @@ limites acima. A consulta aos instrumentos TemaTres também é uma por vez, com 
 `[termos] pausa` do `config.toml` (padrão 1,0 s); aumentá-la reduz a taxa de requisições ao
 serviço público de terceiro. Aumentar a cadência ou paralelizar exige conferir de novo estes
 limites.
+
+No TemaTres, e só nele, o erro de rede transitório — conexão reiniciada ou interrompida pelo
+servidor, leitura incompleta, EOF do TLS ou tempo esgotado — tem até `[termos]
+novas_tentativas` novas tentativas da mesma requisição (teto 2, do AGENTS.md §9), com espera
+de `[termos] espera_nova_tentativa` segundos (padrão 5,0 s) dobrando a cada uma, com até 50 %
+sorteados a mais; cada uma é avisada na saída. HTTP 403, 429, 5xx, captcha, DNS, conexão
+recusada e certificado continuam interrompendo na hora. Esgotadas as novas tentativas, a
+interrupção e o manifesto da consulta manual seguem como antes.
 
 ### Primeira leitura do estado
 

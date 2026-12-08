@@ -909,8 +909,18 @@ def pausa_da_rede(cfg, chamar):
     return 0 if chamar is not None else cfg.valor("termos.pausa")
 
 
+def tentativas_da_rede(cfg, chamar):
+    """(novas tentativas, espera base) do erro de rede transitório: (0, 0) no cliente
+    injetado (autoteste); senão, `[termos] novas_tentativas` e `espera_nova_tentativa`."""
+    if chamar is not None:
+        return 0, 0.0
+    return cfg.valor("termos.novas_tentativas"), cfg.valor("termos.espera_nova_tentativa")
+
+
 def _rede(ctx, chamar):
-    return Rede(chamar, pausa=pausa_da_rede(ctx.config, chamar))
+    n, espera = tentativas_da_rede(ctx.config, chamar)
+    return Rede(chamar, pausa=pausa_da_rede(ctx.config, chamar), novas_tentativas=n,
+                espera=espera)
 
 
 def _le_registro(ctx):

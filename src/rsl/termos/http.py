@@ -1,10 +1,10 @@
-"""Cliente HTTP da validação terminológica: uma requisição, sem nova tentativa.
+"""Cliente HTTP da validação terminológica: uma requisição; a nova tentativa não é daqui.
 
 Cada chamada faz uma requisição e classifica o resultado em três tipos: resposta útil
 (devolvida), termo ausente (decidido pelo cliente do instrumento, sobre a resposta útil) ou
 `FonteExterna`, que interrompe a validação na hora. São `FonteExterna`:
 
-  - erro de rede (DNS, conexão, TLS, tempo esgotado);
+  - erro de rede (DNS, conexão, TLS, tempo esgotado); o transitório, como `FonteTransitoria`;
   - resposta HTTP diferente de 200 (403 bloqueio, 429 limite, 5xx, e qualquer outra);
   - resposta 200 com marca de captcha, de verificação anti-robô ou de aviso de atividade
     atípica no corpo;
@@ -14,15 +14,21 @@ A detecção de captcha é HEURÍSTICA, por marcadores no corpo: ela pode falhar
 conservador é o último item — corpo fora do formato esperado também interrompe —, de modo
 que a falha de reconhecimento para a validação em vez de seguir adiante.
 
-Não há concorrência, nem nova tentativa, nem outra rota ou endereço depois da falha
-(AGENTS.md §9). A pausa entre requisições é do cliente (`tematres.py`).
+O erro de rede de conexão interrompida ou de tempo esgotado (`TRANSITORIOS`, direto ou
+como `reason` de `URLError`) sobe como `FonteTransitoria`, subclasse de `FonteExterna`; DNS,
+conexão recusada e certificado continuam `FonteExterna` simples. Este módulo nunca repete:
+a nova tentativa limitada do erro transitório é da rede do TemaTres (`consulta.Rede`), e
+não há concorrência, nem outra rota ou endereço (AGENTS.md §9). A pausa entre requisições
+também é da rede.
 """
 
+import http.client
 import json
+import ssl
 import urllib.error
 import urllib.request
 
-from ..erros import FonteExterna
+from ..erros import FonteExterna, FonteTransitoria
 
 TIMEOUT = 45
 UA = "validacao-terminologica-RSL/1.0 (pesquisa academica; uso nao comercial)"
@@ -31,6 +37,18 @@ UA = "validacao-terminologica-RSL/1.0 (pesquisa academica; uso nao comercial)"
 MARCAS_BLOQUEIO = ("captcha", "unusual traffic", "atividade atípica", "atividade incomum",
                    "are you a robot", "are you human", "access denied", "too many requests",
                    "rate limit", "verifying your browser", "just a moment")
+# Erro de rede transitório: a conexão que estava funcionando foi interrompida ou não
+# respondeu a tempo. `RemoteDisconnected` é `ConnectionResetError`; `socket.timeout` é
+# `TimeoutError`. DNS (`socket.gaierror`), `ConnectionRefusedError` e erro de certificado
+# ficam fora: indicam configuração ou indisponibilidade, e interrompem sem nova tentativa.
+TRANSITORIOS = (ConnectionResetError, ConnectionAbortedError, BrokenPipeError, TimeoutError,
+                http.client.IncompleteRead, ssl.SSLEOFError, ssl.SSLZeroReturnError)
+
+
+def transitorio(erro):
+    """Se o erro de rede é transitório, direto ou como `reason` de `URLError`."""
+    causa = erro.reason if isinstance(erro, urllib.error.URLError) else erro
+    return isinstance(causa, TRANSITORIOS)
 
 
 def requisicao(url, dados=None, cabecalhos=None):
@@ -46,7 +64,8 @@ def requisicao(url, dados=None, cabecalhos=None):
             else f"resposta HTTP {e.code}")
         raise FonteExterna(f"{condicao} em {url}") from None
     except Exception as e:                                          # noqa: BLE001
-        raise FonteExterna(f"erro de rede em {url}: {e!r}") from None
+        tipo = FonteTransitoria if transitorio(e) else FonteExterna
+        raise tipo(f"erro de rede em {url}: {e!r}") from None
     if status != 200:
         raise FonteExterna(f"resposta HTTP {status} em {url}")
     return sem_bloqueio(corpo, url)

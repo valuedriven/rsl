@@ -181,6 +181,19 @@ def casos(ctx, g):
     testa("pausa do TemaTres infinita", valida(cfg.com("termos.pausa", float("inf"))),
           "`[termos] pausa`")
     passa("pausa do TemaTres zero", valida(cfg.com("termos.pausa", 0)))
+    testa("novas tentativas ausentes", valida(cfg.sem("termos.novas_tentativas")),
+          "termos.novas_tentativas")
+    for ruim in (3, -1, 1.5, "2", True):
+        testa(f"novas tentativas {ruim!r}", valida(cfg.com("termos.novas_tentativas", ruim)),
+              "`[termos] novas_tentativas`")
+    passa("novas tentativas zero", valida(cfg.com("termos.novas_tentativas", 0)))
+    passa("novas tentativas dois", valida(cfg.com("termos.novas_tentativas", 2)))
+    testa("espera da nova tentativa ausente",
+          valida(cfg.sem("termos.espera_nova_tentativa")), "termos.espera_nova_tentativa")
+    for ruim in (0, -1, "5s", float("nan")):
+        testa(f"espera da nova tentativa {ruim!r}",
+              valida(cfg.com("termos.espera_nova_tentativa", ruim)),
+              "`[termos] espera_nova_tentativa`")
 
     testa("`[zotero] acesso` fora de local/web", valida(cfg.com("zotero.acesso", "nuvem")),
           "`[zotero] acesso`")

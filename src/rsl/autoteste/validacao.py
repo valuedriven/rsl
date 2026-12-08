@@ -369,6 +369,118 @@ def similaridade(g, C, inst):
             and "suggestDetails" not in [t for _, t, _ in feitas], f"{feitas}")
 
 
+def novas_tentativas(ctx, g, C, chamar_stub):
+    """Nova tentativa só no erro de rede transitório: classificação do cliente HTTP, reset
+    seguido de sucesso, reset persistente com o teto e esperas crescentes, bloqueio sem
+    repetição, zero desligando e configuração só no cliente real. Cada caso tem o controle
+    que reprovaria a regra errada (repetir toda `FonteExterna`, ou não repetir nada)."""
+    import http.client                                              # noqa: PLC0415
+    import socket                                                   # noqa: PLC0415
+    import ssl                                                      # noqa: PLC0415
+    import urllib.error                                             # noqa: PLC0415
+    from ..erros import FonteTransitoria                            # noqa: PLC0415
+    from ..termos import http as H                                  # noqa: PLC0415
+    from ..termos import validacao as V                             # noqa: PLC0415
+    from ..config import Configuracao                               # noqa: PLC0415
+
+    def U(e):
+        return urllib.error.URLError(e)
+    sim = [U(ConnectionResetError(104, "Connection reset by peer")),
+           http.client.RemoteDisconnected("fechou"), TimeoutError("timed out"),
+           U(TimeoutError("timed out")), ssl.SSLEOFError(8, "EOF"),
+           http.client.IncompleteRead(b"")]
+    nao = [U(socket.gaierror(-2, "Name or service not known")),
+           U(ConnectionRefusedError(111, "Connection refused")),
+           U(ssl.SSLCertVerificationError(1, "certificate verify failed")),
+           ValueError("outra coisa")]
+    errados = ([repr(e) for e in sim if not H.transitorio(e)]
+               + [repr(e) for e in nao if H.transitorio(e)])
+    g.testa("classificação: reset, encerramento, tempo esgotado, EOF do TLS e leitura "
+            "incompleta são transitórios; DNS, recusa e certificado não", not errados,
+            f"{errados}")
+    # A classificação chega à exceção: `requisicao` com `urlopen` trocado.
+    original_urlopen = H.urllib.request.urlopen
+
+    def tipo_levantado(erro):
+        def urlopen(*a, **k):
+            raise erro
+        H.urllib.request.urlopen = urlopen
+        try:
+            H.requisicao("http://localhost/services.php")
+        except FonteExterna as e:
+            return type(e)
+        finally:
+            H.urllib.request.urlopen = original_urlopen
+    g.testa("requisicao: reset sobe como FonteTransitoria, DNS como FonteExterna simples",
+            tipo_levantado(sim[0]) is FonteTransitoria
+            and tipo_levantado(nao[0]) is FonteExterna,
+            f"{tipo_levantado(sim[0])} {tipo_levantado(nao[0])}")
+
+    def roteiro(*falhas):
+        """`chamar` que levanta as falhas em ordem e depois responde; conta as chamadas."""
+        fila, feitas = list(falhas), []
+
+        def chamar(end, task, arg):
+            feitas.append(task)
+            if fila:
+                raise fila.pop(0)
+            return f"{end}?task={task}", {"ok": True}
+        return chamar, feitas
+
+    def executa(chamar, novas, espera=5.0):
+        esperas, avisos = [], []
+        original_sleep, original_sorteio = C.time.sleep, C.random.random
+        C.time.sleep, C.random.random = esperas.append, lambda: 0.0
+        try:
+            rede_ = C.Rede(chamar, pausa=0, novas_tentativas=novas, espera=espera,
+                           avisa=avisos.append)
+            rede_.prechecados.add("e")
+            try:
+                rede_("e", "search", "x")
+                erro = None
+            except FonteExterna as e:
+                erro = e
+        finally:
+            C.time.sleep, C.random.random = original_sleep, original_sorteio
+        return erro, esperas, avisos, rede_.feitas
+
+    def T(msg="reset"):
+        return FonteTransitoria(msg)
+
+    chamar, feitas = roteiro(T())
+    erro, esperas, avisos, _ = executa(chamar, 2)
+    g.testa("reset seguido de sucesso: a consulta segue, uma nova tentativa avisada",
+            erro is None and len(feitas) == 2 and esperas == [5.0] and len(avisos) == 1,
+            f"{erro} {feitas} {esperas} {avisos}")
+    chamar, feitas = roteiro(T(), T(), T(), T())
+    erro, esperas, avisos, registradas = executa(chamar, 2)
+    g.testa("reset persistente: três requisições, esperas 5 e 10 s, FonteExterna com o "
+            "número de novas tentativas",
+            isinstance(erro, FonteExterna) and len(feitas) == 3 and esperas == [5.0, 10.0]
+            and "2 nova(s) tentativa(s)" in str(erro) and len(registradas) == 3,
+            f"{erro} {feitas} {esperas}")
+    chamar, feitas = roteiro(FonteExterna("limite excedido (HTTP 429)"))
+    erro, esperas, _, _ = executa(chamar, 2)
+    g.testa("429 (FonteExterna simples) não é repetido",
+            isinstance(erro, FonteExterna) and len(feitas) == 1 and esperas == [],
+            f"{erro} {feitas}")
+    chamar, feitas = roteiro(T())
+    erro, esperas, _, _ = executa(chamar, 0)
+    g.testa("novas tentativas zero: o reset interrompe na primeira requisição, mensagem "
+            "original", isinstance(erro, FonteTransitoria) and len(feitas) == 1
+            and str(erro) == "reset", f"{erro} {feitas}")
+    g.testa("espera da tentativa: dobra a cada uma e soma até 50 % sorteados",
+            [C.espera_da_tentativa(5.0, k, lambda: 1.0) for k in (1, 2)] == [7.5, 15.0])
+    cfg = ctx.config
+    dado = cfg.com("termos.novas_tentativas", 1)
+    dado["termos"]["espera_nova_tentativa"] = 3.0
+    cfg_t = Configuracao(dado, cfg.arquivo)
+    g.testa("novas tentativas da configuração no cliente real e nenhuma no injetado",
+            V.tentativas_da_rede(cfg_t, None) == (1, 3.0)
+            and V.tentativas_da_rede(cfg_t, chamar_stub) == (0, 0.0),
+            f"{V.tentativas_da_rede(cfg_t, None)} {V.tentativas_da_rede(cfg_t, chamar_stub)}")
+
+
 def rede(ctx, g, C):
     """Pré-checagem antes da primeira consulta a cada endereço e interrupção por fonte
     externa sem nova requisição, sobre `consulta_pendentes` e respostas em memória."""
@@ -401,6 +513,7 @@ def rede(ctx, g, C):
             esperas_25 == [2.5, 2.5], f"{esperas_25}")
     g.testa("pausa zero: requisições em sequência, sem espera",
             esperas_0 == [], f"{esperas_0}")
+    novas_tentativas(ctx, g, C, chamar_stub)
     d = ctx.protocolo()
     tabelas = R.sincroniza(d, [])
     alvo = [t for t in tabelas if automaticos(d, t["faceta"], t["idioma"])]

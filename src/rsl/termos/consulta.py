@@ -27,33 +27,62 @@ preenche como `true` no termo sem sugestões (`registro.atualiza`).
 
 A rede (`Rede`) faz uma requisição por vez, com pausa entre elas, e pede os metadados do
 vocabulário (`fetchVocabularyData`) antes da primeira consulta a cada endereço resolvido. A
-falha de fonte externa (`FonteExterna`) sobe sem nova tentativa, nem outro endereço.
+falha de fonte externa (`FonteExterna`) sobe sem nova tentativa, nem outro endereço; só o erro
+de rede transitório (`FonteTransitoria`) é repetido, na mesma requisição e no mesmo endereço,
+até `novas_tentativas` vezes, com espera crescente (`espera_da_tentativa`; AGENTS.md §9).
 """
 
+import random
 import time
 
-from ..erros import FonteExterna
+from ..erros import FonteExterna, FonteTransitoria
 from . import registro as R
 from . import tematres
 
 
 
+def espera_da_tentativa(espera, k, sorteio=None):
+    """Segundos antes da k-ésima nova tentativa (k ≥ 1): `espera × 2^(k−1)`, acrescida de até
+    50 % (`sorteio` em [0, 1); por omissão, `random.random`, lido na chamada), para não
+    repetir em cadência fixa."""
+    return espera * 2 ** (k - 1) * (1 + 0.5 * (sorteio or random.random)())
+
+
 class Rede:
     """`chamar(endereco, task, arg)` → (url, payload), uma requisição por vez, com pausa, e
     a pré-checagem de cada endereço antes da primeira consulta a ele. O autoteste injeta
-    `chamar` com respostas em memória."""
+    `chamar` com respostas em memória.
 
-    def __init__(self, chamar=None, pausa=None):
+    `novas_tentativas` (0 por omissão) e `espera`: a repetição do erro de rede transitório,
+    avisada por `avisa`. `feitas` guarda cada requisição de fato enviada, nova tentativa
+    inclusive."""
+
+    def __init__(self, chamar=None, pausa=None, novas_tentativas=0, espera=0.0, avisa=print):
         self._chamar = chamar or tematres.chamada
         self.pausa = tematres.PAUSA if pausa is None else pausa
+        self.novas_tentativas, self.espera, self.avisa = novas_tentativas, espera, avisa
         self.feitas = []
         self.prechecados = set()
 
     def _requisicao(self, endereco, task, arg):
         if self.feitas and self.pausa:
             time.sleep(self.pausa)
-        self.feitas.append((endereco, task, arg))
-        return self._chamar(endereco, task, arg)
+        k = 0
+        while True:
+            self.feitas.append((endereco, task, arg))
+            try:
+                return self._chamar(endereco, task, arg)
+            except FonteTransitoria as e:
+                if k >= self.novas_tentativas:
+                    if not k:
+                        raise
+                    raise FonteTransitoria(f"{e} (depois de {k} nova(s) tentativa(s))") \
+                        from None
+                k += 1
+                segundos = espera_da_tentativa(self.espera, k)
+                self.avisa(f"  nova tentativa {k}/{self.novas_tentativas} de {task} em "
+                           f"{endereco}, em {segundos:.1f} s: {e}")
+                time.sleep(segundos)
 
     def prechecagem(self, endereco):
         if endereco in self.prechecados:
