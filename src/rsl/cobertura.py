@@ -17,6 +17,7 @@ faceta sai como número, porque é ela que mede o preço da forma de cada base.
 import re
 
 from . import gramatica as G
+from .achados import Achado, FORA_DA_LISTA
 from .flexao import Indecidivel, formas, formas_de_numero, nao_contavel, vetadas
 from .geracao import analisa_termo, subsume
 from .derivado import MODO_CURADA, MODOS_EXECUCAO
@@ -382,8 +383,9 @@ def _cobertura_base(base, d, excecoes=None):
                 continue
             if any(_mesmo_termo(termo, e) for e in excluidos):
                 continue
-            problemas.append(f"{fid}: {termo!r} está no protocolo, não está nos blocos desta "
-                             f"base e não consta da redução declarada")
+            problemas.append(Achado(
+                f"{fid}: {termo!r} está no protocolo, não está nos blocos desta base e não "
+                f"consta da redução declarada", FORA_DA_LISTA))
         for termo in achados:
             # A forma de número por regra ou por exceção vem do recálculo independente do
             # compositor (`esperado_por_faceta`); a heurística de `_mesmo_termo` não conhece

@@ -36,6 +36,13 @@ def linha_da_tabela(tabela):
     return _LINHA_DA_RECOMENDACAO.get((tabela.get("recomendacao") or "").strip())
 
 
+def aceitos_sem_recomendacao(tabelas):
+    """{(faceta, idioma, termo normalizado)} dos termos com `aceite_ReT = true` e sem
+    recomendação de linha: o aceite do ReT decide a posição, e não há o que relatar."""
+    return {R.chave_de(t) for t in tabelas or []
+            if aceito(t) and linha_da_tabela(t) is None}
+
+
 def registro(ctx):
     """Tabelas do registro do contexto; None se ele não existe. DadosInvalidos se ilegível."""
     texto = ctx.texto_validacao

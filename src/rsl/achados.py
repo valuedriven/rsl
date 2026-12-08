@@ -1,0 +1,112 @@
+"""Achado tipado da conferência: o texto de um relato ou de um problema, com o `tipo` que diz
+que ação ele pede. A tabela `ORIENTACAO` (tipo → orientação) é a única fonte do que se imprime
+ao fim de cada bloco; o tipo fora da tabela e fora de `SEM_ACAO` é recusado na criação do
+achado, de modo que um tipo novo não nasce sem decisão sobre a sua orientação.
+"""
+
+from .saida import Saida
+
+CLASSIFICACAO = "classificacao"
+FLEXAO_ORFA = "flexao_orfa"
+FORA_DA_LISTA = "fora_da_lista"
+PROCEDIMENTO_DIFERENTE = "procedimento_diferente"
+SONDAGEM_SEM_ELEMENTO = "sondagem_sem_elemento"
+
+# Tipos de medida: não pedem ação, e o bloco só deles não traz orientação.
+ESTRUTURA = "estrutura"
+SUBSUMIDO = "subsumido"
+TETO = "teto"
+COBERTURA = "cobertura"
+SEM_ACAO = frozenset({ESTRUTURA, SUBSUMIDO, TETO, COBERTURA})
+
+CMD = "python3 -m rsl"
+
+
+def _gerar(siglas):
+    return " e ".join(f"`{CMD} busca gerar {s} --gravar`" for s in siglas) \
+        or f"`{CMD} busca gerar <sigla> --gravar`"
+
+
+def _arquivo(siglas, nome):
+    return ", ".join(f"buscas/{s}/{nome}" for s in siglas) or f"buscas/<sigla>/{nome}"
+
+
+def _estrategia(siglas):
+    return _arquivo(siglas, "estrategia.toml")
+
+
+# tipo → função(siglas das ocorrências) → texto da orientação
+ORIENTACAO = {
+    CLASSIFICACAO: lambda s: (
+        "classificação: ajustar a linha do termo no quadro do protocolo ou registrar a "
+        f"decisão do ReT no registro; depois `{CMD} termos validar --gravar`"),
+    FLEXAO_ORFA: lambda s: (
+        "exceção de flexão órfã: retirar a entrada de `[dados] flexoes` ou devolver o termo "
+        "a uma STR ou a uma lista de base"),
+    FORA_DA_LISTA: lambda s: (
+        f"termo da STR fora da lista de base: em {_estrategia(s)}, incluir o termo na lista "
+        f"ou declará-lo em `[[reducao]]`; depois {_gerar(s)}"),
+    PROCEDIMENTO_DIFERENTE: lambda s: (
+        f"procedimento diferente da geração: corrigir a fonte da base ({_estrategia(s)}) e "
+        f"executar {_gerar(s)}"),
+    SONDAGEM_SEM_ELEMENTO: lambda s: (
+        f"sondagem sem elemento: em {_arquivo(s, 'sondagens.toml')}, listar em `elementos` os "
+        f"elementos de `[[sintaxe]]` ou as regras de montagem que a sondagem apura (skill "
+        f"`sondar-base`); depois `{CMD} documentos validar`"),
+}
+
+TIPOS = frozenset(ORIENTACAO) | SEM_ACAO
+
+
+def tipo_valido(tipo):
+    """Recusa, nomeando-o, o tipo sem entrada de orientação e sem declaração de medida."""
+    if tipo is not None and tipo not in TIPOS:
+        raise ValueError(f"tipo de achado {tipo!r} sem orientação e fora de SEM_ACAO")
+    return tipo
+
+
+class Achado(str):
+    """Texto do achado, com `tipo` e, quando o achado é de uma base, a `sigla`."""
+
+    def __new__(cls, texto, tipo=None, sigla=None):
+        obj = super().__new__(cls, texto)
+        obj.tipo = tipo_valido(tipo)
+        obj.sigla = sigla
+        return obj
+
+
+class Relato(Achado):
+    """Achado que não reprova."""
+
+
+class Problema(Achado):
+    """Texto do problema com o código de saída que ele impõe."""
+
+    def __new__(cls, texto, codigo=Saida.REPROVADO, tipo=None, sigla=None):
+        obj = super().__new__(cls, texto, tipo, sigla)
+        obj.codigo = Saida(codigo)
+        return obj
+
+
+def orientacao(achados, tabela=None):
+    """[texto] da orientação de cada tipo com ação presente em `achados`, uma por tipo, na
+    ordem em que os tipos aparecem. Medida e achado sem tipo não geram orientação. O tipo
+    desconhecido levanta ValueError, nomeando-o."""
+    tabela = ORIENTACAO if tabela is None else tabela
+    por_tipo = {}
+    for a in achados:
+        tipo = getattr(a, "tipo", None)
+        if tipo is None or tipo in SEM_ACAO:
+            continue
+        if tipo not in tabela:
+            raise ValueError(f"tipo de achado {tipo!r} sem orientação")
+        siglas = por_tipo.setdefault(tipo, [])
+        s = getattr(a, "sigla", None)
+        if s and s not in siglas:
+            siglas.append(s)
+    return [tabela[t](s) for t, s in por_tipo.items()]
+
+
+def imprime_orientacao(achados, emite=print):
+    for texto in orientacao(achados):
+        emite(f"  → {texto}")

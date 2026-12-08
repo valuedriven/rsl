@@ -46,7 +46,7 @@ Promover um achado a `PDnn` e registrar emenda continuam sendo decisão do pesqu
 - Consultar biblioteca especializada no tema da pesquisa
   - Fonte: `docs/informacoes_gerais.md` §Bibliotecas especializadas; papel VT
     no `docs/plano.md` §4.2
-- Decidir sobre a execução da revisão
+- Decidir quanto à execução da revisão
   - Fonte: `docs/plano.md` §1.1 e §2.2
   - Script: `projeto mostrar` — leitura do estado antes de decidir: etapa inferida com a evidência, artefatos, execuções, métricas, pendências e próximo passo; não grava
   - Skill: `registrar-decisao`
@@ -78,9 +78,9 @@ Promover um achado a `PDnn` e registrar emenda continuam sendo decisão do pesqu
 
 ### E5 — Elaboração do cronograma
 
-- Relacionar as tarefas inerentes a cada etapa
+- Relacionar a lista de tarefas inerentes a cada etapa
   - Fonte: `docs/plano.md` §3.2 e §3.3
-- Validar a estimativa de prazos com a orientação
+- Discutir e validar a estimativa de prazos com a orientação
   - Fonte: `docs/plano.md` §3.1
 - Preparar o cronograma (IO 7)
   - Fonte: `docs/plano.md` §3.2
@@ -93,10 +93,12 @@ Promover um achado a `PDnn` e registrar emenda continuam sendo decisão do pesqu
 ### E1 — Identificação de tópicos preliminares
 
 - Consultar obras de referência da área
+  - Dicionários e tesauros
+  - Enciclopédias e manuais
   - Fonte: `docs/informacoes_gerais.md` §Obras de referência a consultar
 - Consultar biblioteca especializada no tema
   - Fonte: `docs/informacoes_gerais.md` §Bibliotecas especializadas
-- Verificar estudos iniciais sobre o tema
+- Verificar estudos iniciais acerca do tema
   - Fonte: `docs/informacoes_gerais.md` §Estudos inicialmente consultados acerca do tema da revisão
   - Skill: `redigir-questoes-de-revisao`
 
@@ -120,9 +122,12 @@ Promover um achado a `PDnn` e registrar emenda continuam sendo decisão do pesqu
 ### E1 — Elaboração das estratégias de pesquisa
 
 - Destacar as palavras significativas da questão de revisão
+  - Destacar artigos e preposições
   - Fonte: `docs/protocolo_busca.md` §Facetas da questão de revisão
   - Skill: `destacar-termos-da-questao`
 - Estabelecer o controle terminológico
+  - Realizar levantamento da terminologia representativa da área de cobertura da revisão
+  - Mapear de palavras-chave em linguagem natural para descritores em linguagem controlada
   - Fontes: 
     - `docs/protocolo_busca.md` §Controle terminológico, §Instrumentos para controle terminológico
   - Scripts:
@@ -133,16 +138,23 @@ Promover um achado a `PDnn` e registrar emenda continuam sendo decisão do pesqu
     - `estabelecer-controle-terminologico`
     - `gerar-strings-de-busca`
 - Elaborar as expressões de busca
+  - Montar strings combinando palavras-chave e descritores
+  - Compor a expressão de busca geral
+  - Compor as expressões de busca complementares
   - Fontes: 
     - `docs/protocolo_busca.md` §Strings de busca por faceta, §Expressões de busca e §Notas operacionais
   - Skills:
     - `elaborar-expressoes-de-busca`
 - Definir os critérios de elegibilidade
+  - Destacar intervalo temporal, idioma, tipo documental, fator de impacto de periódico, autor e artigo
   - Fontes:
     - `docs/protocolo_busca.md` §Critérios de elegibilidade
   - Skills:
     - `definir-criterios-de-elegibilidade`
 - Avaliar e definir as fontes de pesquisa
+  - Definir bases de dados
+  - Definir acervos especiais
+  - Definir acervos pessoais
   - Fontes:
     - `docs/protocolo_busca.md` §Fontes de informação (§Bases de dados, §Acervos especiais, §Acervos pessoais)
 - Definir a ferramenta de gestão bibliográfica
@@ -161,7 +173,8 @@ Promover um achado a `PDnn` e registrar emenda continuam sendo decisão do pesqu
     - `documentos validar` — confere o protocolo e o procedimento gravado contra a geração
   - Skills: 
     - `revisar-projeto`, `definir-conjunto-semente`; `adaptar-base`; `sondar-base`; `executar-busca`; `avaliar-busca`
-- Validar o protocolo com pesquisador expert
+- Validar o protocolo
+  - Enviar protocolo para validação do especialista
   - Fonte: `docs/plano.md` §6.1 (validação do protocolo por revisor expert)
   - Skills:
     - `validar-protocolo` (pode usar outra IA para fazer revisão e incluir o relatório para análise)
@@ -170,8 +183,7 @@ Promover um achado a `PDnn` e registrar emenda continuam sendo decisão do pesqu
 ### E2 — Localização dos estudos
 
 - Realizar teste de aderência
-  - Realizado previamente com dry run das sementes localmente.
-  - A ser realizado nos próximos passos na execução das buscas.
+  - Executar expressões de busca aleatoriamente
 - Acessar fontes de pesquisa
   - Fontes: `docs/protocolo_busca.md` §Bases de dados (ordem e via de acesso); 
     - procedimento de busca de cada base §1 (estado de verificação da sintaxe);
@@ -185,7 +197,9 @@ Promover um achado a `PDnn` e registrar emenda continuam sendo decisão do pesqu
     - `execucoes importar --lote` — importa as execuções da rodada, uma por vez
     - `execucoes obter` — recompõe o cache da execução
   - Skill: `executar-busca`
-- Avaliar resultados das fontes
+- Avaliar resultados da fonte
+  - Avaliar pertinência - relação entre perguntas de revisão e estudos
+  - Avaliar relevância - capacidadade do sistema em retornar estudos relevantes em relação a pergunta
   - Fonte: `docs/protocolo_busca.md` §Notas operacionais
   - Scripts:
     - `recuperacao medir` — recuperação das sementes na executada, contra o limiar, e na sonda, informativa
@@ -240,36 +254,37 @@ Concordância entre revisores e contagens do fluxo PRISMA são da seleção (M3/
 
 ### E3 — Seleção dos estudos
 
-- Analisar os títulos dos registros (1ª filtragem) e registrar no IO 2
-  - Fonte: `docs/protocolo_busca.md` §Procedimentos; ordem de leitura em
-    `[saidas] ordem_triagem`
-  - Skill: `filtrar-estudos`
-  - Script: `triagem derivar` — ordem de leitura em `[saidas] ordem_triagem`
-- Analisar os resumos (2ª filtragem) e registrar no IO 2
-  - Fonte: `docs/protocolo_busca.md` §Procedimentos
-  - Skill: `filtrar-estudos`
-- Analisar os textos completos (3ª filtragem) e registrar no IO 2
-  - Fonte: `docs/protocolo_busca.md` §Procedimentos; `docs/plano.md` §6.3
-  - Skill: `filtrar-estudos`
-- Aplicar os critérios de elegibilidade e registrar no IO 2
-  - Fonte: `docs/protocolo_busca.md` §Critérios de elegibilidade
-  - Skill: `definir-criterios-de-elegibilidade`; `filtrar-estudos`
-- Controlar duplicatas e registrar no IO 2
+- Realizar controle de duplicatas
   - Fonte: `docs/protocolo_busca.md` §Procedimentos; `docs/plano.md` §6.2 (dupla
     passagem de deduplicação); marca `duplicata_de` em `[saidas] registros`
   - Skill: `controlar-duplicatas`
   - Script: `registros deduplicar` — planeja a deduplicação; `--gravar` move e grava
   - Script: `registros derivar` — registros com a marca `duplicata_de` da primeira passagem
-- Analisar as listas de referências dos estudos selecionados e registrar no IO 2
+
+- Filtrar estudos a partir da análise de títulos (1ª filtragem)
+  - Fonte: `docs/protocolo_busca.md` §Procedimentos; ordem de leitura em
+    `[saidas] ordem_triagem`
+  - Skill: `filtrar-estudos`
+  - Script: `triagem derivar` — ordem de leitura em `[saidas] ordem_triagem`
+- Filtrar estudos a partir da análise de resumos (2ª filtragem)
+  - Fonte: `docs/protocolo_busca.md` §Procedimentos
+  - Skill: `filtrar-estudos`
+- Filtrar estudos a partir da análise de textos completos (3ª filtragem)
+  - Fonte: `docs/protocolo_busca.md` §Procedimentos; `docs/plano.md` §6.3
+  - Skill: `filtrar-estudos`
+- Aplicar os critérios de elegibilidade definidos
+  - Fonte: `docs/protocolo_busca.md` §Critérios de elegibilidade
+  - Skill: `definir-criterios-de-elegibilidade`; `filtrar-estudos`
+- Realizar análise das listas de referências dos estudos selecionados
   - Fonte: `docs/protocolo_busca.md` §Procedimentos e §Acervos especiais;
     `docs/plano.md` §3.3 e §7
   - Skill: `conferir-referencia`
-- Incluir estudos de acervos especiais e pessoais e registrar no IO 2
+- Incluir estudos de acervos especiais e pessoais
   - Fonte: `docs/protocolo_busca.md` §Acervos especiais e §Acervos pessoais
     (nenhum dos dois é fonte autônoma de inclusão: o acervo pessoal compõe o conjunto-semente;
     a ausência de busca nos acervos especiais é limitação declarada no relato)
   - Skill: `definir-conjunto-semente`; `redigir-relatorio`
-- Confirmar a seleção por avaliação dupla independente e registrar no IO 2
+- Confirmar a seleção dos estudos
   - Fonte: `docs/protocolo_busca.md` §Procedimentos (concordância e
     terceiro revisor); `docs/plano.md` §6.1 e §6.2 (kappa)
   - Skill: `filtrar-estudos`

@@ -301,6 +301,13 @@ partir da coluna pt), a divergência é relatada, e `termos validar` mostra no t
 termos faltam.
 "Termo livre" e "Termos sinônimos ou relacionados" são declarações editoriais de
 proveniência, e a divergência é **relatada**, não reprovada.
+O termo com `aceite_ReT = true` e **sem recomendação** não é relatado: o aceite do ReT decide
+a posição, e não há o que resolver. `termos validar` traz, depois dos blocos, a seção
+"RELATO DA CLASSIFICAÇÃO (não reprova)", sempre presente ("— sem ocorrências" quando vazia),
+com as mesmas divergências de `documentos validar`, e termina com a orientação: editar a
+linha do termo no quadro ou registrar a decisão do ReT, e rodar `termos validar --gravar`.
+Cada bloco de relatos e de problemas de `documentos validar` também termina com orientação
+(arquivo e comando), uma por tipo de achado; a medida não ganha orientação.
 
 - **USE/UP é o mesmo conceito com outro rótulo**; recomenda "Termos sinônimos ou
   relacionados".

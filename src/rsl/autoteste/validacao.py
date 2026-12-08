@@ -702,7 +702,9 @@ def classificacao(ctx, g):
     editorial = edita_celula(edita_celula(t, q[livre], k, sem_termo), q[rel], k,
                              lambda c: ", ".join([x for x in (c.strip(), termo) if x]))
     cod, msgs = resultado(lambda: com()(editorial))
-    ctx_e = ctx.com_texto(editorial).com_validacao(R.escreve(base))
+    # Sem aceite: o aceite sem recomendação não é relatado (`relato_da_classificacao`).
+    ctx_e = ctx.com_texto(editorial).com_validacao(R.escreve(
+        [(ident if R.chave_de(x) == R.chave_de(ident) else x) for x in base]))
     g.testa("termo sem aceite em 'Termos sinônimos ou relacionados' não reprova pela "
             "classificação e vai ao relato",
             editorial != t and not any("a linha esperada" in m and repr(termo) in m
@@ -962,6 +964,215 @@ def estruturais(ctx, g):
             "validar",
             not any("células vazias" in m or "aparece em linhas diferentes" in m for m in msgs),
             f"{cod.name} {msgs[:1]}")
+
+
+# --------------------------------------------- orientação dos achados e relato da classificação
+def orientacao(ctx, g):
+    """Todo tipo de achado com ação tem orientação, e o tipo novo sem entrada falha; a
+    orientação é uma por tipo, não por ocorrência, não existe para medida e não muda o
+    código de saída."""
+    from .. import achados as A                                    # noqa: PLC0415
+    from ..coerencia import cmd_conferir, conferir                 # noqa: PLC0415
+
+    esperados = {A.CLASSIFICACAO: ("termos validar --gravar",),
+                 A.FLEXAO_ORFA: ("[dados] flexoes",),
+                 A.FORA_DA_LISTA: ("buscas/eric/estrategia.toml", "[[reducao]]",
+                                   "busca gerar eric --gravar"),
+                 A.PROCEDIMENTO_DIFERENTE: ("busca gerar eric --gravar",),
+                 A.SONDAGEM_SEM_ELEMENTO: ("buscas/eric/sondagens.toml", "`elementos`")}
+    for tipo, trechos in esperados.items():
+        texto = " ".join(A.orientacao([A.Relato("x", tipo, "eric")]))
+        g.testa(f"orientação do tipo {tipo}: nomeia o que ajustar e o comando",
+                bool(texto) and all(t in texto for t in trechos), texto)
+    tres = [A.Relato(f"órfã {n}", A.FLEXAO_ORFA) for n in range(3)]
+    g.testa("orientação: uma só por tipo, e não por ocorrência",
+            len(A.orientacao(tres)) == 1, f"{A.orientacao(tres)}")
+    misto = [A.Relato("a", A.FLEXAO_ORFA), A.Relato("b", A.CLASSIFICACAO),
+             A.Relato("c", A.FLEXAO_ORFA)]
+    g.testa("orientação: na ordem em que os tipos aparecem no bloco",
+            [t.split(":")[0] for t in A.orientacao(misto)] == ["exceção de flexão órfã",
+                                                               "classificação"],
+            f"{A.orientacao(misto)}")
+    medida = [A.Relato("m", t) for t in sorted(A.SEM_ACAO)] + [A.Relato("sem tipo")]
+    g.testa("orientação: o bloco só de medida não traz orientação",
+            A.orientacao(medida) == [], f"{A.orientacao(medida)}")
+    g.testa("orientação: a tabela e a lista de medida não se sobrepõem",
+            not set(A.ORIENTACAO) & A.SEM_ACAO)
+    def levanta(funcao):
+        try:
+            funcao()
+        except ValueError as e:
+            return str(e)
+        return ""
+    erro = levanta(lambda: A.Relato("tipo novo", "tipo_novo_sem_entrada"))
+    g.testa("tipo novo de achado sem orientação e fora da medida falha, nomeando o tipo",
+            "tipo_novo_sem_entrada" in erro, f"{erro!r}")
+    sem_entrada = {t: f for t, f in A.ORIENTACAO.items() if t != A.FLEXAO_ORFA}
+    erro = levanta(lambda: A.orientacao(tres, sem_entrada))
+    g.testa("tipo com ação sem entrada na tabela falha, nomeando o tipo",
+            A.FLEXAO_ORFA in erro, f"{erro!r}")
+
+    saida = io.StringIO()
+    with contextlib.redirect_stdout(saida):
+        codigo = cmd_conferir(ctx)
+    g.testa("a orientação não altera o código de saída de `documentos validar`",
+            codigo == conferir(ctx).codigo, f"{codigo}")
+    from .. import coerencia as CO                                  # noqa: PLC0415
+    reprovado = CO.Resultado([A.Problema("problema de ensaio", tipo=A.CLASSIFICACAO)])
+    original = CO.conferir
+    CO.conferir = lambda c: reprovado
+    saida = io.StringIO()
+    try:
+        with contextlib.redirect_stdout(saida):
+            codigo = cmd_conferir(ctx)
+    finally:
+        CO.conferir = original
+    g.testa("bloco PROBLEMAS com orientação: o código de saída continua o da conferência",
+            codigo == Saida.REPROVADO and "termos validar --gravar" in saida.getvalue(),
+            f"{codigo}")
+
+    # Ponta a ponta: o termo da STR retirado da lista de uma base chega a `problemas_bases`
+    # com o tipo "fora da lista" e a sigla, e a orientação nomeia a estratégia da base.
+    from ..derivado import base_derivada                           # noqa: PLC0415
+    from ..flexao import le_excecoes                               # noqa: PLC0415
+    from ..cobertura import cobertura_base                         # noqa: PLC0415
+    d = ctx.protocolo()
+    excecoes = le_excecoes(ctx)
+    achado = None
+    for b in d["bases"]:
+        base = base_derivada(ctx, d, b["sigla"])
+        for k, bloco in enumerate(base["facetas"]):
+            if bloco.get("radical") or not bloco["termos"]:
+                continue
+            mutante = {**base, "facetas": [dict(x) for x in base["facetas"]]}
+            mutante.pop("_memo_chave", None)
+            retirado = mutante["facetas"][k]["termos"][0]
+            mutante["facetas"][k]["termos"] = mutante["facetas"][k]["termos"][1:]
+            achados = [p for p in cobertura_base(mutante, d, excecoes)
+                       if repr(retirado) in p and getattr(p, "tipo", None) == A.FORA_DA_LISTA]
+            if achados:
+                achado = (b["sigla"], retirado, mutante)
+                break
+        if achado:
+            break
+    if achado is None:
+        g.falha("nenhum termo de bloco de base cuja retirada gere o achado fora da lista")
+    else:
+        sigla, retirado, mutante = achado
+        original = CO.cobertura_base
+        CO.cobertura_base = lambda base, dd, ex: (cobertura_base(mutante, dd, ex)
+                                                  if base["base"]["sigla"] == sigla
+                                                  else original(base, dd, ex))
+        try:
+            probs = CO.problemas_bases(ctx, d, igualdade=False)
+        finally:
+            CO.cobertura_base = original
+        alvo = [p for p in probs if repr(retirado) in p and p.tipo == A.FORA_DA_LISTA
+                and p.sigla == sigla]
+        texto = " ".join(A.orientacao(alvo))
+        g.testa(f"termo {retirado!r} retirado da lista de {sigla}: o problema chega com o "
+                f"tipo fora da lista e a orientação nomeia buscas/{sigla}/estrategia.toml",
+                bool(alvo) and f"buscas/{sigla}/estrategia.toml" in texto
+                and f"busca gerar {sigla} --gravar" in texto, f"{probs[:2]}")
+
+
+def relato_da_classificacao(ctx, g):
+    """O termo aceito sem recomendação não é relatado, o sem aceite continua relatado, e
+    `documentos validar` e `termos validar` relatam o mesmo conjunto."""
+    from .. import coerencia as CO                                 # noqa: PLC0415
+    from .. import achados as A                                    # noqa: PLC0415
+    from ..termos import decisao as D                              # noqa: PLC0415
+    from ..termos.validacao import secao_classificacao             # noqa: PLC0415
+    from . import registro_coerente                                # noqa: PLC0415
+
+    d = ctx.protocolo()
+    rel = G.R_RELACIONADOS.interno
+    f = next((x for x in d["tabelas"] for i in d["idiomas"] if x["linhas"][i][rel]), None)
+    if f is None:
+        g.falha("nenhum termo em 'Termos sinônimos ou relacionados'")
+        return
+    idioma = next(i for i in d["idiomas"] if f["linhas"][i][rel])
+    termo = f["linhas"][idioma][rel][0]
+    ident = {"faceta": f["id"], "idioma": idioma, "termo_informado": termo}
+    base = R.le(registro_coerente(d), "registro")
+
+    def com(**campos):
+        tabs = [({**ident, **campos} if R.chave_de(x) == R.chave_de(ident) else x)
+                for x in base]
+        return ctx.com_validacao(R.escreve(tabs))
+
+    def da_classificacao(c):
+        return [x for x in CO.relatos(c, d) if x.tipo == A.CLASSIFICACAO]
+
+    def secao(c, relata=None):
+        linhas = []
+        secao_classificacao(c, d, linhas.append, relata)
+        return [x[4:] for x in linhas if x.startswith("  - ")], linhas
+
+    def cita(xs):
+        return [x for x in xs if repr(termo) in x and f["id"] in x]
+
+    c_aceito, c_sem = com(aceite_ReT=True, consultado_em=DATA), com(consultado_em=DATA)
+    g.testa("aceito sem recomendação: o termo não é relatado por `documentos validar`",
+            not cita(da_classificacao(c_aceito)), f"{cita(da_classificacao(c_aceito))}")
+    g.testa("sem aceite: o termo continua relatado por `documentos validar`",
+            bool(cita(da_classificacao(c_sem))), f"{da_classificacao(c_sem)[:1]}")
+    g.testa("aceito sem recomendação: o termo não é relatado por `termos validar`",
+            not cita(secao(c_aceito)[0]))
+    g.testa("sem aceite: o termo continua relatado por `termos validar`",
+            bool(cita(secao(c_sem)[0])))
+    for rotulo, c in (("aceito", c_aceito), ("sem aceite", c_sem)):
+        g.testa(f"os dois comandos relatam o mesmo conjunto ({rotulo})",
+                sorted(secao(c)[0]) == sorted(da_classificacao(c)),
+                f"{secao(c)[0][:1]} × {da_classificacao(c)[:1]}")
+    original = D.aceitos_sem_recomendacao
+    D.aceitos_sem_recomendacao = lambda tabelas: set()
+    try:
+        regra_desligada = cita(da_classificacao(c_aceito))
+    finally:
+        D.aceitos_sem_recomendacao = original
+    g.testa("com a regra do aceito sem recomendação desligada, o termo é relatado (o caso "
+            "falharia)", bool(regra_desligada))
+
+    def sem_a_regra(ctx_, d_):
+        D.aceitos_sem_recomendacao = lambda tabelas: set()
+        try:
+            return CO.relatos_classificacao(ctx_, d_)
+        finally:
+            D.aceitos_sem_recomendacao = original
+    g.testa("um dos comandos com regra diferente diverge do outro, e a comparação o acusa "
+            "(o caso falharia)",
+            sorted(secao(c_aceito, sem_a_regra)[0]) != sorted(da_classificacao(c_aceito)))
+
+    livre = G.R_LIVRE.interno
+    fl = next((x for x in d["tabelas"] for i in d["idiomas"] if x["linhas"][i][livre]), None)
+    if fl is None:
+        g.falha("nenhum termo em 'Termo livre'")
+    else:
+        il = next(i for i in d["idiomas"] if fl["linhas"][i][livre])
+        tl = fl["linhas"][il][livre][0]
+        id_l = {"faceta": fl["id"], "idioma": il, "termo_informado": tl}
+        c_l = ctx.com_validacao(R.escreve(
+            [({**id_l, "recomendacao": "sinônimo", "aceite_ReT": True, "consultado_em": DATA}
+              if R.chave_de(x) == R.chave_de(id_l) else x) for x in base]))
+        do_termo = [x for x in da_classificacao(c_l) if repr(tl) in x]
+        g.testa("`true` + `sinônimo` em 'Termo livre': os dois comandos relatam a mesma "
+                "linha, e nenhum reprova por ela",
+                len(do_termo) == 1 and do_termo[0] in secao(c_l)[0]
+                and sorted(secao(c_l)[0]) == sorted(da_classificacao(c_l))
+                and not any(repr(tl) in m for m in CO.conferir(c_l)),
+                f"{do_termo} × {secao(c_l)[0][:1]}")
+
+    tudo = R.escreve([{**ident_t, "aceite_ReT": True, "consultado_em": DATA}
+                      for ident_t in ({"faceta": t["faceta"], "idioma": t["idioma"],
+                                       "termo_informado": t["termo_informado"]}
+                                      for t in base)])
+    itens, linhas = secao(ctx.com_validacao(tudo))
+    g.testa("seção vazia: traz \"— sem ocorrências\" e nenhuma linha de relato",
+            not itens and any("— sem ocorrências" in x for x in linhas), f"{linhas[:2]}")
+    g.testa("seção com ocorrência: traz a orientação e não traz \"— sem ocorrências\"",
+            not any("— sem ocorrências" in x for x in secao(c_sem)[1])
+            and any("termos validar --gravar" in x for x in secao(c_sem)[1]))
 
 
 # ------------------------------------------------ registro por termo, sincronia, congelamento

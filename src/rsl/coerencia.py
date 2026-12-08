@@ -10,6 +10,8 @@ conferidas. O procedimento gravado é saída: confere-se por igualdade com a ger
 
 from . import config as _config
 from . import gramatica as G
+from . import achados as A
+from .achados import Problema, Relato
 from .cobertura import (cobertura_por_faceta, listas_a_mao, cobertura_base, maior_consulta,
                         subsumidos_na_base)
 from .erros import DadosInvalidos, ProtocoloInvalido
@@ -20,15 +22,6 @@ from .leitura import (LINHAS, confere_referencia_curta, lingua_nativa,
                       referencia_curta_sugerida)
 from .markdown import normaliza, normaliza_termo
 from .saida import Saida, mais_grave
-
-
-class Problema(str):
-    """Texto do problema com o código de saída que ele impõe."""
-
-    def __new__(cls, texto, codigo=Saida.REPROVADO):
-        obj = super().__new__(cls, texto)
-        obj.codigo = Saida(codigo)
-        return obj
 
 
 class Resultado(list):
@@ -85,7 +78,8 @@ def problemas_bases(ctx, d, igualdade=True):
                 problemas.append(Problema(
                     f"{sigla}: flexão indecidível, sem exceção declarada — " + "; ".join(
                         f"{e.termo!r} ({e.idioma}): {e.motivo}" for e in comp.indecidiveis)))
-            problemas += [Problema(f"{sigla}: {p}") for p in cobertura_base(base, d, excecoes)]
+            problemas += [Problema(f"{sigla}: {p}", tipo=getattr(p, "tipo", None), sigla=sigla)
+                          for p in cobertura_base(base, d, excecoes)]
         except ProtocoloInvalido as e:
             problemas.append(Problema(f"{sigla}: {e}", e.codigo))
         except Exception as e:                                      # noqa: BLE001
@@ -94,7 +88,8 @@ def problemas_bases(ctx, d, igualdade=True):
                 raise
             problemas.append(Problema(str(e)))
     if igualdade:
-        problemas += [Problema(f"{s}: {x}") for s, x in problemas_igualdade(ctx, d)]
+        problemas += [Problema(f"{s}: {x}", tipo=A.PROCEDIMENTO_DIFERENTE, sigla=s)
+                      for s, x in problemas_igualdade(ctx, d)]
     return problemas
 
 
@@ -138,7 +133,7 @@ def problemas_classificacao(ctx, d):
         return saida + [Problema(str(e), Saida.DADOS)]
     saida += [Problema(x) for x in problemas_sincronia(d, tabelas, tabelas is None)]
     if validacao_completa(d, tabelas):
-        saida += [Problema(x) for x in divergencias_estritas(d, tabelas)]
+        saida += [Problema(x, tipo=A.CLASSIFICACAO) for x in divergencias_estritas(d, tabelas)]
     return saida
 
 
@@ -421,7 +416,9 @@ def relatos_classificacao(ctx, d):
         tabelas = registro(ctx)
     except DadosInvalidos:
         return []                       # já reprovado em problemas_classificacao (DADOS)
+    from .termos.decisao import aceitos_sem_recomendacao            # noqa: PLC0415
     mapa = linhas_esperadas(d, tabelas)
+    aceitos = aceitos_sem_recomendacao(tabelas)
     saida = []
     if not validacao_completa(d, tabelas):
         from .termos.decisao import sem_aceite                      # noqa: PLC0415
@@ -441,12 +438,13 @@ def relatos_classificacao(ctx, d):
                             f"faceta {f['id']} {i}: {termo!r} em {ROTULO[c]!r} do {f['ct']}; "
                             f"o aceite `true` + `sinônimo` recomenda {ROTULO[e]!r} — posição "
                             f"editorial, não reprova")
-                    elif c == G.R_RELACIONADOS.interno and e is None:
+                    elif (c == G.R_RELACIONADOS.interno and e is None
+                          and (f["id"], i, normaliza_termo(termo)) not in aceitos):
                         saida.append(
                             f"faceta {f['id']} {i}: {termo!r} em {ROTULO[c]!r} do {f['ct']}; "
                             f"não há `true` + `sinônimo` — a posição é editorial e a linha fica "
                             f"a decidir pelo ReT, sem reprovar")
-    return saida
+    return [Relato(x, A.CLASSIFICACAO) for x in saida]
 
 
 def grafia_entre_idiomas(termo):
@@ -518,7 +516,7 @@ def relatos_estruturais(d):
             saida.append(f"{f['ct']} {i}: {contagem}{extra}")
     saida += formas_entre_idiomas(d)
     saida.append(LIMITE_LEXICAL)
-    return saida
+    return [Relato(x, A.ESTRUTURA) for x in saida]
 
 
 def relatos(ctx, d, estrutural=True):
@@ -543,31 +541,36 @@ def relatos(ctx, d, estrutural=True):
     a_mao = {t for base in derivadas.values() for _, _, termos in listas_a_mao(base)
              for t in termos}
     for termo, idioma in orfas(excecoes, d, a_mao):
-        saida.append(f"exceção de flexão órfã: {termo!r} ({idioma}) não está em nenhuma STR "
-                     f"nem em subconjunto ou forma curada de base alguma")
+        saida.append(Relato(f"exceção de flexão órfã: {termo!r} ({idioma}) não está em "
+                            f"nenhuma STR nem em subconjunto ou forma curada de base alguma",
+                            A.FLEXAO_ORFA))
     for b in d["bases"]:
         sigla = b["sigla"]
         base = derivadas.get(sigla)
         if base is None:
             continue
         for fid, sid, termo, por in subsumidos_na_base(base, d):
-            saida.append(f"{sigla}: {sid} ({fid}): {termo!r} subsumido por {por!r} da STR")
+            saida.append(Relato(f"{sigla}: {sid} ({fid}): {termo!r} subsumido por {por!r} da "
+                                f"STR", A.SUBSUMIDO, sigla))
         maior = maior_consulta(base)
         if base["declaracao"].get("teto") is None and maior:
             n, ident, rotulo = maior
-            saida.append(f"{sigla}: teto de caracteres {G.TETO_NENHUM!r}; a maior consulta "
-                         f"executável tem {n} caracteres ({ident}, {rotulo[:50]!r})")
+            saida.append(Relato(f"{sigla}: teto de caracteres {G.TETO_NENHUM!r}; a maior "
+                                f"consulta executável tem {n} caracteres ({ident}, "
+                                f"{rotulo[:50]!r})", A.TETO, sigla))
         for fid, c in cobertura_por_faceta(base, d, excecoes).items():
             classes = "; ".join(f"{classe} {v['cobertos']}/{v['esperados']}"
                                 for classe, v in c["classes"].items() if v["esperados"])
-            saida.append(f"{sigla}: cobertura de {fid} — STR visual {c['cobertos']}/"
-                         f"{c['esperados']} termos, {c['por_radical']} por radical, "
-                         f"{c['declarados']} declarados, {c['descobertos']} descobertos; "
-                         f"classes: {classes} (medida, não recall)")
+            saida.append(Relato(
+                f"{sigla}: cobertura de {fid} — STR visual {c['cobertos']}/"
+                f"{c['esperados']} termos, {c['por_radical']} por radical, "
+                f"{c['declarados']} declarados, {c['descobertos']} descobertos; "
+                f"classes: {classes} (medida, não recall)", A.COBERTURA, sigla))
         listados = {e for s in base["fonte"]["sondagens"].values() for e in s["elementos"]}
         for sd, s in sorted(base["fonte"]["sondagens"].items()):
             if not s["elementos"]:
-                saida.append(f"{sigla}: sondagem {sd} sem elemento")
+                saida.append(Relato(f"{sigla}: sondagem {sd} sem elemento",
+                                    A.SONDAGEM_SEM_ELEMENTO, sigla))
         del listados
     return saida
 
@@ -581,6 +584,7 @@ def imprime_relatos(ctx):
         print("RELATOS (não reprovam):")
         for x in linhas_:
             print("  -", x)
+        A.imprime_orientacao(linhas_)
         print()
 
 
@@ -588,6 +592,7 @@ def imprime_problemas(problemas):
     print("PROBLEMAS:")
     for p in problemas:
         print("  -", p)
+    A.imprime_orientacao(problemas)
 
 
 def cmd_conferir(ctx, a=None):

@@ -199,7 +199,9 @@ def _parser():
              "aguardando consulta e a ação sobre o quadro; o plural é derivado por base); "
              "depois dos blocos, a seção das STRs relata, por faceta, a diferença entre a STR "
              "do protocolo e a gerada do quadro, sem reprovar (o detalhe é de `strings "
-             "gerar`). Sem --gravar, nada é gravado e nenhum arquivo é alterado",
+             "gerar`); e a seção do relato da classificação, sempre presente, traz as mesmas "
+             "divergências de `documentos validar` (o termo aceito sem recomendação não é "
+             "relatado), sem reprovar, com a orientação ao fim. Sem --gravar, nada é gravado e nenhum arquivo é alterado",
              "termos.validacao", "cmd_validar")
     p.add_argument("--gravar", action="store_true",
                    help="sincroniza o registro com o quadro (inclui o termo novo, aguardando "

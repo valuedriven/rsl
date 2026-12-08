@@ -683,7 +683,21 @@ def listagem(ctx, d, tabelas, emite=print, gravou=False, fase3=None, aplicadas=N
     else:
         emite("Nada pendente.")
     secao_strs(d, emite, regravadas)
+    secao_classificacao(ctx, d, emite)
     return problemas.codigo
+
+
+def secao_classificacao(ctx, d, emite=print, relata=None):
+    """Relato da classificação, depois dos blocos de verificação: as mesmas divergências que
+    `documentos validar` relata (`relatos_classificacao`), sem reprovar e sem gravar. Sempre
+    aparece; a vazia traz "— sem ocorrências". Não altera o "Nada pendente" dos blocos."""
+    from ..achados import imprime_orientacao                        # noqa: PLC0415
+    from ..coerencia import relatos_classificacao                   # noqa: PLC0415
+    relatos = (relata or relatos_classificacao)(ctx, d)
+    emite("RELATO DA CLASSIFICAÇÃO (não reprova):" + ("" if relatos else " — sem ocorrências"))
+    for x in relatos:
+        emite(f"  - {x}")
+    imprime_orientacao(relatos, emite)
 
 
 # --------------------------------------------------------- gravação no protocolo
