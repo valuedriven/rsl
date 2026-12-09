@@ -52,5 +52,5 @@
 
 ## 6. Conferência final
 
-- [ ] 6.1 `autoteste executar`, `dados validar` e `documentos validar` sem reprovação;
+- [x] 6.1 `autoteste executar`, `dados validar` e `documentos validar` sem reprovação;
       `configuracao mostrar` com os mesmos valores de antes da decomposição
