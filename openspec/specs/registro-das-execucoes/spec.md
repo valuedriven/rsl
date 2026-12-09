@@ -9,7 +9,7 @@ reproduzível.
 ## Requirements
 
 ### Requirement: Registro das execuções em arquivo próprio
-Cada execução SHALL ter uma entrada em `bases.BDn.execucoes[]` do arquivo de registro das
+Cada execução SHALL ter uma tabela em `[[bases.BDn.execucoes]]` do arquivo TOML de registro das
 execuções, apontado por `[execucao] registro`. A entrada SHALL conter `id`, `identificador`,
 `expressao`, `texto`, `filtros`, `data_hora`, `retorno`, `registros_lidos`, `colecao_zotero` e
 `estado`. `estado` SHALL ser `ativa`, `vencido` ou `expurgada`. `colecao_zotero` SHALL ser não
@@ -19,8 +19,8 @@ conter `forma`, `mede`, `origem`, caminho de arquivo nem observação em prosa.
 
 #### Scenario: Execução registrada
 - **WHEN** `execucoes importar` conclui uma execução da WoS para a EB4
-- **THEN** o arquivo de `[execucao] registro` traz a execução em `bases.BD1.execucoes[]` com os campos
-  exigidos, e `estado` igual a `ativa`
+- **THEN** o arquivo de `[execucao] registro` traz a execução em `[[bases.BD1.execucoes]]` com
+  os campos exigidos, e `estado` igual a `ativa`
 
 #### Scenario: Campo retirado
 - **WHEN** a entrada de uma execução traz `origem` ou `arquivo`
@@ -378,3 +378,23 @@ nomeando a base, a expressão, a execução e os dois valores.
 #### Scenario: Estados coerentes
 - **WHEN** o estado gravado coincide com a versão calculada em todos os pares
 - **THEN** `dados validar` não reprova por estado
+
+### Requirement: Consulta registrada sem escape
+O `texto` de cada execução SHALL ser gravado de modo que a consulta apareça no arquivo
+exatamente como foi submetida, sem escape de aspas, e a leitura SHALL devolver o mesmo texto,
+caractere por caractere. A gravação SHALL reescrever só a entrada afetada, preservando o resto
+do arquivo byte a byte. Registro em JSON MUST reprovar com CONFIGURACAO, nomeando
+`[execucao] registro` e o formato TOML.
+
+#### Scenario: Consulta com aspas
+- **WHEN** `execucoes importar` registra uma consulta com `TS=(("ontologia" OR "ontologias"))`
+- **THEN** a linha do arquivo traz `"ontologia"` sem barra invertida, e a leitura devolve o
+  texto submetido
+
+#### Scenario: Consulta com sequência de aspas simples triplas
+- **WHEN** a consulta contém `'''`
+- **THEN** a gravação usa a forma TOML que a preserva, e a leitura devolve o texto submetido
+
+#### Scenario: Registro antigo
+- **WHEN** `[execucao] registro` aponta um arquivo `.json`
+- **THEN** o subcomando sai com CONFIGURACAO, nomeando a chave e o formato TOML
