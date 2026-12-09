@@ -51,6 +51,7 @@ from .erros import DadosInvalidos
 from .saida import Saida
 
 SKILLS = ".agents/skills"
+LOCK = "skills-lock.json"
 COMANDO = "python3 -m rsl catalogo gerar --gravar"
 
 # O RS Banyan tem 63 passos (plano §1.4). É o modelo, não parâmetro do projeto.
@@ -61,7 +62,7 @@ SECAO_TRANSVERSAIS = "Conferências transversais"
 
 # Regras, na ordem do relato. Cada problema leva a regra que o produziu; o autoteste
 # desliga uma por vez.
-REGRAS = ("contagem", "cobertura", "skill_existe", "skill_nome", "skill_orfa", "script_linha",
+REGRAS = ("contagem", "cobertura", "skill_existe", "skill_terceiros", "skill_nome", "skill_orfa", "script_linha",
           "comando_existe", "comando_opcao", "comando_citacao", "comando_orfao", "marcador",
           "defasado")
 
@@ -82,6 +83,7 @@ class Entradas:
     comandos: dict        # caminho (tupla) → Comando, só as folhas
     caminho_guia: str = ""  # arquivo do guia, para a gravação
     nome_guia: str = "[protocolo] guia"   # caminho do guia lido, para as mensagens
+    terceiros: frozenset = frozenset()    # pastas com entrada no lock: fora do catálogo
 
 
 def arvore(ap):
@@ -105,6 +107,21 @@ def arvore(ap):
     return frozenset(grupos), comandos
 
 
+def _terceiros(raiz):
+    """Nomes de pasta com entrada em `skills-lock.json` (ausente → vazio; ilegível →
+    DadosInvalidos, para as skills de terceiros não reaparecerem como órfãs sem explicação)."""
+    f = raiz / LOCK
+    if not f.is_file():
+        return frozenset()
+    try:
+        skills = json.loads(f.read_text(encoding="utf-8")).get("skills")
+    except (ValueError, AttributeError, OSError) as exc:
+        raise DadosInvalidos(f"{LOCK} ilegível: {exc}") from exc
+    if not isinstance(skills, dict):
+        raise DadosInvalidos(f"{LOCK} ilegível: `skills` não é uma tabela")
+    return frozenset(skills)
+
+
 def carrega(cfg=None, raiz=None):
     """As entradas do projeto, lidas do disco. O guia é o de `[protocolo] guia` de `cfg`
     (a configuração do projeto, sem `cfg`)."""
@@ -118,15 +135,21 @@ def carrega(cfg=None, raiz=None):
                              f"(`[protocolo] guia` do {cfg.nome})")
     skills = {}
     pasta = raiz / SKILLS
+    terceiros = set()
+    lock = _terceiros(raiz)
     if pasta.is_dir():
         for d in sorted(p for p in pasta.iterdir() if p.is_dir()):
+            if d.name in lock:
+                terceiros.add(d.name)
+                continue
             f = d / "SKILL.md"
             skills[d.name] = f.read_text(encoding="utf-8") if f.is_file() else ""
     ap, _ = _parser()
     grupos, comandos = arvore(ap)
     return Entradas(
         guia=guia.read_text(encoding="utf-8"), skills=skills, grupos=grupos,
-        comandos=comandos, caminho_guia=str(guia), nome_guia=nome)
+        comandos=comandos, caminho_guia=str(guia), nome_guia=nome,
+        terceiros=frozenset(terceiros))
 
 
 # ---------------------------------------------------------------------- leitura do guia
@@ -449,7 +472,10 @@ def confere(e, g=None, desligadas=frozenset()):
     for p in g.passos:
         for s in p.skills:
             citadas.setdefault(s, []).append(p)
-            if s not in e.skills:
+            if s in e.terceiros:
+                acusa("skill_terceiros", f"skill de terceiros `{s}` (com entrada em {LOCK}) "
+                                         f"citada fora do catálogo: {p.onde}")
+            elif s not in e.skills:
                 acusa("skill_existe", f"skill citada inexistente `{s}` em .agents/skills/: "
                                       f"{p.onde}")
     for pasta, texto in sorted(e.skills.items()):
