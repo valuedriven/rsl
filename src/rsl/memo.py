@@ -35,12 +35,23 @@ def _canonico(valor):
 
 
 def digest(valor):
-    """SHA-256 de uma representação canônica de `valor` (dict, list, str, número).
+    """SHA-256 do conteúdo de `valor`, para chave de memo dentro do processo.
 
-    Dois conteúdos iguais produzem o mesmo digest e um termo alterado produz outro.
+    Um termo alterado produz outro digest: a serialização por `pickle` é fiel (desfazê-la
+    devolve um valor igual), de modo que bytes iguais implicam conteúdo igual. O contrário
+    vale para o mesmo valor e para cópia feita dele (`deepcopy`, nova leitura do mesmo
+    texto), mas não para todo par de conteúdos iguais: a ordem de inserção de um dict ou a
+    partilha de um subobjeto mudam os bytes. Isso custa só uma falta de cache, nunca um
+    resultado trocado. O digest não sai do processo. Valor que o `pickle` não serializa
+    (função local, objeto sem redução) cai na forma canônica, mais lenta.
     """
-    texto = json.dumps(_canonico(valor), ensure_ascii=False, separators=(",", ":"))
-    return hashlib.sha256(texto.encode("utf-8")).hexdigest()
+    try:
+        dado = pickle.dumps(valor, protocol=pickle.HIGHEST_PROTOCOL)
+    except (pickle.PicklingError, TypeError, AttributeError):
+        dado = json.dumps(_canonico(valor), ensure_ascii=False,
+                          separators=(",", ":")).encode("utf-8")
+        dado = b"J" + dado
+    return hashlib.sha256(dado).hexdigest()
 
 
 class Memo:

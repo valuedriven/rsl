@@ -401,3 +401,8 @@ def casos(ctx, g):
             f"muda a chave",
             _chave_derivacao(ctx.com_config(cfg_c), d, primeira, True) != chave,
             "chave igual")
+    # O digest é do conteúdo, não da identidade: a cópia do protocolo que o autoteste altera
+    # no lugar reusa o derivado enquanto não muda. Chave por objeto faltaria sempre.
+    g.testa(f"memo da derivação ({primeira}): cópia do protocolo dá a mesma chave",
+            _chave_derivacao(ctx, copy.deepcopy(d), primeira, True) == chave,
+            "chave diferente")
