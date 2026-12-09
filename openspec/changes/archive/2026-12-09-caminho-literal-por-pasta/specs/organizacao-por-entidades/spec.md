@@ -21,11 +21,12 @@ reprovar.
 - **THEN** `documentos validar` reprova, nomeando a skill, a linha e `[protocolo] guia`
 
 #### Scenario: Caminho com marcador
-- **WHEN** uma skill cita `tmp/perda_<base>.csv`
+- **WHEN** uma skill cita o caminho de `[saidas] perda` com um marcador (`<base>`, `{base}` ou `*`)
 - **THEN** `documentos validar` reprova, nomeando a skill, a linha e `[saidas] perda`
 
 #### Scenario: Caminho de pasta retirada
-- **WHEN** um arquivo do protocolo cita `analise/sensibilidade_<base>.toml`
+- **WHEN** um arquivo do protocolo cita o caminho antigo da chave de `[execucao] sensibilidade`,
+  da seção retirada `[analise]`, com ou sem marcador
 - **THEN** `documentos validar` reprova, nomeando o arquivo, a linha e
   `[execucao] sensibilidade`
 
