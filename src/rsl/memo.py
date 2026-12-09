@@ -8,7 +8,8 @@ módulo: o autoteste troca esses insumos e precisa ver a troca.
 Exceção: função folha pura, cujo resultado depende só dos argumentos imutáveis e que não
 chama outro nome de módulo que o autoteste troque (`markdown.normaliza_termo`,
 `coerencia.grafia_entre_idiomas`, `le_toml`, `geracao.subsumidos`,
-`cobertura._conteudo` e `_candidatos`, `markdown.normaliza`), pode usar
+`cobertura._conteudo` e `_candidatos`, `markdown.normaliza`,
+`markdown._cabecalhos_do_texto`), pode usar
 `functools.lru_cache` limitado; resultado mutável sai como cópia nova a cada chamada. A
 troca feita pelo autoteste religa o nome no módulo e contorna o cache, de modo que o caso
 continua a falhar com a regra trocada.

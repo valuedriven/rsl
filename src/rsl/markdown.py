@@ -80,7 +80,16 @@ def e_linha_de_tabela(linha):
 
 
 def _cabecalhos(t, titulo):
-    return list(re.finditer(r"^(#+)\s+" + re.escape(titulo) + r"\s*$", t, re.M))
+    """Os cabeçalhos de título `titulo` em `t`, como triplas (nível, início, fim)."""
+    return _cabecalhos_do_texto(str(t), titulo)
+
+
+@functools.lru_cache(maxsize=1024)
+def _cabecalhos_do_texto(t, titulo):
+    """Folha pura (regra de `memo`): as conferências pedem as mesmas seções do mesmo
+    documento muitas vezes, e o resultado é uma tupla imutável de posições."""
+    return tuple((len(m.group(1)), m.start(), m.end())
+                 for m in re.finditer(r"^(#+)\s+" + re.escape(titulo) + r"\s*$", t, re.M))
 
 
 def secao(t, elemento, documento_=None):
@@ -90,20 +99,21 @@ def secao(t, elemento, documento_=None):
     if elemento.pai is not None:
         t = secao(t, elemento.pai, documento_)
     marcas = _cabecalhos(t, elemento.titulo)
-    marca = next((m for m in marcas if len(m.group(1)) == elemento.nivel), None)
+    marca = next((m for m in marcas if m[0] == elemento.nivel), None)
     if marca is None:
         if marcas:
-            raise ProtocoloInvalido(elemento, f"cabeçalho no nível {len(marcas[0].group(1))}"
+            raise ProtocoloInvalido(elemento, f"cabeçalho no nível {marcas[0][0]}"
                                               f"; a gramática exige o nível {elemento.nivel}",
                                     documento_)
         onde = f" dentro de '{elemento.pai.titulo}'" if elemento.pai else ""
         raise ProtocoloInvalido(elemento, f"seção não encontrada{onde}", documento_)
-    resto = t[marca.end():]
+    _, inicio, fim_marca = marca
+    resto = t[fim_marca:]
     fim = re.search(r"^#{1,%d}\s+\S" % elemento.nivel, resto, re.M)
-    # O trecho começa em marca.end(), que pode já estar na linha seguinte ao cabeçalho
+    # O trecho começa no fim da marca, que pode já estar na linha seguinte ao cabeçalho
     # (`\s*$` consome a quebra): a linha é a da posição, não a do cabeçalho.
-    linha0 = t.linha0 + t.count("\n", 0, marca.end())
-    cabecalho = t.linha0 + t.count("\n", 0, marca.start())
+    linha0 = t.linha0 + t.count("\n", 0, fim_marca)
+    cabecalho = t.linha0 + t.count("\n", 0, inicio)
     return Trecho(resto[:fim.start()] if fim else resto, linha0, cabecalho)
 
 
@@ -115,7 +125,7 @@ def tem_secao(t, elemento):
         if not tem_secao(t, elemento.pai):
             return False
         t = secao(t, elemento.pai)
-    return any(len(m.group(1)) == elemento.nivel for m in _cabecalhos(t, elemento.titulo))
+    return any(m[0] == elemento.nivel for m in _cabecalhos(t, elemento.titulo))
 
 
 def linha_do_cabecalho(t, elemento):
