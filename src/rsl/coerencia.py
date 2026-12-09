@@ -398,17 +398,21 @@ def arquivos_versionados():
     é conferido."""
     import fnmatch                                                 # noqa: PLC0415
     import os                                                      # noqa: PLC0415
-    padroes = _ignorados()
+    import re                                                      # noqa: PLC0415
+    # Cada padrão: (só pasta, casa o caminho inteiro em vez do nome, casamento compilado).
+    padroes = []
+    for pad in _ignorados():
+        so_pasta = pad.endswith("/")
+        pad = pad.rstrip("/")
+        padroes.append((so_pasta, "/" in pad,
+                        re.compile(fnmatch.translate(os.path.normcase(pad.lstrip("/")))).match))
 
     def ignorado(rel, pasta):
         nome = rel.rsplit("/", 1)[-1]
-        for pad in padroes:
-            so_pasta = pad.endswith("/")
-            pad = pad.rstrip("/")
+        for so_pasta, inteiro, casa in padroes:
             if so_pasta and not pasta:
                 continue
-            alvo = rel if "/" in pad else nome
-            if fnmatch.fnmatch(alvo, pad.lstrip("/")):
+            if casa(os.path.normcase(rel if inteiro else nome)):
                 return True
         return False
     saida = []
@@ -420,6 +424,34 @@ def arquivos_versionados():
                            if p != ".git" and not ignorado(prefixo + p, True))
         saida += [prefixo + n for n in sorted(nomes) if not ignorado(prefixo + n, False)]
     return saida
+
+
+# {texto de arquivo: {caminho: ocorre no texto}}. A resposta é função só do conteúdo, e o
+# autoteste confere o mesmo repositório dezenas de vezes por processo; o texto alterado é outra
+# chave. O limite só contém a memória num processo longo.
+_OCORRE = {}
+_OCORRE_LIMITE = 4096
+
+
+def _presentes(texto, por_inicio, ordem):
+    """Os caminhos de `ordem` que ocorrem em `texto`, na mesma ordem. Toda ocorrência de um
+    caminho contém o seu primeiro segmento (chave de `por_inicio`): o segmento ausente do
+    texto descarta de uma vez os caminhos que começam por ele."""
+    if len(_OCORRE) > _OCORRE_LIMITE:
+        _OCORRE.clear()
+    ocorre = _OCORRE.setdefault(texto, {})
+    achados = set()
+    for segmento, caminhos in por_inicio.items():
+        for c in (segmento, *caminhos):
+            if c not in ocorre:
+                ocorre[c] = c in texto
+            if not ocorre[c]:
+                if c is segmento:
+                    break
+                continue
+            if c is not segmento:
+                achados.add(c)
+    return [c for c in ordem if c in achados]
 
 
 def problemas_caminho_literal(cfg, d=None, ligada=True, arquivos=None):
@@ -436,6 +468,11 @@ def problemas_caminho_literal(cfg, d=None, ligada=True, arquivos=None):
     # O mais longo primeiro: o caminho de um arquivo prevalece sobre o de uma pasta que o
     # contém, e cada ocorrência se relata uma vez.
     ordem = sorted(caminhos, key=len, reverse=True)
+    # Filtro do arquivo inteiro: os primeiros segmentos são poucos, e o laço por linha percorre
+    # só os caminhos presentes no arquivo, e só o arquivo que contém algum.
+    por_inicio = {}
+    for caminho in ordem:
+        por_inicio.setdefault(caminho.split("/", 1)[0], []).append(caminho)
     saida = []
     for rel in (arquivos_versionados() if arquivos is None else arquivos):
         if rel == cfg.nome or rel == _config.NOME or any(
@@ -446,9 +483,12 @@ def problemas_caminho_literal(cfg, d=None, ligada=True, arquivos=None):
             texto = arq.read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError):
             continue
+        presentes = _presentes(texto, por_inicio, ordem)
+        if not presentes:
+            continue
         for n, linha in enumerate(texto.splitlines(), 1):
             restante = linha
-            for caminho in ordem:
+            for caminho in presentes:
                 if caminho in restante:
                     saida.append(Problema(
                         f"{rel}:{n}: caminho {caminho!r} escrito fora do {cfg.nome}; citar "
