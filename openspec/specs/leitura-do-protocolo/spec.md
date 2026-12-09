@@ -198,7 +198,7 @@ configuração MUST ser lida sem pacote externo.
 
 ### Requirement: Scripts sem referência a versão do protocolo
 Mensagens, comentários e nomes do código MUST NOT referir versão ou emenda específica do
-protocolo; o histórico de versões vive em `data/historico.md`.
+protocolo; o histórico de versões vive no arquivo de `[gestao] decisoes`.
 
 #### Scenario: Busca por referência de versão
 - **WHEN** se procura por `v1`, `v2`, `_V2` ou "emenda v2" em `src/`
@@ -218,7 +218,7 @@ O resumo do autoteste SHALL informar à parte os casos não executados e o motiv
 contá-los como casos com o resultado esperado.
 
 #### Scenario: Arquivos alimentados ausentes
-- **WHEN** `--autoteste` roda sem os arquivos alimentados de `data/`
+- **WHEN** `--autoteste` roda sem os arquivos alimentados das pastas versionadas
 - **THEN** o resumo diz que os casos desses arquivos não foram executados e por quê, em vez
   de contá-los como zero casos aprovados
 
@@ -293,7 +293,7 @@ número escrito à mão.
 ### Requirement: Parâmetros estruturais só do protocolo
 Composição das expressões, facetas e âncoras, instrumentos, bases e idiomas do quadro SHALL
 ser lidos só do protocolo, sem padrão. O conjunto-semente SHALL ser lido só do arquivo de
-sementes, localizado por `[documentos] sementes` do `config.toml`, sem padrão. Ausência ou
+sementes, localizado por `[protocolo] sementes` do `config.toml`, sem padrão. Ausência ou
 valor inválido MUST reprovar a leitura, nomeando tabela ou arquivo, linha ou semente e
 campo. `config.toml` que ainda traga `padroes.composicao`, `padroes.executada`,
 `padroes.expressão de controle`, `padroes.ancoras`, `[expressoes]`, `cores`, `fichas`, `instrumentos` ou
@@ -334,23 +334,23 @@ conjunto MUST ser o mesmo em todas as tabelas, sem repetição nem célula vazia
 ### Requirement: Bases lidas da tabela do protocolo
 As bases SHALL ser lidas da tabela "Bases de dados": identificador `BDn`, sigla e nome. Sigla
 e identificador MUST ser únicos. A pasta de cada base SHALL ser localizada pela sigla, no
-padrão `[documentos] buscas` do `config.toml` (`pasta-de-busca-por-base`). Pasta ou arquivo
+padrão `[execucao] buscas` do `config.toml` (`pasta-de-busca-por-base`). Pasta ou arquivo
 editável inexistente MUST reprovar, nomeando a base e o caminho. O procedimento de busca
 gerado SHALL ser gravado como `procedimento.md` na pasta da base. A ausência do procedimento
 gerado MUST reprovar `documentos validar` só naquela base, com `base gerar <base>
 --gravar` como correção, e MUST NOT impedir a leitura da fonte.
 
 #### Scenario: Procedimento de busca da sigla não existe
-- **WHEN** o padrão é `buscas/{sigla}` e não existe `buscas/eric/`
+- **WHEN** `[execucao] buscas` contém `{sigla}` e não existe a pasta `eric` de `[execucao] buscas`
 - **THEN** a leitura reprova, nomeando BD3, a sigla `eric` e o caminho procurado
 
 #### Scenario: Procedimento ainda não gerado
-- **WHEN** a fonte da ERIC existe e `buscas/eric/procedimento.md` não existe
+- **WHEN** a fonte da ERIC existe e o `procedimento.md` da pasta `eric` de `[execucao] buscas` não existe
 - **THEN** `documentos validar` reprova só a ERIC, indicando `base gerar eric
   --gravar`
 
 #### Scenario: Padrão sem a sigla
-- **WHEN** `[documentos] buscas` não contém `{sigla}`
+- **WHEN** `[execucao] buscas` não contém `{sigla}`
 - **THEN** o script termina com erro de configuração que nomeia a chave
 
 #### Scenario: Sigla repetida
@@ -689,7 +689,7 @@ configuração como chave retirada, nomeando a chave e a correção.
 - **THEN** a configuração reprova com CONFIGURACAO, nomeando a chave como retirada
 
 ### Requirement: Conjunto-semente lido do arquivo mínimo de sementes
-O conjunto-semente SHALL ser lido do arquivo TOML de `[documentos] sementes`, uma tabela
+O conjunto-semente SHALL ser lido do arquivo TOML de `[protocolo] sementes`, uma tabela
 `[[sementes]]` por estudo, com o esquema mínimo da gramática: `id`, `doi`,
 `referencia_curta` e `bases`, obrigatórios, e `alinhamento_facetas`, `verificacao` e `nota`,
 opcionais. Os dados bibliográficos, o resumo e as palavras-chave MUST vir da cópia da coleção
@@ -765,7 +765,7 @@ repetido; base fora da tabela de bases, com outra grafia ou repetida; chave de
 - **THEN** a leitura reprova, nomeando a semente e o campo
 
 #### Scenario: Arquivo ausente
-- **WHEN** `[documentos] sementes` aponta um arquivo que não existe
+- **WHEN** `[protocolo] sementes` aponta um arquivo que não existe
 - **THEN** o subcomando termina com CONFIGURACAO, nomeando a chave e o caminho, e nenhuma
   semente é presumida
 
@@ -1039,19 +1039,19 @@ NOT alterar o código de saída.
 Ao menos estes tipos SHALL ter orientação:
 - divergência de classificação: a linha no quadro do protocolo ou a decisão no registro, e
   `termos validar --gravar`;
-- exceção de flexão órfã: retirar a entrada de `[dados] flexoes` ou devolver o termo a uma
+- exceção de flexão órfã: retirar a entrada de `[protocolo] termos` ou devolver o termo a uma
   STR ou lista de base;
-- termo da STR fora da lista escrita à mão de uma base: `buscas/<sigla>/estrategia.toml`
+- termo da STR fora da lista escrita à mão de uma base: o `estrategia.toml` da pasta da base (`[execucao] buscas`)
   (incluir na lista ou declarar em `[[reducao]]`), e `base gerar <sigla> --gravar`;
 - procedimento diferente da geração: a fonte da base e `base gerar <sigla> --gravar`.
 
 #### Scenario: Orientação de órfãs
 - **WHEN** o bloco RELATOS traz três exceções de flexão órfãs
-- **THEN** o bloco termina com uma só orientação para elas, que nomeia `[dados] flexoes`
+- **THEN** o bloco termina com uma só orientação para elas, que nomeia `[protocolo] termos`
 
 #### Scenario: Orientação de termo fora da lista
 - **WHEN** o bloco PROBLEMAS traz `eric: FCT2: 'language instruction' …`
-- **THEN** o bloco termina com a orientação que nomeia `buscas/eric/estrategia.toml`, as duas
+- **THEN** o bloco termina com a orientação que nomeia o `estrategia.toml` da pasta `eric` de `[execucao] buscas`, as duas
   saídas e `base gerar eric --gravar`
 
 #### Scenario: Medida sem orientação

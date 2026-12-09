@@ -37,7 +37,7 @@ do subitem e do item MUST terminar com DADOS, nomeando a linha. Os rótulos `Fon
 - **THEN** `catalogo gerar` termina com DADOS, nomeando o passo e o rótulo fora da gramática
 
 #### Scenario: Rótulo Fonte retirado
-- **WHEN** um passo traz `  - Fonte: \`docs/plano.md\` §1.1`
+- **WHEN** um passo traz `  - Fonte: \`[gestao.plano] introducao\` §1.1`
 - **THEN** `catalogo gerar` termina com DADOS, nomeando o passo e o rótulo fora da gramática
 
 ### Requirement: Subpasso sem rótulo
@@ -63,7 +63,7 @@ passo e no `--json`; MUST NOT contar na contagem de passos.
 - **THEN** `catalogo gerar` termina com DADOS, nomeando o passo e o rótulo fora da gramática
 
 ### Requirement: Catálogo derivado do guia
-O sistema SHALL ler o guia de procedimentos, localizado por `[documentos] guia`, e produzir
+O sistema SHALL ler o guia de procedimentos, localizado por `[protocolo] guia`, e produzir
 um catálogo com módulo, etapa, passo, origem, fonte, skills e scripts. O catálogo SHALL ter
 visão por passo, por skill e por script, sem exigir um segundo arquivo de mapeamento. Guia
 ausente ou ilegível MUST terminar com o código DADOS. A leitura dos passos MUST ignorar o
@@ -78,7 +78,7 @@ bloco gerado do guia.
 - **THEN** o catálogo o lista na visão de cobertura, sem omiti-lo
 
 #### Scenario: Guia ausente
-- **WHEN** o arquivo de `[documentos] guia` não existe
+- **WHEN** o arquivo de `[protocolo] guia` não existe
 - **THEN** o comando termina com DADOS, nomeando o arquivo
 
 #### Scenario: Citação no bloco gerado não conta

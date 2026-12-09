@@ -15,9 +15,9 @@ Nenhuma parte dele é autoral, e toda correção se faz na fonte, no protocolo o
 sementes.
 
 #### Scenario: Prosa vem da fonte
-- **WHEN** o pesquisador reescreve `[prosa] como_executar` de `buscas/wos/estrategia.toml` e
+- **WHEN** o pesquisador reescreve `[prosa] como_executar` do `estrategia.toml` da pasta `wos` de `[execucao] buscas` e
   executa `base gerar wos --gravar`
-- **THEN** a subseção "Como executar" de `buscas/wos/procedimento.md` passa a ser o campo
+- **THEN** a subseção "Como executar" do `procedimento.md` da pasta `wos` de `[execucao] buscas` passa a ser o campo
   reescrito, e nada mais muda
 
 ### Requirement: Origem de cada parte do procedimento
@@ -54,7 +54,7 @@ fixo. Os cenários dão a correspondência.
 
 #### Scenario: Resultado registrado sem o registro das execuções
 - **WHEN** a SD1 da Scopus tem resultado no `sondagens.toml` da Scopus e
-  `data/consulta_bases.json` não existe
+  o arquivo de `[execucao] registro` não existe
 - **THEN** a tabela das sondagens registradas da Scopus traz a citação e a data do
   resultado: o gerador não lê o registro das execuções
 

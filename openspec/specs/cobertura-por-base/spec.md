@@ -168,7 +168,7 @@ registro das execuções.
 
 A citação cujo `id` não tem a forma de resultado de sondagem que a gramática declara é
 citação de execução, e SHALL resolver só em `bases.BDn.execucoes` do registro das execuções
-(`[dados] registro`); ela MUST NOT ser procurada no bloco de resultados das sondagens. A
+(`[execucao] registro`); ela MUST NOT ser procurada no bloco de resultados das sondagens. A
 citação de sondagem resolve no `sondagens.toml` da base (`sondagens-por-base` e "Citação de
 sondagem resolve no arquivo de sondagens").
 
@@ -184,7 +184,7 @@ campo ou a linha e a referência, nestes casos:
   identificador, e as demais bases não são afetadas
 
 #### Scenario: Citação em prosa
-- **WHEN** `[prosa] notas_execucao` da Scopus diz "medido, ver `data/consulta_bases.json`"
+- **WHEN** `[prosa] notas_execucao` da Scopus diz "medido, ver `[execucao] registro`"
 - **THEN** `dados validar` reprova a Scopus pela falta do identificador, e as demais bases
   não são afetadas
 
@@ -210,7 +210,7 @@ campo ou a linha e a referência, nestes casos:
   sondagens
 
 #### Scenario: Registro ausente
-- **WHEN** a prosa cita uma execução e `data/consulta_bases.json` não existe
+- **WHEN** a prosa cita uma execução e o arquivo de `[execucao] registro` não existe
 - **THEN** `dados validar` reprova aquela base pela citação sem lastro, além de relatar o
   arquivo ausente
 
@@ -234,7 +234,7 @@ o registro das execuções, esses casos SHALL constar como não executados, com 
 - **THEN** a conferência da WoS reprova e as das demais bases não reprovam
 
 #### Scenario: Registro ausente no autoteste
-- **WHEN** o autoteste roda sem `data/consulta_bases.json`
+- **WHEN** o autoteste roda sem o arquivo de `[execucao] registro`
 - **THEN** os casos desta exigência constam como não executados e não contam como
   resultado esperado
 
@@ -484,7 +484,7 @@ cenários.
 - **THEN** `dados validar` reprova a ERIC pela citação sem lastro
 
 #### Scenario: Registro das execuções ausente
-- **WHEN** `data/consulta_bases.json` não existe e toda citação de sondagem da prosa resolve
+- **WHEN** o arquivo de `[execucao] registro` não existe e toda citação de sondagem da prosa resolve
   no bloco de resultados da base
 - **THEN** nenhuma citação de sondagem reprova; a falta do registro das execuções é problema
   do registro, relatado por ele

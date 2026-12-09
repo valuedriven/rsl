@@ -8,9 +8,9 @@ a análise de impacto prospectiva e o estado retrospectivo das arestas.
 ## Requirements
 
 ### Requirement: Grafo declarado em fonte única
-O grafo SHALL ser lido do arquivo de `[documentos] avaliacao` (no projeto,
-`docs/avaliacao.toml`), com componentes e arestas que declaram `de`, `para`, `tipo`
-(`construcao`, `conferencia` ou `manual`), a verificação e a ação. O grafo MUST ser acíclico.
+O grafo SHALL ser lido do arquivo de `[gestao] avaliacao`, com componentes e arestas que
+declaram `de`, `para`, `tipo` (`construcao`, `conferencia` ou `manual`), a verificação e a
+ação. O grafo MUST ser acíclico.
 
 #### Scenario: Grafo válido
 - **WHEN** o arquivo declara `FCT3` para `QT3` e `QT3` para `STR3`
@@ -26,8 +26,11 @@ O grafo SHALL ser lido do arquivo de `[documentos] avaliacao` (no projeto,
 
 ### Requirement: Componente declarado no vocabulário do projeto
 Cada componente SHALL declarar `fonte` (`protocolo`, `codigo` ou `artefato`); o de código
-nomeia o módulo, e o de artefato, o caminho. Todo componente citado MUST existir no vocabulário
-declarado — no protocolo, no código ou nos artefatos do projeto.
+nomeia o módulo, e o de artefato, a chave de caminho do `config.toml` em `chave`, nunca o
+caminho. Componente de artefato com `caminho`, ou com `chave` que não é chave de caminho da
+configuração, MUST reprovar a leitura com PROTOCOLO_ILEGIVEL, nomeando o componente. Todo
+componente citado MUST existir no vocabulário declarado — no protocolo, no código ou nos
+artefatos do projeto.
 
 #### Scenario: Componente de código
 - **WHEN** o arquivo declara o engine de derivação e o adaptador por base como componentes de código
@@ -36,6 +39,15 @@ declarado — no protocolo, no código ou nos artefatos do projeto.
 #### Scenario: Componente inexistente
 - **WHEN** uma aresta cita `FCT9`, que não existe no protocolo nem no vocabulário declarado
 - **THEN** a leitura termina com REPROVADO, nomeando `FCT9` e a aresta
+
+#### Scenario: Artefato por caminho
+- **WHEN** o componente `EXEC` declara `caminho` em vez de `chave`
+- **THEN** a leitura termina com PROTOCOLO_ILEGIVEL, nomeando `EXEC` e dizendo que se declara
+  a chave
+
+#### Scenario: Artefato por chave
+- **WHEN** o componente `EXEC` declara `chave = "execucao.registro"`
+- **THEN** o panorama e o estado das arestas resolvem o caminho pela configuração
 
 ### Requirement: Aresta de construção imposta
 Aresta `construcao` SHALL nomear a verificação que reprova a saída defasada da fonte. Se a
@@ -132,7 +144,7 @@ e MUST NOT inventar arestas.
   `não medido` por componente
 
 #### Scenario: Mapa sem grafo
-- **WHEN** `docs/avaliacao.toml` não existe
+- **WHEN** o arquivo de `[gestao] avaliacao` não existe
 - **THEN** o mapa mínimo mostra os artefatos e diz que o grafo não está configurado, sem
   arestas inventadas
 

@@ -171,7 +171,7 @@ sem nova tentativa.
 
 ### Requirement: Manifesto na falha de fonte externa
 Quando a consulta dos termos pendentes do `termos buscar --gravar` for interrompida por fonte
-externa, o comando SHALL gravar, sob `[dados] temporarios`, um arquivo Markdown
+externa, o comando SHALL gravar, sob `[temporarios] pasta`, um arquivo Markdown
 `consulta_manual_termos_<AAAAMMDD-HHMMSS>.md`, antes de terminar com FONTE_EXTERNA. O arquivo
 MUST ser passivo: nenhuma requisição nova, nenhuma nova tentativa e nenhum navegador aberto; o
 código de saída MUST continuar FONTE_EXTERNA. Somente o `termos buscar --gravar` grava esse
@@ -226,7 +226,7 @@ Se o manifesto não puder ser gravado, o comando SHALL terminar com FONTE_EXTERN
 original e a falha ao gravar o arquivo, sem mascarar o erro original.
 
 #### Scenario: Arquivo não pode ser gravado
-- **WHEN** o arquivo não pode ser criado em `[dados] temporarios`
+- **WHEN** o arquivo não pode ser criado em `[temporarios] pasta`
 - **THEN** o comando termina com FONTE_EXTERNA, nomeia a causa original e a falha do manifesto,
   e o registro já gravado permanece
 
@@ -253,16 +253,17 @@ nova tentativa do erro de rede transitório, que é a única.
   `termos.pausa` quando ausente, `[termos] pausa` quando o valor é inválido
 
 ### Requirement: Planilha de validação nomeada pela configuração
-O caminho e o nome do registro da validação SHALL vir do `config.toml`, em `[dados]
-validacao`. No projeto, ele é `data/validacao_terminologica.toml`.
+O caminho e o nome do arquivo de termos e do registro de consultas terminológicas SHALL vir
+do `config.toml`, em `[protocolo] termos` e `[execucao] consultas`.
 
 #### Scenario: Arquivo de decisões
 - **WHEN** a configuração é a do projeto
-- **THEN** o registro da validação, com recomendação e aceite, se chama
-  `validacao_terminologica.toml`
+- **THEN** a decisão sobre o termo, com o aceite do ReT, fica no arquivo de termos
+  (`controle_terminologico.toml`), e a recomendação, no registro de consultas
+  (`consultas_terminologicas.toml`)
 
 #### Scenario: Caminho alterado
-- **WHEN** o pesquisador muda `[dados] validacao`
+- **WHEN** o pesquisador muda `[protocolo] termos` ou `[execucao] consultas`
 - **THEN** o comando seguinte usa o caminho novo, sem alteração de código, e o caminho
   antigo não é lido
 
@@ -602,25 +603,26 @@ pendência em bloco algum, SHALL dizer também "Nada pendente".
 - **THEN** a ocorrência indica `termos padronizar --gravar` e a recusa no registro
 
 ### Requirement: Registro por termo em TOML
-O registro SHALL ser um único TOML, no caminho de `[dados] validacao`, com uma tabela
-`[[termos]]` por termo do quadro, identificada por `faceta`, `idioma` e `termo_informado`. Os
-campos do script SHALL ser `consultado_em`, `origem_da_consulta`, `termos_localizados`,
-`termo_recomendado` e `recomendacao`, nessa ordem; os do pesquisador, `recusa_padronizacao`,
-`termo_adotado` e `aceite_ReT`, este por último. `origem_da_consulta` SHALL ser escrito pelo
-script (`"automática"`) ou pelo pesquisador (`"manual"`, só no termo interrompido). `aceite_ReT`
-SHALL ser booleano ou vazio, e o vazio ou a ausência significam sem decisão. A leitura SHALL
-aceitar o layout anterior e convertê-lo em memória: `termo` → `termo_informado`,
-`termos_recomendados` → `termos_localizados`, `parecer_ReT = ok`/`não` → `aceite_ReT =
-true`/`false`, e valor vazio → ausente; o primeiro `--gravar` SHALL regravar o arquivo no layout
-novo, preservando os demais campos. Nome antigo e nome novo na mesma tabela, campo desconhecido,
-campo retirado (`instrumento`, `termo_encontrado`, `encontrados`), identificação ausente ou
-chave repetida MUST reprovar, nomeando a tabela.
+O registro de consultas SHALL ser um único TOML, no caminho de `[execucao] consultas`, com uma
+tabela `[[termos]]` por termo do quadro, identificada por `faceta`, `idioma` e
+`termo_informado`. Os campos SHALL ser só os do script, nesta ordem: `consultado_em`,
+`origem_da_consulta`, `termos_localizados`, `termo_recomendado` e `recomendacao`.
+`origem_da_consulta` SHALL ser escrito pelo script (`"automática"`) ou pelo pesquisador
+(`"manual"`, só no termo interrompido, que é o único caso em que o pesquisador escreve neste
+registro). Os campos de decisão do pesquisador (`recusa_padronizacao`, `termo_adotado` e
+`aceite_ReT`) SHALL ficar no arquivo de termos (`gestao-dos-termos`). Onde outro requisito
+desta capacidade cita esses campos "no registro", eles são lidos do arquivo de termos.
+`aceite_ReT` SHALL ser booleano ou ausente, e a ausência significa sem decisão. Campo de
+decisão no registro de consultas, campo desconhecido, campo retirado (`instrumento`,
+`termo_encontrado`, `encontrados`), identificação ausente ou chave repetida MUST reprovar,
+nomeando a tabela.
 
 #### Scenario: Termo com descritor
 - **WHEN** `teaching methods` (FCT3, en) foi consultado e a UNESCO o devolveu como preferido
-- **THEN** a tabela traz `termos_localizados = ["Teaching methods (unesco)"]`,
-  `recomendacao = "descritor"`, `termo_recomendado = "Teaching methods"`, `consultado_em`,
-  `origem_da_consulta = "automática"`, `aceite_ReT` ausente e `termo_adotado = ""`
+- **THEN** a tabela do registro de consultas traz `termos_localizados = ["Teaching methods
+  (unesco)"]`, `recomendacao = "descritor"`, `termo_recomendado = "Teaching methods"`,
+  `consultado_em` e `origem_da_consulta = "automática"`, e o arquivo de termos traz a tabela
+  do termo sem `aceite_ReT`
 
 #### Scenario: Termo aguardando consulta
 - **WHEN** um termo do quadro ainda não foi consultado
@@ -631,6 +633,21 @@ chave repetida MUST reprovar, nomeando a tabela.
 - **WHEN** `ontologia` consta da FCT1 em `pt` e em `es`
 - **THEN** há duas tabelas, uma por idioma, e nenhuma reprova por chave repetida
 
+#### Scenario: Layout anterior migrado
+- **WHEN** uma tabela traz `termo`, `termos_recomendados` e `parecer_ReT = "ok"`
+- **THEN** a leitura do registro de consultas reprova, nomeando `termos migrar`, e a migração
+  os aceita como `termo_informado`, `termos_localizados` e `aceite_ReT = true`, este no
+  arquivo de termos
+
+#### Scenario: Nome antigo e nome novo juntos
+- **WHEN** a mesma tabela traz `termo` e `termo_informado`
+- **THEN** a leitura reprova, nomeando a tabela e os dois nomes
+
+#### Scenario: Decisão no registro de consultas
+- **WHEN** uma tabela do registro de consultas traz `aceite_ReT`
+- **THEN** a leitura reprova, nomeando a tabela e dizendo que o campo fica no arquivo de
+  termos
+
 #### Scenario: Campo desconhecido
 - **WHEN** uma tabela traz `decisao_ReT`
 - **THEN** a leitura reprova, nomeando a tabela e o campo
@@ -638,15 +655,6 @@ chave repetida MUST reprovar, nomeando a tabela.
 #### Scenario: Formato anterior
 - **WHEN** o arquivo traz tabelas `[[decisoes]]`
 - **THEN** a leitura reprova, dizendo que o registro passou a ser por termo em `[[termos]]`
-
-#### Scenario: Layout anterior migrado
-- **WHEN** uma tabela traz `termo`, `termos_recomendados` e `parecer_ReT = "ok"`
-- **THEN** a leitura os aceita como `termo_informado`, `termos_localizados` e
-  `aceite_ReT = true`, e o `--gravar` seguinte regrava a tabela no layout novo
-
-#### Scenario: Nome antigo e nome novo juntos
-- **WHEN** a mesma tabela traz `termo` e `termo_informado`
-- **THEN** a leitura reprova, nomeando a tabela e os dois nomes
 
 ### Requirement: Consulta manual do termo interrompido
 O pesquisador MAY preencher à mão, na tabela do termo interrompido por fonte externa, os campos
@@ -736,24 +744,27 @@ mesmo vazios.
 - **THEN** a tabela termina com `termo_adotado = ""` e `aceite_ReT = ""`, nessa ordem
 
 ### Requirement: Registro sincronizado com o quadro
-O registro SHALL ter exatamente uma tabela por termo do quadro corrente, sem termo a mais
-nem a menos. `termos validar --gravar` SHALL regravá-lo a partir do quadro, sem revalidar os
-termos já registrados, preservando os campos das chaves que permanecem; as células pendentes
-de idioma são consultadas pelo requisito "Sugestão dos instrumentos para célula pendente".
-`termos buscar --gravar` SHALL gravar o registro sincronizado depois da consulta. `documentos
-validar` e a fase de consistência MUST reprovar o registro dessincronizado, nomeando os
-termos que faltam e os que sobram, e a listagem SHALL recomendar `termos validar --gravar`
-para a sincronização e `termos buscar --gravar` para a busca efetiva. A tabela sem termo no
-quadro que é variante de caixa ou de número de um termo do quadro SHALL ser relatada como tal.
+O registro de consultas SHALL ter exatamente uma tabela por termo do quadro corrente, sem
+termo a mais nem a menos. `termos validar --gravar` SHALL regravá-lo a partir do quadro, sem
+revalidar os termos já registrados e preservando os campos das chaves que permanecem. Na mesma
+gravação, de modo atômico, SHALL sincronizar o arquivo de termos (`gestao-dos-termos`). As
+células pendentes de idioma são consultadas pelo requisito "Sugestão dos instrumentos para
+célula pendente". `termos buscar --gravar` SHALL gravar o registro sincronizado depois da
+consulta. `documentos validar` e a fase de consistência MUST reprovar o registro
+dessincronizado, nomeando os termos que faltam e os que sobram, e a listagem SHALL recomendar
+`termos validar --gravar` para a sincronização e `termos buscar --gravar` para a busca
+efetiva. A tabela sem termo no quadro que é variante de caixa ou de número de um termo do
+quadro SHALL ser relatada como tal.
 
 #### Scenario: Termo acrescentado ao quadro
 - **WHEN** o pesquisador inclui `learning design` na FCT3 em `en` e roda `termos validar --gravar`
-- **THEN** a tabela do termo é criada aguardando consulta, e nenhuma requisição é feita para
-  ele
+- **THEN** as tabelas do termo são criadas no registro de consultas, aguardando consulta, e no
+  arquivo de termos, vazia; nenhuma requisição é feita para ele
 
 #### Scenario: Termo retirado do quadro
 - **WHEN** o pesquisador retira `ontologias` da FCT1 em `pt` e roda `termos validar --gravar`
-- **THEN** a tabela do termo sai do registro, com o aceite que tivesse, sem histórico
+- **THEN** as tabelas do termo saem dos dois arquivos, com o aceite e a contagem que
+  tivessem, sem histórico
 
 #### Scenario: Registro dessincronizado
 - **WHEN** o quadro foi editado e o registro não foi regravado
@@ -767,8 +778,13 @@ quadro que é variante de caixa ou de número de um termo do quadro SHALL ser re
   não vale para o outro
 
 #### Scenario: Campos preservados
-- **WHEN** a sincronização regrava o registro e um termo que permanece tem `aceite_ReT = true`
-- **THEN** o aceite e os campos do script desse termo ficam idênticos
+- **WHEN** a sincronização regrava os dois arquivos e um termo que permanece tem
+  `aceite_ReT = true`
+- **THEN** o aceite, a contagem e os campos do script desse termo ficam idênticos
+
+#### Scenario: Gravação interrompida
+- **WHEN** a gravação do arquivo de termos falha depois de preparado o registro de consultas
+- **THEN** nenhum dos dois arquivos muda
 
 ### Requirement: Precedência entre instrumentos
 Os instrumentos `Automático` planejados para o termo SHALL ser consultados na ordem da tabela

@@ -10,7 +10,7 @@ cada ampliação do vocabulário custaria, estimado localmente sobre a exportaç
 
 ### Requirement: Entrada da análise
 `sensibilidade diagnosticar <base>` e `sensibilidade simular <base>` SHALL ler a amostra
-classificada de `[analise] sensibilidade` da base e as exportações registradas da executada e
+classificada de `[execucao] sensibilidade` da base e as exportações registradas da executada e
 da expressão de controle. Amostra com linha sem `elegivel`, base sem as duas execuções ou arquivo de
 sensibilidade ausente saem com DADOS, sem gravar, nomeando o que falta.
 
@@ -24,9 +24,9 @@ sensibilidade ausente saem com DADOS, sem gravar, nomeando o que falta.
 
 #### Scenario: Arquivo de sensibilidade no lugar antigo
 - **WHEN** existe `data/sensibilidade_scopus.toml` e não existe
-  `analise/sensibilidade_scopus.toml`
-- **THEN** o comando sai com DADOS, nomeando o caminho de `[analise] sensibilidade`, e não lê
-  o arquivo de `data/`
+  o arquivo de `[execucao] sensibilidade` da Scopus
+- **THEN** o comando sai com DADOS, nomeando o caminho de `[execucao] sensibilidade`, e não lê
+  o arquivo antigo
 
 ### Requirement: Perda definida pela expressão de controle e pela executada
 O conjunto analisado SHALL ser o dos registros da expressão de controle que a executada não traz, chaveados
@@ -115,11 +115,11 @@ alterar protocolo, fonte, string, planilha nem o arquivo de sensibilidade, e
 
 #### Scenario: Arquivo gravado
 - **WHEN** a análise da Scopus termina
-- **THEN** `tmp/candidatos_scopus.csv` tem uma linha por candidato, na ordem do relato
+- **THEN** a saída de `[saidas] candidatos` da Scopus tem uma linha por candidato, na ordem do relato
 
 #### Scenario: Simulação não grava
 - **WHEN** se executa `sensibilidade simular scopus --termo FCT3 curriculum`
-- **THEN** o relato da simulação é impresso, e nem `tmp/candidatos_scopus.csv` nem outro
+- **THEN** o relato da simulação é impresso, e nem a saída de `[saidas] candidatos` da Scopus nem outro
   arquivo é gravado
 
 ### Requirement: Simulação da executada ampliada
@@ -184,8 +184,8 @@ agrupamento por formas de número, a contagem da simulação e a recusa por amos
 - **THEN** o autoteste falha no caso da contagem da simulação
 
 ### Requirement: Arquivo de sensibilidade versionado em analise/
-`sensibilidade medir <base>` SHALL gravar `[analise] sensibilidade` da base, dentro de
-`[analise] pasta`, em TOML, com uma tabela `[[amostra]]` por registro da amostra e só eles.
+`sensibilidade medir <base>` SHALL gravar `[execucao] sensibilidade` da base, dentro de
+`[execucao] pasta`, em TOML, com uma tabela `[[amostra]]` por registro da amostra e só eles.
 Os campos de cada entrada SHALL vir nesta ordem: `doi`, `ano`, `titulo`, `palavras_chave` e
 `resumo`, calculados, e `facetas`, `nota` e `elegivel`, do pesquisador. O `resumo` SHALL ser
 o link para a visão de leitura da base em `[saidas]`, não o texto do resumo. O arquivo MUST
@@ -206,11 +206,11 @@ protocolo têm valor booleano. O arquivo é o lugar da classificação.
 
 #### Scenario: Arquivo gravado em analise/
 - **WHEN** `sensibilidade medir scopus` roda com a configuração do projeto
-- **THEN** o arquivo gravado é `analise/sensibilidade_scopus.toml`, só com a amostra, cada
+- **THEN** o arquivo gravado é o arquivo de `[execucao] sensibilidade` da Scopus, só com a amostra, cada
   entrada nova com `doi` como primeiro campo, `ano` antes de `titulo`, `resumo` com o link
   para a visão de leitura, `palavras_chave` preenchido, `facetas` com a lista dos termos
   reconhecidos por faceta (ou `{}` sem nenhuma) e `elegivel = ""` como último campo, e nada
-  se grava em `data/` com esse conteúdo
+  se grava fora de `[execucao] pasta` com esse conteúdo
 
 #### Scenario: Facetas pré-preenchidas
 - **WHEN** o título, as palavras-chave ou o resumo de um registro da amostra contêm termo do
@@ -267,7 +267,7 @@ protocolo têm valor booleano. O arquivo é o lugar da classificação.
   termos textuais não vazios, sem gravar
 
 #### Scenario: Arquivo anterior à classificação por faceta
-- **WHEN** `analise/sensibilidade_wos.toml` não traz `facetas`
+- **WHEN** o arquivo de `[execucao] sensibilidade` da WoS não traz `facetas`
 - **THEN** as entradas são lidas como não classificadas por faceta e, na regravação, as que
   não têm `elegivel` nem `nota` recebem a sugestão de `facetas`, mantendo `elegivel` e `nota`
 
@@ -394,7 +394,7 @@ desligado.
 ### Requirement: Ordem de leitura por semelhança com as sementes
 As entradas de `[[amostra]]` SHALL ser gravadas em ordem decrescente de semelhança com as
 sementes do conjunto-semente, medida sobre título, resumo e palavras-chave pela maior
-semelhança a uma semente da cópia de `[dados] zotero`. O arquivo MUST NOT trazer a medida nem
+semelhança a uma semente da cópia de `[temporarios] zotero`. O arquivo MUST NOT trazer a medida nem
 marca de "provável". Sem a cópia, a ordem SHALL ser a do título, e a saída SHALL dizer que a
 ordem por semelhança não foi aplicada, nomeando `sementes sincronizar --gravar`.
 
@@ -404,7 +404,7 @@ ordem por semelhança não foi aplicada, nomeando `sementes sincronizar --gravar
   medida
 
 #### Scenario: Sem cópia das sementes
-- **WHEN** a cópia de `[dados] zotero` não existe
+- **WHEN** a cópia de `[temporarios] zotero` não existe
 - **THEN** a amostra é gravada em ordem de título, e a saída nomeia `sementes sincronizar --gravar`
 
 ### Requirement: Seleção da amostra independe da ordem de leitura
@@ -421,17 +421,17 @@ passar a usar a semelhança.
 `sensibilidade medir` SHALL gravar, na pasta de `[saidas]`, `[saidas]
 leitura_sensibilidade` da base, com título, ano, DOI, palavras-chave, resumo e semelhança de
 cada registro da amostra, na ordem de leitura, e `[saidas] perda`, com todos os registros da
-perda. Ambos são regeneráveis e MUST NOT ficar em `[analise] pasta` nem em `data/`.
+perda. Ambos são regeneráveis e MUST NOT ficar em `[execucao] pasta` nem em outra pasta versionada.
 
 #### Scenario: Resumo fora do versionado
 - **WHEN** se executa `sensibilidade medir scopus`
-- **THEN** o resumo de cada registro da amostra está em `tmp/leitura_sensibilidade_scopus.md`,
-  e o `resumo` de `analise/sensibilidade_scopus.toml` é o link para esse arquivo, inclusive
+- **THEN** o resumo de cada registro da amostra está em a saída de `[saidas] leitura_sensibilidade` da Scopus,
+  e o `resumo` do arquivo de `[execucao] sensibilidade` da Scopus é o link para esse arquivo, inclusive
   nas entradas classificadas
 
 #### Scenario: Perda completa
 - **WHEN** a perda da Scopus tem 949 registros
-- **THEN** `tmp/perda_scopus.csv` traz os 949, e o arquivo versionado traz só a amostra
+- **THEN** a saída de `[saidas] perda` da Scopus traz os 949, e o arquivo versionado traz só a amostra
 
 ### Requirement: Concordância da ordem com a classificação
 Com a amostra inteira classificada, `sensibilidade medir` SHALL relatar a concordância
@@ -468,8 +468,8 @@ bases SHALL ser processadas, e o código de saída é o mais grave.
   perda nem a fração elegível
 
 #### Scenario: Classificação preservada na recusa
-- **WHEN** a recusa acontece e `analise/sensibilidade_scopus.toml` tem entradas classificadas
-- **THEN** o arquivo fica byte a byte como estava, e a leitura e a perda em `tmp/` não são
+- **WHEN** a recusa acontece e o arquivo de `[execucao] sensibilidade` da Scopus tem entradas classificadas
+- **THEN** o arquivo fica byte a byte como estava, e a leitura e a perda em `[saidas]` não são
   regravadas
 
 #### Scenario: Só a expressão de controle defasada
@@ -499,7 +499,7 @@ mesmo relato de `sensibilidade medir`.
 - **WHEN** a amostra da Scopus está classificada e a EB5 registrada tem texto diferente do
   vigente
 - **THEN** `sensibilidade diagnosticar scopus` sai com REPROVADO, nomeando a execução e o
-  motivo, e não grava `tmp/candidatos_scopus.csv`
+  motivo, e não grava a saída de `[saidas] candidatos` da Scopus
 
 #### Scenario: Recusa antes da amostra
 - **WHEN** a execução está defasada e a amostra está incompleta

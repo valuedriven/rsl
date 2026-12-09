@@ -13,7 +13,7 @@ Situação verificada no repositório em 2026-12-08:
   `avaliacao/estado.py` (pendências pelo nome do arquivo) e nas mensagens de `config.py`.
 - **Caminho literal fora do código.** Os caminhos configurados aparecem nas skills, no README,
   nos documentos do protocolo e do plano, nos procedimentos gerados, nos componentes de
-  artefato do `avaliacao.toml` (`caminho = …`) e em 51 requisitos de 19 specs principais,
+  artefato do `avaliacao.toml` (`caminho = …`) e em requisitos de várias specs principais,
   além das chaves antigas citadas por nome.
 - **Change absorvida.** `gestao-unificada-dos-termos` (0 de 16 tarefas) cria o arquivo de
   termos e o registro de consultas. O pesquisador decidiu absorvê-la aqui.
@@ -77,14 +77,17 @@ fica onde está, por convenção da ferramenta.
 5. **Plano por seção.** Cada seção de primeiro nível vira um arquivo, com título e numeração
    inalterados (são do RS Banyan). Quem trata o plano (etapa M1, relatório, panorama) percorre
    `[gestao.plano]`.
-6. **Movimentação com `git mv`**, para preservar o histórico de cada arquivo; o plano se
-   divide num commit separado do movimento.
+6. **Movimentação com `git mv`**, para preservar o histórico de cada arquivo. O plano se
+   dividiria num commit separado do movimento; na execução, a divisão foi no mesmo commit
+   (`e369be7`), e os arquivos de `[gestao.plano]` não herdam o histórico do plano anterior,
+   que fica no git sob o caminho antigo.
 7. **Entradas antigas do registro de decisões não se reescrevem.** Citam caminhos que já não
    são valores da configuração e por isso não reprovam; são registro do passado.
-8. **Deltas das demais specs por transformação mecânica.** Os 51 requisitos que citam caminho
+8. **Deltas das demais specs por transformação mecânica.** Os requisitos que citam caminho
    literal, e os que citam chave antiga pelo nome, recebem bloco MODIFIED gerado por script a
-   partir da tabela acima, conferido por `openspec validate` e por leitura do diff. O cenário
-   não muda de nome nem de número.
+   partir da tabela acima (`scripts/gera.py`, que os seleciona, e `scripts/ajustes.py`, com a
+   redação dos casos sem correspondência única), conferido por `openspec validate` e por
+   leitura do diff. O cenário não muda de nome nem de número.
 
 ### Decisões herdadas de `gestao-unificada-dos-termos`
 
@@ -109,7 +112,7 @@ Valem sem alteração, salvo a 5:
   reprovam nomeando a nova, e `configuracao mostrar` exibe o mapa resolvido.
 - **Conferência de caminho literal é conferência, não construção.** Impede o defeito no texto
   só depois de escrito; por derivar da configuração, não defasa. Prova-se que reprova.
-- **Deltas mecânicos em 19 specs.** Volume grande de MODIFIED; o risco é omitir cenário. O
+- **Deltas mecânicos em muitas specs.** Volume grande de MODIFIED; o risco é omitir cenário. O
   validador do OpenSpec recusa a omissão.
 - **Duas fontes para o mesmo termo** (herdado): o quadro e o arquivo de termos precisam
   bater; a dessincronia reprova.

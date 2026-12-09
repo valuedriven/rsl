@@ -80,7 +80,7 @@ Ficam fora dessa exigência só estas exceções:
 - na recuperação das sementes, a semente cujo DOI aparece na exportação, que passa a contar como
   recuperada mesmo sem casamento exato de título;
 - a sensibilidade, que passa a gravar `sensibilidade_<base>.toml` só com a amostra, em
-  ordem de leitura, com a perda completa e a visão de leitura em `tmp/`; a classificação
+  ordem de leitura, com a perda completa e a visão de leitura em `[saidas]`; a classificação
   do pesquisador é preservada pela regravação, e o conteúdo do CSV anterior (a perda
   inteira) não se compara.
 
@@ -211,10 +211,10 @@ cada ação MUST nomear o arquivo gravado.
 ### Requirement: Arquivos de entrada e de saída lidos da configuração
 A derivação, a recuperação das sementes, a fidelidade, a sensibilidade e o instrumento de recuperação das sementes
 SHALL obter do `config.toml` o caminho de cada arquivo que leem ou gravam. Isso inclui
-o registro das execuções (`[dados] registro`), o cache das exportações
-(`[dados] execucoes`), o arquivo de sementes (`[documentos] sementes`), a cópia da
-coleção do Zotero (`[dados] zotero`), as saídas regeneráveis na pasta de `[saidas]`, dentro
-de `[dados] temporarios`, e o arquivo de sensibilidade de `[analise]`.
+o registro das execuções (`[execucao] registro`), o cache das exportações
+(`[temporarios] execucoes`), o arquivo de sementes (`[protocolo] sementes`), a cópia da
+coleção do Zotero (`[temporarios] zotero`), as saídas regeneráveis na pasta de `[saidas]`, dentro
+de `[temporarios] pasta`, e o arquivo de sensibilidade (`[execucao] sensibilidade`).
 
 #### Scenario: Registro em outro caminho
 - **WHEN** o `config.toml` aponta o registro das execuções para outro caminho
@@ -223,11 +223,11 @@ de `[dados] temporarios`, e o arquivo de sensibilidade de `[analise]`.
   mensagens o nomeiam
 
 #### Scenario: Cache em outro caminho
-- **WHEN** `[dados] execucoes` aponta outra pasta
+- **WHEN** `[temporarios] execucoes` aponta outra pasta
 - **THEN** `execucoes importar` e `execucoes obter` gravam nela, e as análises a leem
 
 #### Scenario: Arquivo de sementes em outro caminho
-- **WHEN** `[documentos] sementes` aponta outro arquivo
+- **WHEN** `[protocolo] sementes` aponta outro arquivo
 - **THEN** `cobertura ensaiar` e `recuperacao medir` leem as sementes desse arquivo
 
 #### Scenario: Chave antiga do arquivo de conferência
@@ -235,15 +235,15 @@ de `[dados] temporarios`, e o arquivo de sensibilidade de `[analise]`.
 - **THEN** a configuração reprova, nomeando a chave, como as demais chaves fora do esquema
 
 #### Scenario: Cópia da coleção em outro caminho
-- **WHEN** `[dados] zotero` aponta outro arquivo
+- **WHEN** `[temporarios] zotero` aponta outro arquivo
 - **THEN** `cobertura ensaiar`, `recuperacao medir` e `sementes sincronizar --gravar` leem e
   gravam esse arquivo
 
 #### Scenario: Saídas da derivação fora de data/
 - **WHEN** `expressoes derivar`, `registros derivar` e `filtragem derivar` rodam com a
   configuração do projeto
-- **THEN** `contagens_busca.csv`, `registros.csv` e `ordem_filtragem.csv` são gravados em
-  `tmp/`, e nenhum deles se grava em `data/`
+- **THEN** `contagens_busca.csv`, `registros.csv` e `ordem_filtragem.csv` são gravados na
+  pasta de `[saidas]`, e nenhum deles se grava em pasta versionada
 
 ### Requirement: Retorno declarado obrigatório no registro de execução
 `execucoes importar` SHALL exigir `--retorno` na validação de argumentos. Sem ele, o
@@ -261,15 +261,15 @@ subcomando MUST sair com USO antes de ler qualquer arquivo, e nada é registrado
 
 #### Scenario: Retorno no arquivo novo
 - **WHEN** `execucoes importar` conclui uma execução com `--retorno 49`
-- **THEN** a entrada em `data/consulta_bases.json` traz `retorno` igual a 49
+- **THEN** a entrada no arquivo de `[execucao] registro` traz `retorno` igual a 49
 
 ### Requirement: Registro de execução ausente remete à primeira execução registrada
-Quando `[dados] registro` não existe, `pendencias mostrar` SHALL relatar a ausência e orientar o
+Quando `[execucao] registro` não existe, `pendencias mostrar` SHALL relatar a ausência e orientar o
 registro da primeira execução com `execucoes importar`. A orientação MUST NOT mandar
 reconstituir o registro a partir dos procedimentos de busca ou da memória.
 
 #### Scenario: Registro ausente
-- **WHEN** `pendencias mostrar` é executado sem `data/consulta_bases.json`
+- **WHEN** `pendencias mostrar` é executado sem o arquivo de `[execucao] registro`
 - **THEN** a linha da ausência nomeia `execucoes importar` e não contém "reconstitua"
 
 ### Requirement: Casamento local pelos termos da base
@@ -444,7 +444,7 @@ base, expressão, execução e motivo.
 - **WHEN** a EB4 da WoS está registrada com o texto de antes da mudança das STRs e se
   executa `fidelidade medir wos EB2`
 - **THEN** o comando sai com REPROVADO, nomeia a EB4 da WoS e o motivo, e não imprime a
-  divergência nem grava `tmp/fidelidade_wos_eb2.csv`
+  divergência nem grava a saída de `[saidas] fidelidade` da WoS e da EB2
 
 #### Scenario: Execução direta defasada
 - **WHEN** a EB4 da WoS está vigente, a EB2 registrada não, e não se dá arquivo

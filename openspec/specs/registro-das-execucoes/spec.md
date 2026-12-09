@@ -10,7 +10,7 @@ reproduzível.
 
 ### Requirement: Registro das execuções em arquivo próprio
 Cada execução SHALL ter uma entrada em `bases.BDn.execucoes[]` do arquivo de registro das
-execuções, apontado por `[dados] registro`. A entrada SHALL conter `id`, `identificador`,
+execuções, apontado por `[execucao] registro`. A entrada SHALL conter `id`, `identificador`,
 `expressao`, `texto`, `filtros`, `data_hora`, `retorno`, `registros_lidos`, `colecao_zotero` e
 `estado`. `estado` SHALL ser `ativa`, `vencido` ou `expurgada`. `colecao_zotero` SHALL ser não
 vazio, salvo na execução com `registros_lidos` zero, em que SHALL ser vazio; na execução
@@ -19,7 +19,7 @@ conter `forma`, `mede`, `origem`, caminho de arquivo nem observação em prosa.
 
 #### Scenario: Execução registrada
 - **WHEN** `execucoes importar` conclui uma execução da WoS para a EB4
-- **THEN** `data/consulta_bases.json` traz a execução em `bases.BD1.execucoes[]` com os campos
+- **THEN** o arquivo de `[execucao] registro` traz a execução em `bases.BD1.execucoes[]` com os campos
   exigidos, e `estado` igual a `ativa`
 
 #### Scenario: Campo retirado
@@ -60,7 +60,7 @@ que a gramática declara. O registro das execuções é de uso exclusivo do flux
 os resultados de sondagem ficam no bloco de resultados do `sondagens.toml` da pasta da base.
 
 #### Scenario: Resultado de sondagem no registro das execuções
-- **WHEN** `data/consulta_bases.json` tem `bases.BD1.sondagens`
+- **WHEN** o arquivo de `[execucao] registro` tem `bases.BD1.sondagens`
 - **THEN** `dados validar` reprova o registro, nomeando BD1 e a chave `sondagens`
 
 #### Scenario: Chave alheia qualquer
@@ -179,7 +179,7 @@ bloqueia só a sua base; não há dispensa.
 
 ### Requirement: Exportação preservada no cache
 `execucoes importar` SHALL importar a exportação para a coleção da execução. Em seguida, SHALL
-gravar em `<[dados] execucoes>/<base>/<identificador>.ris`, de forma atômica e com o
+gravar em `<[temporarios] execucoes>/<base>/<identificador>.ris`, de forma atômica e com o
 marcador de atualização, a cópia baixada dessa coleção no Zotero. O arquivo exportado pela
 base MUST NOT ser a fonte do cache. Depois do registro, apagá-lo não muda nenhum resultado.
 O cache MUST ter `registros_lidos` registros. Se não tiver, a importação SHALL sair com DADOS

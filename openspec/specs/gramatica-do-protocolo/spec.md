@@ -44,7 +44,8 @@ declarações. O contrato vem agrupado por documento:
 - pasta da base, com um grupo por arquivo editável: `adaptador.toml`, `sondagens.toml`
   (roteiro e bloco de resultados) e `estrategia.toml`;
 - arquivo de sementes;
-- arquivo de exceções de flexão.
+- arquivo de termos (`[[termos]]` e `[[palavras]]`);
+- registro de consultas terminológicas.
 
 Para cada elemento, o contrato mostra o que é exigido, o que é opcional e o que reprova. O
 grupo de cada arquivo da pasta SHALL trazer as suas tabelas e campos, com tipo, exigência e
@@ -72,10 +73,16 @@ ao subcomando.
 #### Scenario: Fonte do procedimento no contrato
 - **WHEN** se executa `rsl gramatica mostrar`
 - **THEN** a saída traz o grupo do `adaptador.toml`, com `[[sintaxe]]`, `situacao` e os seus
-  valores declaráveis, `sondagem` e a situação e a citação calculadas, e `[adaptador]` com o
-  estado calculado; o grupo do `sondagens.toml`, com `[[sondagens]]`, as leituras e a
-  exigência da leitura inconclusiva; e o grupo do `estrategia.toml`, com os campos admitidos
-  de `[prosa]`
+  valores declaráveis, `sondagem` e a situação e a citação calculadas, `[adaptador]` com o
+  estado calculado e `[[formas_da_base]]`; o grupo do `sondagens.toml`, com `[[sondagens]]`,
+  as leituras e a exigência da leitura inconclusiva; e o grupo do `estrategia.toml`, com os
+  campos admitidos de `[prosa]`
+
+#### Scenario: Arquivo de termos no contrato
+- **WHEN** se executa `rsl gramatica mostrar`
+- **THEN** a saída traz o grupo do arquivo de termos, com `[[termos]]` e `[[palavras]]`, o
+  domínio de `contagem` e a exigência de `origem`, e o grupo do registro de consultas, só com
+  os campos do script; e não traz grupo do arquivo de exceções de flexão
 
 #### Scenario: Procedimento gerado fora do contrato
 - **WHEN** se executa `rsl gramatica mostrar`
@@ -147,8 +154,7 @@ campo desconhecido. Os campos declarados SHALL ser os do esquema estruturado: `i
 - **THEN** `rsl gramatica mostrar` o exibe, e o autoteste passa a gerar o caso de campo ausente
 
 #### Scenario: Caminho fora da gramática
-- **WHEN** se procura nas declarações da gramática o caminho configurado em `[documentos]
-  sementes`
+- **WHEN** se procura nas declarações da gramática o caminho configurado em `[protocolo] sementes`
 - **THEN** não há ocorrência, porque o caminho vem do `config.toml`
 
 #### Scenario: Esquema estruturado exibido
@@ -160,10 +166,10 @@ campo desconhecido. Os campos declarados SHALL ser os do esquema estruturado: `i
 ### Requirement: Esquema da fonte do procedimento na gramática
 A gramática SHALL declarar a forma da fonte do procedimento (esquema do arquivo da fonte,
 campos admitidos de `[prosa]` e categorias mínimas), o esqueleto e o texto fixo do procedimento
-gerado, o esquema do arquivo de exceções de flexão e o do resultado de sondagem no arquivo
-de sondagens. O leitor e o gerador MUST usar essas declarações, sem repetir o literal. O
-autoteste MUST gerar delas os casos de campo ausente, campo desconhecido e valor fora do
-domínio.
+gerado, o esquema do arquivo de termos, o do registro de consultas e o do resultado de
+sondagem no arquivo de sondagens. O leitor e o gerador MUST usar essas declarações, sem
+repetir o literal. O autoteste MUST gerar delas os casos de campo ausente, campo desconhecido
+e valor fora do domínio.
 
 #### Scenario: Campo novo na fonte
 - **WHEN** uma change acrescenta um campo obrigatório a `[[sondagens]]`
@@ -174,6 +180,11 @@ domínio.
 - **WHEN** uma change acrescenta um campo obrigatório ao resultado de sondagem
 - **THEN** `rsl gramatica mostrar` o exibe no grupo do arquivo de sondagens, e o
   autoteste passa a gerar o caso de campo ausente desse arquivo
+
+#### Scenario: Campo novo no arquivo de termos
+- **WHEN** uma change acrescenta um campo a `[[termos]]`
+- **THEN** `rsl gramatica mostrar` o exibe, e o autoteste passa a gerar o caso de valor fora
+  do domínio
 
 ### Requirement: Esquema do arquivo de avaliação na gramática
 A gramática SHALL declarar, num grupo próprio de `gramatica mostrar`, o esquema do arquivo

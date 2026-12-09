@@ -49,7 +49,7 @@ incoerência de documento ou dado é REPROVADO; ausência de artefato não é fa
 - **THEN** a linha da execução sai como `cache ausente` e a visão geral continua
 
 #### Scenario: Rubrica ausente
-- **WHEN** `docs/avaliacao.toml` não existe
+- **WHEN** o arquivo de `[gestao] avaliacao` não existe
 - **THEN** a avaliação por rubrica sai como `não configurada` e a visão geral continua
 
 #### Scenario: Configuração inválida
@@ -126,7 +126,7 @@ estrutura legível por máquina.
 
 ### Requirement: Pendências dos artefatos e pendências registradas
 O panorama SHALL distinguir as pendências dos artefatos, derivadas por `pendencias mostrar`,
-das pendências registradas em `data/pendencias.json`, e MUST NOT gravar nenhuma das duas.
+das pendências registradas no arquivo de `[gestao] pendencias`, e MUST NOT gravar nenhuma das duas.
 Cada lista MUST ser apresentada com a sua origem; as registradas MUST ser identificadas pelo
 `PDnn`.
 
@@ -136,7 +136,7 @@ Cada lista MUST ser apresentada com a sua origem; as registradas MUST ser identi
 
 #### Scenario: Backlog intacto
 - **WHEN** o panorama é executado
-- **THEN** `data/pendencias.json` permanece inalterado
+- **THEN** o arquivo de `[gestao] pendencias` permanece inalterado
 
 ### Requirement: Próximo passo proposto
 O panorama SHALL propor o próximo passo a partir da etapa inferida e das pendências abertas, e
@@ -165,17 +165,17 @@ declarar o que não mede.
 - **THEN** o panorama declara que não as mede e remete ao IO 2
 
 ### Requirement: Nenhum artefato fica invisível
-A lista de artefatos SHALL ser derivada das chaves de `[documentos]`, `[dados]`, `[analise]` e
-`[saidas]`, com os templates expandidos. Chave nova MUST aparecer no panorama ou ser
+A lista de artefatos SHALL ser derivada das chaves de `[protocolo]`, `[gestao]` (e `[gestao.plano]`), `[execucao]`,
+`[temporarios]` e `[saidas]`, com os templates expandidos. Chave nova MUST aparecer no panorama ou ser
 declarada como não exibida, com a razão. O autoteste MUST acrescentar uma chave e exigir que o
 panorama a relacione ou reprove.
 
 #### Scenario: Chave nova
-- **WHEN** uma chave nova entra em `[documentos]` e o panorama não a exibe
+- **WHEN** uma chave nova entra em `[protocolo]` e o panorama não a exibe
 - **THEN** o autoteste reprova, e o pesquisador a inclui ou declara a razão de não exibir
 
 #### Scenario: Template expandido
-- **WHEN** a configuração declara `buscas = "buscas/{sigla}"`
+- **WHEN** `[execucao] buscas` traz `{sigla}`
 - **THEN** o panorama lista, por base da tabela do protocolo, os quatro arquivos da pasta
   da base
 

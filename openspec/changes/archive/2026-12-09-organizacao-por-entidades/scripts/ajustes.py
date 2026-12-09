@@ -1,7 +1,7 @@
 """Ajustes de redação sobre a saída de gera.py: casos sem correspondência única no
 mapeamento, decididos pelo pesquisador em 2026-12-09 (pasta de dados diluída por conteúdo;
-sondagens na pasta da base; `[analise]` não é seção; plano em `[gestao.plano]`; procedimento
-é `[protocolo] guia`). Cada troca tem de casar exatamente uma vez."""
+sondagens na pasta da base; `[analise]` não é seção; plano em `[gestao.plano]`; o antigo guia de
+procedimentos é `[protocolo] guia`, e o `procedimento.md` de cada base, `[execucao] buscas`). Cada troca tem de casar exatamente uma vez."""
 import pathlib, sys
 OUT = pathlib.Path(sys.argv[1])
 A = [

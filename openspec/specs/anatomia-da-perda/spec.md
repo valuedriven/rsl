@@ -177,8 +177,8 @@ regenerável, gravada na pasta de `[saidas]`, fora do controle de versão.
 
 #### Scenario: Arquivos gravados
 - **WHEN** o diagnóstico da Scopus é aceito
-- **THEN** `tmp/anatomia_scopus.csv` tem uma linha por semente diagnosticada, e
-  `tmp/anatomia_consultas_scopus.csv` tem uma linha por nível, com o texto submetido
+- **THEN** a saída de `[saidas] anatomia` da Scopus tem uma linha por semente diagnosticada, e
+  a saída de `[saidas] anatomia_consultas` da Scopus tem uma linha por nível, com o texto submetido
 
 ### Requirement: Autoteste prova a anatomia
 O autoteste SHALL provar, com exportações sintéticas e uma fonte de ensaio, cada causa, a

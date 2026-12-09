@@ -10,20 +10,20 @@ procedimento gerado —, de modo que cada arquivo tenha um só autor e uma só f
 
 ### Requirement: Pasta da base localizada pela sigla
 A pasta de cada base SHALL ser localizada pela sigla da tabela de bases do protocolo, no
-padrão `[documentos] buscas` do `config.toml`, que MUST conter `{sigla}`. No projeto, o
-padrão é `buscas/{sigla}`. Padrão sem `{sigla}` MUST terminar com CONFIGURACAO, nomeando a
+padrão `[execucao] buscas` do `config.toml`, que MUST conter `{sigla}`. No projeto, a
+pasta de cada base fica em `[execucao] pasta`. Padrão sem `{sigla}` MUST terminar com CONFIGURACAO, nomeando a
 chave. Pasta ausente MUST reprovar a base com PROTOCOLO_ILEGIVEL, nomeando a base e o caminho.
 
 #### Scenario: Pasta da WoS
 - **WHEN** a configuração é a do projeto e a tabela de bases traz `wos`
-- **THEN** a pasta da WoS é `buscas/wos/`
+- **THEN** a pasta da WoS é a pasta `wos` de `[execucao] buscas`
 
 #### Scenario: Padrão sem a sigla
-- **WHEN** `[documentos] buscas = "buscas"`
-- **THEN** o comando termina com CONFIGURACAO, nomeando `[documentos] buscas`
+- **WHEN** `[execucao] buscas = "buscas"`
+- **THEN** o comando termina com CONFIGURACAO, nomeando `[execucao] buscas`
 
 #### Scenario: Pasta ausente
-- **WHEN** a tabela de bases traz `eric` e `buscas/eric/` não existe
+- **WHEN** a tabela de bases traz `eric` e a pasta `eric` de `[execucao] buscas` não existe
 - **THEN** a leitura reprova com PROTOCOLO_ILEGIVEL, nomeando BD3, `eric` e o caminho
 
 ### Requirement: Quatro arquivos de nome fixo
@@ -33,8 +33,8 @@ gramática. A falta de um arquivo editável MUST reprovar a base com PROTOCOLO_I
 nomeando o arquivo.
 
 #### Scenario: Arquivo editável ausente
-- **WHEN** `buscas/scopus/` não tem `estrategia.toml`
-- **THEN** a leitura da Scopus reprova, nomeando `buscas/scopus/estrategia.toml`; as demais
+- **WHEN** a pasta `scopus` de `[execucao] buscas` não tem `estrategia.toml`
+- **THEN** a leitura da Scopus reprova, nomeando o `estrategia.toml` da pasta `scopus` de `[execucao] buscas`; as demais
   bases não são afetadas
 
 #### Scenario: Nomes na gramática
@@ -56,7 +56,7 @@ reprovar a base com PROTOCOLO_ILEGIVEL, nomeando a tabela e o arquivo onde ela p
   `[[curadas]]`, `[[sementes]]`, `ressalvas` e os demais campos de `[prosa]`
 
 #### Scenario: Critério no adaptador
-- **WHEN** `buscas/wos/adaptador.toml` traz `[[criterios]]`
+- **WHEN** o `adaptador.toml` da pasta `wos` de `[execucao] buscas` traz `[[criterios]]`
 - **THEN** a leitura da WoS reprova, nomeando `[[criterios]]` e `estrategia.toml`
 
 ### Requirement: Pasta da base fechada
@@ -65,11 +65,11 @@ dos quatro arquivos de nome fixo, nomeando o caminho. Nenhum subcomando SHALL gr
 da base arquivo que não seja um dos quatro.
 
 #### Scenario: Cópia esquecida na pasta
-- **WHEN** existe `buscas/wos/estrategia_antiga.toml`
+- **WHEN** existe o `estrategia_antiga.toml` da pasta `wos` de `[execucao] buscas`
 - **THEN** `documentos validar` reprova a WoS, nomeando o arquivo
 
 #### Scenario: Pasta de tipo ao lado das pastas de base
-- **WHEN** existe `buscas/adaptadores/adaptador_wos.toml`, e `adaptadores` não é sigla da
+- **WHEN** existe o `adaptador_wos.toml` da pasta `adaptadores` de `[execucao] buscas`, e `adaptadores` não é sigla da
   tabela de bases
 - **THEN** `documentos validar` reprova, nomeando a pasta que não corresponde a base do
   protocolo
@@ -94,7 +94,7 @@ vem preenchido; o que exige apuração ou decisão vem `PENDENTE`. O comando MUS
   `lisa` em `bases`
 
 #### Scenario: Pasta já existente
-- **WHEN** se executa `base iniciar wos` e `buscas/wos/` existe
+- **WHEN** se executa `base iniciar wos` e a pasta `wos` de `[execucao] buscas` existe
 - **THEN** o comando nada grava, sai com USO e nomeia a pasta existente
 
 #### Scenario: Base fora do protocolo

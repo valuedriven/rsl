@@ -263,7 +263,7 @@ Todo subcomando SHALL terminar com um destes códigos, e com nenhum outro:
 | 0 | OK | a operação terminou e nada reprovou |
 | 1 | REPROVADO | uma conferência ou uma condição de aceite reprovou o conteúdo: problema de coerência, `execucoes importar` recusado, fidelidade acima do limiar, autoteste com caso que falhou |
 | 2 | USO | argumento ou subcomando inválido |
-| 3 | CONFIGURACAO | `config.toml` ausente, inválido ou incompleto, ou `[documentos.protocolo] busca` que aponta arquivo inexistente |
+| 3 | CONFIGURACAO | `config.toml` ausente, inválido ou incompleto, ou `[protocolo] busca` que aponta arquivo inexistente |
 | 4 | PROTOCOLO_ILEGIVEL | protocolo ou procedimento de busca fora da gramática que o leitor exige |
 | 5 | DADOS | arquivo alimentado, exportação ou arquivo de entrada ausente ou ilegível |
 | 6 | PARCIAL | autoteste sem falha, com casos não executados |
@@ -286,7 +286,7 @@ PROTOCOLO_ILEGIVEL, DADOS, FONTE_EXTERNA, REPROVADO, PARCIAL.
 - **THEN** qualquer subcomando sai com CONFIGURACAO, e a mensagem nomeia o arquivo
 
 #### Scenario: Arquivo alimentado ausente
-- **WHEN** `data/consulta_bases.json` não existe e se executa `expressoes derivar`
+- **WHEN** o arquivo de `[execucao] registro` não existe e se executa `expressoes derivar`
 - **THEN** a saída tem o código DADOS, e a mensagem nomeia o arquivo
 
 #### Scenario: Autoteste parcial
@@ -327,7 +327,7 @@ subcomandos gravam SHALL seguir estas regras:
   `sensibilidade_wos.toml`).
 
 O nome de cada arquivo de entrada e de saída SHALL vir do `config.toml`: o das saídas
-regeneráveis, de `[saidas]`; o do juízo do pesquisador sobre os resultados, de `[analise]`.
+regeneráveis, de `[saidas]`; o do juízo do pesquisador sobre os resultados, de `[execucao] sensibilidade`.
 
 #### Scenario: Saída por expressão
 - **WHEN** `fidelidade medir wos EB2` confere a EB2 na WoS
@@ -335,8 +335,8 @@ regeneráveis, de `[saidas]`; o do juízo do pesquisador sobre os resultados, de
 
 #### Scenario: Planilha de validação
 - **WHEN** a configuração é a do projeto
-- **THEN** o registro da validação se chama `validacao_terminologica.toml`, e não há
-  arquivo de resultado técnico
+- **THEN** o arquivo de termos se chama `controle_terminologico.toml` e o registro de
+  consultas, `consultas_terminologicas.toml`, e não há arquivo de resultado técnico
 
 #### Scenario: Ação nominal recusada
 - **WHEN** se tenta registrar um comando cuja ação é substantivo, como a validação do grupo
@@ -345,8 +345,7 @@ regeneráveis, de `[saidas]`; o do juízo do pesquisador sobre os resultados, de
 
 #### Scenario: Arquivo de sensibilidade
 - **WHEN** `sensibilidade medir wos` grava a amostra da WoS
-- **THEN** o arquivo se chama `sensibilidade_wos.toml` e o nome vem de `[analise]
-  sensibilidade`
+- **THEN** o arquivo se chama `sensibilidade_wos.toml` e o nome vem de `[execucao] sensibilidade`
 
 #### Scenario: Saídas da sensibilidade
 - **WHEN** `sensibilidade medir wos` roda
@@ -354,32 +353,41 @@ regeneráveis, de `[saidas]`; o do juízo do pesquisador sobre os resultados, de
   `perda_wos.csv`, com os nomes de `[saidas] leitura_sensibilidade` e `[saidas] perda`
 
 ### Requirement: Configuração dos registros da validação
-`[dados] validacao` SHALL constar do `config.toml` e apontar o registro único da validação
-terminológica. A chave `[dados] consulta_terminologica` MUST reprovar com CONFIGURACAO, e a
-mensagem MUST dizer que o resultado técnico foi absorvido pelo registro de `[dados]
-validacao`. A seção `[planilha]` MUST reprovar com mensagem que nomeia `[dados] validacao`.
+`[execucao] consultas` e `[protocolo] termos` SHALL constar do `config.toml` e apontar o
+registro de consultas terminológicas e o arquivo de termos. A chave `[dados] validacao` MUST
+reprovar com CONFIGURACAO, e a mensagem MUST nomear `[execucao] consultas` e `[protocolo]
+termos` e a migração (`termos migrar`). A chave `[dados] consulta_terminologica` MUST reprovar
+com CONFIGURACAO, e a mensagem MUST dizer que o resultado técnico foi absorvido pelo registro
+de `[execucao] consultas`. A seção `[planilha]` MUST reprovar com mensagem que nomeia
+`[execucao] consultas`.
 
 #### Scenario: Chaves presentes
 - **WHEN** a configuração do projeto é lida
-- **THEN** `[dados] validacao` resolve o registro da validação
+- **THEN** `[execucao] consultas` resolve o registro de consultas, e `[protocolo] termos`, o
+  arquivo de termos
 
 #### Scenario: Chave ausente
-- **WHEN** o `config.toml` não traz `[dados] validacao`
+- **WHEN** o `config.toml` não traz `[protocolo] termos`
 - **THEN** qualquer subcomando que lê a configuração termina com CONFIGURACAO, nomeando a
   chave
+
+#### Scenario: Chave anterior do registro
+- **WHEN** o `config.toml` traz `[dados] validacao`
+- **THEN** qualquer subcomando que lê a configuração termina com CONFIGURACAO, e a mensagem
+  nomeia as duas chaves novas e `termos migrar`
 
 #### Scenario: Resultado técnico retirado
 - **WHEN** o `config.toml` traz `[dados] consulta_terminologica`
 - **THEN** qualquer subcomando que lê a configuração termina com CONFIGURACAO, e a mensagem
-  nomeia `[dados] validacao`
+  nomeia `[execucao] consultas`
 
 #### Scenario: Seção retirada
 - **WHEN** o `config.toml` traz a seção `[planilha]`
 - **THEN** qualquer subcomando que lê a configuração termina com CONFIGURACAO, e a mensagem
-  nomeia `[dados] validacao`
+  nomeia `[execucao] consultas`
 
 #### Scenario: Caminho alterado
-- **WHEN** o pesquisador muda `[dados] validacao`
+- **WHEN** o pesquisador muda `[execucao] consultas`
 - **THEN** `termos validar --gravar` grava no caminho novo, e o caminho antigo não é lido
 
 ### Requirement: Nomes antigos recusados
@@ -399,7 +407,7 @@ nomes antigos `documentos conferir`, `documentos gramatica`, `dados conferir`,
 `busca complementar`, `busca derivar`, `busca indicadores`, `conferencia fidelidade`,
 `conferencia sensibilidade` e `conferencia simular`. A chave antiga
 `[documentos] ficha` do `config.toml` MUST reprovar com o código CONFIGURACAO, e a mensagem
-MUST nomear `[documentos] procedimento`. A chave retirada `[saidas] aderencia` MUST reprovar
+MUST nomear `[execucao] buscas`. A chave retirada `[saidas] aderencia` MUST reprovar
 com o código CONFIGURACAO, e a mensagem MUST dizer que a planilha de aderência foi retirada.
 
 #### Scenario: Comando antigo
@@ -419,7 +427,7 @@ com o código CONFIGURACAO, e a mensagem MUST dizer que a planilha de aderência
 #### Scenario: Chave antiga na configuração
 - **WHEN** o `config.toml` traz `[documentos] ficha`
 - **THEN** qualquer subcomando que lê a configuração sai com CONFIGURACAO, e a mensagem
-  nomeia a chave antiga e `[documentos] procedimento`
+  nomeia a chave antiga e `[execucao] buscas`
 
 #### Scenario: Planilha retirada
 - **WHEN** se executa `python3 -m rsl aderencia planilhar`
@@ -432,7 +440,7 @@ com o código CONFIGURACAO, e a mensagem MUST dizer que a planilha de aderência
 
 #### Scenario: Geração pelo nome antigo
 - **WHEN** se executa `python3 -m rsl procedimentos gerar wos --gravar`
-- **THEN** a saída tem o código USO, e `buscas/wos/procedimento.md` não muda
+- **THEN** a saída tem o código USO, e o procedimento de busca da WOS não muda
 
 #### Scenario: Registro de execução pelo nome antigo
 - **WHEN** se executa `python3 -m rsl busca registrar wos EB4 exportacao.ris --retorno 98`
@@ -458,116 +466,76 @@ com o código CONFIGURACAO, e a mensagem MUST dizer que a planilha de aderência
 - **WHEN** o autoteste reintroduz o grupo `sondagens` no parser
 - **THEN** o caso de nome antigo recusado falha
 
-### Requirement: Pasta de análise na configuração
-`[analise] pasta` SHALL apontar a pasta versionada do juízo do pesquisador sobre os
-resultados, e `[analise] sensibilidade` o nome do arquivo de sensibilidade por base, dentro
-dela. A configuração MUST reprovar com CONFIGURACAO quando `[analise] pasta` fica dentro de
-`[dados] temporarios` ou é ignorada pelo `.gitignore` da raiz.
-
-#### Scenario: Configuração do projeto
-- **WHEN** a configuração do projeto é lida
-- **THEN** `[analise] sensibilidade` da Scopus resolve `analise/sensibilidade_scopus.toml`
-
-#### Scenario: Juízo nos temporários
-- **WHEN** `[analise] pasta = "tmp/analise"` e `[dados] temporarios = "tmp"`
-- **THEN** a configuração reprova com CONFIGURACAO, nomeando `[analise] pasta` e dizendo que
-  o juízo do pesquisador é versionado
-
 ### Requirement: Chaves retiradas pela reorganização dos arquivos
 As chaves `[saidas] sensibilidade` e `[dados] evidencia` MUST reprovar com CONFIGURACAO. A
-mensagem da primeira MUST nomear `[analise] sensibilidade`; a da segunda MUST dizer que a
+mensagem da primeira MUST nomear `[execucao] sensibilidade`; a da segunda MUST dizer que a
 resposta bruta da consulta aos termos não é versionada e que a sondagem não tem arquivo de
 evidência versionado.
 
 #### Scenario: Sensibilidade na seção antiga
 - **WHEN** o `config.toml` traz `[saidas] sensibilidade`
 - **THEN** qualquer subcomando que lê a configuração sai com CONFIGURACAO, e a mensagem nomeia
-  `[analise] sensibilidade`
+  `[execucao] sensibilidade`
 
 #### Scenario: Pasta de evidência
 - **WHEN** o `config.toml` traz `[dados] evidencia`
 - **THEN** qualquer subcomando que lê a configuração sai com CONFIGURACAO, e a mensagem diz
   onde fica cada evidência
 
-### Requirement: Pasta dos registros fechada
-`dados validar` MUST reprovar todo arquivo ou pasta sob `[dados] pasta` que não seja o
-caminho de uma chave de `[dados]` nem um dos arquivos de `[dados] reservados`. A reprovação
-SHALL nomear o caminho. Nenhum subcomando SHALL gravar sob `[dados] pasta` arquivo que não
-seja o de uma dessas chaves.
-
-#### Scenario: Leitura de apoio em data/
-- **WHEN** existe `data/leitura_sensibilidade_wos.md`
-- **THEN** `dados validar` reprova, nomeando o arquivo
-
-#### Scenario: Transcrição de sondagem em data/
-- **WHEN** existe `data/evidencia/sondagens/eric/SD1_2026-11-26T1201.md`
-- **THEN** `dados validar` reprova, nomeando o caminho
-
-#### Scenario: Arquivos reservados
-- **WHEN** `data/` contém só `historico.md`, `pendencias.json` e os arquivos das chaves de
-  `[dados]`
-- **THEN** essa dimensão não reprova
-
-#### Scenario: Conferência desligada
-- **WHEN** a reprovação de arquivo fora das chaves é desligada no autoteste
-- **THEN** o caso da leitura de apoio em `data/` falha
-
 ### Requirement: Documentos do projeto localizados pela configuração
-O protocolo de busca SHALL ser localizado pela chave `[documentos.protocolo] busca` do
-`config.toml`, e o protocolo de análise, por `[documentos.protocolo] analise`; o plano, as
-informações gerais e o guia de procedimentos, pelas chaves `[documentos] plano`,
-`informacoes_gerais` e `guia`, todos com caminho relativo à raiz. Nenhum subcomando SHALL
-localizar esses documentos por caminho fixo no código. No projeto, eles são
-`docs/protocolo_busca.md`, `docs/protocolo_analise.md`, `docs/plano.md`,
-`docs/informacoes_gerais.md` e `docs/procedimentos.md`.
+O protocolo de busca SHALL ser localizado pela chave `[protocolo] busca` do `config.toml`, e o
+protocolo de análise, por `[protocolo] analise`; as informações gerais e o guia de execução,
+por `[protocolo] geral` e `[protocolo] guia`; o plano, pelas chaves de `[gestao.plano]`; todos
+com caminho relativo à raiz. Nenhum subcomando SHALL localizar esses documentos por caminho
+fixo no código.
 
 #### Scenario: Guia localizado pela chave
-- **WHEN** `[documentos] guia` aponta outro arquivo, numa cópia, e se executa `catalogo gerar`
+- **WHEN** `[protocolo] guia` aponta outro arquivo, numa cópia, e se executa `catalogo gerar`
 - **THEN** o catálogo é derivado desse arquivo
 
 #### Scenario: Nomes do projeto
 - **WHEN** a configuração é a do projeto
-- **THEN** o protocolo lido é `docs/protocolo_busca.md`
+- **THEN** o protocolo lido é o arquivo de `[protocolo] busca`, e `configuracao mostrar` exibe
+  o caminho
 
 #### Scenario: Protocolo de busca apontado noutra cópia
-- **WHEN** `[documentos.protocolo] busca` aponta outro arquivo de protocolo, numa cópia
+- **WHEN** `[protocolo] busca` aponta outro arquivo de protocolo, numa cópia
 - **THEN** todos os subcomandos leem esse arquivo, e `configuracao mostrar` exibe o caminho e
-  a chave `[documentos.protocolo] busca`
+  a chave `[protocolo] busca`
 
 ### Requirement: Arquivo de avaliação localizado pela configuração
-O arquivo de avaliação SHALL ser localizado pela chave `[documentos] avaliacao` do
-`config.toml`, com caminho relativo à raiz; no projeto, `docs/avaliacao.toml`. Nenhum
-subcomando SHALL localizá-lo por caminho fixo no código.
+O arquivo de avaliação SHALL ser localizado pela chave `[gestao] avaliacao` do `config.toml`,
+com caminho relativo à raiz. Nenhum subcomando SHALL localizá-lo por caminho fixo no código.
 
 #### Scenario: Avaliação apontada noutra cópia
-- **WHEN** `[documentos] avaliacao` aponta outro arquivo, numa cópia, e se executa
+- **WHEN** `[gestao] avaliacao` aponta outro arquivo, numa cópia, e se executa
   `projeto avaliar`
 - **THEN** a rubrica e o grafo são lidos desse arquivo
 
 ### Requirement: Chave de documento com arquivo ausente reprova
-Toda chave de `[documentos]`, incluindo as de `[documentos.protocolo]`, que aponte arquivo ou
-pasta ausente MUST ser recusada, nomeando a chave e o caminho: `[documentos.protocolo] busca`
-na carga da configuração, com CONFIGURACAO, porque todo subcomando depende do protocolo de
-busca; as demais em `documentos validar`, com REPROVADO. Nenhuma chave de documento SHALL
-ficar fora das duas conferências. O autoteste SHALL provar a recusa de cada chave numa
-cópia, e o caso MUST falhar com a conferência desligada.
+Toda chave de caminho de `[protocolo]`, `[gestao]` e `[gestao.plano]` que aponte arquivo ou
+pasta ausente MUST ser recusada, nomeando a chave e o caminho: `[protocolo] busca` na carga da
+configuração, com CONFIGURACAO, porque todo subcomando depende do protocolo de busca; as
+demais em `documentos validar`, com REPROVADO. Nenhuma chave de documento SHALL ficar
+fora das duas conferências. O autoteste SHALL provar a recusa de cada chave numa cópia, e o
+caso MUST falhar com a conferência desligada.
 
 #### Scenario: Plano renomeado sem atualizar a chave
-- **WHEN** `[documentos] plano` aponta `docs/01_plano.md` e o arquivo não existe
-- **THEN** `documentos validar` reprova, nomeando `[documentos] plano` e o caminho
+- **WHEN** `[gestao.plano] escopo` aponta um arquivo que não existe
+- **THEN** `documentos validar` reprova, nomeando `[gestao.plano] escopo` e o caminho
 
 #### Scenario: Protocolo de análise ausente
-- **WHEN** `[documentos.protocolo] analise` aponta arquivo que não existe
-- **THEN** `documentos validar` reprova, nomeando `[documentos.protocolo] analise` e o caminho
+- **WHEN** `[protocolo] analise` aponta arquivo que não existe
+- **THEN** `documentos validar` reprova, nomeando `[protocolo] analise` e o caminho
 
 #### Scenario: Protocolo de busca ausente
-- **WHEN** `[documentos.protocolo] busca` aponta arquivo que não existe
+- **WHEN** `[protocolo] busca` aponta arquivo que não existe
 - **THEN** qualquer subcomando que lê a configuração sai com CONFIGURACAO, nomeando
-  `[documentos.protocolo] busca` e o caminho
+  `[protocolo] busca` e o caminho
 
 #### Scenario: Chave nova de documento
-- **WHEN** uma chave é acrescentada a `[documentos]` ou a `[documentos.protocolo]` no esquema
-  da configuração, numa cópia, apontando arquivo ausente
+- **WHEN** uma chave é acrescentada a `[protocolo]` ou a `[gestao]` no esquema da
+  configuração, numa cópia, apontando arquivo ausente
 - **THEN** a recusa ocorre sem que a conferência precise ser alterada
 
 #### Scenario: Conferência desligada
@@ -575,24 +543,25 @@ cópia, e o caso MUST falhar com a conferência desligada.
 - **THEN** o caso do plano ausente falha
 
 ### Requirement: Chave de flexões fora de documentos
-A chave `[documentos] flexoes` MUST reprovar a configuração com CONFIGURACAO, e a mensagem
-SHALL dizer que o arquivo de exceções é localizado por `[dados] flexoes`.
+As chaves `[documentos] flexoes` e `[dados] flexoes` MUST reprovar a configuração com
+CONFIGURACAO, e a mensagem SHALL dizer que as exceções de flexão passaram ao arquivo de termos
+(`[protocolo] termos`) e nomear `termos migrar`.
 
 #### Scenario: Configuração antiga
-- **WHEN** o `config.toml` traz `[documentos] flexoes`
+- **WHEN** o `config.toml` traz `[dados] flexoes`
 - **THEN** qualquer subcomando que lê a configuração sai com CONFIGURACAO, nomeando
-  `[dados] flexoes`
+  `[protocolo] termos` e `termos migrar`
 
 ### Requirement: Chaves retiradas pela pasta por base
 As chaves `[documentos] procedimento`, `[documentos] procedimento_fonte` e
 `[dados] sondagens` MUST reprovar a configuração com CONFIGURACAO. A mensagem das duas
-primeiras MUST nomear `[documentos] buscas`; a da terceira MUST dizer que o resultado de
+primeiras MUST nomear `[execucao] buscas`; a da terceira MUST dizer que o resultado de
 sondagem fica no `sondagens.toml` da pasta da base.
 
 #### Scenario: Fonte na chave antiga
 - **WHEN** o `config.toml` traz `[documentos] procedimento_fonte`
 - **THEN** qualquer subcomando que lê a configuração sai com CONFIGURACAO, e a mensagem
-  nomeia a chave antiga e `[documentos] buscas`
+  nomeia a chave antiga e `[execucao] buscas`
 
 #### Scenario: Arquivo de sondagens na configuração
 - **WHEN** o `config.toml` traz `[dados] sondagens`
@@ -606,26 +575,26 @@ sondagem fica no `sondagens.toml` da pasta da base.
 ### Requirement: Chaves antigas dos protocolos retiradas
 A chave `protocolo` na raiz do `config.toml` e a chave `[documentos] protocolo_analise` MUST
 reprovar a configuração com CONFIGURACAO. A mensagem SHALL nomear a chave nova:
-`[documentos.protocolo] busca` e `[documentos.protocolo] analise`, respectivamente.
+`[protocolo] busca` e `[protocolo] analise`, respectivamente.
 
 #### Scenario: Protocolo de busca na raiz
-- **WHEN** o `config.toml` traz a chave `protocolo` na raiz
+- **WHEN** o `config.toml` traz a chave `protocolo` na raiz com valor de caminho
 - **THEN** qualquer subcomando que lê a configuração sai com CONFIGURACAO, nomeando
-  `[documentos.protocolo] busca`
+  `[protocolo] busca`
 
 #### Scenario: Protocolo de análise com o nome antigo
 - **WHEN** o `config.toml` traz `[documentos] protocolo_analise`
 - **THEN** qualquer subcomando que lê a configuração sai com CONFIGURACAO, nomeando
-  `[documentos.protocolo] analise`
+  `[protocolo] analise`
 
 ### Requirement: Saída do relatório de indicadores na configuração
 `[saidas] indicadores` SHALL nomear o arquivo do relatório de indicadores, gravado na pasta de
 `[saidas]`, fora do controle de versão. A chave ausente MUST terminar com CONFIGURACAO,
-nomeando-a. No projeto, o arquivo é `tmp/indicadores_busca.md`.
+nomeando-a.
 
 #### Scenario: Configuração do projeto
 - **WHEN** a configuração do projeto é lida
-- **THEN** o relatório de indicadores resolve `tmp/indicadores_busca.md`
+- **THEN** o relatório de indicadores resolve `indicadores_busca.md` na pasta de `[saidas]`
 
 #### Scenario: Chave ausente
 - **WHEN** o `config.toml` não traz `[saidas] indicadores`
@@ -741,7 +710,7 @@ reintroduzido numa cópia do parser.
 
 #### Scenario: Geração pelo grupo antigo
 - **WHEN** se executa `python3 -m rsl busca gerar wos --gravar`
-- **THEN** a saída tem o código USO, `buscas/wos/procedimento.md` não muda, e `base gerar wos`
+- **THEN** a saída tem o código USO, o `procedimento.md` da pasta `wos` de `[execucao] buscas` não muda, e `base gerar wos`
   é aceito pelo parser
 
 #### Scenario: Ordem da filtragem pelo nome antigo
@@ -836,3 +805,19 @@ nova tentativa.
 #### Scenario: Base inexistente no expurgo
 - **WHEN** se executa `execucoes expurgar base-inexistente`
 - **THEN** a saída tem o código DADOS e nomeia a base
+
+### Requirement: Migração lê os arquivos anteriores por argumento
+`termos migrar` SHALL rodar com a configuração por entidade e ler os arquivos de origem só dos
+argumentos `--de-validacao` e `--de-flexoes`, gravando em `[protocolo] termos` e `[execucao]
+consultas`. Nenhuma chave anterior SHALL ser aceita para a migração. Depois dela, o
+pesquisador retira os arquivos anteriores.
+
+#### Scenario: Migração com a configuração nova
+- **WHEN** o `config.toml` já está organizado por entidade, e se executa
+  `termos migrar --de-validacao <registro anterior> --de-flexoes <exceções anteriores> --gravar`
+- **THEN** a migração grava os dois arquivos novos e não altera os de origem
+
+#### Scenario: Arquivo anterior esquecido numa entidade
+- **WHEN** a migração terminou e o arquivo de exceções anterior foi deixado sob
+  `[execucao] pasta`
+- **THEN** `dados validar` reprova, nomeando o arquivo

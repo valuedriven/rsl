@@ -77,7 +77,7 @@ externa nem gravação no Zotero.
 Com `--gravar`, o comando SHALL:
 - consultar as fontes uma vez por DOI, com pausa, só para os DOIs sem resultado no cache de
   metadados;
-- guardar um ponto de restauração do alvo em `[dados] restauracao`;
+- guardar um ponto de restauração do alvo em `[temporarios] restauracao`;
 - gravar item a item, com controle de versão.
 
 Resposta diferente de 200 e 404, erro de rede, captcha, limite, pedido de espera ou conflito

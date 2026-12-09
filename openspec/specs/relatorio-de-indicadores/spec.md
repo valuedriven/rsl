@@ -26,11 +26,11 @@ conferência.
 
 #### Scenario: Relatório de todas as bases
 - **WHEN** se executa `indicadores gerar`
-- **THEN** a saída e `tmp/indicadores_busca.md` trazem uma seção por base e a seção da união,
+- **THEN** a saída e a saída de `[saidas] indicadores` trazem uma seção por base e a seção da união,
   com a versão de cada biblioteca do Zotero conferida e a hora da conferência
 
 #### Scenario: Cache ausente
-- **WHEN** a cópia de uma execução registrada não está em `[dados] execucoes`
+- **WHEN** a cópia de uma execução registrada não está em `[temporarios] execucoes`
 - **THEN** o comando a baixa do Zotero, com marcador, e calcula
 
 ### Requirement: Forma de cada indicador

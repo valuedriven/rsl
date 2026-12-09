@@ -17,7 +17,6 @@ CHAVES = [
     (r'\[documentos\] avaliacao', '[gestao] avaliacao'),
     (r'\[documentos\] buscas', '[execucao] buscas'),
     (r'\[documentos\] plano', '[gestao.plano]'),
-    (r'\[documentos\] procedimento\b(?!_)', '[protocolo] guia'),
     (r'\[dados\] registro', '[execucao] registro'),
     (r'\[dados\]\s+temporarios', '[temporarios] pasta'),
     (r'\[dados\] execucoes', '[temporarios] execucoes'),
