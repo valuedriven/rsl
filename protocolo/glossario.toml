@@ -183,8 +183,8 @@ nome = "Fração elegível da diferença EB5 − EB4"
 chave = "fracao_elegivel"
 comando = "indicadores gerar; amostra gravada por sensibilidade medir"
 pergunta = "Dos registros que só a expressão de controle recupera, quantos seriam elegíveis para a revisão?"
-conjunto = """Amostra da perda EB5 − EB4 da base, em analise/sensibilidade_<base>.toml \
-([analise] sensibilidade), classificada pelo pesquisador."""
+conjunto = """Amostra da perda EB5 − EB4 da base, em `[execucao] sensibilidade` \
+(classificada pelo pesquisador)."""
 numerador = "Entradas da amostra com elegivel = \"yes\"."
 denominador = "Entradas da amostra classificadas (elegivel \"yes\" ou \"no\"); com a amostra inteira classificada, o tamanho da amostra."
 calculo = [
@@ -300,7 +300,7 @@ passos = [
   "Ordenar a perda por título normalizado.",
   "Passo = maior inteiro de (tamanho da perda ÷ amostra_sensibilidade do config.toml), no mínimo 1.",
   "Amostra sistemática: o 1º registro da lista ordenada e, depois, um a cada passo.",
-  "Gravar a amostra em analise/sensibilidade_<base>.toml (versionado), na ordem de leitura por semelhança com as sementes; a ordem não é proposta de classificação. A perda completa vai para tmp/perda_<base>.csv e a visão de leitura para tmp/leitura_sensibilidade_<base>.md.",
+  "Gravar a amostra em `[execucao] sensibilidade` (versionado), na ordem de leitura por semelhança com as sementes; a ordem não é proposta de classificação. A perda completa vai para `[saidas] perda` e a visão de leitura para `[saidas] leitura_sensibilidade`.",
   "Regravar preserva a classificação das chaves que continuam na perda e guarda em [[fora_da_amostra]] a das que saíram da amostra.",
   "O pesquisador confere os termos que o casamento local sugeriu em cada faceta, troca a lista por true ou false e completa as ausentes; preenche elegivel em cada [[amostra]] (nota é opcional).",
 ]

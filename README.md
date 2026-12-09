@@ -203,7 +203,8 @@ leitura da configuração (CONFIGURACAO), os demais em `documentos validar`.
 A configuração reprova a chave fora da pasta da sua entidade, a pasta versionada dentro dos
 temporários, listada no `.gitignore` ou sobreposta a outra, e o cache ou a saída fora dos
 temporários. `dados validar` reprova arquivo ou pasta, dentro da pasta de uma entidade, que não
-seja o de uma chave dela; `documentos validar` reprova o caminho escrito fora do `config.toml`.
+seja o de uma chave dela; `documentos validar` reprova o caminho escrito fora do `config.toml`,
+inclusive com marcador (`<base>`, `{base}`, `*`) e o de pasta de seção retirada.
 
 **Protocolo** (`[protocolo] pasta`): o que se decide antes de executar.
 

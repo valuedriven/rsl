@@ -131,8 +131,8 @@ devolver zero nomeia a causa.
 
 `recuperacao diagnosticar <base>` monta as consultas; com os retornos informados, grava
 `[saidas] anatomia` e `[saidas] anatomia_consultas`, saídas regeneráveis em `tmp/` (dentro
-de `[temporarios] pasta`), fora do controle de versão. Nenhuma saída de análise se grava na
-pasta dos registros (`data/`).
+de `[temporarios] pasta`), fora do controle de versão. Nenhuma saída de análise se grava em
+`[execucao] pasta`.
 
 **O limiar informa quando revisar, não o que revisar.** O diagnóstico de cada semente perdida
 se faz mesmo que o limiar global seja atingido: qual faceta falhou, qual termo a teria
@@ -214,7 +214,7 @@ termos, troque a lista por `true` ou `false` em cada faceta (uma por linha:
 `nota` é opcional. A sugestão não fecha a classificação: faceta com lista de termos ainda
 conta como não classificada. `sensibilidade diagnosticar` e `sensibilidade simular` leem o arquivo dele. O `resumo` de cada
 entrada é o link
-para a visão de leitura (`tmp/leitura_sensibilidade_<base>.md`), não o texto, e permanece
+para a visão de leitura (`[saidas] leitura_sensibilidade`), não o texto, e permanece
 depois da classificação; a visão é que traz o resumo, regenerável e fora do versionamento. A
 chave se calcula do DOI ou do título; `doi` e `titulo` são calculados e não se editam, porque
 a chave muda com eles. A classificação por
@@ -223,8 +223,8 @@ a contagem de `true` por faceta, exibidas por `sensibilidade medir` e por `indic
 gerar` com numerador e denominador, sem limiar. A ordem das entradas é só **ordem de
 leitura** (semelhança com as sementes), não uma proposta de classificação, e não muda quais
 registros estão na amostra. A visão de leitura, com título, ano, DOI, palavras-chave, resumo e
-semelhança, fica em `tmp/leitura_sensibilidade_<base>.md`, e a perda completa em
-`tmp/perda_<base>.csv`; nenhum dos dois se versiona. Regravar o arquivo preserva a
+semelhança, fica em `[saidas] leitura_sensibilidade`, e a perda completa em
+`[saidas] perda`; nenhum dos dois se versiona. Regravar o arquivo preserva a
 classificação das chaves que continuam na perda, guarda em `[[fora_da_amostra]]` a de chave
 que deixou a amostra sem deixar a perda e relata, com o valor, a de chave que saiu dela; o
 `resumo` se mantém como link em toda entrada da amostra e não se grava em

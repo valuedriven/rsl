@@ -9,7 +9,7 @@ conferidas. O procedimento gravado é saída: confere-se por igualdade com a ger
 """
 
 import functools
-import pathlib
+import re
 
 from . import config as _config
 from . import gramatica as G
@@ -350,16 +350,58 @@ def problemas_protocolo_legivel(ctx, ligada=True):
 LITERAL_FORA = (".gitignore", "openspec/changes/")
 
 
-def caminhos_configurados(cfg, d=None):
-    """{caminho resolvido (relativo à raiz, com `/`): chave na forma do arquivo} de cada chave
-    de caminho do `config.toml`, derivado do esquema, sem lista própria. `{sigla}` e `{base}`
-    se expandem para as bases do protocolo e `{expressao}` para as suas expressões; padrão
-    sem protocolo lido fica de fora. A `pasta` de cada entidade fica de fora: é um nome só,
-    e a conferência é de caminho, não de palavra."""
+def _ignorados():
+    """Os padrões do `.gitignore` da raiz (sem comentário, linha vazia nem negação)."""
+    arq = _config.RAIZ / ".gitignore"
+    if not arq.is_file():
+        return []
+    linhas = [x.strip() for x in arq.read_text(encoding="utf-8").splitlines()]
+    return [x for x in linhas if x and not x.startswith(("#", "!"))]
+
+
+def _marcas(d=None):
+    """{marcador: valores} de `{sigla}`, `{base}` e `{expressao}`: as siglas do protocolo, o
+    mesmo em minúsculas para `{base}` e as expressões em minúsculas para `{expressao}`."""
     siglas = [b["sigla"] for b in (d or {}).get("bases", [])]
-    expressoes = list((d or {}).get("expressoes", []))
-    saida = {}
-    for secao in (*_config.ENTIDADES, "gestao.plano", "temporarios", "saidas"):
+    return {"sigla": siglas, "base": [x.lower() for x in siglas],
+            "expressao": [x.lower() for x in (d or {}).get("expressoes", [])]}
+
+
+def _formas_do_marcador(marca, marcas):
+    """Alternação do marcador na forma do arquivo (`{base}`), na forma de citação (`<base>`) e
+    `*`, além do valor expandido para as bases, siglas ou expressões. Sem protocolo lido, só
+    as formas do marcador: o valor expandido não existe."""
+    valores = list(marcas.get(marca) or [])
+    formas = dict.fromkeys([f"<{marca}>", "{" + marca + "}", "*", *valores])
+    return "(?:" + "|".join(re.escape(x) for x in formas) + ")"
+
+
+def _padrao_de_caminho(valor, marcas):
+    """Regex de um caminho configurado. O marcador aceita a forma do arquivo, a de citação e
+    `*`, de modo que o caminho ainda não resolvido reprove como o resolvido. Caminho sem
+    marcador vale literal."""
+    saida = []
+    for parte in re.split(r"(\{[a-z]+\})", valor):
+        marca = re.fullmatch(r"\{([a-z]+)\}", parte)
+        if marca and marca.group(1) in marcas:
+            saida.append(_formas_do_marcador(marca.group(1), marcas))
+        else:
+            saida.append(re.escape(parte))
+    return r"(?<![\w/.-])" + "".join(saida) + r"(?![\w.-])"
+
+
+def _ancora_de_caminho(valor):
+    """Trecho literal de `valor` antes do primeiro marcador: se não ocorre no texto, o padrão
+    não casa. Sem marcador, o caminho inteiro. Serve ao filtro por arquivo."""
+    return re.split(r"\{\w+\}", valor, maxsplit=1)[0]
+
+
+def _padroes_configurados(cfg, d):
+    """[(regex, chave na forma do arquivo, False, âncora)] de cada chave de caminho do
+    `config.toml`, com o marcador aceito na citação, derivado do esquema, sem lista própria."""
+    marcas = _marcas(d)
+    saida = []
+    for secao in (*_config.ENTIDADES, "temporarios", "saidas"):
         for chave in _config.folhas(secao):
             if chave.endswith(".pasta"):
                 continue
@@ -368,27 +410,27 @@ def caminhos_configurados(cfg, d=None):
                 continue
             if chave.startswith("saidas."):
                 valor = f"{cfg.valor('saidas.pasta')}/{valor}"
-            marcas = {"sigla": siglas, "base": [x.lower() for x in siglas],
-                      "expressao": [x.lower() for x in expressoes]}
-            variantes = [valor]
-            for marca, valores in marcas.items():
-                if "{" + marca + "}" in valor:
-                    variantes = [v.replace("{" + marca + "}", x) for v in variantes
-                                 for x in valores]
-            for v in variantes:
-                if "{" in v:
-                    continue
-                saida[pathlib.PurePosixPath(v).as_posix().rstrip("/")] = _config.rotulo(chave)
+            saida.append((_padrao_de_caminho(valor, marcas), _config.rotulo(chave), False,
+                          _ancora_de_caminho(valor)))
     return saida
 
 
-def _ignorados():
-    """Os padrões do `.gitignore` da raiz (sem comentário, linha vazia nem negação)."""
-    arq = _config.RAIZ / ".gitignore"
-    if not arq.is_file():
-        return []
-    linhas = [x.strip() for x in arq.read_text(encoding="utf-8").splitlines()]
-    return [x for x in linhas if x and not x.startswith(("#", "!"))]
+def _padroes_retirados(d):
+    """[(regex, chave que substituiu a retirada, True, âncora)] dos caminhos das seções
+    retiradas que a configuração já recusa: a chave antiga (`MUDOU`, pontos por barras)
+    seguida da base, na forma do marcador ou expandida, e da extensão do arquivo. Sem lista
+    própria: só as seções fora do esquema, e só as chaves com substituta nomeada."""
+    marcas = _marcas(d)
+    formas = _formas_do_marcador("base", marcas)
+    saida = []
+    for antiga, nova in _config.MUDOU.items():
+        if antiga.split(".", 1)[0] in _config.ESQUEMA:
+            continue
+        prefixo = re.escape(antiga.replace(".", "/"))
+        padrao = (r"(?<![\w/.-])" + prefixo + rf"(?:[_-]{formas})?\.[A-Za-z0-9]+"
+                  r"(?![\w.-])")
+        saida.append((padrao, nova, True, antiga.replace(".", "/")))
+    return saida
 
 
 def arquivos_versionados():
@@ -426,53 +468,40 @@ def arquivos_versionados():
     return saida
 
 
-# {texto de arquivo: {caminho: ocorre no texto}}. A resposta é função só do conteúdo, e o
+# {texto de arquivo: {âncora: ocorre no texto}}. A resposta é função só do conteúdo, e o
 # autoteste confere o mesmo repositório dezenas de vezes por processo; o texto alterado é outra
 # chave. O limite só contém a memória num processo longo.
 _OCORRE = {}
 _OCORRE_LIMITE = 4096
 
 
-def _presentes(texto, por_inicio, ordem):
-    """Os caminhos de `ordem` que ocorrem em `texto`, na mesma ordem. Toda ocorrência de um
-    caminho contém o seu primeiro segmento (chave de `por_inicio`): o segmento ausente do
-    texto descarta de uma vez os caminhos que começam por ele."""
+def _presentes(texto, padroes):
+    """Os padrões cuja âncora literal ocorre em `texto`. A âncora (o trecho antes do primeiro
+    marcador) é condição necessária de todo casamento: ausente do texto, o padrão não casa."""
     if len(_OCORRE) > _OCORRE_LIMITE:
         _OCORRE.clear()
     ocorre = _OCORRE.setdefault(texto, {})
-    achados = set()
-    for segmento, caminhos in por_inicio.items():
-        for c in (segmento, *caminhos):
-            if c not in ocorre:
-                ocorre[c] = c in texto
-            if not ocorre[c]:
-                if c is segmento:
-                    break
-                continue
-            if c is not segmento:
-                achados.add(c)
-    return [c for c in ordem if c in achados]
+    presentes = []
+    for padrao, rotulo, retirado, ancora in padroes:
+        if ancora not in ocorre:
+            ocorre[ancora] = ancora in texto
+        if ocorre[ancora]:
+            presentes.append((padrao, rotulo, retirado))
+    return presentes
 
 
 def problemas_caminho_literal(cfg, d=None, ligada=True, arquivos=None):
     """Arquivo versionado que contém o caminho resolvido de uma chave de caminho do
-    `config.toml`, nomeando arquivo, linha e a chave a citar em lugar do caminho. O caminho se
-    escreve só no `config.toml`; os demais arquivos citam a chave. `arquivos` substitui a lista
-    do git (autoteste). `ligada=False` desliga a regra (para o autoteste provar que o caso
-    falha sem ela)."""
+    `config.toml`, ou o mesmo caminho com marcador (`<base>`, `{base}`, `*`), nomeando
+    arquivo, linha e a chave a citar em lugar do caminho. Caminho de seção retirada reprova
+    nomeando a chave que a substituiu. O caminho se escreve só no `config.toml`; os demais
+    arquivos citam a chave. `arquivos` substitui a lista do git (autoteste). `ligada=False`
+    desliga a regra (para o autoteste provar que o caso falha sem ela)."""
     if not ligada:
         return []
-    caminhos = caminhos_configurados(cfg, d)
-    if not caminhos:
+    padroes = _padroes_configurados(cfg, d) + _padroes_retirados(d)
+    if not padroes:
         return []
-    # O mais longo primeiro: o caminho de um arquivo prevalece sobre o de uma pasta que o
-    # contém, e cada ocorrência se relata uma vez.
-    ordem = sorted(caminhos, key=len, reverse=True)
-    # Filtro do arquivo inteiro: os primeiros segmentos são poucos, e o laço por linha percorre
-    # só os caminhos presentes no arquivo, e só o arquivo que contém algum.
-    por_inicio = {}
-    for caminho in ordem:
-        por_inicio.setdefault(caminho.split("/", 1)[0], []).append(caminho)
     saida = []
     for rel in (arquivos_versionados() if arquivos is None else arquivos):
         if rel == cfg.nome or rel == _config.NOME or any(
@@ -483,17 +512,26 @@ def problemas_caminho_literal(cfg, d=None, ligada=True, arquivos=None):
             texto = arq.read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError):
             continue
-        presentes = _presentes(texto, por_inicio, ordem)
+        presentes = _presentes(texto, padroes)
         if not presentes:
             continue
         for n, linha in enumerate(texto.splitlines(), 1):
-            restante = linha
-            for caminho in presentes:
-                if caminho in restante:
-                    saida.append(Problema(
-                        f"{rel}:{n}: caminho {caminho!r} escrito fora do {cfg.nome}; citar "
-                        f"a chave `{caminhos[caminho]}`"))
-                    restante = restante.replace(caminho, "")
+            achados = [(m.start(), m.end(), m.group(0), rotulo, retirado)
+                       for padrao, rotulo, retirado in presentes
+                       for m in re.finditer(padrao, linha)]
+            # O mais longo primeiro: o caminho de um arquivo prevalece sobre o da pasta que o
+            # contém, e cada ocorrência se relata uma vez.
+            escolhidos = []
+            for achado in sorted(achados, key=lambda a: -(a[1] - a[0])):
+                inicio, fim = achado[0], achado[1]
+                if any(inicio < f and fim > i for i, f in escolhidos):
+                    continue
+                escolhidos.append((inicio, fim))
+                _, _, texto_caminho, rotulo, retirado = achado
+                origem = ("de seção retirada; citar a chave" if retirado
+                          else f"escrito fora do {cfg.nome}; citar a chave")
+                saida.append(Problema(
+                    f"{rel}:{n}: caminho {texto_caminho!r} {origem} `{rotulo}`"))
     return saida
 
 

@@ -9,9 +9,10 @@ no glossário).
 
 ## What Changes
 
-- A conferência passa a reprovar também todo caminho relativo cujo primeiro segmento seja a
-  pasta de uma seção vigente ou de uma seção retirada, com ou sem marcador (`<base>`, `{base}`,
-  `*`), nomeando a chave a citar ou a que substituiu a retirada.
+- A conferência passa a reprovar também o caminho de uma chave com marcador (`<base>`,
+  `{base}`, `*`) e o caminho de uma chave de seção retirada, nomeando a chave a citar ou a que
+  substituiu a retirada. Caminho sob pasta de seção sem chave configurada não reprova, porque
+  não há chave a citar.
 - Endereço com esquema e caminho fora das pastas de seção continuam aprovando. Um nome fixo
   dentro da pasta da base (`adaptador.toml`) continua citável sozinho, porque não começa por
   pasta.

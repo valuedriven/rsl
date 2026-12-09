@@ -6,32 +6,37 @@
 
 - literalmente o caminho resolvido de uma chave de caminho do `config.toml`, com `{sigla}` e
   `{base}` expandidos para as bases do protocolo; ou
-- um caminho relativo cujo primeiro segmento seja a pasta de uma seção vigente (as
-  versionadas, `[temporarios]` e `[saidas]`) ou a pasta de uma seção retirada, com ou sem
-  marcador no lugar de um segmento ou de parte dele (`<base>`, `{base}`, `*`).
+- o mesmo caminho com marcador no lugar de um segmento ou de parte dele (`<base>`, `{base}`,
+  `*`); ou
+- o caminho de uma chave de seção retirada, que a configuração já recusa, com ou sem marcador.
 
 A reprovação SHALL nomear o arquivo, a linha e a chave a citar em lugar do caminho, ou, para
 caminho de seção retirada, a chave que a substituiu. O conjunto conferido SHALL derivar da
 configuração e da lista de seções retiradas que a configuração já recusa, sem lista própria.
-Endereço com esquema (`https://`) e caminho cujo primeiro segmento não seja pasta de seção
-MUST NOT reprovar.
+Endereço com esquema (`https://`) e caminho que não seja o de uma chave conferida MUST NOT
+reprovar.
 
 #### Scenario: Skill com caminho literal
 - **WHEN** uma skill cita o caminho resolvido de `[protocolo] guia`
 - **THEN** `documentos validar` reprova, nomeando a skill, a linha e `[protocolo] guia`
 
 #### Scenario: Caminho com marcador
-- **WHEN** uma skill cita `tmp/perda_<base>.csv`
+- **WHEN** uma skill cita o caminho de `[saidas] perda` com um marcador (`<base>`, `{base}` ou `*`)
 - **THEN** `documentos validar` reprova, nomeando a skill, a linha e `[saidas] perda`
 
 #### Scenario: Caminho de pasta retirada
-- **WHEN** um arquivo do protocolo cita `analise/sensibilidade_<base>.toml`
+- **WHEN** um arquivo do protocolo cita o caminho antigo da chave de `[execucao] sensibilidade`,
+  da seção retirada `[analise]`, com ou sem marcador
 - **THEN** `documentos validar` reprova, nomeando o arquivo, a linha e
   `[execucao] sensibilidade`
 
 #### Scenario: Caminho que não é de artefato
 - **WHEN** uma skill cita `src/rsl/busca/` ou um endereço `https://…/data/…`
 - **THEN** essa dimensão não reprova
+
+#### Scenario: Caminho sem chave na configuração
+- **WHEN** um arquivo cita `tmp/arquivo_nao_configurado.csv`
+- **THEN** essa dimensão não reprova, porque não há chave a citar
 
 #### Scenario: Chave nova protegida
 - **WHEN** uma chave de caminho é acrescentada ao `config.toml`, numa cópia, e um documento

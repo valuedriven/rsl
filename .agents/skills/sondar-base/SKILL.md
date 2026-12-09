@@ -179,7 +179,7 @@ medido. A conclusão da leitura diz o que se mediu.
 de cada uma, a mensagem que a interface exibiu (`--mensagem CONSULTA TEXTO`, como "No results
 matched your query."), a data e a hora, a leitura observada e a observação; nenhum arquivo
 de transcrição, captura ou nota de leitura acompanha o registro, e nada disso se grava em
-`data/`. Quando a sondagem é de exportação, o arquivo exportado fica em `tmp/`
+pasta versionada. Quando a sondagem é de exportação, o arquivo exportado fica em `tmp/`
 (`[temporarios] pasta`), fora do controle de versão, e vai em `--exportacao`: o comando
 calcula e grava o SHA-256 e as contagens do arquivo (registros, com título, com resumo, com
 palavras-chave, com DOI), e a conferência dos dados compara o hash enquanto o arquivo
