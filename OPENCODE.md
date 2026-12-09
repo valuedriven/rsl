@@ -31,8 +31,9 @@ qualquer agente, também para o Claude Code.
 - **Branch e worktree por change.** A proposta nasce no `main`, e o pesquisador a commita. No
   início do apply, o agente cria a branch com o nome da change e um worktree ao lado do
   repositório (`../rsl-<nome curto>`), a partir do `main`; se a branch já existe, primeiro
-  `git merge main` nela. Daí em diante, o código e os artefatos da change (`tasks.md`,
-  `design.md`, deltas) se editam e se commitam no worktree.
+  `git merge main` nela. Daí em diante, execução e verificação acontecem nesse worktree, na
+  branch da change: o código e os artefatos (`tasks.md`, `design.md`, deltas) se editam e se
+  commitam ali; a verificação não troca de branch nem implementa tarefas.
 - **Commit autorizado, sem pedido, só na branch da change**, ao fim de cada bloco de tarefas,
   com o autoteste do bloco aprovado. Mensagem em português; o corpo declara ferramenta, modelo
   e finalidade (README, "Uso de IA").
