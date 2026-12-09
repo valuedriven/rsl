@@ -38,7 +38,7 @@ extração, busca retrospectiva, PRISMA e mapeamento do Zotero.
 | Critérios de elegibilidade | `[protocolo] criterios` | `protocolo/criterios_elegibilidade.toml` |
 | Objetivos da pesquisa e nível de revocação; Escada de ajuste (com ordem e regra de decisão) | `[protocolo] revocacao` | `protocolo/niveis_revocacao.toml` |
 | Bases de dados (com ordem e via), acervos especiais e pessoais, conjunto-semente (regras da taxa) | `[protocolo] fontes` | `protocolo/fontes_informacao.toml` |
-| Procedimentos P1..P12 | `[protocolo] procedimentos` | `protocolo/procedimentos.toml` |
+| Procedimentos P1..P12 (sem a coluna Responsável; decisão 9) | `[protocolo] procedimentos` | `protocolo/procedimentos.toml` |
 | Instrumentos, ferramentas, extração dos dados | `[protocolo] instrumentos` | `protocolo/instrumentos_ferramentas.toml` |
 | decisões sobre termos (arquivo atual) | `[protocolo] termos` | `protocolo/termos.toml` |
 | (saída) protocolo de busca legível | `[relato] protocolo` | `docs/protocolo_busca.md` |
@@ -69,7 +69,8 @@ finais da revisão.
    converte o Markdown em TOMLs. Antes de retirar o Markdown, o leitor atual (Markdown) e o
    novo (TOML), executados sobre o protocolo real, têm de produzir a mesma estrutura lida; a
    diferença em qualquer campo impede a retirada. Garantia por construção: a perda na migração
-   não passa em silêncio. O leitor Markdown sai depois da prova, no mesmo commit da retirada.
+   não passa em silêncio. O leitor Markdown permanece no projeto (decisão do pesquisador,
+   2026-12-09): sai o `busca.md` como fonte configurada, não o leitor.
 5. **Protocolo legível gerado.** `protocolo gerar [--gravar]` monta o Markdown na ordem do
    protocolo atual, com títulos e tabelas, só a partir dos TOMLs. O gerado não se edita;
    `documentos validar` reprova o defasado, como o procedimento por base. Não inclui
@@ -94,6 +95,17 @@ finais da revisão.
    seleção, redação conferida, `openspec validate`). Os requisitos que só nomeiam o elemento
    ficam como estão (decisão 1).
 
+9. **Alocação de pessoas fora do protocolo.** O procedimento não traz `responsavel`: quem
+   executa cada atividade fica no plano (`tarefas.md`, a criar em `[gestao.plano]`), por decisão
+   do pesquisador (2026-12-09). O campo reprova como retirado, nomeando o plano. A migração
+   descarta a coluna Responsável e relata as células descartadas; a cobertura de texto da prova
+   as exclui. Onde o Markdown não declarava Registro ou Ferramenta (P3–P7), o TOML declara
+   `A definir`, que só vale como único elemento da lista.
+10. **Gravadores e autoteste sobre o TOML.** `strings gerar --gravar` e `termos validar|padronizar
+   --gravar` passam a editar os arquivos TOML, trocando só o valor afetado; os casos do
+   autoteste que mutavam o Markdown passam a mutar o dado TOML. Sem isso, trocar a fonte
+   configurada deixaria esses fluxos sem gravação e sem prova.
+
 ## Riscos e compromissos
 
 - [Volume de reescrita em `leitura.py` e `gramatica.py`] → a prova de equivalência (decisão 4)
@@ -112,11 +124,12 @@ finais da revisão.
 
 1. Esquema novo na configuração e na gramática; leitores TOML ao lado do leitor Markdown.
 2. Script de migração em ensaio; prova de equivalência sobre o protocolo real.
-3. `git mv` de `controle_terminologico.toml` para `termos.toml`; gravação dos TOMLs; retirada
-   do `busca.md` e do leitor Markdown; `protocolo gerar --gravar`.
-4. Conversão do registro para TOML, com a igualdade das estruturas lidas.
-5. Skills, README e guia citando as chaves novas; `documentos validar`, `dados validar` e
+3. Gravadores e autoteste portados para o TOML (decisão 10).
+4. `git mv` de `controle_terminologico.toml` para `termos.toml`; gravação dos TOMLs; retirada
+   do `busca.md` como fonte configurada (o leitor Markdown fica); `protocolo gerar --gravar`.
+5. Conversão do registro para TOML, com a igualdade das estruturas lidas.
+6. Skills, README e guia citando as chaves novas; `documentos validar`, `dados validar` e
    `autoteste executar` sem reprovação.
 
-Rollback: até o passo 3, o Markdown continua sendo a fonte; depois, `git revert` do commit
+Rollback: até o passo 4, o Markdown continua sendo a fonte; depois, `git revert` do commit
 da retirada.
