@@ -1206,13 +1206,23 @@ def relato_da_classificacao(ctx, g):
             bool(cita(da_classificacao(c_rec))) and a_dar(c_rec) == 1
             and any(R.chave_de(x) == R.chave_de(ident)
                     for x in D.sem_aceite(d, R.le(c_rec.texto_validacao, c_rec.caminhos_termos))))
+    from ..avaliacao.registro import _medida_controle_terminologico as medida  # noqa: PLC0415
+
+    def indicador_igual():
+        return (medida(com(**sug)).valor
+                == medida(com(**sug, aceite_ReT=False)).valor)
+    g.testa("sugestão sem aceite: o indicador de controle terminológico a conta como feita, "
+            "igual à recusada", indicador_igual())
     original_s = D.so_sugestoes
     D.so_sugestoes = lambda tabela: False
     try:
         desligada = avalia()
         listada = a_dar(com(**sug))
+        indicador_desligado = indicador_igual()
     finally:
         D.so_sugestoes = original_s
+    g.testa("com o predicado desligado, o indicador conta a sugestão sem aceite como não "
+            "feita (o caso falharia)", not indicador_desligado)
     for rotulo_ in ("recusada", "sem aceite"):
         relato_, secao_, falta_, _ = desligada[rotulo_]
         g.testa(f"com o predicado desligado, a sugestão {rotulo_} é relatada ou conta como sem "

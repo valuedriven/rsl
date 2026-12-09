@@ -2,12 +2,16 @@
 
 ## 1. Regra
 
-- [x] 1.1 Predicado único do termo só com sugestões (consultado, termos localizados diferentes
-      de `["sem sugestões"]`, recomendação vazia) em `termos/decisao.py`; `sem_aceite` deixa de
+- [x] 1.1 Predicado único do termo só com sugestões (consultado, ao menos um termo localizado,
+      diferente de `["sem sugestões"]`, recomendação vazia) em `termos/decisao.py`; `sem_aceite` deixa de
       contá-lo, e com isso a validação completa e os aceites a dar da listagem; `adota` segue
       exigindo `aceite_ReT = true`, sem aceite derivado
 - [x] 1.2 `coerencia.relatos_classificacao`: termo só com sugestões em "Termo livre" ou em
       "Termos sinônimos ou relacionados" não é relatado, com aceite true, false ou ausente
+
+- [x] 1.3 Indicador `controle_terminologico` da avaliação conta o termo só com sugestões
+      como feito, com a mesma regra de `sem_aceite`; caso no autoteste, falhando com o
+      predicado desligado
 
 ## 2. Autoteste e conferência
 

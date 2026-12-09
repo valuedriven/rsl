@@ -281,12 +281,16 @@ def _medida_controle_terminologico(ctx):
     tabelas = R.sincroniza(d, R.le(ctx.texto_validacao, ctx.caminhos_termos))
     if not tabelas:
         raise SemDado("o protocolo não tem termo a validar")
-    feitas = sum(1 for t in tabelas if R.decidido(t))
+    from ..termos import decisao as D                               # noqa: PLC0415
+    # O termo só com sugestões não é pendência de aceite (`decisao.so_sugestoes`): conta como
+    # feito, com a mesma regra da validação completa.
+    feitas = sum(1 for t in tabelas if R.decidido(t) or D.so_sugestoes(t))
     return Medida(valor=feitas / len(tabelas), limiar=None,
                   origem="registro de consultas e arquivo de termos (`[execucao] consultas`, "
                          "`[protocolo] termos`)",
                   data=_data_de_arquivo(ctx.config.caminho("execucao.consultas")),
-                  detalhe=f"{feitas}/{len(tabelas)} termos com aceite do ReT")
+                  detalhe=f"{feitas}/{len(tabelas)} termos com aceite do ReT ou só com "
+                         f"sugestões")
 
 
 def _medida_sintaxe(ctx):
