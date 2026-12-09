@@ -8,12 +8,11 @@ de modo que a STR seja reprodutível a partir do quadro e não divirja dele sem 
 ## Requirements
 
 ### Requirement: STR é a união do quadro da faceta
-A STR esperada de uma faceta SHALL conter todo termo das linhas "Termo livre", "Descritores
-correspondentes" e "Termos sinônimos ou relacionados" do QT dessa faceta, nos idiomas do
-cabeçalho, uma única vez, exceto o subsumido. A STR é transformação básica do QT para
+A STR esperada de uma faceta SHALL conter todo termo das linhas `livre`, `descritores` e
+`relacionados` do quadro dessa faceta, nos idiomas do quadro, uma única vez, exceto o subsumido. A STR é transformação básica do QT para
 validação visual e não é string executável: ela MUST NOT aplicar singularização, variante de
 padrão, ordenação operacional nem sintaxe de base. A ordem SHALL ser a dos idiomas do
-cabeçalho; dentro do idioma, a das linhas (termo livre, descritores correspondentes, termos
+quadro; dentro do idioma, a das linhas (termo livre, descritores correspondentes, termos
 sinônimos ou relacionados); dentro da linha, a do QT.
 
 #### Scenario: Termo acrescentado ao quadro
@@ -90,8 +89,8 @@ subsunção MUST NOT admitir flexão, troca de acento nem separação de hífen.
 ### Requirement: Geração exibe antes de gravar
 `strings gerar` SHALL exibir, por faceta, os termos que a STR esperada acrescenta e retira
 em relação à STR do protocolo, e os subsumidos com o termo que os subsume, sem gravar. Com
-`--gravar`, MUST reescrever só as células de string da tabela "Strings de busca por faceta",
-e nenhum outro trecho do protocolo.
+`--gravar`, MUST reescrever só o campo `string` de cada entrada de "Strings de busca por faceta", em
+`[protocolo] expressoes`, e nenhum outro trecho dos arquivos do protocolo.
 
 #### Scenario: Ensaio
 - **WHEN** se executa `python3 -m rsl strings gerar` com STR3 diferente da esperada
@@ -104,8 +103,8 @@ e nenhum outro trecho do protocolo.
 
 #### Scenario: Gravação
 - **WHEN** se executa `python3 -m rsl strings gerar --gravar`
-- **THEN** a tabela de STRs do protocolo passa a conter as STRs esperadas; o restante do
-  arquivo fica idêntico, byte a byte; e `rsl documentos validar` não reprova por STR divergente
+- **THEN** as entradas de STR do protocolo passam a conter as STRs esperadas; o restante do
+  arquivo e os demais arquivos do protocolo ficam idênticos, byte a byte; e `rsl documentos validar` não reprova por STR divergente
 
 #### Scenario: Gravação interrompida
 - **WHEN** a gravação falha antes de terminar
