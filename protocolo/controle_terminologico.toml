@@ -249,32 +249,24 @@ faceta = "FCT2"
 idioma = "pt"
 termo = "educação escolar"
 aceite_ReT = true
-contagem = "nao_contavel"
-origem = "substantivo de processo ou de área, sem plural"
 
 [[termos]]
 faceta = "FCT2"
 idioma = "pt"
 termo = "educação formal"
 aceite_ReT = true
-contagem = "nao_contavel"
-origem = "substantivo de processo ou de área, sem plural"
 
 [[termos]]
 faceta = "FCT2"
 idioma = "pt"
 termo = "educação básica"
 aceite_ReT = true
-contagem = "nao_contavel"
-origem = "substantivo de processo ou de área, sem plural"
 
 [[termos]]
 faceta = "FCT2"
 idioma = "pt"
 termo = "educação superior"
 aceite_ReT = true
-contagem = "nao_contavel"
-origem = "substantivo de processo ou de área, sem plural"
 
 [[termos]]
 faceta = "FCT2"
@@ -299,80 +291,60 @@ faceta = "FCT2"
 idioma = "pt"
 termo = "educação infantil"
 aceite_ReT = true
-contagem = "nao_contavel"
-origem = "substantivo de processo ou de área, sem plural"
 
 [[termos]]
 faceta = "FCT2"
 idioma = "pt"
 termo = "educação profissional"
 aceite_ReT = true
-contagem = "nao_contavel"
-origem = "substantivo de processo ou de área, sem plural"
 
 [[termos]]
 faceta = "FCT2"
 idioma = "pt"
 termo = "educação especial"
 aceite_ReT = true
-contagem = "nao_contavel"
-origem = "substantivo de processo ou de área, sem plural"
 
 [[termos]]
 faceta = "FCT2"
 idioma = "pt"
 termo = "educação inclusiva"
 aceite_ReT = true
-contagem = "nao_contavel"
-origem = "substantivo de processo ou de área, sem plural"
 
 [[termos]]
 faceta = "FCT2"
 idioma = "pt"
 termo = "educação a distância"
 aceite_ReT = true
-contagem = "nao_contavel"
-origem = "substantivo de processo ou de área, sem plural"
 
 [[termos]]
 faceta = "FCT2"
 idioma = "pt"
 termo = "educação matemática"
 aceite_ReT = true
-contagem = "nao_contavel"
-origem = "substantivo de processo ou de área, sem plural"
 
 [[termos]]
 faceta = "FCT2"
 idioma = "pt"
 termo = "educação científica"
 aceite_ReT = true
-contagem = "nao_contavel"
-origem = "substantivo de processo ou de área, sem plural"
 
 [[termos]]
 faceta = "FCT2"
 idioma = "pt"
 termo = "educação de adultos"
 aceite_ReT = true
-contagem = "nao_contavel"
-origem = "substantivo de processo ou de área, sem plural"
 
 [[termos]]
 faceta = "FCT2"
 idioma = "pt"
 termo = "formação de professores"
 aceite_ReT = true
-contagem = "nao_contavel"
-origem = "substantivo de processo ou de área, sem plural"
 
 [[termos]]
 faceta = "FCT2"
 idioma = "pt"
 termo = "formação docente"
 aceite_ReT = true
-contagem = "nao_contavel"
-origem = "substantivo de processo ou de área, sem plural"
 
 [[termos]]
 faceta = "FCT2"
@@ -393,29 +365,21 @@ termo = "ensino escolar"
 faceta = "FCT2"
 idioma = "pt"
 termo = "educação técnica"
-contagem = "nao_contavel"
-origem = "substantivo de processo ou de área, sem plural"
 
 [[termos]]
 faceta = "FCT2"
 idioma = "pt"
 termo = "educação online"
-contagem = "nao_contavel"
-origem = "substantivo de processo ou de área, sem plural"
 
 [[termos]]
 faceta = "FCT2"
 idioma = "pt"
 termo = "educação digital"
-contagem = "nao_contavel"
-origem = "substantivo de processo ou de área, sem plural"
 
 [[termos]]
 faceta = "FCT2"
 idioma = "pt"
 termo = "educação linguística"
-contagem = "nao_contavel"
-origem = "substantivo de processo ou de área, sem plural"
 
 [[termos]]
 faceta = "FCT2"
@@ -637,16 +601,12 @@ faceta = "FCT2"
 idioma = "es"
 termo = "educación formal"
 aceite_ReT = true
-contagem = "nao_contavel"
-origem = "substantivo de processo ou de área, sem plural; mesmo tratamento do equivalente em pt (decisão do pesquisador)"
 
 [[termos]]
 faceta = "FCT2"
 idioma = "es"
 termo = "educación básica"
 aceite_ReT = true
-contagem = "nao_contavel"
-origem = "substantivo de processo ou de área, sem plural; mesmo tratamento do equivalente em pt (decisão do pesquisador)"
 
 [[termos]]
 faceta = "FCT2"
@@ -661,32 +621,24 @@ faceta = "FCT2"
 idioma = "es"
 termo = "educación especial"
 aceite_ReT = true
-contagem = "nao_contavel"
-origem = "substantivo de processo ou de área, sem plural; mesmo tratamento do equivalente em pt (decisão do pesquisador)"
 
 [[termos]]
 faceta = "FCT2"
 idioma = "es"
 termo = "educación inclusiva"
 aceite_ReT = true
-contagem = "nao_contavel"
-origem = "substantivo de processo ou de área, sem plural; mesmo tratamento do equivalente em pt (decisão do pesquisador)"
 
 [[termos]]
 faceta = "FCT2"
 idioma = "es"
 termo = "educación a distancia"
 aceite_ReT = true
-contagem = "nao_contavel"
-origem = "substantivo de processo ou de área, sem plural; mesmo tratamento do equivalente em pt (decisão do pesquisador)"
 
 [[termos]]
 faceta = "FCT2"
 idioma = "es"
 termo = "educación de adultos"
 aceite_ReT = true
-contagem = "nao_contavel"
-origem = "substantivo de processo ou de área, sem plural; mesmo tratamento do equivalente em pt (decisão do pesquisador)"
 
 [[termos]]
 faceta = "FCT2"
@@ -717,38 +669,28 @@ origem = "substantivo de processo ou de área, sem plural; mesmo tratamento do e
 faceta = "FCT2"
 idioma = "es"
 termo = "educación escolar"
-contagem = "nao_contavel"
-origem = "substantivo de processo ou de área, sem plural; mesmo tratamento do equivalente em pt (decisão do pesquisador)"
 
 [[termos]]
 faceta = "FCT2"
 idioma = "es"
 termo = "educación superior"
 aceite_ReT = true
-contagem = "nao_contavel"
-origem = "substantivo de processo ou de área, sem plural; mesmo tratamento do equivalente em pt (decisão do pesquisador)"
 
 [[termos]]
 faceta = "FCT2"
 idioma = "es"
 termo = "educación primaria"
-contagem = "nao_contavel"
-origem = "substantivo de processo ou de área, sem plural; mesmo tratamento do equivalente em pt (decisão do pesquisador)"
 
 [[termos]]
 faceta = "FCT2"
 idioma = "es"
 termo = "educación secundaria"
-contagem = "nao_contavel"
-origem = "substantivo de processo ou de área, sem plural; mesmo tratamento do equivalente em pt (decisão do pesquisador)"
 
 [[termos]]
 faceta = "FCT2"
 idioma = "es"
 termo = "educación infantil"
 aceite_ReT = true
-contagem = "nao_contavel"
-origem = "substantivo de processo ou de área, sem plural; mesmo tratamento do equivalente em pt (decisão do pesquisador)"
 
 [[termos]]
 faceta = "FCT2"
@@ -766,36 +708,26 @@ aceite_ReT = true
 faceta = "FCT2"
 idioma = "es"
 termo = "educación en línea"
-contagem = "nao_contavel"
-origem = "substantivo de processo ou de área, sem plural; mesmo tratamento do equivalente em pt (decisão do pesquisador)"
 
 [[termos]]
 faceta = "FCT2"
 idioma = "es"
 termo = "educación digital"
-contagem = "nao_contavel"
-origem = "substantivo de processo ou de área, sem plural; mesmo tratamento do equivalente em pt (decisão do pesquisador)"
 
 [[termos]]
 faceta = "FCT2"
 idioma = "es"
 termo = "educación matemática"
-contagem = "nao_contavel"
-origem = "substantivo de processo ou de área, sem plural; mesmo tratamento do equivalente em pt (decisão do pesquisador)"
 
 [[termos]]
 faceta = "FCT2"
 idioma = "es"
 termo = "educación científica"
-contagem = "nao_contavel"
-origem = "substantivo de processo ou de área, sem plural; mesmo tratamento do equivalente em pt (decisão do pesquisador)"
 
 [[termos]]
 faceta = "FCT2"
 idioma = "es"
 termo = "educación lingüística"
-contagem = "nao_contavel"
-origem = "substantivo de processo ou de área, sem plural; mesmo tratamento do equivalente em pt (decisão do pesquisador)"
 
 [[termos]]
 faceta = "FCT2"
@@ -1337,3 +1269,21 @@ aceite_ReT = true
 faceta = "FCT4"
 idioma = "es"
 termo = "factor contextual"
+
+[[palavras]]
+forma = "educação"
+idioma = "pt"
+contagem = "nao_contavel"
+origem = "substantivo de processo ou de área, sem plural"
+
+[[palavras]]
+forma = "educación"
+idioma = "es"
+contagem = "nao_contavel"
+origem = "substantivo de processo ou de área, sem plural; mesmo tratamento do equivalente em pt (decisão do pesquisador)"
+
+[[palavras]]
+forma = "formação"
+idioma = "pt"
+contagem = "nao_contavel"
+origem = "substantivo de processo ou de área, sem plural"
