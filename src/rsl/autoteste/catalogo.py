@@ -197,6 +197,52 @@ def _casos_forma(g, e, g0, t):
           f"item de script com linha de continuação — {com.onde}: `{folha}`")
 
 
+def _casos_lock(ctx, g, e):
+    """`carrega` sobre uma raiz temporária: o lock separa as skills, e o lock ilegível é
+    DADOS."""
+    def raiz_com(lock):
+        d = tempfile.mkdtemp(prefix="rsl-lock-")
+        for nome in ("ferramenta", "propria"):
+            os.makedirs(os.path.join(d, C.SKILLS, nome))
+            with open(os.path.join(d, C.SKILLS, nome, "SKILL.md"), "w", encoding="utf-8") as fh:
+                fh.write(f"---\nname: {nome}\n---\n")
+        if lock is not None:
+            with open(os.path.join(d, C.LOCK), "w", encoding="utf-8") as fh:
+                fh.write(lock)
+        return d
+
+    import shutil                                                    # noqa: PLC0415
+    from pathlib import Path                                         # noqa: PLC0415
+    d = raiz_com('{"skills": {"ferramenta": {}, "sem-pasta": {}}}')
+    try:
+        x = C.carrega(ctx.config, Path(d))
+        g.testa("lock separa a skill de terceiros e ignora entrada sem pasta",
+                set(x.skills) == {"propria"} and x.terceiros == {"ferramenta"},
+                f"{sorted(x.skills)}, {sorted(x.terceiros)}")
+    finally:
+        shutil.rmtree(d)
+    d = raiz_com(None)
+    try:
+        x = C.carrega(ctx.config, Path(d))
+        g.testa("sem skills-lock.json, toda pasta é skill do catálogo",
+                set(x.skills) == {"ferramenta", "propria"} and not x.terceiros,
+                f"{sorted(x.skills)}, {sorted(x.terceiros)}")
+        m = dataclasses.replace(e, skills={**e.skills, "ferramenta": x.skills["ferramenta"]})
+        _caso(g, "sem lock, skill não citada é órfã", m, e, "skill_orfa",
+              "skill não citada em nenhum passo: `ferramenta`")
+    finally:
+        shutil.rmtree(d)
+    for nome, lock in (("JSON inválido", "{não é json"), ("`skills` que não é tabela",
+                                                         '{"skills": []}')):
+        d = raiz_com(lock)
+        try:
+            cod, msgs = resultado(lambda: C.carrega(ctx.config, Path(d)))
+            g.testa(f"lock ilegível ({nome}) é DADOS e nomeia o arquivo",
+                    cod == D and any(C.LOCK in m for m in msgs), f"{cod}, {msgs[:1]}")
+        finally:
+            shutil.rmtree(d)
+
+
 def _guia_pela_chave(ctx, g, t, g0):
     """O guia é o de `[protocolo] guia`: apontada a chave para uma cópia, numa configuração
     em memória, o catálogo deriva da cópia. A cópia difere do guia corrente no nome do
@@ -246,6 +292,29 @@ def casos(ctx, g):
     m = dataclasses.replace(e, skills={**e.skills, nova: f"---\nname: {nova}\n---\n"})
     _caso(g, "skill existente não citada", m, e, "skill_orfa",
           f"skill não citada em nenhum passo: `{nova}`")
+
+    # skills de terceiros (entrada em skills-lock.json): fora do catálogo
+    terc = "skill-terceiros-autoteste"
+    m = dataclasses.replace(e, terceiros=e.terceiros | {terc}, guia=_troca_linha(
+        t, n_skill, t.split("\n")[n_skill - 1] + f"; `{terc}`"))
+    _caso(g, "skill de terceiros citada", m, e, "skill_terceiros",
+          f"skill de terceiros `{terc}`")
+    gm = C.le_guia(m.guia, m.grupos, m.comandos, m.nome_guia)
+    g.testa("skill de terceiros citada não aparece no índice por skill",
+            all(x["skill"] != terc for x in C.visoes(m, gm)["skills"]), "aparece")
+    m = dataclasses.replace(e, terceiros=e.terceiros | {terc})
+    g.testa("skill de terceiros não citada é aprovada", not _executa()(m),
+            f"{_executa()(m)[:1]}")
+    v = C.visoes(m, g0)
+    g.testa("skill de terceiros não aparece no índice por skill nem no --json",
+            all(x["skill"] != terc for x in v["skills"])
+            and terc not in json.dumps(v, ensure_ascii=False), "aparece")
+    n = len(m.terceiros)
+    g.testa("o relato informa quantas skills de terceiros ficaram fora do catálogo",
+            f"fora do catálogo (com entrada em `{C.LOCK}`): {n}." in C.renderiza(m, g0)
+            and terc not in C.renderiza(m, g0), f"esperado {n}")
+
+    _casos_lock(ctx, g, e)
 
     pasta = sorted(e.skills)[0]
     m = dataclasses.replace(e, skills={**e.skills, pasta: re.sub(
