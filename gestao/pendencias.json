@@ -63,6 +63,15 @@
       "bloqueia": "as três filtragens (M3/E3) e, pelo plano §7, a busca definitiva",
       "acao_sugerida": "confirmar os dois nomes no plano §4.2 e na planilha de competências; não confirmados até o marco, decidir entre continuidade e replanejamento e registrar a decisão.",
       "responsavel": "pesquisador"
+    },
+    {
+      "id": "PD47",
+      "categoria": "protocolo",
+      "descricao": "A alocação de pessoas por procedimento saiu do protocolo (decisão de 2026-12-09, change decomposicao-do-protocolo): a coluna Responsável foi descartada na migração, e o campo `responsavel` reprova nomeando o plano. O plano ainda não tem o arquivo de tarefas que a receberia, nem a chave em `[gestao.plano]`.",
+      "origem": "verificação da change decomposicao-do-protocolo (2026-12-09)",
+      "bloqueia": "o registro de quem executa cada procedimento P1..Pn",
+      "acao_sugerida": "criar o arquivo de tarefas do plano, com a chave em `[gestao.plano]`, e nele atribuir cada procedimento; a change que o criar ajusta a mensagem do campo retirado para citar a chave nova.",
+      "responsavel": "pesquisador"
     }
   ]
 }

@@ -10,8 +10,8 @@ temporário, nunca no protocolo configurado.
 
 import copy
 import os
-import re
 import tempfile
+import tomllib
 
 from .. import geracao
 from .. import gramatica as G
@@ -19,22 +19,24 @@ from ..geracao import (analisa_termo, composicao_generica, esperada, gera, strin
                        subsume, tem_marca_de_base)
 from ..leitura import LINHAS, instrumentos_do_termo
 from ..saida import Saida
-from . import conferir_texto, registro_coerente, resultado
-from .textos import coluna, edita_celula, sub_na_linha
+from . import dado_protocolo as DP
+from . import registro_coerente, resultado
 
 R, OK = Saida.REPROVADO, Saida.OK
 INVENTADO = "termo inventado na string"
 
 
-def _grava_em_copia(ctx, texto):
-    """Executa `strings gerar --gravar` sobre uma cópia temporária de `texto`.
+def _grava_em_copia(ctx, textos):
+    """Executa `strings gerar --gravar` sobre uma cópia temporária do arquivo de
+    `[protocolo] expressoes` de `textos` (os textos dos arquivos do protocolo).
 
     Devolve (código, texto do arquivo depois). O arquivo temporário é removido."""
-    fd, caminho = tempfile.mkstemp(prefix="rsl_autoteste_", suffix=".md")
+    fd, caminho = tempfile.mkstemp(prefix="rsl_autoteste_", suffix=".toml")
     try:
         with os.fdopen(fd, "w", encoding="utf-8", newline="") as fh:
-            fh.write(texto)
-        cod = gera(ctx.com_texto(texto), gravar=True, caminho=caminho, saida=lambda *_: None)
+            fh.write(textos["expressoes"])
+        cod = gera(DP.com_dados(ctx, textos), gravar=True, caminho=caminho,
+                   saida=lambda *_: None)
         with open(caminho, encoding="utf-8", newline="") as fh:
             return Saida(cod), fh.read()
     finally:
@@ -43,21 +45,22 @@ def _grava_em_copia(ctx, texto):
 
 
 def casos(ctx, g):
-    t, d = ctx.texto, ctx.protocolo()
-    L = d["locais"]
-    executa = conferir_texto(ctx)
+    t, d = DP.textos(ctx), ctx.protocolo()
+    executa = DP.conferir_dados(ctx)
     f1 = d["facetas"][0]["id"]
     fn = d["facetas"][-1]["id"]
-    idx_str1 = L["string"][f1]
+
+    def str1(funcao, fid=f1):
+        return DP.troca_string(t, fid, funcao)
 
     # STR editada à mão: termo fora do quadro acrescentado, termo do quadro retirado e
     # subsumido reintroduzido. Os dois últimos só a igualdade com a STR gerada reprova.
     g.espera("STR com termo acrescentado à mão",
-             sub_na_linha(t, idx_str1, r'\("', f'("{INVENTADO}" OR "'), t, executa, R,
+             str1(lambda c: c.replace('("', f'("{INVENTADO}" OR "', 1)), t, executa, R,
              ("difere da STR gerada", INVENTADO))
     primeiro = d["strings"][f1]["literais"][0]
     g.espera("STR com termo do quadro retirado à mão",
-             sub_na_linha(t, idx_str1, re.escape(f'"{primeiro}" OR '), ""), t, executa, R,
+             str1(lambda c: c.replace(f'"{primeiro}" OR ', "", 1)), t, executa, R,
              ("difere da STR gerada", "a menos", repr(primeiro)))
     sub = None
     for f in d["tabelas"]:
@@ -71,33 +74,34 @@ def casos(ctx, g):
     else:
         fs, termo, por = sub
         g.espera("STR com subsumido reintroduzido à mão",
-                 sub_na_linha(t, L["string"][fs], r'\("', f'("{termo}" OR "'), t, executa,
+                 str1(lambda c: c.replace('("', f'("{termo}" OR "', 1), fs), t, executa,
                  R, ("difere da STR gerada", f"{termo!r} (subsumido por {por!r})"))
 
     # Termo em duplicidade na STR: a leitura deduplica a lista que se compara, e sem o
     # registro da repetição a STR repetida passaria em `documentos validar` e não seria
     # regravada.
-    repetida = sub_na_linha(t, idx_str1, r'\("', f'("{primeiro}" OR "')
+    repetida = str1(lambda c: c.replace('("', f'("{primeiro}" OR "', 1))
     g.espera("STR com termo em duplicidade", repetida, t, executa, R,
              ("DUPLICIDADE", repr(primeiro), "2 ocorrências"))
     cod, depois = _grava_em_copia(ctx, repetida)
     g.testa("gravação desfaz a duplicidade e preserva o restante byte a byte",
-            repetida != t and cod == OK and depois == t,
-            f"código {cod.name}, {'igual' if depois == t else 'diferente'} do corrente")
+            repetida != t and cod == OK and depois == t["expressoes"],
+            f"código {cod.name}, {'igual' if depois == t['expressoes'] else 'diferente'} do "
+            f"corrente")
 
     # Termo livre da primeira faceta acrescentado à linha "Termo livre" da última: atribuição
     # única violada, e a gravação recusada sem tocar no arquivo.
-    q1, qn = L["quadro"][f1], L["quadro"][fn]
     livre = G.R_LIVRE.interno
     idioma = d["idiomas"][0]
     termo_f1 = next(f for f in d["tabelas"] if f["id"] == f1)["linhas"][idioma][livre][0]
-    dup = edita_celula(t, qn[livre], coluna(t, qn["cabecalho"], idioma),
-                       lambda c: f"{c}, {termo_f1}")
+    dup = DP.troca_lista(t, fn, livre, idioma, lambda c: c + [termo_f1])
     g.espera("termo em duas facetas do quadro", dup, t, executa, R,
              ("atribuição única", repr(termo_f1), f1, fn))
     cod, depois = _grava_em_copia(ctx, dup)
-    g.testa("gravação recusada com termo em duas facetas", cod == R and depois == dup,
-            f"código {cod.name}, arquivo {'intacto' if depois == dup else 'ALTERADO'}")
+    g.testa("gravação recusada com termo em duas facetas",
+            cod == R and depois == dup["expressoes"],
+            f"código {cod.name}, arquivo "
+            f"{'intacto' if depois == dup['expressoes'] else 'ALTERADO'}")
 
     # Termo de "Termos sinônimos ou relacionados": a linha compõe a STR. O termo entra no
     # último idioma, de modo que a linha, última do quadro, fecha a STR; a decisão do ReT
@@ -110,21 +114,18 @@ def casos(ctx, g):
         g.falha("mutação não aplicável: nenhum instrumento planejado para o termo de "
                 "sinônimos do último idioma")
     else:
-        com_rel = edita_celula(
-            t, q1[rel], coluna(t, q1["cabecalho"], ultimo_idioma),
-            lambda c: f"{c}, {so_rel}" if c.strip() else so_rel)
+        com_rel = DP.troca_lista(t, f1, rel, ultimo_idioma, lambda c: c + [so_rel])
         registro = registro_coerente(d, [(f1, ultimo_idioma, so_rel, rel)])
-        executa_rel = conferir_texto(ctx.com_validacao(registro))
+        executa_rel = DP.conferir_dados(ctx.com_validacao(registro))
         g.espera("termo de 'Termos sinônimos ou relacionados' ausente da STR", com_rel, t,
                  executa_rel, R, ("difere da STR gerada", "a menos", repr(so_rel)))
-        na_str = edita_celula(com_rel, idx_str1, 2,
-                              lambda c: f'{c.rstrip()[:-1]} OR "{so_rel}")')
+        na_str = DP.troca_string(com_rel, f1, lambda c: f'{c.rstrip()[:-1]} OR "{so_rel}")')
         cod, mensagens = resultado(lambda: executa_rel(na_str))
         # A cópia muda a STR sem regerar os procedimentos: a divergência deles é esperada.
         # O que se prova é que o termo de sinônimos, posto na STR, não reprova por si. A
-        # presença do termo se confere no texto, não pela diferença: `edita_celula` normaliza
-        # a célula, e a diferença existiria mesmo sem o termo.
-        entrou = f'"{so_rel}"' in na_str
+        # presença do termo se confere no texto da STR, não pela diferença.
+        entrou = f'"{so_rel}"' in DP.string({"expressoes": tomllib.loads(
+            na_str["expressoes"])}, f1)["string"]
         proprios = [m for m in mensagens
                     if so_rel in m or "difere da STR gerada" in m or "consta das linhas" in m]
         g.testa("termo de 'Termos sinônimos ou relacionados' na STR não reprova por ele",
@@ -133,11 +134,12 @@ def casos(ctx, g):
 
     # Gravação: STR defasada regravada volta a ser, byte a byte, o documento corrente —
     # que o autoteste só roda sobre documento aprovado, com as STRs iguais às geradas.
-    defasada = sub_na_linha(t, idx_str1, r'\("', f'("{INVENTADO}" OR "')
+    defasada = str1(lambda c: c.replace('("', f'("{INVENTADO}" OR "', 1))
     cod, depois = _grava_em_copia(ctx, defasada)
     g.testa("gravação regenera a STR e preserva o restante byte a byte",
-            defasada != t and cod == OK and depois == t,
-            f"código {cod.name}, {'igual' if depois == t else 'diferente'} do corrente")
+            defasada != t and cod == OK and depois == t["expressoes"],
+            f"código {cod.name}, {'igual' if depois == t['expressoes'] else 'diferente'} do "
+            f"corrente")
 
     # Os dois caminhos de gravação da STR: `strings gerar --gravar` e `termos validar
     # --gravar` produzem o mesmo texto, e o segundo não altera o quadro.
@@ -147,12 +149,12 @@ def casos(ctx, g):
     cod_s, texto_s = _grava_em_copia(ctx, defasada)
     with tempfile.TemporaryDirectory() as tmp:
         ctx_t, _ = _ctx_temp(ctx, tmp, ctx.texto_validacao, texto_protocolo=defasada)
-        proto = ctx_t.config.protocolo()
-        d_antes = ctx.com_texto(defasada).protocolo()
+        proto = DP.caminhos(ctx_t.config)["expressoes"]
+        d_antes = DP.com_dados(ctx, defasada).protocolo()
         cod_v = V.cmd_validar(ctx_t, types.SimpleNamespace(gravar=True, listar=False),
                               chamar=rede_falsa()[0], emite=lambda *_: None)
         texto_v = proto.read_text(encoding="utf-8")
-        d_depois = ctx.com_texto(texto_v).protocolo()
+        d_depois = DP.com_dados(ctx_t, DP.em_disco(ctx_t.config)).protocolo()
     g.testa("`strings gerar --gravar` e `termos validar --gravar` produzem o mesmo texto, e o "
             "segundo não altera o quadro",
             cod_s == OK and cod_v == OK and texto_s == texto_v
@@ -269,12 +271,15 @@ PARES_SUBSUNCAO = (
 )
 
 
-def _grava_interrompida(ctx, texto):
-    """`strings gerar --gravar` numa cópia, com a renomeação final forçada a falhar.
+def _grava_interrompida(ctx, textos):
+    """`strings gerar --gravar` numa cópia do arquivo de `[protocolo] expressoes`, com a
+    renomeação final forçada a falhar.
 
     Devolve (arquivo intacto, temporários restantes na pasta, exceção propagada)."""
     pasta = tempfile.mkdtemp(prefix="rsl_autoteste_")
-    caminho = os.path.join(pasta, "protocolo.md")
+    nome = "expressoes.toml"
+    caminho = os.path.join(pasta, nome)
+    texto = textos["expressoes"]
     with open(caminho, "w", encoding="utf-8", newline="") as fh:
         fh.write(texto)
     original, erro = geracao.os.replace, False
@@ -284,14 +289,14 @@ def _grava_interrompida(ctx, texto):
 
     geracao.os.replace = falha
     try:
-        gera(ctx.com_texto(texto), gravar=True, caminho=caminho, saida=lambda *_: None)
+        gera(DP.com_dados(ctx, textos), gravar=True, caminho=caminho, saida=lambda *_: None)
     except OSError:
         erro = True
     finally:
         geracao.os.replace = original
     with open(caminho, encoding="utf-8", newline="") as fh:
         intacto = fh.read() == texto
-    restos = sorted(n for n in os.listdir(pasta) if n != "protocolo.md")
+    restos = sorted(n for n in os.listdir(pasta) if n != nome)
     for n in os.listdir(pasta):
         os.unlink(os.path.join(pasta, n))
     os.rmdir(pasta)

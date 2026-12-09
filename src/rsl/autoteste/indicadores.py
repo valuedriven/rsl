@@ -31,6 +31,7 @@ from ..memo import Memo, le_toml
 from ..procedimentos import composicao_da_base
 from ..saida import Saida
 from .busca import _em_cache, _ris, _ris_sim, _roda_analise
+from . import dado_protocolo as DP
 
 
 def _calcula(b):
@@ -228,7 +229,7 @@ def _sintetico(ctx, g):
             G.EXPRESSAO_CONTROLE = declarado
         # O relatório transcreve texto do protocolo (a finalidade de cada expressão): o nome
         # declarado que ainda aparece tem de vir de lá, e não de literal do código.
-        fora = _fora_do_documento(texto_trocado, declarado, ctx.texto)
+        fora = _fora_do_documento(texto_trocado, declarado, DP.prosa(ctx))
         g.testa("com o nome do papel trocado, o relatório sintético exibe o nome trocado e "
                 "não o declarado, salvo onde transcreve o protocolo",
                 ensaio in texto_trocado and not fora, f"{fora[:2]}")

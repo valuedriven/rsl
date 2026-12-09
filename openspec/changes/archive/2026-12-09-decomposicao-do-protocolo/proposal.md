@@ -4,9 +4,7 @@
 
 O protocolo de busca é um Markdown lido por tabelas, títulos e cabeçalhos: a forma do
 documento é contrato do leitor, e cada entidade (questão, quadro, expressões, critérios,
-fontes) fica misturada num só arquivo. O registro das execuções em JSON escapa as aspas das
-consultas, justamente a parte que se audita. A conferência de caminho literal não pega
-caminho com marcador nem caminho antigo.
+fontes) fica misturada num só arquivo.
 
 ## What Changes
 
@@ -18,9 +16,6 @@ caminho com marcador nem caminho antigo.
   `[protocolo] termos`.
 - `protocolo gerar` grava o protocolo de busca legível, em `[relato] protocolo` (`docs/`);
   `documentos validar` reprova o gerado defasado.
-- **BREAKING** O registro das execuções passa a TOML (`registro_coleta.toml`), mesmo conteúdo.
-- A conferência de caminho literal reprova caminho com marcador (`<base>`, `{base}`) e caminho
-  de chave que já não existe.
 
 ## Capabilities
 
@@ -30,12 +25,13 @@ caminho com marcador nem caminho antigo.
 
 ### Modified Capabilities
 
-- `leitura-do-protocolo`, `gramatica-do-protocolo`, `organizacao-por-entidades`,
-  `registro-das-execucoes`; e os requisitos que citam forma Markdown do protocolo (lista no
+- `leitura-do-protocolo`, `gramatica-do-protocolo`, `organizacao-por-entidades`; e os requisitos que citam forma Markdown do protocolo (lista no
   design).
 
 ## Fora de escopo
 
 - `analise.md`, `geral.md` e o guia continuam em Markdown.
+- O registro das execuções em TOML (change `registro-das-execucoes-em-toml`) e a conferência
+  de caminho literal por pasta (change `caminho-literal-por-pasta`), separados desta.
 - Reorganizar `src/rsl`; `snapshots_prisma.toml`; extração, busca retrospectiva e
   `mapeamento_zotero.toml` (change `extracao-e-busca-retrospectiva`).

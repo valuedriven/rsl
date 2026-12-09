@@ -32,12 +32,14 @@ ESQUEMA = {
     "conferencia": ("dimensoes_criterio", "dimensao_recorte"),
     "busca": ("ano_recencia", "amostra_sensibilidade"),
     "termos": ("pausa", "novas_tentativas", "espera_nova_tentativa"),
-    "protocolo": ("pasta", "busca", "analise", "geral", "guia", "sementes", "glossario",
-                  "termos"),
+    "protocolo": ("pasta", "questoes", "controle_terminologico", "expressoes", "criterios",
+                  "revocacao", "fontes", "procedimentos", "instrumentos", "analise", "geral",
+                  "guia", "sementes", "glossario", "termos"),
     "gestao": ("pasta", "decisoes", "pendencias", "avaliacao",
                {"plano": ("introducao", "escopo", "cronograma", "recursos", "custos",
                           "qualidade", "riscos", "uso_ia")}),
     "execucao": ("pasta", "buscas", "registro", "consultas", "sensibilidade"),
+    "relato": ("pasta", "protocolo"),
     "temporarios": ("pasta", "execucoes", "zotero", "metadados", "restauracao"),
     "saidas": ("pasta", "registros", "contagens", "ordem_filtragem", "fidelidade",
                "anatomia", "anatomia_consultas", "candidatos", "leitura_sensibilidade",
@@ -46,9 +48,15 @@ ESQUEMA = {
                "search_collection"),
     "metadados": ("campos",),
 }
-# As três entidades versionadas, cada uma com a sua `pasta` fechada, e a seção dos
-# temporários. Toda chave de caminho de uma entidade fica dentro da sua pasta.
-ENTIDADES = ("protocolo", "gestao", "execucao")
+# As entidades versionadas, cada uma com a sua `pasta` fechada, e a seção dos temporários.
+# Toda chave de caminho de uma entidade fica dentro da sua pasta. `relato` guarda as saídas
+# finais da revisão, geradas a partir das demais (o protocolo de busca legível).
+ENTIDADES = ("protocolo", "gestao", "execucao", "relato")
+# Chaves do protocolo de busca: um arquivo TOML por entidade da revisão, na ordem do protocolo
+# legível. A chave antiga `[protocolo] busca` (um só Markdown) reprova nomeando estas.
+CHAVES_DO_PROTOCOLO = ("questoes", "controle_terminologico", "expressoes", "criterios",
+                       "revocacao", "fontes", "procedimentos", "instrumentos")
+_OITO_CHAVES = ", ".join(f"`[protocolo] {c}`" for c in CHAVES_DO_PROTOCOLO)
 # Campos que o complemento preenche, de fonte externa, quando estão vazios no item.
 CAMPOS_METADADOS = ("resumo", "palavras_chave", "idioma")
 CAMPOS_METADADOS_PADRAO = ("resumo", "palavras_chave")
@@ -82,7 +90,6 @@ def _passou(nova, complemento=""):
 # (chave antiga, chave nova na forma do arquivo) das seções retiradas pela organização por
 # entidade. A mensagem de cada uma nomeia a chave nova.
 MUDOU = {
-    "documentos.protocolo.busca": "[protocolo] busca",
     "documentos.protocolo.analise": "[protocolo] analise",
     "documentos.informacoes_gerais": "[protocolo] geral",
     "documentos.guia": "[protocolo] guia",
@@ -102,6 +109,10 @@ _PLANO = ("o plano se divide em um arquivo por seção de primeiro nível, local
           "chaves de `[gestao.plano]` (`introducao`, `escopo`, `cronograma`, `recursos`, "
           "`custos`, `qualidade`, `riscos`, `uso_ia`)" + _RETIRAR)
 RETIRADAS = {
+    "protocolo.busca": f"o protocolo de busca se decompõe em um arquivo TOML por entidade: "
+                       f"{_OITO_CHAVES}" + _RETIRAR,
+    "documentos.protocolo.busca": f"o protocolo de busca se decompõe em um arquivo TOML por "
+                                  f"entidade: {_OITO_CHAVES}" + _RETIRAR,
     "padroes.composicao": _ESTRUTURAL, "cores": _ESTRUTURAL, "fichas": _ESTRUTURAL,
     "instrumentos": _ESTRUTURAL, "idiomas": _ESTRUTURAL,
     "padroes.ancoras": "as âncoras vêm da coluna 'Âncora obrigatória' da tabela de facetas "
@@ -174,8 +185,9 @@ for _antiga, _nova in MUDOU.items():
     RETIRADAS.setdefault(_antiga, _passou(_nova))
 # Seções inteiras, depois das chaves: a de chave que já foi tratada nomeia a nova.
 RETIRADAS.update({
-    "documentos.protocolo": "os dois protocolos ficam em `[protocolo] busca` e "
-                            "`[protocolo] analise`" + _RETIRAR,
+    "documentos.protocolo": "o protocolo de busca se decompõe nas chaves de `[protocolo]` "
+                            f"({_OITO_CHAVES}) e o de análise fica em `[protocolo] analise`"
+                            + _RETIRAR,
     "documentos": "a seção `[documentos]` foi retirada: os documentos ficam em `[protocolo]`, "
                   "`[gestao]`, `[gestao.plano]` e `[execucao]`" + _RETIRAR,
     "dados": "a seção `[dados]` foi retirada: os registros ficam em `[execucao]` e os "
@@ -196,10 +208,11 @@ MARCADORES = {"execucao.buscas": "{sigla}",
               "saidas.folha_sondagens": "{base}"}
 
 
-# O protocolo de busca: todo subcomando depende dele, e por isso a carga o confere.
-PROTOCOLO_BUSCA = "protocolo.busca"
+# Os arquivos do protocolo de busca: todo subcomando depende deles, e por isso a carga os
+# confere, um a um, nomeando a chave e o caminho.
+ARQUIVOS_DO_PROTOCOLO = tuple(f"protocolo.{c}" for c in CHAVES_DO_PROTOCOLO)
 # Documentos cuja ausência a carga recusa; os demais, `documentos validar` reprova.
-NA_CARGA = (PROTOCOLO_BUSCA,)
+NA_CARGA = ARQUIVOS_DO_PROTOCOLO
 
 
 def _entradas(chaves):
@@ -315,6 +328,7 @@ GUARDA = {
     "protocolo": "o protocolo",
     "gestao": "a gestão da revisão",
     "execucao": "o artefato da execução",
+    "relato": "o relato",
 }
 
 
@@ -442,8 +456,7 @@ def valida(dado, nome=NOME, gitignore=None, dentro=True):
     if isinstance(dado.get("protocolo"), str):
         raise ConfiguracaoInvalida(
             f"{nome}: a chave `protocolo` não pertence mais à configuração — o protocolo "
-            f"de busca é `[protocolo] busca`; criar a seção `[protocolo]` e mover o valor "
-            f"para `busca`")
+            f"de busca se decompõe em {_OITO_CHAVES}; criar a seção `[protocolo]` com elas")
     for chave, motivo in RETIRADAS.items():
         if _tem(dado, chave):
             raise ConfiguracaoInvalida(
@@ -587,9 +600,10 @@ class Configuracao:
             return None
         return valor[:-len(marca) - 1]
 
-    def protocolo(self):
-        """O protocolo de busca, `[protocolo] busca`, resolvido contra a raiz."""
-        return self.caminho(PROTOCOLO_BUSCA)
+    def arquivos_do_protocolo(self):
+        """Os oito arquivos do protocolo de busca, `{chave: caminho}` na ordem de
+        `CHAVES_DO_PROTOCOLO`, resolvidos contra a raiz."""
+        return {c: self.caminho(f"protocolo.{c}") for c in CHAVES_DO_PROTOCOLO}
 
     def sementes(self):
         """Arquivo de sementes; ausente termina com CONFIGURACAO, nomeando chave e caminho."""

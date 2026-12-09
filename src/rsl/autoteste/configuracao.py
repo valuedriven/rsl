@@ -49,6 +49,27 @@ def casos(ctx, g):
             C.RETIRADAS = guardada
         g.testa(f"com a recusa desligada, o caso falha: chave antiga `{chave}`",
                 not all(x in " ".join(msgs) for x in espera), f"{msgs[:1]}")
+    # Decomposição do protocolo de busca: a chave única `[protocolo] busca` reprova nomeando as
+    # oito que a substituem; com a recusa desligada, o caso deixa de nomeá-las.
+    oito = [f"[protocolo] {c}" for c in C.CHAVES_DO_PROTOCOLO]
+    dado = cfg.com("protocolo.busca", cfg.valor("protocolo.analise"))
+    testa("chave antiga `[protocolo] busca` nomeia as oito chaves novas", valida(dado),
+          ("protocolo.busca", *oito))
+    guardada = C.RETIRADAS
+    C.RETIRADAS = {k: v for k, v in guardada.items() if k != "protocolo.busca"}
+    try:
+        _cod, msgs = resultado(valida(dado))
+    finally:
+        C.RETIRADAS = guardada
+    g.testa("com a recusa desligada, o caso falha: chave antiga `[protocolo] busca`",
+            not all(x in " ".join(msgs) for x in ("protocolo.busca", *oito)), f"{msgs[:1]}")
+    for chave in C.CHAVES_DO_PROTOCOLO:
+        testa(f"chave `[protocolo] {chave}` ausente", valida(cfg.sem(f"protocolo.{chave}")),
+              f"protocolo.{chave}")
+    testa("seção `[relato]` ausente", valida(cfg.sem("relato")), "[relato]")
+    testa("`[relato] protocolo` fora da pasta do relato",
+          valida(cfg.com("relato.protocolo", cfg.valor("protocolo.geral"))),
+          ("[relato] protocolo", "[relato] pasta"))
     testa("registro de consultas ausente", valida(cfg.sem("execucao.consultas")),
           "execucao.consultas")
     testa("arquivo de termos ausente", valida(cfg.sem("protocolo.termos")),
@@ -64,8 +85,6 @@ def casos(ctx, g):
     testa("seção `[planilha]` retirada",
           valida(cfg.com("planilha", {"outra_chave": "x"})),
           "[execucao] consultas")
-    testa("caminho do protocolo de busca ausente", valida(cfg.sem(C.PROTOCOLO_BUSCA)),
-          C.PROTOCOLO_BUSCA)
     # A validação desce à seção de cada entidade: a seção ausente e a chave fora dela reprovam.
     for entidade in C.ENTIDADES:
         testa(f"seção `[{entidade}]` ausente", valida(cfg.sem(entidade)), f"`[{entidade}]`")
@@ -101,9 +120,9 @@ def casos(ctx, g):
     ]
     # `protocolo` na raiz, como texto (a forma anterior), é a seção de hoje escrita errada: a
     # mensagem é própria, e não vem de `RETIRADAS`.
-    testa("`protocolo` na raiz como texto remete a `[protocolo] busca`",
-          valida(cfg.com("protocolo", cfg.valor(C.PROTOCOLO_BUSCA))),
-          ("`protocolo`", "`[protocolo] busca`"))
+    testa("`protocolo` na raiz como texto remete às chaves de `[protocolo]`",
+          valida(cfg.com("protocolo", cfg.valor("protocolo.analise"))),
+          ("`protocolo`", *oito))
     for chave, valor, trechos in retiradas_pasta:
         mutante = cfg.com(chave, valor)
         testa(f"chave retirada `{chave}`, que remete ao lugar novo", valida(mutante), trechos)
@@ -185,15 +204,16 @@ def casos(ctx, g):
               "ausente")
         sem_protocolo = pathlib.Path(tmp) / "sem_protocolo.toml"
         texto = cfg.arquivo.read_text(encoding="utf-8")
-        valor = cfg.valor(C.PROTOCOLO_BUSCA)
-        mutado = texto.replace(f'busca = "{valor}"', f'busca = "{valor}.inexistente"', 1)
-        sem_protocolo.write_text(mutado, encoding="utf-8")
-        if mutado == texto:
-            g.falha("mutação não aplicada: `[protocolo] busca` no config.toml")
-        else:
-            testa("`[protocolo] busca` apontando arquivo inexistente, na carga",
-                  lambda: C.carrega(sem_protocolo),
-                  ("`[protocolo] busca`", f"{valor}.inexistente", "que não existe"))
+        for chave in C.CHAVES_DO_PROTOCOLO:
+            valor = cfg.valor(f"protocolo.{chave}")
+            mutado = texto.replace(f'{chave} = "{valor}"', f'{chave} = "{valor}.inexistente"', 1)
+            sem_protocolo.write_text(mutado, encoding="utf-8")
+            if mutado == texto:
+                g.falha(f"mutação não aplicada: `[protocolo] {chave}` no config.toml")
+            else:
+                testa(f"`[protocolo] {chave}` apontando arquivo inexistente, na carga",
+                      lambda: C.carrega(sem_protocolo),
+                      (f"`[protocolo] {chave}`", f"{valor}.inexistente", "que não existe"))
 
     # Via de acesso, pasta de temporários e cache das exportações (acesso-ao-zotero). Cada
     # recusa tem o controle: a mesma configuração, sem a mutação, passa.
@@ -393,10 +413,10 @@ def _documentos_ausentes(ctx, g):
     from .. import coerencia                                        # noqa: PLC0415
     cfg = ctx.config
     chaves = C.documentos()
-    g.testa("a regra de documento ausente cobre plano, informações gerais, guia e os dois "
-            "protocolos",
+    g.testa("a regra de documento ausente cobre plano, informações gerais, guia e os "
+            "arquivos dos protocolos",
             {"gestao.plano.escopo", "protocolo.geral", "protocolo.guia",
-             C.PROTOCOLO_BUSCA, "protocolo.analise"} <= set(chaves), f"{chaves}")
+             *C.ARQUIVOS_DO_PROTOCOLO, "protocolo.analise"} <= set(chaves), f"{chaves}")
 
     def acusa(funcao, trechos):
         _, msgs = resultado(funcao)
@@ -467,33 +487,33 @@ def _documentos_ausentes(ctx, g):
 
 
 def _protocolo_em_outra_copia(ctx, g):
-    """`[protocolo] busca` apontando outro arquivo, numa cópia, é o lido pelos
+    """`[protocolo] expressoes` apontando outro arquivo, numa cópia, é o lido pelos
     subcomandos — o texto do contexto vem dele — e `configuracao mostrar` exibe o caminho e
     a chave."""
     from .. import relatorio                                        # noqa: PLC0415
     from ..contexto import Contexto                                 # noqa: PLC0415
     cfg = ctx.config
+    chave = "expressoes"
     # A cópia fica na pasta do protocolo (a pasta é fechada) e sai ao fim, ocorra o que ocorrer.
-    copia = C.RAIZ / cfg.valor("protocolo.pasta") / "protocolo_copia_autoteste.md"
-    marca = "<!-- marca do autoteste: protocolo em outra cópia -->\n"
+    copia = C.RAIZ / cfg.valor("protocolo.pasta") / "expressoes_copia_autoteste.toml"
+    marca = "# marca do autoteste: arquivo do protocolo em outra cópia\n"
     try:
-        copia.write_text(marca + cfg.protocolo().read_text(encoding="utf-8"),
+        copia.write_text(marca + cfg.arquivos_do_protocolo()[chave].read_text(encoding="utf-8"),
                          encoding="utf-8")
         # Cópia nova do contexto: a original pode já ter o texto do protocolo em memória.
-        cfg_c = C.Configuracao(cfg.com(C.PROTOCOLO_BUSCA, C.relativo(copia)), cfg.arquivo)
+        cfg_c = C.Configuracao(cfg.com(f"protocolo.{chave}", C.relativo(copia)), cfg.arquivo)
         ctx_c = Contexto(cfg_c)
-        g.testa("`[protocolo] busca` apontado noutra cópia é o arquivo lido",
-                cfg_c.protocolo() == copia and ctx_c.texto.startswith(marca),
-                f"{ctx_c.caminho_protocolo!r} {ctx_c.texto[:40]!r}")
+        lido = ctx_c.arquivos_do_protocolo[chave]
+        g.testa(f"`[protocolo] {chave}` apontado noutra cópia é o arquivo lido",
+                cfg_c.arquivos_do_protocolo()[chave] == copia and lido.startswith(marca),
+                f"{ctx_c.caminhos_do_protocolo[chave]!r} {lido[:40]!r}")
         try:
             texto = relatorio.relatorio(ctx_c, ctx_c.protocolo())
         except Exception as e:                                      # noqa: BLE001
             g.falha(f"`configuracao mostrar` com o protocolo noutra cópia: {e}")
             return
-        g.testa("`configuracao mostrar` exibe o caminho e a chave do protocolo em outra "
-                "cópia",
-                C.relativo(copia) in texto
-                and f"`{C.rotulo(C.PROTOCOLO_BUSCA)}`" in texto,
+        g.testa("`configuracao mostrar` exibe o caminho e a chave do arquivo do protocolo em "
+                "outra cópia", f"{chave} {C.relativo(copia)}" in texto,
                 f"{[l for l in texto.splitlines() if 'protocolo:' in l][:1]}")
     finally:
         copia.unlink(missing_ok=True)

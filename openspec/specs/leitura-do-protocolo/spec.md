@@ -91,16 +91,18 @@ domínio MUST terminar com CONFIGURACAO, nomeando a chave.
 - **THEN** o script termina com erro que nomeia o arquivo e `padroes.capacidade_filtragem`
 
 ### Requirement: Arquivo do protocolo é parametrizado
-O caminho do documento do protocolo a ser lido SHALL vir de `config.toml`. Por ser o que
-localiza o protocolo, esse parâmetro MUST NOT ser sobrescrito pelo protocolo. O caminho do
-próprio `config.toml` é o único fixado: a raiz do projeto.
+O caminho de cada arquivo do protocolo de busca SHALL vir de `config.toml`, pelas chaves de
+`[protocolo]` declaradas em `arquivos-do-protocolo`. Por localizarem o protocolo, esses
+parâmetros MUST NOT ser sobrescritos pelo protocolo. O caminho do próprio `config.toml` é o
+único fixado: a raiz do projeto.
 
 #### Scenario: Outro arquivo de protocolo
-- **WHEN** `config.toml` aponta para outro arquivo de protocolo
-- **THEN** todos os subcomandos leem esse arquivo, e `configuracao mostrar` exibe o caminho em uso
+- **WHEN** `config.toml` aponta `[protocolo] expressoes` para outro arquivo
+- **THEN** todos os subcomandos leem as expressões desse arquivo, e `configuracao mostrar`
+  exibe o caminho em uso
 
 #### Scenario: Protocolo inexistente
-- **WHEN** o caminho configurado não existe
+- **WHEN** o caminho configurado de um arquivo do protocolo não existe
 - **THEN** o subcomando termina com o código CONFIGURACAO e com erro que nomeia o caminho
   e a chave do `config.toml`
 
@@ -236,31 +238,6 @@ com mensagem que nomeie a expressão.
 - **WHEN** a expressão usa `+` ou `and` como conjunção
 - **THEN** a leitura reprova nomeando a expressão e a forma esperada
 
-### Requirement: Cabeçalho da tabela de expressões conferido
-O cabeçalho da tabela "Expressões de busca" SHALL coincidir exatamente, na ordem, com as
-colunas declaradas na gramática: `ID`, `Expressão`, `Finalidade`, `Modo de execução` e
-`Uso dos resultados`. Cabeçalho diferente MUST reprovar a leitura com PROTOCOLO_ILEGIVEL e
-com mensagem que mostre o cabeçalho lido e o esperado. As colunas "Finalidade", "Modo de
-execução" e "Uso dos resultados" são texto livre: o leitor não extrai delas referências,
-notas nem faixa de sensibilidade.
-
-#### Scenario: Coluna renomeada
-- **WHEN** a coluna "Expressão" aparece como "Combinação de Strings"
-- **THEN** a leitura reprova, mostrando o cabeçalho lido e o esperado
-
-#### Scenario: Coluna de execução no nome antigo
-- **WHEN** a tabela traz `ID | Expressão | Finalidade | Execução | Uso dos resultados`
-- **THEN** a leitura reprova com PROTOCOLO_ILEGIVEL, mostrando o cabeçalho esperado, com
-  `Modo de execução`
-
-#### Scenario: Cabeçalho anterior de três colunas
-- **WHEN** a tabela traz `ID | Expressão de busca | Função protocolar`
-- **THEN** a leitura reprova com PROTOCOLO_ILEGIVEL, mostrando o cabeçalho esperado
-
-#### Scenario: Cabeçalho antigo
-- **WHEN** a tabela traz `ID expressão | Natureza | Expressão de busca | Detalhamento`
-- **THEN** a leitura reprova com PROTOCOLO_ILEGIVEL, mostrando o cabeçalho esperado
-
 ### Requirement: Resultado parcial do autoteste declarado
 Quando houver caso não executado, o autoteste SHALL declarar que o resultado é parcial e
 terminar com o código PARCIAL, desde que nenhum caso executado tenha falhado. Havendo
@@ -310,26 +287,6 @@ campo. `config.toml` que ainda traga `padroes.composicao`, `padroes.executada`,
 #### Scenario: Chave de natureza ainda presente
 - **WHEN** `config.toml` traz `[expressoes] natureza_executada` ou `padroes.ancoras`
 - **THEN** o script termina com erro de configuração que nomeia a chave
-
-### Requirement: Idiomas lidos do cabeçalho do quadro
-Cada tabela do controle terminológico SHALL ter cabeçalho `| Termo | idioma | idioma | ... |`.
-A primeira célula é a coluna dos rótulos de linha e MUST ser `Termo`, sem ênfase nem espaços
-nas pontas; outra primeira célula MUST reprovar com PROTOCOLO_ILEGIVEL, nomeando o QT. O idioma de cada coluna é o
-nome no cabeçalho, e não a posição. Os idiomas do projeto SHALL ser os do cabeçalho, e o
-conjunto MUST ser o mesmo em todas as tabelas, sem repetição nem célula vazia.
-
-#### Scenario: Colunas em outra ordem
-- **WHEN** o cabeçalho do QT2 é `| | en | pt | es |`
-- **THEN** os termos da coluna `pt` do QT2 são lidos como português
-
-#### Scenario: Primeira célula fora da forma
-- **WHEN** o cabeçalho do QT1 é `| Linha | pt | en | es |`
-- **THEN** a leitura reprova com PROTOCOLO_ILEGIVEL, nomeando QT1 e a forma
-  `| Termo | idioma | … |`
-
-#### Scenario: Idiomas diferentes entre tabelas
-- **WHEN** o QT4 declara `pt | en` e os demais `pt | en | es`
-- **THEN** a leitura reprova, nomeando a faceta e os idiomas divergentes
 
 ### Requirement: Bases lidas da tabela do protocolo
 As bases SHALL ser lidas da tabela "Bases de dados": identificador `BDn`, sigla e nome. Sigla
@@ -390,32 +347,31 @@ que `--conferir` reprove pelo motivo esperado, nomeando o critério.
   esperado
 
 ### Requirement: Facetas lidas da tabela
-As facetas SHALL ser lidas da tabela "Facetas da questão de revisão", com cabeçalho exato
-`Id faceta | Faceta | Âncora obrigatória`. O identificador SHALL ter a forma `FCTn`, em
-sequência a partir de FCT1, e o nome MUST NOT ser vazio. A coluna "Âncora obrigatória"
-SHALL admitir só `Sim` ou `Não`, sem distinção de caixa. As âncoras são as facetas
-marcadas `Sim`, na ordem da tabela. O leitor MUST NOT extrair nem exigir cor, e hífen
-dentro do nome pertence ao nome.
+As facetas SHALL ser lidas da tabela "Facetas da questão de revisão" de `[protocolo] questoes`,
+uma entrada por faceta com identificador, nome e âncora obrigatória. O identificador SHALL ter
+a forma `FCTn`, em sequência a partir de FCT1, e o nome MUST NOT ser vazio. A âncora
+obrigatória SHALL ser booleana, sem grafia nem caixa a conferir. As âncoras são as facetas marcadas verdadeiras, na ordem do
+arquivo. Hífen dentro do nome pertence ao nome.
 
 #### Scenario: Protocolo atual
-- **WHEN** a tabela marca FCT1 e FCT2 com `Sim` e FCT3 e FCT4 com `Não`
+- **WHEN** o arquivo marca FCT1 e FCT2 como âncora e FCT3 e FCT4 como não âncora
 - **THEN** as âncoras lidas são FCT1 e FCT2, e `configuracao mostrar` as exibe com origem no protocolo
 
 #### Scenario: Nome com hífen
 - **WHEN** o nome de FCT3 é "Práticas do processo de ensino-aprendizagem"
-- **THEN** o nome lido é o texto inteiro da célula
+- **THEN** o nome lido é o texto inteiro do campo
 
 ### Requirement: Tabela de facetas fora da forma reprova
-Valor de âncora fora do domínio, nome vazio, identificador fora da forma ou fora de
+Valor de âncora que não é booleano, nome vazio, identificador fora da forma ou fora de
 sequência e tabela sem nenhuma âncora MUST reprovar com PROTOCOLO_ILEGIVEL, nomeando a
 faceta ou a tabela.
 
 #### Scenario: Âncora fora do domínio
-- **WHEN** a célula "Âncora obrigatória" de FCT2 traz `Talvez`
-- **THEN** a leitura reprova, nomeando FCT2 e os valores admitidos
+- **WHEN** o campo `ancora` de FCT2 traz `"Talvez"`, e não um booleano
+- **THEN** a leitura reprova, nomeando FCT2 e `[protocolo] questoes`
 
 #### Scenario: Nenhuma âncora
-- **WHEN** todas as facetas estão marcadas `Não`
+- **WHEN** todas as facetas têm `ancora = false`
 - **THEN** a leitura reprova, nomeando a tabela de facetas
 
 ### Requirement: Executada e expressão de controle identificadas pela composição
@@ -442,37 +398,6 @@ de expressões e os candidatos. `configuracao mostrar` SHALL exibir a executada 
 - **WHEN** uma cópia acrescenta EB6 = `STR1 AND STR2`
 - **THEN** a leitura reprova, nomeando EB5 e EB6 como candidatas a expressão de controle
 
-### Requirement: Notas operacionais das expressões
-A seção "Expressões de busca" MAY admitir a subseção opcional `### Notas operacionais`,
-com uma tabela de explicação das expressões. A subseção é texto humano: o leitor MUST NOT
-extrair dela parâmetro, referência `(Nn)` ou faixa de sensibilidade, e a ausência da
-subseção MUST NOT reprovar.
-
-#### Scenario: Notas operacionais presentes
-- **WHEN** a subseção traz a tabela "Item | Regra operacional" com as linhas EB1–EB3, EB4 e
-  EB5
-- **THEN** a leitura aprova e nenhum parâmetro é lido da subseção
-
-#### Scenario: Sem notas operacionais
-- **WHEN** a seção "Expressões de busca" termina na tabela de expressões
-- **THEN** a leitura aprova
-
-### Requirement: Termos do quadro separados por vírgula
-Cada célula de idioma do quadro terminológico SHALL ter os termos separados por vírgula.
-Célula com o separador antigo (`\- ` no início ou depois de espaço) MUST reprovar com
-PROTOCOLO_ILEGIVEL, nomeando a faceta, a linha e o idioma. Hífen dentro de palavra,
-escapado ou não, pertence ao termo.
-
-#### Scenario: Separador antigo
-- **WHEN** a célula "Termo livre" em `pt` do QT1 traz `\- representação do conhecimento \- ontologia`
-- **THEN** a leitura reprova, nomeando FCT1, a linha e `pt`, e dizendo que o separador é a
-  vírgula
-
-#### Scenario: Quadro atual
-- **WHEN** as células trazem `termo, termo, termo`
-- **THEN** cada termo é lido em separado, e o quadro de cada faceta tem mais formas que
-  células
-
 ### Requirement: Referência exibida a partir dos campos
 `configuracao mostrar` SHALL exibir cada semente como referência legível, montada dos campos na ordem
 autores, ano, título, veículo, volume, número, páginas e DOI, omitindo o campo vazio. A
@@ -481,52 +406,6 @@ referência exibida MUST NOT ser gravada em arquivo nem no protocolo.
 #### Scenario: Campo opcional vazio
 - **WHEN** uma semente não tem `paginas`
 - **THEN** a referência exibida não traz marcador de páginas
-
-### Requirement: Quadro terminológico identificado pelo título
-Cada tabela da seção "Controle terminológico" SHALL ser precedida de um título de nível 3
-na forma `QTn (FCTn)`, com uma única faceta e com o número do QT igual ao da faceta. Deve
-haver um quadro por faceta da tabela de facetas. Título fora da forma (inclusive a forma
-antiga `CTn (FCTn)`), número divergente, mais de uma faceta, faceta inexistente, QT repetido
-ou tabela sem título MUST reprovar com PROTOCOLO_ILEGIVEL, com mensagem que nomeie a forma
-vigente.
-
-#### Scenario: Forma vigente
-- **WHEN** a seção traz `### QT1 (FCT1)` a `### QT4 (FCT4)`, cada um com a sua tabela
-- **THEN** a leitura atribui cada tabela à faceta do parêntese
-
-#### Scenario: Número divergente
-- **WHEN** a seção traz `### QT2 (FCT3)`
-- **THEN** a leitura reprova, nomeando QT2 e FCT3
-
-#### Scenario: Duas facetas no mesmo QT
-- **WHEN** a seção traz `### QT2 (FCT2, FCT4)`
-- **THEN** a leitura reprova, dizendo que cada QT tem uma única faceta
-
-#### Scenario: Forma CT recusada
-- **WHEN** a seção traz `### CT1 (FCT1)`
-- **THEN** a leitura reprova com PROTOCOLO_ILEGIVEL, nomeando a forma `### QTn (FCTn)`
-
-#### Scenario: Forma antiga
-- **WHEN** uma tabela da seção tem cabeçalho `| FCT1 | pt | en | es |` e nenhum título QT
-- **THEN** a leitura reprova, nomeando a forma `### QTn (FCTn)`; a tabela não é ignorada
-
-### Requirement: Linhas do controle terminológico pela natureza do termo
-Cada QT SHALL ter as linhas "Termo livre", "Descritores correspondentes" e "Termos sinônimos
-ou relacionados", lidas como `livre`, `descritores` e `relacionados`. O rótulo é comparado
-inteiro, sem ênfase nem espaços nas pontas. Linha ausente, repetida ou com rótulo
-desconhecido MUST reprovar com PROTOCOLO_ILEGIVEL, nomeando o QT e o rótulo.
-
-#### Scenario: Rótulo antigo
-- **WHEN** o QT1 traz a linha `*Termos centrais (núcleo)*`
-- **THEN** a leitura reprova, nomeando QT1 e o rótulo desconhecido
-
-#### Scenario: Rótulo com ênfase
-- **WHEN** o QT1 traz `*Descritores correspondentes*`
-- **THEN** a linha é lida como `descritores`
-
-#### Scenario: Linha ausente
-- **WHEN** o QT3 não tem a linha "Termos sinônimos ou relacionados"
-- **THEN** a leitura reprova, nomeando QT3 e a linha que falta
 
 ### Requirement: Célula vazia admitida no controle terminológico
 Uma célula de idioma de qualquer linha do QT MAY estar vazia. A conferência MUST NOT
@@ -559,7 +438,7 @@ reprova, sem escolher sobrevivente.
 - **THEN** `--conferir` reprova, nomeando FCT1, `en`, `ontology` e as duas linhas
 
 #### Scenario: Termo repetido na mesma célula
-- **WHEN** a célula "Termo livre" do QT1 em pt traz `ontologia, Ontologia`
+- **WHEN** a lista `livre` de FCT1 em `pt` traz `ontologia` e `Ontologia`
 - **THEN** `--conferir` reprova, nomeando FCT1, `pt`, `ontologia` e a linha "Termo livre"
 
 #### Scenario: Mesma forma em dois idiomas
@@ -891,37 +770,37 @@ se alinha à faceta. Faceta ausente da tabela significa semente não alinhada a 
 
 ### Requirement: Marcador sem equivalente na célula do QT
 A gramática SHALL declarar o marcador "sem equivalente", com duas grafias (`—` e `-`), que só
-pode ocupar sozinho uma célula de idioma diferente do nativo. O marcador MUST NOT ser lido como termo: não entra no quadro da
+pode ocupar sozinho a lista de um idioma diferente do nativo. O marcador MUST NOT ser lido como termo: não entra no quadro da
 faceta, na STR, no registro da validação, na padronização nem na conferência de repetição.
 Marcador ao lado de termo, ou na coluna nativa, MUST reprovar com PROTOCOLO_ILEGIVEL, nomeando
 o QT, a linha e o idioma.
 
 #### Scenario: Marcador sozinho
-- **WHEN** a célula `en` de "Termos sinônimos ou relacionados" do QT1 traz só o marcador
-- **THEN** a leitura aceita a célula, o quadro de FCT1 em `en` não ganha termo, e a STR1 e o
+- **WHEN** a lista `en` de `relacionados` de FCT1 traz só o marcador
+- **THEN** a leitura aceita a lista, o quadro de FCT1 em `en` não ganha termo, e a STR1 e o
   registro ficam como sem a célula
 
 #### Scenario: Hífen sozinho
-- **WHEN** a célula `en` de "Termos sinônimos ou relacionados" do QT1 traz só `-`
-- **THEN** a leitura a trata como a célula com `—`: sem equivalente, sem termo, com a STR1 e
+- **WHEN** a lista `en` de `relacionados` de FCT1 traz só `-`
+- **THEN** a leitura a trata como a lista com `—`: sem equivalente, sem termo, com a STR1 e
   o registro idênticos
 
 #### Scenario: Hífen dentro de termo
-- **WHEN** a célula traz `ensino-aprendizagem`
+- **WHEN** a lista traz o elemento `ensino-aprendizagem`
 - **THEN** o termo é lido como termo, e não como marcador
 
 #### Scenario: Marcador com termo
-- **WHEN** a célula `es` de "Termo livre" do QT2 traz o marcador e `educacional`
-- **THEN** a leitura reprova com PROTOCOLO_ILEGIVEL, nomeando QT2, a linha e `es`
+- **WHEN** a lista `es` de `livre` de FCT2 traz o marcador e `educacional`
+- **THEN** a leitura reprova com PROTOCOLO_ILEGIVEL, nomeando FCT2, a linha e `es`
 
 #### Scenario: Marcador na coluna nativa
-- **WHEN** a célula `pt` de "Descritores correspondentes" do QT3 traz o marcador
-- **THEN** a leitura reprova com PROTOCOLO_ILEGIVEL, nomeando QT3, a linha e `pt`
+- **WHEN** a lista `pt` de `descritores` de FCT3 traz o marcador
+- **THEN** a leitura reprova com PROTOCOLO_ILEGIVEL, nomeando FCT3, a linha e `pt`
 
 #### Scenario: Traço diferente do marcador
-- **WHEN** a célula `en` de "Termos sinônimos ou relacionados" do QT1 traz só um traço que
+- **WHEN** a lista `en` de `relacionados` de FCT1 traz como único elemento um traço que
   não é uma das grafias do marcador (por exemplo `--` ou `–`)
-- **THEN** a leitura reprova com PROTOCOLO_ILEGIVEL, nomeando a célula e o marcador
+- **THEN** a leitura reprova com PROTOCOLO_ILEGIVEL, nomeando a lista e o marcador
   admitido, e o traço não é lido como termo
 
 #### Scenario: Gramática exibe o marcador
@@ -995,19 +874,19 @@ mesmo parâmetro.
 - **THEN** a leitura reprova, nomeando a nota da EB4 e a linha `sensibilidade` da tabela
 
 ### Requirement: Orientação lida do protocolo
-Quando a subseção "Objetivos da pesquisa e nível de revocação" existe, a leitura SHALL exigir
-as cinco dimensões `A` a `E`, cada uma uma vez, com `Orientação` no domínio, e a frase da
-orientação geral, presente e não vazia. Violação MUST reprovar com PROTOCOLO_ILEGIVEL, nomeando
-a tabela, a linha e o campo.
+A leitura SHALL exigir, em `[protocolo] revocacao`, as cinco dimensões `A` a `E`, cada uma uma
+vez, com `Orientação` no domínio, e a orientação geral, presente e não vazia. A escada de
+ajuste é opcional no arquivo. Violação MUST reprovar com PROTOCOLO_ILEGIVEL, nomeando a tabela,
+a linha e o campo.
 
 #### Scenario: Dimensão repetida
 - **WHEN** a tabela das dimensões traz duas linhas `C`
 - **THEN** a leitura reprova, nomeando a tabela, a linha e a dimensão repetida
 
 #### Scenario: Protocolo sem a subseção
-- **WHEN** o protocolo não traz a subseção
-- **THEN** a leitura do protocolo aprova, e toda base com variante de classe `revocação` ou
-  `precisão` reprova por degrau sem escada
+- **WHEN** `[protocolo] revocacao` não traz a escada de ajuste
+- **THEN** a leitura do protocolo aprova, sem escada, e toda base com variante de classe
+  `revocação` ou `precisão` reprova por degrau sem escada, nomeando `[protocolo] revocacao`
 
 ### Requirement: Escada e regra lidas do protocolo
 A leitura SHALL validar a escada: degraus únicos, classe coerente com o prefixo (`R`

@@ -17,12 +17,14 @@ _NAO_LIDA = object()
 class Contexto:
     def __init__(self, cfg, texto=None, procedimentos=None, sementes=None, fontes=None,
                  termos=None, consultas=_NAO_LIDA, zotero=None,
-                 avaliacao=_NAO_LIDA, caminho_sementes=None, memo=None):
+                 avaliacao=_NAO_LIDA, caminho_sementes=None, memo=None, arquivos=None,
+                 relato=_NAO_LIDA):
         self.config = cfg
         # Memo das primitivas puras, compartilhado pelas cópias do mesmo comando e
         # descartado com o contexto. A chave de cada entrada deriva do conteúdo.
         self.memo = memo if memo is not None else Memo()
         self._texto = texto
+        self._arquivos = dict(arquivos) if arquivos is not None else None
         self._procedimentos = dict(procedimentos or {})
         self._sementes = sementes
         self._caminho_sementes = caminho_sementes
@@ -32,6 +34,7 @@ class Contexto:
         self._zotero = zotero
         self._avaliacao = avaliacao
         self._protocolo = None
+        self._relato = relato
 
     @classmethod
     def carrega(cls, caminho_config=None):
@@ -41,20 +44,59 @@ class Contexto:
     # ------------------------------------------------------------------- documentos
     @property
     def texto(self):
-        """Texto do protocolo: o da cópia em memória, ou o do arquivo configurado."""
+        """Texto do protocolo de busca em Markdown, só quando entregue em memória
+        (`com_texto`): a forma anterior à decomposição, que a prova de equivalência da
+        migração lê ao lado dos arquivos TOML. O protocolo configurado são os oito arquivos
+        de `arquivos_do_protocolo`."""
         if self._texto is None:
-            try:
-                self._texto = self.config.protocolo().read_text(encoding="utf-8")
-            except (OSError, UnicodeDecodeError) as e:
-                from .erros import DadosInvalidos                     # noqa: PLC0415
-                raise DadosInvalidos(
-                    f"{_config.relativo(self.config.protocolo())}: protocolo ilegível ({e})"
-                ) from None
+            raise AttributeError("o protocolo de busca são os arquivos TOML de `[protocolo]`; "
+                                 "`texto` só existe quando entregue em memória")
         return self._texto
 
     @property
-    def caminho_protocolo(self):
-        return self.config.valor(_config.PROTOCOLO_BUSCA)
+    def em_markdown(self):
+        """O protocolo deste contexto é o Markdown entregue em memória (`com_texto`)?"""
+        return self._texto is not None
+
+    @property
+    def arquivos_do_protocolo(self):
+        """Os textos dos oito arquivos do protocolo de busca, `{chave: texto}`: o da cópia em
+        memória (`com_arquivo`), ou o do arquivo configurado."""
+        if self._arquivos is None:
+            self._arquivos = {}
+        for chave, caminho in self.config.arquivos_do_protocolo().items():
+            if chave in self._arquivos:
+                continue
+            try:
+                self._arquivos[chave] = caminho.read_text(encoding="utf-8")
+            except (OSError, UnicodeDecodeError) as e:
+                from .erros import DadosInvalidos                     # noqa: PLC0415
+                raise DadosInvalidos(
+                    f"{_config.relativo(caminho)}: arquivo de `[protocolo] {chave}` "
+                    f"ilegível ({e})") from None
+        return self._arquivos
+
+    @property
+    def texto_relato(self):
+        """Texto do protocolo de busca legível (`[relato] protocolo`): o da cópia em memória
+        (`com_relato`) ou o do arquivo; None se o arquivo não existe. É saída: nenhum valor se
+        lê dele, só se confere se ainda é o que a geração produz."""
+        if self._relato is _NAO_LIDA:
+            caminho = self.config.caminho("relato.protocolo")
+            try:
+                self._relato = caminho.read_text(encoding="utf-8")
+            except FileNotFoundError:
+                self._relato = None
+            except (OSError, UnicodeDecodeError) as e:
+                from .erros import DadosInvalidos                     # noqa: PLC0415
+                raise DadosInvalidos(f"{_config.relativo(caminho)}: arquivo de `[relato] "
+                                     f"protocolo` ilegível ({e})") from None
+        return self._relato
+
+    @property
+    def caminhos_do_protocolo(self):
+        """Os caminhos dos oito arquivos, como estão no `config.toml`, `{chave: caminho}`."""
+        return {c: self.config.valor(f"protocolo.{c}") for c in _config.CHAVES_DO_PROTOCOLO}
 
     @property
     def texto_sementes(self):
@@ -180,23 +222,35 @@ class Contexto:
     def protocolo(self):
         """O protocolo lido, uma vez por contexto (ProtocoloInvalido se ilegível)."""
         if self._protocolo is None:
-            from .leitura import analisa                            # noqa: PLC0415
+            if self.em_markdown:
+                from .leitura import analisa                        # noqa: PLC0415
+            else:
+                from .protocolo_toml import analisa                 # noqa: PLC0415
             self._protocolo = analisa(self)
         return self._protocolo
 
     # ---------------------------------------------------------------------- cópias
     def _copia(self, **mudou):
-        atual = {"cfg": self.config, "texto": self._texto, "procedimentos": self._procedimentos,
+        atual = {"cfg": self.config, "texto": self._texto, "arquivos": self._arquivos, "procedimentos": self._procedimentos,
                  "sementes": self._sementes, "fontes": self._fontes,
                  "termos": self._termos, "consultas": self._consultas,
                  "zotero": self._zotero,
                  "avaliacao": self._avaliacao, "caminho_sementes": self._caminho_sementes,
-                 "memo": self.memo}
+                 "memo": self.memo, "relato": self._relato}
         atual.update(mudou)
         return Contexto(**atual)
 
     def com_texto(self, texto):
+        """Cópia com o protocolo em Markdown em memória (a forma anterior à decomposição)."""
         return self._copia(texto=texto)
+
+    def com_arquivo(self, chave, texto):
+        """Cópia com o texto do arquivo de `[protocolo] <chave>` em memória."""
+        return self._copia(arquivos={**self.arquivos_do_protocolo, chave: texto})
+
+    def com_relato(self, texto):
+        """Cópia com o protocolo legível em memória; None: arquivo ausente."""
+        return self._copia(relato=texto)
 
     def com_procedimentos(self, procedimentos):
         return self._copia(procedimentos={**self._procedimentos, **procedimentos})

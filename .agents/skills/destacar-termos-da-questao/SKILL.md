@@ -28,9 +28,9 @@ de exclusão.
 
 ## 2. Três linhas pela natureza do termo, três idiomas
 
-Cada faceta tem uma tabela sob `### QTn (FCTn)` em `[protocolo] busca`,
-com o cabeçalho `| Termo | pt | en | es |` e as linhas "Termo livre", "Descritores correspondentes" e "Termos sinônimos ou
-relacionados" (`livre` · `descritores` · `relacionados`), em `pt`, `en`, `es`. A forma exata
+Cada faceta é uma tabela `[[quadros]]` em `[protocolo] controle_terminologico`, com o campo `faceta`
+e as três linhas "Termo livre", "Descritores correspondentes" e "Termos sinônimos ou
+relacionados" (`livre` · `descritores` · `relacionados`), cada uma com uma lista por idioma, `pt`, `en`, `es`. A forma exata
 está em `python3 -m rsl gramatica mostrar`.
 
 A linha **não é distância conceitual nem grau de confiança**: é a **proveniência do termo**,

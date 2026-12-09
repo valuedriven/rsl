@@ -10,6 +10,7 @@ CLASSIFICACAO = "classificacao"
 FLEXAO_ORFA = "flexao_orfa"
 FORA_DA_LISTA = "fora_da_lista"
 PROCEDIMENTO_DIFERENTE = "procedimento_diferente"
+PROTOCOLO_LEGIVEL_DEFASADO = "protocolo_legivel_defasado"
 SONDAGEM_SEM_ELEMENTO = "sondagem_sem_elemento"
 
 # Tipos de medida: não pedem ação, e o bloco só deles não traz orientação.
@@ -59,6 +60,9 @@ ORIENTACAO = {
     PROCEDIMENTO_DIFERENTE: lambda s: (
         f"procedimento diferente da geração: corrigir a fonte da base ({_estrategia(s)}) e "
         f"executar {_gerar(s)}"),
+    PROTOCOLO_LEGIVEL_DEFASADO: lambda s: (
+        "protocolo legível defasado: ele é saída, e não se edita; corrigir o arquivo de "
+        f"`[protocolo]` e executar `{CMD} protocolo gerar --gravar`"),
     SONDAGEM_SEM_ELEMENTO: lambda s: (
         f"sondagem sem elemento: em {_arquivo(s, 'sondagens.toml')}, listar em `elementos` os "
         f"elementos de `[[sintaxe]]` ou as regras de montagem que a sondagem apura (skill "

@@ -95,7 +95,7 @@ contra o artefato citado — arquivo, linha, execução, contagem.
 
 | De | Para | Garantida por |
 | --- | --- | --- |
-| questão secundária | objetivo específico | conferência manual: o objetivo nomeia o tema da questão, conferido contra o protocolo (`[protocolo] busca`) |
+| questão secundária | objetivo específico | conferência manual: o objetivo nomeia o tema da questão, conferido contra o protocolo (`[protocolo] questoes`) |
 | objeto | questão principal | conferência manual: as mesmas operações nomeadas |
 | regra de inclusão | elegibilidade e 1ª filtragem | fonte única documental: a regra no protocolo e no critério da 1ª filtragem; o plano remete. Conferência manual |
 | quadro terminológico | strings | construção: a seção das STRs de `termos validar` relata a diferença e `termos validar --gravar` regrava as STRs do quadro; `strings gerar` detalha, e `documentos validar` reprova STR divergente da gerada e termo em duas facetas |

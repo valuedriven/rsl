@@ -7,7 +7,7 @@ intermediária da cadeia da busca sai como `indeterminada`, com as evidências c
 
 from .. import gramatica as G
 from .. import config as _config
-from ..config import PROTOCOLO_BUSCA, RAIZ, relativo
+from ..config import ARQUIVOS_DO_PROTOCOLO, RAIZ, relativo
 
 # Etapas do guia que a inferência conhece. A ordem é a do plano (RS Banyan).
 ETAPAS = (
@@ -62,7 +62,8 @@ def evidencia(ctx, d=None):
     acrescenta("M3/E1", "gestao.avaliacao", cfg.caminho("gestao.avaliacao"))
     # O protocolo é o artefato que sustenta a elaboração das estratégias; as sementes e os
     # procedimentos pertencem à mesma etapa.
-    acrescenta("M3/E1", PROTOCOLO_BUSCA, cfg.protocolo())
+    for chave in ARQUIVOS_DO_PROTOCOLO:
+        acrescenta("M3/E1", chave, cfg.caminho(chave))
     for chave in ("protocolo.sementes", "protocolo.guia"):
         acrescenta("M3/E1", chave, cfg.caminho(chave))
     for base in (d or {}).get("bases", []):

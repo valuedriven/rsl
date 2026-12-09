@@ -3,7 +3,7 @@
 
 from . import gramatica as G
 from . import config as _config
-from .config import PROTOCOLO_BUSCA, rotulo
+from .config import rotulo
 from .erros import ProtocoloInvalido
 from .derivado import forma_execucao
 from .leitura import endereco, referencia
@@ -61,8 +61,8 @@ def _chaves_de_caminho(cfg):
 
 def relatorio(ctx, d):
     cfg = ctx.config
-    L = [f"  protocolo: {ctx.caminho_protocolo}  (chave `{rotulo(PROTOCOLO_BUSCA)}` do "
-         f"{cfg.nome})"]
+    L = [f"  protocolo: " + "; ".join(f"{c} {p}" for c, p in ctx.caminhos_do_protocolo.items())
+         + f"  (chaves de `[protocolo]` do {cfg.nome})"]
     L.extend(_chaves_de_caminho(cfg))
     L.append(f"  questão: 1 geral, {len(d['questoes']['questoes_especificas'])} específicas")
     for f in d["tabelas"]:

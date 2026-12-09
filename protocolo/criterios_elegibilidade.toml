@@ -1,0 +1,62 @@
+[[criterios]]
+id = "CE1"
+dimensao = "Intervalo temporal"
+acao = "Incluir"
+criterio = "Documentos publicados a partir de 1º de janeiro de 2017 — isto é, após o ano 2016 — até a data de execução da busca em cada base, com o ano de 2026 parcialmente coberto conforme a data de consulta e a atualização de cada fonte."
+justificativa = "Decisão de projeto, por restrição de prazo e de equipe, que fixa o início pela capacidade de filtragem no prazo disponível. Não é marco técnico-conceitual: o marco anterior, 2012, apoiava-se na difusão da noção de knowledge graph e na maturidade dos padrões da Web Semântica, razão que sai do protocolo com a faceta de instanciação. O teto não é o ano de 2026 fechado, e sim a data de execução: publicação posterior à consulta fica fora, e o ano em curso entra parcialmente."
+
+[[criterios]]
+id = "CE2"
+dimensao = "Intervalo temporal"
+acao = "Excluir"
+criterio = "Documentos publicados antes do ano 2017 ou após a data de execução da busca na base."
+justificativa = "Decisão de projeto, e não por mérito. A perda é declarada como limitação no relatório: os documentos de 2012 a 2016 — e as obras seminais anteriores, incluindo as especificações fundadoras de metadados educacionais — são recuperados exclusivamente por backward search sobre os estudos incluídos e utilizados como fundamentação teórica, sem integrar o cômputo do portfólio."
+
+[[criterios]]
+id = "CE3"
+dimensao = "Idioma"
+acao = "Incluir"
+criterio = "Documentos publicados nos idiomas português, inglês e espanhol."
+justificativa = "idiomas de domínio da equipe de revisão, que cobrem a produção internacional dominante do campo e a produção nacional e ibero-americana em Ciência da Informação e em Informática na Educação, dispensando tradução automática e o risco de erro interpretativo dela decorrente."
+
+[[criterios]]
+id = "CE4"
+dimensao = "Tipo documental"
+acao = "Incluir"
+criterio = "Artigos de periódicos revisados por pares; trabalhos completos em anais de eventos; teses e dissertações; capítulos de livro; relatórios técnicos e especificações de ontologias e vocabulários que constituam fontes primárias de descrição ou formalização do artefato e atendam aos demais critérios."
+justificativa = "A condição de literatura cinzenta não exclui, por si só, uma fonte primária elegível. Outras publicações de literatura cinzenta serão tratadas como material suplementar."
+
+[[criterios]]
+id = "CE5"
+dimensao = "Tipo documental"
+acao = "Excluir"
+criterio = "Revisões sistemáticas e de escopo."
+justificativa = "Decisão de projeto: revisões anteriores são elegíveis como fonte de backward search, não como evidência primária. São contadas no conjunto suplementar, com contagem própria, e não integram o portfólio de evidência primária."
+
+[[criterios]]
+id = "CE6"
+dimensao = "Adequação temática"
+acao = "Incluir"
+criterio = "Estudos que propõem, especificam, aplicam ou avaliam modelos conceituais, ontologias ou demais sistemas de organização do conhecimento destinados a estruturar, representar ou integrar conceitos, relações ou propriedades relativos às práticas do processo de ensino-aprendizagem e/ou aos fatores situacionais associados à sua aplicação no domínio educacional."
+justificativa = "Regra única de inclusão temática, derivada diretamente dos componentes População (P) e Conceito (C) da QGR no protocolo PCC. Sem prática educacional nem fator situacional, o estudo não responde a QER2 nem a QER3; a disjunção \"e/ou\" é decisão de projeto, pois é da comparação entre soluções parciais que se enunciam as lacunas de integração (QER4). Como formalização entende-se qualquer modelo conceitual, ontologia ou SOC que descreva práticas e/ou fatores."
+
+[[criterios]]
+id = "CE7"
+dimensao = "Domínio de aplicação"
+acao = "Incluir"
+criterio = "Artefatos propostos para, aplicados a ou avaliados no domínio educacional, em qualquer nível ou modalidade de ensino — educação básica, superior, profissional e tecnológica, educação a distância e aprendizagem em ambientes digitais."
+justificativa = "Operacionaliza o componente Contexto (C) do protocolo PCC. As lacunas a serem enunciadas ao final (QER4) endereçam esse domínio e precisam ser constatadas por comparação entre as soluções nele existentes, e não inferidas por ausência."
+
+[[criterios]]
+id = "CE8"
+dimensao = "Domínio de aplicação"
+acao = "Excluir"
+criterio = "Artefatos de domínios diversos do educacional."
+justificativa = "Preserva-se a densidade probatória do portfólio e a comensurabilidade entre os itens analisados. Soluções de outros domínios, quando citadas pelos estudos incluídos como modelos reutilizados, alinhados ou estendidos, são registradas no fichamento como referência de reuso, sem integrar o portfólio."
+
+[[criterios]]
+id = "CE9"
+dimensao = "Outros critérios"
+acao = "Excluir"
+criterio = "Editoriais, cartas, erratas, resenhas, apresentações de dossiê, resumos simples e expandidos sem texto completo, e versões preliminares quando houver versão posterior do mesmo trabalho — mantém-se a mais completa."
+justificativa = "Documentos sem conteúdo analítico suficiente para o fichamento."

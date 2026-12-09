@@ -20,13 +20,13 @@ import types
 from .. import gramatica as G
 from ..erros import FonteExterna
 from ..leitura import instrumentos_do_termo
-from ..markdown import lista, normaliza
+from ..markdown import normaliza
 from ..saida import Saida
 from ..termos import registro as R
 from ..termos.planejamento import automaticos, manuais
 from ..termos.tematres import item_exato
 from . import escreve
-from .textos import celula, coluna, edita_celula, sub_na_linha, troca_celula
+from . import dado_protocolo as DP
 
 DATA = "2026-01-01T00:00:00-03:00"
 VAZIO = {"resume": {"cant_result": 0}}
@@ -103,8 +103,7 @@ def casos(ctx, g):
     planejados, instrumento cuja coluna FCTs perde a faceta não é, só nos idiomas que o
     instrumento cobre, o endereço resolvido por idioma, e o modo `Manual` separado do
     `Automático`."""
-    t, d = ctx.texto, ctx.protocolo()
-    L = d["locais"]
+    D, d = DP.dados(ctx), ctx.protocolo()
 
     def planejados(dd, fid):
         return {i["sigla"] for idioma in dd["idiomas"]
@@ -121,13 +120,12 @@ def casos(ctx, g):
         g.falha(f"instrumento retirado de {fid}: a faceta não tem dois instrumentos")
     else:
         sigla = por_faceta[fid][-1]["sigla"]
-        idx, cab = L["instrumento"][sigla], L["cabecalho_instrumentos"]
-        k = coluna(t, cab, G.T_INSTRUMENTOS.colunas[5])
-        mutante = troca_celula(t, idx, k, ", ".join(
-            f for f in lista(celula(t, idx, k)) if f != fid))
-        dm = ctx.com_texto(mutante).protocolo()
-        g.testa(f"faceta {fid} retirada da coluna FCTs de {sigla}: {sigla} não é planejado",
-                mutante != t and sigla not in planejados(dm, fid)
+        mutante = DP.copia(D)
+        i_ = DP.instrumento(mutante, sigla)
+        i_["facetas"] = [f for f in i_["facetas"] if f != fid]
+        dm = DP.com_dados(ctx, mutante).protocolo()
+        g.testa(f"faceta {fid} retirada das facetas de {sigla}: {sigla} não é planejado",
+                mutante != D and sigla not in planejados(dm, fid)
                 and planejados(dm, fid) == planejados(d, fid) - {sigla},
                 f"planejados {sorted(planejados(dm, fid))}")
 
@@ -148,11 +146,10 @@ def casos(ctx, g):
         g.falha("endereço por idioma: nenhum instrumento com dois idiomas")
     else:
         sigla = multi["sigla"]
-        k = coluna(t, L["cabecalho_instrumentos"], G.T_INSTRUMENTOS.colunas[3])
         base = "https://exemplo.invalid/servico/"
-        mutante = troca_celula(t, L["instrumento"][sigla], k,
-                               f"{base}{G.MARCADOR_IDIOMA}/services.php")
-        dm = ctx.com_texto(mutante).protocolo()
+        mutante = DP.copia(D)
+        DP.instrumento(mutante, sigla)["caminho"] = f"{base}{G.MARCADOR_IDIOMA}/services.php"
+        dm = DP.com_dados(ctx, mutante).protocolo()
         fid_m = dm["instrumentos"][sigla]["facetas"][0]
         for idioma in multi["idiomas"]:
             enderecos = [i["endereco"] for i in instrumentos_do_termo(dm, fid_m, idioma)
@@ -174,20 +171,20 @@ def casos(ctx, g):
         g.testa(f"{unico['sigla']}: Caminho sem marcador é o endereço de todos os idiomas",
                 enderecos == {unico["caminho"]}, f"{sorted(enderecos)}")
 
-    # Modo manual, sobre cópia do texto: o primeiro instrumento da faceta troca de modo.
+    # Modo manual, sobre cópia do dado: o primeiro instrumento da faceta troca de modo.
     sigla = por_faceta[fid][0]["sigla"]
-    k = coluna(t, L["cabecalho_instrumentos"], G.T_INSTRUMENTOS.colunas[2])
     modo_doc = {v: c for c, v in G.D_MODO.valores.items()}
     novo = G.MODO_AUTOMATICO if d["instrumentos"][sigla]["modo"] == G.MODO_MANUAL \
         else G.MODO_MANUAL
-    mutante = troca_celula(t, L["instrumento"][sigla], k, modo_doc[novo])
-    dm = ctx.com_texto(mutante).protocolo()
+    mutante = DP.copia(D)
+    DP.instrumento(mutante, sigla)["modo"] = modo_doc[novo]
+    dm = DP.com_dados(ctx, mutante).protocolo()
     idiomas_f = [x for x in dm["idiomas"] if instrumentos_do_termo(dm, fid, x)]
     ms = {i["sigla"] for x in idiomas_f for i in manuais(dm, fid, x)}
     autos = {i["sigla"] for x in idiomas_f for i in automaticos(dm, fid, x)}
     g.testa(f"cópia com {sigla} em {modo_doc[novo]}: manual e automático separados, sem "
             f"instrumento nos dois",
-            mutante != t and bool(ms) and bool(autos) and not ms & autos,
+            mutante != D and bool(ms) and bool(autos) and not ms & autos,
             f"manuais {sorted(ms)}, automáticos {sorted(autos)}")
 
     resposta = {"result": {
@@ -591,9 +588,7 @@ def classificacao(ctx, g):
     from ..coerencia import conferir, relatos                       # noqa: PLC0415
     from ..termos import decisao as D                               # noqa: PLC0415
     from . import registro_coerente, resultado                      # noqa: PLC0415
-    from .textos import edita_celula                                # noqa: PLC0415
-    t, d = ctx.texto, ctx.protocolo()
-    L = d["locais"]
+    t, d = DP.dados(ctx), ctx.protocolo()
     livre, desc, rel = (r.interno for r in G.LINHAS_CT)
     f = next((x for x in d["tabelas"] for i in d["idiomas"] if x["linhas"][i][livre]), None)
     if f is None:
@@ -653,21 +648,19 @@ def classificacao(ctx, g):
     def com(**campos):
         tabs = [({**ident, **campos} if R.chave_de(x) == R.chave_de(ident) else x)
                 for x in base]
-        return lambda m: conferir(ctx.com_texto(m).com_validacao(escreve(tabs)))
+        return lambda m: conferir(DP.com_dados(ctx, m).com_validacao(escreve(tabs)))
 
-    q = L["quadro"][fid]
-    k = coluna(t, q["cabecalho"], idioma)
-    sem_termo = lambda c: ", ".join(x.strip() for x in c.split(",")  # noqa: E731
-                                    if x.strip() != termo)
-    movido = edita_celula(edita_celula(t, q[livre], k, sem_termo), q[desc], k,
-                          lambda c: ", ".join([x for x in (c.strip(), termo) if x]))
+    def cel(texto, linha_, funcao, idioma_=idioma):
+        return DP.edita_celula(texto, fid, linha_, idioma_, funcao)
+    sem_termo = lambda c: [x for x in c if x != termo]  # noqa: E731
+    movido = cel(cel(t, livre, sem_termo), desc, lambda c: c + [termo])
     REP = Saida.REPROVADO
     g.espera("validação completa: termo com `aceite_ReT = true` sem recomendação movido para Descritores",
              movido, t, com(aceite_ReT=True, consultado_em=DATA,
                             termos_localizados=[R.SEM_SUGESTOES]), REP,
              (repr(termo), "não há `aceite_ReT = true` + `descritor`", "pelo registro da validação"))
     cod, msgs = resultado(lambda: com()(movido))
-    ctx_i = ctx.com_texto(movido).com_validacao(escreve(
+    ctx_i = DP.com_dados(ctx, movido).com_validacao(escreve(
         [(ident if R.chave_de(x) == R.chave_de(ident) else x) for x in base]))
     g.testa("validação incompleta (um termo sem aceite): termo em Descritores sem `aceite_ReT = true` + "
             "`descritor` é relatado, sem reprovar",
@@ -694,7 +687,7 @@ def classificacao(ctx, g):
     g.espera("termo com `não` + `descritor` movido para Descritores", movido, t,
              com(recomendacao="descritor", aceite_ReT=False), REP,
              (repr(termo), "não há `aceite_ReT = true` + `descritor`"))
-    g.espera("`aceite_ReT = true` + `descritor` ainda em Termo livre", t + "\n", t,
+    g.espera("`aceite_ReT = true` + `descritor` ainda em Termo livre", DP.igual(t), t,
              com(recomendacao="descritor", aceite_ReT=True), REP,
              (repr(termo), f"a linha esperada é {G.R_DESCRITORES.texto!r}"))
     cod, msgs = resultado(lambda: com(recomendacao="descritor", aceite_ReT=True)(movido))
@@ -702,11 +695,10 @@ def classificacao(ctx, g):
             "classificação, só a STR em outra ordem",
             bool(msgs) and all("ordem diferente" in m for m in msgs), f"{cod.name} {msgs[:2]}")
 
-    editorial = edita_celula(edita_celula(t, q[livre], k, sem_termo), q[rel], k,
-                             lambda c: ", ".join([x for x in (c.strip(), termo) if x]))
+    editorial = cel(cel(t, livre, sem_termo), rel, lambda c: c + [termo])
     cod, msgs = resultado(lambda: com()(editorial))
     # Sem aceite: o aceite sem recomendação não é relatado (`relato_da_classificacao`).
-    ctx_e = ctx.com_texto(editorial).com_validacao(escreve(
+    ctx_e = DP.com_dados(ctx, editorial).com_validacao(escreve(
         [(ident if R.chave_de(x) == R.chave_de(ident) else x) for x in base]))
     g.testa("termo sem aceite em 'Termos sinônimos ou relacionados' não reprova pela "
             "classificação e vai ao relato",
@@ -727,8 +719,7 @@ def classificacao(ctx, g):
                     for x in relatos(ctx_r, ctx_r.protocolo())), f"{cod.name} {msgs[:2]}")
 
     variante = termo.upper() if termo.upper() != termo else termo.lower()
-    duplicado = edita_celula(t, q[livre], k, lambda c: f"{c}, {variante}" if c
-                             else f"{termo}, {variante}")
+    duplicado = cel(t, livre, lambda c: c + [variante] if c else [termo, variante])
     cod, msgs = resultado(lambda: com()(duplicado))
     na_str = sum(1 for x in d["strings"][fid]["literais"]
                  if x.casefold() == termo.casefold())
@@ -736,22 +727,21 @@ def classificacao(ctx, g):
             duplicado != t and na_str == 1
             and any("repetido na linha" in m and repr(termo) in m for m in msgs),
             f"{cod.name} {na_str} na STR {msgs[:2]}")
-    repetido = edita_celula(t, q[desc], k, lambda c: termo)
+    repetido = cel(t, desc, lambda c: [termo])
     g.espera("termo em duas linhas do mesmo QT e idioma", repetido, t, com(), REP,
              (repr(termo), "mais de uma linha", f["ct"]))
-    g.espera("aceite_ReT fora do domínio no registro", t + "\n", t,
-             lambda m: conferir(ctx.com_texto(m).com_validacao(
+    g.espera("aceite_ReT fora do domínio no registro", DP.igual(t), t,
+             lambda m: conferir(DP.com_dados(ctx, m).com_validacao(
                  (lambda e: R.Textos(e.consultas, e.termos.replace(
                      "\naceite_ReT = true", '\naceite_ReT = "aceito"', 1)))(escreve(base)))),
              Saida.PROTOCOLO_ILEGIVEL, ("não é booleano", "'aceito'"))
-    g.espera("registro ilegível", t + "\n", t,
-             lambda m: conferir(ctx.com_texto(m).com_validacao(
+    g.espera("registro ilegível", DP.igual(t), t,
+             lambda m: conferir(DP.com_dados(ctx, m).com_validacao(
                  R.Textos('[[termos]]\nidioma = "pt"\n', None))),
              Saida.DADOS, ("falta a identificação", "faceta"))
     outro = next((i for i in d["idiomas"] if i != idioma), None)
     if outro:
-        k2 = coluna(t, q["cabecalho"], outro)
-        mesma = edita_celula(t, q[livre], k2, lambda c: f"{c}, {termo}" if c else termo)
+        mesma = cel(t, livre, lambda c: c + [termo], outro)
         cod, msgs = resultado(lambda: com()(mesma))
         g.testa("mesma forma em Termo livre de dois idiomas reprova como duplicata, e a "
                 "forma consta uma única vez do QT",
@@ -983,6 +973,7 @@ def orientacao(ctx, g):
                  A.FORA_DA_LISTA: ("buscas/eric/estrategia.toml", "[[reducao]]",
                                    "base gerar eric --gravar"),
                  A.PROCEDIMENTO_DIFERENTE: ("base gerar eric --gravar",),
+                 A.PROTOCOLO_LEGIVEL_DEFASADO: ("protocolo gerar --gravar", "[protocolo]"),
                  A.SONDAGEM_SEM_ELEMENTO: ("buscas/eric/sondagens.toml", "`elementos`")}
     for tipo, trechos in esperados.items():
         texto = " ".join(A.orientacao([A.Relato("x", tipo, "eric")]))
@@ -1503,7 +1494,6 @@ def congelamento(ctx, g):
     relatado sem reconsulta; a mudança de `Caminho` não reabre termo."""
     from ..termos import consulta as C                              # noqa: PLC0415
     from ..termos import validacao as V                             # noqa: PLC0415
-    from .textos import coluna as col, troca_celula as troca         # noqa: PLC0415
     d = ctx.protocolo()
     tabelas = R.sincroniza(d, [])
     autos = [t for t in tabelas if automaticos(d, t["faceta"], t["idioma"])]
@@ -1628,11 +1618,11 @@ def congelamento(ctx, g):
             "CONGELADO" not in linha_alvo, linha_alvo)
 
     # Mudança de Caminho não reabre termo congelado.
-    t, L = ctx.texto, d["locais"]
+    t = DP.dados(ctx)
     sigla = automaticos(d, congelado["faceta"], congelado["idioma"])[0]["sigla"]
-    k = col(t, L["cabecalho_instrumentos"], G.T_INSTRUMENTOS.colunas[3])
-    mutante = troca(t, L["instrumento"][sigla], k, "https://outro-endereco.invalid/services.php")
-    dm = ctx.com_texto(mutante).protocolo()
+    mutante = DP.copia(t)
+    DP.instrumento(mutante, sigla)["caminho"] = "https://outro-endereco.invalid/services.php"
+    dm = DP.com_dados(ctx, mutante).protocolo()
     g.testa("mudança de Caminho não reabre termo congelado",
             mutante != t and not any(R.chave_de(x) == R.chave_de(congelado)
                                      for x in V.pendentes(dm, tabelas)))
@@ -1643,11 +1633,11 @@ def congelamento(ctx, g):
 
 
 # ----------------------------------------------------- comandos validar e buscar
-def marca_celula(texto, d, fid, linha, idioma, valor=G.SEM_EQUIVALENTE):
-    """O protocolo com a célula (faceta, linha interna, idioma) do quadro trocada por
-    `valor`, localizada pela leitura de `d`."""
-    local = d["locais"]["quadro"][fid]
-    return troca_celula(texto, local[linha], coluna(texto, local["cabecalho"], idioma), valor)
+def marca_celula(D, d, fid, linha, idioma, valor=G.SEM_EQUIVALENTE):
+    """Cópia de `D` (o dado do protocolo) com a célula (faceta, linha interna, idioma) do
+    quadro trocada por `valor`: uma lista de termos, um elemento só, ou "" (lista vazia)."""
+    termos = ([valor] if valor else []) if isinstance(valor, str) else list(valor)
+    return DP.edita_celula(D, fid, linha, idioma, lambda _: termos)
 
 
 IDIOMA_SINTETICO = "xx"
@@ -1663,58 +1653,51 @@ def _idioma_livre(d):
     return codigo
 
 
-def _acrescenta_idioma_vazio(texto, d, idioma):
-    """O protocolo com uma coluna de idioma a mais, sem termo em célula alguma.
+def _acrescenta_idioma_vazio(D, idioma):
+    """Cópia de `D` com um idioma a mais em cada quadro, sem termo em linha alguma.
 
-    A coluna sem termo não muda a STR, os procedimentos nem o registro, e dá à base do
-    autoteste a célula vazia que a leitura admite. A coluna entra no fim de cada tabela do
-    quadro, sem deslocar as colunas dos idiomas correntes.
+    O idioma sem termo não muda a STR, os procedimentos nem o registro, e dá à base do
+    autoteste a célula vazia que a leitura admite. Entra no fim de cada linha, sem deslocar
+    os idiomas correntes.
     """
-    from ..markdown import celulas, monta_linha                    # noqa: PLC0415
-    from .textos import extensao_da_tabela                          # noqa: PLC0415
-    ls = texto.split("\n")
-    for local in d["locais"]["quadro"].values():
-        cabecalho = local["cabecalho"]
-        ini, fim = extensao_da_tabela(texto, cabecalho)
-        for k in range(ini, fim + 1):
-            cels = celulas(ls[k])
-            cels.append(idioma if k == cabecalho
-                        else "-----" if k == cabecalho + 1 else "")
-            ls[k] = monta_linha(cels)
-    return "\n".join(ls)
+    m = DP.copia(D)
+    for q in m["controle_terminologico"]["quadros"]:
+        for r in G.LINHAS_CT:
+            q[r.interno][idioma] = []
+    return m
 
 
 def com_celula_vazia(ctx, idioma=None):
-    """Contexto com uma coluna de idioma sem termo: a célula vazia da base do autoteste.
+    """Contexto com um idioma sem termo: a célula vazia da base do autoteste.
 
     O documento corrente não tem célula vazia no quadro e não é o caso de criá-la nele; a
-    cópia sintética a tem e continua coerente, porque uma coluna sem termo não muda STR,
+    cópia sintética a tem e continua coerente, porque um idioma sem termo não muda STR,
     procedimentos nem registro. O idioma é um código livre do quadro (`xx`, `xx1`, …), para
-    não colidir com uma coluna real."""
+    não colidir com um real."""
     d = ctx.protocolo()
-    return ctx.com_texto(_acrescenta_idioma_vazio(
-        ctx.texto, d, idioma if idioma is not None else _idioma_livre(d)))
+    return DP.com_dados(ctx, _acrescenta_idioma_vazio(
+        DP.dados(ctx), idioma if idioma is not None else _idioma_livre(d)))
 
 
 def texto_completo(ctx):
-    """O protocolo da base com o marcador "sem equivalente" em cada célula pendente de
-    idioma: a etapa 1 sem pendência, para que o `--gravar` do autoteste chegue à etapa 2. O
-    marcador não muda o quadro, a STR nem o registro."""
+    """O dado do protocolo da base com o marcador "sem equivalente" em cada célula pendente
+    de idioma: a etapa 1 sem pendência, para que o `--gravar` do autoteste chegue à etapa 2.
+    O marcador não muda o quadro, a STR nem o registro."""
     from ..termos.validacao import celulas_pendentes                # noqa: PLC0415
     d = ctx.protocolo()
-    texto = ctx.texto
+    D = DP.dados(ctx)
     for f, c, i in celulas_pendentes(d):
-        texto = marca_celula(texto, d, f["id"], c, i)
-    return texto
+        D = marca_celula(D, d, f["id"], c, i)
+    return D
 
 
 def _ctx_temp(ctx, pasta, textos_registro, texto_protocolo=None):
     """Contexto com o registro de consultas, o arquivo de termos e uma cópia do protocolo (o
-    da base com a etapa 1 completa, `texto_completo`, ou `texto_protocolo`) em diretório
-    temporário: o `--gravar` do autoteste nunca toca os arquivos do projeto. As pastas de
-    `[protocolo]` e `[execucao]` são copiadas para dentro de `pasta`, e o que vale como
-    `config.caminho("protocolo.busca")` é o protocolo temporário. `textos_registro`:
-    `registro.Textos` (ou None, sem arquivo). Devolve o contexto e os `registro.Caminhos`."""
+    da base com a etapa 1 completa, `texto_completo`, ou o dado `texto_protocolo`) em
+    diretório temporário: o `--gravar` do autoteste nunca toca os arquivos do projeto. As
+    pastas de `[protocolo]` e `[execucao]` são copiadas para dentro de `pasta`, e os arquivos
+    do protocolo que valem são os da cópia. `textos_registro`: `registro.Textos` (ou None,
+    sem arquivo). Devolve o contexto e os `registro.Caminhos`."""
     from ..config import Configuracao                               # noqa: PLC0415
     from ..contexto import Contexto                                 # noqa: PLC0415
     from . import copia_da_entidade                                 # noqa: PLC0415
@@ -1729,11 +1712,11 @@ def _ctx_temp(ctx, pasta, textos_registro, texto_protocolo=None):
             if t is not None:
                 c.parent.mkdir(parents=True, exist_ok=True)
                 c.write_text(t, encoding="utf-8")
-    texto = texto_completo(ctx) if texto_protocolo is None else texto_protocolo
-    proto = cfg.caminho("protocolo.busca")
-    proto.parent.mkdir(parents=True, exist_ok=True)
-    proto.write_text(texto, encoding="utf-8")
-    return Contexto(cfg).com_texto(texto), caminhos
+    D = texto_completo(ctx) if texto_protocolo is None else texto_protocolo
+    DP.grava(cfg, D)
+    novo = Contexto(cfg)
+    novo.arquivos_do_protocolo   # lidos já: a edição que o caso faz depois é "durante a execução"
+    return novo, caminhos
 
 
 def textos_de(caminhos):
@@ -1848,8 +1831,8 @@ def comando(ctx, g):
     with tempfile.TemporaryDirectory() as tmp:
         # A busca corre com o registro sincronizado: a dessincronia (Bloco 2) a travaria.
         ctx_t, caminho = _ctx_temp(ctx, tmp, escreve(base))
-        protocolo = ctx.config.protocolo()
-        antes_proto = bytes_de(protocolo) if protocolo.exists() else None
+        antes_proto = DP.bytes_em_disco(ctx.config)
+        antes_t = DP.bytes_em_disco(ctx_t.config)
         chamar, feitas = rede_falsa({(insts[0]["endereco"], "search", alvo["termo_informado"]):
                                      preferido(alvo["termo_informado"])})
         cod_b, out_b = _quieto(lambda: V.cmd_buscar(ctx_t, gravar, chamar=chamar))
@@ -1857,7 +1840,7 @@ def comando(ctx, g):
                 "sincronização de `termos validar`, e indica o comando",
                 cod_b == Saida.OK and "CONTROLE TERMINOLÓGICO" not in out_b
                 and "termos validar" in out_b
-                and ctx_t.config.protocolo().read_bytes() == ctx_t.texto.encode("utf-8"),
+                and DP.bytes_em_disco(ctx_t.config) == antes_t,
                 out_b[-300:])
         # As ações sobre o quadro são de `termos validar --gravar`, sem rede; o termo
         # excedente entra depois da busca, para que a sincronia o retire.
@@ -1867,9 +1850,8 @@ def comando(ctx, g):
         cod, out = _quieto(lambda: V.cmd_validar(ctx_v, gravar, chamar=chamar_v))
         out = out_b + out
         gravadas = le_dos_arquivos(caminho)
-        proto_t = ctx_t.config.protocolo()
-        texto_t = proto_t.read_text(encoding="utf-8")
-        d_t = ctx.com_texto(texto_t).protocolo()
+        texto_t = DP.em_disco(ctx_t.config)
+        d_t = DP.com_dados(ctx_t, texto_t).protocolo()
         buscados = {a for _, t, a in feitas if t == "search"}
         g.testa("`--gravar`: só os termos aguardando consulta vão à rede",
                 buscados <= {t["termo_informado"] for t in aguardando}
@@ -1914,14 +1896,14 @@ def comando(ctx, g):
         g.testa("`--gravar`: as STRs do protocolo são regeneradas do quadro editado",
                 not diferencas(d_t), f"{sorted(diferencas(d_t))}")
         g.testa("`--gravar` do autoteste não toca o protocolo do projeto",
-                (bytes_de(protocolo) if protocolo.exists() else None) == antes_proto)
+                DP.bytes_em_disco(ctx.config) == antes_proto)
         g.testa("`--gravar`: a listagem é impressa ao fim, com o registro gravado e o que "
                 "foi aplicado ao quadro",
                 "(gravado nesta execução, sem busca)" in out
                 and "aplicado ao quadro do protocolo nesta execução" in out
                 and not feitas_v, out[-300:])
         g.testa("`--gravar`: o código de saída é o da fase 1",
-                cod == V.consistencia(ctx_t.com_texto(texto_t)
+                cod == V.consistencia(DP.com_dados(ctx_t, texto_t)
                                       .com_validacao(escreve(gravadas)), d_t).codigo
                 and cod == Saida.OK,
                 f"{cod}")
@@ -1972,11 +1954,9 @@ def comando(ctx, g):
     from .. import coerencia as CO                                  # noqa: PLC0415
     outro = next((i for i in d["idiomas"] if i != idioma), None)
     if outro:
-        q = d["locais"]["quadro"][f["id"]]
-        k = coluna(ctx.texto, q["cabecalho"], outro)
-        texto_dup = edita_celula(ctx.texto, q[livre], k,
-                                 lambda c: f"{c}, {termo}" if c.strip() else termo)
-        d_dup = ctx.com_texto(texto_dup).protocolo()
+        texto_dup = DP.edita_celula(DP.dados(ctx), f["id"], livre, outro,
+                                    lambda c: c + [termo])
+        d_dup = DP.com_dados(ctx, texto_dup).protocolo()
         probs = V.consistencia_do_quadro(d_dup)
         if not any(CO.MARCA_DUPLICATA in str(x) for x in probs):
             g.falha("duplicata: a cópia do protocolo não criou a duplicata")
@@ -1994,8 +1974,7 @@ def comando(ctx, g):
                                                               chamar=chamar_d))
                 # O contexto guarda o protocolo lido no início do comando: o estado gravado
                 # lê-se do arquivo, não do cache.
-                d_depois = ctx_d.com_texto(ctx_d.config.protocolo()
-                                           .read_text(encoding="utf-8")).protocolo()
+                d_depois = DP.com_dados(ctx_d, DP.em_disco(ctx_d.config)).protocolo()
                 tabelas_d = le_dos_arquivos(ctx_d.caminhos_termos)
                 g.testa("duplicata: `termos validar --gravar` a retira mesmo com a etapa 1 "
                         "reprovada só por ela, revalida e deixa o registro sincronizado",
@@ -2011,10 +1990,10 @@ def comando(ctx, g):
                 try:
                     with tempfile.TemporaryDirectory() as tmp2:
                         ctx_r, _ = _ctx_temp(ctx, tmp2, escreve(base), texto_dup)
-                        antes_r = ctx_r.config.protocolo().read_bytes()
+                        antes_r = DP.bytes_em_disco(ctx_r.config)
                         _, out_r = _quieto(lambda: V.cmd_validar(ctx_r, gravar,
                                                                   chamar=chamar_d))
-                        igual = ctx_r.config.protocolo().read_bytes() == antes_r
+                        igual = DP.bytes_em_disco(ctx_r.config) == antes_r
                 finally:
                     V._so_duplicata = original_so
                 g.testa("remover-duplicata desligado: com a etapa 1 reprovada só por "
@@ -2023,12 +2002,11 @@ def comando(ctx, g):
 
     # Instrumento Manual: pendência derivada do protocolo, sem consulta.
     from ..dados import cmd_pendencias                              # noqa: PLC0415
-    L = d["locais"]
     sigla = insts[0]["sigla"]
-    k = coluna(ctx.texto, L["cabecalho_instrumentos"], G.T_INSTRUMENTOS.colunas[2])
     modo_doc = {v: c for c, v in G.D_MODO.valores.items()}
-    manual = troca_celula(ctx.texto, L["instrumento"][sigla], k, modo_doc[G.MODO_MANUAL])
-    ctx_m = ctx.com_texto(manual)
+    manual = DP.dados(ctx)
+    DP.instrumento(manual, sigla)["modo"] = modo_doc[G.MODO_MANUAL]
+    ctx_m = DP.com_dados(ctx, manual)
     dm = ctx_m.protocolo()
     if dm["instrumentos"][sigla]["modo"] != G.MODO_MANUAL:
         g.falha("instrumento Manual: a cópia do protocolo não mudou o modo")
@@ -2192,7 +2170,7 @@ def manifesto(ctx, g):
                 f"{cod.name} {sorted(buscados)[:3]}")
         ctx_v = ctx_manual.com_validacao(textos_de(caminho))
         cod_v, out_v = _quieto(lambda: V.cmd_validar(ctx_v, gravar, chamar=chamar))
-        protocolo_t = ctx_t.config.protocolo().read_text(encoding="utf-8")
+        protocolo_t = DP.texto_em_disco(ctx_t.config)
         g.testa("termo manual: `termos validar --gravar` aplica ao quadro a adoção do termo "
                 "manual, como em qualquer termo consultado",
                 cod_v == Saida.OK and "forma manual adotada" in protocolo_t
@@ -2310,10 +2288,10 @@ def edicao(ctx, g):
     # Sem ação: o protocolo fica idêntico byte a byte.
     with tempfile.TemporaryDirectory() as tmp:
         ctx_t, _ = _ctx_temp(ctx, tmp, escreve(base))
-        antes = ctx_t.config.protocolo().read_bytes()
+        antes = DP.bytes_em_disco(ctx_t.config)
         _quieto(lambda: V.cmd_validar(ctx_t, gravar, chamar=rede_falsa()[0]))
         g.testa("`--gravar` sem ação sobre o quadro: o protocolo fica idêntico",
-                ctx_t.config.protocolo().read_bytes() == antes)
+                DP.bytes_em_disco(ctx_t.config) == antes)
 
     # A seção das STRs e a regeneração sem ação no quadro: a STR editada à mão é relatada
     # sem reprovar e o `--gravar` a corrige, sem tocar no quadro.
@@ -2322,15 +2300,16 @@ def edicao(ctx, g):
     from . import resultado                                        # noqa: PLC0415
     listar = types.SimpleNamespace(gravar=False, listar=False)
     fid1, fidn = d["facetas"][0]["id"], d["facetas"][-1]["id"]
-    idx_str = d["locais"]["string"][fid1]
     inventado = "termo inventado na STR do autoteste"
     limpo = texto_completo(ctx)
-    editado = sub_na_linha(limpo, idx_str, r'\("', f'("{inventado}" OR "')
+    editado = DP.copia(limpo)
+    s1 = DP.string(editado, fid1)
+    s1["string"] = s1["string"].replace('("', f'("{inventado}" OR "', 1)
     if editado == limpo:
         g.falha("mutação não aplicada: STR com termo editado à mão")
     else:
-        cod_limpo, out_limpo = _quieto(lambda: V.cmd_validar(ctx.com_texto(limpo), listar))
-        cod_e, out_e = _quieto(lambda: V.cmd_validar(ctx.com_texto(editado), listar))
+        cod_limpo, out_limpo = _quieto(lambda: V.cmd_validar(DP.com_dados(ctx, limpo), listar))
+        cod_e, out_e = _quieto(lambda: V.cmd_validar(DP.com_dados(ctx, editado), listar))
         g.testa("seção das STRs sem diferença: diz que as STRs do protocolo são as geradas "
                 "do quadro",
                 "nenhuma diferença" in out_limpo, out_limpo[-200:])
@@ -2341,7 +2320,7 @@ def edicao(ctx, g):
         original_secao = V.secao_strs
         V.secao_strs = lambda *a, **k: None
         try:
-            _, out_sem = _quieto(lambda: V.cmd_validar(ctx.com_texto(editado), listar))
+            _, out_sem = _quieto(lambda: V.cmd_validar(DP.com_dados(ctx, editado), listar))
         finally:
             V.secao_strs = original_secao
         g.testa("seção das STRs desligada: a diferença não apareceria na listagem (o caso "
@@ -2349,34 +2328,31 @@ def edicao(ctx, g):
         with tempfile.TemporaryDirectory() as tmp:
             ctx_n, caminho_n = _ctx_temp(ctx, tmp, ctx.texto_validacao,
                                          texto_protocolo=editado)
-            proto_n = ctx_n.config.protocolo()
-            antes_p, antes_r = proto_n.read_bytes(), bytes_de(caminho_n)
+            antes_p, antes_r = DP.bytes_em_disco(ctx_n.config), bytes_de(caminho_n)
             _, out_n = _quieto(lambda: V.cmd_validar(ctx_n, listar))
             g.testa("seção das STRs sem `--gravar`: relata a diferença e não altera o "
                     "protocolo nem o registro",
-                    inventado in out_n and proto_n.read_bytes() == antes_p
+                    inventado in out_n and DP.bytes_em_disco(ctx_n.config) == antes_p
                     and bytes_de(caminho_n) == antes_r, out_n[-200:])
 
         with tempfile.TemporaryDirectory() as tmp:
             ctx_t, _ = _ctx_temp(ctx, tmp, ctx.texto_validacao, texto_protocolo=editado)
-            proto = ctx_t.config.protocolo()
-            d_antes = ctx.com_texto(editado).protocolo()
+            d_antes = DP.com_dados(ctx, editado).protocolo()
             cod, out = _quieto(lambda: V.cmd_validar(ctx_t, gravar, chamar=rede_falsa()[0]))
-            depois = proto.read_text(encoding="utf-8")
-            d_depois = ctx.com_texto(depois).protocolo()
+            depois = DP.em_disco(ctx_t.config)
+            d_depois = DP.com_dados(ctx, depois).protocolo()
             g.testa("`--gravar` sem ação no quadro regenera a STR divergente, relata a "
                     "contagem e deixa o quadro idêntico",
                     depois == limpo and cod == Saida.OK and "regravada(s)" in out
                     and [x["linhas"] for x in d_antes["tabelas"]]
                     == [x["linhas"] for x in d_depois["tabelas"]], out[-300:])
             cod_c, msgs = resultado(lambda: conferir(
-                ctx_t.com_texto(depois).com_validacao(ctx.texto_validacao)))
+                DP.com_dados(ctx_t, depois).com_validacao(ctx.texto_validacao)))
             g.testa("`documentos validar` deixa de reprovar a STR regenerada",
                     not any("difere da STR gerada" in m for m in msgs),
                     f"{cod_c.name} {msgs[:1]}")
         with tempfile.TemporaryDirectory() as tmp:
             ctx_r, _ = _ctx_temp(ctx, tmp, ctx.texto_validacao, texto_protocolo=editado)
-            proto_r = ctx_r.config.protocolo()
             original_dif = GE.diferencas
             GE.diferencas = lambda dd: {}
             try:
@@ -2384,29 +2360,25 @@ def edicao(ctx, g):
             finally:
                 GE.diferencas = original_dif
             g.testa("regeneração desligada: a STR editada permaneceria (o caso falharia)",
-                    proto_r.read_text(encoding="utf-8") == editado)
+                    DP.em_disco(ctx_r.config) == editado)
 
     # Atribuição única violada: a regeneração das STRs é recusada e o protocolo não muda.
-    qn = d["locais"]["quadro"][fidn]
     idioma0 = d["idiomas"][0]
     termo_f1 = next(x for x in d["tabelas"] if x["id"] == fid1)["linhas"][idioma0][livre][0]
-    dup = edita_celula(limpo, qn[livre], coluna(limpo, qn["cabecalho"], idioma0),
-                       lambda c: f"{c}, {termo_f1}")
+    dup = DP.edita_celula(limpo, fidn, livre, idioma0, lambda c: c + [termo_f1])
     if fid1 == fidn or dup == limpo:
         g.falha("mutação não aplicada: termo em duas facetas do quadro")
     else:
         with tempfile.TemporaryDirectory() as tmp:
             ctx_a, _ = _ctx_temp(ctx, tmp, ctx.texto_validacao, texto_protocolo=dup)
-            proto = ctx_a.config.protocolo()
             cod, out = _quieto(lambda: V.cmd_validar(ctx_a, gravar, chamar=rede_falsa()[0]))
             g.testa("atribuição única violada: a gravação é recusada, a saída nomeia o termo e "
                     "as duas facetas, o protocolo não muda e o código é REPROVADO",
-                    cod == Saida.REPROVADO and proto.read_text(encoding="utf-8") == dup
+                    cod == Saida.REPROVADO and DP.em_disco(ctx_a.config) == dup
                     and repr(termo_f1) in out and fid1 in out and fidn in out
                     and "atribuição única" in out, f"{cod.name} {out[-300:]}")
         with tempfile.TemporaryDirectory() as tmp:
             ctx_a, _ = _ctx_temp(ctx, tmp, ctx.texto_validacao, texto_protocolo=dup)
-            proto = ctx_a.config.protocolo()
             original_at = GE.problemas_atribuicao
             GE.problemas_atribuicao = lambda dd: []
             try:
@@ -2414,14 +2386,15 @@ def edicao(ctx, g):
             finally:
                 GE.problemas_atribuicao = original_at
             g.testa("sem a trava da atribuição única, o protocolo seria gravado (o caso "
-                    "falharia)", proto.read_text(encoding="utf-8") != dup)
+                    "falharia)", DP.em_disco(ctx_a.config) != dup)
 
     # Protocolo mudado durante a execução, com a STR divergente e sem ação no quadro.
     if editado != limpo:
         with tempfile.TemporaryDirectory() as tmp:
             ctx_m, _ = _ctx_temp(ctx, tmp, ctx.texto_validacao, texto_protocolo=editado)
-            proto = ctx_m.config.protocolo()
-            alterado = editado + "\nlinha acrescentada durante a execução\n"
+            proto = DP.caminhos(ctx_m.config)["expressoes"]
+            alterado = (ctx_m.arquivos_do_protocolo["expressoes"]
+                        + "\n# linha acrescentada durante a execução\n")
             proto.write_text(alterado, encoding="utf-8")
             cod, out = _quieto(lambda: V.cmd_validar(ctx_m, gravar, chamar=rede_falsa()[0]))
             g.testa("STR divergente com o protocolo mudado durante a execução: nada é gravado, "
@@ -2431,10 +2404,12 @@ def edicao(ctx, g):
                     out[-300:])
         with tempfile.TemporaryDirectory() as tmp:
             ctx_m, _ = _ctx_temp(ctx, tmp, ctx.texto_validacao, texto_protocolo=editado)
-            proto = ctx_m.config.protocolo()
+            proto = DP.caminhos(ctx_m.config)["expressoes"]
             proto.write_text(alterado, encoding="utf-8")
             original_open = getattr(V, "open", None)
-            V.open = lambda caminho, modo="r", *a, **k: io.StringIO(ctx_m.texto)
+            chave_de = {str(p): c for c, p in DP.caminhos(ctx_m.config).items()}
+            V.open = lambda caminho, modo="r", *a, **k: io.StringIO(
+                ctx_m.arquivos_do_protocolo[chave_de[str(caminho)]])
             try:
                 _quieto(lambda: V.cmd_validar(ctx_m, gravar, chamar=rede_falsa()[0]))
             finally:
@@ -2443,7 +2418,8 @@ def edicao(ctx, g):
                 else:
                     V.open = original_open
             g.testa("sem a conferência do protocolo alterado, a STR seria gravada (o caso "
-                    "falharia)", proto.read_text(encoding="utf-8") == limpo)
+                    "falharia)",
+                    DP.em_disco(ctx_m.config)["expressoes"] == limpo["expressoes"])
 
     # Substituição pelo termo que já consta do mesmo QT: nem aplicada nem proposta (duplicaria
     # o termo; o sinônimo convive com o descritor dele).
@@ -2499,8 +2475,9 @@ def edicao(ctx, g):
     tabs = com(termo_adotado=termo + " adotado")
     with tempfile.TemporaryDirectory() as tmp:
         ctx_t, caminho = _ctx_temp(ctx, tmp, escreve(tabs))
-        proto = ctx_t.config.protocolo()
-        alterado = ctx_t.texto + "\nlinha acrescentada durante a execução\n"
+        proto = DP.caminhos(ctx_t.config)["controle_terminologico"]
+        alterado = (ctx_t.arquivos_do_protocolo["controle_terminologico"]
+                    + "\n# linha acrescentada durante a execução\n")
         proto.write_text(alterado, encoding="utf-8")
         cod, out = _quieto(lambda: V.cmd_validar(ctx_t, gravar, chamar=rede_falsa()[0]))
         g.testa("protocolo mudado durante a execução: nada é gravado nele, e a listagem diz "
@@ -2514,16 +2491,16 @@ def edicao(ctx, g):
     # Contraprova da releitura: texto escrito que não diz o que o plano diz.
     with tempfile.TemporaryDirectory() as tmp:
         ctx_t, _ = _ctx_temp(ctx, tmp, escreve(tabs))
-        antes = ctx_t.config.protocolo().read_bytes()
-        original = Q.texto_com
-        Q.texto_com = lambda texto, d_, linhas: texto
+        antes = DP.bytes_em_disco(ctx_t.config)
+        original = Q.toml_com
+        Q.toml_com = lambda texto, d_, linhas: texto
         try:
             cod, out = _quieto(lambda: V.cmd_validar(ctx_t, gravar, chamar=rede_falsa()[0]))
         finally:
-            Q.texto_com = original
+            Q.toml_com = original
         g.testa("releitura: o quadro escrito diferente do planejado não é gravado (o caso "
                 "falharia sem a releitura)",
-                ctx_t.config.protocolo().read_bytes() == antes
+                DP.bytes_em_disco(ctx_t.config) == antes
                 and "difere do planejado" in out, out[-300:])
 
 
@@ -2687,7 +2664,7 @@ def fases(ctx, g):
                 "ganha tabela nem campo para eles",
                 "Candidato" in out and "Candidato" not in gravado and "Ponte" not in gravado
                 and R.diferenca(d, R.le(gravado_t, "registro")) == ([], [])
-                and "Candidato" not in ctx_t.config.protocolo().read_text(encoding="utf-8"),
+                and "Candidato" not in DP.texto_em_disco(ctx_t.config),
                 out[-400:])
 
 
@@ -2700,7 +2677,8 @@ def padronizacao_aplicada(ctx, g):
     falha quando ela é desligada. Também o plural com exceção declarada, apontado porque o
     controle não usa o arquivo de flexões."""
     from ..flexao import formas, le_excecoes                        # noqa: PLC0415
-    from ..geracao import diferencas, regrava                       # noqa: PLC0415
+    from ..geracao import diferencas, regrava_toml                  # noqa: PLC0415
+    from .. import toml_texto as TT                                 # noqa: PLC0415
     from ..leitura import lingua_nativa                             # noqa: PLC0415
     from ..termos import padronizacao as P                          # noqa: PLC0415
     from ..termos import quadro as Q                                # noqa: PLC0415
@@ -2766,7 +2744,7 @@ def padronizacao_aplicada(ctx, g):
     # Quadro mutado: caixa (Tc), número (pl → tn), recusa (Tr) e forma já no QT (px ao lado
     # de tx).
     texto_c = texto_completo(ctx)
-    dc = ctx.com_texto(texto_c).protocolo()
+    dc = DP.com_dados(ctx, texto_c).protocolo()
     nativa = lingua_nativa(dc["idiomas"])
     livre, rel = G.R_LIVRE.interno, G.R_RELACIONADOS.interno
     excecoes = V._excecoes(ctx)          # o mesmo que o comando usa
@@ -2795,16 +2773,16 @@ def padronizacao_aplicada(ctx, g):
     Tc, Tr = tc[0].upper() + tc[1:], tr[0].upper() + tr[1:]
     texto = texto_c
     for f, velho, novo in ((fc, tc, Tc), (fr, tr, Tr), (fn, tn, pl)):
-        d_ = ctx.com_texto(texto).protocolo()
+        d_ = DP.com_dados(ctx, texto).protocolo()
         atual = next(x for x in d_["tabelas"] if x["id"] == f["id"])
-        texto = marca_celula(texto, d_, f["id"], livre, nativa, ", ".join(
-            novo if x == velho else x for x in atual["linhas"][nativa][livre]))
-    d_ = ctx.com_texto(texto).protocolo()
+        texto = marca_celula(texto, d_, f["id"], livre, nativa, [
+            novo if x == velho else x for x in atual["linhas"][nativa][livre]])
+    d_ = DP.com_dados(ctx, texto).protocolo()
     atual = next(x for x in d_["tabelas"] if x["id"] == fx["id"])
-    texto = marca_celula(texto, d_, fx["id"], rel, nativa,
-                         ", ".join(atual["linhas"][nativa][rel] + [px]))
-    texto = regrava(texto, ctx.com_texto(texto).protocolo())
-    dm = ctx.com_texto(texto).protocolo()
+    texto = marca_celula(texto, d_, fx["id"], rel, nativa, atual["linhas"][nativa][rel] + [px])
+    texto["expressoes"] = tomllib.loads(regrava_toml(
+        TT.documento(texto["expressoes"]), DP.com_dados(ctx, texto).protocolo()))
+    dm = DP.com_dados(ctx, texto).protocolo()
     base = R.le(ctx.texto_validacao, ctx.caminhos_termos)
     for t in base:                     # a consulta de `tn` passa a ser a do plural `pl`
         if R.chave_de(t) == R.chave(fn["id"], nativa, tn):
@@ -2818,8 +2796,7 @@ def padronizacao_aplicada(ctx, g):
     def roda(gravar):
         with tempfile.TemporaryDirectory() as tmp:
             ctx_t, caminho = _ctx_temp(ctx, tmp, registro, texto)
-            proto = ctx_t.config.protocolo()
-            antes = (bytes_de(caminho), proto.read_bytes())
+            antes = (bytes_de(caminho), DP.bytes_em_disco(ctx_t.config))
             feitas = []
             original = T.chamada
             T.chamada = lambda *a, **k: feitas.append(a)
@@ -2828,10 +2805,10 @@ def padronizacao_aplicada(ctx, g):
                     ctx_t, types.SimpleNamespace(gravar=gravar)))
             finally:
                 T.chamada = original
-            depois = (bytes_de(caminho), proto.read_bytes())
+            depois = (bytes_de(caminho), DP.bytes_em_disco(ctx_t.config))
             return (cod, out, feitas, antes == depois,
                     le_dos_arquivos(caminho),
-                    ctx.com_texto(depois[1].decode("utf-8")).protocolo())
+                    DP.com_dados(ctx_t, DP.em_disco(ctx_t.config)).protocolo())
 
     cod, out, feitas, iguais, _, _ = roda(False)
     g.testa("`termos padronizar` sem `--gravar`: lista as trocas, nenhum arquivo alterado e "

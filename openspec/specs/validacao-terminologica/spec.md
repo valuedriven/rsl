@@ -11,26 +11,26 @@ resultado no registro da validação, para o parecer do ReT.
 ## Requirements
 
 ### Requirement: Instrumentos por faceta, lidos da seção do protocolo
-Os instrumentos de validação SHALL ser lidos da tabela da seção "Instrumentos para controle
-terminológico" do protocolo, com as colunas `Sigla | Instrumento | Modo | Caminho | Idiomas
-| FCTs`, uma linha por instrumento. As facetas de cada instrumento são as da coluna `FCTs`,
-separadas por vírgula. O código MUST NOT fixar instrumento por idioma nem por faceta.
+Os instrumentos de validação SHALL ser lidos de "Instrumentos para controle terminológico",
+em `[protocolo] controle_terminologico`, uma entrada `[[instrumentos]]` por instrumento, com
+`sigla`, `instrumento`, `modo`, `caminho`, `idiomas` e `facetas`. As facetas de cada
+instrumento são as do campo `facetas`, uma lista. O código MUST NOT fixar instrumento por idioma nem por faceta.
 
 #### Scenario: Faceta com vários instrumentos
-- **WHEN** a tabela declara FCT2 nas linhas de `unesco`, `eric` e `brased`
+- **WHEN** o arquivo declara FCT2 nas entradas de `unesco`, `eric` e `brased`
 - **THEN** os termos de FCT2 são planejados para esses três instrumentos
 
 #### Scenario: Instrumento retirado do protocolo
-- **WHEN** uma faceta deixa de constar da coluna `FCTs` de um instrumento
+- **WHEN** uma faceta deixa de constar do campo `facetas` de um instrumento
 - **THEN** nenhum termo dessa faceta é planejado para validação nele
 
 #### Scenario: Seção ausente ou faceta sem linha
-- **WHEN** a seção não existe ou uma faceta do quadro não consta da coluna `FCTs` de nenhum
+- **WHEN** a tabela não existe ou uma faceta do quadro não consta do campo `facetas` de nenhum
   instrumento
 - **THEN** a conferência reprova, nomeando a faceta, e nenhum instrumento padrão é presumido
 
 #### Scenario: Faceta inexistente na coluna FCTs
-- **WHEN** a coluna `FCTs` traz `FCT4s` ou outra grafia que não é faceta do protocolo
+- **WHEN** o campo `facetas` traz `FCT4s` ou outra grafia que não é faceta do protocolo
 - **THEN** a leitura reprova, nomeando o instrumento e o valor
 
 ### Requirement: Instrumento sem cliente automatizado é pendência
@@ -1031,15 +1031,14 @@ nenhum deles gera recomendação. Caso não verificado MUST fazer o autoteste fa
 - **THEN** o autoteste falha, nomeando o caso
 
 ### Requirement: Gravação aplica as ações sobre o quadro
-`termos validar --gravar` SHALL aplicar ao quadro do protocolo a substituição do termo pelo
-`termo_adotado`, na mesma célula, e a mudança do termo para o fim da célula da linha
+`termos validar --gravar` SHALL aplicar ao quadro, em `[protocolo] controle_terminologico`, a substituição do termo pelo
+`termo_adotado`, na mesma lista, e a mudança do termo para o fim da lista da linha
 esperada. Na substituição, a tabela do registro SHALL ser transferida ao termo adotado, sem
-nova consulta. As STRs SHALL ser regeneradas na mesma gravação, e só as linhas de tabela
-alteradas mudam.
+nova consulta. As STRs SHALL ser regeneradas na mesma gravação, e só os valores alterados mudam, nos arquivos do protocolo.
 
 #### Scenario: Mudança de linha
 - **WHEN** `teaching` está em "Termo livre" com `aceite_ReT = true` + `descritor`
-- **THEN** o `--gravar` o leva para o fim de "Descritores correspondentes" do QT2 en, a STR2 é
+- **THEN** o `--gravar` o leva para o fim da lista `en` de `descritores` de FCT2, a STR2 é
   regenerada, e `documentos validar` deixa de reprovar o termo
 
 #### Scenario: Substituição com transferência

@@ -21,7 +21,7 @@ class Uso(ErroRSL):
 
 class ConfiguracaoInvalida(ErroRSL):
     """O config.toml não existe, não é TOML válido, não tem uma chave exigida ou tem chave
-    desconhecida, ou a chave `[protocolo] busca` aponta arquivo inexistente."""
+    desconhecida, ou uma chave de arquivo do protocolo de busca aponta arquivo inexistente."""
 
     codigo = Saida.CONFIGURACAO
 

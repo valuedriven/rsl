@@ -1,0 +1,38 @@
+questao_geral = "Como os modelos conceituais, as ontologias e os demais sistemas de organização do conhecimento (P) estruturam, representam e integram as práticas do processo de ensino-aprendizagem e/ou os fatores situacionais associados (C) no domínio educacional (C)?"
+estrutura = "A estrutura da questão adota o mnemônico PCC (População, Conceito, Contexto), por se tratar de uma revisão sistemática de natureza descritiva e conceitual — sem intervenção experimental ou grupo de comparação: População (P): Artefatos de representação do conhecimento (modelos conceituais, ontologias e demais sistemas de organização do conhecimento); Conceito (C): Estruturação, representação e integração das práticas de ensino-aprendizagem e/ou dos fatores situacionais associados; Contexto (C): Domínio educacional."
+
+[[especificas]]
+id = "QER1"
+texto = "Que tipos de artefatos de representação são propostos, especificados, aplicados ou avaliados para representar práticas educacionais e/ou fatores situacionais, e quais são sua cobertura conceitual (escopo), granularidade e grau de formalização?"
+
+[[especificas]]
+id = "QER2"
+texto = "Como os artefatos representam as práticas do processo de ensino-aprendizagem, como distinguem e relacionam entre si prática, estratégia, método, técnica, atividade, intervenção e abordagem pedagógica, e que definições adotam para cada uma?"
+
+[[especificas]]
+id = "QER3"
+texto = "Que fatores situacionais do domínio educacional são formalizados e de que modo se vinculam às práticas, inclusive sob a forma de regras, dependências e restrições?"
+
+[[especificas]]
+id = "QER4"
+texto = "Quais limitações, lacunas, incompatibilidades e insuficiências de integração entre práticas educacionais e fatores situacionais são identificadas nos artefatos?"
+
+[[facetas]]
+id = "FCT1"
+nome = "Artefatos de representação e organização do conhecimento"
+ancora = true
+
+[[facetas]]
+id = "FCT2"
+nome = "Domínio educacional"
+ancora = true
+
+[[facetas]]
+id = "FCT3"
+nome = "Práticas do processo de ensino-aprendizagem"
+ancora = false
+
+[[facetas]]
+id = "FCT4"
+nome = "Fatores situacionais"
+ancora = false

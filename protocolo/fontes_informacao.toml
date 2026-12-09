@@ -1,0 +1,38 @@
+ordem_execucao = "Web of Science, Scopus, ERIC e BRAPCI"
+via_de_acesso = "Web of Science (Core Collection) e Scopus pelo Portal de Periódicos da CAPES, com autenticação federada CAFe pelo vínculo do ReT com a UFMG (doutorado) ou, alternativamente, com a PUC Minas (docência); ERIC e BRAPCI de acesso livre, sem credencial."
+acervos_especiais = "Não se aplica como fonte autônoma de inclusão. Especificação técnica publicada fora de periódico e de anais pode não estar indexada em nenhuma das quatro bases e só chega ao portfólio se um estudo incluído a citar: a ausência de busca direta nos repositórios dessas especificações é LIMITAÇÃO METODOLÓGICA declarada no relato, e o backward search de uma geração é mitigação parcial."
+acervos_pessoais = "Não se aplica como fonte autônoma de inclusão. Os itens de acervo pessoal — biblioteca Zotero do grupo de pesquisa e referências citadas no projeto — são empregados na composição do conjunto-semente do teste de recuperação das sementes (Módulo 3, Etapa 2, medição da recuperação das expressões de busca), cuja função é estimar a taxa observada de recuperação das expressões de busca, e não ampliar o portfólio."
+conjunto_semente = '''
+O conjunto-semente será utilizado para verificar se a EB4 recupera referências previamente identificadas como elegíveis e indexadas nas bases.
+
+- **Taxa por base:** sementes recuperadas / sementes elegíveis e indexadas na base × 100.
+- **Taxa da união:** referências únicas elegíveis e indexadas em pelo menos uma base, recuperadas pela EB4 em pelo menos uma base.
+- Sementes não indexadas em uma base não integram o denominador daquela base. As não indexadas em nenhuma base não integram o denominador da união.
+- Confirmar a correspondência por identificadores bibliográficos e metadados; registrar as verificações.
+- Apresentar taxas observadas por base e para a união, sem interpretá-las como recall absoluto.
+- Regra de ajuste: recuperação das sementes inferior ao limiar de recuperação das sementes da tabela "Parâmetros de qualidade da busca" na união exige revisão da estratégia antes da busca definitiva e registro de emenda.
+- Caracterizar as sementes por tipo de artefato, objeto representado, domínio, tipo documental, período e idioma.'''
+
+[[bases]]
+id = "BD1"
+sigla = "wos"
+nome = "Web of Science (Core Collection)"
+justificativa = "Cobertura multidisciplinar consolidada e indexação de citações, que viabiliza o backward search e a análise bibliométrica."
+
+[[bases]]
+id = "BD2"
+sigla = "scopus"
+nome = "Scopus"
+justificativa = "Maior cobertura de anais de computação e engenharia (LNCS/LNAI, IEEE, ACM), absorvendo as fontes de Web Semântica e Engenharia de Ontologias não consultadas isoladamente."
+
+[[bases]]
+id = "BD3"
+sigla = "eric"
+nome = "ERIC"
+justificativa = "Base de referência do domínio educacional, com vocabulário controlado próprio (ERIC Thesaurus), tomado como referência documental dos descritores do domínio educacional nos termos da regra única de validação terminológica da seção Controle terminológico."
+
+[[bases]]
+id = "BD4"
+sigla = "brapci"
+nome = "BRAPCI"
+justificativa = "Produção nacional em Ciência da Informação, pouco indexada nas bases internacionais; assegura a literatura em português sobre organização do conhecimento."

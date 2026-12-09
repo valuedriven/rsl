@@ -19,7 +19,7 @@ from ..avaliacao import rubrica as RUB
 from ..erros import ErroRSL
 from ..saida import Saida
 from .fontes import com_arquivos
-from .textos import troca_celula
+from . import dado_protocolo as DP
 
 P = Saida.PROTOCOLO_ILEGIVEL
 
@@ -164,11 +164,10 @@ def comando_da_aresta(ctx, g):
 def atualizar(ctx, g):
     d = ctx.protocolo()
     fct = d["facetas"][-1]["id"]
-    idx = d["locais"]["string"][fct]
     # STR que só difere da gerada: sem o primeiro termo, todos os demais do próprio QT (o
     # termo inventado reprovaria também a pertença ao QT, que é de outra aresta).
     termos = d["strings"][fct]["termos"][1:]
-    defasado = ctx.com_texto(troca_celula(ctx.texto, idx, 2, "(" + " OR ".join(
+    defasado = DP.com_dados(ctx, DP.troca_string(DP.textos(ctx), fct, lambda _: "(" + " OR ".join(
         f'"{x}"' for x in termos) + ")"))
     n = fct[len("FCT"):]
     estado = {"ctx": defasado}

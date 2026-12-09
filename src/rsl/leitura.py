@@ -1,7 +1,7 @@
 """Leitura do protocolo: questões, facetas, quadro, instrumentos, strings, expressões,
 critérios, fontes e sementes.
 
-O protocolo (chave `[protocolo] busca` do config.toml) é a fonte única desses valores. Parâmetros
+O protocolo (os arquivos TOML de `[protocolo]` do config.toml, ou o Markdown pelo leitor que permanece) é a fonte única desses valores. Parâmetros
 estruturais — composição das expressões, instrumentos, bases, conjunto-semente e idiomas do
 quadro — vêm só do protocolo: ausência ou valor inválido reprova. Os demais têm padrão no
 config.toml; o que o protocolo declara prevalece, e trecho presente e ilegível reprova, sem
@@ -574,7 +574,13 @@ def expressoes(ctx, t, params, locais, ancoras_, strings_):
         locais["expressao"][ident] = idx
     numeracao(list(composicao), G.I_EB, "expressões")
     comp = _estrutural(params, "composicao", composicao)
+    return (comp, *papeis_das_expressoes(params, comp, ancoras_, strings_))
 
+
+def papeis_das_expressoes(params, comp, ancoras_, strings_):
+    """(executada, controle) pela composição e pelas âncoras; registra os dois papéis em
+    `params`. Nenhum texto de documento entra: é o que as duas formas do protocolo, a de hoje
+    e a decomposta, têm em comum."""
     executada = _papel_pela_composicao(
         G.PAPEL_EXECUTADA, sorted(k for k, v in comp.items() if any(len(g) > 1 for g in v)),
         "com grupo OR")
@@ -585,7 +591,7 @@ def expressoes(ctx, t, params, locais, ancoras_, strings_):
         f"formada só pelas âncoras ({' AND '.join(g[0] for g in alvo)})")
     for nome, valor in ((G.PAPEL_EXECUTADA, executada), (G.PAPEL_CONTROLE, controle)):
         params[nome] = {"valor": valor, "origem": ORIGEM_COMPOSICAO}
-    return comp, executada, controle
+    return executada, controle
 
 
 # ---------------------------------------------------------------------- critérios
@@ -629,7 +635,7 @@ def recorte(ctx, crit, params, locais):
                                                  f"legível ('{G.F_RECORTE.texto}')")
         # "após o ano AAAA" inclui a partir de AAAA + 1. O teto é a data de execução.
         ano = int(m.group(1)) + 1
-        locais["recorte"] = locais["criterio"][declarado["id"]]
+        locais["recorte"] = locais.get("criterio", {}).get(declarado["id"])
     ano = _parametro(ctx, params, "recorte_ano_min", ano, "padroes.recorte_ano_min")
     return {"ano_min": ano, "ano_max": None,
             "texto": declarado["criterio"] if declarado else ""}
@@ -708,11 +714,16 @@ def parametros_de_qualidade(ctx, t, params, locais):
             declarados[chave] = _valor_do_parametro(chave, linha[c_valor])
             usos[chave] = desescapa(linha[c_uso]).strip()
             locais["parametro_qualidade"][chave] = linha["_linha"]
+    aplica_parametros(ctx, params, declarados, usos)
+    _trechos_sem_percentual(t)
+    return {chave: params[chave] for chave in G.PARAMETROS_QUALIDADE}
+
+
+def aplica_parametros(ctx, params, declarados, usos):
+    """Cada parâmetro de qualidade: o declarado no protocolo, ou o padrão do `config.toml`."""
     for chave in G.PARAMETROS_QUALIDADE:
         _parametro(ctx, params, chave, declarados.get(chave), f"padroes.{chave}")
         params[chave]["uso"] = usos.get(chave, "")
-    _trechos_sem_percentual(t)
-    return {chave: params[chave] for chave in G.PARAMETROS_QUALIDADE}
 
 
 def _trechos_sem_percentual(t):
@@ -1043,7 +1054,11 @@ def sementes_do_arquivo(ctx):
     """As sementes do arquivo de sementes do contexto, validadas contra o protocolo (esquema,
     siglas da tabela de bases, facetas da tabela de facetas), sem o casamento com a cópia da
     coleção (`junta_zotero`): a semente ainda sem item no Zotero aprova. É a leitura de
-    `sementes sincronizar`, que cria o item; `ctx.protocolo()` faz a leitura e o casamento."""
+    `sementes sincronizar`, que cria o item; `ctx.protocolo()` faz a leitura e o casamento.
+    Sem o Markdown em memória, as facetas e as siglas vêm dos arquivos TOML do protocolo."""
+    if not ctx.em_markdown:
+        from .protocolo_toml import sementes_do_arquivo as do_toml      # noqa: PLC0415
+        return do_toml(ctx)
     t = ctx.texto
     ids_facetas = [f["id"] for f in facetas(t)]
     siglas = [b["sigla"] for b in fontes(ctx, t, {})["bases"]]

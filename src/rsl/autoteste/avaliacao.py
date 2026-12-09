@@ -17,7 +17,7 @@ from ..contexto import Contexto
 from ..erros import DadosInvalidos, ProtocoloInvalido
 from ..fonte import valida_esquema
 from ..saida import Saida
-from .textos import troca_celula
+from . import dado_protocolo as DP
 
 
 def _dado(ctx):
@@ -417,10 +417,9 @@ def cascata(ctx, g):
     # STR3 defasada: `documentos validar` reprova a aresta de construção.
     from ..coerencia import conferir                                # noqa: PLC0415
     d = ctx.protocolo()
-    idx = d["locais"]["string"]["FCT3"]
-    mutante = troca_celula(ctx.texto, idx, 2, '("termo inventado sem origem")')
-    problemas = R.CHECKS["estrutura_str"].executa(ctx.com_texto(mutante))
-    conferido = conferir(ctx.com_texto(mutante))
+    mutante = DP.troca_string(DP.textos(ctx), "FCT3", lambda _: '("termo inventado sem origem")')
+    problemas = R.CHECKS["estrutura_str"].executa(DP.com_dados(ctx, mutante))
+    conferido = conferir(DP.com_dados(ctx, mutante))
     g.testa("STR3 defasada reprova a aresta de construção em documentos validar",
             bool(problemas) and bool(conferido),
             f"{problemas[:1]} / {[str(x) for x in conferido[:1]]}")
@@ -819,7 +818,7 @@ def panorama(ctx, g):
 
     # W5: protocolo ilegível sobe como DadosInvalidos, sem traceback.
     original_read = pathlib.Path.read_text
-    alvo = ctx.config.protocolo()
+    alvo = ctx.config.arquivos_do_protocolo()["criterios"]
 
     def falha(self, *a, **k):
         if self == alvo:
@@ -1025,13 +1024,14 @@ def panorama(ctx, g):
     # Fora do repositório: a configuração só aceita pasta de temporários dentro dele se o
     # `.gitignore` a lista como linha própria.
     marcas = ("{sigla}", "{base}", "{expressao}")
-    # Toda folha de caminho das três entidades, inclusive as do plano, fica ausente, menos o
-    # protocolo de busca e a avaliação, que o estado mínimo mantém.
+    # Toda folha de caminho das três entidades, inclusive as do plano, fica ausente, menos os
+    # arquivos do protocolo de busca e a avaliação, que o estado mínimo mantém.
     # As pastas das entidades ficam as do projeto (são fechadas); a chave aponta para um nome
     # que não existe dentro dela.
     for entidade in _config.ENTIDADES:
         for completa in _config.folhas(entidade):
-            if completa == _config.PROTOCOLO_BUSCA or completa == "gestao.avaliacao" \
+            if completa in {f"protocolo.{c}" for c in _config.CHAVES_DO_PROTOCOLO} \
+                    or completa == "gestao.avaliacao" \
                     or completa.endswith(".pasta"):
                 continue
             *pai, chave = completa.split(".")

@@ -11,12 +11,6 @@ Situação verificada no repositório em 2026-12-09:
 - `[protocolo] termos` aponta `controle_terminologico.toml`, com as decisões do pesquisador sobre
   cada termo (`[[termos]]`, `[[palavras]]`). O nome colide com o arquivo do quadro que o
   pesquisador quer.
-- `[execucao] registro` é um JSON de 103 KB com 43 execuções; 70 % do volume é o campo `texto`
-  (a consulta), em que toda aspa vira `\"`. Leitura medida: 1,7 ms.
-- `problemas_caminho_literal` (`coerencia.py`) procura só o caminho resolvido de chave vigente.
-  Passam sem aviso `tmp/perda_<base>.csv` (skill `avaliar-busca`) e
-  `analise/sensibilidade_<base>.toml` (`[protocolo] glossario`), este de uma pasta que já não
-  existe.
 
 ## Objetivos
 
@@ -42,7 +36,6 @@ extração, busca retrospectiva, PRISMA e mapeamento do Zotero.
 | Instrumentos, ferramentas, extração dos dados | `[protocolo] instrumentos` | `protocolo/instrumentos_ferramentas.toml` |
 | decisões sobre termos (arquivo atual) | `[protocolo] termos` | `protocolo/termos.toml` |
 | (saída) protocolo de busca legível | `[relato] protocolo` | `docs/protocolo_busca.md` |
-| registro das execuções | `[execucao] registro` | `execucao/auditoria_corpus/registro_coleta.toml` |
 
 `[relato]` é seção nova, versionada, com `pasta = "docs"` fechada como as demais: as saídas
 finais da revisão.
@@ -75,19 +68,12 @@ finais da revisão.
    protocolo atual, com títulos e tabelas, só a partir dos TOMLs. O gerado não se edita;
    `documentos validar` reprova o defasado, como o procedimento por base. Não inclui
    `[protocolo] geral` nem `analise`, que já são legíveis.
-6. **Registro de coleta em TOML.** Mesmo esquema lógico (`[bases.BDn]`,
-   `[[bases.BDn.execucoes]]`), com `texto` em string literal multilinha (`'''`), que guarda a
-   consulta sem escape. Escrito só por `execucoes importar`, com o escritor textual que o
-   projeto já usa. O JSON passa a reprovar, nomeando a chave e o formato novo. A conversão é
-   script da change, conferida pela igualdade das estruturas lidas.
-7. **Caminho literal por pasta, não só por valor.** A conferência passa a reprovar também todo
-   caminho relativo escrito em arquivo versionado cujo primeiro segmento seja a pasta de uma
-   seção vigente (entidades, `[relato]`, `[temporarios]`, `[saidas]`) ou de uma seção retirada
-   (as que a configuração já recusa nomeando a nova), com ou sem marcador (`<base>`, `{base}`,
-   `*`). Assim pega o marcador genérico e o caminho antigo. Nomes fixos dentro da pasta da
-   base continuam citáveis sozinhos (`adaptador.toml`), porque não começam por pasta.
+6. **Registro de coleta em TOML** — separada na change `registro-das-execucoes-em-toml`
+   (decisão do pesquisador, 2026-12-09).
+7. **Caminho literal por pasta** — separada na change `caminho-literal-por-pasta` (decisão do
+   pesquisador, 2026-12-09).
 8. **Deltas das demais specs por transformação.** Os requisitos que descrevem forma Markdown
-   do protocolo ou o JSON do registro em `anatomia-da-perda`, `cobertura-por-base`,
+   do protocolo em `anatomia-da-perda`, `cobertura-por-base`,
    `derivacao-das-expressoes`, `geracao-das-strings`, `geracao-dos-procedimentos`,
    `interface-de-comando`, `sondagens-por-base`, `validacao-terminologica`,
    `relatorio-de-indicadores` e no resto de `leitura-do-protocolo` e `gramatica-do-protocolo`
@@ -104,7 +90,10 @@ finais da revisão.
 10. **Gravadores e autoteste sobre o TOML.** `strings gerar --gravar` e `termos validar|padronizar
    --gravar` passam a editar os arquivos TOML, trocando só o valor afetado; os casos do
    autoteste que mutavam o Markdown passam a mutar o dado TOML. Sem isso, trocar a fonte
-   configurada deixaria esses fluxos sem gravação e sem prova.
+   configurada deixaria esses fluxos sem gravação e sem prova. Os casos da forma Markdown
+   (título, cabeçalho, rótulo de linha, separador, seção) e os elementos exigidos do documento
+   Markdown na gramática saem do autoteste, com o equivalente em `arquivos-do-protocolo`; o
+   leitor Markdown fica sem autoteste de forma (decisão do pesquisador, 2026-12-09).
 
 ## Riscos e compromissos
 
@@ -114,9 +103,6 @@ finais da revisão.
   corrente no momento da retirada, e a prova de equivalência é refeita ali.
 - [Duas fontes para o termo continuam: o quadro e `[protocolo] termos`] → a sincronia atual
   (`termos validar --gravar`) não muda; agora as duas são TOML.
-- [Conferência por pasta pode pegar texto que não é caminho] → só tokens com `/` e primeiro
-  segmento igual a uma pasta configurada ou retirada; o autoteste traz o caso que não deve
-  reprovar (URL, `src/rsl/...`).
 - Memórias e skills citam `controle_terminologico.toml` no sentido antigo → atualizar no
   passo de referências.
 
@@ -127,8 +113,7 @@ finais da revisão.
 3. Gravadores e autoteste portados para o TOML (decisão 10).
 4. `git mv` de `controle_terminologico.toml` para `termos.toml`; gravação dos TOMLs; retirada
    do `busca.md` como fonte configurada (o leitor Markdown fica); `protocolo gerar --gravar`.
-5. Conversão do registro para TOML, com a igualdade das estruturas lidas.
-6. Skills, README e guia citando as chaves novas; `documentos validar`, `dados validar` e
+5. Skills, README e guia citando as chaves novas; `documentos validar`, `dados validar` e
    `autoteste executar` sem reprovação.
 
 Rollback: até o passo 4, o Markdown continua sendo a fonte; depois, `git revert` do commit
