@@ -19,6 +19,31 @@ from .registro import (aplica_recorte, coleta, consultas_do_corpus, exige_regist
                        identifica)
 
 
+class Padrao:
+    """O padrão compilado de um termo, com o pré-filtro das suas palavras literais.
+
+    O padrão exige cada palavra literal do termo (os pedaços normalizados, sem o '*')
+    como sequência de caracteres no texto; a ausência de qualquer uma é, portanto, prova de
+    que ele não casa, e `search` devolve None sem percorrer o regex. O filtro é condição
+    necessária do casamento, derivada das mesmas palavras que compõem o regex: não muda
+    resultado, só evita a varredura do texto pelos termos que nele não ocorrem."""
+
+    __slots__ = ("regex", "literais")
+
+    def __init__(self, regex, literais):
+        self.regex = regex
+        self.literais = literais
+
+    def search(self, texto):
+        for lit in self.literais:
+            if lit not in texto:
+                return None
+        return self.regex.search(texto)
+
+    def __getattr__(self, nome):
+        return getattr(self.regex, nome)
+
+
 def padrao(termo):
     """Casamento por palavra inteira, sobre o texto normalizado.
 
@@ -27,15 +52,20 @@ def padrao(termo):
     que compõe a consulta, e não de sufixo aproximado. As palavras se ligam por espaço, e
     hífen e pontuação, que `normaliza` reduz a espaço, equivalem a ele. A proximidade e a
     restrição de campo da base não se reproduzem: são a aproximação que o teste de
-    fidelidade mede."""
-    partes = []
+    fidelidade mede.
+
+    Devolve um `Padrao`: o regex, mais as palavras literais que ele exige (pré-filtro)."""
+    partes, literais = [], []
     for palavra in termo.split():
         # O '*' separa pedaços normalizados à parte: `normaliza` apagaria um marcador.
-        pedacos = [r"\s+".join(map(re.escape, normaliza(x).split()))
-                   for x in palavra.split("*")]
+        palavras = [normaliza(x).split() for x in palavra.split("*")]
+        pedacos = [r"\s+".join(map(re.escape, ps)) for ps in palavras]
         if any(pedacos):
             partes.append(r"\w*".join(pedacos))
-    return re.compile(r"(?<!\w)" + r"\s+".join(partes) + r"(?!\w)")
+            literais += [p for ps in palavras for p in ps]
+    regex = re.compile(r"(?<!\w)" + r"\s+".join(partes) + r"(?!\w)")
+    # As mais longas primeiro: são as mais raras e reprovam o filtro mais cedo.
+    return Padrao(regex, tuple(sorted(set(literais), key=len, reverse=True)))
 
 
 def vocabulario_da_base(b, sigla):

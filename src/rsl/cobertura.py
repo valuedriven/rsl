@@ -14,6 +14,7 @@ não derive da STR também, inclusive o que só conste do quadro terminológico.
 faceta sai como número, porque é ela que mede o preço da forma de cada base.
 """
 
+import functools
 import re
 
 from . import gramatica as G
@@ -36,11 +37,16 @@ def _tokens(s):
     return normaliza(s).split()
 
 
+@functools.lru_cache(maxsize=65536)
 def _conteudo(s):
-    """Tokens de conteúdo: a palavra de ligação sai, o termo fica."""
-    return [t for t in _tokens(s) if t not in FUNCIONAIS]
+    """Tokens de conteúdo: a palavra de ligação sai, o termo fica.
+
+    Folha pura da string (regra de `memo`): a tupla guardada é imutável, e a comparação par
+    a par de `_mesmo_termo` deixa de normalizar o mesmo termo a cada par."""
+    return tuple(t for t in _tokens(s) if t not in FUNCIONAIS)
 
 
+@functools.lru_cache(maxsize=65536)
 def _candidatos(tok):
     """Formas de singular do token; duas palavras casam se as formas se tocam.
 
@@ -56,7 +62,7 @@ def _candidatos(tok):
         c.add(tok[:-1])
     if tok.endswith("es") and len(tok) > 4:
         c.add(tok[:-2])
-    return c
+    return frozenset(c)
 
 
 def _mesmo_termo(a, b):

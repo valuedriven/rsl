@@ -27,11 +27,18 @@ def documento(texto):
     return texto if isinstance(texto, Trecho) else Trecho(texto, 0)
 
 
+@functools.lru_cache(maxsize=32768)
 def normaliza(s):
     """Caixa baixa, sem acento (decomposição de compatibilidade NFKD), só letras e dígitos
-    separados por um espaço. É a única normalização do pacote."""
-    s = unicodedata.normalize("NFKD", (s or "").lower())
-    s = "".join(c for c in s if not unicodedata.combining(c))
+    separados por um espaço. É a única normalização do pacote.
+
+    Texto só ASCII pula a decomposição: nele a NFKD é a identidade e não há marca combinante
+    a retirar. Folha pura da string (regra de `memo`): os mesmos títulos, resumos e
+    palavras-chave se normalizam a cada leitura dos registros, e o resultado é imutável."""
+    s = (s or "").lower()
+    if not s.isascii():
+        s = unicodedata.normalize("NFKD", s)
+        s = "".join(c for c in s if not unicodedata.combining(c))
     return re.sub(r"[^a-z0-9]+", " ", s).strip()
 
 

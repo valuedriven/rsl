@@ -14,8 +14,8 @@ terminológico, padronização e outros idiomas, marcador "sem equivalente", tra
 conferência da versão, arquivos alimentados, cobertura por base, fonte do
 procedimento, citação de semente pelo DOI, geração dos procedimentos, sondagens, consulta de
 sondagem por referência, restrição às sementes, flexão dos termos,
-composição da derivação, recuperação das sementes sobre o conjunto, casamento local pelos
-termos da base,
+composição da derivação, recuperação das sementes sobre o conjunto, pré-filtro do
+casamento por termo, casamento local pelos termos da base,
 corpus da derivação, anatomia da perda, análise da sensibilidade, geração das strings, gramática do protocolo,
 catálogo de apoio, nomes antigos recusados e contagem dos casos não executados.
 
@@ -238,6 +238,7 @@ def grupos():
         ("flexão dos termos", "procedimentos", procedimentos.flexao),
         ("prova da composição da derivação", "busca", busca.composicao),
         ("recuperação das sementes sobre o conjunto", "busca", busca.recuperacao),
+        ("pré-filtro do casamento por termo", "busca", busca.pre_filtro_do_padrao),
         ("casamento local pelos termos da base", "busca", busca.casamento),
         ("corpus da derivação é a executada", "busca", busca.corpus),
         ("ações da derivação gravam só a sua saída", "busca", busca.acoes_da_derivacao),

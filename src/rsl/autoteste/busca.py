@@ -190,6 +190,28 @@ def _formas_da_composicao(d, comp, fid):
     return list(termos) + sorted(numero - set(termos))
 
 
+def pre_filtro_do_padrao(_ctx, g):
+    """O pré-filtro de `padrao` (as palavras literais do termo) não muda o casamento: em
+    cada par de termo e trecho, `search` acha o que o regex sozinho acha. Os termos cobrem
+    o '*' no fim, no meio e no começo, o acento e o hífen que `normaliza` reduz, várias
+    palavras e a palavra contida noutra (o filtro passa e o regex recusa)."""
+    termos = ("learning", "learn*", "e-learning", "Educação", "educa*ão", "*learning",
+              "learn* environ*", "ensino-aprendizagem", "Machine  Learning", "a*b*c",
+              "ambiente virtual", "Ação Docente")
+    trechos = [normaliza(x) for x in (
+        "Machine learning in e-learning environments", "relearning and unlearning",
+        "educação a distância", "educacao", "ensino aprendizagem", "ensino; aprendizagem",
+        "ambiente  virtual de aprendizagem", "virtual ambiente", "abc", "a xb c",
+        "learners environmental", "acao docente", "learn", "")]
+    divergentes = [(t, x) for t in termos for x in trechos
+                   if (padrao(t).search(x) is None) != (padrao(t).regex.search(x) is None)]
+    casados = sum(1 for t in termos for x in trechos if padrao(t).regex.search(x))
+    g.testa("pré-filtro do padrão não muda o casamento em nenhum par de termo e trecho",
+            not divergentes, str(divergentes[:5]))
+    g.testa("controle do pré-filtro: os pares incluem casamentos e recusas",
+            0 < casados < len(termos) * len(trechos), f"{casados} casamento(s)")
+
+
 def casamento(ctx, g):
     """O plural que o sufixo `s`/`es` não alcança, tomado da composição de uma base, é
     reconhecido pelo vocabulário da base e não pelo casamento antigo sobre os termos do
