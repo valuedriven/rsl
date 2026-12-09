@@ -1158,6 +1158,68 @@ def relato_da_classificacao(ctx, g):
                 and not any(repr(tl) in m for m in CO.conferir(c_l)),
                 f"{do_termo} × {secao(c_l)[0][:1]}")
 
+    # Termo só com sugestões: não é pendência de aceite nem é relatado, com qualquer aceite.
+    sug = {"termos_localizados": ["Termo sugerido (eric)"], "consultado_em": DATA}
+    c_rec = com(recomendacao="descritor", termos_localizados=["Termo sugerido (eric)"],
+                consultado_em=DATA)
+
+    def aceites_a_dar(c):
+        from ..termos.validacao import listagem                    # noqa: PLC0415
+        linhas = []
+        with contextlib.redirect_stdout(io.StringIO()):
+            listagem(c, d, R.sincroniza(d, R.le(c.texto_validacao, c.caminhos_termos)),
+                     emite=linhas.append)
+        # O termo é nó da árvore e a ocorrência vem na linha seguinte: o termo pendente é a
+        # diferença entre o mesmo registro sem decisão e com a decisão `false`.
+        return sum("aceite a dar" in x for x in linhas)
+
+    def a_dar(c):
+        decidido = c.com_validacao(escreve(
+            [({**x, "aceite_ReT": False} if R.chave_de(x) == R.chave_de(ident) else x)
+             for x in R.le(c.texto_validacao, c.caminhos_termos)]))
+        return aceites_a_dar(c) - aceites_a_dar(decidido)
+
+    def avalia():
+        saida = {}
+        for rotulo_, campos in (("recusada", {"aceite_ReT": False}), ("sem aceite", {}),
+                                ("aceita", {"aceite_ReT": True})):
+            c = com(**sug, **campos)
+            tabs = R.le(c.texto_validacao, c.caminhos_termos)
+            saida[rotulo_] = (cita(da_classificacao(c)), cita(secao(c)[0]),
+                              [x for x in D.sem_aceite(d, tabs) if R.chave_de(x) == R.chave_de(ident)],
+                              [R.adota(dict(x)) for x in tabs
+                               if R.chave_de(x) == R.chave_de(ident)])
+        return saida
+
+    ligada = avalia()
+    for rotulo_ in ("recusada", "sem aceite", "aceita"):
+        relato_, secao_, falta_, _ = ligada[rotulo_]
+        g.testa(f"sugestão {rotulo_}: o termo não é relatado por nenhum dos comandos nem "
+                f"conta como sem aceite", not (relato_ or secao_ or falta_),
+                f"{relato_[:1]} {secao_[:1]} {falta_[:1]}")
+    g.testa("sugestão recusada ou sem aceite: nada é adotado",
+            not any(ligada[k][3] != [None] for k in ("recusada", "sem aceite")))
+    g.testa("sugestão sem aceite: não entra nos aceites a dar da listagem",
+            a_dar(com(**sug)) == 0)
+    g.testa("termo com recomendação sem aceite continua relatado, sem aceite e entre os "
+            "aceites a dar",
+            bool(cita(da_classificacao(c_rec))) and a_dar(c_rec) == 1
+            and any(R.chave_de(x) == R.chave_de(ident)
+                    for x in D.sem_aceite(d, R.le(c_rec.texto_validacao, c_rec.caminhos_termos))))
+    original_s = D.so_sugestoes
+    D.so_sugestoes = lambda tabela: False
+    try:
+        desligada = avalia()
+        listada = a_dar(com(**sug))
+    finally:
+        D.so_sugestoes = original_s
+    for rotulo_ in ("recusada", "sem aceite"):
+        relato_, secao_, falta_, _ = desligada[rotulo_]
+        g.testa(f"com o predicado desligado, a sugestão {rotulo_} é relatada ou conta como sem "
+                f"aceite (o caso falharia)", bool(relato_ or secao_ or falta_))
+    g.testa("com o predicado desligado, a sugestão sem aceite entra nos aceites a dar (o caso "
+            "falharia)", listada == 1)
+
     tudo = escreve([{**ident_t, "aceite_ReT": True, "consultado_em": DATA}
                       for ident_t in ({"faceta": t["faceta"], "idioma": t["idioma"],
                                        "termo_informado": t["termo_informado"]}
