@@ -24,6 +24,8 @@ operations:
     guidance:
       - Não rodar openspec status para acompanhar o progresso; ler o tasks.md da change.
       - Rodar o autoteste uma vez por bloco de tarefas, não a cada tarefa.
+      - Trabalhar no worktree da change (branch com o nome dela) e commitar ali ao fim de cada bloco com o autoteste aprovado, sem pedir; nunca commitar no main. Regras em OPENCODE.md, "Git das changes".
   archive:
     guidance:
+      - "Arquivar na branch da change (git merge main, autoteste aprovado, sync e archive, commit) e depois git merge --no-ff da branch no main; sem o merge, não está arquivado. Conflito ou main sujo nos arquivos do merge: parar e relatar."
       - Encerrar com resumo de no máximo duas linhas.

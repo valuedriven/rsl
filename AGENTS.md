@@ -67,6 +67,12 @@ Os artefatos são **ambiente de trabalho compartilhado**, como num projeto de so
   O mesmo vale para cópia de saída e, num artefato misto, para a parte autoral, que se
   edita no lugar que o projeto identifica. Corrigir o produto à mão esconde o defeito da
   fonte e desaparece na regeneração seguinte.
+- **Cada mudança na sua linha de trabalho.** O trabalho de uma mudança de comportamento se
+  registra no controle de versão, na linha de trabalho própria dela, nunca direto na
+  principal. Ali o agente registra sem pedir, ao fim de cada bloco concluído e conferido. A
+  mudança só entra na principal no seu encerramento, junto com a incorporação das suas specs;
+  sem essa incorporação, ela não está encerrada. Como fazer isso em cada ferramenta está na
+  documentação própria dela (por exemplo, o `OPENCODE.md`).
 
 ## 4. Autonomia científica do pesquisador
 
