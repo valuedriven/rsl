@@ -21,8 +21,9 @@ from .fontes import com_fonte, fonte_de
 def caminho_literal(ctx, g):
     """O caminho resolvido de uma chave, escrito em arquivo versionado, reprova nomeando
     arquivo, linha e chave; o mesmo com marcador (`<base>`, `{base}`, `*`) reprova pela chave;
-    o caminho de pasta retirada reprova pela chave que a substituiu; a chave citada, o
-    `config.toml` e as changes ficam fora, e caminho fora das pastas ou endereço não reprovam.
+    o caminho de chave de seção retirada reprova pela chave que a substituiu; a chave citada, o
+    `config.toml` e as changes ficam fora, e caminho fora das pastas, caminho sem chave ou
+    endereço não reprovam.
     O caminho do caso não é o do projeto: a chave é apontada para um nome de ensaio."""
     d = ctx.protocolo()
     from ..config import Configuracao                               # noqa: PLC0415
@@ -42,9 +43,12 @@ def caminho_literal(ctx, g):
         (raiz / "b.md").write_text("ver `[protocolo] guia` para o guia\n", encoding="utf-8")
         (raiz / "m.md").write_text(
             "\n".join(f"a perda em `{forma}`" for forma in formas) + "\n", encoding="utf-8")
-        (raiz / "r.md").write_text(f"a amostra em `{amostra}`\n", encoding="utf-8")
+        (raiz / "r.md").write_text(
+            f"a amostra em `{amostra}`\n"
+            f"e a antiga em `{retirada}.toml`\n", encoding="utf-8")
         (raiz / "n.md").write_text(
-            f"código em `src/rsl/busca/` e protocolo em `{endereco}`\n", encoding="utf-8")
+            f"código em `src/rsl/busca/`, protocolo em `{endereco}` e arquivo sem chave em "
+            f"`{cfg.valor('temporarios.pasta')}/sem_chave.csv`\n", encoding="utf-8")
         (raiz / cfg.nome).write_text(f"guia = {ensaio}\n", encoding="utf-8")
         (raiz / "openspec" / "changes").mkdir(parents=True)
         (raiz / "openspec" / "changes" / "c.md").write_text(f"{ensaio}\n", encoding="utf-8")
@@ -65,15 +69,16 @@ def caminho_literal(ctx, g):
             "`*`), nomeando a chave da saída",
             all(any(f"m.md:{n}:" in t and "`[saidas] perda`" in t for t in textos)
                 for n in (1, 2, 3)), f"{textos}")
-    g.testa("caminho literal: o caminho de pasta retirada reprova, nomeando a chave que a "
-            "substituiu",
-            any("r.md:1" in t and "`[execucao] sensibilidade`" in t for t in textos),
-            f"{textos}")
+    g.testa("caminho literal: o caminho de chave de seção retirada reprova com e sem marcador, "
+            "nomeando a chave que a substituiu",
+            all(any(f"r.md:{n}:" in t and "`[execucao] sensibilidade`" in t for t in textos)
+                for n in (1, 2)), f"{textos}")
     g.testa("caminho literal: a chave citada, o `config.toml` e as changes não reprovam",
             all(t.split(":")[0] not in ("b.md", cfg.nome, "openspec/changes/c.md")
                 for t in textos), f"{textos}")
-    g.testa("caminho literal: caminho fora das pastas de seção e endereço com esquema não "
-            "reprovam", not any(t.startswith("n.md:") for t in textos), f"{textos}")
+    g.testa("caminho literal: caminho fora das pastas de seção, caminho sem chave e endereço "
+            "com esquema não reprovam", not any(t.startswith("n.md:") for t in textos),
+            f"{textos}")
     g.testa("caminho literal: com a conferência desligada, o caminho literal, o do marcador e "
             "o da pasta retirada passariam (os casos falhariam)", desligada == [],
             f"{desligada}")
