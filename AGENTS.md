@@ -71,7 +71,8 @@ Os artefatos são **ambiente de trabalho compartilhado**, como num projeto de so
   registra no controle de versão, na linha de trabalho própria dela, nunca direto na
   principal. Ali o agente registra sem pedir, ao fim de cada bloco concluído e conferido. A
   mudança só entra na principal no seu encerramento, junto com a incorporação das suas specs;
-  sem essa incorporação, ela não está encerrada. Como fazer isso em cada ferramenta está na
+  sem essa incorporação, ela não está encerrada. Incorporada, a linha de trabalho se exclui
+  logo em seguida. Como fazer isso em cada ferramenta está na
   documentação própria dela (por exemplo, o `OPENCODE.md`).
 
 ## 4. Autonomia científica do pesquisador

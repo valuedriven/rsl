@@ -42,7 +42,10 @@ qualquer agente, também para o Claude Code.
   sincronização das specs e `openspec archive`, com commit. Depois, no `main`:
   `git merge --no-ff <branch>`. Sem esse merge, a change não está arquivada. Se houver
   conflito, ou alteração não commitada no `main` em arquivo que o merge toca, parar e relatar.
-  Depois do merge, `git worktree remove` e `git branch -d`, que recusa branch não incorporada.
+- **Branch excluída logo após o arquivamento.** No mesmo passo, sem pedido: `git worktree
+  remove ../rsl-<nome curto>` e `git branch -d <branch>`. O `-d` recusa branch não incorporada:
+  a recusa indica que o merge não entrou, e aí se para e relata, sem trocar por `-D`. O
+  arquivamento só termina com a branch e o worktree removidos.
 
 ## Sessões e handoff
 

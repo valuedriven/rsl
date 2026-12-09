@@ -27,5 +27,5 @@ operations:
       - Trabalhar no worktree da change (branch com o nome dela) e commitar ali ao fim de cada bloco com o autoteste aprovado, sem pedir; nunca commitar no main. Regras em OPENCODE.md, "Git das changes".
   archive:
     guidance:
-      - "Arquivar na branch da change (git merge main, autoteste aprovado, sync e archive, commit) e depois git merge --no-ff da branch no main; sem o merge, não está arquivado. Conflito ou main sujo nos arquivos do merge: parar e relatar."
+      - "Arquivar na branch da change (git merge main, autoteste aprovado, sync e archive, commit) e depois git merge --no-ff da branch no main; logo em seguida, git worktree remove e git branch -d (nunca -D); sem o merge e a exclusão da branch, não está arquivado. Conflito, main sujo nos arquivos do merge ou recusa do -d: parar e relatar."
       - Encerrar com resumo de no máximo duas linhas.
