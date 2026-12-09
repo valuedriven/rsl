@@ -163,6 +163,42 @@ ao grupo `filtragem`.
 - **THEN** a ajuda mostra a opção `--gravar` e diz que, sem ela, nada é gravado e nenhuma
   requisição é feita
 
+### Requirement: Lista fechada de ações
+A ação de todo subcomando SHALL ser um verbo desta lista, com o significado declarado:
+
+| Verbo | Significado |
+| --- | --- |
+| `mostrar` | exibe estado, contrato ou roteiro, sem julgar |
+| `validar` | confere contra regras e reprova; com `--gravar`, aplica as correções que calcula |
+| `avaliar` | aplica a rubrica e produz o dossiê, sem reprovar |
+| `medir` | calcula métrica sobre dados reais, com o parâmetro do protocolo |
+| `ensaiar` | prévia sobre caso mínimo, limite inferior, sem valor de aceite |
+| `diagnosticar` | explica a causa de um resultado medido |
+| `simular` | calcula o efeito de alteração hipotética sem aplicá-la |
+| `gerar` | produz saída derivada de fonte do projeto |
+| `derivar` | calcula conjuntos derivados das execuções, sem nova consulta |
+| `iniciar` | cria estrutura a partir do modelo, sem sobrescrever |
+| `sondar` | roteiro e registro de sondagem |
+| `importar` | traz exportação externa e registra a execução |
+| `obter` | recompõe cache a partir da fonte viva |
+| `versoes` | calcula a versão ativa por par e lista as execuções; com `--gravar`, materializa o estado |
+| `expurgar` | planeja e, com `--gravar`, apaga itens e coleções das versões vencidas |
+| `sincronizar` | alinha fonte externa ao arquivo do projeto e refaz a cópia |
+| `buscar` | consulta fonte externa e grava o registro |
+| `sugerir` | propõe candidatos |
+| `padronizar` | aplica ao quadro as propostas de padronização com resposta única; sem `--gravar`, mostra o plano |
+| `deduplicar` | planeja e, com `--gravar`, executa a deduplicação |
+| `complementar` | preenche campo vazio de registro a partir de fonte externa; sem `--gravar`, mostra o plano |
+| `atualizar` | executa em ordem a regeneração do defasado |
+| `executar` | roda bateria de provas ou executa uma sondagem |
+
+Verbo novo exige incluí-lo nesta lista e no parser. `conferir` não está na lista e sai do
+vocabulário; `registrar` não entra.
+
+#### Scenario: Ação fora da lista reprovada
+- **WHEN** a conferência de construção percorre um parser com a ação `conferir`
+- **THEN** a conferência reprova, porque `conferir` não está na lista fechada
+
 ## ADDED Requirements
 
 ### Requirement: Versões das execuções

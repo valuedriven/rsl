@@ -561,3 +561,25 @@ as variantes são previstas, não adotadas. Impacto (`projeto impacto PROC`): PR
 revisar; EXEC → MET, remedir — só quando um degrau for adotado. Alcance: **método**
 (protocolo e indicador de volume) e **busca** (procedimentos regenerados, sem mudança de
 consulta).
+
+## 2026-12-08 — Versão ativa por par, `obsoletas` e expurgo das vencidas
+
+Cada par (base, expressão) passa a ter uma só versão ativa: a execução de maior `data_hora`,
+empates incluídos; as anteriores ficam vencidas, e a expurgada não disputa. O `estado`
+(`ativa`, `vencido` ou `expurgada`) passa a ser obrigatório no registro e é conferido com o
+cálculo, não presumido. Status inválido no grupo mais recente deixa o par sem versão ativa, e
+nenhuma execução anterior é reativada: o defeito se corrige no status, não por promoção da
+anterior. A execução de retorno zero concorre como as demais.
+
+`execucoes versoes` mostra o plano e materializa o `estado` com `--gravar`, movendo a coleção
+vencida para a subcoleção `obsoletas` da coleção das buscas; `execucoes importar` grava a
+execução nova como ativa e aplica a mesma movimentação. `execucoes expurgar` apaga itens e
+coleções das vencidas sob a regra de segurança: o item só sai quando todas as suas coleções
+estão no expurgo, e não está em `duplicatas` de execução preservada nem na coleção de
+sementes. Os itens vão em lotes de até 50, antes das coleções, com a versão da biblioteca
+conferida a cada lote. O primeiro expurgo real é precedido de ensaio numa coleção descartável
+pela via configurada. A migração do registro corrente é o plano de `execucoes versoes`,
+conferido pelo pesquisador, seguido de `--gravar`.
+
+Alcance: **método** (registro das execuções e leitura das análises) e **ferramenta**
+(movimentação e expurgo no Zotero).

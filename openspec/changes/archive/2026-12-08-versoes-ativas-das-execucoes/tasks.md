@@ -13,36 +13,36 @@
 
 ## 2. Estado materializado e comandos
 
-- [ ] 2.1 `execucoes importar`: gravar `estado` `ativa` na execução nova e recalcular o par
-- [ ] 2.2 `execucoes versoes [BASE] [EXPRESSAO] [--gravar]`: plano por par, gravação do estado e
+- [x] 2.1 `execucoes importar`: gravar `estado` `ativa` na execução nova e recalcular o par
+- [x] 2.2 `execucoes versoes [BASE] [EXPRESSAO] [--gravar]`: plano por par, gravação do estado e
       códigos de saída
-- [ ] 2.3 Migração do registro atual: plano revisado antes de `--gravar`, preenchimento das 23
+- [x] 2.3 Migração do registro atual: plano revisado antes de `--gravar`, preenchimento das 23
       entradas sem estado, leitura de `nao executado` como `vencido` se aparecer
 
 ## 3. Zotero
 
-- [ ] 3.1 `zotero.py`: mover coleção (troca de coleção-mãe) e apagar coleção e itens, com
+- [x] 3.1 `zotero.py`: mover coleção (troca de coleção-mãe) e apagar coleção e itens, com
       `If-Unmodified-Since-Version`, um pedido por vez, sem nova tentativa
-- [ ] 3.2 Movimentação da coleção vencida para `obsoletas` em `execucoes importar` e em
+- [x] 3.2 Movimentação da coleção vencida para `obsoletas` em `execucoes importar` e em
       `execucoes versoes --gravar`: criação de `obsoletas`, idempotência e devolução da ativa
       movida por engano
-- [ ] 3.3 `execucoes expurgar [BASE] [EXPRESSAO] [--gravar]`: plano, regra de segurança dos
+- [x] 3.3 `execucoes expurgar [BASE] [EXPRESSAO] [--gravar]`: plano, regra de segurança dos
       itens, lotes de até 50, ordem itens→coleções, estado `expurgada`, relato de item na
       lixeira
-- [ ] 3.4 Ensaio do expurgo numa coleção descartável, com um item, pela via configurada, antes do
+- [x] 3.4 Ensaio do expurgo numa coleção descartável, com um item, pela via configurada, antes do
       primeiro expurgo real
 
 ## 4. Panorama
 
-- [ ] 4.1 `projeto mostrar` em todas as views conta e lista só as ativas
+- [x] 4.1 `projeto mostrar` em todas as views conta e lista só as ativas
 
 ## 5. Autoteste e documentação
 
-- [ ] 5.1 Casos dos requisitos desta change, cada conferência nova com o caso que falha quando ela
+- [x] 5.1 Casos dos requisitos desta change, cada conferência nova com o caso que falha quando ela
       é desligada; casos sintéticos de empate, status inválido, expurgo com item compartilhado,
       item em `duplicatas` e item em sementes
-- [ ] 5.2 `README.md` e `docs/procedimentos.md`: os dois comandos novos, a regra da versão ativa e
+- [x] 5.2 `README.md` e `docs/procedimentos.md`: os dois comandos novos, a regra da versão ativa e
       a ordem da migração
-- [ ] 5.3 `data/historico.md`: decisão e data
-- [ ] 5.4 `autoteste executar`; migração ensaiada sobre cópia do registro real, com o plano
+- [x] 5.3 `data/historico.md`: decisão e data
+- [x] 5.4 `autoteste executar`; migração ensaiada sobre cópia do registro real, com o plano
       conferido antes de o pesquisador gravar

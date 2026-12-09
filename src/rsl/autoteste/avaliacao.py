@@ -854,6 +854,41 @@ def panorama(ctx, g):
     g.testa("exportação ausente sai como cache ausente",
             bool(itens_cache) and all(x["cache"] == "ausente" for x in itens_cache),
             f"{[(x['id'], x['cache']) for x in itens_cache[:3]]}")
+
+    # 4.1: as views contam e listam só a versão ativa de cada par.
+    from ..busca import registro as RG                               # noqa: PLC0415
+    with tempfile.TemporaryDirectory() as pasta:
+        base = ctx.protocolo()["bases"][0]
+        bd, sigla = base["id"], base["sigla"]
+        expr = ctx.protocolo()["executada"]
+        reg = pathlib.Path(pasta) / "registro.json"
+
+        def entrada(ident, quando, estado):
+            return {"id": ident, "identificador": f"id{ident}", "expressao": expr,
+                    "texto": "T", "filtros": {}, "data_hora": quando, "retorno": 1,
+                    "registros_lidos": 1, "colecao_zotero": "COL",
+                    "duplicatas_removidas": 0, "duplicatas": [], "status": "valida",
+                    "estado": estado}
+        reg.write_text(json.dumps({"bases": {bd: {"base": sigla, "execucoes": [
+            entrada("EXVELHA", "2026-01-01T10:00", "vencido"),
+            entrada("EXNOVA", "2026-01-04T10:00", "ativa")]}}}), encoding="utf-8")
+        ctx5 = ctx.com_config(Configuracao(
+            ctx.config.com("dados.registro", str(reg)), ctx.config.arquivo))
+        vistas = S.execucoes(ctx5, ctx5.protocolo())
+        g.testa("panorama conta e lista só a versão ativa do par",
+                [x["id"] for x in vistas["itens"]] == ["EXNOVA"]
+                and vistas["por_base"][sigla]["execucoes"] == 1,
+                f"{[x['id'] for x in vistas['itens']]} {vistas['por_base']}")
+        antes_va = RG.versao_ativa
+        RG.versao_ativa = lambda cs: (list(cs), [], [], {})
+        try:
+            todas = S.execucoes(ctx5, ctx5.protocolo())
+        finally:
+            RG.versao_ativa = antes_va
+        g.testa("sem a seleção da versão ativa, o panorama listaria as duas (o caso "
+                "falharia)", [x["id"] for x in todas["itens"]] == ["EXVELHA", "EXNOVA"],
+                f"{[x['id'] for x in todas['itens']]}")
+
     g.testa("as degradações recalculam só a parte afetada, sem nova coleta completa",
             not coletas_degradacao, f"{len(coletas_degradacao)} coletas completas")
 

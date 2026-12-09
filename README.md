@@ -100,6 +100,30 @@ gravado deixa no `Extra` a linha `rsl-complemento: <campo> <fonte> <AAAA-MM-DD>`
 uma base (opcionalmente por expressão e execução), uma coleção ou um item; sem `--gravar`, o
 comando só lê o Zotero e o cache e imprime o plano, sem consultar fonte externa nem gravar.
 
+### Versão ativa, `obsoletas` e expurgo
+
+Cada par (base, expressão) tem uma só **versão ativa**: a execução de maior `data_hora`,
+empates incluídos; as anteriores ficam vencidas. O `estado` é obrigatório em cada execução e
+vale `ativa`, `vencido` ou `expurgada`; a execução `expurgada` não disputa, a de retorno zero
+concorre como as demais, e a leitura confere o `estado` gravado com o cálculo. Status inválido
+no grupo mais recente deixa o par **sem versão ativa**: nenhuma execução anterior é reativada
+e as leituras reprovam até a correção do status.
+
+`execucoes versoes [BASE] [EXPRESSAO] [--gravar]` mostra o plano por par e as divergências
+entre o `estado` gravado e o calculado. Com `--gravar`, materializa o estado, recusa o par sem
+versão ativa (REPROVADO, nada gravado) e move a coleção vencida para a subcoleção `obsoletas`
+da coleção das buscas, criada quando falta; a coleção da ativa encontrada em `obsoletas` volta
+à subcoleção da base. `execucoes importar` grava `estado` `ativa` e aplica a mesma
+movimentação.
+
+A migração do registro anterior a esta regra é `execucoes versoes` (plano), conferência do
+plano pelo pesquisador e `execucoes versoes --gravar`; a leitura de `nao executado` vale
+`vencido`. `execucoes expurgar [BASE] [EXPRESSAO] [--gravar]` apaga itens e coleções das
+versões vencidas: o item só sai quando todas as suas coleções estão no expurgo, e não está em
+`duplicatas` de execução preservada nem na coleção de sementes. Os itens vão em lotes de até
+50, antes das coleções, com a versão da biblioteca conferida a cada lote; a execução passa a
+`expurgada` e o item apagado fica na lixeira do Zotero, não esvaziada.
+
 ### Termos de uso e limites das fontes externas
 
 Conferidos em **2026-12-04** nas páginas oficiais. O projeto não envia e-mail nem outra
@@ -216,7 +240,7 @@ fora do seu lugar:
 | --- | --- | --- | --- |
 | `data/historico.md` (`[dados] reservados`) | registro | decisões arquiteturais, inclusive emendas | pesquisador; agente, a pedido |
 | `data/pendencias.json` (`[dados] reservados`) | registro | ações ainda a executar, `PDnn` | pesquisador; agente, a pedido |
-| `data/consulta_bases.json` (`[dados] registro`) — *sob demanda* | registro | execuções das bases: por base e por execução, identificador, expressão, texto completo, filtros, data e hora, retorno, registros lidos e coleção do Zotero | pesquisador, `execucoes importar` |
+| `data/consulta_bases.json` (`[dados] registro`) — *sob demanda* | registro | execuções das bases: por base e por execução, identificador, expressão, texto completo, filtros, data e hora, retorno, registros lidos, coleção do Zotero e `estado` (`ativa`, `vencido` ou `expurgada`) | pesquisador, `execucoes importar`, `execucoes versoes --gravar` |
 | `data/validacao_terminologica.toml` (`[dados] validacao`) — *sob demanda* | registro da validação terminológica, uma tabela `[[termos]]` por termo do quadro; campos na spec `validacao-terminologica` | `termos validar --gravar`, `termos padronizar --gravar` e `termos buscar --gravar`; pesquisador, `recusa_padronizacao`, `termo_adotado` e `aceite_ReT`; e, no termo interrompido por fonte externa, os campos do script com `origem_da_consulta = "manual"` |
 | `data/flexoes.toml` (`[dados] flexoes`) | registro | exceções de flexão de número dos termos das STR, por idioma (irregular, não contável, vetada), cada uma com a origem | pesquisador; agente, a pedido, com revisão antes de gravar |
 | `analise/sensibilidade_<base>.toml` (`[analise] sensibilidade`) — *sob demanda* | juízo | amostra da expressão de controle a classificar (`[[amostra]]`, com `doi`, `ano`, `titulo`, `palavras_chave` e link do `resumo` calculados, `facetas` com a lista dos termos reconhecidos no casamento local, uma faceta por linha, e `elegivel` — vazio, `yes` ou `no` — e `nota` do pesquisador); a regravação preserva o que já está preenchido | `sensibilidade medir`; pesquisador classifica |
@@ -250,7 +274,7 @@ Os demais instrumentos do RS Banyan e o portfólio não integram este repositór
 | --- | --- | --- |
 | `data/historico.md` | só **decisões arquiteturais** da revisão — questão, escopo, critérios, método, estratégia de busca e emendas do protocolo —, em entrada curta: data, decisão, alcance e fundamento | decisão de instrumento, de ferramenta ou de redação; curadoria e manutenção de artefatos; correção de defeito; ação por fazer; resultado de consulta ou de sondagem, ainda que confirme ou derrube uma regra do procedimento de busca, quando nenhuma expressão muda; constatação de estado — que decisões anteriores já estão aplicadas, que uma etapa terminou, que nada falta —; encerramento de pendência sem decisão arquitetural nova; contagem — de termos, de sementes, de caracteres, de casos — e resultado de conferência ou de autoteste |
 | `data/pendencias.json` | **ações ainda a executar**, e só elas, com `id`, `origem`, o que bloqueia, ação sugerida e responsável | ação concluída ou descartada; decisão; resultado de consulta |
-| `data/consulta_bases.json` | **resultados da execução das consultas** nas bases: identificador, expressão, texto, filtros, data e hora, retorno, registros lidos e coleção de cada execução | decisão; ação por fazer |
+| `data/consulta_bases.json` | **resultados da execução das consultas** nas bases: identificador, expressão, texto, filtros, data e hora, retorno, registros lidos, coleção e `estado` de cada execução | decisão; ação por fazer |
 | bloco de resultados de `buscas/<sigla>/sondagens.toml` | **resultados das sondagens de sintaxe** — `[[resultados]]`, com selo, por `sondagem executar`: consultas, retornos, mensagem da interface, data e hora, leitura, observação e, quando há, a exportação (nome, SHA-256 e contagens); o resultado registrado é a evidência da sondagem | decisão; ação por fazer; edição à mão (o selo a reprova) |
 
 A cópia da coleção do Zotero (`[dados] zotero`) e as respostas da OpenAlex e do Crossref

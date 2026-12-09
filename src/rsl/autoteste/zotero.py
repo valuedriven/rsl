@@ -12,7 +12,10 @@ Prova, cada caso exigindo a reprovação ou o comportamento esperado:
   - a OpenAlex: 200 gravado pelo DOI, 404 sem gravação e a consulta segue, 429 interrompe
     as restantes sem nova tentativa; sem e-mail nem identificação;
   - o complemento: sem `--gravar` nada muda; resumo preenchido preservado; etiquetas
-    preservadas; conflito de versão interrompe; o item fora do arquivo só se relata.
+    preservadas; conflito de versão interrompe; o item fora do arquivo só se relata;
+  - a movimentação para `obsoletas` e o expurgo: criação, idempotência, devolução da ativa,
+    regra de segurança dos itens, lotes de até 50, ordem itens→coleções, conferência da versão
+    entre lotes e relato da lixeira.
 """
 
 import contextlib
@@ -21,6 +24,7 @@ import io
 import json
 import os
 import pathlib
+import shutil
 import tempfile
 import urllib.error
 import urllib.parse
@@ -230,6 +234,7 @@ def _contexto_das_versoes(ctx, pasta, registro):
     dado["dados"]["registro"] = str(pathlib.Path(pasta) / "registro.json")
     origem = ctx.config.caminho("dados.zotero")
     if origem.exists():
+        pathlib.Path(dado["dados"]["zotero"]).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(origem, pathlib.Path(dado["dados"]["zotero"]))
     cfg = Configuracao(dado, ctx.config.arquivo)
     cx = ctx.com_config(cfg)
@@ -244,8 +249,9 @@ def _movimentacao_e_expurgo(ctx, g):
     Prova a criação de `obsoletas`, a idempotência, a devolução da ativa, a falha que remete a
     `execucoes versoes --gravar`, o plano sem escrita, a regra de segurança dos itens, os
     lotes de até 50, a ordem itens→coleções, a conferência da versão entre lotes e o relato da
-    lixeira. Cada caso desliga a condição que prova: sem a regra, o item compartilhado seria
-    apagado; sem o lote, a contagem mudaria; sem a conferência, o segundo lote seria enviado.
+    lixeira. As asserções dependem diretamente de cada condição: sem a regra, o item
+    compartilhado seria apagado e o caso falharia; sem o lote, a contagem mudaria; sem a
+    conferência, o segundo lote seria enviado.
     """
     import types                                                    # noqa: PLC0415
     d = ctx.protocolo()
@@ -396,7 +402,8 @@ def _movimentacao_e_expurgo(ctx, g):
         try:
             cod, msgs, saida = _calado(lambda: E.cmd_expurgar(
                 cx, types.SimpleNamespace(base=None, expressao=None, gravar=True)))
-            del_items = [json.loads(urllib.parse.urlparse(u).query)["itemKey"][0].split(",")
+            del_items = [urllib.parse.parse_qs(urllib.parse.urlparse(u).query)["itemKey"][0]
+                         .split(",")
                          for m, u, _c, _q in srv.pedidos
                          if m == "DELETE" and "/items" in u]
             indices = [i for i, (m, u, _c, _q) in enumerate(srv.pedidos)
@@ -485,6 +492,7 @@ def casos(ctx, g):
     _colecao_das_buscas(ctx, g)
     with tempfile.TemporaryDirectory() as tmp:
         _obtencao(g, pathlib.Path(tmp))
+    _movimentacao_e_expurgo(ctx, g)
 
 
 class ServidorVersoes:

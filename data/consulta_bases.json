@@ -21,7 +21,7 @@
           "colecao_zotero": "HFTZYFLM",
           "status": "valida",
           "justificativa_divergencia": "",
-          "estado": "vencido"
+          "estado": "ativa"
         },
         {
           "id": "EX2",
@@ -41,7 +41,7 @@
           "colecao_zotero": "4P99ZPPH",
           "status": "valida",
           "justificativa_divergencia": "",
-          "estado": "vencido"
+          "estado": "ativa"
         },
         {
           "id": "EX3",
@@ -320,7 +320,8 @@
           "registros_lidos": 183,
           "colecao_zotero": "V564NIR6",
           "status": "valida",
-          "justificativa_divergencia": ""
+          "justificativa_divergencia": "",
+          "estado": "ativa"
         },
         {
           "id": "EX17",
@@ -340,7 +341,7 @@
           "colecao_zotero": "JS56ZSYN",
           "status": "divergente_justificada",
           "justificativa_divergencia": "lote 1 de 5 da exportação da EB5 (consulta única); retorno total da consulta = 3848, soma dos lotes exportados; a WoS exporta até 1.000 registros por lote",
-          "estado": "vencido"
+          "estado": "ativa"
         },
         {
           "id": "EX18",
@@ -359,7 +360,8 @@
           "registros_lidos": 1000,
           "colecao_zotero": "97V3QQFC",
           "status": "divergente_justificada",
-          "justificativa_divergencia": "lote 2 de 5 da exportação da EB5 (consulta única); retorno total da consulta = 4798, soma dos lotes exportados; a WoS exporta até 1.000 registros por lote"
+          "justificativa_divergencia": "lote 2 de 5 da exportação da EB5 (consulta única); retorno total da consulta = 4798, soma dos lotes exportados; a WoS exporta até 1.000 registros por lote",
+          "estado": "ativa"
         },
         {
           "id": "EX19",
@@ -378,7 +380,8 @@
           "registros_lidos": 1000,
           "colecao_zotero": "V9QJ82FR",
           "status": "divergente_justificada",
-          "justificativa_divergencia": "lote 3 de 5 da exportação da EB5 (consulta única); retorno total da consulta = 4798, soma dos lotes exportados; a WoS exporta até 1.000 registros por lote"
+          "justificativa_divergencia": "lote 3 de 5 da exportação da EB5 (consulta única); retorno total da consulta = 4798, soma dos lotes exportados; a WoS exporta até 1.000 registros por lote",
+          "estado": "ativa"
         },
         {
           "id": "EX20",
@@ -397,7 +400,8 @@
           "registros_lidos": 1000,
           "colecao_zotero": "H85YL8KS",
           "status": "divergente_justificada",
-          "justificativa_divergencia": "lote 4 de 5 da exportação da EB5 (consulta única); retorno total da consulta = 4798, soma dos lotes exportados; a WoS exporta até 1.000 registros por lote"
+          "justificativa_divergencia": "lote 4 de 5 da exportação da EB5 (consulta única); retorno total da consulta = 4798, soma dos lotes exportados; a WoS exporta até 1.000 registros por lote",
+          "estado": "ativa"
         },
         {
           "id": "EX21",
@@ -416,7 +420,8 @@
           "registros_lidos": 798,
           "colecao_zotero": "U6JSASQM",
           "status": "divergente_justificada",
-          "justificativa_divergencia": "lote 5 de 5 da exportação da EB5 (consulta única); retorno total da consulta = 4798, soma dos lotes exportados; a WoS exporta até 1.000 registros por lote"
+          "justificativa_divergencia": "lote 5 de 5 da exportação da EB5 (consulta única); retorno total da consulta = 4798, soma dos lotes exportados; a WoS exporta até 1.000 registros por lote",
+          "estado": "ativa"
         },
         {
           "id": "EX22",
@@ -435,7 +440,8 @@
           "registros_lidos": 1000,
           "colecao_zotero": "IZPG5KWQ",
           "status": "divergente_justificada",
-          "justificativa_divergencia": "lote 1 de 5 da exportação da EB5 (consulta única); retorno total da consulta = 4798, soma dos lotes exportados; a WoS exporta até 1.000 registros por lote"
+          "justificativa_divergencia": "lote 1 de 5 da exportação da EB5 (consulta única); retorno total da consulta = 4798, soma dos lotes exportados; a WoS exporta até 1.000 registros por lote",
+          "estado": "ativa"
         }
       ]
     },
@@ -577,7 +583,7 @@
           "colecao_zotero": "2G9H3W4W",
           "status": "valida",
           "justificativa_divergencia": "",
-          "estado": "vencido"
+          "estado": "ativa"
         },
         {
           "id": "EX3",
@@ -597,7 +603,7 @@
           "colecao_zotero": "8MSLYZ7E",
           "status": "valida",
           "justificativa_divergencia": "",
-          "estado": "vencido"
+          "estado": "ativa"
         },
         {
           "id": "EX4",
@@ -636,7 +642,8 @@
           "registros_lidos": 281,
           "colecao_zotero": "3SE825HD",
           "status": "valida",
-          "justificativa_divergencia": ""
+          "justificativa_divergencia": "",
+          "estado": "ativa"
         },
         {
           "id": "EX6",
@@ -655,7 +662,8 @@
           "registros_lidos": 7174,
           "colecao_zotero": "GAA5UBVV",
           "status": "valida",
-          "justificativa_divergencia": ""
+          "justificativa_divergencia": "",
+          "estado": "ativa"
         }
       ]
     },
@@ -724,7 +732,8 @@
           "registros_lidos": 67,
           "colecao_zotero": "GM7QVY9U",
           "status": "valida",
-          "justificativa_divergencia": ""
+          "justificativa_divergencia": "",
+          "estado": "ativa"
         },
         {
           "id": "EX2",
@@ -756,7 +765,8 @@
           "registros_lidos": 10,
           "colecao_zotero": "87WUZK8C",
           "status": "valida",
-          "justificativa_divergencia": ""
+          "justificativa_divergencia": "",
+          "estado": "ativa"
         },
         {
           "id": "EX3",
@@ -771,7 +781,8 @@
           "registros_lidos": 7,
           "colecao_zotero": "ZGPWUIPL",
           "status": "valida",
-          "justificativa_divergencia": ""
+          "justificativa_divergencia": "",
+          "estado": "ativa"
         },
         {
           "id": "EX4",
@@ -786,7 +797,8 @@
           "registros_lidos": 200,
           "colecao_zotero": "A6MR8CQR",
           "status": "divergente_justificada",
-          "justificativa_divergencia": "lote 1 de 8 da exportação da consulta 5a (consulta única); retorno total da consulta = 1515, soma dos lotes exportados; a ERIC exporta até 200 registros por lote (BD3/sd15-2026-11-26)"
+          "justificativa_divergencia": "lote 1 de 8 da exportação da consulta 5a (consulta única); retorno total da consulta = 1515, soma dos lotes exportados; a ERIC exporta até 200 registros por lote (BD3/sd15-2026-11-26)",
+          "estado": "ativa"
         },
         {
           "id": "EX5",
@@ -801,7 +813,8 @@
           "registros_lidos": 200,
           "colecao_zotero": "YHL2GUTP",
           "status": "divergente_justificada",
-          "justificativa_divergencia": "lote 2 de 8 da exportação da consulta 5a (consulta única); retorno total da consulta = 1515, soma dos lotes exportados; a ERIC exporta até 200 registros por lote (BD3/sd15-2026-11-26)"
+          "justificativa_divergencia": "lote 2 de 8 da exportação da consulta 5a (consulta única); retorno total da consulta = 1515, soma dos lotes exportados; a ERIC exporta até 200 registros por lote (BD3/sd15-2026-11-26)",
+          "estado": "ativa"
         },
         {
           "id": "EX6",
@@ -816,7 +829,8 @@
           "registros_lidos": 200,
           "colecao_zotero": "Y2EC3CQY",
           "status": "divergente_justificada",
-          "justificativa_divergencia": "lote 3 de 8 da exportação da consulta 5a (consulta única); retorno total da consulta = 1515, soma dos lotes exportados; a ERIC exporta até 200 registros por lote (BD3/sd15-2026-11-26)"
+          "justificativa_divergencia": "lote 3 de 8 da exportação da consulta 5a (consulta única); retorno total da consulta = 1515, soma dos lotes exportados; a ERIC exporta até 200 registros por lote (BD3/sd15-2026-11-26)",
+          "estado": "ativa"
         },
         {
           "id": "EX7",
@@ -831,7 +845,8 @@
           "registros_lidos": 200,
           "colecao_zotero": "FYQWRVR9",
           "status": "divergente_justificada",
-          "justificativa_divergencia": "lote 4 de 8 da exportação da consulta 5a (consulta única); retorno total da consulta = 1515, soma dos lotes exportados; a ERIC exporta até 200 registros por lote (BD3/sd15-2026-11-26)"
+          "justificativa_divergencia": "lote 4 de 8 da exportação da consulta 5a (consulta única); retorno total da consulta = 1515, soma dos lotes exportados; a ERIC exporta até 200 registros por lote (BD3/sd15-2026-11-26)",
+          "estado": "ativa"
         },
         {
           "id": "EX8",
@@ -846,7 +861,8 @@
           "registros_lidos": 200,
           "colecao_zotero": "2TWDBSTN",
           "status": "divergente_justificada",
-          "justificativa_divergencia": "lote 5 de 8 da exportação da consulta 5a (consulta única); retorno total da consulta = 1515, soma dos lotes exportados; a ERIC exporta até 200 registros por lote (BD3/sd15-2026-11-26)"
+          "justificativa_divergencia": "lote 5 de 8 da exportação da consulta 5a (consulta única); retorno total da consulta = 1515, soma dos lotes exportados; a ERIC exporta até 200 registros por lote (BD3/sd15-2026-11-26)",
+          "estado": "ativa"
         },
         {
           "id": "EX9",
@@ -861,7 +877,8 @@
           "registros_lidos": 200,
           "colecao_zotero": "KYHY7Q8P",
           "status": "divergente_justificada",
-          "justificativa_divergencia": "lote 6 de 8 da exportação da consulta 5a (consulta única); retorno total da consulta = 1515, soma dos lotes exportados; a ERIC exporta até 200 registros por lote (BD3/sd15-2026-11-26)"
+          "justificativa_divergencia": "lote 6 de 8 da exportação da consulta 5a (consulta única); retorno total da consulta = 1515, soma dos lotes exportados; a ERIC exporta até 200 registros por lote (BD3/sd15-2026-11-26)",
+          "estado": "ativa"
         },
         {
           "id": "EX10",
@@ -876,7 +893,8 @@
           "registros_lidos": 200,
           "colecao_zotero": "8QVWKGF5",
           "status": "divergente_justificada",
-          "justificativa_divergencia": "lote 7 de 8 da exportação da consulta 5a (consulta única); retorno total da consulta = 1515, soma dos lotes exportados; a ERIC exporta até 200 registros por lote (BD3/sd15-2026-11-26)"
+          "justificativa_divergencia": "lote 7 de 8 da exportação da consulta 5a (consulta única); retorno total da consulta = 1515, soma dos lotes exportados; a ERIC exporta até 200 registros por lote (BD3/sd15-2026-11-26)",
+          "estado": "ativa"
         },
         {
           "id": "EX11",
@@ -891,7 +909,8 @@
           "registros_lidos": 115,
           "colecao_zotero": "ZWQH3QBC",
           "status": "divergente_justificada",
-          "justificativa_divergencia": "lote 8 de 8 da exportação da consulta 5a (consulta única); retorno total da consulta = 1515, soma dos lotes exportados; a ERIC exporta até 200 registros por lote (BD3/sd15-2026-11-26)"
+          "justificativa_divergencia": "lote 8 de 8 da exportação da consulta 5a (consulta única); retorno total da consulta = 1515, soma dos lotes exportados; a ERIC exporta até 200 registros por lote (BD3/sd15-2026-11-26)",
+          "estado": "ativa"
         },
         {
           "id": "EX12",
@@ -906,7 +925,8 @@
           "registros_lidos": 130,
           "colecao_zotero": "HZ6NGFIS",
           "status": "valida",
-          "justificativa_divergencia": ""
+          "justificativa_divergencia": "",
+          "estado": "ativa"
         },
         {
           "id": "EX13",
@@ -921,7 +941,8 @@
           "registros_lidos": 0,
           "colecao_zotero": "",
           "status": "valida",
-          "justificativa_divergencia": ""
+          "justificativa_divergencia": "",
+          "estado": "ativa"
         }
       ]
     },
@@ -943,7 +964,8 @@
           "registros_lidos": 10,
           "colecao_zotero": "AJC8VUYF",
           "status": "valida",
-          "justificativa_divergencia": ""
+          "justificativa_divergencia": "",
+          "estado": "ativa"
         },
         {
           "id": "EX2",
@@ -960,7 +982,8 @@
           "registros_lidos": 199,
           "colecao_zotero": "AL8BA44Z",
           "status": "valida",
-          "justificativa_divergencia": ""
+          "justificativa_divergencia": "",
+          "estado": "ativa"
         }
       ]
     }

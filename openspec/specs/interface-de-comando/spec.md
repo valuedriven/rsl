@@ -29,7 +29,7 @@ projeto. Os subcomandos canônicos SHALL ser estes:
   `sensibilidade simular <base>` e `indicadores gerar [<base>]`;
 - `sementes sincronizar`;
 - `base iniciar <base>`, `sondagem executar <base> [<SDn>]` e `base gerar [<base>]`;
-- `execucoes importar` e `execucoes obter`;
+- `execucoes importar`, `execucoes obter`, `execucoes versoes` e `execucoes expurgar`;
 - `registros deduplicar`, `registros complementar` e `registros derivar`;
 - `expressoes derivar`;
 - `filtragem derivar`.
@@ -675,9 +675,12 @@ A ação de todo subcomando SHALL ser um verbo desta lista, com o significado de
 | `sondar` | roteiro e registro de sondagem |
 | `importar` | traz exportação externa e registra a execução |
 | `obter` | recompõe cache a partir da fonte viva |
+| `versoes` | calcula a versão ativa por par e lista as execuções; com `--gravar`, materializa o estado |
+| `expurgar` | planeja e, com `--gravar`, apaga itens e coleções das versões vencidas |
 | `sincronizar` | alinha fonte externa ao arquivo do projeto e refaz a cópia |
 | `buscar` | consulta fonte externa e grava o registro |
 | `sugerir` | propõe candidatos |
+| `padronizar` | aplica ao quadro as propostas de padronização com resposta única; sem `--gravar`, mostra o plano |
 | `deduplicar` | planeja e, com `--gravar`, executa a deduplicação |
 | `complementar` | preenche campo vazio de registro a partir de fonte externa; sem `--gravar`, mostra o plano |
 | `atualizar` | executa em ordem a regeneração do defasado |
@@ -781,3 +784,55 @@ só a sondagem de sintaxe da base.
 - **WHEN** o autoteste troca, numa cópia, o nome declarado do papel
 - **THEN** a ajuda e o relatório sintético passam a exibir o nome trocado, o que prova que
   nenhum literal do papel está repetido fora da declaração
+
+### Requirement: Versões das execuções
+`execucoes versoes [BASE] [EXPRESSAO]` SHALL listar, por par, as execuções ativas, vencidas e
+expurgadas, com data e identificador, e as divergências entre o estado gravado e a versão
+calculada. Sem `--gravar`, MUST NOT gravar arquivo, MUST NOT escrever no Zotero e SHALL sair com
+OK. Com `--gravar`, SHALL gravar `estado`, mover as coleções vencidas para `obsoletas` e devolver
+à base a coleção ativa que estiver em `obsoletas`.
+
+#### Scenario: Ajuda das versões
+- **WHEN** se executa `python3 -m rsl execucoes versoes -h`
+- **THEN** a ajuda mostra `--gravar`, a base e a expressão opcionais, e diz que, sem `--gravar`,
+  nada é gravado no registro nem no Zotero
+
+#### Scenario: Plano das versões
+- **WHEN** se executa `execucoes versoes` com execuções ativas e vencidas no registro
+- **THEN** a saída lista cada par com as ativas, as vencidas e as expurgadas, e não grava nada
+
+#### Scenario: Gravação das versões
+- **WHEN** se executa `execucoes versoes --gravar`
+- **THEN** o `estado` de cada execução coincide com a versão calculada, e as coleções vencidas
+  estão em `obsoletas`
+
+#### Scenario: Filtro por base e expressão
+- **WHEN** se executa `execucoes versoes wos EB4`
+- **THEN** a saída trata só do par formado pela base `wos` e pela expressão `EB4`
+
+#### Scenario: Versão impossível de gravar
+- **WHEN** um par não tem versão ativa porque a execução mais recente tem status inválido
+- **THEN** `execucoes versoes --gravar` sai com REPROVADO e nomeia a execução
+
+#### Scenario: Base inexistente
+- **WHEN** se executa `execucoes versoes base-inexistente`
+- **THEN** a saída tem o código DADOS e nomeia a base
+
+### Requirement: Expurgo das versões
+`execucoes expurgar [BASE] [EXPRESSAO] [--gravar]` SHALL operar só sobre execuções `vencido` do
+escopo; sem `--gravar`, só relata o plano, e com `--gravar`, apaga os itens e as coleções. Base
+ou expressão inexistente MUST sair com DADOS; erro da fonte MUST sair com FONTE_EXTERNA, sem
+nova tentativa.
+
+#### Scenario: Ajuda do expurgo
+- **WHEN** se executa `python3 -m rsl execucoes expurgar -h`
+- **THEN** a ajuda mostra `--gravar`, a base e a expressão opcionais, e diz que, sem `--gravar`,
+  nada é apagado
+
+#### Scenario: Plano do expurgo
+- **WHEN** se executa `execucoes expurgar` sem `--gravar`
+- **THEN** a saída lista as coleções vencidas e os itens a apagar e a manter, e nada é apagado
+
+#### Scenario: Base inexistente no expurgo
+- **WHEN** se executa `execucoes expurgar base-inexistente`
+- **THEN** a saída tem o código DADOS e nomeia a base

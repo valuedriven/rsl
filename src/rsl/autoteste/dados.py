@@ -124,14 +124,21 @@ def casos(ctx, g):
             return any(trecho in x for x in novos)
         return caso
 
+    def acrescenta(c, entrada):
+        """Acrescenta a execução e materializa o estado do par, como `execucoes versoes`
+        faria: o `estado` da entrada nova e das vizinhas não vira problema de coerência."""
+        from ..busca.registro import recalcula_par                    # noqa: PLC0415
+        c["bases"][bds[0]]["execucoes"].append(entrada)
+        recalcula_par(c, bds[0], d["executada"])
+
     def execucao_extra(cache, lidos, **extra):
-        return lambda c: c["bases"][bds[0]]["execucoes"].append({
+        return lambda c: acrescenta(c, {
             "id": "EX-autoteste", "identificador": "autoteste0000",
             "expressao": d["executada"], "texto": "T", "filtros": {"ano": "2020"},
             "data_hora": "2026-01-01T00:00", "retorno": lidos,
             "registros_lidos": lidos, "colecao_zotero": "COL",
             "duplicatas_removidas": 0, "duplicatas": [],
-            "status": "valida", **extra})
+            "status": "valida", "estado": "ativa", **extra})
 
     def registro_aceita(transforma, trecho=None):
         """Sem problema novo na cópia; com `trecho`, também nenhum problema novo o contém."""
@@ -144,13 +151,14 @@ def casos(ctx, g):
         return caso
 
     def execucao_sem(campo):
-        return lambda c: c["bases"][bds[0]]["execucoes"].append({
+        return lambda c: acrescenta(c, {
             "id": "EX-sem", "expressao": d["executada"], **{
                 k: v for k, v in {
                     "identificador": "autoteste0001", "texto": "T",
                     "filtros": {"ano": "2020"}, "data_hora": "2026-01-01T00:00",
                     "retorno": 1, "registros_lidos": 1, "colecao_zotero": "COL",
-                    "duplicatas_removidas": 0, "duplicatas": [], "status": "valida"}.items()
+                    "duplicatas_removidas": 0, "duplicatas": [], "status": "valida",
+                    "estado": "ativa"}.items()
                 if k != campo}})
 
     def so_a_base(alvo, linha):

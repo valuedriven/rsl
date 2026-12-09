@@ -127,12 +127,18 @@ def execucoes(ctx, d=None):
     dado, erro = _le_json(caminho)
     if erro:
         return {"estado": erro, "caminho": relativo(caminho), "itens": [], "por_base": {}}
+    from ..busca import Busca                                      # noqa: PLC0415
+    from ..busca.registro import consultas_todas, versao_ativa      # noqa: PLC0415
+    ativas, _, _, _ = versao_ativa(consultas_todas(Busca(ctx), dado))
+    ativas_ids = {(c.get("base"), c.get("execucao_id")) for c in ativas}
     sigla_de = {b["id"]: b["sigla"] for b in (d or {}).get("bases", [])}
     itens, por_base = [], {}
     for bd, base in (dado.get("bases") or {}).items():
         sigla = sigla_de.get(bd, (base or {}).get("base") or bd)
         for e in ((base or {}).get("execucoes") or []):
             if not isinstance(e, dict):
+                continue
+            if (sigla, e.get("id") or "?") not in ativas_ids:
                 continue
             ident = str(e.get("identificador") or "")
             cache = cfg.caminho("dados.execucoes") / sigla / f"{ident}.ris"
