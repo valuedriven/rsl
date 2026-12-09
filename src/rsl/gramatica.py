@@ -684,6 +684,8 @@ F_ORDEM = FrasePadrao(
     descricao="cada nome identifica uma só base pelo início do nome; ausente ou incompleta "
               "reprova")
 MARCA_ORDEM = "Ordem de execução"
+# O que fecha a frase da ordem, que o arquivo `fontes` guarda sem o rótulo nem o fecho.
+SUFIXO_ORDEM = ", nesta sequência."
 S_ACERVOS = Secao("acervos", P, "Acervos especiais", 4, pai=S_FONTES)
 S_SEMENTES = Secao("sementes", P, "Conjunto-semente", 4, pai=S_FONTES)
 # A regra de ajuste remete à tabela de parâmetros; o valor não se repete nela.
@@ -808,8 +810,11 @@ class TabelaFonte(Elemento):
     tipo = "tabela"
 
     def __init__(self, nome, documento, chave, multipla=False, exigencia=EXIGIDO,
-                 descricao="", pai=None, minimo=1):
+                 descricao="", pai=None, minimo=1, exibicao=""):
         self.chave = chave
+        # Nome de exibição da tabela nas mensagens e no protocolo legível ("Expressões de
+        # busca"); vazio nas tabelas que não o têm.
+        self.exibicao = exibicao
         self.multipla = multipla
         self.pai = pai
         self.minimo = minimo
@@ -833,7 +838,8 @@ class TabelaFonte(Elemento):
     def rotulo(self):
         if not self.chave:
             return "raiz do arquivo"
-        return f"tabela [[{self.chave}]]" if self.multipla else f"tabela [{self.chave}]"
+        nome = f"tabela [[{self.chave}]]" if self.multipla else f"tabela [{self.chave}]"
+        return f"{nome} «{self.exibicao}»" if self.exibicao else nome
 
     def forma(self):
         campos = ", ".join(f"{c.chave}{'' if c.exigido else '?'}" for c in self.campos)
@@ -1818,6 +1824,276 @@ CampoFonte(T_CRITERIOS_AVAL, "etapa", "texto", OPCIONAL,
            descricao="etapa a partir da qual o critério se aplica; antes dela, não aplicável")
 
 
+# ============================================ arquivos do protocolo de busca (TOML)
+# Um arquivo por entidade da revisão, cada um com o esquema fechado declarado aqui: tabelas,
+# campos, tipo, exigência e domínio. O caminho vem de `[protocolo] <chave>`, e o documento de
+# cada elemento é o rótulo da chave, que as mensagens nomeiam. Cada tabela leva o nome de
+# exibição da tabela Markdown de que veio (decisão 1 da change `decomposicao-do-protocolo`):
+# as mensagens, os requisitos e o protocolo legível o usam. Os campos que guardam texto humano
+# (prosa) são marcados como tal; o leitor não extrai parâmetro deles.
+CHAVES_PROTOCOLO = ("questoes", "controle_terminologico", "expressoes", "criterios",
+                    "revocacao", "fontes", "procedimentos", "instrumentos")
+DOC = {c: f"[protocolo] {c}" for c in CHAVES_PROTOCOLO}
+PROSA = "prosa: texto humano, lido como texto; nenhum parâmetro se extrai dele"
+# O que o protocolo ainda não decidiu, declarado em vez de omitido: campo exigido, sem lacuna
+# silenciosa. Vale, sozinho, nas listas `registro` e `ferramenta`.
+A_DEFINIR = "A definir"
+
+# Formas de identificador dos arquivos novos (`QERn`, `FCTn`, `STRn`, `EBn`, `CEn` e `BDn`
+# são as declaradas acima); numeração em sequência a partir de 1, sem lacuna.
+I_PROC = Identificador("procedimento", DOC["procedimentos"], None, "P")
+I_INSTR = Identificador("instrumento", DOC["instrumentos"], None, "I")
+I_FERR = Identificador("ferramenta", DOC["instrumentos"], None, "F")
+
+
+# Campos que identificam o item de uma tabela de lista, na ordem em que a mensagem os escolhe.
+CAMPOS_DE_IDENTIFICACAO = ("id", "elemento", "texto", "degrau", "faceta", "parametro", "item",
+                           "sigla")
+
+
+def _tabela(chave_doc, chave, exibicao, exigencia=EXIGIDO, descricao="", minimo=1):
+    return TabelaFonte(f"{chave_doc}.{chave}", DOC[chave_doc], chave, multipla=True,
+                       exigencia=exigencia, descricao=descricao, minimo=minimo,
+                       exibicao=exibicao)
+
+
+def _raiz(chave_doc):
+    return TabelaFonte(f"{chave_doc}.raiz", DOC[chave_doc], "",
+                       descricao="campos do nível do arquivo")
+
+
+# ---- [protocolo] questoes
+T_Q_RAIZ = _raiz("questoes")
+CampoFonte(T_Q_RAIZ, "questao_geral", "texto",
+           descricao="a questão geral de revisão (QGR); vazia reprova")
+CampoFonte(T_Q_RAIZ, "estrutura", "texto",
+           descricao=f"{PROSA}; a explicação da estrutura da questão (PCC); vazia reprova")
+T_Q_ESPECIFICAS = _tabela("questoes", "especificas", "Questões específicas de revisão",
+                          descricao="ao menos uma; identificador fora de QERn ou da "
+                                    "sequência e texto vazio reprovam")
+CampoFonte(T_Q_ESPECIFICAS, "id", "texto", descricao=I_QER.forma())
+CampoFonte(T_Q_ESPECIFICAS, "texto", "texto")
+T_Q_FACETAS = _tabela("questoes", "facetas", "Facetas da questão de revisão",
+                      descricao="nome vazio, identificador fora de FCTn ou da sequência e "
+                                "nenhuma faceta âncora reprovam")
+CampoFonte(T_Q_FACETAS, "id", "texto", descricao=I_FCT.forma())
+CampoFonte(T_Q_FACETAS, "nome", "texto", descricao="o texto inteiro; hífen pertence ao nome")
+CampoFonte(T_Q_FACETAS, "ancora", "booleano",
+           descricao="true: a faceta é âncora obrigatória; texto ou outro tipo reprova")
+
+# ---- [protocolo] controle_terminologico
+T_CT_RAIZ = _raiz("controle_terminologico")
+T_CT_QUADROS = _tabela(
+    "controle_terminologico", "quadros", "Controle terminológico",
+    descricao="um por faceta da tabela de facetas; quadro ausente, repetido ou de faceta "
+              "inexistente, linha ausente, idioma divergente entre facetas e campo de "
+              "decisão sobre termo (pertence a `[protocolo] termos`) reprovam")
+CampoFonte(T_CT_QUADROS, "faceta", "texto", descricao="FCTn da tabela de facetas")
+for _linha in LINHAS_CT:
+    CampoFonte(T_CT_QUADROS, _linha.interno, "tabela de listas",
+               descricao=f"{_linha.rotulo}: {{ idioma = [termos] }}; o mesmo conjunto de "
+                         f"idiomas em todas as facetas; `{SEM_EQUIVALENTE}` é o único "
+                         f"elemento da lista sem equivalente")
+# A decisão do pesquisador sobre o termo não fica no quadro: fica em `[protocolo] termos`.
+for _campo in ("aceite", "aceite_ReT", "recusa_padronizacao", "termo_adotado", "equivale",
+               "nota_escopo", "contagem", "formas", "origem"):
+    T_CT_QUADROS.retirados[_campo] = ("a decisão sobre o termo fica em `[protocolo] termos`, "
+                                      "e não no quadro")
+T_CT_INSTRUMENTOS = _tabela(
+    "controle_terminologico", "instrumentos", "Instrumentos para controle terminológico",
+    descricao="campo vazio, sigla repetida, caminho que não é URL http(s), marcador entre "
+              f"chaves diferente de {MARCADOR_IDIOMA}, idioma fora do quadro, faceta "
+              "inexistente e faceta sem instrumento reprovam")
+CampoFonte(T_CT_INSTRUMENTOS, "sigla", "texto")
+CampoFonte(T_CT_INSTRUMENTOS, "instrumento", "texto")
+CampoFonte(T_CT_INSTRUMENTOS, "modo", "texto", dominio=D_MODO.valores)
+CampoFonte(T_CT_INSTRUMENTOS, "caminho", "texto",
+           descricao=f"endereço do serviço; admite o marcador {MARCADOR_IDIOMA}")
+CampoFonte(T_CT_INSTRUMENTOS, "idiomas", "lista de textos")
+CampoFonte(T_CT_INSTRUMENTOS, "facetas", "lista de textos")
+
+# ---- [protocolo] expressoes
+T_E_RAIZ = _raiz("expressoes")
+T_E_STRINGS = _tabela("expressoes", "strings", "Strings de busca por faceta",
+                      descricao="uma por faceta; identificador fora de STRn, faceta "
+                                "inexistente e string fora da forma reprovam")
+CampoFonte(T_E_STRINGS, "id", "texto", descricao=I_STR.forma())
+CampoFonte(T_E_STRINGS, "faceta", "texto")
+CampoFonte(T_E_STRINGS, "string", "texto", descricao=f"forma: {F_STRING.texto}")
+T_E_EXPRESSOES = _tabela("expressoes", "expressoes", "Expressões de busca")
+CampoFonte(T_E_EXPRESSOES, "id", "texto", descricao=I_EB.forma())
+CampoFonte(T_E_EXPRESSOES, "composicao", "texto",
+           descricao=f"composição por STR, `AND`, `OR` e parênteses; {F_COMPOSICAO.texto}")
+CampoFonte(T_E_EXPRESSOES, "finalidade", "texto", descricao=PROSA)
+CampoFonte(T_E_EXPRESSOES, "modo_execucao", "texto", descricao=PROSA)
+CampoFonte(T_E_EXPRESSOES, "uso_resultados", "texto",
+           descricao=f"{PROSA}; o da EB4 e o da EB5 citam o parâmetro `sensibilidade` pelo "
+                     f"nome, sem repetir o valor")
+T_E_NOTAS = _tabela("expressoes", "notas", "Notas operacionais", exigencia=OPCIONAL, minimo=0,
+                    descricao="opcional; a nota da EB4 cita o parâmetro `sensibilidade` "
+                              "pelo nome, sem repetir o valor")
+CampoFonte(T_E_NOTAS, "item", "texto",
+           descricao="a expressão ou a faixa de expressões a que a nota se refere")
+CampoFonte(T_E_NOTAS, "regra", "texto", descricao=PROSA)
+T_E_PARAMETROS = _tabela(
+    "expressoes", "parametros", "Parâmetros de qualidade da busca", exigencia=OPCIONAL,
+    minimo=0,
+    descricao="opcional; chave fora das admitidas, valor ilegível, fora de 0–100% ou faixa "
+              "invertida reprovam")
+CampoFonte(T_E_PARAMETROS, "parametro", "texto", dominio=D_PARAMETRO.valores,
+           descricao="chave de `[padroes]`; forma do valor: "
+                     + "; ".join(f"{k}: {v}" for k, v in PARAMETROS_QUALIDADE.items()))
+CampoFonte(T_E_PARAMETROS, "valor", "texto",
+           descricao="o valor na forma do parâmetro (`80%`, `5% a 15%`, `2000`)")
+CampoFonte(T_E_PARAMETROS, "uso", "texto", descricao=PROSA)
+
+# ---- [protocolo] criterios
+T_C_RAIZ = _raiz("criterios")
+T_C_CRITERIOS = _tabela("criterios", "criterios", "Critérios de elegibilidade",
+                        descricao="identificador fora de CEn ou da sequência e ação fora do "
+                                  "domínio reprovam")
+CampoFonte(T_C_CRITERIOS, "id", "texto", descricao=I_CE.forma())
+CampoFonte(T_C_CRITERIOS, "dimensao", "texto",
+           descricao="declarada em cada critério; valores admitidos em "
+                     "`conferencia.dimensoes_criterio`")
+CampoFonte(T_C_CRITERIOS, "acao", "texto", dominio=D_ACAO.valores)
+CampoFonte(T_C_CRITERIOS, "criterio", "texto",
+           descricao=f"o critério; o de recorte traz `{F_RECORTE.texto}`")
+CampoFonte(T_C_CRITERIOS, "justificativa", "texto", descricao=PROSA)
+
+# ---- [protocolo] revocacao
+T_R_RAIZ = _raiz("revocacao")
+CampoFonte(T_R_RAIZ, "orientacao_geral", "texto", dominio=D_ORIENTACAO.valores,
+           descricao="fora do domínio ou vazia reprova")
+CampoFonte(T_R_RAIZ, "escada_ordem", "texto", OPCIONAL,
+           descricao=f"{PROSA}; a ordem dos degraus")
+CampoFonte(T_R_RAIZ, "escada_regra", "texto", OPCIONAL,
+           descricao=f"{PROSA}; a regra de decisão cita {', '.join(PARAMETROS_DA_REGRA)} "
+                     f"pelo nome, sem repetir o valor")
+T_R_DIMENSOES = _tabela("revocacao", "dimensoes", "Objetivos da pesquisa e nível de revocação",
+                        descricao="dimensão ausente ou repetida (de A a E) e orientação "
+                                  "fora do domínio reprovam")
+CampoFonte(T_R_DIMENSOES, "id", "texto", dominio=D_DIMENSAO.valores)
+CampoFonte(T_R_DIMENSOES, "situacao", "texto", descricao=PROSA)
+CampoFonte(T_R_DIMENSOES, "orientacao", "texto", dominio=D_ORIENTACAO.valores)
+CampoFonte(T_R_DIMENSOES, "onde", "texto", descricao=PROSA)
+T_R_ESCADA = _tabela("revocacao", "escada", "Escada de ajuste", exigencia=OPCIONAL, minimo=0,
+                     descricao="opcional; degrau repetido, prefixo incoerente com a classe, "
+                               "lacuna na numeração e categoria fora do domínio reprovam")
+CampoFonte(T_R_ESCADA, "degrau", "texto",
+           descricao=f"{I_DEGRAU_R.forma()} (revocação) ou {I_DEGRAU_P.forma()} (precisão)")
+CampoFonte(T_R_ESCADA, "classe", "texto", dominio=D_CLASSE_DEGRAU.valores)
+CampoFonte(T_R_ESCADA, "ajuste", "texto", descricao=PROSA)
+CampoFonte(T_R_ESCADA, "categoria", "texto", dominio=D_CATEGORIA_DEGRAU.valores)
+CampoFonte(T_R_ESCADA, "efeito", "texto", descricao=PROSA)
+
+# ---- [protocolo] fontes
+T_F_RAIZ = _raiz("fontes")
+CampoFonte(T_F_RAIZ, "ordem_execucao", "texto",
+           descricao=f"{PROSA}; a ordem em que as bases se executam")
+CampoFonte(T_F_RAIZ, "via_de_acesso", "texto", descricao=PROSA)
+CampoFonte(T_F_RAIZ, "acervos_especiais", "texto", descricao=PROSA)
+CampoFonte(T_F_RAIZ, "acervos_pessoais", "texto", OPCIONAL, descricao=PROSA)
+CampoFonte(T_F_RAIZ, "conjunto_semente", "texto",
+           descricao=f"{PROSA}; as regras da taxa de recuperação; o trecho que aplica o "
+                     f"limiar cita o parâmetro `limiar_recuperacao_sementes` pelo nome")
+T_F_BASES = _tabela("fontes", "bases", "Bases de dados",
+                    descricao="identificador fora de BDn ou da sequência, sigla vazia ou "
+                              "repetida reprovam")
+CampoFonte(T_F_BASES, "id", "texto", descricao=I_BD.forma())
+CampoFonte(T_F_BASES, "sigla", "texto")
+CampoFonte(T_F_BASES, "nome", "texto")
+CampoFonte(T_F_BASES, "justificativa", "texto", descricao=PROSA)
+
+# ---- [protocolo] procedimentos
+T_P_RAIZ = _raiz("procedimentos")
+T_P_PROCEDIMENTOS = _tabela("procedimentos", "procedimentos", "Procedimentos",
+                            descricao="identificador fora de Pn ou da sequência reprova")
+CampoFonte(T_P_PROCEDIMENTOS, "id", "texto", descricao=I_PROC.forma())
+CampoFonte(T_P_PROCEDIMENTOS, "etapa", "texto")
+CampoFonte(T_P_PROCEDIMENTOS, "acao", "texto", descricao=PROSA)
+# A alocação de pessoas não é do protocolo: fica no plano (`tarefas.md`, a criar), por decisão
+# do pesquisador (2026-12-09).
+T_P_PROCEDIMENTOS.retirados["responsavel"] = ("a alocação de pessoas fica no plano "
+                                              "(`[gestao.plano]`), e não no protocolo")
+CampoFonte(T_P_PROCEDIMENTOS, "registro", "lista de textos",
+           descricao=f"instrumentos ({I_INSTR.prefixo}n) do registro; id inexistente reprova; "
+                     f"`{A_DEFINIR}` é o único elemento da lista que ainda não decidiu")
+CampoFonte(T_P_PROCEDIMENTOS, "ferramenta", "lista de textos",
+           descricao=f"ferramentas ({I_FERR.prefixo}n); id inexistente reprova; "
+                     f"`{A_DEFINIR}` é o único elemento da lista que ainda não decidiu")
+
+# ---- [protocolo] instrumentos
+T_I_RAIZ = _raiz("instrumentos")
+CampoFonte(T_I_RAIZ, "extracao", "texto",
+           descricao=f"{PROSA}; a orientação de extração dos dados")
+T_I_INSTRUMENTOS = _tabela("instrumentos", "instrumentos", "Instrumentos",
+                           descricao="identificador fora de In ou da sequência reprova")
+CampoFonte(T_I_INSTRUMENTOS, "id", "texto", descricao=I_INSTR.forma())
+CampoFonte(T_I_INSTRUMENTOS, "instrumento", "texto")
+CampoFonte(T_I_INSTRUMENTOS, "conteudo_minimo", "texto", descricao=PROSA)
+T_I_FERRAMENTAS = _tabela("instrumentos", "ferramentas", "Ferramentas",
+                          descricao="identificador fora de Fn ou da sequência reprova")
+CampoFonte(T_I_FERRAMENTAS, "id", "texto", descricao=I_FERR.forma())
+CampoFonte(T_I_FERRAMENTAS, "ferramenta", "texto")
+CampoFonte(T_I_FERRAMENTAS, "uso_previsto", "texto", descricao=PROSA)
+CampoFonte(T_I_FERRAMENTAS, "controle", "texto", descricao=PROSA)
+
+# A raiz de cada arquivo, onde a chave fora do esquema reprova.
+RAIZ_DO_PROTOCOLO = {"questoes": T_Q_RAIZ, "controle_terminologico": T_CT_RAIZ,
+                     "expressoes": T_E_RAIZ, "criterios": T_C_RAIZ, "revocacao": T_R_RAIZ,
+                     "fontes": T_F_RAIZ, "procedimentos": T_P_RAIZ,
+                     "instrumentos": T_I_RAIZ}
+
+# Onde cada trecho que aplica um parâmetro de qualidade mora nos arquivos: (tabela, campo e, para
+# as tabelas de lista, o `id` ou `item` do registro). O trecho se confere no campo de prosa, que
+# o leitor não lê para extrair valor; só se confere que cita o parâmetro pelo nome.
+LOCAL_DOS_TRECHOS = {
+    TRECHO_USO_EB4.nome: (T_E_EXPRESSOES, "id", "EB4", "uso_resultados"),
+    TRECHO_USO_EB5.nome: (T_E_EXPRESSOES, "id", "EB5", "uso_resultados"),
+    TRECHO_NOTA_EB4.nome: (T_E_NOTAS, "item", "EB4", "regra"),
+    TRECHO_ESCADA.nome: (T_R_RAIZ, None, None, "escada_regra"),
+    TRECHO_REGRA.nome: (T_F_RAIZ, None, None, "conjunto_semente"),
+}
+
+# O trecho que mora em linhas dentro de um campo de prosa maior, achado pelo padrão do trecho; os
+# demais são o campo inteiro.
+TRECHOS_POR_LINHA = {TRECHO_REGRA.nome}
+
+# Ordem e títulos do protocolo legível, gerado por `protocolo gerar`: (nível do título, título,
+# arquivo do protocolo, tabela ou campo). A ordem é a do protocolo de busca antes da
+# decomposição; o gerador e as mensagens usam estas declarações, sem repetir o título.
+SECOES_LEGIVEIS = (
+    (1, "Protocolo de busca", None, None),
+    (2, "Questão de revisão", "questoes", None),
+    (3, "Questão geral de revisão", "questoes", T_Q_RAIZ),
+    (3, T_Q_ESPECIFICAS.exibicao, "questoes", T_Q_ESPECIFICAS),
+    (2, T_Q_FACETAS.exibicao, "questoes", T_Q_FACETAS),
+    (2, T_CT_QUADROS.exibicao, "controle_terminologico", T_CT_QUADROS),
+    (2, T_CT_INSTRUMENTOS.exibicao, "controle_terminologico", T_CT_INSTRUMENTOS),
+    (2, T_E_STRINGS.exibicao, "expressoes", T_E_STRINGS),
+    (2, T_E_EXPRESSOES.exibicao, "expressoes", T_E_EXPRESSOES),
+    (3, T_E_NOTAS.exibicao, "expressoes", T_E_NOTAS),
+    (3, T_E_PARAMETROS.exibicao, "expressoes", T_E_PARAMETROS),
+    (3, T_C_CRITERIOS.exibicao, "criterios", T_C_CRITERIOS),
+    (3, S_FONTES.titulo, None, None),
+    (4, T_R_DIMENSOES.exibicao, "revocacao", T_R_DIMENSOES),
+    (5, T_R_ESCADA.exibicao, "revocacao", T_R_ESCADA),
+    (4, T_F_BASES.exibicao, "fontes", T_F_BASES),
+    (4, S_ACERVOS.titulo, "fontes", T_F_RAIZ),
+    (4, S_SEMENTES.titulo, "fontes", T_F_RAIZ),
+    (2, T_P_PROCEDIMENTOS.exibicao, "procedimentos", T_P_PROCEDIMENTOS),
+    (2, T_I_INSTRUMENTOS.exibicao, "instrumentos", T_I_INSTRUMENTOS),
+    (2, T_I_FERRAMENTAS.exibicao, "instrumentos", T_I_FERRAMENTAS),
+    (2, "Extração dos dados", "instrumentos", T_I_RAIZ),
+)
+
+
+def tabelas_do_protocolo(chave):
+    """As tabelas do arquivo `[protocolo] <chave>`, na ordem da declaração."""
+    return [e for e in ELEMENTOS if isinstance(e, TabelaFonte) and e.documento == DOC[chave]]
+
+
 def exigidos(documento=None):
     return [e for e in ELEMENTOS if e.exigido and (documento is None or
                                                     e.documento == documento)]
@@ -1872,8 +2148,21 @@ def _linhas_do_elemento(e):
     if e.forma():
         linhas.append(f"      forma: {e.forma()}")
     if e.descricao:
-        rotulo = "cálculo" if e.exigencia == CALCULADO else "reprova"
-        linhas.append(f"      {rotulo}: {e.descricao}")
+        if e.descricao.startswith(PROSA):
+            linhas.append(f"      {e.descricao}")
+        else:
+            rotulo = "cálculo" if e.exigencia == CALCULADO else "reprova"
+            linhas.append(f"      {rotulo}: {e.descricao}")
+    return linhas
+
+
+def _grupo_do_protocolo(chave):
+    """Grupo de `[protocolo] <chave>` no contrato: as tabelas na ordem do arquivo, cada uma
+    com o nome de exibição e os campos, com tipo, exigência e domínio."""
+    linhas = [f"{'=' * 8} {DOC[chave]} (arquivo TOML do protocolo de busca)"]
+    for e in (x for x in ELEMENTOS if x.documento == DOC[chave]):
+        linhas += _linhas_do_elemento(e)
+    linhas.append("")
     return linhas
 
 
@@ -1889,6 +2178,9 @@ def contrato():
             for e in (x for x in ELEMENTOS if x.documento == doc):
                 linhas += _linhas_do_elemento(e)
             linhas.append("")
+            if doc == PROTOCOLO:
+                for chave in CHAVES_PROTOCOLO:
+                    linhas += _grupo_do_protocolo(chave)
             continue
         linhas.append(f"{'=' * 8} pasta da base ({FONTE}): `[execucao] buscas`, com "
                       f"`{{sigla}}`; quatro arquivos de nome fixo")
@@ -1909,6 +2201,9 @@ def contrato():
         linhas.append(f"  [{'exigido':<8}] {tipo}: {forma}")
         linhas.append(f"      reprova: {descricao}")
     linhas.append("")
+    linhas.append("O protocolo de busca legível (`[relato] protocolo`) não tem grupo: é saída "
+                  "de `python3 -m rsl protocolo gerar`, montada só dos arquivos de "
+                  "`[protocolo]` na ordem de `SECOES_LEGIVEIS`.")
     linhas.append(f"O {PROCEDIMENTO} de cada base ({arquivo('procedimento')}, na pasta da "
                   f"base) não tem grupo: é saída de `python3 -m rsl base gerar`, "
                   f"gerado da fonte, do protocolo e do arquivo de sementes; edita-se a fonte. "

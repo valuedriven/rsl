@@ -178,38 +178,39 @@ def _valida_tabela(decl, valor, onde, doc):
         raise ProtocoloInvalido(decl, f"{onde}: não é tabela", doc)
     conhecidos = {c.chave for c in decl.campos} | {s.local for s in decl.subtabelas}
     desconhecidos = sorted(set(valor) - conhecidos)
+    # O item que a mensagem nomeia: o primeiro campo de identificação que o item traz.
+    quem = next((f" ({valor[k]})" for k in G.CAMPOS_DE_IDENTIFICACAO
+                 if isinstance(valor.get(k), str) and valor[k]), "")
+    onde_item = f"{onde}{quem}"
     calculados = [x for x in desconhecidos if x in decl.calculados]
     if calculados:
-        quem = next((f" ({valor[k]!r})" for k in ("id", "elemento", "texto")
-                     if isinstance(valor.get(k), str)), "")
-        raise ProtocoloInvalido(decl, f"{onde}{quem}: campo calculado `{calculados[0]}` — "
+        raise ProtocoloInvalido(decl, f"{onde_item}: campo calculado `{calculados[0]}` — "
                                       f"{decl.calculados[calculados[0]]}; retirá-lo", doc)
     retirados = [x for x in desconhecidos if x in decl.retirados]
     if retirados:
-        quem = f" ({valor['id']})" if isinstance(valor.get("id"), str) else ""
-        raise ProtocoloInvalido(decl, f"{onde}{quem}: campo retirado `{retirados[0]}` — "
+        raise ProtocoloInvalido(decl, f"{onde_item}: campo retirado `{retirados[0]}` — "
                                       f"{decl.retirados[retirados[0]]}; retirá-lo", doc)
     if desconhecidos:
-        raise ProtocoloInvalido(decl, f"{onde}: campo desconhecido {desconhecidos} "
+        raise ProtocoloInvalido(decl, f"{onde_item}: campo desconhecido {desconhecidos} "
                                       f"(admitidos: {sorted(conhecidos)})", doc)
     for c in decl.campos:
         if c.chave not in valor:
             if c.exigido:
-                raise ProtocoloInvalido(c, f"{onde}: falta o campo obrigatório "
+                raise ProtocoloInvalido(c, f"{onde_item}: falta o campo obrigatório "
                                            f"`{c.chave}`", doc)
             continue
         v = valor[c.chave]
         if not c.aceita(v):
-            raise ProtocoloInvalido(c, f"{onde}: `{c.chave}` não é {c.tipo_valor} "
+            raise ProtocoloInvalido(c, f"{onde_item}: `{c.chave}` não é {c.tipo_valor} "
                                        f"({v!r})", doc)
         if c.dominio and isinstance(v, str) and c.tipo_valor == "texto" \
                 and v not in c.dominio:
-            raise ProtocoloInvalido(c, f"{onde}: `{c.chave}` = {v!r} fora do domínio; "
+            raise ProtocoloInvalido(c, f"{onde_item}: `{c.chave}` = {v!r} fora do domínio; "
                                        f"admitidos: {list(c.dominio)}", doc)
         if c.dominio and c.tipo_valor == "lista de textos":
             fora = [x for x in v if x not in c.dominio]
             if fora:
-                raise ProtocoloInvalido(c, f"{onde}: `{c.chave}` com {fora} fora do "
+                raise ProtocoloInvalido(c, f"{onde_item}: `{c.chave}` com {fora} fora do "
                                            f"domínio; admitidos: {list(c.dominio)}", doc)
     for s in decl.subtabelas:
         _valida_presenca(s, valor.get(s.local), f"{onde}.{s.local}" if onde else s.local,
@@ -740,9 +741,9 @@ def _valida_variantes(variantes, escada, sintaxe, doc):
                 raise ProtocoloInvalido(T, f"{onde}: falta o `degrau`, exigido na classe "
                                            f"{classe!r}; admitidos: {da_classe}", doc)
             if escada is None:
-                raise ProtocoloInvalido(T, f"{onde}: `degrau` {degrau!r} sem escada: o "
-                                           f"protocolo não traz a subseção "
-                                           f"'{G.S_OBJETIVOS.titulo}'", doc)
+                raise ProtocoloInvalido(T, f"{onde}: `degrau` {degrau!r} sem escada: "
+                                           f"`[protocolo] revocacao` não traz a "
+                                           f"'{G.T_R_ESCADA.exibicao}'", doc)
             if degrau not in da_classe:
                 raise ProtocoloInvalido(T, f"{onde}: `degrau` {degrau!r} fora da escada da "
                                            f"classe {classe!r}; admitidos: {da_classe}", doc)

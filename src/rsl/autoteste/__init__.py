@@ -16,7 +16,7 @@ procedimento, citação de semente pelo DOI, geração dos procedimentos, sondag
 sondagem por referência, restrição às sementes, flexão dos termos,
 composição da derivação, recuperação das sementes sobre o conjunto, pré-filtro do
 casamento por termo, casamento local pelos termos da base,
-corpus da derivação, anatomia da perda, análise da sensibilidade, geração das strings, gramática do protocolo,
+corpus da derivação, anatomia da perda, análise da sensibilidade, geração das strings, gramática do protocolo, arquivos do protocolo,
 catálogo de apoio, nomes antigos recusados e contagem dos casos não executados.
 
 Sem os arquivos alimentados, os casos que dependem deles não rodam: o resultado é PARCIAL,
@@ -236,16 +236,11 @@ def registro_coerente(d, extras=(), atuais=None, caminhos=None):
     return escreve(tabelas, atuais)
 
 
-def conferir_texto(ctx):
-    """Executor de mutação no protocolo: conferir sobre a cópia."""
-    return lambda mutante: conferir(ctx.com_texto(mutante))
-
-
 def grupos():
-    from . import (atualizacao, avaliacao, busca, catalogo, configuracao, dados, derivado,
-                   entidades, geracao, gramatica, indicadores, interface, lote, nomes_antigos,
-                   procedimentos, protocolo, sementes, sincronizacao, validacao, versao,
-                   zotero)
+    from . import (arquivos_protocolo, gravadores_protocolo, atualizacao, avaliacao, busca, catalogo, configuracao,
+                   dados, derivado, entidades, geracao, gramatica, indicadores, interface, lote,
+                   nomes_antigos, procedimentos, protocolo, sementes, sincronizacao, validacao,
+                   versao, zotero)
     return [
         ("defeitos injetados no protocolo", "protocolo", protocolo.mutacoes),
         ("precedência", "protocolo", protocolo.precedencia),
@@ -334,6 +329,10 @@ def grupos():
         ("importação recusa STR e procedimento defasados", "busca",
          busca.defasagem_na_importacao),
         ("gramática do protocolo", "gramatica", gramatica.casos),
+        ("arquivos do protocolo: elementos e conferências", "arquivos-do-protocolo",
+         arquivos_protocolo.casos),
+        ("gravadores sobre os arquivos do protocolo", "arquivos-do-protocolo",
+         gravadores_protocolo.casos),
         ("rubrica e grafo da avaliação", "avaliacao", avaliacao.casos),
         ("índice e cobertura da avaliação", "avaliacao", avaliacao.indice),
         ("cascata e impacto", "avaliacao", avaliacao.cascata),

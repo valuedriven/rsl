@@ -707,13 +707,14 @@ def edita_protocolo(ctx, d, tabelas, emite=print, incluir=()):
     motivo da recusa (ou None) e 0. `regravadas` é o número de STRs que o `--gravar`
     regravou nesta execução; a regeneração não altera o quadro. `incluir`: (faceta, idioma,
     linha, termo) dos candidatos das células pendentes."""
-    from ..geracao import (diferencas, grava_atomico, problemas_atribuicao,  # noqa: PLC0415
-                           regrava)
+    from ..geracao import (diferencas, problemas_atribuicao,  # noqa: PLC0415
+                           regrava_toml)
     plano = Q.planeja(d, tabelas, _excecoes(ctx), incluir)
-    caminho = ctx.config.protocolo()
+    arquivos = ctx.arquivos_do_protocolo
     try:
-        base = Q.texto_com(ctx.texto, d, plano.linhas) if plano.muda else ctx.texto
-        d2 = ctx.com_texto(base).protocolo()
+        quadro = Q.toml_com(arquivos["controle_terminologico"], d, plano.linhas) \
+            if plano.muda else arquivos["controle_terminologico"]
+        d2 = ctx.com_arquivo("controle_terminologico", quadro).protocolo()
     except (ValueError, ProtocoloInvalido) as e:
         return ctx, d, tabelas, [], f"o quadro editado não se relê ({e}); nada foi gravado.", 0
     if plano.muda:
@@ -728,19 +729,40 @@ def edita_protocolo(ctx, d, tabelas, emite=print, incluir=()):
     if not plano.muda and not difs:
         return ctx, d, tabelas, [], None, 0
     try:
-        novo = regrava(base, d2)
+        strings = regrava_toml(arquivos["expressoes"], d2)
     except ProtocoloInvalido as e:
         return ctx, d, tabelas, [], f"as STRs não se regeneram ({e}); nada foi gravado.", 0
-    with open(caminho, encoding="utf-8", newline="") as fh:
-        bruto = fh.read()
-    if bruto.replace("\r\n", "\n") != ctx.texto:
-        return ctx, d, tabelas, [], ("o protocolo mudou durante a execução; nada foi gravado "
-                                     "nele. Rodar `--gravar` de novo."), 0
-    grava_atomico(caminho, novo.replace("\n", "\r\n") if "\r\n" in bruto else novo)
-    ctx2 = ctx.com_texto(novo)
+    novos = {"controle_terminologico": quadro, "expressoes": strings}
+    recusa = _grava_arquivos(ctx, novos)
+    if recusa:
+        return ctx, d, tabelas, [], recusa, 0
+    ctx2 = ctx.com_arquivo("controle_terminologico", quadro).com_arquivo("expressoes", strings)
     d2 = ctx2.protocolo()
     return (ctx2, d2, R.sincroniza(d2, plano.tabelas, excecoes=_excecoes(ctx)),
             plano.aplicaveis, None, len(difs))
+
+
+def _grava_arquivos(ctx, novos):
+    """Grava os arquivos de `[protocolo]` de `novos` ({chave: texto}) que mudaram, cada um de
+    forma atômica. Antes de gravar qualquer um, relê todos do disco, sem tradução de quebra
+    de linha: o arquivo que não é mais o lido por `ctx` recusa a gravação inteira. Devolve o
+    motivo da recusa, ou None."""
+    from .. import geracao                                           # noqa: PLC0415
+    caminhos = ctx.config.arquivos_do_protocolo()
+    lidos = {}
+    for chave, texto in novos.items():
+        if texto == ctx.arquivos_do_protocolo[chave]:
+            continue
+        with open(caminhos[chave], encoding="utf-8", newline="") as fh:
+            lidos[chave] = fh.read()
+        if geracao.mudou_desde_a_leitura(lidos[chave], ctx.arquivos_do_protocolo[chave]):
+            return ("o protocolo mudou durante a execução; nada foi gravado nele. Rodar "
+                    "`--gravar` de novo.")
+    for chave, bruto in lidos.items():
+        texto = novos[chave]
+        geracao.grava_atomico(caminhos[chave], texto.replace("\n", "\r\n") if "\r\n" in bruto
+                      else texto)
+    return None
 
 
 # ---------------------------------------------------- aplicação da padronização
@@ -765,12 +787,12 @@ def _grava_quadro_padronizado(ctx, d, linhas, tabelas, excecoes):
     divergentes e sincroniza o registro com o quadro, sem adotar termo nem gravar aceite. A
     troca só de caixa conserva a tabela do termo (a chave é normalizada); a de número põe a
     forma base aguardando consulta. Devolve (contexto, d, tabelas, recusa, regravadas)."""
-    from ..geracao import (diferencas, grava_atomico, problemas_atribuicao,  # noqa: PLC0415
-                           regrava)
-    caminho = ctx.config.protocolo()
+    from ..geracao import (diferencas, problemas_atribuicao,  # noqa: PLC0415
+                           regrava_toml)
+    arquivos = ctx.arquivos_do_protocolo
     try:
-        base = Q.texto_com(ctx.texto, d, linhas)
-        d2 = ctx.com_texto(base).protocolo()
+        quadro = Q.toml_com(arquivos["controle_terminologico"], d, linhas)
+        d2 = ctx.com_arquivo("controle_terminologico", quadro).protocolo()
     except (ValueError, ProtocoloInvalido) as e:
         return ctx, d, tabelas, f"o quadro editado não se relê ({e}); nada foi gravado.", 0
     if {f["id"]: f["linhas"] for f in d2["tabelas"]} != linhas:
@@ -781,16 +803,13 @@ def _grava_quadro_padronizado(ctx, d, linhas, tabelas, excecoes):
                                  "gravado no protocolo."), 0
     difs = diferencas(d2)
     try:
-        novo = regrava(base, d2)
+        strings = regrava_toml(arquivos["expressoes"], d2)
     except ProtocoloInvalido as e:
         return ctx, d, tabelas, f"as STRs não se regeneram ({e}); nada foi gravado.", 0
-    with open(caminho, encoding="utf-8", newline="") as fh:
-        bruto = fh.read()
-    if bruto.replace("\r\n", "\n") != ctx.texto:
-        return ctx, d, tabelas, ("o protocolo mudou durante a execução; nada foi gravado nele. "
-                                 "Rodar `--gravar` de novo."), 0
-    grava_atomico(caminho, novo.replace("\n", "\r\n") if "\r\n" in bruto else novo)
-    ctx2 = ctx.com_texto(novo)
+    recusa = _grava_arquivos(ctx, {"controle_terminologico": quadro, "expressoes": strings})
+    if recusa:
+        return ctx, d, tabelas, recusa, 0
+    ctx2 = ctx.com_arquivo("controle_terminologico", quadro).com_arquivo("expressoes", strings)
     d2 = ctx2.protocolo()
     tabelas2 = R.sincroniza(d2, tabelas, excecoes=excecoes, recalcula=False)
     return ctx2, d2, tabelas2, None, len(difs)

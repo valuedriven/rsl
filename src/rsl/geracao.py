@@ -14,16 +14,20 @@ conservadora porque o tratamento de diacrítico e de hífen pelas bases não est
 deixar de retirar custa comprimento; retirar demais custa recall.
 """
 
+import copy
 import functools
 import os
 import re
 import tempfile
+import tomllib
 
 from . import gramatica as G
+from . import toml_edicao as E
+from . import toml_texto as T
 from .erros import ProtocoloInvalido
 from .flexao import Indecidivel, plural_por_regra
 from .leitura import LINHAS
-from .markdown import celulas, linhas_de_tabela, normaliza, normaliza_termo, secao
+from .markdown import normaliza, normaliza_termo
 from .saida import Saida
 
 
@@ -432,40 +436,41 @@ def tem_marca_de_base(texto, siglas=()):
 
 
 # ------------------------------------------------------------------------ gravação
-_CELULA_STR = re.compile(r"^(\s*\|[^|]*\|[^|]*\|)[^|]*(\|.*)$")
-
-
-def regrava(texto, d):
-    """Texto do protocolo com as células de string substituídas pelas STRs esperadas.
-
-    Só a terceira célula das linhas `STRn` da seção de strings muda; o resto do texto,
-    inclusive as quebras de linha, fica igual byte a byte.
-    """
-    linhas_ = texto.split("\n")
-    por_linha = {}
-    for idx, linha in linhas_de_tabela(secao(texto, G.S_STRINGS)):
-        cels = celulas(linha)
-        if len(cels) < 3:
-            continue
-        mi = G.I_STR.casa(cels[0])
-        if mi:
-            por_linha[idx] = f"{G.I_FCT.prefixo}{int(mi.group(1))}"
+def regrava_toml(texto, d):
+    """Texto de `[protocolo] expressoes` com o campo `string` de cada `[[strings]]` trocado
+    pela STR esperada do quadro. Só o valor divergente muda; o resto fica igual byte a byte.
+    O resultado é relido e tem de ser o dado lido com só as strings trocadas: senão a
+    gravação é recusada (ProtocoloInvalido), e nada se grava."""
+    dado = tomllib.loads(texto)
+    esperado = copy.deepcopy(dado)
     novas = {f["id"]: texto_str(esperada(f, d["idiomas"])[0]) for f in d["tabelas"]}
-    for idx, fid in por_linha.items():
-        m = _CELULA_STR.match(linhas_[idx])
-        if m is None:
-            # A leitura aceitou a linha, mas a célula não se isola para a troca: recusar a
-            # gravação nomeando a linha, em vez de gravar uma linha deformada.
-            raise ProtocoloInvalido(G.T_STRINGS, f"linha {idx + 1}: célula de string de "
-                                                 f"{fid} não isolável para a gravação")
-        linhas_[idx] = f"{m.group(1)} {novas[fid]} {m.group(2)}"
-    return "\n".join(linhas_)
+    for i, item in enumerate(dado["strings"]):
+        nova = novas.get(item["faceta"])
+        if nova is None or item["string"].strip() == nova:
+            continue
+        esperado["strings"][i]["string"] = nova
+        try:
+            texto = E.troca(texto, ("strings", i, "string"), T.valor(nova))
+        except E.EdicaoImpossivel as e:
+            raise ProtocoloInvalido(G.T_E_STRINGS, f"{item['id']}: string não isolável para "
+                                                   f"a gravação ({e})") from None
+    if not E.confere(texto, esperado):
+        raise ProtocoloInvalido(G.T_E_STRINGS, "as STRs regravadas não se relêem como o "
+                                               "esperado")
+    return texto
+
+
+def mudou_desde_a_leitura(bruto, lido):
+    """O arquivo relido do disco (`bruto`, sem tradução de quebra de linha) difere do texto que
+    a execução leu (`lido`)? Se difere, a gravação é recusada: a edição feita depois da leitura
+    não se perde."""
+    return bruto.replace("\r\n", "\n") != lido
 
 
 def grava_atomico(caminho, texto):
     """Grava num temporário do mesmo diretório e renomeia: falha no meio não toca o arquivo."""
     pasta = os.path.dirname(os.path.abspath(caminho))
-    fd, tmp = tempfile.mkstemp(dir=pasta, prefix=".tmp_", suffix=".md")
+    fd, tmp = tempfile.mkstemp(dir=pasta, prefix=".tmp_", suffix=os.path.splitext(caminho)[1] or ".md")
     try:
         with os.fdopen(fd, "w", encoding="utf-8", newline="") as fh:
             fh.write(texto)
@@ -512,16 +517,22 @@ def gera(ctx, gravar=False, caminho=None, saida=print):
         return Saida.REPROVADO
     if not difs:
         return Saida.OK
-    caminho = caminho or ctx.config.protocolo()
+    caminho = caminho or ctx.config.arquivos_do_protocolo()["expressoes"]
     # O arquivo corrente é relido imediatamente antes de gravar, sem tradução de quebra de
     # linha: o restante fica igual byte a byte, e a edição feita depois da leitura não se
     # perde — a gravação é recusada.
     with open(caminho, encoding="utf-8", newline="") as fh:
         bruto = fh.read()
-    if bruto.replace("\r\n", "\n") != ctx.texto:
+    lido = bruto.replace("\r\n", "\n")
+    if mudou_desde_a_leitura(bruto, ctx.arquivos_do_protocolo["expressoes"]):
         saida("\nGravação recusada: o protocolo mudou durante a execução. Nada foi gravado.")
         return Saida.REPROVADO
-    grava_atomico(caminho, regrava(bruto, d))
+    try:
+        novo = regrava_toml(lido, d)
+    except ProtocoloInvalido as e:
+        saida(f"\nGravação recusada: {e}. Nada foi gravado.")
+        return Saida.REPROVADO
+    grava_atomico(caminho, novo.replace("\n", "\r\n") if "\r\n" in bruto else novo)
     saida(f"\nGravado: {len(difs)} STR(s) em {caminho}.")
     return Saida.OK
 

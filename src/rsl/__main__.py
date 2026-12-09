@@ -650,7 +650,8 @@ def _mensagem(e, ctx):
         elif e.documento == G.AVALIACAO:
             onde = f" ({ctx.caminho_avaliacao})"
         else:
-            onde = f" ({ctx.caminho_protocolo})"
+            chave = next((c for c in G.CHAVES_PROTOCOLO if G.DOC[c] == e.documento), None)
+            onde = f" ({ctx.caminhos_do_protocolo[chave]})" if chave else ""
         return f"Protocolo ilegível{onde} — {e}"
     if isinstance(e, erros.DadosInvalidos):
         return f"Dados ausentes ou ilegíveis — {e}"

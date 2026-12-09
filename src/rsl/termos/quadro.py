@@ -36,11 +36,14 @@ protocolo gravado, comparada com o quadro planejado.
 """
 
 import copy
+import tomllib
 from dataclasses import dataclass, field
 
 from .. import gramatica as G
+from .. import toml_edicao as E
+from .. import toml_texto as T
 from ..leitura import LINHAS, lingua_nativa
-from ..markdown import celulas, monta_linha, normaliza_termo
+from ..markdown import normaliza_termo
 from . import registro as R
 from .decisao import ROTULO, linha_da_tabela
 
@@ -200,31 +203,24 @@ def planeja(d, tabelas, excecoes=None, incluir=()):
     return plano
 
 
-def _celula(termos):
-    """Texto da célula: os termos separados por vírgula. Termo com `|` ou vírgula não se
-    escreve sem mudar a leitura: recusa."""
-    for x in termos:
-        if "|" in x or "," in x:
-            raise ValueError(f"termo {x!r} contém `|` ou vírgula e não se grava na célula")
-    return ", ".join(termos)
-
-
-def texto_com(texto, d, linhas):
-    """O texto do protocolo com as células do quadro que mudaram reescritas. Só as linhas de
-    tabela com célula alterada mudam; o restante fica igual."""
-    texto_linhas = texto.split("\n")
+def toml_com(texto, d, linhas):
+    """O texto de `[protocolo] controle_terminologico` com as listas do quadro que mudaram
+    reescritas. Só o valor de cada lista alterada muda; o resto fica igual byte a byte. O
+    resultado é relido e tem de ser o dado lido com só essas listas trocadas: senão ValueError,
+    e nada se grava. O marcador de lista sem equivalente é do que não mudou: a lista que
+    passou a ter termo deixa de ser marcada."""
+    dado = tomllib.loads(texto)
+    esperado = copy.deepcopy(dado)
+    onde = {q["faceta"]: i for i, q in enumerate(dado["quadros"])}
     for f in d["tabelas"]:
-        local = d["locais"]["quadro"][f["id"]]
-        cab = celulas(texto_linhas[local["cabecalho"]])
+        i = onde[f["id"]]
         for c in LINHAS:
-            idx = local[c]
-            cels = celulas(texto_linhas[idx])
-            mudou = False
             for idioma in d["idiomas"]:
-                if linhas[f["id"]][idioma][c] == f["linhas"][idioma][c]:
+                nova = linhas[f["id"]][idioma][c]
+                if nova == f["linhas"][idioma][c]:
                     continue
-                cels[cab.index(idioma)] = _celula(linhas[f["id"]][idioma][c])
-                mudou = True
-            if mudou:
-                texto_linhas[idx] = monta_linha(cels)
-    return "\n".join(texto_linhas)
+                esperado["quadros"][i][c][idioma] = list(nova)
+                texto = E.troca(texto, ("quadros", i, c, idioma), T.valor(list(nova)))
+    if not E.confere(texto, esperado):
+        raise ValueError("o quadro regravado não se relê como o planejado")
+    return texto

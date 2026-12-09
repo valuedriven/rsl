@@ -31,6 +31,21 @@ arquivo. Hífen dentro do nome pertence ao nome.
 - **WHEN** o nome de FCT3 é "Práticas do processo de ensino-aprendizagem"
 - **THEN** o nome lido é o texto inteiro do campo
 
+### Requirement: Orientação lida do protocolo
+A leitura SHALL exigir, em `[protocolo] revocacao`, as cinco dimensões `A` a `E`, cada uma uma
+vez, com `Orientação` no domínio, e a orientação geral, presente e não vazia. A escada de
+ajuste é opcional no arquivo. Violação MUST reprovar com PROTOCOLO_ILEGIVEL, nomeando a tabela,
+a linha e o campo.
+
+#### Scenario: Dimensão repetida
+- **WHEN** a tabela das dimensões traz duas linhas `C`
+- **THEN** a leitura reprova, nomeando a tabela, a linha e a dimensão repetida
+
+#### Scenario: Protocolo sem a subseção
+- **WHEN** `[protocolo] revocacao` não traz a escada de ajuste
+- **THEN** a leitura do protocolo aprova, sem escada, e toda base com variante de classe
+  `revocação` ou `precisão` reprova por degrau sem escada, nomeando `[protocolo] revocacao`
+
 ## REMOVED Requirements
 
 ### Requirement: Cabeçalho da tabela de expressões conferido

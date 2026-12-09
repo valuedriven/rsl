@@ -3567,17 +3567,16 @@ def defasagem_na_importacao(ctx, g):
     entrada. Cada caso de recusa se demonstra com a guarda desligada: a importação passa e o
     caso deixa de reprovar."""
     from .procedimentos import _desligada
-    from .textos import troca_celula
+    from . import dado_protocolo as DP
 
     b, sigla, motivos = _base_que_compoe(ctx)
     if sigla is None:
         g.nao_executa("nenhuma base com composição legível — " + "; ".join(motivos))
         return
     d = ctx.protocolo()
-    fid = next(iter(d["locais"]["string"]))
+    fid = next(iter(d["strings"]))
     sid = d["strings"][fid]["id"]
-    defasada = troca_celula(ctx.texto, d["locais"]["string"][fid], 2,
-                            '("termo inventado sem origem")')
+    defasada = DP.troca_string(DP.textos(ctx), fid, lambda _: '("termo inventado sem origem")')
     outra = _segunda_base_legivel(ctx, b, sigla)
     chave = ctx.config.valor("zotero.search_collection")
     bd = b.bd_de[sigla]
@@ -3592,7 +3591,7 @@ def defasagem_na_importacao(ctx, g):
         def cenario(nome, texto=None, procedimentos=None):
             cx, _ = _cenario_de_registro(ctx, raiz / nome)
             if texto is not None:
-                cx = cx.com_texto(texto)
+                cx = DP.com_dados(cx, texto)
             if procedimentos is not None:
                 cx = cx.com_procedimentos(procedimentos)
             return Busca(cx), _FakeZotero(chave)

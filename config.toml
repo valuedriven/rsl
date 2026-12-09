@@ -90,10 +90,28 @@ espera_nova_tentativa = 5.0
 # subcomando grava nela arquivo de apoio, transcrição, leitura ou saída. Caminhos relativos à
 # raiz do projeto; toda chave fica dentro de `pasta`.
 pasta = "protocolo"
-# Protocolo de busca: o documento que todo subcomando lê. O protocolo não sobrescreve este
-# parâmetro: é ele que localiza o protocolo. Arquivo ausente reprova já na leitura da
-# configuração, e não só em `documentos validar`.
-busca = "protocolo/busca.md"
+# Protocolo de busca: um arquivo TOML por entidade da revisão, que todo subcomando lê. O
+# protocolo não sobrescreve estes parâmetros: são eles que localizam o protocolo. Arquivo
+# ausente reprova já na leitura da configuração, e não só em `documentos validar`. A forma de
+# cada arquivo é a gramática, em `python3 -m rsl gramatica mostrar`. A versão legível do
+# conjunto é a saída `[relato] protocolo`, gerada por `protocolo gerar --gravar`.
+# Questão geral e específicas (com o parágrafo PCC) e facetas.
+questoes = "protocolo/questoes.toml"
+# Quadro terminológico por faceta e idioma e instrumentos de controle terminológico. As
+# decisões do pesquisador sobre cada termo ficam em `termos`.
+controle_terminologico = "protocolo/controle_terminologico.toml"
+# Strings por faceta, expressões de busca, notas operacionais e parâmetros de qualidade.
+expressoes = "protocolo/expressoes_busca.toml"
+# Critérios de elegibilidade.
+criterios = "protocolo/criterios_elegibilidade.toml"
+# Objetivos da pesquisa, nível de revocação e escada de ajuste.
+revocacao = "protocolo/niveis_revocacao.toml"
+# Bases de dados, acervos e regras do conjunto-semente.
+fontes = "protocolo/fontes_informacao.toml"
+# Procedimentos P1..Pn.
+procedimentos = "protocolo/procedimentos.toml"
+# Instrumentos, ferramentas e extração dos dados.
+instrumentos = "protocolo/instrumentos_ferramentas.toml"
 # Protocolo de análise (M4/E1): parâmetros de análise dos artefatos, síntese dos resultados,
 # busca retrospectiva e rastreabilidade. É o documento que a skill
 # `analisar-conteudo-dos-estudos` aplica; o panorama o lista entre os artefatos.
@@ -181,6 +199,16 @@ consultas = "execucao/consultas_terminologicas.toml"
 # palavras-chave e no resumo, por faceta; as demais ficam ausentes, e a sugestão não fecha a
 # classificação. Cada faceta é gravada em sua própria linha.
 sensibilidade = "execucao/analises/sensibilidade_{base}.toml"
+
+[relato]
+# As saídas finais da revisão, geradas a partir das demais entidades. Pasta versionada e
+# fechada, como as demais; nenhum subcomando grava nela arquivo que não seja o de uma chave
+# desta seção.
+pasta = "docs"
+# Protocolo de busca legível (Markdown): SAÍDA de `python3 -m rsl protocolo gerar --gravar`,
+# montada só dos arquivos de `[protocolo]`. Não se edita; `documentos validar` reprova o
+# defasado.
+protocolo = "docs/protocolo_busca.md"
 
 [temporarios]
 # Pasta dos temporários: o que se obtém do Zotero para leitura local e as saídas

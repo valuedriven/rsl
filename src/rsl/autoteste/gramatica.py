@@ -1,5 +1,7 @@
 """Autoteste da gramática: cada elemento exigido, retirado ou deformado numa cópia do
-documento, reprova com PROTOCOLO_ILEGIVEL e a mensagem nomeia o elemento.
+documento, reprova com PROTOCOLO_ILEGIVEL e a mensagem nomeia o elemento. Os elementos dos
+arquivos do protocolo de busca são provados em `arquivos_protocolo`; os do documento Markdown
+do protocolo, que deixou de ser fonte, não têm caso.
 
 O gerador de defeito é escolhido pelo tipo do elemento (seção, tabela, rótulo, marcador,
 identificador, frase-padrão) ou, para domínio e casos sem gerador genérico, pelo nome. Elemento
@@ -13,46 +15,18 @@ from .. import gramatica as G
 from ..coerencia import conferir
 from ..dados import problemas_sondagens_registradas
 from ..fonte import valida_esquema
-from ..markdown import blocos_de_tabela, celulas, linha_do_cabecalho, normaliza, secao
 from ..saida import Saida
 from ..fonte import selo_de
 from .fontes import com_fonte, fonte_de, registro_com_sondagem, selado
-from .textos import (FORA_DA_FORMA, coluna, edita_celula, itens_toml,
-                     linhas_de_tabela_do_trecho,
-                     linhas_do_trecho, remove_linhas, sub_na_linha, toml_de, troca_celula)
+from .textos import FORA_DA_FORMA, itens_toml, linhas_do_trecho, sub_na_linha, toml_de
 
 
 # --------------------------------------------------------------- geradores por tipo
-def _secao(e, t, d):
-    return remove_linhas(t, [linha_do_cabecalho(t, e)]), e
-
-
-def _tabela(e, t, d):
-    blocos = [b for b in blocos_de_tabela(secao(t, e.secao))]
-    if not blocos:
-        return None, e
-    if e.modo == "posicional":
-        idxs = [b.primeira + k for b in blocos for k in range(len(b))]
-        return remove_linhas(t, idxs), e
-    cab = blocos[0].primeira
-    return edita_celula(t, cab, 0, lambda c: c + "-renomeada"), e
-
-
-def _rotulo(e, t, d):
-    for idx, linha in linhas_de_tabela_do_trecho(t, e.secao):
-        primeira = celulas(linha)[0].strip("* ").strip()
-        if normaliza(primeira).startswith(normaliza(e.texto)):
-            return troca_celula(t, idx, 0, "rótulo-desconhecido"), e
-    return None, e
-
-
-def _marcador(e, t, d):
-    for idx, linha in linhas_do_trecho(t, e.secao):
-        if e.padrao.search(linha):
-            return remove_linhas(t, [idx]), e
-    return None, e
-
-
+# Os elementos do documento Markdown do protocolo de busca (seção, tabela, rótulo de linha,
+# marcador, frase-padrão) não se provam aqui: a forma Markdown deixou de ser contrato do
+# leitor (requisitos REMOVED de `leitura-do-protocolo`), e o protocolo configurado são os oito
+# arquivos TOML, cujos elementos `arquivos_protocolo.elementos` prova um a um. Decisão do
+# pesquisador (2026-12-09).
 def _identificador(e, t, d):
     for idx, linha in linhas_do_trecho(t, e.secao):
         if e.padrao.search(linha):
@@ -60,39 +34,10 @@ def _identificador(e, t, d):
     return None, e
 
 
-def _frase(e, t, d):
-    for idx, linha in linhas_do_trecho(t, e.secao):
-        if e.padrao.search(linha):
-            return sub_na_linha(t, idx, e.padrao.pattern, FORA_DA_FORMA), e
-    return None, e
-
-
-GENERICOS = {G.Secao: _secao, G.Tabela: _tabela, G.RotuloLinha: _rotulo,
-             G.Marcador: _marcador, G.Identificador: _identificador, G.FrasePadrao: _frase}
+GENERICOS = {G.Identificador: _identificador}
 
 
 # ---------------------------------------------------------- geradores por elemento
-def _celula_da_primeira(locais_chave, cabecalho_chave, nome_coluna):
-    def gera(e, t, d):
-        L = d["locais"]
-        idx = next(iter(L[locais_chave].values()))
-        return troca_celula(t, idx, coluna(t, L[cabecalho_chave], nome_coluna),
-                            FORA_DA_FORMA), e
-    return gera
-
-
-def _quadro(e, t, d):
-    """Quadro fora da forma: o defeito injetado é o QT sem tabela."""
-    from .textos import remove_tabela                               # noqa: PLC0415
-    primeiro = next(iter(d["locais"]["quadro"].values()))
-    return remove_tabela(t, primeiro["cabecalho"]), e
-
-
-def _acao(e, t, d):
-    idx = next(iter(d["locais"]["criterio"].values()))
-    return troca_celula(t, idx, G.COL_CRIT_ACAO, FORA_DA_FORMA), e
-
-
 def _no_primeiro_item(campo, funcao):
     """Arquivo de sementes: o campo do primeiro item editado por `funcao` (None o retira)."""
     def gera(e, t, d):
@@ -116,25 +61,7 @@ def _campo_toml(e, t, d):
 
 GENERICOS.update({G.TabelaToml: _tabela_toml, G.CampoToml: _campo_toml})
 
-
-def _com_nomeado(gerador, nomeado):
-    """O defeito é detectado por outro elemento, que a mensagem nomeia."""
-    def gera(e, t, d):
-        mutante, _ = gerador(e, t, d)
-        return mutante, nomeado
-    return gera
-
-
-ESPECIFICOS = {
-    G.D_MODO: _celula_da_primeira("instrumento", "cabecalho_instrumentos",
-                                       G.D_MODO.campo),
-    G.D_ACAO: _acao,
-    # Linha fora da forma deixa um buraco na numeração: quem reprova é o identificador.
-    G.F_QER: _com_nomeado(_frase, G.I_QER),
-    G.D_ANCORA: _celula_da_primeira("faceta", "cabecalho_facetas", G.D_ANCORA.campo),
-    G.T_CRITERIOS: _com_nomeado(_tabela, G.I_CE),
-    G.T_QUADRO: _quadro,
-}
+ESPECIFICOS = {}
 
 
 # ------------------------------------------- arquivos de esquema fechado (TOML)
@@ -336,9 +263,16 @@ def _casos_consultas(ctx, g, e):
 
 def casos(ctx, g):
     d = ctx.protocolo()
-    t = ctx.texto
     exigidos = G.exigidos()
+    markdown = [e for e in exigidos if e.documento == G.PROTOCOLO]
+    g.testa("o protocolo configurado são os oito arquivos TOML, e os elementos exigidos do "
+            "documento Markdown não têm caso aqui (equivalente: `arquivos-do-protocolo`)",
+            not ctx.em_markdown and all(ctx.arquivos_do_protocolo.get(c)
+                                        for c in G.CHAVES_PROTOCOLO),
+            f"{len(markdown)} elemento(s) do Markdown")
     for e in exigidos:
+        if e.documento == G.PROTOCOLO or e.documento in G.DOC.values():
+            continue                    # Markdown sem caso; os oito arquivos, em `arquivos_protocolo`
         if e.documento == G.C:
             _casos_consultas(ctx, g, e)
             continue
@@ -352,14 +286,10 @@ def casos(ctx, g):
         if gerador is None or (isinstance(e, G.Dominio) and e not in ESPECIFICOS):
             g.falha(f"elemento exigido sem gerador de defeito: {e.rotulo} ({e.documento})")
             continue
-        if e.documento == G.PROTOCOLO:
-            original = t
-            def executa(m):
-                return conferir(ctx.com_texto(m))
-        else:
-            original = ctx.texto_sementes
-            def executa(m):
-                return conferir(ctx.com_sementes(m))
+        original = ctx.texto_sementes
+
+        def executa(m):
+            return conferir(ctx.com_sementes(m))
         mutante, nomeado = gerador(e, original, d)
         g.espera(f"{e.rotulo} retirado ou deformado", mutante, original, executa,
                  Saida.PROTOCOLO_ILEGIVEL, (nomeado.rotulo,))
@@ -384,6 +314,23 @@ def casos(ctx, g):
             "percentual reprova",
             len(G.trechos()) == 5 and all(e.rotulo in contrato for e in G.trechos())
             and contrato.count("percentual") >= 4, repr([e.rotulo for e in G.trechos()]))
+    # Um grupo por chave do protocolo de busca, com cada tabela (pelo nome de exibição) e cada
+    # campo exigido; o protocolo legível não tem grupo. Retirado um elemento da declaração, o
+    # contrato deixa de trazê-lo e o caso falha.
+    grupos = [f"{'=' * 8} {G.DOC[c]} " for c in G.CHAVES_PROTOCOLO]
+    g.testa("gramatica mostrar traz um grupo por chave do protocolo de busca",
+            all(x in contrato for x in grupos) and "[protocolo] busca" not in contrato,
+            "falta o grupo de uma chave, ou sobra o da chave antiga")
+    faltam = [e.rotulo for c in G.CHAVES_PROTOCOLO for e in G.ELEMENTOS
+              if e.documento == G.DOC[c] and e.exigido and e.rotulo not in contrato]
+    g.testa("gramatica mostrar traz cada elemento exigido dos oito arquivos do protocolo",
+            not faltam, f"faltam {faltam[:3]}")
+    g.testa("gramatica mostrar traz o nome de exibição de cada tabela e a prosa como prosa",
+            all(f"«{e.exibicao}»" in contrato for e in G.ELEMENTOS
+                if isinstance(e, G.TabelaFonte) and e.exibicao)
+            and "prosa: texto humano" in contrato, "falta o nome de exibição ou a marca")
+    g.testa("gramatica mostrar diz que o protocolo legível é gerado por `protocolo gerar`",
+            "protocolo gerar" in contrato, "falta a remissão")
     por_doc = {doc: len([e for e in exigidos if e.documento == doc]) for doc in G.DOCUMENTOS}
     print("  (" + ", ".join(f"{n} de {doc}" for doc, n in por_doc.items())
           + " exigidos na gramática)")

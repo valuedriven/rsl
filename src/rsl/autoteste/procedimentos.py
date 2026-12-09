@@ -967,11 +967,23 @@ def _variantes_da_fonte(ctx, g, d, alvo, dado0, caso):
     aceita("segunda variante no mesmo degrau", lambda x: x["variantes"].append(
         dict(copy.deepcopy(v), titulo="Segunda do autoteste")))
 
-    # Protocolo sem a subseção: a variante de revocação ou precisão reprova sem escada.
-    d_sem = dict(d, escada=None, orientacao=None)
-    cod, texto = _codigo(lambda: le_fonte(ctx, d_sem, alvo))
-    g.testa(f"reprovou ({P.name}): degrau sem escada no protocolo [{alvo}]",
-            cod == P and "sem escada" in texto, f"{cod.name} — {texto[-160:]}")
+    # `[protocolo] revocacao` sem a escada: a leitura aprova, sem escada, e a variante de
+    # revocação ou precisão reprova por degrau sem escada.
+    from . import dado_protocolo as DP                              # noqa: PLC0415
+    sem = DP.dados(ctx)
+    sem["revocacao"].pop("escada", None)
+    sem["revocacao"].pop("escada_regra", None)
+    sem["revocacao"].pop("escada_ordem", None)
+    cod_l, texto_l = _codigo(lambda: DP.com_dados(ctx, sem).protocolo())
+    d_sem = DP.com_dados(ctx, sem).protocolo() if cod_l == Saida.OK else None
+    g.testa("`[protocolo] revocacao` sem a escada de ajuste: a leitura aprova, sem escada",
+            d_sem is not None and d_sem["escada"] is None and d_sem["orientacao"],
+            f"{cod_l.name} — {texto_l[-160:]}")
+    if d_sem is not None:
+        cod, texto = _codigo(lambda: le_fonte(DP.com_dados(ctx, sem), d_sem, alvo))
+        g.testa(f"reprovou ({P.name}): degrau sem escada no protocolo [{alvo}]",
+                cod == P and "sem escada" in texto and "[protocolo] revocacao" in texto,
+                f"{cod.name} — {texto[-160:]}")
 
 
 def variantes_geradas(ctx, g):

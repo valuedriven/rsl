@@ -15,14 +15,15 @@ import types
 from .. import gramatica as G
 from .. import leitura as L
 from ..coerencia import relatos_estruturais
-from ..geracao import diferencas, esperada, regrava
+from ..geracao import diferencas, esperada
 from ..markdown import normaliza_termo
 from ..erros import Uso
 from ..saida import Saida
 from ..termos import registro as R
 from ..termos.planejamento import automaticos
-from . import conferir_texto, escreve, resultado
-from .textos import coluna, troca_celula
+from .. import protocolo_toml as PT
+from . import dado_protocolo as DP
+from . import escreve, resultado
 from .validacao import (bytes_de, com_celula_vazia, _ctx_temp, grava_textos, le_dos_arquivos,
                         textos_de, _quieto, marca_celula, nao_preferido,
                         preferido, rede_falsa, texto_completo)
@@ -48,18 +49,18 @@ def _rotulo(c):
     return next(r.texto for r in G.LINHAS_CT if r.interno == c)
 
 
-def _sem_regra(celula, onde, nativa):
-    """A leitura com a regra do marcador desligada: a célula vira lista de termos."""
-    return L._termos_celula(celula, onde), False
+def _sem_regra(termos, onde, nativa):
+    """A leitura com a regra do marcador desligada: a lista é lida como termos."""
+    return [x.strip() for x in termos], False
 
 
 def _com_regra_desligada(funcao):
-    original = L._celula_do_quadro
-    L._celula_do_quadro = _sem_regra
+    original = PT._celula_do_quadro
+    PT._celula_do_quadro = _sem_regra
     try:
         return funcao()
     finally:
-        L._celula_do_quadro = original
+        PT._celula_do_quadro = original
 
 
 def _celula_alvo(d):
@@ -90,7 +91,7 @@ def marcador(ctx, g):
     vazia que o documento corrente não tem, e que a leitura admite."""
     ctx = com_celula_vazia(ctx)
     d = ctx.protocolo()
-    t = ctx.texto
+    t = DP.dados(ctx)
     alvo = _celula_alvo(d)
     if alvo is None:
         g.falha("mutação não aplicada: nenhuma célula vazia de idioma que não é o nativo")
@@ -99,12 +100,12 @@ def marcador(ctx, g):
     nativa = L.lingua_nativa(d["idiomas"])
     # A base é o quadro com a célula-alvo vazia (o ReT pode já ter posto o marcador nela).
     t = marca_celula(t, d, f["id"], c, i, "")
-    d = ctx.com_texto(t).protocolo()
+    d = DP.com_dados(ctx, t).protocolo()
     f = next(x for x in d["tabelas"] if x["id"] == f["id"])
 
     # Marcador sozinho: lido à parte, com quadro, STR e registro idênticos aos da célula vazia.
     mutante = marca_celula(t, d, f["id"], c, i)
-    d2 = ctx.com_texto(mutante).protocolo()
+    d2 = DP.com_dados(ctx, mutante).protocolo()
     f2 = next(x for x in d2["tabelas"] if x["id"] == f["id"])
     iguais = all(a["linhas"] == b["linhas"] and a["termos"] == b["termos"]
                  and esperada(a, d["idiomas"]) == esperada(b, d["idiomas"])
@@ -116,14 +117,14 @@ def marcador(ctx, g):
     g.testa("marcador sozinho: quadro, STR esperada e registro sincronizado idênticos aos da "
             "célula vazia",
             iguais and R.sincroniza(d2, []) == R.sincroniza(d, []))
-    d3 = _com_regra_desligada(lambda: ctx.com_texto(mutante).protocolo())
+    d3 = _com_regra_desligada(lambda: DP.com_dados(ctx, mutante).protocolo())
     f3 = next(x for x in d3["tabelas"] if x["id"] == f["id"])
     g.testa("marcador sozinho com a regra desligada: o marcador vira termo (o caso falharia)",
             G.SEM_EQUIVALENTE in f3["linhas"][i][c], f"{f3['linhas'][i][c]}")
 
     # Hífen sozinho: a grafia alternativa do marcador, lida como o travessão.
     hifen = marca_celula(t, d, f["id"], c, i, "-")
-    d4 = ctx.com_texto(hifen).protocolo()
+    d4 = DP.com_dados(ctx, hifen).protocolo()
     f4 = next(x for x in d4["tabelas"] if x["id"] == f["id"])
     g.testa("hífen sozinho: lido como o marcador, com quadro e registro idênticos aos do "
             "travessão",
@@ -133,7 +134,7 @@ def marcador(ctx, g):
     original = G.MARCADORES_SEM_EQUIVALENTE
     G.MARCADORES_SEM_EQUIVALENTE = (G.SEM_EQUIVALENTE,)
     try:
-        cod, msgs = resultado(lambda: conferir_texto(ctx)(hifen))
+        cod, msgs = resultado(lambda: DP.conferir_dados(ctx)(hifen))
     finally:
         G.MARCADORES_SEM_EQUIVALENTE = original
     g.testa("hífen sem a grafia alternativa: reprovaria como traço que não é o marcador (o "
@@ -157,28 +158,28 @@ def marcador(ctx, g):
             and rot not in vazias and f"células vazias: " in antes and rot in antes, linha)
 
     # Recusas.
-    executa = conferir_texto(ctx)
+    executa = DP.conferir_dados(ctx)
     cel_nativa = next(((ff, cc) for ff in d["tabelas"] for cc in L.LINHAS
                        if ff["linhas"][nativa][cc]), (f, c))
     recusas = [
         ("marcador ao lado de termo, separado por vírgula",
-         marca_celula(t, d, f["id"], c, i, f"{G.SEM_EQUIVALENTE}, {TERMO_AUTOTESTE}"),
-         (M.rotulo, f["ct"], _rotulo(c), i, "ao lado de termo")),
+         marca_celula(t, d, f["id"], c, i, [G.SEM_EQUIVALENTE, TERMO_AUTOTESTE]),
+         (M.rotulo, f["id"], c, i, "ao lado de termo")),
         ("marcador ao lado de termo, sem vírgula",
          marca_celula(t, d, f["id"], c, i, f"{G.SEM_EQUIVALENTE} {TERMO_AUTOTESTE}"),
-         (M.rotulo, f["ct"], _rotulo(c), i, "ao lado de termo")),
+         (M.rotulo, f["id"], c, i, "ao lado de termo")),
         ("marcador na coluna da língua nativa",
          marca_celula(t, d, cel_nativa[0]["id"], cel_nativa[1], nativa),
-         (M.rotulo, cel_nativa[0]["ct"], _rotulo(cel_nativa[1]), nativa, "língua nativa")),
+         (M.rotulo, cel_nativa[0]["id"], cel_nativa[1], nativa, "idioma nativo")),
         ("célula só com dois hífens", marca_celula(t, d, f["id"], c, i, "--"),
-         (M.rotulo, f["ct"], _rotulo(c), G.SEM_EQUIVALENTE)),
+         (M.rotulo, f["id"], c, G.SEM_EQUIVALENTE)),
         ("hífen ao lado de termo, separado por vírgula",
-         marca_celula(t, d, f["id"], c, i, f"-, {TERMO_AUTOTESTE}"),
-         (M.rotulo, f["ct"], _rotulo(c), i, "ao lado de termo")),
+         marca_celula(t, d, f["id"], c, i, ["-", TERMO_AUTOTESTE]),
+         (M.rotulo, f["id"], c, i, "ao lado de termo")),
         ("célula só com traço meia-risca", marca_celula(t, d, f["id"], c, i, "–"),
-         (M.rotulo, f["ct"], _rotulo(c), G.SEM_EQUIVALENTE)),
+         (M.rotulo, f["id"], c, G.SEM_EQUIVALENTE)),
         ("célula só com dois travessões", marca_celula(t, d, f["id"], c, i, "——"),
-         (M.rotulo, f["ct"], _rotulo(c), G.SEM_EQUIVALENTE)),
+         (M.rotulo, f["id"], c, G.SEM_EQUIVALENTE)),
     ]
     for nome, mut, trechos in recusas:
         g.espera(nome, mut, t, executa, Saida.PROTOCOLO_ILEGIVEL, trechos)
@@ -189,7 +190,7 @@ def marcador(ctx, g):
 
 # ------------------------------------------------------------------- trava da etapa 1
 def _d_completo(ctx):
-    return ctx.com_texto(texto_completo(ctx)).protocolo()
+    return DP.com_dados(ctx, texto_completo(ctx)).protocolo()
 
 
 def trava(ctx, g):
@@ -237,7 +238,7 @@ def trava(ctx, g):
     pend = [(x[0]["id"], x[1], x[2]) for x in V.celulas_pendentes(dm)]
     g.testa(f"'Termo livre' sem versão ({f['ct']}, {alvo}): pendência da etapa 1",
             (f["id"], livre, alvo) in pend, f"{pend}")
-    ctx_c0 = ctx.com_texto(texto_completo(ctx))
+    ctx_c0 = DP.com_dados(ctx, texto_completo(ctx))
     arv_v = V.pendencias12(ctx_c0, dm)
     nativos = {R.chave(f["id"], nativa, t) for t in f["linhas"][nativa][livre]}
     g.testa("'Termo livre' sem versão: ocorrência do Bloco 1.2, que não trava toda a busca e "
@@ -275,7 +276,7 @@ def trava(ctx, g):
     gravar = types.SimpleNamespace(gravar=True, listar=False)
     pendente = V.celulas_pendentes(d)
     if pendente:
-        texto_pend = ctx.texto
+        texto_pend = DP.dados(ctx)
         cel = pendente[0]
     else:
         # Sem célula pendente no corrente: esvazia uma célula preenchida de outro idioma.
@@ -283,7 +284,7 @@ def trava(ctx, g):
         for ff in dc["tabelas"]:
             for cc in L.LINHAS:
                 if ff["linhas"][nativa][cc] and ff["linhas"][alvo][cc]:
-                    texto_pend = marca_celula(ctx.texto, d, ff["id"], cc, alvo, "")
+                    texto_pend = marca_celula(DP.dados(ctx), d, ff["id"], cc, alvo, "")
                     cel = (ff, cc, alvo)
                     break
             if cel:
@@ -296,8 +297,7 @@ def trava(ctx, g):
         with tempfile.TemporaryDirectory() as tmp:
             ctx_t, caminho = _ctx_temp(ctx, tmp, escreve(registro or base),
                                        texto_protocolo)
-            proto = ctx_t.config.protocolo()
-            antes = (bytes_de(caminho), proto.read_bytes())
+            antes = (bytes_de(caminho), DP.bytes_em_disco(ctx_t.config))
             chamar, feitas = rede_falsa()
             original, original_p = V.etapa1_bloqueia, V.termos_pulados
             if desligada:
@@ -309,7 +309,8 @@ def trava(ctx, g):
                     lambda: V.cmd_buscar(ctx_t, a or gravar, chamar=chamar)))
             finally:
                 V.etapa1_bloqueia, V.termos_pulados = original, original_p
-            return cod[0], out, feitas, (bytes_de(caminho), proto.read_bytes()) == antes
+            return cod[0], out, feitas, (bytes_de(caminho),
+                                         DP.bytes_em_disco(ctx_t.config)) == antes
 
     def buscou(feitas, termo):
         return any(x[1] == "search" and normaliza_termo(x[2]) == normaliza_termo(termo)
@@ -323,7 +324,7 @@ def trava(ctx, g):
     # que travaria toda a busca.
     base_cel = [({k: v for k, v in t.items() if k not in R.CAMPOS_SCRIPT + ("aceite_ReT",)}
                  if R.chave_de(t) == R.chave(ff["id"], nativa, da_linha[0]) else t)
-                for t in R.sincroniza(ctx.com_texto(texto_pend).protocolo(), base,
+                for t in R.sincroniza(DP.com_dados(ctx, texto_pend).protocolo(), base,
                                       recalcula=False)]
     linha_k = {R.chave(ff["id"], nativa, t) for t in da_linha}
     fora_k = next((R.chave_de(t) for t in base_cel if R.chave_de(t) not in linha_k
@@ -348,11 +349,11 @@ def trava(ctx, g):
     termo = fr["linhas"][nativa][livre][0]
     texto_c = texto_completo(ctx)
     atuais = fr["linhas"][nativa][rel]
-    repetido = marca_celula(texto_c, dc, fr["id"], rel, nativa, ", ".join(atuais + [termo]))
-    dr = ctx.com_texto(repetido).protocolo()
-    reprova = V.consistencia(ctx.com_texto(repetido), dr)
+    repetido = marca_celula(texto_c, dc, fr["id"], rel, nativa, atuais + [termo])
+    dr = DP.com_dados(ctx, repetido).protocolo()
+    reprova = V.consistencia(DP.com_dados(ctx, repetido), dr)
     g.testa("consistência reprovada (termo em duas linhas do QT): a etapa 1 bloqueia",
-            bool(reprova) and V.etapa1_bloqueia(ctx.com_texto(repetido), dr)
+            bool(reprova) and V.etapa1_bloqueia(DP.com_dados(ctx, repetido), dr)
             and not V.celulas_pendentes(dr), f"{reprova[:1]}")
     cod, out, feitas, iguais = roda(repetido)
     g.testa("consistência reprovada (Bloco 1.1): o `--gravar` não faz requisição, não grava, "
@@ -377,10 +378,10 @@ def trava(ctx, g):
         g.falha("mutação não aplicada: nenhum termo nativo em minúscula em 'Termo livre'")
         return
     maiusc = termo_p[0].upper() + termo_p[1:]
-    texto_p = marca_celula(texto_c, dc, fp["id"], livre, nativa, ", ".join(
-        maiusc if t == termo_p else t for t in fp["linhas"][nativa][livre]))
-    texto_p = regrava(texto_p, ctx.com_texto(texto_p).protocolo())
-    ctx_p = ctx.com_texto(texto_p)
+    texto_p = marca_celula(texto_c, dc, fp["id"], livre, nativa, [
+        maiusc if t == termo_p else t for t in fp["linhas"][nativa][livre]])
+    texto_p = DP.regrava_strings(ctx, texto_p)
+    ctx_p = DP.com_dados(ctx, texto_p)
     dp = ctx_p.protocolo()
     arv_p = V.pendencias12(ctx_p, dp)
     chave_p = R.chave(fp["id"], nativa, termo_p)
@@ -439,10 +440,10 @@ def trava(ctx, g):
         return
     nova = "versão recém-incluída do autoteste"
     celula_v = fv["linhas"][alvo][livre]
-    texto_v = marca_celula(texto_c, dc, fv["id"], livre, alvo, ", ".join(celula_v + [nova]))
-    texto_v = regrava(texto_v, ctx.com_texto(texto_v).protocolo())
-    dv = ctx.com_texto(texto_v).protocolo()
-    ctx_v = ctx.com_texto(texto_v)
+    texto_v = marca_celula(texto_c, dc, fv["id"], livre, alvo, celula_v + [nova])
+    texto_v = DP.regrava_strings(ctx, texto_v)
+    dv = DP.com_dados(ctx, texto_v).protocolo()
+    ctx_v = DP.com_dados(ctx, texto_v)
     g.testa("versão recém-incluída: a dessincronia do registro (Bloco 2) trava toda a busca, e o quadro "
             "não reprova", not V.consistencia_do_quadro(dv) and V.etapa1_bloqueia(ctx_v, dv))
     cod, out, feitas, iguais = roda(texto_v)
@@ -465,16 +466,16 @@ def trava(ctx, g):
     desc = G.R_DESCRITORES.interno
     fd_ = next(x for x in dc["tabelas"] if len(x["linhas"][nativa][livre]) > 1)
     termo_d = fd_["linhas"][nativa][livre][-1]
-    texto_d = marca_celula(texto_c, dc, fd_["id"], livre, nativa, ", ".join(
-        t for t in fd_["linhas"][nativa][livre] if t != termo_d))
-    d_tmp = ctx.com_texto(texto_d).protocolo()
-    texto_d = marca_celula(texto_d, d_tmp, fd_["id"], desc, nativa, ", ".join(
-        fd_["linhas"][nativa][desc] + [termo_d]))
-    texto_d = regrava(texto_d, ctx.com_texto(texto_d).protocolo())
+    texto_d = marca_celula(texto_c, dc, fd_["id"], livre, nativa, [
+        t for t in fd_["linhas"][nativa][livre] if t != termo_d])
+    d_tmp = DP.com_dados(ctx, texto_d).protocolo()
+    texto_d = marca_celula(texto_d, d_tmp, fd_["id"], desc, nativa,
+                           fd_["linhas"][nativa][desc] + [termo_d])
+    texto_d = DP.regrava_strings(ctx, texto_d)
     sem_aceite = [({k: v for k, v in t.items() if k != "aceite_ReT"}
                    if R.chave_de(t) == R.chave(fd_["id"], nativa, termo_d) else t)
                   for t in base]
-    ctx_d = ctx.com_texto(texto_d).com_validacao(escreve(sem_aceite))
+    ctx_d = DP.com_dados(ctx, texto_d).com_validacao(escreve(sem_aceite))
     dd = ctx_d.protocolo()
     g.testa(f"divergência só relatada ({termo_d!r} sem aceite em 'Descritores "
             f"correspondentes'): não bloqueia",
@@ -504,8 +505,7 @@ def versao(ctx, g):
     f, idioma = par
     insts = automaticos(d, f["id"], idioma)
     end = insts[0]["endereco"]
-    protocolo_projeto = ctx.config.protocolo()
-    antes_projeto = protocolo_projeto.read_bytes()
+    antes_projeto = DP.bytes_em_disco(ctx.config)
     cand = "candidato do autoteste"
 
     def ns(valores, gravar=False, listar=False):
@@ -517,14 +517,13 @@ def versao(ctx, g):
         """(código, saída, requisições, arquivos idênticos)."""
         with tempfile.TemporaryDirectory() as tmp:
             ctx_t, caminho = _ctx_temp(ctx_base or ctx, tmp, ctx.texto_validacao,
-                                       (ctx_base or ctx).texto)
-            proto = ctx_t.config.protocolo()
-            antes = (bytes_de(caminho), proto.read_bytes())
+                                       DP.dados(ctx_base or ctx))
+            antes = (bytes_de(caminho), DP.bytes_em_disco(ctx_t.config))
             chamar, feitas = rede_falsa(respostas, falhas)
             (cod, msgs), out = _quieto(lambda: resultado(
                 lambda: V.cmd_versoes(ctx_t, pelo_parser(a or ns(valores)),
                                       chamar=chamar)))
-            iguais = (bytes_de(caminho), proto.read_bytes()) == antes
+            iguais = (bytes_de(caminho), DP.bytes_em_disco(ctx_t.config)) == antes
         return cod, out + "\n".join(msgs), feitas, iguais
 
     saidas = []
@@ -589,14 +588,11 @@ def versao(ctx, g):
             bool(feitas) and feitas[0][1] == "fetchVocabularyData", f"{feitas[:2]}")
 
     # Idioma só manual: todos os Automático da faceta no idioma passam a Manual.
-    Lc = d["locais"]
-    k = coluna(ctx.texto, Lc["cabecalho_instrumentos"], G.T_INSTRUMENTOS.colunas[2])
     modo_doc = {v: c for c, v in G.D_MODO.valores.items()}
-    texto_m = ctx.texto
+    texto_m = DP.dados(ctx)
     for i in insts:
-        texto_m = troca_celula(texto_m, Lc["instrumento"][i["sigla"]], k,
-                               modo_doc[G.MODO_MANUAL])
-    ctx_m = ctx.com_texto(texto_m)
+        DP.instrumento(texto_m, i["sigla"])["modo"] = modo_doc[G.MODO_MANUAL]
+    ctx_m = DP.com_dados(ctx, texto_m)
     if automaticos(ctx_m.protocolo(), f["id"], idioma):
         g.falha("mutação não aplicada: a faceta continua com instrumento Automático")
     else:
@@ -611,7 +607,7 @@ def versao(ctx, g):
     g.testa("`versoes validar` nunca sugere 'Termo livre' como linha",
             not any(f"linha sugerida: {G.R_LIVRE.texto!r}" in x for x in saidas))
     g.testa("`versoes validar` do autoteste não toca o protocolo do projeto",
-            protocolo_projeto.read_bytes() == antes_projeto)
+            DP.bytes_em_disco(ctx.config) == antes_projeto)
     original = V.linha_sugerida
     V.linha_sugerida = lambda campos: original(campos) or G.R_LIVRE.texto
     try:
@@ -634,7 +630,7 @@ def versao(ctx, g):
         R.grava(V_ctx[0].caminhos_termos, [])
         return conf(d_, fid, idi, termos, chamar, emite, ctx_)
     with tempfile.TemporaryDirectory() as tmp:
-        ctx_t, caminho = _ctx_temp(ctx, tmp, ctx.texto_validacao, ctx.texto)
+        ctx_t, caminho = _ctx_temp(ctx, tmp, ctx.texto_validacao, DP.dados(ctx))
         V_ctx = [ctx_t]
         antes = bytes_de(caminho)
         V.confere_versao = grava_e_confere
@@ -692,8 +688,8 @@ def relatorio(ctx, g):
                 "Automático nos dois idiomas")
         return
     ff, cc, ii = cel
-    texto_pend = marca_celula(ctx.texto, d, ff["id"], cc, ii, "")
-    dp = ctx.com_texto(texto_pend).protocolo()
+    texto_pend = marca_celula(DP.dados(ctx), d, ff["id"], cc, ii, "")
+    dp = DP.com_dados(ctx, texto_pend).protocolo()
     sai = ff["linhas"][ii][cc][0]                   # o termo que a célula esvaziada tinha
 
     # 1. Árvore: o termo sob o QT, com a língua, e a ocorrência sob a língua.
@@ -733,15 +729,14 @@ def relatorio(ctx, g):
                 f"{V.sugestoes_do_registro(dp, outra, ff, ii)}")
 
         # 3. `termos validar --gravar` consulta só a célula pendente e sincroniza o registro.
-        antes_proto = ctx_t.config.protocolo().read_bytes()
+        antes_proto = DP.bytes_em_disco(ctx_t.config)
         chamar, feitas = rede_falsa()
         cod, out = _quieto(lambda: resultado(lambda: V.cmd_validar(
             ctx_t, types.SimpleNamespace(gravar=True, listar=False), chamar=chamar)))
         gravadas = le_dos_arquivos(caminho)
         nativas = {t for c in L.LINHAS for t in ff["linhas"][nativa][c]}
         buscados = {arg for _, task, arg in feitas if task == "search"}
-        d_depois = ctx_t.com_texto(
-            ctx_t.config.protocolo().read_text(encoding="utf-8")).protocolo()
+        d_depois = DP.com_dados(ctx_t, DP.em_disco(ctx_t.config)).protocolo()
         celula_depois = next(x for x in d_depois["tabelas"]
                              if x["id"] == ff["id"])["linhas"][ii][cc]
         g.testa("`termos validar --gravar`: consulta só a célula pendente (a partir dos "
@@ -760,14 +755,14 @@ def relatorio(ctx, g):
         # (validacao-terminologica, "Regeneração das STRs divergentes no `--gravar`"): a
         # célula esvaziada torna a STR da faceta divergente. Medido logo depois do
         # `validar`, antes de o `buscar` rodar sobre a mesma cópia.
-        depois = ctx_t.config.protocolo().read_bytes().decode("utf-8").replace("\r\n", "\n")
-        esperado = regrava(texto_pend, dp) if diferencas(dp) else texto_pend
+        depois = DP.em_disco(ctx_t.config)
+        esperado = DP.regrava_strings(ctx, texto_pend) if diferencas(dp) else texto_pend
         g.testa("`termos validar --gravar` sem ação no quadro: o quadro fica idêntico e só as "
                 "STRs divergentes são regravadas, com a regravação relatada",
                 depois == esperado
-                and ctx_t.com_texto(depois).protocolo()["tabelas"] == dp["tabelas"]
+                and DP.com_dados(ctx_t, depois).protocolo()["tabelas"] == dp["tabelas"]
                 and (not diferencas(dp) or "regravada(s) nesta execução" in out),
-                f"protocolo {'igual' if depois == antes_proto.decode('utf-8') else 'alterado'}"
+                f"protocolo {'igual' if DP.bytes_em_disco(ctx_t.config) == antes_proto else 'alterado'}"
                 f" ao de entrada; igual ao esperado: {depois == esperado}")
         ctx_t2 = ctx_t.com_validacao(escreve(gravadas))
         tabs = R.sincroniza(dp, gravadas)
@@ -812,18 +807,18 @@ def relatorio(ctx, g):
 
             with tempfile.TemporaryDirectory() as tmp_p:
                 ctx_p, cam_p = _ctx_temp(ctx, tmp_p, escreve(base), texto_pend)
-                antes_p = (bytes_de(cam_p), ctx_p.config.protocolo().read_bytes())
+                antes_p = (bytes_de(cam_p), DP.bytes_em_disco(ctx_p.config))
                 cod_p, out_p, _, feitas_p = validar(ctx_p, gravar=False)
                 buscados_p = {arg for _, task, arg in feitas_p if task == "search"}
                 g.testa("`termos validar` sem `--gravar` com célula pendente: consulta só a "
                         "célula e os termos nativos dela, imprime o candidato e não grava",
                         bool(buscados_p) and cand_p in out_p
                         and buscados_p <= set(ff["linhas"][nativa][cc]) | {cand_p}
-                        and (bytes_de(cam_p), ctx_p.config.protocolo().read_bytes())
+                        and (bytes_de(cam_p), DP.bytes_em_disco(ctx_p.config))
                         == antes_p, f"{cod_p[0].name} {out_p[-200:]}")
                 cod_p, out_p, _, _ = validar(ctx_p, gravar=True)
-                d_p = ctx_p.com_texto(
-                    ctx_p.config.protocolo().read_text(encoding="utf-8")).protocolo()
+                d_p = DP.com_dados(ctx_p, 
+                    DP.em_disco(ctx_p.config)).protocolo()
                 cel_p = next(x for x in d_p["tabelas"]
                              if x["id"] == ff["id"])["linhas"][ii][cc]
                 g.testa("`termos validar --gravar` com candidato seguro: inclui o candidato "
@@ -837,8 +832,8 @@ def relatorio(ctx, g):
                     with tempfile.TemporaryDirectory() as tmp_q:
                         ctx_q, _ = _ctx_temp(ctx, tmp_q, escreve(base), texto_pend)
                         _, _, _, _ = validar(ctx_q, gravar=True)
-                        d_q = ctx_q.com_texto(
-                            ctx_q.config.protocolo().read_text(encoding="utf-8")).protocolo()
+                        d_q = DP.com_dados(ctx_q, 
+                            DP.em_disco(ctx_q.config)).protocolo()
                         cel_q = next(x for x in d_q["tabelas"]
                                      if x["id"] == ff["id"])["linhas"][ii][cc]
                 finally:
@@ -848,7 +843,7 @@ def relatorio(ctx, g):
 
             # Sem célula pendente no documento, `validar` não faz requisição.
             with tempfile.TemporaryDirectory() as tmp_n:
-                ctx_n, _ = _ctx_temp(ctx, tmp_n, escreve(base), ctx.texto)
+                ctx_n, _ = _ctx_temp(ctx, tmp_n, escreve(base), DP.dados(ctx))
                 _, _, _, feitas_n = validar(ctx_n, gravar=False)
             g.testa("`termos validar` sem célula pendente: nenhuma requisição",
                     not V.celulas_pendentes(ctx_n.protocolo()) and not feitas_n,
@@ -865,7 +860,7 @@ def relatorio(ctx, g):
         for i in dst:
             respostas[(i["endereco"], "search", "Ponte TR")] = preferido("Ponte TR", 12)
         chamar, feitas = rede_falsa(respostas)
-        antes = (bytes_de(caminho), ctx_t2.config.protocolo().read_bytes())
+        antes = (bytes_de(caminho), DP.bytes_em_disco(ctx_t2.config))
         cod, out = _quieto(lambda: resultado(lambda: V.cmd_sugerir(
             ctx_t2, pelo_parser(["termos", "sugerir"]), chamar=chamar)))
         bloco = out[out.find(no):]
@@ -873,7 +868,7 @@ def relatorio(ctx, g):
                 "candidato no idioma da célula, com a caixa baixa (a sigla fica), e nada é gravado",
                 bool(feitas) and "Ponte TR" in bloco and f"de {termo_n!r} ({nativa})" in bloco
                 and "'ponte TR'" in bloco
-                and (bytes_de(caminho), ctx_t2.config.protocolo().read_bytes()) == antes,
+                and (bytes_de(caminho), DP.bytes_em_disco(ctx_t2.config)) == antes,
                 bloco[:1500])
         n_feitas = len(feitas)
         cod, _ = _quieto(lambda: resultado(lambda: V.cmd_sugerir(

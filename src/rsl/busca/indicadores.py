@@ -766,7 +766,7 @@ def texto_relatorio(b, registros):
     for biblioteca, info in sorted(conferidas.items()):
         linhas.append(f"- Zotero {biblioteca}: versão {info['versao']}, conferida em "
                       f"{info['conferida_em']}")
-    linhas += [f"- protocolo: {b.ctx.caminho_protocolo}", ""]
+    linhas += ["- protocolo: " + ", ".join(b.ctx.caminhos_do_protocolo.values()), ""]
     nomes = [base["sigla"] for base in b.d["bases"]]
     for nome in nomes + [None]:
         secao = registros if nome is None else [r for r in registros if r["base"] == nome]
