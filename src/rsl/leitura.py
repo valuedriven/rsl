@@ -1,7 +1,7 @@
 """Leitura do protocolo: questões, facetas, quadro, instrumentos, strings, expressões,
 critérios, fontes e sementes.
 
-O protocolo (chave `[protocolo] busca` do config.toml) é a fonte única desses valores. Parâmetros
+O protocolo (os arquivos TOML de `[protocolo]` do config.toml, ou o Markdown pelo leitor que permanece) é a fonte única desses valores. Parâmetros
 estruturais — composição das expressões, instrumentos, bases, conjunto-semente e idiomas do
 quadro — vêm só do protocolo: ausência ou valor inválido reprova. Os demais têm padrão no
 config.toml; o que o protocolo declara prevalece, e trecho presente e ilegível reprova, sem

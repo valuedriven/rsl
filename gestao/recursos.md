@@ -2,7 +2,7 @@
 
 ## 4.1 Ferramentas
 
-| Remissão: as ferramentas da revisão, com finalidade e condição de uso, estão no protocolo (`[protocolo] busca`); alteração de ferramenta é emenda ao protocolo. Decisões que condicionam o cronograma: Zotero como biblioteca de grupo e base da deduplicação; Rayyan para as filtragens em modo cego e o kappa entre os dois revisores humanos nas TRÊS filtragens. |
+| Remissão: as ferramentas da revisão, com finalidade e condição de uso, estão no protocolo (`[protocolo] instrumentos`); alteração de ferramenta é emenda ao protocolo. Decisões que condicionam o cronograma: Zotero como biblioteca de grupo e base da deduplicação; Rayyan para as filtragens em modo cego e o kappa entre os dois revisores humanos nas TRÊS filtragens. |
 | :---- |
 
 ## 4.2 Pessoas (papéis e atribuições)

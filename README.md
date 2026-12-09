@@ -197,7 +197,7 @@ O caminho de cada artefato se escreve só no `config.toml`; aqui, como em todo d
 chave (`configuracao mostrar` imprime o caminho de cada uma). Os artefatos se organizam em três
 entidades versionadas, cada uma com a sua pasta fechada (`pasta`), e numa pasta de temporários
 fora do controle de versão. Artefato marcado *sob demanda* é criado quando o primeiro arquivo
-chega. A chave de documento que aponta arquivo ausente reprova: o protocolo de busca já na
+chega. A chave de documento que aponta arquivo ausente reprova: os arquivos do protocolo de busca já na
 leitura da configuração (CONFIGURACAO), os demais em `documentos validar`.
 
 A configuração reprova a chave fora da pasta da sua entidade, a pasta versionada dentro dos
@@ -209,7 +209,14 @@ seja o de uma chave dela; `documentos validar` reprova o caminho escrito fora do
 
 | Chave | O que contém | Quem escreve |
 | --- | --- | --- |
-| `[protocolo] busca` | protocolo de busca: questão, facetas, controle terminológico, strings, expressões, critérios, fontes, conjunto-semente, procedimentos, instrumentos e ferramentas; fonte única dos parâmetros que declara | pesquisador; a tabela "Strings de busca por faceta", `termos validar --gravar`, a partir do quadro terminológico |
+| `[protocolo] questoes` | questão de revisão geral e específicas (com o parágrafo PCC) e facetas | pesquisador |
+| `[protocolo] controle_terminologico` | quadro terminológico por faceta e idioma (linhas `livre`, `descritores`, `relacionados`) e instrumentos de controle terminológico; as decisões sobre cada termo ficam em `[protocolo] termos` | pesquisador; `termos validar --gravar` e `termos padronizar --gravar`, a partir das consultas |
+| `[protocolo] expressoes` | strings de busca por faceta, expressões, notas operacionais e parâmetros de qualidade da busca; fonte única dos parâmetros que declara | pesquisador; `strings gerar --gravar`, a partir do quadro terminológico |
+| `[protocolo] criterios` | critérios de elegibilidade | pesquisador |
+| `[protocolo] revocacao` | objetivos da pesquisa, nível de revocação e escada de ajuste | pesquisador |
+| `[protocolo] fontes` | bases de dados (ordem e via de acesso), acervos especiais e pessoais e regras do conjunto-semente | pesquisador |
+| `[protocolo] procedimentos` | procedimentos P1..Pn (a alocação de pessoas fica no plano, não aqui) | pesquisador |
+| `[protocolo] instrumentos` | instrumentos, ferramentas e extração dos dados | pesquisador |
 | `[protocolo] analise` | protocolo de análise: parâmetros de análise dos artefatos (cobertura conceitual, granularidade, formalização, avaliação, limitações), síntese dos resultados, busca retrospectiva e rastreabilidade; fonte da análise de conteúdo (M4/E1) | pesquisador; a skill `analisar-conteudo-dos-estudos` aplica |
 | `[protocolo] geral` | informações gerais: tópicos preliminares, delimitação do assunto e objeto | pesquisador |
 | `[protocolo] guia` | guia de procedimentos: módulos, etapas e passos, com fonte, script, skill e apoio; fonte do catálogo de apoio, que fica no bloco gerado no fim do arquivo | pesquisador e agente, a pedido; o bloco gerado, `catalogo gerar --gravar` |
@@ -222,6 +229,11 @@ precedência; o ensaio de `base gerar` mostra a origem de cada forma. Contagem p
 da sua palavra é redundante, e várias locuções com a mesma palavra e a mesma contagem são
 palavra candidata: as duas se relatam em `documentos validar`, sem reprovar. `aceite_ReT` do
 termo consultado sem sugestões vale como aceito e não se grava.
+
+**Relato** (`[relato] pasta`): as saídas finais da revisão, geradas, versionadas e não editadas à mão.
+`[relato] protocolo` é o protocolo de busca legível, montado por `protocolo gerar --gravar` só a partir
+dos arquivos TOML de `[protocolo]`; `documentos validar` reprova o gerado defasado. Corrige-se o TOML
+e regenera-se, nunca o gerado.
 
 **Gestão** (`[gestao] pasta`): o plano e o acompanhamento da revisão.
 
@@ -325,8 +337,8 @@ três registros os transcreve.
   os componentes e as ações, sem transcrever contagem. O risco de divergência entre a prosa
   e o grafo permanece, e fica declarado: a conferência cobre as arestas de construção, não
   a prosa.
-- O **protocolo** — `[protocolo] geral` e
-  `[protocolo] busca` — prevalece sobre qualquer formulação feita em
+- O **protocolo** — `[protocolo] geral` e o protocolo de busca
+  (os arquivos TOML de `[protocolo]`, legíveis em `[relato] protocolo`) — prevalece sobre qualquer formulação feita em
   outro documento; o plano remete a ele.
 - Sobre o `config.toml`, o protocolo prevalece em todo parâmetro que declara; o padrão vale
   só quando o protocolo não o declara, e trecho presente e ilegível reprova, sem cair no

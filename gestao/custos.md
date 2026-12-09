@@ -1,7 +1,7 @@
 # 5\. Custos
 | :---: |
 
-| Sem aquisição de base nem de infraestrutura: acesso institucional ou livre (protocolo, `[protocolo] busca`, Fontes de informação). Custos diretos: assinaturas de ferramentas de apoio. |
+| Sem aquisição de base nem de infraestrutura: acesso institucional ou livre (protocolo, `[protocolo] fontes`, Fontes de informação). Custos diretos: assinaturas de ferramentas de apoio. |
 | :---- |
 
 | Item | Regime | Observação |
@@ -11,7 +11,7 @@
 | ChatGPT | Cota gratuita | Uso complementar |
 | Gemini | Cota gratuita | Uso complementar |
 | Zotero | Cota gratuita | Biblioteca de grupo na nuvem; verificar o limite de armazenamento diante do volume de textos completos |
-| Bases de dados | Sem custo | Acesso institucional ou livre — protocolo (`[protocolo] busca`, Fontes de informação) |
+| Bases de dados | Sem custo | Acesso institucional ou livre — protocolo (`[protocolo] fontes`, Fontes de informação) |
 
 | Custos a prever, ainda não dimensionados. |
 | :---- |

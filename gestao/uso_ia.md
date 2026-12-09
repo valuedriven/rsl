@@ -1,7 +1,7 @@
 # 8\. Utilização de inteligência artificial
 | :---: |
 
-| Regra geral: a IA ordena, sugere e pré-preenche; o pesquisador decide, confere e assina. A IA acelera operações verificáveis e nunca substitui julgamento metodológico. Ferramentas e condições de uso: protocolo (`[protocolo] busca`). |
+| Regra geral: a IA ordena, sugere e pré-preenche; o pesquisador decide, confere e assina. A IA acelera operações verificáveis e nunca substitui julgamento metodológico. Ferramentas e condições de uso: protocolo (`[protocolo] instrumentos`). |
 | :---- |
 
 ## 8.1 Aplicações

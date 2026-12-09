@@ -29,7 +29,7 @@
 | \# | Decisão | Efeito sobre o prazo |
 | :---- | :---- | :---- |
 | 1 | Escopo estreitado: quatro questões secundárias, com os demais problemas representacionais transferidos a revisões autônomas | Reduz o volume de fichamento e a heterogeneidade do portfólio |
-| 2 | Estratégia de busca enxuta — facetas e expressões de busca definidas no protocolo (`[protocolo] busca`), com uma única expressão executada por base | Reduz a Etapa 2 do Módulo 3 |
+| 2 | Estratégia de busca enxuta — facetas e expressões de busca definidas no protocolo (`[protocolo] questoes` e `[protocolo] expressoes`), com uma única expressão executada por base | Reduz a Etapa 2 do Módulo 3 |
 | 3 | Quatro bases, suprimindo aquelas cuja cobertura é absorvida pelas remanescentes | Reduz execuções, exportações e deduplicação |
 | 4 | Módulos 1 e 2 executados em paralelo, com o controle terminológico iniciado já na Etapa 1 do Módulo 1 | Comprime o primeiro mês |
 | 5 | Classificação assistida por LLM na 1ª filtragem, em paralelo ao avaliador humano. A IA não exclui estudo algum e não é avaliador independente: produz classificação auxiliar, que o humano confirma ou descarta | Reduz a 1ª filtragem sem dispensar decisão humana |

@@ -54,17 +54,17 @@ Promover um achado a `PDnn` e registrar emenda continuam sendo decisão do pesqu
 ### E3 — Viabilização dos instrumentos operacionais
 
 - Preparar o protocolo de revisão sistemática (IO 1)
-  - Documento: `[protocolo] geral`; `[protocolo] busca`
+  - Documento: `[protocolo] geral`; `[protocolo] questoes`
 - Preparar a tabela de composição do portfólio (IO 2)
   - Documento: `[gestao.plano] escopo` §2.3
 - Preparar o fluxograma para revisão (IO 3)
   - Documento: `[gestao.plano] introducao` §1.4 (método de apresentação) e §6.3
 - Preparar o formulário de fichamento (IO 4)
-  - Documento: `[protocolo] busca` §Instrumentos
+  - Documento: `[protocolo] instrumentos` §Instrumentos
 - Preparar o glossário (IO 5)
   - Documento: `[gestao.plano] escopo` §2.3
 - Definir a ferramenta de gestão de dados bibliográficos
-  - Documento: `[protocolo] busca` §Ferramentas; `[gestao.plano] recursos` §4.1
+  - Documento: `[protocolo] instrumentos` §Ferramentas; `[gestao.plano] recursos` §4.1
 - Definir as ferramentas de visualização da informação
 
 ### E4 — Definição da equipe
@@ -113,7 +113,7 @@ Promover um achado a `PDnn` e registrar emenda continuam sendo decisão do pesqu
 - Especificar o objeto de estudo da revisão
   - Documento: `[protocolo] geral` §Objeto da revisão
 - Redigir as questões de revisão e registrá-las no protocolo (IO 1)
-  - Documento: `[protocolo] busca` §Questão de revisão
+  - Documento: `[protocolo] questoes` §Questão de revisão
 
 ---
 
@@ -123,13 +123,13 @@ Promover um achado a `PDnn` e registrar emenda continuam sendo decisão do pesqu
 
 - Destacar as palavras significativas da questão de revisão
   - Destacar artigos e preposições
-  - Documento: `[protocolo] busca` §Facetas da questão de revisão
+  - Documento: `[protocolo] questoes` §Facetas da questão de revisão
   - Skill: `destacar-termos-da-questao`
 - Estabelecer o controle terminológico
   - Realizar levantamento da terminologia representativa da área de cobertura da revisão
   - Mapear de palavras-chave em linguagem natural para descritores em linguagem controlada
   - Documentos: 
-    - `[protocolo] busca` §Controle terminológico, §Instrumentos para controle terminológico
+    - `[protocolo] controle_terminologico` §Controle terminológico, §Instrumentos para controle terminológico
   - Scripts:
     - `termos validar` - pendências do controle terminológico
     - `termos buscar` - pendências do controle terminológico
@@ -142,13 +142,13 @@ Promover um achado a `PDnn` e registrar emenda continuam sendo decisão do pesqu
   - Compor a expressão de busca geral
   - Compor as expressões de busca complementares
   - Documentos: 
-    - `[protocolo] busca` §Strings de busca por faceta, §Expressões de busca e §Notas operacionais
+    - `[protocolo] expressoes` §Strings de busca por faceta, §Expressões de busca e §Notas operacionais
   - Skills:
     - `elaborar-expressoes-de-busca`
 - Definir os critérios de elegibilidade
   - Destacar intervalo temporal, idioma, tipo documental, fator de impacto de periódico, autor e artigo
   - Documentos:
-    - `[protocolo] busca` §Critérios de elegibilidade
+    - `[protocolo] criterios` §Critérios de elegibilidade
   - Skills:
     - `definir-criterios-de-elegibilidade`
 - Avaliar e definir as fontes de pesquisa
@@ -156,10 +156,10 @@ Promover um achado a `PDnn` e registrar emenda continuam sendo decisão do pesqu
   - Definir acervos especiais
   - Definir acervos pessoais
   - Documentos:
-    - `[protocolo] busca` §Fontes de informação (§Bases de dados, §Acervos especiais, §Acervos pessoais)
+    - `[protocolo] fontes` §Fontes de informação (§Bases de dados, §Acervos especiais, §Acervos pessoais)
 - Definir a ferramenta de gestão bibliográfica
   - Documentos:
-    - `[protocolo] busca` §Ferramentas e §Procedimentos
+    - `[protocolo] instrumentos` §Ferramentas; `[protocolo] procedimentos` §Procedimentos
 - Montar o protocolo de revisão (IO 1)
   - Documentos:
     - `[protocolo] sementes`
@@ -186,12 +186,12 @@ Promover um achado a `PDnn` e registrar emenda continuam sendo decisão do pesqu
 - Realizar teste de aderência
   - Executar expressões de busca aleatoriamente
 - Acessar fontes de pesquisa
-  - Documentos: `[protocolo] busca` §Bases de dados (ordem e via de acesso); 
+  - Documentos: `[protocolo] fontes` §Bases de dados (ordem e via de acesso); 
     - procedimento de busca de cada base §1 (estado de verificação da sintaxe);
   - Skill: `executar-busca`
 - Executar expressões de busca
   - Documento: 
-    - `[protocolo] busca` §Expressões de busca e §Notas operacionais; 
+    - `[protocolo] expressoes` §Expressões de busca e §Notas operacionais; 
     - procedimento de busca de cada base §4 (expressões e consultas) e §6 (Como executar, Variantes previstas e Ressalvas)
   - Scripts:
     - `execucoes importar --retorno` — importa a exportação e registra a execução
@@ -203,7 +203,7 @@ Promover um achado a `PDnn` e registrar emenda continuam sendo decisão do pesqu
 - Avaliar resultados da fonte
   - Avaliar pertinência - relação entre perguntas de revisão e estudos
   - Avaliar relevância - capacidadade do sistema em retornar estudos relevantes em relação a pergunta
-  - Documento: `[protocolo] busca` §Notas operacionais
+  - Documento: `[protocolo] expressoes` §Notas operacionais
   - Scripts:
     - `recuperacao medir` — recuperação das sementes na executada, contra o limiar, e na expressão de controle, informativa
     - `recuperacao diagnosticar` — anatomia da perda, com atribuição de causa
@@ -215,7 +215,7 @@ Promover um achado a `PDnn` e registrar emenda continuam sendo decisão do pesqu
     - `sensibilidade simular` — simula a executada ampliada pelos termos escolhidos
   - Skill: `avaliar-busca`; índices na tabela abaixo
 - Exportar metadados dos estudos 
-  - Documento: `[protocolo] busca` §Procedimentos; exportações intactas
+  - Documento: `[protocolo] procedimentos` §Procedimentos; exportações intactas
     no caminho `[temporarios] execucoes` (mapa no `README.md`)
   - Script: `execucoes obter` — recompõe o cache, exigindo os `registros_lidos`
   - Script: `registros complementar` — planeja o preenchimento do resumo, das palavras-chave e do idioma no Zotero; com `--gravar`, preenche só os campos vazios
@@ -251,14 +251,14 @@ origem saem de `configuracao mostrar`. Saídas em `[saidas]`, na pasta `[saidas]
 | Fração elegível da amostra | quanto da perda da expressão de controle seria elegível | elegíveis / registros classificados da amostra sistemática (tamanho-alvo `[busca] amostra_sensibilidade`); sem intervalo, lida pela estimativa | `sensibilidade`, da tabela de parâmetros | manual (campo `elegivel` de `[[amostra]]`); `indicadores gerar` calcula e lê | `[execucao] sensibilidade`; `[saidas] indicadores` |
 | Lacuna de representação | registros da amostra que tratam todas as âncoras e nenhuma faceta não âncora | lacuna / entradas com todas as facetas classificadas, por base, com a contagem de `true` por faceta; fração classificada à parte | sem limiar: descritiva, dentro da expressão de controle e da literatura alcançada | termos sugeridos pelo casamento local no campo `facetas` de `[[amostra]]`, trocados por `true`/`false` na revisão manual; `indicadores gerar` calcula e lê | `[execucao] sensibilidade`; `[saidas] indicadores` |
 | Fração cega | registros da exportação sem resumo **e** sem palavras-chave, que cegam o casamento além do título | registros sem os dois campos / registros da exportação, por base; contagens por campo à parte | `fracao_cega`, da tabela de parâmetros | `indicadores gerar` | `[saidas] indicadores`; relato, como limitação da base |
-| Coerência entre expressões | se as relações de continência do protocolo se verificam no retorno de cada base | relações do `[protocolo] busca` §Expressões de busca, só entre expressões executadas; derivada localmente é não medido | relações do protocolo (`[gestao.plano] qualidade` §6.2) | `indicadores gerar` (integridade) | `[saidas] indicadores`; registro de execução |
+| Coerência entre expressões | se as relações de continência do protocolo se verificam no retorno de cada base | relações de `[protocolo] expressoes` §Expressões de busca, só entre expressões executadas; derivada localmente é não medido | relações do protocolo (`[gestao.plano] qualidade` §6.2) | `indicadores gerar` (integridade) | `[saidas] indicadores`; registro de execução |
 
 Concordância entre revisores e contagens do fluxo PRISMA são da seleção (M3/E3).
 
 ### E3 — Seleção dos estudos
 
 - Realizar controle de duplicatas
-  - Documento: `[protocolo] busca` §Procedimentos; `[gestao.plano] qualidade` §6.2 (dupla
+  - Documento: `[protocolo] procedimentos` §Procedimentos; `[gestao.plano] qualidade` §6.2 (dupla
     passagem de deduplicação); marca `duplicata_de` em `[saidas] registros`
   - Skill: `controlar-duplicatas`
   - Script: `registros deduplicar` — planeja a deduplicação; `--gravar` move e grava
@@ -267,27 +267,27 @@ Concordância entre revisores e contagens do fluxo PRISMA são da seleção (M3/
   - Realizar leitura exploratória
   - Destacar os títulos escolhidos
   - Localizar resumos, dados de identificação e links de acesso
-  - Documento: `[protocolo] busca` §Procedimentos; ordem de leitura em
+  - Documento: `[protocolo] procedimentos` §Procedimentos; ordem de leitura em
     `[saidas] ordem_filtragem`
   - Skill: `filtrar-estudos`
   - Script: `filtragem derivar` — ordem de leitura em `[saidas] ordem_filtragem`
 - Filtrar estudos a partir da análise de resumos (2ª filtragem)
   - Avaliar resposta as questões de revisão
-  - Documento: `[protocolo] busca` §Procedimentos
+  - Documento: `[protocolo] procedimentos` §Procedimentos
   - Skill: `filtrar-estudos`
 - Filtrar estudos a partir da análise de textos completos (3ª filtragem)
   - Refinar lista de resumos selecionados
-  - Documento: `[protocolo] busca` §Procedimentos; `[gestao.plano] qualidade` §6.3
+  - Documento: `[protocolo] procedimentos` §Procedimentos; `[gestao.plano] qualidade` §6.3
   - Skill: `filtrar-estudos`
 - Aplicar os critérios de elegibilidade definidos
-  - Documento: `[protocolo] busca` §Critérios de elegibilidade
+  - Documento: `[protocolo] criterios` §Critérios de elegibilidade
   - Skill: `definir-criterios-de-elegibilidade`; `filtrar-estudos`
 - Realizar análise das listas de referências dos estudos selecionados
-  - Documento: `[protocolo] busca` §Procedimentos e §Acervos especiais;
+  - Documento: `[protocolo] procedimentos` §Procedimentos; `[protocolo] fontes` §Acervos especiais;
     `[gestao.plano] cronograma` §3.3 e §7
   - Skill: `conferir-referencia`
 - Incluir estudos de acervos especiais e pessoais
-  - Documento: `[protocolo] busca` §Acervos especiais e §Acervos pessoais
+  - Documento: `[protocolo] fontes` §Acervos especiais e §Acervos pessoais
     (nenhum dos dois é fonte autônoma de inclusão: o acervo pessoal compõe o conjunto-semente;
     a ausência de busca nos acervos especiais é limitação declarada no relato)
   - Skill: `definir-conjunto-semente`; `redigir-relatorio`
@@ -295,7 +295,7 @@ Concordância entre revisores e contagens do fluxo PRISMA são da seleção (M3/
   - Análise dos textos completos
   - Avaliação dupla de revisores
   - Tratamento de divergências entre revisores
-  - Documento: `[protocolo] busca` §Procedimentos (concordância e
+  - Documento: `[protocolo] procedimentos` §Procedimentos (concordância e
     terceiro revisor); `[gestao.plano] qualidade` §6.1 e §6.2 (kappa)
   - Skill: `filtrar-estudos`
 
@@ -308,7 +308,7 @@ Concordância entre revisores e contagens do fluxo PRISMA são da seleção (M3/
   - Documento: `README.md` §Convenções
   - Apoio: manual — gestão de arquivos pela convenção do `README.md`
 - Coletar dados com o formulário de fichamento (IO 4)
-  - Documento: `[protocolo] busca` §Procedimentos e §Instrumentos; uso de IA no `[gestao.plano] uso_ia` §8
+  - Documento: `[protocolo] procedimentos` §Procedimentos; `[protocolo] instrumentos` §Instrumentos; uso de IA no `[gestao.plano] uso_ia` §8
   - Skill: `coletar-dados-dos-estudos`
   - Skill: `conferir-referencia`
 
@@ -319,11 +319,11 @@ Concordância entre revisores e contagens do fluxo PRISMA são da seleção (M3/
 ### E1 — Interpretação do conhecimento
 
 - Realizar a análise bibliométrica dos estudos
-  - Documento: `[gestao.plano] cronograma` §3.1; `[protocolo] busca` §Bases de dados
+  - Documento: `[gestao.plano] cronograma` §3.1; `[protocolo] fontes` §Bases de dados
   - Skill: `analisar-conteudo-dos-estudos`
 - Realizar a análise de conteúdo dos estudos
   - Documento: `[protocolo] analise`;
-    `[protocolo] busca` §Procedimentos
+    `[protocolo] procedimentos` §Procedimentos
   - Skill: `analisar-conteudo-dos-estudos`
 
 ### E2 — Registro e validação do conteúdo

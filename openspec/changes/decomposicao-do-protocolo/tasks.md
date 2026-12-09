@@ -44,7 +44,7 @@
 
 ## 5. Referências e specs
 
-- [ ] 5.1 Skills, README, `OPENCODE.md`, guia e glossário: chaves novas no lugar do protocolo
+- [x] 5.1 Skills, README, `OPENCODE.md`, guia e glossário: chaves novas no lugar do protocolo
       de busca; `documentos validar` sem reprovação
 - [ ] 5.2 Deltas MODIFIED gerados por script para os requisitos que descrevem forma Markdown do
       protocolo nas specs listadas no design (decisão 8); `openspec
