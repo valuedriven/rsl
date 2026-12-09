@@ -27,6 +27,17 @@ from .textos import FORA_DA_FORMA, itens_toml, linhas_do_trecho, sub_na_linha, t
 # leitor (requisitos REMOVED de `leitura-do-protocolo`), e o protocolo configurado são os oito
 # arquivos TOML, cujos elementos `arquivos_protocolo.elementos` prova um a um. Decisão do
 # pesquisador (2026-12-09).
+
+def _grupo(contrato, documento):
+    """As linhas do grupo do contrato cujo título nomeia o documento."""
+    saida, dentro = [], False
+    for linha in contrato.splitlines():
+        if linha.startswith("=" * 8):
+            dentro = linha.startswith(f"{'=' * 8} {documento} ")
+        elif dentro:
+            saida.append(linha)
+    return saida
+
 def _identificador(e, t, d):
     for idx, linha in linhas_do_trecho(t, e.secao):
         if e.padrao.search(linha):
@@ -293,27 +304,32 @@ def casos(ctx, g):
         mutante, nomeado = gerador(e, original, d)
         g.espera(f"{e.rotulo} retirado ou deformado", mutante, original, executa,
                  Saida.PROTOCOLO_ILEGIVEL, (nomeado.rotulo,))
-    # O contrato exibe o que o leitor exige: a tabela de parâmetros, opcional, com as cinco
-    # chaves e a forma do valor de cada uma, e os cinco trechos que remetem a ela.
+    # O contrato exibe o que o leitor exige, nos grupos dos arquivos TOML: a tabela de
+    # parâmetros, opcional, com as cinco chaves e a forma do valor de cada uma; a orientação e a
+    # escada, com os domínios; e o campo de cada trecho que remete aos parâmetros pelo nome. A
+    # forma Markdown anterior à decomposição não é contrato (design, decisão 4).
     contrato = G.contrato()
     g.testa("gramatica mostrar traz a tabela de parâmetros, opcional, com as cinco chaves "
             "e a forma do valor",
             all(x in contrato for x in
-                (f"[{G.OPCIONAL:<9}] {G.S_PARAMETROS.rotulo}", G.T_PARAMETROS.forma(),
+                (f"[{G.OPCIONAL:<9}] {G.T_E_PARAMETROS.rotulo}",
                  *G.PARAMETROS_QUALIDADE, *G.PARAMETROS_QUALIDADE.values())),
             "falta a tabela, uma chave ou a forma do valor")
-    g.testa("gramatica mostrar traz a subseção da orientação, com o caminho, as duas "
-            "tabelas, os domínios e a frase da orientação geral, como opcionais",
+    g.testa("gramatica mostrar traz a orientação e a escada de ajuste, opcional, com os "
+            "domínios",
             all(x in contrato for x in
-                (f"[{G.OPCIONAL:<9}] {G.S_OBJETIVOS.rotulo}",
-                 f"{G.S_FONTES.titulo} › {G.S_OBJETIVOS.titulo}", G.T_DIMENSOES.forma(),
-                 G.T_ESCADA.forma(), G.D_ORIENTACAO.forma(), G.D_CLASSE_DEGRAU.forma(),
-                 G.D_CATEGORIA_DEGRAU.forma(), G.F_ORIENTACAO.texto, G.TRECHO_ESCADA.texto)),
-            "falta a subseção, uma tabela, um domínio, a frase ou a regra")
-    g.testa("gramatica mostrar lista os cinco trechos que remetem à tabela e diz que neles "
-            "percentual reprova",
-            len(G.trechos()) == 5 and all(e.rotulo in contrato for e in G.trechos())
-            and contrato.count("percentual") >= 4, repr([e.rotulo for e in G.trechos()]))
+                (G.T_R_DIMENSOES.rotulo, f"[{G.OPCIONAL:<9}] {G.T_R_ESCADA.rotulo}",
+                 *(c.rotulo for c in G.T_R_ESCADA.campos)))
+            and all(v in contrato for v in ("Revocação", "Precisão", "Equilíbrio")),
+            "falta a orientação, a escada, um campo ou um domínio")
+    sem_nome = [nome for nome, (tab, *_x) in G.LOCAL_DOS_TRECHOS.items()
+                if "pelo nome" not in "\n".join(_grupo(contrato, tab.documento))]
+    g.testa("gramatica mostrar diz, no arquivo de cada trecho que aplica um parâmetro, que ele "
+            "cita o parâmetro pelo nome",
+            len(G.LOCAL_DOS_TRECHOS) == len(G.trechos()) and not sem_nome, repr(sem_nome))
+    g.testa("gramatica mostrar não traz a forma Markdown do protocolo de busca",
+            f"{'=' * 8} {G.PROTOCOLO}\n" not in contrato
+            and G.S_PARAMETROS.forma() not in contrato, "sobra o grupo da forma Markdown")
     # Um grupo por chave do protocolo de busca, com cada tabela (pelo nome de exibição) e cada
     # campo exigido; o protocolo legível não tem grupo. Retirado um elemento da declaração, o
     # contrato deixa de trazê-lo e o caso falha.

@@ -133,33 +133,39 @@ o QT, a linha e o idioma.
 ## REMOVED Requirements
 
 ### Requirement: Cabeçalho da tabela de expressões conferido
-**Reason**: as expressões passam a TOML; não há cabeçalho de tabela.
+**Reason**: as expressões passam a TOML; não há cabeçalho de tabela. O leitor Markdown permanece só para a prova de
+equivalência da migração (design, decisão 4), sem ser fonte configurável.
 **Migration**: o esquema de `[protocolo] expressoes` na gramática, conferido por
 "Arquivo do protocolo fora do esquema reprova" (`arquivos-do-protocolo`).
 
 ### Requirement: Idiomas lidos do cabeçalho do quadro
-**Reason**: o idioma passa a ser a chave da lista no quadro TOML.
+**Reason**: o idioma passa a ser a chave da lista no quadro TOML. O leitor Markdown permanece só para a prova de
+equivalência da migração (design, decisão 4), sem ser fonte configurável.
 **Migration**: "Quadro terminológico por faceta e idioma" (`arquivos-do-protocolo`). Deixam de
 existir, com o cabeçalho, a ordem das colunas e o rótulo `Termo` sem ênfase: o idioma é a
 chave da lista, e não há coluna nem rótulo a conferir.
 
 ### Requirement: Notas operacionais das expressões
-**Reason**: a subseção Markdown deixa de existir.
+**Reason**: a subseção Markdown deixa de existir. O leitor Markdown permanece só para a prova de
+equivalência da migração (design, decisão 4), sem ser fonte configurável.
 **Migration**: campo de prosa de `[protocolo] expressoes`, em "Prosa do protocolo é texto
 humano" (`arquivos-do-protocolo`).
 
 ### Requirement: Termos do quadro separados por vírgula
-**Reason**: cada célula passa a lista TOML; não há separador.
+**Reason**: cada célula passa a lista TOML; não há separador. O leitor Markdown permanece só para a prova de
+equivalência da migração (design, decisão 4), sem ser fonte configurável.
 **Migration**: "Quadro terminológico por faceta e idioma" (`arquivos-do-protocolo`).
 
 ### Requirement: Quadro terminológico identificado pelo título
-**Reason**: o quadro se identifica pelo campo `faceta`, sem título `QTn (FCTn)`.
+**Reason**: o quadro se identifica pelo campo `faceta`, sem título `QTn (FCTn)`. O leitor Markdown permanece só para a prova de
+equivalência da migração (design, decisão 4), sem ser fonte configurável.
 **Migration**: "Quadro terminológico por faceta e idioma" (`arquivos-do-protocolo`), que
 reprova quadro ausente, repetido ou de faceta inexistente.
 
 ### Requirement: Linhas do controle terminológico pela natureza do termo
 **Reason**: as linhas passam a campos `livre`, `descritores` e `relacionados`, sem rótulo
-Markdown.
+Markdown. O leitor Markdown permanece só para a prova de
+equivalência da migração (design, decisão 4), sem ser fonte configurável.
 **Migration**: "Quadro terminológico por faceta e idioma" (`arquivos-do-protocolo`), que
 reprova linha ausente; campo desconhecido reprova pelo esquema. Deixa de existir o rótulo
 sem ênfase: o campo se identifica pelo nome no esquema.

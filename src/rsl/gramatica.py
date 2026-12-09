@@ -2012,8 +2012,8 @@ T_P_PROCEDIMENTOS = _tabela("procedimentos", "procedimentos", "Procedimentos",
 CampoFonte(T_P_PROCEDIMENTOS, "id", "texto", descricao=I_PROC.forma())
 CampoFonte(T_P_PROCEDIMENTOS, "etapa", "texto")
 CampoFonte(T_P_PROCEDIMENTOS, "acao", "texto", descricao=PROSA)
-# A alocação de pessoas não é do protocolo: fica no plano (`tarefas.md`, a criar), por decisão
-# do pesquisador (2026-12-09).
+# A alocação de pessoas não é do protocolo: fica no plano (arquivo de tarefas a criar;
+# pendência PD47), por decisão do pesquisador (2026-12-09).
 T_P_PROCEDIMENTOS.retirados["responsavel"] = ("a alocação de pessoas fica no plano "
                                               "(`[gestao.plano]`), e não no protocolo")
 CampoFonte(T_P_PROCEDIMENTOS, "registro", "lista de textos",
@@ -2176,14 +2176,17 @@ def contrato():
     for doc in DOCUMENTOS:
         if doc == SONDAGEM:
             continue                  # vai no grupo do sondagens.toml
+        if doc == PROTOCOLO:
+            # A forma Markdown anterior à decomposição não é contrato: o leitor Markdown
+            # permanece só para a prova de equivalência da migração (design, decisão 4).
+            for chave in CHAVES_PROTOCOLO:
+                linhas += _grupo_do_protocolo(chave)
+            continue
         if doc != FONTE:
             linhas.append(f"{'=' * 8} {doc}")
             for e in (x for x in ELEMENTOS if x.documento == doc):
                 linhas += _linhas_do_elemento(e)
             linhas.append("")
-            if doc == PROTOCOLO:
-                for chave in CHAVES_PROTOCOLO:
-                    linhas += _grupo_do_protocolo(chave)
             continue
         linhas.append(f"{'=' * 8} pasta da base ({FONTE}): `[execucao] buscas`, com "
                       f"`{{sigla}}`; quatro arquivos de nome fixo")
@@ -2207,6 +2210,9 @@ def contrato():
     linhas.append("O protocolo de busca legível (`[relato] protocolo`) não tem grupo: é saída "
                   "de `python3 -m rsl protocolo gerar`, montada só dos arquivos de "
                   "`[protocolo]` na ordem de `SECOES_LEGIVEIS`.")
+    linhas.append("A forma Markdown do protocolo de busca anterior à decomposição não tem "
+                  "grupo: não é fonte configurável, e o leitor dela permanece só para a prova "
+                  "de equivalência da migração.")
     linhas.append(f"O {PROCEDIMENTO} de cada base ({arquivo('procedimento')}, na pasta da "
                   f"base) não tem grupo: é saída de `python3 -m rsl base gerar`, "
                   f"gerado da fonte, do protocolo e do arquivo de sementes; edita-se a fonte. "
