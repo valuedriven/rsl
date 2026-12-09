@@ -973,6 +973,7 @@ def orientacao(ctx, g):
                  A.FORA_DA_LISTA: ("buscas/eric/estrategia.toml", "[[reducao]]",
                                    "base gerar eric --gravar"),
                  A.PROCEDIMENTO_DIFERENTE: ("base gerar eric --gravar",),
+                 A.PROTOCOLO_LEGIVEL_DEFASADO: ("protocolo gerar --gravar", "[protocolo]"),
                  A.SONDAGEM_SEM_ELEMENTO: ("buscas/eric/sondagens.toml", "`elementos`")}
     for tipo, trechos in esperados.items():
         texto = " ".join(A.orientacao([A.Relato("x", tipo, "eric")]))

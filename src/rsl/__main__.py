@@ -26,8 +26,9 @@ objeto legível por máquina.
 
 # Seções da ajuda do topo: cada componente em exatamente uma (conferido pelo autoteste).
 SECOES = (
-    ("Documentos e projeto", ("documentos", "gramatica", "dados", "projeto", "pendencias",
-                              "dependencias", "autoteste", "configuracao", "catalogo")),
+    ("Documentos e projeto", ("documentos", "protocolo", "gramatica", "dados", "projeto",
+                              "pendencias", "dependencias", "autoteste", "configuracao",
+                              "catalogo")),
     ("Vocabulário e strings", ("termos", "versoes", "strings")),
     ("Sementes", ("sementes",)),
     ("Preparação da busca na base", ("base", "sondagem")),
@@ -93,6 +94,16 @@ def _parser():
     novo("documentos", "validar", "lê o protocolo e a fonte de cada procedimento de busca, "
          "confere o procedimento gravado contra a geração e relata problemas de coerência",
          "coerencia", "cmd_conferir")
+
+    grupo("protocolo", "protocolo de busca legível, gerado dos arquivos de `[protocolo]`")
+    p = novo("protocolo", "gerar", "monta o protocolo de busca legível (`[relato] protocolo`) "
+             "só dos arquivos TOML de `[protocolo]`, na ordem da gramática, e exibe a "
+             "diferença para o gravado; sem --gravar, nada é gravado. O gerado é saída: "
+             "edita-se o arquivo de `[protocolo]`, nunca o gerado", "protocolo_legivel",
+             "cmd_gerar")
+    p.add_argument("--gravar", action="store_true",
+                   help="substitui o protocolo legível inteiro, de forma atômica, depois de "
+                        "reler os arquivos; recusado se um arquivo mudou durante a execução")
 
     grupo("gramatica", "contrato de forma que o leitor exige dos documentos")
     novo("gramatica", "mostrar", "exibe o contrato de forma que o leitor exige do "

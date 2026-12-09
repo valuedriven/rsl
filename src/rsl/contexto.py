@@ -17,7 +17,8 @@ _NAO_LIDA = object()
 class Contexto:
     def __init__(self, cfg, texto=None, procedimentos=None, sementes=None, fontes=None,
                  termos=None, consultas=_NAO_LIDA, zotero=None,
-                 avaliacao=_NAO_LIDA, caminho_sementes=None, memo=None, arquivos=None):
+                 avaliacao=_NAO_LIDA, caminho_sementes=None, memo=None, arquivos=None,
+                 relato=_NAO_LIDA):
         self.config = cfg
         # Memo das primitivas puras, compartilhado pelas cópias do mesmo comando e
         # descartado com o contexto. A chave de cada entrada deriva do conteúdo.
@@ -33,6 +34,7 @@ class Contexto:
         self._zotero = zotero
         self._avaliacao = avaliacao
         self._protocolo = None
+        self._relato = relato
 
     @classmethod
     def carrega(cls, caminho_config=None):
@@ -73,6 +75,23 @@ class Contexto:
                     f"{_config.relativo(caminho)}: arquivo de `[protocolo] {chave}` "
                     f"ilegível ({e})") from None
         return self._arquivos
+
+    @property
+    def texto_relato(self):
+        """Texto do protocolo de busca legível (`[relato] protocolo`): o da cópia em memória
+        (`com_relato`) ou o do arquivo; None se o arquivo não existe. É saída: nenhum valor se
+        lê dele, só se confere se ainda é o que a geração produz."""
+        if self._relato is _NAO_LIDA:
+            caminho = self.config.caminho("relato.protocolo")
+            try:
+                self._relato = caminho.read_text(encoding="utf-8")
+            except FileNotFoundError:
+                self._relato = None
+            except (OSError, UnicodeDecodeError) as e:
+                from .erros import DadosInvalidos                     # noqa: PLC0415
+                raise DadosInvalidos(f"{_config.relativo(caminho)}: arquivo de `[relato] "
+                                     f"protocolo` ilegível ({e})") from None
+        return self._relato
 
     @property
     def caminhos_do_protocolo(self):
@@ -217,7 +236,7 @@ class Contexto:
                  "termos": self._termos, "consultas": self._consultas,
                  "zotero": self._zotero,
                  "avaliacao": self._avaliacao, "caminho_sementes": self._caminho_sementes,
-                 "memo": self.memo}
+                 "memo": self.memo, "relato": self._relato}
         atual.update(mudou)
         return Contexto(**atual)
 
@@ -228,6 +247,10 @@ class Contexto:
     def com_arquivo(self, chave, texto):
         """Cópia com o texto do arquivo de `[protocolo] <chave>` em memória."""
         return self._copia(arquivos={**self.arquivos_do_protocolo, chave: texto})
+
+    def com_relato(self, texto):
+        """Cópia com o protocolo legível em memória; None: arquivo ausente."""
+        return self._copia(relato=texto)
 
     def com_procedimentos(self, procedimentos):
         return self._copia(procedimentos={**self._procedimentos, **procedimentos})

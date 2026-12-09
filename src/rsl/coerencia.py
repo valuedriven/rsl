@@ -335,6 +335,16 @@ def problemas_documentos(cfg, ligada=True):
             if chave not in _config.NA_CARGA and (motivo := _config.ausente(cfg, chave))]
 
 
+def problemas_protocolo_legivel(ctx, ligada=True):
+    """O protocolo legível (`[relato] protocolo`) é saída de `protocolo gerar`: o ausente ou o
+    que difere da geração a partir dos arquivos de `[protocolo]` reprova, nomeando a chave e o
+    comando que o atualiza. `ligada=False` desliga a regra (para o autoteste provar que o caso
+    falha sem ela)."""
+    from .protocolo_legivel import problema_do_gerado               # noqa: PLC0415
+    motivo = problema_do_gerado(ctx, ligada)
+    return [Problema(motivo, tipo=A.PROTOCOLO_LEGIVEL_DEFASADO)] if motivo else []
+
+
 # Fora da conferência de caminho literal: o `.gitignore` e o `config.toml` (onde o caminho se
 # escreve) e as changes do OpenSpec, ativas e arquivadas, que planejam a mudança de lugar.
 LITERAL_FORA = (".gitignore", "openspec/changes/")
@@ -552,6 +562,7 @@ def conferir(ctx):
 
     resultado = Resultado(Problema(p) for p in problemas)
     resultado += problemas_documentos(ctx.config)
+    resultado += problemas_protocolo_legivel(ctx)
     resultado += problemas_caminho_literal(ctx.config, d)
     resultado += problemas_classificacao(ctx, d)
     # A forma de cada base é parte da coerência do documento: procedimento de busca ilegível

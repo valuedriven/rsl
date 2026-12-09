@@ -239,7 +239,8 @@ def registro_coerente(d, extras=(), atuais=None, caminhos=None):
 def grupos():
     from . import (arquivos_protocolo, gravadores_protocolo, atualizacao, avaliacao, busca, catalogo, configuracao,
                    dados, derivado, entidades, geracao, gramatica, indicadores, interface, lote,
-                   nomes_antigos, procedimentos, protocolo, sementes, sincronizacao, validacao,
+                   nomes_antigos, procedimentos, protocolo, protocolo_legivel, sementes, sincronizacao,
+                   validacao,
                    versao, zotero)
     return [
         ("defeitos injetados no protocolo", "protocolo", protocolo.mutacoes),
@@ -333,6 +334,7 @@ def grupos():
          arquivos_protocolo.casos),
         ("gravadores sobre os arquivos do protocolo", "arquivos-do-protocolo",
          gravadores_protocolo.casos),
+        ("protocolo legível gerado dos arquivos", "protocolo-legivel", protocolo_legivel.casos),
         ("rubrica e grafo da avaliação", "avaliacao", avaliacao.casos),
         ("índice e cobertura da avaliação", "avaliacao", avaliacao.indice),
         ("cascata e impacto", "avaliacao", avaliacao.cascata),

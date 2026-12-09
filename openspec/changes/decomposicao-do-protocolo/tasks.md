@@ -30,7 +30,7 @@
 
 ## 3. Protocolo legível
 
-- [ ] 3.1 `protocolo gerar [--gravar]`: monta o Markdown pela ordem da gramática; ensaio e
+- [x] 3.1 `protocolo gerar [--gravar]`: monta o Markdown pela ordem da gramática; ensaio e
       gravação atômica; `documentos validar` reprova o gerado defasado; casos de
       `protocolo-legivel` no autoteste, com a conferência desligada falhando
 

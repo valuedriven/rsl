@@ -2060,6 +2060,8 @@ LOCAL_DOS_TRECHOS = {
 # demais são o campo inteiro.
 TRECHOS_POR_LINHA = {TRECHO_REGRA.nome}
 
+TITULO_ACERVOS_PESSOAIS = "Acervos pessoais"
+
 # Ordem e títulos do protocolo legível, gerado por `protocolo gerar`: (nível do título, título,
 # arquivo do protocolo, tabela ou campo). A ordem é a do protocolo de busca antes da
 # decomposição; o gerador e as mensagens usam estas declarações, sem repetir o título.
@@ -2081,6 +2083,7 @@ SECOES_LEGIVEIS = (
     (5, T_R_ESCADA.exibicao, "revocacao", T_R_ESCADA),
     (4, T_F_BASES.exibicao, "fontes", T_F_BASES),
     (4, S_ACERVOS.titulo, "fontes", T_F_RAIZ),
+    (4, TITULO_ACERVOS_PESSOAIS, "fontes", T_F_RAIZ),
     (4, S_SEMENTES.titulo, "fontes", T_F_RAIZ),
     (2, T_P_PROCEDIMENTOS.exibicao, "procedimentos", T_P_PROCEDIMENTOS),
     (2, T_I_INSTRUMENTOS.exibicao, "instrumentos", T_I_INSTRUMENTOS),

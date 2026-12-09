@@ -171,6 +171,7 @@ Promover um achado a `PDnn` e registrar emenda continuam sendo decisão do pesqu
     - `sondagem executar` — roteiro completo da sondagem, sem gravar; com `--retorno`, registra o resultado no bloco do `sondagens.toml`; com `--folha`, grava a folha de sessão antes da sessão; com `--lote`, registra as sondagens preenchidas da folha ao fim da sessão
     - `base gerar` — ensaio da diferença para o procedimento gravado, sem gravar; com `--gravar`, substitui o procedimento inteiro, de forma atômica    
     - `documentos validar` — confere o protocolo e o procedimento gravado contra a geração
+    - `protocolo gerar` — ensaio da diferença para o protocolo de busca legível (`[relato] protocolo`), sem gravar; com `--gravar`, substitui-o inteiro, de forma atômica, só a partir dos arquivos de `[protocolo]`
   - Skills: 
     - `revisar-projeto`, `definir-conjunto-semente`; `adaptar-base`; `sondar-base`; `executar-busca`; `avaliar-busca`
 - Validar o protocolo
@@ -404,25 +405,25 @@ Passos: 63 do modelo + 0 de adaptação do projeto = 63.
 
 | Skill | Passos que citam | Comandos dos mesmos passos | Estado |
 | --- | --- | --- | --- |
-| `adaptar-base` | M3/E1 › Montar o protocolo de revisão (IO 1) | `base gerar`; `base iniciar`; `cobertura ensaiar`; `documentos validar`; `sementes sincronizar`; `sondagem executar` | citada |
+| `adaptar-base` | M3/E1 › Montar o protocolo de revisão (IO 1) | `base gerar`; `base iniciar`; `cobertura ensaiar`; `documentos validar`; `protocolo gerar`; `sementes sincronizar`; `sondagem executar` | citada |
 | `analisar-conteudo-dos-estudos` | M4/E1 › Realizar a análise bibliométrica dos estudos; M4/E1 › Realizar a análise de conteúdo dos estudos; M4/E2 › Redigir o texto final | — | citada |
-| `avaliar-busca` | M3/E1 › Montar o protocolo de revisão (IO 1); M3/E2 › Avaliar resultados da fonte | `base gerar`; `base iniciar`; `cobertura ensaiar`; `documentos validar`; `expressoes derivar`; `fidelidade medir`; `indicadores gerar`; `recuperacao diagnosticar`; `recuperacao medir`; `sementes sincronizar`; `sensibilidade diagnosticar`; `sensibilidade medir`; `sensibilidade simular`; `sondagem executar` | citada |
+| `avaliar-busca` | M3/E1 › Montar o protocolo de revisão (IO 1); M3/E2 › Avaliar resultados da fonte | `base gerar`; `base iniciar`; `cobertura ensaiar`; `documentos validar`; `expressoes derivar`; `fidelidade medir`; `indicadores gerar`; `protocolo gerar`; `recuperacao diagnosticar`; `recuperacao medir`; `sementes sincronizar`; `sensibilidade diagnosticar`; `sensibilidade medir`; `sensibilidade simular`; `sondagem executar` | citada |
 | `coletar-dados-dos-estudos` | M3/E4 › Coletar dados com o formulário de fichamento (IO 4) | — | citada |
 | `conferir-referencia` | M3/E3 › Realizar análise das listas de referências dos estudos selecionados; M3/E4 › Coletar dados com o formulário de fichamento (IO 4); M4/E2 › Revisar o conteúdo do texto final; M4/E3 › Normalizar e formatar o relatório | — | citada |
 | `controlar-duplicatas` | M3/E3 › Realizar controle de duplicatas | `registros deduplicar`; `registros derivar` | citada |
-| `definir-conjunto-semente` | M3/E1 › Montar o protocolo de revisão (IO 1); M3/E3 › Incluir estudos de acervos especiais e pessoais | `base gerar`; `base iniciar`; `cobertura ensaiar`; `documentos validar`; `sementes sincronizar`; `sondagem executar` | citada |
+| `definir-conjunto-semente` | M3/E1 › Montar o protocolo de revisão (IO 1); M3/E3 › Incluir estudos de acervos especiais e pessoais | `base gerar`; `base iniciar`; `cobertura ensaiar`; `documentos validar`; `protocolo gerar`; `sementes sincronizar`; `sondagem executar` | citada |
 | `definir-criterios-de-elegibilidade` | M3/E1 › Definir os critérios de elegibilidade; M3/E3 › Aplicar os critérios de elegibilidade definidos | — | citada |
 | `destacar-termos-da-questao` | M3/E1 › Destacar as palavras significativas da questão de revisão | — | citada |
 | `elaborar-expressoes-de-busca` | M3/E1 › Elaborar as expressões de busca | — | citada |
 | `estabelecer-controle-terminologico` | M3/E1 › Estabelecer o controle terminológico | `strings gerar`; `termos buscar`; `termos validar` | citada |
-| `executar-busca` | M3/E1 › Montar o protocolo de revisão (IO 1); M3/E2 › Acessar fontes de pesquisa; M3/E2 › Executar expressões de busca; M3/E2 › Exportar metadados dos estudos; M3/E2 › Criar alertas de busca nas bases | `base gerar`; `base iniciar`; `cobertura ensaiar`; `documentos validar`; `execucoes expurgar`; `execucoes importar`; `execucoes obter`; `execucoes versoes`; `registros complementar`; `sementes sincronizar`; `sondagem executar` | citada |
+| `executar-busca` | M3/E1 › Montar o protocolo de revisão (IO 1); M3/E2 › Acessar fontes de pesquisa; M3/E2 › Executar expressões de busca; M3/E2 › Exportar metadados dos estudos; M3/E2 › Criar alertas de busca nas bases | `base gerar`; `base iniciar`; `cobertura ensaiar`; `documentos validar`; `execucoes expurgar`; `execucoes importar`; `execucoes obter`; `execucoes versoes`; `protocolo gerar`; `registros complementar`; `sementes sincronizar`; `sondagem executar` | citada |
 | `filtrar-estudos` | M3/E3 › Filtrar estudos a partir da análise de títulos (1ª filtragem); M3/E3 › Filtrar estudos a partir da análise de resumos (2ª filtragem); M3/E3 › Filtrar estudos a partir da análise de textos completos (3ª filtragem); M3/E3 › Aplicar os critérios de elegibilidade definidos; M3/E3 › Confirmar a seleção dos estudos | `filtragem derivar` | citada |
 | `gerar-strings-de-busca` | M3/E1 › Estabelecer o controle terminológico | `strings gerar`; `termos buscar`; `termos validar` | citada |
 | `redigir-questoes-de-revisao` | M2/E1 › Verificar estudos iniciais acerca do tema | — | citada |
 | `redigir-relatorio` | M3/E2 › Registrar os resultados quantitativos na tabela de composição do portfólio (IO 2); M3/E3 › Incluir estudos de acervos especiais e pessoais; M4/E2 › Redigir o texto final; M4/E2 › Formatar as seções do relatório; M4/E2 › Revisar o conteúdo do texto final; M4/E3 › Normalizar e formatar o relatório | `expressoes derivar` | citada |
 | `registrar-decisao` | M1/E2 › Decidir quanto à execução da revisão; M3/E1 › Validar o protocolo | `projeto mostrar` | citada |
-| `revisar-projeto` | M1/E5 › Preparar o cronograma (IO 7); M3/E1 › Montar o protocolo de revisão (IO 1) | `base gerar`; `base iniciar`; `cobertura ensaiar`; `documentos validar`; `sementes sincronizar`; `sondagem executar` | citada |
-| `sondar-base` | M3/E1 › Montar o protocolo de revisão (IO 1) | `base gerar`; `base iniciar`; `cobertura ensaiar`; `documentos validar`; `sementes sincronizar`; `sondagem executar` | citada |
+| `revisar-projeto` | M1/E5 › Preparar o cronograma (IO 7); M3/E1 › Montar o protocolo de revisão (IO 1) | `base gerar`; `base iniciar`; `cobertura ensaiar`; `documentos validar`; `protocolo gerar`; `sementes sincronizar`; `sondagem executar` | citada |
+| `sondar-base` | M3/E1 › Montar o protocolo de revisão (IO 1) | `base gerar`; `base iniciar`; `cobertura ensaiar`; `documentos validar`; `protocolo gerar`; `sementes sincronizar`; `sondagem executar` | citada |
 | `validar-protocolo` | M3/E1 › Validar o protocolo | — | citada |
 
 ### Por comando
@@ -454,6 +455,7 @@ Caminhos lidos do parser; a ajuda é a do próprio comando (`-h`).
 | `pendencias mostrar` | relata as pendências dos artefatos, sem escrever | — | — | transversal |
 | `projeto avaliar` | imprime o dossiê de consistência pela rubrica, com índice, cobertura, achados propostos e o que não foi medido; não grava arquivo | — | — | transversal |
 | `projeto mostrar` | imprime numa só execução o estado do projeto: etapa inferida com a evidência, artefatos, execuções, métricas, pendências e próximo passo; não grava arquivo e não acessa rede | M1/E2 › Decidir quanto à execução da revisão | `registrar-decisao` | citado; transversal |
+| `protocolo gerar` | monta o protocolo de busca legível (`[relato] protocolo`) só dos arquivos TOML de `[protocolo]`, na ordem da gramática, e exibe a diferença para o gravado; sem --gravar, nada é gravado. O gerado é saída: edita-se o arquivo de `[protocolo]`, nunca o gerado | M3/E1 › Montar o protocolo de revisão (IO 1) | `adaptar-base`; `avaliar-busca`; `definir-conjunto-semente`; `executar-busca`; `revisar-projeto`; `sondar-base` | citado |
 | `recuperacao diagnosticar` | anatomia da perda: monta as consultas por nível com o DOI das sementes não recuperadas; sem --retorno, imprime o roteiro e não grava; com --retorno, --exportacao e --data-hora, confere, atribui a causa e grava as saídas | M3/E2 › Avaliar resultados da fonte | `avaliar-busca` | citado |
 | `recuperacao medir` | mede a recuperação das sementes do conjunto-semente, pelo título e pelo DOI, na execução mais recente de cada base: a da executada contra o limiar do protocolo, que decide a passagem, e a da expressão de controle à parte, informativa | M3/E2 › Avaliar resultados da fonte | `avaliar-busca` | citado |
 | `registros complementar` | planeja e, com --gravar, preenche no item do Zotero o resumo, as palavras-chave e o idioma vazios, a partir da OpenAlex (resumo, palavras-chave e idioma) e do Crossref (resumo), consultando só o campo vazio de cada DOI e gravando com proveniência no `Extra`; sem --gravar, nada consulta nem grava | M3/E2 › Exportar metadados dos estudos | `executar-busca` | citado |

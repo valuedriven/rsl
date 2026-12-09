@@ -13,6 +13,8 @@ import tomllib
 from .. import gramatica as G
 from .. import toml_texto as T
 from ..coerencia import conferir
+from ..erros import ProtocoloInvalido
+from ..protocolo_legivel import monta
 
 
 def dados(ctx):
@@ -30,6 +32,7 @@ def com_dados(ctx, novos):
     arquivo, tal como fica em disco (`textos`, `troca_valor`)."""
     em_uso = ctx.arquivos_do_protocolo
     atuais = None
+    original = ctx
     for c, d in novos.items():
         if c not in em_uso:
             continue
@@ -40,7 +43,19 @@ def com_dados(ctx, novos):
         atuais = atuais or dados(ctx)
         if d != atuais[c]:
             ctx = ctx.com_arquivo(c, T.documento(d))
-    return ctx
+    return _com_o_legivel_em_dia(original, ctx)
+
+
+def _com_o_legivel_em_dia(original, ctx):
+    """O protocolo legível acompanha a cópia: o caso muda o dado e confere o que ele quer
+    conferir, e o gerado defasado (que é o que `protocolo-legivel` prova) não se soma ao
+    resultado. A cópia que a leitura reprova fica como está."""
+    if ctx is original or original.texto_relato != monta(original.arquivos_do_protocolo):
+        return ctx
+    try:
+        return ctx.com_relato(monta(ctx.arquivos_do_protocolo))
+    except ProtocoloInvalido:
+        return ctx
 
 
 def textos(ctx):
