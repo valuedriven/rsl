@@ -8,5 +8,4 @@
 
 - [x] 2.1 Skills, README, `OPENCODE.md`, guia e glossário citando a chave no lugar do caminho
       com marcador ou de pasta retirada
-- [ ] 2.2 `autoteste executar` e `documentos validar` sem reprovação (bloqueada por PD48: as
-      falhas do grupo `catalogo` vêm das skills de terceiros, fora desta change)
+- [x] 2.2 `autoteste executar` e `documentos validar` sem reprovação

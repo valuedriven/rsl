@@ -82,6 +82,33 @@ def caminho_literal(ctx, g):
     g.testa("caminho literal: com a conferência desligada, o caminho literal, o do marcador e "
             "o da pasta retirada passariam (os casos falhariam)", desligada == [],
             f"{desligada}")
+    # Chave nova: o conjunto deriva do esquema, então acrescentar a chave à cópia basta para a
+    # conferência reprovar o caminho dela, sem que a conferência seja alterada.
+    original_esquema = C.ESQUEMA
+    nova = "nova_chave_do_ensaio"
+    C.ESQUEMA = {**original_esquema,
+                 "protocolo": (*original_esquema["protocolo"], nova)}
+    try:
+        caminho_novo = f"{cfg.valor('protocolo.pasta')}/{nova}.md"
+        cfg_n = Configuracao(ctx.config.com(f"protocolo.{nova}", caminho_novo),
+                             ctx.config.arquivo)
+        with tempfile.TemporaryDirectory() as tmp_n:
+            raiz_n = pathlib.Path(tmp_n)
+            (raiz_n / "k.md").write_text(f"o guia novo em `{caminho_novo}`\n",
+                                         encoding="utf-8")
+            original_n = C.RAIZ
+            C.RAIZ = raiz_n
+            try:
+                achados_n = CO.problemas_caminho_literal(cfg_n, d, arquivos=["k.md"])
+            finally:
+                C.RAIZ = original_n
+        textos_n = [str(p) for p in achados_n]
+        g.testa("caminho literal: chave nova no esquema reprova pelo caminho dela, sem "
+                "alterar a conferência",
+                any("k.md:1" in t and f"`[protocolo] {nova}`" in t for t in textos_n),
+                f"{textos_n}")
+    finally:
+        C.ESQUEMA = original_esquema
     arquivos_reais = CO.arquivos_versionados()
     g.testa("caminho literal: a lista de arquivos vem da árvore, sem `.git` nem o que o "
             ".gitignore ignora",
