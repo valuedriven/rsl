@@ -230,7 +230,7 @@ Promover um achado a `PDnn` e registrar emenda continuam sendo decisão do pesqu
 
 #### Índices da localização dos estudos
 
-Medidos sobre as execuções registradas em `[execucao] registro`. Limiar e origem: o protocolo
+Medidos sobre as execuções registradas em `[execucao] registro` (TOML). Limiar e origem: o protocolo
 prevalece onde declara; o padrão está em `[padroes]` do `config.toml`; o valor em uso e a
 origem saem de `configuracao mostrar`. Saídas em `[saidas]`, na pasta `[saidas] pasta`.
 

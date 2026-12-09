@@ -18,6 +18,7 @@ from . import Busca
 from .copias import baixa_execucao
 from .importacao import importa
 from .leitores import le_arquivo
+from .registro_toml import grava as grava_toml
 from .registro import (consultas_todas, exige_ativa, le_registro,
                        identificador_execucao, recalcula_par, versao_ativa, vazia)
 
@@ -73,8 +74,7 @@ def _registro_ou_novo(b):
 
 
 def _grava_registro(b, dado):
-    b.registro.parent.mkdir(parents=True, exist_ok=True)
-    grava_atomico(b.registro, json.dumps(dado, ensure_ascii=False, indent=2) + "\n")
+    grava_toml(b.registro, dado)
 
 
 def _cache(b, sigla, identificador):

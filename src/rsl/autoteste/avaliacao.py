@@ -11,6 +11,7 @@ from ..avaliacao import comandos as C
 from ..avaliacao import etapa as E
 from ..avaliacao import estado as S
 from ..avaliacao import registro as R
+from ..busca.registro_toml import escreve as escreve_registro
 from ..avaliacao import rubrica as RUB
 from ..config import Configuracao
 from ..contexto import Contexto
@@ -197,7 +198,7 @@ def casos(ctx, g):
             "`chave` (o caso falharia)",
             sem_recusa and "campo retirado `caminho`" not in sem_recusa, sem_recusa[:160])
     cfg0 = ctx.config
-    dado_a = cfg0.com("execucao.registro", "execucao/nao_existe_autoteste.json")
+    dado_a = cfg0.com("execucao.registro", "execucao/nao_existe_autoteste.toml")
     ctx_a = ctx.com_config(Configuracao(dado_a, cfg0.arquivo))
     m = _mutado(ctx)
     for c in m["componentes"]:
@@ -873,7 +874,7 @@ def panorama(ctx, g):
 
     # Exportação/registro ausente: recalculam-se as execuções e as métricas afetadas.
     cfg = ctx.config
-    dado = cfg.com("execucao.registro", str(dados / "nao_existe.json"))
+    dado = cfg.com("execucao.registro", str(dados / "nao_existe.toml"))
     cfg2 = Configuracao(dado, cfg.arquivo)
     with _trocada(S, "coletar", conta_degradacao):
         ctx3 = ctx.com_config(cfg2)
@@ -905,7 +906,7 @@ def panorama(ctx, g):
         base = ctx.protocolo()["bases"][0]
         bd, sigla = base["id"], base["sigla"]
         expr = ctx.protocolo()["executada"]
-        reg = pathlib.Path(pasta) / "registro.json"
+        reg = pathlib.Path(pasta) / "registro.toml"
 
         def entrada(ident, quando, estado):
             return {"id": ident, "identificador": f"id{ident}", "expressao": expr,
@@ -913,9 +914,9 @@ def panorama(ctx, g):
                     "registros_lidos": 1, "colecao_zotero": "COL",
                     "duplicatas_removidas": 0, "duplicatas": [], "status": "valida",
                     "estado": estado}
-        reg.write_text(json.dumps({"bases": {bd: {"base": sigla, "execucoes": [
+        escreve_registro(reg, {"bases": {bd: {"base": sigla, "execucoes": [
             entrada("EXVELHA", "2026-01-01T10:00", "vencido"),
-            entrada("EXNOVA", "2026-01-04T10:00", "ativa")]}}}), encoding="utf-8")
+            entrada("EXNOVA", "2026-01-04T10:00", "ativa")]}}})
         ctx5 = ctx.com_config(Configuracao(
             ctx.config.com("execucao.registro", str(reg)), ctx.config.arquivo))
         vistas = S.execucoes(ctx5, ctx5.protocolo())

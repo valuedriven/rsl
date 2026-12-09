@@ -12,6 +12,7 @@ from ..dados import CMD_IMPORTAR
 from ..erros import DadosInvalidos, Reprovado
 from ..markdown import normaliza
 from .leitores import le_arquivo
+from .registro_toml import le as le_toml
 
 STATUS_VALIDOS = ("valida", "divergente_justificada")
 ESTADOS = ("ativa", "vencido", "expurgada")
@@ -208,10 +209,10 @@ def le_registro(b):
     if not b.registro.exists():
         raise DadosInvalidos(f"{onde} não encontrado: registre cada execução com  "
                              f"{CMD_IMPORTAR}  antes de derivar")
-    try:
-        return json.loads(b.registro.read_text(encoding="utf-8"))
-    except json.JSONDecodeError as e:
-        raise DadosInvalidos(f"{onde} ilegível: {e}") from None
+    dado, erro = le_toml(b.registro)
+    if erro:
+        raise DadosInvalidos(erro)
+    return dado
 
 
 def carrega_consultas(b, exigir=True):

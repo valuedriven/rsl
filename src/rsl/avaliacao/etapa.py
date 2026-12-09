@@ -74,9 +74,9 @@ def evidencia(ctx, d=None):
     registro = cfg.caminho("execucao.registro")
     execucoes = 0
     if registro.exists():
-        import json                                                  # noqa: PLC0415
+        import tomllib                                               # noqa: PLC0415
         try:
-            dado = json.loads(registro.read_text(encoding="utf-8"))
+            dado = tomllib.loads(registro.read_text(encoding="utf-8"))
             for base in (dado.get("bases") or {}).values():
                 execucoes += len((base or {}).get("execucoes") or [])
         except (OSError, ValueError):

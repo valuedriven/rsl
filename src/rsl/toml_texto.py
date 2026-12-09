@@ -15,6 +15,18 @@ import re
 _CONTROLE = re.compile(r"[\x00-\x08\x0b-\x1f\x7f]")
 
 
+class Literal(str):
+    """Texto que se grava em string literal, sem escape, ainda sem quebra de linha (a consulta
+    registrada: a aspa e a barra invertida aparecem como foram submetidas)."""
+
+
+def literal(v):
+    """`v` em string literal multilinha, se ela o guarda; senão, a forma de `texto`."""
+    if "'''" not in v and not _CONTROLE.search(v) and not v.endswith("'") and "\r" not in v:
+        return "'''\n" + v + "'''"
+    return texto(v)
+
+
 def texto(v):
     """Uma string TOML: literal multilinha se há quebra de linha e ela cabe; senão, entre aspas."""
     if "\n" in v and "'''" not in v and not _CONTROLE.search(v) and not v.endswith("'") \
@@ -27,6 +39,8 @@ def valor(v):
     """Um valor em linha: texto, número, booleano, lista ou tabela embutida."""
     if isinstance(v, bool):
         return "true" if v else "false"
+    if isinstance(v, Literal):
+        return literal(v)
     if isinstance(v, str):
         return texto(v)
     if isinstance(v, (int, float)):

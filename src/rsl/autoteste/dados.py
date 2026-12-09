@@ -13,7 +13,7 @@ import tempfile
 
 from .. import gramatica as G
 from ..config import Configuracao, relativo
-from ..dados import (CMD_IMPORTAR, cmd_pendencias, le_json, problemas_citacoes_execucoes,
+from ..dados import (CMD_IMPORTAR, cmd_pendencias, le_json, le_registro, problemas_citacoes_execucoes,
                      problemas_registro)
 from .fontes import com_fonte, fonte_de
 
@@ -23,7 +23,7 @@ def registro_ausente(ctx, g):
     execução com `execucoes importar`, e não reconstituir o registro."""
     cfg = ctx.config
     # O nome ausente fica na pasta da execução (a pasta é fechada); o arquivo não existe.
-    ausente = cfg.caminho("execucao.pasta") / "ausente_registro_autoteste.json"
+    ausente = cfg.caminho("execucao.pasta") / "ausente_registro_autoteste.toml"
     cx = ctx.com_config(Configuracao(cfg.com("execucao.registro", relativo(ausente)),
                                      cfg.arquivo))
     saida = io.StringIO()
@@ -225,7 +225,7 @@ def casos(ctx, g):
                                   "forma reservada")()),
     ]
 
-    reg, erro_r = le_json(cfg.caminho("execucao.registro"))
+    reg, erro_r = le_registro(cfg.caminho("execucao.registro"))
     if erro_r:
         g.nao_executa(erro_r, quantos=len(lista))
         return
