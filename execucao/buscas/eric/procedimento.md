@@ -1,6 +1,6 @@
 # Strings de busca — ERIC
 
-<!-- Gerado por `python3 -m rsl base gerar eric --gravar` a partir de `buscas/eric/` (adaptador.toml, sondagens.toml e estrategia.toml), do protocolo e do arquivo de sementes. Não editar: a edição à mão reprova em `documentos validar`. -->
+<!-- Gerado por `python3 -m rsl base gerar eric --gravar` a partir da pasta da base (`[execucao] buscas`: adaptador.toml, sondagens.toml e estrategia.toml), do protocolo e do arquivo de sementes. Não editar: a edição à mão reprova em `documentos validar`. -->
 
 ## 1. Estado de verificação da sintaxe e capacidades
 
@@ -76,7 +76,7 @@
 
 ### Declaração de cobertura
 
-Declarada em `buscas/eric/estrategia.toml`, `[cobertura]`; conferida por `python3 -m rsl documentos validar`.
+Declarada em `estrategia.toml` da pasta da base (`[execucao] buscas`), `[cobertura]`; conferida por `python3 -m rsl documentos validar`.
 
 | Parâmetro | Valor |
 | :--- | :--- |
@@ -89,11 +89,6 @@ Declarada em `buscas/eric/estrategia.toml`, `[cobertura]`; conferida por `python
 
 | Faceta | Termo fora da string | Motivo |
 | :--- | :--- | :--- |
-| FCT1 | educational ontological model | redução desta base |
-| FCT2 | massive open online course | redução desta base |
-| FCT2 | pedagogical | redução desta base |
-| FCT2 | pedagogy | redução desta base |
-| FCT2 | instructional design | redução desta base |
 | FCT2 | teacher training | redução desta base |
 
 ### `STR1` — string `#1` — 🟦 FCT1 — Artefatos de representação e organização do conhecimento — **âncora obrigatória**
@@ -273,7 +268,7 @@ EB5 = #1 AND #2                    (expressão de controle de sensibilidade)
 
 ## 5. Conjunto-semente e procedimento de recuperação das sementes
 
-Esperadas nesta base, conforme o protocolo. Estado de conferência e indexação declarada (`bases`) no arquivo de sementes (`[documentos] sementes`); recuperação medida por `python3 -m rsl recuperacao medir`.
+Esperadas nesta base, conforme o protocolo. Estado de conferência e indexação declarada (`bases`) no arquivo de sementes (`[protocolo] sementes`); recuperação medida por `python3 -m rsl recuperacao medir`.
 
 | # | Estudo | DOI ou identificador | Observação |
 | :---: | :--- | :--- | :--- |
@@ -396,7 +391,7 @@ Substituir a 4a pelas consultas abaixo, executando cada uma sem filtro de data; 
 
 ### Sondagens registradas
 
-Uma linha por sondagem com resultado registrado vigente, no bloco de resultados de `buscas/eric/sondagens.toml`. O roteiro completo de uma delas, para refazê-la, sai impresso, sem gravar, por `python3 -m rsl sondagem executar eric SDn`.
+Uma linha por sondagem com resultado registrado vigente, no bloco de resultados de `sondagens.toml` da pasta da base (`[execucao] buscas`). O roteiro completo de uma delas, para refazê-la, sai impresso, sem gravar, por `python3 -m rsl sondagem executar eric SDn`.
 
 | Sondagem | Objetivo | Leitura | Conclusão | Estado | Citação |
 | :--- | :--- | :--- | :--- | :--- | :--- |

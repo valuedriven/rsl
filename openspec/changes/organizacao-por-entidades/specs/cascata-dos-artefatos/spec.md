@@ -41,3 +41,18 @@ artefatos do projeto.
 #### Scenario: Artefato por chave
 - **WHEN** o componente `EXEC` declara `chave = "execucao.registro"`
 - **THEN** o panorama e o estado das arestas resolvem o caminho pela configuração
+
+### Requirement: Mapa do panorama derivado do grafo
+`projeto mostrar --mapa` SHALL derivar o encadeamento do mesmo grafo, com o estado de cada
+componente. Sem o arquivo de avaliação, o mapa mínimo MUST listar só os artefatos conhecidos
+e MUST NOT inventar arestas.
+
+#### Scenario: Mapa com grafo
+- **WHEN** o grafo existe e declara `FCT -> QT -> STR -> ENG -> PROC`
+- **THEN** `projeto mostrar --mapa` mostra essa cadeia, com `ok`, `defasado`, `ausente` ou
+  `não medido` por componente
+
+#### Scenario: Mapa sem grafo
+- **WHEN** o arquivo de `[gestao] avaliacao` não existe
+- **THEN** o mapa mínimo mostra os artefatos e diz que o grafo não está configurado, sem
+  arestas inventadas

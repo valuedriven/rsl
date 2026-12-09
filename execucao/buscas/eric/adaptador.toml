@@ -251,7 +251,7 @@ sondagem = "SD9"
 [[formas_da_base]]
 faceta = "FCT2"
 forma = "educational"
-motivo = "PENDENTE"
+motivo = "`educational` é forma desta base, fora do quadro da FCT2"
 
 [[formas_da_base]]
 faceta = "FCT2"
@@ -266,19 +266,19 @@ motivo = "`learner` e `learners` são forma desta base, fora do quadro da FCT2"
 [[formas_da_base]]
 faceta = "FCT1"
 forma = "metadata schema"
-motivo = "PENDENTE"
+motivo = "`metadata schema` é forma desta base, fora do quadro da FCT1"
 
 [[formas_da_base]]
 faceta = "FCT1"
 forma = "thesauri"
-motivo = "PENDENTE"
+motivo = "`thesauri` é forma desta base, fora do quadro da FCT1"
 
 [[formas_da_base]]
 faceta = "FCT1"
 forma = "ontology engineering"
-motivo = "PENDENTE"
+motivo = "`ontology engineering` é forma desta base, fora do quadro da FCT1"
 
 [[formas_da_base]]
 faceta = "FCT1"
 forma = "ontology design pattern"
-motivo = "PENDENTE"
+motivo = "`ontology design pattern` é forma desta base, fora do quadro da FCT1"

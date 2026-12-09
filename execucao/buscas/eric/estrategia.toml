@@ -64,31 +64,6 @@ FCT3 = ["en"]
 FCT4 = ["en"]
 
 [[reducao]]
-faceta = "FCT1"
-termo = "educational ontological model"
-motivo = "redução desta base"
-
-[[reducao]]
-faceta = "FCT2"
-termo = "massive open online course"
-motivo = "redução desta base"
-
-[[reducao]]
-faceta = "FCT2"
-termo = "pedagogical"
-motivo = "redução desta base"
-
-[[reducao]]
-faceta = "FCT2"
-termo = "pedagogy"
-motivo = "redução desta base"
-
-[[reducao]]
-faceta = "FCT2"
-termo = "instructional design"
-motivo = "redução desta base"
-
-[[reducao]]
 faceta = "FCT2"
 termo = "teacher training"
 motivo = "redução desta base"

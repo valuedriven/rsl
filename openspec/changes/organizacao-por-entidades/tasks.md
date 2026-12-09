@@ -62,7 +62,7 @@
       entidade, com os comentários atualizados
 - [x] 6.2 Plano dividido em um arquivo por seção, títulos e numeração inalterados
 - [x] 6.3 `avaliacao.toml`: componentes de artefato por `chave`
-- [ ] 6.4 Regenerar procedimentos (`base gerar --gravar`) e catálogo (`catalogo gerar`)
+- [x] 6.4 Regenerar procedimentos (`base gerar --gravar`) e catálogo (`catalogo gerar`)
 
 ## 7. Referências por chave
 
@@ -75,7 +75,7 @@
 
 ## 8. Specs
 
-- [ ] 8.1 Script que gera, a partir do mapeamento, os blocos MODIFIED dos requisitos das specs
+- [x] 8.1 Script que gera, a partir do mapeamento, os blocos MODIFIED dos requisitos das specs
       principais que citam caminho literal ou chave antiga, acrescentados aos deltas desta
       change; `openspec validate` e leitura do diff
 

@@ -96,3 +96,52 @@ quadro SHALL ser relatada como tal.
 #### Scenario: Gravação interrompida
 - **WHEN** a gravação do arquivo de termos falha depois de preparado o registro de consultas
 - **THEN** nenhum dos dois arquivos muda
+
+### Requirement: Manifesto na falha de fonte externa
+Quando a consulta dos termos pendentes do `termos buscar --gravar` for interrompida por fonte
+externa, o comando SHALL gravar, sob `[temporarios] pasta`, um arquivo Markdown
+`consulta_manual_termos_<AAAAMMDD-HHMMSS>.md`, antes de terminar com FONTE_EXTERNA. O arquivo
+MUST ser passivo: nenhuma requisição nova, nenhuma nova tentativa e nenhum navegador aberto; o
+código de saída MUST continuar FONTE_EXTERNA. Somente o `termos buscar --gravar` grava esse
+manifesto.
+
+#### Scenario: Falha no terceiro termo
+- **WHEN** o terceiro termo falha por erro de rede e os dois primeiros já foram gravados
+- **THEN** o manifesto é gravado, nenhuma quarta requisição é feita, os dois primeiros
+  continuam gravados e o comando termina com FONTE_EXTERNA
+
+#### Scenario: Nenhuma falha
+- **WHEN** todos os termos pendentes são consultados sem falha
+- **THEN** nenhum manifesto é gravado
+
+#### Scenario: Plano sem gravação
+- **WHEN** `termos buscar` é executado sem `--gravar`
+- **THEN** nenhuma requisição é feita e nenhum manifesto é gravado
+
+#### Scenario: Outro comando que consulta
+- **WHEN** `termos validar --gravar` ou `versoes validar` falha por fonte externa
+- **THEN** nenhum manifesto de consulta manual é gravado
+
+### Requirement: Falha ao gravar o manifesto
+Se o manifesto não puder ser gravado, o comando SHALL terminar com FONTE_EXTERNA, nomear a causa
+original e a falha ao gravar o arquivo, sem mascarar o erro original.
+
+#### Scenario: Arquivo não pode ser gravado
+- **WHEN** o arquivo não pode ser criado em `[temporarios] pasta`
+- **THEN** o comando termina com FONTE_EXTERNA, nomeia a causa original e a falha do manifesto,
+  e o registro já gravado permanece
+
+### Requirement: Planilha de validação nomeada pela configuração
+O caminho e o nome do arquivo de termos e do registro de consultas terminológicas SHALL vir
+do `config.toml`, em `[protocolo] termos` e `[execucao] consultas`.
+
+#### Scenario: Arquivo de decisões
+- **WHEN** a configuração é a do projeto
+- **THEN** a decisão sobre o termo, com o aceite do ReT, fica no arquivo de termos
+  (`controle_terminologico.toml`), e a recomendação, no registro de consultas
+  (`consultas_terminologicas.toml`)
+
+#### Scenario: Caminho alterado
+- **WHEN** o pesquisador muda `[protocolo] termos` ou `[execucao] consultas`
+- **THEN** o comando seguinte usa o caminho novo, sem alteração de código, e o caminho
+  antigo não é lido

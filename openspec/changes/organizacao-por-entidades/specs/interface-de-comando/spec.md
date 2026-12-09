@@ -235,6 +235,282 @@ com o código CONFIGURACAO, e a mensagem MUST dizer que a planilha de aderência
 - **WHEN** o autoteste reintroduz o grupo `sondagens` no parser
 - **THEN** o caso de nome antigo recusado falha
 
+### Requirement: Ponto de entrada único
+Toda operação SHALL ser executada por `python3 -m rsl <subcomando>`, a partir da raiz do
+projeto. Os subcomandos canônicos SHALL ser estes:
+
+- `documentos validar`;
+- `dados validar`;
+- `gramatica mostrar`;
+- `projeto mostrar` e `projeto avaliar`;
+- `pendencias mostrar`;
+- `dependencias mostrar <componente>`, `dependencias validar` e `dependencias atualizar`;
+- `autoteste executar`;
+- `configuracao mostrar`;
+- `termos validar`, `termos padronizar`, `termos buscar` e `termos sugerir`;
+- `versoes validar <faceta> <idioma> <termo>...`;
+- `strings gerar`;
+- `catalogo gerar`;
+- `cobertura ensaiar`, `recuperacao medir`, `recuperacao diagnosticar <base>`,
+  `fidelidade medir`, `sensibilidade medir`, `sensibilidade diagnosticar <base>`,
+  `sensibilidade simular <base>` e `indicadores gerar [<base>]`;
+- `sementes sincronizar`;
+- `base iniciar <base>`, `sondagem executar <base> [<SDn>]` e `base gerar [<base>]`;
+- `execucoes importar`, `execucoes obter`, `execucoes versoes` e `execucoes expurgar`;
+- `registros deduplicar`, `registros complementar` e `registros derivar`;
+- `expressoes derivar`;
+- `filtragem derivar`.
+
+Os nomes antigos de comando definidos nas changes `namespace-de-comandos-e-skills`,
+`padronizar-comandos` e `refatoracao-terminologica` MUST NOT ser aceitos, conforme os
+requisitos “Nomes antigos recusados” e “Nomes retirados pela refatoração terminológica”.
+Os scripts `src/protocolo.py`, `src/derivar_expressoes.py`, `src/validar_termos.py` e
+`src/gen_semente.py` MUST NOT continuar existindo como ponto de entrada. Os subcomandos
+`termos sondar`, `termos exportar`, `termos importar` e `termos recomendar` MUST NOT
+existir, porque `termos validar` e `termos buscar` os absorveram. Os subcomandos
+`sementes copiar`, `sementes metadados` e `sementes completar` MUST NOT existir, porque
+`sementes sincronizar` os absorveu: a cópia, os metadados e o complemento são etapas dele. O
+subcomando `aderencia planilhar` MUST NOT existir, porque a planilha de aderência foi
+retirada. Os grupos `procedimentos`, `sondagens`, `busca` e `triagem` MUST NOT existir: os
+passos de preparação da base passaram ao grupo `base`, e a ordem de leitura da 1ª filtragem,
+ao grupo `filtragem`.
+
+#### Scenario: Ajuda
+- **WHEN** se executa `python3 -m rsl` sem subcomando
+- **THEN** a ajuda lista apenas os subcomandos canônicos, inclusive `base`, `filtragem`,
+  `projeto mostrar` e `projeto avaliar`, não lista `busca` nem `triagem`, e a saída tem o
+  código USO
+
+#### Scenario: Ajuda do subcomando de geração
+- **WHEN** se executa `python3 -m rsl strings gerar -h`
+- **THEN** a ajuda mostra a opção `--gravar` e diz que, sem ela, nada é gravado
+
+#### Scenario: Ajuda da geração dos procedimentos
+- **WHEN** se executa `python3 -m rsl base gerar -h`
+- **THEN** a ajuda mostra a base opcional e a opção `--gravar`. Diz também que, sem a
+  base, o comando age sobre todas as bases, que, sem `--gravar`, nada é gravado, e que o
+  procedimento é saída e se edita pela fonte
+
+#### Scenario: Ajuda do início da fonte
+- **WHEN** se executa `python3 -m rsl base iniciar -h`
+- **THEN** a ajuda diz que o comando cria a fonte de uma base já registrada no protocolo, com
+  os campos não deriváveis marcados `PENDENTE`, e que não sobrescreve fonte existente
+
+#### Scenario: Ajuda do registro da execução
+- **WHEN** se executa `python3 -m rsl execucoes importar -h`
+- **THEN** a ajuda mostra `--retorno`, `--data-hora` e `--filtro`, e diz que a execução é
+  importada para a coleção do Zotero
+
+#### Scenario: Ajuda da reobtenção da exportação
+- **WHEN** se executa `python3 -m rsl execucoes obter -h`
+- **THEN** a ajuda diz que a exportação é reobtida da coleção da execução e gravada no cache
+
+#### Scenario: Ajuda da deduplicação
+- **WHEN** se executa `python3 -m rsl registros deduplicar -h`
+- **THEN** a ajuda mostra a opção `--gravar` e diz que, sem ela, nada é movido nem gravado
+
+#### Scenario: Ajuda das ações da derivação
+- **WHEN** se executa `python3 -m rsl expressoes derivar -h`, `python3 -m rsl registros derivar -h`
+  ou `python3 -m rsl filtragem derivar -h`
+- **THEN** a ajuda nomeia o arquivo que a ação grava e remete às outras duas
+
+#### Scenario: Script antigo
+- **WHEN** se procura `src/protocolo.py` ou `src/gen_semente.py`
+- **THEN** o arquivo não existe, e nenhum documento do projeto cita o script antigo como
+  comando
+
+#### Scenario: Sincronização retirada
+- **WHEN** se executa `python3 -m rsl sementes sincronizar`
+- **THEN** o comando não lê nem grava `data/sementes.json`, e nenhum documento do projeto cita
+  a reconciliação desse arquivo como comando
+
+#### Scenario: Ajuda da sincronização das sementes
+- **WHEN** se executa `python3 -m rsl sementes sincronizar -h`
+- **THEN** a ajuda mostra as opções `--gravar` e `--sementes`, diz que o arquivo de sementes
+  comanda a coleção e que, sem `--gravar`, nada é gravado no Zotero nem na cópia, e nomeia as
+  etapas encadeadas
+
+#### Scenario: Catálogo no ponto de entrada
+- **WHEN** se executa `python3 -m rsl catalogo gerar -h`
+- **THEN** a ajuda descreve a geração do catálogo e a saída não tem código de erro
+
+#### Scenario: Comando canônico agrupado
+- **WHEN** se executa `python3 -m rsl recuperacao medir`
+- **THEN** a operação mede a recuperação das sementes
+
+#### Scenario: Ensaio seco sem planilha
+- **WHEN** se executa `python3 -m rsl cobertura ensaiar`
+- **THEN** o ensaio seco é impresso e nenhum arquivo é gravado
+
+#### Scenario: Ajuda do complemento do Zotero
+- **WHEN** se executa `python3 -m rsl sementes completar`, `sementes copiar` ou
+  `sementes metadados`
+- **THEN** a saída tem o código USO, nada é consultado nem gravado, e nenhum documento do
+  projeto cita o subcomando como comando
+
+#### Scenario: Ajuda da avaliação
+- **WHEN** se executa `python3 -m rsl projeto avaliar -h`
+- **THEN** a ajuda mostra `--detalhado`, `--json` e `--secao`, e diz que o comando não grava
+  arquivo
+
+#### Scenario: Ajuda do panorama
+- **WHEN** se executa `python3 -m rsl projeto mostrar -h`
+- **THEN** a ajuda mostra `--mapa`, `--etapas`, `--fluxo` e `--json`, e diz que o comando não
+  grava arquivo e não acessa rede
+
+#### Scenario: Panorama canônico
+- **WHEN** se executa `python3 -m rsl projeto mostrar`
+- **THEN** a saída traz a etapa, os artefatos, as execuções, as métricas, as pendências e o
+  próximo passo, sem exigir outra conferência
+
+#### Scenario: Impacto canônico
+- **WHEN** se executa `python3 -m rsl dependencias mostrar QT3`
+- **THEN** a saída lista os dependentes do componente, com a ação de cada aresta
+
+#### Scenario: Cascata canônica
+- **WHEN** se executa `python3 -m rsl dependencias validar`
+- **THEN** a saída relata o estado de cada aresta do grafo
+
+#### Scenario: Subcomandos de termos absorvidos
+- **WHEN** se executa `python3 -m rsl termos sondar`, `termos exportar`, `termos importar` ou
+  `termos recomendar`
+- **THEN** a saída tem o código USO, nada é consultado nem gravado, e nenhum documento do
+  projeto cita o subcomando como comando
+
+#### Scenario: Ajuda do controle terminológico
+- **WHEN** se executa `python3 -m rsl termos validar -h`
+- **THEN** a ajuda mostra `--gravar` e `--listar`, não pede base, diz que sem `--gravar`
+  nada é gravado e a consulta fica restrita às células pendentes de idioma, e descreve as
+  ações do `--gravar` sobre a célula pendente, as duplicatas, a adoção, a substituição, a
+  mudança de linha e as STRs
+
+#### Scenario: Ajuda do controle terminológico
+- **WHEN** se executa `python3 -m rsl termos -h`
+- **THEN** a ajuda lista `validar`, `padronizar`, `buscar` e `sugerir`
+
+#### Scenario: Ajuda da atualização
+- **WHEN** se executa `python3 -m rsl dependencias atualizar -h`
+- **THEN** a ajuda mostra a opção `--gravar` e diz que, sem ela, nada é gravado, e que só as
+  ações `regenerar` com comando declarado são executadas
+
+#### Scenario: Padronização na ajuda
+- **WHEN** se executa `python3 -m rsl termos padronizar -h`
+- **THEN** a ajuda mostra a opção `--gravar` e diz que, sem ela, nada é gravado e nenhuma
+  requisição é feita
+
+### Requirement: Códigos de saída semânticos
+Todo subcomando SHALL terminar com um destes códigos, e com nenhum outro:
+
+| Código | Nome | Quando |
+| --- | --- | --- |
+| 0 | OK | a operação terminou e nada reprovou |
+| 1 | REPROVADO | uma conferência ou uma condição de aceite reprovou o conteúdo: problema de coerência, `execucoes importar` recusado, fidelidade acima do limiar, autoteste com caso que falhou |
+| 2 | USO | argumento ou subcomando inválido |
+| 3 | CONFIGURACAO | `config.toml` ausente, inválido ou incompleto, ou `[protocolo] busca` que aponta arquivo inexistente |
+| 4 | PROTOCOLO_ILEGIVEL | protocolo ou procedimento de busca fora da gramática que o leitor exige |
+| 5 | DADOS | arquivo alimentado, exportação ou arquivo de entrada ausente ou ilegível |
+| 6 | PARCIAL | autoteste sem falha, com casos não executados |
+| 7 | FONTE_EXTERNA | fonte externa com erro, bloqueio, captcha ou limite excedido |
+
+Quando mais de uma condição ocorre, vale a de maior gravidade, nesta ordem: CONFIGURACAO,
+PROTOCOLO_ILEGIVEL, DADOS, FONTE_EXTERNA, REPROVADO, PARCIAL.
+
+#### Scenario: Protocolo ilegível não é reprovação
+- **WHEN** o protocolo não tem a seção "Expressões de busca" e se executa `documentos validar`
+- **THEN** a saída tem o código PROTOCOLO_ILEGIVEL, e não REPROVADO, e a mensagem nomeia a
+  seção
+
+#### Scenario: Coerência reprovada
+- **WHEN** o protocolo é legível e uma STR tem termo fora do quadro da sua faceta
+- **THEN** `documentos validar` sai com REPROVADO
+
+#### Scenario: Configuração inválida
+- **WHEN** o `config.toml` não é TOML válido
+- **THEN** qualquer subcomando sai com CONFIGURACAO, e a mensagem nomeia o arquivo
+
+#### Scenario: Arquivo alimentado ausente
+- **WHEN** o arquivo de `[execucao] registro` não existe e se executa `expressoes derivar`
+- **THEN** a saída tem o código DADOS, e a mensagem nomeia o arquivo
+
+#### Scenario: Autoteste parcial
+- **WHEN** o autoteste não tem falha e tem casos não executados
+- **THEN** a saída tem o código PARCIAL, e não OK
+
+### Requirement: Convenção de nomes
+Os subcomandos SHALL ser `<componente> <ação> [<alvo>...]`, com a ação no infinitivo, em
+português e sem acento, e o componente um substantivo do domínio (`documentos`, `dados`,
+`gramatica`, `projeto`, `pendencias`, `dependencias`, `autoteste`, `configuracao`, `termos`,
+`versoes`, `strings`, `catalogo`, `cobertura`, `recuperacao`, `fidelidade`, `sensibilidade`,
+`indicadores`, `sementes`, `busca`, `sondagem`, `execucoes`, `registros`, `expressoes`,
+`triagem`). Não há exceção: todo subcomando tem componente e ação. Os arquivos que os
+subcomandos gravam SHALL seguir estas regras:
+
+- `snake_case`, em português e sem acento;
+- o nome é o substantivo do conteúdo;
+- quando há um arquivo por chave (expressão, base), o sufixo é a chave em minúsculas, e
+  com duas chaves, a base antes da expressão (`fidelidade_wos_eb2.csv`,
+  `sensibilidade_wos.toml`).
+
+O nome de cada arquivo de entrada e de saída SHALL vir do `config.toml`: o das saídas
+regeneráveis, de `[saidas]`; o do juízo do pesquisador sobre os resultados, de `[execucao] sensibilidade`.
+
+#### Scenario: Saída por expressão
+- **WHEN** `fidelidade medir wos EB2` confere a EB2 na WoS
+- **THEN** a saída gravada se chama `fidelidade_wos_eb2.csv`
+
+#### Scenario: Planilha de validação
+- **WHEN** a configuração é a do projeto
+- **THEN** o arquivo de termos se chama `controle_terminologico.toml` e o registro de
+  consultas, `consultas_terminologicas.toml`, e não há arquivo de resultado técnico
+
+#### Scenario: Ação nominal recusada
+- **WHEN** se tenta registrar um comando cuja ação é substantivo, como a validação do grupo
+  `termos`
+- **THEN** o nome canônico é `termos validar`, e o substantivo não é aceito como comando
+
+#### Scenario: Arquivo de sensibilidade
+- **WHEN** `sensibilidade medir wos` grava a amostra da WoS
+- **THEN** o arquivo se chama `sensibilidade_wos.toml` e o nome vem de `[execucao] sensibilidade`
+
+#### Scenario: Saídas da sensibilidade
+- **WHEN** `sensibilidade medir wos` roda
+- **THEN** a visão de leitura se chama `leitura_sensibilidade_wos.md` e a perda
+  `perda_wos.csv`, com os nomes de `[saidas] leitura_sensibilidade` e `[saidas] perda`
+
+### Requirement: Saída do relatório de indicadores na configuração
+`[saidas] indicadores` SHALL nomear o arquivo do relatório de indicadores, gravado na pasta de
+`[saidas]`, fora do controle de versão. A chave ausente MUST terminar com CONFIGURACAO,
+nomeando-a.
+
+#### Scenario: Configuração do projeto
+- **WHEN** a configuração do projeto é lida
+- **THEN** o relatório de indicadores resolve `indicadores_busca.md` na pasta de `[saidas]`
+
+#### Scenario: Chave ausente
+- **WHEN** o `config.toml` não traz `[saidas] indicadores`
+- **THEN** `indicadores gerar` sai com CONFIGURACAO, nomeando a chave
+
+### Requirement: Nomes retirados pela refatoração terminológica
+Os comandos `busca iniciar`, `busca gerar` e `triagem derivar` MUST terminar com o código
+USO, sem executar operação e sem gravar, e MUST NOT encaminhar a `base iniciar`,
+`base gerar` ou `filtragem derivar` nem aceitar alias. O autoteste SHALL provar a recusa,
+com contraprova de que o canônico é aceito, e SHALL falhar quando o nome antigo é
+reintroduzido numa cópia do parser.
+
+#### Scenario: Geração pelo grupo antigo
+- **WHEN** se executa `python3 -m rsl busca gerar wos --gravar`
+- **THEN** a saída tem o código USO, o `procedimento.md` da pasta `wos` de `[execucao] buscas` não muda, e `base gerar wos`
+  é aceito pelo parser
+
+#### Scenario: Ordem da filtragem pelo nome antigo
+- **WHEN** se executa `python3 -m rsl triagem derivar`
+- **THEN** a saída tem o código USO, nenhum arquivo é gravado, e `filtragem derivar` é aceito
+  pelo parser
+
+#### Scenario: Recusa desligada
+- **WHEN** o autoteste reintroduz o grupo `busca` numa cópia do parser
+- **THEN** o caso de nome retirado falha
+
 ## ADDED Requirements
 
 ### Requirement: Migração lê os arquivos anteriores por argumento
