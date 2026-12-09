@@ -30,10 +30,11 @@ EXPRESSAO_CONTROLE = "expressão de controle"
 PROTOCOLO = "protocolo"
 FONTE = "fonte do procedimento de busca"
 SEMENTES = "arquivo de sementes"
-FLEXOES = "arquivo de exceções de flexão"
+TERMOS = "arquivo de termos"
+CONSULTAS = "registro de consultas terminológicas"
 SONDAGEM = "bloco de resultados do sondagens.toml"
 AVALIACAO = "arquivo de avaliação"
-DOCUMENTOS = (PROTOCOLO, FONTE, SEMENTES, FLEXOES, SONDAGEM, AVALIACAO)
+DOCUMENTOS = (PROTOCOLO, FONTE, SEMENTES, TERMOS, CONSULTAS, SONDAGEM, AVALIACAO)
 # O procedimento de busca de cada base é saída de geração: não tem grupo no contrato.
 PROCEDIMENTO = "procedimento de busca"
 # O guia de procedimentos é lido pelo catálogo (`catalogo.py`), e a sua forma é o contrato
@@ -692,7 +693,7 @@ TRECHO_REGRA = TrechoRegra(
     descricao="a regra remete à tabela de parâmetros; percentual nela reprova")
 
 # ============================================================== arquivo de sementes
-# O caminho do arquivo vem do config.toml (`[documentos] sementes`), não da gramática.
+# O caminho do arquivo vem do config.toml (`[protocolo] sementes`), não da gramática.
 A = SEMENTES
 
 TT_SEMENTES = TabelaToml(
@@ -708,12 +709,12 @@ def _campo(chave, tipo_valor, descricao, exigencia=EXIGIDO):
 
 _OPC = "campo opcional: ausente equivale a vazio; presente e de outro tipo, reprova"
 # Esquema mínimo: o controle e o juízo do pesquisador. Os dados bibliográficos, o resumo e as
-# palavras-chave vêm do item da cópia da coleção do Zotero (`[dados] zotero`), ligado pelo
+# palavras-chave vêm do item da cópia da coleção do Zotero (`[temporarios] zotero`), ligado pelo
 # DOI; os campos bibliográficos, `facetas` e `veiculo_conferido` reprovam como desconhecidos.
 C_ID = _campo("id", "texto", "ausente, de outro tipo, fora da forma SEn, repetido ou fora "
                              "da sequência a partir de SE1, sem lacuna, reprova")
 C_DOI = _campo("doi", "texto", "liga a semente ao item da cópia da coleção do Zotero "
-                               "(`[dados] zotero`); ausente, vazio, fora da forma 10.x/… ou "
+                               "(`[temporarios] zotero`); ausente, vazio, fora da forma 10.x/… ou "
                                "repetido (sem distinção de caixa) reprova")
 C_REFERENCIA_CURTA = _campo(
     "referencia_curta", "texto",
@@ -749,7 +750,7 @@ F_DOI = FrasePadrao("doi", A, None, "10.<prefixo>/<sufixo>  (no campo doi, sem `
 
 
 # ======================================================== fonte do procedimento de busca
-# Cada base tem a sua pasta (`[documentos] buscas`, padrão com `{sigla}`), fechada, com
+# Cada base tem a sua pasta (`[execucao] buscas`, padrão com `{sigla}`), fechada, com
 # quatro arquivos de nome fixo: três TOML de esquema fechado, que se editam e formam a fonte
 # do procedimento de busca, cada um com uma natureza, e o procedimento, SAÍDA de
 # `base gerar`, sem gramática de leitura. A prosa fica na tabela `[prosa]` de cada
@@ -784,6 +785,7 @@ def arquivo(papel):
 # papel do arquivo. `[prosa]` se reparte por campo (`PROSA_DO_ARQUIVO`).
 ARQUIVO_DA_TABELA = {
     "sintaxe": "adaptador", "regras_de_montagem": "adaptador", "adaptador": "adaptador",
+    "formas_da_base": "adaptador",
     "sondagens": "sondagens", "resultados": "sondagens",
     "ressalvas": "estrategia", "criterios": "estrategia", "cobertura": "estrategia",
     "reducao": "estrategia", "composicao": "estrategia", "consultas_de_campo": "estrategia",
@@ -1450,22 +1452,23 @@ NEGACAO = re.compile(r"\bNOT\b")
 SECOES_DO_PROCEDIMENTO = tuple(ESQUELETO[f"s{n}"] for n in range(1, 8))
 TEXTO_FIXO = {
     "aviso": "<!-- Gerado por `python3 -m rsl base gerar {sigla} --gravar` a partir "
-             "de `{fonte}` (adaptador.toml, sondagens.toml e estrategia.toml), do protocolo "
+             "da pasta da base (`[execucao] buscas`: adaptador.toml, sondagens.toml e "
+             "estrategia.toml), do protocolo "
              "e do arquivo de sementes. Não editar: a edição à mão reprova em `documentos "
              "validar`. -->",
     "s3_intro": "`STRn` é o identificador do protocolo e `#n` o número da string na "
                 "composição. Mapa das facetas: {mapa}.",
-    "s3_declaracao": "Declarada em `{estrategia}`, `[cobertura]`; conferida por `python3 -m "
+    "s3_declaracao": "Declarada em `estrategia.toml` da pasta da base (`[execucao] buscas`), `[cobertura]`; conferida por `python3 -m "
                      "rsl documentos validar`.",
     "s3_reducao": "**Redução desta base.**",
     "s7_registradas": "Uma linha por sondagem com resultado registrado vigente, no bloco de "
-                      "resultados de `{sondagens}`. O roteiro completo de uma delas, para "
+                      "resultados de `sondagens.toml` da pasta da base (`[execucao] buscas`). O roteiro completo de uma delas, para "
                       "refazê-la, sai impresso, sem gravar, por `python3 -m rsl sondagem executar "
                       "{sigla} SDn`.",
     "s7_seguranca": "Uma consulta por vez, sem nova tentativa automática; parar diante de "
                     "captcha, aviso de atividade atípica ou bloqueio, e registrar com "
                     "`python3 -m rsl sondagem executar {sigla} SDn --retorno …`.",
-    "s7_nenhuma": "Nenhuma sondagem declarada em `{sondagens}`.",
+    "s7_nenhuma": "Nenhuma sondagem declarada em `sondagens.toml` da pasta da base (`[execucao] buscas`).",
     "fidelidade": "- **Fidelidade:** divergência acima de `divergencia_fidelidade` "
                   "(`python3 -m rsl configuracao mostrar`) entre {expressoes} executadas e "
                   "derivadas reprova a derivação.",
@@ -1478,7 +1481,7 @@ TEXTO_FIXO = {
                     "exige execução direta antes do relato.",
     "s5_intro": "Esperadas nesta base, conforme o protocolo. Estado de conferência e "
                 "indexação declarada (`bases`) no arquivo de sementes "
-                "(`[documentos] sementes`); recuperação medida por "
+                "(`[protocolo] sementes`); recuperação medida por "
                 "`python3 -m rsl recuperacao medir`.",
     "s5_procedimento": "**Procedimento.** *Etapa 1:* buscar o título entre aspas, sem "
                        "recorte temporal e sem as expressões; semente não indexada sai do "
@@ -1562,24 +1565,97 @@ NATUREZA_INICIO = {"adaptador": "Sintaxe e capacidades", "sondagens": "Sondagens
                    "estrategia": "Estratégia"}
 
 
-# ============================================================ arquivo de exceções de flexão
-X = FLEXOES
-T_RAIZ_FLEXOES = TabelaFonte("flexoes", X, "", exigencia=OPCIONAL,
-                             descricao="arquivo ausente: nenhuma exceção; TOML inválido ou "
-                                       "chave fora do esquema reprova")
-T_EXCECOES = TabelaFonte("flexoes.excecoes", X, "excecoes", multipla=True, minimo=0,
-                         descricao="exceção repetida para o mesmo termo e idioma reprova; "
-                                   "exceção de termo fora de toda STR é relatada")
-CampoFonte(T_EXCECOES, "termo", "texto")
-CampoFonte(T_EXCECOES, "idioma", "texto", descricao="idioma do quadro")
-D_TIPO_EXCECAO = CampoFonte(T_EXCECOES, "tipo", "texto",
-                            dominio=("irregular", "nao_contavel", "vetada"),
-                            descricao="`irregular` e `vetada` exigem `formas`")
-EXC_IRREGULAR, EXC_NAO_CONTAVEL, EXC_VETADA = D_TIPO_EXCECAO.dominio
-CampoFonte(T_EXCECOES, "formas", "lista de textos", OPCIONAL,
+# ====================================================================== arquivo de termos
+X = TERMOS
+T_RAIZ_TERMOS = TabelaFonte("termos", X, "", exigencia=OPCIONAL,
+                            descricao="arquivo ausente: nenhuma decisão nem contagem; TOML "
+                                      "inválido ou chave fora do esquema reprova")
+T_TERMOS = TabelaFonte("termos.termos", X, "termos", multipla=True, exigencia=OPCIONAL,
+                       minimo=0,
+                       descricao="uma tabela por termo do quadro, identificada por faceta, "
+                                 "idioma e termo; chave repetida reprova; a tabela sem termo "
+                                 "no quadro, ou o termo sem tabela, é dessincronia")
+CampoFonte(T_TERMOS, "faceta", "texto", descricao="faceta do quadro (FCTn)")
+CampoFonte(T_TERMOS, "idioma", "texto", descricao="idioma do quadro")
+CampoFonte(T_TERMOS, "termo", "texto", descricao="o termo, na grafia do quadro")
+CampoFonte(T_TERMOS, "recusa_padronizacao", "texto", OPCIONAL,
+           descricao="o motivo da recusa da padronização pelo ReT")
+CampoFonte(T_TERMOS, "termo_adotado", "texto", OPCIONAL,
+           descricao="a forma aceita, quando diferente do termo do quadro")
+CampoFonte(T_TERMOS, "aceite_ReT", "booleano", OPCIONAL,
+           descricao="aceite do ReT; ausente é sem decisão")
+D_CONTAGEM = CampoFonte(T_TERMOS, "contagem", "texto", OPCIONAL,
+                        dominio=("irregular", "nao_contavel", "vetada"),
+                        descricao="`irregular` e `vetada` exigem `formas`; `nao_contavel` não "
+                                  "as admite; toda contagem exige `origem`")
+EXC_IRREGULAR, EXC_NAO_CONTAVEL, EXC_VETADA = D_CONTAGEM.dominio
+CampoFonte(T_TERMOS, "formas", "lista de textos", OPCIONAL,
            descricao="irregular: as formas de plural; vetada: a forma que não se usa")
-CampoFonte(T_EXCECOES, "origem", "texto", descricao="fonte ou decisão que sustenta a "
-                                                    "exceção")
+CampoFonte(T_TERMOS, "origem", "texto", OPCIONAL,
+           descricao="fonte ou decisão que sustenta a contagem; exigida com `contagem`")
+CampoFonte(T_TERMOS, "equivale", "lista de textos", OPCIONAL,
+           descricao="termos do quadro, da mesma faceta e de outro idioma, na forma "
+                     "\"<termo> (<idioma>)\"; termo ausente do quadro reprova; a "
+                     "equivalência não precisa ser recíproca")
+CampoFonte(T_TERMOS, "nota_escopo", "texto", OPCIONAL,
+           descricao="nota de escopo do termo")
+_MOTIVO_DO_SCRIPT = ("campo do script, do registro de consultas (`[execucao] consultas`)")
+for _c in ("consultado_em", "origem_da_consulta", "termos_localizados", "termo_recomendado",
+           "recomendacao"):
+    T_TERMOS.retirados[_c] = _MOTIVO_DO_SCRIPT
+T_PALAVRAS = TabelaFonte("termos.palavras", X, "palavras", multipla=True, exigencia=OPCIONAL,
+                         minimo=0,
+                         descricao="contagem da palavra principal de uma locução (a última em "
+                                   "`en`; a primeira em `pt` e `es`), nas mesmas regras de "
+                                   "`[[termos]]`; palavra repetida no idioma reprova; não é "
+                                   "sincronizada com o quadro")
+CampoFonte(T_PALAVRAS, "forma", "texto", descricao="a palavra, na grafia do quadro")
+CampoFonte(T_PALAVRAS, "idioma", "texto", descricao="idioma do quadro")
+CampoFonte(T_PALAVRAS, "contagem", "texto", dominio=("irregular", "nao_contavel", "vetada"),
+           descricao="`irregular` e `vetada` exigem `formas`; `nao_contavel` não as admite")
+CampoFonte(T_PALAVRAS, "formas", "lista de textos", OPCIONAL,
+           descricao="irregular: as formas de plural da palavra; vetada: a forma que não se "
+                     "usa")
+CampoFonte(T_PALAVRAS, "origem", "texto",
+           descricao="fonte ou decisão que sustenta a contagem")
+
+# ============================================================ registro de consultas
+C = CONSULTAS
+T_RAIZ_CONSULTAS = TabelaFonte("consultas", C, "", exigencia=OPCIONAL,
+                               descricao="arquivo ausente: nenhum termo consultado; TOML "
+                                         "inválido ou chave fora do esquema reprova")
+T_CONSULTAS = TabelaFonte("consultas.termos", C, "termos", multipla=True,
+                          exigencia=OPCIONAL, minimo=0,
+                          descricao="uma tabela por termo do quadro, só com campos do "
+                                    "script; campo de decisão (`aceite_ReT`, `termo_adotado`, "
+                                    "`recusa_padronizacao`), campo desconhecido, campo "
+                                    "retirado ou chave repetida reprova")
+CampoFonte(T_CONSULTAS, "faceta", "texto", descricao="faceta do quadro (FCTn)")
+CampoFonte(T_CONSULTAS, "idioma", "texto", descricao="idioma do quadro")
+CampoFonte(T_CONSULTAS, "termo_informado", "texto", descricao="o termo, na grafia do quadro")
+CampoFonte(T_CONSULTAS, "consultado_em", "texto", OPCIONAL,
+           descricao="marcador de congelamento; ausente é termo aguardando consulta")
+CampoFonte(T_CONSULTAS, "origem_da_consulta", "texto", OPCIONAL,
+           dominio=("automática", "manual"),
+           descricao="`manual` só no termo interrompido por fonte externa; exige "
+                     "`consultado_em`")
+CampoFonte(T_CONSULTAS, "termos_localizados", "lista de textos", OPCIONAL,
+           descricao="termos devolvidos, cada um com o instrumento entre parênteses; sem "
+                     "nada devolvido, `[\"sem sugestões\"]`")
+CampoFonte(T_CONSULTAS, "termo_recomendado", "texto", OPCIONAL,
+           descricao="o rótulo recomendado, na forma base e em caixa baixa")
+CampoFonte(T_CONSULTAS, "recomendacao", "texto", OPCIONAL, dominio=("descritor", "sinônimo"),
+           descricao="descritor ou sinônimo; ausente sem recomendação")
+for _c, _m in (("aceite_ReT", "decisão do pesquisador, do arquivo de termos "
+                              "(`[protocolo] termos`)"),
+               ("termo_adotado", "decisão do pesquisador, do arquivo de termos "
+                                 "(`[protocolo] termos`)"),
+               ("recusa_padronizacao", "decisão do pesquisador, do arquivo de termos "
+                                       "(`[protocolo] termos`)"),
+               ("instrumento", "as respostas passaram ao campo `termos_localizados`"),
+               ("termo_encontrado", "as respostas passaram ao campo `termos_localizados`"),
+               ("encontrados", "as respostas passaram ao campo `termos_localizados`")):
+    T_CONSULTAS.retirados[_c] = _m
 
 
 # ======================================================= resultado de sondagem registrado
@@ -1635,7 +1711,7 @@ CampoFonte(T_RES_SONDAGEM, "leitura_origem", "texto", OPCIONAL,
                      "declarada por `--leitura`; gravada por `sondagem executar` e coberta pelo "
                      "selo; ausente só nos resultados registrados antes do campo")
 CampoFonte(T_RES_SONDAGEM, "exportacao", "tabela", OPCIONAL,
-           descricao="exportação usada na sondagem, em `[dados] temporarios`, fora do "
+           descricao="exportação usada na sondagem, em `[temporarios] pasta`, fora do "
                      "controle de versão: {arquivo, sha256, registros, com_titulo, com_resumo, "
                      "com_palavras_chave, com_doi}, calculados por `sondagem executar "
                      "--exportacao`; com o arquivo presente e SHA-256 diferente, reprova")
@@ -1651,7 +1727,7 @@ CampoFonte(T_RES_SONDAGEM, "selo", "texto",
 
 
 # ================================================================ arquivo de avaliação
-# A rubrica e o grafo do projeto, localizados por `[documentos] avaliacao`. O arquivo é
+# A rubrica e o grafo do projeto, localizados por `[gestao] avaliacao`. O arquivo é
 # editado pelo pesquisador; nenhum subcomando o grava. A validação semântica (componente
 # existente, verificação registrada, aresta imposta, grafo acíclico) é de `avaliacao.rubrica`;
 # a gramática descreve só a forma.
@@ -1678,13 +1754,16 @@ CampoFonte(T_COMPONENTES, "nome", "texto")
 D_FONTE_COMPONENTE = CampoFonte(
     T_COMPONENTES, "fonte", "texto", dominio=("protocolo", "codigo", "artefato"),
     descricao="protocolo: existe no protocolo; codigo: exige `modulo` existente; artefato: "
-              "exige `caminho`")
+              "exige `chave`")
 CampoFonte(T_COMPONENTES, "ancora", "texto", OPCIONAL,
            descricao="âncora no documento de origem, quando houver")
 CampoFonte(T_COMPONENTES, "modulo", "texto", OPCIONAL,
            descricao="módulo do código, relativo a `src/`; exigido com `fonte = \"codigo\"`")
-CampoFonte(T_COMPONENTES, "caminho", "texto", OPCIONAL,
-           descricao="caminho do artefato; exigido com `fonte = \"artefato\"`")
+CampoFonte(T_COMPONENTES, "chave", "texto", OPCIONAL,
+           descricao="chave de caminho do `config.toml`, como `execucao.registro`; exigida "
+                     "com `fonte = \"artefato\"`; o caminho se escreve só no `config.toml`")
+T_COMPONENTES.retirados["caminho"] = ("o caminho do artefato se escreve só no `config.toml`; "
+                                      "o componente declara `chave`")
 D_ESTADO_COMPONENTE = CampoFonte(
     T_COMPONENTES, "estado", "texto", OPCIONAL,
     dominio=("presenca", "procedimento", "execucao", "metricas"),
@@ -1749,6 +1828,20 @@ def trechos():
     return [e for e in ELEMENTOS if isinstance(e, TrechoRegra)]
 
 
+# Forma que só a base usa e que não está no quadro (`gestao-dos-termos`): escrita no bloco como
+# declarada, sem flexão. Forma que também está no quadro reprova: cita-se o termo do quadro.
+T_FORMAS_DA_BASE = TabelaFonte(
+    "fonte.formas_da_base", F, "formas_da_base", multipla=True, exigencia=OPCIONAL, minimo=0,
+    descricao="forma da base fora do quadro; a que também está no quadro reprova; termo de "
+              "lista da estratégia fora do quadro e das formas da base reprova a base")
+CampoFonte(T_FORMAS_DA_BASE, "faceta", "texto", descricao="faceta do protocolo (FCTn)")
+CampoFonte(T_FORMAS_DA_BASE, "forma", "texto",
+           descricao="a forma, escrita sem flexão no bloco da base")
+CampoFonte(T_FORMAS_DA_BASE, "motivo", "texto",
+           descricao="por que só esta base usa a forma; vazio ou PENDENTE não substitui o "
+                     "motivo")
+
+
 # Elementos da fonte que não são tabela nem campo, com o arquivo da pasta a que pertencem.
 _ARQUIVO_POR_NOME = {"sd": "sondagens", "fonte.marca_referencia": "sondagens"}
 
@@ -1797,7 +1890,7 @@ def contrato():
                 linhas += _linhas_do_elemento(e)
             linhas.append("")
             continue
-        linhas.append(f"{'=' * 8} pasta da base ({FONTE}): `[documentos] buscas`, com "
+        linhas.append(f"{'=' * 8} pasta da base ({FONTE}): `[execucao] buscas`, com "
                       f"`{{sigla}}`; quatro arquivos de nome fixo")
         for papel, (nome, natureza) in ARQUIVOS_DA_PASTA.items():
             tipo = "edita-se" if papel in ARQUIVOS_EDITAVEIS else "saída de geração"

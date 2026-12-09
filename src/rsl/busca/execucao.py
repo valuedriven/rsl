@@ -78,7 +78,7 @@ def _grava_registro(b, dado):
 
 
 def _cache(b, sigla, identificador):
-    return b.config.caminho("dados.execucoes") / sigla / f"{identificador}.ris"
+    return b.config.caminho("temporarios.execucoes") / sigla / f"{identificador}.ris"
 
 
 NOME_OBSOLETAS = "obsoletas"

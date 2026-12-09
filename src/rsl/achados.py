@@ -17,7 +17,12 @@ ESTRUTURA = "estrutura"
 SUBSUMIDO = "subsumido"
 TETO = "teto"
 COBERTURA = "cobertura"
-SEM_ACAO = frozenset({ESTRUTURA, SUBSUMIDO, TETO, COBERTURA})
+# A contagem de termo igual à da palavra principal, e a palavra que sustentaria contagem comum
+# às locuções: o texto do relato já diz a decisão do pesquisador, e nenhum comando a executa.
+CONTAGEM_REDUNDANTE = "contagem_redundante"
+PALAVRA_CANDIDATA = "palavra_candidata"
+SEM_ACAO = frozenset({ESTRUTURA, SUBSUMIDO, TETO, COBERTURA, CONTAGEM_REDUNDANTE,
+                      PALAVRA_CANDIDATA})
 
 CMD = "python3 -m rsl"
 
@@ -28,7 +33,12 @@ def _gerar(siglas):
 
 
 def _arquivo(siglas, nome):
-    return ", ".join(f"buscas/{s}/{nome}" for s in siglas) or f"buscas/<sigla>/{nome}"
+    """Arquivo de nome fixo da pasta de cada base, com a pasta pela configuração
+    (`[execucao] buscas`): o caminho se escreve só no `config.toml`."""
+    from .config import carrega                                    # noqa: PLC0415
+    cfg = carrega()
+    return (", ".join(f"{cfg.busca(s)}/{nome}" for s in siglas)
+            or f"{cfg.busca('<sigla>')}/{nome}")
 
 
 def _estrategia(siglas):
@@ -41,7 +51,7 @@ ORIENTACAO = {
         "classificação: ajustar a linha do termo no quadro do protocolo ou registrar a "
         f"decisão do ReT no registro; depois `{CMD} termos validar --gravar`"),
     FLEXAO_ORFA: lambda s: (
-        "exceção de flexão órfã: retirar a entrada de `[dados] flexoes` ou devolver o termo "
+        "exceção de flexão órfã: retirar a tabela do termo do arquivo de termos (`[protocolo] termos`) ou devolver o termo "
         "a uma STR ou a uma lista de base"),
     FORA_DA_LISTA: lambda s: (
         f"termo da STR fora da lista de base: em {_estrategia(s)}, incluir o termo na lista "

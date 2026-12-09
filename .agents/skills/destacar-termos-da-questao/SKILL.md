@@ -28,7 +28,7 @@ de exclusão.
 
 ## 2. Três linhas pela natureza do termo, três idiomas
 
-Cada faceta tem uma tabela sob `### QTn (FCTn)` em `docs/protocolo_busca.md`,
+Cada faceta tem uma tabela sob `### QTn (FCTn)` em `[protocolo] busca`,
 com o cabeçalho `| Termo | pt | en | es |` e as linhas "Termo livre", "Descritores correspondentes" e "Termos sinônimos ou
 relacionados" (`livre` · `descritores` · `relacionados`), em `pt`, `en`, `es`. A forma exata
 está em `python3 -m rsl gramatica mostrar`.
@@ -93,7 +93,7 @@ A distinção mais importante desta skill.
 | --- | --- | --- |
 | O que é | variante de forma do mesmo conceito — plural, grafia, ordem das palavras | conceito que o vocabulário não cobria |
 | Reversível | sim | não |
-| Exige emenda no histórico (`data/historico.md`) | não | **sim** |
+| Exige emenda no histórico (`[gestao] decisoes`) | não | **sim** |
 | Exige nova medição da recuperação das sementes | não | **sim** |
 
 Tratar ampliação como desdobramento é alterar o recorte sem registrar.

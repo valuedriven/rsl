@@ -4,7 +4,7 @@ como complemento só do resumo, o Crossref; e o registro do DOI para criar o ite
 São etapas de `sementes sincronizar --gravar`: a de metadados consulta a OpenAlex; a de
 complemento do resumo consulta o Crossref só para as sementes ainda sem resumo em fonte
 nenhuma. Cada resposta 200 se grava
-bruta no cache `[dados] metadados`/<fonte>/<DOI normalizado>.json, dentro da pasta de
+bruta no cache `[temporarios] metadados`/<fonte>/<DOI normalizado>.json, dentro da pasta de
 temporários (fora do controle de versão); o 404 deixa o marcador `<DOI normalizado>.404`, com
 a data e hora, para que "sem registro" não se confunda com "não consultada" nem com "consulta
 interrompida". O nome vem do DOI, não do `id`, e só se leem as respostas dos DOIs do arquivo
@@ -42,7 +42,7 @@ UA = "rsl-sementes/1.0"
 TIMEOUT = 45
 PAUSA = 1.0
 OPENALEX, CROSSREF = "openalex", "crossref"
-# Subpastas de `[dados] metadados`: respostas brutas da OpenAlex e do Crossref (complemento do
+# Subpastas de `[temporarios] metadados`: respostas brutas da OpenAlex e do Crossref (complemento do
 # resumo), nomeadas pelo DOI.
 SUBPASTA_OPENALEX = "openalex"
 SUBPASTA_CROSSREF = "crossref"
@@ -57,8 +57,8 @@ CMD = "python3 -m rsl sementes sincronizar --gravar"
 
 
 def pasta(ctx, fonte=OPENALEX):
-    """Subpasta da fonte no cache `[dados] metadados`."""
-    return ctx.config.caminho("dados.metadados") / FONTES[fonte]["subpasta"]
+    """Subpasta da fonte no cache `[temporarios] metadados`."""
+    return ctx.config.caminho("temporarios.metadados") / FONTES[fonte]["subpasta"]
 
 
 def marcador(nome_json):
@@ -139,7 +139,7 @@ def estado(ctx, fonte, doi):
 def resumos_do_zotero(ctx):
     """{DOI: resumo do item} da cópia da coleção; vazio se a cópia não existe."""
     from .zotero import le_copia, por_doi                           # noqa: PLC0415
-    caminho = ctx.config.caminho("dados.zotero")
+    caminho = ctx.config.caminho("temporarios.zotero")
     if not caminho.exists():
         return {}
     return {d: cs[0]["resumo"] for d, cs in por_doi(le_copia(caminho)).items() if d and cs}

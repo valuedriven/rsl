@@ -1,7 +1,7 @@
 """Catálogo de apoio: deriva do guia de procedimentos as visões por passo, por skill e por
 comando, e confere a integridade das citações.
 
-A fonte é o guia de procedimentos, localizado por `[documentos] guia`. O fim do guia traz um
+A fonte é o guia de procedimentos, localizado por `[protocolo] guia`. O fim do guia traz um
 bloco gerado entre marcadores, com a contagem de passos e os índices por skill e por comando;
 `catalogo gerar --gravar` regrava só esse bloco, e `catalogo gerar` reprova quando ele está
 defasado. Não existe segundo arquivo de mapeamento.
@@ -81,7 +81,7 @@ class Entradas:
     grupos: frozenset     # prefixos de caminho que são grupo, como tuplas
     comandos: dict        # caminho (tupla) → Comando, só as folhas
     caminho_guia: str = ""  # arquivo do guia, para a gravação
-    nome_guia: str = "[documentos] guia"   # caminho do guia lido, para as mensagens
+    nome_guia: str = "[protocolo] guia"   # caminho do guia lido, para as mensagens
 
 
 def arvore(ap):
@@ -106,16 +106,16 @@ def arvore(ap):
 
 
 def carrega(cfg=None, raiz=None):
-    """As entradas do projeto, lidas do disco. O guia é o de `[documentos] guia` de `cfg`
+    """As entradas do projeto, lidas do disco. O guia é o de `[protocolo] guia` de `cfg`
     (a configuração do projeto, sem `cfg`)."""
     from .__main__ import _parser                                   # noqa: PLC0415
     cfg = cfg or _config.carrega()
     raiz = raiz or _config.RAIZ
-    guia = cfg.caminho("documentos.guia")
-    nome = cfg.valor("documentos.guia")
+    guia = cfg.caminho("protocolo.guia")
+    nome = cfg.valor("protocolo.guia")
     if not guia.is_file():
         raise DadosInvalidos(f"guia de procedimentos ausente: {nome} "
-                             f"(`[documentos] guia` do {cfg.nome})")
+                             f"(`[protocolo] guia` do {cfg.nome})")
     skills = {}
     pasta = raiz / SKILLS
     if pasta.is_dir():
@@ -283,7 +283,7 @@ def _trechos_de_comando(valor):
     return _CRASE.findall(valor)[:1]
 
 
-def le_guia(texto, grupos, comandos, arquivo="[documentos] guia"):
+def le_guia(texto, grupos, comandos, arquivo="[protocolo] guia"):
     """O guia lido pela gramática do módulo. Forma ilegível levanta DadosInvalidos com a
     linha e o passo. O bloco gerado não é lido."""
     texto = sem_bloco(texto)
@@ -596,7 +596,7 @@ def renderiza_bloco(e, g):
         "",
         "## Catálogo de apoio — índices por skill e por comando",
         "",
-        f"Gerado de `{e.nome_guia}` por `{COMANDO}`. **Não editar à mão**: altera-se o guia e "
+        f"Gerado do guia de procedimentos (`[protocolo] guia`) por `{COMANDO}`. **Não editar à mão**: altera-se o guia e "
         "regenera-se.",
         "",
         _contagem(v["contagem"]),

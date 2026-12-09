@@ -29,7 +29,7 @@ python3 -m rsl indicadores gerar [BASE]
 ```
 
 Calcula todos os indicadores, por base e na união, imprime o relatório e o grava em
-`tmp/indicadores_busca.md` (`[saidas] indicadores`), de forma atômica. Cada linha traz o
+`[saidas] indicadores`, de forma atômica. Cada linha traz o
 conjunto medido, as execuções lidas com a data, o numerador, o denominador, o valor, o limiar
 com a origem e a leitura da regra. Confere a cópia das execuções e a das sementes contra a
 coleção viva do Zotero antes de calcular (e `--force` baixa de novo), sem consultar a OpenAlex
@@ -40,7 +40,7 @@ bases e a união. O detalhe de cada indicador continua nos comandos abaixo.
 python3 -m rsl recuperacao medir
 ```
 
-Lê o conjunto-semente e, de `data/consulta_bases.json`, as execuções da expressão
+Lê o conjunto-semente e, de `[execucao] registro`, as execuções da expressão
 executada e, à parte, as da expressão de controle — em cada base, só a **execução mais recente** de cada uma
 (as partes com a maior data e hora; a anterior ainda ativa fica de fora, listada com o motivo,
 e cada execução lida ou deixada de fora aparece com a data e hora; as execuções diretas de
@@ -60,19 +60,19 @@ conferência humana; o prefixo confirmado pelo DOI conta, pelo DOI. A razão imp
 sementes informadas; a indexação declarada de cada semente é o campo `bases` do arquivo de
 sementes.
 
-O conjunto-semente é lido do arquivo de sementes (`[documentos] sementes` do
+O conjunto-semente é lido do arquivo de sementes (`[protocolo] sementes` do
 `config.toml`), e os dados de cada semente (título, resumo, palavras-chave), da cópia da
-coleção do Zotero (`[dados] zotero`), ligada pelo DOI; a regra de ajuste e o limiar, do
+coleção do Zotero (`[temporarios] zotero`), ligada pelo DOI; a regra de ajuste e o limiar, do
 protocolo. No arquivo, o campo `bases` declara **indexação**, não recuperação: a
 recuperação é o resultado deste teste, calculado das exportações, e não se transcreve. O
 alinhamento das facetas, juízo do pesquisador, é o contraponto da anatomia da perda: semente
 alinhada a uma faceta sem termo dela no título, nas palavras-chave ou no resumo aponta lacuna
 de vocabulário. Semente retirada
 muda o denominador; recall de antes e de depois só se comparam com o registro da retirada
-em `data/historico.md` (ver `definir-conjunto-semente`, §4). A entrada externa é a coleção do
+em `[gestao] decisoes` (ver `definir-conjunto-semente`, §4). A entrada externa é a coleção do
 Zotero, cuja cópia é conferida antes do cálculo: a importação leva cada exportação à coleção
-da execução no Zotero, o cache fica em `[dados] execucoes` e a execução se registra com
-`execucoes importar` antes do teste; sinopse em `docs/procedimentos.md`, M3/E2, e caminhos no
+da execução no Zotero, o cache fica em `[temporarios] execucoes` e a execução se registra com
+`execucoes importar` antes do teste; sinopse em `[protocolo] guia`, M3/E2, e caminhos no
 `README.md`, seção Mapa.
 
 Antes de executar a busca, o **ensaio seco** antecipa o que cada semente entrega às facetas:
@@ -131,7 +131,7 @@ devolver zero nomeia a causa.
 
 `recuperacao diagnosticar <base>` monta as consultas; com os retornos informados, grava
 `[saidas] anatomia` e `[saidas] anatomia_consultas`, saídas regeneráveis em `tmp/` (dentro
-de `[dados] temporarios`), fora do controle de versão. Nenhuma saída de análise se grava na
+de `[temporarios] pasta`), fora do controle de versão. Nenhuma saída de análise se grava na
 pasta dos registros (`data/`).
 
 **O limiar informa quando revisar, não o que revisar.** O diagnóstico de cada semente perdida
@@ -206,7 +206,7 @@ de contagens. A expressão de controle de EB5 se mede à parte, por `sensibilida
 confunde com fidelidade.
 
 A amostra da expressão de controle se classifica no próprio arquivo de sensibilidade,
-`analise/sensibilidade_<base>.toml` (`[analise] sensibilidade`), versionado porque guarda o
+`[execucao] sensibilidade`, versionado porque guarda o
 juízo do pesquisador: em cada `[[amostra]]`, `facetas` já chega com a lista dos termos que o
 casamento local reconhece no título, nas palavras-chave e no resumo, por faceta; confira os
 termos, troque a lista por `true` ou `false` em cada faceta (uma por linha:
@@ -231,7 +231,7 @@ que deixou a amostra sem deixar a perda e relata, com o valor, a de chave que sa
 `[[fora_da_amostra]]`. As
 demais saídas das conferências (fidelidade, candidatos, registros, contagens, ordem de
 filtragem, anatomia) são regeneráveis: ficam em `[saidas] pasta`, dentro de
-`[dados] temporarios` (`tmp/`), e não se versionam nem se editam.
+`[temporarios] pasta` (`tmp/`), e não se versionam nem se editam.
 
 `sensibilidade medir`, `fidelidade medir`, `sensibilidade diagnosticar` e
 `sensibilidade simular` recusam com

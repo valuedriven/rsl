@@ -197,7 +197,7 @@ def pendencias12(ctx, d, tabelas=None):
     from ..erros import DadosInvalidos                              # noqa: PLC0415
     if tabelas is None:
         try:
-            lidas = R.le(ctx.texto_validacao, relativo(ctx.config.caminho("dados.validacao")))
+            lidas = R.le(ctx.texto_validacao, ctx.caminhos_termos)
         except DadosInvalidos:
             lidas = []
         tabelas = R.sincroniza(d, lidas, excecoes=_excecoes(ctx))
@@ -494,7 +494,7 @@ def _fases12(ctx, d, tabelas, arv):
     recusadas): a fonte única da listagem e da trava."""
     from ..erros import DadosInvalidos                              # noqa: PLC0415
     from .padronizacao import achados_e_recusadas                   # noqa: PLC0415
-    caminho = relativo(ctx.config.caminho("dados.validacao"))
+    caminho = relativo(ctx.config.caminho("execucao.consultas"))
     excecoes = _excecoes(ctx)
     nativa = lingua_nativa(d["idiomas"])
 
@@ -508,7 +508,7 @@ def _fases12(ctx, d, tabelas, arv):
         arv.poe(fid, termo, idioma, f"reprova (`documentos validar`): {texto} — "
                                     f"{_sugestao_do_problema(texto)}")
     try:
-        lidas = R.le(ctx.texto_validacao, caminho)
+        lidas = R.le(ctx.texto_validacao, ctx.caminhos_termos)
     except DadosInvalidos:
         lidas = []
     arv.fase = "2"
@@ -584,7 +584,7 @@ def listagem(ctx, d, tabelas, emite=print, gravou=False, fase3=None, aplicadas=N
     `fase3`: [(faceta, nó, idioma, texto)] dos candidatos em outros idiomas da execução.
     `regravadas`: com `--gravar`, quantas STRs foram regravadas."""
     from ..coerencia import divergencias_estritas, validacao_completa  # noqa: PLC0415
-    caminho = relativo(ctx.config.caminho("dados.validacao"))
+    caminho = relativo(ctx.config.caminho("execucao.consultas"))
     aguardando = pendentes(d, tabelas)
     sem_aceite = [t for t in tabelas if R.consultado(t) and not R.decidido(t)]
     arv = Arvore(d)
@@ -817,7 +817,7 @@ def cmd_padronizar(ctx, a, emite=print):
     ctx2, d2, tabelas2, recusa, regravadas = _grava_quadro_padronizado(
         ctx, d, plano.linhas, tabelas, excecoes)
     if recusa is None:
-        R.grava(caminho, tabelas2)
+        _relata_termos(emite, *R.grava(caminho, tabelas2))
         _imprime_plano_padronizacao(plano, emite, gravou=True)
     codigo = listagem(ctx2.com_validacao(R.escreve(tabelas2)), d2, tabelas2, emite,
                       gravou=True, aplicadas=(plano.aplicaveis, recusa),
@@ -938,8 +938,8 @@ def _rede(ctx, chamar):
 
 
 def _le_registro(ctx):
-    caminho = ctx.config.caminho("dados.validacao")
-    lidas = R.le(ctx.texto_validacao, relativo(caminho))
+    caminho = ctx.caminhos_termos
+    lidas = R.le(ctx.texto_validacao, caminho)
     return caminho, lidas
 
 
@@ -973,6 +973,17 @@ def _so_duplicata(d):
     return not consistencia_do_quadro(d2)
 
 
+def _relata_termos(emite, acrescentadas, retiradas):
+    """Lista na saída o que a sincronização acrescentou ao arquivo de termos e o que retirou,
+    com os campos da tabela retirada."""
+    for faceta, idioma, termo in acrescentadas:
+        emite(f"arquivo de termos: tabela acrescentada — {termo!r} ({faceta}, {idioma})")
+    for t in retiradas:
+        campos = {c: v for c, v in t.items() if c not in ("faceta", "idioma", "termo")}
+        emite(f"arquivo de termos: tabela retirada — {t['termo']!r} ({t['faceta']}, "
+              f"{t['idioma']})" + (f", com {campos}" if campos else ""))
+
+
 def sincroniza_sem_busca(ctx, d, tabelas, caminho, emite=print, comando="validar",
                          fase3=None, incluir=()):
     """A gravação sem rede: adota o termo recomendado (aceite true, termo adotado vazio),
@@ -989,7 +1000,7 @@ def sincroniza_sem_busca(ctx, d, tabelas, caminho, emite=print, comando="validar
             continue        # o recomendado já está no QT: adotá-lo duplicaria o termo
         if (a := R.adota(t, excecoes=excecoes)):
             emite(f"termo adotado (termo recomendado, aceite true): {R.nome(t)} → {a!r}")
-    R.grava(caminho, tabelas)
+    _relata_termos(emite, *R.grava(caminho, tabelas))
     problemas = consistencia_do_quadro(d)
     if problemas and not _so_duplicata(d):
         ctx2, d2, tabelas2, aplicadas, recusa = (
@@ -1004,7 +1015,7 @@ def sincroniza_sem_busca(ctx, d, tabelas, caminho, emite=print, comando="validar
             aplicadas = [f"incluir {termo!r} em {idioma} ({rotulo_da_linha(c)!r})"
                          for _fid, idioma, c, termo in incluir] + aplicadas
         if aplicadas:
-            R.grava(caminho, tabelas2)
+            _relata_termos(emite, *R.grava(caminho, tabelas2))
     codigo = listagem(ctx2.com_validacao(R.escreve(tabelas2)), d2, tabelas2, emite,
                       gravou=True, fase3=fase3, aplicadas=(aplicadas, recusa),
                       regravadas=regravadas, comando=comando)
@@ -1203,13 +1214,13 @@ def cmd_buscar(ctx, a, chamar=None, emite=print):
 
     def ao_falhar(t, restantes, erro_fonte, historico):
         try:
-            caminho_m = M.grava(d, ctx.config.caminho("dados.temporarios"), t, restantes,
+            caminho_m = M.grava(d, ctx.config.caminho("temporarios.pasta"), t, restantes,
                                 erro_fonte, historico, a_consultar - len(restantes) - 1,
-                                registro=relativo(ctx.config.caminho("dados.validacao")))
+                                registro=relativo(ctx.config.caminho("execucao.consultas")))
         except OSError as exc:
             falhas_manifesto.append(
                 f"o manifesto da consulta manual não foi gravado em "
-                f"{relativo(ctx.config.caminho('dados.temporarios'))}: {exc}")
+                f"{relativo(ctx.config.caminho('temporarios.pasta'))}: {exc}")
         else:
             emite(f"Manifesto da consulta manual gravado em {relativo(caminho_m)}.")
     try:

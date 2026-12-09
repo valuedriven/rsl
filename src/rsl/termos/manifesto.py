@@ -1,7 +1,7 @@
 """Manifesto da consulta manual: o roteiro das requisições que a falha de fonte externa
 interrompeu.
 
-O `termos buscar --gravar` o grava em `[dados] temporarios`, com data e hora no nome
+O `termos buscar --gravar` o grava em `[temporarios] pasta`, com data e hora no nome
 (`consulta_manual_termos_AAAAMMDD-HHMMSS.md`), antes de terminar com FONTE_EXTERNA. É
 passivo: o manifesto não faz requisição, não tenta de novo nem abre navegador. A URL de
 cada requisição vem de `tematres.url`, calculada do plano, e a interrompida, do histórico

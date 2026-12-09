@@ -1,6 +1,6 @@
 """Apoio do autoteste: cópias em memória da fonte do procedimento de busca de uma base.
 
-A fonte vem da pasta corrente da base (`[documentos] buscas`), lida dos três arquivos
+A fonte vem da pasta corrente da base (`[execucao] buscas`), lida dos três arquivos
 editáveis e unida num só dado, com os resultados registrados em `resultados`; o defeito se
 injeta na cópia, que se divide de volta pelos arquivos que a gramática declara e se lê por
 `Contexto.com_fontes`, sem tocar a pasta.

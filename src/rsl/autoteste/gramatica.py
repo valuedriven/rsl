@@ -239,15 +239,18 @@ def _casos_toml(ctx, g, d, e):
         return
     if e.documento == G.X:
         import tomllib
-        dado = tomllib.loads(ctx.texto_flexoes)
+        dado = tomllib.loads(ctx.texto_termos)
         mutante = defeito_toml(e, dado)
+
         def executa(m):
-            return conferir(ctx.com_flexoes(toml_de(m.get("excecoes", []), "excecoes")
-                                            if "excecoes" in m else
-                                            "excecoes = 1\n"))
+            partes = []
+            for chave in ("termos", "palavras"):
+                if chave in m:
+                    partes.append(toml_de(m[chave], chave) if isinstance(m[chave], list)
+                                  else f"{chave} = 1\n")
+            return conferir(ctx.com_termos("\n".join(partes)))
         g.espera(f"{e.rotulo} retirado ou deformado", mutante, dado, executa,
-                 Saida.PROTOCOLO_ILEGIVEL, (e.rotulo,) if isinstance(e, G.CampoFonte)
-                 else (G.T_EXCECOES.rotulo,))
+                 Saida.PROTOCOLO_ILEGIVEL, (e.rotulo,))
         return
     # Resultado de sondagem no bloco do `sondagens.toml`: campo retirado de um resultado
     # válido e selado (o selo se recalcula, para que o único defeito seja o injetado).
@@ -311,11 +314,34 @@ def _casos_avaliacao(ctx, g, e):
              executa, Saida.PROTOCOLO_ILEGIVEL, (e.rotulo,))
 
 
+def _casos_consultas(ctx, g, e):
+    """Elemento do registro de consultas: a mutação é no dado TOML do registro, e o leitor
+    reprova com DADOS, nomeando o campo."""
+    import tomllib                                                   # noqa: PLC0415
+    from ..termos.registro import Textos                             # noqa: PLC0415
+    base = ctx.texto_validacao
+    if base is None or not (base.consultas or "").strip():
+        g.falha(f"mutação não aplicada: {e.rotulo} (registro de consultas ausente)")
+        return
+    dado = tomllib.loads(base.consultas)
+    mutante = defeito_toml(e, dado)
+
+    def executa(m):
+        texto = (toml_de(m["termos"], "termos") if isinstance(m.get("termos"), list)
+                 else "termos = 1\n")
+        return conferir(ctx.com_validacao(Textos(texto, base.termos)))
+    g.espera(f"{e.rotulo} do registro de consultas retirado ou deformado", mutante, dado,
+             executa, Saida.DADOS, (getattr(e, "chave", None) or "termos",))
+
+
 def casos(ctx, g):
     d = ctx.protocolo()
     t = ctx.texto
     exigidos = G.exigidos()
     for e in exigidos:
+        if e.documento == G.C:
+            _casos_consultas(ctx, g, e)
+            continue
         if e.documento in (G.F, G.X, G.R):
             _casos_toml(ctx, g, d, e)
             continue

@@ -25,13 +25,13 @@ def exportacao(cfg, c):
     """O ponto único de resolução da exportação de uma execução, sem consultar o Zotero.
 
     `c` é a execução do registro, com a sigla da base em `base`. A exportação é a do cache:
-    `<[dados] execucoes>/<sigla>/<identificador>.ris`. Execução sem `identificador` é DADOS:
+    `<[temporarios] execucoes>/<sigla>/<identificador>.ris`. Execução sem `identificador` é DADOS:
     o registro das execuções não guarda caminho de arquivo."""
     ident = str(c.get("identificador") or "").strip()
     if not ident:
         raise DadosInvalidos(f"execução {c.get('id') or '?'} sem identificador: reimporte-a "
                              f"com  {CMD_IMPORTAR}")
-    return cfg.caminho("dados.execucoes") / str(c.get("base") or "") / f"{ident}.ris"
+    return cfg.caminho("temporarios.execucoes") / str(c.get("base") or "") / f"{ident}.ris"
 
 
 def falta_exportacao(caminho, execucao):

@@ -175,11 +175,11 @@ def _sintetico(ctx, g):
         ]}}}
         cfg = _em_cache(ctx, registro, pasta)
         (pasta / "registro.json").write_text(json.dumps(registro), encoding="utf-8")
-        cfg = Configuracao(cfg.com("dados.registro", str(pasta / "registro.json")),
+        cfg = Configuracao(cfg.com("execucao.registro", str(pasta / "registro.json")),
                            cfg.arquivo)
-        rel = cfg.analise("sensibilidade", base=sigla)
+        rel = cfg.execucao("sensibilidade", base=sigla)
         rel.parent.mkdir(parents=True, exist_ok=True)
-        rel.write_text(S.texto_sensibilidade(sigla, amostra, link=f"tmp/leitura_sensibilidade_{sigla}.md"), encoding="utf-8")
+        rel.write_text(S.texto_sensibilidade(sigla, amostra, link=f"leitura_sensibilidade_{sigla.lower()}.md"), encoding="utf-8")
         cx = ctx.com_config(cfg)
         base = Busca(cx)
         regs = I.calcula(base)
@@ -329,7 +329,7 @@ def _sintetico(ctx, g):
         # Amostra parcial: a linha diz parcial e informa a fração classificada.
         rel.write_text(S.texto_sensibilidade(sigla, amostra + [
             {"elegivel": "", "nota": "", "titulo": "Fora da amostra", "ano": ano,
-             "doi": "10.0000/x"}], link=f"tmp/leitura_sensibilidade_{sigla}.md"),
+             "doi": "10.0000/x"}], link=f"leitura_sensibilidade_{sigla.lower()}.md"),
             encoding="utf-8")
         parcial = next(r for r in I.calcula(base) if r["indicador"] == "fracao_elegivel"
                        and r["base"] == sigla)
@@ -345,14 +345,14 @@ def _sintetico(ctx, g):
                 and "2/3 com todas as facetas classificadas" in parcial_lac["detalhe"]
                 and (parcial_lac["numerador"], parcial_lac["denominador"]) == (1, 2),
                 repr(parcial_lac))
-        rel.write_text(S.texto_sensibilidade(sigla, amostra, link=f"tmp/leitura_sensibilidade_{sigla}.md"), encoding="utf-8")
+        rel.write_text(S.texto_sensibilidade(sigla, amostra, link=f"leitura_sensibilidade_{sigla.lower()}.md"), encoding="utf-8")
 
         # Defasagem: o texto registrado da EB4 deixa de ser o vigente.
         defasado = copy.deepcopy(registro)
         defasado["bases"][bd]["execucoes"][0]["texto"] = "texto que não é o vigente"
         (pasta / "registro_defasado.json").write_text(json.dumps(defasado),
                                                        encoding="utf-8")
-        cfg_d = Configuracao(cx.config.com("dados.registro",
+        cfg_d = Configuracao(cx.config.com("execucao.registro",
                                            str(pasta / "registro_defasado.json")),
                              cx.config.arquivo)
         cx_d = cx.com_config(cfg_d)
@@ -465,7 +465,7 @@ def _sintetico(ctx, g):
 
         # Controle: sem o cache, os dois comandos reprovam, ainda que o registro exista — a
         # fonte é o cache, e não o arquivo exportado pela base (já apagado).
-        caches = [cfg.caminho("dados.execucoes") / sigla / f"{e['identificador']}.ris"
+        caches = [cfg.caminho("temporarios.execucoes") / sigla / f"{e['identificador']}.ris"
                   for e in registro["bases"][bd]["execucoes"]]
         guardados = [(c, c.read_bytes()) for c in caches]
         for c in caches:
@@ -486,10 +486,10 @@ def _sintetico(ctx, g):
             execucao["registros_lidos"] = 0
             execucao["retorno"] = 0
             ident = execucao["identificador"]
-            (cfg.caminho("dados.execucoes") / sigla / f"{ident}.ris").write_text(
+            (cfg.caminho("temporarios.execucoes") / sigla / f"{ident}.ris").write_text(
                 "", encoding="utf-8")
             (pasta / nome_arquivo).write_text(json.dumps(copia), encoding="utf-8")
-            cfg_v = Configuracao(cx.config.com("dados.registro",
+            cfg_v = Configuracao(cx.config.com("execucao.registro",
                                                str(pasta / nome_arquivo)),
                                  cx.config.arquivo)
             regs_v = I.calcula(Busca(cx.com_config(cfg_v)), apenas=indicadores)
@@ -507,7 +507,7 @@ def _sintetico(ctx, g):
         so_controle["bases"][bd]["execucoes"] = [so_controle["bases"][bd]["execucoes"][1]]
         (pasta / "registro_so_controle.json").write_text(json.dumps(so_controle),
                                                        encoding="utf-8")
-        cfg_s = Configuracao(cx.config.com("dados.registro",
+        cfg_s = Configuracao(cx.config.com("execucao.registro",
                                            str(pasta / "registro_so_controle.json")),
                              cx.config.arquivo)
         regs_s = I.calcula(Busca(cx.com_config(cfg_s)), apenas=["recuperacao_sementes"])

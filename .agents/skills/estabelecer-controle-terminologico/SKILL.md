@@ -56,9 +56,9 @@ controlados.
 - **O quadro prioriza a forma sem flexão.** Termo flexionado (o plural) recebe a forma base
   recomendada, e o agente propõe a versão já na forma base. O plural não se escreve no
   quadro: é derivado por base, na composição de cada base (adaptador e procedimento). **O
-  controle terminológico não usa o arquivo de flexões** (`data/flexoes.toml`): ele serve só à
-  geração das expressões por base. Por isso, todo termo no plural pelas regras é apontado,
-  mesmo com exceção declarada no arquivo, e cabe ao ReT ignorar a proposta ou recusá-la no
+  controle terminológico não usa a contagem de número** do arquivo de termos (`[protocolo]
+  termos`): ela serve só à geração das expressões por base. Por isso, todo termo no plural
+  pelas regras é apontado, mesmo com contagem declarada, e cabe ao ReT ignorar a proposta ou recusá-la no
   registro; a forma base que a regra não decide (dois candidatos) é apontada com os
   candidatos e não é trocada por `termos padronizar`. A falsa forma base que a regra produz
   (como `thesauru`, de `thesaurus` em pt) é recusada pelo ReT antes do `termos padronizar
@@ -182,35 +182,47 @@ conceito, e por isso a proposta é do agente. A conferência pela forma é do sc
 
 ## 3. O registro por termo
 
-`data/validacao_terminologica.toml` (`[dados] validacao`) tem **uma tabela `[[termos]]`
-por termo do quadro**, identificada por `faceta`, `idioma` e `termo_informado` (na grafia do
-quadro). A mesma forma em dois idiomas são duas tabelas.
+O resultado da consulta e a decisão do pesquisador ficam em dois arquivos, cada um com **uma
+tabela `[[termos]]` por termo do quadro**, identificada por `faceta`, `idioma` e
+`termo_informado` (na grafia do quadro). A mesma forma em dois idiomas são duas tabelas.
 
-| Campo | Quem escreve | O que é |
-| --- | --- | --- |
-| `consultado_em` | script | data da consulta; marca o termo como congelado |
-| `origem_da_consulta` | script (`"automática"`); pesquisador (`"manual"`, só no termo interrompido) | de onde veio a consulta: `"automática"`, `"manual"` ou vazio/ausente; ausente com `consultado_em` é lida como automática (registro anterior), e presente sem `consultado_em` reprova |
-| `termos_localizados` | script | lista de termos com o instrumento entre parênteses, na forma do instrumento, `["Teaching methods (unesco)"]`; com recomendação, o recomendado primeiro; sem nada devolvido, `["sem sugestões"]` |
-| `termo_recomendado` | script | o rótulo do primeiro de `termos_localizados` quando há recomendação; sem recomendação, o mais próximo de `termo_informado` pela grafia; gravado na forma base (quando as regras de flexão a decidem, sem o arquivo de flexões) e em caixa baixa, preservando sigla e maiúscula interna (`Teaching methods` → `teaching method`); em `["sem sugestões"]`, o próprio `termo_informado` |
-| `recomendacao` | script | `descritor`, `sinônimo` ou vazio; nunca "termo livre" |
-| `recusa_padronizacao` | pesquisador | o motivo da recusa da padronização do termo (texto); as propostas em que o termo figura saem da listagem e não são aplicadas; preservado enquanto o termo estiver no quadro |
-| `termo_adotado` | pesquisador | a forma aceita, se diferente; gravado sempre, vazio quando não há |
-| `aceite_ReT` | pesquisador; o script só preenche `true` no termo sem sugestões | `true`, `false` ou `""` (sem decisão; a ausência também é); por último, gravado sempre na tabela consultada |
+- **Registro de consultas** (`[execucao] consultas`): só a identificação e os campos que o
+  script escreve. Campo de decisão nele reprova, e o layout anterior (arquivo único, com
+  `termo`, `termos_recomendados` ou `parecer_ReT`) não se lê mais: passa-se pelo `termos migrar`.
+- **Arquivo de termos** (`[protocolo] termos`): a decisão do pesquisador e a contagem de
+  número. `termos validar --gravar` só acrescenta a tabela do termo novo e retira a do termo que
+  saiu do quadro; o resto do arquivo, comentários inclusive, não se reescreve.
 
-- **Layout anterior migrado.** A leitura aceita o layout antigo e converte em memória:
-  `termo` → `termo_informado`, `termos_recomendados` → `termos_localizados`, `parecer_ReT =
-  ok/não` → `aceite_ReT = true/false`, valor vazio → ausente. Nome antigo e nome novo na
-  mesma tabela, `aceite_ReT` fora de `true`, `false` e `""`, `recusa_padronizacao` que não
-  seja texto e `termo_recomendado` no arquivo antigo reprovam. O
-  primeiro `--gravar` regrava no layout novo.
+| Campo | Arquivo | Quem escreve | O que é |
+| --- | --- | --- | --- |
+| `consultado_em` | consultas | script | data da consulta; marca o termo como congelado |
+| `origem_da_consulta` | consultas | script (`"automática"`); pesquisador (`"manual"`, só no termo interrompido) | de onde veio a consulta: `"automática"`, `"manual"` ou ausente; presente sem `consultado_em` reprova |
+| `termos_localizados` | consultas | script | lista de termos com o instrumento entre parênteses, na forma do instrumento, `["Teaching methods (unesco)"]`; com recomendação, o recomendado primeiro; sem nada devolvido, `["sem sugestões"]` |
+| `termo_recomendado` | consultas | script | o rótulo do primeiro de `termos_localizados` quando há recomendação; sem recomendação, o mais próximo de `termo_informado` pela grafia; gravado na forma base (quando as regras de flexão a decidem, sem a contagem do arquivo de termos) e em caixa baixa, preservando sigla e maiúscula interna (`Teaching methods` → `teaching method`); em `["sem sugestões"]`, o próprio `termo_informado` |
+| `recomendacao` | consultas | script | `descritor`, `sinônimo` ou vazio; nunca "termo livre" |
+| `recusa_padronizacao` | termos | pesquisador | o motivo da recusa da padronização do termo (texto); as propostas em que o termo figura saem da listagem e não são aplicadas |
+| `termo_adotado` | termos | pesquisador | a forma aceita, se diferente |
+| `aceite_ReT` | termos | pesquisador | `true`, `false` ou ausente (sem decisão); no termo consultado sem sugestões vale `true` sem se gravar |
+| `equivale` | termos | pesquisador | lista dos termos equivalentes noutro idioma, `["teaching method (en)"]`: cada um é termo do quadro, da mesma faceta e de outro idioma, ou reprova; não precisa ser recíproca |
+| `nota_escopo` | termos | pesquisador | nota de escopo do termo (texto) |
+| `contagem`, `formas`, `origem` | termos | pesquisador | contagem de número do termo: `irregular` (com as `formas` do plural), `nao_contavel` (sem `formas`) ou `vetada` (com a forma que não se usa); `origem` diz de onde vem a decisão |
 
-- **Sincronizado com o quadro por construção.** O `--gravar` regrava o registro a partir
-  do quadro: termo novo ganha tabela aguardando consulta; tabela de termo retirado sai, com
-  o parecer que tivesse, sem histórico. Registro em disco dessincronizado reprova em
-  `documentos validar` e na fase 1, nomeando os termos ausentes e excedentes.
-- **Tabela só com a identificação é termo aguardando consulta.** Na tabela de termo
-  consultado, `termo_adotado` e `aceite_ReT` aparecem sempre, nessa ordem, vazios sem
-  decisão (`""`).
+**Onde declarar a contagem.** A geração das expressões decide o plural na precedência termo →
+palavra principal → regra do idioma. A contagem do termo vai na tabela `[[termos]]` dele; a da
+palavra principal de uma locução (em `en`, a última palavra; em `pt` e `es`, a primeira), numa
+tabela `[[palavras]]` (`idioma`, `palavra`, `contagem`, `formas`, `origem`), que vale para toda
+locução com aquela palavra. `documentos validar` relata, sem reprovar, a contagem por termo
+igual à da palavra (redundante) e a palavra candidata (várias locuções com a mesma palavra e a
+mesma contagem por termo). A flexão que nenhuma das três decide reprova a base. A forma que só
+uma base usa, fora do quadro, não é contagem: declara-se no `adaptador.toml` da base, em
+`[[formas_da_base]]` (skill `adaptar-base`).
+
+- **Sincronizados com o quadro por construção.** O `--gravar` grava os dois arquivos a partir
+  do quadro, tudo ou nada: termo novo ganha tabela aguardando consulta; tabela de termo
+  retirado sai, com a decisão que tivesse, sem histórico. Arquivo em disco dessincronizado
+  reprova em `documentos validar` e na fase 1, nomeando os termos ausentes e excedentes e o
+  arquivo.
+- **Tabela só com a identificação é termo aguardando consulta.**
 - **Congelamento.** Termo com `consultado_em` não é consultado de novo, com ou sem parecer.
   Para reconsultar, o pesquisador apaga `consultado_em`, `origem_da_consulta`, `recomendacao`,
   `termos_localizados` e `termo_recomendado` da tabela. A mudança da tabela de
@@ -361,7 +373,7 @@ não resolveu, página que não abriu: o termo fica aguardando consulta. O contr
   `termos buscar --gravar` seguinte não a reconsulta; para reconsultar, apagar também
   `origem_da_consulta`.
 - **A padronização é proposta até o `termos padronizar --gravar`.** A forma base vem só das
-  regras de flexão; o arquivo de flexões não entra. Onde a regra dá mais de um candidato, o
+  regras de flexão; a contagem do arquivo de termos não entra. Onde a regra dá mais de um candidato, o
   termo é apontado com eles; onde ela não se aplica (termo com conjunção), não é relatado por
   número. A regra não reconhece palavra estrangeira nem nome próprio, e a heurística de caixa
   não reconhece nome próprio: o ReT os protege com `recusa_padronizacao`.
@@ -375,5 +387,5 @@ Termo que passe a descritor muda o que se pode **afirmar**, não necessariamente
 busca recupera. Se a forma autorizada diferir da usada e for incorporada ao quadro, a
 alteração é **de busca**: regenerar as STRs (`termos validar --gravar`) e julgar a STR pelos
 onze critérios (`gerar-strings-de-busca`, subordinada a esta skill), depois reexecutar e
-refazer a medição da recuperação das sementes. Registrar o alcance no histórico (`data/historico.md`) —
+refazer a medição da recuperação das sementes. Registrar o alcance no histórico (`[gestao] decisoes`) —
 `registrar-decisao`.

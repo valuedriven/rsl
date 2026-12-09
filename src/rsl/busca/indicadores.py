@@ -403,7 +403,7 @@ def _sensibilidade(b, sigla, validas):
 
 def _fracao_elegivel(b, sigla, validas):
     conjunto = "elegíveis ÷ registros classificados da amostra da diferença EB5 − EB4"
-    rel = b.config.analise("sensibilidade", base=sigla)
+    rel = b.config.execucao("sensibilidade", base=sigla)
     if not rel.exists():
         return [_nao_medido(sigla, "fracao_elegivel", conjunto,
                             f"amostra da sensibilidade ausente em {rel.name}")]
@@ -454,7 +454,7 @@ def _lacuna(b, sigla, validas):
     """
     conjunto = (f"registros da amostra da diferença com todas as facetas classificadas em "
                 f"{sigla}")
-    rel = b.config.analise("sensibilidade", base=sigla)
+    rel = b.config.execucao("sensibilidade", base=sigla)
     if not rel.exists():
         return [_nao_medido(sigla, "lacuna_representacao", conjunto,
                             f"amostra da sensibilidade ausente em {rel.name}")]

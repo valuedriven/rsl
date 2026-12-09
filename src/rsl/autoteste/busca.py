@@ -44,7 +44,7 @@ from ..markdown import normaliza
 from ..memo import Memo
 from ..saida import Saida
 from ..procedimentos import composicao_da_base, idiomas_do_termo
-from . import temporarios_em
+from . import copia_da_entidade, temporarios_em
 from .fontes import com_fonte, fonte_de
 from ..zotero import CMD_COPIAR as Z_CMD
 
@@ -475,7 +475,7 @@ def corpus(ctx, g):
                  "registros_lidos": 1, "status": "valida"}]}
         cfg = _em_cache(ctx, registro, pasta)
         (pasta / "registro.json").write_text(json.dumps(registro), encoding="utf-8")
-        cfg = Configuracao(cfg.com("dados.registro", str(pasta / "registro.json")), cfg.arquivo)
+        cfg = Configuracao(cfg.com("execucao.registro", str(pasta / "registro.json")), cfg.arquivo)
         bx = Busca(ctx.com_config(cfg))
         relato, relato_fid = io.StringIO(), io.StringIO()
         with contextlib.redirect_stdout(relato):
@@ -494,7 +494,7 @@ def corpus(ctx, g):
                 e for e in d2["bases"][bd]["execucoes"] if e["id"] != ident]
             arq = pasta / f"registro_sem_{ident}.json"
             arq.write_text(json.dumps(d2), encoding="utf-8")
-            c2 = Configuracao(cfg.com("dados.registro", str(arq)), cfg.arquivo)
+            c2 = Configuracao(cfg.com("execucao.registro", str(arq)), cfg.arquivo)
             return Busca(ctx.com_config(c2))
 
         # EX1 é a executada; EX3 é a execução direta da expressão de conferência.
@@ -519,7 +519,7 @@ def corpus(ctx, g):
             muta(d2)
             arq = pasta / f"registro_{nome}.json"
             arq.write_text(json.dumps(d2), encoding="utf-8")
-            c2 = Configuracao(cfg.com("dados.registro", str(arq)), cfg.arquivo)
+            c2 = Configuracao(cfg.com("execucao.registro", str(arq)), cfg.arquivo)
             return Busca(ctx.com_config(c2))
 
         def execucoes_de(d2, expr):
@@ -638,7 +638,7 @@ def acoes_da_derivacao(ctx, g):
              "registros_lidos": len(executados), "status": "valida"}]}}}
         cfg = _em_cache(ctx, registro, pasta)
         (pasta / "registro.json").write_text(json.dumps(registro), encoding="utf-8")
-        cfg = Configuracao(cfg.com("dados.registro", str(pasta / "registro.json")),
+        cfg = Configuracao(cfg.com("execucao.registro", str(pasta / "registro.json")),
                            cfg.arquivo)
         # O cálculo único, sem `saidas`, é a referência do conteúdo de cada ação.
         with contextlib.redirect_stdout(io.StringIO()):
@@ -744,7 +744,7 @@ def recorte_local(ctx, g):
              "registros_lidos": len(conferencia), "status": "valida"}]}}}
         cfg = _em_cache(ctx, registro, pasta)
         (pasta / "registro.json").write_text(json.dumps(registro), encoding="utf-8")
-        cfg = Configuracao(cfg.com("dados.registro", str(pasta / "registro.json")),
+        cfg = Configuracao(cfg.com("execucao.registro", str(pasta / "registro.json")),
                            cfg.arquivo)
 
         def busca(onde):
@@ -963,7 +963,7 @@ def anatomia(ctx, g):
                  "data_hora": "2026-11-25T10:00"}]}
         cfg = _em_cache(ctx, registro, pasta)
         (pasta / "registro.json").write_text(json.dumps(registro), encoding="utf-8")
-        cfg = Configuracao(cfg.com("dados.registro", str(pasta / "registro.json")),
+        cfg = Configuracao(cfg.com("execucao.registro", str(pasta / "registro.json")),
                            cfg.arquivo)
         cx = com_fonte(ctx, sigla, dado).com_config(cfg)
         bx = Busca(cx)
@@ -1053,7 +1053,7 @@ def anatomia(ctx, g):
         exs[0]["texto"] = exs[0]["texto"] + " OR zzz"
         exs[1].pop("texto")
         (pasta / "registro_mud.json").write_text(json.dumps(reg_mud), encoding="utf-8")
-        cfg_m = Configuracao(cfg.com("dados.registro", str(pasta / "registro_mud.json")),
+        cfg_m = Configuracao(cfg.com("execucao.registro", str(pasta / "registro_mud.json")),
                              cfg.arquivo)
         bx_m = Busca(com_fonte(ctx, sigla, dado).com_config(cfg_m))
 
@@ -1196,14 +1196,21 @@ def _em_cache(ctx, registro, pasta):
     forma de o registro das execuções resolver uma exportação. `arquivo` é só o modo de o caso
     declarar de onde vem o RIS; sai do registro. Execução sem `texto` recebe o vigente da
     expressão, e sem `data_hora` uma data fixa, como `execucoes importar` gravaria uma e
-    outra. Devolve a configuração com os caches em
-    `pasta/tmp` (a cópia da coleção vai junto)."""
+    outra. Devolve a configuração com os caches em `pasta/tmp` (a cópia da coleção vai
+    junto) e a pasta de `[execucao]` copiada para `pasta/execucao`."""
     dado = temporarios_em(copy.deepcopy(ctx.config.dado), pasta / "tmp")
     (pasta / "tmp").mkdir(parents=True, exist_ok=True)
-    origem_zotero = ctx.config.caminho("dados.zotero")
+    # A pasta de `[execucao]` é copiada: o caso escreve a análise de sensibilidade e o registro
+    # dentro dela, e o arquivo do projeto não é tocado.
+    copia_da_entidade(dado, "execucao", pasta / "execucao")
+    origem_zotero = ctx.config.caminho("temporarios.zotero")
     if origem_zotero.exists():
         shutil.copy(origem_zotero, pasta / "tmp" / origem_zotero.name)
     cfg = Configuracao(dado, ctx.config.arquivo)
+    # A análise de sensibilidade do projeto não entra no cenário: cada caso escreve a sua, e a
+    # base sem amostra tem de aparecer como `não medido`.
+    for x in ctx.protocolo()["bases"]:
+        cfg.execucao("sensibilidade", base=x["sigla"]).unlink(missing_ok=True)
     for bd, base in registro["bases"].items():
         for e in base["execucoes"]:
             if "texto" not in e:
@@ -1212,7 +1219,7 @@ def _em_cache(ctx, registro, pasta):
             origem = pathlib.Path(e.pop("arquivo"))
             ident = hashlib.sha256(f"{bd}/{e['id']}".encode()).hexdigest()[:12]
             e["identificador"] = ident
-            destino = cfg.caminho("dados.execucoes") / base["base"] / f"{ident}.ris"
+            destino = cfg.caminho("temporarios.execucoes") / base["base"] / f"{ident}.ris"
             destino.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(origem, destino)
     return cfg
@@ -1301,7 +1308,7 @@ def sensibilidade_analise(ctx, g):
                  "registros_lidos": len(executados) + len(perdidos), "status": "valida"}]}
         cfg = _em_cache(ctx, registro, pasta)
         (pasta / "registro.json").write_text(json.dumps(registro), encoding="utf-8")
-        cfg = Configuracao(cfg.com("dados.registro", str(pasta / "registro.json")),
+        cfg = Configuracao(cfg.com("execucao.registro", str(pasta / "registro.json")),
                            cfg.arquivo)
         copia_sementes = {"biblioteca": "groups/1", "colecao": "AUTOTESTE", "versao": 1,
                           "lida_em": "2026-01-01T00:00:00", "itens": [
@@ -1310,7 +1317,7 @@ def sensibilidade_analise(ctx, g):
                                         "abstractNote": "", "tags": [],
                                         "DOI": f"10.0000/autoteste.seed{i}"}}
                               for i, t in enumerate(sementes_texto, 1)]}
-        cfg.caminho("dados.zotero").write_text(json.dumps(copia_sementes),
+        cfg.caminho("temporarios.zotero").write_text(json.dumps(copia_sementes),
                                                encoding="utf-8")
 
         def le(caminho):
@@ -1322,7 +1329,7 @@ def sensibilidade_analise(ctx, g):
             """Chave calculada de uma entrada lida do TOML: o arquivo não a traz."""
             return chave_dedup({"doi": x.get("doi", ""), "titulo": x.get("titulo", "")})
 
-        link_visao = relativo(cfg.saida("leitura_sensibilidade", base=sigla))
+        link_visao = cfg.saida("leitura_sensibilidade", base=sigla).name
 
         def escreve_amostra(classificacoes):
             entradas = []
@@ -1332,7 +1339,7 @@ def sensibilidade_analise(ctx, g):
                 entradas.append({"doi": doi, "titulo": titulo, "ano": ano,
                                  "palavras_chave": palavras,
                                  "elegivel": classif[1], "facetas": facetas, "nota": ""})
-            rel = cfg.analise("sensibilidade", base=sigla)
+            rel = cfg.execucao("sensibilidade", base=sigla)
             rel.parent.mkdir(parents=True, exist_ok=True)
             rel.write_text(S.texto_sensibilidade(sigla, entradas, link=link_visao),
                            encoding="utf-8")
@@ -1387,7 +1394,7 @@ def sensibilidade_analise(ctx, g):
             muta(copia)
             arq = pasta / f"registro_{nome}.json"
             arq.write_text(json.dumps(copia), encoding="utf-8")
-            c = Configuracao(cfg.com("dados.registro", str(arq)), cfg.arquivo)
+            c = Configuracao(cfg.com("execucao.registro", str(arq)), cfg.arquivo)
             return Busca(ctx.com_config(c))
 
         def execucoes_de(reg, base_sigla, expr):
@@ -1648,7 +1655,7 @@ def sensibilidade_analise(ctx, g):
             sigla, [{"doi": "", "ano": "2020", "titulo": "sem termo",
                      "palavras_chave": "", "resumo": "", "facetas": {},
                      "nota": "", "elegivel": ""}],
-            link=f"tmp/leitura_sensibilidade_{sigla}.md")
+            link=f"leitura_sensibilidade_{sigla.lower()}.md")
         g.testa("entrada sem termo reconhecido traz `facetas = {}`",
                 "facetas = {}" in vazio, vazio.split("[[amostra]]", 1)[-1])
         leitura = cfg.saida("leitura_sensibilidade", base=sigla)
@@ -1663,16 +1670,18 @@ def sensibilidade_analise(ctx, g):
                 len(_linhas_csv(perda_csv)) == 4 and len(dado["amostra"]) == 4,
                 f"{len(_linhas_csv(perda_csv))} linhas")
 
-        # O arquivo versionado fica em `[analise] pasta`; nada da amostra se grava em data/,
-        # nem com o juízo do pesquisador, que é o que o arquivo carrega.
-        dados = pasta / "data"
-        dados.mkdir()
-        dado_d = cfg.com("dados.pasta", str(dados))
-        dado_d["analise"]["pasta"] = str(pasta / "analise_dados")
+        # O arquivo versionado fica em `[execucao] sensibilidade`; nada da amostra se grava na
+        # pasta da gestão, nem com o juízo do pesquisador, que é o que o arquivo carrega.
+        dados = pasta / "gestao"
+        dado_d = copy.deepcopy(cfg.dado)
+        copia_da_entidade(dado_d, "gestao", dados)
+        copia_da_entidade(dado_d, "execucao", pasta / "execucao_dados")
         cfg_dados = Configuracao(dado_d, cfg.arquivo)
+        antes_gestao = {x.name: x.read_bytes() for x in dados.iterdir()}
         _roda_analise(lambda: sensibilidade(Busca(ctx.com_config(cfg_dados)), sigla))
-        g.testa("nada da amostra se grava em data/",
-                not list(dados.iterdir()), str([x.name for x in dados.iterdir()]))
+        g.testa("nada da amostra se grava na pasta da gestão",
+                {x.name: x.read_bytes() for x in dados.iterdir()} == antes_gestao,
+                str(sorted(x.name for x in dados.iterdir())))
 
         # Valor fora do domínio: DADOS, nomeando a chave e os valores aceitos, sem gravar.
         # `sim` é o valor antigo: o vocabulário é um só, `yes`/`no`.
@@ -1680,7 +1689,7 @@ def sensibilidade_analise(ctx, g):
             dado_bad = le(rel)
             chave_bad = chave_da_entrada(dado_bad["amostra"][0])
             dado_bad["amostra"][0]["elegivel"] = valor
-            rel.write_text(S.texto_sensibilidade(sigla, dado_bad["amostra"], link=f"tmp/leitura_sensibilidade_{sigla}.md"),
+            rel.write_text(S.texto_sensibilidade(sigla, dado_bad["amostra"], link=f"leitura_sensibilidade_{sigla.lower()}.md"),
                            encoding="utf-8")
             antes = rel.read_bytes()
             cod, _, erro = _roda_analise(lambda: sensibilidade(bx, sigla))
@@ -1795,7 +1804,7 @@ def sensibilidade_analise(ctx, g):
                 f'resumo = "{link_visao}"' in corpo_inv, texto_inv[:160])
 
         # O campo `chave` não se grava: a chave é calculada do DOI ou do título.
-        texto_c = S.texto_sensibilidade(sigla, le(classificado)["amostra"], link=f"tmp/leitura_sensibilidade_{sigla}.md")
+        texto_c = S.texto_sensibilidade(sigla, le(classificado)["amostra"], link=f"leitura_sensibilidade_{sigla.lower()}.md")
         texto_c = texto_c.replace("[[amostra]]\n", '[[amostra]]\nchave = "doi:10.0/x"\n', 1)
         arq_chave = pasta / "sensibilidade_com_chave.toml"
         arq_chave.write_text(texto_c, encoding="utf-8")
@@ -1816,7 +1825,7 @@ def sensibilidade_analise(ctx, g):
                            "palavras_chave": "kw", "resumo": "resumo",
                            "facetas": {}, "nota": "", "elegivel": "yes"}
         arq_sem_doi = pasta / "sensibilidade_sem_doi.toml"
-        arq_sem_doi.write_text(S.texto_sensibilidade(sigla, [entrada_sem_doi], link=f"tmp/leitura_sensibilidade_{sigla}.md"),
+        arq_sem_doi.write_text(S.texto_sensibilidade(sigla, [entrada_sem_doi], link=f"leitura_sensibilidade_{sigla.lower()}.md"),
                                encoding="utf-8")
         lido_sem_doi = S.le_arquivo_sensibilidade(arq_sem_doi)
         chave_titulo = "ti:" + normaliza(titulo_sem_doi)[:120]
@@ -1834,7 +1843,7 @@ def sensibilidade_analise(ctx, g):
         dado_f = le(classificado)
         chave_f = chave_da_entrada(dado_f["amostra"][0])
         dado_f["amostra"][0]["facetas"] = {inexistente: True}
-        rel.write_text(S.texto_sensibilidade(sigla, dado_f["amostra"], link=f"tmp/leitura_sensibilidade_{sigla}.md"), encoding="utf-8")
+        rel.write_text(S.texto_sensibilidade(sigla, dado_f["amostra"], link=f"leitura_sensibilidade_{sigla.lower()}.md"), encoding="utf-8")
         antes = rel.read_bytes()
         cod, _, erro = _roda_analise(lambda: sensibilidade(bx, sigla))
         g.testa("faceta inexistente: `sensibilidade medir` sai com DADOS, nomeia a "
@@ -1877,7 +1886,7 @@ def sensibilidade_analise(ctx, g):
         def escreve_invalido(d, valor):
             d["amostra"][0]["facetas"] = {ids[0]: valor}
             rel.write_text(S.texto_sensibilidade(
-                sigla, d["amostra"], link=f"tmp/leitura_sensibilidade_{sigla}.md"),
+                sigla, d["amostra"], link=f"leitura_sensibilidade_{sigla.lower()}.md"),
                 encoding="utf-8")
 
         for invalido in ("sim", []):
@@ -1932,7 +1941,7 @@ def sensibilidade_analise(ctx, g):
         chave_c = chave_da_entrada(dado_c["amostra"][0])
         dado_c["amostra"][0]["elegivel"] = "yes"
         dado_c["amostra"][0]["facetas"] = {fid: (fid in b.ancoras) for fid in ids}
-        rel.write_text(S.texto_sensibilidade(sigla, dado_c["amostra"], link=f"tmp/leitura_sensibilidade_{sigla}.md"), encoding="utf-8")
+        rel.write_text(S.texto_sensibilidade(sigla, dado_c["amostra"], link=f"leitura_sensibilidade_{sigla.lower()}.md"), encoding="utf-8")
         antes = rel.read_bytes()
         cod, _, erro = _roda_analise(lambda: sensibilidade(bx, sigla))
         g.testa("elegível sem prática nem fator: `sensibilidade medir` sai com DADOS, "
@@ -2026,7 +2035,7 @@ def sensibilidade_analise(ctx, g):
         dado_fora["amostra"].append({"elegivel": "yes",
                                      "nota": "nota fora", "titulo": "fora da perda",
                                      "ano": 2020, "doi": "10.0000/sim.fora"})
-        rel.write_text(S.texto_sensibilidade(sigla, dado_fora["amostra"], link=f"tmp/leitura_sensibilidade_{sigla}.md"), encoding="utf-8")
+        rel.write_text(S.texto_sensibilidade(sigla, dado_fora["amostra"], link=f"leitura_sensibilidade_{sigla.lower()}.md"), encoding="utf-8")
         cod, texto, erro = _roda_analise(lambda: sensibilidade(bx, sigla))
         g.testa("chave classificada fora da perda nova: relatada com a classificação e "
                 "retirada do arquivo",
@@ -2040,7 +2049,7 @@ def sensibilidade_analise(ctx, g):
         dado_fora["amostra"].append({"elegivel": "yes",
                                      "nota": "", "titulo": "fora da perda", "ano": 2020,
                                      "doi": "10.0000/sim.fora"})
-        rel.write_text(S.texto_sensibilidade(sigla, dado_fora["amostra"], link=f"tmp/leitura_sensibilidade_{sigla}.md"), encoding="utf-8")
+        rel.write_text(S.texto_sensibilidade(sigla, dado_fora["amostra"], link=f"leitura_sensibilidade_{sigla.lower()}.md"), encoding="utf-8")
         original = S.relata_descartadas
         S.relata_descartadas = lambda *a: []
         try:
@@ -2054,7 +2063,7 @@ def sensibilidade_analise(ctx, g):
         # A perda cresce, o passo da seleção muda e uma chave classificada deixa a amostra
         # sem deixar a perda: a classificação vai a `[[fora_da_amostra]]` e volta com a chave.
         ident = hashlib.sha256(f"{b.bd_de[sigla]}/EX2".encode()).hexdigest()[:12]
-        controle_cache = cfg.caminho("dados.execucoes") / sigla / f"{ident}.ris"
+        controle_cache = cfg.caminho("temporarios.execucoes") / sigla / f"{ident}.ris"
         controle_antes = controle_cache.read_bytes()
 
         def conta_da_controle(n):
@@ -2112,25 +2121,25 @@ def sensibilidade_analise(ctx, g):
         # conjunto de chaves. O caso falha se a seleção passar a usar a semelhança.
         outra = pasta / "selecao"
         dado2 = cfg.com("busca.amostra_sensibilidade", 2)
-        dado2["analise"]["pasta"] = str(outra / "analise")
+        copia_da_entidade(dado2, "execucao", outra / "execucao")
         cfg2 = Configuracao(dado2, cfg.arquivo)
         bx2 = Busca(ctx.com_config(cfg2))
-        rel2 = cfg2.analise("sensibilidade", base=sigla)
+        rel2 = cfg2.execucao("sensibilidade", base=sigla)
         _roda_analise(lambda: sensibilidade(bx2, sigla))
         conjunto_a = {chave_da_entrada(x) for x in le(rel2)["amostra"]}
         copia_b = copy.deepcopy(copia_sementes)
         copia_b["itens"][0]["data"]["title"] = "zzqdelta"
-        cfg2.caminho("dados.zotero").write_text(json.dumps(copia_b), encoding="utf-8")
+        cfg2.caminho("temporarios.zotero").write_text(json.dumps(copia_b), encoding="utf-8")
         _roda_analise(lambda: sensibilidade(bx2, sigla))
         conjunto_b = {chave_da_entrada(x) for x in le(rel2)["amostra"]}
         g.testa("trocar as sementes não muda o conjunto de chaves da amostra; só a ordem",
                 conjunto_a == conjunto_b and len(conjunto_a) == 2,
                 f"{sorted(conjunto_a)} × {sorted(conjunto_b)}")
-        cfg2.caminho("dados.zotero").write_text(json.dumps(copia_sementes),
+        cfg2.caminho("temporarios.zotero").write_text(json.dumps(copia_sementes),
                                                 encoding="utf-8")
         registros_perdidos = [{"titulo": t, "ano": a, "doi": d, "palavras_chave": kw,
                                "resumo": res} for t, a, d, kw, res in perdidos]
-        ordem_a, _ = S.ordem_de_leitura(registros_perdidos, cfg2.caminho("dados.zotero"))
+        ordem_a, _ = S.ordem_de_leitura(registros_perdidos, cfg2.caminho("temporarios.zotero"))
         original = S.amostra_sistematica
         S.amostra_sistematica = lambda _o, passo: {
             chave_dedup(r) for i, (r, _) in enumerate(ordem_a) if i % passo == 0}
@@ -2145,13 +2154,13 @@ def sensibilidade_analise(ctx, g):
                                              f"{sorted(conjunto_b)}")
 
         # Sem a cópia das sementes: ordem do título e relato nomeando `sementes sincronizar --gravar`.
-        dado3 = cfg.com("dados.zotero", str(cfg.caminho("dados.temporarios")
+        dado3 = cfg.com("temporarios.zotero", str(cfg.caminho("temporarios.pasta")
                                            / "zotero_ausente.json"))
-        dado3["analise"]["pasta"] = str(pasta / "analise_sem_sementes")
+        copia_da_entidade(dado3, "execucao", pasta / "execucao_sem_sementes")
         cfg3 = Configuracao(dado3, cfg.arquivo)
         bx3 = Busca(ctx.com_config(cfg3))
         cod, texto, erro = _roda_analise(lambda: sensibilidade(bx3, sigla))
-        rel3 = cfg3.analise("sensibilidade", base=sigla)
+        rel3 = cfg3.execucao("sensibilidade", base=sigla)
         titulos_titulo = [x["titulo"] for x in le(rel3)["amostra"]]
         esperado = [t for t, *_ in sorted(
             perdidos, key=lambda x: (normaliza(x[0]),
@@ -2169,7 +2178,7 @@ def sensibilidade_analise(ctx, g):
                 and "não a elegibilidade" in texto, f"{cod.name} {texto[-240:]}")
         dado_i = le(rel)
         dado_i["amostra"][0]["elegivel"] = ""
-        rel.write_text(S.texto_sensibilidade(sigla, dado_i["amostra"], link=f"tmp/leitura_sensibilidade_{sigla}.md"), encoding="utf-8")
+        rel.write_text(S.texto_sensibilidade(sigla, dado_i["amostra"], link=f"leitura_sensibilidade_{sigla.lower()}.md"), encoding="utf-8")
         cod, texto, erro = _roda_analise(lambda: sensibilidade(bx, sigla))
         g.testa("amostra incompleta: sem concordância e com quantas entradas faltam",
                 "concordância não relatada" in texto and "faltam 1 de 4" in texto
@@ -2182,7 +2191,7 @@ def sensibilidade_analise(ctx, g):
         for x in dado_u["amostra"]:
             x["elegivel"] = "yes"
             x["facetas"] = {fid: True for fid in ids}
-        rel.write_text(S.texto_sensibilidade(sigla, dado_u["amostra"], link=f"tmp/leitura_sensibilidade_{sigla}.md"), encoding="utf-8")
+        rel.write_text(S.texto_sensibilidade(sigla, dado_u["amostra"], link=f"leitura_sensibilidade_{sigla.lower()}.md"), encoding="utf-8")
         cod, texto, erro = _roda_analise(lambda: sensibilidade(bx, sigla))
         g.testa("amostra de uma só classe: AUC não definida, e não 0,00",
                 cod == Saida.OK and "AUC da ordem de leitura" in texto
@@ -2190,19 +2199,16 @@ def sensibilidade_analise(ctx, g):
                 f"{cod.name} {texto[-200:]}")
         rel.write_bytes(classificado)
 
-        # Arquivo só no lugar antigo (`data/`): a simulação não o lê.
-        antiga_pasta = pasta / "data"
-        antiga_pasta.mkdir(parents=True, exist_ok=True)
-        antigo = antiga_pasta / rel.name
-        antigo.write_bytes(classificado)
-        dado4 = cfg.com("dados.pasta", str(antiga_pasta))
-        cfg4 = Configuracao(dado4, cfg.arquivo)
+        # Arquivo só fora de `[execucao] sensibilidade`: a simulação não o lê.
+        outra_pasta = pasta / "fora_da_chave"
+        outra_pasta.mkdir(parents=True, exist_ok=True)
+        (outra_pasta / rel.name).write_bytes(classificado)
         rel.unlink()
-        cod, _, erro = _roda_analise(lambda: diagnostica(Busca(ctx.com_config(cfg4)), sigla))
-        g.testa("arquivo de sensibilidade só no lugar antigo: `sensibilidade diagnosticar` sai com "
-                "DADOS, nomeando o caminho de `[analise] sensibilidade`",
+        cod, _, erro = _roda_analise(lambda: diagnostica(Busca(ctx.com_config(cfg)), sigla))
+        g.testa("arquivo de sensibilidade só fora do lugar da chave: `sensibilidade diagnosticar` "
+                "sai com DADOS, nomeando o caminho de `[execucao] sensibilidade`",
                 cod == Saida.DADOS and str(rel.name) in erro
-                and "[analise] sensibilidade" in erro, f"{cod.name} {erro[:140]}")
+                and "[execucao] sensibilidade" in erro, f"{cod.name} {erro[:140]}")
         rel.write_bytes(classificado)
 
         # Expressão de controle não registrada: a análise exige as duas execuções e nomeia a que falta.
@@ -2212,7 +2218,7 @@ def sensibilidade_analise(ctx, g):
             e for e in execucoes if e["expressao"] == b.executada]
         (pasta / "registro_sem_controle.json").write_text(
             json.dumps(registro_sem_controle), encoding="utf-8")
-        dado5 = cfg.com("dados.registro", str(pasta / "registro_sem_controle.json"))
+        dado5 = cfg.com("execucao.registro", str(pasta / "registro_sem_controle.json"))
         cfg5 = Configuracao(dado5, cfg.arquivo)
         cod, _, erro = _roda_analise(lambda: diagnostica(Busca(ctx.com_config(cfg5)), sigla))
         g.testa("controle não registrada: `sensibilidade diagnosticar` sai com DADOS, nomeando a expressão de controle "
@@ -2244,7 +2250,7 @@ def _sem_zotero(chamadas):
 
 def exportacao_do_cache(ctx, g):
     """Execução registrada com `identificador`: a exportação é lida do cache em
-    `[dados] execucoes`, pelo ponto único de resolução. Cache vazio é DADOS, nomeando a
+    `[temporarios] execucoes`, pelo ponto único de resolução. Cache vazio é DADOS, nomeando a
     execução e a obtenção do Zotero, sem pedido ao Zotero; com o arquivo no cache, a mesma
     derivação passa (controle)."""
     from ..dados import problemas_registro                         # noqa: PLC0415
@@ -2272,9 +2278,10 @@ def exportacao_do_cache(ctx, g):
              "retorno": len(executados), "registros_lidos": len(executados),
              "colecao_zotero": "COL2", "duplicatas_removidas": 0, "duplicatas": [],
              "status": "valida", "estado": "ativa"}]
-        (pasta / "registro.json").write_text(json.dumps(registro), encoding="utf-8")
         dado = copy.deepcopy(ctx.config.dado)
-        dado["dados"]["registro"] = str(pasta / "registro.json")
+        copia_da_entidade(dado, "execucao", pasta / "execucao")
+        pathlib.Path(dado["execucao"]["registro"]).write_text(json.dumps(registro),
+                                                              encoding="utf-8")
         temporarios_em(dado, pasta / "tmp")
         cfg = Configuracao(dado, ctx.config.arquivo)
         cx = ctx.com_config(cfg)
@@ -2284,7 +2291,7 @@ def exportacao_do_cache(ctx, g):
             cod_d, _, erro_d = _roda_analise(lambda: derivar(bx))
             cod_s, _, erro_s = _roda_analise(lambda: sensibilidade(bx, sigla))
             problemas = problemas_registro(cx, registro, [x["id"] for x in b.d["bases"]])
-        esperado = cfg.caminho("dados.execucoes") / sigla / f"{ids['EX1']}.ris"
+        esperado = cfg.caminho("temporarios.execucoes") / sigla / f"{ids['EX1']}.ris"
         g.testa("cache vazio: `expressoes derivar` sai com DADOS, nomeia a execução e indica a "
                 "obtenção do Zotero",
                 cod_d == Saida.DADOS and f"{bd}/EX1" in erro_d and OBTER_DO_ZOTERO in erro_d
@@ -2597,7 +2604,7 @@ def copias_conferidas(ctx, g):
     }
     with tempfile.TemporaryDirectory() as tmp:
         cx, _ = _cenario_de_registro(ctx, pathlib.Path(tmp) / "principal")
-        cache = cx.config.caminho("dados.execucoes") / "wos" / "COPIA1.ris"
+        cache = cx.config.caminho("temporarios.execucoes") / "wos" / "COPIA1.ris"
         cache.parent.mkdir(parents=True, exist_ok=True)
         c = {"id": "EX1", "execucao": "wos/EX1", "identificador": "COPIA1",
              "colecao_zotero": "COL1", "exportacao": cache, "registros_lidos": 2,
@@ -2738,7 +2745,7 @@ def copias_conferidas(ctx, g):
 def recuperacao_com_copia_renovada(ctx, g):
     """`recuperacao medir` confere a cópia das sementes antes de medir.
 
-    O título de uma semente muda no Zotero; a cópia em `[dados] zotero` ainda tem o velho, e
+    O título de uma semente muda no Zotero; a cópia em `[temporarios] zotero` ainda tem o velho, e
     a exportação registrada casa só por esse título. A conferência baixa a cópia de novo
     antes da medição, e o resultado usa o título atual. O controle sem conferência lê a
     cópia velha e recupera a semente; sem a conferência e, portanto, com o título velho, o
@@ -2789,13 +2796,13 @@ def recuperacao_com_copia_renovada(ctx, g):
             "texto": "T", "filtros": {}, "data_hora": "2026-01-01T00:00",
             "retorno": 1, "registros_lidos": 1, "colecao_zotero": "",
             "duplicatas_removidas": 0, "duplicatas": [], "status": "valida"}]
-        cx.config.caminho("dados.registro").write_text(json.dumps(registro),
+        cx.config.caminho("execucao.registro").write_text(json.dumps(registro),
                                                        encoding="utf-8")
-        cache = cx.config.caminho("dados.execucoes") / sigla / "RENOVA1.ris"
+        cache = cx.config.caminho("temporarios.execucoes") / sigla / "RENOVA1.ris"
         cache.parent.mkdir(parents=True, exist_ok=True)
         cache.write_text(_ris([(velho, b0.ano_min, "10.0000/autoteste.renova.outro")]),
                          encoding="utf-8")
-        copia = Z.le_copia(cx.config.caminho("dados.zotero"))
+        copia = Z.le_copia(cx.config.caminho("temporarios.zotero"))
         fake = _FakeZotero(cx.config.valor("zotero.seeds_collection"))
         fake.itens = {i["key"]: copy.deepcopy(i) for i in copia["itens"]}
         fake.itens[item["key"]]["data"]["title"] = novo
@@ -2869,9 +2876,11 @@ def _cenario_de_registro(ctx, pasta):
     dado = copy.deepcopy(ctx.config.dado)
     temporarios_em(dado, pasta / "tmp")
     (pasta / "tmp").mkdir(parents=True, exist_ok=True)
-    shutil.copy(ctx.config.caminho("dados.zotero"),
-                pasta / "tmp" / pathlib.Path(dado["dados"]["zotero"]).name)
-    dado["dados"]["registro"] = str(pasta / pathlib.Path(dado["dados"]["registro"]).name)
+    shutil.copy(ctx.config.caminho("temporarios.zotero"),
+                pasta / "tmp" / pathlib.Path(dado["temporarios"]["zotero"]).name)
+    copia_da_entidade(dado, "execucao", pasta / "execucao")
+    # O cenário parte sem execução registrada: o registro da cópia é o do projeto, que sai.
+    pathlib.Path(dado["execucao"]["registro"]).unlink(missing_ok=True)
     cx = ctx.com_config(Configuracao(dado, ctx.config.arquivo))
     return cx, Busca(cx)
 
@@ -2880,10 +2889,10 @@ def _cenario_com_cache_real(ctx, pasta):
     """Configuração com o registro e o cache das execuções correntes copiados para `pasta`,
     dentro dos temporários; a cópia das sementes vem de `_cenario_de_registro`."""
     cx, bx = _cenario_de_registro(ctx, pasta)
-    real = ctx.config.caminho("dados.execucoes")
+    real = ctx.config.caminho("temporarios.execucoes")
     if real.exists():
-        shutil.copytree(real, cx.config.caminho("dados.execucoes"), dirs_exist_ok=True)
-    shutil.copy(ctx.config.caminho("dados.registro"), bx.registro)
+        shutil.copytree(real, cx.config.caminho("temporarios.execucoes"), dirs_exist_ok=True)
+    shutil.copy(ctx.config.caminho("execucao.registro"), bx.registro)
     return cx, bx
 
 
@@ -3208,7 +3217,7 @@ def registro_e_dedup(ctx, g):
                 cod == Saida.OK and ex.get("identificador") and ex.get("filtros")
                 and ex.get("texto") and ex.get("colecao_zotero")
                 and ex.get("registros_lidos") == len(registros), f"{cod.name} {erro[:100]}")
-        cache = cx.config.caminho("dados.execucoes") / sigla / f"{ex.get('identificador')}.ris"
+        cache = cx.config.caminho("temporarios.execucoes") / sigla / f"{ex.get('identificador')}.ris"
         g.testa("registro: cache com os registros originais",
                 cache.exists() and sum(1 for x in cache.read_text(encoding="utf-8")
                                        .splitlines() if x.startswith("ER  -")) == len(registros),
@@ -3980,7 +3989,7 @@ def recuperacao_no_controle(ctx, g):
         registro = {"bases": {bd: {"base": sigla, "execucoes": lista}}}
         cfg = _em_cache(ctx, registro, pasta)
         (pasta / "registro.json").write_text(json.dumps(registro), encoding="utf-8")
-        cfg = Configuracao(cfg.com("dados.registro", str(pasta / "registro.json")),
+        cfg = Configuracao(cfg.com("execucao.registro", str(pasta / "registro.json")),
                            cfg.arquivo)
         return Busca(ctx.com_config(cfg))
 

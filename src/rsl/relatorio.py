@@ -2,6 +2,7 @@
 (`gramatica mostrar`)."""
 
 from . import gramatica as G
+from . import config as _config
 from .config import PROTOCOLO_BUSCA, rotulo
 from .erros import ProtocoloInvalido
 from .derivado import forma_execucao
@@ -46,19 +47,23 @@ def execucao_dos_procedimentos(ctx, d):
     return saida
 
 
+def _chaves_de_caminho(cfg):
+    """Uma linha por entidade e por seção de temporários, com cada chave de caminho e o valor
+    resolvido; `[gestao.plano]` na linha própria. Derivado do esquema, sem lista própria."""
+    L = []
+    for secao in (*_config.ENTIDADES, "gestao.plano", "temporarios"):
+        raiz, _, resto = secao.partition(".")
+        alvo = cfg.dado[raiz][resto] if resto else cfg.dado[raiz]
+        itens = [(k, v) for k, v in alvo.items() if isinstance(v, str)]
+        L.append(f"  [{secao}]: " + "; ".join(f"{k} {v}" for k, v in itens))
+    return L
+
+
 def relatorio(ctx, d):
     cfg = ctx.config
     L = [f"  protocolo: {ctx.caminho_protocolo}  (chave `{rotulo(PROTOCOLO_BUSCA)}` do "
          f"{cfg.nome})"]
-    L.append("  documentos: " + "; ".join(
-        f"{rotulo} {cfg.valor(f'documentos.{k}')}" for k, rotulo in
-        (("plano", "plano"), ("informacoes_gerais", "informações gerais"),
-         ("protocolo.analise", "protocolo de análise"), ("guia", "guia"),
-         ("avaliacao", "avaliação")))
-        + f"  [{cfg.nome}: [documentos] plano, informacoes_gerais, guia, avaliacao; "
-          f"[documentos.protocolo] analise]")
-    L.append(f"  exceções de flexão: {cfg.valor('dados.flexoes')}  [{cfg.nome}: "
-             f"[dados] flexoes]")
+    L.extend(_chaves_de_caminho(cfg))
     L.append(f"  questão: 1 geral, {len(d['questoes']['questoes_especificas'])} específicas")
     for f in d["tabelas"]:
         n_string = len(d["strings"][f["id"]]["termos"])
@@ -82,8 +87,8 @@ def relatorio(ctx, d):
              f"por base: " + ", ".join(f"{b} {v}" for b, v in dist["por_base"].items()))
     L.append(f"  zotero: sementes em {cfg.biblioteca()}, coleção "
              f"{cfg.valor('zotero.seeds_collection')}  [{cfg.nome}: [zotero] seeds_library, "
-             f"seeds_collection]; cópia {cfg.valor('dados.zotero')}  [{cfg.nome}: [dados] "
-             f"zotero]")
+             f"seeds_collection]; cópia {cfg.valor('temporarios.zotero')}  [{cfg.nome}: "
+             f"[temporarios] zotero]")
     acesso = cfg.valor("zotero.acesso")
     L.append(f"  zotero: via de acesso {acesso}  [{cfg.nome}: [zotero] acesso]; "
              + ("chave da API web em ZOTERO_API_KEY ou no .env da raiz (não impressa)"
@@ -91,25 +96,12 @@ def relatorio(ctx, d):
     bib, chave = cfg.buscas()
     L.append(f"  zotero: coleção das buscas {chave} na raiz de {bib}  [{cfg.nome}: "
              f"[zotero] search_collection, search_library]")
-    L.append(f"  pasta dos registros: {cfg.valor('dados.pasta')}, fechada; reservados "
-             f"{', '.join(cfg.valor('dados.reservados'))}  [{cfg.nome}: [dados] pasta, "
-             f"[dados] reservados]")
     nomes = ", ".join(f"{k}={v}" for k, v in cfg.dado["saidas"].items() if k != "pasta")
     L.append(f"  saídas regeneráveis: {cfg.valor('saidas.pasta')} ({nomes})  [{cfg.nome}: "
-             f"[saidas], pasta dentro de [dados] temporarios]")
-    L.append(f"  juízo do pesquisador: {cfg.valor('analise.pasta')}, versionada; "
-             f"sensibilidade {cfg.valor('analise.pasta')}/{cfg.valor('analise.sensibilidade')}"
-             f"  [{cfg.nome}: [analise] pasta, [analise] sensibilidade]")
-    L.append(f"  arquivos alimentados: registro {cfg.valor('dados.registro')}  [{cfg.nome}: "
-             f"[dados] registro]; resultados das sondagens no bloco do sondagens.toml de "
-             f"cada pasta de base ({cfg.valor('documentos.buscas')})  [{cfg.nome}: "
-             f"[documentos] buscas]")
-    L.append(f"  temporários: {cfg.valor('dados.temporarios')}  [{cfg.nome}: [dados] "
-             f"temporarios, fora do controle de versão]; cache das exportações "
-             f"{cfg.valor('dados.execucoes')}  [{cfg.nome}: [dados] execucoes]")
+             f"[saidas], pasta dentro de [temporarios] pasta]")
     L.append(f"  temporários das sementes: respostas da OpenAlex e do Crossref "
-             f"{cfg.valor('dados.metadados')}  [{cfg.nome}: [dados] metadados]; pontos de "
-             f"restauração {cfg.valor('dados.restauracao')}  [{cfg.nome}: [dados] restauracao]")
+             f"{cfg.valor('temporarios.metadados')}  [{cfg.nome}: [temporarios] metadados]; pontos de "
+             f"restauração {cfg.valor('temporarios.restauracao')}  [{cfg.nome}: [temporarios] restauracao]")
     L.append(f"  cópia da coleção em uso: versão {d['zotero']['versao']}, lida em "
              f"{d['zotero']['lida_em']}; {len(d['zotero']['fora'])} item(ns) fora do arquivo "
              f"de sementes")

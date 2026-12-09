@@ -349,13 +349,13 @@ def cmd_avaliar(ctx, a=None, dados=None):
     # avaliação; a cópia protege o estado do chamador do recorte de `--secao`.
     if dados is not None:
         return _renderiza_avaliacao(a, copy.deepcopy(dados))
-    caminho = ctx.config.valor("documentos.avaliacao")
+    caminho = ctx.config.valor("gestao.avaliacao")
     try:
         rubrica = RUB.carrega(ctx)
     except Exception as e:                                          # noqa: BLE001
         from ..erros import DadosInvalidos, ProtocoloInvalido        # noqa: PLC0415
         if isinstance(e, DadosInvalidos):
-            texto = f"{e} — `[documentos] avaliacao` = {caminho!r}"
+            texto = f"{e} — `[gestao] avaliacao` = {caminho!r}"
             if getattr(a, "json", False):
                 _json({"erro": str(e), "caminho": caminho, "detalhe": texto,
                        "codigo": int(Saida.DADOS)})
@@ -826,7 +826,7 @@ def _imprime_pendencias_e_passo(s):
         print(f"  {s['pendencias_artefatos'].get('estado')}")
     origem_reg = (s["pendencias_registradas"].get("origem")
                   or s["pendencias_registradas"].get("arquivo")
-                  or "data/pendencias.json")
+                  or "`[gestao] pendencias`")
     print(f"\nPENDÊNCIAS REGISTRADAS (origem: {origem_reg}):")
     for x in s["pendencias_registradas"].get("itens", []):
         print(f"  - {x['id']} [{x['categoria']}] {str(x['descricao'])[:130]}")

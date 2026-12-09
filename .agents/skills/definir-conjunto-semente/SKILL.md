@@ -22,13 +22,13 @@ não se registra semente a semente.
 **Não é a leitura exploratória.** O passo "Verificar estudos iniciais sobre o
 tema" (M2/E1) do RS Banyan pede os estudos
 inicialmente consultados acerca do tema — a leitura que precede a delimitação. São
-outro conjunto, de outra função, em `docs/informacoes_gerais.md`, seção Estudos inicialmente consultados:
+outro conjunto, de outra função, em `[protocolo] geral`, seção Estudos inicialmente consultados:
 
 | | Conjunto-semente | Leitura exploratória |
 | --- | --- | --- |
 | Função | aferir recall | situar o tema, fixar fronteiras |
 | Regras (ajuste, fórmula de recuperação) | protocolo, seção Conjunto-semente | — |
-| Vive no | arquivo de `[documentos] sementes` do `config.toml` | `docs/informacoes_gerais.md`, Estudos inicialmente consultados |
+| Vive no | arquivo de `[protocolo] sementes` do `config.toml` | `[protocolo] geral`, Estudos inicialmente consultados |
 | Recorte temporal | obrigatório | **dispensado** — leitura de fundamentação pode ser anterior |
 
 Confundi-los já aconteceu: o conjunto-semente ocupou esse passo e a leitura
@@ -56,9 +56,9 @@ Três exigências de qualificação:
 Os **dados** de cada semente — autoria, ano, título, veículo, volume, número, páginas,
 resumo e palavras-chave — ficam no item da coleção `sementes` da biblioteca de grupo do
 Zotero (`[zotero]` do `config.toml`). O **controle e o juízo** ficam numa tabela
-`[[sementes]]` do arquivo de `[documentos] sementes`. O **DOI** liga os dois, e o **arquivo
+`[[sementes]]` do arquivo de `[protocolo] sementes`. O **DOI** liga os dois, e o **arquivo
 de sementes comanda a coleção**: quem decide o conjunto é ele, e o Zotero guarda os dados. Os
-comandos de análise não consultam o Zotero: leem a cópia da coleção (`[dados] zotero`),
+comandos de análise não consultam o Zotero: leem a cópia da coleção (`[temporarios] zotero`),
 gravada por `python3 -m rsl sementes sincronizar --gravar`.
 
 Semente nova, em ordem:
@@ -126,11 +126,11 @@ trabalho:
    passarem a SE3 a SE9. Substituir uma semente no mesmo `id` não renumera;
 2. **nenhuma evidência a remover nem a renomear**: a semente não tem arquivo versionado
    além da sua tabela. As respostas da OpenAlex e do Crossref são cache
-   (`[dados] metadados`, na pasta de temporários), nomeadas pelo DOI e lidas só para os DOIs
+   (`[temporarios] metadados`, na pasta de temporários), nomeadas pelo DOI e lidas só para os DOIs
    do arquivo de sementes: a da retirada não entra em cálculo nenhum, a das renumeradas não
    muda, e o cache não se confere — pode ficar ou ser apagado com a pasta de temporários;
-3. **`data/pendencias.json`**: atualizar as menções aos `id` renumerados;
-4. **`data/historico.md`**: registrar a retirada — data, `id`, referência, motivo — e a
+3. **`[gestao] pendencias`**: atualizar as menções aos `id` renumerados;
+4. **`[gestao] decisoes`**: registrar a retirada — data, `id`, referência, motivo — e a
    **correspondência entre `id` antigo e novo**. As entradas anteriores não se reescrevem:
    citam o `id` vigente na data, e a correspondência permite lê-las. Sem esse registro, o
    recall de antes e o de depois não se comparam, porque o denominador mudou. Nenhuma

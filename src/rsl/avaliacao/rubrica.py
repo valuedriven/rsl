@@ -112,7 +112,7 @@ def comando_fora(a):
 
 def carrega_texto(texto, caminho=""):
     if not (texto or "").strip():
-        raise DadosInvalidos("arquivo de avaliação ausente (`[documentos] avaliacao`): "
+        raise DadosInvalidos("arquivo de avaliação ausente (`[gestao] avaliacao`): "
                              "criar a rubrica antes de avaliar")
     try:
         dado = le_toml(texto)
@@ -122,7 +122,7 @@ def carrega_texto(texto, caminho=""):
 
 
 def carrega(ctx):
-    caminho = ctx.config.caminho("documentos.avaliacao")
+    caminho = ctx.config.caminho("gestao.avaliacao")
     return carrega_texto(ctx.texto_avaliacao, relativo(caminho))
 
 
@@ -170,13 +170,21 @@ def _expande_caminho(caminho, d):
     if not d:
         return [caminho]
     bases = [b["sigla"] for b in d.get("bases", [])] or [""]
-    marcas = {"sigla": bases, "base": bases,
+    marcas = {"sigla": bases, "base": [b.lower() for b in bases],
               "expressao": list(d.get("expressoes", {})) or [""]}
     chaves = re.findall(r"\{(\w+)\}", caminho)
     if not chaves:
         return [caminho]
     return [caminho.format(**dict(zip(chaves, valores)))
             for valores in itertools.product(*(marcas.get(k, [""]) for k in chaves))]
+
+
+def _chaves_de_caminho():
+    """As chaves de caminho do `config.toml` (`execucao.registro`, `gestao.plano.escopo`...),
+    derivadas do esquema, sem lista própria."""
+    from .. import config as _config                               # noqa: PLC0415
+    return {c for s in (*_config.ENTIDADES, "gestao.plano", "temporarios", "saidas")
+            for c in _config.folhas(s)}
 
 
 def regra_componentes(ctx, d, rubrica, ligada=True):
@@ -201,12 +209,20 @@ def regra_componentes(ctx, d, rubrica, ligada=True):
                 problemas.append(f"componente de código {ident!r}: módulo {modulo!r} não "
                                  f"existe em src/")
         if fonte == "artefato":
-            caminho = c.get("caminho")
-            if not caminho:
-                problemas.append(f"componente de artefato {ident!r} sem `caminho`")
-            elif not all((RAIZ / x).exists() for x in _expande_caminho(caminho, d)):
-                problemas.append(f"componente de artefato {ident!r}: caminho {caminho!r} "
-                                 f"não existe")
+            chave = c.get("chave")
+            if not chave:
+                problemas.append(f"componente de artefato {ident!r} sem `chave`")
+            elif chave not in _chaves_de_caminho():
+                problemas.append(f"componente de artefato {ident!r}: `chave` {chave!r} não é "
+                                 f"chave de caminho do config.toml")
+            else:
+                valor = ctx.config.valor(chave)
+                alvos = _expande_caminho(valor, d)
+                if c.get("estado") == "procedimento":
+                    alvos = [f"{x}/{G.arquivo('procedimento')}" for x in alvos]
+                if not all((RAIZ / x).exists() for x in alvos):
+                    problemas.append(f"componente de artefato {ident!r}: o caminho da chave "
+                                     f"{chave!r} não existe")
     return problemas
 
 

@@ -42,8 +42,8 @@ operações".
 Achado confirmado nem sempre é trabalho igual. Vale distinguir:
 
 - **conserto unilateral** — um instrumento já traz a regra certa e o outro ficou
-  defasado. Foi o caso de três dos quatro achados de um bloco: o protocolo (`docs/informacoes_gerais.md` e
-  `docs/protocolo_busca.md`) estava correto e só o plano (`docs/plano.md`) precisava mudar. Num deles o protocolo
+  defasado. Foi o caso de três dos quatro achados de um bloco: o protocolo (`[protocolo] geral` e
+  `[protocolo] busca`) estava correto e só o plano (`[gestao.plano]`) precisava mudar. Num deles o protocolo
   chegava a declarar que resolvia a
   divergência, sem que a harmonização tivesse descido ao outro lado.
 - **decisão do ReT** — o parecer aponta, mas a escolha é de método ou escopo.

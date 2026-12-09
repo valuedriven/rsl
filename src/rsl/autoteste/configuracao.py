@@ -49,70 +49,82 @@ def casos(ctx, g):
             C.RETIRADAS = guardada
         g.testa(f"com a recusa desligada, o caso falha: chave antiga `{chave}`",
                 not all(x in " ".join(msgs) for x in espera), f"{msgs[:1]}")
-    testa("registro da validação ausente", valida(cfg.sem("dados.validacao")),
-          "dados.validacao")
+    testa("registro de consultas ausente", valida(cfg.sem("execucao.consultas")),
+          "execucao.consultas")
+    testa("arquivo de termos ausente", valida(cfg.sem("protocolo.termos")),
+          "protocolo.termos")
     # O resultado técnico foi absorvido pelo registro único: a chave reprova e nomeia a que o
-    # substitui. A chave e a seção do formato mais antigo também nomeiam `[dados] validacao`.
+    # substitui. A chave e a seção do formato mais antigo também nomeiam `[execucao] consultas`.
     testa("chave `[dados] consulta_terminologica` retirada",
           valida(cfg.com("dados.consulta_terminologica", "data/consultas_terminologicas.json")),
-          ("dados.consulta_terminologica", "absorvido", "[dados] validacao"))
+          ("dados.consulta_terminologica", "absorvido", "[execucao] consultas"))
     testa("chave `planilha.campos_validacao` retirada",
           valida(cfg.com("planilha", {"campos_validacao": ["status_proposto"]})),
-          "[dados] validacao")
+          "[execucao] consultas")
     testa("seção `[planilha]` retirada",
           valida(cfg.com("planilha", {"outra_chave": "x"})),
-          "[dados] validacao")
+          "[execucao] consultas")
     testa("caminho do protocolo de busca ausente", valida(cfg.sem(C.PROTOCOLO_BUSCA)),
           C.PROTOCOLO_BUSCA)
-    # A validação desce à subseção: a subseção ausente e a chave fora dela reprovam.
-    testa("subseção `[documentos.protocolo]` ausente", valida(cfg.sem("documentos.protocolo")),
-          "`[documentos.protocolo]`")
-    testa("chave fora do esquema em `[documentos.protocolo]`",
-          valida(cfg.com("documentos.protocolo.inventada", "docs/x.md")),
-          ("chave desconhecida", "`[documentos.protocolo]`"))
+    # A validação desce à seção de cada entidade: a seção ausente e a chave fora dela reprovam.
+    for entidade in C.ENTIDADES:
+        testa(f"seção `[{entidade}]` ausente", valida(cfg.sem(entidade)), f"`[{entidade}]`")
+        testa(f"chave fora do esquema em `[{entidade}]`",
+              valida(cfg.com(f"{entidade}.inventada", f"{entidade}/x.md")),
+              ("chave desconhecida", f"`[{entidade}]`"))
+        testa(f"`pasta` de `[{entidade}]` ausente", valida(cfg.sem(f"{entidade}.pasta")),
+              f"{entidade}.pasta")
     testa("padrão da pasta da base ausente",
-          valida(cfg.sem("documentos.buscas")), "documentos.buscas")
+          valida(cfg.sem("execucao.buscas")), "execucao.buscas")
     testa("saída do relatório de indicadores ausente",
           valida(cfg.sem("saidas.indicadores")), "saidas.indicadores")
     testa("padrão da pasta da base sem o marcador da sigla",
-          valida(cfg.com("documentos.buscas", "buscas")),
-          ("documentos.buscas", C.MARCADORES["documentos.buscas"]))
+          valida(cfg.com("execucao.buscas", "buscas")),
+          ("execucao.buscas", C.MARCADORES["execucao.buscas"]))
     # Chaves retiradas pela pasta por base e pela subseção dos protocolos: reprovam e remetem a
-    # `[documentos] buscas`, ao `sondagens.toml` da pasta da base ou à chave nova de
-    # `[documentos.protocolo]`. Com a recusa desligada (a chave fora de RETIRADAS), ainda
+    # `[execucao] buscas`, ao `sondagens.toml` da pasta da base ou à chave nova de
+    # `[protocolo]`. Com a recusa desligada (a chave fora de RETIRADAS), ainda
     # reprovaria como chave desconhecida, mas sem remeter ao lugar novo: o caso falharia.
     retiradas_pasta = [
-        ("protocolo", cfg.valor(C.PROTOCOLO_BUSCA),
-         ("`protocolo`", "`[documentos.protocolo] busca`")),
-        ("documentos.protocolo_analise", cfg.valor("documentos.protocolo.analise"),
-         ("`documentos.protocolo_analise`", "`[documentos.protocolo] analise`")),
-        ("documentos.procedimento", "docs/procedimentos_busca_{sigla}.md",
-         ("documentos.procedimento", "[documentos] buscas")),
-        ("documentos.procedimento_fonte", "docs/procedimentos/{sigla}.toml",
-         ("documentos.procedimento_fonte", "[documentos] buscas")),
-        ("dados.sondagens", "data/sondagens.json",
+        ("documentos.protocolo_analise", cfg.valor("protocolo.analise"),
+         ("`documentos.protocolo_analise`", "`[protocolo] analise`")),
+        ("documentos.procedimento", "procedimentos_busca_{sigla}.md",
+         ("documentos.procedimento", "[execucao] buscas")),
+        ("documentos.procedimento_fonte", "procedimentos/{sigla}.toml",
+         ("documentos.procedimento_fonte", "[execucao] buscas")),
+        ("dados.sondagens", "sondagens.json",
          ("dados.sondagens", "sondagens.toml")),
+        ("dados.flexoes", "flexoes.toml", ("dados.flexoes", "[protocolo] termos")),
+        ("dados.validacao", "validacao.toml", ("dados.validacao", "[execucao] consultas")),
+        ("dados.pasta", "data", ("dados.pasta", "[execucao] pasta")),
+        ("analise.pasta", "analise", ("analise.pasta", "[execucao] sensibilidade")),
     ]
+    # `protocolo` na raiz, como texto (a forma anterior), é a seção de hoje escrita errada: a
+    # mensagem é própria, e não vem de `RETIRADAS`.
+    testa("`protocolo` na raiz como texto remete a `[protocolo] busca`",
+          valida(cfg.com("protocolo", cfg.valor(C.PROTOCOLO_BUSCA))),
+          ("`protocolo`", "`[protocolo] busca`"))
     for chave, valor, trechos in retiradas_pasta:
         mutante = cfg.com(chave, valor)
         testa(f"chave retirada `{chave}`, que remete ao lugar novo", valida(mutante), trechos)
-        motivo = C.RETIRADAS.pop(chave)
+        guardadas = dict(C.RETIRADAS)       # restaurar o dicionário inteiro preserva a ordem
+        C.RETIRADAS.pop(chave)
         try:
             cod, msgs = resultado(valida(mutante))
         finally:
-            C.RETIRADAS[chave] = motivo
+            C.RETIRADAS.clear()
+            C.RETIRADAS.update(guardadas)
         g.testa(f"com a recusa de `{chave}` desligada, o caso falharia (não remete ao lugar "
                 f"novo)", not all(x in " ".join(msgs) for x in trechos), f"{msgs[:1]}")
     # Chave antiga `[documentos] ficha`: reprova e remete à pasta da base.
-    antiga = cfg.com("documentos.ficha", "docs/procedimentos_busca_{sigla}.md")
-    testa("chave antiga `[documentos] ficha`", valida(antiga), "`[documentos] buscas`")
+    antiga = cfg.com("documentos.ficha", "procedimentos_busca_{sigla}.md")
+    testa("chave antiga `[documentos] ficha`", valida(antiga), "`[execucao] buscas`")
     # Chave movida de seção: a antiga reprova e nomeia a nova seção.
-    movida = cfg.sem("dados.flexoes")
-    movida["documentos"]["flexoes"] = cfg.valor("dados.flexoes")
-    testa("chave antiga `[documentos] flexoes` no lugar de `[dados] flexoes`", valida(movida),
-          ("`documentos.flexoes`", "`[dados] flexoes`"))
-    for chave in ("documentos.plano", "documentos.informacoes_gerais",
-                  "documentos.protocolo.analise", "documentos.guia"):
+    movida = cfg.com("documentos.flexoes", cfg.valor("protocolo.termos"))
+    testa("chave antiga `[documentos] flexoes` no lugar de `[protocolo] termos`", valida(movida),
+          ("`documentos.flexoes`", "`[protocolo] termos`"))
+    for chave in ("gestao.plano.escopo", "protocolo.geral",
+                  "protocolo.analise", "protocolo.guia"):
         testa(f"documento do projeto sem chave ({chave})", valida(cfg.sem(chave)), chave)
     for marca in C.MARCADORES["saidas.fidelidade"]:
         sem_marca = cfg.valor("saidas.fidelidade").replace(marca, "")
@@ -177,11 +189,11 @@ def casos(ctx, g):
         mutado = texto.replace(f'busca = "{valor}"', f'busca = "{valor}.inexistente"', 1)
         sem_protocolo.write_text(mutado, encoding="utf-8")
         if mutado == texto:
-            g.falha("mutação não aplicada: `[documentos.protocolo] busca` no config.toml")
+            g.falha("mutação não aplicada: `[protocolo] busca` no config.toml")
         else:
-            testa("`[documentos.protocolo] busca` apontando arquivo inexistente, na carga",
+            testa("`[protocolo] busca` apontando arquivo inexistente, na carga",
                   lambda: C.carrega(sem_protocolo),
-                  ("`[documentos.protocolo] busca`", f"{valor}.inexistente", "que não existe"))
+                  ("`[protocolo] busca`", f"{valor}.inexistente", "que não existe"))
 
     # Via de acesso, pasta de temporários e cache das exportações (acesso-ao-zotero). Cada
     # recusa tem o controle: a mesma configuração, sem a mutação, passa.
@@ -217,18 +229,20 @@ def casos(ctx, g):
         passa(f"`[zotero] acesso = {via!r}`", valida(cfg.com("zotero.acesso", via)))
     # Cada cache fora da pasta de temporários reprova nomeando a própria chave; o controle de
     # cada um é a mesma configuração com a chave dentro da pasta.
-    fora_de_temporarios = {"execucoes": "data/execucoes", "zotero": "data/zotero_sementes.json",
-                           "metadados": "data/evidencia", "restauracao": "data/evidencia/zotero"}
-    g.testa("autoteste cobre cada chave que tem de ficar em `[dados] temporarios`",
+    fora_de_temporarios = {"execucoes": "execucao/execucoes",
+                           "zotero": "execucao/zotero_sementes.json",
+                           "metadados": "execucao/evidencia",
+                           "restauracao": "execucao/evidencia/zotero"}
+    g.testa("autoteste cobre cada chave que tem de ficar em `[temporarios] pasta`",
             set(fora_de_temporarios) == set(C.DENTRO_DE_TEMPORARIOS),
             f"{sorted(set(C.DENTRO_DE_TEMPORARIOS) ^ set(fora_de_temporarios))}")
     for chave, valor in fora_de_temporarios.items():
-        testa(f"`[dados] {chave}` em data/",
-              valida(cfg.com(f"dados.{chave}", valor)), f"`[dados] {chave}`")
-        passa(f"`[dados] {chave}` dentro da pasta de temporários",
-              valida(cfg.com(f"dados.{chave}",
-                             f"{cfg.valor('dados.temporarios')}/{pathlib.Path(valor).name}")))
-    pasta = cfg.valor("dados.temporarios").strip("/")
+        testa(f"`[temporarios] {chave}` fora da pasta de temporários",
+              valida(cfg.com(f"temporarios.{chave}", valor)), f"`[temporarios] {chave}`")
+        passa(f"`[temporarios] {chave}` dentro da pasta de temporários",
+              valida(cfg.com(f"temporarios.{chave}",
+                             f"{cfg.valor('temporarios.pasta')}/{pathlib.Path(valor).name}")))
+    pasta = cfg.valor("temporarios.pasta").strip("/")
     with tempfile.TemporaryDirectory() as tmp:
         sem = pathlib.Path(tmp) / ".gitignore"
         sem.write_text("*.ris\n.env\n", encoding="utf-8")
@@ -240,9 +254,9 @@ def casos(ctx, g):
               lambda: C.valida(cfg.dado, cfg.nome, com))
         # Pasta fora da raiz dispensa o .gitignore; o caso acima, com o mesmo .gitignore e a
         # pasta dentro da raiz, é o controle que mostra que a dispensa não é geral.
-        fora = cfg.com("dados.temporarios", str(pathlib.Path(tmp) / "tmp"))
+        fora = cfg.com("temporarios.pasta", str(pathlib.Path(tmp) / "tmp"))
         for chave in C.DENTRO_DE_TEMPORARIOS:
-            fora["dados"][chave] = str(pathlib.Path(tmp) / "tmp" / chave)
+            fora["temporarios"][chave] = str(pathlib.Path(tmp) / "tmp" / chave)
         fora["saidas"]["pasta"] = str(pathlib.Path(tmp) / "tmp" / "saidas")
         passa("pasta de temporários fora da raiz do projeto, sem linha no .gitignore",
               lambda: C.valida(fora, cfg.nome, sem))
@@ -252,43 +266,60 @@ def casos(ctx, g):
         g.testa("`.env/` no .gitignore não conta como arquivo ignorado",
                 not C.linha_ignorada(so_pasta, ".env")
                 and C.linha_ignorada(com, ".env"), "a linha com barra final foi aceita")
-    # Saídas regeneráveis nos temporários e juízo do pesquisador versionado
-    # (avaliacao-dos-resultados-da-busca, D1). Cada recusa tem o controle e o desligamento.
-    temporarios = cfg.valor("dados.temporarios").strip("/")
-    saidas_em_data = cfg.com("saidas.pasta", cfg.valor("dados.pasta"))
-    testa("`[saidas] pasta` em data/", valida(saidas_em_data), "`[saidas] pasta`")
+    # Saídas regeneráveis nos temporários e artefato de entidade versionado. Cada recusa tem o
+    # controle e o desligamento.
+    temporarios = cfg.valor("temporarios.pasta").strip("/")
+    saidas_em_execucao = cfg.com("saidas.pasta", cfg.valor("execucao.pasta"))
+    testa("`[saidas] pasta` na pasta da execução", valida(saidas_em_execucao),
+          "`[saidas] pasta`")
     passa("`[saidas] pasta` dentro da pasta de temporários",
           valida(cfg.com("saidas.pasta", temporarios)))
-    analise_em_tmp = cfg.com("analise.pasta", f"{temporarios}/analise")
-    testa("`[analise] pasta` dentro dos temporários", valida(analise_em_tmp),
-          ("`[analise] pasta`", "versionado"))
-    passa("`[analise] pasta` fora dos temporários", valida(cfg.com("analise.pasta", "analise")))
+    # A pasta de cada entidade é versionada: dentro dos temporários, no .gitignore ou
+    # sobreposta a outra reprova, e a chave fora da pasta da entidade também.
+    em_tmp, ignorada, sobreposta, chave_fora = {}, {}, {}, {}
     with tempfile.TemporaryDirectory() as tmp:
-        ignora = pathlib.Path(tmp) / "gitignore_analise"
-        ignora.write_text(f"*.ris\n.env\n{temporarios}/\nanalise/\n", encoding="utf-8")
-        nao_ignora = pathlib.Path(tmp) / "gitignore_sem_analise"
-        nao_ignora.write_text(f"*.ris\n.env\n{temporarios}/\n", encoding="utf-8")
-        com_analise = cfg.com("analise.pasta", "analise")
-        testa("`[analise] pasta` listada no .gitignore",
-              lambda: C.valida(com_analise, cfg.nome, ignora), ("`[analise] pasta`", ".gitignore"))
-        passa("`[analise] pasta` fora do .gitignore",
-              lambda: C.valida(com_analise, cfg.nome, nao_ignora))
-        # Desligada a conferência dos temporários (`_temporarios`), as três recusas passariam:
-        # é ela, e não outra regra, que as reprova.
-        original = C._temporarios
-        C._temporarios = lambda *a, **k: None
+        ok = pathlib.Path(tmp) / "gitignore_ok"
+        ok.write_text(f"*.ris\n.env\n{temporarios}/\n", encoding="utf-8")
+        ignoras = {}
+        for entidade in C.ENTIDADES:
+            ignoras[entidade] = pathlib.Path(tmp) / f"gitignore_{entidade}"
+            ignoras[entidade].write_text(
+                f"*.ris\n.env\n{temporarios}/\n{cfg.valor(entidade + '.pasta').strip('/')}/\n",
+                encoding="utf-8")
+            r = f"`[{entidade}] pasta`"
+            em_tmp[entidade] = cfg.com(f"{entidade}.pasta", f"{temporarios}/{entidade}")
+            testa(f"{r} dentro dos temporários", valida(em_tmp[entidade]),
+                  (r, "versionado"))
+            testa(f"{r} listada no .gitignore",
+                  lambda e=entidade: C.valida(cfg.dado, cfg.nome, ignoras[e]),
+                  (r, ".gitignore"))
+            passa(f"{r} fora do .gitignore", lambda: C.valida(cfg.dado, cfg.nome, ok))
+            # A pasta que contém as das outras entidades (a raiz) se sobrepõe a elas; a chave
+            # de caminho que fica fora da pasta da entidade reprova por si.
+            sobreposta[entidade] = cfg.com(f"{entidade}.pasta", ".")
+            testa(f"{r} que contém as das outras entidades", valida(sobreposta[entidade]),
+                  "se sobrepõem")
+            chave_fora[entidade] = cfg.com(f"{entidade}.pasta", f"{entidade}_outra")
+            testa(f"chave de `[{entidade}]` fora da {r}", valida(chave_fora[entidade]),
+                  "fora de")
+        # Desligada a conferência das pastas (`_entidades`), nenhuma das recusas passaria: é
+        # ela, e não outra regra, que as reprova.
+        original = C._entidades
+        C._entidades = lambda *a, **k: None
         try:
             desligadas = [resultado(f)[0] for f in (
-                valida(saidas_em_data), valida(analise_em_tmp),
-                lambda: C.valida(com_analise, cfg.nome, ignora))]
+                valida(saidas_em_execucao), valida(em_tmp["execucao"]),
+                lambda: C.valida(cfg.dado, cfg.nome, ignoras["execucao"]),
+                valida(sobreposta["protocolo"]), valida(chave_fora["gestao"]))]
         finally:
-            C._temporarios = original
-        g.testa("com a conferência dos temporários desligada, `[saidas] pasta` em data/, "
-                "`[analise] pasta` nos temporários e no .gitignore passam (os casos falhariam)",
-                desligadas == [Saida.OK] * 3, f"{[c.name for c in desligadas]}")
+            C._entidades = original
+        g.testa("com a conferência das pastas desligada, as recusas de pasta (saídas na "
+                "execução, entidade nos temporários, no .gitignore, sobreposta e chave fora "
+                "dela) passam (os casos falhariam)",
+                desligadas == [Saida.OK] * 5, f"{[c.name for c in desligadas]}")
     sens_antiga = cfg.com("saidas.sensibilidade", "sensibilidade_{base}.csv")
     testa("chave retirada `[saidas] sensibilidade`, com a nova nomeada e a extensão `.toml`",
-          valida(sens_antiga), ("`[analise] sensibilidade`", ".toml"))
+          valida(sens_antiga), ("`[execucao] sensibilidade`", ".toml"))
     retiradas = dict(C.RETIRADAS)
     C.RETIRADAS.pop("saidas.sensibilidade")
     try:
@@ -297,13 +328,14 @@ def casos(ctx, g):
         C.RETIRADAS.clear()
         C.RETIRADAS.update(retiradas)
     g.testa("sem a recusa da chave retirada, `[saidas] sensibilidade` não nomearia "
-            "`[analise] sensibilidade` (o caso falharia)",
-            "`[analise] sensibilidade`" not in " ".join(msgs), f"{cod.name} {msgs[:1]}")
-    g.testa("`[analise] sensibilidade` resolve analise/sensibilidade_<base>.toml",
-            C.relativo(cfg.analise("sensibilidade", base=sigla))
-            == f"{cfg.valor('analise.pasta')}/"
-               f"{cfg.valor('analise.sensibilidade').format(base=sigla.lower())}",
-            C.relativo(cfg.analise("sensibilidade", base=sigla)))
+            "`[execucao] sensibilidade` (o caso falharia)",
+            "`[execucao] sensibilidade`" not in " ".join(msgs), f"{cod.name} {msgs[:1]}")
+    g.testa("`[execucao] sensibilidade` resolve para o arquivo da base, na pasta da execução",
+            C.relativo(cfg.execucao("sensibilidade", base=sigla))
+            == cfg.valor("execucao.sensibilidade").format(base=sigla.lower())
+            and C.relativo(cfg.execucao("sensibilidade", base=sigla)).startswith(
+                cfg.valor("execucao.pasta").strip("/") + "/"),
+            C.relativo(cfg.execucao("sensibilidade", base=sigla)))
     g.testa("as saídas da sensibilidade resolvem em `[saidas] pasta`",
             C.relativo(cfg.saida("leitura_sensibilidade", base=sigla))
             == f"{cfg.valor('saidas.pasta')}/"
@@ -313,11 +345,12 @@ def casos(ctx, g):
                f"{cfg.valor('saidas.perda').format(base=sigla.lower())}",
             C.relativo(cfg.saida("perda", base=sigla)))
     testa("chave retirada `[dados] evidencia`, dizendo onde fica cada evidência",
-          valida(cfg.com("dados.evidencia", "data/evidencia")),
+          valida(cfg.com("dados.evidencia", "evidencia")),
           ("`dados.evidencia`", "resposta bruta da consulta aos termos não é versionada",
-           "resultado registrado", "`[dados] temporarios`"))
-    testa("`[dados] reservados` que não é lista", valida(cfg.com("dados.reservados", "x")),
-          "`[dados] reservados`")
+           "resultado registrado", "`[temporarios] pasta`"))
+    testa("chave retirada `[dados] reservados`, que remete às chaves próprias",
+          valida(cfg.com("dados.reservados", ["x"])),
+          ("`dados.reservados`", "`[gestao] decisoes`", "`[gestao] pendencias`"))
 
     # As quatro chaves são obrigatórias: ausente, a carga reprova nomeando a chave, e não há
     # padrão de uma biblioteca para a outra.
@@ -354,7 +387,7 @@ def casos(ctx, g):
 
 
 def _documentos_ausentes(ctx, g):
-    """`documentos validar` reprova chave de `[documentos]` com arquivo ausente, nomeando a
+    """`documentos validar` reprova chave de documento com arquivo ausente, nomeando a
     chave e o caminho; com a regra desligada, o caso falha. O caminho ausente deriva do
     corrente (o mesmo nome, com prefixo do autoteste), e não de literal."""
     from .. import coerencia                                        # noqa: PLC0415
@@ -362,8 +395,8 @@ def _documentos_ausentes(ctx, g):
     chaves = C.documentos()
     g.testa("a regra de documento ausente cobre plano, informações gerais, guia e os dois "
             "protocolos",
-            {"documentos.plano", "documentos.informacoes_gerais", "documentos.guia",
-             C.PROTOCOLO_BUSCA, "documentos.protocolo.analise"} <= set(chaves), f"{chaves}")
+            {"gestao.plano.escopo", "protocolo.geral", "protocolo.guia",
+             C.PROTOCOLO_BUSCA, "protocolo.analise"} <= set(chaves), f"{chaves}")
 
     def acusa(funcao, trechos):
         _, msgs = resultado(funcao)
@@ -410,17 +443,21 @@ def _documentos_ausentes(ctx, g):
                 not any(all(t in m for t in trechos) for m in msgs),
                 f"ainda acusa: {msgs[:1]}")
 
-    # Chave nova no esquema, em `[documentos]` e na subseção, entra na conferência sem que
-    # ela seja alterada.
+    # Chave nova no esquema, em `[protocolo]` e na subseção `[gestao.plano]`, entra na
+    # conferência sem que ela seja alterada.
     original_esquema = C.ESQUEMA
-    docs = [{k: (*v, "nova_sub") for k, v in e.items()} if isinstance(e, dict) else e
-            for e in original_esquema["documentos"]]
-    C.ESQUEMA = {**original_esquema, "documentos": (*docs, "nova_chave")}
+    gestao = tuple({"plano": (*e["plano"], "nova_sub")} if isinstance(e, dict) else e
+                   for e in original_esquema["gestao"])
+    C.ESQUEMA = {**original_esquema,
+                 "protocolo": (*original_esquema["protocolo"], "nova_chave"),
+                 "gestao": gestao}
     try:
-        dado = cfg.com("documentos.nova_chave", "docs/ausente_autoteste_nova_chave.md")
-        dado["documentos"]["protocolo"]["nova_sub"] = "docs/ausente_autoteste_nova_sub.md"
+        dado = cfg.com("protocolo.nova_chave",
+                       f"{cfg.valor('protocolo.pasta')}/ausente_autoteste_nova_chave.md")
+        dado["gestao"]["plano"]["nova_sub"] = \
+            f"{cfg.valor('gestao.pasta')}/ausente_autoteste_nova_sub.md"
         cfg_n = C.Configuracao(dado, cfg.arquivo)
-        for chave in ("documentos.nova_chave", "documentos.protocolo.nova_sub"):
+        for chave in ("protocolo.nova_chave", "gestao.plano.nova_sub"):
             g.testa(f"chave nova `{C.rotulo(chave)}` ausente reprova em `documentos validar`, "
                     f"sem alterar a conferência",
                     acusa(lambda: coerencia.problemas_documentos(cfg_n),
@@ -430,21 +467,22 @@ def _documentos_ausentes(ctx, g):
 
 
 def _protocolo_em_outra_copia(ctx, g):
-    """`[documentos.protocolo] busca` apontando outro arquivo, numa cópia, é o lido pelos
+    """`[protocolo] busca` apontando outro arquivo, numa cópia, é o lido pelos
     subcomandos — o texto do contexto vem dele — e `configuracao mostrar` exibe o caminho e
     a chave."""
     from .. import relatorio                                        # noqa: PLC0415
     from ..contexto import Contexto                                 # noqa: PLC0415
     cfg = ctx.config
-    with tempfile.TemporaryDirectory() as tmp:
-        copia = pathlib.Path(tmp) / "protocolo_copia.md"
-        marca = "<!-- marca do autoteste: protocolo em outra cópia -->\n"
+    # A cópia fica na pasta do protocolo (a pasta é fechada) e sai ao fim, ocorra o que ocorrer.
+    copia = C.RAIZ / cfg.valor("protocolo.pasta") / "protocolo_copia_autoteste.md"
+    marca = "<!-- marca do autoteste: protocolo em outra cópia -->\n"
+    try:
         copia.write_text(marca + cfg.protocolo().read_text(encoding="utf-8"),
                          encoding="utf-8")
         # Cópia nova do contexto: a original pode já ter o texto do protocolo em memória.
-        cfg_c = C.Configuracao(cfg.com(C.PROTOCOLO_BUSCA, str(copia)), cfg.arquivo)
+        cfg_c = C.Configuracao(cfg.com(C.PROTOCOLO_BUSCA, C.relativo(copia)), cfg.arquivo)
         ctx_c = Contexto(cfg_c)
-        g.testa("`[documentos.protocolo] busca` apontado noutra cópia é o arquivo lido",
+        g.testa("`[protocolo] busca` apontado noutra cópia é o arquivo lido",
                 cfg_c.protocolo() == copia and ctx_c.texto.startswith(marca),
                 f"{ctx_c.caminho_protocolo!r} {ctx_c.texto[:40]!r}")
         try:
@@ -454,6 +492,8 @@ def _protocolo_em_outra_copia(ctx, g):
             return
         g.testa("`configuracao mostrar` exibe o caminho e a chave do protocolo em outra "
                 "cópia",
-                str(copia) in texto
+                C.relativo(copia) in texto
                 and f"`{C.rotulo(C.PROTOCOLO_BUSCA)}`" in texto,
                 f"{[l for l in texto.splitlines() if 'protocolo:' in l][:1]}")
+    finally:
+        copia.unlink(missing_ok=True)

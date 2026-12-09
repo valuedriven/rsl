@@ -141,11 +141,11 @@ def casos(ctx, g):
             == d["sementes"], f"{msgs[:1]}")
 
     # Arquivo ausente: CONFIGURACAO, com a chave e o caminho; nenhuma semente presumida.
-    inexistente = ctx.config.valor("documentos.sementes") + ".inexistente"
-    cfg = Configuracao(ctx.config.com("documentos.sementes", inexistente), ctx.config.arquivo)
+    inexistente = ctx.config.valor("protocolo.sementes") + ".inexistente"
+    cfg = Configuracao(ctx.config.com("protocolo.sementes", inexistente), ctx.config.arquivo)
     cod, msgs = resultado(lambda: Contexto(cfg).protocolo())
     g.testa("arquivo de sementes ausente termina com CONFIGURACAO, com a chave e o caminho",
-            cod == Saida.CONFIGURACAO and any("documentos.sementes" in m and inexistente in m
+            cod == Saida.CONFIGURACAO and any("protocolo.sementes" in m and inexistente in m
                                               for m in msgs), f"{cod.name} {msgs[:1]}")
 
     _aprovam_com_pendencia(ctx, g, itens, com, d)
@@ -329,7 +329,7 @@ def ensaio(ctx, g):
             and "não se compara ao limiar" in texto, texto[-700:])
 
     def retrato():
-        raiz = pathlib.Path(ctx.config.caminho("dados.registro")).parent.parent
+        raiz = pathlib.Path(ctx.config.caminho("execucao.registro")).parent.parent
         return {(str(p), p.stat().st_mtime_ns, p.stat().st_size)
                 for p in raiz.rglob("*") if p.is_file() and ".git" not in p.parts}
     antes = retrato()
@@ -454,7 +454,7 @@ def juncao(ctx, g):
                 f"{cod.name} {msgs[:1]}")
 
     dado = _copy.deepcopy(ctx.config.dado)
-    dado["dados"]["zotero"] = ctx.config.valor("dados.zotero") + ".inexistente"
+    dado["temporarios"]["zotero"] = ctx.config.valor("temporarios.zotero") + ".inexistente"
     cod, msgs = resultado(lambda: Contexto(Configuracao(dado, ctx.config.arquivo)).protocolo())
     g.testa("cópia da coleção ausente sai com DADOS e indica `sementes sincronizar --gravar`",
             cod == Saida.DADOS and any(Z_CMD in m for m in msgs),

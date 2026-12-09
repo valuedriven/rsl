@@ -12,7 +12,7 @@ import pathlib
 import tempfile
 
 from .. import gramatica as G
-from ..config import Configuracao
+from ..config import Configuracao, relativo
 from ..dados import (CMD_IMPORTAR, cmd_pendencias, le_json, problemas_citacoes_execucoes,
                      problemas_registro)
 from .fontes import com_fonte, fonte_de
@@ -22,12 +22,13 @@ def registro_ausente(ctx, g):
     """Sem o registro de execução, `pendencias mostrar` orienta registrar a primeira
     execução com `execucoes importar`, e não reconstituir o registro."""
     cfg = ctx.config
-    with tempfile.TemporaryDirectory() as tmp:
-        ausente = pathlib.Path(tmp) / pathlib.Path(cfg.valor("dados.registro")).name
-        cx = ctx.com_config(Configuracao(cfg.com("dados.registro", str(ausente)), cfg.arquivo))
-        saida = io.StringIO()
-        with contextlib.redirect_stdout(saida):
-            cmd_pendencias(cx)
+    # O nome ausente fica na pasta da execução (a pasta é fechada); o arquivo não existe.
+    ausente = cfg.caminho("execucao.pasta") / "ausente_registro_autoteste.json"
+    cx = ctx.com_config(Configuracao(cfg.com("execucao.registro", relativo(ausente)),
+                                     cfg.arquivo))
+    saida = io.StringIO()
+    with contextlib.redirect_stdout(saida):
+        cmd_pendencias(cx)
     linha = next((x.strip() for x in saida.getvalue().splitlines()
                   if "[ausente]" in x and ausente.name in x), "")
     g.testa("registro ausente: `pendencias mostrar` orienta a primeira execução com "
@@ -37,68 +38,51 @@ def registro_ausente(ctx, g):
 
 
 def pasta_fechada(ctx, g):
-    """A pasta dos registros fechada, numa cópia: arquivo de chave e reservado não reprovam;
-    leitura de apoio e transcrição em subpasta reprovam, nomeando o caminho; chave sem arquivo
-    não reprova. Com a conferência desligada, a leitura de apoio passaria."""
+    """A pasta de cada entidade fechada, numa cópia: o que é de chave não reprova; arquivo de
+    apoio e transcrição em subpasta reprovam, nomeando a entidade e o caminho; chave sem
+    arquivo não reprova. Com a conferência desligada, o arquivo de apoio passaria."""
     from .. import dados as DA                                      # noqa: PLC0415
+    from . import copia_da_entidade                                 # noqa: PLC0415
     cfg = ctx.config
-    with tempfile.TemporaryDirectory() as tmp:
-        pasta = pathlib.Path(tmp) / "data"
-        pasta.mkdir()
-        dado = copy.deepcopy(cfg.dado)
-        dado["dados"]["pasta"] = str(pasta)
-        for chave in ("registro", "validacao", "flexoes"):
-            dado["dados"][chave] = str(pasta / pathlib.Path(cfg.valor(f"dados.{chave}")).name)
-        cx = Configuracao(dado, cfg.arquivo)
-        # Chaves com arquivo e reservados; `flexoes` fica sem arquivo.
-        for chave in ("registro", "validacao"):
-            cx.caminho(f"dados.{chave}").write_text("{}", encoding="utf-8")
-        for nome in cx.valor("dados.reservados"):
-            (pasta / nome).write_text("x", encoding="utf-8")
-        g.testa("pasta dos registros só com chaves e reservados, e uma chave sem arquivo: "
-                "não reprova", DA.fora_das_chaves(cx) == [], f"{DA.fora_das_chaves(cx)}")
-        leitura = pasta / "leitura_sensibilidade_autoteste.md"
-        leitura.write_text("leitura de apoio", encoding="utf-8")
-        fora = DA.fora_das_chaves(cx)
-        g.testa("leitura de apoio em data/: reprova, nomeando o arquivo",
-                len(fora) == 1 and leitura.name in fora[0], f"{fora}")
-        # O resultado técnico retirado (`[dados] consulta_terminologica`) que sobrar na pasta
-        # é arquivo fora das chaves: a retirada da chave obriga a do arquivo.
-        sobra = pasta / "consultas_terminologicas.json"
-        sobra.write_text('{"linhas": []}', encoding="utf-8")
-        fora_sobra = DA.fora_das_chaves(cx)
-        sobra.unlink()
-        g.testa("resultado técnico retirado que sobrou em data/: reprova, nomeando o arquivo",
-                any(sobra.name in x for x in fora_sobra), f"{fora_sobra}")
-        # O arquivo de sondagens antigo remanescente: a pasta dos registros não tem mais chave
-        # de sondagens (o resultado fica no `sondagens.toml` da pasta da base).
-        antigo = pasta / "sondagens.json"
-        antigo.write_text('{"bases": {}}', encoding="utf-8")
-        fora_antigo = DA.fora_das_chaves(cx)
-        antigo.unlink()
-        g.testa("arquivo de sondagens antigo (`sondagens.json`) em data/: reprova, nomeando o "
-                "arquivo", any(antigo.name in x for x in fora_antigo), f"{fora_antigo}")
-        original = DA.fora_das_chaves
-        DA.fora_das_chaves = lambda c: []
-        try:
-            desligada = DA.problemas_pasta_fechada(cx)
-        finally:
-            DA.fora_das_chaves = original
-        g.testa("com a conferência da pasta fechada desligada, a leitura de apoio passa (o "
-                "caso falharia)", desligada == [], f"{desligada[:1]}")
-        leitura.unlink()
-        transcricao = pasta / "evidencia" / "sondagens" / "eric" / "SD1_autoteste.md"
-        transcricao.parent.mkdir(parents=True)
-        transcricao.write_text("| consulta | retorno |", encoding="utf-8")
-        fora = DA.fora_das_chaves(cx)
-        g.testa("transcrição de sondagem em subpasta de data/: reprova, nomeando o caminho",
-                any("evidencia/sondagens/eric/SD1_autoteste.md" in x for x in fora)
-                and any(x.startswith("pasta ") and x.endswith("sondagens/") for x in fora),
-                f"{fora}")
-        probs = DA.problemas_pasta_fechada(cx)
-        g.testa("a pasta fechada reprova com REPROVADO",
-                bool(probs) and all(p.codigo == DA.Saida.REPROVADO for p in probs),
-                f"{probs[:1]}")
+    siglas = [b["sigla"] for b in ctx.protocolo()["bases"]]
+    for entidade in ("protocolo", "gestao", "execucao"):
+        with tempfile.TemporaryDirectory() as tmp:
+            pasta = pathlib.Path(tmp) / entidade
+            dado = copy.deepcopy(cfg.dado)
+            copia_da_entidade(dado, entidade, pasta)
+            cx = Configuracao(dado, cfg.arquivo)
+
+            def da_entidade(feitas=None, cx=cx, entidade=entidade):
+                return [x for e, x in DA.fora_das_chaves(cx, siglas) if e == entidade]
+
+            g.testa(f"pasta de `[{entidade}]` só com o que é de chave: não reprova",
+                    da_entidade() == [], f"{da_entidade()}")
+            apoio = pasta / "apoio_autoteste.md"
+            apoio.write_text("leitura de apoio", encoding="utf-8")
+            fora = da_entidade()
+            g.testa(f"arquivo de apoio na pasta de `[{entidade}]`: reprova, nomeando o arquivo",
+                    len(fora) == 1 and apoio.name in fora[0], f"{fora}")
+            original = DA.fora_das_chaves
+            DA.fora_das_chaves = lambda c, s=(): []
+            try:
+                desligada = DA.problemas_pasta_fechada(cx, siglas)
+            finally:
+                DA.fora_das_chaves = original
+            g.testa(f"com a conferência da pasta fechada desligada, o arquivo de apoio em "
+                    f"`[{entidade}]` passa (o caso falharia)", desligada == [],
+                    f"{desligada[:1]}")
+            apoio.unlink()
+            transcricao = pasta / "evidencia" / "sondagens" / "SD1_autoteste.md"
+            transcricao.parent.mkdir(parents=True)
+            transcricao.write_text("| consulta | retorno |", encoding="utf-8")
+            fora = da_entidade()
+            g.testa(f"transcrição em subpasta de `[{entidade}]`: reprova, nomeando a pasta",
+                    any(x.startswith("pasta ") and x.endswith("evidencia/") for x in fora),
+                    f"{fora}")
+            probs = DA.problemas_pasta_fechada(cx, siglas)
+            g.testa(f"a pasta fechada de `[{entidade}]` reprova com REPROVADO",
+                    bool(probs) and all(p.codigo == DA.Saida.REPROVADO for p in probs),
+                    f"{probs[:1]}")
 
 
 def casos(ctx, g):
@@ -108,7 +92,7 @@ def casos(ctx, g):
     cfg = ctx.config
     bds = [b["id"] for b in d["bases"]]
     siglas = [b["sigla"] for b in d["bases"]]
-    caminho_reg = str(cfg.valor("dados.registro"))
+    caminho_reg = str(cfg.valor("execucao.registro"))
     reg = None
 
     def registro_reprova(transforma, trecho=None):
@@ -189,7 +173,7 @@ def casos(ctx, g):
     lista = [
         ("registro sem uma das bases",
          lambda: registro_reprova(lambda c: c["bases"].pop(bds[0]))()),
-        ("execução com identificador e exportação ausente do cache de `[dados] execucoes`",
+        ("execução com identificador e exportação ausente do cache de `[temporarios] execucoes`",
          lambda: registro_reprova(execucao_extra(None, 1))()),
         ("execução sem `filtros`",
          lambda: registro_reprova(execucao_sem("filtros"))()),
@@ -241,7 +225,7 @@ def casos(ctx, g):
                                   "forma reservada")()),
     ]
 
-    reg, erro_r = le_json(cfg.caminho("dados.registro"))
+    reg, erro_r = le_json(cfg.caminho("execucao.registro"))
     if erro_r:
         g.nao_executa(erro_r, quantos=len(lista))
         return

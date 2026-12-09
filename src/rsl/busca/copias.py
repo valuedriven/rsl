@@ -287,7 +287,7 @@ def confere_sementes(ctx, force=False):
     cópia quando esta função roda."""
     if getattr(ctx, "_zotero", None) is not None:
         return
-    destino = ctx.config.caminho("dados.zotero")
+    destino = ctx.config.caminho("temporarios.zotero")
     feitas = _conferidas(ctx)
     chave = ("sementes", str(destino))
     if chave in feitas:

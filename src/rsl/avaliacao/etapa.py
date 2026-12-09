@@ -6,6 +6,7 @@ intermediária da cadeia da busca sai como `indeterminada`, com as evidências c
 """
 
 from .. import gramatica as G
+from .. import config as _config
 from ..config import PROTOCOLO_BUSCA, RAIZ, relativo
 
 # Etapas do guia que a inferência conhece. A ordem é a do plano (RS Banyan).
@@ -55,21 +56,21 @@ def evidencia(ctx, d=None):
                       "presente": bool(caminho and caminho.exists()),
                       "caminho": relativo(caminho) if caminho else ""})
 
-    acrescenta("M1", "documentos.plano", cfg.caminho("documentos.plano"))
-    acrescenta("M1", "documentos.informacoes_gerais",
-               cfg.caminho("documentos.informacoes_gerais"))
-    acrescenta("M3/E1", "documentos.avaliacao", cfg.caminho("documentos.avaliacao"))
+    for chave in _config.folhas("gestao.plano"):
+        acrescenta("M1", chave, cfg.caminho(chave))
+    acrescenta("M1", "protocolo.geral", cfg.caminho("protocolo.geral"))
+    acrescenta("M3/E1", "gestao.avaliacao", cfg.caminho("gestao.avaliacao"))
     # O protocolo é o artefato que sustenta a elaboração das estratégias; as sementes e os
     # procedimentos pertencem à mesma etapa.
     acrescenta("M3/E1", PROTOCOLO_BUSCA, cfg.protocolo())
-    for chave in ("documentos.sementes", "documentos.guia"):
+    for chave in ("protocolo.sementes", "protocolo.guia"):
         acrescenta("M3/E1", chave, cfg.caminho(chave))
     for base in (d or {}).get("bases", []):
         for papel in G.ARQUIVOS_DA_PASTA:
-            acrescenta("M3/E1", "documentos.buscas",
+            acrescenta("M3/E1", "execucao.buscas",
                        RAIZ / cfg.arquivo_da_base(base["sigla"], papel))
 
-    registro = cfg.caminho("dados.registro")
+    registro = cfg.caminho("execucao.registro")
     execucoes = 0
     if registro.exists():
         import json                                                  # noqa: PLC0415
@@ -79,12 +80,12 @@ def evidencia(ctx, d=None):
                 execucoes += len((base or {}).get("execucoes") or [])
         except (OSError, ValueError):
             execucoes = 0
-    itens.append({"etapa": "M3/E2", "artefato": "dados.registro",
+    itens.append({"etapa": "M3/E2", "artefato": "execucao.registro",
                   "presente": execucoes > 0, "caminho": relativo(registro),
                   "execucoes": execucoes})
     for base in (d or {}).get("bases", []):
-        p = cfg.analise("sensibilidade", base=base["sigla"])
-        itens.append({"etapa": "M3/E2", "artefato": "analise.sensibilidade",
+        p = cfg.execucao("sensibilidade", base=base["sigla"])
+        itens.append({"etapa": "M3/E2", "artefato": "execucao.sensibilidade",
                       "presente": p.exists(), "caminho": relativo(p)})
     return itens
 

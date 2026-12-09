@@ -17,7 +17,7 @@ A data e a hora são obrigatórias, sem padrão "agora": a sondagem costuma ser 
 depois de feita, e a data presumida seria falsa. O resultado registrado é a evidência da
 sondagem: consultas, retornos, mensagem da interface (`--mensagem CONSULTA TEXTO`), data e hora,
 leitura e observação, sem arquivo de transcrição. A exportação usada na sondagem, quando há,
-fica em `[dados] temporarios`, fora do controle de versão: `--exportacao ARQUIVO` grava o
+fica em `[temporarios] pasta`, fora do controle de versão: `--exportacao ARQUIVO` grava o
 nome, o SHA-256 e as contagens calculadas do arquivo pelo leitor das análises. A opção
 retirada `--evidencia` é recusada, para que um roteiro antigo não pareça ter registrado
 evidência.
@@ -61,18 +61,18 @@ def recusa_evidencia(evidencias):
                   "mensagem, data e hora, leitura e observação) é a evidência da sondagem, "
                   "sem arquivo de transcrição; a mensagem da interface vai em --mensagem "
                   "CONSULTA TEXTO, e a exportação, se houver, vai em --exportacao, dentro de "
-                  "`[dados] temporarios`")
+                  "`[temporarios] pasta`")
 
 
 def exportacao_nos_temporarios(cfg, arquivo):
-    """O arquivo de `--exportacao`, resolvido, dentro de `[dados] temporarios`; fora dela,
+    """O arquivo de `--exportacao`, resolvido, dentro de `[temporarios] pasta`; fora dela,
     USO. Nomeada para que o autoteste a desligue e prove que o caso falharia."""
-    temporarios = cfg.caminho("dados.temporarios").resolve()
+    temporarios = cfg.caminho("temporarios.pasta").resolve()
     arq = pathlib.Path(arquivo)
     arq = (arq if arq.is_absolute() else RAIZ / arq).resolve()
     if not arq.is_relative_to(temporarios):
-        raise Uso(f"--exportacao {arquivo!r} fora de `[dados] temporarios` "
-                  f"({cfg.valor('dados.temporarios')!r}): a exportação da sondagem fica na "
+        raise Uso(f"--exportacao {arquivo!r} fora de `[temporarios] pasta` "
+                  f"({cfg.valor('temporarios.pasta')!r}): a exportação da sondagem fica na "
                   f"pasta de temporários, fora do controle de versão, identificada pelo "
                   f"SHA-256 no resultado")
     return arq, temporarios
@@ -83,7 +83,7 @@ def sha256(caminho):
 
 
 def descreve_exportacao(cfg, arquivo):
-    """O campo `exportacao` do resultado: nome relativo a `[dados] temporarios`, SHA-256 e
+    """O campo `exportacao` do resultado: nome relativo a `[temporarios] pasta`, SHA-256 e
     contagens calculadas pelo leitor das análises."""
     from .busca.leitores import le_arquivo                          # noqa: PLC0415
     arq, temporarios = exportacao_nos_temporarios(cfg, arquivo)
@@ -286,7 +286,7 @@ def prepara(ctx, d, fonte, comp, sigla, sd, retornos, leitura, data_hora, submet
     if comp.indecidiveis and any("expressao" in c for c in s["consultas"]):
         raise Reprovado(f"{sigla}: flexão indecidível — o texto de {sd} por referência não "
                         f"se resolve; declarar a exceção em "
-                        f"`{ctx.config.valor('dados.flexoes')}`")
+                        f"`{ctx.config.valor('protocolo.termos')}`")
     textos = [r["texto"] for r in comp.sondagens[sd]]
     for k, texto in submetidos:
         textos[_consulta(k, len(textos), "--submetido", sd) - 1] = texto
@@ -475,7 +475,7 @@ def folha(ctx, sigla, sds=(), substituir=False, saida=print):
     if comp.indecidiveis and any("expressao" in c for sd in escolhidas
                                  for c in sondagens[sd]["consultas"]):
         raise Reprovado(f"{sigla}: flexão indecidível — o texto por referência não se "
-                        f"resolve; declarar a exceção em `{cfg.valor('dados.flexoes')}`")
+                        f"resolve; declarar a contagem em `{cfg.valor('protocolo.termos')}`")
     texto = texto_da_folha(fonte, comp, sigla, escolhidas, cfg)
     tomllib.loads(texto)
     destino.parent.mkdir(parents=True, exist_ok=True)

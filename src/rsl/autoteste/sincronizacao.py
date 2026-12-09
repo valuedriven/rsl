@@ -158,7 +158,7 @@ def _plano(cx, g, sementes, colecao):
         return
     g.testa("ensaio: nenhum pedido de escrita ao Zotero, nenhuma cópia gravada e nenhuma "
             "etapa encadeada",
-            not _escritas(srv) and not cx.config.caminho("dados.zotero").exists()
+            not _escritas(srv) and not cx.config.caminho("temporarios.zotero").exists()
             and "não rodaram" in saida and "== cópia da coleção" not in saida,
             f"{_escritas(srv)} {saida[-160:]!r}")
     g.testa("ensaio: o plano nomeia a semente, o DOI e a ação prevista",
@@ -215,7 +215,7 @@ def _plano(cx, g, sementes, colecao):
             ano is not None and "ano" in ano["motivo"] and not _de(p, "criar", s[5]),
             f"{ano}")
     cache = M.pasta(cx, M.CROSSREF)
-    g.testa("respostas da criação no cache `[dados] metadados`, pelo nome do DOI; o 404, com o "
+    g.testa("respostas da criação no cache `[temporarios] metadados`, pelo nome do DOI; o 404, com o "
             "marcador",
             (cache / _doi.nome_arquivo(s[3]["doi"])).exists()
             and (cache / M.marcador(_doi.nome_arquivo(s[4]["doi"]))).exists()
@@ -248,7 +248,7 @@ def _fonte_externa(cx, g, sementes, colecao):
 def _gravacao(cx, g, sementes, colecao):
     srv, fora, sem_doi = _cenario(sementes, colecao, completo=True)
     cli = _servidor(cx, srv)
-    restauracao = cx.config.caminho("dados.restauracao")
+    restauracao = cx.config.caminho("temporarios.restauracao")
     marcos = {}
 
     def ao_pedir(metodo, caminho):
@@ -280,7 +280,7 @@ def _gravacao(cx, g, sementes, colecao):
             len(criados) == 4 and all(d["collections"] == [colecao] for d in criados)
             and all(len(c) == 1 and "zotero-write-token" in h
                     for m, _, h, c in srv.pedidos if m == "POST"), f"{len(criados)}")
-    doc = Z.le_copia(cx.config.caminho("dados.zotero"))
+    doc = Z.le_copia(cx.config.caminho("temporarios.zotero"))
     na_copia = {Z.campos(i)["doi"] for i in doc["itens"]}
     dois = {_doi.normaliza(e["doi"]) for e in sementes}
     g.testa("encadeamento completo: a cópia regravada tem só as sementes do arquivo",
@@ -298,7 +298,7 @@ def _alinhada(cx, g, sementes, colecao):
             cod == Saida.OK and "não há alinhamento a fazer" in saida, f"{cod.name} {msgs[:1]}")
     cod, msgs, saida = _calado(lambda: Z.sincronizar(cx, gravar=True, cliente_=cli, abrir=srv,
                                                      pausa=0))
-    restauracao = cx.config.caminho("dados.restauracao")
+    restauracao = cx.config.caminho("temporarios.restauracao")
     g.testa("nada a alinhar com --gravar: nenhum ponto de restauração, e as etapas encadeadas "
             "rodam",
             cod == Saida.OK and "== cópia da coleção" in saida
@@ -350,7 +350,7 @@ def _encadeamento(cx, g, sementes, colecao):
     g.testa("pendência depois do alinhamento: DADOS, nomeando a semente; a cópia é regravada e "
             "a etapa de metadados não roda",
             cod == Saida.DADOS and any(sementes[2]["id"] in m for m in msgs)
-            and cx.config.caminho("dados.zotero").exists() and not oa
+            and cx.config.caminho("temporarios.zotero").exists() and not oa
             and "== metadados pela OpenAlex" not in saida, f"{cod.name} {len(oa)} {msgs[:1]}")
 
     # Falha da OpenAlex na etapa de metadados: o complemento não roda.
@@ -379,7 +379,7 @@ def _encadeamento(cx, g, sementes, colecao):
     cod, msgs, saida = _calado(lambda: Z.sincronizar(cx3, gravar=True,
                                                      cliente_=_servidor(cx, srv3), abrir=srv3,
                                                      pausa=0))
-    doc = Z.le_copia(cx.config.caminho("dados.zotero"))
+    doc = Z.le_copia(cx.config.caminho("temporarios.zotero"))
     g.testa("o arquivo de sementes da execução chega às etapas encadeadas: a cópia e o "
             "complemento com só as três sementes dele",
             cod == Saida.OK and len(doc["itens"]) == 3
@@ -410,8 +410,8 @@ def _arquivo(cx, g, sementes, colecao, tmp):
     g.testa("reprovou (DADOS): --sementes fora da raiz do projeto, sem pedido ao Zotero",
             cod == Saida.DADOS and not srv.pedidos and any("fora da raiz" in m for m in msgs),
             f"{cod.name} {msgs[:1]}")
-    _, aviso = Z.arquivo_de_sementes(cx, cx.config.valor("documentos.sementes"))
+    _, aviso = Z.arquivo_de_sementes(cx, cx.config.valor("protocolo.sementes"))
     _, outro = Z.arquivo_de_sementes(cx, "config.toml")
     g.testa("--sementes com o arquivo configurado não avisa; com outro, o aviso nomeia os dois",
             aviso is None and outro is not None and "config.toml" in outro
-            and cx.config.valor("documentos.sementes") in outro, f"{aviso} {outro}")
+            and cx.config.valor("protocolo.sementes") in outro, f"{aviso} {outro}")

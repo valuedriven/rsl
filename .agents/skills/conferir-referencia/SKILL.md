@@ -51,8 +51,8 @@ fica ao lado dele e muda à medida que a consulta ocorra.
 
 1. Verificar se o item já tem estado registrado — conjunto-semente: os dados
    bibliográficos no item da coleção `sementes` do Zotero (`[zotero]` do `config.toml`), e o
-   estado de conferência no arquivo de sementes (`[documentos] sementes`); leitura exploratória em `docs/informacoes_gerais.md`, seção Estudos
-   inicialmente consultados; obras de referência em `docs/informacoes_gerais.md`, seção Obras de referência
+   estado de conferência no arquivo de sementes (`[protocolo] sementes`); leitura exploratória em `[protocolo] geral`, seção Estudos
+   inicialmente consultados; obras de referência em `[protocolo] geral`, seção Obras de referência
    a consultar.
 2. Não tendo, consultar a fonte. Havendo busca na web disponível, usá-la e **resolver até o
    registro do item**; não havendo, dizer que não se pode conferir aqui e deixar o item como

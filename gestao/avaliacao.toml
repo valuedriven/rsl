@@ -1,0 +1,700 @@
+# Rubrica e grafo do projeto — fonte editada pelo pesquisador; nenhum subcomando grava.
+# Esquema: `python3 -m rsl gramatica mostrar`.
+# A primeira rubrica e os seus pesos são proposta; a aprovação é decisão do pesquisador.
+#
+# O grafo declara o que cada componente arrasta. As arestas de construção nomeiam a
+# verificação que reprova a saída defasada; as de conferência, a métrica e a origem do
+# limiar; as manuais, a skill que as revisa, e não são apresentadas como verificadas.
+# A aresta STRn -> EBn é provada pela participação da STR na composição da EB no protocolo;
+# a aresta genérica STR -> EB resume a composição.
+# A rubrica declara as seções, os critérios, o tipo de cada um e os pesos. O índice de
+# consistência é o peso atendido sobre o peso determinado, sempre com a cobertura ao lado.
+# O campo opcional `estado` do componente diz como o mapa apura o seu estado: `presenca`
+# (padrão para artefato), `procedimento`, `execucao` ou `metricas`; sem ele, o mapa não
+# depende do id do componente.
+# O campo opcional `comando` da aresta de construção com ação `regenerar` nomeia o
+# subcomando que regenera o destino a partir da fonte; `dependencias atualizar --gravar` o
+# executa, com `--gravar`, na ordem do grafo. Sem ele, a aresta se regenera à mão.
+
+versao = "1.0"
+
+# Nomes fixos pelo esquema (`gramatica mostrar`); os mínimos abaixo são a decisão da
+# rubrica e podem ser alterados pelo pesquisador.
+[faixas]
+excelente = 0.90
+bom = 0.75
+parcial = 0.50
+insuficiente = 0.0
+
+# ---------------------------------------------------------------- componentes de protocolo
+[[componentes]]
+id = "QGR"
+nome = "Questão geral de revisão"
+fonte = "protocolo"
+ancora = "Questão de revisão › Questão geral de revisão"
+
+[[componentes]]
+id = "QER"
+nome = "Questões específicas de revisão"
+fonte = "protocolo"
+ancora = "Questão de revisão › Questões específicas de revisão"
+
+[[componentes]]
+id = "FCT"
+nome = "Facetas da questão"
+fonte = "protocolo"
+ancora = "Facetas da questão de revisão"
+
+[[componentes]]
+id = "FCT1"
+nome = "Faceta — artefatos de representação e organização do conhecimento"
+fonte = "protocolo"
+ancora = "FCT1"
+
+[[componentes]]
+id = "FCT2"
+nome = "Faceta — domínio educacional"
+fonte = "protocolo"
+ancora = "FCT2"
+
+[[componentes]]
+id = "FCT3"
+nome = "Faceta — práticas do processo de ensino-aprendizagem"
+fonte = "protocolo"
+ancora = "FCT3"
+
+[[componentes]]
+id = "FCT4"
+nome = "Faceta — fatores situacionais"
+fonte = "protocolo"
+ancora = "FCT4"
+
+[[componentes]]
+id = "QT"
+nome = "Controle terminológico"
+fonte = "protocolo"
+ancora = "Controle terminológico"
+
+[[componentes]]
+id = "QT1"
+nome = "Controle terminológico — FCT1"
+fonte = "protocolo"
+ancora = "QT1"
+
+[[componentes]]
+id = "QT2"
+nome = "Controle terminológico — FCT2"
+fonte = "protocolo"
+ancora = "QT2"
+
+[[componentes]]
+id = "QT3"
+nome = "Controle terminológico — FCT3"
+fonte = "protocolo"
+ancora = "QT3"
+
+[[componentes]]
+id = "QT4"
+nome = "Controle terminológico — FCT4"
+fonte = "protocolo"
+ancora = "QT4"
+
+[[componentes]]
+id = "STR"
+nome = "Strings de busca por faceta"
+fonte = "protocolo"
+ancora = "Strings de busca por faceta"
+
+[[componentes]]
+id = "STR1"
+nome = "String da FCT1"
+fonte = "protocolo"
+ancora = "STR1"
+
+[[componentes]]
+id = "STR2"
+nome = "String da FCT2"
+fonte = "protocolo"
+ancora = "STR2"
+
+[[componentes]]
+id = "STR3"
+nome = "String da FCT3"
+fonte = "protocolo"
+ancora = "STR3"
+
+[[componentes]]
+id = "STR4"
+nome = "String da FCT4"
+fonte = "protocolo"
+ancora = "STR4"
+
+[[componentes]]
+id = "EB"
+nome = "Expressões de busca"
+fonte = "protocolo"
+ancora = "Expressões de busca"
+
+[[componentes]]
+id = "EB1"
+nome = "Expressão — interseção das quatro facetas"
+fonte = "protocolo"
+ancora = "EB1"
+
+[[componentes]]
+id = "EB2"
+nome = "Expressão — sem a FCT4"
+fonte = "protocolo"
+ancora = "EB2"
+
+[[componentes]]
+id = "EB3"
+nome = "Expressão — sem a FCT3"
+fonte = "protocolo"
+ancora = "EB3"
+
+[[componentes]]
+id = "EB4"
+nome = "Expressão executada"
+fonte = "protocolo"
+ancora = "EB4"
+
+[[componentes]]
+id = "EB5"
+nome = "Sonda de sensibilidade"
+fonte = "protocolo"
+ancora = "EB5"
+
+# --------------------------------------------------------------------- componentes de código
+[[componentes]]
+id = "ENG"
+nome = "Engine de derivação (da STR visual às formas da base)"
+fonte = "codigo"
+modulo = "rsl/geracao.py"
+
+[[componentes]]
+id = "ADP"
+nome = "Adaptador por base (composição da consulta)"
+fonte = "codigo"
+modulo = "rsl/procedimentos.py"
+
+# ------------------------------------------------------------------ componentes de artefato
+[[componentes]]
+id = "PROC"
+nome = "Procedimento de busca de cada base"
+fonte = "artefato"
+chave = "execucao.buscas"
+estado = "procedimento"
+
+[[componentes]]
+id = "EXEC"
+nome = "Execução registrada e exportação no cache"
+fonte = "artefato"
+chave = "execucao.registro"
+estado = "execucao"
+
+[[componentes]]
+id = "MET"
+nome = "Métricas da busca e da avaliação"
+fonte = "artefato"
+chave = "gestao.avaliacao"
+estado = "metricas"
+
+# ------------------------------------------------------------------------------- arestas
+[[arestas]]
+de = "FCT"
+para = "QT"
+tipo = "construcao"
+verificacao = "documento_coerente"
+acao = "regenerar"
+
+[[arestas]]
+de = "QT"
+para = "STR"
+tipo = "construcao"
+verificacao = "estrutura_str"
+acao = "regenerar"
+comando = "strings gerar"
+
+[[arestas]]
+de = "STR"
+para = "EB"
+tipo = "construcao"
+verificacao = "coerencia_expressoes"
+acao = "regenerar"
+
+[[arestas]]
+de = "STR"
+para = "ENG"
+tipo = "construcao"
+verificacao = "estrutura_str"
+acao = "regenerar"
+
+[[arestas]]
+de = "ENG"
+para = "ADP"
+tipo = "construcao"
+verificacao = "engine_autoteste"
+acao = "regenerar"
+
+[[arestas]]
+de = "ADP"
+para = "PROC"
+tipo = "construcao"
+verificacao = "procedimento_igual_geracao"
+acao = "regenerar"
+comando = "base gerar"
+
+[[arestas]]
+de = "ENG"
+para = "PROC"
+tipo = "construcao"
+verificacao = "procedimento_igual_geracao"
+acao = "regenerar"
+comando = "base gerar"
+
+[[arestas]]
+de = "EB"
+para = "EXEC"
+tipo = "manual"
+verificacao = "revisao_busca"
+acao = "revisar"
+
+[[arestas]]
+de = "PROC"
+para = "EXEC"
+tipo = "manual"
+verificacao = "revisao_busca"
+acao = "revisar"
+
+[[arestas]]
+de = "EXEC"
+para = "MET"
+tipo = "conferencia"
+verificacao = "recuperacao_sementes"
+acao = "remedir"
+
+[[arestas]]
+de = "FCT1"
+para = "QT1"
+tipo = "construcao"
+verificacao = "documento_coerente"
+acao = "regenerar"
+
+[[arestas]]
+de = "FCT2"
+para = "QT2"
+tipo = "construcao"
+verificacao = "documento_coerente"
+acao = "regenerar"
+
+[[arestas]]
+de = "FCT3"
+para = "QT3"
+tipo = "construcao"
+verificacao = "documento_coerente"
+acao = "regenerar"
+
+[[arestas]]
+de = "FCT4"
+para = "QT4"
+tipo = "construcao"
+verificacao = "documento_coerente"
+acao = "regenerar"
+
+[[arestas]]
+de = "QT1"
+para = "STR1"
+tipo = "construcao"
+verificacao = "estrutura_str"
+acao = "regenerar"
+comando = "strings gerar"
+
+[[arestas]]
+de = "QT2"
+para = "STR2"
+tipo = "construcao"
+verificacao = "estrutura_str"
+acao = "regenerar"
+comando = "strings gerar"
+
+[[arestas]]
+de = "QT3"
+para = "STR3"
+tipo = "construcao"
+verificacao = "estrutura_str"
+acao = "regenerar"
+comando = "strings gerar"
+
+[[arestas]]
+de = "QT4"
+para = "STR4"
+tipo = "construcao"
+verificacao = "estrutura_str"
+acao = "regenerar"
+comando = "strings gerar"
+
+[[arestas]]
+de = "STR1"
+para = "ENG"
+tipo = "construcao"
+verificacao = "estrutura_str"
+acao = "regenerar"
+
+[[arestas]]
+de = "STR2"
+para = "ENG"
+tipo = "construcao"
+verificacao = "estrutura_str"
+acao = "regenerar"
+
+[[arestas]]
+de = "STR3"
+para = "ENG"
+tipo = "construcao"
+verificacao = "estrutura_str"
+acao = "regenerar"
+
+[[arestas]]
+de = "STR4"
+para = "ENG"
+tipo = "construcao"
+verificacao = "estrutura_str"
+acao = "regenerar"
+
+[[arestas]]
+de = "STR1"
+para = "EB1"
+tipo = "construcao"
+verificacao = "coerencia_expressoes"
+acao = "regenerar"
+
+[[arestas]]
+de = "STR1"
+para = "EB2"
+tipo = "construcao"
+verificacao = "coerencia_expressoes"
+acao = "regenerar"
+
+[[arestas]]
+de = "STR1"
+para = "EB3"
+tipo = "construcao"
+verificacao = "coerencia_expressoes"
+acao = "regenerar"
+
+[[arestas]]
+de = "STR1"
+para = "EB4"
+tipo = "construcao"
+verificacao = "coerencia_expressoes"
+acao = "regenerar"
+
+[[arestas]]
+de = "STR1"
+para = "EB5"
+tipo = "construcao"
+verificacao = "coerencia_expressoes"
+acao = "regenerar"
+
+[[arestas]]
+de = "STR2"
+para = "EB1"
+tipo = "construcao"
+verificacao = "coerencia_expressoes"
+acao = "regenerar"
+
+[[arestas]]
+de = "STR2"
+para = "EB2"
+tipo = "construcao"
+verificacao = "coerencia_expressoes"
+acao = "regenerar"
+
+[[arestas]]
+de = "STR2"
+para = "EB3"
+tipo = "construcao"
+verificacao = "coerencia_expressoes"
+acao = "regenerar"
+
+[[arestas]]
+de = "STR2"
+para = "EB4"
+tipo = "construcao"
+verificacao = "coerencia_expressoes"
+acao = "regenerar"
+
+[[arestas]]
+de = "STR2"
+para = "EB5"
+tipo = "construcao"
+verificacao = "coerencia_expressoes"
+acao = "regenerar"
+
+[[arestas]]
+de = "STR3"
+para = "EB1"
+tipo = "construcao"
+verificacao = "coerencia_expressoes"
+acao = "regenerar"
+
+[[arestas]]
+de = "STR3"
+para = "EB2"
+tipo = "construcao"
+verificacao = "coerencia_expressoes"
+acao = "regenerar"
+
+[[arestas]]
+de = "STR3"
+para = "EB4"
+tipo = "construcao"
+verificacao = "coerencia_expressoes"
+acao = "regenerar"
+
+[[arestas]]
+de = "STR4"
+para = "EB1"
+tipo = "construcao"
+verificacao = "coerencia_expressoes"
+acao = "regenerar"
+
+[[arestas]]
+de = "STR4"
+para = "EB3"
+tipo = "construcao"
+verificacao = "coerencia_expressoes"
+acao = "regenerar"
+
+[[arestas]]
+de = "STR4"
+para = "EB4"
+tipo = "construcao"
+verificacao = "coerencia_expressoes"
+acao = "regenerar"
+
+# -------------------------------------------------------------------------------- seções
+[[secoes]]
+id = "questao"
+nome = "Questão, objetivos e escopo"
+peso = 2
+
+[[secoes.criterios]]
+id = "Q01"
+nome = "A questão geral e as questões específicas sustentam os objetivos declarados"
+componente = "QGR"
+tipo = "manual"
+verificacao = "revisao_questao"
+peso = 3
+
+[[secoes.criterios]]
+id = "Q02"
+nome = "As questões específicas estão na forma e na numeração exigidas"
+componente = "QER"
+tipo = "check"
+verificacao = "documento_coerente"
+peso = 2
+
+[[secoes.criterios]]
+id = "Q03"
+nome = "O protocolo foi validado com pesquisador expert"
+componente = "QGR"
+tipo = "manual"
+verificacao = "revisao_protocolo"
+peso = 2
+
+[[secoes]]
+id = "controle-terminologico"
+nome = "Controle terminológico e vocabulário"
+peso = 2
+
+[[secoes.criterios]]
+id = "T01"
+nome = "Quadro, instrumentos, facetas e strings estão coerentes"
+componente = "QT"
+tipo = "check"
+verificacao = "documento_coerente"
+peso = 3
+
+[[secoes.criterios]]
+id = "T02"
+nome = "Cobertura da decisão do ReT sobre os termos do protocolo"
+componente = "QT"
+tipo = "medida"
+verificacao = "controle_terminologico"
+peso = 2
+
+[[secoes.criterios]]
+id = "T03"
+nome = "A decisão terminológica foi revista e registrada"
+componente = "QT"
+tipo = "manual"
+verificacao = "revisao_terminologica"
+peso = 1
+
+[[secoes]]
+id = "estrutura"
+nome = "Estrutura da busca e do pipeline"
+peso = 3
+
+[[secoes.criterios]]
+id = "E01"
+nome = "Cada STR é a gerada do quadro terminológico da sua faceta"
+componente = "STR"
+tipo = "check"
+verificacao = "estrutura_str"
+peso = 3
+
+[[secoes.criterios]]
+id = "E02"
+nome = "A composição das expressões é coerente com as strings e as âncoras"
+componente = "EB"
+tipo = "check"
+verificacao = "coerencia_expressoes"
+peso = 2
+
+[[secoes.criterios]]
+id = "E03"
+nome = "O procedimento gravado de cada base é o gerado da fonte"
+componente = "PROC"
+tipo = "check"
+verificacao = "procedimento_igual_geracao"
+peso = 2
+
+[[secoes.criterios]]
+id = "E04"
+nome = "Facetas, quadro, strings e expressões estão na forma do protocolo"
+componente = "FCT"
+tipo = "check"
+verificacao = "documento_coerente"
+peso = 2
+
+[[secoes]]
+id = "busca"
+nome = "Execução, recuperação das sementes e sensibilidade"
+peso = 3
+
+[[secoes.criterios]]
+id = "B01"
+nome = "Recuperação das sementes acima do limiar"
+componente = "MET"
+tipo = "medida"
+verificacao = "recuperacao_sementes"
+peso = 3
+
+[[secoes.criterios]]
+id = "B02"
+nome = "Divergência do teste de fidelidade dentro do limite"
+componente = "MET"
+tipo = "medida"
+verificacao = "fidelidade"
+peso = 2
+
+[[secoes.criterios]]
+id = "B03"
+nome = "Fração elegível da amostra da expressão de controle"
+componente = "MET"
+tipo = "medida"
+verificacao = "sensibilidade"
+peso = 2
+
+[[secoes.criterios]]
+id = "B04"
+nome = "Cobertura de campo dos blocos de cada base"
+componente = "ADP"
+tipo = "medida"
+verificacao = "cobertura_campo"
+peso = 2
+
+[[secoes.criterios]]
+id = "B05"
+nome = "Sintaxe verificada por medição ou fonte nas bases executadas"
+componente = "ADP"
+tipo = "medida"
+verificacao = "sintaxe_medida"
+peso = 1
+
+[[secoes.criterios]]
+id = "B06"
+nome = "Registro das execuções e sondagens coerente com o protocolo"
+componente = "EXEC"
+tipo = "check"
+verificacao = "dados_coerentes"
+peso = 2
+
+[[secoes.criterios]]
+id = "B07"
+nome = "Os resultados da busca foram avaliados quanto à pertinência"
+componente = "EXEC"
+tipo = "manual"
+verificacao = "revisao_busca"
+peso = 1
+
+[[secoes.criterios]]
+id = "B08"
+nome = "Calibração da executada pela interseção das quatro facetas (descritiva)"
+componente = "MET"
+tipo = "medida"
+verificacao = "calibracao"
+peso = 1
+
+[[secoes]]
+id = "cascata"
+nome = "Cascata e garantia das arestas"
+peso = 2
+
+[[secoes.criterios]]
+id = "C01"
+nome = "A aresta QT → STR é imposta pela verificação da STR"
+componente = "STR"
+tipo = "check"
+verificacao = "estrutura_str"
+peso = 1
+
+[[secoes.criterios]]
+id = "C02"
+nome = "A aresta ADP → PROC é imposta pela igualdade com a geração"
+componente = "PROC"
+tipo = "check"
+verificacao = "procedimento_igual_geracao"
+peso = 2
+
+[[secoes.criterios]]
+id = "C03"
+nome = "O engine é provado pelo autoteste do engine"
+componente = "ENG"
+tipo = "check"
+verificacao = "engine_autoteste"
+peso = 1
+
+[[secoes.criterios]]
+id = "C04"
+nome = "As emendas que atingem o grafo foram registradas com o impacto"
+componente = "PROC"
+tipo = "manual"
+verificacao = "decisao_emenda"
+peso = 1
+
+[[secoes]]
+id = "relato"
+nome = "Relato e decisão"
+peso = 1
+
+[[secoes.criterios]]
+id = "R01"
+nome = "O relatório responde à lista do PRISMA e declara as adaptações"
+componente = "MET"
+tipo = "manual"
+verificacao = "revisao_relatorio"
+peso = 2
+etapa = "M4/E2"
+
+[[secoes.criterios]]
+id = "R02"
+nome = "As decisões pendentes foram registradas ou encerradas"
+componente = "PROC"
+tipo = "manual"
+verificacao = "decisao_emenda"
+peso = 1
+etapa = "M4/E2"

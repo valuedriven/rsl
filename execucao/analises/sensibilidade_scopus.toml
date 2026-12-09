@@ -1,0 +1,910 @@
+# Sensibilidade da base scopus — amostra da sonda a classificar à mão.
+#
+# Edite `elegivel` (vazio, "yes" ou "no"), `facetas` e `nota` (texto livre) de cada
+# [[amostra]]. Nas entradas ainda sem classificação, `facetas` traz, por faceta reconhecida, a
+# lista dos termos que o casamento local encontrou no título, nas palavras-chave e no resumo:
+# é a evidência da sugestão, não a classificação. Confira os termos e troque a lista por
+# `true` ou `false` em cada faceta do protocolo, uma por linha (`facetas.FCT1 = true`); as
+# facetas não reconhecidas ficam ausentes e só a revisão do pesquisador fecha a classificação.
+# `doi`, `ano`, `titulo`, `palavras_chave` e `resumo` são calculados: `doi` e `titulo` não se
+# editam, porque a chave (calculada na leitura, do DOI ou do título) muda com eles. `resumo` é
+# o link para a visão de leitura em temporários e permanece depois da classificação. A ordem é
+# a de leitura (ou a do título, sem a cópia das sementes): a regravação a refaz e preserva só
+# a classificação das chaves que continuam na perda.
+# `[[fora_da_amostra]]` guarda a classificação de chave que deixou a amostra sem deixar a
+# perda; não se edita e não traz `resumo`.
+
+
+[[amostra]]
+doi = "10.1108/978-1-83909-864-220211006"
+ano = "2021"
+titulo = "Internationalisation Models and Strategies in Higher Education: A Conceptual Model for Internationalising the Curriculum"
+palavras_chave = "educational leadership; curriculum development; higher education internationalisation; internationalisation models; Internationalisation of the curriculum; internationalisation strategies"
+resumo = "leitura_sensibilidade_scopus.md"
+facetas.FCT1 = ["conceptual model"]
+facetas.FCT2 = ["education", "learning"]
+nota = ""
+elegivel = "yes"
+
+[[amostra]]
+doi = "10.1007/978-981-10-5544-7_24"
+ano = "2018"
+titulo = "Developing higher education ontology using protégé tool: Reasoning"
+palavras_chave = "Education; Ontology; Semantic Web; Metadata; Search engines; Information retrieval; Information retrieval systems; Birds; OWL; SPARQL; Semantic web; Ontology development; Knowledge-sharing; Web ontology language; Class hierarchies; Agent-based communication; Application systems; Protégé editor; Resource description formats"
+resumo = "leitura_sensibilidade_scopus.md"
+facetas.FCT1 = ["ontology", "ontologies"]
+facetas.FCT2 = ["education"]
+nota = ""
+elegivel = "yes"
+
+[[amostra]]
+doi = "10.13052/jwe1540-9589.2061"
+ano = "2021"
+titulo = "A Survey of Ontologies and Their Applications in e-Learning Environments"
+palavras_chave = "Ontology; E-learning; Adaptive learning; Semantic web"
+resumo = "leitura_sensibilidade_scopus.md"
+facetas.FCT1 = ["ontology", "ontologies"]
+facetas.FCT2 = ["learning"]
+nota = ""
+elegivel = "yes"
+
+[[amostra]]
+doi = "10.1109/ACCESS.2022.3155816"
+ano = "2022"
+titulo = "Inductive Learning of OWL 2 Property Chains"
+palavras_chave = "Ontology; Semantic Web; Ontology's; Data mining; Semantic-Web; Birds; semantic web; Property; Learn+; Ontology learning; Chains; Web ontology language (OWL); Motion pictures; Resources description frameworks; owl 2; Owl 2; Property chain; property chains; Rough surfaces"
+resumo = "leitura_sensibilidade_scopus.md"
+facetas.FCT1 = ["ontology"]
+facetas.FCT2 = ["learning"]
+nota = ""
+elegivel = "yes"
+
+[[amostra]]
+doi = "10.1109/SLAE54202.2021.9788102"
+ano = "2021"
+titulo = "Current Trends and Future Perspectives of e-Learning in India"
+palavras_chave = "E-learning; Learning systems; Decision making; Developing countries; Educational levels; Collaborative learning; 'current; E - learning; Adaptive learning; collaborative learning; Websites; e-Learning; Professional levels; Web-based education; Individual levels; Web-based technologies; Future perspectives; Web-based technology"
+resumo = "leitura_sensibilidade_scopus.md"
+facetas.FCT1 = ["taxonomy"]
+facetas.FCT2 = ["education", "learning"]
+nota = ""
+elegivel = "no"
+
+[[amostra]]
+doi = "10.14201/teri.31881"
+ano = "2025"
+titulo = "Wild Pedagogies: New Conceptions for Relational Ontology in Education"
+palavras_chave = "pedagogy; environmental education; social sciences; wild; wild pedagogies; anthropocene"
+resumo = "leitura_sensibilidade_scopus.md"
+facetas.FCT1 = ["ontology", "ontologies"]
+facetas.FCT2 = ["education", "teaching", "learning"]
+nota = ""
+elegivel = "yes"
+
+[[amostra]]
+doi = "10.1109/SEEDA-CECNSM.2019.8908467"
+ano = "2019"
+titulo = "Scaffolding technological pedagogical content knowledge (TPACK) in computer science education through learning activity creation"
+palavras_chave = "Students; Learning Activities; Computer Science Education; Education computing; Engineering education; Digital devices; Computer networks; Social networking (online); Integrated learning; Science learning; Taxonomies; Learning Activity; Bloom taxonomies; Computer aided design; Scaffolds; Computer science teachers; Technological pedagogical content knowledge; Technological characteristics; Technological Pedagogical Content Knowledge (TPACK)"
+resumo = "leitura_sensibilidade_scopus.md"
+facetas.FCT1 = ["taxonomy", "taxonomies"]
+facetas.FCT2 = ["education", "learning"]
+nota = ""
+elegivel = "yes"
+
+[[amostra]]
+doi = "10.1007/978-3-030-90235-3_3"
+ano = "2021"
+titulo = "A Preliminary Model of Learning Analytics to Explore Data Visualization on Educator’s Satisfaction and Academic Performance in Higher Education"
+palavras_chave = "Students; Teaching; E-learning; Education computing; Learning systems; Online systems; Computer aided instruction; Learning analytic; Online learning; Decision making; High educations; Visualization; Decisions makings; Academic performance; Models of learning; Learning analytics; IS success model; Digital storage; Technology acceptance model; Data visualization; IS success; Preliminary model; Technology-acceptance model"
+resumo = "leitura_sensibilidade_scopus.md"
+facetas.FCT1 = ["conceptual model"]
+facetas.FCT2 = ["education", "teaching", "learning"]
+nota = ""
+elegivel = "yes"
+
+[[amostra]]
+doi = "10.1145/3184558.3186235"
+ano = "2018"
+titulo = "DL-Learner Structured Machine Learning on Semantic Web Data"
+palavras_chave = "machine learning; Machine learning; Semantic Web; semantic web; Computer programming; Application programs; Ontology learning; owl; Life-sciences; World Wide Web; supervised learning; Inductive learning; Algorithm implementation; Journal paper; rdf; Software frameworks; Standard machines; system description"
+resumo = "leitura_sensibilidade_scopus.md"
+facetas.FCT1 = ["ontology"]
+facetas.FCT2 = ["learning"]
+nota = ""
+elegivel = "no"
+
+[[amostra]]
+doi = "10.1109/GET.2016.7916766"
+ano = "2017"
+titulo = "Neuro Fuzzy intelligent e-Learning systems"
+palavras_chave = "Semantics; Students; Education; Teaching; Ontology; E-learning; Education computing; Learning systems; Computer aided instruction; Curricula; Computer circuits; Personnel training; Intelligent tutoring system; Computer systems programming; Computer programming; Fuzzy logic; E-learning environment; Personalized e-learning; Robot programming; Neural networks; Social communications; Fuzzy inference; Fuzzy neural networks; Interactive education; Fuzzy systems; E-learning recommendation; Integrated circuits; Intelligent e-learning systems; Neuro fuzzy systems; Neurofuzzy system; Simulation-based tutoring"
+resumo = "leitura_sensibilidade_scopus.md"
+facetas.FCT1 = ["ontology"]
+facetas.FCT2 = ["education", "teaching", "learning"]
+nota = ""
+elegivel = "no"
+
+[[amostra]]
+doi = ""
+ano = "2020"
+titulo = "An ontology for semantic classification of construction areas and tasks"
+palavras_chave = "Semantics; Ontology; Classification (of information); Engineers; Optical radar; Automatic classification; Semantic classification; Military applications; Satellite imagery; Construction projects; Army engineers; Construction planning; Construction standards; Digital elevation; Military construction equipment; Site characterization; Terrain model"
+resumo = "leitura_sensibilidade_scopus.md"
+facetas.FCT1 = ["ontology"]
+facetas.FCT2 = ["learning"]
+nota = ""
+elegivel = "no"
+
+[[amostra]]
+doi = "10.3934/mfc.2023020"
+ano = "2024"
+titulo = "A KNOWLEDGE REPRESENTATION LEARNING MODEL BASED ON RELATION ROTATION IN TWO-DIMENSIONAL MINKOWSKI SPACE"
+palavras_chave = "Knowledge graphs; Learning systems; Model-based OPC; Knowledge graph; Knowledge-representation; Learning models; Two-dimensional; Knowledge graph completion; Knowledge representation learning; Long-tail distribution; knowledge representation learning; 2d minkowski space; 2D Minkowski space; Minkowski space"
+resumo = "leitura_sensibilidade_scopus.md"
+facetas.FCT1 = ["knowledge representation"]
+facetas.FCT2 = ["learning"]
+nota = ""
+elegivel = "no"
+
+[[amostra]]
+doi = "10.1109/ISCTIS65944.2025.11065673"
+ano = "2025"
+titulo = "Text and Type Augmented Contrastive Representation Learning for Knowledge Graph Completion"
+palavras_chave = "Semantics; Knowledge graphs; Learning systems; Knowledge graph; Knowledge management; Knowledge-representation; Contrastive Learning; Learning models; Structural feature; Traditional knowledge; Semantic Space; Undirected graphs; Knowledge representation learning; link prediction; Link prediction; contrastive learning; knowledge representation learning; Structural information; Completion methods"
+resumo = "leitura_sensibilidade_scopus.md"
+facetas.FCT1 = ["knowledge representation"]
+facetas.FCT2 = ["learning"]
+nota = ""
+elegivel = "no"
+
+[[amostra]]
+doi = "10.1111/bjet.13559"
+ano = "2025"
+titulo = "Using hybrid intelligence to enhance peer feedback for promoting teacher reflection in video-based online learning"
+palavras_chave = "Teachers'; Teaching; Metadata; Language model; large language model; Large language model; Online learning; Reliability analysis; Adversarial machine learning; Contrastive Learning; Feedback systems; Teacher learning; C (programming language); Hybrid intelligence; reflection; Reviews; classroom analysis; Classroom analyze; hybrid intelligence; peer feedback; Peer feedback; video-based teacher learning; Video-based teacher learning"
+resumo = "leitura_sensibilidade_scopus.md"
+facetas.FCT1 = ["taxonomy"]
+facetas.FCT2 = ["teaching", "learning"]
+nota = ""
+elegivel = "yes"
+
+[[amostra]]
+doi = "10.1002/aaai.12193"
+ano = "2024"
+titulo = "Effective knowledge representation and utilization for sustainable collaborative learning across heterogeneous systems"
+palavras_chave = "Knowledge representation; Federated learning; Learning frameworks; Collaborative learning; Knowledge-representation; Adversarial machine learning; Contrastive Learning; Decentralised; Simple++; Digital society; Knowledge aggregation; Decentralized systems; Collaborative intelligent systems; Heterogeneous systems; Knowledge utilization"
+resumo = "leitura_sensibilidade_scopus.md"
+facetas.FCT1 = ["knowledge representation", "knowledge organization"]
+facetas.FCT2 = ["learning"]
+nota = ""
+elegivel = "yes"
+
+[[amostra]]
+doi = "10.1016/j.compedu.2020.103840"
+ano = "2020"
+titulo = "Enhancing STEM competence by making electronic musical pencil for non-engineering students"
+palavras_chave = "Students; Engineering education; Instructional designs; Bloom's taxonomy; Learning strategies; Blooms (metal); Taxonomies; Learning strategy; Real-world problem; STEM (science, technology, engineering and mathematics); Enhancement framework; Hands-on activities; Hands-on activity; Learning attitude; Learning attitudes; Non-Engineering Students; STEM competence"
+resumo = "leitura_sensibilidade_scopus.md"
+facetas.FCT1 = ["taxonomy", "taxonomies"]
+facetas.FCT2 = ["education", "learning"]
+nota = ""
+elegivel = "yes"
+
+[[amostra]]
+doi = ""
+ano = "2025"
+titulo = "Knowledge Graph-K-modes Clustering Algorithm for Archival Text Categorization"
+palavras_chave = "Knowledge graphs; Knowledge graph; Knowledge transfer; Knowledge organization; Clustering algorithm; Text classification; Resource allocation; K-means clustering; Clusterings; Hyper-parameter; Labeled data; Image retrieval; Online searching; Archive classification; Dissimilarity measures; K-mode; K-Modes; K-modes algorithm; Ordered categorical data; Transr; TransR"
+resumo = "leitura_sensibilidade_scopus.md"
+facetas.FCT1 = ["knowledge representation", "knowledge organization"]
+facetas.FCT2 = ["learning"]
+nota = ""
+elegivel = "no"
+
+[[amostra]]
+doi = "10.1007/978-3-031-11609-4_9"
+ano = "2022"
+titulo = "Tab2Onto: Unsupervised Semantification with Knowledge Graph Embeddings"
+palavras_chave = "Knowledge graphs; Ontology; Ontology's; Knowledge graph; Graph embeddings; Knowledge graph embedding; Ontology learning; Large amounts of data; Semantic ontology; Semantic representation; Human-in-the-loop; Tabular data; Knowledge graph embeddings"
+resumo = "leitura_sensibilidade_scopus.md"
+facetas.FCT1 = ["ontology", "ontologies"]
+facetas.FCT2 = ["learning"]
+nota = ""
+elegivel = "no"
+
+[[amostra]]
+doi = "10.1186/s13677-020-00173-y"
+ano = "2020"
+titulo = "Approximation analysis of ontology learning algorithm in linear combination setting"
+palavras_chave = "Semantics; Ontology; Learning algorithms; Learning systems; Forestry; Efficiency; Semantic retrieval; Application of ontologies; Calculations; Trees (mathematics); Approximation algorithms; Machine translations; Learning algorithm; Concrete engineering; Higher efficiency; Linear combination; Linear combinations; Linear representation; Multi-dividing setting; Similarity calculation"
+resumo = "leitura_sensibilidade_scopus.md"
+facetas.FCT1 = ["ontology", "ontologies"]
+facetas.FCT2 = ["learning"]
+nota = ""
+elegivel = "no"
+
+[[amostra]]
+doi = "10.1109/AIKE48582.2020.00031"
+ano = "2020"
+titulo = "Explainable and Adaptable Augmentation in Knowledge Attention Network for Multi-Agent Deep Reinforcement Learning Systems"
+palavras_chave = "Deep learning; Artificial Intelligence; Learning systems; Multi agent systems; Computation theory; Reinforcement learning; Knowledge Engineering; Research studies; Artificial intelligence systems; Game theory; Transfer Learning; Modeling process; Autonomous agents; High-dimensional; Non-stationarities; Potential researches; Explainable Adaptable Knowledge Attention Network; Learning convergence; Multi-agent Deep Reinforcement Learning; Real-world system"
+resumo = "leitura_sensibilidade_scopus.md"
+facetas.FCT1 = ["ontology"]
+facetas.FCT2 = ["learning"]
+nota = ""
+elegivel = "no"
+
+[[amostra]]
+doi = "10.1109/ICSC67292.2026.00029"
+ano = "2026"
+titulo = "Deep Reinforcement Adaptive Learning with LLM Enrichment for Cybersecurity Ontology Alignment"
+palavras_chave = "Deep learning; knowledge graph; Knowledge graphs; Ontology; Performance; Language model; large language model; Large language model; Ontology's; Embeddings; Deep reinforcement learning; Reinforcement learnings; Alignment; reinforcement learning; Ontology alignment; Embedded systems; Cyber security; Cybersecurity; ontology alignment; cybersecurity ontology; Cybersecurity ontology"
+resumo = "leitura_sensibilidade_scopus.md"
+facetas.FCT1 = ["ontology", "ontologies"]
+facetas.FCT2 = ["learning"]
+nota = ""
+elegivel = "no"
+
+[[amostra]]
+doi = "10.1080/0142159X.2019.1681389"
+ano = "2020"
+titulo = "Fundamentals of randomized designs: AMEE Guide No. 128"
+palavras_chave = "medical education; Humans; Health Personnel; Research Design; human; methodology; article; health care personnel; controlled study; human experiment; taxonomy; randomized controlled trial; occupation; personnel; Research Personnel; Education, Medical; experimental design"
+resumo = "leitura_sensibilidade_scopus.md"
+facetas.FCT1 = ["taxonomy"]
+facetas.FCT2 = ["education"]
+nota = ""
+elegivel = "no"
+
+[[amostra]]
+doi = "10.1142/S0218488522500052"
+ano = "2022"
+titulo = "Lioness Adapted GWO-Based Deep Belief Network Enabled with Multiple Features for a Novel Question Answering System"
+palavras_chave = "Deep learning; Semantics; Knowledge representation; Machine-learning; Information retrieval; Natural language processing systems; Embeddings; Query processing; Extraction; Classification (of information); Feature extraction; Question Answering; Features extraction; Question answering systems; Gray wolves; Embedding; Deep belief networks; Dbn classifier; La-gwo model; QA system; Qa systems"
+resumo = "leitura_sensibilidade_scopus.md"
+facetas.FCT1 = ["knowledge representation"]
+facetas.FCT2 = ["learning"]
+nota = ""
+elegivel = "no"
+
+[[amostra]]
+doi = "10.1108/S1535-120320180000011006"
+ano = "2018"
+titulo = "The use of assessment center methodology to develop students’ global leadership competencies: A conceptual framework and applied example"
+palavras_chave = "Feedback; Student learning; Coaching; Experiential learning theory; Assessment centers; Global leadership competency development"
+resumo = "leitura_sensibilidade_scopus.md"
+facetas.FCT1 = ["conceptual model"]
+facetas.FCT2 = ["learning"]
+nota = ""
+elegivel = "yes"
+
+[[amostra]]
+doi = "10.4018/978-1-6684-9285-7.ch015"
+ano = "2023"
+titulo = "Ontology and description logic for e-learning"
+palavras_chave = ""
+resumo = "leitura_sensibilidade_scopus.md"
+facetas.FCT1 = ["ontology", "ontologies"]
+facetas.FCT2 = ["education", "learning"]
+nota = ""
+elegivel = "yes"
+
+[[amostra]]
+doi = "10.2478/amns.2023.2.01503"
+ano = "2024"
+titulo = "A Thematic Microgrid Teaching Model for Physical Education Based on SSA Optimization Algorithm"
+palavras_chave = "Physical education; Knowledge graphs; Ontology; Ontology's; Knowledge graph; Graphic methods; GNN; Inference engines; Teaching model; Sports; Microgrid; Ontology rule reasoning; Rule reasoning; Sport intensity assessment; SSA algorithm"
+resumo = "leitura_sensibilidade_scopus.md"
+facetas.FCT1 = ["ontology"]
+facetas.FCT2 = ["education", "teaching"]
+nota = ""
+elegivel = "no"
+
+[[amostra]]
+doi = "10.1016/j.knosys.2022.108469"
+ano = "2022"
+titulo = "Combining deep learning and ontology reasoning for remote sensing image semantic segmentation"
+palavras_chave = "Deep learning; Semantics; Ontology; Semantic Web; Iterative methods; Domain Knowledge; Domain knowledge; Remote sensing; Remote-sensing; Image enhancement; Semantic segmentation; Semantic Segmentation; Ontology reasoning; Learning modules; Ontology reasonings; Remote sensing imagery; Remote sensing images; Collaboratively boosting framework; Collaboratively boosting framework (CBF); Deep semantic segmentation network; Deep semantic segmentation network (DSSN); Remote sensing (RS) imagery"
+resumo = "leitura_sensibilidade_scopus.md"
+facetas.FCT1 = ["taxonomy", "ontology"]
+facetas.FCT2 = ["learning"]
+nota = ""
+elegivel = "no"
+
+[[amostra]]
+doi = "10.1109/DISA.2018.8490630"
+ano = "2018"
+titulo = "Ontology extraction from compound sentences in hungarian language"
+palavras_chave = "Semantics; Ontology; Semantic Web; Extraction; Knowledge extraction; Syntactics; Ontology learning; Ontology Extraction; Semantic graphs; Semantic Model; Semantic parsing; Processing layer; Semantic components; Text-to-semantic"
+resumo = "leitura_sensibilidade_scopus.md"
+facetas.FCT1 = ["ontology"]
+facetas.FCT2 = ["learning"]
+nota = ""
+elegivel = "no"
+
+[[amostra]]
+doi = "10.1007/s13218-020-00656-9"
+ano = "2020"
+titulo = "Learning Description Logic Ontologies: Five Approaches. Where Do They Stand?"
+palavras_chave = "Ontology; Learning systems; Ontology's; Computer circuits; Data mining; Computation theory; Data description; Description logic; Formal languages; Formal representations; Formal concept analysis; Ontology learning; Neural-networks; Inductive logic programming (ILP); Diverse fields; Computational learning theory; Rule mining; Logic and learning"
+resumo = "leitura_sensibilidade_scopus.md"
+facetas.FCT1 = ["ontology", "ontologies"]
+facetas.FCT2 = ["learning"]
+nota = ""
+elegivel = "yes"
+
+[[amostra]]
+doi = "10.1007/978-3-030-48332-6_14"
+ano = "2021"
+titulo = "Modeling the Instructional Design of a Language Training for Professional Purposes, Using Augmented Reality"
+palavras_chave = "Augmented reality (AR); Bloom’s learning objectives taxonomy; DART co-creation model; Language training for professional purposes; Multimedia learning theory; Situation awareness (SA)"
+resumo = "leitura_sensibilidade_scopus.md"
+facetas.FCT1 = ["taxonomy"]
+facetas.FCT2 = ["learning"]
+nota = ""
+elegivel = "yes"
+
+[[amostra]]
+doi = "10.1080/10632913.2026.2720853"
+ano = "2026"
+titulo = "Health promotion in tertiary music institutions: a position paper"
+palavras_chave = "arts education; arts policy; cultural policy; Institutional culture; professional advocacy"
+resumo = "leitura_sensibilidade_scopus.md"
+facetas.FCT1 = ["taxonomy"]
+facetas.FCT2 = ["education", "learning"]
+nota = ""
+elegivel = "no"
+
+[[amostra]]
+doi = "10.1590/1981-5344/3862"
+ano = "2019"
+titulo = "Strategies for organization, representation and management of learning paths"
+palavras_chave = "Learning Paths; Organization and Representation of Information; Organization and Representation of Knowledge"
+resumo = "leitura_sensibilidade_scopus.md"
+facetas.FCT1 = ["controlled vocabularies", "taxonomies", "ontologies", "knowledge representation", "conceptual model"]
+facetas.FCT2 = ["learning"]
+nota = ""
+elegivel = "yes"
+
+[[amostra]]
+doi = "10.17010/pijom/2025/v18i8/173917"
+ano = "2025"
+titulo = "Psychological Climate and Work Engagement in Academia: The Mediating Role of Job Crafting"
+palavras_chave = "sustainable development; higher education; work engagement; job crafting; job demandresources model; psychological climate; social exchange theory; Viksit Bharat 2047"
+resumo = "leitura_sensibilidade_scopus.md"
+facetas.FCT1 = ["conceptual model"]
+facetas.FCT2 = ["education", "teaching"]
+nota = ""
+elegivel = "yes"
+
+[[amostra]]
+doi = ""
+ano = "2020"
+titulo = "Federated deep learning: A conceptual model and applied framework for industry 4.0"
+palavras_chave = "Deep learning; Learning systems; Information systems; Conceptual model; Information use; Competition; Industry 4.0; Edge computing; Internet of things; Computational resources; Competitive advantage; Internet of thing (IOT); Internet of things (iot); Agility; Artificial intelligence (ai); Automobile manufacturing; Federated deep learning; Manufacturing facility; Real-time inference; Smart factory; Transition currents"
+resumo = "leitura_sensibilidade_scopus.md"
+facetas.FCT1 = ["conceptual model"]
+facetas.FCT2 = ["learning"]
+nota = ""
+elegivel = "no"
+
+[[amostra]]
+doi = "10.1016/j.neucom.2023.126261"
+ano = "2023"
+titulo = "A confidence-aware and path-enhanced convolutional neural network embedding framework on noisy knowledge graph"
+palavras_chave = "knowledge graph; Knowledge graphs; data extraction; Search engines; information processing; Article; Knowledge graph; Graph embeddings; Graph theory; Convolutional neural network; Convolutional neural networks; Convolution; Knowledge graph completion; prediction; convolutional neural network; Representation learning; Knowledge embedding; Network knowledge; Entity-types; Confidence; data classification; Noise detection"
+resumo = "leitura_sensibilidade_scopus.md"
+facetas.FCT1 = ["knowledge representation"]
+facetas.FCT2 = ["learning"]
+nota = ""
+elegivel = "no"
+
+[[amostra]]
+doi = "10.3390/su151914044"
+ano = "2023"
+titulo = "Serial Mediation Model Linking Returnee Entrepreneurship Education and Green Returnee Entrepreneurial Behavior: An Analysis of Environmental Improvement"
+palavras_chave = "education; decision making; sustainability; China; environmental assessment; United Nations; government; commitment to the environment; green returnee entrepreneurial behavior; institutional support; returnee entrepreneurship education; numerical model; entrepreneur; environmental protection; institutional framework; Jiangsu"
+resumo = "leitura_sensibilidade_scopus.md"
+facetas.FCT1 = ["conceptual model"]
+facetas.FCT2 = ["education"]
+nota = ""
+elegivel = "yes"
+
+[[amostra]]
+doi = "10.1111/1467-9752.12226"
+ano = "2017"
+titulo = "Towards a Transformative Epistemology of Technology Education"
+palavras_chave = ""
+resumo = "leitura_sensibilidade_scopus.md"
+facetas.FCT1 = ["ontology"]
+facetas.FCT2 = ["education"]
+nota = ""
+elegivel = "yes"
+
+[[amostra]]
+doi = "10.1109/InC465408.2025.11256196"
+ano = "2025"
+titulo = "An Efficient Approach for the Classification of Brain Tumor Using Region Attention-based Dilated Densenet Strategy"
+palavras_chave = "Deep learning; Diagnosis; Diseases; Classification (of information); Complex networks; Classification scheme; Medical imaging; Time constraints; Brain; Conventional methods; Magnetic Resonance Imaging; Brain tumors; Tumors; Magnetic resonance imaging; Health issues; Performances evaluation; Brain structure; Brain Tumor Classification; Brain tumor classifications; Medical experts; Performance Evaluation; Region attention-based dilated densenet; Region Attention-based Dilated DenseNet"
+resumo = "leitura_sensibilidade_scopus.md"
+facetas.FCT1 = ["classification scheme"]
+facetas.FCT2 = ["learning"]
+nota = ""
+elegivel = "no"
+
+[[amostra]]
+doi = "10.35940/ijitee.J9041.0881019"
+ano = "2019"
+titulo = "Mapping provenance model to e-learning ontology"
+palavras_chave = ""
+resumo = "leitura_sensibilidade_scopus.md"
+facetas.FCT1 = ["ontology", "ontologies"]
+facetas.FCT2 = ["learning"]
+nota = ""
+elegivel = "yes"
+
+[[amostra]]
+doi = "10.1080/14767724.2023.2191936"
+ano = "2024"
+titulo = "Twenty years of the Inter-agency Network for Education in Emergencies: towards a new ontology and epistemology"
+palavras_chave = "decolonisation; education in emergency; humanitarian; INEE; power dynamics; Refugee education"
+resumo = "leitura_sensibilidade_scopus.md"
+facetas.FCT1 = ["ontology"]
+facetas.FCT2 = ["education"]
+nota = ""
+elegivel = "yes"
+
+[[amostra]]
+doi = "10.1108/LHS-08-2017-0050"
+ano = "2018"
+titulo = "Organisational learning"
+palavras_chave = "Learning; Humans; Organizational Culture; human; learning; health care cost; organizational culture; Healthcare; Organizational learning; organization; Absorptive capacity; Organizational Innovation; Emotional labour; Health Care Sector"
+resumo = "leitura_sensibilidade_scopus.md"
+facetas.FCT1 = ["conceptual model"]
+facetas.FCT2 = ["learning"]
+nota = ""
+elegivel = "no"
+
+[[amostra]]
+doi = ""
+ano = "2025"
+titulo = "ConExion: Concept Extraction with Large Language Models"
+palavras_chave = "Ontology; Language model; Large language model; Large Language Models; Extraction; Key-phrases extractions; Comprehensive evaluation; Conventional methods; Concept extraction; Benchmark datasets; Concept Extraction; Key-phrase; Present keyphrase extraction; Present Keyphrase Extraction; State-of-the-art techniques"
+resumo = "leitura_sensibilidade_scopus.md"
+facetas.FCT1 = ["ontology", "ontologies"]
+facetas.FCT2 = ["learning"]
+nota = ""
+elegivel = "no"
+
+[[amostra]]
+doi = ""
+ano = "2025"
+titulo = "BioSTransMatch Results @ OAEI 2025"
+palavras_chave = "Machine learning; Ontology; Transformer modeling; Graphic methods; Graph structures; Graph-based; Ontology matching; Biomedical ontologies; Hierarchical structures; Biomedical Ontologies; SNOMED-CT; Supervised and unsupervised learning; Ontology Matching; OAEI 2025; Siamese transformer; Siamese Transformers; Unsupervised approaches"
+resumo = "leitura_sensibilidade_scopus.md"
+facetas.FCT1 = ["ontology", "ontologies"]
+facetas.FCT2 = ["learning"]
+nota = ""
+elegivel = "no"
+
+[[amostra]]
+doi = "10.1088/1757-899X/444/5/052026"
+ano = "2018"
+titulo = "Agent-based modelling of multi-robot systems"
+palavras_chave = "Ontology; Engineering research; Multi agent systems; Reinforcement learning; Intelligent robots; Computational methods; Robot learning; Autonomous agents; Robot programming; Neural networks; Comparative studies; Agent-based modelling; Swarm intelligence; Industrial robots; Environmental Monitoring; Coordination mechanisms; Distributed systems; Environmental quality; Machinery; Inter-robot communication; Multi-robot systems; Multipurpose robots"
+resumo = "leitura_sensibilidade_scopus.md"
+facetas.FCT1 = ["ontology", "ontologies"]
+facetas.FCT2 = ["learning"]
+nota = ""
+elegivel = "no"
+
+[[amostra]]
+doi = "10.1007/978-981-95-4499-8_27"
+ano = "2026"
+titulo = "The Influence and Trend of Technological Change on Vocational and Technical Education"
+palavras_chave = "Engineering education; Apprentices; Technical and vocational education and trainings; Technological change; Vocational and technical educations; Adaptive strategy; education classification; Education classification; Industrial restructuring; Resource demands; talent classification; Talent classification; technical and vocational education and training; technological change"
+resumo = "leitura_sensibilidade_scopus.md"
+facetas.FCT1 = ["taxonomies"]
+facetas.FCT2 = ["education"]
+nota = ""
+elegivel = "yes"
+
+[[amostra]]
+doi = "10.3390/app12031050"
+ano = "2022"
+titulo = "Certifiable AI"
+palavras_chave = "Artificial Intelligence; Ontology; Formal logic; Explainable AI; Prior knowledge"
+resumo = "leitura_sensibilidade_scopus.md"
+facetas.FCT1 = ["ontology", "ontologies"]
+facetas.FCT2 = ["learning"]
+nota = ""
+elegivel = "no"
+
+[[amostra]]
+doi = "10.1017/aee.2019.20"
+ano = "2019"
+titulo = "Hyperobjects, Media, and Assemblages of Collective Living: Playing with Ontology as Environmental Education"
+palavras_chave = "education; ontology; philosophy; assemblages; environment; hyperobjects; media"
+resumo = "leitura_sensibilidade_scopus.md"
+facetas.FCT1 = ["ontology"]
+facetas.FCT2 = ["education"]
+nota = ""
+elegivel = "no"
+
+[[amostra]]
+doi = "10.1186/s12889-022-13565-3"
+ano = "2022"
+titulo = "Poor implementation of tobacco control measures and lack of education influences the intention to quit tobacco: a structural equation modelling approach"
+palavras_chave = "Intention; education; Humans; conceptual model; human; article; interview; prevention and control; Cross-Sectional Studies; cross-sectional study; controlled study; nonhuman; Structural equation model; structural equation modeling; human experiment; India; behavior; educational status; latent class analysis; Latent Class Analysis; randomized controlled trial; smoking cessation; Smoking Cessation; Adults; Association; Developing nations; longitudinal study; Nicotiana tabacum; Quit tobacco; tobacco; Tobacco; tobacco consumption; Tobacco control measures; tobacco use; Tobacco Use"
+resumo = "leitura_sensibilidade_scopus.md"
+facetas.FCT1 = ["conceptual model"]
+facetas.FCT2 = ["education"]
+nota = ""
+elegivel = "no"
+
+[[amostra]]
+doi = "10.1109/LRA.2020.3000678"
+ano = "2020"
+titulo = "Automated classification scheme plus AVM for wafer sawing processes"
+palavras_chave = "Root cause; Defects; Automated classification; Agricultural robots; Ensemble learning; Real time; Automated Classification Scheme (ACS); Automatic Virtual Metrology (AVM); Regression problem; Sawing; Similarity indices; Virtual metrology; Wafer sawing; Wafer sawing processes"
+resumo = "leitura_sensibilidade_scopus.md"
+facetas.FCT1 = ["classification scheme"]
+facetas.FCT2 = ["learning"]
+nota = ""
+elegivel = "no"
+
+[[amostra]]
+doi = ""
+ano = "2022"
+titulo = "1st International Virtual Conference on Visual Pattern Extraction and Recognition for Cultural Heritage Understanding (VIPERC 2022)"
+palavras_chave = "Artificial Intelligence; Knowledge representation; Machine-learning; Search engines; Intelligent systems; Extraction; Modeling; State of the art; simulation; Simulation; Pattern recognition; Cultural heritage; Modelling; Cultural heritages; 3D modeling; Pattern extraction; Project reports; Statistics learning; Visual pattern; Virtual conferences"
+resumo = "leitura_sensibilidade_scopus.md"
+facetas.FCT1 = ["knowledge representation"]
+facetas.FCT2 = ["learning"]
+nota = ""
+elegivel = "no"
+
+[[amostra]]
+doi = "10.1007/978-3-030-93046-2_6"
+ano = "2021"
+titulo = "Remote Sensing Image Recommendation Using Multi-attribute Embedding and Fusion Collaborative Filtering Network"
+palavras_chave = "Semantics; Knowledge graphs; User profile; Knowledge representation; Embeddings; Collaborative filtering; Deep neural networks; Remote sensing; Remote-sensing; Image processing; Multi-attributes; Remote sensing images; Image fusion; Application requirements; Image service; Multi-attribute fusion; Remote sensing applications; Remote sensing image recommendation"
+resumo = "leitura_sensibilidade_scopus.md"
+facetas.FCT1 = ["knowledge representation"]
+facetas.FCT2 = ["learning"]
+nota = ""
+elegivel = "no"
+
+[[fora_da_amostra]]
+doi = "10.1145/3434780.3436609"
+ano = "2020"
+titulo = "A Conceptual Model for Personalized Learning based on Educational Robots"
+palavras_chave = "Students; Education computing; Learning systems; Engineering education; personalized learning; Personalized learning; Educational robots; Ecosystems; Distance education; Distance learning; Learning scenarios; ontological model; Learning strategy; Integral components; learning scenario; Methods of teachings; Online instructors; robots; Robots; Student interactions; Technological change"
+facetas = {}
+nota = ""
+elegivel = "yes"
+
+[[fora_da_amostra]]
+doi = "10.18293/SEKE2017-185"
+ano = "2017"
+titulo = "A lightweight approach for evaluating sufficiency of ontologies"
+palavras_chave = "Knowledge engineering; Ontology; Ontology evaluation; Natural languages; Natural language processing systems; Ontology engineering; Software engineering; Linguistics; Formal methods; Domain experts; Ontology evaluations; Evaluation methods; Phishing; Sufficiency"
+facetas = {}
+nota = ""
+elegivel = "no"
+
+[[fora_da_amostra]]
+doi = "10.1007/s00766-020-00329-x"
+ano = "2021"
+titulo = "A retrospective on Telos as a metamodeling language for requirements engineering"
+palavras_chave = "Semantics; Semantic Web; Knowledge representation; Engineering education; Data integration; Conceptual model; Ontology engineering; Software engineering; Conceptual modeling; RDF; Modeling languages; Requirements engineering; Metamodeling; Cultural informatics; Requirements modeling; Semantic networks; Conceptual modeling languages; Heterogeneous models; Model driven software engineering; Requirements Models; Semantic network"
+facetas = {}
+nota = ""
+elegivel = "no"
+
+[[fora_da_amostra]]
+doi = "10.1097/ACM.0000000000001835"
+ano = "2018"
+titulo = "Accreditation of medical education programs: Moving from student outcomes to continuous quality improvement measures"
+palavras_chave = "Students; medical education; Humans; Program Evaluation; human; procedures; student; Accreditation; accreditation; legislation and jurisprudence; program evaluation; Quality Improvement; standards; statistics and numerical data; total quality management; Education, Medical, Undergraduate; Education, Medical"
+facetas = {}
+nota = ""
+elegivel = "no"
+
+[[fora_da_amostra]]
+doi = "10.4337/9781035338764.00019"
+ano = "2025"
+titulo = "AI in our Common Future: AI for Sustainability Education Beyond the Anthropocene"
+palavras_chave = "Teaching and learning; Artificial intelligence; Ethics; Sustainable Development; High educations; Conceptual model; Ethical technology; Sustainable development; Sustainable development goals; Anthropocene; Anthropogenic; Empirical research; Application contexts; Artificial Intelligence (AI); Ethical responsibility; Policy implications; Public policy; Sustainability education; Sustainability Education; Teaching and Learning"
+facetas = {}
+nota = ""
+elegivel = "no"
+
+[[fora_da_amostra]]
+doi = "10.18260/1-2--57623"
+ano = "2025"
+titulo = "An Ontology-Based Reasoner in Aerospace Engineering Education"
+palavras_chave = "Students; Ontology; Education computing; Engineering education; Curricula; Language processing; Natural languages; Natural language processing systems; Ontology-based; Embeddings; Rule based; Aerospace engineering; Bottom up; Logical consequences; Query capabilities; Reasoners; Topdown"
+facetas = {}
+nota = ""
+elegivel = "yes"
+
+[[fora_da_amostra]]
+doi = "10.3389/fcomp.2026.1798475"
+ano = "2026"
+titulo = "Artificial intelligence in physical examination teaching in Latin America: a critical narrative review and conceptual model proposal"
+palavras_chave = "medical education; artificial intelligence; clinical judgement; ethics; physical examination"
+facetas = {}
+nota = ""
+elegivel = "no"
+
+[[fora_da_amostra]]
+doi = ""
+ano = "2026"
+titulo = "CFL-KG: A Knowledge Graph for Instructional Support in Chinese as a Foreign Language"
+palavras_chave = "Teachers'; Teaching; Knowledge graphs; Ontology; Education computing; Learning systems; Computer aided instruction; Search engines; Curricula; Assessment traceability; Assessment Traceability; Chinese language; Educational knowledge; Educational knowledge graph; Educational Knowledge Graph; Facings; Information retrieval; Information retrieval systems; Information use; Intelligent systems; International chinese language education; International Chinese Language Education; Knowledge graph; Language education; Natural language processing systems; Standard alignment; Standards Alignment; Teacher-facing AI"
+facetas = {}
+nota = ""
+elegivel = "yes"
+
+[[fora_da_amostra]]
+doi = "10.1109/BdKCSE53180.2021.9627252"
+ano = "2021"
+titulo = "Conceptual Model of Intelligent Educational System and the Need of Big Data Analytics"
+palavras_chave = "Teachers'; Learning process; conceptual model; Education computing; Learning systems; Computer aided instruction; Information management; Advanced Analytics; Personalizations; Conceptual model; Information and Communication Technologies; Intelligent educations; Big data; Intelligent educational systems; personalization; intelligent education; Big Data; Data Analytics; Educational area; Digital generation; Innovative learning"
+facetas = {}
+nota = ""
+elegivel = "yes"
+
+[[fora_da_amostra]]
+doi = "10.1007/978-3-031-84081-4_12"
+ano = "2025"
+titulo = "Critical Thinking in Sustainable Business: Examining Pragmatic and Ethical Issues for Supporting Biodiversity (Eco-centrism) in Business Education"
+palavras_chave = "Teaching; Ontology; Marketing; Ontology's; Curricula; Critical thinking; Business schools; Management education; Sustainable development; Sustainable development goals; Environmental education; Business educations; Biodiversity; Business and management; Business education; Eco-literacy; Education for sustainable development; Education for sustainable development goal; Education for Sustainable Development Goals (ESDGs)"
+facetas = {}
+nota = ""
+elegivel = "yes"
+
+[[fora_da_amostra]]
+doi = "10.1109/ICATIECE56365.2022.10046839"
+ano = "2022"
+titulo = "Design of Online English Education Implementation Path Analysis System based on SVM+LDA"
+palavras_chave = "Students; E-learning; Education computing; Learning systems; Curricula; Computation theory; Learning methods; Path analysis; Regression analysis; Experimental groups; Public relations; Implementation path; Cloud computing; Analysis system; English course; English educations; English Learning; implementation path; online English; Online english; success model; Success models"
+facetas = {}
+nota = ""
+elegivel = "yes"
+
+[[fora_da_amostra]]
+doi = "10.1108/IJSHE-07-2021-0310"
+ano = "2022"
+titulo = "Development of assessment framework for environmental sustainability in higher education institutions"
+palavras_chave = "Higher education institutions; Assessment; Fuzzy logic; Environmental sustainability; Decision support framework"
+facetas = {}
+nota = ""
+elegivel = "yes"
+
+[[fora_da_amostra]]
+doi = "10.1080/07393148.2019.1686737"
+ano = "2019"
+titulo = "Disentangling Neoliberalism from Leadership Education: Critical Approaches to Leadership Learning and Development in Higher Education"
+palavras_chave = ""
+facetas = {}
+nota = ""
+elegivel = "no"
+
+[[fora_da_amostra]]
+doi = "10.5771/0943-7444-2023-3-160"
+ano = "2023"
+titulo = "Education in Knowledge Organization (KO)"
+palavras_chave = "Education in KO; Knowledge Organization (KO); SKO Encyclopedia of Knowledge Organization"
+facetas = {}
+nota = ""
+elegivel = "no"
+
+[[fora_da_amostra]]
+doi = "10.1177/14604582241287010"
+ano = "2024"
+titulo = "Empowering healthcare education: A multilingual ontology for medical informatics and digital health (MIMO) integrated to artificial intelligence powered training in smart hospitals"
+palavras_chave = "Artificial Intelligence; education; ontology; Humans; artificial intelligence; human; learning; search engine; article; FAIR principles; procedures; digital health; Digital Health; controlled study; Hospitals; information retrieval; professional training; training; language; physician; interoperability; allied health student; controlled vocabulary; health care planning; health student; hospital; information science; information service; information services; international cooperation; medical informatics; Medical Informatics; medical information system; multilingual ontology; portal; self-learning; smart health; smart hospital"
+facetas = {}
+nota = ""
+elegivel = "no"
+
+[[fora_da_amostra]]
+doi = "10.3991/IJET.V15I08.12039"
+ano = "2020"
+titulo = "ERP Adoption and Acceptance in Saudi Arabia Higher Education: A Conceptual Model Development https://doi.org/10.3991/iiet.v15i15.12039"
+palavras_chave = "Higher education; Enterprise Resource Planning (ERP); Extended Technology Acceptance Model (TAM); Higher Education (HE); Enterprise resource planning; Computer self-efficacy; Enterprise resource planning systems; Extended technology acceptance models; Failure analysis; Higher education institutions (HEIs); Integrated information system; Operational excellence; Critical factors"
+facetas = {}
+nota = ""
+elegivel = "no"
+
+[[fora_da_amostra]]
+doi = "10.1057/s41599-025-06253-1"
+ano = "2025"
+titulo = "Exploring trust in generative AI for higher education institutions: a systematic literature review focused on educators"
+palavras_chave = ""
+facetas = {}
+nota = ""
+elegivel = "no"
+
+[[fora_da_amostra]]
+doi = "10.1007/978-3-030-96383-5_2"
+ano = "2022"
+titulo = "Formation of an Ontology-Based Model of Interaction Between the Railway Industry and Engineering Education"
+palavras_chave = "Ontology; Railway transport; Digital railway; Industry-specific knowledge; Knowledge factory; Ontology-based model; Railway Universities"
+facetas = {}
+nota = ""
+elegivel = "yes"
+
+[[fora_da_amostra]]
+doi = "10.1108/IJILT-10-2024-0240"
+ano = "2025"
+titulo = "Generative AI-driven personalization of the Community of Inquiry model: enhancing individualized learning experiences in digital classrooms"
+palavras_chave = "Personalized learning; Generative artificial intelligence (GenAI); Cognitive presence; Community of Inquiry (CoI); Social presence; Teaching presence"
+facetas = {}
+nota = ""
+elegivel = "yes"
+
+[[fora_da_amostra]]
+doi = "10.1007/978-3-031-69405-9_4"
+ano = "2024"
+titulo = "Hospicing Hope in Education: Swansongs, Sustainability, and a Pedagogical Ethic of Listening"
+palavras_chave = "Teachers'; Teaching; Engineering education; Ontology's; 'current; Performativity; Pressung; School bus; Soundscapes; Static structures"
+facetas = {}
+nota = ""
+elegivel = "no"
+
+[[fora_da_amostra]]
+doi = "10.1007/978-3-031-93103-1_22"
+ano = "2025"
+titulo = "Importance of ICT in the Modality of Education Personal Learning (P-learning)"
+palavras_chave = "ICT; Teaching; Learning systems; Engineering education; Conceptual model; Collaborative learning; Engineering research; Personalized learning; Information and Communication Technologies; Teaching-learning process; Academic fields; Learning contents; P-learning education; personal learning; Personal learning; Personal learning education; Technological tools"
+facetas = {}
+nota = ""
+elegivel = "yes"
+
+[[fora_da_amostra]]
+doi = "10.1080/09540253.2017.1324131"
+ano = "2019"
+titulo = "‘Is it because I’m a woman?’ Gender-based attributional ambiguity in higher education administration"
+palavras_chave = "Feminism; gender; attributional ambiguity; deans; higher education administration; microaggression"
+facetas = {}
+nota = ""
+elegivel = "no"
+
+[[fora_da_amostra]]
+doi = "10.1177/2096531120904247"
+ano = "2020"
+titulo = "Learning Experience: An Alternative Understanding Inspired by Thinking Through Confucius"
+palavras_chave = "pedagogy; constructivism; learning experience; Confucius; experience"
+facetas = {}
+nota = ""
+elegivel = "no"
+
+[[fora_da_amostra]]
+doi = "10.3390/su11164324"
+ano = "2019"
+titulo = "Mapping students' development in response to sustainability education: A conceptual model"
+palavras_chave = "sustainable development; higher education; education; conceptual framework; learning; curriculum; student; Interdisciplinarity; sustainability; Sustainable development goals; university sector; Sustainability education; numerical model; interdisciplinary approach; Learning journey; Learning progression; mapping method"
+facetas = {}
+nota = ""
+elegivel = "yes"
+
+[[fora_da_amostra]]
+doi = "10.2478/ttj-2019-0024"
+ano = "2019"
+titulo = "Ontology-Based Approach for Human Competency Gap Analysis in Air Traffic Management"
+palavras_chave = "Air Traffic Management; Human Performance; New Competencies"
+facetas = {}
+nota = ""
+elegivel = "no"
+
+[[fora_da_amostra]]
+doi = "10.5220/0009414804150422"
+ano = "2020"
+titulo = "Ontology based UX personalization for gamified education"
+palavras_chave = "Students; Education; Ontology; Gamification; Ontology's; Personalizations; Ontology-based; Design elements; Game design; Based reasonings; Ontology based reasoning; Ontology based Reasoning; Private sectors; Public sector"
+facetas = {}
+nota = ""
+elegivel = "yes"
+
+[[fora_da_amostra]]
+doi = "10.1007/978-3-030-47945-9_158"
+ano = "2020"
+titulo = "Overview of Promising Educational Services for a “Green” Digital Future: Online, Lifelong and Distance Learning"
+palavras_chave = "Online learning; Lifelong learning; Distance learning; “Green” digital future; Digital education (EdTech); Promising educational services"
+facetas = {}
+nota = ""
+elegivel = "yes"
+
+[[fora_da_amostra]]
+doi = "10.1145/3183440.3195062"
+ano = "2018"
+titulo = "Poster: A conceptual model for cooperative thinking"
+palavras_chave = "Pareto principle; Conceptual model; Problem solving; Software engineering; Computational thinkings; Software developer; Computational thinking; Computer scientists; agile values; Computational problem; Cooperative thinking; Social dimensions"
+facetas = {}
+nota = ""
+elegivel = "yes"
+
+[[fora_da_amostra]]
+doi = ""
+ano = "2020"
+titulo = "Radical and beyond: An encounter between relational ontology and sustainability education"
+palavras_chave = ""
+facetas = {}
+nota = ""
+elegivel = "no"
+
+[[fora_da_amostra]]
+doi = "10.1088/1742-6596/2330/1/012012"
+ano = "2022"
+titulo = "Research on the key technology of course ontology construction"
+palavras_chave = "Deep learning; Ontology; Engineering education; Ontology's; Ontology construction; Course ontology; Semi-automatics; Web crawler; Education informations; Future trends; Key technologies; Labor costs; Low qualities; Time cost"
+facetas = {}
+nota = ""
+elegivel = "yes"
+
+[[fora_da_amostra]]
+doi = "10.5220/0010174403130320"
+ano = "2020"
+titulo = "Some techniques for intelligent searching on ontology-based knowledge domain in e-learning"
+palavras_chave = "Knowledge engineering; Ontology; E-learning; Ontology's; Search engines; Ontology-based; E - learning; Information and Communication Technologies; Learn+; Electronic information; Knowledge domains; Intelligent searching; Electronic medium; Technology in educations"
+facetas = {}
+nota = ""
+elegivel = "yes"
+
+[[fora_da_amostra]]
+doi = "10.21606/drs.2026.2409"
+ano = "2026"
+titulo = "Support designer’s wellbeing: Understanding resilience in design education as a wicked challenge"
+palavras_chave = "education; design; resilience; student wellbeing"
+facetas = {}
+nota = ""
+elegivel = "yes"
+
+[[fora_da_amostra]]
+doi = "10.1080/14613808.2019.1612340"
+ano = "2019"
+titulo = "The Dalcroze diamond: a theory of spiritual experiences in Dalcroze Eurhythmics"
+palavras_chave = "theory; Spirituality; wellbeing; concepts; constructs; lived experiences; propositions"
+facetas = {}
+nota = ""
+elegivel = "no"
+
+[[fora_da_amostra]]
+doi = "10.1007/978-3-032-04378-8_22"
+ano = "2026"
+titulo = "The Impact of Digital Marketing on Student Enrollment in Higher Education: A Conceptual Model"
+palavras_chave = "Higher education; AIDA model; Conceptual framework; Content marketing; Digital marketing; SEO; Social media marketing; Student enrollment"
+facetas = {}
+nota = ""
+elegivel = "no"
+
+[[fora_da_amostra]]
+doi = "10.4324/9781003163527-7"
+ano = "2022"
+titulo = "Towards a critical realist ontology for spatial education analysis"
+palavras_chave = ""
+facetas = {}
+nota = ""
+elegivel = "yes"
+
+[[fora_da_amostra]]
+doi = ""
+ano = "2023"
+titulo = "Tracing a Path Toward Social Empathy: The Development of the Multicultural Awareness and Empathy Orientations Model"
+palavras_chave = "Teaching; Curricula; Conceptual model; Educational levels; Human-centred designs; Educational systems; Social justice; Preservice teachers; Assessment tool; Sociology; Design practice; Multi-cultural awareness; Potential tool"
+facetas = {}
+nota = ""
+elegivel = "no"
+
+[[fora_da_amostra]]
+doi = ""
+ano = "2019"
+titulo = "University business incubators best practice: Factors affecting Thailand UBI performance"
+palavras_chave = "UBI Thailand; University business incubator best practice; University business incubator performance"
+facetas = {}
+nota = ""
+elegivel = "no"

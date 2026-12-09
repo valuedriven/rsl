@@ -18,7 +18,7 @@ afrouxando a verificação.
 
 ## 1. Estado
 
-Ler o `README.md` e `docs/procedimentos.md` e dizer em que módulo e etapa o projeto está.
+Ler o `README.md` e `[protocolo] guia` e dizer em que módulo e etapa o projeto está.
 A primeira leitura é **um comando só**, que não grava e não acessa rede:
 
 ```bash
@@ -45,7 +45,7 @@ de qualidade científica, e o dossiê não substitui este parecer. Levantar o qu
 - arquivos modificados sem commit;
 - pendências registradas e o estado de cada uma.
 
-Não inferir estado de memória: ler os artefatos — `data/pendencias.json`, `data/historico.md`,
+Não inferir estado de memória: ler os artefatos — `[gestao] pendencias`, `[gestao] decisoes`,
 a lista de changes e o estado do repositório. Pendência que descreve estado já mudado é
 achado, não contexto.
 
@@ -56,12 +56,12 @@ não entram no índice e não se apresentam como verificadas por código.
 
 ## 2. Conferências automáticas
 
-Executar, **só em leitura**, as conferências e os autotestes que `docs/procedimentos.md`
+Executar, **só em leitura**, as conferências e os autotestes que `[protocolo] guia`
 declara (seção Conferências transversais). A skill não fixa comandos: eles estão no guia e
 mudam com o projeto. Para o estado das arestas e o impacto de uma emenda que se esteja
 julgando, usar `python3 -m rsl dependencias validar` e
 `python3 -m rsl dependencias mostrar <componente>`; o mesmo grafo de
-`docs/avaliacao.toml` alimenta a view `projeto mostrar --mapa`. Na cascata e no mapa, a reprovação
+`[gestao] avaliacao` alimenta a view `projeto mostrar --mapa`. Na cascata e no mapa, a reprovação
 marca só a aresta cujo componente ela nomeia; as demais arestas da mesma verificação saem
 `ok na aresta`, com remissão, e a reprovação que não nomeia componente sai como `reprovado,
 não localizado` — achado a localizar, nunca aresta aprovada.
@@ -95,12 +95,12 @@ contra o artefato citado — arquivo, linha, execução, contagem.
 
 | De | Para | Garantida por |
 | --- | --- | --- |
-| questão secundária | objetivo específico | conferência manual: o objetivo nomeia o tema da questão, conferido contra o protocolo (`docs/protocolo_busca.md`) |
+| questão secundária | objetivo específico | conferência manual: o objetivo nomeia o tema da questão, conferido contra o protocolo (`[protocolo] busca`) |
 | objeto | questão principal | conferência manual: as mesmas operações nomeadas |
 | regra de inclusão | elegibilidade e 1ª filtragem | fonte única documental: a regra no protocolo e no critério da 1ª filtragem; o plano remete. Conferência manual |
 | quadro terminológico | strings | construção: a seção das STRs de `termos validar` relata a diferença e `termos validar --gravar` regrava as STRs do quadro; `strings gerar` detalha, e `documentos validar` reprova STR divergente da gerada e termo em duas facetas |
 | facetas | expressões de busca | construção: `base gerar` compõe os blocos das STRs, e `documentos validar` reprova composição que cite string inexistente ou omita âncora |
-| seção do plano (`docs/plano.md`) | remissão de outro instrumento | citação por chave; conferência manual ao alterar a seção |
+| seção do plano (`[gestao.plano]`) | remissão de outro instrumento | citação por chave; conferência manual ao alterar a seção |
 | contra-escopo | critérios de exclusão | conferência manual: cada revisão autônoma com o seu critério |
 
 Onde a coluna diz conferência manual, dizê-lo no registro — não apresentá-la como garantia
@@ -145,7 +145,7 @@ denuncia senão a conferência.
    fonte.
 2. Medir a divergência corrente, com número.
 3. Se a conferência motivar decisão arquitetural, registrá-la no histórico
-   (`data/historico.md`, skill `registrar-decisao`).
+   (`[gestao] decisoes`, skill `registrar-decisao`).
 
 ## 5. Facetas e strings
 
@@ -236,7 +236,7 @@ Não copiar para o relatório as classes nem as regras de `validar-protocolo`: r
 
 ## Remissões
 
-Mapa e precedência: `README.md`; etapas e comandos: `docs/procedimentos.md`. Classes de achado e medição do que se raciocina:
+Mapa e precedência: `README.md`; etapas e comandos: `[protocolo] guia`. Classes de achado e medição do que se raciocina:
 `validar-protocolo`. Vocabulário, facetas e strings: `destacar-termos-da-questao`,
 `gerar-strings-de-busca` e `elaborar-expressoes-de-busca`. Sementes: `definir-conjunto-semente`.
 Critérios: `definir-criterios-de-elegibilidade`. Decisão e propagação: `registrar-decisao`.

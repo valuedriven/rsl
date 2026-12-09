@@ -101,11 +101,11 @@ def _no_disco(ctx, d, condicao=lambda x: True):
 
 
 def _copia_da_pasta(ctx, sigla, tmp):
-    """Contexto com `[documentos] buscas` numa cópia, em `tmp`, da pasta da base `sigla`
+    """Contexto com `[execucao] buscas` numa cópia, em `tmp`, da pasta da base `sigla`
     lida do disco; as demais bases não existem na cópia."""
     import shutil                                                    # noqa: PLC0415
     shutil.copytree(C_RAIZ / ctx.config.busca(sigla), pathlib.Path(tmp) / sigla)
-    return _com_config(ctx, **{"documentos.buscas": f"{tmp}/{{sigla}}"})
+    return _com_config(ctx, **{"execucao.buscas": f"{tmp}/{{sigla}}"})
 
 
 def fonte(ctx, g):
@@ -394,7 +394,7 @@ def fonte(ctx, g):
          trechos=("notas_sintaxe", f"pertence a {G.arquivo('adaptador')}"),
          desliga="tabela_no_arquivo")
     with tempfile.TemporaryDirectory() as tmp:
-        cx = _com_config(ctx, **{"documentos.buscas": f"{tmp}/{{sigla}}"})
+        cx = _com_config(ctx, **{"execucao.buscas": f"{tmp}/{{sigla}}"})
         cod, texto = _codigo(lambda: le_fonte(cx, d, alvo))
         g.testa(f"pasta da base ausente reprova, nomeando a base e o caminho [{alvo}]",
                 cod == P and f"{tmp}/{alvo}" in texto and alvo in texto,
@@ -420,7 +420,7 @@ def fonte(ctx, g):
         raiz = pathlib.Path(tmp)
         for b in d["bases"]:
             (raiz / b["sigla"]).mkdir()
-        cx = _com_config(ctx, **{"documentos.buscas": f"{tmp}/{{sigla}}"})
+        cx = _com_config(ctx, **{"execucao.buscas": f"{tmp}/{{sigla}}"})
         limpa = [str(x) for x in CO.problemas_pastas(cx, d)]
         (raiz / "adaptadores").mkdir()
         (raiz / "adaptadores" / f"adaptador_{alvo}.toml").write_text("x = 1\n")
@@ -447,7 +447,7 @@ def fonte(ctx, g):
     g.testa("com `_base_no_protocolo` desligada, o caso falharia: `iniciar` de base fora do "
             "protocolo", cod != U, f"{cod} — {texto[-120:]}")
     with tempfile.TemporaryDirectory() as tmp:
-        cx = _com_config(ctx, **{"documentos.buscas": f"{tmp}/{{sigla}}"})
+        cx = _com_config(ctx, **{"execucao.buscas": f"{tmp}/{{sigla}}"})
         criada = pathlib.Path(tmp) / alvo
         cod, texto = _codigo(lambda: inicia(cx, alvo))
         nomes = sorted(x.name for x in criada.iterdir()) if criada.is_dir() else []
@@ -1087,8 +1087,8 @@ def sondagens(ctx, g):
         tenta("leitura inexistente", U, leitura=len(sd["leituras"]) + 1)
         tenta("mensagem de consulta inexistente", U, f"consulta {n + 1}",
               mensagens=[(str(n + 1), "No results matched your query.")])
-        em_data = f"{ctx.config.valor('dados.pasta')}/SD8.ris"
-        tenta("exportação fora de `[dados] temporarios`", U, "[dados] temporarios",
+        em_data = f"{ctx.config.valor('execucao.pasta')}/SD8.ris"
+        tenta("exportação fora de `[temporarios] pasta`", U, "[temporarios] pasta",
               exportacao=em_data)
         original = SO.exportacao_nos_temporarios
         SO.exportacao_nos_temporarios = lambda cfg, a: (
@@ -1557,26 +1557,173 @@ def flexao(ctx, g):
         except Indecidivel as e:
             g.ok(f"indecidível recusado: {termo!r} ({idioma}) — {e.motivo}")
 
-    # Termo indecidível sem exceção reprova a geração.
+    # Termo indecidível sem contagem declarada reprova a geração.
     alvo = d["bases"][0]["sigla"]
-    cod, texto = _codigo(lambda: gera_base(ctx.com_flexoes(""), d, alvo))
-    g.testa(f"flexão indecidível sem exceção reprova a geração [{alvo}]",
+    cod, texto = _codigo(lambda: gera_base(ctx.com_termos(""), d, alvo))
+    g.testa(f"flexão indecidível sem contagem declarada reprova a geração [{alvo}]",
             cod == Saida.REPROVADO and "indecidível" in texto, f"{cod.name} {texto[-120:]}")
 
-    def excecao(nome, texto, trecho):
-        cod, msg = _codigo(lambda: le_excecoes(ctx.com_flexoes(texto)))
-        g.testa(f"exceção inválida reprova: {nome}", cod == P and trecho in msg,
+    def declaracao(nome, texto, trecho):
+        cod, msg = _codigo(lambda: le_excecoes(ctx.com_termos(texto)))
+        g.testa(f"contagem inválida reprova: {nome}", cod == P and trecho in msg,
                 f"{cod.name} {msg[-120:]}")
-    um = '[[excecoes]]\ntermo = "education"\nidioma = "en"\n'
-    excecao("sem origem", um + 'tipo = "nao_contavel"\n', "origem")
-    excecao("tipo fora do domínio", um + 'tipo = "raro"\norigem = "x"\n', "fora do domínio")
-    excecao("repetida", (um + 'tipo = "nao_contavel"\norigem = "x"\n') * 2, "repetida")
-    excecao("irregular sem formas", um + 'tipo = "irregular"\norigem = "x"\n', "formas")
-    e = le_excecoes(ctx.com_flexoes('[[excecoes]]\ntermo = "termo-orfao-autoteste"\n'
-                                    'idioma = "en"\ntipo = "nao_contavel"\norigem = "x"\n'))
-    g.testa("exceção órfã é relatada", orfas(e, d) == [("termo-orfao-autoteste", "en")])
-    g.testa("exceção de termo escrito à mão na fonte (subconjunto, curada) não é órfã",
+    um = '[[termos]]\nfaceta = "FCT1"\nidioma = "en"\ntermo = "education"\n'
+    declaracao("sem origem", um + 'contagem = "nao_contavel"\n', "origem")
+    declaracao("contagem fora do domínio", um + 'contagem = "raro"\norigem = "x"\n',
+               "fora do domínio")
+    declaracao("tabela repetida", (um + 'contagem = "nao_contavel"\norigem = "x"\n') * 2,
+               "repetida")
+    declaracao("irregular sem formas", um + 'contagem = "irregular"\norigem = "x"\n', "formas")
+    declaracao("nao_contavel com formas",
+               um + 'contagem = "nao_contavel"\norigem = "x"\nformas = ["x"]\n',
+               "não tem `formas`")
+    declaracao("`formas` sem `contagem`", um + 'formas = ["x"]\n', "`formas` sem `contagem`")
+    declaracao("`origem` sem `contagem`", um + 'origem = "x"\n', "`origem` sem `contagem`")
+    # `[[termos]]` é exigida no arquivo que não é vazio: as palavras vão depois dela.
+    pal = um + '\n[[palavras]]\nforma = "education"\nidioma = "en"\n'
+    declaracao("palavra repetida no idioma",
+               pal + 'contagem = "nao_contavel"\norigem = "x"\n' + pal[len(um):]
+               + 'contagem = "nao_contavel"\norigem = "x"\n', "repetida")
+    declaracao("palavra com `origem` vazia", pal + 'contagem = "nao_contavel"\norigem = ""\n',
+               "origem")
+    e = le_excecoes(ctx.com_termos('[[termos]]\nfaceta = "FCT1"\nidioma = "en"\n'
+                                   'termo = "termo-orfao-autoteste"\n'
+                                   'contagem = "nao_contavel"\norigem = "x"\n'))
+    g.testa("contagem de termo órfão é relatada", orfas(e, d) == [("termo-orfao-autoteste", "en")])
+    g.testa("contagem de termo escrito à mão na fonte (subconjunto, curada) não é órfã",
             orfas(e, d, {"termo-orfao-autoteste"}) == [])
+    g.testa("arquivo de termos ausente: nenhuma contagem declarada",
+            le_excecoes(ctx.com_termos("")) == {} and not le_excecoes(ctx.com_termos("")).palavras)
+    precedencia(ctx, g, d)
+    relatos(ctx, g, d)
+
+
+def _termo_e_palavra(d):
+    """(faceta, locução, idioma, palavra principal) de uma locução do quadro de duas ou mais
+    palavras em inglês, que a precedência prova; None se o quadro não tem."""
+    for f in d["tabelas"]:
+        for t in f["termos"]["en"]:
+            if len(t.split()) >= 2 and " " in t and "-" not in t.split()[-1]:
+                from ..flexao import Indecidivel, plural_por_regra           # noqa: PLC0415
+                try:
+                    plural_por_regra(t, "en")
+                except Indecidivel:
+                    continue
+                return f["id"], t, "en", t.split()[-1].lower()
+    return None
+
+
+def precedencia(ctx, g, d):
+    """O termo prevalece sobre a palavra principal, e a palavra, sobre a regra; a origem da
+    forma diz qual valeu. Cada precedência tem o caso que falha quando ela é desligada."""
+    from .. import flexao as FX                                     # noqa: PLC0415
+    achado = _termo_e_palavra(d)
+    if achado is None:
+        g.nao_executa("o quadro não tem locução em inglês de plural decidível pela regra")
+        return
+    fid, termo, idioma, w = achado
+    regra = FX.plural_por_regra(termo, idioma)
+    bloco_t = (f'[[termos]]\nfaceta = "{fid}"\nidioma = "{idioma}"\ntermo = "{termo}"\n'
+               'contagem = "irregular"\nformas = ["forma do termo"]\norigem = "autoteste"\n')
+    bloco_p = (f'[[palavras]]\nforma = "{w}"\nidioma = "{idioma}"\n'
+               'contagem = "nao_contavel"\norigem = "autoteste"\n')
+    bloco_pi = (f'[[palavras]]\nforma = "{w}"\nidioma = "{idioma}"\n'
+                'contagem = "irregular"\nformas = ["forma da palavra"]\n'
+                'origem = "autoteste"\n')
+
+    ancora = (f'[[termos]]\nfaceta = "{fid}"\nidioma = "{idioma}"\n'
+              'termo = "termo-ancora-autoteste"\n\n')
+
+    def lida(texto):
+        return le_excecoes(ctx.com_termos(ancora + texto if texto else ""))
+    nada, so_p, so_pi, so_t, ambas = (lida(""), lida(bloco_p), lida(bloco_pi), lida(bloco_t),
+                                       lida(bloco_t + "\n" + bloco_p))
+    g.testa("precedência: sem declaração, a regra, com origem `regra`",
+            FX.formas(termo, idioma, nada) == [(regra, FX.ORIGEM_REGRA)])
+    g.testa("precedência: a palavra principal não contável vale para a locução",
+            FX.formas(termo, idioma, so_p) == [] and FX.nao_contavel(termo, idioma, so_p))
+    obtido = FX.formas(termo, idioma, so_pi)
+    g.testa("precedência: a palavra principal irregular troca só a palavra, com origem "
+            "`palavra <palavra>`",
+            len(obtido) == 1 and obtido[0][0].endswith("forma da palavra")
+            and obtido[0][1] == f"{FX.ORIGEM_PALAVRA} {w}", f"{obtido}")
+    g.testa("precedência: a contagem do termo vale, com origem `termo`",
+            FX.formas(termo, idioma, so_t) == [("forma do termo", FX.ORIGEM_TERMO)])
+    g.testa("precedência: o termo prevalece sobre a palavra principal",
+            FX.formas(termo, idioma, ambas) == [("forma do termo", FX.ORIGEM_TERMO)]
+            and not FX.nao_contavel(termo, idioma, ambas))
+
+    class SemTermo(FX.Excecoes):
+        def get(self, *a, **k):
+            return None
+    sem_termo = SemTermo(palavras=ambas.palavras)
+    g.testa("precedência do termo desligada: a palavra valeria sobre o termo (o caso "
+            "falharia)", FX.formas(termo, idioma, sem_termo) == [], f"{FX.formas(termo, idioma, sem_termo)}")
+    original = FX._da_palavra
+    FX._da_palavra = lambda *a: (None, None)
+    try:
+        sem_palavra = FX.formas(termo, idioma, so_p)
+    finally:
+        FX._da_palavra = original
+    g.testa("precedência da palavra desligada: a regra valeria no lugar da palavra (o caso "
+            "falharia)", sem_palavra == [(regra, FX.ORIGEM_REGRA)], f"{sem_palavra}")
+
+
+def relatos(ctx, g, d):
+    """O arquivo de termos declara de mais ou de menos sem reprovar: a contagem de termo que
+    repete a da palavra principal é `redundante`, e a palavra cujas locuções declaram todas a
+    mesma contagem é `candidata`."""
+    from .. import flexao as FX                                     # noqa: PLC0415
+    achado = _termo_e_palavra(d)
+    if achado is None:
+        g.nao_executa("o quadro não tem locução em inglês para os relatos de contagem")
+        return
+    fid, termo, idioma, w = achado
+
+    def nt(termo_, contagem="nao_contavel"):
+        return (f'[[termos]]\nfaceta = "{fid}"\nidioma = "{idioma}"\ntermo = "{termo_}"\n'
+                f'contagem = "{contagem}"\norigem = "autoteste"\n')
+    palavra = (f'[[palavras]]\nforma = "{w}"\nidioma = "{idioma}"\n'
+               'contagem = "nao_contavel"\norigem = "autoteste"\n')
+
+    ancora = (f'[[termos]]\nfaceta = "{fid}"\nidioma = "{idioma}"\n'
+              'termo = "termo-ancora-autoteste"\n\n')
+
+    def tipos(texto):
+        return [t for t, _ in FX.relatos_de_contagem(ctx.com_termos(ancora + texto), d)]
+    g.testa("relato `redundante`: contagem do termo igual à da palavra principal",
+            "redundante" in tipos(nt(termo) + "\n" + palavra), f"{tipos(nt(termo) + palavra)}")
+    g.testa("sem relato `redundante` quando a contagem do termo difere da da palavra",
+            "redundante" not in tipos(nt(termo, "vetada").replace(
+                'contagem = "vetada"', 'contagem = "vetada"\nformas = ["x"]') + "\n" + palavra))
+    original = FX._da_palavra
+    FX._da_palavra = lambda *a: (None, None)
+    try:
+        sem_palavra = tipos(nt(termo) + "\n" + palavra)
+    finally:
+        FX._da_palavra = original
+    g.testa("relato `redundante` sem a leitura da palavra principal: não sairia (o caso "
+            "falharia)", "redundante" not in sem_palavra, f"{sem_palavra}")
+    grupos = {}
+    for f in d["tabelas"]:
+        for t in f["termos"][idioma]:
+            if len(t.split()) >= 2:
+                grupos.setdefault(FX.principal(t, idioma), []).append((f["id"], t))
+    par = next(((p, v) for p, v in sorted(grupos.items()) if len(v) >= 2), None)
+    if par is None:
+        g.nao_executa("nenhuma palavra principal tem duas locuções no quadro: o relato "
+                      "`candidata` não tem do que partir", quantos=2)
+        return
+    palavra_p, locs = par
+    texto = "\n".join(
+        f'[[termos]]\nfaceta = "{fi}"\nidioma = "{idioma}"\ntermo = "{t}"\n'
+        'contagem = "nao_contavel"\norigem = "autoteste"\n' for fi, t in locs)
+    g.testa("relato `candidata`: duas locuções da mesma palavra com a mesma contagem",
+            "candidata" in tipos(texto), f"{tipos(texto)}")
+    decl = (f'[[palavras]]\nforma = "{palavra_p}"\nidioma = "{idioma}"\n'
+            'contagem = "nao_contavel"\norigem = "autoteste"\n')
+    g.testa("sem relato `candidata` com a palavra já declarada em `[[palavras]]`",
+            "candidata" not in tipos(texto + "\n" + decl), f"{tipos(texto + decl)}")
 
 
 # ------------------------------------------------------- consulta de sondagem por referência

@@ -16,7 +16,7 @@ _NAO_LIDA = object()
 
 class Contexto:
     def __init__(self, cfg, texto=None, procedimentos=None, sementes=None, fontes=None,
-                 flexoes=None, validacao=_NAO_LIDA, zotero=None,
+                 termos=None, consultas=_NAO_LIDA, zotero=None,
                  avaliacao=_NAO_LIDA, caminho_sementes=None, memo=None):
         self.config = cfg
         # Memo das primitivas puras, compartilhado pelas cópias do mesmo comando e
@@ -27,8 +27,8 @@ class Contexto:
         self._sementes = sementes
         self._caminho_sementes = caminho_sementes
         self._fontes = dict(fontes or {})
-        self._flexoes = flexoes
-        self._validacao = validacao
+        self._termos = termos
+        self._consultas = consultas
         self._zotero = zotero
         self._avaliacao = avaliacao
         self._protocolo = None
@@ -67,8 +67,8 @@ class Contexto:
     @property
     def caminho_sementes(self):
         """O caminho do arquivo de sementes: o dado com o texto em memória (`--sementes`), ou o
-        de `[documentos] sementes`."""
-        return self._caminho_sementes or self.config.valor("documentos.sementes")
+        de `[protocolo] sementes`."""
+        return self._caminho_sementes or self.config.valor("protocolo.sementes")
 
     def procedimento(self, sigla, caminho):
         """Texto do procedimento de busca gravado de uma base (saída de geração): o da cópia
@@ -99,31 +99,37 @@ class Contexto:
         return {"arquivos": arquivos, "estranhos": estranhos}
 
     @property
-    def texto_flexoes(self):
-        """Texto do arquivo de exceções de flexão; None se não existe (nenhuma exceção)."""
-        if self._flexoes is None:
-            arquivo = self.config.caminho("dados.flexoes")
-            self._flexoes = arquivo.read_text(encoding="utf-8") if arquivo.exists() else ""
-        return self._flexoes
-
-    def _texto_registro(self, chave, atributo, rotulo):
-        """Texto de um dos registros da validação; None se o arquivo não existe."""
-        if getattr(self, atributo) is _NAO_LIDA:
-            from .erros import DadosInvalidos                       # noqa: PLC0415
-            arquivo = self.config.caminho(chave)
+    def texto_termos(self):
+        """Texto do arquivo de termos (`[protocolo] termos`); "" se não existe (nenhuma
+        decisão nem contagem)."""
+        if self._termos is None:
+            arquivo = self.config.caminho("protocolo.termos")
             try:
-                setattr(self, atributo, (arquivo.read_text(encoding="utf-8")
-                                         if arquivo.exists() else None))
+                self._termos = arquivo.read_text(encoding="utf-8") if arquivo.exists() else ""
             except (OSError, UnicodeDecodeError) as e:
-                raise DadosInvalidos(f"{_config.relativo(arquivo)}: {rotulo} ilegível "
-                                     f"({e})") from None
-        return getattr(self, atributo)
+                from .erros import DadosInvalidos                       # noqa: PLC0415
+                raise DadosInvalidos(f"{_config.relativo(arquivo)}: arquivo de termos "
+                                     f"ilegível ({e})") from None
+        return self._termos
+
+    def _texto_consultas(self):
+        """Texto do registro de consultas (`[execucao] consultas`); None se não existe."""
+        if self._consultas is _NAO_LIDA:
+            from .erros import DadosInvalidos                           # noqa: PLC0415
+            arquivo = self.config.caminho("execucao.consultas")
+            try:
+                self._consultas = (arquivo.read_text(encoding="utf-8")
+                                   if arquivo.exists() else None)
+            except (OSError, UnicodeDecodeError) as e:
+                raise DadosInvalidos(f"{_config.relativo(arquivo)}: registro de consultas "
+                                     f"ilegível ({e})") from None
+        return self._consultas
 
     @property
     def texto_avaliacao(self):
-        """Texto do arquivo de avaliação (`[documentos] avaliacao`); "" se não existe."""
+        """Texto do arquivo de avaliação (`[gestao] avaliacao`); "" se não existe."""
         if self._avaliacao is _NAO_LIDA:
-            arquivo = self.config.caminho("documentos.avaliacao")
+            arquivo = self.config.caminho("gestao.avaliacao")
             try:
                 self._avaliacao = (arquivo.read_text(encoding="utf-8")
                                    if arquivo.exists() else "")
@@ -135,22 +141,40 @@ class Contexto:
 
     @property
     def caminho_avaliacao(self):
-        return self.config.valor("documentos.avaliacao")
+        return self.config.valor("gestao.avaliacao")
 
     @property
     def texto_validacao(self):
-        """Texto do registro da validação terminológica (`[dados] validacao`); None se não
-        existe."""
-        return self._texto_registro("dados.validacao", "_validacao",
-                                    "registro da validação")
+        """Os textos do registro das consultas e do arquivo de termos, juntos
+        (`termos.registro.Textos`); None quando nenhum dos dois existe."""
+        from .termos.registro import Textos                             # noqa: PLC0415
+        consultas = self._texto_consultas()
+        # "" em memória é arquivo ausente (`com_validacao(None)`); só o texto ainda não lido
+        # decide pelo disco.
+        if self._termos is None:
+            termos = (self.texto_termos if self.config.caminho("protocolo.termos").exists()
+                      else None)
+        else:
+            termos = self._termos or None
+        if consultas is None and termos is None:
+            return None
+        return Textos(consultas, termos)
+
+    @property
+    def caminhos_termos(self):
+        """Os caminhos do registro de consultas e do arquivo de termos
+        (`termos.registro.Caminhos`)."""
+        from .termos.registro import Caminhos                           # noqa: PLC0415
+        return Caminhos(self.config.caminho("execucao.consultas"),
+                        self.config.caminho("protocolo.termos"))
 
     @property
     def zotero(self):
-        """A cópia da coleção do Zotero (`[dados] zotero`): a em memória, ou a do arquivo.
+        """A cópia da coleção do Zotero (`[temporarios] zotero`): a em memória, ou a do arquivo.
         DadosInvalidos se ausente ou ilegível, com a indicação de `sementes sincronizar --gravar`."""
         if self._zotero is None:
             from .zotero import le_copia                            # noqa: PLC0415
-            self._zotero = le_copia(self.config.caminho("dados.zotero"))
+            self._zotero = le_copia(self.config.caminho("temporarios.zotero"))
         return self._zotero
 
     def protocolo(self):
@@ -164,7 +188,7 @@ class Contexto:
     def _copia(self, **mudou):
         atual = {"cfg": self.config, "texto": self._texto, "procedimentos": self._procedimentos,
                  "sementes": self._sementes, "fontes": self._fontes,
-                 "flexoes": self._flexoes, "validacao": self._validacao,
+                 "termos": self._termos, "consultas": self._consultas,
                  "zotero": self._zotero,
                  "avaliacao": self._avaliacao, "caminho_sementes": self._caminho_sementes,
                  "memo": self.memo}
@@ -182,12 +206,17 @@ class Contexto:
         ou dict já lido}, "estranhos": [...]}} (forma de `fonte_bruta`)."""
         return self._copia(fontes={**self._fontes, **fontes})
 
-    def com_flexoes(self, texto):
-        return self._copia(flexoes=texto)
+    def com_termos(self, texto):
+        """Cópia com o texto do arquivo de termos em memória; "" : arquivo ausente."""
+        return self._copia(termos=texto)
 
-    def com_validacao(self, texto):
-        """Cópia com o registro da validação em memória; None: arquivo ausente."""
-        return self._copia(validacao=texto)
+    def com_validacao(self, textos):
+        """Cópia com o registro de consultas e o arquivo de termos em memória
+        (`termos.registro.Textos`); None: nenhum dos dois existe."""
+        if textos is None:
+            return self._copia(consultas=None, termos="")
+        return self._copia(consultas=textos.consultas,
+                           termos="" if textos.termos is None else textos.termos)
 
     def com_sementes(self, texto, caminho=None):
         """Cópia com o texto do arquivo de sementes em memória; `caminho`, quando dado, é o

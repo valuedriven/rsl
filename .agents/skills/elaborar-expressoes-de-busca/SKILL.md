@@ -33,7 +33,7 @@ de critério de exclusão.
 ### Os três estados de execução
 
 Dizer que uma expressão "não se executa" é ambíguo, e o parecer externo apanhou isso.
-São três estados, e o quadro terminológico do protocolo (`docs/protocolo_busca.md`) os distingue:
+São três estados, e o quadro terminológico do protocolo (`[protocolo] busca`) os distingue:
 
 1. **Busca definitiva nas bases** — a execução cujo retorno compõe o corpus. Só EB4.
 2. **Execução experimental de aferição** — execução direta na base só para medir a
@@ -69,7 +69,7 @@ e `documentos validar` os confere.
 | Parâmetro | Onde se declara | Como governa a composição |
 | --- | --- | --- |
 | **derivações** | `[cobertura] derivacoes`: `morfologia`, `radical`, `singular`, `padrao` | o engine deriva singular e variantes de padrão sem conhecer base; o adaptador inclui só as classes declaradas. Classe não declarada não entra, e a conferência nomeia a classe. O pesquisador não declara padrão nem variante termo a termo |
-| **plural** | `[cobertura] plural`, valor único ou por idioma: `explícito` ou `pela lematização` | `explícito`: o adaptador acrescenta as formas de número por regra e pelas exceções declaradas (`adaptar-base`, seção "Flexão de número por base"). `pela lematização`: só a forma do quadro, e só com a lematização medida e citada naquele idioma |
+| **plural** | `[cobertura] plural`, valor único ou por idioma: `explícito` ou `pela lematização` | `explícito`: o adaptador acrescenta as formas de número por regra e pela contagem declarada no arquivo de termos (`[protocolo] termos`), no termo ou na palavra principal da locução (`adaptar-base`, seção "Flexão de número por base"). `pela lematização`: só a forma do quadro, e só com a lematização medida e citada naquele idioma |
 | **teto de caracteres** | `[cobertura] teto`: número inteiro ou `nenhum`, em caracteres do bloco tal como se cola na interface | com número, o gerador parte a expressão sem retirar termo, mantendo as âncoras íntegras, e `documentos validar` reprova a consulta que passe dele; com `[execucao] forma = "unica"`, partição necessária reprova. Com `nenhum`, `documentos validar` relata a maior consulta |
 | **truncamento** | `[[sintaxe]]` | curinga que a base não aceita, ou que devolve zero, não se usa: a forma vai por extenso |
 | **proximidade** | `[composicao] proximidade`; a discussão, em `[prosa] estrategia_de_proximidade` | operador, distância e grupos de cada lado medidos antes de usar. Vale para todas as expressões ou para nenhuma |
@@ -103,7 +103,14 @@ curada executada consulta a consulta.
   outra busca;
 - **composição, contenção e simetria de filtros** das cinco expressões (Parte 1);
 - **termo que não derive do protocolo** — palavra nova só com decisão registrada, e isso vale
-  também para variantes, contingências e camadas.
+  também para variantes, contingências e camadas. A forma que só uma base usa, fora do quadro
+  (`learner` na ERIC), declara-se no `adaptador.toml` da base, em `[[formas_da_base]]`, com
+  faceta e motivo; termo de lista escrita à mão fora do quadro e fora das formas da base
+  reprova (`adaptar-base`).
+
+A **equivalência entre idiomas** de um termo do quadro é decisão do pesquisador e se declara
+no arquivo de termos (`[protocolo] termos`), em `equivale` da tabela do termo; não vem da forma
+da base.
 
 **Base monodomínio — inversão de âncora.** Em base integralmente dedicada a um domínio, exigir
 a faceta correspondente a esse domínio não acrescenta precisão e só subtrai sensibilidade, ao
@@ -161,14 +168,14 @@ Três regras que saíram de defeito real:
 
 ## Depois de compor
 
-Os procedimentos de busca, um por base, ficam em `buscas/<sigla>/procedimento.md` com a
+Os procedimentos de busca, um por base, ficam em `procedimento.md` da pasta da base (`[execucao] buscas`) com a
 expressão executável e o estado de verificação da sintaxe e das capacidades; são gerados dos
 arquivos editáveis da pasta de cada base e não se editam. O **registro de execução** fica em
-`data/consulta_bases.json`, uma entrada por base e execução; os resultados das sondagens, no
+`[execucao] registro`, uma entrada por base e execução; os resultados das sondagens, no
 bloco de resultados do `sondagens.toml` de cada base.
 **Nunca ditar uma expressão de memória nem reescrevê-la na conversa** — se o procedimento
 estiver defasado, corrigir a fonte e regenerar.
 
 Alteração de expressão é emenda **de busca**: exige reexecução e nova medição da recuperação
 das sementes. `executar-busca` para executar, `registrar-decisao` para o histórico
-(`data/historico.md`).
+(`[gestao] decisoes`).

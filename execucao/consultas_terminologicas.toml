@@ -1,0 +1,2051 @@
+# Registro de consultas terminológicas: uma tabela [[termos]] por termo do quadro, só com
+# campos do script (`python3 -m rsl termos buscar --gravar`), que grava
+# `origem_da_consulta = "automática"`. No termo interrompido por fonte externa, o
+# pesquisador preenche os campos do script à mão e grava
+# `origem_da_consulta = "manual"`. Para reconsultar um termo, apagar consultado_em,
+# origem_da_consulta, termos_localizados, termo_recomendado e recomendacao. A decisão do
+# pesquisador (aceite do ReT, termo adotado, recusa da padronização, contagem) fica no
+# arquivo de termos. A regravação normaliza o arquivo e descarta comentários.
+
+[[termos]]
+faceta = "FCT1"
+idioma = "pt"
+termo_informado = "vocabulário controlado"
+consultado_em = "2026-11-30T21:53:40-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "vocabulário controlado"
+
+[[termos]]
+faceta = "FCT1"
+idioma = "pt"
+termo_informado = "esquema de classificação"
+consultado_em = "2026-11-30T21:53:51-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "esquema de classificação"
+
+[[termos]]
+faceta = "FCT1"
+idioma = "pt"
+termo_informado = "thesaurus"
+consultado_em = "2026-12-01T15:27:03-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "thesaurus"
+
+[[termos]]
+faceta = "FCT1"
+idioma = "pt"
+termo_informado = "representação do conhecimento"
+consultado_em = "2026-11-25T09:57:40-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["representação do conhecimento (tbci)"]
+termo_recomendado = "representação do conhecimento"
+recomendacao = "descritor"
+
+[[termos]]
+faceta = "FCT1"
+idioma = "pt"
+termo_informado = "organização do conhecimento"
+consultado_em = "2026-11-25T09:57:50-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["organização do conhecimento (tbci)"]
+termo_recomendado = "organização do conhecimento"
+recomendacao = "descritor"
+
+[[termos]]
+faceta = "FCT1"
+idioma = "pt"
+termo_informado = "tesauro"
+consultado_em = "2026-12-01T12:00:54-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["tesauros (tbci)"]
+termo_recomendado = "tesauro"
+recomendacao = "descritor"
+
+[[termos]]
+faceta = "FCT1"
+idioma = "pt"
+termo_informado = "ontologia"
+consultado_em = "2026-12-01T12:00:58-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["ontologias (tbci)"]
+termo_recomendado = "ontologia"
+recomendacao = "descritor"
+
+[[termos]]
+faceta = "FCT1"
+idioma = "pt"
+termo_informado = "taxonomia"
+consultado_em = "2026-12-01T12:02:38-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["taxonomias (tbci)"]
+termo_recomendado = "taxonomia"
+recomendacao = "descritor"
+
+[[termos]]
+faceta = "FCT1"
+idioma = "pt"
+termo_informado = "sistema de organização do conhecimento"
+consultado_em = "2026-11-25T09:58:05-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "sistema de organização do conhecimento"
+
+[[termos]]
+faceta = "FCT1"
+idioma = "pt"
+termo_informado = "modelo conceitual"
+consultado_em = "2026-11-25T09:58:02-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "modelo conceitual"
+
+[[termos]]
+faceta = "FCT1"
+idioma = "pt"
+termo_informado = "modelo semântico"
+consultado_em = "2026-11-30T21:54:01-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "modelo semântico"
+
+[[termos]]
+faceta = "FCT1"
+idioma = "pt"
+termo_informado = "framework conceitual"
+consultado_em = "2026-11-30T21:54:07-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "framework conceitual"
+
+[[termos]]
+faceta = "FCT1"
+idioma = "pt"
+termo_informado = "meta-modelo"
+consultado_em = "2026-12-06T09:03:22-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "meta-modelo"
+
+[[termos]]
+faceta = "FCT1"
+idioma = "en"
+termo_informado = "controlled vocabulary"
+consultado_em = "2026-12-01T11:32:24-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "controlled vocabulary"
+
+[[termos]]
+faceta = "FCT1"
+idioma = "en"
+termo_informado = "taxonomy"
+consultado_em = "2026-12-01T11:32:25-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Typology (unesco)"]
+termo_recomendado = "typology"
+recomendacao = "sinônimo"
+
+[[termos]]
+faceta = "FCT1"
+idioma = "en"
+termo_informado = "ontology"
+consultado_em = "2026-11-25T09:58:32-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Ontology (unesco)"]
+termo_recomendado = "ontology"
+recomendacao = "descritor"
+
+[[termos]]
+faceta = "FCT1"
+idioma = "en"
+termo_informado = "classification system"
+consultado_em = "2026-12-07T12:50:55-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Classification systems (unesco)"]
+termo_recomendado = "classification system"
+recomendacao = "descritor"
+
+[[termos]]
+faceta = "FCT1"
+idioma = "en"
+termo_informado = "knowledge representation"
+consultado_em = "2026-11-25T09:58:19-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "knowledge representation"
+
+[[termos]]
+faceta = "FCT1"
+idioma = "en"
+termo_informado = "knowledge organization"
+consultado_em = "2026-11-25T09:58:22-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "knowledge organization"
+
+[[termos]]
+faceta = "FCT1"
+idioma = "en"
+termo_informado = "conceptual model"
+consultado_em = "2026-11-25T09:58:34-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "conceptual model"
+
+[[termos]]
+faceta = "FCT1"
+idioma = "en"
+termo_informado = "knowledge organization system"
+consultado_em = "2026-11-25T09:58:37-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "knowledge organization system"
+
+[[termos]]
+faceta = "FCT1"
+idioma = "en"
+termo_informado = "meta-model"
+consultado_em = "2026-12-06T09:03:29-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "meta-model"
+
+[[termos]]
+faceta = "FCT1"
+idioma = "es"
+termo_informado = "vocabulario controlado"
+consultado_em = "2026-12-01T11:32:35-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "vocabulario controlado"
+
+[[termos]]
+faceta = "FCT1"
+idioma = "es"
+termo_informado = "taxonomía"
+consultado_em = "2026-12-01T11:32:36-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Tipología (unesco)"]
+termo_recomendado = "tipología"
+recomendacao = "sinônimo"
+
+[[termos]]
+faceta = "FCT1"
+idioma = "es"
+termo_informado = "ontología"
+consultado_em = "2026-11-25T09:58:52-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Ontología (unesco)"]
+termo_recomendado = "ontología"
+recomendacao = "descritor"
+
+[[termos]]
+faceta = "FCT1"
+idioma = "es"
+termo_informado = "representación del conocimiento"
+consultado_em = "2026-11-25T09:58:41-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "representación del conocimiento"
+
+[[termos]]
+faceta = "FCT1"
+idioma = "es"
+termo_informado = "organización del conocimiento"
+consultado_em = "2026-11-25T09:58:43-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "organización del conocimiento"
+
+[[termos]]
+faceta = "FCT1"
+idioma = "es"
+termo_informado = "modelo conceptual"
+consultado_em = "2026-11-25T09:58:56-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "modelo conceptual"
+
+[[termos]]
+faceta = "FCT1"
+idioma = "es"
+termo_informado = "sistema de organización del conocimiento"
+consultado_em = "2026-11-25T09:58:59-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "sistema de organización del conocimiento"
+
+[[termos]]
+faceta = "FCT1"
+idioma = "es"
+termo_informado = "sistema de clasificación"
+consultado_em = "2026-12-01T11:32:37-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Sistema de clasificación (unesco)"]
+termo_recomendado = "sistema de clasificación"
+recomendacao = "sinônimo"
+
+[[termos]]
+faceta = "FCT1"
+idioma = "es"
+termo_informado = "metamodelo"
+consultado_em = "2026-12-06T09:03:36-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "metamodelo"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "pt"
+termo_informado = "ensino-aprendizagem"
+consultado_em = "2026-11-25T09:59:17-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Integração Ensino-Aprendizagem (brased)", "Processo de Ensino-Aprendizagem (brased)", "Técnicas de Ensino-Aprendizagem (brased)", "Objetivos do Ensino-Aprendizagem (brased)", "Atividades de Ensino-Aprendizagem (brased)", "Eficiência do Ensino-Aprendizagem (brased)", "Condições Para Ensino-aprendizagem (brased)"]
+termo_recomendado = "integração Ensino-Aprendizagem"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "pt"
+termo_informado = "processo de ensino-aprendizagem"
+consultado_em = "2026-12-01T11:32:42-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Processo de Ensino-Aprendizagem (brased)"]
+termo_recomendado = "processo de Ensino-Aprendizagem"
+recomendacao = "descritor"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "pt"
+termo_informado = "ensino"
+consultado_em = "2026-12-07T15:29:35-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Ensino (brased)"]
+termo_recomendado = "ensino"
+recomendacao = "descritor"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "pt"
+termo_informado = "aprendizagem"
+consultado_em = "2026-12-07T19:26:27-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Aprendizagem (brased)"]
+termo_recomendado = "aprendizagem"
+recomendacao = "descritor"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "pt"
+termo_informado = "educação"
+consultado_em = "2026-12-07T19:27:16-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Educação (brased)"]
+termo_recomendado = "educação"
+recomendacao = "descritor"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "pt"
+termo_informado = "pedagogia"
+consultado_em = "2026-12-07T19:27:18-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Pedagogia (brased)"]
+termo_recomendado = "pedagogia"
+recomendacao = "descritor"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "pt"
+termo_informado = "aprendizagem escolar"
+consultado_em = "2026-12-07T07:18:45-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Aprendizagem Escolar (brased)"]
+termo_recomendado = "aprendizagem escolar"
+recomendacao = "descritor"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "pt"
+termo_informado = "educação escolar"
+consultado_em = "2026-12-07T07:18:51-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Educação Escolar (brased)"]
+termo_recomendado = "educação escolar"
+recomendacao = "descritor"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "pt"
+termo_informado = "educação formal"
+consultado_em = "2026-12-07T07:23:45-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Educação Formal (brased)"]
+termo_recomendado = "educação formal"
+recomendacao = "descritor"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "pt"
+termo_informado = "educação básica"
+consultado_em = "2026-12-07T07:23:46-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Educação Básica (brased)"]
+termo_recomendado = "educação básica"
+recomendacao = "descritor"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "pt"
+termo_informado = "educação superior"
+consultado_em = "2026-12-07T07:23:47-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Educação Superior (brased)"]
+termo_recomendado = "educação superior"
+recomendacao = "descritor"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "pt"
+termo_informado = "ensino superior"
+consultado_em = "2026-12-07T07:23:52-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Ensino Superior (brased)"]
+termo_recomendado = "ensino superior"
+recomendacao = "descritor"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "pt"
+termo_informado = "ensino fundamental"
+consultado_em = "2026-12-07T07:24:06-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Ensino Fundamental (brased)"]
+termo_recomendado = "ensino fundamental"
+recomendacao = "descritor"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "pt"
+termo_informado = "ensino médio"
+consultado_em = "2026-12-07T07:24:09-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Ensino Médio (brased)"]
+termo_recomendado = "ensino médio"
+recomendacao = "descritor"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "pt"
+termo_informado = "educação infantil"
+consultado_em = "2026-12-07T07:37:45-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Educação Infantil (brased)"]
+termo_recomendado = "educação infantil"
+recomendacao = "descritor"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "pt"
+termo_informado = "educação profissional"
+consultado_em = "2026-12-07T07:37:47-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Educação Profissional (brased)"]
+termo_recomendado = "educação profissional"
+recomendacao = "descritor"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "pt"
+termo_informado = "educação especial"
+consultado_em = "2026-12-07T07:37:54-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Educação Especial (brased)"]
+termo_recomendado = "educação especial"
+recomendacao = "descritor"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "pt"
+termo_informado = "educação inclusiva"
+consultado_em = "2026-12-07T07:37:55-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Educação Inclusiva (brased)"]
+termo_recomendado = "educação inclusiva"
+recomendacao = "descritor"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "pt"
+termo_informado = "educação a distância"
+consultado_em = "2026-12-07T07:37:57-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Educação a Distância (brased)"]
+termo_recomendado = "educação a distância"
+recomendacao = "descritor"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "pt"
+termo_informado = "educação matemática"
+consultado_em = "2026-12-07T07:38:08-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Educação Matemática (brased)"]
+termo_recomendado = "educação matemática"
+recomendacao = "descritor"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "pt"
+termo_informado = "educação científica"
+consultado_em = "2026-12-07T07:38:11-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Educação Científica (brased)"]
+termo_recomendado = "educação científica"
+recomendacao = "descritor"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "pt"
+termo_informado = "educação de adultos"
+consultado_em = "2026-12-07T07:38:16-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Educação de Adultos (brased)"]
+termo_recomendado = "educação de adultos"
+recomendacao = "descritor"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "pt"
+termo_informado = "formação de professores"
+consultado_em = "2026-12-07T07:38:17-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Formação de Professores (brased)"]
+termo_recomendado = "formação de professores"
+recomendacao = "descritor"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "pt"
+termo_informado = "formação docente"
+consultado_em = "2026-12-07T07:38:19-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Formação Docente (brased)"]
+termo_recomendado = "formação docente"
+recomendacao = "descritor"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "pt"
+termo_informado = "domínio educacional"
+consultado_em = "2026-12-07T19:26:33-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "domínio educacional"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "pt"
+termo_informado = "domínio da educação"
+consultado_em = "2026-12-07T19:26:57-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "domínio da educação"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "pt"
+termo_informado = "ensino escolar"
+consultado_em = "2026-12-07T07:18:41-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "ensino escolar"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "pt"
+termo_informado = "educação técnica"
+consultado_em = "2026-12-07T07:37:52-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "educação técnica"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "pt"
+termo_informado = "educação online"
+consultado_em = "2026-12-07T07:38:00-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "educação online"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "pt"
+termo_informado = "educação digital"
+consultado_em = "2026-12-07T07:38:05-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "educação digital"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "pt"
+termo_informado = "educação linguística"
+consultado_em = "2026-12-07T07:38:14-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "educação linguística"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo_informado = "teaching-learning"
+consultado_em = "2026-11-25T09:59:53-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "teaching-learning"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo_informado = "teaching-learning process"
+consultado_em = "2026-12-01T11:32:51-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "teaching-learning process"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo_informado = "teaching"
+consultado_em = "2026-12-07T19:27:26-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Teaching (unesco)"]
+termo_recomendado = "teaching"
+recomendacao = "descritor"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo_informado = "learning"
+consultado_em = "2026-12-07T19:27:27-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Learning (unesco)"]
+termo_recomendado = "learning"
+recomendacao = "descritor"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo_informado = "education"
+consultado_em = "2026-12-08T06:17:31-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Education (unesco)"]
+termo_recomendado = "education"
+recomendacao = "descritor"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo_informado = "formal education"
+consultado_em = "2026-12-08T06:18:03-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Formal education (unesco)"]
+termo_recomendado = "formal education"
+recomendacao = "descritor"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo_informado = "basic education"
+consultado_em = "2026-12-08T06:18:07-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Basic education (unesco)"]
+termo_recomendado = "basic education"
+recomendacao = "descritor"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo_informado = "higher education"
+consultado_em = "2026-12-08T06:18:09-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Higher education (unesco)"]
+termo_recomendado = "higher education"
+recomendacao = "descritor"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo_informado = "primary education"
+consultado_em = "2026-12-08T06:18:16-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Primary education (unesco)"]
+termo_recomendado = "primary education"
+recomendacao = "descritor"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo_informado = "secondary education"
+consultado_em = "2026-12-08T06:18:18-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Secondary education (unesco)"]
+termo_recomendado = "secondary education"
+recomendacao = "descritor"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo_informado = "early childhood education"
+consultado_em = "2026-12-08T06:18:20-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Early childhood education (unesco)"]
+termo_recomendado = "early childhood education"
+recomendacao = "descritor"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo_informado = "vocational education"
+consultado_em = "2026-12-08T06:18:22-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Vocational education (unesco)"]
+termo_recomendado = "vocational education"
+recomendacao = "descritor"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo_informado = "technical education"
+consultado_em = "2026-12-08T06:18:29-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Technical education (unesco)"]
+termo_recomendado = "technical education"
+recomendacao = "descritor"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo_informado = "special education"
+consultado_em = "2026-12-08T06:18:32-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Special Education (eric)"]
+termo_recomendado = "special education"
+recomendacao = "descritor"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo_informado = "inclusive education"
+consultado_em = "2026-12-08T06:18:34-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Inclusive education (unesco)"]
+termo_recomendado = "inclusive education"
+recomendacao = "descritor"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo_informado = "distance education"
+consultado_em = "2026-12-08T06:18:37-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Distance education (unesco)"]
+termo_recomendado = "distance education"
+recomendacao = "descritor"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo_informado = "mathematics education"
+consultado_em = "2026-12-08T06:19:07-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Mathematics education (unesco)"]
+termo_recomendado = "mathematics education"
+recomendacao = "descritor"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo_informado = "science education"
+consultado_em = "2026-12-08T06:19:09-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Science education (unesco)"]
+termo_recomendado = "science education"
+recomendacao = "descritor"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo_informado = "adult education"
+consultado_em = "2026-12-08T06:19:20-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Adult education (unesco)"]
+termo_recomendado = "adult education"
+recomendacao = "descritor"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo_informado = "teacher education"
+consultado_em = "2026-12-08T06:19:22-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Teacher education (unesco)"]
+termo_recomendado = "teacher education"
+recomendacao = "descritor"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo_informado = "educational domain"
+consultado_em = "2026-12-07T19:27:39-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "educational domain"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo_informado = "education domain"
+consultado_em = "2026-12-08T06:17:28-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "education domain"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo_informado = "educational science"
+consultado_em = "2026-12-07T07:38:37-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Educational sciences (unesco)", "Instruction (eric)"]
+termo_recomendado = "educational science"
+recomendacao = "sinônimo"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo_informado = "school teaching"
+consultado_em = "2026-12-08T06:17:40-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "school teaching"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo_informado = "school learning"
+consultado_em = "2026-12-08T06:17:50-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "school learning"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo_informado = "after school education"
+consultado_em = "2026-12-08T06:18:01-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["After School Education (eric)", "Out of school education (unesco)", "Postsecondary Education (eric)", "Legal Education (Professions) (eric)"]
+termo_recomendado = "after school education"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo_informado = "tertiary education"
+consultado_em = "2026-12-08T06:18:12-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Higher education (unesco)", "Postsecondary Education (eric)"]
+termo_recomendado = "higher education"
+recomendacao = "sinônimo"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo_informado = "online education"
+consultado_em = "2026-12-08T06:18:49-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "online education"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo_informado = "digital education"
+consultado_em = "2026-12-08T06:19:05-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "digital education"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo_informado = "language instruction"
+consultado_em = "2026-12-08T06:19:18-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Language instruction (unesco)"]
+termo_recomendado = "language instruction"
+recomendacao = "sinônimo"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo_informado = "teacher training"
+consultado_em = "2026-12-08T06:19:30-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Teacher education (unesco)", "Teacher Education (eric)"]
+termo_recomendado = "teacher education"
+recomendacao = "sinônimo"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo_informado = "pedagogical content knowledge"
+consultado_em = "2026-12-08T06:19:43-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Pedagogical Content Knowledge (eric)", "Technological Literacy (eric)", "Educational research (unesco)"]
+termo_recomendado = "pedagogical content knowledge"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo_informado = "learning path"
+consultado_em = "2026-12-08T06:19:52-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "learning path"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo_informado = "enseñanza-aprendizaje"
+consultado_em = "2026-11-25T10:00:26-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "enseñanza-aprendizaje"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo_informado = "proceso de enseñanza-aprendizaje"
+consultado_em = "2026-12-01T11:32:54-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "proceso de enseñanza-aprendizaje"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo_informado = "educación formal"
+consultado_em = "2026-12-08T06:20:25-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Educación formal (unesco)"]
+termo_recomendado = "educación formal"
+recomendacao = "descritor"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo_informado = "educación básica"
+consultado_em = "2026-12-08T06:20:29-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Educación básica (unesco)"]
+termo_recomendado = "educación básica"
+recomendacao = "descritor"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo_informado = "enseñanza superior"
+consultado_em = "2026-12-08T06:23:43-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Enseñanza superior (unesco)"]
+termo_recomendado = "enseñanza superior"
+recomendacao = "descritor"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo_informado = "educación especial"
+consultado_em = "2026-12-08T07:32:17-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Educación especial (unesco)"]
+termo_recomendado = "educación especial"
+recomendacao = "descritor"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo_informado = "educación inclusiva"
+consultado_em = "2026-12-08T07:32:19-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Educación inclusiva (unesco)"]
+termo_recomendado = "educación inclusiva"
+recomendacao = "descritor"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo_informado = "educación a distancia"
+consultado_em = "2026-12-08T07:32:23-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Educación a distancia (unesco)"]
+termo_recomendado = "educación a distancia"
+recomendacao = "descritor"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo_informado = "educación de adultos"
+consultado_em = "2026-12-08T07:33:12-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Educación de adultos (unesco)"]
+termo_recomendado = "educación de adultos"
+recomendacao = "descritor"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo_informado = "dominio educativo"
+consultado_em = "2026-12-08T06:20:04-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "dominio educativo"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo_informado = "ciencia de la educación"
+consultado_em = "2026-12-07T07:39:02-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Ciencias de la educación (unesco)"]
+termo_recomendado = "ciencia de la educación"
+recomendacao = "sinônimo"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo_informado = "enseñanza escolar"
+consultado_em = "2026-12-08T06:20:14-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "enseñanza escolar"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo_informado = "aprendizaje escolar"
+consultado_em = "2026-12-08T06:20:18-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "aprendizaje escolar"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo_informado = "educación escolar"
+consultado_em = "2026-12-08T06:20:24-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "educación escolar"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo_informado = "educación superior"
+consultado_em = "2026-12-08T06:20:34-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Enseñanza superior (unesco)"]
+termo_recomendado = "enseñanza superior"
+recomendacao = "sinônimo"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo_informado = "educación primaria"
+consultado_em = "2026-12-08T07:31:28-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "educación primaria"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo_informado = "educación secundaria"
+consultado_em = "2026-12-08T07:31:50-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "educación secundaria"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo_informado = "educación infantil"
+consultado_em = "2026-12-08T07:31:58-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Educación especial (unesco)"]
+termo_recomendado = "educación especial"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo_informado = "enseñanza profesional"
+consultado_em = "2026-12-08T07:32:03-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Enseñanza profesional (unesco)"]
+termo_recomendado = "enseñanza profesional"
+recomendacao = "sinônimo"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo_informado = "enseñanza técnica"
+consultado_em = "2026-12-08T07:32:06-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Enseñanza técnica (unesco)"]
+termo_recomendado = "enseñanza técnica"
+recomendacao = "sinônimo"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo_informado = "educación en línea"
+consultado_em = "2026-12-08T07:32:38-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "educación en línea"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo_informado = "educación digital"
+consultado_em = "2026-12-08T07:32:47-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "educación digital"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo_informado = "educación matemática"
+consultado_em = "2026-12-08T07:32:50-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "educación matemática"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo_informado = "educación científica"
+consultado_em = "2026-12-08T07:32:58-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "educación científica"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo_informado = "educación lingüística"
+consultado_em = "2026-12-08T07:33:06-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "educación lingüística"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo_informado = "formación de docentes"
+consultado_em = "2026-12-08T07:33:19-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Formación de docentes (unesco)"]
+termo_recomendado = "formación de docentes"
+recomendacao = "sinônimo"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo_informado = "formación docente"
+consultado_em = "2026-12-08T07:33:25-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "formación docente"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo_informado = "centro pedagógico"
+consultado_em = "2026-12-08T07:33:30-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Centro pedagógico (unesco)", "Taller (método pedagógico) (unesco)", "Discusión (método pedagógico) (unesco)", "Seminario (método pedagógico) (unesco)", "Interrogación (método pedagógico) (unesco)", "Material didáctico (unesco)", "Método heurístico (enseñanza) (unesco)", "Juego educativo (unesco)", "Centro de material didáctico (unesco)", "Programa informático didáctico (unesco)", "Tutoría (educación) (unesco)", "Juguete educativo (unesco)", "Agrupamiento educacional (unesco)", "Control escolar (unesco)"]
+termo_recomendado = "centro pedagógico"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo_informado = "ruta de aprendizaje"
+consultado_em = "2026-12-08T07:33:32-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "ruta de aprendizaje"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo_informado = "técnica instrucional"
+consultado_em = "2026-11-30T21:54:34-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "técnica instrucional"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo_informado = "prática pedagógica"
+consultado_em = "2026-12-01T11:32:56-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Prática Pedagógica (brased)"]
+termo_recomendado = "prática pedagógica"
+recomendacao = "descritor"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo_informado = "prática de ensino"
+consultado_em = "2026-11-30T21:54:31-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Prática de Ensino (brased)"]
+termo_recomendado = "prática de ensino"
+recomendacao = "descritor"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo_informado = "prática docente"
+consultado_em = "2026-11-30T21:54:44-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Prática Docente (brased)"]
+termo_recomendado = "prática docente"
+recomendacao = "descritor"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo_informado = "prática educacional"
+consultado_em = "2026-11-30T21:54:40-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "prática educacional"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo_informado = "prática instrucional"
+consultado_em = "2026-11-30T21:54:43-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "prática instrucional"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo_informado = "design instrucional"
+consultado_em = "2026-12-08T07:33:36-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "design instrucional"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo_informado = "técnica de ensino"
+consultado_em = "2026-11-30T21:54:47-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "técnica de ensino"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo_informado = "método de ensino"
+consultado_em = "2026-12-07T07:39:15-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "método de ensino"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo_informado = "técnica docente"
+consultado_em = "2026-11-30T21:54:52-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "técnica docente"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo_informado = "atividade de ensino"
+consultado_em = "2026-11-30T21:54:55-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "atividade de ensino"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo_informado = "atividade educacional"
+consultado_em = "2026-11-30T21:54:57-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "atividade educacional"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo_informado = "atividade instrucional"
+consultado_em = "2026-11-30T21:55:05-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "atividade instrucional"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo_informado = "atividade docente"
+consultado_em = "2026-11-30T21:55:07-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "atividade docente"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo_informado = "intervenção de ensino"
+consultado_em = "2026-11-30T21:55:13-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "intervenção de ensino"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo_informado = "intervenção educacional"
+consultado_em = "2026-11-30T21:55:15-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "intervenção educacional"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo_informado = "intervenção instrucional"
+consultado_em = "2026-11-30T21:55:20-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "intervenção instrucional"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo_informado = "intervenção docente"
+consultado_em = "2026-11-30T21:55:25-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "intervenção docente"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo_informado = "método educacional"
+consultado_em = "2026-12-07T07:39:18-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "método educacional"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo_informado = "método instrucional"
+consultado_em = "2026-12-07T07:39:22-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "método instrucional"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo_informado = "método de aprendizagem"
+consultado_em = "2026-12-07T07:39:26-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "método de aprendizagem"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo_informado = "estratégia educacional"
+consultado_em = "2026-12-07T07:39:29-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "estratégia educacional"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo_informado = "estratégia instrucional"
+consultado_em = "2026-12-07T07:39:35-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "estratégia instrucional"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo_informado = "estratégia de ensino"
+consultado_em = "2026-12-07T07:39:39-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "estratégia de ensino"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo_informado = "estratégia de aprendizagem"
+consultado_em = "2026-12-07T07:39:44-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "estratégia de aprendizagem"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "en"
+termo_informado = "instructional technique"
+consultado_em = "2026-11-30T21:56:06-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "instructional technique"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "en"
+termo_informado = "pedagogical practice"
+consultado_em = "2026-12-01T11:33:04-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "pedagogical practice"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "en"
+termo_informado = "educational practice"
+consultado_em = "2026-12-07T07:39:50-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Educational Practices (eric)"]
+termo_recomendado = "educational practice"
+recomendacao = "descritor"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "en"
+termo_informado = "teaching method"
+consultado_em = "2026-12-07T12:50:57-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Teaching methods (unesco)"]
+termo_recomendado = "teaching method"
+recomendacao = "descritor"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "en"
+termo_informado = "teaching practice"
+consultado_em = "2026-11-30T21:55:26-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Teaching practice (unesco)"]
+termo_recomendado = "teaching practice"
+recomendacao = "descritor"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "en"
+termo_informado = "instructional design"
+consultado_em = "2026-12-08T07:33:44-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Instructional Design (eric)"]
+termo_recomendado = "instructional design"
+recomendacao = "descritor"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "en"
+termo_informado = "educational method"
+consultado_em = "2026-12-08T07:34:06-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Educational Methods (eric)"]
+termo_recomendado = "educational method"
+recomendacao = "descritor"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "en"
+termo_informado = "learning method"
+consultado_em = "2026-12-08T07:34:13-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Learning methods (unesco)"]
+termo_recomendado = "learning method"
+recomendacao = "descritor"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "en"
+termo_informado = "instructional practice"
+consultado_em = "2026-12-07T07:39:57-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "instructional practice"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "en"
+termo_informado = "teaching technique"
+consultado_em = "2026-12-07T07:40:07-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Teaching methods (unesco)", "Teaching Methods (eric)"]
+termo_recomendado = "teaching method"
+recomendacao = "sinônimo"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "en"
+termo_informado = "teacher technique"
+consultado_em = "2026-12-07T12:54:43-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "teacher technique"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "en"
+termo_informado = "teaching activity"
+consultado_em = "2026-12-07T13:25:16-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "teaching activity"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "en"
+termo_informado = "educational activity"
+consultado_em = "2026-12-07T13:59:24-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "educational activity"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "en"
+termo_informado = "instructional activity"
+consultado_em = "2026-12-07T14:20:01-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "instructional activity"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "en"
+termo_informado = "teacher activity"
+consultado_em = "2026-12-07T14:20:10-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "teacher activity"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "en"
+termo_informado = "teaching intervention"
+consultado_em = "2026-12-08T07:33:49-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "teaching intervention"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "en"
+termo_informado = "educational intervention"
+consultado_em = "2026-12-08T07:33:54-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "educational intervention"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "en"
+termo_informado = "instructional intervention"
+consultado_em = "2026-12-08T07:33:59-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "instructional intervention"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "en"
+termo_informado = "teacher intervention"
+consultado_em = "2026-12-08T07:34:04-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "teacher intervention"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "en"
+termo_informado = "instructional method"
+consultado_em = "2026-12-08T07:34:12-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Teaching methods (unesco)", "Teaching Methods (eric)"]
+termo_recomendado = "teaching method"
+recomendacao = "sinônimo"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "en"
+termo_informado = "educational strategy"
+consultado_em = "2026-12-08T07:34:21-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "educational strategy"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "en"
+termo_informado = "instructional strategy"
+consultado_em = "2026-12-08T07:34:25-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "instructional strategy"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "en"
+termo_informado = "teaching strategy"
+consultado_em = "2026-12-08T07:34:35-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "teaching strategy"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "en"
+termo_informado = "learning strategy"
+consultado_em = "2026-12-08T07:34:41-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "learning strategy"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "es"
+termo_informado = "técnica instruccional"
+consultado_em = "2026-11-30T21:56:19-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "técnica instruccional"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "es"
+termo_informado = "práctica docente"
+consultado_em = "2026-11-30T21:56:14-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "práctica docente"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "es"
+termo_informado = "práctica pedagógica"
+consultado_em = "2026-12-03T16:58:21-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Práctica pedagógica (unesco)"]
+termo_recomendado = "práctica pedagógica"
+recomendacao = "descritor"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "es"
+termo_informado = "método de enseñanza"
+consultado_em = "2026-11-25T10:06:37-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Método de enseñanza (unesco)"]
+termo_recomendado = "método de enseñanza"
+recomendacao = "descritor"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "es"
+termo_informado = "método de aprendizaje"
+consultado_em = "2026-12-08T07:35:43-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Método de aprendizaje (unesco)"]
+termo_recomendado = "método de aprendizaje"
+recomendacao = "descritor"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "es"
+termo_informado = "crianza del niño"
+consultado_em = "2026-12-08T07:34:45-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Crianza del niño (unesco)"]
+termo_recomendado = "crianza del niño"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "es"
+termo_informado = "práctica instruccional"
+consultado_em = "2026-12-08T07:34:49-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "práctica instruccional"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "es"
+termo_informado = "diseño instruccional"
+consultado_em = "2026-12-08T07:34:54-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "diseño instruccional"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "es"
+termo_informado = "técnica de enseñanza"
+consultado_em = "2026-11-30T21:56:16-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Método de enseñanza (unesco)"]
+termo_recomendado = "método de enseñanza"
+recomendacao = "sinônimo"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "es"
+termo_informado = "actividad de enseñanza"
+consultado_em = "2026-12-08T07:34:56-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "actividad de enseñanza"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "es"
+termo_informado = "actividad educativa"
+consultado_em = "2026-12-08T07:34:59-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "actividad educativa"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "es"
+termo_informado = "actividad instruccional"
+consultado_em = "2026-12-08T07:35:12-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "actividad instruccional"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "es"
+termo_informado = "actividad docente"
+consultado_em = "2026-12-08T07:35:16-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "actividad docente"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "es"
+termo_informado = "intervención de enseñanza"
+consultado_em = "2026-12-08T07:35:19-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "intervención de enseñanza"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "es"
+termo_informado = "intervención educativa"
+consultado_em = "2026-12-08T07:35:21-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "intervención educativa"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "es"
+termo_informado = "intervención instruccional"
+consultado_em = "2026-12-08T07:35:28-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "intervención instruccional"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "es"
+termo_informado = "intervención docente"
+consultado_em = "2026-12-08T07:35:31-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "intervención docente"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "es"
+termo_informado = "método educativo"
+consultado_em = "2026-12-08T07:35:35-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Método de enseñanza (unesco)"]
+termo_recomendado = "método de enseñanza"
+recomendacao = "sinônimo"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "es"
+termo_informado = "método instruccional"
+consultado_em = "2026-12-08T07:35:41-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "método instruccional"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "es"
+termo_informado = "estrategia educativa"
+consultado_em = "2026-12-08T07:35:50-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "estrategia educativa"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "es"
+termo_informado = "estrategia instruccional"
+consultado_em = "2026-12-08T07:35:53-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "estrategia instruccional"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "es"
+termo_informado = "estrategia de enseñanza"
+consultado_em = "2026-12-08T07:35:54-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Método de enseñanza (unesco)"]
+termo_recomendado = "método de enseñanza"
+recomendacao = "sinônimo"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "es"
+termo_informado = "estrategia de aprendizaje"
+consultado_em = "2026-12-08T07:36:00-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "estrategia de aprendizaje"
+
+[[termos]]
+faceta = "FCT4"
+idioma = "pt"
+termo_informado = "fator situacional"
+consultado_em = "2026-11-25T10:07:20-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "fator situacional"
+
+[[termos]]
+faceta = "FCT4"
+idioma = "pt"
+termo_informado = "fator de interferência"
+consultado_em = "2026-12-01T11:33:10-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "fator de interferência"
+
+[[termos]]
+faceta = "FCT4"
+idioma = "pt"
+termo_informado = "ambiente de aprendizagem"
+consultado_em = "2026-12-08T07:36:05-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Ambiente de Aprendizagem (brased)"]
+termo_recomendado = "ambiente de aprendizagem"
+recomendacao = "descritor"
+
+[[termos]]
+faceta = "FCT4"
+idioma = "pt"
+termo_informado = "fator de rendimento escolar"
+consultado_em = "2026-12-08T07:36:03-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "fator de rendimento escolar"
+
+[[termos]]
+faceta = "FCT4"
+idioma = "pt"
+termo_informado = "contexto educacional"
+consultado_em = "2026-11-25T10:07:08-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Estatísticas do Contexto Educacional (brased)"]
+termo_recomendado = "estatística do contexto educacional"
+
+[[termos]]
+faceta = "FCT4"
+idioma = "pt"
+termo_informado = "contexto de aprendizagem"
+consultado_em = "2026-11-25T10:07:12-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "contexto de aprendizagem"
+
+[[termos]]
+faceta = "FCT4"
+idioma = "pt"
+termo_informado = "fator contextual"
+consultado_em = "2026-11-25T10:07:15-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "fator contextual"
+
+[[termos]]
+faceta = "FCT4"
+idioma = "en"
+termo_informado = "situational factor"
+consultado_em = "2026-11-25T10:08:08-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "situational factor"
+
+[[termos]]
+faceta = "FCT4"
+idioma = "en"
+termo_informado = "interfering factor"
+consultado_em = "2026-12-01T11:33:17-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "interfering factor"
+
+[[termos]]
+faceta = "FCT4"
+idioma = "en"
+termo_informado = "educational environment"
+consultado_em = "2026-11-25T10:08:22-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Educational environment (unesco)"]
+termo_recomendado = "educational environment"
+recomendacao = "descritor"
+
+[[termos]]
+faceta = "FCT4"
+idioma = "en"
+termo_informado = "educational context"
+consultado_em = "2026-12-08T07:36:13-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "educational context"
+
+[[termos]]
+faceta = "FCT4"
+idioma = "en"
+termo_informado = "learning context"
+consultado_em = "2026-12-08T07:36:23-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "learning context"
+
+[[termos]]
+faceta = "FCT4"
+idioma = "en"
+termo_informado = "contextual factor"
+consultado_em = "2026-12-08T07:36:29-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "contextual factor"
+
+[[termos]]
+faceta = "FCT4"
+idioma = "en"
+termo_informado = "learning environment"
+consultado_em = "2026-12-08T07:36:35-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Educational environment (unesco)", "Educational Environment (eric)"]
+termo_recomendado = "educational environment"
+recomendacao = "sinônimo"
+
+[[termos]]
+faceta = "FCT4"
+idioma = "es"
+termo_informado = "factor situacional"
+consultado_em = "2026-11-25T10:08:56-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "factor situacional"
+
+[[termos]]
+faceta = "FCT4"
+idioma = "es"
+termo_informado = "factor de interferencia"
+consultado_em = "2026-12-01T11:33:20-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "factor de interferencia"
+
+[[termos]]
+faceta = "FCT4"
+idioma = "es"
+termo_informado = "ambiente educacional"
+consultado_em = "2026-11-25T10:32:04-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Ambiente educacional (unesco)"]
+termo_recomendado = "ambiente educacional"
+recomendacao = "descritor"
+
+[[termos]]
+faceta = "FCT4"
+idioma = "es"
+termo_informado = "entorno educativo"
+consultado_em = "2026-12-08T07:36:39-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "entorno educativo"
+
+[[termos]]
+faceta = "FCT4"
+idioma = "es"
+termo_informado = "contexto educativo"
+consultado_em = "2026-12-08T07:36:43-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "contexto educativo"
+
+[[termos]]
+faceta = "FCT4"
+idioma = "es"
+termo_informado = "contexto de aprendizaje"
+consultado_em = "2026-12-08T07:36:45-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["Ambiente educacional (unesco)"]
+termo_recomendado = "ambiente educacional"
+recomendacao = "sinônimo"
+
+[[termos]]
+faceta = "FCT4"
+idioma = "es"
+termo_informado = "factor contextual"
+consultado_em = "2026-12-08T07:36:50-03:00"
+origem_da_consulta = "automática"
+termos_localizados = ["sem sugestões"]
+termo_recomendado = "factor contextual"

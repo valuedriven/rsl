@@ -19,7 +19,7 @@ informação. A autenticação federada é feita pelo pesquisador, no navegador 
 ## O que executar
 
 As expressões vivem nos procedimentos de busca, um por base, no `procedimento.md` da pasta
-da base (`[documentos] buscas`, `buscas/<sigla>/procedimento.md`), §4; as instruções de
+da base (`[execucao] buscas`, `procedimento.md` da pasta da base (`[execucao] buscas`)), §4; as instruções de
 execução, exportação e registro, na §6. **Nunca ditar uma expressão de memória nem
 reescrevê-la na conversa.** Se o procedimento de busca estiver defasado, corrigir a fonte (os
 arquivos editáveis da pasta da base) e regenerar; só a mudança que altere a recuperação é
@@ -83,7 +83,7 @@ O que vem depois não é desta skill:
 ## Cópia conferida e `--force`
 
 As coleções das execuções e a coleção de sementes são a fonte dos dados: a cópia em
-`[dados] execucoes` e `[dados] zotero` é cache de leitura, com marcador `.versao.json`. Antes
+`[temporarios] execucoes` e `[temporarios] zotero` é cache de leitura, com marcador `.versao.json`. Antes
 de ler, os subcomandos de análise conferem a cópia contra a coleção viva em dois níveis — a
 versão da biblioteca e o mapa de versões da coleção — e só baixam o que mudou; mudança em
 outra coleção não baixa a cópia. `--force` baixa de novo mesmo com a cópia atualizada. Se a
@@ -99,7 +99,7 @@ etiqueta não recebe as palavras-chave da OpenAlex.
 ## Importar e registrar
 
 Contagens, data, base, texto efetivamente submetido, filtros e exportação vão para
-`data/consulta_bases.json`, na base e na execução correspondentes. A edição da base não entra
+`[execucao] registro`, na base e na execução correspondentes. A edição da base não entra
 no registro de cada execução: quando o relato exigir reprodução exata, ela se anota nas
 contagens da busca. O comando
 `execucoes importar` confere o retorno declarado contra o arquivo, importa os registros para a

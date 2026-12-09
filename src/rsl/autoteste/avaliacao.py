@@ -154,17 +154,60 @@ def casos(ctx, g):
             _problema(on, m["componentes"][0]["id"], "repetido") and not off,
             f"on={on[:1]} off={off[:1]}")
 
-    # Componente de artefato com caminho inexistente.
+    # Componente de artefato: a `chave` é de caminho do config.toml e o arquivo existe.
+    def componente_proc(**campos):
+        m = _mutado(ctx)
+        for c in m["componentes"]:
+            if c["id"] == "PROC":
+                c.pop("chave", None)
+                c.update(campos)
+        r = _rubrica(m)
+        return (RUB.regra_componentes(ctx, d, r, ligada=True),
+                RUB.regra_componentes(ctx, d, r, ligada=False))
+    on, off = componente_proc(chave="gestao.plano.escopo_inexistente")
+    g.testa("componente de artefato com `chave` que não é de caminho do config.toml reprova",
+            _problema(on, "PROC", "não é chave de caminho") and not off,
+            f"on={on[:1]} off={off[:1]}")
+    on, off = componente_proc()
+    g.testa("componente de artefato sem `chave` reprova",
+            _problema(on, "PROC", "sem `chave`") and not off, f"on={on[:1]} off={off[:1]}")
+    # O campo `caminho`, da forma anterior, é recusado nomeando a `chave`; sem a recusa a
+    # leitura passaria.
     m = _mutado(ctx)
     for c in m["componentes"]:
         if c["id"] == "PROC":
-            c["caminho"] = "docs/nao_existe_{sigla}.md"
+            c["caminho"] = "qualquer/caminho_de_ensaio.md"
+    try:
+        valida_esquema(m, G.AVALIACAO, G.T_RAIZ_AVAL)
+        recusa = ""
+    except ProtocoloInvalido as e:
+        recusa = str(e)
+    g.testa("componente com `caminho` (forma anterior) reprova, mandando declarar a `chave`",
+            "campo retirado `caminho`" in recusa and "chave" in recusa, recusa[:160])
+    retirados = dict(G.T_COMPONENTES.retirados)
+    G.T_COMPONENTES.retirados.pop("caminho")
+    try:
+        valida_esquema(m, G.AVALIACAO, G.T_RAIZ_AVAL)
+        sem_recusa = ""
+    except ProtocoloInvalido as e:
+        sem_recusa = str(e)
+    finally:
+        G.T_COMPONENTES.retirados.update(retirados)
+    g.testa("sem a recusa nomeada do campo `caminho`, a mensagem não mandaria declarar a "
+            "`chave` (o caso falharia)",
+            sem_recusa and "campo retirado `caminho`" not in sem_recusa, sem_recusa[:160])
+    cfg0 = ctx.config
+    dado_a = cfg0.com("execucao.registro", "execucao/nao_existe_autoteste.json")
+    ctx_a = ctx.com_config(Configuracao(dado_a, cfg0.arquivo))
+    m = _mutado(ctx)
+    for c in m["componentes"]:
+        if c["id"] == "PROC":
+            c["chave"] = "execucao.registro"
     r = _rubrica(m)
-    on = RUB.regra_componentes(ctx, d, r, ligada=True)
-    off = RUB.regra_componentes(ctx, d, r, ligada=False)
-    g.testa("componente de artefato com caminho inexistente reprova",
-            _problema(on, "PROC", "não existe") and not off,
-            f"on={on[:1]} off={off[:1]}")
+    on = RUB.regra_componentes(ctx_a, d, r, ligada=True)
+    off = RUB.regra_componentes(ctx_a, d, r, ligada=False)
+    g.testa("componente de artefato com o arquivo da chave inexistente reprova",
+            _problema(on, "PROC", "não existe") and not off, f"on={on[:1]} off={off[:1]}")
 
     # Aresta manual com skill inexistente: nem verificação registrada, nem diretório de skill.
     m = _mutado(ctx)
@@ -634,9 +677,11 @@ def panorama(ctx, g):
 
     from .atualizacao import _trocada
 
-    # Snapshot do backlog e de todos os arquivos de data/ antes da coleta.
-    dados = pathlib.Path(ctx.config.caminho("dados.pasta"))
-    antes = {p: p.read_bytes() for p in dados.rglob("*") if p.is_file()}
+    # Snapshot de todos os arquivos das pastas das entidades antes da coleta.
+    pastas = [pathlib.Path(ctx.config.caminho(f"{e}.pasta"))
+              for e in ("protocolo", "gestao", "execucao")]
+    dados = pastas[-1]
+    antes = {p: p.read_bytes() for pa in pastas for p in pa.rglob("*") if p.is_file()}
 
     chamadas = {"rede": 0, "subprocesso": 0}
     escritas = []
@@ -689,8 +734,8 @@ def panorama(ctx, g):
         for nome, funcao in antes_os.items():
             setattr(os, nome, funcao)
 
-    depois = {p: p.read_bytes() for p in dados.rglob("*") if p.is_file()}
-    g.testa("panorama não grava em data/", antes == depois,
+    depois = {p: p.read_bytes() for pa in pastas for p in pa.rglob("*") if p.is_file()}
+    g.testa("panorama não grava nas pastas das entidades", antes == depois,
             f"{sorted(set(depois) - set(antes))}")
     g.testa("panorama não grava arquivo", not escritas, f"{escritas[:3]}")
     g.testa("panorama não chama rede nem subprocesso",
@@ -764,7 +809,7 @@ def panorama(ctx, g):
 
     # S4: a apuração do estado é declarada no componente, não pelo id.
     c = {"id": "QUALQUER", "nome": "x", "fonte": "artefato",
-         "caminho": "docs/avaliacao.toml", "estado": "metricas"}
+         "chave": "gestao.avaliacao", "estado": "metricas"}
     g.testa("estado do componente é declarado, não hardcoded",
             S._estado_componente(c, s["artefatos"], {"itens": []},
                                  [{"estado": "medido"}]) == "ok", f"{c}")
@@ -829,7 +874,7 @@ def panorama(ctx, g):
 
     # Exportação/registro ausente: recalculam-se as execuções e as métricas afetadas.
     cfg = ctx.config
-    dado = cfg.com("dados.registro", str(dados / "nao_existe.json"))
+    dado = cfg.com("execucao.registro", str(dados / "nao_existe.json"))
     cfg2 = Configuracao(dado, cfg.arquivo)
     with _trocada(S, "coletar", conta_degradacao):
         ctx3 = ctx.com_config(cfg2)
@@ -842,9 +887,9 @@ def panorama(ctx, g):
 
     # Exportação ausente: a execução continua listada, com o cache marcado.
     with tempfile.TemporaryDirectory(
-            dir=ctx.config.caminho("dados.temporarios")) as pasta:
+            dir=ctx.config.caminho("temporarios.pasta")) as pasta:
         cfg_cache = Configuracao(
-            ctx.config.com("dados.execucoes", str(pathlib.Path(pasta) / "cache")),
+            ctx.config.com("temporarios.execucoes", str(pathlib.Path(pasta) / "cache")),
             ctx.config.arquivo)
         with _trocada(S, "coletar", conta_degradacao):
             ctx4 = ctx.com_config(cfg_cache)
@@ -873,7 +918,7 @@ def panorama(ctx, g):
             entrada("EXVELHA", "2026-01-01T10:00", "vencido"),
             entrada("EXNOVA", "2026-01-04T10:00", "ativa")]}}}), encoding="utf-8")
         ctx5 = ctx.com_config(Configuracao(
-            ctx.config.com("dados.registro", str(reg)), ctx.config.arquivo))
+            ctx.config.com("execucao.registro", str(reg)), ctx.config.arquivo))
         vistas = S.execucoes(ctx5, ctx5.protocolo())
         g.testa("panorama conta e lista só a versão ativa do par",
                 [x["id"] for x in vistas["itens"]] == ["EXNOVA"]
@@ -916,14 +961,14 @@ def panorama(ctx, g):
     # Cobertura estrutural: toda chave das quatro seções de caminho aparece, e o template
     # de {sigla} é expandido por base.
     from .. import config as _config                               # noqa: PLC0415
-    chaves = {c for secao in ("documentos", "dados", "analise", "saidas")
+    chaves = {c for secao in ("protocolo", "gestao", "execucao", "temporarios", "saidas")
               for c in _config.folhas(secao)}
     vistas = {x["chave"] for x in s["artefatos"]}
     g.testa("toda chave de caminho aparece no panorama", chaves <= vistas,
             f"faltam {sorted(chaves - vistas)}")
     bases = [b["sigla"] for b in ctx.protocolo()["bases"]]
     from .. import gramatica as G                                  # noqa: PLC0415
-    pastas = [x for x in s["artefatos"] if x["chave"] == "documentos.buscas"]
+    pastas = [x for x in s["artefatos"] if x["chave"] == "execucao.buscas"]
     esperados = {f"{ctx.config.busca(b)}/{n}" for b in bases for n in G.NOMES_DA_PASTA}
     g.testa("template {sigla} expandido: os quatro arquivos da pasta de cada base",
             {x["caminho"] for x in pastas} == esperados,
@@ -943,7 +988,8 @@ def panorama(ctx, g):
         C._imprime_etapas(s)
     texto = buf.getvalue()
     g.testa("view --etapas mostra a evidência de M1 e M3/E1",
-            "M1" in texto and "docs/plano.md" in texto and "M3/E1" in texto,
+            "M1" in texto and ctx.config.valor("gestao.plano.escopo") in texto
+            and "M3/E1" in texto,
             f"{texto[:300]!r}")
 
     buf = io.StringIO()
@@ -957,14 +1003,15 @@ def panorama(ctx, g):
     import copy
     original_esquema = _config.ESQUEMA
     _config.ESQUEMA = {**original_esquema,
-                       "documentos": (*original_esquema["documentos"], "nova_chave")}
+                       "protocolo": (*original_esquema["protocolo"], "nova_chave")}
     try:
         dado_novo = copy.deepcopy(ctx.config.dado)
-        dado_novo["documentos"]["nova_chave"] = "docs/nao_existe_nova_chave.md"
+        dado_novo["protocolo"]["nova_chave"] = (
+            f"{ctx.config.valor('protocolo.pasta')}/nao_existe_nova_chave.md")
         cfg_novo = Configuracao(dado_novo, ctx.config.arquivo)
         s_novo = S.coletar(ctx.com_config(cfg_novo))
         g.testa("chave nova aparece no panorama",
-                any(x["chave"] == "documentos.nova_chave"
+                any(x["chave"] == "protocolo.nova_chave"
                     for x in s_novo["artefatos"]),
                 f"{[x['chave'] for x in s_novo['artefatos'] if 'nova' in x['chave']]}")
     finally:
@@ -972,36 +1019,29 @@ def panorama(ctx, g):
 
     # W3: estado mínimo (config.toml e protocolo), sem os demais artefatos.
     from . import temporarios_em                                  # noqa: PLC0415
-    base = pathlib.Path(tempfile.mkdtemp(dir=ctx.config.caminho("dados.temporarios")))
+    base = pathlib.Path(tempfile.mkdtemp())
     dado_min = copy.deepcopy(ctx.config.dado)
     temporarios_em(dado_min, base / "tmp")
-    # A pasta de temporários do projeto (`tmp/`) já está no .gitignore; os caches do teste
-    # ficam dentro dela, e a validação não exige uma linha nova no .gitignore.
-    dado_min["dados"]["temporarios"] = "tmp"
-    dado_min["analise"]["pasta"] = str(base.parent.parent / "analise_ausente")
+    # Fora do repositório: a configuração só aceita pasta de temporários dentro dele se o
+    # `.gitignore` a lista como linha própria.
     marcas = ("{sigla}", "{base}", "{expressao}")
-    # Toda folha de `[documentos]`, inclusive as da subseção dos protocolos, fica ausente,
-    # menos o protocolo de busca, que o estado mínimo mantém.
-    for completa in _config.folhas("documentos"):
-        if completa == _config.PROTOCOLO_BUSCA:
-            continue
-        *pai, chave = completa.split(".")
-        alvo = dado_min
-        for p in pai:
-            alvo = alvo[p]
-        if isinstance(alvo[chave], str):
-            sufixo = "".join(m for m in marcas if m in alvo[chave])
-            nome = completa.removeprefix("documentos.").replace(".", "_")
-            alvo[chave] = str(base / f"ausente_doc_{nome}") + sufixo
-    for chave, valor in list(dado_min["dados"].items()):
-        if chave in ("temporarios", "execucoes", "zotero", "metadados", "restauracao"):
-            continue
-        if isinstance(valor, str):
-            sufixo = "".join(m for m in marcas if m in valor)
-            dado_min["dados"][chave] = str(base / f"ausente_dado_{chave}") + sufixo
-    dado_min["dados"]["pasta"] = str(base / "ausente_data")
-    dado_min["dados"]["reservados"] = []
-    dado_min["documentos"]["avaliacao"] = str(base / "avaliacao.toml")
+    # Toda folha de caminho das três entidades, inclusive as do plano, fica ausente, menos o
+    # protocolo de busca e a avaliação, que o estado mínimo mantém.
+    # As pastas das entidades ficam as do projeto (são fechadas); a chave aponta para um nome
+    # que não existe dentro dela.
+    for entidade in _config.ENTIDADES:
+        for completa in _config.folhas(entidade):
+            if completa == _config.PROTOCOLO_BUSCA or completa == "gestao.avaliacao" \
+                    or completa.endswith(".pasta"):
+                continue
+            *pai, chave = completa.split(".")
+            alvo = dado_min
+            for p in pai:
+                alvo = alvo[p]
+            if isinstance(alvo[chave], str):
+                sufixo = "".join(m for m in marcas if m in alvo[chave])
+                nome = completa.replace(".", "_")
+                alvo[chave] = f"{dado_min[entidade]['pasta']}/ausente_{nome}" + sufixo
     cfg_min = Configuracao(dado_min, ctx.config.arquivo)
     s_min = S.coletar(ctx.com_config(cfg_min))
     g.testa("estado mínimo continua e lista o que falta",

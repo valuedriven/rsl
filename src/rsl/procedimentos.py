@@ -1,7 +1,7 @@
 """Geração do procedimento de busca de cada base, inteiro, a partir do protocolo, do arquivo de
 sementes, da fonte da base (`fonte.py`) e da flexão dos termos (`flexao.py`).
 
-O procedimento (`procedimento.md` da pasta da base, `[documentos] buscas`) é saída:
+O procedimento (`procedimento.md` da pasta da base, `[execucao] buscas`) é saída:
 `base gerar` mostra a diferença e, com `--gravar`, substitui o arquivo de forma
 atômica; `documentos validar`
 reprova o arquivo que difere do que se geraria. O esqueleto e o texto fixo são forma e vêm
@@ -22,6 +22,8 @@ from . import doi as _doi
 from . import gramatica as G
 from .config import RAIZ, relativo
 from .erros import DadosInvalidos, ProtocoloInvalido, Reprovado, Uso
+from .markdown import normaliza_termo
+from .sincronia import com_estrategia, linha as sincronia_linha, plano_da_base
 from .flexao import Indecidivel, formas, formas_de_numero, le_excecoes
 from .fonte import le_fonte, ordem_das_sondagens, semente_no_texto
 from .geracao import (grava_atomico, idiomas_do_termo, string_generica)
@@ -105,11 +107,14 @@ def flexiona(fonte, d, fid, termos, excecoes, flexao=True):
     # flexiona de novo, ainda que o bloco (um subconjunto) traga só ela.
     ja_flexionados = formas_de_numero(list(d["strings"][fid]["literais"]) + list(termos),
                                       lambda x: idioma_de.get(x, []), excecoes)
+    da_base = {normaliza_termo(x["forma"]) for x in fonte["dado"].get("formas_da_base", [])
+               if x["faceta"] == fid}
     saida, flexoes, indecidiveis = [], [], []
     for t in termos:
         if t not in saida:
             saida.append(t)
-        if not flexao or t in ja_flexionados:
+        # A forma da base se escreve como declarada, sem flexão.
+        if not flexao or t in ja_flexionados or normaliza_termo(t) in da_base:
             continue
         for i in idioma_de.get(t, []):
             if i not in da_faceta or fonte["plural"].get(i) != G.PLURAL_EXPLICITO:
@@ -1009,7 +1014,7 @@ def composicao_da_base(ctx, d, sigla, flexao=True, lastro=True):
     if comp.indecidiveis:
         raise Reprovado(f"{sigla}: flexão indecidível — " + "; ".join(
             f"{e.termo!r} ({e.idioma}): {e.motivo}" for e in comp.indecidiveis)
-            + f"; declarar a exceção em `{ctx.config.valor('dados.flexoes')}`")
+            + f"; declarar a contagem em `{ctx.config.valor('protocolo.termos')}`")
     return fonte, comp
 
 
@@ -1128,8 +1133,18 @@ def gera(ctx, siglas=None, gravar=False, saida=print):
     for sigla in siglas:
         b = next(x for x in d["bases"] if x["sigla"] == sigla)
         saida(f"== {sigla} ({b['procedimento']})")
+        base_ctx = ctx
+        texto_est, acoes = plano_da_base(ctx, d, sigla)
+        if acoes:
+            for acao in acoes:
+                saida(sincronia_linha(acao, sigla))
+            if texto_est is not None:
+                base_ctx = com_estrategia(ctx, sigla, texto_est)
+                if not gravar:
+                    saida("  Ensaio: a sincronia das listas da estratégia não foi gravada.")
+                    codigo = mais_grave(codigo, Saida.REPROVADO)
         try:
-            fonte, comp, novo = gera_base(ctx, d, sigla)
+            fonte, comp, novo = gera_base(base_ctx, d, sigla)
         except (ProtocoloInvalido, Reprovado) as e:
             saida(f"  {e}")
             saida("  Nada foi gravado para esta base.")
@@ -1150,12 +1165,26 @@ def gera(ctx, siglas=None, gravar=False, saida=print):
             saida("  Ensaio: nada foi gravado.")
             codigo = mais_grave(codigo, Saida.REPROVADO)
             continue
-        # Relê as fontes imediatamente antes de gravar: fonte que mudou recusa a gravação.
-        _, _, de_novo = gera_base(releitura(ctx), d, sigla)
+        # Relê as fontes imediatamente antes de gravar: fonte que mudou recusa a gravação. A
+        # sincronia das listas, quando há, é refeita sobre o disco e é gravada antes do
+        # procedimento, só nos trechos afetados.
+        texto_de_novo, _ = plano_da_base(releitura(ctx), d, sigla)
+        if texto_est is not None and texto_de_novo != texto_est:
+            saida("  Gravação recusada: a fonte mudou durante a execução. Nada foi gravado.")
+            codigo = Saida.REPROVADO
+            continue
+        _, _, de_novo = gera_base(
+            com_estrategia(releitura(ctx), sigla, texto_de_novo)
+            if texto_de_novo is not None else releitura(ctx), d, sigla)
         if de_novo != novo:
             saida("  Gravação recusada: a fonte mudou durante a execução. Nada foi gravado.")
             codigo = Saida.REPROVADO
             continue
+        if texto_est is not None:
+            alvo = RAIZ / ctx.config.arquivo_da_base(sigla, "estrategia")
+            grava_atomico(alvo, texto_est)
+            saida(f"  Gravado: {ctx.config.arquivo_da_base(sigla, 'estrategia')} (sincronia "
+                  f"das listas).")
         os.makedirs(caminho.parent, exist_ok=True)
         grava_atomico(caminho, novo)
         relido = caminho.read_text(encoding="utf-8")

@@ -32,9 +32,9 @@ no procedimento. O engine e a STR visual não contêm campo, filtro nem sigla de
 
 ## Fonte e procedimento: escreve-se a fonte, gera-se o procedimento
 
-O procedimento de busca (`buscas/<sigla>/procedimento.md`) é **saída de geração** e
+O procedimento de busca (`procedimento.md` da pasta da base (`[execucao] buscas`)) é **saída de geração** e
 **nunca se edita**. Edita-se a **fonte** da base — os três arquivos TOML de esquema fechado
-da pasta que `[documentos] buscas` aponta, um por natureza, cada tabela no seu:
+da pasta que `[execucao] buscas` aponta, um por natureza, cada tabela no seu:
 
 - `adaptador.toml`, o que a base faz: `[[sintaxe]]`, `[[regras_de_montagem]]`, as
   **capacidades do adaptador** (`[adaptador]`) e `[prosa] notas_sintaxe`;
@@ -79,7 +79,7 @@ Quem o abre para executar não deve ter de separar a instrução do racional.
 
 - **Só a decisão final.** Nada de histórico: sem datas de decisão, sem "vigente desde", sem
   "retirado em", sem forma anterior, sem retornos vencidos, sem numeração explicada por
-  consulta removida. O histórico vai a `data/historico.md`; o estado da execução, ao
+  consulta removida. O histórico vai a `[gestao] decisoes`; o estado da execução, ao
   registro de execução.
 - **Sem informação de exclusão.** Termo retirado por emenda **não se lista** na fonte: o
   vigente é a string (STR) do protocolo, e o termo que só consta do quadro terminológico não
@@ -116,7 +116,7 @@ a importação dos retornos, de `executar-busca`.
   medição da recuperação das sementes: é emenda de busca;
 - **só a declaração** → conferir; não há execução a repetir, mas há decisão a registrar.
 
-No primeiro caso, registrar a emenda no histórico (`data/historico.md`). Divergência fechada em silêncio volta na execução
+No primeiro caso, registrar a emenda no histórico (`[gestao] decisoes`). Divergência fechada em silêncio volta na execução
 seguinte.
 
 **Base nova é decisão de escopo** — fontes de informação são do protocolo, e o pesquisador
@@ -128,12 +128,12 @@ a criar: apresentar a lacuna e pedir a decisão.
 Na ordem, e sempre a **versão corrente** — o procedimento pode ter sido editado pelo pesquisador
 desde a última leitura, e essa edição é o ponto de partida:
 
-1. `README.md` — mapa, nomes de arquivo e precedência; `docs/procedimentos.md` — comandos;
+1. `README.md` — mapa, nomes de arquivo e precedência; `[protocolo] guia` — comandos;
    `python3 -m rsl configuracao mostrar` — limiares em uso e a origem de cada um.
 2. O protocolo de estratégia: questão, facetas e âncoras, controle terminológico por linha e
    idioma, strings, expressões (a executada e a expressão de controle, identificadas pela composição) e as
    suas notas, critérios de elegibilidade e fontes; o conjunto-semente vem do arquivo de
-   sementes (`[documentos] sementes`). **É a fonte do vocabulário**; nada dele se reescreve
+   sementes (`[protocolo] sementes`). **É a fonte do vocabulário**; nada dele se reescreve
    de memória.
 3. O protocolo de informações gerais: recorte e objeto, para os critérios de domínio.
 4. O histórico: decisões já tomadas sobre esta base — reduções, variantes adotadas, defeitos
@@ -180,6 +180,18 @@ livre", "Descritores correspondentes" e "Termos sinônimos ou relacionados"; nã
 linha) — e, só quando a base deixa fora da string um
 termo vigente (da STR do protocolo), `[[reducao]]` termo a termo. Termo fora da STR e termo
 alcançado pela forma radical não entram na redução.
+
+**Listas escritas à mão e forma da base.** Os termos de `[[radical]]`, `[[subconjuntos]]` e
+`[[reducao]]` são termos do quadro da faceta, nos idiomas que a base declara (ou forma de
+número de um deles), ou formas da base declaradas; outro termo reprova a base, nomeando lista e
+termo. A **forma da base** é a que só esta base usa e o quadro não tem (`learner` na ERIC):
+declara-se no `adaptador.toml`, em `[[formas_da_base]]` (`faceta`, `forma`, `motivo`), entra
+nas listas como está, sem flexão, e reprova se já estiver no quadro (aí cita-se o termo do
+quadro). Motivo `PENDENTE` reprova até ser escrito. `base gerar` sincroniza as listas com o
+quadro e a STR: retira o termo que deixou de ser do quadro, ou da STR, e não é forma da base, e
+acrescenta à `[[radical]]` o termo da STR que ela não traz nem alcança; nunca acrescenta termo
+a subconjunto nem a forma curada. A sincronia aparece no ensaio e, com `--gravar`, reescreve só
+os trechos afetados da `estrategia.toml`; se a fonte muda durante a execução, nada se grava.
 
 **Parâmetros da geração.** É aqui, e não na skill nem no código, que a base difere das
 outras. A base nova ou a sintaxe recém-medida muda o valor do parâmetro, nunca uma regra
@@ -278,8 +290,8 @@ plural:
 - **pela lematização:** a base casa singular e plural por conta própria.
 
 A declaração é `[cobertura] plural` do `estrategia.toml` da pasta da base, com valor único ou
-por idioma: `explícito` — o adaptador acrescenta a forma de número por regra e pelas exceções
-declaradas, e exige a capacidade `numero` medida ou documentada no `adaptador.toml` — ou `pela
+por idioma: `explícito` — o adaptador acrescenta a forma de número por regra e pela contagem
+declarada no arquivo de termos (`[protocolo] termos`), e exige a capacidade `numero` medida ou documentada no `adaptador.toml` — ou `pela
 lematização`, que exige o elemento de `lematizacao` medido, isto é, com resultado registrado
 de leitura de medição (a situação e a citação são calculadas), para aquele idioma; sem isso,
 `documentos validar` reprova a base. A flexão de número é a classe
@@ -305,9 +317,19 @@ não medida.
 A geração aplica a regra regular de cada idioma. Quando a terminação admite mais de um
 plural, quando a palavra é de classe adjetiva, quando o termo tem conjunção ou preposição
 que muda o núcleo, a regra **não escolhe**: o termo fica indecidível, e reprova a geração,
-até haver exceção declarada. A decisão é do pesquisador; o agente propõe, com a origem.
+até haver contagem declarada. A decisão é do pesquisador; o agente propõe, com a origem.
 
-Três tipos de exceção:
+A contagem se declara no arquivo de termos (`[protocolo] termos`), e não na pasta da base,
+porque vale para todas as bases: no termo, com `contagem`, `formas` e `origem` na tabela
+`[[termos]]` dele; ou na **palavra principal** da locução (em `en`, a última palavra; em `pt` e
+`es`, a primeira), numa tabela `[[palavras]]`, que vale para toda locução com aquela palavra
+(`educação` não contável decide `educação básica`, `educação superior` e as demais). A
+precedência é termo → palavra → regra; o ensaio mostra a origem de cada forma (`termo`,
+`palavra <p>` ou `regra`). Contagem por termo igual à da palavra é redundante, e várias
+locuções com a mesma palavra e a mesma contagem pedem a palavra: `documentos validar` relata
+os dois casos, sem reprovar.
+
+Três contagens:
 
 - **irregular:** o plural não segue a regra (`thesaurus` → `thesauri`; locução em que o
   modificador concorda, `padrão de projeto pedagógico` → `padrões de projeto
@@ -329,24 +351,24 @@ conceptual` também tendem a ser. Divergência deliberada se justifica na origem
 
 **Plural de loanword.** Palavra estrangeira dentro de termo em outro idioma (`online` em
 `aprendizagem online`) não recebe a flexão do idioma do termo; a regra a flexionaria e
-erraria, e a exceção corrige.
+erraria, e a contagem declarada corrige.
 
 ### Termo numa só forma de número
 
 Em idioma de plural explícito, termo da string que aparece numa só forma de número é
 defeito, salvo quando:
 
-- é não contável ou tem forma vetada, declarados nas exceções;
+- é não contável ou tem forma vetada, declarados no termo ou na palavra principal;
 - um truncamento declarado e medido o alcança.
 
 Onde o termo se escreve à mão (subconjuntos, forma curada), a falta do plural é o erro mais
-provável; o termo só no singular na forma curada reprova. Corrige-se acrescentando a forma ou declarando a exceção; nunca afrouxando a
+provável; o termo só no singular na forma curada reprova. Corrige-se acrescentando a forma ou declarando a contagem; nunca afrouxando a
 conferência.
 
 ### O que conferir no ensaio da geração
 
 Antes de gravar, o ensaio lista, por faceta e idioma, cada forma de número acrescentada e a
-sua origem (regra ou exceção). Conferir:
+sua origem (regra, termo ou palavra). Conferir:
 
 - formas erradas pela regra (concordância, acento, loanword);
 - formas corretas mas sem uso, que só alongam a consulta: candidatas a não contável;
@@ -372,7 +394,7 @@ provar com o autoteste, não algo a contornar no procedimento.
 
 1. Gerar em ensaio e revisar a diferença: cada forma de número acrescentada, com a origem;
    cada mudança de texto. Gravar só depois. Rodar a conferência do documento, a dos dados e
-   o autoteste do projeto (comandos em `docs/procedimentos.md`, seção Conferências
+   o autoteste do projeto (comandos em `[protocolo] guia`, seção Conferências
    transversais). Reprovação aponta incoerência: corrige-se a fonte ou se registra a
    redução com motivo — **nunca se afrouxa a conferência** para a fonte passar.
 2. Relatar a **cobertura por faceta** como número, decomposta em literal, alcançado por
@@ -421,5 +443,5 @@ importação sob as regras de acesso: `executar-busca`. Recuperação das sement
 cobertura de campo: `avaliar-busca`. Sementes: `definir-conjunto-semente`. Critérios por base:
 `definir-criterios-de-elegibilidade`.
 Emenda: `registrar-decisao`. Nomes de arquivo deste projeto estão
-no `README.md` (Mapa); comandos, em `docs/procedimentos.md`; bases, no protocolo; limiares em
+no `README.md` (Mapa); comandos, em `[protocolo] guia`; bases, no protocolo; limiares em
 uso, em `python3 -m rsl configuracao mostrar`. Não se repetem aqui.

@@ -24,15 +24,15 @@ O que este pacote NÃO faz: não exclui registro algum, não decide inclusão e 
 o teste de fidelidade. As contagens que produz são DERIVADAS e devem ser declaradas como tal
 nas contagens da busca e no relatório.
 
-Entradas (caminhos do config.toml): o protocolo; o registro das execuções (`[dados]
+Entradas (caminhos do config.toml): o protocolo; o registro das execuções (`[execucao]
 registro`), escrito por `execucoes importar`; o cache da exportação de cada execução
-(`[dados] execucoes`); o arquivo de sementes (`[documentos] sementes`); a cópia da coleção
-do Zotero (`[dados] zotero`).
+(`[temporarios] execucoes`); o arquivo de sementes (`[protocolo] sementes`); a cópia da coleção
+do Zotero (`[temporarios] zotero`).
 
 Saídas (`[saidas]` do config.toml): registros, contagens da busca, ordem de filtragem,
 fidelidade por expressão, visão de leitura da sensibilidade por base e perda completa por
-base. O juízo da sensibilidade (`elegivel`, `facetas`, `nota`) fica em `[analise]`,
-versionado.
+base. O juízo da sensibilidade (`elegivel`, `facetas`, `nota`) fica em `[execucao]
+sensibilidade`, versionado.
 
 Deduplicação: `registros deduplicar` move as repetições das coleções de execução para a
 subcoleção `duplicatas` do Zotero, por DOI ou título normalizado, e grava a contagem em
@@ -83,7 +83,7 @@ class Busca:
         # do registro de execuções.
         self.sigla_de_bd = {b["id"]: b["sigla"] for b in d["bases"]}
         self.bd_de = {b["sigla"]: b["id"] for b in d["bases"]}
-        self.registro = self.config.caminho("dados.registro")
+        self.registro = self.config.caminho("execucao.registro")
         problemas = prova_da_composicao(self.grupos, d["papeis"], self.faceta_de)
         if problemas:
             raise Reprovado("composição das expressões incoerente: " + "; ".join(problemas))

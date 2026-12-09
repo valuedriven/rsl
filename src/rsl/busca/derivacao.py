@@ -84,7 +84,7 @@ def vocabulario_da_base(b, sigla):
     if comp.indecidiveis:
         raise Reprovado(f"{sigla}: flexão indecidível — " + "; ".join(
             f"{e.termo!r} ({e.idioma}): {e.motivo}" for e in comp.indecidiveis)
-            + f"; declarar a exceção em `{b.ctx.config.valor('dados.flexoes')}`")
+            + f"; declarar a contagem em `{b.ctx.config.valor('protocolo.termos')}`")
 
     def calcula():
         facetas = {}

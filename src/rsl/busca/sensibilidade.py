@@ -1,11 +1,11 @@
 """Expressão de controle de sensibilidade: a fração da expressão de controle que a executada não recupera, com a amostra
 a classificar à mão.
 
-O arquivo versionado (`[analise] sensibilidade`) guarda a amostra, em TOML: o que se
+O arquivo versionado (`[execucao] sensibilidade`) guarda a amostra, em TOML: o que se
 calcula (DOI, ano, título, palavras-chave e o link para a visão de leitura) vem primeiro e o
 que o pesquisador preenche (`facetas`, `nota` e `elegivel`) fecha a entrada. A chave se
-calcula na leitura, do DOI ou do título. O `resumo` é o link para a visão de leitura em
-temporários, não o texto: fica em toda entrada da amostra, inclusive na classificada. A
+calcula na leitura, do DOI ou do título. O `resumo` é o nome do arquivo da visão de leitura
+(`[saidas] leitura_sensibilidade`) em temporários, sem a pasta, não o texto: fica em toda entrada da amostra, inclusive na classificada. A
 entrada sem classificação recebe `facetas` pré-preenchida com os termos que o casamento
 local reconhece no título, nas palavras-chave e no resumo, uma lista por faceta reconhecida;
 as não reconhecidas ficam ausentes e a sugestão não fecha a classificação. A perda completa e
@@ -52,7 +52,8 @@ CABECALHO = """# Sensibilidade da base {base} — amostra da {expressao_controle
 # facetas não reconhecidas ficam ausentes e só a revisão do pesquisador fecha a classificação.
 # `doi`, `ano`, `titulo`, `palavras_chave` e `resumo` são calculados: `doi` e `titulo` não se
 # editam, porque a chave (calculada na leitura, do DOI ou do título) muda com eles. `resumo` é
-# o link para a visão de leitura em temporários e permanece depois da classificação. A ordem é
+# o nome do arquivo da visão de leitura em temporários (sem a pasta: o caminho se escreve só
+# no config.toml) e permanece depois da classificação. A ordem é
 # a de leitura (ou a do título, sem a cópia das sementes): a regravação a refaz e preserva só
 # a classificação das chaves que continuam na perda.
 # `[[fora_da_amostra]]` guarda a classificação de chave que deixou a amostra sem deixar a
@@ -415,12 +416,12 @@ def ordem_de_leitura(registros, caminho_zotero):
     cópia não existe ou não traz semente com texto, e a ordem fica a do título."""
     caminho = pathlib.Path(caminho_zotero)
     if not caminho.exists():
-        return None, (f"a cópia de `[dados] zotero` ({relativo(caminho)}) não existe; a "
+        return None, (f"a cópia de `[temporarios] zotero` ({relativo(caminho)}) não existe; a "
                       f"ordem fica a do título. Para ordenar por semelhança, rodar "
                       f"{Z.CMD_COPIAR}")
     sementes = sementes_de_texto(caminho)
     if not sementes:
-        return None, (f"a cópia de `[dados] zotero` não traz semente com texto; a ordem fica "
+        return None, (f"a cópia de `[temporarios] zotero` não traz semente com texto; a ordem fica "
                       f"a do título. Para refazê-la, rodar {Z.CMD_COPIAR}")
     textos = [texto_do(r) for r in registros]
     vetores = _tfidf(sementes + textos)
@@ -638,9 +639,9 @@ def sensibilidade(b, base=None):
         print("  Este é o TAMANHO da perda, não a fração que decide: o protocolo decide pela "
               "fração ELEGÍVEL da amostra, classificada à mão.")
 
-        # O juízo do pesquisador só se grava em `[analise]`, versionada: é o único caminho
+        # O juízo do pesquisador só se grava em `[execucao] sensibilidade`, versionada: é o único caminho
         # que o código conhece para a sensibilidade.
-        rel = b.config.analise("sensibilidade", base=sigla)
+        rel = b.config.execucao("sensibilidade", base=sigla)
         recusa_csv_antigo(rel)
         anterior_amostra, anterior_fora = classificacao_anterior(rel, b)
         relata_descartadas({**anterior_fora, **anterior_amostra},
@@ -652,7 +653,7 @@ def sensibilidade(b, base=None):
         amostra = amostra_sistematica(ordenados, passo)
         da_amostra = [r for r in ordenados if chave_dedup(r) in amostra]
         perda_por_chave = {chave_dedup(r): r for r in perdidos}
-        notas, motivo = ordem_de_leitura(da_amostra, b.config.caminho("dados.zotero"))
+        notas, motivo = ordem_de_leitura(da_amostra, b.config.caminho("temporarios.zotero"))
         if notas is None:
             notas = [(r, None) for r in da_amostra]
             print(f"  ordem de leitura: {motivo}")
@@ -689,7 +690,7 @@ def sensibilidade(b, base=None):
                   f"{', '.join(x['chave'] for x in fora)}")
         leitura = grava_leitura(b, sigla, notas, motivo)
         grava_atomico(rel, texto_sensibilidade(sigla, entradas, fora,
-                                               link=relativo(leitura)))
+                                               link=leitura.name))
         onde = relativo(rel)
 
         perda_rel = grava_perda(b, sigla, ordenados)

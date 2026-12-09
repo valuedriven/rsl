@@ -43,9 +43,9 @@ def elegivel(linha):
 
 def le_amostra(b, sigla):
     """Entradas de `[[amostra]]` do TOML, todas classificadas; DADOS se faltar."""
-    rel = b.config.analise("sensibilidade", base=sigla)
+    rel = b.config.execucao("sensibilidade", base=sigla)
     if not rel.exists():
-        raise DadosInvalidos(f"{relativo(rel)} não existe (`[analise] sensibilidade`): rode "
+        raise DadosInvalidos(f"{relativo(rel)} não existe (`[execucao] sensibilidade`): rode "
                              f"`python3 -m rsl sensibilidade medir {sigla}` e "
                              f"classifique a amostra nele")
     amostra = le_arquivo_sensibilidade(rel, b)["amostra"]

@@ -9,6 +9,7 @@ conferidas. O procedimento gravado é saída: confere-se por igualdade com a ger
 """
 
 import functools
+import pathlib
 
 from . import config as _config
 from . import gramatica as G
@@ -18,7 +19,7 @@ from .cobertura import (cobertura_por_faceta, listas_a_mao, cobertura_base, maio
                         subsumidos_na_base)
 from .erros import DadosInvalidos, ProtocoloInvalido
 from .derivado import base_derivada
-from .flexao import le_excecoes, orfas
+from .flexao import le_excecoes, orfas, relatos_de_contagem
 from .geracao import candidatos, problemas_atribuicao, problemas_str
 from .leitura import (LINHAS, confere_referencia_curta, lingua_nativa,
                       referencia_curta_sugerida)
@@ -95,21 +96,63 @@ def problemas_bases(ctx, d, igualdade=True):
     return problemas
 
 
+_ARQUIVO_DO_REGISTRO = {"consultas": "registro de consultas (`[execucao] consultas`)",
+                        "termos": "arquivo de termos (`[protocolo] termos`)"}
+
+
 def problemas_sincronia(d, tabelas, ausente=False):
-    """O registro em disco tem exatamente uma tabela por termo do quadro: nomeia cada termo
-    do quadro ausente do registro e cada tabela sem termo no quadro. O registro se
-    sincroniza, sem busca, por `termos validar --gravar`; a busca efetiva é de `termos buscar
-    --gravar`. Registro ausente é um problema só."""
-    from .termos.registro import diferenca                          # noqa: PLC0415
+    """Os dois arquivos (registro de consultas e arquivo de termos) têm, em disco, exatamente
+    uma tabela por termo do quadro: nomeia cada termo do quadro ausente de um deles e cada
+    tabela sem termo no quadro. Os arquivos se sincronizam, sem busca, por `termos validar
+    --gravar`; a busca efetiva é de `termos buscar --gravar`. Registro ausente é um problema
+    só."""
+    from .termos.registro import chave, chave_de, diferenca         # noqa: PLC0415
     cmd = ("python3 -m rsl termos validar --gravar (sincroniza, sem busca; a busca efetiva é "
            "python3 -m rsl termos buscar --gravar)")
     if ausente:
-        return [f"registro da validação ausente — rode  {cmd}"]
+        return [f"registro das consultas e arquivo de termos ausentes — rode  {cmd}"]
     ausentes, excedentes = diferenca(d, tabelas)
-    saida = [f"registro da validação dessincronizado: termo do quadro {t!r} ({fid}, "
-             f"{idioma}) ausente do registro — rode  {cmd}" for fid, idioma, t in ausentes]
-    saida += [f"registro da validação dessincronizado: tabela de {t!r} ({fid}, {idioma}) "
-              f"sem termo no quadro — rode  {cmd}" for fid, idioma, t in excedentes]
+    em = {chave_de(t): t.get("_em") for t in tabelas or []}
+    saida = []
+    for fid, idioma, t in ausentes:
+        faltam = sorted({"consultas", "termos"} - (em.get(chave(fid, idioma, t)) or set()))
+        onde = " e ".join(_ARQUIVO_DO_REGISTRO[x] for x in faltam)
+        saida.append(f"registro dessincronizado: termo do quadro {t!r} ({fid}, {idioma}) "
+                     f"ausente do {onde} — rode  {cmd}")
+    saida += [f"registro dessincronizado: tabela de {t!r} ({fid}, {idioma}) sem termo no "
+              f"quadro — rode  {cmd}" for fid, idioma, t in excedentes]
+    return saida
+
+
+def problemas_equivale(d, tabelas):
+    """`equivale` do arquivo de termos: cada termo citado, na forma `"<termo> (<idioma>)"`,
+    é termo do quadro, da mesma faceta e em idioma diferente do da tabela. Termo ausente do
+    quadro, de outra faceta ou no mesmo idioma reprova, nomeando a tabela e o termo citado. A
+    equivalência é declaração do pesquisador: não precisa ser recíproca."""
+    import re                                                      # noqa: PLC0415
+    forma = re.compile(r"^(.*\S)\s*\(([^()]+)\)$")
+    por_faceta = {f["id"]: {(i, normaliza_termo(t)) for i in d["idiomas"]
+                            for t in f["termos"][i]} for f in d["tabelas"]}
+    todos = {(i, normaliza_termo(t)): f["id"] for f in d["tabelas"] for i in d["idiomas"]
+             for t in f["termos"][i]}
+    saida = []
+    for t in tabelas or []:
+        for citado in t.get("equivale", []):
+            onde = f"{t['termo_informado']!r} ({t['faceta']}, {t['idioma']})"
+            m = forma.match(citado.strip())
+            if not m:
+                saida.append(f"`equivale` de {onde}: {citado!r} fora da forma "
+                             f"`<termo> (<idioma>)`")
+                continue
+            termo, idioma = m.group(1).strip(), m.group(2).strip()
+            chave = (idioma, normaliza_termo(termo))
+            if idioma == t["idioma"]:
+                saida.append(f"`equivale` de {onde}: {citado!r} está no mesmo idioma; a "
+                             f"equivalência é entre idiomas")
+            elif chave not in por_faceta.get(t["faceta"], set()):
+                outra = todos.get(chave)
+                saida.append(f"`equivale` de {onde}: {citado!r} não é termo do quadro da "
+                             f"{t['faceta']}" + (f" (está na {outra})" if outra else ""))
     return saida
 
 
@@ -134,6 +177,7 @@ def problemas_classificacao(ctx, d):
     except DadosInvalidos as e:
         return saida + [Problema(str(e), Saida.DADOS)]
     saida += [Problema(x) for x in problemas_sincronia(d, tabelas, tabelas is None)]
+    saida += [Problema(x) for x in problemas_equivale(d, tabelas)]
     if validacao_completa(d, tabelas):
         saida += [Problema(x, tipo=A.CLASSIFICACAO) for x in divergencias_estritas(d, tabelas)]
     return saida
@@ -291,10 +335,122 @@ def problemas_documentos(cfg, ligada=True):
             if chave not in _config.NA_CARGA and (motivo := _config.ausente(cfg, chave))]
 
 
+# Fora da conferência de caminho literal: o `.gitignore` e o `config.toml` (onde o caminho se
+# escreve) e as changes do OpenSpec, ativas e arquivadas, que planejam a mudança de lugar.
+LITERAL_FORA = (".gitignore", "openspec/changes/")
+
+
+def caminhos_configurados(cfg, d=None):
+    """{caminho resolvido (relativo à raiz, com `/`): chave na forma do arquivo} de cada chave
+    de caminho do `config.toml`, derivado do esquema, sem lista própria. `{sigla}` e `{base}`
+    se expandem para as bases do protocolo e `{expressao}` para as suas expressões; padrão
+    sem protocolo lido fica de fora. A `pasta` de cada entidade fica de fora: é um nome só,
+    e a conferência é de caminho, não de palavra."""
+    siglas = [b["sigla"] for b in (d or {}).get("bases", [])]
+    expressoes = list((d or {}).get("expressoes", []))
+    saida = {}
+    for secao in (*_config.ENTIDADES, "gestao.plano", "temporarios", "saidas"):
+        for chave in _config.folhas(secao):
+            if chave.endswith(".pasta"):
+                continue
+            valor = cfg.valor(chave)
+            if not isinstance(valor, str):
+                continue
+            if chave.startswith("saidas."):
+                valor = f"{cfg.valor('saidas.pasta')}/{valor}"
+            marcas = {"sigla": siglas, "base": [x.lower() for x in siglas],
+                      "expressao": [x.lower() for x in expressoes]}
+            variantes = [valor]
+            for marca, valores in marcas.items():
+                if "{" + marca + "}" in valor:
+                    variantes = [v.replace("{" + marca + "}", x) for v in variantes
+                                 for x in valores]
+            for v in variantes:
+                if "{" in v:
+                    continue
+                saida[pathlib.PurePosixPath(v).as_posix().rstrip("/")] = _config.rotulo(chave)
+    return saida
+
+
+def _ignorados():
+    """Os padrões do `.gitignore` da raiz (sem comentário, linha vazia nem negação)."""
+    arq = _config.RAIZ / ".gitignore"
+    if not arq.is_file():
+        return []
+    linhas = [x.strip() for x in arq.read_text(encoding="utf-8").splitlines()]
+    return [x for x in linhas if x and not x.startswith(("#", "!"))]
+
+
+def arquivos_versionados():
+    """Caminhos (relativos à raiz) dos arquivos do repositório: a árvore da raiz, sem `.git` e
+    sem o que o `.gitignore` da raiz ignora (padrão por nome ou por pasta, com `*`). Percorre
+    o sistema de arquivos, sem subprocesso: o arquivo novo, ainda não adicionado ao git, também
+    é conferido."""
+    import fnmatch                                                 # noqa: PLC0415
+    import os                                                      # noqa: PLC0415
+    padroes = _ignorados()
+
+    def ignorado(rel, pasta):
+        nome = rel.rsplit("/", 1)[-1]
+        for pad in padroes:
+            so_pasta = pad.endswith("/")
+            pad = pad.rstrip("/")
+            if so_pasta and not pasta:
+                continue
+            alvo = rel if "/" in pad else nome
+            if fnmatch.fnmatch(alvo, pad.lstrip("/")):
+                return True
+        return False
+    saida = []
+    raiz = str(_config.RAIZ)
+    for atual, pastas, nomes in os.walk(raiz):
+        relativo = os.path.relpath(atual, raiz).replace(os.sep, "/")
+        prefixo = "" if relativo == "." else relativo + "/"
+        pastas[:] = sorted(p for p in pastas
+                           if p != ".git" and not ignorado(prefixo + p, True))
+        saida += [prefixo + n for n in sorted(nomes) if not ignorado(prefixo + n, False)]
+    return saida
+
+
+def problemas_caminho_literal(cfg, d=None, ligada=True, arquivos=None):
+    """Arquivo versionado que contém o caminho resolvido de uma chave de caminho do
+    `config.toml`, nomeando arquivo, linha e a chave a citar em lugar do caminho. O caminho se
+    escreve só no `config.toml`; os demais arquivos citam a chave. `arquivos` substitui a lista
+    do git (autoteste). `ligada=False` desliga a regra (para o autoteste provar que o caso
+    falha sem ela)."""
+    if not ligada:
+        return []
+    caminhos = caminhos_configurados(cfg, d)
+    if not caminhos:
+        return []
+    # O mais longo primeiro: o caminho de um arquivo prevalece sobre o de uma pasta que o
+    # contém, e cada ocorrência se relata uma vez.
+    ordem = sorted(caminhos, key=len, reverse=True)
+    saida = []
+    for rel in (arquivos_versionados() if arquivos is None else arquivos):
+        if rel == cfg.nome or rel == _config.NOME or any(
+                rel == f or rel.startswith(f) for f in LITERAL_FORA):
+            continue
+        arq = _config.RAIZ / rel
+        try:
+            texto = arq.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        for n, linha in enumerate(texto.splitlines(), 1):
+            restante = linha
+            for caminho in ordem:
+                if caminho in restante:
+                    saida.append(Problema(
+                        f"{rel}:{n}: caminho {caminho!r} escrito fora do {cfg.nome}; citar "
+                        f"a chave `{caminhos[caminho]}`"))
+                    restante = restante.replace(caminho, "")
+    return saida
+
+
 def fora_da_pasta(ctx, d):
     """[(sigla ou None, caminho)] do que fica fora das pastas das bases: arquivo ou subpasta
     estranha na pasta de uma base (além dos quatro de nome fixo) e, quando o padrão
-    `[documentos] buscas` termina na sigla, entrada da pasta das bases que não é pasta de
+    `[execucao] buscas` termina na sigla, entrada da pasta das bases que não é pasta de
     uma sigla da tabela de bases. Nomeada para que o autoteste a desligue."""
     saida = []
     for b in d["bases"]:
@@ -396,6 +552,7 @@ def conferir(ctx):
 
     resultado = Resultado(Problema(p) for p in problemas)
     resultado += problemas_documentos(ctx.config)
+    resultado += problemas_caminho_literal(ctx.config, d)
     resultado += problemas_classificacao(ctx, d)
     # A forma de cada base é parte da coerência do documento: procedimento de busca ilegível
     # ou fora do protocolo reprova só a sua base, e a pasta da base é fechada.
@@ -547,6 +704,12 @@ def relatos(ctx, d, estrutural=True):
         saida.append(Relato(f"exceção de flexão órfã: {termo!r} ({idioma}) não está em "
                             f"nenhuma STR nem em subconjunto ou forma curada de base alguma",
                             A.FLEXAO_ORFA))
+    try:
+        for tipo, texto in relatos_de_contagem(ctx, d):
+            saida.append(Relato(
+                texto, A.CONTAGEM_REDUNDANTE if tipo == "redundante" else A.PALAVRA_CANDIDATA))
+    except ProtocoloInvalido:
+        pass                              # já reprovado: o arquivo de termos é ilegível
     for b in d["bases"]:
         sigla = b["sigla"]
         base = derivadas.get(sigla)

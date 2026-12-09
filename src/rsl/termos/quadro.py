@@ -1,6 +1,6 @@
 """Edição do quadro terminológico pelo `--gravar` de `termos validar` e de `termos buscar`.
 
-As ações vêm do registro da validação (`[dados] validacao`), na ordem:
+As ações vêm do registro da validação (`[execucao] consultas`), na ordem:
 
 0. **retirar** a ocorrência duplicada da mesma forma no QT: sobrevive a da linha
    "Descritores correspondentes", senão a de "Termos sinônimos ou relacionados", senão a de

@@ -278,14 +278,14 @@ def _medida_cobertura_campo(ctx):
 def _medida_controle_terminologico(ctx):
     from ..termos import registro as R                              # noqa: PLC0415
     d = ctx.protocolo()
-    tabelas = R.sincroniza(d, R.le(ctx.texto_validacao,
-                                   relativo(ctx.config.caminho("dados.validacao"))))
+    tabelas = R.sincroniza(d, R.le(ctx.texto_validacao, ctx.caminhos_termos))
     if not tabelas:
         raise SemDado("o protocolo não tem termo a validar")
     feitas = sum(1 for t in tabelas if R.decidido(t))
     return Medida(valor=feitas / len(tabelas), limiar=None,
-                  origem="registro da validação (`[dados] validacao`)",
-                  data=_data_de_arquivo(ctx.config.caminho("dados.validacao")),
+                  origem="registro de consultas e arquivo de termos (`[execucao] consultas`, "
+                         "`[protocolo] termos`)",
+                  data=_data_de_arquivo(ctx.config.caminho("execucao.consultas")),
                   detalhe=f"{feitas}/{len(tabelas)} termos com aceite do ReT")
 
 
@@ -347,8 +347,8 @@ def _medida_contagens(ctx):
         detalhe += ("; execução defasada: "
                     + "; ".join(f"{s} {e} ({m})" for s, e, m in defasadas))
     return Medida(valor=por_base, limiar=None,
-                  origem="registro das execuções (`[dados] registro`)",
-                  data=_data_de_arquivo(ctx.config.caminho("dados.registro")),
+                  origem="registro das execuções (`[execucao] registro`)",
+                  data=_data_de_arquivo(ctx.config.caminho("execucao.registro")),
                   estado="defasado" if defasadas else "medido", detalhe=detalhe)
 
 

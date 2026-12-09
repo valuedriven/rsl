@@ -248,7 +248,7 @@ def panorama_resumo_falhas(ctx, g):
     with _trocada(S, "coletar", conta_coleta):
         estado = S.coletar(ctx)
     s = copy.deepcopy(estado)
-    juizo = {"secao": "analise", "chave": "analise.sensibilidade", "rotulo": "sensibilidade",
+    juizo = {"secao": "analise", "chave": "execucao.sensibilidade", "rotulo": "sensibilidade",
              "caminho": "analise/sensibilidade_autoteste.toml", "estado": "ausente",
              "consequencia": "juízo do pesquisador ausente"}
     saidas = [{"secao": "saidas", "chave": "saidas.fidelidade", "rotulo": "fidelidade",

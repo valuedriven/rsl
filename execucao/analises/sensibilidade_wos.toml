@@ -1,0 +1,577 @@
+# Sensibilidade da base wos — amostra da sonda a classificar à mão.
+#
+# Edite `elegivel` (vazio, "yes" ou "no"), `facetas` e `nota` (texto livre) de cada
+# [[amostra]]. Nas entradas ainda sem classificação, `facetas` traz, por faceta reconhecida, a
+# lista dos termos que o casamento local encontrou no título, nas palavras-chave e no resumo:
+# é a evidência da sugestão, não a classificação. Confira os termos e troque a lista por
+# `true` ou `false` em cada faceta do protocolo, uma por linha (`facetas.FCT1 = true`); as
+# facetas não reconhecidas ficam ausentes e só a revisão do pesquisador fecha a classificação.
+# `doi`, `ano`, `titulo`, `palavras_chave` e `resumo` são calculados: `doi` e `titulo` não se
+# editam, porque a chave (calculada na leitura, do DOI ou do título) muda com eles. `resumo` é
+# o link para a visão de leitura em temporários e permanece depois da classificação. A ordem é
+# a de leitura (ou a do título, sem a cópia das sementes): a regravação a refaz e preserva só
+# a classificação das chaves que continuam na perda.
+# `[[fora_da_amostra]]` guarda a classificação de chave que deixou a amostra sem deixar a
+# perda; não se edita e não traz `resumo`.
+
+
+[[amostra]]
+doi = "10.1109/ACCESS.2021.3104293"
+ano = "2021"
+titulo = "ProGOMap: Automatic Generation of Mappings From Property Graphs to Ontologies"
+palavras_chave = "Ontologies; Resource description framework; Semantics; Data models; Measurement; OWL; ontology engineering; ontology alignment; Object recognition; Relational databases; graph model heterogeneity; Property graph database; resource description framework"
+resumo = "leitura_sensibilidade_wos.md"
+facetas.FCT1 = ["ontology", "ontologies"]
+facetas.FCT2 = ["learning"]
+nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = "10.1109/COMPSAC51774.2021.00029"
+ano = "2021"
+titulo = "Enhancing Student Learning Through an Open Educational Resource Competition"
+palavras_chave = "competition-based learning; flipped learning; OER"
+resumo = "leitura_sensibilidade_wos.md"
+facetas.FCT1 = ["taxonomy"]
+facetas.FCT2 = ["teaching-learning", "teaching", "learning"]
+nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = "10.1007/978-981-13-3140-4_1"
+ano = "2019"
+titulo = "Integrating Ontology Learning and R for Providing Services Efficiently in Cities"
+palavras_chave = "Semantic web; Ontology learning; Protege; MySQL; R language"
+resumo = "leitura_sensibilidade_wos.md"
+facetas.FCT1 = ["ontology", "knowledge representation"]
+facetas.FCT2 = ["learning"]
+nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = "10.1177/01655515221137874"
+ano = "2025"
+titulo = "Automatic knowledge exchange between ontologies and semantic graphs"
+palavras_chave = "Automatic knowledge exchange; ontology; ontology fixing; ontology quality; OQUARE; semantic graph"
+resumo = "leitura_sensibilidade_wos.md"
+facetas.FCT1 = ["ontology", "ontologies"]
+facetas.FCT2 = ["learning"]
+nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = "10.1080/09500693.2022.2128930"
+ano = "2022"
+titulo = "Development and evaluation of an online course on nanotechnology for the professional development of chemistry teachers"
+palavras_chave = "Assessment; Chemistry education; CURRICULUM; EDUCATION; Evaluation; High-School curriculum; NANOSCALE SCIENCE; Nanotechnology; Professional development; SCIENCE-AND-TECHNOLOGY; SOLO taxonomy; STUDENTS"
+resumo = "leitura_sensibilidade_wos.md"
+facetas.FCT1 = ["taxonomy"]
+facetas.FCT2 = ["education", "learning"]
+nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = "10.9781/ijimai.2026.6499"
+ano = "2026"
+titulo = "A Practical Cybersecurity Ontology Generator Based on Hierarchical Clustering and Multi-Way Tree"
+palavras_chave = "Ontology Learning; Ontology Engineering; Cybersecurity; Hierarchical Clustering; Multi-Way Tree"
+resumo = "leitura_sensibilidade_wos.md"
+facetas.FCT1 = ["ontology"]
+facetas.FCT2 = ["learning"]
+nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = "10.14689/ejer.2017.69.5"
+ano = "2017"
+titulo = "Analysis of Attainments and Evaluation Questions in Sociology Curriculum according to the SOLO Taxonomy"
+palavras_chave = "analysis of SOLO taxonomy; curriculum; sociology course"
+resumo = "leitura_sensibilidade_wos.md"
+facetas.FCT1 = ["taxonomy"]
+facetas.FCT2 = ["education", "learning"]
+nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = "10.1155/2019/1483294"
+ano = "2019"
+titulo = "Large-Scale Coarse-to-Fine Object Retrieval Ontology and Deep Local Multitask Learning"
+palavras_chave = ""
+resumo = "leitura_sensibilidade_wos.md"
+facetas.FCT1 = ["ontology"]
+facetas.FCT2 = ["learning"]
+nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = "10.1007/978-3-319-93882-0_6"
+ano = "2019"
+titulo = "Learning to Code and Collaborate in a Web Environment"
+palavras_chave = "Collaborative learning; LANGUAGES; Learning programming; Web collaborative tools"
+resumo = "leitura_sensibilidade_wos.md"
+facetas.FCT1 = ["taxonomy"]
+facetas.FCT2 = ["teaching", "learning"]
+nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = "10.1016/j.eswa.2019.02.014"
+ano = "2019"
+titulo = "A learning-based ontology alignment approach using inductive logic programming"
+palavras_chave = "Semantic web; Ontology alignment; Ontology matching; THESAURUS; Inductive logic programming; Ontology mapping learning"
+resumo = "leitura_sensibilidade_wos.md"
+facetas.FCT1 = ["thesaurus", "ontology", "ontologies"]
+facetas.FCT2 = ["learning"]
+nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = "10.3390/systems14081001"
+ano = "2026"
+titulo = "Systems Thinking in Higher Education: A Conceptual Model of the Micro-Credentials Ecosystem"
+palavras_chave = "adult learning; complex adaptive systems; higher education; lifelong learning; micro-credentials; SKILLS; STUDENT; sustainable development goals; systems thinking"
+resumo = "leitura_sensibilidade_wos.md"
+facetas.FCT1 = ["conceptual model"]
+facetas.FCT2 = ["education", "teaching", "learning"]
+nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = "10.1007/s11042-024-18253-5"
+ano = "2024"
+titulo = "Improving patient centric data retrieval and cyber security in healthcare: privacy preserving solutions for a secure future"
+palavras_chave = "Cyber security; Healthcare industry; Hierarchical learning; Medical images retrieval; Model-based security solutions; Ontology-based retrieval algorithm; Patient data; Security awareness; Security infrastructure; Sensitive patient data"
+resumo = "leitura_sensibilidade_wos.md"
+facetas.FCT1 = ["ontology"]
+facetas.FCT2 = ["learning"]
+nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = "10.1017/9781108669429"
+ano = "2020"
+titulo = "Theorizing the Governance of Higher Education Beyond the 'Republic of Scholars' Ontology"
+palavras_chave = "ACADEMIC CAPITALISM; DIFFUSION; INSTITUTIONAL ISOMORPHISM; INTERNATIONALIZATION; MANAGERIALISM; PERSPECTIVE; POLICY CONVERGENCE; QUALITY-ASSURANCE; REGULATORY STATE; UNIVERSITY"
+resumo = "leitura_sensibilidade_wos.md"
+facetas.FCT1 = ["ontology"]
+facetas.FCT2 = ["education"]
+nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = "10.1109/AIKE48582.2020.00031"
+ano = "2020"
+titulo = "Explainable and Adaptable Augmentation in Knowledge Attention Network for Multi-Agent Deep Reinforcement Learning Systems"
+palavras_chave = "Artificial Intelligence; Explainable Adaptable Knowledge Attention Network; Knowledge Engineering; Multi-agent Deep Reinforcement Learning; Transfer Learning"
+resumo = "leitura_sensibilidade_wos.md"
+facetas.FCT1 = ["ontology"]
+facetas.FCT2 = ["learning"]
+nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = "10.1109/ICIC53490.2021.9693091"
+ano = "2021"
+titulo = "Reinforcement Learning for Dialogue Generation: A Systematic Literature Review"
+palavras_chave = "Artificial Intelligence(AI); Deep Learning(DL); Deep Neural Network(DNN); Deep Reinforcement Learning(DRL); Machine Learning(ML); Markov Decision Process (MDP); maximum-likelihood estimation(MLE); MODEL; Neural Network(NN); NEURAL-NETWORKS; Partially Observable Markov Decision Process (POMDP); Reinforcement Learning(RL)"
+resumo = "leitura_sensibilidade_wos.md"
+facetas.FCT1 = ["taxonomy"]
+facetas.FCT2 = ["learning"]
+nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = "10.1007/978-3-031-93999-0_1"
+ano = "2025"
+titulo = "Artificial Intelligence in Special Education: Enhancing IEP Design with CONALI & ChatGPT"
+palavras_chave = "AIEd; ChatGPT; CONALI; IEP"
+resumo = "leitura_sensibilidade_wos.md"
+facetas.FCT1 = ["ontology"]
+facetas.FCT2 = ["education", "teaching", "learning"]
+nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = "10.1016/j.rineng.2026.110732"
+ano = "2026"
+titulo = "AI-driven framework for enhancing water quality engineering experimentation"
+palavras_chave = "Artificial intelligence; Closed-loop feedback; Experimental pedagogy; Personalized learning pathways; Water quality engineering"
+resumo = "leitura_sensibilidade_wos.md"
+facetas.FCT1 = ["taxonomy"]
+facetas.FCT2 = ["education", "learning"]
+nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = "10.2478/fcds-2020-0011"
+ano = "2020"
+titulo = "Mining Cardinality Restrictions in OWL"
+palavras_chave = "Semantic Web; FRAMEWORK; ontology learning; ONTOLOGY; cardinality restrictions; frequency estimation; kernel density estimation"
+resumo = "leitura_sensibilidade_wos.md"
+facetas.FCT1 = ["ontology"]
+facetas.FCT2 = ["learning"]
+nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = ""
+ano = "2018"
+titulo = "Feature-based Transportation Sentiment Analysis Using Fuzzy Ontology and SentiWordNet"
+palavras_chave = "Feature extraction; Fuzzy ontology; Intelligent transportation system; Sentiment Analysis"
+resumo = "leitura_sensibilidade_wos.md"
+facetas.FCT1 = ["ontology"]
+facetas.FCT2 = ["learning"]
+nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = "10.2147/AMEP.S594899"
+ano = "2026"
+titulo = "How to Implement Structured Case-Based Resource Sessions Within the Medical Curriculum"
+palavras_chave = "active learning; case-based learning; case-based resource sessions; clinical reasoning; medical education; problem-based learning"
+resumo = "leitura_sensibilidade_wos.md"
+facetas.FCT1 = ["taxonomy"]
+facetas.FCT2 = ["education", "learning"]
+nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = ""
+ano = "2018"
+titulo = "Does William Shakespeare REALLY Write Hamlet? Knowledge Representation Learning with Confidence"
+palavras_chave = "BASE; DBPEDIA"
+resumo = "leitura_sensibilidade_wos.md"
+facetas.FCT1 = ["knowledge representation", "knowledge representations"]
+facetas.FCT2 = ["learning"]
+nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = "10.3390/su16188211"
+ano = "2024"
+titulo = "Competence in Unsustainability Resolution-A New Paradigm"
+palavras_chave = "sustainable development; FRAMEWORK; MANAGEMENT; PERSPECTIVE; INSTITUTIONS; COMPLEXITY; complexity; ANTHROPOCENE; SUSTAINABILITY; curriculum development; policy design and evaluation; WATER; CRITERIA; SYSTEM DYNAMICS"
+resumo = "leitura_sensibilidade_wos.md"
+facetas.FCT1 = ["taxonomy"]
+facetas.FCT2 = ["education", "learning"]
+nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = "10.1109/ACCESS.2024.3420731"
+ano = "2024"
+titulo = "STEM-Based Bayesian Computational Learning Model-BCLM for Effective Learning of Bayesian Statistics"
+palavras_chave = "machine learning; decision making; engineering education; Bloom's taxonomy; computational thinking; project management; Bayes' theorem; computer simulations; frequentist; intelligent systems design; risk analysis"
+resumo = "leitura_sensibilidade_wos.md"
+facetas.FCT1 = ["taxonomy"]
+facetas.FCT2 = ["education", "learning"]
+nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = "10.1109/ICCIA.2018.00027"
+ano = "2018"
+titulo = "Defeats GAN: A Simpler Model Outperforms in Knowledge Representation Learning"
+palavras_chave = "Knowledge representation; negative sampling; dynamic learning rate; multiprocessing; parallel computing"
+resumo = "leitura_sensibilidade_wos.md"
+facetas.FCT1 = ["knowledge representation"]
+facetas.FCT2 = ["learning"]
+nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = "10.1097/CIN.0000000000000436"
+ano = "2018"
+titulo = "Ontology Development for Patient Education Documents Using a Professional- and Patient-Oriented Delphi Method"
+palavras_chave = "Ontologies; Delphi technique; Patient education; EMPOWERMENT; HEALTH-EDUCATION; Knowledge bases; Patient education materials"
+resumo = "leitura_sensibilidade_wos.md"
+facetas.FCT1 = ["ontology", "ontologies"]
+facetas.FCT2 = ["education"]
+nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = "10.1016/j.compedu.2019.103617"
+ano = "2019"
+titulo = "The Influence of Values on E-learning Adoption"
+palavras_chave = "PLS-SEM; e-learning; Technology adoption; SOCIAL MEDIA; GENDER-DIFFERENCES; USER ACCEPTANCE; TECHNOLOGY ACCEPTANCE MODEL; INFORMATION-TECHNOLOGY; UTAUT; SELF-DETERMINATION THEORY; UNIFIED THEORY; CONTINUANCE INTENTION; Cross-cultural projects; Culture and values; NATIONAL CULTURE"
+resumo = "leitura_sensibilidade_wos.md"
+facetas.FCT1 = ["conceptual model"]
+facetas.FCT2 = ["education", "learning"]
+nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = "10.1109/TCYB.2023.3234077"
+ano = "2024"
+titulo = "A Condition Knowledge Representation and Feedback Learning Framework for Dynamic Optimization of Integrated Energy Systems"
+palavras_chave = "Cogeneration; Condition knowledge representation; Costs; deep contrastive network; dynamic optimization; Dynamic scheduling; integrated energy system (IES); Job shop scheduling; Knowledge representation; Load modeling; Optimization; reinforcement learning (RL)"
+resumo = "leitura_sensibilidade_wos.md"
+facetas.FCT1 = ["knowledge representation"]
+facetas.FCT2 = ["learning"]
+nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = "10.1109/ACCESS.2021.3091394"
+ano = "2021"
+titulo = "Sentence-Level Aspect-Based Sentiment Analysis for Classifying Adverse Drug Reactions (ADRs) Using Hybrid Ontology-XLNet Transfer Learning"
+palavras_chave = "adverse drug reactions (ADRs); Aspect; CLASSIFICATION; Data mining; Drugs; Feature extraction; Ontologies; ontology; sentiment analysis; Sentiment analysis; Social networking (online); Task analysis; transfer learning; XLNet"
+resumo = "leitura_sensibilidade_wos.md"
+facetas.FCT1 = ["ontology", "ontologies"]
+facetas.FCT2 = ["learning"]
+nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = ""
+ano = "2025"
+titulo = "From Selection to Generation: A Survey of LLM-based Active Learning"
+palavras_chave = "LARGE LANGUAGE MODELS"
+resumo = "leitura_sensibilidade_wos.md"
+facetas.FCT1 = ["taxonomy"]
+facetas.FCT2 = ["learning"]
+nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = ""
+ano = "2025"
+titulo = "An Experientially-Mediated Career Development Group Increases Core Competencies and Career Readiness in University Students"
+palavras_chave = "Career development group; experiential learning; HOPE; INTERVENTIONS; model of core competency development; OUTCOMES; THOUGHTS; UNDERGRADUATE STUDENTS; university student"
+resumo = "leitura_sensibilidade_wos.md"
+facetas.FCT1 = ["conceptual model"]
+facetas.FCT2 = ["learning"]
+nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = "10.1007/978-3-031-85067-7_7"
+ano = "2025"
+titulo = "Opinion Analysis Based on a Sentiment Lexical Ontology and Deep Learning Models: Tunisian Dialect Case"
+palavras_chave = "deep learning; ontology; sentiment analysis; annotation; polarity"
+resumo = "leitura_sensibilidade_wos.md"
+facetas.FCT1 = ["ontology"]
+facetas.FCT2 = ["learning"]
+nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = "10.1016/j.knosys.2022.110064"
+ano = "2023"
+titulo = "KEPT: Knowledge Enhanced Prompt Tuning for event causality identification"
+palavras_chave = "MODEL; Attention mechanism; Knowledge representation learning; Prompt tuning; Event causality identification"
+resumo = "leitura_sensibilidade_wos.md"
+facetas.FCT1 = ["knowledge representation"]
+facetas.FCT2 = ["learning"]
+nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = "10.1063/1.5139776"
+ano = "2019"
+titulo = "Robotics-based Learning to Support Computational Thinking Skills in Early Childhood"
+palavras_chave = "Computational Thinking; CURRICULUM; Early Childhood; EDUCATIONAL ROBOTICS; PRESCHOOL-CHILDREN; Robotics; SCHOOL; STUDENTS; Technology in Education"
+resumo = "leitura_sensibilidade_wos.md"
+facetas.FCT1 = ["taxonomy"]
+facetas.FCT2 = ["education", "learning"]
+nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = "10.1145/3503044"
+ano = "2023"
+titulo = "A Survey on Aspect-Based Sentiment Classification"
+palavras_chave = "Aspect-based sentiment classification; attention models; deep learning; EMBEDDINGS; hybrid models; KNOWLEDGE; knowledge-based models; LSTM; MACHINE; NEURAL-NETWORK; PRINCIPLES; REPRESENTATIONS"
+resumo = "leitura_sensibilidade_wos.md"
+facetas.FCT1 = ["taxonomy"]
+facetas.FCT2 = ["learning"]
+nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = "10.2196/medinform.7235"
+ano = "2017"
+titulo = "Effective Information Extraction Framework for Heterogeneous Clinical Reports Using Online Machine Learning and Controlled Vocabularies"
+palavras_chave = "natural language processing; SYSTEM; TEXT; controlled vocabulary; information extraction; electronic medical records; ALGORITHMS"
+resumo = "leitura_sensibilidade_wos.md"
+facetas.FCT1 = ["controlled vocabulary", "controlled vocabularies"]
+facetas.FCT2 = ["learning"]
+nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = "10.1016/j.patcog.2025.111869"
+ano = "2026"
+titulo = "Boosting zero-shot learning through neuro-symbolic integration"
+palavras_chave = "Zero shot learning; Neuro-symbolic AI; Logic tensor networks"
+resumo = "leitura_sensibilidade_wos.md"
+facetas.FCT1 = ["knowledge representation"]
+facetas.FCT2 = ["learning"]
+nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = "10.1007/978-3-030-02456-7_19"
+ano = "2018"
+titulo = "Text Simplification of Patent Documents"
+palavras_chave = "Information extraction; Inventive Design Method; Syntactic analysis; Text mining; Text simplification; TRIZ"
+resumo = "leitura_sensibilidade_wos.md"
+facetas.FCT1 = ["ontology"]
+facetas.FCT2 = ["learning"]
+nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = "10.1109/TNSRE.2025.3602397"
+ano = "2025"
+titulo = "(Un)supervised (Co)adaptation via Incremental Learning for Myoelectric Control: Motivation, Review, and Future Directions"
+palavras_chave = "CALIBRATION; CONTRACTION; ELECTROMYOGRAM; electromyography; human-computer-interaction; IDENTIFICATION; incremental learning; JOINT-ACTION; MOTOR UNITS; MUSCLE SYNERGIES; Myoelectric control; NEURAL DRIVE; PATTERN-RECOGNITION; REAL-TIME CONTROL"
+resumo = "leitura_sensibilidade_wos.md"
+facetas.FCT1 = ["taxonomy"]
+facetas.FCT2 = ["learning"]
+nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = "10.4018/978-1-5225-1732-0.ch007"
+ano = "2017"
+titulo = "Using the Medicine Wheel for Curriculum Design in Intercultural Communication: Rethinking Learning Outcomes"
+palavras_chave = "SPIRITUALITY; VALUES"
+resumo = "leitura_sensibilidade_wos.md"
+facetas.FCT1 = ["taxonomy"]
+facetas.FCT2 = ["teaching-learning", "education", "teaching", "learning"]
+nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = "10.1016/j.patcog.2021.108245"
+ano = "2022"
+titulo = "Towards automatic threat detection: A survey of advances of deep learning within X-ray security imaging"
+palavras_chave = "Deep learning; IMAGES; OBJECT RECOGNITION; Review; SHAPE; Survey; X-Ray security imaging"
+resumo = "leitura_sensibilidade_wos.md"
+facetas.FCT1 = ["taxonomy"]
+facetas.FCT2 = ["learning"]
+nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = "10.1155/2022/1907074"
+ano = "2022"
+titulo = "Construction of Mental Health Knowledge Service Model Based on Online Medical Community"
+palavras_chave = ""
+resumo = "leitura_sensibilidade_wos.md"
+facetas.FCT1 = ["ontology"]
+facetas.FCT2 = ["education"]
+nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = "10.1016/j.measurement.2020.107473"
+ano = "2020"
+titulo = "Multi-site structural damage identification using a multi-label classification scheme of machine learning"
+palavras_chave = "Data-driven method; LOCATION; Machine learning; Multi-label classification; Multi-site damage identification; SENSITIVITY; Structural health monitoring; SYSTEM"
+resumo = "leitura_sensibilidade_wos.md"
+facetas.FCT1 = ["classification scheme"]
+facetas.FCT2 = ["learning"]
+nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = "10.1016/j.ejrad.2024.111780"
+ano = "2024"
+titulo = "\"3+X D\" structured report in radiology standardized resident training: Can it meet high-level teaching objectives?"
+palavras_chave = "Medical education; QUALITY; CT; BLOOMS TAXONOMY; Radiology residents; Standardized training; Structured report"
+resumo = "leitura_sensibilidade_wos.md"
+facetas.FCT1 = ["taxonomy"]
+facetas.FCT2 = ["education", "teaching", "learning"]
+nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = "10.1080/00207543.2026.2645249"
+ano = "2026"
+titulo = "A taxonomy of supply chain resilience"
+palavras_chave = "adaptive capacity; DYNAMIC CAPABILITIES; ENTERPRISE; FRAMEWORK; RISK; SCALE DEVELOPMENT; SECURITY; structural agility; Supply chain resilience; taxonomy; transformative learning"
+resumo = "leitura_sensibilidade_wos.md"
+facetas.FCT1 = ["taxonomy"]
+facetas.FCT2 = ["learning"]
+nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = "10.1145/3734436.3734453"
+ano = "2025"
+titulo = "Machine Learning in Access Control: A Taxonomy"
+palavras_chave = "access control; machine learning based access control; mlbac"
+resumo = "leitura_sensibilidade_wos.md"
+facetas.FCT1 = ["taxonomy"]
+facetas.FCT2 = ["learning"]
+nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = "10.1080/14613808.2021.1954150"
+ano = "2021"
+titulo = "Perspectives of three Black students attending a predominantly white summer music camp in the United States"
+palavras_chave = "access; culturally responsive teaching; equity; high school; race; racial identity"
+resumo = "leitura_sensibilidade_wos.md"
+facetas.FCT1 = ["conceptual model"]
+facetas.FCT2 = ["teaching", "learning"]
+nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = "10.1145/3375395.3387641"
+ano = "2020"
+titulo = "word2vec, node2vec, graph2vec, X2vec: Towards a Theory of Vector Embeddings of Structured Data"
+palavras_chave = "graph kernel; graph neural net; homomorphism; KERNELS; representation learning; SHERALI-ADAMS RELAXATIONS; vector embedding; WEISFEILER; Weisfeiler Leman"
+resumo = "leitura_sensibilidade_wos.md"
+facetas.FCT1 = ["knowledge representation"]
+facetas.FCT2 = ["learning"]
+nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = "10.1109/MCOMSTD.0004.2200076"
+ano = "2023"
+titulo = "Data Sampling In Federated Learning: Principles, Features And Taxonomy"
+palavras_chave = "Aggregates; Communication standards; Convergence; Federated learning; Probabilistic logic; Taxonomy; Training"
+resumo = "leitura_sensibilidade_wos.md"
+facetas.FCT1 = ["taxonomy"]
+facetas.FCT2 = ["learning"]
+nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = "10.1007/s43621-025-02242-1"
+ano = "2025"
+titulo = "Green transformational leadership and its impact on employee environmental performance through internal environmental orientation and green rewards and incentives"
+palavras_chave = "BEHAVIOR; SUSTAINABILITY; VOICE; Green rewards and incentives; Green transformational leadership; Internal environmental orientation; Employees' environmental performance; HUMAN-RESOURCE MANAGEMENT"
+resumo = "leitura_sensibilidade_wos.md"
+facetas.FCT1 = ["conceptual model"]
+facetas.FCT2 = ["learning"]
+nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = "10.1007/s11217-019-09695-8"
+ano = "2020"
+titulo = "On Swimming and Sweaters. A Response to Vlieghe and Zamojski's Towards an Ontology of Teaching"
+palavras_chave = ""
+resumo = "leitura_sensibilidade_wos.md"
+facetas.FCT1 = ["ontology"]
+facetas.FCT2 = ["teaching"]
+nota = ""
+elegivel = ""
+
+[[amostra]]
+doi = "10.1021/acs.analchem.0c02137"
+ano = "2020"
+titulo = "Chemical Class Prediction of Unknown Biomolecules Using Ion Mobility-Mass Spectrometry and Machine Learning: Supervised Inference of Feature Taxonomy from Ensemble Randomization"
+palavras_chave = "CROSS-SECTION VALUES; PLASMA PROTEOME"
+resumo = "leitura_sensibilidade_wos.md"
+facetas.FCT1 = ["taxonomy"]
+facetas.FCT2 = ["learning"]
+nota = ""
+elegivel = ""

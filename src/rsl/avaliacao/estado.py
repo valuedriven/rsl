@@ -19,9 +19,10 @@ from . import registro as R
 from . import rubrica as RUB
 
 CONSEQUENCIA = {
-    "documentos": "documento ausente",
-    "dados": "arquivo alimentado ausente",
-    "analise": "juízo do pesquisador ausente",
+    "protocolo": "documento do protocolo ausente",
+    "gestao": "documento de gestão ausente",
+    "execucao": "artefato da execução ausente",
+    "temporarios": "temporário ausente",
     "saidas": "saída regenerável ausente",
 }
 NAO_MEDE = (
@@ -61,7 +62,8 @@ def _status(caminho):
 
 
 def artefatos(ctx, d=None):
-    """A lista derivada das chaves de `[documentos]`, `[dados]`, `[analise]` e `[saidas]`.
+    """A lista derivada das chaves de `[protocolo]`, `[gestao]` (e `[gestao.plano]`),
+    `[execucao]`, `[temporarios]` e `[saidas]`.
 
     Templates (`{sigla}`, `{base}`, `{expressao}`) são expandidos; chave nova aparece sem
     lista fixa no código.
@@ -69,25 +71,18 @@ def artefatos(ctx, d=None):
     cfg = ctx.config
     marcas = _marcas(d)
     saida = []
-    for secao in ("documentos", "dados", "analise", "saidas"):
+    for secao in ("protocolo", "gestao", "execucao", "temporarios", "saidas"):
         for completo in _config.folhas(secao):
             chave = completo.split(".", 1)[1]
             valor = cfg.valor(completo)
-            if secao == "dados" and chave == "reservados":
-                for nome in valor:
-                    p = cfg.caminho("dados.pasta") / nome
-                    saida.append({"secao": secao, "chave": completo, "rotulo": nome,
-                                  "caminho": relativo(p), "estado": _status(p),
-                                  "consequencia": CONSEQUENCIA[secao]})
-                continue
             if not isinstance(valor, str):
                 saida.append({"secao": secao, "chave": completo, "rotulo": chave,
                               "caminho": repr(valor), "estado": "não exibida",
                               "consequencia": "valor não é caminho de arquivo"})
                 continue
-            minusculas = secao in ("analise", "saidas")
+            minusculas = completo in ("execucao.sensibilidade",) or secao == "saidas"
             nomes = _expande(valor, marcas, minusculas=minusculas)
-            if completo == "documentos.buscas" and d is not None:
+            if completo == "execucao.buscas" and d is not None:
                 # A pasta de cada base: os quatro arquivos de nome fixo, um item cada.
                 for nome in nomes:
                     for arq in G.NOMES_DA_PASTA:
@@ -103,8 +98,8 @@ def artefatos(ctx, d=None):
                                   "consequencia": "protocolo não lido; template não "
                                                   "expandido"})
                     continue
-                if secao in ("analise", "saidas") and chave != "pasta":
-                    nome = f"{cfg.valor(f'{secao}.pasta')}/{nome}"
+                if secao == "saidas" and chave != "pasta":
+                    nome = f"{cfg.valor('saidas.pasta')}/{nome}"
                 p = _config.RAIZ / nome
                 saida.append({"secao": secao, "chave": completo, "rotulo": chave,
                               "caminho": relativo(p), "estado": _status(p),
@@ -123,7 +118,7 @@ def _le_json(caminho):
 
 def execucoes(ctx, d=None):
     cfg = ctx.config
-    caminho = cfg.caminho("dados.registro")
+    caminho = cfg.caminho("execucao.registro")
     dado, erro = _le_json(caminho)
     if erro:
         return {"estado": erro, "caminho": relativo(caminho), "itens": [], "por_base": {}}
@@ -141,7 +136,7 @@ def execucoes(ctx, d=None):
             if (sigla, e.get("id") or "?") not in ativas_ids:
                 continue
             ident = str(e.get("identificador") or "")
-            cache = cfg.caminho("dados.execucoes") / sigla / f"{ident}.ris"
+            cache = cfg.caminho("temporarios.execucoes") / sigla / f"{ident}.ris"
             item = {"base": sigla, "id": e.get("id"), "expressao": e.get("expressao"),
                     "data_hora": e.get("data_hora") or e.get("data") or "",
                     "retorno": e.get("retorno"), "registros_lidos": e.get("registros_lidos"),
@@ -179,14 +174,7 @@ def metricas(ctx):
 
 def pendencias_registradas(ctx):
     cfg = ctx.config
-    nomes = cfg.valor("dados.reservados")
-    nome = next((n for n in nomes if n.endswith("pendencias.json")), None)
-    if nome is None:
-        nome = next((n for n in nomes if n.endswith(".json")), None)
-    if nome is None:
-        return {"arquivo": "", "itens": [], "estado": "não configurado",
-                "origem": "não configurada"}
-    caminho = cfg.caminho("dados.pasta") / nome
+    caminho = cfg.caminho("gestao.pendencias")
     dado, erro = _le_json(caminho)
     if erro:
         return {"arquivo": relativo(caminho), "itens": [], "estado": erro,
@@ -230,13 +218,13 @@ def _estado_componente(c, art, execs, mets, defasados=(), sem_dado=()):
     if apuracao == "execucao":
         return "ok" if execs.get("itens") else "ausente"
     if apuracao == "procedimento":
-        procs = [a for a in art if a["chave"] == "documentos.buscas"
+        procs = [a for a in art if a["chave"] == "execucao.buscas"
                  and a.get("rotulo") == G.arquivo("procedimento")]
         return "ok" if procs and all(a["estado"] == "presente" for a in procs) else "ausente"
     if c.get("fonte") == "artefato":
-        caminho = (c.get("caminho") or "")
-        achado = next((a for a in art if a["caminho"] == caminho), None)
-        return "ok" if achado and achado["estado"] == "presente" else "ausente"
+        achados = [a for a in art if a["chave"] == c.get("chave")]
+        return "ok" if achados and all(a["estado"] == "presente" for a in achados) \
+            else "ausente"
     return "ok"
 
 

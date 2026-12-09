@@ -230,6 +230,22 @@ def _parser():
     p.add_argument("--gravar", action="store_true",
                    help="edita o quadro, regenera as STRs divergentes e sincroniza o registro; "
                         "sem ela, nada é gravado e nenhuma requisição é feita")
+    p = novo("termos", "migrar", "conversão única dos arquivos anteriores (registro da "
+             "validação e arquivo de exceções de flexão) para o registro de consultas "
+             "(`[execucao] consultas`) e o arquivo de termos (`[protocolo] termos`): os campos "
+             "do script vão ao registro de consultas; os do pesquisador e as exceções, ao "
+             "arquivo de termos; a forma fora do quadro das listas da `estrategia.toml` vai a "
+             "`[[formas_da_base]]` do `adaptador.toml`. Preserva todo valor; lista a exceção "
+             "de termo fora do quadro e não a migra; recusa se o destino já existe e nunca "
+             "apaga os arquivos anteriores. Sem --gravar, só exibe. Ao fim, lista as palavras "
+             "candidatas. Nenhuma requisição é feita",
+             "termos.migracao", "cmd_migrar")
+    p.add_argument("--de-validacao", metavar="ARQUIVO", required=True,
+                   help="registro da validação anterior (TOML)")
+    p.add_argument("--de-flexoes", metavar="ARQUIVO", required=True,
+                   help="arquivo de exceções de flexão anterior (TOML)")
+    p.add_argument("--gravar", action="store_true",
+                   help="grava os arquivos novos, tudo ou nada; sem ela, só exibe a conversão")
     p = novo("termos", "buscar", "etapa 2 do controle terminológico: busca de descritor e "
              "sinônimo nos instrumentos Automático (na ordem da tabela, parando no primeiro "
              "descritor) e termos em outros idiomas, inclusive sinônimos do termo livre da "
@@ -299,7 +315,7 @@ def _parser():
              "biblioteca) o item fora do arquivo, ou pendência. Sem --gravar, nada é gravado "
              "no Zotero nem na cópia, e nenhuma etapa encadeada roda. Com --gravar, alinha a "
              "coleção e encadeia, em ordem e parando na primeira falha: cópia da coleção em "
-             "[dados] zotero → metadados pela OpenAlex → complemento do resumo pelo Crossref "
+             "[temporarios] zotero → metadados pela OpenAlex → complemento do resumo pelo Crossref "
              "→ complemento do Zotero (resumo onde está vazio e palavras-chave como etiquetas "
              "automáticas novas, só no item sem nenhuma etiqueta)", "zotero", "cmd_sincronizar")
     p.add_argument("--gravar", action="store_true",
@@ -308,7 +324,7 @@ def _parser():
                         "encadeadas; conflito, limite ou pedido de espera interrompem sem nova "
                         "tentativa")
     p.add_argument("--sementes", metavar="ARQUIVO",
-                   help="arquivo de sementes desta execução, no lugar do de [documentos] "
+                   help="arquivo de sementes desta execução, no lugar do de [protocolo] "
                         "sementes, usado em todas as etapas encadeadas; dentro da raiz do "
                         "projeto. Outro arquivo que não o configurado gera um aviso: os demais "
                         "comandos leem o configurado e podem reprovar com DADOS")
@@ -364,7 +380,7 @@ def _parser():
     grupo("sensibilidade", f"perda da {G.EXPRESSAO_CONTROLE} para a executada, análise da "
           "perda e simulação da executada ampliada")
     p = novo("sensibilidade", "medir", f"mede a perda da {G.EXPRESSAO_CONTROLE} para a executada e "
-             "grava a amostra a classificar. A amostra fica em `[analise] sensibilidade`, "
+             "grava a amostra a classificar. A amostra fica em `[execucao] sensibilidade`, "
              "com `elegivel` vazio, `yes` ou `no`; o `resumo` é o link para a visão de "
              "leitura em temporários e permanece em toda entrada, inclusive classificada",
              "busca.sensibilidade", "cmd_sensibilidade")
@@ -470,7 +486,7 @@ def _parser():
                    help="mensagem exibida pela interface na consulta CONSULTA (número da "
                         "consulta; ex.: \"No results matched your query.\"); repetível")
     p.add_argument("--exportacao", metavar="ARQUIVO",
-                   help="exportação usada na sondagem, dentro de [dados] temporarios; o "
+                   help="exportação usada na sondagem, dentro de [temporarios] pasta; o "
                         "comando grava o nome, o SHA-256 e as contagens calculadas dela")
     p.add_argument("--submetido", nargs=2, action="append", default=[],
                    metavar=("CONSULTA", "TEXTO"),
@@ -481,7 +497,7 @@ def _parser():
              "todas as bases da tabela do protocolo) e exibe a diferença para o gravado, por "
              "seção, com as variantes do engine, as formas de número e a origem; sem "
              "--gravar, nada é gravado. O "
-             "procedimento (`procedimento.md` da pasta da base, `[documentos] buscas`) é "
+             "procedimento (`procedimento.md` da pasta da base, `[execucao] buscas`) é "
              "saída: editam-se adaptador.toml, sondagens.toml e estrategia.toml, nunca o "
              "procedimento", "procedimentos", "cmd_gerar")
     p.add_argument("sigla", metavar="BASE", nargs="?", default=None,

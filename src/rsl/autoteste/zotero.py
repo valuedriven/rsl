@@ -37,7 +37,7 @@ from ..busca import execucao as E
 from ..config import RAIZ, Configuracao, relativo
 from ..erros import FonteExterna
 from ..saida import Saida
-from . import resultado, temporarios_em
+from . import copia_da_entidade, resultado, temporarios_em
 
 CHAVE_SINTETICA = "autotesteCHAVEsintetica0000wxyz"
 CHAVE_LOCAL_SINTETICA = "autotesteLOCALsintetica000lmno"
@@ -231,15 +231,16 @@ def _contexto_das_versoes(ctx, pasta, registro):
     dado = copy.deepcopy(ctx.config.dado)
     temporarios_em(dado, pathlib.Path(pasta) / "tmp", zotero="zotero.json")
     dado["zotero"]["acesso"] = "web"
-    dado["dados"]["registro"] = str(pathlib.Path(pasta) / "registro.json")
-    origem = ctx.config.caminho("dados.zotero")
+    copia_da_entidade(dado, "execucao", pathlib.Path(pasta) / "execucao")
+    dado["execucao"]["registro"] = str(pathlib.Path(pasta) / "execucao" / "registro.json")
+    origem = ctx.config.caminho("temporarios.zotero")
     if origem.exists():
-        pathlib.Path(dado["dados"]["zotero"]).parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy(origem, pathlib.Path(dado["dados"]["zotero"]))
+        pathlib.Path(dado["temporarios"]["zotero"]).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(origem, pathlib.Path(dado["temporarios"]["zotero"]))
     cfg = Configuracao(dado, ctx.config.arquivo)
     cx = ctx.com_config(cfg)
-    pathlib.Path(dado["dados"]["registro"]).write_text(json.dumps(registro),
-                                                       encoding="utf-8")
+    pathlib.Path(dado["execucao"]["registro"]).write_text(json.dumps(registro),
+                                                          encoding="utf-8")
     return cx, Busca(cx)
 
 
@@ -729,10 +730,10 @@ def _contexto(ctx, tmp, via):
 
 
 def ctx_metadados(cx, nome):
-    """Cópia do contexto com `[dados] metadados` numa pasta própria, dentro da pasta de
+    """Cópia do contexto com `[temporarios] metadados` numa pasta própria, dentro da pasta de
     temporários do contexto (a configuração reprova cache fora dela)."""
-    alvo = cx.config.caminho("dados.temporarios") / nome
-    return cx.com_config(Configuracao(cx.config.com("dados.metadados", str(alvo)),
+    alvo = cx.config.caminho("temporarios.pasta") / nome
+    return cx.com_config(Configuracao(cx.config.com("temporarios.metadados", str(alvo)),
                                       cx.config.arquivo))
 
 
@@ -758,8 +759,8 @@ def _vias(ctx, g, tmp, biblioteca, colecao, sementes):
         g.testa("reprovou (CONFIGURACAO): via web lê a chave (aqui, do .env fora do "
                 ".gitignore)", cod == Saida.CONFIGURACAO, f"{cod.name} {msgs[:1]}")
         cod, msgs, saida = _calado(lambda: Z.copia(local, Z.cliente(local, srv)))
-    doc = json.loads(local.config.caminho("dados.zotero").read_text(encoding="utf-8")) \
-        if local.config.caminho("dados.zotero").exists() else {}
+    doc = json.loads(local.config.caminho("temporarios.zotero").read_text(encoding="utf-8")) \
+        if local.config.caminho("temporarios.zotero").exists() else {}
     g.testa("via local sem chave: a cópia não sai com CONFIGURACAO e não lê o .env",
             cod == Saida.OK, f"{cod.name} {msgs[:1]}")
     g.testa("via local: todos os pedidos ao Zotero da máquina, sem chave no cabeçalho, nenhum "
@@ -774,11 +775,11 @@ def _vias(ctx, g, tmp, biblioteca, colecao, sementes):
     g.testa("via web: pedidos à API web, com a chave, e a cópia registra a via `web`",
             cod_w == Saida.OK and _hosts(srv_w) == {WEB}
             and all(c.get("zotero-api-key") == CHAVE_SINTETICA for _, _, c, _ in srv_w.pedidos)
-            and Z.le_copia(web.config.caminho("dados.zotero")).get("via") == "web",
+            and Z.le_copia(web.config.caminho("temporarios.zotero")).get("via") == "web",
             f"{cod_w.name} {_hosts(srv_w)}")
     # Diferença entre cópia web anterior e cópia local nova: os mesmos campos.
-    destino = local.config.caminho("dados.zotero")
-    destino.write_text(web.config.caminho("dados.zotero").read_text(encoding="utf-8"),
+    destino = local.config.caminho("temporarios.zotero")
+    destino.write_text(web.config.caminho("temporarios.zotero").read_text(encoding="utf-8"),
                        encoding="utf-8")
     alvo = itens[0]
     srv.altera(alvo["key"], title=alvo["data"]["title"] + " (via local)")
@@ -884,7 +885,7 @@ def _escrita_local(local, g, biblioteca, colecao, sementes):
             not recusa_relatada(cod, msgs, srv), f"{cod.name}")
     # Mesma via em toda a sessão: cópia lida por outra via é recusada antes de qualquer
     # pedido; a cópia sem `via` conta como web.
-    destino = local.config.caminho("dados.zotero")
+    destino = local.config.caminho("temporarios.zotero")
     doc = json.loads(destino.read_text(encoding="utf-8"))
     for rotulo, via in (("lida pela via web", "web"), ("sem o campo `via`", None)):
         outra = dict(doc)
@@ -910,7 +911,7 @@ def _escrita_local(local, g, biblioteca, colecao, sementes):
             f"{cod.name} {msgs[:1]}")
     # Sem credenciais locais: CONFIGURACAO antes de qualquer pedido de escrita, nomeando as
     # duas variáveis. As credenciais vêm de um .env vazio e listado, não do .env da raiz.
-    pasta = local.config.caminho("dados.temporarios") / "sem_credenciais_locais"
+    pasta = local.config.caminho("temporarios.pasta") / "sem_credenciais_locais"
     pasta.mkdir(parents=True, exist_ok=True)
     (pasta / ".gitignore").write_text(".env\n", encoding="utf-8")
     vazio = pasta / ".env"
@@ -932,7 +933,7 @@ def _escrita_local(local, g, biblioteca, colecao, sementes):
 
 def _copia_corrente(ctx, g):
     """A cópia corrente, gravada antes do registro da via, continua legível."""
-    caminho = ctx.config.caminho("dados.zotero")
+    caminho = ctx.config.caminho("temporarios.zotero")
     if not caminho.exists():
         g.nao_executa(f"cópia {caminho.name} ausente: sem como conferir a leitura da cópia "
                       f"gravada antes do registro da via", quantos=1)
@@ -1026,11 +1027,11 @@ def _chave(cx, g, tmp, biblioteca, colecao, itens):
 
 
 def _copia(cx, g, biblioteca, colecao, itens):
-    destino = cx.config.caminho("dados.zotero")
+    destino = cx.config.caminho("temporarios.zotero")
     if destino.exists():
         destino.unlink()
     # `data/` é a pasta que a cópia não pode tocar: o cenário "Cópia fora do controle de
-    # versão" exige a cópia em `[dados] temporarios` e nada gravado em `data/`. O estado
+    # versão" exige a cópia em `[temporarios] pasta` e nada gravado em `data/`. O estado
     # inclui tamanho e mtime para que sobrescrever arquivo existente também reprove.
     data = pathlib.Path(RAIZ) / "data"
 
@@ -1054,10 +1055,10 @@ def _copia(cx, g, biblioteca, colecao, itens):
             and saida.count("+ acrescentado") == len(itens), f"{cod.name} {msgs[:1]}")
     mudou = (sorted(set(depois) - set(antes))
              + sorted(p for p in set(antes) & set(depois) if antes[p] != depois[p]))
-    g.testa("cópia fora do controle de versão: em `[dados] temporarios`, nada gravado em "
+    g.testa("cópia fora do controle de versão: em `[temporarios] pasta`, nada gravado em "
             "`data/`",
             destino.resolve().is_relative_to(
-                cx.config.caminho("dados.temporarios").resolve())
+                cx.config.caminho("temporarios.pasta").resolve())
             and antes == depois,
             f"{relativo(destino)}; em data/: {mudou[:3]}")
     alvo, retirado = itens[0], itens[1]
@@ -1107,7 +1108,7 @@ def _openalex(cx, g, sementes):
     # tratado como ausente; com uma resposta, as demais são "sem resposta" (controle).
     d = consulta.protocolo()
     vazio = OA.pendencias(cx, d)
-    g.testa("pendência: cache de `[dados] metadados` vazio não relata pendência da OpenAlex",
+    g.testa("pendência: cache de `[temporarios] metadados` vazio não relata pendência da OpenAlex",
             not OA.pasta(cx).exists() and not any("OpenAlex" in l for l in vazio),
             f"{vazio[:2]}")
     # O resumo ausente no item se calcula da cópia, com ou sem cache.
@@ -1152,11 +1153,12 @@ def _openalex(cx, g, sementes):
             not any("crossref" in u for _, u, _, _ in srv.pedidos))
     g.testa("OpenAlex: respostas 200 gravadas pelo DOI, sem resposta para o 404",
             nomes == esperados, f"{sorted(nomes)}")
-    registros_ = cx.config.caminho("dados.pasta")
-    na_pasta = sorted(x for x in registros_.rglob("*") if OA.SUBPASTA_OPENALEX in x.parts)
-    g.testa("OpenAlex: respostas gravadas em `[dados] metadados`/openalex/, nada sob "
-            "`[dados] pasta`",
-            pasta == cx.config.caminho("dados.metadados") / OA.SUBPASTA_OPENALEX and nomes
+    na_pasta = sorted(x for e in ("protocolo", "gestao", "execucao")
+                      for x in cx.config.caminho(f"{e}.pasta").rglob("*")
+                      if OA.SUBPASTA_OPENALEX in x.parts)
+    g.testa("OpenAlex: respostas gravadas em `[temporarios] metadados`/openalex/, nada sob "
+            "a pasta de uma entidade versionada",
+            pasta == cx.config.caminho("temporarios.metadados") / OA.SUBPASTA_OPENALEX and nomes
             and not na_pasta, f"{pasta} {na_pasta}")
     g.testa("OpenAlex: 404 deixa o marcador `.404` com a data e hora",
             (pasta / OA.marcador(_doi.nome_arquivo(dois[1]))).exists())
@@ -1232,11 +1234,11 @@ def _completar(cx, g, biblioteca, colecao, sementes):
     cliente = Z.Cliente("web", CHAVE_SINTETICA, srv)
     _calado(lambda: Z.copia(cx, cliente))
 
-    # Clone novo: cópia presente, cache de `[dados] metadados` ausente. Nada se grava.
+    # Clone novo: cópia presente, cache de `[temporarios] metadados` ausente. Nada se grava.
     n_pedidos = len(srv.pedidos)
     cod, msgs, saida = _calado(lambda: Z.completa(cx, cliente, gravar=True))
     escritas = [x for x in srv.pedidos[n_pedidos:] if x[0] in Z.METODOS_ESCRITA]
-    restauracao = cx.config.caminho("dados.restauracao")
+    restauracao = cx.config.caminho("temporarios.restauracao")
     g.testa("cache das respostas ausente: o complemento indica `sementes sincronizar --gravar` e "
             "não faz pedido de escrita",
             not OA.pasta(cx).exists() and not escritas and OA.CMD in saida
@@ -1266,7 +1268,7 @@ def _completar(cx, g, biblioteca, colecao, sementes):
     g.testa("sem --gravar, nada muda no Zotero e o item fora do arquivo é relatado",
             cod == Saida.OK and len(srv.pedidos) == n_pedidos and srv.versao == versao
             and "10.9999/autoteste.fora" in saida, f"{cod.name} {msgs[:1]}")
-    acoes, _, _ = Z.plano(Z.le_copia(cx.config.caminho("dados.zotero")).get("itens") or [],
+    acoes, _, _ = Z.plano(Z.le_copia(cx.config.caminho("temporarios.zotero")).get("itens") or [],
                           cx.config.valor("metadados.campos"),
                           OA.respostas_gravadas(cx, dois), set(dois))
     primeira = next((x for x in acoes if x["campos"]["doi"] == dois[0]), None)
@@ -1294,8 +1296,8 @@ def _completar(cx, g, biblioteca, colecao, sementes):
             "retira é o alinhamento)",
             colecao in sai["collections"] and "10.9999/autoteste.fora" in saida,
             f"{sai['collections']}")
-    restauracao = list(cx.config.caminho("dados.restauracao").glob("*_antes_*.json"))
-    g.testa("ponto de restauração guardado em `[dados] restauracao` antes da primeira gravação",
+    restauracao = list(cx.config.caminho("temporarios.restauracao").glob("*_antes_*.json"))
+    g.testa("ponto de restauração guardado em `[temporarios] restauracao` antes da primeira gravação",
             bool(restauracao) and f"Ponto de restauração: {relativo(restauracao[0])}" in saida,
             f"{restauracao} {saida[:200]!r}")
 
@@ -1421,7 +1423,7 @@ def _complementar_busca(cx, g, biblioteca, colecao, sementes):
                 == "api.openalex.org") == 2
             and sum(1 for p in pedidos if urllib.parse.urlparse(p[1]).netloc
                     == "api.crossref.org") == 1, f"{[p[1] for p in pedidos]}")
-    restauracao = list(cx.config.caminho("dados.restauracao").glob("complementar_*.json"))
+    restauracao = list(cx.config.caminho("temporarios.restauracao").glob("complementar_*.json"))
     g.testa("complementar com --gravar: ponto de restauração do alvo guardado",
             len(restauracao) == 1 and "Ponto de restauração" in saida,
             f"{restauracao} {saida[-160:]!r}")
@@ -1501,7 +1503,7 @@ def _complementar_busca(cx, g, biblioteca, colecao, sementes):
             and srv3.itens[itens[1]["key"]]["data"]["abstractNote"] == "", f"{saida[:200]!r}")
 
     # Alvo por base: as execuções válidas da EB4 da WoS; a vencida aparece como excluída.
-    pasta_reg = cx.config.caminho("dados.temporarios")
+    pasta_reg = cx.config.caminho("temporarios.pasta")
     arq_reg = pasta_reg / "registro_complemento.json"
     arq_reg.write_text(json.dumps({"bases": {"BD1": {"base": "wos", "execucoes": [
         {"id": "EB4EX1", "expressao": "EB4", "texto": "T", "filtros": {},
@@ -1513,7 +1515,7 @@ def _complementar_busca(cx, g, biblioteca, colecao, sementes):
          "colecao_zotero": colecao, "duplicatas_removidas": 0, "duplicatas": [],
          "status": "valida", "estado": "vencido"}]}}}), encoding="utf-8")
     cx_base = cx.com_config(Configuracao(
-        cx.config.com("dados.registro", str(arq_reg)), cx.config.arquivo))
+        cx.config.com("execucao.registro", str(arq_reg)), cx.config.arquivo))
     srv_base = Servidor(biblioteca, colecao, copy.deepcopy(itens))
     cli_base = Z.Cliente("web", CHAVE_SINTETICA, srv_base)
     cod, msgs, saida = _calado(lambda: C.complementar(

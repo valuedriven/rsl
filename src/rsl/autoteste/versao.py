@@ -21,9 +21,10 @@ from ..erros import Uso
 from ..saida import Saida
 from ..termos import registro as R
 from ..termos.planejamento import automaticos
-from . import conferir_texto, resultado
+from . import conferir_texto, escreve, resultado
 from .textos import coluna, troca_celula
-from .validacao import (com_celula_vazia, _ctx_temp, _quieto, marca_celula, nao_preferido,
+from .validacao import (bytes_de, com_celula_vazia, _ctx_temp, grava_textos, le_dos_arquivos,
+                        textos_de, _quieto, marca_celula, nao_preferido,
                         preferido, rede_falsa, texto_completo)
 
 M = G.M_SEM_EQUIVALENTE
@@ -266,7 +267,7 @@ def trava(ctx, g):
 
     # A trava no comando: registro com termos aguardando consulta, para que a etapa 2 fizesse
     # requisição.
-    base = R.le(ctx.texto_validacao, "registro")
+    base = R.le(ctx.texto_validacao, ctx.caminhos_termos)
     aguardando = [t for t in base if automaticos(d, t["faceta"], t["idioma"])][:2]
     for t in aguardando:
         for k in R.CAMPOS_SCRIPT + ("aceite_ReT",):
@@ -293,10 +294,10 @@ def trava(ctx, g):
 
     def roda(texto_protocolo, desligada=False, registro=None, sem_pulo=False, a=None):
         with tempfile.TemporaryDirectory() as tmp:
-            ctx_t, caminho = _ctx_temp(ctx, tmp, R.escreve(registro or base),
+            ctx_t, caminho = _ctx_temp(ctx, tmp, escreve(registro or base),
                                        texto_protocolo)
             proto = ctx_t.config.protocolo()
-            antes = (caminho.read_bytes(), proto.read_bytes())
+            antes = (bytes_de(caminho), proto.read_bytes())
             chamar, feitas = rede_falsa()
             original, original_p = V.etapa1_bloqueia, V.termos_pulados
             if desligada:
@@ -308,7 +309,7 @@ def trava(ctx, g):
                     lambda: V.cmd_buscar(ctx_t, a or gravar, chamar=chamar)))
             finally:
                 V.etapa1_bloqueia, V.termos_pulados = original, original_p
-            return cod[0], out, feitas, (caminho.read_bytes(), proto.read_bytes()) == antes
+            return cod[0], out, feitas, (bytes_de(caminho), proto.read_bytes()) == antes
 
     def buscou(feitas, termo):
         return any(x[1] == "search" and normaliza_termo(x[2]) == normaliza_termo(termo)
@@ -473,7 +474,7 @@ def trava(ctx, g):
     sem_aceite = [({k: v for k, v in t.items() if k != "aceite_ReT"}
                    if R.chave_de(t) == R.chave(fd_["id"], nativa, termo_d) else t)
                   for t in base]
-    ctx_d = ctx.com_texto(texto_d).com_validacao(R.escreve(sem_aceite))
+    ctx_d = ctx.com_texto(texto_d).com_validacao(escreve(sem_aceite))
     dd = ctx_d.protocolo()
     g.testa(f"divergência só relatada ({termo_d!r} sem aceite em 'Descritores "
             f"correspondentes'): não bloqueia",
@@ -518,12 +519,12 @@ def versao(ctx, g):
             ctx_t, caminho = _ctx_temp(ctx_base or ctx, tmp, ctx.texto_validacao,
                                        (ctx_base or ctx).texto)
             proto = ctx_t.config.protocolo()
-            antes = (caminho.read_bytes(), proto.read_bytes())
+            antes = (bytes_de(caminho), proto.read_bytes())
             chamar, feitas = rede_falsa(respostas, falhas)
             (cod, msgs), out = _quieto(lambda: resultado(
                 lambda: V.cmd_versoes(ctx_t, pelo_parser(a or ns(valores)),
                                       chamar=chamar)))
-            iguais = (caminho.read_bytes(), proto.read_bytes()) == antes
+            iguais = (bytes_de(caminho), proto.read_bytes()) == antes
         return cod, out + "\n".join(msgs), feitas, iguais
 
     saidas = []
@@ -630,12 +631,12 @@ def versao(ctx, g):
     conf = V.confere_versao
 
     def grava_e_confere(d_, fid, idi, termos, chamar, emite=print, ctx_=None):
-        R.grava(pathlib.Path(V_ctx[0].config.caminho("dados.validacao")), [])
+        R.grava(V_ctx[0].caminhos_termos, [])
         return conf(d_, fid, idi, termos, chamar, emite, ctx_)
     with tempfile.TemporaryDirectory() as tmp:
         ctx_t, caminho = _ctx_temp(ctx, tmp, ctx.texto_validacao, ctx.texto)
         V_ctx = [ctx_t]
-        antes = caminho.read_bytes()
+        antes = bytes_de(caminho)
         V.confere_versao = grava_e_confere
         try:
             _quieto(lambda: resultado(lambda: V.cmd_versoes(
@@ -643,7 +644,7 @@ def versao(ctx, g):
         finally:
             V.confere_versao = conf
         g.testa("`versoes validar` que gravasse o registro seria detectado (o caso falharia)",
-                caminho.read_bytes() != antes)
+                bytes_de(caminho) != antes)
 
     # Argumentos fora da forma: USO, sem requisição.
     recusas = [
@@ -671,7 +672,7 @@ def relatorio(ctx, g):
     from .validacao import ocorrencias_do_termo                     # noqa: PLC0415
     d = ctx.protocolo()
     nativa = L.lingua_nativa(d["idiomas"])
-    base = R.le(ctx.texto_validacao, "registro")
+    base = R.le(ctx.texto_validacao, ctx.caminhos_termos)
 
     # Uma célula pendente de idioma, com instrumento Automático no idioma dela.
     cel = None
@@ -697,7 +698,7 @@ def relatorio(ctx, g):
 
     # 1. Árvore: o termo sob o QT, com a língua, e a ocorrência sob a língua.
     with tempfile.TemporaryDirectory() as tmp:
-        ctx_t, caminho = _ctx_temp(ctx, tmp, R.escreve(base), texto_pend)
+        ctx_t, caminho = _ctx_temp(ctx, tmp, escreve(base), texto_pend)
         chamar_l, _ = rede_falsa()          # a célula pendente seria consultada: rede simulada
         cod, out = _quieto(lambda: resultado(lambda: V.cmd_validar(
             ctx_t, types.SimpleNamespace(gravar=False, listar=False), chamar=chamar_l)))
@@ -722,7 +723,7 @@ def relatorio(ctx, g):
                 f"sugestão (registro): {P.caixa_baixa(sai)!r}" in bloco
                 and "sai do registro" in bloco and "termos sugerir" in bloco,
                 bloco[:400])
-        outra = [t for t in R.le(ctx_t.texto_validacao, "registro")]
+        outra = [t for t in R.le(ctx_t.texto_validacao, ctx_t.caminhos_termos)]
         for t in outra:
             if R.chave_de(t) == R.chave(ff["id"], ii, sai):
                 t["idioma"] = nativa if ii != nativa else ii
@@ -736,7 +737,7 @@ def relatorio(ctx, g):
         chamar, feitas = rede_falsa()
         cod, out = _quieto(lambda: resultado(lambda: V.cmd_validar(
             ctx_t, types.SimpleNamespace(gravar=True, listar=False), chamar=chamar)))
-        gravadas = R.le(caminho.read_text(encoding="utf-8"), "registro")
+        gravadas = le_dos_arquivos(caminho)
         nativas = {t for c in L.LINHAS for t in ff["linhas"][nativa][c]}
         buscados = {arg for _, task, arg in feitas if task == "search"}
         d_depois = ctx_t.com_texto(
@@ -768,14 +769,14 @@ def relatorio(ctx, g):
                 and (not diferencas(dp) or "regravada(s) nesta execução" in out),
                 f"protocolo {'igual' if depois == antes_proto.decode('utf-8') else 'alterado'}"
                 f" ao de entrada; igual ao esperado: {depois == esperado}")
-        ctx_t2 = ctx_t.com_validacao(R.escreve(gravadas))
+        ctx_t2 = ctx_t.com_validacao(escreve(gravadas))
         tabs = R.sincroniza(dp, gravadas)
         alvo_t = next((t for t in tabs if automaticos(dp, t["faceta"], t["idioma"])), None)
         if alvo_t is not None:
             for k in R.CAMPOS_SCRIPT + ("aceite_ReT",):
                 alvo_t.pop(k, None)
-            caminho.write_text(R.escreve(tabs), encoding="utf-8")
-            ctx_t2 = ctx_t.com_validacao(R.escreve(tabs))
+            grava_textos(caminho, escreve(tabs))
+            ctx_t2 = ctx_t.com_validacao(escreve(tabs))
         chamar, feitas = rede_falsa()
         cod, out = _quieto(lambda: resultado(lambda: V.cmd_buscar(
             ctx_t2, types.SimpleNamespace(gravar=True, listar=False), chamar=chamar)))
@@ -810,15 +811,15 @@ def relatorio(ctx, g):
                 return cod_x, out_x, chamar_x, feitas_x
 
             with tempfile.TemporaryDirectory() as tmp_p:
-                ctx_p, cam_p = _ctx_temp(ctx, tmp_p, R.escreve(base), texto_pend)
-                antes_p = (cam_p.read_bytes(), ctx_p.config.protocolo().read_bytes())
+                ctx_p, cam_p = _ctx_temp(ctx, tmp_p, escreve(base), texto_pend)
+                antes_p = (bytes_de(cam_p), ctx_p.config.protocolo().read_bytes())
                 cod_p, out_p, _, feitas_p = validar(ctx_p, gravar=False)
                 buscados_p = {arg for _, task, arg in feitas_p if task == "search"}
                 g.testa("`termos validar` sem `--gravar` com célula pendente: consulta só a "
                         "célula e os termos nativos dela, imprime o candidato e não grava",
                         bool(buscados_p) and cand_p in out_p
                         and buscados_p <= set(ff["linhas"][nativa][cc]) | {cand_p}
-                        and (cam_p.read_bytes(), ctx_p.config.protocolo().read_bytes())
+                        and (bytes_de(cam_p), ctx_p.config.protocolo().read_bytes())
                         == antes_p, f"{cod_p[0].name} {out_p[-200:]}")
                 cod_p, out_p, _, _ = validar(ctx_p, gravar=True)
                 d_p = ctx_p.com_texto(
@@ -834,7 +835,7 @@ def relatorio(ctx, g):
                 V._inclusoes = lambda d_, c_: []
                 try:
                     with tempfile.TemporaryDirectory() as tmp_q:
-                        ctx_q, _ = _ctx_temp(ctx, tmp_q, R.escreve(base), texto_pend)
+                        ctx_q, _ = _ctx_temp(ctx, tmp_q, escreve(base), texto_pend)
                         _, _, _, _ = validar(ctx_q, gravar=True)
                         d_q = ctx_q.com_texto(
                             ctx_q.config.protocolo().read_text(encoding="utf-8")).protocolo()
@@ -847,7 +848,7 @@ def relatorio(ctx, g):
 
             # Sem célula pendente no documento, `validar` não faz requisição.
             with tempfile.TemporaryDirectory() as tmp_n:
-                ctx_n, _ = _ctx_temp(ctx, tmp_n, R.escreve(base), ctx.texto)
+                ctx_n, _ = _ctx_temp(ctx, tmp_n, escreve(base), ctx.texto)
                 _, _, _, feitas_n = validar(ctx_n, gravar=False)
             g.testa("`termos validar` sem célula pendente: nenhuma requisição",
                     not V.celulas_pendentes(ctx_n.protocolo()) and not feitas_n,
@@ -864,7 +865,7 @@ def relatorio(ctx, g):
         for i in dst:
             respostas[(i["endereco"], "search", "Ponte TR")] = preferido("Ponte TR", 12)
         chamar, feitas = rede_falsa(respostas)
-        antes = (caminho.read_bytes(), ctx_t2.config.protocolo().read_bytes())
+        antes = (bytes_de(caminho), ctx_t2.config.protocolo().read_bytes())
         cod, out = _quieto(lambda: resultado(lambda: V.cmd_sugerir(
             ctx_t2, pelo_parser(["termos", "sugerir"]), chamar=chamar)))
         bloco = out[out.find(no):]
@@ -872,7 +873,7 @@ def relatorio(ctx, g):
                 "candidato no idioma da célula, com a caixa baixa (a sigla fica), e nada é gravado",
                 bool(feitas) and "Ponte TR" in bloco and f"de {termo_n!r} ({nativa})" in bloco
                 and "'ponte TR'" in bloco
-                and (caminho.read_bytes(), ctx_t2.config.protocolo().read_bytes()) == antes,
+                and (bytes_de(caminho), ctx_t2.config.protocolo().read_bytes()) == antes,
                 bloco[:1500])
         n_feitas = len(feitas)
         cod, _ = _quieto(lambda: resultado(lambda: V.cmd_sugerir(

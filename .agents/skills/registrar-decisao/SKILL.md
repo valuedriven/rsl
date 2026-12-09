@@ -53,7 +53,7 @@ artefato; quem precisa dele o recalcula. O que mais o registro não guarda está
 `README.md`, seção Três registros.
 
 **Impacto no grafo, antes de registrar.** Quando a decisão altera componente do grafo de
-`docs/avaliacao.toml` (faceta, quadro, string, expressão, engine, adaptador, procedimento,
+`[gestao] avaliacao` (faceta, quadro, string, expressão, engine, adaptador, procedimento,
 execução ou métrica), consultar antes:
 
 ```bash
@@ -68,7 +68,7 @@ de `python3 -m rsl dependencias validar`.
 ## 3. Onde vive cada coisa
 
 - **O instrumento guarda a última definição.** Sem histórico, sem data.
-- **O histórico (`data/historico.md`) guarda as decisões**: linha do tempo, decisões
+- **O histórico (`[gestao] decisoes`) guarda as decisões**: linha do tempo, decisões
   revogadas, emendas. O que mais se registra, e onde, está no `README.md`, seção Três registros.
 
 ## 4. O ciclo, depois do julgamento

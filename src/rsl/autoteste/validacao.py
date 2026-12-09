@@ -25,6 +25,7 @@ from ..saida import Saida
 from ..termos import registro as R
 from ..termos.planejamento import automaticos, manuais
 from ..termos.tematres import item_exato
+from . import escreve
 from .textos import celula, coluna, edita_celula, sub_na_linha, troca_celula
 
 DATA = "2026-01-01T00:00:00-03:00"
@@ -636,21 +637,23 @@ def classificacao(ctx, g):
     g.testa("linha esperada: com `aceite_ReT = false` tratado como `true`, o caso do aceite "
             "recusado falha (o caso falharia)",
             any("`aceite_ReT = false`" in x for x, _ in desligada), f"{desligada}")
-    texto_fora = R.escreve([{**ident, "consultado_em": DATA, "aceite_ReT": True}]
-                           ).replace("aceite_ReT = true", 'aceite_ReT = "aceito"')
+    escrito = escreve([{**ident, "consultado_em": DATA, "aceite_ReT": True,
+                          "termo_adotado": "x"}])
+    texto_fora = R.Textos(escrito.consultas, escrito.termos.replace(
+        "aceite_ReT = true", 'aceite_ReT = "aceito"'))
     cod, msgs = resultado(lambda: R.le(texto_fora, "registro"))
-    g.testa("linha esperada: `aceite_ReT` fora do domínio reprova a leitura (DADOS), "
-            "nomeando o termo e o valor",
-            cod == Saida.DADOS and repr(termo) in msgs[0] and "'aceito'" in msgs[0]
-            and "fora do domínio" in msgs[0], f"{cod.name} {msgs[:1]}")
+    g.testa("linha esperada: `aceite_ReT` fora do domínio reprova a leitura do arquivo de "
+            "termos (PROTOCOLO_ILEGIVEL), nomeando o valor",
+            cod == Saida.PROTOCOLO_ILEGIVEL and "'aceito'" in msgs[0]
+            and "não é booleano" in msgs[0], f"{cod.name} {msgs[:1]}")
 
     # Conferência cruzada: o registro coerente com o quadro, com a tabela do termo trocada.
-    base = R.le(registro_coerente(d), "registro")
+    base = R.le(ctx.texto_validacao, ctx.caminhos_termos)
 
     def com(**campos):
         tabs = [({**ident, **campos} if R.chave_de(x) == R.chave_de(ident) else x)
                 for x in base]
-        return lambda m: conferir(ctx.com_texto(m).com_validacao(R.escreve(tabs)))
+        return lambda m: conferir(ctx.com_texto(m).com_validacao(escreve(tabs)))
 
     q = L["quadro"][fid]
     k = coluna(t, q["cabecalho"], idioma)
@@ -664,7 +667,7 @@ def classificacao(ctx, g):
                             termos_localizados=[R.SEM_SUGESTOES]), REP,
              (repr(termo), "não há `aceite_ReT = true` + `descritor`", "pelo registro da validação"))
     cod, msgs = resultado(lambda: com()(movido))
-    ctx_i = ctx.com_texto(movido).com_validacao(R.escreve(
+    ctx_i = ctx.com_texto(movido).com_validacao(escreve(
         [(ident if R.chave_de(x) == R.chave_de(ident) else x) for x in base]))
     g.testa("validação incompleta (um termo sem aceite): termo em Descritores sem `aceite_ReT = true` + "
             "`descritor` é relatado, sem reprovar",
@@ -703,7 +706,7 @@ def classificacao(ctx, g):
                              lambda c: ", ".join([x for x in (c.strip(), termo) if x]))
     cod, msgs = resultado(lambda: com()(editorial))
     # Sem aceite: o aceite sem recomendação não é relatado (`relato_da_classificacao`).
-    ctx_e = ctx.com_texto(editorial).com_validacao(R.escreve(
+    ctx_e = ctx.com_texto(editorial).com_validacao(escreve(
         [(ident if R.chave_de(x) == R.chave_de(ident) else x) for x in base]))
     g.testa("termo sem aceite em 'Termos sinônimos ou relacionados' não reprova pela "
             "classificação e vai ao relato",
@@ -716,7 +719,7 @@ def classificacao(ctx, g):
              (repr(termo), f"a linha esperada é {G.R_DESCRITORES.texto!r}"))
     tabs_r = [({**ident, "recomendacao": "sinônimo", "aceite_ReT": True}
                if R.chave_de(x) == R.chave_de(ident) else x) for x in base]
-    ctx_r = ctx.com_validacao(R.escreve(tabs_r))
+    ctx_r = ctx.com_validacao(escreve(tabs_r))
     cod, msgs = resultado(lambda: conferir(ctx_r))
     g.testa("`aceite_ReT = true` + `sinônimo` ainda em 'Termo livre' não reprova e vai ao relato",
             not any("a linha esperada" in m and repr(termo) in m for m in msgs)
@@ -738,11 +741,12 @@ def classificacao(ctx, g):
              (repr(termo), "mais de uma linha", f["ct"]))
     g.espera("aceite_ReT fora do domínio no registro", t + "\n", t,
              lambda m: conferir(ctx.com_texto(m).com_validacao(
-                 R.escreve(base).replace("\naceite_ReT = true",
-                                         '\naceite_ReT = "aceito"', 1))),
-             Saida.DADOS, ("fora do domínio", "'aceito'"))
+                 (lambda e: R.Textos(e.consultas, e.termos.replace(
+                     "\naceite_ReT = true", '\naceite_ReT = "aceito"', 1)))(escreve(base)))),
+             Saida.PROTOCOLO_ILEGIVEL, ("não é booleano", "'aceito'"))
     g.espera("registro ilegível", t + "\n", t,
-             lambda m: conferir(ctx.com_texto(m).com_validacao('[[termos]]\nidioma = "pt"\n')),
+             lambda m: conferir(ctx.com_texto(m).com_validacao(
+                 R.Textos('[[termos]]\nidioma = "pt"\n', None))),
              Saida.DADOS, ("falta a identificação", "faceta"))
     outro = next((i for i in d["idiomas"] if i != idioma), None)
     if outro:
@@ -886,7 +890,7 @@ def classificacao(ctx, g):
             bool(em_desc) and not any("não há `aceite_ReT = true` + `descritor`" in m for m in msgs)
             and all(any(repr(x) in r and "validação incompleta" in r for r in rel_a)
                     for _, _, x in em_desc)
-            and sum("registro da validação ausente" in m for m in msgs) == 1,
+            and sum("registro das consultas e arquivo de termos ausentes" in m for m in msgs) == 1,
             f"{cod.name} {msgs[:2]}")
 
     # O documento corrente não tem célula vazia no quadro: a base do autoteste é uma cópia
@@ -975,7 +979,7 @@ def orientacao(ctx, g):
     from ..coerencia import cmd_conferir, conferir                 # noqa: PLC0415
 
     esperados = {A.CLASSIFICACAO: ("termos validar --gravar",),
-                 A.FLEXAO_ORFA: ("[dados] flexoes",),
+                 A.FLEXAO_ORFA: ("[protocolo] termos",),
                  A.FORA_DA_LISTA: ("buscas/eric/estrategia.toml", "[[reducao]]",
                                    "base gerar eric --gravar"),
                  A.PROCEDIMENTO_DIFERENTE: ("base gerar eric --gravar",),
@@ -1094,12 +1098,12 @@ def relato_da_classificacao(ctx, g):
     idioma = next(i for i in d["idiomas"] if f["linhas"][i][rel])
     termo = f["linhas"][idioma][rel][0]
     ident = {"faceta": f["id"], "idioma": idioma, "termo_informado": termo}
-    base = R.le(registro_coerente(d), "registro")
+    base = R.le(ctx.texto_validacao, ctx.caminhos_termos)
 
     def com(**campos):
         tabs = [({**ident, **campos} if R.chave_de(x) == R.chave_de(ident) else x)
                 for x in base]
-        return ctx.com_validacao(R.escreve(tabs))
+        return ctx.com_validacao(escreve(tabs))
 
     def da_classificacao(c):
         return [x for x in CO.relatos(c, d) if x.tipo == A.CLASSIFICACAO]
@@ -1152,7 +1156,7 @@ def relato_da_classificacao(ctx, g):
         il = next(i for i in d["idiomas"] if fl["linhas"][i][livre])
         tl = fl["linhas"][il][livre][0]
         id_l = {"faceta": fl["id"], "idioma": il, "termo_informado": tl}
-        c_l = ctx.com_validacao(R.escreve(
+        c_l = ctx.com_validacao(escreve(
             [({**id_l, "recomendacao": "sinônimo", "aceite_ReT": True, "consultado_em": DATA}
               if R.chave_de(x) == R.chave_de(id_l) else x) for x in base]))
         do_termo = [x for x in da_classificacao(c_l) if repr(tl) in x]
@@ -1163,7 +1167,7 @@ def relato_da_classificacao(ctx, g):
                 and not any(repr(tl) in m for m in CO.conferir(c_l)),
                 f"{do_termo} × {secao(c_l)[0][:1]}")
 
-    tudo = R.escreve([{**ident_t, "aceite_ReT": True, "consultado_em": DATA}
+    tudo = escreve([{**ident_t, "aceite_ReT": True, "consultado_em": DATA}
                       for ident_t in ({"faceta": t["faceta"], "idioma": t["idioma"],
                                        "termo_informado": t["termo_informado"]}
                                       for t in base)])
@@ -1188,11 +1192,19 @@ def registros(ctx, g):
               "consultado_em": DATA, "recomendacao": "sinônimo",
               "termos_localizados": ["rótulo\ncom quebra (tbci)", 'outro "termo" (eric)'],
               "aceite_ReT": True, "termo_adotado": "ontologia"}
-    lido = R.le(R.escreve([tabela]), "registro")
-    g.testa("TOML ida e volta com acento, aspas, barra invertida, quebra de linha, `#` e a "
-            "lista `termos_localizados`",
-            lido == [{**tabela, "origem_da_consulta": R.ORIGEM_AUTOMATICA}], f"{lido!r}")
-    texto_t = R.escreve([tabela])
+    textos_t = R.escreve([tabela])
+    lido = R.le(textos_t, "registro")
+    sem_marca = [{k: v for k, v in x.items() if k != "_em"} for x in lido]
+    g.testa("TOML ida e volta, nos dois arquivos, com acento, aspas, barra invertida, quebra de "
+            "linha, `#` e a lista `termos_localizados`; a visão combinada marca os dois "
+            "arquivos de origem",
+            sem_marca == [{**tabela, "origem_da_consulta": R.ORIGEM_AUTOMATICA}]
+            and [x["_em"] for x in lido] == [{"consultas", "termos"}], f"{lido!r}")
+    g.testa("registro de consultas: só campos do script; decisão no arquivo de termos",
+            "aceite_ReT" not in textos_t.consultas and "termo_adotado" not in textos_t.consultas
+            and "aceite_ReT = true" in textos_t.termos
+            and "termos_localizados" not in textos_t.termos, f"{textos_t!r}"[:300])
+    texto_t = textos_t.consultas
     g.testa("registro: `termos_localizados` é gravado antes de `recomendacao`",
             texto_t.index("termos_localizados =") < texto_t.index("recomendacao ="))
     itens = ["Self instruction (unesco)", "Teaching method innovations (unesco)",
@@ -1301,19 +1313,23 @@ def registros(ctx, g):
                                "recomendacao": "descritor"}) == "eric"
             and R.instrumento({"termos_localizados": ["x (eric)"]}) == "")
     g.testa("tabela só com a identificação é termo aguardando consulta",
-            not R.consultado(R.le(R.escreve([{"faceta": "FCT1", "idioma": "pt",
+            not R.consultado(R.le(escreve([{"faceta": "FCT1", "idioma": "pt",
                                               "termo_informado": "x"}]), "registro")[0]))
-    consultada = R.escreve([{"faceta": "FCT1", "idioma": "pt", "termo_informado": "x",
-                             "consultado_em": DATA}]).split("\n[[termos]]\n")[-1]
-    aguardando = R.escreve([{"faceta": "FCT1", "idioma": "pt", "termo_informado": "x"}]
-                           ).split("\n[[termos]]\n")[-1]
-    g.testa("registro: a tabela de termo consultado termina com `termo_adotado = \"\"` e "
-            "`aceite_ReT = \"\"` (sem decisão), nessa ordem; a do termo aguardando consulta, "
-            "só a identificação",
-            consultada.rstrip().endswith('termo_adotado = ""\naceite_ReT = ""')
-            and R.aceite(R.le("[[termos]]\n" + consultada, "registro")[0]) is None
+    consultada = R.escreve_consultas([{"faceta": "FCT1", "idioma": "pt",
+                                       "termo_informado": "x", "consultado_em": DATA}]
+                                     ).split("\n[[termos]]\n")[-1]
+    aguardando = R.escreve_consultas([{"faceta": "FCT1", "idioma": "pt",
+                                       "termo_informado": "x"}]).split("\n[[termos]]\n")[-1]
+    g.testa("registro de consultas: a tabela do termo consultado termina em `consultado_em` + "
+            "`origem_da_consulta`, sem campo de decisão; a do termo aguardando consulta, só a "
+            "identificação",
+            "termo_adotado" not in consultada and "aceite_ReT" not in consultada
+            and "consultado_em" in consultada and "consultado_em" not in aguardando
             and "termo_adotado" not in aguardando and "aceite_ReT" not in aguardando
-            and not R.consultado(R.le("[[termos]]\n" + aguardando, "registro")[0]),
+            and R.aceite(R.le(R.Textos("[[termos]]\n" + consultada, None), "registro")[0])
+            is None
+            and not R.consultado(R.le(R.Textos("[[termos]]\n" + aguardando, None),
+                                      "registro")[0]),
             consultada[-120:])
     so_id = ('[[termos]]\nfaceta = "FCT1"\nidioma = "pt"\n'
              'termo_informado = "ontologia"\n')
@@ -1338,8 +1354,15 @@ def registros(ctx, g):
          ("fora do domínio", "origem_da_consulta", "'manualx'", "'ontologia'")),
         ("origem sem consulta", so_id + 'origem_da_consulta = "manual"\n',
          ("`origem_da_consulta` sem `consultado_em`", "termos[1]", "'ontologia'")),
-        ("aceite textual `aceite_ReT = \"aceito\"`", so_id + 'aceite_ReT = "aceito"\n',
-         ("fora do domínio", "'aceito'", "'ontologia'")),
+        ("campo de decisão `aceite_ReT` no registro de consultas",
+         so_id + 'aceite_ReT = true\n',
+         ("campo de decisão", "aceite_ReT", "arquivo de termos", "'ontologia'")),
+        ("campo de decisão `termo_adotado` no registro de consultas",
+         so_id + 'termo_adotado = "x"\n', ("campo de decisão", "termo_adotado")),
+        ("campo de decisão `recusa_padronizacao` no registro de consultas",
+         so_id + 'recusa_padronizacao = "x"\n', ("campo de decisão", "recusa_padronizacao")),
+        ("layout anterior (`termo`, `termos_recomendados`, `parecer_ReT`)", antigo,
+         ("campo do layout anterior", "termos migrar")),
         ("`termos_localizados` que não é lista", so_id + 'termos_localizados = "x"\n',
          ("`termos_localizados` não é lista",)),
         ("campo renomeado `termo_ajustado`", so_id + 'termo_ajustado = "x"\n',
@@ -1350,14 +1373,10 @@ def registros(ctx, g):
          so_id + 'instrumento = "tbci"\ntermo_encontrado = "x"\nencontrados = []\n',
          ("campo retirado", "instrumento", "termos_localizados")),
         ("nome antigo e nome novo na mesma tabela", so_id + 'termo = "ontologia"\n',
-         ("nome antigo e nome novo", "`termo` e `termo_informado`")),
-        ("`termo_recomendado` no layout anterior",
-         '[[termos]]\nfaceta = "FCT1"\nidioma = "pt"\ntermo = "ontologia"\n'
-         'termo_recomendado = "Ontologia"\n',
-         ("`termo_recomendado` no layout anterior", "layout novo")),
+         ("campo do layout anterior", "'termo'", "termos migrar")),
     ]
     for rotulo, texto, trechos in defeitos:
-        cod, msgs = resultado(lambda texto=texto: R.le(texto, "registro"))
+        cod, msgs = resultado(lambda texto=texto: R.le(R.Textos(texto, None), "registro"))
         g.testa(f"registro: {rotulo} reprova com DADOS, nomeando a tabela",
                 cod == Saida.DADOS and all(x in msgs[0] for x in trechos),
                 f"{cod.name} {msgs[:1]}")
@@ -1368,48 +1387,34 @@ def registros(ctx, g):
             sintaxe = False
         g.testa(f"registro: {rotulo} é TOML válido — sem a validação da forma, passaria (o "
                 f"caso falharia)", sintaxe)
-    lido = R.le(so_id + "aceite_ReT = true\n", "registro")
-    g.testa("registro: `aceite_ReT = true` é lido como booleano verdadeiro",
-            lido[0].get("aceite_ReT") is True, f"{lido}")
-    manual = R.le(so_id + f'consultado_em = "{DATA}"\norigem_da_consulta = "manual"\n',
-                  "registro")
+    termos_aceite = ('[[termos]]\nfaceta = "FCT1"\nidioma = "pt"\ntermo = "ontologia"\n'
+                     'aceite_ReT = true\n')
+    lido = R.le(R.Textos(None, termos_aceite), "registro")
+    g.testa("arquivo de termos: `aceite_ReT = true` é lido como booleano verdadeiro, sem "
+            "registro de consulta",
+            lido[0].get("aceite_ReT") is True and lido[0]["_em"] == {"termos"}, f"{lido}")
+    manual = R.le(R.Textos(so_id + f'consultado_em = "{DATA}"\norigem_da_consulta = "manual"\n',
+                           None), "registro")
     g.testa("registro: `origem_da_consulta = \"manual\"` com `consultado_em` é lida e "
             "preservada", manual[0].get("origem_da_consulta") == R.ORIGEM_MANUAL, f"{manual}")
-    anterior = R.le(so_id + f'consultado_em = "{DATA}"\n', "registro")
-    g.testa("registro: layout anterior (`consultado_em` sem origem) é lido como consulta "
-            "automática", anterior[0].get("origem_da_consulta") == R.ORIGEM_AUTOMATICA,
-            f"{anterior}")
-    texto_origem = R.escreve([{**tabela, "consultado_em": DATA,
-                               "origem_da_consulta": R.ORIGEM_MANUAL}])
+    anterior = R.le(R.Textos(so_id + f'consultado_em = "{DATA}"\n', None), "registro")
+    g.testa("registro: `consultado_em` sem origem é lido como consulta automática",
+            anterior[0].get("origem_da_consulta") == R.ORIGEM_AUTOMATICA, f"{anterior}")
+    texto_origem = R.escreve_consultas([{**tabela, "consultado_em": DATA,
+                                         "origem_da_consulta": R.ORIGEM_MANUAL}])
     corpo_origem = texto_origem[texto_origem.index("\n[[termos]]\n"):]
     g.testa("registro: `origem_da_consulta` é gravada depois de `consultado_em`",
             corpo_origem.index("consultado_em =")
             < corpo_origem.index("origem_da_consulta =")
             < corpo_origem.index("termos_localizados ="), texto_origem[-300:])
-    migrado = R.le(antigo, "registro")
-    g.testa("registro: layout anterior é lido convertido em memória, com consulta, "
-            "recomendação e termo adotado preservados",
-            migrado == [{"faceta": "FCT1", "idioma": "pt", "termo_informado": "Ontologia",
-                         "consultado_em": DATA,
-                         "origem_da_consulta": R.ORIGEM_AUTOMATICA,
-                         "termos_localizados": ["Ontologia (tbci)"], "aceite_ReT": True,
-                         "termo_adotado": "Ontologia formal"}], f"{migrado}")
-    texto_novo = R.escreve(migrado)
-    g.testa("registro: o layout anterior regravado sai no layout novo, sem perder campo",
-            "termo_informado = " in texto_novo and "termos_localizados = " in texto_novo
-            and "aceite_ReT = true" in texto_novo and "termo_adotado = " in texto_novo
-            and "\ntermo = " not in texto_novo and "parecer_ReT" not in texto_novo
-            and "termos_recomendados" not in texto_novo, texto_novo[-300:])
-    vazio = R.le(antigo.replace('parecer_ReT = "ok"', 'parecer_ReT = ""'), "registro")
-    g.testa("registro: `parecer_ReT` vazio no layout anterior é aceite ausente",
-            "aceite_ReT" not in vazio[0], f"{vazio[0]}")
     dois = so_id + "\n" + so_id.replace('"pt"', '"es"')
-    cod, msgs = resultado(lambda: len(R.le(dois, "registro")) and None)
+    cod, msgs = resultado(lambda: len(R.le(R.Textos(dois, None), "registro")) and None)
     g.testa("registro: a mesma forma em dois idiomas são duas tabelas, sem chave repetida",
-            cod == Saida.OK and len(R.le(dois, "registro")) == 2, f"{cod.name} {msgs[:1]}")
+            cod == Saida.OK and len(R.le(R.Textos(dois, None), "registro")) == 2,
+            f"{cod.name} {msgs[:1]}")
 
     # Sincronização, sobre o quadro corrente.
-    base = R.le(ctx.texto_validacao, "registro")
+    base = R.le(ctx.texto_validacao, ctx.caminhos_termos)
     quadro = list(R.termos_do_quadro(d))
     fid, idioma, termo = quadro[0]
     fid2, idioma2, termo2 = quadro[1]
@@ -1478,7 +1483,7 @@ def registros(ctx, g):
     g.testa("termo manual com `consultado_em` não volta a ser consultado",
             alvo_manual not in V.pendentes(d, tabs_manual))
 
-    cod, msgs = resultado(lambda: conferir(ctx.com_validacao(R.escreve(lidas))))
+    cod, msgs = resultado(lambda: conferir(ctx.com_validacao(escreve(lidas))))
     g.testa("documentos validar reprova o registro dessincronizado, nomeando o termo "
             "ausente e a tabela excedente",
             cod == Saida.REPROVADO
@@ -1703,23 +1708,60 @@ def texto_completo(ctx):
     return texto
 
 
-def _ctx_temp(ctx, pasta, texto_registro, texto_protocolo=None):
-    """Contexto com o registro e uma cópia do protocolo (o da base com a etapa 1 completa,
-    `texto_completo`, ou `texto_protocolo`) num diretório temporário: o `--gravar` do
-    autoteste nunca toca os arquivos do projeto. O protocolo temporário é
-    `contexto.config.protocolo()`."""
+def _ctx_temp(ctx, pasta, textos_registro, texto_protocolo=None):
+    """Contexto com o registro de consultas, o arquivo de termos e uma cópia do protocolo (o
+    da base com a etapa 1 completa, `texto_completo`, ou `texto_protocolo`) em diretório
+    temporário: o `--gravar` do autoteste nunca toca os arquivos do projeto. As pastas de
+    `[protocolo]` e `[execucao]` são copiadas para dentro de `pasta`, e o que vale como
+    `config.caminho("protocolo.busca")` é o protocolo temporário. `textos_registro`:
+    `registro.Textos` (ou None, sem arquivo). Devolve o contexto e os `registro.Caminhos`."""
     from ..config import Configuracao                               # noqa: PLC0415
     from ..contexto import Contexto                                 # noqa: PLC0415
-    caminho = pathlib.Path(pasta) / pathlib.Path(ctx.config.valor("dados.validacao")).name
-    if texto_registro is not None:
-        caminho.write_text(texto_registro, encoding="utf-8")
-    texto = texto_completo(ctx) if texto_protocolo is None else texto_protocolo
-    proto = pathlib.Path(pasta) / "protocolo_autoteste.md"
-    proto.write_text(texto, encoding="utf-8")
-    dado = ctx.config.com("dados.validacao", str(caminho))
-    dado["documentos"]["protocolo"]["busca"] = str(proto)
+    from . import copia_da_entidade                                 # noqa: PLC0415
+    pasta = pathlib.Path(pasta)
+    dado = copy.deepcopy(ctx.config.dado)
+    copia_da_entidade(dado, "protocolo", pasta / "protocolo")
+    copia_da_entidade(dado, "execucao", pasta / "execucao")
     cfg = Configuracao(dado, ctx.config.arquivo)
-    return Contexto(cfg).com_texto(texto), caminho
+    caminhos = R.Caminhos(cfg.caminho("execucao.consultas"), cfg.caminho("protocolo.termos"))
+    if textos_registro is not None:
+        for c, t in zip(caminhos, textos_registro):
+            if t is not None:
+                c.parent.mkdir(parents=True, exist_ok=True)
+                c.write_text(t, encoding="utf-8")
+    texto = texto_completo(ctx) if texto_protocolo is None else texto_protocolo
+    proto = cfg.caminho("protocolo.busca")
+    proto.parent.mkdir(parents=True, exist_ok=True)
+    proto.write_text(texto, encoding="utf-8")
+    return Contexto(cfg).com_texto(texto), caminhos
+
+
+def textos_de(caminhos):
+    """Os textos dos dois arquivos em disco (`registro.Textos`); None é arquivo ausente."""
+    return R.Textos(*[c.read_text(encoding="utf-8") if c.exists() else None
+                      for c in caminhos])
+
+
+def bytes_de(caminhos):
+    """Os bytes dos dois arquivos em disco (de um arquivo, se `caminhos` é um só caminho), para
+    provar que nada foi regravado."""
+    if isinstance(caminhos, pathlib.Path):
+        return caminhos.read_bytes()
+    return tuple(c.read_bytes() if c.exists() else None for c in caminhos)
+
+
+def le_dos_arquivos(caminhos):
+    """O registro lido dos dois arquivos em disco (a visão combinada)."""
+    return R.le(textos_de(caminhos), caminhos)
+
+
+def grava_textos(caminhos, textos):
+    """Escreve `textos` (`registro.Textos`) nos dois arquivos; None apaga o arquivo."""
+    for c, t in zip(caminhos, textos):
+        if t is None:
+            c.unlink(missing_ok=True)
+        else:
+            c.write_text(t, encoding="utf-8")
 
 
 def comando(ctx, g):
@@ -1737,7 +1779,7 @@ def comando(ctx, g):
 
     with tempfile.TemporaryDirectory() as tmp:
         ctx_t, caminho = _ctx_temp(ctx, tmp, ctx.texto_validacao)
-        antes = caminho.read_bytes()
+        antes = bytes_de(caminho)
         original = T.chamada
 
         def proibida(*a, **k):
@@ -1752,10 +1794,10 @@ def comando(ctx, g):
         finally:
             T.chamada = original
         g.testa("listagem sem parâmetro: nenhuma requisição e nenhum arquivo alterado",
-                not fez and caminho.read_bytes() == antes)
+                not fez and bytes_de(caminho) == antes)
         g.testa("listagem: `--listar` é o mesmo que sem parâmetro",
                 not fez and out1 == out2 and cod1 == cod2 == Saida.OK, f"{cod1} {cod2}")
-        quieto = next((t for t in R.le(ctx.texto_validacao, "registro")
+        quieto = next((t for t in R.le(ctx.texto_validacao, ctx.caminhos_termos)
                        if R.sem_sugestoes(t) and R.decidido(t)), None)
         linhas1 = out1.split("\n")
         blocos = [x for x in linhas1 if x.startswith("Bloco")]
@@ -1782,7 +1824,7 @@ def comando(ctx, g):
                 "falharia)", pegou)
 
     # --gravar: registro com alguns termos aguardando consulta e um termo excedente.
-    base = R.le(ctx.texto_validacao, "registro")
+    base = R.le(ctx.texto_validacao, ctx.caminhos_termos)
     for t in base:
         if not R.consultado(t):
             t.update({"consultado_em": DATA})
@@ -1800,13 +1842,14 @@ def comando(ctx, g):
     if adotavel is not None:
         adotavel["termos_localizados"] = [R.sugerido("forma recomendada diferente",
                                                       "autoteste")]
+        adotavel.pop("termo_adotado", None)     # a adoção só vale com `termo_adotado` vazio
     alvo = aguardando[0]
     insts = automaticos(d, alvo["faceta"], alvo["idioma"])
     with tempfile.TemporaryDirectory() as tmp:
         # A busca corre com o registro sincronizado: a dessincronia (Bloco 2) a travaria.
-        ctx_t, caminho = _ctx_temp(ctx, tmp, R.escreve(base))
+        ctx_t, caminho = _ctx_temp(ctx, tmp, escreve(base))
         protocolo = ctx.config.protocolo()
-        antes_proto = protocolo.read_bytes() if protocolo.exists() else None
+        antes_proto = bytes_de(protocolo) if protocolo.exists() else None
         chamar, feitas = rede_falsa({(insts[0]["endereco"], "search", alvo["termo_informado"]):
                                      preferido(alvo["termo_informado"])})
         cod_b, out_b = _quieto(lambda: V.cmd_buscar(ctx_t, gravar, chamar=chamar))
@@ -1818,13 +1861,12 @@ def comando(ctx, g):
                 out_b[-300:])
         # As ações sobre o quadro são de `termos validar --gravar`, sem rede; o termo
         # excedente entra depois da busca, para que a sincronia o retire.
-        caminho.write_text(R.escreve(R.le(caminho.read_text(encoding="utf-8"), "registro")
-                                     + [fora]), encoding="utf-8")
-        ctx_v = ctx_t.com_validacao(caminho.read_text(encoding="utf-8"))
+        grava_textos(caminho, escreve(le_dos_arquivos(caminho) + [fora], textos_de(caminho)))
+        ctx_v = ctx_t.com_validacao(textos_de(caminho))
         chamar_v, feitas_v = rede_falsa()
         cod, out = _quieto(lambda: V.cmd_validar(ctx_v, gravar, chamar=chamar_v))
         out = out_b + out
-        gravadas = R.le(caminho.read_text(encoding="utf-8"), "registro")
+        gravadas = le_dos_arquivos(caminho)
         proto_t = ctx_t.config.protocolo()
         texto_t = proto_t.read_text(encoding="utf-8")
         d_t = ctx.com_texto(texto_t).protocolo()
@@ -1872,7 +1914,7 @@ def comando(ctx, g):
         g.testa("`--gravar`: as STRs do protocolo são regeneradas do quadro editado",
                 not diferencas(d_t), f"{sorted(diferencas(d_t))}")
         g.testa("`--gravar` do autoteste não toca o protocolo do projeto",
-                (protocolo.read_bytes() if protocolo.exists() else None) == antes_proto)
+                (bytes_de(protocolo) if protocolo.exists() else None) == antes_proto)
         g.testa("`--gravar`: a listagem é impressa ao fim, com o registro gravado e o que "
                 "foi aplicado ao quadro",
                 "(gravado nesta execução, sem busca)" in out
@@ -1880,7 +1922,7 @@ def comando(ctx, g):
                 and not feitas_v, out[-300:])
         g.testa("`--gravar`: o código de saída é o da fase 1",
                 cod == V.consistencia(ctx_t.com_texto(texto_t)
-                                      .com_validacao(R.escreve(gravadas)), d_t).codigo
+                                      .com_validacao(escreve(gravadas)), d_t).codigo
                 and cod == Saida.OK,
                 f"{cod}")
 
@@ -1906,7 +1948,7 @@ def comando(ctx, g):
     f = next(x for x in d["tabelas"] for i in d["idiomas"] if x["linhas"][i][livre])
     idioma = next(i for i in d["idiomas"] if f["linhas"][i][livre])
     termo = f["linhas"][idioma][livre][0]
-    tabs = R.le(ctx.texto_validacao, "registro")
+    tabs = R.le(ctx.texto_validacao, ctx.caminhos_termos)
     for t in tabs:
         if R.chave_de(t) == R.chave(f["id"], idioma, termo):
             t.update({"consultado_em": DATA, "termos_localizados": [R.sugerido(termo, "x")],
@@ -1919,10 +1961,10 @@ def comando(ctx, g):
             f"substituir {termo!r} por {ajustado!r} no {f['ct']} {idioma}" in acoes
             and any(x.startswith(f"mover {ajustado!r} de {G.R_LIVRE.texto!r} para "
                                  f"{G.R_DESCRITORES.texto!r}") for x in acoes), f"{acoes}")
-    cod, out = _quieto(lambda: V.listagem(ctx.com_validacao(R.escreve(tabs)), d, tabs))
+    cod, out = _quieto(lambda: V.listagem(ctx.com_validacao(escreve(tabs)), d, tabs))
     g.testa("listagem: a fase 1 que reprova dá REPROVADO, e as ações aparecem",
             cod == Saida.REPROVADO and "substituir" in out, f"{cod}")
-    cod, _ = _quieto(lambda: V.listagem(ctx, d, R.le(ctx.texto_validacao, "registro")))
+    cod, _ = _quieto(lambda: V.listagem(ctx, d, R.le(ctx.texto_validacao, ctx.caminhos_termos)))
     g.testa("listagem: fase 1 sem problema dá OK", cod == Saida.OK, f"{cod}")
 
     # Duplicata: `termos buscar --gravar` é travado sem requisição; `termos validar --gravar`
@@ -1940,7 +1982,7 @@ def comando(ctx, g):
             g.falha("duplicata: a cópia do protocolo não criou a duplicata")
         else:
             with tempfile.TemporaryDirectory() as tmp:
-                ctx_d, _ = _ctx_temp(ctx, tmp, R.escreve(base), texto_dup)
+                ctx_d, _ = _ctx_temp(ctx, tmp, escreve(base), texto_dup)
                 chamar_d, feitas_d = rede_falsa()
                 cod_d, out_d = _quieto(lambda: V.cmd_buscar(ctx_d, gravar,
                                                             chamar=chamar_d))
@@ -1954,8 +1996,7 @@ def comando(ctx, g):
                 # lê-se do arquivo, não do cache.
                 d_depois = ctx_d.com_texto(ctx_d.config.protocolo()
                                            .read_text(encoding="utf-8")).protocolo()
-                tabelas_d = R.le(ctx_d.config.caminho("dados.validacao")
-                                 .read_text(encoding="utf-8"), "registro")
+                tabelas_d = le_dos_arquivos(ctx_d.caminhos_termos)
                 g.testa("duplicata: `termos validar --gravar` a retira mesmo com a etapa 1 "
                         "reprovada só por ela, revalida e deixa o registro sincronizado",
                         cod_v == Saida.OK
@@ -1969,7 +2010,7 @@ def comando(ctx, g):
                 V._so_duplicata = lambda dd: False
                 try:
                     with tempfile.TemporaryDirectory() as tmp2:
-                        ctx_r, _ = _ctx_temp(ctx, tmp2, R.escreve(base), texto_dup)
+                        ctx_r, _ = _ctx_temp(ctx, tmp2, escreve(base), texto_dup)
                         antes_r = ctx_r.config.protocolo().read_bytes()
                         _, out_r = _quieto(lambda: V.cmd_validar(ctx_r, gravar,
                                                                   chamar=chamar_d))
@@ -2004,19 +2045,19 @@ def comando(ctx, g):
                                                   for i in automaticos(dm, f_["id"], x)}
                     for e, _, _ in feitas), f"{sorted(end_manual)}")
     _, out = _quieto(lambda: cmd_pendencias(ctx_m))
-    com_manual = sum(1 for t in R.sincroniza(dm, R.le(ctx.texto_validacao, "registro"))
+    com_manual = sum(1 for t in R.sincroniza(dm, R.le(ctx.texto_validacao, ctx.caminhos_termos))
                      if manuais(dm, t["faceta"], t["idioma"]) and not R.decidido(t))
     g.testa("pendencias mostrar deriva a pendência manual do protocolo",
             com_manual == 0 or f"{com_manual} termo(s) pendente de validação manual" in out,
             out[:200])
     saida = []
-    V.listagem(ctx_m.com_validacao(R.escreve(tabs)), dm, tabs, saida.append)
+    V.listagem(ctx_m.com_validacao(escreve(tabs)), dm, tabs, saida.append)
     g.testa("listagem mostra a pendência de validação manual",
             f"pendente de validação manual em {sigla}" in "\n".join(saida))
 
 
 def manifesto(ctx, g):
-    """O gancho de falha, o manifesto passivo em `[dados] temporarios` e o caminho manual do
+    """O gancho de falha, o manifesto passivo em `[temporarios] pasta` e o caminho manual do
     termo interrompido: nada de rede além das respostas em memória."""
     from ..config import Configuracao                            # noqa: PLC0415
     from ..leitura import lingua_nativa                          # noqa: PLC0415
@@ -2041,7 +2082,7 @@ def manifesto(ctx, g):
     pendentes_ = livres[:3]
     for t in autos[:autos.index(pendentes_[0])]:
         t["consultado_em"] = DATA
-    base = R.escreve(tabelas)
+    base = escreve(tabelas)
     insts = [automaticos(d, t["faceta"], t["idioma"]) for t in pendentes_]
     alvo = pendentes_[2]
     falha = {(insts[2][-1]["endereco"], "search", alvo["termo_informado"]):
@@ -2051,7 +2092,7 @@ def manifesto(ctx, g):
     pausa = 0
 
     def lista_de_manifestos(ctx_t):
-        return sorted(ctx_t.config.caminho("dados.temporarios")
+        return sorted(ctx_t.config.caminho("temporarios.pasta")
                       .glob("consulta_manual_termos_*.md"))
 
     def contexto_em(pasta):
@@ -2117,7 +2158,7 @@ def manifesto(ctx, g):
                 "cessada a restrição", "restrição" in texto and "HTTP 429" in texto)
         g.testa("manifesto: nenhuma quarta requisição é feita",
                 feitas[-1][1:] == ("search", alvo["termo_informado"]), f"{feitas[-2:]}")
-        gravadas = R.le(caminho.read_text(encoding="utf-8"), "registro")
+        gravadas = le_dos_arquivos(caminho)
         primeiras = [t for t in gravadas
                      if R.chave_de(t) in {R.chave_de(x) for x in pendentes_[:2]}]
         g.testa("manifesto: os dois primeiros termos continuam gravados, com origem "
@@ -2125,9 +2166,9 @@ def manifesto(ctx, g):
                 len(primeiras) == 2
                 and all(R.consultado(t) and R.origem(t) == R.ORIGEM_AUTOMATICA
                         for t in primeiras)
-                and next(t for t in gravadas
-                         if R.chave_de(t) == R.chave_de(alvo)).keys()
-                == {"faceta", "idioma", "termo_informado"},
+                and not any(c in next(t for t in gravadas
+                                      if R.chave_de(t) == R.chave_de(alvo))
+                            for c in R.CAMPOS_SCRIPT),
                 f"{primeiras}")
 
         # 3.1 — preenchimento manual do terceiro e adoção por `termos validar --gravar`.
@@ -2137,9 +2178,9 @@ def manifesto(ctx, g):
                    "termo_recomendado": "forma manual",
                    "recomendacao": R.REC_DESCRITOR, "aceite_ReT": True,
                    "termo_adotado": "forma manual adotada"})
-        caminho.write_text(R.escreve(gravadas), encoding="utf-8")
+        grava_textos(caminho, escreve(gravadas, textos_de(caminho)))
         # Contexto novo: o texto do registro fica em memória por execução.
-        ctx_manual = ctx_t.com_validacao(caminho.read_text(encoding="utf-8"))
+        ctx_manual = ctx_t.com_validacao(textos_de(caminho))
         antes = lista_de_manifestos(ctx_t)
         chamar, feitas = rede_falsa()
         cod, out = _quieto(lambda: V.cmd_buscar(ctx_manual, gravar, chamar=chamar))
@@ -2149,7 +2190,7 @@ def manifesto(ctx, g):
                 cod == Saida.OK and alvo["termo_informado"] not in buscados
                 and lista_de_manifestos(ctx_t) == antes,
                 f"{cod.name} {sorted(buscados)[:3]}")
-        ctx_v = ctx_manual.com_validacao(caminho.read_text(encoding="utf-8"))
+        ctx_v = ctx_manual.com_validacao(textos_de(caminho))
         cod_v, out_v = _quieto(lambda: V.cmd_validar(ctx_v, gravar, chamar=chamar))
         protocolo_t = ctx_t.config.protocolo().read_text(encoding="utf-8")
         g.testa("termo manual: `termos validar --gravar` aplica ao quadro a adoção do termo "
@@ -2207,7 +2248,7 @@ def manifesto(ctx, g):
                 "original e a falha do arquivo, sem mascarar o erro",
                 cod == Saida.FONTE_EXTERNA and "429" in msgs[0]
                 and "permissão negada" in msgs[0] and "manifesto" in msgs[0], f"{msgs[:1]}")
-        gravadas = R.le(caminho.read_text(encoding="utf-8"), "registro")
+        gravadas = le_dos_arquivos(caminho)
         g.testa("manifesto: a falha de escrita mantém o registro já gravado",
                 len([t for t in gravadas if R.consultado(t)]) == 2, f"{gravadas[:3]}")
 
@@ -2252,7 +2293,7 @@ def edicao(ctx, g):
     from ..termos import validacao as V                             # noqa: PLC0415
     d = ctx.protocolo()
     gravar = types.SimpleNamespace(gravar=True, listar=False)
-    base = R.le(ctx.texto_validacao, "registro")
+    base = R.le(ctx.texto_validacao, ctx.caminhos_termos)
     livre, desc = G.R_LIVRE.interno, G.R_DESCRITORES.interno
     f = next(x for x in d["tabelas"] for i in d["idiomas"]
              if x["linhas"][i][livre] and x["linhas"][i][desc])
@@ -2268,7 +2309,7 @@ def edicao(ctx, g):
 
     # Sem ação: o protocolo fica idêntico byte a byte.
     with tempfile.TemporaryDirectory() as tmp:
-        ctx_t, _ = _ctx_temp(ctx, tmp, R.escreve(base))
+        ctx_t, _ = _ctx_temp(ctx, tmp, escreve(base))
         antes = ctx_t.config.protocolo().read_bytes()
         _quieto(lambda: V.cmd_validar(ctx_t, gravar, chamar=rede_falsa()[0]))
         g.testa("`--gravar` sem ação sobre o quadro: o protocolo fica idêntico",
@@ -2309,12 +2350,12 @@ def edicao(ctx, g):
             ctx_n, caminho_n = _ctx_temp(ctx, tmp, ctx.texto_validacao,
                                          texto_protocolo=editado)
             proto_n = ctx_n.config.protocolo()
-            antes_p, antes_r = proto_n.read_bytes(), caminho_n.read_bytes()
+            antes_p, antes_r = proto_n.read_bytes(), bytes_de(caminho_n)
             _, out_n = _quieto(lambda: V.cmd_validar(ctx_n, listar))
             g.testa("seção das STRs sem `--gravar`: relata a diferença e não altera o "
                     "protocolo nem o registro",
                     inventado in out_n and proto_n.read_bytes() == antes_p
-                    and caminho_n.read_bytes() == antes_r, out_n[-200:])
+                    and bytes_de(caminho_n) == antes_r, out_n[-200:])
 
         with tempfile.TemporaryDirectory() as tmp:
             ctx_t, _ = _ctx_temp(ctx, tmp, ctx.texto_validacao, texto_protocolo=editado)
@@ -2457,7 +2498,7 @@ def edicao(ctx, g):
     # Substituição aplicável, com o protocolo mudado durante a execução: nada gravado nele.
     tabs = com(termo_adotado=termo + " adotado")
     with tempfile.TemporaryDirectory() as tmp:
-        ctx_t, caminho = _ctx_temp(ctx, tmp, R.escreve(tabs))
+        ctx_t, caminho = _ctx_temp(ctx, tmp, escreve(tabs))
         proto = ctx_t.config.protocolo()
         alterado = ctx_t.texto + "\nlinha acrescentada durante a execução\n"
         proto.write_text(alterado, encoding="utf-8")
@@ -2465,14 +2506,14 @@ def edicao(ctx, g):
         g.testa("protocolo mudado durante a execução: nada é gravado nele, e a listagem diz "
                 "por quê", proto.read_text(encoding="utf-8") == alterado
                 and "mudou durante a execução" in out, out[-300:])
-        reg = R.le(caminho.read_text(encoding="utf-8"), "registro")
+        reg = le_dos_arquivos(caminho)
         g.testa("protocolo não gravado: a tabela não é transferida, e o termo adotado fica",
                 any(R.chave_de(t) == R.chave(f["id"], idioma, termo)
                     and t.get("termo_adotado") == termo + " adotado" for t in reg))
 
     # Contraprova da releitura: texto escrito que não diz o que o plano diz.
     with tempfile.TemporaryDirectory() as tmp:
-        ctx_t, _ = _ctx_temp(ctx, tmp, R.escreve(tabs))
+        ctx_t, _ = _ctx_temp(ctx, tmp, escreve(tabs))
         antes = ctx_t.config.protocolo().read_bytes()
         original = Q.texto_com
         Q.texto_com = lambda texto, d_, linhas: texto
@@ -2629,22 +2670,23 @@ def fases(ctx, g):
             parou and feitas[-1][1] == "search" and len(feitas) == 2, f"{feitas}")
 
     # Pelo comando: o registro e o protocolo ficam sem os candidatos.
-    base = R.le(ctx.texto_validacao, "registro")
+    base = R.le(ctx.texto_validacao, ctx.caminhos_termos)
     for t in base:
         t.setdefault("consultado_em", DATA)
     alvo_t = next(t for t in base if R.chave_de(t) == R.chave(f["id"], origem, termo))
     for c in R.CAMPOS_SCRIPT:
         alvo_t.pop(c, None)
     with tempfile.TemporaryDirectory() as tmp:
-        ctx_t, caminho = _ctx_temp(ctx, tmp, R.escreve(base))
+        ctx_t, caminho = _ctx_temp(ctx, tmp, escreve(base))
         chamar, _ = rede_falsa(respostas)
         cod, out = _quieto(lambda: V.cmd_buscar(
             ctx_t, types.SimpleNamespace(gravar=True, listar=False), chamar=chamar))
-        gravado = caminho.read_text(encoding="utf-8")
+        gravado_t = textos_de(caminho)
+        gravado = "".join(x or "" for x in gravado_t)
         g.testa("outros idiomas pelo `--gravar`: candidatos impressos, e o registro não "
                 "ganha tabela nem campo para eles",
                 "Candidato" in out and "Candidato" not in gravado and "Ponte" not in gravado
-                and R.diferenca(d, R.le(gravado, "registro")) == ([], [])
+                and R.diferenca(d, R.le(gravado_t, "registro")) == ([], [])
                 and "Candidato" not in ctx_t.config.protocolo().read_text(encoding="utf-8"),
                 out[-400:])
 
@@ -2763,7 +2805,7 @@ def padronizacao_aplicada(ctx, g):
                          ", ".join(atual["linhas"][nativa][rel] + [px]))
     texto = regrava(texto, ctx.com_texto(texto).protocolo())
     dm = ctx.com_texto(texto).protocolo()
-    base = R.le(ctx.texto_validacao, "registro")
+    base = R.le(ctx.texto_validacao, ctx.caminhos_termos)
     for t in base:                     # a consulta de `tn` passa a ser a do plural `pl`
         if R.chave_de(t) == R.chave(fn["id"], nativa, tn):
             t["termo_informado"] = pl
@@ -2771,13 +2813,13 @@ def padronizacao_aplicada(ctx, g):
     for t in tabelas:
         if R.chave_de(t) == R.chave(fr["id"], nativa, Tr):
             t["recusa_padronizacao"] = "nome próprio (autoteste)"
-    registro = R.escreve(tabelas)
+    registro = escreve(tabelas)
 
     def roda(gravar):
         with tempfile.TemporaryDirectory() as tmp:
             ctx_t, caminho = _ctx_temp(ctx, tmp, registro, texto)
             proto = ctx_t.config.protocolo()
-            antes = (caminho.read_bytes(), proto.read_bytes())
+            antes = (bytes_de(caminho), proto.read_bytes())
             feitas = []
             original = T.chamada
             T.chamada = lambda *a, **k: feitas.append(a)
@@ -2786,9 +2828,9 @@ def padronizacao_aplicada(ctx, g):
                     ctx_t, types.SimpleNamespace(gravar=gravar)))
             finally:
                 T.chamada = original
-            depois = (caminho.read_bytes(), proto.read_bytes())
+            depois = (bytes_de(caminho), proto.read_bytes())
             return (cod, out, feitas, antes == depois,
-                    R.le(depois[0].decode("utf-8"), "registro"),
+                    le_dos_arquivos(caminho),
                     ctx.com_texto(depois[1].decode("utf-8")).protocolo())
 
     cod, out, feitas, iguais, _, _ = roda(False)
@@ -2850,7 +2892,7 @@ def padronizacao_aplicada(ctx, g):
                      "recusa_padronizacao": "nome próprio (autoteste)"}]
 
     def preserva():
-        regravada = R.le(R.escreve(R.sincroniza(dm, aguardando_r, excecoes=excecoes)),
+        regravada = R.le(escreve(R.sincroniza(dm, aguardando_r, excecoes=excecoes)),
                          "registro")
         return R.por_chave(regravada).get(R.chave(fr["id"], nativa, Tr), {}).get(
             "recusa_padronizacao") == "nome próprio (autoteste)"
@@ -2863,11 +2905,13 @@ def padronizacao_aplicada(ctx, g):
     g.testa("recusa sobrevive à regravação do registro, inclusive na tabela aguardando "
             "consulta; sem a regra, sairia (o caso falharia)", preserva() and not sem_regra)
     from . import resultado                                         # noqa: PLC0415
-    cod_r, msgs_r = resultado(lambda: R.le(R.escreve(aguardando_r).replace(
-        '"nome próprio (autoteste)"', "true"), "registro"))
-    g.testa("recusa não textual reprova a leitura (DADOS), nomeando a tabela e o campo",
-            cod_r == Saida.DADOS and repr(Tr) in msgs_r[0]
-            and "recusa_padronizacao" in msgs_r[0], f"{cod_r.name} {msgs_r[:1]}")
+    escrito_r = escreve(aguardando_r)
+    cod_r, msgs_r = resultado(lambda: R.le(R.Textos(escrito_r.consultas, escrito_r.termos.replace(
+        '"nome próprio (autoteste)"', "true")), "registro"))
+    g.testa("recusa não textual reprova a leitura do arquivo de termos (PROTOCOLO_ILEGIVEL), "
+            "nomeando o campo",
+            cod_r == Saida.PROTOCOLO_ILEGIVEL and "recusa_padronizacao" in msgs_r[0],
+            f"{cod_r.name} {msgs_r[:1]}")
 
     original_rec = P.recusas
     P.recusas = lambda t: set()

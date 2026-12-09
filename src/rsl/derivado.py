@@ -50,7 +50,7 @@ def _chave_derivacao(ctx, d, sigla, flexao):
         "dimensao_recorte": ctx.config.valor("conferencia.dimensao_recorte"),
         "protocolo": {k: d[k] for k in _CHAVES_DERIVACAO if k in d},
         "fonte": ctx.fonte_bruta(sigla, pasta),
-        "flexoes": ctx.texto_flexoes,
+        "termos": ctx.texto_termos,
     })
 
 

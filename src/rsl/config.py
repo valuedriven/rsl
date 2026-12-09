@@ -23,7 +23,7 @@ NOME = "config.toml"
 
 # Esquema do arquivo: seção → chaves. É a forma da configuração, não parâmetro do projeto.
 # Chave fora do esquema reprova: chave com erro de grafia seria ignorada em silêncio. Uma
-# entrada da seção pode ser uma subseção, `{nome: chaves}` (`[documentos.protocolo]`); a
+# entrada da seção pode ser uma subseção, `{nome: chaves}` (`[gestao.plano]`); a
 # validação desce a ela, e `folhas` a percorre.
 ESQUEMA = {
     "": (),
@@ -32,18 +32,23 @@ ESQUEMA = {
     "conferencia": ("dimensoes_criterio", "dimensao_recorte"),
     "busca": ("ano_recencia", "amostra_sensibilidade"),
     "termos": ("pausa", "novas_tentativas", "espera_nova_tentativa"),
-    "dados": ("pasta", "reservados", "registro", "validacao", "flexoes",
-              "execucoes", "zotero", "metadados", "restauracao", "temporarios"),
+    "protocolo": ("pasta", "busca", "analise", "geral", "guia", "sementes", "glossario",
+                  "termos"),
+    "gestao": ("pasta", "decisoes", "pendencias", "avaliacao",
+               {"plano": ("introducao", "escopo", "cronograma", "recursos", "custos",
+                          "qualidade", "riscos", "uso_ia")}),
+    "execucao": ("pasta", "buscas", "registro", "consultas", "sensibilidade"),
+    "temporarios": ("pasta", "execucoes", "zotero", "metadados", "restauracao"),
     "saidas": ("pasta", "registros", "contagens", "ordem_filtragem", "fidelidade",
                "anatomia", "anatomia_consultas", "candidatos", "leitura_sensibilidade",
                "perda", "indicadores", "folha_sondagens"),
-    "analise": ("pasta", "sensibilidade"),
-    "documentos": ("plano", "informacoes_gerais", "guia", "buscas", "sementes", "avaliacao",
-                   {"protocolo": ("busca", "analise")}),
     "zotero": ("seeds_library", "seeds_collection", "acesso", "search_library",
                "search_collection"),
     "metadados": ("campos",),
 }
+# As três entidades versionadas, cada uma com a sua `pasta` fechada, e a seção dos
+# temporários. Toda chave de caminho de uma entidade fica dentro da sua pasta.
+ENTIDADES = ("protocolo", "gestao", "execucao")
 # Campos que o complemento preenche, de fonte externa, quando estão vazios no item.
 CAMPOS_METADADOS = ("resumo", "palavras_chave", "idioma")
 CAMPOS_METADADOS_PADRAO = ("resumo", "palavras_chave")
@@ -55,18 +60,48 @@ OPCIONAIS = set()
 ACESSOS = ("local", "web")
 # Chaves retiradas: a presença de qualquer uma reprova com mensagem própria, para que não
 # haja segunda fonte que divirja em silêncio. Cada motivo termina com a correção: retirar
-# a chave, ou renomeá-la quando o valor continua sob outro nome.
+# a chave, ou renomeá-la quando o valor continua sob outro nome. As chaves específicas vêm
+# antes das seções inteiras, para a mensagem nomear a chave nova.
 _RETIRAR = "; retirá-la"
 _ESTRUTURAL = "o valor vem do protocolo (parâmetro estrutural, sem padrão)" + _RETIRAR
 _PASTA_DA_BASE = ("o procedimento de busca e a sua fonte passaram à pasta de cada base, "
-                  "localizada por `[documentos] buscas` (padrão com {sigla}, como "
-                  "`buscas/{sigla}`), com `adaptador.toml`, `sondagens.toml`, "
+                  "localizada por `[execucao] buscas` (padrão com {sigla}, como "
+                  "`execucao/buscas/{sigla}`), com `adaptador.toml`, `sondagens.toml`, "
                   "`estrategia.toml` e `procedimento.md`" + _RETIRAR)
-_PROTOCOLOS = ("os dois protocolos ficam juntos na subseção `[documentos.protocolo]`: "
-               "renomeá-la para `[documentos.protocolo] {}`, mantendo o valor")
+_TERMOS = ("o registro da validação terminológica e as exceções de flexão passaram ao arquivo "
+           "de termos (`[protocolo] termos`, do pesquisador) e ao registro de consultas "
+           "(`[execucao] consultas`, do script); `termos migrar --de-validacao <arquivo> "
+           "--de-flexoes <arquivo>` converte os arquivos anteriores" + _RETIRAR)
+
+
+def _passou(nova, complemento=""):
+    """Motivo de chave que passou a outra: nomeia a chave nova e pede o renome."""
+    return f"passou a `{nova}`{complemento}; movê-la, mantendo o valor"
+
+
+# (chave antiga, chave nova na forma do arquivo) das seções retiradas pela organização por
+# entidade. A mensagem de cada uma nomeia a chave nova.
+MUDOU = {
+    "documentos.protocolo.busca": "[protocolo] busca",
+    "documentos.protocolo.analise": "[protocolo] analise",
+    "documentos.informacoes_gerais": "[protocolo] geral",
+    "documentos.guia": "[protocolo] guia",
+    "documentos.sementes": "[protocolo] sementes",
+    "documentos.avaliacao": "[gestao] avaliacao",
+    "documentos.buscas": "[execucao] buscas",
+    "dados.registro": "[execucao] registro",
+    "dados.temporarios": "[temporarios] pasta",
+    "dados.execucoes": "[temporarios] execucoes",
+    "dados.zotero": "[temporarios] zotero",
+    "dados.metadados": "[temporarios] metadados",
+    "dados.restauracao": "[temporarios] restauracao",
+    "analise.sensibilidade": "[execucao] sensibilidade",
+    "saidas.sensibilidade": "[execucao] sensibilidade",
+}
+_PLANO = ("o plano se divide em um arquivo por seção de primeiro nível, localizado pelas "
+          "chaves de `[gestao.plano]` (`introducao`, `escopo`, `cronograma`, `recursos`, "
+          "`custos`, `qualidade`, `riscos`, `uso_ia`)" + _RETIRAR)
 RETIRADAS = {
-    "protocolo": _PROTOCOLOS.format("busca"),
-    "documentos.protocolo_analise": _PROTOCOLOS.format("analise"),
     "padroes.composicao": _ESTRUTURAL, "cores": _ESTRUTURAL, "fichas": _ESTRUTURAL,
     "instrumentos": _ESTRUTURAL, "idiomas": _ESTRUTURAL,
     "padroes.ancoras": "as âncoras vêm da coluna 'Âncora obrigatória' da tabela de facetas "
@@ -86,37 +121,33 @@ RETIRADAS = {
     "conferencia.minimo_termos_string": "o mínimo de termos por string foi retirado, e o "
                                         "tamanho da STR resulta do controle terminológico "
                                         "(decisão de 2026-11-24)" + _RETIRAR,
-    "documentos.flexoes": "o arquivo de exceções de flexão é dado alimentado pelo "
-                          "pesquisador: a chave passou a `[dados] flexoes`; movê-la para "
-                          "`[dados]`, mantendo o arquivo na pasta dos registros",
+    "documentos.protocolo_analise": _passou("[protocolo] analise"),
+    "documentos.flexoes": _TERMOS,
+    "dados.flexoes": _TERMOS,
+    "dados.validacao": _TERMOS,
     "documentos.ficha": "o procedimento de busca de cada base passou a `procedimento.md` da "
-                        "pasta da base, localizada por `[documentos] buscas` (padrão com "
-                        "{sigla}, como `buscas/{sigla}`)" + _RETIRAR,
+                        "pasta da base, localizada por `[execucao] buscas` (padrão com "
+                        "{sigla}, como `execucao/buscas/{sigla}`)" + _RETIRAR,
     "documentos.procedimento": _PASTA_DA_BASE,
     "documentos.procedimento_fonte": _PASTA_DA_BASE,
     "dados.sondagens": "o resultado de sondagem fica no bloco de resultados do "
-                       "`sondagens.toml` da pasta da base (`[documentos] buscas`), gravado "
-                       "por `sondagem executar`; não há arquivo de sondagens na pasta dos "
-                       "registros" + _RETIRAR,
+                       "`sondagens.toml` da pasta da base (`[execucao] buscas`), gravado "
+                       "por `sondagem executar`; não há arquivo de sondagens na pasta de "
+                       "execução" + _RETIRAR,
     "zotero.biblioteca": "renomeada para `[zotero] seeds_library`; renomeá-la, mantendo o "
                          "valor",
     "zotero.colecao": "renomeada para `[zotero] seeds_collection`; renomeá-la, mantendo o "
                       "valor",
     "zotero.library": "renomeada para `[zotero] search_library`; renomeá-la, mantendo o valor",
     "dados.evidencia": "a pasta de evidência foi retirada: a resposta bruta da consulta aos "
-                       "termos não é versionada (o registro de `[dados] validacao` guarda "
+                       "termos não é versionada (o registro de `[execucao] consultas` guarda "
                        "instrumento, termo encontrado e data), e a evidência da sondagem é o "
                        "próprio resultado registrado (no `sondagens.toml` da pasta da base), "
-                       "sem arquivo de "
-                       "evidência versionado; a exportação usada numa sondagem fica em "
-                       "`[dados] temporarios`" + _RETIRAR,
+                       "sem arquivo de evidência versionado; a exportação usada numa sondagem "
+                       "fica em `[temporarios] pasta`" + _RETIRAR,
     "dados.consulta_terminologica": "o resultado técnico foi absorvido pelo registro de "
-                                    "`[dados] validacao`, uma tabela por termo do quadro, "
+                                    "`[execucao] consultas`, uma tabela por termo do quadro, "
                                     "e a resposta bruta não é versionada" + _RETIRAR,
-    "saidas.sensibilidade": "o arquivo de sensibilidade carrega a classificação do "
-                            "pesquisador (campo `elegivel`) e é versionado: a chave passou "
-                            "a `[analise] sensibilidade`; movê-la para `[analise]`, "
-                            "ajustando a extensão do arquivo para `.toml`",
     "saidas.aderencia": "a planilha de aderência foi retirada: a indexação declarada é o "
                         "campo `bases` do arquivo de sementes, a recuperação se calcula com "
                         "`recuperacao medir` e o ensaio seco é `cobertura ensaiar`" + _RETIRAR,
@@ -124,15 +155,39 @@ RETIRADAS = {
     # lista de colunas; a mensagem nomeia as duas chaves que substituem o formato antigo.
     "planilha.campos_validacao": "a lista de colunas do formato antigo foi retirada: o "
                                  "registro da validação, com recomendação e aceite do "
-                                 "ReT, fica em `[dados] validacao` (TOML)" + _RETIRAR,
+                                 "ReT, fica em `[execucao] consultas` e `[protocolo] termos` "
+                                 "(TOML)" + _RETIRAR,
     "planilha": "a seção `[planilha]` foi retirada: o registro da validação, com "
-                "recomendação e aceite do ReT, fica em `[dados] validacao` (TOML)" + _RETIRAR,
+                "recomendação e aceite do ReT, fica em `[execucao] consultas` e "
+                "`[protocolo] termos` (TOML)" + _RETIRAR,
+    "documentos.plano": _PLANO,
+    "dados.pasta": "cada entidade tem a sua pasta fechada: `[protocolo] pasta`, "
+                   "`[gestao] pasta` e `[execucao] pasta`; a pasta de temporários é "
+                   "`[temporarios] pasta`" + _RETIRAR,
+    "dados.reservados": "o histórico de decisões e as pendências ganharam chave própria, "
+                        "`[gestao] decisoes` e `[gestao] pendencias`; não há arquivo "
+                        "reservado" + _RETIRAR,
+    "analise.pasta": "o arquivo de sensibilidade por base passou a `[execucao] sensibilidade`, "
+                     "na pasta de `[execucao] pasta`" + _RETIRAR,
 }
+for _antiga, _nova in MUDOU.items():
+    RETIRADAS.setdefault(_antiga, _passou(_nova))
+# Seções inteiras, depois das chaves: a de chave que já foi tratada nomeia a nova.
+RETIRADAS.update({
+    "documentos.protocolo": "os dois protocolos ficam em `[protocolo] busca` e "
+                            "`[protocolo] analise`" + _RETIRAR,
+    "documentos": "a seção `[documentos]` foi retirada: os documentos ficam em `[protocolo]`, "
+                  "`[gestao]`, `[gestao.plano]` e `[execucao]`" + _RETIRAR,
+    "dados": "a seção `[dados]` foi retirada: os registros ficam em `[execucao]` e os "
+             "temporários em `[temporarios]`" + _RETIRAR,
+    "analise": "a seção `[analise]` foi retirada: a sensibilidade por base fica em "
+               "`[execucao] sensibilidade`" + _RETIRAR,
+})
 # Marcadores que cada padrão de caminho tem de conter. A fidelidade é por base e por
 # expressão: sem a base no nome, a conferência de uma base sobrescreveria a de outra.
-MARCADORES = {"documentos.buscas": "{sigla}",
+MARCADORES = {"execucao.buscas": "{sigla}",
               "saidas.fidelidade": ("{base}", "{expressao}"),
-              "analise.sensibilidade": "{base}",
+              "execucao.sensibilidade": "{base}",
               "saidas.anatomia": "{base}",
               "saidas.anatomia_consultas": "{base}",
               "saidas.candidatos": "{base}",
@@ -142,7 +197,7 @@ MARCADORES = {"documentos.buscas": "{sigla}",
 
 
 # O protocolo de busca: todo subcomando depende dele, e por isso a carga o confere.
-PROTOCOLO_BUSCA = "documentos.protocolo.busca"
+PROTOCOLO_BUSCA = "protocolo.busca"
 # Documentos cuja ausência a carga recusa; os demais, `documentos validar` reprova.
 NA_CARGA = (PROTOCOLO_BUSCA,)
 
@@ -159,7 +214,12 @@ def _entradas(chaves):
 def folhas(secao):
     """Chaves completas dos valores de uma seção do esquema, descendo à subseção."""
     saida = []
-    for nome, sub in _entradas(ESQUEMA[secao]):
+    raiz, _, resto = secao.partition(".")
+    chaves = ESQUEMA[raiz]
+    if resto:
+        chaves = dict(_entradas(chaves))[resto]
+        return [f"{secao}.{nome}" for nome in chaves]
+    for nome, sub in _entradas(chaves):
         if sub is None:
             saida.append(f"{secao}.{nome}")
         else:
@@ -168,15 +228,17 @@ def folhas(secao):
 
 
 def documentos():
-    """Chaves de documento: as folhas de `[documentos]`, sem os padrões com marcador
-    (`{sigla}`), que não são um arquivo. Cada uma tem a ausência conferida na carga
+    """Chaves de documento: as folhas de `[protocolo]`, `[gestao]` e `[gestao.plano]`, sem a
+    `pasta` de cada entidade nem os padrões com marcador, que não são um arquivo. Cada uma
+    tem a ausência conferida na carga
     (`NA_CARGA`) ou em `documentos validar`, e em nenhum outro lugar."""
-    return [c for c in folhas("documentos") if c not in MARCADORES]
+    return [c for secao in ("protocolo", "gestao") for c in folhas(secao)
+            if c not in MARCADORES and not c.endswith(".pasta")]
 
 
 def rotulo(chave):
-    """A chave na forma do arquivo: `documentos.protocolo.busca` → `[documentos.protocolo]
-    busca`."""
+    """A chave na forma do arquivo: `gestao.plano.escopo` → `[gestao.plano]
+    escopo`."""
     secao, campo = chave.rsplit(".", 1)
     return f"[{secao}] {campo}"
 
@@ -240,13 +302,19 @@ def linha_ignorada(gitignore, nome, pasta=False):
                for l in gitignore.read_text(encoding="utf-8").splitlines())
 
 
-# Chaves de `[dados]` que têm de ficar dentro da pasta de `[dados] temporarios`, com o que
-# cada uma guarda, para a mensagem: caches regeneráveis a partir do Zotero e das fontes.
+# Chaves de `[temporarios]` que têm de ficar dentro da pasta de `[temporarios] pasta`, com o
+# que cada uma guarda, para a mensagem: caches regeneráveis a partir do Zotero e das fontes.
 DENTRO_DE_TEMPORARIOS = {
     "execucoes": "o cache das exportações",
     "zotero": "a cópia da coleção de sementes",
     "metadados": "o cache das respostas da OpenAlex e do Crossref",
     "restauracao": "os pontos de restauração",
+}
+# O que cada entidade guarda, para a mensagem de pasta nos temporários.
+GUARDA = {
+    "protocolo": "o protocolo",
+    "gestao": "a gestão da revisão",
+    "execucao": "o artefato da execução",
 }
 
 
@@ -257,65 +325,96 @@ def _texto(dado, nome, secao, chave):
     return valor
 
 
-def _registros(dado, nome):
-    """`[dados] pasta` é texto; `[dados] reservados`, lista de nomes relativos a ela."""
-    _texto(dado, nome, "dados", "pasta")
-    reservados = dado["dados"]["reservados"]
-    if (not isinstance(reservados, list)
-            or not all(isinstance(x, str) and x.strip() for x in reservados)):
-        raise ConfiguracaoInvalida(f"{nome}: `[dados] reservados` não é lista de nomes de "
-                                   f"arquivo: {reservados!r}")
-
-
-def _temporarios(dado, nome, gitignore):
-    """A pasta de temporários fica fora do controle de versão, e os caches
-    (`DENTRO_DE_TEMPORARIOS`) e as saídas regeneráveis (`[saidas] pasta`) dentro dela:
-    impedido na carga, e não detectado depois de gravado em `data/`. A pasta do juízo do
-    pesquisador (`[analise] pasta`) é o oposto: versionada, fora dos temporários e do
-    `.gitignore`. A exigência do `.gitignore` só vale para pasta dentro da raiz: fora dela,
-    a pasta não entra no controle de versão, e o `.gitignore` da raiz não a alcança."""
-    temporarios = dado["dados"]["temporarios"]
-    for chave in ("temporarios", *DENTRO_DE_TEMPORARIOS):
-        _texto(dado, nome, "dados", chave)
-    saidas = _texto(dado, nome, "saidas", "pasta")
-    analise = _texto(dado, nome, "analise", "pasta")
-    pasta = (RAIZ / temporarios).resolve()
+def _relativa(caminho):
+    """Caminho resolvido relativo à raiz; None quando fora dela."""
     try:
-        relativa = pasta.relative_to(RAIZ)
+        return (RAIZ / caminho).resolve().relative_to(RAIZ)
     except ValueError:
-        relativa = None
+        return None
+
+
+def _chaves_da_entidade(dado, entidade):
+    """(rótulo, valor) de cada chave de caminho da entidade, `pasta` à parte, descendo à
+    subseção (`[gestao.plano]`)."""
+    for secao in (entidade, f"{entidade}.plano"):
+        alvo = dado[entidade] if secao == entidade else dado[entidade].get("plano")
+        if not isinstance(alvo, dict):
+            continue
+        for chave, valor in alvo.items():
+            if secao == entidade and chave == "pasta" or isinstance(valor, dict):
+                continue
+            yield f"[{secao}] {chave}", valor
+
+
+class DadoDeEnsaio(dict):
+    """Cópia da configuração feita por `com` e `sem`, para o autoteste: o caso que redireciona um
+    arquivo para um diretório temporário o deixa fora da pasta da entidade. A `Configuracao`
+    construída sobre ela não confere a chave dentro da pasta; essa conferência é do
+    `config.toml` real, tem casos próprios (que chamam `valida` direto) e não é afrouxada."""
+
+
+def _entidades(dado, nome, gitignore, dentro=True):
+    """As três pastas versionadas e a pasta de temporários.
+
+    Cada entidade tem `pasta`, e toda chave de caminho dela fica dentro. Nenhuma pasta
+    versionada fica dentro dos temporários, é ignorada pelo `.gitignore` ou se sobrepõe a
+    outra: o artefato da entidade é versionado. A pasta dos temporários é o oposto: listada
+    no `.gitignore` (quando dentro da raiz), com os caches e as saídas regeneráveis dentro dela.
+    """
+    gitignore = pathlib.Path(gitignore)
+    for chave in ("pasta", *DENTRO_DE_TEMPORARIOS):
+        _texto(dado, nome, "temporarios", chave)
+    temporarios = dado["temporarios"]["pasta"]
+    saidas = _texto(dado, nome, "saidas", "pasta")
+    pasta_tmp = (RAIZ / temporarios).resolve()
+    relativa = _relativa(temporarios)
     if relativa is not None and not linha_ignorada(gitignore, relativa.as_posix(), pasta=True):
         raise ConfiguracaoInvalida(
-            f"{nome}: a pasta de `[dados] temporarios` ({temporarios!r}) não está listada no "
-            f"{pathlib.Path(gitignore).name} da raiz: o cache iria ao controle de versão. "
+            f"{nome}: a pasta de `[temporarios] pasta` ({temporarios!r}) não está listada no "
+            f"{gitignore.name} da raiz: o cache iria ao controle de versão. "
             f"Acrescentar `{relativa.as_posix()}/` ao .gitignore")
     for chave, conteudo in DENTRO_DE_TEMPORARIOS.items():
-        valor = dado["dados"][chave]
-        if not (RAIZ / valor).resolve().is_relative_to(pasta):
+        valor = dado["temporarios"][chave]
+        if not (RAIZ / valor).resolve().is_relative_to(pasta_tmp):
             raise ConfiguracaoInvalida(
-                f"{nome}: `[dados] {chave}` ({valor!r}) fora de `[dados] temporarios` "
+                f"{nome}: `[temporarios] {chave}` ({valor!r}) fora de `[temporarios] pasta` "
                 f"({temporarios!r}): {conteudo} não se grava fora da pasta de temporários")
-    if not (RAIZ / saidas).resolve().is_relative_to(pasta):
+    if not (RAIZ / saidas).resolve().is_relative_to(pasta_tmp):
         raise ConfiguracaoInvalida(
-            f"{nome}: `[saidas] pasta` ({saidas!r}) fora de `[dados] temporarios` "
+            f"{nome}: `[saidas] pasta` ({saidas!r}) fora de `[temporarios] pasta` "
             f"({temporarios!r}): as saídas regeneráveis não se gravam fora da pasta de "
             f"temporários nem entram no controle de versão")
-    juizo = (RAIZ / analise).resolve()
-    if juizo.is_relative_to(pasta):
-        raise ConfiguracaoInvalida(
-            f"{nome}: `[analise] pasta` ({analise!r}) dentro de `[dados] temporarios` "
-            f"({temporarios!r}): o juízo do pesquisador sobre os resultados é versionado e "
-            f"não fica na pasta de temporários")
-    try:
-        relativa_juizo = juizo.relative_to(RAIZ)
-    except ValueError:
-        relativa_juizo = None
-    if relativa_juizo is not None and linha_ignorada(gitignore, relativa_juizo.as_posix(),
-                                                     pasta=True):
-        raise ConfiguracaoInvalida(
-            f"{nome}: `[analise] pasta` ({analise!r}) listada no "
-            f"{pathlib.Path(gitignore).name} da raiz: o juízo do pesquisador sobre os "
-            f"resultados é versionado; retirar a linha do .gitignore")
+    pastas = {}
+    for entidade in ENTIDADES:
+        pasta = _texto(dado, nome, entidade, "pasta")
+        resolvida = (RAIZ / pasta).resolve()
+        if resolvida.is_relative_to(pasta_tmp):
+            raise ConfiguracaoInvalida(
+                f"{nome}: `[{entidade}] pasta` ({pasta!r}) dentro de `[temporarios] pasta` "
+                f"({temporarios!r}): {GUARDA[entidade]} é versionado e não fica na pasta de "
+                f"temporários")
+        rel = _relativa(pasta)
+        if rel is not None and linha_ignorada(gitignore, rel.as_posix(), pasta=True):
+            raise ConfiguracaoInvalida(
+                f"{nome}: `[{entidade}] pasta` ({pasta!r}) listada no {gitignore.name} da "
+                f"raiz: {GUARDA[entidade]} é versionado; retirar a linha do .gitignore")
+        for rotulo_, valor in _chaves_da_entidade(dado, entidade):
+            if not isinstance(valor, str) or not valor.strip():
+                raise ConfiguracaoInvalida(f"{nome}: `{rotulo_}` vazia ou de outro tipo")
+            if not dentro:
+                continue
+            if not (RAIZ / valor).resolve().is_relative_to(resolvida):
+                raise ConfiguracaoInvalida(
+                    f"{nome}: `{rotulo_}` ({valor!r}) fora de `[{entidade}] pasta` "
+                    f"({pasta!r}): o artefato de uma entidade fica na pasta dela")
+        pastas[entidade] = (f"[{entidade}] pasta", resolvida)
+    itens = list(pastas.values())
+    for i, (rot_a, a) in enumerate(itens):
+        for rot_b, b in itens[i + 1:]:
+            if a.is_relative_to(b) or b.is_relative_to(a):
+                raise ConfiguracaoInvalida(
+                    f"{nome}: `{rot_a}` e `{rot_b}` se sobrepõem: cada entidade tem a sua "
+                    f"pasta, e nenhuma fica dentro da outra")
 
 
 def _secao(alvo, chaves, secao, nome, desconhecidas=True):
@@ -336,9 +435,15 @@ def _secao(alvo, chaves, secao, nome, desconhecidas=True):
             raise ConfiguracaoInvalida(f"{nome}: chave desconhecida em `[{secao}]`: {fora}")
 
 
-def valida(dado, nome=NOME, gitignore=None):
+def valida(dado, nome=NOME, gitignore=None, dentro=True):
     """Confere o esquema; levanta ConfiguracaoInvalida no primeiro defeito. Devolve o dado.
-    `gitignore` substitui o `.gitignore` da raiz (autoteste)."""
+    `gitignore` substitui o `.gitignore` da raiz (autoteste). `dentro=False` pula só a conferência
+    de chave dentro da pasta da entidade (o construtor a usa para `DadoDeEnsaio`)."""
+    if isinstance(dado.get("protocolo"), str):
+        raise ConfiguracaoInvalida(
+            f"{nome}: a chave `protocolo` não pertence mais à configuração — o protocolo "
+            f"de busca é `[protocolo] busca`; criar a seção `[protocolo]` e mover o valor "
+            f"para `busca`")
     for chave, motivo in RETIRADAS.items():
         if _tem(dado, chave):
             raise ConfiguracaoInvalida(
@@ -397,8 +502,7 @@ def valida(dado, nome=NOME, gitignore=None):
         raise ConfiguracaoInvalida(
             f"{nome}: `[termos] espera_nova_tentativa` fora da forma exigida, número finito "
             f"positivo: {espera!r}")
-    _registros(dado, nome)
-    _temporarios(dado, nome, RAIZ / ".gitignore" if gitignore is None else gitignore)
+    _entidades(dado, nome, RAIZ / ".gitignore" if gitignore is None else gitignore, dentro)
     # Todo padrão de qualidade é validado no mesmo domínio da tabela do protocolo, mesmo
     # quando o protocolo declara o parâmetro: um padrão inválido não fica latente.
     for chave in ("limiar_recuperacao_sementes", "divergencia_fidelidade", "fracao_cega"):
@@ -427,7 +531,7 @@ class Configuracao:
     def __init__(self, dado, arquivo=None):
         self.arquivo = pathlib.Path(arquivo) if arquivo else RAIZ / NOME
         self.nome = self.arquivo.name
-        self.dado = valida(dado, self.nome)
+        self.dado = valida(dado, self.nome, dentro=not isinstance(dado, DadoDeEnsaio))
 
     def valor(self, chave):
         atual = self.dado
@@ -446,18 +550,16 @@ class Configuracao:
             **{k: str(v).lower() for k, v in marcas.items()})
         return self.caminho("saidas.pasta") / nome
 
-    def analise(self, chave, **marcas):
-        """Arquivo de juízo do pesquisador `[analise] <chave>`, dentro de `[analise] pasta`
-        (versionada); os marcadores (`{base}`) são preenchidos em minúsculas. É o único
-        caminho que o código conhece para a sensibilidade: o juízo não se grava em
-        `[saidas]`."""
-        nome = self.valor(f"analise.{chave}").format(
+    def execucao(self, chave, **marcas):
+        """Arquivo de execução `[execucao] <chave>` com marcadores (`{base}`), preenchidos em
+        minúsculas. É o único caminho que o código conhece para a sensibilidade: o juízo do
+        pesquisador não se grava em `[saidas]`."""
+        return RAIZ / self.valor(f"execucao.{chave}").format(
             **{k: str(v).lower() for k, v in marcas.items()})
-        return self.caminho("analise.pasta") / nome
 
     def busca(self, sigla):
-        """Pasta da base, relativa à raiz, pelo padrão `[documentos] buscas`."""
-        return self.valor("documentos.buscas").replace(MARCADORES["documentos.buscas"],
+        """Pasta da base, relativa à raiz, pelo padrão `[execucao] buscas`."""
+        return self.valor("execucao.buscas").replace(MARCADORES["execucao.buscas"],
                                                        sigla).rstrip("/")
 
     def arquivo_da_base(self, sigla, papel):
@@ -478,23 +580,23 @@ class Configuracao:
 
     def raiz_das_buscas(self):
         """A pasta que contém as pastas das bases, relativa à raiz, quando o padrão
-        `[documentos] buscas` termina na sigla (`buscas/{sigla}`); None quando não."""
-        valor = self.valor("documentos.buscas").rstrip("/")
-        marca = MARCADORES["documentos.buscas"]
+        `[execucao] buscas` termina na sigla (`buscas/{sigla}`); None quando não."""
+        valor = self.valor("execucao.buscas").rstrip("/")
+        marca = MARCADORES["execucao.buscas"]
         if not valor.endswith("/" + marca) or valor.count(marca) != 1:
             return None
         return valor[:-len(marca) - 1]
 
     def protocolo(self):
-        """O protocolo de busca, `[documentos.protocolo] busca`, resolvido contra a raiz."""
+        """O protocolo de busca, `[protocolo] busca`, resolvido contra a raiz."""
         return self.caminho(PROTOCOLO_BUSCA)
 
     def sementes(self):
         """Arquivo de sementes; ausente termina com CONFIGURACAO, nomeando chave e caminho."""
-        caminho = self.caminho("documentos.sementes")
+        caminho = self.caminho("protocolo.sementes")
         if not caminho.exists():
-            raise ConfiguracaoInvalida(f"{self.nome}: a chave `documentos.sementes` aponta "
-                                       f"{self.valor('documentos.sementes')!r}, que não existe")
+            raise ConfiguracaoInvalida(f"{self.nome}: a chave `protocolo.sementes` aponta "
+                                       f"{self.valor('protocolo.sementes')!r}, que não existe")
         return caminho
 
     def biblioteca(self, chave="zotero.seeds_library"):
@@ -515,7 +617,7 @@ class Configuracao:
 
     def com(self, chave, valor):
         """Cópia com uma chave alterada, sem validar (para o autoteste)."""
-        dado = copy.deepcopy(self.dado)
+        dado = DadoDeEnsaio(copy.deepcopy(self.dado))
         alvo = dado
         partes = chave.split(".")
         for p in partes[:-1]:
@@ -525,7 +627,7 @@ class Configuracao:
 
     def sem(self, chave):
         """Cópia com uma chave retirada, sem validar (para o autoteste)."""
-        dado = copy.deepcopy(self.dado)
+        dado = DadoDeEnsaio(copy.deepcopy(self.dado))
         alvo = dado
         partes = chave.split(".")
         for p in partes[:-1]:

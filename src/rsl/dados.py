@@ -1,8 +1,8 @@
 """Arquivos alimentados: conferência contra o protocolo e relato de pendências.
 
-Nada aqui é derivado de Markdown. São arquivos que se alimentam (`[dados]` do
+Nada aqui é derivado de Markdown. São arquivos que se alimentam (`[execucao]` do
 config.toml): o registro documental das execuções e a evidência bruta. O que o protocolo
-ou o arquivo de sementes (`[documentos] sementes`) já dizem não se copia para JSON —
+ou o arquivo de sementes (`[protocolo] sementes`) já dizem não se copia para JSON —
 lê-se do documento, por `ctx.protocolo()`.
 
 Arquivo ausente ou ilegível sai com o código DADOS; conteúdo incoerente com o protocolo,
@@ -13,6 +13,7 @@ import json
 import pathlib
 
 from . import gramatica as G
+from . import config as _config
 from .config import RAIZ, relativo
 from .coerencia import Problema, Resultado, imprime_problemas, problemas_bases
 from .erros import DadosInvalidos, ProtocoloInvalido
@@ -61,7 +62,7 @@ def problemas_registro(ctx, dado, bds):
 
     `bds` são os identificadores da tabela de bases do protocolo.
     """
-    nome = ctx.config.caminho("dados.registro").name
+    nome = ctx.config.caminho("execucao.registro").name
     if not isinstance(dado, dict):
         return [f"{nome} não é um objeto"]
     bases = dado.get("bases")
@@ -285,7 +286,7 @@ def _problemas_citacoes(ctx, d, caminho, ids, do_arquivo, nome_lista):
 def problemas_citacoes_execucoes(ctx, d, registro):
     """Citação de execução sem lastro: a de `id` fora da forma de resultado de sondagem
     resolve só em `execucoes` do registro das execuções; não lê o arquivo de sondagens."""
-    return _problemas_citacoes(ctx, d, str(ctx.config.valor("dados.registro")),
+    return _problemas_citacoes(ctx, d, str(ctx.config.valor("execucao.registro")),
                                _ids(registro, "execucoes"),
                                lambda ident: not G.e_id_de_sondagem(ident), "`execucoes`")
 
@@ -317,14 +318,14 @@ def origem_fora_do_dominio(resultado):
 
 def exportacao_divergente(cfg, resultado):
     """(arquivo, sha256 do arquivo) quando a exportação nomeada no resultado existe em
-    `[dados] temporarios` e o SHA-256 dela difere do registrado; None quando confere ou
+    `[temporarios] pasta` e o SHA-256 dela difere do registrado; None quando confere ou
     quando o arquivo não existe (num clone, a ausência é o estado esperado). Nomeada para que
     o autoteste a desligue e prove que o caso falharia."""
     from .sondagens import sha256                                   # noqa: PLC0415
     exp = resultado.get("exportacao")
     if not isinstance(exp, dict) or not isinstance(exp.get("arquivo"), str):
         return None
-    arq = cfg.caminho("dados.temporarios") / exp["arquivo"]
+    arq = cfg.caminho("temporarios.pasta") / exp["arquivo"]
     if not arq.is_file():
         return None
     atual = sha256(arq)
@@ -336,7 +337,7 @@ def problemas_sondagens_registradas(ctx, d):
     campo exigido ausente, campo fora do esquema, `id` fora da forma ou repetido, sondagem
     repetida ou inexistente no roteiro, leitura não inteira ou fora das declaradas, selo
     ausente ou divergente e exportação alterada. Lê só a pasta da base e a exportação em
-    `[dados] temporarios`: o registro das execuções não entra. A situação dos elementos é
+    `[temporarios] pasta`: o registro das execuções não entra. A situação dos elementos é
     calculada na leitura: não há resultado a levar à fonte."""
     from .sondagens import selo_divergente                          # noqa: PLC0415
     problemas = []
@@ -409,47 +410,68 @@ def problemas_sondagens_registradas(ctx, d):
     return problemas
 
 
-def admitidos(cfg):
-    """Caminhos admitidos sob `[dados] pasta`: o de cada chave de `[dados]` (resolvido) e os
-    de `[dados] reservados`, relativos à pasta. Um caminho admite só a si mesmo: o conteúdo
-    de uma pasta de chave não é admitido por ela."""
-    pasta = cfg.caminho("dados.pasta").resolve()
-    caminhos = {(RAIZ / v).resolve() for k, v in cfg.dado["dados"].items()
-                if k not in ("pasta", "reservados") and isinstance(v, str)}
-    caminhos |= {(pasta / n).resolve() for n in cfg.valor("dados.reservados")}
+def _chaves_da_entidade(cfg, entidade):
+    """Valores de caminho das chaves da entidade (a subseção `[gestao.plano]` inclusive), sem
+    a `pasta`."""
+    alvo = cfg.dado[entidade]
+    for chave, valor in alvo.items():
+        if isinstance(valor, dict):
+            yield from (v for v in valor.values() if isinstance(v, str))
+        elif chave != "pasta" and isinstance(valor, str):
+            yield valor
+
+
+def admitidos(cfg, entidade, siglas=()):
+    """Caminhos admitidos sob a pasta da entidade: o de cada chave dela, com `{sigla}` e
+    `{base}` expandidos para as siglas do protocolo. Um caminho admite só a si mesmo, salvo a
+    pasta de uma base, cujo conteúdo é conferido pela sua própria regra (quatro arquivos de
+    nome fixo)."""
+    pasta = cfg.caminho(f"{entidade}.pasta").resolve()
+    caminhos = set()
+    for valor in _chaves_da_entidade(cfg, entidade):
+        if "{" not in valor:
+            caminhos.add((RAIZ / valor).resolve())
+            continue
+        for sigla in siglas:
+            caminhos.add((RAIZ / valor.replace("{sigla}", sigla)
+                          .replace("{base}", sigla.lower())).resolve())
     return pasta, {c for c in caminhos if c.is_relative_to(pasta)}
 
 
-def fora_das_chaves(cfg):
-    """A pasta dos registros é fechada: todo arquivo sob `[dados] pasta` que não é o de uma
-    chave de `[dados]` nem reservado, e toda pasta que não contém arquivo admitido, com o
-    caminho relativo. Chave cujo arquivo não existe não reprova. Nomeada para que o autoteste
-    a desligue e prove que o caso falharia."""
-    pasta, aceitos = admitidos(cfg)
-    if not pasta.is_dir():
-        return []
+def fora_das_chaves(cfg, siglas=()):
+    """[(entidade, caminho relativo)] de todo arquivo ou pasta sob a pasta de uma entidade que
+    não é o de uma chave dela (nem pasta que contém um), com `{sigla}` e `{base}` expandidos.
+    Chave cujo arquivo não existe não reprova. Nomeada para que o autoteste a desligue e prove
+    que o caso falharia."""
     fora = []
-    for arq in sorted(pasta.rglob("*")):
-        r = arq.resolve()
-        if arq.is_file() and r not in aceitos:
-            fora.append(f"arquivo {relativo(arq)}")
-        elif arq.is_dir() and r not in aceitos and not any(
-                a.is_relative_to(r) for a in aceitos if a.is_file()):
-            fora.append(f"pasta {relativo(arq)}/")
+    for entidade in _config.ENTIDADES:
+        pasta, aceitos = admitidos(cfg, entidade, siglas)
+        if not pasta.is_dir():
+            continue
+        pilha = sorted(pasta.iterdir(), reverse=True)
+        while pilha:
+            arq = pilha.pop()
+            r = arq.resolve()
+            if r in aceitos:
+                continue
+            if arq.is_dir() and any(a.is_relative_to(r) for a in aceitos):
+                pilha.extend(sorted(arq.iterdir(), reverse=True))
+                continue
+            fora.append((entidade, f"{'pasta' if arq.is_dir() else 'arquivo'} "
+                                   f"{relativo(arq)}{'/' if arq.is_dir() else ''}"))
     return fora
 
 
-def problemas_pasta_fechada(cfg):
-    """A pasta dos registros fechada, como problemas; a correção vem uma vez, no último."""
-    fora = fora_das_chaves(cfg)
+def problemas_pasta_fechada(cfg, siglas=()):
+    """As pastas das entidades fechadas, como problemas: cada caminho nomeia a entidade; a
+    correção vem uma vez, no último."""
+    fora = fora_das_chaves(cfg, siglas)
     if not fora:
         return []
-    nome = relativo(cfg.caminho("dados.pasta"))
-    return [Problema(f"{nome}/ fechada: {x} fora das chaves de `[dados]` e de "
-                     f"`[dados] reservados`") for x in fora] + [Problema(
-        f"{nome}/ fechada: {len(fora)} caminho(s) fora das chaves — o juízo do pesquisador vai "
-        f"para `[analise] pasta`, a saída, o cache e a exportação para `[dados] temporarios`; "
-        f"o resto se remove")]
+    return [Problema(f"[{e}] fechada: {x} fora das chaves de `[{e}]`") for e, x in fora] + [
+        Problema(f"{len(fora)} caminho(s) fora das chaves das entidades — o artefato novo "
+                 f"ganha chave no `{cfg.nome}`, a saída, o cache e a exportação vão para "
+                 f"`[temporarios] pasta`; o resto se remove")]
 
 
 def conferir_dados(ctx):
@@ -457,7 +479,7 @@ def conferir_dados(ctx):
     d = ctx.protocolo()
     problemas, avisos = Resultado(), []
 
-    registro, erro = le_json(ctx.config.caminho("dados.registro"))
+    registro, erro = le_json(ctx.config.caminho("execucao.registro"))
     if erro:
         problemas.append(Problema(erro, Saida.DADOS))
     else:
@@ -474,7 +496,7 @@ def conferir_dados(ctx):
             vistos.add(p)
             problemas.append(p)
     problemas += [Problema(x) for x in problemas_sondagens_registradas(ctx, d)]
-    problemas += problemas_pasta_fechada(ctx.config)
+    problemas += problemas_pasta_fechada(ctx.config, [b["sigla"] for b in d["bases"]])
     return problemas, avisos
 
 
@@ -485,7 +507,7 @@ def cmd_conferir_dados(ctx, a=None):
     if problemas:
         imprime_problemas(problemas)
         return problemas.codigo
-    pasta = relativo(ctx.config.caminho("dados.registro").parent)
+    pasta = relativo(ctx.config.caminho("execucao.registro").parent)
     z = ctx.protocolo()["zotero"]
     print(f"Arquivos alimentados de {pasta}/ na forma esperada (cópia da coleção do Zotero: "
           f"versão {z['versao']}, lida em {z['lida_em']}).")
@@ -545,8 +567,9 @@ def pendencias_artefatos(ctx):
     from .termos.planejamento import STATUS_MANUAL, automaticos, manuais  # noqa: PLC0415
     d = ctx.protocolo()
     linhas = []
-    registro_ = ctx.config.caminho("dados.registro")
-    validacao_ = ctx.config.caminho("dados.validacao")
+    registro_ = ctx.config.caminho("execucao.registro")
+    validacao_ = ctx.config.caminho("execucao.consultas")
+    termos_ = ctx.config.caminho("protocolo.termos")
 
     if not registro_.exists():
         linhas.append(f"[ausente] {relativo(registro_)} — registre a primeira execução com  "
@@ -588,10 +611,11 @@ def pendencias_artefatos(ctx):
 
     # Validação terminológica: o registro em memória é o sincronizado com o quadro, de
     # modo que o termo ainda sem tabela conta como aguardando consulta.
-    if not validacao_.exists():
-        linhas.append(f"[validação] {relativo(validacao_)} ausente: nenhum termo tem aceite "
-                      f"do ReT — rode  {CMD_VALIDAR}")
-    tabelas = R.sincroniza(d, R.le(ctx.texto_validacao, relativo(validacao_)))
+    for arq in (validacao_, termos_):
+        if not arq.exists():
+            linhas.append(f"[validação] {relativo(arq)} ausente: nenhum termo tem aceite "
+                          f"do ReT — rode  {CMD_VALIDAR}")
+    tabelas = R.sincroniza(d, R.le(ctx.texto_validacao, ctx.caminhos_termos))
     aguardando = sum(1 for t in tabelas
                      if automaticos(d, t["faceta"], t["idioma"]) and not R.consultado(t))
     if aguardando:
@@ -600,7 +624,7 @@ def pendencias_artefatos(ctx):
     sem_aceite = sum(1 for t in tabelas if R.consultado(t) and not R.decidido(t))
     if sem_aceite:
         linhas.append(f"[validação] {sem_aceite} termo(s) consultado(s) sem aceite do ReT — "
-                      f"preencher `aceite_ReT` em {relativo(validacao_)}; até todo termo ter "
+                      f"preencher `aceite_ReT` em {relativo(termos_)}; até todo termo ter "
                       f"aceite, a linha \"Descritores correspondentes\" é só relatada")
     # A pendência manual é derivada do protocolo: fica pendente o termo com instrumento
     # `Manual` planejado e sem aceite do ReT.
@@ -608,7 +632,7 @@ def pendencias_artefatos(ctx):
                       if manuais(d, t["faceta"], t["idioma"]) and not R.decidido(t))
     if pend_manual:
         linhas.append(f"[validação] {pend_manual} termo(s) {STATUS_MANUAL} — consultar o "
-                      f"instrumento e registrar o aceite em {relativo(validacao_)}")
+                      f"instrumento e registrar o aceite em {relativo(termos_)}")
 
     # Lacuna que o próprio procedimento de busca declara e deixa em aberto. A decisão é do
     # pesquisador: acrescentar o termo à string, com nova execução e nova medição da
@@ -635,7 +659,7 @@ def cmd_pendencias(ctx, a=None):
     z = d["zotero"]
     print(f"Cópia da coleção do Zotero: {z['arquivo']}, versão {z['versao']}, lida em "
           f"{z['lida_em']}.")
-    pasta = relativo(ctx.config.caminho("dados.registro").parent)
+    pasta = relativo(ctx.config.caminho("execucao.registro").parent)
     if not linhas:
         print(f"Nenhuma pendência detectada nos artefatos de {pasta}/.")
     else:

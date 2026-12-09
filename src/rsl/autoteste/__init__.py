@@ -107,20 +107,49 @@ class Grupo:
 
 
 def temporarios_em(dado, pasta, **nomes):
-    """Aponta, na configuração `dado` (já copiada), a pasta de `[dados] temporarios` e cada
+    """Aponta, na configuração `dado` (já copiada), a pasta de `[temporarios] pasta` e cada
     cache que tem de ficar dentro dela para `pasta`, mantendo o nome atual de cada um, ou o
-    nome dado em `nomes` (chave → nome); as saídas regeneráveis vão para `pasta/saidas`, e o
-    juízo do pesquisador (`[analise] pasta`) para `analise`, ao lado de `pasta` e fora dela.
-    Devolve `dado`. A configuração reprova cache ou saída fora da pasta de temporários, e
-    juízo dentro dela: o caso que grava num diretório temporário move as três juntas."""
+    nome dado em `nomes` (chave → nome); as saídas regeneráveis vão para `pasta/saidas`.
+    Devolve `dado`. A configuração reprova cache ou saída fora da pasta de temporários: o
+    caso que grava num diretório temporário move as três juntas. As pastas das entidades
+    versionadas não mudam; para movê-las, `entidade_em`."""
     pasta = pathlib.Path(pasta)
-    dado["dados"]["temporarios"] = str(pasta)
+    dado["temporarios"]["pasta"] = str(pasta)
     for chave in DENTRO_DE_TEMPORARIOS:
-        nome = nomes.get(chave, pathlib.Path(dado["dados"][chave]).name)
-        dado["dados"][chave] = str(pasta / nome)
+        nome = nomes.get(chave, pathlib.Path(dado["temporarios"][chave]).name)
+        dado["temporarios"][chave] = str(pasta / nome)
     dado["saidas"]["pasta"] = str(pasta / "saidas")
-    dado["analise"]["pasta"] = str(pasta.parent / "analise")
     return dado
+
+
+def entidade_em(dado, entidade, pasta):
+    """Aponta, na configuração `dado` (já copiada), a pasta da entidade (`protocolo`, `gestao` ou
+    `execucao`) e cada chave de caminho dela para `pasta`, mantendo o caminho de cada chave
+    relativo à pasta antiga: a pasta é fechada, e a chave que sai dela reprova. A chave que o caso já pôs fora da pasta antiga fica onde está. Devolve `dado`."""
+    pasta = pathlib.Path(pasta)
+    antiga = pathlib.PurePosixPath(dado[entidade]["pasta"])
+
+    def move(secao):
+        for chave, valor in list(secao.items()):
+            if isinstance(valor, dict):
+                move(valor)
+            elif isinstance(valor, str) and chave != "pasta":
+                try:
+                    secao[chave] = str(pasta / pathlib.PurePosixPath(valor).relative_to(antiga))
+                except ValueError:
+                    pass        # já movida para fora da pasta (diretório temporário do caso)
+    move(dado[entidade])
+    dado[entidade]["pasta"] = str(pasta)
+    return dado
+
+
+def copia_da_entidade(dado, entidade, pasta):
+    """Copia a pasta da entidade para `pasta` (a que se cria) e aponta, em `dado`, a pasta e cada
+    chave dela para a cópia: o caso grava na cópia, e o projeto não é tocado. Devolve `dado`."""
+    import shutil                                                   # noqa: PLC0415
+    from ..config import RAIZ                                       # noqa: PLC0415
+    shutil.copytree(RAIZ / dado[entidade]["pasta"], pasta, dirs_exist_ok=True)
+    return entidade_em(dado, entidade, pasta)
 
 
 def resultado(funcao):
@@ -137,7 +166,29 @@ def resultado(funcao):
     return Saida.OK, []
 
 
-def registro_coerente(d, extras=()):
+# As `[[palavras]]` do arquivo de termos da base do autoteste: contagem de palavra principal,
+# que não é decisão sobre termo e sem a qual a flexão do quadro ficaria indecidível. Fixadas
+# por `_executa`; `escreve` as acrescenta a todo registro de ensaio.
+_PALAVRAS = [""]
+
+
+def escreve(tabelas, atuais=None):
+    """Os textos (`registro.Textos`) dos dois arquivos para `tabelas`, com todos os campos de
+    cada tabela (decisão e contagem) e as `[[palavras]]` do arquivo de termos de `atuais`, ou,
+    sem ele, as da base do autoteste. É o `registro.escreve` do ensaio: este preserva o texto
+    atual do arquivo de termos e não regrava a decisão que o caso altera."""
+    from ..termos import registro as R                              # noqa: PLC0415
+    cru = R.escreve(tabelas)
+    if atuais is not None and atuais.termos is not None:
+        palavras = "".join(b for tp, b in R._blocos_do_texto(atuais.termos)[1]
+                           if tp == "palavras")
+    else:
+        palavras = _PALAVRAS[0]
+    termos = cru.termos.rstrip("\n") + "\n" + ("\n" + palavras if palavras else "")
+    return R.Textos(cru.consultas, termos)
+
+
+def registro_coerente(d, extras=(), atuais=None, caminhos=None):
     """Texto de um registro da validação sincronizado com o quadro de `d` e coerente com a
     classificação corrente e com a validação completa: termo em "Descritores
     correspondentes" com `aceite_ReT = true` + `descritor`, em "Termos sinônimos ou
@@ -147,7 +198,10 @@ def registro_coerente(d, extras=()):
     ainda não dados não impedem o autoteste de provar as conferências. Pela mesma razão, o
     termo com proposta de padronização no quadro corrente traz `recusa_padronizacao`: a
     proposta real é listada por `termos validar`, e não trava o `--gravar` dos casos que
-    provam a etapa 2; os casos da padronização partem de termos sem proposta."""
+    provam a etapa 2; os casos da padronização partem de termos sem proposta. `atuais`
+    (`registro.Textos`) e `caminhos`: o arquivo de termos corrente, de que o registro sintético
+    conserva as decisões de contagem (`contagem`, `formas`, `origem` e as `[[palavras]]`), que
+    não são resultado de consulta e sem as quais a flexão do quadro ficaria indecidível."""
     from .. import gramatica as G                                   # noqa: PLC0415
     from ..termos import registro as R                              # noqa: PLC0415
     rec = {G.R_DESCRITORES.interno: R.REC_DESCRITOR,
@@ -159,7 +213,11 @@ def registro_coerente(d, extras=()):
                 for x in termos:
                     linha_de.setdefault(R.chave(f["id"], i, x), c)
     from ..termos import padronizacao as P                          # noqa: PLC0415
-    tabelas = R.sincroniza(d, [])
+    # Só o que o arquivo de termos tem de contagem e de nota (`CAMPOS_TERMOS`): a consulta e a
+    # decisão reais não entram no registro sintético, que as monta abaixo.
+    lidas = [{c: t[c] for c in R.CAMPOS_ID + R.CAMPOS_TERMOS if c in t}
+             for t in (R.le(atuais, caminhos) if atuais is not None else [])]
+    tabelas = R.sincroniza(d, lidas)
     com_proposta = {R.chave(x["fid"], x["idioma"], x["termo"])
                     for x in P.achados(d, {}) if x["termo"]}
     for fid, idioma, termo, c in extras:
@@ -175,7 +233,7 @@ def registro_coerente(d, extras=()):
                   else [R.SEM_SUGESTOES]})
         if r:
             t["recomendacao"] = r
-    return R.escreve(tabelas)
+    return escreve(tabelas, atuais)
 
 
 def conferir_texto(ctx):
@@ -185,7 +243,7 @@ def conferir_texto(ctx):
 
 def grupos():
     from . import (atualizacao, avaliacao, busca, catalogo, configuracao, dados, derivado,
-                   geracao, gramatica, indicadores, interface, lote, nomes_antigos,
+                   entidades, geracao, gramatica, indicadores, interface, lote, nomes_antigos,
                    procedimentos, protocolo, sementes, sincronizacao, validacao, versao,
                    zotero)
     return [
@@ -193,6 +251,14 @@ def grupos():
         ("precedência", "protocolo", protocolo.precedencia),
         ("formas antigas do protocolo recusadas", "protocolo", protocolo.formas_antigas),
         ("configuração", "configuracao", configuracao.casos),
+        ("caminho literal fora do config.toml", "configuracao", entidades.caminho_literal),
+        ("dessincronia dos dois arquivos de termos", "validacao", entidades.dessincronia),
+        ("equivale entre idiomas", "validacao", entidades.equivale),
+        ("formas da base e termo de lista fora do quadro", "protocolo",
+         entidades.formas_da_base),
+        ("sincronia das listas da estratégia", "protocolo", entidades.sincronia_das_listas),
+        ("gravação dos dois arquivos de termos", "validacao", entidades.gravacao_dos_termos),
+        ("migração dos arquivos anteriores", "validacao", entidades.migracao),
         ("arquivo de sementes", "sementes", sementes.casos),
         ("junção com a cópia do Zotero", "sementes", sementes.juncao),
         ("regra do et al.", "sementes", sementes.et_al),
@@ -405,7 +471,12 @@ def _executa(ctx, a=None):
         print(f"Chave de grupo inexistente: {escopo!r}; as chaves são: {chaves}.")
         print("Nenhum caso foi executado.")
         return Saida.USO
-    ctx = ctx.com_validacao(registro_coerente(ctx.protocolo()))
+    if ctx.texto_validacao is not None and ctx.texto_validacao.termos is not None:
+        from ..termos import registro as R                          # noqa: PLC0415
+        _PALAVRAS[0] = "".join(b for tp, b in R._blocos_do_texto(ctx.texto_validacao.termos)[1]
+                               if tp == "palavras")
+    ctx = ctx.com_validacao(registro_coerente(ctx.protocolo(), atuais=ctx.texto_validacao,
+                                              caminhos=ctx.caminhos_termos))
     ctx, sinteticas = lastro_sintetico(ctx)
     print("Base do autoteste: o documento corrente com registro da validação sintético, "
           "coerente com o quadro; o registro real é conferido por `documentos validar`.")

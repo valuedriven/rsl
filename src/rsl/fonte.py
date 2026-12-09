@@ -1,6 +1,6 @@
 """Leitura da fonte do procedimento de busca de cada base.
 
-A fonte é a pasta da base (`[documentos] buscas`): três arquivos TOML de esquema fechado que
+A fonte é a pasta da base (`[execucao] buscas`): três arquivos TOML de esquema fechado que
 se editam — `adaptador.toml` (o que a base faz), `sondagens.toml` (os roteiros e, no bloco
 do fim, os resultados registrados) e `estrategia.toml` (o que se decide fazer na base) —,
 cada tabela no arquivo que a gramática declara, com a prosa na tabela `[prosa]` de cada um.
@@ -24,6 +24,7 @@ import tomllib
 from . import doi as _doi
 from . import gramatica as G
 from .erros import BlocoInvalido, ProtocoloInvalido
+from .markdown import normaliza_termo
 from .memo import le_toml
 
 _PENDENTE = re.compile(rf"\b{G.PENDENTE}\b")
@@ -917,7 +918,7 @@ def le_fonte(ctx, d, sigla, sem_pendente=True):
     if bruta is None:
         raise ProtocoloInvalido(G.FR_PASTA_FECHADA, f"{b['id']} {sigla!r}: pasta da base "
                                                     f"inexistente — procurado {pasta}/ "
-                                                    f"(`documentos.buscas` do "
+                                                    f"(`execucao.buscas` do "
                                                     f"{ctx.config.nome})", doc)
     dados, resultados = _le_arquivos(sigla, pasta, bruta, b)
     marcas = []
@@ -938,6 +939,74 @@ def le_fonte(ctx, d, sigla, sem_pendente=True):
             raise
         raise ProtocoloInvalido(e.elemento, e.detalhe,
                                 documento(sigla, f"{pasta}/{G.arquivo(papel)}")) from None
+
+
+def _quadro_da_base(d, dado):
+    """{faceta: termos do quadro normalizados, com as formas de número}, nos idiomas que a base
+    declara para a faceta."""
+    from .leitura import LINHAS                                     # noqa: PLC0415
+    saida = {}
+    for f in d["tabelas"]:
+        conj = set()
+        for i in dado["cobertura"]["idiomas"].get(f["id"], []):
+            for c in LINHAS:
+                conj |= {normaliza_termo(t) for t in f["linhas"][i][c]}
+        saida[f["id"]] = conj
+    return saida
+
+
+def _valida_formas_e_listas(ctx, d, dado, facetas, doc):
+    """`[[formas_da_base]]` do adaptador e os termos das listas da estratégia: a forma da base
+    é de uma faceta, tem motivo, não repete e não está no quadro (cita-se o termo do quadro); o
+    termo de `[[radical]]`, `[[subconjuntos]]` e `[[reducao]]` é termo do quadro da faceta, nos
+    idiomas que a base declara, forma de número de um deles ou forma da base declarada.
+    Devolve {(faceta, forma normalizada): tabela} das formas da base."""
+    from .flexao import Indecidivel, formas, le_excecoes            # noqa: PLC0415
+    from .leitura import LINHAS                                     # noqa: PLC0415
+    exc = le_excecoes(ctx)
+    quadro = _quadro_da_base(d, dado)
+    com_numero = {}
+    for f in d["tabelas"]:
+        conj = set(quadro[f["id"]])
+        for i in dado["cobertura"]["idiomas"].get(f["id"], []):
+            for c in LINHAS:
+                for t in f["linhas"][i][c]:
+                    try:
+                        conj |= {normaliza_termo(x) for x, _ in formas(t, i, exc)}
+                    except Indecidivel:
+                        pass
+        com_numero[f["id"]] = conj
+    declaradas = {}
+    for n, x in enumerate(dado.get("formas_da_base", []), 1):
+        onde = f"formas_da_base[{n}] {x['forma']!r} ({x['faceta']})"
+        if x["faceta"] not in facetas:
+            raise ProtocoloInvalido(G.T_FORMAS_DA_BASE, f"{onde}: a faceta não existe", doc)
+        if not x["forma"].strip() or not x["motivo"].strip():
+            raise ProtocoloInvalido(G.T_FORMAS_DA_BASE, f"{onde}: `forma` ou `motivo` vazio",
+                                    doc)
+        k = (x["faceta"], normaliza_termo(x["forma"]))
+        if k in declaradas:
+            raise ProtocoloInvalido(G.T_FORMAS_DA_BASE, f"{onde}: declarada duas vezes", doc)
+        if k[1] in quadro[x["faceta"]]:
+            raise ProtocoloInvalido(
+                G.T_FORMAS_DA_BASE, f"{onde}: a forma está no quadro da faceta; citar o termo "
+                                    f"do quadro nas listas e retirar a declaração da forma da "
+                                    f"base", doc)
+        declaradas[k] = x
+    listas = [(G.T_RADICAL, s["id"], s["faceta"], s["termos"]) for s in dado.get("radical", [])]
+    listas += [(G.T_SUBCONJUNTOS, s["id"], s["faceta"], s["termos"])
+               for s in dado.get("subconjuntos", [])]
+    listas += [(G.T_REDUCAO, "reducao", r["faceta"], [r["termo"]])
+               for r in dado.get("reducao", [])]
+    for decl, ident, faceta, termos in listas:
+        for t in termos:
+            k = normaliza_termo(t)
+            if k not in com_numero[faceta] and (faceta, k) not in declaradas:
+                raise ProtocoloInvalido(
+                    decl, f"{ident} ({faceta}): o termo {t!r} não está no quadro da faceta nem "
+                          f"é forma da base; incluí-lo no quadro ou declará-lo em "
+                          f"[[formas_da_base]] do {G.arquivo('adaptador')}", doc)
+    return declaradas
 
 
 def _valida(ctx, d, sigla, b, pasta, doc, dado, resultados, marcas):
@@ -1066,6 +1135,7 @@ def _valida(ctx, d, sigla, b, pasta, doc, dado, resultados, marcas):
     if dado.get("radical") and G.DERIVACAO_RADICAL not in cobertura.get("derivacoes", []):
         raise ProtocoloInvalido(G.T_RADICAL, "forma radical sem `radical` em "
                                              "`[cobertura] derivacoes`", doc)
+    _valida_formas_e_listas(ctx, d, dado, facetas, doc)
     letras = []
     for q in dado.get("consultas_de_campo", []):
         if not re.fullmatch(r"[a-z]", q["letra"]) or q["letra"] in letras:

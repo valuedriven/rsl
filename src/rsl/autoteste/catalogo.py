@@ -198,7 +198,7 @@ def _casos_forma(g, e, g0, t):
 
 
 def _guia_pela_chave(ctx, g, t, g0):
-    """O guia é o de `[documentos] guia`: apontada a chave para uma cópia, numa configuração
+    """O guia é o de `[protocolo] guia`: apontada a chave para uma cópia, numa configuração
     em memória, o catálogo deriva da cópia. A cópia difere do guia corrente no nome do
     primeiro passo, e o catálogo gerado traz o nome alterado."""
     p0 = g0.passos[0]
@@ -208,17 +208,17 @@ def _guia_pela_chave(ctx, g, t, g0):
         copia = os.path.join(tmp, "guia_autoteste.md")
         with open(copia, "w", encoding="utf-8") as fh:
             fh.write(_troca_linha(t, p0.linha, linha.replace(p0.nome, novo, 1)))
-        cfg = config.Configuracao(ctx.config.com("documentos.guia", copia), ctx.config.arquivo)
+        cfg = config.Configuracao(ctx.config.com("protocolo.guia", copia), ctx.config.arquivo)
         e2 = C.carrega(cfg)
         g2 = C.le_guia(e2.guia, e2.grupos, e2.comandos, e2.nome_guia)
         texto = C.renderiza(e2, g2)
-        g.testa("guia apontado por `[documentos] guia` noutra cópia é o lido",
+        g.testa("guia apontado por `[protocolo] guia` noutra cópia é o lido",
                 e2.nome_guia == copia and novo in texto and copia in texto,
                 f"lido {e2.nome_guia!r}")
-    cfg = config.Configuracao(ctx.config.com("documentos.guia", "guia-ausente-autoteste.md"),
+    cfg = config.Configuracao(ctx.config.com("protocolo.guia", "guia-ausente-autoteste.md"),
                               ctx.config.arquivo)
     cod, msgs = resultado(lambda: C.carrega(cfg))
-    g.testa("`[documentos] guia` que aponta arquivo ausente sai com DADOS, nomeando o caminho",
+    g.testa("`[protocolo] guia` que aponta arquivo ausente sai com DADOS, nomeando o caminho",
             cod == D and any("guia-ausente-autoteste.md" in m for m in msgs),
             f"código {cod.name}, {msgs[:1]}")
 

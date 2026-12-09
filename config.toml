@@ -9,17 +9,20 @@
 # Parâmetros ESTRUTURAIS não têm padrão e não entram aqui: composição das expressões (de
 # onde se identificam a executada e a expressão de controle), facetas e âncoras, instrumentos (sigla, modo,
 # caminho, idiomas, facetas), bases (sigla, nome) e idiomas do quadro vêm só do protocolo;
-# o conjunto-semente vem só do arquivo de sementes (`[documentos] sementes`); a forma de
+# o conjunto-semente vem só do arquivo de sementes (`[protocolo] sementes`); a forma de
 # execução de cada base vem da fonte do procedimento de busca. A FORMA exigida do
 # protocolo, da fonte dos procedimentos de busca, do arquivo de sementes, do arquivo de
-# exceções de flexão e do arquivo de avaliação (seções, colunas, rótulos, tabelas, campos) é
-# a gramática do leitor,
-# exibida por `python3 -m rsl gramatica mostrar`, e também não entra aqui. As chaves antigas
-# (`padroes.composicao`, `padroes.ancoras`, `padroes.executada`, `padroes.sonda`, `cores`,
-# `fichas`, `instrumentos`, `idiomas`, `[expressoes]`, `[documentos] flexoes`, que passou a
-# `[dados] flexoes`, `protocolo` na raiz e `[documentos] protocolo_analise`, que passaram a
-# `[documentos.protocolo] busca` e `analise`) e qualquer chave fora do esquema reprovam a
-# configuração.
+# termos, do registro de consultas e do arquivo de avaliação (seções, colunas, rótulos,
+# tabelas, campos) é a gramática do leitor, exibida por `python3 -m rsl gramatica mostrar`, e
+# também não entra aqui. As chaves antigas (as seções `[documentos]`, `[dados]` e `[analise]`
+# e `protocolo` na raiz, entre outras) e qualquer chave fora do esquema reprovam a
+# configuração, nomeando a chave nova.
+#
+# Os artefatos se organizam por entidade da revisão: `[protocolo]`, `[gestao]` (com
+# `[gestao.plano]`) e `[execucao]` são versionadas, cada uma com `pasta` fechada e toda chave
+# dentro dela; `[temporarios]` e `[saidas]` ficam fora do controle de versão. O caminho de um
+# artefato se escreve só aqui: os demais arquivos citam a chave, entre crases
+# (`[protocolo] guia`), e `documentos validar` reprova o caminho literal.
 #
 # Este arquivo é editado pelo pesquisador; nenhum subcomando o grava.
 
@@ -81,66 +84,137 @@ novas_tentativas = 2
 # sorteados. Número finito positivo.
 espera_nova_tentativa = 5.0
 
-[dados]
-# Arquivos alimentados e pastas de entrada. Caminhos relativos à raiz do projeto.
-# Pasta dos registros alimentados, versionada e fechada: `dados validar` reprova todo
-# arquivo ou pasta nela que não seja o de uma chave desta seção nem um dos `reservados`.
-# Nenhum subcomando grava nela arquivo de apoio, transcrição, leitura ou saída.
-pasta = "data"
-# Arquivos da pasta dos registros que não são chaves desta seção, relativos a `pasta`:
-# o histórico de decisões (Markdown, editado pelo pesquisador e pelo agente) e as
-# pendências (JSON, editado pelo agente e conferido por `pendencias mostrar`).
-reservados = ["historico.md", "pendencias.json"]
+[protocolo]
+# O que a revisão se propõe a fazer, antes de executar. Pasta versionada e fechada: `dados
+# validar` reprova todo arquivo ou pasta nela que não seja o de uma chave desta seção. Nenhum
+# subcomando grava nela arquivo de apoio, transcrição, leitura ou saída. Caminhos relativos à
+# raiz do projeto; toda chave fica dentro de `pasta`.
+pasta = "protocolo"
+# Protocolo de busca: o documento que todo subcomando lê. O protocolo não sobrescreve este
+# parâmetro: é ele que localiza o protocolo. Arquivo ausente reprova já na leitura da
+# configuração, e não só em `documentos validar`.
+busca = "protocolo/busca.md"
+# Protocolo de análise (M4/E1): parâmetros de análise dos artefatos, síntese dos resultados,
+# busca retrospectiva e rastreabilidade. É o documento que a skill
+# `analisar-conteudo-dos-estudos` aplica; o panorama o lista entre os artefatos.
+analise = "protocolo/analise.md"
+# Informações gerais do protocolo; a estratégia de pesquisa é o protocolo de busca.
+geral = "protocolo/geral.md"
+# Guia de procedimentos: a fonte do catálogo de apoio, cujo bloco gerado fica no fim do
+# próprio guia; lido por `catalogo gerar`.
+guia = "protocolo/guia_execucao.md"
+# Arquivo do conjunto-semente (TOML, uma tabela [[sementes]] por estudo, com o controle e o
+# juízo do pesquisador: DOI, referência curta, bases, alinhamento das facetas, verificação e
+# nota), editado pelo pesquisador. Os dados bibliográficos, o resumo e as palavras-chave
+# ficam no Zotero ([zotero]) e chegam pela cópia ([temporarios] zotero), ligados pelo DOI.
+# Esquema em `python3 -m rsl gramatica mostrar`.
+sementes = "protocolo/conjunto_semente.toml"
+# Glossário das métricas da busca (TOML). Nenhum subcomando o lê; documenta o que cada
+# métrica mede e como se calcula.
+glossario = "protocolo/glossario.toml"
+# Arquivo de termos (TOML, editado pelo pesquisador): uma tabela [[termos]] por termo do
+# quadro, com a decisão sobre o termo (recusa de padronização, aceite do ReT, termo adotado,
+# equivalência) e a contagem (irregular, não contável, vetada, com a origem), e tabelas
+# [[palavras]] com a contagem da palavra principal de uma locução. Sincronizado com o quadro
+# por `termos validar --gravar`. Esquema em `python3 -m rsl gramatica mostrar`.
+termos = "protocolo/controle_terminologico.toml"
+
+[gestao]
+# Como a revisão se conduz: o plano, o histórico de decisões, as pendências e a avaliação.
+# Pasta versionada e fechada, como a do protocolo.
+pasta = "gestao"
+# Histórico de decisões (Markdown, editado pelo pesquisador e pelo agente).
+decisoes = "gestao/decisoes_metodologicas.md"
+# Pendências (JSON, editado pelo agente e conferido por `pendencias mostrar`).
+pendencias = "gestao/pendencias.json"
+# Rubrica e grafo do projeto (TOML: versão, faixas, componentes, arestas e seções com
+# critérios), editado pelo pesquisador. Nenhum subcomando o grava. Alimenta
+# `projeto avaliar`, `dependencias mostrar`, `dependencias validar` e a view `--mapa` do panorama.
+# Esquema em `python3 -m rsl gramatica mostrar`.
+avaliacao = "gestao/avaliacao.toml"
+
+[gestao.plano]
+# Plano da revisão, um arquivo por seção de primeiro nível, com o título e a numeração do
+# modelo. Nenhum subcomando os localiza por caminho fixo, e `documentos validar` reprova a
+# chave que aponta arquivo ausente.
+introducao = "gestao/introducao.md"
+escopo = "gestao/escopo.md"
+cronograma = "gestao/cronograma.md"
+recursos = "gestao/recursos.md"
+custos = "gestao/custos.md"
+qualidade = "gestao/qualidade.md"
+riscos = "gestao/riscos.md"
+uso_ia = "gestao/uso_ia.md"
+
+[execucao]
+# O que a revisão produziu ao executar. Pasta versionada e fechada, como as demais.
+pasta = "execucao"
+# Pasta de cada base, localizada pela sigla da tabela "Bases de dados" do protocolo; tem de
+# conter {sigla}. A pasta é fechada, com quatro arquivos de nome fixo: `adaptador.toml` (o
+# que a base faz), `sondagens.toml` (roteiros e, no bloco do fim, os resultados registrados
+# por `sondagem executar`) e `estrategia.toml` (o que se decide fazer na base), que se
+# editam, e `procedimento.md`, SAÍDA de `python3 -m rsl base gerar <sigla> --gravar`, que não
+# se edita. Esquema em `python3 -m rsl gramatica mostrar`.
+buscas = "execucao/buscas/{sigla}"
 # Registro das execuções, isto é, das consultas às bases (JSON, escrito só por
-# `execucoes importar`): uma entrada por base e
-# execução, com o identificador, a expressão, o texto completo da consulta, os filtros, a
-# data e hora, o retorno, os registros lidos e a coleção do Zotero. O resultado das sondagens
-# fica no bloco de resultados do `sondagens.toml` da pasta de cada base
-# (`[documentos] buscas`), e não aqui.
-registro = "data/consulta_bases.json"
-# Registro da validação terminológica (TOML): uma tabela [[termos]] por termo do quadro,
-# identificada por faceta, idioma e termo, sincronizada com o quadro por
-# `termos validar --gravar`. O pesquisador edita `recusa_padronizacao`, `aceite_ReT` e
-# `termo_adotado` e, no termo interrompido por fonte externa, preenche à mão os campos do
-# script e grava `origem_da_consulta = "manual"`; os demais campos são do script.
-validacao = "data/validacao_terminologica.toml"
-# Exceções de flexão de número (TOML, editado pelo pesquisador: irregular, não contável,
-# vetada), por termo e idioma, cada uma com a origem que a sustenta. É dado alimentado, e por
-# isso fica na pasta dos registros, e não com os documentos. Esquema em
-# `python3 -m rsl gramatica mostrar`.
-flexoes = "data/flexoes.toml"
+# `execucoes importar`): uma entrada por base e execução, com o identificador, a expressão, o
+# texto completo da consulta, os filtros, a data e hora, o retorno, os registros lidos e a
+# coleção do Zotero. O resultado das sondagens fica no bloco de resultados do `sondagens.toml`
+# da pasta de cada base (`[execucao] buscas`), e não aqui.
+registro = "execucao/auditoria_corpus/registro_execucoes.json"
+# Registro de consultas terminológicas (TOML, escrito só por `termos validar --gravar`): uma
+# tabela [[termos]] por termo do quadro, com os campos do script (instrumento consultado,
+# termo encontrado, data, recomendação). O que o pesquisador decide sobre o termo fica no
+# arquivo de termos (`[protocolo] termos`).
+consultas = "execucao/consultas_terminologicas.toml"
+# Amostra da expressão de controle de sensibilidade, por base (TOML): uma tabela `[[amostra]]`
+# por registro da amostra, com DOI, ano, título, palavras-chave e resumo (calculados) e
+# `facetas`, `nota` e `elegivel` (do pesquisador). A chave se calcula na leitura, do DOI ou do
+# título. A parte calculada é gravada por `sensibilidade medir`, que preserva a classificação
+# já feita e guarda em `[[fora_da_amostra]]` a de chave que deixou a amostra sem deixar a
+# perda; `elegivel` aceita vazio, `yes` ou `no`, e `facetas` é uma tabela por faceta do
+# protocolo: booleano é a classificação do pesquisador e lista de termos é a sugestão do
+# casamento local, ainda por revisar; ambos são lidos por `sensibilidade diagnosticar` e
+# `sensibilidade simular`. O `resumo` é o link para `[saidas] leitura_sensibilidade` e fica em
+# toda entrada da amostra, inclusive classificada. A entrada sem classificação recebe
+# `facetas` com a lista dos termos que o casamento local reconhece no título, nas
+# palavras-chave e no resumo, por faceta; as demais ficam ausentes, e a sugestão não fecha a
+# classificação. Cada faceta é gravada em sua própria linha.
+sensibilidade = "execucao/analises/sensibilidade_{base}.toml"
+
+[temporarios]
 # Pasta dos temporários: o que se obtém do Zotero para leitura local e as saídas
 # regeneráveis. Fica fora do controle de versão: tem de estar listada no .gitignore da raiz,
-# ou a configuração reprova. Nada temporário se grava em data/.
-temporarios = "tmp"
+# ou a configuração reprova. Nada temporário se grava nas pastas versionadas.
+pasta = "tmp"
 # Cache das execuções, por base (<execucoes>/<sigla>/<identificador>.ris): a cópia baixada da
 # coleção da execução no Zotero, com o marcador <identificador>.versao.json ao lado. Conferida
 # em dois níveis antes da leitura e baixada de novo quando a coleção muda ou com `--force`.
 # `execucoes importar` grava a cópia baixada; `execucoes obter` a recompõe. Tem de ficar dentro de
-# `temporarios`, ou a configuração reprova. A execução de retorno zero não tem cópia: vale
-# como zero registros, sem baixar.
+# `pasta`, ou a configuração reprova. A execução de retorno zero não tem cópia: vale como zero
+# registros, sem baixar.
 execucoes = "tmp/execucoes"
 # Cópia da coleção de sementes do Zotero (resposta bruta, lida pela via de [zotero] acesso,
 # com biblioteca, coleção, versão, via e data e hora da leitura, e marcador `.versao.json`).
 # Gravada por `sementes sincronizar --gravar` e conferida antes da leitura; os demais
-# subcomandos a leem, sem acessar o Zotero. É cache: tem de ficar dentro de `temporarios`, ou a
+# subcomandos a leem, sem acessar o Zotero. É cache: tem de ficar dentro de `pasta`, ou a
 # configuração reprova; ausente, `sementes sincronizar --gravar` a refaz a partir do Zotero.
 zotero = "tmp/zotero_sementes.json"
 # Cache das respostas brutas da OpenAlex e do Crossref às consultas pelo DOI
 # (<metadados>/openalex/ e <metadados>/crossref/, um arquivo por DOI normalizado), gravado por
 # `sementes sincronizar --gravar` e `registros complementar --gravar`, e lido por `sementes
-# sincronizar` e `registros complementar`. Tem de ficar dentro de `temporarios`, ou a configuração
+# sincronizar` e `registros complementar`. Tem de ficar dentro de `pasta`, ou a configuração
 # reprova; ausente, `sementes sincronizar --gravar` o refaz.
 metadados = "tmp/metadados"
 # Pontos de restauração: o alvo corrente, guardado por `sementes sincronizar --gravar` e por
 # `registros complementar --gravar` antes da primeira escrita no Zotero. Tem de ficar dentro de
-# `temporarios`, ou a configuração reprova.
+# `pasta`, ou a configuração reprova.
 restauracao = "tmp/restauracao"
 
 [saidas]
 # Arquivos derivados, regeneráveis, gravados em `pasta` pelos subcomandos de `busca` e de
 # `conferencia`; não se editam nem se versionam. `pasta` tem de ficar dentro de
-# `[dados] temporarios`, ou a configuração reprova. Nomes em snake_case, em português, sem
+# `[temporarios] pasta`, ou a configuração reprova. Nomes em snake_case, em português, sem
 # acento; arquivo por chave leva a chave em minúsculas ({expressao}, {base}).
 pasta = "tmp"
 registros = "registros.csv"
@@ -152,7 +226,7 @@ anatomia_consultas = "anatomia_consultas_{base}.csv"
 candidatos = "candidatos_{base}.csv"
 # Visão de leitura da amostra da expressão de controle de sensibilidade, por base (Markdown): título, ano,
 # DOI, palavras-chave, resumo e semelhança com as sementes, na ordem de leitura. Regenerável;
-# o `resumo` dos arquivos de `[analise] sensibilidade` aponta para ela.
+# o `resumo` dos arquivos de `[execucao] sensibilidade` aponta para ela.
 leitura_sensibilidade = "leitura_sensibilidade_{base}.md"
 # Perda completa da expressão de controle para a executada, por base (CSV): todos os registros da perda, com
 # chave, ano, título e DOI, na ordem do título. Regenerável.
@@ -165,68 +239,6 @@ indicadores = "indicadores_busca.md"
 # É entrada em preparo, não registro: o registro é só o bloco de resultados do
 # `sondagens.toml`. Não se sobrescreve sem `--substituir`.
 folha_sondagens = "folha_sondagens_{base}.toml"
-
-[analise]
-# Juízo do pesquisador sobre os resultados, versionado: `pasta` não pode ficar dentro de
-# `[dados] temporarios` nem constar do .gitignore, ou a configuração reprova.
-pasta = "analise"
-# Amostra da expressão de controle de sensibilidade, por base (TOML): uma tabela `[[amostra]]` por registro
-# da amostra, com DOI, ano, título, palavras-chave e resumo (calculados) e `facetas`, `nota`
-# e `elegivel` (do pesquisador). A chave se calcula na leitura, do DOI ou do título. A parte
-# calculada é gravada por `sensibilidade medir`, que preserva a classificação já feita
-# e guarda em `[[fora_da_amostra]]` a de chave que deixou a amostra sem deixar a perda;
-# `elegivel` aceita vazio, `yes` ou `no`, e `facetas` é uma tabela por faceta do protocolo:
-# booleano é a classificação do pesquisador e lista de termos é a sugestão do casamento
-# local, ainda por revisar; ambos são lidos por `sensibilidade diagnosticar`
-# e `sensibilidade simular`. O `resumo` é o link
-# para `[saidas] leitura_sensibilidade` e fica em toda entrada da amostra, inclusive
-# classificada. A entrada sem classificação recebe `facetas` com a lista dos termos que o
-# casamento local reconhece no título, nas palavras-chave e no resumo, por faceta; as demais
-# ficam ausentes, e a sugestão não fecha a classificação. Cada faceta é gravada em sua
-# própria linha.
-sensibilidade = "sensibilidade_{base}.toml"
-
-[documentos]
-# Documentos do projeto, com caminho relativo à raiz. Nenhum subcomando os localiza por
-# caminho fixo, e `documentos validar` reprova a chave que aponta arquivo ausente.
-# Plano da revisão.
-plano = "docs/plano.md"
-# Informações gerais do protocolo; a estratégia de pesquisa é o protocolo de busca, em
-# `[documentos.protocolo] busca`.
-informacoes_gerais = "docs/informacoes_gerais.md"
-# Guia de procedimentos: a fonte do catálogo de apoio, cujo bloco gerado fica no fim do
-# próprio guia; lido por `catalogo gerar`.
-guia = "docs/procedimentos.md"
-# Pasta de cada base, localizada pela sigla da tabela "Bases de dados" do protocolo; tem de
-# conter {sigla}. Caminho relativo à raiz do projeto. A pasta é fechada, com quatro arquivos
-# de nome fixo: `adaptador.toml` (o que a base faz), `sondagens.toml` (roteiros e, no bloco do
-# fim, os resultados registrados por `sondagem executar`) e `estrategia.toml` (o que se
-# decide fazer na base), que se editam, e `procedimento.md`, SAÍDA de
-# `python3 -m rsl base gerar <sigla> --gravar`, que não se edita. Esquema em
-# `python3 -m rsl gramatica mostrar`.
-buscas = "buscas/{sigla}"
-# Arquivo do conjunto-semente (TOML, uma tabela [[sementes]] por estudo, com o controle e o
-# juízo do pesquisador: DOI, referência curta, bases, alinhamento das facetas, verificação e
-# nota), editado pelo pesquisador. Os dados bibliográficos, o resumo e as palavras-chave
-# ficam no Zotero ([zotero]) e chegam pela cópia ([dados] zotero), ligados pelo DOI. Esquema
-# em `python3 -m rsl gramatica mostrar`.
-sementes = "docs/conjunto_semente.toml"
-# Rubrica e grafo do projeto (TOML: versão, faixas, componentes, arestas e seções com
-# critérios), editado pelo pesquisador. Nenhum subcomando o grava. Alimenta
-# `projeto avaliar`, `dependencias mostrar`, `dependencias validar` e a view `--mapa` do panorama.
-# Esquema em `python3 -m rsl gramatica mostrar`.
-avaliacao = "docs/avaliacao.toml"
-
-[documentos.protocolo]
-# Os dois protocolos da revisão, com caminho relativo à raiz, como os demais documentos.
-# Protocolo de busca: o documento que todo subcomando lê. O protocolo não sobrescreve este
-# parâmetro: é ele que localiza o protocolo. Arquivo ausente reprova já na leitura da
-# configuração, e não só em `documentos validar`.
-busca = "docs/protocolo_busca.md"
-# Protocolo de análise (M4/E1): parâmetros de análise dos artefatos, síntese dos resultados,
-# busca retrospectiva e rastreabilidade. É o documento que a skill
-# `analisar-conteudo-dos-estudos` aplica; o panorama o lista entre os artefatos.
-analise = "docs/protocolo_analise.md"
 
 [zotero]
 # Biblioteca e coleção das sementes: guardam os dados das sementes (autoria, ano, título,

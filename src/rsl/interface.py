@@ -15,7 +15,7 @@ VERBOS = frozenset({
     "mostrar", "validar", "avaliar", "medir", "ensaiar", "diagnosticar", "simular", "gerar",
     "derivar", "iniciar", "sondar", "importar", "obter", "sincronizar", "buscar", "sugerir",
     "padronizar", "deduplicar", "complementar", "atualizar", "executar", "versoes",
-    "expurgar",
+    "expurgar", "migrar",
 })
 
 PLACEHOLDERS = frozenset({

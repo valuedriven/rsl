@@ -4,7 +4,7 @@ campos extraídos de cada item e o complemento da coleção.
 Os dados bibliográficos, o resumo e as palavras-chave das sementes ficam no Zotero, na
 coleção de `[zotero]` do `config.toml`; o arquivo de sementes guarda o controle, liga cada
 semente ao item pelo DOI e comanda a coleção. Os comandos de análise não consultam o Zotero:
-leem a cópia em `[dados] zotero`, gravada só por `sementes sincronizar --gravar`, único
+leem a cópia em `[temporarios] zotero`, gravada só por `sementes sincronizar --gravar`, único
 subcomando que acessa a coleção de sementes (alinhamento, cópia, metadados e complemento).
 
 Acesso (AGENTS.md §9):
@@ -873,7 +873,7 @@ def copia(ctx, cliente):
     # cópia seria gravada vazia. `completa` não a repete: ele planeja sobre a cópia e não abre
     # a coleção, então não precisa de pedido ao Zotero.
     confere_colecao(cliente, biblioteca, colecao)
-    destino = ctx.config.caminho("dados.zotero")
+    destino = ctx.config.caminho("temporarios.zotero")
     anterior = le_copia(destino) if destino.exists() else None
     nova = le_colecao(cliente, biblioteca, colecao)
     linhas = diferencas(anterior, nova)
@@ -1030,11 +1030,11 @@ def _interrompe(feitas, motivo):
 
 
 def ponto_de_restauracao(ctx, destino, lida=None):
-    """Guarda a cópia corrente em `[dados] restauracao`, dentro da pasta de temporários,
+    """Guarda a cópia corrente em `[temporarios] restauracao`, dentro da pasta de temporários,
     antes da primeira gravação. Sem cópia gravada, guarda `lida`, a coleção lida antes da
     gravação."""
     agora = datetime.datetime.now().strftime("%Y%m%dT%H%M%S")
-    pasta = ctx.config.caminho("dados.restauracao")
+    pasta = ctx.config.caminho("temporarios.restauracao")
     pasta.mkdir(parents=True, exist_ok=True)
     alvo = pasta / f"{pathlib.Path(destino).stem}_antes_{agora}.json"
     if pathlib.Path(destino).exists() or lida is None:
@@ -1050,7 +1050,7 @@ def completa(ctx, cliente, gravar=False):
     no plano. Não devolve nada: o plano, para inspeção, é `plano()`."""
     from .metadados import CROSSREF, OPENALEX, respostas_gravadas, tem_resultado  # noqa: PLC0415
     biblioteca, colecao = _configurado(ctx)
-    destino = ctx.config.caminho("dados.zotero")
+    destino = ctx.config.caminho("temporarios.zotero")
     doc = le_copia(destino)
     if (doc["biblioteca"], doc["colecao"]) != (biblioteca, colecao):
         raise DadosInvalidos(f"a cópia {relativo(destino)} é de {doc['colecao']} em "
@@ -1074,7 +1074,7 @@ def completa(ctx, cliente, gravar=False):
     print(f"Campos do complemento: {', '.join(pedidos)}.")
     if sem_cache:
         print(f"Nenhuma resposta da OpenAlex nem do Crossref no cache "
-              f"{relativo(ctx.config.caminho('dados.metadados'))} ([dados] metadados) para as "
+              f"{relativo(ctx.config.caminho('temporarios.metadados'))} ([temporarios] metadados) para as "
               f"sementes: o plano não completa campo algum. A etapa de metadados de  "
               f"{CMD_COPIAR}  as consulta antes do complemento.")
     imprime_plano(acoes, fora)
@@ -1135,7 +1135,7 @@ def plano_sincronizacao(ctx, cliente, sementes, doc, abrir=None, pausa=None):
     """O plano da sincronização: {"acrescentar", "criar", "retirar", "pendencia"}, cada um
     uma lista, a partir das sementes lidas, da coleção lida (`doc`) e, para cada semente sem
     item na coleção, da busca do DOI na biblioteca e, sem achado, do registro do DOI
-    (`metadados.registro_do_doi`, com `abrir` e `pausa`, em segundos, entre as consultas).
+    (`metaexecucao.registro_do_doi`, com `abrir` e `pausa`, em segundos, entre as consultas).
     Mais de um item com o DOI é
     pendência, sem escolha; o item de topo fora do arquivo, com ou sem DOI, é retirado."""
     from . import metadados as M                                    # noqa: PLC0415
@@ -1289,7 +1289,7 @@ def sincroniza(ctx, cliente, sementes, gravar=False, abrir=None, pausa=None):
     if not a_gravar(p):
         print("Nada a alinhar: nenhum ponto de restauração.")
         return p
-    destino = ctx.config.caminho("dados.zotero")
+    destino = ctx.config.caminho("temporarios.zotero")
     alvo = ponto_de_restauracao(ctx, destino, doc)
     print(f"Ponto de restauração: {relativo(alvo)}  ({_acesso(cliente)})")
     grava_sincronizacao(cliente, biblioteca, colecao, p)
@@ -1335,7 +1335,7 @@ def encadeia(ctx, cliente, p, abrir=None, pausa=None):
 
 def arquivo_de_sementes(ctx, caminho):
     """(contexto, aviso): com `--sementes CAMINHO`, o contexto com o texto desse arquivo, e o
-    aviso quando ele não é o de `[documentos] sementes`. Caminho fora da raiz do projeto,
+    aviso quando ele não é o de `[protocolo] sementes`. Caminho fora da raiz do projeto,
     inexistente ou ilegível é DADOS, antes de qualquer pedido."""
     if not caminho:
         return ctx, None
@@ -1353,10 +1353,10 @@ def arquivo_de_sementes(ctx, caminho):
         raise DadosInvalidos(f"--sementes {caminho}: arquivo ilegível ({e}). Nada foi pedido "
                              f"ao Zotero") from None
     rotulo = relativo(alvo)
-    configurado = ctx.config.caminho("documentos.sementes").resolve()
+    configurado = ctx.config.caminho("protocolo.sementes").resolve()
     aviso = None if alvo == configurado else (
-        f"AVISO: o arquivo de sementes desta execução é {rotulo}, e não o de [documentos] "
-        f"sementes ({ctx.config.valor('documentos.sementes')}). A coleção passa a refletir "
+        f"AVISO: o arquivo de sementes desta execução é {rotulo}, e não o de [protocolo] "
+        f"sementes ({ctx.config.valor('protocolo.sementes')}). A coleção passa a refletir "
         f"{rotulo}; os demais comandos leem o arquivo configurado e podem reprovar com DADOS.")
     return ctx.com_sementes(texto, rotulo), aviso
 

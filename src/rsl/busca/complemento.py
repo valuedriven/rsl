@@ -9,7 +9,7 @@ de cada item.
 Só o item com o campo pedido vazio entra no plano, e a fonte externa só é consultada para o
 DOI desse item. Sem `--gravar`, o plano é impresso e nada se consulta nem se grava. Com
 `--gravar`, as fontes são consultadas uma vez por DOI sem resultado no cache, o alvo é
-guardado em `[dados] restauracao` e a gravação é item a item, com controle de versão.
+guardado em `[temporarios] restauracao` e a gravação é item a item, com controle de versão.
 """
 
 import datetime
@@ -186,9 +186,9 @@ def _nao_consultados(ctx, itens, pedidos):
 
 
 def _ponto_de_restauracao(ctx, marca, biblioteca, itens):
-    """O alvo lido guardado em `[dados] restauracao`, antes da primeira gravação."""
+    """O alvo lido guardado em `[temporarios] restauracao`, antes da primeira gravação."""
     agora = datetime.datetime.now().strftime("%Y%m%dT%H%M%S")
-    pasta = ctx.config.caminho("dados.restauracao")
+    pasta = ctx.config.caminho("temporarios.restauracao")
     pasta.mkdir(parents=True, exist_ok=True)
     alvo = pasta / f"complementar_{marca}_antes_{agora}.json"
     Z.grava_json(alvo, {"biblioteca": biblioteca, "alvo": marca, "itens": itens})

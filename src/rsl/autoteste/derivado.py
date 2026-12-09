@@ -254,10 +254,11 @@ def casos(ctx, g):
                   (repr(termo), fid_c, "en"))
         dado = fonte_de(ctx, d, alvo_c)
         curada(dado)
-        exc = (ctx.texto_flexoes.rstrip("\n") + "\n\n[[excecoes]]\n"
-               f'termo = "{termo}"\nidioma = "en"\ntipo = "nao_contavel"\n'
+        from ..flexao import principal                              # noqa: PLC0415
+        exc = (ctx.texto_termos.rstrip("\n") + "\n\n[[palavras]]\n"
+               f'forma = "{principal(termo, "en")}"\nidioma = "en"\ncontagem = "nao_contavel"\n'
                'origem = "autoteste"\n')
-        cx = com_fonte(ctx, alvo_c, dado).com_flexoes(exc)
+        cx = com_fonte(ctx, alvo_c, dado).com_termos(exc)
         _, msgs = _problemas(cx, d, alvo_c)
         g.testa(f"termo só no singular declarado não contável não reprova [{alvo_c}]",
                 not any("só no singular" in m and repr(termo) in m for m in msgs),

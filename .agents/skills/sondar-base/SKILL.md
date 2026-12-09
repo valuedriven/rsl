@@ -180,7 +180,7 @@ de cada uma, a mensagem que a interface exibiu (`--mensagem CONSULTA TEXTO`, com
 matched your query."), a data e a hora, a leitura observada e a observação; nenhum arquivo
 de transcrição, captura ou nota de leitura acompanha o registro, e nada disso se grava em
 `data/`. Quando a sondagem é de exportação, o arquivo exportado fica em `tmp/`
-(`[dados] temporarios`), fora do controle de versão, e vai em `--exportacao`: o comando
+(`[temporarios] pasta`), fora do controle de versão, e vai em `--exportacao`: o comando
 calcula e grava o SHA-256 e as contagens do arquivo (registros, com título, com resumo, com
 palavras-chave, com DOI), e a conferência dos dados compara o hash enquanto o arquivo
 existir. O que o roteiro pede para observar é o que o registro tem de conter.
@@ -193,7 +193,7 @@ referência, porque a expressão pode mudar depois. O retorno se anota como veio
 arredondar.
 
 A sondagem se registra pelo mesmo comando, `sondagem executar <sigla> SDn`, agora com `--retorno`
-(sinopse em `docs/procedimentos.md`), com a data e a hora, o retorno de cada consulta, a mensagem da interface, a leitura observada e,
+(sinopse em `[protocolo] guia`), com a data e a hora, o retorno de cada consulta, a mensagem da interface, a leitura observada e,
 quando houver, a exportação. A leitura calculada dispensa `--leitura`; a que declara
 `conferir` exige `--conferido`, dado só depois de feita a verificação qualitativa.
 
