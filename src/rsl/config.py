@@ -73,9 +73,9 @@ ACESSOS = ("local", "web")
 _RETIRAR = "; retirá-la"
 _ESTRUTURAL = "o valor vem do protocolo (parâmetro estrutural, sem padrão)" + _RETIRAR
 _PASTA_DA_BASE = ("o procedimento de busca e a sua fonte passaram à pasta de cada base, "
-                  "localizada por `[execucao] buscas` (padrão com {sigla}, como "
-                  "`execucao/buscas/{sigla}`), com `adaptador.toml`, `sondagens.toml`, "
-                  "`estrategia.toml` e `procedimento.md`" + _RETIRAR)
+                  "localizada por `[execucao] buscas` (padrão com {sigla}), com "
+                  "`adaptador.toml`, `sondagens.toml`, `estrategia.toml` e "
+                  "`procedimento.md`" + _RETIRAR)
 _TERMOS = ("o registro da validação terminológica e as exceções de flexão passaram ao arquivo "
            "de termos (`[protocolo] termos`, do pesquisador) e ao registro de consultas "
            "(`[execucao] consultas`, do script); `termos migrar --de-validacao <arquivo> "
@@ -143,7 +143,7 @@ RETIRADAS = {
     "dados.validacao": _TERMOS,
     "documentos.ficha": "o procedimento de busca de cada base passou a `procedimento.md` da "
                         "pasta da base, localizada por `[execucao] buscas` (padrão com "
-                        "{sigla}, como `execucao/buscas/{sigla}`)" + _RETIRAR,
+                        "{sigla})" + _RETIRAR,
     "documentos.procedimento": _PASTA_DA_BASE,
     "documentos.procedimento_fonte": _PASTA_DA_BASE,
     "dados.sondagens": "o resultado de sondagem fica no bloco de resultados do "
