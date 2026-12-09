@@ -82,5 +82,5 @@
 ## 9. Execução e conferência
 
 - [ ] 9.1 `autoteste executar`, `dados validar`, `documentos validar` sem reprovação
-- [ ] 9.2 Ensaio de `termos migrar` no projeto real, conferido; o pesquisador roda os passos 4
+- [x] 9.2 Ensaio de `termos migrar` no projeto real, conferido; o pesquisador roda os passos 4
       e 5 do plano de migração
