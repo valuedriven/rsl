@@ -72,6 +72,15 @@
       "bloqueia": "o registro de quem executa cada procedimento P1..Pn",
       "acao_sugerida": "criar o arquivo de tarefas do plano, com a chave em `[gestao.plano]`, e nele atribuir cada procedimento; a change que o criar ajusta a mensagem do campo retirado para citar a chave nova.",
       "responsavel": "pesquisador"
+    },
+    {
+      "id": "PD48",
+      "categoria": "conferencias-do-catalogo",
+      "descricao": "O grupo `catalogo` do autoteste reprova porque as quatro skills de terceiros instaladas em `.agents/skills/` e registradas em `skills-lock.json` (`codebase-design`, `domain-modeling`, `grilling`, `improve-codebase-architecture`) são acusadas como órfãs; as falhas de gravação e de `--json` decorrem do mesmo bloco gerado. A falha já existe no `main` e não vem da change `caminho-literal-por-pasta`.",
+      "origem": "execução de `autoteste executar --grupo catalogo` em 2026-12-09, na branch `caminho-literal-por-pasta`; change proposta `skills-de-terceiros-fora-do-catalogo` (não versionada)",
+      "bloqueia": "a tarefa 2.2 da change `caminho-literal-por-pasta` (bateria completa sem reprovação)",
+      "acao_sugerida": "implementar a change `skills-de-terceiros-fora-do-catalogo` (critério = chaves de `skills` no `skills-lock.json`, sem lista própria) e rodar `autoteste executar`; então marcar a tarefa 2.2.",
+      "responsavel": "pesquisador"
     }
   ]
 }
