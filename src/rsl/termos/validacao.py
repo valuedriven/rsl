@@ -68,6 +68,7 @@ from . import idiomas
 from . import manifesto as M
 from . import padronizacao as P
 from . import registro as R
+from . import decisao as D
 from . import quadro as Q
 from .consulta import Rede, consulta_termo
 from .padronizacao import caixa_baixa, singular
@@ -586,7 +587,8 @@ def listagem(ctx, d, tabelas, emite=print, gravou=False, fase3=None, aplicadas=N
     from ..coerencia import divergencias_estritas, validacao_completa  # noqa: PLC0415
     caminho = relativo(ctx.config.caminho("execucao.consultas"))
     aguardando = pendentes(d, tabelas)
-    sem_aceite = [t for t in tabelas if R.consultado(t) and not R.decidido(t)]
+    sem_aceite = [t for t in tabelas if R.consultado(t) and not R.decidido(t)
+                  and not D.so_sugestoes(t)]
     arv = Arvore(d)
     excecoes = _excecoes(ctx)
     nativa = lingua_nativa(d["idiomas"])

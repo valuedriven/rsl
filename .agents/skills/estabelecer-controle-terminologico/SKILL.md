@@ -133,7 +133,10 @@ travam por inteiro, com REPROVADO.
    expressa do pesquisador, e cada alteração do quadro é emenda registrada pela skill
    `registrar-decisao`.
 5. **Decidir**, o pesquisador (ReT), com a Validação Temática:
-   - `aceite_ReT = true` ou `false` na tabela de cada termo consultado;
+   - `aceite_ReT = true` ou `false` na tabela de cada termo consultado com recomendação; no
+     termo **só com sugestões** (consultado, sem recomendação, com itens em
+     `termos_localizados`) o aceite é opcional: `true` adota a sugestão mais próxima; `false`
+     ou ausente mantêm o termo, sem pendência;
    - `termo_adotado`, quando a forma aceita difere da do quadro;
    - a edição que o comando não faz: incluir candidato de outro idioma, retirar termo, e as
      ações listadas como "a decidir à mão" (termo adotado que já consta do quadro, linha
@@ -276,6 +279,10 @@ uma base usa, fora do quadro, não é contagem: declara-se no `adaptador.toml` d
 - **Sem sugestões.** Termo consultado em que nenhum instrumento devolveu nada fica com
   `termos_localizados = ["sem sugestões"]` e recebe `aceite_ReT = true` do script, sem
   sobrescrever aceite já dado. `true` sem recomendação não impõe linha.
+- **Só com sugestões.** Termo consultado com itens em `termos_localizados` e sem recomendação
+  não tem o que aceitar: não conta como sem aceite (não impede a validação completa nem
+  figura entre os aceites a dar) e não é relatado pela linha, qualquer que seja o aceite.
+  Nada se adota sem o `true` do ReT.
 - **Pré-checagem.** Antes da primeira consulta a cada endereço, o `--gravar` pede os
   metadados do vocabulário; falha ali interrompe antes de qualquer termo daquele endereço.
 - **Uma requisição por vez, com pausa.** A pausa entre requisições ao TemaTres vem de

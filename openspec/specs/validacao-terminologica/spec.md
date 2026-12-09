@@ -271,13 +271,17 @@ do `config.toml`, em `[protocolo] termos` e `[execucao] consultas`.
 A linha esperada de um termo no QT SHALL ser calculada sobre a tabela desse termo, na faceta
 e no idioma dele: `descritores`, se `aceite_ReT = true` e `recomendacao = descritor`;
 `relacionados`, se `aceite_ReT = true` e `recomendacao = sinônimo`; senão **sem
-recomendação**. Com a validação completa (registro presente e todo termo do quadro com
-aceite), termo em "Descritores correspondentes" sem linha esperada `descritores`, e termo
-com linha esperada `descritores` fora dela, MUST reprovar em `documentos validar`. Com a
-validação incompleta, essa divergência SHALL ser relatada, com o número de termos sem
-aceite. Fora disso, a divergência SHALL ser relatada, e não reprovada. Termo com
-`aceite_ReT = true` e sem recomendação, em "Termo livre" ou em "Termos sinônimos ou
-relacionados", MUST NOT ser relatado: o aceite do ReT decide a posição.
+recomendação**. A validação é completa quando há registro e todo termo do quadro tem aceite
+ou é **só com sugestões** (consultado, com ao menos um item em `termos_localizados`,
+diferente de `["sem sugestões"]`, e `recomendacao` vazia). O termo só com sugestões MUST NOT ser contado
+como sem aceite: o aceite dele é opcional, `true` adota a sugestão, e `false` ou a ausência
+mantêm o termo. Com a validação completa, termo em "Descritores correspondentes" sem linha
+esperada `descritores`, e termo com linha esperada `descritores` fora dela, MUST reprovar em
+`documentos validar`. Com a validação incompleta, essa divergência SHALL ser relatada, com o
+número de termos sem aceite. Fora disso, a divergência SHALL ser relatada, e não reprovada.
+Termo com `aceite_ReT = true` e sem recomendação, e termo só com sugestões, qualquer que seja o
+aceite, em "Termo livre" ou em "Termos sinônimos ou relacionados", MUST NOT ser relatados: a
+posição é do ReT.
 
 #### Scenario: Descritor em um instrumento
 - **WHEN** `ontology` (FCT1, en) tem `recomendacao = descritor` e `aceite_ReT = true`
@@ -302,6 +306,15 @@ relacionados", MUST NOT ser relatado: o aceite do ReT decide a posição.
 - **WHEN** `modelo conceitual` (FCT1, pt) tem `aceite_ReT = true`, sem recomendação, e está
   em "Termos sinônimos ou relacionados"
 - **THEN** nem `documentos validar` nem `termos validar` relatam o termo
+
+#### Scenario: Sugestão recusada
+- **WHEN** `contexto educacional` (FCT4, pt) só tem sugestões, `aceite_ReT = false`, e está
+  em "Termos sinônimos ou relacionados"
+- **THEN** nem `documentos validar` nem `termos validar` relatam o termo, e nada é adotado
+
+#### Scenario: Sugestão sem aceite não deixa a validação incompleta
+- **WHEN** o único termo do quadro sem aceite só tem sugestões
+- **THEN** a validação é completa, e o termo não entra na contagem de termos sem aceite
 
 #### Scenario: Parecer recusado
 - **WHEN** `ontology` tem `recomendacao = descritor` e `aceite_ReT = false`
@@ -429,7 +442,8 @@ preencher `aceite_ReT`.
 
 #### Scenario: Item único com o termo no meio do rótulo
 - **WHEN** o único item devolvido para `ambiente educacional` é o preferido `Organização do Ambiente Educacional`
-- **THEN** o item vai para `termos_localizados`, a conferir pelo ReT, e `recomendacao` fica vazia
+- **THEN** o item vai para `termos_localizados`, à disposição do ReT, e `recomendacao` fica
+  vazia
 
 #### Scenario: Sem sugestão
 - **WHEN** `suggestDetails` não devolve item
@@ -438,7 +452,8 @@ preencher `aceite_ReT`.
 
 #### Scenario: Candidato não classifica o termo
 - **WHEN** o termo só tem sugestões e `aceite_ReT` está vazio
-- **THEN** não há linha esperada, e a linha fica a decidir pelo ReT
+- **THEN** não há linha esperada, o termo não é pendência de aceite, e a linha dele não é
+  relatada
 
 ### Requirement: Vários itens não geram recomendação
 Com mais de um item devolvido pela consulta por prefixo, o cliente MUST NOT escolher entre
@@ -555,7 +570,8 @@ inclusive indecidível, e consulta anterior ao casamento pela forma base) e 1.4 
 forma igual entre idiomas); 2, sincronia do registro (a dessincronia); 3, validação nos
 instrumentos (os termos aguardando consulta, os aceites a dar, a validação manual, os
 congelados em instrumento retirado, os termos a adotar, as ações sobre o quadro e os
-candidatos em outros idiomas). Os blocos e subblocos SHALL aparecer sempre, cada título dizendo
+candidatos em outros idiomas). O termo só com sugestões e sem aceite MUST NOT figurar entre os
+aceites a dar. Os blocos e subblocos SHALL aparecer sempre, cada título dizendo
 se trava toda a busca ou pula o termo, e o vazio SHALL trazer "— sem ocorrências". Cada
 ocorrência do Bloco 1 SHALL nomear o que a corrige: `termos
 padronizar --gravar` para repetição, duplicata, forma base e caixa; a edição do quadro pelo
@@ -572,9 +588,14 @@ pendência em bloco algum, SHALL dizer também "Nada pendente".
 - **THEN** o termo não aparece na listagem
 
 #### Scenario: Parecer a dar com várias sugestões
-- **WHEN** `educational` está sem aceite, com várias sugestões no registro
-- **THEN** a listagem mostra o termo com a primeira sugestão e a contagem das demais, e a
-  lista inteira continua no registro
+- **WHEN** `ontology` está sem aceite, com `recomendacao = descritor` e vários termos
+  localizados no registro
+- **THEN** a listagem mostra o termo entre os aceites a dar, com o primeiro termo localizado e
+  a contagem dos demais, e a lista inteira continua no registro
+
+#### Scenario: Sugestões sem aceite fora dos aceites a dar
+- **WHEN** `educational` está sem aceite, só com sugestões no registro
+- **THEN** a listagem não traz o termo entre os aceites a dar
 
 #### Scenario: Sigla recusada
 - **WHEN** se executa `termos validar unesco`

@@ -5,8 +5,8 @@ A linha esperada de um termo no QT SHALL ser calculada sobre a tabela desse term
 e no idioma dele: `descritores`, se `aceite_ReT = true` e `recomendacao = descritor`;
 `relacionados`, se `aceite_ReT = true` e `recomendacao = sinônimo`; senão **sem
 recomendação**. A validação é completa quando há registro e todo termo do quadro tem aceite
-ou é **só com sugestões** (consultado, com `termos_localizados` diferente de
-`["sem sugestões"]` e `recomendacao` vazia). O termo só com sugestões MUST NOT ser contado
+ou é **só com sugestões** (consultado, com ao menos um item em `termos_localizados`,
+diferente de `["sem sugestões"]`, e `recomendacao` vazia). O termo só com sugestões MUST NOT ser contado
 como sem aceite: o aceite dele é opcional, `true` adota a sugestão, e `false` ou a ausência
 mantêm o termo. Com a validação completa, termo em "Descritores correspondentes" sem linha
 esperada `descritores`, e termo com linha esperada `descritores` fora dela, MUST reprovar em

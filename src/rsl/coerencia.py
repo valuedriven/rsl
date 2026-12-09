@@ -390,9 +390,15 @@ def _padrao_de_caminho(valor, marcas):
     return r"(?<![\w/.-])" + "".join(saida) + r"(?![\w.-])"
 
 
+def _ancora_de_caminho(valor):
+    """Trecho literal de `valor` antes do primeiro marcador: se não ocorre no texto, o padrão
+    não casa. Sem marcador, o caminho inteiro. Serve ao filtro por arquivo."""
+    return re.split(r"\{\w+\}", valor, maxsplit=1)[0]
+
+
 def _padroes_configurados(cfg, d):
-    """[(regex, chave na forma do arquivo, False)] de cada chave de caminho do `config.toml`,
-    com o marcador aceito na citação, derivado do esquema, sem lista própria."""
+    """[(regex, chave na forma do arquivo, False, âncora)] de cada chave de caminho do
+    `config.toml`, com o marcador aceito na citação, derivado do esquema, sem lista própria."""
     marcas = _marcas(d)
     saida = []
     for secao in (*_config.ENTIDADES, "temporarios", "saidas"):
@@ -404,15 +410,16 @@ def _padroes_configurados(cfg, d):
                 continue
             if chave.startswith("saidas."):
                 valor = f"{cfg.valor('saidas.pasta')}/{valor}"
-            saida.append((_padrao_de_caminho(valor, marcas), _config.rotulo(chave), False))
+            saida.append((_padrao_de_caminho(valor, marcas), _config.rotulo(chave), False,
+                          _ancora_de_caminho(valor)))
     return saida
 
 
 def _padroes_retirados(d):
-    """[(regex, chave que substituiu a retirada, True)] dos caminhos das seções retiradas que a
-    configuração já recusa: a chave antiga (`MUDOU`, pontos por barras) seguida da base, na
-    forma do marcador ou expandida, e da extensão do arquivo. Sem lista própria: só as seções
-    fora do esquema, e só as chaves com substituta nomeada."""
+    """[(regex, chave que substituiu a retirada, True, âncora)] dos caminhos das seções
+    retiradas que a configuração já recusa: a chave antiga (`MUDOU`, pontos por barras)
+    seguida da base, na forma do marcador ou expandida, e da extensão do arquivo. Sem lista
+    própria: só as seções fora do esquema, e só as chaves com substituta nomeada."""
     marcas = _marcas(d)
     formas = _formas_do_marcador("base", marcas)
     saida = []
@@ -422,7 +429,7 @@ def _padroes_retirados(d):
         prefixo = re.escape(antiga.replace(".", "/"))
         padrao = (r"(?<![\w/.-])" + prefixo + rf"(?:[_-]{formas})?\.[A-Za-z0-9]+"
                   r"(?![\w.-])")
-        saida.append((padrao, nova, True))
+        saida.append((padrao, nova, True, antiga.replace(".", "/")))
     return saida
 
 
@@ -433,17 +440,21 @@ def arquivos_versionados():
     é conferido."""
     import fnmatch                                                 # noqa: PLC0415
     import os                                                      # noqa: PLC0415
-    padroes = _ignorados()
+    import re                                                      # noqa: PLC0415
+    # Cada padrão: (só pasta, casa o caminho inteiro em vez do nome, casamento compilado).
+    padroes = []
+    for pad in _ignorados():
+        so_pasta = pad.endswith("/")
+        pad = pad.rstrip("/")
+        padroes.append((so_pasta, "/" in pad,
+                        re.compile(fnmatch.translate(os.path.normcase(pad.lstrip("/")))).match))
 
     def ignorado(rel, pasta):
         nome = rel.rsplit("/", 1)[-1]
-        for pad in padroes:
-            so_pasta = pad.endswith("/")
-            pad = pad.rstrip("/")
+        for so_pasta, inteiro, casa in padroes:
             if so_pasta and not pasta:
                 continue
-            alvo = rel if "/" in pad else nome
-            if fnmatch.fnmatch(alvo, pad.lstrip("/")):
+            if casa(os.path.normcase(rel if inteiro else nome)):
                 return True
         return False
     saida = []
@@ -455,6 +466,28 @@ def arquivos_versionados():
                            if p != ".git" and not ignorado(prefixo + p, True))
         saida += [prefixo + n for n in sorted(nomes) if not ignorado(prefixo + n, False)]
     return saida
+
+
+# {texto de arquivo: {âncora: ocorre no texto}}. A resposta é função só do conteúdo, e o
+# autoteste confere o mesmo repositório dezenas de vezes por processo; o texto alterado é outra
+# chave. O limite só contém a memória num processo longo.
+_OCORRE = {}
+_OCORRE_LIMITE = 4096
+
+
+def _presentes(texto, padroes):
+    """Os padrões cuja âncora literal ocorre em `texto`. A âncora (o trecho antes do primeiro
+    marcador) é condição necessária de todo casamento: ausente do texto, o padrão não casa."""
+    if len(_OCORRE) > _OCORRE_LIMITE:
+        _OCORRE.clear()
+    ocorre = _OCORRE.setdefault(texto, {})
+    presentes = []
+    for padrao, rotulo, retirado, ancora in padroes:
+        if ancora not in ocorre:
+            ocorre[ancora] = ancora in texto
+        if ocorre[ancora]:
+            presentes.append((padrao, rotulo, retirado))
+    return presentes
 
 
 def problemas_caminho_literal(cfg, d=None, ligada=True, arquivos=None):
@@ -479,9 +512,12 @@ def problemas_caminho_literal(cfg, d=None, ligada=True, arquivos=None):
             texto = arq.read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError):
             continue
+        presentes = _presentes(texto, padroes)
+        if not presentes:
+            continue
         for n, linha in enumerate(texto.splitlines(), 1):
             achados = [(m.start(), m.end(), m.group(0), rotulo, retirado)
-                       for padrao, rotulo, retirado in padroes
+                       for padrao, rotulo, retirado in presentes
                        for m in re.finditer(padrao, linha)]
             # O mais longo primeiro: o caminho de um arquivo prevalece sobre o da pasta que o
             # contém, e cada ocorrência se relata uma vez.

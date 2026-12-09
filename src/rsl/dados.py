@@ -570,6 +570,7 @@ def pendencias_artefatos(ctx):
     para não manter uma segunda descrição das pendências.
     """
     from .termos import registro as R                              # noqa: PLC0415
+    from .termos import decisao as D                               # noqa: PLC0415
     from .termos.planejamento import STATUS_MANUAL, automaticos, manuais  # noqa: PLC0415
     d = ctx.protocolo()
     linhas = []
@@ -627,7 +628,8 @@ def pendencias_artefatos(ctx):
     if aguardando:
         linhas.append(f"[validação] {aguardando} termo(s) aguardando consulta — rode  "
                       f"{CMD_BUSCAR}")
-    sem_aceite = sum(1 for t in tabelas if R.consultado(t) and not R.decidido(t))
+    sem_aceite = sum(1 for t in tabelas if R.consultado(t) and not R.decidido(t)
+                     and not D.so_sugestoes(t))
     if sem_aceite:
         linhas.append(f"[validação] {sem_aceite} termo(s) consultado(s) sem aceite do ReT — "
                       f"preencher `aceite_ReT` em {relativo(termos_)}; até todo termo ter "
