@@ -62,9 +62,9 @@ SECAO_TRANSVERSAIS = "Conferências transversais"
 
 # Regras, na ordem do relato. Cada problema leva a regra que o produziu; o autoteste
 # desliga uma por vez.
-REGRAS = ("contagem", "cobertura", "skill_existe", "skill_terceiros", "skill_nome", "skill_orfa", "script_linha",
-          "comando_existe", "comando_opcao", "comando_citacao", "comando_orfao", "marcador",
-          "defasado")
+REGRAS = ("contagem", "cobertura", "skill_existe", "skill_terceiros", "skill_nome",
+          "skill_orfa", "script_linha", "comando_existe", "comando_opcao", "comando_citacao",
+          "comando_orfao", "marcador", "defasado")
 
 
 # ------------------------------------------------------------------------ entradas
@@ -554,7 +554,8 @@ def visoes(e, g):
         "apoio": [dict(zip(("tipo", "razao"), _apoio(a))) for a in p.apoio],
     } for p in g.passos]
     skills = []
-    for s in sorted(set(e.skills) | {x for p in g.passos for x in p.skills}):
+    citadas = {x for p in g.passos for x in p.skills} - e.terceiros
+    for s in sorted(set(e.skills) | citadas):
         ps = [p for p in g.passos if s in p.skills]
         estado = "inexistente" if s not in e.skills else "citada" if ps else "órfã"
         cmds = sorted({" ".join(c.caminho) for p in ps for c in p.scripts if not c.erro})
@@ -648,6 +649,9 @@ def renderiza(e, g):
         f"e os índices por skill e por comando; as demais visões saem só aqui.",
         "",
         _contagem(v["contagem"]),
+        "",
+        f"Skills de terceiros fora do catálogo (com entrada em `{LOCK}`): "
+        f"{len(e.terceiros)}.",
         "",
         "## Por passo",
     ]

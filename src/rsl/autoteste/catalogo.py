@@ -198,7 +198,8 @@ def _casos_forma(g, e, g0, t):
 
 
 def _casos_lock(ctx, g, e):
-    """`carrega` sobre uma raiz temporária: o lock separa as skills, e o lock ilegível é DADOS."""
+    """`carrega` sobre uma raiz temporária: o lock separa as skills, e o lock ilegível é
+    DADOS."""
     def raiz_com(lock):
         d = tempfile.mkdtemp(prefix="rsl-lock-")
         for nome in ("ferramenta", "propria"):
@@ -298,6 +299,9 @@ def casos(ctx, g):
         t, n_skill, t.split("\n")[n_skill - 1] + f"; `{terc}`"))
     _caso(g, "skill de terceiros citada", m, e, "skill_terceiros",
           f"skill de terceiros `{terc}`")
+    gm = C.le_guia(m.guia, m.grupos, m.comandos, m.nome_guia)
+    g.testa("skill de terceiros citada não aparece no índice por skill",
+            all(x["skill"] != terc for x in C.visoes(m, gm)["skills"]), "aparece")
     m = dataclasses.replace(e, terceiros=e.terceiros | {terc})
     g.testa("skill de terceiros não citada é aprovada", not _executa()(m),
             f"{_executa()(m)[:1]}")
@@ -305,6 +309,10 @@ def casos(ctx, g):
     g.testa("skill de terceiros não aparece no índice por skill nem no --json",
             all(x["skill"] != terc for x in v["skills"])
             and terc not in json.dumps(v, ensure_ascii=False), "aparece")
+    n = len(m.terceiros)
+    g.testa("o relato informa quantas skills de terceiros ficaram fora do catálogo",
+            f"fora do catálogo (com entrada em `{C.LOCK}`): {n}." in C.renderiza(m, g0)
+            and terc not in C.renderiza(m, g0), f"esperado {n}")
 
     _casos_lock(ctx, g, e)
 
