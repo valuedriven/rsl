@@ -3806,6 +3806,23 @@ def importacao_sem_registros(ctx, g):
                 and ex4[0].get("registros_lidos") == 0,
                 f"{cod.name} {chamadas} {erro[:120]}")
 
+        # Pelo comando: a consulta com aspas importada aparece no registro sem escape.
+        aspas = 'TS=(("ontologia" OR "ontologias"))'
+        man_aspas = manifesto("lote_aspas.toml", [{
+            "base": sigla, "expressao": b.executada, "retorno": 0,
+            "data_hora": quando, "filtros": filtros, "texto": aspas}])
+        bx5 = cenario("lote_aspas")
+        with _sem_zotero([]):
+            cod, out, erro = _roda_analise(
+                lambda: E.importar_lote(bx5, man_aspas, cliente=None))
+        linhas = bx5.registro.read_text(encoding="utf-8").splitlines() \
+            if bx5.registro.exists() else []
+        g.testa("importação de consulta com aspas: a linha do registro traz `\"ontologia\"` "
+                "sem barra invertida, e a leitura devolve o texto",
+                cod == Saida.OK and any(aspas in x and "\\" not in x for x in linhas)
+                and _execucoes_gravadas(bx5, bd)[0].get("texto") == aspas,
+                f"{cod.name} {erro[:120]}")
+
 
 def leitura_sem_registros(ctx, g):
     """Leitura da execução de retorno zero: derivar, recuperação das sementes, fidelidade
@@ -4131,3 +4148,68 @@ def registro_em_toml(_ctx, g):
                 len(antes.splitlines()) == len(depois.splitlines()) and len(mudadas) == 1
                 and 'estado = "vencido"' in depois.splitlines()[mudadas[0]]
                 and RT.le(arq)[0] == dado, f"{mudadas}")
+
+        # Consulta que termina em aspa simples: ainda literal, sem escape.
+        fim_aspa = 'TI=("x" OR \'y\')\''
+        dado["bases"]["BD2"]["execucoes"][0]["texto"] = fim_aspa
+        RT.grava(arq, dado)
+        g.testa("consulta que termina em aspa simples: sem escape, e a leitura a devolve",
+                sem_escape(arq.read_text(encoding="utf-8"), fim_aspa)
+                and RT.le(arq)[0]["bases"]["BD2"]["execucoes"][0]["texto"] == fim_aspa)
+
+        def so_mudou(antes, depois, trecho_antes, trecho_depois):
+            """O texto mudou só no trecho: o que vem antes e depois fica byte a byte."""
+            ini = antes.index(trecho_antes)
+            fim = ini + len(trecho_antes)
+            return (depois.startswith(antes[:ini]) and depois.endswith(antes[fim:])
+                    and depois[ini:len(depois) - (len(antes) - fim)] == trecho_depois)
+
+        # Base sem entrada: a primeira entra no fim do bloco dela, e o resto fica.
+        previo = arq.read_text(encoding="utf-8")
+        dado["bases"]["BD3"] = {"base": "eric", "execucoes": []}
+        RT.grava(arq, dado)
+        antes = arq.read_text(encoding="utf-8")
+        g.testa("base nova: entra no fim do arquivo, e o texto anterior fica byte a byte",
+                antes.startswith(previo) and "# anotação do pesquisador" in antes
+                and RT.le(arq)[0] == dado, antes[-200:])
+        dado["bases"]["BD3"]["execucoes"].append(entrada("EX1", aspas))
+        RT.grava(arq, dado)
+        depois = arq.read_text(encoding="utf-8")
+        g.testa("primeira entrada de base vazia: só sai `execucoes = []` e entra o bloco; o "
+                "resto fica, comentário incluído",
+                "# anotação do pesquisador" in depois and "execucoes = []" not in depois
+                and depois.startswith(antes[:antes.index("execucoes = []")])
+                and RT.le(arq)[0] == dado, depois[-300:])
+
+        # Entrada retirada: só o bloco dela sai.
+        antes = depois
+        retirada = dado["bases"]["BD1"]["execucoes"].pop(1)
+        RT.grava(arq, dado)
+        depois = arq.read_text(encoding="utf-8")
+        ini = antes.index('id = "EX2"')
+        ini = antes.rindex("[[bases.BD1.execucoes]]", 0, ini)
+        fim = antes.index("[bases.BD2]")
+        g.testa("entrada retirada: só o bloco dela sai, e o resto fica byte a byte",
+                depois == antes[:ini] + antes[fim:] and RT.le(arq)[0] == dado,
+                f"{retirada['id']}")
+
+        # Campo da base: só o valor muda.
+        antes = depois
+        dado["bases"]["BD2"]["base"] = "scopus2"
+        RT.grava(arq, dado)
+        depois = arq.read_text(encoding="utf-8")
+        g.testa("campo da base alterado: só o valor muda",
+                so_mudou(antes, depois, 'base = "scopus"', 'base = "scopus2"')
+                and RT.le(arq)[0] == dado)
+
+        # Com a troca por bloco desligada, o comentário do pesquisador se perderia.
+        guardada = RT._por_bloco
+        RT._por_bloco = lambda *_a: None
+        try:
+            dado["bases"]["BD2"]["base"] = "scopus"
+            RT.grava(arq, dado)
+        finally:
+            RT._por_bloco = guardada
+        g.testa("com a troca por bloco desligada, o comentário se perderia (os casos de "
+                "preservação falhariam)",
+                "# anotação do pesquisador" not in arq.read_text(encoding="utf-8"))

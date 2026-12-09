@@ -21,8 +21,10 @@ class Literal(str):
 
 
 def literal(v):
-    """`v` em string literal multilinha, se ela o guarda; senão, a forma de `texto`."""
-    if "'''" not in v and not _CONTROLE.search(v) and not v.endswith("'") and "\r" not in v:
+    """`v` em string literal multilinha, se ela o guarda; senão, a forma de `texto`. Até duas
+    aspas simples antes do fecho são conteúdo (TOML 1.0), e por isso o texto que termina em
+    aspa simples também cabe."""
+    if "'''" not in v and not _CONTROLE.search(v) and "\r" not in v:
         return "'''\n" + v + "'''"
     return texto(v)
 

@@ -117,13 +117,12 @@ def _le_json(caminho):
 
 
 def _le_toml(caminho):
-    import tomllib                                                  # noqa: PLC0415
-    try:
-        if not caminho.exists():
-            return None, "ausente"
-        return tomllib.loads(caminho.read_text(encoding="utf-8")), None
-    except (OSError, ValueError) as e:
-        return None, f"ilegível ({e})"
+    """O registro das execuções pelo leitor dele, com o estado na forma do panorama."""
+    from ..busca.registro_toml import le                            # noqa: PLC0415
+    if not caminho.exists():
+        return None, "ausente"
+    dado, erro = le(caminho)
+    return (None, f"ilegível ({erro})") if erro else (dado, None)
 
 
 def execucoes(ctx, d=None):

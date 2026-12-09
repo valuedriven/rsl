@@ -15,8 +15,14 @@ Dependência: o escritor `toml_texto` e a edição de valor único (`toml_edicao
    só o formato muda. `texto` em string literal multilinha (`'''`), que guarda a consulta sem
    escape; a consulta que contenha `'''` usa a forma que o escritor `toml_texto` já adota
    quando a literal não a guarda.
-2. **Escritor textual.** Escrito só por `execucoes importar`, com o escritor TOML que o projeto
-   já usa (`toml_texto`); a importação troca só a entrada afetada, sem reescrever o arquivo.
+2. **Escritor textual.** Escrito pelos comandos de execução que alteram o registro
+   (`execucoes importar`, `execucoes versoes --gravar`, o expurgo e a deduplicação), todos pelo
+   mesmo escritor, com o escritor TOML que o projeto já usa (`toml_texto`). A gravação troca só
+   o trecho que mudou: o valor de campo da base, o bloco da entrada alterada ou retirada, as
+   entradas novas no fim da sua base (na base vazia, saindo `execucoes = []`) e a base nova no
+   fim do arquivo. Só a reordenação de entradas já gravadas ou a mudança de chave de campo da
+   base, que nenhum comando faz, grava o documento inteiro; em qualquer caso, o texto é relido
+   e conferido contra o dado antes de gravar.
 3. **JSON recusado na configuração.** `[execucao] registro` com extensão `.json` (sem distinção
    de caixa) reprova com CONFIGURACAO, nomeando a chave, o formato TOML e o script de
    conversão. A recusa já foi escrita e provada no worktree da `decomposicao-do-protocolo` e

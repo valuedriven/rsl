@@ -1,10 +1,10 @@
 """O registro das execuções em TOML: leitura e gravação por entrada.
 
-A consulta (`texto`) vai em string literal, sem escape, e a gravação troca só o bloco da
-entrada afetada: o resto do arquivo fica igual byte a byte. O que a troca por bloco não sabe
-fazer (base nova sem cabeçalho, entrada retirada, campo de base alterado) grava o documento
-inteiro na forma do escritor; em qualquer caso o texto gravado é relido e conferido contra o
-dado antes de ir ao arquivo.
+A consulta (`texto`) vai em string literal, sem escape, e a gravação troca só o trecho que
+mudou: o resto do arquivo fica igual byte a byte. Só a reordenação de entradas já gravadas ou
+a mudança de chave de campo da base (que nenhum comando faz) grava o documento inteiro na
+forma do escritor; em qualquer caso o texto gravado é relido e conferido contra o dado antes
+de ir ao arquivo.
 """
 
 import pathlib
@@ -43,7 +43,7 @@ def le(caminho):
         return None, f"{relativo(caminho)} ausente"
     try:
         return tomllib.loads(caminho.read_text(encoding="utf-8")), None
-    except tomllib.TOMLDecodeError as e:
+    except (OSError, tomllib.TOMLDecodeError) as e:
         return None, f"{relativo(caminho)} ilegível: {e}"
 
 
@@ -60,53 +60,105 @@ def _bloco(entrada, bd):
     return T.tabela(f"bases.{bd}.execucoes", entrada, multipla=True)
 
 
-def _por_bloco(antigo, dado, novo):
-    """O texto antigo com as entradas diferentes trocadas e as novas acrescentadas ao fim
-    da sua base; None se a mudança não é só de entradas."""
+def _linha_do_valor(texto, ini, fim):
+    """(início, fim) da linha inteira do valor em [ini, fim), quebra incluída."""
+    comeco = texto.rfind("\n", 0, ini) + 1
+    termino = texto.find("\n", fim)
+    return comeco, len(texto) if termino < 0 else termino + 1
+
+
+def _chaves(execucoes):
+    """Os `id` das entradas, se únicos e presentes em todas; senão, None."""
+    ids = [e.get("id") if isinstance(e, dict) else None for e in execucoes]
+    return ids if None not in ids and len(set(ids)) == len(ids) else None
+
+
+def _por_bloco(antigo, novo):
+    """O texto antigo com só os trechos que mudaram trocados: valor de campo da base, bloco
+    de entrada alterada, entrada retirada, entradas novas ao fim da sua base e base nova ao
+    fim do arquivo. None se a mudança reordena entradas já gravadas ou mexe em chave de
+    campo da base (nenhum comando faz isso): aí se grava o documento inteiro."""
     velho = tomllib.loads(antigo)
-    if set(dado.get("bases") or {}) != set(velho.get("bases") or {}):
-        return None
-    texto = antigo
-    for bd, base in (novo.get("bases") or {}).items():
-        antes = velho["bases"][bd]
-        if {k: v for k, v in base.items() if k != "execucoes"} != \
-                {k: v for k, v in antes.items() if k != "execucoes"}:
+    heads = E.cabecalhos(antigo)
+    indices = {c: n for n, (c, _) in enumerate(heads)}
+    valores = E.localiza(antigo)
+    trocas = []                                  # (início, fim, texto novo)
+
+    def bloco_de(caminho):
+        n = indices[caminho]
+        return heads[n][1], _fim_do_bloco(heads, n, antigo)
+
+    bases_velhas = velho.get("bases") or {}
+    bases_novas = novo.get("bases") or {}
+    for bd in bases_velhas:
+        if bd not in bases_novas:
+            trocas.append((*bloco_de(("bases", bd)), ""))
+    anexos_fim = []
+    for bd, base in bases_novas.items():
+        if bd not in bases_velhas:
+            anexos_fim.append(T.tabela(f"bases.{bd}", base))
+            continue
+        antes = bases_velhas[bd]
+        campos = {k for k in base if k != "execucoes"}
+        if campos != {k for k in antes if k != "execucoes"}:
             return None
-        if len(base.get("execucoes") or []) < len(antes.get("execucoes") or []):
+        for k in campos:
+            if base[k] != antes[k]:
+                ini, fim = valores[("bases", bd, k)]
+                trocas.append((ini, fim, T.valor(base[k])))
+        velhas = antes.get("execucoes") or []
+        novas = base.get("execucoes") or []
+        ids_v, ids_n = _chaves(velhas), _chaves(novas)
+        if ids_v is None or ids_n is None:
             return None
-    trocas = []
-    for bd, base in (novo.get("bases") or {}).items():
-        antes = velho["bases"][bd].get("execucoes") or []
-        heads = E.cabecalhos(antigo)
-        indices = {c: n for n, (c, _) in enumerate(heads)}
-        acrescentar = []
-        for k, entrada in enumerate(base.get("execucoes") or []):
-            if k < len(antes):
-                if entrada == antes[k]:
-                    continue
-                n = indices[("bases", bd, "execucoes", k)]
-                ini, fim = heads[n][1], _fim_do_bloco(heads, n, antigo)
+        ficam = [i for i in ids_n if i in ids_v]
+        if ficam != [i for i in ids_v if i in ids_n] or \
+                ids_n[:len(ficam)] != ficam:     # reordenação, ou nova no meio
+            return None
+        pos_v = {i: k for k, i in enumerate(ids_v)}
+        for i in ids_v:
+            if i not in ids_n:
+                trocas.append((*bloco_de(("bases", bd, "execucoes", pos_v[i])), ""))
+        for e in novas[:len(ficam)]:
+            k = pos_v[e["id"]]
+            if e != velhas[k]:
+                ini, fim = bloco_de(("bases", bd, "execucoes", k))
                 branco = "\n" if antigo[ini:fim].endswith("\n\n") else ""
-                trocas.append((ini, fim, _bloco(entrada, bd) + branco))
-            else:
-                acrescentar.append(_bloco(entrada, bd))
-        if acrescentar:
-            if not antes:               # a base sem entrada traz `execucoes = []`
-                return None
-            n = indices[("bases", bd, "execucoes", len(antes) - 1)]
-            pos = _fim_do_bloco(heads, n, antigo)
-            fim_do_arquivo = pos >= len(antigo)
-            trocas.append((pos, pos, ("\n" if fim_do_arquivo else "")
-                           + "\n".join(acrescentar) + ("" if fim_do_arquivo else "\n")))
-    # De trás para frente, para que a posição de um trecho não mude a dos anteriores.
+                trocas.append((ini, fim, _bloco(e, bd) + branco))
+        acrescentar = [_bloco(e, bd) for e in novas[len(ficam):]]
+        if not acrescentar:
+            continue
+        if velhas:
+            pos = bloco_de(("bases", bd, "execucoes", len(velhas) - 1))[1]
+        else:
+            # A base sem entrada traz `execucoes = []`: a linha sai, e as tabelas entram no
+            # fim do bloco da base.
+            if ("bases", bd, "execucoes") in valores:
+                trocas.append((*_linha_do_valor(antigo, *valores[("bases", bd, "execucoes")]),
+                               ""))
+            pos = bloco_de(("bases", bd))[1]
+        trocas.append(_insercao(antigo, pos, acrescentar))
+    if anexos_fim:
+        trocas.append(_insercao(antigo, len(antigo), anexos_fim))
+    texto = antigo
+    # De trás para frente, para que a posição de um trecho não mude a dos anteriores; no
+    # mesmo ponto, a inserção (fim == início) entra depois da troca que começa ali.
     for ini, fim, novo_texto in sorted(trocas, key=lambda x: (x[0], x[1]), reverse=True):
         texto = texto[:ini] + novo_texto + texto[fim:]
     return texto
 
 
+def _insercao(texto, pos, blocos):
+    """A inserção dos blocos em `pos`, separados por uma linha em branco do que vem antes e
+    do que vem depois."""
+    if pos >= len(texto):
+        return (pos, pos, ("\n" if texto.endswith("\n") else "\n\n") + "\n".join(blocos))
+    return (pos, pos, "\n".join(blocos) + "\n")
+
+
 def grava(caminho, dado):
-    """Grava o registro. Arquivo existente: só os blocos das entradas que mudaram. A releitura
-    do texto precisa devolver `dado`; senão, DadosInvalidos e nada é gravado."""
+    """Grava o registro. Arquivo existente: só os trechos que mudaram. A releitura do texto
+    precisa devolver `dado`; senão, DadosInvalidos e nada é gravado."""
     from ..geracao import grava_atomico                              # noqa: PLC0415
     caminho = pathlib.Path(caminho)
     novo = _com_literais(dado)
@@ -114,7 +166,7 @@ def grava(caminho, dado):
     if caminho.exists():
         antigo = caminho.read_text(encoding="utf-8")
         try:
-            texto = _por_bloco(antigo, dado, novo)
+            texto = _por_bloco(antigo, novo)
         except (E.EdicaoImpossivel, tomllib.TOMLDecodeError, KeyError):
             texto = None
         if texto is not None and not E.confere(texto, dado):
