@@ -36,11 +36,11 @@
 
 ## 4. Movimentação no projeto
 
-- [ ] 4.1 `git mv` de `[protocolo] termos` para `protocolo/termos.toml`; gravação dos oito TOMLs
+- [x] 4.1 `git mv` de `[protocolo] termos` para `protocolo/termos.toml`; gravação dos oito TOMLs
       após nova prova de equivalência sobre a versão corrente do protocolo de busca; retirada
       do `busca.md` como fonte configurada no mesmo commit (o leitor Markdown permanece);
       `config.toml` com as chaves novas
-- [ ] 4.2 `protocolo gerar --gravar`; `base gerar --gravar` e `catalogo gerar` se a saída mudar
+- [x] 4.2 `protocolo gerar --gravar`; `base gerar --gravar` e `catalogo gerar` se a saída mudar
 
 ## 5. Referências e specs
 

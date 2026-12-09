@@ -1,0 +1,1289 @@
+# Arquivo de termos: uma tabela [[termos]] por termo do quadro, com a decisão do
+# pesquisador (`recusa_padronizacao`, `termo_adotado`, `aceite_ReT`, `equivale`,
+# `nota_escopo`) e a contagem (`contagem`, `formas`, `origem`), e tabelas [[palavras]] com
+# a contagem da palavra principal de uma locução. `termos validar --gravar` acrescenta a
+# tabela do termo novo e retira a do termo que saiu do quadro; o resto não se reescreve.
+# O resultado das consultas fica no registro de consultas.
+
+[[termos]]
+faceta = "FCT1"
+idioma = "pt"
+termo = "vocabulário controlado"
+
+[[termos]]
+faceta = "FCT1"
+idioma = "pt"
+termo = "esquema de classificação"
+
+[[termos]]
+faceta = "FCT1"
+idioma = "pt"
+termo = "thesaurus"
+recusa_padronizacao = "palavra estrangeira: a regra do pt daria a falsa forma base 'thesauru'"
+contagem = "irregular"
+formas = ["thesauri"]
+origem = "estrangeirismo latino; plural latino `thesauri`. O uso invariável no plural (`os thesaurus`) já é coberto pelo próprio termo, e a forma portuguesa é `tesauro`"
+
+[[termos]]
+faceta = "FCT1"
+idioma = "pt"
+termo = "representação do conhecimento"
+termo_adotado = "representação do conhecimento"
+aceite_ReT = true
+contagem = "nao_contavel"
+origem = "substantivo de processo ou de área, sem plural"
+
+[[termos]]
+faceta = "FCT1"
+idioma = "pt"
+termo = "organização do conhecimento"
+termo_adotado = "organização do conhecimento"
+aceite_ReT = true
+contagem = "nao_contavel"
+origem = "substantivo de processo ou de área, sem plural"
+
+[[termos]]
+faceta = "FCT1"
+idioma = "pt"
+termo = "tesauro"
+termo_adotado = "tesauro"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT1"
+idioma = "pt"
+termo = "ontologia"
+termo_adotado = "ontologia"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT1"
+idioma = "pt"
+termo = "taxonomia"
+termo_adotado = "taxonomia"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT1"
+idioma = "pt"
+termo = "sistema de organização do conhecimento"
+
+[[termos]]
+faceta = "FCT1"
+idioma = "pt"
+termo = "modelo conceitual"
+
+[[termos]]
+faceta = "FCT1"
+idioma = "pt"
+termo = "modelo semântico"
+
+[[termos]]
+faceta = "FCT1"
+idioma = "pt"
+termo = "framework conceitual"
+contagem = "irregular"
+formas = ["frameworks conceituais"]
+origem = "estrangeirismo com o plural em -s (`frameworks`) e o adjetivo em -ais (`conceituais`)"
+
+[[termos]]
+faceta = "FCT1"
+idioma = "pt"
+termo = "meta-modelo"
+
+[[termos]]
+faceta = "FCT1"
+idioma = "en"
+termo = "controlled vocabulary"
+
+[[termos]]
+faceta = "FCT1"
+idioma = "en"
+termo = "taxonomy"
+aceite_ReT = false
+
+[[termos]]
+faceta = "FCT1"
+idioma = "en"
+termo = "ontology"
+termo_adotado = "Ontology"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT1"
+idioma = "en"
+termo = "classification system"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT1"
+idioma = "en"
+termo = "knowledge representation"
+
+[[termos]]
+faceta = "FCT1"
+idioma = "en"
+termo = "knowledge organization"
+
+[[termos]]
+faceta = "FCT1"
+idioma = "en"
+termo = "conceptual model"
+
+[[termos]]
+faceta = "FCT1"
+idioma = "en"
+termo = "knowledge organization system"
+
+[[termos]]
+faceta = "FCT1"
+idioma = "en"
+termo = "meta-model"
+
+[[termos]]
+faceta = "FCT1"
+idioma = "es"
+termo = "vocabulario controlado"
+
+[[termos]]
+faceta = "FCT1"
+idioma = "es"
+termo = "taxonomía"
+aceite_ReT = false
+
+[[termos]]
+faceta = "FCT1"
+idioma = "es"
+termo = "ontología"
+termo_adotado = "Ontología"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT1"
+idioma = "es"
+termo = "representación del conocimiento"
+contagem = "nao_contavel"
+origem = "substantivo de processo ou de área, sem plural"
+
+[[termos]]
+faceta = "FCT1"
+idioma = "es"
+termo = "organización del conocimiento"
+contagem = "nao_contavel"
+origem = "substantivo de processo ou de área, sem plural"
+
+[[termos]]
+faceta = "FCT1"
+idioma = "es"
+termo = "modelo conceptual"
+
+[[termos]]
+faceta = "FCT1"
+idioma = "es"
+termo = "sistema de organización del conocimiento"
+
+[[termos]]
+faceta = "FCT1"
+idioma = "es"
+termo = "sistema de clasificación"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT1"
+idioma = "es"
+termo = "metamodelo"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "pt"
+termo = "ensino-aprendizagem"
+termo_adotado = "ensino-aprendizagem"
+aceite_ReT = true
+contagem = "nao_contavel"
+origem = "forma composta de processo, sem plural, como `teaching-learning` (decisão de 2026-11-23)"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "pt"
+termo = "processo de ensino-aprendizagem"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT2"
+idioma = "pt"
+termo = "ensino"
+aceite_ReT = true
+contagem = "nao_contavel"
+origem = "substantivo de processo ou de área, sem plural (decisão de 2026-11-23)"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "pt"
+termo = "aprendizagem"
+aceite_ReT = true
+contagem = "nao_contavel"
+origem = "substantivo de processo ou de área, sem plural (decisão de 2026-11-23)"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "pt"
+termo = "educação"
+aceite_ReT = true
+contagem = "nao_contavel"
+origem = "substantivo de processo ou de área, sem plural"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "pt"
+termo = "pedagogia"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT2"
+idioma = "pt"
+termo = "aprendizagem escolar"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT2"
+idioma = "pt"
+termo = "educação escolar"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT2"
+idioma = "pt"
+termo = "educação formal"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT2"
+idioma = "pt"
+termo = "educação básica"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT2"
+idioma = "pt"
+termo = "educação superior"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT2"
+idioma = "pt"
+termo = "ensino superior"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT2"
+idioma = "pt"
+termo = "ensino fundamental"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT2"
+idioma = "pt"
+termo = "ensino médio"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT2"
+idioma = "pt"
+termo = "educação infantil"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT2"
+idioma = "pt"
+termo = "educação profissional"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT2"
+idioma = "pt"
+termo = "educação especial"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT2"
+idioma = "pt"
+termo = "educação inclusiva"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT2"
+idioma = "pt"
+termo = "educação a distância"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT2"
+idioma = "pt"
+termo = "educação matemática"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT2"
+idioma = "pt"
+termo = "educação científica"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT2"
+idioma = "pt"
+termo = "educação de adultos"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT2"
+idioma = "pt"
+termo = "formação de professores"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT2"
+idioma = "pt"
+termo = "formação docente"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT2"
+idioma = "pt"
+termo = "domínio educacional"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "pt"
+termo = "domínio da educação"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "pt"
+termo = "ensino escolar"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "pt"
+termo = "educação técnica"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "pt"
+termo = "educação online"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "pt"
+termo = "educação digital"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "pt"
+termo = "educação linguística"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo = "teaching-learning"
+contagem = "nao_contavel"
+origem = "forma composta de processo, sem plural"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo = "teaching-learning process"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo = "teaching"
+aceite_ReT = true
+contagem = "nao_contavel"
+origem = "substantivo de processo ou de área, sem plural (decisão de 2026-11-23)"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo = "learning"
+aceite_ReT = true
+contagem = "nao_contavel"
+origem = "substantivo de processo ou de área, sem plural (decisão de 2026-11-23)"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo = "education"
+aceite_ReT = true
+contagem = "nao_contavel"
+origem = "substantivo de processo ou de área, sem plural"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo = "formal education"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo = "basic education"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo = "higher education"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo = "primary education"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo = "secondary education"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo = "early childhood education"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo = "vocational education"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo = "technical education"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo = "special education"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo = "inclusive education"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo = "distance education"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo = "mathematics education"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo = "science education"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo = "adult education"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo = "teacher education"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo = "educational domain"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo = "education domain"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo = "educational science"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo = "school teaching"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo = "school learning"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo = "after school education"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo = "tertiary education"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo = "online education"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo = "digital education"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo = "language instruction"
+aceite_ReT = true
+contagem = "nao_contavel"
+origem = "substantivo de processo, sem plural; o plural desliza para 'instruções de uso' (decisão do pesquisador, 2026-12-08)"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo = "teacher training"
+aceite_ReT = true
+contagem = "nao_contavel"
+origem = "substantivo de processo ou de área, sem plural; mesmo tratamento de formação de professores"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo = "pedagogical content knowledge"
+aceite_ReT = true
+contagem = "nao_contavel"
+origem = "substantivo não contável (knowledge), sem plural (decisão do pesquisador, 2026-12-08)"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "en"
+termo = "learning path"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo = "enseñanza-aprendizaje"
+contagem = "nao_contavel"
+origem = "forma composta de processo, sem plural, como `teaching-learning` (decisão de 2026-11-23)"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo = "proceso de enseñanza-aprendizaje"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo = "educación formal"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo = "educación básica"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo = "enseñanza superior"
+aceite_ReT = true
+contagem = "nao_contavel"
+origem = "substantivo de processo ou de área, sem plural; mesmo tratamento do equivalente em pt (decisão do pesquisador)"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo = "educación especial"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo = "educación inclusiva"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo = "educación a distancia"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo = "educación de adultos"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo = "dominio educativo"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo = "ciencia de la educación"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo = "enseñanza escolar"
+contagem = "nao_contavel"
+origem = "substantivo de processo ou de área, sem plural; mesmo tratamento do equivalente em pt (decisão do pesquisador)"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo = "aprendizaje escolar"
+contagem = "nao_contavel"
+origem = "substantivo de processo ou de área, sem plural; mesmo tratamento do equivalente em pt (decisão do pesquisador)"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo = "educación escolar"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo = "educación superior"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo = "educación primaria"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo = "educación secundaria"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo = "educación infantil"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo = "enseñanza profesional"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo = "enseñanza técnica"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo = "educación en línea"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo = "educación digital"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo = "educación matemática"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo = "educación científica"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo = "educación lingüística"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo = "formación de docentes"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo = "formación docente"
+contagem = "nao_contavel"
+origem = "substantivo de processo ou de área, sem plural; mesmo tratamento do equivalente em pt (decisão do pesquisador)"
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo = "centro pedagógico"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT2"
+idioma = "es"
+termo = "ruta de aprendizaje"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo = "técnica instrucional"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo = "prática pedagógica"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo = "prática de ensino"
+termo_adotado = "Prática de Ensino"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo = "prática docente"
+termo_adotado = "Prática Docente"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo = "prática educacional"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo = "prática instrucional"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo = "design instrucional"
+contagem = "nao_contavel"
+origem = "substantivo de processo ou de área, sem plural; mesmo tratamento em en, pt e es (decisão do pesquisador)"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo = "técnica de ensino"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo = "método de ensino"
+contagem = "irregular"
+formas = ["métodos de ensino"]
+origem = "descritor no plural no instrumento (`métodos de ensino`); o quadro adota a forma base, e o plural é a forma de número"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo = "técnica docente"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo = "atividade de ensino"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo = "atividade educacional"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo = "atividade instrucional"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo = "atividade docente"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo = "intervenção de ensino"
+contagem = "irregular"
+formas = ["intervenções de ensino"]
+origem = "substantivo em -ção, plural em -ções; o complemento `de ensino` não se flexiona"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo = "intervenção educacional"
+contagem = "irregular"
+formas = ["intervenções educacionais"]
+origem = "substantivo em -ção, plural em -ções; adjetivo em -al, plural em -ais"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo = "intervenção instrucional"
+contagem = "irregular"
+formas = ["intervenções instrucionais"]
+origem = "substantivo em -ção, plural em -ções; adjetivo em -al, plural em -ais"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo = "intervenção docente"
+contagem = "irregular"
+formas = ["intervenções docentes"]
+origem = "substantivo em -ção, plural em -ções; adjetivo em -e, plural em -es"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo = "método educacional"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo = "método instrucional"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo = "método de aprendizagem"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo = "estratégia educacional"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo = "estratégia instrucional"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo = "estratégia de ensino"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "pt"
+termo = "estratégia de aprendizagem"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "en"
+termo = "instructional technique"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "en"
+termo = "pedagogical practice"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "en"
+termo = "educational practice"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT3"
+idioma = "en"
+termo = "teaching method"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT3"
+idioma = "en"
+termo = "teaching practice"
+termo_adotado = "Teaching practice"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT3"
+idioma = "en"
+termo = "instructional design"
+aceite_ReT = true
+contagem = "nao_contavel"
+origem = "substantivo de processo ou de área, sem plural; mesmo tratamento em en, pt e es (decisão do pesquisador)"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "en"
+termo = "educational method"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT3"
+idioma = "en"
+termo = "learning method"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT3"
+idioma = "en"
+termo = "instructional practice"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "en"
+termo = "teaching technique"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT3"
+idioma = "en"
+termo = "teacher technique"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "en"
+termo = "teaching activity"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "en"
+termo = "educational activity"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "en"
+termo = "instructional activity"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "en"
+termo = "teacher activity"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "en"
+termo = "teaching intervention"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "en"
+termo = "educational intervention"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "en"
+termo = "instructional intervention"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "en"
+termo = "teacher intervention"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "en"
+termo = "instructional method"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT3"
+idioma = "en"
+termo = "educational strategy"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "en"
+termo = "instructional strategy"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "en"
+termo = "teaching strategy"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "en"
+termo = "learning strategy"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "es"
+termo = "técnica instruccional"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "es"
+termo = "práctica docente"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "es"
+termo = "práctica pedagógica"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT3"
+idioma = "es"
+termo = "método de enseñanza"
+termo_adotado = "Método de enseñanza"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT3"
+idioma = "es"
+termo = "método de aprendizaje"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT3"
+idioma = "es"
+termo = "crianza del niño"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT3"
+idioma = "es"
+termo = "práctica instruccional"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "es"
+termo = "diseño instruccional"
+contagem = "nao_contavel"
+origem = "substantivo de processo ou de área, sem plural; mesmo tratamento em en, pt e es (decisão do pesquisador)"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "es"
+termo = "técnica de enseñanza"
+termo_adotado = "Método de enseñanza"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT3"
+idioma = "es"
+termo = "actividad de enseñanza"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "es"
+termo = "actividad educativa"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "es"
+termo = "actividad instruccional"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "es"
+termo = "actividad docente"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "es"
+termo = "intervención de enseñanza"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "es"
+termo = "intervención educativa"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "es"
+termo = "intervención instruccional"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "es"
+termo = "intervención docente"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "es"
+termo = "método educativo"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT3"
+idioma = "es"
+termo = "método instruccional"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "es"
+termo = "estrategia educativa"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "es"
+termo = "estrategia instruccional"
+
+[[termos]]
+faceta = "FCT3"
+idioma = "es"
+termo = "estrategia de enseñanza"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT3"
+idioma = "es"
+termo = "estrategia de aprendizaje"
+
+[[termos]]
+faceta = "FCT4"
+idioma = "pt"
+termo = "fator situacional"
+
+[[termos]]
+faceta = "FCT4"
+idioma = "pt"
+termo = "fator de interferência"
+
+[[termos]]
+faceta = "FCT4"
+idioma = "pt"
+termo = "ambiente de aprendizagem"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT4"
+idioma = "pt"
+termo = "fator de rendimento escolar"
+
+[[termos]]
+faceta = "FCT4"
+idioma = "pt"
+termo = "contexto educacional"
+aceite_ReT = false
+
+[[termos]]
+faceta = "FCT4"
+idioma = "pt"
+termo = "contexto de aprendizagem"
+
+[[termos]]
+faceta = "FCT4"
+idioma = "pt"
+termo = "fator contextual"
+
+[[termos]]
+faceta = "FCT4"
+idioma = "en"
+termo = "situational factor"
+
+[[termos]]
+faceta = "FCT4"
+idioma = "en"
+termo = "interfering factor"
+
+[[termos]]
+faceta = "FCT4"
+idioma = "en"
+termo = "educational environment"
+termo_adotado = "Educational environment"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT4"
+idioma = "en"
+termo = "educational context"
+
+[[termos]]
+faceta = "FCT4"
+idioma = "en"
+termo = "learning context"
+
+[[termos]]
+faceta = "FCT4"
+idioma = "en"
+termo = "contextual factor"
+
+[[termos]]
+faceta = "FCT4"
+idioma = "en"
+termo = "learning environment"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT4"
+idioma = "es"
+termo = "factor situacional"
+
+[[termos]]
+faceta = "FCT4"
+idioma = "es"
+termo = "factor de interferencia"
+
+[[termos]]
+faceta = "FCT4"
+idioma = "es"
+termo = "ambiente educacional"
+termo_adotado = "Ambiente educacional"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT4"
+idioma = "es"
+termo = "entorno educativo"
+
+[[termos]]
+faceta = "FCT4"
+idioma = "es"
+termo = "contexto educativo"
+
+[[termos]]
+faceta = "FCT4"
+idioma = "es"
+termo = "contexto de aprendizaje"
+aceite_ReT = true
+
+[[termos]]
+faceta = "FCT4"
+idioma = "es"
+termo = "factor contextual"
+
+[[palavras]]
+forma = "educação"
+idioma = "pt"
+contagem = "nao_contavel"
+origem = "substantivo de processo ou de área, sem plural"
+
+[[palavras]]
+forma = "educación"
+idioma = "es"
+contagem = "nao_contavel"
+origem = "substantivo de processo ou de área, sem plural; mesmo tratamento do equivalente em pt (decisão do pesquisador)"
+
+[[palavras]]
+forma = "formação"
+idioma = "pt"
+contagem = "nao_contavel"
+origem = "substantivo de processo ou de área, sem plural"

@@ -135,7 +135,7 @@ glossario = "protocolo/glossario.toml"
 # equivalência) e a contagem (irregular, não contável, vetada, com a origem), e tabelas
 # [[palavras]] com a contagem da palavra principal de uma locução. Sincronizado com o quadro
 # por `termos validar --gravar`. Esquema em `python3 -m rsl gramatica mostrar`.
-termos = "protocolo/controle_terminologico.toml"
+termos = "protocolo/termos.toml"
 
 [gestao]
 # Como a revisão se conduz: o plano, o histórico de decisões, as pendências e a avaliação.

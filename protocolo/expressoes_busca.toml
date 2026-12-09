@@ -1,0 +1,91 @@
+[[strings]]
+id = "STR1"
+faceta = "FCT1"
+string = "(\"vocabulário controlado\" OR \"esquema de classificação\" OR \"thesaurus\" OR \"representação do conhecimento\" OR \"organização do conhecimento\" OR \"tesauro\" OR \"ontologia\" OR \"taxonomia\" OR \"modelo conceitual\" OR \"modelo semântico\" OR \"framework conceitual\" OR \"meta-modelo\" OR \"controlled vocabulary\" OR \"taxonomy\" OR \"ontology\" OR \"classification system\" OR \"knowledge representation\" OR \"knowledge organization\" OR \"conceptual model\" OR \"meta-model\" OR \"vocabulario controlado\" OR \"taxonomía\" OR \"ontología\" OR \"representación del conocimiento\" OR \"organización del conocimiento\" OR \"modelo conceptual\" OR \"sistema de clasificación\" OR \"metamodelo\")"
+
+[[strings]]
+id = "STR2"
+faceta = "FCT2"
+string = "(\"ensino-aprendizagem\" OR \"ensino\" OR \"aprendizagem\" OR \"educação\" OR \"pedagogia\" OR \"formação de professores\" OR \"formação docente\" OR \"domínio educacional\" OR \"teaching-learning\" OR \"teaching\" OR \"learning\" OR \"education\" OR \"educational domain\" OR \"educational science\" OR \"language instruction\" OR \"teacher training\" OR \"pedagogical content knowledge\" OR \"enseñanza-aprendizaje\" OR \"educación formal\" OR \"educación básica\" OR \"enseñanza superior\" OR \"educación especial\" OR \"educación inclusiva\" OR \"educación a distancia\" OR \"educación de adultos\" OR \"dominio educativo\" OR \"ciencia de la educación\" OR \"enseñanza escolar\" OR \"aprendizaje escolar\" OR \"educación escolar\" OR \"educación superior\" OR \"educación primaria\" OR \"educación secundaria\" OR \"educación infantil\" OR \"enseñanza profesional\" OR \"enseñanza técnica\" OR \"educación en línea\" OR \"educación digital\" OR \"educación matemática\" OR \"educación científica\" OR \"educación lingüística\" OR \"formación de docentes\" OR \"formación docente\" OR \"centro pedagógico\" OR \"ruta de aprendizaje\")"
+
+[[strings]]
+id = "STR3"
+faceta = "FCT3"
+string = "(\"técnica instrucional\" OR \"prática pedagógica\" OR \"prática de ensino\" OR \"prática docente\" OR \"prática educacional\" OR \"prática instrucional\" OR \"design instrucional\" OR \"técnica de ensino\" OR \"método de ensino\" OR \"técnica docente\" OR \"atividade de ensino\" OR \"atividade educacional\" OR \"atividade instrucional\" OR \"atividade docente\" OR \"intervenção de ensino\" OR \"intervenção educacional\" OR \"intervenção instrucional\" OR \"intervenção docente\" OR \"método educacional\" OR \"método instrucional\" OR \"método de aprendizagem\" OR \"estratégia educacional\" OR \"estratégia instrucional\" OR \"estratégia de ensino\" OR \"estratégia de aprendizagem\" OR \"instructional technique\" OR \"pedagogical practice\" OR \"educational practice\" OR \"teaching method\" OR \"teaching practice\" OR \"instructional design\" OR \"educational method\" OR \"learning method\" OR \"instructional practice\" OR \"teaching technique\" OR \"teacher technique\" OR \"teaching activity\" OR \"educational activity\" OR \"instructional activity\" OR \"teacher activity\" OR \"teaching intervention\" OR \"educational intervention\" OR \"instructional intervention\" OR \"teacher intervention\" OR \"instructional method\" OR \"educational strategy\" OR \"instructional strategy\" OR \"teaching strategy\" OR \"learning strategy\" OR \"técnica instruccional\" OR \"práctica docente\" OR \"práctica pedagógica\" OR \"método de enseñanza\" OR \"método de aprendizaje\" OR \"crianza del niño\" OR \"práctica instruccional\" OR \"diseño instruccional\" OR \"técnica de enseñanza\" OR \"actividad de enseñanza\" OR \"actividad educativa\" OR \"actividad instruccional\" OR \"actividad docente\" OR \"intervención de enseñanza\" OR \"intervención educativa\" OR \"intervención instruccional\" OR \"intervención docente\" OR \"método educativo\" OR \"método instruccional\" OR \"estrategia educativa\" OR \"estrategia instruccional\" OR \"estrategia de enseñanza\" OR \"estrategia de aprendizaje\")"
+
+[[strings]]
+id = "STR4"
+faceta = "FCT4"
+string = "(\"fator situacional\" OR \"fator de interferência\" OR \"ambiente de aprendizagem\" OR \"fator de rendimento escolar\" OR \"contexto educacional\" OR \"contexto de aprendizagem\" OR \"fator contextual\" OR \"situational factor\" OR \"interfering factor\" OR \"educational environment\" OR \"educational context\" OR \"learning context\" OR \"contextual factor\" OR \"learning environment\" OR \"factor situacional\" OR \"factor de interferencia\" OR \"ambiente educacional\" OR \"entorno educativo\" OR \"contexto educativo\" OR \"contexto de aprendizaje\" OR \"factor contextual\")"
+
+[[expressoes]]
+id = "EB1"
+composicao = "STR1 AND STR2 AND STR3 AND STR4"
+finalidade = "Calibração e caracterização da maior interseção; expressão de controle de precisão, nunca de exclusão."
+modo_execucao = "Calculada localmente sobre a exportação da EB4, a partir das strings das quatro facetas."
+uso_resultados = "Calibração inicial e caracterização da interseção; documentada como calibração, não como avaliação independente da confiabilidade dos critérios."
+
+[[expressoes]]
+id = "EB2"
+composicao = "STR1 AND STR2 AND STR3"
+finalidade = "Análise de sensibilidade e fidelidade da derivação local, sem a FCT4."
+modo_execucao = "Subconjunto da EB4 calculado localmente; executada na base apenas no procedimento-piloto de fidelidade, fora do corpus."
+uso_resultados = "Comparação de conjuntos, identificadores e diferenças com a EB4; divergências por stemming, expansão automática, indexação ou sintaxe são registradas."
+
+[[expressoes]]
+id = "EB3"
+composicao = "STR1 AND STR2 AND STR4"
+finalidade = "Análise de sensibilidade e fidelidade da derivação local, sem a FCT3."
+modo_execucao = "Subconjunto da EB4 calculado localmente; executada na base apenas no procedimento-piloto de fidelidade, fora do corpus."
+uso_resultados = "Comparação de conjuntos, identificadores e diferenças com a EB4; divergências por stemming, expansão automática, indexação ou sintaxe são registradas."
+
+[[expressoes]]
+id = "EB4"
+composicao = "STR1 AND STR2 AND (STR3 OR STR4)"
+finalidade = "Busca definitiva para definição do corpus; exige termo de prática ou de fator situacional."
+modo_execucao = "Única expressão executada como busca definitiva nas bases; equivale a EB2 ∪ EB3."
+uso_resultados = "Define o corpus; a decisão sobre mantê-la usa a diferença EB5 − EB4 e a regra da linha `sensibilidade` da tabela \"Parâmetros de qualidade da busca\"."
+
+[[expressoes]]
+id = "EB5"
+composicao = "STR1 AND STR2"
+finalidade = "Controle de sensibilidade relativa, de recall e de elegibilidade."
+modo_execucao = "Executada uma única vez na mesma base e data da EB4, fora do corpus, com os mesmos campos, filtros, intervalo, idiomas e parâmetros, alterando só a exigência de STR3 ou STR4."
+uso_resultados = "A diferença EB5 − EB4, após deduplicação na base e sem os registros já recuperados pela EB4, mede a fração elegível; os limiares e a regra de decisão estão na tabela \"Parâmetros de qualidade da busca\"."
+
+[[notas]]
+item = "EB1–EB3"
+regra = "EB1 é calibração, não exclusão. EB2 e EB3 são subconjuntos da EB4 e só se executam na base no procedimento-piloto de fidelidade, com a EB5, fora do corpus. A comparação deve envolver conjuntos, identificadores e diferenças, não apenas contagens; divergências por stemming, expansão automática, indexação ou sintaxe devem ser registradas."
+
+[[notas]]
+item = "EB4"
+regra = "É a única busca definitiva e equivale a EB2 ∪ EB3. A decisão sobre mantê-la usa a diferença EB5 − EB4: abaixo do limite inferior da faixa `sensibilidade`, manter; acima do limite superior, reconsiderar e, se necessário, emendar; entre os dois, inconclusivo, com análise qualitativa dos elegíveis, das razões de não recuperação e da viabilidade de ampliar a expressão. Os limites são parâmetros do projeto, na tabela \"Parâmetros de qualidade da busca\", não normas universais."
+
+[[notas]]
+item = "EB5"
+regra = "Executada uma única vez, na mesma base e data da EB4, fora do corpus, com os mesmos campos, filtros, intervalo temporal, idiomas e demais parâmetros, alterando-se somente a exigência de STR3 ou STR4. A diferença examinada é EB5 − EB4, após deduplicação dentro da base; registros já recuperados por EB4 não entram no denominador. A elegibilidade é avaliação humana; a IA pode apoiar a organização, mas não decidir. A proporção é elegíveis na diferença ÷ registros efetivamente avaliados na diferença × 100, informando numerador, denominador e, se houver amostragem, método e incerteza. Sempre que viável, examinar toda a diferença; se inviável, usar amostra aleatória documentada, nunca amostra de conveniência. A mesma amostra se classifica também por faceta, por avaliação humana: para cada faceta, se o registro a trata. A lacuna de representação é a proporção de registros que tratam todas as facetas âncora e nenhuma faceta não âncora — sistema de organização do conhecimento do domínio educacional sem práticas nem fatores situacionais — sobre os registros com todas as facetas avaliadas; a proporção se relata com numerador e denominador e sustenta a lacuna de representação como medida sobre a literatura alcançada, não como inferência por ausência; esses registros não entram no corpus."
+
+[[parametros]]
+parametro = "limiar_recuperacao_sementes"
+valor = "80%"
+uso = "Recuperação das sementes da união abaixo deste limiar exige revisão da estratégia antes da busca definitiva e registro de emenda."
+
+[[parametros]]
+parametro = "sensibilidade"
+valor = "5% a 15%"
+uso = "Fração elegível da diferença EB5 − EB4: abaixo do limite inferior, manter a EB4; acima do superior, reconsiderar e, se necessário, emendar; entre os dois, inconclusivo, com análise qualitativa dos elegíveis, das razões de não recuperação e da viabilidade de ampliar a expressão."
+
+[[parametros]]
+parametro = "divergencia_fidelidade"
+valor = "10%"
+uso = "Divergência simétrica acima deste limite reprova a derivação local no teste de fidelidade."
+
+[[parametros]]
+parametro = "fracao_cega"
+valor = "15%"
+uso = "Proporção de registros da exportação sem resumo e sem palavras-chave acima deste limite indica casamento além do título pouco sustentado; a classificação manual considera título e texto completo."
+
+[[parametros]]
+parametro = "capacidade_filtragem"
+valor = "2000"
+uso = "Registros únicos da EB4 na união, após a primeira passagem de deduplicação, que é o que a 1ª filtragem recebe. Volume acima deste valor, com a recuperação das sementes aprovada, indica a escada de precisão; com a recuperação reprovada, conflito a decidir por emenda (regra de decisão da subseção \"Objetivos da pesquisa e nível de revocação\")."

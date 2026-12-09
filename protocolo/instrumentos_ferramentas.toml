@@ -1,0 +1,89 @@
+extracao = '''
+Utilizar o formulário de extração (I2), com os grupos G1–G7 a definir. Testar o formulário inicialmente e registrar os ajustes.
+
+Para cada informação, indicar a localização da evidência e classificá-la como:
+- declarada no documento;
+- inferida pelos revisores;
+- não identificada.'''
+
+[[instrumentos]]
+id = "I1"
+instrumento = "Protocolo e registro de emendas"
+conteudo_minimo = "Versão, data, alteração, justificativa e responsável."
+
+[[instrumentos]]
+id = "I2"
+instrumento = "Formulário de extração"
+conteudo_minimo = "Grupos G1–G7, a definir; localização da evidência; distinção declarado/inferido/não identificado."
+
+[[instrumentos]]
+id = "I3"
+instrumento = "Registro de triagem e decisões"
+conteudo_minimo = "Etapa, revisor, decisão, critério, justificativa, divergência e decisão do terceiro revisor."
+
+[[instrumentos]]
+id = "I4"
+instrumento = "Registro de deduplicação"
+conteudo_minimo = "Critérios, quantidades, pares examinados, decisão humana e justificativa."
+
+[[instrumentos]]
+id = "I5"
+instrumento = "Registro geral"
+conteudo_minimo = "Registros de buscas, exportações e versões; o uso de IA fica no histórico do repositório (plano §8.3)."
+
+[[instrumentos]]
+id = "I6"
+instrumento = "Planilha de concordância"
+conteudo_minimo = "Tabelas de contingência, Kappa, concordância percentual, fórmula, software e versão."
+
+[[instrumentos]]
+id = "I7"
+instrumento = "Matriz de síntese"
+conteudo_minimo = "Caracterização individual, comparação e lacunas."
+
+[[instrumentos]]
+id = "I8"
+instrumento = "Checklist e fluxo PRISMA 2020"
+conteudo_minimo = "Registros, relatórios, estudos e não recuperados."
+
+[[ferramentas]]
+id = "F1"
+ferramenta = "Zotero"
+uso_previsto = "Gestão de referências, coleções e deduplicação inicial."
+controle = "Preservar exportações brutas e registrar decisões de deduplicação."
+
+[[ferramentas]]
+id = "F2"
+ferramenta = "Better BibTeX"
+uso_previsto = "Estabilidade de chaves e exportação."
+controle = "Registrar versão e preservar identificadores."
+
+[[ferramentas]]
+id = "F3"
+ferramenta = "Rayyan"
+uso_previsto = "Triagem cega por pares."
+controle = "Preservar decisões e justificativas."
+
+[[ferramentas]]
+id = "F4"
+ferramenta = "Claude.ai"
+uso_previsto = "Sugestão auxiliar de possíveis duplicatas, quando utilizada."
+controle = "Registrar no commit que incorpora o resultado (plano §8.3); não decide fusões."
+
+[[ferramentas]]
+id = "F5"
+ferramenta = "Agente de IA com instruções, skills e MCPs versionados"
+uso_previsto = "Sugestão auxiliar de possíveis duplicatas, quando utilizado."
+controle = "Registrar versão, instruções, saída e conferência humana."
+
+[[ferramentas]]
+id = "F6"
+ferramenta = "Software de cálculo do Cohen’s Kappa"
+uso_previsto = "Cálculo de Kappa, percentual e tabelas."
+controle = "Registrar fórmula, software e versão."
+
+[[ferramentas]]
+id = "F7"
+ferramenta = "Editor de texto e planilhas"
+uso_previsto = "Organização de registros, planilhas e matrizes."
+controle = "Preservar versões dos arquivos."

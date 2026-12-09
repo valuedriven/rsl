@@ -17,60 +17,61 @@ A estrutura da questão adota o mnemônico PCC (População, Conceito, Contexto)
 
 ## Facetas da questão de revisão
 
-| Id faceta | Faceta  | Âncora obrigatória |
-| ----- | ----- | ----- |
+| Id faceta | Faceta | Âncora obrigatória |
+| --- | --- | --- |
 | FCT1 | Artefatos de representação e organização do conhecimento | Sim |
 | FCT2 | Domínio educacional | Sim |
 | FCT3 | Práticas do processo de ensino-aprendizagem | Não |
 | FCT4 | Fatores situacionais | Não |
 
-
 ## Controle terminológico
 
 ### QT1 (FCT1)
-| Termo    | pt | en | es |
-| ----- | ----- | ----- | ----- |
+
+| Termo | pt | en | es |
+| --- | --- | --- | --- |
 | *Termo livre* | vocabulário controlado, esquema de classificação, thesaurus | controlled vocabulary, taxonomy | vocabulario controlado, taxonomía |
 | *Descritores correspondentes* | representação do conhecimento, organização do conhecimento, tesauro, ontologia, taxonomia | ontology, classification system | ontología |
 | *Termos sinônimos ou relacionados* | sistema de organização do conhecimento, modelo conceitual, modelo semântico, framework conceitual, meta-modelo | knowledge representation, knowledge organization, conceptual model, knowledge organization system, meta-model | representación del conocimiento, organización del conocimiento, modelo conceptual, sistema de organización del conocimiento, sistema de clasificación, metamodelo |
 
 ### QT2 (FCT2)
+
 | Termo | pt | en | es |
-| ----: | ----- | ----- | ----- |
+| --- | --- | --- | --- |
 | *Termo livre* | ensino-aprendizagem | teaching-learning, teaching-learning process | enseñanza-aprendizaje, proceso de enseñanza-aprendizaje |
 | *Descritores correspondentes* | processo de ensino-aprendizagem, ensino, aprendizagem, educação, pedagogia, aprendizagem escolar, educação escolar, educação formal, educação básica, educação superior, ensino superior, ensino fundamental, ensino médio, educação infantil, educação profissional, educação especial, educação inclusiva, educação a distância, educação matemática, educação científica, educação de adultos, formação de professores, formação docente | teaching, learning, education, formal education, basic education, higher education, primary education, secondary education, early childhood education, vocational education, technical education, special education, inclusive education, distance education, mathematics education, science education, adult education, teacher education | educación formal, educación básica, enseñanza superior, educación especial, educación inclusiva, educación a distancia, educación de adultos |
 | *Termos sinônimos ou relacionados* | domínio educacional, domínio da educação, ensino escolar, educação técnica, educação online, educação digital, educação linguística | educational domain, education domain, educational science, school teaching, school learning, after school education, tertiary education, online education, digital education, language instruction, teacher training, pedagogical content knowledge, learning path | dominio educativo, ciencia de la educación, enseñanza escolar, aprendizaje escolar, educación escolar, educación superior, educación primaria, educación secundaria, educación infantil, enseñanza profesional, enseñanza técnica, educación en línea, educación digital, educación matemática, educación científica, educación lingüística, formación de docentes, formación docente, centro pedagógico, ruta de aprendizaje |
 
 ### QT3 (FCT3)
+
 | Termo | pt | en | es |
-| ----: | ----- | ----- | ----- |
-| *Termo livre* | técnica instrucional  | instructional technique, pedagogical practice | técnica instruccional, práctica docente |
+| --- | --- | --- | --- |
+| *Termo livre* | técnica instrucional | instructional technique, pedagogical practice | técnica instruccional, práctica docente |
 | *Descritores correspondentes* | prática pedagógica, prática de ensino, prática docente | educational practice, teaching method, teaching practice, instructional design, educational method, learning method | práctica pedagógica, método de enseñanza, método de aprendizaje |
 | *Termos sinônimos ou relacionados* | prática educacional, prática instrucional, design instrucional, técnica de ensino, método de ensino, técnica docente, atividade de ensino, atividade educacional, atividade instrucional, atividade docente, intervenção de ensino, intervenção educacional, intervenção instrucional, intervenção docente, método educacional, método instrucional, método de aprendizagem, estratégia educacional, estratégia instrucional, estratégia de ensino, estratégia de aprendizagem | instructional practice, teaching technique, teacher technique, teaching activity, educational activity, instructional activity, teacher activity, teaching intervention, educational intervention, instructional intervention, teacher intervention, instructional method, educational strategy, instructional strategy, teaching strategy, learning strategy | crianza del niño, práctica instruccional, diseño instruccional, técnica de enseñanza, actividad de enseñanza, actividad educativa, actividad instruccional, actividad docente, intervención de enseñanza, intervención educativa, intervención instruccional, intervención docente, método educativo, método instruccional, estrategia educativa, estrategia instruccional, estrategia de enseñanza, estrategia de aprendizaje |
 
-
 ### QT4 (FCT4)
+
 | Termo | pt | en | es |
-| ----: | ----- | ----- | ----- |
+| --- | --- | --- | --- |
 | *Termo livre* | fator situacional, fator de interferência | situational factor, interfering factor | factor situacional, factor de interferencia |
 | *Descritores correspondentes* | ambiente de aprendizagem | educational environment | ambiente educacional |
 | *Termos sinônimos ou relacionados* | fator de rendimento escolar, contexto educacional, contexto de aprendizagem, fator contextual | educational context, learning context, contextual factor, learning environment | entorno educativo, contexto educativo, contexto de aprendizaje, factor contextual |
 
-
 ## Instrumentos para controle terminológico
 
-| Sigla | Instrumento  | Modo | Caminho | Idiomas | FCTs |
-| ----- | ----- | ----- | ----- | ----- | ----- |
+| Sigla | Instrumento | Modo | Caminho | Idiomas | FCTs |
+| --- | --- | --- | --- | --- | --- |
 | tbci | Tesauro Brasileiro de Ciência da Informação | Automático | https://www.vocabularyserver.com/tbci/br/services.php | pt | FCT1 |
-| unesco |UNESCO Thesaurus | Automático | https://www.vocabularyserver.com/unesco/{idioma}/services.php | en, es | FCT1, FCT2, FCT3, FCT4 |
-| eric |ERIC Thesaurus | Automático | https://www.vocabularyserver.com/eric/services.php | en | FCT2, FCT3, FCT4 |
-| brased |Brased/INEP | Automático | https://www.vocabularyserver.com/brased/services.php | pt | FCT2, FCT3, FCT4 |
+| unesco | UNESCO Thesaurus | Automático | https://www.vocabularyserver.com/unesco/{idioma}/services.php | en, es | FCT1, FCT2, FCT3, FCT4 |
+| eric | ERIC Thesaurus | Automático | https://www.vocabularyserver.com/eric/services.php | en | FCT2, FCT3, FCT4 |
+| brased | Brased/INEP | Automático | https://www.vocabularyserver.com/brased/services.php | pt | FCT2, FCT3, FCT4 |
 
 ## Strings de busca por faceta
 
 | ID String | Faceta | String |
-| :---: | :---- | :---- |
-| STR1 | FCT1  | ("vocabulário controlado" OR "esquema de classificação" OR "thesaurus" OR "representação do conhecimento" OR "organização do conhecimento" OR "tesauro" OR "ontologia" OR "taxonomia" OR "modelo conceitual" OR "modelo semântico" OR "framework conceitual" OR "meta-modelo" OR "controlled vocabulary" OR "taxonomy" OR "ontology" OR "classification system" OR "knowledge representation" OR "knowledge organization" OR "conceptual model" OR "meta-model" OR "vocabulario controlado" OR "taxonomía" OR "ontología" OR "representación del conocimiento" OR "organización del conocimiento" OR "modelo conceptual" OR "sistema de clasificación" OR "metamodelo") |
+| --- | --- | --- |
+| STR1 | FCT1 | ("vocabulário controlado" OR "esquema de classificação" OR "thesaurus" OR "representação do conhecimento" OR "organização do conhecimento" OR "tesauro" OR "ontologia" OR "taxonomia" OR "modelo conceitual" OR "modelo semântico" OR "framework conceitual" OR "meta-modelo" OR "controlled vocabulary" OR "taxonomy" OR "ontology" OR "classification system" OR "knowledge representation" OR "knowledge organization" OR "conceptual model" OR "meta-model" OR "vocabulario controlado" OR "taxonomía" OR "ontología" OR "representación del conocimiento" OR "organización del conocimiento" OR "modelo conceptual" OR "sistema de clasificación" OR "metamodelo") |
 | STR2 | FCT2 | ("ensino-aprendizagem" OR "ensino" OR "aprendizagem" OR "educação" OR "pedagogia" OR "formação de professores" OR "formação docente" OR "domínio educacional" OR "teaching-learning" OR "teaching" OR "learning" OR "education" OR "educational domain" OR "educational science" OR "language instruction" OR "teacher training" OR "pedagogical content knowledge" OR "enseñanza-aprendizaje" OR "educación formal" OR "educación básica" OR "enseñanza superior" OR "educación especial" OR "educación inclusiva" OR "educación a distancia" OR "educación de adultos" OR "dominio educativo" OR "ciencia de la educación" OR "enseñanza escolar" OR "aprendizaje escolar" OR "educación escolar" OR "educación superior" OR "educación primaria" OR "educación secundaria" OR "educación infantil" OR "enseñanza profesional" OR "enseñanza técnica" OR "educación en línea" OR "educación digital" OR "educación matemática" OR "educación científica" OR "educación lingüística" OR "formación de docentes" OR "formación docente" OR "centro pedagógico" OR "ruta de aprendizaje") |
 | STR3 | FCT3 | ("técnica instrucional" OR "prática pedagógica" OR "prática de ensino" OR "prática docente" OR "prática educacional" OR "prática instrucional" OR "design instrucional" OR "técnica de ensino" OR "método de ensino" OR "técnica docente" OR "atividade de ensino" OR "atividade educacional" OR "atividade instrucional" OR "atividade docente" OR "intervenção de ensino" OR "intervenção educacional" OR "intervenção instrucional" OR "intervenção docente" OR "método educacional" OR "método instrucional" OR "método de aprendizagem" OR "estratégia educacional" OR "estratégia instrucional" OR "estratégia de ensino" OR "estratégia de aprendizagem" OR "instructional technique" OR "pedagogical practice" OR "educational practice" OR "teaching method" OR "teaching practice" OR "instructional design" OR "educational method" OR "learning method" OR "instructional practice" OR "teaching technique" OR "teacher technique" OR "teaching activity" OR "educational activity" OR "instructional activity" OR "teacher activity" OR "teaching intervention" OR "educational intervention" OR "instructional intervention" OR "teacher intervention" OR "instructional method" OR "educational strategy" OR "instructional strategy" OR "teaching strategy" OR "learning strategy" OR "técnica instruccional" OR "práctica docente" OR "práctica pedagógica" OR "método de enseñanza" OR "método de aprendizaje" OR "crianza del niño" OR "práctica instruccional" OR "diseño instruccional" OR "técnica de enseñanza" OR "actividad de enseñanza" OR "actividad educativa" OR "actividad instruccional" OR "actividad docente" OR "intervención de enseñanza" OR "intervención educativa" OR "intervención instruccional" OR "intervención docente" OR "método educativo" OR "método instruccional" OR "estrategia educativa" OR "estrategia instruccional" OR "estrategia de enseñanza" OR "estrategia de aprendizaje") |
 | STR4 | FCT4 | ("fator situacional" OR "fator de interferência" OR "ambiente de aprendizagem" OR "fator de rendimento escolar" OR "contexto educacional" OR "contexto de aprendizagem" OR "fator contextual" OR "situational factor" OR "interfering factor" OR "educational environment" OR "educational context" OR "learning context" OR "contextual factor" OR "learning environment" OR "factor situacional" OR "factor de interferencia" OR "ambiente educacional" OR "entorno educativo" OR "contexto educativo" OR "contexto de aprendizaje" OR "factor contextual") |
@@ -78,7 +79,7 @@ A estrutura da questão adota o mnemônico PCC (População, Conceito, Contexto)
 ## Expressões de busca
 
 | ID | Expressão | Finalidade | Modo de execução | Uso dos resultados |
-| :-- | :-- | :-- | :-- | :-- |
+| --- | --- | --- | --- | --- |
 | EB1 | STR1 AND STR2 AND STR3 AND STR4 | Calibração e caracterização da maior interseção; expressão de controle de precisão, nunca de exclusão. | Calculada localmente sobre a exportação da EB4, a partir das strings das quatro facetas. | Calibração inicial e caracterização da interseção; documentada como calibração, não como avaliação independente da confiabilidade dos critérios. |
 | EB2 | STR1 AND STR2 AND STR3 | Análise de sensibilidade e fidelidade da derivação local, sem a FCT4. | Subconjunto da EB4 calculado localmente; executada na base apenas no procedimento-piloto de fidelidade, fora do corpus. | Comparação de conjuntos, identificadores e diferenças com a EB4; divergências por stemming, expansão automática, indexação ou sintaxe são registradas. |
 | EB3 | STR1 AND STR2 AND STR4 | Análise de sensibilidade e fidelidade da derivação local, sem a FCT3. | Subconjunto da EB4 calculado localmente; executada na base apenas no procedimento-piloto de fidelidade, fora do corpus. | Comparação de conjuntos, identificadores e diferenças com a EB4; divergências por stemming, expansão automática, indexação ou sintaxe são registradas. |
@@ -88,7 +89,7 @@ A estrutura da questão adota o mnemônico PCC (População, Conceito, Contexto)
 ### Notas operacionais
 
 | Item | Regra operacional |
-| :-- | :-- |
+| --- | --- |
 | EB1–EB3 | EB1 é calibração, não exclusão. EB2 e EB3 são subconjuntos da EB4 e só se executam na base no procedimento-piloto de fidelidade, com a EB5, fora do corpus. A comparação deve envolver conjuntos, identificadores e diferenças, não apenas contagens; divergências por stemming, expansão automática, indexação ou sintaxe devem ser registradas. |
 | EB4 | É a única busca definitiva e equivale a EB2 ∪ EB3. A decisão sobre mantê-la usa a diferença EB5 − EB4: abaixo do limite inferior da faixa `sensibilidade`, manter; acima do limite superior, reconsiderar e, se necessário, emendar; entre os dois, inconclusivo, com análise qualitativa dos elegíveis, das razões de não recuperação e da viabilidade de ampliar a expressão. Os limites são parâmetros do projeto, na tabela "Parâmetros de qualidade da busca", não normas universais. |
 | EB5 | Executada uma única vez, na mesma base e data da EB4, fora do corpus, com os mesmos campos, filtros, intervalo temporal, idiomas e demais parâmetros, alterando-se somente a exigência de STR3 ou STR4. A diferença examinada é EB5 − EB4, após deduplicação dentro da base; registros já recuperados por EB4 não entram no denominador. A elegibilidade é avaliação humana; a IA pode apoiar a organização, mas não decidir. A proporção é elegíveis na diferença ÷ registros efetivamente avaliados na diferença × 100, informando numerador, denominador e, se houver amostragem, método e incerteza. Sempre que viável, examinar toda a diferença; se inviável, usar amostra aleatória documentada, nunca amostra de conveniência. A mesma amostra se classifica também por faceta, por avaliação humana: para cada faceta, se o registro a trata. A lacuna de representação é a proporção de registros que tratam todas as facetas âncora e nenhuma faceta não âncora — sistema de organização do conhecimento do domínio educacional sem práticas nem fatores situacionais — sobre os registros com todas as facetas avaliadas; a proporção se relata com numerador e denominador e sustenta a lacuna de representação como medida sobre a literatura alcançada, não como inferência por ausência; esses registros não entram no corpus. |
@@ -96,7 +97,7 @@ A estrutura da questão adota o mnemônico PCC (População, Conceito, Contexto)
 ### Parâmetros de qualidade da busca
 
 | Parâmetro | Valor | Uso |
-| :-- | :-- | :-- |
+| --- | --- | --- |
 | `limiar_recuperacao_sementes` | 80% | Recuperação das sementes da união abaixo deste limiar exige revisão da estratégia antes da busca definitiva e registro de emenda. |
 | `sensibilidade` | 5% a 15% | Fração elegível da diferença EB5 − EB4: abaixo do limite inferior, manter a EB4; acima do superior, reconsiderar e, se necessário, emendar; entre os dois, inconclusivo, com análise qualitativa dos elegíveis, das razões de não recuperação e da viabilidade de ampliar a expressão. |
 | `divergencia_fidelidade` | 10% | Divergência simétrica acima deste limite reprova a derivação local no teste de fidelidade. |
@@ -105,24 +106,24 @@ A estrutura da questão adota o mnemônico PCC (População, Conceito, Contexto)
 
 ### Critérios de elegibilidade
 
-| ID critério | Dimensão | Ação | Critério |  | Justificativa |
-| :---- | :---- | :---- | :---- | ----- | :---- |
-| CE1 | Intervalo temporal | Incluir | Documentos publicados a partir de 1º de janeiro de 2017 — isto é, após o ano 2016 — até a data de execução da busca em cada base, com o ano de 2026 parcialmente coberto conforme a data de consulta e a atualização de cada fonte. |  | Decisão de projeto, por restrição de prazo e de equipe, que fixa o início pela capacidade de filtragem no prazo disponível. Não é marco técnico-conceitual: o marco anterior, 2012, apoiava-se na difusão da noção de knowledge graph e na maturidade dos padrões da Web Semântica, razão que sai do protocolo com a faceta de instanciação. O teto não é o ano de 2026 fechado, e sim a data de execução: publicação posterior à consulta fica fora, e o ano em curso entra parcialmente. |
-| CE2 | Intervalo temporal| Excluir | Documentos publicados antes do ano 2017 ou após a data de execução da busca na base. |  | Decisão de projeto, e não por mérito. A perda é declarada como limitação no relatório: os documentos de 2012 a 2016 — e as obras seminais anteriores, incluindo as especificações fundadoras de metadados educacionais — são recuperados exclusivamente por backward search sobre os estudos incluídos e utilizados como fundamentação teórica, sem integrar o cômputo do portfólio. |
-| CE3 | Idioma | Incluir | Documentos publicados nos idiomas português, inglês e espanhol. |  | idiomas de domínio da equipe de revisão, que cobrem a produção internacional dominante do campo e a produção nacional e ibero-americana em Ciência da Informação e em Informática na Educação, dispensando tradução automática e o risco de erro interpretativo dela decorrente. |
-| CE4 | Tipo documental | Incluir | Artigos de periódicos revisados por pares; trabalhos completos em anais de eventos; teses e dissertações; capítulos de livro; relatórios técnicos e especificações de ontologias e vocabulários que constituam fontes primárias de descrição ou formalização do artefato e atendam aos demais critérios. | | A condição de literatura cinzenta não exclui, por si só, uma fonte primária elegível. Outras publicações de literatura cinzenta serão tratadas como material suplementar. |
-| CE5 | Tipo documental | Excluir | Revisões sistemáticas e de escopo. |  | Decisão de projeto: revisões anteriores são elegíveis como fonte de backward search, não como evidência primária. São contadas no conjunto suplementar, com contagem própria, e não integram o portfólio de evidência primária. |
-| CE6 | Adequação temática | Incluir | Estudos que propõem, especificam, aplicam ou avaliam modelos conceituais, ontologias ou demais sistemas de organização do conhecimento destinados a estruturar, representar ou integrar conceitos, relações ou propriedades relativos às práticas do processo de ensino-aprendizagem e/ou aos fatores situacionais associados à sua aplicação no domínio educacional. |  | Regra única de inclusão temática, derivada diretamente dos componentes População (P) e Conceito (C) da QGR no protocolo PCC. Sem prática educacional nem fator situacional, o estudo não responde a QER2 nem a QER3; a disjunção "e/ou" é decisão de projeto, pois é da comparação entre soluções parciais que se enunciam as lacunas de integração (QER4). Como formalização entende-se qualquer modelo conceitual, ontologia ou SOC que descreva práticas e/ou fatores.|
-| CE7 | Domínio de aplicação | Incluir | Artefatos propostos para, aplicados a ou avaliados no domínio educacional, em qualquer nível ou modalidade de ensino — educação básica, superior, profissional e tecnológica, educação a distância e aprendizagem em ambientes digitais. |  | Operacionaliza o componente Contexto (C) do protocolo PCC. As lacunas a serem enunciadas ao final (QER4) endereçam esse domínio e precisam ser constatadas por comparação entre as soluções nele existentes, e não inferidas por ausência. |
-| CE8 | Domínio de aplicação | Excluir | Artefatos de domínios diversos do educacional. |  | Preserva-se a densidade probatória do portfólio e a comensurabilidade entre os itens analisados. Soluções de outros domínios, quando citadas pelos estudos incluídos como modelos reutilizados, alinhados ou estendidos, são registradas no fichamento como referência de reuso, sem integrar o portfólio. |
-| CE9 | Outros critérios | Excluir | Editoriais, cartas, erratas, resenhas, apresentações de dossiê, resumos simples e expandidos sem texto completo, e versões preliminares quando houver versão posterior do mesmo trabalho — mantém-se a mais completa. |  | Documentos sem conteúdo analítico suficiente para o fichamento. |
+| ID critério | Dimensão | Ação | Critério | Justificativa |
+| --- | --- | --- | --- | --- |
+| CE1 | Intervalo temporal | Incluir | Documentos publicados a partir de 1º de janeiro de 2017 — isto é, após o ano 2016 — até a data de execução da busca em cada base, com o ano de 2026 parcialmente coberto conforme a data de consulta e a atualização de cada fonte. | Decisão de projeto, por restrição de prazo e de equipe, que fixa o início pela capacidade de filtragem no prazo disponível. Não é marco técnico-conceitual: o marco anterior, 2012, apoiava-se na difusão da noção de knowledge graph e na maturidade dos padrões da Web Semântica, razão que sai do protocolo com a faceta de instanciação. O teto não é o ano de 2026 fechado, e sim a data de execução: publicação posterior à consulta fica fora, e o ano em curso entra parcialmente. |
+| CE2 | Intervalo temporal | Excluir | Documentos publicados antes do ano 2017 ou após a data de execução da busca na base. | Decisão de projeto, e não por mérito. A perda é declarada como limitação no relatório: os documentos de 2012 a 2016 — e as obras seminais anteriores, incluindo as especificações fundadoras de metadados educacionais — são recuperados exclusivamente por backward search sobre os estudos incluídos e utilizados como fundamentação teórica, sem integrar o cômputo do portfólio. |
+| CE3 | Idioma | Incluir | Documentos publicados nos idiomas português, inglês e espanhol. | idiomas de domínio da equipe de revisão, que cobrem a produção internacional dominante do campo e a produção nacional e ibero-americana em Ciência da Informação e em Informática na Educação, dispensando tradução automática e o risco de erro interpretativo dela decorrente. |
+| CE4 | Tipo documental | Incluir | Artigos de periódicos revisados por pares; trabalhos completos em anais de eventos; teses e dissertações; capítulos de livro; relatórios técnicos e especificações de ontologias e vocabulários que constituam fontes primárias de descrição ou formalização do artefato e atendam aos demais critérios. | A condição de literatura cinzenta não exclui, por si só, uma fonte primária elegível. Outras publicações de literatura cinzenta serão tratadas como material suplementar. |
+| CE5 | Tipo documental | Excluir | Revisões sistemáticas e de escopo. | Decisão de projeto: revisões anteriores são elegíveis como fonte de backward search, não como evidência primária. São contadas no conjunto suplementar, com contagem própria, e não integram o portfólio de evidência primária. |
+| CE6 | Adequação temática | Incluir | Estudos que propõem, especificam, aplicam ou avaliam modelos conceituais, ontologias ou demais sistemas de organização do conhecimento destinados a estruturar, representar ou integrar conceitos, relações ou propriedades relativos às práticas do processo de ensino-aprendizagem e/ou aos fatores situacionais associados à sua aplicação no domínio educacional. | Regra única de inclusão temática, derivada diretamente dos componentes População (P) e Conceito (C) da QGR no protocolo PCC. Sem prática educacional nem fator situacional, o estudo não responde a QER2 nem a QER3; a disjunção "e/ou" é decisão de projeto, pois é da comparação entre soluções parciais que se enunciam as lacunas de integração (QER4). Como formalização entende-se qualquer modelo conceitual, ontologia ou SOC que descreva práticas e/ou fatores. |
+| CE7 | Domínio de aplicação | Incluir | Artefatos propostos para, aplicados a ou avaliados no domínio educacional, em qualquer nível ou modalidade de ensino — educação básica, superior, profissional e tecnológica, educação a distância e aprendizagem em ambientes digitais. | Operacionaliza o componente Contexto (C) do protocolo PCC. As lacunas a serem enunciadas ao final (QER4) endereçam esse domínio e precisam ser constatadas por comparação entre as soluções nele existentes, e não inferidas por ausência. |
+| CE8 | Domínio de aplicação | Excluir | Artefatos de domínios diversos do educacional. | Preserva-se a densidade probatória do portfólio e a comensurabilidade entre os itens analisados. Soluções de outros domínios, quando citadas pelos estudos incluídos como modelos reutilizados, alinhados ou estendidos, são registradas no fichamento como referência de reuso, sem integrar o portfólio. |
+| CE9 | Outros critérios | Excluir | Editoriais, cartas, erratas, resenhas, apresentações de dossiê, resumos simples e expandidos sem texto completo, e versões preliminares quando houver versão posterior do mesmo trabalho — mantém-se a mais completa. | Documentos sem conteúdo analítico suficiente para o fichamento. |
 
 ### Fontes de informação
 
 #### Objetivos da pesquisa e nível de revocação
 
 | Dimensão | Situação do projeto | Orientação | Onde se materializa |
-| :-- | :-- | :-- | :-- |
+| --- | --- | --- | --- |
 | A | Finalidade da revisão: mapear artefatos e lacunas para a decisão entre reutilizar, alinhar, estender ou construir. | Revocação | Questão de revisão; critérios de elegibilidade |
 | B | Dispersão terminológica: Ciência da Informação e Educação, com vocabulários próprios. | Revocação | Controle terminológico; strings de busca |
 | C | Capacidade de filtragem: dois revisores, prazo curto. | Precisão | `capacidade_filtragem` |
@@ -134,7 +135,7 @@ Orientação geral: Revocação.
 ##### Escada de ajuste
 
 | Degrau | Classe | Ajuste | Categoria de sintaxe | Efeito esperado |
-| :-- | :-- | :-- | :-- | :-- |
+| --- | --- | --- | --- | --- |
 | R1 | revocação | Descritores do vocabulário controlado em disjunção com os termos livres. | `vocabulario_controlado` | Recupera o registro indexado pelo descritor que não traz o termo livre; o ruído é contido pela indexação controlada. |
 | R2 | revocação | Relaxar ou retirar a proximidade entre as âncoras. | `proximidade` | Recupera o registro em que as âncoras ocorrem fora da janela; acrescenta co-ocorrência casual. |
 | R3 | revocação | Ampliar o campo: título → título, resumo e palavras-chave → todos os campos. | `campos` | Recupera o registro que trata o conceito fora do título; acrescenta menção periférica. |
@@ -151,20 +152,23 @@ Regra de decisão: recuperação das sementes da união abaixo de `limiar_recupe
 
 #### Bases de dados
 
-| ID Base |  Sigla | Nome da base  |  Justificativa |
-| :---- | :----- |  :---- | :---- |
+| ID Base | Sigla | Nome da base | Justificativa |
+| --- | --- | --- | --- |
 | BD1 | wos | Web of Science (Core Collection) | Cobertura multidisciplinar consolidada e indexação de citações, que viabiliza o backward search e a análise bibliométrica. |
 | BD2 | scopus | Scopus | Maior cobertura de anais de computação e engenharia (LNCS/LNAI, IEEE, ACM), absorvendo as fontes de Web Semântica e Engenharia de Ontologias não consultadas isoladamente. |
-| BD3 | eric |ERIC | Base de referência do domínio educacional, com vocabulário controlado próprio (ERIC Thesaurus), tomado como referência documental dos descritores do domínio educacional nos termos da regra única de validação terminológica da seção Controle terminológico. |
-| BD4 | brapci |BRAPCI | Produção nacional em Ciência da Informação, pouco indexada nas bases internacionais; assegura a literatura em português sobre organização do conhecimento. |
+| BD3 | eric | ERIC | Base de referência do domínio educacional, com vocabulário controlado próprio (ERIC Thesaurus), tomado como referência documental dos descritores do domínio educacional nos termos da regra única de validação terminológica da seção Controle terminológico. |
+| BD4 | brapci | BRAPCI | Produção nacional em Ciência da Informação, pouco indexada nas bases internacionais; assegura a literatura em português sobre organização do conhecimento. |
 
-Ordem de execução: Web of Science, Scopus, ERIC e BRAPCI, nesta sequência. Via de acesso: Web of Science (Core Collection) e Scopus pelo Portal de Periódicos da CAPES, com autenticação federada CAFe pelo vínculo do ReT com a UFMG (doutorado) ou, alternativamente, com a PUC Minas (docência); ERIC e BRAPCI de acesso livre, sem credencial.
+Ordem de execução: Web of Science, Scopus, ERIC e BRAPCI, nesta sequência.
+
+Via de acesso: Web of Science (Core Collection) e Scopus pelo Portal de Periódicos da CAPES, com autenticação federada CAFe pelo vínculo do ReT com a UFMG (doutorado) ou, alternativamente, com a PUC Minas (docência); ERIC e BRAPCI de acesso livre, sem credencial.
 
 #### Acervos especiais
 
 Não se aplica como fonte autônoma de inclusão. Especificação técnica publicada fora de periódico e de anais pode não estar indexada em nenhuma das quatro bases e só chega ao portfólio se um estudo incluído a citar: a ausência de busca direta nos repositórios dessas especificações é LIMITAÇÃO METODOLÓGICA declarada no relato, e o backward search de uma geração é mitigação parcial.
 
 #### Acervos pessoais
+
 Não se aplica como fonte autônoma de inclusão. Os itens de acervo pessoal — biblioteca Zotero do grupo de pesquisa e referências citadas no projeto — são empregados na composição do conjunto-semente do teste de recuperação das sementes (Módulo 3, Etapa 2, medição da recuperação das expressões de busca), cuja função é estimar a taxa observada de recuperação das expressões de busca, e não ampliar o portfólio.
 
 #### Conjunto-semente
@@ -181,26 +185,25 @@ O conjunto-semente será utilizado para verificar se a EB4 recupera referências
 
 ## Procedimentos
 
-| ID | Etapa | Ação operacional | Responsável | Registro | Ferramenta |
-| :-- | :-- | :-- | :-- | :-- | :-- |
-| P1 | Gestão de referências | Criar biblioteca de grupo e coleções por base e expressão de busca. Preservar exportações originais, metadados, data da busca e identificação da fonte. | Equipe de gestão | I5 | F1, F2 |
-| P2 | Deduplicação | Identificar duplicatas por DOI, outros identificadores e metadados, com conferência humana. Registrar pares examinados, decisões e justificativas. IA pode sugerir pares, mas a decisão de fusão é humana. Distinguir duplicatas bibliográficas de publicações diferentes sobre o mesmo artefato. | Equipe de gestão | I4 | F1, F4, F5 |
-| P3 | Calibração e triagem inicial | Realizar rodada inicial de triagem por título. Dois revisores avaliam independentemente. Manter casos duvidosos para a etapa seguinte |
-| P4 | Triagem por título e resumo | Aplicar os critérios decidíveis nessa etapa. Dois revisores avaliam independentemente. Registrar documentos não recuperados separadamente das exclusões temáticas |
-| P5 | Avaliação do texto completo | Aplicar os critérios de elegibilidade e registrar um motivo principal para cada exclusão. Encaminhar divergências ao terceiro revisor |
-| P6 | Concordância entre revisores | Calcular Kappa de Cohen e concordância percentual a partir das decisões independentes, antes da conciliação. Apresentar tabelas de contingência, etapa, fórmula e software utilizado |
-| P7 | Terceiro revisor | Examinar o documento, os critérios e as justificativas dos revisores. Registrar a decisão final e sua justificativa |
-| P8 | Assistência de IA | Usar para expansão terminológica, sugestão de duplicatas, pré-preenchimento do formulário, agrupamento preliminar de glossário e revisão de clareza. Registrar ferramenta, modelo, data, finalidade e conferência humana no commit que incorpora o resultado (plano §8.3). | Revisor designado | I5 | F4, F5 |
-| P9 | Extração | Testar o formulário em conjunto inicial de estudos elegíveis; ajustar por emenda antes da extração definitiva. Distinguir informação declarada, inferência do revisor e não identificada. Registrar a localização da evidência. Extração por IA é preliminar e será conferida. | Revisores de extração | I2 | F7 |
-| P10 | Análise e síntese | Realizar caracterização individual, comparação e identificação de capacidades e lacunas. Separar achados relatados, comparação dos revisores e lacunas inferidas. Apresentar frequência como descrição do corpus, não como qualidade. | Revisores de síntese | I7 | F7 |
-| P11 | Busca complementar | Executar backward citation searching limitado a uma geração, apenas sobre os estudos incluídos, sem forward search. Registrar fonte, data, documento de origem, geração, elegibilidade e relação com registro existente. Ampliação de geração é emenda. Não misturar documentos suplementares ao corpus principal. | Revisor designado | I5 | F1, F7 |
-| P12 | Registro e relato | Preservar estratégias, datas, filtros, arquivos brutos, registros deduplicados, decisões, não recuperados, protocolo e emendas, formulário e planilhas. Relatar o fluxo conforme o PRISMA 2020, distinguindo registros, relatórios e estudos. | Equipe do protocolo | I1, I5, I8 | F7 |
-
+| ID | Etapa | Ação operacional | Registro | Ferramenta |
+| --- | --- | --- | --- | --- |
+| P1 | Gestão de referências | Criar biblioteca de grupo e coleções por base e expressão de busca. Preservar exportações originais, metadados, data da busca e identificação da fonte. | I5 | F1, F2 |
+| P2 | Deduplicação | Identificar duplicatas por DOI, outros identificadores e metadados, com conferência humana. Registrar pares examinados, decisões e justificativas. IA pode sugerir pares, mas a decisão de fusão é humana. Distinguir duplicatas bibliográficas de publicações diferentes sobre o mesmo artefato. | I4 | F1, F4, F5 |
+| P3 | Calibração e triagem inicial | Realizar rodada inicial de triagem por título. Dois revisores avaliam independentemente. Manter casos duvidosos para a etapa seguinte | A definir | A definir |
+| P4 | Triagem por título e resumo | Aplicar os critérios decidíveis nessa etapa. Dois revisores avaliam independentemente. Registrar documentos não recuperados separadamente das exclusões temáticas | A definir | A definir |
+| P5 | Avaliação do texto completo | Aplicar os critérios de elegibilidade e registrar um motivo principal para cada exclusão. Encaminhar divergências ao terceiro revisor | A definir | A definir |
+| P6 | Concordância entre revisores | Calcular Kappa de Cohen e concordância percentual a partir das decisões independentes, antes da conciliação. Apresentar tabelas de contingência, etapa, fórmula e software utilizado | A definir | A definir |
+| P7 | Terceiro revisor | Examinar o documento, os critérios e as justificativas dos revisores. Registrar a decisão final e sua justificativa | A definir | A definir |
+| P8 | Assistência de IA | Usar para expansão terminológica, sugestão de duplicatas, pré-preenchimento do formulário, agrupamento preliminar de glossário e revisão de clareza. Registrar ferramenta, modelo, data, finalidade e conferência humana no commit que incorpora o resultado (plano §8.3). | I5 | F4, F5 |
+| P9 | Extração | Testar o formulário em conjunto inicial de estudos elegíveis; ajustar por emenda antes da extração definitiva. Distinguir informação declarada, inferência do revisor e não identificada. Registrar a localização da evidência. Extração por IA é preliminar e será conferida. | I2 | F7 |
+| P10 | Análise e síntese | Realizar caracterização individual, comparação e identificação de capacidades e lacunas. Separar achados relatados, comparação dos revisores e lacunas inferidas. Apresentar frequência como descrição do corpus, não como qualidade. | I7 | F7 |
+| P11 | Busca complementar | Executar backward citation searching limitado a uma geração, apenas sobre os estudos incluídos, sem forward search. Registrar fonte, data, documento de origem, geração, elegibilidade e relação com registro existente. Ampliação de geração é emenda. Não misturar documentos suplementares ao corpus principal. | I5 | F1, F7 |
+| P12 | Registro e relato | Preservar estratégias, datas, filtros, arquivos brutos, registros deduplicados, decisões, não recuperados, protocolo e emendas, formulário e planilhas. Relatar o fluxo conforme o PRISMA 2020, distinguindo registros, relatórios e estudos. | I1, I5, I8 | F7 |
 
 ## Instrumentos
 
 | ID | Instrumento | Conteúdo mínimo |
-| :-- | :-- | :-- |
+| --- | --- | --- |
 | I1 | Protocolo e registro de emendas | Versão, data, alteração, justificativa e responsável. |
 | I2 | Formulário de extração | Grupos G1–G7, a definir; localização da evidência; distinção declarado/inferido/não identificado. |
 | I3 | Registro de triagem e decisões | Etapa, revisor, decisão, critério, justificativa, divergência e decisão do terceiro revisor. |
@@ -213,7 +216,7 @@ O conjunto-semente será utilizado para verificar se a EB4 recupera referências
 ## Ferramentas
 
 | ID | Ferramenta | Uso previsto | Controle |
-| :-- | :-- | :-- | :-- |
+| --- | --- | --- | --- |
 | F1 | Zotero | Gestão de referências, coleções e deduplicação inicial. | Preservar exportações brutas e registrar decisões de deduplicação. |
 | F2 | Better BibTeX | Estabilidade de chaves e exportação. | Registrar versão e preservar identificadores. |
 | F3 | Rayyan | Triagem cega por pares. | Preservar decisões e justificativas. |
