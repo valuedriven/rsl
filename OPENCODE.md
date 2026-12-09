@@ -23,6 +23,30 @@ raciocínio se o modelo aceitar variante — conferir em `/models` antes de usar
 - Durante o apply, ler o `tasks.md` da change e marcar as caixas; não rodar `openspec status`
   para acompanhar.
 
+## Git das changes
+
+Aplica o princípio "Cada mudança na sua linha de trabalho" do `AGENTS.md` (§3). Vale para
+qualquer agente, também para o Claude Code.
+
+- **Branch e worktree por change.** A proposta nasce no `main`, e o pesquisador a commita. No
+  início do apply, o agente cria a branch com o nome da change e um worktree ao lado do
+  repositório (`../rsl-<nome curto>`), a partir do `main`; se a branch já existe, primeiro
+  `git merge main` nela. Daí em diante, o código e os artefatos da change (`tasks.md`,
+  `design.md`, deltas) se editam e se commitam no worktree.
+- **Commit autorizado, sem pedido, só na branch da change**, ao fim de cada bloco de tarefas,
+  com o autoteste do bloco aprovado. Mensagem em português; o corpo declara ferramenta, modelo
+  e finalidade (README, "Uso de IA").
+- **Nunca sem pedido:** commit direto no `main` (fora o merge do arquivamento), push, rebase,
+  reescrita de histórico, `--force`, `--no-verify`.
+- **Arquivar inclui o merge no `main`.** Na branch: `git merge main`, autoteste aprovado,
+  sincronização das specs e `openspec archive`, com commit. Depois, no `main`:
+  `git merge --no-ff <branch>`. Sem esse merge, a change não está arquivada. Se houver
+  conflito, ou alteração não commitada no `main` em arquivo que o merge toca, parar e relatar.
+- **Branch excluída logo após o arquivamento.** No mesmo passo, sem pedido: `git worktree
+  remove ../rsl-<nome curto>` e `git branch -d <branch>`. O `-d` recusa branch não incorporada:
+  a recusa indica que o merge não entrou, e aí se para e relata, sem trocar por `-D`. O
+  arquivamento só termina com a branch e o worktree removidos.
+
 ## Sessões e handoff
 
 Uma sessão por etapa: proposta, apply, verificação, arquivamento, execução da busca. O
