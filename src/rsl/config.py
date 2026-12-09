@@ -82,6 +82,11 @@ _TERMOS = ("o registro da validação terminológica e as exceções de flexão 
            "--de-flexoes <arquivo>` converte os arquivos anteriores" + _RETIRAR)
 
 
+# Recusa do registro das execuções em JSON. O autoteste a desliga para provar que cada caso
+# depende dela.
+RECUSA_REGISTRO_JSON = True
+
+
 def _passou(nova, complemento=""):
     """Motivo de chave que passou a outra: nomeia a chave nova e pede o renome."""
     return f"passou a `{nova}`{complemento}; movê-la, mantendo o valor"
@@ -475,6 +480,12 @@ def valida(dado, nome=NOME, gitignore=None, dentro=True):
         for marca in (marcas,) if isinstance(marcas, str) else marcas:
             if not isinstance(valor, str) or marca not in valor:
                 raise ConfiguracaoInvalida(f"{nome}: `{chave}` {valor!r} não contém {marca}")
+    registro = dado["execucao"]["registro"]
+    if RECUSA_REGISTRO_JSON and isinstance(registro, str) and registro.lower().endswith(".json"):
+        raise ConfiguracaoInvalida(
+            f"{nome}: `[execucao] registro` {registro!r} é JSON; o registro das execuções é "
+            f"TOML (`registro_coleta.toml`). Converter com `migra_registro.py`, da change "
+            f"registro-das-execucoes-em-toml, e apontar a chave para o arquivo novo")
     for chave in ("seeds_library", "search_library"):
         if biblioteca_zotero(dado["zotero"][chave]) is None:
             raise ConfiguracaoInvalida(

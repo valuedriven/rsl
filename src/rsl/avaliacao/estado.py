@@ -116,10 +116,19 @@ def _le_json(caminho):
         return None, f"ilegível ({e})"
 
 
+def _le_toml(caminho):
+    """O registro das execuções pelo leitor dele, com o estado na forma do panorama."""
+    from ..busca.registro_toml import le                            # noqa: PLC0415
+    if not caminho.exists():
+        return None, "ausente"
+    dado, erro = le(caminho)
+    return (None, f"ilegível ({erro})") if erro else (dado, None)
+
+
 def execucoes(ctx, d=None):
     cfg = ctx.config
     caminho = cfg.caminho("execucao.registro")
-    dado, erro = _le_json(caminho)
+    dado, erro = _le_toml(caminho)
     if erro:
         return {"estado": erro, "caminho": relativo(caminho), "itens": [], "por_base": {}}
     from ..busca import Busca                                      # noqa: PLC0415

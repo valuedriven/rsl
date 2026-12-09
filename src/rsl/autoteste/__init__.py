@@ -314,6 +314,7 @@ def grupos():
         ("identificador da execução", "busca", busca.identificador),
         ("plano de duplicatas", "busca", busca.plano_de_duplicatas),
         ("registro, importação e deduplicação", "busca", busca.registro_e_dedup),
+        ("registro das execuções em TOML", "busca", busca.registro_em_toml),
         ("versão ativa, estado e `execucoes versoes`", "busca",
          busca.versoes_das_execucoes),
         ("conferência das cópias das execuções", "busca", busca.copias_conferidas),

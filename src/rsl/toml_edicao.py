@@ -27,6 +27,7 @@ class _Leitor:
         self.t, self.i = t, 0
         self.achados = {}
         self.contagem = {}
+        self.cabecalhos = []
 
     # ----------------------------------------------------------------- primitivos
     def _pula_espaco(self, quebra=False):
@@ -166,6 +167,7 @@ class _Leitor:
             if self.i >= n:
                 return self.achados
             if t[self.i] == "[":
+                inicio = self.i
                 multipla = t.startswith("[[", self.i)
                 self.i += 2 if multipla else 1
                 caminho = self._chave()
@@ -174,6 +176,7 @@ class _Leitor:
                     raise EdicaoImpossivel("cabeçalho de tabela sem fecho")
                 self.i += len(fecho)
                 base = self._base(caminho, multipla)
+                self.cabecalhos.append((base, inicio))
             else:
                 chave = self._chave()
                 self._pula_espaco()
@@ -206,6 +209,14 @@ def localiza(texto):
     """{caminho: (início, fim)} de cada valor do texto TOML (EdicaoImpossivel se a varredura
     não entende o texto)."""
     return _Leitor(texto).varre()
+
+
+def cabecalhos(texto):
+    """[(caminho, início)] de cada cabeçalho de tabela do texto, na ordem em que aparecem; o
+    caminho é o canônico de `localiza`, com o índice depois de cada lista de tabelas."""
+    leitor = _Leitor(texto)
+    leitor.varre()
+    return leitor.cabecalhos
 
 
 def troca(texto, caminho, novo):

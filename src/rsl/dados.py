@@ -41,6 +41,12 @@ def le_json(caminho):
         return None, f"{relativo(caminho)} ilegível: {e}"
 
 
+def le_registro(caminho):
+    """O registro das execuções (TOML). Devolve (dado, erro); erro None quando legível."""
+    from .busca.registro_toml import le                             # noqa: PLC0415
+    return le(caminho)
+
+
 def exige_json(caminho):
     """O JSON alimentado, ou DadosInvalidos nomeando o arquivo."""
     dado, erro = le_json(caminho)
@@ -479,7 +485,7 @@ def conferir_dados(ctx):
     d = ctx.protocolo()
     problemas, avisos = Resultado(), []
 
-    registro, erro = le_json(ctx.config.caminho("execucao.registro"))
+    registro, erro = le_registro(ctx.config.caminho("execucao.registro"))
     if erro:
         problemas.append(Problema(erro, Saida.DADOS))
     else:
@@ -579,7 +585,7 @@ def pendencias_artefatos(ctx):
     from .metadados import pendencias as pendencias_metadados       # noqa: PLC0415
     linhas += pendencias_metadados(ctx, d)
 
-    registro, erro = le_json(registro_)
+    registro, erro = le_registro(registro_)
     if erro is not None:
         linhas.append(erro)
     else:

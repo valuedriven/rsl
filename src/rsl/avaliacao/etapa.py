@@ -74,13 +74,11 @@ def evidencia(ctx, d=None):
     registro = cfg.caminho("execucao.registro")
     execucoes = 0
     if registro.exists():
-        import json                                                  # noqa: PLC0415
-        try:
-            dado = json.loads(registro.read_text(encoding="utf-8"))
+        from ..busca.registro_toml import le                         # noqa: PLC0415
+        dado, erro = le(registro)
+        if not erro:
             for base in (dado.get("bases") or {}).values():
                 execucoes += len((base or {}).get("execucoes") or [])
-        except (OSError, ValueError):
-            execucoes = 0
     itens.append({"etapa": "M3/E2", "artefato": "execucao.registro",
                   "presente": execucoes > 0, "caminho": relativo(registro),
                   "execucoes": execucoes})

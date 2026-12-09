@@ -99,7 +99,8 @@ etiqueta não recebe as palavras-chave da OpenAlex.
 ## Importar e registrar
 
 Contagens, data, base, texto efetivamente submetido, filtros e exportação vão para
-`[execucao] registro`, na base e na execução correspondentes. A edição da base não entra
+`[execucao] registro` (TOML, com a consulta gravada como foi submetida, sem escape de aspas),
+na base e na execução correspondentes. A edição da base não entra
 no registro de cada execução: quando o relato exigir reprodução exata, ela se anota nas
 contagens da busca. O comando
 `execucoes importar` confere o retorno declarado contra o arquivo, importa os registros para a

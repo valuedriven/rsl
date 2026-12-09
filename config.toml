@@ -174,12 +174,12 @@ pasta = "execucao"
 # editam, e `procedimento.md`, SAÍDA de `python3 -m rsl base gerar <sigla> --gravar`, que não
 # se edita. Esquema em `python3 -m rsl gramatica mostrar`.
 buscas = "execucao/buscas/{sigla}"
-# Registro das execuções, isto é, das consultas às bases (JSON, escrito só por
+# Registro das execuções, isto é, das consultas às bases (TOML, escrito só por
 # `execucoes importar`): uma entrada por base e execução, com o identificador, a expressão, o
 # texto completo da consulta, os filtros, a data e hora, o retorno, os registros lidos e a
 # coleção do Zotero. O resultado das sondagens fica no bloco de resultados do `sondagens.toml`
 # da pasta de cada base (`[execucao] buscas`), e não aqui.
-registro = "execucao/auditoria_corpus/registro_execucoes.json"
+registro = "execucao/auditoria_corpus/registro_coleta.toml"
 # Registro de consultas terminológicas (TOML, escrito só por `termos validar --gravar`): uma
 # tabela [[termos]] por termo do quadro, com os campos do script (instrumento consultado,
 # termo encontrado, data, recomendação). O que o pesquisador decide sobre o termo fica no

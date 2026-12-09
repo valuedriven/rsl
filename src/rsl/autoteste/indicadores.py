@@ -19,6 +19,7 @@ import tempfile
 import urllib.request
 
 from .. import gramatica as G
+from ..busca.registro_toml import escreve as escreve_registro
 from .. import zotero as Z
 from ..busca import Busca
 from ..busca import indicadores as I
@@ -175,8 +176,8 @@ def _sintetico(ctx, g):
              "status": "valida", "arquivo": str(pasta / "eb2.ris")},
         ]}}}
         cfg = _em_cache(ctx, registro, pasta)
-        (pasta / "registro.json").write_text(json.dumps(registro), encoding="utf-8")
-        cfg = Configuracao(cfg.com("execucao.registro", str(pasta / "registro.json")),
+        escreve_registro(pasta / "registro.toml", registro)
+        cfg = Configuracao(cfg.com("execucao.registro", str(pasta / "registro.toml")),
                            cfg.arquivo)
         rel = cfg.execucao("sensibilidade", base=sigla)
         rel.parent.mkdir(parents=True, exist_ok=True)
@@ -351,10 +352,9 @@ def _sintetico(ctx, g):
         # Defasagem: o texto registrado da EB4 deixa de ser o vigente.
         defasado = copy.deepcopy(registro)
         defasado["bases"][bd]["execucoes"][0]["texto"] = "texto que não é o vigente"
-        (pasta / "registro_defasado.json").write_text(json.dumps(defasado),
-                                                       encoding="utf-8")
+        escreve_registro(pasta / "registro_defasado.toml", defasado)
         cfg_d = Configuracao(cx.config.com("execucao.registro",
-                                           str(pasta / "registro_defasado.json")),
+                                           str(pasta / "registro_defasado.toml")),
                              cx.config.arquivo)
         cx_d = cx.com_config(cfg_d)
         regs_d = I.calcula(Busca(cx_d))
@@ -489,7 +489,7 @@ def _sintetico(ctx, g):
             ident = execucao["identificador"]
             (cfg.caminho("temporarios.execucoes") / sigla / f"{ident}.ris").write_text(
                 "", encoding="utf-8")
-            (pasta / nome_arquivo).write_text(json.dumps(copia), encoding="utf-8")
+            escreve_registro(pasta / nome_arquivo, copia)
             cfg_v = Configuracao(cx.config.com("execucao.registro",
                                                str(pasta / nome_arquivo)),
                                  cx.config.arquivo)
@@ -499,17 +499,16 @@ def _sintetico(ctx, g):
                                          and r["valor"] is None and r["motivo"]
                                          for r in regs_v), repr(regs_v))
 
-        vazia(1, "registro_eb5_vazio.json", ["sensibilidade"],
+        vazia(1, "registro_eb5_vazio.toml", ["sensibilidade"],
               "exportação da expressão de controle")
-        vazia(0, "registro_eb4_vazio.json", ["calibracao", "fracao_cega"],
+        vazia(0, "registro_eb4_vazio.toml", ["calibracao", "fracao_cega"],
               "exportação da executada")
         # Só a expressão de controle registrada: a união da recuperação das sementes não tem dado, e não é 0,0%.
         so_controle = copy.deepcopy(registro)
         so_controle["bases"][bd]["execucoes"] = [so_controle["bases"][bd]["execucoes"][1]]
-        (pasta / "registro_so_controle.json").write_text(json.dumps(so_controle),
-                                                       encoding="utf-8")
+        escreve_registro(pasta / "registro_so_controle.toml", so_controle)
         cfg_s = Configuracao(cx.config.com("execucao.registro",
-                                           str(pasta / "registro_so_controle.json")),
+                                           str(pasta / "registro_so_controle.toml")),
                              cx.config.arquivo)
         regs_s = I.calcula(Busca(cx.com_config(cfg_s)), apenas=["recuperacao_sementes"])
         uniao_s = next((r for r in regs_s if r["base"] is None), None)

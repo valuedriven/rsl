@@ -1,0 +1,1030 @@
+[bases]
+
+[bases.BD1]
+base = "wos"
+
+[[bases.BD1.execucoes]]
+id = "EX1"
+identificador = "5e5be420c5be"
+duplicatas = []
+duplicatas_removidas = 0
+expressao = "EB2"
+texto = '''
+TS=(("ontologia" OR "ontologias" OR "modelo conceitual" OR "modelos conceituais" OR "representação do conhecimento" OR "organização do conhecimento" OR "knowledge representation" OR "knowledge representations" OR "knowledge organization" OR "knowledge organizations" OR "conceptual model" OR "conceptual models" OR "ontology" OR "ontologies" OR "representación del conocimiento" OR "organización del conocimiento" OR "modelo conceptual" OR "modelos conceptuales" OR "ontología" OR "ontologías") NEAR/5 ("educacional" OR "educacionais" OR "educacionales" OR "ensino-aprendizagem" OR "ensino-aprendizagens" OR "ensino e aprendizagem" OR "educação" OR "educational" OR "teaching-learning" OR "teaching and learning" OR "education" OR "enseñanza-aprendizaje" OR "enseñanza-aprendizajes" OR "enseñanza y aprendizaje" OR "educación")) AND TS=("prática educacional" OR "práticas educacionais" OR "método de ensino" OR "métodos de ensino" OR "estratégia educacional" OR "estratégias educacionais" OR "atividade de aprendizagem" OR "atividades de aprendizagem" OR "intervenção educacional" OR "intervenções educacionais" OR "educational practice" OR "educational practices" OR "teaching method" OR "teaching methods" OR "educational strategy" OR "educational strategies" OR "learning activity" OR "learning activities" OR "educational intervention" OR "educational interventions" OR "práctica educativa" OR "prácticas educativas" OR "estrategia educativa" OR "estrategias educativas" OR "actividad de aprendizaje" OR "actividades de aprendizaje" OR "intervención educativa" OR "intervenciones educativas" OR "método de enseñanza" OR "métodos de enseñanza") AND PY=(2017-2026) AND LA=(English OR Portuguese OR Spanish) AND DT=(Article OR Review OR "Proceedings Paper" OR "Book Chapter")'''
+data_hora = "2026-11-25T20:53:15-03:00"
+retorno = 49
+registros_lidos = 49
+colecao_zotero = "HFTZYFLM"
+status = "valida"
+justificativa_divergencia = ""
+estado = "ativa"
+
+[bases.BD1.execucoes.filtros]
+ano = "2017-2026"
+idioma = "English OR Portuguese OR Spanish"
+tipo_documental = "Article OR Review OR Proceedings Paper OR Book Chapter"
+
+[[bases.BD1.execucoes]]
+id = "EX2"
+identificador = "aa0eb052d8c5"
+duplicatas = []
+duplicatas_removidas = 0
+expressao = "EB3"
+texto = '''
+TS=(("ontologia" OR "ontologias" OR "modelo conceitual" OR "modelos conceituais" OR "representação do conhecimento" OR "organização do conhecimento" OR "knowledge representation" OR "knowledge representations" OR "knowledge organization" OR "knowledge organizations" OR "conceptual model" OR "conceptual models" OR "ontology" OR "ontologies" OR "representación del conocimiento" OR "organización del conocimiento" OR "modelo conceptual" OR "modelos conceptuales" OR "ontología" OR "ontologías") NEAR/5 ("educacional" OR "educacionais" OR "educacionales" OR "ensino-aprendizagem" OR "ensino-aprendizagens" OR "ensino e aprendizagem" OR "educação" OR "educational" OR "teaching-learning" OR "teaching and learning" OR "education" OR "enseñanza-aprendizaje" OR "enseñanza-aprendizajes" OR "enseñanza y aprendizaje" OR "educación")) AND TS=("contexto educacional" OR "contextos educacionais" OR "contexto de aprendizagem" OR "contextos de aprendizagem" OR "fator contextual" OR "fatores contextuais" OR "fator situacional" OR "fatores situacionais" OR "ambiente educacional" OR "ambientes educacionais" OR "ambientes educacionales" OR "educational context" OR "educational contexts" OR "learning context" OR "learning contexts" OR "contextual factor" OR "contextual factors" OR "situational factor" OR "situational factors" OR "educational environment" OR "educational environments" OR "contexto educativo" OR "contextos educativos" OR "contexto de aprendizaje" OR "contextos de aprendizaje" OR "factor contextual" OR "factores contextuales" OR "factor situacional" OR "factores situacionales" OR "entorno educativo" OR "entornos educativos") AND PY=(2017-2026) AND LA=(English OR Portuguese OR Spanish) AND DT=(Article OR Review OR "Proceedings Paper" OR "Book Chapter")'''
+data_hora = "2026-11-25T20:53:56-03:00"
+retorno = 53
+registros_lidos = 53
+colecao_zotero = "4P99ZPPH"
+status = "valida"
+justificativa_divergencia = ""
+estado = "ativa"
+
+[bases.BD1.execucoes.filtros]
+ano = "2017-2026"
+idioma = "English OR Portuguese OR Spanish"
+tipo_documental = "Article OR Review OR Proceedings Paper OR Book Chapter"
+
+[[bases.BD1.execucoes]]
+id = "EX3"
+identificador = "c0ba16d4d67a"
+duplicatas = []
+duplicatas_removidas = 0
+expressao = "EB4"
+texto = '''
+TS=(("ontologia" OR "ontologias" OR "modelo conceitual" OR "modelos conceituais" OR "representação do conhecimento" OR "organização do conhecimento" OR "knowledge representation" OR "knowledge representations" OR "knowledge organization" OR "knowledge organizations" OR "conceptual model" OR "conceptual models" OR "ontology" OR "ontologies" OR "representación del conocimiento" OR "organización del conocimiento" OR "modelo conceptual" OR "modelos conceptuales" OR "ontología" OR "ontologías") NEAR/5 ("educacional" OR "educacionais" OR "educacionales" OR "ensino-aprendizagem" OR "ensino-aprendizagens" OR "ensino e aprendizagem" OR "educação" OR "educational" OR "teaching-learning" OR "teaching and learning" OR "education" OR "enseñanza-aprendizaje" OR "enseñanza-aprendizajes" OR "enseñanza y aprendizaje" OR "educación")) AND (TS=("prática educacional" OR "práticas educacionais" OR "método de ensino" OR "métodos de ensino" OR "estratégia educacional" OR "estratégias educacionais" OR "atividade de aprendizagem" OR "atividades de aprendizagem" OR "intervenção educacional" OR "intervenções educacionais" OR "educational practice" OR "educational practices" OR "teaching method" OR "teaching methods" OR "educational strategy" OR "educational strategies" OR "learning activity" OR "learning activities" OR "educational intervention" OR "educational interventions" OR "práctica educativa" OR "prácticas educativas" OR "estrategia educativa" OR "estrategias educativas" OR "actividad de aprendizaje" OR "actividades de aprendizaje" OR "intervención educativa" OR "intervenciones educativas" OR "método de enseñanza" OR "métodos de enseñanza") OR TS=("contexto educacional" OR "contextos educacionais" OR "contexto de aprendizagem" OR "contextos de aprendizagem" OR "fator contextual" OR "fatores contextuais" OR "fator situacional" OR "fatores situacionais" OR "ambiente educacional" OR "ambientes educacionais" OR "ambientes educacionales" OR "educational context" OR "educational contexts" OR "learning context" OR "learning contexts" OR "contextual factor" OR "contextual factors" OR "situational factor" OR "situational factors" OR "educational environment" OR "educational environments" OR "contexto educativo" OR "contextos educativos" OR "contexto de aprendizaje" OR "contextos de aprendizaje" OR "factor contextual" OR "factores contextuales" OR "factor situacional" OR "factores situacionales" OR "entorno educativo" OR "entornos educativos")) AND PY=(2017-2026) AND LA=(English OR Portuguese OR Spanish) AND DT=(Article OR Review OR "Proceedings Paper" OR "Book Chapter")'''
+data_hora = "2026-11-25T20:54:46-03:00"
+retorno = 98
+registros_lidos = 98
+colecao_zotero = "AMYPGIWN"
+status = "valida"
+justificativa_divergencia = ""
+estado = "vencido"
+
+[bases.BD1.execucoes.filtros]
+ano = "2017-2026"
+idioma = "English OR Portuguese OR Spanish"
+tipo_documental = "Article OR Review OR Proceedings Paper OR Book Chapter"
+
+[[bases.BD1.execucoes]]
+id = "EX4"
+identificador = "e27df3974d2e"
+duplicatas = []
+duplicatas_removidas = 0
+expressao = "EB5"
+texto = '''
+TS=(("ontologia" OR "ontologias" OR "modelo conceitual" OR "modelos conceituais" OR "representação do conhecimento" OR "organização do conhecimento" OR "knowledge representation" OR "knowledge representations" OR "knowledge organization" OR "knowledge organizations" OR "conceptual model" OR "conceptual models" OR "ontology" OR "ontologies" OR "representación del conocimiento" OR "organización del conocimiento" OR "modelo conceptual" OR "modelos conceptuales" OR "ontología" OR "ontologías") NEAR/5 ("educacional" OR "educacionais" OR "educacionales" OR "ensino-aprendizagem" OR "ensino-aprendizagens" OR "ensino e aprendizagem" OR "educação" OR "educational" OR "teaching-learning" OR "teaching and learning" OR "education" OR "enseñanza-aprendizaje" OR "enseñanza-aprendizajes" OR "enseñanza y aprendizaje" OR "educación")) AND PY=(2017-2026) AND LA=(English OR Portuguese OR Spanish) AND DT=(Article OR Review OR "Proceedings Paper" OR "Book Chapter")'''
+data_hora = "2026-11-25T20:55:28-03:00"
+retorno = 716
+registros_lidos = 716
+colecao_zotero = "LQJGLZBP"
+status = "valida"
+justificativa_divergencia = ""
+estado = "vencido"
+
+[bases.BD1.execucoes.filtros]
+ano = "2017-2026"
+idioma = "English OR Portuguese OR Spanish"
+tipo_documental = "Article OR Review OR Proceedings Paper OR Book Chapter"
+
+[[bases.BD1.execucoes]]
+id = "EX5"
+identificador = "f526b46bbaf0"
+duplicatas = []
+duplicatas_removidas = 0
+expressao = "EB4"
+texto = '''
+TS=(("vocabulário controlado" OR "vocabulários controlados" OR "esquema de classificação" OR "esquemas de classificação" OR "thesaurus" OR "thesauri" OR "representação do conhecimento" OR "organização do conhecimento" OR "tesauro" OR "tesauros" OR "ontologia" OR "ontologias" OR "taxonomia" OR "taxonomias" OR "modelo conceitual" OR "modelos conceituais" OR "modelo semântico" OR "modelos semânticos" OR "framework conceitual" OR "frameworks conceituais" OR "controlled vocabulary" OR "controlled vocabularies" OR "taxonomy" OR "taxonomies" OR "classification scheme" OR "classification schemes" OR "ontology" OR "ontologies" OR "knowledge representation" OR "knowledge representations" OR "knowledge organization" OR "knowledge organizations" OR "conceptual model" OR "conceptual models" OR "vocabulario controlado" OR "vocabularios controlados" OR "taxonomía" OR "taxonomías" OR "ontología" OR "ontologías" OR "representación del conocimiento" OR "organización del conocimiento" OR "modelo conceptual" OR "modelos conceptuales" OR "sistema de clasificación" OR "sistemas de clasificación") NEAR/5 ("ensino-aprendizagem" OR "educação" OR "ensino" OR "aprendizagem" OR "educacional" OR "educacionais" OR "teaching-learning" OR "education" OR "teaching" OR "learning" OR "enseñanza-aprendizaje" OR "educación" OR "enseñanza" OR "aprendizaje")) AND (TS=("técnica instrucional" OR "técnicas instrucionais" OR "prática pedagógica" OR "práticas pedagógicas" OR "métodos de ensino" OR "método de ensino" OR "prática de ensino" OR "práticas de ensino" OR "prática educacional" OR "práticas educacionais" OR "prática docente" OR "práticas docentes" OR "prática instrucional" OR "práticas instrucionais" OR "técnica de ensino" OR "técnicas de ensino" OR "técnica docente" OR "técnicas docentes" OR "atividade de ensino" OR "atividades de ensino" OR "atividade educacional" OR "atividades educacionais" OR "atividade instrucional" OR "atividades instrucionais" OR "atividade docente" OR "atividades docentes" OR "intervenção de ensino" OR "intervenções de ensino" OR "intervenção educacional" OR "intervenções educacionais" OR "intervenção instrucional" OR "intervenções instrucionais" OR "intervenção docente" OR "intervenções docentes" OR "instructional technique" OR "instructional techniques" OR "pedagogical practice" OR "pedagogical practices" OR "educational practices" OR "educational practice" OR "teaching methods" OR "teaching method" OR "teaching practice" OR "teaching practices" OR "técnica instruccional" OR "técnicas instruccionales" OR "práctica docente" OR "prácticas docentes" OR "práctica pedagógica" OR "prácticas pedagógicas" OR "método de enseñanza" OR "métodos de enseñanza" OR "técnica de enseñanza" OR "técnicas de enseñanza") OR TS=("fator situacional" OR "fatores situacionais" OR "fator de interferência" OR "fatores de interferência" OR "fatores de rendimento escolar" OR "fator de rendimento escolar" OR "contexto educacional" OR "contextos educacionais" OR "contexto de aprendizagem" OR "contextos de aprendizagem" OR "fator contextual" OR "fatores contextuais" OR "situational factor" OR "situational factors" OR "interfering factor" OR "interfering factors" OR "educational environment" OR "educational environments" OR "factor situacional" OR "factores situacionales" OR "factor de interferencia" OR "factores de interferencia" OR "ambiente educacional" OR "ambientes educacionales")) AND PY=(2017-2026) AND LA=(English OR Portuguese OR Spanish) AND DT=(Article OR Review OR "Proceedings Paper" OR "Book Chapter")'''
+data_hora = "2026-12-03T22:00:00-03:00"
+retorno = 183
+registros_lidos = 183
+colecao_zotero = "6GGC87SF"
+status = "valida"
+justificativa_divergencia = ""
+estado = "vencido"
+
+[bases.BD1.execucoes.filtros]
+ano = "2017-2026"
+idioma = "English OR Portuguese OR Spanish"
+tipo_documental = "Article OR Review OR Proceedings Paper OR Book Chapter"
+
+[[bases.BD1.execucoes]]
+id = "EX6"
+identificador = "507c60196441"
+duplicatas = []
+duplicatas_removidas = 0
+expressao = "EB5"
+texto = '''
+TS=(("vocabulário controlado" OR "vocabulários controlados" OR "esquema de classificação" OR "esquemas de classificação" OR "thesaurus" OR "thesauri" OR "representação do conhecimento" OR "organização do conhecimento" OR "tesauro" OR "tesauros" OR "ontologia" OR "ontologias" OR "taxonomia" OR "taxonomias" OR "modelo conceitual" OR "modelos conceituais" OR "modelo semântico" OR "modelos semânticos" OR "framework conceitual" OR "frameworks conceituais" OR "controlled vocabulary" OR "controlled vocabularies" OR "taxonomy" OR "taxonomies" OR "classification scheme" OR "classification schemes" OR "ontology" OR "ontologies" OR "knowledge representation" OR "knowledge representations" OR "knowledge organization" OR "knowledge organizations" OR "conceptual model" OR "conceptual models" OR "vocabulario controlado" OR "vocabularios controlados" OR "taxonomía" OR "taxonomías" OR "ontología" OR "ontologías" OR "representación del conocimiento" OR "organización del conocimiento" OR "modelo conceptual" OR "modelos conceptuales" OR "sistema de clasificación" OR "sistemas de clasificación") NEAR/5 ("ensino-aprendizagem" OR "educação" OR "ensino" OR "aprendizagem" OR "educacional" OR "educacionais" OR "teaching-learning" OR "education" OR "teaching" OR "learning" OR "enseñanza-aprendizaje" OR "educación" OR "enseñanza" OR "aprendizaje")) AND PY=(2017-2026) AND LA=(English OR Portuguese OR Spanish) AND DT=(Article OR Review OR "Proceedings Paper" OR "Book Chapter")'''
+data_hora = "2026-12-03T22:00:00-03:00"
+retorno = 3793
+registros_lidos = 1000
+colecao_zotero = "GVFI3FQ8"
+status = "divergente_justificada"
+justificativa_divergencia = "lote 1 de 4 da exportação da EB5 (consulta única); retorno total da consulta = 3793, soma dos lotes exportados; a WoS exporta até 1.000 registros por lote"
+estado = "vencido"
+
+[bases.BD1.execucoes.filtros]
+ano = "2017-2026"
+idioma = "English OR Portuguese OR Spanish"
+tipo_documental = "Article OR Review OR Proceedings Paper OR Book Chapter"
+
+[[bases.BD1.execucoes]]
+id = "EX7"
+identificador = "b14630529102"
+duplicatas = []
+duplicatas_removidas = 0
+expressao = "EB5"
+texto = '''
+TS=(("vocabulário controlado" OR "vocabulários controlados" OR "esquema de classificação" OR "esquemas de classificação" OR "thesaurus" OR "thesauri" OR "representação do conhecimento" OR "organização do conhecimento" OR "tesauro" OR "tesauros" OR "ontologia" OR "ontologias" OR "taxonomia" OR "taxonomias" OR "modelo conceitual" OR "modelos conceituais" OR "modelo semântico" OR "modelos semânticos" OR "framework conceitual" OR "frameworks conceituais" OR "controlled vocabulary" OR "controlled vocabularies" OR "taxonomy" OR "taxonomies" OR "classification scheme" OR "classification schemes" OR "ontology" OR "ontologies" OR "knowledge representation" OR "knowledge representations" OR "knowledge organization" OR "knowledge organizations" OR "conceptual model" OR "conceptual models" OR "vocabulario controlado" OR "vocabularios controlados" OR "taxonomía" OR "taxonomías" OR "ontología" OR "ontologías" OR "representación del conocimiento" OR "organización del conocimiento" OR "modelo conceptual" OR "modelos conceptuales" OR "sistema de clasificación" OR "sistemas de clasificación") NEAR/5 ("ensino-aprendizagem" OR "educação" OR "ensino" OR "aprendizagem" OR "educacional" OR "educacionais" OR "teaching-learning" OR "education" OR "teaching" OR "learning" OR "enseñanza-aprendizaje" OR "educación" OR "enseñanza" OR "aprendizaje")) AND PY=(2017-2026) AND LA=(English OR Portuguese OR Spanish) AND DT=(Article OR Review OR "Proceedings Paper" OR "Book Chapter")'''
+data_hora = "2026-12-03T22:00:00-03:00"
+retorno = 3793
+registros_lidos = 1000
+colecao_zotero = "BYVKEHNF"
+status = "divergente_justificada"
+justificativa_divergencia = "lote 2 de 4 da exportação da EB5 (consulta única); retorno total da consulta = 3793, soma dos lotes exportados; a WoS exporta até 1.000 registros por lote"
+estado = "vencido"
+
+[bases.BD1.execucoes.filtros]
+ano = "2017-2026"
+idioma = "English OR Portuguese OR Spanish"
+tipo_documental = "Article OR Review OR Proceedings Paper OR Book Chapter"
+
+[[bases.BD1.execucoes]]
+id = "EX8"
+identificador = "61264f7aa1e6"
+duplicatas = []
+duplicatas_removidas = 0
+expressao = "EB5"
+texto = '''
+TS=(("vocabulário controlado" OR "vocabulários controlados" OR "esquema de classificação" OR "esquemas de classificação" OR "thesaurus" OR "thesauri" OR "representação do conhecimento" OR "organização do conhecimento" OR "tesauro" OR "tesauros" OR "ontologia" OR "ontologias" OR "taxonomia" OR "taxonomias" OR "modelo conceitual" OR "modelos conceituais" OR "modelo semântico" OR "modelos semânticos" OR "framework conceitual" OR "frameworks conceituais" OR "controlled vocabulary" OR "controlled vocabularies" OR "taxonomy" OR "taxonomies" OR "classification scheme" OR "classification schemes" OR "ontology" OR "ontologies" OR "knowledge representation" OR "knowledge representations" OR "knowledge organization" OR "knowledge organizations" OR "conceptual model" OR "conceptual models" OR "vocabulario controlado" OR "vocabularios controlados" OR "taxonomía" OR "taxonomías" OR "ontología" OR "ontologías" OR "representación del conocimiento" OR "organización del conocimiento" OR "modelo conceptual" OR "modelos conceptuales" OR "sistema de clasificación" OR "sistemas de clasificación") NEAR/5 ("ensino-aprendizagem" OR "educação" OR "ensino" OR "aprendizagem" OR "educacional" OR "educacionais" OR "teaching-learning" OR "education" OR "teaching" OR "learning" OR "enseñanza-aprendizaje" OR "educación" OR "enseñanza" OR "aprendizaje")) AND PY=(2017-2026) AND LA=(English OR Portuguese OR Spanish) AND DT=(Article OR Review OR "Proceedings Paper" OR "Book Chapter")'''
+data_hora = "2026-12-03T22:00:00-03:00"
+retorno = 3793
+registros_lidos = 1000
+colecao_zotero = "CQU74K4L"
+status = "divergente_justificada"
+justificativa_divergencia = "lote 3 de 4 da exportação da EB5 (consulta única); retorno total da consulta = 3793, soma dos lotes exportados; a WoS exporta até 1.000 registros por lote"
+estado = "vencido"
+
+[bases.BD1.execucoes.filtros]
+ano = "2017-2026"
+idioma = "English OR Portuguese OR Spanish"
+tipo_documental = "Article OR Review OR Proceedings Paper OR Book Chapter"
+
+[[bases.BD1.execucoes]]
+id = "EX9"
+identificador = "e306e89d6ee4"
+duplicatas = []
+duplicatas_removidas = 0
+expressao = "EB5"
+texto = '''
+TS=(("vocabulário controlado" OR "vocabulários controlados" OR "esquema de classificação" OR "esquemas de classificação" OR "thesaurus" OR "thesauri" OR "representação do conhecimento" OR "organização do conhecimento" OR "tesauro" OR "tesauros" OR "ontologia" OR "ontologias" OR "taxonomia" OR "taxonomias" OR "modelo conceitual" OR "modelos conceituais" OR "modelo semântico" OR "modelos semânticos" OR "framework conceitual" OR "frameworks conceituais" OR "controlled vocabulary" OR "controlled vocabularies" OR "taxonomy" OR "taxonomies" OR "classification scheme" OR "classification schemes" OR "ontology" OR "ontologies" OR "knowledge representation" OR "knowledge representations" OR "knowledge organization" OR "knowledge organizations" OR "conceptual model" OR "conceptual models" OR "vocabulario controlado" OR "vocabularios controlados" OR "taxonomía" OR "taxonomías" OR "ontología" OR "ontologías" OR "representación del conocimiento" OR "organización del conocimiento" OR "modelo conceptual" OR "modelos conceptuales" OR "sistema de clasificación" OR "sistemas de clasificación") NEAR/5 ("ensino-aprendizagem" OR "educação" OR "ensino" OR "aprendizagem" OR "educacional" OR "educacionais" OR "teaching-learning" OR "education" OR "teaching" OR "learning" OR "enseñanza-aprendizaje" OR "educación" OR "enseñanza" OR "aprendizaje")) AND PY=(2017-2026) AND LA=(English OR Portuguese OR Spanish) AND DT=(Article OR Review OR "Proceedings Paper" OR "Book Chapter")'''
+data_hora = "2026-12-03T22:00:00-03:00"
+retorno = 3793
+registros_lidos = 793
+colecao_zotero = "Z2TIH398"
+status = "divergente_justificada"
+justificativa_divergencia = "lote 4 de 4 da exportação da EB5 (consulta única); retorno total da consulta = 3793, soma dos lotes exportados; a WoS exporta até 1.000 registros por lote"
+estado = "vencido"
+
+[bases.BD1.execucoes.filtros]
+ano = "2017-2026"
+idioma = "English OR Portuguese OR Spanish"
+tipo_documental = "Article OR Review OR Proceedings Paper OR Book Chapter"
+
+[[bases.BD1.execucoes]]
+id = "EX10"
+identificador = "43af798d6bad"
+duplicatas = []
+duplicatas_removidas = 0
+expressao = "EB4"
+texto = '''
+TS=(("vocabulário controlado" OR "vocabulários controlados" OR "esquema de classificação" OR "esquemas de classificação" OR "thesaurus" OR "thesauri" OR "representação do conhecimento" OR "organização do conhecimento" OR "tesauro" OR "tesauros" OR "ontologia" OR "ontologias" OR "taxonomia" OR "taxonomias" OR "modelo conceitual" OR "modelos conceituais" OR "modelo semântico" OR "modelos semânticos" OR "framework conceitual" OR "frameworks conceituais" OR "controlled vocabulary" OR "controlled vocabularies" OR "taxonomy" OR "taxonomies" OR "classification scheme" OR "classification schemes" OR "ontology" OR "ontologies" OR "knowledge representation" OR "knowledge representations" OR "knowledge organization" OR "knowledge organizations" OR "conceptual model" OR "conceptual models" OR "vocabulario controlado" OR "vocabularios controlados" OR "taxonomía" OR "taxonomías" OR "ontología" OR "ontologías" OR "representación del conocimiento" OR "organización del conocimiento" OR "modelo conceptual" OR "modelos conceptuales" OR "sistema de clasificación" OR "sistemas de clasificación") NEAR/5 ("ensino-aprendizagem" OR "educação" OR "ensino" OR "aprendizagem" OR "educacional" OR "educacionais" OR "teaching-learning" OR "education" OR "teaching" OR "learning" OR "enseñanza-aprendizaje" OR "educación" OR "enseñanza" OR "aprendizaje")) AND (TS=("técnica instrucional" OR "técnicas instrucionais" OR "prática pedagógica" OR "práticas pedagógicas" OR "métodos de ensino" OR "método de ensino" OR "prática de ensino" OR "práticas de ensino" OR "prática educacional" OR "práticas educacionais" OR "prática docente" OR "práticas docentes" OR "prática instrucional" OR "práticas instrucionais" OR "técnica de ensino" OR "técnicas de ensino" OR "técnica docente" OR "técnicas docentes" OR "atividade de ensino" OR "atividades de ensino" OR "atividade educacional" OR "atividades educacionais" OR "atividade instrucional" OR "atividades instrucionais" OR "atividade docente" OR "atividades docentes" OR "intervenção de ensino" OR "intervenções de ensino" OR "intervenção educacional" OR "intervenções educacionais" OR "intervenção instrucional" OR "intervenções instrucionais" OR "intervenção docente" OR "intervenções docentes" OR "instructional technique" OR "instructional techniques" OR "pedagogical practice" OR "pedagogical practices" OR "educational practices" OR "educational practice" OR "teaching methods" OR "teaching method" OR "teaching practice" OR "teaching practices" OR "técnica instruccional" OR "técnicas instruccionales" OR "práctica docente" OR "prácticas docentes" OR "práctica pedagógica" OR "prácticas pedagógicas" OR "método de enseñanza" OR "métodos de enseñanza" OR "técnica de enseñanza" OR "técnicas de enseñanza") OR TS=("fator situacional" OR "fatores situacionais" OR "fator de interferência" OR "fatores de interferência" OR "fatores de rendimento escolar" OR "fator de rendimento escolar" OR "contexto educacional" OR "contextos educacionais" OR "contexto de aprendizagem" OR "contextos de aprendizagem" OR "fator contextual" OR "fatores contextuais" OR "situational factor" OR "situational factors" OR "interfering factor" OR "interfering factors" OR "educational environment" OR "educational environments" OR "factor situacional" OR "factores situacionales" OR "factor de interferencia" OR "factores de interferencia" OR "ambiente educacional" OR "ambientes educacionales")) AND PY=(2017-2026) AND LA=(English OR Portuguese OR Spanish) AND DT=(Article OR Review OR "Proceedings Paper" OR "Book Chapter")'''
+data_hora = "2026-12-04T17:11:00-03:00"
+retorno = 183
+registros_lidos = 183
+colecao_zotero = "7VVZB6QH"
+status = "valida"
+justificativa_divergencia = ""
+estado = "vencido"
+
+[bases.BD1.execucoes.filtros]
+ano = "2017-2026"
+idioma = "English OR Portuguese OR Spanish"
+tipo_documental = "Article OR Review OR Proceedings Paper OR Book Chapter"
+
+[[bases.BD1.execucoes]]
+id = "EX11"
+identificador = "f962d6318833"
+duplicatas = []
+duplicatas_removidas = 0
+expressao = "EB5"
+texto = '''
+TS=(("vocabulário controlado" OR "vocabulários controlados" OR "esquema de classificação" OR "esquemas de classificação" OR "thesaurus" OR "thesauri" OR "representação do conhecimento" OR "organização do conhecimento" OR "tesauro" OR "tesauros" OR "ontologia" OR "ontologias" OR "taxonomia" OR "taxonomias" OR "modelo conceitual" OR "modelos conceituais" OR "modelo semântico" OR "modelos semânticos" OR "framework conceitual" OR "frameworks conceituais" OR "controlled vocabulary" OR "controlled vocabularies" OR "taxonomy" OR "taxonomies" OR "classification scheme" OR "classification schemes" OR "ontology" OR "ontologies" OR "knowledge representation" OR "knowledge representations" OR "knowledge organization" OR "knowledge organizations" OR "conceptual model" OR "conceptual models" OR "vocabulario controlado" OR "vocabularios controlados" OR "taxonomía" OR "taxonomías" OR "ontología" OR "ontologías" OR "representación del conocimiento" OR "organización del conocimiento" OR "modelo conceptual" OR "modelos conceptuales" OR "sistema de clasificación" OR "sistemas de clasificación") NEAR/5 ("ensino-aprendizagem" OR "educação" OR "ensino" OR "aprendizagem" OR "educacional" OR "educacionais" OR "teaching-learning" OR "education" OR "teaching" OR "learning" OR "enseñanza-aprendizaje" OR "educación" OR "enseñanza" OR "aprendizaje")) AND PY=(2017-2026) AND LA=(English OR Portuguese OR Spanish) AND DT=(Article OR Review OR "Proceedings Paper" OR "Book Chapter")'''
+data_hora = "2026-12-04T17:11:00-03:00"
+retorno = 4798
+registros_lidos = 1000
+colecao_zotero = "HTWN3NZB"
+status = "divergente_justificada"
+justificativa_divergencia = "lote 1 de 5 da exportação da EB5 (consulta única); retorno total da consulta = 4798, soma dos lotes exportados; a WoS exporta até 1.000 registros por lote"
+estado = "vencido"
+
+[bases.BD1.execucoes.filtros]
+ano = "2017-2026"
+idioma = "English OR Portuguese OR Spanish"
+tipo_documental = "Article OR Review OR Proceedings Paper OR Book Chapter"
+
+[[bases.BD1.execucoes]]
+id = "EX12"
+identificador = "8782aff67698"
+duplicatas = []
+duplicatas_removidas = 0
+expressao = "EB5"
+texto = '''
+TS=(("vocabulário controlado" OR "vocabulários controlados" OR "esquema de classificação" OR "esquemas de classificação" OR "thesaurus" OR "thesauri" OR "representação do conhecimento" OR "organização do conhecimento" OR "tesauro" OR "tesauros" OR "ontologia" OR "ontologias" OR "taxonomia" OR "taxonomias" OR "modelo conceitual" OR "modelos conceituais" OR "modelo semântico" OR "modelos semânticos" OR "framework conceitual" OR "frameworks conceituais" OR "controlled vocabulary" OR "controlled vocabularies" OR "taxonomy" OR "taxonomies" OR "classification scheme" OR "classification schemes" OR "ontology" OR "ontologies" OR "knowledge representation" OR "knowledge representations" OR "knowledge organization" OR "knowledge organizations" OR "conceptual model" OR "conceptual models" OR "vocabulario controlado" OR "vocabularios controlados" OR "taxonomía" OR "taxonomías" OR "ontología" OR "ontologías" OR "representación del conocimiento" OR "organización del conocimiento" OR "modelo conceptual" OR "modelos conceptuales" OR "sistema de clasificación" OR "sistemas de clasificación") NEAR/5 ("ensino-aprendizagem" OR "educação" OR "ensino" OR "aprendizagem" OR "educacional" OR "educacionais" OR "teaching-learning" OR "education" OR "teaching" OR "learning" OR "enseñanza-aprendizaje" OR "educación" OR "enseñanza" OR "aprendizaje")) AND PY=(2017-2026) AND LA=(English OR Portuguese OR Spanish) AND DT=(Article OR Review OR "Proceedings Paper" OR "Book Chapter")'''
+data_hora = "2026-12-04T17:11:00-03:00"
+retorno = 4798
+registros_lidos = 1000
+colecao_zotero = "SA6RRPTG"
+status = "divergente_justificada"
+justificativa_divergencia = "lote 2 de 5 da exportação da EB5 (consulta única); retorno total da consulta = 4798, soma dos lotes exportados; a WoS exporta até 1.000 registros por lote"
+estado = "vencido"
+
+[bases.BD1.execucoes.filtros]
+ano = "2017-2026"
+idioma = "English OR Portuguese OR Spanish"
+tipo_documental = "Article OR Review OR Proceedings Paper OR Book Chapter"
+
+[[bases.BD1.execucoes]]
+id = "EX13"
+identificador = "4ae4d5adc97b"
+duplicatas = []
+duplicatas_removidas = 0
+expressao = "EB5"
+texto = '''
+TS=(("vocabulário controlado" OR "vocabulários controlados" OR "esquema de classificação" OR "esquemas de classificação" OR "thesaurus" OR "thesauri" OR "representação do conhecimento" OR "organização do conhecimento" OR "tesauro" OR "tesauros" OR "ontologia" OR "ontologias" OR "taxonomia" OR "taxonomias" OR "modelo conceitual" OR "modelos conceituais" OR "modelo semântico" OR "modelos semânticos" OR "framework conceitual" OR "frameworks conceituais" OR "controlled vocabulary" OR "controlled vocabularies" OR "taxonomy" OR "taxonomies" OR "classification scheme" OR "classification schemes" OR "ontology" OR "ontologies" OR "knowledge representation" OR "knowledge representations" OR "knowledge organization" OR "knowledge organizations" OR "conceptual model" OR "conceptual models" OR "vocabulario controlado" OR "vocabularios controlados" OR "taxonomía" OR "taxonomías" OR "ontología" OR "ontologías" OR "representación del conocimiento" OR "organización del conocimiento" OR "modelo conceptual" OR "modelos conceptuales" OR "sistema de clasificación" OR "sistemas de clasificación") NEAR/5 ("ensino-aprendizagem" OR "educação" OR "ensino" OR "aprendizagem" OR "educacional" OR "educacionais" OR "teaching-learning" OR "education" OR "teaching" OR "learning" OR "enseñanza-aprendizaje" OR "educación" OR "enseñanza" OR "aprendizaje")) AND PY=(2017-2026) AND LA=(English OR Portuguese OR Spanish) AND DT=(Article OR Review OR "Proceedings Paper" OR "Book Chapter")'''
+data_hora = "2026-12-04T17:11:00-03:00"
+retorno = 4798
+registros_lidos = 1000
+colecao_zotero = "MJG7KM6Y"
+status = "divergente_justificada"
+justificativa_divergencia = "lote 3 de 5 da exportação da EB5 (consulta única); retorno total da consulta = 4798, soma dos lotes exportados; a WoS exporta até 1.000 registros por lote"
+estado = "vencido"
+
+[bases.BD1.execucoes.filtros]
+ano = "2017-2026"
+idioma = "English OR Portuguese OR Spanish"
+tipo_documental = "Article OR Review OR Proceedings Paper OR Book Chapter"
+
+[[bases.BD1.execucoes]]
+id = "EX14"
+identificador = "686f95ca37f6"
+duplicatas = []
+duplicatas_removidas = 0
+expressao = "EB5"
+texto = '''
+TS=(("vocabulário controlado" OR "vocabulários controlados" OR "esquema de classificação" OR "esquemas de classificação" OR "thesaurus" OR "thesauri" OR "representação do conhecimento" OR "organização do conhecimento" OR "tesauro" OR "tesauros" OR "ontologia" OR "ontologias" OR "taxonomia" OR "taxonomias" OR "modelo conceitual" OR "modelos conceituais" OR "modelo semântico" OR "modelos semânticos" OR "framework conceitual" OR "frameworks conceituais" OR "controlled vocabulary" OR "controlled vocabularies" OR "taxonomy" OR "taxonomies" OR "classification scheme" OR "classification schemes" OR "ontology" OR "ontologies" OR "knowledge representation" OR "knowledge representations" OR "knowledge organization" OR "knowledge organizations" OR "conceptual model" OR "conceptual models" OR "vocabulario controlado" OR "vocabularios controlados" OR "taxonomía" OR "taxonomías" OR "ontología" OR "ontologías" OR "representación del conocimiento" OR "organización del conocimiento" OR "modelo conceptual" OR "modelos conceptuales" OR "sistema de clasificación" OR "sistemas de clasificación") NEAR/5 ("ensino-aprendizagem" OR "educação" OR "ensino" OR "aprendizagem" OR "educacional" OR "educacionais" OR "teaching-learning" OR "education" OR "teaching" OR "learning" OR "enseñanza-aprendizaje" OR "educación" OR "enseñanza" OR "aprendizaje")) AND PY=(2017-2026) AND LA=(English OR Portuguese OR Spanish) AND DT=(Article OR Review OR "Proceedings Paper" OR "Book Chapter")'''
+data_hora = "2026-12-04T17:11:00-03:00"
+retorno = 4798
+registros_lidos = 1000
+colecao_zotero = "Y4MW3H4Q"
+status = "divergente_justificada"
+justificativa_divergencia = "lote 4 de 5 da exportação da EB5 (consulta única); retorno total da consulta = 4798, soma dos lotes exportados; a WoS exporta até 1.000 registros por lote"
+estado = "vencido"
+
+[bases.BD1.execucoes.filtros]
+ano = "2017-2026"
+idioma = "English OR Portuguese OR Spanish"
+tipo_documental = "Article OR Review OR Proceedings Paper OR Book Chapter"
+
+[[bases.BD1.execucoes]]
+id = "EX15"
+identificador = "1d1631a1d289"
+duplicatas = []
+duplicatas_removidas = 0
+expressao = "EB5"
+texto = '''
+TS=(("vocabulário controlado" OR "vocabulários controlados" OR "esquema de classificação" OR "esquemas de classificação" OR "thesaurus" OR "thesauri" OR "representação do conhecimento" OR "organização do conhecimento" OR "tesauro" OR "tesauros" OR "ontologia" OR "ontologias" OR "taxonomia" OR "taxonomias" OR "modelo conceitual" OR "modelos conceituais" OR "modelo semântico" OR "modelos semânticos" OR "framework conceitual" OR "frameworks conceituais" OR "controlled vocabulary" OR "controlled vocabularies" OR "taxonomy" OR "taxonomies" OR "classification scheme" OR "classification schemes" OR "ontology" OR "ontologies" OR "knowledge representation" OR "knowledge representations" OR "knowledge organization" OR "knowledge organizations" OR "conceptual model" OR "conceptual models" OR "vocabulario controlado" OR "vocabularios controlados" OR "taxonomía" OR "taxonomías" OR "ontología" OR "ontologías" OR "representación del conocimiento" OR "organización del conocimiento" OR "modelo conceptual" OR "modelos conceptuales" OR "sistema de clasificación" OR "sistemas de clasificación") NEAR/5 ("ensino-aprendizagem" OR "educação" OR "ensino" OR "aprendizagem" OR "educacional" OR "educacionais" OR "teaching-learning" OR "education" OR "teaching" OR "learning" OR "enseñanza-aprendizaje" OR "educación" OR "enseñanza" OR "aprendizaje")) AND PY=(2017-2026) AND LA=(English OR Portuguese OR Spanish) AND DT=(Article OR Review OR "Proceedings Paper" OR "Book Chapter")'''
+data_hora = "2026-12-04T17:11:00-03:00"
+retorno = 4798
+registros_lidos = 798
+colecao_zotero = "D9TCWKDT"
+status = "divergente_justificada"
+justificativa_divergencia = "lote 5 de 5 da exportação da EB5 (consulta única); retorno total da consulta = 4798, soma dos lotes exportados; a WoS exporta até 1.000 registros por lote"
+estado = "vencido"
+
+[bases.BD1.execucoes.filtros]
+ano = "2017-2026"
+idioma = "English OR Portuguese OR Spanish"
+tipo_documental = "Article OR Review OR Proceedings Paper OR Book Chapter"
+
+[[bases.BD1.execucoes]]
+id = "EX16"
+identificador = "36b46665a506"
+duplicatas = []
+duplicatas_removidas = 0
+expressao = "EB4"
+texto = '''
+TS=(("vocabulário controlado" OR "vocabulários controlados" OR "esquema de classificação" OR "esquemas de classificação" OR "thesaurus" OR "thesauri" OR "representação do conhecimento" OR "organização do conhecimento" OR "tesauro" OR "tesauros" OR "ontologia" OR "ontologias" OR "taxonomia" OR "taxonomias" OR "modelo conceitual" OR "modelos conceituais" OR "modelo semântico" OR "modelos semânticos" OR "framework conceitual" OR "frameworks conceituais" OR "controlled vocabulary" OR "controlled vocabularies" OR "taxonomy" OR "taxonomies" OR "classification scheme" OR "classification schemes" OR "ontology" OR "ontologies" OR "knowledge representation" OR "knowledge representations" OR "knowledge organization" OR "knowledge organizations" OR "conceptual model" OR "conceptual models" OR "vocabulario controlado" OR "vocabularios controlados" OR "taxonomía" OR "taxonomías" OR "ontología" OR "ontologías" OR "representación del conocimiento" OR "organización del conocimiento" OR "modelo conceptual" OR "modelos conceptuales" OR "sistema de clasificación" OR "sistemas de clasificación") NEAR/5 ("ensino-aprendizagem" OR "educação" OR "ensino" OR "aprendizagem" OR "educacional" OR "educacionais" OR "teaching-learning" OR "education" OR "teaching" OR "learning" OR "enseñanza-aprendizaje" OR "educación" OR "enseñanza" OR "aprendizaje")) AND (TS=("técnica instrucional" OR "técnicas instrucionais" OR "prática pedagógica" OR "práticas pedagógicas" OR "métodos de ensino" OR "método de ensino" OR "prática de ensino" OR "práticas de ensino" OR "prática educacional" OR "práticas educacionais" OR "prática docente" OR "práticas docentes" OR "prática instrucional" OR "práticas instrucionais" OR "técnica de ensino" OR "técnicas de ensino" OR "técnica docente" OR "técnicas docentes" OR "atividade de ensino" OR "atividades de ensino" OR "atividade educacional" OR "atividades educacionais" OR "atividade instrucional" OR "atividades instrucionais" OR "atividade docente" OR "atividades docentes" OR "intervenção de ensino" OR "intervenções de ensino" OR "intervenção educacional" OR "intervenções educacionais" OR "intervenção instrucional" OR "intervenções instrucionais" OR "intervenção docente" OR "intervenções docentes" OR "instructional technique" OR "instructional techniques" OR "pedagogical practice" OR "pedagogical practices" OR "educational practices" OR "educational practice" OR "teaching methods" OR "teaching method" OR "teaching practice" OR "teaching practices" OR "técnica instruccional" OR "técnicas instruccionales" OR "práctica docente" OR "prácticas docentes" OR "práctica pedagógica" OR "prácticas pedagógicas" OR "método de enseñanza" OR "métodos de enseñanza" OR "técnica de enseñanza" OR "técnicas de enseñanza") OR TS=("fator situacional" OR "fatores situacionais" OR "fator de interferência" OR "fatores de interferência" OR "fatores de rendimento escolar" OR "fator de rendimento escolar" OR "contexto educacional" OR "contextos educacionais" OR "contexto de aprendizagem" OR "contextos de aprendizagem" OR "fator contextual" OR "fatores contextuais" OR "situational factor" OR "situational factors" OR "interfering factor" OR "interfering factors" OR "educational environment" OR "educational environments" OR "factor situacional" OR "factores situacionales" OR "factor de interferencia" OR "factores de interferencia" OR "ambiente educacional" OR "ambientes educacionales")) AND PY=(2017-2026) AND LA=(English OR Portuguese OR Spanish) AND DT=(Article OR Review OR "Proceedings Paper" OR "Book Chapter")'''
+data_hora = "2026-12-04T19:52:00-03:00"
+retorno = 183
+registros_lidos = 183
+colecao_zotero = "V564NIR6"
+status = "valida"
+justificativa_divergencia = ""
+estado = "ativa"
+
+[bases.BD1.execucoes.filtros]
+ano = "2017-2026"
+idioma = "English OR Portuguese OR Spanish"
+tipo_documental = "Article OR Review OR Proceedings Paper OR Book Chapter"
+
+[[bases.BD1.execucoes]]
+id = "EX17"
+identificador = "f87817853b94"
+duplicatas = []
+duplicatas_removidas = 0
+expressao = "EB5"
+texto = '''
+TS=(("vocabulário controlado" OR "vocabulários controlados" OR "esquema de classificação" OR "esquemas de classificação" OR "thesaurus" OR "thesauri" OR "representação do conhecimento" OR "organização do conhecimento" OR "tesauro" OR "tesauros" OR "ontologia" OR "ontologias" OR "taxonomia" OR "taxonomias" OR "modelo conceitual" OR "modelos conceituais" OR "modelo semântico" OR "modelos semânticos" OR "framework conceitual" OR "frameworks conceituais" OR "controlled vocabulary" OR "controlled vocabularies" OR "taxonomy" OR "taxonomies" OR "classification scheme" OR "classification schemes" OR "ontology" OR "ontologies" OR "knowledge representation" OR "knowledge representations" OR "knowledge organization" OR "knowledge organizations" OR "conceptual model" OR "conceptual models" OR "vocabulario controlado" OR "vocabularios controlados" OR "taxonomía" OR "taxonomías" OR "ontología" OR "ontologías" OR "representación del conocimiento" OR "organización del conocimiento" OR "modelo conceptual" OR "modelos conceptuales" OR "sistema de clasificación" OR "sistemas de clasificación") NEAR/5 ("ensino-aprendizagem" OR "educação" OR "ensino" OR "aprendizagem" OR "educacional" OR "educacionais" OR "teaching-learning" OR "education" OR "teaching" OR "learning" OR "enseñanza-aprendizaje" OR "educación" OR "enseñanza" OR "aprendizaje")) AND PY=(2017-2026) AND LA=(English OR Portuguese OR Spanish) AND DT=(Article OR Review OR "Proceedings Paper" OR "Book Chapter")'''
+data_hora = "2026-12-04T19:55:00-03:00"
+retorno = 3848
+registros_lidos = 50
+colecao_zotero = "JS56ZSYN"
+status = "divergente_justificada"
+justificativa_divergencia = "lote 1 de 5 da exportação da EB5 (consulta única); retorno total da consulta = 3848, soma dos lotes exportados; a WoS exporta até 1.000 registros por lote"
+estado = "ativa"
+
+[bases.BD1.execucoes.filtros]
+ano = "2017-2026"
+idioma = "English OR Portuguese OR Spanish"
+tipo_documental = "Article OR Review OR Proceedings Paper OR Book Chapter"
+
+[[bases.BD1.execucoes]]
+id = "EX18"
+identificador = "4cf723e56554"
+duplicatas = []
+duplicatas_removidas = 0
+expressao = "EB5"
+texto = '''
+TS=(("vocabulário controlado" OR "vocabulários controlados" OR "esquema de classificação" OR "esquemas de classificação" OR "thesaurus" OR "thesauri" OR "representação do conhecimento" OR "organização do conhecimento" OR "tesauro" OR "tesauros" OR "ontologia" OR "ontologias" OR "taxonomia" OR "taxonomias" OR "modelo conceitual" OR "modelos conceituais" OR "modelo semântico" OR "modelos semânticos" OR "framework conceitual" OR "frameworks conceituais" OR "controlled vocabulary" OR "controlled vocabularies" OR "taxonomy" OR "taxonomies" OR "classification scheme" OR "classification schemes" OR "ontology" OR "ontologies" OR "knowledge representation" OR "knowledge representations" OR "knowledge organization" OR "knowledge organizations" OR "conceptual model" OR "conceptual models" OR "vocabulario controlado" OR "vocabularios controlados" OR "taxonomía" OR "taxonomías" OR "ontología" OR "ontologías" OR "representación del conocimiento" OR "organización del conocimiento" OR "modelo conceptual" OR "modelos conceptuales" OR "sistema de clasificación" OR "sistemas de clasificación") NEAR/5 ("ensino-aprendizagem" OR "educação" OR "ensino" OR "aprendizagem" OR "educacional" OR "educacionais" OR "teaching-learning" OR "education" OR "teaching" OR "learning" OR "enseñanza-aprendizaje" OR "educación" OR "enseñanza" OR "aprendizaje")) AND PY=(2017-2026) AND LA=(English OR Portuguese OR Spanish) AND DT=(Article OR Review OR "Proceedings Paper" OR "Book Chapter")'''
+data_hora = "2026-12-04T19:55:00-03:00"
+retorno = 4798
+registros_lidos = 1000
+colecao_zotero = "97V3QQFC"
+status = "divergente_justificada"
+justificativa_divergencia = "lote 2 de 5 da exportação da EB5 (consulta única); retorno total da consulta = 4798, soma dos lotes exportados; a WoS exporta até 1.000 registros por lote"
+estado = "ativa"
+
+[bases.BD1.execucoes.filtros]
+ano = "2017-2026"
+idioma = "English OR Portuguese OR Spanish"
+tipo_documental = "Article OR Review OR Proceedings Paper OR Book Chapter"
+
+[[bases.BD1.execucoes]]
+id = "EX19"
+identificador = "17cfb0f016b3"
+duplicatas = []
+duplicatas_removidas = 0
+expressao = "EB5"
+texto = '''
+TS=(("vocabulário controlado" OR "vocabulários controlados" OR "esquema de classificação" OR "esquemas de classificação" OR "thesaurus" OR "thesauri" OR "representação do conhecimento" OR "organização do conhecimento" OR "tesauro" OR "tesauros" OR "ontologia" OR "ontologias" OR "taxonomia" OR "taxonomias" OR "modelo conceitual" OR "modelos conceituais" OR "modelo semântico" OR "modelos semânticos" OR "framework conceitual" OR "frameworks conceituais" OR "controlled vocabulary" OR "controlled vocabularies" OR "taxonomy" OR "taxonomies" OR "classification scheme" OR "classification schemes" OR "ontology" OR "ontologies" OR "knowledge representation" OR "knowledge representations" OR "knowledge organization" OR "knowledge organizations" OR "conceptual model" OR "conceptual models" OR "vocabulario controlado" OR "vocabularios controlados" OR "taxonomía" OR "taxonomías" OR "ontología" OR "ontologías" OR "representación del conocimiento" OR "organización del conocimiento" OR "modelo conceptual" OR "modelos conceptuales" OR "sistema de clasificación" OR "sistemas de clasificación") NEAR/5 ("ensino-aprendizagem" OR "educação" OR "ensino" OR "aprendizagem" OR "educacional" OR "educacionais" OR "teaching-learning" OR "education" OR "teaching" OR "learning" OR "enseñanza-aprendizaje" OR "educación" OR "enseñanza" OR "aprendizaje")) AND PY=(2017-2026) AND LA=(English OR Portuguese OR Spanish) AND DT=(Article OR Review OR "Proceedings Paper" OR "Book Chapter")'''
+data_hora = "2026-12-04T19:55:00-03:00"
+retorno = 4798
+registros_lidos = 1000
+colecao_zotero = "V9QJ82FR"
+status = "divergente_justificada"
+justificativa_divergencia = "lote 3 de 5 da exportação da EB5 (consulta única); retorno total da consulta = 4798, soma dos lotes exportados; a WoS exporta até 1.000 registros por lote"
+estado = "ativa"
+
+[bases.BD1.execucoes.filtros]
+ano = "2017-2026"
+idioma = "English OR Portuguese OR Spanish"
+tipo_documental = "Article OR Review OR Proceedings Paper OR Book Chapter"
+
+[[bases.BD1.execucoes]]
+id = "EX20"
+identificador = "362684ef65c6"
+duplicatas = []
+duplicatas_removidas = 0
+expressao = "EB5"
+texto = '''
+TS=(("vocabulário controlado" OR "vocabulários controlados" OR "esquema de classificação" OR "esquemas de classificação" OR "thesaurus" OR "thesauri" OR "representação do conhecimento" OR "organização do conhecimento" OR "tesauro" OR "tesauros" OR "ontologia" OR "ontologias" OR "taxonomia" OR "taxonomias" OR "modelo conceitual" OR "modelos conceituais" OR "modelo semântico" OR "modelos semânticos" OR "framework conceitual" OR "frameworks conceituais" OR "controlled vocabulary" OR "controlled vocabularies" OR "taxonomy" OR "taxonomies" OR "classification scheme" OR "classification schemes" OR "ontology" OR "ontologies" OR "knowledge representation" OR "knowledge representations" OR "knowledge organization" OR "knowledge organizations" OR "conceptual model" OR "conceptual models" OR "vocabulario controlado" OR "vocabularios controlados" OR "taxonomía" OR "taxonomías" OR "ontología" OR "ontologías" OR "representación del conocimiento" OR "organización del conocimiento" OR "modelo conceptual" OR "modelos conceptuales" OR "sistema de clasificación" OR "sistemas de clasificación") NEAR/5 ("ensino-aprendizagem" OR "educação" OR "ensino" OR "aprendizagem" OR "educacional" OR "educacionais" OR "teaching-learning" OR "education" OR "teaching" OR "learning" OR "enseñanza-aprendizaje" OR "educación" OR "enseñanza" OR "aprendizaje")) AND PY=(2017-2026) AND LA=(English OR Portuguese OR Spanish) AND DT=(Article OR Review OR "Proceedings Paper" OR "Book Chapter")'''
+data_hora = "2026-12-04T19:55:00-03:00"
+retorno = 4798
+registros_lidos = 1000
+colecao_zotero = "H85YL8KS"
+status = "divergente_justificada"
+justificativa_divergencia = "lote 4 de 5 da exportação da EB5 (consulta única); retorno total da consulta = 4798, soma dos lotes exportados; a WoS exporta até 1.000 registros por lote"
+estado = "ativa"
+
+[bases.BD1.execucoes.filtros]
+ano = "2017-2026"
+idioma = "English OR Portuguese OR Spanish"
+tipo_documental = "Article OR Review OR Proceedings Paper OR Book Chapter"
+
+[[bases.BD1.execucoes]]
+id = "EX21"
+identificador = "d1dc0e7cd641"
+duplicatas = []
+duplicatas_removidas = 0
+expressao = "EB5"
+texto = '''
+TS=(("vocabulário controlado" OR "vocabulários controlados" OR "esquema de classificação" OR "esquemas de classificação" OR "thesaurus" OR "thesauri" OR "representação do conhecimento" OR "organização do conhecimento" OR "tesauro" OR "tesauros" OR "ontologia" OR "ontologias" OR "taxonomia" OR "taxonomias" OR "modelo conceitual" OR "modelos conceituais" OR "modelo semântico" OR "modelos semânticos" OR "framework conceitual" OR "frameworks conceituais" OR "controlled vocabulary" OR "controlled vocabularies" OR "taxonomy" OR "taxonomies" OR "classification scheme" OR "classification schemes" OR "ontology" OR "ontologies" OR "knowledge representation" OR "knowledge representations" OR "knowledge organization" OR "knowledge organizations" OR "conceptual model" OR "conceptual models" OR "vocabulario controlado" OR "vocabularios controlados" OR "taxonomía" OR "taxonomías" OR "ontología" OR "ontologías" OR "representación del conocimiento" OR "organización del conocimiento" OR "modelo conceptual" OR "modelos conceptuales" OR "sistema de clasificación" OR "sistemas de clasificación") NEAR/5 ("ensino-aprendizagem" OR "educação" OR "ensino" OR "aprendizagem" OR "educacional" OR "educacionais" OR "teaching-learning" OR "education" OR "teaching" OR "learning" OR "enseñanza-aprendizaje" OR "educación" OR "enseñanza" OR "aprendizaje")) AND PY=(2017-2026) AND LA=(English OR Portuguese OR Spanish) AND DT=(Article OR Review OR "Proceedings Paper" OR "Book Chapter")'''
+data_hora = "2026-12-04T19:55:00-03:00"
+retorno = 4798
+registros_lidos = 798
+colecao_zotero = "U6JSASQM"
+status = "divergente_justificada"
+justificativa_divergencia = "lote 5 de 5 da exportação da EB5 (consulta única); retorno total da consulta = 4798, soma dos lotes exportados; a WoS exporta até 1.000 registros por lote"
+estado = "ativa"
+
+[bases.BD1.execucoes.filtros]
+ano = "2017-2026"
+idioma = "English OR Portuguese OR Spanish"
+tipo_documental = "Article OR Review OR Proceedings Paper OR Book Chapter"
+
+[[bases.BD1.execucoes]]
+id = "EX22"
+identificador = "300425cca9ae"
+duplicatas = []
+duplicatas_removidas = 0
+expressao = "EB5"
+texto = '''
+TS=(("vocabulário controlado" OR "vocabulários controlados" OR "esquema de classificação" OR "esquemas de classificação" OR "thesaurus" OR "thesauri" OR "representação do conhecimento" OR "organização do conhecimento" OR "tesauro" OR "tesauros" OR "ontologia" OR "ontologias" OR "taxonomia" OR "taxonomias" OR "modelo conceitual" OR "modelos conceituais" OR "modelo semântico" OR "modelos semânticos" OR "framework conceitual" OR "frameworks conceituais" OR "controlled vocabulary" OR "controlled vocabularies" OR "taxonomy" OR "taxonomies" OR "classification scheme" OR "classification schemes" OR "ontology" OR "ontologies" OR "knowledge representation" OR "knowledge representations" OR "knowledge organization" OR "knowledge organizations" OR "conceptual model" OR "conceptual models" OR "vocabulario controlado" OR "vocabularios controlados" OR "taxonomía" OR "taxonomías" OR "ontología" OR "ontologías" OR "representación del conocimiento" OR "organización del conocimiento" OR "modelo conceptual" OR "modelos conceptuales" OR "sistema de clasificación" OR "sistemas de clasificación") NEAR/5 ("ensino-aprendizagem" OR "educação" OR "ensino" OR "aprendizagem" OR "educacional" OR "educacionais" OR "teaching-learning" OR "education" OR "teaching" OR "learning" OR "enseñanza-aprendizaje" OR "educación" OR "enseñanza" OR "aprendizaje")) AND PY=(2017-2026) AND LA=(English OR Portuguese OR Spanish) AND DT=(Article OR Review OR "Proceedings Paper" OR "Book Chapter")'''
+data_hora = "2026-12-04T19:55:00-03:00"
+retorno = 4798
+registros_lidos = 1000
+colecao_zotero = "IZPG5KWQ"
+status = "divergente_justificada"
+justificativa_divergencia = "lote 1 de 5 da exportação da EB5 (consulta única); retorno total da consulta = 4798, soma dos lotes exportados; a WoS exporta até 1.000 registros por lote"
+estado = "ativa"
+
+[bases.BD1.execucoes.filtros]
+ano = "2017-2026"
+idioma = "English OR Portuguese OR Spanish"
+tipo_documental = "Article OR Review OR Proceedings Paper OR Book Chapter"
+
+[bases.BD2]
+base = "scopus"
+
+[[bases.BD2.execucoes]]
+id = "EX1"
+identificador = "17309b68e3bd"
+duplicatas_removidas = 24
+expressao = "EB4"
+texto = '''
+TITLE-ABS-KEY(("ontologia" OR "ontologias" OR "modelo conceitual" OR "modelos conceituais" OR "representação do conhecimento" OR "organização do conhecimento" OR "knowledge representation" OR "knowledge representations" OR "knowledge organization" OR "knowledge organizations" OR "conceptual model" OR "conceptual models" OR "ontology" OR "ontologies" OR "representación del conocimiento" OR "organización del conocimiento" OR "modelo conceptual" OR "modelos conceptuales" OR "ontología" OR "ontologías") W/5 ("educacional" OR "educacionais" OR "educacionales" OR "ensino-aprendizagem" OR "ensino-aprendizagens" OR "ensino e aprendizagem" OR "educação" OR "educational" OR "teaching-learning" OR "teaching and learning" OR "education" OR "enseñanza-aprendizaje" OR "enseñanza-aprendizajes" OR "enseñanza y aprendizaje" OR "educación")) AND (TITLE-ABS-KEY("prática educacional" OR "práticas educacionais" OR "método de ensino" OR "métodos de ensino" OR "estratégia educacional" OR "estratégias educacionais" OR "atividade de aprendizagem" OR "atividades de aprendizagem" OR "intervenção educacional" OR "intervenções educacionais" OR "educational practice" OR "educational practices" OR "teaching method" OR "teaching methods" OR "educational strategy" OR "educational strategies" OR "learning activity" OR "learning activities" OR "educational intervention" OR "educational interventions" OR "práctica educativa" OR "prácticas educativas" OR "estrategia educativa" OR "estrategias educativas" OR "actividad de aprendizaje" OR "actividades de aprendizaje" OR "intervención educativa" OR "intervenciones educativas" OR "método de enseñanza" OR "métodos de enseñanza") OR TITLE-ABS-KEY("contexto educacional" OR "contextos educacionais" OR "contexto de aprendizagem" OR "contextos de aprendizagem" OR "fator contextual" OR "fatores contextuais" OR "fator situacional" OR "fatores situacionais" OR "ambiente educacional" OR "ambientes educacionais" OR "ambientes educacionales" OR "educational context" OR "educational contexts" OR "learning context" OR "learning contexts" OR "contextual factor" OR "contextual factors" OR "situational factor" OR "situational factors" OR "educational environment" OR "educational environments" OR "contexto educativo" OR "contextos educativos" OR "contexto de aprendizaje" OR "contextos de aprendizaje" OR "factor contextual" OR "factores contextuales" OR "factor situacional" OR "factores situacionales" OR "entorno educativo" OR "entornos educativos")) AND PUBYEAR > 2016 AND PUBYEAR < 2027 AND (LANGUAGE(portuguese) OR LANGUAGE(english) OR LANGUAGE(spanish)) AND (DOCTYPE(ar) OR DOCTYPE(re) OR DOCTYPE(cp) OR DOCTYPE(ch))'''
+data_hora = "2026-11-25T20:34"
+retorno = 133
+registros_lidos = 133
+colecao_zotero = "4JYDYAPG"
+status = "valida"
+justificativa_divergencia = ""
+estado = "vencido"
+
+[[bases.BD2.execucoes.duplicatas]]
+item = "TUNF6HKC"
+mantido = "ILNRJRC4"
+
+[[bases.BD2.execucoes.duplicatas]]
+item = "NVQ57C39"
+mantido = "GWRNJF9Z"
+
+[[bases.BD2.execucoes.duplicatas]]
+item = "62EY8YHZ"
+mantido = "58JLU38I"
+
+[[bases.BD2.execucoes.duplicatas]]
+item = "VFDQ9QM8"
+mantido = "MKK68JN9"
+
+[[bases.BD2.execucoes.duplicatas]]
+item = "ZSBY6BE5"
+mantido = "IIAYNKSG"
+
+[[bases.BD2.execucoes.duplicatas]]
+item = "DRUJI8K7"
+mantido = "AN7Q5E3P"
+
+[[bases.BD2.execucoes.duplicatas]]
+item = "ILVVVUZR"
+mantido = "LC2ASATG"
+
+[[bases.BD2.execucoes.duplicatas]]
+item = "JYHAA3TV"
+mantido = "VCHE9XG2"
+
+[[bases.BD2.execucoes.duplicatas]]
+item = "TXDG3REE"
+mantido = "DRG3YPVH"
+
+[[bases.BD2.execucoes.duplicatas]]
+item = "S99PCR4K"
+mantido = "LNGMEX42"
+
+[[bases.BD2.execucoes.duplicatas]]
+item = "KNMCPLLD"
+mantido = "J6KFZ29K"
+
+[[bases.BD2.execucoes.duplicatas]]
+item = "T9GAQD6M"
+mantido = "6Y85H9VH"
+
+[[bases.BD2.execucoes.duplicatas]]
+item = "LAKH7UAF"
+mantido = "8K855SCY"
+
+[[bases.BD2.execucoes.duplicatas]]
+item = "9XVGWXSI"
+mantido = "383ZWJPC"
+
+[[bases.BD2.execucoes.duplicatas]]
+item = "RCCVB2U3"
+mantido = "X6AC5U6K"
+
+[[bases.BD2.execucoes.duplicatas]]
+item = "G937ABWK"
+mantido = "IEILHJ5E"
+
+[[bases.BD2.execucoes.duplicatas]]
+item = "EKHBAAJS"
+mantido = "2VFPBYSG"
+
+[[bases.BD2.execucoes.duplicatas]]
+item = "SMNTN4S6"
+mantido = "2ZWGCHMX"
+
+[[bases.BD2.execucoes.duplicatas]]
+item = "9SNEL7QR"
+mantido = "W39XN763"
+
+[[bases.BD2.execucoes.duplicatas]]
+item = "4B3PMPVV"
+mantido = "939295Q7"
+
+[[bases.BD2.execucoes.duplicatas]]
+item = "BFDGQCAU"
+mantido = "I2SVUQSM"
+
+[[bases.BD2.execucoes.duplicatas]]
+item = "24EMPFW8"
+mantido = "ST7CPKCQ"
+
+[[bases.BD2.execucoes.duplicatas]]
+item = "PSR3J2H6"
+mantido = "7EDWHBPR"
+
+[[bases.BD2.execucoes.duplicatas]]
+item = "LV5NHXDQ"
+mantido = "S8IFEFSM"
+
+[bases.BD2.execucoes.filtros]
+ano = "2017-2026"
+idioma = "Portuguese OR English OR Spanish"
+tipo_documental = "Article OR Review OR Conference Paper OR Book Chapter"
+
+[[bases.BD2.execucoes]]
+id = "EX2"
+identificador = "f0e54513d1fd"
+duplicatas = []
+duplicatas_removidas = 0
+expressao = "EB2"
+texto = '''
+TITLE-ABS-KEY(("ontologia" OR "ontologias" OR "modelo conceitual" OR "modelos conceituais" OR "representação do conhecimento" OR "organização do conhecimento" OR "knowledge representation" OR "knowledge representations" OR "knowledge organization" OR "knowledge organizations" OR "conceptual model" OR "conceptual models" OR "ontology" OR "ontologies" OR "representación del conocimiento" OR "organización del conocimiento" OR "modelo conceptual" OR "modelos conceptuales" OR "ontología" OR "ontologías") W/5 ("educacional" OR "educacionais" OR "educacionales" OR "ensino-aprendizagem" OR "ensino-aprendizagens" OR "ensino e aprendizagem" OR "educação" OR "educational" OR "teaching-learning" OR "teaching and learning" OR "education" OR "enseñanza-aprendizaje" OR "enseñanza-aprendizajes" OR "enseñanza y aprendizaje" OR "educación")) AND TITLE-ABS-KEY("prática educacional" OR "práticas educacionais" OR "método de ensino" OR "métodos de ensino" OR "estratégia educacional" OR "estratégias educacionais" OR "atividade de aprendizagem" OR "atividades de aprendizagem" OR "intervenção educacional" OR "intervenções educacionais" OR "educational practice" OR "educational practices" OR "teaching method" OR "teaching methods" OR "educational strategy" OR "educational strategies" OR "learning activity" OR "learning activities" OR "educational intervention" OR "educational interventions" OR "práctica educativa" OR "prácticas educativas" OR "estrategia educativa" OR "estrategias educativas" OR "actividad de aprendizaje" OR "actividades de aprendizaje" OR "intervención educativa" OR "intervenciones educativas" OR "método de enseñanza" OR "métodos de enseñanza") AND PUBYEAR > 2016 AND PUBYEAR < 2027 AND (LANGUAGE(portuguese) OR LANGUAGE(english) OR LANGUAGE(spanish)) AND (DOCTYPE(ar) OR DOCTYPE(re) OR DOCTYPE(cp) OR DOCTYPE(ch))'''
+data_hora = "2026-11-25T20:34"
+retorno = 61
+registros_lidos = 61
+colecao_zotero = "2G9H3W4W"
+status = "valida"
+justificativa_divergencia = ""
+estado = "ativa"
+
+[bases.BD2.execucoes.filtros]
+ano = "2017-2026"
+idioma = "Portuguese OR English OR Spanish"
+tipo_documental = "Article OR Review OR Conference Paper OR Book Chapter"
+
+[[bases.BD2.execucoes]]
+id = "EX3"
+identificador = "e66cb4c0c779"
+duplicatas = []
+duplicatas_removidas = 0
+expressao = "EB3"
+texto = '''
+TITLE-ABS-KEY(("ontologia" OR "ontologias" OR "modelo conceitual" OR "modelos conceituais" OR "representação do conhecimento" OR "organização do conhecimento" OR "knowledge representation" OR "knowledge representations" OR "knowledge organization" OR "knowledge organizations" OR "conceptual model" OR "conceptual models" OR "ontology" OR "ontologies" OR "representación del conocimiento" OR "organización del conocimiento" OR "modelo conceptual" OR "modelos conceptuales" OR "ontología" OR "ontologías") W/5 ("educacional" OR "educacionais" OR "educacionales" OR "ensino-aprendizagem" OR "ensino-aprendizagens" OR "ensino e aprendizagem" OR "educação" OR "educational" OR "teaching-learning" OR "teaching and learning" OR "education" OR "enseñanza-aprendizaje" OR "enseñanza-aprendizajes" OR "enseñanza y aprendizaje" OR "educación")) AND TITLE-ABS-KEY("contexto educacional" OR "contextos educacionais" OR "contexto de aprendizagem" OR "contextos de aprendizagem" OR "fator contextual" OR "fatores contextuais" OR "fator situacional" OR "fatores situacionais" OR "ambiente educacional" OR "ambientes educacionais" OR "ambientes educacionales" OR "educational context" OR "educational contexts" OR "learning context" OR "learning contexts" OR "contextual factor" OR "contextual factors" OR "situational factor" OR "situational factors" OR "educational environment" OR "educational environments" OR "contexto educativo" OR "contextos educativos" OR "contexto de aprendizaje" OR "contextos de aprendizaje" OR "factor contextual" OR "factores contextuales" OR "factor situacional" OR "factores situacionales" OR "entorno educativo" OR "entornos educativos") AND PUBYEAR > 2016 AND PUBYEAR < 2027 AND (LANGUAGE(portuguese) OR LANGUAGE(english) OR LANGUAGE(spanish)) AND (DOCTYPE(ar) OR DOCTYPE(re) OR DOCTYPE(cp) OR DOCTYPE(ch))'''
+data_hora = "2026-11-25T20:34"
+retorno = 74
+registros_lidos = 74
+colecao_zotero = "8MSLYZ7E"
+status = "valida"
+justificativa_divergencia = ""
+estado = "ativa"
+
+[bases.BD2.execucoes.filtros]
+ano = "2017-2026"
+idioma = "Portuguese OR English OR Spanish"
+tipo_documental = "Article OR Review OR Conference Paper OR Book Chapter"
+
+[[bases.BD2.execucoes]]
+id = "EX4"
+identificador = "4d65a83ca9a6"
+duplicatas = []
+duplicatas_removidas = 0
+expressao = "EB5"
+texto = '''
+TITLE-ABS-KEY(("ontologia" OR "ontologias" OR "modelo conceitual" OR "modelos conceituais" OR "representação do conhecimento" OR "organização do conhecimento" OR "knowledge representation" OR "knowledge representations" OR "knowledge organization" OR "knowledge organizations" OR "conceptual model" OR "conceptual models" OR "ontology" OR "ontologies" OR "representación del conocimiento" OR "organización del conocimiento" OR "modelo conceptual" OR "modelos conceptuales" OR "ontología" OR "ontologías") W/5 ("educacional" OR "educacionais" OR "educacionales" OR "ensino-aprendizagem" OR "ensino-aprendizagens" OR "ensino e aprendizagem" OR "educação" OR "educational" OR "teaching-learning" OR "teaching and learning" OR "education" OR "enseñanza-aprendizaje" OR "enseñanza-aprendizajes" OR "enseñanza y aprendizaje" OR "educación")) AND PUBYEAR > 2016 AND PUBYEAR < 2027 AND (LANGUAGE(portuguese) OR LANGUAGE(english) OR LANGUAGE(spanish)) AND (DOCTYPE(ar) OR DOCTYPE(re) OR DOCTYPE(cp) OR DOCTYPE(ch))'''
+data_hora = "2026-11-25T20:34"
+retorno = 1082
+registros_lidos = 1082
+colecao_zotero = "RA3389TW"
+status = "valida"
+justificativa_divergencia = ""
+estado = "vencido"
+
+[bases.BD2.execucoes.filtros]
+ano = "2017-2026"
+idioma = "Portuguese OR English OR Spanish"
+tipo_documental = "Article OR Review OR Conference Paper OR Book Chapter"
+
+[[bases.BD2.execucoes]]
+id = "EX5"
+identificador = "e010f5b80107"
+duplicatas = []
+duplicatas_removidas = 0
+expressao = "EB4"
+texto = '''
+TITLE-ABS-KEY(("vocabulário controlado" OR "vocabulários controlados" OR "esquema de classificação" OR "esquemas de classificação" OR "thesaurus" OR "thesauri" OR "representação do conhecimento" OR "organização do conhecimento" OR "tesauro" OR "tesauros" OR "ontologia" OR "ontologias" OR "taxonomia" OR "taxonomias" OR "modelo conceitual" OR "modelos conceituais" OR "modelo semântico" OR "modelos semânticos" OR "framework conceitual" OR "frameworks conceituais" OR "controlled vocabulary" OR "controlled vocabularies" OR "taxonomy" OR "taxonomies" OR "classification scheme" OR "classification schemes" OR "ontology" OR "ontologies" OR "knowledge representation" OR "knowledge representations" OR "knowledge organization" OR "knowledge organizations" OR "conceptual model" OR "conceptual models" OR "vocabulario controlado" OR "vocabularios controlados" OR "taxonomía" OR "taxonomías" OR "ontología" OR "ontologías" OR "representación del conocimiento" OR "organización del conocimiento" OR "modelo conceptual" OR "modelos conceptuales" OR "sistema de clasificación" OR "sistemas de clasificación") W/5 ("ensino-aprendizagem" OR "educação" OR "ensino" OR "aprendizagem" OR "educacional" OR "educacionais" OR "teaching-learning" OR "education" OR "teaching" OR "learning" OR "enseñanza-aprendizaje" OR "educación" OR "enseñanza" OR "aprendizaje")) AND (TITLE-ABS-KEY("técnica instrucional" OR "técnicas instrucionais" OR "prática pedagógica" OR "práticas pedagógicas" OR "métodos de ensino" OR "método de ensino" OR "prática de ensino" OR "práticas de ensino" OR "prática educacional" OR "práticas educacionais" OR "prática docente" OR "práticas docentes" OR "prática instrucional" OR "práticas instrucionais" OR "técnica de ensino" OR "técnicas de ensino" OR "técnica docente" OR "técnicas docentes" OR "atividade de ensino" OR "atividades de ensino" OR "atividade educacional" OR "atividades educacionais" OR "atividade instrucional" OR "atividades instrucionais" OR "atividade docente" OR "atividades docentes" OR "intervenção de ensino" OR "intervenções de ensino" OR "intervenção educacional" OR "intervenções educacionais" OR "intervenção instrucional" OR "intervenções instrucionais" OR "intervenção docente" OR "intervenções docentes" OR "instructional technique" OR "instructional techniques" OR "pedagogical practice" OR "pedagogical practices" OR "educational practices" OR "educational practice" OR "teaching methods" OR "teaching method" OR "teaching practice" OR "teaching practices" OR "técnica instruccional" OR "técnicas instruccionales" OR "práctica docente" OR "prácticas docentes" OR "práctica pedagógica" OR "prácticas pedagógicas" OR "método de enseñanza" OR "métodos de enseñanza" OR "técnica de enseñanza" OR "técnicas de enseñanza") OR TITLE-ABS-KEY("fator situacional" OR "fatores situacionais" OR "fator de interferência" OR "fatores de interferência" OR "fatores de rendimento escolar" OR "fator de rendimento escolar" OR "contexto educacional" OR "contextos educacionais" OR "contexto de aprendizagem" OR "contextos de aprendizagem" OR "fator contextual" OR "fatores contextuais" OR "situational factor" OR "situational factors" OR "interfering factor" OR "interfering factors" OR "educational environment" OR "educational environments" OR "factor situacional" OR "factores situacionales" OR "factor de interferencia" OR "factores de interferencia" OR "ambiente educacional" OR "ambientes educacionales")) AND PUBYEAR > 2016 AND PUBYEAR < 2027 AND (LANGUAGE(portuguese) OR LANGUAGE(english) OR LANGUAGE(spanish)) AND (DOCTYPE(ar) OR DOCTYPE(re) OR DOCTYPE(cp) OR DOCTYPE(ch))'''
+data_hora = "2026-12-04T19:30:00-03:00"
+retorno = 281
+registros_lidos = 281
+colecao_zotero = "3SE825HD"
+status = "valida"
+justificativa_divergencia = ""
+estado = "ativa"
+
+[bases.BD2.execucoes.filtros]
+ano = "2017-2026"
+idioma = "Portuguese OR English OR Spanish"
+tipo_documental = "Article OR Review OR Conference Paper OR Book Chapter"
+
+[[bases.BD2.execucoes]]
+id = "EX6"
+identificador = "02388bef45cd"
+duplicatas = []
+duplicatas_removidas = 0
+expressao = "EB5"
+texto = '''
+TITLE-ABS-KEY(("vocabulário controlado" OR "vocabulários controlados" OR "esquema de classificação" OR "esquemas de classificação" OR "thesaurus" OR "thesauri" OR "representação do conhecimento" OR "organização do conhecimento" OR "tesauro" OR "tesauros" OR "ontologia" OR "ontologias" OR "taxonomia" OR "taxonomias" OR "modelo conceitual" OR "modelos conceituais" OR "modelo semântico" OR "modelos semânticos" OR "framework conceitual" OR "frameworks conceituais" OR "controlled vocabulary" OR "controlled vocabularies" OR "taxonomy" OR "taxonomies" OR "classification scheme" OR "classification schemes" OR "ontology" OR "ontologies" OR "knowledge representation" OR "knowledge representations" OR "knowledge organization" OR "knowledge organizations" OR "conceptual model" OR "conceptual models" OR "vocabulario controlado" OR "vocabularios controlados" OR "taxonomía" OR "taxonomías" OR "ontología" OR "ontologías" OR "representación del conocimiento" OR "organización del conocimiento" OR "modelo conceptual" OR "modelos conceptuales" OR "sistema de clasificación" OR "sistemas de clasificación") W/5 ("ensino-aprendizagem" OR "educação" OR "ensino" OR "aprendizagem" OR "educacional" OR "educacionais" OR "teaching-learning" OR "education" OR "teaching" OR "learning" OR "enseñanza-aprendizaje" OR "educación" OR "enseñanza" OR "aprendizaje")) AND PUBYEAR > 2016 AND PUBYEAR < 2027 AND (LANGUAGE(portuguese) OR LANGUAGE(english) OR LANGUAGE(spanish)) AND (DOCTYPE(ar) OR DOCTYPE(re) OR DOCTYPE(cp) OR DOCTYPE(ch))'''
+data_hora = "2026-12-04T19:34:00-03:00"
+retorno = 7174
+registros_lidos = 7174
+colecao_zotero = "GAA5UBVV"
+status = "valida"
+justificativa_divergencia = ""
+estado = "ativa"
+
+[bases.BD2.execucoes.filtros]
+ano = "2017-2026"
+idioma = "Portuguese OR English OR Spanish"
+tipo_documental = "Article OR Review OR Conference Paper OR Book Chapter"
+
+[bases.BD3]
+base = "eric"
+
+[[bases.BD3.execucoes]]
+id = "EX1"
+identificador = "579c6e6645c5"
+duplicatas_removidas = 12
+expressao = "EB4"
+texto = '''
+(title:thesaurus OR title:thesauri OR title:"controlled vocabulary" OR title:"controlled vocabularies" OR title:taxonomy OR title:taxonomies OR title:"classification scheme" OR title:"classification schemes" OR title:ontology OR title:ontologies OR title:"knowledge representation" OR title:"knowledge representations" OR title:"knowledge organization" OR title:"knowledge organizations" OR title:"conceptual model" OR title:"conceptual models") AND (abstract:education OR abstract:educational OR abstract:learning OR abstract:teaching OR abstract:learner OR abstract:learners) AND (abstract:"instructional technique" OR abstract:"instructional techniques" OR abstract:"pedagogical practice" OR abstract:"pedagogical practices" OR abstract:"educational practices" OR abstract:"educational practice" OR abstract:"teaching methods" OR abstract:"teaching method" OR abstract:"teaching practice" OR abstract:"teaching practices")'''
+data_hora = "2026-12-03T21:40:00-03:00"
+retorno = 67
+registros_lidos = 67
+colecao_zotero = "GM7QVY9U"
+status = "valida"
+justificativa_divergencia = ""
+estado = "ativa"
+
+[[bases.BD3.execucoes.duplicatas]]
+item = "UWGQDFJP"
+mantido = "VFXZA8GY"
+
+[[bases.BD3.execucoes.duplicatas]]
+item = "FQE9I8SA"
+mantido = "8D7WAYR4"
+
+[[bases.BD3.execucoes.duplicatas]]
+item = "I5U4L8BW"
+mantido = "6RQKNQM4"
+
+[[bases.BD3.execucoes.duplicatas]]
+item = "4T7ACGWN"
+mantido = "V4MLKTHQ"
+
+[[bases.BD3.execucoes.duplicatas]]
+item = "6N5XAHBQ"
+mantido = "ZNS9MLFM"
+
+[[bases.BD3.execucoes.duplicatas]]
+item = "YQC63TWQ"
+mantido = "8J8STHRL"
+
+[[bases.BD3.execucoes.duplicatas]]
+item = "4R3SJJZ4"
+mantido = "2JSMMCAB"
+
+[[bases.BD3.execucoes.duplicatas]]
+item = "3NSMQHVE"
+mantido = "YHRJKAGA"
+
+[[bases.BD3.execucoes.duplicatas]]
+item = "53T97PZW"
+mantido = "3YNHMCYD"
+
+[[bases.BD3.execucoes.duplicatas]]
+item = "G8IS2BW6"
+mantido = "IT2GDNI3"
+
+[[bases.BD3.execucoes.duplicatas]]
+item = "59IYRKH2"
+mantido = "LGD8NQXQ"
+
+[[bases.BD3.execucoes.duplicatas]]
+item = "3SSVL72S"
+mantido = "Y3FDVZ6J"
+
+[bases.BD3.execucoes.filtros]
+
+[[bases.BD3.execucoes]]
+id = "EX2"
+identificador = "d0efa428ab4f"
+duplicatas_removidas = 4
+expressao = "EB4"
+texto = '''
+(title:thesaurus OR title:thesauri OR title:"controlled vocabulary" OR title:"controlled vocabularies" OR title:taxonomy OR title:taxonomies OR title:"classification scheme" OR title:"classification schemes" OR title:ontology OR title:ontologies OR title:"knowledge representation" OR title:"knowledge representations" OR title:"knowledge organization" OR title:"knowledge organizations" OR title:"conceptual model" OR title:"conceptual models") AND (abstract:education OR abstract:educational OR abstract:learning OR abstract:teaching OR abstract:learner OR abstract:learners) AND (abstract:"situational factor" OR abstract:"situational factors" OR abstract:"interfering factor" OR abstract:"interfering factors" OR abstract:"educational environment" OR abstract:"educational environments")'''
+data_hora = "2026-12-03T21:40:00-03:00"
+retorno = 10
+registros_lidos = 10
+colecao_zotero = "87WUZK8C"
+status = "valida"
+justificativa_divergencia = ""
+estado = "ativa"
+
+[[bases.BD3.execucoes.duplicatas]]
+item = "Q769NYBM"
+mantido = "7YFG7ULY"
+
+[[bases.BD3.execucoes.duplicatas]]
+item = "ACV8A88B"
+mantido = "Z9BNQFJE"
+
+[[bases.BD3.execucoes.duplicatas]]
+item = "MPGCSD94"
+mantido = "GWRNJF9Z"
+
+[[bases.BD3.execucoes.duplicatas]]
+item = "JBWH7DNE"
+mantido = "ILNRJRC4"
+
+[bases.BD3.execucoes.filtros]
+
+[[bases.BD3.execucoes]]
+id = "EX3"
+identificador = "4a86e49fded0"
+duplicatas = []
+duplicatas_removidas = 0
+expressao = "EB4"
+texto = '''
+(abstract:"controlled vocabulary" OR abstract:"controlled vocabularies" OR abstract:"metadata schema" OR abstract:thesauri OR abstract:"ontology engineering" OR abstract:"ontology design pattern") AND (abstract:education OR abstract:educational OR abstract:learning OR abstract:teaching OR abstract:learner OR abstract:learners) AND (abstract:"instructional technique" OR abstract:"instructional techniques" OR abstract:"pedagogical practice" OR abstract:"pedagogical practices" OR abstract:"educational practices" OR abstract:"educational practice" OR abstract:"teaching methods" OR abstract:"teaching method" OR abstract:"teaching practice" OR abstract:"teaching practices")'''
+data_hora = "2026-12-03T21:40:00-03:00"
+retorno = 7
+registros_lidos = 7
+colecao_zotero = "ZGPWUIPL"
+status = "valida"
+justificativa_divergencia = ""
+estado = "ativa"
+
+[bases.BD3.execucoes.filtros]
+
+[[bases.BD3.execucoes]]
+id = "EX4"
+identificador = "7e713c789f2d"
+duplicatas = []
+duplicatas_removidas = 0
+expressao = "EB5"
+texto = '''
+(title:thesaurus OR title:thesauri OR title:"controlled vocabulary" OR title:"controlled vocabularies" OR title:taxonomy OR title:taxonomies OR title:"classification scheme" OR title:"classification schemes" OR title:ontology OR title:ontologies OR title:"knowledge representation" OR title:"knowledge representations" OR title:"knowledge organization" OR title:"knowledge organizations" OR title:"conceptual model" OR title:"conceptual models") AND (abstract:education OR abstract:educational OR abstract:learning OR abstract:teaching OR abstract:learner OR abstract:learners)'''
+data_hora = "2026-12-03T21:40:00-03:00"
+retorno = 1515
+registros_lidos = 200
+colecao_zotero = "A6MR8CQR"
+status = "divergente_justificada"
+justificativa_divergencia = "lote 1 de 8 da exportação da consulta 5a (consulta única); retorno total da consulta = 1515, soma dos lotes exportados; a ERIC exporta até 200 registros por lote (BD3/sd15-2026-11-26)"
+estado = "ativa"
+
+[bases.BD3.execucoes.filtros]
+
+[[bases.BD3.execucoes]]
+id = "EX5"
+identificador = "21a6aeca7e82"
+duplicatas = []
+duplicatas_removidas = 0
+expressao = "EB5"
+texto = '''
+(title:thesaurus OR title:thesauri OR title:"controlled vocabulary" OR title:"controlled vocabularies" OR title:taxonomy OR title:taxonomies OR title:"classification scheme" OR title:"classification schemes" OR title:ontology OR title:ontologies OR title:"knowledge representation" OR title:"knowledge representations" OR title:"knowledge organization" OR title:"knowledge organizations" OR title:"conceptual model" OR title:"conceptual models") AND (abstract:education OR abstract:educational OR abstract:learning OR abstract:teaching OR abstract:learner OR abstract:learners)'''
+data_hora = "2026-12-03T21:40:00-03:00"
+retorno = 1515
+registros_lidos = 200
+colecao_zotero = "YHL2GUTP"
+status = "divergente_justificada"
+justificativa_divergencia = "lote 2 de 8 da exportação da consulta 5a (consulta única); retorno total da consulta = 1515, soma dos lotes exportados; a ERIC exporta até 200 registros por lote (BD3/sd15-2026-11-26)"
+estado = "ativa"
+
+[bases.BD3.execucoes.filtros]
+
+[[bases.BD3.execucoes]]
+id = "EX6"
+identificador = "2932275a4604"
+duplicatas = []
+duplicatas_removidas = 0
+expressao = "EB5"
+texto = '''
+(title:thesaurus OR title:thesauri OR title:"controlled vocabulary" OR title:"controlled vocabularies" OR title:taxonomy OR title:taxonomies OR title:"classification scheme" OR title:"classification schemes" OR title:ontology OR title:ontologies OR title:"knowledge representation" OR title:"knowledge representations" OR title:"knowledge organization" OR title:"knowledge organizations" OR title:"conceptual model" OR title:"conceptual models") AND (abstract:education OR abstract:educational OR abstract:learning OR abstract:teaching OR abstract:learner OR abstract:learners)'''
+data_hora = "2026-12-03T21:40:00-03:00"
+retorno = 1515
+registros_lidos = 200
+colecao_zotero = "Y2EC3CQY"
+status = "divergente_justificada"
+justificativa_divergencia = "lote 3 de 8 da exportação da consulta 5a (consulta única); retorno total da consulta = 1515, soma dos lotes exportados; a ERIC exporta até 200 registros por lote (BD3/sd15-2026-11-26)"
+estado = "ativa"
+
+[bases.BD3.execucoes.filtros]
+
+[[bases.BD3.execucoes]]
+id = "EX7"
+identificador = "0fefcab2aa3a"
+duplicatas = []
+duplicatas_removidas = 0
+expressao = "EB5"
+texto = '''
+(title:thesaurus OR title:thesauri OR title:"controlled vocabulary" OR title:"controlled vocabularies" OR title:taxonomy OR title:taxonomies OR title:"classification scheme" OR title:"classification schemes" OR title:ontology OR title:ontologies OR title:"knowledge representation" OR title:"knowledge representations" OR title:"knowledge organization" OR title:"knowledge organizations" OR title:"conceptual model" OR title:"conceptual models") AND (abstract:education OR abstract:educational OR abstract:learning OR abstract:teaching OR abstract:learner OR abstract:learners)'''
+data_hora = "2026-12-03T21:40:00-03:00"
+retorno = 1515
+registros_lidos = 200
+colecao_zotero = "FYQWRVR9"
+status = "divergente_justificada"
+justificativa_divergencia = "lote 4 de 8 da exportação da consulta 5a (consulta única); retorno total da consulta = 1515, soma dos lotes exportados; a ERIC exporta até 200 registros por lote (BD3/sd15-2026-11-26)"
+estado = "ativa"
+
+[bases.BD3.execucoes.filtros]
+
+[[bases.BD3.execucoes]]
+id = "EX8"
+identificador = "83238c5493d7"
+duplicatas = []
+duplicatas_removidas = 0
+expressao = "EB5"
+texto = '''
+(title:thesaurus OR title:thesauri OR title:"controlled vocabulary" OR title:"controlled vocabularies" OR title:taxonomy OR title:taxonomies OR title:"classification scheme" OR title:"classification schemes" OR title:ontology OR title:ontologies OR title:"knowledge representation" OR title:"knowledge representations" OR title:"knowledge organization" OR title:"knowledge organizations" OR title:"conceptual model" OR title:"conceptual models") AND (abstract:education OR abstract:educational OR abstract:learning OR abstract:teaching OR abstract:learner OR abstract:learners)'''
+data_hora = "2026-12-03T21:40:00-03:00"
+retorno = 1515
+registros_lidos = 200
+colecao_zotero = "2TWDBSTN"
+status = "divergente_justificada"
+justificativa_divergencia = "lote 5 de 8 da exportação da consulta 5a (consulta única); retorno total da consulta = 1515, soma dos lotes exportados; a ERIC exporta até 200 registros por lote (BD3/sd15-2026-11-26)"
+estado = "ativa"
+
+[bases.BD3.execucoes.filtros]
+
+[[bases.BD3.execucoes]]
+id = "EX9"
+identificador = "4cc0b6d6c568"
+duplicatas = []
+duplicatas_removidas = 0
+expressao = "EB5"
+texto = '''
+(title:thesaurus OR title:thesauri OR title:"controlled vocabulary" OR title:"controlled vocabularies" OR title:taxonomy OR title:taxonomies OR title:"classification scheme" OR title:"classification schemes" OR title:ontology OR title:ontologies OR title:"knowledge representation" OR title:"knowledge representations" OR title:"knowledge organization" OR title:"knowledge organizations" OR title:"conceptual model" OR title:"conceptual models") AND (abstract:education OR abstract:educational OR abstract:learning OR abstract:teaching OR abstract:learner OR abstract:learners)'''
+data_hora = "2026-12-03T21:40:00-03:00"
+retorno = 1515
+registros_lidos = 200
+colecao_zotero = "KYHY7Q8P"
+status = "divergente_justificada"
+justificativa_divergencia = "lote 6 de 8 da exportação da consulta 5a (consulta única); retorno total da consulta = 1515, soma dos lotes exportados; a ERIC exporta até 200 registros por lote (BD3/sd15-2026-11-26)"
+estado = "ativa"
+
+[bases.BD3.execucoes.filtros]
+
+[[bases.BD3.execucoes]]
+id = "EX10"
+identificador = "df66837aed6e"
+duplicatas = []
+duplicatas_removidas = 0
+expressao = "EB5"
+texto = '''
+(title:thesaurus OR title:thesauri OR title:"controlled vocabulary" OR title:"controlled vocabularies" OR title:taxonomy OR title:taxonomies OR title:"classification scheme" OR title:"classification schemes" OR title:ontology OR title:ontologies OR title:"knowledge representation" OR title:"knowledge representations" OR title:"knowledge organization" OR title:"knowledge organizations" OR title:"conceptual model" OR title:"conceptual models") AND (abstract:education OR abstract:educational OR abstract:learning OR abstract:teaching OR abstract:learner OR abstract:learners)'''
+data_hora = "2026-12-03T21:40:00-03:00"
+retorno = 1515
+registros_lidos = 200
+colecao_zotero = "8QVWKGF5"
+status = "divergente_justificada"
+justificativa_divergencia = "lote 7 de 8 da exportação da consulta 5a (consulta única); retorno total da consulta = 1515, soma dos lotes exportados; a ERIC exporta até 200 registros por lote (BD3/sd15-2026-11-26)"
+estado = "ativa"
+
+[bases.BD3.execucoes.filtros]
+
+[[bases.BD3.execucoes]]
+id = "EX11"
+identificador = "ecdf29ddadad"
+duplicatas = []
+duplicatas_removidas = 0
+expressao = "EB5"
+texto = '''
+(title:thesaurus OR title:thesauri OR title:"controlled vocabulary" OR title:"controlled vocabularies" OR title:taxonomy OR title:taxonomies OR title:"classification scheme" OR title:"classification schemes" OR title:ontology OR title:ontologies OR title:"knowledge representation" OR title:"knowledge representations" OR title:"knowledge organization" OR title:"knowledge organizations" OR title:"conceptual model" OR title:"conceptual models") AND (abstract:education OR abstract:educational OR abstract:learning OR abstract:teaching OR abstract:learner OR abstract:learners)'''
+data_hora = "2026-12-03T21:40:00-03:00"
+retorno = 1515
+registros_lidos = 115
+colecao_zotero = "ZWQH3QBC"
+status = "divergente_justificada"
+justificativa_divergencia = "lote 8 de 8 da exportação da consulta 5a (consulta única); retorno total da consulta = 1515, soma dos lotes exportados; a ERIC exporta até 200 registros por lote (BD3/sd15-2026-11-26)"
+estado = "ativa"
+
+[bases.BD3.execucoes.filtros]
+
+[[bases.BD3.execucoes]]
+id = "EX12"
+identificador = "108c3ff39743"
+duplicatas = []
+duplicatas_removidas = 0
+expressao = "EB5"
+texto = '''
+(abstract:"controlled vocabulary" OR abstract:"controlled vocabularies" OR abstract:"metadata schema" OR abstract:thesauri OR abstract:"ontology engineering" OR abstract:"ontology design pattern") AND (abstract:education OR abstract:educational OR abstract:learning OR abstract:teaching OR abstract:learner OR abstract:learners)'''
+data_hora = "2026-12-03T21:40:00-03:00"
+retorno = 130
+registros_lidos = 130
+colecao_zotero = "HZ6NGFIS"
+status = "valida"
+justificativa_divergencia = ""
+estado = "ativa"
+
+[bases.BD3.execucoes.filtros]
+
+[[bases.BD3.execucoes]]
+id = "EX13"
+identificador = "36bf1a8a7d40"
+duplicatas = []
+duplicatas_removidas = 0
+expressao = "EB4"
+texto = '''
+(abstract:"controlled vocabulary" OR abstract:"controlled vocabularies" OR abstract:"metadata schema" OR abstract:thesauri OR abstract:"ontology engineering" OR abstract:"ontology design pattern") AND (abstract:education OR abstract:educational OR abstract:learning OR abstract:teaching OR abstract:learner OR abstract:learners) AND (abstract:"situational factor" OR abstract:"situational factors" OR abstract:"interfering factor" OR abstract:"interfering factors" OR abstract:"educational environment" OR abstract:"educational environments")'''
+data_hora = "2026-12-03T21:40:00-03:00"
+retorno = 0
+registros_lidos = 0
+colecao_zotero = ""
+status = "valida"
+justificativa_divergencia = ""
+estado = "ativa"
+
+[bases.BD3.execucoes.filtros]
+
+[bases.BD4]
+base = "brapci"
+
+[[bases.BD4.execucoes]]
+id = "EX1"
+identificador = "ec2af97254d8"
+duplicatas = []
+duplicatas_removidas = 0
+expressao = "EB4"
+texto = '''
+("vocabulário controlado" OR "vocabulários controlados" OR "esquema de classificação" OR "esquemas de classificação" OR "thesaurus" OR "thesauri" OR "representação do conhecimento" OR "organização do conhecimento" OR "tesauro" OR "tesauros" OR "ontologia" OR "ontologias" OR "taxonomia" OR "taxonomias" OR "modelo conceitual" OR "modelos conceituais" OR "modelo semântico" OR "modelos semânticos" OR "framework conceitual" OR "frameworks conceituais" OR "controlled vocabulary" OR "controlled vocabularies" OR "taxonomy" OR "taxonomies" OR "classification scheme" OR "classification schemes" OR "ontology" OR "ontologies" OR "knowledge representation" OR "knowledge representations" OR "knowledge organization" OR "knowledge organizations" OR "conceptual model" OR "conceptual models") AND ("ensino-aprendizagem" OR "educação" OR "ensino" OR "aprendizagem" OR "educacional" OR "educacionais") AND (("técnica instrucional" OR "técnicas instrucionais" OR "prática pedagógica" OR "práticas pedagógicas" OR "métodos de ensino" OR "método de ensino" OR "prática de ensino" OR "práticas de ensino" OR "prática educacional" OR "práticas educacionais" OR "prática docente" OR "práticas docentes" OR "prática instrucional" OR "práticas instrucionais" OR "técnica de ensino" OR "técnicas de ensino" OR "técnica docente" OR "técnicas docentes" OR "atividade de ensino" OR "atividades de ensino" OR "atividade educacional" OR "atividades educacionais" OR "atividade instrucional" OR "atividades instrucionais" OR "atividade docente" OR "atividades docentes" OR "intervenção de ensino" OR "intervenções de ensino" OR "intervenção educacional" OR "intervenções educacionais" OR "intervenção instrucional" OR "intervenções instrucionais" OR "intervenção docente" OR "intervenções docentes") OR ("fator situacional" OR "fatores situacionais" OR "fator de interferência" OR "fatores de interferência" OR "fatores de rendimento escolar" OR "fator de rendimento escolar" OR "contexto educacional" OR "contextos educacionais" OR "contexto de aprendizagem" OR "contextos de aprendizagem" OR "fator contextual" OR "fatores contextuais"))'''
+data_hora = "2026-12-03T21:50:00-03:00"
+retorno = 10
+registros_lidos = 10
+colecao_zotero = "AJC8VUYF"
+status = "valida"
+justificativa_divergencia = ""
+estado = "ativa"
+
+[bases.BD4.execucoes.filtros]
+ano = "2017-2026"
+
+[[bases.BD4.execucoes]]
+id = "EX2"
+identificador = "221740e9dca9"
+duplicatas = []
+duplicatas_removidas = 0
+expressao = "EB5"
+texto = '''
+("vocabulário controlado" OR "vocabulários controlados" OR "esquema de classificação" OR "esquemas de classificação" OR "thesaurus" OR "thesauri" OR "representação do conhecimento" OR "organização do conhecimento" OR "tesauro" OR "tesauros" OR "ontologia" OR "ontologias" OR "taxonomia" OR "taxonomias" OR "modelo conceitual" OR "modelos conceituais" OR "modelo semântico" OR "modelos semânticos" OR "framework conceitual" OR "frameworks conceituais" OR "controlled vocabulary" OR "controlled vocabularies" OR "taxonomy" OR "taxonomies" OR "classification scheme" OR "classification schemes" OR "ontology" OR "ontologies" OR "knowledge representation" OR "knowledge representations" OR "knowledge organization" OR "knowledge organizations" OR "conceptual model" OR "conceptual models") AND ("ensino-aprendizagem" OR "educação" OR "ensino" OR "aprendizagem" OR "educacional" OR "educacionais")'''
+data_hora = "2026-12-03T21:50:00-03:00"
+retorno = 199
+registros_lidos = 199
+colecao_zotero = "AL8BA44Z"
+status = "valida"
+justificativa_divergencia = ""
+estado = "ativa"
+
+[bases.BD4.execucoes.filtros]
+ano = "2017-2026"

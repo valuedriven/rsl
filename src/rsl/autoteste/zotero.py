@@ -19,6 +19,7 @@ Prova, cada caso exigindo a reprovação ou o comportamento esperado:
 """
 
 import contextlib
+import tomllib
 import copy
 import io
 import json
@@ -32,6 +33,7 @@ import urllib.parse
 from .. import doi as _doi
 from .. import metadados as OA
 from .. import zotero as Z
+from ..busca.registro_toml import escreve as escreve_registro
 from ..busca import Busca
 from ..busca import execucao as E
 from ..config import RAIZ, Configuracao, relativo
@@ -232,15 +234,14 @@ def _contexto_das_versoes(ctx, pasta, registro):
     temporarios_em(dado, pathlib.Path(pasta) / "tmp", zotero="zotero.json")
     dado["zotero"]["acesso"] = "web"
     copia_da_entidade(dado, "execucao", pathlib.Path(pasta) / "execucao")
-    dado["execucao"]["registro"] = str(pathlib.Path(pasta) / "execucao" / "registro.json")
+    dado["execucao"]["registro"] = str(pathlib.Path(pasta) / "execucao" / "registro.toml")
     origem = ctx.config.caminho("temporarios.zotero")
     if origem.exists():
         pathlib.Path(dado["temporarios"]["zotero"]).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(origem, pathlib.Path(dado["temporarios"]["zotero"]))
     cfg = Configuracao(dado, ctx.config.arquivo)
     cx = ctx.com_config(cfg)
-    pathlib.Path(dado["execucao"]["registro"]).write_text(json.dumps(registro),
-                                                          encoding="utf-8")
+    escreve_registro(pathlib.Path(dado["execucao"]["registro"]), registro)
     return cx, Busca(cx)
 
 
@@ -313,7 +314,7 @@ def _movimentacao_e_expurgo(ctx, g):
             srv.recusa_patch = True
             cod, msgs, saida = _calado(lambda: E.cmd_versoes(
                 cx, types.SimpleNamespace(base=None, expressao=None, gravar=True)))
-            estado = json.loads(bx.registro.read_text(encoding="utf-8"))["bases"][bd][
+            estado = tomllib.loads(bx.registro.read_text(encoding="utf-8"))["bases"][bd][
                 "execucoes"][0]["estado"]
             g.testa("movimentação: falha no Zotero depois do registro sai com FONTE_EXTERNA, "
                     "nomeia a coleção e remete a `execucoes versoes --gravar`, sem desfazer o "
@@ -357,7 +358,7 @@ def _movimentacao_e_expurgo(ctx, g):
                     f"{cod.name} {msgs[:1]} {saida[-300:]}")
             cod, msgs, saida = _calado(lambda: E.cmd_expurgar(
                 cx, types.SimpleNamespace(base=None, expressao=None, gravar=True)))
-            reg = json.loads(bx.registro.read_text(encoding="utf-8"))
+            reg = tomllib.loads(bx.registro.read_text(encoding="utf-8"))
             ex = reg["bases"][bd]["execucoes"]
             vencida = next(x for x in ex if x["id"] == "EXV")
             pedidos = [(m, u, q) for m, u, _c, q in srv.pedidos]
@@ -440,7 +441,7 @@ def _movimentacao_e_expurgo(ctx, g):
         try:
             cod, msgs, saida = _calado(lambda: E.cmd_expurgar(
                 cx, types.SimpleNamespace(base=None, expressao=None, gravar=True)))
-            estado = json.loads(bx.registro.read_text(encoding="utf-8"))["bases"][bd][
+            estado = tomllib.loads(bx.registro.read_text(encoding="utf-8"))["bases"][bd][
                 "execucoes"][0]["estado"]
             g.testa("expurgo: versão da biblioteca alterada entre lotes interrompe com "
                     "FONTE_EXTERNA, nomeia o lote não executado e não repete",
@@ -1504,8 +1505,8 @@ def _complementar_busca(cx, g, biblioteca, colecao, sementes):
 
     # Alvo por base: as execuções válidas da EB4 da WoS; a vencida aparece como excluída.
     pasta_reg = cx.config.caminho("temporarios.pasta")
-    arq_reg = pasta_reg / "registro_complemento.json"
-    arq_reg.write_text(json.dumps({"bases": {"BD1": {"base": "wos", "execucoes": [
+    arq_reg = pasta_reg / "registro_complemento.toml"
+    escreve_registro(arq_reg, {"bases": {"BD1": {"base": "wos", "execucoes": [
         {"id": "EB4EX1", "expressao": "EB4", "texto": "T", "filtros": {},
          "data_hora": "2026-01-01T00:00", "retorno": len(itens),
          "registros_lidos": len(itens), "colecao_zotero": colecao,
@@ -1513,7 +1514,7 @@ def _complementar_busca(cx, g, biblioteca, colecao, sementes):
         {"id": "EB4EX2", "expressao": "EB4", "texto": "T", "filtros": {},
          "data_hora": "2026-01-01T00:01", "retorno": 1, "registros_lidos": 1,
          "colecao_zotero": colecao, "duplicatas_removidas": 0, "duplicatas": [],
-         "status": "valida", "estado": "vencido"}]}}}), encoding="utf-8")
+         "status": "valida", "estado": "vencido"}]}}})
     cx_base = cx.com_config(Configuracao(
         cx.config.com("execucao.registro", str(arq_reg)), cx.config.arquivo))
     srv_base = Servidor(biblioteca, colecao, copy.deepcopy(itens))

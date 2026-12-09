@@ -70,6 +70,19 @@ def casos(ctx, g):
     testa("`[relato] protocolo` fora da pasta do relato",
           valida(cfg.com("relato.protocolo", cfg.valor("protocolo.geral"))),
           ("[relato] protocolo", "[relato] pasta"))
+    # Registro das execuções em JSON: reprova nomeando a chave e o formato TOML, em caixa baixa
+    # e alta; com a recusa desligada, o caso deixa de reprovar.
+    for ext in (".json", ".JSON"):
+        dado = cfg.com("execucao.registro", f"execucao/auditoria_corpus/registro{ext}")
+        testa(f"registro das execuções com extensão `{ext}`", valida(dado),
+              ("[execucao] registro", "TOML"))
+        C.RECUSA_REGISTRO_JSON = False
+        try:
+            cod_sem, _msgs = resultado(valida(dado))
+        finally:
+            C.RECUSA_REGISTRO_JSON = True
+        g.testa(f"com a recusa desligada, o caso falha: registro com extensão `{ext}`",
+                cod_sem == Saida.OK, f"{cod_sem}")
     testa("registro de consultas ausente", valida(cfg.sem("execucao.consultas")),
           "execucao.consultas")
     testa("arquivo de termos ausente", valida(cfg.sem("protocolo.termos")),
