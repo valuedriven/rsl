@@ -29,6 +29,17 @@ def aceito(tabela):
     return R.aceite(tabela) is True
 
 
+def so_sugestoes(tabela):
+    """O termo foi consultado e só tem sugestões: `termos_localizados` com itens (diferente de
+    `["sem sugestões"]`) e sem recomendação. Não há o que aceitar: o aceite é opcional (`true`
+    adota a sugestão; `false` ou ausente mantêm o termo), e o termo não é pendência nem é
+    relatado pela linha. Nomeada para que o autoteste a desligue e prove que os casos falhariam."""
+    return (R.consultado(tabela)
+            and bool(tabela.get("termos_localizados"))
+            and not R.sem_sugestoes(tabela)
+            and not (tabela.get("recomendacao") or "").strip())
+
+
 def linha_da_tabela(tabela):
     """Linha interna esperada para a tabela de um termo, ou None."""
     if not aceito(tabela):
@@ -37,10 +48,11 @@ def linha_da_tabela(tabela):
 
 
 def aceitos_sem_recomendacao(tabelas):
-    """{(faceta, idioma, termo normalizado)} dos termos com `aceite_ReT = true` e sem
-    recomendação de linha: o aceite do ReT decide a posição, e não há o que relatar."""
+    """{(faceta, idioma, termo normalizado)} dos termos sem o que relatar pela linha: com
+    `aceite_ReT = true` e sem recomendação de linha (o aceite decide a posição) ou só com
+    sugestões, qualquer que seja o aceite."""
     return {R.chave_de(t) for t in tabelas or []
-            if aceito(t) and linha_da_tabela(t) is None}
+            if (aceito(t) and linha_da_tabela(t) is None) or so_sugestoes(t)}
 
 
 def registro(ctx):
@@ -72,5 +84,7 @@ def esperada(mapa, fid, idioma, termo):
 
 def sem_aceite(d, tabelas):
     """Tabelas, sincronizadas com o quadro, de termo ainda sem decisão do ReT (inclusive o
-    aguardando consulta). `aceite_ReT = false` é decisão e não entra."""
-    return [t for t in R.sincroniza(d, tabelas or []) if not R.decidido(t)]
+    aguardando consulta). `aceite_ReT = false` é decisão e não entra; o termo só com
+    sugestões (`so_sugestoes`) não é pendência de aceite e não entra."""
+    return [t for t in R.sincroniza(d, tabelas or [])
+            if not R.decidido(t) and not so_sugestoes(t)]
