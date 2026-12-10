@@ -3,20 +3,19 @@
 ### Requirement: Comandos canônicos por entidade
 Os subcomandos canônicos SHALL ser estes, cada um na forma `<componente> <verbo> [opções]`:
 
-- `revisao mostrar`, `revisao avaliar`, `revisao validar` e `revisao atualizar`;
-- `codigo validar`;
-- `pendencias mostrar`;
+- `projeto mostrar`, `projeto avaliar`, `projeto validar`, `projeto gerar` e
+  `projeto atualizar`;
 - `protocolo validar` e `protocolo gerar`;
-- `guia gerar`;
-- `termos validar`, `termos padronizar`, `termos migrar`, `termos buscar` e `termos sugerir`;
-- `expressoes gerar`, `expressoes ensaiar` e `expressoes contar`;
+- `termos validar`, `termos padronizar`, `termos migrar`, `termos buscar`, `termos sugerir`
+  e `termos ensaiar`;
+- `expressoes gerar` e `expressoes contar`;
 - `sementes sincronizar`;
-- `execucao validar`;
 - `buscas iniciar`, `buscas gerar`, `buscas sondar`, `buscas importar`, `buscas obter`,
-  `buscas versionar`, `buscas expurgar`, `buscas medir`, `buscas diagnosticar` e
-  `buscas simular`;
-- `corpus deduplicar`, `corpus complementar`, `corpus derivar`, `corpus filtrar` e
-  `corpus contar`.
+  `buscas versionar`, `buscas expurgar` e `buscas validar`;
+- `indicadores gerar`, `indicadores medir`, `indicadores diagnosticar` e
+  `indicadores simular`;
+- `corpus deduplicar`, `corpus complementar`, `corpus derivar`, `corpus filtrar`,
+  `corpus contar` e `corpus validar`.
 
 Nenhum subcomando SHALL receber argumento posicional: base, expressão, arquivo, sondagem,
 faceta, idioma, termo e componente da cascata são opções nomeadas.
@@ -30,8 +29,8 @@ faceta, idioma, termo e componente da cascata são opções nomeadas.
 - **THEN** a saída tem o código USO, nenhuma pasta é criada, e a mensagem indica `--base`
 
 ### Requirement: Lista fechada de componentes
-O componente de todo subcomando SHALL ser um desta lista: `revisao`, `codigo`, `pendencias`,
-`protocolo`, `guia`, `termos`, `expressoes`, `sementes`, `execucao`, `buscas` e `corpus`.
+O componente de todo subcomando SHALL ser um desta lista: `projeto`, `protocolo`, `termos`,
+`expressoes`, `sementes`, `buscas`, `indicadores` e `corpus`.
 Componente fora da lista MUST terminar com o código USO, sem executar operação e sem gravar,
 sem encaminhar a outro comando e sem alias. Componente novo exige incluí-lo nesta lista.
 
@@ -41,30 +40,34 @@ sem encaminhar a outro comando e sem alias. Componente novo exige incluí-lo nes
 - **THEN** a conferência reprova, nomeando o componente
 
 ### Requirement: Atributo como opção
-O que um verbo mede, gera, diagnostica, simula, ensaia, mostra ou valida dentro do componente
-SHALL ser escolhido por uma opção sem valor, o atributo. Quando o verbo tem mais de um
-atributo no componente, exatamente um MUST ser dado; nenhum ou mais de um MUST terminar com
-USO, e a mensagem MUST listar os atributos aceitos. Um atributo escolhe o objeto, nunca o
-verbo, e as opções aceitas dependem do atributo: opção alheia ao atributo escolhido MUST
-terminar com USO.
+Sem atributo, o verbo SHALL atuar sobre o próprio componente; o atributo, opção sem valor,
+SHALL escolher outro objeto dentro dele. Verbo que não atua sobre o próprio componente MUST
+receber exatamente um atributo; sem atributo, ou com mais de um em qualquer verbo, MUST
+terminar com USO, listando os atributos aceitos. Opção que só muda a apresentação do mesmo
+objeto não é atributo. Opção alheia ao atributo escolhido MUST terminar com USO.
 
 #### Scenario: Atributo obrigatório
-- **WHEN** se executa `python3 -m rsl buscas medir`
+- **WHEN** se executa `python3 -m rsl indicadores medir`
 - **THEN** a saída tem o código USO e lista `--recuperacao`, `--fidelidade` e
   `--sensibilidade`
 
 #### Scenario: Atributos em conflito
-- **WHEN** se executa `python3 -m rsl buscas medir --recuperacao --sensibilidade --base wos`
+- **WHEN** se executa `python3 -m rsl indicadores medir --recuperacao --sensibilidade --base wos`
 - **THEN** a saída tem o código USO, e nada é medido nem gravado
 
 #### Scenario: Opção alheia ao atributo
-- **WHEN** se executa `python3 -m rsl buscas medir --recuperacao --termo X`
+- **WHEN** se executa `python3 -m rsl indicadores medir --recuperacao --termo X`
 - **THEN** a saída tem o código USO, porque `--termo` só vale com `--sensibilidade` em
-  `buscas simular`
+  `indicadores simular`
 
 #### Scenario: Ajuda por atributo
-- **WHEN** se executa `python3 -m rsl buscas medir -h`
+- **WHEN** se executa `python3 -m rsl indicadores medir -h`
 - **THEN** a ajuda lista cada atributo com as opções que ele aceita
+
+#### Scenario: Verbo sobre o próprio componente
+- **WHEN** se executa `python3 -m rsl projeto mostrar --etapas`
+- **THEN** a saída é o estado do projeto na vista de etapas, sem exigir atributo, e
+  `projeto mostrar --configuracao --pendencias` sai com USO
 
 ### Requirement: Uma regra por opção
 Uma opção SHALL ter o mesmo nome, o mesmo placeholder, a mesma aridade e o mesmo significado
@@ -93,7 +96,7 @@ sozinho (`--retorno RETORNO`). Em particular:
   não muda
 
 #### Scenario: Opção antiga de nova baixa
-- **WHEN** se executa `python3 -m rsl buscas medir --recuperacao --force`
+- **WHEN** se executa `python3 -m rsl indicadores medir --recuperacao --force`
 - **THEN** a saída tem o código USO e a mensagem indica `--rebaixar`
 
 #### Scenario: Prova por construção
@@ -113,6 +116,34 @@ instantâneo que ele lê. `--instantaneo` MUST NOT ser aceito.
 #### Scenario: Opção antiga do instantâneo
 - **WHEN** se executa `python3 -m rsl corpus contar --instantaneo`
 - **THEN** a saída tem o código USO e a mensagem indica `--copia`
+
+### Requirement: Repartição das conferências
+Cada conferência de `documentos validar` e de `dados validar` SHALL continuar, sem mudar a
+regra que aplica, no comando do componente do arquivo que ela pode reprovar:
+`protocolo validar`, `buscas validar`, `corpus validar`, `projeto validar --configuracao` ou
+`projeto validar --dependencias`. A conferência das bases SHALL seguir a regra mais
+estrita das duas de hoje, a de `documentos validar`. O autoteste SHALL provar que cada
+conferência repartida reprova no comando de destino.
+
+#### Scenario: Procedimento gravado defasado
+- **WHEN** o procedimento gravado de uma base difere da geração
+- **THEN** `buscas validar --base` dessa base reprova, e `protocolo validar` não acusa o
+  procedimento
+
+#### Scenario: Arquivo fora das chaves da entidade
+- **WHEN** a pasta de uma entidade contém um arquivo que nenhuma chave do `config.toml` nomeia
+- **THEN** `projeto validar --configuracao` reprova, nomeando o arquivo
+
+### Requirement: Componentes do protocolo na validação
+`protocolo validar` sem atributo SHALL executar todas as conferências do protocolo; com
+`--termos`, `--expressoes`, `--criterios`, `--fontes`, `--questoes` ou `--sementes`, SHALL
+executar só as do componente. Nenhum desses componentes SHALL ter `validar` próprio, exceto
+`termos validar`, que é a validação terminológica.
+
+#### Scenario: Componente do protocolo
+- **WHEN** um critério de elegibilidade está sem justificativa
+- **THEN** `protocolo validar` e `protocolo validar --criterios` reprovam, e
+  `protocolo validar --sementes` não acusa o critério
 
 ### Requirement: Escrita só com --gravar
 Todo subcomando que grava em arquivo de `[protocolo]`, `[gestao]` ou `[execucao]`, ou no
@@ -145,9 +176,9 @@ documento JSON na saída padrão, com o mesmo código de saída da forma textual
   `protocolo validar`
 
 ### Requirement: Nomes retirados pela organização por entidade
-Os componentes `documentos`, `dados`, `gramatica`, `projeto`, `dependencias`, `autoteste`,
-`configuracao`, `versoes`, `strings`, `catalogo`, `cobertura`, `recuperacao`, `fidelidade`,
-`sensibilidade`, `indicadores`, `base`, `sondagem`, `execucoes`, `registros` e `filtragem`,
+Os componentes `documentos`, `dados`, `gramatica`, `pendencias`, `dependencias`,
+`autoteste`, `configuracao`, `versoes`, `strings`, `catalogo`, `cobertura`, `recuperacao`,
+`fidelidade`, `sensibilidade`, `base`, `sondagem`, `execucoes`, `registros` e `filtragem`,
 e as ações `expressoes derivar`, `execucoes versoes` e `autoteste executar`, MUST terminar com
 o código USO, sem executar operação e sem gravar, sem encaminhar ao comando novo e sem alias.
 O autoteste SHALL provar a recusa de um comando de cada componente retirado, com contraprova
@@ -156,7 +187,7 @@ cópia da tabela.
 
 #### Scenario: Medição pelo componente antigo
 - **WHEN** se executa `python3 -m rsl recuperacao medir`
-- **THEN** a saída tem o código USO, nada é medido, e `buscas medir --recuperacao` é aceito
+- **THEN** a saída tem o código USO, nada é medido, e `indicadores medir --recuperacao` é aceito
 
 #### Scenario: Recusa desligada
 - **WHEN** o autoteste reintroduz o componente `registros` numa cópia da tabela
@@ -197,7 +228,7 @@ O nome de cada arquivo de entrada e de saída SHALL vir do `config.toml`: o das 
 regeneráveis, de `[saidas]`; o do juízo do pesquisador sobre os resultados, de `[execucao] sensibilidade`.
 
 #### Scenario: Saída por expressão
-- **WHEN** `buscas medir --fidelidade --base wos --expressao EB2 --arquivo e.ris` confere a
+- **WHEN** `indicadores medir --fidelidade --base wos --expressao EB2 --arquivo e.ris` confere a
   EB2 na WoS
 - **THEN** a saída gravada se chama `fidelidade_wos_eb2.csv`
 
@@ -212,11 +243,11 @@ regeneráveis, de `[saidas]`; o do juízo do pesquisador sobre os resultados, de
 - **THEN** o nome canônico é `termos validar`, e o substantivo não é aceito como comando
 
 #### Scenario: Arquivo de sensibilidade
-- **WHEN** `buscas medir --sensibilidade --base wos` grava a amostra da WoS
+- **WHEN** `indicadores medir --sensibilidade --base wos` grava a amostra da WoS
 - **THEN** o arquivo se chama `sensibilidade_wos.toml` e o nome vem de `[execucao] sensibilidade`
 
 #### Scenario: Saídas da sensibilidade
-- **WHEN** `buscas medir --sensibilidade --base wos` roda
+- **WHEN** `indicadores medir --sensibilidade --base wos` roda
 - **THEN** a visão de leitura se chama `leitura_sensibilidade_wos.md` e a perda
   `perda_wos.csv`, com os nomes de `[saidas] leitura_sensibilidade` e `[saidas] perda`
 

@@ -15,6 +15,10 @@ têm o mesmo significado (`--copia`, `--instantaneo`), e há comando que grava s
 - **BREAKING** Uma regra por opção: mesmo nome, mesma aridade e significado; `--gravar` é a
   única via de escrita; `--rebaixar` substitui `--force`; `--copia` absorve `--instantaneo`;
   `--json` em todo `mostrar` e `validar`.
+- Comandos que reúnem conferências de objetos diferentes (`documentos validar`,
+  `dados validar`) são repartidos entre os componentes desses objetos; a infraestrutura do
+  projeto (configuração, gramática, dependências, pendências, catálogo, autoteste) fica em
+  `projeto`, e as medidas da busca em `indicadores`, separadas da operação em `buscas`.
 - A tabela de comandos sai do ponto de entrada; o catálogo e a atualização das dependências
   a leem sem importá-lo.
 - Nenhum marcador de bloco gravado em arquivo do projeto cita nome de comando.
@@ -32,7 +36,8 @@ Nenhuma.
 
 ## Fora de escopo
 
-- Comportamento de cada comando além de nome, opções e exigência de `--gravar`.
+- Comportamento de cada comando além de nome, opções e exigência de `--gravar`; a
+  repartição das conferências muda o comando que as executa, nunca a regra de nenhuma.
 - Nomes de skills e de arquivos; `extracao` e `analises` (sem comandos ainda).
 
 ## Impact

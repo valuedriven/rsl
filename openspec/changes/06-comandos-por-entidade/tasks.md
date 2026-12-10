@@ -27,11 +27,19 @@ nenhum fica pela metade entre sessões. Não se tocam `openspec/changes/archive/
 
 ## 2. Nomes, atributos e opções (D1, D2, D4, D6)
 
+- [ ] 2.0 Conferir o inventário da repartição (design, D2) contra o código no início do
+  apply: toda conferência chamada por `coerencia.conferir`, `coerencia.relatos` e
+  `dados.conferir_dados` tem uma linha na tabela. Conferência nova ou sem linha volta ao
+  pesquisador antes de 2.1.
 - [ ] 2.1 Aplicar o mapeamento D2 na tabela: componentes, verbos (`versionar`, `contar`,
-  `filtrar`, `sondar`, `codigo validar`), posicionais convertidos em opções e atributos com
-  exclusividade. Atualizar as listas de ações e de componentes. Verificar que
-  `python3 -m rsl -h` lista exatamente os componentes da delta e que `buscas medir` sem
-  atributo sai com USO listando os três.
+  `filtrar`, `sondar`), posicionais convertidos em opções, atributos com exclusividade e
+  objeto próprio do componente sem atributo. Repartir as conferências de `documentos validar`
+  e `dados validar` conforme a tabela do design, sem mudar nenhuma regra, com os atributos de
+  componente em `protocolo validar`. Atualizar as listas de ações e de componentes. Verificar que
+  `python3 -m rsl -h` lista exatamente os componentes da delta e que `indicadores medir` sem
+  atributo sai com USO listando os três, que `projeto mostrar` sem atributo mostra o estado do
+  projeto, e os cenários de "Repartição das conferências", com cada conferência injetada
+  reprovando no comando de destino.
 - [ ] 2.2 Opções (D4): `--retorno` e `--exportacao` com o identificador da consulta onde há
   várias; `--data-hora` obrigatória e sem padrão; `--lote MANIFESTO` com a folha da sondagem
   lida como manifesto; `--rebaixar` no lugar de `--force`; `--copia` no lugar de
@@ -66,9 +74,9 @@ nenhum fica pela metade entre sessões. Não se tocam `openspec/changes/archive/
 - [ ] 3.2 Atualizar para os nomes novos: skills, guia de execução, README, `OPENCODE.md`,
   pendências, mensagens do código, comentários do `config.toml`, `protocolo/glossario.toml`
   e o texto livre dos `sondagens.toml`, `adaptador.toml` e `estrategia.toml` de cada base
-  (comentários e roteiros; os resultados registrados não mudam). Verificar com `guia gerar`
-  sem `--gravar` (sem citação órfã), com `grep` dos componentes retirados fora do histórico
-  e do arquivo de changes, e com o autoteste completo.
+  (comentários e roteiros; os resultados registrados não mudam). Verificar
+  com `projeto gerar --catalogo` sem `--gravar` (sem citação órfã), com `grep` dos componentes retirados
+  fora do histórico e do arquivo de changes, e com o autoteste completo.
 
 ## Workflow follow-up
 
