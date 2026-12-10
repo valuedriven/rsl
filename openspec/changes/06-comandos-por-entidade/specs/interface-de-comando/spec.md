@@ -78,8 +78,7 @@ sozinho (`--retorno RETORNO`). Em particular:
   conferir todas antes de gravar e, havendo recusa, MUST NOT gravar nenhuma, listando todas
   e terminando com o código mais grave;
 - `--rebaixar` SHALL baixar de novo as cópias de execução que o comando usa; `--force` MUST
-  NOT ser aceito;
-- `--copia` SHALL ler o instantâneo do Zotero em vez da coleção viva, sem acesso à rede.
+  NOT ser aceito.
 
 #### Scenario: Retorno por consulta na sondagem
 - **WHEN** se executa `buscas sondar --base wos --sondagem SD3 --retorno 2 15
@@ -100,6 +99,20 @@ sozinho (`--retorno RETORNO`). Em particular:
 #### Scenario: Prova por construção
 - **WHEN** o autoteste declara numa cópia da tabela a mesma opção com dois placeholders
 - **THEN** a montagem da tabela reprova, nomeando a opção e os dois comandos
+
+### Requirement: Leitura do instantâneo com --copia
+`--copia` SHALL ler o instantâneo da fonte externa que o comando usa, em vez da fonte viva,
+sem acesso à rede; a ajuda de cada comando SHALL nomear a chave do `config.toml` do
+instantâneo que ele lê. `--instantaneo` MUST NOT ser aceito.
+
+#### Scenario: Contagens sem o Zotero
+- **WHEN** se executa `python3 -m rsl corpus contar --copia`
+- **THEN** as contagens vêm do registro das execuções e de `[execucao] instantaneo_prisma`,
+  e o Zotero não é acessado
+
+#### Scenario: Opção antiga do instantâneo
+- **WHEN** se executa `python3 -m rsl corpus contar --instantaneo`
+- **THEN** a saída tem o código USO e a mensagem indica `--copia`
 
 ### Requirement: Escrita só com --gravar
 Todo subcomando que grava em arquivo de `[protocolo]`, `[gestao]` ou `[execucao]`, ou no
@@ -148,6 +161,22 @@ cópia da tabela.
 #### Scenario: Recusa desligada
 - **WHEN** o autoteste reintroduz o componente `registros` numa cópia da tabela
 - **THEN** o caso de nome retirado falha
+
+### Requirement: Nome de comando gravado em arquivo
+Nome de comando que um leitor interpreta num arquivo do projeto SHALL ser conferido contra a
+tabela de comandos: aresta de regeneração de `[gestao] avaliacao` com comando que a tabela
+não declara MUST reprovar o grafo. Marcador de bloco gravado em arquivo do projeto MUST NOT
+conter nome de comando; o marcador de início dos resultados registrados no `sondagens.toml`
+é `# >>> resultados registrados — gerado; não editar`, e arquivo com outro marcador MUST
+reprovar com DADOS.
+
+#### Scenario: Aresta com comando retirado
+- **WHEN** uma aresta de regeneração de `gestao/avaliacao.toml` traz `comando = "base gerar"`
+- **THEN** a leitura do grafo reprova, nomeando a aresta e o comando
+
+#### Scenario: Marcador antigo das sondagens
+- **WHEN** um `sondagens.toml` traz o marcador que cita `sondagem executar`
+- **THEN** `buscas sondar` sai com DADOS, sem ler nem gravar resultados
 
 ## MODIFIED Requirements
 

@@ -2,11 +2,25 @@
 
 ## Context
 
-O parser é montado em `src/rsl/__main__.py` (26 componentes, 43 comandos). `catalogo.py` importa
-`_parser` do ponto de entrada para listar os comandos. As listas fechadas de ações e de
-placeholders estão em `interface-de-comando` e são conferidas percorrendo o parser. A
-hierarquia de entidades é a de `organizacao-por-entidades` (`[protocolo]`, `[gestao]`,
-`[execucao]` no `config.toml`); a 05 acrescenta `corpus contar`.
+O parser é montado à mão em `src/rsl/__main__.py`, e as seções da ajuda do topo vêm de uma
+tupla `SECOES` declarada à parte. Importam `_parser` do ponto de entrada: `catalogo.py`, para
+listar os comandos; `avaliacao/comandos.py`, para executar as arestas de regeneração em
+`dependencias atualizar`; e o autoteste. As listas fechadas de ações e de placeholders estão
+em `interface-de-comando` e são conferidas percorrendo o parser. A hierarquia de entidades é
+a de `organizacao-por-entidades` (`[protocolo]`, `[gestao]`, `[execucao]` no `config.toml`);
+a 04 está arquivada, e a 05 acrescenta `corpus contar`.
+
+Nomes de comando gravados fora do código, como texto que algum leitor interpreta:
+
+- `gestao/avaliacao.toml`, campo `comando` das arestas de regeneração, conferido contra
+  `COMANDOS_DE_REGENERACAO` (`avaliacao/esquema.py`) e executado por `dependencias atualizar`;
+  o mapa `COMANDOS` de `avaliacao/registro.py` liga cada verificação ao comando que a produz;
+- o marcador de início do bloco de resultados dos `sondagens.toml`
+  (`BLOCO_RESULTADOS_INICIO`, `adaptadores/esquema.py`), que contém `sondagem executar` e
+  pelo qual o leitor localiza o bloco nos arquivos já gravados.
+
+Citam comando em texto livre: `protocolo/glossario.toml`, os comentários do `config.toml` e
+os `sondagens.toml`, `adaptador.toml` e `estrategia.toml` de cada base.
 
 Divergências levantadas no parser do `main` (2026-12-10):
 
@@ -83,7 +97,7 @@ ordem.
 | `sensibilidade medir/diagnosticar/simular BASE` | `buscas medir/diagnosticar/simular --sensibilidade --base B` |
 | `registros deduplicar/complementar/derivar` | `corpus deduplicar/complementar/derivar` |
 | `filtragem derivar` | `corpus filtrar` |
-| `corpus contar` (05) | sem mudança |
+| `corpus contar` (05) | sem mudança de nome; `--instantaneo` passa a `--copia` (D4) |
 
 Componentes resultantes: `revisao`, `codigo`, `pendencias`, `protocolo`, `guia`, `termos`,
 `expressoes`, `sementes`, `execucao`, `buscas`, `corpus`. Ficam fora `procedimentos` e
@@ -101,7 +115,13 @@ e não de `sementes`; contagens das expressões em `expressoes contar`, e não e
 
 Um módulo próprio guarda a tabela: componente, verbo, ajuda, atributos e opções de cada
 comando, e o caminho da função que o executa, em texto. O ponto de entrada monta o argparse
-a partir da tabela; o catálogo lê a tabela sem importar o ponto de entrada.
+a partir da tabela; o catálogo lê a tabela sem importar o ponto de entrada, e
+`avaliacao/comandos.py` monta o parser pela tabela para executar as arestas de regeneração.
+Fora do autoteste, nenhum módulo importa o ponto de entrada.
+
+A seção de cada componente na ajuda do topo é a entidade dele, tirada da hierarquia de
+`organizacao-por-entidades`; não há lista de seções declarada à parte que possa divergir da
+tabela.
 
 As opções são declaradas **uma vez**, num registro (nome → placeholder, aridade, ajuda
 base, se grava), e os comandos as citam pelo nome. Duas regras para a mesma opção ficam
@@ -125,6 +145,14 @@ descartada porque detecta o defeito em vez de impedi-lo (AGENTS.md §8).
   conferidas antes de gravar; uma recusa impede todas. A folha preenchida da sondagem é um
   manifesto.
 - `--rebaixar` substitui `--force`.
+- `--copia` significa "lê o instantâneo da fonte externa que o comando usa, sem acesso à
+  rede". Absorve `--instantaneo` de `corpus contar`, que lê `[execucao] instantaneo_prisma`
+  em vez do Zotero, e `corpus contar` sai da lista de comandos sem `--copia`. A diferença
+  entre cache (`[temporarios] zotero`) e registro (`[execucao] instantaneo_prisma`) está no
+  arquivo que cada comando lê, declarado na ajuda dele, e não no nome da opção.
+  *Alternativa:* manter as duas opções e registrar por que são distintas. Foi descartada
+  (pesquisador, 2026-12-10): dois nomes para "sem rede, do instantâneo" é o defeito que a D4
+  remove.
 - `--gravar` é a única via de escrita em fonte ou registro (`[protocolo]`, `[gestao]`,
   `[execucao]`, Zotero). Hoje gravam sem ele `sondagem executar --retorno|--lote`,
   `execucoes importar` e `base iniciar`. Saída regenerável (`[saidas]`) e cache
@@ -137,6 +165,26 @@ Componente fora da lista fechada termina com USO, sem alias nem encaminhamento, 
 renomeações anteriores. O autoteste prova a recusa com uma amostra de cada grupo retirado e
 falha quando um grupo antigo é reintroduzido numa cópia da tabela.
 
+### D6. Nome de comando gravado em arquivo do projeto
+
+O nome de comando que um leitor interpreta sai da tabela, nunca de texto repetido:
+
+- o campo `comando` das arestas de regeneração de `gestao/avaliacao.toml` é conferido contra a
+  tabela, e não contra uma lista própria: `COMANDOS_DE_REGENERACAO` passa a ser o conjunto dos
+  comandos da tabela marcados como regeneração, e o mapa `COMANDOS` de
+  `avaliacao/registro.py` só aceita comando que a tabela declara. Um nome retirado numa aresta
+  reprova o grafo, como hoje reprova um comando fora do conjunto;
+- o marcador de início do bloco de resultados dos `sondagens.toml` deixa de citar comando
+  (`# >>> resultados registrados — gerado; não editar`). Os `sondagens.toml` existentes
+  migram no mesmo bloco da troca de nomes, só no marcador: o roteiro e os resultados ficam
+  byte a byte. Leitura com o marcador antigo reprova com DADOS, sem aceitar os dois.
+
+Texto livre que cita comando (comentários, glossário, roteiros de sondagem) é atualizado na
+troca de nomes, como skills e guia.
+
+*Alternativa:* manter o marcador antigo como literal histórico. Foi descartada porque a
+próxima renomeação repetiria o problema: o marcador dependeria de nome de comando.
+
 ## Risks / Trade-offs
 
 - [A troca de nomes deixa citações órfãs em skills, guia, README e specs] → troca atômica
@@ -144,8 +192,15 @@ falha quando um grupo antigo é reintroduzido numa cópia da tabela.
 - [Atributo obrigatório e exclusivo não é nativo no argparse] → é validado ao montar o
   parser a partir da tabela (D3), e não em cada comando.
 - [Ter de digitar `--base`] → custo aceito em D1.
-- [Deltas de citação em cerca de 29 specs] → geradas depois que o mapeamento D2 for aprovado,
+- [Deltas de citação em muitas specs] → geradas depois que o mapeamento D2 for aprovado,
   para não reescrevê-las a cada ajuste.
+- [Requisito de recusa com contraprova pelo nome antigo] → "Nomes antigos recusados" e
+  "Correspondência com os nomes das specs" afirmam que comandos agora retirados são aceitos.
+  A delta reescreve a contraprova com o nome canônico; nome retirado só aparece como objeto
+  da recusa.
+- [Nome de comando em `gestao/avaliacao.toml` e no marcador das sondagens] → um nome antigo
+  deixaria `dependencias atualizar` sem executar e o bloco de resultados ilegível; D6 tira a
+  lista própria e o nome do marcador, e a migração entra no bloco atômico.
 
 ## Migration Plan
 

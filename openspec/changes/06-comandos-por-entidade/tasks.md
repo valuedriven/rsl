@@ -12,15 +12,20 @@ nenhum fica pela metade entre sessões. Não se tocam `openspec/changes/archive/
   Montar o argparse a partir dela no ponto de entrada, ainda com os nomes atuais. Verificar
   que a ajuda de cada comando continua igual, comparando `-h` de todos os comandos antes e
   depois, e que o autoteste passa.
-- [ ] 1.2 `catalogo` passa a ler a tabela sem importar o ponto de entrada. Verificar com
-  `grep` que nenhum módulo importa `__main__`, e que `catalogo gerar` sem `--gravar` não
-  mostra nenhuma diferença.
+- [ ] 1.2 `catalogo` passa a ler a tabela, e `avaliacao/comandos.py` a montar o parser por
+  ela, sem importar o ponto de entrada. A seção de cada componente na ajuda do topo passa a
+  vir da entidade dele, e a tupla `SECOES` sai. Verificar com `grep` que nenhum módulo fora de
+  `src/rsl/autoteste/` importa `__main__`, que `catalogo gerar` sem `--gravar` não mostra
+  nenhuma diferença, e que `dependencias atualizar` sem `--gravar` lista os mesmos comandos
+  de antes.
 - [ ] 1.3 Levar a conferência de construção para a tabela: componente fora da lista,
   atributo sem exclusividade, mesma opção com duas declarações e comando que grava sem
-  `--gravar`. Cada caso novo deve falhar com a conferência desligada. Verificar com o
-  autoteste.
+  `--gravar`. `COMANDOS_DE_REGENERACAO` e o mapa `COMANDOS` de `avaliacao/registro.py` passam
+  a ser conferidos contra a tabela (D6): aresta de regeneração com comando que a tabela não
+  declara reprova o grafo. Cada caso novo deve falhar com a conferência desligada. Verificar
+  com o autoteste.
 
-## 2. Nomes, atributos e opções (D1, D2, D4)
+## 2. Nomes, atributos e opções (D1, D2, D4, D6)
 
 - [ ] 2.1 Aplicar o mapeamento D2 na tabela: componentes, verbos (`versionar`, `contar`,
   `filtrar`, `sondar`, `codigo validar`), posicionais convertidos em opções e atributos com
@@ -29,9 +34,10 @@ nenhum fica pela metade entre sessões. Não se tocam `openspec/changes/archive/
   atributo sai com USO listando os três.
 - [ ] 2.2 Opções (D4): `--retorno` e `--exportacao` com o identificador da consulta onde há
   várias; `--data-hora` obrigatória e sem padrão; `--lote MANIFESTO` com a folha da sondagem
-  lida como manifesto; `--rebaixar` no lugar de `--force`; `--json` em todo `mostrar` e
-  `validar`. Verificar com os cenários de "Uma regra por opção" e "Saída JSON de mostrar e
-  validar".
+  lida como manifesto; `--rebaixar` no lugar de `--force`; `--copia` no lugar de
+  `--instantaneo` em `corpus contar`, que sai da lista de comandos sem `--copia`; `--json` em
+  todo `mostrar` e `validar`. Verificar com os cenários de "Uma regra por opção" e "Saída
+  JSON de mostrar e validar", e que `corpus contar --instantaneo` sai com USO.
 - [ ] 2.3 `--gravar` em `buscas sondar` (registro individual e `--lote`), `buscas importar`
   e `buscas iniciar`; sem ele, mostrar o plano e não gravar. Conferir na tabela se outro
   comando grava em fonte ou no Zotero sem a opção e incluí-lo. Verificar com os cenários de
@@ -39,18 +45,30 @@ nenhum fica pela metade entre sessões. Não se tocam `openspec/changes/archive/
 - [ ] 2.4 Recusa dos nomes retirados: uma amostra por componente retirado na lista de nomes
   antigos do autoteste, com contraprova do canônico e recusa desligada. Verificar com
   `python3 -m rsl recuperacao medir` (USO) e o autoteste completo.
+- [ ] 2.5 Nome de comando gravado em arquivo (D6): o campo `comando` das arestas de
+  regeneração de `gestao/avaliacao.toml` passa aos nomes novos; o marcador de início do bloco
+  de resultados dos `sondagens.toml` deixa de citar comando, e os `sondagens.toml` de todas
+  as bases migram só no marcador. Verificar com `diff` que, em cada `sondagens.toml`, só a
+  linha do marcador muda; que `buscas sondar` lê os resultados já registrados; que um arquivo
+  com o marcador antigo reprova com DADOS; e que `dependencias atualizar` sem `--gravar`
+  lista as arestas com os comandos novos.
 
 ## 3. Citações
 
 - [ ] 3.1 Gerar as deltas de citação das specs que citam comando (MODIFIED com o requisito
-  inteiro, sem renomear cenário), inclusive "Ponto de entrada único" de
-  `interface-de-comando`, que passa a remeter a "Comandos canônicos por entidade". Verificar
-  com `openspec validate 06-comandos-por-entidade --strict` e com `grep` de cada nome
-  retirado nas deltas, que só pode aparecer em requisito de recusa.
-- [ ] 3.2 Atualizar skills, guia de execução, README, `OPENCODE.md`, pendências e mensagens
-  do código para os nomes novos. Verificar com `guia gerar` sem `--gravar` (sem citação
-  órfã), com `grep` dos componentes retirados fora do histórico e do arquivo de changes, e com
-  o autoteste completo.
+  inteiro, sem renomear cenário), inclusive, em `interface-de-comando`, "Ponto de entrada
+  único", que passa a remeter a "Comandos canônicos por entidade", "Correspondência com os
+  nomes das specs", com a coluna de destino nos nomes novos, e os requisitos de recusa
+  ("Nomes antigos recusados", "Nomes retirados pela refatoração terminológica"), cuja
+  contraprova passa a citar o nome canônico. Verificar com
+  `openspec validate 06-comandos-por-entidade --strict` e com `grep` de cada nome retirado
+  nas deltas: só pode aparecer como objeto de recusa, nunca como comando aceito.
+- [ ] 3.2 Atualizar para os nomes novos: skills, guia de execução, README, `OPENCODE.md`,
+  pendências, mensagens do código, comentários do `config.toml`, `protocolo/glossario.toml`
+  e o texto livre dos `sondagens.toml`, `adaptador.toml` e `estrategia.toml` de cada base
+  (comentários e roteiros; os resultados registrados não mudam). Verificar com `guia gerar`
+  sem `--gravar` (sem citação órfã), com `grep` dos componentes retirados fora do histórico
+  e do arquivo de changes, e com o autoteste completo.
 
 ## Workflow follow-up
 
