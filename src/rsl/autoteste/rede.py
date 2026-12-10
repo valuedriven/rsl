@@ -11,6 +11,8 @@ conferido, é acusado; sem ele, e com o mesmo import dentro de `integracoes/`, n
 import ast
 import pathlib
 
+from .sintaxe import nos
+
 PROIBIDOS = ("urllib.request", "http.client", "socket")
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 
@@ -19,7 +21,7 @@ def _importa(fonte):
     """Os módulos proibidos que o texto de um módulo Python importa ou alcança pelo atributo
     do pacote (`urllib.request`, `http.client`)."""
     achados = set()
-    for no in ast.walk(ast.parse(fonte)):
+    for no in nos(fonte):
         if isinstance(no, ast.Attribute) and isinstance(no.value, ast.Name):
             nome = f"{no.value.id}.{no.attr}"
             if nome in PROIBIDOS:

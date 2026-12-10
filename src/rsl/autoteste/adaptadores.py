@@ -13,6 +13,8 @@ injetado no conjunto conferido, é acusado; sem ele, e com o mesmo import dentro
 import ast
 import pathlib
 
+from .sintaxe import nos
+
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 
 # Os submódulos saem da própria pasta: um módulo novo passa a ser conferido sem lista à parte.
@@ -23,8 +25,8 @@ SUBMODULOS = tuple(sorted(p.stem for p in (RAIZ / "adaptadores").glob("*.py")
 def _importados(fonte, partes):
     """[(caminho, nomes)] dos imports do texto, com os relativos resolvidos pelas `partes` do
     módulo que importa (o nome do módulo incluído). `nomes` é None em `import a.b`."""
-    saida, arvore = [], ast.parse(fonte)
-    for no in ast.walk(arvore):
+    saida = []
+    for no in nos(fonte):
         if isinstance(no, ast.Import):
             saida += [(tuple(a.name.split(".")), None) for a in no.names]
         elif isinstance(no, ast.ImportFrom):
