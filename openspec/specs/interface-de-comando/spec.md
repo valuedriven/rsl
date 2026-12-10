@@ -128,8 +128,8 @@ ao grupo `filtragem`.
 
 #### Scenario: Ajuda do panorama
 - **WHEN** se executa `python3 -m rsl projeto mostrar -h`
-- **THEN** a ajuda mostra `--mapa`, `--etapas`, `--fluxo` e `--json`, e diz que o comando não
-  grava arquivo e não acessa rede
+- **THEN** a ajuda mostra `--mapa`, `--etapas`, `--fluxo`, `--json` e `--copia`, e diz que o
+  comando não grava arquivo e lê as sementes do Zotero vivo, ou do instantâneo com `--copia`
 
 #### Scenario: Panorama canônico
 - **WHEN** se executa `python3 -m rsl projeto mostrar`
@@ -620,14 +620,15 @@ comando; o manifesto declara `sem_filtro = true` na entrada.
 
 ### Requirement: Ajuda do ensaio seco com cobertura lexical
 A ajuda de `cobertura ensaiar` SHALL nomear o comando como cobertura lexical em dry run, sobre
-a cópia do Zotero, e as composições que ele relata (facetas âncora, executada e expressão de controle), e SHALL
+as sementes lidas do Zotero (a coleção viva por padrão, o instantâneo com `--copia`), e as
+composições que ele relata (facetas âncora, executada e expressão de controle), e SHALL
 dizer que o dry run é distinto da recuperação das sementes de `recuperacao medir`, a única que
 se compara ao limiar, e que o comando não grava arquivo.
 
 #### Scenario: Ajuda do ensaio
 - **WHEN** se executa `python3 -m rsl cobertura ensaiar -h`
-- **THEN** a ajuda traz a marca "dry run" e a distinção para a recuperação das sementes de
-  `recuperacao medir`
+- **THEN** a ajuda traz a marca "dry run", a distinção para a recuperação das sementes de
+  `recuperacao medir` e o `--copia` como leitura do instantâneo
 
 #### Scenario: Ensaio seco com cobertura lexical
 - **WHEN** se executa `python3 -m rsl cobertura ensaiar`

@@ -576,12 +576,13 @@ configuração como chave retirada, nomeando a chave e a correção.
 O conjunto-semente SHALL ser lido do arquivo TOML de `[protocolo] sementes`, uma tabela
 `[[sementes]]` por estudo, com o esquema mínimo da gramática: `id`, `doi`,
 `referencia_curta` e `bases`, obrigatórios, e `alinhamento_facetas`, `verificacao` e `nota`,
-opcionais. Os dados bibliográficos, o resumo e as palavras-chave MUST vir da cópia da coleção
-do Zotero, e o arquivo de sementes MUST NOT guardá-los.
+opcionais. Os dados bibliográficos, o resumo e as palavras-chave SHALL vir da leitura das
+sementes do Zotero — viva por padrão, ou do instantâneo com `--copia` —, e o arquivo de
+sementes MUST NOT guardá-los.
 
 #### Scenario: Arquivo atual
 - **WHEN** o arquivo de sementes tem as sementes de SE1 a SE19 com os campos do esquema
-  mínimo, e a cópia da coleção tem um item para cada DOI
+  mínimo, e a leitura das sementes tem um item para cada DOI
 - **THEN** a leitura aprova, e a distribuição por base exibida por `configuracao mostrar` é
   calculada do campo `bases`
 
@@ -659,7 +660,7 @@ repetido; base fora da tabela de bases, com outra grafia ou repetida; chave de
 - `alinhamento_facetas` vazio ou ausente;
 - alinhamento sem nenhuma faceta marcada `Sim` em "Âncora obrigatória", enquanto o
   pesquisador não decide a regra; com o alinhamento vazio, só "alinhamento a informar";
-- item do Zotero sem resumo ou sem palavras-chave na cópia da coleção;
+- item do Zotero sem resumo ou sem palavras-chave no item lido das sementes;
 - semente sem registro na OpenAlex, quando o cache das respostas tem resultado da OpenAlex.
 
 #### Scenario: Alinhamento a informar
@@ -677,7 +678,7 @@ repetido; base fora da tabela de bases, com outra grafia ou repetida; chave de
   faceta âncora
 
 #### Scenario: Resumo ausente
-- **WHEN** o item do Zotero da semente SE5 não tem resumo na cópia da coleção
+- **WHEN** o item do Zotero da semente SE5 não tem resumo no item lido das sementes
 - **THEN** a leitura aprova, e `pendencias mostrar` relata SE5 com resumo ausente
 
 #### Scenario: Sem cache das respostas
@@ -712,17 +713,17 @@ dela o item de outra semente, e exigir a reprovação em cada caso.
 - **THEN** a leitura reprova com DADOS; se for aprovada, o autoteste falha
 
 ### Requirement: Semente casada com o item do Zotero pelo DOI
-A leitura SHALL casar cada semente com o item da cópia da coleção que tem o mesmo DOI,
-comparado em caixa baixa e sem prefixo de URL. DOI do arquivo de sementes sem item na cópia,
-ou com mais de um item, MUST reprovar com DADOS, nomeando a semente e o DOI. Item da cópia
-cujo DOI não está no arquivo de sementes SHALL ser relatado, sem reprovar.
+A leitura SHALL casar cada semente com o item lido das sementes que tem o mesmo DOI,
+comparado em caixa baixa e sem prefixo de URL. DOI do arquivo de sementes sem item, ou com
+mais de um item, MUST reprovar com DADOS, nomeando a semente e o DOI. Item lido cujo DOI não
+está no arquivo de sementes SHALL ser relatado, sem reprovar.
 
 #### Scenario: DOI sem item
-- **WHEN** a semente SE19 tem um DOI que nenhum item da cópia traz
+- **WHEN** a semente SE19 tem um DOI que nenhum item lido traz
 - **THEN** a leitura reprova com DADOS, nomeando SE19, o DOI e `sementes sincronizar --gravar`
 
 #### Scenario: Item a mais na coleção
-- **WHEN** a cópia traz o item de DOI `10.5220/0012471400003645`, que nenhuma semente cita
+- **WHEN** a leitura traz o item de DOI `10.5220/0012471400003645`, que nenhuma semente cita
 - **THEN** a leitura aprova, e `pendencias mostrar` relata o item como fora do arquivo de
   sementes
 
@@ -732,8 +733,9 @@ cujo DOI não está no arquivo de sementes SHALL ser relatado, sem reprovar.
 
 ### Requirement: Referência curta conferida contra o Zotero
 `referencia_curta` SHALL ter a forma `<sobrenome> <ano>: <início do título>`, conferida
-contra o item da cópia: o ano igual ao do item, o resto sem acento, caixa nem pontuação. `documentos validar` MUST reprovar a que não
-confere, nomeando a semente e a forma sugerida; a leitura MUST NOT reprovar por isso.
+contra o item lido das sementes: o ano igual ao do item, o resto sem acento, caixa nem
+pontuação. `documentos validar` MUST reprovar a que não confere, nomeando a semente e a forma
+sugerida; a leitura MUST NOT reprovar por isso.
 
 #### Scenario: Sobrenome trocado
 - **WHEN** o sobrenome da referência curta não é o do primeiro autor do item

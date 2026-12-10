@@ -15,7 +15,10 @@ medidas, pendências dos artefatos e pendências registradas, e o próximo passo
 execuções contadas, listadas e exportadas em qualquer view SHALL ser só as da versão ativa de
 cada par base e expressão; execuções vencidas e expurgadas MUST NOT ser contadas como execução
 registrada. O comando MUST NOT exigir que o pesquisador execute outra conferência antes; MUST
-NOT gravar arquivo; MUST NOT acessar a rede.
+NOT gravar arquivo. As sementes SHALL ser lidas pela regra de `acesso-ao-zotero`: a coleção
+viva do Zotero, pela via de `[zotero] acesso`, por padrão, ou o instantâneo de
+`[temporarios] zotero` com `--copia`. As cópias de execução MUST NOT ser conferidas nem
+baixadas.
 
 #### Scenario: Estado com todos os artefatos
 - **WHEN** se executa `projeto mostrar` com protocolo, procedimentos, execuções e amostras presentes
@@ -36,6 +39,15 @@ NOT gravar arquivo; MUST NOT acessar a rede.
 #### Scenario: JSON só com ativas
 - **WHEN** se executa `projeto mostrar --json` com execuções vencidas no registro
 - **THEN** a lista de execuções do JSON traz só as ativas
+
+#### Scenario: Sementes vivas por padrão
+- **WHEN** se executa `projeto mostrar` sem `--copia` e sem instantâneo no disco
+- **THEN** o comando lê a coleção viva, calcula e termina sem criar `[temporarios] zotero`
+
+#### Scenario: Instantâneo com --copia
+- **WHEN** se executa `projeto mostrar --copia` com o instantâneo presente e o Zotero desligado
+- **THEN** o comando lê o instantâneo, sem acesso à rede, e informa a via e a data e hora da
+  cópia
 
 ### Requirement: Degradação graciosa
 Artefato ausente ou ilegível SHALL ser relatado como `ausente`/`ilegível`, com a consequência,
@@ -182,7 +194,9 @@ panorama a relacione ou reprove.
 ### Requirement: Autoteste do panorama
 Cada view e cada regra de degradação SHALL ter caso de autoteste que injeta o defeito e exige
 o resultado esperado; com a regra desligada, o caso MUST falhar. O autoteste MUST provar que
-o comando não grava arquivo, não chama subprocesso e não acessa rede.
+o comando não grava arquivo e não chama subprocesso; com `--copia`, MUST provar que não
+acessa a rede, e sem `--copia`, com o cliente do Zotero simulado, MUST provar que lê a
+coleção viva sem criar o instantâneo.
 
 #### Scenario: Estado mínimo no autoteste
 - **WHEN** o autoteste remove os registros e as amostras
@@ -194,5 +208,9 @@ o comando não grava arquivo, não chama subprocesso e não acessa rede.
   está ligada
 
 #### Scenario: Sem rede nem subprocesso
-- **WHEN** o autoteste bloqueia `urllib` e `subprocess`
+- **WHEN** o autoteste bloqueia `urllib` e `subprocess` e executa o panorama com `--copia`
 - **THEN** o panorama termina normalmente, e o caso falha se qualquer um for chamado
+
+#### Scenario: Leitura viva padrão no autoteste
+- **WHEN** o autoteste executa o panorama sem `--copia`, com o cliente do Zotero simulado
+- **THEN** o panorama lê a coleção viva, relata a origem e não cria o instantâneo
