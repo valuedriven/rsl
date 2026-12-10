@@ -7,13 +7,14 @@ nem filtro pelo texto.
 """
 
 from .. import gramatica as G
+from . import esquema as A
 from ..erros import ProtocoloInvalido
 from ..memo import digest
 from .composicao import Composicao
 from .pasta import le_fonte
 
 
-MODOS_EXECUCAO = G.FORMAS_EXECUCAO
+MODOS_EXECUCAO = A.FORMAS_EXECUCAO
 MODO_CURADA = "curada"
 
 # Tudo o que a composição de uma base lê do protocolo. O texto editorial do documento

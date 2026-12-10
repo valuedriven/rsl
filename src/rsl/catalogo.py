@@ -33,7 +33,7 @@ Gramática de leitura do guia (a forma do guia é contrato, exibida por `gramati
 - `Apoio: manual — <razão>` ou `Apoio: lacuna — <razão>`, só no passo sem skill nem script.
 
 Skill, script, subpasso e `Apoio:` são opcionais: o passo pode ter só a fonte. O bloco
-gerado fica entre `G.BLOCO_INICIO` e `G.BLOCO_FIM`, no fim do guia; o leitor dos passos e
+gerado fica entre `BLOCO_INICIO` e `BLOCO_FIM`, no fim do guia; o leitor dos passos e
 das seções o ignora. Fora dos módulos, o guia traz a tabela da seção "Conferências
 transversais"; a contagem de passos é calculada da estrutura lida, não declarada no topo.
 
@@ -46,7 +46,6 @@ import json
 import re
 
 from . import config as _config
-from . import gramatica as G
 from .erros import DadosInvalidos
 from .saida import Saida
 
@@ -56,7 +55,95 @@ COMANDO = "python3 -m rsl catalogo gerar --gravar"
 
 # O RS Banyan tem 63 passos (plano §1.4). É o modelo, não parâmetro do projeto.
 MODELO = 63
-MARCA_ADAPTACAO = G.MARCA_ADAPTACAO
+GUIA = "guia de procedimentos"
+
+TITULO_MODULO = re.compile(r"^## (M\d+) — (.+)$")
+TITULO_ETAPA = re.compile(r"^### (E\d+) — (.+)$")
+TITULO_PROSA = "#### "
+SUBITEM_GUIA = re.compile(r"^  - (.*)$")      # nível do subitem: dois espaços
+ITEM_GUIA = re.compile(r"^    - (.*)$")       # item aninhado sob rótulo: quatro espaços
+ROTULOS_GUIA = ("Documento", "Documentos", "Script", "Scripts", "Skill", "Skills", "Apoio", "Ordem")
+# O plural tem o mesmo significado do singular: o leitor normaliza antes de classificar.
+SINGULAR_GUIA = {"Documentos": "Documento", "Scripts": "Script", "Skills": "Skill"}
+MARCA_ADAPTACAO = "(adaptação do projeto)"
+BLOCO_INICIO = "<!-- catalogo: gerado por catalogo gerar --gravar; não editar -->"
+BLOCO_FIM = "<!-- catalogo: fim -->"
+
+_FONTE = "documento e seção onde a decisão está; prevalece sobre o guia"
+_SCRIPT = ("comando do passo; cada item ocupa uma só linha, sem continuação: o primeiro "
+           "trecho em crase é o comando citado, com ou sem `python3 -m rsl`, só com o caminho "
+           "e as opções `--longas` que distinguem o uso, sem sinopse; os demais trechos em "
+           "crase do item são texto, e item sem crase é texto livre; a ajuda (`-h`) traz a "
+           "sinopse e os parâmetros")
+_SKILL = "skill que apoia o passo; cada trecho em crase do item é uma skill"
+_DESCRICAO_ROTULO = {
+    "Documento": _FONTE, "Documentos": _FONTE,
+    "Script": _SCRIPT, "Scripts": _SCRIPT,
+    "Skill": _SKILL, "Skills": _SKILL,
+    "Apoio": "`manual — <razão>` ou `lacuna — <razão>`, só no passo sem skill nem script",
+    "Ordem": "sequência de execução dos comandos do passo",
+}
+
+
+def forma_guia():
+    """O contrato de forma do guia, gerado das mesmas declarações que o leitor usa."""
+    linhas = [
+        ("nível de título — módulo", "## M<n> — <título>",
+         "outro título `## ` encerra a leitura dos passos"),
+        ("nível de título — etapa", "### E<n> — <título>", "título de etapa dentro do módulo"),
+        ("nível de título — prosa da etapa", "#### <título>",
+         "abre trecho de prosa e tabela da etapa, sem passos, até o próximo `###` ou `##`"),
+        ("passo", "- <passo>",
+         "na coluna 0, dentro de uma etapa; a marca `(adaptação do projeto)` no fim declara o "
+         "passo de adaptação; sem ela, o passo é do modelo"),
+    ]
+    linhas += [("rótulo de subitem", f"  - {r}: <valor>",
+                _DESCRICAO_ROTULO.get(r, "rótulo de subitem do passo"))
+               for r in ROTULOS_GUIA]
+    linhas += [
+        ("item aninhado sob rótulo", "    - <item>",
+         "em quatro espaços, sob um rótulo; o valor na linha do rótulo, se houver, também é "
+         "item; item sem rótulo acima ou indentação fora dos níveis do subitem e do item "
+         "termina com DADOS; linha indentada que não começa por `-` continua o último item"),
+        ("subpasso", "  - <subpasso>",
+         "linha sem rótulo no nível do subitem; é rótulo o texto antes do primeiro `:` com "
+         "até duas palavras e sem crase, e rótulo fora da lista termina com DADOS; o subpasso "
+         "não conta como passo e cobre o passo"),
+    ]
+    linhas += [
+        ("marcador — início do bloco gerado", BLOCO_INICIO,
+         "o bloco gerado começa aqui; o leitor dos passos não o lê"),
+        ("marcador — fim do bloco gerado", BLOCO_FIM,
+         "encerra o bloco gerado; ausente, repetido ou fora de ordem termina com DADOS"),
+    ]
+    return linhas
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 TIPOS_APOIO = ("manual", "lacuna")
 SECAO_TRANSVERSAIS = "Conferências transversais"
 
@@ -251,21 +338,21 @@ def _marcadores(texto):
     Sem nenhum dos dois marcadores, é a primeira gravação: `(None, None, "")`. Com um só,
     repetido ou fora de ordem, `erro` nomeia o marcador; a recusa cabe a quem chama."""
     linhas = texto.split("\n")
-    ini = [n for n, linha in enumerate(linhas) if linha.strip() == G.BLOCO_INICIO]
-    fim = [n for n, linha in enumerate(linhas) if linha.strip() == G.BLOCO_FIM]
+    ini = [n for n, linha in enumerate(linhas) if linha.strip() == BLOCO_INICIO]
+    fim = [n for n, linha in enumerate(linhas) if linha.strip() == BLOCO_FIM]
     if not ini and not fim:
         return None, None, ""
     if len(ini) > 1:
-        return None, None, f"marcador de início do bloco gerado repetido: `{G.BLOCO_INICIO}`"
+        return None, None, f"marcador de início do bloco gerado repetido: `{BLOCO_INICIO}`"
     if not ini:
-        return None, None, f"marcador de início do bloco gerado ausente: `{G.BLOCO_INICIO}`"
+        return None, None, f"marcador de início do bloco gerado ausente: `{BLOCO_INICIO}`"
     if len(fim) > 1:
-        return None, None, f"marcador de fim do bloco gerado repetido: `{G.BLOCO_FIM}`"
+        return None, None, f"marcador de fim do bloco gerado repetido: `{BLOCO_FIM}`"
     if not fim:
-        return None, None, f"marcador de fim do bloco gerado ausente: `{G.BLOCO_FIM}`"
+        return None, None, f"marcador de fim do bloco gerado ausente: `{BLOCO_FIM}`"
     if fim[0] < ini[0]:
         return None, None, (f"marcador de fim do bloco gerado antes do de início: "
-                            f"`{G.BLOCO_FIM}`")
+                            f"`{BLOCO_FIM}`")
     return ini[0], fim[0], ""
 
 
@@ -322,7 +409,7 @@ def le_guia(texto, grupos, comandos, arquivo="[protocolo] guia"):
 
     for n, linha in enumerate(texto.split("\n"), 1):
         if linha.startswith("## "):
-            m = G.TITULO_MODULO.match(linha)
+            m = TITULO_MODULO.match(linha)
             modulo = f"{m.group(1)} — {m.group(2).strip()}" if m else None
             if modulo:
                 modulos.append(modulo)
@@ -331,14 +418,14 @@ def le_guia(texto, grupos, comandos, arquivo="[protocolo] guia"):
         if modulo is None:
             continue
         if linha.startswith("### "):
-            m = G.TITULO_ETAPA.match(linha)
+            m = TITULO_ETAPA.match(linha)
             if not m:
                 erro(n, f"título de etapa fora da forma `### E<n> — <título>`: {linha!r}")
             etapa = f"{m.group(1)} — {m.group(2).strip()}"
             etapas.append((modulo, etapa))
             prosa, ultimo = False, None
             continue
-        if linha.startswith(G.TITULO_PROSA):
+        if linha.startswith(TITULO_PROSA):
             prosa, ultimo = True, None
             continue
         if not linha.strip():
@@ -356,7 +443,7 @@ def le_guia(texto, grupos, comandos, arquivo="[protocolo] guia"):
             passos.append(Passo(modulo, etapa, nome, origem, n))
             ultimo = None
             continue
-        m = G.SUBITEM_GUIA.match(linha)
+        m = SUBITEM_GUIA.match(linha)
         if m:
             if not passos or passos[-1].etapa != etapa or passos[-1].modulo != modulo:
                 erro(n, f"subitem fora de passo: {linha!r}")
@@ -366,13 +453,13 @@ def le_guia(texto, grupos, comandos, arquivo="[protocolo] guia"):
                 ultimo = [None, [[passos[-1].subpassos, len(passos[-1].subpassos) - 1]]]
                 continue
             rotulo, valor = r
-            if rotulo not in G.ROTULOS_GUIA:
+            if rotulo not in ROTULOS_GUIA:
                 erro(n, f"passo '{passos[-1].nome}': subitem '{rotulo}' fora da gramática "
-                        f"(rótulos: {', '.join(G.ROTULOS_GUIA)})")
-            ultimo = [G.SINGULAR_GUIA.get(rotulo, rotulo), [[valor, False]] if valor else []]
+                        f"(rótulos: {', '.join(ROTULOS_GUIA)})")
+            ultimo = [SINGULAR_GUIA.get(rotulo, rotulo), [[valor, False]] if valor else []]
             pendentes.append((passos[-1], ultimo))
             continue
-        m = G.ITEM_GUIA.match(linha)
+        m = ITEM_GUIA.match(linha)
         if m:
             if ultimo is None or ultimo[0] is None:
                 erro(n, f"item sem rótulo acima: {linha!r}")
@@ -619,7 +706,7 @@ def renderiza_bloco(e, g):
     guia dá o mesmo bloco."""
     v = visoes(e, g)
     out = [
-        G.BLOCO_INICIO,
+        BLOCO_INICIO,
         "",
         "## Catálogo de apoio — índices por skill e por comando",
         "",
@@ -634,7 +721,7 @@ def renderiza_bloco(e, g):
     out += _tabela_skills(v)
     out += ["", "### Por comando", ""]
     out += _tabela_comandos(v)
-    out += [G.BLOCO_FIM]
+    out += [BLOCO_FIM]
     return "\n".join(out)
 
 

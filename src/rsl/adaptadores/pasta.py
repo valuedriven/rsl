@@ -22,14 +22,16 @@ import re
 
 from .. import doi as _doi
 from .. import gramatica as G
+from . import esquema as A
+from ..dominio import esquema as DE
 from ..erros import BlocoInvalido, ProtocoloInvalido
-from ..gramatica import valida_esquema
+from ..dominio.esquema import valida_esquema
 from ..markdown import normaliza_termo
 from ..arquivos import TOMLDecodeError, le_toml
 from .capacidades import (_forma_do_texto, _plural, _teto, _valida_adaptador,
                           _valida_variantes, capacidades_calculadas, linhas_da_prosa)
 
-_PENDENTE = re.compile(rf"\b{G.PENDENTE}\b")
+_PENDENTE = re.compile(rf"\b{A.PENDENTE}\b")
 # Semente citada na prosa: pelo marcador `{semente:DOI}`, nunca por `SEn` por extenso.
 MARCADOR_SEMENTE = re.compile(r"\{semente:([^}]+)\}")
 _ID_POR_EXTENSO = re.compile(r"\bSE\d+\b")
@@ -40,7 +42,7 @@ def documento(sigla, caminho):
 
 
 # ------------------------------------------------------- bloco de resultados das sondagens
-_CABECALHO_RESULTADOS = re.compile(rf"^\s*\[\[\s*{G.TABELA_RESULTADOS}\s*\]\]")
+_CABECALHO_RESULTADOS = re.compile(rf"^\s*\[\[\s*{A.TABELA_RESULTADOS}\s*\]\]")
 
 
 def selo_de(resultado):
@@ -59,7 +61,7 @@ def divide_bloco(texto):
 
     def onde(marca):
         return [k for k, x in enumerate(linhas) if x.rstrip("\r\n") == marca]
-    ini, fim = onde(G.BLOCO_RESULTADOS_INICIO), onde(G.BLOCO_RESULTADOS_FIM)
+    ini, fim = onde(A.BLOCO_RESULTADOS_INICIO), onde(A.BLOCO_RESULTADOS_FIM)
     cabecalhos = [k for k, x in enumerate(linhas) if _CABECALHO_RESULTADOS.match(x)]
     if len(ini) > 1 or len(fim) > 1:
         repetido = "de início" if len(ini) > 1 else "de fim"
@@ -70,7 +72,7 @@ def divide_bloco(texto):
         raise ValueError(f"falta o marcador {falta} do bloco de resultados")
     if not ini:
         if cabecalhos:
-            raise ValueError(f"[[{G.TABELA_RESULTADOS}]] na linha {cabecalhos[0] + 1}, sem o "
+            raise ValueError(f"[[{A.TABELA_RESULTADOS}]] na linha {cabecalhos[0] + 1}, sem o "
                              f"bloco de resultados: o resultado se grava por `sondagem "
                              f"executar`")
         return texto, None
@@ -79,7 +81,7 @@ def divide_bloco(texto):
         raise ValueError(f"marcador de fim (linha {b + 1}) antes do de início (linha {a + 1})")
     fora = [k for k in cabecalhos if not a < k < b]
     if fora:
-        raise ValueError(f"[[{G.TABELA_RESULTADOS}]] na linha {fora[0] + 1}, fora do bloco de "
+        raise ValueError(f"[[{A.TABELA_RESULTADOS}]] na linha {fora[0] + 1}, fora do bloco de "
                          f"resultados (linhas {a + 1} a {b + 1})")
     depois = [k for k in range(b + 1, len(linhas)) if linhas[k].strip()]
     if depois:
@@ -94,19 +96,19 @@ def le_bloco(texto, doc):
     try:
         roteiro, bloco = divide_bloco(texto)
     except ValueError as e:
-        raise BlocoInvalido(G.T_RES_SONDAGEM, str(e), doc) from None
+        raise BlocoInvalido(A.T_RES_SONDAGEM, str(e), doc) from None
     if bloco is None:
         return roteiro, []
     try:
         lido = le_toml(bloco)
     except TOMLDecodeError as e:
-        raise BlocoInvalido(G.T_RES_SONDAGEM, f"bloco de resultados ilegível: {e}",
+        raise BlocoInvalido(A.T_RES_SONDAGEM, f"bloco de resultados ilegível: {e}",
                             doc) from None
-    alheias = sorted(set(lido) - {G.TABELA_RESULTADOS})
+    alheias = sorted(set(lido) - {A.TABELA_RESULTADOS})
     if alheias:
-        raise BlocoInvalido(G.T_RES_SONDAGEM, f"bloco de resultados com {alheias}; só "
-                                              f"[[{G.TABELA_RESULTADOS}]]", doc)
-    return roteiro, lido.get(G.TABELA_RESULTADOS, [])
+        raise BlocoInvalido(A.T_RES_SONDAGEM, f"bloco de resultados com {alheias}; só "
+                                              f"[[{A.TABELA_RESULTADOS}]]", doc)
+    return roteiro, lido.get(A.TABELA_RESULTADOS, [])
 
 
 def resultado_admitido(r, sondagens):
@@ -117,7 +119,7 @@ def resultado_admitido(r, sondagens):
         return False
     s = sondagens.get(r.get("sondagem"))
     k = r.get("leitura")
-    return (s is not None and G.e_id_de_sondagem(r.get("id"))
+    return (s is not None and A.e_id_de_sondagem(r.get("id"))
             and isinstance(k, int) and not isinstance(k, bool)
             and 1 <= k <= len(s["leituras"]))
 
@@ -136,7 +138,7 @@ def situacao_calculada(item, sondagens, vigentes, bd):
     roteiro, e `BDn/<id>`. Nomeada para que o autoteste a desligue."""
     r = vigentes.get(item["sondagem"])
     if r is None:
-        return G.SITUACAO_NAO_VERIFICADO, None
+        return A.SITUACAO_NAO_VERIFICADO, None
     leitura = sondagens[item["sondagem"]]["leituras"][r["leitura"] - 1]
     return leitura["estado"], f"{bd}/{r['id']}"
 
@@ -149,7 +151,7 @@ def pendentes(dado):
 
     def percorre(valor, caminho):
         if isinstance(valor, str):
-            if caminho.startswith(f"{G.T_PROSA.chave}."):
+            if caminho.startswith(f"{A.T_PROSA.chave}."):
                 for n, linha in enumerate(linhas_da_prosa(valor), 1):
                     if _PENDENTE.search(linha):
                         saida.append(f"{caminho}:{n}")
@@ -178,7 +180,7 @@ def _verificacao(item, nome, tabela, sondagens, doc):
         _situacao_transcrita(item, tabela, onde, doc)
         if sd not in sondagens:
             raise ProtocoloInvalido(tabela, f"{onde}: sondagem {sd!r} não existe em "
-                                            f"[[sondagens]] do {G.arquivo('sondagens')}", doc)
+                                            f"[[sondagens]] do {A.arquivo('sondagens')}", doc)
         if nome not in sondagens[sd]["elementos"]:
             raise ProtocoloInvalido(tabela, f"{onde}: a sondagem {sd} não lista o elemento "
                                             f"em `elementos`", doc)
@@ -202,7 +204,7 @@ def _situacao_transcrita(item, tabela, onde, doc):
 
 def _medicao_declarada(item, tabela, onde, doc):
     """`situacao = "medicao"` não se declara: medição só existe por resultado registrado."""
-    if item["situacao"] == G.SITUACAO_MEDICAO:
+    if item["situacao"] == A.SITUACAO_MEDICAO:
         raise ProtocoloInvalido(tabela, f"{onde}: `situacao = \"medicao\"` declarada; a "
                                         f"medição só existe por resultado registrado — "
                                         f"apontar a `sondagem` que a mede", doc)
@@ -210,14 +212,14 @@ def _medicao_declarada(item, tabela, onde, doc):
 
 def _motivo_do_nao_verificado(item, tabela, onde, doc):
     """`situacao = "nao_verificado"` declarada exige o motivo de não haver sondagem."""
-    if item["situacao"] == G.SITUACAO_NAO_VERIFICADO and not item.get("sem_sondagem"):
+    if item["situacao"] == A.SITUACAO_NAO_VERIFICADO and not item.get("sem_sondagem"):
         raise ProtocoloInvalido(tabela, f"{onde}: `nao_verificado` sem `sondagem` nem "
                                         f"`sem_sondagem`", doc)
 
 
 def _fonte_da_situacao(item, tabela, onde, doc):
     """Situação declarada por fonte documental, ou a ausência afirmada, nomeia a fonte."""
-    if item["situacao"] in G.SITUACOES_COM_FONTE and not item.get("fonte"):
+    if item["situacao"] in A.SITUACOES_COM_FONTE and not item.get("fonte"):
         raise ProtocoloInvalido(tabela, f"{onde}: `situacao = \"{item['situacao']}\"` sem "
                                         f"`fonte`", doc)
 
@@ -257,7 +259,7 @@ def ordem_das_sondagens(sondagens, prioridade=()):
             primeiro.add(sd)
             pilha += [x for x in sondagens[sd].get("depende_de", []) if x in sondagens]
     feitos, saida = set(), []
-    numero = {sd: int(sd[len(G.I_SD.prefixo):]) for sd in sondagens}
+    numero = {sd: int(sd[len(A.I_SD.prefixo):]) for sd in sondagens}
     pendentes_ = sorted(sondagens, key=lambda sd: (sd not in primeiro, numero[sd]))
     while pendentes_:
         prontos = [sd for sd in pendentes_
@@ -273,15 +275,15 @@ def _valida_sondagens(lista, nomes, doc):
     sondagens = {}
     for i, s in enumerate(lista, 1):
         sd = s["id"]
-        if not G.I_SD.casa(sd):
-            raise ProtocoloInvalido(G.I_SD, f"sondagens[{i}]: id {sd!r} fora da forma SDn",
+        if not A.I_SD.casa(sd):
+            raise ProtocoloInvalido(A.I_SD, f"sondagens[{i}]: id {sd!r} fora da forma SDn",
                                     doc)
         if sd in sondagens:
-            raise ProtocoloInvalido(G.T_SONDAGENS, f"sondagem {sd} repetida", doc)
+            raise ProtocoloInvalido(A.T_SONDAGENS, f"sondagem {sd} repetida", doc)
         sondagens[sd] = s
-    esperado = [f"{G.I_SD.prefixo}{n}" for n in range(1, len(lista) + 1)]
+    esperado = [f"{A.I_SD.prefixo}{n}" for n in range(1, len(lista) + 1)]
     if sorted(sondagens, key=lambda x: int(x[2:])) != esperado:
-        raise ProtocoloInvalido(G.I_SD, f"ids {sorted(sondagens)} fora da sequência "
+        raise ProtocoloInvalido(A.I_SD, f"ids {sorted(sondagens)} fora da sequência "
                                         f"{esperado}", doc)
     for sd, s in sondagens.items():
         _elementos_da_sondagem(sd, s, nomes, doc)
@@ -289,11 +291,11 @@ def _valida_sondagens(lista, nomes, doc):
         valida_relacoes(sd, s, doc)
         for dep in s.get("depende_de", []):
             if dep not in sondagens:
-                raise ProtocoloInvalido(G.T_SONDAGENS, f"{sd}: depende de {dep!r}, que não "
+                raise ProtocoloInvalido(A.T_SONDAGENS, f"{sd}: depende de {dep!r}, que não "
                                                        f"existe", doc)
     ciclo = _ciclo(sondagens)
     if ciclo:
-        raise ProtocoloInvalido(G.T_SONDAGENS, f"ciclo em `depende_de`: "
+        raise ProtocoloInvalido(A.T_SONDAGENS, f"ciclo em `depende_de`: "
                                                f"{' → '.join(ciclo)}", doc)
     return sondagens
 
@@ -303,15 +305,15 @@ def _elementos_da_sondagem(sd, s, nomes, doc):
     `[[regras_de_montagem]]`."""
     for el in s["elementos"]:
         if el not in nomes:
-            raise ProtocoloInvalido(G.T_SONDAGENS, f"{sd}: elemento {el!r} não existe em "
+            raise ProtocoloInvalido(A.T_SONDAGENS, f"{sd}: elemento {el!r} não existe em "
                                                    f"[[sintaxe]] nem em "
                                                    f"[[regras_de_montagem]]", doc)
 
 
 def _leitura_inconclusiva(sd, s, doc):
     """A sondagem declara a leitura inconclusiva (estado `nao_verificado`)."""
-    if not any(l["estado"] == G.SITUACAO_NAO_VERIFICADO for l in s["leituras"]):
-        raise ProtocoloInvalido(G.T_SOND_LEITURAS, f"{sd}: falta a leitura inconclusiva "
+    if not any(l["estado"] == A.SITUACAO_NAO_VERIFICADO for l in s["leituras"]):
+        raise ProtocoloInvalido(A.T_SOND_LEITURAS, f"{sd}: falta a leitura inconclusiva "
                                                     f"(estado \"nao_verificado\")", doc)
 
 
@@ -327,7 +329,7 @@ class RelacaoIlegivel(ValueError):
 def le_relacao(texto, n_consultas):
     """A `relacao` como lista de cadeias [termo, op, termo, op, …], com termo `("R", k)` ou
     `("N", inteiro)`. Recusa, com RelacaoIlegivel, consulta inexistente, operador fora de
-    `G.OPERADORES_RELACAO`, cadeia sem comparação ou sem `R<k>` e texto que não se lê."""
+    `A.OPERADORES_RELACAO`, cadeia sem comparação ou sem `R<k>` e texto que não se lê."""
     cadeias = []
     for i, parte in enumerate(texto.split(","), 1):
         tokens, pos = [], 0
@@ -340,11 +342,11 @@ def le_relacao(texto, n_consultas):
             r, num, op, outro = m.groups()
             if outro is not None:
                 raise RelacaoIlegivel(f"comparação {i}: {outro!r} não se lê (só R<k>, inteiros "
-                                      f"e {list(G.OPERADORES_RELACAO)})")
+                                      f"e {list(A.OPERADORES_RELACAO)})")
             if op is not None:
-                if op not in G.OPERADORES_RELACAO:
+                if op not in A.OPERADORES_RELACAO:
                     raise RelacaoIlegivel(f"comparação {i}: operador {op!r} fora do conjunto "
-                                          f"{list(G.OPERADORES_RELACAO)}")
+                                          f"{list(A.OPERADORES_RELACAO)}")
                 tokens.append(op)
             elif r is not None:
                 k = int(r[1:])
@@ -382,27 +384,27 @@ def valida_relacoes(sd, s, doc):
     só com `relacao`. Nomeada para que o autoteste a desligue e prove que o caso falharia."""
     for k, l in enumerate(s["leituras"], 1):
         if "conferir" in l and "relacao" not in l:
-            raise ProtocoloInvalido(G.T_SOND_LEITURAS, f"{sd}, leitura {k}: `conferir` sem "
+            raise ProtocoloInvalido(A.T_SOND_LEITURAS, f"{sd}, leitura {k}: `conferir` sem "
                                                         f"`relacao`", doc)
         if "relacao" not in l:
             continue
-        if l["estado"] == G.SITUACAO_NAO_VERIFICADO:
-            raise ProtocoloInvalido(G.T_SOND_LEITURAS, f"{sd}, leitura {k}: a leitura "
+        if l["estado"] == A.SITUACAO_NAO_VERIFICADO:
+            raise ProtocoloInvalido(A.T_SOND_LEITURAS, f"{sd}, leitura {k}: a leitura "
                                                         f"inconclusiva não declara `relacao`",
                                     doc)
         try:
             le_relacao(l["relacao"], len(s["consultas"]))
         except RelacaoIlegivel as e:
-            raise ProtocoloInvalido(G.T_SOND_LEITURAS, f"{sd}, leitura {k}: `relacao` "
+            raise ProtocoloInvalido(A.T_SOND_LEITURAS, f"{sd}, leitura {k}: `relacao` "
                                                         f"{l['relacao']!r}: {e}", doc) from None
 
 
 def marcas_de_referencia(texto, cores):
     """Marcas de referência a outro trecho do procedimento em `texto`, na ordem: EBn, STRn,
     FCTn, a locução da gramática e as cores de faceta declaradas na fonte."""
-    achadas = [m.group(0) for m in G.FR_MARCA_REFERENCIA.padrao.finditer(texto)]
-    if G.LOCUCAO_REFERENCIA in texto.lower():
-        achadas.append(G.LOCUCAO_REFERENCIA)
+    achadas = [m.group(0) for m in A.FR_MARCA_REFERENCIA.padrao.finditer(texto)]
+    if A.LOCUCAO_REFERENCIA in texto.lower():
+        achadas.append(A.LOCUCAO_REFERENCIA)
     achadas += [c for c in cores if c in texto]
     return achadas
 
@@ -411,7 +413,7 @@ def sementes_true(c, onde, doc):
     """`sementes`, quando presente, vale exatamente `true`. Nomeada para que o autoteste a
     desligue e o caso falhe."""
     if "sementes" in c and c["sementes"] is not True:
-        raise ProtocoloInvalido(G.C_SOND_SEMENTES, f"{onde}: `sementes` "
+        raise ProtocoloInvalido(A.C_SOND_SEMENTES, f"{onde}: `sementes` "
                                 f"{c['sementes']!r}: exige `true`", doc)
 
 
@@ -419,7 +421,7 @@ def sementes_sem_texto(c, onde, doc):
     """`sementes = true` não vem com `texto`: restringe a `expressao`, ou fica sozinha.
     Nomeada para que o autoteste a desligue e o caso falhe."""
     if "sementes" in c and "texto" in c:
-        raise ProtocoloInvalido(G.C_SOND_SEMENTES, f"{onde}: declara `texto` e `sementes` "
+        raise ProtocoloInvalido(A.C_SOND_SEMENTES, f"{onde}: declara `texto` e `sementes` "
                                 f"juntos; `sementes` restringe a consulta por `expressao` ou "
                                 f"fica sozinha", doc)
 
@@ -428,9 +430,9 @@ def transformacao_com_expressao(c, onde, doc):
     """`consulta` e as transformações só se declaram com `expressao`. Nomeada para que o
     autoteste a desligue e o caso falhe."""
     if "expressao" not in c:
-        fora = [x for x in ("consulta",) + G.TRANSFORMACOES if x in c]
+        fora = [x for x in ("consulta",) + A.TRANSFORMACOES if x in c]
         if fora:
-            raise ProtocoloInvalido(G.T_SOND_CONSULTAS, f"{onde}: {fora} só se declaram com "
+            raise ProtocoloInvalido(A.T_SOND_CONSULTAS, f"{onde}: {fora} só se declaram com "
                                     f"`expressao`", doc)
 
 
@@ -449,17 +451,17 @@ def _valida_consultas_de_sondagem(sondagens, d, por_faceta, prox, doc):
             sementes_true(c, onde, doc)
             sementes_sem_texto(c, onde, doc)
             if tem_texto and tem_expr:
-                raise ProtocoloInvalido(G.C_SOND_TEXTO, f"{onde}: declara `texto` e "
+                raise ProtocoloInvalido(A.C_SOND_TEXTO, f"{onde}: declara `texto` e "
                                         f"`expressao` juntos; a consulta é um dos dois", doc)
             if not tem_texto and not tem_expr and not tem_sementes:
-                raise ProtocoloInvalido(G.C_SOND_TEXTO, f"{onde}: declara nem `texto` nem "
+                raise ProtocoloInvalido(A.C_SOND_TEXTO, f"{onde}: declara nem `texto` nem "
                                         f"`expressao`, sem `sementes = true`; a consulta é "
                                         f"um dos dois ou só as sementes", doc)
             transformacao_com_expressao(c, onde, doc)
             if tem_texto:
                 marcas = marcas_de_referencia(c["texto"], cores)
                 if marcas:
-                    raise ProtocoloInvalido(G.FR_MARCA_REFERENCIA, f"{onde}: `texto` com a "
+                    raise ProtocoloInvalido(A.FR_MARCA_REFERENCIA, f"{onde}: `texto` com a "
                                             f"marca de referência {marcas[0]!r}; `texto` é a "
                                             f"consulta literal — para usar a consulta de uma "
                                             f"expressão, declarar `expressao = \"EBn\"`", doc)
@@ -468,29 +470,29 @@ def _valida_consultas_de_sondagem(sondagens, d, por_faceta, prox, doc):
                 continue
             ident = c["expressao"]
             if not G.I_EB.casa(ident) or ident not in d["expressoes"]:
-                raise ProtocoloInvalido(G.C_SOND_EXPRESSAO, f"{onde}: `expressao` {ident!r} não "
+                raise ProtocoloInvalido(A.C_SOND_EXPRESSAO, f"{onde}: `expressao` {ident!r} não "
                                         f"é expressão do protocolo "
                                         f"({sorted(d['expressoes'])})", doc)
             if "consulta" in c and not c["consulta"].strip():
-                raise ProtocoloInvalido(G.C_SOND_CONSULTA, f"{onde}: `consulta` vazia", doc)
+                raise ProtocoloInvalido(A.C_SOND_CONSULTA, f"{onde}: `consulta` vazia", doc)
             if c.get("sem_proximidade") and prox is None:
-                raise ProtocoloInvalido(G.C_SOND_SEM_PROXIMIDADE, f"{onde}: `sem_proximidade` "
+                raise ProtocoloInvalido(A.C_SOND_SEM_PROXIMIDADE, f"{onde}: `sem_proximidade` "
                                         f"numa base sem proximidade (`[composicao] "
                                         f"proximidade = \"nenhum\"`)", doc)
             if "distancia" in c:
                 dist = c["distancia"]
                 if isinstance(dist, bool) or not isinstance(dist, int) or dist <= 0:
-                    raise ProtocoloInvalido(G.C_SOND_DISTANCIA, f"{onde}: `distancia` {dist!r}: "
+                    raise ProtocoloInvalido(A.C_SOND_DISTANCIA, f"{onde}: `distancia` {dist!r}: "
                                             f"exige inteiro positivo", doc)
                 if prox is None:
-                    raise ProtocoloInvalido(G.C_SOND_DISTANCIA, f"{onde}: `distancia` numa base "
+                    raise ProtocoloInvalido(A.C_SOND_DISTANCIA, f"{onde}: `distancia` numa base "
                                             f"sem proximidade (`[composicao] proximidade = "
                                             f"\"nenhum\"`)", doc)
                 if c.get("sem_proximidade"):
-                    raise ProtocoloInvalido(G.C_SOND_DISTANCIA, f"{onde}: `sem_proximidade` e "
+                    raise ProtocoloInvalido(A.C_SOND_DISTANCIA, f"{onde}: `sem_proximidade` e "
                                             f"`distancia` juntas; a consulta é uma das duas", doc)
                 if dist == prox["distancia"]:
-                    raise ProtocoloInvalido(G.C_SOND_DISTANCIA, f"{onde}: `distancia` {dist}, a "
+                    raise ProtocoloInvalido(A.C_SOND_DISTANCIA, f"{onde}: `distancia` {dist}, a "
                                             f"mesma da base; a transformação não muda a "
                                             f"consulta", doc)
             if "restricao" in c:
@@ -499,23 +501,23 @@ def _valida_consultas_de_sondagem(sondagens, d, por_faceta, prox, doc):
                 if not isinstance(r, dict) or set(r) != {"termos"} \
                         or not isinstance(termos, list) \
                         or not all(isinstance(t, str) and t.strip() for t in termos):
-                    raise ProtocoloInvalido(G.C_SOND_RESTRICAO, f"{onde}: `restricao` {r!r}: "
+                    raise ProtocoloInvalido(A.C_SOND_RESTRICAO, f"{onde}: `restricao` {r!r}: "
                                             f"exige só `termos`, lista de textos", doc)
                 if not termos:
-                    raise ProtocoloInvalido(G.C_SOND_RESTRICAO, f"{onde}: `restricao` com lista "
+                    raise ProtocoloInvalido(A.C_SOND_RESTRICAO, f"{onde}: `restricao` com lista "
                                             f"vazia", doc)
             if "metade" in c:
                 m = c["metade"]
                 if set(m) != {"faceta", "parte"} or not isinstance(m["faceta"], str) \
                         or isinstance(m["parte"], bool) or not isinstance(m["parte"], int):
-                    raise ProtocoloInvalido(G.C_SOND_METADE, f"{onde}: `metade` {m!r}: exige "
+                    raise ProtocoloInvalido(A.C_SOND_METADE, f"{onde}: `metade` {m!r}: exige "
                                             f"`faceta` (texto) e `parte` (inteiro)", doc)
-                if m["parte"] not in G.METADE_PARTES:
-                    raise ProtocoloInvalido(G.C_SOND_METADE, f"{onde}: `metade` com parte "
+                if m["parte"] not in A.METADE_PARTES:
+                    raise ProtocoloInvalido(A.C_SOND_METADE, f"{onde}: `metade` com parte "
                                             f"{m['parte']}; admitidas: "
-                                            f"{list(G.METADE_PARTES)}", doc)
+                                            f"{list(A.METADE_PARTES)}", doc)
                 if m["faceta"] not in por_faceta:
-                    raise ProtocoloInvalido(G.C_SOND_METADE, f"{onde}: `metade` da faceta "
+                    raise ProtocoloInvalido(A.C_SOND_METADE, f"{onde}: `metade` da faceta "
                                             f"{m['faceta']!r}, que não está na composição "
                                             f"({sorted(por_faceta)})", doc)
 
@@ -529,19 +531,19 @@ def semente_na_prosa(texto, sementes, sigla, onde, doc):
     for n, linha in enumerate(linhas_da_prosa(texto), 1):
         for m in _ID_POR_EXTENSO.finditer(linha):
             raise ProtocoloInvalido(
-                G.T_PROSA, f"{onde}, linha {n}: semente citada por extenso "
+                A.T_PROSA, f"{onde}, linha {n}: semente citada por extenso "
                            f"{m.group(0)!r} em {linha.strip()[:80]!r}; citar por "
                            f"`{{semente:DOI}}`", doc)
         for m in MARCADOR_SEMENTE.finditer(linha):
             achada = por_doi.get(_doi.normaliza(m.group(1)))
             if achada is None:
                 raise ProtocoloInvalido(
-                    G.T_PROSA, f"{onde}, linha {n}: marcador {m.group(0)!r} com DOI "
+                    A.T_PROSA, f"{onde}, linha {n}: marcador {m.group(0)!r} com DOI "
                                f"{m.group(1)!r} fora do arquivo de sementes, em "
                                f"{linha.strip()[:80]!r}", doc)
             if sigla not in achada["bases"]:
                 raise ProtocoloInvalido(
-                    G.T_PROSA, f"{onde}, linha {n}: marcador {m.group(0)!r} com DOI "
+                    A.T_PROSA, f"{onde}, linha {n}: marcador {m.group(0)!r} com DOI "
                                f"{m.group(1)!r} da semente {achada['id']}, que não tem "
                                f"{sigla!r} em `bases`, em {linha.strip()[:80]!r}", doc)
 
@@ -561,14 +563,14 @@ def sementes_da_fonte(lista, sementes, sigla, doc):
         chave = _doi.normaliza(s.get("doi"))
         achada = por_doi.get(chave)
         if achada is None:
-            raise ProtocoloInvalido(G.T_SEMENTES_F, f"DOI {s.get('doi')!r} não está no arquivo "
+            raise ProtocoloInvalido(A.T_SEMENTES_F, f"DOI {s.get('doi')!r} não está no arquivo "
                                                     f"de sementes", doc)
         if sigla not in achada["bases"]:
-            raise ProtocoloInvalido(G.T_SEMENTES_F, f"DOI {s.get('doi')!r} é da semente "
+            raise ProtocoloInvalido(A.T_SEMENTES_F, f"DOI {s.get('doi')!r} é da semente "
                                                     f"{achada['id']}, que não tem {sigla!r} em "
                                                     f"`bases`", doc)
         if chave in vistos:
-            raise ProtocoloInvalido(G.T_SEMENTES_F, f"DOI {s.get('doi')!r} repetido na fonte",
+            raise ProtocoloInvalido(A.T_SEMENTES_F, f"DOI {s.get('doi')!r} repetido na fonte",
                                     doc)
         vistos.add(chave)
 
@@ -577,7 +579,7 @@ def _valida_prosa(prosa, sementes, sigla, doc):
     """A forma de cada campo de `[prosa]` (o nome e a presença de `como_executar` já vêm do
     esquema) e a citação de semente pelo marcador."""
     for nome, texto in prosa.items():
-        onde = f"[{G.T_PROSA.chave}].{nome}"
+        onde = f"[{A.T_PROSA.chave}].{nome}"
         _forma_do_texto(texto, onde, doc)
         semente_na_prosa(texto, sementes, sigla, onde, doc)
     return prosa
@@ -589,31 +591,31 @@ def _categorias_minimas(sintaxe, doc):
     sem_categoria = [c for c in G.CATEGORIAS if not any(s["categoria"] == c
                                                         for s in sintaxe)]
     if sem_categoria:
-        raise ProtocoloInvalido(G.D_CATEGORIA, f"categoria mínima sem elemento: "
+        raise ProtocoloInvalido(A.D_CATEGORIA, f"categoria mínima sem elemento: "
                                                f"{sem_categoria}", doc)
 
 
 def _clausula_do_filtro(c, doc):
     """Critério com destino que se aplica por cláusula exige `clausula`."""
-    if c["destino"] in G.DESTINOS_COM_CLAUSULA and not c.get("clausula"):
-        raise ProtocoloInvalido(G.T_CRITERIOS_F, f"criterios {'/'.join(c['ids'])}: "
+    if c["destino"] in A.DESTINOS_COM_CLAUSULA and not c.get("clausula"):
+        raise ProtocoloInvalido(A.T_CRITERIOS_F, f"criterios {'/'.join(c['ids'])}: "
                                                  f"destino {c['destino']!r} sem "
                                                  f"`clausula`", doc)
 
 
 def _local_do_recorte(c, ids_recorte, doc):
     """`local` só vale para critério da dimensão do recorte temporal do protocolo."""
-    if c["destino"] == G.DESTINO_LOCAL and not set(c["ids"]) <= ids_recorte:
+    if c["destino"] == A.DESTINO_LOCAL and not set(c["ids"]) <= ids_recorte:
         raise ProtocoloInvalido(
-            G.T_CRITERIOS_F, f"criterios {'/'.join(c['ids'])}: destino "
-                             f"{G.DESTINO_LOCAL!r} vale só para o critério de intervalo "
+            A.T_CRITERIOS_F, f"criterios {'/'.join(c['ids'])}: destino "
+                             f"{A.DESTINO_LOCAL!r} vale só para o critério de intervalo "
                              f"temporal", doc)
 
 
 def _conector_na_borda(c, doc):
     """A cláusula não começa nem termina em conector: o conector sai da composição."""
-    if c.get("clausula") and G.CONECTOR_NA_BORDA.search(c["clausula"]):
-        raise ProtocoloInvalido(G.T_CRITERIOS_F, f"criterios {'/'.join(c['ids'])}: "
+    if c.get("clausula") and A.CONECTOR_NA_BORDA.search(c["clausula"]):
+        raise ProtocoloInvalido(A.T_CRITERIOS_F, f"criterios {'/'.join(c['ids'])}: "
                                                  f"`clausula` com conector na borda "
                                                  f"({c['clausula']!r}); o conector sai "
                                                  f"da composição", doc)
@@ -622,7 +624,7 @@ def _conector_na_borda(c, doc):
 def _marcador_do_doi(modelo_doi, doc):
     """O modelo `[composicao] doi`, quando declarado, contém o marcador do DOI."""
     if modelo_doi is not None and G.MARCADOR_DOI not in modelo_doi:
-        raise ProtocoloInvalido(G.C_DOI_MODELO, f"[composicao] doi = {modelo_doi!r} sem o "
+        raise ProtocoloInvalido(A.C_DOI_MODELO, f"[composicao] doi = {modelo_doi!r} sem o "
                                                 f"marcador {G.MARCADOR_DOI}: o modelo da "
                                                 f"restrição a um DOI tem de conter o "
                                                 f"marcador", doc)
@@ -630,7 +632,7 @@ def _marcador_do_doi(modelo_doi, doc):
 
 def _rotulo_da_chave(chave):
     """O rótulo da tabela ou do campo de primeiro nível `chave`, para as mensagens."""
-    t = next((x for x in G.ELEMENTOS if isinstance(x, G.TabelaFonte)
+    t = next((x for x in DE.ELEMENTOS if isinstance(x, DE.TabelaFonte)
               and x.documento in (G.FONTE, G.SONDAGEM) and x.chave == chave), None)
     return t.rotulo if t else f"campo '{chave}'"
 
@@ -641,31 +643,31 @@ def tabela_no_arquivo(papel, dado, doc):
     pertence. A chave que nenhum arquivo declara fica para o esquema fechado. Nomeada para
     que o autoteste a desligue."""
     for chave, valor in dado.items():
-        if chave == G.T_PROSA.chave and isinstance(valor, dict):
+        if chave == A.T_PROSA.chave and isinstance(valor, dict):
             for campo in valor:
-                dono = G.PROSA_DO_ARQUIVO.get(campo)
+                dono = A.PROSA_DO_ARQUIVO.get(campo)
                 if dono and dono != papel:
-                    raise ProtocoloInvalido(G.T_PROSA, f"`[{G.T_PROSA.chave}] {campo}` em "
-                                                       f"{G.arquivo(papel)}: pertence a "
-                                                       f"{G.arquivo(dono)}", doc)
+                    raise ProtocoloInvalido(A.T_PROSA, f"`[{A.T_PROSA.chave}] {campo}` em "
+                                                       f"{A.arquivo(papel)}: pertence a "
+                                                       f"{A.arquivo(dono)}", doc)
             continue
-        dono = G.ARQUIVO_DA_TABELA.get(chave)
+        dono = A.ARQUIVO_DA_TABELA.get(chave)
         if dono and dono != papel:
-            raise ProtocoloInvalido(G.T_RAIZ, f"{_rotulo_da_chave(chave)} em "
-                                              f"{G.arquivo(papel)}: pertence a "
-                                              f"{G.arquivo(dono)}", doc)
+            raise ProtocoloInvalido(A.T_RAIZ, f"{_rotulo_da_chave(chave)} em "
+                                              f"{A.arquivo(papel)}: pertence a "
+                                              f"{A.arquivo(dono)}", doc)
 
 
 def _le_arquivos(sigla, pasta, bruta, b):
     """({papel: dado}, [resultados]) dos três arquivos editáveis; arquivo ausente, TOML
     inválido, bloco fora da forma e tabela no arquivo errado reprovam."""
     dados, resultados = {}, []
-    for papel in G.ARQUIVOS_EDITAVEIS:
-        caminho = f"{pasta}/{G.arquivo(papel)}"
+    for papel in A.ARQUIVOS_EDITAVEIS:
+        caminho = f"{pasta}/{A.arquivo(papel)}"
         doc = documento(sigla, caminho)
         conteudo = bruta["arquivos"].get(papel)
         if conteudo is None:
-            raise ProtocoloInvalido(G.FR_PASTA_FECHADA, f"{b['id']} {sigla!r}: falta "
+            raise ProtocoloInvalido(A.FR_PASTA_FECHADA, f"{b['id']} {sigla!r}: falta "
                                                         f"{caminho} na pasta da base", doc)
         if isinstance(conteudo, str):
             if papel == "sondagens":
@@ -673,22 +675,22 @@ def _le_arquivos(sigla, pasta, bruta, b):
             try:
                 conteudo = le_toml(conteudo)
             except TOMLDecodeError as e:
-                raise ProtocoloInvalido(G.T_RAIZ, f"{caminho} não é TOML válido: {e}",
+                raise ProtocoloInvalido(A.T_RAIZ, f"{caminho} não é TOML válido: {e}",
                                         doc) from None
-            if G.TABELA_RESULTADOS in conteudo:
-                raise BlocoInvalido(G.T_RES_SONDAGEM, f"`{G.TABELA_RESULTADOS}` fora do "
+            if A.TABELA_RESULTADOS in conteudo:
+                raise BlocoInvalido(A.T_RES_SONDAGEM, f"`{A.TABELA_RESULTADOS}` fora do "
                                                       f"bloco de resultados", doc)
         else:
             # Cópia em memória (autoteste): os resultados vêm na própria tabela.
             conteudo = dict(conteudo)
             if papel == "sondagens":
-                resultados = list(conteudo.pop(G.TABELA_RESULTADOS, []))
+                resultados = list(conteudo.pop(A.TABELA_RESULTADOS, []))
         tabela_no_arquivo(papel, conteudo, doc)
         dados[papel] = conteudo
     if not isinstance(resultados, list):
-        raise BlocoInvalido(G.T_RES_SONDAGEM, f"`{G.TABELA_RESULTADOS}` não é lista de "
+        raise BlocoInvalido(A.T_RES_SONDAGEM, f"`{A.TABELA_RESULTADOS}` não é lista de "
                                               f"tabelas", documento(sigla, f"{pasta}/"
-                                                                    f"{G.arquivo('sondagens')}"))
+                                                                    f"{A.arquivo('sondagens')}"))
     return dados, resultados
 
 
@@ -696,9 +698,9 @@ def _une(dados):
     """O dicionário único da fonte, na forma de antes da pasta: as tabelas dos três arquivos e
     a `[prosa]` de cada um numa só."""
     dado = {}
-    for papel in G.ARQUIVOS_EDITAVEIS:
+    for papel in A.ARQUIVOS_EDITAVEIS:
         for chave, valor in dados[papel].items():
-            if chave == G.T_PROSA.chave and isinstance(valor, dict):
+            if chave == A.T_PROSA.chave and isinstance(valor, dict):
                 dado.setdefault(chave, {}).update(valor)
             else:
                 dado[chave] = valor
@@ -717,16 +719,16 @@ def le_fonte(ctx, d, sigla, sem_pendente=True):
     doc = documento(sigla, pasta)
     bruta = ctx.fonte_bruta(sigla, pasta)
     if bruta is None:
-        raise ProtocoloInvalido(G.FR_PASTA_FECHADA, f"{b['id']} {sigla!r}: pasta da base "
+        raise ProtocoloInvalido(A.FR_PASTA_FECHADA, f"{b['id']} {sigla!r}: pasta da base "
                                                     f"inexistente — procurado {pasta}/ "
                                                     f"(`execucao.buscas` do "
                                                     f"{ctx.config.nome})", doc)
     dados, resultados = _le_arquivos(sigla, pasta, bruta, b)
     marcas = []
-    for papel in G.ARQUIVOS_EDITAVEIS:
-        marcas += [f"{G.arquivo(papel)}: {m}" for m in pendentes(dados[papel])]
+    for papel in A.ARQUIVOS_EDITAVEIS:
+        marcas += [f"{A.arquivo(papel)}: {m}" for m in pendentes(dados[papel])]
     if marcas and sem_pendente:
-        raise ProtocoloInvalido(G.T_RAIZ, f"{len(marcas)} marca(s) {G.PENDENTE} — "
+        raise ProtocoloInvalido(A.T_RAIZ, f"{len(marcas)} marca(s) {A.PENDENTE} — "
                                           f"{', '.join(marcas)}", doc)
     dado = _une(dados)
     try:
@@ -735,11 +737,11 @@ def le_fonte(ctx, d, sigla, sem_pendente=True):
         raise
     except ProtocoloInvalido as e:
         # A reprovação nomeia o arquivo da pasta a que o elemento pertence.
-        papel = G.arquivo_do_elemento(e.elemento) if e.documento == doc else None
+        papel = A.arquivo_do_elemento(e.elemento) if e.documento == doc else None
         if papel is None:
             raise
         raise ProtocoloInvalido(e.elemento, e.detalhe,
-                                documento(sigla, f"{pasta}/{G.arquivo(papel)}")) from None
+                                documento(sigla, f"{pasta}/{A.arquivo(papel)}")) from None
 
 
 
@@ -782,23 +784,23 @@ def _valida_formas_e_listas(ctx, d, dado, facetas, doc):
     for n, x in enumerate(dado.get("formas_da_base", []), 1):
         onde = f"formas_da_base[{n}] {x['forma']!r} ({x['faceta']})"
         if x["faceta"] not in facetas:
-            raise ProtocoloInvalido(G.T_FORMAS_DA_BASE, f"{onde}: a faceta não existe", doc)
+            raise ProtocoloInvalido(A.T_FORMAS_DA_BASE, f"{onde}: a faceta não existe", doc)
         if not x["forma"].strip() or not x["motivo"].strip():
-            raise ProtocoloInvalido(G.T_FORMAS_DA_BASE, f"{onde}: `forma` ou `motivo` vazio",
+            raise ProtocoloInvalido(A.T_FORMAS_DA_BASE, f"{onde}: `forma` ou `motivo` vazio",
                                     doc)
         k = (x["faceta"], normaliza_termo(x["forma"]))
         if k in declaradas:
-            raise ProtocoloInvalido(G.T_FORMAS_DA_BASE, f"{onde}: declarada duas vezes", doc)
+            raise ProtocoloInvalido(A.T_FORMAS_DA_BASE, f"{onde}: declarada duas vezes", doc)
         if k[1] in quadro[x["faceta"]]:
             raise ProtocoloInvalido(
-                G.T_FORMAS_DA_BASE, f"{onde}: a forma está no quadro da faceta; citar o termo "
+                A.T_FORMAS_DA_BASE, f"{onde}: a forma está no quadro da faceta; citar o termo "
                                     f"do quadro nas listas e retirar a declaração da forma da "
                                     f"base", doc)
         declaradas[k] = x
-    listas = [(G.T_RADICAL, s["id"], s["faceta"], s["termos"]) for s in dado.get("radical", [])]
-    listas += [(G.T_SUBCONJUNTOS, s["id"], s["faceta"], s["termos"])
+    listas = [(A.T_RADICAL, s["id"], s["faceta"], s["termos"]) for s in dado.get("radical", [])]
+    listas += [(A.T_SUBCONJUNTOS, s["id"], s["faceta"], s["termos"])
                for s in dado.get("subconjuntos", [])]
-    listas += [(G.T_REDUCAO, "reducao", r["faceta"], [r["termo"]])
+    listas += [(A.T_REDUCAO, "reducao", r["faceta"], [r["termo"]])
                for r in dado.get("reducao", [])]
     for decl, ident, faceta, termos in listas:
         for t in termos:
@@ -807,13 +809,13 @@ def _valida_formas_e_listas(ctx, d, dado, facetas, doc):
                 raise ProtocoloInvalido(
                     decl, f"{ident} ({faceta}): o termo {t!r} não está no quadro da faceta nem "
                           f"é forma da base; incluí-lo no quadro ou declará-lo em "
-                          f"[[formas_da_base]] do {G.arquivo('adaptador')}", doc)
+                          f"[[formas_da_base]] do {A.arquivo('adaptador')}", doc)
     return declaradas
 
 
 def _valida(ctx, d, sigla, b, pasta, doc, dado, resultados, marcas):
-    valida_esquema(dado, doc, G.T_RAIZ)
-    prosa = _valida_prosa(dado[G.T_PROSA.chave], d["sementes"], sigla, doc)
+    valida_esquema(dado, doc, A.T_RAIZ)
+    prosa = _valida_prosa(dado[A.T_PROSA.chave], d["sementes"], sigla, doc)
     bd = b["id"]
 
     # Facetas, idiomas e expressões do protocolo: a fonte não declara o que não existe.
@@ -821,11 +823,11 @@ def _valida(ctx, d, sigla, b, pasta, doc, dado, resultados, marcas):
     cobertura = dado["cobertura"]
     for fid, idiomas in cobertura["idiomas"].items():
         if fid not in facetas:
-            raise ProtocoloInvalido(G.T_COBERTURA, f"idiomas: faceta {fid!r} não existe no "
+            raise ProtocoloInvalido(A.T_COBERTURA, f"idiomas: faceta {fid!r} não existe no "
                                                    f"protocolo", doc)
         fora = [i for i in idiomas if i not in d["idiomas"]]
         if fora:
-            raise ProtocoloInvalido(G.T_COBERTURA, f"idiomas de {fid}: {fora} fora do quadro "
+            raise ProtocoloInvalido(A.T_COBERTURA, f"idiomas de {fid}: {fora} fora do quadro "
                                                    f"{list(d['idiomas'])}", doc)
     idiomas_base = [i for i in d["idiomas"]
                     if any(i in v for v in cobertura["idiomas"].values())]
@@ -837,15 +839,15 @@ def _valida(ctx, d, sigla, b, pasta, doc, dado, resultados, marcas):
     nomes = [s["elemento"] for s in sintaxe]
     repetidos = sorted({n for n in nomes if nomes.count(n) > 1})
     if repetidos:
-        raise ProtocoloInvalido(G.T_SINTAXE, f"elemento repetido {repetidos}", doc)
+        raise ProtocoloInvalido(A.T_SINTAXE, f"elemento repetido {repetidos}", doc)
     for s in sintaxe:
         if "idioma" in s:
-            if s["categoria"] != G.CATEGORIA_LEMATIZACAO:
-                raise ProtocoloInvalido(G.T_SINTAXE, f"sintaxe {s['elemento']!r}: `idioma` "
+            if s["categoria"] != A.CATEGORIA_LEMATIZACAO:
+                raise ProtocoloInvalido(A.T_SINTAXE, f"sintaxe {s['elemento']!r}: `idioma` "
                                                      f"só na categoria "
-                                                     f"{G.CATEGORIA_LEMATIZACAO!r}", doc)
+                                                     f"{A.CATEGORIA_LEMATIZACAO!r}", doc)
             if s["idioma"] not in d["idiomas"]:
-                raise ProtocoloInvalido(G.T_SINTAXE, f"sintaxe {s['elemento']!r}: idioma "
+                raise ProtocoloInvalido(A.T_SINTAXE, f"sintaxe {s['elemento']!r}: idioma "
                                                      f"{s['idioma']!r} fora do quadro", doc)
     _categorias_minimas(sintaxe, doc)
     regras = dado.get("regras_de_montagem", [])
@@ -854,9 +856,9 @@ def _valida(ctx, d, sigla, b, pasta, doc, dado, resultados, marcas):
     sondagens = _valida_sondagens(dado.get("sondagens", []), set(nomes) | set(nomes_regras),
                                   doc)
     for s in sintaxe:
-        _verificacao(s, s["elemento"], G.T_SINTAXE, sondagens, doc)
+        _verificacao(s, s["elemento"], A.T_SINTAXE, sondagens, doc)
     for r in regras:
-        _verificacao(r, r["texto"], G.T_REGRAS, sondagens, doc)
+        _verificacao(r, r["texto"], A.T_REGRAS, sondagens, doc)
 
     # Situação e citação calculadas dos resultados registrados; estado das capacidades
     # calculado do elemento. O dado devolvido é uma cópia com os campos calculados.
@@ -887,7 +889,7 @@ def _valida(ctx, d, sigla, b, pasta, doc, dado, resultados, marcas):
     for c in dado["criterios"]:
         for cid in c["ids"]:
             if not G.I_CE.casa(cid):
-                raise ProtocoloInvalido(G.T_CRITERIOS_F, f"criterios: id {cid!r} fora da "
+                raise ProtocoloInvalido(A.T_CRITERIOS_F, f"criterios: id {cid!r} fora da "
                                                          f"forma CEn", doc)
         _clausula_do_filtro(c, doc)
         _conector_na_borda(c, doc)
@@ -896,32 +898,32 @@ def _valida(ctx, d, sigla, b, pasta, doc, dado, resultados, marcas):
     # Redução, composição, consultas de campo, subconjuntos e forma radical.
     for r in dado.get("reducao", []):
         if r["faceta"] not in facetas:
-            raise ProtocoloInvalido(G.T_REDUCAO, f"faceta {r['faceta']!r} não existe", doc)
+            raise ProtocoloInvalido(A.T_REDUCAO, f"faceta {r['faceta']!r} não existe", doc)
     comp = dado["composicao"]
     modelo_doi = comp.get("doi")
     _marcador_do_doi(modelo_doi, doc)
     por_faceta = {}
     for f in comp["facetas"]:
         if f["faceta"] not in facetas or f["faceta"] in por_faceta:
-            raise ProtocoloInvalido(G.T_COMP_FACETAS, f"faceta {f['faceta']!r} inexistente "
+            raise ProtocoloInvalido(A.T_COMP_FACETAS, f"faceta {f['faceta']!r} inexistente "
                                                       f"ou repetida", doc)
         por_faceta[f["faceta"]] = f
     faltam = [f for f in facetas if f not in por_faceta]
     if faltam:
-        raise ProtocoloInvalido(G.T_COMP_FACETAS, f"sem composição para {faltam}", doc)
+        raise ProtocoloInvalido(A.T_COMP_FACETAS, f"sem composição para {faltam}", doc)
     prox = comp["proximidade"]
     if isinstance(prox, str):
-        if prox not in G.D_PROXIMIDADE.dominio:
-            raise ProtocoloInvalido(G.D_PROXIMIDADE, f"proximidade {prox!r} fora do domínio",
+        if prox not in A.D_PROXIMIDADE.dominio:
+            raise ProtocoloInvalido(A.D_PROXIMIDADE, f"proximidade {prox!r} fora do domínio",
                                     doc)
         prox = None
     elif set(prox) != {"operador", "distancia"} or not isinstance(prox["operador"], str) \
             or not isinstance(prox["distancia"], int):
-        raise ProtocoloInvalido(G.D_PROXIMIDADE, f"proximidade {prox!r}: exige `operador` "
+        raise ProtocoloInvalido(A.D_PROXIMIDADE, f"proximidade {prox!r}: exige `operador` "
                                                  f"(texto) e `distancia` (inteiro)", doc)
     _valida_consultas_de_sondagem(sondagens, d, por_faceta, prox, doc)
     extras = {}
-    for tab, decl in (("subconjuntos", G.T_SUBCONJUNTOS), ("radical", G.T_RADICAL)):
+    for tab, decl in (("subconjuntos", A.T_SUBCONJUNTOS), ("radical", A.T_RADICAL)):
         for s in dado.get(tab, []):
             if s["faceta"] not in facetas:
                 raise ProtocoloInvalido(decl, f"{s['id']}: faceta {s['faceta']!r} não existe",
@@ -932,45 +934,45 @@ def _valida(ctx, d, sigla, b, pasta, doc, dado, resultados, marcas):
             extras[s["id"]] = s
     radicais = {s["faceta"] for s in dado.get("radical", [])}
     if len(radicais) != len(dado.get("radical", [])):
-        raise ProtocoloInvalido(G.T_RADICAL, "mais de uma forma radical para a mesma faceta",
+        raise ProtocoloInvalido(A.T_RADICAL, "mais de uma forma radical para a mesma faceta",
                                 doc)
-    if dado.get("radical") and G.DERIVACAO_RADICAL not in cobertura.get("derivacoes", []):
-        raise ProtocoloInvalido(G.T_RADICAL, "forma radical sem `radical` em "
+    if dado.get("radical") and A.DERIVACAO_RADICAL not in cobertura.get("derivacoes", []):
+        raise ProtocoloInvalido(A.T_RADICAL, "forma radical sem `radical` em "
                                              "`[cobertura] derivacoes`", doc)
     _valida_formas_e_listas(ctx, d, dado, facetas, doc)
     letras = []
     for q in dado.get("consultas_de_campo", []):
         if not re.fullmatch(r"[a-z]", q["letra"]) or q["letra"] in letras:
-            raise ProtocoloInvalido(G.T_CONSULTAS_CAMPO, f"letra {q['letra']!r} fora da "
+            raise ProtocoloInvalido(A.T_CONSULTAS_CAMPO, f"letra {q['letra']!r} fora da "
                                                          f"forma ou repetida", doc)
         letras.append(q["letra"])
         if q["faceta"] not in facetas:
-            raise ProtocoloInvalido(G.T_CONSULTAS_CAMPO, f"{q['letra']}: faceta "
+            raise ProtocoloInvalido(A.T_CONSULTAS_CAMPO, f"{q['letra']}: faceta "
                                                          f"{q['faceta']!r} não existe", doc)
         sid = d["strings"][q["faceta"]]["id"] if q["faceta"] in d["strings"] else None
         if q["string"] != sid and (q["string"] not in extras
                                    or extras[q["string"]]["faceta"] != q["faceta"]):
-            raise ProtocoloInvalido(G.T_CONSULTAS_CAMPO, f"{q['letra']}: string "
+            raise ProtocoloInvalido(A.T_CONSULTAS_CAMPO, f"{q['letra']}: string "
                                                          f"{q['string']!r} não é a STR nem "
                                                          f"um subconjunto de "
                                                          f"{q['faceta']}", doc)
     faceta_campo = {q["faceta"] for q in dado.get("consultas_de_campo", [])}
     if len(faceta_campo) > 1:
-        raise ProtocoloInvalido(G.T_CONSULTAS_CAMPO, f"consultas de campo em mais de uma "
+        raise ProtocoloInvalido(A.T_CONSULTAS_CAMPO, f"consultas de campo em mais de uma "
                                                      f"faceta {sorted(faceta_campo)}", doc)
 
     # Execução e expressões.
     execucao = dado["execucao"]
     ids_exp = [e["id"] for e in execucao["expressoes"]]
     if sorted(ids_exp) != sorted(d["expressoes"]) or len(set(ids_exp)) != len(ids_exp):
-        raise ProtocoloInvalido(G.T_EXPRESSOES_F, f"expressões {ids_exp} não são as do "
+        raise ProtocoloInvalido(A.T_EXPRESSOES_F, f"expressões {ids_exp} não são as do "
                                                   f"protocolo {sorted(d['expressoes'])}", doc)
     if execucao["forma"] == "curada" and not dado.get("curadas"):
-        raise ProtocoloInvalido(G.T_CURADAS, "forma curada sem [[curadas]]", doc)
+        raise ProtocoloInvalido(A.T_CURADAS, "forma curada sem [[curadas]]", doc)
     sementes_da_fonte(dado.get("sementes", []), d["sementes"], sigla, doc)
 
     return {"sigla": sigla, "bd": bd, "nome": b["nome"], "arquivo": pasta, "pasta": pasta,
-            "arquivos": {papel: f"{pasta}/{G.arquivo(papel)}" for papel in G.ARQUIVOS_DA_PASTA},
+            "arquivos": {papel: f"{pasta}/{A.arquivo(papel)}" for papel in A.ARQUIVOS_DA_PASTA},
             "doc": doc, "dado": dado, "prosa": prosa, "sondagens": sondagens,
             "resultados": vigentes, "resultados_registrados": resultados,
             "capacidades": capacidades,

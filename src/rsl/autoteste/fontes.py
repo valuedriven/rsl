@@ -9,6 +9,7 @@ injeta na cópia, que se divide de volta pelos arquivos que a gramática declara
 import copy
 
 from .. import gramatica as G
+from .. import adaptadores as A
 from ..adaptadores import le_bloco, selo_de
 from ..arquivos import le_toml
 
@@ -24,7 +25,7 @@ def _lido(papel, conteudo):
         roteiro, resultados = le_bloco(conteudo, papel)
         dado = le_toml(roteiro)
         if resultados:
-            dado[G.TABELA_RESULTADOS] = resultados
+            dado[A.TABELA_RESULTADOS] = resultados
         return dado
     return le_toml(conteudo)
 
@@ -36,9 +37,9 @@ def fonte_de(ctx, d, sigla):
     if bruta is None:
         raise LookupError(f"fonte de {sigla!r} inexistente")
     dado = {}
-    for papel in G.ARQUIVOS_EDITAVEIS:
+    for papel in A.ARQUIVOS_EDITAVEIS:
         for chave, valor in _lido(papel, bruta["arquivos"].get(papel)).items():
-            if chave == G.T_PROSA.chave:
+            if chave == A.T_PROSA.chave:
                 dado.setdefault(chave, {}).update(valor)
             else:
                 dado[chave] = valor
@@ -48,14 +49,14 @@ def fonte_de(ctx, d, sigla):
 def divide(dado):
     """{papel: dado} do dado unido, pelos arquivos que a gramática declara; a chave que
     nenhum arquivo declara vai à estratégia (o esquema fechado a reprova lá)."""
-    saida = {p: {} for p in G.ARQUIVOS_EDITAVEIS}
+    saida = {p: {} for p in A.ARQUIVOS_EDITAVEIS}
     for chave, valor in dado.items():
-        if chave == G.T_PROSA.chave and isinstance(valor, dict):
+        if chave == A.T_PROSA.chave and isinstance(valor, dict):
             for campo, texto in valor.items():
-                papel = G.PROSA_DO_ARQUIVO.get(campo, "estrategia")
+                papel = A.PROSA_DO_ARQUIVO.get(campo, "estrategia")
                 saida[papel].setdefault(chave, {})[campo] = texto
             continue
-        saida[G.ARQUIVO_DA_TABELA.get(chave, "estrategia")][chave] = valor
+        saida[A.ARQUIVO_DA_TABELA.get(chave, "estrategia")][chave] = valor
     return saida
 
 
@@ -92,7 +93,7 @@ def base_com(ctx, d, condicao):
 
 
 def _registradas(dado):
-    return {r.get("sondagem") for r in dado.get(G.TABELA_RESULTADOS, [])}
+    return {r.get("sondagem") for r in dado.get(A.TABELA_RESULTADOS, [])}
 
 
 def _sem_resultado(dado):
@@ -114,7 +115,7 @@ def resultado_sintetico(s, k, quando="2026-01-01T10:00"):
 
 
 def _tem_inconclusiva(s):
-    return any(x["estado"] == G.SITUACAO_NAO_VERIFICADO for x in s["leituras"])
+    return any(x["estado"] == A.SITUACAO_NAO_VERIFICADO for x in s["leituras"])
 
 
 def registro_com_sondagem(ctx, d):
@@ -133,12 +134,12 @@ def registro_com_sondagem(ctx, d):
         s = next(s for s in dado["sondagens"]
                  if s["elementos"] and s["id"] in _registradas(dado)
                  and _tem_inconclusiva(s))
-        dado[G.TABELA_RESULTADOS] = [r for r in dado.get(G.TABELA_RESULTADOS, [])
+        dado[A.TABELA_RESULTADOS] = [r for r in dado.get(A.TABELA_RESULTADOS, [])
                                      if r.get("sondagem") != s["id"]]
     else:
         dado = fonte_de(ctx, d, sigla)
         s = _sem_resultado(dado)
     k = next(i for i, x in enumerate(s["leituras"], 1)
-             if x["estado"] == G.SITUACAO_NAO_VERIFICADO)
-    dado.setdefault(G.TABELA_RESULTADOS, []).append(resultado_sintetico(s, k))
+             if x["estado"] == A.SITUACAO_NAO_VERIFICADO)
+    dado.setdefault(A.TABELA_RESULTADOS, []).append(resultado_sintetico(s, k))
     return sigla, dado

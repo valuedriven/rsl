@@ -30,6 +30,7 @@ from ..coerencia import conferir
 from ..config import DENTRO_DE_TEMPORARIOS
 from ..erros import ErroRSL
 from ..saida import Saida
+from .. import adaptadores as A
 
 
 class Grupo:
@@ -387,15 +388,15 @@ def lastro_sintetico(ctx):
             continue
         dado = fonte_de(ctx, d, sigla)
         roteiro = {s["id"]: s for s in dado.get("sondagens", [])}
-        resultados = list(dado.get(G.TABELA_RESULTADOS, []))
+        resultados = list(dado.get(A.TABELA_RESULTADOS, []))
         for sd in sds:
             k = next((i for i, x in enumerate(roteiro[sd]["leituras"], 1)
-                      if x["estado"] == G.SITUACAO_MEDICAO), None)
+                      if x["estado"] == A.SITUACAO_MEDICAO), None)
             if k is None:
                 continue
             resultados = [r for r in resultados if r.get("sondagem") != sd]
             resultados.append(resultado_sintetico(roteiro[sd], k, "2026-01-01T00:00"))
-        dado[G.TABELA_RESULTADOS] = resultados
+        dado[A.TABELA_RESULTADOS] = resultados
         ctx = com_fonte(ctx, sigla, dado)
         sinteticas[sigla] = sds
     for sigla in sinteticas:

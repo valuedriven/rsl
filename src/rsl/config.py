@@ -597,7 +597,7 @@ class Configuracao:
     def arquivo_da_base(self, sigla, papel):
         """Arquivo de nome fixo da pasta da base (papel: adaptador, sondagens, estrategia ou
         procedimento), relativo à raiz."""
-        from .gramatica import arquivo                              # noqa: PLC0415
+        from .adaptadores import arquivo                              # noqa: PLC0415
         return f"{self.busca(sigla)}/{arquivo(papel)}"
 
     def procedimento(self, sigla):

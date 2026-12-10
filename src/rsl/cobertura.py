@@ -18,6 +18,7 @@ import functools
 import re
 
 from . import gramatica as G
+from . import adaptadores as A
 from .achados import Achado, FORA_DA_LISTA
 from .flexao import Indecidivel, formas, formas_de_numero, nao_contavel, vetadas
 from .geracao import analisa_termo, subsume
@@ -99,10 +100,10 @@ def _radical_sem_alcance(base):
     rótulo de cobertura.
     """
     decl = base.get("declaracao") or {}
-    radical = G.DERIVACAO_RADICAL in set(decl.get("derivacoes") or [])
+    radical = A.DERIVACAO_RADICAL in set(decl.get("derivacoes") or [])
     saida = []
     for e in decl.get("exclusoes", []):
-        if G.MOTIVO_RADICAL not in normaliza(e["motivo"]):
+        if A.MOTIVO_RADICAL not in normaliza(e["motivo"]):
             continue
         achados = [x for s in base["facetas"] if s["faceta"] == e["faceta"] for x in s["termos"]]
         if not radical:
@@ -216,7 +217,7 @@ def numero_unico_na_base(base, d, excecoes):
                 if normaliza(t) not in presentes or _truncamento_alcanca(t, termos) or t in ja:
                     continue
                 for i in sorted(idioma_de.get(t, ())):
-                    if i not in da_faceta or plural.get(i) != G.PLURAL_EXPLICITO:
+                    if i not in da_faceta or plural.get(i) != A.PLURAL_EXPLICITO:
                         continue
                     if nao_contavel(t, i, excecoes) or vetadas(t, i, excecoes):
                         continue
@@ -291,12 +292,12 @@ def esperado_por_faceta(base, d, excecoes):
                     continue
                 termos += [v for v in variantes
                            if v not in termos and normaliza(v) not in reduzidos]
-        if G.DERIVACAO_MORFOLOGIA in modos:
+        if A.DERIVACAO_MORFOLOGIA in modos:
             termos = _com_plurais(termos, fid, d, decl, excecoes)
         saida[fid] = set(termos)
     for s in dado.get("subconjuntos", []):
         termos = list(s["termos"])
-        if G.DERIVACAO_MORFOLOGIA in modos:
+        if A.DERIVACAO_MORFOLOGIA in modos:
             termos = _com_plurais(termos, s["faceta"], d, decl, excecoes)
         saida[s["faceta"]] |= set(termos)
     return saida
@@ -312,7 +313,7 @@ def _com_plurais(termos, fid, d, decl, excecoes):
             continue
         for i in idioma_de.get(t, ()):
             if i in decl["idiomas"].get(fid, []) and \
-                    decl["plural"].get(i) == G.PLURAL_EXPLICITO:
+                    decl["plural"].get(i) == A.PLURAL_EXPLICITO:
                 try:
                     saida += [x for x, _ in formas(t, i, excecoes)]
                 except Indecidivel:
@@ -369,9 +370,9 @@ def _cobertura_base(base, d, excecoes=None):
         achados = [x for s in base["facetas"] if s["faceta"] == fid for x in s["termos"]]
         excluidos = [e["termo"] for e in decl.get("exclusoes", []) if e["faceta"] == fid]
         todas = _variantes(fid, d)
-        if G.DERIVACAO_MORFOLOGIA not in modos:
+        if A.DERIVACAO_MORFOLOGIA not in modos:
             formas_m = _com_plurais(esperados, fid, d, decl, excecoes or {})
-            todas[G.DERIVACAO_MORFOLOGIA] = {
+            todas[A.DERIVACAO_MORFOLOGIA] = {
                 t: [f for f in formas_m if f != t] for t in esperados}
         declaradas = {c: v for c, v in todas.items() if c in modos}
         nao_declaradas = {c: v for c, v in todas.items() if c not in modos}
@@ -385,7 +386,7 @@ def _cobertura_base(base, d, excecoes=None):
                    for por_termo in declaradas.values()
                    for original, vs in por_termo.items()):
                 continue
-            if G.DERIVACAO_RADICAL in modos and any(_radical_alcanca(termo, a) for a in achados):
+            if A.DERIVACAO_RADICAL in modos and any(_radical_alcanca(termo, a) for a in achados):
                 continue
             if any(_mesmo_termo(termo, e) for e in excluidos):
                 continue
@@ -419,7 +420,7 @@ def _cobertura_base(base, d, excecoes=None):
                 problemas.append(f"{fid}: {termo!r} está nos blocos desta base e não está na "
                                  f"string do protocolo (consta só do quadro: {so_quadro!r})")
                 continue
-            if G.DERIVACAO_RADICAL in modos and any(_radical_alcanca(p, termo) for p in esperados):
+            if A.DERIVACAO_RADICAL in modos and any(_radical_alcanca(p, termo) for p in esperados):
                 continue
             problemas.append(f"{fid}: {termo!r} está nos blocos desta base e não deriva do "
                              f"protocolo")
@@ -437,16 +438,16 @@ def _cobertura_base(base, d, excecoes=None):
     # medida e a medição citada.
     sintaxe = base.get("sintaxe") or []
     for idioma, valor in sorted((decl.get("plural") or {}).items()):
-        if valor != G.PLURAL_LEMATIZACAO:
+        if valor != A.PLURAL_LEMATIZACAO:
             continue
-        lemas = [s for s in sintaxe if s["categoria"] == G.CATEGORIA_LEMATIZACAO
+        lemas = [s for s in sintaxe if s["categoria"] == A.CATEGORIA_LEMATIZACAO
                  and s.get("idioma") in (None, idioma)]
-        medidos = [s for s in lemas if s["situacao"] == G.SITUACAO_MEDICAO and s.get("citacao")]
+        medidos = [s for s in lemas if s["situacao"] == A.SITUACAO_MEDICAO and s.get("citacao")]
         if not medidos:
             nomes = ", ".join(repr(s["elemento"]) for s in lemas) or "nenhum elemento"
-            problemas.append(f"{fonte}: declara plural {G.PLURAL_LEMATIZACAO!r} em {idioma}, "
+            problemas.append(f"{fonte}: declara plural {A.PLURAL_LEMATIZACAO!r} em {idioma}, "
                              f"e a lematização não está medida com citação ({nomes} na "
-                             f"categoria {G.CATEGORIA_LEMATIZACAO!r})")
+                             f"categoria {A.CATEGORIA_LEMATIZACAO!r})")
 
     # Teto de caracteres: invariante da partição.
     teto = decl.get("teto")
@@ -471,7 +472,7 @@ def _cobertura_base(base, d, excecoes=None):
                              f"protocolo")
         if not ancoras_ <= set(expr["facetas"]):
             problemas.append(f"{ident}: falta âncora obrigatória ({sorted(ancoras_)})")
-        com_bloco = expr["estatuto"] in G.ESTATUTOS_COM_BLOCO
+        com_bloco = expr["estatuto"] in A.ESTATUTOS_COM_BLOCO
         if com_bloco and not expr["consultas"]:
             problemas.append(f"{ident}: expressão que se executa sem consulta nesta base")
         if not com_bloco and expr["consultas"]:
@@ -519,17 +520,17 @@ def _formas_por_classe(base, d, excecoes, fid):
     originais = [x for x in vigentes_ if normaliza(x) not in reduzidos]
     saida = {"original": set(originais)}
     todas = _variantes(fid, d, idiomas=set(decl["idiomas"].get(fid, [])))
-    for classe in (G.DERIVACAO_SINGULAR, G.DERIVACAO_PADRAO):
+    for classe in (A.DERIVACAO_SINGULAR, A.DERIVACAO_PADRAO):
         if classe in modos:
             saida[classe] = {v for termo, por_termo in todas.get(classe, {}).items()
                              if termo in originais
                              for v in por_termo if normaliza(v) not in reduzidos}
-    if G.DERIVACAO_MORFOLOGIA in modos:
-        saida[G.DERIVACAO_MORFOLOGIA] = set(
+    if A.DERIVACAO_MORFOLOGIA in modos:
+        saida[A.DERIVACAO_MORFOLOGIA] = set(
             _com_plurais(originais, fid, d, decl, excecoes)) - set(originais)
     radical = {r["faceta"]: r["termos"] for r in fonte["dado"].get("radical", [])}
     if fid in radical:
-        saida[G.DERIVACAO_RADICAL] = set(radical[fid])
+        saida[A.DERIVACAO_RADICAL] = set(radical[fid])
     sub = [s for s in fonte["dado"].get("subconjuntos", []) if s["faceta"] == fid]
     if sub:
         saida["subconjunto"] = {t for s in sub for t in s["termos"]}
@@ -567,11 +568,11 @@ def _cobertura_por_faceta(base, d, excecoes=None):
         cobertos = sum(1 for t in tabela if any(_mesmo_termo(t, a) for a in achados))
         por_radical = sum(1 for t in tabela
                           if not any(_mesmo_termo(t, a) for a in achados)
-                          and G.DERIVACAO_RADICAL in modos
+                          and A.DERIVACAO_RADICAL in modos
                           and any(_radical_alcanca(t, a) for a in achados))
         declarados = sum(1 for t in tabela
                          if not any(_mesmo_termo(t, a) for a in achados)
-                         and not (G.DERIVACAO_RADICAL in modos
+                         and not (A.DERIVACAO_RADICAL in modos
                                   and any(_radical_alcanca(t, a) for a in achados))
                          and any(_mesmo_termo(t, e) for e in excluidos))
         classes = {}

@@ -18,6 +18,7 @@ import tomllib
 import types
 
 from .. import gramatica as G
+from ..termos import esquema as TE
 from ..erros import FonteExterna
 from ..leitura import instrumentos_do_termo
 from ..markdown import normaliza
@@ -2723,7 +2724,7 @@ def padronizacao_aplicada(ctx, g):
     linhas[G.R_LIVRE.interno] = ["teaching methods", "didactics"]
     dq = {"idiomas": ["en"], "tabelas": [{"id": "FCT1", "ct": "QT1", "linhas": {"en": linhas},
                                           "termos": {"en": linhas[G.R_LIVRE.interno]}}]}
-    exc = {("teaching methods", "en"): {"tipo": G.EXC_IRREGULAR,
+    exc = {("teaching methods", "en"): {"tipo": TE.EXC_IRREGULAR,
                                         "formas": ["teaching methodss"]}}
     try:
         do_projeto = le_excecoes(ctx)

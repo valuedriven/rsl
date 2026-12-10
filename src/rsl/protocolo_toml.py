@@ -13,9 +13,10 @@ import re
 import urllib.parse
 
 from . import gramatica as G
+from .dominio import esquema as DE
 from . import leitura as L
 from .erros import ProtocoloInvalido
-from .gramatica import valida_esquema
+from .dominio.esquema import valida_esquema
 from .markdown import normaliza
 from .arquivos import TOMLDecodeError, le_toml
 
@@ -442,18 +443,18 @@ def fontes(ctx, dado):
 def _lista_de_ids(item, campo, tabela_ids, rotulo, chave):
     """Lista de ids de `registro` ou `ferramenta`: cada um existe; `A definir` vale sozinho."""
     ids = item[campo]
-    if ids == [G.A_DEFINIR]:
+    if ids == [DE.A_DEFINIR]:
         return
     if not ids:
         _recusa(chave, _campo(G.T_P_PROCEDIMENTOS, campo),
                 f"{item['id']}: lista vazia; o que não se decidiu se declara "
-                f"`{G.A_DEFINIR}`")
+                f"`{DE.A_DEFINIR}`")
     fora = [x for x in ids if x not in tabela_ids]
     if fora:
         _recusa(chave, _campo(G.T_P_PROCEDIMENTOS, campo),
                 f"{item['id']}: {fora} não constam dos {rotulo} de `[protocolo] "
-                f"instrumentos`" + (f" (`{G.A_DEFINIR}` só vale sozinho)"
-                if G.A_DEFINIR in ids else ""))
+                f"instrumentos`" + (f" (`{DE.A_DEFINIR}` só vale sozinho)"
+                if DE.A_DEFINIR in ids else ""))
 
 
 def instrumentos_e_ferramentas(dado):

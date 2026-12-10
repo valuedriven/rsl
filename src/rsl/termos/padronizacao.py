@@ -32,6 +32,7 @@ import itertools
 from dataclasses import dataclass, field
 
 from .. import gramatica as G
+from . import esquema as TE
 from ..flexao import PARADAS, Indecidivel, formas
 from ..markdown import normaliza_termo
 
@@ -158,7 +159,7 @@ def candidatos_singular(termo, idioma, excecoes):
         except Indecidivel:
             continue
     for (t, i), e in (excecoes or {}).items():
-        if i == idioma and e["tipo"] == G.EXC_IRREGULAR and termo in e["formas"]:
+        if i == idioma and e["tipo"] == TE.EXC_IRREGULAR and termo in e["formas"]:
             candidatos.add(t)
     return candidatos
 

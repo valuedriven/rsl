@@ -19,8 +19,9 @@ import unicodedata
 from .markdown import normaliza_termo
 
 from . import gramatica as G
+from .termos import esquema as TE
 from .erros import ProtocoloInvalido
-from .gramatica import valida_esquema
+from .dominio.esquema import valida_esquema
 from .arquivos import TOMLDecodeError, le_toml
 
 ORIGEM_REGRA, ORIGEM_TERMO, ORIGEM_PALAVRA = "regra", "termo", "palavra"
@@ -220,9 +221,9 @@ def _confere_contagem(t, onde, doc, tabela, campo="contagem"):
         return
     if not str(t.get("origem", "")).strip():
         raise ProtocoloInvalido(tabela, f"{onde}: `contagem` sem `origem`", doc)
-    if t[campo] in (G.EXC_IRREGULAR, G.EXC_VETADA) and not t.get("formas"):
+    if t[campo] in (TE.EXC_IRREGULAR, TE.EXC_VETADA) and not t.get("formas"):
         raise ProtocoloInvalido(tabela, f"{onde}: `contagem` {t[campo]!r} sem `formas`", doc)
-    if t[campo] == G.EXC_NAO_CONTAVEL and t.get("formas"):
+    if t[campo] == TE.EXC_NAO_CONTAVEL and t.get("formas"):
         raise ProtocoloInvalido(tabela, f"{onde}: `nao_contavel` não tem `formas`", doc)
 
 
@@ -236,29 +237,29 @@ def le_termos_texto(texto, doc):
     try:
         dado = le_toml(texto)
     except TOMLDecodeError as e:
-        raise ProtocoloInvalido(G.T_TERMOS, f"não é TOML válido: {e}", doc) from None
-    valida_esquema(dado, doc, raiz=G.T_RAIZ_TERMOS)
+        raise ProtocoloInvalido(TE.T_TERMOS, f"não é TOML válido: {e}", doc) from None
+    valida_esquema(dado, doc, raiz=TE.T_RAIZ_TERMOS)
     vistas, termos = {}, []
     for i, t in enumerate(dado.get("termos", []), 1):
         onde = f"termos[{i}] {t['termo']!r} ({t['faceta']}, {t['idioma']})"
         k = (t["faceta"], t["idioma"], normaliza_termo(t["termo"]))
         if k in vistas:
-            raise ProtocoloInvalido(G.T_TERMOS, f"{onde}: tabela repetida (já em "
+            raise ProtocoloInvalido(TE.T_TERMOS, f"{onde}: tabela repetida (já em "
                                                 f"{vistas[k]})", doc)
         vistas[k] = f"termos[{i}]"
-        _confere_contagem(t, onde, doc, G.T_TERMOS)
+        _confere_contagem(t, onde, doc, TE.T_TERMOS)
         termos.append(t)
     vistas, palavras = {}, []
     for i, t in enumerate(dado.get("palavras", []), 1):
         onde = f"palavras[{i}] {t['forma']!r} ({t['idioma']})"
         k = _chave_palavra(t["forma"], t["idioma"])
         if k in vistas:
-            raise ProtocoloInvalido(G.T_PALAVRAS, f"{onde}: palavra repetida para o "
+            raise ProtocoloInvalido(TE.T_PALAVRAS, f"{onde}: palavra repetida para o "
                                                   f"idioma (já em {vistas[k]})", doc)
         vistas[k] = f"palavras[{i}]"
         if not str(t["origem"]).strip():
-            raise ProtocoloInvalido(G.T_PALAVRAS, f"{onde}: `origem` vazia", doc)
-        _confere_contagem(t, onde, doc, G.T_PALAVRAS)
+            raise ProtocoloInvalido(TE.T_PALAVRAS, f"{onde}: `origem` vazia", doc)
+        _confere_contagem(t, onde, doc, TE.T_PALAVRAS)
         palavras.append(t)
     return termos, palavras
 
@@ -278,7 +279,7 @@ def le_excecoes(ctx):
         e = _como_excecao(t)
         if chave in saida and saida[chave] != e:
             raise ProtocoloInvalido(
-                G.T_TERMOS, f"{t['termo']!r} ({t['idioma']}): contagem divergente do mesmo "
+                TE.T_TERMOS, f"{t['termo']!r} ({t['idioma']}): contagem divergente do mesmo "
                             f"termo em duas facetas", doc)
         saida[chave] = e
     return saida
@@ -316,9 +317,9 @@ def formas(termo, idioma, excecoes):
     `regra`, `termo` ou `palavra <palavra>`. A vetada tira da regra a forma que não se usa."""
     e = excecoes.get((termo, idioma))
     if e is not None:
-        if e["tipo"] == G.EXC_IRREGULAR:
+        if e["tipo"] == TE.EXC_IRREGULAR:
             return [(f, ORIGEM_TERMO) for f in e["formas"]]
-        if e["tipo"] == G.EXC_NAO_CONTAVEL:
+        if e["tipo"] == TE.EXC_NAO_CONTAVEL:
             return []
         try:
             regra = plural_por_regra(termo, idioma)
@@ -328,9 +329,9 @@ def formas(termo, idioma, excecoes):
     w, p = _da_palavra(termo, idioma, excecoes)
     if p is not None:
         origem = f"{ORIGEM_PALAVRA} {w}"
-        if p["tipo"] == G.EXC_NAO_CONTAVEL:
+        if p["tipo"] == TE.EXC_NAO_CONTAVEL:
             return []
-        if p["tipo"] == G.EXC_IRREGULAR:
+        if p["tipo"] == TE.EXC_IRREGULAR:
             return [(f, origem) for f in plural_com_palavra(termo, idioma, p["formas"])]
         regra = plural_por_regra(termo, idioma)
         proibidas = {f.lower() for f in p["formas"]}
@@ -356,9 +357,9 @@ def formas_de_numero(termos, idiomas_de, excecoes):
 def vetadas(termo, idioma, excecoes):
     e = excecoes.get((termo, idioma))
     if e is not None:
-        return list(e["formas"]) if e["tipo"] == G.EXC_VETADA else []
+        return list(e["formas"]) if e["tipo"] == TE.EXC_VETADA else []
     w, p = _da_palavra(termo, idioma, excecoes)
-    if p is not None and p["tipo"] == G.EXC_VETADA:
+    if p is not None and p["tipo"] == TE.EXC_VETADA:
         try:
             regra = plural_por_regra(termo, idioma)
         except Indecidivel:
@@ -371,9 +372,9 @@ def vetadas(termo, idioma, excecoes):
 def nao_contavel(termo, idioma, excecoes):
     e = excecoes.get((termo, idioma))
     if e is not None:
-        return e["tipo"] == G.EXC_NAO_CONTAVEL
+        return e["tipo"] == TE.EXC_NAO_CONTAVEL
     w, p = _da_palavra(termo, idioma, excecoes)
-    return p is not None and p["tipo"] == G.EXC_NAO_CONTAVEL
+    return p is not None and p["tipo"] == TE.EXC_NAO_CONTAVEL
 
 
 def relatos_de_contagem(ctx, d):
@@ -394,9 +395,9 @@ def relatos_de_contagem(ctx, d):
         w, p = _da_palavra(t["termo"], t["idioma"], exc)
         if p is None or len(t["termo"].split()) < 2:
             continue
-        if t["contagem"] != p["tipo"] or t["contagem"] == G.EXC_VETADA:
+        if t["contagem"] != p["tipo"] or t["contagem"] == TE.EXC_VETADA:
             continue
-        if t["contagem"] == G.EXC_NAO_CONTAVEL:
+        if t["contagem"] == TE.EXC_NAO_CONTAVEL:
             igual = True
         else:
             try:

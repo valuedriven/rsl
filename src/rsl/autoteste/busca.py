@@ -16,6 +16,7 @@ import tomllib
 import urllib.parse
 
 from .. import gramatica as G
+from .. import adaptadores as A
 from ..busca.registro_toml import escreve as escreve_registro
 from ..integracoes.memoria import EspiaoZotero
 from ..integracoes.zotero import cliente as ZC, copia as ZP
@@ -341,7 +342,7 @@ def _lematizacao(ctx, g, b, sigla):
     except LookupError as e:
         g.nao_executa(f"base que lematiza: {e}")
         return
-    dado.setdefault("cobertura", {})["plural"] = G.PLURAL_LEMATIZACAO
+    dado.setdefault("cobertura", {})["plural"] = A.PLURAL_LEMATIZACAO
     cx = com_fonte(ctx, sigla, dado)
     bx = Busca(cx)
     try:
@@ -703,7 +704,7 @@ def recorte_local(ctx, g):
                       f"{str(e)[:80]}", quantos=8)
         return
     # A base de recorte local: a fonte original com o critério de intervalo em `local`.
-    dado["criterios"][k]["destino"] = G.DESTINO_LOCAL
+    dado["criterios"][k]["destino"] = A.DESTINO_LOCAL
     dado["criterios"][k].pop("clausula", None)
     ctx_local = com_fonte(ctx, sigla, dado)
 
@@ -905,7 +906,7 @@ def anatomia(ctx, g):
         return
     sigla, dado0 = achado
     dado = copy.deepcopy(dado0)
-    dado.setdefault("composicao", {})[G.C_DOI_MODELO.chave] = f"DOI({G.MARCADOR_DOI})"
+    dado.setdefault("composicao", {})[A.C_DOI_MODELO.chave] = f"DOI({G.MARCADOR_DOI})"
 
     # Dois títulos próprios: o da semente F difere do registro da executada, para que a
     # recuperação das sementes não a conte como recuperada e o nível 5 revele a divergência de casamento.
@@ -1005,7 +1006,7 @@ def anatomia(ctx, g):
         else:
             sigla_p, dado_p = particionada
             dado_p = copy.deepcopy(dado_p)
-            dado_p.setdefault("composicao", {})[G.C_DOI_MODELO.chave] = f"DOI({G.MARCADOR_DOI})"
+            dado_p.setdefault("composicao", {})[A.C_DOI_MODELO.chave] = f"DOI({G.MARCADOR_DOI})"
             cx_p = com_fonte(ctx, sigla_p, dado_p).com_config(cfg)
             cod, _, erro = _roda_anatomia(
                 lambda: (monta_niveis(Busca(cx_p), sigla_p, sementes), Saida.OK)[1])

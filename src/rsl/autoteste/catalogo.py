@@ -16,7 +16,7 @@ import tempfile
 from .. import arquivos
 from .. import catalogo as C
 from .. import config
-from .. import gramatica as G
+from .. import contrato as CT
 from ..saida import Saida
 from . import resultado
 
@@ -139,12 +139,12 @@ def _casos_forma(g, e, g0, t):
                             guia=_apos_linha(t, com.linha, f"  - Skills:\n    - `{nova}`\n"
                                                            f"    - `{skill}`"))
     aceita("itens aninhados sob `Skills:` são citados", m,
-           lambda x: nova in passo_de(x, com).skills, (G, "ITEM_GUIA", nunca))
+           lambda x: nova in passo_de(x, com).skills, (C, "ITEM_GUIA", nunca))
 
     texto = "texto livre aninhado do autoteste"
     m = dataclasses.replace(e, guia=_apos_linha(t, com.linha, f"  - Documentos:\n    - {texto}"))
     aceita("texto livre aninhado sob `Documentos:` é aceito como documento", m,
-           lambda x: texto in passo_de(x, com).fonte, (G, "ITEM_GUIA", nunca))
+           lambda x: texto in passo_de(x, com).fonte, (C, "ITEM_GUIA", nunca))
 
     # subpasso
     sub = "Subpasso do autoteste, sem rótulo."
@@ -173,7 +173,7 @@ def _casos_forma(g, e, g0, t):
     m = dataclasses.replace(e, guia=_apos_linha(t, com.linha, "  - Fonte: `docs/plano.md`"))
     g.espera("rótulo `Fonte:` do guia anterior", m, e, le, D,
              f"passo '{com.nome}': subitem 'Fonte' fora da gramática")
-    cod, _ = _desligado(G, "ROTULOS_GUIA", G.ROTULOS_GUIA + ("Fonte",), lambda: le(m))
+    cod, _ = _desligado(C, "ROTULOS_GUIA", C.ROTULOS_GUIA + ("Fonte",), lambda: le(m))
     g.testa("com a regra desligada (`Fonte` na lista de rótulos), o caso falha: rótulo "
             "`Fonte:` do guia anterior", cod == OK, f"código {cod.name}")
 
@@ -464,9 +464,9 @@ def casos(ctx, g):
                 not any(trecho in x for x in msgs), f"ainda acusa: {msgs[:1]}")
 
     m = dataclasses.replace(e, guia=_troca_linha(t, fim + 1, None))
-    _caso_marcador("marcador de fim ausente", m, G.BLOCO_FIM)
+    _caso_marcador("marcador de fim ausente", m, C.BLOCO_FIM)
 
-    m = dataclasses.replace(e, guia=_apos_linha(t, ini + 1, G.BLOCO_INICIO))
+    m = dataclasses.replace(e, guia=_apos_linha(t, ini + 1, C.BLOCO_INICIO))
     _caso_marcador("marcador de início repetido", m, "marcador de início do bloco gerado "
                                                      "repetido")
 
@@ -484,18 +484,18 @@ def casos(ctx, g):
              e.nome_guia)
 
     # contrato de forma na gramática
-    linhas = G.contrato()
+    linhas = CT.contrato()
     g.testa("gramatica mostrar traz o grupo do guia, com títulos, rótulos e marcadores",
-            all(x in linhas for x in (G.GUIA, "## M<n> — ", "### E<n> — ",
-                                      *(f"  - {r}: <valor>" for r in G.ROTULOS_GUIA),
-                                      "    - <item>", G.BLOCO_INICIO, G.BLOCO_FIM)),
+            all(x in linhas for x in (C.GUIA, "## M<n> — ", "### E<n> — ",
+                                      *(f"  - {r}: <valor>" for r in C.ROTULOS_GUIA),
+                                      "    - <item>", C.BLOCO_INICIO, C.BLOCO_FIM)),
             "falta um literal do grupo")
-    original = G.ROTULOS_GUIA
+    original = C.ROTULOS_GUIA
     try:
-        G.ROTULOS_GUIA = original + ("Rótulo novo",)
-        novo = G.contrato()
+        C.ROTULOS_GUIA = original + ("Rótulo novo",)
+        novo = CT.contrato()
     finally:
-        G.ROTULOS_GUIA = original
+        C.ROTULOS_GUIA = original
     g.testa("rótulo acrescentado ao leitor aparece na gramática sem editar o guia",
             "  - Rótulo novo: <valor>" in novo, "não apareceu")
 
@@ -546,7 +546,7 @@ def casos(ctx, g):
             novo = fh.read()
         g.testa("guia sem marcadores recebe o bloco no fim, com os dois marcadores",
                 cod == OK and novo.startswith(autoral)
-                and novo.count(G.BLOCO_INICIO) == 1 and novo.count(G.BLOCO_FIM) == 1,
+                and novo.count(C.BLOCO_INICIO) == 1 and novo.count(C.BLOCO_FIM) == 1,
                 f"código {cod}")
     finally:
         os.unlink(caminho)

@@ -13,6 +13,7 @@ from .integracoes import Integracoes
 from .integracoes.zotero import biblioteca as ZB
 from .integracoes.zotero.copia import CMD_COPIAR, le_copia, via_da_copia
 from .memo import Memo
+from . import adaptadores as A
 
 # Registros da validação ainda não lidos (None quer dizer "ausente").
 _NAO_LIDA = object()
@@ -135,11 +136,11 @@ class Contexto:
         if not caminho.is_dir():
             return None
         arquivos = {}
-        for papel in G.ARQUIVOS_EDITAVEIS:
-            arq = caminho / G.arquivo(papel)
+        for papel in A.ARQUIVOS_EDITAVEIS:
+            arq = caminho / A.arquivo(papel)
             arquivos[papel] = arq.read_text(encoding="utf-8") if arq.is_file() else None
         estranhos = sorted(self.config.relativo(x) + ("/" if x.is_dir() else "")
-                           for x in caminho.iterdir() if x.name not in G.NOMES_DA_PASTA
+                           for x in caminho.iterdir() if x.name not in A.NOMES_DA_PASTA
                            or not x.is_file())
         return {"arquivos": arquivos, "estranhos": estranhos}
 

@@ -14,6 +14,7 @@ import re
 
 from . import config as _config
 from . import gramatica as G
+from . import adaptadores as AD
 from . import achados as A
 from .achados import Problema, Relato
 from .cobertura import (cobertura_por_faceta, listas_a_mao, cobertura_base, maior_consulta,
@@ -560,7 +561,7 @@ def fora_da_pasta(ctx, d):
 def problemas_pastas(ctx, d):
     """A pasta de cada base fechada, e a pasta das bases só com pastas de base, como
     problemas: o da base reprova só a base; o da pasta das bases, o projeto."""
-    nomes = ", ".join(G.NOMES_DA_PASTA)
+    nomes = ", ".join(AD.NOMES_DA_PASTA)
     saida = []
     for sigla, caminho in fora_da_pasta(ctx, d):
         if sigla:
@@ -812,7 +813,7 @@ def relatos(ctx, d, estrutural=True):
         maior = maior_consulta(base)
         if base["declaracao"].get("teto") is None and maior:
             n, ident, rotulo = maior
-            saida.append(Relato(f"{sigla}: teto de caracteres {G.TETO_NENHUM!r}; a maior "
+            saida.append(Relato(f"{sigla}: teto de caracteres {AD.TETO_NENHUM!r}; a maior "
                                 f"consulta executável tem {n} caracteres ({ident}, "
                                 f"{rotulo[:50]!r})", A.TETO, sigla))
         for fid, c in cobertura_por_faceta(base, d, excecoes).items():

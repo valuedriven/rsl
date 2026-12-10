@@ -1,8 +1,9 @@
 """Exibição: o resumo do que foi lido (`configuracao mostrar`) e o contrato da gramática
 (`gramatica mostrar`)."""
 
-from . import gramatica as G
 from . import config as _config
+from . import contrato as CT
+from . import gramatica as G
 from .integracoes.zotero.copia import origem_das_sementes
 from .config import rotulo
 from .erros import ProtocoloInvalido
@@ -140,5 +141,5 @@ def cmd_mostrar(ctx, a=None):
 
 
 def cmd_gramatica(ctx=None, a=None):
-    print(G.contrato())
+    print(CT.contrato())
     return Saida.OK

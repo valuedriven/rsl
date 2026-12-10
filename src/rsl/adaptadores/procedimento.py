@@ -16,6 +16,7 @@ import string
 
 from .. import doi as _doi
 from .. import gramatica as G
+from . import esquema as A
 from ..arquivos import grava
 from ..erros import ProtocoloInvalido, Reprovado, Uso
 from ..leitura import autoria_exibida
@@ -39,7 +40,7 @@ def _estudo(s):
 
 
 def _situacao(item):
-    texto = G.SITUACAO_TEXTO[item["situacao"]]
+    texto = A.SITUACAO_TEXTO[item["situacao"]]
     if item.get("citacao"):
         texto += f" ({item['citacao']})"
     if item.get("nota"):
@@ -77,7 +78,7 @@ def _prosa(fonte, nome):
 def variantes_previstas(d, fonte):
     """A subseção "Variantes previstas": orientação geral, grupos por classe e, em revocação
     e precisão, a ordem da escada do protocolo; dentro do degrau, a da declaração."""
-    E, T = G.ESQUELETO, G.TEXTO_FIXO
+    E, T = A.ESQUELETO, A.TEXTO_FIXO
     variantes = fonte["dado"].get("variantes") or []
     if not variantes:
         return []
@@ -86,27 +87,27 @@ def variantes_previstas(d, fonte):
     L = [E["s6_variantes"], ""]
     if ori:
         L += [T["s6_orientacao"].format(geral=ori["geral"], subsecao=G.TITULO_OBJETIVOS), ""]
-    for classe in G.CLASSES_VARIANTE:
+    for classe in A.CLASSES_VARIANTE:
         da_classe = [v for v in variantes if v["classe"] == classe]
         if not da_classe:
             continue
-        if classe in G.CLASSES_COM_DEGRAU:
+        if classe in A.CLASSES_COM_DEGRAU:
             da_classe.sort(key=lambda v: escada[v["degrau"]][0])
-        L += [E["s6_classe"].format(classe=G.CLASSE_TEXTO[classe]), ""]
+        L += [E["s6_classe"].format(classe=A.CLASSE_TEXTO[classe]), ""]
         for v in da_classe:
-            degrau = escada[v["degrau"]][1] if classe in G.CLASSES_COM_DEGRAU else None
+            degrau = escada[v["degrau"]][1] if classe in A.CLASSES_COM_DEGRAU else None
             if degrau:
                 L.append(E["s6_variante_degrau"].format(
                     degrau=degrau["degrau"], ajuste=degrau["ajuste"].rstrip("."),
                     titulo=v["titulo"]))
             else:
                 L.append(E["s6_variante"].format(titulo=v["titulo"]))
-            disparo = G.DISPARO_TEXTO[v["disparo"]]
+            disparo = A.DISPARO_TEXTO[v["disparo"]]
             if v.get("nota_disparo"):
                 disparo += T["s6_nota_disparo"].format(nota=v["nota_disparo"].strip())
             L += ["", T["s6_disparo"].format(texto=disparo),
-                  T["s6_regra"].format(texto=G.REGRA_DA_CLASSE[classe])]
-            if degrau and classe == "precisao" and G.NEGACAO.search(degrau["ajuste"]):
+                  T["s6_regra"].format(texto=A.REGRA_DA_CLASSE[classe])]
+            if degrau and classe == "precisao" and A.NEGACAO.search(degrau["ajuste"]):
                 L.append(T["s6_negacao"])
             L += ["", v["forma"].strip("\n"), ""]
     return L
@@ -135,7 +136,7 @@ def roteiro_da_sondagem(fonte, comp, sd, com_resultado=False):
     L = [f"#### {sd} — {s['objetivo']}", ""]
     if s["elementos"]:
         L.append("**Elementos verificados:** " + "; ".join(
-            f"{e} ({G.SITUACAO_TEXTO[situacao[e]].strip('*')})" for e in s["elementos"]) + ".")
+            f"{e} ({A.SITUACAO_TEXTO[situacao[e]].strip('*')})" for e in s["elementos"]) + ".")
     if s.get("depende_de"):
         L.append("**Depende de:** " + ", ".join(
             f"{x} (registrada)" if _resultado(fonte, x) else x
@@ -150,7 +151,7 @@ def roteiro_da_sondagem(fonte, comp, sd, com_resultado=False):
     L += ["**Observar.**", ""] + [f"- {x}" for x in s["observar"]] + [""]
     L += _tabela(("#", "Resultado", "Conclusão", "Estado"),
                  [(str(k), l["resultado"], l["conclusao"],
-                   G.SITUACAO_TEXTO[l["estado"]].strip("*"))
+                   A.SITUACAO_TEXTO[l["estado"]].strip("*"))
                   for k, l in enumerate(s["leituras"], 1)], centro=(0,)) + [""]
     feitos = _resultado(fonte, sd) if com_resultado else None
     if feitos:
@@ -167,7 +168,7 @@ def _linha_registrada(fonte, sd, feitos):
     k = feitos["leitura"]
     leitura = s["leituras"][k - 1]
     return (sd, s["objetivo"], str(k), leitura["conclusao"],
-            G.SITUACAO_TEXTO[leitura["estado"]].strip("*"), f"({fonte['bd']}/{feitos['id']})")
+            A.SITUACAO_TEXTO[leitura["estado"]].strip("*"), f"({fonte['bd']}/{feitos['id']})")
 
 
 def sondagens_que_bloqueiam(fonte, comp):
@@ -177,9 +178,9 @@ def sondagens_que_bloqueiam(fonte, comp):
     for cap in comp.usadas:
         calc = (fonte.get("capacidades") or {}).get(cap) or {}
         sd = calc.get("sondagem")
-        if sd and calc.get("estado") not in G.ESTADOS_APLICAVEIS and not _resultado(fonte, sd):
+        if sd and calc.get("estado") not in A.ESTADOS_APLICAVEIS and not _resultado(fonte, sd):
             saida.setdefault(sd, []).append(cap)
-    return dict(sorted(saida.items(), key=lambda x: int(x[0][len(G.I_SD.prefixo):])))
+    return dict(sorted(saida.items(), key=lambda x: int(x[0][len(A.I_SD.prefixo):])))
 
 
 def roteiro(fonte, comp):
@@ -189,7 +190,7 @@ def roteiro(fonte, comp):
     reprova na geração, e o roteiro dela sai por `sondagem executar` ou pela folha de sessão."""
     sondagens = fonte["sondagens"]
     if not sondagens:
-        return [G.TEXTO_FIXO["s7_nenhuma"].format(sondagens=fonte["arquivos"]["sondagens"]),
+        return [A.TEXTO_FIXO["s7_nenhuma"].format(sondagens=fonte["arquivos"]["sondagens"]),
                 ""]
     bloqueiam = sondagens_que_bloqueiam(fonte, comp)
     ordem = ordem_das_sondagens(sondagens)
@@ -198,16 +199,16 @@ def roteiro(fonte, comp):
     registradas = [sd for sd in ordem if feitas[sd]]
     L = []
     if a_executar:
-        L += [G.ESQUELETO["s7_sondagens"], "",
-              G.TEXTO_FIXO["s7_seguranca"].format(sigla=fonte["sigla"]), ""]
+        L += [A.ESQUELETO["s7_sondagens"], "",
+              A.TEXTO_FIXO["s7_seguranca"].format(sigla=fonte["sigla"]), ""]
         for sd in a_executar:
             L += roteiro_da_sondagem(fonte, comp, sd)
     if registradas:
-        L += [G.ESQUELETO["s7_registradas"], "",
-              G.TEXTO_FIXO["s7_registradas"].format(sigla=fonte["sigla"],
+        L += [A.ESQUELETO["s7_registradas"], "",
+              A.TEXTO_FIXO["s7_registradas"].format(sigla=fonte["sigla"],
                                                     sondagens=fonte["arquivos"]["sondagens"]),
               ""]
-        L += _tabela(G.ESQUELETO["s7_registradas_colunas"],
+        L += _tabela(A.ESQUELETO["s7_registradas_colunas"],
                      [_linha_registrada(fonte, sd, feitas[sd]) for sd in registradas]) + [""]
     return L
 
@@ -221,7 +222,7 @@ def _capacidades(fonte):
 
 def texto_procedimento(ctx, d, fonte, comp):
     """O procedimento inteiro, como texto, nas sete seções da gramática."""
-    E, T, dado = G.ESQUELETO, G.TEXTO_FIXO, fonte["dado"]
+    E, T, dado = A.ESQUELETO, A.TEXTO_FIXO, fonte["dado"]
     sigla, executada, controle = fonte["sigla"], d[G.PAPEL_EXECUTADA], d[G.PAPEL_CONTROLE]
     L = [E["titulo"].format(nome=fonte["nome"]), "",
          T["aviso"].format(sigla=sigla, fonte=f"{fonte['pasta']}/"), ""]
@@ -241,7 +242,7 @@ def texto_procedimento(ctx, d, fonte, comp):
     # §2 — critérios de elegibilidade e sua implementação
     L += [E["s2"], ""]
     L += _tabela(E["s2_colunas"], [(c["rotulo"], " / ".join(c["ids"]),
-                                    G.DESTINO_TEXTO[c["destino"]], c["como"])
+                                    A.DESTINO_TEXTO[c["destino"]], c["como"])
                                    for c in dado["criterios"]], centro=(1,)) + [""]
     L += [E["separador"], ""]
 
@@ -286,7 +287,7 @@ def texto_procedimento(ctx, d, fonte, comp):
         partes = [f"#{g[0][3:]}" if len(g) == 1 else
                   "(" + " OR ".join(f"#{x[3:]}" for x in g) + ")" for g in grupos]
         linhas.append((f"{ident} = {' AND '.join(partes)}",
-                       G.ESTATUTO_PAPEL.get(G.PAPEL_EXECUTADA if ident == executada else
+                       A.ESTATUTO_PAPEL.get(G.PAPEL_EXECUTADA if ident == executada else
                                             G.PAPEL_CONTROLE if ident == controle else "", "")))
     largura = max(len(a) for a, _ in linhas) + 5
     L += [(a.ljust(largura) + b).rstrip() for a, b in linhas] + ["```", ""]
@@ -296,7 +297,7 @@ def texto_procedimento(ctx, d, fonte, comp):
     L += _tabela(("Expressão", "Execução"),
                  [(", ".join(f"**{x}**" for x in sorted(por_estatuto[k],
                                                         key=lambda y: int(y[2:]))),
-                   G.EXECUCAO_TEXTO[k]) for k in G.ESTATUTOS if k in por_estatuto]) + [""]
+                   A.EXECUCAO_TEXTO[k]) for k in A.ESTATUTOS if k in por_estatuto]) + [""]
     if dado.get("regras_de_montagem"):
         L += [E["s4_montagem"], ""]
         L += _tabela(("Regra", "Situação", "Sondagem"),
@@ -308,7 +309,7 @@ def texto_procedimento(ctx, d, fonte, comp):
     for ident in sorted(comp.expressoes, key=lambda x: int(x[2:])):
         e = comp.expressoes[ident]
         L += [f"### {ident} ({titulos[ident]})", "",
-              f"*{G.ESTATUTO_FRASE[e['estatuto']]}* **Facetas:** "
+              f"*{A.ESTATUTO_FRASE[e['estatuto']]}* **Facetas:** "
               f"{_facetas_da_expressao(comp, ident)}", ""]
         unica = len(e["consultas"]) == 1 and e["consultas"][0]["id"].isdigit()
         for c in e["consultas"]:
@@ -332,7 +333,7 @@ def texto_procedimento(ctx, d, fonte, comp):
 
     # §6 — instruções de execução, exportação, registro, variantes e ressalvas
     L += [E["s6"], ""]
-    L.append(f"{G.LINHA_EXECUCAO} {G.FORMA_EXECUCAO_TEXTO[dado['execucao']['forma']]}")
+    L.append(f"{A.LINHA_EXECUCAO} {A.FORMA_EXECUCAO_TEXTO[dado['execucao']['forma']]}")
     if "fidelidade" in por_estatuto:
         L.append(T["fidelidade"].format(expressoes="/".join(por_estatuto["fidelidade"])))
     if comp.estatuto(controle) == G.PAPEL_CONTROLE:

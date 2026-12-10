@@ -10,6 +10,7 @@ import re
 from dataclasses import dataclass, field
 
 from .. import gramatica as G
+from .. import adaptadores as A
 from ..config import relativo
 
 
@@ -504,7 +505,7 @@ def componentes_nomeados(v, problema, componentes, bases):
             pos = texto.index(pasta)
         else:
             continue
-        alvo = "PROC" if G.arquivo("procedimento") in texto else v.componente_da_base
+        alvo = "PROC" if A.arquivo("procedimento") in texto else v.componente_da_base
         if alvo in componentes:
             achados.append((pos, alvo))
     return {min(achados)[1]} if achados else set()

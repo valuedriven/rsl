@@ -16,6 +16,7 @@ import copy
 import tomllib
 
 from .. import gramatica as G
+from ..dominio import esquema as DE
 from .. import leitura as L
 from .. import protocolo_toml as P
 from .. import arquivos as A
@@ -80,12 +81,12 @@ def elementos(ctx, g):
     g.testa("os oito arquivos do protocolo, como estão, são lidos sem reprovação", bool(base))
     n = 0
     for c in G.CHAVES_PROTOCOLO:
-        for e in (x for x in G.ELEMENTOS if x.documento == G.DOC[c] and x.exigido):
-            if isinstance(e, G.Identificador):
+        for e in (x for x in DE.ELEMENTOS if x.documento == G.DOC[c] and x.exigido):
+            if isinstance(e, DE.Identificador):
                 tabela = _IDENTIFICADORES[e][1]
                 mutante = copy.deepcopy(dados[c])
                 mutante[tabela.chave][0]["id"] = f"{e.prefixo}99"
-            elif isinstance(e, (G.TabelaFonte, G.CampoFonte)):
+            elif isinstance(e, (DE.TabelaFonte, DE.CampoFonte)):
                 mutante = defeito_toml(e, dados[c])
             else:
                 g.falha(f"elemento exigido sem gerador de defeito: {e.rotulo} ({e.documento})")
@@ -290,7 +291,7 @@ def _casos(dados):
         d["procedimentos"][0]["registro"] = ["I99"]
 
     def p_definir_com_id(d):
-        d["procedimentos"][0]["ferramenta"] = [G.A_DEFINIR, "F1"]
+        d["procedimentos"][0]["ferramenta"] = [DE.A_DEFINIR, "F1"]
 
     def p_lista_vazia(d):
         d["procedimentos"][0]["registro"] = []

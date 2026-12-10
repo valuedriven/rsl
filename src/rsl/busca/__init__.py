@@ -43,6 +43,7 @@ do corpus; nada é apagado do acervo.
 import datetime
 
 from .. import gramatica as G
+from .. import adaptadores as A
 from ..erros import ErroRSL, Reprovado, Uso
 from .composicao import derivaveis, grupos_em_facetas, prova_da_composicao
 
@@ -102,7 +103,7 @@ class Busca:
                     fonte = da_base(self.ctx, self.d, base["sigla"]).fonte
                 except ErroRSL:
                     continue
-                if any(c["destino"] == G.DESTINO_LOCAL
+                if any(c["destino"] == A.DESTINO_LOCAL
                        for c in fonte["dado"].get("criterios", [])):
                     siglas.add(base["sigla"])
             self._bases_recorte_local = frozenset(siglas)

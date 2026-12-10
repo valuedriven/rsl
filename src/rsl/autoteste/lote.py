@@ -12,6 +12,7 @@ import tomllib
 
 from ..adaptadores import pasta as F
 from .. import gramatica as G
+from .. import adaptadores as AD
 from .. import sondagens as SO
 from ..config import Configuracao
 from ..adaptadores import ordem_das_sondagens
@@ -28,10 +29,10 @@ CONFERIR = "os registros abertos trazem as duas palavras (autoteste)"
 
 def _leituras(sinteticas_l3=True):
     """Leituras sintéticas: 1 calculável com `conferir`, 2 inconclusiva, 3 calculável."""
-    return [{"resultado": "R1 positivo", "conclusao": "c1", "estado": G.SITUACAO_MEDICAO,
+    return [{"resultado": "R1 positivo", "conclusao": "c1", "estado": AD.SITUACAO_MEDICAO,
              "relacao": "R1 > 0", "conferir": CONFERIR},
             {"resultado": "indecidível", "conclusao": "c2",
-             "estado": G.SITUACAO_NAO_VERIFICADO},
+             "estado": AD.SITUACAO_NAO_VERIFICADO},
             {"resultado": "R1 nulo", "conclusao": "c3", "estado": "inexistente",
              **({"relacao": "R1 = 0"} if sinteticas_l3 else {})}]
 
@@ -50,11 +51,11 @@ class _Ambiente:
         self.cx = cx.com_config(Configuracao(
             temporarios_em(copy.deepcopy(cx.config.dado), pathlib.Path(tmp) / "tmp"),
             cx.config.arquivo))
-        self.reg = pathlib.Path(tmp) / self.alvo / G.arquivo("sondagens")
+        self.reg = pathlib.Path(tmp) / self.alvo / AD.arquivo("sondagens")
         self.roteiro, _ = F.le_bloco(self.reg.read_text(encoding="utf-8"), "autoteste")
         self.reg.write_text(self.roteiro, encoding="utf-8")
         self.dado = fonte_de(self.cx, self.d, self.alvo)
-        self.dado.pop(G.TABELA_RESULTADOS, None)
+        self.dado.pop(AD.TABELA_RESULTADOS, None)
         self.sd = self.dado["sondagens"][0]
         self.n = len(self.sd["consultas"])
 
@@ -153,19 +154,19 @@ def leitura_calculada(ctx, g):
             g.testa(f"com `{funcao}` desligada, o caso falharia: {nome}",
                     not (cod2 == codigo and r2 is None), f"{cod2.name} {r2}")
 
-        gravou("conferida", 1, G.LEITURA_CALCULADA, conferido=True)
-        gravou("sem `conferir`, dispensa --conferido", 3, G.LEITURA_CALCULADA,
+        gravou("conferida", 1, AD.LEITURA_CALCULADA, conferido=True)
+        gravou("sem `conferir`, dispensa --conferido", 3, AD.LEITURA_CALCULADA,
                retornos=[0] * n)
-        gravou("mensagem da interface leva à inconclusiva", 2, G.LEITURA_CALCULADA,
+        gravou("mensagem da interface leva à inconclusiva", 2, AD.LEITURA_CALCULADA,
                mensagens=[("1", "No results matched your query.")])
-        gravou("--leitura igual à calculada", 3, G.LEITURA_CALCULADA, retornos=[0] * n,
+        gravou("--leitura igual à calculada", 3, AD.LEITURA_CALCULADA, retornos=[0] * n,
                leitura=3)
         gravou("conferência qualitativa que falhou: inconclusiva com --observacao", 2,
-               G.LEITURA_DECLARADA, leitura=2, observacao="registros sem a segunda palavra")
-        gravou("roteiro sem `relacao` em toda leitura: declarada", 3, G.LEITURA_DECLARADA,
+               AD.LEITURA_DECLARADA, leitura=2, observacao="registros sem a segunda palavra")
+        gravou("roteiro sem `relacao` em toda leitura: declarada", 3, AD.LEITURA_DECLARADA,
                mutar=lambda s: _com_relacoes(s, l3=False), leitura=3)
         declarada = lambda sd_, s, ret, leitura, *a: (leitura or 1,       # noqa: E731
-                                                       G.LEITURA_DECLARADA)
+                                                       AD.LEITURA_DECLARADA)
         recusou("leitura calculada com `conferir`, sem --conferido", U,
                 ("--conferido", CONFERIR), "leitura_do_registro", declarada)
         recusou("--leitura contra o cálculo, que não é a inconclusiva", R,
@@ -271,7 +272,7 @@ def sondagens_em_lote(ctx, g):
         g.testa(f"lote aceito: as preenchidas numa só gravação, com a leitura calculada "
                 f"[{alvo}]", cod == Saida.OK and set(r) == esperado and len(escritas) == 1
                 and r[sd]["leitura"] == 3
-                and r[sd]["leitura_origem"] == G.LEITURA_CALCULADA,
+                and r[sd]["leitura_origem"] == AD.LEITURA_CALCULADA,
                 f"{cod.name} {sorted(r)} {len(escritas)} {texto[-200:]}")
         g.testa("lote aceito: lista as sondagens ignoradas, sem retorno",
                 not brancas or all(x in texto for x in brancas) and "Ignoradas" in texto,
@@ -280,14 +281,14 @@ def sondagens_em_lote(ctx, g):
         # Recusa conjunta: nada gravado, todas listadas, o código mais grave.
         A.limpa()
         recusados = [dict(validos[0], retorno=[0] * (n + 1)),
-                     {"sondagem": f"{G.I_SD.prefixo}999", "retorno": [1],
+                     {"sondagem": f"{AD.I_SD.prefixo}999", "retorno": [1],
                       "data_hora": QUANDO}] + validos[1:]
         arq = preenche(recusados)
         cod, texto = _codigo(lambda: SO.lote(cx, alvo, arq))
         g.testa("lote com recusas: nada gravado, cada recusa listada, código mais grave "
                 "(PROTOCOLO_ILEGIVEL sobre USO)",
                 cod == P and A.gravados() == [] and sd in texto
-                and f"{G.I_SD.prefixo}999" in texto, f"{cod.name} {texto[-200:]}")
+                and f"{AD.I_SD.prefixo}999" in texto, f"{cod.name} {texto[-200:]}")
         A.limpa()
         arq = preenche([dict(validos[0], retorno=[0] * (n + 1))] + validos[1:])
         cod, texto = _codigo(lambda: SO.lote(cx, alvo, arq))

@@ -19,6 +19,7 @@ import pathlib
 import re
 
 from .. import gramatica as G
+from .. import adaptadores as A
 from ..arquivos import TOMLDecodeError, grava_varios, le_toml
 from ..erros import DadosInvalidos, Uso
 from ..markdown import normaliza_termo
@@ -152,7 +153,7 @@ def _motivo(rotulo, forma):
         for trecho in re.split(r";\s*", rotulo):
             if f"`{forma}`" in trecho:
                 return trecho.strip()
-    return G.PENDENTE
+    return A.PENDENTE
 
 
 def formas_fora_do_quadro(ctx, d):

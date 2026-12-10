@@ -20,6 +20,7 @@ import re
 
 from . import arquivos as A
 from . import gramatica as G
+from . import adaptadores as AD
 from .erros import ProtocoloInvalido
 from .flexao import Indecidivel, plural_por_regra
 from .leitura import LINHAS
@@ -334,7 +335,7 @@ def analisa_termo(termo, idioma, padrao=True):
              "motivo": "", "variantes": []}
     singular = singular_por_regra(termo, idioma)
     if singular:
-        saida["variantes"].append({"termo": singular, "classe": G.DERIVACAO_SINGULAR,
+        saida["variantes"].append({"termo": singular, "classe": AD.DERIVACAO_SINGULAR,
                                    "origem": "singular", "estado": "derivado"})
     if padrao:
         padrao_, variantes, motivo = _padrao(termo, idioma)
@@ -345,7 +346,7 @@ def analisa_termo(termo, idioma, padrao=True):
         elif padrao_ and variantes:
             saida["estado"] = "derivado"
             for v in variantes:
-                saida["variantes"].append({"termo": v, "classe": G.DERIVACAO_PADRAO,
+                saida["variantes"].append({"termo": v, "classe": AD.DERIVACAO_PADRAO,
                                            "origem": f"padrão {padrao_}",
                                            "estado": "derivado"})
         elif padrao_:

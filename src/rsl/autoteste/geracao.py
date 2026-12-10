@@ -16,6 +16,7 @@ import tomllib
 from .. import arquivos
 from .. import geracao
 from .. import gramatica as G
+from .. import adaptadores as A
 from ..geracao import (analisa_termo, composicao_generica, esperada, gera, string_generica,
                        subsume, tem_marca_de_base)
 from ..leitura import LINHAS, instrumentos_do_termo
@@ -210,7 +211,7 @@ def _prova_derivacao(analisa):
     """A prova de que `N+ADJ` deriva a variante marcada, sem substituir a original."""
     info = analisa("prática educacional", "pt")
     return (info["termo"] == "prática educacional"
-            and any(v["classe"] == G.DERIVACAO_PADRAO and v["termo"] == "prática de ensino"
+            and any(v["classe"] == A.DERIVACAO_PADRAO and v["termo"] == "prática de ensino"
                     for v in info["variantes"]))
 
 
@@ -229,7 +230,7 @@ def engine(ctx, g):
         g.testa(f"engine deriva {termo!r} ({padrao}) sem apagar a original",
                 info["padrao"] == padrao and info["estado"] == "derivado"
                 and info["termo"] == termo
-                and any(v["classe"] == G.DERIVACAO_PADRAO and v["termo"] == variante
+                and any(v["classe"] == A.DERIVACAO_PADRAO and v["termo"] == variante
                         for v in info["variantes"]), f"{info}")
     info = analisa_termo("ensino-aprendizagem", "pt")
     g.testa("engine mantém o composto e o registra como indeterminado",

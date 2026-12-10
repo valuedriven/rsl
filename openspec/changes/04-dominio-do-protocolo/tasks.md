@@ -17,11 +17,11 @@
 
 ## 3. Formas não protocolares para os donos
 
-- [ ] 3.1 Pasta da base, sondagens, capacidades, esqueleto, texto fixo e modelos em
+- [x] 3.1 Pasta da base, sondagens, capacidades, esqueleto, texto fixo e modelos em
       `adaptadores/esquema.py`, com o que `sondagens`, `dados` e `busca` usam exposto por
       `adaptadores/__init__`; avaliação em `avaliacao/esquema.py`; registro de consultas no
       pacote `termos`; guia em `catalogo.py` (decisão 3)
-- [ ] 3.2 `src/rsl/contrato.py` montando o contrato dos donos (decisão 4);
+- [x] 3.2 `src/rsl/contrato.py` montando o contrato dos donos (decisão 4);
       `relatorio.cmd_gramatica` e autoteste de gramática por ele; autoteste aprovado, conferência
       de import da 02 aprovada e `gramatica mostrar` idêntico à 1.1
 
