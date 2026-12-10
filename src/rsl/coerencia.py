@@ -605,7 +605,7 @@ def conferir(ctx):
 
     # Justificativa é afirmação de decisão: célula vazia, só com espaço ou com traço não a
     # contém. A conferência garante que existe; não avalia o conteúdo.
-    coluna = G.T_CRITERIOS.colunas[G.COL_CRIT_JUST]
+    coluna = G.COLUNA_JUSTIFICATIVA
     for c in d["criterios"]:
         if not c["justificativa"].strip(" \t-–—"):
             problemas.append(f"critério {c['id']} sem justificativa (coluna "

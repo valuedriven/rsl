@@ -275,12 +275,10 @@ def _casos_consultas(ctx, g, e):
 def casos(ctx, g):
     d = ctx.protocolo()
     exigidos = G.exigidos()
-    markdown = [e for e in exigidos if e.documento == G.PROTOCOLO]
-    g.testa("o protocolo configurado são os oito arquivos TOML, e os elementos exigidos do "
-            "documento Markdown não têm caso aqui (equivalente: `arquivos-do-protocolo`)",
-            not ctx.em_markdown and all(ctx.arquivos_do_protocolo.get(c)
-                                        for c in G.CHAVES_PROTOCOLO),
-            f"{len(markdown)} elemento(s) do Markdown")
+    g.testa("o protocolo configurado são os oito arquivos TOML (equivalente: "
+            "`arquivos-do-protocolo`)",
+            all(ctx.arquivos_do_protocolo.get(c) for c in G.CHAVES_PROTOCOLO),
+            "falta um dos oito arquivos")
     for e in exigidos:
         if e.documento == G.PROTOCOLO or e.documento in G.DOC.values():
             continue                    # Markdown sem caso; os oito arquivos, em `arquivos_protocolo`
@@ -328,8 +326,7 @@ def casos(ctx, g):
             "cita o parâmetro pelo nome",
             len(G.LOCAL_DOS_TRECHOS) == len(G.trechos()) and not sem_nome, repr(sem_nome))
     g.testa("gramatica mostrar não traz a forma Markdown do protocolo de busca",
-            f"{'=' * 8} {G.PROTOCOLO}\n" not in contrato
-            and G.S_PARAMETROS.forma() not in contrato, "sobra o grupo da forma Markdown")
+            f"{'=' * 8} {G.PROTOCOLO}\n" not in contrato, "sobra o grupo da forma Markdown")
     # Um grupo por chave do protocolo de busca, com cada tabela (pelo nome de exibição) e cada
     # campo exigido; o protocolo legível não tem grupo. Retirado um elemento da declaração, o
     # contrato deixa de trazê-lo e o caso falha.

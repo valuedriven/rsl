@@ -28,7 +28,7 @@ def base_de(d, sigla):
     """A base de sigla `sigla`, da tabela de bases lida em `d`."""
     achada = next((b for b in d["bases"] if b["sigla"] == sigla), None)
     if achada is None:
-        raise ProtocoloInvalido(G.T_BASES, f"base {sigla!r} não consta da tabela "
+        raise ProtocoloInvalido(G.T_F_BASES, f"base {sigla!r} não consta da tabela "
                                            f"({[b['sigla'] for b in d['bases']]})")
     return achada
 

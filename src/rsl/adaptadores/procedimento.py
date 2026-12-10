@@ -85,7 +85,7 @@ def variantes_previstas(d, fonte):
     escada = {x["degrau"]: (k, x) for k, x in enumerate(d.get("escada") or [])}
     L = [E["s6_variantes"], ""]
     if ori:
-        L += [T["s6_orientacao"].format(geral=ori["geral"], subsecao=G.S_OBJETIVOS.titulo), ""]
+        L += [T["s6_orientacao"].format(geral=ori["geral"], subsecao=G.TITULO_OBJETIVOS), ""]
     for classe in G.CLASSES_VARIANTE:
         da_classe = [v for v in variantes if v["classe"] == classe]
         if not da_classe:

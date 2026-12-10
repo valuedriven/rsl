@@ -1,6 +1,6 @@
 ## 1. Preparação
 
-- [ ] 1.1 Conferido que a 03 está arquivada no `main`; branch `04-dominio-do-protocolo` e
+- [x] 1.1 Conferido que a 03 está arquivada no `main`; branch `04-dominio-do-protocolo` e
       worktree `../rsl-dominio`, a partir do `main` (`OPENCODE.md`, "Git das changes");
       `autoteste executar` aprovado como linha de base e saídas de referência guardadas em
       `tmp/`: `gramatica mostrar`, `documentos validar`, `dados validar`, `protocolo gerar
@@ -8,9 +8,9 @@
 
 ## 2. Arcabouço e retirada do Markdown
 
-- [ ] 2.1 `src/rsl/dominio/esquema.py` e `comum.py` (decisão 1); `gramatica.py` passa a
+- [x] 2.1 `src/rsl/dominio/esquema.py` e `comum.py` (decisão 1); `gramatica.py` passa a
       importá-los, sem mudar a ordem de `ELEMENTOS`
-- [ ] 2.2 Leitor Markdown retirado (decisão 5): `leitura.analisa` e os seus leitores,
+- [x] 2.2 Leitor Markdown retirado (decisão 5): `leitura.analisa` e os seus leitores,
       `Contexto.com_texto`, `em_markdown`, `texto`, declarações Markdown do protocolo e
       funções de `markdown.py` sem chamador; títulos citados pelo procedimento como
       constantes; autoteste aprovado e `gramatica mostrar` idêntico à 1.1 (`cmp`)

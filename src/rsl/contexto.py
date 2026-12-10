@@ -27,7 +27,7 @@ class Contexto:
     # uma fábrica que completa os adapters ausentes com os em memória, que recusam a rede real.
     integracoes_padrao = None
 
-    def __init__(self, cfg, texto=None, procedimentos=None, sementes=None, fontes=None,
+    def __init__(self, cfg, procedimentos=None, sementes=None, fontes=None,
                  termos=None, consultas=_NAO_LIDA, zotero=None,
                  avaliacao=_NAO_LIDA, caminho_sementes=None, memo=None, arquivos=None,
                  relato=_NAO_LIDA, copia=None, saida=None, adapters=None, composicao=None):
@@ -40,7 +40,6 @@ class Contexto:
         # Memo das primitivas puras, compartilhado pelas cópias do mesmo comando e
         # descartado com o contexto. A chave de cada entrada deriva do conteúdo.
         self.memo = memo if memo is not None else Memo()
-        self._texto = texto
         self._arquivos = dict(arquivos) if arquivos is not None else None
         self._procedimentos = dict(procedimentos or {})
         self._sementes = sementes
@@ -62,22 +61,6 @@ class Contexto:
         return cls(_config.carrega(caminho_config), copia=copia, saida=saida)
 
     # ------------------------------------------------------------------- documentos
-    @property
-    def texto(self):
-        """Texto do protocolo de busca em Markdown, só quando entregue em memória
-        (`com_texto`): a forma anterior à decomposição, que a prova de equivalência da
-        migração lê ao lado dos arquivos TOML. O protocolo configurado são os oito arquivos
-        de `arquivos_do_protocolo`."""
-        if self._texto is None:
-            raise AttributeError("o protocolo de busca são os arquivos TOML de `[protocolo]`; "
-                                 "`texto` só existe quando entregue em memória")
-        return self._texto
-
-    @property
-    def em_markdown(self):
-        """O protocolo deste contexto é o Markdown entregue em memória (`com_texto`)?"""
-        return self._texto is not None
-
     @property
     def arquivos_do_protocolo(self):
         """Os textos dos oito arquivos do protocolo de busca, `{chave: texto}`: o da cópia em
@@ -294,16 +277,13 @@ class Contexto:
     def protocolo(self):
         """O protocolo lido, uma vez por contexto (ProtocoloInvalido se ilegível)."""
         if self._protocolo is None:
-            if self.em_markdown:
-                from .leitura import analisa                        # noqa: PLC0415
-            else:
-                from .protocolo_toml import analisa                 # noqa: PLC0415
+            from .protocolo_toml import analisa                     # noqa: PLC0415
             self._protocolo = analisa(self)
         return self._protocolo
 
     # ---------------------------------------------------------------------- cópias
     def _copia(self, **mudou):
-        atual = {"cfg": self.config, "texto": self._texto, "arquivos": self._arquivos, "procedimentos": self._procedimentos,
+        atual = {"cfg": self.config, "arquivos": self._arquivos, "procedimentos": self._procedimentos,
                  "sementes": self._sementes, "fontes": self._fontes,
                  "termos": self._termos, "consultas": self._consultas,
                  "zotero": self._zotero,
@@ -314,9 +294,6 @@ class Contexto:
         atual.update(mudou)
         return Contexto(**atual)
 
-    def com_texto(self, texto):
-        """Cópia com o protocolo em Markdown em memória (a forma anterior à decomposição)."""
-        return self._copia(texto=texto)
 
     def com_arquivo(self, chave, texto):
         """Cópia com o texto do arquivo de `[protocolo] <chave>` em memória."""

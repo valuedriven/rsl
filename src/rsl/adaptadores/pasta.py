@@ -711,7 +711,7 @@ def le_fonte(ctx, d, sigla, sem_pendente=True):
     arquivo e o defeito."""
     b = next((x for x in d["bases"] if x["sigla"] == sigla), None)
     if b is None:
-        raise ProtocoloInvalido(G.T_BASES, f"base {sigla!r} não consta da tabela "
+        raise ProtocoloInvalido(G.T_F_BASES, f"base {sigla!r} não consta da tabela "
                                            f"({[x['sigla'] for x in d['bases']]})")
     pasta = ctx.config.fonte(sigla)
     doc = documento(sigla, pasta)
@@ -812,7 +812,7 @@ def _valida_formas_e_listas(ctx, d, dado, facetas, doc):
 
 
 def _valida(ctx, d, sigla, b, pasta, doc, dado, resultados, marcas):
-    valida_esquema(dado, doc)
+    valida_esquema(dado, doc, G.T_RAIZ)
     prosa = _valida_prosa(dado[G.T_PROSA.chave], d["sementes"], sigla, doc)
     bd = b["id"]
 

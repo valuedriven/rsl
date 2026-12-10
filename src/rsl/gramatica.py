@@ -23,6 +23,12 @@ ele deformado: elemento exigido sem gerador de defeito faz o autoteste falhar.
 import re
 
 from .erros import ProtocoloInvalido
+from .dominio.esquema import (A_DEFINIR, CAMPOS_DE_IDENTIFICACAO, CALCULADO,
+                              ELEMENTOS, EXIGIDO, OPCIONAL, PROSA, CampoCalculado,
+                              CampoFonte, CampoToml, Dominio, Elemento, FrasePadrao,
+                              Identificador, Marcador, RotuloLinha, Secao, Tabela,
+                              TabelaFonte, TabelaToml, TrechoRegra, rotulo_da_celula,
+                              valida_esquema)
 
 # Papéis da expressão: nome na chave e no JSON, e forma por extenso na ajuda e nos relatórios.
 PAPEL_EXECUTADA = "executada"
@@ -104,292 +110,31 @@ def forma_guia():
     ]
     return linhas
 
-EXIGIDO = "exigido"
-OPCIONAL = "opcional"
 
-ELEMENTOS = []
 
 
-class Elemento:
-    tipo = "elemento"
 
-    def __init__(self, nome, documento, exigencia, descricao, secao=None):
-        self.nome = nome
-        self.documento = documento
-        self.exigencia = exigencia
-        self.descricao = descricao
-        self.secao = secao
-        ELEMENTOS.append(self)
 
-    @property
-    def rotulo(self):
-        return f"{self.tipo} {self.nome}"
 
-    @property
-    def exigido(self):
-        return self.exigencia == EXIGIDO
 
-    def forma(self):
-        return ""
 
 
-class Secao(Elemento):
-    """Cabeçalho Markdown `#…# titulo`, no nível declarado. O texto da seção vai até o
-    próximo cabeçalho de nível igual ou maior."""
 
-    tipo = "seção"
 
-    def __init__(self, nome, documento, titulo, nivel, exigencia=EXIGIDO, pai=None,
-                 descricao=""):
-        self.titulo = titulo
-        self.nivel = nivel
-        self.pai = pai
-        super().__init__(nome, documento, exigencia,
-                         descricao or "cabeçalho ausente, ou em outro nível, reprova",
-                         secao=pai)
 
-    @property
-    def rotulo(self):
-        return f"seção '{self.titulo}'"
 
-    def forma(self):
-        caminho = f"{self.pai.titulo} › " if self.pai else ""
-        return f"{'#' * self.nivel} {self.titulo}   ({caminho}{self.titulo}, nível {self.nivel})"
 
 
-class Tabela(Elemento):
-    """Tabela Markdown da seção. `por_nome`: colunas lidas pelo cabeçalho (coluna exigida
-    ausente ou repetida reprova; coluna extra é ignorada). `exato`: cabeçalho exatamente
-    igual, na ordem. `posicional`: colunas lidas pela posição; os nomes são descritivos."""
 
-    tipo = "tabela"
 
-    def __init__(self, nome, documento, secao, colunas, modo="por_nome",
-                 exigencia=EXIGIDO, descricao="", linhas=""):
-        self.colunas = tuple(colunas)
-        self.modo = modo
-        self.linhas = linhas
-        super().__init__(nome, documento, exigencia, descricao, secao=secao)
 
-    @property
-    def rotulo(self):
-        return f"tabela '{self.secao.titulo}'" if self.nome == self.secao.nome else \
-            f"tabela '{self.secao.titulo}' ({self.nome})"
 
-    def forma(self):
-        modo = {"por_nome": "colunas exigidas, lidas pelo nome; extra é ignorada",
-                "exato": "cabeçalho exatamente este, na ordem",
-                "posicional": "colunas lidas pela posição"}[self.modo]
-        cab = " | ".join(c or "(sem nome)" for c in self.colunas)
-        extra = f"; linhas: {self.linhas}" if self.linhas else ""
-        return f"| {cab} |   ({modo}{extra})"
 
 
-class RotuloLinha(Elemento):
-    """Rótulo da primeira célula de uma linha de tabela; comparado inteiro, sem a ênfase
-    (`*`, `_`) e sem os espaços das pontas."""
 
-    tipo = "rótulo de linha"
 
-    def __init__(self, nome, documento, tabela, texto, interno, exigencia=EXIGIDO,
-                 descricao=""):
-        self.tabela = tabela
-        self.texto = texto
-        self.interno = interno
-        super().__init__(nome, documento, exigencia, descricao, secao=tabela.secao)
 
-    @property
-    def rotulo(self):
-        return f"rótulo de linha '{self.texto}' da {self.tabela.rotulo}"
 
-    def forma(self):
-        return f"| {self.texto} | …   (rótulo inteiro, com ou sem ênfase; lido como " \
-               f"`{self.interno}`)"
-
-    def casa(self, celula):
-        return rotulo_da_celula(celula) == self.texto
-
-
-def rotulo_da_celula(celula):
-    """O rótulo de uma primeira célula, sem a ênfase e sem os espaços das pontas."""
-    return re.sub(r"^[\s*_]+|[\s*_]+$", "", celula or "")
-
-
-class Marcador(Elemento):
-    """Marcador de linha ou de parágrafo de onde se lê um valor."""
-
-    tipo = "marcador"
-
-    def __init__(self, nome, documento, secao, texto, padrao, exigencia=EXIGIDO,
-                 descricao=""):
-        self.texto = texto
-        self.padrao = re.compile(padrao, re.M)
-        super().__init__(nome, documento, exigencia, descricao, secao=secao)
-
-    @property
-    def rotulo(self):
-        return f"marcador '{self.texto}'"
-
-    def forma(self):
-        return self.texto
-
-
-class Identificador(Elemento):
-    """Forma de identificador: prefixo seguido de número, em sequência a partir de 1."""
-
-    tipo = "identificador"
-
-    def __init__(self, nome, documento, secao, prefixo, exigencia=EXIGIDO, descricao="",
-                 sequencia=True):
-        self.prefixo = prefixo
-        self.sequencia = sequencia
-        self.padrao = re.compile(rf"{prefixo}(\d+)")
-        super().__init__(nome, documento, exigencia, descricao, secao=secao)
-
-    @property
-    def rotulo(self):
-        return f"identificador {self.prefixo}n"
-
-    def forma(self):
-        seq = ", numerado em sequência a partir de 1, sem lacuna" if self.sequencia else ""
-        return f"{self.prefixo}n{seq}"
-
-    def casa(self, texto):
-        return re.fullmatch(self.padrao, texto)
-
-
-class FrasePadrao(Elemento):
-    """Frase de onde se lê um parâmetro ou uma estrutura; `padrao` é a expressão regular."""
-
-    tipo = "frase-padrão"
-
-    def __init__(self, nome, documento, secao, texto, padrao, exigencia=EXIGIDO,
-                 descricao="", flags=re.M):
-        self.texto = texto
-        self.padrao = re.compile(padrao, flags)
-        super().__init__(nome, documento, exigencia, descricao, secao=secao)
-
-    @property
-    def rotulo(self):
-        return f"frase-padrão '{self.texto}'"
-
-    def forma(self):
-        return self.texto
-
-
-class TrechoRegra(Elemento):
-    """Trecho do protocolo que aplica um parâmetro de qualidade e remete à tabela.
-
-    `padrao` localiza a linha do trecho; com `coluna`, a célula daquela coluna é o trecho (a
-    linha inteira, sem ela). Percentual no trecho reprova: seria uma segunda fonte do valor
-    que a tabela declara.
-    """
-
-    tipo = "trecho"
-
-    def __init__(self, nome, documento, secao, texto, padrao, coluna=None,
-                 parametro=None, exigencia=OPCIONAL, descricao="", parametro_numero=None):
-        self.texto = texto
-        self.padrao = re.compile(padrao, re.M)
-        self.coluna = coluna
-        self.parametro = parametro
-        # Parâmetro de valor inteiro: número solto no trecho reprova, como o percentual.
-        self.parametro_numero = parametro_numero
-        super().__init__(nome, documento, exigencia,
-                         descricao or "percentual no trecho reprova: o valor está na tabela "
-                                      "de parâmetros de qualidade", secao=secao)
-
-    @property
-    def rotulo(self):
-        return f"trecho '{self.texto}'"
-
-    def forma(self):
-        return self.texto
-
-    def texto_do_trecho(self, linha):
-        """A linha inteira, ou a célula da coluna declarada."""
-        if self.coluna is None:
-            return linha
-        cels = [c.strip() for c in linha.strip().strip("|").split("|")]
-        return cels[self.coluna] if self.coluna < len(cels) else ""
-
-
-class Dominio(Elemento):
-    """Valores admitidos de um campo; `valores` leva o texto do documento ao valor interno."""
-
-    tipo = "domínio"
-
-    def __init__(self, nome, documento, secao, campo, valores, exigencia=EXIGIDO,
-                 descricao="", formas=None):
-        self.campo = campo
-        self.valores = dict(valores)
-        # Forma legível de cada valor, quando o valor admitido tem uma forma própria (a chave
-        # de um parâmetro e o tipo do seu valor). Sem `formas`, exibe só os valores.
-        self.formas = dict(formas or {})
-        super().__init__(nome, documento, exigencia,
-                         descricao or "valor fora do domínio, ou vazio, reprova", secao=secao)
-
-    @property
-    def rotulo(self):
-        return f"domínio de '{self.campo}'"
-
-    def forma(self):
-        if self.formas:
-            return " | ".join(f"{k} ({v})" for k, v in self.formas.items())
-        return " | ".join(self.valores)
-
-
-class TabelaToml(Elemento):
-    """Tabela de tabelas TOML (`[[nome]]`), uma por item; o esquema dos campos é fechado."""
-
-    tipo = "tabela TOML"
-
-    def __init__(self, nome, documento, chave, exigencia=EXIGIDO, descricao=""):
-        self.chave = chave
-        self.campos = []
-        super().__init__(nome, documento, exigencia, descricao)
-
-    @property
-    def rotulo(self):
-        return f"tabela TOML [[{self.chave}]]"
-
-    def forma(self):
-        return f"[[{self.chave}]]   (campos: {', '.join(c.chave for c in self.campos)}; " \
-               f"campo fora do esquema reprova)"
-
-
-class CampoToml(Elemento):
-    """Campo de um item de uma tabela TOML: nome, tipo e exigência."""
-
-    tipo = "campo"
-    TIPOS = {"texto": str, "lista de textos": list, "inteiro": int, "booleano": bool,
-             "tabela de textos": dict}
-
-    def __init__(self, nome, documento, tabela, chave, tipo_valor, exigencia=EXIGIDO,
-                 descricao=""):
-        self.tabela = tabela
-        self.chave = chave
-        self.tipo_valor = tipo_valor
-        tabela.campos.append(self)
-        super().__init__(nome, documento, exigencia, descricao)
-
-    @property
-    def rotulo(self):
-        return f"campo '{self.chave}' de [[{self.tabela.chave}]]"
-
-    def forma(self):
-        return f"{self.chave} = <{self.tipo_valor}>"
-
-    def aceita(self, valor):
-        tipo = self.TIPOS[self.tipo_valor]
-        if tipo is bool:
-            return isinstance(valor, bool)
-        # bool é subclasse de int no Python; no TOML, `true` não é número.
-        if not isinstance(valor, tipo) or isinstance(valor, bool):
-            return False
-        if tipo is dict:
-            return all(isinstance(k, str) and isinstance(v, str) for k, v in valor.items())
-        return tipo is not list or all(isinstance(x, str) for x in valor)
 
 
 # Categorias de `[[sintaxe]]` do adaptador: domínio também da escada de ajuste do protocolo.
@@ -403,39 +148,14 @@ P = PROTOCOLO
 S_QUESTAO = Secao("questao", P, "Questão de revisão", 2)
 S_QGR = Secao("questao_geral", P, "Questão geral de revisão", 3, pai=S_QUESTAO)
 S_QER = Secao("questoes_especificas", P, "Questões específicas de revisão", 3, pai=S_QUESTAO)
-M_QGR = Marcador("qgr", P, S_QGR, "- QGR: <questão geral>", r"^-\s*QGR:\s*(.+)$",
-                 descricao="primeiro parágrafo da seção; sem o marcador, reprova")
-M_ESTRUTURA = Marcador(
-    "estrutura", P, S_QGR, "[A] estrutura da questão…  (sem distinção de caixa)",
-    r"(?i)^(?:a\s+)?estrutura da questão",
-    descricao="parágrafo iniciado pelo marcador, que declara a estrutura da questão; "
-              "ausente, reprova")
 I_QER = Identificador("qer", P, S_QER, "QER",
                       descricao="item `- QERn: <questão>`; fora da sequência, reprova")
-F_QER = FrasePadrao("questao_especifica", P, S_QER, "- QERn: <questão>",
-                    r"^-\s*(QER\d+):\s*(.+)$")
 
 S_FACETAS = Secao("facetas", P, "Facetas da questão de revisão", 2)
-T_FACETAS = Tabela(
-    "facetas", P, S_FACETAS, ("Id faceta", "Faceta", "Âncora obrigatória"), modo="exato",
-    linhas="uma por faceta: `| FCTn | <nome> | Sim/Não |`",
-    descricao="cabeçalho diferente, nome vazio e tabela sem nenhuma âncora reprovam (sem "
-              f"âncora, a {EXPRESSAO_CONTROLE} não seria identificável)")
 I_FCT = Identificador("fct", P, S_FACETAS, "FCT")
 # Valor do documento, sem distinção de caixa → a faceta é âncora obrigatória.
-D_ANCORA = Dominio("ancora", P, S_FACETAS, "Âncora obrigatória", {"Sim": True, "Não": False},
-                   descricao="Sim ou Não, sem distinção de caixa; vazio ou outro valor "
-                             "reprova")
 
 S_INSTRUMENTOS = Secao("instrumentos", P, "Instrumentos para controle terminológico", 2)
-T_INSTRUMENTOS = Tabela(
-    "instrumentos", P, S_INSTRUMENTOS,
-    ("Sigla", "Instrumento", "Modo", "Caminho", "Idiomas", "FCTs"),
-    descricao="Caminho é o endereço do serviço consultado; admite o marcador {idioma}, "
-              "trocado por cada idioma da coluna Idiomas (sem ele, o mesmo endereço vale "
-              "para todos os idiomas). Campo vazio, sigla repetida, Caminho que não é URL "
-              "http(s), marcador entre chaves diferente de {idioma}, idioma fora do quadro, "
-              "faceta inexistente e faceta sem instrumento reprovam")
 # Marcador do Caminho trocado pelo código do idioma do termo: o endereço resolvido.
 MARCADOR_IDIOMA = "{idioma}"
 # Marcador do modelo de restrição a um DOI, trocado pelo DOI da semente em `recuperacao
@@ -453,12 +173,6 @@ S_CONTROLE = Secao("controle", P, "Controle terminológico", 2)
 # única faceta, com o mesmo número: `### QT2 (FCT2)`. O padrão casa todo título de nível 3
 # da seção; a forma do texto do título é FORMA_TITULO_CT.
 NIVEL_CT = 3
-F_TITULO_CT = FrasePadrao(
-    "titulo_ct", P, S_CONTROLE, f"{'#' * NIVEL_CT} QTn (FCTn)",
-    rf"^#{{{NIVEL_CT}}}[ \t]+(.*?)[ \t]*$",
-    descricao="um título por tabela, de nível 3, com uma única faceta; tabela sem título, "
-              "título fora da forma, faceta inexistente ou mais de uma faceta reprovam")
-FORMA_TITULO_CT = re.compile(r"(\S+?)\s*\(\s*(.*?)\s*\)")
 I_CT = Identificador("qt", P, S_CONTROLE, "QT", sequencia=False,
                      descricao="QTn tem o número da faceta FCTn do título; QT repetido "
                                "reprova")
@@ -473,9 +187,7 @@ T_QUADRO = Tabela(
               "demais células nomeiam os idiomas, os mesmos em todas as tabelas, em qualquer "
               "ordem; rótulo de linha desconhecido e célula com o separador antigo `\\- ` "
               "reprovam")
-SEPARADOR_TERMOS = r"\s*,\s*"
 # Forma antiga da lista de termos (`\- termo \- termo`): reprova, em vez de virar um termo só.
-SEPARADOR_ANTIGO = r"(?:^|\s)\\-\s"
 # As linhas classificam o termo pela natureza dele, e a linha de cada termo resulta da
 # recomendação e do aceite do ReT no registro da validação (`termos/decisao.py`).
 R_LIVRE = RotuloLinha("livre", P, T_QUADRO, "Termo livre", "livre",
@@ -534,8 +246,6 @@ M_SEM_EQUIVALENTE = MarcadorCelula(
               "com outro traço", alternativas=SEM_EQUIVALENTE_ALTERNATIVOS)
 
 S_STRINGS = Secao("strings", P, "Strings de busca por faceta", 2)
-T_STRINGS = Tabela("strings", P, S_STRINGS, ("ID String", "Faceta", "String"),
-                   modo="posicional", linhas="uma por faceta: `| STRn | FCTn | (…) |`")
 I_STR = Identificador("str", P, S_STRINGS, "STR", sequencia=False,
                       descricao="STRn tem de ser da faceta FCTn; uma string por faceta")
 F_STRING = FrasePadrao("string", P, S_STRINGS, '("termo" OR "termo" OR …)',
@@ -574,12 +284,6 @@ PARAMETROS_QUALIDADE = {
     "fracao_cega": "percentual",
     "capacidade_filtragem": "inteiro positivo de registros",
 }
-T_PARAMETROS = Tabela(
-    "parametros_qualidade", P, S_PARAMETROS, ("Parâmetro", "Valor", "Uso"),
-    exigencia=OPCIONAL,
-    linhas="uma por parâmetro; `Uso` é texto livre e a leitura da regra o repete",
-    descricao="chave fora das admitidas, valor ilegível, fora de 0–100% ou faixa invertida "
-              "reprovam")
 D_PARAMETRO = Dominio("parametro_qualidade", P, S_PARAMETROS, "Parâmetro",
                       {k: k for k in PARAMETROS_QUALIDADE}, exigencia=OPCIONAL,
                       formas=PARAMETROS_QUALIDADE,
@@ -602,12 +306,8 @@ TRECHO_NOTA_EB4 = TrechoRegra(
     descricao="a nota remete à tabela de parâmetros; percentual nela reprova")
 
 S_CRITERIOS = Secao("criterios", P, "Critérios de elegibilidade", 3)
-T_CRITERIOS = Tabela(
-    "criterios", P, S_CRITERIOS,
-    ("ID critério", "Dimensão", "Ação", "Critério", "", "Justificativa"), modo="posicional",
-    linhas="Dimensão vazia herda a da linha anterior")
-COL_CRIT_ID, COL_CRIT_DIMENSAO, COL_CRIT_ACAO, COL_CRIT_CRITERIO, _, COL_CRIT_JUST = \
-    range(6)
+# Nome da coluna de justificativa do critério, citado na reprovação da conferência.
+COLUNA_JUSTIFICATIVA = "Justificativa"
 I_CE = Identificador("ce", P, S_CRITERIOS, "CE")
 # "Não aplicável": critério do modelo registrado só para documentação; não entra na seleção.
 D_ACAO = Dominio("acao", P, S_CRITERIOS, "Ação",
@@ -623,35 +323,22 @@ S_FONTES = Secao("fontes", P, "Fontes de informação", 3)
 # Orientação da busca: dimensões, orientação geral, escada de ajuste e regra de decisão.
 # Opcional; quando existe, vem antes de "Bases de dados". A escada é a única fonte dos
 # degraus que as variantes das bases citam.
+# Títulos que o procedimento gerado e o protocolo legível citam como texto, e não como forma.
+TITULO_OBJETIVOS = "Objetivos da pesquisa e nível de revocação"
+TITULO_ACERVOS = "Acervos especiais"
+TITULO_SEMENTES = "Conjunto-semente"
 S_OBJETIVOS = Secao(
-    "objetivos_revocacao", P, "Objetivos da pesquisa e nível de revocação", 4,
+    "objetivos_revocacao", P, TITULO_OBJETIVOS, 4,
     exigencia=OPCIONAL, pai=S_FONTES,
     descricao="opcional; anterior a 'Bases de dados'; depois dela ou em outro nível reprova; "
               "sem ela, toda variante de revocação ou de precisão reprova por degrau sem escada")
-T_DIMENSOES = Tabela(
-    "dimensoes", P, S_OBJETIVOS,
-    ("Dimensão", "Situação do projeto", "Orientação", "Onde se materializa"),
-    exigencia=OPCIONAL, linhas="uma por dimensão, de A a E, cada uma uma vez",
-    descricao="dimensão ausente ou repetida e orientação fora do domínio reprovam")
 D_DIMENSAO = Dominio("dimensao", P, S_OBJETIVOS, "Dimensão", {x: x for x in "ABCDE"},
                      exigencia=OPCIONAL)
 D_ORIENTACAO = Dominio("orientacao", P, S_OBJETIVOS, "Orientação",
                        {"Revocação": "revocacao", "Precisão": "precisao",
                         "Equilíbrio": "equilibrio"}, exigencia=OPCIONAL)
-F_ORIENTACAO = FrasePadrao(
-    "orientacao_geral", P, S_OBJETIVOS, "Orientação geral: <texto>.",
-    r"^Orientação geral:[ \t]*(.*?)\.?[ \t]*$", exigencia=OPCIONAL,
-    descricao="exigida quando a subseção existe; ausente ou vazia reprova")
 S_ESCADA = Secao("escada", P, "Escada de ajuste", 5, exigencia=OPCIONAL, pai=S_OBJETIVOS,
                  descricao="opcional; filha da subseção da orientação")
-T_ESCADA = Tabela(
-    "escada", P, S_ESCADA,
-    ("Degrau", "Classe", "Ajuste", "Categoria de sintaxe", "Efeito esperado"),
-    exigencia=OPCIONAL,
-    linhas="uma por degrau, em ordem crescente do custo esperado: ruído acrescentado, na "
-           "revocação; recuperação arriscada, na precisão",
-    descricao="degrau repetido, prefixo incoerente com a classe, lacuna na numeração e "
-              "categoria fora do domínio reprovam")
 I_DEGRAU_R = Identificador("degrau_revocacao", P, S_ESCADA, "R", exigencia=OPCIONAL,
                            descricao="degrau da classe `revocação`")
 I_DEGRAU_P = Identificador("degrau_precisao", P, S_ESCADA, "P", exigencia=OPCIONAL,
@@ -675,10 +362,6 @@ TRECHO_ESCADA = TrechoRegra(
               "`capacidade_filtragem` pelo nome, ou com percentual ou número de registros, "
               "reprova")
 S_BASES = Secao("bases", P, "Bases de dados", 4, pai=S_FONTES)
-T_BASES = Tabela("bases", P, S_BASES, ("ID Base", "Sigla", "Nome da base"),
-                 descricao="campo vazio, sigla repetida e sigla com caractere fora de "
-                           "[A-Za-z0-9_-] reprovam; sigla sem fonte do procedimento de busca "
-                           "reprova só aquela base")
 I_BD = Identificador("bd", P, S_BASES, "BD")
 F_ORDEM = FrasePadrao(
     "ordem_execucao", P, S_BASES, "Ordem de execução: <base>, <base> e <base>, nesta "
@@ -688,8 +371,8 @@ F_ORDEM = FrasePadrao(
 MARCA_ORDEM = "Ordem de execução"
 # O que fecha a frase da ordem, que o arquivo `fontes` guarda sem o rótulo nem o fecho.
 SUFIXO_ORDEM = ", nesta sequência."
-S_ACERVOS = Secao("acervos", P, "Acervos especiais", 4, pai=S_FONTES)
-S_SEMENTES = Secao("sementes", P, "Conjunto-semente", 4, pai=S_FONTES)
+S_ACERVOS = Secao("acervos", P, TITULO_ACERVOS, 4, pai=S_FONTES)
+S_SEMENTES = Secao("sementes", P, TITULO_SEMENTES, 4, pai=S_FONTES)
 # A regra de ajuste remete à tabela de parâmetros; o valor não se repete nela.
 TRECHO_REGRA = TrechoRegra(
     "regra_ajuste", P, S_SEMENTES, "Regra de ajuste do conjunto-semente",
@@ -804,135 +487,12 @@ BLOCO_RESULTADOS_FIM = "# <<< fim dos resultados registrados"
 TABELA_RESULTADOS = "resultados"
 
 
-class TabelaFonte(Elemento):
-    """Tabela de um arquivo TOML de esquema fechado: `[chave]` (única) ou `[[chave]]`
-    (lista de tabelas). `pai` é a tabela que a contém (`[[sondagens.consultas]]`). A raiz
-    do arquivo é a tabela de chave vazia. Campo fora do esquema reprova."""
-
-    tipo = "tabela"
-
-    def __init__(self, nome, documento, chave, multipla=False, exigencia=EXIGIDO,
-                 descricao="", pai=None, minimo=1, exibicao=""):
-        self.chave = chave
-        # Nome de exibição da tabela nas mensagens e no protocolo legível ("Expressões de
-        # busca"); vazio nas tabelas que não o têm.
-        self.exibicao = exibicao
-        self.multipla = multipla
-        self.pai = pai
-        self.minimo = minimo
-        self.campos = []
-        self.subtabelas = []
-        # Campos retirados do esquema: {chave: motivo}. A presença reprova como campo
-        # desconhecido, com a mensagem que diz que o campo foi retirado e por quê.
-        self.retirados = {}
-        # Campos calculados na leitura: {chave: como se calcula}. Declarar reprova.
-        self.calculados = {}
-        if pai is not None:
-            pai.subtabelas.append(self)
-        super().__init__(nome, documento, exigencia, descricao)
-
-    @property
-    def local(self):
-        """Nome da tabela dentro da que a contém (`consultas` em `sondagens.consultas`)."""
-        return self.chave.rsplit(".", 1)[-1]
-
-    @property
-    def rotulo(self):
-        if not self.chave:
-            return "raiz do arquivo"
-        nome = f"tabela [[{self.chave}]]" if self.multipla else f"tabela [{self.chave}]"
-        return f"{nome} «{self.exibicao}»" if self.exibicao else nome
-
-    def forma(self):
-        campos = ", ".join(f"{c.chave}{'' if c.exigido else '?'}" for c in self.campos)
-        subs = ", ".join(s.rotulo for s in self.subtabelas)
-        minimo = f"; ao menos {self.minimo} item(ns)" if self.multipla and self.minimo else ""
-        return (f"campos: {campos or '—'}{'; contém ' + subs if subs else ''}{minimo}; "
-                f"`?` = opcional; campo fora do esquema reprova")
 
 
-class CampoFonte(Elemento):
-    """Campo de uma tabela de esquema fechado: tipo, exigência e, quando há, domínio."""
-
-    tipo = "campo"
-    TIPOS = ("texto", "lista de textos", "inteiro", "numero", "booleano", "tabela de listas",
-             "inteiro ou texto", "texto ou tabela", "tabela", "lista de tabelas")
-
-    def __init__(self, tabela, chave, tipo_valor, exigencia=EXIGIDO, dominio=None,
-                 descricao=""):
-        assert tipo_valor in self.TIPOS, tipo_valor
-        self.tabela = tabela
-        self.chave = chave
-        self.tipo_valor = tipo_valor
-        self.dominio = tuple(dominio) if dominio else None
-        tabela.campos.append(self)
-        nome = f"{tabela.chave or 'raiz'}.{chave}"
-        super().__init__(nome, tabela.documento, exigencia, descricao)
-
-    @property
-    def rotulo(self):
-        return f"campo '{self.chave}' da {self.tabela.rotulo}"
-
-    def forma(self):
-        dom = f" em {{{', '.join(self.dominio)}}}" if self.dominio else ""
-        return f"{self.chave} = <{self.tipo_valor}>{dom}"
-
-    def aceita(self, valor):
-        """O valor tem o tipo declarado (o domínio se confere à parte)."""
-        def texto(v):
-            return isinstance(v, str)
-
-        def lista(v):
-            return isinstance(v, list) and all(isinstance(x, str) for x in v)
-
-        def inteiro(v):
-            return isinstance(v, int) and not isinstance(v, bool)
-        t = self.tipo_valor
-        if t == "texto":
-            return texto(valor)
-        if t == "lista de textos":
-            return lista(valor)
-        if t == "inteiro":
-            return inteiro(valor)
-        if t == "numero":
-            return (isinstance(valor, (int, float)) and not isinstance(valor, bool))
-        if t == "booleano":
-            return isinstance(valor, bool)
-        if t == "tabela de listas":
-            return isinstance(valor, dict) and all(lista(v) for v in valor.values())
-        if t == "inteiro ou texto":
-            return inteiro(valor) or texto(valor)
-        if t == "texto ou tabela":
-            return texto(valor) or isinstance(valor, dict)
-        if t == "tabela":
-            return isinstance(valor, dict)
-        if t == "lista de tabelas":
-            return isinstance(valor, list) and all(isinstance(x, dict) for x in valor)
-        return False
 
 
-CALCULADO = "calculado"
 
 
-class CampoCalculado(Elemento):
-    """Campo que a leitura calcula, e que não se declara: declará-lo reprova a base, com a
-    mensagem de como se calcula. Aparece no contrato marcado como calculado."""
-
-    tipo = "campo calculado"
-
-    def __init__(self, tabela, chave, descricao):
-        self.tabela = tabela
-        self.chave = chave
-        tabela.calculados[chave.split(" ")[0]] = descricao
-        super().__init__(f"{tabela.chave or 'raiz'}.{chave}", tabela.documento, CALCULADO,
-                         descricao)
-
-    @property
-    def rotulo(self):
-        return f"campo calculado '{self.chave}' da {self.tabela.rotulo}"
-
-    def forma(self):
-        return f"{self.chave.split(' ')[0]}: calculado na leitura; não se declara"
 
 
 # Marca do que ainda não foi apurado: valor de campo ou linha de campo de `[prosa]`.
@@ -1312,7 +872,7 @@ CampoFonte(T_SOND_LEITURAS, "conferir", "texto", OPCIONAL,
 # Prosa da fonte: a tabela `[prosa]`, no próprio arquivo da fonte. Cada campo é texto em
 # markdown, de várias linhas (string literal `'''`, sem escape); campo → posição no
 # procedimento. Nenhum campo admite título: os títulos do procedimento são gerados.
-PROSA = {
+_PROSA = {
     "notas_sintaxe": "§1, depois da tabela de sintaxe",
     "estrategia_de_proximidade": "§4, subseção \"Estratégia de proximidade\"",
     "como_executar": "§6, subseção \"Como executar\" (obrigatório)",
@@ -1322,13 +882,13 @@ PROSA = {
 # Arquivo de cada campo de `[prosa]`: as notas de sintaxe ficam com o que a base faz; o
 # resto, com o que se decide fazer nela.
 PROSA_DO_ARQUIVO = {nome: ("adaptador" if nome == "notas_sintaxe" else "estrategia")
-                    for nome in PROSA}
+                    for nome in _PROSA}
 PROSA_OBRIGATORIA = "como_executar"
 LINHA_EXECUCAO = "- Execução:"
 T_PROSA = TabelaFonte("fonte.prosa", F, "prosa",
                       descricao="campo de nome desconhecido ou falta de `como_executar` "
                                 "reprova a base, nomeando o campo e os admitidos")
-for _nome, _posicao in PROSA.items():
+for _nome, _posicao in _PROSA.items():
     CampoFonte(T_PROSA, _nome, "texto",
                EXIGIDO if _nome == PROSA_OBRIGATORIA else OPCIONAL,
                descricao=f"markdown de várias linhas; {_posicao}")
@@ -1836,10 +1396,8 @@ CampoFonte(T_CRITERIOS_AVAL, "etapa", "texto", OPCIONAL,
 CHAVES_PROTOCOLO = ("questoes", "controle_terminologico", "expressoes", "criterios",
                     "revocacao", "fontes", "procedimentos", "instrumentos")
 DOC = {c: f"[protocolo] {c}" for c in CHAVES_PROTOCOLO}
-PROSA = "prosa: texto humano, lido como texto; nenhum parâmetro se extrai dele"
 # O que o protocolo ainda não decidiu, declarado em vez de omitido: campo exigido, sem lacuna
 # silenciosa. Vale, sozinho, nas listas `registro` e `ferramenta`.
-A_DEFINIR = "A definir"
 
 # Formas de identificador dos arquivos novos (`QERn`, `FCTn`, `STRn`, `EBn`, `CEn` e `BDn`
 # são as declaradas acima); numeração em sequência a partir de 1, sem lacuna.
@@ -1849,8 +1407,6 @@ I_FERR = Identificador("ferramenta", DOC["instrumentos"], None, "F")
 
 
 # Campos que identificam o item de uma tabela de lista, na ordem em que a mensagem os escolhe.
-CAMPOS_DE_IDENTIFICACAO = ("id", "elemento", "texto", "degrau", "faceta", "parametro", "item",
-                           "sigla")
 
 
 def _tabela(chave_doc, chave, exibicao, exigencia=EXIGIDO, descricao="", minimo=1):
@@ -2227,82 +1783,6 @@ def contrato():
 
 
 # ------------------------------------------------------------------- esquema fechado
-def _valida_tabela(decl, valor, onde, doc):
-    """Confere um item de tabela contra a declaração: campos desconhecidos, obrigatórios,
-    tipos e domínios, e recursivamente as subtabelas."""
-    if not isinstance(valor, dict):
-        raise ProtocoloInvalido(decl, f"{onde}: não é tabela", doc)
-    conhecidos = {c.chave for c in decl.campos} | {s.local for s in decl.subtabelas}
-    desconhecidos = sorted(set(valor) - conhecidos)
-    # O item que a mensagem nomeia: o primeiro campo de identificação que o item traz.
-    quem = next((f" ({valor[k]})" for k in CAMPOS_DE_IDENTIFICACAO
-                 if isinstance(valor.get(k), str) and valor[k]), "")
-    onde_item = f"{onde}{quem}"
-    calculados = [x for x in desconhecidos if x in decl.calculados]
-    if calculados:
-        raise ProtocoloInvalido(decl, f"{onde_item}: campo calculado `{calculados[0]}` — "
-                                      f"{decl.calculados[calculados[0]]}; retirá-lo", doc)
-    retirados = [x for x in desconhecidos if x in decl.retirados]
-    if retirados:
-        raise ProtocoloInvalido(decl, f"{onde_item}: campo retirado `{retirados[0]}` — "
-                                      f"{decl.retirados[retirados[0]]}; retirá-lo", doc)
-    if desconhecidos:
-        raise ProtocoloInvalido(decl, f"{onde_item}: campo desconhecido {desconhecidos} "
-                                      f"(admitidos: {sorted(conhecidos)})", doc)
-    for c in decl.campos:
-        if c.chave not in valor:
-            if c.exigido:
-                raise ProtocoloInvalido(c, f"{onde_item}: falta o campo obrigatório "
-                                           f"`{c.chave}`", doc)
-            continue
-        v = valor[c.chave]
-        if not c.aceita(v):
-            raise ProtocoloInvalido(c, f"{onde_item}: `{c.chave}` não é {c.tipo_valor} "
-                                       f"({v!r})", doc)
-        if c.dominio and isinstance(v, str) and c.tipo_valor == "texto" \
-                and v not in c.dominio:
-            raise ProtocoloInvalido(c, f"{onde_item}: `{c.chave}` = {v!r} fora do domínio; "
-                                       f"admitidos: {list(c.dominio)}", doc)
-        if c.dominio and c.tipo_valor == "lista de textos":
-            fora = [x for x in v if x not in c.dominio]
-            if fora:
-                raise ProtocoloInvalido(c, f"{onde_item}: `{c.chave}` com {fora} fora do "
-                                           f"domínio; admitidos: {list(c.dominio)}", doc)
-    for s in decl.subtabelas:
-        _valida_presenca(s, valor.get(s.local), f"{onde}.{s.local}" if onde else s.local,
-                         doc)
 
 
-def _valida_presenca(decl, valor, onde, doc):
-    """Tabela única ou lista de tabelas: presença, quantidade mínima e cada item."""
-    if valor is None:
-        if decl.exigido:
-            raise ProtocoloInvalido(decl, f"falta {decl.rotulo}", doc)
-        return
-    if decl.multipla:
-        if not isinstance(valor, list) or not all(isinstance(x, dict) for x in valor):
-            raise ProtocoloInvalido(decl, f"{onde}: não é lista de tabelas "
-                                          f"({decl.rotulo})", doc)
-        if len(valor) < decl.minimo:
-            raise ProtocoloInvalido(decl, f"{onde}: {len(valor)} item(ns); exige ao menos "
-                                          f"{decl.minimo}", doc)
-        for i, item in enumerate(valor, 1):
-            _valida_tabela(decl, item, f"{onde}[{i}]", doc)
-    else:
-        _valida_tabela(decl, valor, onde, doc)
-
-
-def valida_esquema(dado, doc, raiz=T_RAIZ):
-    """O esquema fechado de um arquivo TOML: raiz, tabelas e campos."""
-    tabelas = [t for t in ELEMENTOS if isinstance(t, TabelaFonte)
-               and t.documento == raiz.documento and t.pai is None and t is not raiz]
-    conhecidos = {c.chave for c in raiz.campos} | {t.chave for t in tabelas}
-    desconhecidos = sorted(set(dado) - conhecidos)
-    if desconhecidos:
-        raise ProtocoloInvalido(raiz, f"chave desconhecida {desconhecidos} (admitidas: "
-                                      f"{sorted(conhecidos)})", doc)
-    _valida_tabela(raiz, {k: v for k, v in dado.items() if k in
-                          {c.chave for c in raiz.campos}}, "", doc)
-    for t in tabelas:
-        _valida_presenca(t, dado.get(t.chave), t.chave, doc)
 
