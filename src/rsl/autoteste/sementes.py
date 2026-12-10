@@ -331,7 +331,7 @@ def ensaio(ctx, g):
             and "não se compara ao limiar" in texto, texto[-700:])
 
     def retrato():
-        raiz = pathlib.Path(ctx.config.caminho("execucao.registro")).parent.parent
+        raiz = pathlib.Path(ctx.config.caminho("execucao.pasta"))
         return {(str(p), p.stat().st_mtime_ns, p.stat().st_size)
                 for p in raiz.rglob("*") if p.is_file() and ".git" not in p.parts}
     antes = retrato()

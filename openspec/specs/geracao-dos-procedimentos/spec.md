@@ -54,7 +54,7 @@ fixo. Os cenários dão a correspondência.
 
 #### Scenario: Resultado registrado sem o registro das execuções
 - **WHEN** a SD1 da Scopus tem resultado no `sondagens.toml` da Scopus e
-  o arquivo de `[execucao] registro` não existe
+  nenhuma base tem `execucoes.toml`
 - **THEN** a tabela das sondagens registradas da Scopus traz a citação e a data do
   resultado: o gerador não lê o registro das execuções
 

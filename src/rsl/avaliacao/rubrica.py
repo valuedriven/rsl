@@ -179,7 +179,7 @@ def _expande_caminho(caminho, d):
 
 
 def _chaves_de_caminho():
-    """As chaves de caminho do `config.toml` (`execucao.registro`, `gestao.plano.escopo`...),
+    """As chaves de caminho do `config.toml` (`execucao.buscas`, `gestao.plano.escopo`...),
     derivadas do esquema, sem lista própria."""
     from .. import config as _config                               # noqa: PLC0415
     return {c for s in (*_config.ENTIDADES, "gestao.plano", "temporarios", "saidas")

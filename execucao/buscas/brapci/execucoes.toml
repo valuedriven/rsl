@@ -1,0 +1,37 @@
+[[execucoes]]
+id = "EX1"
+identificador = "ec2af97254d8"
+duplicatas = []
+duplicatas_removidas = 0
+expressao = "EB4"
+texto = '''
+("vocabulário controlado" OR "vocabulários controlados" OR "esquema de classificação" OR "esquemas de classificação" OR "thesaurus" OR "thesauri" OR "representação do conhecimento" OR "organização do conhecimento" OR "tesauro" OR "tesauros" OR "ontologia" OR "ontologias" OR "taxonomia" OR "taxonomias" OR "modelo conceitual" OR "modelos conceituais" OR "modelo semântico" OR "modelos semânticos" OR "framework conceitual" OR "frameworks conceituais" OR "controlled vocabulary" OR "controlled vocabularies" OR "taxonomy" OR "taxonomies" OR "classification scheme" OR "classification schemes" OR "ontology" OR "ontologies" OR "knowledge representation" OR "knowledge representations" OR "knowledge organization" OR "knowledge organizations" OR "conceptual model" OR "conceptual models") AND ("ensino-aprendizagem" OR "educação" OR "ensino" OR "aprendizagem" OR "educacional" OR "educacionais") AND (("técnica instrucional" OR "técnicas instrucionais" OR "prática pedagógica" OR "práticas pedagógicas" OR "métodos de ensino" OR "método de ensino" OR "prática de ensino" OR "práticas de ensino" OR "prática educacional" OR "práticas educacionais" OR "prática docente" OR "práticas docentes" OR "prática instrucional" OR "práticas instrucionais" OR "técnica de ensino" OR "técnicas de ensino" OR "técnica docente" OR "técnicas docentes" OR "atividade de ensino" OR "atividades de ensino" OR "atividade educacional" OR "atividades educacionais" OR "atividade instrucional" OR "atividades instrucionais" OR "atividade docente" OR "atividades docentes" OR "intervenção de ensino" OR "intervenções de ensino" OR "intervenção educacional" OR "intervenções educacionais" OR "intervenção instrucional" OR "intervenções instrucionais" OR "intervenção docente" OR "intervenções docentes") OR ("fator situacional" OR "fatores situacionais" OR "fator de interferência" OR "fatores de interferência" OR "fatores de rendimento escolar" OR "fator de rendimento escolar" OR "contexto educacional" OR "contextos educacionais" OR "contexto de aprendizagem" OR "contextos de aprendizagem" OR "fator contextual" OR "fatores contextuais"))'''
+data_hora = "2026-12-03T21:50:00-03:00"
+retorno = 10
+registros_lidos = 10
+colecao_zotero = "AJC8VUYF"
+status = "valida"
+justificativa_divergencia = ""
+estado = "ativa"
+
+[execucoes.filtros]
+ano = "2017-2026"
+
+[[execucoes]]
+id = "EX2"
+identificador = "221740e9dca9"
+duplicatas = []
+duplicatas_removidas = 0
+expressao = "EB5"
+texto = '''
+("vocabulário controlado" OR "vocabulários controlados" OR "esquema de classificação" OR "esquemas de classificação" OR "thesaurus" OR "thesauri" OR "representação do conhecimento" OR "organização do conhecimento" OR "tesauro" OR "tesauros" OR "ontologia" OR "ontologias" OR "taxonomia" OR "taxonomias" OR "modelo conceitual" OR "modelos conceituais" OR "modelo semântico" OR "modelos semânticos" OR "framework conceitual" OR "frameworks conceituais" OR "controlled vocabulary" OR "controlled vocabularies" OR "taxonomy" OR "taxonomies" OR "classification scheme" OR "classification schemes" OR "ontology" OR "ontologies" OR "knowledge representation" OR "knowledge representations" OR "knowledge organization" OR "knowledge organizations" OR "conceptual model" OR "conceptual models") AND ("ensino-aprendizagem" OR "educação" OR "ensino" OR "aprendizagem" OR "educacional" OR "educacionais")'''
+data_hora = "2026-12-03T21:50:00-03:00"
+retorno = 199
+registros_lidos = 199
+colecao_zotero = "AL8BA44Z"
+status = "valida"
+justificativa_divergencia = ""
+estado = "ativa"
+
+[execucoes.filtros]
+ano = "2017-2026"

@@ -25,7 +25,7 @@
 | Histórico — registro de decisões | Documento de apoio aos instrumentos: linha do tempo das decisões relevantes sobre a revisão, inclusive as emendas |
 | Relatório da revisão, em conformidade com o PRISMA | Texto completo com a lista de verificação respondida e o diagrama de fluxo, destinado a submissão a periódico |
 | Apresentação (.pptx) | Síntese do percurso e dos achados, para a qualificação e para a divulgação do resultado |
-| Estratégias de busca por fonte | Um procedimento de busca por base, com as expressões executáveis e o estado de verificação da sintaxe; o registro de execução de cada base fica em `[execucao] registro` |
+| Estratégias de busca por fonte | Um procedimento de busca por base, com as expressões executáveis e o estado de verificação da sintaxe; o registro de execução de cada base fica no `execucoes.toml` da pasta da base |
 
 ## 2.4 Contra-escopo
 

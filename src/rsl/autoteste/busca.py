@@ -37,7 +37,7 @@ from ..busca.registro import OBTER_DO_ZOTERO, chave_dedup, identificador_execuca
 from ..busca.sensibilidade import sensibilidade
 from ..busca.simulacao import diagnostica, simula_base, valida_termos
 from ..busca.simulacao import candidatos as candidatos_da_amostra
-from ..config import Configuracao, relativo
+from ..config import Configuracao, DadoDeEnsaio, relativo
 from ..dados import problemas_registro
 from ..erros import DadosInvalidos, ErroRSL, FonteExterna, Uso
 from ..dominio.termos import formas_de_numero
@@ -475,9 +475,7 @@ def corpus(ctx, g):
             registro["bases"][b.bd_de[outra]] = {"base": outra, "execucoes": [
                 {"id": "EX1", "expressao": b.executada, "arquivo": str(pasta / "outra.ris"),
                  "registros_lidos": 1, "status": "valida"}]}
-        cfg = _em_cache(ctx, registro, pasta)
-        escreve_registro(pasta / "registro.toml", registro)
-        cfg = Configuracao(cfg.com("execucao.registro", str(pasta / "registro.toml")), cfg.arquivo)
+        cfg = _registro_nas_pastas(ctx, _em_cache(ctx, registro, pasta), registro)
         bx = Busca(ctx.com_config(cfg))
         relato, relato_fid = io.StringIO(), io.StringIO()
         with contextlib.redirect_stdout(relato):
@@ -494,9 +492,7 @@ def corpus(ctx, g):
             d2 = copy.deepcopy(registro)
             d2["bases"][bd]["execucoes"] = [
                 e for e in d2["bases"][bd]["execucoes"] if e["id"] != ident]
-            arq = pasta / f"registro_sem_{ident}.toml"
-            escreve_registro(arq, d2)
-            c2 = Configuracao(cfg.com("execucao.registro", str(arq)), cfg.arquivo)
+            c2 = _com_registro(ctx, cfg, d2, pasta, f"sem_{ident}")
             return Busca(ctx.com_config(c2))
 
         # EX1 é a executada; EX3 é a execução direta da expressão de conferência.
@@ -519,10 +515,7 @@ def corpus(ctx, g):
         def variante(nome, muta):
             d2 = copy.deepcopy(registro)
             muta(d2)
-            arq = pasta / f"registro_{nome}.toml"
-            escreve_registro(arq, d2)
-            c2 = Configuracao(cfg.com("execucao.registro", str(arq)), cfg.arquivo)
-            return Busca(ctx.com_config(c2))
+            return Busca(ctx.com_config(_com_registro(ctx, cfg, d2, pasta, f"variante_{nome}")))
 
         def execucoes_de(d2, expr):
             return [e for e in d2["bases"][bd]["execucoes"] if e["expressao"] == expr]
@@ -638,10 +631,7 @@ def acoes_da_derivacao(ctx, g):
         registro = {"bases": {bd: {"base": sigla, "execucoes": [
             {"id": "EX1", "expressao": b.executada, "arquivo": str(pasta / "executada.ris"),
              "registros_lidos": len(executados), "status": "valida"}]}}}
-        cfg = _em_cache(ctx, registro, pasta)
-        escreve_registro(pasta / "registro.toml", registro)
-        cfg = Configuracao(cfg.com("execucao.registro", str(pasta / "registro.toml")),
-                           cfg.arquivo)
+        cfg = _registro_nas_pastas(ctx, _em_cache(ctx, registro, pasta), registro)
         # O cálculo único, sem `saidas`, é a referência do conteúdo de cada ação.
         with contextlib.redirect_stdout(io.StringIO()):
             derivar(Busca(ctx.com_config(cfg)))
@@ -744,10 +734,7 @@ def recorte_local(ctx, g):
              "registros_lidos": len(controle), "status": "valida"},
             {"id": "EX3", "expressao": conf, "arquivo": str(pasta / "conferencia.ris"),
              "registros_lidos": len(conferencia), "status": "valida"}]}}}
-        cfg = _em_cache(ctx, registro, pasta)
-        escreve_registro(pasta / "registro.toml", registro)
-        cfg = Configuracao(cfg.com("execucao.registro", str(pasta / "registro.toml")),
-                           cfg.arquivo)
+        cfg = _registro_nas_pastas(ctx, _em_cache(ctx, registro, pasta), registro)
 
         def busca(onde):
             return Busca(onde.com_config(cfg))
@@ -963,10 +950,7 @@ def anatomia(ctx, g):
                 {"id": "EX1", "expressao": b.executada, "arquivo": str(pasta / "outra.ris"),
                  "registros_lidos": 1, "status": "valida",
                  "data_hora": "2026-11-25T10:00"}]}
-        cfg = _em_cache(ctx, registro, pasta)
-        escreve_registro(pasta / "registro.toml", registro)
-        cfg = Configuracao(cfg.com("execucao.registro", str(pasta / "registro.toml")),
-                           cfg.arquivo)
+        cfg = _registro_nas_pastas(ctx, _em_cache(ctx, registro, pasta), registro)
         cx = com_fonte(ctx, sigla, dado).com_config(cfg)
         bx = Busca(cx)
 
@@ -1054,9 +1038,7 @@ def anatomia(ctx, g):
         exs = reg_mud["bases"][b.bd_de[sigla]]["execucoes"]
         exs[0]["texto"] = exs[0]["texto"] + " OR zzz"
         exs[1].pop("texto")
-        escreve_registro(pasta / "registro_mud.toml", reg_mud)
-        cfg_m = Configuracao(cfg.com("execucao.registro", str(pasta / "registro_mud.toml")),
-                             cfg.arquivo)
+        cfg_m = _com_registro(ctx, cfg, reg_mud, pasta, "registro_mud")
         bx_m = Busca(com_fonte(ctx, sigla, dado).com_config(cfg_m))
 
         def roteiro_mud():
@@ -1313,10 +1295,7 @@ def sensibilidade_analise(ctx, g):
                  "registros_lidos": len(executados), "status": "valida"},
                 {"id": "EX2", "expressao": b.controle, "arquivo": str(pasta / "controle.ris"),
                  "registros_lidos": len(executados) + len(perdidos), "status": "valida"}]}
-        cfg = _em_cache(ctx, registro, pasta)
-        escreve_registro(pasta / "registro.toml", registro)
-        cfg = Configuracao(cfg.com("execucao.registro", str(pasta / "registro.toml")),
-                           cfg.arquivo)
+        cfg = _registro_nas_pastas(ctx, _em_cache(ctx, registro, pasta), registro)
         # O instantâneo é o documento real com o texto das sementes reduzido a um só item com
         # `zzqalpha`: todas as sementes continuam casando por DOI, e só o Zulu casa por texto.
         copia_sementes = copy.deepcopy(ctx.zotero)
@@ -1399,10 +1378,8 @@ def sensibilidade_analise(ctx, g):
         def variante(nome, muta):
             copia = copy.deepcopy(registro)
             muta(copia)
-            arq = pasta / f"registro_{nome}.toml"
-            escreve_registro(arq, copia)
-            c = Configuracao(cfg.com("execucao.registro", str(arq)), cfg.arquivo)
-            return Busca(ctx.com_config(c))
+            return Busca(ctx.com_config(_com_registro(ctx, cfg, copia, pasta,
+                                                      f"variante_{nome}")))
 
         def execucoes_de(reg, base_sigla, expr):
             return [e for e in reg["bases"][b.bd_de[base_sigla]]["execucoes"]
@@ -2079,7 +2056,7 @@ def sensibilidade_analise(ctx, g):
                 for e in base["execucoes"]:
                     if e["id"] == "EX2":
                         e["registros_lidos"] = n
-            escreve_registro(pasta / "registro.toml", registro)
+            _registro_nas_pastas(ctx, cfg, registro)
 
         extras = [(f"Registro extra {i:03d}", 2020, f"10.0000/sim.x{i:03d}", "", "")
                   for i in range(1, 103)]
@@ -2221,9 +2198,7 @@ def sensibilidade_analise(ctx, g):
         execucoes = registro_sem_controle["bases"][b.bd_de[sigla]]["execucoes"]
         registro_sem_controle["bases"][b.bd_de[sigla]]["execucoes"] = [
             e for e in execucoes if e["expressao"] == b.executada]
-        escreve_registro(pasta / "registro_sem_controle.toml", registro_sem_controle)
-        dado5 = cfg.com("execucao.registro", str(pasta / "registro_sem_controle.toml"))
-        cfg5 = Configuracao(dado5, cfg.arquivo)
+        cfg5 = _com_registro(ctx, cfg, registro_sem_controle, pasta, "registro_sem_controle")
         cod, _, erro = _roda_analise(lambda: diagnostica(Busca(ctx.com_config(cfg5)), sigla))
         g.testa("controle não registrada: `sensibilidade diagnosticar` sai com DADOS, nomeando a expressão de controle "
                 "e a base",
@@ -2276,16 +2251,19 @@ def exportacao_do_cache(ctx, g):
              "status": "valida", "estado": "ativa"}]
         dado = copy.deepcopy(ctx.config.dado)
         copia_da_entidade(dado, "execucao", pasta / "execucao")
-        escreve_registro(pathlib.Path(dado["execucao"]["registro"]), registro)
         temporarios_em(dado, pasta / "tmp")
         cfg = Configuracao(dado, ctx.config.arquivo)
+        _registro_nas_pastas(ctx, cfg, registro)
         cx = ctx.com_config(cfg)
         bx = Busca(cx)
         chamadas = []
         with _sem_zotero(chamadas, bx):
             cod_d, _, erro_d = _roda_analise(lambda: derivar(bx))
             cod_s, _, erro_s = _roda_analise(lambda: sensibilidade(bx, sigla))
-            problemas = problemas_registro(cx, registro, [x["id"] for x in b.d["bases"]])
+            arquivos = {x["id"]: {"execucoes": (registro["bases"].get(x["id"])
+                                                or {}).get("execucoes", [])}
+                        for x in b.d["bases"]}
+            problemas = problemas_registro(cx, arquivos, b.d["bases"])
         esperado = cfg.caminho("temporarios.execucoes") / sigla / f"{ids['EX1']}.ris"
         g.testa("cache vazio: `expressoes derivar` sai com DADOS, nomeia a execução e indica a "
                 "obtenção do Zotero",
@@ -2801,7 +2779,7 @@ def recuperacao_com_copia_renovada(ctx, g):
             "texto": "T", "filtros": {}, "data_hora": "2026-01-01T00:00",
             "retorno": 1, "registros_lidos": 1, "colecao_zotero": "",
             "duplicatas_removidas": 0, "duplicatas": [], "status": "valida"}]
-        escreve_registro(cx.config.caminho("execucao.registro"), registro)
+        _registro_nas_pastas(ctx, cx.config, registro)
         cache = cx.config.caminho("temporarios.execucoes") / sigla / "RENOVA1.ris"
         cache.parent.mkdir(parents=True, exist_ok=True)
         cache.write_text(_ris([(velho, b0.ano_min, "10.0000/autoteste.renova.outro")]),
@@ -2866,8 +2844,54 @@ def recuperacao_com_copia_renovada(ctx, g):
                 f"{cod_n.name} {erro_n} {out_n[-200:]!r}")
 
 
+def _caminho_do_registro(bx, sigla):
+    """O `execucoes.toml` da pasta da base `sigla`, na configuração de `bx`."""
+    return bx.config.raiz / bx.config.arquivo_da_base(sigla, "execucoes")
+
+
+def _execucoes_da_base(bx, sigla):
+    """As execuções do `execucoes.toml` da base, ou [] quando o arquivo não existe."""
+    arq = _caminho_do_registro(bx, sigla)
+    if not arq.exists():
+        return []
+    return tomllib.loads(arq.read_text(encoding="utf-8")).get("execucoes") or []
+
+
+def _grava_execucoes_da_base(bx, sigla, execucoes):
+    """Grava as execuções no `execucoes.toml` da base, como `execucoes importar` faria."""
+    escreve_registro(_caminho_do_registro(bx, sigla), execucoes)
+
+
+def _registro_nas_pastas(ctx, cfg, registro):
+    """Materializa o registro agregado de ensaio nos `execucoes.toml` das pastas das bases;
+    a base sem entrada, ou sem execução, fica sem arquivo. Devolve `cfg`."""
+    for x in ctx.protocolo()["bases"]:
+        base = (registro.get("bases") or {}).get(x["id"]) or {}
+        execucoes = base.get("execucoes") or []
+        caminho = cfg.raiz / cfg.arquivo_da_base(x["sigla"], "execucoes")
+        if not execucoes:
+            caminho.unlink(missing_ok=True)
+            continue
+        escreve_registro(caminho, execucoes)
+    return cfg
+
+
+def _com_registro(ctx, cfg, registro, pasta, nome):
+    """Configuração com uma cópia das pastas das bases em `pasta/nome` e o registro agregado
+    gravado nelas: a configuração original fica intacta para os casos seguintes. A cópia é
+    `DadoDeEnsaio`, porque fica fora da pasta de `[execucao]` (a conferência de chave dentro
+    da pasta é do `config.toml` real e não é afrouxada)."""
+    destino = pathlib.Path(pasta) / nome
+    for x in ctx.protocolo()["bases"]:
+        shutil.copytree(cfg.raiz / cfg.busca(x["sigla"]), destino / x["sigla"],
+                        dirs_exist_ok=True)
+    dado = DadoDeEnsaio(copy.deepcopy(cfg.dado))
+    dado["execucao"]["buscas"] = str(destino / "{sigla}")
+    return _registro_nas_pastas(ctx, Configuracao(dado, cfg.arquivo), registro)
+
+
 def _cenario_de_registro(ctx, pasta):
-    """Configuração com registro, caches e saídas dentro de `pasta`."""
+    """Configuração com o cache e as saídas dentro de `pasta`, sem execução registrada."""
     pasta.mkdir(parents=True, exist_ok=True)
     dado = copy.deepcopy(ctx.config.dado)
     temporarios_em(dado, pasta / "tmp")
@@ -2875,10 +2899,48 @@ def _cenario_de_registro(ctx, pasta):
     shutil.copy(ctx.config.caminho("temporarios.zotero"),
                 pasta / "tmp" / pathlib.Path(dado["temporarios"]["zotero"]).name)
     copia_da_entidade(dado, "execucao", pasta / "execucao")
-    # O cenário parte sem execução registrada: o registro da cópia é o do projeto, que sai.
-    pathlib.Path(dado["execucao"]["registro"]).unlink(missing_ok=True)
     cx = ctx.com_config(Configuracao(dado, ctx.config.arquivo))
+    # O cenário parte sem execução registrada: os `execucoes.toml` da cópia saem.
+    for x in cx.protocolo()["bases"]:
+        (cx.config.raiz / cx.config.arquivo_da_base(x["sigla"], "execucoes")).unlink(
+            missing_ok=True)
     return cx, Busca(cx)
+
+
+def _registro_do_projeto(ctx, cfg):
+    """Materializa nas pastas da cópia o registro do projeto: copia os `execucoes.toml` de
+    cada base e, enquanto existir o registro central anterior, o reconhece pela raiz `bases`,
+    que o leitor das bases não conhece. Ponte só do ensaio: nenhuma leitura de produção passa
+    por aqui."""
+    bases = ctx.protocolo()["bases"]
+    if any((cfg.raiz / cfg.arquivo_da_base(x["sigla"], "execucoes")).exists() for x in bases):
+        return
+    copiou = False
+    for x in bases:
+        fonte = ctx.config.raiz / ctx.config.arquivo_da_base(x["sigla"], "execucoes")
+        if not fonte.exists():
+            continue
+        destino = cfg.raiz / cfg.arquivo_da_base(x["sigla"], "execucoes")
+        destino.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(fonte, destino)
+        copiou = True
+    if copiou:
+        return
+    from ..arquivos import le_toml                                     # noqa: PLC0415
+    for caminho in sorted((cfg.raiz / cfg.valor("execucao.pasta")).rglob("*.toml")):
+        try:
+            dado = le_toml(caminho.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if not isinstance(dado.get("bases"), dict):
+            continue
+        for x in bases:
+            base = dado["bases"].get(x["id"]) or {}
+            execucoes = base.get("execucoes") or []
+            if execucoes:
+                escreve_registro(cfg.raiz / cfg.arquivo_da_base(x["sigla"], "execucoes"),
+                                 execucoes)
+        return
 
 
 def _cenario_com_cache_real(ctx, pasta):
@@ -2888,7 +2950,7 @@ def _cenario_com_cache_real(ctx, pasta):
     real = ctx.config.caminho("temporarios.execucoes")
     if real.exists():
         shutil.copytree(real, cx.config.caminho("temporarios.execucoes"), dirs_exist_ok=True)
-    shutil.copy(ctx.config.caminho("execucao.registro"), bx.registro)
+    _registro_do_projeto(ctx, cx.config)
     return cx, bx
 
 
@@ -3012,29 +3074,28 @@ def versoes_das_execucoes(ctx, g):
     g.testa("coerência: par sem versão ativa por status inválido reprova",
             any("sem versão ativa" in x and "EX4" in x for x in probs), str(probs))
 
-    # `dados validar`: estado obrigatório e restrito.
-    bds = [x["id"] for x in ctx.protocolo()["bases"]]
-    bd = bds[0]
-    minimo = {"bases": {x: {"base": "", "execucoes": []} for x in bds}}
-    minimo["bases"][bd] = {"base": "", "execucoes": [
-        entrada_do_registro("EX1", "2026-01-01T10:00", "ativa")]}
+    # `dados validar`: estado obrigatório e restrito, no arquivo da base.
+    bases = ctx.protocolo()["bases"]
+    bd = bases[0]["id"]
+    minimo = {bd: {"execucoes": [
+        entrada_do_registro("EX1", "2026-01-01T10:00", "ativa")]}}
     sem_estado = copy.deepcopy(minimo)
-    sem_estado["bases"][bd]["execucoes"][0].pop("estado")
-    probs = problemas_registro(ctx, sem_estado, bds)
+    sem_estado[bd]["execucoes"][0].pop("estado")
+    probs = problemas_registro(ctx, sem_estado, bases)
     g.testa("registro: entrada sem `estado` reprova e nomeia o campo",
             any("EX1" in x and "estado" in x and "sem" in x for x in probs), str(probs))
     fora = copy.deepcopy(minimo)
-    fora["bases"][bd]["execucoes"][0]["estado"] = "expirada"
-    probs = problemas_registro(ctx, fora, bds)
+    fora[bd]["execucoes"][0]["estado"] = "expirada"
+    probs = problemas_registro(ctx, fora, bases)
     g.testa("registro: `estado` fora de ativa/vencido/expurgada reprova e nomeia o valor",
             any("EX1" in x and "expirada" in x for x in probs), str(probs))
 
     # `execucoes versoes`: plano sem gravar, gravação e escopo.
     with tempfile.TemporaryDirectory() as tmp:
         cx, bx = _cenario_de_registro(ctx, pathlib.Path(tmp) / "versoes")
-        bx.registro.parent.mkdir(parents=True, exist_ok=True)
         sigla = bx.d["bases"][0]["sigla"]
         bd = bx.d["bases"][0]["id"]
+        arquivo = _caminho_do_registro(bx, sigla)
         expr = next(iter(bx.d["expressoes"]))
         expr2 = next((x for x in bx.d["expressoes"] if x != expr), expr)
         reg = {"bases": {x["id"]: {"base": x["sigla"], "execucoes": []}
@@ -3042,61 +3103,62 @@ def versoes_das_execucoes(ctx, g):
         reg["bases"][bd]["execucoes"] = [
             entrada_do_registro("EX1", "2026-01-01T10:00", "ativa", expressao=expr),
             entrada_do_registro("EX2", "2026-01-04T10:00", None, expressao=expr)]
-        escreve_registro(bx.registro, reg)
-        antes = bx.registro.read_bytes()
+        _registro_nas_pastas(ctx, cx.config, reg)
+        antes = arquivo.read_bytes()
         cod, saida, erro = _roda_analise(lambda: E.cmd_versoes(
             cx, types.SimpleNamespace(base=None, expressao=None, gravar=False)))
         g.testa("`execucoes versoes`: o plano lista o par, aponta a divergência e não grava",
-                cod == Saida.OK and antes == bx.registro.read_bytes()
+                cod == Saida.OK and antes == arquivo.read_bytes()
                 and f"{sigla} {expr}" in saida and "Divergência" in saida,
                 f"{cod.name} {erro[:120]} {saida[:200]}")
         cod, saida, erro = _roda_analise(lambda: E.cmd_versoes(
             cx, types.SimpleNamespace(base=None, expressao=None, gravar=True)))
-        gravado = tomllib.loads(bx.registro.read_text(encoding="utf-8"))
-        estados = {e["id"]: e["estado"] for e in gravado["bases"][bd]["execucoes"]}
+        gravado = _execucoes_da_base(bx, sigla)
+        estados = {e["id"]: e["estado"] for e in gravado}
         g.testa("`execucoes versoes --gravar`: o estado gravado passa a coincidir com a "
                 "versão calculada",
                 cod == Saida.OK and estados == {"EX1": "vencido", "EX2": "ativa"},
                 f"{cod.name} {erro[:120]} {estados}")
         # Filtro por expressão: o outro par fica fora da saída e intocado.
-        outro = copy.deepcopy(gravado)
+        outro = {"bases": {bd: {"base": sigla, "execucoes": list(gravado)}}}
         outro["bases"][bd]["execucoes"] += [
             entrada_do_registro("EX3", "2026-01-02T10:00", "ativa", expressao=expr2),
             entrada_do_registro("EX4", "2026-01-05T10:00", "ativa", expressao=expr2)]
-        escreve_registro(bx.registro, outro)
+        _registro_nas_pastas(ctx, cx.config, outro)
         cod, saida, erro = _roda_analise(lambda: E.cmd_versoes(
             cx, types.SimpleNamespace(base=sigla, expressao=expr, gravar=True)))
-        depois = {e["id"]: e["estado"]
-                  for e in tomllib.loads(bx.registro.read_text(encoding="utf-8"))
-                  ["bases"][bd]["execucoes"]}
+        depois = {e["id"]: e["estado"] for e in _execucoes_da_base(bx, sigla)}
         g.testa("`execucoes versoes` com base e expressão trata só o par pedido e deixa o "
                 "outro par intocado",
                 cod == Saida.OK and expr2 not in saida
                 and depois == {"EX1": "vencido", "EX2": "ativa", "EX3": "ativa",
                                "EX4": "ativa"}, f"{cod.name} {erro[:120]} {depois}")
         # Versão impossível de gravar: REPROVADO nomeando a execução, sem gravar.
-        invalido = {"bases": {x["id"]: {"base": x["sigla"], "execucoes": []}
-                              for x in bx.d["bases"]}}
-        invalido["bases"][bd]["execucoes"] = [
+        invalido = {"bases": {bd: {"base": sigla, "execucoes": [
             entrada_do_registro("EX1", "2026-01-01T10:00", "ativa", expressao=expr),
             entrada_do_registro("EX2", "2026-01-04T10:00", "ativa", status="falhou",
-                                expressao=expr)]
-        escreve_registro(bx.registro, invalido)
-        antes = bx.registro.read_bytes()
+                                expressao=expr)]}}}
+        _registro_nas_pastas(ctx, cx.config, invalido)
+        antes = arquivo.read_bytes()
         cod, saida, erro = _roda_analise(lambda: E.cmd_versoes(
             cx, types.SimpleNamespace(base=None, expressao=None, gravar=True)))
         g.testa("`execucoes versoes --gravar`: par sem versão ativa sai com REPROVADO, "
                 "nomeia a execução e não grava",
-                cod == Saida.REPROVADO and "EX2" in saida and antes == bx.registro.read_bytes(),
+                cod == Saida.REPROVADO and "EX2" in saida and antes == arquivo.read_bytes(),
                 f"{cod.name} {erro[:120]} {saida[:200]}")
 
 
 def _execucoes_gravadas(bx, bd):
-    arq = bx.registro
-    if not arq.exists():
-        return []
-    return tomllib.loads(arq.read_text(encoding="utf-8"))["bases"].get(bd, {}).get(
-        "execucoes") or []
+    """As execuções gravadas na base `bd`, lidas do `execucoes.toml` dela."""
+    return _execucoes_da_base(bx, bx.sigla_de_bd[bd])
+
+
+def _arquivos_das_pastas(bx):
+    """{BDn: dado do `execucoes.toml` da base, ou None quando o arquivo não existe}, na
+    forma que `problemas_registro` recebe."""
+    return {bd: ({"execucoes": _execucoes_da_base(bx, sigla)}
+                 if _caminho_do_registro(bx, sigla).exists() else None)
+            for bd, sigla in bx.sigla_de_bd.items()}
 
 
 def _patches(fake):
@@ -3233,17 +3295,17 @@ def registro_e_dedup(ctx, g):
                 item.get("title") and item.get("DOI") and item.get("date")
                 and item.get("creators") and item.get("tags") and item.get("language")
                 and item.get("itemType") == "journalArticle", str(item)[:160])
-        doc = tomllib.loads(b.registro.read_text(encoding="utf-8"))
-        todos = [x["id"] for x in b.d["bases"]]
+        doc = _arquivos_das_pastas(b)
+        todos = b.d["bases"]
         g.testa("registro novo: `dados validar` não reprova",
                 not problemas_registro(cx, doc, todos),
                 str(problemas_registro(cx, doc, todos)[:1]))
         copia = copy.deepcopy(doc)
-        copia["bases"][bd]["execucoes"][0].pop("filtros")
+        copia[bd]["execucoes"][0].pop("filtros")
         g.testa("registro novo: execução sem `filtros` reprova",
                 bool(problemas_registro(cx, copia, todos)))
         copia = copy.deepcopy(doc)
-        copia["bases"][bd]["execucoes"][0]["identificador"] = ""
+        copia[bd]["execucoes"][0]["identificador"] = ""
         g.testa("registro novo: execução sem `identificador` reprova e não se resolve por "
                 "caminho de arquivo",
                 any("sem `identificador`" in x for x in problemas_registro(cx, copia, todos)),
@@ -3331,10 +3393,10 @@ def registro_e_dedup(ctx, g):
         fake5 = _FakeZotero(chave_buscas)
         cod, _, erro = registra(b5, fake5, sem_filtro=True)
         ex5 = (_execucoes_gravadas(b5, bd) or [{}])[0]
-        doc5 = tomllib.loads(b5.registro.read_text(encoding="utf-8"))
+        doc5 = _arquivos_das_pastas(b5)
         g.testa("registro com --sem-filtro: `filtros` vazio, grava, e `dados validar` aceita",
                 cod == Saida.OK and ex5.get("filtros") == {}
-                and not problemas_registro(cx5, doc5, [x["id"] for x in b5.d["bases"]]),
+                and not problemas_registro(cx5, doc5, b5.d["bases"]),
                 f"{cod.name} {erro[:120]} {ex5.get('filtros')}")
         cod, _, erro = _roda_analise(lambda: E.registrar(
             _zotero_de(b5, fake5), sigla, b5.executada, arquivo, len(registros), data_hora=quando,
@@ -3685,9 +3747,7 @@ def importacao_sem_registros(ctx, g):
                 filtros=filtros, texto=texto))
 
         def problemas(bx):
-            return problemas_registro(bx.ctx,
-                                      tomllib.loads(bx.registro.read_text(encoding="utf-8")),
-                                      [x["id"] for x in bx.d["bases"]])
+            return problemas_registro(bx.ctx, _arquivos_das_pastas(bx), bx.d["bases"])
 
         def manifesto(nome, entradas):
             linhas = []
@@ -3813,8 +3873,8 @@ def importacao_sem_registros(ctx, g):
         with _sem_zotero([], bx5):
             cod, out, erro = _roda_analise(
                 lambda: E.importar_lote(bx5, man_aspas))
-        linhas = bx5.registro.read_text(encoding="utf-8").splitlines() \
-            if bx5.registro.exists() else []
+        linhas = (_caminho_do_registro(bx5, sigla).read_text(encoding="utf-8").splitlines()
+                  if _caminho_do_registro(bx5, sigla).exists() else [])
         g.testa("importação de consulta com aspas: a linha do registro traz `\"ontologia\"` "
                 "sem barra invertida, e a leitura devolve o texto",
                 cod == Saida.OK and any(aspas in x and "\\" not in x for x in linhas)
@@ -3834,31 +3894,30 @@ def leitura_sem_registros(ctx, g):
     from ..busca import sensibilidade as S
     from .procedimentos import _desligada
 
-    b, sigla_comp, motivos = _base_que_compoe(ctx)
-    if sigla_comp is None:
-        g.nao_executa("nenhuma base com composição legível — " + "; ".join(motivos),
-                      quantos=6)
-        return
-    _, validas = R.carrega_consultas(b)
-    por_base = {}
-    for c in validas:
-        por_base.setdefault(c["base"], set()).add(c.get("expressao"))
-    alvo = next(((base["sigla"], e) for base in b.d["bases"]
-                 for e in sorted(b.derivaveis)
-                 if e in por_base.get(base["sigla"], set())
-                 and b.executada in por_base.get(base["sigla"], set())
-                 and _texto_vigente(ctx, base["sigla"], b.executada)), None)
-    if alvo is None:
-        g.nao_executa("nenhuma base com execução da executada e de expressão derivável",
-                      quantos=6)
-        return
-    sigla, conferencia = alvo
-    texto = _texto_vigente(ctx, sigla, b.executada)
     with tempfile.TemporaryDirectory() as tmp:
         cx, bx = _cenario_com_cache_real(ctx, pathlib.Path(tmp))
+        b, sigla_comp, motivos = _base_que_compoe(cx)
+        if sigla_comp is None:
+            g.nao_executa("nenhuma base com composição legível — " + "; ".join(motivos),
+                          quantos=6)
+            return
+        _, validas = R.carrega_consultas(b)
+        por_base = {}
+        for c in validas:
+            por_base.setdefault(c["base"], set()).add(c.get("expressao"))
+        alvo = next(((base["sigla"], e) for base in b.d["bases"]
+                     for e in sorted(b.derivaveis)
+                     if e in por_base.get(base["sigla"], set())
+                     and b.executada in por_base.get(base["sigla"], set())
+                     and _texto_vigente(ctx, base["sigla"], b.executada)), None)
+        if alvo is None:
+            g.nao_executa("nenhuma base com execução da executada e de expressão "
+                          "derivável", quantos=6)
+            return
+        sigla, conferencia = alvo
+        texto = _texto_vigente(ctx, sigla, b.executada)
         bd = bx.bd_de[sigla]
-        doc = tomllib.loads(bx.registro.read_text(encoding="utf-8"))
-        execucoes = doc["bases"][bd]["execucoes"]
+        execucoes = _execucoes_da_base(bx, sigla)
         ids = {e.get("id") for e in execucoes if isinstance(e, dict)}
         n = 1
         while f"EX{n}" in ids:
@@ -3871,7 +3930,7 @@ def leitura_sem_registros(ctx, g):
             "data_hora": "2099-01-01T00:00:00-03:00", "retorno": 0, "registros_lidos": 0,
             "colecao_zotero": "", "duplicatas_removidas": 0, "duplicatas": [],
             "status": "valida"})
-        escreve_registro(bx.registro, doc)
+        _grava_execucoes_da_base(bx, sigla, execucoes)
         alvo = f"{bx.sigla_de_bd.get(bd, bd)}-{bx.executada}-{ident}"
 
         cod, out, erro = _roda_analise(lambda: DV.derivar(bx))
@@ -3999,10 +4058,7 @@ def recuperacao_no_controle(ctx, g):
                           "arquivo": str(arq), "registros_lidos": len(regs),
                           "status": "valida"})
         registro = {"bases": {bd: {"base": sigla, "execucoes": lista}}}
-        cfg = _em_cache(ctx, registro, pasta)
-        escreve_registro(pasta / "registro.toml", registro)
-        cfg = Configuracao(cfg.com("execucao.registro", str(pasta / "registro.toml")),
-                           cfg.arquivo)
+        cfg = _registro_nas_pastas(ctx, _em_cache(ctx, registro, pasta), registro)
         return Busca(ctx.com_config(cfg))
 
     def linha(texto, ex, *partes):
@@ -4085,8 +4141,9 @@ def recuperacao_no_controle(ctx, g):
 
 
 def registro_em_toml(_ctx, g):
-    """O registro das execuções em TOML: a consulta sem escape, a de `'''` preservada, e a
-    gravação que troca só o bloco da entrada afetada."""
+    """O registro das execuções em TOML, na raiz `[[execucoes]]`: a consulta sem escape, a de
+    `'''` preservada, a gravação que troca só o bloco da entrada, a entrada nova ao fim e a
+    retirada do bloco."""
     from .. import arquivos as A                                     # noqa: PLC0415
     from ..busca import registro_toml as RT                          # noqa: PLC0415
 
@@ -4101,113 +4158,176 @@ def registro_em_toml(_ctx, g):
         """A linha da consulta aparece no arquivo como foi submetida, sem barra invertida."""
         return any(consulta in linha and "\\" not in linha for linha in arquivo.splitlines())
 
+    def execucoes(arq):
+        return RT.le(arq)[0]["execucoes"]
+
     aspas = 'TS=(("ontologia" OR "ontologias"))'
     triplas = "TI=(x'''y) AND \"z\""
+    comentario = "# anotação do pesquisador\n"
     with tempfile.TemporaryDirectory() as pasta:
-        arq = pathlib.Path(pasta) / "registro.toml"
-        dado = {"bases": {"BD1": {"base": "wos", "execucoes": [entrada("EX1", aspas)]},
-                          "BD2": {"base": "scopus", "execucoes": [entrada("EX1", "A")]}}}
-        RT.grava(arq, dado)
+        arq = pathlib.Path(pasta) / "execucoes.toml"
+        lista = [entrada("EX1", aspas), entrada("EX2", "A")]
+        RT.escreve(arq, lista)
         texto = arq.read_text(encoding="utf-8")
-        lido, _ = RT.le(arq)
         g.testa("consulta com aspas: a linha traz `\"ontologia\"` sem barra invertida e a "
                 "leitura devolve o texto submetido",
-                sem_escape(texto, aspas)
-                and lido["bases"]["BD1"]["execucoes"][0]["texto"] == aspas, texto[:200])
+                sem_escape(texto, aspas) and execucoes(arq)[0]["texto"] == aspas, texto[:200])
         g.testa("a conferência da consulta sem escape reprova a forma entre aspas do JSON "
                 "(o caso falharia com o escritor antigo)",
                 not sem_escape(f"texto = {A.texto(aspas)}", aspas))
 
-        dado["bases"]["BD2"]["execucoes"][0]["texto"] = triplas
-        RT.grava(arq, dado)
-        lido, _ = RT.le(arq)
+        lista[1]["texto"] = triplas
+        RT.grava(arq, lista)
         g.testa("consulta com `'''`: a gravação a preserva e a leitura devolve o texto",
-                lido["bases"]["BD2"]["execucoes"][0]["texto"] == triplas)
+                execucoes(arq)[1]["texto"] == triplas)
 
-        # Troca só da entrada afetada: um comentário à mão e as outras entradas ficam.
-        texto = arq.read_text(encoding="utf-8").replace(
-            "[bases.BD1]\n", "[bases.BD1]\n# anotação do pesquisador\n", 1)
-        arq.write_text(texto, encoding="utf-8")
-        dado["bases"]["BD1"]["execucoes"].append(entrada("EX2", aspas + " AND PY=2020"))
-        RT.grava(arq, dado)
+        # Troca só da entrada afetada: um comentário à mão no topo e as outras entradas ficam.
+        arq.write_text(comentario + arq.read_text(encoding="utf-8"), encoding="utf-8")
+        texto = arq.read_text(encoding="utf-8")
+        lista.append(entrada("EX3", aspas + " AND PY=2020"))
+        RT.grava(arq, lista)
         depois = arq.read_text(encoding="utf-8")
-        ini = texto.index("[bases.BD2]")
-        g.testa("entrada nova: o texto anterior fica igual byte a byte, comentário incluído",
-                depois.startswith(texto[:ini]) and depois.endswith(texto[ini:])
-                and "# anotação do pesquisador" in depois
-                and RT.le(arq)[0] == dado, depois[:300])
-        dado["bases"]["BD1"]["execucoes"][0]["estado"] = "vencido"
+        g.testa("entrada nova ao fim: o texto anterior fica igual byte a byte, comentário "
+                "incluído",
+                depois.startswith(texto) and comentario in depois
+                and RT.le(arq)[0] == {"execucoes": lista}, depois[:300])
+        lista[0]["estado"] = "vencido"
         antes = depois
-        RT.grava(arq, dado)
+        RT.grava(arq, lista)
         depois = arq.read_text(encoding="utf-8")
         mudadas = [n for n, (a, b) in enumerate(zip(antes.splitlines(), depois.splitlines()))
                    if a != b]
         g.testa("entrada alterada: só a linha do campo mudado difere",
                 len(antes.splitlines()) == len(depois.splitlines()) and len(mudadas) == 1
                 and 'estado = "vencido"' in depois.splitlines()[mudadas[0]]
-                and RT.le(arq)[0] == dado, f"{mudadas}")
+                and RT.le(arq)[0] == {"execucoes": lista}, f"{mudadas}")
 
         # Consulta que termina em aspa simples: ainda literal, sem escape.
         fim_aspa = 'TI=("x" OR \'y\')\''
-        dado["bases"]["BD2"]["execucoes"][0]["texto"] = fim_aspa
-        RT.grava(arq, dado)
+        lista[1]["texto"] = fim_aspa
+        RT.grava(arq, lista)
         g.testa("consulta que termina em aspa simples: sem escape, e a leitura a devolve",
                 sem_escape(arq.read_text(encoding="utf-8"), fim_aspa)
-                and RT.le(arq)[0]["bases"]["BD2"]["execucoes"][0]["texto"] == fim_aspa)
-
-        def so_mudou(antes, depois, trecho_antes, trecho_depois):
-            """O texto mudou só no trecho: o que vem antes e depois fica byte a byte."""
-            ini = antes.index(trecho_antes)
-            fim = ini + len(trecho_antes)
-            return (depois.startswith(antes[:ini]) and depois.endswith(antes[fim:])
-                    and depois[ini:len(depois) - (len(antes) - fim)] == trecho_depois)
-
-        # Base sem entrada: a primeira entra no fim do bloco dela, e o resto fica.
-        previo = arq.read_text(encoding="utf-8")
-        dado["bases"]["BD3"] = {"base": "eric", "execucoes": []}
-        RT.grava(arq, dado)
-        antes = arq.read_text(encoding="utf-8")
-        g.testa("base nova: entra no fim do arquivo, e o texto anterior fica byte a byte",
-                antes.startswith(previo) and "# anotação do pesquisador" in antes
-                and RT.le(arq)[0] == dado, antes[-200:])
-        dado["bases"]["BD3"]["execucoes"].append(entrada("EX1", aspas))
-        RT.grava(arq, dado)
-        depois = arq.read_text(encoding="utf-8")
-        g.testa("primeira entrada de base vazia: só sai `execucoes = []` e entra o bloco; o "
-                "resto fica, comentário incluído",
-                "# anotação do pesquisador" in depois and "execucoes = []" not in depois
-                and depois.startswith(antes[:antes.index("execucoes = []")])
-                and RT.le(arq)[0] == dado, depois[-300:])
+                and execucoes(arq)[1]["texto"] == fim_aspa)
 
         # Entrada retirada: só o bloco dela sai.
-        antes = depois
-        retirada = dado["bases"]["BD1"]["execucoes"].pop(1)
-        RT.grava(arq, dado)
+        antes = arq.read_text(encoding="utf-8")
+        retirada = lista.pop()
+        RT.grava(arq, lista)
         depois = arq.read_text(encoding="utf-8")
-        ini = antes.index('id = "EX2"')
-        ini = antes.rindex("[[bases.BD1.execucoes]]", 0, ini)
-        fim = antes.index("[bases.BD2]")
+        ini = antes.index('id = "EX3"')
+        ini = antes.rindex("[[execucoes]]", 0, ini)
         g.testa("entrada retirada: só o bloco dela sai, e o resto fica byte a byte",
-                depois == antes[:ini] + antes[fim:] and RT.le(arq)[0] == dado,
+                depois == antes[:ini] and RT.le(arq)[0] == {"execucoes": lista},
                 f"{retirada['id']}")
 
-        # Campo da base: só o valor muda.
-        antes = depois
-        dado["bases"]["BD2"]["base"] = "scopus2"
-        RT.grava(arq, dado)
-        depois = arq.read_text(encoding="utf-8")
-        g.testa("campo da base alterado: só o valor muda",
-                so_mudou(antes, depois, 'base = "scopus"', 'base = "scopus2"')
-                and RT.le(arq)[0] == dado)
+        # Arquivo vazio: a primeira entrada entra, e a leitura a devolve.
+        vazio = pathlib.Path(pasta) / "vazio.toml"
+        vazio.write_text("", encoding="utf-8")
+        RT.grava(vazio, [entrada("EX1", aspas)])
+        g.testa("arquivo vazio: a primeira entrada entra e a leitura a devolve",
+                RT.le(vazio)[0] == {"execucoes": [entrada("EX1", aspas)]},
+                vazio.read_text(encoding="utf-8")[:200])
 
         # Com a troca por bloco desligada, o comentário do pesquisador se perderia.
         guardada = RT._por_bloco
         RT._por_bloco = lambda *_a: None
         try:
-            dado["bases"]["BD2"]["base"] = "scopus"
-            RT.grava(arq, dado)
+            lista[1]["estado"] = "vencido"
+            RT.grava(arq, lista)
         finally:
             RT._por_bloco = guardada
         g.testa("com a troca por bloco desligada, o comentário se perderia (os casos de "
                 "preservação falhariam)",
-                "# anotação do pesquisador" not in arq.read_text(encoding="utf-8"))
+                comentario.strip() not in arq.read_text(encoding="utf-8"))
+
+
+def registro_por_base(ctx, g):
+    """Gravação só no `execucoes.toml` da base afetada: a importação numa base deixa o
+    arquivo da outra intacto, e a duplicata entre bases fica registrada na execução da base
+    movida, sem tocar o arquivo da base que mantém o item. Com a seleção da base desligada,
+    a gravação tocaria também o arquivo da outra (o caso falharia)."""
+    from ..busca import registro as R                                # noqa: PLC0415
+    b0, sigla1, motivos = _base_que_compoe(ctx)
+    if sigla1 is None:
+        g.nao_executa("nenhuma base com composição legível — " + "; ".join(motivos),
+                      quantos=4)
+        return
+    sigla2 = _segunda_base_legivel(ctx, b0, sigla1)
+    if sigla2 is None:
+        g.nao_executa("nenhuma segunda base com composição legível", quantos=4)
+        return
+    comum = "10.0000/autoteste.entre.bases"
+    with tempfile.TemporaryDirectory() as tmp:
+        raiz = pathlib.Path(tmp)
+        cx, b = _cenario_de_registro(ctx, raiz / "principal")
+        bd1, bd2 = b.bd_de[sigla1], b.bd_de[sigla2]
+        fake = _FakeZotero(cx.config.valor("zotero.search_collection"))
+        arquivo1 = raiz / "primeira.ris"
+        arquivo1.write_bytes(_ris_dedup([
+            ("Estudo comum entre as bases", 2020, comum),
+            ("Estudo só da primeira base", 2021, "10.0000/autoteste.so.primeira")]))
+        arquivo2 = raiz / "segunda.ris"
+        arquivo2.write_bytes(_ris_dedup([
+            ("Estudo comum entre as bases", 2020, comum),
+            ("Estudo só da segunda base", 2022, "10.0000/autoteste.so.segunda")]))
+        quando = "2026-01-01T10:00:00-03:00"
+        filtros = {"ano": "2020-2026"}
+
+        def registra(sigla, arquivo):
+            return _roda_analise(lambda: E.registrar(
+                _zotero_de(b, fake), sigla, b.executada, arquivo, 2,
+                data_hora=quando, filtros=filtros))
+
+        gravados = []
+        original_grava, original_bases = R.grava_toml, R.bases_a_gravar
+
+        def espia(registro):
+            def grava(caminho, execucoes):
+                registro.append(pathlib.Path(caminho))
+                return original_grava(caminho, execucoes)
+            return grava
+
+        try:
+            cod1, _, erro1 = registra(sigla1, arquivo1)
+            antes = _caminho_do_registro(b, sigla1).read_bytes()
+            R.grava_toml = espia(gravados)
+            cod2, _, erro2 = registra(sigla2, arquivo2)
+            caminho2 = _caminho_do_registro(b, sigla2)
+            g.testa("importação numa base: só o `execucoes.toml` dela é gravado",
+                    cod1 == Saida.OK and cod2 == Saida.OK and caminho2.exists()
+                    and _caminho_do_registro(b, sigla1).read_bytes() == antes
+                    and gravados == [caminho2],
+                    f"{cod1.name} {erro1[:80]} {cod2.name} {erro2[:80]} {gravados}")
+
+            ex2 = (_execucoes_gravadas(b, bd2) or [{}])[0]
+            antes = _caminho_do_registro(b, sigla1).read_bytes()
+            gravados.clear()
+            cod3, out, erro3 = _roda_analise(
+                lambda: D.deduplicar(_zotero_de(b, fake), gravar=True))
+            ex2 = next((e for e in _execucoes_gravadas(b, bd2)
+                        if e.get("id") == ex2.get("id")), {})
+            ex1 = next((e for e in _execucoes_gravadas(b, bd1)
+                        if e.get("expressao") == b.executada), {})
+            g.testa("duplicata entre bases: fica na execução da base movida, e o arquivo da "
+                    "outra não muda",
+                    cod3 == Saida.OK and ex2.get("duplicatas_removidas") == 1
+                    and len(ex2.get("duplicatas") or []) == 1
+                    and not ex1.get("duplicatas")
+                    and _caminho_do_registro(b, sigla1).read_bytes() == antes
+                    and gravados == [caminho2],
+                    f"{cod3.name} {erro3[:120]} {ex2.get('duplicatas')} {gravados}")
+
+            dado = R.le_registro(b)
+            gravados.clear()
+            R.grava_registro(b, dado, sigla2)
+            g.testa("a gravação de uma base não toca o arquivo da outra",
+                    gravados == [caminho2], f"{gravados}")
+            R.bases_a_gravar = lambda b_, _s=None: b_.d["bases"]
+            gravados.clear()
+            R.grava_registro(b, dado, sigla2)
+            g.testa("com a seleção da base desligada, a gravação toca também o arquivo da "
+                    "outra (o caso falharia)",
+                    _caminho_do_registro(b, sigla1) in gravados, f"{gravados}")
+        finally:
+            R.grava_toml, R.bases_a_gravar = original_grava, original_bases

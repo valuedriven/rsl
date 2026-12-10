@@ -19,7 +19,6 @@ import tempfile
 import urllib.error
 
 from ..dominio import comum as C
-from ..busca.registro_toml import escreve as escreve_registro
 from ..integracoes.memoria import CHAVE_SINTETICA, sem_rede
 from ..integracoes.zotero import cliente as ZC
 from ..busca import Busca
@@ -27,14 +26,14 @@ from ..busca import indicadores as I
 from ..busca import sensibilidade as S
 from ..dominio.expressoes import satisfaz_em
 from ..busca.derivacao import carrega_facetas, facetas_atingidas
-from ..config import Configuracao
 from ..contexto import Contexto
 from ..erros import DadosInvalidos, ErroRSL
 from ..arquivos import le_toml
 from ..memo import Memo
 from ..adaptadores import da_base
 from ..saida import Saida
-from .busca import _em_cache, _ris, _ris_sim, _roda_analise
+from .busca import _cenario_com_cache_real, _com_registro, _em_cache, \
+    _registro_nas_pastas, _ris, _ris_sim, _roda_analise
 from . import dado_protocolo as DP, resultado
 
 
@@ -178,10 +177,7 @@ def _sintetico(ctx, g):
              "colecao_zotero": "AUTOCOL3", "duplicatas_removidas": 0,
              "status": "valida", "arquivo": str(pasta / "eb2.ris")},
         ]}}}
-        cfg = _em_cache(ctx, registro, pasta)
-        escreve_registro(pasta / "registro.toml", registro)
-        cfg = Configuracao(cfg.com("execucao.registro", str(pasta / "registro.toml")),
-                           cfg.arquivo)
+        cfg = _registro_nas_pastas(ctx, _em_cache(ctx, registro, pasta), registro)
         rel = cfg.execucao("sensibilidade", base=sigla)
         rel.parent.mkdir(parents=True, exist_ok=True)
         rel.write_text(S.texto_sensibilidade(sigla, amostra, link=f"leitura_sensibilidade_{sigla.lower()}.md"), encoding="utf-8")
@@ -381,10 +377,7 @@ def _sintetico(ctx, g):
         # Defasagem: o texto registrado da EB4 deixa de ser o vigente.
         defasado = copy.deepcopy(registro)
         defasado["bases"][bd]["execucoes"][0]["texto"] = "texto que não é o vigente"
-        escreve_registro(pasta / "registro_defasado.toml", defasado)
-        cfg_d = Configuracao(cx.config.com("execucao.registro",
-                                           str(pasta / "registro_defasado.toml")),
-                             cx.config.arquivo)
+        cfg_d = _com_registro(ctx, cx.config, defasado, pasta, "registro_defasado")
         cx_d = cx.com_config(cfg_d)
         regs_d = I.calcula(Busca(cx_d))
         g.testa("sintético: texto diferente do vigente marca os seis indicadores como "
@@ -518,10 +511,7 @@ def _sintetico(ctx, g):
             ident = execucao["identificador"]
             (cfg.caminho("temporarios.execucoes") / sigla / f"{ident}.ris").write_text(
                 "", encoding="utf-8")
-            escreve_registro(pasta / nome_arquivo, copia)
-            cfg_v = Configuracao(cx.config.com("execucao.registro",
-                                               str(pasta / nome_arquivo)),
-                                 cx.config.arquivo)
+            cfg_v = _com_registro(ctx, cx.config, copia, pasta, nome_arquivo)
             regs_v = I.calcula(Busca(cx.com_config(cfg_v)), apenas=indicadores)
             g.testa(f"sintético: {rotulo} vazia sai não medido, não como 0,0%",
                     bool(regs_v) and all(r["estado"] == "nao_medido"
@@ -535,10 +525,7 @@ def _sintetico(ctx, g):
         # Só a expressão de controle registrada: a união da recuperação das sementes não tem dado, e não é 0,0%.
         so_controle = copy.deepcopy(registro)
         so_controle["bases"][bd]["execucoes"] = [so_controle["bases"][bd]["execucoes"][1]]
-        escreve_registro(pasta / "registro_so_controle.toml", so_controle)
-        cfg_s = Configuracao(cx.config.com("execucao.registro",
-                                           str(pasta / "registro_so_controle.toml")),
-                             cx.config.arquivo)
+        cfg_s = _com_registro(ctx, cx.config, so_controle, pasta, "registro_so_controle")
         regs_s = I.calcula(Busca(cx.com_config(cfg_s)), apenas=["recuperacao_sementes"])
         uniao_s = next((r for r in regs_s if r["base"] is None), None)
         g.testa("sintético: união sem execução da executada sai não medido",
@@ -653,6 +640,10 @@ def casos(ctx, g):
             guarda.tentativas == ["arquivo-do-autoteste"], repr(guarda.tentativas))
     _sintetico(ctx, g)
     chamadas_rede = []
+    # Os casos seguintes usam os dados correntes: registro e cache copiados para os
+    # temporários, com o registro do projeto materializado nas pastas das bases.
+    dados_reais = tempfile.TemporaryDirectory()
+    ctx, _ = _cenario_com_cache_real(ctx, pathlib.Path(dados_reais.name))
     b = Busca(ctx.com_integracoes(**sem_rede(chamadas_rede.append)))
 
     # A base inteira é calculada uma vez; a prova da marca desligada recalcula só o

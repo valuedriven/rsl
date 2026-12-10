@@ -1,11 +1,11 @@
 """Recuperação das sementes, sobre as consultas registradas."""
 
 from ..dominio import comum as C
-from ..config import relativo
 from ..dados import CMD_IMPORTAR
 from ..erros import DadosInvalidos
 from ..markdown import normaliza
 from ..saida import Saida
+from ..adaptadores import arquivo as nome_do_arquivo
 from . import Busca
 from .copias import relata_status
 from .registro import (MOTIVO_CONFERENCIA, carrega_consultas, consultas_todas, coleta,
@@ -80,7 +80,8 @@ def consultas_da_recuperacao(b):
     if not executada:
         raise DadosInvalidos(
             f"nenhuma execução de {b.executada} (a executada) registrada em "
-            f"{relativo(b.registro)}: a recuperação que decide a passagem é a da executada.\n"
+            f"`{nome_do_arquivo('execucoes')}` das pastas das bases: a recuperação que decide "
+            f"a passagem é a da executada.\n"
             f"  {CMD_IMPORTAR} <base> {b.executada} <arquivo> --retorno <n>")
     return executada, controle
 

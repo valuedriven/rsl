@@ -82,7 +82,7 @@ def artefatos(ctx, d=None):
             minusculas = completo in ("execucao.sensibilidade",) or secao == "saidas"
             nomes = _expande(valor, marcas, minusculas=minusculas)
             if completo == "execucao.buscas" and d is not None:
-                # A pasta de cada base: os quatro arquivos de nome fixo, um item cada.
+                # A pasta de cada base: os arquivos de nome fixo, um item cada.
                 for nome in nomes:
                     for arq in A.NOMES_DA_PASTA:
                         p = cfg.raiz / nome / arq
@@ -115,26 +115,25 @@ def _le_json(caminho):
         return None, f"ilegível ({e})"
 
 
-def _le_toml(caminho):
-    """O registro das execuções pelo leitor dele, com o estado na forma do panorama."""
-    from ..busca.registro_toml import le                            # noqa: PLC0415
-    if not caminho.exists():
-        return None, "ausente"
-    dado, erro = le(caminho)
-    return (None, f"ilegível ({erro})") if erro else (dado, None)
-
-
 def execucoes(ctx, d=None):
     cfg = ctx.config
-    caminho = cfg.caminho("execucao.registro")
-    dado, erro = _le_toml(caminho)
-    if erro:
-        return {"estado": erro, "caminho": cfg.relativo(caminho), "itens": [], "por_base": {}}
+    if d is None:
+        d = ctx.protocolo()
     from ..busca import Busca                                      # noqa: PLC0415
-    from ..busca.registro import consultas_todas, versao_ativa      # noqa: PLC0415
+    from ..busca.registro import (agrega_registro, arquivos_das_bases,  # noqa: PLC0415
+                                  consultas_todas, versao_ativa)
+    raiz = cfg.raiz_das_buscas()
+    pasta = cfg.relativo(cfg.raiz / (raiz or cfg.valor("execucao.pasta")))
+    arquivos, erros = arquivos_das_bases(cfg, d["bases"])
+    if erros:
+        return {"estado": f"ilegível ({next(iter(erros.values()))})", "caminho": pasta,
+                "itens": [], "por_base": {}}
+    if not any(v is not None for v in arquivos.values()):
+        return {"estado": "ausente", "caminho": pasta, "itens": [], "por_base": {}}
+    dado = agrega_registro(arquivos, d["bases"])
     ativas, _, _, _ = versao_ativa(consultas_todas(Busca(ctx), dado))
     ativas_ids = {(c.get("base"), c.get("execucao_id")) for c in ativas}
-    sigla_de = {b["id"]: b["sigla"] for b in (d or {}).get("bases", [])}
+    sigla_de = {b["id"]: b["sigla"] for b in d["bases"]}
     itens, por_base = [], {}
     for bd, base in (dado.get("bases") or {}).items():
         sigla = sigla_de.get(bd, (base or {}).get("base") or bd)
@@ -158,7 +157,7 @@ def execucoes(ctx, d=None):
             k["identificados"] += int(e.get("retorno") or 0)
             k["duplicatas"] += int(e.get("duplicatas_removidas") or 0)
             k["unicos"] = max(0, k["identificados"] - k["duplicatas"])
-    return {"estado": "presente", "caminho": cfg.relativo(caminho), "itens": itens,
+    return {"estado": "presente", "caminho": pasta, "itens": itens,
             "por_base": por_base}
 
 

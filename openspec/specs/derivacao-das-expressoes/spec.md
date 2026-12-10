@@ -214,18 +214,18 @@ cada ação MUST nomear o arquivo gravado.
 ### Requirement: Arquivos de entrada e de saída lidos da configuração
 A derivação, a recuperação das sementes, a fidelidade, a sensibilidade e o instrumento de recuperação das sementes
 SHALL obter do `config.toml` o caminho de cada arquivo que leem ou gravam. Isso inclui
-o registro das execuções (`[execucao] registro`), o cache das exportações
-(`[temporarios] execucoes`), o arquivo de sementes (`[protocolo] sementes`), o instantâneo da
-coleção do Zotero (`[temporarios] zotero`, lido só com `--copia`), as saídas regeneráveis na
-pasta de `[saidas]`, dentro de `[temporarios] pasta`, e o arquivo de sensibilidade
-(`[execucao] sensibilidade`). Sem `--copia`, as sementes SHALL ser lidas do Zotero vivo pela
-via de `[zotero] acesso`, e não do arquivo de `[temporarios] zotero`.
+o registro das execuções (`execucoes.toml` nas pastas de `[execucao] buscas`), o cache das
+exportações (`[temporarios] execucoes`), o arquivo de sementes (`[protocolo] sementes`), o
+instantâneo da coleção do Zotero (`[temporarios] zotero`, lido só com `--copia`), as saídas
+regeneráveis na pasta de `[saidas]`, dentro de `[temporarios] pasta`, e o arquivo de
+sensibilidade (`[execucao] sensibilidade`). Sem `--copia`, as sementes SHALL ser lidas do
+Zotero vivo pela via de `[zotero] acesso`, e não do arquivo de `[temporarios] zotero`.
 
 #### Scenario: Registro em outro caminho
-- **WHEN** o `config.toml` aponta o registro das execuções para outro caminho
+- **WHEN** `[execucao] buscas` aponta outra pasta das bases
 - **THEN** `execucoes importar`, `execucoes obter`, `registros deduplicar`, `expressoes derivar`,
-  `registros derivar`, `filtragem derivar` e `dados validar` leem e gravam esse caminho, e as
-  mensagens o nomeiam
+  `registros derivar`, `filtragem derivar` e `dados validar` leem e gravam o `execucoes.toml`
+  dessa pasta, e as mensagens o nomeiam
 
 #### Scenario: Cache em outro caminho
 - **WHEN** `[temporarios] execucoes` aponta outra pasta
@@ -270,15 +270,15 @@ subcomando MUST sair com USO antes de ler qualquer arquivo, e nada é registrado
 
 #### Scenario: Retorno no arquivo novo
 - **WHEN** `execucoes importar` conclui uma execução com `--retorno 49`
-- **THEN** a entrada no arquivo de `[execucao] registro` traz `retorno` igual a 49
+- **THEN** a entrada em `[[execucoes]]` do `execucoes.toml` da base traz `retorno` igual a 49
 
 ### Requirement: Registro de execução ausente remete à primeira execução registrada
-Quando `[execucao] registro` não existe, `pendencias mostrar` SHALL relatar a ausência e orientar o
+Quando nenhuma base tem `execucoes.toml`, `pendencias mostrar` SHALL relatar a ausência e orientar o
 registro da primeira execução com `execucoes importar`. A orientação MUST NOT mandar
 reconstituir o registro a partir dos procedimentos de busca ou da memória.
 
 #### Scenario: Registro ausente
-- **WHEN** `pendencias mostrar` é executado sem o arquivo de `[execucao] registro`
+- **WHEN** `pendencias mostrar` é executado sem `execucoes.toml` nas pastas das bases
 - **THEN** a linha da ausência nomeia `execucoes importar` e não contém "reconstitua"
 
 ### Requirement: Casamento local pelos termos da base

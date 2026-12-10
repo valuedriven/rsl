@@ -54,13 +54,18 @@ class Busca:
     As sementes vêm de `ctx.zotero` — a coleção viva por padrão, ou o instantâneo com
     `--copia`. Com `conferir`, as cópias das execuções são conferidas com o Zotero em
     `coleta`; `force` baixa de novo todas as cópias de execução usadas. Nenhum dos dois toca o
-    instantâneo das sementes.
+    instantâneo das sementes. Com `com_zotero=False`, o protocolo é lido sem a coleção de
+    sementes: é a leitura de `corpus contar`, que não acessa o Zotero.
     """
 
-    def __init__(self, ctx, conferir=False, force=False):
+    def __init__(self, ctx, conferir=False, force=False, com_zotero=True):
         self.conferir = bool(conferir or force)
         self.force = bool(force)
-        d = ctx.protocolo()
+        if com_zotero:
+            d = ctx.protocolo()
+        else:
+            from ..dominio import carrega                              # noqa: PLC0415
+            d = carrega(ctx, com_zotero=False)
         self.ctx, self.config, self.d = ctx, ctx.config, d
         # Memo das primitivas puras compartilhado pelas buscas do mesmo contexto; a chave de
         # cada entrada deriva do conteúdo, e o comando o descarta ao terminar.
@@ -82,7 +87,6 @@ class Busca:
         # do registro de execuções.
         self.sigla_de_bd = {b["id"]: b["sigla"] for b in d["bases"]}
         self.bd_de = {b["sigla"]: b["id"] for b in d["bases"]}
-        self.registro = self.config.caminho("execucao.registro")
         problemas = prova_da_composicao(self.grupos, d["papeis"], self.faceta_de)
         if problemas:
             raise Reprovado("composição das expressões incoerente: " + "; ".join(problemas))

@@ -1,0 +1,295 @@
+[[execucoes]]
+id = "EX1"
+identificador = "579c6e6645c5"
+duplicatas_removidas = 12
+expressao = "EB4"
+texto = '''
+(title:thesaurus OR title:thesauri OR title:"controlled vocabulary" OR title:"controlled vocabularies" OR title:taxonomy OR title:taxonomies OR title:"classification scheme" OR title:"classification schemes" OR title:ontology OR title:ontologies OR title:"knowledge representation" OR title:"knowledge representations" OR title:"knowledge organization" OR title:"knowledge organizations" OR title:"conceptual model" OR title:"conceptual models") AND (abstract:education OR abstract:educational OR abstract:learning OR abstract:teaching OR abstract:learner OR abstract:learners) AND (abstract:"instructional technique" OR abstract:"instructional techniques" OR abstract:"pedagogical practice" OR abstract:"pedagogical practices" OR abstract:"educational practices" OR abstract:"educational practice" OR abstract:"teaching methods" OR abstract:"teaching method" OR abstract:"teaching practice" OR abstract:"teaching practices")'''
+data_hora = "2026-12-03T21:40:00-03:00"
+retorno = 67
+registros_lidos = 67
+colecao_zotero = "GM7QVY9U"
+status = "valida"
+justificativa_divergencia = ""
+estado = "ativa"
+
+[[execucoes.duplicatas]]
+item = "UWGQDFJP"
+mantido = "VFXZA8GY"
+
+[[execucoes.duplicatas]]
+item = "FQE9I8SA"
+mantido = "8D7WAYR4"
+
+[[execucoes.duplicatas]]
+item = "I5U4L8BW"
+mantido = "6RQKNQM4"
+
+[[execucoes.duplicatas]]
+item = "4T7ACGWN"
+mantido = "V4MLKTHQ"
+
+[[execucoes.duplicatas]]
+item = "6N5XAHBQ"
+mantido = "ZNS9MLFM"
+
+[[execucoes.duplicatas]]
+item = "YQC63TWQ"
+mantido = "8J8STHRL"
+
+[[execucoes.duplicatas]]
+item = "4R3SJJZ4"
+mantido = "2JSMMCAB"
+
+[[execucoes.duplicatas]]
+item = "3NSMQHVE"
+mantido = "YHRJKAGA"
+
+[[execucoes.duplicatas]]
+item = "53T97PZW"
+mantido = "3YNHMCYD"
+
+[[execucoes.duplicatas]]
+item = "G8IS2BW6"
+mantido = "IT2GDNI3"
+
+[[execucoes.duplicatas]]
+item = "59IYRKH2"
+mantido = "LGD8NQXQ"
+
+[[execucoes.duplicatas]]
+item = "3SSVL72S"
+mantido = "Y3FDVZ6J"
+
+[execucoes.filtros]
+
+[[execucoes]]
+id = "EX2"
+identificador = "d0efa428ab4f"
+duplicatas_removidas = 4
+expressao = "EB4"
+texto = '''
+(title:thesaurus OR title:thesauri OR title:"controlled vocabulary" OR title:"controlled vocabularies" OR title:taxonomy OR title:taxonomies OR title:"classification scheme" OR title:"classification schemes" OR title:ontology OR title:ontologies OR title:"knowledge representation" OR title:"knowledge representations" OR title:"knowledge organization" OR title:"knowledge organizations" OR title:"conceptual model" OR title:"conceptual models") AND (abstract:education OR abstract:educational OR abstract:learning OR abstract:teaching OR abstract:learner OR abstract:learners) AND (abstract:"situational factor" OR abstract:"situational factors" OR abstract:"interfering factor" OR abstract:"interfering factors" OR abstract:"educational environment" OR abstract:"educational environments")'''
+data_hora = "2026-12-03T21:40:00-03:00"
+retorno = 10
+registros_lidos = 10
+colecao_zotero = "87WUZK8C"
+status = "valida"
+justificativa_divergencia = ""
+estado = "ativa"
+
+[[execucoes.duplicatas]]
+item = "Q769NYBM"
+mantido = "7YFG7ULY"
+
+[[execucoes.duplicatas]]
+item = "ACV8A88B"
+mantido = "Z9BNQFJE"
+
+[[execucoes.duplicatas]]
+item = "MPGCSD94"
+mantido = "GWRNJF9Z"
+
+[[execucoes.duplicatas]]
+item = "JBWH7DNE"
+mantido = "ILNRJRC4"
+
+[execucoes.filtros]
+
+[[execucoes]]
+id = "EX3"
+identificador = "4a86e49fded0"
+duplicatas = []
+duplicatas_removidas = 0
+expressao = "EB4"
+texto = '''
+(abstract:"controlled vocabulary" OR abstract:"controlled vocabularies" OR abstract:"metadata schema" OR abstract:thesauri OR abstract:"ontology engineering" OR abstract:"ontology design pattern") AND (abstract:education OR abstract:educational OR abstract:learning OR abstract:teaching OR abstract:learner OR abstract:learners) AND (abstract:"instructional technique" OR abstract:"instructional techniques" OR abstract:"pedagogical practice" OR abstract:"pedagogical practices" OR abstract:"educational practices" OR abstract:"educational practice" OR abstract:"teaching methods" OR abstract:"teaching method" OR abstract:"teaching practice" OR abstract:"teaching practices")'''
+data_hora = "2026-12-03T21:40:00-03:00"
+retorno = 7
+registros_lidos = 7
+colecao_zotero = "ZGPWUIPL"
+status = "valida"
+justificativa_divergencia = ""
+estado = "ativa"
+
+[execucoes.filtros]
+
+[[execucoes]]
+id = "EX4"
+identificador = "7e713c789f2d"
+duplicatas = []
+duplicatas_removidas = 0
+expressao = "EB5"
+texto = '''
+(title:thesaurus OR title:thesauri OR title:"controlled vocabulary" OR title:"controlled vocabularies" OR title:taxonomy OR title:taxonomies OR title:"classification scheme" OR title:"classification schemes" OR title:ontology OR title:ontologies OR title:"knowledge representation" OR title:"knowledge representations" OR title:"knowledge organization" OR title:"knowledge organizations" OR title:"conceptual model" OR title:"conceptual models") AND (abstract:education OR abstract:educational OR abstract:learning OR abstract:teaching OR abstract:learner OR abstract:learners)'''
+data_hora = "2026-12-03T21:40:00-03:00"
+retorno = 1515
+registros_lidos = 200
+colecao_zotero = "A6MR8CQR"
+status = "divergente_justificada"
+justificativa_divergencia = "lote 1 de 8 da exportação da consulta 5a (consulta única); retorno total da consulta = 1515, soma dos lotes exportados; a ERIC exporta até 200 registros por lote (BD3/sd15-2026-11-26)"
+estado = "ativa"
+
+[execucoes.filtros]
+
+[[execucoes]]
+id = "EX5"
+identificador = "21a6aeca7e82"
+duplicatas = []
+duplicatas_removidas = 0
+expressao = "EB5"
+texto = '''
+(title:thesaurus OR title:thesauri OR title:"controlled vocabulary" OR title:"controlled vocabularies" OR title:taxonomy OR title:taxonomies OR title:"classification scheme" OR title:"classification schemes" OR title:ontology OR title:ontologies OR title:"knowledge representation" OR title:"knowledge representations" OR title:"knowledge organization" OR title:"knowledge organizations" OR title:"conceptual model" OR title:"conceptual models") AND (abstract:education OR abstract:educational OR abstract:learning OR abstract:teaching OR abstract:learner OR abstract:learners)'''
+data_hora = "2026-12-03T21:40:00-03:00"
+retorno = 1515
+registros_lidos = 200
+colecao_zotero = "YHL2GUTP"
+status = "divergente_justificada"
+justificativa_divergencia = "lote 2 de 8 da exportação da consulta 5a (consulta única); retorno total da consulta = 1515, soma dos lotes exportados; a ERIC exporta até 200 registros por lote (BD3/sd15-2026-11-26)"
+estado = "ativa"
+
+[execucoes.filtros]
+
+[[execucoes]]
+id = "EX6"
+identificador = "2932275a4604"
+duplicatas = []
+duplicatas_removidas = 0
+expressao = "EB5"
+texto = '''
+(title:thesaurus OR title:thesauri OR title:"controlled vocabulary" OR title:"controlled vocabularies" OR title:taxonomy OR title:taxonomies OR title:"classification scheme" OR title:"classification schemes" OR title:ontology OR title:ontologies OR title:"knowledge representation" OR title:"knowledge representations" OR title:"knowledge organization" OR title:"knowledge organizations" OR title:"conceptual model" OR title:"conceptual models") AND (abstract:education OR abstract:educational OR abstract:learning OR abstract:teaching OR abstract:learner OR abstract:learners)'''
+data_hora = "2026-12-03T21:40:00-03:00"
+retorno = 1515
+registros_lidos = 200
+colecao_zotero = "Y2EC3CQY"
+status = "divergente_justificada"
+justificativa_divergencia = "lote 3 de 8 da exportação da consulta 5a (consulta única); retorno total da consulta = 1515, soma dos lotes exportados; a ERIC exporta até 200 registros por lote (BD3/sd15-2026-11-26)"
+estado = "ativa"
+
+[execucoes.filtros]
+
+[[execucoes]]
+id = "EX7"
+identificador = "0fefcab2aa3a"
+duplicatas = []
+duplicatas_removidas = 0
+expressao = "EB5"
+texto = '''
+(title:thesaurus OR title:thesauri OR title:"controlled vocabulary" OR title:"controlled vocabularies" OR title:taxonomy OR title:taxonomies OR title:"classification scheme" OR title:"classification schemes" OR title:ontology OR title:ontologies OR title:"knowledge representation" OR title:"knowledge representations" OR title:"knowledge organization" OR title:"knowledge organizations" OR title:"conceptual model" OR title:"conceptual models") AND (abstract:education OR abstract:educational OR abstract:learning OR abstract:teaching OR abstract:learner OR abstract:learners)'''
+data_hora = "2026-12-03T21:40:00-03:00"
+retorno = 1515
+registros_lidos = 200
+colecao_zotero = "FYQWRVR9"
+status = "divergente_justificada"
+justificativa_divergencia = "lote 4 de 8 da exportação da consulta 5a (consulta única); retorno total da consulta = 1515, soma dos lotes exportados; a ERIC exporta até 200 registros por lote (BD3/sd15-2026-11-26)"
+estado = "ativa"
+
+[execucoes.filtros]
+
+[[execucoes]]
+id = "EX8"
+identificador = "83238c5493d7"
+duplicatas = []
+duplicatas_removidas = 0
+expressao = "EB5"
+texto = '''
+(title:thesaurus OR title:thesauri OR title:"controlled vocabulary" OR title:"controlled vocabularies" OR title:taxonomy OR title:taxonomies OR title:"classification scheme" OR title:"classification schemes" OR title:ontology OR title:ontologies OR title:"knowledge representation" OR title:"knowledge representations" OR title:"knowledge organization" OR title:"knowledge organizations" OR title:"conceptual model" OR title:"conceptual models") AND (abstract:education OR abstract:educational OR abstract:learning OR abstract:teaching OR abstract:learner OR abstract:learners)'''
+data_hora = "2026-12-03T21:40:00-03:00"
+retorno = 1515
+registros_lidos = 200
+colecao_zotero = "2TWDBSTN"
+status = "divergente_justificada"
+justificativa_divergencia = "lote 5 de 8 da exportação da consulta 5a (consulta única); retorno total da consulta = 1515, soma dos lotes exportados; a ERIC exporta até 200 registros por lote (BD3/sd15-2026-11-26)"
+estado = "ativa"
+
+[execucoes.filtros]
+
+[[execucoes]]
+id = "EX9"
+identificador = "4cc0b6d6c568"
+duplicatas = []
+duplicatas_removidas = 0
+expressao = "EB5"
+texto = '''
+(title:thesaurus OR title:thesauri OR title:"controlled vocabulary" OR title:"controlled vocabularies" OR title:taxonomy OR title:taxonomies OR title:"classification scheme" OR title:"classification schemes" OR title:ontology OR title:ontologies OR title:"knowledge representation" OR title:"knowledge representations" OR title:"knowledge organization" OR title:"knowledge organizations" OR title:"conceptual model" OR title:"conceptual models") AND (abstract:education OR abstract:educational OR abstract:learning OR abstract:teaching OR abstract:learner OR abstract:learners)'''
+data_hora = "2026-12-03T21:40:00-03:00"
+retorno = 1515
+registros_lidos = 200
+colecao_zotero = "KYHY7Q8P"
+status = "divergente_justificada"
+justificativa_divergencia = "lote 6 de 8 da exportação da consulta 5a (consulta única); retorno total da consulta = 1515, soma dos lotes exportados; a ERIC exporta até 200 registros por lote (BD3/sd15-2026-11-26)"
+estado = "ativa"
+
+[execucoes.filtros]
+
+[[execucoes]]
+id = "EX10"
+identificador = "df66837aed6e"
+duplicatas = []
+duplicatas_removidas = 0
+expressao = "EB5"
+texto = '''
+(title:thesaurus OR title:thesauri OR title:"controlled vocabulary" OR title:"controlled vocabularies" OR title:taxonomy OR title:taxonomies OR title:"classification scheme" OR title:"classification schemes" OR title:ontology OR title:ontologies OR title:"knowledge representation" OR title:"knowledge representations" OR title:"knowledge organization" OR title:"knowledge organizations" OR title:"conceptual model" OR title:"conceptual models") AND (abstract:education OR abstract:educational OR abstract:learning OR abstract:teaching OR abstract:learner OR abstract:learners)'''
+data_hora = "2026-12-03T21:40:00-03:00"
+retorno = 1515
+registros_lidos = 200
+colecao_zotero = "8QVWKGF5"
+status = "divergente_justificada"
+justificativa_divergencia = "lote 7 de 8 da exportação da consulta 5a (consulta única); retorno total da consulta = 1515, soma dos lotes exportados; a ERIC exporta até 200 registros por lote (BD3/sd15-2026-11-26)"
+estado = "ativa"
+
+[execucoes.filtros]
+
+[[execucoes]]
+id = "EX11"
+identificador = "ecdf29ddadad"
+duplicatas = []
+duplicatas_removidas = 0
+expressao = "EB5"
+texto = '''
+(title:thesaurus OR title:thesauri OR title:"controlled vocabulary" OR title:"controlled vocabularies" OR title:taxonomy OR title:taxonomies OR title:"classification scheme" OR title:"classification schemes" OR title:ontology OR title:ontologies OR title:"knowledge representation" OR title:"knowledge representations" OR title:"knowledge organization" OR title:"knowledge organizations" OR title:"conceptual model" OR title:"conceptual models") AND (abstract:education OR abstract:educational OR abstract:learning OR abstract:teaching OR abstract:learner OR abstract:learners)'''
+data_hora = "2026-12-03T21:40:00-03:00"
+retorno = 1515
+registros_lidos = 115
+colecao_zotero = "ZWQH3QBC"
+status = "divergente_justificada"
+justificativa_divergencia = "lote 8 de 8 da exportação da consulta 5a (consulta única); retorno total da consulta = 1515, soma dos lotes exportados; a ERIC exporta até 200 registros por lote (BD3/sd15-2026-11-26)"
+estado = "ativa"
+
+[execucoes.filtros]
+
+[[execucoes]]
+id = "EX12"
+identificador = "108c3ff39743"
+duplicatas = []
+duplicatas_removidas = 0
+expressao = "EB5"
+texto = '''
+(abstract:"controlled vocabulary" OR abstract:"controlled vocabularies" OR abstract:"metadata schema" OR abstract:thesauri OR abstract:"ontology engineering" OR abstract:"ontology design pattern") AND (abstract:education OR abstract:educational OR abstract:learning OR abstract:teaching OR abstract:learner OR abstract:learners)'''
+data_hora = "2026-12-03T21:40:00-03:00"
+retorno = 130
+registros_lidos = 130
+colecao_zotero = "HZ6NGFIS"
+status = "valida"
+justificativa_divergencia = ""
+estado = "ativa"
+
+[execucoes.filtros]
+
+[[execucoes]]
+id = "EX13"
+identificador = "36bf1a8a7d40"
+duplicatas = []
+duplicatas_removidas = 0
+expressao = "EB4"
+texto = '''
+(abstract:"controlled vocabulary" OR abstract:"controlled vocabularies" OR abstract:"metadata schema" OR abstract:thesauri OR abstract:"ontology engineering" OR abstract:"ontology design pattern") AND (abstract:education OR abstract:educational OR abstract:learning OR abstract:teaching OR abstract:learner OR abstract:learners) AND (abstract:"situational factor" OR abstract:"situational factors" OR abstract:"interfering factor" OR abstract:"interfering factors" OR abstract:"educational environment" OR abstract:"educational environments")'''
+data_hora = "2026-12-03T21:40:00-03:00"
+retorno = 0
+registros_lidos = 0
+colecao_zotero = ""
+status = "valida"
+justificativa_divergencia = ""
+estado = "ativa"
+
+[execucoes.filtros]

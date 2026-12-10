@@ -230,13 +230,13 @@ Promover um achado a `PDnn` e registrar emenda continuam sendo decisão do pesqu
 
 #### Índices da localização dos estudos
 
-Medidos sobre as execuções registradas em `[execucao] registro` (TOML). Limiar e origem: o protocolo
+Medidos sobre as execuções registradas nos `execucoes.toml` das pastas das bases (TOML). Limiar e origem: o protocolo
 prevalece onde declara; o padrão está em `[padroes]` do `config.toml`; o valor em uso e a
 origem saem de `configuracao mostrar`. Saídas em `[saidas]`, na pasta `[saidas] pasta`.
 
 | Índice | O que mede | Numerador / denominador | Limiar e origem | Script ou manual | Saída |
 | --- | --- | --- | --- | --- | --- |
-| Retorno declarado × lido | se a exportação traz o número de registros que a base exibiu | igualdade entre `--retorno` e os registros lidos do arquivo | igualdade; divergência só com `--justificar` (ressalva no procedimento de busca da base) | `execucoes importar`; `expressoes derivar` reconfere e para com DADOS se o arquivo mudou | `[execucao] registro` (`registros_lidos`, `status`) |
+| Retorno declarado × lido | se a exportação traz o número de registros que a base exibiu | igualdade entre `--retorno` e os registros lidos do arquivo | igualdade; divergência só com `--justificar` (ressalva no procedimento de busca da base) | `execucoes importar`; `expressoes derivar` reconfere e para com DADOS se o arquivo mudou | `execucoes.toml` da base (`registros_lidos`, `estado`) |
 | Contagens bruta e única | registros por base e por expressão, executada e derivadas | contagem, com e sem duplicatas; a expressão de controle fica fora | sem limiar; derivada só se aceita após a fidelidade | `expressoes derivar` | `[saidas] contagens` |
 | Duplicatas | registros repetidos no mesmo DOI ou título normalizado, entre as execuções registradas da executada | contagem; nada é apagado | sem limiar | `registros derivar` | `[saidas] registros`, coluna `duplicata_de` |
 | Recorte temporal | registros dentro, fora e sem ano | contagem por situação | linha "fora" igual a zero; recorte no critério de intervalo temporal do protocolo, padrão `recorte_ano_min` | `registros derivar` (terminal) | `[saidas] registros`, coluna `recorte` |
@@ -298,6 +298,7 @@ Concordância entre revisores e contagens do fluxo PRISMA são da seleção (M3/
   - Documento: `[protocolo] procedimentos` §Procedimentos (concordância e
     terceiro revisor); `[gestao.plano] qualidade` §6.1 e §6.2 (kappa)
   - Skill: `filtrar-estudos`
+  - Script: `corpus contar` — contagens do fluxograma PRISMA: a identificação e as duplicatas vêm do registro das execuções, e as etapas seguintes do mapeamento das coleções e etiquetas do Zotero; `--gravar` fixa o instantâneo das chaves
 
 ### E4 — Extração de dados
 
@@ -417,7 +418,7 @@ Passos: 63 do modelo + 0 de adaptação do projeto = 63.
 | `elaborar-expressoes-de-busca` | M3/E1 › Elaborar as expressões de busca | — | citada |
 | `estabelecer-controle-terminologico` | M3/E1 › Estabelecer o controle terminológico | `strings gerar`; `termos buscar`; `termos validar` | citada |
 | `executar-busca` | M3/E1 › Montar o protocolo de revisão (IO 1); M3/E2 › Acessar fontes de pesquisa; M3/E2 › Executar expressões de busca; M3/E2 › Exportar metadados dos estudos; M3/E2 › Criar alertas de busca nas bases | `base gerar`; `base iniciar`; `cobertura ensaiar`; `documentos validar`; `execucoes expurgar`; `execucoes importar`; `execucoes obter`; `execucoes versoes`; `protocolo gerar`; `registros complementar`; `sementes sincronizar`; `sondagem executar` | citada |
-| `filtrar-estudos` | M3/E3 › Filtrar estudos a partir da análise de títulos (1ª filtragem); M3/E3 › Filtrar estudos a partir da análise de resumos (2ª filtragem); M3/E3 › Filtrar estudos a partir da análise de textos completos (3ª filtragem); M3/E3 › Aplicar os critérios de elegibilidade definidos; M3/E3 › Confirmar a seleção dos estudos | `filtragem derivar` | citada |
+| `filtrar-estudos` | M3/E3 › Filtrar estudos a partir da análise de títulos (1ª filtragem); M3/E3 › Filtrar estudos a partir da análise de resumos (2ª filtragem); M3/E3 › Filtrar estudos a partir da análise de textos completos (3ª filtragem); M3/E3 › Aplicar os critérios de elegibilidade definidos; M3/E3 › Confirmar a seleção dos estudos | `corpus contar`; `filtragem derivar` | citada |
 | `gerar-strings-de-busca` | M3/E1 › Estabelecer o controle terminológico | `strings gerar`; `termos buscar`; `termos validar` | citada |
 | `redigir-questoes-de-revisao` | M2/E1 › Verificar estudos iniciais acerca do tema | — | citada |
 | `redigir-relatorio` | M3/E2 › Registrar os resultados quantitativos na tabela de composição do portfólio (IO 2); M3/E3 › Incluir estudos de acervos especiais e pessoais; M4/E2 › Redigir o texto final; M4/E2 › Formatar as seções do relatório; M4/E2 › Revisar o conteúdo do texto final; M4/E3 › Normalizar e formatar o relatório | `expressoes derivar` | citada |
@@ -438,6 +439,7 @@ Caminhos lidos do parser; a ajuda é a do próprio comando (`-h`).
 | `catalogo gerar` | deriva do guia de procedimentos o catálogo de skills e comandos por passo, imprime-o e confere as citações, a cobertura, a contagem de passos e o bloco gerado do guia; sem --gravar, nada é gravado | — | — | transversal |
 | `cobertura ensaiar` | cobertura lexical (dry run) das sementes: imprime os termos de cada faceta no título, nas palavras-chave e no resumo de cada semente, com o campo onde apareceram, e as composições das facetas âncora, da executada e da expressão de controle; é dry run, não a recuperação das sementes de `recuperacao medir`, a única que se compara ao limiar; não grava arquivo | M3/E1 › Montar o protocolo de revisão (IO 1) | `adaptar-base`; `avaliar-busca`; `definir-conjunto-semente`; `executar-busca`; `revisar-projeto`; `sondar-base` | citado |
 | `configuracao mostrar` | resume o que foi lido e os parâmetros em uso, com a origem | — | — | transversal |
+| `corpus contar` | exibe os registros identificados por base e as duplicatas removidas (do registro das execuções ativas), os triados, os excluídos na triagem, os avaliados em texto completo, os excluídos no texto completo e os incluídos (das etapas mapeadas em `[execucao] mapeamento_zotero`); confere a inclusão de cada etapa na anterior e a triagem contra a identificação depurada, e sai REPROVADO sem corrigir nem gravar quando diverge; sem etapa mapeada, não acessa o Zotero | M3/E3 › Confirmar a seleção dos estudos | `filtrar-estudos` | citado |
 | `dados validar` | confere os arquivos alimentados contra o protocolo | — | — | transversal |
 | `dependencias atualizar` | lista, em ordem topológica, as arestas de construção com ação `regenerar` que `dependencias validar` relata defasadas, com o comando declarado de cada uma ou `regenerar à mão`; sem --gravar, nada é gravado. Com --gravar, executa na ordem o comando de cada aresta com --gravar e a confere de novo, parando no primeiro comando que falha, na primeira aresta que continua defasada ou na primeira sem comando. Só as ações `regenerar` com comando declarado são executadas: `remedir` e `revisar` ficam listadas como pendentes | — | — | transversal |
 | `dependencias mostrar` | imprime o fecho transitivo dos dependentes do componente, em ordem topológica, com o tipo de cada aresta e a ação exigida | — | — | transversal |

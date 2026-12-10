@@ -12,35 +12,62 @@ import pathlib
 import tempfile
 
 from ..dominio.fontes import I_BD
-from ..config import Configuracao, relativo
-from ..dados import (CMD_IMPORTAR, cmd_pendencias, le_json, le_registro, problemas_citacoes_execucoes,
+from ..config import Configuracao
+from ..dados import (CMD_IMPORTAR, cmd_pendencias, problemas_citacoes_execucoes,
                      problemas_registro)
 from .fontes import com_fonte, fonte_de
 
 
 def registro_ausente(ctx, g):
-    """Sem o registro de execução, `pendencias mostrar` orienta registrar a primeira
-    execução com `execucoes importar`, e não reconstituir o registro."""
+    """Sem nenhum `execucoes.toml` nas pastas das bases, `pendencias mostrar` orienta
+    registrar a primeira execução com `execucoes importar`, e não reconstituir o registro."""
     cfg = ctx.config
-    # O nome ausente fica na pasta da execução (a pasta é fechada); o arquivo não existe.
-    ausente = cfg.caminho("execucao.pasta") / "ausente_registro_autoteste.toml"
-    cx = ctx.com_config(Configuracao(cfg.com("execucao.registro", relativo(ausente)),
-                                     cfg.arquivo))
-    saida = io.StringIO()
-    with contextlib.redirect_stdout(saida):
-        cmd_pendencias(cx)
+    with tempfile.TemporaryDirectory() as tmp:
+        # A pasta das bases é temporária e está vazia: nenhuma base tem o seu arquivo.
+        pasta = pathlib.Path(tmp) / "buscas"
+        cx = ctx.com_config(Configuracao(
+            cfg.com("execucao.buscas", str(pasta / "{sigla}")), cfg.arquivo))
+        saida = io.StringIO()
+        with contextlib.redirect_stdout(saida):
+            cmd_pendencias(cx)
     linha = next((x.strip() for x in saida.getvalue().splitlines()
-                  if "[ausente]" in x and ausente.name in x), "")
+                  if "[ausente]" in x and "execucoes.toml" in x), "")
     g.testa("registro ausente: `pendencias mostrar` orienta a primeira execução com "
             "`execucoes importar`",
             CMD_IMPORTAR in linha and "reconstitu" not in linha,
             linha or "a ausência não foi relatada")
 
 
+def _so_as_chaves(cx, entidade, siglas):
+    """Remove da cópia o que está fora das chaves da entidade, deixando a pasta como a regra
+    a espera. Desce nas pastas que só contêm chaves, como `fora_das_chaves`, e remove o que
+    nelas não é chave — o registro central deixado na pasta, por exemplo. O estado do projeto
+    é conferido por `dados validar`, e o caso dedicado o injeta de novo."""
+    import shutil                                                   # noqa: PLC0415
+    from .. import dados as DA                                      # noqa: PLC0415
+    pasta, aceitos = DA.admitidos(cx, entidade, siglas)
+
+    def limpa(diretorio):
+        for arq in sorted(diretorio.iterdir()):
+            r = arq.resolve()
+            if r in aceitos:
+                continue
+            if arq.is_dir() and any(a.is_relative_to(r) for a in aceitos):
+                limpa(arq)
+                continue
+            if arq.is_dir():
+                shutil.rmtree(arq)
+            else:
+                arq.unlink()
+
+    limpa(pasta)
+
+
 def pasta_fechada(ctx, g):
     """A pasta de cada entidade fechada, numa cópia: o que é de chave não reprova; arquivo de
     apoio e transcrição em subpasta reprovam, nomeando a entidade e o caminho; chave sem
     arquivo não reprova. Com a conferência desligada, o arquivo de apoio passaria."""
+    import shutil                                                   # noqa: PLC0415
     from .. import dados as DA                                      # noqa: PLC0415
     from . import copia_da_entidade                                 # noqa: PLC0415
     cfg = ctx.config
@@ -51,12 +78,28 @@ def pasta_fechada(ctx, g):
             dado = copy.deepcopy(cfg.dado)
             copia_da_entidade(dado, entidade, pasta)
             cx = Configuracao(dado, cfg.arquivo)
+            # A cópia parte só com o que é de chave: o que o projeto corrente tem fora delas
+            # (o registro central enquanto a migração não acontece) é conferido por
+            # `dados validar`, e o caso dedicado o injeta de novo mais abaixo.
+            _so_as_chaves(cx, entidade, siglas)
 
             def da_entidade(feitas=None, cx=cx, entidade=entidade):
                 return [x for e, x in DA.fora_das_chaves(cx, siglas) if e == entidade]
 
             g.testa(f"pasta de `[{entidade}]` só com o que é de chave: não reprova",
                     da_entidade() == [], f"{da_entidade()}")
+            if entidade == "execucao":
+                # O registro central deixado na pasta: `dados validar` o reprova como caminho
+                # fora das chaves, nomeando onde o arquivo está e a seção.
+                central = pasta / "auditoria_corpus" / "registro_coleta.toml"
+                central.parent.mkdir(parents=True, exist_ok=True)
+                central.write_text("[bases.BD1]\n", encoding="utf-8")
+                probs = DA.problemas_pasta_fechada(cx, siglas)
+                g.testa("registro central esquecido na pasta de `[execucao]`: reprova, "
+                        "nomeando o caminho e `[execucao]`",
+                        any("[execucao] fechada" in str(p) and "auditoria_corpus" in str(p)
+                            for p in probs), f"{probs[:1]}")
+                shutil.rmtree(central.parent)
             apoio = pasta / "apoio_autoteste.md"
             apoio.write_text("leitura de apoio", encoding="utf-8")
             fora = da_entidade()
@@ -85,15 +128,41 @@ def pasta_fechada(ctx, g):
                     f"{probs[:1]}")
 
 
+def _registro_central_em_memoria(cfg, bases):
+    """Ponte só do ensaio: o registro central anterior, enquanto a migração da change não
+    acontece, na forma que a leitura por base devolve. Nenhuma leitura de produção passa por
+    aqui; os `execucoes.toml` migrados têm precedência."""
+    from ..arquivos import le_toml                                  # noqa: PLC0415
+    for caminho in sorted((cfg.raiz / cfg.valor("execucao.pasta")).rglob("*.toml")):
+        try:
+            dado = le_toml(caminho.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if not isinstance(dado.get("bases"), dict):
+            continue
+        return {b["id"]: ({"execucoes": (dado["bases"].get(b["id"]) or {})["execucoes"]}
+                          if (dado["bases"].get(b["id"]) or {}).get("execucoes") is not None
+                          else None)
+                for b in bases}
+    return None
+
+
 def casos(ctx, g):
     registro_ausente(ctx, g)
     pasta_fechada(ctx, g)
+    from .. import adaptadores as A                                 # noqa: PLC0415
+    from ..busca.registro import agrega_registro, arquivos_das_bases  # noqa: PLC0415
     d = ctx.protocolo()
     cfg = ctx.config
-    bds = [b["id"] for b in d["bases"]]
-    siglas = [b["sigla"] for b in d["bases"]]
-    caminho_reg = str(cfg.valor("execucao.registro"))
-    reg = None
+    bases = d["bases"]
+    bds = [b["id"] for b in bases]
+    siglas = [b["sigla"] for b in bases]
+    bd_de = dict(zip(siglas, bds))
+    caminho_reg = A.arquivo("execucoes")
+    arquivos, erros = arquivos_das_bases(cfg, bases)
+    if not any(dado is not None for dado in arquivos.values()):
+        arquivos = _registro_central_em_memoria(cfg, bases) or arquivos
+    com_arquivo = [bd for bd, dado in arquivos.items() if dado is not None]
 
     def registro_reprova(transforma, trecho=None):
         """Com `trecho`, exige um problema novo que o contenha: o registro corrente pode já
@@ -101,10 +170,29 @@ def casos(ctx, g):
         def caso():
             copia = copy.deepcopy(reg)
             transforma(copia)
-            probs = problemas_registro(ctx, copia, bds)
+            probs = problemas_registro(ctx, arquivos_de(copia), bases)
             if trecho is None:
                 return bool(probs)
-            novos = set(probs) - set(problemas_registro(ctx, reg, bds))
+            novos = set(probs) - set(base_pr)
+            return any(trecho in x for x in novos)
+        return caso
+
+    def arquivos_de(agregado):
+        """A forma que `problemas_registro` recebe, a partir do agregado de ensaio."""
+        existentes = agregado.get("bases") or {}
+        return {b["id"]: ({"execucoes": (existentes.get(b["id"]) or {}).get("execucoes", [])}
+                          if b["id"] in existentes else None)
+                for b in bases}
+
+    def arquivo_reprova(transforma, trecho=None):
+        """O mesmo, sobre os arquivos das bases: um arquivo ausente não reprova."""
+        def caso():
+            copia = copy.deepcopy(arquivos)
+            transforma(copia)
+            probs = problemas_registro(ctx, copia, bases)
+            if trecho is None:
+                return bool(probs)
+            novos = set(probs) - set(base_pr)
             return any(trecho in x for x in novos)
         return caso
 
@@ -112,8 +200,8 @@ def casos(ctx, g):
         """Acrescenta a execução e materializa o estado do par, como `execucoes versoes`
         faria: o `estado` da entrada nova e das vizinhas não vira problema de coerência."""
         from ..busca.registro import recalcula_par                    # noqa: PLC0415
-        c["bases"][bds[0]]["execucoes"].append(entrada)
-        recalcula_par(c, bds[0], d["executada"])
+        c["bases"][bd]["execucoes"].append(entrada)
+        recalcula_par(c, bd, d["executada"])
 
     def execucao_extra(cache, lidos, **extra):
         return lambda c: acrescenta(c, {
@@ -129,8 +217,7 @@ def casos(ctx, g):
         def caso():
             copia = copy.deepcopy(reg)
             transforma(copia)
-            novos = set(problemas_registro(ctx, copia, bds)) \
-                - set(problemas_registro(ctx, reg, bds))
+            novos = set(problemas_registro(ctx, arquivos_de(copia), bases)) - set(base_pr)
             return not any(trecho in x for x in novos) if trecho is not None else not novos
         return caso
 
@@ -168,11 +255,35 @@ def casos(ctx, g):
         return next((x for x in bds if x != bd_de[sigla]),
                     f"{I_BD.prefixo}{len(bds) + 1}")
 
+    if erros:
+        g.nao_executa(next(iter(erros.values())), quantos=24)
+        return
+    if not com_arquivo:
+        g.nao_executa("nenhum `execucoes.toml` nas pastas das bases", quantos=24)
+        return
+    bd = com_arquivo[0]
+    reg = agrega_registro(arquivos, bases)
+    base_pr = problemas_registro(ctx, arquivos, bases)
+    if base_pr:
+        g.falha(f"o arquivo alimentado corrente já está reprovado: {base_pr[0]}")
+
     alvo = [siglas[k % len(siglas)] for k in range(4)]
-    bd_de = dict(zip(siglas, bds))
     lista = [
-        ("registro sem uma das bases",
-         lambda: registro_reprova(lambda c: c["bases"].pop(bds[0]))()),
+        ("arquivo da base sem a lista `execucoes`",
+         lambda: arquivo_reprova(lambda c: c.__setitem__(bd, {"observacao": []}),
+                                 "sem a lista `execucoes`")()),
+        ("base só com a chave `sondagens`",
+         lambda: arquivo_reprova(lambda c: c.__setitem__(bd, {"sondagens": []}),
+                                 "sem a lista `execucoes`")()),
+        ("arquivo da base com a chave `sondagens`",
+         lambda: arquivo_reprova(lambda c: c[bd].update(sondagens=[]),
+                                 "fora do esquema ['sondagens']")()),
+        ("arquivo da base com uma chave alheia qualquer",
+         lambda: arquivo_reprova(lambda c: c[bd].update(observacao="x"),
+                                 "fora do esquema ['observacao']")()),
+        ("base sem arquivo não reprova (o arquivo nasce na primeira importação)",
+         (lambda: not [x for x in problemas_registro(
+             ctx, {**arquivos, bd: None}, bases) if x not in base_pr])()),
         ("execução com identificador e exportação ausente do cache de `[temporarios] execucoes`",
          lambda: registro_reprova(execucao_extra(None, 1))()),
         ("execução sem `filtros`",
@@ -208,29 +319,10 @@ def casos(ctx, g):
         (f"citação de outra base na linha Lematização, sem o caminho ({alvo[1]})",
          lambda: so_a_base(alvo[1], f"Lematização verificada por medição "
                                     f"({outra_bd(alvo[1])}/de-outra-base)")()),
-        # Esquema fechado da base: a chave `sondagens` reprova como qualquer chave alheia,
-        # sem regra própria (o registro das execuções não conhece as sondagens).
-        ("registro das execuções com a chave `sondagens` numa base",
-         lambda: registro_reprova(lambda c: c["bases"][bds[0]].update(sondagens=[]),
-                                  "fora do esquema da base ['sondagens']")()),
-        ("registro das execuções com uma chave alheia qualquer numa base",
-         lambda: registro_reprova(lambda c: c["bases"][bds[0]].update(observacao="x"),
-                                  "fora do esquema da base ['observacao']")()),
-        ("registro das execuções com uma base só com `sondagens`",
-         lambda: registro_reprova(lambda c: c["bases"].__setitem__(
-             bds[0], {"base": c["bases"][bds[0]].get("base"), "sondagens": []}),
-             "sem a lista `execucoes`")()),
         ("execução com id na forma reservada às sondagens",
          lambda: registro_reprova(execucao_extra(None, 1, id="sd1-2026-01-01"),
                                   "forma reservada")()),
     ]
-
-    reg, erro_r = le_registro(cfg.caminho("execucao.registro"))
-    if erro_r:
-        g.nao_executa(erro_r, quantos=len(lista))
-        return
-    base_pr = problemas_registro(ctx, reg, bds)
-    if base_pr:
-        g.falha(f"o arquivo alimentado corrente já está reprovado: {base_pr[0]}")
     for nome, caso in lista:
-        g.testa(f"reprovou: {nome}", caso(), "aprovou indevidamente")
+        g.testa(f"reprovou: {nome}", caso() if callable(caso) else caso,
+                "aprovou indevidamente")

@@ -40,7 +40,7 @@ CampoFonte(T_COMPONENTES, "ancora", "texto", OPCIONAL,
 CampoFonte(T_COMPONENTES, "modulo", "texto", OPCIONAL,
            descricao="módulo do código, relativo a `src/`; exigido com `fonte = \"codigo\"`")
 CampoFonte(T_COMPONENTES, "chave", "texto", OPCIONAL,
-           descricao="chave de caminho do `config.toml`, como `execucao.registro`; exigida "
+           descricao="chave de caminho do `config.toml`, como `execucao.buscas`; exigida "
                      "com `fonte = \"artefato\"`; o caminho se escreve só no `config.toml`")
 T_COMPONENTES.retirados["caminho"] = ("o caminho do artefato se escreve só no `config.toml`; "
                                       "o componente declara `chave`")

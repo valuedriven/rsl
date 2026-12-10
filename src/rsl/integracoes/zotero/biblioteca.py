@@ -52,6 +52,36 @@ def chave_e_versao(item):
     return str(chave), int(versao)
 
 
+def chaves_por_etiqueta(cliente, biblioteca, etiqueta):
+    """As chaves dos itens de topo da biblioteca com a etiqueta, pela via do cliente.
+
+    O filtro é o `tag` da API (`/items/top?tag=`), paginado como `le_colecao`: uma
+    requisição por vez, sem nova tentativa, com as regras de acesso do cliente. `/items/top`
+    deixa de fora os anexos e, por padrão, os itens na lixeira."""
+    chaves, inicio, total = [], 0, None
+    while total is None or inicio < total:
+        caminho = (f"{biblioteca}/items/top?"
+                   + urllib.parse.urlencode({"format": "json", "tag": etiqueta,
+                                             "limit": POR_PAGINA, "start": inicio}))
+        status, h, texto = cliente.pedido("GET", caminho)
+        rotulo = cliente.rotulo("GET", caminho)
+        if status != 200:
+            raise FonteExterna(f"resposta HTTP {status} em {rotulo}")
+        sem_espera(h, rotulo)
+        try:
+            pagina = json.loads(texto)
+            total = int(h.get("total-results", len(pagina)))
+        except (json.JSONDecodeError, TypeError, ValueError):
+            raise FonteExterna(f"resposta fora do formato esperado em {rotulo}") from None
+        if not isinstance(pagina, list):
+            raise FonteExterna(f"resposta fora do formato esperado em {rotulo}") from None
+        chaves += [chave_e_versao(item)[0] for item in pagina]
+        if not pagina:
+            break
+        inicio += len(pagina)
+    return chaves
+
+
 def versao_biblioteca(cliente, biblioteca, desde=None):
     """(304, None) quando nada mudou desde `desde`; (200, versão) com a versão corrente.
 

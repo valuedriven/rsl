@@ -40,7 +40,7 @@ bases e a união. O detalhe de cada indicador continua nos comandos abaixo.
 python3 -m rsl recuperacao medir
 ```
 
-Lê o conjunto-semente e, de `[execucao] registro`, as execuções da expressão
+Lê o conjunto-semente e, dos `execucoes.toml` das pastas das bases, as execuções da expressão
 executada e, à parte, as da expressão de controle — em cada base, só a **execução mais recente** de cada uma
 (as partes com a maior data e hora; a anterior ainda ativa fica de fora, listada com o motivo,
 e cada execução lida ou deixada de fora aparece com a data e hora; as execuções diretas de

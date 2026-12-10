@@ -33,7 +33,8 @@ SECOES = (
     ("Vocabulário e strings", ("termos", "versoes", "strings")),
     ("Sementes", ("sementes",)),
     ("Preparação da busca na base", ("base", "sondagem")),
-    ("Execuções e derivação", ("execucoes", "registros", "expressoes", "filtragem")),
+    ("Execuções e derivação", ("execucoes", "registros", "expressoes", "filtragem",
+                               "corpus")),
     ("Medidas da busca", ("cobertura", "recuperacao", "fidelidade", "sensibilidade",
                           "indicadores")),
 )
@@ -58,7 +59,8 @@ class _Parser(argparse.ArgumentParser):
 
 # Subcomandos com contexto que NÃO aceitam `--copia`: `sementes sincronizar` lê o Zotero vivo
 # por definição e é quem grava o instantâneo; o autoteste injeta o documento em memória.
-SEM_COPIA = frozenset({("sementes", "sincronizar"), ("autoteste", "executar")})
+SEM_COPIA = frozenset({("sementes", "sincronizar"), ("autoteste", "executar"),
+                       ("corpus", "contar")})
 
 
 def _cmd(modulo, funcao, contexto=True):
@@ -644,6 +646,25 @@ def _parser():
              "busca.derivacao", "cmd_filtragem_derivar")
     p.add_argument("--force", action="store_true",
                    help="baixa de novo as cópias de execução que o comando usa")
+
+    grupo("corpus", "contagens do fluxograma PRISMA: a identificação vem do registro das "
+          "execuções, e as etapas seguintes do mapeamento das coleções e etiquetas do Zotero")
+    p = novo("corpus", "contar", "exibe os registros identificados por base e as duplicatas "
+             "removidas (do registro das execuções ativas), os triados, os excluídos na "
+             "triagem, os avaliados em texto completo, os excluídos no texto completo e os "
+             "incluídos (das etapas mapeadas em `[execucao] mapeamento_zotero`); confere a "
+             "inclusão de cada etapa na anterior e a triagem contra a identificação "
+             "depurada, e sai REPROVADO sem corrigir nem gravar quando diverge; sem etapa "
+             "mapeada, não acessa o Zotero", "auditoria_corpus.contagem", "cmd_contar")
+    p.add_argument("--json", action="store_true",
+                   help="emite as contagens e a origem de cada uma em JSON no stdout")
+    p.add_argument("--gravar", action="store_true",
+                   help="grava em `[execucao] instantaneo_prisma` a origem e as chaves "
+                        "ordenadas de cada etapa mapeada, com a data e hora; com divergência, "
+                        "nada é gravado")
+    p.add_argument("--instantaneo", action="store_true",
+                   help="calcula as contagens do registro e do instantâneo gravado, sem "
+                        "acessar o Zotero; exclui --gravar")
 
     return ap, grupos
 

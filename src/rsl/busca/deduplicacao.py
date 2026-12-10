@@ -19,7 +19,7 @@ análises leem o cache da exportação.
 from dataclasses import dataclass, field
 
 from ..integracoes.zotero import biblioteca as ZB, item as ZI
-from ..config import relativo
+from ..adaptadores import arquivo as nome_do_arquivo
 from ..erros import DadosInvalidos, FonteExterna
 from ..markdown import normaliza
 from ..saida import Saida
@@ -57,7 +57,8 @@ def corpus(b, registro):
             print(f"  {c['execucao']}  {c['base']} {c['expressao']} — {motivo}")
     if not lidas:
         raise DadosInvalidos(f"nenhuma execução de {b.executada} (a executada) registrada em "
-                             f"{relativo(b.registro)}: não há corpus a deduplicar")
+                             f"`{nome_do_arquivo('execucoes')}` das pastas das bases: não há "
+                             f"corpus a deduplicar")
     return lidas
 
 
@@ -162,7 +163,7 @@ def aplica(b, cliente, grupos, registro):
         e.setdefault("duplicatas", []).append(
             {"item": c["chave_item"], "mantido": mantido["campos"]["chave_item"]})
         e["duplicatas_removidas"] = len(e["duplicatas"])
-        _grava_registro(b, registro)
+        _grava_registro(b, registro, movido["base"])
         feitos.append((mantido, movido, chave))
         print(f"  movido: {c['chave_item']} ({c['doi'] or c['titulo'][:50]!r}) — "
               f"{movido['base']} {movido['execucao']} → {NOME_DUPLICATAS}")
@@ -241,7 +242,7 @@ def deduplicar(b, gravar=False):
     if p.grupos:
         print("REPROVADO: restaram duplicatas nas coleções de execução.")
         return Saida.REPROVADO
-    print(f"Registro: {relativo(b.registro)}.")
+    print(f"Registro: `{nome_do_arquivo('execucoes')}` das pastas das bases.")
     return Saida.OK
 
 

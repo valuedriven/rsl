@@ -129,6 +129,11 @@ coleção, a etapa por etiqueta, a etapa vazia, a divergência de inclusão, a d
 triagem, a coleção ausente, a gravação e a recusa dela, e a contagem pelo instantâneo; cada
 caso de conferência MUST falhar com a conferência correspondente desligada.
 
+#### Scenario: Leitura viva sem pedido
+- **WHEN** o autoteste conta só a identificação ou lê o instantâneo, com a leitura viva
+  habilitada e um cliente que registra pedidos
+- **THEN** o cliente não recebe pedido algum
+
 #### Scenario: Conferência de inclusão desligada
 - **WHEN** a conferência de etapa contida na anterior é desligada
 - **THEN** o caso do incluído fora do texto completo falha

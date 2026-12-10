@@ -14,8 +14,8 @@ import copy
 from .. import adaptadores as A
 from .. import contrato as CT
 from ..dominio import LOCAL_DOS_TRECHOS, esquema as DE, exigidos, trechos
-from ..dominio.esquema import (AVALIACAO, CHAVES_PROTOCOLO, DOC, DOCUMENTOS, PROTOCOLO,
-                               valida_esquema)
+from ..dominio.esquema import (AVALIACAO, CHAVES_PROTOCOLO, DOC, DOCUMENTOS, INSTANTANEO,
+                               PROTOCOLO, valida_esquema)
 from ..dominio.expressoes import PARAMETROS_QUALIDADE, T_E_PARAMETROS
 from ..dominio.revocacao import T_R_DIMENSOES, T_R_ESCADA
 from ..dominio.sementes import TT_SEMENTES
@@ -260,6 +260,25 @@ def _casos_avaliacao(ctx, g, e):
              executa, Saida.PROTOCOLO_ILEGIVEL, (e.rotulo,))
 
 
+def _casos_corpus(ctx, g, e):
+    """Elemento exigido do instantâneo das chaves: o documento mínimo tem as três etapas,
+    cada uma com uma origem e as chaves, e a mutação é no dado TOML. O arquivo ausente é
+    aceito; aqui se prova o esquema da declaração, não a presença do arquivo."""
+    from ..auditoria_corpus import esquema as EC                        # noqa: PLC0415
+    dado = {"data_hora": "2026-01-01T00:00:00+00:00"}
+    for etapa in EC.ETAPAS:
+        dado[etapa] = {"colecao": "AB12CD34", "chaves": ["AUTO0001"]}
+    mutante = defeito_toml(e, dado)
+    if mutante is None or mutante == dado:
+        g.falha(f"mutação não aplicada: {e.rotulo}")
+        return
+
+    def executa(m):
+        valida_esquema(m, INSTANTANEO, EC.T_RAIZ_INST)
+    g.espera(f"{e.rotulo} do instantâneo retirado ou deformado", mutante, dado, executa,
+             Saida.PROTOCOLO_ILEGIVEL, (e.rotulo,))
+
+
 def _casos_consultas(ctx, g, e):
     """Elemento do registro de consultas: a mutação é no dado TOML do registro, e o leitor
     reprova com DADOS, nomeando o campo."""
@@ -298,6 +317,9 @@ def casos(ctx, g):
             continue
         if e.documento == AVALIACAO:
             _casos_avaliacao(ctx, g, e)
+            continue
+        if e.documento == INSTANTANEO:
+            _casos_corpus(ctx, g, e)
             continue
         gerador = ESPECIFICOS.get(e) or GENERICOS.get(type(e))
         if gerador is None or (isinstance(e, DE.Dominio) and e not in ESPECIFICOS):
@@ -352,6 +374,25 @@ def casos(ctx, g):
             and "prosa: texto humano" in contrato, "falta o nome de exibição ou a marca")
     g.testa("gramatica mostrar diz que o protocolo legível é gerado por `protocolo gerar`",
             "protocolo gerar" in contrato, "falta a remissão")
+    # A pasta da base: os nomes fixos, um a um, e a natureza de cada arquivo. O cabeçalho
+    # deriva a contagem de `ARQUIVOS_DA_PASTA`; um arquivo novo sem natureza declarada, ou um
+    # cabeçalho com contagem fixa, reprovam.
+    naturezas = {
+        "edita-se": [A.arquivo(p) for p in A.ARQUIVOS_EDITAVEIS],
+        "saída de geração": [A.arquivo(p) for p in A.ARQUIVOS_DA_PASTA
+                             if p not in A.ARQUIVOS_EDITAVEIS
+                             and p not in A.ARQUIVOS_DO_FLUXO],
+        "escrito só pelo fluxo de execução": [A.arquivo(p) for p in A.ARQUIVOS_DO_FLUXO],
+    }
+    faltam_pasta = [n for n in A.NOMES_DA_PASTA if n not in contrato]
+    sem_natureza = [n for tipo, nomes in naturezas.items() for n in nomes
+                    if f"{n} ({tipo})" not in contrato]
+    cabecalho = f"{len(A.NOMES_DA_PASTA)} arquivos de nome fixo"
+    g.testa("gramatica mostrar nomeia os cinco arquivos da pasta da base e a natureza de "
+            "cada um",
+            not faltam_pasta and not sem_natureza and cabecalho in contrato,
+            f"faltam {faltam_pasta}; sem natureza {sem_natureza}; cabeçalho "
+            f"{cabecalho!r} {'presente' if cabecalho in contrato else 'ausente'}")
     por_doc = {doc: len([e for e in elementos if e.documento == doc]) for doc in DOCUMENTOS}
     print("  (" + ", ".join(f"{n} de {doc}" for doc, n in por_doc.items())
           + " exigidos na gramática)")

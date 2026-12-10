@@ -1,10 +1,11 @@
-"""O registro das execuções em TOML: leitura e gravação por entrada.
+"""O registro das execuções em TOML: leitura e gravação de um `execucoes.toml`.
 
-A consulta (`texto`) vai em string literal, sem escape, e a gravação troca só o trecho que
-mudou: o resto do arquivo fica igual byte a byte. Só a reordenação de entradas já gravadas ou
-a mudança de chave de campo da base (que nenhum comando faz) grava o documento inteiro na
-forma do escritor; em qualquer caso o texto gravado é relido e conferido contra o dado antes
-de ir ao arquivo.
+O arquivo de uma base tem a raiz `[[execucoes]]`: a pasta identifica a base, e o arquivo não
+repete o nível `bases.BDn` nem o campo `base`. A consulta (`texto`) vai em string literal,
+sem escape, e a gravação troca só o trecho que mudou: o resto do arquivo fica igual byte a
+byte. Só a reordenação de entradas já gravadas grava o documento inteiro na forma do
+escritor; em qualquer caso o texto gravado é relido e conferido contra o dado antes de ir ao
+arquivo.
 """
 
 import pathlib
@@ -12,25 +13,16 @@ import pathlib
 from .. import arquivos as A
 from ..erros import DadosInvalidos
 
-EXTENSAO = ".toml"
+
+def _com_literais(execucoes):
+    """Cópia das execuções com o `texto` de cada uma marcado para string literal."""
+    return [{k: (A.Literal(v) if k == "texto" and isinstance(v, str) else v)
+             for k, v in e.items()} for e in execucoes]
 
 
-def _com_literais(dado):
-    """Cópia do registro com o `texto` de cada execução marcado para string literal."""
-    saida = {k: v for k, v in dado.items() if k != "bases"}
-    saida["bases"] = {}
-    for bd, base in (dado.get("bases") or {}).items():
-        base = dict(base)
-        base["execucoes"] = [
-            {k: (A.Literal(v) if k == "texto" and isinstance(v, str) else v)
-             for k, v in e.items()} for e in base.get("execucoes") or []]
-        saida["bases"][bd] = base
-    return saida
-
-
-def texto_do_registro(dado):
-    """O registro inteiro como texto TOML."""
-    return A.documento(_com_literais(dado))
+def texto_do_registro(execucoes):
+    """O registro de uma base como texto TOML, na raiz `[[execucoes]]`."""
+    return A.documento({"execucoes": _com_literais(execucoes)})
 
 
 def le(caminho):
@@ -54,8 +46,8 @@ def _fim_do_bloco(cabecalhos, i, texto):
     return len(texto)
 
 
-def _bloco(entrada, bd):
-    return A.tabela(f"bases.{bd}.execucoes", entrada, multipla=True)
+def _bloco(entrada):
+    return A.tabela("execucoes", entrada, multipla=True)
 
 
 def _linha_do_valor(texto, ini, fim):
@@ -72,11 +64,10 @@ def _chaves(execucoes):
 
 
 def _por_bloco(antigo, novo):
-    """O texto antigo com só os trechos que mudaram trocados: valor de campo da base, bloco
-    de entrada alterada, entrada retirada, entradas novas ao fim da sua base e base nova ao
-    fim do arquivo. None se a mudança reordena entradas já gravadas ou mexe em chave de
-    campo da base (nenhum comando faz isso): aí se grava o documento inteiro."""
-    velho = A.le_toml(antigo)
+    """O texto antigo com só os trechos que mudaram trocados: bloco de entrada alterada,
+    entrada retirada e entradas novas ao fim do arquivo. None se a mudança reordena entradas
+    já gravadas (nenhum comando faz isso): aí se grava o documento inteiro."""
+    velho = A.le_toml(antigo).get("execucoes") or []
     heads = A.cabecalhos(antigo)
     indices = {c: n for n, (c, _) in enumerate(heads)}
     valores = A.localiza(antigo)
@@ -86,58 +77,34 @@ def _por_bloco(antigo, novo):
         n = indices[caminho]
         return heads[n][1], _fim_do_bloco(heads, n, antigo)
 
-    bases_velhas = velho.get("bases") or {}
-    bases_novas = novo.get("bases") or {}
-    for bd in bases_velhas:
-        if bd not in bases_novas:
-            trocas.append((*bloco_de(("bases", bd)), ""))
-    anexos_fim = []
-    for bd, base in bases_novas.items():
-        if bd not in bases_velhas:
-            anexos_fim.append(A.tabela(f"bases.{bd}", base))
-            continue
-        antes = bases_velhas[bd]
-        campos = {k for k in base if k != "execucoes"}
-        if campos != {k for k in antes if k != "execucoes"}:
-            return None
-        for k in campos:
-            if base[k] != antes[k]:
-                ini, fim = valores[("bases", bd, k)]
-                trocas.append((ini, fim, A.valor(base[k])))
-        velhas = antes.get("execucoes") or []
-        novas = base.get("execucoes") or []
-        ids_v, ids_n = _chaves(velhas), _chaves(novas)
-        if ids_v is None or ids_n is None:
-            return None
-        ficam = [i for i in ids_n if i in ids_v]
-        if ficam != [i for i in ids_v if i in ids_n] or \
-                ids_n[:len(ficam)] != ficam:     # reordenação, ou nova no meio
-            return None
-        pos_v = {i: k for k, i in enumerate(ids_v)}
-        for i in ids_v:
-            if i not in ids_n:
-                trocas.append((*bloco_de(("bases", bd, "execucoes", pos_v[i])), ""))
-        for e in novas[:len(ficam)]:
-            k = pos_v[e["id"]]
-            if e != velhas[k]:
-                ini, fim = bloco_de(("bases", bd, "execucoes", k))
-                branco = "\n" if antigo[ini:fim].endswith("\n\n") else ""
-                trocas.append((ini, fim, _bloco(e, bd) + branco))
-        acrescentar = [_bloco(e, bd) for e in novas[len(ficam):]]
-        if not acrescentar:
-            continue
-        if velhas:
-            pos = bloco_de(("bases", bd, "execucoes", len(velhas) - 1))[1]
+    ids_v, ids_n = _chaves(velho), _chaves(novo)
+    if ids_v is None or ids_n is None:
+        return None
+    ficam = [i for i in ids_n if i in ids_v]
+    if ficam != [i for i in ids_v if i in ids_n] or \
+            ids_n[:len(ficam)] != ficam:     # reordenação, ou nova no meio
+        return None
+    pos_v = {i: k for k, i in enumerate(ids_v)}
+    for i in ids_v:
+        if i not in ids_n:
+            trocas.append((*bloco_de(("execucoes", pos_v[i])), ""))
+    for e in novo[:len(ficam)]:
+        k = pos_v[e["id"]]
+        if e != velho[k]:
+            ini, fim = bloco_de(("execucoes", k))
+            branco = "\n" if antigo[ini:fim].endswith("\n\n") else ""
+            trocas.append((ini, fim, _bloco(e) + branco))
+    acrescentar = [_bloco(e) for e in novo[len(ficam):]]
+    if acrescentar:
+        if velho:
+            pos = bloco_de(("execucoes", len(velho) - 1))[1]
         else:
-            # A base sem entrada traz `execucoes = []`: a linha sai, e as tabelas entram no
-            # fim do bloco da base.
-            if ("bases", bd, "execucoes") in valores:
-                trocas.append((*_linha_do_valor(antigo, *valores[("bases", bd, "execucoes")]),
-                               ""))
-            pos = bloco_de(("bases", bd))[1]
+            # O arquivo sem entrada traz `execucoes = []`: a linha sai, e as tabelas entram
+            # no fim do arquivo.
+            if ("execucoes",) in valores:
+                trocas.append((*_linha_do_valor(antigo, *valores[("execucoes",)]), ""))
+            pos = len(antigo)
         trocas.append(_insercao(antigo, pos, acrescentar))
-    if anexos_fim:
-        trocas.append(_insercao(antigo, len(antigo), anexos_fim))
     texto = antigo
     # De trás para frente, para que a posição de um trecho não mude a dos anteriores; no
     # mesmo ponto, a inserção (fim == início) entra depois da troca que começa ali.
@@ -150,15 +117,19 @@ def _insercao(texto, pos, blocos):
     """A inserção dos blocos em `pos`, separados por uma linha em branco do que vem antes e
     do que vem depois."""
     if pos >= len(texto):
+        if not texto:
+            return (pos, pos, "\n".join(blocos))
         return (pos, pos, ("\n" if texto.endswith("\n") else "\n\n") + "\n".join(blocos))
     return (pos, pos, "\n".join(blocos) + "\n")
 
 
-def grava(caminho, dado):
-    """Grava o registro. Arquivo existente: só os trechos que mudaram. A releitura do texto
-    precisa devolver `dado`; senão, DadosInvalidos e nada é gravado."""
+def grava(caminho, execucoes):
+    """Grava o registro de uma base. Arquivo existente: só os trechos que mudaram. A
+    releitura do texto precisa devolver `execucoes`; senão, DadosInvalidos e nada é
+    gravado."""
     caminho = pathlib.Path(caminho)
-    novo = _com_literais(dado)
+    novo = _com_literais(execucoes)
+    esperado = {"execucoes": execucoes}
     texto = None
     if caminho.exists():
         antigo = caminho.read_text(encoding="utf-8")
@@ -166,19 +137,20 @@ def grava(caminho, dado):
             texto = _por_bloco(antigo, novo)
         except (A.EdicaoImpossivel, A.TOMLDecodeError, KeyError):
             texto = None
-        if texto is not None and not A.confere(texto, dado):
+        if texto is not None and not A.confere(texto, esperado):
             texto = None
     if texto is None:
-        texto = A.documento(novo)
-    if not A.confere(texto, dado):
+        texto = A.documento({"execucoes": novo})
+    if not A.confere(texto, esperado):
         raise DadosInvalidos(f"{caminho.name}: o texto TOML gravado não devolve o registro; "
                              f"nada foi gravado")
     caminho.parent.mkdir(parents=True, exist_ok=True)
     A.grava(caminho, texto)
 
 
-def escreve(caminho, dado):
-    """Grava o registro inteiro, sem a troca por bloco (arquivo novo ou de ensaio)."""
+def escreve(caminho, execucoes):
+    """Grava o registro de uma base inteiro, sem a troca por bloco (arquivo novo ou de
+    ensaio)."""
     caminho = pathlib.Path(caminho)
     caminho.parent.mkdir(parents=True, exist_ok=True)
-    A.grava(caminho, texto_do_registro(dado), encoding="utf-8")
+    A.grava(caminho, texto_do_registro(execucoes), encoding="utf-8")

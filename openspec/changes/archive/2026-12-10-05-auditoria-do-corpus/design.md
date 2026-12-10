@@ -67,9 +67,10 @@ exclusão; criar coleções ou etiquetas no Zotero — o comando só lê.
    leitura das etapas é convenção operacional, conferível pelo pesquisador antes do apply.
 
 8. **Leitura por etiqueta no cliente do Zotero.** Função nova que lista as chaves dos itens da
-   biblioteca com uma etiqueta (`/items?tag=`), paginada como a leitura de coleção, na via
+   biblioteca com uma etiqueta (`/items/top?tag=`), paginada como a leitura de coleção, na via
    configurada e sob as regras de acesso que o cliente já aplica (uma requisição por vez, sem
-   nova tentativa salvo erro transitório). Itens na lixeira e anexos não contam.
+   nova tentativa salvo erro transitório). `/items/top` deixa de fora os anexos e, por padrão,
+   os itens na lixeira.
 
 9. **Comando no grupo `corpus`.** Nome previsto pela 06 para o grupo da entidade; evita
    renomear o comando logo depois.

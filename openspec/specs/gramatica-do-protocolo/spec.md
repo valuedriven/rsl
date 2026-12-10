@@ -44,12 +44,14 @@ repetir o literal.
 `python3 -m rsl gramatica mostrar` SHALL exibir o contrato completo a partir dessas
 declarações. O contrato vem agrupado por documento:
 - um grupo por arquivo do protocolo de busca, nomeado pela chave de `[protocolo]`;
-- pasta da base, com um grupo por arquivo editável: `adaptador.toml`, `sondagens.toml`
-  (roteiro e bloco de resultados) e `estrategia.toml`;
+- pasta da base, com um grupo por arquivo editável — `adaptador.toml`, `sondagens.toml`
+  (roteiro e bloco de resultados) e `estrategia.toml` — e o `execucoes.toml`, escrito só
+  pelo fluxo de execução;
 - arquivo de sementes;
 - arquivo de termos (`[[termos]]` e `[[palavras]]`);
 - registro de consultas terminológicas;
-- registro das execuções.
+- arquivo de mapeamento das etapas do Zotero;
+- instantâneo das chaves por etapa.
 
 Para cada elemento, o contrato mostra o que é exigido, o que é opcional e o que reprova. O
 grupo de cada arquivo SHALL trazer as suas tabelas e campos, com tipo, exigência e domínio, os

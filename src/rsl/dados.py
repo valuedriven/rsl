@@ -59,97 +59,94 @@ Obrigatorios = ("id", "identificador", "expressao", "texto", "filtros", "data_ho
                 "retorno", "registros_lidos", "colecao_zotero", "duplicatas_removidas",
                 "estado")
 RETIRADOS = ("forma", "mede", "origem", "arquivo", "vinculo", "edicao", "observacao")
-# Esquema fechado da base do registro das execuções: qualquer outra chave reprova.
-CHAVES_DA_BASE = frozenset(("base", "execucoes"))
+# Esquema fechado de cada `execucoes.toml`: qualquer outra chave reprova.
+CHAVES_DO_ARQUIVO = frozenset(("execucoes",))
 
 
-def problemas_registro(ctx, dado, bds):
+def problemas_registro(ctx, arquivos, bases):
     """Confere o registro das execuções: campos de D2, cache e coleção de cada execução.
 
-    `bds` são os identificadores da tabela de bases do protocolo.
-    """
-    nome = ctx.config.caminho("execucao.registro").name
-    if not isinstance(dado, dict):
-        return [f"{nome} não é um objeto"]
-    bases = dado.get("bases")
-    if not isinstance(bases, dict):
-        return [f"{nome} sem a chave `bases`"]
-    faltam = [b for b in bds if b not in bases]
-    if faltam:
-        return [f"{nome} sem as bases {faltam}"]
-
+    `arquivos` é {BDn: dado lido do `execucoes.toml` da base, ou None}; `bases`, a tabela de
+    bases do protocolo. A base sem arquivo não reprova e não entra na conferência de versão."""
     from .busca.registro import exportacao, falta_exportacao        # noqa: PLC0415
-    sigla_de = {b["id"]: b["sigla"] for b in ctx.protocolo()["bases"]}
+    nome = A.arquivo("execucoes")
     problemas = []
-    for bd in bds:
-        base = bases[bd]
-        if not isinstance(base, dict):
-            problemas.append(f"{nome}: {bd} não é um objeto")
+    agregado = {"bases": {}}
+    for b in bases:
+        bd, sigla = b["id"], b["sigla"]
+        onde = relativo(ctx.config.raiz / ctx.config.arquivo_da_base(sigla, "execucoes"))
+        base = arquivos.get(bd)
+        if base is None:
             continue
-        alheias = sorted(set(base) - CHAVES_DA_BASE)
+        if not isinstance(base, dict):
+            problemas.append(f"{onde}: o registro não é um objeto TOML")
+            continue
+        alheias = sorted(set(base) - CHAVES_DO_ARQUIVO)
         if alheias:
-            problemas.append(f"{nome}: {bd} traz chave fora do esquema da base {alheias}; a "
-                             f"base do registro das execuções tem só {sorted(CHAVES_DA_BASE)}")
+            problemas.append(f"{onde}: traz chave fora do esquema {alheias}; o {nome} tem só "
+                             f"{sorted(CHAVES_DO_ARQUIVO)}")
         execucoes = base.get("execucoes")
         if not isinstance(execucoes, list):
-            problemas.append(f"{nome}: {bd} sem a lista `execucoes`")
+            problemas.append(f"{onde}: sem a lista `execucoes`")
             continue
+        agregado["bases"][bd] = {"base": sigla, "execucoes": execucoes}
         ids = [e.get("id") for e in execucoes if isinstance(e, dict)]
         repetidos = sorted({x for x in ids if ids.count(x) > 1})
         if repetidos:
-            problemas.append(f"{nome}: {bd} com execuções repetidas {repetidos}")
+            problemas.append(f"{onde}: {bd} com execuções repetidas {repetidos}")
         for e in execucoes:
             if not isinstance(e, dict):
-                problemas.append(f"{nome}: {bd} com execução que não é objeto")
+                problemas.append(f"{onde}: {bd} com execução que não é objeto")
                 continue
             faltam = [c for c in Obrigatorios if c not in e]
             if faltam:
-                problemas.append(f"{nome}: {bd}/{e.get('id')} sem {faltam}")
+                problemas.append(f"{onde}: {bd}/{e.get('id')} sem {faltam}")
                 continue
             if A.e_id_de_sondagem(e.get("id")):
-                problemas.append(f"{nome}: {bd}/{e.get('id')}: id na forma reservada aos "
+                problemas.append(f"{onde}: {bd}/{e.get('id')}: id na forma reservada aos "
                                  f"resultados de sondagem ({A.FORMA_ID_RES_SONDAGEM})")
             retirados = [c for c in RETIRADOS if c in e]
             if retirados:
-                problemas.append(f"{nome}: {bd}/{e.get('id')} traz campo retirado "
+                problemas.append(f"{onde}: {bd}/{e.get('id')} traz campo retirado "
                                  f"{retirados}")
             if not isinstance(e.get("filtros"), dict):
-                problemas.append(f"{nome}: {bd}/{e.get('id')} sem `filtros` declarados")
+                problemas.append(f"{onde}: {bd}/{e.get('id')} sem `filtros` declarados")
             if not isinstance(e.get("retorno"), int) or isinstance(e.get("retorno"), bool):
-                problemas.append(f"{nome}: {bd}/{e.get('id')} com `retorno` que não é inteiro")
+                problemas.append(f"{onde}: {bd}/{e.get('id')} com `retorno` que não é inteiro")
             # A execução de retorno zero é a única sem exportação e sem coleção no Zotero;
             # fora dela, `colecao_zotero` vazio e cache ausente reprovam.
             lidos = e.get("registros_lidos")
             vazia = isinstance(lidos, int) and not isinstance(lidos, bool) and lidos == 0
             if not isinstance(lidos, int) or isinstance(lidos, bool):
-                problemas.append(f"{nome}: {bd}/{e.get('id')} com `registros_lidos` que não "
+                problemas.append(f"{onde}: {bd}/{e.get('id')} com `registros_lidos` que não "
                                  f"é inteiro")
             if not isinstance(e.get("duplicatas_removidas"), int) \
                     or isinstance(e.get("duplicatas_removidas"), bool):
-                problemas.append(f"{nome}: {bd}/{e.get('id')} com `duplicatas_removidas` que "
+                problemas.append(f"{onde}: {bd}/{e.get('id')} com `duplicatas_removidas` que "
                                  f"não é inteiro")
             if not isinstance(e.get("duplicatas"), list):
-                problemas.append(f"{nome}: {bd}/{e.get('id')} sem a lista `duplicatas`")
+                problemas.append(f"{onde}: {bd}/{e.get('id')} sem a lista `duplicatas`")
             if not str(e.get("texto") or "").strip():
-                problemas.append(f"{nome}: {bd}/{e.get('id')} sem `texto`")
+                problemas.append(f"{onde}: {bd}/{e.get('id')} sem `texto`")
             if not str(e.get("colecao_zotero") or "").strip() and not vazia:
-                problemas.append(f"{nome}: {bd}/{e.get('id')} sem `colecao_zotero`")
+                problemas.append(f"{onde}: {bd}/{e.get('id')} sem `colecao_zotero`")
             if not str(e.get("identificador") or "").strip():
-                problemas.append(f"{nome}: {bd}/{e.get('id')} sem `identificador`")
+                problemas.append(f"{onde}: {bd}/{e.get('id')} sem `identificador`")
             elif not vazia and not (caminho := exportacao(
-                    ctx.config, {**e, "base": sigla_de.get(bd, bd)})).exists():
-                problemas.append(f"{nome}: " + falta_exportacao(
+                    ctx.config, {**e, "base": sigla})).exists():
+                problemas.append(f"{onde}: " + falta_exportacao(
                     caminho, f"{bd}/{e.get('id')} — reobter com  python3 -m rsl execucoes "
-                             f"obter {sigla_de.get(bd, bd)} {e.get('expressao')}"))
+                             f"obter {sigla} {e.get('expressao')}"))
             status = e.get("status")
             if status and status not in STATUS_EXECUCAO:
-                problemas.append(f"{nome}: {bd}/{e.get('id')} com status {status!r} "
+                problemas.append(f"{onde}: {bd}/{e.get('id')} com status {status!r} "
                                  f"desconhecido")
             estado = e.get("estado")
             if estado not in ESTADOS_EXECUCAO:
-                problemas.append(f"{nome}: {bd}/{e.get('id')} com estado {estado!r} fora de "
+                problemas.append(f"{onde}: {bd}/{e.get('id')} com estado {estado!r} fora de "
                                  f"{list(ESTADOS_EXECUCAO)}")
-    problemas += _problemas_versao_ativa(dado, sigla_de, nome)
+    sigla_de = {b["id"]: b["sigla"] for b in bases}
+    problemas += _problemas_versao_ativa(agregado, sigla_de, nome)
     return problemas
 
 
@@ -292,7 +289,7 @@ def _problemas_citacoes(ctx, d, caminho, ids, do_arquivo, nome_lista):
 def problemas_citacoes_execucoes(ctx, d, registro):
     """Citação de execução sem lastro: a de `id` fora da forma de resultado de sondagem
     resolve só em `execucoes` do registro das execuções; não lê o arquivo de sondagens."""
-    return _problemas_citacoes(ctx, d, str(ctx.config.valor("execucao.registro")),
+    return _problemas_citacoes(ctx, d, A.arquivo("execucoes"),
                                _ids(registro, "execucoes"),
                                lambda ident: not A.e_id_de_sondagem(ident), "`execucoes`")
 
@@ -430,8 +427,8 @@ def _chaves_da_entidade(cfg, entidade):
 def admitidos(cfg, entidade, siglas=()):
     """Caminhos admitidos sob a pasta da entidade: o de cada chave dela, com `{sigla}` e
     `{base}` expandidos para as siglas do protocolo. Um caminho admite só a si mesmo, salvo a
-    pasta de uma base, cujo conteúdo é conferido pela sua própria regra (quatro arquivos de
-    nome fixo)."""
+    pasta de uma base, cujo conteúdo é conferido pela sua própria regra (arquivos de nome
+    fixo)."""
     pasta = cfg.caminho(f"{entidade}.pasta").resolve()
     caminhos = set()
     for valor in _chaves_da_entidade(cfg, entidade):
@@ -480,17 +477,58 @@ def problemas_pasta_fechada(cfg, siglas=()):
                  f"`[temporarios] pasta`; o resto se remove")]
 
 
+def _pasta_das_buscas(ctx):
+    """A pasta que contém as pastas das bases, para as mensagens."""
+    raiz = ctx.config.raiz_das_buscas()
+    return ctx.config.relativo(ctx.config.raiz / (raiz or ctx.config.valor("execucao.pasta")))
+
+
+def _arquivos_dos_registros(ctx, d):
+    """({BDn: dado do `execucoes.toml` da base ou None}, [Problema de leitura]).
+
+    A base sem arquivo entra com None e não reprova; arquivo ilegível sai como DADOS."""
+    from .busca.registro import arquivos_das_bases                     # noqa: PLC0415
+    arquivos, erros = arquivos_das_bases(ctx.config, d["bases"])
+    return arquivos, [Problema(x, Saida.DADOS) for x in erros.values()]
+
+
+def problemas_do_corpus(ctx):
+    """Problemas do mapeamento das etapas e do instantâneo das chaves.
+
+    Os dois arquivos podem faltar: com nenhuma etapa no Zotero, o mapeamento nasce quando o
+    pesquisador criar a primeira coleção ou etiqueta, e o instantâneo, na primeira gravação.
+    O arquivo presente fora da gramática é PROTOCOLO_ILEGIVEL; ilegível é DADOS."""
+    from .auditoria_corpus.esquema import (le_arquivo, le_instantaneo,       # noqa: PLC0415
+                                           le_mapeamento)
+    problemas = []
+    for chave, leitor in (("mapeamento_zotero", le_mapeamento),
+                          ("instantaneo_prisma", le_instantaneo)):
+        caminho = ctx.config.caminho(f"execucao.{chave}")
+        dado, erro = le_arquivo(caminho, ctx.config.relativo(caminho))
+        if erro:
+            problemas.append(Problema(erro, Saida.DADOS))
+            continue
+        if dado is None:
+            continue
+        try:
+            leitor(dado)
+        except ProtocoloInvalido as e:
+            problemas.append(Problema(str(e), e.codigo))
+    return problemas
+
+
 def conferir_dados(ctx):
     """Confere os arquivos alimentados contra o documento. Devolve (Resultado, avisos)."""
+    from .busca.registro import agrega_registro                       # noqa: PLC0415
     d = ctx.protocolo()
     problemas, avisos = Resultado(), []
 
-    registro, erro = le_registro(ctx.config.caminho("execucao.registro"))
-    if erro:
-        problemas.append(Problema(erro, Saida.DADOS))
-    else:
-        problemas += [Problema(x) for x in problemas_registro(
-            ctx, registro, [b["id"] for b in d["bases"]])]
+    arquivos, erros = _arquivos_dos_registros(ctx, d)
+    problemas += erros
+    problemas += [Problema(x) for x in problemas_registro(
+        ctx, arquivos, d["bases"])]
+    problemas += problemas_do_corpus(ctx)
+    registro = agrega_registro(arquivos, d["bases"])
 
     problemas += problemas_bases(ctx, d, igualdade=False)
     # Cada arquivo confere as suas citações, sem ler o do outro; a fonte ilegível sairia nas
@@ -513,7 +551,7 @@ def cmd_conferir_dados(ctx, a=None):
     if problemas:
         imprime_problemas(problemas, ctx.config)
         return problemas.codigo
-    pasta = ctx.config.relativo(ctx.config.caminho("execucao.registro").parent)
+    pasta = _pasta_das_buscas(ctx)
     z = ctx.protocolo()["zotero"]
     from .integracoes.zotero.copia import origem_das_sementes                            # noqa: PLC0415
     print(f"Arquivos alimentados de {pasta}/ na forma esperada (sementes: "
@@ -575,29 +613,30 @@ def pendencias_artefatos(ctx):
     from .termos.planejamento import STATUS_MANUAL, automaticos, manuais  # noqa: PLC0415
     d = ctx.protocolo()
     linhas = []
-    registro_ = ctx.config.caminho("execucao.registro")
+    pasta = _pasta_das_buscas(ctx)
     validacao_ = ctx.config.caminho("execucao.consultas")
     termos_ = ctx.config.caminho("protocolo.termos")
 
-    if not registro_.exists():
-        linhas.append(f"[ausente] {ctx.config.relativo(registro_)} — registre a primeira execução com  "
-                      f"{CMD_IMPORTAR}")
+    algum = any((ctx.config.raiz / ctx.config.arquivo_da_base(b["sigla"], "execucoes")).exists()
+                for b in d["bases"])
+    arquivos, erros = _arquivos_dos_registros(ctx, d)
+    for erro in erros:
+        linhas.append(str(erro))
+    if not algum:
+        linhas.append(f"[ausente] {pasta}: nenhum `{A.arquivo('execucoes')}` — registre a "
+                      f"primeira execução com  {CMD_IMPORTAR}")
 
     linhas += pendencias_sementes(d)
     from .sincronizacao_sementes import pendencias as pendencias_metadados  # noqa: PLC0415
     linhas += pendencias_metadados(ctx, d)
 
-    registro, erro = le_registro(registro_)
-    if erro is not None:
-        linhas.append(erro)
-    else:
-        bases = registro.get("bases") or {}
+    if algum:
+        from .busca.registro import agrega_registro                    # noqa: PLC0415
+        bases = agrega_registro(arquivos, d["bases"]).get("bases") or {}
         com_arquivo = 0
         for bd in [b["id"] for b in d["bases"]]:
             base = bases.get(bd) or {}
             nome = base.get("base") or bd
-            for p in base.get("pendencias") or []:
-                linhas.append(f"[{bd} {nome}] {p}")
             for e in base.get("execucoes") or []:
                 if not isinstance(e, dict):
                     continue
@@ -667,7 +706,7 @@ def cmd_pendencias(ctx, a=None):
     linhas, d = pendencias_artefatos(ctx)
     from .integracoes.zotero.copia import origem_das_sementes                          # noqa: PLC0415
     print(f"Sementes: {origem_das_sementes(d['zotero'])}.")
-    pasta = ctx.config.relativo(ctx.config.caminho("execucao.registro").parent)
+    pasta = _pasta_das_buscas(ctx)
     if not linhas:
         print(f"Nenhuma pendência detectada nos artefatos de {pasta}/.")
     else:

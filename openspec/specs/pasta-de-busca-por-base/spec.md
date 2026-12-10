@@ -26,11 +26,12 @@ chave. Pasta ausente MUST reprovar a base com PROTOCOLO_ILEGIVEL, nomeando a bas
 - **WHEN** a tabela de bases traz `eric` e a pasta `eric` de `[execucao] buscas` não existe
 - **THEN** a leitura reprova com PROTOCOLO_ILEGIVEL, nomeando BD3, `eric` e o caminho
 
-### Requirement: Quatro arquivos de nome fixo
+### Requirement: Arquivos de nome fixo
 A pasta da base SHALL conter `adaptador.toml`, `sondagens.toml` e `estrategia.toml`, que se
-editam, e `procedimento.md`, saída de geração. Os nomes são forma, declarados uma vez na
+editam, e `procedimento.md`, saída de geração; e, depois da primeira execução importada,
+`execucoes.toml`, escrito só pelo fluxo de execução. Os nomes são forma, declarados uma vez na
 gramática. A falta de um arquivo editável MUST reprovar a base com PROTOCOLO_ILEGIVEL,
-nomeando o arquivo.
+nomeando o arquivo; a falta de `execucoes.toml` MUST NOT reprovar.
 
 #### Scenario: Arquivo editável ausente
 - **WHEN** a pasta `scopus` de `[execucao] buscas` não tem `estrategia.toml`
@@ -39,13 +40,14 @@ nomeando o arquivo.
 
 #### Scenario: Nomes na gramática
 - **WHEN** se executa `gramatica mostrar`
-- **THEN** o contrato nomeia os quatro arquivos da pasta da base e a natureza de cada um
+- **THEN** o contrato nomeia os cinco arquivos da pasta da base e a natureza de cada um
 
 ### Requirement: Natureza de cada arquivo
 Cada tabela da fonte SHALL pertencer a um único arquivo da pasta, como a gramática declara.
 `adaptador.toml` guarda o que a base faz; `sondagens.toml`, os roteiros e os resultados
-registrados; `estrategia.toml`, o que se decide fazer na base. Tabela no arquivo errado MUST
-reprovar a base com PROTOCOLO_ILEGIVEL, nomeando a tabela e o arquivo onde ela pertence.
+registrados; `estrategia.toml`, o que se decide fazer na base; `execucoes.toml`, as execuções
+registradas. Tabela no arquivo errado MUST reprovar a base com PROTOCOLO_ILEGIVEL, nomeando a
+tabela e o arquivo onde ela pertence.
 
 #### Scenario: Distribuição das tabelas
 - **WHEN** se executa `gramatica mostrar`
@@ -53,7 +55,8 @@ reprovar a base com PROTOCOLO_ILEGIVEL, nomeando a tabela e o arquivo onde ela p
   `[prosa] notas_sintaxe`; `sondagens.toml` traz `[[sondagens]]` e o bloco de resultados;
   `estrategia.toml` traz `[[criterios]]`, `[cobertura]`, `[[reducao]]`, `[composicao]`,
   `[[consultas_de_campo]]`, `[[subconjuntos]]`, `[[radical]]`, `[execucao]`,
-  `[[curadas]]`, `[[sementes]]`, `ressalvas` e os demais campos de `[prosa]`
+  `[[curadas]]`, `[[sementes]]`, `ressalvas` e os demais campos de `[prosa]`;
+  `execucoes.toml` traz `[[execucoes]]`
 
 #### Scenario: Critério no adaptador
 - **WHEN** o `adaptador.toml` da pasta `wos` de `[execucao] buscas` traz `[[criterios]]`
@@ -61,8 +64,8 @@ reprovar a base com PROTOCOLO_ILEGIVEL, nomeando a tabela e o arquivo onde ela p
 
 ### Requirement: Pasta da base fechada
 `documentos validar` MUST reprovar a base cuja pasta contém arquivo ou subpasta diferente
-dos quatro arquivos de nome fixo, nomeando o caminho. Nenhum subcomando SHALL gravar na pasta
-da base arquivo que não seja um dos quatro.
+dos arquivos de nome fixo, nomeando o caminho. Nenhum subcomando SHALL gravar na pasta da base
+arquivo que não seja um deles.
 
 #### Scenario: Cópia esquecida na pasta
 - **WHEN** existe o `estrategia_antiga.toml` da pasta `wos` de `[execucao] buscas`

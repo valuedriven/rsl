@@ -140,12 +140,23 @@ class Servidor:
         if self.ao_pedir:
             self.ao_pedir(metodo, caminho)
         if metodo == "GET" and caminho == f"{self.biblioteca}/items/top":
-            # Busca rápida da biblioteca: `q` casa por trecho em qualquer campo do item.
+            # Busca rápida da biblioteca: `q` casa por trecho em qualquer campo do item; `tag`
+            # filtra pela etiqueta. Como a API, não devolve item na lixeira nem anexo.
             q = urllib.parse.parse_qs(partes.query)
             termo = q.get("q", [""])[0].lower()
+            etiqueta = q.get("tag", [None])[0]
             inicio, limite = int(q["start"][0]), int(q["limit"][0])
+
+            def tem_etiqueta(i):
+                return etiqueta is None or any(
+                    (t.get("tag") if isinstance(t, dict) else t) == etiqueta
+                    for t in i["data"].get("tags") or [])
+
             todos = [i for i in self.itens.values()
-                     if termo in json.dumps(i["data"], ensure_ascii=False).lower()]
+                     if not i["data"].get("deleted")
+                     and i["data"].get("itemType") != "attachment"
+                     and termo in json.dumps(i["data"], ensure_ascii=False).lower()
+                     and tem_etiqueta(i)]
             return Resposta(200, json.dumps(todos[inicio:inicio + limite]).encode("utf-8"),
                              {"Total-Results": str(len(todos)),
                               "Last-Modified-Version": str(self.versao)})
@@ -246,6 +257,25 @@ class ServidorVersoes:
             limite = int(q.get("limit", ["100"])[0])
             return Resposta(200, json.dumps(itens[inicio:inicio + limite]).encode("utf-8"),
                              {"Total-Results": str(len(itens)),
+                              "Last-Modified-Version": str(self.versao)})
+        if metodo == "GET" and caminho == "items/top":
+            # Leitura por etiqueta da biblioteca (`corpus contar`): o filtro é `tag`; como a
+            # API, não devolve item na lixeira nem anexo.
+            etiqueta = q.get("tag", [None])[0]
+
+            def tem_etiqueta(i):
+                return etiqueta is None or any(
+                    (t.get("tag") if isinstance(t, dict) else t) == etiqueta
+                    for t in (i.get("data") or {}).get("tags") or [])
+
+            vivos = [i for i in self.itens.values()
+                     if not (i.get("data") or {}).get("deleted")
+                     and (i.get("data") or {}).get("itemType") != "attachment"
+                     and tem_etiqueta(i)]
+            inicio = int(q.get("start", ["0"])[0])
+            limite = int(q.get("limit", ["100"])[0])
+            return Resposta(200, json.dumps(vivos[inicio:inicio + limite]).encode("utf-8"),
+                             {"Total-Results": str(len(vivos)),
                               "Last-Modified-Version": str(self.versao)})
         if metodo == "GET" and caminho.startswith("collections/") \
                 and caminho.count("/") == 1:

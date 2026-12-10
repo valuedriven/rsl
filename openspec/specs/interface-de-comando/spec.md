@@ -32,7 +32,8 @@ projeto. Os subcomandos canônicos SHALL ser estes:
 - `execucoes importar`, `execucoes obter`, `execucoes versoes` e `execucoes expurgar`;
 - `registros deduplicar`, `registros complementar` e `registros derivar`;
 - `expressoes derivar`;
-- `filtragem derivar`.
+- `filtragem derivar`;
+- `corpus contar`.
 
 Os nomes antigos de comando definidos nas changes `namespace-de-comandos-e-skills`,
 `padronizar-comandos` e `refatoracao-terminologica` MUST NOT ser aceitos, conforme os
@@ -286,8 +287,9 @@ PROTOCOLO_ILEGIVEL, DADOS, FONTE_EXTERNA, REPROVADO, PARCIAL.
 - **THEN** qualquer subcomando sai com CONFIGURACAO, e a mensagem nomeia o arquivo
 
 #### Scenario: Arquivo alimentado ausente
-- **WHEN** o arquivo de `[execucao] registro` não existe e se executa `expressoes derivar`
-- **THEN** a saída tem o código DADOS, e a mensagem nomeia o arquivo
+- **WHEN** nenhuma base tem `execucoes.toml` e se executa `expressoes derivar`
+- **THEN** a saída tem o código DADOS, e a mensagem nomeia o `execucoes.toml` e as pastas das
+  bases
 
 #### Scenario: Autoteste parcial
 - **WHEN** o autoteste não tem falha e tem casos não executados
@@ -648,6 +650,7 @@ A ação de todo subcomando SHALL ser um verbo desta lista, com o significado de
 | `simular` | calcula o efeito de alteração hipotética sem aplicá-la |
 | `gerar` | produz saída derivada de fonte do projeto |
 | `derivar` | calcula conjuntos derivados das execuções, sem nova consulta |
+| `contar` | calcula as contagens do fluxograma PRISMA a partir do registro e do mapeamento |
 | `iniciar` | cria estrutura a partir do modelo, sem sobrescrever |
 | `sondar` | roteiro e registro de sondagem |
 | `importar` | traz exportação externa e registra a execução |

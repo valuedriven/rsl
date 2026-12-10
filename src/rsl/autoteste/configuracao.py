@@ -70,19 +70,20 @@ def casos(ctx, g):
     testa("`[relato] protocolo` fora da pasta do relato",
           valida(cfg.com("relato.protocolo", cfg.valor("protocolo.geral"))),
           ("[relato] protocolo", "[relato] pasta"))
-    # Registro das execuções em JSON: reprova nomeando a chave e o formato TOML, em caixa baixa
-    # e alta; com a recusa desligada, o caso deixa de reprovar.
-    for ext in (".json", ".JSON"):
-        dado = cfg.com("execucao.registro", f"execucao/auditoria_corpus/registro{ext}")
-        testa(f"registro das execuções com extensão `{ext}`", valida(dado),
-              ("[execucao] registro", "TOML"))
-        C.RECUSA_REGISTRO_JSON = False
-        try:
-            cod_sem, _msgs = resultado(valida(dado))
-        finally:
-            C.RECUSA_REGISTRO_JSON = True
-        g.testa(f"com a recusa desligada, o caso falha: registro com extensão `{ext}`",
-                cod_sem == Saida.OK, f"{cod_sem}")
+    # Registro das execuções central: a chave retirada reprova nomeando o `execucoes.toml` da
+    # pasta da base e o script de migração; com a recusa desligada, deixa de nomeá-los.
+    dado = cfg.com("execucao.registro", "execucao/auditoria_corpus/registro_coleta.toml")
+    testa("chave `[execucao] registro` retirada", valida(dado),
+          ("execucao.registro", "execucoes.toml", "migra_registro_por_base.py"))
+    guardada = C.RETIRADAS
+    C.RETIRADAS = {k: v for k, v in guardada.items() if k != "execucao.registro"}
+    try:
+        _cod, msgs = resultado(valida(dado))
+    finally:
+        C.RETIRADAS = guardada
+    g.testa("com a recusa desligada, o caso falha: chave `[execucao] registro`",
+            not all(x in " ".join(msgs)
+                    for x in ("execucao.registro", "execucoes.toml")), f"{msgs[:1]}")
     testa("registro de consultas ausente", valida(cfg.sem("execucao.consultas")),
           "execucao.consultas")
     testa("arquivo de termos ausente", valida(cfg.sem("protocolo.termos")),
