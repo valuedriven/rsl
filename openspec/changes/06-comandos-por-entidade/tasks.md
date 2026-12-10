@@ -7,7 +7,7 @@ nenhum fica pela metade entre sessões. Não se tocam `openspec/changes/archive/
 
 ## 1. Tabela de comandos e registro de opções (D3)
 
-- [ ] 1.1 Criar o módulo da tabela declarativa (componente, verbo, ajuda, atributos, opções,
+- [x] 1.1 Criar o módulo da tabela declarativa (componente, verbo, ajuda, atributos, opções,
   função em texto) e o registro único de opções (placeholder, aridade, ajuda base, se grava).
   Montar o argparse a partir dela no ponto de entrada, ainda com os nomes atuais. Verificar
   que a ajuda de cada comando continua igual, comparando `-h` de todos os comandos antes e
