@@ -3,7 +3,7 @@
 ## Why
 
 A entrada e a saída de arquivo estão em módulos rasos (`toml_texto`, `toml_edicao`,
-`marcador`, `memo`) e no meio de `geracao.py` (`grava_atomico`, com 7 importadores). `RAIZ`
+`le_toml` de `memo`) e no meio de `geracao.py` (`grava_atomico`, com 7 importadores). `RAIZ`
 é usado direto em 18 módulos, e `achados.py` recarrega o `config.toml` dentro de um
 formatador; leituras TOML contornam o cache.
 
