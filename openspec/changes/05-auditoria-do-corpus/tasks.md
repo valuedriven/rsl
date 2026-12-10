@@ -2,7 +2,7 @@
 
 ## 1. Preparação
 
-- [ ] 1.1 Conferido que a 04 está arquivada no `main`; branch `05-auditoria-do-corpus` e
+- [x] 1.1 Conferido que a 04 está arquivada no `main`; branch `05-auditoria-do-corpus` e
       worktree `../rsl-auditoria`, a partir do `main` (`OPENCODE.md`, "Git das changes");
       `autoteste executar` aprovado como linha de base e saídas de referência guardadas em
       `tmp/`: `dados validar`, `documentos validar`, `pendencias mostrar` e os relatórios de
