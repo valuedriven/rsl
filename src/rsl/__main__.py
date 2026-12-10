@@ -25,26 +25,7 @@ objeto legível por máquina.
 """
 
 
-# Seções da ajuda do topo: cada componente em exatamente uma (conferido pelo autoteste).
-SECOES = (
-    ("Documentos e projeto", ("documentos", "protocolo", "gramatica", "dados", "projeto",
-                              "pendencias", "dependencias", "autoteste", "configuracao",
-                              "catalogo")),
-    ("Vocabulário e strings", ("termos", "versoes", "strings")),
-    ("Sementes", ("sementes",)),
-    ("Preparação da busca na base", ("base", "sondagem")),
-    ("Execuções e derivação", ("execucoes", "registros", "expressoes", "filtragem",
-                               "corpus")),
-    ("Medidas da busca", ("cobertura", "recuperacao", "fidelidade", "sensibilidade",
-                          "indicadores")),
-)
-
-
-def _secoes():
-    """Texto das seções da ajuda do topo."""
-    linhas = ["Componentes por seção (`python3 -m rsl <componente> -h` lista as ações):"]
-    linhas += [f"  {titulo}: {', '.join(comps)}" for titulo, comps in SECOES]
-    return "\n".join(linhas) + "\n\n"
+# Seções da ajuda do topo: cada componente na entidade dele (ver `tabela_de_comandos`).
 
 
 class _Parser(argparse.ArgumentParser):
@@ -59,7 +40,7 @@ class _Parser(argparse.ArgumentParser):
 
 def _parser():
     """(parser, {componente: parser do componente}) montado da tabela de comandos."""
-    return T.monta(_Parser, __doc__, _secoes() + AJUDA, AJUDA)
+    return T.monta(_Parser, __doc__, T.texto_secoes() + AJUDA, AJUDA)
 
 
 def _mensagem(e, ctx):

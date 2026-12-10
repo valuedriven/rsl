@@ -656,9 +656,9 @@ def _pendentes_alem(rubrica, arestas):
 def executa_comando(comando, ctx):
     """Executa `python3 -m rsl <comando> --gravar` no mesmo processo, sobre `ctx`; o código
     de saída do comando."""
-    from ..__main__ import _parser                                  # noqa: PLC0415
+    from .. import tabela_de_comandos as T                          # noqa: PLC0415
     from ..erros import ErroRSL                                     # noqa: PLC0415
-    ap, _ = _parser()
+    ap, _ = T.parser()
     a = ap.parse_args(comando.split() + ["--gravar"])
     try:
         return Saida(a.executa(ctx, a))

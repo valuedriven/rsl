@@ -174,55 +174,56 @@ class Comando:
 class Componente:
     nome: str
     ajuda: str
+    entidade: str
 
 
 COMPONENTES = {
     "documentos": Componente(
         "documentos", "protocolo, fontes dos procedimentos de busca, sementes e guia de "
-        "procedimentos: conferência de coerência"),
+        "procedimentos: conferência de coerência", entidade="protocolo"),
     "protocolo": Componente(
-        "protocolo", "protocolo de busca legível, gerado dos arquivos de `[protocolo]`"),
-    "gramatica": Componente("gramatica", "contrato de forma que o leitor exige dos documentos"),
-    "dados": Componente("dados", "arquivos alimentados pela execução"),
-    "projeto": Componente("projeto", "visão geral e dossiê de consistência do projeto"),
-    "pendencias": Componente("pendencias", "pendências registradas dos artefatos"),
+        "protocolo", "protocolo de busca legível, gerado dos arquivos de `[protocolo]`", entidade="protocolo"),
+    "gramatica": Componente("gramatica", "contrato de forma que o leitor exige dos documentos", entidade="projeto"),
+    "dados": Componente("dados", "arquivos alimentados pela execução", entidade="execucao"),
+    "projeto": Componente("projeto", "visão geral e dossiê de consistência do projeto", entidade="projeto"),
+    "pendencias": Componente("pendencias", "pendências registradas dos artefatos", entidade="projeto"),
     "dependencias": Componente(
         "dependencias", "grafo de dependências entre os artefatos: impacto, estado das "
-        "arestas e regeneração do defasado"),
-    "autoteste": Componente("autoteste", "bateria de provas das conferências"),
-    "configuracao": Componente("configuracao", "parâmetros em uso e a sua origem"),
+        "arestas e regeneração do defasado", entidade="projeto"),
+    "autoteste": Componente("autoteste", "bateria de provas das conferências", entidade="projeto"),
+    "configuracao": Componente("configuracao", "parâmetros em uso e a sua origem", entidade="projeto"),
     "termos": Componente(
         "termos", "controle terminológico: consistência do quadro, padronização, busca "
-        "nos instrumentos, registro por termo e sugestão para célula pendente de idioma"),
-    "versoes": Componente("versoes", "versão de um termo nativo nos demais idiomas do quadro"),
-    "strings": Componente("strings", "strings de busca por faceta geradas do quadro"),
+        "nos instrumentos, registro por termo e sugestão para célula pendente de idioma", entidade="protocolo"),
+    "versoes": Componente("versoes", "versão de um termo nativo nos demais idiomas do quadro", entidade="protocolo"),
+    "strings": Componente("strings", "strings de busca por faceta geradas do quadro", entidade="protocolo"),
     "catalogo": Componente(
         "catalogo", "catálogo de apoio: skills e comandos por passo do guia de "
-        "procedimentos"),
+        "procedimentos", entidade="projeto"),
     "sementes": Componente(
         "sementes", "dados das sementes: o arquivo de sementes sincronizado com a coleção do "
-        "Zotero (alinhamento, cópia, metadados e complemento)"),
-    "cobertura": Componente("cobertura", "cobertura lexical (dry run) das sementes"),
+        "Zotero (alinhamento, cópia, metadados e complemento)", entidade="protocolo"),
+    "cobertura": Componente("cobertura", "cobertura lexical (dry run) das sementes", entidade="protocolo"),
     "recuperacao": Componente(
         "recuperacao", "recuperação das sementes: medição contra o limiar e "
-        "diagnóstico da perda"),
-    "fidelidade": Componente("fidelidade", "conjunto derivado contra a execução direta"),
+        "diagnóstico da perda", entidade="execucao"),
+    "fidelidade": Componente("fidelidade", "conjunto derivado contra a execução direta", entidade="execucao"),
     "sensibilidade": Componente(
         "sensibilidade", lambda: f"perda da {_expressao_controle()} para a executada, análise da "
-        "perda e simulação da executada ampliada"),
-    "indicadores": Componente("indicadores", "relatório dos indicadores de qualidade"),
+        "perda e simulação da executada ampliada", entidade="execucao"),
+    "indicadores": Componente("indicadores", "relatório dos indicadores de qualidade", entidade="execucao"),
     "base": Componente(
-        "base", "preparação da busca na base: pasta da base e procedimento de busca"),
-    "sondagem": Componente("sondagem", "sondagem de sintaxe: roteiro, registro, folha de sessão e lote"),
-    "execucoes": Componente("execucoes", "execuções da busca: importação da exportação e reobtenção do cache"),
+        "base", "preparação da busca na base: pasta da base e procedimento de busca", entidade="execucao"),
+    "sondagem": Componente("sondagem", "sondagem de sintaxe: roteiro, registro, folha de sessão e lote", entidade="execucao"),
+    "execucoes": Componente("execucoes", "execuções da busca: importação da exportação e reobtenção do cache", entidade="execucao"),
     "registros": Componente(
         "registros", "registros das execuções: deduplicação, complemento dos campos vazios "
-        "e derivação com facetas, expressões, marca de duplicata e ordem"),
-    "expressoes": Componente("expressoes", "contagens das expressões de busca derivadas das execuções"),
-    "filtragem": Componente("filtragem", "ordem de leitura da 1ª filtragem"),
+        "e derivação com facetas, expressões, marca de duplicata e ordem", entidade="execucao"),
+    "expressoes": Componente("expressoes", "contagens das expressões de busca derivadas das execuções", entidade="protocolo"),
+    "filtragem": Componente("filtragem", "ordem de leitura da 1ª filtragem", entidade="execucao"),
     "corpus": Componente(
         "corpus", "contagens do fluxograma PRISMA: a identificação vem do registro das "
-        "execuções, e as etapas seguintes do mapeamento das coleções e etiquetas do Zotero"),
+        "execuções, e as etapas seguintes do mapeamento das coleções e etiquetas do Zotero", entidade="execucao"),
 }
 
 
@@ -236,44 +237,23 @@ def _expressao_controle():
 # entidade do componente, na ordem desta tupla.
 ENTIDADES = (("projeto", "Projeto"), ("protocolo", "Protocolo"), ("gestao", "Gestão"),
              ("execucao", "Execução"))
-ENTIDADE_DO_COMPONENTE = {
-    "documentos": "protocolo",
-    "protocolo": "protocolo",
-    "gramatica": "projeto",
-    "dados": "execucao",
-    "projeto": "projeto",
-    "pendencias": "projeto",
-    "dependencias": "projeto",
-    "autoteste": "projeto",
-    "configuracao": "projeto",
-    "termos": "protocolo",
-    "versoes": "protocolo",
-    "strings": "protocolo",
-    "catalogo": "projeto",
-    "sementes": "protocolo",
-    "cobertura": "protocolo",
-    "recuperacao": "execucao",
-    "fidelidade": "execucao",
-    "sensibilidade": "execucao",
-    "indicadores": "execucao",
-    "base": "execucao",
-    "sondagem": "execucao",
-    "execucoes": "execucao",
-    "registros": "execucao",
-    "expressoes": "protocolo",
-    "filtragem": "execucao",
-    "corpus": "execucao",
-}
 
 
 def secoes(componentes=COMPONENTES):
     """[(título da entidade, componentes)] da ajuda do topo, na ordem da hierarquia."""
     saida = []
     for entidade, titulo in ENTIDADES:
-        nomes = tuple(n for n in componentes if ENTIDADE_DO_COMPONENTE.get(n) == entidade)
+        nomes = tuple(n for n, c in componentes.items() if c.entidade == entidade)
         if nomes:
             saida.append((titulo, nomes))
     return tuple(saida)
+
+
+def texto_secoes(componentes=COMPONENTES):
+    """Texto das seções da ajuda do topo."""
+    linhas = ["Componentes por seção (`python3 -m rsl <componente> -h` lista as ações):"]
+    linhas += [f"  {titulo}: {', '.join(comps)}" for titulo, comps in secoes(componentes)]
+    return "\n".join(linhas) + "\n\n"
 
 
 COMANDOS = (

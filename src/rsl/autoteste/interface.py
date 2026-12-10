@@ -13,6 +13,7 @@ import io
 
 from .. import __main__ as M
 from .. import interface as I
+from .. import tabela_de_comandos as T
 from ..saida import Saida
 from . import Grupo, conclusao, relatorio, seleciona
 
@@ -81,21 +82,20 @@ def casos(_ctx, g):
 
     # Seções da ajuda do topo: o parser real tem cada componente numa seção só; um
     # componente novo fora das seções, ou repetido em duas, reprova.
-    problemas = I.confere_secoes(ap, M.SECOES)
+    problemas = I.confere_secoes(ap, T.secoes())
     g.testa("seções da ajuda do topo: cada componente em exatamente uma",
             not problemas, "; ".join(problemas))
     ajuda = ap.format_help()
-    g.testa("a ajuda do topo mostra as seções, com as medidas da busca agrupadas",
-            all(t in ajuda for t, _ in M.SECOES)
-            and "Medidas da busca: cobertura, recuperacao, fidelidade, sensibilidade, "
-                "indicadores" in ajuda, ajuda[-600:])
+    g.testa("a ajuda do topo mostra as seções, com os componentes agrupados pela entidade",
+            all(t in ajuda for t, _ in T.secoes())
+            and "Execução: dados, recuperacao" in ajuda, ajuda[-600:])
     ap_s, _ = _sem_acao()
-    achados = I.confere_secoes(ap_s, M.SECOES)
+    achados = I.confere_secoes(ap_s, T.secoes())
     g.testa("componente fora das seções: reprova, nomeando `orfao`",
             any("`orfao`" in x for x in achados), "; ".join(achados) or "nada acusado")
     g.testa("componente fora das seções: com a conferência desligada, o caso falharia",
             not any("`orfao`" in x for x in _desligada(ap_s)), "")
-    repetida = M.SECOES + (("Repetida", ("base",)),)
+    repetida = T.secoes() + (("Repetida", ("base",)),)
     achados = I.confere_secoes(ap, repetida)
     g.testa("componente em duas seções: reprova, nomeando `base`",
             any("`base`" in x and "mais de uma" in x for x in achados),

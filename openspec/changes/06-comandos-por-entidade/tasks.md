@@ -12,7 +12,7 @@ nenhum fica pela metade entre sessões. Não se tocam `openspec/changes/archive/
   Montar o argparse a partir dela no ponto de entrada, ainda com os nomes atuais. Verificar
   que a ajuda de cada comando continua igual, comparando `-h` de todos os comandos antes e
   depois, e que o autoteste passa.
-- [ ] 1.2 `catalogo` passa a ler a tabela, e `avaliacao/comandos.py` a montar o parser por
+- [x] 1.2 `catalogo` passa a ler a tabela, e `avaliacao/comandos.py` a montar o parser por
   ela, sem importar o ponto de entrada. A seção de cada componente na ajuda do topo passa a
   vir da entidade dele, e a tupla `SECOES` sai. Verificar com `grep` que nenhum módulo fora de
   `src/rsl/autoteste/` importa `__main__`, que `catalogo gerar` sem `--gravar` não mostra

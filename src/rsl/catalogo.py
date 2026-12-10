@@ -212,7 +212,7 @@ def _terceiros(raiz):
 def carrega(cfg=None, raiz=None):
     """As entradas do projeto, lidas do disco. O guia é o de `[protocolo] guia` de `cfg`
     (a configuração do projeto, sem `cfg`)."""
-    from .__main__ import _parser                                   # noqa: PLC0415
+    from . import tabela_de_comandos as T                            # noqa: PLC0415
     cfg = cfg or _config.carrega()
     raiz = raiz or cfg.raiz
     guia = cfg.caminho("protocolo.guia")
@@ -231,7 +231,7 @@ def carrega(cfg=None, raiz=None):
                 continue
             f = d / "SKILL.md"
             skills[d.name] = f.read_text(encoding="utf-8") if f.is_file() else ""
-    ap, _ = _parser()
+    ap, _ = T.parser()
     grupos, comandos = arvore(ap)
     return Entradas(
         guia=guia.read_text(encoding="utf-8"), skills=skills, grupos=grupos,
