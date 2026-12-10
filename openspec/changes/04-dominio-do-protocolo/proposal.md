@@ -8,7 +8,7 @@ Com o protocolo decomposto em TOML por entidade, a forma de cada arquivo mora em
 
 ## What Changes
 
-- `src/dominio/`: uma entidade por arquivo do protocolo (questão e facetas, termo, expressão,
+- `src/rsl/dominio/`: uma entidade por arquivo do protocolo (questão e facetas, termo, expressão,
   critério, fonte, semente), cada uma com esquema, leitura e regras juntos.
 - Uma interface de carga do protocolo a partir da configuração.
 - `gramatica mostrar` monta a ajuda a partir das entidades; `gramatica.py` e `leitura.py`

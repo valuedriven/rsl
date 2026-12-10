@@ -9,7 +9,7 @@ dentro (28 monkeypatches).
 
 ## What Changes
 
-- `src/adaptadores/`: pasta da base, esquema do adaptador, `Composicao`, memo e render do
+- `src/rsl/adaptadores/`: pasta da base, esquema do adaptador, `Composicao`, memo e render do
   `procedimento.md` atrás de uma interface única por sigla.
 - `derivado.py` deixa de existir; `busca/leitores.py` (RIS, WoS, CSV) entra no pacote.
 - O seam é o `adaptador.toml` de cada base: um interpretador, N arquivos de dados. Nenhum
