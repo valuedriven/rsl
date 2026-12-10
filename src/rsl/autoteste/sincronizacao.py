@@ -28,7 +28,7 @@ import tempfile
 import urllib.parse
 
 from .. import doi as _doi
-from .. import metadados as M
+from ..integracoes import metadados as FM
 from ..integracoes.zotero import cliente as ZC, item as ZI, copia as ZP
 from .. import sincronizacao_sementes as SS
 from ..config import Configuracao
@@ -194,7 +194,7 @@ def _plano(cx, g, sementes, colecao):
             and d.get("date") == "2021" and d.get("bookTitle") == "Veículo sintético"
             and d.get("volume") == "7" and d.get("pages") == "10-20"
             and d.get("DOI") == s[3]["doi"] and d.get("collections") == [colecao], f"{d}")
-    so_online = M.registro_crossref({"message": {"issued": {"date-parts": [[2019, 5]]},
+    so_online = FM.registro_crossref({"message": {"issued": {"date-parts": [[2019, 5]]},
                                                  "published-online": {"date-parts": [[2019]]}}})
     g.testa("ano do Crossref: o da publicação impressa quando há (aqui, 2021, e não 2020 da "
             "em linha); sem ela, o de `issued`",
@@ -215,12 +215,12 @@ def _plano(cx, g, sementes, colecao):
     g.testa("registro sem ano no Crossref nem na OpenAlex: pendência com o campo, sem item",
             ano is not None and "ano" in ano["motivo"] and not _de(p, "criar", s[5]),
             f"{ano}")
-    cache = M.pasta(cx, M.CROSSREF)
+    cache = FM.pasta(cx, FM.CROSSREF)
     g.testa("respostas da criação no cache `[temporarios] metadados`, pelo nome do DOI; o 404, com o "
             "marcador",
             (cache / _doi.nome_arquivo(s[3]["doi"])).exists()
-            and (cache / M.marcador(_doi.nome_arquivo(s[4]["doi"]))).exists()
-            and (M.pasta(cx, M.OPENALEX) / _doi.nome_arquivo(s[4]["doi"])).exists(),
+            and (cache / FM.marcador(_doi.nome_arquivo(s[4]["doi"]))).exists()
+            and (FM.pasta(cx, FM.OPENALEX) / _doi.nome_arquivo(s[4]["doi"])).exists(),
             f"{sorted(x.name for x in cache.glob('*'))}")
     n = len(srv.pedidos)
     _calado(lambda: SS.sincronizar(cx, cliente_=cli, abrir=srv, pausa=0))

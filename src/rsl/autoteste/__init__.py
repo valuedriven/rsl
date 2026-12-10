@@ -402,7 +402,7 @@ def lastro_sintetico(ctx):
 
 
 def _rede_real_proibida(original):
-    """`termos.http.requisicao` do autoteste: o endereço local (servidor simulado) passa; o
+    """`integracoes.tematres.requisicao` do autoteste: o endereço local (servidor simulado) passa; o
     externo reprova com AssertionError, sem requisição. Garante por construção que nenhum caso
     consulte instrumento real (regra de acesso: nenhuma requisição fora do pedido do
     pesquisador)."""
@@ -417,7 +417,7 @@ def _rede_real_proibida(original):
 
 
 def cmd_autoteste(ctx, a=None):
-    from ..termos import http as H                                  # noqa: PLC0415
+    from ..integracoes import tematres as H                                  # noqa: PLC0415
     from ..contexto import Contexto                                 # noqa: PLC0415
     original = H.requisicao
     H.requisicao = _rede_real_proibida(original)

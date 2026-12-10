@@ -24,7 +24,8 @@ from ..markdown import normaliza
 from ..saida import Saida
 from ..termos import registro as R
 from ..termos.planejamento import automaticos, manuais
-from ..termos.tematres import item_exato
+from ..integracoes import tematres as TM
+from ..integracoes.tematres import item_exato
 from . import escreve
 from . import dado_protocolo as DP
 
@@ -203,9 +204,8 @@ def cliente(ctx, g):
     desfechos da similaridade sem recomendação, página anti-robô e pré-checagem do
     endereço com interrupção por fonte externa."""
     from ..termos import consulta as C                              # noqa: PLC0415
-    from ..termos import http                                       # noqa: PLC0415
-    from ..termos.tematres import FORMA_NAO_PREFERIDO, FORMA_PREFERIDO  # noqa: PLC0415
-    from ..termos import tematres as T_                             # noqa: PLC0415
+    from ..integracoes.tematres import FORMA_NAO_PREFERIDO, FORMA_PREFERIDO  # noqa: PLC0415
+    from ..integracoes import tematres as T_                             # noqa: PLC0415
     try:
         T_.chamada("https://exemplo.invalid/services.php", "fetchVocabularyData", "")
         recusada = False
@@ -238,12 +238,12 @@ def cliente(ctx, g):
     for corpo in ("<html><title>Just a moment...</title></html>",
                   "<p>Verifying your browser before accessing the site</p>"):
         try:
-            http.sem_bloqueio(corpo, "https://exemplo.invalid/services.php")
+            TM.sem_bloqueio(corpo, "https://exemplo.invalid/services.php")
             g.falha(f"página anti-robô não interrompeu: {corpo[:40]!r}")
         except FonteExterna as e:
             g.ok(f"página anti-robô interrompe (FonteExterna): {str(e)[:70]}")
     g.testa("corpo JSON TemaTres não é tomado por bloqueio",
-            http.sem_bloqueio('{"resume": {"status": "available"}}', "u").startswith("{"))
+            TM.sem_bloqueio('{"resume": {"status": "available"}}', "u").startswith("{"))
 
     d = ctx.protocolo()
     par = _par_automatico(d)
@@ -377,7 +377,6 @@ def novas_tentativas(ctx, g, C, chamar_stub):
     import ssl                                                      # noqa: PLC0415
     import urllib.error                                             # noqa: PLC0415
     from ..erros import FonteTransitoria                            # noqa: PLC0415
-    from ..termos import http as H                                  # noqa: PLC0415
     from ..termos import validacao as V                             # noqa: PLC0415
     from ..config import Configuracao                               # noqa: PLC0415
 
@@ -391,24 +390,24 @@ def novas_tentativas(ctx, g, C, chamar_stub):
            U(ConnectionRefusedError(111, "Connection refused")),
            U(ssl.SSLCertVerificationError(1, "certificate verify failed")),
            ValueError("outra coisa")]
-    errados = ([repr(e) for e in sim if not H.transitorio(e)]
-               + [repr(e) for e in nao if H.transitorio(e)])
+    errados = ([repr(e) for e in sim if not TM.transitorio(e)]
+               + [repr(e) for e in nao if TM.transitorio(e)])
     g.testa("classificação: reset, encerramento, tempo esgotado, EOF do TLS e leitura "
             "incompleta são transitórios; DNS, recusa e certificado não", not errados,
             f"{errados}")
     # A classificação chega à exceção: `requisicao` com `urlopen` trocado.
-    original_urlopen = H.urllib.request.urlopen
+    original_urlopen = TM.urllib.request.urlopen
 
     def tipo_levantado(erro):
         def urlopen(*a, **k):
             raise erro
-        H.urllib.request.urlopen = urlopen
+        TM.urllib.request.urlopen = urlopen
         try:
-            H.requisicao("http://localhost/services.php")
+            TM.requisicao("http://localhost/services.php")
         except FonteExterna as e:
             return type(e)
         finally:
-            H.urllib.request.urlopen = original_urlopen
+            TM.urllib.request.urlopen = original_urlopen
     g.testa("requisicao: reset sobe como FonteTransitoria, DNS como FonteExterna simples",
             tipo_levantado(sim[0]) is FonteTransitoria
             and tipo_levantado(nao[0]) is FonteExterna,
@@ -427,10 +426,10 @@ def novas_tentativas(ctx, g, C, chamar_stub):
 
     def executa(chamar, novas, espera=5.0):
         esperas, avisos = [], []
-        original_sleep, original_sorteio = C.time.sleep, C.random.random
-        C.time.sleep, C.random.random = esperas.append, lambda: 0.0
+        original_sleep, original_sorteio = TM.time.sleep, TM.random.random
+        TM.time.sleep, TM.random.random = esperas.append, lambda: 0.0
         try:
-            rede_ = C.Rede(chamar, pausa=0, novas_tentativas=novas, espera=espera,
+            rede_ = TM.Rede(chamar, pausa=0, novas_tentativas=novas, espera=espera,
                            avisa=avisos.append)
             rede_.prechecados.add("e")
             try:
@@ -439,7 +438,7 @@ def novas_tentativas(ctx, g, C, chamar_stub):
             except FonteExterna as e:
                 erro = e
         finally:
-            C.time.sleep, C.random.random = original_sleep, original_sorteio
+            TM.time.sleep, TM.random.random = original_sleep, original_sorteio
         return erro, esperas, avisos, rede_.feitas
 
     def T(msg="reset"):
@@ -468,7 +467,7 @@ def novas_tentativas(ctx, g, C, chamar_stub):
             "original", isinstance(erro, FonteTransitoria) and len(feitas) == 1
             and str(erro) == "reset", f"{erro} {feitas}")
     g.testa("espera da tentativa: dobra a cada uma e soma até 50 % sorteados",
-            [C.espera_da_tentativa(5.0, k, lambda: 1.0) for k in (1, 2)] == [7.5, 15.0])
+            [TM.espera_da_tentativa(5.0, k, lambda: 1.0) for k in (1, 2)] == [7.5, 15.0])
     cfg = ctx.config
     dado = cfg.com("termos.novas_tentativas", 1)
     dado["termos"]["espera_nova_tentativa"] = 3.0
@@ -496,14 +495,14 @@ def rede(ctx, g, C):
     # para não esperar de fato.
     def esperas_de(pausa):
         esperas = []
-        original_sleep = C.time.sleep
-        C.time.sleep = esperas.append
+        original_sleep = TM.time.sleep
+        TM.time.sleep = esperas.append
         try:
-            rede_ = C.Rede(lambda end, task, arg: (f"{end}?task={task}", {}), pausa=pausa)
+            rede_ = TM.Rede(lambda end, task, arg: (f"{end}?task={task}", {}), pausa=pausa)
             rede_("e", "search", "x")
             rede_("e", "search", "y")
         finally:
-            C.time.sleep = original_sleep
+            TM.time.sleep = original_sleep
         return esperas
 
     esperas_25, esperas_0 = esperas_de(2.5), esperas_de(0)
@@ -522,7 +521,7 @@ def rede(ctx, g, C):
 
     def roda(chamar, tabs):
         try:
-            V.consulta_pendentes(d, tabs, C.Rede(chamar, pausa=0),
+            V.consulta_pendentes(d, tabs, TM.Rede(chamar, pausa=0),
                                  lambda: gravacoes.append(len([t for t in tabs
                                                                if R.consultado(t)])),
                                  emite=lambda x: None)
@@ -1586,7 +1585,7 @@ def congelamento(ctx, g):
 
     def roda(tabs, congelamento_=True):
         chamar, feitas = rede_falsa()
-        V.consulta_pendentes(d, tabs, C.Rede(chamar, pausa=0), lambda: None,
+        V.consulta_pendentes(d, tabs, TM.Rede(chamar, pausa=0), lambda: None,
                              emite=lambda x: None, congelamento=congelamento_)
         return {a for _, t, a in feitas if t == "search"}
 
@@ -1623,7 +1622,7 @@ def congelamento(ctx, g):
             {(insts[0]["endereco"], "search", termo): nao_preferido(termo, "Outro")},
             {(insts[1]["endereco"], "search", termo): "limite excedido (HTTP 429)"})
         try:
-            V.consulta_pendentes(d, tabs, C.Rede(chamar, pausa=0), lambda: None,
+            V.consulta_pendentes(d, tabs, TM.Rede(chamar, pausa=0), lambda: None,
                                  emite=lambda x: None)
             interrompeu = False
         except FonteExterna:
@@ -1824,7 +1823,7 @@ def comando(ctx, g):
     sem opção, `--gravar` consulta só os pendentes, grava sincronizado e a cada N termos,
     não altera o protocolo, e a listagem traz as ações pendentes e o código da fase 1."""
     from ..termos import consulta as C                              # noqa: PLC0415
-    from ..termos import tematres as T                              # noqa: PLC0415
+    from ..integracoes import tematres as T                              # noqa: PLC0415
     from ..termos import validacao as V                             # noqa: PLC0415
     from . import resultado                                         # noqa: PLC0415
     d = ctx.protocolo()
@@ -1989,7 +1988,7 @@ def comando(ctx, g):
     V.GRAVA_A_CADA = 2
     try:
         chamar, _ = rede_falsa()
-        V.consulta_pendentes(d, tabs, C.Rede(chamar, pausa=0),
+        V.consulta_pendentes(d, tabs, TM.Rede(chamar, pausa=0),
                              lambda: contagens.append(sum(R.consultado(t) for t in tabs)),
                              emite=lambda x: None)
     finally:
@@ -2086,7 +2085,7 @@ def comando(ctx, g):
         return
     tabs = R.sincroniza(dm, [])
     chamar, feitas = rede_falsa()
-    V.consulta_pendentes(dm, tabs, C.Rede(chamar, pausa=0), lambda: None,
+    V.consulta_pendentes(dm, tabs, TM.Rede(chamar, pausa=0), lambda: None,
                          emite=lambda x: None)
     end_manual = {i["endereco"] for x in dm["idiomas"] for f_ in dm["tabelas"]
                   for i in manuais(dm, f_["id"], x)}
@@ -2114,7 +2113,7 @@ def manifesto(ctx, g):
     from ..leitura import lingua_nativa                          # noqa: PLC0415
     from ..termos import consulta as C                          # noqa: PLC0415
     from ..termos import manifesto as M                         # noqa: PLC0415
-    from ..termos import tematres as T                          # noqa: PLC0415
+    from ..integracoes import tematres as T                          # noqa: PLC0415
     from ..termos import validacao as V                         # noqa: PLC0415
     from . import resultado, temporarios_em                     # noqa: PLC0415
     d = ctx.protocolo()
@@ -2161,7 +2160,7 @@ def manifesto(ctx, g):
     spy = []
     chamar, feitas = rede_falsa(falhas=falha)
     try:
-        V.consulta_pendentes(d, copy.deepcopy(tabelas), C.Rede(chamar, pausa=pausa),
+        V.consulta_pendentes(d, copy.deepcopy(tabelas), TM.Rede(chamar, pausa=pausa),
                              lambda: None, emite=lambda x: None,
                              ao_falhar=lambda *a: spy.append(a))
         erro = None
@@ -2326,7 +2325,7 @@ def manifesto(ctx, g):
         ctx_t, _ = contexto_em(tmp)
         chamar, feitas = rede_falsa(falhas=falha)
         try:
-            V.consulta_pendentes(d, R.le(base, "registro"), C.Rede(chamar, pausa=pausa),
+            V.consulta_pendentes(d, R.le(base, "registro"), TM.Rede(chamar, pausa=pausa),
                                  lambda: None, emite=lambda x: None)
         except FonteExterna:
             pass
@@ -2693,7 +2692,7 @@ def fases(ctx, g):
         respostas[(i["endereco"], "search", "Ponte TR")] = preferido("Ponte TR", 12)
     chamar, feitas = rede_falsa(respostas)
     linhas = []
-    I.propostas(d, [(f["id"], origem, termo)], C.Rede(chamar, pausa=0), linhas.append)
+    I.propostas(d, [(f["id"], origem, termo)], TM.Rede(chamar, pausa=0), linhas.append)
     texto = "\n".join(linhas)
     g.testa("outros idiomas: candidatos com identificador, instrumento, tipo e grupo "
             "sugerido",
@@ -2703,7 +2702,7 @@ def fases(ctx, g):
             and "grupo sugerido: Termos sinônimos ou relacionados" in texto, texto[:600])
     chamar, _ = rede_falsa()
     linhas = []
-    I.propostas(d, [(f["id"], origem, termo)], C.Rede(chamar, pausa=0), linhas.append)
+    I.propostas(d, [(f["id"], origem, termo)], TM.Rede(chamar, pausa=0), linhas.append)
     texto = "\n".join(linhas)
     g.testa("outros idiomas: sem candidato, diz que a ausência é da consulta e não sugere "
             "termo livre",
@@ -2712,7 +2711,7 @@ def fases(ctx, g):
     chamar, feitas = rede_falsa(falhas={(src[0]["endereco"], "search", termo):
                                         "limite excedido (HTTP 429)"})
     try:
-        I.propostas(d, [(f["id"], origem, termo)], C.Rede(chamar, pausa=0), lambda x: None)
+        I.propostas(d, [(f["id"], origem, termo)], TM.Rede(chamar, pausa=0), lambda x: None)
         parou = False
     except FonteExterna:
         parou = True
@@ -2755,7 +2754,7 @@ def padronizacao_aplicada(ctx, g):
     from ..leitura import lingua_nativa                             # noqa: PLC0415
     from ..termos import padronizacao as P                          # noqa: PLC0415
     from ..termos import quadro as Q                                # noqa: PLC0415
-    from ..termos import tematres as T                              # noqa: PLC0415
+    from ..integracoes import tematres as T                              # noqa: PLC0415
     from ..termos import validacao as V                             # noqa: PLC0415
 
     # O controle terminológico não usa o arquivo de flexões (decisão de 2026-12-07): o plural

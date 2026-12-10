@@ -18,7 +18,7 @@ linha, é a sugestão de `termos sugerir`.
 
 from .. import gramatica as G
 from ..markdown import normaliza_termo
-from . import tematres
+from ..integracoes import tematres
 from .planejamento import automaticos
 
 TIPOS_RELACAO = (("USE/UP", "fetchAlt"), ("TG", "fetchUp"), ("TE", "fetchDown"),

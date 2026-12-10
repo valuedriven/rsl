@@ -11,13 +11,18 @@ item de topo fora do arquivo e, com `--gravar`, encadeia a cópia da coleção, 
 """
 
 import datetime
+import json
 import pathlib
 import shutil
+import time
 
 from . import doi as _doi
-from . import metadados as M
 from .config import RAIZ, relativo
 from .erros import DadosInvalidos, ErroRSL, FonteExterna
+from .integracoes.metadados import (CROSSREF, FONTES, OPENALEX, PAUSA, RESUMO, Pausa, consulta,
+                                     estado, grava_resultado, palavras_chave_openalex, pasta,
+                                     registro_do_doi, respostas_gravadas, resumo_crossref,
+                                     resumo_openalex)
 from .integracoes.zotero import cliente as ZC
 from .integracoes.zotero.biblioteca import (confere_colecao, cria_item, interrompe, le_colecao,
                                             procura_doi)
@@ -169,7 +174,6 @@ def completa(ctx, cliente, gravar=False):
     """A etapa de complemento das sementes: imprime o plano e, com `gravar`, aplica-o e
     regrava a cópia. Os campos vêm de `[metadados] campos`, e só o campo vazio no item entra
     no plano. Não devolve nada: o plano, para inspeção, é `plano()`."""
-    from .metadados import CROSSREF, OPENALEX, respostas_gravadas, tem_resultado  # noqa: PLC0415
     biblioteca, colecao = configurado(ctx)
     destino = ctx.config.caminho("temporarios.zotero")
     doc = le_copia(destino)
@@ -230,9 +234,8 @@ def plano_sincronizacao(ctx, cliente, sementes, doc, abrir=None, pausa=None):
     (`metaexecucao.registro_do_doi`, com `abrir` e `pausa`, em segundos, entre as consultas).
     Mais de um item com o DOI é
     pendência, sem escolha; o item de topo fora do arquivo, com ou sem DOI, é retirado."""
-    from . import metadados as M                                    # noqa: PLC0415
     biblioteca, colecao = doc["biblioteca"], doc["colecao"]
-    pausa = M.Pausa(M.PAUSA if pausa is None else pausa)
+    pausa = Pausa(PAUSA if pausa is None else pausa)
     p = {"acrescentar": [], "criar": [], "retirar": [], "pendencia": []}
     indice = por_doi(doc)
     dois = set()
@@ -258,7 +261,7 @@ def plano_sincronizacao(ctx, cliente, sementes, doc, abrir=None, pausa=None):
                 f"{', '.join(i.get('key', '?') for i in achados)}; nenhum foi escolhido")})
             continue
         try:
-            r = M.registro_do_doi(ctx, e["doi"], abrir, pausa)
+            r = registro_do_doi(ctx, e["doi"], abrir, pausa)
         except FonteExterna as erro:
             raise FonteExterna(f"semente {e['id']} ({e['doi']}): {erro}; nenhuma nova "
                                f"tentativa nem consulta a outra fonte para essa semente, e "
@@ -268,8 +271,8 @@ def plano_sincronizacao(ctx, cliente, sementes, doc, abrir=None, pausa=None):
                 f"o DOI não está na biblioteca, e o item não se cria: "
                 f"{'; '.join(r['tentadas'])} — falta {', '.join(r['faltam'])}")})
             continue
-        dado, notas = M.item_do_registro(r["registro"], e["doi"], colecao)
-        p["criar"].append({"semente": e, "dado": dado, "fonte": M.FONTES[r["fonte"]]["nome"],
+        dado, notas = item_do_registro(r["registro"], e["doi"], colecao)
+        p["criar"].append({"semente": e, "dado": dado, "fonte": FONTES[r["fonte"]]["nome"],
                            "notas": r["tentadas"] + notas})
     for item in doc.get("itens") or []:
         c = campos(item)
@@ -374,7 +377,6 @@ def encadeia(ctx, cliente, p, abrir=None, pausa=None):
     """As etapas depois do alinhamento, em ordem, com o mesmo arquivo de sementes e um
     contexto novo depois da cópia (o anterior guarda em memória a cópia velha). A semente
     pendente para o comando com DADOS depois da cópia, antes de `metadados`."""
-    from . import metadados as M                                    # noqa: PLC0415
     texto, caminho = ctx.texto_sementes, ctx.caminho_sementes
 
     def novo():
@@ -392,10 +394,10 @@ def encadeia(ctx, cliente, p, abrir=None, pausa=None):
             + f". A cópia foi regravada; as etapas de metadados e de complemento não "
               f"rodaram. Resolver no Zotero ou no arquivo de sementes e rodar  "
               f"{CMD_SINCRONIZAR} --gravar")
-    espera = M.PAUSA if pausa is None else pausa
-    _etapa(ETAPAS[1], lambda: M.executa(cx, M.OPENALEX, abrir=abrir, pausa=espera))
+    espera = PAUSA if pausa is None else pausa
+    _etapa(ETAPAS[1], lambda: executa(cx, OPENALEX, abrir=abrir, pausa=espera))
     if "resumo" in cx.config.valor("metadados.campos"):
-        _etapa(ETAPAS[2], lambda: M.executa(cx, M.CROSSREF, abrir=abrir, pausa=espera))
+        _etapa(ETAPAS[2], lambda: executa(cx, CROSSREF, abrir=abrir, pausa=espera))
     _etapa(ETAPAS[3], lambda: completa(cx, cliente, gravar=True))
 
 
@@ -455,3 +457,189 @@ def sincronizar(ctx, gravar=False, caminho=None, cliente_=None, abrir=None, paus
 def cmd_sincronizar(ctx, a):
     sincronizar(ctx, gravar=a.gravar, caminho=a.sementes)
     return Saida.OK
+
+
+# ------------------------------------------------- metadados das sementes (OpenAlex e Crossref)
+# São etapas de `sementes sincronizar --gravar`: a de metadados consulta a OpenAlex; a de
+# complemento do resumo consulta o Crossref só para as sementes ainda sem resumo em fonte
+# nenhuma. Só se leem as respostas dos DOIs do arquivo de sementes: a de semente retirada não
+# entra em cálculo nenhum. Por padrão, só se consulta o DOI sem resultado registrado na fonte;
+# cache ausente é refeito por `sementes sincronizar --gravar`. A semente sem resumo em fonte
+# nenhuma fica para o pesquisador, que o preenche no Zotero.
+# O comando que consulta as fontes (etapas de metadados de `sementes sincronizar --gravar`).
+CMD = "python3 -m rsl sementes sincronizar --gravar"
+
+
+def resumos_do_zotero(ctx):
+    """{DOI: resumo do item} das sementes lidas (coleção viva ou instantâneo)."""
+    return {d: cs[0]["resumo"] for d, cs in por_doi(ctx.zotero).items() if d and cs}
+
+
+def elegiveis_crossref(ctx, sementes):
+    """Sementes sem resumo em fonte nenhuma, com resultado da OpenAlex registrado (resposta
+    sem resumo ou 404). A não consultada na OpenAlex não é elegível: falta a primeira fonte,
+    e o Crossref não substitui consulta interrompida."""
+    no_zotero = resumos_do_zotero(ctx)
+    saida = []
+    for e in sementes:
+        k, r = estado(ctx, OPENALEX, e["doi"])
+        if k == "não consultada" or resumo_openalex(r):
+            continue
+        if no_zotero.get(_doi.normaliza(e["doi"])):
+            continue
+        saida.append(e)
+    return saida
+
+
+def tem_resultado(ctx, fonte, sementes):
+    """O cache tem resultado da fonte (resposta ou marcador de 404) de alguma das sementes."""
+    return any(estado(ctx, fonte, e["doi"])[0] != "não consultada"
+               for e in sementes if e.get("doi"))
+
+
+def pendencias(ctx, d):
+    """Linhas de `pendencias mostrar`, calculadas das respostas, dos marcadores e da cópia.
+    Sem resultado da OpenAlex de semente nenhuma, o cache é tratado como ausente, e não como
+    consulta interrompida para todas: nenhuma pendência que dependa dela se relata, e só o
+    resumo ausente no item, calculado da cópia. A semente cujo item já tem todos os campos
+    de `[metadados] campos` não entra: nenhuma fonte externa seria consultada para ela."""
+    campos = ctx.config.valor("metadados.campos")
+    sementes = [e for e in d["sementes"]
+                if e.get("doi") and campos_vazios(e.get("zotero") or {}, campos)]
+    if not tem_resultado(ctx, OPENALEX, sementes):
+        return [f"[semente {e['id']} {e['chave']}] dados: resumo ausente no item do Zotero — "
+                f"{CMD} consulta as fontes"
+                for e in sementes
+                if not (e.get("zotero") or {}).get("resumo")]
+    no_zotero = resumos_do_zotero(ctx)
+    linhas = []
+    for e in sementes:
+        abertos = []
+        k_oa, r_oa = estado(ctx, OPENALEX, e["doi"])
+        k_cr, r_cr = estado(ctx, CROSSREF, e["doi"])
+        if k_oa == "não consultada":
+            abertos.append(f"sem resposta da OpenAlex (não consultada ou interrompida) — "
+                           f"{CMD}")
+        else:
+            if k_oa == "sem registro":
+                abertos.append("sem registro na OpenAlex")
+            tem_resumo = (resumo_openalex(r_oa) or resumo_crossref(r_cr)
+                          or no_zotero.get(_doi.normaliza(e["doi"])))
+            de_fonte = resumo_openalex(r_oa) or resumo_crossref(r_cr)
+            if de_fonte and not no_zotero.get(_doi.normaliza(e["doi"])):
+                abertos.append(f"resumo ausente no item do Zotero, disponível na fonte — "
+                               f"{CMD}")
+            if not tem_resumo and k_cr == "não consultada":
+                abertos.append(f"resumo ausente na OpenAlex, Crossref não consultado — {CMD}")
+            elif not tem_resumo:
+                abertos.append("resumo ausente em todas as fontes (OpenAlex, Crossref, "
+                               "Zotero) — o pesquisador preenche o resumo no Zotero")
+        if abertos:
+            linhas.append(f"[semente {e['id']} {e['chave']}] dados: {'; '.join(abertos)}")
+    return linhas
+
+
+def metadados(ctx, fonte=OPENALEX, abrir=None, pausa=PAUSA):
+    """Consulta a fonte para as sementes devidas, em ordem; grava as respostas 200 e os
+    marcadores de 404. Só se consulta o DOI sem resultado registrado na fonte. Devolve (linhas do relato, ids sem registro). FonteExterna interrompe
+    as restantes, depois de imprimir o já feito."""
+    f = FONTES[fonte]
+    destino = pasta(ctx, fonte)
+    destino.mkdir(parents=True, exist_ok=True)
+    pedidos = ctx.config.valor("metadados.campos")
+    sementes = [e for e in ctx.protocolo()["sementes"] if e.get("doi")]
+    if fonte == CROSSREF:
+        if "resumo" not in pedidos:
+            return [], []
+        sementes = elegiveis_crossref(ctx, sementes)
+    else:
+        sementes = [e for e in sementes
+                    if campos_vazios(e.get("zotero") or {}, pedidos)]
+    sementes = [e for e in sementes if estado(ctx, fonte, e["doi"])[0] == "não consultada"]
+    linhas, sem_registro = [], []
+    for k, e in enumerate(sementes):
+        if k and pausa:
+            time.sleep(pausa)
+        try:
+            status, corpo = consulta(fonte, e["doi"], abrir)
+        except FonteExterna as erro:
+            for l in linhas:
+                print(l)
+            raise FonteExterna(f"{e['id']}: {erro}. Consultas restantes não feitas: "
+                               f"{len(sementes) - k - 1}; já registradas nesta execução: "
+                               f"{len(linhas)}. Nenhuma nova tentativa nem outra fonte foi "
+                               f"acionada") from None
+        arq = grava_resultado(destino, e["doi"], status, corpo)
+        if status == 404:
+            sem_registro.append(e["id"])
+            linhas.append(f"  {e['id']:>4} {e['doi']}: sem registro {f['na']} {f['nome']}")
+            continue
+        resposta = json.loads(corpo)
+        resumo = RESUMO[fonte](resposta)
+        texto = f"sim ({len(resumo.split())} palavras)" if resumo else "não"
+        extra = (f", {len(palavras_chave_openalex(resposta))} palavra(s)-chave"
+                 if fonte == OPENALEX else "")
+        linhas.append(f"  {e['id']:>4} {e['doi']}: resumo {texto}{extra} → {relativo(arq)}")
+    return linhas, sem_registro
+
+
+def executa(ctx, fonte=OPENALEX, abrir=None, pausa=PAUSA):
+    """A etapa de metadados de `sementes sincronizar --gravar`, com o relato. `abrir`
+    substitui o `urlopen` (autoteste)."""
+    linhas, sem_registro = metadados(ctx, fonte, abrir=abrir, pausa=pausa)
+    f = FONTES[fonte]
+    nome = f["nome"]
+    if not linhas:
+        print(f"{nome}: nenhuma semente a consultar (só as sem resultado registrado).")
+    else:
+        nota = (" (palavras-chave atribuídas pela OpenAlex, não pelo autor nem pela base)"
+                if fonte == OPENALEX else " (só o resumo; o Crossref não traz palavras-chave)")
+        print(f"Respostas {f['da']} {nome} por semente{nota}:")
+        for l in linhas:
+            print(l)
+    if sem_registro:
+        print(f"Sem registro {f['na']} {nome}: {', '.join(sem_registro)}")
+    return Saida.OK
+
+
+# Tipo do item do Zotero pelo tipo do registro (Crossref ou OpenAlex); tipo fora da lista vira
+# `journalArticle`, com o tipo de origem no relato.
+TIPOS = {"journal-article": "journalArticle", "article": "journalArticle",
+         "proceedings-article": "conferencePaper", "book-chapter": "bookSection"}
+
+
+TIPO_PADRAO = "journalArticle"
+
+
+# Campos que cada tipo admite no Zotero, além de `title`, `creators`, `date` e `DOI`, comuns
+# aos três: o veículo (primeiro), o volume, o número e as páginas (esquema da API do Zotero).
+CAMPOS_DO_TIPO = {"journalArticle": ("publicationTitle", "volume", "issue", "pages"),
+                  "conferencePaper": ("proceedingsTitle", "volume", "issue", "pages"),
+                  "bookSection": ("bookTitle", "volume", "pages")}
+
+
+_DO_REGISTRO = {"volume": "volume", "issue": "numero", "pages": "paginas"}
+
+
+_NOMES = {"volume": "volume", "issue": "número", "pages": "páginas"}
+
+
+def item_do_registro(reg, doi, colecao):
+    """(dados do item novo do Zotero, notas do relato): só os campos que o tipo admite, e só
+    os preenchidos; o DOI é o do arquivo de sementes, e a coleção, a de sementes."""
+    tipo = TIPOS.get(reg["tipo"], TIPO_PADRAO)
+    notas = [] if reg["tipo"] in TIPOS else [
+        f"tipo {reg['tipo'] or '(vazio)'!r} da fonte sem correspondente: criado como {tipo}"]
+    dado = {"itemType": tipo, "title": reg["titulo"], "creators": list(reg["autores"]),
+            "date": str(reg["ano"]), "DOI": doi, "collections": [colecao]}
+    veiculo, *outros = CAMPOS_DO_TIPO[tipo]
+    if reg["veiculo"]:
+        dado[veiculo] = reg["veiculo"]
+    for campo in outros:
+        if reg[_DO_REGISTRO[campo]]:
+            dado[campo] = reg[_DO_REGISTRO[campo]]
+    for campo, chave in _DO_REGISTRO.items():
+        if reg[chave] and campo not in outros:
+            notas.append(f"{_NOMES[campo]} {reg[chave]!r} descartado: o tipo {tipo} não tem "
+                         f"esse campo")
+    return dado, notas

@@ -16,11 +16,11 @@
 
 ## 3. Metadados e TemaTres
 
-- [ ] 3.1 `src/rsl/integracoes/metadados.py` com consulta, leitura das respostas e cache; a parte
+- [x] 3.1 `src/rsl/integracoes/metadados.py` com consulta, leitura das respostas e cache; a parte
       sobre sementes no caso de uso
-- [ ] 3.2 `src/rsl/integracoes/tematres.py` com `termos/http.py`, `termos/tematres.py` e a `Rede`;
+- [x] 3.2 `src/rsl/integracoes/tematres.py` com `termos/http.py`, `termos/tematres.py` e a `Rede`;
       política de nova tentativa inalterada
-- [ ] 3.3 Autoteste aprovado
+- [x] 3.3 Autoteste aprovado
 
 ## 4. Seam no Contexto
 

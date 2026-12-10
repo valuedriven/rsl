@@ -584,7 +584,7 @@ def pendencias_artefatos(ctx):
                       f"{CMD_IMPORTAR}")
 
     linhas += pendencias_sementes(d)
-    from .metadados import pendencias as pendencias_metadados       # noqa: PLC0415
+    from .sincronizacao_sementes import pendencias as pendencias_metadados  # noqa: PLC0415
     linhas += pendencias_metadados(ctx, d)
 
     registro, erro = le_registro(registro_)

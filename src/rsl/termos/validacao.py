@@ -70,7 +70,8 @@ from . import padronizacao as P
 from . import registro as R
 from . import decisao as D
 from . import quadro as Q
-from .consulta import Rede, consulta_termo
+from ..integracoes.tematres import Rede
+from .consulta import consulta_termo
 from .padronizacao import caixa_baixa, singular
 from .planejamento import STATUS_MANUAL, automaticos, manuais
 

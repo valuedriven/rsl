@@ -31,7 +31,7 @@ import urllib.error
 import urllib.parse
 
 from .. import doi as _doi
-from .. import metadados as OA
+from ..integracoes import metadados as FM
 from ..integracoes.zotero import biblioteca as ZB, cliente as ZC, item as ZI, copia as ZP
 from .. import sincronizacao_sementes as SS
 from ..busca.registro_toml import escreve as escreve_registro
@@ -846,7 +846,7 @@ def _escrita_local(local, g, biblioteca, colecao, sementes):
     zero pedidos à API web. O mesmo cenário com a recusa silenciada reprova o caso."""
     dois = [_doi.normaliza(e["doi"]) for e in sementes]
     resp = {"abstract_inverted_index": {"resumo": [0]}, "keywords": [{"display_name": "X"}]}
-    pasta = OA.pasta(local)
+    pasta = FM.pasta(local)
     pasta.mkdir(parents=True, exist_ok=True)
     for d in dois[:2]:
         (pasta / _doi.nome_arquivo(d)).write_text(json.dumps(resp), encoding="utf-8")
@@ -1211,9 +1211,9 @@ def _openalex(cx, g, sementes):
     # Pendências da OpenAlex só com cache: sem resultado de semente nenhuma, o cache é
     # tratado como ausente; com uma resposta, as demais são "sem resposta" (controle).
     d = consulta.protocolo()
-    vazio = OA.pendencias(cx, d)
+    vazio = SS.pendencias(cx, d)
     g.testa("pendência: cache de `[temporarios] metadados` vazio não relata pendência da OpenAlex",
-            not OA.pasta(cx).exists() and not any("OpenAlex" in l for l in vazio),
+            not FM.pasta(cx).exists() and not any("OpenAlex" in l for l in vazio),
             f"{vazio[:2]}")
     # O resumo ausente no item se calcula da cópia, com ou sem cache.
     real = cx.protocolo()
@@ -1223,16 +1223,16 @@ def _openalex(cx, g, sementes):
     alvo0 = sem_resumo_item["sementes"][0]["id"]
     outros = [e for e in sem_resumo_item["sementes"][1:]
               if (e.get("zotero") or {}).get("resumo")]
-    linhas0 = OA.pendencias(cx, sem_resumo_item)
+    linhas0 = SS.pendencias(cx, sem_resumo_item)
     g.testa(f"pendência: sem cache, resumo ausente no item ({alvo0}) se relata da cópia, e o "
             f"da semente com resumo não",
             any(f"semente {alvo0} " in l and "resumo ausente no item" in l for l in linhas0)
             and bool(outros)
             and not any(f"semente {outros[0]['id']} " in l for l in linhas0), f"{linhas0[:2]}")
     um = ctx_metadados(cx, "metadados_uma_resposta")
-    OA.pasta(um).mkdir(parents=True)
-    (OA.pasta(um) / _doi.nome_arquivo(dois[0])).write_text(json.dumps(resp), encoding="utf-8")
-    com_um = OA.pendencias(um, d)
+    FM.pasta(um).mkdir(parents=True)
+    (FM.pasta(um) / _doi.nome_arquivo(dois[0])).write_text(json.dumps(resp), encoding="utf-8")
+    com_um = SS.pendencias(um, d)
     sem_resposta = {e["id"] for e in sementes[1:]
                     if any(f"semente {e['id']} " in l and "sem resposta da OpenAlex" in l
                            for l in com_um)}
@@ -1245,8 +1245,8 @@ def _openalex(cx, g, sementes):
     if len(dois) > 5:
         oa[dois[5]] = resp
     srv = Servidor("", "", [], openalex=oa)
-    cod, msgs, _ = _calado(lambda: OA.metadados(consulta, abrir=srv, pausa=0))
-    pasta = OA.pasta(cx)
+    cod, msgs, _ = _calado(lambda: SS.metadados(consulta, abrir=srv, pausa=0))
+    pasta = FM.pasta(cx)
     nomes = {p.name for p in pasta.glob("*.json")} if pasta.exists() else set()
     esperados = {_doi.nome_arquivo(d) for d in (dois[0], dois[2], dois[3])}
     g.testa("OpenAlex: 429 na quinta consulta interrompe as restantes, sem nova tentativa",
@@ -1259,22 +1259,22 @@ def _openalex(cx, g, sementes):
             nomes == esperados, f"{sorted(nomes)}")
     na_pasta = sorted(x for e in ("protocolo", "gestao", "execucao")
                       for x in cx.config.caminho(f"{e}.pasta").rglob("*")
-                      if OA.SUBPASTA_OPENALEX in x.parts)
+                      if FM.SUBPASTA_OPENALEX in x.parts)
     g.testa("OpenAlex: respostas gravadas em `[temporarios] metadados`/openalex/, nada sob "
             "a pasta de uma entidade versionada",
-            pasta == cx.config.caminho("temporarios.metadados") / OA.SUBPASTA_OPENALEX and nomes
+            pasta == cx.config.caminho("temporarios.metadados") / FM.SUBPASTA_OPENALEX and nomes
             and not na_pasta, f"{pasta} {na_pasta}")
     g.testa("OpenAlex: 404 deixa o marcador `.404` com a data e hora",
-            (pasta / OA.marcador(_doi.nome_arquivo(dois[1]))).exists())
+            (pasta / FM.marcador(_doi.nome_arquivo(dois[1]))).exists())
     gravada = json.loads((pasta / _doi.nome_arquivo(dois[0])).read_text()) \
         if (pasta / _doi.nome_arquivo(dois[0])).exists() else {}
     g.testa("OpenAlex: resumo reconstruído e palavras-chave lidas",
-            OA.resumo_openalex(gravada) == "uma ontologia"
-            and OA.palavras_chave_openalex(gravada) == ["Ontologia", "Ensino"])
+            FM.resumo_openalex(gravada) == "uma ontologia"
+            and FM.palavras_chave_openalex(gravada) == ["Ontologia", "Ensino"])
     g.testa("OpenAlex: sem e-mail nem identificação no pedido",
             all("mailto" not in u and "@" not in u and "from" not in c
                 and "@" not in c.get("user-agent", "") for _, u, c, _ in srv.pedidos))
-    linhas = OA.pendencias(cx, d)
+    linhas = SS.pendencias(cx, d)
     alvo = sementes[4]["id"]
     g.testa(f"pendência: consulta interrompida ({alvo}) é \"não consultada ou "
             f"interrompida\", não \"sem registro\" nem \"sem resumo\"",
@@ -1286,7 +1286,7 @@ def _openalex(cx, g, sementes):
 
     # Segunda execução: só os DOIs sem resultado registrado.
     srv2 = Servidor("", "", [], openalex={x: sem_resumo for x in dois})
-    cod, msgs, _ = _calado(lambda: OA.metadados(consulta, abrir=srv2, pausa=0))
+    cod, msgs, _ = _calado(lambda: SS.metadados(consulta, abrir=srv2, pausa=0))
     g.testa(f"segunda execução consulta só as pendentes ({len(dois) - 4} de {len(dois)})",
             cod == Saida.OK and len(srv2.pedidos) == len(dois) - 4
             and all(dois[k] not in urllib.parse.unquote(u) for k in range(4)
@@ -1296,7 +1296,7 @@ def _openalex(cx, g, sementes):
     jats = {"message": {"abstract": "<jats:title>Abstract</jats:title><jats:p>Texto do "
                                     "resumo &amp; mais.</jats:p>"}}
     srv3 = Servidor("", "", [], crossref={dois[1]: jats})
-    cod, msgs, _ = _calado(lambda: OA.metadados(consulta, OA.CROSSREF, abrir=srv3, pausa=0))
+    cod, msgs, _ = _calado(lambda: SS.metadados(consulta, FM.CROSSREF, abrir=srv3, pausa=0))
     consultados = {_doi.normaliza(urllib.parse.unquote(u.split("/works/", 1)[1]))
                    for _, u, _, _ in srv3.pedidos}
     elegiveis = {dois[1]} | set(dois[4:])
@@ -1304,10 +1304,10 @@ def _openalex(cx, g, sementes):
             cod == Saida.OK and consultados == elegiveis
             and all("api.crossref.org" in u for _, u, _, _ in srv3.pedidos),
             f"{cod.name} {sorted(consultados)}")
-    cr = json.loads((OA.pasta(cx, OA.CROSSREF) / _doi.nome_arquivo(dois[1])).read_text())
+    cr = json.loads((FM.pasta(cx, FM.CROSSREF) / _doi.nome_arquivo(dois[1])).read_text())
     g.testa("Crossref: resumo JATS reconstruído sem marcação nem título",
-            OA.resumo_crossref(cr) == "Texto do resumo & mais.", OA.resumo_crossref(cr))
-    linhas = OA.pendencias(consulta, d)
+            FM.resumo_crossref(cr) == "Texto do resumo & mais.", FM.resumo_crossref(cr))
+    linhas = SS.pendencias(consulta, d)
     da_semente = [l for l in linhas if f"semente {sementes[1]['id']} " in l]
     g.testa("pendência: com o resumo do Crossref, a semente não fica sem resumo e o resumo "
             "vai ao Zotero pelo `completar`",
@@ -1317,7 +1317,7 @@ def _openalex(cx, g, sementes):
             any(f"semente {alvo} " in l and "resumo ausente em todas as fontes" in l
                 and "pesquisador" in l for l in linhas), f"{linhas[:2]}")
     g.testa("completar usa o resumo do Crossref na falta do do da OpenAlex",
-            OA.respostas_gravadas(cx, [dois[1]]).get(dois[1], {}).get("resumo")
+            FM.respostas_gravadas(cx, [dois[1]]).get(dois[1], {}).get("resumo")
             == "Texto do resumo & mais.")
 
 
@@ -1345,15 +1345,15 @@ def _completar(cx, g, biblioteca, colecao, sementes):
     restauracao = cx.config.caminho("temporarios.restauracao")
     g.testa("cache das respostas ausente: o complemento indica `sementes sincronizar --gravar` e "
             "não faz pedido de escrita",
-            not OA.pasta(cx).exists() and not escritas and OA.CMD in saida
+            not FM.pasta(cx).exists() and not escritas and SS.CMD in saida
             and not (restauracao.exists() and any(restauracao.iterdir())),
             f"{cod.name} {len(escritas)} escrita(s) {saida[-200:]!r}")
 
     # Plano vazio com --gravar (cache só com um marcador de 404) e plano sem --gravar: nenhum
     # ponto de restauração.
     so_404 = ctx_metadados(cx, "metadados_so_404")
-    OA.pasta(so_404).mkdir(parents=True)
-    (OA.pasta(so_404) / OA.marcador(_doi.nome_arquivo(dois[0]))).write_text(
+    FM.pasta(so_404).mkdir(parents=True)
+    (FM.pasta(so_404) / FM.marcador(_doi.nome_arquivo(dois[0]))).write_text(
         "HTTP 404\n", encoding="utf-8")
     _, _, vazio = _calado(lambda: SS.completa(so_404, cliente, gravar=True))
     _, _, sem_gravar = _calado(lambda: SS.completa(so_404, cliente))
@@ -1362,7 +1362,7 @@ def _completar(cx, g, biblioteca, colecao, sementes):
             and not (restauracao.exists() and any(restauracao.iterdir())),
             f"{vazio[-80:]!r} {sorted(restauracao.glob('*')) if restauracao.exists() else []}")
 
-    pasta = OA.pasta(cx)
+    pasta = FM.pasta(cx)
     pasta.mkdir(parents=True, exist_ok=True)
     for d in dois[:3]:
         (pasta / _doi.nome_arquivo(d)).write_text(json.dumps(resp), encoding="utf-8")
@@ -1374,7 +1374,7 @@ def _completar(cx, g, biblioteca, colecao, sementes):
             and "10.9999/autoteste.fora" in saida, f"{cod.name} {msgs[:1]}")
     acoes, _, _ = SS.plano(ZP.le_copia(cx.config.caminho("temporarios.zotero")).get("itens") or [],
                           cx.config.valor("metadados.campos"),
-                          OA.respostas_gravadas(cx, dois), set(dois))
+                          FM.respostas_gravadas(cx, dois), set(dois))
     primeira = next((x for x in acoes if x["campos"]["doi"] == dois[0]), None)
     g.testa("resumo já preenchido fica fora do plano; as palavras-chave vazias entram",
             primeira is not None and primeira["resumo"] is None
@@ -1550,8 +1550,8 @@ def _complementar_busca(cx, g, biblioteca, colecao, sementes):
             and not any(urllib.parse.urlparse(p[1]).netloc == "api.crossref.org"
                         for p in externos(srv_lim.pedidos))
             and any(ordenados[1] in m and "429" in m and "restantes" in m for m in msgs)
-            and OA.estado(cx_lim, OA.OPENALEX, ordenados[0])[0] == "resposta"
-            and OA.estado(cx_lim, OA.OPENALEX, ordenados[1])[0] == "não consultada",
+            and FM.estado(cx_lim, FM.OPENALEX, ordenados[0])[0] == "resposta"
+            and FM.estado(cx_lim, FM.OPENALEX, ordenados[1])[0] == "não consultada",
             f"{cod.name} {msgs[:1]}")
 
     # Campo não pedido não é consultado nem gravado.

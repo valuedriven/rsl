@@ -18,6 +18,7 @@ from ..coerencia import relatos_estruturais
 from ..geracao import diferencas, esperada
 from ..markdown import normaliza_termo
 from ..erros import Uso
+from ..integracoes import tematres as TM
 from ..saida import Saida
 from ..termos import registro as R
 from ..termos.planejamento import automaticos
@@ -918,7 +919,7 @@ def relatorio(ctx, g):
                       ("suggestDetails", {("u", "suggestDetails", "tesauro"):
                                           preferido("tesauros", 7)})):
         chamar, _ = rede_falsa(resp)
-        campos = C.consulta_termo("tesauro", inst, C.Rede(chamar, pausa=0), idioma="pt")
+        campos = C.consulta_termo("tesauro", inst, TM.Rede(chamar, pausa=0), idioma="pt")
         g.testa(f"casamento pela forma base ({via}): 'tesauro' casa com o descritor 'tesauros' "
                 f"do instrumento e recebe a recomendação descritor",
                 campos.get("recomendacao") == R.REC_DESCRITOR
@@ -927,14 +928,14 @@ def relatorio(ctx, g):
         C.variante_de_numero = lambda *a, **k: (lambda x, y: False)
         try:
             chamar, _ = rede_falsa(resp)
-            sem = C.consulta_termo("tesauro", inst, C.Rede(chamar, pausa=0), idioma="pt")
+            sem = C.consulta_termo("tesauro", inst, TM.Rede(chamar, pausa=0), idioma="pt")
         finally:
             C.variante_de_numero = original
         g.testa(f"sem o casamento pela forma base ({via}), 'tesauro' ficaria sem recomendação "
                 f"(o caso falharia)", not sem.get("recomendacao"), f"{sem}")
     chamar, _ = rede_falsa({("u", "search", "tesauro"): preferido("tesauro", 8),
                             ("u", "search", "tesauros"): preferido("tesauros", 7)})
-    campos = C.consulta_termo("tesauro", inst, C.Rede(chamar, pausa=0), idioma="pt")
+    campos = C.consulta_termo("tesauro", inst, TM.Rede(chamar, pausa=0), idioma="pt")
     g.testa("casamento pela grafia vem antes da variante de número",
             campos.get("termos_localizados") == ["tesauro (tbci)"], f"{campos}")
     tab = {"faceta": "FCT1", "idioma": "pt", "termo_informado": "tesauro", "consultado_em": "x",
