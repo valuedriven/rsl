@@ -11,7 +11,7 @@ from ..config import relativo
 from ..dados import CMD_IMPORTAR
 from ..erros import DadosInvalidos, Reprovado
 from ..markdown import normaliza
-from ..adaptadores import le_arquivo
+from ..adaptadores import le_exportacao
 from .registro_toml import le as le_toml
 
 STATUS_VALIDOS = ("valida", "divergente_justificada")
@@ -67,7 +67,7 @@ def registros_da_consulta(c, memo=None):
     mtime dentro do cálculo."""
     if vazia(c):
         return []
-    return le_arquivo(exige_exportacao(c), memo=memo)
+    return le_exportacao(exige_exportacao(c), memo=memo)
 
 
 def estado_gravado(e):

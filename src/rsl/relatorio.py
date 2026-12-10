@@ -6,7 +6,7 @@ from . import config as _config
 from .integracoes.zotero.copia import origem_das_sementes
 from .config import rotulo
 from .erros import ProtocoloInvalido
-from .adaptadores import forma_execucao
+from .adaptadores import da_base
 from .leitura import endereco, referencia
 from .saida import Saida
 
@@ -41,7 +41,7 @@ def execucao_dos_procedimentos(ctx, d):
     saida = []
     for b in d["bases"]:
         try:
-            valor = forma_execucao(ctx, d, b["sigla"])
+            valor = da_base(ctx, d, b["sigla"]).forma_execucao
         except (ProtocoloInvalido, OSError) as e:
             valor = f"ILEGÍVEL — {e}"
         saida.append((f"execucao.{b['sigla']}", valor, f"fonte {b['fonte']}"))

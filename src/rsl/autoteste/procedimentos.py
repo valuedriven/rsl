@@ -2188,12 +2188,7 @@ def referencias(ctx, g):
             def resolve(self, sd_, k_, c):
                 r = super().resolve(sd_, k_, c)
                 return dict(r, texto=c.get("expressao") or r["texto"])
-        original = SO.Composicao
-        SO.Composicao = Referencia
-        try:
-            texto_ref = gravado()
-        finally:
-            SO.Composicao = original
+        texto_ref = _registro_capturado(cx.com_composicao(Referencia), sigla, sd, n, k)
         g.testa(f"com o registro gravando a referência, o caso falharia [{sigla}]",
                 texto_ref is not None and texto_ref != bloco, f"{texto_ref!r}")
 
@@ -2363,12 +2358,8 @@ def restricao_as_sementes(ctx, g):
             r = super().resolve(sd_, k_, c)
             return dict(r, texto="grupo das sementes") if (sd_ == sd0
                                                            and k_ == k0 + 1) else r
-    original = SO.Composicao
-    SO.Composicao = SemResolucao
-    try:
-        texto_des = _registro_capturado(com_fonte(ctx, sigla, dado1), sigla, sd0, n1, k0)
-    finally:
-        SO.Composicao = original
+    texto_des = _registro_capturado(com_fonte(ctx, sigla, dado1).com_composicao(SemResolucao),
+                                    sigla, sd0, n1, k0)
     g.testa(f"com o registro gravando o grupo por resolver, o caso falharia [{sigla}]",
             texto_des != r1["texto"], f"{(texto_des or '')[-100:]!r}")
 

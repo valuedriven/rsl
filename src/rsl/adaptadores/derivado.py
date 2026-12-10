@@ -56,20 +56,21 @@ def _chave_derivacao(ctx, d, sigla, flexao):
     })
 
 
-def base_derivada(ctx, d, sigla, flexao=True, composicao=None, memo=None):
+def base_derivada(ctx, d, sigla, flexao=True, memo=None):
     """O derivado de uma base: facetas, critérios, expressões, execução e declaração.
-    `composicao` substitui a classe compositora (o autoteste injeta defeito por aqui).
 
     Com a composição padrão, o resultado fica no memo do contexto pela chave de conteúdo;
     a chave viaja no próprio derivado (`_memo_chave`) para que a cobertura possa reusar o
-    mesmo cálculo. Compositor injetado não entra no cache: o resultado não é o da fonte.
+    mesmo cálculo. Compositor entregue no contexto (`com_composicao`) não entra no cache: o
+    resultado não é o da fonte.
     """
     memo = memo if memo is not None else getattr(ctx, "memo", None)
-    if composicao is not None or memo is None:
-        return _constroi_base(ctx, d, sigla, flexao, composicao)
+    classe = getattr(ctx, "composicao", None) or Composicao
+    if classe is not Composicao or memo is None:
+        return _constroi_base(ctx, d, sigla, flexao, classe)
     chave = _chave_derivacao(ctx, d, sigla, flexao)
     base = memo.pega("base_derivada", chave,
-                     lambda: _constroi_base(ctx, d, sigla, flexao, None))
+                     lambda: _constroi_base(ctx, d, sigla, flexao, classe))
     base["_memo_chave"] = chave
     base["_memo"] = memo
     return base

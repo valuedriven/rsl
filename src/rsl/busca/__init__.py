@@ -95,11 +95,11 @@ class Busca:
         Lido das fontes na primeira consulta e guardado. Base cuja fonte não se lê não entra:
         o comando que a usar já falha ao lê-la."""
         if self._bases_recorte_local is None:
-            from ..adaptadores import le_fonte                            # noqa: PLC0415
+            from ..adaptadores import da_base                            # noqa: PLC0415
             siglas = set()
             for base in self.d["bases"]:
                 try:
-                    fonte = le_fonte(self.ctx, self.d, base["sigla"])
+                    fonte = da_base(self.ctx, self.d, base["sigla"]).fonte
                 except ErroRSL:
                     continue
                 if any(c["destino"] == G.DESTINO_LOCAL

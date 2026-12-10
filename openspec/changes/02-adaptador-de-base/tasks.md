@@ -18,12 +18,12 @@
 
 ## 3. Interface por sigla
 
-- [ ] 3.1 `adaptadores.da_base` e as operações de pacote (decisão 2); `composicao_da_base` e
+- [x] 3.1 `adaptadores.da_base` e as operações de pacote (decisão 2); `composicao_da_base` e
       `base_derivada` absorvidos; `coerencia`, `dados`, `relatorio`, `cobertura`,
       `sondagens`, `busca/*` e `avaliacao/registro` usando só `rsl.adaptadores`
-- [ ] 3.2 Compositor no `Contexto` com `com_composicao` (decisão 3); `sondagens.py` sem
+- [x] 3.2 Compositor no `Contexto` com `com_composicao` (decisão 3); `sondagens.py` sem
       `Composicao` direta; parâmetro `composicao=` retirado
-- [ ] 3.3 Autoteste aprovado, com o reuso do memo do derivado ainda conferido em
+- [x] 3.3 Autoteste aprovado, com o reuso do memo do derivado ainda conferido em
       `autoteste/derivado`
 
 ## 4. Autoteste pela interface

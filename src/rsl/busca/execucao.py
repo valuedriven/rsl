@@ -12,12 +12,12 @@ from ..integracoes.zotero import biblioteca as ZB
 from ..config import RAIZ, relativo
 from ..erros import DadosInvalidos, ErroRSL, FonteExterna, Recusas, Reprovado, Uso
 from ..geracao import grava_atomico
-from ..adaptadores import composicao_da_base
+from ..adaptadores import da_base
 from ..saida import Saida
 from . import Busca
 from .copias import baixa_execucao
 from .importacao import importa
-from ..adaptadores import le_arquivo
+from ..adaptadores import le_exportacao
 from .registro_toml import grava as grava_toml
 from .registro import (consultas_todas, exige_ativa, le_registro,
                        identificador_execucao, recalcula_par, versao_ativa, vazia)
@@ -58,7 +58,7 @@ def _filtros(pares, sem_filtro=False):
 
 def _texto_vigente(b, sigla, expressao):
     """O texto da expressão na fonte da base, como padrão quando `--texto` não vem."""
-    _, comp = composicao_da_base(b.ctx, b.d, sigla)
+    comp = da_base(b.ctx, b.d, sigla).composicao
     return comp.texto_da_expressao(expressao)
 
 
@@ -491,7 +491,7 @@ def prepara(b, base, expressao, arquivo, retorno, data_hora=None, justificar="",
             caminho = pathlib.Path.cwd() / caminho
         if not caminho.exists():
             raise DadosInvalidos(f"Arquivo não encontrado: {arquivo}")
-        regs = le_arquivo(caminho)
+        regs = le_exportacao(caminho)
         if not regs:
             raise DadosInvalidos(f"Nenhum registro legível em {arquivo}. Nada foi registrado.")
 

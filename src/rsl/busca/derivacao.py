@@ -78,8 +78,8 @@ def vocabulario_da_base(b, sigla):
     A composição vem do derivado da base, que o memo do contexto guarda pela chave de
     conteúdo; o vocabulário fica na mesma chave, e a flexão indecidível continua a reprovar
     como em `composicao_da_base`."""
-    from ..adaptadores import base_derivada                            # noqa: PLC0415
-    base = base_derivada(b.ctx, b.d, sigla)
+    from ..adaptadores import da_base                                # noqa: PLC0415
+    base = da_base(b.ctx, b.d, sigla).derivado
     comp = base["comp"]
     if comp.indecidiveis:
         raise Reprovado(f"{sigla}: flexão indecidível — " + "; ".join(
