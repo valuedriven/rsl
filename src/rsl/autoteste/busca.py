@@ -2674,13 +2674,23 @@ def copias_conferidas(ctx, g):
                 cod == Saida.OK and ris_baixados() == antes_b
                 and ultimo().get("estado") == "atualizada", f"{cod.name} {erro}")
 
-        # --force baixa de novo mesmo com a cópia atualizada.
+        # --force baixa de novo mesmo com a cópia atualizada, e só a cópia de execução: o
+        # instantâneo das sementes fica intacto e não recebe pedido.
+        caminho_sementes = cx.config.caminho("temporarios.zotero")
+        sementes_antes = caminho_sementes.read_bytes()
+        pedidos_antes = len(fake.pedidos)
         antes_b = ris_baixados()
         cod, saida, erro = confere(force=True)
+        sementes_depois = caminho_sementes.read_bytes()
         g.testa("--force baixa de novo a cópia atualizada, com o motivo 'forçada'",
                 cod == Saida.OK and ris_baixados() == antes_b + 1
                 and ultimo().get("estado") == "baixada"
                 and "--force" in ultimo().get("motivo", ""), f"{cod.name} {erro}")
+        g.testa("--force não baixa nem regrava o instantâneo das sementes",
+                sementes_depois == sementes_antes
+                and not any(f"collections/{cx.config.valor('zotero.seeds_collection')}"
+                            in caminho for _, caminho, _ in fake.pedidos[pedidos_antes:]),
+                f"{len(fake.pedidos) - pedidos_antes} pedido(s)")
 
         # Download interrompido: nada se grava, o marcador anterior fica.
         antes_marca, _ = M.le(cache)

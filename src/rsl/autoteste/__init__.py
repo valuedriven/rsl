@@ -260,6 +260,8 @@ def grupos():
         ("regra do et al.", "sementes", sementes.et_al),
         ("ensaio seco por campo", "sementes", sementes.ensaio),
         ("Zotero e OpenAlex, com servidor simulado", "zotero", zotero.casos),
+        ("leitura das sementes: viva e instantâneo", "zotero",
+         zotero.leitura_das_sementes),
         ("sincronização das sementes, com servidor simulado", "sementes",
          sincronizacao.casos),
         ("leitura estrutural que aprova", "protocolo", protocolo.estrutural),

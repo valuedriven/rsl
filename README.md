@@ -53,8 +53,9 @@ na biblioteca de grupo, e fica fora do controle de versão: na variável de ambi
 `ZOTERO_API_KEY` ou, na falta dela, na linha `ZOTERO_API_KEY=<chave>` do `.env` da raiz. O
 `.env` tem de estar no `.gitignore`; se não estiver, a leitura é recusada com CONFIGURACAO. A
 chave nunca se grava em arquivo versionado nem se imprime, e em relato aparecem só os quatro
-últimos caracteres. Na via `web`, sem a chave, os subcomandos que acessam o Zotero saem com CONFIGURACAO e
-os demais funcionam, porque leem a cópia da coleção em `[temporarios] zotero`, sem rede. Antes de
+últimos caracteres. Por padrão, os subcomandos leem a coleção de sementes viva do Zotero; na via
+`web`, isso exige a chave, e sem ela o comando sai com CONFIGURACAO. Com `--copia`, o comando
+lê o instantâneo de `[temporarios] zotero`, sem rede e sem chave. Antes de
 `sementes sincronizar` pela via `web`, sincronizar o cliente do Zotero
 com o servidor: a API web não vê edição que o cliente ainda não enviou ao servidor.
 
@@ -77,20 +78,26 @@ curl -d '{ "appName": "<nome da aplicação>" }' -H "Content-Type: application/j
 Os dois valores vão para o `.env` (`ZOTERO_SERVER_ID=…` e `ZOTERO_LOCAL_API_KEY=…`), nunca
 para arquivo versionado nem para a conversa com o agente.
 
-### Cópia conferida, `--force` e complemento
+### Leitura viva, `--copia`, `--force` e complemento
 
 O Zotero é a fonte única dos dados dos estudos. As sementes e os registros das execuções
-saem das coleções dele; a cópia em `[temporarios]` é cache de leitura, não se edita. As
-palavras-chave do estudo ficam nas etiquetas do item: as automáticas, criadas na importação,
-e as de trabalho, criadas pelo pesquisador, convivem no mesmo campo; o item com qualquer
-etiqueta conta como tendo palavras-chave, e o complemento não acrescenta as da OpenAlex.
+saem das coleções dele; o instantâneo das sementes em `[temporarios]` é cache de leitura, não se
+edita e não substitui a coleção viva. Por padrão, os subcomandos leem a coleção de sementes
+viva e, se ela não responder, saem com FONTE_EXTERNA, sem cair no instantâneo. Com `--copia`,
+leem o instantâneo de `[temporarios] zotero`, sem rede; sem ele, saem com DADOS. O instantâneo é
+produzido só por `sementes sincronizar --gravar`, que lê a coleção viva e, depois, as etapas
+seguintes leem o arquivo recém-gravado. As palavras-chave do estudo ficam nas etiquetas do item:
+as automáticas, criadas na importação, e as de trabalho, criadas pelo pesquisador, convivem no
+mesmo campo; o item com qualquer etiqueta conta como tendo palavras-chave, e o complemento não
+acrescenta as da OpenAlex.
 
-Antes de ler uma cópia, os subcomandos de análise conferem se ela corresponde à coleção viva,
-em dois níveis: a versão da biblioteca (`If-Modified-Since-Version`) e o mapa de versões da
-coleção. Só o que mudou é baixado, e o marcador `<arquivo>.versao.json` guarda biblioteca,
-coleção, via, versão de cada item e a data da leitura e da verificação; uma mudança em outra
-coleção reaproveita a cópia sem baixar. Os subcomandos de análise aceitam `--force`, que baixa
-de novo mesmo com a cópia atualizada. `execucoes importar` grava a cópia baixada da coleção com
+Antes de ler uma cópia de execução, os subcomandos de análise conferem se ela corresponde à
+coleção viva, em dois níveis: a versão da biblioteca (`If-Modified-Since-Version`) e o mapa de
+versões da coleção. Só o que mudou é baixado, e o marcador `<arquivo>.versao.json` guarda
+biblioteca, coleção, via, versão de cada item e a data da leitura e da verificação; uma mudança
+em outra coleção reaproveita a cópia sem baixar. Os subcomandos de análise aceitam `--force`,
+que baixa de novo as cópias de execução mesmo com elas atualizadas; `--force` não baixa nem
+regrava o instantâneo das sementes. `execucoes importar` grava a cópia baixada da coleção com
 marcador, em vez da exportação da base, e `execucoes obter` recompõe o cache pela mesma via.
 
 `registros complementar` preenche no item do Zotero os campos vazios de resumo, palavras-chave e
@@ -265,7 +272,7 @@ das fontes externas e o que se regenera. Num clone, ausentes.
 | --- | --- | --- | --- |
 | `[temporarios] pasta` | saída e cache | também o manifesto da consulta manual dos termos (`consulta_manual_termos_<AAAAMMDD-HHMMSS>.md`: a requisição interrompida e as restantes, com termo, faceta, idioma, instrumento, tarefa e URL; passivo) e as exportações usadas nas sondagens (`sondagens/<sigla>/`, identificadas pelo SHA-256 no resultado registrado) | `termos buscar --gravar`, só na falha de fonte externa; pesquisador, ao exportar |
 | `[temporarios] execucoes` | cache | cópia de cada execução baixada da coleção do Zotero, por base e identificador, com o marcador `.versao.json` ao lado; conferida em dois níveis e recomposta por `execucoes obter` | `execucoes importar`; `execucoes obter` |
-| `[temporarios] zotero` | cache | cópia da coleção de sementes, lida pelos comandos de análise em vez do Zotero, com marcador `.versao.json` ao lado | `sementes sincronizar --gravar` |
+| `[temporarios] zotero` | cache | instantâneo da coleção de sementes, lido só com `--copia` e sem conferência de versão, com marcador `.versao.json` ao lado | `sementes sincronizar --gravar` |
 | `[temporarios] metadados` | cache | respostas brutas da OpenAlex e do Crossref por semente, nomeadas pelo DOI | `sementes sincronizar`; `registros complementar` |
 | `[temporarios] restauracao` | cache | pontos de restauração do alvo, gravados antes da primeira escrita de `sementes sincronizar --gravar` e de `registros complementar --gravar` | os mesmos |
 | `[saidas] registros` | saída | registros com pertinência e marcas, inclusive a marca `duplicata_de` da primeira passagem | `registros derivar` |
@@ -297,11 +304,12 @@ este repositório.
 | `[execucao] registro` | **resultados da execução das consultas** nas bases: identificador, expressão, texto, filtros, data e hora, retorno, registros lidos, coleção e `estado` de cada execução | decisão; ação por fazer |
 | bloco de resultados do `sondagens.toml` da pasta da base | **resultados das sondagens de sintaxe** — `[[resultados]]`, com selo, por `sondagem executar`: consultas, retornos, mensagem da interface, data e hora, leitura, observação e, quando há, a exportação (nome, SHA-256 e contagens); o resultado registrado é a evidência da sondagem | decisão; ação por fazer; edição à mão (o selo a reprova) |
 
-A cópia da coleção do Zotero (`[temporarios] zotero`) e as respostas da OpenAlex e do Crossref
+O instantâneo da coleção do Zotero (`[temporarios] zotero`) e as respostas da OpenAlex e do Crossref
 (`[temporarios] metadados`) não são registro de decisão nem de execução das buscas: são cache de
 dado de semente lido de fonte externa, na pasta de temporários, fora do controle de versão.
-O Zotero é a fonte; clone novo refaz a cópia e as respostas com
-`sementes sincronizar --gravar`, e as análises imprimem a versão e a data e hora da cópia lida. Do
+O Zotero é a fonte; clone novo refaz o instantâneo e as respostas com
+`sementes sincronizar --gravar`, e as análises imprimem a origem: a versão e a data e hora da
+coleção viva, ou a data e hora do instantâneo com `--copia`. Do
 conjunto-semente, só o juízo do pesquisador (`[protocolo] sementes`) é versionado. Nenhum dos
 três registros os transcreve.
 
@@ -356,7 +364,7 @@ três registros os transcreve.
   consulta não é versionada, e a evidência vale até o parecer.
 - **Saídas de geração** — a tabela "Strings de busca por faceta" do protocolo (STR
   visual), o `procedimento.md` de cada base, o bloco do catálogo de apoio no fim do guia e a
-  cópia da coleção de sementes — não se editam à mão: altera-se a fonte (quadro
+  instantâneo da coleção de sementes — não se editam à mão: altera-se a fonte (quadro
   terminológico, pasta da base, guia, Zotero) e regenera-se, na ordem que
   o guia de procedimentos (`[protocolo] guia`) dá para cada passo. Saída editada à mão ou defasada da fonte
   reprova em `documentos validar` ou `catalogo gerar`.

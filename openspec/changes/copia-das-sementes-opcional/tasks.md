@@ -51,14 +51,14 @@
 
 ## 4. Autoteste e documentação
 
-- [ ] 4.1 Acrescentar ao autoteste os casos: leitura viva padrão, sem criar arquivo; leitura
+- [x] 4.1 Acrescentar ao autoteste os casos: leitura viva padrão, sem criar arquivo; leitura
   viva com Zotero desligado dá FONTE_EXTERNA; `--copia` com o Zotero desligado lê o
   instantâneo; `--copia` sem instantâneo dá DADOS; `--copia` com instantâneo de outra coleção
   dá DADOS; `--force` não toca o instantâneo. Verificação: `autoteste executar` passa com os
   casos novos.
-- [ ] 4.2 Desligar cada regra numa cópia do projeto e confirmar que os casos de 4.1
+- [x] 4.2 Desligar cada regra numa cópia do projeto e confirmar que os casos de 4.1
   reprovam. Verificação: a execução falha nos casos esperados; religar e voltar a passar.
-- [ ] 4.3 Atualizar o `README.md` nas seções "Cópia conferida, `--force` e complemento",
+- [x] 4.3 Atualizar o `README.md` nas seções "Cópia conferida, `--force` e complemento",
   "Temporários" e nos trechos que dizem que os demais comandos leem a cópia sem rede: o
   padrão passa a exigir o Zotero, `--copia` mantém o trabalho offline e
   `sementes sincronizar --gravar` produz o instantâneo. Verificação: nenhum trecho promete
