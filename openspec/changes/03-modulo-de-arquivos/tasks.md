@@ -1,6 +1,6 @@
 ## 1. Preparação
 
-- [ ] 1.1 Conferido que a 02 está arquivada no `main`; branch `03-modulo-de-arquivos` e
+- [x] 1.1 Conferido que a 02 está arquivada no `main`; branch `03-modulo-de-arquivos` e
       worktree `../rsl-arquivos`, a partir do `main` (`OPENCODE.md`, "Git das changes");
       `autoteste executar` aprovado como linha de base e saídas de referência de `documentos
       validar`, `dados validar`, `base gerar --copia` (sem `--gravar`) e `projeto mostrar --copia`
