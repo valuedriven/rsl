@@ -10,12 +10,12 @@ import pathlib
 import tempfile
 import tomllib
 
-from .. import fonte as F
+from ..adaptadores import pasta as F
 from .. import gramatica as G
 from .. import sondagens as SO
 from ..config import Configuracao
-from ..fonte import ordem_das_sondagens
-from ..procedimentos import Composicao, sondagens_que_bloqueiam
+from ..adaptadores import ordem_das_sondagens
+from ..adaptadores import Composicao, sondagens_que_bloqueiam
 from ..saida import Saida
 from . import temporarios_em
 from .fontes import com_fonte, fonte_de

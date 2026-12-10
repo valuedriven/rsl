@@ -30,7 +30,7 @@ class Contexto:
     def __init__(self, cfg, texto=None, procedimentos=None, sementes=None, fontes=None,
                  termos=None, consultas=_NAO_LIDA, zotero=None,
                  avaliacao=_NAO_LIDA, caminho_sementes=None, memo=None, arquivos=None,
-                 relato=_NAO_LIDA, copia=None, saida=None, adapters=None):
+                 relato=_NAO_LIDA, copia=None, saida=None, adapters=None, composicao=None):
         self.config = cfg
         # `copia`: lê o instantâneo de `[temporarios] zotero` em vez da coleção viva.
         # `saida`: destino do relato de origem (o stderr quando o comando emite --json).
@@ -53,6 +53,8 @@ class Contexto:
         self._protocolo = None
         self._relato = relato
         self._adapters = dict(adapters or {})
+        # Classe compositora da base; `None` deixa o padrão de `adaptadores.da_base`.
+        self.composicao = composicao
 
     @classmethod
     def carrega(cls, caminho_config=None, copia=None, saida=None):
@@ -307,7 +309,8 @@ class Contexto:
                  "zotero": self._zotero,
                  "avaliacao": self._avaliacao, "caminho_sementes": self._caminho_sementes,
                  "memo": self.memo, "relato": self._relato,
-                 "copia": self.copia, "saida": self._saida, "adapters": self._adapters}
+                 "copia": self.copia, "saida": self._saida, "adapters": self._adapters,
+                 "composicao": self.composicao}
         atual.update(mudou)
         return Contexto(**atual)
 
@@ -359,6 +362,13 @@ class Contexto:
                                    ("tematres", tematres)) if v is not None}
         nova = self._copia(adapters={**self._adapters, **novos})
         nova._protocolo = self._protocolo        # as integrações não mudam o protocolo lido
+        return nova
+
+    def com_composicao(self, Classe):
+        """Cópia com a classe compositora da base no lugar do padrão (`Composicao`); o
+        compositor entregue fica fora do memo do derivado."""
+        nova = self._copia(composicao=Classe)
+        nova._protocolo = self._protocolo
         return nova
 
     def com_avaliacao(self, texto):

@@ -1,15 +1,17 @@
 """O derivado de cada base: a estrutura que as conferências e a busca leem.
 
-O derivado vem da fonte do procedimento de busca (`fonte.py`) e da composição dos blocos
-(`procedimentos.py`), e nunca do markdown gerado, que se confere só por igualdade. O campo e
+O derivado vem da fonte do procedimento de busca (`pasta.py`) e da composição dos blocos
+(`composicao.py`), e nunca do markdown gerado, que se confere só por igualdade. O campo e
 o filtro de cada bloco vêm de `[composicao]` e de `[[criterios]]`: nada aqui reconhece campo
 nem filtro pelo texto.
 """
 
-from . import gramatica as G
-from .erros import ProtocoloInvalido
-from .fonte import le_fonte
-from .memo import digest
+from .. import gramatica as G
+from ..erros import ProtocoloInvalido
+from ..memo import digest
+from .composicao import Composicao
+from .pasta import le_fonte
+
 
 MODOS_EXECUCAO = G.FORMAS_EXECUCAO
 MODO_CURADA = "curada"
@@ -54,30 +56,30 @@ def _chave_derivacao(ctx, d, sigla, flexao):
     })
 
 
-def base_derivada(ctx, d, sigla, flexao=True, composicao=None, memo=None):
+def base_derivada(ctx, d, sigla, flexao=True, memo=None):
     """O derivado de uma base: facetas, critérios, expressões, execução e declaração.
-    `composicao` substitui a classe compositora (o autoteste injeta defeito por aqui).
 
     Com a composição padrão, o resultado fica no memo do contexto pela chave de conteúdo;
     a chave viaja no próprio derivado (`_memo_chave`) para que a cobertura possa reusar o
-    mesmo cálculo. Compositor injetado não entra no cache: o resultado não é o da fonte.
+    mesmo cálculo. Compositor entregue no contexto (`com_composicao`) não entra no cache: o
+    resultado não é o da fonte.
     """
     memo = memo if memo is not None else getattr(ctx, "memo", None)
-    if composicao is not None or memo is None:
-        return _constroi_base(ctx, d, sigla, flexao, composicao)
+    classe = getattr(ctx, "composicao", None) or Composicao
+    if classe is not Composicao or memo is None:
+        return _constroi_base(ctx, d, sigla, flexao, classe)
     chave = _chave_derivacao(ctx, d, sigla, flexao)
     base = memo.pega("base_derivada", chave,
-                     lambda: _constroi_base(ctx, d, sigla, flexao, None))
+                     lambda: _constroi_base(ctx, d, sigla, flexao, classe))
     base["_memo_chave"] = chave
     base["_memo"] = memo
     return base
 
 
-def _constroi_base(ctx, d, sigla, flexao, composicao):
-    from .procedimentos import Composicao                           # noqa: PLC0415
+def _constroi_base(ctx, d, sigla, flexao, classe):
     b = base_de(d, sigla)
     fonte = le_fonte(ctx, d, sigla)
-    comp = (composicao or Composicao)(ctx, d, fonte, flexao=flexao)
+    comp = classe(ctx, d, fonte, flexao=flexao)
     dado = fonte["dado"]
     facetas = []
     for fid, s in comp.strings.items():

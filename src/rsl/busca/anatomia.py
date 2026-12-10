@@ -19,12 +19,12 @@ from .. import doi as _doi
 from .. import gramatica as G
 from ..config import RAIZ, relativo
 from ..erros import DadosInvalidos, Reprovado, Uso
-from ..procedimentos import composicao_da_base, grupo_de_dois
+from ..adaptadores import da_base, grupo_de_dois
 from ..saida import Saida
 from . import Busca
 from .copias import relata_status
 from .recuperacao import casa_sementes
-from .leitores import le_arquivo
+from ..adaptadores import le_exportacao
 from .registro import carrega_consultas
 from .sensibilidade import registros_da_expressao
 
@@ -80,7 +80,8 @@ def monta_niveis(b, sigla, sementes):
     trazer para ser lida.
     Base sem `[composicao] doi` ou com a expressão de controle/executada particionada reprova.
     """
-    fonte, comp = composicao_da_base(b.ctx, b.d, sigla)
+    base = da_base(b.ctx, b.d, sigla)
+    fonte, comp = base.fonte, base.composicao
     modelo = fonte.get("doi")
     if not modelo:
         raise Reprovado(f"{sigla}: a fonte não declara `[composicao] doi`; sem o modelo da "
@@ -285,7 +286,7 @@ def _resultados(sigla, niveis, lidos, retornos, exportacoes, data_hora, sementes
             if not arq.exists():
                 raise DadosInvalidos(f"nível {numero}: exportação {exportacoes[numero]!r} "
                                      f"não existe")
-            regs = le_arquivo(arq)
+            regs = le_exportacao(arq)
             if len(regs) != k:
                 raise DadosInvalidos(f"nível {numero}: retorno {k} e {len(regs)} registro(s) "
                                      f"lido(s) de {relativo(arq)}")

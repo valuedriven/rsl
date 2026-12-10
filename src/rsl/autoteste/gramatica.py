@@ -14,9 +14,9 @@ import copy
 from .. import gramatica as G
 from ..coerencia import conferir
 from ..dados import problemas_sondagens_registradas
-from ..fonte import valida_esquema
+from ..gramatica import valida_esquema
 from ..saida import Saida
-from ..fonte import selo_de
+from ..adaptadores import selo_de
 from .fontes import com_fonte, fonte_de, registro_com_sondagem, selado
 from .textos import FORA_DA_FORMA, itens_toml, linhas_do_trecho, sub_na_linha, toml_de
 

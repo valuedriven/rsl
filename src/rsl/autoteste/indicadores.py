@@ -31,7 +31,7 @@ from ..config import Configuracao
 from ..contexto import Contexto
 from ..erros import DadosInvalidos, ErroRSL
 from ..memo import Memo, le_toml
-from ..procedimentos import composicao_da_base
+from ..adaptadores import da_base
 from ..saida import Saida
 from .busca import _em_cache, _ris, _ris_sim, _roda_analise
 from . import dado_protocolo as DP, resultado
@@ -94,7 +94,7 @@ def _sintetico(ctx, g):
     for base in b0.d["bases"]:
         sigla = base["sigla"]
         try:
-            _, comp = composicao_da_base(ctx, b0.d, sigla)
+            comp = da_base(ctx, b0.d, sigla).composicao
             vocab = carrega_facetas(b0, [sigla])[sigla]
             break
         except ErroRSL as e:
@@ -403,7 +403,7 @@ def _sintetico(ctx, g):
         achado = None
         for base_d in b0.d["bases"]:
             try:
-                _, cpart = composicao_da_base(ctx, b0.d, base_d["sigla"])
+                cpart = da_base(ctx, b0.d, base_d["sigla"]).composicao
             except ErroRSL:
                 continue
             for ident, e in cpart.expressoes.items():

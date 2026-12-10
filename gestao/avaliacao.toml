@@ -176,7 +176,7 @@ modulo = "rsl/geracao.py"
 id = "ADP"
 nome = "Adaptador por base (composição da consulta)"
 fonte = "codigo"
-modulo = "rsl/procedimentos.py"
+modulo = "rsl/adaptadores/composicao.py"
 
 # ------------------------------------------------------------------ componentes de artefato
 [[componentes]]

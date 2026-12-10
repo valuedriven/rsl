@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from .. import gramatica as G
 from ..config import RAIZ, relativo
 from ..erros import DadosInvalidos, ProtocoloInvalido
-from ..fonte import valida_esquema
+from ..gramatica import valida_esquema
 from . import etapa as E
 from . import registro as R
 from ..memo import le_toml

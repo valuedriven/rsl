@@ -20,7 +20,7 @@ import sys
 from .. import gramatica as G
 from ..erros import DadosInvalidos
 from ..memo import digest
-from ..procedimentos import composicao_da_base
+from ..adaptadores import da_base
 from . import Busca
 from .copias import bibliotecas_conferidas, relata_status
 from .recuperacao import avalia_recuperacao, recupera_sementes
@@ -70,7 +70,7 @@ def _textos_vigentes(b, cache, sigla, expr):
     desligar o tratamento da partição e provar que o caso falharia."""
     if sigla not in cache:
         try:
-            cache[sigla] = composicao_da_base(b.ctx, b.d, sigla)[1]
+            cache[sigla] = da_base(b.ctx, b.d, sigla).composicao
         except Exception:                                           # noqa: BLE001
             cache[sigla] = None
     comp = cache[sigla]

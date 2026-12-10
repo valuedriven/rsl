@@ -237,7 +237,8 @@ def registro_coerente(d, extras=(), atuais=None, caminhos=None):
 
 
 def grupos():
-    from . import (arquivos_protocolo, gravadores_protocolo, atualizacao, avaliacao, busca, catalogo, configuracao,
+    from . import (adaptadores, arquivos_protocolo, gravadores_protocolo, atualizacao, avaliacao,
+                   busca, catalogo, configuracao,
                    dados, derivado, entidades, geracao, gramatica, indicadores, interface, lote,
                    nomes_antigos, procedimentos, protocolo, protocolo_legivel, sementes, sincronizacao,
                    rede, validacao,
@@ -353,6 +354,8 @@ def grupos():
         ("nome do papel declarado uma vez", "nomes-antigos", nomes_antigos.papel_sem_literal),
         ("garantia por construção da interface de comando", "interface", interface.casos),
         ("acesso à rede só em `integracoes/`", "interface", rede.casos),
+        ("só a interface do pacote de adaptadores é importada de fora", "interface",
+         adaptadores.casos),
         ("contagem dos casos não executados", "contagem", contagem),
     ]
 
@@ -366,8 +369,8 @@ def lastro_sintetico(ctx):
     reprová-la no documento real. O caso do bloqueio retira o lastro para prová-lo."""
     from .. import gramatica as G                                   # noqa: PLC0415
     from ..erros import ProtocoloInvalido, Reprovado                # noqa: PLC0415
-    from ..fonte import le_fonte                                    # noqa: PLC0415
-    from ..procedimentos import Composicao, gera_base               # noqa: PLC0415
+    from ..adaptadores import le_fonte                                    # noqa: PLC0415
+    from ..adaptadores import Composicao, gera_base               # noqa: PLC0415
     from .fontes import com_fonte, fonte_de, resultado_sintetico    # noqa: PLC0415
     d = ctx.protocolo()
     sinteticas = {}

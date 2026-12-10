@@ -12,7 +12,7 @@ from . import Busca
 from .composicao import satisfaz_em
 from .copias import relata_status
 from .derivacao import carrega_facetas, facetas_atingidas
-from .leitores import le_arquivo
+from ..adaptadores import le_exportacao
 from ..dados import CMD_IMPORTAR
 from .registro import (carrega_consultas, chave_dedup, coleta, consultas_do_corpus,
                        exige_vigentes, identifica, recorta_local, selecao_do_corpus)
@@ -54,7 +54,7 @@ def mede_divergencia(b, base, expr, caminho=None, saida=print):
         arq = pathlib.Path(caminho)
         if not arq.exists():
             raise DadosInvalidos(f"Arquivo não encontrado: {arq}")
-        regs = le_arquivo(arq)
+        regs = le_exportacao(arq)
         regs, _ = recorta_local(b, sigla, regs)
         origem = relativo(arq) if arq.is_absolute() else str(arq)
         data = pathlib.Path(arq).stat().st_mtime if arq.exists() else ""

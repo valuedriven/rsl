@@ -17,8 +17,7 @@ from . import config as _config
 from .config import RAIZ, relativo
 from .coerencia import Problema, Resultado, imprime_problemas, problemas_bases
 from .erros import DadosInvalidos, ProtocoloInvalido
-from .derivado import base_derivada
-from .fonte import le_fonte, linhas_da_prosa
+from .adaptadores import da_base, linhas_da_prosa
 from .markdown import normaliza
 from .saida import Saida
 
@@ -224,7 +223,7 @@ def _ids_das_sondagens(ctx, d):
     ids = {}
     for b in d["bases"]:
         try:
-            fonte = le_fonte(ctx, d, b["sigla"])
+            fonte = da_base(ctx, d, b["sigla"]).fonte
         except ProtocoloInvalido:
             continue
         ids[b["id"]] = {r.get("id") for r in fonte["resultados_registrados"]
@@ -235,7 +234,7 @@ def _ids_das_sondagens(ctx, d):
 def _textos_da_fonte(ctx, d, sigla):
     """[(onde, texto)] de toda a fonte da base: cada campo de texto e, nos campos de
     `[prosa]`, cada linha."""
-    fonte = le_fonte(ctx, d, sigla)
+    fonte = da_base(ctx, d, sigla).fonte
     saida = []
 
     def percorre(valor, caminho):
@@ -351,7 +350,7 @@ def problemas_sondagens_registradas(ctx, d):
     for b in d["bases"]:
         sigla = b["sigla"]
         try:
-            fonte = le_fonte(ctx, d, sigla)
+            fonte = da_base(ctx, d, sigla).fonte
         except ProtocoloInvalido:
             continue                      # a base já reprova pela leitura
         arquivo = fonte["arquivos"]["sondagens"]
@@ -648,7 +647,7 @@ def pendencias_artefatos(ctx):
     # recuperação das sementes, ou manter a perda e declará-la no relatório.
     for base in d["bases"]:
         try:
-            b = base_derivada(ctx, d, base["sigla"])
+            b = da_base(ctx, d, base["sigla"]).derivado
         except ProtocoloInvalido as e:
             linhas.append(f"[{base['sigla']}] procedimento de busca ilegível: {e}")
             continue

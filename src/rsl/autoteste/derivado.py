@@ -5,7 +5,7 @@ Os defeitos entram de dois modos:
 - na cópia em memória da fonte de uma base (`fontes.py`): campo retirado ou fora do domínio,
   critério renumerado, plural pela lematização sem medição, termo só no singular na forma
   curada;
-- num compositor errado (`base_derivada(..., composicao=...)`): termo omitido, consulta acima
+- num compositor errado (`ctx.com_composicao(Classe)`): termo omitido, consulta acima
   do teto, flexão desligada. É o invariante contra gerador errado: as conferências recalculam
   o esperado sem o compositor.
 
@@ -19,20 +19,23 @@ import re
 from .. import gramatica as G
 from ..cobertura import cobertura_base, cobertura_por_faceta, esperado_por_faceta
 from ..erros import ProtocoloInvalido, Reprovado
-from ..derivado import _chave_derivacao, base_derivada
+from ..adaptadores import da_base
+from ..adaptadores.derivado import _chave_derivacao
 from ..flexao import Indecidivel, le_excecoes, plural_por_regra
 from ..geracao import analisa_termo, idiomas_do_termo
-from ..procedimentos import Composicao, gera_base
+from ..adaptadores import Composicao, gera_base
 from ..saida import Saida
 from .fontes import resultado_sintetico, base_com, com_fonte, fonte_de
 
 R, P, OK = Saida.REPROVADO, Saida.PROTOCOLO_ILEGIVEL, Saida.OK
 
 
-def _problemas(ctx, d, sigla, composicao=None):
+def _problemas(ctx, d, sigla, Classe=None):
     """(código, mensagens) da conferência de cobertura de uma base."""
     try:
-        base = base_derivada(ctx, d, sigla, composicao=composicao)
+        if Classe is not None:
+            ctx = ctx.com_composicao(Classe)
+        base = da_base(ctx, d, sigla).derivado
         p = cobertura_base(base, d, le_excecoes(ctx))
         if base["comp"].indecidiveis:
             p.append("flexão indecidível")
@@ -304,7 +307,7 @@ def casos(ctx, g):
         dado_p["cobertura"]["derivacoes"] = list(
             dict.fromkeys(list(dado_p["cobertura"].get("derivacoes") or [])
                           + [G.DERIVACAO_PADRAO]))
-        base_p = base_derivada(com_fonte(ctx, primeira, dado_p), d, primeira)
+        base_p = da_base(com_fonte(ctx, primeira, dado_p), d, primeira).derivado
         esperado_p = esperado_por_faceta(base_p, d, le_excecoes(ctx))
         g.testa(f"classe `padrao` declarada inclui a variante no esperado [{primeira}]",
                 variante_p in esperado_p.get(fid_p, set()), f"{variante_p!r} ausente")
@@ -330,7 +333,7 @@ def casos(ctx, g):
         dado_s["cobertura"]["derivacoes"] = list(
             dict.fromkeys(list(dado_s["cobertura"].get("derivacoes") or [])
                           + [G.DERIVACAO_SINGULAR]))
-        base_s = base_derivada(com_fonte(ctx, primeira, dado_s), d_s, primeira)
+        base_s = da_base(com_fonte(ctx, primeira, dado_s), d_s, primeira).derivado
         esperado_s = esperado_por_faceta(base_s, d_s, le_excecoes(ctx))
         g.testa(f"classe `singular` declarada inclui a forma no esperado [{primeira}]",
                 variante_s in esperado_s.get(fid_s, set()), f"{variante_s!r} ausente")
@@ -341,11 +344,11 @@ def casos(ctx, g):
     prox = base_com(ctx, d, lambda x: isinstance(x["composicao"]["proximidade"], dict))
     if prox:
         dado = fonte_de(ctx, d, prox)
-        antes = base_derivada(ctx, d, prox)
+        antes = da_base(ctx, d, prox).derivado
         dado[G.T_PROSA.chave]["estrategia_de_proximidade"] = \
             "Discussão.\n\n```\nTS=(a NEAR/2 b)\n```\n"
         cx = com_fonte(ctx, prox, dado)
-        depois = base_derivada(cx, d, prox)
+        depois = da_base(cx, d, prox).derivado
         _, _, texto = gera_base(cx, d, prox)
         g.testa(f"bloco cercado na estratégia de proximidade não entra no derivado [{prox}]",
                 antes["expressoes"] == depois["expressoes"]
@@ -366,8 +369,8 @@ def casos(ctx, g):
         termo_m = d["strings"][fid_m]["literais"][-1]
         d_m = copy.deepcopy(d)
         d_m["strings"][fid_m]["literais"].remove(termo_m)
-        antes = base_derivada(ctx, d, primeira)
-        depois = base_derivada(ctx, d_m, primeira)
+        antes = da_base(ctx, d, primeira).derivado
+        depois = da_base(ctx, d_m, primeira).derivado
         termos_antes = {t for x in antes["facetas"] if x["faceta"] == fid_m
                         for t in x["termos"]}
         termos_depois = {t for x in depois["facetas"] if x["faceta"] == fid_m

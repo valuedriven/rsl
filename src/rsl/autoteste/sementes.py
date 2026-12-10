@@ -15,7 +15,7 @@ from .. import gramatica as G
 from ..config import Configuracao
 from ..coerencia import conferir
 from ..contexto import Contexto
-from ..procedimentos import gera_base
+from ..adaptadores import gera_base
 from ..dados import pendencias_sementes
 from ..saida import Saida
 from . import resultado

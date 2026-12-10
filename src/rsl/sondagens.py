@@ -39,10 +39,9 @@ from . import gramatica as G
 from .config import RAIZ, relativo
 from .erros import (BlocoInvalido, DadosInvalidos, ErroRSL, ProtocoloInvalido, Recusas,
                     Reprovado, Uso)
-from .fonte import (le_bloco, le_fonte, le_relacao, ordem_das_sondagens,
-                    relacao_verificada, selo_de)
+from .adaptadores import (da_base, le_bloco, le_exportacao, le_relacao,
+                          ordem_das_sondagens, relacao_verificada, selo_de)
 from .geracao import grava_atomico
-from .procedimentos import Composicao
 from .saida import Saida
 
 
@@ -85,11 +84,10 @@ def sha256(caminho):
 def descreve_exportacao(cfg, arquivo):
     """O campo `exportacao` do resultado: nome relativo a `[temporarios] pasta`, SHA-256 e
     contagens calculadas pelo leitor das análises."""
-    from .busca.leitores import le_arquivo                          # noqa: PLC0415
     arq, temporarios = exportacao_nos_temporarios(cfg, arquivo)
     if not arq.is_file():
         raise DadosInvalidos(f"--exportacao {arquivo!r} não existe")
-    regs = le_arquivo(arq)
+    regs = le_exportacao(arq)
     tem = lambda campo: sum(1 for r in regs if str(r.get(campo) or "").strip())  # noqa: E731
     return {"arquivo": arq.relative_to(temporarios).as_posix(), "sha256": sha256(arq),
             "registros": len(regs), "com_titulo": tem("titulo"), "com_resumo": tem("resumo"),
@@ -340,7 +338,7 @@ def relata(ctx, d, sigla, gravados, saida=print):
     """A citação e a situação e o estado calculados, da fonte relida, de cada resultado
     gravado: nada a levar à fonte."""
     b = _base(d, sigla)
-    relida = le_fonte(ctx.com_fontes({}), d, sigla)
+    relida = da_base(ctx.com_fontes({}), d, sigla).fonte
     situacao = {x["elemento"]: x for x in relida["dado"]["sintaxe"]}
     situacao.update({x["texto"]: x for x in relida["dado"].get("regras_de_montagem", [])})
     for r in gravados:
@@ -372,10 +370,10 @@ def registra(ctx, sigla, sd, retornos, leitura, data_hora, evidencias=(), submet
         raise Uso("falta --data-hora: obrigatório, sem padrão, porque o registro costuma ser "
                   "posterior à sondagem")
     recusa_evidencia(evidencias)
-    fonte = le_fonte(ctx, d, sigla)
+    base = da_base(ctx, d, sigla, lastro=False)
+    fonte, comp = base.fonte, base.comp
     # A base bloqueada por capacidade sem lastro também registra: o registro é o que a
     # desbloqueia.
-    comp = Composicao(ctx, d, fonte, lastro=False)
     p = prepara(ctx, d, fonte, comp, sigla, sd, retornos, leitura, data_hora, submetidos,
                 observacao, mensagens, exportacao, conferido)
     relata(ctx, d, sigla, grava(fonte, [p]), saida=saida)
@@ -452,20 +450,19 @@ def recusa_folha_existente(destino, substituir):
 def folha(ctx, sigla, sds=(), substituir=False, saida=print):
     """Grava a folha de sessão da base em `[saidas] folha_sondagens`: as sondagens pedidas,
     ou, sem elas, as sem resultado registrado, na ordem da §7. Não toca a pasta da base."""
-    from .procedimentos import sondagens_que_bloqueiam              # noqa: PLC0415
     d = ctx.protocolo()
     _base(d, sigla)
     cfg = ctx.config
     destino = cfg.saida("folha_sondagens", base=sigla)
     recusa_folha_existente(destino, substituir)
-    fonte = le_fonte(ctx, d, sigla)
-    comp = Composicao(ctx, d, fonte, lastro=False)
+    base = da_base(ctx, d, sigla, lastro=False)
+    fonte, comp = base.fonte, base.comp
     sondagens = fonte["sondagens"]
     fora = [sd for sd in sds if sd not in sondagens]
     if fora:
         raise Uso(f"{fora}: o roteiro de {sigla} declara {sorted(sondagens)}")
     ordem = ordem_das_sondagens(sondagens,
-                                prioridade=set(sondagens_que_bloqueiam(fonte, comp)))
+                                prioridade=set(base.bloqueiam()))
     registradas = {r.get("sondagem") for r in fonte["resultados_registrados"]
                    if isinstance(r, dict)}
     escolhidas = [sd for sd in ordem if (sd in sds if sds else sd not in registradas)]
@@ -544,8 +541,8 @@ def lote(ctx, sigla, arquivo, saida=print):
     itens = folha_.get("sondagens", [])
     if not isinstance(itens, list) or not all(isinstance(x, dict) for x in itens):
         raise DadosInvalidos(f"--lote {arquivo!r}: `[[sondagens]]` fora da forma")
-    fonte = le_fonte(ctx, d, sigla)
-    comp = Composicao(ctx, d, fonte, lastro=False)
+    base = da_base(ctx, d, sigla, lastro=False)
+    fonte, comp = base.fonte, base.comp
     preparados, recusas, ignoradas, vistas = [], [], [], set()
     for i, item in enumerate(itens, 1):
         sd = item.get("sondagem")
@@ -620,7 +617,7 @@ def sonda(ctx, sigla, sd=None, retornos=(), leitura=None, data_hora=None, eviden
     if not retornos:
         recusa_registro_sem_retorno(leitura, data_hora, submetidos, observacao, mensagens,
                                     exportacao, conferido)
-        from .procedimentos import imprime_sondagem                 # noqa: PLC0415
+        from .adaptadores import imprime_sondagem                 # noqa: PLC0415
         return imprime_sondagem(ctx, sigla, sd, saida=saida)
     return registra(ctx, sigla, sd, retornos, leitura, data_hora, evidencias, submetidos,
                     observacao or "", saida=saida, mensagens=mensagens,

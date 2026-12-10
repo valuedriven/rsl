@@ -203,7 +203,7 @@ def formas_da_base(ctx, g):
     """`[[formas_da_base]]` e o termo das listas da estratégia: o termo de lista que não é do
     quadro nem forma declarada da base reprova; a forma declarada o permite; a forma que está
     no quadro, repetida ou de faceta inexistente reprova. Sem a conferência, o termo passaria."""
-    from .. import fonte as FO                                      # noqa: PLC0415
+    from ..adaptadores import pasta as FO                                      # noqa: PLC0415
     from ..leitura import LINHAS                                    # noqa: PLC0415
     d = ctx.protocolo()
     sigla = next((b["sigla"] for b in d["bases"]

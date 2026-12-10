@@ -1376,7 +1376,7 @@ def _obtencao(g, pasta):
     """`obtem_exportacao`: RIS paginado e legível pelo leitor das análises, com o número de
     registros servido; interrupção no meio deixa o anterior intacto, sem arquivo parcial;
     conteúdo com a chave não é gravado."""
-    from ..busca.leitores import le_arquivo                       # noqa: PLC0415
+    from ..adaptadores import le_arquivo                       # noqa: PLC0415
     n = ZC.POR_PAGINA + ZC.POR_PAGINA // 2
     regs = [f"TY  - JOUR\nTI  - Registro sintetico {k}\nPY  - 2020\n"
             f"DO  - 10.0000/autoteste.obtencao.{k}\nER  - \n\n" for k in range(n)]

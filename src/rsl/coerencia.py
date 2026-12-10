@@ -18,7 +18,7 @@ from .achados import Problema, Relato
 from .cobertura import (cobertura_por_faceta, listas_a_mao, cobertura_base, maior_consulta,
                         subsumidos_na_base)
 from .erros import DadosInvalidos, ProtocoloInvalido
-from .derivado import base_derivada
+from .adaptadores import da_base
 from .flexao import le_excecoes, orfas, relatos_de_contagem
 from .geracao import candidatos, problemas_atribuicao, problemas_str
 from .leitura import (LINHAS, confere_referencia_curta, lingua_nativa,
@@ -66,7 +66,7 @@ def coerencia_expressoes(d):
 def problemas_bases(ctx, d, igualdade=True):
     """Problemas de cada base, isolados: fonte ilegível reprova só a sua base. Com
     `igualdade`, o procedimento gravado que difere da geração também reprova a base."""
-    from .procedimentos import problemas_igualdade                  # noqa: PLC0415
+    from .adaptadores import problemas_igualdade                  # noqa: PLC0415
     try:
         excecoes = le_excecoes(ctx)
     except ProtocoloInvalido as e:
@@ -75,7 +75,7 @@ def problemas_bases(ctx, d, igualdade=True):
     for b in d["bases"]:
         sigla = b["sigla"]
         try:
-            base = base_derivada(ctx, d, sigla)
+            base = da_base(ctx, d, sigla).derivado
             comp = base["comp"]
             if comp.indecidiveis:
                 problemas.append(Problema(
@@ -784,7 +784,7 @@ def relatos(ctx, d, estrutural=True):
     derivadas = {}
     for b in d["bases"]:
         try:
-            derivadas[b["sigla"]] = base_derivada(ctx, d, b["sigla"])
+            derivadas[b["sigla"]] = da_base(ctx, d, b["sigla"]).derivado
         except Exception:                                           # noqa: BLE001
             continue                      # já reprovada em problemas_bases
     a_mao = {t for base in derivadas.values() for _, _, termos in listas_a_mao(base)
