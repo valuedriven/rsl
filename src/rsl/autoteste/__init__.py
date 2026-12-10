@@ -203,7 +203,7 @@ def registro_coerente(d, extras=(), atuais=None, caminhos=None):
     (`registro.Textos`) e `caminhos`: o arquivo de termos corrente, de que o registro sintético
     conserva as decisões de contagem (`contagem`, `formas`, `origem` e as `[[palavras]]`), que
     não são resultado de consulta e sem as quais a flexão do quadro ficaria indecidível."""
-    from ..dominio.controle_terminologico import R_DESCRITORES, R_RELACIONADOS                                   # noqa: PLC0415
+    from ..dominio.controle_terminologico import R_DESCRITORES, R_RELACIONADOS  # noqa: PLC0415
     from ..termos import registro as R                              # noqa: PLC0415
     rec = {R_DESCRITORES.interno: R.REC_DESCRITOR,
            R_RELACIONADOS.interno: R.REC_SINONIMO}
@@ -241,7 +241,8 @@ def grupos():
     from . import (adaptadores, arquivos, arquivos_protocolo, gravadores_protocolo,
                    atualizacao, avaliacao,
                    busca, catalogo, configuracao,
-                   dados, derivado, entidades, geracao, gramatica, indicadores, interface, lote,
+                   dados, derivado, dominio_do_protocolo, entidades, geracao, gramatica,
+                   indicadores, interface, lote,
                    nomes_antigos, procedimentos, protocolo, protocolo_legivel, sementes, sincronizacao,
                    rede, validacao,
                    versao, zotero)
@@ -359,6 +360,8 @@ def grupos():
         ("só a interface do pacote de adaptadores é importada de fora", "interface",
          adaptadores.casos),
         ("garantia por construção do pacote de arquivos", "interface", arquivos.casos),
+        ("garantia por construção do domínio do protocolo", "interface",
+         dominio_do_protocolo.casos),
         ("contagem dos casos não executados", "contagem", contagem),
     ]
 

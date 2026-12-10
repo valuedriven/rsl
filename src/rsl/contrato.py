@@ -45,8 +45,9 @@ def contrato():
         if doc == SONDAGEM:
             continue                  # vai no grupo do sondagens.toml
         if doc == PROTOCOLO:
-            # A forma Markdown anterior à decomposição não é contrato: o leitor Markdown
-            # permanece só para a prova de equivalência da migração (design, decisão 4).
+            # A forma Markdown anterior à decomposição não é contrato: a migração para os
+            # arquivos TOML terminou e o leitor Markdown foi retirado. As declarações que os
+            # leitores TOML ainda usam como forma continuam no registro, fora do contrato.
             for chave in CHAVES_PROTOCOLO:
                 linhas += _grupo_do_protocolo(chave)
             continue
@@ -79,8 +80,8 @@ def contrato():
                   "de `python3 -m rsl protocolo gerar`, montada só dos arquivos de "
                   "`[protocolo]` na ordem de `SECOES_LEGIVEIS`.")
     linhas.append("A forma Markdown do protocolo de busca anterior à decomposição não tem "
-                  "grupo: não é fonte configurável, e o leitor dela permanece só para a prova "
-                  "de equivalência da migração.")
+                  "grupo: não é fonte configurável, e o leitor dela foi retirado quando a "
+                  "migração para os arquivos TOML terminou.")
     linhas.append(f"O {PROCEDIMENTO} de cada base ({E.arquivo('procedimento')}, na pasta da "
                   f"base) não tem grupo: é saída de `python3 -m rsl base gerar`, "
                   f"gerado da fonte, do protocolo e do arquivo de sementes; edita-se a fonte. "

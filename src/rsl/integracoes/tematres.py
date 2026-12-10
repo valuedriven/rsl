@@ -4,11 +4,12 @@ requisição HTTP, a leitura da resposta e a rede (pausa, pré-checagem e nova t
 Cliente do serviço TemaTres (`services.php`), único para todo instrumento `Automático`.
 
 O endereço não pertence ao cliente: é o `Caminho` do instrumento no protocolo, resolvido
-para o idioma do termo (`leitura.endereco`). O cliente sabe só o protocolo de consulta do
-TemaTres — `search`, `suggestDetails`, `fetchAlt`, `fetchUp`, `fetchDown`, `fetchRelated` e
-`fetchVocabularyData`, com `output=json` — e a pausa padrão entre requisições. Uma
-requisição por vez; a pausa e a nova tentativa do erro de rede transitório são da rede
-(`Rede`), e a classificação do erro, da requisição (`requisicao`).
+para o idioma do termo (`dominio.controle_terminologico.endereco`). O cliente sabe só o
+protocolo de consulta do TemaTres — `search`, `suggestDetails`, `fetchAlt`, `fetchUp`,
+`fetchDown`, `fetchRelated` e `fetchVocabularyData`, com `output=json` — e a pausa padrão
+entre requisições. Uma requisição por vez; a pausa e a nova tentativa do erro de rede
+transitório são da rede (`Rede`), e a classificação do erro, da requisição
+(`requisicao`).
 
 A interpretação da resposta é daqui: o casamento exato pelo rótulo preferido ou não
 preferido (`item_exato`) e os itens da consulta por prefixo (`sugestoes`). O que se faz com

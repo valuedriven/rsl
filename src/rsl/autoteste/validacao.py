@@ -2073,7 +2073,7 @@ def manifesto(ctx, g):
     """O gancho de falha, o manifesto passivo em `[temporarios] pasta` e o caminho manual do
     termo interrompido: nada de rede além das respostas em memória."""
     from ..config import Configuracao                            # noqa: PLC0415
-    from ..dominio.controle_terminologico import lingua_nativa                          # noqa: PLC0415
+    from ..dominio.controle_terminologico import lingua_nativa  # noqa: PLC0415
     from ..termos import consulta as C                          # noqa: PLC0415
     from ..termos import manifesto as M                         # noqa: PLC0415
     from ..integracoes import tematres as T                          # noqa: PLC0415
@@ -2714,7 +2714,7 @@ def padronizacao_aplicada(ctx, g):
     from ..dominio.termos import formas, le_excecoes                        # noqa: PLC0415
     from ..geracao import diferencas, regrava_toml                  # noqa: PLC0415
     from .. import arquivos as A                                    # noqa: PLC0415
-    from ..dominio.controle_terminologico import lingua_nativa                             # noqa: PLC0415
+    from ..dominio.controle_terminologico import lingua_nativa  # noqa: PLC0415
     from ..termos import padronizacao as P                          # noqa: PLC0415
     from ..termos import quadro as Q                                # noqa: PLC0415
     from ..integracoes import tematres as T                              # noqa: PLC0415

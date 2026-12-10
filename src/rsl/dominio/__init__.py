@@ -2,9 +2,9 @@
 forma (declarações do esquema), a leitura e as regras; e a interface de carga.
 
 Este pacote é a camada de baixo: não importa `adaptadores`, `busca`, `termos`, `avaliacao`,
-`contexto`, `contrato` nem `__main__`.  `carrega(ctx)` devolve o `dict` que
-`protocolo_toml.analisa` devolvia, e `sementes_do_arquivo(ctx)` a leitura de sementes sem o
-casamento com a cópia do Zotero.
+`contexto`, `contrato` nem `__main__`.  `carrega(ctx)` devolve o `dict` de entidades que os
+consumidores leem, e `sementes_do_arquivo(ctx)` a leitura de sementes sem o casamento com a
+cópia do Zotero.
 """
 
 from ..arquivos import TOMLDecodeError, le_toml
@@ -151,7 +151,7 @@ def trechos_de_prosa(dados):
 def sementes_do_arquivo(ctx):
     """As sementes do arquivo de sementes, validadas contra as facetas de `[protocolo]
     questoes` e as siglas de `[protocolo] fontes`, sem o casamento com a cópia da coleção:
-    a leitura de `sementes sincronizar` (`leitura.sementes_do_arquivo`)."""
+    a leitura de `sementes sincronizar`."""
     from . import fontes as FO                                      # noqa: PLC0415
     from . import sementes as SE                                    # noqa: PLC0415
     from .questoes import facetas                                   # noqa: PLC0415
@@ -163,8 +163,8 @@ def sementes_do_arquivo(ctx):
 
 
 def carrega(ctx):
-    """O protocolo lido dos oito arquivos, com a estrutura de `leitura.analisa`.
-    ProtocoloInvalido na primeira violação do esquema ou da gramática."""
+    """O protocolo lido dos oito arquivos TOML, no `dict` de entidades que os consumidores
+    usam; ProtocoloInvalido na primeira violação do esquema ou da gramática."""
     from . import criterios as CR                                   # noqa: PLC0415
     from . import expressoes as EX                                  # noqa: PLC0415
     from . import fontes as FO                                      # noqa: PLC0415

@@ -32,7 +32,8 @@ depois do arquivamento da 03: `le_toml` e a gravação já estarão em `src/rsl/
 
 - Cada arquivo do protocolo tem um módulo dono com esquema, leitura e regras.
 - Cada forma não protocolar fica com o pacote que a lê.
-- `gramatica mostrar` byte a byte idêntico.
+- `gramatica mostrar` idêntico à 1.1, salvo a frase que ainda dizia que o leitor Markdown
+  permanecia: corrigida na 4.3, com a referência regenerada.
 
 Fora dos objetivos: mudar a estrutura devolvida pela carga (o `dict` de hoje) e unificar
 `TabelaToml`/`CampoToml` com `TabelaFonte`/`CampoFonte` (dois arcabouços de esquema TOML que
@@ -82,16 +83,22 @@ coexistem hoje; unificá-los muda mensagens).
 
 5. **Leitor Markdown retirado** (decisão do pesquisador em 2026-12-10): `leitura.analisa` e
    os seus leitores, `Contexto.com_texto`, `em_markdown`, `texto` e as declarações Markdown do
-   protocolo. Os títulos que o procedimento gerado ainda cita (por exemplo o da subseção de
-   objetivos) viram constantes de texto em `adaptadores/esquema.py`. Funções de `markdown.py`
-   sem chamador depois disso saem; as que servem ao guia e à normalização ficam. Reverte a
-   decisão 4 de `decomposicao-do-protocolo`: a migração terminou.
+   protocolo **sem consumidor**. As declarações que os leitores TOML usam como forma (seção,
+   tabela, identificador, frase-padrão, domínio, rótulo de linha, marcador e trecho)
+   permanecem, com `documento = "protocolo"`, fora do contrato: não são fonte configurável. Os
+   títulos que o procedimento gerado ainda cita (por exemplo o da subseção de objetivos) viram
+   constantes de texto em `adaptadores/esquema.py`. Funções de `markdown.py` sem chamador
+   depois disso saem; as que servem ao guia e à normalização ficam. Reverte a decisão 4 de
+   `decomposicao-do-protocolo`: a migração terminou.
 
-6. **Garantia por construção.** Conferência do autoteste: módulo de `src/rsl/dominio/` que
-   importe `adaptadores`, `busca`, `termos`, `avaliacao`, `contexto`, `contrato` ou
-   `__main__` reprova (o domínio é a camada de baixo); e todo elemento de `ELEMENTOS` depois
-   de importar `contrato` pertence a um grupo exibido. Demonstrada reprovando com um módulo
-   sintético de cada tipo. A ausência de `gramatica`/`leitura` dispensa conferência: o import
+6. **Garantia por construção.** Conferência do autoteste
+   (`autoteste/dominio_do_protocolo.py`): módulo de `src/rsl/dominio/` que importe
+   `adaptadores`, `busca`, `termos`, `avaliacao`, `contexto`, `contrato` ou `__main__` reprova
+   (o domínio é a camada de baixo); e todo elemento de `ELEMENTOS` depois de importar
+   `contrato` pertence a um grupo exibido. A segunda conferência exclui as declarações da
+   forma Markdown retirada (`documento == "protocolo"`, decisão 5), que não são contrato.
+   Demonstrada reprovando com um módulo sintético de cada camada de cima e com um elemento
+   sintético fora do grupo. A ausência de `gramatica`/`leitura` dispensa conferência: o import
    falha.
 
 ## Riscos

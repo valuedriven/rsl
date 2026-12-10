@@ -12,10 +12,9 @@ idiomas). Com `termos buscar --gravar`, a ocorrência do Bloco 1.1 ou do Bloco 2
 com o comando que a corrige e o código é REPROVADO. A dos Blocos 1.2 a 1.4 pula só os termos
 dela (na célula pendente, os termos nativos da linha), que ficam aguardando consulta, e a
 busca corre para os demais. A divergência só relatada (validação incompleta) e as
-ocorrências do Bloco 3 não travam. A
-língua nativa é o primeiro idioma do quadro (`leitura.lingua_nativa`); a célula com o
-marcador "sem equivalente" não é pendência. A completude é conferida por célula e não pareia
-termos.
+ocorrências do Bloco 3 não travam. A língua nativa é o primeiro idioma do quadro
+(`dominio.controle_terminologico.lingua_nativa`); a célula com o marcador "sem equivalente"
+não é pendência. A completude é conferida por célula e não pareia termos.
 
 As fases:
 

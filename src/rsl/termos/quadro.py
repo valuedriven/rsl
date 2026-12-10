@@ -108,7 +108,7 @@ def _retiradas(f, idiomas):
 
 def planeja(d, tabelas, excecoes=None, incluir=()):
     """O plano das ações sobre o quadro de `d`, a partir das tabelas do registro.
-    `excecoes`: as exceções de flexão (`flexao.le_excecoes`), para reconhecer o termo
+    `excecoes`: as exceções de flexão (`dominio.termos.le_excecoes`), para reconhecer o termo
     adotado que é só o plural do termo do quadro; None usa só as regras. `incluir`:
     (faceta, idioma, linha, termo) dos candidatos que o `--gravar` de `termos validar`
     inclui nas células pendentes (a inclusão é a única alteração que não vem do registro)."""

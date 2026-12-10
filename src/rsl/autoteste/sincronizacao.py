@@ -1,7 +1,7 @@
 """Autoteste de `sementes sincronizar`, sem rede: o servidor simulado de `autoteste.zotero`
 faz o papel do Zotero (coleção, busca na biblioteca, criação e PATCH), do Crossref e da
 OpenAlex. As sementes vêm do arquivo de sementes corrente, lido sem o casamento com a cópia
-(`leitura.sementes_do_arquivo`); os itens e os registros simulados são gerados delas.
+(`dominio.sementes_do_arquivo`); os itens e os registros simulados são gerados delas.
 
 Prova, cada caso exigindo a reprovação ou o comportamento esperado:
   - o plano: o item da biblioteca com o DOI é acrescentado; a busca que devolve outro DOI não

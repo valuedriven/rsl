@@ -9,13 +9,14 @@ Por QT e idioma, sobre todas as linhas do quadro:
 - **hífen**: formas que só diferem por hífen ou espaço; propõe-se a mais frequente, e, no
   empate, a primeira na ordem do quadro;
 - **número**: o quadro prioriza a forma sem flexão (a forma base, o singular). Todo termo
-  flexionado, cuja forma base pelas regras de flexão do projeto (`flexao.py`) difere dele,
-  recebe a forma base recomendada, qualquer que seja o número dos demais termos do QT. A
-  forma base é o candidato cujo plural, pela regra, é o termo; com mais de um candidato, ou
-  nenhum, o número é indecidível e o termo não é relatado. O controle terminológico chama a
-  fase sem as exceções do arquivo de flexões (`validacao._excecoes`), que servem só à
-  geração das expressões por base: o termo no plural é apontado mesmo com exceção declarada. O plural não se escreve no quadro: é derivado por base, na composição de cada
-  base (adaptador e procedimento), e conferido por `documentos validar`.
+  flexionado, cuja forma base pelas regras de flexão do projeto (`dominio/termos.py`) difere
+  dele, recebe a forma base recomendada, qualquer que seja o número dos demais termos do QT.
+  A forma base é o candidato cujo plural, pela regra, é o termo; com mais de um candidato,
+  ou nenhum, o número é indecidível e o termo não é relatado. O controle terminológico chama
+  a fase sem as exceções do arquivo de flexões (`validacao._excecoes`), que servem só à
+  geração das expressões por base: o termo no plural é apontado mesmo com exceção declarada.
+  O plural não se escreve no quadro: é derivado por base, na composição de cada base
+  (adaptador e procedimento), e conferido por `documentos validar`.
 
 A fase também lista a forma igual entre idiomas em linhas diferentes (conferência lexical de
 `coerencia.grupos_forma_entre_idiomas`). A proposta de termo com `recusa_padronizacao` no
@@ -131,8 +132,8 @@ def singular(termo, idioma, excecoes):
 def candidatos_singular(termo, idioma, excecoes):
     """As formas base cujo plural, pela regra (ou pela exceção, quando `excecoes` a traz), é o
     termo: vazio no termo singular, não contável ou de número indecidível pela regra
-    (`flexao.Indecidivel`); dois ou mais quando a regra não decide entre eles (`fatores` ←
-    `fator` ou `fatore`)."""
+    (`dominio.termos.Indecidivel`); dois ou mais quando a regra não decide entre eles
+    (`fatores` ← `fator` ou `fatore`)."""
     if caixa_baixa(termo) != termo:
         return candidatos_singular(caixa_baixa(termo), idioma, excecoes)
     palavras = termo.split()

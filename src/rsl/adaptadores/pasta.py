@@ -752,7 +752,7 @@ def le_fonte(ctx, d, sigla, sem_pendente=True):
 def _quadro_da_base(d, dado):
     """{faceta: termos do quadro normalizados, com as formas de número}, nos idiomas que a base
     declara para a faceta."""
-    from ..dominio.controle_terminologico import LINHAS                                     # noqa: PLC0415
+    from ..dominio.controle_terminologico import LINHAS  # noqa: PLC0415
     saida = {}
     for f in d["tabelas"]:
         conj = set()
@@ -770,7 +770,7 @@ def _valida_formas_e_listas(ctx, d, dado, facetas, doc):
     idiomas que a base declara, forma de número de um deles ou forma da base declarada.
     Devolve {(faceta, forma normalizada): tabela} das formas da base."""
     from ..dominio.termos import Indecidivel, formas, le_excecoes            # noqa: PLC0415
-    from ..dominio.controle_terminologico import LINHAS                                     # noqa: PLC0415
+    from ..dominio.controle_terminologico import LINHAS  # noqa: PLC0415
     exc = le_excecoes(ctx)
     quadro = _quadro_da_base(d, dado)
     com_numero = {}

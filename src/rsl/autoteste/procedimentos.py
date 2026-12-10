@@ -1629,7 +1629,7 @@ def _termo_e_palavra(d):
     for f in d["tabelas"]:
         for t in f["termos"]["en"]:
             if len(t.split()) >= 2 and " " in t and "-" not in t.split()[-1]:
-                from ..dominio.termos import Indecidivel, plural_por_regra           # noqa: PLC0415
+                from ..dominio.termos import Indecidivel, plural_por_regra  # noqa: PLC0415
                 try:
                     plural_por_regra(t, "en")
                 except Indecidivel:

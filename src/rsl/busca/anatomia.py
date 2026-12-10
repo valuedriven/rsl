@@ -38,7 +38,7 @@ CAUSAS = (CAUSA_NAO_INDEXADA, CAUSA_FILTRO, CAUSA_ANCORAS, CAUSA_PROXIMIDADE, CA
 
 
 def normaliza_doi(valor):
-    """DOI para comparação: caixa baixa, sem o prefixo de URL do DOI (`doi.normaliza`)."""
+    """DOI para comparação: caixa baixa, sem o prefixo de URL."""
     return normaliza(valor)
 
 

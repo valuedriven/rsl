@@ -29,7 +29,7 @@ Campo de decisão no registro de consultas, campo desconhecido ou retirado, nome
 anterior, identificação ausente, chave repetida, valor fora do domínio e o formato anterior
 (`[[decisoes]]`) reprovam a leitura do registro de consultas com DADOS, nomeando a tabela; o
 layout anterior se converte por `termos migrar`. O arquivo de termos reprova com
-PROTOCOLO_ILEGIVEL (`flexao.le_termos_texto`).
+PROTOCOLO_ILEGIVEL (`dominio.termos.le_termos_texto`).
 
 Este módulo não decide nem consulta: valida a forma, lê, sincroniza e escreve.
 """

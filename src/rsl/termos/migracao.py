@@ -12,7 +12,7 @@ Lê o registro da validação e o arquivo de exceções de flexão anteriores s�
 Preserva todo valor. A exceção de termo fora do quadro e a tabela do registro anterior sem
 termo no quadro são listadas e não migradas. Sem `--gravar`, só exibe; com `--gravar`, grava
 tudo ou nada. Recusa quando um arquivo de destino já existe, e nunca apaga os anteriores.
-Ao fim, lista as palavras candidatas (`flexao.relatos_de_contagem`).
+Ao fim, lista as palavras candidatas (`dominio.termos.relatos_de_contagem`).
 """
 
 import pathlib

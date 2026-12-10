@@ -2,9 +2,9 @@
 
 Um termo do quadro de uma faceta é planejado para cada instrumento cuja coluna FCTs traz a
 faceta e cuja coluna Idiomas traz o idioma do termo, no endereço resolvido do seu `Caminho`
-(`leitura.instrumentos_do_termo`), na ordem da tabela de instrumentos. Instrumento `Manual`
-não é consultado: dele resulta a pendência de validação manual, mostrada na listagem e
-derivada do protocolo — nunca termo não encontrado.
+(`dominio.controle_terminologico.instrumentos_do_termo`), na ordem da tabela de
+instrumentos. Instrumento `Manual` não é consultado: dele resulta a pendência de validação
+manual, mostrada na listagem e derivada do protocolo — nunca termo não encontrado.
 """
 
 

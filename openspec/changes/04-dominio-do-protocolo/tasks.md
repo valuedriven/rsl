@@ -34,18 +34,19 @@
 - [x] 4.2 `gramatica.py`, `leitura.py`, `protocolo_toml.py` retirados sem reexportação;
       consumidores de produção e autoteste importando o módulo da entidade; nenhum import
       tardio por ciclo novo; autoteste aprovado e `gramatica mostrar` idêntico à 1.1
-- [ ] 4.3 Docstrings e comentários que citam `gramatica.py`, `leitura.py` ou
+- [x] 4.3 Docstrings e comentários que citam `gramatica.py`, `leitura.py` ou
       `protocolo_toml.py` apontando o dono novo; o mesmo em `README.md`, skills e documentação
       técnica (`grep` sem ocorrência fora de `openspec/changes/archive/`)
 
 ## 5. Conferência por construção
 
-- [ ] 5.1 Conferências da decisão 6 no autoteste (domínio sem import das camadas de cima;
+- [x] 5.1 Conferências da decisão 6 no autoteste (domínio sem import das camadas de cima;
       todo elemento em grupo exibido), cada uma demonstrada reprovando com um módulo sintético;
-      autoteste aprovado
+      autoteste aprovado (2781 casos)
 
 ## 6. Encerramento
 
-- [ ] 6.1 Saídas de referência da 1.1 idênticas; `documentos validar` e `dados validar`
-      aprovados; `protocolo gerar`, `base gerar` e `strings gerar` com `--copia --gravar` e
-      `catalogo gerar --gravar` no worktree sem diferença no `git diff`
+- [x] 6.1 Saídas de referência da 1.1 idênticas, salvo a frase corrigida do contrato (decisão
+      5); `documentos validar` e `dados validar` aprovados; `protocolo gerar`, `base gerar` e
+      `strings gerar` com `--copia --gravar` e `catalogo gerar --gravar` no worktree sem
+      diferença no `git diff`

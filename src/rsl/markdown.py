@@ -86,8 +86,8 @@ def _cabecalhos_do_texto(t, titulo):
 
 
 def secao(t, elemento, documento_=None):
-    """O trecho da seção `elemento` (gramatica.Secao): do fim do cabeçalho até o próximo
-    cabeçalho de nível igual ou maior. Seção com pai é procurada dentro do pai."""
+    """O trecho da seção `elemento` (`dominio.esquema.Secao`): do fim do cabeçalho até o
+    próximo cabeçalho de nível igual ou maior. Seção com pai é procurada dentro do pai."""
     t = documento(t)
     if elemento.pai is not None:
         t = secao(t, elemento.pai, documento_)
