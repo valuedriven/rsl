@@ -9,7 +9,9 @@ Por conferência, dois passos: o caso com a conferência ligada tem de recusar e
 byte a byte como estava; o mesmo caso com ela desligada tem de gravar. Sem o segundo passo o
 caso aprovaria mesmo que a conferência não existisse. As conferências são duas: a releitura do
 texto editado contra o dado esperado (`toml_edicao.confere`) e a recusa do arquivo que mudou
-depois da leitura (`geracao.mudou_desde_a_leitura`).
+depois da leitura (`geracao.mudou_desde_a_leitura`). A troca de `localiza` é feita no módulo
+`toml_edicao`, não no nome reexportado pelo pacote: `troca` resolve `localiza` no próprio
+módulo, e só a troca ali desloca o trecho.
 """
 
 import contextlib

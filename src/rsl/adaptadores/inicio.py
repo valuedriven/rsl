@@ -6,6 +6,8 @@ from ..erros import Uso
 from ..saida import Saida
 
 def _toml_texto(v):
+    """String TOML entre aspas, na forma dos modelos da gramática: o `literal` do pacote
+    escreve a forma multilinha e mudaria o texto dos arquivos iniciais."""
     return '"' + v.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
