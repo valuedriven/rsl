@@ -8,7 +8,7 @@ import json
 import pathlib
 import tomllib
 
-from ..integracoes.zotero import biblioteca as ZB, cliente as ZC
+from ..integracoes.zotero import biblioteca as ZB
 from ..config import RAIZ, relativo
 from ..erros import DadosInvalidos, ErroRSL, FonteExterna, Recusas, Reprovado, Uso
 from ..geracao import grava_atomico
@@ -194,7 +194,7 @@ def cmd_expurgar(ctx, a):
     cliente = None
     colecoes, plano = [], {}
     if any(c.get("colecao_zotero") for c in vencidas):
-        cliente = ZC.cliente(b.ctx)
+        cliente = b.ctx.integracoes.zotero()
         biblioteca, busca = ZB.colecao_das_buscas(b.ctx, cliente)
         colecoes, plano, _ = _plano_do_expurgo(b, dado, cliente, vencidas, biblioteca,
                                                busca)
@@ -272,7 +272,7 @@ def _move_vencidas(b, dado, cliente, escopo):
                 and c.get("colecao_zotero")]
     if not a_mover and not a_voltar:
         return
-    cliente = cliente or ZC.cliente(b.ctx)
+    cliente = cliente or b.ctx.integracoes.zotero()
     biblioteca, busca = ZB.colecao_das_buscas(b.ctx, cliente)
     obsoletas = ZB.localiza(ZB.subcolecoes(cliente, biblioteca, busca), NOME_OBSOLETAS)
     filhas_obsoletas = ZB.subcolecoes(cliente, biblioteca, obsoletas) if obsoletas else []
@@ -531,7 +531,7 @@ def registrada(b, p):
                 None)
 
 
-def importa_preparada(b, p, cliente=None):
+def importa_preparada(b, p):
     """Importa a execução preparada para a coleção do Zotero, grava o cache e registra a
     execução. Falha na importação interrompe sem gravar a execução; a coleção criada fica, e
     a repetição só acrescenta o que falta.
@@ -555,10 +555,11 @@ def importa_preparada(b, p, cliente=None):
             f"({achado['duplicatas_removidas']} removida(s)); repetir a importação reimportaria a "
             f"duplicata. Use `execucoes obter` para recompor o cache")
 
+    cliente = None
     if p["lidos"] == 0:
         colecao = ""
     else:
-        cliente = cliente or ZC.cliente(b.ctx)
+        cliente = b.ctx.integracoes.zotero()
         biblioteca, busca = ZB.colecao_das_buscas(b.ctx, cliente)
         base_col = ZB.garante(cliente, biblioteca, busca, nome)
         nome_col = f"{ident} {nome} {id_expr} {p['agora'][:10]}"
@@ -605,7 +606,7 @@ def importa_preparada(b, p, cliente=None):
 
 
 def registrar(b, base, expressao, arquivo, retorno, data_hora=None, justificar="",
-              filtros=None, texto=None, cliente=None, sem_filtro=False):
+              filtros=None, texto=None, sem_filtro=False):
     """Registra uma execução, importa a exportação e grava o cache.
 
     Retorno divergente sem justificativa é RECUSADO (REPROVADO): nada é gravado. STR ou
@@ -619,7 +620,7 @@ def registrar(b, base, expressao, arquivo, retorno, data_hora=None, justificar="
     except Divergente as e:
         print(e)
         return Saida.REPROVADO
-    importa_preparada(b, p, cliente)
+    importa_preparada(b, p)
     print("  A data oficial de execução continua sendo a do cronograma.")
     return Saida.OK
 
@@ -688,7 +689,7 @@ def le_manifesto(manifesto):
     return entradas
 
 
-def importar_lote(b, manifesto, cliente=None):
+def importar_lote(b, manifesto):
     """Importa as execuções do manifesto, uma por vez, na ordem. Confere todas antes de
     acessar o Zotero (uma recusa impede todas); pula a já registrada; para, sem nova
     tentativa, na primeira falha de fonte externa, listando as que faltam."""
@@ -710,9 +711,7 @@ def importar_lote(b, manifesto, cliente=None):
             print(f"Pulada, já registrada como {p['bd']}/{ja.get('id')}: {rotulo}.")
             continue
         try:
-            if p["lidos"]:
-                cliente = cliente or ZC.cliente(b.ctx)
-            importa_preparada(b, p, cliente)
+            importa_preparada(b, p)
         except ErroRSL as erro:
             faltam = [r for r, _ in preparadas[j:]]
             print(f"Importadas nesta chamada: {len(importadas)}; puladas: {len(puladas)}.")
@@ -757,7 +756,7 @@ def _execucoes(b, sigla, expressao):
             if c.get("base") == sigla and c.get("expressao") == expressao]
 
 
-def obter(b, base, expressao, execucao=None, cliente=None):
+def obter(b, base, expressao, execucao=None):
     """Recompõe o cache da execução: a coleção viva mais os itens que `duplicatas` registra.
 
     Exige `registros_lidos` registros e não sobrescreve o cache anterior quando a conta não
@@ -781,7 +780,7 @@ def obter(b, base, expressao, execucao=None, cliente=None):
               f"o Zotero não foi acessado.")
         return Saida.OK
 
-    cliente = cliente or ZC.cliente(b.ctx)
+    cliente = b.ctx.integracoes.zotero()
     consulta = {**c, "base": sigla, "exportacao": _cache(b, sigla, ident)}
     n, _ = baixa_execucao(b, consulta, cliente)
     print(f"Cache recomposto: {relativo(_cache(b, sigla, ident))} — {n} registros "

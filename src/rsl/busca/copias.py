@@ -18,7 +18,7 @@ import datetime
 import pathlib
 import tempfile
 
-from ..integracoes.zotero import biblioteca as ZB, cliente as ZC, copia as ZP
+from ..integracoes.zotero import biblioteca as ZB, copia as ZP
 from ..erros import DadosInvalidos
 
 
@@ -214,7 +214,7 @@ def _copia_igual(cliente, biblioteca, c, doc, mapa):
     return True
 
 
-def confere_execucoes(b, consultas, force=False, cliente=None):
+def confere_execucoes(b, consultas, force=False):
     """Confere (e, se preciso, baixa) cada cópia de execução; só as consultas recebidas.
 
     As cópias de uma mesma biblioteca que precisam de conferência vão juntas no nível 1; se
@@ -223,6 +223,7 @@ def confere_execucoes(b, consultas, force=False, cliente=None):
     arquivo registrado, como antes."""
     ctx = b.ctx
     feitas = _conferidas(ctx)
+    cliente = None
     grupos, baixar = {}, []
     for c in consultas:
         if _vazia(c) or not c.get("colecao_zotero"):
@@ -234,7 +235,7 @@ def confere_execucoes(b, consultas, force=False, cliente=None):
             baixar.append((c, "forçada (--force)"))
             continue
         if cliente is None:
-            cliente = ZC.cliente(ctx)
+            cliente = ctx.integracoes.zotero()
         biblioteca = b.config.biblioteca("zotero.search_library")
         colecao = str(c["colecao_zotero"])
         doc, motivo = ZP.le_marcador(c["exportacao"])
@@ -246,7 +247,7 @@ def confere_execucoes(b, consultas, force=False, cliente=None):
             grupos.setdefault(str(doc["biblioteca"]), []).append((c, doc))
 
     if cliente is None and (grupos or baixar):
-        cliente = ZC.cliente(ctx)
+        cliente = ctx.integracoes.zotero()
     for biblioteca, itens in grupos.items():
         desde = min((_desde(doc) for _, doc in itens if _desde(doc) is not None),
                     default=None)

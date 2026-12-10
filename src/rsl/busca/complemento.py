@@ -16,7 +16,7 @@ import datetime
 
 from ..integracoes import metadados as FM
 from .. import consulta_de_itens as CI
-from ..integracoes.zotero import biblioteca as ZB, cliente as ZC, item as ZI, copia as ZP
+from ..integracoes.zotero import biblioteca as ZB, item as ZI, copia as ZP
 from .. import sincronizacao_sementes as SS
 from ..config import CAMPOS_METADADOS, biblioteca_zotero, chave_zotero, relativo
 from ..erros import DadosInvalidos, Uso
@@ -202,7 +202,7 @@ def _plano(ctx, itens, pedidos):
     return SS.plano(itens, pedidos, respostas)
 
 
-def complementar(ctx, a, cliente=None, abrir=None, pausa=FM.PAUSA):
+def complementar(ctx, a, pausa=FM.PAUSA):
     """`registros complementar`: o plano e, com `--gravar`, a gravação do complemento."""
     tipo, _ = _alvos(a)
     b = None
@@ -210,7 +210,7 @@ def complementar(ctx, a, cliente=None, abrir=None, pausa=FM.PAUSA):
         b = Busca(ctx)
     pedidos = _campos(a.campos, ctx.config.valor("metadados.campos"))
     biblioteca = _biblioteca(a.biblioteca, ctx.config)
-    cliente = cliente or ZC.cliente(ctx)
+    cliente = ctx.integracoes.zotero()
     itens, marca = _itens_do_alvo(a, b, cliente, biblioteca)
     print(f"Campos do complemento: {', '.join(pedidos)}.")
     print(f"Biblioteca {biblioteca}, via {cliente.via}: {len(itens)} item(ns) no alvo "
@@ -225,7 +225,7 @@ def complementar(ctx, a, cliente=None, abrir=None, pausa=FM.PAUSA):
         return Saida.OK
 
     if pendentes:
-        CI.consulta_itens(ctx, itens, pedidos, abrir=abrir, pausa=pausa)
+        CI.consulta_itens(ctx, itens, pedidos, pausa=pausa)
     acoes, fora, sem_doi = _plano(ctx, itens, pedidos)
     SS.imprime_plano(acoes, fora=fora, sem_doi=sem_doi,
                     nao_consultados=_nao_consultados(ctx, itens, pedidos))

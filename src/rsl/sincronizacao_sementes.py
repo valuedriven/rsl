@@ -19,11 +19,10 @@ import time
 from . import doi as _doi
 from .config import RAIZ, relativo
 from .erros import DadosInvalidos, ErroRSL, FonteExterna
-from .integracoes.metadados import (CROSSREF, FONTES, OPENALEX, PAUSA, RESUMO, Pausa, consulta,
+from .integracoes.metadados import (CROSSREF, FONTES, OPENALEX, PAUSA, RESUMO, Pausa,
                                      estado, grava_resultado, palavras_chave_openalex, pasta,
                                      registro_do_doi, respostas_gravadas, resumo_crossref,
                                      resumo_openalex)
-from .integracoes.zotero import cliente as ZC
 from .integracoes.zotero.biblioteca import (confere_colecao, cria_item, interrompe, le_colecao,
                                             procura_doi)
 from .integracoes.zotero.cliente import Conflito, acesso, configurado
@@ -227,11 +226,11 @@ ETAPAS = ("cópia da coleção", "metadados pela OpenAlex",
           "complemento do resumo pelo Crossref", "complemento do Zotero")
 
 
-def plano_sincronizacao(ctx, cliente, sementes, doc, abrir=None, pausa=None):
+def plano_sincronizacao(ctx, cliente, sementes, doc, pausa=None):
     """O plano da sincronização: {"acrescentar", "criar", "retirar", "pendencia"}, cada um
     uma lista, a partir das sementes lidas, da coleção lida (`doc`) e, para cada semente sem
     item na coleção, da busca do DOI na biblioteca e, sem achado, do registro do DOI
-    (`metaexecucao.registro_do_doi`, com `abrir` e `pausa`, em segundos, entre as consultas).
+    (`registro_do_doi`, com `pausa`, em segundos, entre as consultas).
     Mais de um item com o DOI é
     pendência, sem escolha; o item de topo fora do arquivo, com ou sem DOI, é retirado."""
     biblioteca, colecao = doc["biblioteca"], doc["colecao"]
@@ -261,7 +260,7 @@ def plano_sincronizacao(ctx, cliente, sementes, doc, abrir=None, pausa=None):
                 f"{', '.join(i.get('key', '?') for i in achados)}; nenhum foi escolhido")})
             continue
         try:
-            r = registro_do_doi(ctx, e["doi"], abrir, pausa)
+            r = registro_do_doi(ctx, e["doi"], pausa)
         except FonteExterna as erro:
             raise FonteExterna(f"semente {e['id']} ({e['doi']}): {erro}; nenhuma nova "
                                f"tentativa nem consulta a outra fonte para essa semente, e "
@@ -339,7 +338,7 @@ def grava_sincronizacao(cliente, biblioteca, colecao, p):
     return feitas
 
 
-def sincroniza(ctx, cliente, sementes, gravar=False, abrir=None, pausa=None):
+def sincroniza(ctx, cliente, sementes, gravar=False, pausa=None):
     """Lê a coleção, imprime o plano e, com `gravar` e algo a alinhar, guarda o ponto de
     restauração e grava. Sem `gravar`, nada vai ao Zotero nem à cópia (só o cache de
     metadados recebe as respostas consultadas). Devolve o plano."""
@@ -349,7 +348,7 @@ def sincroniza(ctx, cliente, sementes, gravar=False, abrir=None, pausa=None):
     print(f"Coleção {colecao} de {biblioteca}: {len(doc['itens'])} itens, versão "
           f"{doc['versao']} da biblioteca, lida em {doc['lida_em']} ({acesso(cliente)}); "
           f"arquivo de sementes {ctx.caminho_sementes}: {len(sementes)} sementes.")
-    p = plano_sincronizacao(ctx, cliente, sementes, doc, abrir, pausa)
+    p = plano_sincronizacao(ctx, cliente, sementes, doc, pausa)
     imprime_sincronizacao(p, colecao)
     if not gravar:
         return p
@@ -373,7 +372,7 @@ def _etapa(nome, funcao):
         raise
 
 
-def encadeia(ctx, cliente, p, abrir=None, pausa=None):
+def encadeia(ctx, cliente, p, pausa=None):
     """As etapas depois do alinhamento, em ordem, com o mesmo arquivo de sementes e um
     contexto novo depois da cópia (o anterior guarda em memória a cópia velha). A semente
     pendente para o comando com DADOS depois da cópia, antes de `metadados`."""
@@ -395,9 +394,9 @@ def encadeia(ctx, cliente, p, abrir=None, pausa=None):
               f"rodaram. Resolver no Zotero ou no arquivo de sementes e rodar  "
               f"{CMD_SINCRONIZAR} --gravar")
     espera = PAUSA if pausa is None else pausa
-    _etapa(ETAPAS[1], lambda: executa(cx, OPENALEX, abrir=abrir, pausa=espera))
+    _etapa(ETAPAS[1], lambda: executa(cx, OPENALEX, pausa=espera))
     if "resumo" in cx.config.valor("metadados.campos"):
-        _etapa(ETAPAS[2], lambda: executa(cx, CROSSREF, abrir=abrir, pausa=espera))
+        _etapa(ETAPAS[2], lambda: executa(cx, CROSSREF, pausa=espera))
     _etapa(ETAPAS[3], lambda: completa(cx, cliente, gravar=True))
 
 
@@ -429,23 +428,22 @@ def arquivo_de_sementes(ctx, caminho):
     return ctx.com_sementes(texto, rotulo), aviso
 
 
-def sincronizar(ctx, gravar=False, caminho=None, cliente_=None, abrir=None, pausa=None):
+def sincronizar(ctx, gravar=False, caminho=None, pausa=None):
     """`sementes sincronizar`: o arquivo (DADOS) e a leitura das sementes
     (PROTOCOLO_ILEGIVEL) antes de qualquer pedido; depois, o plano e, com `gravar`, a
-    gravação e as etapas encadeadas. `cliente_` e `abrir` substituem o cliente e o `urlopen`
-    das fontes externas (autoteste)."""
+    gravação e as etapas encadeadas. As fontes externas vêm de `ctx.integracoes`."""
     from .leitura import sementes_do_arquivo                        # noqa: PLC0415
     ctx, aviso = arquivo_de_sementes(ctx, caminho)
     if aviso:
         print(aviso)
     sementes = sementes_do_arquivo(ctx)
-    cli = cliente_ or ZC.cliente(ctx)
-    p = sincroniza(ctx, cli, sementes, gravar, abrir, pausa)
+    cli = ctx.integracoes.zotero()
+    p = sincroniza(ctx, cli, sementes, gravar, pausa)
     if not gravar:
         print("Sem --gravar: nada foi gravado no Zotero nem na cópia, e as etapas encadeadas "
               f"({', '.join(ETAPAS)}) não rodaram.")
     else:
-        encadeia(ctx, cli, p, abrir, pausa)
+        encadeia(ctx, cli, p, pausa)
         print("\nSincronização concluída: a coleção reflete o arquivo de sementes, e os itens "
               "criados ou acrescentados continuam com a conferência (`verificacao`) a cargo do "
               "pesquisador.")
@@ -539,7 +537,7 @@ def pendencias(ctx, d):
     return linhas
 
 
-def metadados(ctx, fonte=OPENALEX, abrir=None, pausa=PAUSA):
+def metadados(ctx, fonte=OPENALEX, pausa=PAUSA):
     """Consulta a fonte para as sementes devidas, em ordem; grava as respostas 200 e os
     marcadores de 404. Só se consulta o DOI sem resultado registrado na fonte. Devolve (linhas do relato, ids sem registro). FonteExterna interrompe
     as restantes, depois de imprimir o já feito."""
@@ -561,7 +559,7 @@ def metadados(ctx, fonte=OPENALEX, abrir=None, pausa=PAUSA):
         if k and pausa:
             time.sleep(pausa)
         try:
-            status, corpo = consulta(fonte, e["doi"], abrir)
+            status, corpo = ctx.integracoes.metadados.consulta(fonte, e["doi"])
         except FonteExterna as erro:
             for l in linhas:
                 print(l)
@@ -583,10 +581,9 @@ def metadados(ctx, fonte=OPENALEX, abrir=None, pausa=PAUSA):
     return linhas, sem_registro
 
 
-def executa(ctx, fonte=OPENALEX, abrir=None, pausa=PAUSA):
-    """A etapa de metadados de `sementes sincronizar --gravar`, com o relato. `abrir`
-    substitui o `urlopen` (autoteste)."""
-    linhas, sem_registro = metadados(ctx, fonte, abrir=abrir, pausa=pausa)
+def executa(ctx, fonte=OPENALEX, pausa=PAUSA):
+    """A etapa de metadados de `sementes sincronizar --gravar`, com o relato."""
+    linhas, sem_registro = metadados(ctx, fonte, pausa=pausa)
     f = FONTES[fonte]
     nome = f["nome"]
     if not linhas:

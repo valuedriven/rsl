@@ -240,7 +240,7 @@ def grupos():
     from . import (arquivos_protocolo, gravadores_protocolo, atualizacao, avaliacao, busca, catalogo, configuracao,
                    dados, derivado, entidades, geracao, gramatica, indicadores, interface, lote,
                    nomes_antigos, procedimentos, protocolo, protocolo_legivel, sementes, sincronizacao,
-                   validacao,
+                   rede, validacao,
                    versao, zotero)
     return [
         ("defeitos injetados no protocolo", "protocolo", protocolo.mutacoes),
@@ -352,6 +352,7 @@ def grupos():
         ("nomes antigos recusados", "nomes-antigos", nomes_antigos.casos),
         ("nome do papel declarado uma vez", "nomes-antigos", nomes_antigos.papel_sem_literal),
         ("garantia por construção da interface de comando", "interface", interface.casos),
+        ("acesso à rede só em `integracoes/`", "interface", rede.casos),
         ("contagem dos casos não executados", "contagem", contagem),
     ]
 
@@ -401,36 +402,22 @@ def lastro_sintetico(ctx):
     return ctx, sinteticas
 
 
-def _rede_real_proibida(original):
-    """`integracoes.tematres.requisicao` do autoteste: o endereço local (servidor simulado) passa; o
-    externo reprova com AssertionError, sem requisição. Garante por construção que nenhum caso
-    consulte instrumento real (regra de acesso: nenhuma requisição fora do pedido do
-    pesquisador)."""
-    import urllib.parse                                             # noqa: PLC0415
-
-    def requisicao(url, *args, **kwargs):
-        host = urllib.parse.urlsplit(url).hostname or ""
-        if host in ("localhost", "127.0.0.1", "::1"):
-            return original(url, *args, **kwargs)
-        raise AssertionError(f"requisição real no autoteste, recusada: {url}")
-    return requisicao
-
-
 def cmd_autoteste(ctx, a=None):
-    from ..integracoes import tematres as H                                  # noqa: PLC0415
     from ..contexto import Contexto                                 # noqa: PLC0415
-    original = H.requisicao
-    H.requisicao = _rede_real_proibida(original)
+    from ..integracoes.memoria import integracoes_do_autoteste       # noqa: PLC0415
+    # O contexto do autoteste nasce com as integrações em memória, que recusam a rede real:
+    # nenhum caso consulta fonte externa a não ser que entregue o adapter que a simula.
     # Os cenários não acessam a rede: cópias de contexto criadas sem opção explícita leem o
     # instantâneo em memória do arquivo, como antes da leitura viva. A leitura viva é provada
     # pelos cenários que passam `copia=False` e o cliente simulado.
-    padrao = Contexto.copia_padrao
+    padrao, integracoes = Contexto.copia_padrao, Contexto.integracoes_padrao
     Contexto.copia_padrao = True
+    Contexto.integracoes_padrao = staticmethod(integracoes_do_autoteste)
     try:
         return _executa(ctx, a)
     finally:
         Contexto.copia_padrao = padrao
-        H.requisicao = original
+        Contexto.integracoes_padrao = integracoes
 
 
 def seleciona(lista, chave=None):

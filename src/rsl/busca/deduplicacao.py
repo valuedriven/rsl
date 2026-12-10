@@ -18,7 +18,7 @@ análises leem o cache da exportação.
 
 from dataclasses import dataclass, field
 
-from ..integracoes.zotero import biblioteca as ZB, cliente as ZC, item as ZI
+from ..integracoes.zotero import biblioteca as ZB, item as ZI
 from ..config import relativo
 from ..erros import DadosInvalidos, FonteExterna
 from ..markdown import normaliza
@@ -213,10 +213,10 @@ def _relato(p, registro, consultas, verbo):
           f"{lidos - removidas} — o número que segue para a primeira filtragem.")
 
 
-def deduplicar(b, gravar=False, cliente=None):
+def deduplicar(b, gravar=False):
     registro = le_registro(b)
     consultas = corpus(b, registro)
-    cliente = cliente or ZC.cliente(b.ctx)
+    cliente = b.ctx.integracoes.zotero()
     p = plano(_entradas(b, cliente, consultas))
     if p.mesclados:
         _relato(p, registro, consultas, "moveria")

@@ -86,12 +86,13 @@ def transitorio(erro):
     return isinstance(causa, TRANSITORIOS)
 
 
-def requisicao(url, dados=None, cabecalhos=None):
-    """Uma requisição. Devolve o corpo (texto) da resposta 200; senão, FonteExterna."""
+def requisicao(url, dados=None, cabecalhos=None, abrir=None):
+    """Uma requisição. Devolve o corpo (texto) da resposta 200; senão, FonteExterna. `abrir`
+    substitui `urllib.request.urlopen` (o autoteste prova a classificação do erro por ele)."""
     req = urllib.request.Request(url, data=dados, headers={"User-Agent": UA,
                                                            **(cabecalhos or {})})
     try:
-        with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
+        with (abrir or urllib.request.urlopen)(req, timeout=TIMEOUT) as r:
             status, corpo = r.status, r.read().decode("utf-8", "replace")
     except urllib.error.HTTPError as e:
         condicao = {403: "bloqueio (HTTP 403)", 429: "limite excedido (HTTP 429)"}.get(
@@ -246,6 +247,31 @@ def espera_da_tentativa(espera, k, sorteio=None):
     50 % (`sorteio` em [0, 1); por omissão, `random.random`, lido na chamada), para não
     repetir em cadência fixa."""
     return espera * 2 ** (k - 1) * (1 + 0.5 * (sorteio or random.random)())
+
+
+class Tematres:
+    """O adapter do TemaTres: a rede com a política de `[termos]`. `chamar(endereco, task,
+    arg)` → (url, payload) substitui a requisição HTTP (adapter em memória, `memoria.py`); com
+    ele, não há pausa nem nova tentativa."""
+
+    def __init__(self, chamar=None):
+        self._chamar = chamar
+
+    def pausa(self, cfg):
+        """Segundos entre requisições: zero no adapter em memória, que responde na hora; senão,
+        o valor de `[termos] pausa`."""
+        return 0 if self._chamar is not None else cfg.valor("termos.pausa")
+
+    def tentativas(self, cfg):
+        """(novas tentativas, espera base) do erro de rede transitório: (0, 0) no adapter em
+        memória; senão, `[termos] novas_tentativas` e `espera_nova_tentativa`."""
+        if self._chamar is not None:
+            return 0, 0.0
+        return cfg.valor("termos.novas_tentativas"), cfg.valor("termos.espera_nova_tentativa")
+
+    def rede(self, cfg):
+        n, espera = self.tentativas(cfg)
+        return Rede(self._chamar, pausa=self.pausa(cfg), novas_tentativas=n, espera=espera)
 
 
 class Rede:

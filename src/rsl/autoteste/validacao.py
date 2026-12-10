@@ -25,13 +25,13 @@ from ..saida import Saida
 from ..termos import registro as R
 from ..termos.planejamento import automaticos, manuais
 from ..integracoes import tematres as TM
+from ..integracoes.memoria import METADADOS, VAZIO, rede_falsa
+from ..integracoes.tematres import Tematres
 from ..integracoes.tematres import item_exato
 from . import escreve
 from . import dado_protocolo as DP
 
 DATA = "2026-01-01T00:00:00-03:00"
-VAZIO = {"resume": {"cant_result": 0}}
-METADADOS = {"result": {"title": "vocabulário de ensaio", "lastMod": "2026-01-01"}}
 
 
 def preferido(rotulo, ident=1):
@@ -42,27 +42,6 @@ def preferido(rotulo, ident=1):
 def nao_preferido(entrada, rotulo, ident=2):
     return {"result": {str(ident): {"term_id": ident, "string": rotulo,
                                     "no_term_string": entrada}}}
-
-
-def rede_falsa(respostas=None, falhas=None):
-    """`chamar(endereco, task, arg)` com respostas em memória, por (endereço, tarefa,
-    argumento), ou por (endereço, tarefa); `falhas`: as mesmas chaves que levantam
-    FonteExterna. Devolve (chamar, feitas)."""
-    respostas, falhas, feitas = respostas or {}, falhas or {}, []
-
-    def chamar(end, task, arg):
-        feitas.append((end, task, arg))
-        for k in ((end, task, arg), (end, task)):
-            if k in falhas:
-                raise FonteExterna(f"{falhas[k]} em {end}")
-        url = f"{end}?task={task}&arg={arg}"
-        if task == "fetchVocabularyData":
-            return url, respostas.get((end, task), METADADOS)
-        for k in ((end, task, arg), (end, task)):
-            if k in respostas:
-                return url, respostas[k]
-        return url, VAZIO
-    return chamar, feitas
 
 
 def ocorrencias_do_termo(linhas, termo, idioma=None):
@@ -205,9 +184,10 @@ def cliente(ctx, g):
     endereço com interrupção por fonte externa."""
     from ..termos import consulta as C                              # noqa: PLC0415
     from ..integracoes.tematres import FORMA_NAO_PREFERIDO, FORMA_PREFERIDO  # noqa: PLC0415
-    from ..integracoes import tematres as T_                             # noqa: PLC0415
+    from ..integracoes import tematres as T_                        # noqa: PLC0415
     try:
-        T_.chamada("https://exemplo.invalid/services.php", "fetchVocabularyData", "")
+        ctx.integracoes.tematres.rede(ctx.config)(
+            "https://exemplo.invalid/services.php", "fetchVocabularyData", "")
         recusada = False
     except AssertionError:
         recusada = True
@@ -372,42 +352,25 @@ def novas_tentativas(ctx, g, C, chamar_stub):
     seguido de sucesso, reset persistente com o teto e esperas crescentes, bloqueio sem
     repetição, zero desligando e configuração só no cliente real. Cada caso tem o controle
     que reprovaria a regra errada (repetir toda `FonteExterna`, ou não repetir nada)."""
-    import http.client                                              # noqa: PLC0415
-    import socket                                                   # noqa: PLC0415
-    import ssl                                                      # noqa: PLC0415
-    import urllib.error                                             # noqa: PLC0415
     from ..erros import FonteTransitoria                            # noqa: PLC0415
+    from ..integracoes.memoria import erros_de_rede                 # noqa: PLC0415
     from ..termos import validacao as V                             # noqa: PLC0415
     from ..config import Configuracao                               # noqa: PLC0415
 
-    def U(e):
-        return urllib.error.URLError(e)
-    sim = [U(ConnectionResetError(104, "Connection reset by peer")),
-           http.client.RemoteDisconnected("fechou"), TimeoutError("timed out"),
-           U(TimeoutError("timed out")), ssl.SSLEOFError(8, "EOF"),
-           http.client.IncompleteRead(b"")]
-    nao = [U(socket.gaierror(-2, "Name or service not known")),
-           U(ConnectionRefusedError(111, "Connection refused")),
-           U(ssl.SSLCertVerificationError(1, "certificate verify failed")),
-           ValueError("outra coisa")]
+    sim, nao = erros_de_rede()
     errados = ([repr(e) for e in sim if not TM.transitorio(e)]
                + [repr(e) for e in nao if TM.transitorio(e)])
     g.testa("classificação: reset, encerramento, tempo esgotado, EOF do TLS e leitura "
             "incompleta são transitórios; DNS, recusa e certificado não", not errados,
             f"{errados}")
-    # A classificação chega à exceção: `requisicao` com `urlopen` trocado.
-    original_urlopen = TM.urllib.request.urlopen
-
+    # A classificação chega à exceção: `requisicao` com o `abrir` que levanta o erro.
     def tipo_levantado(erro):
-        def urlopen(*a, **k):
+        def abrir(*a, **k):
             raise erro
-        TM.urllib.request.urlopen = urlopen
         try:
-            TM.requisicao("http://localhost/services.php")
+            TM.requisicao("http://localhost/services.php", abrir=abrir)
         except FonteExterna as e:
             return type(e)
-        finally:
-            TM.urllib.request.urlopen = original_urlopen
     g.testa("requisicao: reset sobe como FonteTransitoria, DNS como FonteExterna simples",
             tipo_levantado(sim[0]) is FonteTransitoria
             and tipo_levantado(nao[0]) is FonteExterna,
@@ -473,9 +436,9 @@ def novas_tentativas(ctx, g, C, chamar_stub):
     dado["termos"]["espera_nova_tentativa"] = 3.0
     cfg_t = Configuracao(dado, cfg.arquivo)
     g.testa("novas tentativas da configuração no cliente real e nenhuma no injetado",
-            V.tentativas_da_rede(cfg_t, None) == (1, 3.0)
-            and V.tentativas_da_rede(cfg_t, chamar_stub) == (0, 0.0),
-            f"{V.tentativas_da_rede(cfg_t, None)} {V.tentativas_da_rede(cfg_t, chamar_stub)}")
+            Tematres().tentativas(cfg_t) == (1, 3.0)
+            and Tematres(chamar_stub).tentativas(cfg_t) == (0, 0.0),
+            f"{Tematres().tentativas(cfg_t)} {Tematres(chamar_stub).tentativas(cfg_t)}")
 
 
 def rede(ctx, g, C):
@@ -487,10 +450,10 @@ def rede(ctx, g, C):
     cfg_pausa = Configuracao(cfg.com("termos.pausa", 2.5), cfg.arquivo)
     chamar_stub, _ = rede_falsa()
     g.testa("pausa da rede: valor de `[termos] pausa` no cliente real e zero no injetado",
-            V.pausa_da_rede(cfg_pausa, None) == 2.5
-            and V.pausa_da_rede(cfg, chamar_stub) == 0,
-            f"{V.pausa_da_rede(cfg_pausa, None)} "
-            f"{V.pausa_da_rede(cfg, chamar_stub)}")
+            Tematres().pausa(cfg_pausa) == 2.5
+            and Tematres(chamar_stub).pausa(cfg) == 0,
+            f"{Tematres().pausa(cfg_pausa)} "
+            f"{Tematres(chamar_stub).pausa(cfg)}")
     # A pausa é esperada entre requisições, e não antes da primeira; o `sleep` é trocado
     # para não esperar de fato.
     def esperas_de(pausa):
@@ -1907,7 +1870,7 @@ def comando(ctx, g):
         antes_t = DP.bytes_em_disco(ctx_t.config)
         chamar, feitas = rede_falsa({(insts[0]["endereco"], "search", alvo["termo_informado"]):
                                      preferido(alvo["termo_informado"])})
-        cod_b, out_b = _quieto(lambda: V.cmd_buscar(ctx_t, gravar, chamar=chamar))
+        cod_b, out_b = _quieto(lambda: V.cmd_buscar(ctx_t.com_integracoes(tematres=Tematres(chamar)), gravar))
         g.testa("`termos buscar --gravar`: consulta e grava o registro, sem a listagem nem a "
                 "sincronização de `termos validar`, e indica o comando",
                 cod_b == Saida.OK and "CONTROLE TERMINOLÓGICO" not in out_b
@@ -1919,7 +1882,7 @@ def comando(ctx, g):
         grava_textos(caminho, escreve(le_dos_arquivos(caminho) + [fora], textos_de(caminho)))
         ctx_v = ctx_t.com_validacao(textos_de(caminho))
         chamar_v, feitas_v = rede_falsa()
-        cod, out = _quieto(lambda: V.cmd_validar(ctx_v, gravar, chamar=chamar_v))
+        cod, out = _quieto(lambda: V.cmd_validar(ctx_v.com_integracoes(tematres=Tematres(chamar_v)), gravar))
         out = out_b + out
         gravadas = le_dos_arquivos(caminho)
         texto_t = DP.em_disco(ctx_t.config)
@@ -2036,14 +1999,12 @@ def comando(ctx, g):
             with tempfile.TemporaryDirectory() as tmp:
                 ctx_d, _ = _ctx_temp(ctx, tmp, escreve(base), texto_dup)
                 chamar_d, feitas_d = rede_falsa()
-                cod_d, out_d = _quieto(lambda: V.cmd_buscar(ctx_d, gravar,
-                                                            chamar=chamar_d))
+                cod_d, out_d = _quieto(lambda: V.cmd_buscar(ctx_d.com_integracoes(tematres=Tematres(chamar_d)), gravar))
                 g.testa("duplicata: `termos buscar --gravar` é travado, sem requisição, e "
                         "nomeia a duplicata",
                         cod_d == Saida.REPROVADO and not feitas_d
                         and "duplicata no QT" in out_d, f"{cod_d.name} {len(feitas_d)}")
-                cod_v, out_v = _quieto(lambda: V.cmd_validar(ctx_d, gravar,
-                                                              chamar=chamar_d))
+                cod_v, out_v = _quieto(lambda: V.cmd_validar(ctx_d.com_integracoes(tematres=Tematres(chamar_d)), gravar))
                 # O contexto guarda o protocolo lido no início do comando: o estado gravado
                 # lê-se do arquivo, não do cache.
                 d_depois = DP.com_dados(ctx_d, DP.em_disco(ctx_d.config)).protocolo()
@@ -2063,8 +2024,7 @@ def comando(ctx, g):
                     with tempfile.TemporaryDirectory() as tmp2:
                         ctx_r, _ = _ctx_temp(ctx, tmp2, escreve(base), texto_dup)
                         antes_r = DP.bytes_em_disco(ctx_r.config)
-                        _, out_r = _quieto(lambda: V.cmd_validar(ctx_r, gravar,
-                                                                  chamar=chamar_d))
+                        _, out_r = _quieto(lambda: V.cmd_validar(ctx_r.com_integracoes(tematres=Tematres(chamar_d)), gravar))
                         igual = DP.bytes_em_disco(ctx_r.config) == antes_r
                 finally:
                     V._so_duplicata = original_so
@@ -2182,7 +2142,7 @@ def manifesto(ctx, g):
         ctx_t, caminho = contexto_em(tmp)
         chamar, feitas = rede_falsa(falhas=falha)
         try:
-            _quieto(lambda: V.cmd_buscar(ctx_t, gravar, chamar=chamar))
+            _quieto(lambda: V.cmd_buscar(ctx_t.com_integracoes(tematres=Tematres(chamar)), gravar))
             erro_busca = None
         except FonteExterna as e:
             erro_busca = str(e)
@@ -2233,7 +2193,7 @@ def manifesto(ctx, g):
         ctx_manual = ctx_t.com_validacao(textos_de(caminho))
         antes = lista_de_manifestos(ctx_t)
         chamar, feitas = rede_falsa()
-        cod, out = _quieto(lambda: V.cmd_buscar(ctx_manual, gravar, chamar=chamar))
+        cod, out = _quieto(lambda: V.cmd_buscar(ctx_manual.com_integracoes(tematres=Tematres(chamar)), gravar))
         buscados = {a for _, t, a in feitas if t == "search"}
         g.testa("termo manual: a leitura aceita e o `termos buscar --gravar` seguinte não o "
                 "reconsulta nem grava manifesto",
@@ -2241,7 +2201,7 @@ def manifesto(ctx, g):
                 and lista_de_manifestos(ctx_t) == antes,
                 f"{cod.name} {sorted(buscados)[:3]}")
         ctx_v = ctx_manual.com_validacao(textos_de(caminho))
-        cod_v, out_v = _quieto(lambda: V.cmd_validar(ctx_v, gravar, chamar=chamar))
+        cod_v, out_v = _quieto(lambda: V.cmd_validar(ctx_v.com_integracoes(tematres=Tematres(chamar)), gravar))
         protocolo_t = DP.texto_em_disco(ctx_t.config)
         g.testa("termo manual: `termos validar --gravar` aplica ao quadro a adoção do termo "
                 "manual, como em qualquer termo consultado",
@@ -2274,13 +2234,13 @@ def manifesto(ctx, g):
     with tempfile.TemporaryDirectory() as tmp:
         ctx_t, _ = contexto_em(tmp)
         chamar, feitas = rede_falsa()
-        cod, _ = _quieto(lambda: V.cmd_buscar(ctx_t, gravar, chamar=chamar))
+        cod, _ = _quieto(lambda: V.cmd_buscar(ctx_t.com_integracoes(tematres=Tematres(chamar)), gravar))
         g.testa("manifesto: todos os termos consultados sem falha não grava manifesto",
                 cod == Saida.OK and not lista_de_manifestos(ctx_t), cod.name)
     with tempfile.TemporaryDirectory() as tmp:
         ctx_t, _ = contexto_em(tmp)
         chamar, feitas = rede_falsa()
-        _quieto(lambda: V.cmd_buscar(ctx_t, listar, chamar=chamar))
+        _quieto(lambda: V.cmd_buscar(ctx_t.com_integracoes(tematres=Tematres(chamar)), listar))
         g.testa("manifesto: o plano sem `--gravar` não faz requisição nem grava manifesto",
                 not feitas and not lista_de_manifestos(ctx_t))
 
@@ -2291,7 +2251,7 @@ def manifesto(ctx, g):
         V.M.grava = lambda *a, **k: (_ for _ in ()).throw(OSError("permissão negada"))
         try:
             chamar, feitas = rede_falsa(falhas=falha)
-            cod, msgs = resultado(lambda: V.cmd_buscar(ctx_t, gravar, chamar=chamar))
+            cod, msgs = resultado(lambda: V.cmd_buscar(ctx_t.com_integracoes(tematres=Tematres(chamar)), gravar))
         finally:
             V.M.grava = original
         g.testa("manifesto: falha ao gravar termina com FONTE_EXTERNA, nomeia a causa "
@@ -2306,7 +2266,7 @@ def manifesto(ctx, g):
     with tempfile.TemporaryDirectory() as tmp:
         ctx_t, _ = contexto_em(tmp)
         chamar, feitas = rede_falsa(falhas=falha)
-        resultado(lambda: V.cmd_validar(ctx_t, gravar, chamar=chamar))
+        resultado(lambda: V.cmd_validar(ctx_t.com_integracoes(tematres=Tematres(chamar)), gravar))
         g.testa("manifesto: `termos validar --gravar` não grava manifesto de consulta manual",
                 not lista_de_manifestos(ctx_t))
     with tempfile.TemporaryDirectory() as tmp:
@@ -2315,8 +2275,8 @@ def manifesto(ctx, g):
         termo = d["tabelas"][0]["termos"][nao_nativa][0]
         chamar, feitas = rede_falsa(falhas={(insts[0][0]["endereco"], "search"): "erro de rede"})
         resultado(lambda: V.cmd_versoes(
-            ctx_t, types.SimpleNamespace(faceta=d["tabelas"][0]["id"], idioma=nao_nativa,
-                                         termo=[termo]), chamar=chamar))
+            ctx_t.com_integracoes(tematres=Tematres(chamar)), types.SimpleNamespace(faceta=d["tabelas"][0]["id"], idioma=nao_nativa,
+                                         termo=[termo])))
         g.testa("manifesto: `versoes validar` não grava manifesto de consulta manual",
                 not lista_de_manifestos(ctx_t))
 
@@ -2361,7 +2321,7 @@ def edicao(ctx, g):
     with tempfile.TemporaryDirectory() as tmp:
         ctx_t, _ = _ctx_temp(ctx, tmp, escreve(base))
         antes = DP.bytes_em_disco(ctx_t.config)
-        _quieto(lambda: V.cmd_validar(ctx_t, gravar, chamar=rede_falsa()[0]))
+        _quieto(lambda: V.cmd_validar(ctx_t.com_integracoes(tematres=Tematres(rede_falsa()[0])), gravar))
         g.testa("`--gravar` sem ação sobre o quadro: o protocolo fica idêntico",
                 DP.bytes_em_disco(ctx_t.config) == antes)
 
@@ -2410,7 +2370,7 @@ def edicao(ctx, g):
         with tempfile.TemporaryDirectory() as tmp:
             ctx_t, _ = _ctx_temp(ctx, tmp, ctx.texto_validacao, texto_protocolo=editado)
             d_antes = DP.com_dados(ctx, editado).protocolo()
-            cod, out = _quieto(lambda: V.cmd_validar(ctx_t, gravar, chamar=rede_falsa()[0]))
+            cod, out = _quieto(lambda: V.cmd_validar(ctx_t.com_integracoes(tematres=Tematres(rede_falsa()[0])), gravar))
             depois = DP.em_disco(ctx_t.config)
             d_depois = DP.com_dados(ctx, depois).protocolo()
             g.testa("`--gravar` sem ação no quadro regenera a STR divergente, relata a "
@@ -2428,7 +2388,7 @@ def edicao(ctx, g):
             original_dif = GE.diferencas
             GE.diferencas = lambda dd: {}
             try:
-                _quieto(lambda: V.cmd_validar(ctx_r, gravar, chamar=rede_falsa()[0]))
+                _quieto(lambda: V.cmd_validar(ctx_r.com_integracoes(tematres=Tematres(rede_falsa()[0])), gravar))
             finally:
                 GE.diferencas = original_dif
             g.testa("regeneração desligada: a STR editada permaneceria (o caso falharia)",
@@ -2443,7 +2403,7 @@ def edicao(ctx, g):
     else:
         with tempfile.TemporaryDirectory() as tmp:
             ctx_a, _ = _ctx_temp(ctx, tmp, ctx.texto_validacao, texto_protocolo=dup)
-            cod, out = _quieto(lambda: V.cmd_validar(ctx_a, gravar, chamar=rede_falsa()[0]))
+            cod, out = _quieto(lambda: V.cmd_validar(ctx_a.com_integracoes(tematres=Tematres(rede_falsa()[0])), gravar))
             g.testa("atribuição única violada: a gravação é recusada, a saída nomeia o termo e "
                     "as duas facetas, o protocolo não muda e o código é REPROVADO",
                     cod == Saida.REPROVADO and DP.em_disco(ctx_a.config) == dup
@@ -2454,7 +2414,7 @@ def edicao(ctx, g):
             original_at = GE.problemas_atribuicao
             GE.problemas_atribuicao = lambda dd: []
             try:
-                _quieto(lambda: V.cmd_validar(ctx_a, gravar, chamar=rede_falsa()[0]))
+                _quieto(lambda: V.cmd_validar(ctx_a.com_integracoes(tematres=Tematres(rede_falsa()[0])), gravar))
             finally:
                 GE.problemas_atribuicao = original_at
             g.testa("sem a trava da atribuição única, o protocolo seria gravado (o caso "
@@ -2468,7 +2428,7 @@ def edicao(ctx, g):
             alterado = (ctx_m.arquivos_do_protocolo["expressoes"]
                         + "\n# linha acrescentada durante a execução\n")
             proto.write_text(alterado, encoding="utf-8")
-            cod, out = _quieto(lambda: V.cmd_validar(ctx_m, gravar, chamar=rede_falsa()[0]))
+            cod, out = _quieto(lambda: V.cmd_validar(ctx_m.com_integracoes(tematres=Tematres(rede_falsa()[0])), gravar))
             g.testa("STR divergente com o protocolo mudado durante a execução: nada é gravado, "
                     "a saída pede nova execução e o código é REPROVADO",
                     proto.read_text(encoding="utf-8") == alterado
@@ -2483,7 +2443,7 @@ def edicao(ctx, g):
             V.open = lambda caminho, modo="r", *a, **k: io.StringIO(
                 ctx_m.arquivos_do_protocolo[chave_de[str(caminho)]])
             try:
-                _quieto(lambda: V.cmd_validar(ctx_m, gravar, chamar=rede_falsa()[0]))
+                _quieto(lambda: V.cmd_validar(ctx_m.com_integracoes(tematres=Tematres(rede_falsa()[0])), gravar))
             finally:
                 if original_open is None:
                     del V.open
@@ -2551,7 +2511,7 @@ def edicao(ctx, g):
         alterado = (ctx_t.arquivos_do_protocolo["controle_terminologico"]
                     + "\n# linha acrescentada durante a execução\n")
         proto.write_text(alterado, encoding="utf-8")
-        cod, out = _quieto(lambda: V.cmd_validar(ctx_t, gravar, chamar=rede_falsa()[0]))
+        cod, out = _quieto(lambda: V.cmd_validar(ctx_t.com_integracoes(tematres=Tematres(rede_falsa()[0])), gravar))
         g.testa("protocolo mudado durante a execução: nada é gravado nele, e a listagem diz "
                 "por quê", proto.read_text(encoding="utf-8") == alterado
                 and "mudou durante a execução" in out, out[-300:])
@@ -2567,7 +2527,7 @@ def edicao(ctx, g):
         original = Q.toml_com
         Q.toml_com = lambda texto, d_, linhas: texto
         try:
-            cod, out = _quieto(lambda: V.cmd_validar(ctx_t, gravar, chamar=rede_falsa()[0]))
+            cod, out = _quieto(lambda: V.cmd_validar(ctx_t.com_integracoes(tematres=Tematres(rede_falsa()[0])), gravar))
         finally:
             Q.toml_com = original
         g.testa("releitura: o quadro escrito diferente do planejado não é gravado (o caso "
@@ -2729,7 +2689,7 @@ def fases(ctx, g):
         ctx_t, caminho = _ctx_temp(ctx, tmp, escreve(base))
         chamar, _ = rede_falsa(respostas)
         cod, out = _quieto(lambda: V.cmd_buscar(
-            ctx_t, types.SimpleNamespace(gravar=True, listar=False), chamar=chamar))
+            ctx_t.com_integracoes(tematres=Tematres(chamar)), types.SimpleNamespace(gravar=True, listar=False)))
         gravado_t = textos_de(caminho)
         gravado = "".join(x or "" for x in gravado_t)
         g.testa("outros idiomas pelo `--gravar`: candidatos impressos, e o registro não "

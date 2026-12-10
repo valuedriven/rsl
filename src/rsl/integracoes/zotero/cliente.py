@@ -229,11 +229,11 @@ class Cliente:
         return status, h, texto
 
 
-def cliente(ctx, abrir=None):
-    """O cliente da via de `[zotero] acesso`: o único construtor de que todo acesso ao
-    Zotero depende. A chave da API web só se lê na via web; as credenciais da via local, só
-    no primeiro pedido de escrita."""
-    via = ctx.config.valor("zotero.acesso")
+def cliente(config, abrir=None):
+    """O cliente HTTP da via de `[zotero] acesso`: o único construtor de que o acesso real ao
+    Zotero depende (`Integracoes.zotero`). A chave da API web só se lê na via web; as
+    credenciais da via local, só no primeiro pedido de escrita."""
+    via = config.valor("zotero.acesso")
     return Cliente(via, chave_api() if via == "web" else None, abrir)
 
 

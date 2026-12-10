@@ -29,20 +29,20 @@ SEM_CANDIDATO = ("nenhum candidato por casamento exato; a ausência é da consul
                  "forma, e não do conceito; nenhum termo livre é sugerido")
 
 
-def _relacoes_da_origem(d, fid, origem, termo, chamar):
+def _relacoes_da_origem(d, fid, origem, termo, rede):
     """(pontes, conceito) do termo de origem: o rótulo preferido do conceito e as suas
     relações, colhidas dos instrumentos `Automático` da faceta na língua de origem. Sem
     casamento exato, a única ponte é o próprio termo, com tipo `termo`."""
     pontes, conceito = [], None
     for i in automaticos(d, fid, origem):
-        _, achado = chamar(i["endereco"], "search", termo)
+        _, achado = rede(i["endereco"], "search", termo)
         rotulo, cid, _ = tematres.item_exato(achado, termo)
         if cid is None:
             continue
         conceito = conceito or rotulo
         pontes.append(("rótulo preferido", rotulo or termo, i["sigla"]))
         for tipo, tarefa in TIPOS_RELACAO:
-            _, p = chamar(i["endereco"], tarefa, cid)
+            _, p = rede(i["endereco"], tarefa, cid)
             valores = tematres.achata(p, {"term", "string", "value", "nombre", "label"})
             for valor in dict.fromkeys(v for v in valores
                                        if tematres.norm(v) != tematres.norm(rotulo or termo)):
@@ -73,14 +73,14 @@ def _peso(cand):
     return {GRUPO_DESCRITORES: 2, GRUPO_RELACIONADOS: 1}.get(cand["grupo"], 0)
 
 
-def candidatos(d, fid, alvo, pontes, chamar):
+def candidatos(d, fid, alvo, pontes, rede):
     """Candidatos da língua-alvo: para cada ponte e cada instrumento `Automático` do
     idioma-alvo, o casamento exato do rótulo. Deduplicado por instrumento e conceito; o grupo
     mais forte prevalece."""
     por_chave = {}
     for i in automaticos(d, fid, alvo):
         for tipo, rotulo_ponte, sigla_ponte in pontes:
-            _, achado = chamar(i["endereco"], "search", rotulo_ponte)
+            _, achado = rede(i["endereco"], "search", rotulo_ponte)
             rotulo, cid, forma_ = tematres.item_exato(achado, rotulo_ponte)
             if rotulo is None:
                 continue
@@ -94,7 +94,7 @@ def candidatos(d, fid, alvo, pontes, chamar):
     return list(por_chave.values())
 
 
-def _percorre(d, pedidos, chamar):
+def _percorre(d, pedidos, rede):
     """Gera ("cab", texto) para cada termo de origem e ("cand", faceta, origem, termo, alvo,
     texto) para cada candidato (ou ausência de candidato) em cada idioma-alvo. `pedidos`:
     (faceta, origem, termo[, alvos]); sem alvos, todos os outros idiomas do quadro."""
@@ -107,14 +107,14 @@ def _percorre(d, pedidos, chamar):
                  and (restritos is None or a in restritos)]
         if not alvos:
             continue
-        pontes, conceito = _relacoes_da_origem(d, fid, origem, termo, chamar)
+        pontes, conceito = _relacoes_da_origem(d, fid, origem, termo, rede)
         cab = f"{termo!r} ({fid}, {origem})"
         if conceito:
             cab += f", conceito de origem {conceito!r}"
         yield ("cab", cab)
         for alvo in alvos:
             no_quadro = {normaliza_termo(x) for x in f["termos"][alvo]}
-            cands = candidatos(d, fid, alvo, pontes, chamar)
+            cands = candidatos(d, fid, alvo, pontes, rede)
             if not cands:
                 yield ("cand", fid, origem, termo, alvo, SEM_CANDIDATO, None)
                 continue
@@ -131,22 +131,22 @@ def _percorre(d, pedidos, chamar):
                        + (f" em {c['fonte']}" if c["fonte"] else "") + forma + ja, c)
 
 
-def coleta(d, pedidos, chamar):
+def coleta(d, pedidos, rede):
     """[(faceta, origem, termo, alvo, texto)] dos candidatos em outros idiomas (`_percorre`).
     Não grava. FonteExterna sobe sem nova tentativa."""
-    return [x[1:6] for x in _percorre(d, pedidos, chamar) if x[0] == "cand"]
+    return [x[1:6] for x in _percorre(d, pedidos, rede) if x[0] == "cand"]
 
 
-def coleta_detalhada(d, pedidos, chamar):
+def coleta_detalhada(d, pedidos, rede):
     """[(faceta, origem, termo, alvo, texto, candidato)] como `coleta`, com o candidato
     estruturado (`None` sem candidato), para a inclusão do `--gravar` de `termos validar`."""
-    return [x[1:7] for x in _percorre(d, pedidos, chamar) if x[0] == "cand"]
+    return [x[1:7] for x in _percorre(d, pedidos, rede) if x[0] == "cand"]
 
 
-def propostas(d, consultados, chamar, emite):
+def propostas(d, consultados, rede, emite):
     """Emite, para cada (faceta, idioma, termo) consultado, os candidatos em cada outro
     idioma do quadro. Não grava. FonteExterna sobe sem nova tentativa."""
-    for x in _percorre(d, consultados, chamar):
+    for x in _percorre(d, consultados, rede):
         if x[0] == "cab":
             emite(x[1])
         else:

@@ -6,7 +6,7 @@ import time
 
 from .config import relativo
 from .erros import FonteExterna
-from .integracoes.metadados import (CROSSREF, FONTES, OPENALEX, PAUSA, RESUMO, consulta, estado,
+from .integracoes.metadados import (CROSSREF, FONTES, OPENALEX, PAUSA, RESUMO, estado,
                                     grava_resultado, palavras_chave_openalex, pasta,
                                     resumo_openalex)
 from .integracoes.zotero.item import campos as campos_do_item, campos_vazios
@@ -39,7 +39,7 @@ def dois_para_fonte(ctx, itens, campos, fonte):
     return sorted(set(dois))
 
 
-def consulta_lista(ctx, fonte, dois, abrir=None, pausa=PAUSA):
+def consulta_lista(ctx, fonte, dois, pausa=PAUSA):
     """Consulta a fonte para os DOIs ainda sem resultado registrado e grava as respostas.
     Uma consulta por DOI, em ordem, com pausa; a primeira falha interrompe as restantes.
     Devolve (linhas do relato, DOIs sem registro)."""
@@ -52,7 +52,7 @@ def consulta_lista(ctx, fonte, dois, abrir=None, pausa=PAUSA):
         if k and pausa:
             time.sleep(pausa)
         try:
-            status, corpo = consulta(fonte, doi, abrir)
+            status, corpo = ctx.integracoes.metadados.consulta(fonte, doi)
         except FonteExterna as erro:
             raise FonteExterna(f"{doi}: {erro}. Consultas restantes não feitas: "
                                f"{len(pendentes) - k - 1}; já registradas nesta execução: "
@@ -72,7 +72,7 @@ def consulta_lista(ctx, fonte, dois, abrir=None, pausa=PAUSA):
     return linhas, sem_registro
 
 
-def executa_fonte_itens(ctx, fonte, itens, campos, abrir=None, pausa=PAUSA):
+def executa_fonte_itens(ctx, fonte, itens, campos, pausa=PAUSA):
     """Etapa de consulta de uma fonte para os itens do alvo, com o relato.
 
     Só os itens com campo pedido vazio entram; o plano é calculado antes de qualquer
@@ -80,7 +80,7 @@ def executa_fonte_itens(ctx, fonte, itens, campos, abrir=None, pausa=PAUSA):
     f = FONTES[fonte]
     nome = f["nome"]
     dois = dois_para_fonte(ctx, itens, campos, fonte)
-    linhas, sem_registro = consulta_lista(ctx, fonte, dois, abrir=abrir, pausa=pausa)
+    linhas, sem_registro = consulta_lista(ctx, fonte, dois, pausa=pausa)
     if not linhas:
         print(f"{nome}: nenhum item a consultar (só os com campo pedido vazio e sem "
               f"resultado registrado).")
@@ -95,9 +95,9 @@ def executa_fonte_itens(ctx, fonte, itens, campos, abrir=None, pausa=PAUSA):
     return Saida.OK
 
 
-def consulta_itens(ctx, itens, campos, abrir=None, pausa=PAUSA):
+def consulta_itens(ctx, itens, campos, pausa=PAUSA):
     """As duas fontes, na ordem, para os itens do alvo: OpenAlex e, depois, Crossref."""
-    executa_fonte_itens(ctx, OPENALEX, itens, campos, abrir=abrir, pausa=pausa)
+    executa_fonte_itens(ctx, OPENALEX, itens, campos, pausa=pausa)
     if "resumo" in campos:
-        executa_fonte_itens(ctx, CROSSREF, itens, campos, abrir=abrir, pausa=pausa)
+        executa_fonte_itens(ctx, CROSSREF, itens, campos, pausa=pausa)
     return Saida.OK

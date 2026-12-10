@@ -242,6 +242,18 @@ def faltam_no_registro(reg):
                            ("ano", reg["ano"])) if not v]
 
 
+class Metadados:
+    """O adapter HTTP da consulta por DOI. `abrir` substitui `urllib.request.urlopen`: é por
+    ele que o adapter em memória (`memoria.py`) responde no lugar da rede."""
+
+    def __init__(self, abrir=None):
+        self._abrir = abrir
+
+    def consulta(self, fonte, doi):
+        """(status, corpo) da consulta de um DOI: 200 ou 404; o resto é FonteExterna."""
+        return consulta(fonte, doi, self._abrir)
+
+
 class Pausa:
     """A pausa entre as consultas a fonte externa de uma execução: nenhuma antes da primeira."""
 
@@ -254,7 +266,7 @@ class Pausa:
         self.feitas += 1
 
 
-def _resposta(ctx, fonte, doi, abrir, pausa):
+def _resposta(ctx, fonte, doi, pausa):
     """(resposta ou None, consultada): a do cache, se há resultado registrado; senão, a da
     consulta, gravada no cache como na etapa de metadados. None é "sem registro" (404)."""
     k, r = estado(ctx, fonte, doi)
@@ -263,12 +275,12 @@ def _resposta(ctx, fonte, doi, abrir, pausa):
     if k == "sem registro":
         return None, False
     pausa.antes()
-    status, corpo = consulta(fonte, doi, abrir)
+    status, corpo = ctx.integracoes.metadados.consulta(fonte, doi)
     grava_resultado(pasta(ctx, fonte), doi, status, corpo)
     return (json.loads(corpo) if status == 200 else None), True
 
 
-def registro_do_doi(ctx, doi, abrir=None, pausa=None):
+def registro_do_doi(ctx, doi, pausa=None):
     """O registro do DOI para criar o item: o do Crossref e, se ele não tem registro (404) ou
     chega sem título, autor ou ano, o da OpenAlex. Usa o resultado já registrado no cache e
     grava o da consulta. Erro diferente de 404 é FonteExterna, sem consultar a outra fonte.
@@ -278,7 +290,7 @@ def registro_do_doi(ctx, doi, abrir=None, pausa=None):
     tentadas, faltam = [], ["registro"]
     for fonte in (CROSSREF, OPENALEX):
         f = FONTES[fonte]
-        resposta, _ = _resposta(ctx, fonte, doi, abrir, pausa)
+        resposta, _ = _resposta(ctx, fonte, doi, pausa)
         if resposta is None:
             tentadas.append(f"sem registro {f['na']} {f['nome']}")
             continue

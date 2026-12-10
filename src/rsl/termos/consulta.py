@@ -58,7 +58,7 @@ def variante_de_numero(idioma, excecoes=None):
     return mesmo
 
 
-def consulta_termo(termo, instrumentos, chamar, parada=True, idioma=None, excecoes=None):
+def consulta_termo(termo, instrumentos, rede, parada=True, idioma=None, excecoes=None):
     """Campos do script para o termo: `recomendacao` e `termos_localizados`. `instrumentos`:
     os `Automático` planejados, na ordem da tabela, cada um com `sigla` e `endereco`.
     `parada=False` desliga a parada no primeiro descritor (para o autoteste provar que o caso
@@ -76,7 +76,7 @@ def consulta_termo(termo, instrumentos, chamar, parada=True, idioma=None, exceco
 
         def pede(task, sigla=sigla, end=end):
             try:
-                return chamar(end, task, termo)
+                return rede(end, task, termo)
             except FonteExterna as e:
                 raise FonteExterna(f"instrumento {sigla}: {e}") from None
         _, achado = pede("search")

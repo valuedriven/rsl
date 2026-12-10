@@ -24,20 +24,20 @@
 
 ## 4. Seam no Contexto
 
-- [ ] 4.1 `Contexto.integracoes` construído da configuração; `abrir`, `cliente_` e `chamar`
+- [x] 4.1 `Contexto.integracoes` construído da configuração; `abrir`, `cliente_` e `chamar`
       retirados das assinaturas fora de `src/rsl/integracoes/`
-- [ ] 4.2 `src/rsl/integracoes/memoria.py` a partir dos servidores falsos; `Contexto` do autoteste
+- [x] 4.2 `src/rsl/integracoes/memoria.py` a partir dos servidores falsos; `Contexto` do autoteste
       com o adapter em memória por padrão
-- [ ] 4.3 Autoteste aprovado
+- [x] 4.3 Autoteste aprovado
 
 ## 5. Autoteste sem monkeypatch de rede
 
-- [ ] 5.1 `avaliacao`, `indicadores`, `busca`, `zotero`, `sincronizacao`, `validacao`, `versao`
+- [x] 5.1 `avaliacao`, `indicadores`, `busca`, `zotero`, `sincronizacao`, `validacao`, `versao`
       e `geracao` do autoteste usando o adapter em memória; retiradas as trocas de `urlopen`,
       `HTTPConnection` e `Z.cliente`
-- [ ] 5.2 Conferência: import de biblioteca de rede fora de `src/rsl/integracoes/` reprova,
+- [x] 5.2 Conferência: import de biblioteca de rede fora de `src/rsl/integracoes/` reprova,
       demonstrada com módulo sintético que a faz reprovar
-- [ ] 5.3 Autoteste aprovado
+- [x] 5.3 Autoteste aprovado
 
 ## 6. Encerramento
 
