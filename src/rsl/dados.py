@@ -492,6 +492,31 @@ def _arquivos_dos_registros(ctx, d):
     return arquivos, [Problema(x, Saida.DADOS) for x in erros.values()]
 
 
+def problemas_do_corpus(ctx):
+    """Problemas do mapeamento das etapas e do instantâneo das chaves.
+
+    Os dois arquivos podem faltar: com nenhuma etapa no Zotero, o mapeamento nasce quando o
+    pesquisador criar a primeira coleção ou etiqueta, e o instantâneo, na primeira gravação.
+    O arquivo presente fora da gramática é PROTOCOLO_ILEGIVEL; ilegível é DADOS."""
+    from .auditoria_corpus.esquema import (le_arquivo, le_instantaneo,       # noqa: PLC0415
+                                           le_mapeamento)
+    problemas = []
+    for chave, leitor in (("mapeamento_zotero", le_mapeamento),
+                          ("instantaneo_prisma", le_instantaneo)):
+        caminho = ctx.config.caminho(f"execucao.{chave}")
+        dado, erro = le_arquivo(caminho, ctx.config.relativo(caminho))
+        if erro:
+            problemas.append(Problema(erro, Saida.DADOS))
+            continue
+        if dado is None:
+            continue
+        try:
+            leitor(dado)
+        except ProtocoloInvalido as e:
+            problemas.append(Problema(str(e), e.codigo))
+    return problemas
+
+
 def conferir_dados(ctx):
     """Confere os arquivos alimentados contra o documento. Devolve (Resultado, avisos)."""
     from .busca.registro import agrega_registro                       # noqa: PLC0415
@@ -502,6 +527,7 @@ def conferir_dados(ctx):
     problemas += erros
     problemas += [Problema(x) for x in problemas_registro(
         ctx, arquivos, d["bases"])]
+    problemas += problemas_do_corpus(ctx)
     registro = agrega_registro(arquivos, d["bases"])
 
     problemas += problemas_bases(ctx, d, igualdade=False)

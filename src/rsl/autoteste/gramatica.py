@@ -14,8 +14,8 @@ import copy
 from .. import adaptadores as A
 from .. import contrato as CT
 from ..dominio import LOCAL_DOS_TRECHOS, esquema as DE, exigidos, trechos
-from ..dominio.esquema import (AVALIACAO, CHAVES_PROTOCOLO, DOC, DOCUMENTOS, PROTOCOLO,
-                               valida_esquema)
+from ..dominio.esquema import (AVALIACAO, CHAVES_PROTOCOLO, DOC, DOCUMENTOS, INSTANTANEO,
+                               PROTOCOLO, valida_esquema)
 from ..dominio.expressoes import PARAMETROS_QUALIDADE, T_E_PARAMETROS
 from ..dominio.revocacao import T_R_DIMENSOES, T_R_ESCADA
 from ..dominio.sementes import TT_SEMENTES
@@ -260,6 +260,25 @@ def _casos_avaliacao(ctx, g, e):
              executa, Saida.PROTOCOLO_ILEGIVEL, (e.rotulo,))
 
 
+def _casos_corpus(ctx, g, e):
+    """Elemento exigido do instantâneo das chaves: o documento mínimo tem as três etapas,
+    cada uma com uma origem e as chaves, e a mutação é no dado TOML. O arquivo ausente é
+    aceito; aqui se prova o esquema da declaração, não a presença do arquivo."""
+    from ..auditoria_corpus import esquema as EC                        # noqa: PLC0415
+    dado = {"data_hora": "2026-01-01T00:00:00+00:00"}
+    for etapa in EC.ETAPAS:
+        dado[etapa] = {"colecao": "AB12CD34", "chaves": ["AUTO0001"]}
+    mutante = defeito_toml(e, dado)
+    if mutante is None or mutante == dado:
+        g.falha(f"mutação não aplicada: {e.rotulo}")
+        return
+
+    def executa(m):
+        valida_esquema(m, INSTANTANEO, EC.T_RAIZ_INST)
+    g.espera(f"{e.rotulo} do instantâneo retirado ou deformado", mutante, dado, executa,
+             Saida.PROTOCOLO_ILEGIVEL, (e.rotulo,))
+
+
 def _casos_consultas(ctx, g, e):
     """Elemento do registro de consultas: a mutação é no dado TOML do registro, e o leitor
     reprova com DADOS, nomeando o campo."""
@@ -298,6 +317,9 @@ def casos(ctx, g):
             continue
         if e.documento == AVALIACAO:
             _casos_avaliacao(ctx, g, e)
+            continue
+        if e.documento == INSTANTANEO:
+            _casos_corpus(ctx, g, e)
             continue
         gerador = ESPECIFICOS.get(e) or GENERICOS.get(type(e))
         if gerador is None or (isinstance(e, DE.Dominio) and e not in ESPECIFICOS):

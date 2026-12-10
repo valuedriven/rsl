@@ -25,12 +25,12 @@
 
 ## 3. Mapeamento e contagens PRISMA
 
-- [ ] 3.1 Leitura de chaves de itens por etiqueta no cliente do Zotero (design, decisão 8) e
+- [x] 3.1 Leitura de chaves de itens por etiqueta no cliente do Zotero (design, decisão 8) e
       no Zotero sintético do autoteste, nas duas vias
-- [ ] 3.2 `[execucao] mapeamento_zotero` e `[execucao] instantaneo_prisma` na configuração,
+- [x] 3.2 `[execucao] mapeamento_zotero` e `[execucao] instantaneo_prisma` na configuração,
       com esquema na gramática e conferência por `dados validar` (spec `fluxograma-prisma`,
       mapeamento e instantâneo); arquivos ausentes aceitos
-- [ ] 3.3 `corpus contar` com `--json`, `--gravar` e `--instantaneo`; casos de autoteste da
+- [x] 3.3 `corpus contar` com `--json`, `--gravar` e `--instantaneo`; casos de autoteste da
       spec `fluxograma-prisma`, cada conferência demonstrada reprovando com ela desligada;
       autoteste aprovado
 

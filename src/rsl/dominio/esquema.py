@@ -21,7 +21,10 @@ TERMOS = "arquivo de termos"
 CONSULTAS = "registro de consultas terminológicas"
 SONDAGEM = "bloco de resultados do sondagens.toml"
 AVALIACAO = "arquivo de avaliação"
-DOCUMENTOS = (PROTOCOLO, FONTE, SEMENTES, TERMOS, CONSULTAS, SONDAGEM, AVALIACAO)
+MAPEAMENTO = "arquivo de mapeamento das etapas do Zotero"
+INSTANTANEO = "instantâneo das chaves por etapa"
+DOCUMENTOS = (PROTOCOLO, FONTE, SEMENTES, TERMOS, CONSULTAS, SONDAGEM, AVALIACAO, MAPEAMENTO,
+              INSTANTANEO)
 # O procedimento de busca de cada base é saída de geração: não tem grupo no contrato.
 PROCEDIMENTO = "procedimento de busca"
 CHAVES_PROTOCOLO = ("questoes", "controle_terminologico", "expressoes", "criterios",

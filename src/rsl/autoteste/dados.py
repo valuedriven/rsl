@@ -40,19 +40,27 @@ def registro_ausente(ctx, g):
 
 def _so_as_chaves(cx, entidade, siglas):
     """Remove da cópia o que está fora das chaves da entidade, deixando a pasta como a regra
-    a espera. O estado do projeto (o registro central enquanto a migração não acontece) é
-    conferido por `dados validar`, e o caso dedicado o injeta de novo."""
+    a espera. Desce nas pastas que só contêm chaves, como `fora_das_chaves`, e remove o que
+    nelas não é chave — o registro central deixado na pasta, por exemplo. O estado do projeto
+    é conferido por `dados validar`, e o caso dedicado o injeta de novo."""
     import shutil                                                   # noqa: PLC0415
     from .. import dados as DA                                      # noqa: PLC0415
     pasta, aceitos = DA.admitidos(cx, entidade, siglas)
-    for arq in sorted(pasta.iterdir()):
-        r = arq.resolve()
-        if r in aceitos or any(a.is_relative_to(r) for a in aceitos):
-            continue
-        if arq.is_dir():
-            shutil.rmtree(arq)
-        else:
-            arq.unlink()
+
+    def limpa(diretorio):
+        for arq in sorted(diretorio.iterdir()):
+            r = arq.resolve()
+            if r in aceitos:
+                continue
+            if arq.is_dir() and any(a.is_relative_to(r) for a in aceitos):
+                limpa(arq)
+                continue
+            if arq.is_dir():
+                shutil.rmtree(arq)
+            else:
+                arq.unlink()
+
+    limpa(pasta)
 
 
 def pasta_fechada(ctx, g):
@@ -84,7 +92,7 @@ def pasta_fechada(ctx, g):
                 # O registro central deixado na pasta: `dados validar` o reprova como caminho
                 # fora das chaves, nomeando onde o arquivo está e a seção.
                 central = pasta / "auditoria_corpus" / "registro_coleta.toml"
-                central.parent.mkdir(parents=True)
+                central.parent.mkdir(parents=True, exist_ok=True)
                 central.write_text("[bases.BD1]\n", encoding="utf-8")
                 probs = DA.problemas_pasta_fechada(cx, siglas)
                 g.testa("registro central esquecido na pasta de `[execucao]`: reprova, "

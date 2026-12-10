@@ -240,7 +240,7 @@ def registro_coerente(d, extras=(), atuais=None, caminhos=None):
 def grupos():
     from . import (adaptadores, arquivos, arquivos_protocolo, gravadores_protocolo,
                    atualizacao, avaliacao,
-                   busca, catalogo, configuracao,
+                   busca, catalogo, configuracao, corpus,
                    dados, derivado, dominio_do_protocolo, entidades, geracao, gramatica,
                    indicadores, interface, lote,
                    nomes_antigos, procedimentos, protocolo, protocolo_legivel, sementes, sincronizacao,
@@ -288,6 +288,7 @@ def grupos():
         ("conferência efêmera da versão (`versoes validar`)", "versao", versao.versao),
         ("listagem por termo e busca separada", "versao", versao.relatorio),
         ("conferências dos arquivos alimentados", "dados", dados.casos),
+        ("contagens do fluxograma PRISMA", "corpus", corpus.casos),
         ("geração das strings", "geracao", geracao.casos),
         ("engine de derivação", "geracao", geracao.engine),
         ("cobertura por base, sobre a fonte", "derivado", derivado.casos),

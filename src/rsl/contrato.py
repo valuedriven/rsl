@@ -10,6 +10,7 @@ from .dominio.esquema import (CALCULADO, CHAVES_PROTOCOLO, DOC, DOCUMENTOS, ELEM
                               FONTE, PROCEDIMENTO, PROSA, PROTOCOLO, SONDAGEM)
 from . import adaptadores as E
 from .avaliacao import esquema as _A
+from .auditoria_corpus import esquema as _C
 from .catalogo import GUIA, forma_guia
 from .termos import esquema as _T
 

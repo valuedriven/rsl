@@ -194,6 +194,16 @@ consultas = "execucao/consultas_terminologicas.toml"
 # palavras-chave e no resumo, por faceta; as demais ficam ausentes, e a sugestão não fecha a
 # classificação. Cada faceta é gravada em sua própria linha.
 sensibilidade = "execucao/analises/sensibilidade_{base}.toml"
+# Mapeamento das etapas posteriores à identificação no Zotero (TOML, editado pelo
+# pesquisador): uma tabela por etapa entre `triagem_titulo_resumo`, `texto_completo` e
+# `incluidos`, com `colecao` ou `etiqueta`. O arquivo pode faltar: sem etapa mapeada,
+# `corpus contar` relata só a identificação, sem acessar o Zotero. Esquema em
+# `python3 -m rsl gramatica mostrar`.
+mapeamento_zotero = "execucao/auditoria_corpus/mapeamento_zotero.toml"
+# Instantâneo das chaves por etapa (TOML, escrito só por `corpus contar --gravar`): a origem
+# e as chaves ordenadas de cada etapa mapeada, com a data e hora. Permite repetir as
+# contagens sem o Zotero (`corpus contar --instantaneo`); não guarda contagem.
+instantaneo_prisma = "execucao/auditoria_corpus/instantaneo_prisma.toml"
 
 [relato]
 # As saídas finais da revisão, geradas a partir das demais entidades. Pasta versionada e
