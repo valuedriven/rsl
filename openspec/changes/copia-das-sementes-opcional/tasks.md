@@ -66,14 +66,14 @@
 
 ## 5. Verificação de integração
 
-- [ ] 5.1 Com o Zotero local aberto, rodar `configuracao mostrar`, `documentos validar`,
+- [x] 5.1 Com o Zotero local aberto, rodar `configuracao mostrar`, `documentos validar`,
   `dados validar` e `projeto mostrar` sem `--copia`; remover `[temporarios] zotero` e repetir,
   conferindo que nada é gravado. Verificação: todos em OK, e o arquivo não reaparece.
-- [ ] 5.2 Com o Zotero fechado, rodar `documentos validar` (FONTE_EXTERNA) e `documentos
+- [x] 5.2 Com o Zotero fechado, rodar `documentos validar` (FONTE_EXTERNA) e `documentos
   validar --copia` (OK, se o instantâneo existir); regenerar o instantâneo com `sementes
   sincronizar --gravar` e repetir. Verificação: os códigos de saída e a origem relatada
   conferem com as specs.
-- [ ] 5.3 Rodar `autoteste executar`, `documentos validar` e `dados validar`. Verificação:
+- [x] 5.3 Rodar `autoteste executar`, `documentos validar` e `dados validar`. Verificação:
   todos em OK, e o autoteste cobre os cenários de leitura viva e de `--copia`.
 
 ## Workflow follow-up
