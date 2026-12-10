@@ -676,7 +676,8 @@ def atualiza(ctx, gravar=False, executor=executa_comando, recarrega=None, saida=
     `validada`: (rubrica, d) já carregados e validados por quem chama, para não validar duas
     vezes."""
     from ..contexto import Contexto                                 # noqa: PLC0415
-    recarrega = recarrega or (lambda: Contexto.carrega(ctx.config.arquivo))
+    recarrega = recarrega or (lambda: Contexto.carrega(
+        ctx.config.arquivo, copia=ctx.copia, saida=ctx._saida))
     if validada is not None:
         rubrica, d = validada
     else:

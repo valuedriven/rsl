@@ -76,6 +76,25 @@
 - [x] 5.3 Rodar `autoteste executar`, `documentos validar` e `dados validar`. Verificação:
   todos em OK, e o autoteste cobre os cenários de leitura viva e de `--copia`.
 
+## 6. Correções da verificação
+
+- [x] 6.1 Incluir `panorama-do-projeto` e `interface-de-comando` no delta: o panorama lê as
+  sementes pela regra de acesso e não confere cópias de execução; as ajudas do panorama e do
+  ensaio seco declaram a leitura viva e o `--copia`. Verificação: `openspec validate
+  copia-das-sementes-opcional --strict` e as specs principais ficam coerentes com o
+  comportamento.
+- [x] 6.2 Corrigir as ajudas de `--force` para dizer que baixam só as cópias de execução,
+  remover o `--force` sem efeito de `cobertura ensaiar` e ajustar `indicadores gerar`.
+  Verificação: nenhuma ajuda promete baixar ou regravar o instantâneo das sementes.
+- [x] 6.3 Preservar `--copia` e o destino do relato na recarga de contexto de
+  `dependencias atualizar --gravar`. Verificação: o contexto recarregado mantém a opção e a
+  saída do contexto original.
+- [x] 6.4 Atualizar textos internos, skills e o histórico de decisões; regenerar o catálogo.
+  Verificação: `catalogo gerar --gravar` e `documentos validar` em OK.
+- [x] 6.5 Acrescentar casos de autoteste: panorama sem `--copia` lê a coleção viva; origem
+  relatada uma vez por contexto; `indicadores gerar --copia` sem Zotero e sem `--copia` dá
+  FONTE_EXTERNA. Verificação: `autoteste executar` passa com os casos novos.
+
 ## Workflow follow-up
 
 - Arquivar a change depois da revisão e do autoteste aprovado, com a sincronização das specs

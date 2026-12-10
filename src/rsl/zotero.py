@@ -3,9 +3,10 @@ campos extraídos de cada item e o complemento da coleção.
 
 Os dados bibliográficos, o resumo e as palavras-chave das sementes ficam no Zotero, na
 coleção de `[zotero]` do `config.toml`; o arquivo de sementes guarda o controle, liga cada
-semente ao item pelo DOI e comanda a coleção. Os comandos de análise não consultam o Zotero:
-leem a cópia em `[temporarios] zotero`, gravada só por `sementes sincronizar --gravar`, único
-subcomando que acessa a coleção de sementes (alinhamento, cópia, metadados e complemento).
+semente ao item pelo DOI e comanda a coleção. Os comandos de análise leem a coleção viva do
+Zotero pela via de `[zotero] acesso`; com `--copia`, leem o instantâneo de
+`[temporarios] zotero`. O instantâneo é gravado só por `sementes sincronizar --gravar`, único
+subcomando que escreve na coleção de sementes (alinhamento, cópia, metadados e complemento).
 
 Acesso (AGENTS.md §9):
   - a via é a de `[zotero] acesso`, para ler e para escrever: `local` (o Zotero da máquina,

@@ -2226,7 +2226,7 @@ def sensibilidade_analise(ctx, g):
 @contextlib.contextmanager
 def _sem_zotero(chamadas):
     """Todo pedido de rede e toda construção de cliente do Zotero são registrados e falham:
-    o caso prova que as análises não consultam o Zotero."""
+    o caso prova que as análises com `--copia` não consultam o Zotero."""
     import urllib.request                                           # noqa: PLC0415
     from .. import zotero as Z                                      # noqa: PLC0415
     antes_abrir, antes_cliente = urllib.request.urlopen, Z.cliente

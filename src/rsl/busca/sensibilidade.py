@@ -11,10 +11,9 @@ local reconhece no título, nas palavras-chave e no resumo, uma lista por faceta
 as não reconhecidas ficam ausentes e a sugestão não fecha a classificação. A perda completa e
 a visão de leitura são saídas regeneráveis em `[saidas]`.
 
-A ordem das entradas é a de leitura — a semelhança com as sementes da cópia do Zotero —, e
+A ordem das entradas é a de leitura — a semelhança com as sementes lidas do Zotero —, e
 não uma proposta de classificação; a seleção da amostra é sistemática sobre a perda ordenada
-por título e não depende dessa ordem. Sem a cópia, a ordem é a do título e o relato nomeia
-`sementes sincronizar --gravar`.
+por título e não depende dessa ordem. Sem as sementes, a ordem é a do título.
 """
 
 import csv
@@ -54,7 +53,7 @@ CABECALHO = """# Sensibilidade da base {base} — amostra da {expressao_controle
 # editam, porque a chave (calculada na leitura, do DOI ou do título) muda com eles. `resumo` é
 # o nome do arquivo da visão de leitura em temporários (sem a pasta: o caminho se escreve só
 # no config.toml) e permanece depois da classificação. A ordem é
-# a de leitura (ou a do título, sem a cópia das sementes): a regravação a refaz e preserva só
+# a de leitura (ou a do título, sem as sementes): a regravação a refaz e preserva só
 # a classificação das chaves que continuam na perda.
 # `[[fora_da_amostra]]` guarda a classificação de chave que deixou a amostra sem deixar a
 # perda; não se edita e não traz `resumo`.

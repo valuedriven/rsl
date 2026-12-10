@@ -979,12 +979,14 @@ def leitura_das_sementes(ctx, g):
         try:
             Z.cliente = com_servidor
             vivo = Contexto(cfg, copia=False)
-            cod, msgs, saida = _calado(lambda: vivo.zotero)
+            cod, msgs, saida = _calado(lambda: (vivo.zotero, vivo.zotero)[1])
         finally:
             Z.cliente = original
-        g.testa("leitura viva padrão: lê a coleção, relata a origem e não cria o instantâneo",
+        g.testa("leitura viva padrão: lê a coleção, relata a origem uma vez e não cria o "
+                "instantâneo",
                 cod == Saida.OK and len(vivo.zotero["itens"]) == len(itens)
-                and not caminho.exists() and "Sementes: coleção" in saida,
+                and not caminho.exists() and "Sementes: coleção" in saida
+                and saida.count("Sementes:") == 1,
                 f"{cod.name} {msgs[:1]} {saida[-160:]!r}")
 
         def fechado(req, timeout=None):
@@ -1013,13 +1015,14 @@ def leitura_das_sementes(ctx, g):
         Z.cliente = sem_cliente
         try:
             copia_ctx = Contexto(cfg, copia=True)
-            cod, msgs, saida = _calado(lambda: copia_ctx.zotero)
+            cod, msgs, saida = _calado(lambda: (copia_ctx.zotero, copia_ctx.zotero)[1])
         finally:
             Z.cliente = original
-        g.testa("`--copia` com o Zotero desligado lê o instantâneo, sem pedido e sem "
-                "regravá-lo",
+        g.testa("`--copia` com o Zotero desligado lê o instantâneo, sem pedido, sem "
+                "regravá-lo e com a origem relatada uma vez",
                 cod == Saida.OK and copia_ctx.zotero["itens"] == doc["itens"]
-                and caminho.read_bytes() == antes and "Sementes: instantâneo" in saida,
+                and caminho.read_bytes() == antes and "Sementes: instantâneo" in saida
+                and saida.count("Sementes:") == 1,
                 f"{cod.name} {msgs[:1]} {saida[-160:]!r}")
 
         ausente = pathlib.Path(tmp) / "tmp" / "sem_instantaneo.json"

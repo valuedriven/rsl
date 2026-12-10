@@ -129,7 +129,8 @@ def _parser():
     grupo("projeto", "visão geral e dossiê de consistência do projeto")
     p = novo("projeto", "mostrar", "imprime numa só execução o estado do projeto: etapa "
              "inferida com a evidência, artefatos, execuções, métricas, pendências e próximo "
-             "passo; não grava arquivo e não acessa rede",
+             "passo; não grava arquivo e lê as sementes do Zotero vivo, ou do instantâneo "
+             "com --copia",
              "avaliacao.comandos", "cmd_panorama")
     visoes = p.add_mutually_exclusive_group()
     visoes.add_argument("--mapa", action="store_true",
@@ -351,17 +352,13 @@ def _parser():
                         "projeto. Outro arquivo que não o configurado gera um aviso: os demais "
                         "comandos leem o configurado e podem reprovar com DADOS")
 
-    grupo("cobertura", "cobertura lexical (dry run) das sementes sobre a "
-          "cópia do Zotero")
-    p = novo("cobertura", "ensaiar", "cobertura lexical (dry run) sobre a cópia do Zotero: "
+    grupo("cobertura", "cobertura lexical (dry run) das sementes")
+    p = novo("cobertura", "ensaiar", "cobertura lexical (dry run) das sementes: "
              "imprime os termos de cada faceta no título, nas palavras-chave e no resumo de "
              "cada semente, com o campo onde apareceram, e as composições das facetas "
              f"âncora, da executada e da {G.EXPRESSAO_CONTROLE}; é dry run, não a recuperação das sementes de "
              "`recuperacao medir`, a única que se compara ao limiar; não grava arquivo",
              "sementes", "cmd_ensaiar")
-    p.add_argument("--force", action="store_true",
-                   help="baixa de novo a cópia da coleção de sementes, mesmo sem mudança no "
-                        "Zotero")
     grupo("recuperacao", "recuperação das sementes: medição contra o limiar e "
           "diagnóstico da perda")
     p = novo("recuperacao", "medir", "mede a recuperação das sementes do conjunto-semente, "
@@ -369,8 +366,7 @@ def _parser():
              f"contra o limiar do protocolo, que decide a passagem, e a da {G.EXPRESSAO_CONTROLE} à parte, "
              "informativa", "busca.recuperacao", "cmd_recuperacao")
     p.add_argument("--force", action="store_true",
-                   help="baixa de novo todas as cópias que o comando usa, inclusive a das "
-                        "sementes")
+                   help="baixa de novo as cópias de execução que o comando usa")
     p = novo("recuperacao", "diagnosticar", "anatomia da perda: monta as consultas por nível "
              "com o DOI das sementes não recuperadas; sem --retorno, imprime o roteiro e não "
              "grava; com --retorno, --exportacao e --data-hora, confere, atribui a causa e "
@@ -386,8 +382,7 @@ def _parser():
                    help="data e hora da submissão, ISO 8601; obrigatória com resultado, sem "
                         "padrão")
     p.add_argument("--force", action="store_true",
-                   help="baixa de novo todas as cópias que o comando usa, inclusive a das "
-                        "sementes")
+                   help="baixa de novo as cópias de execução que o comando usa")
     grupo("fidelidade", "conjunto derivado contra a execução direta")
     p = novo("fidelidade", "medir", "compara o conjunto derivado com a execução direta",
              "busca.fidelidade", "cmd_fidelidade")
@@ -397,8 +392,7 @@ def _parser():
                    help="exportação da execução direta (padrão: a registrada da expressão "
                         "na base)")
     p.add_argument("--force", action="store_true",
-                   help="baixa de novo todas as cópias que o comando usa, inclusive a das "
-                        "sementes")
+                   help="baixa de novo as cópias de execução que o comando usa")
     grupo("sensibilidade", f"perda da {G.EXPRESSAO_CONTROLE} para a executada, análise da "
           "perda e simulação da executada ampliada")
     p = novo("sensibilidade", "medir", f"mede a perda da {G.EXPRESSAO_CONTROLE} para a executada e "
@@ -409,8 +403,7 @@ def _parser():
     p.add_argument("base", metavar="BASE", nargs="?", default=None,
                    help="sigla da base; sem ela, todas as bases")
     p.add_argument("--force", action="store_true",
-                   help="baixa de novo todas as cópias que o comando usa, inclusive a das "
-                        "sementes")
+                   help="baixa de novo as cópias de execução que o comando usa")
     p = novo("sensibilidade", "diagnosticar", "analisa a perda da sensibilidade: facetas "
              "reconhecidas na amostra classificada, termos candidatos (gravados em "
              "`[saidas] candidatos`) e palavras-chave excluídas; não altera string, protocolo "
@@ -418,8 +411,7 @@ def _parser():
              "busca.simulacao", "cmd_diagnosticar")
     p.add_argument("base", metavar="BASE")
     p.add_argument("--force", action="store_true",
-                   help="baixa de novo todas as cópias que o comando usa, inclusive a das "
-                        "sementes")
+                   help="baixa de novo as cópias de execução que o comando usa")
     p = novo("sensibilidade", "simular", "simula a executada ampliada pelos termos de "
              "--termo sobre os registros da perda e relata, para o conjunto e para cada termo, "
              "os elegíveis e não elegíveis da amostra recuperados e o acréscimo; exige ao "
@@ -431,22 +423,20 @@ def _parser():
                    help="termo a acrescentar à faceta não âncora FCTn na simulação; repetível "
                         "e obrigatório")
     p.add_argument("--force", action="store_true",
-                   help="baixa de novo todas as cópias que o comando usa, inclusive a das "
-                        "sementes")
+                   help="baixa de novo as cópias de execução que o comando usa")
     grupo("indicadores", "relatório dos indicadores de qualidade")
     p = novo("indicadores", "gerar", "calcula os indicadores de qualidade da busca "
              "(recuperação das sementes, calibração, sensibilidade, fração elegível, "
              "fidelidade, fração cega e integridade), com numerador, denominador, limiar e "
              "origem, imprime e grava o relatório regenerável em `[saidas] indicadores`; sem "
              "BASE, cobre todas as bases da tabela e a união. Confere com o Zotero cada "
-             "cópia de que precisa (das execuções e das sementes) antes de calcular, sem "
+             "cópia de execução de que precisa antes de calcular, sem "
              "consultar a OpenAlex nem o Crossref; com --force, baixa de novo",
              "busca.indicadores", "cmd_indicadores")
     p.add_argument("sigla", metavar="BASE", nargs="?", default=None,
                    help="sigla da base; sem ela, todas as bases e a união")
     p.add_argument("--force", action="store_true",
-                   help="baixa de novo todas as cópias que o comando usa, inclusive a das "
-                        "sementes")
+                   help="baixa de novo as cópias de execução que o comando usa")
     p.add_argument("--json", action="store_true",
                    help="emite os registros dos indicadores em JSON no stdout; o relatório "
                         "Markdown continua sendo gravado em `[saidas] indicadores`")
@@ -636,8 +626,7 @@ def _parser():
              "passagem e a ordem; as contagens são de `expressoes derivar` e a ordem de "
              "filtragem é de `filtragem derivar`", "busca.derivacao", "cmd_registros_derivar")
     p.add_argument("--force", action="store_true",
-                   help="baixa de novo todas as cópias que o comando usa, inclusive a das "
-                        "sementes")
+                   help="baixa de novo as cópias de execução que o comando usa")
 
     grupo("expressoes", "contagens das expressões de busca derivadas das execuções")
     p = novo("expressoes", "derivar", "grava as contagens das expressões não executadas "
@@ -645,8 +634,7 @@ def _parser():
              "`registros derivar` e a ordem de filtragem é de `filtragem derivar`",
              "busca.derivacao", "cmd_derivar")
     p.add_argument("--force", action="store_true",
-                   help="baixa de novo todas as cópias que o comando usa, inclusive a das "
-                        "sementes")
+                   help="baixa de novo as cópias de execução que o comando usa")
 
     grupo("filtragem", "ordem de leitura da 1ª filtragem")
     p = novo("filtragem", "derivar", "grava a ordem de leitura da 1ª filtragem "
@@ -654,8 +642,7 @@ def _parser():
              "`expressoes derivar` e os registros são de `registros derivar`",
              "busca.derivacao", "cmd_filtragem_derivar")
     p.add_argument("--force", action="store_true",
-                   help="baixa de novo todas as cópias que o comando usa, inclusive a das "
-                        "sementes")
+                   help="baixa de novo as cópias de execução que o comando usa")
 
     return ap, grupos
 

@@ -13,9 +13,9 @@ não "sem termo".
 Imprime também a **cobertura lexical das sementes pelas facetas âncora**, sempre sob a marca
 "dry run": cada âncora sozinha e a conjunção de todas, com o número e a proporção de sementes
 com ao menos um termo da STR de cada faceta exigida nos três campos e só no título, sobre
-todas as sementes. A medida é indício calculado sobre a cópia do Zotero, não a recuperação das
-sementes de `recuperacao medir`, calculada nas exportações das bases, e não se compara ao
-limiar de recuperação das sementes.
+todas as sementes. A medida é indício calculado sobre as sementes lidas do Zotero, não a
+recuperação das sementes de `recuperacao medir`, calculada nas exportações das bases, e não
+se compara ao limiar de recuperação das sementes.
 
 É ensaio, não execução: as palavras-chave são as atribuídas pela OpenAlex, e não as do autor
 nem as da base, e a base pode indexar outros campos. Quem mede é `recuperacao medir`; quem
@@ -147,7 +147,7 @@ def cobertura(d, ens):
     """Linhas da cobertura lexical (dry run) das sementes pelas facetas âncora."""
     n = len(ens)
     L = [f"{MARCA_DRY_RUN} — sementes pelas facetas âncora (termo da STR no título, nas "
-         "palavras-chave ou no resumo; é indício calculado sobre a cópia do Zotero, não a "
+         "palavras-chave ou no resumo; é indício calculado sobre as sementes, não a "
          "recuperação das sementes de `recuperacao medir`, e não se compara ao limiar de "
          "recuperação das sementes):"]
     for rotulo, grupos, facetas in composicoes_ancora(d):

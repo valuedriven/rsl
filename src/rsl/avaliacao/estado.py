@@ -369,7 +369,9 @@ def proximo_passo(et, evid, conflito, pendencias, mets):
 
 
 def coletar(ctx, ligada=True):
-    """O estado inteiro, numa leitura; nenhuma escrita e nenhuma rede.
+    """O estado inteiro, numa leitura; nenhuma escrita. As sementes seguem a regra de
+    `[zotero]` — coleção viva por padrão, instantâneo com `copia` —; as cópias de execução
+    não são conferidas.
 
     `ligada=False` desliga a degradação graciosa e interrompe na primeira ausência: é o que
     o autoteste usa para provar que o caso falha sem a regra.

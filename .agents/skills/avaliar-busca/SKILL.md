@@ -95,7 +95,7 @@ Imprime também a **cobertura lexical das sementes pelas facetas âncora**, semp
 um termo da STR de cada faceta exigida nos três campos e só no título, sobre todas as
 sementes, com a lista das que falham e a marca de alinhamento em `alinhamento_facetas`. Não
 confundir com a recuperação das sementes: a cobertura lexical é indício de vocabulário no
-título, nas palavras-chave e no resumo, calculado sobre a cópia do Zotero, **não é o recall**
+título, nas palavras-chave e no resumo, calculado sobre as sementes lidas do Zotero, **não é o recall**
 de `recuperacao medir`, calculado nas exportações das bases, e **não se compara ao limiar**
 de recuperação das sementes.
 
