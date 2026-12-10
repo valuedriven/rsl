@@ -76,10 +76,10 @@ def base_derivada(ctx, d, sigla, flexao=True, memo=None):
     return base
 
 
-def _constroi_base(ctx, d, sigla, flexao, composicao):
+def _constroi_base(ctx, d, sigla, flexao, classe):
     b = base_de(d, sigla)
     fonte = le_fonte(ctx, d, sigla)
-    comp = (composicao or Composicao)(ctx, d, fonte, flexao=flexao)
+    comp = classe(ctx, d, fonte, flexao=flexao)
     dado = fonte["dado"]
     facetas = []
     for fid, s in comp.strings.items():

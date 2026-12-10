@@ -21,7 +21,7 @@ from ..dados import (problemas_citacoes_execucoes,
 from ..erros import ErroRSL
 from ..flexao import Indecidivel, le_excecoes, orfas, plural_por_regra
 from ..adaptadores import (da_base, _ensaio_derivacoes, _ensaio_flexoes, gera, gera_base,
-                           imprime_sondagem, inicia, le_fonte, problemas_igualdade, roteiro,
+                           imprime_sondagem, inicia, le_fonte, problemas_igualdade,
                            variantes_previstas)
 from ..saida import Saida
 from .. import dados as DA
@@ -122,8 +122,9 @@ def fonte(ctx, g):
     dado0 = fonte_de(ctx, d, alvo)
 
     def caso(nome, mutar=None, trechos=(), codigo=P, desliga=None, cx=None):
-        """O defeito reprova com `codigo` e os `trechos`; com a validação `desliga` de
-        `fonte.py` (nome, ou (nome, substituta)) desligada, o mesmo caso falharia."""
+        """O defeito reprova com `codigo` e os `trechos`; com a validação `desliga` da
+        leitura da fonte (`pasta.py`; nome, ou (nome, substituta)) desligada, o mesmo caso
+        falharia."""
         if cx is None:
             dado = copy.deepcopy(dado0)
             if mutar:

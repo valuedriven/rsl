@@ -62,11 +62,14 @@ além dos imports e da obtenção do compositor; os monkeypatches de `sondagens`
 2. **Interface por sigla.** `adaptadores.da_base(ctx, d, sigla, flexao=True, lastro=True)`
    devolve um objeto com a fonte lida, a composição, o derivado (memoizado), a forma de
    execução, o texto do procedimento, o roteiro de uma sondagem e as sondagens que bloqueiam.
-   No nível do pacote ficam só as operações que não são de uma base: `gerar` (todas ou as
+   No nível do pacote ficam as operações que não são de uma base: `gerar` (todas ou as
    siglas dadas), `iniciar`, `problemas_igualdade`, `le_exportacao` (o leitor escolhe pelo
-   formato do arquivo, não pela base) e os `cmd_*`, que o `__main__` passa a apontar.
-   `composicao_da_base` e `base_derivada` são absorvidos pelo objeto; a assinatura exata se
-   fixa no apply.
+   formato do arquivo, não pela base) e os `cmd_*`, que o `__main__` passa a apontar. Ficam
+   também os ajudantes sem estado que os consumidores já usavam e que não pertencem a uma
+   base — leitura de bloco e de relação, ordem e selo das sondagens, prosa, constantes dos
+   leitores e da composição —, porque a decisão 6 proíbe importar submódulos de fora do
+   pacote; o resto continua interno. `composicao_da_base` e `base_derivada` deixam de ser a
+   via dos consumidores, absorvidos pelo objeto; a assinatura exata se fixa no apply.
 
    *Alternativa descartada:* expor funções soltas por papel (`le_fonte`, `composicao_da_base`,
    `base_derivada`), como hoje. Mantém o consumidor ciente da ordem fonte → composição →

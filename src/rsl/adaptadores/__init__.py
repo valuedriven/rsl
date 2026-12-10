@@ -1,9 +1,11 @@
 """A base pela sigla: pasta, composição, derivado, procedimento e sondagens.
 
 A interface do pacote é `da_base`: um interpretador e N arquivos de dados, com o
-`adaptador.toml` de cada base como seam. Fora daqui ficam só as operações que não são de uma
-base — `gerar`, `iniciar`, `problemas_igualdade` e `le_exportacao` — e os `cmd_*` que o
-`__main__` aponta. Nenhum módulo fora do pacote importa os seus submódulos.
+`adaptador.toml` de cada base como seam. Fora daqui ficam as operações que não são de uma
+base — `gerar`, `iniciar`, `problemas_igualdade` e `le_exportacao` —, os `cmd_*` que o
+`__main__` aponta e os ajudantes sem estado que os consumidores já usavam (leitura de bloco
+e de relação, ordem e selo das sondagens, prosa, constantes dos leitores e da composição).
+Nenhum módulo fora do pacote importa os seus submódulos; por isso esses nomes se leem daqui.
 """
 
 from ..erros import Reprovado
@@ -22,9 +24,8 @@ from .pasta import (divide_bloco, documento, le_bloco, le_fonte, le_relacao,
 
 # A geração do procedimento importa `sincronia`, que importa `cobertura`, que importa este
 # pacote: o nome é resolvido na primeira leitura, e não na importação, para não fechar o ciclo.
-_DO_PROCEDIMENTO = ("cmd_gerar", "composicao_da_base", "gera", "gera_base", "imprime_sondagem",
-                    "problemas_igualdade", "roteiro", "roteiro_da_sondagem",
-                    "sondagens_que_bloqueiam", "texto_procedimento", "variantes_previstas",
+_DO_PROCEDIMENTO = ("cmd_gerar", "gera", "gera_base", "imprime_sondagem",
+                    "problemas_igualdade", "sondagens_que_bloqueiam", "variantes_previstas",
                     "_ensaio_derivacoes", "_ensaio_flexoes")
 
 
@@ -103,9 +104,10 @@ class Base:
 
     @property
     def texto(self):
-        """O procedimento de busca inteiro, como texto, nas sete seções da gramática."""
+        """O procedimento de busca inteiro, como texto, nas sete seções da gramática; a
+        flexão indecidível reprova, como na geração do procedimento."""
         from .procedimento import texto_procedimento                    # noqa: PLC0415
-        return texto_procedimento(self.ctx, self.d, self.fonte, self.comp)
+        return texto_procedimento(self.ctx, self.d, self.fonte, self.composicao)
 
     def roteiro(self, sd, com_resultado=False):
         """Linhas do roteiro completo da sondagem `sd`."""

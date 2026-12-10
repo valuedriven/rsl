@@ -901,7 +901,7 @@ def bases_de_dados(ctx, t, locais):
                                        f"chave (letras, dígitos, `_` ou `-`)")
         if any(b["sigla"] == sigla for b in bases):
             raise ProtocoloInvalido(T, f"sigla repetida {sigla!r}")
-        # O procedimento gravado é saída e a fonte se lê por base (`fonte.py`): a falta de
+        # O procedimento gravado é saída e a fonte se lê por base (`adaptadores/pasta.py`): a falta de
         # uma ou de outra reprova só aquela base, não a leitura do protocolo.
         procedimento = ctx.config.procedimento(sigla)
         ident = f"{G.I_BD.prefixo}{int(m.group(1))}"

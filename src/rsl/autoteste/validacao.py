@@ -990,14 +990,14 @@ def orientacao(ctx, g):
 
     # Ponta a ponta: o termo da STR retirado da lista de uma base chega a `problemas_bases`
     # com o tipo "fora da lista" e a sigla, e a orientação nomeia a estratégia da base.
-    from ..adaptadores import base_derivada                           # noqa: PLC0415
+    from ..adaptadores import da_base                                 # noqa: PLC0415
     from ..flexao import le_excecoes                               # noqa: PLC0415
     from ..cobertura import cobertura_base                         # noqa: PLC0415
     d = ctx.protocolo()
     excecoes = le_excecoes(ctx)
     achado = None
     for b in d["bases"]:
-        base = base_derivada(ctx, d, b["sigla"])
+        base = da_base(ctx, d, b["sigla"]).derivado
         for k, bloco in enumerate(base["facetas"]):
             if bloco.get("radical") or not bloco["termos"]:
                 continue

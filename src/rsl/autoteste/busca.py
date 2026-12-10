@@ -44,7 +44,7 @@ from ..leitura import papeis
 from ..markdown import normaliza
 from ..memo import Memo
 from ..saida import Saida
-from ..adaptadores import composicao_da_base
+from ..adaptadores import da_base
 from ..geracao import idiomas_do_termo
 from . import copia_da_entidade, temporarios_em
 from .fontes import com_fonte, fonte_de
@@ -163,7 +163,7 @@ def _base_que_compoe(ctx):
     motivos = []
     for base in b.d["bases"]:
         try:
-            return b, base["sigla"], composicao_da_base(ctx, b.d, base["sigla"])[1]
+            return b, base["sigla"], da_base(ctx, b.d, base["sigla"]).composicao
         except ErroRSL as e:
             motivos.append(f"{base['sigla']}: {str(e)[:60]}")
     return b, None, motivos
@@ -175,7 +175,7 @@ def _segunda_base_legivel(ctx, b, sigla):
         if base["sigla"] == sigla:
             continue
         try:
-            composicao_da_base(ctx, b.d, base["sigla"])
+            da_base(ctx, b.d, base["sigla"]).composicao
             return base["sigla"]
         except ErroRSL:
             continue
@@ -345,7 +345,7 @@ def _lematizacao(ctx, g, b, sigla):
     cx = com_fonte(ctx, sigla, dado)
     bx = Busca(cx)
     try:
-        comp = composicao_da_base(cx, bx.d, sigla)[1]
+        comp = da_base(cx, bx.d, sigla).composicao
     except ErroRSL as e:
         g.nao_executa(f"base que lematiza ({sigla}): {str(e)[:80]}")
         return
@@ -879,7 +879,7 @@ def _base_com_proximidade(ctx, b):
             dado = fonte_de(ctx, b.d, sigla)
             if not isinstance(dado.get("composicao", {}).get("proximidade"), dict):
                 continue
-            _, comp = composicao_da_base(ctx, b.d, sigla)
+            comp = da_base(ctx, b.d, sigla).composicao
         except ErroRSL:
             continue
         if len(comp.expressoes[b.controle]["consultas"]) == 1 and \
@@ -1186,7 +1186,7 @@ def _texto_vigente(ctx, sigla, expr):
     aceito pela guarda de defasagem. A expressão particionada tem mais de uma consulta, e
     qualquer uma delas é vigente."""
     try:
-        _, comp = composicao_da_base(ctx, ctx.protocolo(), sigla)
+        comp = da_base(ctx, ctx.protocolo(), sigla).composicao
         consultas = comp.expressoes[expr]["consultas"]
     except (AttributeError, KeyError, ErroRSL):
         return ""
@@ -1262,7 +1262,7 @@ def sensibilidade_analise(ctx, g):
     if sigla is None:
         g.nao_executa("nenhuma base com composição legível — " + "; ".join(motivos))
         return
-    _, comp = composicao_da_base(ctx, b.d, sigla)
+    comp = da_base(ctx, b.d, sigla).composicao
     fct = next(f["id"] for f in b.d["facetas"] if f["id"] not in b.ancoras)
     termo = "special topic term"
     plural = "special topic terms"  # plural regular em inglês; pt e es não decidem
@@ -2763,7 +2763,7 @@ def recuperacao_com_copia_renovada(ctx, g):
     sigla, motivos = None, []
     for base in b0.d["bases"]:
         try:
-            composicao_da_base(ctx, b0.d, base["sigla"])
+            da_base(ctx, b0.d, base["sigla"]).composicao
             sigla = base["sigla"]
             break
         except ErroRSL as e:
