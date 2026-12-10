@@ -41,8 +41,11 @@
 - [x] 4.2 `README.md`, guia e skills que citam o registro (hoje `executar-busca`,
       `avaliar-busca`, `elaborar-expressoes-de-busca`) apontando a pasta da base;
       `filtrar-estudos` e `redigir-relatorio` citando o mapeamento e `corpus contar`; comentários do `config.toml`; `catalogo gerar --gravar`; `grep` sem
-      `[execucao] registro` nem `registro_coleta` fora de `openspec/changes/archive/` e
-      desta change
+      `[execucao] registro` nem `registro_coleta` nas fontes editadas (README, guia, skills,
+      `config.toml` e escopo), com as exceções declaradas: `tmp/` (gitignored),
+      `gestao/pendencias.json` (origem histórica da PD31, que não se reescreve), os literais
+      de teste que provam a recusa (`autoteste/configuracao.py` e `dados.py`) e as specs
+      principais cobertas por delta, que o sync do arquivamento atualiza
 - [x] 4.3 Migração do registro real pelo script da 2.3 e `[execucao] registro` retirado do
       `config.toml`; `dados validar` e `documentos validar` aprovados; saídas de referência da
       1.1 sem diferença, salvo o caminho do registro; `corpus contar` exibe a identificação e
