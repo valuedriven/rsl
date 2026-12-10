@@ -583,3 +583,16 @@ conferido pelo pesquisador, seguido de `--gravar`.
 
 Alcance: **método** (registro das execuções e leitura das análises) e **ferramenta**
 (movimentação e expurgo no Zotero).
+
+## 2026-12-09 — Leitura viva das sementes também no panorama e na avaliação
+
+A entrada de 2026-12-05 mantinha `projeto panorama` e `projeto avaliar` offline; com a leitura
+viva das sementes por padrão, os dois passam a ler a coleção viva pela via de `[zotero] acesso`
+(ou o instantâneo com `--copia`), como os demais subcomandos. Continua valendo o que aquela
+entrada fixou para as cópias de execução: não são conferidas nem baixadas. O `MUST NOT acessar
+a rede` do panorama sai do requisito, e a ajuda e o autoteste passam a declarar a leitura viva
+e a provar a ausência de rede com `--copia`. Não se alteram o conjunto-semente, as expressões
+nem os limiares: a mudança é de leitura, não de busca.
+
+Alcance: **método** (leitura das sementes pelos comandos de projeto) e **documentação** (ajuda,
+specs, guia e skills).

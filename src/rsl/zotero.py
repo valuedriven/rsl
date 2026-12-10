@@ -3,9 +3,10 @@ campos extraídos de cada item e o complemento da coleção.
 
 Os dados bibliográficos, o resumo e as palavras-chave das sementes ficam no Zotero, na
 coleção de `[zotero]` do `config.toml`; o arquivo de sementes guarda o controle, liga cada
-semente ao item pelo DOI e comanda a coleção. Os comandos de análise não consultam o Zotero:
-leem a cópia em `[temporarios] zotero`, gravada só por `sementes sincronizar --gravar`, único
-subcomando que acessa a coleção de sementes (alinhamento, cópia, metadados e complemento).
+semente ao item pelo DOI e comanda a coleção. Os comandos de análise leem a coleção viva do
+Zotero pela via de `[zotero] acesso`; com `--copia`, leem o instantâneo de
+`[temporarios] zotero`. O instantâneo é gravado só por `sementes sincronizar --gravar`, único
+subcomando que escreve na coleção de sementes (alinhamento, cópia, metadados e complemento).
 
 Acesso (AGENTS.md §9):
   - a via é a de `[zotero] acesso`, para ler e para escrever: `local` (o Zotero da máquina,
@@ -866,6 +867,16 @@ def via_da_copia(doc):
     return doc.get("via") or "web"
 
 
+def origem_das_sementes(z):
+    """A origem das sementes de `d["zotero"]`, para os relatórios: a coleção viva, com via,
+    coleção, versão e data e hora, ou o instantâneo, com via e data e hora."""
+    if z.get("instantaneo"):
+        return (f"instantâneo de {z['colecao']} em {z['biblioteca']}, lido em {z['lida_em']} "
+                f"(via {z['via']}); sem conferência")
+    return (f"coleção viva {z['colecao']} de {z['biblioteca']}, versão {z['versao']}, lida em "
+            f"{z['lida_em']} (via {z['via']})")
+
+
 def copia(ctx, cliente):
     """Lê a coleção, relata a diferença para a cópia anterior e grava a nova cópia."""
     biblioteca, colecao = _configurado(ctx)
@@ -1316,8 +1327,10 @@ def encadeia(ctx, cliente, p, abrir=None, pausa=None):
     def novo():
         return ctx.com_sementes(texto, caminho).com_zotero(None)
 
-    _etapa(ETAPAS[0], lambda: copia(novo(), cliente))
-    cx = novo()
+    # As etapas seguintes leem a cópia recém-gravada, injetada no contexto: o padrão de
+    # `ctx.zotero` agora é a leitura viva, e não se relê a coleção para cada etapa.
+    doc = _etapa(ETAPAS[0], lambda: copia(novo(), cliente))
+    cx = novo().com_zotero(doc)
     if p["pendencia"]:
         raise DadosInvalidos(
             "semente(s) ainda sem item na coleção depois do alinhamento — "

@@ -1,6 +1,8 @@
-"""Cópia conferida com o Zotero: marcador, conferência em dois níveis e download.
+"""Cópias de execução conferidas com o Zotero: marcador, conferência em dois níveis e
+download.
 
-As cópias das execuções e a cópia da coleção de sementes são conferidas antes da leitura.
+As cópias das execuções são conferidas antes da leitura. A coleção de sementes não passa por
+aqui: o padrão é a leitura viva, e o instantâneo de `--copia` é lido como está.
 O nível 1 é um pedido condicional por biblioteca (`If-Modified-Since-Version`); o nível 2 é
 o mapa `{chave: versão}` da coleção, que diz se entrou, saiu ou mudou item. Uma mudança da
 biblioteca só em outra coleção não baixa a cópia: o mapa da coleção confirma que ela está
@@ -277,47 +279,3 @@ def confere_execucoes(b, consultas, force=False, cliente=None):
         _anota(ctx, _rotulo_execucao(c), "baixada", razao, doc, "execucao", biblioteca,
                colecao)
         feitas.add(str(c["exportacao"]))
-
-
-def confere_sementes(ctx, force=False):
-    """Confere (e, se preciso, baixa) a cópia da coleção de sementes.
-
-    Cópia em memória fornecida pelo contexto (autoteste e leituras já preparadas) não é
-    conferida: ela foi entregue de propósito. Na execução normal, o contexto ainda não leu a
-    cópia quando esta função roda."""
-    if getattr(ctx, "_zotero", None) is not None:
-        return
-    destino = ctx.config.caminho("temporarios.zotero")
-    feitas = _conferidas(ctx)
-    chave = ("sementes", str(destino))
-    if chave in feitas:
-        return
-    biblioteca = ctx.config.biblioteca()
-    colecao = ctx.config.valor("zotero.seeds_collection")
-    cliente = Z.cliente(ctx)
-    doc, motivo = M.le(destino)
-    razao = "forçada (--force)" if force else _motivo_estrutural(
-        destino, doc, motivo, biblioteca, colecao, cliente)
-    if razao is None:
-        status, versao = Z.versao_biblioteca(cliente, biblioteca, _desde(doc))
-        agora = _agora()
-        if status == 304:
-            _anota(ctx, f"cópia das sementes ({colecao})", "atualizada", "", doc,
-                   "sementes", biblioteca, colecao, versao=_desde(doc), quando=agora)
-            feitas.add(chave)
-            return
-        mapa, _ = Z.versoes_da_colecao(cliente, biblioteca, colecao)
-        chaves = [str(k) for k in doc.get("colecao_chaves") or []]
-        if set(chaves) == set(mapa) and _marcado(doc, chaves) == mapa:
-            _atualiza_verificacao(doc, versao, agora)
-            M.grava(destino, doc)
-            _anota(ctx, f"cópia das sementes ({colecao})", "atualizada", "", doc,
-                   "sementes", biblioteca, colecao, versao=versao, quando=agora)
-            feitas.add(chave)
-            return
-        razao = "a coleção mudou desde a cópia"
-    Z.copia(ctx, cliente)
-    doc, motivo = M.le(destino)
-    _anota(ctx, f"cópia das sementes ({colecao})", "baixada", razao, doc, "sementes",
-           biblioteca, colecao)
-    feitas.add(chave)

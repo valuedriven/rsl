@@ -324,7 +324,7 @@ def linha_ignorada(gitignore, nome, pasta=False):
 # que cada uma guarda, para a mensagem: caches regeneráveis a partir do Zotero e das fontes.
 DENTRO_DE_TEMPORARIOS = {
     "execucoes": "o cache das exportações",
-    "zotero": "a cópia da coleção de sementes",
+    "zotero": "o instantâneo da coleção de sementes",
     "metadados": "o cache das respostas da OpenAlex e do Crossref",
     "restauracao": "os pontos de restauração",
 }

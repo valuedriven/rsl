@@ -137,12 +137,9 @@ def estado(ctx, fonte, doi):
 
 
 def resumos_do_zotero(ctx):
-    """{DOI: resumo do item} da cópia da coleção; vazio se a cópia não existe."""
-    from .zotero import le_copia, por_doi                           # noqa: PLC0415
-    caminho = ctx.config.caminho("temporarios.zotero")
-    if not caminho.exists():
-        return {}
-    return {d: cs[0]["resumo"] for d, cs in por_doi(le_copia(caminho)).items() if d and cs}
+    """{DOI: resumo do item} das sementes lidas (coleção viva ou instantâneo)."""
+    from .zotero import por_doi                                     # noqa: PLC0415
+    return {d: cs[0]["resumo"] for d, cs in por_doi(ctx.zotero).items() if d and cs}
 
 
 def respostas_gravadas(ctx, dois):

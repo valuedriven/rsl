@@ -747,6 +747,40 @@ def panorama(ctx, g):
     g.testa("panorama emite JSON legível",
             isinstance(json.dumps(s, ensure_ascii=False, default=str), str))
 
+    # Sem `--copia`, o panorama lê a coleção viva. O cliente simulado substitui a rede; a
+    # origem é relatada e o instantâneo não é criado.
+    import copy
+    from .. import zotero as Z
+    from . import temporarios_em
+    from .zotero import CHAVE_SINTETICA, Servidor, item_sintetico
+    sementes = [e for e in ctx.protocolo()["sementes"] if e.get("doi")]
+    if len(sementes) < 2:
+        g.nao_executa("menos de duas sementes com DOI: sem leitura viva simulada")
+    else:
+        biblioteca = ctx.config.valor("zotero.seeds_library")
+        colecao = ctx.config.valor("zotero.seeds_collection")
+        itens = [item_sintetico(k, e["doi"], e["titulo"], colecao)
+                 for k, e in enumerate(sementes)]
+        with tempfile.TemporaryDirectory() as tmp:
+            dado = copy.deepcopy(ctx.config.dado)
+            temporarios_em(dado, pathlib.Path(tmp) / "tmp")
+            dado["zotero"]["acesso"] = "web"
+            cfg = Configuracao(dado, ctx.config.arquivo)
+            caminho = cfg.caminho("temporarios.zotero")
+            srv = Servidor(biblioteca, colecao, itens)
+            original = Z.cliente
+            Z.cliente = lambda _ctx, abrir=None: Z.Cliente("web", CHAVE_SINTETICA, srv)
+            buf = io.StringIO()
+            try:
+                with contextlib.redirect_stdout(buf):
+                    s_vivo = S.coletar(Contexto(cfg, copia=False))
+            finally:
+                Z.cliente = original
+            g.testa("panorama sem --copia lê a coleção viva, relata a origem e não cria o "
+                    "instantâneo",
+                    "Sementes: coleção" in buf.getvalue() and not caminho.exists()
+                    and bool(s_vivo.get("etapa")), buf.getvalue()[-160:])
+
     # W2: o mapa marca defasado o componente cuja aresta de construção reprovou.
     mapa = S.mapa(ctx, ctx.protocolo(), art=s["artefatos"], execs=s["execucoes"],
                   mets=s["metricas"],

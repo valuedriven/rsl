@@ -260,6 +260,8 @@ def grupos():
         ("regra do et al.", "sementes", sementes.et_al),
         ("ensaio seco por campo", "sementes", sementes.ensaio),
         ("Zotero e OpenAlex, com servidor simulado", "zotero", zotero.casos),
+        ("leitura das sementes: viva e instantâneo", "zotero",
+         zotero.leitura_das_sementes),
         ("sincronização das sementes, com servidor simulado", "sementes",
          sincronizacao.casos),
         ("leitura estrutural que aprova", "protocolo", protocolo.estrutural),
@@ -416,11 +418,18 @@ def _rede_real_proibida(original):
 
 def cmd_autoteste(ctx, a=None):
     from ..termos import http as H                                  # noqa: PLC0415
+    from ..contexto import Contexto                                 # noqa: PLC0415
     original = H.requisicao
     H.requisicao = _rede_real_proibida(original)
+    # Os cenários não acessam a rede: cópias de contexto criadas sem opção explícita leem o
+    # instantâneo em memória do arquivo, como antes da leitura viva. A leitura viva é provada
+    # pelos cenários que passam `copia=False` e o cliente simulado.
+    padrao = Contexto.copia_padrao
+    Contexto.copia_padrao = True
     try:
         return _executa(ctx, a)
     finally:
+        Contexto.copia_padrao = padrao
         H.requisicao = original
 
 
@@ -464,6 +473,13 @@ def _executa(ctx, a=None):
     # coerente com o quadro: os aceites que o ReT ainda não deu reprovam o projeto em
     # `documentos validar`, e não impedem a prova das conferências. Com lastro sintético
     # nas bases bloqueadas por capacidade sem lastro (decisão de 2026-12-01).
+    #
+    # As sementes vêm do instantâneo em memória: o padrão dos comandos é a leitura viva, e o
+    # autoteste não acessa rede. O contexto-base passa a ler o instantâneo, e as cópias de
+    # configuração dele também. Os cenários de leitura viva e de `--copia` constroem o
+    # contexto com `copia=False` e injetam o cliente ou o documento de que precisam.
+    if not ctx.copia:
+        ctx = ctx._copia(copia=True)
     detalhado = bool(getattr(a, "detalhado", False))
     tempo = bool(getattr(a, "tempo", False))
     escopo = getattr(a, "grupo", None)

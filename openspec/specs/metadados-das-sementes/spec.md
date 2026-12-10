@@ -52,33 +52,53 @@ alterados em relação à cópia anterior.
 - **THEN** a cópia fica em `[temporarios] pasta`, e nada se grava em pasta versionada
 
 ### Requirement: Cópia das sementes renovada pelas análises
-O subcomando que lê exportações de execução e usa sementes SHALL conferir a cópia em
-`[temporarios] zotero` com a coleção de sementes, pelo marcador de atualização, e baixá-la de novo
-quando estiver desatualizada ou com `--force`. A cópia é a mesma que a etapa de cópia de
-`sementes sincronizar --gravar` produz. Os demais subcomandos que usam sementes SHALL ler os
-dados do Zotero só dessa cópia, sem acesso à rede. Todos SHALL imprimir a data e hora da
-cópia lida.
+Todo subcomando que usa as sementes SHALL, por padrão, ler a coleção de sementes viva do
+Zotero, pela via de `[zotero] acesso`; com `--copia`, SHALL ler o instantâneo de
+`[temporarios] zotero`, sem acesso à rede. O instantâneo SHALL ser produzido só pela etapa de
+cópia de `sementes sincronizar --gravar`, e as análises MUST NOT criá-lo, baixá-lo ou
+regravá-lo. Ausente ou ilegível o instantâneo no modo `--copia`, o subcomando MUST sair com
+DADOS, nomeando `sementes sincronizar --gravar`; instantâneo de outra biblioteca ou coleção
+MUST sair com DADOS, nomeando as duas. Falhando o acesso no padrão, o subcomando MUST sair com
+FONTE_EXTERNA, nomeando a via e a coleção, sem nova tentativa e sem cair no instantâneo. Todos
+SHALL imprimir a origem e a data e hora da leitura: a coleção viva, com via, coleção e versão,
+ou o instantâneo, com via e data e hora da cópia.
 
 #### Scenario: Sem rede
-- **WHEN** se executa `documentos validar` sem acesso à rede e com a cópia presente
-- **THEN** o comando termina normalmente e informa a data da cópia usada
+- **WHEN** se executa `documentos validar --copia` sem acesso à rede e com o instantâneo
+  presente
+- **THEN** o comando termina normalmente e informa a via e a data e hora da cópia usada
 
 #### Scenario: Cópia ausente
-- **WHEN** o arquivo de `[temporarios] zotero` não existe e se executa um subcomando que não lê
-  exportações de execução
-- **THEN** o subcomando sai com o código DADOS e a mensagem indica `sementes sincronizar --gravar`
+- **WHEN** o arquivo de `[temporarios] zotero` não existe e se executa um subcomando com
+  `--copia`
+- **THEN** o subcomando sai com o código DADOS e a mensagem indica `sementes sincronizar
+  --gravar`
 
 #### Scenario: Recuperação com cópia renovada
-- **WHEN** o título de uma semente mudou no Zotero depois da última cópia e se executa
-  `recuperacao medir`
-- **THEN** a cópia é baixada de novo antes da medição, que usa o título atual
+- **WHEN** o título de uma semente mudou no Zotero e o instantâneo é regravado por `sementes
+  sincronizar --gravar` antes de `recuperacao medir --copia`
+- **THEN** a medição usa o título atual do instantâneo
+
+#### Scenario: Leitura viva padrão
+- **WHEN** o Zotero responde e se executa `documentos validar` sem `--copia`
+- **THEN** as sementes são lidas da coleção viva, e nenhum arquivo de `[temporarios] zotero` é
+  criado ou alterado
+
+#### Scenario: Leitura viva com Zotero indisponível
+- **WHEN** o Zotero não responde e se executa um subcomando sem `--copia`
+- **THEN** o subcomando sai com FONTE_EXTERNA, nomeando a via e a coleção, nada é calculado, e
+  o instantâneo existente não é usado
+
+#### Scenario: Análise não regrava o instantâneo
+- **WHEN** se executa uma análise com o instantâneo presente, no padrão ou com `--copia`
+- **THEN** o arquivo de `[temporarios] zotero` e o marcador permanecem como estavam
 
 ### Requirement: Campos extraídos do item do Zotero
-A leitura SHALL extrair de cada item da cópia, sem transcrição: autores (criadores do tipo
-autor, na ordem do item), ano (da data interpretada pelo Zotero), título, veículo (título da
-publicação, dos anais ou do livro, conforme o tipo do item), volume, número, páginas, DOI
-(do campo DOI ou, na falta, da linha `DOI:` do campo extra), resumo e palavras-chave (as
-etiquetas do item).
+A leitura SHALL extrair de cada item lido das sementes, vivo ou do instantâneo, sem
+transcrição: autores (criadores do tipo autor, na ordem do item), ano (da data interpretada
+pelo Zotero), título, veículo (título da publicação, dos anais ou do livro, conforme o tipo do
+item), volume, número, páginas, DOI (do campo DOI ou, na falta, da linha `DOI:` do campo
+extra), resumo e palavras-chave (as etiquetas do item).
 
 #### Scenario: Trabalho em anais
 - **WHEN** o item é do tipo trabalho em anais

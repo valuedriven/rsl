@@ -19,7 +19,8 @@ afrouxando a verificação.
 ## 1. Estado
 
 Ler o `README.md` e `[protocolo] guia` e dizer em que módulo e etapa o projeto está.
-A primeira leitura é **um comando só**, que não grava e não acessa rede:
+A primeira leitura é **um comando só**, que não grava e lê as sementes do Zotero vivo (ou do
+instantâneo com `--copia`):
 
 ```bash
 python3 -m rsl projeto mostrar

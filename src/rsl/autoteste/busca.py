@@ -1276,9 +1276,8 @@ def sensibilidade_analise(ctx, g):
                   ("Registro da executada E2 do autoteste", 2021, "10.0000/sim.e2", "", ""),
                   ("Registro da executada E3 do autoteste", 2022, "10.0000/sim.e3", "", ""),
                   (f"{termo} no registro da executada", 2023, "10.0000/sim.e4", "", "")]
-    # O resumo traz o termo da semente; o título é o inverso da ordem de leitura, para a
-    # ordem gravada não se confundir com a do título.
-    sementes_texto = ("zzqalpha",)
+    # O resumo de um dos perdidos casa a única semente com texto; o título é o inverso da
+    # ordem de leitura, para a ordem gravada não se confundir com a do título.
     perdidos = [(f"Zulu: registro perdido L1 com {termo}", 2020, "10.0000/sim.l1",
                  f"{termo}; {termo_vocab}; {composto}; {termo_nao_ancora}", "zzqalpha"),
                 (f"Yankee: registro perdido L2 com {termo}", 2021, "10.0000/sim.l2",
@@ -1311,13 +1310,13 @@ def sensibilidade_analise(ctx, g):
         escreve_registro(pasta / "registro.toml", registro)
         cfg = Configuracao(cfg.com("execucao.registro", str(pasta / "registro.toml")),
                            cfg.arquivo)
-        copia_sementes = {"biblioteca": "groups/1", "colecao": "AUTOTESTE", "versao": 1,
-                          "lida_em": "2026-01-01T00:00:00", "itens": [
-                              {"key": f"SE{i}", "version": 1,
-                               "data": {"itemType": "journalArticle", "title": t,
-                                        "abstractNote": "", "tags": [],
-                                        "DOI": f"10.0000/autoteste.seed{i}"}}
-                              for i, t in enumerate(sementes_texto, 1)]}
+        # O instantâneo é o documento real com o texto das sementes reduzido a um só item com
+        # `zzqalpha`: todas as sementes continuam casando por DOI, e só o Zulu casa por texto.
+        copia_sementes = copy.deepcopy(ctx.zotero)
+        for k, item in enumerate(copia_sementes["itens"]):
+            item["data"]["abstractNote"] = ""
+            item["data"]["tags"] = []
+            item["data"]["title"] = "zzqalpha" if k == 0 else f"sementezzq{k}"
         cfg.caminho("temporarios.zotero").write_text(json.dumps(copia_sementes),
                                                encoding="utf-8")
 
@@ -1347,7 +1346,7 @@ def sensibilidade_analise(ctx, g):
             return rel
 
         rel = escreve_amostra(amostra)
-        bx = Busca(ctx.com_config(cfg))
+        bx = Busca(ctx.com_config(cfg).com_zotero(None))
         cod, texto, erro = _roda_analise(lambda: diagnostica(bx, sigla))
         g.testa("amostra inteira casada com a perda e analisada",
                 cod == Saida.OK and "CASAMENTO LOCAL NA AMOSTRA — 3 registros" in texto,
@@ -2124,7 +2123,7 @@ def sensibilidade_analise(ctx, g):
         dado2 = cfg.com("busca.amostra_sensibilidade", 2)
         copia_da_entidade(dado2, "execucao", outra / "execucao")
         cfg2 = Configuracao(dado2, cfg.arquivo)
-        bx2 = Busca(ctx.com_config(cfg2))
+        bx2 = Busca(ctx.com_config(cfg2).com_zotero(None))
         rel2 = cfg2.execucao("sensibilidade", base=sigla)
         _roda_analise(lambda: sensibilidade(bx2, sigla))
         conjunto_a = {chave_da_entrada(x) for x in le(rel2)["amostra"]}
@@ -2140,7 +2139,8 @@ def sensibilidade_analise(ctx, g):
                                                 encoding="utf-8")
         registros_perdidos = [{"titulo": t, "ano": a, "doi": d, "palavras_chave": kw,
                                "resumo": res} for t, a, d, kw, res in perdidos]
-        ordem_a, _ = S.ordem_de_leitura(registros_perdidos, cfg2.caminho("temporarios.zotero"))
+        ordem_a, _ = S.ordem_de_leitura(
+            registros_perdidos, Z.le_copia(cfg2.caminho("temporarios.zotero")))
         original = S.amostra_sistematica
         S.amostra_sistematica = lambda _o, passo: {
             chave_dedup(r) for i, (r, _) in enumerate(ordem_a) if i % passo == 0}
@@ -2154,22 +2154,19 @@ def sensibilidade_analise(ctx, g):
                 conjunto_falha != conjunto_b, f"{sorted(conjunto_falha)} × "
                                              f"{sorted(conjunto_b)}")
 
-        # Sem a cópia das sementes: ordem do título e relato nomeando `sementes sincronizar --gravar`.
+        # Sem o instantâneo no modo `--copia`: DADOS, sem amostra gravada.
         dado3 = cfg.com("temporarios.zotero", str(cfg.caminho("temporarios.pasta")
                                            / "zotero_ausente.json"))
         copia_da_entidade(dado3, "execucao", pasta / "execucao_sem_sementes")
         cfg3 = Configuracao(dado3, cfg.arquivo)
-        bx3 = Busca(ctx.com_config(cfg3))
-        cod, texto, erro = _roda_analise(lambda: sensibilidade(bx3, sigla))
         rel3 = cfg3.execucao("sensibilidade", base=sigla)
-        titulos_titulo = [x["titulo"] for x in le(rel3)["amostra"]]
-        esperado = [t for t, *_ in sorted(
-            perdidos, key=lambda x: (normaliza(x[0]),
-                                     chave_dedup({"doi": x[2], "titulo": x[0]})))]
-        g.testa("sem a cópia das sementes: amostra em ordem de título e relato nomeando "
-                "`sementes sincronizar --gravar`",
-                cod == Saida.OK and titulos_titulo == esperado and Z_CMD in texto,
-                f"{cod.name} {titulos_titulo} {erro[:80]}")
+        rel3.unlink(missing_ok=True)
+        cod, texto, erro = _roda_analise(
+            lambda: sensibilidade(Busca(ctx.com_config(cfg3).com_zotero(None)), sigla))
+        g.testa("sem o instantâneo, `--copia` sai com DADOS, nomeia `sementes sincronizar "
+                "--gravar` e não grava a amostra",
+                cod == Saida.DADOS and Z_CMD in erro and not rel3.exists(),
+                f"{cod.name} {erro[:80]}")
 
         # Concordância só com a amostra inteira classificada; incompleta diz quanto falta.
         cod, texto, erro = _roda_analise(lambda: sensibilidade(bx, sigla))
@@ -2229,7 +2226,7 @@ def sensibilidade_analise(ctx, g):
 @contextlib.contextmanager
 def _sem_zotero(chamadas):
     """Todo pedido de rede e toda construção de cliente do Zotero são registrados e falham:
-    o caso prova que as análises não consultam o Zotero."""
+    o caso prova que as análises com `--copia` não consultam o Zotero."""
     import urllib.request                                           # noqa: PLC0415
     from .. import zotero as Z                                      # noqa: PLC0415
     antes_abrir, antes_cliente = urllib.request.urlopen, Z.cliente
@@ -2677,13 +2674,23 @@ def copias_conferidas(ctx, g):
                 cod == Saida.OK and ris_baixados() == antes_b
                 and ultimo().get("estado") == "atualizada", f"{cod.name} {erro}")
 
-        # --force baixa de novo mesmo com a cópia atualizada.
+        # --force baixa de novo mesmo com a cópia atualizada, e só a cópia de execução: o
+        # instantâneo das sementes fica intacto e não recebe pedido.
+        caminho_sementes = cx.config.caminho("temporarios.zotero")
+        sementes_antes = caminho_sementes.read_bytes()
+        pedidos_antes = len(fake.pedidos)
         antes_b = ris_baixados()
         cod, saida, erro = confere(force=True)
+        sementes_depois = caminho_sementes.read_bytes()
         g.testa("--force baixa de novo a cópia atualizada, com o motivo 'forçada'",
                 cod == Saida.OK and ris_baixados() == antes_b + 1
                 and ultimo().get("estado") == "baixada"
                 and "--force" in ultimo().get("motivo", ""), f"{cod.name} {erro}")
+        g.testa("--force não baixa nem regrava o instantâneo das sementes",
+                sementes_depois == sementes_antes
+                and not any(f"collections/{cx.config.valor('zotero.seeds_collection')}"
+                            in caminho for _, caminho, _ in fake.pedidos[pedidos_antes:]),
+                f"{len(fake.pedidos) - pedidos_antes} pedido(s)")
 
         # Download interrompido: nada se grava, o marcador anterior fica.
         antes_marca, _ = M.le(cache)
@@ -2742,16 +2749,16 @@ def copias_conferidas(ctx, g):
 
 
 def recuperacao_com_copia_renovada(ctx, g):
-    """`recuperacao medir` confere a cópia das sementes antes de medir.
+    """A leitura viva usa o título atual; `--copia` usa o instantâneo, sem o renovar.
 
-    O título de uma semente muda no Zotero; a cópia em `[temporarios] zotero` ainda tem o velho, e
-    a exportação registrada casa só por esse título. A conferência baixa a cópia de novo
-    antes da medição, e o resultado usa o título atual. O controle sem conferência lê a
-    cópia velha e recupera a semente; sem a conferência e, portanto, com o título velho, o
-    caso acima falharia."""
+    O título de uma semente muda no Zotero e a exportação registrada casa só pelo título.
+    Sem `--copia`, `recuperacao medir` lê a coleção viva e usa o título atual. Com `--copia`,
+    usa o instantâneo como está (com o título velho), sem pedido ao Zotero e sem regravá-lo;
+    regravado o instantâneo por `sementes sincronizar --gravar`, a medição usa o título novo.
+    """
     from .. import doi as _doi                                       # noqa: PLC0415
-    from ..busca import copias as CP                                 # noqa: PLC0415
     from ..busca import recuperacao as R                             # noqa: PLC0415
+    from ..contexto import Contexto                                  # noqa: PLC0415
 
     b0 = Busca(ctx)
     sigla, motivos = None, []
@@ -2764,7 +2771,7 @@ def recuperacao_com_copia_renovada(ctx, g):
             motivos.append(f"{base['sigla']}: {str(e)[:60]}")
     if sigla is None:
         g.nao_executa("nenhuma base com composição legível — " + "; ".join(motivos),
-                      quantos=6)
+                      quantos=7)
         return
     z = ctx.zotero
     por_doi = {}
@@ -2777,7 +2784,7 @@ def recuperacao_com_copia_renovada(ctx, g):
                  if len(itens) == 1 and e.get("titulo")), None)
     if alvo is None:
         g.nao_executa("nenhuma semente com um item único e título na cópia do Zotero",
-                      quantos=6)
+                      quantos=7)
         return
     semente, item = alvo
     velho = semente["titulo"]
@@ -2787,7 +2794,7 @@ def recuperacao_com_copia_renovada(ctx, g):
         pasta = pathlib.Path(tmp)
         cx, _ = _cenario_de_registro(ctx, pasta / "principal")
         # Uma execução da executada cujo cache casa a semente pelo título velho e por outro
-        # DOI: só o título a recupera, e a medição depende do título que a cópia fornece.
+        # DOI: só o título a recupera, e a medição depende do título que as sementes fornecem.
         registro = {"bases": {x["id"]: {"base": x["sigla"], "execucoes": []}
                               for x in b0.d["bases"]}}
         registro["bases"][bd]["execucoes"] = [{
@@ -2800,7 +2807,8 @@ def recuperacao_com_copia_renovada(ctx, g):
         cache.parent.mkdir(parents=True, exist_ok=True)
         cache.write_text(_ris([(velho, b0.ano_min, "10.0000/autoteste.renova.outro")]),
                          encoding="utf-8")
-        copia = Z.le_copia(cx.config.caminho("temporarios.zotero"))
+        caminho_semente = cx.config.caminho("temporarios.zotero")
+        copia = Z.le_copia(caminho_semente)
         fake = _FakeZotero(cx.config.valor("zotero.seeds_collection"))
         fake.itens = {i["key"]: copy.deepcopy(i) for i in copia["itens"]}
         fake.itens[item["key"]]["data"]["title"] = novo
@@ -2832,40 +2840,36 @@ def recuperacao_com_copia_renovada(ctx, g):
         cliente_original = Z.cliente
         Z.cliente = lambda _ctx, abrir=None: cliente
         try:
-            cx_velho = ctx.com_config(cx.config).com_zotero(None)
-            cod_v, out_v, erro_v = _roda_analise(lambda: R.recuperacao(Busca(cx_velho)))
-            original = CP.confere_sementes
-            CP.confere_sementes = lambda *_a, **_k: None
-            try:
-                cx_desligada = ctx.com_config(cx.config).com_zotero(None)
-                cod_d, out_d, erro_d = _roda_analise(
-                    lambda: R.recuperacao(Busca(cx_desligada, conferir=True)))
-            finally:
-                CP.confere_sementes = original
-            cx_novo = ctx.com_config(cx.config).com_zotero(None)
-            b_novo = Busca(cx_novo, conferir=True)
-            cod_n, out_n, erro_n = _roda_analise(lambda: R.recuperacao(b_novo))
+            vivo = Contexto(cx.config, copia=False)
+            cod_v, out_v, erro_v = _roda_analise(
+                lambda: R.recuperacao(Busca(vivo, conferir=True)))
+            antes = caminho_semente.read_bytes()
+            pedidos = len(fake.pedidos)
+            velha = Contexto(cx.config, copia=True)
+            cod_c, out_c, erro_c = _roda_analise(
+                lambda: R.recuperacao(Busca(velha, conferir=True)))
+            intocada = caminho_semente.read_bytes() == antes and len(fake.pedidos) == pedidos
+            renovada_doc = copy.deepcopy(copia)
+            for it in renovada_doc["itens"]:
+                if it["key"] == item["key"]:
+                    it["data"]["title"] = novo
+            caminho_semente.write_text(json.dumps(renovada_doc), encoding="utf-8")
+            renovada = Contexto(cx.config, copia=True)
+            cod_n, out_n, erro_n = _roda_analise(
+                lambda: R.recuperacao(Busca(renovada, conferir=True)))
         finally:
             Z.cliente = cliente_original
-        baixada = [i for i in CP._status(cx_novo)
-                   if i.get("tipo") == "sementes" and i.get("estado") == "baixada"]
-        g.testa("recuperação com cópia renovada: a conferência baixa de novo a cópia das "
-                "sementes antes da medição",
-                cod_n == Saida.OK and bool(baixada), f"{cod_n.name} {erro_n} {baixada[:1]}")
-        g.testa("recuperação com cópia renovada: a medição usa o título atual, não o da "
-                "cópia velha",
-                cod_n == Saida.OK and novo[:40] in out_n and velho[:40] not in out_n
-                and f"[   ] {semente['id']:>4}" in out_n,
+        g.testa("leitura viva padrão: a medição usa o título atual do Zotero",
+                cod_v == Saida.OK and novo[:40] in out_v and velho[:40] not in out_v,
+                f"{cod_v.name} {erro_v} {out_v[-200:]!r}")
+        g.testa("`--copia` sem renovar: usa o título do instantâneo, sem pedido ao Zotero e "
+                "sem regravá-lo",
+                cod_c == Saida.OK and velho[:40] in out_c and novo[:40] not in out_c
+                and intocada, f"{cod_c.name} {erro_c} {out_c[-200:]!r}")
+        g.testa("`--copia` com o instantâneo renovado por `sementes sincronizar --gravar`: a "
+                "medição usa o título novo",
+                cod_n == Saida.OK and novo[:40] in out_n and velho[:40] not in out_n,
                 f"{cod_n.name} {erro_n} {out_n[-200:]!r}")
-        g.testa("controle sem a conferência: a cópia velha recupera a semente pelo título "
-                "velho",
-                cod_v == Saida.OK and velho[:40] in out_v
-                and f"[OK ] {semente['id']:>4}" in out_v,
-                f"{cod_v.name} {erro_v} id={semente['id']!r} velho={velho[:40]!r}")
-        g.testa("recuperação: desligada a conferência da cópia das sementes, a medição usa "
-                "o título velho e o caso acima falharia",
-                cod_d == Saida.OK and velho[:40] in out_d and novo[:40] not in out_d,
-                f"{cod_d.name} {erro_d} {out_d[-200:]!r}")
 
 
 def _cenario_de_registro(ctx, pasta):

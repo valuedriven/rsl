@@ -32,9 +32,14 @@ instantâneo opcional, para quando o pesquisador precisa trabalhar sem rede.
   como exceção explícita, e conferência apenas das cópias de execução.
 - `leitura-do-protocolo`: dados bibliográficos das sementes vindos da leitura viva ou do
   instantâneo.
+- `derivacao-das-expressoes`: sementes vivas por padrão ou do instantâneo com `--copia`.
 - `analise-da-sensibilidade`: ordem de leitura por semelhança com as sementes lidas.
 - `relatorio-de-indicadores`: sementes vivas por padrão ou do instantâneo com `--copia`; cópias
   de execução continuam conferidas.
+- `panorama-do-projeto`: visão geral sem escrita, que lê as sementes vivas ou do instantâneo e
+  não confere cópias de execução.
+- `interface-de-comando`: ajuda do panorama e do ensaio seco declaram a leitura viva e o
+  `--copia`; `--force` vale só para as cópias de execução.
 
 ## Fora de escopo
 
@@ -44,4 +49,5 @@ instantâneo opcional, para quando o pesquisador precisa trabalhar sem rede.
 ## Impact
 
 - `Contexto.zotero`, `__main__.py`, `busca/copias.py`, `zotero.py`, `metadados.py`,
-  `busca/sensibilidade.py` e autoteste.
+  `busca/sensibilidade.py`, `avaliacao/estado.py`, as ajudas de `--force`, o catálogo
+  (`protocolo/guia_execucao.md`), o histórico de decisões e o autoteste.

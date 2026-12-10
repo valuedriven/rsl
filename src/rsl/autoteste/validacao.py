@@ -1834,6 +1834,7 @@ def comando(ctx, g):
 
     with tempfile.TemporaryDirectory() as tmp:
         ctx_t, caminho = _ctx_temp(ctx, tmp, ctx.texto_validacao)
+        ctx_t.zotero  # a origem das sementes é relatada uma vez, antes das duas capturas
         antes = bytes_de(caminho)
         original = T.chamada
 

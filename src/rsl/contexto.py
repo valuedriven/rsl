@@ -1,6 +1,7 @@
 """Contexto explícito de uma execução: a configuração, o texto do protocolo, dos
-procedimentos de busca gerados, da pasta de cada base (a fonte do procedimento), do arquivo de sementes, do
-arquivo de exceções de flexão e da cópia da coleção do Zotero.
+procedimentos de busca gerados, da pasta de cada base (a fonte do procedimento), do arquivo de
+sementes, do arquivo de exceções de flexão e das sementes do Zotero — a coleção viva por
+padrão, ou o instantâneo de `[temporarios] zotero` com `copia`.
 
 O subcomando cria o contexto e o passa às funções; não há estado de módulo. O autoteste
 cria contextos sobre cópias em memória (texto alterado, procedimento de busca alterado, configuração
@@ -15,11 +16,21 @@ _NAO_LIDA = object()
 
 
 class Contexto:
+    # Padrão da opção `copia`. Produção lê o Zotero vivo; o autoteste o troca para ler o
+    # instantâneo em cópias criadas sem opção explícita (a leitura viva dos cenários é pedida
+    # com `copia=False` e o cliente simulado).
+    copia_padrao = False
+
     def __init__(self, cfg, texto=None, procedimentos=None, sementes=None, fontes=None,
                  termos=None, consultas=_NAO_LIDA, zotero=None,
                  avaliacao=_NAO_LIDA, caminho_sementes=None, memo=None, arquivos=None,
-                 relato=_NAO_LIDA):
+                 relato=_NAO_LIDA, copia=None, saida=None):
         self.config = cfg
+        # `copia`: lê o instantâneo de `[temporarios] zotero` em vez da coleção viva.
+        # `saida`: destino do relato de origem (o stderr quando o comando emite --json).
+        self.copia = bool(self.copia_padrao if copia is None else copia)
+        self._saida = saida or print
+        self._origem_dita = False
         # Memo das primitivas puras, compartilhado pelas cópias do mesmo comando e
         # descartado com o contexto. A chave de cada entrada deriva do conteúdo.
         self.memo = memo if memo is not None else Memo()
@@ -37,9 +48,9 @@ class Contexto:
         self._relato = relato
 
     @classmethod
-    def carrega(cls, caminho_config=None):
+    def carrega(cls, caminho_config=None, copia=None, saida=None):
         """Contexto da configuração em uso (ConfiguracaoInvalida se ela falhar)."""
-        return cls(_config.carrega(caminho_config))
+        return cls(_config.carrega(caminho_config), copia=copia, saida=saida)
 
     # ------------------------------------------------------------------- documentos
     @property
@@ -212,12 +223,61 @@ class Contexto:
 
     @property
     def zotero(self):
-        """A cópia da coleção do Zotero (`[temporarios] zotero`): a em memória, ou a do arquivo.
-        DadosInvalidos se ausente ou ilegível, com a indicação de `sementes sincronizar --gravar`."""
+        """As sementes: a coleção viva do Zotero, pela via de `[zotero] acesso`, por padrão,
+        ou o instantâneo de `[temporarios] zotero` com `copia`.
+
+        A coleção em memória (`com_zotero`) é devolvida como está, sem acesso e sem relato.
+        A leitura viva confere o par biblioteca/coleção e falha com FONTE_EXTERNA, sem cair no
+        instantâneo. O instantâneo ausente ou ilegível é DADOS, e o de outra biblioteca ou
+        coleção também, nomeando as duas. A origem é relatada uma vez por contexto.
+        """
         if self._zotero is None:
-            from .zotero import le_copia                            # noqa: PLC0415
-            self._zotero = le_copia(self.config.caminho("temporarios.zotero"))
+            self._zotero = (self._zotero_do_instantaneo() if self.copia
+                            else self._zotero_vivo())
+            self._diz_origem()
         return self._zotero
+
+    def _zotero_do_instantaneo(self):
+        from .erros import DadosInvalidos                          # noqa: PLC0415
+        from .zotero import CMD_COPIAR, le_copia                    # noqa: PLC0415
+        doc = le_copia(self.config.caminho("temporarios.zotero"))
+        biblioteca = self.config.biblioteca()
+        colecao = self.config.valor("zotero.seeds_collection")
+        if (doc["biblioteca"], doc["colecao"]) != (biblioteca, colecao):
+            raise DadosInvalidos(
+                f"o instantâneo de `[temporarios] zotero` é de {doc['colecao']} em "
+                f"{doc['biblioteca']}, e [zotero] aponta {colecao} em {biblioteca} — regravá-lo "
+                f"com  {CMD_COPIAR}")
+        return doc
+
+    def _zotero_vivo(self):
+        from .erros import FonteExterna                            # noqa: PLC0415
+        from .zotero import cliente, confere_colecao, le_colecao    # noqa: PLC0415
+        biblioteca = self.config.biblioteca()
+        colecao = self.config.valor("zotero.seeds_collection")
+        cli = cliente(self)
+        try:
+            confere_colecao(cli, biblioteca, colecao)
+            return le_colecao(cli, biblioteca, colecao)
+        except FonteExterna as e:
+            raise FonteExterna(f"{e} — sementes: coleção {colecao} de {biblioteca}, via "
+                               f"{cli.via}") from None
+
+    def _diz_origem(self):
+        """Relata a origem das sementes uma vez por contexto, sem repetir na reutilização."""
+        if self._origem_dita or self._zotero is None:
+            return
+        self._origem_dita = True
+        doc = self._zotero
+        if self.copia:
+            from .zotero import via_da_copia                        # noqa: PLC0415
+            self._saida(f"Sementes: instantâneo de {doc['colecao']} em {doc['biblioteca']}, "
+                        f"lido em {doc['lida_em']} (via {via_da_copia(doc)}); sem "
+                        f"conferência")
+        else:
+            self._saida(f"Sementes: coleção {doc['colecao']} de {doc['biblioteca']}, versão "
+                        f"{doc['versao']}, lida em {doc['lida_em']} (via "
+                        f"{doc.get('via') or 'web'})")
 
     def protocolo(self):
         """O protocolo lido, uma vez por contexto (ProtocoloInvalido se ilegível)."""
@@ -236,7 +296,8 @@ class Contexto:
                  "termos": self._termos, "consultas": self._consultas,
                  "zotero": self._zotero,
                  "avaliacao": self._avaliacao, "caminho_sementes": self._caminho_sementes,
-                 "memo": self.memo, "relato": self._relato}
+                 "memo": self.memo, "relato": self._relato,
+                 "copia": self.copia, "saida": self._saida}
         atual.update(mudou)
         return Contexto(**atual)
 

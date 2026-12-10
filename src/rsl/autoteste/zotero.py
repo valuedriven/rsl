@@ -944,6 +944,108 @@ def _copia_corrente(ctx, g):
             cod == Saida.OK, f"{cod.name} {msgs[:1]}")
 
 
+def leitura_das_sementes(ctx, g):
+    """A leitura das sementes pelo contexto: a coleção viva por padrão, sem criar o
+    instantâneo, e o instantâneo com `copia`, sem pedido ao Zotero.
+
+    A falha viva é FONTE_EXTERNA e nomeia a via e a coleção; o instantâneo ausente ou de
+    outra coleção é DADOS. O caso de `--force` não tocar o instantâneo é provado em
+    `busca.copias_conferidas`, onde a cópia de execução é baixada com o mesmo comando.
+    """
+    from ..config import Configuracao                             # noqa: PLC0415
+    from ..contexto import Contexto                               # noqa: PLC0415
+
+    sementes = [e for e in ctx.protocolo()["sementes"] if e.get("doi")]
+    if len(sementes) < 2:
+        g.nao_executa("menos de duas sementes com DOI: sem como gerar a coleção simulada")
+        return
+    biblioteca = ctx.config.valor("zotero.seeds_library")
+    colecao = ctx.config.valor("zotero.seeds_collection")
+    itens = [item_sintetico(k, e["doi"], e["titulo"], colecao)
+             for k, e in enumerate(sementes)]
+    with tempfile.TemporaryDirectory() as tmp:
+        dado = copy.deepcopy(ctx.config.dado)
+        temporarios_em(dado, pathlib.Path(tmp) / "tmp", zotero="zotero.json")
+        (pathlib.Path(tmp) / "tmp").mkdir(parents=True, exist_ok=True)
+        dado["zotero"]["acesso"] = "web"
+        cfg = Configuracao(dado, ctx.config.arquivo)
+        caminho = cfg.caminho("temporarios.zotero")
+        srv = Servidor(biblioteca, colecao, itens)
+        original = Z.cliente
+
+        def com_servidor(_ctx, abrir=None):
+            return Z.Cliente("web", CHAVE_SINTETICA, srv)
+
+        try:
+            Z.cliente = com_servidor
+            vivo = Contexto(cfg, copia=False)
+            cod, msgs, saida = _calado(lambda: (vivo.zotero, vivo.zotero)[1])
+        finally:
+            Z.cliente = original
+        g.testa("leitura viva padrão: lê a coleção, relata a origem uma vez e não cria o "
+                "instantâneo",
+                cod == Saida.OK and len(vivo.zotero["itens"]) == len(itens)
+                and not caminho.exists() and "Sementes: coleção" in saida
+                and saida.count("Sementes:") == 1,
+                f"{cod.name} {msgs[:1]} {saida[-160:]!r}")
+
+        def fechado(req, timeout=None):
+            raise urllib.error.URLError(
+                ConnectionRefusedError(111, "Connection refused"))
+
+        Z.cliente = lambda _ctx, abrir=None: Z.Cliente("web", CHAVE_SINTETICA, fechado)
+        try:
+            vivo_off = Contexto(cfg, copia=False)
+            cod, msgs = resultado(lambda: vivo_off.zotero)
+        finally:
+            Z.cliente = original
+        g.testa("leitura viva com o Zotero desligado: FONTE_EXTERNA nomeando via e coleção, "
+                "sem cair no instantâneo nem criá-lo",
+                cod == Saida.FONTE_EXTERNA and not caminho.exists()
+                and any(biblioteca in m and colecao in m and "via web" in m for m in msgs),
+                f"{cod.name} {msgs[:1]}")
+
+        doc = copy.deepcopy(vivo.zotero)
+        caminho.write_text(json.dumps(doc), encoding="utf-8")
+        antes = caminho.read_bytes()
+
+        def sem_cliente(_ctx, abrir=None):
+            raise FonteExterna("pedido ao Zotero no modo --copia")
+
+        Z.cliente = sem_cliente
+        try:
+            copia_ctx = Contexto(cfg, copia=True)
+            cod, msgs, saida = _calado(lambda: (copia_ctx.zotero, copia_ctx.zotero)[1])
+        finally:
+            Z.cliente = original
+        g.testa("`--copia` com o Zotero desligado lê o instantâneo, sem pedido, sem "
+                "regravá-lo e com a origem relatada uma vez",
+                cod == Saida.OK and copia_ctx.zotero["itens"] == doc["itens"]
+                and caminho.read_bytes() == antes and "Sementes: instantâneo" in saida
+                and saida.count("Sementes:") == 1,
+                f"{cod.name} {msgs[:1]} {saida[-160:]!r}")
+
+        ausente = pathlib.Path(tmp) / "tmp" / "sem_instantaneo.json"
+        cfg_ausente = Configuracao(cfg.com("temporarios.zotero", str(ausente)),
+                                   cfg.arquivo)
+        sem = Contexto(cfg_ausente, copia=True)
+        cod, msgs = resultado(lambda: sem.zotero)
+        g.testa("`--copia` sem o instantâneo: DADOS nomeando `sementes sincronizar --gravar`",
+                cod == Saida.DADOS and any("ausente" in m and Z.CMD_COPIAR in m
+                                           for m in msgs), f"{cod.name} {msgs[:1]}")
+
+        outra = copy.deepcopy(doc)
+        outra["colecao"] = "OUTRA-COLECAO-AUTOTESTE"
+        caminho.write_text(json.dumps(outra), encoding="utf-8")
+        trocada = Contexto(cfg, copia=True)
+        cod, msgs = resultado(lambda: trocada.zotero)
+        g.testa("`--copia` com instantâneo de outra coleção: DADOS nomeando as duas e "
+                "`sementes sincronizar --gravar`",
+                cod == Saida.DADOS
+                and any(outra["colecao"] in m and colecao in m and Z.CMD_COPIAR in m
+                        for m in msgs), f"{cod.name} {msgs[:1]}")
+
+
 @contextlib.contextmanager
 def _variavel(valor):
     antes = os.environ.get(Z.VARIAVEL_CHAVE)
@@ -1204,7 +1306,7 @@ def _openalex(cx, g, sementes):
     cr = json.loads((OA.pasta(cx, OA.CROSSREF) / _doi.nome_arquivo(dois[1])).read_text())
     g.testa("Crossref: resumo JATS reconstruído sem marcação nem título",
             OA.resumo_crossref(cr) == "Texto do resumo & mais.", OA.resumo_crossref(cr))
-    linhas = OA.pendencias(cx, d)
+    linhas = OA.pendencias(consulta, d)
     da_semente = [l for l in linhas if f"semente {sementes[1]['id']} " in l]
     g.testa("pendência: com o resumo do Crossref, a semente não fica sem resumo e o resumo "
             "vai ao Zotero pelo `completar`",

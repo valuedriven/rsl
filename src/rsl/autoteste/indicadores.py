@@ -27,12 +27,13 @@ from ..busca import sensibilidade as S
 from ..busca.composicao import satisfaz_em
 from ..busca.derivacao import carrega_facetas, facetas_atingidas
 from ..config import Configuracao
+from ..contexto import Contexto
 from ..erros import DadosInvalidos, ErroRSL
 from ..memo import Memo, le_toml
 from ..procedimentos import composicao_da_base
 from ..saida import Saida
 from .busca import _em_cache, _ris, _ris_sim, _roda_analise
-from . import dado_protocolo as DP
+from . import dado_protocolo as DP, resultado
 
 
 def _calcula(b):
@@ -185,6 +186,43 @@ def _sintetico(ctx, g):
         cx = ctx.com_config(cfg)
         base = Busca(cx)
         regs = I.calcula(base)
+
+        # `--copia`: as sementes vêm do instantâneo e as cópias de execução já conferidas
+        # não consultam o Zotero. Sem `--copia`, a leitura viva falha antes do cálculo.
+        from ..busca.registro import carrega_consultas             # noqa: PLC0415
+        caminhos = [str(c["exportacao"]) for c in carrega_consultas(base)[1]]
+        cx_copia = Contexto(cfg, copia=True)
+        cx_copia._copias_conferidas = set(caminhos)
+        original_cliente = Z.cliente
+
+        def sem_zotero(*a, **k):
+            raise AssertionError("o cálculo com `--copia` chamou o Zotero")
+
+        Z.cliente = sem_zotero
+        try:
+            regs_copia = I.calcula(Busca(cx_copia, conferir=True))
+        finally:
+            Z.cliente = original_cliente
+
+        def chaves(rs):
+            return sorted((str(r["indicador"]), str(r["base"]), repr(r["numerador"]),
+                           repr(r["denominador"])) for r in rs)
+        g.testa("`indicadores gerar --copia` calcula do instantâneo sem consultar o Zotero",
+                chaves(regs_copia) == chaves(regs),
+                f"{len(regs_copia)} × {len(regs)}")
+
+        def fechado(*a, **k):
+            from ..erros import FonteExterna                        # noqa: PLC0415
+            raise FonteExterna("Zotero fechado no autoteste")
+
+        Z.cliente = fechado
+        try:
+            cod, msgs = resultado(
+                lambda: I.calcula(Busca(Contexto(cfg, copia=False), conferir=True)))
+        finally:
+            Z.cliente = original_cliente
+        g.testa("`indicadores gerar` sem --copia com o Zotero desligado: FONTE_EXTERNA",
+                cod == Saida.FONTE_EXTERNA, f"{cod.name} {msgs[:1]}")
 
         def um(indicador, nome_base=sigla):
             return next((r for r in regs if r["indicador"] == indicador

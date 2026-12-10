@@ -562,7 +562,9 @@ def analisa(ctx):
         "limiar": par["limiar_recuperacao_sementes"]["valor"],
         "sementes": est,
         "zotero": {"versao": copia["versao"], "lida_em": copia["lida_em"],
-                   "arquivo": ctx.config.valor("temporarios.zotero"), "fora": fora_do_arquivo},
+                   "arquivo": ctx.config.valor("temporarios.zotero"), "fora": fora_do_arquivo,
+                   "biblioteca": copia["biblioteca"], "colecao": copia["colecao"],
+                   "via": copia.get("via") or "web", "instantaneo": ctx.copia},
         "distribuicao": L.distribuicao(est, siglas),
     }
     d["divergencia"] = par["divergencia_fidelidade"]["valor"]

@@ -58,8 +58,8 @@ resumo e palavras-chave — ficam no item da coleção `sementes` da biblioteca 
 Zotero (`[zotero]` do `config.toml`). O **controle e o juízo** ficam numa tabela
 `[[sementes]]` do arquivo de `[protocolo] sementes`. O **DOI** liga os dois, e o **arquivo
 de sementes comanda a coleção**: quem decide o conjunto é ele, e o Zotero guarda os dados. Os
-comandos de análise não consultam o Zotero: leem a cópia da coleção (`[temporarios] zotero`),
-gravada por `python3 -m rsl sementes sincronizar --gravar`.
+comandos de análise leem a coleção viva do Zotero; com `--copia`, leem o instantâneo de
+`[temporarios] zotero`, gravado por `python3 -m rsl sementes sincronizar --gravar`.
 
 Semente nova, em ordem:
 

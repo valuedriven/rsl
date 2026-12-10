@@ -82,7 +82,9 @@ Ficam fora dessa exigência só estas exceções:
 - a sensibilidade, que passa a gravar `sensibilidade_<base>.toml` só com a amostra, em
   ordem de leitura, com a perda completa e a visão de leitura em `[saidas]`; a classificação
   do pesquisador é preservada pela regravação, e o conteúdo do CSV anterior (a perda
-  inteira) não se compara.
+  inteira) não se compara;
+- a origem das sementes, que passa a ser a leitura viva do Zotero por padrão ou o instantâneo
+  com `--copia`, sem mudar o conteúdo quando as duas leituras trazem os mesmos itens.
 
 #### Scenario: Mesmo resultado
 - **WHEN** a prova da composição, as deriváveis e o mapa de bases são calculados antes e
@@ -101,7 +103,8 @@ Ficam fora dessa exigência só estas exceções:
   anterior, que pode ter outro nome
 
 #### Scenario: Sensibilidade preservada
-- **WHEN** a sensibilidade roda sobre as mesmas exportações, com a mesma cópia das sementes
+- **WHEN** a sensibilidade roda sobre as mesmas exportações, com as mesmas sementes lidas do
+  Zotero vivo ou do instantâneo
 - **THEN** o arquivo é `sensibilidade_<base>.toml`, só com a amostra, e a classificação das
   chaves que continuam na perda é preservada
 
@@ -212,9 +215,11 @@ cada ação MUST nomear o arquivo gravado.
 A derivação, a recuperação das sementes, a fidelidade, a sensibilidade e o instrumento de recuperação das sementes
 SHALL obter do `config.toml` o caminho de cada arquivo que leem ou gravam. Isso inclui
 o registro das execuções (`[execucao] registro`), o cache das exportações
-(`[temporarios] execucoes`), o arquivo de sementes (`[protocolo] sementes`), a cópia da
-coleção do Zotero (`[temporarios] zotero`), as saídas regeneráveis na pasta de `[saidas]`, dentro
-de `[temporarios] pasta`, e o arquivo de sensibilidade (`[execucao] sensibilidade`).
+(`[temporarios] execucoes`), o arquivo de sementes (`[protocolo] sementes`), o instantâneo da
+coleção do Zotero (`[temporarios] zotero`, lido só com `--copia`), as saídas regeneráveis na
+pasta de `[saidas]`, dentro de `[temporarios] pasta`, e o arquivo de sensibilidade
+(`[execucao] sensibilidade`). Sem `--copia`, as sementes SHALL ser lidas do Zotero vivo pela
+via de `[zotero] acesso`, e não do arquivo de `[temporarios] zotero`.
 
 #### Scenario: Registro em outro caminho
 - **WHEN** o `config.toml` aponta o registro das execuções para outro caminho
@@ -244,6 +249,10 @@ de `[temporarios] pasta`, e o arquivo de sensibilidade (`[execucao] sensibilidad
   configuração do projeto
 - **THEN** `contagens_busca.csv`, `registros.csv` e `ordem_filtragem.csv` são gravados na
   pasta de `[saidas]`, e nenhum deles se grava em pasta versionada
+
+#### Scenario: Instantâneo em outro caminho
+- **WHEN** `[temporarios] zotero` aponta outro arquivo e se executa uma análise com `--copia`
+- **THEN** as sementes são lidas desse arquivo, sem acesso ao Zotero
 
 ### Requirement: Retorno declarado obrigatório no registro de execução
 `execucoes importar` SHALL exigir `--retorno` na validação de argumentos. Sem ele, o

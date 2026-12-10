@@ -222,11 +222,11 @@ pasta = "tmp"
 # `pasta`, ou a configuração reprova. A execução de retorno zero não tem cópia: vale como zero
 # registros, sem baixar.
 execucoes = "tmp/execucoes"
-# Cópia da coleção de sementes do Zotero (resposta bruta, lida pela via de [zotero] acesso,
-# com biblioteca, coleção, versão, via e data e hora da leitura, e marcador `.versao.json`).
-# Gravada por `sementes sincronizar --gravar` e conferida antes da leitura; os demais
-# subcomandos a leem, sem acessar o Zotero. É cache: tem de ficar dentro de `pasta`, ou a
-# configuração reprova; ausente, `sementes sincronizar --gravar` a refaz a partir do Zotero.
+# Instantâneo da coleção de sementes do Zotero (resposta bruta, lida pela via de [zotero]
+# acesso, com biblioteca, coleção, versão, via e data e hora da leitura, e marcador
+# `.versao.json`). Gravado só por `sementes sincronizar --gravar`; lido só com `--copia`, sem
+# conferência de versão e sem acessar o Zotero. É cache: tem de ficar dentro de `pasta`, ou a
+# configuração reprova; ausente, `sementes sincronizar --gravar` o refaz a partir do Zotero.
 zotero = "tmp/zotero_sementes.json"
 # Cache das respostas brutas da OpenAlex e do Crossref às consultas pelo DOI
 # (<metadados>/openalex/ e <metadados>/crossref/, um arquivo por DOI normalizado), gravado por
