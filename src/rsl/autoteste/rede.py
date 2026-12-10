@@ -2,7 +2,9 @@
 
 Só `rsl/integracoes/` importa biblioteca de rede (`urllib.request`, `http.client`, `socket`).
 A conferência percorre a árvore do pacote e reprova o import fora dessa pasta, nomeando o
-arquivo. Prova de que reprova: um módulo sintético com o import, injetado no conjunto
+arquivo; reprova também o alcance pelo atributo (`urllib.request.urlopen` depois de
+`import urllib.parse`, `http.client` depois de `import http`), que funciona sem import próprio
+quando outro módulo já carregou o submódulo. Prova de que reprova: um módulo sintético com o import, injetado no conjunto
 conferido, é acusado; sem ele, e com o mesmo import dentro de `integracoes/`, não é.
 """
 
@@ -14,9 +16,15 @@ RAIZ = pathlib.Path(__file__).resolve().parent.parent
 
 
 def _importa(fonte):
-    """Os módulos proibidos que o texto de um módulo Python importa."""
+    """Os módulos proibidos que o texto de um módulo Python importa ou alcança pelo atributo
+    do pacote (`urllib.request`, `http.client`)."""
     achados = set()
     for no in ast.walk(ast.parse(fonte)):
+        if isinstance(no, ast.Attribute) and isinstance(no.value, ast.Name):
+            nome = f"{no.value.id}.{no.attr}"
+            if nome in PROIBIDOS:
+                achados.add(nome)
+            continue
         if isinstance(no, ast.Import):
             nomes = [a.name for a in no.names]
         elif isinstance(no, ast.ImportFrom) and no.level == 0 and no.module:
@@ -67,6 +75,15 @@ def casos(_ctx, g):
         dentro = fora_da_integracao({"integracoes/sintetico.py": texto})
         g.testa(f"o mesmo `{imp}` dentro de `integracoes/` é permitido (o controle)",
                 not dentro, f"{dentro}")
+    for uso in ("import urllib.parse\nurllib.request.urlopen('x')\n",
+                "import http\nhttp.client.HTTPConnection('x')\n"):
+        achado = fora_da_integracao({"sintetico.py": uso})
+        g.testa(f"alcance pelo atributo sem import próprio ({uso.splitlines()[1]}): a "
+                "conferência reprova", set(achado) == {"sintetico.py"}, f"{achado}")
+    controle = fora_da_integracao(
+        {"sintetico.py": "import urllib.parse\nurllib.parse.quote('x')\n"})
+    g.testa("`urllib.parse` pelo atributo não é rede: aprova (o controle)", not controle,
+            f"{controle}")
     tardio = fora_da_integracao({"x/y.py": "def f():\n    import socket\n    return socket\n"})
     g.testa("import tardio, dentro de função, também é acusado", set(tardio) == {"x/y.py"},
             f"{tardio}")
