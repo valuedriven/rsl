@@ -170,9 +170,8 @@ Três regras que saíram de defeito real:
 
 Os procedimentos de busca, um por base, ficam em `procedimento.md` da pasta da base (`[execucao] buscas`) com a
 expressão executável e o estado de verificação da sintaxe e das capacidades; são gerados dos
-arquivos editáveis da pasta de cada base e não se editam. O **registro de execução** fica em
-`[execucao] registro`, uma entrada por base e execução; os resultados das sondagens, no
-bloco de resultados do `sondagens.toml` de cada base.
+arquivos editáveis da pasta de cada base e não se editam. O **registro de execução** fica no `execucoes.toml` da pasta da base, uma entrada por
+execução; os resultados das sondagens, no bloco de resultados do `sondagens.toml` de cada base.
 **Nunca ditar uma expressão de memória nem reescrevê-la na conversa** — se o procedimento
 estiver defasado, corrigir a fonte e regenerar.
 

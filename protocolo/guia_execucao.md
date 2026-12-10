@@ -230,13 +230,13 @@ Promover um achado a `PDnn` e registrar emenda continuam sendo decisão do pesqu
 
 #### Índices da localização dos estudos
 
-Medidos sobre as execuções registradas em `[execucao] registro` (TOML). Limiar e origem: o protocolo
+Medidos sobre as execuções registradas nos `execucoes.toml` das pastas das bases (TOML). Limiar e origem: o protocolo
 prevalece onde declara; o padrão está em `[padroes]` do `config.toml`; o valor em uso e a
 origem saem de `configuracao mostrar`. Saídas em `[saidas]`, na pasta `[saidas] pasta`.
 
 | Índice | O que mede | Numerador / denominador | Limiar e origem | Script ou manual | Saída |
 | --- | --- | --- | --- | --- | --- |
-| Retorno declarado × lido | se a exportação traz o número de registros que a base exibiu | igualdade entre `--retorno` e os registros lidos do arquivo | igualdade; divergência só com `--justificar` (ressalva no procedimento de busca da base) | `execucoes importar`; `expressoes derivar` reconfere e para com DADOS se o arquivo mudou | `[execucao] registro` (`registros_lidos`, `status`) |
+| Retorno declarado × lido | se a exportação traz o número de registros que a base exibiu | igualdade entre `--retorno` e os registros lidos do arquivo | igualdade; divergência só com `--justificar` (ressalva no procedimento de busca da base) | `execucoes importar`; `expressoes derivar` reconfere e para com DADOS se o arquivo mudou | `execucoes.toml` da base (`registros_lidos`, `estado`) |
 | Contagens bruta e única | registros por base e por expressão, executada e derivadas | contagem, com e sem duplicatas; a expressão de controle fica fora | sem limiar; derivada só se aceita após a fidelidade | `expressoes derivar` | `[saidas] contagens` |
 | Duplicatas | registros repetidos no mesmo DOI ou título normalizado, entre as execuções registradas da executada | contagem; nada é apagado | sem limiar | `registros derivar` | `[saidas] registros`, coluna `duplicata_de` |
 | Recorte temporal | registros dentro, fora e sem ano | contagem por situação | linha "fora" igual a zero; recorte no critério de intervalo temporal do protocolo, padrão `recorte_ano_min` | `registros derivar` (terminal) | `[saidas] registros`, coluna `recorte` |

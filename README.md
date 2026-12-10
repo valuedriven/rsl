@@ -256,14 +256,16 @@ e regenera-se, nunca o gerado.
 
 | Chave | O que contém | Quem escreve |
 | --- | --- | --- |
-| `[execucao] buscas` | pasta de cada base (o padrão traz `{sigla}`), fechada, com quatro arquivos de nome fixo; esquema em `gramatica mostrar` | ver os quatro abaixo; base nova começa por `base iniciar`, que cria os três editáveis |
+| `[execucao] buscas` | pasta de cada base (o padrão traz `{sigla}`), fechada, com quatro arquivos de nome fixo e, depois da primeira execução importada, `execucoes.toml`; esquema em `gramatica mostrar` | ver os arquivos abaixo; base nova começa por `base iniciar`, que cria os três editáveis |
 | `adaptador.toml`, na pasta da base | o que a base faz: sintaxe, regras de montagem, capacidades do adaptador e `[[formas_da_base]]` (forma que só esta base usa, fora do quadro, com faceta e motivo); situação e estado são calculados, não se escrevem | pesquisador e agente, a pedido; `termos migrar --gravar` acrescenta formas da base com motivo a preencher |
 | `sondagens.toml`, na pasta da base | roteiros das sondagens (`[[sondagens]]`) e, no bloco delimitado do fim, os resultados registrados, com selo | roteiro: pesquisador e agente, a pedido; bloco de resultados: só `sondagem executar` |
 | `estrategia.toml`, na pasta da base | o que se decide fazer na base: critérios, cobertura (`plural`, `teto`, classes de derivação), consultas, execução, variantes previstas (`[[variantes]]`, por classe e degrau da escada do protocolo) e ressalvas; os termos de `[[radical]]`, `[[subconjuntos]]` e `[[reducao]]` são termos do quadro da faceta ou formas da base declaradas | pesquisador e agente, a pedido; `base gerar --gravar` sincroniza essas listas com o quadro e a STR, só nos trechos afetados |
 | `procedimento.md`, na pasta da base | procedimento de busca da base, em sete seções; saída de geração, não se edita à mão | `base gerar --gravar` |
-| `[execucao] registro` — *sob demanda* | execuções das bases, em TOML (`[[bases.BDn.execucoes]]`, com a consulta em string literal, sem escape): por base e por execução, identificador, expressão, texto completo, filtros, data e hora, retorno, registros lidos, coleção do Zotero e `estado` (`ativa`, `vencido` ou `expurgada`) | pesquisador, `execucoes importar`, `execucoes versoes --gravar` |
+| `execucoes.toml`, na pasta da base — *sob demanda* | execuções da base, em TOML (`[[execucoes]]`, com a consulta em string literal, sem escape): por execução, identificador, expressão, texto completo, filtros, data e hora, retorno, registros lidos, coleção do Zotero e `estado` (`ativa`, `vencido` ou `expurgada`); ausente enquanto a base não tem execução | `execucoes importar`, `execucoes versoes --gravar`, `execucoes expurgar --gravar` e `registros deduplicar --gravar`; o registro central antigo se migra com `scripts/migra_registro_por_base.py` |
 | `[execucao] consultas` — *sob demanda* | registro de consultas aos tesauros: uma tabela `[[termos]]` por termo do quadro, só com a identificação e os campos do script (data, origem, termos localizados, recomendação, termo recomendado) | `termos validar --gravar`, `termos padronizar --gravar` e `termos buscar --gravar`; no termo interrompido por fonte externa, o pesquisador, com `origem_da_consulta = "manual"` |
 | `[execucao] sensibilidade` — *sob demanda* | amostra da expressão de controle a classificar, uma por base (`[[amostra]]`, com `doi`, `ano`, `titulo`, `palavras_chave` e o nome do arquivo da visão de leitura em `resumo`, calculados; `facetas` com a lista dos termos reconhecidos no casamento local, uma faceta por linha; `elegivel` — vazio, `yes` ou `no` — e `nota` do pesquisador); a regravação preserva o que já está preenchido | `sensibilidade medir`; pesquisador classifica |
+| `[execucao] mapeamento_zotero` — *sob demanda* | etapas posteriores à identificação, no Zotero (TOML): por etapa entre `triagem_titulo_resumo`, `texto_completo` e `incluidos`, uma coleção ou uma etiqueta; o arquivo pode faltar, e sem etapa mapeada `corpus contar` relata só a identificação | pesquisador |
+| `[execucao] instantaneo_prisma` — *sob demanda* | instantâneo das chaves por etapa (TOML): a origem e as chaves ordenadas de cada etapa mapeada, com a data e hora; permite repetir as contagens sem o Zotero e não guarda contagem | `corpus contar --gravar` |
 
 **Temporários** (`[temporarios] pasta`), fora do controle de versão: o que se obtém do Zotero e
 das fontes externas e o que se regenera. Num clone, ausentes.
@@ -301,7 +303,7 @@ este repositório.
 | --- | --- | --- |
 | `[gestao] decisoes` | só **decisões arquiteturais** da revisão — questão, escopo, critérios, método, estratégia de busca e emendas do protocolo —, em entrada curta: data, decisão, alcance e fundamento | decisão de instrumento, de ferramenta ou de redação; curadoria e manutenção de artefatos; correção de defeito; ação por fazer; resultado de consulta ou de sondagem, ainda que confirme ou derrube uma regra do procedimento de busca, quando nenhuma expressão muda; constatação de estado — que decisões anteriores já estão aplicadas, que uma etapa terminou, que nada falta —; encerramento de pendência sem decisão arquitetural nova; contagem — de termos, de sementes, de caracteres, de casos — e resultado de conferência ou de autoteste |
 | `[gestao] pendencias` | **ações ainda a executar**, e só elas, com `id`, `origem`, o que bloqueia, ação sugerida e responsável | ação concluída ou descartada; decisão; resultado de consulta |
-| `[execucao] registro` | **resultados da execução das consultas** nas bases: identificador, expressão, texto, filtros, data e hora, retorno, registros lidos, coleção e `estado` de cada execução | decisão; ação por fazer |
+| `execucoes.toml` das pastas das bases | **resultados da execução das consultas** nas bases: identificador, expressão, texto, filtros, data e hora, retorno, registros lidos, coleção e `estado` de cada execução | decisão; ação por fazer |
 | bloco de resultados do `sondagens.toml` da pasta da base | **resultados das sondagens de sintaxe** — `[[resultados]]`, com selo, por `sondagem executar`: consultas, retornos, mensagem da interface, data e hora, leitura, observação e, quando há, a exportação (nome, SHA-256 e contagens); o resultado registrado é a evidência da sondagem | decisão; ação por fazer; edição à mão (o selo a reprova) |
 
 O instantâneo da coleção do Zotero (`[temporarios] zotero`) e as respostas da OpenAlex e do Crossref
@@ -353,10 +355,10 @@ três registros os transcreve.
   só quando o protocolo não o declara, e trecho presente e ilegível reprova, sem cair no
   padrão. Os parâmetros estruturais só existem no protocolo e no arquivo de sementes.
 - O **histórico** é o único lugar das decisões; `[gestao] pendencias`, das ações por
-  fazer; `[execucao] registro`, dos resultados das consultas nas bases; o bloco de
+  fazer; os `execucoes.toml` das pastas das bases, dos resultados das consultas nas bases; o bloco de
   resultados do `sondagens.toml` de cada pasta de base, dos resultados das sondagens.
 - A data **oficial** de execução consta **exclusivamente do cronograma**, que não integra
-  este repositório; `[execucao] registro` registra data e hora operacionais, como
+  este repositório; o `execucoes.toml` de cada base registra data e hora operacionais, como
   rastro técnico.
 - Altera-se a fonte, não a saída: as planilhas e CSVs gravados pelos subcomandos se
   regeneram. O registro da validação não é saída de geração: é registro da consulta, nos

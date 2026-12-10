@@ -36,14 +36,14 @@
 
 ## 4. Specs, documentação e projeto
 
-- [ ] 4.1 Deltas MODIFIED das specs que citam `[execucao] registro` (design, decisão 10), sem
+- [x] 4.1 Deltas MODIFIED das specs que citam `[execucao] registro` (design, decisão 10), sem
       renomear cenário; `openspec validate 05-auditoria-do-corpus --strict` aprovado
-- [ ] 4.2 `README.md`, guia e skills que citam o registro (hoje `executar-busca`,
+- [x] 4.2 `README.md`, guia e skills que citam o registro (hoje `executar-busca`,
       `avaliar-busca`, `elaborar-expressoes-de-busca`) apontando a pasta da base;
       `filtrar-estudos` e `redigir-relatorio` citando o mapeamento e `corpus contar`; comentários do `config.toml`; `catalogo gerar --gravar`; `grep` sem
       `[execucao] registro` nem `registro_coleta` fora de `openspec/changes/archive/` e
       desta change
-- [ ] 4.3 Migração do registro real pelo script da 2.3 e `[execucao] registro` retirado do
+- [x] 4.3 Migração do registro real pelo script da 2.3 e `[execucao] registro` retirado do
       `config.toml`; `dados validar` e `documentos validar` aprovados; saídas de referência da
       1.1 sem diferença, salvo o caminho do registro; `corpus contar` exibe a identificação e
       as etapas como não mapeadas

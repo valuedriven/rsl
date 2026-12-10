@@ -75,5 +75,8 @@ tempo por registro na rodada-piloto e substituir o estimado pelo observado.
 ## 6. Registrar
 
 Contagens de entrada e saída de cada filtragem, que alimentam o fluxograma PRISMA —
-ver `redigir-relatorio`. Exclusões justificadas e quantificadas em cada passagem. Kappa
+ver `redigir-relatorio`. O mapeamento das etapas nas coleções e etiquetas do Zotero fica em
+`[execucao] mapeamento_zotero`, e `corpus contar` calcula as contagens a partir dele e do
+registro das execuções; sem etapa mapeada, relata só a identificação. Exclusões justificadas
+e quantificadas em cada passagem. Kappa
 de cada rodada. Decisões de divergência, com quem decidiu.

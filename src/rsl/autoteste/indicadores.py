@@ -641,8 +641,7 @@ def casos(ctx, g):
     _sintetico(ctx, g)
     chamadas_rede = []
     # Os casos seguintes usam os dados correntes: registro e cache copiados para os
-    # temporários, com o registro central do projeto materializado nas pastas das bases
-    # enquanto a migração da change não acontece.
+    # temporários, com o registro do projeto materializado nas pastas das bases.
     dados_reais = tempfile.TemporaryDirectory()
     ctx, _ = _cenario_com_cache_real(ctx, pathlib.Path(dados_reais.name))
     b = Busca(ctx.com_integracoes(**sem_rede(chamadas_rede.append)))

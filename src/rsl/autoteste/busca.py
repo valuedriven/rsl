@@ -2907,13 +2907,24 @@ def _cenario_de_registro(ctx, pasta):
     return cx, Busca(cx)
 
 
-def _registro_central_do_projeto(ctx, cfg):
-    """Materializa nas pastas da cópia o registro do projeto: os `execucoes.toml` já
-    migrados ou, enquanto a migração da change não acontece, o registro central anterior,
-    reconhecido pela raiz `bases` que o leitor das bases não conhece. Ponte só do ensaio:
-    nenhuma leitura de produção passa por aqui."""
+def _registro_do_projeto(ctx, cfg):
+    """Materializa nas pastas da cópia o registro do projeto: copia os `execucoes.toml` de
+    cada base e, enquanto existir o registro central anterior, o reconhece pela raiz `bases`,
+    que o leitor das bases não conhece. Ponte só do ensaio: nenhuma leitura de produção passa
+    por aqui."""
     bases = ctx.protocolo()["bases"]
     if any((cfg.raiz / cfg.arquivo_da_base(x["sigla"], "execucoes")).exists() for x in bases):
+        return
+    copiou = False
+    for x in bases:
+        fonte = ctx.config.raiz / ctx.config.arquivo_da_base(x["sigla"], "execucoes")
+        if not fonte.exists():
+            continue
+        destino = cfg.raiz / cfg.arquivo_da_base(x["sigla"], "execucoes")
+        destino.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(fonte, destino)
+        copiou = True
+    if copiou:
         return
     from ..arquivos import le_toml                                     # noqa: PLC0415
     for caminho in sorted((cfg.raiz / cfg.valor("execucao.pasta")).rglob("*.toml")):
@@ -2939,7 +2950,7 @@ def _cenario_com_cache_real(ctx, pasta):
     real = ctx.config.caminho("temporarios.execucoes")
     if real.exists():
         shutil.copytree(real, cx.config.caminho("temporarios.execucoes"), dirs_exist_ok=True)
-    _registro_central_do_projeto(ctx, cx.config)
+    _registro_do_projeto(ctx, cx.config)
     return cx, bx
 
 

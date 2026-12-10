@@ -34,8 +34,10 @@ substituída por ela**.
 ## 3. O diagrama de fluxo
 
 Identificação, triagem, elegibilidade e inclusão, com as exclusões **justificadas e
-quantificadas em cada passagem**. As contagens vêm do registro das contagens da busca,
-alimentado por `controlar-duplicatas` e `filtrar-estudos`.
+quantificadas em cada passagem**. As contagens vêm de `corpus contar`: a identificação e as
+duplicatas do registro das execuções, e as etapas seguintes do mapeamento de
+`[execucao] mapeamento_zotero`; `--gravar` fixa o instantâneo das chaves e `--instantaneo`
+repete as contagens sem o Zotero. Etapa sem mapeamento sai como não mapeada, nunca como zero.
 
 O fluxograma não é ilustração: é a prestação de contas de cada registro que entrou e
 não saiu.

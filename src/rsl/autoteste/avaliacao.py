@@ -911,10 +911,10 @@ def panorama(ctx, g):
 
     # Exportação ausente: a execução continua listada, com o cache marcado. As pastas das
     # bases vêm da cópia do ensaio, com o registro do projeto materializado nelas.
-    from .busca import _cenario_de_registro, _registro_central_do_projeto  # noqa: PLC0415
+    from .busca import _cenario_de_registro, _registro_do_projeto  # noqa: PLC0415
     with tempfile.TemporaryDirectory() as pasta:
         cx, _ = _cenario_de_registro(ctx, pathlib.Path(pasta) / "bases")
-        _registro_central_do_projeto(ctx, cx.config)
+        _registro_do_projeto(ctx, cx.config)
         cfg_cache = Configuracao(
             cx.config.com("temporarios.execucoes",
                           str(cx.config.caminho("temporarios.pasta") / "cache")),

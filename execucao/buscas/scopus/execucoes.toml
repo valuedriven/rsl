@@ -1,0 +1,220 @@
+[[execucoes]]
+id = "EX1"
+identificador = "17309b68e3bd"
+duplicatas_removidas = 24
+expressao = "EB4"
+texto = '''
+TITLE-ABS-KEY(("ontologia" OR "ontologias" OR "modelo conceitual" OR "modelos conceituais" OR "representação do conhecimento" OR "organização do conhecimento" OR "knowledge representation" OR "knowledge representations" OR "knowledge organization" OR "knowledge organizations" OR "conceptual model" OR "conceptual models" OR "ontology" OR "ontologies" OR "representación del conocimiento" OR "organización del conocimiento" OR "modelo conceptual" OR "modelos conceptuales" OR "ontología" OR "ontologías") W/5 ("educacional" OR "educacionais" OR "educacionales" OR "ensino-aprendizagem" OR "ensino-aprendizagens" OR "ensino e aprendizagem" OR "educação" OR "educational" OR "teaching-learning" OR "teaching and learning" OR "education" OR "enseñanza-aprendizaje" OR "enseñanza-aprendizajes" OR "enseñanza y aprendizaje" OR "educación")) AND (TITLE-ABS-KEY("prática educacional" OR "práticas educacionais" OR "método de ensino" OR "métodos de ensino" OR "estratégia educacional" OR "estratégias educacionais" OR "atividade de aprendizagem" OR "atividades de aprendizagem" OR "intervenção educacional" OR "intervenções educacionais" OR "educational practice" OR "educational practices" OR "teaching method" OR "teaching methods" OR "educational strategy" OR "educational strategies" OR "learning activity" OR "learning activities" OR "educational intervention" OR "educational interventions" OR "práctica educativa" OR "prácticas educativas" OR "estrategia educativa" OR "estrategias educativas" OR "actividad de aprendizaje" OR "actividades de aprendizaje" OR "intervención educativa" OR "intervenciones educativas" OR "método de enseñanza" OR "métodos de enseñanza") OR TITLE-ABS-KEY("contexto educacional" OR "contextos educacionais" OR "contexto de aprendizagem" OR "contextos de aprendizagem" OR "fator contextual" OR "fatores contextuais" OR "fator situacional" OR "fatores situacionais" OR "ambiente educacional" OR "ambientes educacionais" OR "ambientes educacionales" OR "educational context" OR "educational contexts" OR "learning context" OR "learning contexts" OR "contextual factor" OR "contextual factors" OR "situational factor" OR "situational factors" OR "educational environment" OR "educational environments" OR "contexto educativo" OR "contextos educativos" OR "contexto de aprendizaje" OR "contextos de aprendizaje" OR "factor contextual" OR "factores contextuales" OR "factor situacional" OR "factores situacionales" OR "entorno educativo" OR "entornos educativos")) AND PUBYEAR > 2016 AND PUBYEAR < 2027 AND (LANGUAGE(portuguese) OR LANGUAGE(english) OR LANGUAGE(spanish)) AND (DOCTYPE(ar) OR DOCTYPE(re) OR DOCTYPE(cp) OR DOCTYPE(ch))'''
+data_hora = "2026-11-25T20:34"
+retorno = 133
+registros_lidos = 133
+colecao_zotero = "4JYDYAPG"
+status = "valida"
+justificativa_divergencia = ""
+estado = "vencido"
+
+[[execucoes.duplicatas]]
+item = "TUNF6HKC"
+mantido = "ILNRJRC4"
+
+[[execucoes.duplicatas]]
+item = "NVQ57C39"
+mantido = "GWRNJF9Z"
+
+[[execucoes.duplicatas]]
+item = "62EY8YHZ"
+mantido = "58JLU38I"
+
+[[execucoes.duplicatas]]
+item = "VFDQ9QM8"
+mantido = "MKK68JN9"
+
+[[execucoes.duplicatas]]
+item = "ZSBY6BE5"
+mantido = "IIAYNKSG"
+
+[[execucoes.duplicatas]]
+item = "DRUJI8K7"
+mantido = "AN7Q5E3P"
+
+[[execucoes.duplicatas]]
+item = "ILVVVUZR"
+mantido = "LC2ASATG"
+
+[[execucoes.duplicatas]]
+item = "JYHAA3TV"
+mantido = "VCHE9XG2"
+
+[[execucoes.duplicatas]]
+item = "TXDG3REE"
+mantido = "DRG3YPVH"
+
+[[execucoes.duplicatas]]
+item = "S99PCR4K"
+mantido = "LNGMEX42"
+
+[[execucoes.duplicatas]]
+item = "KNMCPLLD"
+mantido = "J6KFZ29K"
+
+[[execucoes.duplicatas]]
+item = "T9GAQD6M"
+mantido = "6Y85H9VH"
+
+[[execucoes.duplicatas]]
+item = "LAKH7UAF"
+mantido = "8K855SCY"
+
+[[execucoes.duplicatas]]
+item = "9XVGWXSI"
+mantido = "383ZWJPC"
+
+[[execucoes.duplicatas]]
+item = "RCCVB2U3"
+mantido = "X6AC5U6K"
+
+[[execucoes.duplicatas]]
+item = "G937ABWK"
+mantido = "IEILHJ5E"
+
+[[execucoes.duplicatas]]
+item = "EKHBAAJS"
+mantido = "2VFPBYSG"
+
+[[execucoes.duplicatas]]
+item = "SMNTN4S6"
+mantido = "2ZWGCHMX"
+
+[[execucoes.duplicatas]]
+item = "9SNEL7QR"
+mantido = "W39XN763"
+
+[[execucoes.duplicatas]]
+item = "4B3PMPVV"
+mantido = "939295Q7"
+
+[[execucoes.duplicatas]]
+item = "BFDGQCAU"
+mantido = "I2SVUQSM"
+
+[[execucoes.duplicatas]]
+item = "24EMPFW8"
+mantido = "ST7CPKCQ"
+
+[[execucoes.duplicatas]]
+item = "PSR3J2H6"
+mantido = "7EDWHBPR"
+
+[[execucoes.duplicatas]]
+item = "LV5NHXDQ"
+mantido = "S8IFEFSM"
+
+[execucoes.filtros]
+ano = "2017-2026"
+idioma = "Portuguese OR English OR Spanish"
+tipo_documental = "Article OR Review OR Conference Paper OR Book Chapter"
+
+[[execucoes]]
+id = "EX2"
+identificador = "f0e54513d1fd"
+duplicatas = []
+duplicatas_removidas = 0
+expressao = "EB2"
+texto = '''
+TITLE-ABS-KEY(("ontologia" OR "ontologias" OR "modelo conceitual" OR "modelos conceituais" OR "representação do conhecimento" OR "organização do conhecimento" OR "knowledge representation" OR "knowledge representations" OR "knowledge organization" OR "knowledge organizations" OR "conceptual model" OR "conceptual models" OR "ontology" OR "ontologies" OR "representación del conocimiento" OR "organización del conocimiento" OR "modelo conceptual" OR "modelos conceptuales" OR "ontología" OR "ontologías") W/5 ("educacional" OR "educacionais" OR "educacionales" OR "ensino-aprendizagem" OR "ensino-aprendizagens" OR "ensino e aprendizagem" OR "educação" OR "educational" OR "teaching-learning" OR "teaching and learning" OR "education" OR "enseñanza-aprendizaje" OR "enseñanza-aprendizajes" OR "enseñanza y aprendizaje" OR "educación")) AND TITLE-ABS-KEY("prática educacional" OR "práticas educacionais" OR "método de ensino" OR "métodos de ensino" OR "estratégia educacional" OR "estratégias educacionais" OR "atividade de aprendizagem" OR "atividades de aprendizagem" OR "intervenção educacional" OR "intervenções educacionais" OR "educational practice" OR "educational practices" OR "teaching method" OR "teaching methods" OR "educational strategy" OR "educational strategies" OR "learning activity" OR "learning activities" OR "educational intervention" OR "educational interventions" OR "práctica educativa" OR "prácticas educativas" OR "estrategia educativa" OR "estrategias educativas" OR "actividad de aprendizaje" OR "actividades de aprendizaje" OR "intervención educativa" OR "intervenciones educativas" OR "método de enseñanza" OR "métodos de enseñanza") AND PUBYEAR > 2016 AND PUBYEAR < 2027 AND (LANGUAGE(portuguese) OR LANGUAGE(english) OR LANGUAGE(spanish)) AND (DOCTYPE(ar) OR DOCTYPE(re) OR DOCTYPE(cp) OR DOCTYPE(ch))'''
+data_hora = "2026-11-25T20:34"
+retorno = 61
+registros_lidos = 61
+colecao_zotero = "2G9H3W4W"
+status = "valida"
+justificativa_divergencia = ""
+estado = "ativa"
+
+[execucoes.filtros]
+ano = "2017-2026"
+idioma = "Portuguese OR English OR Spanish"
+tipo_documental = "Article OR Review OR Conference Paper OR Book Chapter"
+
+[[execucoes]]
+id = "EX3"
+identificador = "e66cb4c0c779"
+duplicatas = []
+duplicatas_removidas = 0
+expressao = "EB3"
+texto = '''
+TITLE-ABS-KEY(("ontologia" OR "ontologias" OR "modelo conceitual" OR "modelos conceituais" OR "representação do conhecimento" OR "organização do conhecimento" OR "knowledge representation" OR "knowledge representations" OR "knowledge organization" OR "knowledge organizations" OR "conceptual model" OR "conceptual models" OR "ontology" OR "ontologies" OR "representación del conocimiento" OR "organización del conocimiento" OR "modelo conceptual" OR "modelos conceptuales" OR "ontología" OR "ontologías") W/5 ("educacional" OR "educacionais" OR "educacionales" OR "ensino-aprendizagem" OR "ensino-aprendizagens" OR "ensino e aprendizagem" OR "educação" OR "educational" OR "teaching-learning" OR "teaching and learning" OR "education" OR "enseñanza-aprendizaje" OR "enseñanza-aprendizajes" OR "enseñanza y aprendizaje" OR "educación")) AND TITLE-ABS-KEY("contexto educacional" OR "contextos educacionais" OR "contexto de aprendizagem" OR "contextos de aprendizagem" OR "fator contextual" OR "fatores contextuais" OR "fator situacional" OR "fatores situacionais" OR "ambiente educacional" OR "ambientes educacionais" OR "ambientes educacionales" OR "educational context" OR "educational contexts" OR "learning context" OR "learning contexts" OR "contextual factor" OR "contextual factors" OR "situational factor" OR "situational factors" OR "educational environment" OR "educational environments" OR "contexto educativo" OR "contextos educativos" OR "contexto de aprendizaje" OR "contextos de aprendizaje" OR "factor contextual" OR "factores contextuales" OR "factor situacional" OR "factores situacionales" OR "entorno educativo" OR "entornos educativos") AND PUBYEAR > 2016 AND PUBYEAR < 2027 AND (LANGUAGE(portuguese) OR LANGUAGE(english) OR LANGUAGE(spanish)) AND (DOCTYPE(ar) OR DOCTYPE(re) OR DOCTYPE(cp) OR DOCTYPE(ch))'''
+data_hora = "2026-11-25T20:34"
+retorno = 74
+registros_lidos = 74
+colecao_zotero = "8MSLYZ7E"
+status = "valida"
+justificativa_divergencia = ""
+estado = "ativa"
+
+[execucoes.filtros]
+ano = "2017-2026"
+idioma = "Portuguese OR English OR Spanish"
+tipo_documental = "Article OR Review OR Conference Paper OR Book Chapter"
+
+[[execucoes]]
+id = "EX4"
+identificador = "4d65a83ca9a6"
+duplicatas = []
+duplicatas_removidas = 0
+expressao = "EB5"
+texto = '''
+TITLE-ABS-KEY(("ontologia" OR "ontologias" OR "modelo conceitual" OR "modelos conceituais" OR "representação do conhecimento" OR "organização do conhecimento" OR "knowledge representation" OR "knowledge representations" OR "knowledge organization" OR "knowledge organizations" OR "conceptual model" OR "conceptual models" OR "ontology" OR "ontologies" OR "representación del conocimiento" OR "organización del conocimiento" OR "modelo conceptual" OR "modelos conceptuales" OR "ontología" OR "ontologías") W/5 ("educacional" OR "educacionais" OR "educacionales" OR "ensino-aprendizagem" OR "ensino-aprendizagens" OR "ensino e aprendizagem" OR "educação" OR "educational" OR "teaching-learning" OR "teaching and learning" OR "education" OR "enseñanza-aprendizaje" OR "enseñanza-aprendizajes" OR "enseñanza y aprendizaje" OR "educación")) AND PUBYEAR > 2016 AND PUBYEAR < 2027 AND (LANGUAGE(portuguese) OR LANGUAGE(english) OR LANGUAGE(spanish)) AND (DOCTYPE(ar) OR DOCTYPE(re) OR DOCTYPE(cp) OR DOCTYPE(ch))'''
+data_hora = "2026-11-25T20:34"
+retorno = 1082
+registros_lidos = 1082
+colecao_zotero = "RA3389TW"
+status = "valida"
+justificativa_divergencia = ""
+estado = "vencido"
+
+[execucoes.filtros]
+ano = "2017-2026"
+idioma = "Portuguese OR English OR Spanish"
+tipo_documental = "Article OR Review OR Conference Paper OR Book Chapter"
+
+[[execucoes]]
+id = "EX5"
+identificador = "e010f5b80107"
+duplicatas = []
+duplicatas_removidas = 0
+expressao = "EB4"
+texto = '''
+TITLE-ABS-KEY(("vocabulário controlado" OR "vocabulários controlados" OR "esquema de classificação" OR "esquemas de classificação" OR "thesaurus" OR "thesauri" OR "representação do conhecimento" OR "organização do conhecimento" OR "tesauro" OR "tesauros" OR "ontologia" OR "ontologias" OR "taxonomia" OR "taxonomias" OR "modelo conceitual" OR "modelos conceituais" OR "modelo semântico" OR "modelos semânticos" OR "framework conceitual" OR "frameworks conceituais" OR "controlled vocabulary" OR "controlled vocabularies" OR "taxonomy" OR "taxonomies" OR "classification scheme" OR "classification schemes" OR "ontology" OR "ontologies" OR "knowledge representation" OR "knowledge representations" OR "knowledge organization" OR "knowledge organizations" OR "conceptual model" OR "conceptual models" OR "vocabulario controlado" OR "vocabularios controlados" OR "taxonomía" OR "taxonomías" OR "ontología" OR "ontologías" OR "representación del conocimiento" OR "organización del conocimiento" OR "modelo conceptual" OR "modelos conceptuales" OR "sistema de clasificación" OR "sistemas de clasificación") W/5 ("ensino-aprendizagem" OR "educação" OR "ensino" OR "aprendizagem" OR "educacional" OR "educacionais" OR "teaching-learning" OR "education" OR "teaching" OR "learning" OR "enseñanza-aprendizaje" OR "educación" OR "enseñanza" OR "aprendizaje")) AND (TITLE-ABS-KEY("técnica instrucional" OR "técnicas instrucionais" OR "prática pedagógica" OR "práticas pedagógicas" OR "métodos de ensino" OR "método de ensino" OR "prática de ensino" OR "práticas de ensino" OR "prática educacional" OR "práticas educacionais" OR "prática docente" OR "práticas docentes" OR "prática instrucional" OR "práticas instrucionais" OR "técnica de ensino" OR "técnicas de ensino" OR "técnica docente" OR "técnicas docentes" OR "atividade de ensino" OR "atividades de ensino" OR "atividade educacional" OR "atividades educacionais" OR "atividade instrucional" OR "atividades instrucionais" OR "atividade docente" OR "atividades docentes" OR "intervenção de ensino" OR "intervenções de ensino" OR "intervenção educacional" OR "intervenções educacionais" OR "intervenção instrucional" OR "intervenções instrucionais" OR "intervenção docente" OR "intervenções docentes" OR "instructional technique" OR "instructional techniques" OR "pedagogical practice" OR "pedagogical practices" OR "educational practices" OR "educational practice" OR "teaching methods" OR "teaching method" OR "teaching practice" OR "teaching practices" OR "técnica instruccional" OR "técnicas instruccionales" OR "práctica docente" OR "prácticas docentes" OR "práctica pedagógica" OR "prácticas pedagógicas" OR "método de enseñanza" OR "métodos de enseñanza" OR "técnica de enseñanza" OR "técnicas de enseñanza") OR TITLE-ABS-KEY("fator situacional" OR "fatores situacionais" OR "fator de interferência" OR "fatores de interferência" OR "fatores de rendimento escolar" OR "fator de rendimento escolar" OR "contexto educacional" OR "contextos educacionais" OR "contexto de aprendizagem" OR "contextos de aprendizagem" OR "fator contextual" OR "fatores contextuais" OR "situational factor" OR "situational factors" OR "interfering factor" OR "interfering factors" OR "educational environment" OR "educational environments" OR "factor situacional" OR "factores situacionales" OR "factor de interferencia" OR "factores de interferencia" OR "ambiente educacional" OR "ambientes educacionales")) AND PUBYEAR > 2016 AND PUBYEAR < 2027 AND (LANGUAGE(portuguese) OR LANGUAGE(english) OR LANGUAGE(spanish)) AND (DOCTYPE(ar) OR DOCTYPE(re) OR DOCTYPE(cp) OR DOCTYPE(ch))'''
+data_hora = "2026-12-04T19:30:00-03:00"
+retorno = 281
+registros_lidos = 281
+colecao_zotero = "3SE825HD"
+status = "valida"
+justificativa_divergencia = ""
+estado = "ativa"
+
+[execucoes.filtros]
+ano = "2017-2026"
+idioma = "Portuguese OR English OR Spanish"
+tipo_documental = "Article OR Review OR Conference Paper OR Book Chapter"
+
+[[execucoes]]
+id = "EX6"
+identificador = "02388bef45cd"
+duplicatas = []
+duplicatas_removidas = 0
+expressao = "EB5"
+texto = '''
+TITLE-ABS-KEY(("vocabulário controlado" OR "vocabulários controlados" OR "esquema de classificação" OR "esquemas de classificação" OR "thesaurus" OR "thesauri" OR "representação do conhecimento" OR "organização do conhecimento" OR "tesauro" OR "tesauros" OR "ontologia" OR "ontologias" OR "taxonomia" OR "taxonomias" OR "modelo conceitual" OR "modelos conceituais" OR "modelo semântico" OR "modelos semânticos" OR "framework conceitual" OR "frameworks conceituais" OR "controlled vocabulary" OR "controlled vocabularies" OR "taxonomy" OR "taxonomies" OR "classification scheme" OR "classification schemes" OR "ontology" OR "ontologies" OR "knowledge representation" OR "knowledge representations" OR "knowledge organization" OR "knowledge organizations" OR "conceptual model" OR "conceptual models" OR "vocabulario controlado" OR "vocabularios controlados" OR "taxonomía" OR "taxonomías" OR "ontología" OR "ontologías" OR "representación del conocimiento" OR "organización del conocimiento" OR "modelo conceptual" OR "modelos conceptuales" OR "sistema de clasificación" OR "sistemas de clasificación") W/5 ("ensino-aprendizagem" OR "educação" OR "ensino" OR "aprendizagem" OR "educacional" OR "educacionais" OR "teaching-learning" OR "education" OR "teaching" OR "learning" OR "enseñanza-aprendizaje" OR "educación" OR "enseñanza" OR "aprendizaje")) AND PUBYEAR > 2016 AND PUBYEAR < 2027 AND (LANGUAGE(portuguese) OR LANGUAGE(english) OR LANGUAGE(spanish)) AND (DOCTYPE(ar) OR DOCTYPE(re) OR DOCTYPE(cp) OR DOCTYPE(ch))'''
+data_hora = "2026-12-04T19:34:00-03:00"
+retorno = 7174
+registros_lidos = 7174
+colecao_zotero = "GAA5UBVV"
+status = "valida"
+justificativa_divergencia = ""
+estado = "ativa"
+
+[execucoes.filtros]
+ano = "2017-2026"
+idioma = "Portuguese OR English OR Spanish"
+tipo_documental = "Article OR Review OR Conference Paper OR Book Chapter"
