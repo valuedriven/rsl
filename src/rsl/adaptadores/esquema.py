@@ -52,6 +52,9 @@ ARQUIVOS_DA_PASTA = {
 }
 ARQUIVOS_EDITAVEIS = ("adaptador", "sondagens", "estrategia")
 ARQUIVOS_OPCIONAIS = ("execucoes",)
+# Escrito só pelo fluxo de execução, e não por geração: o contrato o apresenta com essa
+# natureza, distinta da do `procedimento.md`.
+ARQUIVOS_DO_FLUXO = ("execucoes",)
 NOMES_DA_PASTA = tuple(nome for nome, _ in ARQUIVOS_DA_PASTA.values())
 
 

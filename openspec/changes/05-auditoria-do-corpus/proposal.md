@@ -25,7 +25,8 @@ fluxograma PRISMA não tem origem calculável.
 ### Modified Capabilities
 
 - `registro-das-execucoes`, `pasta-de-busca-por-base`, `organizacao-por-entidades`; e as que
-  citam `[execucao] registro`.
+  citam `[execucao] registro`; `panorama-do-projeto`, que passa a listar os cinco arquivos da
+  pasta da base.
 
 ## Fora de escopo
 

@@ -82,7 +82,7 @@ def artefatos(ctx, d=None):
             minusculas = completo in ("execucao.sensibilidade",) or secao == "saidas"
             nomes = _expande(valor, marcas, minusculas=minusculas)
             if completo == "execucao.buscas" and d is not None:
-                # A pasta de cada base: os quatro arquivos de nome fixo, um item cada.
+                # A pasta de cada base: os arquivos de nome fixo, um item cada.
                 for nome in nomes:
                     for arq in A.NOMES_DA_PASTA:
                         p = cfg.raiz / nome / arq

@@ -134,6 +134,16 @@ def _identificacao(ctx, g):
                 f"{cod.name} {erro[:120]} {contagens}")
         g.testa("sem etapa mapeada: o comando não acessa o Zotero (nenhum pedido)",
                 srv.pedidos == [], f"{len(srv.pedidos)} pedido(s)")
+        # A prova acima vale também no modo padrão de produção; o caso seguinte desliga a
+        # cópia e injeta o cliente, para que a leitura viva das sementes apareceria como
+        # pedido ao servidor se `corpus contar` ainda carregasse o protocolo com o Zotero.
+        vivo = _servidor(ctx, {}, [])
+        cx_vivo = _com_cliente(cx._copia(copia=False, zotero=None), vivo)
+        cod_v, _saida_v, erro_v = _roda(lambda: CT.cmd_contar(cx_vivo, _args(json=True)))
+        g.testa("sem etapa mapeada: com a leitura viva habilitada, o comando não acessa o "
+                "Zotero (nenhum pedido)",
+                cod_v == Saida.OK and vivo.pedidos == [],
+                f"{cod_v.name} {erro_v[:120]} {len(vivo.pedidos)} pedido(s)")
 
 
 def _triagem_e_texto(ctx, g):
@@ -213,6 +223,16 @@ def _gravacao_e_instantaneo(ctx, g):
         g.testa("`--instantaneo` repete as contagens sem o Zotero e com o mesmo resultado",
                 cod_i == Saida.OK and contagens_i == contagens and vazio.pedidos == [],
                 f"{cod_i.name} {erro_i[:120]} {contagens_i} {len(vazio.pedidos)}")
+        # Com a cópia desligada, o cliente vivo receberia o pedido das sementes se o comando
+        # ainda as carregasse; `--instantaneo` não pode tocar o Zotero nem nesse modo.
+        vivo_i = _servidor(ctx, {}, [])
+        cx_vi = _com_cliente(cx._copia(copia=False, zotero=None), vivo_i)
+        cod_vi, saida_vi, erro_vi = _roda(lambda: CT.cmd_contar(
+            cx_vi, _args(instantaneo=True, json=True)))
+        contagens_vi, _ = _contagens_do_json(saida_vi)
+        g.testa("`--instantaneo` não acessa o Zotero nem com a leitura viva habilitada",
+                cod_vi == Saida.OK and contagens_vi == contagens and vivo_i.pedidos == [],
+                f"{cod_vi.name} {erro_vi[:120]} {len(vivo_i.pedidos)} pedido(s)")
         caminho.unlink()
         cod, _, erro = _roda(lambda: CT.cmd_contar(cx_i, _args(instantaneo=True)))
         g.testa("`--instantaneo` sem o arquivo do instantâneo sai com USO, nomeando-o",

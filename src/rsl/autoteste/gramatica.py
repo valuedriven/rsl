@@ -374,6 +374,25 @@ def casos(ctx, g):
             and "prosa: texto humano" in contrato, "falta o nome de exibição ou a marca")
     g.testa("gramatica mostrar diz que o protocolo legível é gerado por `protocolo gerar`",
             "protocolo gerar" in contrato, "falta a remissão")
+    # A pasta da base: os nomes fixos, um a um, e a natureza de cada arquivo. O cabeçalho
+    # deriva a contagem de `ARQUIVOS_DA_PASTA`; um arquivo novo sem natureza declarada, ou um
+    # cabeçalho com contagem fixa, reprovam.
+    naturezas = {
+        "edita-se": [A.arquivo(p) for p in A.ARQUIVOS_EDITAVEIS],
+        "saída de geração": [A.arquivo(p) for p in A.ARQUIVOS_DA_PASTA
+                             if p not in A.ARQUIVOS_EDITAVEIS
+                             and p not in A.ARQUIVOS_DO_FLUXO],
+        "escrito só pelo fluxo de execução": [A.arquivo(p) for p in A.ARQUIVOS_DO_FLUXO],
+    }
+    faltam_pasta = [n for n in A.NOMES_DA_PASTA if n not in contrato]
+    sem_natureza = [n for tipo, nomes in naturezas.items() for n in nomes
+                    if f"{n} ({tipo})" not in contrato]
+    cabecalho = f"{len(A.NOMES_DA_PASTA)} arquivos de nome fixo"
+    g.testa("gramatica mostrar nomeia os cinco arquivos da pasta da base e a natureza de "
+            "cada um",
+            not faltam_pasta and not sem_natureza and cabecalho in contrato,
+            f"faltam {faltam_pasta}; sem natureza {sem_natureza}; cabeçalho "
+            f"{cabecalho!r} {'presente' if cabecalho in contrato else 'ausente'}")
     por_doc = {doc: len([e for e in elementos if e.documento == doc]) for doc in DOCUMENTOS}
     print("  (" + ", ".join(f"{n} de {doc}" for doc, n in por_doc.items())
           + " exigidos na gramática)")

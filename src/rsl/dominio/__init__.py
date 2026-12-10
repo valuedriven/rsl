@@ -162,9 +162,13 @@ def sementes_do_arquivo(ctx):
     return SE.sementes(ctx.texto_sementes, siglas, ids_facetas, {})
 
 
-def carrega(ctx):
+def carrega(ctx, com_zotero=True):
     """O protocolo lido dos oito arquivos TOML, no `dict` de entidades que os consumidores
-    usam; ProtocoloInvalido na primeira violação do esquema ou da gramática."""
+    usam; ProtocoloInvalido na primeira violação do esquema ou da gramática.
+
+    Com `com_zotero=False`, o arquivo de sementes ainda é validado, mas a coleção do Zotero
+    não é lida: `d["sementes"]` fica sem o casamento por DOI e `d["zotero"]` é None. É a
+    leitura das contagens do corpus, que não acessam o Zotero (spec `fluxograma-prisma`)."""
     from . import criterios as CR                                   # noqa: PLC0415
     from . import expressoes as EX                                  # noqa: PLC0415
     from . import fontes as FO                                      # noqa: PLC0415
@@ -209,8 +213,18 @@ def carrega(ctx):
     PR.procedimentos(dados["procedimentos"], instrumentos_, ferramentas_)
     locais = {}
     est = SE.sementes(ctx.texto_sementes, siglas, ids_facetas, locais)
-    copia = ctx.zotero
-    fora_do_arquivo = SE.junta_zotero(est, copia)
+    # `com_zotero=False` é a leitura de `corpus contar`: o arquivo de sementes é validado,
+    # mas a coleção viva não é lida e não há casamento por DOI. `d["zotero"]` fica None,
+    # porque nenhum consumidor dessa leitura o usa.
+    if com_zotero:
+        copia = ctx.zotero
+        fora_do_arquivo = SE.junta_zotero(est, copia)
+        zotero = {"versao": copia["versao"], "lida_em": copia["lida_em"],
+                  "arquivo": ctx.config.valor("temporarios.zotero"), "fora": fora_do_arquivo,
+                  "biblioteca": copia["biblioteca"], "colecao": copia["colecao"],
+                  "via": copia.get("via") or "web", "instantaneo": ctx.copia}
+    else:
+        zotero = None
     params["sementes"] = {"valor": [f"{e['id']}: {', '.join(e['bases'])}" for e in est],
                           "origem": f"arquivo de sementes ({ctx.caminho_sementes})"}
     d = {
@@ -232,10 +246,7 @@ def carrega(ctx):
         "bases": fts["bases"],
         "limiar": par["limiar_recuperacao_sementes"]["valor"],
         "sementes": est,
-        "zotero": {"versao": copia["versao"], "lida_em": copia["lida_em"],
-                   "arquivo": ctx.config.valor("temporarios.zotero"), "fora": fora_do_arquivo,
-                   "biblioteca": copia["biblioteca"], "colecao": copia["colecao"],
-                   "via": copia.get("via") or "web", "instantaneo": ctx.copia},
+        "zotero": zotero,
         "distribuicao": SE.distribuicao(est, siglas),
     }
     d["divergencia"] = par["divergencia_fidelidade"]["valor"]

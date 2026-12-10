@@ -998,7 +998,7 @@ def panorama(ctx, g):
     bases = [b["sigla"] for b in ctx.protocolo()["bases"]]
     pastas = [x for x in s["artefatos"] if x["chave"] == "execucao.buscas"]
     esperados = {f"{ctx.config.busca(b)}/{n}" for b in bases for n in A.NOMES_DA_PASTA}
-    g.testa("template {sigla} expandido: os quatro arquivos da pasta de cada base",
+    g.testa("template {sigla} expandido: os arquivos da pasta de cada base",
             {x["caminho"] for x in pastas} == esperados,
             f"{len(pastas)} itens para {len(bases)} bases; "
             f"faltam {sorted(esperados - {x['caminho'] for x in pastas})[:2]}")

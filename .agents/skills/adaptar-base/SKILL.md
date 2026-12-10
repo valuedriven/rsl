@@ -46,7 +46,7 @@ da pasta que `[execucao] buscas` aponta, um por natureza, cada tabela no seu:
   `estrategia_de_proximidade`, `notas_execucao`, `notas_sementes`).
 
 Cada campo de `[prosa]` é string literal de várias linhas (`'''`) e entra em lugar fixo do
-procedimento. A pasta é fechada: arquivo fora dos quatro reprova a base.
+procedimento. A pasta é fechada: arquivo fora dos nomes fixos reprova a base.
 
 Na fonte, a semente se cita pelo `doi` do arquivo de sementes — na tabela `[[sementes]]` e,
 na prosa, pelo marcador `{semente:DOI}`, que a geração troca pelo `id` vigente. `id` na

@@ -427,8 +427,8 @@ def _chaves_da_entidade(cfg, entidade):
 def admitidos(cfg, entidade, siglas=()):
     """Caminhos admitidos sob a pasta da entidade: o de cada chave dela, com `{sigla}` e
     `{base}` expandidos para as siglas do protocolo. Um caminho admite só a si mesmo, salvo a
-    pasta de uma base, cujo conteúdo é conferido pela sua própria regra (quatro arquivos de
-    nome fixo)."""
+    pasta de uma base, cujo conteúdo é conferido pela sua própria regra (arquivos de nome
+    fixo)."""
     pasta = cfg.caminho(f"{entidade}.pasta").resolve()
     caminhos = set()
     for valor in _chaves_da_entidade(cfg, entidade):

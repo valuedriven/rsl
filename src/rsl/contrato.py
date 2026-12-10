@@ -59,9 +59,14 @@ def contrato():
             linhas.append("")
             continue
         linhas.append(f"{'=' * 8} pasta da base ({FONTE}): `[execucao] buscas`, com "
-                      f"`{{sigla}}`; quatro arquivos de nome fixo")
+                      f"`{{sigla}}`; {len(E.ARQUIVOS_DA_PASTA)} arquivos de nome fixo")
         for papel, (nome, natureza) in E.ARQUIVOS_DA_PASTA.items():
-            tipo = "edita-se" if papel in E.ARQUIVOS_EDITAVEIS else "saída de geração"
+            if papel in E.ARQUIVOS_EDITAVEIS:
+                tipo = "edita-se"
+            elif papel in E.ARQUIVOS_DO_FLUXO:
+                tipo = "escrito só pelo fluxo de execução"
+            else:
+                tipo = "saída de geração"
             linhas.append(f"  {nome} ({tipo}): {natureza}")
         for e in (x for x in ELEMENTOS if x.documento == FONTE
                   and E.arquivo_do_elemento(x) is None):

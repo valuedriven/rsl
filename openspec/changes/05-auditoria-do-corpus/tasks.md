@@ -49,7 +49,10 @@
 - [x] 4.3 Migração do registro real pelo script da 2.3 e `[execucao] registro` retirado do
       `config.toml`; `dados validar` e `documentos validar` aprovados; saídas de referência da
       1.1 sem diferença, salvo o caminho do registro; `corpus contar` exibe a identificação e
-      as etapas como não mapeadas
+      as etapas como não mapeadas. A comparação foi repetida com `--copia` nas duas pontas
+      (`tmp/ref01_*` × `tmp/pos-migracao-copia-*`), para isolar a migração da linha de
+      sementes; as diferenças restantes são as previstas no esquema (`execucoes.toml`,
+      `mapeamento_zotero` e `instantaneo_prisma`)
 
 ## Workflow follow-up
 

@@ -245,7 +245,7 @@ def cmd_contar(ctx, a=None):
     if gravar and do_instantaneo:
         raise Uso("`--gravar` lê o Zotero e grava o instantâneo; `--instantaneo` lê o "
                   "instantâneo e não acessa o Zotero — as duas opções se excluem")
-    b = Busca(ctx)
+    b = Busca(ctx, com_zotero=False)
     ident = _identificacao(b)
     mapeamento = _mapeamento(ctx)
     if do_instantaneo:
