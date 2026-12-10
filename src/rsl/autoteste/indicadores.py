@@ -18,14 +18,14 @@ import pathlib
 import tempfile
 import urllib.error
 
-from .. import gramatica as G
+from ..dominio import comum as C
 from ..busca.registro_toml import escreve as escreve_registro
 from ..integracoes.memoria import CHAVE_SINTETICA, sem_rede
 from ..integracoes.zotero import cliente as ZC
 from ..busca import Busca
 from ..busca import indicadores as I
 from ..busca import sensibilidade as S
-from ..busca.composicao import satisfaz_em
+from ..dominio.expressoes import satisfaz_em
 from ..busca.derivacao import carrega_facetas, facetas_atingidas
 from ..config import Configuracao
 from ..contexto import Contexto
@@ -250,13 +250,13 @@ def _sintetico(ctx, g):
         # Prova por construção do papel: com o nome declarado trocado, numa cópia, o relatório
         # sintético e a ajuda exibem o nome trocado, e nenhum literal do papel fica de fora.
         ensaio = "expressão-ensaio-do-autoteste"
-        declarado = G.EXPRESSAO_CONTROLE
-        G.EXPRESSAO_CONTROLE = ensaio
+        declarado = C.EXPRESSAO_CONTROLE
+        C.EXPRESSAO_CONTROLE = ensaio
         try:
             texto_trocado = I.texto_relatorio(base, I.calcula(base))
             ajuda_trocada = _ajuda_de_todos_os_comandos()
         finally:
-            G.EXPRESSAO_CONTROLE = declarado
+            C.EXPRESSAO_CONTROLE = declarado
         # O relatório transcreve texto do protocolo (a finalidade de cada expressão): o nome
         # declarado que ainda aparece tem de vir de lá, e não de literal do código.
         fora = _fora_do_documento(texto_trocado, declarado, DP.prosa(ctx))

@@ -14,12 +14,17 @@ import re
 import tempfile
 import tomllib
 
-from .. import gramatica as G
+from ..dominio.controle_terminologico import MARCADOR_DOI
+from ..dominio.expressoes import I_EB
+from ..dominio.fontes import I_BD
+from ..dominio.revocacao import CATEGORIAS, I_DEGRAU_P
+from ..dominio.sementes import I_SE
+from .. import adaptadores as A
 from ..config import RAIZ as C_RAIZ, Configuracao
 from ..dados import (problemas_citacoes_execucoes,
                      problemas_citacoes_sondagens, problemas_sondagens_registradas)
 from ..erros import ErroRSL
-from ..flexao import Indecidivel, le_excecoes, orfas, plural_por_regra
+from ..dominio.termos import Indecidivel, le_excecoes, orfas, plural_por_regra
 from ..adaptadores import (da_base, _ensaio_derivacoes, _ensaio_flexoes, gera, gera_base,
                            imprime_sondagem, inicia, le_fonte, problemas_igualdade,
                            variantes_previstas)
@@ -170,7 +175,7 @@ def fonte(ctx, g):
              trechos=(cap0, "Elemento inventado pelo autoteste", "não existe"),
              desliga="elemento_existente")
         caso("capacidade com estado transcrito",
-             lambda x: x["adaptador"][cap0].__setitem__("estado", G.ESTADO_MEDIDO),
+             lambda x: x["adaptador"][cap0].__setitem__("estado", A.ESTADO_MEDIDO),
              trechos=(cap0, "campo calculado `estado`", "calculado"),
              desliga="valida_esquema")
         caso("capacidade sem elemento",
@@ -184,13 +189,13 @@ def fonte(ctx, g):
     dado_c = copy.deepcopy(dado0)
     dado_c["cobertura"]["derivacoes"] = list(
         dict.fromkeys(list(dado_c["cobertura"].get("derivacoes") or [])
-                      + [G.DERIVACAO_MORFOLOGIA, G.DERIVACAO_PADRAO]))
+                      + [A.DERIVACAO_MORFOLOGIA, A.DERIVACAO_PADRAO]))
     cod, texto = _codigo(lambda: le_fonte(com_fonte(ctx, alvo, dado_c), d, alvo))
     g.testa(f"classes `morfologia` e `padrao` são admitidas [{alvo}]",
             cod == Saida.OK, f"{cod.name} {texto[-120:]}")
     sem_radical = base_com(ctx, d, lambda x: not x.get("radical"))
     if sem_radical:
-        for classes in ([G.DERIVACAO_PADRAO], []):
+        for classes in ([A.DERIVACAO_PADRAO], []):
             dado_s = fonte_de(ctx, d, sem_radical)
             dado_s["cobertura"]["derivacoes"] = list(classes)
             _, comp_s, _ = gera_base(com_fonte(ctx, sem_radical, dado_s), d, sem_radical)
@@ -212,7 +217,7 @@ def fonte(ctx, g):
         tabela_red["linhas"]["pt"]["livre"].append(termo_red)
         dado_red = fonte_de(ctx, d, alvo_red)
         dado_red["cobertura"]["derivacoes"] = list(dict.fromkeys(
-            list(dado_red["cobertura"].get("derivacoes") or []) + [G.DERIVACAO_SINGULAR]))
+            list(dado_red["cobertura"].get("derivacoes") or []) + [A.DERIVACAO_SINGULAR]))
         dado_red.setdefault("reducao", []).append(
             {"faceta": fid_red, "termo": termo_red, "motivo": "redução desta base"})
         _, comp_red, _ = gera_base(com_fonte(ctx, alvo_red, dado_red), d_red, alvo_red)
@@ -225,12 +230,12 @@ def fonte(ctx, g):
     # Capacidade não verificada: lida e não aplicada (o estado é calculado do elemento).
     nv = next(((b["sigla"], c, x) for b in d["bases"]
                for c, x in le_fonte(ctx, d, b["sigla"])["capacidades"].items()
-               if x["situacao"] == G.SITUACAO_NAO_VERIFICADO), None)
+               if x["situacao"] == A.SITUACAO_NAO_VERIFICADO), None)
     if nv:
         sigla_nv, cap_nv, x_nv = nv
         g.testa(f"capacidade de elemento não verificado é lida com estado calculado "
                 f"`nao_verificado` [{sigla_nv}: {cap_nv}]",
-                x_nv["estado"] == G.ESTADO_NAO_VERIFICADO, f"{x_nv}")
+                x_nv["estado"] == A.ESTADO_NAO_VERIFICADO, f"{x_nv}")
     else:
         g.nao_executa("capacidade de elemento não verificado: nenhuma na base corrente",
                       quantos=1)
@@ -241,9 +246,9 @@ def fonte(ctx, g):
     outra = next(b["id"] for b in d["bases"] if b["sigla"] != alvo)
     categoria = dado0["sintaxe"][0]["categoria"]
     criterio_sem = next((k for k, c in enumerate(dado0["criterios"])
-                         if c["destino"] not in G.DESTINOS_COM_CLAUSULA), 0)
+                         if c["destino"] not in A.DESTINOS_COM_CLAUSULA), 0)
     k_inc = next(i for i, x in enumerate(dado0["sondagens"][0]["leituras"])
-                 if x["estado"] == G.SITUACAO_NAO_VERIFICADO)
+                 if x["estado"] == A.SITUACAO_NAO_VERIFICADO)
 
     caso("situação fora do domínio",
          lambda x: x["sintaxe"][i_dec].update(situacao="medido"), trechos="fora do domínio",
@@ -252,16 +257,16 @@ def fonte(ctx, g):
          trechos="campo desconhecido", desliga="valida_esquema")
     caso("modelo de DOI sem o marcador {doi}",
          lambda x: x["composicao"].update(doi="DO="),
-         trechos=("composicao", "doi", G.MARCADOR_DOI), desliga="_marcador_do_doi")
+         trechos=("composicao", "doi", MARCADOR_DOI), desliga="_marcador_do_doi")
     caso("categoria esquecida",
          lambda x: x.update(sintaxe=[s for s in x["sintaxe"] if s["categoria"] != categoria]),
          trechos=categoria, desliga="_categorias_minimas")
     caso("situação transcrita no elemento com sondagem",
-         lambda x: x["sintaxe"][i_sd].update(situacao=G.SITUACAO_MEDICAO),
+         lambda x: x["sintaxe"][i_sd].update(situacao=A.SITUACAO_MEDICAO),
          trechos=(dado0["sintaxe"][i_sd]["elemento"], "calculada do resultado"),
          desliga="_situacao_transcrita")
     caso("medição declarada sem sondagem",
-         lambda x: x["sintaxe"][i_dec].update(situacao=G.SITUACAO_MEDICAO),
+         lambda x: x["sintaxe"][i_dec].update(situacao=A.SITUACAO_MEDICAO),
          trechos=(dado0["sintaxe"][i_dec]["elemento"], "medição só existe por resultado"),
          desliga="_medicao_declarada")
     caso("citação declarada no elemento (campo calculado)",
@@ -271,7 +276,7 @@ def fonte(ctx, g):
          lambda x: x["sintaxe"][i_dec].pop("situacao"),
          trechos=(dado0["sintaxe"][i_dec]["elemento"], "sem `sondagem` nem `situacao`"))
     caso("não verificado declarado sem motivo",
-         lambda x: (x["sintaxe"][i_dec].update(situacao=G.SITUACAO_NAO_VERIFICADO),
+         lambda x: (x["sintaxe"][i_dec].update(situacao=A.SITUACAO_NAO_VERIFICADO),
                     x["sintaxe"][i_dec].pop("sem_sondagem", None)),
          trechos="sem `sondagem` nem `sem_sondagem`", desliga="_motivo_do_nao_verificado")
     caso("situação documental sem fonte",
@@ -286,16 +291,16 @@ def fonte(ctx, g):
     # A cláusula vem de um critério que já a declara: a da base-alvo ou, se ela não tem
     # nenhum, a da primeira base da tabela que tenha. Sem nenhuma, o caso não executa.
     def tem_clausula(x):
-        return any(c["destino"] in G.DESTINOS_COM_CLAUSULA for c in x.get("criterios", []))
+        return any(c["destino"] in A.DESTINOS_COM_CLAUSULA for c in x.get("criterios", []))
 
     com_clausula = alvo if tem_clausula(dado0) else base_com(ctx, d, tem_clausula)
     if com_clausula is None:
         g.nao_executa("cláusula com conector na borda: nenhuma base com critério de "
-                      "destino " + " ou ".join(G.DESTINOS_COM_CLAUSULA), quantos=1)
+                      "destino " + " ou ".join(A.DESTINOS_COM_CLAUSULA), quantos=1)
     else:
         dado_c = fonte_de(ctx, d, com_clausula)
         k = next(i for i, c in enumerate(dado_c["criterios"])
-                 if c["destino"] in G.DESTINOS_COM_CLAUSULA)
+                 if c["destino"] in A.DESTINOS_COM_CLAUSULA)
         dado_c["criterios"][k]["clausula"] = "AND " + dado_c["criterios"][k]["clausula"]
         cx = com_fonte(ctx, com_clausula, dado_c)
         cod, texto = _codigo(lambda: le_fonte(cx, d, com_clausula))
@@ -311,7 +316,7 @@ def fonte(ctx, g):
                    if x["dimensao"] == ctx.config.valor("conferencia.dimensao_recorte")}
     k_rec = next((k for k, c in enumerate(dado0["criterios"])
                   if set(c["ids"]) <= ids_recorte
-                  and c["destino"] != G.DESTINO_LOCAL), None)
+                  and c["destino"] != A.DESTINO_LOCAL), None)
     if k_rec is None:
         k_rec = next((k for k, c in enumerate(dado0["criterios"])
                       if set(c["ids"]) <= ids_recorte), None)
@@ -319,7 +324,7 @@ def fonte(ctx, g):
         g.falha("mutação não aplicada: base sem critério de intervalo temporal")
     else:
         dado_l = copy.deepcopy(dado0)
-        dado_l["criterios"][k_rec]["destino"] = G.DESTINO_LOCAL
+        dado_l["criterios"][k_rec]["destino"] = A.DESTINO_LOCAL
         dado_l["criterios"][k_rec].pop("clausula", None)
         cod, texto = _codigo(lambda: le_fonte(com_fonte(ctx, alvo, dado_l), d, alvo))
         g.testa(f"recorte com destino `local` é aceito [{alvo}]", cod == Saida.OK,
@@ -330,14 +335,14 @@ def fonte(ctx, g):
         g.falha("mutação não aplicada: base sem critério fora do intervalo temporal")
     else:
         caso("destino `local` em critério fora do intervalo temporal",
-             lambda x: (x["criterios"][k_fora].update(destino=G.DESTINO_LOCAL),
+             lambda x: (x["criterios"][k_fora].update(destino=A.DESTINO_LOCAL),
                         x["criterios"][k_fora].pop("clausula", None)),
-             trechos=("/".join(dado0["criterios"][k_fora]["ids"]), G.DESTINO_LOCAL,
+             trechos=("/".join(dado0["criterios"][k_fora]["ids"]), A.DESTINO_LOCAL,
                       "intervalo temporal"),
              desliga="_local_do_recorte")
 
-    prosa = G.T_PROSA.chave
-    obrig = G.PROSA_OBRIGATORIA
+    prosa = A.T_PROSA.chave
+    obrig = A.PROSA_OBRIGATORIA
 
     def na_prosa(campo, texto):
         return lambda x: x[prosa].__setitem__(campo, texto)
@@ -355,13 +360,13 @@ def fonte(ctx, g):
          trechos=("campo retirado `variantes`", "[[variantes]]"), desliga="valida_esquema")
     _variantes_da_fonte(ctx, g, d, alvo, dado0, caso)
     caso("linha `- Execução:` em campo de `[prosa]`",
-         na_prosa(obrig, f"{G.LINHA_EXECUCAO} única\n"),
-         trechos=(f"[{prosa}].{obrig}", G.LINHA_EXECUCAO), desliga=("_valida_prosa", lambda prosa, doc: prosa))
+         na_prosa(obrig, f"{A.LINHA_EXECUCAO} única\n"),
+         trechos=(f"[{prosa}].{obrig}", A.LINHA_EXECUCAO), desliga=("_valida_prosa", lambda prosa, doc: prosa))
     caso("marca PENDENTE lista todas as ocorrências",
-         lambda x: (x["cobertura"].update(teto=G.PENDENTE),
-                    x["composicao"].update(aspas=G.PENDENTE),
-                    x[prosa].update({obrig: f"Texto.\n{G.PENDENTE}\n"})),
-         trechos=("3 marca(s)", f"{prosa}.{obrig}:2", G.arquivo("estrategia")),
+         lambda x: (x["cobertura"].update(teto=A.PENDENTE),
+                    x["composicao"].update(aspas=A.PENDENTE),
+                    x[prosa].update({obrig: f"Texto.\n{A.PENDENTE}\n"})),
+         trechos=("3 marca(s)", f"{prosa}.{obrig}:2", A.arquivo("estrategia")),
          desliga=("pendentes", lambda dado: []))
     caso("sondagem que lista elemento inexistente",
          lambda x: x["sondagens"][0]["elementos"].append("Elemento inventado pelo autoteste"),
@@ -376,7 +381,7 @@ def fonte(ctx, g):
     def ciclo(x):
         a = x["sondagens"][0]
         b = copy.deepcopy(a)
-        b["id"] = f"{G.I_SD.prefixo}{len(x['sondagens']) + 1}"
+        b["id"] = f"{A.I_SD.prefixo}{len(x['sondagens']) + 1}"
         b["depende_de"] = [a["id"]]
         b["elementos"] = []
         a["depende_de"] = [b["id"]]
@@ -386,20 +391,20 @@ def fonte(ctx, g):
     # Pasta da base: arquivo editável ausente, tabela no arquivo errado, pasta ausente.
     pasta = ctx.config.busca(alvo)
     partes = divide(dado0)
-    for papel in G.ARQUIVOS_EDITAVEIS:
-        caso(f"arquivo editável ausente ({G.arquivo(papel)})",
+    for papel in A.ARQUIVOS_EDITAVEIS:
+        caso(f"arquivo editável ausente ({A.arquivo(papel)})",
              cx=com_arquivos(ctx, alvo, {**partes, papel: None}),
-             trechos=(f"{pasta}/{G.arquivo(papel)}",))
+             trechos=(f"{pasta}/{A.arquivo(papel)}",))
     com_criterio = dict(partes, adaptador=dict(partes["adaptador"],
                                                criterios=partes["estrategia"]["criterios"]))
     caso("critério no adaptador.toml", cx=com_arquivos(ctx, alvo, com_criterio),
-         trechos=("[[criterios]]", G.arquivo("adaptador"), f"pertence a "
-                                                           f"{G.arquivo('estrategia')}"),
+         trechos=("[[criterios]]", A.arquivo("adaptador"), f"pertence a "
+                                                           f"{A.arquivo('estrategia')}"),
          desliga="tabela_no_arquivo")
     nota_fora = dict(partes, estrategia=dict(partes["estrategia"], prosa=dict(
         partes["estrategia"].get(prosa, {}), notas_sintaxe="Nota no lugar errado.\n")))
     caso("`[prosa] notas_sintaxe` na estratégia", cx=com_arquivos(ctx, alvo, nota_fora),
-         trechos=("notas_sintaxe", f"pertence a {G.arquivo('adaptador')}"),
+         trechos=("notas_sintaxe", f"pertence a {A.arquivo('adaptador')}"),
          desliga="tabela_no_arquivo")
     with tempfile.TemporaryDirectory() as tmp:
         cx = _com_config(ctx, **{"execucao.buscas": f"{tmp}/{{sigla}}"})
@@ -456,30 +461,30 @@ def fonte(ctx, g):
         cod, texto = _codigo(lambda: inicia(cx, alvo))
         nomes = sorted(x.name for x in criada.iterdir()) if criada.is_dir() else []
         cod2, texto2 = _codigo(lambda: le_fonte(cx, d, alvo))
-        lidos = {papel: tomllib.loads((criada / G.arquivo(papel)).read_text(encoding="utf-8"))
-                 for papel in G.ARQUIVOS_EDITAVEIS} if criada.is_dir() else {}
+        lidos = {papel: tomllib.loads((criada / A.arquivo(papel)).read_text(encoding="utf-8"))
+                 for papel in A.ARQUIVOS_EDITAVEIS} if criada.is_dir() else {}
         sementes = [x["doi"] for x in d["sementes"] if alvo in x["bases"]]
         g.testa(f"`base iniciar` cria a pasta com os três arquivos editáveis, sem "
                 f"o procedimento, e a base reprova pela marca [{alvo}]",
-                cod == Saida.OK and nomes == sorted(G.arquivo(p_) for p_ in
-                                                     G.ARQUIVOS_EDITAVEIS)
-                and cod2 == P and G.PENDENTE in texto2, f"{cod.name} {nomes} {texto2[-120:]}")
+                cod == Saida.OK and nomes == sorted(A.arquivo(p_) for p_ in
+                                                     A.ARQUIVOS_EDITAVEIS)
+                and cod2 == P and A.PENDENTE in texto2, f"{cod.name} {nomes} {texto2[-120:]}")
         if lidos:
-            adapt, sond, estr = (lidos[p_] for p_ in G.ARQUIVOS_EDITAVEIS)
+            adapt, sond, estr = (lidos[p_] for p_ in A.ARQUIVOS_EDITAVEIS)
             g.testa(f"o que vem em cada arquivo: um elemento por categoria mínima com sondagem "
-                    f"{G.PENDENTE}, as capacidades com elemento {G.PENDENTE}, sondagens sem "
+                    f"{A.PENDENTE}, as capacidades com elemento {A.PENDENTE}, sondagens sem "
                     f"roteiro nem bloco, um critério por critério do protocolo e uma semente "
                     f"por semente da base [{alvo}]",
-                    [x["categoria"] for x in adapt["sintaxe"]] == list(G.CATEGORIAS)
-                    and all(x["sondagem"] == G.PENDENTE for x in adapt["sintaxe"])
-                    and all(x["elemento"] == G.PENDENTE for x in adapt["adaptador"].values())
+                    [x["categoria"] for x in adapt["sintaxe"]] == list(CATEGORIAS)
+                    and all(x["sondagem"] == A.PENDENTE for x in adapt["sintaxe"])
+                    and all(x["elemento"] == A.PENDENTE for x in adapt["adaptador"].values())
                     and sond == {}
-                    and G.BLOCO_RESULTADOS_INICIO not in (criada / G.arquivo("sondagens"))
+                    and A.BLOCO_RESULTADOS_INICIO not in (criada / A.arquivo("sondagens"))
                     .read_text(encoding="utf-8")
                     and len(estr["criterios"]) == len(d["criterios"])
-                    and estr["cobertura"]["plural"] == G.PLURAL_EXPLICITO
+                    and estr["cobertura"]["plural"] == A.PLURAL_EXPLICITO
                     and [x["doi"] for x in estr.get("sementes", [])] == sementes
-                    and estr[prosa] == {obrig: G.PENDENTE},
+                    and estr[prosa] == {obrig: A.PENDENTE},
                     f"{sorted(adapt)} {sond} {sorted(estr)}")
         else:
             g.falha(f"`base iniciar` não criou a pasta [{alvo}]")
@@ -498,8 +503,8 @@ def fonte(ctx, g):
             escritos = sorted(x.name for x in existente.iterdir())
         g.testa(f"com `_fonte_inexistente` desligada, o caso falharia: `iniciar` "
                 f"sobrescreveria a pasta existente [{alvo}]",
-                cod4 == Saida.OK and escritos == sorted(G.arquivo(p_)
-                                                        for p_ in G.ARQUIVOS_EDITAVEIS),
+                cod4 == Saida.OK and escritos == sorted(A.arquivo(p_)
+                                                        for p_ in A.ARQUIVOS_EDITAVEIS),
                 f"{cod4} {escritos}")
 
 
@@ -516,11 +521,11 @@ def citacao_por_doi(ctx, g):
         g.falha("mutação não aplicada: nenhuma base cita semente pelo DOI na fonte")
         return
     dado0 = fonte_de(ctx, d, alvo)
-    prosa0 = dado0.get(G.T_PROSA.chave) or {}
+    prosa0 = dado0.get(A.T_PROSA.chave) or {}
     campo, texto_prosa = next(
         ((n, t) for n, t in prosa0.items() if F.MARCADOR_SEMENTE.search(t)), (None, None))
-    doi0 = F._doi.normaliza(dado0["sementes"][0]["doi"])
-    antigo = next(s["id"] for s in d["sementes"] if F._doi.normaliza(s["doi"]) == doi0)
+    doi0 = F.normaliza(dado0["sementes"][0]["doi"])
+    antigo = next(s["id"] for s in d["sementes"] if F.normaliza(s["doi"]) == doi0)
 
     def caso(nome, mutar=None, trechos=(), codigo=P, desliga=None):
         dado = copy.deepcopy(dado0)
@@ -548,14 +553,14 @@ def citacao_por_doi(ctx, g):
     desloc = 100
     d2 = copy.deepcopy(d)
     for s in d2["sementes"]:
-        s["id"] = f"{G.I_SE.prefixo}{int(s['id'][len(G.I_SE.prefixo):]) + desloc}"
-    mapa = {F._doi.normaliza(s["doi"]): s["id"] for s in d2["sementes"]}
+        s["id"] = f"{I_SE.prefixo}{int(s['id'][len(I_SE.prefixo):]) + desloc}"
+    mapa = {F.normaliza(s["doi"]): s["id"] for s in d2["sementes"]}
     _, _, texto = gera_base(com_fonte(ctx, alvo, dado0), d2, alvo)
     for s in dado0["sementes"]:
-        doi = F._doi.normaliza(s["doi"])
+        doi = F.normaliza(s["doi"])
         novo = mapa[doi]
         velho = next(x["id"] for x in d["sementes"]
-                     if F._doi.normaliza(x["doi"]) == doi)
+                     if F.normaliza(x["doi"]) == doi)
         linha = next((l for l in texto.splitlines() if l.startswith(f"| {novo} |")), "")
         g.testa(f"observação da semente {velho} acompanha a renumeração para {novo} [{alvo}]",
                 bool(linha) and s["observacao"] in linha
@@ -588,10 +593,10 @@ def citacao_por_doi(ctx, g):
         g.nao_executa("prosa com marcador de semente: nenhuma base corrente", quantos=3)
         return
     caso("`SEn` por extenso na prosa",
-         lambda x: x[G.T_PROSA.chave].__setitem__(campo, f"Ver {antigo}."),
+         lambda x: x[A.T_PROSA.chave].__setitem__(campo, f"Ver {antigo}."),
          trechos=(campo, antigo, "por extenso"), desliga="semente_na_prosa")
     caso("marcador de semente com DOI ausente",
-         lambda x: x[G.T_PROSA.chave].__setitem__(
+         lambda x: x[A.T_PROSA.chave].__setitem__(
              campo, "{semente:10.9999/autoteste.nao.existe}"),
          trechos=(campo, "10.9999/autoteste.nao.existe", "fora do arquivo de sementes"),
          desliga="semente_na_prosa")
@@ -651,7 +656,7 @@ def geracao(ctx, g):
             "linha de fidelidade presente")
     g.testa(f"expressão derivada sem bloco [{alvo}]",
             all(not comp.expressoes[e["id"]]["consultas"] for e in fidel))
-    sem_prox = "estrategia_de_proximidade" not in dado[G.T_PROSA.chave]
+    sem_prox = "estrategia_de_proximidade" not in dado[A.T_PROSA.chave]
     g.testa(f"subseção sem fonte não aparece [{alvo}]",
             not sem_prox or "### Estratégia de proximidade" not in texto)
 
@@ -660,7 +665,7 @@ def geracao(ctx, g):
     dado_d = fonte_de(ctx, d, alvo)
     dado_d["cobertura"]["derivacoes"] = list(
         dict.fromkeys(list(dado_d["cobertura"].get("derivacoes") or [])
-                      + [G.DERIVACAO_PADRAO]))
+                      + [A.DERIVACAO_PADRAO]))
     _, comp_d, _ = gera_base(com_fonte(ctx, alvo, dado_d), d, alvo)
     linhas_d = _ensaio_derivacoes(comp_d)
     linhas_f = _ensaio_flexoes(comp_d)
@@ -675,10 +680,10 @@ def geracao(ctx, g):
     # são livres (sem campo de descritor).
     eric = next((b["sigla"] for b in d["bases"]
                  if (le_fonte(ctx, d, b["sigla"])["capacidades"].get("vocabulario_controlado")
-                     or {}).get("estado") not in (None, *G.ESTADOS_APLICAVEIS)), None)
+                     or {}).get("estado") not in (None, *A.ESTADOS_APLICAVEIS)), None)
     if eric:
         _, _, texto_eric = gera_base(ctx, d, eric)
-        secao3 = texto_eric.split(G.ESQUELETO["s3"], 1)[1].split(G.ESQUELETO["s4"], 1)[0]
+        secao3 = texto_eric.split(A.ESQUELETO["s3"], 1)[1].split(A.ESQUELETO["s4"], 1)[0]
         g.testa(f"vocabulário controlado sem lastro: blocos livres, sem `descriptor:` [{eric}]",
                 "descriptor:" not in secao3, "descriptor: presente na §3")
     else:
@@ -711,16 +716,16 @@ def geracao(ctx, g):
     _, comp_a, texto_a = gera_base(ctx, d, alvo)
     titulos = re.findall(r"^## .+$", texto_a, re.M)
     g.testa(f"os títulos de nível 2 são as sete seções, na ordem [{alvo}]",
-            tuple(titulos) == G.SECOES_DO_PROCEDIMENTO, f"{titulos}")
+            tuple(titulos) == A.SECOES_DO_PROCEDIMENTO, f"{titulos}")
 
     def secao_n(texto, n):
-        return texto.split(G.ESQUELETO[f"s{n}"], 1)[1].split("\n## ", 1)[0] \
-            if G.ESQUELETO[f"s{n}"] in texto else ""
+        return texto.split(A.ESQUELETO[f"s{n}"], 1)[1].split("\n## ", 1)[0] \
+            if A.ESQUELETO[f"s{n}"] in texto else ""
     s1, s4, s6, s7 = (secao_n(texto_a, n) for n in (1, 4, 6, 7))
     g.testa(f"\"Como executar\" e \"Variantes previstas\" na §6, e não na §4 [{alvo}]",
-            G.ESQUELETO["s6_como"] in s6 and G.ESQUELETO["s6_como"] not in s4
-            and G.LINHA_EXECUCAO in s6 and G.LINHA_EXECUCAO not in s4
-            and (G.ESQUELETO["s6_variantes"] in s6 or not dado["prosa"].get("variantes")))
+            A.ESQUELETO["s6_como"] in s6 and A.ESQUELETO["s6_como"] not in s4
+            and A.LINHA_EXECUCAO in s6 and A.LINHA_EXECUCAO not in s4
+            and (A.ESQUELETO["s6_variantes"] in s6 or not dado["prosa"].get("variantes")))
     # A §2 apresenta o destino pelo texto da gramática; o recorte local é o caso que a
     # geração não teria como exercitar pela fonte corrente se a base não o declarasse.
     ids_recorte = {x["id"] for x in d["criterios"]
@@ -731,28 +736,28 @@ def geracao(ctx, g):
         g.falha("mutação não aplicada: base sem critério de intervalo temporal")
     else:
         dado_l = copy.deepcopy(dado)
-        dado_l["criterios"][k_local]["destino"] = G.DESTINO_LOCAL
+        dado_l["criterios"][k_local]["destino"] = A.DESTINO_LOCAL
         dado_l["criterios"][k_local].pop("clausula", None)
         _, _, texto_l = gera_base(com_fonte(ctx, alvo, dado_l), d, alvo)
         s2 = secao_n(texto_l, 2)
         g.testa(f"a §2 apresenta o destino `local` pelo ano do registro exportado [{alvo}]",
-                G.DESTINO_TEXTO[G.DESTINO_LOCAL] in s2, f"{s2[-240:]!r}")
+                A.DESTINO_TEXTO[A.DESTINO_LOCAL] in s2, f"{s2[-240:]!r}")
     caps_a = le_fonte(ctx, d, alvo)["capacidades"]
     g.testa(f"a §1 traz a tabela de capacidades, com o estado calculado e o elemento, e "
             f"nenhum roteiro de sondagem [{alvo}]",
-            G.ESQUELETO["s1_capacidades"] in s1 and "#### " not in s1
+            A.ESQUELETO["s1_capacidades"] in s1 and "#### " not in s1
             and all(f"| {c} | {x['estado']} | {x['elemento'].replace('|', chr(92) + '|')} |"
                     in s1 for c, x in caps_a.items()), f"{s1[-300:]!r}")
     g.testa(f"as sondagens ficam na §7 [{alvo}]",
-            (G.ESQUELETO["s7_sondagens"] in s7 or G.ESQUELETO["s7_registradas"] in s7)
-            and G.ESQUELETO["s7_sondagens"] not in s1)
+            (A.ESQUELETO["s7_sondagens"] in s7 or A.ESQUELETO["s7_registradas"] in s7)
+            and A.ESQUELETO["s7_sondagens"] not in s1)
 
     # Estado calculado da capacidade: cada mapeamento da situação do elemento.
     base_e = _no_disco(ctx, d, lambda x: bool(x.get("adaptador")))
     dado_e = fonte_de(ctx, d, base_e)
     el_dec = next(x for x in dado_e["sintaxe"] if not x.get("sondagem"))
-    for situacao, estado in G.ESTADO_DA_SITUACAO.items():
-        if situacao == G.SITUACAO_MEDICAO:
+    for situacao, estado in A.ESTADO_DA_SITUACAO.items():
+        if situacao == A.SITUACAO_MEDICAO:
             continue                    # medição só por resultado (caso abaixo)
         x = copy.deepcopy(dado_e)
         e_ = next(y for y in x["sintaxe"] if y["elemento"] == el_dec["elemento"])
@@ -767,40 +772,40 @@ def geracao(ctx, g):
     if el_sd:
         sd_ = next(y for y in dado_e["sondagens"] if y["id"] == el_sd["sondagem"])
         k_m = next((i for i, y in enumerate(sd_["leituras"], 1)
-                    if y["estado"] == G.SITUACAO_MEDICAO), None)
+                    if y["estado"] == A.SITUACAO_MEDICAO), None)
         x = copy.deepcopy(dado_e)
-        x[G.TABELA_RESULTADOS] = [r for r in x.get(G.TABELA_RESULTADOS, [])
+        x[A.TABELA_RESULTADOS] = [r for r in x.get(A.TABELA_RESULTADOS, [])
                                   if r.get("sondagem") != sd_["id"]]
         x["adaptador"]["stemming"] = {"elemento": el_sd["elemento"]}
         sem = le_fonte(com_fonte(ctx, base_e, x), d, base_e)
-        x[G.TABELA_RESULTADOS].append(resultado_sintetico(sd_, k_m))
+        x[A.TABELA_RESULTADOS].append(resultado_sintetico(sd_, k_m))
         com = le_fonte(com_fonte(ctx, base_e, x), d, base_e)
         el_com = next(y for y in com["dado"]["sintaxe"] if y["elemento"] == el_sd["elemento"])
         el_sem = next(y for y in sem["dado"]["sintaxe"] if y["elemento"] == el_sd["elemento"])
         g.testa(f"sondagem sem resultado: elemento `nao_verificado`, sem citação, e a "
                 f"capacidade `nao_verificado` [{base_e}]",
-                el_sem["situacao"] == G.SITUACAO_NAO_VERIFICADO and "citacao" not in el_sem
-                and sem["capacidades"]["stemming"]["estado"] == G.ESTADO_NAO_VERIFICADO)
+                el_sem["situacao"] == A.SITUACAO_NAO_VERIFICADO and "citacao" not in el_sem
+                and sem["capacidades"]["stemming"]["estado"] == A.ESTADO_NAO_VERIFICADO)
         g.testa(f"sondagem com resultado de medição: elemento `medicao` com a citação do "
                 f"resultado, e a capacidade `medido` [{base_e}]",
-                el_com["situacao"] == G.SITUACAO_MEDICAO
-                and el_com.get("citacao") == f"{com['bd']}/{x[G.TABELA_RESULTADOS][-1]['id']}"
-                and com["capacidades"]["stemming"]["estado"] == G.ESTADO_MEDIDO,
+                el_com["situacao"] == A.SITUACAO_MEDICAO
+                and el_com.get("citacao") == f"{com['bd']}/{x[A.TABELA_RESULTADOS][-1]['id']}"
+                and com["capacidades"]["stemming"]["estado"] == A.ESTADO_MEDIDO,
                 f"{el_com}")
         k_i = next(i for i, y in enumerate(sd_["leituras"], 1)
-                   if y["estado"] == G.SITUACAO_NAO_VERIFICADO)
-        x[G.TABELA_RESULTADOS][-1] = resultado_sintetico(sd_, k_i)
+                   if y["estado"] == A.SITUACAO_NAO_VERIFICADO)
+        x[A.TABELA_RESULTADOS][-1] = resultado_sintetico(sd_, k_i)
         inc = le_fonte(com_fonte(ctx, base_e, x), d, base_e)
         el_inc = next(y for y in inc["dado"]["sintaxe"] if y["elemento"] == el_sd["elemento"])
         g.testa(f"leitura inconclusiva: elemento `nao_verificado`, com a citação do resultado "
-                f"[{base_e}]", el_inc["situacao"] == G.SITUACAO_NAO_VERIFICADO
-                and el_inc.get("citacao") == f"{inc['bd']}/{x[G.TABELA_RESULTADOS][-1]['id']}")
+                f"[{base_e}]", el_inc["situacao"] == A.SITUACAO_NAO_VERIFICADO
+                and el_inc.get("citacao") == f"{inc['bd']}/{x[A.TABELA_RESULTADOS][-1]['id']}")
     else:
         g.falha("mutação não aplicada: elemento com sondagem para o estado calculado")
 
     # Bloqueio: a estratégia que usa capacidade sem lastro reprova (aspas sem lastro), e a
     # capacidade documentada se aplica. Na base corrente, a de aspas em todo termo.
-    base_q = base_com(ctx, d, lambda x: x["composicao"]["aspas"] == G.ASPAS_TODO_TERMO
+    base_q = base_com(ctx, d, lambda x: x["composicao"]["aspas"] == A.ASPAS_TODO_TERMO
                       and "frase" in (x.get("adaptador") or {}))
     if base_q is None:
         g.falha("mutação não aplicada: base com aspas em todo termo e capacidade `frase`")
@@ -810,10 +815,10 @@ def geracao(ctx, g):
         item_f = next(y for y in dado_q["sintaxe"] + dado_q.get("regras_de_montagem", [])
                       if el_f in (y.get("elemento"), y.get("texto")))
         if item_f.get("sondagem"):
-            dado_q[G.TABELA_RESULTADOS] = [r for r in dado_q.get(G.TABELA_RESULTADOS, [])
+            dado_q[A.TABELA_RESULTADOS] = [r for r in dado_q.get(A.TABELA_RESULTADOS, [])
                                            if r.get("sondagem") != item_f["sondagem"]]
         else:
-            item_f.update(situacao=G.SITUACAO_NAO_VERIFICADO, sem_sondagem="autoteste")
+            item_f.update(situacao=A.SITUACAO_NAO_VERIFICADO, sem_sondagem="autoteste")
         cx_q = com_fonte(ctx, base_q, dado_q)
         cod, texto = _codigo(lambda: gera(cx_q, [base_q], gravar=True))
         g.testa(f"aspas sem lastro: `base gerar` reprova, nomeando `frase`, o campo "
@@ -838,7 +843,7 @@ def geracao(ctx, g):
                     s7_q[:300])
     doc_ = next((b["sigla"] for b in d["bases"]
                  if (le_fonte(ctx, d, b["sigla"])["capacidades"].get("campo") or {})
-                 .get("estado") == G.ESTADO_DOCUMENTADO), None)
+                 .get("estado") == A.ESTADO_DOCUMENTADO), None)
     if doc_ is None:
         g.falha("mutação não aplicada: base com `campo` documentado")
     else:
@@ -851,7 +856,7 @@ def geracao(ctx, g):
     nao_usada = next((b["sigla"] for b in d["bases"]
                       if (le_fonte(ctx, d, b["sigla"])["capacidades"]
                           .get("vocabulario_controlado") or {}).get("estado")
-                      == G.ESTADO_NAO_VERIFICADO), None)
+                      == A.ESTADO_NAO_VERIFICADO), None)
     if nao_usada:
         cod, texto = _codigo(lambda: gera_base(ctx, d, nao_usada))
         g.testa(f"capacidade não usada pela estratégia, sem lastro, não reprova [{nao_usada}]",
@@ -866,14 +871,14 @@ def geracao(ctx, g):
     with tempfile.TemporaryDirectory() as tmp:
         cx = _copia_da_pasta(ctx, disco, tmp)
         dx = cx.protocolo()
-        arq = pathlib.Path(tmp) / disco / G.arquivo("procedimento")
+        arq = pathlib.Path(tmp) / disco / A.arquivo("procedimento")
         arq.unlink(missing_ok=True)
         cod, texto = _codigo(lambda: gera(cx, [disco]))
         g.testa(f"ensaio não grava [{disco}]", not arq.exists() and "Ensaio" in texto,
                 texto[-120:])
         _codigo(lambda: gera(cx, [disco], gravar=True))
         _, _, esperado = gera_base(cx, dx, disco)
-        g.testa(f"gravado é o gerado, em `{G.arquivo('procedimento')}` da pasta da base "
+        g.testa(f"gravado é o gerado, em `{A.arquivo('procedimento')}` da pasta da base "
                 f"[{disco}]", arq.is_file() and arq.read_text(encoding="utf-8") == esperado)
         g.testa(f"procedimento em dia não reprova na igualdade [{disco}]",
                 not [x for s_, x in problemas_igualdade(cx, dx) if s_ == disco])
@@ -883,7 +888,7 @@ def geracao(ctx, g):
         pi = [x for s_, x in problemas_igualdade(cx, dx) if s_ == disco]
         g.testa(f"termo acrescentado à mão reprova na igualdade [{disco}]",
                 bool(pi) and f"base gerar {disco} --gravar" in pi[0], f"{pi[:1]}")
-        prosa = esperado.replace(G.ESQUELETO["s5"], G.ESQUELETO["s5"] + " (editada)", 1)
+        prosa = esperado.replace(A.ESQUELETO["s5"], A.ESQUELETO["s5"] + " (editada)", 1)
         arq.write_text(prosa, encoding="utf-8")
         g.testa(f"prosa editada no procedimento reprova [{disco}]",
                 bool([x for s_, x in problemas_igualdade(cx, dx) if s_ == disco]))
@@ -913,7 +918,7 @@ def _variantes_da_fonte(ctx, g, d, alvo, dado0, caso):
         return
     titulo = vs[k_deg]["titulo"]
     ultimo_p = [x["degrau"] for x in d["escada"] if x["classe"] == "precisao"][-1]
-    fora = f"{G.I_DEGRAU_P.prefixo}{int(ultimo_p[1:]) + 5}"
+    fora = f"{I_DEGRAU_P.prefixo}{int(ultimo_p[1:]) + 5}"
     caso("degrau fora da escada",
          lambda x: x["variantes"][k_deg].update(classe="precisao", degrau=fora,
                                                  disparo="volume"),
@@ -942,8 +947,8 @@ def _variantes_da_fonte(ctx, g, d, alvo, dado0, caso):
          lambda x: x["variantes"][k_deg].update(forma="Texto.\n#### Camada 3\n"),
          trechos=(titulo, "`forma`", "linha 2"), desliga=sem_valida)
     caso("linha `- Execução:` na forma da variante",
-         lambda x: x["variantes"][k_deg].update(forma=f"Texto.\n{G.LINHA_EXECUCAO} única\n"),
-         trechos=(titulo, "`forma`", "linha 2", G.LINHA_EXECUCAO),
+         lambda x: x["variantes"][k_deg].update(forma=f"Texto.\n{A.LINHA_EXECUCAO} única\n"),
+         trechos=(titulo, "`forma`", "linha 2", A.LINHA_EXECUCAO),
          desliga=("_forma_do_texto", _nada))
     caso("classe fora do domínio",
          lambda x: x["variantes"][k_deg].update(classe="ajuste"),
@@ -1023,7 +1028,7 @@ def variantes_geradas(ctx, g):
             "`capacidade_filtragem`" in L and "configuracao mostrar" in L and cap not in L, cap)
     g.testa("§6: abre com a orientação geral do protocolo",
             d["orientacao"]["geral"] in L.split("#### ")[0], L[:200])
-    neg = next((x for x in pre if G.NEGACAO.search(x["ajuste"])), None)
+    neg = next((x for x in pre if A.NEGACAO.search(x["ajuste"])), None)
     if neg is None:
         g.falha("mutação não aplicada: escada sem degrau de negação")
     else:
@@ -1032,7 +1037,7 @@ def variantes_geradas(ctx, g):
         Lp = "\n".join(PR.variantes_previstas(d, {"dado": {"variantes": [
             var("Sem negação", p1, "volume")]}}))
         g.testa("§6: o degrau do `NOT` exige listar e inspecionar os registros retirados, e só "
-                "ele", G.TEXTO_FIXO["s6_negacao"] in Ln and G.TEXTO_FIXO["s6_negacao"] not in Lp)
+                "ele", A.TEXTO_FIXO["s6_negacao"] in Ln and A.TEXTO_FIXO["s6_negacao"] not in Lp)
     g.testa("§6: base sem variantes não traz a subseção",
             PR.variantes_previstas(d, {"dado": {}}) == [])
 
@@ -1047,7 +1052,7 @@ def sondagens(ctx, g):
     dado = fonte_de(ctx, d, alvo)
     sd = dado["sondagens"][0]
     n = len(sd["consultas"])
-    T = G.TABELA_RESULTADOS
+    T = A.TABELA_RESULTADOS
     # Campo retirado `evidencia` no roteiro: reprova pela regra de campo desconhecido, com a
     # mensagem do campo retirado, nomeando a sondagem.
     com_ev = copy.deepcopy(dado)
@@ -1065,7 +1070,7 @@ def sondagens(ctx, g):
         cx = _copia_da_pasta(ctx, alvo, tmp)
         cx = cx.com_config(Configuracao(
             temporarios_em(copy.deepcopy(cx.config.dado), temporarios), cx.config.arquivo))
-        reg = pathlib.Path(tmp) / alvo / G.arquivo("sondagens")
+        reg = pathlib.Path(tmp) / alvo / A.arquivo("sondagens")
         original_texto = reg.read_text(encoding="utf-8")
         roteiro0, resultados0 = F.le_bloco(original_texto, "autoteste")
         # Arquivo sem bloco de resultados: o registro o cria.
@@ -1122,7 +1127,7 @@ def sondagens(ctx, g):
                 "exportação em data/ falharia", cod != U, cod.name)
         tenta("exportação que não existe", DADOS,
               exportacao=str(temporarios / "sondagens" / "nao-existe.ris"))
-        cod, texto = _codigo(lambda: registra(cx, alvo, f"{G.I_SD.prefixo}999", [1], 1,
+        cod, texto = _codigo(lambda: registra(cx, alvo, f"{A.I_SD.prefixo}999", [1], 1,
                                               quando))
         g.testa("registro recusado: sondagem inexistente no roteiro",
                 cod == P and reg.read_text(encoding="utf-8") == sem_bloco,
@@ -1147,7 +1152,7 @@ def sondagens(ctx, g):
                 f"{cod.name} {arquivos()}")
         g.testa("bloco criado no fim do arquivo, com o roteiro anterior intacto",
                 reg.read_text(encoding="utf-8").startswith(sem_bloco)
-                and G.BLOCO_RESULTADOS_INICIO in reg.read_text(encoding="utf-8"))
+                and A.BLOCO_RESULTADOS_INICIO in reg.read_text(encoding="utf-8"))
         cons = r[0]["consultas"]
         g.testa("mensagem da interface: a consulta K traz a mensagem, ao lado do texto e do "
                 "retorno, e as demais não", cons[n - 1].get("mensagem")
@@ -1173,7 +1178,7 @@ def sondagens(ctx, g):
                 ids == [raiz2], f"{ids}")
         # Id migrado com sufixo: refeita na mesma data, o resultado mantém o id que a fonte
         # cita; em outra data, ganha o id novo.
-        migrado = sorted(G.IDS_MIGRADOS_COM_SUFIXO)[0]
+        migrado = sorted(A.IDS_MIGRADOS_COM_SUFIXO)[0]
         r_ = selado(dict(le()[0], id=migrado, data_hora=quando))
         reg.write_text(SO.texto_com_bloco(sem_bloco, [r_], "autoteste"), encoding="utf-8")
         _codigo(lambda: registra(cx, alvo, sd["id"], [1] * n, 1, quando))
@@ -1228,8 +1233,8 @@ def sondagens(ctx, g):
         else:
             g.nao_executa("bloco adulterado: a base não tem resultado registrado", quantos=1)
         # Bloco fora da forma: marcador de fim ausente recusa com DADOS.
-        reg.write_text(original_texto.replace(G.BLOCO_RESULTADOS_FIM, "") if resultados0
-                       else sem_bloco + G.BLOCO_RESULTADOS_INICIO + "\n", encoding="utf-8")
+        reg.write_text(original_texto.replace(A.BLOCO_RESULTADOS_FIM, "") if resultados0
+                       else sem_bloco + A.BLOCO_RESULTADOS_INICIO + "\n", encoding="utf-8")
         tenta("bloco de resultados sem o marcador de fim", DADOS, "marcador de fim")
 
         # Exportação: hash e contagens calculados do arquivo; a conferência compara o SHA-256
@@ -1308,7 +1313,7 @@ def sondagens(ctx, g):
                 not any(trecho in x for x in probs), f"problemas {probs[:1]}")
 
     def inexistente(lista):
-        lista[-1]["sondagem"] = f"{G.I_SD.prefixo}999"
+        lista[-1]["sondagem"] = f"{A.I_SD.prefixo}999"
     confere("resultado de sondagem inexistente no roteiro", inexistente, "não existe no roteiro")
     confere("id de resultado repetido na base",
             lambda lista: lista.append(copy.deepcopy(lista[-1])), "repetido")
@@ -1318,7 +1323,7 @@ def sondagens(ctx, g):
             "um resultado por sondagem")
 
     def retirado(lista):
-        lista[-1]["estado"] = G.SITUACAO_MEDICAO
+        lista[-1]["estado"] = A.SITUACAO_MEDICAO
     confere("campo `estado`, que vem do roteiro", retirado, "fora do esquema")
     confere("campo retirado `evidencia`, nomeando o resultado e o campo",
             lambda lista: lista[-1].update(evidencia=["data/evidencia/sondagens/x.md"]),
@@ -1335,7 +1340,7 @@ def sondagens(ctx, g):
     desligada("recusa de `leitura_origem` fora do domínio", DA, "origem_fora_do_dominio",
               lambda *a: None, lambda lista: lista[-1].update(leitura_origem="presumida"),
               "`leitura_origem`")
-    for origem in (G.LEITURA_CALCULADA, G.LEITURA_DECLARADA):
+    for origem in (A.LEITURA_CALCULADA, A.LEITURA_DECLARADA):
         probs = problemas(mutado(lambda lista, o=origem: lista[-1].update(leitura_origem=o)))
         g.testa(f"`leitura_origem` = {origem!r} aprova [{sigla}]", not probs, f"{probs[:1]}")
 
@@ -1349,7 +1354,7 @@ def sondagens(ctx, g):
     id_r = dado_r[T][-1]["sondagem"]
     sd_r = next(x for x in dado_r["sondagens"] if x["id"] == id_r)
     k_med = next((i for i, x in enumerate(sd_r["leituras"], 1)
-                  if x["estado"] == G.SITUACAO_MEDICAO), None)
+                  if x["estado"] == A.SITUACAO_MEDICAO), None)
     if k_med is None:
         g.falha(f"mutação não aplicada: {sd_r['id']} sem leitura de medição")
     else:
@@ -1364,26 +1369,26 @@ def sondagens(ctx, g):
                         if el in (x.get("elemento"), x.get("texto")))["situacao"]
         g.testa(f"resultado ainda não levado à fonte: o elemento já tem a situação "
                 f"`medicao` calculada, e a conferência não reprova por isso [{sigla}]",
-                situacao_de(cx_m) == G.SITUACAO_MEDICAO and not problemas(med),
+                situacao_de(cx_m) == A.SITUACAO_MEDICAO and not problemas(med),
                 f"{situacao_de(cx_m)} {problemas(med)[:1]}")
         original = F.situacao_calculada
-        F.situacao_calculada = lambda item, *a: (G.SITUACAO_NAO_VERIFICADO, None)
+        F.situacao_calculada = lambda item, *a: (A.SITUACAO_NAO_VERIFICADO, None)
         try:
             sem_calculo = situacao_de(cx_m)
         finally:
             F.situacao_calculada = original
         g.testa(f"com o cálculo da situação desligado, o caso falharia: o elemento volta a "
-                f"`nao_verificado` [{sigla}]", sem_calculo == G.SITUACAO_NAO_VERIFICADO,
+                f"`nao_verificado` [{sigla}]", sem_calculo == A.SITUACAO_NAO_VERIFICADO,
                 sem_calculo)
 
     confere("id fora da forma de resultado de sondagem",
             lambda lista: lista[-1].update(id="EX9"), "fora da forma")
-    desligada("forma do id", G, "e_id_de_sondagem", lambda *a: True,
+    desligada("forma do id", A, "e_id_de_sondagem", lambda *a: True,
               lambda lista: lista[-1].update(id="EX9"), "fora da forma")
     sufixado = f"{dado_r[T][-1]['id'].split('-')[0]}-2026-01-01-7"
     confere("id com sufixo fora dos migrados",
             lambda lista: lista[-1].update(id=sufixado), "fora da forma")
-    nao_aceitos = [i for i in sorted(G.IDS_MIGRADOS_COM_SUFIXO) if not G.e_id_de_sondagem(i)]
+    nao_aceitos = [i for i in sorted(A.IDS_MIGRADOS_COM_SUFIXO) if not A.e_id_de_sondagem(i)]
     g.testa("os ids migrados com sufixo têm a forma de resultado de sondagem",
             not nao_aceitos, f"{nao_aceitos}")
 
@@ -1406,7 +1411,7 @@ def sondagens(ctx, g):
     # Citação de sondagem: resolve só no bloco de resultados da própria base, roteada pela
     # forma do id; a de execução, só no registro das execuções.
     rid = dado_r[T][-1]["id"]
-    outra = next((b["id"] for b in d["bases"] if b["id"] != bd0), f"{G.I_BD.prefixo}99")
+    outra = next((b["id"] for b in d["bases"] if b["id"] != bd0), f"{I_BD.prefixo}99")
 
     def na_nota(linha, funcao, *arquivos, sem_resultado=False):
         """Problemas de `funcao` só na nota injetada (as demais citações da fonte real não
@@ -1424,14 +1429,14 @@ def sondagens(ctx, g):
             f"{na_nota(f'medido ({bd0}/{rid})', cs)[:1]}")
     inex = na_nota(f"medido ({bd0}/sd99-2026-01-01)", cs)
     g.testa(f"reprovou: citação de sondagem inexistente no bloco, nomeando a referência e o "
-            f"{G.arquivo('sondagens')} [{sigla}]",
-            bool(inex) and "sd99-2026-01-01" in inex[0] and G.arquivo("sondagens") in inex[0],
+            f"{A.arquivo('sondagens')} [{sigla}]",
+            bool(inex) and "sd99-2026-01-01" in inex[0] and A.arquivo("sondagens") in inex[0],
             f"{inex[:1]}")
     g.testa(f"reprovou: citação de sondagem de outra base [{sigla}]",
             any("outra base" in x for x in na_nota(f"medido ({outra}/{rid})", cs)))
-    g.testa(f"reprovou: menção ao {G.arquivo('sondagens')} sem citação [{sigla}]",
+    g.testa(f"reprovou: menção ao {A.arquivo('sondagens')} sem citação [{sigla}]",
             bool(na_nota(f"apurada por medição, com as sondagens no "
-                         f"`{G.arquivo('sondagens')}`", cs)))
+                         f"`{A.arquivo('sondagens')}`", cs)))
     so_exec = {"bases": {bd0: {"base": "x", "execucoes": [{"id": rid}]}}}
     g.testa(f"reprovou: citação de sondagem existente só no registro das execuções [{sigla}]",
             bool(na_nota(f"medido ({bd0}/{rid})", cs, sem_resultado=True))
@@ -1446,7 +1451,7 @@ def sondagens(ctx, g):
 
     # Ordem do roteiro por dependência.
     _, _, texto = gera_base(ctx, d, alvo)
-    ordem = re.findall(rf"^#### ({G.I_SD.prefixo}\d+)", texto, re.M)
+    ordem = re.findall(rf"^#### ({A.I_SD.prefixo}\d+)", texto, re.M)
     pos = {s_: k for k, s_ in enumerate(ordem)}
     viola = [(s_["id"], x) for s_ in dado["sondagens"] for x in s_.get("depende_de", [])
              if pos.get(x, -1) > pos.get(s_["id"], -1)]
@@ -1471,9 +1476,9 @@ def sondagens(ctx, g):
         return da_base(com_fonte(ctx, alvo, x), d, alvo, lastro=False).texto
     com_r = texto_sem_bloqueio(com_res)
     sem_r = texto_sem_bloqueio(sem_res)
-    s7_com = com_r.split(G.ESQUELETO["s7"], 1)[1]
-    tabela = s7_com.split(G.ESQUELETO["s7_registradas"], 1)[-1] \
-        if G.ESQUELETO["s7_registradas"] in s7_com else ""
+    s7_com = com_r.split(A.ESQUELETO["s7"], 1)[1]
+    tabela = s7_com.split(A.ESQUELETO["s7_registradas"], 1)[-1] \
+        if A.ESQUELETO["s7_registradas"] in s7_com else ""
     conclusao = s_r["leituras"][0]["conclusao"]
     g.testa(f"sondagem registrada sai do roteiro e entra na tabela da §7, com a citação "
             f"[{alvo}]",
@@ -1481,8 +1486,8 @@ def sondagens(ctx, g):
             and f"({bd_a}/{rid_r})" in tabela and conclusao in tabela
             and f"#### {sd_r} —" in sem_r, f"{sd_r}: {tabela[:160]!r}")
     g.testa(f"sem sondagem registrada, sem a subseção das registradas [{alvo}]",
-            G.ESQUELETO["s7_registradas"] not in sem_r
-            and G.ESQUELETO["s7_sondagens"] in sem_r)
+            A.ESQUELETO["s7_registradas"] not in sem_r
+            and A.ESQUELETO["s7_sondagens"] in sem_r)
     if deps:
         g.testa(f"dependência de sondagem registrada marcada \"(registrada)\" [{alvo}]",
                 f"{sd_r} (registrada)" in com_r and f"{sd_r} (registrada)" not in sem_r)
@@ -1528,9 +1533,9 @@ def sondagens(ctx, g):
                 cod == Saida.OK and f"#### {sd_r} —" in texto
                 and f"({bd_a}/" not in texto and not gravados,
                 f"{cod.name} {texto[:120]!r} {gravados}")
-        cod, texto = _codigo(lambda: SO.sonda(cx, alvo, f"{G.I_SD.prefixo}999"))
+        cod, texto = _codigo(lambda: SO.sonda(cx, alvo, f"{A.I_SD.prefixo}999"))
         g.testa(f"`sondagem executar` de sondagem inexistente sai com USO, nomeando-a e a base "
-                f"[{alvo}]", cod == U and f"{G.I_SD.prefixo}999" in texto and alvo in texto,
+                f"[{alvo}]", cod == U and f"{A.I_SD.prefixo}999" in texto and alvo in texto,
                 f"{cod.name} {texto[-120:]}")
         def sem_retorno():
             return SO.sonda(cx0, alvo, sd_r, leitura=1, data_hora="2026-12-02T10:00",
@@ -1624,7 +1629,7 @@ def _termo_e_palavra(d):
     for f in d["tabelas"]:
         for t in f["termos"]["en"]:
             if len(t.split()) >= 2 and " " in t and "-" not in t.split()[-1]:
-                from ..flexao import Indecidivel, plural_por_regra           # noqa: PLC0415
+                from ..dominio.termos import Indecidivel, plural_por_regra  # noqa: PLC0415
                 try:
                     plural_por_regra(t, "en")
                 except Indecidivel:
@@ -1636,7 +1641,7 @@ def _termo_e_palavra(d):
 def precedencia(ctx, g, d):
     """O termo prevalece sobre a palavra principal, e a palavra, sobre a regra; a origem da
     forma diz qual valeu. Cada precedência tem o caso que falha quando ela é desligada."""
-    from .. import flexao as FX                                     # noqa: PLC0415
+    from ..dominio import termos as FX                               # noqa: PLC0415
     achado = _termo_e_palavra(d)
     if achado is None:
         g.nao_executa("o quadro não tem locução em inglês de plural decidível pela regra")
@@ -1693,7 +1698,7 @@ def relatos(ctx, g, d):
     """O arquivo de termos declara de mais ou de menos sem reprovar: a contagem de termo que
     repete a da palavra principal é `redundante`, e a palavra cujas locuções declaram todas a
     mesma contagem é `candidata`."""
-    from .. import flexao as FX                                     # noqa: PLC0415
+    from ..dominio import termos as FX                               # noqa: PLC0415
     achado = _termo_e_palavra(d)
     if achado is None:
         g.nao_executa("o quadro não tem locução em inglês para os relatos de contagem")
@@ -1777,7 +1782,7 @@ def referencias(ctx, g):
         return None
 
     def simples(dado, c):
-        return "expressao" in c and not any(x in c for x in ("consulta",) + G.TRANSFORMACOES)
+        return "expressao" in c and not any(x in c for x in ("consulta",) + A.TRANSFORMACOES)
 
     def le(sigla, dado):
         cx = com_fonte(ctx, sigla, dado)
@@ -1825,7 +1830,7 @@ def referencias(ctx, g):
             (sd, cons, "juntos"), sigla)
     reprova("nem `texto` nem `expressao`", le(*na_ref(expressao=None)),
             (sd, cons, "nem `texto` nem `expressao`"), sigla)
-    fora = f"{G.I_EB.prefixo}{len(d['expressoes']) + 1}"
+    fora = f"{I_EB.prefixo}{len(d['expressoes']) + 1}"
     reprova("expressão inexistente", le(*na_ref(expressao=fora)), (sd, cons, fora), sigla)
     reprova("`metade` com parte fora de {1, 2}",
             le(*na_ref(metade={"faceta": d["facetas"][0]["id"], "parte": 3})),
@@ -1858,17 +1863,17 @@ def referencias(ctx, g):
         def prosa(texto):
             return muda(b3, lambda x: x["sondagens"][i3]["consultas"][k3].update(texto=texto))
         reprova("consulta em prosa com identificador de expressão",
-                le(*prosa(f"o bloco de {d['executada']} no {G.LOCUCAO_REFERENCIA}")),
+                le(*prosa(f"o bloco de {d['executada']} no {A.LOCUCAO_REFERENCIA}")),
                 (sd3, cons3, repr(d["executada"]), "expressao"), s3)
         reprova("consulta em prosa com a locução", le(*prosa(f"copiar do "
-                                                             f"{G.LOCUCAO_REFERENCIA}")),
-                (sd3, cons3, G.LOCUCAO_REFERENCIA), s3)
+                                                             f"{A.LOCUCAO_REFERENCIA}")),
+                (sd3, cons3, A.LOCUCAO_REFERENCIA), s3)
         if cor:
             reprova("consulta em prosa com a cor de uma faceta",
                     le(*prosa(f"a faceta {cor} inteira")), (sd3, cons3, cor), s3)
         reprova("`consulta` declarada com `texto`",
                 le(*muda(b3, lambda x: x["sondagens"][i3]["consultas"][k3].update(
-                    consulta=G.CONSULTA_MAIS_LONGA))), (sd3, cons3, "só se declaram"), s3)
+                    consulta=A.CONSULTA_MAIS_LONGA))), (sd3, cons3, "só se declaram"), s3)
         cod, texto = _codigo(le(*b3))
         g.testa(f"consulta literal comum não reprova [{s3}]", cod == Saida.OK, texto[-120:])
         # Conferência de marcas desligada: a consulta em prosa passaria (o caso falharia).
@@ -1876,7 +1881,7 @@ def referencias(ctx, g):
         F.marcas_de_referencia = lambda *a: []
         try:
             cod, _ = _codigo(le(*prosa(f"o bloco de {d['executada']} no "
-                                       f"{G.LOCUCAO_REFERENCIA}")))
+                                       f"{A.LOCUCAO_REFERENCIA}")))
         finally:
             F.marcas_de_referencia = original
         g.testa(f"com a conferência de marcas desligada, a consulta em prosa passa (o caso "
@@ -1887,7 +1892,7 @@ def referencias(ctx, g):
     # via da sondagem que bloqueia a base. Composta sem exigir lastro, porque a sondagem pode
     # sustentar capacidade.
     sem_res_sd = copy.deepcopy(base_ref[1])
-    sem_res_sd[G.TABELA_RESULTADOS] = [r for r in sem_res_sd.get(G.TABELA_RESULTADOS, [])
+    sem_res_sd[A.TABELA_RESULTADOS] = [r for r in sem_res_sd.get(A.TABELA_RESULTADOS, [])
                                        if r.get("sondagem") != sd]
     cx0 = com_fonte(ctx, sigla, sem_res_sd)
     base0 = da_base(cx0, d, sigla, lastro=False)
@@ -1900,7 +1905,7 @@ def referencias(ctx, g):
     g.testa(f"consulta por referência igual ao bloco de {alvo} na §4, e a resolvida no "
             f"roteiro da sondagem [{sigla}]",
             resolvido == bloco and f"```\n{bloco}\n```" in texto0.split(
-                G.ESQUELETO["s4"])[1] and f"```\n{resolvido}\n```" in roteiro_sd,
+                A.ESQUELETO["s4"])[1] and f"```\n{resolvido}\n```" in roteiro_sd,
             f"{len(resolvido)} × {len(bloco)}")
 
     # Strings alteradas: o bloco da sondagem acompanha a composição, sem edição da fonte.
@@ -1937,7 +1942,7 @@ def referencias(ctx, g):
         reprova("expressão sem bloco na base", compoe(*na_ref(expressao=sem_bloco)),
                 (sd, cons, "não tem bloco"), sigla)
 
-    longa = acha(lambda x, c: c.get("consulta") == G.CONSULTA_MAIS_LONGA)
+    longa = acha(lambda x, c: c.get("consulta") == A.CONSULTA_MAIS_LONGA)
     if longa is None:
         g.falha("mutação não aplicada: nenhuma consulta `mais_longa`")
     else:
@@ -2020,7 +2025,7 @@ def referencias(ctx, g):
             inteira = comp6.expressoes[e6]["consultas"][0]["texto"]
             da = [[t for t in _tokens(comp6.sondagens[sd6][partes[n]]["texto"]) if t in termos]
                   for n in sorted(partes)]
-            return (sorted(partes) == list(G.METADE_PARTES) and all(da)
+            return (sorted(partes) == list(A.METADE_PARTES) and all(da)
                     and da[0] + da[1] == termos
                     and [t for t in _tokens(inteira) if t in termos] == termos)
         g.testa(f"`metade`: a união das partes é a string da faceta {fid}, em ordem [{s6}]",
@@ -2111,7 +2116,7 @@ def referencias(ctx, g):
             pos_f = min((r["texto"].index(x) for x in filtros), default=len(r["texto"]))
             return (f" AND {grupo9}" in r["texto"]
                     and r["texto"].index(grupo9) < pos_f
-                    and G.MARCA_FORA_DO_PROTOCOLO in r["origem"]
+                    and A.MARCA_FORA_DO_PROTOCOLO in r["origem"]
                     and all(f"`{t}`" in r["origem"] for t in termos9)), r
         ok9, r9 = confere_restricao()
         g.testa(f"`restricao`: grupo no campo das âncoras, antes dos filtros, marcado fora do "
@@ -2128,7 +2133,7 @@ def referencias(ctx, g):
         class SemMarca(PC.Composicao):
             def resolve(self, sd_, k_, c):
                 r = super().resolve(sd_, k_, c)
-                return dict(r, origem=(r["origem"] or "").replace(G.MARCA_FORA_DO_PROTOCOLO,
+                return dict(r, origem=(r["origem"] or "").replace(A.MARCA_FORA_DO_PROTOCOLO,
                                                                   ""))
         g.testa(f"sem a marca \"fora do protocolo\" no roteiro, a conferência falha [{s9}]",
                 not confere_restricao(SemMarca)[0])
@@ -2297,13 +2302,13 @@ def restricao_as_sementes(ctx, g):
     # escolhida não é citada pela fonte (nem na tabela, nem no marcador): a semente sem DOI é
     # o defeito deste caso, e a citação da prosa tem casos próprios.
     d3 = copy.deepcopy(d)
-    citados = {F._doi.normaliza(m.group(1))
+    citados = {F.normaliza(m.group(1))
                for txt in (dado1.get("prosa") or {}).values()
                for m in F.MARCADOR_SEMENTE.finditer(txt)}
-    citados |= {F._doi.normaliza(s.get("doi")) for s in dado1.get("sementes", [])}
+    citados |= {F.normaliza(s.get("doi")) for s in dado1.get("sementes", [])}
     sem = next(s for s in d3["sementes"]
                if sigla in s["bases"] and str(s.get("doi") or "").strip()
-               and F._doi.normaliza(s["doi"]) not in citados)
+               and F.normaliza(s["doi"]) not in citados)
     doi_antigo = str(sem["doi"]).strip()
     sem.pop("doi", None)
     grupo3, _, sem3 = PC.grupo_de_dois(
@@ -2322,7 +2327,7 @@ def restricao_as_sementes(ctx, g):
         def _grupo_das_sementes(self, sd_, k_):
             texto, incl, fora = super()._grupo_das_sementes(sd_, k_)
             if fora:
-                extras = [self.fonte["doi"].replace(G.MARCADOR_DOI, "SEMDOI")
+                extras = [self.fonte["doi"].replace(MARCADOR_DOI, "SEMDOI")
                           for _ in fora]
                 texto = texto[:-1] + " OR " + " OR ".join(extras) + ")"
                 incl = incl + fora
@@ -2428,8 +2433,8 @@ def restricao_as_sementes(ctx, g):
     # prosa reprovaria antes da composição, e o caso é do grupo vazio.
     dado5 = copy.deepcopy(dado1)
     dado5.pop("sementes", None)
-    for nome, txt in list((dado5.get(G.T_PROSA.chave) or {}).items()):
-        dado5[G.T_PROSA.chave][nome] = F.MARCADOR_SEMENTE.sub("", txt)
+    for nome, txt in list((dado5.get(A.T_PROSA.chave) or {}).items()):
+        dado5[A.T_PROSA.chave][nome] = F.MARCADOR_SEMENTE.sub("", txt)
     cod, texto = _codigo(lambda: compoe(sigla, dado5, d5))
     g.testa(f"reprovou (PROTOCOLO_ILEGIVEL): nenhuma semente esperada com DOI [{sigla}]",
             cod == P and sd0 in texto and "nenhuma semente" in texto,

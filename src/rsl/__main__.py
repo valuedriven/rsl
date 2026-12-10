@@ -11,7 +11,8 @@ import json
 import sys
 
 from . import erros
-from . import gramatica as G
+from .dominio import comum as C
+from .dominio.esquema import AVALIACAO, CHAVES_PROTOCOLO, DOC, SEMENTES
 from .saida import Saida, linha_final, tabela
 
 AJUDA = f"""\
@@ -356,14 +357,14 @@ def _parser():
     p = novo("cobertura", "ensaiar", "cobertura lexical (dry run) das sementes: "
              "imprime os termos de cada faceta no título, nas palavras-chave e no resumo de "
              "cada semente, com o campo onde apareceram, e as composições das facetas "
-             f"âncora, da executada e da {G.EXPRESSAO_CONTROLE}; é dry run, não a recuperação das sementes de "
+             f"âncora, da executada e da {C.EXPRESSAO_CONTROLE}; é dry run, não a recuperação das sementes de "
              "`recuperacao medir`, a única que se compara ao limiar; não grava arquivo",
              "sementes", "cmd_ensaiar")
     grupo("recuperacao", "recuperação das sementes: medição contra o limiar e "
           "diagnóstico da perda")
     p = novo("recuperacao", "medir", "mede a recuperação das sementes do conjunto-semente, "
              "pelo título e pelo DOI, na execução mais recente de cada base: a da executada "
-             f"contra o limiar do protocolo, que decide a passagem, e a da {G.EXPRESSAO_CONTROLE} à parte, "
+             f"contra o limiar do protocolo, que decide a passagem, e a da {C.EXPRESSAO_CONTROLE} à parte, "
              "informativa", "busca.recuperacao", "cmd_recuperacao")
     p.add_argument("--force", action="store_true",
                    help="baixa de novo as cópias de execução que o comando usa")
@@ -393,9 +394,9 @@ def _parser():
                         "na base)")
     p.add_argument("--force", action="store_true",
                    help="baixa de novo as cópias de execução que o comando usa")
-    grupo("sensibilidade", f"perda da {G.EXPRESSAO_CONTROLE} para a executada, análise da "
+    grupo("sensibilidade", f"perda da {C.EXPRESSAO_CONTROLE} para a executada, análise da "
           "perda e simulação da executada ampliada")
-    p = novo("sensibilidade", "medir", f"mede a perda da {G.EXPRESSAO_CONTROLE} para a executada e "
+    p = novo("sensibilidade", "medir", f"mede a perda da {C.EXPRESSAO_CONTROLE} para a executada e "
              "grava a amostra a classificar. A amostra fica em `[execucao] sensibilidade`, "
              "com `elegivel` vazio, `yes` ou `no`; o `resumo` é o link para a visão de "
              "leitura em temporários e permanece em toda entrada, inclusive classificada",
@@ -651,15 +652,14 @@ def _mensagem(e, ctx):
     if isinstance(e, erros.ConfiguracaoInvalida):
         return f"Configuração inválida — {e}"
     if isinstance(e, erros.ProtocoloInvalido):
-        from . import gramatica as G                                  # noqa: PLC0415
         if ctx is None:
             onde = ""
-        elif e.documento == G.SEMENTES:
+        elif e.documento == SEMENTES:
             onde = f" ({ctx.caminho_sementes})"
-        elif e.documento == G.AVALIACAO:
+        elif e.documento == AVALIACAO:
             onde = f" ({ctx.caminho_avaliacao})"
         else:
-            chave = next((c for c in G.CHAVES_PROTOCOLO if G.DOC[c] == e.documento), None)
+            chave = next((c for c in CHAVES_PROTOCOLO if DOC[c] == e.documento), None)
             onde = f" ({ctx.caminhos_do_protocolo[chave]})" if chave else ""
         return f"Protocolo ilegível{onde} — {e}"
     if isinstance(e, erros.DadosInvalidos):

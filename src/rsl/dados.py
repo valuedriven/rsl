@@ -12,7 +12,8 @@ com REPROVADO; procedimento de busca fora da gramática, com PROTOCOLO_ILEGIVEL,
 import json
 import pathlib
 
-from . import gramatica as G
+from .dominio.sementes import C_ALINHAMENTO, C_VERIFICACAO
+from . import adaptadores as A
 from . import config as _config
 from .config import relativo
 from .coerencia import Problema, Resultado, imprime_problemas, problemas_bases
@@ -105,9 +106,9 @@ def problemas_registro(ctx, dado, bds):
             if faltam:
                 problemas.append(f"{nome}: {bd}/{e.get('id')} sem {faltam}")
                 continue
-            if G.e_id_de_sondagem(e.get("id")):
+            if A.e_id_de_sondagem(e.get("id")):
                 problemas.append(f"{nome}: {bd}/{e.get('id')}: id na forma reservada aos "
-                                 f"resultados de sondagem ({G.FORMA_ID_RES_SONDAGEM})")
+                                 f"resultados de sondagem ({A.FORMA_ID_RES_SONDAGEM})")
             retirados = [c for c in RETIRADOS if c in e]
             if retirados:
                 problemas.append(f"{nome}: {bd}/{e.get('id')} traz campo retirado "
@@ -239,7 +240,7 @@ def _textos_da_fonte(ctx, d, sigla):
 
     def percorre(valor, caminho):
         if isinstance(valor, str):
-            if caminho.startswith(f"{G.T_PROSA.chave}."):
+            if caminho.startswith(f"{A.T_PROSA.chave}."):
                 saida.extend((f"{caminho}:{n}", linha)
                              for n, linha in enumerate(linhas_da_prosa(valor), 1))
             else:
@@ -268,7 +269,7 @@ def _problemas_citacoes(ctx, d, caminho, ids, do_arquivo, nome_lista):
             problemas.append(Problema(f"{sigla}: {e}", e.codigo))
             continue
         for onde, texto in textos:
-            citacoes = [(cb, ident) for cb, ident in G.F_CITACAO.padrao.findall(texto)
+            citacoes = [(cb, ident) for cb, ident in A.F_CITACAO.padrao.findall(texto)
                         if do_arquivo(ident)]
             if caminho not in texto and not citacoes:
                 continue
@@ -293,23 +294,23 @@ def problemas_citacoes_execucoes(ctx, d, registro):
     resolve só em `execucoes` do registro das execuções; não lê o arquivo de sondagens."""
     return _problemas_citacoes(ctx, d, str(ctx.config.valor("execucao.registro")),
                                _ids(registro, "execucoes"),
-                               lambda ident: not G.e_id_de_sondagem(ident), "`execucoes`")
+                               lambda ident: not A.e_id_de_sondagem(ident), "`execucoes`")
 
 
 def problemas_citacoes_sondagens(ctx, d):
     """Citação de sondagem sem lastro: a de `id` na forma de resultado de sondagem resolve só
     no bloco de resultados do `sondagens.toml` da própria base; não lê o registro das
     execuções."""
-    return _problemas_citacoes(ctx, d, G.arquivo("sondagens"), _ids_das_sondagens(ctx, d),
-                               G.e_id_de_sondagem,
-                               f"bloco de resultados do {G.arquivo('sondagens')}")
+    return _problemas_citacoes(ctx, d, A.arquivo("sondagens"), _ids_das_sondagens(ctx, d),
+                               A.e_id_de_sondagem,
+                               f"bloco de resultados do {A.arquivo('sondagens')}")
 
 
 def campos_fora_do_esquema(resultado):
     """Chaves do resultado de sondagem que a gramática não declara (inclusive `resultado` e
     `estado`, que vêm do roteiro, e `evidencia`, retirado porque o resultado é a evidência).
     Nomeada para que o autoteste a desligue e prove que o caso falharia."""
-    return sorted(set(resultado) - {c.chave for c in G.T_RES_SONDAGEM.campos})
+    return sorted(set(resultado) - {c.chave for c in A.T_RES_SONDAGEM.campos})
 
 
 def origem_fora_do_dominio(resultado):
@@ -318,7 +319,7 @@ def origem_fora_do_dominio(resultado):
     if "leitura_origem" not in resultado:
         return None
     o = resultado["leitura_origem"]
-    return None if o in (G.LEITURA_CALCULADA, G.LEITURA_DECLARADA) else o
+    return None if o in (A.LEITURA_CALCULADA, A.LEITURA_DECLARADA) else o
 
 
 def exportacao_divergente(cfg, resultado):
@@ -346,7 +347,7 @@ def problemas_sondagens_registradas(ctx, d):
     calculada na leitura: não há resultado a levar à fonte."""
     from .sondagens import selo_divergente                          # noqa: PLC0415
     problemas = []
-    exigidos = [c.chave for c in G.T_RES_SONDAGEM.campos if c.exigido]
+    exigidos = [c.chave for c in A.T_RES_SONDAGEM.campos if c.exigido]
     for b in d["bases"]:
         sigla = b["sigla"]
         try:
@@ -367,14 +368,14 @@ def problemas_sondagens_registradas(ctx, d):
                 problemas.append(f"{sigla}: {arquivo}: resultado {rid!r} sem {faltam}")
                 continue
             alheios = campos_fora_do_esquema(r)
-            for campo in (x for x in alheios if x in G.T_RES_SONDAGEM.retirados):
+            for campo in (x for x in alheios if x in A.T_RES_SONDAGEM.retirados):
                 problemas.append(f"{sigla}: {arquivo}: resultado {rid!r} com o campo retirado "
-                                 f"`{campo}` — {G.T_RES_SONDAGEM.retirados[campo]}")
-            alheios = [x for x in alheios if x not in G.T_RES_SONDAGEM.retirados]
+                                 f"`{campo}` — {A.T_RES_SONDAGEM.retirados[campo]}")
+            alheios = [x for x in alheios if x not in A.T_RES_SONDAGEM.retirados]
             if alheios:
                 problemas.append(f"{sigla}: {arquivo}: resultado {rid!r} com campo fora do "
                                  f"esquema {alheios}; o resultado de sondagem tem só "
-                                 f"{[c.chave for c in G.T_RES_SONDAGEM.campos]}")
+                                 f"{[c.chave for c in A.T_RES_SONDAGEM.campos]}")
             if selo_divergente(r):
                 problemas.append(f"{sigla}: {arquivo}: resultado {rid!r} com selo ausente ou "
                                  f"divergente — editado à mão; o resultado se refaz por "
@@ -390,10 +391,10 @@ def problemas_sondagens_registradas(ctx, d):
             if (o := origem_fora_do_dominio(r)) is not None:
                 problemas.append(f"{sigla}: {arquivo}: resultado {rid!r}: `leitura_origem` = "
                                  f"{o!r} fora do domínio "
-                                 f"{[G.LEITURA_CALCULADA, G.LEITURA_DECLARADA]}")
-            if not G.e_id_de_sondagem(rid):
+                                 f"{[A.LEITURA_CALCULADA, A.LEITURA_DECLARADA]}")
+            if not A.e_id_de_sondagem(rid):
                 problemas.append(f"{sigla}: {arquivo}: resultado {rid!r} fora da forma de "
-                                 f"resultado de sondagem ({G.FORMA_ID_RES_SONDAGEM})")
+                                 f"resultado de sondagem ({A.FORMA_ID_RES_SONDAGEM})")
             if rid in vistos:
                 problemas.append(f"{sigla}: {arquivo}: resultado {rid!r} repetido")
             vistos.add(rid)
@@ -522,7 +523,7 @@ def cmd_conferir_dados(ctx, a=None):
 
 # ---------------------------------------------------------------------- pendências
 # Campos de conferência cujo valor diferente de `true` é conferência ainda não feita.
-CAMPOS_PENDENTES = ((G.C_VERIFICACAO.chave, "verificação"),)
+CAMPOS_PENDENTES = ((C_VERIFICACAO.chave, "verificação"),)
 
 
 def campo_pendente(valor):
@@ -542,9 +543,9 @@ def pendencias_sementes(d):
     linhas = []
     for e in d["sementes"]:
         abertos = []
-        alinhamento = e.get(G.C_ALINHAMENTO.chave) or {}
+        alinhamento = e.get(C_ALINHAMENTO.chave) or {}
         if not alinhamento:
-            abertos.append(f"alinhamento a informar ({G.C_ALINHAMENTO.chave})")
+            abertos.append(f"alinhamento a informar ({C_ALINHAMENTO.chave})")
         elif not ancoras_ & set(alinhamento):
             abertos.append(f"sem faceta âncora ({', '.join(d['ancoras'])}) — "
                            f"regra em branco; só se relata")
@@ -652,7 +653,7 @@ def pendencias_artefatos(ctx):
             linhas.append(f"[{base['sigla']}] procedimento de busca ilegível: {e}")
             continue
         pendentes = [e for e in b["declaracao"]["exclusoes"]
-                     if G.MOTIVO_PENDENTE in normaliza(e["motivo"])]
+                     if A.MOTIVO_PENDENTE in normaliza(e["motivo"])]
         if pendentes:
             linhas.append(
                 f"[{b['base']['nome']}] {len(pendentes)} termo(s) declarado(s) como lacuna, "

@@ -6,20 +6,23 @@ o filtro de cada bloco vêm de `[composicao]` e de `[[criterios]]`: nada aqui re
 nem filtro pelo texto.
 """
 
-from .. import gramatica as G
+from ..dominio.criterios import I_CE
+from ..dominio.expressoes import PAPEL_CONTROLE, PAPEL_EXECUTADA
+from ..dominio.fontes import T_F_BASES
+from . import esquema as A
 from ..erros import ProtocoloInvalido
 from ..memo import digest
 from .composicao import Composicao
 from .pasta import le_fonte
 
 
-MODOS_EXECUCAO = G.FORMAS_EXECUCAO
+MODOS_EXECUCAO = A.FORMAS_EXECUCAO
 MODO_CURADA = "curada"
 
 # Tudo o que a composição de uma base lê do protocolo. O texto editorial do documento
 # (prosa, títulos) fica de fora: mudá-lo não muda o derivado e não deve invalidar o cache.
-_CHAVES_DERIVACAO = ("bases", "facetas", "strings", "tabelas", "expressoes", G.PAPEL_EXECUTADA,
-                     G.PAPEL_CONTROLE, "papeis", "idiomas", "criterios", "ancoras", "sementes",
+_CHAVES_DERIVACAO = ("bases", "facetas", "strings", "tabelas", "expressoes", PAPEL_EXECUTADA,
+                     PAPEL_CONTROLE, "papeis", "idiomas", "criterios", "ancoras", "sementes",
                      "escada")
 
 
@@ -28,7 +31,7 @@ def base_de(d, sigla):
     """A base de sigla `sigla`, da tabela de bases lida em `d`."""
     achada = next((b for b in d["bases"] if b["sigla"] == sigla), None)
     if achada is None:
-        raise ProtocoloInvalido(G.T_BASES, f"base {sigla!r} não consta da tabela "
+        raise ProtocoloInvalido(T_F_BASES, f"base {sigla!r} não consta da tabela "
                                            f"({[b['sigla'] for b in d['bases']]})")
     return achada
 
@@ -94,7 +97,7 @@ def _constroi_base(ctx, d, sigla, flexao, classe):
         fids = sorted({faceta_de[x] for g in d["expressoes"][ident] for x in g})
         expressoes[ident] = {"id": ident, "estatuto": e["estatuto"], "facetas": fids,
                              "consultas": e["consultas"]}
-    executada = d[G.PAPEL_EXECUTADA]
+    executada = d[PAPEL_EXECUTADA]
     itens = [{"rotulo": c["rotulo"] or c["id"], "consulta": c["texto"], "id": c["id"]}
              for c in comp.expressoes[executada]["consultas"]]
     cob = dado["cobertura"]
@@ -103,7 +106,7 @@ def _constroi_base(ctx, d, sigla, flexao, classe):
                   "teto": fonte["teto"], "exclusoes": dado.get("reducao", []),
                   "adaptador": dado.get("adaptador") or {}}
     criterios = sorted({i for c in dado["criterios"] for i in c["ids"]},
-                       key=lambda x: int(x[len(G.I_CE.prefixo):]))
+                       key=lambda x: int(x[len(I_CE.prefixo):]))
     return {
         "base": {"id": b["id"], "sigla": sigla, "nome": b["nome"], "procedimento": b["procedimento"],
                  "fonte": fonte["arquivo"], "execucao_declarada": dado["execucao"]["forma"]},

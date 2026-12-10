@@ -16,15 +16,15 @@ mesma coleta, restrita ao idioma de uma célula pendente e partindo dos termos n
 linha, é a sugestão de `termos sugerir`.
 """
 
-from .. import gramatica as G
+from ..dominio.controle_terminologico import R_DESCRITORES, R_RELACIONADOS
 from ..markdown import normaliza_termo
 from ..integracoes import tematres
 from .planejamento import automaticos
 
 TIPOS_RELACAO = (("USE/UP", "fetchAlt"), ("TG", "fetchUp"), ("TE", "fetchDown"),
                  ("TR", "fetchRelated"))
-GRUPO_DESCRITORES = G.R_DESCRITORES.texto
-GRUPO_RELACIONADOS = G.R_RELACIONADOS.texto
+GRUPO_DESCRITORES = R_DESCRITORES.texto
+GRUPO_RELACIONADOS = R_RELACIONADOS.texto
 SEM_CANDIDATO = ("nenhum candidato por casamento exato; a ausência é da consulta, que é pela "
                  "forma, e não do conceito; nenhum termo livre é sugerido")
 

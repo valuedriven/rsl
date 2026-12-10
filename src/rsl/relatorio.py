@@ -1,13 +1,16 @@
 """Exibição: o resumo do que foi lido (`configuracao mostrar`) e o contrato da gramática
 (`gramatica mostrar`)."""
 
-from . import gramatica as G
 from . import config as _config
+from . import contrato as CT
+from .dominio.controle_terminologico import MODO_MANUAL, endereco
+from .dominio.criterios import ACAO_EXCLUIR, ACAO_INCLUIR, ACAO_NAO_APLICAVEL
+from .dominio.expressoes import I_STR, PAPEL_CONTROLE, PAPEL_EXECUTADA
 from .integracoes.zotero.copia import origem_das_sementes
 from .config import rotulo
 from .erros import ProtocoloInvalido
 from .adaptadores import da_base
-from .leitura import endereco, referencia
+from .dominio.sementes import referencia
 from .saida import Saida
 
 
@@ -16,7 +19,7 @@ def composicao_legivel(grupos):
     vira o número; grupo com mais de uma, a disjunção entre parênteses."""
     partes = []
     for g in grupos:
-        nomes = [x[len(G.I_STR.prefixo):] for x in g]
+        nomes = [x[len(I_STR.prefixo):] for x in g]
         partes.append(nomes[0] if len(nomes) == 1 else "(" + " OR ".join(nomes) + ")")
     return " AND ".join(partes)
 
@@ -70,16 +73,16 @@ def relatorio(ctx, d):
         n_string = len(d["strings"][f["id"]]["termos"])
         n_bruto = sum(len(f["termos"][i]) for i in d["idiomas"])
         insts = ", ".join(f"{i['sigla']}({'/'.join(i['idiomas'])}"
-                          f"{', manual' if i['modo'] == G.MODO_MANUAL else ''})"
+                          f"{', manual' if i['modo'] == MODO_MANUAL else ''})"
                           for i in d["instrumentos_por_faceta"][f["id"]])
         L.append(f"  faceta {f['id']} — {f['nome'][:52]:<54} "
                  f"tabela {n_bruto:>3} formas / string {n_string:>3} termos   "
                  f"instrumentos: {insts}")
     crit = d["criterios"]
     L.append(f"  critérios: {len(crit)} "
-             f"({sum(1 for c in crit if c['acao'] == G.ACAO_INCLUIR)} incluir, "
-             f"{sum(1 for c in crit if c['acao'] == G.ACAO_EXCLUIR)} excluir, "
-             f"{sum(1 for c in crit if c['acao'] == G.ACAO_NAO_APLICAVEL)} não aplicável)")
+             f"({sum(1 for c in crit if c['acao'] == ACAO_INCLUIR)} incluir, "
+             f"{sum(1 for c in crit if c['acao'] == ACAO_EXCLUIR)} excluir, "
+             f"{sum(1 for c in crit if c['acao'] == ACAO_NAO_APLICAVEL)} não aplicável)")
     L.append(f"  fontes: {len(d['fontes']['bases'])} bases, ordem "
              f"{d['fontes']['ordem_execucao']}")
     dist = d["distribuicao"]
@@ -121,7 +124,7 @@ def relatorio(ctx, d):
     L.append("  expressões: " + ", ".join(
         f"{n}=" + composicao_legivel(c)
         for n, c in sorted(d["expressoes"].items())) +
-        f"   {G.PAPEL_EXECUTADA}: {d[G.PAPEL_EXECUTADA]}   {G.PAPEL_CONTROLE}: {d[G.PAPEL_CONTROLE]}")
+        f"   {PAPEL_EXECUTADA}: {d[PAPEL_EXECUTADA]}   {PAPEL_CONTROLE}: {d[PAPEL_CONTROLE]}")
     recorte = (f"{d['recorte']['ano_min']} a {d['recorte']['ano_max']}"
                if d["recorte"]["ano_max"]
                else f"{d['recorte']['ano_min']} até a data de execução")
@@ -140,5 +143,5 @@ def cmd_mostrar(ctx, a=None):
 
 
 def cmd_gramatica(ctx=None, a=None):
-    print(G.contrato())
+    print(CT.contrato())
     return Saida.OK

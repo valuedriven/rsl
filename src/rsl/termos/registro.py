@@ -29,7 +29,7 @@ Campo de decisão no registro de consultas, campo desconhecido ou retirado, nome
 anterior, identificação ausente, chave repetida, valor fora do domínio e o formato anterior
 (`[[decisoes]]`) reprovam a leitura do registro de consultas com DADOS, nomeando a tabela; o
 layout anterior se converte por `termos migrar`. O arquivo de termos reprova com
-PROTOCOLO_ILEGIVEL (`flexao.le_termos_texto`).
+PROTOCOLO_ILEGIVEL (`dominio.termos.le_termos_texto`).
 
 Este módulo não decide nem consulta: valida a forma, lê, sincroniza e escreve.
 """
@@ -261,7 +261,7 @@ def le(textos, caminhos):
     de consultas; ProtocoloInvalido no arquivo de termos."""
     if textos is None:
         return []
-    from ..flexao import le_termos_texto                            # noqa: PLC0415
+    from ..dominio.termos import le_termos_texto                            # noqa: PLC0415
     nome_c, nome_t = _nomes(caminhos)
     consultas = _le_consultas(textos.consultas, nome_c)
     termos, _ = le_termos_texto(textos.termos, f"arquivo de termos ({nome_t})")

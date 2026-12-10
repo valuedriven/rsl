@@ -11,7 +11,7 @@ import io
 import pathlib
 import tempfile
 
-from .. import gramatica as G
+from ..dominio.fontes import I_BD
 from ..config import Configuracao, relativo
 from ..dados import (CMD_IMPORTAR, cmd_pendencias, le_json, le_registro, problemas_citacoes_execucoes,
                      problemas_registro)
@@ -166,7 +166,7 @@ def casos(ctx, g):
     def outra_bd(sigla):
         """BDn de uma base diferente da de `sigla` (com uma só base, um BDn inexistente)."""
         return next((x for x in bds if x != bd_de[sigla]),
-                    f"{G.I_BD.prefixo}{len(bds) + 1}")
+                    f"{I_BD.prefixo}{len(bds) + 1}")
 
     alvo = [siglas[k % len(siglas)] for k in range(4)]
     bd_de = dict(zip(siglas, bds))

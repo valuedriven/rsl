@@ -5,7 +5,7 @@ com a evidência e não substitui a decisão do pesquisador. Evidência que salt
 intermediária da cadeia da busca sai como `indeterminada`, com as evidências conflitantes.
 """
 
-from .. import gramatica as G
+from .. import adaptadores as A
 from .. import config as _config
 from ..config import ARQUIVOS_DO_PROTOCOLO
 
@@ -67,7 +67,7 @@ def evidencia(ctx, d=None):
     for chave in ("protocolo.sementes", "protocolo.guia"):
         acrescenta("M3/E1", chave, cfg.caminho(chave))
     for base in (d or {}).get("bases", []):
-        for papel in G.ARQUIVOS_DA_PASTA:
+        for papel in A.ARQUIVOS_DA_PASTA:
             acrescenta("M3/E1", "execucao.buscas",
                        cfg.raiz / cfg.arquivo_da_base(base["sigla"], papel))
 

@@ -13,14 +13,14 @@ pesquisador. Os domínios dos dois campos são conferidos na leitura do registro
 (`registro.le`).
 """
 
-from .. import gramatica as G
+from ..dominio.controle_terminologico import LINHAS_CT, R_DESCRITORES, R_RELACIONADOS
 from ..config import relativo
 from ..markdown import normaliza_termo
 from . import registro as R
 
-ROTULO = {r.interno: r.texto for r in G.LINHAS_CT}
-_LINHA_DA_RECOMENDACAO = {R.REC_DESCRITOR: G.R_DESCRITORES.interno,
-                          R.REC_SINONIMO: G.R_RELACIONADOS.interno}
+ROTULO = {r.interno: r.texto for r in LINHAS_CT}
+_LINHA_DA_RECOMENDACAO = {R.REC_DESCRITOR: R_DESCRITORES.interno,
+                          R.REC_SINONIMO: R_RELACIONADOS.interno}
 
 
 def aceito(tabela):

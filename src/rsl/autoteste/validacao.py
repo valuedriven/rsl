@@ -17,9 +17,12 @@ import tempfile
 import tomllib
 import types
 
-from .. import gramatica as G
+from ..dominio.controle_terminologico import (D_MODO, LINHAS_CT, MARCADOR_IDIOMA,
+                                              MODO_AUTOMATICO, MODO_MANUAL,
+                                              R_DESCRITORES, R_LIVRE, R_RELACIONADOS,
+                                              SEM_EQUIVALENTE, instrumentos_do_termo)
+from ..termos import esquema as TE
 from ..erros import FonteExterna
-from ..leitura import instrumentos_do_termo
 from ..markdown import normaliza
 from ..saida import Saida
 from ..termos import registro as R
@@ -128,7 +131,7 @@ def casos(ctx, g):
         sigla = multi["sigla"]
         base = "https://exemplo.invalid/servico/"
         mutante = DP.copia(D)
-        DP.instrumento(mutante, sigla)["caminho"] = f"{base}{G.MARCADOR_IDIOMA}/services.php"
+        DP.instrumento(mutante, sigla)["caminho"] = f"{base}{MARCADOR_IDIOMA}/services.php"
         dm = DP.com_dados(ctx, mutante).protocolo()
         fid_m = dm["instrumentos"][sigla]["facetas"][0]
         for idioma in multi["idiomas"]:
@@ -141,7 +144,7 @@ def casos(ctx, g):
                                 for e in enderecos),
                     f"instrumento {sigla}, idioma {idioma}: {enderecos}")
     unico = next((i for i in d["instrumentos"].values()
-                  if G.MARCADOR_IDIOMA not in i["caminho"]), None)
+                  if MARCADOR_IDIOMA not in i["caminho"]), None)
     if unico is None:
         g.falha("endereço único: nenhum instrumento sem marcador no Caminho")
     else:
@@ -153,9 +156,9 @@ def casos(ctx, g):
 
     # Modo manual, sobre cópia do dado: o primeiro instrumento da faceta troca de modo.
     sigla = por_faceta[fid][0]["sigla"]
-    modo_doc = {v: c for c, v in G.D_MODO.valores.items()}
-    novo = G.MODO_AUTOMATICO if d["instrumentos"][sigla]["modo"] == G.MODO_MANUAL \
-        else G.MODO_MANUAL
+    modo_doc = {v: c for c, v in D_MODO.valores.items()}
+    novo = MODO_AUTOMATICO if d["instrumentos"][sigla]["modo"] == MODO_MANUAL \
+        else MODO_MANUAL
     mutante = DP.copia(D)
     DP.instrumento(mutante, sigla)["modo"] = modo_doc[novo]
     dm = DP.com_dados(ctx, mutante).protocolo()
@@ -551,7 +554,7 @@ def classificacao(ctx, g):
     from ..termos import decisao as D                               # noqa: PLC0415
     from . import registro_coerente, resultado                      # noqa: PLC0415
     t, d = DP.dados(ctx), ctx.protocolo()
-    livre, desc, rel = (r.interno for r in G.LINHAS_CT)
+    livre, desc, rel = (r.interno for r in LINHAS_CT)
     f = next((x for x in d["tabelas"] for i in d["idiomas"] if x["linhas"][i][livre]), None)
     if f is None:
         g.falha("nenhum termo em 'Termo livre'")
@@ -651,7 +654,7 @@ def classificacao(ctx, g):
              (repr(termo), "não há `aceite_ReT = true` + `descritor`"))
     g.espera("`aceite_ReT = true` + `descritor` ainda em Termo livre", DP.igual(t), t,
              com(recomendacao="descritor", aceite_ReT=True), REP,
-             (repr(termo), f"a linha esperada é {G.R_DESCRITORES.texto!r}"))
+             (repr(termo), f"a linha esperada é {R_DESCRITORES.texto!r}"))
     cod, msgs = resultado(lambda: com(recomendacao="descritor", aceite_ReT=True)(movido))
     g.testa("`aceite_ReT = true` + `descritor` na linha de descritores: nenhuma reprovação de "
             "classificação, só a STR em outra ordem",
@@ -670,7 +673,7 @@ def classificacao(ctx, g):
                     for x in relatos(ctx_e, ctx_e.protocolo())), f"{cod.name} {msgs[:2]}")
     g.espera("`aceite_ReT = true` + `descritor` em 'Termos sinônimos ou relacionados'", editorial, t,
              com(recomendacao="descritor", aceite_ReT=True), REP,
-             (repr(termo), f"a linha esperada é {G.R_DESCRITORES.texto!r}"))
+             (repr(termo), f"a linha esperada é {R_DESCRITORES.texto!r}"))
     tabs_r = [({**ident, "recomendacao": "sinônimo", "aceite_ReT": True}
                if R.chave_de(x) == R.chave_de(ident) else x) for x in base]
     ctx_r = ctx.com_validacao(escreve(tabs_r))
@@ -869,8 +872,8 @@ def estruturais(ctx, g):
     texto = "\n".join(linhas)
     f = d["tabelas"][0]
     i = d["idiomas"][0]
-    contagem = ", ".join(f"{r.texto} {len(f['linhas'][i][r.interno])}" for r in G.LINHAS_CT)
-    vazias = any(not f["linhas"][i][r.interno] for r in G.LINHAS_CT)
+    contagem = ", ".join(f"{r.texto} {len(f['linhas'][i][r.interno])}" for r in LINHAS_CT)
+    vazias = any(not f["linhas"][i][r.interno] for r in LINHAS_CT)
     g.testa("conferência estrutural: contagem por linha e células vazias",
             contagem in texto and (not vazias or "células vazias" in texto), contagem)
 
@@ -879,7 +882,7 @@ def estruturais(ctx, g):
     # taxonomía es) é outra forma e não é relatada.
     from .. import coerencia as CO                                  # noqa: PLC0415
     nativa, outra = d["idiomas"][0], d["idiomas"][-1]
-    livre, rel = G.R_LIVRE.interno, G.R_RELACIONADOS.interno
+    livre, rel = R_LIVRE.interno, R_RELACIONADOS.interno
 
     def com_par(forma_nativa, forma_outra):
         dc = copy.deepcopy(d)
@@ -890,8 +893,8 @@ def estruturais(ctx, g):
     iguais = CO.formas_entre_idiomas(com_par("forma do autoteste", "forma do autoteste"))
     g.testa("conferência entre idiomas: a mesma grafia em linhas diferentes é relatada, com "
             "a grafia e a linha de cada idioma",
-            any("'forma do autoteste'" in x and G.R_LIVRE.texto in x
-                and G.R_RELACIONADOS.texto in x for x in iguais), f"{iguais}")
+            any("'forma do autoteste'" in x and R_LIVRE.texto in x
+                and R_RELACIONADOS.texto in x for x in iguais), f"{iguais}")
     acentos = CO.formas_entre_idiomas(com_par("taxonomia do autoteste",
                                               "taxonomía do autoteste"))
     g.testa("conferência entre idiomas: a grafia que só difere no acento é outra forma, e "
@@ -991,7 +994,7 @@ def orientacao(ctx, g):
     # Ponta a ponta: o termo da STR retirado da lista de uma base chega a `problemas_bases`
     # com o tipo "fora da lista" e a sigla, e a orientação nomeia a estratégia da base.
     from ..adaptadores import da_base                                 # noqa: PLC0415
-    from ..flexao import le_excecoes                               # noqa: PLC0415
+    from ..dominio.termos import le_excecoes                               # noqa: PLC0415
     from ..cobertura import cobertura_base                         # noqa: PLC0415
     d = ctx.protocolo()
     excecoes = le_excecoes(ctx)
@@ -1043,7 +1046,7 @@ def relato_da_classificacao(ctx, g):
     from . import registro_coerente                                # noqa: PLC0415
 
     d = ctx.protocolo()
-    rel = G.R_RELACIONADOS.interno
+    rel = R_RELACIONADOS.interno
     f = next((x for x in d["tabelas"] for i in d["idiomas"] if x["linhas"][i][rel]), None)
     if f is None:
         g.falha("nenhum termo em 'Termos sinônimos ou relacionados'")
@@ -1101,7 +1104,7 @@ def relato_da_classificacao(ctx, g):
             "(o caso falharia)",
             sorted(secao(c_aceito, sem_a_regra)[0]) != sorted(da_classificacao(c_aceito)))
 
-    livre = G.R_LIVRE.interno
+    livre = R_LIVRE.interno
     fl = next((x for x in d["tabelas"] for i in d["idiomas"] if x["linhas"][i][livre]), None)
     if fl is None:
         g.falha("nenhum termo em 'Termo livre'")
@@ -1667,7 +1670,7 @@ def congelamento(ctx, g):
 
 
 # ----------------------------------------------------- comandos validar e buscar
-def marca_celula(D, d, fid, linha, idioma, valor=G.SEM_EQUIVALENTE):
+def marca_celula(D, d, fid, linha, idioma, valor=SEM_EQUIVALENTE):
     """Cópia de `D` (o dado do protocolo) com a célula (faceta, linha interna, idioma) do
     quadro trocada por `valor`: uma lista de termos, um elemento só, ou "" (lista vazia)."""
     termos = ([valor] if valor else []) if isinstance(valor, str) else list(valor)
@@ -1696,7 +1699,7 @@ def _acrescenta_idioma_vazio(D, idioma):
     """
     m = DP.copia(D)
     for q in m["controle_terminologico"]["quadros"]:
-        for r in G.LINHAS_CT:
+        for r in LINHAS_CT:
             q[r.interno][idioma] = []
     return m
 
@@ -1961,7 +1964,7 @@ def comando(ctx, g):
             f"{contagens[:5]}… esperado {esperado[:5]}…")
 
     # Ações pendentes no quadro e código da fase 1.
-    livre = G.R_LIVRE.interno
+    livre = R_LIVRE.interno
     f = next(x for x in d["tabelas"] for i in d["idiomas"] if x["linhas"][i][livre])
     idioma = next(i for i in d["idiomas"] if f["linhas"][i][livre])
     termo = f["linhas"][idioma][livre][0]
@@ -1976,8 +1979,8 @@ def comando(ctx, g):
     g.testa("ações sobre o quadro: substituir pelo termo adotado e, já com ele, mover de "
             "linha, no QT e idioma",
             f"substituir {termo!r} por {ajustado!r} no {f['ct']} {idioma}" in acoes
-            and any(x.startswith(f"mover {ajustado!r} de {G.R_LIVRE.texto!r} para "
-                                 f"{G.R_DESCRITORES.texto!r}") for x in acoes), f"{acoes}")
+            and any(x.startswith(f"mover {ajustado!r} de {R_LIVRE.texto!r} para "
+                                 f"{R_DESCRITORES.texto!r}") for x in acoes), f"{acoes}")
     cod, out = _quieto(lambda: V.listagem(ctx.com_validacao(escreve(tabs)), d, tabs))
     g.testa("listagem: a fase 1 que reprova dá REPROVADO, e as ações aparecem",
             cod == Saida.REPROVADO and "substituir" in out, f"{cod}")
@@ -2035,12 +2038,12 @@ def comando(ctx, g):
     # Instrumento Manual: pendência derivada do protocolo, sem consulta.
     from ..dados import cmd_pendencias                              # noqa: PLC0415
     sigla = insts[0]["sigla"]
-    modo_doc = {v: c for c, v in G.D_MODO.valores.items()}
+    modo_doc = {v: c for c, v in D_MODO.valores.items()}
     manual = DP.dados(ctx)
-    DP.instrumento(manual, sigla)["modo"] = modo_doc[G.MODO_MANUAL]
+    DP.instrumento(manual, sigla)["modo"] = modo_doc[MODO_MANUAL]
     ctx_m = DP.com_dados(ctx, manual)
     dm = ctx_m.protocolo()
-    if dm["instrumentos"][sigla]["modo"] != G.MODO_MANUAL:
+    if dm["instrumentos"][sigla]["modo"] != MODO_MANUAL:
         g.falha("instrumento Manual: a cópia do protocolo não mudou o modo")
         return
     tabs = R.sincroniza(dm, [])
@@ -2070,7 +2073,7 @@ def manifesto(ctx, g):
     """O gancho de falha, o manifesto passivo em `[temporarios] pasta` e o caminho manual do
     termo interrompido: nada de rede além das respostas em memória."""
     from ..config import Configuracao                            # noqa: PLC0415
-    from ..leitura import lingua_nativa                          # noqa: PLC0415
+    from ..dominio.controle_terminologico import lingua_nativa  # noqa: PLC0415
     from ..termos import consulta as C                          # noqa: PLC0415
     from ..termos import manifesto as M                         # noqa: PLC0415
     from ..integracoes import tematres as T                          # noqa: PLC0415
@@ -2304,7 +2307,7 @@ def edicao(ctx, g):
     d = ctx.protocolo()
     gravar = types.SimpleNamespace(gravar=True, listar=False)
     base = R.le(ctx.texto_validacao, ctx.caminhos_termos)
-    livre, desc = G.R_LIVRE.interno, G.R_DESCRITORES.interno
+    livre, desc = R_LIVRE.interno, R_DESCRITORES.interno
     f = next(x for x in d["tabelas"] for i in d["idiomas"]
              if x["linhas"][i][livre] and x["linhas"][i][desc])
     idioma = next(i for i in d["idiomas"] if f["linhas"][i][livre] and f["linhas"][i][desc])
@@ -2541,15 +2544,15 @@ def fases(ctx, g):
     """Fase 2 sobre quadros em memória (plural entre singulares, hífen divergente, caixa,
     número indecidível) e no quadro corrente sem gravar; fase 3 sobre respostas em memória
     (candidatos com identificador, tipo e grupo; sem candidato; 429) sem gravar nada."""
-    from ..flexao import le_excecoes                                # noqa: PLC0415
+    from ..dominio.termos import le_excecoes                                # noqa: PLC0415
     from ..termos import consulta as C                              # noqa: PLC0415
     from ..termos import idiomas as I                               # noqa: PLC0415
     from ..termos import validacao as V                             # noqa: PLC0415
     from ..termos.padronizacao import propostas                     # noqa: PLC0415
 
     def quadro(termos, idioma="pt"):
-        linhas = {r.interno: [] for r in G.LINHAS_CT}
-        linhas[G.R_LIVRE.interno] = termos
+        linhas = {r.interno: [] for r in LINHAS_CT}
+        linhas[R_LIVRE.interno] = termos
         return {"idiomas": [idioma], "tabelas": [{"id": "FCT1", "ct": "QT1",
                                                   "linhas": {idioma: linhas},
                                                   "termos": {idioma: termos}}]}
@@ -2708,10 +2711,10 @@ def padronizacao_aplicada(ctx, g):
     forma já no QT (a listagem diz que fica a decidir à mão). Cada regra tem um caso que
     falha quando ela é desligada. Também o plural com exceção declarada, apontado porque o
     controle não usa o arquivo de flexões."""
-    from ..flexao import formas, le_excecoes                        # noqa: PLC0415
+    from ..dominio.termos import formas, le_excecoes                        # noqa: PLC0415
     from ..geracao import diferencas, regrava_toml                  # noqa: PLC0415
     from .. import arquivos as A                                    # noqa: PLC0415
-    from ..leitura import lingua_nativa                             # noqa: PLC0415
+    from ..dominio.controle_terminologico import lingua_nativa  # noqa: PLC0415
     from ..termos import padronizacao as P                          # noqa: PLC0415
     from ..termos import quadro as Q                                # noqa: PLC0415
     from ..integracoes import tematres as T                              # noqa: PLC0415
@@ -2719,11 +2722,11 @@ def padronizacao_aplicada(ctx, g):
 
     # O controle terminológico não usa o arquivo de flexões (decisão de 2026-12-07): o plural
     # com exceção declarada é apontado.
-    linhas = {r.interno: [] for r in G.LINHAS_CT}
-    linhas[G.R_LIVRE.interno] = ["teaching methods", "didactics"]
+    linhas = {r.interno: [] for r in LINHAS_CT}
+    linhas[R_LIVRE.interno] = ["teaching methods", "didactics"]
     dq = {"idiomas": ["en"], "tabelas": [{"id": "FCT1", "ct": "QT1", "linhas": {"en": linhas},
-                                          "termos": {"en": linhas[G.R_LIVRE.interno]}}]}
-    exc = {("teaching methods", "en"): {"tipo": G.EXC_IRREGULAR,
+                                          "termos": {"en": linhas[R_LIVRE.interno]}}]}
+    exc = {("teaching methods", "en"): {"tipo": TE.EXC_IRREGULAR,
                                         "formas": ["teaching methodss"]}}
     try:
         do_projeto = le_excecoes(ctx)
@@ -2748,8 +2751,8 @@ def padronizacao_aplicada(ctx, g):
     from ..markdown import normaliza as normaliza_geral             # noqa: PLC0415
 
     def quadro_h(termos):
-        lh = {r.interno: [] for r in G.LINHAS_CT}
-        lh[G.R_LIVRE.interno] = termos
+        lh = {r.interno: [] for r in LINHAS_CT}
+        lh[R_LIVRE.interno] = termos
         return {"idiomas": ["pt"], "tabelas": [{"id": "FCT1", "ct": "QT1",
                                                 "linhas": {"pt": lh}, "termos": {"pt": termos}}]}
 
@@ -2778,10 +2781,10 @@ def padronizacao_aplicada(ctx, g):
     texto_c = texto_completo(ctx)
     dc = DP.com_dados(ctx, texto_c).protocolo()
     nativa = lingua_nativa(dc["idiomas"])
-    livre, rel = G.R_LIVRE.interno, G.R_RELACIONADOS.interno
+    livre, rel = R_LIVRE.interno, R_RELACIONADOS.interno
     excecoes = V._excecoes(ctx)          # o mesmo que o comando usa
     todos = {normaliza(t) for f in dc["tabelas"] for i in dc["idiomas"]
-             for c in G.LINHAS_CT for t in f["linhas"][i][c.interno]}
+             for c in LINHAS_CT for t in f["linhas"][i][c.interno]}
 
     def plural_de(t):
         try:

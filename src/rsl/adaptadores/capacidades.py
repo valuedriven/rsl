@@ -8,7 +8,8 @@ plural e o teto completam a validação do que o adaptador declara.
 
 import re
 
-from .. import gramatica as G
+from ..dominio.revocacao import T_R_ESCADA
+from . import esquema as A
 from ..erros import ProtocoloInvalido
 
 
@@ -21,7 +22,7 @@ def _capacidade(fonte, nome):
 def _capacidade_ativa(fonte, nome):
     """O adaptador aplica só a capacidade de estado `medido` ou `documentado`."""
     item = _capacidade(fonte, nome)
-    return bool(item) and item["estado"] in G.ESTADOS_APLICAVEIS
+    return bool(item) and item["estado"] in A.ESTADOS_APLICAVEIS
 
 
 def sem_lastro(fonte, nome, uso):
@@ -64,7 +65,7 @@ def _exige_capacidade(fonte, nome, uso, faltas=None):
         if falta not in faltas:
             faltas.append(falta)
         return
-    raise ProtocoloInvalido(G.T_ADAPTADOR_CAPACIDADES.get(nome, G.T_ADAPTADOR),
+    raise ProtocoloInvalido(A.T_ADAPTADOR_CAPACIDADES.get(nome, A.T_ADAPTADOR),
                             mensagem_sem_lastro([falta], fonte["sigla"]), fonte["doc"])
 
 
@@ -85,12 +86,12 @@ def _forma_do_texto(texto, onde, doc):
         if cercado:
             continue
         if re.match(r"^#{1,6}\s", linha):
-            raise ProtocoloInvalido(G.FR_PROSA, f"{onde}, linha {n}: título "
+            raise ProtocoloInvalido(A.FR_PROSA, f"{onde}, linha {n}: título "
                                                 f"{linha.strip()[:60]!r} quebraria o "
                                                 f"esqueleto: o título é gerado", doc)
-        if linha.strip().startswith(G.LINHA_EXECUCAO):
-            raise ProtocoloInvalido(G.FR_PROSA, f"{onde}, linha {n}: a linha "
-                                                f"`{G.LINHA_EXECUCAO}` só vem da fonte "
+        if linha.strip().startswith(A.LINHA_EXECUCAO):
+            raise ProtocoloInvalido(A.FR_PROSA, f"{onde}, linha {n}: a linha "
+                                                f"`{A.LINHA_EXECUCAO}` só vem da fonte "
                                                 f"(`[execucao] forma`)", doc)
 
 
@@ -100,7 +101,7 @@ def _valida_adaptador(dado, nomes, doc):
     ou de `[[regras_de_montagem]]` (o esquema fechado já exigiu `elemento` e recusou
     `estado` declarado)."""
     for cap, item in (dado.get("adaptador") or {}).items():
-        if cap not in G.CAPACIDADES:
+        if cap not in A.CAPACIDADES:
             continue                    # o esquema fechado já reprovou
         elemento_existente(cap, item["elemento"], nomes, doc)
 
@@ -108,7 +109,7 @@ def _valida_adaptador(dado, nomes, doc):
 def elemento_existente(cap, elemento, nomes, doc):
     """O elemento que sustenta a capacidade existe. Nomeada para que o autoteste a desligue."""
     if elemento not in nomes:
-        raise ProtocoloInvalido(G.T_ADAPTADOR_CAPACIDADES[cap],
+        raise ProtocoloInvalido(A.T_ADAPTADOR_CAPACIDADES[cap],
                                 f"{cap!r}: `elemento` {elemento!r} não existe em [[sintaxe]] "
                                 f"nem em [[regras_de_montagem]]", doc)
 
@@ -120,7 +121,7 @@ def capacidades_calculadas(dado, situacao, sondagem_de):
     for cap, item in (dado.get("adaptador") or {}).items():
         el = item["elemento"]
         sit = situacao[el]
-        saida[cap] = {"estado": G.ESTADO_DA_SITUACAO[sit], "elemento": el, "situacao": sit,
+        saida[cap] = {"estado": A.ESTADO_DA_SITUACAO[sit], "elemento": el, "situacao": sit,
                       "sondagem": sondagem_de.get(el)}
     return saida
 
@@ -129,7 +130,7 @@ def _valida_variantes(variantes, escada, sintaxe, doc):
     """Cada variante: título único, degrau da escada do protocolo e da classe (só nas classes
     que o exigem), disparo da classe, categoria do degrau sustentada na base e forma sem
     título. O tipo e o domínio dos campos já vêm do esquema."""
-    T = G.T_VARIANTES
+    T = A.T_VARIANTES
     degraus = {x["degrau"]: x for x in (escada or [])}
     sustentadas = {s["categoria"] for s in sintaxe if s["situacao"] != "inexistente"}
     titulos = []
@@ -139,11 +140,11 @@ def _valida_variantes(variantes, escada, sintaxe, doc):
             raise ProtocoloInvalido(T, f"{onde}: `titulo` repetido", doc)
         titulos.append(v["titulo"])
         classe, degrau = v["classe"], v.get("degrau")
-        admitidos = G.DISPAROS_DA_CLASSE[classe]
+        admitidos = A.DISPAROS_DA_CLASSE[classe]
         if v["disparo"] not in admitidos:
             raise ProtocoloInvalido(T, f"{onde}: `disparo` {v['disparo']!r} incoerente com a "
                                        f"classe {classe!r}; admitidos: {list(admitidos)}", doc)
-        if classe not in G.CLASSES_COM_DEGRAU:
+        if classe not in A.CLASSES_COM_DEGRAU:
             if degrau is not None:
                 raise ProtocoloInvalido(T, f"{onde}: `degrau` proibido na classe {classe!r}",
                                         doc)
@@ -155,7 +156,7 @@ def _valida_variantes(variantes, escada, sintaxe, doc):
             if escada is None:
                 raise ProtocoloInvalido(T, f"{onde}: `degrau` {degrau!r} sem escada: "
                                            f"`[protocolo] revocacao` não traz a "
-                                           f"'{G.T_R_ESCADA.exibicao}'", doc)
+                                           f"'{T_R_ESCADA.exibicao}'", doc)
             if degrau not in da_classe:
                 raise ProtocoloInvalido(T, f"{onde}: `degrau` {degrau!r} fora da escada da "
                                            f"classe {classe!r}; admitidos: {da_classe}", doc)
@@ -171,26 +172,26 @@ def _valida_variantes(variantes, escada, sintaxe, doc):
 def _plural(cobertura, idiomas_base, doc):
     """{idioma: valor} do plural, único ou por idioma."""
     plural = cobertura["plural"]
-    dominio = G.D_PLURAL_F.dominio
+    dominio = A.D_PLURAL_F.dominio
     if isinstance(plural, str):
         if plural not in dominio:
-            raise ProtocoloInvalido(G.D_PLURAL_F, f"plural {plural!r} fora do domínio; "
+            raise ProtocoloInvalido(A.D_PLURAL_F, f"plural {plural!r} fora do domínio; "
                                                   f"admitidos: {list(dominio)}", doc)
         return {i: plural for i in idiomas_base}
     fora = {k: v for k, v in plural.items() if v not in dominio}
     if fora:
-        raise ProtocoloInvalido(G.D_PLURAL_F, f"plural {fora} fora do domínio; admitidos: "
+        raise ProtocoloInvalido(A.D_PLURAL_F, f"plural {fora} fora do domínio; admitidos: "
                                               f"{list(dominio)}", doc)
     faltam = [i for i in idiomas_base if i not in plural]
     if faltam:
-        raise ProtocoloInvalido(G.D_PLURAL_F, f"plural sem valor para {faltam}", doc)
+        raise ProtocoloInvalido(A.D_PLURAL_F, f"plural sem valor para {faltam}", doc)
     return {i: plural[i] for i in idiomas_base}
 
 
 def _teto(valor, doc):
-    if valor == G.TETO_NENHUM:
+    if valor == A.TETO_NENHUM:
         return None
     if isinstance(valor, int) and valor > 0:
         return valor
-    raise ProtocoloInvalido(G.D_TETO_F, f"teto {valor!r} não é inteiro positivo de "
-                                        f"caracteres nem {G.TETO_NENHUM!r}", doc)
+    raise ProtocoloInvalido(A.D_TETO_F, f"teto {valor!r} não é inteiro positivo de "
+                                        f"caracteres nem {A.TETO_NENHUM!r}", doc)

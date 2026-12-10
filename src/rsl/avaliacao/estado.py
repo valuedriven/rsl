@@ -10,7 +10,7 @@ import json
 import re
 
 from .. import config as _config
-from .. import gramatica as G
+from .. import adaptadores as A
 from ..erros import ConfiguracaoInvalida, DadosInvalidos, ProtocoloInvalido
 from ..saida import Saida, mais_grave
 from . import etapa as E
@@ -84,7 +84,7 @@ def artefatos(ctx, d=None):
             if completo == "execucao.buscas" and d is not None:
                 # A pasta de cada base: os quatro arquivos de nome fixo, um item cada.
                 for nome in nomes:
-                    for arq in G.NOMES_DA_PASTA:
+                    for arq in A.NOMES_DA_PASTA:
                         p = cfg.raiz / nome / arq
                         saida.append({"secao": secao, "chave": completo, "rotulo": arq,
                                       "caminho": cfg.relativo(p), "estado": _status(p),
@@ -227,7 +227,7 @@ def _estado_componente(c, art, execs, mets, defasados=(), sem_dado=()):
         return "ok" if execs.get("itens") else "ausente"
     if apuracao == "procedimento":
         procs = [a for a in art if a["chave"] == "execucao.buscas"
-                 and a.get("rotulo") == G.arquivo("procedimento")]
+                 and a.get("rotulo") == A.arquivo("procedimento")]
         return "ok" if procs and all(a["estado"] == "presente" for a in procs) else "ausente"
     if c.get("fonte") == "artefato":
         achados = [a for a in art if a["chave"] == c.get("chave")]

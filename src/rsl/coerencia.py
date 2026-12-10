@@ -13,17 +13,21 @@ import pathlib
 import re
 
 from . import config as _config
-from . import gramatica as G
+from .dominio.controle_terminologico import (LINHAS, LINHAS_CT, R_DESCRITORES,
+                                             R_RELACIONADOS, SEM_EQUIVALENTE,
+                                             lingua_nativa)
+from .dominio.criterios import COLUNA_JUSTIFICATIVA
+from .dominio.expressoes import PAPEL_EXECUTADA
+from . import adaptadores as AD
 from . import achados as A
 from .achados import Problema, Relato
 from .cobertura import (cobertura_por_faceta, listas_a_mao, cobertura_base, maior_consulta,
                         subsumidos_na_base)
 from .erros import DadosInvalidos, ProtocoloInvalido
 from .adaptadores import da_base
-from .flexao import le_excecoes, orfas, relatos_de_contagem
+from .dominio.termos import le_excecoes, orfas, relatos_de_contagem
 from .geracao import candidatos, problemas_atribuicao, problemas_str
-from .leitura import (LINHAS, confere_referencia_curta, lingua_nativa,
-                      referencia_curta_sugerida)
+from .dominio.sementes import confere_referencia_curta, referencia_curta_sugerida
 from .markdown import normaliza, normaliza_termo
 from .saida import Saida, mais_grave
 
@@ -40,7 +44,7 @@ def coerencia_expressoes(d):
     """Relações entre as expressões, sem valor esperado: âncoras e executada."""
     problemas = []
     p = d["papeis"]
-    comp, exec_ = d["expressoes"], p[G.PAPEL_EXECUTADA]
+    comp, exec_ = d["expressoes"], p[PAPEL_EXECUTADA]
     existentes = {s["id"] for s in d["strings"].values()}
     if p["ancoras_sem_string"]:
         return [f"âncoras {p['ancoras_sem_string']} não são facetas com string no protocolo"]
@@ -307,15 +311,15 @@ def divergencias_estritas(d, tabelas):
             for c in LINHAS:
                 for termo in f["linhas"][i][c]:
                     e = esperada(mapa, f["id"], i, termo)
-                    if c == G.R_DESCRITORES.interno:
-                        if e == G.R_DESCRITORES.interno:
+                    if c == R_DESCRITORES.interno:
+                        if e == R_DESCRITORES.interno:
                             continue
                         motivo = ("não há `aceite_ReT = true` + `descritor` para o termo"
                                   if e is None
                                   else f"a linha esperada é {ROTULO[e]!r}")
                         saida.append(f"faceta {f['id']} {i}: {termo!r} na linha "
                                      f"{ROTULO[c]!r} do {f['ct']}; {motivo} ({origem})")
-                    elif e == G.R_DESCRITORES.interno:
+                    elif e == R_DESCRITORES.interno:
                         saida.append(f"faceta {f['id']} {i}: {termo!r} na linha "
                                      f"{ROTULO[c]!r} do {f['ct']}; a linha esperada é "
                                      f"{ROTULO[e]!r} ({origem})")
@@ -560,7 +564,7 @@ def fora_da_pasta(ctx, d):
 def problemas_pastas(ctx, d):
     """A pasta de cada base fechada, e a pasta das bases só com pastas de base, como
     problemas: o da base reprova só a base; o da pasta das bases, o projeto."""
-    nomes = ", ".join(G.NOMES_DA_PASTA)
+    nomes = ", ".join(AD.NOMES_DA_PASTA)
     saida = []
     for sigla, caminho in fora_da_pasta(ctx, d):
         if sigla:
@@ -585,8 +589,8 @@ def conferir(ctx):
     # A string só pode usar termo das linhas do QT da própria faceta que compõem a STR — as
     # três do quadro. É a remissão que impede string e vocabulário de divergirem em silêncio.
     # Não há mínimo de termos por string (retirado em 2026-11-24).
-    rotulos = (", ".join(repr(r.texto) for r in G.LINHAS_CT[:-1]) +
-               f" e {G.LINHAS_CT[-1].texto!r}")
+    rotulos = (", ".join(repr(r.texto) for r in LINHAS_CT[:-1]) +
+               f" e {LINHAS_CT[-1].texto!r}")
     quadro = {f["id"]: {normaliza_termo(x) for x in candidatos(f, d["idiomas"])}
               for f in d["tabelas"]}
     for n, s in d["strings"].items():
@@ -605,7 +609,7 @@ def conferir(ctx):
 
     # Justificativa é afirmação de decisão: célula vazia, só com espaço ou com traço não a
     # contém. A conferência garante que existe; não avalia o conteúdo.
-    coluna = G.T_CRITERIOS.colunas[G.COL_CRIT_JUST]
+    coluna = COLUNA_JUSTIFICATIVA
     for c in d["criterios"]:
         if not c["justificativa"].strip(" \t-–—"):
             problemas.append(f"critério {c['id']} sem justificativa (coluna "
@@ -681,14 +685,14 @@ def relatos_classificacao(ctx, d):
             for c in LINHAS:
                 for termo in f["linhas"][i][c]:
                     e = esperada(mapa, f["id"], i, termo)
-                    if c == G.R_DESCRITORES.interno or e == G.R_DESCRITORES.interno:
+                    if c == R_DESCRITORES.interno or e == R_DESCRITORES.interno:
                         continue                    # divergência estrita, tratada acima
-                    if e == G.R_RELACIONADOS.interno and c != G.R_RELACIONADOS.interno:
+                    if e == R_RELACIONADOS.interno and c != R_RELACIONADOS.interno:
                         saida.append(
                             f"faceta {f['id']} {i}: {termo!r} em {ROTULO[c]!r} do {f['ct']}; "
                             f"o aceite `true` + `sinônimo` recomenda {ROTULO[e]!r} — posição "
                             f"editorial, não reprova")
-                    elif (c == G.R_RELACIONADOS.interno and e is None
+                    elif (c == R_RELACIONADOS.interno and e is None
                           and (f["id"], i, normaliza_termo(termo)) not in aceitos):
                         saida.append(
                             f"faceta {f['id']} {i}: {termo!r} em {ROTULO[c]!r} do {f['ct']}; "
@@ -762,7 +766,7 @@ def relatos_estruturais(d):
             vazias = [ROTULO[c] for c in LINHAS if not f["linhas"][i][c] and c not in marcadas]
             extra = f"; células vazias: {', '.join(vazias)}" if vazias else ""
             if marcadas:
-                extra += (f"; células sem equivalente ({G.SEM_EQUIVALENTE}): "
+                extra += (f"; células sem equivalente ({SEM_EQUIVALENTE}): "
                           f"{', '.join(ROTULO[c] for c in LINHAS if c in marcadas)}")
             saida.append(f"{f['ct']} {i}: {contagem}{extra}")
     saida += formas_entre_idiomas(d)
@@ -812,7 +816,7 @@ def relatos(ctx, d, estrutural=True):
         maior = maior_consulta(base)
         if base["declaracao"].get("teto") is None and maior:
             n, ident, rotulo = maior
-            saida.append(Relato(f"{sigla}: teto de caracteres {G.TETO_NENHUM!r}; a maior "
+            saida.append(Relato(f"{sigla}: teto de caracteres {AD.TETO_NENHUM!r}; a maior "
                                 f"consulta executável tem {n} caracteres ({ident}, "
                                 f"{rotulo[:50]!r})", A.TETO, sigla))
         for fid, c in cobertura_por_faceta(base, d, excecoes).items():

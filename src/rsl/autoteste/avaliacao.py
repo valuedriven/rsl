@@ -6,7 +6,9 @@ são no dado TOML em memória, gerado da estrutura corrente — não em literais
 
 import tomllib
 
-from .. import gramatica as G
+from ..dominio.esquema import AVALIACAO, valida_esquema
+from .. import adaptadores as A
+from ..avaliacao import esquema as AE
 from ..avaliacao import comandos as C
 from ..avaliacao import etapa as E
 from ..avaliacao import estado as S
@@ -16,7 +18,6 @@ from ..avaliacao import rubrica as RUB
 from ..config import Configuracao
 from ..contexto import Contexto
 from ..erros import DadosInvalidos, ProtocoloInvalido
-from ..gramatica import valida_esquema
 from ..saida import Saida
 from . import dado_protocolo as DP
 
@@ -179,21 +180,21 @@ def casos(ctx, g):
         if c["id"] == "PROC":
             c["caminho"] = "qualquer/caminho_de_ensaio.md"
     try:
-        valida_esquema(m, G.AVALIACAO, G.T_RAIZ_AVAL)
+        valida_esquema(m, AVALIACAO, AE.T_RAIZ_AVAL)
         recusa = ""
     except ProtocoloInvalido as e:
         recusa = str(e)
     g.testa("componente com `caminho` (forma anterior) reprova, mandando declarar a `chave`",
             "campo retirado `caminho`" in recusa and "chave" in recusa, recusa[:160])
-    retirados = dict(G.T_COMPONENTES.retirados)
-    G.T_COMPONENTES.retirados.pop("caminho")
+    retirados = dict(AE.T_COMPONENTES.retirados)
+    AE.T_COMPONENTES.retirados.pop("caminho")
     try:
-        valida_esquema(m, G.AVALIACAO, G.T_RAIZ_AVAL)
+        valida_esquema(m, AVALIACAO, AE.T_RAIZ_AVAL)
         sem_recusa = ""
     except ProtocoloInvalido as e:
         sem_recusa = str(e)
     finally:
-        G.T_COMPONENTES.retirados.update(retirados)
+        AE.T_COMPONENTES.retirados.update(retirados)
     g.testa("sem a recusa nomeada do campo `caminho`, a mensagem não mandaria declarar a "
             "`chave` (o caso falharia)",
             sem_recusa and "campo retirado `caminho`" not in sem_recusa, sem_recusa[:160])
@@ -225,7 +226,7 @@ def casos(ctx, g):
     m = _mutado(ctx)
     m["arestas"][0]["tipo"] = "depende"
     try:
-        valida_esquema(m, G.AVALIACAO, G.T_RAIZ_AVAL)
+        valida_esquema(m, AVALIACAO, AE.T_RAIZ_AVAL)
         tipo_ok = False
     except ProtocoloInvalido as e:
         tipo_ok = "tipo" in str(e) and "depende" in str(e)
@@ -235,7 +236,7 @@ def casos(ctx, g):
     m = _mutado(ctx)
     m["componentes"][0]["foo"] = "x"
     try:
-        valida_esquema(m, G.AVALIACAO, G.T_RAIZ_AVAL)
+        valida_esquema(m, AVALIACAO, AE.T_RAIZ_AVAL)
         campo_ok = False
     except ProtocoloInvalido as e:
         campo_ok = "foo" in str(e)
@@ -244,7 +245,7 @@ def casos(ctx, g):
     m = _mutado(ctx)
     del m["versao"]
     try:
-        valida_esquema(m, G.AVALIACAO, G.T_RAIZ_AVAL)
+        valida_esquema(m, AVALIACAO, AE.T_RAIZ_AVAL)
         versao_ok = False
     except ProtocoloInvalido as e:
         versao_ok = "versao" in str(e)
@@ -985,9 +986,8 @@ def panorama(ctx, g):
     g.testa("toda chave de caminho aparece no panorama", chaves <= vistas,
             f"faltam {sorted(chaves - vistas)}")
     bases = [b["sigla"] for b in ctx.protocolo()["bases"]]
-    from .. import gramatica as G                                  # noqa: PLC0415
     pastas = [x for x in s["artefatos"] if x["chave"] == "execucao.buscas"]
-    esperados = {f"{ctx.config.busca(b)}/{n}" for b in bases for n in G.NOMES_DA_PASTA}
+    esperados = {f"{ctx.config.busca(b)}/{n}" for b in bases for n in A.NOMES_DA_PASTA}
     g.testa("template {sigla} expandido: os quatro arquivos da pasta de cada base",
             {x["caminho"] for x in pastas} == esperados,
             f"{len(pastas)} itens para {len(bases)} bases; "

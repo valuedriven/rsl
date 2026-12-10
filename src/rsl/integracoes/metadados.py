@@ -25,7 +25,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-from .. import doi as _doi
+from ..dominio.comum import nome_arquivo, normaliza
 from ..arquivos import grava
 from ..erros import FonteExterna
 
@@ -71,7 +71,7 @@ def marcador(nome_json):
 def consulta(fonte, doi, abrir=None):
     """(status, corpo) da consulta de um DOI: 200 ou 404; o resto é FonteExterna."""
     f = FONTES[fonte]
-    url = f["url"].format(doi=urllib.parse.quote(_doi.normaliza(doi), safe="/"))
+    url = f["url"].format(doi=urllib.parse.quote(normaliza(doi), safe="/"))
     req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/json"})
     try:
         with (abrir or urllib.request.urlopen)(req, timeout=TIMEOUT) as r:
@@ -127,7 +127,7 @@ RESUMO = {OPENALEX: resumo_openalex, CROSSREF: resumo_crossref}
 def estado(ctx, fonte, doi):
     """O que está gravado para o DOI na fonte: ("resposta", dict), ("sem registro", None) ou
     ("não consultada", None) — esta cobre a consulta interrompida."""
-    nome = _doi.nome_arquivo(doi)
+    nome = nome_arquivo(doi)
     arq = pasta(ctx, fonte) / nome
     if arq.exists():
         return "resposta", json.loads(arq.read_text(encoding="utf-8"))
@@ -159,7 +159,7 @@ def respostas_gravadas(ctx, dois):
         if idioma:
             item["idioma"] = idioma
         if item:
-            saida[_doi.normaliza(d)] = item
+            saida[normaliza(d)] = item
     return saida
 
 
@@ -168,7 +168,7 @@ def grava_resultado(destino, doi, status, corpo):
     do DOI (e apaga o marcador de 404), ou o marcador de 404, com a data e hora. Devolve o
     arquivo gravado."""
     destino.mkdir(parents=True, exist_ok=True)
-    nome = _doi.nome_arquivo(doi)
+    nome = nome_arquivo(doi)
     if status == 404:
         agora = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
         alvo = destino / marcador(nome)

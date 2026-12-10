@@ -12,7 +12,7 @@ import dataclasses
 import io
 import tomllib
 
-from .. import gramatica as G
+from ..avaliacao import esquema as AE
 from ..avaliacao import comandos as C
 from ..avaliacao import registro as R
 from ..avaliacao import rubrica as RUB
@@ -157,7 +157,7 @@ def comando_da_aresta(ctx, g):
     g.testa("o grafo corrente, com os comandos declarados, é lido",
             not isinstance(cod, Saida) or cod != P, texto[-120:])
     g.testa("a gramática declara o conjunto fechado dos comandos",
-            set(G.COMANDOS_DE_REGENERACAO) == {"strings gerar", "base gerar",
+            set(AE.COMANDOS_DE_REGENERACAO) == {"strings gerar", "base gerar",
                                                 "catalogo gerar"})
 
 
@@ -200,7 +200,7 @@ def atualizar(ctx, g):
             f"{cod} {executados} {out[-300:]}")
     g.testa("regeneração em cadeia: lista `EXEC → MET` como `remedir`, pendente, e não o "
             "executa", "EXEC → MET: remedir" in out
-            and set(executados) <= set(G.COMANDOS_DE_REGENERACAO), out[-300:])
+            and set(executados) <= set(AE.COMANDOS_DE_REGENERACAO), out[-300:])
     cod, out = roda(True, executor(Saida.DADOS, regenera=False))
     g.testa("parada no primeiro comando que falha: o código do comando, sem executar as "
             "seguintes", cod == Saida.DADOS and len(executados) == 1 and "PARADA" in out,

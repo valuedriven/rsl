@@ -34,7 +34,7 @@ import hashlib
 import pathlib
 import re
 
-from . import gramatica as G
+from . import adaptadores as A
 from .arquivos import TOMLDecodeError, grava as grava_arquivo, le_toml
 from .config import relativo
 from .erros import (BlocoInvalido, DadosInvalidos, ErroRSL, ProtocoloInvalido, Recusas,
@@ -109,7 +109,7 @@ def id_do_registro(lista, sd, quando):
     novo = f"{sd.lower()}-{quando.date().isoformat()}"
     vigente = next((r for r in lista if isinstance(r, dict) and r.get("sondagem") == sd),
                    None)
-    if vigente and G.e_id_de_sondagem(vigente.get("id")):
+    if vigente and A.e_id_de_sondagem(vigente.get("id")):
         try:
             mesma = datetime.datetime.fromisoformat(vigente.get("data_hora")).date() \
                 == quando.date()
@@ -125,7 +125,7 @@ _CONTROLE = re.compile(r'[\x00-\x1f\x7f"\\]')
 _ESCAPES = {'"': '\\"', "\\": "\\\\", "\b": "\\b", "\t": "\\t", "\n": "\\n", "\f": "\\f",
             "\r": "\\r"}
 # Ordem dos campos no bloco: a da gramática.
-ORDEM = [c.chave for c in G.T_RES_SONDAGEM.campos]
+ORDEM = [c.chave for c in A.T_RES_SONDAGEM.campos]
 
 
 def _valor(v):
@@ -149,7 +149,7 @@ def _valor(v):
 
 def texto_do_resultado(r):
     """Uma tabela `[[resultados]]`, com os campos na ordem da gramática."""
-    linhas = [f"[[{G.TABELA_RESULTADOS}]]"]
+    linhas = [f"[[{A.TABELA_RESULTADOS}]]"]
     for k in sorted(r, key=lambda x: ORDEM.index(x) if x in ORDEM else len(ORDEM)):
         linhas.append(f"{k} = {_valor(r[k])}")
     return "\n".join(linhas) + "\n"
@@ -159,7 +159,7 @@ def texto_do_bloco(resultados):
     """O bloco inteiro, com os marcadores: uma tabela por resultado, separadas por linha
     vazia."""
     corpo = "\n".join(texto_do_resultado(r) for r in resultados)
-    return f"{G.BLOCO_RESULTADOS_INICIO}\n{corpo}{G.BLOCO_RESULTADOS_FIM}\n"
+    return f"{A.BLOCO_RESULTADOS_INICIO}\n{corpo}{A.BLOCO_RESULTADOS_FIM}\n"
 
 
 def selo_divergente(r):
@@ -192,13 +192,13 @@ def texto_com_bloco(texto, resultados, doc):
 def leitura_inconclusiva(s):
     """O número da leitura inconclusiva (estado `nao_verificado`) da sondagem."""
     return next(k for k, l in enumerate(s["leituras"], 1)
-                if l["estado"] == G.SITUACAO_NAO_VERIFICADO)
+                if l["estado"] == A.SITUACAO_NAO_VERIFICADO)
 
 
 def leitura_calculavel(s):
     """Toda leitura não inconclusiva da sondagem declara `relacao`."""
     return all("relacao" in l for l in s["leituras"]
-               if l["estado"] != G.SITUACAO_NAO_VERIFICADO)
+               if l["estado"] != A.SITUACAO_NAO_VERIFICADO)
 
 
 def leitura_calculada(sd, s, retornos, mensagens):
@@ -231,11 +231,11 @@ def leitura_do_registro(sd, s, retornos, leitura, conferido, observacao, mensage
         if leitura is None:
             raise Uso(f"--leitura {leitura!r}: {sd} declara as leituras 1 a {n}, e nem toda "
                       f"leitura não inconclusiva declara `relacao`: a leitura é declarada")
-        return leitura, G.LEITURA_DECLARADA
+        return leitura, A.LEITURA_DECLARADA
     calculada = leitura_calculada(sd, s, retornos, mensagens)
     if leitura is not None and leitura != calculada:
         if leitura == leitura_inconclusiva(s) and observacao:
-            return leitura, G.LEITURA_DECLARADA
+            return leitura, A.LEITURA_DECLARADA
         raise Reprovado(f"{sd}: --leitura {leitura} difere da leitura calculada pelos "
                         f"retornos ({calculada}); só se rebaixa à inconclusiva "
                         f"({leitura_inconclusiva(s)}), com --observacao dizendo a conferência "
@@ -246,7 +246,7 @@ def leitura_do_registro(sd, s, retornos, leitura, conferido, observacao, mensage
                   f"{conferir!r}. Conferida, passe --conferido; não conferida, passe "
                   f"--leitura {leitura_inconclusiva(s)} --observacao \"<o que falhou>\". "
                   f"Nada foi gravado")
-    return calculada, G.LEITURA_CALCULADA
+    return calculada, A.LEITURA_CALCULADA
 
 
 def _base(d, sigla):
@@ -267,7 +267,7 @@ def prepara(ctx, d, fonte, comp, sigla, sd, retornos, leitura, data_hora, submet
     quando = _data(data_hora)
     s = fonte["sondagens"].get(sd)
     if s is None:
-        raise ProtocoloInvalido(G.T_SONDAGENS, f"o roteiro de {sigla} não declara a sondagem "
+        raise ProtocoloInvalido(A.T_SONDAGENS, f"o roteiro de {sigla} não declara a sondagem "
                                                f"{sd!r} ({sorted(fonte['sondagens'])})",
                                 fonte["doc"])
     if len(retornos) != len(s["consultas"]):

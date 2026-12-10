@@ -9,11 +9,12 @@ import itertools
 import re
 import string
 
-from .. import gramatica as G
+from ..dominio.controle_terminologico import LINHAS, MARCADOR_DOI
+from ..dominio.expressoes import I_EB, PAPEL_CONTROLE, PAPEL_EXECUTADA
+from . import esquema as A
 from ..erros import ProtocoloInvalido, Reprovado
-from ..flexao import Indecidivel, formas, formas_de_numero, le_excecoes
+from ..dominio.termos import Indecidivel, formas, formas_de_numero, le_excecoes
 from ..geracao import idiomas_do_termo, string_generica
-from ..leitura import LINHAS
 from ..markdown import normaliza_termo
 from .capacidades import _exige_capacidade, mensagem_sem_lastro
 
@@ -47,7 +48,7 @@ def flexiona(fonte, d, fid, termos, excecoes, flexao=True):
         if not flexao or t in ja_flexionados or normaliza_termo(t) in da_base:
             continue
         for i in idioma_de.get(t, []):
-            if i not in da_faceta or fonte["plural"].get(i) != G.PLURAL_EXPLICITO:
+            if i not in da_faceta or fonte["plural"].get(i) != A.PLURAL_EXPLICITO:
                 continue
             try:
                 for forma, origem in formas(t, i, excecoes):
@@ -61,20 +62,20 @@ def flexiona(fonte, d, fid, termos, excecoes, flexao=True):
 
 # ---------------------------------------------------------------------- literais
 def literal(termo, aspas):
-    if aspas == G.ASPAS_TODO_TERMO or re.search(r"[\s-]", termo):
+    if aspas == A.ASPAS_TODO_TERMO or re.search(r"[\s-]", termo):
         return f'"{termo}"'
     return termo
 
 
 def interior(termos, campo, forma, aspas):
     """Os termos ligados por OR, com o campo em cada um quando a forma é `prefixa`."""
-    pre = campo if forma == G.FORMA_PREFIXA else ""
+    pre = campo if forma == A.FORMA_PREFIXA else ""
     return " OR ".join(pre + literal(t, aspas) for t in termos)
 
 
 def grupo(termos, campo, forma, aspas):
     dentro = interior(termos, campo, forma, aspas)
-    return f"{campo}({dentro})" if forma == G.FORMA_ENVOLVE else f"({dentro})"
+    return f"{campo}({dentro})" if forma == A.FORMA_ENVOLVE else f"({dentro})"
 
 
 def _ids(sementes):
@@ -91,7 +92,7 @@ def grupo_de_dois(modelo, sementes):
     """
     incluidas = [s for s in sementes if str(s.get("doi") or "").strip()]
     sem_doi = [s for s in sementes if not str(s.get("doi") or "").strip()]
-    texto = "(" + " OR ".join(modelo.replace(G.MARCADOR_DOI, str(s["doi"]).strip())
+    texto = "(" + " OR ".join(modelo.replace(MARCADOR_DOI, str(s["doi"]).strip())
                               for s in incluidas) + ")"
     return texto, incluidas, sem_doi
 
@@ -122,8 +123,8 @@ class Composicao:
             if fid in radical:
                 r = radical[fid]
                 self.strings[fid] = {"id": r["id"], "termos": list(r["termos"]),
-                                     "campo": r["campo"], "forma": G.FORMA_PREFIXA
-                                     if r["campo"] and comp["forma"] == G.FORMA_PREFIXA
+                                     "campo": r["campo"], "forma": A.FORMA_PREFIXA
+                                     if r["campo"] and comp["forma"] == A.FORMA_PREFIXA
                                      else comp["forma"], "radical": True,
                                      "rotulo": r["rotulo"]}
                 continue
@@ -136,7 +137,7 @@ class Composicao:
         for s in fonte["dado"].get("subconjuntos", []):
             termos, flex, indec = flexiona(
                 fonte, d, s["faceta"], s["termos"], self.excecoes,
-                flexao and G.DERIVACAO_MORFOLOGIA in self.classes)
+                flexao and A.DERIVACAO_MORFOLOGIA in self.classes)
             self.flexoes += [(s["faceta"],) + x for x in flex]
             self.indecidiveis += indec
             forma = fonte["composicao"][s["faceta"]]["forma"]
@@ -144,9 +145,9 @@ class Composicao:
                                           "termos": termos, "campo": s["campo"],
                                           "forma": forma, "rotulo": s["rotulo"]}
         self.clausulas = [c["clausula"] for c in fonte["dado"]["criterios"]
-                          if c["destino"] == G.DESTINO_CONSULTA]
+                          if c["destino"] == A.DESTINO_CONSULTA]
         if self.clausulas:
-            self._usa("filtros", G.USO_DA_CAPACIDADE["filtros"])
+            self._usa("filtros", A.USO_DA_CAPACIDADE["filtros"])
         self.expressoes = {e["id"]: self._expressao(e["id"])
                            for e in fonte["dado"]["execucao"]["expressoes"]}
         # Consultas de sondagem resolvidas: toda geração e todo registro passam por aqui, e
@@ -155,7 +156,7 @@ class Composicao:
                           for sd, s in fonte["sondagens"].items()}
         if lastro and self.sem_lastro:
             nome = self.sem_lastro[0][0]
-            raise ProtocoloInvalido(G.T_ADAPTADOR_CAPACIDADES.get(nome, G.T_ADAPTADOR),
+            raise ProtocoloInvalido(A.T_ADAPTADOR_CAPACIDADES.get(nome, A.T_ADAPTADOR),
                                     mensagem_sem_lastro(self.sem_lastro, fonte["sigla"]),
                                     fonte["doc"])
 
@@ -194,7 +195,7 @@ class Composicao:
             if e["classe"] != "original" and e["termo"] not in originais_str:
                 self.derivacoes.append((fid, e["termo"], e["classe"], e["origem"],
                                         e["estado"]))
-        if G.DERIVACAO_MORFOLOGIA not in self.classes:
+        if A.DERIVACAO_MORFOLOGIA not in self.classes:
             return termos, [], []
         return flexiona(self.fonte, self.d, fid, termos, self.excecoes, flexao)
 
@@ -202,7 +203,7 @@ class Composicao:
         """Aplica só o que a fonte declara: a capacidade usada tem de estar medida ou
         documentada. O uso de cada campo da estratégia por capacidade é o da gramática."""
         dado = self.fonte["dado"]
-        U = G.USO_DA_CAPACIDADE
+        U = A.USO_DA_CAPACIDADE
         campos = [c["campo"] for c in self.fonte["composicao"].values() if c["campo"]]
         campos += [q["campo"] for q in dado.get("consultas_de_campo", []) if q["campo"]]
         campos += [s["campo"] for s in dado.get("subconjuntos", []) if s["campo"]]
@@ -212,12 +213,12 @@ class Composicao:
         termos = [t for s in self.d["strings"].values() for t in s["literais"]]
         termos += [t for s in dado.get("subconjuntos", []) for t in s["termos"]]
         termos += [t for r in dado.get("radical", []) for t in r["termos"]]
-        if self.aspas == G.ASPAS_TODO_TERMO or any(re.search(r"[\s-]", t) for t in termos):
+        if self.aspas == A.ASPAS_TODO_TERMO or any(re.search(r"[\s-]", t) for t in termos):
             self._usa("frase", U["frase"])
         if any("*" in t for t in termos) or any("*" in c["consulta"]
                                                 for c in dado.get("curadas", [])):
             self._usa("truncamento", U["truncamento"])
-        if any(v == G.PLURAL_EXPLICITO for v in self.fonte["plural"].values()):
+        if any(v == A.PLURAL_EXPLICITO for v in self.fonte["plural"].values()):
             self._usa("numero", U["numero"])
         if any("descriptor" in c["campo"].lower() for c in self.fonte["composicao"].values()):
             self._usa("vocabulario_controlado", U["vocabulario_controlado"])
@@ -233,10 +234,10 @@ class Composicao:
         if declarado:
             return declarado
         p = self.d["papeis"]
-        if ident == p[G.PAPEL_EXECUTADA]:
-            return G.PAPEL_EXECUTADA
-        if ident == p[G.PAPEL_CONTROLE]:
-            return G.PAPEL_CONTROLE
+        if ident == p[PAPEL_EXECUTADA]:
+            return PAPEL_EXECUTADA
+        if ident == p[PAPEL_CONTROLE]:
+            return PAPEL_CONTROLE
         if ident in p["especificas"]:
             return "fidelidade"
         return "derivada"
@@ -253,14 +254,14 @@ class Composicao:
         if prox is None or len(partes) != 2:
             return [grupo(p["termos"], p["campo"], p["forma"], self.aspas) for p in partes]
         a, b = partes
-        if a["forma"] != G.FORMA_ENVOLVE or (a["campo"], a["forma"]) != (b["campo"], b["forma"]):
-            raise ProtocoloInvalido(G.D_PROXIMIDADE, "proximidade entre âncoras exige as duas "
+        if a["forma"] != A.FORMA_ENVOLVE or (a["campo"], a["forma"]) != (b["campo"], b["forma"]):
+            raise ProtocoloInvalido(A.D_PROXIMIDADE, "proximidade entre âncoras exige as duas "
                                                      "no mesmo campo, na forma `envolve`",
                                     self.fonte["doc"])
         op = "AND" if sem_proximidade else \
             f"{prox['operador']}/{prox['distancia'] if distancia is None else distancia}"
-        ia = interior(a["termos"], "", G.FORMA_ENVOLVE, self.aspas)
-        ib = interior(b["termos"], "", G.FORMA_ENVOLVE, self.aspas)
+        ia = interior(a["termos"], "", A.FORMA_ENVOLVE, self.aspas)
+        ib = interior(b["termos"], "", A.FORMA_ENVOLVE, self.aspas)
         return [f"{a['campo']}(({ia}) {op} ({ib}))"]
 
     def _texto(self, ancoras, outros, sem_proximidade=False, distancia=None, restricao=None,
@@ -294,7 +295,7 @@ class Composicao:
         modelo = self.fonte.get("doi")
         if not modelo:
             raise ProtocoloInvalido(
-                G.C_SOND_SEMENTES,
+                A.C_SOND_SEMENTES,
                 f"{onde}: `sementes = true` numa base sem `[composicao] doi`; falta o campo "
                 f"`doi` do modelo da restrição", self.fonte["doc"])
         esperadas = [s for s in self.d.get("sementes", [])
@@ -302,7 +303,7 @@ class Composicao:
         texto, incluidas, sem_doi = grupo_de_dois(modelo, esperadas)
         if not incluidas:
             raise ProtocoloInvalido(
-                G.C_SOND_SEMENTES,
+                A.C_SOND_SEMENTES,
                 f"{onde}: nenhuma semente esperada na base tem DOI; o grupo das sementes "
                 f"seria vazio", self.fonte["doc"])
         return texto, incluidas, sem_doi
@@ -338,18 +339,18 @@ class Composicao:
 
     def _curada(self, ident):
         return self.fonte["dado"]["execucao"]["forma"] == "curada" and \
-            ident == self.d[G.PAPEL_EXECUTADA]
+            ident == self.d[PAPEL_EXECUTADA]
 
     def _expressao(self, ident):
         estatuto = self.estatuto(ident)
-        if estatuto not in G.ESTATUTOS_COM_BLOCO:
+        if estatuto not in A.ESTATUTOS_COM_BLOCO:
             return {"id": ident, "estatuto": estatuto, "consultas": []}
         if self._curada(ident):
             consultas = [{"id": f"{n}", "rotulo": f"{c['grupo']} — consulta {n}",
                           "texto": c["consulta"], "termos": None, "facetas": c["facetas"]}
                          for n, c in enumerate(self.fonte["dado"]["curadas"], 1)]
             return {"id": ident, "estatuto": estatuto, "consultas": consultas}
-        n = ident[len(G.I_EB.prefixo):]
+        n = ident[len(I_EB.prefixo):]
         consultas = []
         for letra, rotulo, ancoras, outros in self._combinacoes(ident):
             consultas += self._particiona(ident, n, letra, rotulo, ancoras, outros)
@@ -361,7 +362,7 @@ class Composicao:
         ancoras_ids = [g[0] for g in self.d["papeis"]["ancoras"]]
         grupos = self.d["expressoes"][ident]
         campos = self.fonte["dado"].get("consultas_de_campo") or [None]
-        separada = self.fonte["dado"]["composicao"]["disjuncao"] == G.DISJUNCAO_SEPARADA
+        separada = self.fonte["dado"]["composicao"]["disjuncao"] == A.DISJUNCAO_SEPARADA
         alternativas = []          # por grupo não âncora: (alternativas, separado?)
         for g in grupos:
             if g[0] in ancoras_ids and len(g) == 1:
@@ -398,7 +399,7 @@ class Composicao:
         inteira = consulta(f"{n}{letra}", rotulo, outros)
         if teto is None or len(inteira["texto"]) <= teto:
             return [inteira]
-        self._usa("particao", G.USO_DA_CAPACIDADE["particao"])
+        self._usa("particao", A.USO_DA_CAPACIDADE["particao"])
         if self.fonte["dado"]["execucao"]["forma"] == "unica":
             raise Reprovado(f"{self.fonte['sigla']}: {ident} — consulta "
                             f"{inteira['id'] or ident} com {len(inteira['texto'])} caracteres, "
@@ -410,7 +411,7 @@ class Composicao:
         # O grupo a partir: o de maior comprimento entre os não âncora.
         gi, xi = max(((i, j) for i, g in enumerate(outros) for j in range(len(g))),
                      key=lambda ij: len(interior(outros[ij[0]][ij[1]]["termos"], "",
-                                                 G.FORMA_ENVOLVE, self.aspas)))
+                                                 A.FORMA_ENVOLVE, self.aspas)))
         alvo = outros[gi][xi]
         partes, atual = [], []
         for t in alvo["termos"]:
@@ -462,7 +463,7 @@ class Composicao:
         ident = c["expressao"]
         e = self.expressoes[ident]
         if not e["consultas"]:
-            raise ProtocoloInvalido(G.C_SOND_EXPRESSAO, f"{onde}: {ident} não tem bloco nesta "
+            raise ProtocoloInvalido(A.C_SOND_EXPRESSAO, f"{onde}: {ident} não tem bloco nesta "
                                                         f"base (estatuto {e['estatuto']!r})",
                                     doc)
         consultas = e["consultas"]
@@ -474,16 +475,16 @@ class Composicao:
         sel = c.get("consulta")
         if len(consultas) > 1:
             if transforma:
-                raise ProtocoloInvalido(G.T_SOND_CONSULTAS, f"{onde}: transformação só em "
+                raise ProtocoloInvalido(A.T_SOND_CONSULTAS, f"{onde}: transformação só em "
                                                             f"expressão de consulta única; "
                                                             f"{ident} tem {len(consultas)} "
                                                             f"consultas {ids}", doc)
             if sel is None:
-                raise ProtocoloInvalido(G.C_SOND_CONSULTA, f"{onde}: {ident} tem "
+                raise ProtocoloInvalido(A.C_SOND_CONSULTA, f"{onde}: {ident} tem "
                                                            f"{len(consultas)} consultas {ids}; "
                                                            f"declarar `consulta` com o id ou "
-                                                           f"`{G.CONSULTA_MAIS_LONGA}`", doc)
-        if sel == G.CONSULTA_MAIS_LONGA:
+                                                           f"`{A.CONSULTA_MAIS_LONGA}`", doc)
+        if sel == A.CONSULTA_MAIS_LONGA:
             # max devolve a primeira entre as de mesmo comprimento: a ordem da §4.
             escolhida = max(consultas, key=lambda x: len(x["texto"]))
         elif sel is None:
@@ -491,7 +492,7 @@ class Composicao:
         else:
             escolhida = next((x for x in consultas if x["id"] == sel), None)
             if escolhida is None:
-                raise ProtocoloInvalido(G.C_SOND_CONSULTA, f"{onde}: consulta {sel!r} não "
+                raise ProtocoloInvalido(A.C_SOND_CONSULTA, f"{onde}: consulta {sel!r} não "
                                                            f"existe em {ident} {ids}", doc)
         texto = escolhida["texto"]
         if transforma:
@@ -502,16 +503,16 @@ class Composicao:
         origem = [ident]
         if len(consultas) > 1:
             origem.append(f"consulta {escolhida['id']}"
-                          + (" (a mais longa)" if sel == G.CONSULTA_MAIS_LONGA else ""))
+                          + (" (a mais longa)" if sel == A.CONSULTA_MAIS_LONGA else ""))
         if sem_prox:
             origem.append("sem proximidade")
         if distancia is not None:
             origem.append(f"proximidade com distância {distancia}")
         if metade:
-            origem.append(f"metade {metade['parte']} de {len(G.METADE_PARTES)} da faceta "
+            origem.append(f"metade {metade['parte']} de {len(A.METADE_PARTES)} da faceta "
                           f"{metade['faceta']}{_cor(self.fonte, metade['faceta'])}")
         if restricao:
-            origem.append("restrição AND com termos " + G.MARCA_FORA_DO_PROTOCOLO + ": "
+            origem.append("restrição AND com termos " + A.MARCA_FORA_DO_PROTOCOLO + ": "
                           + ", ".join(f"`{t}`" for t in restricao))
         if grupo is not None:
             origem.append("restrição às sementes: " + _ids(incluidas))
@@ -524,7 +525,7 @@ class Composicao:
     def _confere_teto(self, onde, texto, origem):
         teto = self.fonte["teto"]
         if teto is not None and len(texto) > teto:
-            raise ProtocoloInvalido(G.T_SOND_CONSULTAS, f"{onde}: a consulta resolvida "
+            raise ProtocoloInvalido(A.T_SOND_CONSULTAS, f"{onde}: a consulta resolvida "
                                                         f"({', '.join(origem)}) passa do teto "
                                                         f"({teto}); a base a recusaria",
                                     self.fonte["doc"])
@@ -538,28 +539,28 @@ class Composicao:
         doc = self.fonte["doc"]
         combinacoes = [] if self._curada(ident) else self._combinacoes(ident)
         if len(combinacoes) != 1:
-            raise ProtocoloInvalido(G.T_SOND_CONSULTAS, f"{onde}: transformação só em "
+            raise ProtocoloInvalido(A.T_SOND_CONSULTAS, f"{onde}: transformação só em "
                                                         f"expressão composta de consulta "
                                                         f"única; {ident} não é", doc)
         _, _, ancoras, outros = combinacoes[0]
         # A transformação que não muda a consulta faria do controle uma cópia do teste.
         if sem_prox and self._texto(ancoras, outros, True) == self._texto(ancoras, outros):
-            raise ProtocoloInvalido(G.C_SOND_SEM_PROXIMIDADE, f"{onde}: `sem_proximidade` "
+            raise ProtocoloInvalido(A.C_SOND_SEM_PROXIMIDADE, f"{onde}: `sem_proximidade` "
                                                               f"não muda a consulta: {ident} "
                                                               f"não usa proximidade", doc)
         if metade:
             fid, parte = metade["faceta"], metade["parte"]
             todas = ancoras + [x for g in outros for x in g]
             if not any(p["fid"] == fid for p in todas):
-                raise ProtocoloInvalido(G.C_SOND_METADE, f"{onde}: `metade` da faceta {fid}, "
+                raise ProtocoloInvalido(A.C_SOND_METADE, f"{onde}: `metade` da faceta {fid}, "
                                                          f"que não está em {ident}", doc)
 
             def corta(p):
                 if p["fid"] != fid:
                     return p
                 termos = p["termos"]
-                if len(termos) < len(G.METADE_PARTES):
-                    raise ProtocoloInvalido(G.C_SOND_METADE, f"{onde}: a faceta {fid} tem "
+                if len(termos) < len(A.METADE_PARTES):
+                    raise ProtocoloInvalido(A.C_SOND_METADE, f"{onde}: a faceta {fid} tem "
                                                              f"{len(termos)} termo(s) em "
                                                              f"{ident}; não se parte", doc)
                 meio = -(-len(termos) // 2)            # a parte 1 leva o termo excedente
@@ -568,7 +569,7 @@ class Composicao:
             outros = [[corta(x) for x in g] for g in outros]
         if distancia is not None and \
                 self._texto(ancoras, outros, distancia=distancia) == self._texto(ancoras, outros):
-            raise ProtocoloInvalido(G.C_SOND_DISTANCIA, f"{onde}: `distancia` não muda a "
+            raise ProtocoloInvalido(A.C_SOND_DISTANCIA, f"{onde}: `distancia` não muda a "
                                                         f"consulta: {ident} não usa "
                                                         f"proximidade", doc)
         return self._texto(ancoras, outros, sem_prox, distancia, restricao, sementes)

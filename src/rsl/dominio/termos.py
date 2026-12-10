@@ -1,5 +1,8 @@
-"""Flexão de número dos termos: regra regular de pt, en e es, exceções declaradas pelo
-pesquisador e recusa do que a regra não decide.
+"""Arquivo de termos e flexão de número dos termos.
+
+O arquivo de termos guarda a decisão do pesquisador sobre cada termo do quadro e as contagens
+que sustentam a flexão; a flexão é a regra regular de pt, en e es, as exceções declaradas e a
+recusa do que a regra não decide.
 
 A regra é conservadora de propósito: a terminação que admite mais de um plural (o -ão do
 português, o -s final, o -f do inglês), a palavra de classe adjetiva, o gerúndio e o termo
@@ -16,12 +19,66 @@ Regra por idioma:
 
 import unicodedata
 
-from .markdown import normaliza_termo
+from ..arquivos import TOMLDecodeError, le_toml
+from ..erros import ProtocoloInvalido
+from ..markdown import normaliza_termo
+from . import esquema as DE
+from .esquema import CampoFonte, OPCIONAL, TabelaFonte
 
-from . import gramatica as G
-from .erros import ProtocoloInvalido
-from .gramatica import valida_esquema
-from .arquivos import TOMLDecodeError, le_toml
+# ====================================================================== arquivo de termos
+X = DE.TERMOS
+T_RAIZ_TERMOS = TabelaFonte("termos", X, "", exigencia=OPCIONAL,
+                            descricao="arquivo ausente: nenhuma decisão nem contagem; TOML "
+                                      "inválido ou chave fora do esquema reprova")
+T_TERMOS = TabelaFonte("termos.termos", X, "termos", multipla=True, exigencia=OPCIONAL,
+                       minimo=0,
+                       descricao="uma tabela por termo do quadro, identificada por faceta, "
+                                 "idioma e termo; chave repetida reprova; a tabela sem termo "
+                                 "no quadro, ou o termo sem tabela, é dessincronia")
+CampoFonte(T_TERMOS, "faceta", "texto", descricao="faceta do quadro (FCTn)")
+CampoFonte(T_TERMOS, "idioma", "texto", descricao="idioma do quadro")
+CampoFonte(T_TERMOS, "termo", "texto", descricao="o termo, na grafia do quadro")
+CampoFonte(T_TERMOS, "recusa_padronizacao", "texto", OPCIONAL,
+           descricao="o motivo da recusa da padronização pelo ReT")
+CampoFonte(T_TERMOS, "termo_adotado", "texto", OPCIONAL,
+           descricao="a forma aceita, quando diferente do termo do quadro")
+CampoFonte(T_TERMOS, "aceite_ReT", "booleano", OPCIONAL,
+           descricao="aceite do ReT; ausente é sem decisão")
+D_CONTAGEM = CampoFonte(T_TERMOS, "contagem", "texto", OPCIONAL,
+                        dominio=("irregular", "nao_contavel", "vetada"),
+                        descricao="`irregular` e `vetada` exigem `formas`; `nao_contavel` não "
+                                  "as admite; toda contagem exige `origem`")
+EXC_IRREGULAR, EXC_NAO_CONTAVEL, EXC_VETADA = D_CONTAGEM.dominio
+CampoFonte(T_TERMOS, "formas", "lista de textos", OPCIONAL,
+           descricao="irregular: as formas de plural; vetada: a forma que não se usa")
+CampoFonte(T_TERMOS, "origem", "texto", OPCIONAL,
+           descricao="fonte ou decisão que sustenta a contagem; exigida com `contagem`")
+CampoFonte(T_TERMOS, "equivale", "lista de textos", OPCIONAL,
+           descricao="termos do quadro, da mesma faceta e de outro idioma, na forma "
+                     "\"<termo> (<idioma>)\"; termo ausente do quadro reprova; a "
+                     "equivalência não precisa ser recíproca")
+CampoFonte(T_TERMOS, "nota_escopo", "texto", OPCIONAL,
+           descricao="nota de escopo do termo")
+_MOTIVO_DO_SCRIPT = ("campo do script, do registro de consultas (`[execucao] consultas`)")
+for _c in ("consultado_em", "origem_da_consulta", "termos_localizados", "termo_recomendado",
+           "recomendacao"):
+    T_TERMOS.retirados[_c] = _MOTIVO_DO_SCRIPT
+T_PALAVRAS = TabelaFonte("termos.palavras", X, "palavras", multipla=True, exigencia=OPCIONAL,
+                         minimo=0,
+                         descricao="contagem da palavra principal de uma locução (a última em "
+                                   "`en`; a primeira em `pt` e `es`), nas mesmas regras de "
+                                   "`[[termos]]`; palavra repetida no idioma reprova; não é "
+                                   "sincronizada com o quadro")
+CampoFonte(T_PALAVRAS, "forma", "texto", descricao="a palavra, na grafia do quadro")
+CampoFonte(T_PALAVRAS, "idioma", "texto", descricao="idioma do quadro")
+CampoFonte(T_PALAVRAS, "contagem", "texto", dominio=("irregular", "nao_contavel", "vetada"),
+           descricao="`irregular` e `vetada` exigem `formas`; `nao_contavel` não as admite")
+CampoFonte(T_PALAVRAS, "formas", "lista de textos", OPCIONAL,
+           descricao="irregular: as formas de plural da palavra; vetada: a forma que não se "
+                     "usa")
+CampoFonte(T_PALAVRAS, "origem", "texto",
+           descricao="fonte ou decisão que sustenta a contagem")
+
 
 ORIGEM_REGRA, ORIGEM_TERMO, ORIGEM_PALAVRA = "regra", "termo", "palavra"
 
@@ -220,9 +277,9 @@ def _confere_contagem(t, onde, doc, tabela, campo="contagem"):
         return
     if not str(t.get("origem", "")).strip():
         raise ProtocoloInvalido(tabela, f"{onde}: `contagem` sem `origem`", doc)
-    if t[campo] in (G.EXC_IRREGULAR, G.EXC_VETADA) and not t.get("formas"):
+    if t[campo] in (EXC_IRREGULAR, EXC_VETADA) and not t.get("formas"):
         raise ProtocoloInvalido(tabela, f"{onde}: `contagem` {t[campo]!r} sem `formas`", doc)
-    if t[campo] == G.EXC_NAO_CONTAVEL and t.get("formas"):
+    if t[campo] == EXC_NAO_CONTAVEL and t.get("formas"):
         raise ProtocoloInvalido(tabela, f"{onde}: `nao_contavel` não tem `formas`", doc)
 
 
@@ -236,29 +293,29 @@ def le_termos_texto(texto, doc):
     try:
         dado = le_toml(texto)
     except TOMLDecodeError as e:
-        raise ProtocoloInvalido(G.T_TERMOS, f"não é TOML válido: {e}", doc) from None
-    valida_esquema(dado, doc, raiz=G.T_RAIZ_TERMOS)
+        raise ProtocoloInvalido(T_TERMOS, f"não é TOML válido: {e}", doc) from None
+    DE.valida_esquema(dado, doc, raiz=T_RAIZ_TERMOS)
     vistas, termos = {}, []
     for i, t in enumerate(dado.get("termos", []), 1):
         onde = f"termos[{i}] {t['termo']!r} ({t['faceta']}, {t['idioma']})"
         k = (t["faceta"], t["idioma"], normaliza_termo(t["termo"]))
         if k in vistas:
-            raise ProtocoloInvalido(G.T_TERMOS, f"{onde}: tabela repetida (já em "
+            raise ProtocoloInvalido(T_TERMOS, f"{onde}: tabela repetida (já em "
                                                 f"{vistas[k]})", doc)
         vistas[k] = f"termos[{i}]"
-        _confere_contagem(t, onde, doc, G.T_TERMOS)
+        _confere_contagem(t, onde, doc, T_TERMOS)
         termos.append(t)
     vistas, palavras = {}, []
     for i, t in enumerate(dado.get("palavras", []), 1):
         onde = f"palavras[{i}] {t['forma']!r} ({t['idioma']})"
         k = _chave_palavra(t["forma"], t["idioma"])
         if k in vistas:
-            raise ProtocoloInvalido(G.T_PALAVRAS, f"{onde}: palavra repetida para o "
+            raise ProtocoloInvalido(T_PALAVRAS, f"{onde}: palavra repetida para o "
                                                   f"idioma (já em {vistas[k]})", doc)
         vistas[k] = f"palavras[{i}]"
         if not str(t["origem"]).strip():
-            raise ProtocoloInvalido(G.T_PALAVRAS, f"{onde}: `origem` vazia", doc)
-        _confere_contagem(t, onde, doc, G.T_PALAVRAS)
+            raise ProtocoloInvalido(T_PALAVRAS, f"{onde}: `origem` vazia", doc)
+        _confere_contagem(t, onde, doc, T_PALAVRAS)
         palavras.append(t)
     return termos, palavras
 
@@ -267,7 +324,7 @@ def le_excecoes(ctx):
     """As contagens do arquivo de termos (`[protocolo] termos`) como `Excecoes`; vazio sem o
     arquivo. Contagem de dois termos iguais em facetas diferentes, divergentes, reprova com
     PROTOCOLO_ILEGIVEL."""
-    doc = f"{G.TERMOS} ({ctx.config.valor('protocolo.termos')})"
+    doc = f"{DE.TERMOS} ({ctx.config.valor('protocolo.termos')})"
     termos, palavras = le_termos_texto(ctx.texto_termos, doc)
     saida = Excecoes(palavras={_chave_palavra(p["forma"], p["idioma"]): _como_excecao(p)
                                for p in palavras})
@@ -278,7 +335,7 @@ def le_excecoes(ctx):
         e = _como_excecao(t)
         if chave in saida and saida[chave] != e:
             raise ProtocoloInvalido(
-                G.T_TERMOS, f"{t['termo']!r} ({t['idioma']}): contagem divergente do mesmo "
+                T_TERMOS, f"{t['termo']!r} ({t['idioma']}): contagem divergente do mesmo "
                             f"termo em duas facetas", doc)
         saida[chave] = e
     return saida
@@ -316,9 +373,9 @@ def formas(termo, idioma, excecoes):
     `regra`, `termo` ou `palavra <palavra>`. A vetada tira da regra a forma que não se usa."""
     e = excecoes.get((termo, idioma))
     if e is not None:
-        if e["tipo"] == G.EXC_IRREGULAR:
+        if e["tipo"] == EXC_IRREGULAR:
             return [(f, ORIGEM_TERMO) for f in e["formas"]]
-        if e["tipo"] == G.EXC_NAO_CONTAVEL:
+        if e["tipo"] == EXC_NAO_CONTAVEL:
             return []
         try:
             regra = plural_por_regra(termo, idioma)
@@ -328,9 +385,9 @@ def formas(termo, idioma, excecoes):
     w, p = _da_palavra(termo, idioma, excecoes)
     if p is not None:
         origem = f"{ORIGEM_PALAVRA} {w}"
-        if p["tipo"] == G.EXC_NAO_CONTAVEL:
+        if p["tipo"] == EXC_NAO_CONTAVEL:
             return []
-        if p["tipo"] == G.EXC_IRREGULAR:
+        if p["tipo"] == EXC_IRREGULAR:
             return [(f, origem) for f in plural_com_palavra(termo, idioma, p["formas"])]
         regra = plural_por_regra(termo, idioma)
         proibidas = {f.lower() for f in p["formas"]}
@@ -356,9 +413,9 @@ def formas_de_numero(termos, idiomas_de, excecoes):
 def vetadas(termo, idioma, excecoes):
     e = excecoes.get((termo, idioma))
     if e is not None:
-        return list(e["formas"]) if e["tipo"] == G.EXC_VETADA else []
+        return list(e["formas"]) if e["tipo"] == EXC_VETADA else []
     w, p = _da_palavra(termo, idioma, excecoes)
-    if p is not None and p["tipo"] == G.EXC_VETADA:
+    if p is not None and p["tipo"] == EXC_VETADA:
         try:
             regra = plural_por_regra(termo, idioma)
         except Indecidivel:
@@ -371,9 +428,9 @@ def vetadas(termo, idioma, excecoes):
 def nao_contavel(termo, idioma, excecoes):
     e = excecoes.get((termo, idioma))
     if e is not None:
-        return e["tipo"] == G.EXC_NAO_CONTAVEL
+        return e["tipo"] == EXC_NAO_CONTAVEL
     w, p = _da_palavra(termo, idioma, excecoes)
-    return p is not None and p["tipo"] == G.EXC_NAO_CONTAVEL
+    return p is not None and p["tipo"] == EXC_NAO_CONTAVEL
 
 
 def relatos_de_contagem(ctx, d):
@@ -381,7 +438,7 @@ def relatos_de_contagem(ctx, d):
     `redundante` (contagem de `[[termos]]` igual à que o termo herdaria da palavra) e
     `candidata` (palavra principal sem `[[palavras]]` cujas locuções do quadro, duas ou mais,
     declaram todas a mesma contagem por termo)."""
-    doc = f"{G.TERMOS} ({ctx.config.valor('protocolo.termos')})"
+    doc = f"{DE.TERMOS} ({ctx.config.valor('protocolo.termos')})"
     termos, palavras = le_termos_texto(ctx.texto_termos, doc)
     exc = le_excecoes(ctx)
     saida = []
@@ -394,9 +451,9 @@ def relatos_de_contagem(ctx, d):
         w, p = _da_palavra(t["termo"], t["idioma"], exc)
         if p is None or len(t["termo"].split()) < 2:
             continue
-        if t["contagem"] != p["tipo"] or t["contagem"] == G.EXC_VETADA:
+        if t["contagem"] != p["tipo"] or t["contagem"] == EXC_VETADA:
             continue
-        if t["contagem"] == G.EXC_NAO_CONTAVEL:
+        if t["contagem"] == EXC_NAO_CONTAVEL:
             igual = True
         else:
             try:

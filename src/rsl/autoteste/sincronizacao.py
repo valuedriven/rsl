@@ -1,7 +1,7 @@
 """Autoteste de `sementes sincronizar`, sem rede: o servidor simulado de `autoteste.zotero`
 faz o papel do Zotero (coleção, busca na biblioteca, criação e PATCH), do Crossref e da
 OpenAlex. As sementes vêm do arquivo de sementes corrente, lido sem o casamento com a cópia
-(`leitura.sementes_do_arquivo`); os itens e os registros simulados são gerados delas.
+(`dominio.sementes_do_arquivo`); os itens e os registros simulados são gerados delas.
 
 Prova, cada caso exigindo a reprovação ou o comportamento esperado:
   - o plano: o item da biblioteca com o DOI é acrescentado; a busca que devolve outro DOI não
@@ -27,12 +27,12 @@ import re
 import tempfile
 import urllib.parse
 
-from .. import doi as _doi
+from ..dominio.comum import nome_arquivo, normaliza
 from ..integracoes import metadados as FM
 from ..integracoes.zotero import cliente as ZC, item as ZI, copia as ZP
 from .. import sincronizacao_sementes as SS
 from ..config import Configuracao
-from ..leitura import sementes_do_arquivo
+from ..dominio import sementes_do_arquivo
 from ..saida import Saida
 from . import temporarios_em
 from ..integracoes.memoria import CHAVE_SINTETICA, Servidor, item_sintetico
@@ -80,7 +80,7 @@ def _cenario(sementes, colecao, completo=False):
     busca por trecho o devolve), e registro de capítulo no Crossref; s4 sem registro no
     Crossref e com registro na OpenAlex; s5 sem ano nas duas fontes. Com `completo`, s2..s5
     têm registro completo no Crossref, e a sincronização não deixa pendência."""
-    dois = [_doi.normaliza(e["doi"]) for e in sementes]
+    dois = [normaliza(e["doi"]) for e in sementes]
     itens = [item_sintetico(k, e["doi"], f"Título sintético {k}", colecao)
              for k, e in enumerate(sementes) if k == 0 or k >= 6]
     itens.append(item_sintetico(1, sementes[1]["doi"], "Na biblioteca, fora da coleção", OUTRA,
@@ -220,9 +220,9 @@ def _plano(cx, g, sementes, colecao):
     cache = FM.pasta(cx, FM.CROSSREF)
     g.testa("respostas da criação no cache `[temporarios] metadados`, pelo nome do DOI; o 404, com o "
             "marcador",
-            (cache / _doi.nome_arquivo(s[3]["doi"])).exists()
-            and (cache / FM.marcador(_doi.nome_arquivo(s[4]["doi"]))).exists()
-            and (FM.pasta(cx, FM.OPENALEX) / _doi.nome_arquivo(s[4]["doi"])).exists(),
+            (cache / nome_arquivo(s[3]["doi"])).exists()
+            and (cache / FM.marcador(nome_arquivo(s[4]["doi"]))).exists()
+            and (FM.pasta(cx, FM.OPENALEX) / nome_arquivo(s[4]["doi"])).exists(),
             f"{sorted(x.name for x in cache.glob('*'))}")
     n = len(srv.pedidos)
     _calado(lambda: SS.sincronizar(cx.com_integracoes(zotero=cli, metadados=Metadados(srv)), pausa=0))
@@ -234,13 +234,13 @@ def _plano(cx, g, sementes, colecao):
 
 def _fonte_externa(cx, g, sementes, colecao):
     srv, _, _ = _cenario(sementes, colecao)
-    srv.crossref[_doi.normaliza(sementes[4]["doi"])] = 500
+    srv.crossref[normaliza(sementes[4]["doi"])] = 500
     cli = _servidor(cx, srv)
     cod, msgs, _ = _calado(lambda: SS.sincronizar(cx.com_integracoes(zotero=cli, metadados=Metadados(srv)), gravar=True,
                                                  pausa=0))
     alvo = sementes[4]["doi"]
     pediu_oa = [u for _, u, _, _ in srv.pedidos if "api.openalex.org" in u
-                and _doi.normaliza(alvo) in _doi.normaliza(urllib.parse.unquote(u))]
+                and normaliza(alvo) in normaliza(urllib.parse.unquote(u))]
     g.testa("reprovou (FONTE_EXTERNA): erro 500 do Crossref, sem consultar a OpenAlex para a "
             "semente e sem pedido de escrita",
             cod == Saida.FONTE_EXTERNA and not pediu_oa and not _escritas(srv)
@@ -285,7 +285,7 @@ def _gravacao(cx, g, sementes, colecao):
                     for m, _, h, c in srv.pedidos if m == "POST"), f"{len(criados)}")
     doc = ZP.le_copia(cx.config.caminho("temporarios.zotero"))
     na_copia = {ZI.campos(i)["doi"] for i in doc["itens"]}
-    dois = {_doi.normaliza(e["doi"]) for e in sementes}
+    dois = {normaliza(e["doi"]) for e in sementes}
     g.testa("encadeamento completo: a cópia regravada tem só as sementes do arquivo",
             na_copia == dois and "== cópia da coleção" in saida
             and "== complemento do Zotero" in saida, f"{len(na_copia)} {saida[-200:]!r}")
@@ -326,7 +326,7 @@ def _conflito(cx, g, sementes, colecao):
             "sem nova tentativa nem etapa encadeada",
             cod == Saida.FONTE_EXTERNA and ultimo[0] == "PATCH" and ultimo[1].endswith(fora)
             and sum(1 for m, u, _, _ in srv.pedidos if m == "PATCH" and u.endswith(fora)) == 1
-            and any("10.9999/autoteste.fora" in m and _doi.normaliza(sementes[1]["doi"]) in m
+            and any("10.9999/autoteste.fora" in m and normaliza(sementes[1]["doi"]) in m
                     for m in msgs)
             and "== cópia da coleção" not in saida, f"{cod.name} {msgs[:1]}")
     srv2, _, _ = _cenario(sementes, colecao, completo=True)
@@ -357,7 +357,7 @@ def _encadeamento(cx, g, sementes, colecao):
 
     # Falha da OpenAlex na etapa de metadados: o complemento não roda.
     srv2, _, _ = _cenario(sementes, colecao, completo=True)
-    srv2.openalex[_doi.normaliza(sementes[0]["doi"])] = 500
+    srv2.openalex[normaliza(sementes[0]["doi"])] = 500
     cod, msgs, saida = _calado(lambda: SS.sincronizar(cx.com_integracoes(zotero=_servidor(cx, srv2), metadados=Metadados(srv2)), gravar=True,
                                                      pausa=0))
     depois = [k for k, x in enumerate(srv2.pedidos) if "api.openalex.org" in x[1]]

@@ -197,7 +197,7 @@ def formas_da_base(ctx, g):
     quadro nem forma declarada da base reprova; a forma declarada o permite; a forma que está
     no quadro, repetida ou de faceta inexistente reprova. Sem a conferência, o termo passaria."""
     from ..adaptadores import pasta as FO                                      # noqa: PLC0415
-    from ..leitura import LINHAS                                    # noqa: PLC0415
+    from ..dominio.controle_terminologico import LINHAS  # noqa: PLC0415
     d = ctx.protocolo()
     sigla = next((b["sigla"] for b in d["bases"]
                   if fonte_de(ctx, d, b["sigla"]).get("subconjuntos")

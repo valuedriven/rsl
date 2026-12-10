@@ -11,11 +11,19 @@ exigência que o autoteste não prove.
 
 import copy
 
-from .. import gramatica as G
+from .. import adaptadores as A
+from .. import contrato as CT
+from ..dominio import LOCAL_DOS_TRECHOS, esquema as DE, exigidos, trechos
+from ..dominio.esquema import (AVALIACAO, CHAVES_PROTOCOLO, DOC, DOCUMENTOS, PROTOCOLO,
+                               valida_esquema)
+from ..dominio.expressoes import PARAMETROS_QUALIDADE, T_E_PARAMETROS
+from ..dominio.revocacao import T_R_DIMENSOES, T_R_ESCADA
+from ..dominio.sementes import TT_SEMENTES
+from ..avaliacao import esquema as AE
 from ..coerencia import conferir
 from ..dados import problemas_sondagens_registradas
-from ..gramatica import valida_esquema
 from ..saida import Saida
+from ..termos import esquema as TE
 from ..adaptadores import selo_de
 from .fontes import com_fonte, fonte_de, registro_com_sondagem, selado
 from .textos import FORA_DA_FORMA, itens_toml, linhas_do_trecho, sub_na_linha, toml_de
@@ -45,20 +53,20 @@ def _identificador(e, t, d):
     return None, e
 
 
-GENERICOS = {G.Identificador: _identificador}
+GENERICOS = {DE.Identificador: _identificador}
 
 
 # ---------------------------------------------------------- geradores por elemento
 def _no_primeiro_item(campo, funcao):
     """Arquivo de sementes: o campo do primeiro item editado por `funcao` (None o retira)."""
     def gera(e, t, d):
-        itens = itens_toml(t, G.TT_SEMENTES.chave)
+        itens = itens_toml(t, TT_SEMENTES.chave)
         valor = funcao(itens[0][campo])
         if valor is None:
             del itens[0][campo]
         else:
             itens[0][campo] = valor
-        return toml_de(itens, G.TT_SEMENTES.chave), e
+        return toml_de(itens, TT_SEMENTES.chave), e
     return gera
 
 
@@ -70,7 +78,7 @@ def _campo_toml(e, t, d):
     return _no_primeiro_item(e.chave, lambda v: None)(e, t, d)
 
 
-GENERICOS.update({G.TabelaToml: _tabela_toml, G.CampoToml: _campo_toml})
+GENERICOS.update({DE.TabelaToml: _tabela_toml, DE.CampoToml: _campo_toml})
 
 ESPECIFICOS = {}
 
@@ -132,7 +140,7 @@ def _primeiro(dado, tabela, cria):
 def defeito_toml(e, dado):
     """Cópia do dado com o elemento `e` retirado ou deformado; None se não se aplica."""
     dado = copy.deepcopy(dado)
-    if isinstance(e, G.TabelaFonte):
+    if isinstance(e, DE.TabelaFonte):
         if not e.chave:                         # raiz: chave fora do esquema
             dado["chave_fora_do_esquema"] = FORA_DA_FORMA
             return dado
@@ -141,7 +149,7 @@ def defeito_toml(e, dado):
             return None
         del conteiner[nome]
         return dado
-    if isinstance(e, G.CampoFonte):
+    if isinstance(e, DE.CampoFonte):
         if e.tabela.chave == "":
             dado.pop(e.chave, None)
             return dado
@@ -150,11 +158,11 @@ def defeito_toml(e, dado):
             return None
         item.pop(e.chave, None)
         return dado
-    if e is G.I_SD:
+    if e is A.I_SD:
         lista = dado.get("sondagens") or []
         if not lista:
             return None
-        lista[0]["id"] = f"{G.I_SD.prefixo}99"
+        lista[0]["id"] = f"{A.I_SD.prefixo}99"
         return dado
     return None
 
@@ -162,11 +170,11 @@ def defeito_toml(e, dado):
 def _casos_toml(ctx, g, d, e):
     """Elemento de arquivo TOML de esquema fechado: fonte, exceções ou resultado de
     sondagem."""
-    if e.documento == G.F:
+    if e.documento == A.F:
         alvo = next((b["sigla"] for b in d["bases"]
                      if _primeiro(fonte_de(ctx, d, b["sigla"]),
-                                  getattr(e, "tabela", e) if not isinstance(e, G.Identificador)
-                                  else G.T_SONDAGENS, cria=False) is not None),
+                                  getattr(e, "tabela", e) if not isinstance(e, DE.Identificador)
+                                  else A.T_SONDAGENS, cria=False) is not None),
                     d["bases"][0]["sigla"])
         dado = fonte_de(ctx, d, alvo)
         mutante = defeito_toml(e, dado)
@@ -175,7 +183,7 @@ def _casos_toml(ctx, g, d, e):
         g.espera(f"{e.rotulo} [{alvo}] retirado ou deformado", mutante, dado, executa,
                  Saida.PROTOCOLO_ILEGIVEL, (e.rotulo,))
         return
-    if e.documento == G.X:
+    if e.documento == TE.X:
         import tomllib
         dado = tomllib.loads(ctx.texto_termos)
         mutante = defeito_toml(e, dado)
@@ -196,12 +204,12 @@ def _casos_toml(ctx, g, d, e):
     if dado is None:
         g.falha(f"mutação não aplicada: {e.rotulo} (nenhuma base declara sondagem)")
         return
-    T = G.TABELA_RESULTADOS
+    T = A.TABELA_RESULTADOS
 
     def problemas(x):
         return problemas_sondagens_registradas(com_fonte(ctx, sigla, x), d)
     mut = copy.deepcopy(dado)
-    if isinstance(e, G.CampoFonte):
+    if isinstance(e, DE.CampoFonte):
         r = mut[T][-1]
         r.pop(e.chave)
         if e.chave != "selo":
@@ -217,7 +225,7 @@ def _casos_toml(ctx, g, d, e):
     g.testa(f"reprovou: {e.rotulo} [{sigla}] retirado ou deformado",
             not antes and any(trecho in x for x in depois),
             f"antes {antes[:1]}, depois {depois[:1]}")
-    if isinstance(e, G.TabelaFonte):
+    if isinstance(e, DE.TabelaFonte):
         # Esquema fechado: campo que a declaração não traz reprova.
         declarados = {c.chave for c in e.campos}
         desconhecido = next(n for n in (f"campo_fora_do_esquema_{k}" for k in range(1000))
@@ -247,7 +255,7 @@ def _casos_avaliacao(ctx, g, e):
         return
 
     def executa(m):
-        valida_esquema(m, G.AVALIACAO, G.T_RAIZ_AVAL)
+        valida_esquema(m, AVALIACAO, AE.T_RAIZ_AVAL)
     g.espera(f"{e.rotulo} do arquivo de avaliação retirado ou deformado", mutante, dado,
              executa, Saida.PROTOCOLO_ILEGIVEL, (e.rotulo,))
 
@@ -274,27 +282,25 @@ def _casos_consultas(ctx, g, e):
 
 def casos(ctx, g):
     d = ctx.protocolo()
-    exigidos = G.exigidos()
-    markdown = [e for e in exigidos if e.documento == G.PROTOCOLO]
-    g.testa("o protocolo configurado são os oito arquivos TOML, e os elementos exigidos do "
-            "documento Markdown não têm caso aqui (equivalente: `arquivos-do-protocolo`)",
-            not ctx.em_markdown and all(ctx.arquivos_do_protocolo.get(c)
-                                        for c in G.CHAVES_PROTOCOLO),
-            f"{len(markdown)} elemento(s) do Markdown")
-    for e in exigidos:
-        if e.documento == G.PROTOCOLO or e.documento in G.DOC.values():
+    elementos = exigidos()
+    g.testa("o protocolo configurado são os oito arquivos TOML (equivalente: "
+            "`arquivos-do-protocolo`)",
+            all(ctx.arquivos_do_protocolo.get(c) for c in CHAVES_PROTOCOLO),
+            "falta um dos oito arquivos")
+    for e in elementos:
+        if e.documento == PROTOCOLO or e.documento in DOC.values():
             continue                    # Markdown sem caso; os oito arquivos, em `arquivos_protocolo`
-        if e.documento == G.C:
+        if e.documento == TE.C:
             _casos_consultas(ctx, g, e)
             continue
-        if e.documento in (G.F, G.X, G.R):
+        if e.documento in (A.F, TE.X, A.R):
             _casos_toml(ctx, g, d, e)
             continue
-        if e.documento == G.AVALIACAO:
+        if e.documento == AVALIACAO:
             _casos_avaliacao(ctx, g, e)
             continue
         gerador = ESPECIFICOS.get(e) or GENERICOS.get(type(e))
-        if gerador is None or (isinstance(e, G.Dominio) and e not in ESPECIFICOS):
+        if gerador is None or (isinstance(e, DE.Dominio) and e not in ESPECIFICOS):
             g.falha(f"elemento exigido sem gerador de defeito: {e.rotulo} ({e.documento})")
             continue
         original = ctx.texto_sementes
@@ -307,46 +313,45 @@ def casos(ctx, g):
     # O contrato exibe o que o leitor exige, nos grupos dos arquivos TOML: a tabela de
     # parâmetros, opcional, com as cinco chaves e a forma do valor de cada uma; a orientação e a
     # escada, com os domínios; e o campo de cada trecho que remete aos parâmetros pelo nome. A
-    # forma Markdown anterior à decomposição não é contrato (design, decisão 4).
-    contrato = G.contrato()
+    # forma Markdown anterior à decomposição não é contrato (design, decisão 5).
+    contrato = CT.contrato()
     g.testa("gramatica mostrar traz a tabela de parâmetros, opcional, com as cinco chaves "
             "e a forma do valor",
             all(x in contrato for x in
-                (f"[{G.OPCIONAL:<9}] {G.T_E_PARAMETROS.rotulo}",
-                 *G.PARAMETROS_QUALIDADE, *G.PARAMETROS_QUALIDADE.values())),
+                (f"[{DE.OPCIONAL:<9}] {T_E_PARAMETROS.rotulo}",
+                 *PARAMETROS_QUALIDADE, *PARAMETROS_QUALIDADE.values())),
             "falta a tabela, uma chave ou a forma do valor")
     g.testa("gramatica mostrar traz a orientação e a escada de ajuste, opcional, com os "
             "domínios",
             all(x in contrato for x in
-                (G.T_R_DIMENSOES.rotulo, f"[{G.OPCIONAL:<9}] {G.T_R_ESCADA.rotulo}",
-                 *(c.rotulo for c in G.T_R_ESCADA.campos)))
+                (T_R_DIMENSOES.rotulo, f"[{DE.OPCIONAL:<9}] {T_R_ESCADA.rotulo}",
+                 *(c.rotulo for c in T_R_ESCADA.campos)))
             and all(v in contrato for v in ("Revocação", "Precisão", "Equilíbrio")),
             "falta a orientação, a escada, um campo ou um domínio")
-    sem_nome = [nome for nome, (tab, *_x) in G.LOCAL_DOS_TRECHOS.items()
+    sem_nome = [nome for nome, (tab, *_x) in LOCAL_DOS_TRECHOS.items()
                 if "pelo nome" not in "\n".join(_grupo(contrato, tab.documento))]
     g.testa("gramatica mostrar diz, no arquivo de cada trecho que aplica um parâmetro, que ele "
             "cita o parâmetro pelo nome",
-            len(G.LOCAL_DOS_TRECHOS) == len(G.trechos()) and not sem_nome, repr(sem_nome))
+            len(LOCAL_DOS_TRECHOS) == len(trechos()) and not sem_nome, repr(sem_nome))
     g.testa("gramatica mostrar não traz a forma Markdown do protocolo de busca",
-            f"{'=' * 8} {G.PROTOCOLO}\n" not in contrato
-            and G.S_PARAMETROS.forma() not in contrato, "sobra o grupo da forma Markdown")
+            f"{'=' * 8} {PROTOCOLO}\n" not in contrato, "sobra o grupo da forma Markdown")
     # Um grupo por chave do protocolo de busca, com cada tabela (pelo nome de exibição) e cada
     # campo exigido; o protocolo legível não tem grupo. Retirado um elemento da declaração, o
     # contrato deixa de trazê-lo e o caso falha.
-    grupos = [f"{'=' * 8} {G.DOC[c]} " for c in G.CHAVES_PROTOCOLO]
+    grupos = [f"{'=' * 8} {DOC[c]} " for c in CHAVES_PROTOCOLO]
     g.testa("gramatica mostrar traz um grupo por chave do protocolo de busca",
             all(x in contrato for x in grupos) and "[protocolo] busca" not in contrato,
             "falta o grupo de uma chave, ou sobra o da chave antiga")
-    faltam = [e.rotulo for c in G.CHAVES_PROTOCOLO for e in G.ELEMENTOS
-              if e.documento == G.DOC[c] and e.exigido and e.rotulo not in contrato]
+    faltam = [e.rotulo for c in CHAVES_PROTOCOLO for e in DE.ELEMENTOS
+              if e.documento == DOC[c] and e.exigido and e.rotulo not in contrato]
     g.testa("gramatica mostrar traz cada elemento exigido dos oito arquivos do protocolo",
             not faltam, f"faltam {faltam[:3]}")
     g.testa("gramatica mostrar traz o nome de exibição de cada tabela e a prosa como prosa",
-            all(f"«{e.exibicao}»" in contrato for e in G.ELEMENTOS
-                if isinstance(e, G.TabelaFonte) and e.exibicao)
+            all(f"«{e.exibicao}»" in contrato for e in DE.ELEMENTOS
+                if isinstance(e, DE.TabelaFonte) and e.exibicao)
             and "prosa: texto humano" in contrato, "falta o nome de exibição ou a marca")
     g.testa("gramatica mostrar diz que o protocolo legível é gerado por `protocolo gerar`",
             "protocolo gerar" in contrato, "falta a remissão")
-    por_doc = {doc: len([e for e in exigidos if e.documento == doc]) for doc in G.DOCUMENTOS}
+    por_doc = {doc: len([e for e in elementos if e.documento == doc]) for doc in DOCUMENTOS}
     print("  (" + ", ".join(f"{n} de {doc}" for doc, n in por_doc.items())
           + " exigidos na gramática)")

@@ -10,8 +10,10 @@ import contextlib
 import io
 import pathlib
 
-from .. import doi as _doi
-from .. import gramatica as G
+from ..dominio.comum import normaliza
+from ..dominio.questoes import I_FCT
+from ..dominio.sementes import (BIBLIOGRAFICOS, C_ALINHAMENTO, C_BASES, C_DOI, C_ID,
+                                C_REFERENCIA_CURTA, C_VERIFICACAO, I_SE, TT_SEMENTES)
 from ..config import Configuracao
 from ..coerencia import conferir
 from ..contexto import Contexto
@@ -23,17 +25,17 @@ from .textos import itens_toml, toml_de
 from ..integracoes.zotero.copia import CMD_COPIAR as Z_CMD
 
 P = Saida.PROTOCOLO_ILEGIVEL
-CHAVE = G.TT_SEMENTES.chave
+CHAVE = TT_SEMENTES.chave
 
 
 def casos(ctx, g):
     texto, d = ctx.texto_sementes, ctx.protocolo()
     itens = itens_toml(texto, CHAVE)
-    c_id, c_bases = G.C_ID.chave, G.C_BASES.chave
-    c_doi = G.C_DOI.chave
+    c_id, c_bases = C_ID.chave, C_BASES.chave
+    c_doi = C_DOI.chave
     primeiro, ultimo = itens[0][c_id], itens[-1][c_id]
     ids_facetas = [f["id"] for f in d["facetas"]]
-    fora_da_tabela = f"{G.I_FCT.prefixo}{len(ids_facetas) + 1}"
+    fora_da_tabela = f"{I_FCT.prefixo}{len(ids_facetas) + 1}"
     meio = len(itens) // 2 if len(itens) > 2 else 0
 
     def com(k, **mudancas):
@@ -50,12 +52,12 @@ def casos(ctx, g):
         return conferir(ctx.com_sementes(m))
 
     casos_ = [("TOML quebrado", texto + f"\n[[{CHAVE}]\n", P, "não é TOML válido")]
-    for c in (x for x in G.TT_SEMENTES.campos if x.exigido):
+    for c in (x for x in TT_SEMENTES.campos if x.exigido):
         casos_.append((f"campo obrigatório '{c.chave}' retirado", com(-1, **{c.chave: None}),
                        P, (f"falta o campo '{c.chave}'", c.rotulo)))
     # Gerado do esquema: um nome que nenhum campo declarado tem, para que o caso continue
     # valendo quando o esquema ganhar campos.
-    declarados = {c.chave for c in G.TT_SEMENTES.campos}
+    declarados = {c.chave for c in TT_SEMENTES.campos}
     desconhecido = next(n for n in (f"campo_fora_do_esquema_{k}" for k in range(1000))
                         if n not in declarados)
     casos_ += [
@@ -67,8 +69,8 @@ def casos(ctx, g):
          (f"semente {primeiro}", f"'{c_id}' repetido")),
         ("id fora da forma", com(-1, **{c_id: "S" + ultimo}), P,
          (f"semente S{ultimo}", "fora da forma")),
-        ("id fora de sequência", com(-1, **{c_id: f"{G.I_SE.prefixo}{len(itens) + 1}"}), P,
-         ("fora da numeração", f"{G.I_SE.prefixo}{len(itens) + 1}")),
+        ("id fora de sequência", com(-1, **{c_id: f"{I_SE.prefixo}{len(itens) + 1}"}), P,
+         ("fora da numeração", f"{I_SE.prefixo}{len(itens) + 1}")),
         ("base fora da tabela de bases",
          com(-1, **{c_bases: [itens[-1][c_bases][0] + "x"]}), P,
          (f"semente {ultimo}", "não é sigla")),
@@ -80,21 +82,21 @@ def casos(ctx, g):
         ("base repetida", com(-1, **{c_bases: itens[-1][c_bases][:1] * 2}), P,
          (f"semente {ultimo}", f"{c_bases} com repetição")),
         # Esquema mínimo: cada defeito, gerado das sementes lidas.
-        ("referência curta vazia", com(-1, **{G.C_REFERENCIA_CURTA.chave: ""}), P,
-         (f"semente {ultimo}", f"'{G.C_REFERENCIA_CURTA.chave}' vazio")),
+        ("referência curta vazia", com(-1, **{C_REFERENCIA_CURTA.chave: ""}), P,
+         (f"semente {ultimo}", f"'{C_REFERENCIA_CURTA.chave}' vazio")),
         ("doi fora da forma", com(-1, **{c_doi: "DOI: " + (itens[-1].get(c_doi) or "x")}), P,
          (f"semente {ultimo}", f"'{c_doi}'", "fora da forma")),
         ("doi vazio", com(-1, **{c_doi: ""}), P, (f"semente {ultimo}", f"'{c_doi}' vazio")),
         ("doi repetido (outra caixa)", com(-1, **{c_doi: itens[0][c_doi].upper()}), P,
          (f"semente {ultimo}", f"'{c_doi}' repetido", primeiro)),
         ("faceta do alinhamento fora da tabela",
-         com(-1, **{G.C_ALINHAMENTO.chave: {fora_da_tabela: "ontologia"}}), P,
+         com(-1, **{C_ALINHAMENTO.chave: {fora_da_tabela: "ontologia"}}), P,
          (f"semente {ultimo}", fora_da_tabela)),
         ("frase de alinhamento vazia",
-         com(-1, **{G.C_ALINHAMENTO.chave: {ids_facetas[0]: " "}}), P,
+         com(-1, **{C_ALINHAMENTO.chave: {ids_facetas[0]: " "}}), P,
          (f"semente {ultimo}", "frase vazia", ids_facetas[0])),
-        ("alinhamento como lista", com(-1, **{G.C_ALINHAMENTO.chave: ids_facetas[:2]}), P,
-         (f"semente {ultimo}", f"'{G.C_ALINHAMENTO.chave}' não é")),
+        ("alinhamento como lista", com(-1, **{C_ALINHAMENTO.chave: ids_facetas[:2]}), P,
+         (f"semente {ultimo}", f"'{C_ALINHAMENTO.chave}' não é")),
         ("lacuna na numeração (semente do meio retirada)",
          toml_de(itens[:meio] + itens[meio + 1:], CHAVE), P,
          ("fora da numeração", f"{itens[meio + 1][c_id]} onde se esperava {itens[meio][c_id]}")),
@@ -103,14 +105,14 @@ def casos(ctx, g):
         ("campo retirado `escopo`", com(-1, escopo=""), P,
          (f"semente {ultimo}", "campo desconhecido", "escopo")),
         # Verificação binária: o texto livre antigo reprova, em vez de valer como estado.
-        ("verificação como texto", com(-1, **{G.C_VERIFICACAO.chave: "CONFIRMADA"}), P,
-         (f"semente {ultimo}", f"'{G.C_VERIFICACAO.chave}' não é booleano")),
+        ("verificação como texto", com(-1, **{C_VERIFICACAO.chave: "CONFIRMADA"}), P,
+         (f"semente {ultimo}", f"'{C_VERIFICACAO.chave}' não é booleano")),
     ]
     # Campos retirados do esquema (conjunto único de validação; conferência sem dado):
     # um arquivo antigo reprova alto, em vez de perder o campo em silêncio.
     # Os campos bibliográficos, `facetas` e `veiculo_conferido` saíram na fase 2: os dados
     # vêm do Zotero, e o campo de volta seria segunda fonte que diverge em silêncio.
-    for retirado, valor in ([(c, "x") for c in G.BIBLIOGRAFICOS if c != "ano"]
+    for retirado, valor in ([(c, "x") for c in BIBLIOGRAFICOS if c != "ano"]
                             + [("ano", 2000), ("facetas", ids_facetas[:1]),
                                ("veiculo_conferido", "sim"),
                                ("papel", "validação"), ("tipo", ""), ("alinhamento", ""),
@@ -123,7 +125,7 @@ def casos(ctx, g):
     # Título com ponto: o título é o campo inteiro do item do Zotero, sem corte.
     import copy as _copy                                            # noqa: PLC0415
     from ..integracoes.zotero import item as ZI  # noqa: PLC0415
-    alvo = _doi.normaliza(d["sementes"][-1]["doi"])
+    alvo = normaliza(d["sementes"][-1]["doi"])
     doc = _copy.deepcopy(ctx.zotero)
     item = next(i for i in doc["itens"] if ZI.campos(i)["doi"] == alvo)
     com_ponto = item["data"]["title"] + ". Segunda frase do título"
@@ -154,7 +156,7 @@ def casos(ctx, g):
 def _aprovam_com_pendencia(ctx, g, itens, com, d):
     """Dado ou juízo pendente: a cópia é aprovada e `pendencias mostrar` a relata, nomeando a
     semente. Cópia reprovada, ou pendência não relatada, faz o autoteste falhar."""
-    c_id = G.C_ID.chave
+    c_id = C_ID.chave
     ancoras = d["ancoras"]
     nao_ancoras = [f["id"] for f in d["facetas"] if f["id"] not in ancoras]
     k_val = len(itens) // 2
@@ -183,12 +185,12 @@ def _aprovam_com_pendencia(ctx, g, itens, com, d):
                 f"{trecho!r}")
 
     ident = itens[0][c_id]
-    c_verif = G.C_VERIFICACAO.chave
+    c_verif = C_VERIFICACAO.chave
     aprova_e_relata("verificação false", com(0, **{c_verif: False}), ident, "verificação")
     aprova_e_relata("verificação ausente", com(0, **{c_verif: None}), ident, "verificação")
     aprova_e_relata("verificação true", com(0, **{c_verif: True}), ident, "verificação",
                     relata=False)
-    c_al = G.C_ALINHAMENTO.chave
+    c_al = C_ALINHAMENTO.chave
     aprova_e_relata("alinhamento ausente", com(0, **{c_al: None}), ident,
                     "alinhamento a informar")
     if not nao_ancoras:
@@ -352,11 +354,11 @@ def _referencia_curta(ctx, g, itens, com, aprova_e_relata, regenerado):
     """`referencia_curta`: a sugerida do item aprova `documentos validar`; sobrenome, ano ou
     título que não conferem com o item reprovam, sem reprovar a leitura. A ausente reprova a
     leitura, no caso de campo obrigatório retirado."""
-    from ..leitura import referencia_curta_sugerida                 # noqa: PLC0415
+    from ..dominio.sementes import referencia_curta_sugerida                 # noqa: PLC0415
     d = ctx.protocolo()
     z = d["sementes"][0]["zotero"]
-    ident = itens[0][G.C_ID.chave]
-    c_rc = G.C_REFERENCIA_CURTA.chave
+    ident = itens[0][C_ID.chave]
+    c_rc = C_REFERENCIA_CURTA.chave
     sugerida = referencia_curta_sugerida(z)
     autoria, titulo = sugerida.split(":", 1)
     sobrenome, ano = autoria.rsplit(" ", 1)
@@ -393,7 +395,7 @@ def juncao(ctx, g):
     from ..integracoes.zotero import item as ZI  # noqa: PLC0415
     doc, d = ctx.zotero, ctx.protocolo()
     alvo = d["sementes"][-1]
-    chave = _doi.normaliza(alvo["doi"])
+    chave = normaliza(alvo["doi"])
 
     def sem_alvo():
         x = _copy.deepcopy(doc)
@@ -463,7 +465,7 @@ def juncao(ctx, g):
 
 def et_al(ctx, g):
     """Regra do et al.: até três autores, todos; quatro ou mais, o primeiro e "et al."."""
-    from ..leitura import autoria_exibida                           # noqa: PLC0415
+    from ..dominio.sementes import autoria_exibida                           # noqa: PLC0415
     g.testa("três autores aparecem todos",
             autoria_exibida(["A, x", "B, y", "C, z"]) == "A, B & C")
     g.testa("quatro autores abreviam ao primeiro e et al.",

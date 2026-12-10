@@ -9,13 +9,14 @@ Por QT e idioma, sobre todas as linhas do quadro:
 - **hífen**: formas que só diferem por hífen ou espaço; propõe-se a mais frequente, e, no
   empate, a primeira na ordem do quadro;
 - **número**: o quadro prioriza a forma sem flexão (a forma base, o singular). Todo termo
-  flexionado, cuja forma base pelas regras de flexão do projeto (`flexao.py`) difere dele,
-  recebe a forma base recomendada, qualquer que seja o número dos demais termos do QT. A
-  forma base é o candidato cujo plural, pela regra, é o termo; com mais de um candidato, ou
-  nenhum, o número é indecidível e o termo não é relatado. O controle terminológico chama a
-  fase sem as exceções do arquivo de flexões (`validacao._excecoes`), que servem só à
-  geração das expressões por base: o termo no plural é apontado mesmo com exceção declarada. O plural não se escreve no quadro: é derivado por base, na composição de cada
-  base (adaptador e procedimento), e conferido por `documentos validar`.
+  flexionado, cuja forma base pelas regras de flexão do projeto (`dominio/termos.py`) difere
+  dele, recebe a forma base recomendada, qualquer que seja o número dos demais termos do QT.
+  A forma base é o candidato cujo plural, pela regra, é o termo; com mais de um candidato,
+  ou nenhum, o número é indecidível e o termo não é relatado. O controle terminológico chama
+  a fase sem as exceções do arquivo de flexões (`validacao._excecoes`), que servem só à
+  geração das expressões por base: o termo no plural é apontado mesmo com exceção declarada.
+  O plural não se escreve no quadro: é derivado por base, na composição de cada base
+  (adaptador e procedimento), e conferido por `documentos validar`.
 
 A fase também lista a forma igual entre idiomas em linhas diferentes (conferência lexical de
 `coerencia.grupos_forma_entre_idiomas`). A proposta de termo com `recusa_padronizacao` no
@@ -31,14 +32,15 @@ import copy
 import itertools
 from dataclasses import dataclass, field
 
-from .. import gramatica as G
-from ..flexao import PARADAS, Indecidivel, formas
+from ..dominio.controle_terminologico import LINHAS_CT, R_DESCRITORES
+from . import esquema as TE
+from ..dominio.termos import PARADAS, Indecidivel, formas
 from ..markdown import normaliza_termo
 
 
 def _todos(f, idioma):
     """Termos do QT no idioma, na ordem das linhas do quadro."""
-    return [t for r in G.LINHAS_CT for t in f["linhas"][idioma][r.interno]]
+    return [t for r in LINHAS_CT for t in f["linhas"][idioma][r.interno]]
 
 
 def _em_outro_ct(d, fid, idioma, termo):
@@ -51,7 +53,7 @@ def _em_outro_ct(d, fid, idioma, termo):
 def _presente(linhas, fid, idioma, termo):
     """O termo normalizado já consta das linhas editadas do QT, no idioma."""
     alvo = normaliza_termo(termo)
-    return any(normaliza_termo(x) == alvo for c in G.LINHAS_CT
+    return any(normaliza_termo(x) == alvo for c in LINHAS_CT
                for x in linhas[fid][idioma][c.interno])
 
 
@@ -130,8 +132,8 @@ def singular(termo, idioma, excecoes):
 def candidatos_singular(termo, idioma, excecoes):
     """As formas base cujo plural, pela regra (ou pela exceção, quando `excecoes` a traz), é o
     termo: vazio no termo singular, não contável ou de número indecidível pela regra
-    (`flexao.Indecidivel`); dois ou mais quando a regra não decide entre eles (`fatores` ←
-    `fator` ou `fatore`)."""
+    (`dominio.termos.Indecidivel`); dois ou mais quando a regra não decide entre eles
+    (`fatores` ← `fator` ou `fatore`)."""
     if caixa_baixa(termo) != termo:
         return candidatos_singular(caixa_baixa(termo), idioma, excecoes)
     palavras = termo.split()
@@ -158,7 +160,7 @@ def candidatos_singular(termo, idioma, excecoes):
         except Indecidivel:
             continue
     for (t, i), e in (excecoes or {}).items():
-        if i == idioma and e["tipo"] == G.EXC_IRREGULAR and termo in e["formas"]:
+        if i == idioma and e["tipo"] == TE.EXC_IRREGULAR and termo in e["formas"]:
             candidatos.add(t)
     return candidatos
 
@@ -198,7 +200,7 @@ def _achados(d, excecoes, chaves):
     for f in d["tabelas"]:
         for idioma in d["idiomas"]:
             termos = _todos(f, idioma)
-            descritores = {normaliza_termo(x) for x in f["linhas"][idioma][G.R_DESCRITORES.interno]}
+            descritores = {normaliza_termo(x) for x in f["linhas"][idioma][R_DESCRITORES.interno]}
             for t in termos:
                 cands = candidatos_singular(t, idioma, excecoes)
                 if len(cands) > 1:
@@ -313,7 +315,7 @@ def plano(d, tabelas=None, excecoes=None):
     # 1. forma base e caixa baixa, sobre o quadro sem as duplicatas.
     for f in d["tabelas"]:
         for idioma in d["idiomas"]:
-            for c in G.LINHAS_CT:
+            for c in LINHAS_CT:
                 celula = linhas[f["id"]][idioma][c.interno]
                 for pos, termo in enumerate(list(celula)):
                     if _recusado(chaves, f["id"], idioma, termo):

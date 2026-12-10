@@ -23,7 +23,7 @@ import math
 import pathlib
 from collections import Counter
 
-from .. import gramatica as G
+from ..dominio import comum as C
 from ..arquivos import TOMLDecodeError, grava, le_toml
 from ..integracoes.zotero import item as ZI, copia as ZP
 from ..config import relativo
@@ -31,7 +31,7 @@ from ..erros import DadosInvalidos, Reprovado
 from ..markdown import normaliza
 from ..saida import Saida, mais_grave
 from . import Busca
-from .composicao import satisfaz_em
+from ..dominio.expressoes import satisfaz_em
 from .copias import relata_status
 from .derivacao import carrega_facetas, termos_atingidos, texto_do
 from .registro import (carrega_consultas, chave_dedup, coleta, exige_vigentes)
@@ -338,7 +338,7 @@ def texto_sensibilidade(base, amostra, fora=(), *, link):
     `[[fora_da_amostra]]` não se escreve. `facetas` sai uma por linha, como chave pontuada. O
     `link` é obrigatório: sem ele, a gravação produziria `resumo = ""`, o estado que a change
     `resumo-da-sensibilidade-como-link` elimina."""
-    partes = [CABECALHO.format(base=base, expressao_controle=G.EXPRESSAO_CONTROLE)]
+    partes = [CABECALHO.format(base=base, expressao_controle=C.EXPRESSAO_CONTROLE)]
     for tabela, itens in (("amostra", amostra), ("fora_da_amostra", fora)):
         for item in itens:
             linhas = [f"[[{tabela}]]"]
@@ -545,7 +545,7 @@ def relata_lacuna(b, entradas):
                              for v in (x.get("facetas") or {}).values()))
     print(f"    entradas por classificar: {total - classificadas} "
           f"({por_revisar} com sugestão de termos por revisar)")
-    print(f"    Descritivo: sem limiar e sem leitura de regra; mede só a amostra da {G.EXPRESSAO_CONTROLE}.")
+    print(f"    Descritivo: sem limiar e sem leitura de regra; mede só a amostra da {C.EXPRESSAO_CONTROLE}.")
 
 
 def registros_da_expressao(b, base, ident, validas):
@@ -590,7 +590,7 @@ def sensibilidade(b, base=None):
         controle = registros_da_expressao(b, sigla, b.controle, validas)
         if executada is None or controle is None:
             falta = b.executada if executada is None else b.controle
-            print(f"{sigla}: sem {falta} registrada — a {G.EXPRESSAO_CONTROLE} exige {b.executada} e "
+            print(f"{sigla}: sem {falta} registrada — a {C.EXPRESSAO_CONTROLE} exige {b.executada} e "
                   f"{b.controle} registradas na mesma base. Pulada.")
             codigo = Saida.DADOS
             continue
@@ -605,7 +605,7 @@ def sensibilidade(b, base=None):
         total_controle = len({chave_dedup(r) for r in controle})
         fracao_perda = len(perdidos) / total_controle if total_controle else 0.0
 
-        print(f"\n{G.EXPRESSAO_CONTROLE.upper()} DE SENSIBILIDADE — {sigla}")
+        print(f"\n{C.EXPRESSAO_CONTROLE.upper()} DE SENSIBILIDADE — {sigla}")
         print(f"  {b.controle} recupera .......... {total_controle}")
         print(f"  {b.executada} recupera ...... {len(chaves_exec)}")
         print(f"  só em {b.controle} (perda) .... {len(perdidos)}  "

@@ -22,6 +22,25 @@ from .pasta import (divide_bloco, documento, le_bloco, le_fonte, le_relacao,
                     semente_no_texto, sementes_sem_texto, sementes_true, situacao_calculada,
                     transformacao_com_expressao)
 
+# A forma da pasta da base e do resultado de sondagem: o que `sondagens`, `dados`, `busca`,
+# a avaliação, os termos e o autoteste usam se lê aqui, não no submódulo.
+from .esquema import (ARQUIVOS_DA_PASTA, ARQUIVOS_EDITAVEIS, ARQUIVO_DA_TABELA,
+                      ASPAS_TODO_TERMO, BLOCO_RESULTADOS_FIM, BLOCO_RESULTADOS_INICIO,
+                      CATEGORIA_LEMATIZACAO, CATEGORIAS, CONSULTA_MAIS_LONGA, C_DOI_MODELO,
+                      DERIVACAO_MORFOLOGIA, DERIVACAO_PADRAO, DERIVACAO_RADICAL,
+                      DERIVACAO_SINGULAR, DESTINOS_COM_CLAUSULA, DESTINO_LOCAL,
+                      DESTINO_TEXTO, ESQUELETO, ESTADOS_APLICAVEIS, ESTADO_DA_SITUACAO,
+                      ESTADO_DOCUMENTADO, ESTADO_MEDIDO, ESTADO_NAO_VERIFICADO,
+                      ESTATUTOS_COM_BLOCO, F, FORMA_ID_RES_SONDAGEM, F_CITACAO,
+                      IDS_MIGRADOS_COM_SUFIXO, I_SD, LEITURA_CALCULADA, LEITURA_DECLARADA,
+                      LINHA_EXECUCAO, LOCUCAO_REFERENCIA, MARCA_FORA_DO_PROTOCOLO,
+                      METADE_PARTES, MOTIVO_PENDENTE, MOTIVO_RADICAL, NEGACAO,
+                      NOMES_DA_PASTA, PENDENTE, PLURAL_EXPLICITO, PLURAL_LEMATIZACAO,
+                      PROSA_DO_ARQUIVO, PROSA_OBRIGATORIA, R, SECOES_DO_PROCEDIMENTO,
+                      SITUACAO_MEDICAO, SITUACAO_NAO_VERIFICADO, TABELA_RESULTADOS,
+                      TETO_NENHUM, TEXTO_FIXO, TRANSFORMACOES, T_PROSA, T_RES_SONDAGEM,
+                      T_SONDAGENS, arquivo, arquivo_do_elemento, e_id_de_sondagem)
+
 # A geração do procedimento importa `sincronia`, que importa `cobertura`, que importa este
 # pacote: o nome é resolvido na primeira leitura, e não na importação, para não fechar o ciclo.
 _DO_PROCEDIMENTO = ("cmd_gerar", "gera", "gera_base", "imprime_sondagem",

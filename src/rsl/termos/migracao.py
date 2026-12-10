@@ -12,13 +12,13 @@ Lê o registro da validação e o arquivo de exceções de flexão anteriores s�
 Preserva todo valor. A exceção de termo fora do quadro e a tabela do registro anterior sem
 termo no quadro são listadas e não migradas. Sem `--gravar`, só exibe; com `--gravar`, grava
 tudo ou nada. Recusa quando um arquivo de destino já existe, e nunca apaga os anteriores.
-Ao fim, lista as palavras candidatas (`flexao.relatos_de_contagem`).
+Ao fim, lista as palavras candidatas (`dominio.termos.relatos_de_contagem`).
 """
 
 import pathlib
 import re
 
-from .. import gramatica as G
+from .. import adaptadores as A
 from ..arquivos import TOMLDecodeError, grava_varios, le_toml
 from ..erros import DadosInvalidos, Uso
 from ..markdown import normaliza_termo
@@ -131,7 +131,7 @@ def _listas(ctx, sigla):
 
 def _numero_do_quadro(ctx, d):
     """{(faceta): conjunto de formas normalizadas do quadro, com as de número}."""
-    from ..flexao import Indecidivel, formas, le_excecoes          # noqa: PLC0415
+    from ..dominio.termos import Indecidivel, formas, le_excecoes          # noqa: PLC0415
     exc = le_excecoes(ctx)
     saida = {}
     for f in d["tabelas"]:
@@ -152,7 +152,7 @@ def _motivo(rotulo, forma):
         for trecho in re.split(r";\s*", rotulo):
             if f"`{forma}`" in trecho:
                 return trecho.strip()
-    return G.PENDENTE
+    return A.PENDENTE
 
 
 def formas_fora_do_quadro(ctx, d):
@@ -233,7 +233,7 @@ def cmd_migrar(ctx, a, emite=print):
               "--de-validacao <arquivo> --de-flexoes <arquivo> --gravar`.")
         ctx = ctx.com_validacao(R.Textos(consultas, termos))
     try:
-        from ..flexao import relatos_de_contagem                     # noqa: PLC0415
+        from ..dominio.termos import relatos_de_contagem                     # noqa: PLC0415
         for tipo, texto in relatos_de_contagem(ctx, d):
             if tipo == "candidata":
                 emite(f"  PALAVRA CANDIDATA: {texto}")

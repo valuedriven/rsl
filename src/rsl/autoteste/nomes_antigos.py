@@ -22,7 +22,7 @@ import pathlib
 import tokenize
 
 from .. import __main__ as M
-from .. import gramatica as G
+from ..dominio import comum as C
 from ..saida import Saida
 
 # {nome antigo: canônico}, como na change que os renomeou ou absorveu.
@@ -180,23 +180,23 @@ def literais_do_nome(fonte, nome):
 
 
 def papel_sem_literal(_ctx, g):
-    """O nome por extenso do papel da expressão de controle está declarado na gramática e em
+    """O nome por extenso do papel da expressão de controle está declarado no domínio e em
     nenhum outro literal de texto do código: ajuda, mensagem e relatório o importam. A
     conferência reprova um literal repetido (a prova é o trecho sintético)."""
-    nome = G.EXPRESSAO_CONTROLE
+    nome = C.EXPRESSAO_CONTROLE
     g.testa("conferência do literal do papel: um literal repetido é achado",
             literais_do_nome(f'x = "a {nome} do protocolo"\n', nome) == [1]
             and literais_do_nome(f'x = f"a {{y}} {nome}"\n', nome) == [1])
     g.testa("conferência do literal do papel: docstring e comentário não são achado",
             literais_do_nome(f'def f():\n    """A {nome}."""\n    # a {nome}\n', nome) == [])
-    raiz = pathlib.Path(G.__file__).parent
+    raiz = pathlib.Path(__file__).resolve().parents[1]
     fora = []
     for arq in sorted(raiz.rglob("*.py")):
         if "autoteste" in arq.parts:
             continue
         achados = literais_do_nome(arq.read_text(encoding="utf-8"), nome)
-        if arq.name == "gramatica.py":
+        if arq.parts[-2:] == ("dominio", "comum.py"):
             achados = achados[1:] if achados else achados        # a declaração
         fora += [f"{arq.name}:{n}" for n in achados]
-    g.testa(f"o nome \"{nome}\" só consta, como literal de texto, da declaração da "
-            f"gramática", not fora, f"{fora[:5]}")
+    g.testa(f"o nome \"{nome}\" só consta, como literal de texto, da declaração do "
+            f"domínio", not fora, f"{fora[:5]}")

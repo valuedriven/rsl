@@ -15,7 +15,14 @@ quadro ausente, repetido ou de faceta inexistente, idioma divergente entre as li
 import contextlib
 import re
 
-from .. import gramatica as G
+from ..dominio import LOCAL_DOS_TRECHOS, expressoes as DX
+from ..dominio.controle_terminologico import LINHAS_CT, R_LIVRE
+from ..dominio.criterios import ACAO_INCLUIR, ACAO_NAO_APLICAVEL, F_RECORTE, I_CE
+from ..dominio.expressoes import I_EB, I_STR, PARAMETROS_QUALIDADE, TRECHO_NOTA_EB4
+from ..dominio.fontes import I_BD
+from ..dominio.questoes import I_FCT
+from ..dominio.revocacao import (D_CLASSE_DEGRAU, D_DIMENSAO, I_DEGRAU_P, I_DEGRAU_R,
+                                 PARAMETROS_DA_REGRA)
 from ..saida import Saida
 from ..coerencia import conferir
 from . import resultado
@@ -23,7 +30,7 @@ from .dado_protocolo import (base, com_dados, conferir_dados, criterio, dados, e
                              faceta, instrumento, le_dados, muta, parametro, quadro, string)
 
 R, P = Saida.REPROVADO, Saida.PROTOCOLO_ILEGIVEL
-S_ = G.I_STR.prefixo
+S_ = I_STR.prefixo
 GRUPO_OR = rf"\(({S_}\d+(?:\s+OR\s+{S_}\d+)+)\)"
 
 
@@ -35,7 +42,7 @@ def _recorte(ctx, D):
     """O critério que declara o recorte temporal (dimensão do recorte, ação Incluir), ou None."""
     dim = ctx.config.valor("conferencia.dimensao_recorte")
     return next((c for c in D["criterios"]["criterios"]
-                 if c["dimensao"].strip() == dim and c["acao"] == G.ACAO_INCLUIR), None)
+                 if c["dimensao"].strip() == dim and c["acao"] == ACAO_INCLUIR), None)
 
 
 def mutacoes(ctx, g):
@@ -57,7 +64,7 @@ def mutacoes(ctx, g):
     siglas = [b["sigla"] for b in d["bases"]]
     insts = list(d["instrumentos"])
     nat = idiomas[0]
-    livre = G.R_LIVRE.interno
+    livre = R_LIVRE.interno
 
     # --- controle terminológico: coerência (a forma é o esquema, em `arquivos_protocolo`)
     def termo_duplicado(m):
@@ -67,17 +74,17 @@ def mutacoes(ctx, g):
 
     def idiomas_diferentes(m):
         q = quadro(m, fn)
-        for r in G.LINHAS_CT:
+        for r in LINHAS_CT:
             q[r.interno]["xx"] = q[r.interno].pop(idiomas[-1])
     caso("idiomas diferentes entre facetas", idiomas_diferentes if fn != f1 else None, P,
          "diferem dos idiomas")
 
     # --- facetas
-    n2 = _numero(f2, G.I_FCT.prefixo)
+    n2 = _numero(f2, I_FCT.prefixo)
 
     def faceta_trocada(m):
-        faceta(m, f2)["id"] = f"{G.I_FCT.prefixo}{n2 + 1}"
-    caso("faceta com identificador trocado", faceta_trocada, P, f"numeração {G.I_FCT.prefixo}")
+        faceta(m, f2)["id"] = f"{I_FCT.prefixo}{n2 + 1}"
+    caso("faceta com identificador trocado", faceta_trocada, P, f"numeração {I_FCT.prefixo}")
 
     def ancora_fora(m):
         faceta(m, ancoradas[-1])["ancora"] = "Talvez"
@@ -125,12 +132,12 @@ def mutacoes(ctx, g):
         def id_repetido(m):
             m["criterios"]["criterios"][1]["id"] = criterios[0]
         caso("critério com identificador repetido", id_repetido, P,
-             f"numeração {G.I_CE.prefixo}")
+             f"numeração {I_CE.prefixo}")
     rec = _recorte(ctx, D)
 
     def recorte_ilegivel(m):
         c = criterio(m, rec["id"])
-        c["criterio"] = G.F_RECORTE.padrao.sub("após o ano de dois mil", c["criterio"], 1)
+        c["criterio"] = F_RECORTE.padrao.sub("após o ano de dois mil", c["criterio"], 1)
     caso("recorte temporal ilegível" if rec else "recorte temporal (não declarado)",
          recorte_ilegivel if rec else None, P, "sem ano legível")
 
@@ -165,8 +172,8 @@ def mutacoes(ctx, g):
              composicao(controle, lambda c: c.rstrip() + f" AND {str_espec}"), P,
              "nenhuma candidata a expressão de controle")
     # Expressão de controle pela composição: uma segunda expressão só de âncoras é ambiguidade.
-    ultima = sorted(d["expressoes"], key=lambda k: _numero(k, G.I_EB.prefixo))[-1]
-    nova = f"{G.I_EB.prefixo}{_numero(ultima, G.I_EB.prefixo) + 1}"
+    ultima = sorted(d["expressoes"], key=lambda k: _numero(k, I_EB.prefixo))[-1]
+    nova = f"{I_EB.prefixo}{_numero(ultima, I_EB.prefixo) + 1}"
 
     def segunda_controle(m):
         x = dict(expressao(m, controle))
@@ -227,7 +234,7 @@ def mutacoes(ctx, g):
          acrescenta(lambda m: expressao(m, controle), "uso_resultados",
                     " Entre 5% e 15%, inconclusivo."), P,
          ("Uso dos resultados", "percentual", "sensibilidade"))
-    _, _, ident_nota, _ = G.LOCAL_DOS_TRECHOS[G.TRECHO_NOTA_EB4.nome]
+    _, _, ident_nota, _ = LOCAL_DOS_TRECHOS[TRECHO_NOTA_EB4.nome]
     caso("percentual repetido na nota da EB4",
          acrescenta(lambda m: next((n for n in m["expressoes"].get("notas", [])
                                     if n["item"] == ident_nota), None),
@@ -249,7 +256,7 @@ def mutacoes(ctx, g):
             next(x for x in m["revocacao"]["escada"] if x["degrau"] == ident)[campo] = valor
         return mutar
     caso("dimensão repetida", dim(dims_r[-2], "id", dims_r[-3]), P,
-         (G.D_DIMENSAO.rotulo, f"{dims_r[-3]!r} repetida"))
+         (D_DIMENSAO.rotulo, f"{dims_r[-3]!r} repetida"))
 
     def sem_dimensao(m):
         m["revocacao"]["dimensoes"].pop()
@@ -264,15 +271,15 @@ def mutacoes(ctx, g):
     def geral_vazia(m):
         m["revocacao"]["orientacao_geral"] = ""
     caso("orientação geral vazia", geral_vazia, P, "orientacao_geral")
-    prec = [x for x in degs if x.startswith(G.I_DEGRAU_P.prefixo)]
-    rev = [x for x in degs if x.startswith(G.I_DEGRAU_R.prefixo)]
-    classe_rev = next(k for k, v in G.D_CLASSE_DEGRAU.valores.items() if v == "revocacao")
+    prec = [x for x in degs if x.startswith(I_DEGRAU_P.prefixo)]
+    rev = [x for x in degs if x.startswith(I_DEGRAU_R.prefixo)]
+    classe_rev = next(k for k, v in D_CLASSE_DEGRAU.valores.items() if v == "revocacao")
     caso("degrau com prefixo trocado",
          deg(prec[1], "classe", classe_rev) if len(prec) > 1 else None, P,
          (prec[1] if len(prec) > 1 else "?", "exige a forma"))
     caso("degrau repetido", deg(rev[1], "degrau", rev[0]), P, (rev[0], "repetido"))
     caso("lacuna na numeração da escada", deg(rev[-1], "degrau", f"R{len(rev) + 1}"), P,
-         f"numeração {G.I_DEGRAU_R.prefixo}")
+         f"numeração {I_DEGRAU_R.prefixo}")
     caso("categoria de sintaxe fora do domínio", deg(rev[0], "categoria", "tesauro"), P,
          ("categoria", "tesauro"))
 
@@ -290,7 +297,7 @@ def mutacoes(ctx, g):
     caso("percentual repetido na regra de decisão",
          regra(lambda r: r.replace("abaixo de `limiar_recuperacao_sementes`", "abaixo de 80%")),
          P, ("Regra de decisão da escada", "percentual", "limiar_recuperacao_sementes"))
-    for nome in G.PARAMETROS_DA_REGRA:
+    for nome in PARAMETROS_DA_REGRA:
         caso(f"regra de decisão sem `{nome}` pelo nome",
              regra(lambda r, nome=nome: r.replace(f"`{nome}`", "o parâmetro")), P,
              ("Regra de decisão da escada", nome, "pelo nome"))
@@ -306,7 +313,7 @@ def mutacoes(ctx, g):
     if len(siglas) > 1:
         def bd_repetido(m):
             base(m, siglas[1])["id"] = base(m, siglas[0])["id"]
-        caso("base com identificador repetido", bd_repetido, P, f"numeração {G.I_BD.prefixo}")
+        caso("base com identificador repetido", bd_repetido, P, f"numeração {I_BD.prefixo}")
 
         def sigla_repetida(m):
             base(m, siglas[-1])["sigla"] = siglas[0]
@@ -395,7 +402,7 @@ def precedencia(ctx, g):
             g.falha(f"{nome}: leitura reprovou ({msgs[:1]})")
             continue
         parametros = le_dados(ctx)(mutante)["parametros"]
-        alvos = [param] if param else list(G.PARAMETROS_QUALIDADE)
+        alvos = [param] if param else list(PARAMETROS_QUALIDADE)
         erros = [(x, parametros[x]) for x in alvos
                  if parametros[x]["origem"] != origem
                  or parametros[x]["valor"] != ctx.config.valor(f"padroes.{x}")]
@@ -419,7 +426,7 @@ def estrutural(ctx, g):
 
     # Parâmetros de qualidade: a tabela do protocolo prevalece; o valor e o uso são lidos
     # dela, e não do padrão do config.toml.
-    for chave in G.PARAMETROS_QUALIDADE:
+    for chave in PARAMETROS_QUALIDADE:
         p_ = d["parametros"][chave]
         g.testa(f"parâmetro `{chave}` lido da tabela, com o uso declarado e origem no "
                 f"protocolo", p_["origem"] == "protocolo" and bool(p_["uso"]), repr(p_))
@@ -466,7 +473,7 @@ def estrutural(ctx, g):
     if len(idiomas) > 1:
         def inverte(m):
             q = quadro(m, fid)
-            for r in G.LINHAS_CT:
+            for r in LINHAS_CT:
                 q[r.interno] = dict(reversed(list(q[r.interno].items())))
         mut = muta(D, inverte)
         cod, msgs = resultado(lambda: conferir_dados(ctx)(mut))
@@ -485,25 +492,25 @@ def estrutural(ctx, g):
     rec = _recorte(ctx, D)
     if rec:
         def nao_aplicavel(m):
-            criterio(m, rec["id"])["acao"] = G.ACAO_NAO_APLICAVEL
+            criterio(m, rec["id"])["acao"] = ACAO_NAO_APLICAVEL
         mut = muta(D, nao_aplicavel)
         cod, msgs = resultado(lambda: le(mut))
         if cod != Saida.OK:
-            g.falha(f"critério com ação {G.ACAO_NAO_APLICAVEL!r}: leitura reprovou "
+            g.falha(f"critério com ação {ACAO_NAO_APLICAVEL!r}: leitura reprovou "
                     f"({msgs[:1]})")
         else:
             dm = le(mut)
             acao = next(c["acao"] for c in dm["criterios"] if c["id"] == rec["id"])
             r = dm["parametros"]["recorte_ano_min"]
-            g.testa(f"critério com ação {G.ACAO_NAO_APLICAVEL!r} é lido e não declara o "
+            g.testa(f"critério com ação {ACAO_NAO_APLICAVEL!r} é lido e não declara o "
                     f"recorte (vale o padrão)",
-                    acao == G.ACAO_NAO_APLICAVEL
+                    acao == ACAO_NAO_APLICAVEL
                     and r["origem"] == f"padrão ({ctx.config.nome})"
                     and r["valor"] == ctx.config.valor("padroes.recorte_ano_min"),
                     f"ação {acao!r}, recorte {r!r}")
     else:
         g.falha("mutação não aplicada: critério com ação "
-                f"{G.ACAO_NAO_APLICAVEL!r} (o protocolo não declara o recorte)")
+                f"{ACAO_NAO_APLICAVEL!r} (o protocolo não declara o recorte)")
 
 
 @contextlib.contextmanager
@@ -539,7 +546,7 @@ def formas_antigas(ctx, g):
     trechos = (velha, f"renomeado para `{nova}`")
     g.espera(nome, mutante, D, le, P, trechos)
     if mutante is not None:
-        with _gramatica_antiga({(G, "PARAMETRO_RENOMEADO"): {}}):
+        with _gramatica_antiga({(DX, "PARAMETRO_RENOMEADO"): {}}):
             cod, msgs = resultado(lambda: le(mutante))
         g.testa(f"com a recusa desligada, o caso falha: {nome}",
                 cod == Saida.OK or not all(x in " ".join(msgs) for x in trechos),

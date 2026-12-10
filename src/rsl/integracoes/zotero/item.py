@@ -4,7 +4,7 @@ e DOI, e a linha de proveniência do complemento.
 
 import datetime
 
-from ... import doi as _doi
+from ...dominio.comum import normaliza
 
 
 # Tipo da etiqueta automática no Zotero (a manual é 0).
@@ -27,7 +27,7 @@ def doi_do_item(dado):
             if linha.strip().lower().startswith("doi:"):
                 valor = linha.split(":", 1)[1].strip()
                 break
-    return _doi.normaliza(valor)
+    return normaliza(valor)
 
 
 def campos(item):

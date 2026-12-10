@@ -6,7 +6,7 @@ import hashlib
 import json
 import re
 
-from .. import gramatica as G
+from ..dominio.expressoes import PAPEL_CONTROLE
 from ..config import relativo
 from ..dados import CMD_IMPORTAR
 from ..erros import DadosInvalidos, Reprovado
@@ -252,7 +252,7 @@ def exige_vigentes(b, sigla, expressoes, validas):
     raise Reprovado("\n".join(linhas))
 
 
-MOTIVO_CONTROLE = G.PAPEL_CONTROLE
+MOTIVO_CONTROLE = PAPEL_CONTROLE
 MOTIVO_CONFERENCIA = "execução direta de conferência"
 
 

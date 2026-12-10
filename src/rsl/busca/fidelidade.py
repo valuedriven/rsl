@@ -5,13 +5,13 @@ import csv
 import io
 import pathlib
 
-from .. import gramatica as G
+from ..dominio import comum as C
 from ..arquivos import grava
 from ..config import relativo
 from ..erros import DadosInvalidos, Uso
 from ..saida import Saida
 from . import Busca
-from .composicao import satisfaz_em
+from ..dominio.expressoes import satisfaz_em
 from .copias import relata_status
 from .derivacao import carrega_facetas, facetas_atingidas
 from ..adaptadores import le_exportacao
@@ -31,7 +31,7 @@ def mede_divergencia(b, base, expr, caminho=None, saida=print):
     ident = b.exige_expressao(expr)
     bd, sigla = b.exige_bd(base)
     if ident == b.controle:
-        raise Uso(f"{b.controle} é a {G.EXPRESSAO_CONTROLE} de sensibilidade, não expressão de conferência: o "
+        raise Uso(f"{b.controle} é a {C.EXPRESSAO_CONTROLE} de sensibilidade, não expressão de conferência: o "
                   f"conjunto dela é superconjunto de {b.executada} e não se deriva da "
                   f"exportação da executada. Use  python3 -m rsl sensibilidade medir <base>.")
     if ident == b.executada:

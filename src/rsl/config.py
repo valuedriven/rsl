@@ -13,7 +13,7 @@ import os
 import pathlib
 import re
 
-from . import gramatica as G
+from .dominio import comum as C
 from .arquivos import TOMLDecodeError, le_toml
 from .erros import ConfiguracaoInvalida
 
@@ -122,7 +122,7 @@ RETIRADAS = {
     "instrumentos": _ESTRUTURAL, "idiomas": _ESTRUTURAL,
     "padroes.ancoras": "as âncoras vêm da coluna 'Âncora obrigatória' da tabela de facetas "
                        "do protocolo (parâmetro estrutural, sem padrão)" + _RETIRAR,
-    "expressoes": f"executada e {G.EXPRESSAO_CONTROLE} são identificadas pela composição das expressões "
+    "expressoes": f"executada e {C.EXPRESSAO_CONTROLE} são identificadas pela composição das expressões "
                   "do protocolo; o cabeçalho da tabela é forma e vem da gramática "
                   "(`python3 -m rsl gramatica mostrar`)" + _RETIRAR,
     "padroes.limiar_aderencia": "renomeada para `limiar_recuperacao_sementes`; renomeá-la, "
@@ -132,7 +132,7 @@ RETIRADAS = {
     "saidas.ordem_triagem": "renomeada para `ordem_filtragem`; renomeá-la, mantendo o valor",
     "padroes.executada": "a executada é identificada pela composição (a única expressão "
                          "com grupo OR)" + _RETIRAR,
-    "padroes.sonda": f"a {G.EXPRESSAO_CONTROLE} é identificada pela composição (a única expressão formada "
+    "padroes.sonda": f"a {C.EXPRESSAO_CONTROLE} é identificada pela composição (a única expressão formada "
                      "só pelas âncoras)" + _RETIRAR,
     "conferencia.minimo_termos_string": "o mínimo de termos por string foi retirado, e o "
                                         "tamanho da STR resulta do controle terminológico "
@@ -597,7 +597,7 @@ class Configuracao:
     def arquivo_da_base(self, sigla, papel):
         """Arquivo de nome fixo da pasta da base (papel: adaptador, sondagens, estrategia ou
         procedimento), relativo à raiz."""
-        from .gramatica import arquivo                              # noqa: PLC0415
+        from .adaptadores import arquivo                              # noqa: PLC0415
         return f"{self.busca(sigla)}/{arquivo(papel)}"
 
     def procedimento(self, sigla):

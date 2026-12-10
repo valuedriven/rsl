@@ -12,8 +12,11 @@ import pathlib
 import tempfile
 import types
 
-from .. import gramatica as G
-from .. import leitura as L
+from ..dominio.controle_terminologico import (D_MODO, LINHAS, LINHAS_CT, MODO_MANUAL,
+                                              M_SEM_EQUIVALENTE, R_DESCRITORES, R_LIVRE,
+                                              R_RELACIONADOS, SEM_EQUIVALENTE,
+                                              lingua_nativa)
+from ..dominio.questoes import I_FCT
 from ..coerencia import relatos_estruturais
 from ..geracao import diferencas, esperada
 from ..markdown import normaliza_termo
@@ -22,7 +25,7 @@ from ..integracoes import tematres as TM
 from ..saida import Saida
 from ..termos import registro as R
 from ..termos.planejamento import automaticos
-from .. import protocolo_toml as PT
+from ..dominio import controle_terminologico as CT
 from . import dado_protocolo as DP
 from . import escreve, resultado
 from ..integracoes.memoria import rede_falsa
@@ -31,7 +34,7 @@ from .validacao import (bytes_de, com_celula_vazia, _ctx_temp, grava_textos, le_
                         textos_de, _quieto, marca_celula, nao_preferido,
                         preferido, texto_completo)
 
-M = G.M_SEM_EQUIVALENTE
+M = M_SEM_EQUIVALENTE
 TERMO_AUTOTESTE = "termo do autoteste"
 
 
@@ -49,7 +52,7 @@ def pelo_parser(argv):
             raise Uso(f"recusado pelo parser: {' '.join(argv)}") from x
 
 def _rotulo(c):
-    return next(r.texto for r in G.LINHAS_CT if r.interno == c)
+    return next(r.texto for r in LINHAS_CT if r.interno == c)
 
 
 def _sem_regra(termos, onde, nativa):
@@ -58,12 +61,12 @@ def _sem_regra(termos, onde, nativa):
 
 
 def _com_regra_desligada(funcao):
-    original = PT._celula_do_quadro
-    PT._celula_do_quadro = _sem_regra
+    original = CT._celula_do_quadro
+    CT._celula_do_quadro = _sem_regra
     try:
         return funcao()
     finally:
-        PT._celula_do_quadro = original
+        CT._celula_do_quadro = original
 
 
 def _celula_alvo(d):
@@ -74,10 +77,10 @@ def _celula_alvo(d):
     if pend:
         f, c, i = pend[0]
         return f, c, i
-    nativa = L.lingua_nativa(d["idiomas"])
+    nativa = lingua_nativa(d["idiomas"])
     for f in d["tabelas"]:
         for i in d["idiomas"]:
-            for c in L.LINHAS:
+            for c in LINHAS:
                 if i != nativa and not f["linhas"][i][c]:
                     return f, c, i
     return None
@@ -100,7 +103,7 @@ def marcador(ctx, g):
         g.falha("mutação não aplicada: nenhuma célula vazia de idioma que não é o nativo")
         return
     f, c, i = alvo
-    nativa = L.lingua_nativa(d["idiomas"])
+    nativa = lingua_nativa(d["idiomas"])
     # A base é o quadro com a célula-alvo vazia (o ReT pode já ter posto o marcador nela).
     t = marca_celula(t, d, f["id"], c, i, "")
     d = DP.com_dados(ctx, t).protocolo()
@@ -123,7 +126,7 @@ def marcador(ctx, g):
     d3 = _com_regra_desligada(lambda: DP.com_dados(ctx, mutante).protocolo())
     f3 = next(x for x in d3["tabelas"] if x["id"] == f["id"])
     g.testa("marcador sozinho com a regra desligada: o marcador vira termo (o caso falharia)",
-            G.SEM_EQUIVALENTE in f3["linhas"][i][c], f"{f3['linhas'][i][c]}")
+            SEM_EQUIVALENTE in f3["linhas"][i][c], f"{f3['linhas'][i][c]}")
 
     # Hífen sozinho: a grafia alternativa do marcador, lida como o travessão.
     hifen = marca_celula(t, d, f["id"], c, i, "-")
@@ -134,12 +137,12 @@ def marcador(ctx, g):
             f4["sem_equivalente"][i] == [c] and not f4["linhas"][i][c]
             and all(a["linhas"] == b["linhas"] for a, b in zip(d2["tabelas"], d4["tabelas"]))
             and R.sincroniza(d4, []) == R.sincroniza(d2, []), f"{f4['sem_equivalente']}")
-    original = G.MARCADORES_SEM_EQUIVALENTE
-    G.MARCADORES_SEM_EQUIVALENTE = (G.SEM_EQUIVALENTE,)
+    original = CT.MARCADORES_SEM_EQUIVALENTE
+    CT.MARCADORES_SEM_EQUIVALENTE = (SEM_EQUIVALENTE,)
     try:
         cod, msgs = resultado(lambda: DP.conferir_dados(ctx)(hifen))
     finally:
-        G.MARCADORES_SEM_EQUIVALENTE = original
+        CT.MARCADORES_SEM_EQUIVALENTE = original
     g.testa("hífen sem a grafia alternativa: reprovaria como traço que não é o marcador (o "
             "caso falharia)", cod == Saida.PROTOCOLO_ILEGIVEL, f"{cod.name} {msgs[:1]}")
     termo_hifen = next((x for ff in d["tabelas"] for ii in d["idiomas"]
@@ -162,27 +165,27 @@ def marcador(ctx, g):
 
     # Recusas.
     executa = DP.conferir_dados(ctx)
-    cel_nativa = next(((ff, cc) for ff in d["tabelas"] for cc in L.LINHAS
+    cel_nativa = next(((ff, cc) for ff in d["tabelas"] for cc in LINHAS
                        if ff["linhas"][nativa][cc]), (f, c))
     recusas = [
         ("marcador ao lado de termo, separado por vírgula",
-         marca_celula(t, d, f["id"], c, i, [G.SEM_EQUIVALENTE, TERMO_AUTOTESTE]),
+         marca_celula(t, d, f["id"], c, i, [SEM_EQUIVALENTE, TERMO_AUTOTESTE]),
          (M.rotulo, f["id"], c, i, "ao lado de termo")),
         ("marcador ao lado de termo, sem vírgula",
-         marca_celula(t, d, f["id"], c, i, f"{G.SEM_EQUIVALENTE} {TERMO_AUTOTESTE}"),
+         marca_celula(t, d, f["id"], c, i, f"{SEM_EQUIVALENTE} {TERMO_AUTOTESTE}"),
          (M.rotulo, f["id"], c, i, "ao lado de termo")),
         ("marcador na coluna da língua nativa",
          marca_celula(t, d, cel_nativa[0]["id"], cel_nativa[1], nativa),
          (M.rotulo, cel_nativa[0]["id"], cel_nativa[1], nativa, "idioma nativo")),
         ("célula só com dois hífens", marca_celula(t, d, f["id"], c, i, "--"),
-         (M.rotulo, f["id"], c, G.SEM_EQUIVALENTE)),
+         (M.rotulo, f["id"], c, SEM_EQUIVALENTE)),
         ("hífen ao lado de termo, separado por vírgula",
          marca_celula(t, d, f["id"], c, i, ["-", TERMO_AUTOTESTE]),
          (M.rotulo, f["id"], c, i, "ao lado de termo")),
         ("célula só com traço meia-risca", marca_celula(t, d, f["id"], c, i, "–"),
-         (M.rotulo, f["id"], c, G.SEM_EQUIVALENTE)),
+         (M.rotulo, f["id"], c, SEM_EQUIVALENTE)),
         ("célula só com dois travessões", marca_celula(t, d, f["id"], c, i, "——"),
-         (M.rotulo, f["id"], c, G.SEM_EQUIVALENTE)),
+         (M.rotulo, f["id"], c, SEM_EQUIVALENTE)),
     ]
     for nome, mut, trechos in recusas:
         g.espera(nome, mut, t, executa, Saida.PROTOCOLO_ILEGIVEL, trechos)
@@ -203,9 +206,9 @@ def trava(ctx, g):
     from ..termos import validacao as V                             # noqa: PLC0415
     d = ctx.protocolo()
     dc = _d_completo(ctx)
-    nativa = L.lingua_nativa(dc["idiomas"])
+    nativa = lingua_nativa(dc["idiomas"])
     outros = [i for i in dc["idiomas"] if i != nativa]
-    livre = G.R_LIVRE.interno
+    livre = R_LIVRE.interno
     g.testa("língua nativa: o primeiro idioma do cabeçalho do primeiro quadro",
             nativa == dc["idiomas"][0] and dc["parametros"]["idiomas"]["valor"][0] == nativa)
     g.testa("quadro completo (marcador nas células pendentes): sem pendência de idioma",
@@ -285,7 +288,7 @@ def trava(ctx, g):
         # Sem célula pendente no corrente: esvazia uma célula preenchida de outro idioma.
         cel, texto_pend = None, None
         for ff in dc["tabelas"]:
-            for cc in L.LINHAS:
+            for cc in LINHAS:
                 if ff["linhas"][nativa][cc] and ff["linhas"][alvo][cc]:
                     texto_pend = marca_celula(DP.dados(ctx), d, ff["id"], cc, alvo, "")
                     cel = (ff, cc, alvo)
@@ -348,7 +351,7 @@ def trava(ctx, g):
 
     # Consistência reprovada bloqueia: termo nativo repetido em outra linha do mesmo QT.
     fr = next(x for x in dc["tabelas"] if x["linhas"][nativa][livre])
-    rel = G.R_RELACIONADOS.interno
+    rel = R_RELACIONADOS.interno
     termo = fr["linhas"][nativa][livre][0]
     texto_c = texto_completo(ctx)
     atuais = fr["linhas"][nativa][rel]
@@ -466,7 +469,7 @@ def trava(ctx, g):
 
     # Divergência só relatada não bloqueia: termo sem aceite movido para 'Descritores
     # correspondentes' é relatado (validação incompleta), não reprovado.
-    desc = G.R_DESCRITORES.interno
+    desc = R_DESCRITORES.interno
     fd_ = next(x for x in dc["tabelas"] if len(x["linhas"][nativa][livre]) > 1)
     termo_d = fd_["linhas"][nativa][livre][-1]
     texto_d = marca_celula(texto_c, dc, fd_["id"], livre, nativa, [
@@ -498,7 +501,7 @@ def versao(ctx, g):
     from ..erros import FonteExterna                                # noqa: PLC0415
     from ..termos import validacao as V                             # noqa: PLC0415
     d = ctx.protocolo()
-    nativa = L.lingua_nativa(d["idiomas"])
+    nativa = lingua_nativa(d["idiomas"])
     par = next(((f, i) for f in d["tabelas"] for i in d["idiomas"]
                 if i != nativa and automaticos(d, f["id"], i)), None)
     if par is None:
@@ -534,7 +537,7 @@ def versao(ctx, g):
     saidas.append(out)
     g.testa("`versoes validar`, descritor: sugere 'Descritores correspondentes', com o instrumento e o "
             "termo encontrado, e nada é gravado",
-            cod == Saida.OK and f"linha sugerida: {G.R_DESCRITORES.texto!r}" in out
+            cod == Saida.OK and f"linha sugerida: {R_DESCRITORES.texto!r}" in out
             and R.sugerido(cand, insts[0]["sigla"]) in out and iguais, out[-300:])
     pref = "preferido do autoteste"
     cod, out, feitas, iguais = roda([f["id"], idioma, cand],
@@ -542,7 +545,7 @@ def versao(ctx, g):
     saidas.append(out)
     g.testa("`versoes validar`, entrada não preferida: sugere 'Termos sinônimos ou relacionados' e "
             "nomeia o preferido",
-            f"linha sugerida: {G.R_RELACIONADOS.texto!r}" in out and pref in out and iguais,
+            f"linha sugerida: {R_RELACIONADOS.texto!r}" in out and pref in out and iguais,
             out[-300:])
     pref_prefixo = cand + " prolongado"
     respostas_prefixo = {(end, "suggestDetails", cand): preferido(pref_prefixo, 7)}
@@ -553,7 +556,7 @@ def versao(ctx, g):
             "linha sugerida:" not in out_prefixo and pref_prefixo in out_prefixo
             and "nenhuma linha é sugerida" in out_prefixo and "não do conceito" in out_prefixo
             and iguais, out_prefixo[-300:])
-    ja = next(((ff, r) for ff in d["tabelas"] for r in G.LINHAS_CT
+    ja = next(((ff, r) for ff in d["tabelas"] for r in LINHAS_CT
                if ff["linhas"][idioma][r.interno]), None)
     if ja is None:
         g.falha("mutação não aplicada: nenhum termo no quadro do idioma")
@@ -565,7 +568,7 @@ def versao(ctx, g):
                 f"já consta do quadro: {ja[0]['id']}, {idioma}, {ja[1].texto!r}" in out
                 and iguais, out[-300:])
     # Candidato flexionado: `versoes validar` recomenda a forma base.
-    from ..flexao import plural_por_regra                           # noqa: PLC0415
+    from ..dominio.termos import plural_por_regra                           # noqa: PLC0415
     from ..termos.padronizacao import singular                      # noqa: PLC0415
     base_v = {"en": "learning environment", "es": "entorno educativo",
               "pt": "ambiente escolar"}.get(idioma, "")
@@ -590,10 +593,10 @@ def versao(ctx, g):
             bool(feitas) and feitas[0][1] == "fetchVocabularyData", f"{feitas[:2]}")
 
     # Idioma só manual: todos os Automático da faceta no idioma passam a Manual.
-    modo_doc = {v: c for c, v in G.D_MODO.valores.items()}
+    modo_doc = {v: c for c, v in D_MODO.valores.items()}
     texto_m = DP.dados(ctx)
     for i in insts:
-        DP.instrumento(texto_m, i["sigla"])["modo"] = modo_doc[G.MODO_MANUAL]
+        DP.instrumento(texto_m, i["sigla"])["modo"] = modo_doc[MODO_MANUAL]
     ctx_m = DP.com_dados(ctx, texto_m)
     if automaticos(ctx_m.protocolo(), f["id"], idioma):
         g.falha("mutação não aplicada: a faceta continua com instrumento Automático")
@@ -607,19 +610,19 @@ def versao(ctx, g):
 
     # Nunca "Termo livre", nunca linha por prefixo, nunca grava.
     g.testa("`versoes validar` nunca sugere 'Termo livre' como linha",
-            not any(f"linha sugerida: {G.R_LIVRE.texto!r}" in x for x in saidas))
+            not any(f"linha sugerida: {R_LIVRE.texto!r}" in x for x in saidas))
     g.testa("`versoes validar` do autoteste não toca o protocolo do projeto",
             DP.bytes_em_disco(ctx.config) == antes_projeto)
     original = V.linha_sugerida
-    V.linha_sugerida = lambda campos: original(campos) or G.R_LIVRE.texto
+    V.linha_sugerida = lambda campos: original(campos) or R_LIVRE.texto
     try:
         _, out, _, _ = roda([f["id"], idioma, cand], respostas_prefixo)
     finally:
         V.linha_sugerida = original
     g.testa("`versoes validar` sugerindo 'Termo livre' seria detectado (o caso falharia)",
-            f"linha sugerida: {G.R_LIVRE.texto!r}" in out)
+            f"linha sugerida: {R_LIVRE.texto!r}" in out)
     V.linha_sugerida = lambda campos: original(campos) or (
-        G.R_RELACIONADOS.texto if campos.get("termos_localizados") else None)
+        R_RELACIONADOS.texto if campos.get("termos_localizados") else None)
     try:
         _, out, _, _ = roda([f["id"], idioma, cand], respostas_prefixo)
     finally:
@@ -648,7 +651,7 @@ def versao(ctx, g):
     recusas = [
         ("idioma nativo", ns([f["id"], nativa, cand])),
         ("idioma fora do cabeçalho", ns([f["id"], "xx", cand])),
-        ("faceta inexistente", ns([G.I_FCT.prefixo + "99", idioma, cand])),
+        ("faceta inexistente", ns([I_FCT.prefixo + "99", idioma, cand])),
         ("nenhum termo", ns([f["id"], idioma])),
         ("combinado com --gravar", ns([f["id"], idioma, cand], gravar=True)),
         ("combinado com --listar", ns([f["id"], idioma, cand], listar=True)),
@@ -669,13 +672,13 @@ def relatorio(ctx, g):
     from ..termos import validacao as V                             # noqa: PLC0415
     from .validacao import ocorrencias_do_termo                     # noqa: PLC0415
     d = ctx.protocolo()
-    nativa = L.lingua_nativa(d["idiomas"])
+    nativa = lingua_nativa(d["idiomas"])
     base = R.le(ctx.texto_validacao, ctx.caminhos_termos)
 
     # Uma célula pendente de idioma, com instrumento Automático no idioma dela.
     cel = None
     for ff in d["tabelas"]:
-        for cc in L.LINHAS:
+        for cc in LINHAS:
             for ii in d["idiomas"]:
                 if (ii != nativa and ff["linhas"][nativa][cc] and ff["linhas"][ii][cc]
                         and automaticos(d, ff["id"], ii) and automaticos(d, ff["id"], nativa)):
@@ -736,7 +739,7 @@ def relatorio(ctx, g):
         cod, out = _quieto(lambda: resultado(lambda: V.cmd_validar(
             ctx_t.com_integracoes(tematres=Tematres(chamar)), types.SimpleNamespace(gravar=True, listar=False))))
         gravadas = le_dos_arquivos(caminho)
-        nativas = {t for c in L.LINHAS for t in ff["linhas"][nativa][c]}
+        nativas = {t for c in LINHAS for t in ff["linhas"][nativa][c]}
         buscados = {arg for _, task, arg in feitas if task == "search"}
         d_depois = DP.com_dados(ctx_t, DP.em_disco(ctx_t.config)).protocolo()
         celula_depois = next(x for x in d_depois["tabelas"]
@@ -879,7 +882,7 @@ def relatorio(ctx, g):
                 cod[0] == Saida.USO and len(feitas) == n_feitas, f"{cod[0].name}")
 
     # 5. Substituição só pelo plural: dispensada; sem a regra, seria aplicada.
-    from ..flexao import Indecidivel, formas                        # noqa: PLC0415
+    from ..dominio.termos import Indecidivel, formas                        # noqa: PLC0415
     f0, t0, plural = d["tabelas"][0], None, None
     for t in f0["termos"][nativa]:
         try:

@@ -1,6 +1,7 @@
 """`base iniciar`: a pasta de uma base nova, com os três arquivos editáveis."""
 
-from .. import gramatica as G
+from ..dominio.revocacao import CATEGORIAS
+from . import esquema as A
 from ..arquivos import grava_pasta
 from ..erros import Uso
 from ..saida import Saida
@@ -16,12 +17,12 @@ def textos_inicio(d, sigla):
     da gramática: o derivável do protocolo, do quadro e do arquivo de sementes preenchido, o
     resto com a marca PENDENTE."""
     b = next(x for x in d["bases"] if x["sigla"] == sigla)
-    P = _toml_texto(G.PENDENTE)
+    P = _toml_texto(A.PENDENTE)
     sintaxe = "\n".join(
         f"[[sintaxe]]\nelemento = {_toml_texto(c)}\ncategoria = {_toml_texto(c)}\n"
-        f"sondagem = {P}\n" for c in G.CATEGORIAS)
+        f"sondagem = {P}\n" for c in CATEGORIAS)
     capacidades = "\n".join(f"[adaptador.{c}]\nelemento = {P}\n"
-                            for c in G.CAPACIDADES)
+                            for c in A.CAPACIDADES)
     criterios = []
     for c in d["criterios"]:
         criterios.append(f"[[criterios]]\nids = [{_toml_texto(c['id'])}]\n"
@@ -35,12 +36,12 @@ def textos_inicio(d, sigla):
                            for e in sorted(d["expressoes"], key=lambda x: int(x[2:])))
     sementes = "\n".join(f"[[sementes]]\ndoi = {_toml_texto(s['doi'])}\nobservacao = \"—\"\n"
                          for s in d["sementes"] if sigla in s["bases"])
-    comum = {"nome": b["nome"], "bd": b["id"], "sigla": sigla, "pendente": G.PENDENTE}
-    return {papel: G.MODELOS_INICIO[papel].format(
-        natureza=G.NATUREZA_INICIO[papel], arquivo=G.arquivo(papel), sintaxe=sintaxe,
+    comum = {"nome": b["nome"], "bd": b["id"], "sigla": sigla, "pendente": A.PENDENTE}
+    return {papel: A.MODELOS_INICIO[papel].format(
+        natureza=A.NATUREZA_INICIO[papel], arquivo=A.arquivo(papel), sintaxe=sintaxe,
         capacidades=capacidades, criterios="\n".join(criterios), idiomas=idiomas,
         composicao=composicao, expressoes=expressoes, sementes=sementes, **comum)
-        for papel in G.ARQUIVOS_EDITAVEIS}
+        for papel in A.ARQUIVOS_EDITAVEIS}
 
 
 def _base_no_protocolo(d, sigla):
@@ -68,12 +69,12 @@ def inicia(ctx, sigla, saida=print):
     _base_no_protocolo(d, sigla)
     pasta = ctx.config.raiz / ctx.config.busca(sigla)
     _fonte_inexistente(ctx, sigla, pasta)
-    cria_pasta_atomica(pasta, {G.arquivo(papel): texto
+    cria_pasta_atomica(pasta, {A.arquivo(papel): texto
                                for papel, texto in textos_inicio(d, sigla).items()})
     saida(f"Criada a pasta da base {ctx.config.busca(sigla)}/, com "
-          f"{', '.join(G.arquivo(p) for p in G.ARQUIVOS_EDITAVEIS)}; o "
-          f"{G.arquivo('procedimento')} sai de `python3 -m rsl base gerar {sigla} "
-          f"--gravar`. Os campos {G.PENDENTE} são a lista de trabalho; a base fica reprovada "
+          f"{', '.join(A.arquivo(p) for p in A.ARQUIVOS_EDITAVEIS)}; o "
+          f"{A.arquivo('procedimento')} sai de `python3 -m rsl base gerar {sigla} "
+          f"--gravar`. Os campos {A.PENDENTE} são a lista de trabalho; a base fica reprovada "
           f"até não restar nenhum (`python3 -m rsl documentos validar`).")
     return Saida.OK
 

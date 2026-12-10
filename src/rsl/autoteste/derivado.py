@@ -16,12 +16,13 @@ numérico", "a primeira base com proximidade"), e não pelo nome.
 import copy
 import re
 
-from .. import gramatica as G
+from ..dominio.criterios import I_CE
+from .. import adaptadores as A
 from ..cobertura import cobertura_base, cobertura_por_faceta, esperado_por_faceta
 from ..erros import ProtocoloInvalido, Reprovado
 from ..adaptadores import da_base
 from ..adaptadores.derivado import _chave_derivacao
-from ..flexao import Indecidivel, le_excecoes, plural_por_regra
+from ..dominio.termos import Indecidivel, le_excecoes, plural_por_regra
 from ..geracao import analisa_termo, idiomas_do_termo
 from ..adaptadores import Composicao, gera_base
 from ..saida import Saida
@@ -152,7 +153,7 @@ def casos(ctx, g):
 
     # Critérios: renumerar o protocolo sem atualizar a fonte.
     ce = sorted({c["id"] for c in d["criterios"]}, key=lambda x: int(x[2:]))
-    novo = f"{G.I_CE.prefixo}{int(ce[-1][2:]) + 90}"
+    novo = f"{I_CE.prefixo}{int(ce[-1][2:]) + 90}"
     def renumera(x):
         for c in x["criterios"]:
             c["ids"] = [novo if i == ce[0] else i for i in c["ids"]]
@@ -175,7 +176,7 @@ def casos(ctx, g):
               ("`plural`",))
     so_a_base("plural fora do domínio", primeira,
               lambda x: x["cobertura"].update(plural="omitido"), P,
-              (G.PLURAL_EXPLICITO, G.PLURAL_LEMATIZACAO))
+              (A.PLURAL_EXPLICITO, A.PLURAL_LEMATIZACAO))
     multi = base_com(ctx, d, lambda x: len({i for v in x["cobertura"]["idiomas"].values()
                                            for i in v}) > 1)
     if multi:
@@ -183,7 +184,7 @@ def casos(ctx, g):
         idiomas_m = sorted({i for v in dado_m["cobertura"]["idiomas"].values() for i in v})
         so_a_base("plural por idioma sem um dos idiomas", multi,
                   lambda x: x["cobertura"].update(
-                      plural={i: G.PLURAL_EXPLICITO for i in idiomas_m[:-1]}), P,
+                      plural={i: A.PLURAL_EXPLICITO for i in idiomas_m[:-1]}), P,
                   (idiomas_m[-1],))
     else:
         g.falha("mutação não aplicada: plural por idioma (nenhuma base com mais de um idioma)")
@@ -192,9 +193,9 @@ def casos(ctx, g):
     def lematizacao_nao_medida(x):
         """A lematização sem medição: sem resultado da sondagem que a verifica (a situação
         calculada cai a `nao_verificado`), ou declarada não verificada."""
-        x["cobertura"]["plural"] = G.PLURAL_LEMATIZACAO
+        x["cobertura"]["plural"] = A.PLURAL_LEMATIZACAO
         for s in x["sintaxe"]:
-            if s["categoria"] == G.CATEGORIA_LEMATIZACAO:
+            if s["categoria"] == A.CATEGORIA_LEMATIZACAO:
                 # Desligado da sondagem (que pode sustentar outras capacidades), declarado
                 # não verificado.
                 sd = s.pop("sondagem", None)
@@ -202,28 +203,28 @@ def casos(ctx, g):
                     if roteiro["id"] == sd:
                         roteiro["elementos"] = [e for e in roteiro["elementos"]
                                                 if e != s["elemento"]]
-                s.update(situacao=G.SITUACAO_NAO_VERIFICADO, sem_sondagem="autoteste")
+                s.update(situacao=A.SITUACAO_NAO_VERIFICADO, sem_sondagem="autoteste")
     so_a_base("plural pela lematização sem lematização medida", primeira,
-              lematizacao_nao_medida, R, (G.PLURAL_LEMATIZACAO,))
+              lematizacao_nao_medida, R, (A.PLURAL_LEMATIZACAO,))
     dado = fonte_de(ctx, d, primeira)
-    dado["cobertura"]["plural"] = G.PLURAL_LEMATIZACAO
+    dado["cobertura"]["plural"] = A.PLURAL_LEMATIZACAO
     # Lematização medida: resultado sintético de leitura de medição da sondagem que a
     # verifica; a situação e a citação saem calculadas.
     roteiro = {x["id"]: x for x in dado.get("sondagens", [])}
     for s in dado["sintaxe"]:
-        if s["categoria"] == G.CATEGORIA_LEMATIZACAO and s.get("sondagem") in roteiro:
+        if s["categoria"] == A.CATEGORIA_LEMATIZACAO and s.get("sondagem") in roteiro:
             sd = roteiro[s["sondagem"]]
             k = next((i for i, x in enumerate(sd["leituras"], 1)
-                      if x["estado"] == G.SITUACAO_MEDICAO), None)
+                      if x["estado"] == A.SITUACAO_MEDICAO), None)
             if k is not None:
-                dado[G.TABELA_RESULTADOS] = [r for r in dado.get(G.TABELA_RESULTADOS, [])
+                dado[A.TABELA_RESULTADOS] = [r for r in dado.get(A.TABELA_RESULTADOS, [])
                                              if r.get("sondagem") != sd["id"]]
-                dado[G.TABELA_RESULTADOS].append(resultado_sintetico(sd, k))
+                dado[A.TABELA_RESULTADOS].append(resultado_sintetico(sd, k))
             s.pop("idioma", None)
     cod, msgs = _problemas(com_fonte(ctx, primeira, dado), d, primeira)
     g.testa(f"plural pela lematização com lematização medida e citada não reprova "
             f"essa dimensão [{primeira}]",
-            not any(G.PLURAL_LEMATIZACAO in m for m in msgs), f"{cod.name} {msgs[:1]}")
+            not any(A.PLURAL_LEMATIZACAO in m for m in msgs), f"{cod.name} {msgs[:1]}")
 
     # Termo só no singular na forma curada, e o mesmo termo declarado não contável. A base
     # não pode ter sondagem que transforme a expressão executada: na forma curada ela deixa
@@ -231,7 +232,7 @@ def casos(ctx, g):
     # diagnóstico que este caso mede.
     alvo_c = base_com(ctx, d, lambda x: any("en" in v for v in
                                             x["cobertura"]["idiomas"].values())
-                      and x["cobertura"]["plural"] == G.PLURAL_EXPLICITO
+                      and x["cobertura"]["plural"] == A.PLURAL_EXPLICITO
                       and not _transforma_a_executada(x, executada))
     fid_c = next((f for f in sorted(d["strings"]) if _termo_regular(d, f, "en")), None)
     if alvo_c and fid_c:
@@ -251,13 +252,13 @@ def casos(ctx, g):
             for s in x.get("sondagens", []):
                 for c in s["consultas"]:
                     if (c.get("expressao") == executada and "consulta" in c
-                            and c["consulta"] not in ("1", G.CONSULTA_MAIS_LONGA)):
+                            and c["consulta"] not in ("1", A.CONSULTA_MAIS_LONGA)):
                         c["consulta"] = "1"
         so_a_base("termo só no singular na forma curada", alvo_c, curada, R,
                   (repr(termo), fid_c, "en"))
         dado = fonte_de(ctx, d, alvo_c)
         curada(dado)
-        from ..flexao import principal                              # noqa: PLC0415
+        from ..dominio.termos import principal                              # noqa: PLC0415
         exc = (ctx.texto_termos.rstrip("\n") + "\n\n[[palavras]]\n"
                f'forma = "{principal(termo, "en")}"\nidioma = "en"\ncontagem = "nao_contavel"\n'
                'origem = "autoteste"\n')
@@ -282,7 +283,7 @@ def casos(ctx, g):
     else:
         g.falha("mutação não aplicada: consulta acima do teto (nenhuma base com teto)")
     com_explicito = base_com(ctx, d, lambda x: x["cobertura"]["plural"] ==
-                             G.PLURAL_EXPLICITO and not x.get("radical"))
+                             A.PLURAL_EXPLICITO and not x.get("radical"))
     so_a_base("compositor esquece a flexão", com_explicito, None, R, ("não está no bloco",),
               composicao=_sem_flexao)
 
@@ -296,17 +297,17 @@ def casos(ctx, g):
                    for fid, s in d["strings"].items() for t in s["literais"]
                    for i in idiomas_do_termo(d, fid).get(t, ())
                    for v in analisa_termo(t, i)["variantes"]
-                   if v["classe"] == G.DERIVACAO_PADRAO and v["termo"] not in s["literais"]),
+                   if v["classe"] == A.DERIVACAO_PADRAO and v["termo"] not in s["literais"]),
                   None)
     if alvo_p:
         fid_p, termo_p, idioma_p, variante_p = alvo_p
         so_a_base("compositor acrescenta variante de padrão não declarada", primeira, None, R,
-                  (fid_p, G.DERIVACAO_PADRAO, variante_p),
+                  (fid_p, A.DERIVACAO_PADRAO, variante_p),
                   composicao=_inventa(fid_p, executada, variante_p))
         dado_p = fonte_de(ctx, d, primeira)
         dado_p["cobertura"]["derivacoes"] = list(
             dict.fromkeys(list(dado_p["cobertura"].get("derivacoes") or [])
-                          + [G.DERIVACAO_PADRAO]))
+                          + [A.DERIVACAO_PADRAO]))
         base_p = da_base(com_fonte(ctx, primeira, dado_p), d, primeira).derivado
         esperado_p = esperado_por_faceta(base_p, d, le_excecoes(ctx))
         g.testa(f"classe `padrao` declarada inclui a variante no esperado [{primeira}]",
@@ -327,12 +328,12 @@ def casos(ctx, g):
         cod, msgs = _problemas(ctx, d_s, primeira,
                                _inventa(fid_s, d_s["executada"], variante_s))
         g.testa("forma singular não declarada reprova, nomeando a classe e o termo",
-                cod == R and any(variante_s in m and G.DERIVACAO_SINGULAR in m
+                cod == R and any(variante_s in m and A.DERIVACAO_SINGULAR in m
                                  for m in msgs), f"{cod.name} {msgs[:1]}")
         dado_s = fonte_de(ctx, d, primeira)
         dado_s["cobertura"]["derivacoes"] = list(
             dict.fromkeys(list(dado_s["cobertura"].get("derivacoes") or [])
-                          + [G.DERIVACAO_SINGULAR]))
+                          + [A.DERIVACAO_SINGULAR]))
         base_s = da_base(com_fonte(ctx, primeira, dado_s), d_s, primeira).derivado
         esperado_s = esperado_por_faceta(base_s, d_s, le_excecoes(ctx))
         g.testa(f"classe `singular` declarada inclui a forma no esperado [{primeira}]",
@@ -345,7 +346,7 @@ def casos(ctx, g):
     if prox:
         dado = fonte_de(ctx, d, prox)
         antes = da_base(ctx, d, prox).derivado
-        dado[G.T_PROSA.chave]["estrategia_de_proximidade"] = \
+        dado[A.T_PROSA.chave]["estrategia_de_proximidade"] = \
             "Discussão.\n\n```\nTS=(a NEAR/2 b)\n```\n"
         cx = com_fonte(ctx, prox, dado)
         depois = da_base(cx, d, prox).derivado

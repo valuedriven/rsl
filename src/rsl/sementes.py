@@ -23,7 +23,8 @@ explica uma perda é `recuperacao diagnosticar`. O ensaio não é declaração d
 alinhamento é juízo do pesquisador e não se copia do ensaio.
 """
 
-from . import gramatica as G
+from .dominio import comum as C
+from .dominio.expressoes import PAPEL_CONTROLE, PAPEL_EXECUTADA
 from .markdown import normaliza
 from .saida import Saida
 
@@ -192,16 +193,16 @@ def relata(d):
             L.append(f"         alinhada sem termo em campo nenhum (indício de lacuna de "
                      f"vocabulário): {', '.join(lacuna)}")
     L.append("")
-    L_exec, satisfeitas_exec = composicao(d, ens, d[G.PAPEL_EXECUTADA])
+    L_exec, satisfeitas_exec = composicao(d, ens, d[PAPEL_EXECUTADA])
     L += L_exec
-    if d.get(G.PAPEL_CONTROLE) and d[G.PAPEL_CONTROLE] != d[G.PAPEL_EXECUTADA]:
-        L_controle, satisfeitas_controle = composicao(d, ens, d[G.PAPEL_CONTROLE])
+    if d.get(PAPEL_CONTROLE) and d[PAPEL_CONTROLE] != d[PAPEL_EXECUTADA]:
+        L_controle, satisfeitas_controle = composicao(d, ens, d[PAPEL_CONTROLE])
         L += L_controle
-        grupos_exec = _grupos(d, d[G.PAPEL_EXECUTADA])
+        grupos_exec = _grupos(d, d[PAPEL_EXECUTADA])
         so_controle = [(e, pf) for e, pf in ens
                     if e["id"] in satisfeitas_controle and e["id"] not in satisfeitas_exec]
         if so_controle:
-            L.append(f"Sementes que só a {G.EXPRESSAO_CONTROLE} ({d[G.PAPEL_CONTROLE]}) alcança:")
+            L.append(f"Sementes que só a {C.EXPRESSAO_CONTROLE} ({d[PAPEL_CONTROLE]}) alcança:")
             for e, pf in so_controle:
                 sem = _sem_termo(pf, grupos_exec)
                 L.append(f"  {e['id']} — facetas da executada sem termo: "

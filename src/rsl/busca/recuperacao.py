@@ -1,7 +1,6 @@
 """Recuperação das sementes, sobre as consultas registradas."""
 
-from .. import gramatica as G
-from .. import doi as _doi
+from ..dominio import comum as C
 from ..config import relativo
 from ..dados import CMD_IMPORTAR
 from ..erros import DadosInvalidos
@@ -64,7 +63,7 @@ def consultas_da_recuperacao(b):
     conferencia = [c for c in validas if c.get("expressao") not in (b.executada, b.controle)]
     for rotulo, lidas, fora in (
             (f"expressão executada, {b.executada}; decide a passagem", executada, fora_e),
-            (f"{G.EXPRESSAO_CONTROLE}, {b.controle}; recuperação informativa", controle, fora_s)):
+            (f"{C.EXPRESSAO_CONTROLE}, {b.controle}; recuperação informativa", controle, fora_s)):
         print(f"Execuções lidas ({rotulo}):")
         for c in lidas:
             print(_linha_execucao(c))
@@ -119,12 +118,12 @@ def recupera_sementes(sementes, regs):
     """
     por_doi = {}
     for r in regs:
-        chave = _doi.normaliza(r.get("doi"))
+        chave = C.normaliza(r.get("doi"))
         if chave:
             por_doi.setdefault(chave, []).append(r)
     saida = []
     for e, exatas, prefixo in casa_sementes(sementes, regs):
-        pelo_doi = por_doi.get(_doi.normaliza(e.get("doi")), []) if e.get("doi") else []
+        pelo_doi = por_doi.get(C.normaliza(e.get("doi")), []) if e.get("doi") else []
         via = (VIA_AMBOS if exatas and pelo_doi else VIA_TITULO if exatas
                else VIA_DOI if pelo_doi else "")
         registros = exatas + [r for r in pelo_doi if r not in exatas]
@@ -165,14 +164,14 @@ def recuperacao(b):
     regs = exige_registros(_unicos(b, executada))
     regs_controle = None
     if controle:
-        print(f"\nLeitura da {G.EXPRESSAO_CONTROLE} ({b.controle}):")
+        print(f"\nLeitura da {C.EXPRESSAO_CONTROLE} ({b.controle}):")
         regs_controle = _unicos(b, controle)
     no_controle = ({item[0]["id"]: item for item in recupera_sementes(sementes, regs_controle)}
                 if regs_controle is not None else {})
 
     z = b.d["zotero"]
     from ..integracoes.zotero.copia import origem_das_sementes                          # noqa: PLC0415
-    unicos_controle = (f"{len(regs_controle)} na {G.EXPRESSAO_CONTROLE}" if regs_controle is not None
+    unicos_controle = (f"{len(regs_controle)} na {C.EXPRESSAO_CONTROLE}" if regs_controle is not None
                     else "controle não medida")
     print(f"\nRECUPERAÇÃO DAS SEMENTES — {len(sementes)} estudos, "
           f"{len(regs)} registros únicos na executada, {unicos_controle} (sementes: "
@@ -202,19 +201,19 @@ def recuperacao(b):
           f"{'APROVADA' if av['aprovada'] else 'REPROVADA'}; esta é a recuperação das "
           f"sementes que decide a passagem")
     if regs_controle is None:
-        print(f"\n  RECUPERAÇÃO DAS SEMENTES NA {G.EXPRESSAO_CONTROLE.upper()} ({b.controle}), INFORMATIVA — não medida: "
-              f"nenhuma execução da {G.EXPRESSAO_CONTROLE} registrada")
+        print(f"\n  RECUPERAÇÃO DAS SEMENTES NA {C.EXPRESSAO_CONTROLE.upper()} ({b.controle}), INFORMATIVA — não medida: "
+              f"nenhuma execução da {C.EXPRESSAO_CONTROLE} registrada")
     else:
         da_controle = {i for i, (_, via, _, _) in no_controle.items() if via}
         av_s = avalia_recuperacao(sementes, da_controle, b.d["limiar"])
-        print(f"\n  RECUPERAÇÃO DAS SEMENTES NA {G.EXPRESSAO_CONTROLE.upper()} ({b.controle}), INFORMATIVA — "
+        print(f"\n  RECUPERAÇÃO DAS SEMENTES NA {C.EXPRESSAO_CONTROLE.upper()} ({b.controle}), INFORMATIVA — "
               f"{av_s['recuperadas']}/{av_s['total']} sementes recuperadas = "
               f"{av_s['proporcao']:.1%}")
         print("    não decide a passagem nem se compara ao limiar")
         ind_s = sorted(i for i, (_, via, _, prefixo) in no_controle.items()
                        if not via and prefixo)
         if ind_s:
-            print(f"    indício por prefixo na {G.EXPRESSAO_CONTROLE}, NÃO contabilizado: {', '.join(ind_s)}")
+            print(f"    indício por prefixo na {C.EXPRESSAO_CONTROLE}, NÃO contabilizado: {', '.join(ind_s)}")
     if indicios:
         print(f"\n  INDÍCIO POR PREFIXO — {len(indicios)} semente(s) NÃO contabilizada(s): "
               f"{', '.join(sorted(indicios))}")
