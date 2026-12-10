@@ -2,8 +2,8 @@
 
 - [ ] 1.1 Branch `01-integracoes-externas` e worktree `../rsl-integracoes`, a partir do `main`
       (`OPENCODE.md`, "Git das changes"); `autoteste executar` aprovado como linha de base e
-      saídas de referência de `documentos validar`, `dados validar`, `indicadores gerar --copia`
-      e `projeto mostrar` guardadas em `tmp/`
+      saídas de referência de `documentos validar`, `dados validar` e `projeto mostrar --copia`
+      guardadas em `tmp/`
 
 ## 2. Integração do Zotero
 
@@ -43,5 +43,6 @@
 
 - [ ] 6.1 Saídas de referência da 1.1 idênticas; `documentos validar` e `dados validar`
       aprovados
-- [ ] 6.2 Ensaio do pesquisador com o Zotero aberto: `sementes sincronizar` sem `--gravar` com
-      o mesmo plano de antes (consulta a fonte externa: passo dele)
+- [ ] 6.2 Ensaio do pesquisador com o Zotero aberto: `indicadores gerar --copia` e `sementes
+      sincronizar` sem `--gravar` com o mesmo resultado de antes (consulta a fonte externa: passo
+      dele)

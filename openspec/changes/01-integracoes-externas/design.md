@@ -79,8 +79,9 @@ Fora dos objetivos: mudar comportamento observável (ver proposta).
 
 - **Comportamento alterado sem querer** numa refatoração de ~3,3 mil linhas e oito arquivos de
   teste. Mitigação: autoteste completo por bloco; mensagens comparadas por texto nos testes que
-  já as conferem; antes e depois, `documentos validar`, `dados validar`, `indicadores gerar
-  --copia` e `projeto mostrar` com saída idêntica.
+  já as conferem; antes e depois, `documentos validar`, `dados validar` e `projeto mostrar
+  --copia` com saída idêntica; `indicadores gerar --copia` e `sementes sincronizar`, que
+  consultam o Zotero, no ensaio do pesquisador.
 - **Teste que hoje passa por acaso** porque a troca global de `urlopen` também bloqueava um
   caminho não previsto. A conferência da decisão 6 cobre o import; o bloqueio global sai só
   depois de todos os testes usarem o adapter em memória.
