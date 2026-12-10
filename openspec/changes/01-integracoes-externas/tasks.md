@@ -1,6 +1,6 @@
 ## 1. Preparação
 
-- [ ] 1.1 Branch `01-integracoes-externas` e worktree `../rsl-integracoes`, a partir do `main`
+- [x] 1.1 Branch `01-integracoes-externas` e worktree `../rsl-integracoes`, a partir do `main`
       (`OPENCODE.md`, "Git das changes"); `autoteste executar` aprovado como linha de base e
       saídas de referência de `documentos validar`, `dados validar` e `projeto mostrar --copia`
       guardadas em `tmp/`
