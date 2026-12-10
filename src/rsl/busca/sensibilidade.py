@@ -26,7 +26,7 @@ import tomllib
 from collections import Counter
 
 from .. import gramatica as G
-from .. import zotero as Z
+from ..integracoes.zotero import item as ZI, copia as ZP
 from ..config import relativo
 from ..erros import DadosInvalidos, Reprovado
 from ..markdown import normaliza
@@ -403,7 +403,7 @@ def sementes_de_texto(doc):
     cada item."""
     textos = []
     for item in doc.get("itens") or []:
-        c = Z.campos(item)
+        c = ZI.campos(item)
         texto = " ".join([c["titulo"], c["resumo"], " ".join(c["palavras_chave"])])
         if _tokens(texto):
             textos.append(texto)
@@ -417,7 +417,7 @@ def ordem_de_leitura(registros, doc):
     sementes = sementes_de_texto(doc)
     if not sementes:
         return None, (f"as sementes lidas não trazem item com texto; a ordem fica a do título. "
-                      f"Para refazê-la, rodar {Z.CMD_COPIAR}")
+                      f"Para refazê-la, rodar {ZP.CMD_COPIAR}")
     textos = [texto_do(r) for r in registros]
     vetores = _tfidf(sementes + textos)
     sementes_v, registros_v = vetores[:len(sementes)], vetores[len(sementes):]

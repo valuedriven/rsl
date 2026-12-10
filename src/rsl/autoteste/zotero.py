@@ -32,7 +32,8 @@ import urllib.parse
 
 from .. import doi as _doi
 from .. import metadados as OA
-from .. import zotero as Z
+from ..integracoes.zotero import biblioteca as ZB, cliente as ZC, item as ZI, copia as ZP
+from .. import sincronizacao_sementes as SS
 from ..busca.registro_toml import escreve as escreve_registro
 from ..busca import Busca
 from ..busca import execucao as E
@@ -48,8 +49,8 @@ SERVIDOR_SINTETICO = "autotesteSRV1"
 
 def _credenciais_sinteticas():
     return CHAVE_LOCAL_SINTETICA, SERVIDOR_SINTETICO
-LOCAL = urllib.parse.urlparse(Z.API_LOCAL).netloc
-WEB = urllib.parse.urlparse(Z.API).netloc
+LOCAL = urllib.parse.urlparse(ZC.API_LOCAL).netloc
+WEB = urllib.parse.urlparse(ZC.API).netloc
 
 
 # ------------------------------------------------------------------- servidor simulado
@@ -281,10 +282,10 @@ def _movimentacao_e_expurgo(ctx, g):
                 venc: (nome_venc, base), ativa: (nome_ativa, base),
                 sementes: ("sementes", None)}
         srv = ServidorVersoes(biblioteca, cols, {})
-        cli = Z.Cliente("web", CHAVE_SINTETICA, srv)
+        cli = ZC.Cliente("web", CHAVE_SINTETICA, srv)
         cx, bx = _contexto_das_versoes(ctx, pathlib.Path(tmp) / "movimento", registro())
-        original = Z.cliente
-        Z.cliente = lambda _ctx, abrir=None: cli
+        original = ZC.cliente
+        ZC.cliente = lambda _ctx, abrir=None: cli
         try:
             cod, msgs, saida = _calado(lambda: E.cmd_versoes(
                 cx, types.SimpleNamespace(base=None, expressao=None, gravar=True)))
@@ -323,7 +324,7 @@ def _movimentacao_e_expurgo(ctx, g):
                     and "execucoes versoes --gravar" in (msgs[0] if msgs else "")
                     and estado == "vencido", f"{cod.name} {msgs[:1]} {estado}")
         finally:
-            Z.cliente = original
+            ZC.cliente = original
 
     with tempfile.TemporaryDirectory() as tmp:
         exclusivo = _item_da_versao("EXCL0001", "Exclusivo", [venc])
@@ -338,12 +339,12 @@ def _movimentacao_e_expurgo(ctx, g):
                 "DUP00001": ("duplicatas", busca), "OUTRA001": ("Outra coleção", None),
                 sementes: ("sementes", None)}
         srv = ServidorVersoes(biblioteca, cols, itens)
-        cli = Z.Cliente("web", CHAVE_SINTETICA, srv)
+        cli = ZC.Cliente("web", CHAVE_SINTETICA, srv)
         cx, bx = _contexto_das_versoes(ctx, pathlib.Path(tmp) / "expurgo",
                                        registro(duplicatas=[{"item": "DUPLIST1"}]))
         antes = bx.registro.read_bytes()
-        original = Z.cliente
-        Z.cliente = lambda _ctx, abrir=None: cli
+        original = ZC.cliente
+        ZC.cliente = lambda _ctx, abrir=None: cli
         try:
             cod, msgs, saida = _calado(lambda: E.cmd_expurgar(
                 cx, types.SimpleNamespace(base=None, expressao=None, gravar=False)))
@@ -387,7 +388,7 @@ def _movimentacao_e_expurgo(ctx, g):
                     and len([p for p in srv.pedidos if p[0] == "DELETE"]) == antes_delete,
                     f"{cod.name} {msgs[:1]}")
         finally:
-            Z.cliente = original
+            ZC.cliente = original
 
     with tempfile.TemporaryDirectory() as tmp:
         muitos = {f"EXC{k:04d}": _item_da_versao(f"EXC{k:04d}", f"Exclusivo {k}", [venc])
@@ -397,10 +398,10 @@ def _movimentacao_e_expurgo(ctx, g):
                 venc: (nome_venc, base), ativa: (nome_ativa, base),
                 "DUP00001": ("duplicatas", busca), sementes: ("sementes", None)}
         srv = ServidorVersoes(biblioteca, cols, itens)
-        cli = Z.Cliente("web", CHAVE_SINTETICA, srv)
+        cli = ZC.Cliente("web", CHAVE_SINTETICA, srv)
         cx, bx = _contexto_das_versoes(ctx, pathlib.Path(tmp) / "lotes", registro())
-        original = Z.cliente
-        Z.cliente = lambda _ctx, abrir=None: cli
+        original = ZC.cliente
+        ZC.cliente = lambda _ctx, abrir=None: cli
         try:
             cod, msgs, saida = _calado(lambda: E.cmd_expurgar(
                 cx, types.SimpleNamespace(base=None, expressao=None, gravar=True)))
@@ -417,7 +418,7 @@ def _movimentacao_e_expurgo(ctx, g):
                     and indice_col is not None and max(indices) < indice_col,
                     f"{cod.name} {[len(x) for x in del_items]} {indices} {indice_col}")
         finally:
-            Z.cliente = original
+            ZC.cliente = original
 
     with tempfile.TemporaryDirectory() as tmp:
         muitos = {f"EXC{k:04d}": _item_da_versao(f"EXC{k:04d}", f"Exclusivo {k}", [venc])
@@ -434,10 +435,10 @@ def _movimentacao_e_expurgo(ctx, g):
                 marca["feito"] = True
                 srv.versao += 100
         srv.ao_pedir = altera
-        cli = Z.Cliente("web", CHAVE_SINTETICA, srv)
+        cli = ZC.Cliente("web", CHAVE_SINTETICA, srv)
         cx, bx = _contexto_das_versoes(ctx, pathlib.Path(tmp) / "mudanca", registro())
-        original = Z.cliente
-        Z.cliente = lambda _ctx, abrir=None: cli
+        original = ZC.cliente
+        ZC.cliente = lambda _ctx, abrir=None: cli
         try:
             cod, msgs, saida = _calado(lambda: E.cmd_expurgar(
                 cx, types.SimpleNamespace(base=None, expressao=None, gravar=True)))
@@ -450,7 +451,7 @@ def _movimentacao_e_expurgo(ctx, g):
                              if p[0] == "DELETE" and "/items" in p[1]]) == 1
                     and estado == "vencido", f"{cod.name} {msgs[:1]} {estado}")
         finally:
-            Z.cliente = original
+            ZC.cliente = original
 
 
 def casos(ctx, g):
@@ -684,43 +685,43 @@ def _colecoes(g, biblioteca):
                                                     "WOS00001"),
             "EXE00002": ("aaaaaaaaaaaa wos EB2 2026-11-25", "WOS00001")}
     srv = ServidorColecoes(biblioteca, base)
-    cli = Z.Cliente("local", None, srv, _credenciais_sinteticas)
-    cod, msgs = resultado(lambda: Z.subcolecao(cli, biblioteca, mae, "scopus"))
+    cli = ZC.Cliente("local", None, srv, _credenciais_sinteticas)
+    cod, msgs = resultado(lambda: ZB.subcolecao(cli, biblioteca, mae, "scopus"))
     g.testa("coleção da base localizada pelo nome, com a lista paginada",
-            Z.subcolecao(cli, biblioteca, mae, "scopus") == "SCO00001"
-            and Z.subcolecao(cli, biblioteca, mae, "eric") == "ERI00001", f"{msgs[:1]}")
+            ZB.subcolecao(cli, biblioteca, mae, "scopus") == "SCO00001"
+            and ZB.subcolecao(cli, biblioteca, mae, "eric") == "ERI00001", f"{msgs[:1]}")
     g.testa("coleção da execução localizada pelo identificador no início do nome",
-            Z.subcolecao(cli, biblioteca, "WOS00001", "", "3f9a0c1d2e7b") == "EXE00001")
+            ZB.subcolecao(cli, biblioteca, "WOS00001", "", "3f9a0c1d2e7b") == "EXE00001")
     n = len(srv.colecoes)
-    cod, msgs = resultado(lambda: Z.subcolecao(cli, biblioteca, mae, "brapci"))
+    cod, msgs = resultado(lambda: ZB.subcolecao(cli, biblioteca, mae, "brapci"))
     g.testa("reprovou (DADOS): subcoleção ausente na leitura, nomeando a base e a mãe, e nada "
             "é criado",
             cod == Saida.DADOS and len(srv.colecoes) == n
             and not any(m == "POST" for m, _, _, _ in srv.pedidos)
             and any("brapci" in m and mae in m for m in msgs), f"{cod.name} {msgs[:1]}")
-    criada = Z.garante(cli, biblioteca, mae, "brapci")
+    criada = ZB.garante(cli, biblioteca, mae, "brapci")
     g.testa("`garante` cria a ausente dentro da mãe e devolve a chave; na segunda chamada, "
             "localiza sem criar",
             srv.colecoes.get(criada) == ("brapci", mae)
-            and Z.garante(cli, biblioteca, mae, "brapci") == criada
+            and ZB.garante(cli, biblioteca, mae, "brapci") == criada
             and sum(1 for m, _, _, _ in srv.pedidos if m == "POST") == 1, f"{criada}")
     srv.colecoes["WOS00002"] = ("wos", mae)
-    cod, msgs = resultado(lambda: Z.subcolecao(cli, biblioteca, mae, "wos"))
+    cod, msgs = resultado(lambda: ZB.subcolecao(cli, biblioteca, mae, "wos"))
     g.testa("reprovou (DADOS): duas subcoleções `wos`, nomeando as duas chaves",
             cod == Saida.DADOS and any("WOS00001" in m and "WOS00002" in m for m in msgs),
             f"{cod.name} {msgs[:1]}")
-    cod, msgs = resultado(lambda: Z.garante(cli, biblioteca, mae, "wos"))
+    cod, msgs = resultado(lambda: ZB.garante(cli, biblioteca, mae, "wos"))
     g.testa("reprovou (DADOS): homônimas também em `garante`, sem criar terceira",
             cod == Saida.DADOS and sum(1 for k, (nm, m) in srv.colecoes.items()
                                        if nm == "wos" and m == mae) == 2, f"{cod.name}")
     srv.colecoes["EXE00003"] = ("3f9a0c1d2e7b wos EB4 2026-11-26", "WOS00001")
-    cod, msgs = resultado(lambda: Z.subcolecao(cli, biblioteca, "WOS00001", "",
+    cod, msgs = resultado(lambda: ZB.subcolecao(cli, biblioteca, "WOS00001", "",
                                                "3f9a0c1d2e7b"))
     g.testa("reprovou (DADOS): duas execuções com o mesmo identificador no início do nome",
             cod == Saida.DADOS and any("EXE00001" in m and "EXE00003" in m for m in msgs),
             f"{cod.name} {msgs[:1]}")
     g.testa("identificador que é só prefixo de outro não casa",
-            Z.localiza([("K1", "3f9a0c1d2e7bX wos")], "", "3f9a0c1d2e7b") is None)
+            ZB.localiza([("K1", "3f9a0c1d2e7bX wos")], "", "3f9a0c1d2e7b") is None)
 
 
 def _contexto(ctx, tmp, via):
@@ -753,13 +754,13 @@ def _vias(ctx, g, tmp, biblioteca, colecao, sementes):
     pasta = pathlib.Path(tmp) / "raiz_sem_gitignore"
     pasta.mkdir()
     env = pasta / ".env"
-    env.write_text(f"{Z.VARIAVEL_CHAVE}={CHAVE_SINTETICA}\n", encoding="utf-8")
+    env.write_text(f"{ZC.VARIAVEL_CHAVE}={CHAVE_SINTETICA}\n", encoding="utf-8")
     srv = Servidor(biblioteca, colecao, itens)
     with _variavel(None), _arquivo_chave(env):
-        cod, msgs, _ = _calado(lambda: Z.cliente(web, srv))
+        cod, msgs, _ = _calado(lambda: ZC.cliente(web, srv))
         g.testa("reprovou (CONFIGURACAO): via web lê a chave (aqui, do .env fora do "
                 ".gitignore)", cod == Saida.CONFIGURACAO, f"{cod.name} {msgs[:1]}")
-        cod, msgs, saida = _calado(lambda: Z.copia(local, Z.cliente(local, srv)))
+        cod, msgs, saida = _calado(lambda: ZP.copia(local, ZC.cliente(local, srv)))
     doc = json.loads(local.config.caminho("temporarios.zotero").read_text(encoding="utf-8")) \
         if local.config.caminho("temporarios.zotero").exists() else {}
     g.testa("via local sem chave: a cópia não sai com CONFIGURACAO e não lê o .env",
@@ -772,11 +773,11 @@ def _vias(ctx, g, tmp, biblioteca, colecao, sementes):
             f"{doc.get('via')!r}")
     srv_w = Servidor(biblioteca, colecao, itens)
     with _variavel(CHAVE_SINTETICA):
-        cod_w, msgs_w, _ = _calado(lambda: Z.copia(web, Z.cliente(web, srv_w)))
+        cod_w, msgs_w, _ = _calado(lambda: ZP.copia(web, ZC.cliente(web, srv_w)))
     g.testa("via web: pedidos à API web, com a chave, e a cópia registra a via `web`",
             cod_w == Saida.OK and _hosts(srv_w) == {WEB}
             and all(c.get("zotero-api-key") == CHAVE_SINTETICA for _, _, c, _ in srv_w.pedidos)
-            and Z.le_copia(web.config.caminho("temporarios.zotero")).get("via") == "web",
+            and ZP.le_copia(web.config.caminho("temporarios.zotero")).get("via") == "web",
             f"{cod_w.name} {_hosts(srv_w)}")
     # Diferença entre cópia web anterior e cópia local nova: os mesmos campos.
     destino = local.config.caminho("temporarios.zotero")
@@ -784,7 +785,7 @@ def _vias(ctx, g, tmp, biblioteca, colecao, sementes):
                        encoding="utf-8")
     alvo = itens[0]
     srv.altera(alvo["key"], title=alvo["data"]["title"] + " (via local)")
-    cod, msgs, saida = _calado(lambda: Z.copia(local, Z.Cliente("local", None, srv, _credenciais_sinteticas)))
+    cod, msgs, saida = _calado(lambda: ZP.copia(local, ZC.Cliente("local", None, srv, _credenciais_sinteticas)))
     g.testa("cópia local depois de cópia web: a diferença se relata pelos mesmos campos, com "
             "o aviso da troca de via",
             cod == Saida.OK and "via web" in saida and "AVISO" in saida
@@ -798,7 +799,7 @@ def _vias(ctx, g, tmp, biblioteca, colecao, sementes):
     def fechado(req, timeout=None):
         tentados.append(req.full_url)
         raise urllib.error.URLError(ConnectionRefusedError(111, "Connection refused"))
-    cod, msgs, _ = _calado(lambda: Z.copia(local, Z.Cliente("local", None, fechado, _credenciais_sinteticas)))
+    cod, msgs, _ = _calado(lambda: ZP.copia(local, ZC.Cliente("local", None, fechado, _credenciais_sinteticas)))
     g.testa("Zotero local fechado: FONTE_EXTERNA, nomeia a via local e diz que o Zotero tem "
             "de estar aberto com o acesso local habilitado; nenhum pedido à web",
             cod == Saida.FONTE_EXTERNA and len(tentados) == 1
@@ -808,7 +809,7 @@ def _vias(ctx, g, tmp, biblioteca, colecao, sementes):
     # Pedido de espera na via local também interrompe, sem novo pedido.
     srv_e = Servidor(biblioteca, colecao, itens)
     espera_srv = _ComEspera(srv_e)
-    cod, msgs, _ = _calado(lambda: Z.copia(local, Z.Cliente("local", None, espera_srv, _credenciais_sinteticas)))
+    cod, msgs, _ = _calado(lambda: ZP.copia(local, ZC.Cliente("local", None, espera_srv, _credenciais_sinteticas)))
     g.testa("pedido de espera na via local: FONTE_EXTERNA sem novo pedido",
             cod == Saida.FONTE_EXTERNA and len(srv_e.pedidos) == 1
             and any("via local" in m for m in msgs), f"{cod.name} {len(srv_e.pedidos)}")
@@ -827,7 +828,7 @@ class _ComEspera:
         return r
 
 
-class _Silenciador(Z.Cliente):
+class _Silenciador(ZC.Cliente):
     """Mutação: o cliente que engole a recusa de escrita. Existe só para provar que o caso
     da recusa reprova quando ela é silenciada."""
 
@@ -835,7 +836,7 @@ class _Silenciador(Z.Cliente):
         try:
             return super().pedido(metodo, caminho, corpo, cabecalhos, aceitar)
         except FonteExterna:
-            if metodo in Z.METODOS_ESCRITA:
+            if metodo in ZC.METODOS_ESCRITA:
                 return 204, {}, ""
             raise
 
@@ -854,24 +855,24 @@ def _escrita_local(local, g, biblioteca, colecao, sementes):
         srv = Servidor(biblioteca, colecao, [item_sintetico(k, e["doi"], e["titulo"], colecao)
                                             for k, e in enumerate(sementes)])
         cli = classe("local", None, srv, credenciais)
-        _calado(lambda: Z.copia(local, cli))
+        _calado(lambda: ZP.copia(local, cli))
         srv.falhas = {len(srv.pedidos) + 1: (501, {})}
-        cod, msgs, _ = _calado(lambda: Z.completa(local, cli, gravar=True))
+        cod, msgs, _ = _calado(lambda: SS.completa(local, cli, gravar=True))
         return cod, msgs, srv
 
     def recusa_relatada(cod, msgs, srv):
-        escritas = [x for x in srv.pedidos if x[0] in Z.METODOS_ESCRITA]
+        escritas = [x for x in srv.pedidos if x[0] in ZC.METODOS_ESCRITA]
         return (cod == Saida.FONTE_EXTERNA and len(escritas) == 1
                 and _hosts(srv) == {LOCAL}
                 and any('acesso = "web"' in m and "via local" in m
-                        and Z.VARIAVEL_CHAVE_LOCAL in m for m in msgs))
+                        and ZC.VARIAVEL_CHAVE_LOCAL in m for m in msgs))
 
-    cod, msgs, srv = cenario(Z.Cliente)
+    cod, msgs, srv = cenario(ZC.Cliente)
     g.testa("via local recusa a escrita: FONTE_EXTERNA, indica `acesso = \"web\"`, um só "
             "pedido de escrita e zero pedidos à API web",
             recusa_relatada(cod, msgs, srv), f"{cod.name} {_hosts(srv)} {msgs[:1]}")
     leitura = [c for m, _, c, _ in srv.pedidos if m == "GET"]
-    escrita = [c for m, _, c, _ in srv.pedidos if m in Z.METODOS_ESCRITA]
+    escrita = [c for m, _, c, _ in srv.pedidos if m in ZC.METODOS_ESCRITA]
     g.testa("via local: a leitura vai sem chave nem identificador do servidor; a escrita leva "
             "a chave local e o `Zotero-Server-ID`",
             leitura and all("zotero-api-key" not in c and "zotero-server-id" not in c
@@ -895,8 +896,8 @@ def _escrita_local(local, g, biblioteca, colecao, sementes):
             outra["via"] = via
         destino.write_text(json.dumps(outra), encoding="utf-8")
         srv = Servidor(biblioteca, colecao, [])
-        cod, msgs, _ = _calado(lambda: Z.completa(
-            local, Z.Cliente("local", None, srv, _credenciais_sinteticas), gravar=True))
+        cod, msgs, _ = _calado(lambda: SS.completa(
+            local, ZC.Cliente("local", None, srv, _credenciais_sinteticas), gravar=True))
         g.testa(f"reprovou (DADOS): `completar` pela via local com a cópia {rotulo}, sem "
                 f"pedido ao Zotero",
                 cod == Saida.DADOS and not srv.pedidos
@@ -904,8 +905,8 @@ def _escrita_local(local, g, biblioteca, colecao, sementes):
                 f"{cod.name} {msgs[:1]}")
     outra = dict(doc, via="local")
     destino.write_text(json.dumps(outra), encoding="utf-8")
-    cod, msgs, _ = _calado(lambda: Z.completa(
-        local, Z.Cliente("local", None, Servidor(biblioteca, colecao, []),
+    cod, msgs, _ = _calado(lambda: SS.completa(
+        local, ZC.Cliente("local", None, Servidor(biblioteca, colecao, []),
                          _credenciais_sinteticas)))
     g.testa("controle: `completar` pela via local com a cópia lida pela via local passa a "
             "conferência da via", not any("mesma via" in m for m in msgs),
@@ -917,9 +918,9 @@ def _escrita_local(local, g, biblioteca, colecao, sementes):
     (pasta / ".gitignore").write_text(".env\n", encoding="utf-8")
     vazio = pasta / ".env"
     vazio.write_text("# sem credenciais\n", encoding="utf-8")
-    antes = {v: os.environ.pop(v, None) for v in (Z.VARIAVEL_CHAVE_LOCAL, Z.VARIAVEL_SERVIDOR)}
+    antes = {v: os.environ.pop(v, None) for v in (ZC.VARIAVEL_CHAVE_LOCAL, ZC.VARIAVEL_SERVIDOR)}
     try:
-        cod, msgs, srv = cenario(Z.Cliente, lambda: Z.credenciais_locais(vazio))
+        cod, msgs, srv = cenario(ZC.Cliente, lambda: ZC.credenciais_locais(vazio))
     finally:
         for v, x in antes.items():
             if x is not None:
@@ -927,8 +928,8 @@ def _escrita_local(local, g, biblioteca, colecao, sementes):
     g.testa("reprovou (CONFIGURACAO): escrita local sem chave local nem identificador do "
             "servidor, nomeando os dois, sem pedido de escrita",
             cod == Saida.CONFIGURACAO
-            and not any(m in Z.METODOS_ESCRITA for m, _, _, _ in srv.pedidos)
-            and any(Z.VARIAVEL_CHAVE_LOCAL in m and Z.VARIAVEL_SERVIDOR in m for m in msgs),
+            and not any(m in ZC.METODOS_ESCRITA for m, _, _, _ in srv.pedidos)
+            and any(ZC.VARIAVEL_CHAVE_LOCAL in m and ZC.VARIAVEL_SERVIDOR in m for m in msgs),
             f"{cod.name} {msgs[:1]}")
 
 
@@ -939,7 +940,7 @@ def _copia_corrente(ctx, g):
         g.nao_executa(f"cópia {caminho.name} ausente: sem como conferir a leitura da cópia "
                       f"gravada antes do registro da via", quantos=1)
         return
-    cod, msgs = resultado(lambda: Z.le_copia(caminho))
+    cod, msgs = resultado(lambda: ZP.le_copia(caminho))
     g.testa("a cópia corrente (com ou sem o campo `via`) continua legível por `le_copia`",
             cod == Saida.OK, f"{cod.name} {msgs[:1]}")
 
@@ -971,17 +972,17 @@ def leitura_das_sementes(ctx, g):
         cfg = Configuracao(dado, ctx.config.arquivo)
         caminho = cfg.caminho("temporarios.zotero")
         srv = Servidor(biblioteca, colecao, itens)
-        original = Z.cliente
+        original = ZC.cliente
 
         def com_servidor(_ctx, abrir=None):
-            return Z.Cliente("web", CHAVE_SINTETICA, srv)
+            return ZC.Cliente("web", CHAVE_SINTETICA, srv)
 
         try:
-            Z.cliente = com_servidor
+            ZC.cliente = com_servidor
             vivo = Contexto(cfg, copia=False)
             cod, msgs, saida = _calado(lambda: (vivo.zotero, vivo.zotero)[1])
         finally:
-            Z.cliente = original
+            ZC.cliente = original
         g.testa("leitura viva padrão: lê a coleção, relata a origem uma vez e não cria o "
                 "instantâneo",
                 cod == Saida.OK and len(vivo.zotero["itens"]) == len(itens)
@@ -993,12 +994,12 @@ def leitura_das_sementes(ctx, g):
             raise urllib.error.URLError(
                 ConnectionRefusedError(111, "Connection refused"))
 
-        Z.cliente = lambda _ctx, abrir=None: Z.Cliente("web", CHAVE_SINTETICA, fechado)
+        ZC.cliente = lambda _ctx, abrir=None: ZC.Cliente("web", CHAVE_SINTETICA, fechado)
         try:
             vivo_off = Contexto(cfg, copia=False)
             cod, msgs = resultado(lambda: vivo_off.zotero)
         finally:
-            Z.cliente = original
+            ZC.cliente = original
         g.testa("leitura viva com o Zotero desligado: FONTE_EXTERNA nomeando via e coleção, "
                 "sem cair no instantâneo nem criá-lo",
                 cod == Saida.FONTE_EXTERNA and not caminho.exists()
@@ -1012,12 +1013,12 @@ def leitura_das_sementes(ctx, g):
         def sem_cliente(_ctx, abrir=None):
             raise FonteExterna("pedido ao Zotero no modo --copia")
 
-        Z.cliente = sem_cliente
+        ZC.cliente = sem_cliente
         try:
             copia_ctx = Contexto(cfg, copia=True)
             cod, msgs, saida = _calado(lambda: (copia_ctx.zotero, copia_ctx.zotero)[1])
         finally:
-            Z.cliente = original
+            ZC.cliente = original
         g.testa("`--copia` com o Zotero desligado lê o instantâneo, sem pedido, sem "
                 "regravá-lo e com a origem relatada uma vez",
                 cod == Saida.OK and copia_ctx.zotero["itens"] == doc["itens"]
@@ -1031,7 +1032,7 @@ def leitura_das_sementes(ctx, g):
         sem = Contexto(cfg_ausente, copia=True)
         cod, msgs = resultado(lambda: sem.zotero)
         g.testa("`--copia` sem o instantâneo: DADOS nomeando `sementes sincronizar --gravar`",
-                cod == Saida.DADOS and any("ausente" in m and Z.CMD_COPIAR in m
+                cod == Saida.DADOS and any("ausente" in m and ZP.CMD_COPIAR in m
                                            for m in msgs), f"{cod.name} {msgs[:1]}")
 
         outra = copy.deepcopy(doc)
@@ -1042,24 +1043,24 @@ def leitura_das_sementes(ctx, g):
         g.testa("`--copia` com instantâneo de outra coleção: DADOS nomeando as duas e "
                 "`sementes sincronizar --gravar`",
                 cod == Saida.DADOS
-                and any(outra["colecao"] in m and colecao in m and Z.CMD_COPIAR in m
+                and any(outra["colecao"] in m and colecao in m and ZP.CMD_COPIAR in m
                         for m in msgs), f"{cod.name} {msgs[:1]}")
 
 
 @contextlib.contextmanager
 def _variavel(valor):
-    antes = os.environ.get(Z.VARIAVEL_CHAVE)
+    antes = os.environ.get(ZC.VARIAVEL_CHAVE)
     if valor is None:
-        os.environ.pop(Z.VARIAVEL_CHAVE, None)
+        os.environ.pop(ZC.VARIAVEL_CHAVE, None)
     else:
-        os.environ[Z.VARIAVEL_CHAVE] = valor
+        os.environ[ZC.VARIAVEL_CHAVE] = valor
     try:
         yield
     finally:
         if antes is None:
-            os.environ.pop(Z.VARIAVEL_CHAVE, None)
+            os.environ.pop(ZC.VARIAVEL_CHAVE, None)
         else:
-            os.environ[Z.VARIAVEL_CHAVE] = antes
+            os.environ[ZC.VARIAVEL_CHAVE] = antes
 
 
 def _calado(funcao):
@@ -1072,12 +1073,12 @@ def _calado(funcao):
 
 @contextlib.contextmanager
 def _arquivo_chave(caminho):
-    antes = Z.ARQUIVO_CHAVE
-    Z.ARQUIVO_CHAVE = pathlib.Path(caminho)
+    antes = ZC.ARQUIVO_CHAVE
+    ZC.ARQUIVO_CHAVE = pathlib.Path(caminho)
     try:
         yield
     finally:
-        Z.ARQUIVO_CHAVE = antes
+        ZC.ARQUIVO_CHAVE = antes
 
 
 def _chave(cx, g, tmp, biblioteca, colecao, itens):
@@ -1085,28 +1086,28 @@ def _chave(cx, g, tmp, biblioteca, colecao, itens):
     pasta.mkdir()
     env = pasta / ".env"
     with _variavel(None), _arquivo_chave(env):
-        cod, msgs, _ = _calado(lambda: Z.copia(cx, Z.cliente(cx)))
+        cod, msgs, _ = _calado(lambda: ZP.copia(cx, ZC.cliente(cx)))
         g.testa("sem ZOTERO_API_KEY nem .env, a cópia pela via web sai com CONFIGURACAO",
-                cod == Saida.CONFIGURACAO and any(Z.VARIAVEL_CHAVE in m for m in msgs),
+                cod == Saida.CONFIGURACAO and any(ZC.VARIAVEL_CHAVE in m for m in msgs),
                 f"{cod.name} {msgs[:1]}")
-        env.write_text(f"# comentário\n{Z.VARIAVEL_CHAVE}={CHAVE_SINTETICA}\n",
+        env.write_text(f"# comentário\n{ZC.VARIAVEL_CHAVE}={CHAVE_SINTETICA}\n",
                        encoding="utf-8")
-        cod, msgs = resultado(Z.chave_api)
+        cod, msgs = resultado(ZC.chave_api)
         g.testa(".env fora do .gitignore é recusado (CONFIGURACAO)",
                 cod == Saida.CONFIGURACAO and any(".gitignore" in m for m in msgs)
                 and not vazou(CHAVE_SINTETICA, *msgs), f"{cod.name} {msgs[:1]}")
         (pasta / ".gitignore").write_text("*.pyc\n.env\n", encoding="utf-8")
-        lida = Z.chave_api()
+        lida = ZC.chave_api()
         g.testa("sem a variável, a chave vem do .env listado no .gitignore",
                 lida == CHAVE_SINTETICA, "chave não lida")
         env.unlink()
 
     srv = Servidor(biblioteca, colecao, itens)
     with _variavel(CHAVE_SINTETICA):
-        cod, msgs, saida = _calado(lambda: Z.copia(cx, Z.Cliente("web", Z.chave_api(), srv)))
+        cod, msgs, saida = _calado(lambda: ZP.copia(cx, ZC.Cliente("web", ZC.chave_api(), srv)))
         erro = Servidor(biblioteca, colecao, itens, falhas={1: (403, {})})
         cod_e, msgs_e, saida_e = _calado(
-            lambda: Z.copia(cx, Z.Cliente("web", Z.chave_api(), erro)))
+            lambda: ZP.copia(cx, ZC.Cliente("web", ZC.chave_api(), erro)))
     gravados = [p.read_text(encoding="utf-8", errors="replace")
                 for p in pathlib.Path(tmp).rglob("*") if p.is_file()]
     g.testa("chave da API só no cabeçalho, nunca no endereço",
@@ -1117,12 +1118,12 @@ def _chave(cx, g, tmp, biblioteca, colecao, itens):
             "caracteres no relato",
             cod == Saida.OK and cod_e == Saida.FONTE_EXTERNA and gravados
             and not vazou(CHAVE_SINTETICA, saida, saida_e, *msgs, *msgs_e, *gravados)
-            and Z.mascara(CHAVE_SINTETICA) in saida,
+            and ZC.mascara(CHAVE_SINTETICA) in saida,
             f"{cod.name}/{cod_e.name}")
     # O detector reprova quando a chave aparece: sem isso, o caso acima nada provaria.
     g.testa("o detector de vazamento reprova saída que contém a chave",
             vazou(CHAVE_SINTETICA, saida + CHAVE_SINTETICA), "detector não achou a chave")
-    cod, msgs = resultado(lambda: Z.grava_json(pathlib.Path(tmp) / "vaza.json",
+    cod, msgs = resultado(lambda: ZP.grava_json(pathlib.Path(tmp) / "vaza.json",
                                                {"x": CHAVE_SINTETICA}, CHAVE_SINTETICA))
     g.testa("gravação com a chave no conteúdo é recusada, sem arquivo",
             cod == Saida.FONTE_EXTERNA and not (pathlib.Path(tmp) / "vaza.json").exists(),
@@ -1146,8 +1147,8 @@ def _copia(cx, g, biblioteca, colecao, itens):
 
     antes = estado_data()
     srv = Servidor(biblioteca, colecao, itens)
-    cliente = Z.Cliente("web", CHAVE_SINTETICA, srv)
-    cod, msgs, saida = _calado(lambda: Z.copia(cx, cliente))
+    cliente = ZC.Cliente("web", CHAVE_SINTETICA, srv)
+    cod, msgs, saida = _calado(lambda: ZP.copia(cx, cliente))
     depois = estado_data()
     doc = json.loads(destino.read_text(encoding="utf-8")) if destino.exists() else {}
     g.testa("primeira cópia: biblioteca, coleção, versão, data e hora e todos os itens "
@@ -1171,7 +1172,7 @@ def _copia(cx, g, biblioteca, colecao, itens):
     srv.itens["AUTONOVO"] = item_sintetico(900, "10.9999/autoteste.novo", "Item novo",
                                            colecao)
     srv.itens["AUTONOVO"]["key"] = "AUTONOVO"
-    cod, msgs, saida = _calado(lambda: Z.copia(cx, cliente))
+    cod, msgs, saida = _calado(lambda: ZP.copia(cx, cliente))
     doi_alvo = _doi.normaliza(alvo["data"]["DOI"])
     g.testa("relato entre cópias nomeia o DOI, o campo `titulo` e os dois valores",
             cod == Saida.OK and any(doi_alvo in l and "titulo" in l and novo_titulo[:40] in l
@@ -1183,7 +1184,7 @@ def _copia(cx, g, biblioteca, colecao, itens):
 
 
 def _campos(g, colecao):
-    anais = Z.campos(item_sintetico(1, "", "Trabalho", colecao, tipo="conferencePaper",
+    anais = ZI.campos(item_sintetico(1, "", "Trabalho", colecao, tipo="conferencePaper",
                                     proceedingsTitle="Anais do Autoteste",
                                     extra="DOI: 10.5771/9783956507762-484"))
     g.testa("trabalho em anais: veículo é o título dos anais", anais["veiculo"] ==
@@ -1334,13 +1335,13 @@ def _completar(cx, g, biblioteca, colecao, sementes):
             "keywords": [{"display_name": x} for x in
                          ("Ontologia", "Ensino", "Currículo", "Didática", "Avaliação")]}
     srv = Servidor(biblioteca, colecao, itens)
-    cliente = Z.Cliente("web", CHAVE_SINTETICA, srv)
-    _calado(lambda: Z.copia(cx, cliente))
+    cliente = ZC.Cliente("web", CHAVE_SINTETICA, srv)
+    _calado(lambda: ZP.copia(cx, cliente))
 
     # Clone novo: cópia presente, cache de `[temporarios] metadados` ausente. Nada se grava.
     n_pedidos = len(srv.pedidos)
-    cod, msgs, saida = _calado(lambda: Z.completa(cx, cliente, gravar=True))
-    escritas = [x for x in srv.pedidos[n_pedidos:] if x[0] in Z.METODOS_ESCRITA]
+    cod, msgs, saida = _calado(lambda: SS.completa(cx, cliente, gravar=True))
+    escritas = [x for x in srv.pedidos[n_pedidos:] if x[0] in ZC.METODOS_ESCRITA]
     restauracao = cx.config.caminho("temporarios.restauracao")
     g.testa("cache das respostas ausente: o complemento indica `sementes sincronizar --gravar` e "
             "não faz pedido de escrita",
@@ -1354,8 +1355,8 @@ def _completar(cx, g, biblioteca, colecao, sementes):
     OA.pasta(so_404).mkdir(parents=True)
     (OA.pasta(so_404) / OA.marcador(_doi.nome_arquivo(dois[0]))).write_text(
         "HTTP 404\n", encoding="utf-8")
-    _, _, vazio = _calado(lambda: Z.completa(so_404, cliente, gravar=True))
-    _, _, sem_gravar = _calado(lambda: Z.completa(so_404, cliente))
+    _, _, vazio = _calado(lambda: SS.completa(so_404, cliente, gravar=True))
+    _, _, sem_gravar = _calado(lambda: SS.completa(so_404, cliente))
     g.testa("plano vazio com --gravar, ou plano sem --gravar, não cria ponto de restauração",
             "Nada a gravar." in vazio and "Sem --gravar" in sem_gravar
             and not (restauracao.exists() and any(restauracao.iterdir())),
@@ -1367,11 +1368,11 @@ def _completar(cx, g, biblioteca, colecao, sementes):
         (pasta / _doi.nome_arquivo(d)).write_text(json.dumps(resp), encoding="utf-8")
     versao = srv.versao
     n_pedidos = len(srv.pedidos)
-    cod, msgs, saida = _calado(lambda: Z.completa(cx, cliente))
+    cod, msgs, saida = _calado(lambda: SS.completa(cx, cliente))
     g.testa("sem --gravar, nada muda no Zotero e o item fora do arquivo é relatado",
             cod == Saida.OK and len(srv.pedidos) == n_pedidos and srv.versao == versao
             and "10.9999/autoteste.fora" in saida, f"{cod.name} {msgs[:1]}")
-    acoes, _, _ = Z.plano(Z.le_copia(cx.config.caminho("temporarios.zotero")).get("itens") or [],
+    acoes, _, _ = SS.plano(ZP.le_copia(cx.config.caminho("temporarios.zotero")).get("itens") or [],
                           cx.config.valor("metadados.campos"),
                           OA.respostas_gravadas(cx, dois), set(dois))
     primeira = next((x for x in acoes if x["campos"]["doi"] == dois[0]), None)
@@ -1379,20 +1380,20 @@ def _completar(cx, g, biblioteca, colecao, sementes):
             primeira is not None and primeira["resumo"] is None
             and primeira["etiquetas"], f"{primeira}")
 
-    cod, msgs, saida = _calado(lambda: Z.completa(cx, cliente, gravar=True))
+    cod, msgs, saida = _calado(lambda: SS.completa(cx, cliente, gravar=True))
     it0, it1 = srv.itens[itens[0]["key"]]["data"], srv.itens[itens[1]["key"]]["data"]
     g.testa("com --gravar: resumo preenchido preservado",
             cod == Saida.OK and it0["abstractNote"] == "Resumo preenchido à mão.",
             f"{cod.name} {msgs[:1]}")
     g.testa("com --gravar: as 15 etiquetas do item continuam as mesmas, sem as 5 palavras-chave "
             "da OpenAlex, que só preenchem item sem etiqueta",
-            len(it1["tags"]) == 15 and not any(t.get("type") == Z.ETIQUETA_AUTOMATICA
+            len(it1["tags"]) == 15 and not any(t.get("type") == ZI.ETIQUETA_AUTOMATICA
                                                for t in it1["tags"]),
             f"{len(it1['tags'])}")
     it2 = srv.itens[itens[2]["key"]]["data"]
     g.testa("com --gravar: o item sem etiqueta recebe as palavras-chave como automáticas",
             len(it2["tags"]) == 5
-            and all(t.get("type") == Z.ETIQUETA_AUTOMATICA for t in it2["tags"]),
+            and all(t.get("type") == ZI.ETIQUETA_AUTOMATICA for t in it2["tags"]),
             f"{len(it2['tags'])}")
     sai = srv.itens[fora["key"]]["data"]
     g.testa("complemento: o item fora do arquivo só se relata e continua na coleção (quem o "
@@ -1407,24 +1408,24 @@ def _completar(cx, g, biblioteca, colecao, sementes):
     # Conflito: o item muda "na interface" depois da cópia; a gravação para nele.
     srv2 = Servidor(biblioteca, colecao, [item_sintetico(k, e["doi"], e["titulo"], colecao)
                                          for k, e in enumerate(sementes)])
-    cliente2 = Z.Cliente("web", CHAVE_SINTETICA, srv2)
-    _calado(lambda: Z.copia(cx, cliente2))
+    cliente2 = ZC.Cliente("web", CHAVE_SINTETICA, srv2)
+    _calado(lambda: ZP.copia(cx, cliente2))
     srv2.altera(f"AUTO{1:04d}", title="mudou na interface")
-    cod, msgs, _ = _calado(lambda: Z.completa(cx, cliente2, gravar=True))
+    cod, msgs, _ = _calado(lambda: SS.completa(cx, cliente2, gravar=True))
     gravou_primeiro = bool(srv2.itens["AUTO0000"]["data"]["abstractNote"])
     pararam = [m for _, _, _, m in srv2.pedidos if m is not None]
     g.testa("conflito de versão interrompe: anteriores gravados, saída nomeia o DOI e pede "
             "`sementes sincronizar --gravar`",
             cod == Saida.FONTE_EXTERNA and gravou_primeiro and len(pararam) == 2
-            and any(dois[1] in m and Z.CMD_COPIAR in m for m in msgs),
+            and any(dois[1] in m and ZP.CMD_COPIAR in m for m in msgs),
             f"{cod.name} {len(pararam)} {msgs[:1]}")
     # Limite de uso: 429 no primeiro PATCH interrompe sem nova tentativa.
     srv3 = Servidor(biblioteca, colecao, [item_sintetico(k, e["doi"], e["titulo"], colecao)
                                          for k, e in enumerate(sementes)])
-    cliente3 = Z.Cliente("web", CHAVE_SINTETICA, srv3)
-    _calado(lambda: Z.copia(cx, cliente3))
+    cliente3 = ZC.Cliente("web", CHAVE_SINTETICA, srv3)
+    _calado(lambda: ZP.copia(cx, cliente3))
     srv3.falhas = {len(srv3.pedidos) + 1: (429, {"Retry-After": "30"})}
-    cod, msgs, _ = _calado(lambda: Z.completa(cx, cliente3, gravar=True))
+    cod, msgs, _ = _calado(lambda: SS.completa(cx, cliente3, gravar=True))
     patches = [x for x in srv3.pedidos if x[0] == "PATCH"]
     g.testa("limite de uso (429) interrompe a gravação sem nova tentativa",
             cod == Saida.FONTE_EXTERNA and len(patches) == 1
@@ -1466,7 +1467,7 @@ def _complementar_busca(cx, g, biblioteca, colecao, sementes):
     crossref = {"message": {"abstract": "<jats:p>Resumo do Crossref</jats:p>"}}
     srv = Servidor(biblioteca, colecao, itens, openalex={dois[0]: resp, dois[1]: sem_resumo},
                    crossref={dois[1]: crossref})
-    cli = Z.Cliente("web", CHAVE_SINTETICA, srv)
+    cli = ZC.Cliente("web", CHAVE_SINTETICA, srv)
 
     def alvo(**mudou):
         base = {"base": None, "expressao": None, "execucao": None, "colecao": None,
@@ -1503,7 +1504,7 @@ def _complementar_busca(cx, g, biblioteca, colecao, sementes):
             "pedido no padrão e fica como estava",
             cod == Saida.OK and d0["abstractNote"] == "Resumo da OpenAlex"
             and [t["tag"] for t in d0["tags"]] == ["Ontologia", "Ensino"]
-            and all(t.get("type") == Z.ETIQUETA_AUTOMATICA for t in d0["tags"])
+            and all(t.get("type") == ZI.ETIQUETA_AUTOMATICA for t in d0["tags"])
             and d0["language"] == "", f"{cod.name} {msgs[:1]} {d0}")
     g.testa("complementar: o `Extra` anterior é preservado e recebe uma linha de "
             "proveniência por campo, com fonte e data",
@@ -1537,7 +1538,7 @@ def _complementar_busca(cx, g, biblioteca, colecao, sementes):
     srv_lim = Servidor(biblioteca, colecao, copy.deepcopy(itens),
                        openalex={ordenados[0]: resp, ordenados[1]: 429},
                        crossref={ordenados[1]: crossref})
-    cli_lim = Z.Cliente("web", CHAVE_SINTETICA, srv_lim)
+    cli_lim = ZC.Cliente("web", CHAVE_SINTETICA, srv_lim)
     cx_lim = ctx_metadados(cx, "metadados_busca_limite")
     versao_antes = srv_lim.versao
     cod, msgs = resultado(lambda: C.complementar(
@@ -1557,7 +1558,7 @@ def _complementar_busca(cx, g, biblioteca, colecao, sementes):
     srv2 = Servidor(biblioteca, colecao, copy.deepcopy(itens),
                     openalex={dois[0]: resp, dois[1]: sem_resumo},
                     crossref={dois[1]: crossref})
-    cli2 = Z.Cliente("web", CHAVE_SINTETICA, srv2)
+    cli2 = ZC.Cliente("web", CHAVE_SINTETICA, srv2)
     cx2 = ctx_metadados(cx, "metadados_busca_campos")
     cod, msgs, saida = _calado(lambda: C.complementar(
         cx2, alvo(colecao=colecao, campos="palavras_chave", gravar=True),
@@ -1578,7 +1579,7 @@ def _complementar_busca(cx, g, biblioteca, colecao, sementes):
     srv4 = Servidor(biblioteca, colecao, copy.deepcopy(itens),
                     openalex={dois[0]: resp, dois[1]: sem_resumo},
                     crossref={dois[1]: crossref})
-    cli4 = Z.Cliente("web", CHAVE_SINTETICA, srv4)
+    cli4 = ZC.Cliente("web", CHAVE_SINTETICA, srv4)
     cx4 = ctx_metadados(cx, "metadados_busca_idioma")
     cod, msgs, saida = _calado(lambda: C.complementar(
         cx4, alvo(colecao=colecao, campos="idioma", gravar=True),
@@ -1596,7 +1597,7 @@ def _complementar_busca(cx, g, biblioteca, colecao, sementes):
     srv3 = Servidor(biblioteca, colecao, copy.deepcopy(itens),
                     openalex={dois[0]: resp, dois[1]: sem_resumo},
                     crossref={dois[1]: crossref})
-    cli3 = Z.Cliente("web", CHAVE_SINTETICA, srv3)
+    cli3 = ZC.Cliente("web", CHAVE_SINTETICA, srv3)
     cx3 = ctx_metadados(cx, "metadados_busca_item")
     cod, msgs, saida = _calado(lambda: C.complementar(
         cx3, alvo(item=itens[0]["key"], gravar=True), cliente=cli3, abrir=srv3, pausa=0))
@@ -1620,7 +1621,7 @@ def _complementar_busca(cx, g, biblioteca, colecao, sementes):
     cx_base = cx.com_config(Configuracao(
         cx.config.com("execucao.registro", str(arq_reg)), cx.config.arquivo))
     srv_base = Servidor(biblioteca, colecao, copy.deepcopy(itens))
-    cli_base = Z.Cliente("web", CHAVE_SINTETICA, srv_base)
+    cli_base = ZC.Cliente("web", CHAVE_SINTETICA, srv_base)
     cod, msgs, saida = _calado(lambda: C.complementar(
         cx_base, alvo(base="wos", expressao="EB4"), cliente=cli_base, abrir=srv_base,
         pausa=0))
@@ -1669,7 +1670,7 @@ def _complementar_busca(cx, g, biblioteca, colecao, sementes):
     dado_bib["zotero"]["search_library"] = "groups/9999999"
     cx_bib = cx.com_config(Configuracao(dado_bib, cx.config.arquivo))
     srv_bib = Servidor(biblioteca, colecao, copy.deepcopy(itens))
-    cli_bib = Z.Cliente("web", CHAVE_SINTETICA, srv_bib)
+    cli_bib = ZC.Cliente("web", CHAVE_SINTETICA, srv_bib)
     cod, msgs, saida = _calado(lambda: C.complementar(
         cx_bib, alvo(item=itens[0]["key"], biblioteca=biblioteca), cliente=cli_bib,
         abrir=srv_bib, pausa=0))
@@ -1716,25 +1717,25 @@ def _colecao_das_buscas(ctx, g):
 
     srv = ServidorColecoes(biblioteca, {"BUSCAS01": ("buscas", None),
                                         "FILHA001": ("buscas", "BUSCAS01")})
-    cli = Z.Cliente("local", None, srv, _credenciais_sinteticas)
-    cod, msgs = resultado(lambda: Z.colecao_das_buscas(contexto("BUSCAS01"), cli))
+    cli = ZC.Cliente("local", None, srv, _credenciais_sinteticas)
+    cod, msgs = resultado(lambda: ZB.colecao_das_buscas(contexto("BUSCAS01"), cli))
     g.testa("coleção das buscas resolvida pela chave, sem listar a raiz",
             cod == Saida.OK
-            and Z.colecao_das_buscas(contexto("BUSCAS01"), cli) == (biblioteca, "BUSCAS01")
+            and ZB.colecao_das_buscas(contexto("BUSCAS01"), cli) == (biblioteca, "BUSCAS01")
             and all(f"/{biblioteca}/collections/BUSCAS01" in u for _, u, _, _ in srv.pedidos),
             f"{cod.name} {msgs[:1]}")
     srv.colecoes.pop("BUSCAS01")
-    cod, msgs = resultado(lambda: Z.colecao_das_buscas(contexto("BUSCAS01"), cli))
+    cod, msgs = resultado(lambda: ZB.colecao_das_buscas(contexto("BUSCAS01"), cli))
     g.testa("reprovou (DADOS): chave da coleção das buscas inexistente, nomeando a chave e a "
             "biblioteca, sem criar",
             cod == Saida.DADOS and any("BUSCAS01" in m and biblioteca in m for m in msgs)
             and not any(m == "POST" for m, _, _, _ in srv.pedidos), f"{cod.name} {msgs[:1]}")
     srv.colecoes["BUSCAS01"] = ("buscas", None)
-    cod, msgs = resultado(lambda: Z.colecao_das_buscas(contexto("FILHA001"), cli))
+    cod, msgs = resultado(lambda: ZB.colecao_das_buscas(contexto("FILHA001"), cli))
     g.testa("reprovou (DADOS): chave de subcoleção no lugar da coleção das buscas",
             cod == Saida.DADOS and any("FILHA001" in m and "raiz" in m for m in msgs),
             f"{cod.name} {msgs[:1]}")
-    criada = Z.garante(cli, biblioteca, None, "outra")
+    criada = ZB.garante(cli, biblioteca, None, "outra")
     g.testa("`garante` na raiz cria sem coleção-mãe",
             srv.colecoes.get(criada) == ("outra", None), f"{criada}")
 
@@ -1772,13 +1773,13 @@ def _obtencao(g, pasta):
     registros servido; interrupção no meio deixa o anterior intacto, sem arquivo parcial;
     conteúdo com a chave não é gravado."""
     from ..busca.leitores import le_arquivo                       # noqa: PLC0415
-    n = Z.POR_PAGINA + Z.POR_PAGINA // 2
+    n = ZC.POR_PAGINA + ZC.POR_PAGINA // 2
     regs = [f"TY  - JOUR\nTI  - Registro sintetico {k}\nPY  - 2020\n"
             f"DO  - 10.0000/autoteste.obtencao.{k}\nER  - \n\n" for k in range(n)]
     destino = pasta / "wos" / "3f9a0c1d2e7b.ris"
     srv = ServidorRIS("groups/1", "EXEC0001", regs)
-    cod, msgs = resultado(lambda: _sem_numero(Z.obtem_exportacao,
-        Z.Cliente("local", None, srv, _credenciais_sinteticas), "groups/1", "EXEC0001", destino))
+    cod, msgs = resultado(lambda: _sem_numero(ZP.obtem_exportacao,
+        ZC.Cliente("local", None, srv, _credenciais_sinteticas), "groups/1", "EXEC0001", destino))
     lidos = le_arquivo(destino) if destino.exists() else []
     g.testa(f"obtenção: {n} registros em duas páginas, gravados e legíveis pelo leitor",
             cod == Saida.OK and len(srv.pedidos) == 2 and len(lidos) == n
@@ -1786,8 +1787,8 @@ def _obtencao(g, pasta):
             f"{cod.name} {len(srv.pedidos)} pedidos, {len(lidos)} lidos {msgs[:1]}")
     anterior = destino.read_text(encoding="utf-8")
     falha = ServidorRIS("groups/1", "EXEC0001", regs[:-1], falhas={2: 503})
-    cod, msgs = resultado(lambda: _sem_numero(Z.obtem_exportacao,
-        Z.Cliente("local", None, falha, _credenciais_sinteticas), "groups/1", "EXEC0001",
+    cod, msgs = resultado(lambda: _sem_numero(ZP.obtem_exportacao,
+        ZC.Cliente("local", None, falha, _credenciais_sinteticas), "groups/1", "EXEC0001",
         destino))
     sobras = [x.name for x in destino.parent.iterdir() if x.name != destino.name]
     g.testa("obtenção interrompida na segunda página: FONTE_EXTERNA, anterior intacto, sem "
@@ -1796,14 +1797,14 @@ def _obtencao(g, pasta):
             and not sobras and len(falha.pedidos) == 2, f"{cod.name} {sobras}")
     vazia = ServidorRIS("groups/1", "APAGADA1", [])
     nada = pasta / "wos" / "apagada.ris"
-    cod, msgs = resultado(lambda: _sem_numero(Z.obtem_exportacao,
-        Z.Cliente("local", None, vazia, _credenciais_sinteticas), "groups/1", "APAGADA1", nada))
+    cod, msgs = resultado(lambda: _sem_numero(ZP.obtem_exportacao,
+        ZC.Cliente("local", None, vazia, _credenciais_sinteticas), "groups/1", "APAGADA1", nada))
     g.testa("reprovou (DADOS): coleção sem itens (vazia ou apagada, a via local responde 200), "
             "nada gravado", cod == Saida.DADOS and not nada.exists(), f"{cod.name}")
     vaza = ServidorRIS("groups/1", "EXEC0001",
                        [f"TY  - JOUR\nTI  - {CHAVE_SINTETICA}\nER  - \n\n"])
     outro = pasta / "web" / "vaza.ris"
-    cod, msgs = resultado(lambda: _sem_numero(Z.obtem_exportacao,
-        Z.Cliente("web", CHAVE_SINTETICA, vaza), "groups/1", "EXEC0001", outro))
+    cod, msgs = resultado(lambda: _sem_numero(ZP.obtem_exportacao,
+        ZC.Cliente("web", CHAVE_SINTETICA, vaza), "groups/1", "EXEC0001", outro))
     g.testa("obtenção com a chave no conteúdo: nada gravado",
             cod == Saida.FONTE_EXTERNA and not outro.exists(), f"{cod.name}")

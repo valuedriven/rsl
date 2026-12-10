@@ -340,7 +340,7 @@ def _parser():
              "coleção e encadeia, em ordem e parando na primeira falha: cópia da coleção em "
              "[temporarios] zotero → metadados pela OpenAlex → complemento do resumo pelo Crossref "
              "→ complemento do Zotero (resumo onde está vazio e palavras-chave como etiquetas "
-             "automáticas novas, só no item sem nenhuma etiqueta)", "zotero", "cmd_sincronizar")
+             "automáticas novas, só no item sem nenhuma etiqueta)", "sincronizacao_sementes", "cmd_sincronizar")
     p.add_argument("--gravar", action="store_true",
                    help="guarda o ponto de restauração, grava item a item (acrescentar → "
                         "criar → retirar), com controle de versão, e roda as etapas "

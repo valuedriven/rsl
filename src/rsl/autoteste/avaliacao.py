@@ -750,7 +750,7 @@ def panorama(ctx, g):
     # Sem `--copia`, o panorama lê a coleção viva. O cliente simulado substitui a rede; a
     # origem é relatada e o instantâneo não é criado.
     import copy
-    from .. import zotero as Z
+    from ..integracoes.zotero import cliente as ZC  # noqa: PLC0415
     from . import temporarios_em
     from .zotero import CHAVE_SINTETICA, Servidor, item_sintetico
     sementes = [e for e in ctx.protocolo()["sementes"] if e.get("doi")]
@@ -768,14 +768,14 @@ def panorama(ctx, g):
             cfg = Configuracao(dado, ctx.config.arquivo)
             caminho = cfg.caminho("temporarios.zotero")
             srv = Servidor(biblioteca, colecao, itens)
-            original = Z.cliente
-            Z.cliente = lambda _ctx, abrir=None: Z.Cliente("web", CHAVE_SINTETICA, srv)
+            original = ZC.cliente
+            ZC.cliente = lambda _ctx, abrir=None: ZC.Cliente("web", CHAVE_SINTETICA, srv)
             buf = io.StringIO()
             try:
                 with contextlib.redirect_stdout(buf):
                     s_vivo = S.coletar(Contexto(cfg, copia=False))
             finally:
-                Z.cliente = original
+                ZC.cliente = original
             g.testa("panorama sem --copia lê a coleção viva, relata a origem e não cria o "
                     "instantâneo",
                     "Sementes: coleção" in buf.getvalue() and not caminho.exists()

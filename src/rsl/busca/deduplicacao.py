@@ -18,7 +18,7 @@ análises leem o cache da exportação.
 
 from dataclasses import dataclass, field
 
-from .. import zotero as Z
+from ..integracoes.zotero import biblioteca as ZB, cliente as ZC, item as ZI
 from ..config import relativo
 from ..erros import DadosInvalidos, FonteExterna
 from ..markdown import normaliza
@@ -68,19 +68,19 @@ def _entradas(b, cliente, consultas):
     uteis = [c for c in consultas if not vazia(c)]
     if not uteis:
         return []
-    biblioteca, busca = Z.colecao_das_buscas(b.ctx, cliente)
+    biblioteca, busca = ZB.colecao_das_buscas(b.ctx, cliente)
     entradas, bases = [], {}
     for c in uteis:
         bd, execucao = c["execucao"].split("/", 1)
         if c["base"] not in bases:
-            bases[c["base"]] = Z.subcolecao(cliente, biblioteca, busca, c["base"])
-        col = Z.subcolecao(cliente, biblioteca, bases[c["base"]], "",
+            bases[c["base"]] = ZB.subcolecao(cliente, biblioteca, busca, c["base"])
+        col = ZB.subcolecao(cliente, biblioteca, bases[c["base"]], "",
                            identificador=c["identificador"])
-        for item in Z.le_colecao(cliente, biblioteca, col)["itens"]:
+        for item in ZB.le_colecao(cliente, biblioteca, col)["itens"]:
             entradas.append({
                 "bd": bd, "base": c["base"], "execucao": execucao,
                 "identificador": c["identificador"], "colecao": col,
-                "item": item, "campos": Z.campos(item),
+                "item": item, "campos": ZI.campos(item),
             })
     return entradas
 
@@ -140,8 +140,8 @@ def aplica(b, cliente, grupos, registro):
     """Move os itens do plano, um pedido por vez, e grava o registro a cada movimento."""
     if not grupos:
         return []
-    biblioteca, busca = Z.colecao_das_buscas(b.ctx, cliente)
-    duplicatas = Z.garante(cliente, biblioteca, busca, NOME_DUPLICATAS)
+    biblioteca, busca = ZB.colecao_das_buscas(b.ctx, cliente)
+    duplicatas = ZB.garante(cliente, biblioteca, busca, NOME_DUPLICATAS)
     feitos = []
     for mantido, movido, chave in grupos:
         c = movido["campos"]
@@ -216,7 +216,7 @@ def _relato(p, registro, consultas, verbo):
 def deduplicar(b, gravar=False, cliente=None):
     registro = le_registro(b)
     consultas = corpus(b, registro)
-    cliente = cliente or Z.cliente(b.ctx)
+    cliente = cliente or ZC.cliente(b.ctx)
     p = plano(_entradas(b, cliente, consultas))
     if p.mesclados:
         _relato(p, registro, consultas, "moveria")

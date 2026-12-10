@@ -18,8 +18,7 @@ import datetime
 import pathlib
 import tempfile
 
-from .. import marcador as M
-from .. import zotero as Z
+from ..integracoes.zotero import biblioteca as ZB, cliente as ZC, copia as ZP
 from ..erros import DadosInvalidos
 
 
@@ -160,8 +159,8 @@ def baixa_execucao(b, c, cliente):
         raise DadosInvalidos(f"execução {c.get('id') or '?'} sem coleção no Zotero")
     biblioteca = b.config.biblioteca("zotero.search_library")
     movidas = _movidas(c)
-    mapa, versao = Z.versoes_da_colecao(cliente, biblioteca, colecao)
-    mapa_movidas = Z.versoes_dos_itens(cliente, biblioteca, movidas) if movidas else {}
+    mapa, versao = ZB.versoes_da_colecao(cliente, biblioteca, colecao)
+    mapa_movidas = ZB.versoes_dos_itens(cliente, biblioteca, movidas) if movidas else {}
     for chave in movidas:
         if chave not in mapa_movidas:
             raise DadosInvalidos(
@@ -169,19 +168,19 @@ def baixa_execucao(b, c, cliente):
                 f"(via {cliente.via}); a cópia anterior não foi alterada")
     with tempfile.TemporaryDirectory() as tmp:
         provisorio = pathlib.Path(tmp) / "execucao.ris"
-        Z.obtem_exportacao(cliente, biblioteca, colecao, provisorio)
+        ZP.obtem_exportacao(cliente, biblioteca, colecao, provisorio)
         partes = [provisorio.read_text(encoding="utf-8")]
     for chave in movidas:
-        partes.append(Z.ris_do_item(cliente, biblioteca, chave).strip("\n"))
+        partes.append(ZB.ris_do_item(cliente, biblioteca, chave).strip("\n"))
     texto = "\n\n".join(p for p in partes if p.strip()) + "\n"
-    n = Z._registros_ris(texto)
+    n = ZP._registros_ris(texto)
     esperado = int(c.get("registros_lidos", -1))
     if n != esperado:
         raise DadosInvalidos(
             f"execução {c.get('id') or ident}: a cópia baixada tem {n} registros e o registro "
             f"diz {esperado}; nada foi gravado")
     lida = _agora()
-    Z.grava_texto(c["exportacao"], texto, cliente.chave)
+    ZP.grava_texto(c["exportacao"], texto, cliente.chave)
     doc = {
         "biblioteca": biblioteca, "colecao": colecao, "via": cliente.via,
         "versao_biblioteca": versao,
@@ -190,7 +189,7 @@ def baixa_execucao(b, c, cliente):
         "lida_em": lida,
         "versao_verificada": versao, "verificada_em": lida,
     }
-    M.grava(c["exportacao"], doc)
+    ZP.grava_marcador(c["exportacao"], doc)
     return n, doc
 
 
@@ -207,7 +206,7 @@ def _copia_igual(cliente, biblioteca, c, doc, mapa):
     if set(marcadas) != set(movidas):
         return False
     if movidas:
-        atuais = Z.versoes_dos_itens(cliente, biblioteca, movidas)
+        atuais = ZB.versoes_dos_itens(cliente, biblioteca, movidas)
         if set(atuais) != set(movidas):
             return False
         if {k: int(atuais[k]) for k in movidas} != marcadas:
@@ -235,10 +234,10 @@ def confere_execucoes(b, consultas, force=False, cliente=None):
             baixar.append((c, "forçada (--force)"))
             continue
         if cliente is None:
-            cliente = Z.cliente(ctx)
+            cliente = ZC.cliente(ctx)
         biblioteca = b.config.biblioteca("zotero.search_library")
         colecao = str(c["colecao_zotero"])
-        doc, motivo = M.le(c["exportacao"])
+        doc, motivo = ZP.le_marcador(c["exportacao"])
         razao = _motivo_estrutural(c["exportacao"], doc, motivo, biblioteca, colecao,
                                    cliente)
         if razao:
@@ -247,11 +246,11 @@ def confere_execucoes(b, consultas, force=False, cliente=None):
             grupos.setdefault(str(doc["biblioteca"]), []).append((c, doc))
 
     if cliente is None and (grupos or baixar):
-        cliente = Z.cliente(ctx)
+        cliente = ZC.cliente(ctx)
     for biblioteca, itens in grupos.items():
         desde = min((_desde(doc) for _, doc in itens if _desde(doc) is not None),
                     default=None)
-        status, versao = Z.versao_biblioteca(cliente, biblioteca, desde)
+        status, versao = ZB.versao_biblioteca(cliente, biblioteca, desde)
         agora = _agora()
         if status == 304:
             for c, doc in itens:
@@ -262,10 +261,10 @@ def confere_execucoes(b, consultas, force=False, cliente=None):
             continue
         for c, doc in itens:
             colecao = str(c["colecao_zotero"])
-            mapa, _ = Z.versoes_da_colecao(cliente, biblioteca, colecao)
+            mapa, _ = ZB.versoes_da_colecao(cliente, biblioteca, colecao)
             if _copia_igual(cliente, biblioteca, c, doc, mapa):
                 _atualiza_verificacao(doc, versao, agora)
-                M.grava(c["exportacao"], doc)
+                ZP.grava_marcador(c["exportacao"], doc)
                 _anota(ctx, _rotulo_execucao(c), "atualizada", "", doc, "execucao",
                        biblioteca, colecao, versao=versao, quando=agora)
                 feitas.add(str(c["exportacao"]))

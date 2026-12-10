@@ -759,7 +759,7 @@ def texto_relatorio(b, registros):
     """Relatório em Markdown: uma seção por base, a união e os não medidos."""
     agora = datetime.datetime.now().isoformat(timespec="seconds")
     z = b.d["zotero"]
-    from ..zotero import origem_das_sementes                          # noqa: PLC0415
+    from ..integracoes.zotero.copia import origem_das_sementes                          # noqa: PLC0415
     linhas = ["# Indicadores de qualidade da busca", "",
               f"- cálculo: {agora}",
               f"- sementes: {origem_das_sementes(z)}"]

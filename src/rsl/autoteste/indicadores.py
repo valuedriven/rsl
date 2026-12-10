@@ -20,7 +20,7 @@ import urllib.request
 
 from .. import gramatica as G
 from ..busca.registro_toml import escreve as escreve_registro
-from .. import zotero as Z
+from ..integracoes.zotero import cliente as ZC
 from ..busca import Busca
 from ..busca import indicadores as I
 from ..busca import sensibilidade as S
@@ -193,16 +193,16 @@ def _sintetico(ctx, g):
         caminhos = [str(c["exportacao"]) for c in carrega_consultas(base)[1]]
         cx_copia = Contexto(cfg, copia=True)
         cx_copia._copias_conferidas = set(caminhos)
-        original_cliente = Z.cliente
+        original_cliente = ZC.cliente
 
         def sem_zotero(*a, **k):
             raise AssertionError("o cálculo com `--copia` chamou o Zotero")
 
-        Z.cliente = sem_zotero
+        ZC.cliente = sem_zotero
         try:
             regs_copia = I.calcula(Busca(cx_copia, conferir=True))
         finally:
-            Z.cliente = original_cliente
+            ZC.cliente = original_cliente
 
         def chaves(rs):
             return sorted((str(r["indicador"]), str(r["base"]), repr(r["numerador"]),
@@ -215,12 +215,12 @@ def _sintetico(ctx, g):
             from ..erros import FonteExterna                        # noqa: PLC0415
             raise FonteExterna("Zotero fechado no autoteste")
 
-        Z.cliente = fechado
+        ZC.cliente = fechado
         try:
             cod, msgs = resultado(
                 lambda: I.calcula(Busca(Contexto(cfg, copia=False), conferir=True)))
         finally:
-            Z.cliente = original_cliente
+            ZC.cliente = original_cliente
         g.testa("`indicadores gerar` sem --copia com o Zotero desligado: FONTE_EXTERNA",
                 cod == Saida.FONTE_EXTERNA, f"{cod.name} {msgs[:1]}")
 
@@ -663,7 +663,7 @@ def casos(ctx, g):
     _sintetico(ctx, g)
     b = Busca(ctx)
     chamadas_rede = []
-    antes_url, antes_cliente = urllib.request.urlopen, Z.cliente
+    antes_url, antes_cliente = urllib.request.urlopen, ZC.cliente
 
     def bloqueia(*a, **k):
         chamadas_rede.append(a)
@@ -680,7 +680,7 @@ def casos(ctx, g):
             calculos_inteiros.append(1)
         return original_calcula(base, apenas=apenas, **kw)
 
-    urllib.request.urlopen, Z.cliente = bloqueia, bloqueia
+    urllib.request.urlopen, ZC.cliente = bloqueia, bloqueia
     I.calcula = conta_calculo
     try:
         with _SemGravacao() as guarda:
@@ -689,7 +689,7 @@ def casos(ctx, g):
         g.nao_executa(f"sem exportação registrada: {e}", quantos=24)
         return
     finally:
-        urllib.request.urlopen, Z.cliente = antes_url, antes_cliente
+        urllib.request.urlopen, ZC.cliente = antes_url, antes_cliente
         I.calcula = original_calcula
     g.testa("o cálculo do relatório não acessa rede nem o Zotero", not chamadas_rede,
             repr(chamadas_rede[:1]))

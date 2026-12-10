@@ -222,7 +222,7 @@ def cmd_ensaiar(ctx, a=None):
     d = ctx.protocolo()
     copia = d.get("zotero")
     if copia:
-        from .zotero import origem_das_sementes                # noqa: PLC0415
+        from .integracoes.zotero.copia import origem_das_sementes                # noqa: PLC0415
         print(f"Sementes: {origem_das_sementes(copia)}.")
     print("\n".join(relata(d)))
     relata_status(ctx)

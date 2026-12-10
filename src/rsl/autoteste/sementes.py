@@ -20,7 +20,7 @@ from ..dados import pendencias_sementes
 from ..saida import Saida
 from . import resultado
 from .textos import itens_toml, toml_de
-from ..zotero import CMD_COPIAR as Z_CMD
+from ..integracoes.zotero.copia import CMD_COPIAR as Z_CMD
 
 P = Saida.PROTOCOLO_ILEGIVEL
 CHAVE = G.TT_SEMENTES.chave
@@ -122,10 +122,10 @@ def casos(ctx, g):
 
     # Título com ponto: o título é o campo inteiro do item do Zotero, sem corte.
     import copy as _copy                                            # noqa: PLC0415
-    from .. import zotero as Z                                      # noqa: PLC0415
+    from ..integracoes.zotero import item as ZI  # noqa: PLC0415
     alvo = _doi.normaliza(d["sementes"][-1]["doi"])
     doc = _copy.deepcopy(ctx.zotero)
-    item = next(i for i in doc["itens"] if Z.campos(i)["doi"] == alvo)
+    item = next(i for i in doc["itens"] if ZI.campos(i)["doi"] == alvo)
     com_ponto = item["data"]["title"] + ". Segunda frase do título"
     item["data"]["title"] = com_ponto
     cod, msgs = resultado(lambda: ctx.com_zotero(doc).protocolo())
@@ -390,14 +390,14 @@ def juncao(ctx, g):
     `sementes sincronizar --gravar`; DOI com outra caixa e prefixo de URL casa; item a mais é relatado;
     cópia ausente sai com DADOS."""
     import copy as _copy                                            # noqa: PLC0415
-    from .. import zotero as Z                                      # noqa: PLC0415
+    from ..integracoes.zotero import item as ZI  # noqa: PLC0415
     doc, d = ctx.zotero, ctx.protocolo()
     alvo = d["sementes"][-1]
     chave = _doi.normaliza(alvo["doi"])
 
     def sem_alvo():
         x = _copy.deepcopy(doc)
-        x["itens"] = [i for i in x["itens"] if Z.campos(i)["doi"] != chave]
+        x["itens"] = [i for i in x["itens"] if ZI.campos(i)["doi"] != chave]
         return x
     cod, msgs = resultado(lambda: ctx.com_zotero(sem_alvo()).protocolo())
     g.testa(f"reprovou (DADOS): item de {alvo['id']} retirado da cópia",
@@ -406,7 +406,7 @@ def juncao(ctx, g):
             f"{cod.name} {msgs[:1]}")
 
     duplicado = _copy.deepcopy(doc)
-    extra = next(i for i in duplicado["itens"] if Z.campos(i)["doi"] == chave)
+    extra = next(i for i in duplicado["itens"] if ZI.campos(i)["doi"] == chave)
     duplicado["itens"].append(_copy.deepcopy(extra))
     cod, msgs = resultado(lambda: ctx.com_zotero(duplicado).protocolo())
     g.testa(f"reprovou (DADOS): dois itens com o DOI de {alvo['id']}",
@@ -414,7 +414,7 @@ def juncao(ctx, g):
 
     caixa = _copy.deepcopy(doc)
     for i in caixa["itens"]:
-        if Z.campos(i)["doi"] == chave:
+        if ZI.campos(i)["doi"] == chave:
             i["data"]["DOI"] = "https://doi.org/" + i["data"]["DOI"].upper()
     cod, msgs = resultado(lambda: ctx.com_zotero(caixa).protocolo())
     g.testa("DOI do item com outra caixa e prefixo de URL casa com a semente",
@@ -431,7 +431,7 @@ def juncao(ctx, g):
 
     sem_resumo = _copy.deepcopy(doc)
     for i in sem_resumo["itens"]:
-        if Z.campos(i)["doi"] == chave:
+        if ZI.campos(i)["doi"] == chave:
             i["data"]["tags"] = []
     linhas = pendencias_sementes(ctx.com_zotero(sem_resumo).protocolo())
     g.testa(f"palavras-chave ausentes no item de {alvo['id']} viram pendência",
@@ -442,7 +442,7 @@ def juncao(ctx, g):
                                ("ano", None, None)):
         x = _copy.deepcopy(doc)
         for i in x["itens"]:
-            if Z.campos(i)["doi"] == chave:
+            if ZI.campos(i)["doi"] == chave:
                 if campo:
                     i["data"][campo] = vazio
                 else:

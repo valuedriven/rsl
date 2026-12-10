@@ -17,8 +17,7 @@ import urllib.parse
 
 from .. import gramatica as G
 from ..busca.registro_toml import escreve as escreve_registro
-from .. import marcador as M
-from .. import zotero as Z
+from ..integracoes.zotero import cliente as ZC, copia as ZP
 from ..busca import Busca
 from ..busca import deduplicacao as D
 from ..busca import execucao as E
@@ -47,7 +46,7 @@ from ..saida import Saida
 from ..procedimentos import composicao_da_base, idiomas_do_termo
 from . import copia_da_entidade, temporarios_em
 from .fontes import com_fonte, fonte_de
-from ..zotero import CMD_COPIAR as Z_CMD
+from ..integracoes.zotero.copia import CMD_COPIAR as Z_CMD
 
 
 def composicao(ctx, g):
@@ -2140,7 +2139,7 @@ def sensibilidade_analise(ctx, g):
         registros_perdidos = [{"titulo": t, "ano": a, "doi": d, "palavras_chave": kw,
                                "resumo": res} for t, a, d, kw, res in perdidos]
         ordem_a, _ = S.ordem_de_leitura(
-            registros_perdidos, Z.le_copia(cfg2.caminho("temporarios.zotero")))
+            registros_perdidos, ZP.le_copia(cfg2.caminho("temporarios.zotero")))
         original = S.amostra_sistematica
         S.amostra_sistematica = lambda _o, passo: {
             chave_dedup(r) for i, (r, _) in enumerate(ordem_a) if i % passo == 0}
@@ -2228,8 +2227,7 @@ def _sem_zotero(chamadas):
     """Todo pedido de rede e toda construção de cliente do Zotero são registrados e falham:
     o caso prova que as análises com `--copia` não consultam o Zotero."""
     import urllib.request                                           # noqa: PLC0415
-    from .. import zotero as Z                                      # noqa: PLC0415
-    antes_abrir, antes_cliente = urllib.request.urlopen, Z.cliente
+    antes_abrir, antes_cliente = urllib.request.urlopen, ZC.cliente
 
     def abrir(req, *a, **k):
         chamadas.append(getattr(req, "full_url", str(req)))
@@ -2238,11 +2236,11 @@ def _sem_zotero(chamadas):
     def cliente(*a, **k):
         chamadas.append("zotero.cliente")
         raise AssertionError("cliente do Zotero construído durante a análise")
-    urllib.request.urlopen, Z.cliente = abrir, cliente
+    urllib.request.urlopen, ZC.cliente = abrir, cliente
     try:
         yield
     finally:
-        urllib.request.urlopen, Z.cliente = antes_abrir, antes_cliente
+        urllib.request.urlopen, ZC.cliente = antes_abrir, antes_cliente
 
 
 def exportacao_do_cache(ctx, g):
@@ -2302,9 +2300,8 @@ def exportacao_do_cache(ctx, g):
                 not chamadas, f"{chamadas[:2]}")
         prova = []
         with _sem_zotero(prova):
-            from .. import zotero as Z                              # noqa: PLC0415
             try:
-                Z.cliente(cx)
+                ZC.cliente(cx)
             except AssertionError:
                 pass
         g.testa("o detector registra a construção de cliente do Zotero (sem isso, o caso acima "
@@ -2632,7 +2629,7 @@ def copias_conferidas(ctx, g):
             fake.versao_forcada += 1
 
         cod, saida, erro = confere()
-        marca, motivo = M.le(cache)
+        marca, motivo = ZP.le_marcador(cache)
         g.testa("cópia sem marcador é baixada e o marcador guarda a versão de cada item",
                 cod == Saida.OK and cache.exists() and marca is not None
                 and marca.get("itens") == {"A1": 1, "A2": 2}
@@ -2647,7 +2644,7 @@ def copias_conferidas(ctx, g):
 
         mexe("A1", title="Estudo A1 revisado")
         cod, saida, erro = confere()
-        marca, motivo = M.le(cache)
+        marca, motivo = ZP.le_marcador(cache)
         g.testa("item alterado na coleção: a cópia é baixada de novo, com o novo título e a "
                 "nova versão",
                 cod == Saida.OK and ris_baixados() == antes + 1
@@ -2659,7 +2656,7 @@ def copias_conferidas(ctx, g):
         antes_b = ris_baixados()
         mexe("B1", title="Outra coleção mexida 1")
         cod, saida, erro = confere()
-        marca, motivo = M.le(cache)
+        marca, motivo = ZP.le_marcador(cache)
         g.testa("mudança em outra coleção não baixa a cópia: o mapa da coleção confirma que "
                 "ela está igual e a verificação fica marcada",
                 cod == Saida.OK and ris_baixados() == antes_b
@@ -2693,12 +2690,12 @@ def copias_conferidas(ctx, g):
                 f"{len(fake.pedidos) - pedidos_antes} pedido(s)")
 
         # Download interrompido: nada se grava, o marcador anterior fica.
-        antes_marca, _ = M.le(cache)
+        antes_marca, _ = ZP.le_marcador(cache)
         texto_antes = cache.read_text(encoding="utf-8")
         mexe("A1", title="Mudança que não deve ser gravada")
         fake.falhar_ris = True
         cod, saida, erro = confere()
-        depois_marca, _ = M.le(cache)
+        depois_marca, _ = ZP.le_marcador(cache)
         g.testa("download interrompido: nada é gravado e o marcador anterior fica, para a "
                 "conferência seguinte baixar de novo",
                 cod == Saida.FONTE_EXTERNA and cache.read_text(encoding="utf-8") == texto_antes
@@ -2706,7 +2703,7 @@ def copias_conferidas(ctx, g):
         fake.falhar_ris = False
         antes_b = ris_baixados()
         cod, saida, erro = confere()
-        marca, motivo = M.le(cache)
+        marca, motivo = ZP.le_marcador(cache)
         g.testa("depois da interrupção, a conferência seguinte baixa a cópia e grava o "
                 "marcador novo",
                 cod == Saida.OK and ris_baixados() == antes_b + 1
@@ -2725,7 +2722,7 @@ def copias_conferidas(ctx, g):
         c["registros_lidos"] = 3
         antes_b = ris_baixados()
         cod, saida, erro = confere()
-        marca, motivo = M.le(cache)
+        marca, motivo = ZP.le_marcador(cache)
         g.testa("item entrado na coleção: a cópia é baixada com o item novo e o marcador o "
                 "inclui",
                 cod == Saida.OK and ris_baixados() == antes_b + 1
@@ -2737,10 +2734,10 @@ def copias_conferidas(ctx, g):
         for nome, prepara in (
                 ("saído", lambda: mexe("A3", collections=[])),
                 ("apagado", lambda: fake.itens.pop("A3"))):
-            antes_marca, _ = M.le(cache)
+            antes_marca, _ = ZP.le_marcador(cache)
             prepara()
             cod, saida, erro = confere()
-            depois_marca, _ = M.le(cache)
+            depois_marca, _ = ZP.le_marcador(cache)
             g.testa(f"item {nome} na coleção da execução: a conferência reprova a contagem "
                     f"e não grava a cópia nova",
                     cod == Saida.DADOS and any("registros" in m for m in
@@ -2808,7 +2805,7 @@ def recuperacao_com_copia_renovada(ctx, g):
         cache.write_text(_ris([(velho, b0.ano_min, "10.0000/autoteste.renova.outro")]),
                          encoding="utf-8")
         caminho_semente = cx.config.caminho("temporarios.zotero")
-        copia = Z.le_copia(caminho_semente)
+        copia = ZP.le_copia(caminho_semente)
         fake = _FakeZotero(cx.config.valor("zotero.seeds_collection"))
         fake.itens = {i["key"]: copy.deepcopy(i) for i in copia["itens"]}
         fake.itens[item["key"]]["data"]["title"] = novo
@@ -2836,9 +2833,9 @@ def recuperacao_com_copia_renovada(ctx, g):
             status, h, texto = fake.pedido(req.get_method(), req.full_url, corpo, cab)
             return _Resposta(status, h, texto)
 
-        cliente = Z.Cliente("web", "SINTETICA1234567890", abrir)
-        cliente_original = Z.cliente
-        Z.cliente = lambda _ctx, abrir=None: cliente
+        cliente = ZC.Cliente("web", "SINTETICA1234567890", abrir)
+        cliente_original = ZC.cliente
+        ZC.cliente = lambda _ctx, abrir=None: cliente
         try:
             vivo = Contexto(cx.config, copia=False)
             cod_v, out_v, erro_v = _roda_analise(
@@ -2858,7 +2855,7 @@ def recuperacao_com_copia_renovada(ctx, g):
             cod_n, out_n, erro_n = _roda_analise(
                 lambda: R.recuperacao(Busca(renovada, conferir=True)))
         finally:
-            Z.cliente = cliente_original
+            ZC.cliente = cliente_original
         g.testa("leitura viva padrão: a medição usa o título atual do Zotero",
                 cod_v == Saida.OK and novo[:40] in out_v and velho[:40] not in out_v,
                 f"{cod_v.name} {erro_v} {out_v[-200:]!r}")
@@ -3224,7 +3221,7 @@ def registro_e_dedup(ctx, g):
                 cache.exists() and sum(1 for x in cache.read_text(encoding="utf-8")
                                        .splitlines() if x.startswith("ER  -")) == len(registros),
                 str(cache))
-        marca, motivo = M.le(cache)
+        marca, motivo = ZP.le_marcador(cache)
         g.testa("registro: o cache é a cópia baixada do Zotero, com marcador da coleção e "
                 "dos itens",
                 cache.exists() and marca is not None

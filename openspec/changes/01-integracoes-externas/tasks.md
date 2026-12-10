@@ -7,12 +7,12 @@
 
 ## 2. Integração do Zotero
 
-- [ ] 2.1 `src/rsl/integracoes/zotero/` com cliente, biblioteca, item e cópia (decisão 2);
+- [x] 2.1 `src/rsl/integracoes/zotero/` com cliente, biblioteca, item e cópia (decisão 2);
       `marcador.py` absorvido; importadores atualizados sem reexportação; ciclo
       `leitura`/`metadados` → `zotero` desfeito
-- [ ] 2.2 Casos de uso de complemento e sincronização das sementes em
+- [x] 2.2 Casos de uso de complemento e sincronização das sementes em
       `src/rsl/sincronizacao_sementes.py`, com `cmd_sincronizar`; `__main__` apontando para ele
-- [ ] 2.3 Autoteste aprovado
+- [x] 2.3 Autoteste aprovado
 
 ## 3. Metadados e TemaTres
 

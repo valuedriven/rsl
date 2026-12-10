@@ -36,6 +36,7 @@ import urllib.request
 from . import doi as _doi
 from .config import CAMPOS_METADADOS, relativo
 from .erros import FonteExterna
+from .integracoes.zotero.item import campos as campos_do_item, campos_vazios, por_doi
 from .saida import Saida
 
 UA = "rsl-sementes/1.0"
@@ -138,7 +139,6 @@ def estado(ctx, fonte, doi):
 
 def resumos_do_zotero(ctx):
     """{DOI: resumo do item} das sementes lidas (coleção viva ou instantâneo)."""
-    from .zotero import por_doi                                     # noqa: PLC0415
     return {d: cs[0]["resumo"] for d, cs in por_doi(ctx.zotero).items() if d and cs}
 
 
@@ -197,7 +197,6 @@ def pendencias(ctx, d):
     consulta interrompida para todas: nenhuma pendência que dependa dela se relata, e só o
     resumo ausente no item, calculado da cópia. A semente cujo item já tem todos os campos
     de `[metadados] campos` não entra: nenhuma fonte externa seria consultada para ela."""
-    from .zotero import campos_vazios                            # noqa: PLC0415
     campos = ctx.config.valor("metadados.campos")
     sementes = [e for e in d["sementes"]
                 if e.get("doi") and campos_vazios(e.get("zotero") or {}, campos)]
@@ -259,7 +258,6 @@ def metadados(ctx, fonte=OPENALEX, abrir=None, pausa=PAUSA):
     f = FONTES[fonte]
     destino = pasta(ctx, fonte)
     destino.mkdir(parents=True, exist_ok=True)
-    from .zotero import campos_vazios                            # noqa: PLC0415
     pedidos = ctx.config.valor("metadados.campos")
     sementes = [e for e in ctx.protocolo()["sementes"] if e.get("doi")]
     if fonte == CROSSREF:
@@ -323,7 +321,6 @@ def dois_para_fonte(ctx, itens, campos, fonte):
     A OpenAlex recebe o DOI do item com qualquer campo pedido vazio. O Crossref recebe só o
     DOI cujo resumo continua vazio depois da OpenAlex (resposta sem resumo ou 404), e só se
     `resumo` foi pedido."""
-    from .zotero import campos as campos_do_item, campos_vazios  # noqa: PLC0415
     if fonte == CROSSREF and "resumo" not in campos:
         return []
     dois = []

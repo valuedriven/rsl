@@ -9,6 +9,8 @@ alterada) sem reimportar nada.
 """
 
 from . import config as _config
+from .integracoes.zotero import biblioteca as ZB, cliente as ZC
+from .integracoes.zotero.copia import CMD_COPIAR, le_copia, via_da_copia
 from .memo import Memo
 
 # Registros da validação ainda não lidos (None quer dizer "ausente").
@@ -239,7 +241,6 @@ class Contexto:
 
     def _zotero_do_instantaneo(self):
         from .erros import DadosInvalidos                          # noqa: PLC0415
-        from .zotero import CMD_COPIAR, le_copia                    # noqa: PLC0415
         doc = le_copia(self.config.caminho("temporarios.zotero"))
         biblioteca = self.config.biblioteca()
         colecao = self.config.valor("zotero.seeds_collection")
@@ -252,13 +253,12 @@ class Contexto:
 
     def _zotero_vivo(self):
         from .erros import FonteExterna                            # noqa: PLC0415
-        from .zotero import cliente, confere_colecao, le_colecao    # noqa: PLC0415
         biblioteca = self.config.biblioteca()
         colecao = self.config.valor("zotero.seeds_collection")
-        cli = cliente(self)
+        cli = ZC.cliente(self)
         try:
-            confere_colecao(cli, biblioteca, colecao)
-            return le_colecao(cli, biblioteca, colecao)
+            ZB.confere_colecao(cli, biblioteca, colecao)
+            return ZB.le_colecao(cli, biblioteca, colecao)
         except FonteExterna as e:
             raise FonteExterna(f"{e} — sementes: coleção {colecao} de {biblioteca}, via "
                                f"{cli.via}") from None
@@ -270,7 +270,6 @@ class Contexto:
         self._origem_dita = True
         doc = self._zotero
         if self.copia:
-            from .zotero import via_da_copia                        # noqa: PLC0415
             self._saida(f"Sementes: instantâneo de {doc['colecao']} em {doc['biblioteca']}, "
                         f"lido em {doc['lida_em']} (via {via_da_copia(doc)}); sem "
                         f"conferência")
