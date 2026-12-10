@@ -41,7 +41,7 @@
 
 ## 6. Encerramento
 
-- [ ] 6.1 Saídas de referência da 1.1 idênticas; `documentos validar` e `dados validar`
+- [x] 6.1 Saídas de referência da 1.1 idênticas; `documentos validar` e `dados validar`
       aprovados
 - [ ] 6.2 Ensaio do pesquisador com o Zotero aberto: `indicadores gerar --copia` e `sementes
       sincronizar` sem `--gravar` com o mesmo resultado de antes (consulta a fonte externa: passo
