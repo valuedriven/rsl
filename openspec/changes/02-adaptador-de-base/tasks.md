@@ -28,13 +28,13 @@
 
 ## 4. Autoteste pela interface
 
-- [ ] 4.1 Retirados os monkeypatches do tipo 1: `SO.Composicao` e o compositor de
+- [x] 4.1 Retirados os monkeypatches do tipo 1: `SO.Composicao` e o compositor de
       `autoteste/derivado` via `ctx.com_composicao`; `PR.cria_pasta_atomica` substituído por
       pasta temporária na configuração (decisão 4); casos do autoteste de procedimentos
       chamando a interface por sigla
-- [ ] 4.2 Conferência de import (decisão 6), demonstrada reprovando com módulo sintético que
+- [x] 4.2 Conferência de import (decisão 6), demonstrada reprovando com módulo sintético que
       importa `rsl.adaptadores.<submódulo>` de fora do pacote
-- [ ] 4.3 Autoteste aprovado
+- [x] 4.3 Autoteste aprovado
 
 ## 5. Encerramento
 

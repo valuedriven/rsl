@@ -11,7 +11,7 @@ from .capacidades import capacidades_calculadas, mensagem_sem_lastro, sem_lastro
 from .composicao import (Composicao, flexiona, grupo, grupo_de_dois, interior, literal,
                          vigentes)
 from .derivado import MODO_CURADA, MODOS_EXECUCAO, base_derivada
-from .inicio import cmd_iniciar, cria_pasta_atomica, inicia, textos_inicio
+from .inicio import cmd_iniciar, inicia
 from .leitores import (CAMPOS, SEPARADOR_VALORES, TIPOS_RIS, le_arquivo, le_ris,
                        le_tabela, le_wos_txt, ris_de)
 from .pasta import (divide_bloco, documento, le_bloco, le_fonte, le_relacao,

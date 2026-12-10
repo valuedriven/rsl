@@ -20,10 +20,9 @@ from ..dados import (problemas_citacoes_execucoes,
                      problemas_citacoes_sondagens, problemas_sondagens_registradas)
 from ..erros import ErroRSL
 from ..flexao import Indecidivel, le_excecoes, orfas, plural_por_regra
-from ..adaptadores import (Composicao, _ensaio_derivacoes, _ensaio_flexoes, composicao_da_base,
-                           gera, gera_base, imprime_sondagem, inicia, le_fonte,
-                           problemas_igualdade, roteiro, roteiro_da_sondagem,
-                           texto_procedimento, variantes_previstas)
+from ..adaptadores import (da_base, _ensaio_derivacoes, _ensaio_flexoes, gera, gera_base,
+                           imprime_sondagem, inicia, le_fonte, problemas_igualdade, roteiro,
+                           variantes_previstas)
 from ..saida import Saida
 from .. import dados as DA
 from ..adaptadores import pasta as F
@@ -441,17 +440,13 @@ def fonte(ctx, g):
     # com os três arquivos editáveis, sem o procedimento.
     cod, texto = _codigo(lambda: inicia(ctx, "base-inexistente-autoteste"))
     g.testa("`base iniciar` recusa base fora do protocolo", cod == U, texto[-120:])
-    # Contraprova sem gravar: com a recusa desligada, a leitura do protocolo segue até a
-    # gravação, que a substituta de `cria_pasta_atomica` intercepta.
-    gravou = []
-    original = IN.cria_pasta_atomica
-    IN.cria_pasta_atomica = lambda pasta_, textos_: gravou.append(pasta_)
-    try:
+    # Contraprova: com a recusa desligada, a chamada não para na recusa de escopo (segue até
+    # falhar adiante, ou gravar na pasta apontada pela configuração temporária).
+    with tempfile.TemporaryDirectory() as tmp:
+        cx = _com_config(ctx, **{"execucao.buscas": f"{tmp}/{{sigla}}"})
         cod, texto = _desligada(IN, "_base_no_protocolo", _nada,
-                                lambda: inicia(ctx, "base-inexistente-autoteste",
+                                lambda: inicia(cx, "base-inexistente-autoteste",
                                                saida=lambda *_: None))
-    finally:
-        IN.cria_pasta_atomica = original
     g.testa("com `_base_no_protocolo` desligada, o caso falharia: `iniciar` de base fora do "
             "protocolo", cod != U, f"{cod} — {texto[-120:]}")
     with tempfile.TemporaryDirectory() as tmp:
@@ -491,16 +486,20 @@ def fonte(ctx, g):
         g.testa(f"`base iniciar` recusa a pasta já existente [{alvo}]",
                 cod3 == U and "já existe" in texto3 and f"{tmp}/{alvo}" in texto3,
                 texto3[-120:])
-        gravou = []
-        IN.cria_pasta_atomica = lambda pasta_, textos_: gravou.append(pasta_)
-        try:
+        # Contraprova da pasta existente: numa pasta existente e vazia apontada pela
+        # configuração, desligada a recusa, a criação a substitui e grava os três arquivos.
+        with tempfile.TemporaryDirectory() as tmp2:
+            cx4 = _com_config(ctx, **{"execucao.buscas": f"{tmp2}/{{sigla}}"})
+            existente = pathlib.Path(tmp2) / alvo
+            existente.mkdir(parents=True)
             cod4, texto4 = _desligada(IN, "_fonte_inexistente", _nada,
-                                      lambda: inicia(cx, alvo, saida=lambda *_: None))
-        finally:
-            IN.cria_pasta_atomica = original
+                                      lambda: inicia(cx4, alvo, saida=lambda *_: None))
+            escritos = sorted(x.name for x in existente.iterdir())
         g.testa(f"com `_fonte_inexistente` desligada, o caso falharia: `iniciar` "
-                f"sobrescreveria a pasta existente [{alvo}]", cod4 != U and bool(gravou),
-                f"{cod4} {gravou}")
+                f"sobrescreveria a pasta existente [{alvo}]",
+                cod4 == Saida.OK and escritos == sorted(G.arquivo(p_)
+                                                        for p_ in G.ARQUIVOS_EDITAVEIS),
+                f"{cod4} {escritos}")
 
 
 # ------------------------------------------------------------------------ citação da semente
@@ -830,9 +829,8 @@ def geracao(ctx, g):
         g.testa(f"base bloqueada ainda imprime o roteiro da sondagem que a desbloqueia "
                 f"[{base_q}]", cod3 == Saida.OK and "#### " in texto3, f"{cod3.name}")
         if item_f.get("sondagem"):
-            _, comp_q = PR.composicao_da_base(cx_q, d, base_q, lastro=False)
-            fonte_q = le_fonte(cx_q, d, base_q)
-            s7_q = "\n".join(PR.roteiro(fonte_q, comp_q))
+            bq = da_base(cx_q, d, base_q, lastro=False)
+            s7_q = "\n".join(PR.roteiro(bq.fonte, bq.comp))
             g.testa(f"a §7 não traz a sondagem que bloqueia a base; o roteiro dela sai por "
                     f"`sondagem executar` [{base_q}]",
                     f"#### {item_f['sondagem']}" not in s7_q,
@@ -1469,9 +1467,7 @@ def sondagens(ctx, g):
     def texto_sem_bloqueio(x):
         """O procedimento composto sem exigir lastro (a cópia sem resultados bloqueia a
         base, e o caso é o da §7)."""
-        cx_ = com_fonte(ctx, alvo, x)
-        f_, c_ = PR.composicao_da_base(cx_, d, alvo, lastro=False)
-        return PR.texto_procedimento(cx_, d, f_, c_)
+        return da_base(com_fonte(ctx, alvo, x), d, alvo, lastro=False).texto
     com_r = texto_sem_bloqueio(com_res)
     sem_r = texto_sem_bloqueio(sem_res)
     s7_com = com_r.split(G.ESQUELETO["s7"], 1)[1]
@@ -1494,16 +1490,19 @@ def sondagens(ctx, g):
 
     # Sondagem sem elemento verificado (medição de retorno): o roteiro não traz a linha dos
     # elementos vazia; com elemento, traz.
-    fonte_v, comp_v = PR.composicao_da_base(ctx, d, alvo)
-    sd_v = next((k for k, v in fonte_v["sondagens"].items() if v["elementos"]), None)
+    base_v = da_base(ctx, d, alvo)
+    sd_v = next((k for k, v in base_v.fonte["sondagens"].items() if v["elementos"]), None)
     if sd_v is None:
         g.nao_executa("linha dos elementos: nenhuma sondagem com elemento verificado",
                       quantos=1)
     else:
-        com_el = "\n".join(PR.roteiro_da_sondagem(fonte_v, comp_v, sd_v))
-        fonte_v = copy.deepcopy(fonte_v)
+        com_el = "\n".join(base_v.roteiro(sd_v))
+        fonte_v = copy.deepcopy(base_v.fonte)
         fonte_v["sondagens"][sd_v]["elementos"] = []
-        sem_el = "\n".join(PR.roteiro_da_sondagem(fonte_v, comp_v, sd_v))
+        # A fonte com a lista vazia não passa pela validação da gramática (a sintaxe exige o
+        # elemento); o roteiro é composto direto sobre a cópia, como o caso quer provar.
+        sem_el = "\n".join(PR.roteiro_da_sondagem(
+            fonte_v, PC.Composicao(ctx, d, fonte_v, lastro=False), sd_v))
         g.testa(f"sondagem sem elemento verificado não traz a linha dos elementos [{alvo}]",
                 "**Elementos verificados:**" in com_el
                 and "**Elementos verificados:**" not in sem_el, sem_el[:160])
@@ -1890,12 +1889,13 @@ def referencias(ctx, g):
     sem_res_sd[G.TABELA_RESULTADOS] = [r for r in sem_res_sd.get(G.TABELA_RESULTADOS, [])
                                        if r.get("sondagem") != sd]
     cx0 = com_fonte(ctx, sigla, sem_res_sd)
-    fonte0, comp0 = PR.composicao_da_base(cx0, d, sigla, lastro=False)
-    texto0 = PR.texto_procedimento(cx0, d, fonte0, comp0)
+    base0 = da_base(cx0, d, sigla, lastro=False)
+    fonte0, comp0 = base0.fonte, base0.comp
+    texto0 = base0.texto
     alvo = dado0["sondagens"][i]["consultas"][k]["expressao"]
     bloco = comp0.expressoes[alvo]["consultas"][0]["texto"]
     resolvido = comp0.sondagens[sd][k]["texto"]
-    roteiro_sd = "\n".join(PR.roteiro_da_sondagem(fonte0, comp0, sd))
+    roteiro_sd = "\n".join(base0.roteiro(sd))
     g.testa(f"consulta por referência igual ao bloco de {alvo} na §4, e a resolvida no "
             f"roteiro da sondagem [{sigla}]",
             resolvido == bloco and f"```\n{bloco}\n```" in texto0.split(

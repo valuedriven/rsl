@@ -237,7 +237,8 @@ def registro_coerente(d, extras=(), atuais=None, caminhos=None):
 
 
 def grupos():
-    from . import (arquivos_protocolo, gravadores_protocolo, atualizacao, avaliacao, busca, catalogo, configuracao,
+    from . import (adaptadores, arquivos_protocolo, gravadores_protocolo, atualizacao, avaliacao,
+                   busca, catalogo, configuracao,
                    dados, derivado, entidades, geracao, gramatica, indicadores, interface, lote,
                    nomes_antigos, procedimentos, protocolo, protocolo_legivel, sementes, sincronizacao,
                    rede, validacao,
@@ -353,6 +354,8 @@ def grupos():
         ("nome do papel declarado uma vez", "nomes-antigos", nomes_antigos.papel_sem_literal),
         ("garantia por construção da interface de comando", "interface", interface.casos),
         ("acesso à rede só em `integracoes/`", "interface", rede.casos),
+        ("só a interface do pacote de adaptadores é importada de fora", "interface",
+         adaptadores.casos),
         ("contagem dos casos não executados", "contagem", contagem),
     ]
 
