@@ -2,16 +2,16 @@
 
 ## 1. Leitura viva das sementes por padrão
 
-- [ ] 1.1 Em `Contexto`, acrescentar a opção `copia` e fazê-la acompanhar as cópias do
+- [x] 1.1 Em `Contexto`, acrescentar a opção `copia` e fazê-la acompanhar as cópias do
   contexto (`com_config`, `com_texto`, `com_zotero`, `com_sementes`). Verificação: um contexto
   criado com `copia=True` a propaga a todas as cópias, e o padrão é `copia=False`.
-- [ ] 1.2 Em `Contexto.zotero`, trocar a leitura da cópia pela leitura viva da coleção:
+- [x] 1.2 Em `Contexto.zotero`, trocar a leitura da cópia pela leitura viva da coleção:
   documento em memória devolve como está; `copia=True` lê `[temporarios] zotero` com
   `zotero.le_copia`, sem rede; o padrão confere o par biblioteca/coleção com
   `zotero.confere_colecao` e lê a coleção com `zotero.le_colecao`, memorizando em `_zotero`,
   sem gravar arquivo. Verificação: com o Zotero simulado e sem `[temporarios] zotero` no
   disco, `projeto mostrar` termina em OK e o arquivo não é criado.
-- [ ] 1.3 Na leitura com `copia=True`, sair com DADOS quando o instantâneo não existir, for
+- [x] 1.3 Na leitura com `copia=True`, sair com DADOS quando o instantâneo não existir, for
   ilegível ou for de outra biblioteca ou coleção, nomeando as duas e `sementes sincronizar
   --gravar`; na leitura viva, sair com FONTE_EXTERNA quando o acesso falhar, nomeando via e
   coleção, sem cair no instantâneo. Verificação: `documentos validar --copia` sem o arquivo
@@ -19,32 +19,32 @@
 
 ## 2. `--copia` na interface e nos consumidores
 
-- [ ] 2.1 Registrar `--copia` em todo subcomando criado com contexto, exceto `sementes
+- [x] 2.1 Registrar `--copia` em todo subcomando criado com contexto, exceto `sementes
   sincronizar` e `autoteste executar`, e passá-lo ao `Contexto`. Verificação: `--help` de
   `documentos validar`, `configuracao mostrar`, `projeto mostrar`, `indicadores gerar` e
   `sensibilidade medir` mostra a opção; `sementes sincronizar --copia` reprova como opção
   desconhecida.
-- [ ] 2.2 Fazer `metadados.resumos_do_zotero`, `sensibilidade.sementes_de_texto`,
+- [x] 2.2 Fazer `metadados.resumos_do_zotero`, `sensibilidade.sementes_de_texto`,
   `sensibilidade.ordem_de_leitura` e os demais leitores receberem o documento de
   `ctx.zotero` em vez do caminho do arquivo; `zotero.completa` continua lendo a cópia que a
   etapa anterior de `sementes sincronizar --gravar` acabou de gravar. Verificação: os
   chamadores não abrem `[temporarios] zotero` por caminho, e o autoteste passa com a leitura
   viva injetada.
-- [ ] 2.3 Restringir `--force` às cópias de execução: `confere_sementes` deixa de existir ou
+- [x] 2.3 Restringir `--force` às cópias de execução: `confere_sementes` deixa de existir ou
   perde os chamadores das análises, e `--force` não baixa nem regrava o instantâneo das
   sementes. Verificação: `indicadores gerar --force` rebaixa as cópias de execução e deixa
   `[temporarios] zotero` intacto.
-- [ ] 2.4 Emitir, uma vez por contexto, a origem das sementes: na leitura viva, via, coleção,
+- [x] 2.4 Emitir, uma vez por contexto, a origem das sementes: na leitura viva, via, coleção,
   versão e data e hora; com `--copia`, via e data e hora. Com `--json`, o relato vai para o
   stderr. Verificação: a saída normal e a JSON trazem a origem, e a JSON não é corrompida.
 
 ## 3. Sincronização do instantâneo
 
-- [ ] 3.1 Manter `sementes sincronizar --gravar` como único produtor do instantâneo, com a
+- [x] 3.1 Manter `sementes sincronizar --gravar` como único produtor do instantâneo, com a
   etapa de cópia lendo a coleção viva e gravando o arquivo e o marcador, e as etapas
   seguintes lendo a cópia recém-gravada. Verificação: `sementes sincronizar --gravar` regrava
   `[temporarios] zotero`; nenhum outro subcomando o cria ou altera.
-- [ ] 3.2 Atualizar a ajuda dos subcomandos e da opção `--copia` para dizer que o padrão lê o
+- [x] 3.2 Atualizar a ajuda dos subcomandos e da opção `--copia` para dizer que o padrão lê o
   Zotero vivo e que o instantâneo é lido só com `--copia` e gravado só por `sementes
   sincronizar --gravar`. Verificação: `documentos validar` em OK e nenhuma ajuda promete
   leitura da cópia por padrão.

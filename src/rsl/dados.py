@@ -515,8 +515,9 @@ def cmd_conferir_dados(ctx, a=None):
         return problemas.codigo
     pasta = relativo(ctx.config.caminho("execucao.registro").parent)
     z = ctx.protocolo()["zotero"]
-    print(f"Arquivos alimentados de {pasta}/ na forma esperada (cópia da coleção do Zotero: "
-          f"versão {z['versao']}, lida em {z['lida_em']}).")
+    from .zotero import origem_das_sementes                            # noqa: PLC0415
+    print(f"Arquivos alimentados de {pasta}/ na forma esperada (sementes: "
+          f"{origem_das_sementes(z)}).")
     return Saida.OK
 
 
@@ -664,9 +665,8 @@ def pendencias_artefatos(ctx):
 def cmd_pendencias(ctx, a=None):
     """Relata o que está aberto, sem escrever arquivo algum."""
     linhas, d = pendencias_artefatos(ctx)
-    z = d["zotero"]
-    print(f"Cópia da coleção do Zotero: {z['arquivo']}, versão {z['versao']}, lida em "
-          f"{z['lida_em']}.")
+    from .zotero import origem_das_sementes                          # noqa: PLC0415
+    print(f"Sementes: {origem_das_sementes(d['zotero'])}.")
     pasta = relativo(ctx.config.caminho("execucao.registro").parent)
     if not linhas:
         print(f"Nenhuma pendência detectada nos artefatos de {pasta}/.")

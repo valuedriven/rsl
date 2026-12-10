@@ -399,9 +399,9 @@ def _tfidf(textos):
     return vetores
 
 
-def sementes_de_texto(caminho):
-    """Textos das sementes da cópia: título, resumo e palavras-chave de cada item."""
-    doc = Z.le_copia(caminho)
+def sementes_de_texto(doc):
+    """Textos das sementes do documento de `ctx.zotero`: título, resumo e palavras-chave de
+    cada item."""
     textos = []
     for item in doc.get("itens") or []:
         c = Z.campos(item)
@@ -411,18 +411,14 @@ def sementes_de_texto(caminho):
     return textos
 
 
-def ordem_de_leitura(registros, caminho_zotero):
-    """([(registro, semelhança)] em ordem decrescente, motivo) — ou (None, motivo) quando a
-    cópia não existe ou não traz semente com texto, e a ordem fica a do título."""
-    caminho = pathlib.Path(caminho_zotero)
-    if not caminho.exists():
-        return None, (f"a cópia de `[temporarios] zotero` ({relativo(caminho)}) não existe; a "
-                      f"ordem fica a do título. Para ordenar por semelhança, rodar "
-                      f"{Z.CMD_COPIAR}")
-    sementes = sementes_de_texto(caminho)
+def ordem_de_leitura(registros, doc):
+    """([(registro, semelhança)] em ordem decrescente, motivo) — ou (None, motivo) quando as
+    sementes lidas não trazem item com texto, e a ordem fica a do título. A falta de acesso
+    às sementes já saiu antes, em `ctx.zotero`, com FONTE_EXTERNA ou DADOS."""
+    sementes = sementes_de_texto(doc)
     if not sementes:
-        return None, (f"a cópia de `[temporarios] zotero` não traz semente com texto; a ordem fica "
-                      f"a do título. Para refazê-la, rodar {Z.CMD_COPIAR}")
+        return None, (f"as sementes lidas não trazem item com texto; a ordem fica a do título. "
+                      f"Para refazê-la, rodar {Z.CMD_COPIAR}")
     textos = [texto_do(r) for r in registros]
     vetores = _tfidf(sementes + textos)
     sementes_v, registros_v = vetores[:len(sementes)], vetores[len(sementes):]
@@ -653,7 +649,7 @@ def sensibilidade(b, base=None):
         amostra = amostra_sistematica(ordenados, passo)
         da_amostra = [r for r in ordenados if chave_dedup(r) in amostra]
         perda_por_chave = {chave_dedup(r): r for r in perdidos}
-        notas, motivo = ordem_de_leitura(da_amostra, b.config.caminho("temporarios.zotero"))
+        notas, motivo = ordem_de_leitura(da_amostra, b.ctx.zotero)
         if notas is None:
             notas = [(r, None) for r in da_amostra]
             print(f"  ordem de leitura: {motivo}")

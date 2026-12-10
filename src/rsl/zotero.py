@@ -866,6 +866,16 @@ def via_da_copia(doc):
     return doc.get("via") or "web"
 
 
+def origem_das_sementes(z):
+    """A origem das sementes de `d["zotero"]`, para os relatórios: a coleção viva, com via,
+    coleção, versão e data e hora, ou o instantâneo, com via e data e hora."""
+    if z.get("instantaneo"):
+        return (f"instantâneo de {z['colecao']} em {z['biblioteca']}, lido em {z['lida_em']} "
+                f"(via {z['via']}); sem conferência")
+    return (f"coleção viva {z['colecao']} de {z['biblioteca']}, versão {z['versao']}, lida em "
+            f"{z['lida_em']} (via {z['via']})")
+
+
 def copia(ctx, cliente):
     """Lê a coleção, relata a diferença para a cópia anterior e grava a nova cópia."""
     biblioteca, colecao = _configurado(ctx)
@@ -1316,8 +1326,10 @@ def encadeia(ctx, cliente, p, abrir=None, pausa=None):
     def novo():
         return ctx.com_sementes(texto, caminho).com_zotero(None)
 
-    _etapa(ETAPAS[0], lambda: copia(novo(), cliente))
-    cx = novo()
+    # As etapas seguintes leem a cópia recém-gravada, injetada no contexto: o padrão de
+    # `ctx.zotero` agora é a leitura viva, e não se relê a coleção para cada etapa.
+    doc = _etapa(ETAPAS[0], lambda: copia(novo(), cliente))
+    cx = novo().com_zotero(doc)
     if p["pendencia"]:
         raise DadosInvalidos(
             "semente(s) ainda sem item na coleção depois do alinhamento — "

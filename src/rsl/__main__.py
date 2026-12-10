@@ -55,6 +55,11 @@ class _Parser(argparse.ArgumentParser):
         raise SystemExit(int(Saida.USO))
 
 
+# Subcomandos com contexto que NÃO aceitam `--copia`: `sementes sincronizar` lê o Zotero vivo
+# por definição e é quem grava o instantâneo; o autoteste injeta o documento em memória.
+SEM_COPIA = frozenset({("sementes", "sincronizar"), ("autoteste", "executar")})
+
+
 def _cmd(modulo, funcao, contexto=True):
     """Adia a importação do módulo do subcomando até ele ser executado."""
     def executa(ctx, a):
@@ -87,6 +92,12 @@ def _parser():
             nome, help=ajuda, description=ajuda, epilog=AJUDA,
             formatter_class=argparse.RawDescriptionHelpFormatter)
         p.set_defaults(executa=_cmd(modulo, funcao, contexto))
+        if contexto and (nome_grupo, nome) not in SEM_COPIA:
+            p.add_argument(
+                "--copia", action="store_true",
+                help="lê o instantâneo de `[temporarios] zotero` em vez da coleção viva do "
+                     "Zotero, sem acesso à rede; o instantâneo é gravado só por "
+                     "`sementes sincronizar --gravar`")
         return p
 
     grupo("documentos", "protocolo, fontes dos procedimentos de busca, sementes e guia de "
@@ -697,7 +708,9 @@ def main(argv=None):
     como_json = bool(getattr(a, "json", False))
     try:
         if executa.contexto:
-            ctx = Contexto.carrega()
+            ctx = Contexto.carrega(
+                copia=bool(getattr(a, "copia", False)),
+                saida=(lambda linha: print(linha, file=sys.stderr)) if como_json else print)
         codigo = Saida(executa(ctx, a))
     except erros.ErroRSL as e:
         mensagem = _mensagem(e, ctx)

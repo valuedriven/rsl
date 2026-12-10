@@ -759,9 +759,10 @@ def texto_relatorio(b, registros):
     """Relatório em Markdown: uma seção por base, a união e os não medidos."""
     agora = datetime.datetime.now().isoformat(timespec="seconds")
     z = b.d["zotero"]
+    from ..zotero import origem_das_sementes                          # noqa: PLC0415
     linhas = ["# Indicadores de qualidade da busca", "",
               f"- cálculo: {agora}",
-              f"- cópia das sementes: versão {z['versao']}, lida em {z['lida_em']}"]
+              f"- sementes: {origem_das_sementes(z)}"]
     conferidas = bibliotecas_conferidas(b.ctx)
     for biblioteca, info in sorted(conferidas.items()):
         linhas.append(f"- Zotero {biblioteca}: versão {info['versao']}, conferida em "

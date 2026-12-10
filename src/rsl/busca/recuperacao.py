@@ -171,11 +171,12 @@ def recuperacao(b):
                 if regs_controle is not None else {})
 
     z = b.d["zotero"]
+    from ..zotero import origem_das_sementes                          # noqa: PLC0415
     unicos_controle = (f"{len(regs_controle)} na {G.EXPRESSAO_CONTROLE}" if regs_controle is not None
                     else "controle não medida")
     print(f"\nRECUPERAÇÃO DAS SEMENTES — {len(sementes)} estudos, "
-          f"{len(regs)} registros únicos na executada, {unicos_controle} (cópia da coleção do "
-          f"Zotero: versão {z['versao']}, lida em {z['lida_em']})\n")
+          f"{len(regs)} registros únicos na executada, {unicos_controle} (sementes: "
+          f"{origem_das_sementes(z)})\n")
     recuperadas, indicios = set(), set()
     for e, via, registros, prefixo in recupera_sementes(sementes, regs):
         controle_txt = f"  │ controle: {_situacao_no_controle(no_controle.get(e['id']))}"

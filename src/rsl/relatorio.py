@@ -3,6 +3,7 @@
 
 from . import gramatica as G
 from . import config as _config
+from . import zotero
 from .config import rotulo
 from .erros import ProtocoloInvalido
 from .derivado import forma_execucao
@@ -87,8 +88,8 @@ def relatorio(ctx, d):
              f"por base: " + ", ".join(f"{b} {v}" for b, v in dist["por_base"].items()))
     L.append(f"  zotero: sementes em {cfg.biblioteca()}, coleção "
              f"{cfg.valor('zotero.seeds_collection')}  [{cfg.nome}: [zotero] seeds_library, "
-             f"seeds_collection]; cópia {cfg.valor('temporarios.zotero')}  [{cfg.nome}: "
-             f"[temporarios] zotero]")
+             f"seeds_collection]; instantâneo em {cfg.valor('temporarios.zotero')}, lido só "
+             f"com --copia  [{cfg.nome}: [temporarios] zotero]")
     acesso = cfg.valor("zotero.acesso")
     L.append(f"  zotero: via de acesso {acesso}  [{cfg.nome}: [zotero] acesso]; "
              + ("chave da API web em ZOTERO_API_KEY ou no .env da raiz (não impressa)"
@@ -102,9 +103,8 @@ def relatorio(ctx, d):
     L.append(f"  temporários das sementes: respostas da OpenAlex e do Crossref "
              f"{cfg.valor('temporarios.metadados')}  [{cfg.nome}: [temporarios] metadados]; pontos de "
              f"restauração {cfg.valor('temporarios.restauracao')}  [{cfg.nome}: [temporarios] restauracao]")
-    L.append(f"  cópia da coleção em uso: versão {d['zotero']['versao']}, lida em "
-             f"{d['zotero']['lida_em']}; {len(d['zotero']['fora'])} item(ns) fora do arquivo "
-             f"de sementes")
+    L.append(f"  sementes em uso ({zotero.origem_das_sementes(d['zotero'])}); "
+             f"{len(d['zotero']['fora'])} item(ns) fora do arquivo de sementes")
     L.append("  sementes (referência montada do item do Zotero, ligado pelo DOI; só exibição):")
     for e in d["sementes"]:
         L.append(f"    {e['id']:>4} {referencia(e)}")

@@ -1204,7 +1204,7 @@ def _openalex(cx, g, sementes):
     cr = json.loads((OA.pasta(cx, OA.CROSSREF) / _doi.nome_arquivo(dois[1])).read_text())
     g.testa("Crossref: resumo JATS reconstruído sem marcação nem título",
             OA.resumo_crossref(cr) == "Texto do resumo & mais.", OA.resumo_crossref(cr))
-    linhas = OA.pendencias(cx, d)
+    linhas = OA.pendencias(consulta, d)
     da_semente = [l for l in linhas if f"semente {sementes[1]['id']} " in l]
     g.testa("pendência: com o resumo do Crossref, a semente não fica sem resumo e o resumo "
             "vai ao Zotero pelo `completar`",

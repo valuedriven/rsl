@@ -50,17 +50,15 @@ from .composicao import derivaveis, grupos_em_facetas, prova_da_composicao
 class Busca:
     """O que a busca usa do protocolo e da configuração, lido uma vez por subcomando.
 
-    Com `conferir`, a cópia da coleção de sementes é conferida com o Zotero antes de o
-    protocolo ser lido (o protocolo traz os dados das sementes da cópia), e as cópias das
-    execuções são conferidas em `coleta`. `force` baixa de novo todas as cópias usadas.
+    As sementes vêm de `ctx.zotero` — a coleção viva por padrão, ou o instantâneo com
+    `--copia`. Com `conferir`, as cópias das execuções são conferidas com o Zotero em
+    `coleta`; `force` baixa de novo todas as cópias de execução usadas. Nenhum dos dois toca o
+    instantâneo das sementes.
     """
 
     def __init__(self, ctx, conferir=False, force=False):
         self.conferir = bool(conferir or force)
         self.force = bool(force)
-        if self.conferir:
-            from .copias import confere_sementes                     # noqa: PLC0415
-            confere_sementes(ctx, force=self.force)
         d = ctx.protocolo()
         self.ctx, self.config, self.d = ctx, ctx.config, d
         # Memo das primitivas puras compartilhado pelas buscas do mesmo contexto; a chave de
