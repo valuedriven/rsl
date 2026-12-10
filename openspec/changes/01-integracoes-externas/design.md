@@ -85,3 +85,17 @@ Fora dos objetivos: mudar comportamento observável (ver proposta).
 - **Teste que hoje passa por acaso** porque a troca global de `urlopen` também bloqueava um
   caminho não previsto. A conferência da decisão 6 cobre o import; o bloqueio global sai só
   depois de todos os testes usarem o adapter em memória.
+
+## Ajustes no apply
+
+- O caso de uso do complemento dos registros (plano dos DOIs e relato da consulta à
+  OpenAlex/Crossref) ficou em `src/rsl/consulta_de_itens.py`, ao lado de
+  `src/rsl/sincronizacao_sementes.py`, pela decisão 3.
+- O seam é `Contexto.integracoes`, com `com_integracoes(...)` para trocar adapters
+  preservando o já lido, e `integracoes_padrao` para o autoteste nascer com o adapter em
+  memória.
+- `integracoes/tematres.requisicao` aceita `abrir`, seam interno usado pelo teste da
+  classificação do erro de rede.
+- Dois casos do autoteste que chamam `main` (`projeto avaliar --json`, `dependencias mostrar`)
+  passam `--copia`: sem ela, a leitura viva das sementes tentaria a rede, que o autoteste agora
+  recusa por construção.
