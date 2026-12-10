@@ -2,7 +2,7 @@
 
 - [x] 1.1 Branch `02-adaptador-de-base` e worktree `../rsl-adaptador`, a partir do `main`
       (`OPENCODE.md`, "Git das changes"); `autoteste executar` aprovado como linha de base e
-      saídas de referência de `documentos validar`, `dados validar`, `base gerar` (sem
+      saídas de referência de `documentos validar`, `dados validar`, `base gerar --copia` (sem
       `--gravar`, todas as bases) e `projeto mostrar --copia` guardadas em `tmp/`
 
 ## 2. Pacote de adaptadores
@@ -39,5 +39,5 @@
 ## 5. Encerramento
 
 - [x] 5.1 Saídas de referência da 1.1 idênticas; `documentos validar` e `dados validar`
-      aprovados; `base gerar --gravar` no worktree sem diferença em `execucao/buscas/`
+      aprovados; `base gerar --copia --gravar` no worktree sem diferença em `execucao/buscas/`
       (`git diff` vazio)

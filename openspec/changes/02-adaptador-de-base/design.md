@@ -101,9 +101,9 @@ além dos imports e da obtenção do compositor; os monkeypatches de `sondagens`
 ## Riscos
 
 - **Comportamento alterado sem querer** numa movimentação de ~2,8 mil linhas. Mitigação:
-  autoteste por bloco; antes e depois, `documentos validar`, `dados validar`, `base gerar` sem
+  autoteste por bloco; antes e depois, `documentos validar`, `dados validar`, `base gerar --copia` sem
   `--gravar` (todas as bases) e `projeto mostrar --copia` com saída idêntica; `git diff` vazio
-  em `execucao/buscas/` depois de `base gerar --gravar` no worktree.
+  em `execucao/buscas/` depois de `base gerar --copia --gravar` no worktree.
 - **`_desligada` apontando para o nome antigo** passa a trocar um atributo que ninguém lê, e a
   demonstração "o caso falharia" reprova — o que é o sinal certo. Mitigação: o autoteste
   completo acusa; nunca afrouxar a demonstração, corrigir o alvo.
