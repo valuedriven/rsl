@@ -8,16 +8,15 @@ imposta reprovam com REPROVADO.
 
 import itertools
 import re
-import tomllib
 from dataclasses import dataclass, field
 
 from .. import gramatica as G
+from ..arquivos import TOMLDecodeError, le_toml
 from ..config import RAIZ, relativo
 from ..erros import DadosInvalidos, ProtocoloInvalido
 from ..gramatica import valida_esquema
 from . import etapa as E
 from . import registro as R
-from ..memo import le_toml
 
 
 @dataclass
@@ -116,7 +115,7 @@ def carrega_texto(texto, caminho=""):
                              "criar a rubrica antes de avaliar")
     try:
         dado = le_toml(texto)
-    except tomllib.TOMLDecodeError as e:
+    except TOMLDecodeError as e:
         raise ProtocoloInvalido(G.T_RAIZ_AVAL, f"não é TOML válido: {e}", G.AVALIACAO) from None
     return le_dado(dado, caminho)
 

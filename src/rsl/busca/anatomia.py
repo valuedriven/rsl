@@ -12,11 +12,13 @@ roteiro, lê as exportações que ele trouxer e atribui a causa.
 
 import csv
 import datetime
+import io
 import pathlib
 import re
 
 from .. import doi as _doi
 from .. import gramatica as G
+from ..arquivos import grava
 from ..config import RAIZ, relativo
 from ..erros import DadosInvalidos, Reprovado, Uso
 from ..adaptadores import da_base, grupo_de_dois
@@ -374,23 +376,24 @@ def _grava(b, sigla, niveis, resultados, linhas):
     """Grava `[saidas] anatomia` e `[saidas] anatomia_consultas`."""
     numeros = sorted(resultados)
     rel = b.config.saida("anatomia", base=sigla)
-    rel.parent.mkdir(parents=True, exist_ok=True)
-    with rel.open("w", encoding="utf-8-sig", newline="") as fh:
-        w = csv.writer(fh, delimiter=";")
-        w.writerow(["semente", "doi"] + [f"nivel_{n}" for n in numeros]
-                   + ["causa", "observacao"])
-        for linha in linhas:
-            w.writerow([linha["semente"], linha["doi"]]
-                       + ["sim" if linha["presenca"][n] else "" for n in numeros]
-                       + [linha["causa"], linha["observacao"]])
+    buf = io.StringIO(newline="")
+    w = csv.writer(buf, delimiter=";")
+    w.writerow(["semente", "doi"] + [f"nivel_{n}" for n in numeros]
+               + ["causa", "observacao"])
+    for linha in linhas:
+        w.writerow([linha["semente"], linha["doi"]]
+                   + ["sim" if linha["presenca"][n] else "" for n in numeros]
+                   + [linha["causa"], linha["observacao"]])
+    grava(rel, buf.getvalue(), encoding="utf-8-sig")
     cons = b.config.saida("anatomia_consultas", base=sigla)
-    with cons.open("w", encoding="utf-8-sig", newline="") as fh:
-        w = csv.writer(fh, delimiter=";")
-        w.writerow(["nivel", "texto", "origem", "retorno", "arquivo", "data_hora"])
-        for n in numeros:
-            r = resultados[n]
-            w.writerow([n, next(x["texto"] for x in niveis if x["nivel"] == n),
-                        r["origem"], r["retorno"], r["arquivo"], r["data_hora"]])
+    buf = io.StringIO(newline="")
+    w = csv.writer(buf, delimiter=";")
+    w.writerow(["nivel", "texto", "origem", "retorno", "arquivo", "data_hora"])
+    for n in numeros:
+        r = resultados[n]
+        w.writerow([n, next(x["texto"] for x in niveis if x["nivel"] == n),
+                    r["origem"], r["retorno"], r["arquivo"], r["data_hora"]])
+    grava(cons, buf.getvalue(), encoding="utf-8-sig")
     return rel, cons
 
 

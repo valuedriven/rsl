@@ -36,12 +36,10 @@ protocolo gravado, comparada com o quadro planejado.
 """
 
 import copy
-import tomllib
 from dataclasses import dataclass, field
 
+from .. import arquivos as A
 from .. import gramatica as G
-from .. import toml_edicao as E
-from .. import toml_texto as T
 from ..leitura import LINHAS, lingua_nativa
 from ..markdown import normaliza_termo
 from . import registro as R
@@ -209,7 +207,7 @@ def toml_com(texto, d, linhas):
     resultado é relido e tem de ser o dado lido com só essas listas trocadas: senão ValueError,
     e nada se grava. O marcador de lista sem equivalente é do que não mudou: a lista que
     passou a ter termo deixa de ser marcada."""
-    dado = tomllib.loads(texto)
+    dado = A.le_toml(texto)
     esperado = copy.deepcopy(dado)
     onde = {q["faceta"]: i for i, q in enumerate(dado["quadros"])}
     for f in d["tabelas"]:
@@ -220,7 +218,7 @@ def toml_com(texto, d, linhas):
                 if nova == f["linhas"][idioma][c]:
                     continue
                 esperado["quadros"][i][c][idioma] = list(nova)
-                texto = E.troca(texto, ("quadros", i, c, idioma), T.valor(list(nova)))
-    if not E.confere(texto, esperado):
+                texto = A.troca(texto, ("quadros", i, c, idioma), A.valor(list(nova)))
+    if not A.confere(texto, esperado):
         raise ValueError("o quadro regravado não se relê como o planejado")
     return texto

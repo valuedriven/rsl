@@ -8,14 +8,14 @@
 
 ## 2. Pacote de arquivos
 
-- [ ] 2.1 `src/rsl/arquivos/` com `le_toml`, `grava`, `grava_varios`, serialização e edição
+- [x] 2.1 `src/rsl/arquivos/` com `le_toml`, `grava`, `grava_varios`, serialização e edição
       TOML (decisão 1); `toml_texto.py` e `toml_edicao.py` absorvidos; `le_toml` fora de
       `memo.py` (decisão 2); importadores atualizados sem reexportação
-- [ ] 2.2 As quatro escritas atômicas (`geracao`, `sensibilidade`, `zotero/copia`,
+- [x] 2.2 As quatro escritas atômicas (`geracao`, `sensibilidade`, `zotero/copia`,
       `termos/registro`) substituídas por `grava`/`grava_varios`; demais gravações e CSV pelo
       pacote (decisão 3); `tomllib` só no pacote; falha simulada do autoteste trocando o
       `os.replace` do pacote (decisão 7)
-- [ ] 2.3 Autoteste aprovado; CSV e artefatos regenerados idênticos aos da 1.1 (`cmp`)
+- [x] 2.3 Autoteste aprovado; CSV e artefatos regenerados idênticos aos da 1.1 (`cmp`)
 
 ## 3. Raiz pela configuração
 

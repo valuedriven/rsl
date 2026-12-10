@@ -10,7 +10,6 @@ nome, sem repetir o valor.
 """
 
 import re
-import tomllib
 import urllib.parse
 
 from . import gramatica as G
@@ -18,7 +17,7 @@ from . import leitura as L
 from .erros import ProtocoloInvalido
 from .gramatica import valida_esquema
 from .markdown import normaliza
-from .memo import le_toml
+from .arquivos import TOMLDecodeError, le_toml
 
 
 def _recusa(chave, elemento, detalhe):
@@ -48,7 +47,7 @@ def le_arquivo(chave, texto):
     raiz = G.RAIZ_DO_PROTOCOLO[chave]
     try:
         dado = le_toml(texto)
-    except tomllib.TOMLDecodeError as e:
+    except TOMLDecodeError as e:
         mensagem = f"TOML ilegível: {e}"
         _recusa(chave, raiz, mensagem)
     if chave == "expressoes":

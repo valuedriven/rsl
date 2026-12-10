@@ -2,9 +2,11 @@
 expressões, as contagens da busca e a ordem de filtragem."""
 
 import csv
+import io
 import re
 
 from .. import gramatica as G
+from ..arquivos import grava
 from ..config import relativo
 from ..erros import Reprovado
 from ..flexao import formas_de_numero
@@ -246,50 +248,53 @@ def derivar(b, saidas=None):
     cols = list(CAMPOS) + ["base", "arquivo_origem", "consulta", "registro", "duplicata_de",
                            "facetas", "expressoes", "ancoras_confirmadas", "recorte", "ordem"]
     if "registros" in saidas:
-        with destinos["registros"].open("w", encoding="utf-8-sig", newline="") as fh:
-            w = csv.DictWriter(fh, fieldnames=cols, delimiter=";")
-            w.writeheader()
-            for r in linhas:
-                fac, exprs, _ = por_registro[r["registro"]]
-                w.writerow({**{k: r[k] for k in CAMPOS},
-                            "base": r["base"], "arquivo_origem": r["arquivo_origem"],
-                            "consulta": r["consulta"], "registro": r["registro"],
-                            "duplicata_de": r["duplicata_de"],
-                            "facetas": " ".join(sorted(fac)),
-                            "expressoes": " ".join(sorted(exprs)),
-                            "ancoras_confirmadas": "sim" if b.ancoras <= fac else "não",
-                            "recorte": r.get("recorte", ""),
-                            "ordem": ordem.get(r["registro"], "")})
+        buf = io.StringIO(newline="")
+        w = csv.DictWriter(buf, fieldnames=cols, delimiter=";")
+        w.writeheader()
+        for r in linhas:
+            fac, exprs, _ = por_registro[r["registro"]]
+            w.writerow({**{k: r[k] for k in CAMPOS},
+                        "base": r["base"], "arquivo_origem": r["arquivo_origem"],
+                        "consulta": r["consulta"], "registro": r["registro"],
+                        "duplicata_de": r["duplicata_de"],
+                        "facetas": " ".join(sorted(fac)),
+                        "expressoes": " ".join(sorted(exprs)),
+                        "ancoras_confirmadas": "sim" if b.ancoras <= fac else "não",
+                        "recorte": r.get("recorte", ""),
+                        "ordem": ordem.get(r["registro"], "")})
+        grava(destinos["registros"], buf.getvalue(), encoding="utf-8-sig")
 
     if "contagens" in saidas:
         bases = sorted({r["base"] for r in regs})
-        with destinos["contagens"].open("w", encoding="utf-8-sig", newline="") as fh:
-            w = csv.writer(fh, delimiter=";")
-            w.writerow(["base", "expressao", "facetas_exigidas", "registros",
-                        "registros_com_duplicatas", "procedencia"])
-            for base in bases:
-                for n in sorted(b.grupos):
-                    composicao = " AND ".join(
-                        grupo[0] if len(grupo) == 1 else "(" + " OR ".join(grupo) + ")"
-                        for grupo in b.grupos[n])
-                    if n == b.controle:
-                        w.writerow([base, n, composicao, "", "",
-                                    f"{G.EXPRESSAO_CONTROLE.upper()} — fora do corpus, executada à parte"])
-                    elif n == b.executada:
-                        w.writerow([base, n, composicao, contagens.get((base, n), 0),
-                                    brutas.get((base, n), 0), "EXECUTADA"])
-                    else:
-                        w.writerow([base, n, composicao, contagens.get((base, n), 0),
-                                    brutas.get((base, n), 0), "DERIVADA"])
+        buf = io.StringIO(newline="")
+        w = csv.writer(buf, delimiter=";")
+        w.writerow(["base", "expressao", "facetas_exigidas", "registros",
+                    "registros_com_duplicatas", "procedencia"])
+        for base in bases:
+            for n in sorted(b.grupos):
+                composicao = " AND ".join(
+                    grupo[0] if len(grupo) == 1 else "(" + " OR ".join(grupo) + ")"
+                    for grupo in b.grupos[n])
+                if n == b.controle:
+                    w.writerow([base, n, composicao, "", "",
+                                f"{G.EXPRESSAO_CONTROLE.upper()} — fora do corpus, executada à parte"])
+                elif n == b.executada:
+                    w.writerow([base, n, composicao, contagens.get((base, n), 0),
+                                brutas.get((base, n), 0), "EXECUTADA"])
+                else:
+                    w.writerow([base, n, composicao, contagens.get((base, n), 0),
+                                brutas.get((base, n), 0), "DERIVADA"])
+        grava(destinos["contagens"], buf.getvalue(), encoding="utf-8-sig")
 
     if "ordem_filtragem" in saidas:
-        with destinos["ordem_filtragem"].open("w", encoding="utf-8-sig", newline="") as fh:
-            w = csv.writer(fh, delimiter=";")
-            w.writerow(["ordem", "base", "ano", "expressoes", "titulo", "doi"])
-            for r in unicos:
-                _, exprs, _ = por_registro[r["registro"]]
-                w.writerow([ordem[r["registro"]], r["base"], r["ano"],
-                            " ".join(sorted(exprs)), r["titulo"], r["doi"]])
+        buf = io.StringIO(newline="")
+        w = csv.writer(buf, delimiter=";")
+        w.writerow(["ordem", "base", "ano", "expressoes", "titulo", "doi"])
+        for r in unicos:
+            _, exprs, _ = por_registro[r["registro"]]
+            w.writerow([ordem[r["registro"]], r["base"], r["ano"],
+                        " ".join(sorted(exprs)), r["titulo"], r["doi"]])
+        grava(destinos["ordem_filtragem"], buf.getvalue(), encoding="utf-8-sig")
 
     print(f"\n{len(linhas)} registros processados, {len(unicos)} únicos.")
     escritos = [relativo(destinos[k]) for k in

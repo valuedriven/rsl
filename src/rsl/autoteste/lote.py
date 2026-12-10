@@ -254,18 +254,18 @@ def sondagens_em_lote(ctx, g):
         validos += [{"sondagem": x, "retorno": []} for x in brancas]
 
         escritas = []
-        original = SO.grava_atomico
+        original = SO.grava_arquivo
 
         def conta(caminho, texto_):
             escritas.append(caminho)
             original(caminho, texto_)
         A.limpa()
         arq = preenche(validos)
-        SO.grava_atomico = conta
+        SO.grava_arquivo = conta
         try:
             cod, texto = _codigo(lambda: SO.lote(cx, alvo, arq))
         finally:
-            SO.grava_atomico = original
+            SO.grava_arquivo = original
         r = {x["sondagem"]: x for x in A.gravados()}
         esperado = {sd} | ({outra} if outra else set())
         g.testa(f"lote aceito: as preenchidas numa só gravação, com a leitura calculada "

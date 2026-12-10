@@ -18,6 +18,7 @@ import pathlib
 import sys
 
 from .. import gramatica as G
+from ..arquivos import grava
 from ..erros import DadosInvalidos
 from ..memo import digest
 from ..adaptadores import da_base
@@ -28,7 +29,7 @@ from .composicao import satisfaz_em
 from .derivacao import carrega_facetas, facetas_atingidas
 from .fidelidade import mede_divergencia
 from .registro import carrega_consultas, chave_dedup, coleta
-from .sensibilidade import (conta_lacuna, elegivel_de, grava_atomico,
+from .sensibilidade import (conta_lacuna, elegivel_de,
                             le_arquivo_sensibilidade, registros_da_expressao)
 
 # Nome com que o registro de integridade descreve cada relação.
@@ -816,7 +817,7 @@ def cmd_indicadores(ctx, a=None):
         relata_status(ctx)
     texto = texto_relatorio(b, registros)
     caminho = b.config.saida("indicadores")
-    grava_atomico(caminho, texto)
+    grava(caminho, texto)
     if getattr(a, "json", False):
         print(json.dumps(registros, ensure_ascii=False, indent=2, default=str))
     else:

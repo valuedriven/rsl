@@ -33,15 +33,14 @@ import datetime
 import hashlib
 import pathlib
 import re
-import tomllib
 
 from . import gramatica as G
+from .arquivos import TOMLDecodeError, grava as grava_arquivo, le_toml
 from .config import RAIZ, relativo
 from .erros import (BlocoInvalido, DadosInvalidos, ErroRSL, ProtocoloInvalido, Recusas,
                     Reprovado, Uso)
 from .adaptadores import (da_base, le_bloco, le_exportacao, le_relacao,
                           ordem_das_sondagens, relacao_verificada, selo_de)
-from .geracao import grava_atomico
 from .saida import Saida
 
 
@@ -183,8 +182,8 @@ def texto_com_bloco(texto, resultados, doc):
         raise DadosInvalidos(f"{doc}: a releitura do bloco de resultados difere do gravado; "
                              f"nada foi gravado")
     try:
-        tomllib.loads(novo)
-    except tomllib.TOMLDecodeError as e:
+        le_toml(novo)
+    except TOMLDecodeError as e:
         raise DadosInvalidos(f"{doc}: o arquivo com o bloco novo não é TOML válido ({e}); "
                              f"nada foi gravado") from None
     return novo
@@ -330,7 +329,7 @@ def grava(fonte, preparados):
         lista.append(resultado)
         gravados.append(resultado)
     novo = texto_com_bloco(texto_atual, lista, doc)
-    grava_atomico(caminho, novo)
+    grava_arquivo(caminho, novo)
     return gravados
 
 
@@ -474,9 +473,9 @@ def folha(ctx, sigla, sds=(), substituir=False, saida=print):
         raise Reprovado(f"{sigla}: flexão indecidível — o texto por referência não se "
                         f"resolve; declarar a contagem em `{cfg.valor('protocolo.termos')}`")
     texto = texto_da_folha(fonte, comp, sigla, escolhidas, cfg)
-    tomllib.loads(texto)
+    le_toml(texto)
     destino.parent.mkdir(parents=True, exist_ok=True)
-    grava_atomico(destino, texto)
+    grava_arquivo(destino, texto)
     saida(f"Folha de sessão gravada em {relativo(destino)}: {', '.join(escolhidas)}.")
     saida(f"Registrar ao fim da sessão com `python3 -m rsl sondagem executar {sigla} --lote "
           f"{relativo(destino)}`.")
@@ -531,10 +530,10 @@ def lote(ctx, sigla, arquivo, saida=print):
     arq = pathlib.Path(arquivo)
     arq = arq if arq.is_absolute() else RAIZ / arq
     try:
-        folha_ = tomllib.loads(arq.read_text(encoding="utf-8"))
+        folha_ = le_toml(arq.read_text(encoding="utf-8"))
     except FileNotFoundError:
         raise DadosInvalidos(f"--lote {arquivo!r} não existe") from None
-    except tomllib.TOMLDecodeError as e:
+    except TOMLDecodeError as e:
         raise DadosInvalidos(f"--lote {arquivo!r} não é TOML válido ({e})") from None
     if folha_.get("base") != sigla:
         raise Uso(f"--lote {arquivo!r} é a folha de {folha_.get('base')!r}, não de {sigla!r}")

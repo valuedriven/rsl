@@ -19,14 +19,13 @@ import collections
 import hashlib
 import json
 import re
-import tomllib
 
 from .. import doi as _doi
 from .. import gramatica as G
 from ..erros import BlocoInvalido, ProtocoloInvalido
 from ..gramatica import valida_esquema
 from ..markdown import normaliza_termo
-from ..memo import le_toml
+from ..arquivos import TOMLDecodeError, le_toml
 from .capacidades import (_forma_do_texto, _plural, _teto, _valida_adaptador,
                           _valida_variantes, capacidades_calculadas, linhas_da_prosa)
 
@@ -100,7 +99,7 @@ def le_bloco(texto, doc):
         return roteiro, []
     try:
         lido = le_toml(bloco)
-    except tomllib.TOMLDecodeError as e:
+    except TOMLDecodeError as e:
         raise BlocoInvalido(G.T_RES_SONDAGEM, f"bloco de resultados ilegível: {e}",
                             doc) from None
     alheias = sorted(set(lido) - {G.TABELA_RESULTADOS})
@@ -673,7 +672,7 @@ def _le_arquivos(sigla, pasta, bruta, b):
                 conteudo, resultados = le_bloco(conteudo, doc)
             try:
                 conteudo = le_toml(conteudo)
-            except tomllib.TOMLDecodeError as e:
+            except TOMLDecodeError as e:
                 raise ProtocoloInvalido(G.T_RAIZ, f"{caminho} não é TOML válido: {e}",
                                         doc) from None
             if G.TABELA_RESULTADOS in conteudo:

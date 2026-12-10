@@ -732,9 +732,9 @@ def gera(e, gravar=False, como_json=False, caminho=None, saida=print):
             saida("Gravação recusada: nada foi gravado.")
         return Saida.REPROVADO
     if gravar:
-        from .geracao import grava_atomico                          # noqa: PLC0415
+        from .arquivos import grava                                  # noqa: PLC0415
         destino = caminho or e.caminho_guia
-        grava_atomico(destino, _com_bloco(e.guia, renderiza_bloco(e, g)))
+        grava(destino, _com_bloco(e.guia, renderiza_bloco(e, g)))
         saida(f"Gravado: bloco gerado de {e.nome_guia}.")
     return Saida.OK
 

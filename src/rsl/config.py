@@ -12,9 +12,9 @@ import math
 import os
 import pathlib
 import re
-import tomllib
 
 from . import gramatica as G
+from .arquivos import TOMLDecodeError, le_toml
 from .erros import ConfiguracaoInvalida
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent.parent
@@ -685,8 +685,7 @@ def carrega(caminho=None):
     if not caminho.exists():
         raise ConfiguracaoInvalida(f"{caminho.name} ausente em {caminho.parent}")
     try:
-        with caminho.open("rb") as fh:
-            dado = tomllib.load(fh)
-    except tomllib.TOMLDecodeError as e:
+        dado = le_toml(caminho.read_text(encoding="utf-8"))
+    except TOMLDecodeError as e:
         raise ConfiguracaoInvalida(f"{caminho} não é TOML válido: {e}") from None
     return confere_carga(Configuracao(dado, caminho))

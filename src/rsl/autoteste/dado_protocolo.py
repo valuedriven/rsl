@@ -11,7 +11,7 @@ import copy
 import tomllib
 
 from .. import gramatica as G
-from .. import toml_texto as T
+from .. import arquivos as A
 from ..coerencia import conferir
 from ..erros import ProtocoloInvalido
 from ..protocolo_legivel import monta
@@ -42,7 +42,7 @@ def com_dados(ctx, novos):
             continue
         atuais = atuais or dados(ctx)
         if d != atuais[c]:
-            ctx = ctx.com_arquivo(c, T.documento(d))
+            ctx = ctx.com_arquivo(c, A.documento(d))
     return _com_o_legivel_em_dia(original, ctx)
 
 
@@ -67,9 +67,9 @@ def textos(ctx):
 def troca_valor(X, chave, caminho, novo):
     """Cópia de `X` (textos) com o valor de `caminho` (`toml_edicao`) do arquivo `chave` trocado
     por `novo` (valor Python), sem tocar no resto do texto."""
-    from .. import toml_edicao as E                                  # noqa: PLC0415
+    from .. import arquivos as E                                     # noqa: PLC0415
     m = dict(X)
-    m[chave] = E.troca(X[chave], caminho, T.valor(novo))
+    m[chave] = E.troca(X[chave], caminho, A.valor(novo))
     return m
 
 
@@ -198,7 +198,7 @@ def grava(cfg, D):
             if D[c] != no_disco:
                 p.write_text(D[c], encoding="utf-8")
         elif D[c] != tomllib.loads(no_disco):
-            p.write_text(T.documento(D[c]), encoding="utf-8")
+            p.write_text(A.documento(D[c]), encoding="utf-8")
 
 
 def texto_em_disco(cfg):
@@ -211,7 +211,7 @@ def regrava_strings(ctx, D):
     gravador do projeto (`geracao.regrava_toml`)."""
     from ..geracao import regrava_toml                              # noqa: PLC0415
     m = copia(D)
-    m["expressoes"] = tomllib.loads(regrava_toml(T.documento(D["expressoes"]),
+    m["expressoes"] = tomllib.loads(regrava_toml(A.documento(D["expressoes"]),
                                                  com_dados(ctx, D).protocolo()))
     return m
 

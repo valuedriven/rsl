@@ -6,12 +6,11 @@ a deduplicação moveu."""
 import datetime
 import json
 import pathlib
-import tomllib
 
 from ..integracoes.zotero import biblioteca as ZB
+from ..arquivos import TOMLDecodeError, le_toml
 from ..config import RAIZ, relativo
 from ..erros import DadosInvalidos, ErroRSL, FonteExterna, Recusas, Reprovado, Uso
-from ..geracao import grava_atomico
 from ..adaptadores import da_base
 from ..saida import Saida
 from . import Busca
@@ -676,10 +675,10 @@ def le_manifesto(manifesto):
     arq = pathlib.Path(manifesto)
     arq = arq if arq.is_absolute() else pathlib.Path.cwd() / arq
     try:
-        dado = tomllib.loads(arq.read_text(encoding="utf-8"))
+        dado = le_toml(arq.read_text(encoding="utf-8"))
     except FileNotFoundError:
         raise DadosInvalidos(f"--lote {manifesto!r} não existe") from None
-    except tomllib.TOMLDecodeError as e:
+    except TOMLDecodeError as e:
         raise DadosInvalidos(f"--lote {manifesto!r} não é TOML válido ({e})") from None
     entradas = dado.get("execucoes")
     fora = sorted(set(dado) - {"execucoes"})

@@ -9,11 +9,10 @@ gravado depois da cópia, para que uma interrupção nunca deixe marcador novo s
 """
 
 import json
-import os
 import pathlib
-import tempfile
 import urllib.parse
 
+from ...arquivos import grava
 from ...config import relativo
 from ...erros import DadosInvalidos, FonteExterna
 from .biblioteca import chave_e_versao, confere_colecao, le_colecao
@@ -55,16 +54,7 @@ def le_marcador(arquivo):
 def grava_marcador(arquivo, doc):
     """Grava o marcador de forma atômica, depois da cópia já gravada."""
     destino = caminho_do_marcador(arquivo)
-    destino.parent.mkdir(parents=True, exist_ok=True)
-    fd, tmp = tempfile.mkstemp(dir=destino.parent, prefix=f".{destino.name}.", suffix=".tmp")
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8", newline="") as fh:
-            fh.write(json.dumps(doc, ensure_ascii=False, indent=1) + "\n")
-        os.replace(tmp, destino)
-    except BaseException:
-        if os.path.exists(tmp):
-            os.unlink(tmp)
-        raise
+    grava(destino, json.dumps(doc, ensure_ascii=False, indent=1) + "\n")
     return destino
 
 
@@ -160,17 +150,7 @@ def grava_texto(destino, texto, chave=None):
     contiver a chave da API, nada se grava (garantia, não conferência posterior)."""
     if chave and chave in texto:
         raise FonteExterna("o conteúdo a gravar contém a chave da API; nada foi gravado")
-    destino = pathlib.Path(destino)
-    destino.parent.mkdir(parents=True, exist_ok=True)
-    fd, tmp = tempfile.mkstemp(dir=destino.parent, prefix=f".{destino.name}.", suffix=".tmp")
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8", newline="") as f:
-            f.write(texto)
-        os.replace(tmp, destino)
-    except BaseException:
-        if os.path.exists(tmp):
-            os.unlink(tmp)
-        raise
+    grava(destino, texto)
 
 
 def grava_json(destino, doc, chave=None):

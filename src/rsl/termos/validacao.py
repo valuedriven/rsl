@@ -750,6 +750,7 @@ def _grava_arquivos(ctx, novos):
     de linha: o arquivo que não é mais o lido por `ctx` recusa a gravação inteira. Devolve o
     motivo da recusa, ou None."""
     from .. import geracao                                           # noqa: PLC0415
+    from ..arquivos import grava                                     # noqa: PLC0415
     caminhos = ctx.config.arquivos_do_protocolo()
     lidos = {}
     for chave, texto in novos.items():
@@ -762,8 +763,7 @@ def _grava_arquivos(ctx, novos):
                     "`--gravar` de novo.")
     for chave, bruto in lidos.items():
         texto = novos[chave]
-        geracao.grava_atomico(caminhos[chave], texto.replace("\n", "\r\n") if "\r\n" in bruto
-                      else texto)
+        grava(caminhos[chave], texto.replace("\n", "\r\n") if "\r\n" in bruto else texto)
     return None
 
 

@@ -7,7 +7,7 @@ módulo: o autoteste troca esses insumos e precisa ver a troca.
 
 Exceção: função folha pura, cujo resultado depende só dos argumentos imutáveis e que não
 chama outro nome de módulo que o autoteste troque (`markdown.normaliza_termo`,
-`coerencia.grafia_entre_idiomas`, `le_toml`, `geracao.subsumidos`,
+`coerencia.grafia_entre_idiomas`, `geracao.subsumidos`,
 `cobertura._conteudo` e `_candidatos`, `markdown.normaliza`,
 `markdown._cabecalhos_do_texto`), pode usar
 `functools.lru_cache` limitado; resultado mutável sai como cópia nova a cada chamada. A
@@ -15,11 +15,9 @@ troca feita pelo autoteste religa o nome no módulo e contorna o cache, de modo 
 continua a falhar com a regra trocada.
 """
 
-import functools
 import hashlib
 import json
 import pickle
-import tomllib
 
 
 def _canonico(valor):
@@ -77,16 +75,3 @@ class Memo:
 
     def __len__(self):
         return len(self._dados)
-
-
-@functools.lru_cache(maxsize=256)
-def _toml_serializado(texto):
-    return pickle.dumps(tomllib.loads(texto), protocol=pickle.HIGHEST_PROTOCOL)
-
-
-def le_toml(texto):
-    """`tomllib.loads(texto)`, com a leitura de cada texto feita uma vez por processo. O
-    dado guardado é o serializado, e cada chamada recebe uma cópia nova: quem altera o dict
-    devolvido não altera o que a próxima chamada lê. Texto ilegível levanta
-    `tomllib.TOMLDecodeError`, como `tomllib.loads`, e nada fica guardado."""
-    return pickle.loads(_toml_serializado(str(texto)))

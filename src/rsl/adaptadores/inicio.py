@@ -1,9 +1,7 @@
 """`base iniciar`: a pasta de uma base nova, com os três arquivos editáveis."""
 
-import os
-import pathlib
-
 from .. import gramatica as G
+from ..arquivos import grava_pasta
 from ..config import RAIZ
 from ..erros import Uso
 from ..saida import Saida
@@ -61,17 +59,7 @@ def _fonte_inexistente(ctx, sigla, pasta):
 def cria_pasta_atomica(pasta, textos):
     """Cria `pasta` com os arquivos `{nome: texto}` de uma vez: grava numa pasta temporária
     ao lado e a renomeia, de modo que a pasta não existe pela metade."""
-    import shutil                                                   # noqa: PLC0415
-    import tempfile                                                 # noqa: PLC0415
-    pasta.parent.mkdir(parents=True, exist_ok=True)
-    tmp = pathlib.Path(tempfile.mkdtemp(prefix=f".{pasta.name}-", dir=pasta.parent))
-    try:
-        for nome, texto in textos.items():
-            (tmp / nome).write_text(texto, encoding="utf-8")
-        os.rename(tmp, pasta)
-    except BaseException:
-        shutil.rmtree(tmp, ignore_errors=True)
-        raise
+    grava_pasta(pasta, textos)
 
 
 def inicia(ctx, sigla, saida=print):

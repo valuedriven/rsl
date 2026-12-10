@@ -14,7 +14,6 @@ Regra por idioma:
   es  contração; o plural tem a grafia do idioma, com o acento que a flexão tira ou põe.
 """
 
-import tomllib
 import unicodedata
 
 from .markdown import normaliza_termo
@@ -22,7 +21,7 @@ from .markdown import normaliza_termo
 from . import gramatica as G
 from .erros import ProtocoloInvalido
 from .gramatica import valida_esquema
-from .memo import le_toml
+from .arquivos import TOMLDecodeError, le_toml
 
 ORIGEM_REGRA, ORIGEM_TERMO, ORIGEM_PALAVRA = "regra", "termo", "palavra"
 
@@ -236,7 +235,7 @@ def le_termos_texto(texto, doc):
         return [], []
     try:
         dado = le_toml(texto)
-    except tomllib.TOMLDecodeError as e:
+    except TOMLDecodeError as e:
         raise ProtocoloInvalido(G.T_TERMOS, f"não é TOML válido: {e}", doc) from None
     valida_esquema(dado, doc, raiz=G.T_RAIZ_TERMOS)
     vistas, termos = {}, []

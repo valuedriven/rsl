@@ -2710,7 +2710,7 @@ def padronizacao_aplicada(ctx, g):
     controle não usa o arquivo de flexões."""
     from ..flexao import formas, le_excecoes                        # noqa: PLC0415
     from ..geracao import diferencas, regrava_toml                  # noqa: PLC0415
-    from .. import toml_texto as TT                                 # noqa: PLC0415
+    from .. import arquivos as A                                    # noqa: PLC0415
     from ..leitura import lingua_nativa                             # noqa: PLC0415
     from ..termos import padronizacao as P                          # noqa: PLC0415
     from ..termos import quadro as Q                                # noqa: PLC0415
@@ -2813,7 +2813,7 @@ def padronizacao_aplicada(ctx, g):
     atual = next(x for x in d_["tabelas"] if x["id"] == fx["id"])
     texto = marca_celula(texto, d_, fx["id"], rel, nativa, atual["linhas"][nativa][rel] + [px])
     texto["expressoes"] = tomllib.loads(regrava_toml(
-        TT.documento(texto["expressoes"]), DP.com_dados(ctx, texto).protocolo()))
+        A.documento(texto["expressoes"]), DP.com_dados(ctx, texto).protocolo()))
     dm = DP.com_dados(ctx, texto).protocolo()
     base = R.le(ctx.texto_validacao, ctx.caminhos_termos)
     for t in base:                     # a consulta de `tn` passa a ser a do plural `pl`

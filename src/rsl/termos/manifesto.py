@@ -18,6 +18,7 @@ alternativa para o termo sem casamento exato. Termo já consultado não consta d
 import datetime
 import pathlib
 
+from ..arquivos import grava as _grava
 from ..integracoes import tematres
 from .planejamento import automaticos
 
@@ -153,6 +154,6 @@ def grava(d, pasta, interrompido, restantes, erro, historico, gravados, registro
     pasta = pathlib.Path(pasta)
     pasta.mkdir(parents=True, exist_ok=True)
     caminho = pasta / NOME.format(marca=marca(momento))
-    caminho.write_text(texto(d, interrompido, restantes, erro, historico, gravados,
-                             momento=momento, registro=registro), encoding="utf-8")
+    _grava(caminho, texto(d, interrompido, restantes, erro, historico, gravados,
+                          momento=momento, registro=registro))
     return caminho

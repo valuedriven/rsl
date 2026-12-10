@@ -19,8 +19,8 @@ import tempfile
 import tomllib
 
 from .. import geracao as GE
-from .. import toml_edicao as E
-from .. import toml_texto as T
+from .. import arquivos as A
+from ..arquivos import toml_edicao as TE
 from ..config import Configuracao
 from ..contexto import Contexto
 from ..saida import Saida
@@ -116,7 +116,7 @@ def _strings(ctx, g):
         i = next(k for k, s in enumerate(tomllib.loads(antes)["strings"]) if s["faceta"] == fid)
         nova = GE.texto_str(GE.esperada(next(f for f in d["tabelas"] if f["id"] == fid),
                                         d["idiomas"])[0])
-        esperado = E.troca(antes, ("strings", i, "string"), T.valor(nova))
+        esperado = A.troca(antes, ("strings", i, "string"), A.valor(nova))
 
         cod, _ = _quieto(lambda s: GE.gera(ctx_t, gravar=True, saida=s))
         depois = _caminho(ctx_t, CHAVE_STRINGS).read_text(encoding="utf-8")
@@ -132,13 +132,13 @@ def _strings(ctx, g):
         # Trecho mal localizado: a releitura recusa e o arquivo fica como estava; sem a
         # releitura, o texto errado é gravado.
         _caminho(ctx_t, CHAVE_STRINGS).write_text(antes, encoding="utf-8")
-        desloca = (E, "localiza", _localiza_deslocado(E.localiza))
+        desloca = (TE, "localiza", _localiza_deslocado(TE.localiza))
         with _sem(desloca):
             cod, _ = _quieto(lambda s: GE.gera(ctx_t, gravar=True, saida=s))
         intacto = _caminho(ctx_t, CHAVE_STRINGS).read_text(encoding="utf-8") == antes
         g.testa("trecho mal localizado: a gravação é recusada e o arquivo fica intacto",
                 cod == Saida.REPROVADO and intacto, f"código {cod}")
-        with _sem(desloca, (E, "confere", lambda *_: True)):
+        with _sem(desloca, (A, "confere", lambda *_: True)):
             cod, _ = _quieto(lambda s: GE.gera(ctx_t, gravar=True, saida=s))
         gravado = _caminho(ctx_t, CHAVE_STRINGS).read_text(encoding="utf-8")
         g.testa("sem a releitura, o trecho mal localizado é gravado (a releitura é o que "
@@ -169,7 +169,7 @@ def _lista_do_quadro(ctx, g):
     linhas, fid, idioma, c = _com_termo_no_quadro(ctx)
     i = next(k for k, q in enumerate(tomllib.loads(texto)["quadros"]) if q["faceta"] == fid)
     lista = list(linhas[fid][idioma][c])
-    esperado = E.troca(texto, ("quadros", i, c, idioma), T.valor(lista))
+    esperado = A.troca(texto, ("quadros", i, c, idioma), A.valor(lista))
     novo = Q.toml_com(texto, d, linhas)
     g.testa("o quadro regravado troca só a lista alterada, byte a byte no resto",
             novo == esperado and novo != texto)
@@ -177,7 +177,7 @@ def _lista_do_quadro(ctx, g):
             tomllib.loads(novo)["quadros"][i][c][idioma] == lista)
     g.testa("sem alteração no quadro, o texto não muda", Q.toml_com(texto, d, _linhas(d)) == texto)
 
-    desloca = (E, "localiza", _localiza_deslocado(E.localiza))
+    desloca = (TE, "localiza", _localiza_deslocado(TE.localiza))
     try:
         with _sem(desloca):
             Q.toml_com(texto, d, linhas)
@@ -185,7 +185,7 @@ def _lista_do_quadro(ctx, g):
     except ValueError:
         g.ok("trecho mal localizado no quadro é recusado pela releitura")
     try:
-        with _sem(desloca, (E, "confere", lambda *_: True)):
+        with _sem(desloca, (A, "confere", lambda *_: True)):
             errado = Q.toml_com(texto, d, linhas)
         g.testa("sem a releitura, o quadro mal localizado é devolvido (a releitura é o que "
                 "recusa)", errado != esperado)

@@ -36,15 +36,13 @@ Este módulo não decide nem consulta: valida a forma, lê, sincroniza e escreve
 
 import datetime
 import json
-import os
 import pathlib
 import re
-import tomllib
 from typing import NamedTuple
 
+from ..arquivos import TOMLDecodeError, grava_varios, le_toml
 from ..erros import DadosInvalidos
 from ..markdown import normaliza_termo
-from ..memo import le_toml
 
 CAMPOS_ID = ("faceta", "idioma", "termo_informado")
 # `origem_da_consulta` logo depois de `consultado_em`: sem a consulta, a origem é órfã e a
@@ -176,7 +174,7 @@ def _le_consultas(texto, caminho):
         return []
     try:
         dado = le_toml(texto)
-    except tomllib.TOMLDecodeError as e:
+    except TOMLDecodeError as e:
         raise DadosInvalidos(f"{caminho}: registro de consultas ilegível ({e})") from None
     if "decisoes" in dado:
         raise DadosInvalidos(f"{caminho}: tabelas `[[decisoes]]` do formato anterior; o "
@@ -341,9 +339,9 @@ def _blocos_do_texto(texto):
 
 def _chave_do_bloco(texto):
     try:
-        t = tomllib.loads(texto)["termos"][0]
+        t = le_toml(texto)["termos"][0]
         return chave(t["faceta"], t["idioma"], t["termo"]), t
-    except (tomllib.TOMLDecodeError, KeyError, IndexError, TypeError):
+    except (TOMLDecodeError, KeyError, IndexError, TypeError):
         return None, None
 
 
@@ -421,36 +419,6 @@ def escreve(tabelas, atuais=None):
     termos parte do texto atual (`atuais`, `Textos` ou None) e só muda onde o quadro mudou."""
     atual = None if atuais is None else atuais.termos
     return Textos(escreve_consultas(tabelas), sincroniza_texto_termos(atual, tabelas)[0])
-
-
-def _troca(caminho, texto):
-    """Escreve `texto` ao lado e devolve o temporário, sem trocar ainda."""
-    caminho.parent.mkdir(parents=True, exist_ok=True)
-    temporario = caminho.with_name(caminho.name + ".tmp")
-    temporario.write_text(texto, encoding="utf-8")
-    return temporario
-
-
-def grava_varios(pares):
-    """Grava `[(caminho, texto)]` tudo ou nada: um temporário ao lado de cada um, a troca de um
-    por um e, se uma troca falha, a restauração do conteúdo anterior das já feitas."""
-    temporarios, feitos = [], []
-    try:
-        for c, t in pares:
-            temporarios.append((c, _troca(c, t)))
-        for c, tmp in temporarios:
-            original = c.read_bytes() if c.exists() else None
-            os.replace(tmp, c)
-            feitos.append((c, original))
-    except BaseException:
-        for c, original in reversed(feitos):
-            if original is None:
-                c.unlink(missing_ok=True)
-            else:
-                c.write_bytes(original)
-        for _, tmp in temporarios:
-            tmp.unlink(missing_ok=True)
-        raise
 
 
 def grava(caminhos, tabelas):

@@ -12,7 +12,6 @@ cada valor: é dela que o autoteste gera as cópias defeituosas.
 """
 
 import re
-import tomllib
 import urllib.parse
 
 from . import doi as _doi
@@ -23,7 +22,7 @@ from .integracoes.zotero.item import por_doi
 from .markdown import (blocos_de_tabela, celulas, desescapa, le_tabela, linhas,
                        linhas_de_tabela, lista, normaliza, normaliza_termo, paragrafos, secao,
                        linha_do_cabecalho, tabela_da_secao, tem_secao)
-from .memo import le_toml
+from .arquivos import TOMLDecodeError, le_toml
 
 LINHAS = tuple(r.interno for r in G.LINHAS_CT)
 ORIGEM_PROTOCOLO = "protocolo"
@@ -977,7 +976,7 @@ def sementes(texto, siglas, facetas_, locais):
     campos = {c.chave: c for c in T.campos}
     try:
         dado = le_toml(texto)
-    except tomllib.TOMLDecodeError as e:
+    except TOMLDecodeError as e:
         raise ProtocoloInvalido(T, f"não é TOML válido: {e}") from None
     fora = sorted(set(dado) - {T.chave})
     if fora:

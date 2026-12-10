@@ -13,6 +13,7 @@ import tempfile
 from .. import coerencia as CO
 from .. import config as C
 from ..saida import Saida
+from ..arquivos import grava_varios
 from ..termos import registro as R
 from .fontes import com_fonte, fonte_de
 
@@ -359,7 +360,7 @@ def gravacao_dos_termos(ctx, g):
         os.replace = falha_na_segunda
         try:
             try:
-                R.grava_varios([(a, "a novo\n"), (b, "b novo\n")])
+                grava_varios([(a, "a novo\n"), (b, "b novo\n")])
                 levantou = False
             except OSError:
                 levantou = True
