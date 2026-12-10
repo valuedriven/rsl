@@ -10,7 +10,7 @@ deixou de ser contrato do leitor (`arquivos-do-protocolo`).
 import copy
 import tomllib
 
-from .. import gramatica as G
+from ..dominio.controle_terminologico import SEM_EQUIVALENTE
 from .. import arquivos as A
 from ..coerencia import conferir
 from ..erros import ProtocoloInvalido
@@ -160,7 +160,7 @@ def troca_termo(D, fid, linha_interna, idioma, termos):
 
 
 def marca_sem_equivalente(D, fid, linha_interna, idioma):
-    troca_termo(D, fid, linha_interna, idioma, [G.SEM_EQUIVALENTE])
+    troca_termo(D, fid, linha_interna, idioma, [SEM_EQUIVALENTE])
 
 
 def edita_celula(D, fid, linha_interna, idioma, funcao):

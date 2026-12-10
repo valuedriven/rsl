@@ -203,10 +203,10 @@ def registro_coerente(d, extras=(), atuais=None, caminhos=None):
     (`registro.Textos`) e `caminhos`: o arquivo de termos corrente, de que o registro sintético
     conserva as decisões de contagem (`contagem`, `formas`, `origem` e as `[[palavras]]`), que
     não são resultado de consulta e sem as quais a flexão do quadro ficaria indecidível."""
-    from .. import gramatica as G                                   # noqa: PLC0415
+    from ..dominio.controle_terminologico import R_DESCRITORES, R_RELACIONADOS                                   # noqa: PLC0415
     from ..termos import registro as R                              # noqa: PLC0415
-    rec = {G.R_DESCRITORES.interno: R.REC_DESCRITOR,
-           G.R_RELACIONADOS.interno: R.REC_SINONIMO}
+    rec = {R_DESCRITORES.interno: R.REC_DESCRITOR,
+           R_RELACIONADOS.interno: R.REC_SINONIMO}
     linha_de = {}
     for f in d["tabelas"]:
         for i in d["idiomas"]:
@@ -370,7 +370,6 @@ def lastro_sintetico(ctx):
     Decisão do pesquisador (2026-12-01), como o registro da validação sintético: a base
     bloqueada não impede a prova das conferências, e `documentos validar` continua a
     reprová-la no documento real. O caso do bloqueio retira o lastro para prová-lo."""
-    from .. import gramatica as G                                   # noqa: PLC0415
     from ..erros import ProtocoloInvalido, Reprovado                # noqa: PLC0415
     from ..adaptadores import le_fonte                                    # noqa: PLC0415
     from ..adaptadores import Composicao, gera_base               # noqa: PLC0415

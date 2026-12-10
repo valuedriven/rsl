@@ -3,7 +3,7 @@
 A STR esperada de uma faceta é a união dos termos das linhas "Termo livre", "Descritores
 correspondentes" e "Termos sinônimos ou relacionados" do QT dessa faceta, nos idiomas do
 cabeçalho, menos os subsumidos por outro termo da mesma STR. A STR é transformação básica do
-quadro para validação visual, e não string executável (G.LINHAS_CT). O quadro é a fonte; a
+quadro para validação visual, e não string executável (LINHAS_CT). O quadro é a fonte; a
 tabela "Strings de busca por faceta" do protocolo é saída de geração, regravada por
 `termos validar --gravar` (o `strings gerar --gravar` continua como reparo manual) e conferida
 por `documentos validar`.
@@ -19,11 +19,11 @@ import functools
 import re
 
 from . import arquivos as A
-from . import gramatica as G
+from .dominio.expressoes import T_E_STRINGS
 from . import adaptadores as AD
 from .erros import ProtocoloInvalido
-from .flexao import Indecidivel, plural_por_regra
-from .leitura import LINHAS
+from .dominio.termos import Indecidivel, plural_por_regra
+from .dominio.controle_terminologico import LINHAS
 from .markdown import normaliza, normaliza_termo
 from .saida import Saida
 
@@ -449,10 +449,10 @@ def regrava_toml(texto, d):
         try:
             texto = A.troca(texto, ("strings", i, "string"), A.valor(nova))
         except A.EdicaoImpossivel as e:
-            raise ProtocoloInvalido(G.T_E_STRINGS, f"{item['id']}: string não isolável para "
+            raise ProtocoloInvalido(T_E_STRINGS, f"{item['id']}: string não isolável para "
                                                    f"a gravação ({e})") from None
     if not A.confere(texto, esperado):
-        raise ProtocoloInvalido(G.T_E_STRINGS, "as STRs regravadas não se relêem como o "
+        raise ProtocoloInvalido(T_E_STRINGS, "as STRs regravadas não se relêem como o "
                                                "esperado")
     return texto
 

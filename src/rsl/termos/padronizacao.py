@@ -31,15 +31,15 @@ import copy
 import itertools
 from dataclasses import dataclass, field
 
-from .. import gramatica as G
+from ..dominio.controle_terminologico import LINHAS_CT, R_DESCRITORES
 from . import esquema as TE
-from ..flexao import PARADAS, Indecidivel, formas
+from ..dominio.termos import PARADAS, Indecidivel, formas
 from ..markdown import normaliza_termo
 
 
 def _todos(f, idioma):
     """Termos do QT no idioma, na ordem das linhas do quadro."""
-    return [t for r in G.LINHAS_CT for t in f["linhas"][idioma][r.interno]]
+    return [t for r in LINHAS_CT for t in f["linhas"][idioma][r.interno]]
 
 
 def _em_outro_ct(d, fid, idioma, termo):
@@ -52,7 +52,7 @@ def _em_outro_ct(d, fid, idioma, termo):
 def _presente(linhas, fid, idioma, termo):
     """O termo normalizado já consta das linhas editadas do QT, no idioma."""
     alvo = normaliza_termo(termo)
-    return any(normaliza_termo(x) == alvo for c in G.LINHAS_CT
+    return any(normaliza_termo(x) == alvo for c in LINHAS_CT
                for x in linhas[fid][idioma][c.interno])
 
 
@@ -199,7 +199,7 @@ def _achados(d, excecoes, chaves):
     for f in d["tabelas"]:
         for idioma in d["idiomas"]:
             termos = _todos(f, idioma)
-            descritores = {normaliza_termo(x) for x in f["linhas"][idioma][G.R_DESCRITORES.interno]}
+            descritores = {normaliza_termo(x) for x in f["linhas"][idioma][R_DESCRITORES.interno]}
             for t in termos:
                 cands = candidatos_singular(t, idioma, excecoes)
                 if len(cands) > 1:
@@ -314,7 +314,7 @@ def plano(d, tabelas=None, excecoes=None):
     # 1. forma base e caixa baixa, sobre o quadro sem as duplicatas.
     for f in d["tabelas"]:
         for idioma in d["idiomas"]:
-            for c in G.LINHAS_CT:
+            for c in LINHAS_CT:
                 celula = linhas[f["id"]][idioma][c.interno]
                 for pos, termo in enumerate(list(celula)):
                     if _recusado(chaves, f["id"], idioma, termo):

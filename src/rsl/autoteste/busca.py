@@ -15,7 +15,7 @@ import tempfile
 import tomllib
 import urllib.parse
 
-from .. import gramatica as G
+from ..dominio.controle_terminologico import MARCADOR_DOI
 from .. import adaptadores as A
 from ..busca.registro_toml import escreve as escreve_registro
 from ..integracoes.memoria import EspiaoZotero
@@ -27,7 +27,7 @@ from ..busca.recuperacao import (VIA_AMBOS, VIA_DOI, avalia_recuperacao, casa_se
                                  casa_titulo, chave_titulo, recupera_sementes,
                                  registros_unicos)
 from ..busca.anatomia import diagnosticar, monta_niveis, selecao
-from ..busca.composicao import grupos_em_facetas, prova_da_composicao, satisfaz_em
+from ..dominio.expressoes import grupos_em_facetas, papeis, prova_da_composicao, satisfaz_em
 from ..busca.derivacao import (carrega_facetas, derivar, facetas_atingidas, padrao,
                                texto_do, vocabulario_da_base)
 from ..busca.fidelidade import fidelidade
@@ -40,8 +40,7 @@ from ..busca.simulacao import candidatos as candidatos_da_amostra
 from ..config import Configuracao, relativo
 from ..dados import problemas_registro
 from ..erros import DadosInvalidos, ErroRSL, FonteExterna, Uso
-from ..flexao import formas_de_numero
-from ..leitura import papeis
+from ..dominio.termos import formas_de_numero
 from ..markdown import normaliza
 from ..memo import Memo
 from ..saida import Saida
@@ -906,7 +905,7 @@ def anatomia(ctx, g):
         return
     sigla, dado0 = achado
     dado = copy.deepcopy(dado0)
-    dado.setdefault("composicao", {})[A.C_DOI_MODELO.chave] = f"DOI({G.MARCADOR_DOI})"
+    dado.setdefault("composicao", {})[A.C_DOI_MODELO.chave] = f"DOI({MARCADOR_DOI})"
 
     # Dois títulos próprios: o da semente F difere do registro da executada, para que a
     # recuperação das sementes não a conte como recuperada e o nível 5 revele a divergência de casamento.
@@ -1006,7 +1005,7 @@ def anatomia(ctx, g):
         else:
             sigla_p, dado_p = particionada
             dado_p = copy.deepcopy(dado_p)
-            dado_p.setdefault("composicao", {})[A.C_DOI_MODELO.chave] = f"DOI({G.MARCADOR_DOI})"
+            dado_p.setdefault("composicao", {})[A.C_DOI_MODELO.chave] = f"DOI({MARCADOR_DOI})"
             cx_p = com_fonte(ctx, sigla_p, dado_p).com_config(cfg)
             cod, _, erro = _roda_anatomia(
                 lambda: (monta_niveis(Busca(cx_p), sigla_p, sementes), Saida.OK)[1])
@@ -2756,7 +2755,7 @@ def recuperacao_com_copia_renovada(ctx, g):
     usa o instantâneo como está (com o título velho), sem pedido ao Zotero e sem regravá-lo;
     regravado o instantâneo por `sementes sincronizar --gravar`, a medição usa o título novo.
     """
-    from .. import doi as _doi                                       # noqa: PLC0415
+    from ..dominio.comum import normaliza                                       # noqa: PLC0415
     from ..busca import recuperacao as R                             # noqa: PLC0415
     from ..contexto import Contexto                                  # noqa: PLC0415
 
@@ -2776,11 +2775,11 @@ def recuperacao_com_copia_renovada(ctx, g):
     z = ctx.zotero
     por_doi = {}
     for item in z["itens"]:
-        chave = _doi.normaliza((item.get("data") or {}).get("DOI"))
+        chave = normaliza((item.get("data") or {}).get("DOI"))
         if chave:
             por_doi.setdefault(chave, []).append(item)
     alvo = next(((e, itens[0]) for e in b0.d["sementes"]
-                 for itens in [por_doi.get(_doi.normaliza(e.get("doi")), [])]
+                 for itens in [por_doi.get(normaliza(e.get("doi")), [])]
                  if len(itens) == 1 and e.get("titulo")), None)
     if alvo is None:
         g.nao_executa("nenhuma semente com um item único e título na cópia do Zotero",

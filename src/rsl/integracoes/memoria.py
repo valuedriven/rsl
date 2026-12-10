@@ -19,7 +19,7 @@ import ssl
 import urllib.error
 import urllib.parse
 
-from .. import doi as _doi
+from ..dominio.comum import normaliza
 from ..erros import FonteExterna
 from . import Integracoes
 from .metadados import Metadados
@@ -94,13 +94,13 @@ class Servidor:
         partes = urllib.parse.urlparse(url)
         if partes.netloc == "api.openalex.org":
             doi = urllib.parse.unquote(partes.path.split("/works/doi:", 1)[1])
-            r = self.openalex.get(_doi.normaliza(doi), 404)
+            r = self.openalex.get(normaliza(doi), 404)
             if isinstance(r, int):
                 raise erro(url, r)
             return Resposta(200, json.dumps(r).encode("utf-8"))
         if partes.netloc == "api.crossref.org":
             doi = urllib.parse.unquote(partes.path.split("/works/", 1)[1])
-            r = self.crossref.get(_doi.normaliza(doi), 404)
+            r = self.crossref.get(normaliza(doi), 404)
             if isinstance(r, int):
                 raise erro(url, r)
             return Resposta(200, json.dumps(r).encode("utf-8"))

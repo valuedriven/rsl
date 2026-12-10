@@ -16,13 +16,13 @@ numérico", "a primeira base com proximidade"), e não pelo nome.
 import copy
 import re
 
-from .. import gramatica as G
+from ..dominio.criterios import I_CE
 from .. import adaptadores as A
 from ..cobertura import cobertura_base, cobertura_por_faceta, esperado_por_faceta
 from ..erros import ProtocoloInvalido, Reprovado
 from ..adaptadores import da_base
 from ..adaptadores.derivado import _chave_derivacao
-from ..flexao import Indecidivel, le_excecoes, plural_por_regra
+from ..dominio.termos import Indecidivel, le_excecoes, plural_por_regra
 from ..geracao import analisa_termo, idiomas_do_termo
 from ..adaptadores import Composicao, gera_base
 from ..saida import Saida
@@ -153,7 +153,7 @@ def casos(ctx, g):
 
     # Critérios: renumerar o protocolo sem atualizar a fonte.
     ce = sorted({c["id"] for c in d["criterios"]}, key=lambda x: int(x[2:]))
-    novo = f"{G.I_CE.prefixo}{int(ce[-1][2:]) + 90}"
+    novo = f"{I_CE.prefixo}{int(ce[-1][2:]) + 90}"
     def renumera(x):
         for c in x["criterios"]:
             c["ids"] = [novo if i == ce[0] else i for i in c["ids"]]
@@ -258,7 +258,7 @@ def casos(ctx, g):
                   (repr(termo), fid_c, "en"))
         dado = fonte_de(ctx, d, alvo_c)
         curada(dado)
-        from ..flexao import principal                              # noqa: PLC0415
+        from ..dominio.termos import principal                              # noqa: PLC0415
         exc = (ctx.texto_termos.rstrip("\n") + "\n\n[[palavras]]\n"
                f'forma = "{principal(termo, "en")}"\nidioma = "en"\ncontagem = "nao_contavel"\n'
                'origem = "autoteste"\n')

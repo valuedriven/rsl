@@ -39,15 +39,15 @@ import copy
 from dataclasses import dataclass, field
 
 from .. import arquivos as A
-from .. import gramatica as G
-from ..leitura import LINHAS, lingua_nativa
+from ..dominio.controle_terminologico import (LINHAS, R_DESCRITORES, R_LIVRE,
+                                              R_RELACIONADOS, lingua_nativa)
 from ..markdown import normaliza_termo
 from . import registro as R
 from .decisao import ROTULO, linha_da_tabela
 
-PRIORIDADE_LINHA = {G.R_DESCRITORES.interno: 0,
-                    G.R_RELACIONADOS.interno: 1,
-                    G.R_LIVRE.interno: 2}
+PRIORIDADE_LINHA = {R_DESCRITORES.interno: 0,
+                    R_RELACIONADOS.interno: 1,
+                    R_LIVRE.interno: 2}
 
 
 @dataclass
@@ -192,7 +192,7 @@ def planeja(d, tabelas, excecoes=None, incluir=()):
                                  f"{_onde(f, idioma)}")
                         plano.aplicaveis.append(texto)
                         plano.por_termo.append((f["id"], idioma, termo, texto))
-                    elif (c == G.R_DESCRITORES.interno and e is None
+                    elif (c == R_DESCRITORES.interno and e is None
                           and R.aceite(t) is False):
                         texto = (f"{termo!r} em {ROTULO[c]!r} {_onde(f, idioma)} com "
                                  f"`aceite_ReT = false`: escolher a linha (decisão do ReT)")

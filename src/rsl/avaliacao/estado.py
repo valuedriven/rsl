@@ -10,7 +10,6 @@ import json
 import re
 
 from .. import config as _config
-from .. import gramatica as G
 from .. import adaptadores as A
 from ..erros import ConfiguracaoInvalida, DadosInvalidos, ProtocoloInvalido
 from ..saida import Saida, mais_grave

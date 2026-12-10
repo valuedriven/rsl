@@ -42,10 +42,10 @@ do corpus; nada é apagado do acervo.
 
 import datetime
 
-from .. import gramatica as G
+from ..dominio.expressoes import (I_EB, PAPEL_CONTROLE, PAPEL_EXECUTADA, derivaveis,
+                                  grupos_em_facetas, prova_da_composicao)
 from .. import adaptadores as A
 from ..erros import ErroRSL, Reprovado, Uso
-from .composicao import derivaveis, grupos_em_facetas, prova_da_composicao
 
 
 class Busca:
@@ -67,8 +67,8 @@ class Busca:
         self.memo = getattr(ctx, "memo", None)
         self.faceta_de = {v["id"]: fid for fid, v in d["strings"].items()}
         self.grupos = grupos_em_facetas(d["expressoes"], self.faceta_de)
-        self.executada = d[G.PAPEL_EXECUTADA]
-        self.controle = d[G.PAPEL_CONTROLE]
+        self.executada = d[PAPEL_EXECUTADA]
+        self.controle = d[PAPEL_CONTROLE]
         self.ancoras = {f["id"] for f in d["facetas"] if f.get("ancora")}
         # Recorte temporal do protocolo, aplicado como CONFERÊNCIA: o filtro de ano vai na
         # consulta ou no filtro da página de cada base, e esta etapa não deveria retirar
@@ -139,13 +139,13 @@ class Busca:
         """Identificador da expressão a partir de `EBn`, da inicial seguida do número ou só
         do número; None se não existir."""
         s = str(expr).strip().upper()
-        for prefixo in (G.I_EB.prefixo, G.I_EB.prefixo[0]):
+        for prefixo in (I_EB.prefixo, I_EB.prefixo[0]):
             if s.startswith(prefixo):
                 s = s[len(prefixo):]
                 break
         if not s.isdigit():
             return None
-        ident = f"{G.I_EB.prefixo}{int(s)}"
+        ident = f"{I_EB.prefixo}{int(s)}"
         return ident if ident in self.grupos else None
 
     def exige_expressao(self, expr):

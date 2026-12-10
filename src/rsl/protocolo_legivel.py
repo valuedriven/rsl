@@ -9,9 +9,19 @@ nomeia chaves, nunca caminhos configurados.
 
 import difflib
 
-from . import gramatica as G
+from .dominio import SECOES_LEGIVEIS, le_arquivo
+from .dominio.controle_terminologico import (CAB_QUADRO, I_CT, LINHAS_CT, NIVEL_CT,
+                                             T_CT_INSTRUMENTOS, T_CT_QUADROS)
+from .dominio.criterios import T_C_CRITERIOS
+from .dominio.esquema import CHAVES_PROTOCOLO
+from .dominio.expressoes import T_E_EXPRESSOES, T_E_NOTAS, T_E_PARAMETROS, T_E_STRINGS
+from .dominio.fontes import (MARCA_ORDEM, SUFIXO_ORDEM, TITULO_ACERVOS,
+                             TITULO_ACERVOS_PESSOAIS, TITULO_SEMENTES, T_F_BASES)
+from .dominio.instrumentos import T_I_FERRAMENTAS, T_I_INSTRUMENTOS
+from .dominio.procedimentos import T_P_PROCEDIMENTOS
+from .dominio.questoes import I_FCT, T_Q_ESPECIFICAS, T_Q_FACETAS
+from .dominio.revocacao import T_R_DIMENSOES, T_R_ESCADA
 from .arquivos import grava
-from .protocolo_toml import le_arquivo
 from .saida import Saida
 
 CHAVE = "relato.protocolo"
@@ -63,12 +73,12 @@ def _quadros(d):
     """Um quadro por faceta, sob `### QTn (FCTn)`, com o cabeçalho e as linhas da gramática."""
     blocos = []
     for q in d["quadros"]:
-        numero = q["faceta"].removeprefix(G.I_FCT.prefixo)
-        blocos.append(_titulo(G.NIVEL_CT, f"{G.I_CT.prefixo}{numero} ({q['faceta']})"))
-        idiomas = list(q[G.LINHAS_CT[0].interno])
+        numero = q["faceta"].removeprefix(I_FCT.prefixo)
+        blocos.append(_titulo(NIVEL_CT, f"{I_CT.prefixo}{numero} ({q['faceta']})"))
+        idiomas = list(q[LINHAS_CT[0].interno])
         linhas = [(f"*{r.texto}*", *(_lista(q[r.interno][i]) for i in idiomas))
-                  for r in G.LINHAS_CT]
-        blocos.append(_tabela((G.CAB_QUADRO, *idiomas), linhas))
+                  for r in LINHAS_CT]
+        blocos.append(_tabela((CAB_QUADRO, *idiomas), linhas))
     return blocos
 
 
@@ -132,7 +142,7 @@ def _escada(d):
 def _bases(d):
     return [_tabela(("ID Base", "Sigla", "Nome da base", "Justificativa"),
                     [(b["id"], b["sigla"], b["nome"], b["justificativa"]) for b in d["bases"]]),
-            f"{G.MARCA_ORDEM}: {d['ordem_execucao'].strip()}{G.SUFIXO_ORDEM}",
+            f"{MARCA_ORDEM}: {d['ordem_execucao'].strip()}{SUFIXO_ORDEM}",
             f"Via de acesso: {d['via_de_acesso'].strip()}"]
 
 
@@ -162,44 +172,44 @@ def _ferramentas(d):
                      for f in d["ferramentas"]])]
 
 
-# Título da seção (de `G.SECOES_LEGIVEIS`) → o que ela traz. Seção sem entrada é só título.
+# Título da seção (de `SECOES_LEGIVEIS`) → o que ela traz. Seção sem entrada é só título.
 CORPO = {
     "Questão geral de revisão": _questao_geral,
-    G.T_Q_ESPECIFICAS.exibicao: _especificas,
-    G.T_Q_FACETAS.exibicao: _facetas,
-    G.T_CT_QUADROS.exibicao: _quadros,
-    G.T_CT_INSTRUMENTOS.exibicao: _instrumentos_ct,
-    G.T_E_STRINGS.exibicao: _strings,
-    G.T_E_EXPRESSOES.exibicao: _expressoes,
-    G.T_E_NOTAS.exibicao: _notas,
-    G.T_E_PARAMETROS.exibicao: _parametros,
-    G.T_C_CRITERIOS.exibicao: _criterios,
-    G.T_R_DIMENSOES.exibicao: _dimensoes,
-    G.T_R_ESCADA.exibicao: _escada,
-    G.T_F_BASES.exibicao: _bases,
-    G.TITULO_ACERVOS: _campo("acervos_especiais"),
-    G.TITULO_ACERVOS_PESSOAIS: _campo("acervos_pessoais"),
-    G.TITULO_SEMENTES: _campo("conjunto_semente"),
-    G.T_P_PROCEDIMENTOS.exibicao: _procedimentos,
-    G.T_I_INSTRUMENTOS.exibicao: _instrumentos,
-    G.T_I_FERRAMENTAS.exibicao: _ferramentas,
+    T_Q_ESPECIFICAS.exibicao: _especificas,
+    T_Q_FACETAS.exibicao: _facetas,
+    T_CT_QUADROS.exibicao: _quadros,
+    T_CT_INSTRUMENTOS.exibicao: _instrumentos_ct,
+    T_E_STRINGS.exibicao: _strings,
+    T_E_EXPRESSOES.exibicao: _expressoes,
+    T_E_NOTAS.exibicao: _notas,
+    T_E_PARAMETROS.exibicao: _parametros,
+    T_C_CRITERIOS.exibicao: _criterios,
+    T_R_DIMENSOES.exibicao: _dimensoes,
+    T_R_ESCADA.exibicao: _escada,
+    T_F_BASES.exibicao: _bases,
+    TITULO_ACERVOS: _campo("acervos_especiais"),
+    TITULO_ACERVOS_PESSOAIS: _campo("acervos_pessoais"),
+    TITULO_SEMENTES: _campo("conjunto_semente"),
+    T_P_PROCEDIMENTOS.exibicao: _procedimentos,
+    T_I_INSTRUMENTOS.exibicao: _instrumentos,
+    T_I_FERRAMENTAS.exibicao: _ferramentas,
     "Extração dos dados": _campo("extracao"),
 }
 # Seção opcional: some quando não traz bloco. As demais, mesmo vazias, aparecem.
-OPCIONAIS = {G.T_E_NOTAS.exibicao, G.T_E_PARAMETROS.exibicao, G.T_R_ESCADA.exibicao,
-             G.TITULO_ACERVOS_PESSOAIS}
+OPCIONAIS = {T_E_NOTAS.exibicao, T_E_PARAMETROS.exibicao, T_R_ESCADA.exibicao,
+             TITULO_ACERVOS_PESSOAIS}
 
 
 def dados_do_protocolo(textos):
     """O dado de cada arquivo, pelo esquema da gramática (ProtocoloInvalido se algum não lê)."""
-    return {c: le_arquivo(c, textos[c]) for c in G.CHAVES_PROTOCOLO}
+    return {c: le_arquivo(c, textos[c]) for c in CHAVES_PROTOCOLO}
 
 
 def monta(textos):
     """O protocolo legível, a partir dos textos dos oito arquivos (`{chave: texto}`)."""
     dados = dados_do_protocolo(textos)
     blocos = []
-    for nivel, titulo, chave, _ in G.SECOES_LEGIVEIS:
+    for nivel, titulo, chave, _ in SECOES_LEGIVEIS:
         corpo = CORPO.get(titulo)
         partes = corpo(dados[chave]) if corpo else []
         if titulo in OPCIONAIS and not partes:

@@ -13,12 +13,15 @@ import copy
 
 from .. import adaptadores as A
 from .. import contrato as CT
-from .. import gramatica as G
+from ..dominio import LOCAL_DOS_TRECHOS, esquema as DE, exigidos, trechos
+from ..dominio.esquema import (AVALIACAO, CHAVES_PROTOCOLO, DOC, DOCUMENTOS, PROTOCOLO,
+                               valida_esquema)
+from ..dominio.expressoes import PARAMETROS_QUALIDADE, T_E_PARAMETROS
+from ..dominio.revocacao import T_R_DIMENSOES, T_R_ESCADA
+from ..dominio.sementes import TT_SEMENTES
 from ..avaliacao import esquema as AE
 from ..coerencia import conferir
 from ..dados import problemas_sondagens_registradas
-from ..dominio import esquema as DE
-from ..dominio.esquema import valida_esquema
 from ..saida import Saida
 from ..termos import esquema as TE
 from ..adaptadores import selo_de
@@ -57,13 +60,13 @@ GENERICOS = {DE.Identificador: _identificador}
 def _no_primeiro_item(campo, funcao):
     """Arquivo de sementes: o campo do primeiro item editado por `funcao` (None o retira)."""
     def gera(e, t, d):
-        itens = itens_toml(t, G.TT_SEMENTES.chave)
+        itens = itens_toml(t, TT_SEMENTES.chave)
         valor = funcao(itens[0][campo])
         if valor is None:
             del itens[0][campo]
         else:
             itens[0][campo] = valor
-        return toml_de(itens, G.TT_SEMENTES.chave), e
+        return toml_de(itens, TT_SEMENTES.chave), e
     return gera
 
 
@@ -252,7 +255,7 @@ def _casos_avaliacao(ctx, g, e):
         return
 
     def executa(m):
-        valida_esquema(m, G.AVALIACAO, AE.T_RAIZ_AVAL)
+        valida_esquema(m, AVALIACAO, AE.T_RAIZ_AVAL)
     g.espera(f"{e.rotulo} do arquivo de avaliação retirado ou deformado", mutante, dado,
              executa, Saida.PROTOCOLO_ILEGIVEL, (e.rotulo,))
 
@@ -279,13 +282,13 @@ def _casos_consultas(ctx, g, e):
 
 def casos(ctx, g):
     d = ctx.protocolo()
-    exigidos = G.exigidos()
+    elementos = exigidos()
     g.testa("o protocolo configurado são os oito arquivos TOML (equivalente: "
             "`arquivos-do-protocolo`)",
-            all(ctx.arquivos_do_protocolo.get(c) for c in G.CHAVES_PROTOCOLO),
+            all(ctx.arquivos_do_protocolo.get(c) for c in CHAVES_PROTOCOLO),
             "falta um dos oito arquivos")
-    for e in exigidos:
-        if e.documento == G.PROTOCOLO or e.documento in G.DOC.values():
+    for e in elementos:
+        if e.documento == PROTOCOLO or e.documento in DOC.values():
             continue                    # Markdown sem caso; os oito arquivos, em `arquivos_protocolo`
         if e.documento == TE.C:
             _casos_consultas(ctx, g, e)
@@ -293,7 +296,7 @@ def casos(ctx, g):
         if e.documento in (A.F, TE.X, A.R):
             _casos_toml(ctx, g, d, e)
             continue
-        if e.documento == G.AVALIACAO:
+        if e.documento == AVALIACAO:
             _casos_avaliacao(ctx, g, e)
             continue
         gerador = ESPECIFICOS.get(e) or GENERICOS.get(type(e))
@@ -315,32 +318,32 @@ def casos(ctx, g):
     g.testa("gramatica mostrar traz a tabela de parâmetros, opcional, com as cinco chaves "
             "e a forma do valor",
             all(x in contrato for x in
-                (f"[{DE.OPCIONAL:<9}] {G.T_E_PARAMETROS.rotulo}",
-                 *G.PARAMETROS_QUALIDADE, *G.PARAMETROS_QUALIDADE.values())),
+                (f"[{DE.OPCIONAL:<9}] {T_E_PARAMETROS.rotulo}",
+                 *PARAMETROS_QUALIDADE, *PARAMETROS_QUALIDADE.values())),
             "falta a tabela, uma chave ou a forma do valor")
     g.testa("gramatica mostrar traz a orientação e a escada de ajuste, opcional, com os "
             "domínios",
             all(x in contrato for x in
-                (G.T_R_DIMENSOES.rotulo, f"[{DE.OPCIONAL:<9}] {G.T_R_ESCADA.rotulo}",
-                 *(c.rotulo for c in G.T_R_ESCADA.campos)))
+                (T_R_DIMENSOES.rotulo, f"[{DE.OPCIONAL:<9}] {T_R_ESCADA.rotulo}",
+                 *(c.rotulo for c in T_R_ESCADA.campos)))
             and all(v in contrato for v in ("Revocação", "Precisão", "Equilíbrio")),
             "falta a orientação, a escada, um campo ou um domínio")
-    sem_nome = [nome for nome, (tab, *_x) in G.LOCAL_DOS_TRECHOS.items()
+    sem_nome = [nome for nome, (tab, *_x) in LOCAL_DOS_TRECHOS.items()
                 if "pelo nome" not in "\n".join(_grupo(contrato, tab.documento))]
     g.testa("gramatica mostrar diz, no arquivo de cada trecho que aplica um parâmetro, que ele "
             "cita o parâmetro pelo nome",
-            len(G.LOCAL_DOS_TRECHOS) == len(G.trechos()) and not sem_nome, repr(sem_nome))
+            len(LOCAL_DOS_TRECHOS) == len(trechos()) and not sem_nome, repr(sem_nome))
     g.testa("gramatica mostrar não traz a forma Markdown do protocolo de busca",
-            f"{'=' * 8} {G.PROTOCOLO}\n" not in contrato, "sobra o grupo da forma Markdown")
+            f"{'=' * 8} {PROTOCOLO}\n" not in contrato, "sobra o grupo da forma Markdown")
     # Um grupo por chave do protocolo de busca, com cada tabela (pelo nome de exibição) e cada
     # campo exigido; o protocolo legível não tem grupo. Retirado um elemento da declaração, o
     # contrato deixa de trazê-lo e o caso falha.
-    grupos = [f"{'=' * 8} {G.DOC[c]} " for c in G.CHAVES_PROTOCOLO]
+    grupos = [f"{'=' * 8} {DOC[c]} " for c in CHAVES_PROTOCOLO]
     g.testa("gramatica mostrar traz um grupo por chave do protocolo de busca",
             all(x in contrato for x in grupos) and "[protocolo] busca" not in contrato,
             "falta o grupo de uma chave, ou sobra o da chave antiga")
-    faltam = [e.rotulo for c in G.CHAVES_PROTOCOLO for e in DE.ELEMENTOS
-              if e.documento == G.DOC[c] and e.exigido and e.rotulo not in contrato]
+    faltam = [e.rotulo for c in CHAVES_PROTOCOLO for e in DE.ELEMENTOS
+              if e.documento == DOC[c] and e.exigido and e.rotulo not in contrato]
     g.testa("gramatica mostrar traz cada elemento exigido dos oito arquivos do protocolo",
             not faltam, f"faltam {faltam[:3]}")
     g.testa("gramatica mostrar traz o nome de exibição de cada tabela e a prosa como prosa",
@@ -349,6 +352,6 @@ def casos(ctx, g):
             and "prosa: texto humano" in contrato, "falta o nome de exibição ou a marca")
     g.testa("gramatica mostrar diz que o protocolo legível é gerado por `protocolo gerar`",
             "protocolo gerar" in contrato, "falta a remissão")
-    por_doc = {doc: len([e for e in exigidos if e.documento == doc]) for doc in G.DOCUMENTOS}
+    por_doc = {doc: len([e for e in elementos if e.documento == doc]) for doc in DOCUMENTOS}
     print("  (" + ", ".join(f"{n} de {doc}" for doc, n in por_doc.items())
           + " exigidos na gramática)")

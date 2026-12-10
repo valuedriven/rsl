@@ -8,7 +8,6 @@ injeta na cópia, que se divide de volta pelos arquivos que a gramática declara
 
 import copy
 
-from .. import gramatica as G
 from .. import adaptadores as A
 from ..adaptadores import le_bloco, selo_de
 from ..arquivos import le_toml

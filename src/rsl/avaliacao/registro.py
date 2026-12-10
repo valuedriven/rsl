@@ -9,7 +9,7 @@ import pathlib
 import re
 from dataclasses import dataclass, field
 
-from .. import gramatica as G
+from ..dominio import comum as C
 from .. import adaptadores as A
 from ..config import relativo
 
@@ -256,7 +256,7 @@ def _medida_calibracao(ctx):
 def _medida_cobertura_campo(ctx):
     from ..cobertura import cobertura_por_faceta
     from ..adaptadores import da_base
-    from ..flexao import le_excecoes
+    from ..dominio.termos import le_excecoes
     d = ctx.protocolo()
     excecoes = le_excecoes(ctx)
     cobertos = esperados = 0
@@ -421,7 +421,7 @@ MEDIDAS = {
                               "Divergência simétrica do teste de fidelidade",
                               executa=_medida_fidelidade),
     "sensibilidade": Verificacao("sensibilidade", "medida",
-                                 f"Amostra da {G.EXPRESSAO_CONTROLE} classificada e fração elegível",
+                                 f"Amostra da {C.EXPRESSAO_CONTROLE} classificada e fração elegível",
                                  executa=_medida_sensibilidade),
     "calibracao": Verificacao("calibracao", "medida",
                               "Registros da executada reconhecidos na EB1 (descritiva)",
@@ -494,7 +494,6 @@ def componentes_nomeados(v, problema, componentes, bases):
     base), que vale o componente da base da verificação (`v.componente_da_base`, ou PROC
     quando cita o procedimento). `bases` é {sigla: pasta}. Vazio: não localizada. Nomeada
     para que o autoteste a desligue e prove que o caso falharia."""
-    from .. import gramatica as G                                  # noqa: PLC0415
     texto = str(problema)
     achados = [(m.start(), m.group(0)) for m in _ID_NO_TEXTO.finditer(texto)
                if m.group(0) in componentes]

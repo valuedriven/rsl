@@ -10,12 +10,11 @@ import itertools
 import re
 from dataclasses import dataclass, field
 
-from .. import gramatica as G
+from ..dominio.esquema import AVALIACAO, valida_esquema
 from .. import adaptadores as A
 from . import esquema as AE
 from ..arquivos import TOMLDecodeError, le_toml
 from ..erros import DadosInvalidos, ProtocoloInvalido
-from ..dominio.esquema import valida_esquema
 from . import etapa as E
 from . import registro as R
 
@@ -73,7 +72,7 @@ def _num(valor, padrao=0):
 
 def le_dado(dado, caminho=""):
     """O dado já parseado, validado pela gramática e convertido na rubrica."""
-    valida_esquema(dado, G.AVALIACAO, AE.T_RAIZ_AVAL)
+    valida_esquema(dado, AVALIACAO, AE.T_RAIZ_AVAL)
     arestas = [Aresta(a["de"], a["para"], a["tipo"], a["verificacao"], a["acao"],
                       a.get("comando"))
                for a in dado.get("arestas", [])]
@@ -101,13 +100,13 @@ def comando_fora(a):
         raise ProtocoloInvalido(AE.C_COMANDO_ARESTA, f"aresta {a.de} → {a.para}: comando "
                                                     f"{a.comando!r} fora do conjunto "
                                                     f"{list(AE.COMANDOS_DE_REGENERACAO)}",
-                                G.AVALIACAO)
+                                AVALIACAO)
     if (a.tipo, a.acao) != ("construcao", "regenerar"):
         raise ProtocoloInvalido(AE.C_COMANDO_ARESTA, f"aresta {a.de} → {a.para}: comando "
                                                     f"{a.comando!r} em aresta {a.tipo} com "
                                                     f"ação {a.acao}; só `construcao` com "
                                                     f"`regenerar` declara comando",
-                                G.AVALIACAO)
+                                AVALIACAO)
 
 
 def carrega_texto(texto, caminho=""):
@@ -117,7 +116,7 @@ def carrega_texto(texto, caminho=""):
     try:
         dado = le_toml(texto)
     except TOMLDecodeError as e:
-        raise ProtocoloInvalido(AE.T_RAIZ_AVAL, f"não é TOML válido: {e}", G.AVALIACAO) from None
+        raise ProtocoloInvalido(AE.T_RAIZ_AVAL, f"não é TOML válido: {e}", AVALIACAO) from None
     return le_dado(dado, caminho)
 
 

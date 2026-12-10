@@ -14,12 +14,13 @@ import pathlib
 import re
 import string
 
-from .. import doi as _doi
-from .. import gramatica as G
+from ..dominio.comum import normaliza
+from ..dominio.expressoes import I_STR, PAPEL_CONTROLE, PAPEL_EXECUTADA
+from ..dominio.revocacao import TITULO_OBJETIVOS
 from . import esquema as A
 from ..arquivos import grava
 from ..erros import ProtocoloInvalido, Reprovado, Uso
-from ..leitura import autoria_exibida
+from ..dominio.sementes import autoria_exibida
 from ..saida import Saida, mais_grave
 from ..sincronia import com_estrategia, linha as sincronia_linha, plano_da_base
 from .composicao import Composicao, _cor, grupo
@@ -86,7 +87,7 @@ def variantes_previstas(d, fonte):
     escada = {x["degrau"]: (k, x) for k, x in enumerate(d.get("escada") or [])}
     L = [E["s6_variantes"], ""]
     if ori:
-        L += [T["s6_orientacao"].format(geral=ori["geral"], subsecao=G.TITULO_OBJETIVOS), ""]
+        L += [T["s6_orientacao"].format(geral=ori["geral"], subsecao=TITULO_OBJETIVOS), ""]
     for classe in A.CLASSES_VARIANTE:
         da_classe = [v for v in variantes if v["classe"] == classe]
         if not da_classe:
@@ -223,7 +224,7 @@ def _capacidades(fonte):
 def texto_procedimento(ctx, d, fonte, comp):
     """O procedimento inteiro, como texto, nas sete seções da gramática."""
     E, T, dado = A.ESQUELETO, A.TEXTO_FIXO, fonte["dado"]
-    sigla, executada, controle = fonte["sigla"], d[G.PAPEL_EXECUTADA], d[G.PAPEL_CONTROLE]
+    sigla, executada, controle = fonte["sigla"], d[PAPEL_EXECUTADA], d[PAPEL_CONTROLE]
     L = [E["titulo"].format(nome=fonte["nome"]), "",
          T["aviso"].format(sigla=sigla, fonte=f"{fonte['pasta']}/"), ""]
 
@@ -267,14 +268,14 @@ def texto_procedimento(ctx, d, fonte, comp):
     for f in d["facetas"]:
         fid = f["id"]
         s = comp.strings[fid]
-        n = s["id"][len(G.I_STR.prefixo):]
+        n = s["id"][len(I_STR.prefixo):]
         extra = " — **âncora obrigatória**" if fid in ancoras else ""
         radical = f" — forma radical: {s['rotulo']}" if s.get("radical") else ""
         L += [f"### `{s['id']}` — string `#{n}` —{_cor(fonte, fid)} {fid} — {f['nome']}"
               f"{radical}{extra}", "", "```",
               grupo(s["termos"], s["campo"], s["forma"], comp.aspas), "```", ""]
         for sub in (x for x in comp.subconjuntos.values() if x["faceta"] == fid):
-            m = sub["id"][len(G.I_STR.prefixo):]
+            m = sub["id"][len(I_STR.prefixo):]
             L += [f"### `{sub['id']}` — string `#{m}` —{_cor(fonte, fid)} {fid} — "
                   f"{sub['rotulo']}", "", "```",
                   grupo(sub["termos"], sub["campo"], sub["forma"], comp.aspas), "```", ""]
@@ -287,8 +288,8 @@ def texto_procedimento(ctx, d, fonte, comp):
         partes = [f"#{g[0][3:]}" if len(g) == 1 else
                   "(" + " OR ".join(f"#{x[3:]}" for x in g) + ")" for g in grupos]
         linhas.append((f"{ident} = {' AND '.join(partes)}",
-                       A.ESTATUTO_PAPEL.get(G.PAPEL_EXECUTADA if ident == executada else
-                                            G.PAPEL_CONTROLE if ident == controle else "", "")))
+                       A.ESTATUTO_PAPEL.get(PAPEL_EXECUTADA if ident == executada else
+                                            PAPEL_CONTROLE if ident == controle else "", "")))
     largura = max(len(a) for a, _ in linhas) + 5
     L += [(a.ljust(largura) + b).rstrip() for a, b in linhas] + ["```", ""]
     por_estatuto = {}
@@ -319,12 +320,12 @@ def texto_procedimento(ctx, d, fonte, comp):
     L += [E["separador"], ""]
 
     # §5 — conjunto-semente e procedimento de recuperação das sementes
-    obs = {_doi.normaliza(s["doi"]): s["observacao"] for s in dado.get("sementes", [])
+    obs = {normaliza(s["doi"]): s["observacao"] for s in dado.get("sementes", [])
            if s.get("doi")}
     L += [E["s5"], "", T["s5_intro"], ""]
     L += _tabela(("#", "Estudo", "DOI ou identificador", "Observação"),
                  [(s["id"], _estudo(s), f"`{s['doi']}`" if s.get("doi") else "—",
-                   obs.get(_doi.normaliza(s.get("doi")), "—"))
+                   obs.get(normaliza(s.get("doi")), "—"))
                   for s in d["sementes"] if sigla in s["bases"]],
                  centro=(0,)) + [""]
     L += [T["s5_procedimento"].format(executada=executada), "", T["s5_limiar"], ""]
@@ -336,7 +337,7 @@ def texto_procedimento(ctx, d, fonte, comp):
     L.append(f"{A.LINHA_EXECUCAO} {A.FORMA_EXECUCAO_TEXTO[dado['execucao']['forma']]}")
     if "fidelidade" in por_estatuto:
         L.append(T["fidelidade"].format(expressoes="/".join(por_estatuto["fidelidade"])))
-    if comp.estatuto(controle) == G.PAPEL_CONTROLE:
+    if comp.estatuto(controle) == PAPEL_CONTROLE:
         L.append(T["sensibilidade"].format(controle=controle, executada=executada))
     L.append(T["retorno_zero"].format(controle=controle, executada=executada))
     L.append("")

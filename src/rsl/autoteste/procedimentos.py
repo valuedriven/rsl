@@ -14,13 +14,17 @@ import re
 import tempfile
 import tomllib
 
-from .. import gramatica as G
+from ..dominio.controle_terminologico import MARCADOR_DOI
+from ..dominio.expressoes import I_EB
+from ..dominio.fontes import I_BD
+from ..dominio.revocacao import CATEGORIAS, I_DEGRAU_P
+from ..dominio.sementes import I_SE
 from .. import adaptadores as A
 from ..config import RAIZ as C_RAIZ, Configuracao
 from ..dados import (problemas_citacoes_execucoes,
                      problemas_citacoes_sondagens, problemas_sondagens_registradas)
 from ..erros import ErroRSL
-from ..flexao import Indecidivel, le_excecoes, orfas, plural_por_regra
+from ..dominio.termos import Indecidivel, le_excecoes, orfas, plural_por_regra
 from ..adaptadores import (da_base, _ensaio_derivacoes, _ensaio_flexoes, gera, gera_base,
                            imprime_sondagem, inicia, le_fonte, problemas_igualdade,
                            variantes_previstas)
@@ -253,7 +257,7 @@ def fonte(ctx, g):
          trechos="campo desconhecido", desliga="valida_esquema")
     caso("modelo de DOI sem o marcador {doi}",
          lambda x: x["composicao"].update(doi="DO="),
-         trechos=("composicao", "doi", G.MARCADOR_DOI), desliga="_marcador_do_doi")
+         trechos=("composicao", "doi", MARCADOR_DOI), desliga="_marcador_do_doi")
     caso("categoria esquecida",
          lambda x: x.update(sintaxe=[s for s in x["sintaxe"] if s["categoria"] != categoria]),
          trechos=categoria, desliga="_categorias_minimas")
@@ -471,7 +475,7 @@ def fonte(ctx, g):
                     f"{A.PENDENTE}, as capacidades com elemento {A.PENDENTE}, sondagens sem "
                     f"roteiro nem bloco, um critério por critério do protocolo e uma semente "
                     f"por semente da base [{alvo}]",
-                    [x["categoria"] for x in adapt["sintaxe"]] == list(G.CATEGORIAS)
+                    [x["categoria"] for x in adapt["sintaxe"]] == list(CATEGORIAS)
                     and all(x["sondagem"] == A.PENDENTE for x in adapt["sintaxe"])
                     and all(x["elemento"] == A.PENDENTE for x in adapt["adaptador"].values())
                     and sond == {}
@@ -520,8 +524,8 @@ def citacao_por_doi(ctx, g):
     prosa0 = dado0.get(A.T_PROSA.chave) or {}
     campo, texto_prosa = next(
         ((n, t) for n, t in prosa0.items() if F.MARCADOR_SEMENTE.search(t)), (None, None))
-    doi0 = F._doi.normaliza(dado0["sementes"][0]["doi"])
-    antigo = next(s["id"] for s in d["sementes"] if F._doi.normaliza(s["doi"]) == doi0)
+    doi0 = F.normaliza(dado0["sementes"][0]["doi"])
+    antigo = next(s["id"] for s in d["sementes"] if F.normaliza(s["doi"]) == doi0)
 
     def caso(nome, mutar=None, trechos=(), codigo=P, desliga=None):
         dado = copy.deepcopy(dado0)
@@ -549,14 +553,14 @@ def citacao_por_doi(ctx, g):
     desloc = 100
     d2 = copy.deepcopy(d)
     for s in d2["sementes"]:
-        s["id"] = f"{G.I_SE.prefixo}{int(s['id'][len(G.I_SE.prefixo):]) + desloc}"
-    mapa = {F._doi.normaliza(s["doi"]): s["id"] for s in d2["sementes"]}
+        s["id"] = f"{I_SE.prefixo}{int(s['id'][len(I_SE.prefixo):]) + desloc}"
+    mapa = {F.normaliza(s["doi"]): s["id"] for s in d2["sementes"]}
     _, _, texto = gera_base(com_fonte(ctx, alvo, dado0), d2, alvo)
     for s in dado0["sementes"]:
-        doi = F._doi.normaliza(s["doi"])
+        doi = F.normaliza(s["doi"])
         novo = mapa[doi]
         velho = next(x["id"] for x in d["sementes"]
-                     if F._doi.normaliza(x["doi"]) == doi)
+                     if F.normaliza(x["doi"]) == doi)
         linha = next((l for l in texto.splitlines() if l.startswith(f"| {novo} |")), "")
         g.testa(f"observação da semente {velho} acompanha a renumeração para {novo} [{alvo}]",
                 bool(linha) and s["observacao"] in linha
@@ -914,7 +918,7 @@ def _variantes_da_fonte(ctx, g, d, alvo, dado0, caso):
         return
     titulo = vs[k_deg]["titulo"]
     ultimo_p = [x["degrau"] for x in d["escada"] if x["classe"] == "precisao"][-1]
-    fora = f"{G.I_DEGRAU_P.prefixo}{int(ultimo_p[1:]) + 5}"
+    fora = f"{I_DEGRAU_P.prefixo}{int(ultimo_p[1:]) + 5}"
     caso("degrau fora da escada",
          lambda x: x["variantes"][k_deg].update(classe="precisao", degrau=fora,
                                                  disparo="volume"),
@@ -1407,7 +1411,7 @@ def sondagens(ctx, g):
     # Citação de sondagem: resolve só no bloco de resultados da própria base, roteada pela
     # forma do id; a de execução, só no registro das execuções.
     rid = dado_r[T][-1]["id"]
-    outra = next((b["id"] for b in d["bases"] if b["id"] != bd0), f"{G.I_BD.prefixo}99")
+    outra = next((b["id"] for b in d["bases"] if b["id"] != bd0), f"{I_BD.prefixo}99")
 
     def na_nota(linha, funcao, *arquivos, sem_resultado=False):
         """Problemas de `funcao` só na nota injetada (as demais citações da fonte real não
@@ -1625,7 +1629,7 @@ def _termo_e_palavra(d):
     for f in d["tabelas"]:
         for t in f["termos"]["en"]:
             if len(t.split()) >= 2 and " " in t and "-" not in t.split()[-1]:
-                from ..flexao import Indecidivel, plural_por_regra           # noqa: PLC0415
+                from ..dominio.termos import Indecidivel, plural_por_regra           # noqa: PLC0415
                 try:
                     plural_por_regra(t, "en")
                 except Indecidivel:
@@ -1826,7 +1830,7 @@ def referencias(ctx, g):
             (sd, cons, "juntos"), sigla)
     reprova("nem `texto` nem `expressao`", le(*na_ref(expressao=None)),
             (sd, cons, "nem `texto` nem `expressao`"), sigla)
-    fora = f"{G.I_EB.prefixo}{len(d['expressoes']) + 1}"
+    fora = f"{I_EB.prefixo}{len(d['expressoes']) + 1}"
     reprova("expressão inexistente", le(*na_ref(expressao=fora)), (sd, cons, fora), sigla)
     reprova("`metade` com parte fora de {1, 2}",
             le(*na_ref(metade={"faceta": d["facetas"][0]["id"], "parte": 3})),
@@ -2298,13 +2302,13 @@ def restricao_as_sementes(ctx, g):
     # escolhida não é citada pela fonte (nem na tabela, nem no marcador): a semente sem DOI é
     # o defeito deste caso, e a citação da prosa tem casos próprios.
     d3 = copy.deepcopy(d)
-    citados = {F._doi.normaliza(m.group(1))
+    citados = {F.normaliza(m.group(1))
                for txt in (dado1.get("prosa") or {}).values()
                for m in F.MARCADOR_SEMENTE.finditer(txt)}
-    citados |= {F._doi.normaliza(s.get("doi")) for s in dado1.get("sementes", [])}
+    citados |= {F.normaliza(s.get("doi")) for s in dado1.get("sementes", [])}
     sem = next(s for s in d3["sementes"]
                if sigla in s["bases"] and str(s.get("doi") or "").strip()
-               and F._doi.normaliza(s["doi"]) not in citados)
+               and F.normaliza(s["doi"]) not in citados)
     doi_antigo = str(sem["doi"]).strip()
     sem.pop("doi", None)
     grupo3, _, sem3 = PC.grupo_de_dois(
@@ -2323,7 +2327,7 @@ def restricao_as_sementes(ctx, g):
         def _grupo_das_sementes(self, sd_, k_):
             texto, incl, fora = super()._grupo_das_sementes(sd_, k_)
             if fora:
-                extras = [self.fonte["doi"].replace(G.MARCADOR_DOI, "SEMDOI")
+                extras = [self.fonte["doi"].replace(MARCADOR_DOI, "SEMDOI")
                           for _ in fora]
                 texto = texto[:-1] + " OR " + " OR ".join(extras) + ")"
                 incl = incl + fora

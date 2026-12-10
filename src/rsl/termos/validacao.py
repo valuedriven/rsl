@@ -58,10 +58,11 @@ O protocolo é relido antes de gravar: se mudou durante a execução, nada é gr
 
 import datetime
 
-from .. import gramatica as G
+from ..dominio.controle_terminologico import (LINHAS, LINHAS_CT, R_DESCRITORES, R_LIVRE,
+                                              R_RELACIONADOS, SEM_EQUIVALENTE,
+                                              lingua_nativa)
 from ..config import relativo
 from ..erros import FonteExterna, ProtocoloInvalido, Uso
-from ..leitura import LINHAS, lingua_nativa
 from ..markdown import normaliza_termo
 from ..saida import Saida
 from . import idiomas
@@ -166,10 +167,10 @@ def celulas_pendentes(d):
 
 
 def descreve_celula(f, c, idioma, nativa):
-    rotulo = next(r.texto for r in G.LINHAS_CT if r.interno == c)
+    rotulo = next(r.texto for r in LINHAS_CT if r.interno == c)
     return (f"{f['ct']} ({f['id']}), {rotulo!r}, {idioma}: vazia, com termo em {nativa} — "
             f"incluir a versão ou, por decisão do ReT, pôr o marcador "
-            f"`{G.SEM_EQUIVALENTE}` ou `-` (sem equivalente)")
+            f"`{SEM_EQUIVALENTE}` ou `-` (sem equivalente)")
 
 
 def consistencia_do_quadro(d):
@@ -270,7 +271,7 @@ def _secao(emite, titulo, itens):
 
 
 def rotulo_da_linha(c):
-    return next(r.texto for r in G.LINHAS_CT if r.interno == c)
+    return next(r.texto for r in LINHAS_CT if r.interno == c)
 
 
 def no_da_linha(f, c, nativa):
@@ -550,7 +551,7 @@ def _fases12(ctx, d, tabelas, arv):
     for f, c, i in celulas:
         sug = sugestoes_do_registro(d, lidas, f, i)
         texto = (f"célula vazia, com termo em {nativa} — incluir a versão ou, por decisão do "
-                 f"ReT, pôr o marcador `{G.SEM_EQUIVALENTE}` ou `-` (sem equivalente); a etapa 2 "
+                 f"ReT, pôr o marcador `{SEM_EQUIVALENTE}` ou `-` (sem equivalente); a etapa 2 "
                  f"(`{CMD_BUSCA}`) pula os termos nativos da linha enquanto ela estiver vazia; "
                  f"versão por `versoes validar`, candidatos por `{CMD_SUGERE}`")
         arv.poe(f["id"], no_da_linha(f, c, nativa), i, texto)
@@ -848,8 +849,8 @@ def cmd_padronizar(ctx, a, emite=print):
 
 
 # ------------------------------------------------- conferência efêmera da versão
-LINHA_SUGERIDA = {R.REC_DESCRITOR: G.R_DESCRITORES.texto,
-                  R.REC_SINONIMO: G.R_RELACIONADOS.texto}
+LINHA_SUGERIDA = {R.REC_DESCRITOR: R_DESCRITORES.texto,
+                  R.REC_SINONIMO: R_RELACIONADOS.texto}
 SEM_LINHA = ("nenhuma linha é sugerida; a ausência de recomendação é da consulta, que é pela "
              "forma, e não do conceito")
 
@@ -885,7 +886,7 @@ def no_quadro(d, idioma, termo):
     """[(faceta, rótulo da linha)] em que a forma normalizada do termo já consta do quadro,
     no idioma."""
     alvo = normaliza_termo(termo)
-    return [(f["id"], r.texto) for f in d["tabelas"] for r in G.LINHAS_CT
+    return [(f["id"], r.texto) for f in d["tabelas"] for r in LINHAS_CT
             if any(normaliza_termo(x) == alvo for x in f["linhas"][idioma][r.interno])]
 
 
@@ -1239,7 +1240,7 @@ def cmd_buscar(ctx, a, emite=print):
         # livre, de que se admitem sinônimos nas demais línguas.
         nativa = lingua_nativa(d["idiomas"])
         livres = {(f["id"], normaliza_termo(t)) for f in d["tabelas"]
-                  for t in f["linhas"][nativa][G.R_LIVRE.interno]}
+                  for t in f["linhas"][nativa][R_LIVRE.interno]}
         pedidos = [(t["faceta"], t["idioma"], t["termo_informado"], None) for t in feitas
                    if t.get("recomendacao")
                    or (t["idioma"] == nativa and (t["faceta"], normaliza_termo(t["termo_informado"])) in livres)]

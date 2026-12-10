@@ -15,11 +15,11 @@ import tomllib
 
 from .. import arquivos
 from .. import geracao
-from .. import gramatica as G
+from ..dominio.controle_terminologico import (LINHAS, R_DESCRITORES, R_LIVRE,
+                                              R_RELACIONADOS, instrumentos_do_termo)
 from .. import adaptadores as A
 from ..geracao import (analisa_termo, composicao_generica, esperada, gera, string_generica,
                        subsume, tem_marca_de_base)
-from ..leitura import LINHAS, instrumentos_do_termo
 from ..saida import Saida
 from . import dado_protocolo as DP
 from . import registro_coerente, resultado
@@ -93,7 +93,7 @@ def casos(ctx, g):
 
     # Termo livre da primeira faceta acrescentado à linha "Termo livre" da última: atribuição
     # única violada, e a gravação recusada sem tocar no arquivo.
-    livre = G.R_LIVRE.interno
+    livre = R_LIVRE.interno
     idioma = d["idiomas"][0]
     termo_f1 = next(f for f in d["tabelas"] if f["id"] == f1)["linhas"][idioma][livre][0]
     dup = DP.troca_lista(t, fn, livre, idioma, lambda c: c + [termo_f1])
@@ -108,7 +108,7 @@ def casos(ctx, g):
     # Termo de "Termos sinônimos ou relacionados": a linha compõe a STR. O termo entra no
     # último idioma, de modo que a linha, última do quadro, fecha a STR; a decisão do ReT
     # correspondente acompanha, senão a classificação reprovaria antes da STR.
-    rel = G.R_RELACIONADOS.interno
+    rel = R_RELACIONADOS.interno
     so_rel = "sinônimo fictício do autoteste"
     ultimo_idioma = d["idiomas"][-1]
     planejados = instrumentos_do_termo(d, f1, ultimo_idioma)
@@ -197,9 +197,9 @@ def casos(ctx, g):
     # Linhas da STR: as três linhas do QT, na ordem do quadro.
     vazio = {c: [] for c in LINHAS}
     faceta = {"linhas": {i: dict(vazio) for i in idiomas}}
-    faceta["linhas"][idiomas[0]] = {G.R_LIVRE.interno: ["livre do autoteste"],
-                                    G.R_DESCRITORES.interno: ["descritor do autoteste"],
-                                    G.R_RELACIONADOS.interno: ["relacionado do autoteste"]}
+    faceta["linhas"][idiomas[0]] = {R_LIVRE.interno: ["livre do autoteste"],
+                                    R_DESCRITORES.interno: ["descritor do autoteste"],
+                                    R_RELACIONADOS.interno: ["relacionado do autoteste"]}
     termos = esperada(faceta, idiomas)[0]
     g.testa("STR esperada: as três linhas do QT, na ordem do quadro",
             termos == ["livre do autoteste", "descritor do autoteste",

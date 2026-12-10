@@ -5,16 +5,16 @@ import csv
 import io
 import re
 
-from .. import gramatica as G
+from ..dominio import comum as C
 from ..arquivos import grava
 from ..config import relativo
 from ..erros import Reprovado
-from ..flexao import formas_de_numero
+from ..dominio.termos import formas_de_numero
 from ..markdown import normaliza
 from ..geracao import idiomas_do_termo
 from ..saida import Saida
 from . import Busca
-from .composicao import satisfaz_em
+from ..dominio.expressoes import satisfaz_em
 from .copias import relata_status
 from ..adaptadores import CAMPOS, SEPARADOR_VALORES
 from .registro import (aplica_recorte, coleta, consultas_do_corpus, exige_registros,
@@ -277,7 +277,7 @@ def derivar(b, saidas=None):
                     for grupo in b.grupos[n])
                 if n == b.controle:
                     w.writerow([base, n, composicao, "", "",
-                                f"{G.EXPRESSAO_CONTROLE.upper()} — fora do corpus, executada à parte"])
+                                f"{C.EXPRESSAO_CONTROLE.upper()} — fora do corpus, executada à parte"])
                 elif n == b.executada:
                     w.writerow([base, n, composicao, contagens.get((base, n), 0),
                                 brutas.get((base, n), 0), "EXECUTADA"])

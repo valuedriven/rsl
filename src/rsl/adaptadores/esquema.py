@@ -12,10 +12,13 @@ O que `sondagens`, `dados` e `busca` usam se lê na interface do pacote
 
 import re
 
-from ..dominio.esquema import (CampoCalculado, CampoFonte, EXIGIDO, FrasePadrao,
-                               Identificador, Marcador, OPCIONAL, TabelaFonte)
-from ..gramatica import (CATEGORIAS, EXPRESSAO_CONTROLE, FONTE, I_EB, I_FCT, I_STR,
-                         MARCADOR_DOI, PAPEL_CONTROLE, PAPEL_EXECUTADA, SONDAGEM)
+from ..dominio.esquema import (CampoCalculado, CampoFonte, EXIGIDO, FONTE, FrasePadrao,
+                               Identificador, Marcador, OPCIONAL, SONDAGEM, TabelaFonte)
+from ..dominio.comum import EXPRESSAO_CONTROLE
+from ..dominio.controle_terminologico import MARCADOR_DOI
+from ..dominio.expressoes import I_EB, I_STR, PAPEL_CONTROLE, PAPEL_EXECUTADA
+from ..dominio.questoes import I_FCT
+from ..dominio.revocacao import CATEGORIAS
 
 
 # ======================================================== fonte do procedimento de busca

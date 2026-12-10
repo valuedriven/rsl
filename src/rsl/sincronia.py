@@ -21,7 +21,7 @@ import re
 from .arquivos import TOMLDecodeError, le_toml
 from .cobertura import _mesmo_termo, _radical_alcanca
 from .geracao import idiomas_do_termo, subsume
-from .leitura import LINHAS
+from .dominio.controle_terminologico import LINHAS
 from .markdown import normaliza_termo
 
 LINHA_TERMOS = re.compile(r"^(termos\s*=\s*)\[(.*)\]\s*(#.*)?$")

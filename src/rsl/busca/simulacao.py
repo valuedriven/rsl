@@ -15,11 +15,11 @@ O comando não altera string, protocolo nem fonte: informa a decisão do pesquis
 import csv
 import io
 
-from .. import gramatica as G
+from ..dominio import comum as C
 from ..arquivos import grava
 from ..config import relativo
 from ..erros import DadosInvalidos, Uso
-from ..flexao import Indecidivel, formas, le_excecoes
+from ..dominio.termos import Indecidivel, formas, le_excecoes
 from ..markdown import normaliza
 from ..saida import Saida
 from . import Busca
@@ -72,7 +72,7 @@ def leitura_da_perda(b, sigla):
         raise DadosInvalidos(f"{sigla}: sem execução registrada de {b.executada} (a "
                              f"executada); a perda é {b.controle} \\ {b.executada}")
     if controle is None:
-        raise DadosInvalidos(f"{sigla}: sem execução registrada de {b.controle} (a {G.EXPRESSAO_CONTROLE}); a "
+        raise DadosInvalidos(f"{sigla}: sem execução registrada de {b.controle} (a {C.EXPRESSAO_CONTROLE}); a "
                              f"perda é {b.controle} \\ {b.executada}")
     for r in controle:
         r["base"] = sigla

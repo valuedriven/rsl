@@ -16,7 +16,7 @@ import pathlib
 import shutil
 import time
 
-from . import doi as _doi
+from .dominio.comum import normaliza
 
 from .erros import DadosInvalidos, ErroRSL, FonteExterna
 from .integracoes.metadados import (CROSSREF, FONTES, OPENALEX, PAUSA, RESUMO, Pausa,
@@ -188,7 +188,7 @@ def completa(ctx, cliente, gravar=False):
                              f"rodar  {CMD_COPIAR}  pela via {cliente.via}. Nada foi pedido ao "
                              f"Zotero")
     sementes = [e for e in ctx.protocolo()["sementes"] if e.get("doi")]
-    dois = {_doi.normaliza(e["doi"]) for e in sementes}
+    dois = {normaliza(e["doi"]) for e in sementes}
     pedidos = ctx.config.valor("metadados.campos")
     sem_cache = not any(tem_resultado(ctx, f, sementes) for f in (OPENALEX, CROSSREF))
     # Cache ausente não é "nada a completar": relata a falta, e o plano não traz campo algum.
@@ -239,7 +239,7 @@ def plano_sincronizacao(ctx, cliente, sementes, doc, pausa=None):
     indice = por_doi(doc)
     dois = set()
     for e in sementes:
-        alvo = _doi.normaliza(e["doi"])
+        alvo = normaliza(e["doi"])
         dois.add(alvo)
         na_colecao = indice.get(alvo) or []
         if len(na_colecao) == 1:
@@ -432,7 +432,7 @@ def sincronizar(ctx, gravar=False, caminho=None, pausa=None):
     """`sementes sincronizar`: o arquivo (DADOS) e a leitura das sementes
     (PROTOCOLO_ILEGIVEL) antes de qualquer pedido; depois, o plano e, com `gravar`, a
     gravação e as etapas encadeadas. As fontes externas vêm de `ctx.integracoes`."""
-    from .leitura import sementes_do_arquivo                        # noqa: PLC0415
+    from .dominio import sementes_do_arquivo                        # noqa: PLC0415
     ctx, aviso = arquivo_de_sementes(ctx, caminho)
     if aviso:
         print(aviso)
@@ -483,7 +483,7 @@ def elegiveis_crossref(ctx, sementes):
         k, r = estado(ctx, OPENALEX, e["doi"])
         if k == "não consultada" or resumo_openalex(r):
             continue
-        if no_zotero.get(_doi.normaliza(e["doi"])):
+        if no_zotero.get(normaliza(e["doi"])):
             continue
         saida.append(e)
     return saida
@@ -522,9 +522,9 @@ def pendencias(ctx, d):
             if k_oa == "sem registro":
                 abertos.append("sem registro na OpenAlex")
             tem_resumo = (resumo_openalex(r_oa) or resumo_crossref(r_cr)
-                          or no_zotero.get(_doi.normaliza(e["doi"])))
+                          or no_zotero.get(normaliza(e["doi"])))
             de_fonte = resumo_openalex(r_oa) or resumo_crossref(r_cr)
-            if de_fonte and not no_zotero.get(_doi.normaliza(e["doi"])):
+            if de_fonte and not no_zotero.get(normaliza(e["doi"])):
                 abertos.append(f"resumo ausente no item do Zotero, disponível na fonte — "
                                f"{CMD}")
             if not tem_resumo and k_cr == "não consultada":

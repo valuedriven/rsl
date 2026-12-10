@@ -12,7 +12,6 @@ import dataclasses
 import io
 import tomllib
 
-from .. import gramatica as G
 from ..avaliacao import esquema as AE
 from ..avaliacao import comandos as C
 from ..avaliacao import registro as R

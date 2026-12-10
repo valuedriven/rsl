@@ -16,8 +16,7 @@ import io
 import pathlib
 import re
 
-from .. import doi as _doi
-from .. import gramatica as G
+from ..dominio.comum import normaliza
 from ..arquivos import grava
 from ..erros import DadosInvalidos, Reprovado, Uso
 from ..adaptadores import da_base, grupo_de_dois
@@ -40,7 +39,7 @@ CAUSAS = (CAUSA_NAO_INDEXADA, CAUSA_FILTRO, CAUSA_ANCORAS, CAUSA_PROXIMIDADE, CA
 
 def normaliza_doi(valor):
     """DOI para comparação: caixa baixa, sem o prefixo de URL do DOI (`doi.normaliza`)."""
-    return _doi.normaliza(valor)
+    return normaliza(valor)
 
 
 def selecao(b, sigla, sementes=None):

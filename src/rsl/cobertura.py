@@ -17,13 +17,14 @@ faceta sai como número, porque é ela que mede o preço da forma de cada base.
 import functools
 import re
 
-from . import gramatica as G
+from .dominio.expressoes import PAPEL_EXECUTADA
 from . import adaptadores as A
 from .achados import Achado, FORA_DA_LISTA
-from .flexao import Indecidivel, formas, formas_de_numero, nao_contavel, vetadas
+from .dominio.termos import Indecidivel, formas, formas_de_numero, nao_contavel, vetadas
 from .geracao import analisa_termo, subsume
 from .adaptadores import MODO_CURADA, MODOS_EXECUCAO
-from .leitura import LINHAS, sem_repeticao
+from .dominio.comum import sem_repeticao
+from .dominio.controle_terminologico import LINHAS
 from .markdown import normaliza
 from .memo import digest
 
@@ -500,9 +501,9 @@ def _cobertura_base(base, d, excecoes=None):
                                  f"declaradas ({', '.join(expr['facetas'])})")
 
     execucao = base["execucao"]
-    if execucao["expressao"] != d[G.PAPEL_EXECUTADA]:
+    if execucao["expressao"] != d[PAPEL_EXECUTADA]:
         problemas.append(f"a base executa {execucao['expressao']}, e o protocolo declara "
-                         f"executada {d[G.PAPEL_EXECUTADA]}")
+                         f"executada {d[PAPEL_EXECUTADA]}")
     if execucao["modo"] not in MODOS_EXECUCAO:
         problemas.append(f"modo de execução desconhecido: {execucao['modo']!r}")
     if not execucao["itens"]:

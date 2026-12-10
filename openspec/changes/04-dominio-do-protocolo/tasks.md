@@ -31,7 +31,7 @@
       arquivo e os leitores de `protocolo_toml.py` e do que resta de `leitura.py`; `flexao.py`,
       `doi.py` e `busca/composicao.py` absorvidos; `dominio.carrega` e
       `dominio.sementes_do_arquivo` (decisão 2), com `Contexto.protocolo()` chamando `carrega`
-- [ ] 4.2 `gramatica.py`, `leitura.py`, `protocolo_toml.py` retirados sem reexportação;
+- [x] 4.2 `gramatica.py`, `leitura.py`, `protocolo_toml.py` retirados sem reexportação;
       consumidores de produção e autoteste importando o módulo da entidade; nenhum import
       tardio por ciclo novo; autoteste aprovado e `gramatica mostrar` idêntico à 1.1
 - [ ] 4.3 Docstrings e comentários que citam `gramatica.py`, `leitura.py` ou

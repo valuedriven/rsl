@@ -8,7 +8,7 @@ plural e o teto completam a validação do que o adaptador declara.
 
 import re
 
-from .. import gramatica as G
+from ..dominio.revocacao import T_R_ESCADA
 from . import esquema as A
 from ..erros import ProtocoloInvalido
 
@@ -156,7 +156,7 @@ def _valida_variantes(variantes, escada, sintaxe, doc):
             if escada is None:
                 raise ProtocoloInvalido(T, f"{onde}: `degrau` {degrau!r} sem escada: "
                                            f"`[protocolo] revocacao` não traz a "
-                                           f"'{G.T_R_ESCADA.exibicao}'", doc)
+                                           f"'{T_R_ESCADA.exibicao}'", doc)
             if degrau not in da_classe:
                 raise ProtocoloInvalido(T, f"{onde}: `degrau` {degrau!r} fora da escada da "
                                            f"classe {classe!r}; admitidos: {da_classe}", doc)

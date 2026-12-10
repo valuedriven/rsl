@@ -30,7 +30,7 @@ import tempfile
 import urllib.error
 import urllib.parse
 
-from .. import doi as _doi
+from ..dominio.comum import nome_arquivo, normaliza
 from ..integracoes.memoria import (CHAVE_LOCAL_SINTETICA, CHAVE_SINTETICA, LOCAL, SERVIDOR_SINTETICO, WEB,
                                    Servidor, ServidorColecoes, ServidorRIS, ServidorVersoes,
                                    credenciais_sinteticas, erro, item_sintetico)
@@ -437,7 +437,7 @@ def _vias(ctx, g, tmp, biblioteca, colecao, sementes):
             "o aviso da troca de via",
             cod == Saida.OK and "via web" in saida and "AVISO" in saida
             and "mesma via" in saida
-            and any(_doi.normaliza(alvo["data"]["DOI"]) in l and "titulo" in l
+            and any(normaliza(alvo["data"]["DOI"]) in l and "titulo" in l
                     for l in saida.splitlines()), saida[-200:])
 
     # Zotero local fechado: erro de conexão, mensagem própria, nenhum pedido à web.
@@ -491,12 +491,12 @@ class _Silenciador(ZC.Cliente):
 def _escrita_local(local, g, biblioteca, colecao, sementes):
     """A via local recusa a escrita: FONTE_EXTERNA, indicação da via web, um só PATCH e
     zero pedidos à API web. O mesmo cenário com a recusa silenciada reprova o caso."""
-    dois = [_doi.normaliza(e["doi"]) for e in sementes]
+    dois = [normaliza(e["doi"]) for e in sementes]
     resp = {"abstract_inverted_index": {"resumo": [0]}, "keywords": [{"display_name": "X"}]}
     pasta = FM.pasta(local)
     pasta.mkdir(parents=True, exist_ok=True)
     for d in dois[:2]:
-        (pasta / _doi.nome_arquivo(d)).write_text(json.dumps(resp), encoding="utf-8")
+        (pasta / nome_arquivo(d)).write_text(json.dumps(resp), encoding="utf-8")
 
     def cenario(classe, credenciais=credenciais_sinteticas):
         srv = Servidor(biblioteca, colecao, [item_sintetico(k, e["doi"], e["titulo"], colecao)
@@ -806,13 +806,13 @@ def _copia(cx, g, biblioteca, colecao, itens):
                                            colecao)
     srv.itens["AUTONOVO"]["key"] = "AUTONOVO"
     cod, msgs, saida = _calado(lambda: ZP.copia(cx, cliente))
-    doi_alvo = _doi.normaliza(alvo["data"]["DOI"])
+    doi_alvo = normaliza(alvo["data"]["DOI"])
     g.testa("relato entre cópias nomeia o DOI, o campo `titulo` e os dois valores",
             cod == Saida.OK and any(doi_alvo in l and "titulo" in l and novo_titulo[:40] in l
                                     and alvo["data"]["title"][:40] in l
                                     for l in saida.splitlines()), f"{cod.name}")
     g.testa("relato entre cópias nomeia o item retirado e o acrescentado",
-            "- retirado: " + _doi.normaliza(retirado["data"]["DOI"]) in saida
+            "- retirado: " + normaliza(retirado["data"]["DOI"]) in saida
             and "+ acrescentado: 10.9999/autoteste.novo" in saida, saida[-200:])
 
 
@@ -825,14 +825,14 @@ def _campos(g, colecao):
     g.testa("DOI no campo extra é lido", anais["doi"] == "10.5771/9783956507762-484",
             f"{anais['doi']!r}")
     g.testa("DOI com caixa e prefixo de URL normalizado",
-            _doi.normaliza("https://doi.org/10.1111/EXSY.12246") == "10.1111/exsy.12246")
+            normaliza("https://doi.org/10.1111/EXSY.12246") == "10.1111/exsy.12246")
 
 
 def _openalex(cx, g, sementes):
     resp = {"abstract_inverted_index": {"ontologia": [1], "uma": [0]},
             "keywords": [{"display_name": "Ontologia"}, {"display_name": "Ensino"}]}
     sem_resumo = {"abstract_inverted_index": None, "keywords": []}
-    dois = [_doi.normaliza(e["doi"]) for e in sementes]
+    dois = [normaliza(e["doi"]) for e in sementes]
     # A fonte externa só se consulta para item com campo pedido vazio: a cópia sintética do
     # cenário tem resumo, etiquetas e idioma vazios.
     doc = copy.deepcopy(cx.zotero)
@@ -864,7 +864,7 @@ def _openalex(cx, g, sementes):
             and not any(f"semente {outros[0]['id']} " in l for l in linhas0), f"{linhas0[:2]}")
     um = ctx_metadados(cx, "metadados_uma_resposta")
     FM.pasta(um).mkdir(parents=True)
-    (FM.pasta(um) / _doi.nome_arquivo(dois[0])).write_text(json.dumps(resp), encoding="utf-8")
+    (FM.pasta(um) / nome_arquivo(dois[0])).write_text(json.dumps(resp), encoding="utf-8")
     com_um = SS.pendencias(um, d)
     sem_resposta = {e["id"] for e in sementes[1:]
                     if any(f"semente {e['id']} " in l and "sem resposta da OpenAlex" in l
@@ -881,7 +881,7 @@ def _openalex(cx, g, sementes):
     cod, msgs, _ = _calado(lambda: SS.metadados(consulta.com_integracoes(metadados=Metadados(srv)), pausa=0))
     pasta = FM.pasta(cx)
     nomes = {p.name for p in pasta.glob("*.json")} if pasta.exists() else set()
-    esperados = {_doi.nome_arquivo(d) for d in (dois[0], dois[2], dois[3])}
+    esperados = {nome_arquivo(d) for d in (dois[0], dois[2], dois[3])}
     g.testa("OpenAlex: 429 na quinta consulta interrompe as restantes, sem nova tentativa",
             cod == Saida.FONTE_EXTERNA and len(srv.pedidos) == 5
             and any("429" in m and sementes[4]["id"] in m for m in msgs),
@@ -898,9 +898,9 @@ def _openalex(cx, g, sementes):
             pasta == cx.config.caminho("temporarios.metadados") / FM.SUBPASTA_OPENALEX and nomes
             and not na_pasta, f"{pasta} {na_pasta}")
     g.testa("OpenAlex: 404 deixa o marcador `.404` com a data e hora",
-            (pasta / FM.marcador(_doi.nome_arquivo(dois[1]))).exists())
-    gravada = json.loads((pasta / _doi.nome_arquivo(dois[0])).read_text()) \
-        if (pasta / _doi.nome_arquivo(dois[0])).exists() else {}
+            (pasta / FM.marcador(nome_arquivo(dois[1]))).exists())
+    gravada = json.loads((pasta / nome_arquivo(dois[0])).read_text()) \
+        if (pasta / nome_arquivo(dois[0])).exists() else {}
     g.testa("OpenAlex: resumo reconstruído e palavras-chave lidas",
             FM.resumo_openalex(gravada) == "uma ontologia"
             and FM.palavras_chave_openalex(gravada) == ["Ontologia", "Ensino"])
@@ -930,14 +930,14 @@ def _openalex(cx, g, sementes):
                                     "resumo &amp; mais.</jats:p>"}}
     srv3 = Servidor("", "", [], crossref={dois[1]: jats})
     cod, msgs, _ = _calado(lambda: SS.metadados(consulta.com_integracoes(metadados=Metadados(srv3)), FM.CROSSREF, pausa=0))
-    consultados = {_doi.normaliza(urllib.parse.unquote(u.split("/works/", 1)[1]))
+    consultados = {normaliza(urllib.parse.unquote(u.split("/works/", 1)[1]))
                    for _, u, _, _ in srv3.pedidos}
     elegiveis = {dois[1]} | set(dois[4:])
     g.testa("Crossref: consulta só as sementes sem resumo na OpenAlex nem no Zotero",
             cod == Saida.OK and consultados == elegiveis
             and all("api.crossref.org" in u for _, u, _, _ in srv3.pedidos),
             f"{cod.name} {sorted(consultados)}")
-    cr = json.loads((FM.pasta(cx, FM.CROSSREF) / _doi.nome_arquivo(dois[1])).read_text())
+    cr = json.loads((FM.pasta(cx, FM.CROSSREF) / nome_arquivo(dois[1])).read_text())
     g.testa("Crossref: resumo JATS reconstruído sem marcação nem título",
             FM.resumo_crossref(cr) == "Texto do resumo & mais.", FM.resumo_crossref(cr))
     linhas = SS.pendencias(consulta, d)
@@ -955,7 +955,7 @@ def _openalex(cx, g, sementes):
 
 
 def _completar(cx, g, biblioteca, colecao, sementes):
-    dois = [_doi.normaliza(e["doi"]) for e in sementes]
+    dois = [normaliza(e["doi"]) for e in sementes]
     tags15 = [{"tag": f"etiqueta {k}"} for k in range(13)] + [{"tag": "Ontologia"},
                                                               {"tag": "Ensino"}]
     itens = [item_sintetico(k, e["doi"], e["titulo"], colecao)
@@ -986,7 +986,7 @@ def _completar(cx, g, biblioteca, colecao, sementes):
     # ponto de restauração.
     so_404 = ctx_metadados(cx, "metadados_so_404")
     FM.pasta(so_404).mkdir(parents=True)
-    (FM.pasta(so_404) / FM.marcador(_doi.nome_arquivo(dois[0]))).write_text(
+    (FM.pasta(so_404) / FM.marcador(nome_arquivo(dois[0]))).write_text(
         "HTTP 404\n", encoding="utf-8")
     _, _, vazio = _calado(lambda: SS.completa(so_404, cliente, gravar=True))
     _, _, sem_gravar = _calado(lambda: SS.completa(so_404, cliente))
@@ -998,7 +998,7 @@ def _completar(cx, g, biblioteca, colecao, sementes):
     pasta = FM.pasta(cx)
     pasta.mkdir(parents=True, exist_ok=True)
     for d in dois[:3]:
-        (pasta / _doi.nome_arquivo(d)).write_text(json.dumps(resp), encoding="utf-8")
+        (pasta / nome_arquivo(d)).write_text(json.dumps(resp), encoding="utf-8")
     versao = srv.versao
     n_pedidos = len(srv.pedidos)
     cod, msgs, saida = _calado(lambda: SS.completa(cx, cliente))
@@ -1083,7 +1083,7 @@ def _complementar_busca(cx, g, biblioteca, colecao, sementes):
         it["data"].update(campos)
         return it
 
-    dois = [_doi.normaliza(e["doi"]) for e in sementes]
+    dois = [normaliza(e["doi"]) for e in sementes]
     itens = [
         item(0, dois[0], sementes[0]["titulo"], extra="Nota anterior do pesquisador"),
         item(1, dois[1], sementes[1]["titulo"],

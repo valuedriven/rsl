@@ -20,12 +20,16 @@ import hashlib
 import json
 import re
 
-from .. import doi as _doi
-from .. import gramatica as G
+from ..dominio.comum import normaliza
+from ..dominio.controle_terminologico import MARCADOR_DOI
+from ..dominio.criterios import I_CE
+from ..dominio.esquema import FONTE, SONDAGEM, valida_esquema
+from ..dominio.expressoes import I_EB, I_STR
+from ..dominio.fontes import T_F_BASES
+from ..dominio.revocacao import CATEGORIAS
 from . import esquema as A
 from ..dominio import esquema as DE
 from ..erros import BlocoInvalido, ProtocoloInvalido
-from ..dominio.esquema import valida_esquema
 from ..markdown import normaliza_termo
 from ..arquivos import TOMLDecodeError, le_toml
 from .capacidades import (_forma_do_texto, _plural, _teto, _valida_adaptador,
@@ -38,7 +42,7 @@ _ID_POR_EXTENSO = re.compile(r"\bSE\d+\b")
 
 
 def documento(sigla, caminho):
-    return f"{G.FONTE} de {sigla} ({caminho})"
+    return f"{FONTE} de {sigla} ({caminho})"
 
 
 # ------------------------------------------------------- bloco de resultados das sondagens
@@ -469,7 +473,7 @@ def _valida_consultas_de_sondagem(sondagens, d, por_faceta, prox, doc):
             if not tem_expr:
                 continue
             ident = c["expressao"]
-            if not G.I_EB.casa(ident) or ident not in d["expressoes"]:
+            if not I_EB.casa(ident) or ident not in d["expressoes"]:
                 raise ProtocoloInvalido(A.C_SOND_EXPRESSAO, f"{onde}: `expressao` {ident!r} não "
                                         f"é expressão do protocolo "
                                         f"({sorted(d['expressoes'])})", doc)
@@ -527,7 +531,7 @@ def semente_na_prosa(texto, sementes, sigla, onde, doc):
     """A prosa cita semente só pelo marcador `{semente:DOI}`: o DOI, normalizado, tem de ser
     de semente do arquivo com a sigla da base em `bases`; `SE` seguido de número, escrito por
     extenso, reprova. Nomeada para que o autoteste a desligue."""
-    por_doi = {_doi.normaliza(s.get("doi")): s for s in sementes if s.get("doi")}
+    por_doi = {normaliza(s.get("doi")): s for s in sementes if s.get("doi")}
     for n, linha in enumerate(linhas_da_prosa(texto), 1):
         for m in _ID_POR_EXTENSO.finditer(linha):
             raise ProtocoloInvalido(
@@ -535,7 +539,7 @@ def semente_na_prosa(texto, sementes, sigla, onde, doc):
                            f"{m.group(0)!r} em {linha.strip()[:80]!r}; citar por "
                            f"`{{semente:DOI}}`", doc)
         for m in MARCADOR_SEMENTE.finditer(linha):
-            achada = por_doi.get(_doi.normaliza(m.group(1)))
+            achada = por_doi.get(normaliza(m.group(1)))
             if achada is None:
                 raise ProtocoloInvalido(
                     A.T_PROSA, f"{onde}, linha {n}: marcador {m.group(0)!r} com DOI "
@@ -550,17 +554,17 @@ def semente_na_prosa(texto, sementes, sigla, onde, doc):
 
 def semente_no_texto(texto, doi_para_id):
     """Troca cada marcador `{semente:DOI}` pelo `id` vigente da semente."""
-    return MARCADOR_SEMENTE.sub(lambda m: doi_para_id[_doi.normaliza(m.group(1))], texto)
+    return MARCADOR_SEMENTE.sub(lambda m: doi_para_id[normaliza(m.group(1))], texto)
 
 
 def sementes_da_fonte(lista, sementes, sigla, doc):
     """Cada `[[sementes]]` cita, pelo `doi` normalizado, uma semente do arquivo cuja lista
     `bases` contém a sigla; DOI repetido na fonte reprova. Nomeada para que o autoteste a
     desligue."""
-    por_doi = {_doi.normaliza(s.get("doi")): s for s in sementes if s.get("doi")}
+    por_doi = {normaliza(s.get("doi")): s for s in sementes if s.get("doi")}
     vistos = set()
     for s in lista:
-        chave = _doi.normaliza(s.get("doi"))
+        chave = normaliza(s.get("doi"))
         achada = por_doi.get(chave)
         if achada is None:
             raise ProtocoloInvalido(A.T_SEMENTES_F, f"DOI {s.get('doi')!r} não está no arquivo "
@@ -588,7 +592,7 @@ def _valida_prosa(prosa, sementes, sigla, doc):
 
 def _categorias_minimas(sintaxe, doc):
     """Cada categoria mínima da gramática tem ao menos um elemento em `[[sintaxe]]`."""
-    sem_categoria = [c for c in G.CATEGORIAS if not any(s["categoria"] == c
+    sem_categoria = [c for c in CATEGORIAS if not any(s["categoria"] == c
                                                         for s in sintaxe)]
     if sem_categoria:
         raise ProtocoloInvalido(A.D_CATEGORIA, f"categoria mínima sem elemento: "
@@ -623,9 +627,9 @@ def _conector_na_borda(c, doc):
 
 def _marcador_do_doi(modelo_doi, doc):
     """O modelo `[composicao] doi`, quando declarado, contém o marcador do DOI."""
-    if modelo_doi is not None and G.MARCADOR_DOI not in modelo_doi:
+    if modelo_doi is not None and MARCADOR_DOI not in modelo_doi:
         raise ProtocoloInvalido(A.C_DOI_MODELO, f"[composicao] doi = {modelo_doi!r} sem o "
-                                                f"marcador {G.MARCADOR_DOI}: o modelo da "
+                                                f"marcador {MARCADOR_DOI}: o modelo da "
                                                 f"restrição a um DOI tem de conter o "
                                                 f"marcador", doc)
 
@@ -633,7 +637,7 @@ def _marcador_do_doi(modelo_doi, doc):
 def _rotulo_da_chave(chave):
     """O rótulo da tabela ou do campo de primeiro nível `chave`, para as mensagens."""
     t = next((x for x in DE.ELEMENTOS if isinstance(x, DE.TabelaFonte)
-              and x.documento in (G.FONTE, G.SONDAGEM) and x.chave == chave), None)
+              and x.documento in (FONTE, SONDAGEM) and x.chave == chave), None)
     return t.rotulo if t else f"campo '{chave}'"
 
 
@@ -713,7 +717,7 @@ def le_fonte(ctx, d, sigla, sem_pendente=True):
     arquivo e o defeito."""
     b = next((x for x in d["bases"] if x["sigla"] == sigla), None)
     if b is None:
-        raise ProtocoloInvalido(G.T_F_BASES, f"base {sigla!r} não consta da tabela "
+        raise ProtocoloInvalido(T_F_BASES, f"base {sigla!r} não consta da tabela "
                                            f"({[x['sigla'] for x in d['bases']]})")
     pasta = ctx.config.fonte(sigla)
     doc = documento(sigla, pasta)
@@ -748,7 +752,7 @@ def le_fonte(ctx, d, sigla, sem_pendente=True):
 def _quadro_da_base(d, dado):
     """{faceta: termos do quadro normalizados, com as formas de número}, nos idiomas que a base
     declara para a faceta."""
-    from ..leitura import LINHAS                                     # noqa: PLC0415
+    from ..dominio.controle_terminologico import LINHAS                                     # noqa: PLC0415
     saida = {}
     for f in d["tabelas"]:
         conj = set()
@@ -765,8 +769,8 @@ def _valida_formas_e_listas(ctx, d, dado, facetas, doc):
     termo de `[[radical]]`, `[[subconjuntos]]` e `[[reducao]]` é termo do quadro da faceta, nos
     idiomas que a base declara, forma de número de um deles ou forma da base declarada.
     Devolve {(faceta, forma normalizada): tabela} das formas da base."""
-    from ..flexao import Indecidivel, formas, le_excecoes            # noqa: PLC0415
-    from ..leitura import LINHAS                                     # noqa: PLC0415
+    from ..dominio.termos import Indecidivel, formas, le_excecoes            # noqa: PLC0415
+    from ..dominio.controle_terminologico import LINHAS                                     # noqa: PLC0415
     exc = le_excecoes(ctx)
     quadro = _quadro_da_base(d, dado)
     com_numero = {}
@@ -888,7 +892,7 @@ def _valida(ctx, d, sigla, b, pasta, doc, dado, resultados, marcas):
     ids_recorte = {x["id"] for x in d["criterios"] if x["dimensao"] == dimensao_recorte}
     for c in dado["criterios"]:
         for cid in c["ids"]:
-            if not G.I_CE.casa(cid):
+            if not I_CE.casa(cid):
                 raise ProtocoloInvalido(A.T_CRITERIOS_F, f"criterios: id {cid!r} fora da "
                                                          f"forma CEn", doc)
         _clausula_do_filtro(c, doc)
@@ -928,7 +932,7 @@ def _valida(ctx, d, sigla, b, pasta, doc, dado, resultados, marcas):
             if s["faceta"] not in facetas:
                 raise ProtocoloInvalido(decl, f"{s['id']}: faceta {s['faceta']!r} não existe",
                                         doc)
-            if not re.fullmatch(rf"{G.I_STR.prefixo}\d+[a-z]?", s["id"]) or s["id"] in extras:
+            if not re.fullmatch(rf"{I_STR.prefixo}\d+[a-z]?", s["id"]) or s["id"] in extras:
                 raise ProtocoloInvalido(decl, f"id {s['id']!r} fora da forma STRn[letra] ou "
                                               f"repetido", doc)
             extras[s["id"]] = s
@@ -979,5 +983,5 @@ def _valida(ctx, d, sigla, b, pasta, doc, dado, resultados, marcas):
             "plural": plural, "teto": teto, "idiomas_base": idiomas_base,
             "proximidade": prox, "composicao": por_faceta, "extras": extras,
             "doi": modelo_doi, "pendentes": marcas,
-            "doi_para_id": {_doi.normaliza(s["doi"]): s["id"] for s in d["sementes"]
+            "doi_para_id": {normaliza(s["doi"]): s["id"] for s in d["sementes"]
                             if s.get("doi")}}

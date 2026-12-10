@@ -12,7 +12,7 @@ com REPROVADO; procedimento de busca fora da gramática, com PROTOCOLO_ILEGIVEL,
 import json
 import pathlib
 
-from . import gramatica as G
+from .dominio.sementes import C_ALINHAMENTO, C_VERIFICACAO
 from . import adaptadores as A
 from . import config as _config
 from .config import relativo
@@ -523,7 +523,7 @@ def cmd_conferir_dados(ctx, a=None):
 
 # ---------------------------------------------------------------------- pendências
 # Campos de conferência cujo valor diferente de `true` é conferência ainda não feita.
-CAMPOS_PENDENTES = ((G.C_VERIFICACAO.chave, "verificação"),)
+CAMPOS_PENDENTES = ((C_VERIFICACAO.chave, "verificação"),)
 
 
 def campo_pendente(valor):
@@ -543,9 +543,9 @@ def pendencias_sementes(d):
     linhas = []
     for e in d["sementes"]:
         abertos = []
-        alinhamento = e.get(G.C_ALINHAMENTO.chave) or {}
+        alinhamento = e.get(C_ALINHAMENTO.chave) or {}
         if not alinhamento:
-            abertos.append(f"alinhamento a informar ({G.C_ALINHAMENTO.chave})")
+            abertos.append(f"alinhamento a informar ({C_ALINHAMENTO.chave})")
         elif not ancoras_ & set(alinhamento):
             abertos.append(f"sem faceta âncora ({', '.join(d['ancoras'])}) — "
                            f"regra em branco; só se relata")

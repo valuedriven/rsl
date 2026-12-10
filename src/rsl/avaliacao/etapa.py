@@ -5,7 +5,6 @@ com a evidência e não substitui a decisão do pesquisador. Evidência que salt
 intermediária da cadeia da busca sai como `indeterminada`, com as evidências conflitantes.
 """
 
-from .. import gramatica as G
 from .. import adaptadores as A
 from .. import config as _config
 from ..config import ARQUIVOS_DO_PROTOCOLO

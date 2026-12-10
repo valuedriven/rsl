@@ -4,8 +4,7 @@ O arquivo é editado pelo pesquisador; nenhum subcomando o grava. A validação 
 `avaliacao.rubrica`; aqui se declara só a forma.
 """
 
-from ..dominio.esquema import CampoFonte, OPCIONAL, TabelaFonte
-from ..gramatica import AVALIACAO
+from ..dominio.esquema import AVALIACAO, CampoFonte, OPCIONAL, TabelaFonte
 
 # ================================================================ arquivo de avaliação
 # A rubrica e o grafo do projeto, localizados por `[gestao] avaliacao`. O arquivo é

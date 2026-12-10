@@ -261,7 +261,7 @@ def le(textos, caminhos):
     de consultas; ProtocoloInvalido no arquivo de termos."""
     if textos is None:
         return []
-    from ..flexao import le_termos_texto                            # noqa: PLC0415
+    from ..dominio.termos import le_termos_texto                            # noqa: PLC0415
     nome_c, nome_t = _nomes(caminhos)
     consultas = _le_consultas(textos.consultas, nome_c)
     termos, _ = le_termos_texto(textos.termos, f"arquivo de termos ({nome_t})")

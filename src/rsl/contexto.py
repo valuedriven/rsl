@@ -129,7 +129,6 @@ class Contexto:
         quando o arquivo não existe}, "estranhos": [caminhos de arquivo ou subpasta fora dos
         quatro de nome fixo]}, a da cópia em memória ou a do disco; None se a pasta não
         existe. Os papéis são os arquivos editáveis da gramática."""
-        from . import gramatica as G                                # noqa: PLC0415
         if sigla in self._fontes:
             return self._fontes[sigla]
         caminho = self.config.raiz / pasta

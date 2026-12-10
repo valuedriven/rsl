@@ -17,7 +17,7 @@ import json
 import pathlib
 import sys
 
-from .. import gramatica as G
+from ..dominio import comum as C
 from ..arquivos import grava
 from ..erros import DadosInvalidos
 from ..memo import digest
@@ -25,7 +25,7 @@ from ..adaptadores import da_base
 from . import Busca
 from .copias import bibliotecas_conferidas, relata_status
 from .recuperacao import avalia_recuperacao, recupera_sementes
-from .composicao import satisfaz_em
+from ..dominio.expressoes import satisfaz_em
 from .derivacao import carrega_facetas, facetas_atingidas
 from .fidelidade import mede_divergencia
 from .registro import carrega_consultas, chave_dedup, coleta
@@ -374,7 +374,7 @@ def _estado_das_exportacoes(consultas):
 
 
 def _sensibilidade(b, sigla, validas):
-    conjunto = f"registros únicos da {G.EXPRESSAO_CONTROLE} em {sigla}"
+    conjunto = f"registros únicos da {C.EXPRESSAO_CONTROLE} em {sigla}"
     consultas = _consultas(validas, sigla, b.controle)
     if not consultas:
         return [_nao_medido(sigla, "sensibilidade", conjunto,
@@ -383,12 +383,12 @@ def _sensibilidade(b, sigla, validas):
     controle_regs = _registros_unicos(b, sigla, b.controle, validas)
     if exec_regs is None or controle_regs is None:
         return [_nao_medido(sigla, "sensibilidade", conjunto,
-                            f"a {G.EXPRESSAO_CONTROLE} exige {b.executada} e {b.controle} registradas")]
+                            f"a {C.EXPRESSAO_CONTROLE} exige {b.executada} e {b.controle} registradas")]
     exec_chaves = _conjunto(exec_regs)
     controle = _unicos(controle_regs)
     if not controle:
         return [_nao_medido(sigla, "sensibilidade", conjunto,
-                            f"exportação da {G.EXPRESSAO_CONTROLE} sem registros")]
+                            f"exportação da {C.EXPRESSAO_CONTROLE} sem registros")]
     perdidos = [r for r in controle if chave_dedup(r) not in exec_chaves]
     defas = defasadas(b, _consultas(validas, sigla, b.executada) + consultas)
     return [_registro(
@@ -397,7 +397,7 @@ def _sensibilidade(b, sigla, validas):
         numerador=len(perdidos), denominador=len(controle),
         valor=(len(perdidos) / len(controle)) if controle else None,
         estado="defasado" if defas else "medido",
-        leitura=f"sem limiar: mede o tamanho da perda da {G.EXPRESSAO_CONTROLE}, não a fração elegível",
+        leitura=f"sem limiar: mede o tamanho da perda da {C.EXPRESSAO_CONTROLE}, não a fração elegível",
         detalhe="; ".join(f"{s} {e} ({m})" for s, e, m in defas) if defas else "",
         defasagens=defas)]
 
@@ -419,7 +419,7 @@ def _fracao_elegivel(b, sigla, validas):
     consultas = (_consultas(validas, sigla, b.executada)
                  + _consultas(validas, sigla, b.controle))
     defas = defasadas(b, consultas)
-    detalhe = (f"a medida vale dentro da {G.EXPRESSAO_CONTROLE}: estima a fração elegível da perda EB5 − "
+    detalhe = (f"a medida vale dentro da {C.EXPRESSAO_CONTROLE}: estima a fração elegível da perda EB5 − "
                "EB4 e não mede a perda de elegíveis fora de STR1 AND STR2; para a perda "
                "total, é no máximo um limite inferior; amostragem sistemática sobre a perda "
                f"ordenada por título; {classificados}/{total} classificados")
@@ -468,8 +468,8 @@ def _lacuna(b, sigla, validas):
     consultas = (_consultas(validas, sigla, b.executada)
                  + _consultas(validas, sigla, b.controle))
     defas = defasadas(b, consultas)
-    detalhe = (f"a medida vale dentro da {G.EXPRESSAO_CONTROLE} e da literatura alcançada; não mede registros "
-               f"fora da {G.EXPRESSAO_CONTROLE}; amostragem sistemática sobre a perda ordenada por "
+    detalhe = (f"a medida vale dentro da {C.EXPRESSAO_CONTROLE} e da literatura alcançada; não mede registros "
+               f"fora da {C.EXPRESSAO_CONTROLE}; amostragem sistemática sobre a perda ordenada por "
                f"título; {classificadas}/{total} com todas as facetas classificadas; true "
                "por faceta: " + ", ".join(f"{fid}={por_faceta[fid]}" for fid in ids))
     if defas:
@@ -484,7 +484,7 @@ def _lacuna(b, sigla, validas):
     else:
         estado = "medido"
         leitura = ("descritivo: sem limiar e sem leitura de regra; mede a lacuna dentro da "
-                   f"{G.EXPRESSAO_CONTROLE}")
+                   f"{C.EXPRESSAO_CONTROLE}")
     return [_registro(
         sigla, "lacuna_representacao", conjunto, _execucoes(consultas),
         numerador=lacuna, denominador=classificadas,
@@ -795,11 +795,11 @@ def texto_relatorio(b, registros):
         onde = r["base"] or "união"
         linhas.append(f"- {onde} — {r['indicador']} — {r['conjunto']}: "
                       f"{r['motivo'] or 'sem dado'}")
-    linhas += ["", f"A fração elegível vale dentro da {G.EXPRESSAO_CONTROLE}: estima a fração elegível da "
+    linhas += ["", f"A fração elegível vale dentro da {C.EXPRESSAO_CONTROLE}: estima a fração elegível da "
                    "perda EB5 − EB4 e não mede a perda de elegíveis fora de STR1 AND STR2; "
                    "para a perda total, é no máximo um limite inferior.",
-               f"A lacuna de representação vale dentro da {G.EXPRESSAO_CONTROLE} e da literatura alcançada: "
-               f"mede a amostra classificada e não registros fora da {G.EXPRESSAO_CONTROLE}.", "",
+               f"A lacuna de representação vale dentro da {C.EXPRESSAO_CONTROLE} e da literatura alcançada: "
+               f"mede a amostra classificada e não registros fora da {C.EXPRESSAO_CONTROLE}.", "",
                "O relatório não decide: repete a leitura da regra do protocolo. A "
                "decisão é do pesquisador.", ""]
     return "\n".join(linhas)

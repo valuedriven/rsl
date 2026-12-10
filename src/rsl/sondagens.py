@@ -34,7 +34,6 @@ import hashlib
 import pathlib
 import re
 
-from . import gramatica as G
 from . import adaptadores as A
 from .arquivos import TOMLDecodeError, grava as grava_arquivo, le_toml
 from .config import relativo

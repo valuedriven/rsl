@@ -11,7 +11,6 @@ import tempfile
 import tomllib
 
 from ..adaptadores import pasta as F
-from .. import gramatica as G
 from .. import adaptadores as AD
 from .. import sondagens as SO
 from ..config import Configuracao

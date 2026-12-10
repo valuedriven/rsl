@@ -7,7 +7,7 @@ import json
 import urllib.parse
 import uuid
 
-from ... import doi as _doi
+from ...dominio.comum import normaliza
 from ...erros import DadosInvalidos, FonteExterna
 from .cliente import POR_PAGINA, Conflito, sem_espera
 from .item import doi_do_item, rotulo_do_item
@@ -391,7 +391,7 @@ def procura_doi(cliente, biblioteca, doi):
     """Os itens de topo da biblioteca com o DOI, pela via do cliente: um pedido por página,
     com `q` e `qmode=everything`. Como `q` busca por trecho, só conta o item cujo DOI
     normalizado (campo DOI ou linha `DOI:` do extra) é o procurado."""
-    alvo = _doi.normaliza(doi)
+    alvo = normaliza(doi)
     achados, inicio, total = [], 0, None
     while total is None or inicio < total:
         caminho = (f"{biblioteca}/items/top?"
@@ -438,7 +438,7 @@ def cria_item(cliente, biblioteca, dado, rotulo, feitas):
         motivo = (falha or {}).get("message", "") if isinstance(falha, dict) else falha
         interrompe(feitas, f"item de {rotulo} não criado"
                             + (f": {motivo}" if motivo else " (resposta sem `successful`)"))
-    feitas.append({"campos": {"doi": _doi.normaliza(dado.get("DOI")), "chave_item": chave}})
+    feitas.append({"campos": {"doi": normaliza(dado.get("DOI")), "chave_item": chave}})
     print(f"  criado: {rotulo} → item {chave}")
     if h.get("backoff") or h.get("retry-after"):
         interrompe(feitas, f"pedido de espera do Zotero depois da criação do item de {rotulo}")

@@ -18,7 +18,6 @@ Ao fim, lista as palavras candidatas (`flexao.relatos_de_contagem`).
 import pathlib
 import re
 
-from .. import gramatica as G
 from .. import adaptadores as A
 from ..arquivos import TOMLDecodeError, grava_varios, le_toml
 from ..erros import DadosInvalidos, Uso
@@ -132,7 +131,7 @@ def _listas(ctx, sigla):
 
 def _numero_do_quadro(ctx, d):
     """{(faceta): conjunto de formas normalizadas do quadro, com as de número}."""
-    from ..flexao import Indecidivel, formas, le_excecoes          # noqa: PLC0415
+    from ..dominio.termos import Indecidivel, formas, le_excecoes          # noqa: PLC0415
     exc = le_excecoes(ctx)
     saida = {}
     for f in d["tabelas"]:
@@ -234,7 +233,7 @@ def cmd_migrar(ctx, a, emite=print):
               "--de-validacao <arquivo> --de-flexoes <arquivo> --gravar`.")
         ctx = ctx.com_validacao(R.Textos(consultas, termos))
     try:
-        from ..flexao import relatos_de_contagem                     # noqa: PLC0415
+        from ..dominio.termos import relatos_de_contagem                     # noqa: PLC0415
         for tipo, texto in relatos_de_contagem(ctx, d):
             if tipo == "candidata":
                 emite(f"  PALAVRA CANDIDATA: {texto}")

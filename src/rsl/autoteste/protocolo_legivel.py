@@ -17,7 +17,12 @@ import tempfile
 import tomllib
 
 from .. import coerencia as CO
-from .. import gramatica as G
+from ..dominio import SECOES_LEGIVEIS
+from ..dominio.criterios import T_C_CRITERIOS
+from ..dominio.esquema import CHAVES_PROTOCOLO
+from ..dominio.fontes import T_F_BASES
+from ..dominio.procedimentos import T_P_PROCEDIMENTOS
+from ..dominio.questoes import T_Q_FACETAS
 from .. import protocolo_legivel as PL
 from .. import arquivos as A
 from ..config import Configuracao
@@ -82,7 +87,7 @@ def conteudo(ctx, g):
 
     dados = PL.dados_do_protocolo(textos)
     posicoes, achado = [], True
-    for nivel, titulo, chave, _ in G.SECOES_LEGIVEIS:
+    for nivel, titulo, chave, _ in SECOES_LEGIVEIS:
         cabecalho = f"{'#' * nivel} {titulo}"
         i = next((k for k, x in enumerate(linhas) if x == cabecalho), None)
         if i is None:
@@ -97,17 +102,17 @@ def conteudo(ctx, g):
 
     # Cada texto dos arquivos está no documento (a tabela escapa a barra e junta as quebras).
     corpo = " ".join(gerado.split())
-    faltam = [v for c in G.CHAVES_PROTOCOLO for v in _valores(dados[c])
+    faltam = [v for c in CHAVES_PROTOCOLO for v in _valores(dados[c])
               if " ".join(v.split()).replace("|", "\\|") not in corpo]
     g.testa("todo texto dos oito arquivos está no protocolo legível", not faltam,
             f"ausentes: {[x[:40] for x in faltam[:5]]}")
 
     # Uma linha de tabela por item de cada tabela do protocolo.
     contagens = {
-        G.T_Q_FACETAS.exibicao: (len(dados["questoes"]["facetas"]), "| FCT"),
-        G.T_C_CRITERIOS.exibicao: (len(dados["criterios"]["criterios"]), "| CE"),
-        G.T_F_BASES.exibicao: (len(dados["fontes"]["bases"]), "| BD"),
-        G.T_P_PROCEDIMENTOS.exibicao: (len(dados["procedimentos"]["procedimentos"]), "| P"),
+        T_Q_FACETAS.exibicao: (len(dados["questoes"]["facetas"]), "| FCT"),
+        T_C_CRITERIOS.exibicao: (len(dados["criterios"]["criterios"]), "| CE"),
+        T_F_BASES.exibicao: (len(dados["fontes"]["bases"]), "| BD"),
+        T_P_PROCEDIMENTOS.exibicao: (len(dados["procedimentos"]["procedimentos"]), "| P"),
     }
     for nome, (esperado, prefixo) in contagens.items():
         lidas = _linhas_da_tabela(linhas, nome, prefixo)
@@ -115,7 +120,7 @@ def conteudo(ctx, g):
                 f"{lidas} linhas, esperado {esperado}")
 
     # Nenhum caminho configurado: o documento nomeia chaves.
-    caminhos = [ctx.config.valor(f"protocolo.{c}") for c in G.CHAVES_PROTOCOLO]
+    caminhos = [ctx.config.valor(f"protocolo.{c}") for c in CHAVES_PROTOCOLO]
     caminhos.append(ctx.config.valor(PL.CHAVE))
     achados = [c for c in caminhos if c in gerado]
     g.testa("o protocolo legível não contém caminho configurado", not achados, f"{achados}")

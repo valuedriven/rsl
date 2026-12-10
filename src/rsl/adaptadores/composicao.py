@@ -9,12 +9,12 @@ import itertools
 import re
 import string
 
-from .. import gramatica as G
+from ..dominio.controle_terminologico import LINHAS, MARCADOR_DOI
+from ..dominio.expressoes import I_EB, PAPEL_CONTROLE, PAPEL_EXECUTADA
 from . import esquema as A
 from ..erros import ProtocoloInvalido, Reprovado
-from ..flexao import Indecidivel, formas, formas_de_numero, le_excecoes
+from ..dominio.termos import Indecidivel, formas, formas_de_numero, le_excecoes
 from ..geracao import idiomas_do_termo, string_generica
-from ..leitura import LINHAS
 from ..markdown import normaliza_termo
 from .capacidades import _exige_capacidade, mensagem_sem_lastro
 
@@ -92,7 +92,7 @@ def grupo_de_dois(modelo, sementes):
     """
     incluidas = [s for s in sementes if str(s.get("doi") or "").strip()]
     sem_doi = [s for s in sementes if not str(s.get("doi") or "").strip()]
-    texto = "(" + " OR ".join(modelo.replace(G.MARCADOR_DOI, str(s["doi"]).strip())
+    texto = "(" + " OR ".join(modelo.replace(MARCADOR_DOI, str(s["doi"]).strip())
                               for s in incluidas) + ")"
     return texto, incluidas, sem_doi
 
@@ -234,10 +234,10 @@ class Composicao:
         if declarado:
             return declarado
         p = self.d["papeis"]
-        if ident == p[G.PAPEL_EXECUTADA]:
-            return G.PAPEL_EXECUTADA
-        if ident == p[G.PAPEL_CONTROLE]:
-            return G.PAPEL_CONTROLE
+        if ident == p[PAPEL_EXECUTADA]:
+            return PAPEL_EXECUTADA
+        if ident == p[PAPEL_CONTROLE]:
+            return PAPEL_CONTROLE
         if ident in p["especificas"]:
             return "fidelidade"
         return "derivada"
@@ -339,7 +339,7 @@ class Composicao:
 
     def _curada(self, ident):
         return self.fonte["dado"]["execucao"]["forma"] == "curada" and \
-            ident == self.d[G.PAPEL_EXECUTADA]
+            ident == self.d[PAPEL_EXECUTADA]
 
     def _expressao(self, ident):
         estatuto = self.estatuto(ident)
@@ -350,7 +350,7 @@ class Composicao:
                           "texto": c["consulta"], "termos": None, "facetas": c["facetas"]}
                          for n, c in enumerate(self.fonte["dado"]["curadas"], 1)]
             return {"id": ident, "estatuto": estatuto, "consultas": consultas}
-        n = ident[len(G.I_EB.prefixo):]
+        n = ident[len(I_EB.prefixo):]
         consultas = []
         for letra, rotulo, ancoras, outros in self._combinacoes(ident):
             consultas += self._particiona(ident, n, letra, rotulo, ancoras, outros)
