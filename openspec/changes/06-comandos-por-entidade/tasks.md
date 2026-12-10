@@ -27,7 +27,7 @@ nenhum fica pela metade entre sessões. Não se tocam `openspec/changes/archive/
 
 ## 2. Nomes, atributos e opções (D1, D2, D4, D6)
 
-- [ ] 2.0 Conferir o inventário da repartição (design, D2) contra o código no início do
+- [x] 2.0 Conferir o inventário da repartição (design, D2) contra o código no início do
   apply: toda conferência chamada por `coerencia.conferir`, `coerencia.relatos` e
   `dados.conferir_dados` tem uma linha na tabela. Conferência nova ou sem linha volta ao
   pesquisador antes de 2.1.
