@@ -188,7 +188,7 @@ panorama a relacione ou reprove.
 
 #### Scenario: Template expandido
 - **WHEN** `[execucao] buscas` traz `{sigla}`
-- **THEN** o panorama lista, por base da tabela do protocolo, os quatro arquivos da pasta
+- **THEN** o panorama lista, por base da tabela do protocolo, os cinco arquivos da pasta
   da base
 
 ### Requirement: Autoteste do panorama

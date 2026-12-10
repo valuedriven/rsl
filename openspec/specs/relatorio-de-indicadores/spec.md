@@ -20,7 +20,7 @@ Em seguida SHALL calcular os indicadores, imprimi-los e gravar o relatório em
 `[saidas] indicadores`, de forma atômica. Sem sigla, cobre todas as bases da tabela do
 protocolo e a união. Com sigla, só a base. O comando MUST NOT acessar fonte externa além do
 Zotero. Ele lê também:
-- o registro das execuções;
+- os `execucoes.toml` das pastas das bases (`[execucao] buscas`);
 - o arquivo de sementes;
 - a amostra classificada.
 

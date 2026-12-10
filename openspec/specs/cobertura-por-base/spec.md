@@ -163,12 +163,12 @@ base, nomeando expressão e termo.
 ### Requirement: Verificação por medição remete a execução registrada
 Toda citação de execução ou de sondagem na fonte do procedimento SHALL ter a forma `BDn/<id>`
 (no texto, `(BDn/<id>)`), com o `BDn` da própria base. Isso vale para o texto dos campos de
-`[prosa]` e dos demais campos. Também SHALL estar nessa forma toda menção ao arquivo de
-registro das execuções.
+`[prosa]` e dos demais campos. Também SHALL estar nessa forma toda menção ao `execucoes.toml`
+da pasta da base.
 
 A citação cujo `id` não tem a forma de resultado de sondagem que a gramática declara é
-citação de execução, e SHALL resolver só em `bases.BDn.execucoes` do registro das execuções
-(`[execucao] registro`); ela MUST NOT ser procurada no bloco de resultados das sondagens. A
+citação de execução, e SHALL resolver só nas `[[execucoes]]` do `execucoes.toml` da base
+(`[execucao] buscas`); ela MUST NOT ser procurada no bloco de resultados das sondagens. A
 citação de sondagem resolve no `sondagens.toml` da base (`sondagens-por-base` e "Citação de
 sondagem resolve no arquivo de sondagens").
 
@@ -176,7 +176,7 @@ A conferência dos arquivos alimentados MUST reprovar, só naquela base, nomeand
 campo ou a linha e a referência, nestes casos:
 - falta o identificador;
 - o `BDn` é de outra base;
-- o `id` de execução não existe em `bases.BDn.execucoes` do registro das execuções.
+- o `id` de execução não existe nas `[[execucoes]]` do `execucoes.toml` da base.
 
 #### Scenario: Citação sem identificador de execução
 - **WHEN** `[prosa] notas_sintaxe` da WoS diz "medido em (BD1)", sem o `id`
@@ -184,7 +184,7 @@ campo ou a linha e a referência, nestes casos:
   identificador, e as demais bases não são afetadas
 
 #### Scenario: Citação em prosa
-- **WHEN** `[prosa] notas_execucao` da Scopus diz "medido, ver `[execucao] registro`"
+- **WHEN** `[prosa] notas_execucao` da Scopus diz "medido, ver o `execucoes.toml` da base"
 - **THEN** `dados validar` reprova a Scopus pela falta do identificador, e as demais bases
   não são afetadas
 
@@ -210,17 +210,16 @@ campo ou a linha e a referência, nestes casos:
   sondagens
 
 #### Scenario: Registro ausente
-- **WHEN** a prosa cita uma execução e o arquivo de `[execucao] registro` não existe
-- **THEN** `dados validar` reprova aquela base pela citação sem lastro, além de relatar o
-  arquivo ausente
+- **WHEN** a prosa cita uma execução e o `execucoes.toml` da base não existe
+- **THEN** `dados validar` reprova aquela base pela citação sem lastro
 
 #### Scenario: Elemento não verificado
 - **WHEN** o elemento tem situação `nao_verificado` e nenhuma prosa cita o registro
 - **THEN** essa dimensão não reprova
 
 #### Scenario: Citação válida
-- **WHEN** a prosa da WoS cita `BD1/expressão de controle-near` e o registro das execuções tem esse `id` em
-  `bases.BD1.execucoes`
+- **WHEN** a prosa da WoS cita `BD1/expressão de controle-near` e o `execucoes.toml` da base
+  tem esse `id` em `[[execucoes]]`
 - **THEN** essa dimensão não reprova
 
 ### Requirement: Autoteste prova a reprovação da verificação sem lastro
@@ -234,7 +233,7 @@ o registro das execuções, esses casos SHALL constar como não executados, com 
 - **THEN** a conferência da WoS reprova e as das demais bases não reprovam
 
 #### Scenario: Registro ausente no autoteste
-- **WHEN** o autoteste roda sem o arquivo de `[execucao] registro`
+- **WHEN** o autoteste roda sem `execucoes.toml` nas pastas das bases
 - **THEN** os casos desta exigência constam como não executados e não contam como
   resultado esperado
 
@@ -484,10 +483,10 @@ cenários.
 - **THEN** `dados validar` reprova a ERIC pela citação sem lastro
 
 #### Scenario: Registro das execuções ausente
-- **WHEN** o arquivo de `[execucao] registro` não existe e toda citação de sondagem da prosa resolve
+- **WHEN** nenhuma base tem `execucoes.toml` e toda citação de sondagem da prosa resolve
   no bloco de resultados da base
-- **THEN** nenhuma citação de sondagem reprova; a falta do registro das execuções é problema
-  do registro, relatado por ele
+- **THEN** nenhuma citação de sondagem reprova; a ausência do registro das execuções não
+  reprova
 
 ### Requirement: Cobertura confere as classes de derivação
 Para cada classe declarada em `[cobertura] derivacoes`, a conferência SHALL recalcular, a
