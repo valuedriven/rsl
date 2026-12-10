@@ -5,6 +5,7 @@ O arquivo é editado pelo pesquisador; nenhum subcomando o grava. A validação 
 """
 
 from ..dominio.esquema import AVALIACAO, CampoFonte, OPCIONAL, TabelaFonte
+from .. import tabela_de_comandos as _T
 
 # ================================================================ arquivo de avaliação
 # A rubrica e o grafo do projeto, localizados por `[gestao] avaliacao`. O arquivo é
@@ -63,10 +64,11 @@ CampoFonte(T_ARESTAS, "verificacao", "texto",
                      "que revisa a aresta manual")
 D_ACAO_ARESTA = CampoFonte(T_ARESTAS, "acao", "texto",
                            dominio=("regenerar", "remedir", "revisar"))
-# Conjunto fechado dos comandos de regeneração: subcomandos que gravam saída de geração só
-# com `--gravar` (sem ele, ensaio) e não acessam rede. `termos validar --gravar` fica fora:
-# aplica ao quadro decisão do pesquisador, não regenera.
-COMANDOS_DE_REGENERACAO = ("strings gerar", "base gerar", "catalogo gerar")
+# Conjunto fechado dos comandos de regeneração: os que a tabela marca `regenera` (gravam
+# saída de geração só com `--gravar`, sem acesso à rede). `termos validar --gravar` fica fora:
+# aplica ao quadro decisão do pesquisador, não regenera. Derivado da tabela, o nome não pode
+# divergir dela.
+COMANDOS_DE_REGENERACAO = _T.regeneracao()
 C_COMANDO_ARESTA = CampoFonte(
     T_ARESTAS, "comando", "texto", OPCIONAL,
     descricao=f"só em aresta `construcao` com ação `regenerar`: o subcomando do rsl que "

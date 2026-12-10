@@ -119,6 +119,11 @@ DECLARACOES = {
 # lista se esvazia em 2.2, e aí a divergência passa a reprovar.
 DIVERGENCIAS_CONHECIDAS = frozenset({"--retorno", "--exportacao", "--lote"})
 
+# Dívida da task 2.3: comandos que gravam em fonte do projeto ou no Zotero sem `--gravar`.
+# Enquanto estiverem aqui, a conferência de construção os aprova; a lista se esvazia em 2.3,
+# e aí o caso passa a reprovar.
+ESCRITA_SEM_GRAVAR = frozenset({"sondagem executar", "execucoes importar", "base iniciar"})
+
 
 @dataclasses.dataclass(frozen=True)
 class Opcao:
@@ -162,8 +167,8 @@ class Comando:
     posicionais: tuple = ()
     opcoes: tuple = ()
     exclusivos: tuple = ()
-    atributos: tuple = ()
     grava: bool = False
+    regenera: bool = False
 
     @property
     def caminho(self):
@@ -462,7 +467,7 @@ COMANDOS = (
             "geracao", "cmd_gerar",
             opcoes=(op("gravar", "substitui só as células de string da tabela do protocolo, de "
                        "forma atômica; recusado se o quadro tiver termo em duas facetas"),),
-            grava=True),
+            grava=True, regenera=True),
     Comando("catalogo", "gerar",
             "deriva do guia de procedimentos o catálogo de skills e "
             "comandos por passo, imprime-o e confere as citações, a cobertura, a contagem "
@@ -473,7 +478,7 @@ COMANDOS = (
                    "recusado se alguma conferência reprovar"),
                 op("json", "emite o catálogo e os problemas em JSON"),
             ),
-            grava=True),
+            grava=True, regenera=True),
     Comando("sementes", "sincronizar",
             "o arquivo de sementes comanda a coleção de "
             "sementes do Zotero: compara os dois e imprime o plano por semente e por item — "
@@ -521,8 +526,7 @@ COMANDOS = (
                 op("data-hora", "data e hora da submissão, ISO 8601; obrigatória com resultado, "
                    "sem padrão"),
                 op("force"),
-            ),
-            grava=True),
+            )),
     Comando("fidelidade", "medir", "compara o conjunto derivado com a execução direta",
             "busca.fidelidade", "cmd_fidelidade",
             posicionais=(
@@ -588,7 +592,7 @@ COMANDOS = (
             "adaptador.toml, sondagens.toml e estrategia.toml, o derivável preenchido e os "
             "campos não deriváveis marcados PENDENTE; não cria o procedimento.md e não "
             "sobrescreve pasta existente", "adaptadores", "cmd_iniciar",
-            posicionais=(Posicional("sigla", "BASE", ""),)),
+            posicionais=(Posicional("sigla", "BASE", ""),), grava=True),
     Comando("sondagem", "executar",
             "sem --retorno, imprime o roteiro completo da sondagem "
             "SDn da base BASE, com o resultado registrado vigente, e nada grava; com "
@@ -654,7 +658,7 @@ COMANDOS = (
                    "as fontes; recusado com leitura reprovada, flexão indecidível ou "
                    "fonte alterada durante a execução"),
             ),
-            grava=True),
+            grava=True, regenera=True),
     Comando("execucoes", "importar",
             "importa a exportação de uma execução para a coleção da "
             "execução no Zotero, grava o cache e registra a execução; confere o retorno "
@@ -802,6 +806,11 @@ COMANDOS = (
 # por definição e é quem grava o instantâneo; o autoteste injeta o documento em memória.
 SEM_COPIA = frozenset({("sementes", "sincronizar"), ("autoteste", "executar"),
                        ("corpus", "contar")})
+
+
+def regeneracao(comandos=COMANDOS):
+    """Os caminhos dos comandos marcados como regeneração segura de saída de geração."""
+    return tuple(c.caminho for c in comandos if c.regenera)
 
 
 def executa(modulo, funcao, contexto=True):

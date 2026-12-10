@@ -18,7 +18,7 @@ nenhum fica pela metade entre sessões. Não se tocam `openspec/changes/archive/
   `src/rsl/autoteste/` importa `__main__`, que `catalogo gerar` sem `--gravar` não mostra
   nenhuma diferença, e que `dependencias atualizar` sem `--gravar` lista os mesmos comandos
   de antes.
-- [ ] 1.3 Levar a conferência de construção para a tabela: componente fora da lista,
+- [x] 1.3 Levar a conferência de construção para a tabela: componente fora da lista,
   atributo sem exclusividade, mesma opção com duas declarações e comando que grava sem
   `--gravar`. `COMANDOS_DE_REGENERACAO` e o mapa `COMANDOS` de `avaliacao/registro.py` passam
   a ser conferidos contra a tabela (D6): aresta de regeneração com comando que a tabela não
