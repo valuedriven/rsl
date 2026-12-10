@@ -12,7 +12,6 @@ from dataclasses import dataclass, field
 
 from .. import gramatica as G
 from ..arquivos import TOMLDecodeError, le_toml
-from ..config import RAIZ, relativo
 from ..erros import DadosInvalidos, ProtocoloInvalido
 from ..gramatica import valida_esquema
 from . import etapa as E
@@ -122,7 +121,7 @@ def carrega_texto(texto, caminho=""):
 
 def carrega(ctx):
     caminho = ctx.config.caminho("gestao.avaliacao")
-    return carrega_texto(ctx.texto_avaliacao, relativo(caminho))
+    return carrega_texto(ctx.texto_avaliacao, ctx.config.relativo(caminho))
 
 
 # ----------------------------------------------------------------------- regras
@@ -204,7 +203,7 @@ def regra_componentes(ctx, d, rubrica, ligada=True):
             modulo = c.get("modulo")
             if not modulo:
                 problemas.append(f"componente de código {ident!r} sem `modulo`")
-            elif not (RAIZ / "src" / modulo).exists():
+            elif not (ctx.config.raiz / "src" / modulo).exists():
                 problemas.append(f"componente de código {ident!r}: módulo {modulo!r} não "
                                  f"existe em src/")
         if fonte == "artefato":
@@ -219,7 +218,7 @@ def regra_componentes(ctx, d, rubrica, ligada=True):
                 alvos = _expande_caminho(valor, d)
                 if c.get("estado") == "procedimento":
                     alvos = [f"{x}/{G.arquivo('procedimento')}" for x in alvos]
-                if not all((RAIZ / x).exists() for x in alvos):
+                if not all((ctx.config.raiz / x).exists() for x in alvos):
                     problemas.append(f"componente de artefato {ident!r}: o caminho da chave "
                                      f"{chave!r} não existe")
     return problemas
@@ -296,7 +295,7 @@ def regra_arestas(ctx, rubrica, d=None, ligada=True):
                     problemas.append(f"aresta {a.de} → {a.para}: verificação "
                                      f"{a.verificacao!r} é {v.tipo!r}, e a aresta manual "
                                      f"exige uma verificação manual ou uma skill")
-                elif v is None and not (RAIZ / ".agents" / "skills"
+                elif v is None and not (ctx.config.raiz / ".agents" / "skills"
                                         / a.verificacao).is_dir():
                     problemas.append(f"aresta {a.de} → {a.para}: skill {a.verificacao!r} "
                                      f"não existe")

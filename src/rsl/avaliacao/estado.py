@@ -11,7 +11,6 @@ import re
 
 from .. import config as _config
 from .. import gramatica as G
-from ..config import relativo
 from ..erros import ConfiguracaoInvalida, DadosInvalidos, ProtocoloInvalido
 from ..saida import Saida, mais_grave
 from . import etapa as E
@@ -86,9 +85,9 @@ def artefatos(ctx, d=None):
                 # A pasta de cada base: os quatro arquivos de nome fixo, um item cada.
                 for nome in nomes:
                     for arq in G.NOMES_DA_PASTA:
-                        p = _config.RAIZ / nome / arq
+                        p = cfg.raiz / nome / arq
                         saida.append({"secao": secao, "chave": completo, "rotulo": arq,
-                                      "caminho": relativo(p), "estado": _status(p),
+                                      "caminho": cfg.relativo(p), "estado": _status(p),
                                       "consequencia": CONSEQUENCIA[secao]})
                 continue
             for nome in nomes:
@@ -100,9 +99,9 @@ def artefatos(ctx, d=None):
                     continue
                 if secao == "saidas" and chave != "pasta":
                     nome = f"{cfg.valor('saidas.pasta')}/{nome}"
-                p = _config.RAIZ / nome
+                p = cfg.raiz / nome
                 saida.append({"secao": secao, "chave": completo, "rotulo": chave,
-                              "caminho": relativo(p), "estado": _status(p),
+                              "caminho": cfg.relativo(p), "estado": _status(p),
                               "consequencia": CONSEQUENCIA[secao]})
     return saida
 
@@ -130,7 +129,7 @@ def execucoes(ctx, d=None):
     caminho = cfg.caminho("execucao.registro")
     dado, erro = _le_toml(caminho)
     if erro:
-        return {"estado": erro, "caminho": relativo(caminho), "itens": [], "por_base": {}}
+        return {"estado": erro, "caminho": cfg.relativo(caminho), "itens": [], "por_base": {}}
     from ..busca import Busca                                      # noqa: PLC0415
     from ..busca.registro import consultas_todas, versao_ativa      # noqa: PLC0415
     ativas, _, _, _ = versao_ativa(consultas_todas(Busca(ctx), dado))
@@ -151,7 +150,7 @@ def execucoes(ctx, d=None):
                     "retorno": e.get("retorno"), "registros_lidos": e.get("registros_lidos"),
                     "duplicatas_removidas": e.get("duplicatas_removidas"),
                     "cache": "presente" if cache.exists() else "ausente",
-                    "cache_caminho": relativo(cache)}
+                    "cache_caminho": cfg.relativo(cache)}
             itens.append(item)
             k = por_base.setdefault(sigla, {"execucoes": 0, "identificados": 0,
                                             "duplicatas": 0, "unicos": 0})
@@ -159,7 +158,7 @@ def execucoes(ctx, d=None):
             k["identificados"] += int(e.get("retorno") or 0)
             k["duplicatas"] += int(e.get("duplicatas_removidas") or 0)
             k["unicos"] = max(0, k["identificados"] - k["duplicatas"])
-    return {"estado": "presente", "caminho": relativo(caminho), "itens": itens,
+    return {"estado": "presente", "caminho": cfg.relativo(caminho), "itens": itens,
             "por_base": por_base}
 
 
@@ -186,8 +185,8 @@ def pendencias_registradas(ctx):
     caminho = cfg.caminho("gestao.pendencias")
     dado, erro = _le_json(caminho)
     if erro:
-        return {"arquivo": relativo(caminho), "itens": [], "estado": erro,
-                "origem": relativo(caminho)}
+        return {"arquivo": cfg.relativo(caminho), "itens": [], "estado": erro,
+                "origem": cfg.relativo(caminho)}
     itens = []
     for p in (dado or {}).get("pendencias", []):
         if not isinstance(p, dict):
@@ -195,8 +194,8 @@ def pendencias_registradas(ctx):
         itens.append({"id": p.get("id"), "categoria": p.get("categoria"),
                       "descricao": p.get("descricao"), "origem": p.get("origem"),
                       "bloqueia": p.get("bloqueia")})
-    return {"arquivo": relativo(caminho), "itens": itens, "estado": "presente",
-            "origem": relativo(caminho)}
+    return {"arquivo": cfg.relativo(caminho), "itens": itens, "estado": "presente",
+            "origem": cfg.relativo(caminho)}
 
 
 def pendencias_artefatos(ctx):

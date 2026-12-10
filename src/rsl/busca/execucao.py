@@ -9,7 +9,6 @@ import pathlib
 
 from ..integracoes.zotero import biblioteca as ZB
 from ..arquivos import TOMLDecodeError, le_toml
-from ..config import RAIZ, relativo
 from ..erros import DadosInvalidos, ErroRSL, FonteExterna, Recusas, Reprovado, Uso
 from ..adaptadores import da_base
 from ..saida import Saida
@@ -185,7 +184,7 @@ def cmd_expurgar(ctx, a):
     alvo = {par for par, _ in pares}
     _, vencidas, _, _ = versao_ativa(todas)
     vencidas = [c for c in vencidas if (c.get("base"), c.get("expressao")) in alvo]
-    print(f"Expurgo das versões — {relativo(b.registro)}")
+    print(f"Expurgo das versões — {b.config.relativo(b.registro)}")
     if not vencidas:
         print("Nenhuma execução vencida no escopo; nada a expurgar.")
         return Saida.OK
@@ -344,7 +343,7 @@ def _pares_do_registro(b, dado, base=None, expressao=None):
     if not todas:
         alvo = " ".join(x for x in (sigla, id_expr) if x) or "o registro"
         raise DadosInvalidos(f"{alvo}: nenhuma execução registrada em "
-                             f"{relativo(b.registro)}")
+                             f"{b.config.relativo(b.registro)}")
     pares = {}
     for c in todas:
         pares.setdefault((c.get("base"), c.get("expressao")), []).append(c)
@@ -379,7 +378,7 @@ def cmd_versoes(ctx, a):
     expurgadas = [c for c in expurgadas if (c.get("base"), c.get("expressao")) in alvo]
     sem_ativa = {par: x for par, x in sem_ativa.items() if par in alvo}
 
-    print(f"Versões das execuções — {relativo(b.registro)}")
+    print(f"Versões das execuções — {b.config.relativo(b.registro)}")
     divergencias = []
     for (base, expressao), execucoes in pares:
         at, ve, ex, sem = _versao_do_par(execucoes)
@@ -542,10 +541,10 @@ def importa_preparada(b, p):
     dado = _registro_ou_novo(b)
     item = dado.setdefault("bases", {}).setdefault(bd, {"base": nome, "execucoes": []})
     if not isinstance(item, dict):
-        raise DadosInvalidos(f"{relativo(b.registro)}: a base {bd} não é um objeto")
+        raise DadosInvalidos(f"{b.config.relativo(b.registro)}: a base {bd} não é um objeto")
     execucoes = item.setdefault("execucoes", [])
     if not isinstance(execucoes, list):
-        raise DadosInvalidos(f"{relativo(b.registro)}: {bd} sem a lista `execucoes`")
+        raise DadosInvalidos(f"{b.config.relativo(b.registro)}: {bd} sem a lista `execucoes`")
     achado = next((e for e in execucoes
                    if isinstance(e, dict) and e.get("identificador") == ident), None)
     if achado and int(achado.get("duplicatas_removidas") or 0) > 0:
@@ -594,7 +593,7 @@ def importa_preparada(b, p):
     recalcula_par(dado, bd, id_expr)
     _grava_registro(b, dado)
 
-    print(f"Execução registrada em {relativo(b.registro)}:\n"
+    print(f"Execução registrada em {b.config.relativo(b.registro)}:\n"
           f"  {bd} {achado['id']} — {nome} {id_expr} em {p['agora']}\n"
           f"  identificador {ident}; coleção Zotero {colecao or '— (sem exportação)'}\n"
           f"  retorno declarado {p['retorno']}, registros lidos {p['lidos']} — {p['status']}")
@@ -782,7 +781,7 @@ def obter(b, base, expressao, execucao=None):
     cliente = b.ctx.integracoes.zotero()
     consulta = {**c, "base": sigla, "exportacao": _cache(b, sigla, ident)}
     n, _ = baixa_execucao(b, consulta, cliente)
-    print(f"Cache recomposto: {relativo(_cache(b, sigla, ident))} — {n} registros "
+    print(f"Cache recomposto: {b.config.relativo(_cache(b, sigla, ident))} — {n} registros "
           f"({len(c.get('duplicatas') or [])} movido(s) pela deduplicação).")
     return Saida.OK
 

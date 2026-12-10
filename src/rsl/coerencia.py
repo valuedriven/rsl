@@ -9,6 +9,7 @@ conferidas. O procedimento gravado é saída: confere-se por igualdade com a ger
 """
 
 import functools
+import pathlib
 import re
 
 from . import config as _config
@@ -350,9 +351,9 @@ def problemas_protocolo_legivel(ctx, ligada=True):
 LITERAL_FORA = (".gitignore", "openspec/changes/")
 
 
-def _ignorados():
+def _ignorados(raiz):
     """Os padrões do `.gitignore` da raiz (sem comentário, linha vazia nem negação)."""
-    arq = _config.RAIZ / ".gitignore"
+    arq = raiz / ".gitignore"
     if not arq.is_file():
         return []
     linhas = [x.strip() for x in arq.read_text(encoding="utf-8").splitlines()]
@@ -433,7 +434,7 @@ def _padroes_retirados(d):
     return saida
 
 
-def arquivos_versionados():
+def arquivos_versionados(raiz=None):
     """Caminhos (relativos à raiz) dos arquivos do repositório: a árvore da raiz, sem `.git` e
     sem o que o `.gitignore` da raiz ignora (padrão por nome ou por pasta, com `*`). Percorre
     o sistema de arquivos, sem subprocesso: o arquivo novo, ainda não adicionado ao git, também
@@ -441,9 +442,10 @@ def arquivos_versionados():
     import fnmatch                                                 # noqa: PLC0415
     import os                                                      # noqa: PLC0415
     import re                                                      # noqa: PLC0415
+    base = pathlib.Path(raiz) if raiz is not None else _config.RAIZ
     # Cada padrão: (só pasta, casa o caminho inteiro em vez do nome, casamento compilado).
     padroes = []
-    for pad in _ignorados():
+    for pad in _ignorados(base):
         so_pasta = pad.endswith("/")
         pad = pad.rstrip("/")
         padroes.append((so_pasta, "/" in pad,
@@ -458,9 +460,9 @@ def arquivos_versionados():
                 return True
         return False
     saida = []
-    raiz = str(_config.RAIZ)
-    for atual, pastas, nomes in os.walk(raiz):
-        relativo = os.path.relpath(atual, raiz).replace(os.sep, "/")
+    raiz_txt = str(base)
+    for atual, pastas, nomes in os.walk(raiz_txt):
+        relativo = os.path.relpath(atual, raiz_txt).replace(os.sep, "/")
         prefixo = "" if relativo == "." else relativo + "/"
         pastas[:] = sorted(p for p in pastas
                            if p != ".git" and not ignorado(prefixo + p, True))
@@ -503,11 +505,11 @@ def problemas_caminho_literal(cfg, d=None, ligada=True, arquivos=None):
     if not padroes:
         return []
     saida = []
-    for rel in (arquivos_versionados() if arquivos is None else arquivos):
+    for rel in (arquivos_versionados(cfg.raiz) if arquivos is None else arquivos):
         if rel == cfg.nome or rel == _config.NOME or any(
                 rel == f or rel.startswith(f) for f in LITERAL_FORA):
             continue
-        arq = _config.RAIZ / rel
+        arq = cfg.raiz / rel
         try:
             texto = arq.read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError):
@@ -546,12 +548,12 @@ def fora_da_pasta(ctx, d):
         for caminho in (bruta or {}).get("estranhos", []):
             saida.append((b["sigla"], caminho))
     raiz = ctx.config.raiz_das_buscas()
-    pasta = _config.RAIZ / raiz if raiz is not None else None
+    pasta = ctx.config.raiz / raiz if raiz is not None else None
     if pasta is not None and pasta.is_dir():
         siglas = {b["sigla"] for b in d["bases"]}
         for x in sorted(pasta.iterdir()):
             if not (x.is_dir() and x.name in siglas):
-                saida.append((None, _config.relativo(x) + ("/" if x.is_dir() else "")))
+                saida.append((None, ctx.config.relativo(x) + ("/" if x.is_dir() else "")))
     return saida
 
 
@@ -839,15 +841,15 @@ def imprime_relatos(ctx):
         print("RELATOS (não reprovam):")
         for x in linhas_:
             print("  -", x)
-        A.imprime_orientacao(linhas_)
+        A.imprime_orientacao(linhas_, ctx.config)
         print()
 
 
-def imprime_problemas(problemas):
+def imprime_problemas(problemas, cfg):
     print("PROBLEMAS:")
     for p in problemas:
         print("  -", p)
-    A.imprime_orientacao(problemas)
+    A.imprime_orientacao(problemas, cfg)
 
 
 def cmd_conferir(ctx, a=None):
@@ -855,7 +857,7 @@ def cmd_conferir(ctx, a=None):
     resultado = conferir(ctx)
     imprime_relatos(ctx)
     if resultado:
-        imprime_problemas(resultado)
+        imprime_problemas(resultado, ctx.config)
         return resultado.codigo
     print("Documento na forma esperada.\n")
     print(relatorio(ctx, ctx.protocolo()))

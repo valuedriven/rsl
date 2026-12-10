@@ -40,6 +40,8 @@ def caminho_literal(ctx, g):
     endereco = "https://exemplo.org/" + cfg.valor("relato.protocolo")
     with tempfile.TemporaryDirectory() as tmp:
         raiz = pathlib.Path(tmp)
+        cfg = Configuracao(ctx.config.com("protocolo.guia", ensaio), ctx.config.arquivo,
+                           raiz=raiz)
         (raiz / "a.md").write_text(f"linha 1\nver {ensaio} para o guia\n", encoding="utf-8")
         (raiz / "b.md").write_text("ver `[protocolo] guia` para o guia\n", encoding="utf-8")
         (raiz / "m.md").write_text(
@@ -53,15 +55,10 @@ def caminho_literal(ctx, g):
         (raiz / cfg.nome).write_text(f"guia = {ensaio}\n", encoding="utf-8")
         (raiz / "openspec" / "changes").mkdir(parents=True)
         (raiz / "openspec" / "changes" / "c.md").write_text(f"{ensaio}\n", encoding="utf-8")
-        original = C.RAIZ
-        C.RAIZ = raiz
-        try:
-            arquivos = ["a.md", "b.md", "m.md", "r.md", "n.md", cfg.nome,
-                        "openspec/changes/c.md"]
-            achados = CO.problemas_caminho_literal(cfg, d, arquivos=arquivos)
-            desligada = CO.problemas_caminho_literal(cfg, d, ligada=False, arquivos=arquivos)
-        finally:
-            C.RAIZ = original
+        arquivos = ["a.md", "b.md", "m.md", "r.md", "n.md", cfg.nome,
+                    "openspec/changes/c.md"]
+        achados = CO.problemas_caminho_literal(cfg, d, arquivos=arquivos)
+        desligada = CO.problemas_caminho_literal(cfg, d, ligada=False, arquivos=arquivos)
     textos = [str(p) for p in achados]
     g.testa("caminho literal: o arquivo versionado que escreve o caminho reprova, nomeando "
             "arquivo, linha e a chave a citar",
@@ -91,18 +88,13 @@ def caminho_literal(ctx, g):
                  "protocolo": (*original_esquema["protocolo"], nova)}
     try:
         caminho_novo = f"{cfg.valor('protocolo.pasta')}/{nova}.md"
-        cfg_n = Configuracao(ctx.config.com(f"protocolo.{nova}", caminho_novo),
-                             ctx.config.arquivo)
         with tempfile.TemporaryDirectory() as tmp_n:
             raiz_n = pathlib.Path(tmp_n)
+            cfg_n = Configuracao(ctx.config.com(f"protocolo.{nova}", caminho_novo),
+                                 ctx.config.arquivo, raiz=raiz_n)
             (raiz_n / "k.md").write_text(f"o guia novo em `{caminho_novo}`\n",
                                          encoding="utf-8")
-            original_n = C.RAIZ
-            C.RAIZ = raiz_n
-            try:
-                achados_n = CO.problemas_caminho_literal(cfg_n, d, arquivos=["k.md"])
-            finally:
-                C.RAIZ = original_n
+            achados_n = CO.problemas_caminho_literal(cfg_n, d, arquivos=["k.md"])
         textos_n = [str(p) for p in achados_n]
         g.testa("caminho literal: chave nova no esquema reprova pelo caminho dela, sem "
                 "alterar a conferência",

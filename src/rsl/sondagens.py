@@ -36,7 +36,7 @@ import re
 
 from . import gramatica as G
 from .arquivos import TOMLDecodeError, grava as grava_arquivo, le_toml
-from .config import RAIZ, relativo
+from .config import relativo
 from .erros import (BlocoInvalido, DadosInvalidos, ErroRSL, ProtocoloInvalido, Recusas,
                     Reprovado, Uso)
 from .adaptadores import (da_base, le_bloco, le_exportacao, le_relacao,
@@ -67,7 +67,7 @@ def exportacao_nos_temporarios(cfg, arquivo):
     USO. Nomeada para que o autoteste a desligue e prove que o caso falharia."""
     temporarios = cfg.caminho("temporarios.pasta").resolve()
     arq = pathlib.Path(arquivo)
-    arq = (arq if arq.is_absolute() else RAIZ / arq).resolve()
+    arq = (arq if arq.is_absolute() else cfg.raiz / arq).resolve()
     if not arq.is_relative_to(temporarios):
         raise Uso(f"--exportacao {arquivo!r} fora de `[temporarios] pasta` "
                   f"({cfg.valor('temporarios.pasta')!r}): a exportação da sondagem fica na "
@@ -295,10 +295,10 @@ def prepara(ctx, d, fonte, comp, sigla, sd, retornos, leitura, data_hora, submet
             "leitura_origem": origem, "exportacao": exportado, "observacao": observacao}
 
 
-def grava(fonte, preparados):
+def grava(cfg, fonte, preparados):
     """Grava os resultados preparados numa só escrita atômica do bloco de resultados; a
     sondagem refeita substitui a anterior. Devolve os resultados gravados, na ordem."""
-    caminho = RAIZ / fonte["arquivos"]["sondagens"]
+    caminho = cfg.raiz / fonte["arquivos"]["sondagens"]
     doc = f"{fonte['arquivos']['sondagens']}"
     texto_atual = caminho.read_text(encoding="utf-8")
     try:
@@ -375,7 +375,7 @@ def registra(ctx, sigla, sd, retornos, leitura, data_hora, evidencias=(), submet
     # desbloqueia.
     p = prepara(ctx, d, fonte, comp, sigla, sd, retornos, leitura, data_hora, submetidos,
                 observacao, mensagens, exportacao, conferido)
-    relata(ctx, d, sigla, grava(fonte, [p]), saida=saida)
+    relata(ctx, d, sigla, grava(ctx.config, fonte, [p]), saida=saida)
     return Saida.OK
 
 
@@ -409,7 +409,7 @@ def texto_da_folha(fonte, comp, sigla, sds, cfg):
     """A folha de sessão (TOML) das sondagens `sds`, na ordem dada: por sondagem, o texto de
     cada consulta, as leituras com `relacao` e `conferir`, e os campos a preencher."""
     lote = ("python3 -m rsl sondagem executar "
-            f"{sigla} --lote {relativo(cfg.saida('folha_sondagens', base=sigla))}")
+            f"{sigla} --lote {cfg.relativo(cfg.saida('folha_sondagens', base=sigla))}")
     L = [f"# Folha de sessão das sondagens de {sigla} ({fonte['bd']}), gravada por",
          f"# `python3 -m rsl sondagem executar {sigla} --folha`. Preencher durante a sessão e",
          f"# registrar ao fim com `{lote}`.",
@@ -476,9 +476,9 @@ def folha(ctx, sigla, sds=(), substituir=False, saida=print):
     le_toml(texto)
     destino.parent.mkdir(parents=True, exist_ok=True)
     grava_arquivo(destino, texto)
-    saida(f"Folha de sessão gravada em {relativo(destino)}: {', '.join(escolhidas)}.")
+    saida(f"Folha de sessão gravada em {cfg.relativo(destino)}: {', '.join(escolhidas)}.")
     saida(f"Registrar ao fim da sessão com `python3 -m rsl sondagem executar {sigla} --lote "
-          f"{relativo(destino)}`.")
+          f"{cfg.relativo(destino)}`.")
     return Saida.OK
 
 
@@ -528,7 +528,7 @@ def lote(ctx, sigla, arquivo, saida=print):
     d = ctx.protocolo()
     _base(d, sigla)
     arq = pathlib.Path(arquivo)
-    arq = arq if arq.is_absolute() else RAIZ / arq
+    arq = arq if arq.is_absolute() else ctx.config.raiz / arq
     try:
         folha_ = le_toml(arq.read_text(encoding="utf-8"))
     except FileNotFoundError:
@@ -565,7 +565,7 @@ def lote(ctx, sigla, arquivo, saida=print):
     if not preparados:
         saida(f"Nenhuma sondagem preenchida em {arquivo}; nada foi gravado.")
         return Saida.OK
-    relata(ctx, d, sigla, grava(fonte, preparados), saida=saida)
+    relata(ctx, d, sigla, grava(ctx.config, fonte, preparados), saida=saida)
     return Saida.OK
 
 

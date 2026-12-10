@@ -938,7 +938,7 @@ def orientacao(ctx, g):
                  A.PROTOCOLO_LEGIVEL_DEFASADO: ("protocolo gerar --gravar", "[protocolo]"),
                  A.SONDAGEM_SEM_ELEMENTO: ("buscas/eric/sondagens.toml", "`elementos`")}
     for tipo, trechos in esperados.items():
-        texto = " ".join(A.orientacao([A.Relato("x", tipo, "eric")]))
+        texto = " ".join(A.orientacao([A.Relato("x", tipo, "eric")], cfg=ctx.config))
         g.testa(f"orientação do tipo {tipo}: nomeia o que ajustar e o comando",
                 bool(texto) and all(t in texto for t in trechos), texto)
     tres = [A.Relato(f"órfã {n}", A.FLEXAO_ORFA) for n in range(3)]
@@ -1026,7 +1026,7 @@ def orientacao(ctx, g):
             CO.cobertura_base = original
         alvo = [p for p in probs if repr(retirado) in p and p.tipo == A.FORA_DA_LISTA
                 and p.sigla == sigla]
-        texto = " ".join(A.orientacao(alvo))
+        texto = " ".join(A.orientacao(alvo, cfg=ctx.config))
         g.testa(f"termo {retirado!r} retirado da lista de {sigla}: o problema chega com o "
                 f"tipo fora da lista e a orientação nomeia buscas/{sigla}/estrategia.toml",
                 bool(alvo) and f"buscas/{sigla}/estrategia.toml" in texto

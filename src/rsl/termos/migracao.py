@@ -20,7 +20,6 @@ import re
 
 from .. import gramatica as G
 from ..arquivos import TOMLDecodeError, grava_varios, le_toml
-from ..config import RAIZ, relativo
 from ..erros import DadosInvalidos, Uso
 from ..markdown import normaliza_termo
 from ..saida import Saida
@@ -198,7 +197,7 @@ def cmd_migrar(ctx, a, emite=print):
     existentes = [c for c in caminhos if c.exists()]
     if existentes:
         emite(f"REPROVADO: a migração é única e o destino já existe: "
-              f"{', '.join(relativo(c) for c in existentes)}; nada foi gravado.")
+              f"{', '.join(ctx.config.relativo(c) for c in existentes)}; nada foi gravado.")
         return Saida.REPROVADO
     tabelas, excecoes = le_anteriores(a.de_validacao, a.de_flexoes)
     visao, nao = converte(d, tabelas, excecoes)
@@ -210,14 +209,14 @@ def cmd_migrar(ctx, a, emite=print):
     n_exc = sum(1 for t in visao if "contagem" in t)
     n_dec = sum(1 for t in visao if any(t.get(c) not in (None, "") for c in R.CAMPOS_RET))
     emite(f"MIGRAÇÃO — {len(visao)} termo(s) do quadro; {n_exc} contagem(ns) e {n_dec} "
-          f"decisão(ões) para {relativo(caminhos.termos)}; "
+          f"decisão(ões) para {ctx.config.relativo(caminhos.termos)}; "
           f"{sum(1 for t in visao if R.consultado(t))} consulta(s) para "
-          f"{relativo(caminhos.consultas)}.")
+          f"{ctx.config.relativo(caminhos.consultas)}.")
     for x in nao:
         emite(f"  NÃO MIGRADA: {x}")
     escritas = [(caminhos.consultas, consultas), (caminhos.termos, termos)]
     for sigla, itens in formas.items():
-        alvo = RAIZ / ctx.config.arquivo_da_base(sigla, "adaptador")
+        alvo = ctx.config.raiz / ctx.config.arquivo_da_base(sigla, "adaptador")
         atual = alvo.read_text(encoding="utf-8") if alvo.exists() else ""
         sep = "" if not atual or atual.endswith("\n\n") else ("\n" if atual.endswith("\n")
                                                               else "\n\n")

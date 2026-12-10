@@ -303,7 +303,7 @@ def sondagens_em_lote(ctx, g):
                 p = originais(*a, **k)
             except Exception:
                 raise
-            SO.grava(F.le_fonte(cx, A.d, alvo), [p])
+            SO.grava(cx.config, F.le_fonte(cx, A.d, alvo), [p])
             return p
         SO.prepara = prepara_isolada
         try:

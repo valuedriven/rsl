@@ -127,7 +127,7 @@ def carrega(cfg=None, raiz=None):
     (a configuração do projeto, sem `cfg`)."""
     from .__main__ import _parser                                   # noqa: PLC0415
     cfg = cfg or _config.carrega()
-    raiz = raiz or _config.RAIZ
+    raiz = raiz or cfg.raiz
     guia = cfg.caminho("protocolo.guia")
     nome = cfg.valor("protocolo.guia")
     if not guia.is_file():

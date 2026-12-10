@@ -699,7 +699,7 @@ def secao_classificacao(ctx, d, emite=print, relata=None):
     emite("RELATO DA CLASSIFICAÇÃO (não reprova):" + ("" if relatos else " — sem ocorrências"))
     for x in relatos:
         emite(f"  - {x}")
-    imprime_orientacao(relatos, emite)
+    imprime_orientacao(relatos, ctx.config, emite)
 
 
 # --------------------------------------------------------- gravação no protocolo

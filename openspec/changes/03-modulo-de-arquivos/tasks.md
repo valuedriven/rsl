@@ -19,11 +19,11 @@
 
 ## 3. Raiz pela configuração
 
-- [ ] 3.1 `Configuracao.raiz` e `Configuracao.relativo`; módulos de produção sem import de
+- [x] 3.1 `Configuracao.raiz` e `Configuracao.relativo`; módulos de produção sem import de
       `RAIZ` (decisão 4); `autoteste/entidades` com `Configuracao(raiz=...)` em vez de trocar
       `C.RAIZ`
-- [ ] 3.2 `achados` sem `config.carrega()`, com a pasta vinda do chamador (decisão 5)
-- [ ] 3.3 Autoteste aprovado
+- [x] 3.2 `achados` sem `config.carrega()`, com a pasta vinda do chamador (decisão 5)
+- [x] 3.3 Autoteste aprovado
 
 ## 4. Conferência por construção
 

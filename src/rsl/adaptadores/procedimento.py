@@ -17,7 +17,6 @@ import string
 from .. import doi as _doi
 from .. import gramatica as G
 from ..arquivos import grava
-from ..config import RAIZ, relativo
 from ..erros import ProtocoloInvalido, Reprovado, Uso
 from ..leitura import autoria_exibida
 from ..saida import Saida, mais_grave
@@ -502,7 +501,7 @@ def gera(ctx, siglas=None, gravar=False, saida=print):
             saida(linha)
         for linha in _ensaio_flexoes(comp):
             saida(linha)
-        caminho = RAIZ / b["procedimento"]
+        caminho = ctx.config.raiz / b["procedimento"]
         atual = ctx.procedimento(sigla, b["procedimento"])
         if atual == novo:
             saida("  Sem diferença: o procedimento gravado é o gerado.")
@@ -529,7 +528,7 @@ def gera(ctx, siglas=None, gravar=False, saida=print):
             codigo = Saida.REPROVADO
             continue
         if texto_est is not None:
-            alvo = RAIZ / ctx.config.arquivo_da_base(sigla, "estrategia")
+            alvo = ctx.config.raiz / ctx.config.arquivo_da_base(sigla, "estrategia")
             grava(alvo, texto_est)
             saida(f"  Gravado: {ctx.config.arquivo_da_base(sigla, 'estrategia')} (sincronia "
                   f"das listas).")

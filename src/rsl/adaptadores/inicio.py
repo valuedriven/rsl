@@ -2,7 +2,6 @@
 
 from .. import gramatica as G
 from ..arquivos import grava_pasta
-from ..config import RAIZ
 from ..erros import Uso
 from ..saida import Saida
 
@@ -65,7 +64,7 @@ def cria_pasta_atomica(pasta, textos):
 def inicia(ctx, sigla, saida=print):
     d = ctx.protocolo()
     _base_no_protocolo(d, sigla)
-    pasta = RAIZ / ctx.config.busca(sigla)
+    pasta = ctx.config.raiz / ctx.config.busca(sigla)
     _fonte_inexistente(ctx, sigla, pasta)
     cria_pasta_atomica(pasta, {G.arquivo(papel): texto
                                for papel, texto in textos_inicio(d, sigla).items()})

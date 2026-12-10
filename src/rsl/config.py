@@ -552,10 +552,18 @@ def valida(dado, nome=NOME, gitignore=None, dentro=True):
 class Configuracao:
     """A configuração validada, com os caminhos resolvidos contra a raiz do projeto."""
 
-    def __init__(self, dado, arquivo=None):
-        self.arquivo = pathlib.Path(arquivo) if arquivo else RAIZ / NOME
+    def __init__(self, dado, arquivo=None, raiz=None):
+        self.raiz = pathlib.Path(raiz) if raiz is not None else RAIZ
+        self.arquivo = pathlib.Path(arquivo) if arquivo else self.raiz / NOME
         self.nome = self.arquivo.name
         self.dado = valida(dado, self.nome, dentro=not isinstance(dado, DadoDeEnsaio))
+
+    def relativo(self, caminho):
+        """Caminho relativo à raiz desta configuração quando possível; absoluto quando não."""
+        try:
+            return str(pathlib.Path(caminho).resolve().relative_to(self.raiz))
+        except ValueError:
+            return str(caminho)
 
     def valor(self, chave):
         atual = self.dado
@@ -565,7 +573,7 @@ class Configuracao:
 
     def caminho(self, chave):
         """Caminho da chave, resolvido contra a raiz (absoluto vale como está)."""
-        return RAIZ / self.valor(chave)
+        return self.raiz / self.valor(chave)
 
     def saida(self, chave, **marcas):
         """Arquivo de saída `[saidas] <chave>`, dentro de `[saidas] pasta`; os marcadores
@@ -578,7 +586,7 @@ class Configuracao:
         """Arquivo de execução `[execucao] <chave>` com marcadores (`{base}`), preenchidos em
         minúsculas. É o único caminho que o código conhece para a sensibilidade: o juízo do
         pesquisador não se grava em `[saidas]`."""
-        return RAIZ / self.valor(f"execucao.{chave}").format(
+        return self.raiz / self.valor(f"execucao.{chave}").format(
             **{k: str(v).lower() for k, v in marcas.items()})
 
     def busca(self, sigla):

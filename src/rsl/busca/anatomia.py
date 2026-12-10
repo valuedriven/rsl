@@ -19,7 +19,6 @@ import re
 from .. import doi as _doi
 from .. import gramatica as G
 from ..arquivos import grava
-from ..config import RAIZ, relativo
 from ..erros import DadosInvalidos, Reprovado, Uso
 from ..adaptadores import da_base, grupo_de_dois
 from ..saida import Saida
@@ -155,7 +154,7 @@ def leitura_registrada(b, sigla, nivel, validas):
     consultas = execucoes_da_expressao(b, sigla, nivel["expressao"], validas)
     return {"origem": ", ".join(c["execucao"] for c in consultas),
             "registros": regs,
-            "arquivos": [relativo(c["exportacao"]) for c in consultas],
+            "arquivos": [b.config.relativo(c["exportacao"]) for c in consultas],
             "datas": [c.get("data_hora", "") for c in consultas if c.get("data_hora")]}
 
 
@@ -244,7 +243,7 @@ def _pares(lista, nome, niveis):
     return saida
 
 
-def _resultados(sigla, niveis, lidos, retornos, exportacoes, data_hora, sementes):
+def _resultados(cfg, sigla, niveis, lidos, retornos, exportacoes, data_hora, sementes):
     """Resultados conferidos dos níveis: {nível: {origem, retorno, arquivo, data_hora,
     registros, dois}}. Falta, sobra ou divergência sai com DADOS; incoerência, REPROVADO."""
     quando = _data(data_hora)
@@ -284,15 +283,15 @@ def _resultados(sigla, niveis, lidos, retornos, exportacoes, data_hora, sementes
                                  f"exportação que devolve registro se lê")
         if k > 0:
             arq = pathlib.Path(exportacoes[numero])
-            arq = arq if arq.is_absolute() else RAIZ / arq
+            arq = arq if arq.is_absolute() else cfg.raiz / arq
             if not arq.exists():
                 raise DadosInvalidos(f"nível {numero}: exportação {exportacoes[numero]!r} "
                                      f"não existe")
             regs = le_exportacao(arq)
             if len(regs) != k:
                 raise DadosInvalidos(f"nível {numero}: retorno {k} e {len(regs)} registro(s) "
-                                     f"lido(s) de {relativo(arq)}")
-            nome_arq = relativo(arq)
+                                     f"lido(s) de {cfg.relativo(arq)}")
+            nome_arq = cfg.relativo(arq)
         else:
             regs, nome_arq = [], ""
         resultados[numero] = {"nivel": numero, "origem": "submetido", "retorno": k,
@@ -424,7 +423,7 @@ def diagnosticar(b, base, retornos=(), exportacoes=(), data_hora=None, sementes=
     if not data_hora:
         raise DadosInvalidos("falta --data-hora: com resultado, a data e a hora da "
                              "submissão são obrigatórias, ISO 8601")
-    resultados, quando = _resultados(sigla, niveis, lidos, retornos, exportacoes,
+    resultados, quando = _resultados(b.config, sigla, niveis, lidos, retornos, exportacoes,
                                      data_hora, sel["diagnosticaveis"])
     confere_coerencia(resultados, sel["diagnosticaveis"])
     datas = sorted({d for r in resultados.values() if r["origem"].startswith("execução")
@@ -441,7 +440,7 @@ def diagnosticar(b, base, retornos=(), exportacoes=(), data_hora=None, sementes=
           + "; ".join(f"{c}: {sum(1 for x in linhas if x['causa'] == c)}"
                       for c in CAUSAS + (CAUSA_PRESENTE,)
                       if any(x["causa"] == c for x in linhas)))
-    print(f"  Resultado em {relativo(rel)}; consultas em {relativo(cons)}.")
+    print(f"  Resultado em {b.config.relativo(rel)}; consultas em {b.config.relativo(cons)}.")
     return Saida.OK
 
 
