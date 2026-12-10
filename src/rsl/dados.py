@@ -14,7 +14,7 @@ import pathlib
 
 from . import gramatica as G
 from . import config as _config
-from .config import RAIZ, relativo
+from .config import relativo
 from .coerencia import Problema, Resultado, imprime_problemas, problemas_bases
 from .erros import DadosInvalidos, ProtocoloInvalido
 from .adaptadores import da_base, linhas_da_prosa
@@ -384,7 +384,7 @@ def problemas_sondagens_registradas(ctx, d):
                                  f"tabela")
             elif (div := exportacao_divergente(ctx.config, r)):
                 problemas.append(f"{sigla}: {arquivo}: resultado {rid!r}: a exportação "
-                                 f"{relativo(div[0])} tem SHA-256 {div[1][:12]}…, diferente "
+                                 f"{ctx.config.relativo(div[0])} tem SHA-256 {div[1][:12]}…, diferente "
                                  f"do registrado ({str(r['exportacao'].get('sha256'))[:12]}…): "
                                  f"o arquivo mudou depois do registro")
             if (o := origem_fora_do_dominio(r)) is not None:
@@ -435,10 +435,10 @@ def admitidos(cfg, entidade, siglas=()):
     caminhos = set()
     for valor in _chaves_da_entidade(cfg, entidade):
         if "{" not in valor:
-            caminhos.add((RAIZ / valor).resolve())
+            caminhos.add((cfg.raiz / valor).resolve())
             continue
         for sigla in siglas:
-            caminhos.add((RAIZ / valor.replace("{sigla}", sigla)
+            caminhos.add((cfg.raiz / valor.replace("{sigla}", sigla)
                           .replace("{base}", sigla.lower())).resolve())
     return pasta, {c for c in caminhos if c.is_relative_to(pasta)}
 
@@ -463,7 +463,7 @@ def fora_das_chaves(cfg, siglas=()):
                 pilha.extend(sorted(arq.iterdir(), reverse=True))
                 continue
             fora.append((entidade, f"{'pasta' if arq.is_dir() else 'arquivo'} "
-                                   f"{relativo(arq)}{'/' if arq.is_dir() else ''}"))
+                                   f"{cfg.relativo(arq)}{'/' if arq.is_dir() else ''}"))
     return fora
 
 
@@ -510,9 +510,9 @@ def cmd_conferir_dados(ctx, a=None):
     for v in avisos:
         print("AVISO:", v)
     if problemas:
-        imprime_problemas(problemas)
+        imprime_problemas(problemas, ctx.config)
         return problemas.codigo
-    pasta = relativo(ctx.config.caminho("execucao.registro").parent)
+    pasta = ctx.config.relativo(ctx.config.caminho("execucao.registro").parent)
     z = ctx.protocolo()["zotero"]
     from .integracoes.zotero.copia import origem_das_sementes                            # noqa: PLC0415
     print(f"Arquivos alimentados de {pasta}/ na forma esperada (sementes: "
@@ -579,7 +579,7 @@ def pendencias_artefatos(ctx):
     termos_ = ctx.config.caminho("protocolo.termos")
 
     if not registro_.exists():
-        linhas.append(f"[ausente] {relativo(registro_)} — registre a primeira execução com  "
+        linhas.append(f"[ausente] {ctx.config.relativo(registro_)} — registre a primeira execução com  "
                       f"{CMD_IMPORTAR}")
 
     linhas += pendencias_sementes(d)
@@ -620,7 +620,7 @@ def pendencias_artefatos(ctx):
     # modo que o termo ainda sem tabela conta como aguardando consulta.
     for arq in (validacao_, termos_):
         if not arq.exists():
-            linhas.append(f"[validação] {relativo(arq)} ausente: nenhum termo tem aceite "
+            linhas.append(f"[validação] {ctx.config.relativo(arq)} ausente: nenhum termo tem aceite "
                           f"do ReT — rode  {CMD_VALIDAR}")
     tabelas = R.sincroniza(d, R.le(ctx.texto_validacao, ctx.caminhos_termos))
     aguardando = sum(1 for t in tabelas
@@ -632,7 +632,7 @@ def pendencias_artefatos(ctx):
                      and not D.so_sugestoes(t))
     if sem_aceite:
         linhas.append(f"[validação] {sem_aceite} termo(s) consultado(s) sem aceite do ReT — "
-                      f"preencher `aceite_ReT` em {relativo(termos_)}; até todo termo ter "
+                      f"preencher `aceite_ReT` em {ctx.config.relativo(termos_)}; até todo termo ter "
                       f"aceite, a linha \"Descritores correspondentes\" é só relatada")
     # A pendência manual é derivada do protocolo: fica pendente o termo com instrumento
     # `Manual` planejado e sem aceite do ReT.
@@ -640,7 +640,7 @@ def pendencias_artefatos(ctx):
                       if manuais(d, t["faceta"], t["idioma"]) and not R.decidido(t))
     if pend_manual:
         linhas.append(f"[validação] {pend_manual} termo(s) {STATUS_MANUAL} — consultar o "
-                      f"instrumento e registrar o aceite em {relativo(termos_)}")
+                      f"instrumento e registrar o aceite em {ctx.config.relativo(termos_)}")
 
     # Lacuna que o próprio procedimento de busca declara e deixa em aberto. A decisão é do
     # pesquisador: acrescentar o termo à string, com nova execução e nova medição da
@@ -666,7 +666,7 @@ def cmd_pendencias(ctx, a=None):
     linhas, d = pendencias_artefatos(ctx)
     from .integracoes.zotero.copia import origem_das_sementes                          # noqa: PLC0415
     print(f"Sementes: {origem_das_sementes(d['zotero'])}.")
-    pasta = relativo(ctx.config.caminho("execucao.registro").parent)
+    pasta = ctx.config.relativo(ctx.config.caminho("execucao.registro").parent)
     if not linhas:
         print(f"Nenhuma pendência detectada nos artefatos de {pasta}/.")
     else:

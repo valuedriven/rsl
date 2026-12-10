@@ -7,7 +7,7 @@ intermediária da cadeia da busca sai como `indeterminada`, com as evidências c
 
 from .. import gramatica as G
 from .. import config as _config
-from ..config import ARQUIVOS_DO_PROTOCOLO, RAIZ, relativo
+from ..config import ARQUIVOS_DO_PROTOCOLO
 
 # Etapas do guia que a inferência conhece. A ordem é a do plano (RS Banyan).
 ETAPAS = (
@@ -54,7 +54,7 @@ def evidencia(ctx, d=None):
     def acrescenta(etapa, chave, caminho):
         itens.append({"etapa": etapa, "artefato": chave,
                       "presente": bool(caminho and caminho.exists()),
-                      "caminho": relativo(caminho) if caminho else ""})
+                      "caminho": cfg.relativo(caminho) if caminho else ""})
 
     for chave in _config.folhas("gestao.plano"):
         acrescenta("M1", chave, cfg.caminho(chave))
@@ -69,7 +69,7 @@ def evidencia(ctx, d=None):
     for base in (d or {}).get("bases", []):
         for papel in G.ARQUIVOS_DA_PASTA:
             acrescenta("M3/E1", "execucao.buscas",
-                       RAIZ / cfg.arquivo_da_base(base["sigla"], papel))
+                       cfg.raiz / cfg.arquivo_da_base(base["sigla"], papel))
 
     registro = cfg.caminho("execucao.registro")
     execucoes = 0
@@ -80,12 +80,12 @@ def evidencia(ctx, d=None):
             for base in (dado.get("bases") or {}).values():
                 execucoes += len((base or {}).get("execucoes") or [])
     itens.append({"etapa": "M3/E2", "artefato": "execucao.registro",
-                  "presente": execucoes > 0, "caminho": relativo(registro),
+                  "presente": execucoes > 0, "caminho": cfg.relativo(registro),
                   "execucoes": execucoes})
     for base in (d or {}).get("bases", []):
         p = cfg.execucao("sensibilidade", base=base["sigla"])
         itens.append({"etapa": "M3/E2", "artefato": "execucao.sensibilidade",
-                      "presente": p.exists(), "caminho": relativo(p)})
+                      "presente": p.exists(), "caminho": cfg.relativo(p)})
     return itens
 
 

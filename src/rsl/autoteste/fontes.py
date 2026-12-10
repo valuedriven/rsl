@@ -10,7 +10,7 @@ import copy
 
 from .. import gramatica as G
 from ..adaptadores import le_bloco, selo_de
-from ..memo import le_toml
+from ..arquivos import le_toml
 
 
 def _lido(papel, conteudo):

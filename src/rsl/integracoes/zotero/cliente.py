@@ -32,7 +32,8 @@ import pathlib
 import urllib.error
 import urllib.request
 
-from ...config import RAIZ, linha_ignorada
+from ... import config as _config
+from ...config import linha_ignorada
 from ...erros import ConfiguracaoInvalida, FonteExterna
 
 
@@ -48,7 +49,7 @@ VARIAVEL_SERVIDOR = "ZOTERO_SERVER_ID"
 
 
 # Arquivo de ambiente com a chave, na raiz; tem de estar no .gitignore.
-ARQUIVO_CHAVE = RAIZ / ".env"
+ARQUIVO_CHAVE = _config.RAIZ / ".env"
 
 
 API = "https://api.zotero.org"

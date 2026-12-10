@@ -17,15 +17,14 @@ por título e não depende dessa ordem. Sem as sementes, a ordem é a do título
 """
 
 import csv
+import io
 import json
 import math
-import os
 import pathlib
-import tempfile
-import tomllib
 from collections import Counter
 
 from .. import gramatica as G
+from ..arquivos import TOMLDecodeError, grava, le_toml
 from ..integracoes.zotero import item as ZI, copia as ZP
 from ..config import relativo
 from ..erros import DadosInvalidos, Reprovado
@@ -173,9 +172,8 @@ def le_arquivo_sensibilidade(rel, b=None):
     grava. Com `b`, as facetas são conferidas contra o protocolo e a elegibilidade contra a
     composição da executada; sem ele, só o domínio do valor (booleano ou lista de termos)."""
     try:
-        with pathlib.Path(rel).open("rb") as fh:
-            dado = tomllib.load(fh)
-    except (tomllib.TOMLDecodeError, UnicodeDecodeError) as e:
+        dado = le_toml(pathlib.Path(rel).read_text(encoding="utf-8"))
+    except (TOMLDecodeError, UnicodeDecodeError) as e:
         raise DadosInvalidos(f"{relativo(rel)} não é TOML válido ({e}): corrigir a sintaxe; "
                              f"nada foi gravado") from None
     except OSError as e:
@@ -359,25 +357,6 @@ def texto_sensibilidade(base, amostra, fora=(), *, link):
     return "\n\n".join(partes) + "\n"
 
 
-def grava_atomico(caminho, texto):
-    """Grava num temporário do mesmo diretório e renomeia: falha no meio não toca o arquivo."""
-    caminho = pathlib.Path(caminho)
-    caminho.parent.mkdir(parents=True, exist_ok=True)
-    fd, tmp = tempfile.mkstemp(dir=caminho.parent, prefix=".tmp_", suffix=".toml")
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8", newline="") as fh:
-            fh.write(texto)
-        try:
-            os.chmod(tmp, os.stat(caminho).st_mode & 0o7777)
-        except FileNotFoundError:
-            pass
-        os.replace(tmp, caminho)
-    except BaseException:
-        if os.path.exists(tmp):
-            os.unlink(tmp)
-        raise
-
-
 # ----------------------------------------------------------------- ordem de leitura
 def _tokens(texto):
     return [t for t in normaliza(texto).split() if len(t) > 1 and t not in VAZIAS]
@@ -456,20 +435,20 @@ def grava_leitura(b, sigla, notas, motivo):
                    f"- Semelhança com as sementes: {nota:.3f}" if nota is not None
                    else "- Semelhança com as sementes: —",
                    "", r.get("resumo") or "_(sem resumo)_", ""]
-    rel.write_text("\n".join(linhas), encoding="utf-8")
+    grava(rel, "\n".join(linhas), encoding="utf-8")
     return rel
 
 
 def grava_perda(b, sigla, perdidos):
     """`[saidas] perda`: todos os registros da perda, na ordem do título."""
     rel = b.config.saida("perda", base=sigla)
-    rel.parent.mkdir(parents=True, exist_ok=True)
-    with rel.open("w", encoding="utf-8-sig", newline="") as fh:
-        w = csv.writer(fh, delimiter=";")
-        w.writerow(["chave", "ano", "titulo", "doi"])
-        for r in perdidos:
-            w.writerow([chave_dedup(r), r.get("ano", ""), r.get("titulo", ""),
-                        r.get("doi", "")])
+    buf = io.StringIO(newline="")
+    w = csv.writer(buf, delimiter=";")
+    w.writerow(["chave", "ano", "titulo", "doi"])
+    for r in perdidos:
+        w.writerow([chave_dedup(r), r.get("ano", ""), r.get("titulo", ""),
+                    r.get("doi", "")])
+    grava(rel, buf.getvalue(), encoding="utf-8-sig")
     return rel
 
 
@@ -684,8 +663,7 @@ def sensibilidade(b, base=None):
                   f"deixar a perda ficam em `[[fora_da_amostra]]`: "
                   f"{', '.join(x['chave'] for x in fora)}")
         leitura = grava_leitura(b, sigla, notas, motivo)
-        grava_atomico(rel, texto_sensibilidade(sigla, entradas, fora,
-                                               link=leitura.name))
+        grava(rel, texto_sensibilidade(sigla, entradas, fora, link=leitura.name))
         onde = relativo(rel)
 
         perda_rel = grava_perda(b, sigla, ordenados)

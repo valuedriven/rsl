@@ -18,7 +18,7 @@ import tomllib
 from .. import gramatica as G
 from .. import leitura as L
 from .. import protocolo_toml as P
-from .. import toml_texto as T
+from .. import arquivos as A
 from ..saida import Saida
 from . import resultado
 from .gramatica import defeito_toml
@@ -29,7 +29,7 @@ CODIGO = Saida.PROTOCOLO_ILEGIVEL
 def _le(ctx, chave, dado):
     """A análise do protocolo com o arquivo `chave` trocado pelo `dado` (ProtocoloInvalido se
     reprova)."""
-    return P.analisa(ctx.com_arquivo(chave, T.documento(dado)))
+    return P.analisa(ctx.com_arquivo(chave, A.documento(dado)))
 
 
 def _sem_o_elemento(*elementos):

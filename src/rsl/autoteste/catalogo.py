@@ -13,9 +13,9 @@ import os
 import re
 import tempfile
 
+from .. import arquivos
 from .. import catalogo as C
 from .. import config
-from .. import geracao
 from .. import gramatica as G
 from ..saida import Saida
 from . import resultado
@@ -70,17 +70,17 @@ def _primeira(texto, prefixo):
 
 def _grava_em(e, caminho, interrompe=False):
     """`catalogo gerar --gravar` sobre `caminho`; com `interrompe`, a renomeação falha."""
-    original = geracao.os.replace
+    original = arquivos.os.replace
     if interrompe:
         def falha(*_a, **_k):
             raise OSError("renomeação interrompida (autoteste)")
-        geracao.os.replace = falha
+        arquivos.os.replace = falha
     try:
         return C.gera(e, gravar=True, caminho=caminho, saida=lambda *_: None), None
     except OSError as x:
         return None, x
     finally:
-        geracao.os.replace = original
+        arquivos.os.replace = original
 
 
 def _linha_de(texto, prefixo):

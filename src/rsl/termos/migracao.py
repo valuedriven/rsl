@@ -17,10 +17,9 @@ Ao fim, lista as palavras candidatas (`flexao.relatos_de_contagem`).
 
 import pathlib
 import re
-import tomllib
 
 from .. import gramatica as G
-from ..config import RAIZ, relativo
+from ..arquivos import TOMLDecodeError, grava_varios, le_toml
 from ..erros import DadosInvalidos, Uso
 from ..markdown import normaliza_termo
 from ..saida import Saida
@@ -34,8 +33,8 @@ def _le_toml(caminho, rotulo):
     if not caminho.is_file():
         raise DadosInvalidos(f"{rotulo}: {caminho} não existe")
     try:
-        return tomllib.loads(caminho.read_text(encoding="utf-8"))
-    except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError) as e:
+        return le_toml(caminho.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, TOMLDecodeError) as e:
         raise DadosInvalidos(f"{rotulo}: {caminho} ilegível ({e})") from None
 
 
@@ -121,7 +120,7 @@ def _listas(ctx, sigla):
     texto = ((bruta or {}).get("arquivos") or {}).get("estrategia")
     if not texto:
         return []
-    dado = tomllib.loads(texto) if isinstance(texto, str) else texto
+    dado = le_toml(texto) if isinstance(texto, str) else texto
     saida = []
     for lista in ("radical", "subconjuntos", "curadas"):
         for x in dado.get(lista, []):
@@ -169,7 +168,7 @@ def formas_fora_do_quadro(ctx, d):
         adaptador = (bruta.get("arquivos") or {}).get("adaptador") or ""
         declaradas = set()
         if isinstance(adaptador, str) and adaptador.strip():
-            for x in tomllib.loads(adaptador).get("formas_da_base", []):
+            for x in le_toml(adaptador).get("formas_da_base", []):
                 declaradas.add((x.get("faceta"), normaliza_termo(x.get("forma", ""))))
         vistas, itens = set(), []
         for _, fid, termos, rotulo in _listas(ctx, sigla):
@@ -198,7 +197,7 @@ def cmd_migrar(ctx, a, emite=print):
     existentes = [c for c in caminhos if c.exists()]
     if existentes:
         emite(f"REPROVADO: a migração é única e o destino já existe: "
-              f"{', '.join(relativo(c) for c in existentes)}; nada foi gravado.")
+              f"{', '.join(ctx.config.relativo(c) for c in existentes)}; nada foi gravado.")
         return Saida.REPROVADO
     tabelas, excecoes = le_anteriores(a.de_validacao, a.de_flexoes)
     visao, nao = converte(d, tabelas, excecoes)
@@ -210,14 +209,14 @@ def cmd_migrar(ctx, a, emite=print):
     n_exc = sum(1 for t in visao if "contagem" in t)
     n_dec = sum(1 for t in visao if any(t.get(c) not in (None, "") for c in R.CAMPOS_RET))
     emite(f"MIGRAÇÃO — {len(visao)} termo(s) do quadro; {n_exc} contagem(ns) e {n_dec} "
-          f"decisão(ões) para {relativo(caminhos.termos)}; "
+          f"decisão(ões) para {ctx.config.relativo(caminhos.termos)}; "
           f"{sum(1 for t in visao if R.consultado(t))} consulta(s) para "
-          f"{relativo(caminhos.consultas)}.")
+          f"{ctx.config.relativo(caminhos.consultas)}.")
     for x in nao:
         emite(f"  NÃO MIGRADA: {x}")
     escritas = [(caminhos.consultas, consultas), (caminhos.termos, termos)]
     for sigla, itens in formas.items():
-        alvo = RAIZ / ctx.config.arquivo_da_base(sigla, "adaptador")
+        alvo = ctx.config.raiz / ctx.config.arquivo_da_base(sigla, "adaptador")
         atual = alvo.read_text(encoding="utf-8") if alvo.exists() else ""
         sep = "" if not atual or atual.endswith("\n\n") else ("\n" if atual.endswith("\n")
                                                               else "\n\n")
@@ -226,7 +225,7 @@ def cmd_migrar(ctx, a, emite=print):
         for fid, forma, motivo in itens:
             emite(f"  forma da base {sigla} {fid}: {forma!r} — motivo: {motivo}")
     if getattr(a, "gravar", False):
-        R.grava_varios(escritas)
+        grava_varios(escritas)
         emite("Gravado, tudo ou nada; os arquivos anteriores ficam no lugar.")
         ctx = ctx.com_validacao(R.Textos(consultas, termos))
     else:

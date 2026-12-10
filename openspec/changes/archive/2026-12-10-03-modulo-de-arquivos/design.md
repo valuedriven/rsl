@@ -42,20 +42,25 @@ passa pelo pacote.
 ## Decisões
 
 1. **Interface.** `src/rsl/arquivos/__init__.py` expõe `le_toml` (com o cache atual por texto),
-   `grava` (atômica, com `encoding` e `newline` como hoje), `grava_varios` (tudo ou nada), a
-   serialização de `toml_texto` e a edição no lugar de `toml_edicao` (`troca`, `confere`,
-   `EdicaoImpossivel`). `toml_texto.py` e `toml_edicao.py` viram internos do pacote. Sem
-   reexportação nos nomes antigos.
+   `grava` (atômica, com `encoding` e `newline` como hoje), `grava_varios` (tudo ou nada),
+   `grava_pasta` (uma pasta com os seus arquivos, criada de uma vez) e `temporaria` (pasta de
+   trabalho que some ao fim), a serialização de `toml_texto` e a edição no lugar de
+   `toml_edicao` (`troca`, `confere`, `EdicaoImpossivel`). `toml_texto.py` e `toml_edicao.py`
+   viram internos do pacote. Sem reexportação nos nomes antigos. O `base iniciar` mantém o
+   `_toml_texto` local: o `literal` do pacote escreve a forma multilinha `'''…'''`, e a forma
+   entre aspas preserva o texto dos arquivos iniciais.
 
 2. **`memo.py` fica, sem `le_toml`.** `Memo` e `digest` são cache de cálculo, não I/O; levá-los
    para `arquivos` juntaria dois papéis. A proposta lista `memo` entre os módulos absorvidos:
    o que se absorve é só o `le_toml`.
 
 3. **Toda gravação passa a ser atômica.** Os CSV montam o texto em memória e chamam `grava`
-   com `utf-8-sig`; `registro_toml`, `manifesto`, o cache de metadados e `base iniciar` também
-   chamam `grava` (ou `grava_varios`, onde hoje já é tudo ou nada). Na execução que dá certo
-   os bytes são os mesmos; só muda o que sobra quando a gravação falha no meio (o arquivo
-   anterior intacto, em vez de truncado).
+   com `utf-8-sig`; `registro_toml`, `manifesto` e o cache de metadados chamam `grava` (ou
+   `grava_varios`, onde hoje já é tudo ou nada); `base iniciar` usa `grava_pasta`, que monta a
+   pasta ao lado e a renomeia, de modo que ela não exista pela metade; `busca/copias` usa
+   `temporaria` para a cópia intermediária. Na execução que dá certo os bytes são os mesmos;
+   só muda o que sobra quando a gravação falha no meio (o arquivo anterior intacto, em vez de
+   truncado).
 
    *Alternativa descartada:* manter as escritas não atômicas. Deixaria dois jeitos de
    gravar e impediria a conferência da decisão 6.
@@ -66,7 +71,10 @@ passa pelo pacote.
    existindo para quem não tem configuração, resolvendo contra o padrão; quem tem `ctx` passa
    a usar `ctx.config.relativo`. `autoteste/entidades` constrói `Configuracao(raiz=...)` em vez
    de trocar `C.RAIZ`. Decide-se no apply, caso a caso, se cada um dos 25 importadores de
-   `relativo` tem a configuração à mão.
+   `relativo` tem a configuração à mão. Módulos sem `Configuracao` continuam no padrão:
+   `relativo()` importado de `config` e, em dois valores fixos, `config.RAIZ` como raiz padrão
+   (`ARQUIVO_CHAVE` de `integracoes/zotero/cliente` e o default de `coerencia._ignorados`);
+   nenhum deles importa o nome `RAIZ`.
 
 5. **`achados` recebe a pasta do chamador.** O formatador deixa de carregar o `config.toml`;
    quem monta a mensagem passa `cfg.busca(sigla)` (ou a `Configuracao`).

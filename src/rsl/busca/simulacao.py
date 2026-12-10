@@ -13,8 +13,10 @@ O comando não altera string, protocolo nem fonte: informa a decisão do pesquis
 """
 
 import csv
+import io
 
 from .. import gramatica as G
+from ..arquivos import grava
 from ..config import relativo
 from ..erros import DadosInvalidos, Uso
 from ..flexao import Indecidivel, formas, le_excecoes
@@ -272,12 +274,12 @@ def candidatos(b, sigla, pares, perda):
 
 def grava_candidatos(b, sigla, linhas):
     rel = b.config.saida("candidatos", base=sigla)
-    rel.parent.mkdir(parents=True, exist_ok=True)
-    with rel.open("w", encoding="utf-8-sig", newline="") as fh:
-        w = csv.writer(fh, delimiter=";")
-        w.writerow(["termo", "elegiveis", "nao_elegiveis", "acrescimo", "formas"])
-        for t, el, ne, acrescimo, outras in linhas:
-            w.writerow([t, el, ne, acrescimo, "; ".join(outras)])
+    buf = io.StringIO(newline="")
+    w = csv.writer(buf, delimiter=";")
+    w.writerow(["termo", "elegiveis", "nao_elegiveis", "acrescimo", "formas"])
+    for t, el, ne, acrescimo, outras in linhas:
+        w.writerow([t, el, ne, acrescimo, "; ".join(outras)])
+    grava(rel, buf.getvalue(), encoding="utf-8-sig")
     return rel
 
 

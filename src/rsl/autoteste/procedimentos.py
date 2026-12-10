@@ -74,13 +74,13 @@ def _registro_capturado(cx, sigla, sd, n, k):
     fonte em memória de `cx`, com a gravação interceptada: nada se grava em disco. None se o
     registro não gravou."""
     gravados = []
-    original = SO.grava_atomico
-    SO.grava_atomico = lambda caminho, texto: gravados.append(texto)
+    original = SO.grava_arquivo
+    SO.grava_arquivo = lambda caminho, texto: gravados.append(texto)
     try:
         _codigo(lambda: registra(cx, sigla, sd, [1] * n, 1, "2026-01-01T10:00",
                                  saida=lambda *_: None))
     finally:
-        SO.grava_atomico = original
+        SO.grava_arquivo = original
     if not gravados:
         return None
     resultados = F.le_bloco(gravados[-1], "autoteste")[1]
@@ -887,7 +887,7 @@ def geracao(ctx, g):
         arq.write_text(prosa, encoding="utf-8")
         g.testa(f"prosa editada no procedimento reprova [{disco}]",
                 bool([x for s_, x in problemas_igualdade(cx, dx) if s_ == disco]))
-        from .. import geracao as GE
+        from .. import arquivos as GE                                    # noqa: PLC0415
         original = GE.os.replace
 
         def falha(*a):
@@ -1511,8 +1511,8 @@ def sondagens(ctx, g):
     # Roteiro de sondagem registrada sob pedido: `sondagem executar` sem `--retorno` imprime o
     # roteiro, com o resultado, e nada grava (a gravação é interceptada para prová-lo).
     gravados = []
-    original = SO.grava_atomico
-    SO.grava_atomico = lambda caminho, texto: gravados.append(caminho)
+    original = SO.grava_arquivo
+    SO.grava_arquivo = lambda caminho, texto: gravados.append(caminho)
     try:
         cx = com_fonte(ctx, alvo, com_res)
         cod, texto = _codigo(lambda: SO.sonda(cx, alvo, sd_r))
@@ -1549,7 +1549,7 @@ def sondagens(ctx, g):
         g.testa(f"`sondagem executar` com `--retorno` registra o resultado [{alvo}]",
                 cod == Saida.OK and len(gravados) == 1, f"{cod.name} {texto[-120:]}")
     finally:
-        SO.grava_atomico = original
+        SO.grava_arquivo = original
 
 
 # ------------------------------------------------------------------------ flexão

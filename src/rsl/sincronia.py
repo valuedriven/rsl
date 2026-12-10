@@ -17,8 +17,8 @@ Regras (por faceta, nos idiomas que a base declara para ela):
 
 import json
 import re
-import tomllib
 
+from .arquivos import TOMLDecodeError, le_toml
 from .cobertura import _mesmo_termo, _radical_alcanca
 from .geracao import idiomas_do_termo, subsume
 from .leitura import LINHAS
@@ -96,8 +96,8 @@ def _aplica(texto, acoes):
         bloco = "".join(linhas[ini:fim])
         if linhas[ini].strip() == "[[reducao]]":
             try:
-                r = tomllib.loads(bloco)["reducao"][0]
-            except (tomllib.TOMLDecodeError, KeyError, IndexError):
+                r = le_toml(bloco)["reducao"][0]
+            except (TOMLDecodeError, KeyError, IndexError):
                 continue
             if (r.get("faceta"), normaliza_termo(r.get("termo", ""))) in retirar_reducao:
                 descartar.update(range(ini, fim))
@@ -109,7 +109,7 @@ def _aplica(texto, acoes):
             m = LINHA_TERMOS.match(linhas[k].rstrip("\n"))
             if not m:
                 continue
-            termos = tomllib.loads(f"t = [{m.group(2)}]")["t"]
+            termos = le_toml(f"t = [{m.group(2)}]")["t"]
             for a in mudar[ident.group(1)]:
                 if a[0] == "retirar":
                     termos = [t for t in termos
@@ -134,12 +134,12 @@ def plano_da_base(ctx, d, sigla):
     if not isinstance(est, str):
         return None, []
     try:
-        dado = tomllib.loads(est)
+        dado = le_toml(est)
         formas = {(x["faceta"], normaliza_termo(x["forma"]))
-                  for x in (tomllib.loads(adp) if isinstance(adp, str) else {}).get(
+                  for x in (le_toml(adp) if isinstance(adp, str) else {}).get(
                       "formas_da_base", [])}
         acoes = _decide(ctx, d, sigla, dado, formas)
-    except (tomllib.TOMLDecodeError, KeyError, TypeError):
+    except (TOMLDecodeError, KeyError, TypeError):
         return None, []
     if not acoes:
         return None, []

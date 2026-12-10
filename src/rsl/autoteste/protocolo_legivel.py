@@ -19,7 +19,7 @@ import tomllib
 from .. import coerencia as CO
 from .. import gramatica as G
 from .. import protocolo_legivel as PL
-from .. import toml_texto as T
+from .. import arquivos as A
 from ..config import Configuracao
 from ..contexto import Contexto
 from ..saida import Saida
@@ -57,7 +57,7 @@ def _com_criterio_alterado(ctx):
     (em memória) e o id do critério."""
     dado = tomllib.loads(ctx.arquivos_do_protocolo[CHAVE])
     dado["criterios"][0]["criterio"] += f" {MARCA}"
-    return ctx.com_arquivo(CHAVE, T.documento(dado)), dado["criterios"][0]["id"]
+    return ctx.com_arquivo(CHAVE, A.documento(dado)), dado["criterios"][0]["id"]
 
 
 def _valores(dado):
@@ -172,7 +172,7 @@ def ensaio_e_gravacao(ctx, g):
         caminho = ctx_t.config.arquivos_do_protocolo()[CHAVE]
         dado = tomllib.loads(caminho.read_text(encoding="utf-8"))
         dado["criterios"][0]["criterio"] += f" {MARCA}"
-        caminho.write_text(T.documento(dado), encoding="utf-8")
+        caminho.write_text(A.documento(dado), encoding="utf-8")
         ctx_t = Contexto(ctx_t.config)
         cod, _ = _quieto(lambda s: PL.gera(ctx_t, gravar=False, saida=s))
         g.testa("ensaio com o critério alterado: reprova e não grava",
@@ -189,9 +189,9 @@ def ensaio_e_gravacao(ctx, g):
         # Arquivo de `[protocolo]` que muda entre a leitura e a gravação.
         outro = copy.deepcopy(dado)
         outro["criterios"][0]["criterio"] += " mudou durante a execução"
-        mudado = ctx_t.com_arquivo(CHAVE, T.documento(outro))
+        mudado = ctx_t.com_arquivo(CHAVE, A.documento(outro))
         antes = alvo.read_bytes()
-        caminho.write_text(T.documento(dado), encoding="utf-8")
+        caminho.write_text(A.documento(dado), encoding="utf-8")
         ctx_t = Contexto(ctx_t.config)
         alvo.unlink()
         with _trocado(PL, "releitura", lambda c: mudado):

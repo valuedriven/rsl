@@ -33,38 +33,36 @@ def _gerar(siglas):
         or f"`{CMD} base gerar <sigla> --gravar`"
 
 
-def _arquivo(siglas, nome):
-    """Arquivo de nome fixo da pasta de cada base, com a pasta pela configuração
+def _arquivo(cfg, siglas, nome):
+    """Arquivo de nome fixo da pasta de cada base, com a pasta da configuração do chamador
     (`[execucao] buscas`): o caminho se escreve só no `config.toml`."""
-    from .config import carrega                                    # noqa: PLC0415
-    cfg = carrega()
     return (", ".join(f"{cfg.busca(s)}/{nome}" for s in siglas)
             or f"{cfg.busca('<sigla>')}/{nome}")
 
 
-def _estrategia(siglas):
-    return _arquivo(siglas, "estrategia.toml")
+def _estrategia(cfg, siglas):
+    return _arquivo(cfg, siglas, "estrategia.toml")
 
 
-# tipo → função(siglas das ocorrências) → texto da orientação
+# tipo → função(siglas das ocorrências, configuração) → texto da orientação
 ORIENTACAO = {
-    CLASSIFICACAO: lambda s: (
+    CLASSIFICACAO: lambda s, cfg: (
         "classificação: ajustar a linha do termo no quadro do protocolo ou registrar a "
         f"decisão do ReT no registro; depois `{CMD} termos validar --gravar`"),
-    FLEXAO_ORFA: lambda s: (
+    FLEXAO_ORFA: lambda s, cfg: (
         "exceção de flexão órfã: retirar a tabela do termo do arquivo de termos (`[protocolo] termos`) ou devolver o termo "
         "a uma STR ou a uma lista de base"),
-    FORA_DA_LISTA: lambda s: (
-        f"termo da STR fora da lista de base: em {_estrategia(s)}, incluir o termo na lista "
+    FORA_DA_LISTA: lambda s, cfg: (
+        f"termo da STR fora da lista de base: em {_estrategia(cfg, s)}, incluir o termo na lista "
         f"ou declará-lo em `[[reducao]]`; depois {_gerar(s)}"),
-    PROCEDIMENTO_DIFERENTE: lambda s: (
-        f"procedimento diferente da geração: corrigir a fonte da base ({_estrategia(s)}) e "
+    PROCEDIMENTO_DIFERENTE: lambda s, cfg: (
+        f"procedimento diferente da geração: corrigir a fonte da base ({_estrategia(cfg, s)}) e "
         f"executar {_gerar(s)}"),
-    PROTOCOLO_LEGIVEL_DEFASADO: lambda s: (
+    PROTOCOLO_LEGIVEL_DEFASADO: lambda s, cfg: (
         "protocolo legível defasado: ele é saída, e não se edita; corrigir o arquivo de "
         f"`[protocolo]` e executar `{CMD} protocolo gerar --gravar`"),
-    SONDAGEM_SEM_ELEMENTO: lambda s: (
-        f"sondagem sem elemento: em {_arquivo(s, 'sondagens.toml')}, listar em `elementos` os "
+    SONDAGEM_SEM_ELEMENTO: lambda s, cfg: (
+        f"sondagem sem elemento: em {_arquivo(cfg, s, 'sondagens.toml')}, listar em `elementos` os "
         f"elementos de `[[sintaxe]]` ou as regras de montagem que a sondagem apura (skill "
         f"`sondar-base`); depois `{CMD} documentos validar`"),
 }
@@ -102,7 +100,7 @@ class Problema(Achado):
         return obj
 
 
-def orientacao(achados, tabela=None):
+def orientacao(achados, tabela=None, cfg=None):
     """[texto] da orientação de cada tipo com ação presente em `achados`, uma por tipo, na
     ordem em que os tipos aparecem. Medida e achado sem tipo não geram orientação. O tipo
     desconhecido levanta ValueError, nomeando-o."""
@@ -118,9 +116,9 @@ def orientacao(achados, tabela=None):
         s = getattr(a, "sigla", None)
         if s and s not in siglas:
             siglas.append(s)
-    return [tabela[t](s) for t, s in por_tipo.items()]
+    return [tabela[t](s, cfg) for t, s in por_tipo.items()]
 
 
-def imprime_orientacao(achados, emite=print):
-    for texto in orientacao(achados):
+def imprime_orientacao(achados, cfg=None, emite=print):
+    for texto in orientacao(achados, cfg=cfg):
         emite(f"  → {texto}")

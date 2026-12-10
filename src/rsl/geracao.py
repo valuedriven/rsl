@@ -16,14 +16,10 @@ deixar de retirar custa comprimento; retirar demais custa recall.
 
 import copy
 import functools
-import os
 import re
-import tempfile
-import tomllib
 
+from . import arquivos as A
 from . import gramatica as G
-from . import toml_edicao as E
-from . import toml_texto as T
 from .erros import ProtocoloInvalido
 from .flexao import Indecidivel, plural_por_regra
 from .leitura import LINHAS
@@ -441,7 +437,7 @@ def regrava_toml(texto, d):
     pela STR esperada do quadro. Só o valor divergente muda; o resto fica igual byte a byte.
     O resultado é relido e tem de ser o dado lido com só as strings trocadas: senão a
     gravação é recusada (ProtocoloInvalido), e nada se grava."""
-    dado = tomllib.loads(texto)
+    dado = A.le_toml(texto)
     esperado = copy.deepcopy(dado)
     novas = {f["id"]: texto_str(esperada(f, d["idiomas"])[0]) for f in d["tabelas"]}
     for i, item in enumerate(dado["strings"]):
@@ -450,11 +446,11 @@ def regrava_toml(texto, d):
             continue
         esperado["strings"][i]["string"] = nova
         try:
-            texto = E.troca(texto, ("strings", i, "string"), T.valor(nova))
-        except E.EdicaoImpossivel as e:
+            texto = A.troca(texto, ("strings", i, "string"), A.valor(nova))
+        except A.EdicaoImpossivel as e:
             raise ProtocoloInvalido(G.T_E_STRINGS, f"{item['id']}: string não isolável para "
                                                    f"a gravação ({e})") from None
-    if not E.confere(texto, esperado):
+    if not A.confere(texto, esperado):
         raise ProtocoloInvalido(G.T_E_STRINGS, "as STRs regravadas não se relêem como o "
                                                "esperado")
     return texto
@@ -465,24 +461,6 @@ def mudou_desde_a_leitura(bruto, lido):
     a execução leu (`lido`)? Se difere, a gravação é recusada: a edição feita depois da leitura
     não se perde."""
     return bruto.replace("\r\n", "\n") != lido
-
-
-def grava_atomico(caminho, texto):
-    """Grava num temporário do mesmo diretório e renomeia: falha no meio não toca o arquivo."""
-    pasta = os.path.dirname(os.path.abspath(caminho))
-    fd, tmp = tempfile.mkstemp(dir=pasta, prefix=".tmp_", suffix=os.path.splitext(caminho)[1] or ".md")
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8", newline="") as fh:
-            fh.write(texto)
-        try:
-            os.chmod(tmp, os.stat(caminho).st_mode & 0o7777)
-        except FileNotFoundError:
-            pass
-        os.replace(tmp, caminho)
-    except BaseException:
-        if os.path.exists(tmp):
-            os.unlink(tmp)
-        raise
 
 
 # ------------------------------------------------------------------------ comando
@@ -532,7 +510,7 @@ def gera(ctx, gravar=False, caminho=None, saida=print):
     except ProtocoloInvalido as e:
         saida(f"\nGravação recusada: {e}. Nada foi gravado.")
         return Saida.REPROVADO
-    grava_atomico(caminho, novo.replace("\n", "\r\n") if "\r\n" in bruto else novo)
+    A.grava(caminho, novo.replace("\n", "\r\n") if "\r\n" in bruto else novo)
     saida(f"\nGravado: {len(difs)} STR(s) em {caminho}.")
     return Saida.OK
 

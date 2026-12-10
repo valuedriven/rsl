@@ -13,6 +13,7 @@ import os
 import tempfile
 import tomllib
 
+from .. import arquivos
 from .. import geracao
 from .. import gramatica as G
 from ..geracao import (analisa_termo, composicao_generica, esperada, gera, string_generica,
@@ -283,18 +284,18 @@ def _grava_interrompida(ctx, textos):
     texto = textos["expressoes"]
     with open(caminho, "w", encoding="utf-8", newline="") as fh:
         fh.write(texto)
-    original, erro = geracao.os.replace, False
+    original, erro = arquivos.os.replace, False
 
     def falha(*_):
         raise OSError("renomeação interrompida (autoteste)")
 
-    geracao.os.replace = falha
+    arquivos.os.replace = falha
     try:
         gera(DP.com_dados(ctx, textos), gravar=True, caminho=caminho, saida=lambda *_: None)
     except OSError:
         erro = True
     finally:
-        geracao.os.replace = original
+        arquivos.os.replace = original
     with open(caminho, encoding="utf-8", newline="") as fh:
         intacto = fh.read() == texto
     restos = sorted(n for n in os.listdir(pasta) if n != nome)

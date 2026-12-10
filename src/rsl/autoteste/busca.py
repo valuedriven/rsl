@@ -4087,7 +4087,7 @@ def recuperacao_no_controle(ctx, g):
 def registro_em_toml(_ctx, g):
     """O registro das execuções em TOML: a consulta sem escape, a de `'''` preservada, e a
     gravação que troca só o bloco da entrada afetada."""
-    from .. import toml_texto as T                                   # noqa: PLC0415
+    from .. import arquivos as A                                     # noqa: PLC0415
     from ..busca import registro_toml as RT                          # noqa: PLC0415
 
     def entrada(ident, texto):
@@ -4116,7 +4116,7 @@ def registro_em_toml(_ctx, g):
                 and lido["bases"]["BD1"]["execucoes"][0]["texto"] == aspas, texto[:200])
         g.testa("a conferência da consulta sem escape reprova a forma entre aspas do JSON "
                 "(o caso falharia com o escritor antigo)",
-                not sem_escape(f"texto = {T.texto(aspas)}", aspas))
+                not sem_escape(f"texto = {A.texto(aspas)}", aspas))
 
         dado["bases"]["BD2"]["execucoes"][0]["texto"] = triplas
         RT.grava(arq, dado)

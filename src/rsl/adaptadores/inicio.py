@@ -1,14 +1,13 @@
 """`base iniciar`: a pasta de uma base nova, com os três arquivos editáveis."""
 
-import os
-import pathlib
-
 from .. import gramatica as G
-from ..config import RAIZ
+from ..arquivos import grava_pasta
 from ..erros import Uso
 from ..saida import Saida
 
 def _toml_texto(v):
+    """String TOML entre aspas, na forma dos modelos da gramática: o `literal` do pacote
+    escreve a forma multilinha e mudaria o texto dos arquivos iniciais."""
     return '"' + v.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
@@ -61,23 +60,13 @@ def _fonte_inexistente(ctx, sigla, pasta):
 def cria_pasta_atomica(pasta, textos):
     """Cria `pasta` com os arquivos `{nome: texto}` de uma vez: grava numa pasta temporária
     ao lado e a renomeia, de modo que a pasta não existe pela metade."""
-    import shutil                                                   # noqa: PLC0415
-    import tempfile                                                 # noqa: PLC0415
-    pasta.parent.mkdir(parents=True, exist_ok=True)
-    tmp = pathlib.Path(tempfile.mkdtemp(prefix=f".{pasta.name}-", dir=pasta.parent))
-    try:
-        for nome, texto in textos.items():
-            (tmp / nome).write_text(texto, encoding="utf-8")
-        os.rename(tmp, pasta)
-    except BaseException:
-        shutil.rmtree(tmp, ignore_errors=True)
-        raise
+    grava_pasta(pasta, textos)
 
 
 def inicia(ctx, sigla, saida=print):
     d = ctx.protocolo()
     _base_no_protocolo(d, sigla)
-    pasta = RAIZ / ctx.config.busca(sigla)
+    pasta = ctx.config.raiz / ctx.config.busca(sigla)
     _fonte_inexistente(ctx, sigla, pasta)
     cria_pasta_atomica(pasta, {G.arquivo(papel): texto
                                for papel, texto in textos_inicio(d, sigla).items()})

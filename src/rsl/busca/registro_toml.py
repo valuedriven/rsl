@@ -8,10 +8,8 @@ de ir ao arquivo.
 """
 
 import pathlib
-import tomllib
 
-from .. import toml_edicao as E
-from .. import toml_texto as T
+from .. import arquivos as A
 from ..erros import DadosInvalidos
 
 EXTENSAO = ".toml"
@@ -24,7 +22,7 @@ def _com_literais(dado):
     for bd, base in (dado.get("bases") or {}).items():
         base = dict(base)
         base["execucoes"] = [
-            {k: (T.Literal(v) if k == "texto" and isinstance(v, str) else v)
+            {k: (A.Literal(v) if k == "texto" and isinstance(v, str) else v)
              for k, v in e.items()} for e in base.get("execucoes") or []]
         saida["bases"][bd] = base
     return saida
@@ -32,7 +30,7 @@ def _com_literais(dado):
 
 def texto_do_registro(dado):
     """O registro inteiro como texto TOML."""
-    return T.documento(_com_literais(dado))
+    return A.documento(_com_literais(dado))
 
 
 def le(caminho):
@@ -42,8 +40,8 @@ def le(caminho):
     if not caminho.exists():
         return None, f"{relativo(caminho)} ausente"
     try:
-        return tomllib.loads(caminho.read_text(encoding="utf-8")), None
-    except (OSError, tomllib.TOMLDecodeError) as e:
+        return A.le_toml(caminho.read_text(encoding="utf-8")), None
+    except (OSError, A.TOMLDecodeError) as e:
         return None, f"{relativo(caminho)} ilegível: {e}"
 
 
@@ -57,7 +55,7 @@ def _fim_do_bloco(cabecalhos, i, texto):
 
 
 def _bloco(entrada, bd):
-    return T.tabela(f"bases.{bd}.execucoes", entrada, multipla=True)
+    return A.tabela(f"bases.{bd}.execucoes", entrada, multipla=True)
 
 
 def _linha_do_valor(texto, ini, fim):
@@ -78,10 +76,10 @@ def _por_bloco(antigo, novo):
     de entrada alterada, entrada retirada, entradas novas ao fim da sua base e base nova ao
     fim do arquivo. None se a mudança reordena entradas já gravadas ou mexe em chave de
     campo da base (nenhum comando faz isso): aí se grava o documento inteiro."""
-    velho = tomllib.loads(antigo)
-    heads = E.cabecalhos(antigo)
+    velho = A.le_toml(antigo)
+    heads = A.cabecalhos(antigo)
     indices = {c: n for n, (c, _) in enumerate(heads)}
-    valores = E.localiza(antigo)
+    valores = A.localiza(antigo)
     trocas = []                                  # (início, fim, texto novo)
 
     def bloco_de(caminho):
@@ -96,7 +94,7 @@ def _por_bloco(antigo, novo):
     anexos_fim = []
     for bd, base in bases_novas.items():
         if bd not in bases_velhas:
-            anexos_fim.append(T.tabela(f"bases.{bd}", base))
+            anexos_fim.append(A.tabela(f"bases.{bd}", base))
             continue
         antes = bases_velhas[bd]
         campos = {k for k in base if k != "execucoes"}
@@ -105,7 +103,7 @@ def _por_bloco(antigo, novo):
         for k in campos:
             if base[k] != antes[k]:
                 ini, fim = valores[("bases", bd, k)]
-                trocas.append((ini, fim, T.valor(base[k])))
+                trocas.append((ini, fim, A.valor(base[k])))
         velhas = antes.get("execucoes") or []
         novas = base.get("execucoes") or []
         ids_v, ids_n = _chaves(velhas), _chaves(novas)
@@ -159,7 +157,6 @@ def _insercao(texto, pos, blocos):
 def grava(caminho, dado):
     """Grava o registro. Arquivo existente: só os trechos que mudaram. A releitura do texto
     precisa devolver `dado`; senão, DadosInvalidos e nada é gravado."""
-    from ..geracao import grava_atomico                              # noqa: PLC0415
     caminho = pathlib.Path(caminho)
     novo = _com_literais(dado)
     texto = None
@@ -167,21 +164,21 @@ def grava(caminho, dado):
         antigo = caminho.read_text(encoding="utf-8")
         try:
             texto = _por_bloco(antigo, novo)
-        except (E.EdicaoImpossivel, tomllib.TOMLDecodeError, KeyError):
+        except (A.EdicaoImpossivel, A.TOMLDecodeError, KeyError):
             texto = None
-        if texto is not None and not E.confere(texto, dado):
+        if texto is not None and not A.confere(texto, dado):
             texto = None
     if texto is None:
-        texto = T.documento(novo)
-    if not E.confere(texto, dado):
+        texto = A.documento(novo)
+    if not A.confere(texto, dado):
         raise DadosInvalidos(f"{caminho.name}: o texto TOML gravado não devolve o registro; "
                              f"nada foi gravado")
     caminho.parent.mkdir(parents=True, exist_ok=True)
-    grava_atomico(caminho, texto)
+    A.grava(caminho, texto)
 
 
 def escreve(caminho, dado):
     """Grava o registro inteiro, sem a troca por bloco (arquivo novo ou de ensaio)."""
     caminho = pathlib.Path(caminho)
     caminho.parent.mkdir(parents=True, exist_ok=True)
-    caminho.write_text(texto_do_registro(dado), encoding="utf-8")
+    A.grava(caminho, texto_do_registro(dado), encoding="utf-8")

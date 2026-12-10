@@ -33,15 +33,14 @@ import datetime
 import hashlib
 import pathlib
 import re
-import tomllib
 
 from . import gramatica as G
-from .config import RAIZ, relativo
+from .arquivos import TOMLDecodeError, grava as grava_arquivo, le_toml
+from .config import relativo
 from .erros import (BlocoInvalido, DadosInvalidos, ErroRSL, ProtocoloInvalido, Recusas,
                     Reprovado, Uso)
 from .adaptadores import (da_base, le_bloco, le_exportacao, le_relacao,
                           ordem_das_sondagens, relacao_verificada, selo_de)
-from .geracao import grava_atomico
 from .saida import Saida
 
 
@@ -68,7 +67,7 @@ def exportacao_nos_temporarios(cfg, arquivo):
     USO. Nomeada para que o autoteste a desligue e prove que o caso falharia."""
     temporarios = cfg.caminho("temporarios.pasta").resolve()
     arq = pathlib.Path(arquivo)
-    arq = (arq if arq.is_absolute() else RAIZ / arq).resolve()
+    arq = (arq if arq.is_absolute() else cfg.raiz / arq).resolve()
     if not arq.is_relative_to(temporarios):
         raise Uso(f"--exportacao {arquivo!r} fora de `[temporarios] pasta` "
                   f"({cfg.valor('temporarios.pasta')!r}): a exportação da sondagem fica na "
@@ -183,8 +182,8 @@ def texto_com_bloco(texto, resultados, doc):
         raise DadosInvalidos(f"{doc}: a releitura do bloco de resultados difere do gravado; "
                              f"nada foi gravado")
     try:
-        tomllib.loads(novo)
-    except tomllib.TOMLDecodeError as e:
+        le_toml(novo)
+    except TOMLDecodeError as e:
         raise DadosInvalidos(f"{doc}: o arquivo com o bloco novo não é TOML válido ({e}); "
                              f"nada foi gravado") from None
     return novo
@@ -296,10 +295,10 @@ def prepara(ctx, d, fonte, comp, sigla, sd, retornos, leitura, data_hora, submet
             "leitura_origem": origem, "exportacao": exportado, "observacao": observacao}
 
 
-def grava(fonte, preparados):
+def grava(cfg, fonte, preparados):
     """Grava os resultados preparados numa só escrita atômica do bloco de resultados; a
     sondagem refeita substitui a anterior. Devolve os resultados gravados, na ordem."""
-    caminho = RAIZ / fonte["arquivos"]["sondagens"]
+    caminho = cfg.raiz / fonte["arquivos"]["sondagens"]
     doc = f"{fonte['arquivos']['sondagens']}"
     texto_atual = caminho.read_text(encoding="utf-8")
     try:
@@ -330,7 +329,7 @@ def grava(fonte, preparados):
         lista.append(resultado)
         gravados.append(resultado)
     novo = texto_com_bloco(texto_atual, lista, doc)
-    grava_atomico(caminho, novo)
+    grava_arquivo(caminho, novo)
     return gravados
 
 
@@ -376,7 +375,7 @@ def registra(ctx, sigla, sd, retornos, leitura, data_hora, evidencias=(), submet
     # desbloqueia.
     p = prepara(ctx, d, fonte, comp, sigla, sd, retornos, leitura, data_hora, submetidos,
                 observacao, mensagens, exportacao, conferido)
-    relata(ctx, d, sigla, grava(fonte, [p]), saida=saida)
+    relata(ctx, d, sigla, grava(ctx.config, fonte, [p]), saida=saida)
     return Saida.OK
 
 
@@ -410,7 +409,7 @@ def texto_da_folha(fonte, comp, sigla, sds, cfg):
     """A folha de sessão (TOML) das sondagens `sds`, na ordem dada: por sondagem, o texto de
     cada consulta, as leituras com `relacao` e `conferir`, e os campos a preencher."""
     lote = ("python3 -m rsl sondagem executar "
-            f"{sigla} --lote {relativo(cfg.saida('folha_sondagens', base=sigla))}")
+            f"{sigla} --lote {cfg.relativo(cfg.saida('folha_sondagens', base=sigla))}")
     L = [f"# Folha de sessão das sondagens de {sigla} ({fonte['bd']}), gravada por",
          f"# `python3 -m rsl sondagem executar {sigla} --folha`. Preencher durante a sessão e",
          f"# registrar ao fim com `{lote}`.",
@@ -474,12 +473,12 @@ def folha(ctx, sigla, sds=(), substituir=False, saida=print):
         raise Reprovado(f"{sigla}: flexão indecidível — o texto por referência não se "
                         f"resolve; declarar a contagem em `{cfg.valor('protocolo.termos')}`")
     texto = texto_da_folha(fonte, comp, sigla, escolhidas, cfg)
-    tomllib.loads(texto)
+    le_toml(texto)
     destino.parent.mkdir(parents=True, exist_ok=True)
-    grava_atomico(destino, texto)
-    saida(f"Folha de sessão gravada em {relativo(destino)}: {', '.join(escolhidas)}.")
+    grava_arquivo(destino, texto)
+    saida(f"Folha de sessão gravada em {cfg.relativo(destino)}: {', '.join(escolhidas)}.")
     saida(f"Registrar ao fim da sessão com `python3 -m rsl sondagem executar {sigla} --lote "
-          f"{relativo(destino)}`.")
+          f"{cfg.relativo(destino)}`.")
     return Saida.OK
 
 
@@ -529,12 +528,12 @@ def lote(ctx, sigla, arquivo, saida=print):
     d = ctx.protocolo()
     _base(d, sigla)
     arq = pathlib.Path(arquivo)
-    arq = arq if arq.is_absolute() else RAIZ / arq
+    arq = arq if arq.is_absolute() else ctx.config.raiz / arq
     try:
-        folha_ = tomllib.loads(arq.read_text(encoding="utf-8"))
+        folha_ = le_toml(arq.read_text(encoding="utf-8"))
     except FileNotFoundError:
         raise DadosInvalidos(f"--lote {arquivo!r} não existe") from None
-    except tomllib.TOMLDecodeError as e:
+    except TOMLDecodeError as e:
         raise DadosInvalidos(f"--lote {arquivo!r} não é TOML válido ({e})") from None
     if folha_.get("base") != sigla:
         raise Uso(f"--lote {arquivo!r} é a folha de {folha_.get('base')!r}, não de {sigla!r}")
@@ -566,7 +565,7 @@ def lote(ctx, sigla, arquivo, saida=print):
     if not preparados:
         saida(f"Nenhuma sondagem preenchida em {arquivo}; nada foi gravado.")
         return Saida.OK
-    relata(ctx, d, sigla, grava(fonte, preparados), saida=saida)
+    relata(ctx, d, sigla, grava(ctx.config, fonte, preparados), saida=saida)
     return Saida.OK
 
 

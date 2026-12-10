@@ -17,7 +17,7 @@ import shutil
 import time
 
 from . import doi as _doi
-from .config import RAIZ, relativo
+
 from .erros import DadosInvalidos, ErroRSL, FonteExterna
 from .integracoes.metadados import (CROSSREF, FONTES, OPENALEX, PAUSA, RESUMO, Pausa,
                                      estado, grava_resultado, palavras_chave_openalex, pasta,
@@ -177,11 +177,11 @@ def completa(ctx, cliente, gravar=False):
     destino = ctx.config.caminho("temporarios.zotero")
     doc = le_copia(destino)
     if (doc["biblioteca"], doc["colecao"]) != (biblioteca, colecao):
-        raise DadosInvalidos(f"a cópia {relativo(destino)} é de {doc['colecao']} em "
+        raise DadosInvalidos(f"a cópia {ctx.config.relativo(destino)} é de {doc['colecao']} em "
                              f"{doc['biblioteca']}, e [zotero] aponta {colecao} em "
                              f"{biblioteca} — rodar  {CMD_COPIAR}")
     if via_da_copia(doc) != cliente.via:
-        raise DadosInvalidos(f"a cópia {relativo(destino)} foi lida pela via "
+        raise DadosInvalidos(f"a cópia {ctx.config.relativo(destino)} foi lida pela via "
                              f"{via_da_copia(doc)}, e [zotero] acesso é {cliente.via}: as "
                              f"versões de item só valem na via que as leu, e o plano daria "
                              f"conflito em todo item. Manter a mesma via em toda a sessão, ou "
@@ -198,7 +198,7 @@ def completa(ctx, cliente, gravar=False):
     print(f"Campos do complemento: {', '.join(pedidos)}.")
     if sem_cache:
         print(f"Nenhuma resposta da OpenAlex nem do Crossref no cache "
-              f"{relativo(ctx.config.caminho('temporarios.metadados'))} ([temporarios] metadados) para as "
+              f"{ctx.config.relativo(ctx.config.caminho('temporarios.metadados'))} ([temporarios] metadados) para as "
               f"sementes: o plano não completa campo algum. A etapa de metadados de  "
               f"{CMD_COPIAR}  as consulta antes do complemento.")
     imprime_plano(acoes, fora)
@@ -209,7 +209,7 @@ def completa(ctx, cliente, gravar=False):
         print("Nada a gravar.")
         return
     alvo = ponto_de_restauracao(ctx, destino)
-    print(f"Ponto de restauração: {relativo(alvo)}  ({acesso(cliente)})")
+    print(f"Ponto de restauração: {ctx.config.relativo(alvo)}  ({acesso(cliente)})")
     aplica(cliente, biblioteca, colecao, acoes)
     copia(ctx, cliente)
 
@@ -357,7 +357,7 @@ def sincroniza(ctx, cliente, sementes, gravar=False, pausa=None):
         return p
     destino = ctx.config.caminho("temporarios.zotero")
     alvo = ponto_de_restauracao(ctx, destino, doc)
-    print(f"Ponto de restauração: {relativo(alvo)}  ({acesso(cliente)})")
+    print(f"Ponto de restauração: {ctx.config.relativo(alvo)}  ({acesso(cliente)})")
     grava_sincronizacao(cliente, biblioteca, colecao, p)
     return p
 
@@ -406,8 +406,8 @@ def arquivo_de_sementes(ctx, caminho):
     inexistente ou ilegível é DADOS, antes de qualquer pedido."""
     if not caminho:
         return ctx, None
-    raiz = RAIZ.resolve()
-    alvo = (RAIZ / caminho).resolve()
+    raiz = ctx.config.raiz.resolve()
+    alvo = (ctx.config.raiz / caminho).resolve()
     if not alvo.is_relative_to(raiz):
         raise DadosInvalidos(f"--sementes {caminho}: fora da raiz do projeto ({raiz}); o "
                              f"arquivo de sementes fica dentro dela. Nada foi pedido ao Zotero")
@@ -419,7 +419,7 @@ def arquivo_de_sementes(ctx, caminho):
     except (OSError, UnicodeDecodeError) as e:
         raise DadosInvalidos(f"--sementes {caminho}: arquivo ilegível ({e}). Nada foi pedido "
                              f"ao Zotero") from None
-    rotulo = relativo(alvo)
+    rotulo = ctx.config.relativo(alvo)
     configurado = ctx.config.caminho("protocolo.sementes").resolve()
     aviso = None if alvo == configurado else (
         f"AVISO: o arquivo de sementes desta execução é {rotulo}, e não o de [protocolo] "
@@ -577,7 +577,7 @@ def metadados(ctx, fonte=OPENALEX, pausa=PAUSA):
         texto = f"sim ({len(resumo.split())} palavras)" if resumo else "não"
         extra = (f", {len(palavras_chave_openalex(resposta))} palavra(s)-chave"
                  if fonte == OPENALEX else "")
-        linhas.append(f"  {e['id']:>4} {e['doi']}: resumo {texto}{extra} → {relativo(arq)}")
+        linhas.append(f"  {e['id']:>4} {e['doi']}: resumo {texto}{extra} → {ctx.config.relativo(arq)}")
     return linhas, sem_registro
 
 

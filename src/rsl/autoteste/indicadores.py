@@ -30,7 +30,8 @@ from ..busca.derivacao import carrega_facetas, facetas_atingidas
 from ..config import Configuracao
 from ..contexto import Contexto
 from ..erros import DadosInvalidos, ErroRSL
-from ..memo import Memo, le_toml
+from ..arquivos import le_toml
+from ..memo import Memo
 from ..adaptadores import da_base
 from ..saida import Saida
 from .busca import _em_cache, _ris, _ris_sim, _roda_analise
@@ -614,7 +615,7 @@ class _SemGravacao:
         self.tentativas = []
         self._open, self._wt, self._wb = builtins.open, pathlib.Path.write_text, \
             pathlib.Path.write_bytes
-        self._grava = I.grava_atomico
+        self._grava = I.grava
         nota = self.tentativas.append
 
         def abre(arquivo, modo="r", *a, **k):
@@ -628,7 +629,7 @@ class _SemGravacao:
             raise OSError("gravação proibida no autoteste")
         builtins.open = abre
         pathlib.Path.write_text = pathlib.Path.write_bytes = proibe
-        I.grava_atomico = proibe
+        I.grava = proibe
         return self
 
     def __exit__(self, *_):
@@ -636,7 +637,7 @@ class _SemGravacao:
         import pathlib
         builtins.open = self._open
         pathlib.Path.write_text, pathlib.Path.write_bytes = self._wt, self._wb
-        I.grava_atomico = self._grava
+        I.grava = self._grava
         return False
 
 
@@ -645,7 +646,7 @@ def casos(ctx, g):
     # A guarda tem de pegar a gravação, ou a prova abaixo não protege nada.
     with _SemGravacao() as guarda:
         try:
-            I.grava_atomico("arquivo-do-autoteste", "x")
+            I.grava("arquivo-do-autoteste", "x")
         except OSError:
             pass
     g.testa("a guarda de gravação reprova uma gravação (o caso abaixo falharia)",

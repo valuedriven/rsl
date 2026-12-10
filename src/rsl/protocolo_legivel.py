@@ -10,7 +10,7 @@ nomeia chaves, nunca caminhos configurados.
 import difflib
 
 from . import gramatica as G
-from .geracao import grava_atomico
+from .arquivos import grava
 from .protocolo_toml import le_arquivo
 from .saida import Saida
 
@@ -261,7 +261,7 @@ def gera(ctx, gravar=False, saida=print):
         return Saida.REPROVADO
     caminho = ctx.config.caminho(CHAVE)
     caminho.parent.mkdir(parents=True, exist_ok=True)
-    grava_atomico(caminho, novo)
+    grava(caminho, novo)
     saida(f"Gravado: {ctx.config.valor(CHAVE)}")
     return Saida.OK
 

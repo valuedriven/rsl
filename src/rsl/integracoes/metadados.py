@@ -26,6 +26,7 @@ import urllib.parse
 import urllib.request
 
 from .. import doi as _doi
+from ..arquivos import grava
 from ..erros import FonteExterna
 
 
@@ -171,10 +172,10 @@ def grava_resultado(destino, doi, status, corpo):
     if status == 404:
         agora = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
         alvo = destino / marcador(nome)
-        alvo.write_text(f"HTTP 404 em {agora}\n", encoding="utf-8")
+        grava(alvo, f"HTTP 404 em {agora}\n")
         return alvo
     alvo = destino / nome
-    alvo.write_text(corpo, encoding="utf-8")
+    grava(alvo, corpo)
     (destino / marcador(nome)).unlink(missing_ok=True)
     return alvo
 

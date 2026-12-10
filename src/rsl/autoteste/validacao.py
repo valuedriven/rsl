@@ -938,7 +938,7 @@ def orientacao(ctx, g):
                  A.PROTOCOLO_LEGIVEL_DEFASADO: ("protocolo gerar --gravar", "[protocolo]"),
                  A.SONDAGEM_SEM_ELEMENTO: ("buscas/eric/sondagens.toml", "`elementos`")}
     for tipo, trechos in esperados.items():
-        texto = " ".join(A.orientacao([A.Relato("x", tipo, "eric")]))
+        texto = " ".join(A.orientacao([A.Relato("x", tipo, "eric")], cfg=ctx.config))
         g.testa(f"orientação do tipo {tipo}: nomeia o que ajustar e o comando",
                 bool(texto) and all(t in texto for t in trechos), texto)
     tres = [A.Relato(f"órfã {n}", A.FLEXAO_ORFA) for n in range(3)]
@@ -1026,7 +1026,7 @@ def orientacao(ctx, g):
             CO.cobertura_base = original
         alvo = [p for p in probs if repr(retirado) in p and p.tipo == A.FORA_DA_LISTA
                 and p.sigla == sigla]
-        texto = " ".join(A.orientacao(alvo))
+        texto = " ".join(A.orientacao(alvo, cfg=ctx.config))
         g.testa(f"termo {retirado!r} retirado da lista de {sigla}: o problema chega com o "
                 f"tipo fora da lista e a orientação nomeia buscas/{sigla}/estrategia.toml",
                 bool(alvo) and f"buscas/{sigla}/estrategia.toml" in texto
@@ -2710,7 +2710,7 @@ def padronizacao_aplicada(ctx, g):
     controle não usa o arquivo de flexões."""
     from ..flexao import formas, le_excecoes                        # noqa: PLC0415
     from ..geracao import diferencas, regrava_toml                  # noqa: PLC0415
-    from .. import toml_texto as TT                                 # noqa: PLC0415
+    from .. import arquivos as A                                    # noqa: PLC0415
     from ..leitura import lingua_nativa                             # noqa: PLC0415
     from ..termos import padronizacao as P                          # noqa: PLC0415
     from ..termos import quadro as Q                                # noqa: PLC0415
@@ -2813,7 +2813,7 @@ def padronizacao_aplicada(ctx, g):
     atual = next(x for x in d_["tabelas"] if x["id"] == fx["id"])
     texto = marca_celula(texto, d_, fx["id"], rel, nativa, atual["linhas"][nativa][rel] + [px])
     texto["expressoes"] = tomllib.loads(regrava_toml(
-        TT.documento(texto["expressoes"]), DP.com_dados(ctx, texto).protocolo()))
+        A.documento(texto["expressoes"]), DP.com_dados(ctx, texto).protocolo()))
     dm = DP.com_dados(ctx, texto).protocolo()
     base = R.le(ctx.texto_validacao, ctx.caminhos_termos)
     for t in base:                     # a consulta de `tn` passa a ser a do plural `pl`

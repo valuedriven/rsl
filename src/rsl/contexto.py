@@ -92,7 +92,7 @@ class Contexto:
             except (OSError, UnicodeDecodeError) as e:
                 from .erros import DadosInvalidos                     # noqa: PLC0415
                 raise DadosInvalidos(
-                    f"{_config.relativo(caminho)}: arquivo de `[protocolo] {chave}` "
+                    f"{self.config.relativo(caminho)}: arquivo de `[protocolo] {chave}` "
                     f"ilegível ({e})") from None
         return self._arquivos
 
@@ -109,7 +109,7 @@ class Contexto:
                 self._relato = None
             except (OSError, UnicodeDecodeError) as e:
                 from .erros import DadosInvalidos                     # noqa: PLC0415
-                raise DadosInvalidos(f"{_config.relativo(caminho)}: arquivo de `[relato] "
+                raise DadosInvalidos(f"{self.config.relativo(caminho)}: arquivo de `[relato] "
                                      f"protocolo` ilegível ({e})") from None
         return self._relato
 
@@ -137,7 +137,7 @@ class Contexto:
         em memória, ou o do arquivo; None se não existe."""
         if sigla in self._procedimentos:
             return self._procedimentos[sigla]
-        arquivo = _config.RAIZ / caminho
+        arquivo = self.config.raiz / caminho
         return arquivo.read_text(encoding="utf-8") if arquivo.exists() else None
 
     def fonte_bruta(self, sigla, pasta):
@@ -148,14 +148,14 @@ class Contexto:
         from . import gramatica as G                                # noqa: PLC0415
         if sigla in self._fontes:
             return self._fontes[sigla]
-        caminho = _config.RAIZ / pasta
+        caminho = self.config.raiz / pasta
         if not caminho.is_dir():
             return None
         arquivos = {}
         for papel in G.ARQUIVOS_EDITAVEIS:
             arq = caminho / G.arquivo(papel)
             arquivos[papel] = arq.read_text(encoding="utf-8") if arq.is_file() else None
-        estranhos = sorted(_config.relativo(x) + ("/" if x.is_dir() else "")
+        estranhos = sorted(self.config.relativo(x) + ("/" if x.is_dir() else "")
                            for x in caminho.iterdir() if x.name not in G.NOMES_DA_PASTA
                            or not x.is_file())
         return {"arquivos": arquivos, "estranhos": estranhos}
@@ -170,7 +170,7 @@ class Contexto:
                 self._termos = arquivo.read_text(encoding="utf-8") if arquivo.exists() else ""
             except (OSError, UnicodeDecodeError) as e:
                 from .erros import DadosInvalidos                       # noqa: PLC0415
-                raise DadosInvalidos(f"{_config.relativo(arquivo)}: arquivo de termos "
+                raise DadosInvalidos(f"{self.config.relativo(arquivo)}: arquivo de termos "
                                      f"ilegível ({e})") from None
         return self._termos
 
@@ -183,7 +183,7 @@ class Contexto:
                 self._consultas = (arquivo.read_text(encoding="utf-8")
                                    if arquivo.exists() else None)
             except (OSError, UnicodeDecodeError) as e:
-                raise DadosInvalidos(f"{_config.relativo(arquivo)}: registro de consultas "
+                raise DadosInvalidos(f"{self.config.relativo(arquivo)}: registro de consultas "
                                      f"ilegível ({e})") from None
         return self._consultas
 
@@ -197,7 +197,7 @@ class Contexto:
                                    if arquivo.exists() else "")
             except (OSError, UnicodeDecodeError) as e:
                 from .erros import DadosInvalidos                   # noqa: PLC0415
-                raise DadosInvalidos(f"{_config.relativo(arquivo)}: arquivo de avaliação "
+                raise DadosInvalidos(f"{self.config.relativo(arquivo)}: arquivo de avaliação "
                                      f"ilegível ({e})") from None
         return self._avaliacao
 

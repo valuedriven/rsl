@@ -2,9 +2,11 @@
 mesma expressão na base."""
 
 import csv
+import io
 import pathlib
 
 from .. import gramatica as G
+from ..arquivos import grava
 from ..config import relativo
 from ..erros import DadosInvalidos, Uso
 from ..saida import Saida
@@ -129,14 +131,14 @@ def fidelidade(b, base, expr, caminho=None):
     print(f"  só no conjunto derivado : {len(so_derivado)}")
     print(f"  divergência simétrica   : {div:.1%}  (limite: {b.limite_divergencia:.0%})")
     rel = b.config.saida("fidelidade", base=sigla, expressao=ident)
-    rel.parent.mkdir(parents=True, exist_ok=True)
-    with rel.open("w", encoding="utf-8-sig", newline="") as fh:
-        w = csv.writer(fh, delimiter=";")
-        w.writerow(["chave", "situacao"])
-        for k in sorted(so_direto):
-            w.writerow([k, "só na execução direta"])
-        for k in sorted(so_derivado):
-            w.writerow([k, "só no conjunto derivado"])
+    buf = io.StringIO(newline="")
+    w = csv.writer(buf, delimiter=";")
+    w.writerow(["chave", "situacao"])
+    for k in sorted(so_direto):
+        w.writerow([k, "só na execução direta"])
+    for k in sorted(so_derivado):
+        w.writerow([k, "só no conjunto derivado"])
+    grava(rel, buf.getvalue(), encoding="utf-8-sig")
     print(f"  divergências listadas em {relativo(rel)}")
     if div > b.limite_divergencia:
         print("\n  REPROVADO. A derivação não pode ser aceita: volte às execuções separadas "
