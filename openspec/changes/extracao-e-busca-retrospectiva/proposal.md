@@ -13,10 +13,6 @@ arquivo. Esta change registra o trabalho para que ele entre junto com a atividad
   chave do item, com o esquema derivado do formulário I2.
 - Chave `[execucao] snowballing`: registro da busca retrospectiva (P11), com uma geração, só
   sobre os incluídos: estudo de origem, referência, data e decisão.
-- Chave `[execucao] mapeamento_zotero` (`auditoria_corpus/`): rastreabilidade entre o
-  repositório e o Zotero, ligando cada etapa do fluxo (identificação, deduplicação, triagem
-  por título e resumo, texto completo, incluídos) à coleção ou à etiqueta que a materializa.
-  Nasce com a primeira etapa posterior à identificação.
 - Esquemas na gramática e conferência por `dados validar`.
 
 ## Capabilities
@@ -32,7 +28,7 @@ arquivo. Esta change registra o trabalho para que ele entre junto com a atividad
 ## Fora de escopo
 
 - Definir os grupos G1–G7 do formulário: é decisão do pesquisador (M3/E4).
-- `snapshots_prisma.toml`: adiado.
+- Mapeamento das etapas no Zotero e instantâneo PRISMA: change `05-auditoria-do-corpus`.
 - Decomposição do protocolo: change própria.
 
 ## Impact

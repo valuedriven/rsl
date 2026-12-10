@@ -3,26 +3,35 @@
 ## Why
 
 O que se sabe de uma base fica dividido entre a pasta dela e o registro central das
-execuções. As etapas posteriores à identificação (deduplicação, triagens, incluídos) não têm
-vínculo versionado com as coleções e etiquetas do Zotero, e o fluxograma PRISMA não tem
-origem calculável.
+execuções. As etapas posteriores à identificação não têm vínculo versionado com o Zotero, e o
+fluxograma PRISMA não tem origem calculável.
 
 ## What Changes
 
-- **BREAKING** O registro da coleta passa para a pasta de cada base, como arquivo de nome fixo
-  (TOML), e sai `[execucao] registro`.
-- `[execucao] mapeamento_zotero`: cada etapa do fluxo ligada à coleção ou etiqueta que a
-  materializa.
-- Comando que calcula as contagens PRISMA a partir do mapeamento; com `--gravar`, grava o
-  instantâneo das chaves por etapa, nunca contagens (AGENTS.md §7).
+- **BREAKING** O registro das execuções passa à pasta de cada base, em `execucoes.toml`
+  (mesmo esquema TOML, sem o nível `bases`); sai `[execucao] registro`.
+- `[execucao] mapeamento_zotero`: cada etapa (triagem por título e resumo, texto completo,
+  incluídos) ligada a uma coleção ou etiqueta do Zotero.
+- `corpus contar`: contagens PRISMA do registro e do mapeamento, com divergências entre
+  etapas; `--gravar` grava o instantâneo das chaves por etapa, nunca contagens; `--instantaneo`
+  conta sem o Zotero.
 
-## Decisões pendentes do pesquisador
+## Capabilities
 
-- Formato do registro: TOML (decidido em `registro-das-execucoes-em-toml`) ou o
-  `registro_coleta.md` da estrutura-alvo.
-- Se o mapeamento sai de `extracao-e-busca-retrospectiva` para esta change.
+### New Capabilities
+
+- `fluxograma-prisma`: mapeamento das etapas, contagens e instantâneo.
+
+### Modified Capabilities
+
+- `registro-das-execucoes`, `pasta-de-busca-por-base`, `organizacao-por-entidades`; e as que
+  citam `[execucao] registro`.
 
 ## Fora de escopo
 
-- Extração e busca retrospectiva.
-- Regras de triagem e de deduplicação.
+- Motivos de exclusão, relatos não obtidos e outros métodos de identificação.
+- Regras de triagem e de deduplicação; extração e busca retrospectiva.
+
+## Impact
+
+Depois da 04. A `extracao-e-busca-retrospectiva` perde o mapeamento.
