@@ -3,7 +3,7 @@
 
 from . import gramatica as G
 from . import config as _config
-from . import zotero
+from .integracoes.zotero.copia import origem_das_sementes
 from .config import rotulo
 from .erros import ProtocoloInvalido
 from .derivado import forma_execucao
@@ -103,7 +103,7 @@ def relatorio(ctx, d):
     L.append(f"  temporários das sementes: respostas da OpenAlex e do Crossref "
              f"{cfg.valor('temporarios.metadados')}  [{cfg.nome}: [temporarios] metadados]; pontos de "
              f"restauração {cfg.valor('temporarios.restauracao')}  [{cfg.nome}: [temporarios] restauracao]")
-    L.append(f"  sementes em uso ({zotero.origem_das_sementes(d['zotero'])}); "
+    L.append(f"  sementes em uso ({origem_das_sementes(d['zotero'])}); "
              f"{len(d['zotero']['fora'])} item(ns) fora do arquivo de sementes")
     L.append("  sementes (referência montada do item do Zotero, ligado pelo DOI; só exibição):")
     for e in d["sementes"]:

@@ -545,7 +545,7 @@ def cli_json(ctx, g):
 
     saida, erro = io.StringIO(), io.StringIO()
     with contextlib.redirect_stdout(saida), contextlib.redirect_stderr(erro):
-        codigo = main(["projeto", "avaliar", "--json"])
+        codigo = main(["projeto", "avaliar", "--json", "--copia"])
     try:
         base = json.loads(saida.getvalue())
         puro = True
@@ -635,7 +635,7 @@ def cli_json(ctx, g):
 
     saida = io.StringIO()
     with contextlib.redirect_stdout(saida):
-        codigo = main(["dependencias", "mostrar", "FCT9"])
+        codigo = main(["dependencias", "mostrar", "FCT9", "--copia"])
     g.testa("componente desconhecido termina com USO",
             codigo == 2 and "USO" in saida.getvalue(), f"codigo={codigo}")
 
@@ -665,16 +665,14 @@ def panorama(ctx, g):
     """Panorama: estado mínimo, sem escrita, sem rede, sem subprocesso e JSON."""
     import builtins
     import contextlib
-    import http.client
     import io
     import json
     import os
     import pathlib
-    import socket
     import subprocess
     import tempfile
-    import urllib.request
 
+    from ..integracoes.memoria import sem_rede
     from .atualizacao import _trocada
 
     # Snapshot de todos os arquivos das pastas das entidades antes da coleta.
@@ -685,18 +683,14 @@ def panorama(ctx, g):
 
     chamadas = {"rede": 0, "subprocesso": 0}
     escritas = []
-    antes_url = urllib.request.urlopen
-    antes_conn = socket.create_connection
-    antes_http = http.client.HTTPConnection
     antes_run = subprocess.run
     antes_popen = subprocess.Popen
     abrir = io.open
     antes_os = {nome: getattr(os, nome)
                 for nome in ("mkdir", "makedirs", "remove", "rename", "replace")}
 
-    def bloqueia(*a, **k):
+    def conta_rede(descricao):
         chamadas["rede"] += 1
-        raise AssertionError("o panorama chamou rede")
 
     def bloqueia_sub(*a, **k):
         chamadas["subprocesso"] += 1
@@ -712,9 +706,6 @@ def panorama(ctx, g):
         escritas.append(repr(a[:1]))
         raise AssertionError("o panorama tentou escrever")
 
-    urllib.request.urlopen = bloqueia
-    socket.create_connection = bloqueia
-    http.client.HTTPConnection = bloqueia
     subprocess.run = bloqueia_sub
     subprocess.Popen = bloqueia_sub
     io.open = guarda_abertura
@@ -722,11 +713,8 @@ def panorama(ctx, g):
     for nome in antes_os:
         setattr(os, nome, guarda_os)
     try:
-        s = S.coletar(ctx)
+        s = S.coletar(ctx.com_integracoes(**sem_rede(conta_rede)))
     finally:
-        urllib.request.urlopen = antes_url
-        socket.create_connection = antes_conn
-        http.client.HTTPConnection = antes_http
         subprocess.run = antes_run
         subprocess.Popen = antes_popen
         io.open = abrir
@@ -750,9 +738,9 @@ def panorama(ctx, g):
     # Sem `--copia`, o panorama lê a coleção viva. O cliente simulado substitui a rede; a
     # origem é relatada e o instantâneo não é criado.
     import copy
-    from .. import zotero as Z
+    from ..integracoes.zotero import cliente as ZC  # noqa: PLC0415
     from . import temporarios_em
-    from .zotero import CHAVE_SINTETICA, Servidor, item_sintetico
+    from ..integracoes.memoria import CHAVE_SINTETICA, Servidor, item_sintetico  # noqa: PLC0415
     sementes = [e for e in ctx.protocolo()["sementes"] if e.get("doi")]
     if len(sementes) < 2:
         g.nao_executa("menos de duas sementes com DOI: sem leitura viva simulada")
@@ -768,14 +756,10 @@ def panorama(ctx, g):
             cfg = Configuracao(dado, ctx.config.arquivo)
             caminho = cfg.caminho("temporarios.zotero")
             srv = Servidor(biblioteca, colecao, itens)
-            original = Z.cliente
-            Z.cliente = lambda _ctx, abrir=None: Z.Cliente("web", CHAVE_SINTETICA, srv)
+            cli = ZC.Cliente("web", CHAVE_SINTETICA, srv)
             buf = io.StringIO()
-            try:
-                with contextlib.redirect_stdout(buf):
-                    s_vivo = S.coletar(Contexto(cfg, copia=False))
-            finally:
-                Z.cliente = original
+            with contextlib.redirect_stdout(buf):
+                s_vivo = S.coletar(Contexto(cfg, copia=False).com_integracoes(zotero=cli))
             g.testa("panorama sem --copia lê a coleção viva, relata a origem e não cria o "
                     "instantâneo",
                     "Sementes: coleção" in buf.getvalue() and not caminho.exists()

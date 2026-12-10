@@ -9,6 +9,9 @@ alterada) sem reimportar nada.
 """
 
 from . import config as _config
+from .integracoes import Integracoes
+from .integracoes.zotero import biblioteca as ZB
+from .integracoes.zotero.copia import CMD_COPIAR, le_copia, via_da_copia
 from .memo import Memo
 
 # Registros da validação ainda não lidos (None quer dizer "ausente").
@@ -20,11 +23,14 @@ class Contexto:
     # instantâneo em cópias criadas sem opção explícita (a leitura viva dos cenários é pedida
     # com `copia=False` e o cliente simulado).
     copia_padrao = False
+    # Como se constrói `integracoes`: `Integracoes(config, **adapters)`. O autoteste troca por
+    # uma fábrica que completa os adapters ausentes com os em memória, que recusam a rede real.
+    integracoes_padrao = None
 
     def __init__(self, cfg, texto=None, procedimentos=None, sementes=None, fontes=None,
                  termos=None, consultas=_NAO_LIDA, zotero=None,
                  avaliacao=_NAO_LIDA, caminho_sementes=None, memo=None, arquivos=None,
-                 relato=_NAO_LIDA, copia=None, saida=None):
+                 relato=_NAO_LIDA, copia=None, saida=None, adapters=None):
         self.config = cfg
         # `copia`: lê o instantâneo de `[temporarios] zotero` em vez da coleção viva.
         # `saida`: destino do relato de origem (o stderr quando o comando emite --json).
@@ -46,6 +52,7 @@ class Contexto:
         self._avaliacao = avaliacao
         self._protocolo = None
         self._relato = relato
+        self._adapters = dict(adapters or {})
 
     @classmethod
     def carrega(cls, caminho_config=None, copia=None, saida=None):
@@ -239,7 +246,6 @@ class Contexto:
 
     def _zotero_do_instantaneo(self):
         from .erros import DadosInvalidos                          # noqa: PLC0415
-        from .zotero import CMD_COPIAR, le_copia                    # noqa: PLC0415
         doc = le_copia(self.config.caminho("temporarios.zotero"))
         biblioteca = self.config.biblioteca()
         colecao = self.config.valor("zotero.seeds_collection")
@@ -252,13 +258,12 @@ class Contexto:
 
     def _zotero_vivo(self):
         from .erros import FonteExterna                            # noqa: PLC0415
-        from .zotero import cliente, confere_colecao, le_colecao    # noqa: PLC0415
         biblioteca = self.config.biblioteca()
         colecao = self.config.valor("zotero.seeds_collection")
-        cli = cliente(self)
+        cli = self.integracoes.zotero()
         try:
-            confere_colecao(cli, biblioteca, colecao)
-            return le_colecao(cli, biblioteca, colecao)
+            ZB.confere_colecao(cli, biblioteca, colecao)
+            return ZB.le_colecao(cli, biblioteca, colecao)
         except FonteExterna as e:
             raise FonteExterna(f"{e} — sementes: coleção {colecao} de {biblioteca}, via "
                                f"{cli.via}") from None
@@ -270,7 +275,6 @@ class Contexto:
         self._origem_dita = True
         doc = self._zotero
         if self.copia:
-            from .zotero import via_da_copia                        # noqa: PLC0415
             self._saida(f"Sementes: instantâneo de {doc['colecao']} em {doc['biblioteca']}, "
                         f"lido em {doc['lida_em']} (via {via_da_copia(doc)}); sem "
                         f"conferência")
@@ -278,6 +282,12 @@ class Contexto:
             self._saida(f"Sementes: coleção {doc['colecao']} de {doc['biblioteca']}, versão "
                         f"{doc['versao']}, lida em {doc['lida_em']} (via "
                         f"{doc.get('via') or 'web'})")
+
+    @property
+    def integracoes(self):
+        """As fontes externas: o Zotero, os metadados (OpenAlex e Crossref) e o TemaTres, pelos
+        adapters entregues (`com_integracoes`) ou, na falta, pelos de rede da configuração."""
+        return (self.integracoes_padrao or Integracoes)(self.config, **self._adapters)
 
     def protocolo(self):
         """O protocolo lido, uma vez por contexto (ProtocoloInvalido se ilegível)."""
@@ -297,7 +307,7 @@ class Contexto:
                  "zotero": self._zotero,
                  "avaliacao": self._avaliacao, "caminho_sementes": self._caminho_sementes,
                  "memo": self.memo, "relato": self._relato,
-                 "copia": self.copia, "saida": self._saida}
+                 "copia": self.copia, "saida": self._saida, "adapters": self._adapters}
         atual.update(mudou)
         return Contexto(**atual)
 
@@ -341,6 +351,15 @@ class Contexto:
     def com_zotero(self, doc):
         """Cópia com a cópia da coleção do Zotero em memória (dict já lido)."""
         return self._copia(zotero=doc)
+
+    def com_integracoes(self, zotero=None, metadados=None, tematres=None):
+        """Cópia com os adapters entregues no lugar dos de rede (o autoteste entrega os em
+        memória); os omitidos ficam como estavam."""
+        novos = {k: v for k, v in (("zotero", zotero), ("metadados", metadados),
+                                   ("tematres", tematres)) if v is not None}
+        nova = self._copia(adapters={**self._adapters, **novos})
+        nova._protocolo = self._protocolo        # as integrações não mudam o protocolo lido
+        return nova
 
     def com_avaliacao(self, texto):
         """Cópia com o arquivo de avaliação em memória; "" é arquivo ausente."""

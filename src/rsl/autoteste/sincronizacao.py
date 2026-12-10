@@ -28,13 +28,16 @@ import tempfile
 import urllib.parse
 
 from .. import doi as _doi
-from .. import metadados as M
-from .. import zotero as Z
+from ..integracoes import metadados as FM
+from ..integracoes.zotero import cliente as ZC, item as ZI, copia as ZP
+from .. import sincronizacao_sementes as SS
 from ..config import Configuracao
 from ..leitura import sementes_do_arquivo
 from ..saida import Saida
 from . import temporarios_em
-from .zotero import CHAVE_SINTETICA, Servidor, _calado, item_sintetico
+from ..integracoes.memoria import CHAVE_SINTETICA, Servidor, item_sintetico
+from ..integracoes.metadados import Metadados
+from .zotero import _calado
 
 OUTRA = "OUTRA001"
 
@@ -107,12 +110,12 @@ def _cenario(sementes, colecao, completo=False):
 
 def _servidor(ctx, srv):
     srv.biblioteca = ctx.config.valor("zotero.seeds_library")
-    return Z.Cliente("web", CHAVE_SINTETICA, srv)
+    return ZC.Cliente("web", CHAVE_SINTETICA, srv)
 
 
 def _escritas(srv, inicio=0):
     return [(m, urllib.parse.urlparse(u).path) for m, u, _, _ in srv.pedidos[inicio:]
-            if m in Z.METODOS_ESCRITA]
+            if m in ZC.METODOS_ESCRITA]
 
 
 def _de(p, chave, e):
@@ -151,7 +154,7 @@ def _plano(cx, g, sementes, colecao):
     s = sementes
     resultado = {}
     cod, msgs, saida = _calado(lambda: resultado.setdefault(
-        "p", Z.sincronizar(cx, cliente_=cli, abrir=srv, pausa=0)))
+        "p", SS.sincronizar(cx.com_integracoes(zotero=cli, metadados=Metadados(srv)), pausa=0)))
     p = resultado.get("p")
     if cod != Saida.OK or p is None:
         g.falha(f"ensaio do cenário com pendências: {cod.name} {msgs[:1]}")
@@ -193,7 +196,7 @@ def _plano(cx, g, sementes, colecao):
             and d.get("date") == "2021" and d.get("bookTitle") == "Veículo sintético"
             and d.get("volume") == "7" and d.get("pages") == "10-20"
             and d.get("DOI") == s[3]["doi"] and d.get("collections") == [colecao], f"{d}")
-    so_online = M.registro_crossref({"message": {"issued": {"date-parts": [[2019, 5]]},
+    so_online = FM.registro_crossref({"message": {"issued": {"date-parts": [[2019, 5]]},
                                                  "published-online": {"date-parts": [[2019]]}}})
     g.testa("ano do Crossref: o da publicação impressa quando há (aqui, 2021, e não 2020 da "
             "em linha); sem ela, o de `issued`",
@@ -214,15 +217,15 @@ def _plano(cx, g, sementes, colecao):
     g.testa("registro sem ano no Crossref nem na OpenAlex: pendência com o campo, sem item",
             ano is not None and "ano" in ano["motivo"] and not _de(p, "criar", s[5]),
             f"{ano}")
-    cache = M.pasta(cx, M.CROSSREF)
+    cache = FM.pasta(cx, FM.CROSSREF)
     g.testa("respostas da criação no cache `[temporarios] metadados`, pelo nome do DOI; o 404, com o "
             "marcador",
             (cache / _doi.nome_arquivo(s[3]["doi"])).exists()
-            and (cache / M.marcador(_doi.nome_arquivo(s[4]["doi"]))).exists()
-            and (M.pasta(cx, M.OPENALEX) / _doi.nome_arquivo(s[4]["doi"])).exists(),
+            and (cache / FM.marcador(_doi.nome_arquivo(s[4]["doi"]))).exists()
+            and (FM.pasta(cx, FM.OPENALEX) / _doi.nome_arquivo(s[4]["doi"])).exists(),
             f"{sorted(x.name for x in cache.glob('*'))}")
     n = len(srv.pedidos)
-    _calado(lambda: Z.sincronizar(cx, cliente_=cli, abrir=srv, pausa=0))
+    _calado(lambda: SS.sincronizar(cx.com_integracoes(zotero=cli, metadados=Metadados(srv)), pausa=0))
     fontes = [u for _, u, _, _ in srv.pedidos[n:]
               if urllib.parse.urlparse(u).netloc in ("api.crossref.org", "api.openalex.org")]
     g.testa("segundo ensaio: o registro já no cache não se consulta de novo", not fontes,
@@ -233,7 +236,7 @@ def _fonte_externa(cx, g, sementes, colecao):
     srv, _, _ = _cenario(sementes, colecao)
     srv.crossref[_doi.normaliza(sementes[4]["doi"])] = 500
     cli = _servidor(cx, srv)
-    cod, msgs, _ = _calado(lambda: Z.sincronizar(cx, gravar=True, cliente_=cli, abrir=srv,
+    cod, msgs, _ = _calado(lambda: SS.sincronizar(cx.com_integracoes(zotero=cli, metadados=Metadados(srv)), gravar=True,
                                                  pausa=0))
     alvo = sementes[4]["doi"]
     pediu_oa = [u for _, u, _, _ in srv.pedidos if "api.openalex.org" in u
@@ -252,11 +255,11 @@ def _gravacao(cx, g, sementes, colecao):
     marcos = {}
 
     def ao_pedir(metodo, caminho):
-        if metodo in Z.METODOS_ESCRITA and "primeira" not in marcos:
+        if metodo in ZC.METODOS_ESCRITA and "primeira" not in marcos:
             marcos["primeira"] = sorted(restauracao.glob("*_antes_*.json")) \
                 if restauracao.exists() else []
     srv.ao_pedir = ao_pedir
-    cod, msgs, saida = _calado(lambda: Z.sincronizar(cx, gravar=True, cliente_=cli, abrir=srv,
+    cod, msgs, saida = _calado(lambda: SS.sincronizar(cx.com_integracoes(zotero=cli, metadados=Metadados(srv)), gravar=True,
                                                      pausa=0))
     escritas = _escritas(srv)
     b = srv.biblioteca
@@ -280,8 +283,8 @@ def _gravacao(cx, g, sementes, colecao):
             len(criados) == 4 and all(d["collections"] == [colecao] for d in criados)
             and all(len(c) == 1 and "zotero-write-token" in h
                     for m, _, h, c in srv.pedidos if m == "POST"), f"{len(criados)}")
-    doc = Z.le_copia(cx.config.caminho("temporarios.zotero"))
-    na_copia = {Z.campos(i)["doi"] for i in doc["itens"]}
+    doc = ZP.le_copia(cx.config.caminho("temporarios.zotero"))
+    na_copia = {ZI.campos(i)["doi"] for i in doc["itens"]}
     dois = {_doi.normaliza(e["doi"]) for e in sementes}
     g.testa("encadeamento completo: a cópia regravada tem só as sementes do arquivo",
             na_copia == dois and "== cópia da coleção" in saida
@@ -293,10 +296,10 @@ def _alinhada(cx, g, sementes, colecao):
              for k, e in enumerate(sementes)]
     srv = Servidor("", colecao, itens)
     cli = _servidor(cx, srv)
-    cod, msgs, saida = _calado(lambda: Z.sincronizar(cx, cliente_=cli, abrir=srv, pausa=0))
+    cod, msgs, saida = _calado(lambda: SS.sincronizar(cx.com_integracoes(zotero=cli, metadados=Metadados(srv)), pausa=0))
     g.testa("coleção alinhada: o plano diz que não há alinhamento a fazer",
             cod == Saida.OK and "não há alinhamento a fazer" in saida, f"{cod.name} {msgs[:1]}")
-    cod, msgs, saida = _calado(lambda: Z.sincronizar(cx, gravar=True, cliente_=cli, abrir=srv,
+    cod, msgs, saida = _calado(lambda: SS.sincronizar(cx.com_integracoes(zotero=cli, metadados=Metadados(srv)), gravar=True,
                                                      pausa=0))
     restauracao = cx.config.caminho("temporarios.restauracao")
     g.testa("nada a alinhar com --gravar: nenhum ponto de restauração, e as etapas encadeadas "
@@ -316,7 +319,7 @@ def _conflito(cx, g, sementes, colecao):
             feito["sim"] = True
             srv.altera(fora, title="mudou na interface")
     srv.ao_pedir = ao_pedir
-    cod, msgs, saida = _calado(lambda: Z.sincronizar(cx, gravar=True, cliente_=cli, abrir=srv,
+    cod, msgs, saida = _calado(lambda: SS.sincronizar(cx.com_integracoes(zotero=cli, metadados=Metadados(srv)), gravar=True,
                                                      pausa=0))
     ultimo = srv.pedidos[-1]
     g.testa("conflito na retirada: FONTE_EXTERNA no item, os anteriores gravados e nomeados, "
@@ -328,8 +331,7 @@ def _conflito(cx, g, sementes, colecao):
             and "== cópia da coleção" not in saida, f"{cod.name} {msgs[:1]}")
     srv2, _, _ = _cenario(sementes, colecao, completo=True)
     srv2.recusa_criacao = True
-    cod, msgs, _ = _calado(lambda: Z.sincronizar(cx, gravar=True, cliente_=_servidor(cx, srv2),
-                                                 abrir=srv2, pausa=0))
+    cod, msgs, _ = _calado(lambda: SS.sincronizar(cx.com_integracoes(zotero=_servidor(cx, srv2), metadados=Metadados(srv2)), gravar=True, pausa=0))
     posts = [x for x in srv2.pedidos if x[0] == "POST"]
     g.testa("criação recusada (`failed`): FONTE_EXTERNA, sem novo pedido",
             cod == Saida.FONTE_EXTERNA and len(posts) == 1
@@ -344,7 +346,7 @@ def _encadeamento(cx, g, sementes, colecao):
     srv.itens["AUTO0803"] = item_sintetico(803, sementes[2]["doi"], "Duplicata B", OUTRA,
                                            collections=[OUTRA])
     cli = _servidor(cx, srv)
-    cod, msgs, saida = _calado(lambda: Z.sincronizar(cx, gravar=True, cliente_=cli, abrir=srv,
+    cod, msgs, saida = _calado(lambda: SS.sincronizar(cx.com_integracoes(zotero=cli, metadados=Metadados(srv)), gravar=True,
                                                      pausa=0))
     oa = [u for _, u, _, _ in srv.pedidos if "api.openalex.org" in u]
     g.testa("pendência depois do alinhamento: DADOS, nomeando a semente; a cópia é regravada e "
@@ -356,8 +358,7 @@ def _encadeamento(cx, g, sementes, colecao):
     # Falha da OpenAlex na etapa de metadados: o complemento não roda.
     srv2, _, _ = _cenario(sementes, colecao, completo=True)
     srv2.openalex[_doi.normaliza(sementes[0]["doi"])] = 500
-    cod, msgs, saida = _calado(lambda: Z.sincronizar(cx, gravar=True,
-                                                     cliente_=_servidor(cx, srv2), abrir=srv2,
+    cod, msgs, saida = _calado(lambda: SS.sincronizar(cx.com_integracoes(zotero=_servidor(cx, srv2), metadados=Metadados(srv2)), gravar=True,
                                                      pausa=0))
     depois = [k for k, x in enumerate(srv2.pedidos) if "api.openalex.org" in x[1]]
     patch_depois = [x for x in srv2.pedidos[(depois or [0])[-1]:] if x[0] == "PATCH"]
@@ -376,10 +377,9 @@ def _encadeamento(cx, g, sementes, colecao):
         return
     srv3, _, _ = _cenario(sementes, colecao, completo=True)
     cx3 = cx.com_sementes(parcial, "sementes_parciais.toml")
-    cod, msgs, saida = _calado(lambda: Z.sincronizar(cx3, gravar=True,
-                                                     cliente_=_servidor(cx, srv3), abrir=srv3,
+    cod, msgs, saida = _calado(lambda: SS.sincronizar(cx3.com_integracoes(zotero=_servidor(cx, srv3), metadados=Metadados(srv3)), gravar=True,
                                                      pausa=0))
-    doc = Z.le_copia(cx.config.caminho("temporarios.zotero"))
+    doc = ZP.le_copia(cx.config.caminho("temporarios.zotero"))
     g.testa("o arquivo de sementes da execução chega às etapas encadeadas: a cópia e o "
             "complemento com só as três sementes dele",
             cod == Saida.OK and len(doc["itens"]) == 3
@@ -391,27 +391,24 @@ def _arquivo(cx, g, sementes, colecao, tmp):
     cli = _servidor(cx, srv)
     texto = cx.texto_sementes
     sem_doi = re.sub(r'(?m)^doi\s*=.*\n', "", texto, count=1)
-    cod, msgs, _ = _calado(lambda: Z.sincronizar(cx.com_sementes(sem_doi), cliente_=cli,
-                                                 abrir=srv, pausa=0))
+    cod, msgs, _ = _calado(lambda: SS.sincronizar(cx.com_sementes(sem_doi).com_integracoes(zotero=cli, metadados=Metadados(srv)), pausa=0))
     g.testa("reprovou (PROTOCOLO_ILEGIVEL): semente sem `doi`, nomeando a semente e o campo, "
             "sem pedido ao Zotero",
             sem_doi != texto and cod == Saida.PROTOCOLO_ILEGIVEL and not srv.pedidos
             and any(sementes[0]["id"] in m and "doi" in m for m in msgs),
             f"{cod.name} {len(srv.pedidos)} {msgs[:1]}")
-    cod, msgs, _ = _calado(lambda: Z.sincronizar(cx, caminho="nao_existe.toml", cliente_=cli,
-                                                 abrir=srv, pausa=0))
+    cod, msgs, _ = _calado(lambda: SS.sincronizar(cx.com_integracoes(zotero=cli, metadados=Metadados(srv)), caminho="nao_existe.toml", pausa=0))
     g.testa("reprovou (DADOS): --sementes inexistente, nomeando o caminho, sem pedido ao Zotero",
             cod == Saida.DADOS and not srv.pedidos
             and any("nao_existe.toml" in m for m in msgs), f"{cod.name} {msgs[:1]}")
     externo = pathlib.Path(tmp) / "sementes.toml"
     externo.write_text(texto, encoding="utf-8")
-    cod, msgs, _ = _calado(lambda: Z.sincronizar(cx, caminho=str(externo), cliente_=cli,
-                                                 abrir=srv, pausa=0))
+    cod, msgs, _ = _calado(lambda: SS.sincronizar(cx.com_integracoes(zotero=cli, metadados=Metadados(srv)), caminho=str(externo), pausa=0))
     g.testa("reprovou (DADOS): --sementes fora da raiz do projeto, sem pedido ao Zotero",
             cod == Saida.DADOS and not srv.pedidos and any("fora da raiz" in m for m in msgs),
             f"{cod.name} {msgs[:1]}")
-    _, aviso = Z.arquivo_de_sementes(cx, cx.config.valor("protocolo.sementes"))
-    _, outro = Z.arquivo_de_sementes(cx, "config.toml")
+    _, aviso = SS.arquivo_de_sementes(cx, cx.config.valor("protocolo.sementes"))
+    _, outro = SS.arquivo_de_sementes(cx, "config.toml")
     g.testa("--sementes com o arquivo configurado não avisa; com outro, o aviso nomeia os dois",
             aviso is None and outro is not None and "config.toml" in outro
             and cx.config.valor("protocolo.sementes") in outro, f"{aviso} {outro}")

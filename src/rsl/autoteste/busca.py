@@ -17,8 +17,8 @@ import urllib.parse
 
 from .. import gramatica as G
 from ..busca.registro_toml import escreve as escreve_registro
-from .. import marcador as M
-from .. import zotero as Z
+from ..integracoes.memoria import EspiaoZotero
+from ..integracoes.zotero import cliente as ZC, copia as ZP
 from ..busca import Busca
 from ..busca import deduplicacao as D
 from ..busca import execucao as E
@@ -47,7 +47,7 @@ from ..saida import Saida
 from ..procedimentos import composicao_da_base, idiomas_do_termo
 from . import copia_da_entidade, temporarios_em
 from .fontes import com_fonte, fonte_de
-from ..zotero import CMD_COPIAR as Z_CMD
+from ..integracoes.zotero.copia import CMD_COPIAR as Z_CMD
 
 
 def composicao(ctx, g):
@@ -1226,6 +1226,12 @@ def _em_cache(ctx, registro, pasta):
     return cfg
 
 
+def _zotero_de(b, cliente):
+    """A busca `b` com o cliente do Zotero entregue às integrações do seu contexto."""
+    b.ctx = b.ctx.com_integracoes(zotero=cliente)
+    return b
+
+
 def _roda_analise(funcao):
     out = io.StringIO()
     try:
@@ -2140,7 +2146,7 @@ def sensibilidade_analise(ctx, g):
         registros_perdidos = [{"titulo": t, "ano": a, "doi": d, "palavras_chave": kw,
                                "resumo": res} for t, a, d, kw, res in perdidos]
         ordem_a, _ = S.ordem_de_leitura(
-            registros_perdidos, Z.le_copia(cfg2.caminho("temporarios.zotero")))
+            registros_perdidos, ZP.le_copia(cfg2.caminho("temporarios.zotero")))
         original = S.amostra_sistematica
         S.amostra_sistematica = lambda _o, passo: {
             chave_dedup(r) for i, (r, _) in enumerate(ordem_a) if i % passo == 0}
@@ -2224,25 +2230,17 @@ def sensibilidade_analise(ctx, g):
                 f"{cod.name} {erro[:160]}")
 
 @contextlib.contextmanager
-def _sem_zotero(chamadas):
-    """Todo pedido de rede e toda construção de cliente do Zotero são registrados e falham:
-    o caso prova que as análises com `--copia` não consultam o Zotero."""
-    import urllib.request                                           # noqa: PLC0415
-    from .. import zotero as Z                                      # noqa: PLC0415
-    antes_abrir, antes_cliente = urllib.request.urlopen, Z.cliente
-
-    def abrir(req, *a, **k):
-        chamadas.append(getattr(req, "full_url", str(req)))
-        raise AssertionError("pedido de rede durante a análise")
-
-    def cliente(*a, **k):
-        chamadas.append("zotero.cliente")
-        raise AssertionError("cliente do Zotero construído durante a análise")
-    urllib.request.urlopen, Z.cliente = abrir, cliente
+def _sem_zotero(chamadas, *buscas):
+    """O Zotero das `buscas` registra o uso e falha: todo acesso ao cliente fica em `chamadas`,
+    e o caso prova que a análise não consulta o Zotero."""
+    antes = [b.ctx for b in buscas]
+    for b in buscas:
+        b.ctx = b.ctx.com_integracoes(zotero=EspiaoZotero(chamadas.append))
     try:
         yield
     finally:
-        urllib.request.urlopen, Z.cliente = antes_abrir, antes_cliente
+        for b, ctx in zip(buscas, antes):
+            b.ctx = ctx
 
 
 def exportacao_do_cache(ctx, g):
@@ -2283,7 +2281,7 @@ def exportacao_do_cache(ctx, g):
         cx = ctx.com_config(cfg)
         bx = Busca(cx)
         chamadas = []
-        with _sem_zotero(chamadas):
+        with _sem_zotero(chamadas, bx):
             cod_d, _, erro_d = _roda_analise(lambda: derivar(bx))
             cod_s, _, erro_s = _roda_analise(lambda: sensibilidade(bx, sigla))
             problemas = problemas_registro(cx, registro, [x["id"] for x in b.d["bases"]])
@@ -2301,19 +2299,18 @@ def exportacao_do_cache(ctx, g):
         g.testa("cache vazio: nenhum pedido ao Zotero nem cliente construído",
                 not chamadas, f"{chamadas[:2]}")
         prova = []
-        with _sem_zotero(prova):
-            from .. import zotero as Z                              # noqa: PLC0415
+        with _sem_zotero(prova, bx):
             try:
-                Z.cliente(cx)
+                bx.ctx.integracoes.zotero().via
             except AssertionError:
                 pass
-        g.testa("o detector registra a construção de cliente do Zotero (sem isso, o caso acima "
+        g.testa("o detector registra o acesso ao cliente do Zotero (sem isso, o caso acima "
                 "nada provaria)", bool(prova), "nada registrado")
         esperado.parent.mkdir(parents=True)
         esperado.write_text(_ris(executados), encoding="utf-8")
         (esperado.parent / f"{ids['EX2']}.ris").write_text(_ris(executados),
                                                            encoding="utf-8")
-        with _sem_zotero(chamadas):
+        with _sem_zotero(chamadas, bx):
             cod_c, saida_c, erro_c = _roda_analise(lambda: derivar(bx))
         g.testa("controle: com a exportação no cache (<execucoes>/<sigla>/<identificador>.ris)"
                 ", a mesma derivação lê os registros, sem pedido ao Zotero",
@@ -2600,6 +2597,7 @@ def copias_conferidas(ctx, g):
     }
     with tempfile.TemporaryDirectory() as tmp:
         cx, _ = _cenario_de_registro(ctx, pathlib.Path(tmp) / "principal")
+        cx = cx.com_integracoes(zotero=fake)
         cache = cx.config.caminho("temporarios.execucoes") / "wos" / "COPIA1.ris"
         cache.parent.mkdir(parents=True, exist_ok=True)
         c = {"id": "EX1", "execucao": "wos/EX1", "identificador": "COPIA1",
@@ -2613,7 +2611,7 @@ def copias_conferidas(ctx, g):
             b = types.SimpleNamespace(ctx=cx, config=cx.config, conferir=True, force=force)
 
             def executa():
-                CP.confere_execucoes(b, [c], force=force, cliente=fake)
+                CP.confere_execucoes(b, [c], force=force)
                 return Saida.OK
             return _roda_analise(executa)
 
@@ -2632,7 +2630,7 @@ def copias_conferidas(ctx, g):
             fake.versao_forcada += 1
 
         cod, saida, erro = confere()
-        marca, motivo = M.le(cache)
+        marca, motivo = ZP.le_marcador(cache)
         g.testa("cópia sem marcador é baixada e o marcador guarda a versão de cada item",
                 cod == Saida.OK and cache.exists() and marca is not None
                 and marca.get("itens") == {"A1": 1, "A2": 2}
@@ -2647,7 +2645,7 @@ def copias_conferidas(ctx, g):
 
         mexe("A1", title="Estudo A1 revisado")
         cod, saida, erro = confere()
-        marca, motivo = M.le(cache)
+        marca, motivo = ZP.le_marcador(cache)
         g.testa("item alterado na coleção: a cópia é baixada de novo, com o novo título e a "
                 "nova versão",
                 cod == Saida.OK and ris_baixados() == antes + 1
@@ -2659,7 +2657,7 @@ def copias_conferidas(ctx, g):
         antes_b = ris_baixados()
         mexe("B1", title="Outra coleção mexida 1")
         cod, saida, erro = confere()
-        marca, motivo = M.le(cache)
+        marca, motivo = ZP.le_marcador(cache)
         g.testa("mudança em outra coleção não baixa a cópia: o mapa da coleção confirma que "
                 "ela está igual e a verificação fica marcada",
                 cod == Saida.OK and ris_baixados() == antes_b
@@ -2693,12 +2691,12 @@ def copias_conferidas(ctx, g):
                 f"{len(fake.pedidos) - pedidos_antes} pedido(s)")
 
         # Download interrompido: nada se grava, o marcador anterior fica.
-        antes_marca, _ = M.le(cache)
+        antes_marca, _ = ZP.le_marcador(cache)
         texto_antes = cache.read_text(encoding="utf-8")
         mexe("A1", title="Mudança que não deve ser gravada")
         fake.falhar_ris = True
         cod, saida, erro = confere()
-        depois_marca, _ = M.le(cache)
+        depois_marca, _ = ZP.le_marcador(cache)
         g.testa("download interrompido: nada é gravado e o marcador anterior fica, para a "
                 "conferência seguinte baixar de novo",
                 cod == Saida.FONTE_EXTERNA and cache.read_text(encoding="utf-8") == texto_antes
@@ -2706,7 +2704,7 @@ def copias_conferidas(ctx, g):
         fake.falhar_ris = False
         antes_b = ris_baixados()
         cod, saida, erro = confere()
-        marca, motivo = M.le(cache)
+        marca, motivo = ZP.le_marcador(cache)
         g.testa("depois da interrupção, a conferência seguinte baixa a cópia e grava o "
                 "marcador novo",
                 cod == Saida.OK and ris_baixados() == antes_b + 1
@@ -2725,7 +2723,7 @@ def copias_conferidas(ctx, g):
         c["registros_lidos"] = 3
         antes_b = ris_baixados()
         cod, saida, erro = confere()
-        marca, motivo = M.le(cache)
+        marca, motivo = ZP.le_marcador(cache)
         g.testa("item entrado na coleção: a cópia é baixada com o item novo e o marcador o "
                 "inclui",
                 cod == Saida.OK and ris_baixados() == antes_b + 1
@@ -2737,10 +2735,10 @@ def copias_conferidas(ctx, g):
         for nome, prepara in (
                 ("saído", lambda: mexe("A3", collections=[])),
                 ("apagado", lambda: fake.itens.pop("A3"))):
-            antes_marca, _ = M.le(cache)
+            antes_marca, _ = ZP.le_marcador(cache)
             prepara()
             cod, saida, erro = confere()
-            depois_marca, _ = M.le(cache)
+            depois_marca, _ = ZP.le_marcador(cache)
             g.testa(f"item {nome} na coleção da execução: a conferência reprova a contagem "
                     f"e não grava a cópia nova",
                     cod == Saida.DADOS and any("registros" in m for m in
@@ -2808,7 +2806,7 @@ def recuperacao_com_copia_renovada(ctx, g):
         cache.write_text(_ris([(velho, b0.ano_min, "10.0000/autoteste.renova.outro")]),
                          encoding="utf-8")
         caminho_semente = cx.config.caminho("temporarios.zotero")
-        copia = Z.le_copia(caminho_semente)
+        copia = ZP.le_copia(caminho_semente)
         fake = _FakeZotero(cx.config.valor("zotero.seeds_collection"))
         fake.itens = {i["key"]: copy.deepcopy(i) for i in copia["itens"]}
         fake.itens[item["key"]]["data"]["title"] = novo
@@ -2836,29 +2834,24 @@ def recuperacao_com_copia_renovada(ctx, g):
             status, h, texto = fake.pedido(req.get_method(), req.full_url, corpo, cab)
             return _Resposta(status, h, texto)
 
-        cliente = Z.Cliente("web", "SINTETICA1234567890", abrir)
-        cliente_original = Z.cliente
-        Z.cliente = lambda _ctx, abrir=None: cliente
-        try:
-            vivo = Contexto(cx.config, copia=False)
-            cod_v, out_v, erro_v = _roda_analise(
-                lambda: R.recuperacao(Busca(vivo, conferir=True)))
-            antes = caminho_semente.read_bytes()
-            pedidos = len(fake.pedidos)
-            velha = Contexto(cx.config, copia=True)
-            cod_c, out_c, erro_c = _roda_analise(
-                lambda: R.recuperacao(Busca(velha, conferir=True)))
-            intocada = caminho_semente.read_bytes() == antes and len(fake.pedidos) == pedidos
-            renovada_doc = copy.deepcopy(copia)
-            for it in renovada_doc["itens"]:
-                if it["key"] == item["key"]:
-                    it["data"]["title"] = novo
-            caminho_semente.write_text(json.dumps(renovada_doc), encoding="utf-8")
-            renovada = Contexto(cx.config, copia=True)
-            cod_n, out_n, erro_n = _roda_analise(
-                lambda: R.recuperacao(Busca(renovada, conferir=True)))
-        finally:
-            Z.cliente = cliente_original
+        cliente = ZC.Cliente("web", "SINTETICA1234567890", abrir)
+        vivo = Contexto(cx.config, copia=False).com_integracoes(zotero=cliente)
+        cod_v, out_v, erro_v = _roda_analise(
+            lambda: R.recuperacao(Busca(vivo, conferir=True)))
+        antes = caminho_semente.read_bytes()
+        pedidos = len(fake.pedidos)
+        velha = Contexto(cx.config, copia=True).com_integracoes(zotero=cliente)
+        cod_c, out_c, erro_c = _roda_analise(
+            lambda: R.recuperacao(Busca(velha, conferir=True)))
+        intocada = caminho_semente.read_bytes() == antes and len(fake.pedidos) == pedidos
+        renovada_doc = copy.deepcopy(copia)
+        for it in renovada_doc["itens"]:
+            if it["key"] == item["key"]:
+                it["data"]["title"] = novo
+        caminho_semente.write_text(json.dumps(renovada_doc), encoding="utf-8")
+        renovada = Contexto(cx.config, copia=True).com_integracoes(zotero=cliente)
+        cod_n, out_n, erro_n = _roda_analise(
+            lambda: R.recuperacao(Busca(renovada, conferir=True)))
         g.testa("leitura viva padrão: a medição usa o título atual do Zotero",
                 cod_v == Saida.OK and novo[:40] in out_v and velho[:40] not in out_v,
                 f"{cod_v.name} {erro_v} {out_v[-200:]!r}")
@@ -3149,7 +3142,8 @@ def plano_de_duplicatas(ctx, g):
         _entrada("A", "10.1/x", "Mesmo item", execucao="EX2", colecao="COL2")]
     try:
         cod, out, erro = _roda_analise(
-            lambda: D.deduplicar(types.SimpleNamespace(), gravar=True, cliente=object()))
+            lambda: D.deduplicar(types.SimpleNamespace(ctx=types.SimpleNamespace(
+                integracoes=types.SimpleNamespace(zotero=lambda: object()))), gravar=True))
     finally:
         D.le_registro, D.corpus, D._entradas = antes
     g.testa("deduplicação recusa item mesclado e não grava",
@@ -3208,8 +3202,8 @@ def registro_e_dedup(ctx, g):
 
         def registra(bx, fake, arq=arquivo, expr=None, n=len(registros), sem_filtro=False):
             return _roda_analise(lambda: E.registrar(
-                bx, sigla, expr or bx.executada, arq, n, data_hora=quando,
-                filtros=None if sem_filtro else filtros, cliente=fake,
+                _zotero_de(bx, fake), sigla, expr or bx.executada, arq, n, data_hora=quando,
+                filtros=None if sem_filtro else filtros,
                 sem_filtro=sem_filtro))
 
         fake = _FakeZotero(chave_buscas)
@@ -3224,7 +3218,7 @@ def registro_e_dedup(ctx, g):
                 cache.exists() and sum(1 for x in cache.read_text(encoding="utf-8")
                                        .splitlines() if x.startswith("ER  -")) == len(registros),
                 str(cache))
-        marca, motivo = M.le(cache)
+        marca, motivo = ZP.le_marcador(cache)
         g.testa("registro: o cache é a cópia baixada do Zotero, com marcador da coleção e "
                 "dos itens",
                 cache.exists() and marca is not None
@@ -3274,11 +3268,11 @@ def registro_e_dedup(ctx, g):
                   and i["data"].get("DOI") == "10.0000/autoteste.dedup.1"][1]
         fake.itens[movido]["data"]["collections"].append("OUTRA")
         n_patch = _patches(fake)
-        cod, out, erro = _roda_analise(lambda: D.deduplicar(b, gravar=False, cliente=fake))
+        cod, out, erro = _roda_analise(lambda: D.deduplicar(_zotero_de(b, fake), gravar=False))
         g.testa("deduplicação sem --gravar: relata a duplicata e não escreve",
                 cod == Saida.OK and "Duplicatas: 1." in out and n_patch == _patches(fake),
                 f"{cod.name} {erro[:100]} {out[-120:]}")
-        cod, out, erro = _roda_analise(lambda: D.deduplicar(b, gravar=True, cliente=fake))
+        cod, out, erro = _roda_analise(lambda: D.deduplicar(_zotero_de(b, fake), gravar=True))
         ex = _execucoes_gravadas(b, bd)[0]
         g.testa("deduplicação --gravar: move uma duplicata, grava a contagem e relata os "
                 "únicos depois do movimento",
@@ -3299,7 +3293,7 @@ def registro_e_dedup(ctx, g):
                         for k in itens_controle)
                 and f"lidos: {len(registros)};" in out, f"{sorted(alvos)} {out[-160:]}")
         n_patch = _patches(fake)
-        cod, _, erro = _roda_analise(lambda: D.deduplicar(b, gravar=True, cliente=fake))
+        cod, _, erro = _roda_analise(lambda: D.deduplicar(_zotero_de(b, fake), gravar=True))
         ex2 = _execucoes_gravadas(b, bd)[0]
         g.testa("deduplicação repetida: não move de novo nem soma a contagem",
                 cod == Saida.OK and ex2.get("duplicatas_removidas") == 1
@@ -3308,14 +3302,14 @@ def registro_e_dedup(ctx, g):
         cod, _, erro = registra(b, fake)
         g.testa("execução já deduplicada: reimportar reprova sem reimportar a duplicata",
                 cod == Saida.DADOS and len(fake.itens) == n_itens, f"{cod.name} {erro[:100]}")
-        cod, _, erro = _roda_analise(lambda: E.obter(b, sigla, b.executada, cliente=fake))
+        cod, _, erro = _roda_analise(lambda: E.obter(_zotero_de(b, fake), sigla, b.executada))
         g.testa("reobtenção: recompõe o cache com os registros movidos",
                 cod == Saida.OK and sum(1 for x in cache.read_text(encoding="utf-8")
                                        .splitlines() if x.startswith("ER  -"))
                 == len(registros), f"{cod.name} {erro[:100]}")
         antes = cache.read_bytes()
         guardado = fake.itens.pop(movido)
-        cod, _, erro = _roda_analise(lambda: E.obter(b, sigla, b.executada, cliente=fake))
+        cod, _, erro = _roda_analise(lambda: E.obter(_zotero_de(b, fake), sigla, b.executada))
         g.testa("reobtenção com item movido ausente: DADOS, nomeia o item e não altera o cache",
                 cod == Saida.DADOS and movido in erro and cache.read_bytes() == antes,
                 f"{cod.name} {erro[:100]}")
@@ -3327,7 +3321,7 @@ def registro_e_dedup(ctx, g):
                 and len(_linhas_csv(saida_reg)) == len(registros), f"{cod.name} {erro[:100]}")
         n_itens = len(fake.itens)
         cod, _, _ = _roda_analise(lambda: E.registrar(
-            b, sigla, b.executada, arquivo, len(registros), cliente=fake))
+            _zotero_de(b, fake), sigla, b.executada, arquivo, len(registros)))
         g.testa("registro sem --filtro: USO antes de qualquer pedido ao Zotero",
                 cod == Saida.USO and len(fake.itens) == n_itens, cod.name)
 
@@ -3342,8 +3336,8 @@ def registro_e_dedup(ctx, g):
                 and not problemas_registro(cx5, doc5, [x["id"] for x in b5.d["bases"]]),
                 f"{cod.name} {erro[:120]} {ex5.get('filtros')}")
         cod, _, erro = _roda_analise(lambda: E.registrar(
-            b5, sigla, b5.executada, arquivo, len(registros), data_hora=quando,
-            filtros=["ano=2020"], cliente=fake5, sem_filtro=True))
+            _zotero_de(b5, fake5), sigla, b5.executada, arquivo, len(registros), data_hora=quando,
+            filtros=["ano=2020"], sem_filtro=True))
         g.testa("--sem-filtro com --filtro: USO, nada registrado",
                 cod == Saida.USO and "--sem-filtro" in erro
                 and len(_execucoes_gravadas(b5, bd)) == 1, f"{cod.name} {erro[:120]}")
@@ -3376,7 +3370,7 @@ def registro_e_dedup(ctx, g):
         tres.write_bytes(_ris_dedup(registros[:2] + [("Estudo sintético 9", 2024,
                                                       "10.0000/autoteste.dedup.1")]))
         registra(b3, recusa, tres)
-        cod, _, erro = _roda_analise(lambda: D.deduplicar(b3, gravar=True, cliente=recusa))
+        cod, _, erro = _roda_analise(lambda: D.deduplicar(_zotero_de(b3, recusa), gravar=True))
         ex3 = (_execucoes_gravadas(b3, bd) or [{}])[0]
         g.testa("movimento recusado: FONTE_EXTERNA no primeiro PATCH, sem nova tentativa e "
                 "sem contagem gravada",
@@ -3388,8 +3382,7 @@ def registro_e_dedup(ctx, g):
         _, b4 = _cenario_de_registro(ctx, pasta4)
         sem_efeito = _FakePatchSemEfeito(chave_buscas)
         registra(b4, sem_efeito)
-        cod, out, erro = _roda_analise(lambda: D.deduplicar(b4, gravar=True,
-                                                            cliente=sem_efeito))
+        cod, out, erro = _roda_analise(lambda: D.deduplicar(_zotero_de(b4, sem_efeito), gravar=True))
         restou = [x for x in out.splitlines() if " restou " in x]
         g.testa("conferência depois de --gravar: duplicata remanescente reprova e nomeia os "
                 "dois itens e a coleção",
@@ -3463,7 +3456,7 @@ def importacao_por_manifesto(ctx, g):
         chave_buscas = ctx.config.valor("zotero.search_collection")
 
         def roda(bx, man, fake):
-            return _roda_analise(lambda: E.importar_lote(bx, man, cliente=fake))
+            return _roda_analise(lambda: E.importar_lote(_zotero_de(bx, fake), man))
 
         # Aceito: as quatro, em sequência, cada uma na sua coleção.
         _, b1 = _cenario_de_registro(ctx, raiz / "aceito")
@@ -3599,8 +3592,8 @@ def defasagem_na_importacao(ctx, g):
             return Busca(cx), _FakeZotero(chave)
 
         def registra(bx, fake):
-            return E.registrar(bx, sigla, bx.executada, arq, 1, data_hora=quando,
-                               filtros=filtros, cliente=fake)
+            return E.registrar(_zotero_de(bx, fake), sigla, bx.executada, arq, 1, data_hora=quando,
+                               filtros=filtros)
 
         def importa(bx, fake):
             return _roda_analise(lambda: registra(bx, fake))
@@ -3648,7 +3641,7 @@ def defasagem_na_importacao(ctx, g):
             man = raiz / "lote.toml"
             man.write_text("\n".join(linhas), encoding="utf-8")
             cod, out, erro = _roda_analise(
-                lambda: E.importar_lote(bx, str(man), cliente=fake))
+                lambda: E.importar_lote(_zotero_de(bx, fake), str(man)))
             outra_bd = bx.bd_de[outra]
             g.testa("lote com uma base defasada: REPROVADO, nenhuma entrada importada, "
                     "Zotero não acessado, a entrada da base listada",
@@ -3657,7 +3650,7 @@ def defasagem_na_importacao(ctx, g):
                     and not _execucoes_gravadas(bx, outra_bd) and outra in erro,
                     f"{cod.name} {erro[:200]}")
             cod, _ = sem_guarda(
-                lambda: E.importar_lote(bx, str(man), cliente=fake))
+                lambda: E.importar_lote(_zotero_de(bx, fake), str(man)))
             g.testa("lote com uma base defasada: com a guarda desligada, as entradas seriam "
                     "importadas (o caso falharia)", cod == Saida.OK, f"{cod}")
 
@@ -3729,7 +3722,7 @@ def importacao_sem_registros(ctx, g):
         # 1.2: a vazia registra sem cliente e sem cache.
         bx = cenario("vazia")
         chamadas = []
-        with _sem_zotero(chamadas):
+        with _sem_zotero(chamadas, bx):
             cod, out, erro = registra(bx, texto="consulta sem retorno A")
         ex = _execucoes_gravadas(bx, bd)
         g.testa("retorno zero: registra sem ARQUIVO, sem cliente do Zotero e sem cache",
@@ -3742,7 +3735,7 @@ def importacao_sem_registros(ctx, g):
                 not problemas(bx), str(problemas(bx)[:1]))
 
         # Duas vazias: mesma expressão, base e data e hora, textos diferentes.
-        with _sem_zotero(chamadas):
+        with _sem_zotero(chamadas, bx):
             cod, _, erro = registra(bx, texto="consulta sem retorno B")
         ex = _execucoes_gravadas(bx, bd)
         g.testa("duas vazias da mesma expressão e data e hora, com textos diferentes: dois "
@@ -3783,12 +3776,12 @@ def importacao_sem_registros(ctx, g):
         man = manifesto("sem_arquivo.toml", [entrada])
         bx3 = cenario("lote_sem_arquivo")
         fake = _FakeZotero(chave)
-        cod, out, erro = _roda_analise(lambda: E.importar_lote(bx3, man, cliente=fake))
+        cod, out, erro = _roda_analise(lambda: E.importar_lote(_zotero_de(bx3, fake), man))
         g.testa("manifesto sem `arquivo` e retorno positivo: USO, nada importado",
                 cod == Saida.USO and not fake.pedidos
                 and not _execucoes_gravadas(bx3, bd), f"{cod.name} {erro[:120]}")
         cod, _ = _desligada(E, "exige_arquivo_ou_retorno_zero", lambda *a, **k: None,
-                            lambda: E.importar_lote(bx3, man, cliente=fake))
+                            lambda: E.importar_lote(_zotero_de(bx3, fake), man))
         g.testa("manifesto sem `arquivo` e retorno positivo: com a guarda desligada, "
                 "passaria (o caso falharia)", cod == Saida.OK
                 and len(_execucoes_gravadas(bx3, bd)) == 1, f"{cod}")
@@ -3800,9 +3793,9 @@ def importacao_sem_registros(ctx, g):
             "texto": "consulta sem retorno pelo manifesto"}])
         bx4 = cenario("lote_vazio")
         chamadas = []
-        with _sem_zotero(chamadas):
+        with _sem_zotero(chamadas, bx4):
             cod, out, erro = _roda_analise(
-                lambda: E.importar_lote(bx4, man_vazio, cliente=None))
+                lambda: E.importar_lote(bx4, man_vazio))
         ex4 = _execucoes_gravadas(bx4, bd)
         g.testa("manifesto: entrada de retorno zero registra sem abrir cliente do Zotero",
                 cod == Saida.OK and len(ex4) == 1 and not chamadas
@@ -3816,9 +3809,9 @@ def importacao_sem_registros(ctx, g):
             "base": sigla, "expressao": b.executada, "retorno": 0,
             "data_hora": quando, "filtros": filtros, "texto": aspas}])
         bx5 = cenario("lote_aspas")
-        with _sem_zotero([]):
+        with _sem_zotero([], bx5):
             cod, out, erro = _roda_analise(
-                lambda: E.importar_lote(bx5, man_aspas, cliente=None))
+                lambda: E.importar_lote(bx5, man_aspas))
         linhas = bx5.registro.read_text(encoding="utf-8").splitlines() \
             if bx5.registro.exists() else []
         g.testa("importação de consulta com aspas: a linha do registro traz `\"ontologia\"` "
@@ -3924,7 +3917,7 @@ def dedup_e_obtencao_sem_registros(ctx, g):
 
         def vazia(nome):
             _, bx = _cenario_de_registro(ctx, raiz / nome)
-            with _sem_zotero([]):
+            with _sem_zotero([], bx):
                 cod, _, erro = _roda_analise(lambda: E.registrar(
                     bx, sigla, bx.executada, None, 0, data_hora=quando, filtros=filtros,
                     texto="consulta sem retorno"))
@@ -3933,7 +3926,7 @@ def dedup_e_obtencao_sem_registros(ctx, g):
         bx, cod, erro = vazia("dedup")
         fake = _FakeZotero(chave)
         cod_d, out_d, erro_d = _roda_analise(
-            lambda: D.deduplicar(bx, gravar=False, cliente=fake))
+            lambda: D.deduplicar(_zotero_de(bx, fake), gravar=False))
         g.testa("deduplicação da única execução vazia: OK e nenhum pedido ao Zotero",
                 cod == Saida.OK and cod_d == Saida.OK and not fake.pedidos,
                 f"{cod.name} {cod_d.name} {len(fake.pedidos)} {erro_d[:120]}")
@@ -3943,9 +3936,9 @@ def dedup_e_obtencao_sem_registros(ctx, g):
 
         bx2, cod, erro = vazia("obter")
         chamadas = []
-        with _sem_zotero(chamadas):
+        with _sem_zotero(chamadas, bx2):
             cod_o, out_o, erro_o = _roda_analise(
-                lambda: E.obter(bx2, sigla, bx2.executada, cliente=None))
+                lambda: E.obter(bx2, sigla, bx2.executada))
         g.testa("execucoes obter da execução vazia: OK, informa a ausência de exportação, sem "
                 "cliente do Zotero",
                 cod == Saida.OK and cod_o == Saida.OK and not chamadas

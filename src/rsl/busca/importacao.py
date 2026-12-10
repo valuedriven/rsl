@@ -11,7 +11,7 @@ contra a exportação depois da importação, e a repetição só acrescenta o q
 
 import json
 
-from .. import zotero as Z
+from ..integracoes.zotero import biblioteca as ZB, item as ZI
 from ..erros import FonteExterna
 from ..markdown import normaliza
 from .registro import chave_dedup
@@ -48,7 +48,7 @@ def item_de(reg, colecao):
         item["language"] = reg["idioma"].strip()
     fonte = (reg.get("fonte") or "").strip()
     if fonte:
-        campo = Z.VEICULO.get(tipo)
+        campo = ZI.VEICULO.get(tipo)
         if campo:
             item[campo] = fonte
         else:
@@ -68,7 +68,7 @@ def _chaves(regs):
 
 def _chaves_de_itens(itens):
     return [chave_dedup({"doi": c["doi"], "titulo": c["titulo"]})
-            for c in (Z.campos(i) for i in itens)]
+            for c in (ZI.campos(i) for i in itens)]
 
 
 def _resposta_de_criacao(texto, rotulo):
@@ -91,7 +91,7 @@ def importa(cliente, biblioteca, colecao, regs):
     presente (mesma chave de deduplicação) não é criado de novo; a conferência final exige
     a mesma lista de chaves, com as repetições, do arquivo.
     """
-    atuais = Z.le_colecao(cliente, biblioteca, colecao)["itens"]
+    atuais = ZB.le_colecao(cliente, biblioteca, colecao)["itens"]
     pendentes = _chaves_de_itens(atuais)
     faltam = []
     for r in regs:
@@ -109,7 +109,7 @@ def importa(cliente, biblioteca, colecao, regs):
             raise FonteExterna(f"item criado e o Zotero pediu espera "
                                f"({h.get('backoff') or h.get('retry-after')} s) em {rotulo}: "
                                f"nenhum pedido depois dele")
-    itens = Z.le_colecao(cliente, biblioteca, colecao)["itens"]
+    itens = ZB.le_colecao(cliente, biblioteca, colecao)["itens"]
     obtidas = _chaves_de_itens(itens)
     esperadas = _chaves(regs)
     if len(obtidas) != len(esperadas) or sorted(obtidas) != sorted(esperadas):

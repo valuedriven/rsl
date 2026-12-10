@@ -7,16 +7,11 @@ não é consultado: dele resulta a pendência de validação manual, mostrada na
 derivada do protocolo — nunca termo não encontrado.
 """
 
-import re
 
 from .. import gramatica as G
 from ..leitura import instrumentos_do_termo
 
 STATUS_MANUAL = "pendente de validação manual"
-
-
-def norm(s):
-    return re.sub(r"\s+", " ", s or "").strip().lower()
 
 
 def automaticos(d, fid, idioma):

@@ -18,15 +18,18 @@ from ..coerencia import relatos_estruturais
 from ..geracao import diferencas, esperada
 from ..markdown import normaliza_termo
 from ..erros import Uso
+from ..integracoes import tematres as TM
 from ..saida import Saida
 from ..termos import registro as R
 from ..termos.planejamento import automaticos
 from .. import protocolo_toml as PT
 from . import dado_protocolo as DP
 from . import escreve, resultado
+from ..integracoes.memoria import rede_falsa
+from ..integracoes.tematres import Tematres
 from .validacao import (bytes_de, com_celula_vazia, _ctx_temp, grava_textos, le_dos_arquivos,
                         textos_de, _quieto, marca_celula, nao_preferido,
-                        preferido, rede_falsa, texto_completo)
+                        preferido, texto_completo)
 
 M = G.M_SEM_EQUIVALENTE
 TERMO_AUTOTESTE = "termo do autoteste"
@@ -306,7 +309,7 @@ def trava(ctx, g):
                 V.termos_pulados = lambda *a: set()
             try:
                 cod, out = _quieto(lambda: resultado(
-                    lambda: V.cmd_buscar(ctx_t, a or gravar, chamar=chamar)))
+                    lambda: V.cmd_buscar(ctx_t.com_integracoes(tematres=Tematres(chamar)), a or gravar)))
             finally:
                 V.etapa1_bloqueia, V.termos_pulados = original, original_p
             return cod[0], out, feitas, (bytes_de(caminho),
@@ -521,8 +524,7 @@ def versao(ctx, g):
             antes = (bytes_de(caminho), DP.bytes_em_disco(ctx_t.config))
             chamar, feitas = rede_falsa(respostas, falhas)
             (cod, msgs), out = _quieto(lambda: resultado(
-                lambda: V.cmd_versoes(ctx_t, pelo_parser(a or ns(valores)),
-                                      chamar=chamar)))
+                lambda: V.cmd_versoes(ctx_t.com_integracoes(tematres=Tematres(chamar)), pelo_parser(a or ns(valores)))))
             iguais = (bytes_de(caminho), DP.bytes_em_disco(ctx_t.config)) == antes
         return cod, out + "\n".join(msgs), feitas, iguais
 
@@ -636,7 +638,7 @@ def versao(ctx, g):
         V.confere_versao = grava_e_confere
         try:
             _quieto(lambda: resultado(lambda: V.cmd_versoes(
-                ctx_t, pelo_parser(ns([f["id"], idioma, cand])), chamar=rede_falsa()[0])))
+                ctx_t.com_integracoes(tematres=Tematres(rede_falsa()[0])), pelo_parser(ns([f["id"], idioma, cand])))))
         finally:
             V.confere_versao = conf
         g.testa("`versoes validar` que gravasse o registro seria detectado (o caso falharia)",
@@ -697,7 +699,7 @@ def relatorio(ctx, g):
         ctx_t, caminho = _ctx_temp(ctx, tmp, escreve(base), texto_pend)
         chamar_l, _ = rede_falsa()          # a célula pendente seria consultada: rede simulada
         cod, out = _quieto(lambda: resultado(lambda: V.cmd_validar(
-            ctx_t, types.SimpleNamespace(gravar=False, listar=False), chamar=chamar_l)))
+            ctx_t.com_integracoes(tematres=Tematres(chamar_l)), types.SimpleNamespace(gravar=False, listar=False))))
         linhas = out.split("\n")
         sob = ocorrencias_do_termo(linhas, sai, ii)
         g.testa("listagem por bloco, QT e termo: a tabela que perdeu o termo do quadro sai no "
@@ -732,7 +734,7 @@ def relatorio(ctx, g):
         antes_proto = DP.bytes_em_disco(ctx_t.config)
         chamar, feitas = rede_falsa()
         cod, out = _quieto(lambda: resultado(lambda: V.cmd_validar(
-            ctx_t, types.SimpleNamespace(gravar=True, listar=False), chamar=chamar)))
+            ctx_t.com_integracoes(tematres=Tematres(chamar)), types.SimpleNamespace(gravar=True, listar=False))))
         gravadas = le_dos_arquivos(caminho)
         nativas = {t for c in L.LINHAS for t in ff["linhas"][nativa][c]}
         buscados = {arg for _, task, arg in feitas if task == "search"}
@@ -774,7 +776,7 @@ def relatorio(ctx, g):
             ctx_t2 = ctx_t.com_validacao(escreve(tabs))
         chamar, feitas = rede_falsa()
         cod, out = _quieto(lambda: resultado(lambda: V.cmd_buscar(
-            ctx_t2, types.SimpleNamespace(gravar=True, listar=False), chamar=chamar)))
+            ctx_t2.com_integracoes(tematres=Tematres(chamar)), types.SimpleNamespace(gravar=True, listar=False))))
         linha_n = ff["linhas"][nativa][cc]
         g.testa("no mesmo estado, `termos buscar --gravar` não é travado pela célula pendente: "
                 "corre e pula os termos nativos da linha dela",
@@ -801,8 +803,7 @@ def relatorio(ctx, g):
             def validar(ctx_x, gravar):
                 chamar_x, feitas_x = rede_falsa(respostas_p)
                 cod_x, out_x = _quieto(lambda: resultado(lambda: V.cmd_validar(
-                    ctx_x, types.SimpleNamespace(gravar=gravar, listar=False),
-                    chamar=chamar_x)))
+                    ctx_x.com_integracoes(tematres=Tematres(chamar_x)), types.SimpleNamespace(gravar=gravar, listar=False))))
                 return cod_x, out_x, chamar_x, feitas_x
 
             with tempfile.TemporaryDirectory() as tmp_p:
@@ -845,8 +846,9 @@ def relatorio(ctx, g):
             with tempfile.TemporaryDirectory() as tmp_n:
                 ctx_n, _ = _ctx_temp(ctx, tmp_n, escreve(base), DP.dados(ctx))
                 _, _, _, feitas_n = validar(ctx_n, gravar=False)
+                sem_pendente = not V.celulas_pendentes(ctx_n.protocolo())
             g.testa("`termos validar` sem célula pendente: nenhuma requisição",
-                    not V.celulas_pendentes(ctx_n.protocolo()) and not feitas_n,
+                    sem_pendente and not feitas_n,
                     f"{len(feitas_n)}")
 
         # 4. `termos sugerir`: candidatos no idioma da célula, nada gravado.
@@ -862,7 +864,7 @@ def relatorio(ctx, g):
         chamar, feitas = rede_falsa(respostas)
         antes = (bytes_de(caminho), DP.bytes_em_disco(ctx_t2.config))
         cod, out = _quieto(lambda: resultado(lambda: V.cmd_sugerir(
-            ctx_t2, pelo_parser(["termos", "sugerir"]), chamar=chamar)))
+            ctx_t2.com_integracoes(tematres=Tematres(chamar)), pelo_parser(["termos", "sugerir"]))))
         bloco = out[out.find(no):]
         g.testa("`termos sugerir`: com a célula pendente, consulta e imprime o "
                 "candidato no idioma da célula, com a caixa baixa (a sigla fica), e nada é gravado",
@@ -872,7 +874,7 @@ def relatorio(ctx, g):
                 bloco[:1500])
         n_feitas = len(feitas)
         cod, _ = _quieto(lambda: resultado(lambda: V.cmd_sugerir(
-            ctx_t2, pelo_parser(["termos", "sugerir", "--gravar"]), chamar=chamar)))
+            ctx_t2.com_integracoes(tematres=Tematres(chamar)), pelo_parser(["termos", "sugerir", "--gravar"]))))
         g.testa("`termos sugerir --gravar`: USO, sem consulta",
                 cod[0] == Saida.USO and len(feitas) == n_feitas, f"{cod[0].name}")
 
@@ -918,7 +920,7 @@ def relatorio(ctx, g):
                       ("suggestDetails", {("u", "suggestDetails", "tesauro"):
                                           preferido("tesauros", 7)})):
         chamar, _ = rede_falsa(resp)
-        campos = C.consulta_termo("tesauro", inst, C.Rede(chamar, pausa=0), idioma="pt")
+        campos = C.consulta_termo("tesauro", inst, TM.Rede(chamar, pausa=0), idioma="pt")
         g.testa(f"casamento pela forma base ({via}): 'tesauro' casa com o descritor 'tesauros' "
                 f"do instrumento e recebe a recomendação descritor",
                 campos.get("recomendacao") == R.REC_DESCRITOR
@@ -927,14 +929,14 @@ def relatorio(ctx, g):
         C.variante_de_numero = lambda *a, **k: (lambda x, y: False)
         try:
             chamar, _ = rede_falsa(resp)
-            sem = C.consulta_termo("tesauro", inst, C.Rede(chamar, pausa=0), idioma="pt")
+            sem = C.consulta_termo("tesauro", inst, TM.Rede(chamar, pausa=0), idioma="pt")
         finally:
             C.variante_de_numero = original
         g.testa(f"sem o casamento pela forma base ({via}), 'tesauro' ficaria sem recomendação "
                 f"(o caso falharia)", not sem.get("recomendacao"), f"{sem}")
     chamar, _ = rede_falsa({("u", "search", "tesauro"): preferido("tesauro", 8),
                             ("u", "search", "tesauros"): preferido("tesauros", 7)})
-    campos = C.consulta_termo("tesauro", inst, C.Rede(chamar, pausa=0), idioma="pt")
+    campos = C.consulta_termo("tesauro", inst, TM.Rede(chamar, pausa=0), idioma="pt")
     g.testa("casamento pela grafia vem antes da variante de número",
             campos.get("termos_localizados") == ["tesauro (tbci)"], f"{campos}")
     tab = {"faceta": "FCT1", "idioma": "pt", "termo_informado": "tesauro", "consultado_em": "x",

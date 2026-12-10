@@ -145,14 +145,15 @@ def casos(ctx, g):
     # --gravar` produzem o mesmo texto, e o segundo não altera o quadro.
     import types                                                    # noqa: PLC0415
     from ..termos import validacao as V                             # noqa: PLC0415
-    from .validacao import _ctx_temp, rede_falsa                    # noqa: PLC0415
+    from ..integracoes.memoria import rede_falsa                    # noqa: PLC0415
+    from ..integracoes.tematres import Tematres                     # noqa: PLC0415
+    from .validacao import _ctx_temp                    # noqa: PLC0415
     cod_s, texto_s = _grava_em_copia(ctx, defasada)
     with tempfile.TemporaryDirectory() as tmp:
         ctx_t, _ = _ctx_temp(ctx, tmp, ctx.texto_validacao, texto_protocolo=defasada)
         proto = DP.caminhos(ctx_t.config)["expressoes"]
         d_antes = DP.com_dados(ctx, defasada).protocolo()
-        cod_v = V.cmd_validar(ctx_t, types.SimpleNamespace(gravar=True, listar=False),
-                              chamar=rede_falsa()[0], emite=lambda *_: None)
+        cod_v = V.cmd_validar(ctx_t.com_integracoes(tematres=Tematres(rede_falsa()[0])), types.SimpleNamespace(gravar=True, listar=False), emite=lambda *_: None)
         texto_v = proto.read_text(encoding="utf-8")
         d_depois = DP.com_dados(ctx_t, DP.em_disco(ctx_t.config)).protocolo()
     g.testa("`strings gerar --gravar` e `termos validar --gravar` produzem o mesmo texto, e o "

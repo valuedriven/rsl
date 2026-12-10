@@ -79,8 +79,31 @@ Fora dos objetivos: mudar comportamento observável (ver proposta).
 
 - **Comportamento alterado sem querer** numa refatoração de ~3,3 mil linhas e oito arquivos de
   teste. Mitigação: autoteste completo por bloco; mensagens comparadas por texto nos testes que
-  já as conferem; antes e depois, `documentos validar`, `dados validar`, `indicadores gerar
-  --copia` e `projeto mostrar` com saída idêntica.
+  já as conferem; antes e depois, `documentos validar`, `dados validar` e `projeto mostrar
+  --copia` com saída idêntica; `indicadores gerar --copia` e `sementes sincronizar`, que
+  consultam o Zotero, no ensaio do pesquisador.
 - **Teste que hoje passa por acaso** porque a troca global de `urlopen` também bloqueava um
   caminho não previsto. A conferência da decisão 6 cobre o import; o bloqueio global sai só
   depois de todos os testes usarem o adapter em memória.
+
+## Ajustes no apply
+
+- O caso de uso do complemento dos registros (plano dos DOIs e relato da consulta à
+  OpenAlex/Crossref) ficou em `src/rsl/consulta_de_itens.py`, ao lado de
+  `src/rsl/sincronizacao_sementes.py`, pela decisão 3.
+- O seam é `Contexto.integracoes`, com `com_integracoes(...)` para trocar adapters
+  preservando o já lido, e `integracoes_padrao` para o autoteste nascer com o adapter em
+  memória.
+- `estado` (o que o cache guarda para um DOI numa fonte) ficou em
+  `src/rsl/integracoes/metadados.py`, e não no caso de uso como a decisão 3 previa: é leitura do
+  cache por DOI, papel da integração pela decisão 2, e não decide sobre sementes.
+- O parâmetro do `Contexto` que recebe os adapters chama-se `adapters`, e não `integracoes`
+  como a decisão 4 escreve (`Contexto(..., adapters={...})`); `integracoes` é a propriedade que
+  os entrega.
+- A conferência da decisão 6 reprova também o alcance pelo atributo (`urllib.request` depois
+  de `import urllib.parse`, `http.client` depois de `import http`), que dispensa import próprio.
+- `integracoes/tematres.requisicao` aceita `abrir`, seam interno usado pelo teste da
+  classificação do erro de rede.
+- Dois casos do autoteste que chamam `main` (`projeto avaliar --json`, `dependencias mostrar`)
+  passam `--copia`: sem ela, a leitura viva das sementes tentaria a rede, que o autoteste agora
+  recusa por construção.

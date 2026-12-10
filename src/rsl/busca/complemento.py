@@ -14,8 +14,10 @@ guardado em `[temporarios] restauracao` e a gravação é item a item, com contr
 
 import datetime
 
-from .. import metadados as M
-from .. import zotero as Z
+from ..integracoes import metadados as FM
+from .. import consulta_de_itens as CI
+from ..integracoes.zotero import biblioteca as ZB, item as ZI, copia as ZP
+from .. import sincronizacao_sementes as SS
 from ..config import CAMPOS_METADADOS, biblioteca_zotero, chave_zotero, relativo
 from ..erros import DadosInvalidos, Uso
 from ..saida import Saida
@@ -114,7 +116,7 @@ def _execucoes_da_base(b, base, expressao, execucao):
 
 
 def _le_coluna(cliente, biblioteca, colecao, nome="coleção"):
-    doc = Z.le_colecao(cliente, biblioteca, colecao)
+    doc = ZB.le_colecao(cliente, biblioteca, colecao)
     print(f"{nome.capitalize()} {colecao} na biblioteca {biblioteca}: {len(doc['itens'])} "
           f"item(ns), versão {doc['versao']} da biblioteca, lida em {doc['lida_em']}.")
     return doc["itens"]
@@ -159,14 +161,14 @@ def _itens_do_alvo(a, b, cliente, biblioteca):
         raise Uso(f"--item {valor!r} fora da forma da chave de item do Zotero "
                   f"(oito caracteres maiúsculos)")
     print(f"Alvo: item {valor} na biblioteca {biblioteca}.")
-    return [Z.le_item(cliente, biblioteca, valor)], f"item_{valor}"
+    return [ZB.le_item(cliente, biblioteca, valor)], f"item_{valor}"
 
 
 def _dois_dos_itens(itens):
     """DOIs dos itens, normalizados e sem repetição."""
     dois = set()
     for item in itens:
-        doi = Z.campos(item)["doi"]
+        doi = ZI.campos(item)["doi"]
         if doi:
             dois.add(doi)
     return sorted(dois)
@@ -175,12 +177,12 @@ def _dois_dos_itens(itens):
 def _nao_consultados(ctx, itens, pedidos):
     """DOIs que a consulta com --gravar ainda faria: sem resultado na fonte devida."""
     pendentes = set()
-    for doi in M.dois_para_fonte(ctx, itens, pedidos, M.OPENALEX):
-        if M.estado(ctx, M.OPENALEX, doi)[0] == "não consultada":
+    for doi in CI.dois_para_fonte(ctx, itens, pedidos, FM.OPENALEX):
+        if FM.estado(ctx, FM.OPENALEX, doi)[0] == "não consultada":
             pendentes.add(doi)
     if "resumo" in pedidos:
-        for doi in M.dois_para_fonte(ctx, itens, pedidos, M.CROSSREF):
-            if M.estado(ctx, M.CROSSREF, doi)[0] == "não consultada":
+        for doi in CI.dois_para_fonte(ctx, itens, pedidos, FM.CROSSREF):
+            if FM.estado(ctx, FM.CROSSREF, doi)[0] == "não consultada":
                 pendentes.add(doi)
     return len(pendentes)
 
@@ -191,16 +193,16 @@ def _ponto_de_restauracao(ctx, marca, biblioteca, itens):
     pasta = ctx.config.caminho("temporarios.restauracao")
     pasta.mkdir(parents=True, exist_ok=True)
     alvo = pasta / f"complementar_{marca}_antes_{agora}.json"
-    Z.grava_json(alvo, {"biblioteca": biblioteca, "alvo": marca, "itens": itens})
+    ZP.grava_json(alvo, {"biblioteca": biblioteca, "alvo": marca, "itens": itens})
     return alvo
 
 
 def _plano(ctx, itens, pedidos):
-    respostas = M.respostas_gravadas(ctx, _dois_dos_itens(itens))
-    return Z.plano(itens, pedidos, respostas)
+    respostas = FM.respostas_gravadas(ctx, _dois_dos_itens(itens))
+    return SS.plano(itens, pedidos, respostas)
 
 
-def complementar(ctx, a, cliente=None, abrir=None, pausa=M.PAUSA):
+def complementar(ctx, a, pausa=FM.PAUSA):
     """`registros complementar`: o plano e, com `--gravar`, a gravação do complemento."""
     tipo, _ = _alvos(a)
     b = None
@@ -208,7 +210,7 @@ def complementar(ctx, a, cliente=None, abrir=None, pausa=M.PAUSA):
         b = Busca(ctx)
     pedidos = _campos(a.campos, ctx.config.valor("metadados.campos"))
     biblioteca = _biblioteca(a.biblioteca, ctx.config)
-    cliente = cliente or Z.cliente(ctx)
+    cliente = ctx.integracoes.zotero()
     itens, marca = _itens_do_alvo(a, b, cliente, biblioteca)
     print(f"Campos do complemento: {', '.join(pedidos)}.")
     print(f"Biblioteca {biblioteca}, via {cliente.via}: {len(itens)} item(ns) no alvo "
@@ -216,23 +218,23 @@ def complementar(ctx, a, cliente=None, abrir=None, pausa=M.PAUSA):
 
     acoes, fora, sem_doi = _plano(ctx, itens, pedidos)
     pendentes = _nao_consultados(ctx, itens, pedidos)
-    Z.imprime_plano(acoes, fora=fora, sem_doi=sem_doi, nao_consultados=pendentes)
+    SS.imprime_plano(acoes, fora=fora, sem_doi=sem_doi, nao_consultados=pendentes)
     if not a.gravar:
         print("Sem --gravar: nenhuma fonte externa foi consultada e nada foi gravado no "
               "Zotero.")
         return Saida.OK
 
     if pendentes:
-        M.consulta_itens(ctx, itens, pedidos, abrir=abrir, pausa=pausa)
+        CI.consulta_itens(ctx, itens, pedidos, pausa=pausa)
     acoes, fora, sem_doi = _plano(ctx, itens, pedidos)
-    Z.imprime_plano(acoes, fora=fora, sem_doi=sem_doi,
+    SS.imprime_plano(acoes, fora=fora, sem_doi=sem_doi,
                     nao_consultados=_nao_consultados(ctx, itens, pedidos))
     if not acoes:
         print("Nada a gravar.")
         return Saida.OK
     alvo = _ponto_de_restauracao(ctx, marca, biblioteca, itens)
     print(f"Ponto de restauração: {relativo(alvo)}")
-    Z.aplica(cliente, biblioteca, None, acoes,
+    SS.aplica(cliente, biblioteca, None, acoes,
              refazer="Rodar  registros complementar  e refazer o plano")
     return Saida.OK
 

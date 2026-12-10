@@ -18,7 +18,7 @@ alternativa para o termo sem casamento exato. Termo já consultado não consta d
 import datetime
 import pathlib
 
-from . import tematres
+from ..integracoes import tematres
 from .planejamento import automaticos
 
 NOME = "consulta_manual_termos_{marca}.md"

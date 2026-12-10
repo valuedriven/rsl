@@ -70,7 +70,7 @@ from . import padronizacao as P
 from . import registro as R
 from . import decisao as D
 from . import quadro as Q
-from .consulta import Rede, consulta_termo
+from .consulta import consulta_termo
 from .padronizacao import caixa_baixa, singular
 from .planejamento import STATUS_MANUAL, automaticos, manuais
 
@@ -90,7 +90,7 @@ def pendentes(d, tabelas, congelamento=True):
             and (not congelamento or not R.consultado(t))]
 
 
-def consulta_pendentes(d, tabelas, chamar, grava, emite=print, parada=True,
+def consulta_pendentes(d, tabelas, rede, grava, emite=print, parada=True,
                        congelamento=True, excecoes=None, pular=frozenset(), ao_falhar=None):
     """Consulta, um termo por vez, as tabelas pendentes, atualizando-as no lugar, e chama
     `grava()` a cada GRAVA_A_CADA termos e ao fim. Devolve as tabelas consultadas. Na falha
@@ -102,10 +102,10 @@ def consulta_pendentes(d, tabelas, chamar, grava, emite=print, parada=True,
     for k, t in enumerate(lista):
         try:
             campos = consulta_termo(t["termo_informado"], automaticos(d, t["faceta"], t["idioma"]),
-                                    chamar, parada, idioma=t["idioma"], excecoes=excecoes)
+                                    rede, parada, idioma=t["idioma"], excecoes=excecoes)
         except FonteExterna as e:
             if ao_falhar is not None:
-                ao_falhar(t, lista[k + 1:], e, list(getattr(chamar, "feitas", [])))
+                ao_falhar(t, lista[k + 1:], e, list(getattr(rede, "feitas", [])))
             grava()
             raise FonteExterna(
                 f"termo {t['termo_informado']!r} ({t['faceta']}, {t['idioma']}): {e}. Validação "
@@ -889,7 +889,7 @@ def no_quadro(d, idioma, termo):
             if any(normaliza_termo(x) == alvo for x in f["linhas"][idioma][r.interno])]
 
 
-def confere_versao(d, fid, idioma, termos, chamar, emite=print, ctx=None):
+def confere_versao(d, fid, idioma, termos, rede, emite=print, ctx=None):
     """Consulta cada candidato nos instrumentos `Automático` da faceta no idioma, com a
     precedência, a parada no primeiro descritor e a pré-checagem da busca, e imprime o
     instrumento, o termo encontrado e a linha sugerida. Não grava nada. FonteExterna sobe sem
@@ -906,7 +906,7 @@ def confere_versao(d, fid, idioma, termos, chamar, emite=print, ctx=None):
     emite(f"Instrumentos, na ordem da tabela: {', '.join(i['sigla'] for i in insts)}.")
     excecoes = _excecoes(ctx)
     for termo in termos:
-        campos = consulta_termo(termo, insts, chamar, idioma=idioma, excecoes=excecoes)
+        campos = consulta_termo(termo, insts, rede, idioma=idioma, excecoes=excecoes)
         linha = linha_sugerida(campos)
         itens = campos.get("termos_localizados") or []
         emite(f"\n{termo!r}:")
@@ -938,24 +938,9 @@ def confere_versao(d, fid, idioma, termos, chamar, emite=print, ctx=None):
 
 
 # ----------------------------------------------------------------------- comando
-def pausa_da_rede(cfg, chamar):
-    """Segundos entre requisições ao TemaTres: zero no cliente injetado (autoteste), que
-    responde em memória; senão, o valor de `[termos] pausa`."""
-    return 0 if chamar is not None else cfg.valor("termos.pausa")
-
-
-def tentativas_da_rede(cfg, chamar):
-    """(novas tentativas, espera base) do erro de rede transitório: (0, 0) no cliente
-    injetado (autoteste); senão, `[termos] novas_tentativas` e `espera_nova_tentativa`."""
-    if chamar is not None:
-        return 0, 0.0
-    return cfg.valor("termos.novas_tentativas"), cfg.valor("termos.espera_nova_tentativa")
-
-
-def _rede(ctx, chamar):
-    n, espera = tentativas_da_rede(ctx.config, chamar)
-    return Rede(chamar, pausa=pausa_da_rede(ctx.config, chamar), novas_tentativas=n,
-                espera=espera)
+def _rede(ctx):
+    """A rede do TemaTres da integração, com a política de `[termos]`."""
+    return ctx.integracoes.tematres.rede(ctx.config)
 
 
 def _le_registro(ctx):
@@ -1070,7 +1055,7 @@ def _inclusoes(d, coletados):
     return saida
 
 
-def cmd_validar(ctx, a, chamar=None, emite=print):
+def cmd_validar(ctx, a, emite=print):
     """`termos validar [--gravar] [--listar]`: a etapa 1, a listagem e a sugestão de versão
     nas células pendentes de idioma. Consulta os instrumentos só para a célula pendente, com
     ou sem `--gravar`; sem `--gravar`, nada é gravado. Com `--gravar`, a sincronização sem
@@ -1083,7 +1068,7 @@ def cmd_validar(ctx, a, chamar=None, emite=print):
     caminho, lidas = _le_registro(ctx)
     tabelas = R.sincroniza(d, lidas, excecoes=_excecoes(ctx))
     _, celulas = etapa1(ctx, d)
-    coletados = coleta_das_celulas(d, celulas, _rede(ctx, chamar)) if celulas else []
+    coletados = coleta_das_celulas(d, celulas, _rede(ctx)) if celulas else []
     fase3 = [(x["fid"], x["no"], x["idioma"], x["texto"]) for x in coletados]
     if not gravar:
         return listagem(ctx, d, tabelas, emite, fase3=fase3)
@@ -1091,7 +1076,7 @@ def cmd_validar(ctx, a, chamar=None, emite=print):
                                 incluir=_inclusoes(d, coletados))
 
 
-def coleta_das_celulas(d, celulas, chamar):
+def coleta_das_celulas(d, celulas, rede):
     """[{fid, no, idioma, linha, termo, cand, texto}] dos candidatos em cada célula pendente, a
     partir dos termos nativos da linha: as relações deles nos instrumentos da língua nativa e
     o casamento exato no instrumento do idioma da célula (`idiomas.coleta_detalhada`). `cand`
@@ -1108,20 +1093,20 @@ def coleta_das_celulas(d, celulas, chamar):
             continue
         pedidos = [(f["id"], nativa, t, [i]) for t in f["linhas"][nativa][c]]
         for fid, origem, termo, alvo, texto, cand in idiomas.coleta_detalhada(
-                d, pedidos, chamar):
+                d, pedidos, rede):
             saida.append({"fid": fid, "no": no, "idioma": alvo, "linha": c, "termo": termo,
                           "cand": cand, "texto": f"de {termo!r} ({origem}): {texto}"})
     return saida
 
 
-def sugestoes_dos_instrumentos(d, celulas, chamar):
+def sugestoes_dos_instrumentos(d, celulas, rede):
     """[(faceta, nó, idioma, texto)] dos candidatos, em cada célula pendente, a partir dos
     termos nativos da linha. Não grava."""
     return [(x["fid"], x["no"], x["idioma"], x["texto"])
-            for x in coleta_das_celulas(d, celulas, chamar)]
+            for x in coleta_das_celulas(d, celulas, rede)]
 
 
-def cmd_sugerir(ctx, a, chamar=None, emite=print):
+def cmd_sugerir(ctx, a, emite=print):
     """`termos sugerir`: para cada célula pendente de idioma, os candidatos dos instrumentos
     a partir dos termos nativos da linha. Não grava e não depende da etapa 1."""
     d = ctx.protocolo()
@@ -1130,16 +1115,16 @@ def cmd_sugerir(ctx, a, chamar=None, emite=print):
     _, celulas = etapa1(ctx, d)
     emite(f"SUGESTÕES DOS INSTRUMENTOS — {len(celulas)} célula(s) pendente(s) de idioma "
           f"(nada é gravado: nem o registro nem o protocolo).")
-    fase3 = sugestoes_dos_instrumentos(d, celulas, _rede(ctx, chamar)) if celulas else []
+    fase3 = sugestoes_dos_instrumentos(d, celulas, _rede(ctx)) if celulas else []
     return listagem(ctx, d, tabelas, emite, fase3=fase3, comando="buscar")
 
 
-def cmd_versoes(ctx, a, chamar=None, emite=print):
+def cmd_versoes(ctx, a, emite=print):
     """`versoes validar FACETA IDIOMA TERMO...`: conferência efêmera da versão de um termo
     nativo nos instrumentos `Automático` da faceta no idioma. Não grava."""
     d = ctx.protocolo()
     fid, idioma, termos = argumentos_da_versao(d, a)
-    return confere_versao(d, fid, idioma, termos, _rede(ctx, chamar), emite, ctx)
+    return confere_versao(d, fid, idioma, termos, _rede(ctx), emite, ctx)
 
 
 def plano_da_busca(d, arv, tabelas):
@@ -1192,10 +1177,10 @@ def _linhas_da_arvore(arv, fases):
     return saida
 
 
-def cmd_buscar(ctx, a, chamar=None, emite=print):
+def cmd_buscar(ctx, a, emite=print):
     """`termos buscar [--gravar]`: a etapa 2, dos vocabulários controlados. Sem opção,
     imprime o plano do `--gravar` (o que trava, o que seria consultado e o que seria pulado),
-    sem rede e sem gravar. `chamar` injeta respostas no autoteste."""
+    sem rede e sem gravar. As respostas vêm de `ctx.integracoes.tematres`."""
     d = ctx.protocolo()
     gravar = getattr(a, "gravar", False)
     caminho, lidas = _le_registro(ctx)
@@ -1215,7 +1200,7 @@ def cmd_buscar(ctx, a, chamar=None, emite=print):
 
     arv = pendencias12(ctx, d, tabelas)
     pular = termos_pulados(d, arv)
-    rede = _rede(ctx, chamar)
+    rede = _rede(ctx)
     erro = None
 
     def grava():

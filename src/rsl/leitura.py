@@ -18,6 +18,8 @@ import urllib.parse
 from . import doi as _doi
 from . import gramatica as G
 from .erros import DadosInvalidos, ProtocoloInvalido
+from .integracoes.zotero.copia import CMD_COPIAR
+from .integracoes.zotero.item import por_doi
 from .markdown import (blocos_de_tabela, celulas, desescapa, le_tabela, linhas,
                        linhas_de_tabela, lista, normaliza, normaliza_termo, paragrafos, secao,
                        linha_do_cabecalho, tabela_da_secao, tem_secao)
@@ -1073,7 +1075,6 @@ def junta_zotero(estudos, doc):
     DOI sem item, ou com mais de um, e item sem título, sem autor ou sem ano reprovam com
     DADOS, nomeando a semente, o DOI, o item e `sementes sincronizar --gravar`. Devolve os itens da cópia
     cujo DOI não está no arquivo de sementes."""
-    from .zotero import CMD_COPIAR, por_doi                        # noqa: PLC0415
     indice = por_doi(doc)
     for e in estudos:
         chave = _doi.normaliza(e["doi"])

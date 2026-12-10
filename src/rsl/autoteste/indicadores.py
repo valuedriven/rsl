@@ -16,11 +16,12 @@ import io
 import json
 import pathlib
 import tempfile
-import urllib.request
+import urllib.error
 
 from .. import gramatica as G
 from ..busca.registro_toml import escreve as escreve_registro
-from .. import zotero as Z
+from ..integracoes.memoria import CHAVE_SINTETICA, sem_rede
+from ..integracoes.zotero import cliente as ZC
 from ..busca import Busca
 from ..busca import indicadores as I
 from ..busca import sensibilidade as S
@@ -191,18 +192,10 @@ def _sintetico(ctx, g):
         # não consultam o Zotero. Sem `--copia`, a leitura viva falha antes do cálculo.
         from ..busca.registro import carrega_consultas             # noqa: PLC0415
         caminhos = [str(c["exportacao"]) for c in carrega_consultas(base)[1]]
-        cx_copia = Contexto(cfg, copia=True)
+        chamadas_copia = []
+        cx_copia = Contexto(cfg, copia=True).com_integracoes(**sem_rede(chamadas_copia.append))
         cx_copia._copias_conferidas = set(caminhos)
-        original_cliente = Z.cliente
-
-        def sem_zotero(*a, **k):
-            raise AssertionError("o cálculo com `--copia` chamou o Zotero")
-
-        Z.cliente = sem_zotero
-        try:
-            regs_copia = I.calcula(Busca(cx_copia, conferir=True))
-        finally:
-            Z.cliente = original_cliente
+        regs_copia = I.calcula(Busca(cx_copia, conferir=True))
 
         def chaves(rs):
             return sorted((str(r["indicador"]), str(r["base"]), repr(r["numerador"]),
@@ -211,16 +204,13 @@ def _sintetico(ctx, g):
                 chaves(regs_copia) == chaves(regs),
                 f"{len(regs_copia)} × {len(regs)}")
 
-        def fechado(*a, **k):
-            from ..erros import FonteExterna                        # noqa: PLC0415
-            raise FonteExterna("Zotero fechado no autoteste")
+        def fechado(req, timeout=None):
+            raise urllib.error.URLError(ConnectionRefusedError(111, "Connection refused"))
 
-        Z.cliente = fechado
-        try:
-            cod, msgs = resultado(
-                lambda: I.calcula(Busca(Contexto(cfg, copia=False), conferir=True)))
-        finally:
-            Z.cliente = original_cliente
+        zotero_fechado = ZC.Cliente("web", CHAVE_SINTETICA, fechado)
+        cod, msgs = resultado(
+            lambda: I.calcula(Busca(Contexto(cfg, copia=False).com_integracoes(
+                zotero=zotero_fechado), conferir=True)))
         g.testa("`indicadores gerar` sem --copia com o Zotero desligado: FONTE_EXTERNA",
                 cod == Saida.FONTE_EXTERNA, f"{cod.name} {msgs[:1]}")
 
@@ -661,13 +651,8 @@ def casos(ctx, g):
     g.testa("a guarda de gravação reprova uma gravação (o caso abaixo falharia)",
             guarda.tentativas == ["arquivo-do-autoteste"], repr(guarda.tentativas))
     _sintetico(ctx, g)
-    b = Busca(ctx)
     chamadas_rede = []
-    antes_url, antes_cliente = urllib.request.urlopen, Z.cliente
-
-    def bloqueia(*a, **k):
-        chamadas_rede.append(a)
-        raise AssertionError("o relatório tentou acessar a rede")
+    b = Busca(ctx.com_integracoes(**sem_rede(chamadas_rede.append)))
 
     # A base inteira é calculada uma vez; a prova da marca desligada recalcula só o
     # indicador afetado, sobre a mesma base. O contador prova que a execução completa não
@@ -680,7 +665,6 @@ def casos(ctx, g):
             calculos_inteiros.append(1)
         return original_calcula(base, apenas=apenas, **kw)
 
-    urllib.request.urlopen, Z.cliente = bloqueia, bloqueia
     I.calcula = conta_calculo
     try:
         with _SemGravacao() as guarda:
@@ -689,7 +673,6 @@ def casos(ctx, g):
         g.nao_executa(f"sem exportação registrada: {e}", quantos=24)
         return
     finally:
-        urllib.request.urlopen, Z.cliente = antes_url, antes_cliente
         I.calcula = original_calcula
     g.testa("o cálculo do relatório não acessa rede nem o Zotero", not chamadas_rede,
             repr(chamadas_rede[:1]))
@@ -814,8 +797,8 @@ def casos(ctx, g):
             texto[:120])
 
     # D7: o relatório nomeia a versão conferida e a hora da conferência de cada biblioteca.
-    anterior_status = getattr(ctx, "_copias_status", None)
-    setattr(ctx, "_copias_status", [
+    anterior_status = getattr(b.ctx, "_copias_status", None)
+    setattr(b.ctx, "_copias_status", [
         {"biblioteca": "groups/AUTOTESTE", "versao": 4321,
          "verificada_em": "2026-01-02T03:04:05-03:00"}])
     texto_d7 = I.texto_relatorio(b, registros)
@@ -832,9 +815,9 @@ def casos(ctx, g):
     g.testa("sem a versão conferida, a linha do Zotero desaparece e o caso acima falharia",
             linha_zotero not in sem_bib, sem_bib[:300])
     if anterior_status is None:
-        ctx.__dict__.pop("_copias_status", None)
+        b.ctx.__dict__.pop("_copias_status", None)
     else:
-        setattr(ctx, "_copias_status", anterior_status)
+        setattr(b.ctx, "_copias_status", anterior_status)
 
     # Mesmo valor nos dois relatórios (task 2.2): o dossiê consome os mesmos registros.
     from ..avaliacao import registro as R
