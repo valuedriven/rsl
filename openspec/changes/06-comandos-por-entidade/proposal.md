@@ -2,30 +2,36 @@
 
 ## Why
 
-A linha de comando tem 30 grupos, 16 com um verbo só, e flags homônimas com contratos
-diferentes: `--force` rebaixa a cópia do Zotero e não força gravação; `--lote`, `--retorno`,
-`--exportacao` e `--data-hora` mudam de forma ou de regra por comando; a base é `sigla` num
-lugar e `base` noutro; `--substituir` existe só com `--folha`. `catalogo` importa o parser
-do ponto de entrada.
+Os 26 grupos de comando são componentes técnicos (`recuperacao`, `registros`, `dados`), não
+as entidades da revisão; 16 têm um verbo só. Opções homônimas têm contratos diferentes
+(`--retorno`, `--exportacao`, `--lote`, `--data-hora`), e há comando que grava sem `--gravar`.
 
 ## What Changes
 
-- **BREAKING** Grupos pelas entidades: protocolo, termos, busca `<sigla>`, avaliação, corpus,
-  gestão.
-- **BREAKING** Uma regra por flag: `--gravar` como único verbo de escrita; nome próprio para
-  rebaixar a cópia; `<sigla>` sempre posicional; `--json` em todo `mostrar` e `validar`.
-- A tabela de comandos sai do ponto de entrada; `catalogo` a lê sem importá-lo.
-- Skills, guia e specs passam a citar os comandos novos.
+- **BREAKING** Forma `<componente> <verbo> [opções]`: componente é nó da hierarquia
+  revisão → entidade → componente (`termos`, `buscas`, `corpus`…); verbo no infinitivo, de
+  lista fechada; base e atributo (`--recuperacao`) viram opção. Nomes antigos saem com USO.
+- **BREAKING** Uma regra por opção: mesmo nome, mesma aridade e significado; `--gravar` é a
+  única via de escrita; `--rebaixar` substitui `--force`; `--json` em todo `mostrar` e
+  `validar`.
+- A tabela de comandos sai do ponto de entrada; o catálogo a lê sem importá-lo.
 
-## Decisão pendente do pesquisador
+## Capabilities
 
-Reabrir `padronizar-comandos` e `namespace-de-comandos-e-skills` (arquivadas), e o
-agrupamento final.
+### New Capabilities
+
+Nenhuma.
+
+### Modified Capabilities
+
+- `interface-de-comando`: forma, listas fechadas, regra das opções e nomes retirados.
+- Specs que citam comandos: deltas só de citação, geradas após a revisão do mapeamento.
 
 ## Fora de escopo
 
-- Comportamento de cada subcomando além do nome e das flags.
+- Comportamento de cada comando além de nome, opções e exigência de `--gravar`.
+- Nomes de skills e de arquivos; `extracao` e `analises` (sem comandos ainda).
 
-## Dependência
+## Impact
 
-01 a 05, para agrupar sobre a estrutura já assentada.
+Depois da 05. Parser, autoteste, catálogo, skills, guia, README.
