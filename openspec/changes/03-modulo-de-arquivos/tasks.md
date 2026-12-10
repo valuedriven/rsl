@@ -32,6 +32,6 @@
 
 ## 5. Encerramento
 
-- [ ] 5.1 Saídas de referência da 1.1 idênticas; `documentos validar` e `dados validar`
+- [x] 5.1 Saídas de referência da 1.1 idênticas; `documentos validar` e `dados validar`
       aprovados; `base gerar`, `protocolo gerar` e `strings gerar` com `--copia --gravar` e
       `catalogo gerar --gravar` no worktree sem diferença no `git diff`
