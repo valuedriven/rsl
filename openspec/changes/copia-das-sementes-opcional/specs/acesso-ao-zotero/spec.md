@@ -1,23 +1,51 @@
 ## MODIFIED Requirements
 
 ### Requirement: Análises leem a cópia conferida com o Zotero
-Todo subcomando que usa a cópia da coleção de sementes SHALL, quando ela não existir, obtê-la
-do Zotero pela via de `[zotero] acesso` e gravá-la com o marcador antes de calcular. Todo
-subcomando que lê exportações de execução SHALL, antes de calcular, conferir com o
-Zotero cada cópia local de que precisa (de cada execução e da coleção de sementes), pelo
-marcador gravado com a cópia. A cópia SHALL ser baixada de novo quando:
-- não existir;
-- não tiver marcador;
-- tiver sido lida por outra via;
-- o Zotero indicar mudança desde a versão do marcador.
+Todo subcomando que usa as sementes SHALL, por padrão, ler a coleção de sementes viva do
+Zotero, pela via de `[zotero] acesso`, e MUST NOT gravar `[temporarios] zotero` nem conferir
+cópia das sementes. Com `--copia`, o subcomando SHALL ler o instantâneo de
+`[temporarios] zotero`, sem acessar o Zotero; o instantâneo ausente ou ilegível MUST sair com
+DADOS, nomeando `sementes sincronizar --gravar`, e o instantâneo de outra biblioteca ou
+coleção MUST sair com DADOS, nomeando as duas. A leitura viva que falhar MUST sair com
+FONTE_EXTERNA antes de qualquer cálculo, nomeando a via e a coleção, sem nova tentativa e sem
+cair no instantâneo. Todo subcomando que lê exportações de execução SHALL, antes de calcular,
+conferir com o Zotero cada cópia de execução de que precisa, pelo marcador gravado com a
+cópia. A cópia de execução SHALL ser baixada de novo quando não existir, não tiver marcador,
+tiver sido lida por outra via ou o Zotero indicar mudança desde a versão do marcador. Com
+`--force`, as cópias de execução SHALL ser baixadas de novo, sem conferência; `--force` MUST
+NOT baixar nem regravar o instantâneo das sementes. A execução de retorno zero, que não tem
+coleção no Zotero nem exportação, MUST NOT ser conferida: vale como zero registros.
+`projeto mostrar` e `projeto avaliar` MUST NOT conferir as cópias de execução nem acessar o
+Zotero para conferi-las: leem as cópias existentes, e as sementes seguem a regra acima. A
+saída SHALL dizer a origem das sementes — Zotero vivo, com via, coleção, versão e data e hora
+da leitura, ou instantâneo, com via e data e hora — e, por cópia de execução, se foi
+reaproveitada ou baixada e por quê.
 
-Com `--force`, todas as cópias SHALL ser baixadas de novo, sem conferência. A execução de
-retorno zero, que não tem coleção no Zotero nem exportação, MUST NOT ser conferida: vale como
-zero registros. `projeto mostrar` e `projeto avaliar` MUST NOT conferir a cópia existente nem
-acessar o Zotero para conferi-la: leem a cópia existente; ausente a cópia, SHALL obtê-la como
-os demais. Falha de acesso ao Zotero MUST fazer o subcomando
-sair com FONTE_EXTERNA antes de qualquer cálculo, sem nova tentativa e sem usar a cópia não
-conferida. A saída SHALL dizer, por cópia, se foi reaproveitada ou baixada, e por quê.
+#### Scenario: Leitura viva padrão
+- **WHEN** se executa `dados validar` sem `--copia` e o Zotero responde
+- **THEN** as sementes são lidas da coleção viva, e nenhum arquivo de `[temporarios] zotero` é
+  criado ou alterado
+
+#### Scenario: Leitura viva não grava
+- **WHEN** se executa `projeto mostrar` sem `--copia` e sem instantâneo no disco
+- **THEN** o comando lê a coleção viva, calcula e termina sem criar `[temporarios] zotero`
+
+#### Scenario: Instantâneo com --copia
+- **WHEN** se executa `documentos validar --copia` com o instantâneo presente e o Zotero
+  desligado
+- **THEN** o comando lê o instantâneo, sem acesso à rede, e informa a via e a data e hora da
+  cópia
+
+#### Scenario: Instantâneo ausente com --copia
+- **WHEN** se executa `dados validar --copia` sem o arquivo de `[temporarios] zotero`
+- **THEN** o subcomando sai com DADOS, nomeando `sementes sincronizar --gravar`, e nenhum
+  cálculo é feito
+
+#### Scenario: Instantâneo de outra coleção
+- **WHEN** o instantâneo de `[temporarios] zotero` é de outra biblioteca ou coleção e se
+  executa um subcomando com `--copia`
+- **THEN** o subcomando sai com DADOS, nomeando a biblioteca e a coleção do instantâneo e as
+  configuradas, e nenhum cálculo é feito
 
 #### Scenario: Cache ausente
 - **WHEN** uma execução registrada tem coleção no Zotero e nenhuma cópia dela está no disco
@@ -29,25 +57,10 @@ conferida. A saída SHALL dizer, por cópia, se foi reaproveitada ou baixada, e 
   registros, sem conferir cópia nem acessar o Zotero
 
 #### Scenario: Dossiê sem rede
-- **WHEN** se executa `projeto mostrar` ou `projeto avaliar` com a cópia das execuções e a das
-  sementes presentes e sem acesso ao Zotero
-- **THEN** o cálculo usa a cópia existente, sem conferir, e nada é baixado
-
-#### Scenario: Dossiê com cópia das sementes ausente
-- **WHEN** se executa `projeto mostrar` sem a cópia das sementes e com o Zotero disponível
-- **THEN** a cópia é obtida pela via configurada e gravada com o marcador antes do cálculo,
-  sem conferir versão de cópia anterior porque não havia cópia
-
-#### Scenario: Cópia das sementes ausente
-- **WHEN** o arquivo de `[temporarios] zotero` não existe e se executa `dados validar`, com o
-  Zotero disponível
-- **THEN** a cópia é obtida pela via configurada, gravada com o marcador, e a validação segue
-
-#### Scenario: Cópia das sementes ausente e Zotero fechado
-- **WHEN** o arquivo de `[temporarios] zotero` não existe, o Zotero não responde e se executa
-  `dados validar`
-- **THEN** o subcomando sai com FONTE_EXTERNA, nomeia a via e a coleção, e nenhum dado é
-  validado
+- **WHEN** se executa `projeto mostrar` ou `projeto avaliar` com a cópia das execuções presente
+  e sem acesso ao Zotero
+- **THEN** o cálculo usa a cópia existente, sem conferir, e nada é baixado; as sementes exigem
+  `--copia` ou o Zotero vivo, conforme a regra
 
 #### Scenario: Nada mudou no Zotero
 - **WHEN** todas as cópias têm marcador e o Zotero não mudou desde a versão marcada
@@ -61,9 +74,10 @@ conferida. A saída SHALL dizer, por cópia, se foi reaproveitada ou baixada, e 
 
 #### Scenario: Força
 - **WHEN** se executa `indicadores gerar --force`
-- **THEN** todas as cópias são baixadas de novo, mesmo sem mudança no Zotero
+- **THEN** todas as cópias de execução são baixadas de novo, mesmo sem mudança no Zotero, e o
+  instantâneo das sementes não é baixado nem regravado
 
 #### Scenario: Zotero fechado
 - **WHEN** `[zotero] acesso = "local"`, o Zotero não está aberto e se executa
-  `indicadores gerar` com as cópias presentes
+  `indicadores gerar` sem `--copia`
 - **THEN** a saída termina com FONTE_EXTERNA, nomeia a via, e nenhum indicador é calculado
