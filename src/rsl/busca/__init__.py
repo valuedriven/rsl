@@ -82,7 +82,6 @@ class Busca:
         # do registro de execuções.
         self.sigla_de_bd = {b["id"]: b["sigla"] for b in d["bases"]}
         self.bd_de = {b["sigla"]: b["id"] for b in d["bases"]}
-        self.registro = self.config.caminho("execucao.registro")
         problemas = prova_da_composicao(self.grupos, d["papeis"], self.faceta_de)
         if problemas:
             raise Reprovado("composição das expressões incoerente: " + "; ".join(problemas))

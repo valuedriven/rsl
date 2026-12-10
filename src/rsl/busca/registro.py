@@ -11,8 +11,8 @@ from ..config import relativo
 from ..dados import CMD_IMPORTAR
 from ..erros import DadosInvalidos, Reprovado
 from ..markdown import normaliza
-from ..adaptadores import le_exportacao
-from .registro_toml import le as le_toml
+from ..adaptadores import arquivo as nome_do_arquivo, le_exportacao
+from .registro_toml import grava as grava_toml, le as le_toml
 
 STATUS_VALIDOS = ("valida", "divergente_justificada")
 ESTADOS = ("ativa", "vencido", "expurgada")
@@ -203,16 +203,117 @@ def recalcula_par(dado, bd, expressao):
             [por_execucao[c["execucao"]] for c in vencidas])
 
 
-def le_registro(b):
-    """O registro de execuções, ou DadosInvalidos nomeando o arquivo."""
-    onde = relativo(b.registro)
-    if not b.registro.exists():
-        raise DadosInvalidos(f"{onde} não encontrado: registre cada execução com  "
-                             f"{CMD_IMPORTAR}  antes de derivar")
-    dado, erro = le_toml(b.registro)
-    if erro:
-        raise DadosInvalidos(erro)
+def caminho_do_registro(b, sigla):
+    """O `execucoes.toml` da pasta da base `sigla`."""
+    return b.config.raiz / b.config.arquivo_da_base(sigla, "execucoes")
+
+
+def registros_por_base(b):
+    """[(bd, sigla, caminho)] das bases do protocolo."""
+    return [(x["id"], x["sigla"], caminho_do_registro(b, x["sigla"]))
+            for x in b.d["bases"]]
+
+
+def existe_registro(b):
+    """Alguma base do protocolo tem `execucoes.toml`."""
+    return any(caminho.exists() for _, _, caminho in registros_por_base(b))
+
+
+def arquivos_das_bases(config, bases):
+    """({BDn: dado lido do `execucoes.toml` da base ou None}, {BDn: erro de leitura}).
+
+    A base sem arquivo entra com None e não reprova: o arquivo nasce na primeira execução
+    importada. O erro é a mensagem do leitor TOML, com o caminho relativo."""
+    arquivos, erros = {}, {}
+    for x in bases:
+        caminho = config.raiz / config.arquivo_da_base(x["sigla"], "execucoes")
+        if not caminho.exists():
+            arquivos[x["id"]] = None
+            continue
+        lido, erro = le_toml(caminho)
+        if erro:
+            arquivos[x["id"]] = None
+            erros[x["id"]] = erro
+        else:
+            arquivos[x["id"]] = lido
+    return arquivos, erros
+
+
+def agrega_registro(arquivos, bases):
+    """A forma em memória que o registro central dava, a partir dos arquivos das bases:
+    `{"bases": {BDn: {"base": sigla, "execucoes": [...]}}}`. O arquivo sem a lista
+    `execucoes` fica de fora (a conferência o reprova)."""
+    dado = {"bases": {}}
+    for x in bases:
+        lido = arquivos.get(x["id"])
+        if not isinstance(lido, dict) or not isinstance(lido.get("execucoes"), list):
+            continue
+        # O `id` é único na base; o arquivo não guarda a sigla, que vem da pasta.
+        dado["bases"][x["id"]] = {"base": x["sigla"], "execucoes": lido["execucoes"]}
     return dado
+
+
+def le_registro_agregado(config, bases):
+    """A leitura agregada dos `execucoes.toml` das bases: a mesma estrutura em memória que o
+    registro central dava, `{"bases": {BDn: {"base": sigla, "execucoes": [...]}}}`. A base
+    sem arquivo não entra; a ausência não reprova. Arquivo ilegível ou sem a lista
+    `execucoes` é DadosInvalidos."""
+    from ..config import relativo                                     # noqa: PLC0415
+    arquivos, erros = arquivos_das_bases(config, bases)
+    if erros:
+        raise DadosInvalidos(next(iter(erros.values())))
+    for x in bases:
+        lido = arquivos.get(x["id"])
+        if lido is None:
+            continue
+        if not isinstance(lido, dict):
+            raise DadosInvalidos(
+                f"{relativo(config.raiz / config.arquivo_da_base(x['sigla'], 'execucoes'))}: "
+                f"o registro não é um objeto TOML")
+        if not isinstance(lido.get("execucoes"), list):
+            raise DadosInvalidos(
+                f"{relativo(config.raiz / config.arquivo_da_base(x['sigla'], 'execucoes'))}: "
+                f"sem a lista `execucoes`")
+    return agrega_registro(arquivos, bases)
+
+
+def le_registro(b):
+    """O registro agregado das execuções, ou DadosInvalidos quando nenhuma base tem arquivo."""
+    dado = le_registro_agregado(b.config, b.d["bases"])
+    if not dado["bases"]:
+        pastas = ", ".join(b.config.relativo(b.config.raiz / b.config.busca(x["sigla"]))
+                           for x in b.d["bases"])
+        raise DadosInvalidos(
+            f"nenhum {nome_do_arquivo('execucoes')} nas pastas das bases ({pastas}): registre "
+            f"cada execução com  {CMD_IMPORTAR}  antes de derivar")
+    return dado
+
+
+def bases_a_gravar(b, sigla=None):
+    """As bases cujo `execucoes.toml` a gravação toca: só a pedida, ou todas sem `sigla`.
+    Nomeada para o autoteste desligar a seleção e provar que o arquivo das demais seria
+    gravado."""
+    return [x for x in b.d["bases"] if sigla is None or x["sigla"] == sigla]
+
+
+def grava_registro(b, dado, sigla=None):
+    """Grava o `execucoes.toml` da base (ou de todas, sem `sigla`), só o arquivo dela. A base
+    cuja execução mudou tem o arquivo reescrito; o das demais fica byte a byte."""
+    for x in bases_a_gravar(b, sigla):
+        base = (dado.get("bases") or {}).get(x["id"])
+        if base is None:
+            continue
+        caminho = caminho_do_registro(b, x["sigla"])
+        execucoes = base.get("execucoes") or []
+        if not execucoes and not caminho.exists():
+            continue
+        grava_toml(caminho, execucoes)
+
+
+def _descreve_registro(b):
+    """As pastas das bases, para a mensagem de um registro vazio."""
+    return ", ".join(b.config.relativo(b.config.raiz / b.config.busca(x["sigla"]))
+                     for x in b.d["bases"])
 
 
 def carrega_consultas(b, exigir=True):
@@ -220,7 +321,8 @@ def carrega_consultas(b, exigir=True):
     validas = [c for c in consultas_do_registro(b, dado) if c.get("status") in STATUS_VALIDOS]
     if exigir and not validas:
         raise DadosInvalidos(
-            f"nenhuma execução com exportação registrada em {relativo(b.registro)}.\n"
+            f"nenhuma execução com exportação registrada em `{nome_do_arquivo('execucoes')}` "
+            f"das pastas das bases ({_descreve_registro(b)}).\n"
             f"  Registre a execução primeiro:\n"
             f"  {CMD_IMPORTAR} <base> <expressao> <arquivo> --retorno <n>")
     return dado, validas
@@ -287,8 +389,8 @@ def consultas_do_corpus(b):
     if not lidas:
         raise DadosInvalidos(
             f"nenhuma execução de {b.executada} (a executada) registrada em "
-            f"{relativo(b.registro)}: o corpus é só a executada.\n"
-            f"  {CMD_IMPORTAR} <base> {b.executada} <arquivo> --retorno <n>")
+            f"`{nome_do_arquivo('execucoes')}` das pastas das bases: o corpus é só a "
+            f"executada.\n  {CMD_IMPORTAR} <base> {b.executada} <arquivo> --retorno <n>")
     return lidas
 
 

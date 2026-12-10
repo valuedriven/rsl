@@ -11,14 +11,15 @@ from ..integracoes.zotero import biblioteca as ZB
 from ..arquivos import TOMLDecodeError, le_toml
 from ..erros import DadosInvalidos, ErroRSL, FonteExterna, Recusas, Reprovado, Uso
 from ..adaptadores import da_base
+from ..adaptadores import arquivo as nome_do_arquivo
 from ..saida import Saida
 from . import Busca
 from .copias import baixa_execucao
 from .importacao import importa
 from ..adaptadores import le_exportacao
-from .registro_toml import grava as grava_toml
-from .registro import (consultas_todas, exige_ativa, le_registro,
-                       identificador_execucao, recalcula_par, versao_ativa, vazia)
+from .registro import (caminho_do_registro, consultas_todas, existe_registro, exige_ativa,
+                       grava_registro, le_registro, identificador_execucao, recalcula_par,
+                       versao_ativa, vazia)
 
 
 def _filtros(pares, sem_filtro=False):
@@ -61,7 +62,7 @@ def _texto_vigente(b, sigla, expressao):
 
 
 def _registro_ou_novo(b):
-    if b.registro.exists():
+    if existe_registro(b):
         dado = le_registro(b)
     else:
         dado = {"bases": {}}
@@ -71,8 +72,13 @@ def _registro_ou_novo(b):
     return dado
 
 
-def _grava_registro(b, dado):
-    grava_toml(b.registro, dado)
+def _grava_registro(b, dado, sigla=None):
+    grava_registro(b, dado, sigla)
+
+
+def _onde(b, sigla):
+    """O `execucoes.toml` da base, para as mensagens."""
+    return b.config.relativo(caminho_do_registro(b, sigla))
 
 
 def _cache(b, sigla, identificador):
@@ -184,7 +190,8 @@ def cmd_expurgar(ctx, a):
     alvo = {par for par, _ in pares}
     _, vencidas, _, _ = versao_ativa(todas)
     vencidas = [c for c in vencidas if (c.get("base"), c.get("expressao")) in alvo]
-    print(f"Expurgo das versões — {b.config.relativo(b.registro)}")
+    onde = _onde(b, vencidas[0]["base"]) if vencidas else "as pastas das bases"
+    print(f"Expurgo das versões — {onde}")
     if not vencidas:
         print("Nenhuma execução vencida no escopo; nada a expurgar.")
         return Saida.OK
@@ -248,7 +255,7 @@ def cmd_expurgar(ctx, a):
             raise DadosInvalidos(f"execução {c.get('execucao')} desapareceu do registro "
                                  f"durante o expurgo")
         e["estado"] = "expurgada"
-        _grava_registro(b, dado)
+        _grava_registro(b, dado, c.get("base"))
         print(f"  expurgada: {c.get('execucao')} ({c.get('base')} {c.get('expressao')})")
     print(f"\nExpurgo gravado: {len(colecoes)} coleção(ões), {len(apagar)} item(ns) "
           f"apagado(s), {len(manter)} mantido(s).")
@@ -343,7 +350,7 @@ def _pares_do_registro(b, dado, base=None, expressao=None):
     if not todas:
         alvo = " ".join(x for x in (sigla, id_expr) if x) or "o registro"
         raise DadosInvalidos(f"{alvo}: nenhuma execução registrada em "
-                             f"{b.config.relativo(b.registro)}")
+                             f"`{nome_do_arquivo('execucoes')}` das pastas das bases")
     pares = {}
     for c in todas:
         pares.setdefault((c.get("base"), c.get("expressao")), []).append(c)
@@ -378,7 +385,7 @@ def cmd_versoes(ctx, a):
     expurgadas = [c for c in expurgadas if (c.get("base"), c.get("expressao")) in alvo]
     sem_ativa = {par: x for par, x in sem_ativa.items() if par in alvo}
 
-    print(f"Versões das execuções — {b.config.relativo(b.registro)}")
+    print(f"Versões das execuções — as pastas das bases")
     divergencias = []
     for (base, expressao), execucoes in pares:
         at, ve, ex, sem = _versao_do_par(execucoes)
@@ -432,7 +439,8 @@ def cmd_versoes(ctx, a):
         antes = {id(e): e.get("estado") for e in entradas}
         recalcula_par(dado, bd, expressao)
         alteradas += sum(1 for e in entradas if e.get("estado") != antes[id(e)])
-    _grava_registro(b, dado)
+    for base in {par[0] for par, _ in pares}:
+        _grava_registro(b, dado, base)
     print(f"Gravado: estado de {alteradas} execução(ões) atualizado no registro.")
     _move_vencidas(b, dado, None, [par for par, _ in pares])
     return Saida.OK
@@ -521,7 +529,7 @@ def prepara(b, base, expressao, arquivo, retorno, data_hora=None, justificar="",
 
 def registrada(b, p):
     """A execução de identificador `p["identificador"]` já está no registro das execuções."""
-    if not b.registro.exists():
+    if not existe_registro(b):
         return None
     base = ((le_registro(b).get("bases") or {}).get(p["bd"]) or {})
     return next((e for e in base.get("execucoes") or []
@@ -541,10 +549,10 @@ def importa_preparada(b, p):
     dado = _registro_ou_novo(b)
     item = dado.setdefault("bases", {}).setdefault(bd, {"base": nome, "execucoes": []})
     if not isinstance(item, dict):
-        raise DadosInvalidos(f"{b.config.relativo(b.registro)}: a base {bd} não é um objeto")
+        raise DadosInvalidos(f"{_onde(b, nome)}: a base {bd} não é um objeto")
     execucoes = item.setdefault("execucoes", [])
     if not isinstance(execucoes, list):
-        raise DadosInvalidos(f"{b.config.relativo(b.registro)}: {bd} sem a lista `execucoes`")
+        raise DadosInvalidos(f"{_onde(b, nome)}: {bd} sem a lista `execucoes`")
     achado = next((e for e in execucoes
                    if isinstance(e, dict) and e.get("identificador") == ident), None)
     if achado and int(achado.get("duplicatas_removidas") or 0) > 0:
@@ -591,9 +599,9 @@ def importa_preparada(b, p):
         "estado": "ativa",
     })
     recalcula_par(dado, bd, id_expr)
-    _grava_registro(b, dado)
+    _grava_registro(b, dado, nome)
 
-    print(f"Execução registrada em {b.config.relativo(b.registro)}:\n"
+    print(f"Execução registrada em {_onde(b, nome)}:\n"
           f"  {bd} {achado['id']} — {nome} {id_expr} em {p['agora']}\n"
           f"  identificador {ident}; coleção Zotero {colecao or '— (sem exportação)'}\n"
           f"  retorno declarado {p['retorno']}, registros lidos {p['lidos']} — {p['status']}")

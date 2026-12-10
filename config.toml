@@ -168,18 +168,13 @@ uso_ia = "gestao/uso_ia.md"
 # O que a revisão produziu ao executar. Pasta versionada e fechada, como as demais.
 pasta = "execucao"
 # Pasta de cada base, localizada pela sigla da tabela "Bases de dados" do protocolo; tem de
-# conter {sigla}. A pasta é fechada, com quatro arquivos de nome fixo: `adaptador.toml` (o
-# que a base faz), `sondagens.toml` (roteiros e, no bloco do fim, os resultados registrados
-# por `sondagem executar`) e `estrategia.toml` (o que se decide fazer na base), que se
-# editam, e `procedimento.md`, SAÍDA de `python3 -m rsl base gerar <sigla> --gravar`, que não
-# se edita. Esquema em `python3 -m rsl gramatica mostrar`.
+# conter {sigla}. A pasta é fechada, com arquivos de nome fixo: `adaptador.toml` (o que a
+# base faz), `sondagens.toml` (roteiros e, no bloco do fim, os resultados registrados por
+# `sondagem executar`) e `estrategia.toml` (o que se decide fazer na base), que se editam,
+# `procedimento.md`, SAÍDA de `python3 -m rsl base gerar <sigla> --gravar`, que não se edita,
+# e, depois da primeira execução importada, `execucoes.toml`, escrito só por `execucoes
+# importar`. Esquema em `python3 -m rsl gramatica mostrar`.
 buscas = "execucao/buscas/{sigla}"
-# Registro das execuções, isto é, das consultas às bases (TOML, escrito só por
-# `execucoes importar`): uma entrada por base e execução, com o identificador, a expressão, o
-# texto completo da consulta, os filtros, a data e hora, o retorno, os registros lidos e a
-# coleção do Zotero. O resultado das sondagens fica no bloco de resultados do `sondagens.toml`
-# da pasta de cada base (`[execucao] buscas`), e não aqui.
-registro = "execucao/auditoria_corpus/registro_coleta.toml"
 # Registro de consultas terminológicas (TOML, escrito só por `termos validar --gravar`): uma
 # tabela [[termos]] por termo do quadro, com os campos do script (instrumento consultado,
 # termo encontrado, data, recomendação). O que o pesquisador decide sobre o termo fica no

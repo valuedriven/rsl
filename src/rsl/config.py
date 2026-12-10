@@ -38,7 +38,7 @@ ESQUEMA = {
     "gestao": ("pasta", "decisoes", "pendencias", "avaliacao",
                {"plano": ("introducao", "escopo", "cronograma", "recursos", "custos",
                           "qualidade", "riscos", "uso_ia")}),
-    "execucao": ("pasta", "buscas", "registro", "consultas", "sensibilidade"),
+    "execucao": ("pasta", "buscas", "consultas", "sensibilidade"),
     "relato": ("pasta", "protocolo"),
     "temporarios": ("pasta", "execucoes", "zotero", "metadados", "restauracao"),
     "saidas": ("pasta", "registros", "contagens", "ordem_filtragem", "fidelidade",
@@ -80,11 +80,10 @@ _TERMOS = ("o registro da validação terminológica e as exceções de flexão 
            "de termos (`[protocolo] termos`, do pesquisador) e ao registro de consultas "
            "(`[execucao] consultas`, do script); `termos migrar --de-validacao <arquivo> "
            "--de-flexoes <arquivo>` converte os arquivos anteriores" + _RETIRAR)
-
-
-# Recusa do registro das execuções em JSON. O autoteste a desliga para provar que cada caso
-# depende dela.
-RECUSA_REGISTRO_JSON = True
+_REGISTRO_NA_PASTA = (
+    "o registro das execuções passou ao `execucoes.toml` da pasta de cada base "
+    "(`[execucao] buscas`, padrão com {sigla}); migrar o registro central com "
+    "`scripts/migra_registro_por_base.py`, da change `05-auditoria-do-corpus`" + _RETIRAR)
 
 
 def _passou(nova, complemento=""):
@@ -101,7 +100,6 @@ MUDOU = {
     "documentos.sementes": "[protocolo] sementes",
     "documentos.avaliacao": "[gestao] avaliacao",
     "documentos.buscas": "[execucao] buscas",
-    "dados.registro": "[execucao] registro",
     "dados.temporarios": "[temporarios] pasta",
     "dados.execucoes": "[temporarios] execucoes",
     "dados.zotero": "[temporarios] zotero",
@@ -146,6 +144,8 @@ RETIRADAS = {
                         "{sigla})" + _RETIRAR,
     "documentos.procedimento": _PASTA_DA_BASE,
     "documentos.procedimento_fonte": _PASTA_DA_BASE,
+    "dados.registro": _REGISTRO_NA_PASTA,
+    "execucao.registro": _REGISTRO_NA_PASTA,
     "dados.sondagens": "o resultado de sondagem fica no bloco de resultados do "
                        "`sondagens.toml` da pasta da base (`[execucao] buscas`), gravado "
                        "por `sondagem executar`; não há arquivo de sondagens na pasta de "
@@ -480,12 +480,6 @@ def valida(dado, nome=NOME, gitignore=None, dentro=True):
         for marca in (marcas,) if isinstance(marcas, str) else marcas:
             if not isinstance(valor, str) or marca not in valor:
                 raise ConfiguracaoInvalida(f"{nome}: `{chave}` {valor!r} não contém {marca}")
-    registro = dado["execucao"]["registro"]
-    if RECUSA_REGISTRO_JSON and isinstance(registro, str) and registro.lower().endswith(".json"):
-        raise ConfiguracaoInvalida(
-            f"{nome}: `[execucao] registro` {registro!r} é JSON; o registro das execuções é "
-            f"TOML (`registro_coleta.toml`). Converter com `migra_registro.py`, da change "
-            f"registro-das-execucoes-em-toml, e apontar a chave para o arquivo novo")
     for chave in ("seeds_library", "search_library"):
         if biblioteca_zotero(dado["zotero"][chave]) is None:
             raise ConfiguracaoInvalida(

@@ -1,10 +1,11 @@
 """Forma da pasta da base e do resultado de sondagem registrado.
 
-Cada base tem a sua pasta (`[execucao] buscas`, padrão com `{sigla}`), fechada, com quatro
-arquivos de nome fixo: três TOML de esquema fechado, que se editam e formam a fonte do
-procedimento de busca, cada um com uma natureza, e o procedimento, SAÍDA de `base gerar`, sem
-gramática de leitura. O `sondagens.toml` guarda o roteiro editado e, no bloco do fim, os
-resultados registrados. Nenhum valor de base entra aqui: só a forma.
+Cada base tem a sua pasta (`[execucao] buscas`, padrão com `{sigla}`), fechada, com arquivos
+de nome fixo: três TOML de esquema fechado, que se editam e formam a fonte do procedimento de
+busca, cada um com uma natureza; o procedimento, SAÍDA de `base gerar`, sem gramática de
+leitura; e, depois da primeira execução importada, o `execucoes.toml`, escrito só pelo fluxo
+de execução. O `sondagens.toml` guarda o roteiro editado e, no bloco do fim, os resultados
+registrados. Nenhum valor de base entra aqui: só a forma.
 
 O que `sondagens`, `dados` e `busca` usam se lê na interface do pacote
 (`adaptadores/__init__.py`); fora de `adaptadores/` não se importa este módulo.
@@ -23,14 +24,16 @@ from ..dominio.revocacao import CATEGORIAS
 
 # ======================================================== fonte do procedimento de busca
 # Cada base tem a sua pasta (`[execucao] buscas`, padrão com `{sigla}`), fechada, com
-# quatro arquivos de nome fixo: três TOML de esquema fechado, que se editam e formam a fonte
-# do procedimento de busca, cada um com uma natureza, e o procedimento, SAÍDA de
-# `base gerar`, sem gramática de leitura. A prosa fica na tabela `[prosa]` de cada
-# arquivo. Nenhum valor de base entra aqui: só a forma.
+# arquivos de nome fixo: três TOML de esquema fechado, que se editam e formam a fonte do
+# procedimento de busca, cada um com uma natureza; o procedimento, SAÍDA de `base gerar`,
+# sem gramática de leitura; e, depois da primeira execução importada, o `execucoes.toml`,
+# escrito só pelo fluxo de execução. A prosa fica na tabela `[prosa]` de cada arquivo.
+# Nenhum valor de base entra aqui: só a forma.
 F = FONTE
 
 # Arquivos da pasta da base: papel → (nome fixo, natureza). Os três primeiros se editam; o
-# procedimento é saída de geração.
+# procedimento é saída de geração; o registro das execuções é escrito só pelo fluxo de
+# execução e pode faltar.
 ARQUIVOS_DA_PASTA = {
     "adaptador": ("adaptador.toml", "o que a base faz: elementos de sintaxe, regras de "
                                     "montagem, capacidades e as notas de sintaxe"),
@@ -43,8 +46,12 @@ ARQUIVOS_DA_PASTA = {
                                       "ressalvas e a prosa de execução"),
     "procedimento": ("procedimento.md", "o procedimento de busca, saída de `busca "
                                         "gerar`; não se edita"),
+    "execucoes": ("execucoes.toml", "as execuções registradas, em `[[execucoes]]`; gravado "
+                                    "só pelo fluxo de execução e ausente enquanto a base não "
+                                    "tem execução"),
 }
 ARQUIVOS_EDITAVEIS = ("adaptador", "sondagens", "estrategia")
+ARQUIVOS_OPCIONAIS = ("execucoes",)
 NOMES_DA_PASTA = tuple(nome for nome, _ in ARQUIVOS_DA_PASTA.values())
 
 
@@ -63,6 +70,7 @@ ARQUIVO_DA_TABELA = {
     "reducao": "estrategia", "composicao": "estrategia", "consultas_de_campo": "estrategia",
     "subconjuntos": "estrategia", "radical": "estrategia", "execucao": "estrategia",
     "curadas": "estrategia", "sementes": "estrategia", "variantes": "estrategia",
+    "execucoes": "execucoes",
 }
 # Bloco de resultados registrados no fim do `sondagens.toml`: só `sondagem executar` o
 # grava, e o trecho anterior ao marcador de início (o roteiro) se preserva byte a byte.
@@ -517,8 +525,8 @@ CampoFonte(T_VARIANTES, "nota_disparo", "texto", OPCIONAL,
 CampoFonte(T_VARIANTES, "forma", "texto",
            descricao="markdown de várias linhas, sem título; pode trazer bloco de código com "
                      "a consulta literal")
-# Pasta da base fechada: só os quatro arquivos de nome fixo; e, quando o padrão termina na
-# sigla, a pasta que contém as pastas das bases só tem pastas de base.
+# Pasta da base fechada: só os arquivos de nome fixo; e, quando o padrão termina na sigla, a
+# pasta que contém as pastas das bases só tem pastas de base.
 FR_PASTA_FECHADA = FrasePadrao(
     "fonte.pasta_fechada", F, None,
     f"na pasta da base, só {', '.join(NOMES_DA_PASTA)}; na pasta das bases, só uma pasta "

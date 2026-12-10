@@ -24,7 +24,8 @@ from .pasta import (divide_bloco, documento, le_bloco, le_fonte, le_relacao,
 
 # A forma da pasta da base e do resultado de sondagem: o que `sondagens`, `dados`, `busca`,
 # a avaliação, os termos e o autoteste usam se lê aqui, não no submódulo.
-from .esquema import (ARQUIVOS_DA_PASTA, ARQUIVOS_EDITAVEIS, ARQUIVO_DA_TABELA,
+from .esquema import (ARQUIVOS_DA_PASTA, ARQUIVOS_EDITAVEIS, ARQUIVOS_OPCIONAIS,
+                      ARQUIVO_DA_TABELA,
                       ASPAS_TODO_TERMO, BLOCO_RESULTADOS_FIM, BLOCO_RESULTADOS_INICIO,
                       CATEGORIA_LEMATIZACAO, CATEGORIAS, CONSULTA_MAIS_LONGA, C_DOI_MODELO,
                       DERIVACAO_MORFOLOGIA, DERIVACAO_PADRAO, DERIVACAO_RADICAL,

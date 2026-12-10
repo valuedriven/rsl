@@ -352,8 +352,10 @@ def _medida_contagens(ctx):
         detalhe += ("; execução defasada: "
                     + "; ".join(f"{s} {e} ({m})" for s, e, m in defasadas))
     return Medida(valor=por_base, limiar=None,
-                  origem="registro das execuções (`[execucao] registro`)",
-                  data=_data_de_arquivo(ctx.config.caminho("execucao.registro")),
+                  origem="registro das execuções (o `execucoes.toml` de cada pasta de base)",
+                  data=max((_data_de_arquivo(
+                      ctx.config.raiz / ctx.config.arquivo_da_base(x["sigla"], "execucoes"))
+                      for x in b.d["bases"]), default=""),
                   estado="defasado" if defasadas else "medido", detalhe=detalhe)
 
 

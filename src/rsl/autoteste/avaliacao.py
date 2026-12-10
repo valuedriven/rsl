@@ -199,12 +199,12 @@ def casos(ctx, g):
             "`chave` (o caso falharia)",
             sem_recusa and "campo retirado `caminho`" not in sem_recusa, sem_recusa[:160])
     cfg0 = ctx.config
-    dado_a = cfg0.com("execucao.registro", "execucao/nao_existe_autoteste.toml")
+    dado_a = cfg0.com("execucao.consultas", "execucao/nao_existe_autoteste.toml")
     ctx_a = ctx.com_config(Configuracao(dado_a, cfg0.arquivo))
     m = _mutado(ctx)
     for c in m["componentes"]:
         if c["id"] == "PROC":
-            c["chave"] = "execucao.registro"
+            c["chave"] = "execucao.consultas"
     r = _rubrica(m)
     on = RUB.regra_componentes(ctx_a, d, r, ligada=True)
     off = RUB.regra_componentes(ctx_a, d, r, ligada=False)
@@ -498,22 +498,27 @@ def defasagem(ctx, g):
             ach and "reexecutar" in ach[0]["classe"], f"{ach[:1]}")
 
     # As contagens leem a mesma execução e sofrem a mesma defasagem.
+    import pathlib
+    import tempfile
+    from .busca import _cenario_com_cache_real                    # noqa: PLC0415
     antes_defasadas = R._defasadas
     R._defasadas = lambda _b, _c: [("wos", "EB4", "teste")]
-    try:
-        m = R._medida_contagens(ctx)
-    finally:
-        R._defasadas = antes_defasadas
-    g.testa("contagens de execução defasada saem como defasado",
-            m.estado == "defasado" and "defasada" in m.detalhe, f"{m.estado} {m.detalhe}")
+    with tempfile.TemporaryDirectory() as tmp:
+        cx, _ = _cenario_com_cache_real(ctx, pathlib.Path(tmp))
+        try:
+            m = R._medida_contagens(cx)
+        finally:
+            R._defasadas = antes_defasadas
+        g.testa("contagens de execução defasada saem como defasado",
+                m.estado == "defasado" and "defasada" in m.detalhe, f"{m.estado} {m.detalhe}")
 
-    R._defasadas = lambda _b, _c: []
-    try:
-        m = R._medida_contagens(ctx)
-    finally:
-        R._defasadas = antes_defasadas
-    g.testa("contagens sem execução defasada saem medidas",
-            m.estado == "medido", f"{m.estado}")
+        R._defasadas = lambda _b, _c: []
+        try:
+            m = R._medida_contagens(cx)
+        finally:
+            R._defasadas = antes_defasadas
+        g.testa("contagens sem execução defasada saem medidas",
+                m.estado == "medido", f"{m.estado}")
 
     import contextlib
     import io
@@ -893,7 +898,7 @@ def panorama(ctx, g):
 
     # Exportação/registro ausente: recalculam-se as execuções e as métricas afetadas.
     cfg = ctx.config
-    dado = cfg.com("execucao.registro", str(dados / "nao_existe.toml"))
+    dado = cfg.com("execucao.buscas", str(dados / "nao_existe" / "{sigla}"))
     cfg2 = Configuracao(dado, cfg.arquivo)
     with _trocada(S, "coletar", conta_degradacao):
         ctx3 = ctx.com_config(cfg2)
@@ -904,12 +909,16 @@ def panorama(ctx, g):
                 and any(m["estado"] == "não medido" for m in s3["metricas"]),
                 f"{s3['execucoes']['estado']}")
 
-    # Exportação ausente: a execução continua listada, com o cache marcado.
-    with tempfile.TemporaryDirectory(
-            dir=ctx.config.caminho("temporarios.pasta")) as pasta:
+    # Exportação ausente: a execução continua listada, com o cache marcado. As pastas das
+    # bases vêm da cópia do ensaio, com o registro do projeto materializado nelas.
+    from .busca import _cenario_de_registro, _registro_central_do_projeto  # noqa: PLC0415
+    with tempfile.TemporaryDirectory() as pasta:
+        cx, _ = _cenario_de_registro(ctx, pathlib.Path(pasta) / "bases")
+        _registro_central_do_projeto(ctx, cx.config)
         cfg_cache = Configuracao(
-            ctx.config.com("temporarios.execucoes", str(pathlib.Path(pasta) / "cache")),
-            ctx.config.arquivo)
+            cx.config.com("temporarios.execucoes",
+                          str(cx.config.caminho("temporarios.pasta") / "cache")),
+            cx.config.arquivo)
         with _trocada(S, "coletar", conta_degradacao):
             ctx4 = ctx.com_config(cfg_cache)
             s4 = dict(s, execucoes=S.execucoes(ctx4, ctx4.protocolo()),
@@ -925,7 +934,7 @@ def panorama(ctx, g):
         base = ctx.protocolo()["bases"][0]
         bd, sigla = base["id"], base["sigla"]
         expr = ctx.protocolo()["executada"]
-        reg = pathlib.Path(pasta) / "registro.toml"
+        reg = pathlib.Path(pasta) / sigla / "execucoes.toml"
 
         def entrada(ident, quando, estado):
             return {"id": ident, "identificador": f"id{ident}", "expressao": expr,
@@ -933,11 +942,12 @@ def panorama(ctx, g):
                     "registros_lidos": 1, "colecao_zotero": "COL",
                     "duplicatas_removidas": 0, "duplicatas": [], "status": "valida",
                     "estado": estado}
-        escreve_registro(reg, {"bases": {bd: {"base": sigla, "execucoes": [
+        escreve_registro(reg, [
             entrada("EXVELHA", "2026-01-01T10:00", "vencido"),
-            entrada("EXNOVA", "2026-01-04T10:00", "ativa")]}}})
+            entrada("EXNOVA", "2026-01-04T10:00", "ativa")])
         ctx5 = ctx.com_config(Configuracao(
-            ctx.config.com("execucao.registro", str(reg)), ctx.config.arquivo))
+            ctx.config.com("execucao.buscas", str(pathlib.Path(pasta) / "{sigla}")),
+            ctx.config.arquivo))
         vistas = S.execucoes(ctx5, ctx5.protocolo())
         g.testa("panorama conta e lista só a versão ativa do par",
                 [x["id"] for x in vistas["itens"]] == ["EXNOVA"]

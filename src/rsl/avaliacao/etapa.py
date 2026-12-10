@@ -71,16 +71,15 @@ def evidencia(ctx, d=None):
             acrescenta("M3/E1", "execucao.buscas",
                        cfg.raiz / cfg.arquivo_da_base(base["sigla"], papel))
 
-    registro = cfg.caminho("execucao.registro")
-    execucoes = 0
-    if registro.exists():
-        from ..busca.registro_toml import le                         # noqa: PLC0415
-        dado, erro = le(registro)
-        if not erro:
-            for base in (dado.get("bases") or {}).values():
-                execucoes += len((base or {}).get("execucoes") or [])
-    itens.append({"etapa": "M3/E2", "artefato": "execucao.registro",
-                  "presente": execucoes > 0, "caminho": cfg.relativo(registro),
+    bases = (d or {}).get("bases", [])
+    from ..busca.registro import arquivos_das_bases                  # noqa: PLC0415
+    arquivos, _ = arquivos_das_bases(cfg, bases)
+    execucoes = sum(len((v or {}).get("execucoes") or [])
+                    for v in arquivos.values() if isinstance(v, dict))
+    raiz = cfg.raiz_das_buscas()
+    pasta = cfg.relativo(cfg.raiz / (raiz or cfg.valor("execucao.pasta")))
+    itens.append({"etapa": "M3/E2", "artefato": "execucao.buscas",
+                  "presente": execucoes > 0, "caminho": pasta,
                   "execucoes": execucoes})
     for base in (d or {}).get("bases", []):
         p = cfg.execucao("sensibilidade", base=base["sigla"])

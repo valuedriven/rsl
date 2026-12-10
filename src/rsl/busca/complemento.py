@@ -21,6 +21,7 @@ from .. import sincronizacao_sementes as SS
 from ..config import CAMPOS_METADADOS, biblioteca_zotero, chave_zotero, relativo
 from ..erros import DadosInvalidos, Uso
 from ..saida import Saida
+from ..adaptadores import arquivo as nome_do_arquivo
 from . import Busca
 from .registro import (STATUS_VALIDOS, consultas_todas, exige_ativa, le_registro,
                        versao_ativa, vazia)
@@ -103,7 +104,7 @@ def _execucoes_da_base(b, base, expressao, execucao):
     if not no_alvo:
         raise DadosInvalidos(
             f"{bd}{' ' + alvo if alvo else ''}: nenhuma execução registrada em "
-            f"{relativo(b.registro)}")
+            f"`{nome_do_arquivo('execucoes')}` das pastas das bases")
     alvo_ids = {id(c) for c in no_alvo}
     validas = [c for c in ativas if id(c) in alvo_ids]
     excluidas = [(c, _motivo_exclusao(c)) for c in (*vencidas, *expurgadas)

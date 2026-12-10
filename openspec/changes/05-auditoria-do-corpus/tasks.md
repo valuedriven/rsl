@@ -10,17 +10,17 @@
 
 ## 2. Registro na pasta da base
 
-- [ ] 2.1 `execucoes.toml` declarado na forma da pasta da base (`adaptadores/esquema.py`),
+- [x] 2.1 `execucoes.toml` declarado na forma da pasta da base (`adaptadores/esquema.py`),
       opcional e com `[[execucoes]]` como única tabela; leitura agregada e gravação por base
       (design, decisão 2) sobre a troca por bloco existente; `execucoes importar`,
       deduplicação e expurgo gravando só a base afetada; casos de autoteste da spec
       `registro-das-execucoes` (esquema fechado, gravação só na base afetada, duplicata entre
       bases) e da `pasta-de-busca-por-base` (arquivo opcional, tabela no arquivo errado),
       cada conferência nova demonstrada reprovando com ela desligada; autoteste aprovado
-- [ ] 2.2 `[execucao] registro` nas chaves retiradas da configuração, com mensagem que nomeia
+- [x] 2.2 `[execucao] registro` nas chaves retiradas da configuração, com mensagem que nomeia
       o `execucoes.toml`; recusa do JSON retirada; caso do registro central esquecido no
       autoteste; autoteste aprovado
-- [ ] 2.3 `scripts/migra_registro_por_base.py` na change (design, decisão 4), com a
+- [x] 2.3 `scripts/migra_registro_por_base.py` na change (design, decisão 4), com a
       conferência de igualdade; rodado numa cópia do projeto em `tmp/`, conferência aprovada
 
 ## 3. Mapeamento e contagens PRISMA

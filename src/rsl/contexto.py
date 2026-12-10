@@ -127,15 +127,15 @@ class Contexto:
     def fonte_bruta(self, sigla, pasta):
         """A pasta de uma base, sem validar: {"arquivos": {papel: texto, dict já lido ou None
         quando o arquivo não existe}, "estranhos": [caminhos de arquivo ou subpasta fora dos
-        quatro de nome fixo]}, a da cópia em memória ou a do disco; None se a pasta não
-        existe. Os papéis são os arquivos editáveis da gramática."""
+        nomes fixos]}, a da cópia em memória ou a do disco; None se a pasta não existe. Os
+        papéis são os arquivos editáveis da gramática e o registro das execuções."""
         if sigla in self._fontes:
             return self._fontes[sigla]
         caminho = self.config.raiz / pasta
         if not caminho.is_dir():
             return None
         arquivos = {}
-        for papel in A.ARQUIVOS_EDITAVEIS:
+        for papel in (*A.ARQUIVOS_EDITAVEIS, *A.ARQUIVOS_OPCIONAIS):
             arq = caminho / A.arquivo(papel)
             arquivos[papel] = arq.read_text(encoding="utf-8") if arq.is_file() else None
         estranhos = sorted(self.config.relativo(x) + ("/" if x.is_dir() else "")

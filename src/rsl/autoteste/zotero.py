@@ -38,13 +38,14 @@ from ..integracoes.metadados import Metadados
 from ..integracoes import metadados as FM
 from ..integracoes.zotero import biblioteca as ZB, cliente as ZC, item as ZI, copia as ZP
 from .. import sincronizacao_sementes as SS
-from ..busca.registro_toml import escreve as escreve_registro
 from ..busca import Busca
 from ..busca import execucao as E
 from ..config import RAIZ, Configuracao, relativo
 from ..erros import FonteExterna
 from ..saida import Saida
 from . import copia_da_entidade, resultado, temporarios_em
+from .busca import (_caminho_do_registro, _com_registro, _execucoes_da_base,
+                    _registro_nas_pastas)
 
 
 # ------------------------------------------------------------------- servidor simulado
@@ -76,14 +77,13 @@ def _contexto_das_versoes(ctx, pasta, registro):
     temporarios_em(dado, pathlib.Path(pasta) / "tmp", zotero="zotero.json")
     dado["zotero"]["acesso"] = "web"
     copia_da_entidade(dado, "execucao", pathlib.Path(pasta) / "execucao")
-    dado["execucao"]["registro"] = str(pathlib.Path(pasta) / "execucao" / "registro.toml")
     origem = ctx.config.caminho("temporarios.zotero")
     if origem.exists():
         pathlib.Path(dado["temporarios"]["zotero"]).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(origem, pathlib.Path(dado["temporarios"]["zotero"]))
     cfg = Configuracao(dado, ctx.config.arquivo)
     cx = ctx.com_config(cfg)
-    escreve_registro(pathlib.Path(dado["execucao"]["registro"]), registro)
+    _registro_nas_pastas(ctx, cfg, registro)
     return cx, Busca(cx)
 
 
@@ -154,8 +154,7 @@ def _movimentacao_e_expurgo(ctx, g):
         srv.recusa_patch = True
         cod, msgs, saida = _calado(lambda: E.cmd_versoes(
             cx, types.SimpleNamespace(base=None, expressao=None, gravar=True)))
-        estado = tomllib.loads(bx.registro.read_text(encoding="utf-8"))["bases"][bd][
-            "execucoes"][0]["estado"]
+        estado = _execucoes_da_base(bx, bx.sigla_de_bd[bd])[0]["estado"]
         g.testa("movimentação: falha no Zotero depois do registro sai com FONTE_EXTERNA, "
                 "nomeia a coleção e remete a `execucoes versoes --gravar`, sem desfazer o "
                 "registro",
@@ -179,13 +178,14 @@ def _movimentacao_e_expurgo(ctx, g):
         cli = ZC.Cliente("web", CHAVE_SINTETICA, srv)
         cx, bx = _contexto_das_versoes(ctx, pathlib.Path(tmp) / "expurgo",
                                        registro(duplicatas=[{"item": "DUPLIST1"}]))
-        antes = bx.registro.read_bytes()
+        arquivo_do_registro = _caminho_do_registro(bx, bx.sigla_de_bd[bd])
+        antes = arquivo_do_registro.read_bytes()
         cx = cx.com_integracoes(zotero=cli)
         cod, msgs, saida = _calado(lambda: E.cmd_expurgar(
             cx, types.SimpleNamespace(base=None, expressao=None, gravar=False)))
         g.testa("expurgo sem `--gravar`: lista as coleções, o item a apagar e os mantidos "
                 "com o motivo, e não escreve no Zotero nem no registro",
-                cod == Saida.OK and antes == bx.registro.read_bytes()
+                cod == Saida.OK and antes == arquivo_do_registro.read_bytes()
                 and "EXCL0001 — Exclusivo" in saida and "SHARED01" in saida
                 and nome_ativa in saida and "duplicatas" in saida
                 and "sementes" in saida and "Outra coleção" in saida
@@ -194,8 +194,7 @@ def _movimentacao_e_expurgo(ctx, g):
                 f"{cod.name} {msgs[:1]} {saida[-300:]}")
         cod, msgs, saida = _calado(lambda: E.cmd_expurgar(
             cx, types.SimpleNamespace(base=None, expressao=None, gravar=True)))
-        reg = tomllib.loads(bx.registro.read_text(encoding="utf-8"))
-        ex = reg["bases"][bd]["execucoes"]
+        ex = _execucoes_da_base(bx, bx.sigla_de_bd[bd])
         vencida = next(x for x in ex if x["id"] == "EXV")
         pedidos = [(m, u, q) for m, u, _c, q in srv.pedidos]
         del_items = [p for p in pedidos if p[0] == "DELETE" and "/items" in p[1]]
@@ -269,8 +268,7 @@ def _movimentacao_e_expurgo(ctx, g):
         cx = cx.com_integracoes(zotero=cli)
         cod, msgs, saida = _calado(lambda: E.cmd_expurgar(
             cx, types.SimpleNamespace(base=None, expressao=None, gravar=True)))
-        estado = tomllib.loads(bx.registro.read_text(encoding="utf-8"))["bases"][bd][
-            "execucoes"][0]["estado"]
+        estado = _execucoes_da_base(bx, bx.sigla_de_bd[bd])[0]["estado"]
         g.testa("expurgo: versão da biblioteca alterada entre lotes interrompe com "
                 "FONTE_EXTERNA, nomeia o lote não executado e não repete",
                 cod == Saida.FONTE_EXTERNA and "lote 2" in (msgs[0] if msgs else "")
@@ -1239,8 +1237,7 @@ def _complementar_busca(cx, g, biblioteca, colecao, sementes):
 
     # Alvo por base: as execuções válidas da EB4 da WoS; a vencida aparece como excluída.
     pasta_reg = cx.config.caminho("temporarios.pasta")
-    arq_reg = pasta_reg / "registro_complemento.toml"
-    escreve_registro(arq_reg, {"bases": {"BD1": {"base": "wos", "execucoes": [
+    cfg_base = _com_registro(cx, cx.config, {"bases": {"BD1": {"base": "wos", "execucoes": [
         {"id": "EB4EX1", "expressao": "EB4", "texto": "T", "filtros": {},
          "data_hora": "2026-01-01T00:00", "retorno": len(itens),
          "registros_lidos": len(itens), "colecao_zotero": colecao,
@@ -1248,9 +1245,9 @@ def _complementar_busca(cx, g, biblioteca, colecao, sementes):
         {"id": "EB4EX2", "expressao": "EB4", "texto": "T", "filtros": {},
          "data_hora": "2026-01-01T00:01", "retorno": 1, "registros_lidos": 1,
          "colecao_zotero": colecao, "duplicatas_removidas": 0, "duplicatas": [],
-         "status": "valida", "estado": "vencido"}]}}})
-    cx_base = cx.com_config(Configuracao(
-        cx.config.com("execucao.registro", str(arq_reg)), cx.config.arquivo))
+         "status": "valida", "estado": "vencido"}]}}},
+        pasta_reg, "registro_complemento")
+    cx_base = cx.com_config(cfg_base)
     srv_base = Servidor(biblioteca, colecao, copy.deepcopy(itens))
     cli_base = ZC.Cliente("web", CHAVE_SINTETICA, srv_base)
     cod, msgs, saida = _calado(lambda: C.complementar(

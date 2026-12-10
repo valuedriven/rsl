@@ -190,7 +190,7 @@ estado = "procedimento"
 id = "EXEC"
 nome = "Execução registrada e exportação no cache"
 fonte = "artefato"
-chave = "execucao.registro"
+chave = "execucao.buscas"
 estado = "execucao"
 
 [[componentes]]
