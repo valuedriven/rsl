@@ -1,0 +1,251 @@
+"""Domínio do protocolo de busca: as entidades da revisão, cada uma no seu módulo, com a
+forma (declarações do esquema), a leitura e as regras; e a interface de carga.
+
+Este pacote é a camada de baixo: não importa `adaptadores`, `busca`, `termos`, `avaliacao`,
+`contexto`, `contrato` nem `__main__`.  `carrega(ctx)` devolve o `dict` que
+`protocolo_toml.analisa` devolvia, e `sementes_do_arquivo(ctx)` a leitura de sementes sem o
+casamento com a cópia do Zotero.
+"""
+
+from ..arquivos import TOMLDecodeError, le_toml
+from . import comum as C
+from . import esquema as DE
+from .controle_terminologico import (MARCADORES_SEM_EQUIVALENTE,  # noqa: F401
+                                     SEM_EQUIVALENTE, T_CT_INSTRUMENTOS, T_CT_QUADROS,
+                                     T_CT_RAIZ, LINHAS_CT, LINHAS, S_INSTRUMENTOS,
+                                     S_CONTROLE)
+from .criterios import T_C_CRITERIOS, T_C_RAIZ
+from .expressoes import (PARAMETRO_RENOMEADO, T_E_EXPRESSOES, T_E_NOTAS,  # noqa: F401
+                         T_E_PARAMETROS, T_E_RAIZ, T_E_STRINGS, TRECHO_NOTA_EB4,
+                         TRECHO_USO_EB4, TRECHO_USO_EB5)
+from .fontes import (S_ACERVOS, S_FONTES, S_SEMENTES,  # noqa: F401
+                     TITULO_ACERVOS, TITULO_ACERVOS_PESSOAIS, TITULO_SEMENTES,
+                     T_F_BASES, T_F_RAIZ, TRECHO_REGRA)
+from .instrumentos import T_I_FERRAMENTAS, T_I_INSTRUMENTOS, T_I_RAIZ
+from .procedimentos import T_P_PROCEDIMENTOS, T_P_RAIZ
+from .questoes import T_Q_ESPECIFICAS, T_Q_FACETAS, T_Q_RAIZ
+from .revocacao import T_R_DIMENSOES, T_R_ESCADA, T_R_RAIZ, TRECHO_ESCADA
+
+# A raiz de cada arquivo, onde a chave fora do esquema reprova.
+RAIZ_DO_PROTOCOLO = {"questoes": T_Q_RAIZ, "controle_terminologico": T_CT_RAIZ,
+                     "expressoes": T_E_RAIZ, "criterios": T_C_RAIZ, "revocacao": T_R_RAIZ,
+                     "fontes": T_F_RAIZ, "procedimentos": T_P_RAIZ,
+                     "instrumentos": T_I_RAIZ}
+
+# Onde cada trecho que aplica um parâmetro de qualidade mora nos arquivos: (tabela, campo e,
+# para as tabelas de lista, o `id` ou `item` do registro). O trecho se confere no campo de
+# prosa, que o leitor não lê para extrair valor; só se confere que cita o parâmetro pelo nome.
+LOCAL_DOS_TRECHOS = {
+    TRECHO_USO_EB4.nome: (T_E_EXPRESSOES, "id", "EB4", "uso_resultados"),
+    TRECHO_USO_EB5.nome: (T_E_EXPRESSOES, "id", "EB5", "uso_resultados"),
+    TRECHO_NOTA_EB4.nome: (T_E_NOTAS, "item", "EB4", "regra"),
+    TRECHO_ESCADA.nome: (T_R_RAIZ, None, None, "escada_regra"),
+    TRECHO_REGRA.nome: (T_F_RAIZ, None, None, "conjunto_semente"),
+}
+
+# O trecho que mora em linhas dentro de um campo de prosa maior, achado pelo padrão do trecho;
+# os demais são o campo inteiro.
+TRECHOS_POR_LINHA = {TRECHO_REGRA.nome}
+
+# Ordem e títulos do protocolo legível, gerado por `protocolo gerar`: (nível do título, título,
+# arquivo do protocolo, tabela ou campo). A ordem é a do protocolo de busca antes da
+# decomposição; o gerador e as mensagens usam estas declarações, sem repetir o título.
+SECOES_LEGIVEIS = (
+    (1, "Protocolo de busca", None, None),
+    (2, "Questão de revisão", "questoes", None),
+    (3, "Questão geral de revisão", "questoes", T_Q_RAIZ),
+    (3, T_Q_ESPECIFICAS.exibicao, "questoes", T_Q_ESPECIFICAS),
+    (2, T_Q_FACETAS.exibicao, "questoes", T_Q_FACETAS),
+    (2, T_CT_QUADROS.exibicao, "controle_terminologico", T_CT_QUADROS),
+    (2, T_CT_INSTRUMENTOS.exibicao, "controle_terminologico", T_CT_INSTRUMENTOS),
+    (2, T_E_STRINGS.exibicao, "expressoes", T_E_STRINGS),
+    (2, T_E_EXPRESSOES.exibicao, "expressoes", T_E_EXPRESSOES),
+    (3, T_E_NOTAS.exibicao, "expressoes", T_E_NOTAS),
+    (3, T_E_PARAMETROS.exibicao, "expressoes", T_E_PARAMETROS),
+    (3, T_C_CRITERIOS.exibicao, "criterios", T_C_CRITERIOS),
+    (3, S_FONTES.titulo, None, None),
+    (4, T_R_DIMENSOES.exibicao, "revocacao", T_R_DIMENSOES),
+    (5, T_R_ESCADA.exibicao, "revocacao", T_R_ESCADA),
+    (4, T_F_BASES.exibicao, "fontes", T_F_BASES),
+    (4, S_ACERVOS.titulo, "fontes", T_F_RAIZ),
+    (4, TITULO_ACERVOS_PESSOAIS, "fontes", T_F_RAIZ),
+    (4, S_SEMENTES.titulo, "fontes", T_F_RAIZ),
+    (2, T_P_PROCEDIMENTOS.exibicao, "procedimentos", T_P_PROCEDIMENTOS),
+    (2, T_I_INSTRUMENTOS.exibicao, "instrumentos", T_I_INSTRUMENTOS),
+    (2, T_I_FERRAMENTAS.exibicao, "instrumentos", T_I_FERRAMENTAS),
+    (2, "Extração dos dados", "instrumentos", T_I_RAIZ),
+)
+
+
+def tabelas_do_protocolo(chave):
+    """As tabelas do arquivo `[protocolo] <chave>`, na ordem da declaração."""
+    return [e for e in DE.ELEMENTOS if isinstance(e, DE.TabelaFonte)
+            and e.documento == DE.DOC[chave]]
+
+
+def exigidos(documento=None):
+    return DE.exigidos(documento)
+
+
+def trechos():
+    """Trechos do protocolo que remetem à tabela de parâmetros de qualidade."""
+    return [e for e in DE.ELEMENTOS if isinstance(e, DE.TrechoRegra)]
+
+
+# ------------------------------------------------------------------------ leitura
+def _parametro_renomeado(dado):
+    """Parâmetro de qualidade com o nome antigo reprova nomeando o novo, antes do esquema, que
+    o recusaria só como fora do domínio."""
+    from . import expressoes as EX                                   # noqa: PLC0415
+    for item in dado.get("parametros", []) if isinstance(dado, dict) else []:
+        chave = item.get("parametro") if isinstance(item, dict) else None
+        if chave in EX.PARAMETRO_RENOMEADO:
+            DE._recusa("expressoes", EX.D_PARAMETRO, f"parâmetro {chave!r} renomeado para "
+                       f"`{EX.PARAMETRO_RENOMEADO[chave]}`")
+
+
+def le_arquivo(chave, texto):
+    """O dado do arquivo `[protocolo] <chave>`, no esquema da gramática (ProtocoloInvalido se
+    o TOML não lê, ou se há tabela ou campo desconhecido, campo exigido ausente ou de tipo
+    errado)."""
+    raiz = RAIZ_DO_PROTOCOLO[chave]
+    try:
+        dado = le_toml(texto)
+    except TOMLDecodeError as e:
+        DE._recusa(chave, raiz, f"TOML ilegível: {e}")
+    if chave == "expressoes":
+        _parametro_renomeado(dado)
+    DE.valida_esquema(dado, DE.DOC[chave], raiz)
+    return dado
+
+
+def trechos_de_prosa(dados):
+    """Os trechos que aplicam um parâmetro de qualidade não repetem o valor: percentual neles
+    reprova (e, onde o parâmetro é um número de registros, número solto também)."""
+    from . import expressoes as EX                                   # noqa: PLC0415
+    for e in trechos():
+        tabela, campo_id, ident, campo = LOCAL_DOS_TRECHOS[e.nome]
+        chave = next(c for c in DE.CHAVES_PROTOCOLO if DE.DOC[c] == tabela.documento)
+        dado = dados[chave]
+        fonte = dado if not tabela.chave else dado.get(tabela.chave, [])
+        itens = [fonte] if not tabela.chave else [x for x in fonte if x.get(campo_id) == ident]
+        for item in itens:
+            texto = item.get(campo)
+            if not texto:
+                continue
+            trechos_ = ([linha for linha in texto.splitlines() if e.padrao.search(linha)]
+                        if e.nome in TRECHOS_POR_LINHA else [texto])
+            for trecho in trechos_:
+                if EX._PERCENTUAL_NO_TEXTO.search(trecho):
+                    DE._recusa(chave, e, f"percentual em {e.texto}: o valor está na linha "
+                               f"`{e.parametro}` da tabela "
+                               f"'{EX.T_E_PARAMETROS.exibicao}' e não se repete no trecho")
+                numero = (EX._NUMERO_NO_TEXTO.search(trecho)
+                          if e.parametro_numero else None)
+                if numero:
+                    DE._recusa(chave, e, f"número {numero.group(0)!r} em {e.texto}: o valor "
+                               f"está na linha `{e.parametro_numero}` da tabela "
+                               f"'{EX.T_E_PARAMETROS.exibicao}' e não se repete no trecho")
+
+
+def sementes_do_arquivo(ctx):
+    """As sementes do arquivo de sementes, validadas contra as facetas de `[protocolo]
+    questoes` e as siglas de `[protocolo] fontes`, sem o casamento com a cópia da coleção:
+    a leitura de `sementes sincronizar` (`leitura.sementes_do_arquivo`)."""
+    from . import fontes as FO                                      # noqa: PLC0415
+    from . import sementes as SE                                    # noqa: PLC0415
+    from .questoes import facetas                                   # noqa: PLC0415
+    textos = ctx.arquivos_do_protocolo
+    ids_facetas = [f["id"] for f in facetas(le_arquivo("questoes", textos["questoes"]))]
+    siglas = [b["sigla"] for b in
+              FO.fontes(ctx, le_arquivo("fontes", textos["fontes"]))["bases"]]
+    return SE.sementes(ctx.texto_sementes, siglas, ids_facetas, {})
+
+
+def carrega(ctx):
+    """O protocolo lido dos oito arquivos, com a estrutura de `leitura.analisa`.
+    ProtocoloInvalido na primeira violação do esquema ou da gramática."""
+    from . import criterios as CR                                   # noqa: PLC0415
+    from . import expressoes as EX                                  # noqa: PLC0415
+    from . import fontes as FO                                      # noqa: PLC0415
+    from . import instrumentos as IN                                # noqa: PLC0415
+    from . import procedimentos as PR                               # noqa: PLC0415
+    from . import revocacao as RV                                   # noqa: PLC0415
+    from . import sementes as SE                                    # noqa: PLC0415
+    from .controle_terminologico import instrumentos_do_quadro, quadro  # noqa: PLC0415
+    from .questoes import ancoras, facetas, questoes                 # noqa: PLC0415
+
+    textos = ctx.arquivos_do_protocolo
+    dados = {c: le_arquivo(c, textos[c]) for c in DE.CHAVES_PROTOCOLO}
+    params = {}
+    pal = facetas(dados["questoes"])
+    tb, idiomas = quadro(dados["controle_terminologico"], pal)
+    C._estrutural(params, "idiomas", list(idiomas))
+    ids_facetas = [f["id"] for f in pal]
+    insts, insts_faceta = instrumentos_do_quadro(dados["controle_terminologico"], ids_facetas,
+                                                 idiomas)
+    C._estrutural(params, "instrumentos", [
+        f"{s} ({i['modo']}; {'/'.join(i['idiomas'])}; {','.join(i['facetas'])})"
+        for s, i in insts.items()])
+    st = EX.strings(dados["expressoes"], set(ids_facetas))
+    for n in st:
+        # A string repete termo entre idiomas; a lista executada é deduplicada, e a grafia
+        # lida, com a repetição registrada, é a que se compara com a STR gerada do quadro.
+        st[n]["literais"] = list(dict.fromkeys(st[n]["termos"]))
+        st[n]["repetidos"] = {x: st[n]["termos"].count(x) for x in st[n]["literais"]
+                              if st[n]["termos"].count(x) > 1}
+        st[n]["termos"] = C.sem_repeticao(st[n]["termos"])
+    anc = ancoras(pal, params)
+    comp, exec_, controle = EX.expressoes(dados["expressoes"], params, anc, st)
+    par = EX.parametros_de_qualidade(ctx, dados["expressoes"], params)
+    trechos_de_prosa(dados)
+    ori = RV.orientacao(dados["revocacao"])
+    crit = CR.criterios(dados["criterios"])
+    fts = FO.fontes(ctx, dados["fontes"])
+    siglas = [b["sigla"] for b in fts["bases"]]
+    C._estrutural(params, "bases", [f"{b['id']} {b['sigla']} → {b['procedimento']}"
+                                    for b in fts["bases"]])
+    instrumentos_, ferramentas_ = IN.instrumentos_e_ferramentas(dados["instrumentos"])
+    PR.procedimentos(dados["procedimentos"], instrumentos_, ferramentas_)
+    locais = {}
+    est = SE.sementes(ctx.texto_sementes, siglas, ids_facetas, locais)
+    copia = ctx.zotero
+    fora_do_arquivo = SE.junta_zotero(est, copia)
+    params["sementes"] = {"valor": [f"{e['id']}: {', '.join(e['bases'])}" for e in est],
+                          "origem": f"arquivo de sementes ({ctx.caminho_sementes})"}
+    d = {
+        "questoes": questoes(dados["questoes"]),
+        "facetas": pal,
+        "ancoras": anc,
+        "idiomas": idiomas,
+        "tabelas": tb,
+        "instrumentos": insts,
+        "instrumentos_por_faceta": insts_faceta,
+        "strings": st,
+        "expressoes": comp,
+        EX.PAPEL_EXECUTADA: exec_,
+        EX.PAPEL_CONTROLE: controle,
+        "sensibilidade": par["sensibilidade"]["valor"],
+        "criterios": crit,
+        "recorte": CR.recorte(ctx, crit, params, locais),
+        "fontes": fts,
+        "bases": fts["bases"],
+        "limiar": par["limiar_recuperacao_sementes"]["valor"],
+        "sementes": est,
+        "zotero": {"versao": copia["versao"], "lida_em": copia["lida_em"],
+                   "arquivo": ctx.config.valor("temporarios.zotero"), "fora": fora_do_arquivo,
+                   "biblioteca": copia["biblioteca"], "colecao": copia["colecao"],
+                   "via": copia.get("via") or "web", "instantaneo": ctx.copia},
+        "distribuicao": SE.distribuicao(est, siglas),
+    }
+    d["divergencia"] = par["divergencia_fidelidade"]["valor"]
+    d["capacidade_filtragem"] = par["capacidade_filtragem"]
+    d["orientacao"] = ori
+    # Sem a escada de ajuste no arquivo, não há escada (None), e não uma escada vazia: a
+    # variante que cita degrau reprova por degrau sem escada.
+    d["escada"] = ori["escada"] or None
+    C._parametro(ctx, params, "dimensoes_criterio", None, "conferencia.dimensoes_criterio")
+    d["parametros"] = params
+    d["papeis"] = EX.papeis(d)
+    d["locais"] = locais
+    return d

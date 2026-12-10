@@ -1,9 +1,34 @@
-"""Funções comuns da leitura do protocolo: numeração, percentual e parâmetros."""
+"""Funções comuns da leitura do protocolo: numeração, percentual, parâmetros e a
+normalização do DOI."""
+
+import re
 
 from ..erros import ProtocoloInvalido
 from ..markdown import normaliza_termo
 
 ORIGEM_PROTOCOLO = "protocolo"
+
+# Nome por extenso do papel da expressão de controle, usado na ajuda e nos relatórios.
+EXPRESSAO_CONTROLE = "expressão de controle"
+
+# ------------------------------------------------------------------------- DOI
+# Um só lugar para a normalização: a junção do arquivo de sementes com a cópia da coleção do
+# Zotero, a recuperação pelo DOI em `recuperacao medir`, a anatomia da perda e o nome das
+# respostas brutas da OpenAlex comparam o DOI da mesma forma.
+_PREFIXO_DOI = re.compile(r"^(?:https?://(?:dx\.)?doi\.org/|doi:\s*)", re.IGNORECASE)
+
+
+def normaliza(valor):
+    """DOI para comparação: caixa baixa, sem o prefixo de URL do DOI nem `doi:`."""
+    s = str(valor or "").strip()
+    return _PREFIXO_DOI.sub("", s).strip().lower()
+
+
+def nome_arquivo(valor):
+    """Nome de arquivo derivado do DOI normalizado: `/` e outros caracteres fora de
+    `[a-z0-9._-]` viram `_`. O nome vem do DOI, não do `id` da semente: renumerar semente
+    não exige renomear evidência."""
+    return re.sub(r"[^a-z0-9._-]", "_", normaliza(valor)) + ".json"
 
 
 def origem_padrao(cfg):

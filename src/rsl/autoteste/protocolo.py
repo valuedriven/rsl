@@ -16,6 +16,7 @@ import contextlib
 import re
 
 from .. import gramatica as G
+from ..dominio import expressoes as DX
 from ..saida import Saida
 from ..coerencia import conferir
 from . import resultado
@@ -539,7 +540,7 @@ def formas_antigas(ctx, g):
     trechos = (velha, f"renomeado para `{nova}`")
     g.espera(nome, mutante, D, le, P, trechos)
     if mutante is not None:
-        with _gramatica_antiga({(G, "PARAMETRO_RENOMEADO"): {}}):
+        with _gramatica_antiga({(DX, "PARAMETRO_RENOMEADO"): {}}):
             cod, msgs = resultado(lambda: le(mutante))
         g.testa(f"com a recusa desligada, o caso falha: {nome}",
                 cod == Saida.OK or not all(x in " ".join(msgs) for x in trechos),

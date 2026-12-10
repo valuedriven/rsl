@@ -1,23 +1,8 @@
-"""DOI para comparação e para nome de arquivo.
+"""Reexportação do DOI durante a change `04-dominio-do-protocolo`.
 
-Um só lugar para a normalização: a junção do arquivo de sementes com a cópia da coleção do
-Zotero, a recuperação pelo DOI em `recuperacao medir`, a anatomia da perda e o nome das
-respostas brutas da OpenAlex comparam o DOI da mesma forma.
+A normalização e o nome de arquivo passaram a `dominio/comum.py`; este módulo existe só
+enquanto os consumidores ainda importam `doi`, e sai na tarefa 4.2.
 """
 
-import re
-
-_PREFIXO = re.compile(r"^(?:https?://(?:dx\.)?doi\.org/|doi:\s*)", re.IGNORECASE)
-
-
-def normaliza(valor):
-    """DOI para comparação: caixa baixa, sem o prefixo de URL do DOI nem `doi:`."""
-    s = str(valor or "").strip()
-    return _PREFIXO.sub("", s).strip().lower()
-
-
-def nome_arquivo(valor):
-    """Nome de arquivo derivado do DOI normalizado: `/` e outros caracteres fora de
-    `[a-z0-9._-]` viram `_`. O nome vem do DOI, não do `id` da semente: renumerar semente
-    não exige renomear evidência."""
-    return re.sub(r"[^a-z0-9._-]", "_", normaliza(valor)) + ".json"
+from .dominio.comum import _PREFIXO_DOI as _PREFIXO                # noqa: F401
+from .dominio.comum import nome_arquivo, normaliza                  # noqa: F401

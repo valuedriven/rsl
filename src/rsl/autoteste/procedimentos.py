@@ -1637,7 +1637,7 @@ def _termo_e_palavra(d):
 def precedencia(ctx, g, d):
     """O termo prevalece sobre a palavra principal, e a palavra, sobre a regra; a origem da
     forma diz qual valeu. Cada precedência tem o caso que falha quando ela é desligada."""
-    from .. import flexao as FX                                     # noqa: PLC0415
+    from ..dominio import termos as FX                               # noqa: PLC0415
     achado = _termo_e_palavra(d)
     if achado is None:
         g.nao_executa("o quadro não tem locução em inglês de plural decidível pela regra")
@@ -1694,7 +1694,7 @@ def relatos(ctx, g, d):
     """O arquivo de termos declara de mais ou de menos sem reprovar: a contagem de termo que
     repete a da palavra principal é `redundante`, e a palavra cujas locuções declaram todas a
     mesma contagem é `candidata`."""
-    from .. import flexao as FX                                     # noqa: PLC0415
+    from ..dominio import termos as FX                               # noqa: PLC0415
     achado = _termo_e_palavra(d)
     if achado is None:
         g.nao_executa("o quadro não tem locução em inglês para os relatos de contagem")

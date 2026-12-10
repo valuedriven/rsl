@@ -22,7 +22,7 @@ from ..integracoes import tematres as TM
 from ..saida import Saida
 from ..termos import registro as R
 from ..termos.planejamento import automaticos
-from .. import protocolo_toml as PT
+from ..dominio import controle_terminologico as CT
 from . import dado_protocolo as DP
 from . import escreve, resultado
 from ..integracoes.memoria import rede_falsa
@@ -58,12 +58,12 @@ def _sem_regra(termos, onde, nativa):
 
 
 def _com_regra_desligada(funcao):
-    original = PT._celula_do_quadro
-    PT._celula_do_quadro = _sem_regra
+    original = CT._celula_do_quadro
+    CT._celula_do_quadro = _sem_regra
     try:
         return funcao()
     finally:
-        PT._celula_do_quadro = original
+        CT._celula_do_quadro = original
 
 
 def _celula_alvo(d):
@@ -134,12 +134,12 @@ def marcador(ctx, g):
             f4["sem_equivalente"][i] == [c] and not f4["linhas"][i][c]
             and all(a["linhas"] == b["linhas"] for a, b in zip(d2["tabelas"], d4["tabelas"]))
             and R.sincroniza(d4, []) == R.sincroniza(d2, []), f"{f4['sem_equivalente']}")
-    original = G.MARCADORES_SEM_EQUIVALENTE
-    G.MARCADORES_SEM_EQUIVALENTE = (G.SEM_EQUIVALENTE,)
+    original = CT.MARCADORES_SEM_EQUIVALENTE
+    CT.MARCADORES_SEM_EQUIVALENTE = (G.SEM_EQUIVALENTE,)
     try:
         cod, msgs = resultado(lambda: DP.conferir_dados(ctx)(hifen))
     finally:
-        G.MARCADORES_SEM_EQUIVALENTE = original
+        CT.MARCADORES_SEM_EQUIVALENTE = original
     g.testa("hífen sem a grafia alternativa: reprovaria como traço que não é o marcador (o "
             "caso falharia)", cod == Saida.PROTOCOLO_ILEGIVEL, f"{cod.name} {msgs[:1]}")
     termo_hifen = next((x for ff in d["tabelas"] for ii in d["idiomas"]

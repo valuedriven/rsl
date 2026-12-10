@@ -180,7 +180,7 @@ def literais_do_nome(fonte, nome):
 
 
 def papel_sem_literal(_ctx, g):
-    """O nome por extenso do papel da expressão de controle está declarado na gramática e em
+    """O nome por extenso do papel da expressão de controle está declarado no domínio e em
     nenhum outro literal de texto do código: ajuda, mensagem e relatório o importam. A
     conferência reprova um literal repetido (a prova é o trecho sintético)."""
     nome = G.EXPRESSAO_CONTROLE
@@ -195,8 +195,8 @@ def papel_sem_literal(_ctx, g):
         if "autoteste" in arq.parts:
             continue
         achados = literais_do_nome(arq.read_text(encoding="utf-8"), nome)
-        if arq.name == "gramatica.py":
+        if arq.parts[-2:] == ("dominio", "comum.py"):
             achados = achados[1:] if achados else achados        # a declaração
         fora += [f"{arq.name}:{n}" for n in achados]
-    g.testa(f"o nome \"{nome}\" só consta, como literal de texto, da declaração da "
-            f"gramática", not fora, f"{fora[:5]}")
+    g.testa(f"o nome \"{nome}\" só consta, como literal de texto, da declaração do "
+            f"domínio", not fora, f"{fora[:5]}")

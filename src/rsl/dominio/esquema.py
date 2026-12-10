@@ -11,6 +11,23 @@ from ..erros import ProtocoloInvalido
 EXIGIDO = "exigido"
 OPCIONAL = "opcional"
 
+# Os documentos do contrato: os oito arquivos TOML do protocolo de busca, a fonte do
+# procedimento de busca por arquivo da pasta da base, o arquivo de sementes, o de termos, o
+# registro de consultas, o bloco de resultados do sondagens.toml e o arquivo de avaliação.
+PROTOCOLO = "protocolo"
+FONTE = "fonte do procedimento de busca"
+SEMENTES = "arquivo de sementes"
+TERMOS = "arquivo de termos"
+CONSULTAS = "registro de consultas terminológicas"
+SONDAGEM = "bloco de resultados do sondagens.toml"
+AVALIACAO = "arquivo de avaliação"
+DOCUMENTOS = (PROTOCOLO, FONTE, SEMENTES, TERMOS, CONSULTAS, SONDAGEM, AVALIACAO)
+# O procedimento de busca de cada base é saída de geração: não tem grupo no contrato.
+PROCEDIMENTO = "procedimento de busca"
+CHAVES_PROTOCOLO = ("questoes", "controle_terminologico", "expressoes", "criterios",
+                    "revocacao", "fontes", "procedimentos", "instrumentos")
+DOC = {c: f"[protocolo] {c}" for c in CHAVES_PROTOCOLO}
+
 ELEMENTOS = []
 
 
@@ -496,6 +513,30 @@ def _valida_presenca(decl, valor, onde, doc):
             _valida_tabela(decl, item, f"{onde}[{i}]", doc)
     else:
         _valida_tabela(decl, valor, onde, doc)
+
+
+def _campo(tabela, chave):
+    """O campo `chave` da tabela declarada."""
+    return next(c for c in tabela.campos if c.chave == chave)
+
+
+def _recusa(chave, elemento, detalhe):
+    """Reprova a leitura do arquivo `[protocolo] <chave>`, nomeando o elemento violado."""
+    raise ProtocoloInvalido(elemento, detalhe, DOC[chave])
+
+
+def _no_arquivo(chave, funcao, *args):
+    """Chama um conferidor que não sabe o arquivo e põe o documento certo na reprovação."""
+    try:
+        return funcao(*args)
+    except ProtocoloInvalido as e:
+        raise ProtocoloInvalido(e.elemento, e.detalhe, DOC[chave]) from None
+
+
+def exigidos(documento=None):
+    """Os elementos exigidos, de um documento ou de todos."""
+    return [e for e in ELEMENTOS if e.exigido and (documento is None or
+                                                    e.documento == documento)]
 
 
 def valida_esquema(dado, doc, raiz=None):

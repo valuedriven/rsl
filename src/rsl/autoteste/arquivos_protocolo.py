@@ -16,9 +16,10 @@ import copy
 import tomllib
 
 from .. import gramatica as G
+from .. import dominio as D
+from ..dominio import comum as DC
 from ..dominio import esquema as DE
-from .. import leitura as L
-from .. import protocolo_toml as P
+from ..dominio import expressoes as EX
 from .. import arquivos as A
 from ..saida import Saida
 from . import resultado
@@ -30,12 +31,12 @@ CODIGO = Saida.PROTOCOLO_ILEGIVEL
 def _le(ctx, chave, dado):
     """A análise do protocolo com o arquivo `chave` trocado pelo `dado` (ProtocoloInvalido se
     reprova)."""
-    return P.analisa(ctx.com_arquivo(chave, A.documento(dado)))
+    return D.carrega(ctx.com_arquivo(chave, A.documento(dado)))
 
 
 def _sem_o_elemento(*elementos):
     """Desligamento: a leitura deixa de reprovar em nome de cada `elemento` dado."""
-    original = P._recusa
+    original = DE._recusa
 
     def seletiva(chave, el, detalhe):
         if not any(el is x for x in elementos):
@@ -53,7 +54,7 @@ def _roda(ctx, chave, dado, desligadas=()):
     pacote conta como não reprovar como devia."""
     trocas = []
     for d in desligadas:
-        trocas.append((P, "_recusa", d[1]) if d[0] == "_recusa" else d)
+        trocas.append((DE, "_recusa", d[1]) if d[0] == "_recusa" else d)
     originais = [(m, n, getattr(m, n)) for m, n, _ in trocas]
     for m, n, nova in trocas:
         setattr(m, n, nova)
@@ -314,9 +315,9 @@ def _casos(dados):
         _caso("questão geral vazia", q, q_geral_vazia, ("questão geral",),
               _sem_o_elemento(G.T_Q_RAIZ.campos[0])),
         _caso("questão específica fora da forma QERn", q, q_id_fora, (G.I_QER.rotulo,),
-              [_sem_o_elemento(G.I_QER), nada(L, "numeracao")]),
+              [_sem_o_elemento(G.I_QER), nada(DC, "numeracao")]),
         _caso("questões específicas com lacuna na numeração", q, q_lacuna, ("numeração",),
-              nada(L, "numeracao")),
+              nada(DC, "numeracao")),
         _caso("nenhuma faceta âncora", q, f_sem_ancora, ("nenhuma faceta marcada como âncora",),
               _sem_o_elemento(G.T_Q_FACETAS)),
         _caso("faceta de nome vazio", q, f_nome_vazio, ("nome vazio",),
@@ -324,7 +325,7 @@ def _casos(dados):
         _caso("faceta da tabela de facetas sem quadro", ct, ct_sem_quadro, (ult,),
               _sem_o_elemento(G.T_CT_QUADROS)),
         _caso("decisão do termo no quadro", ct, ct_decisao,
-              ("aceite", "[protocolo] termos"), nada(P, "valida_esquema")),
+              ("aceite", "[protocolo] termos"), nada(DE, "valida_esquema")),
         _caso("idioma divergente entre as facetas", ct, ct_idioma_divergente, (ult, outro),
               _sem_o_elemento(G.T_CT_QUADROS)),
         _caso("quadro repetido", ct, ct_repetido, ("repetido",),
@@ -356,27 +357,27 @@ def _casos(dados):
         _caso("faceta sem string", e, e_string_faltando, ("uma string por faceta",),
               _sem_o_elemento(G.T_E_STRINGS)),
         _caso("composição fora da forma estrita", e, e_composicao_com_mais, ("`+`",),
-              nada(L, "grupos_de_composicao", lambda *a, **k: [["STR1"]])),
+              nada(EX, "grupos_de_composicao", lambda *a, **k: [["STR1"]])),
         _caso("valor de parâmetro ilegível", e, e_valor_ilegivel, ("ilegível",),
-              nada(L, "_valor_do_parametro", lambda *a, **k: 0.5)),
+              nada(EX, "_valor_do_parametro", lambda *a, **k: 0.5)),
         _caso("faixa de sensibilidade invertida", e, e_faixa_invertida, ("invertida",),
-              nada(L, "_valor_do_parametro", lambda *a, **k: [0.05, 0.15])),
+              nada(EX, "_valor_do_parametro", lambda *a, **k: [0.05, 0.15])),
         _caso("parâmetro de qualidade repetido", e, e_parametro_repetido, ("repetido",),
               _sem_o_elemento(G.D_PARAMETRO)),
         _caso("parâmetro de qualidade desconhecido", e, e_parametro_desconhecido,
-              ("peso", "domínio"), nada(P, "valida_esquema")),
+              ("peso", "domínio"), nada(DE, "valida_esquema")),
         _caso("percentual na nota operacional da EB4", e, e_percentual_na_nota,
-              ("percentual", G.TRECHO_NOTA_EB4.texto), nada(P, "trechos_de_prosa")),
+              ("percentual", G.TRECHO_NOTA_EB4.texto), nada(D, "trechos_de_prosa")),
         _caso("percentual no uso dos resultados da EB5", e, e_percentual_no_uso,
-              ("percentual", G.TRECHO_USO_EB5.texto), nada(P, "trechos_de_prosa")),
+              ("percentual", G.TRECHO_USO_EB5.texto), nada(D, "trechos_de_prosa")),
         _caso("critério com campo fora do esquema", c, c_campo_a_mais, ("peso",),
-              nada(P, "valida_esquema")),
+              nada(DE, "valida_esquema")),
         _caso("ação do critério fora do domínio", c, c_acao_fora, ("Talvez",),
-              nada(P, "valida_esquema")),
+              nada(DE, "valida_esquema")),
         _caso("dimensão do critério vazia", c, c_dimensao_vazia, ("dimensão vazia",),
               _sem_o_elemento(G.T_C_CRITERIOS)),
         _caso("critérios com lacuna na numeração", c, c_lacuna, ("numeração",),
-              nada(L, "numeracao")),
+              nada(DC, "numeracao")),
         _caso("dimensão repetida nos objetivos", r, r_dimensao_repetida, ("repetida",),
               _sem_o_elemento(G.D_DIMENSAO)),
         _caso("dimensão ausente nos objetivos", r, r_dimensao_faltando, ("falta a dimensão",),
@@ -390,7 +391,7 @@ def _casos(dados):
         _caso("escada sem regra de decisão", r, r_escada_sem_regra, ("regra de decisão",),
               _sem_o_elemento(G.TRECHO_ESCADA)),
         _caso("percentual na regra da escada", r, r_percentual_na_regra,
-              ("percentual", G.TRECHO_ESCADA.texto), nada(P, "trechos_de_prosa")),
+              ("percentual", G.TRECHO_ESCADA.texto), nada(D, "trechos_de_prosa")),
         _caso("sigla de base repetida", f, f_sigla_repetida, ("sigla repetida",),
               _sem_o_elemento(G.T_F_BASES)),
         _caso("campo vazio na tabela de bases", f, f_campo_vazio, ("campo vazio",),
@@ -402,21 +403,21 @@ def _casos(dados):
         _caso("ordem de execução incompleta", f, f_ordem_incompleta, ("incompleta",),
               _sem_o_elemento(G.F_ORDEM)),
         _caso("percentual na regra de ajuste do conjunto-semente", f, f_regra_com_percentual,
-              ("percentual", G.TRECHO_REGRA.texto), nada(P, "trechos_de_prosa")),
+              ("percentual", G.TRECHO_REGRA.texto), nada(D, "trechos_de_prosa")),
         _caso("registro de procedimento com instrumento inexistente", p, p_registro_inexistente,
-              ("I99",), _sem_o_elemento(P._campo(G.T_P_PROCEDIMENTOS, "registro"))),
+              ("I99",), _sem_o_elemento(DE._campo(G.T_P_PROCEDIMENTOS, "registro"))),
         _caso("`A definir` ao lado de um id", p, p_definir_com_id, ("só vale sozinho",),
-              _sem_o_elemento(P._campo(G.T_P_PROCEDIMENTOS, "ferramenta"))),
+              _sem_o_elemento(DE._campo(G.T_P_PROCEDIMENTOS, "ferramenta"))),
         _caso("lista de registro vazia em vez de `A definir`", p, p_lista_vazia, ("lista vazia",),
-              _sem_o_elemento(P._campo(G.T_P_PROCEDIMENTOS, "registro"))),
+              _sem_o_elemento(DE._campo(G.T_P_PROCEDIMENTOS, "registro"))),
         _caso("responsável no procedimento, que é do plano", p, p_responsavel,
-              ("responsavel", "plano"), nada(P, "valida_esquema")),
+              ("responsavel", "plano"), nada(DE, "valida_esquema")),
         _caso("procedimentos com lacuna na numeração", p, p_lacuna, ("numeração",),
-              nada(L, "numeracao")),
+              nada(DC, "numeracao")),
         _caso("instrumento fora da forma In", i, i_fora_da_forma, (G.I_INSTR.rotulo,),
-              [_sem_o_elemento(G.I_INSTR), nada(L, "numeracao")]),
+              [_sem_o_elemento(G.I_INSTR), nada(DC, "numeracao")]),
         _caso("ferramentas com lacuna na numeração", i, i_lacuna, ("numeração",),
-              nada(L, "numeracao")),
+              nada(DC, "numeracao")),
     ]
 
 
@@ -440,7 +441,7 @@ def conferencias(ctx, g):
     cod, msgs = resultado(lambda: _le(ctx, "expressoes", sem_notas))
     g.testa("sem notas operacionais a leitura aprova", cod == Saida.OK, f"{msgs[:1]}")
     # TOML ilegível reprova nomeando o arquivo.
-    cod, msgs = resultado(lambda: P.analisa(ctx.com_arquivo("criterios", "criterios = [")))
+    cod, msgs = resultado(lambda: D.carrega(ctx.com_arquivo("criterios", "criterios = [")))
     g.testa("TOML ilegível reprova com PROTOCOLO_ILEGIVEL, nomeando a chave",
             cod == CODIGO and any("[protocolo] criterios" in m for m in msgs), f"{msgs[:1]}")
 

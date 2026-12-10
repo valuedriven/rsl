@@ -27,7 +27,7 @@
 
 ## 4. Entidades do protocolo
 
-- [ ] 4.1 Os módulos de entidade de `dominio/` (decisão 1), cada um com as declarações do seu
+- [x] 4.1 Os módulos de entidade de `dominio/` (decisão 1), cada um com as declarações do seu
       arquivo e os leitores de `protocolo_toml.py` e do que resta de `leitura.py`; `flexao.py`,
       `doi.py` e `busca/composicao.py` absorvidos; `dominio.carrega` e
       `dominio.sementes_do_arquivo` (decisão 2), com `Contexto.protocolo()` chamando `carrega`

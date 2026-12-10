@@ -278,8 +278,8 @@ class Contexto:
     def protocolo(self):
         """O protocolo lido, uma vez por contexto (ProtocoloInvalido se ilegível)."""
         if self._protocolo is None:
-            from .protocolo_toml import analisa                     # noqa: PLC0415
-            self._protocolo = analisa(self)
+            from .dominio import carrega                            # noqa: PLC0415
+            self._protocolo = carrega(self)
         return self._protocolo
 
     # ---------------------------------------------------------------------- cópias
