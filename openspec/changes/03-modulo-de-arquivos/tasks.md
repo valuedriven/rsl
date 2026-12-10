@@ -27,7 +27,7 @@
 
 ## 4. Conferência por construção
 
-- [ ] 4.1 Conferência da decisão 6 no autoteste, demonstrada reprovando com um módulo
+- [x] 4.1 Conferência da decisão 6 no autoteste, demonstrada reprovando com um módulo
       sintético para cada proibição (gravação, `tomllib`, `RAIZ`); autoteste aprovado
 
 ## 5. Encerramento

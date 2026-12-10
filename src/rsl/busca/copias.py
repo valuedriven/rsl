@@ -16,8 +16,8 @@ execução relê a coleção em RIS, recompõe os itens que a deduplicação mov
 
 import datetime
 import pathlib
-import tempfile
 
+from ..arquivos import temporaria
 from ..integracoes.zotero import biblioteca as ZB, copia as ZP
 from ..erros import DadosInvalidos
 
@@ -166,7 +166,7 @@ def baixa_execucao(b, c, cliente):
             raise DadosInvalidos(
                 f"item {chave}, registrado em `duplicatas`, não existe mais na biblioteca "
                 f"(via {cliente.via}); a cópia anterior não foi alterada")
-    with tempfile.TemporaryDirectory() as tmp:
+    with temporaria() as tmp:
         provisorio = pathlib.Path(tmp) / "execucao.ris"
         ZP.obtem_exportacao(cliente, biblioteca, colecao, provisorio)
         partes = [provisorio.read_text(encoding="utf-8")]
