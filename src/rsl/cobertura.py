@@ -21,7 +21,7 @@ from . import gramatica as G
 from .achados import Achado, FORA_DA_LISTA
 from .flexao import Indecidivel, formas, formas_de_numero, nao_contavel, vetadas
 from .geracao import analisa_termo, subsume
-from .derivado import MODO_CURADA, MODOS_EXECUCAO
+from .adaptadores import MODO_CURADA, MODOS_EXECUCAO
 from .leitura import LINHAS, sem_repeticao
 from .markdown import normaliza
 from .memo import digest

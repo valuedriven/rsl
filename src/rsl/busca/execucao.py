@@ -12,12 +12,12 @@ from ..integracoes.zotero import biblioteca as ZB
 from ..config import RAIZ, relativo
 from ..erros import DadosInvalidos, ErroRSL, FonteExterna, Recusas, Reprovado, Uso
 from ..geracao import grava_atomico
-from ..procedimentos import composicao_da_base
+from ..adaptadores import composicao_da_base
 from ..saida import Saida
 from . import Busca
 from .copias import baixa_execucao
 from .importacao import importa
-from .leitores import le_arquivo
+from ..adaptadores import le_arquivo
 from .registro_toml import grava as grava_toml
 from .registro import (consultas_todas, exige_ativa, le_registro,
                        identificador_execucao, recalcula_par, versao_ativa, vazia)
@@ -453,7 +453,7 @@ def problemas_defasagem(ctx, d, sigla, ligada=True):
     if not ligada:
         return []
     from ..geracao import problemas_str                            # noqa: PLC0415
-    from ..procedimentos import problemas_igualdade                 # noqa: PLC0415
+    from ..adaptadores import problemas_igualdade                 # noqa: PLC0415
     return list(problemas_str(d)) + [texto for s, texto in problemas_igualdade(ctx, d)
                                      if s == sigla]
 

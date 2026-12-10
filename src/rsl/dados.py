@@ -17,8 +17,7 @@ from . import config as _config
 from .config import RAIZ, relativo
 from .coerencia import Problema, Resultado, imprime_problemas, problemas_bases
 from .erros import DadosInvalidos, ProtocoloInvalido
-from .derivado import base_derivada
-from .fonte import le_fonte, linhas_da_prosa
+from .adaptadores import base_derivada, le_fonte, linhas_da_prosa
 from .markdown import normaliza
 from .saida import Saida
 

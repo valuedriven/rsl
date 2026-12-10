@@ -22,6 +22,8 @@ ele deformado: elemento exigido sem gerador de defeito faz o autoteste falhar.
 
 import re
 
+from .erros import ProtocoloInvalido
+
 # Papéis da expressão: nome na chave e no JSON, e forma por extenso na ajuda e nos relatórios.
 PAPEL_EXECUTADA = "executada"
 PAPEL_CONTROLE = "controle"
@@ -2222,3 +2224,85 @@ def contrato():
                   "PROTOCOLO_ILEGIVEL; calculado — a leitura o calcula, e declará-lo "
                   "reprova.")
     return "\n".join(linhas)
+
+
+# ------------------------------------------------------------------- esquema fechado
+def _valida_tabela(decl, valor, onde, doc):
+    """Confere um item de tabela contra a declaração: campos desconhecidos, obrigatórios,
+    tipos e domínios, e recursivamente as subtabelas."""
+    if not isinstance(valor, dict):
+        raise ProtocoloInvalido(decl, f"{onde}: não é tabela", doc)
+    conhecidos = {c.chave for c in decl.campos} | {s.local for s in decl.subtabelas}
+    desconhecidos = sorted(set(valor) - conhecidos)
+    # O item que a mensagem nomeia: o primeiro campo de identificação que o item traz.
+    quem = next((f" ({valor[k]})" for k in CAMPOS_DE_IDENTIFICACAO
+                 if isinstance(valor.get(k), str) and valor[k]), "")
+    onde_item = f"{onde}{quem}"
+    calculados = [x for x in desconhecidos if x in decl.calculados]
+    if calculados:
+        raise ProtocoloInvalido(decl, f"{onde_item}: campo calculado `{calculados[0]}` — "
+                                      f"{decl.calculados[calculados[0]]}; retirá-lo", doc)
+    retirados = [x for x in desconhecidos if x in decl.retirados]
+    if retirados:
+        raise ProtocoloInvalido(decl, f"{onde_item}: campo retirado `{retirados[0]}` — "
+                                      f"{decl.retirados[retirados[0]]}; retirá-lo", doc)
+    if desconhecidos:
+        raise ProtocoloInvalido(decl, f"{onde_item}: campo desconhecido {desconhecidos} "
+                                      f"(admitidos: {sorted(conhecidos)})", doc)
+    for c in decl.campos:
+        if c.chave not in valor:
+            if c.exigido:
+                raise ProtocoloInvalido(c, f"{onde_item}: falta o campo obrigatório "
+                                           f"`{c.chave}`", doc)
+            continue
+        v = valor[c.chave]
+        if not c.aceita(v):
+            raise ProtocoloInvalido(c, f"{onde_item}: `{c.chave}` não é {c.tipo_valor} "
+                                       f"({v!r})", doc)
+        if c.dominio and isinstance(v, str) and c.tipo_valor == "texto" \
+                and v not in c.dominio:
+            raise ProtocoloInvalido(c, f"{onde_item}: `{c.chave}` = {v!r} fora do domínio; "
+                                       f"admitidos: {list(c.dominio)}", doc)
+        if c.dominio and c.tipo_valor == "lista de textos":
+            fora = [x for x in v if x not in c.dominio]
+            if fora:
+                raise ProtocoloInvalido(c, f"{onde_item}: `{c.chave}` com {fora} fora do "
+                                           f"domínio; admitidos: {list(c.dominio)}", doc)
+    for s in decl.subtabelas:
+        _valida_presenca(s, valor.get(s.local), f"{onde}.{s.local}" if onde else s.local,
+                         doc)
+
+
+def _valida_presenca(decl, valor, onde, doc):
+    """Tabela única ou lista de tabelas: presença, quantidade mínima e cada item."""
+    if valor is None:
+        if decl.exigido:
+            raise ProtocoloInvalido(decl, f"falta {decl.rotulo}", doc)
+        return
+    if decl.multipla:
+        if not isinstance(valor, list) or not all(isinstance(x, dict) for x in valor):
+            raise ProtocoloInvalido(decl, f"{onde}: não é lista de tabelas "
+                                          f"({decl.rotulo})", doc)
+        if len(valor) < decl.minimo:
+            raise ProtocoloInvalido(decl, f"{onde}: {len(valor)} item(ns); exige ao menos "
+                                          f"{decl.minimo}", doc)
+        for i, item in enumerate(valor, 1):
+            _valida_tabela(decl, item, f"{onde}[{i}]", doc)
+    else:
+        _valida_tabela(decl, valor, onde, doc)
+
+
+def valida_esquema(dado, doc, raiz=T_RAIZ):
+    """O esquema fechado de um arquivo TOML: raiz, tabelas e campos."""
+    tabelas = [t for t in ELEMENTOS if isinstance(t, TabelaFonte)
+               and t.documento == raiz.documento and t.pai is None and t is not raiz]
+    conhecidos = {c.chave for c in raiz.campos} | {t.chave for t in tabelas}
+    desconhecidos = sorted(set(dado) - conhecidos)
+    if desconhecidos:
+        raise ProtocoloInvalido(raiz, f"chave desconhecida {desconhecidos} (admitidas: "
+                                      f"{sorted(conhecidos)})", doc)
+    _valida_tabela(raiz, {k: v for k, v in dado.items() if k in
+                          {c.chave for c in raiz.campos}}, "", doc)
+    for t in tabelas:
+        _valida_presenca(t, dado.get(t.chave), t.chave, doc)
+

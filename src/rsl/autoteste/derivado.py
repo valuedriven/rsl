@@ -19,10 +19,10 @@ import re
 from .. import gramatica as G
 from ..cobertura import cobertura_base, cobertura_por_faceta, esperado_por_faceta
 from ..erros import ProtocoloInvalido, Reprovado
-from ..derivado import _chave_derivacao, base_derivada
+from ..adaptadores.derivado import _chave_derivacao, base_derivada
 from ..flexao import Indecidivel, le_excecoes, plural_por_regra
 from ..geracao import analisa_termo, idiomas_do_termo
-from ..procedimentos import Composicao, gera_base
+from ..adaptadores import Composicao, gera_base
 from ..saida import Saida
 from .fontes import resultado_sintetico, base_com, com_fonte, fonte_de
 

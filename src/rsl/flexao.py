@@ -21,7 +21,7 @@ from .markdown import normaliza_termo
 
 from . import gramatica as G
 from .erros import ProtocoloInvalido
-from .fonte import valida_esquema
+from .gramatica import valida_esquema
 from .memo import le_toml
 
 ORIGEM_REGRA, ORIGEM_TERMO, ORIGEM_PALAVRA = "regra", "termo", "palavra"

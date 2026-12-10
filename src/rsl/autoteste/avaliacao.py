@@ -16,7 +16,7 @@ from ..avaliacao import rubrica as RUB
 from ..config import Configuracao
 from ..contexto import Contexto
 from ..erros import DadosInvalidos, ProtocoloInvalido
-from ..fonte import valida_esquema
+from ..gramatica import valida_esquema
 from ..saida import Saida
 from . import dado_protocolo as DP
 
@@ -453,7 +453,7 @@ def cascata(ctx, g):
 def defasagem(ctx, g):
     """Métrica de execução defasada: o texto registrado não é o vigente da fonte."""
     from ..busca import Busca                                      # noqa: PLC0415
-    from ..procedimentos import composicao_da_base                 # noqa: PLC0415
+    from ..adaptadores import composicao_da_base                 # noqa: PLC0415
     b = Busca(ctx)
     base = b.d["bases"][0]
     _, comp = composicao_da_base(ctx, b.d, base["sigla"])

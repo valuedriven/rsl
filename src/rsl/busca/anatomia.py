@@ -19,12 +19,12 @@ from .. import doi as _doi
 from .. import gramatica as G
 from ..config import RAIZ, relativo
 from ..erros import DadosInvalidos, Reprovado, Uso
-from ..procedimentos import composicao_da_base, grupo_de_dois
+from ..adaptadores import composicao_da_base, grupo_de_dois
 from ..saida import Saida
 from . import Busca
 from .copias import relata_status
 from .recuperacao import casa_sementes
-from .leitores import le_arquivo
+from ..adaptadores import le_arquivo
 from .registro import carrega_consultas
 from .sensibilidade import registros_da_expressao
 

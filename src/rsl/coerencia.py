@@ -18,7 +18,7 @@ from .achados import Problema, Relato
 from .cobertura import (cobertura_por_faceta, listas_a_mao, cobertura_base, maior_consulta,
                         subsumidos_na_base)
 from .erros import DadosInvalidos, ProtocoloInvalido
-from .derivado import base_derivada
+from .adaptadores import base_derivada
 from .flexao import le_excecoes, orfas, relatos_de_contagem
 from .geracao import candidatos, problemas_atribuicao, problemas_str
 from .leitura import (LINHAS, confere_referencia_curta, lingua_nativa,
@@ -66,7 +66,7 @@ def coerencia_expressoes(d):
 def problemas_bases(ctx, d, igualdade=True):
     """Problemas de cada base, isolados: fonte ilegível reprova só a sua base. Com
     `igualdade`, o procedimento gravado que difere da geração também reprova a base."""
-    from .procedimentos import problemas_igualdade                  # noqa: PLC0415
+    from .adaptadores import problemas_igualdade                  # noqa: PLC0415
     try:
         excecoes = le_excecoes(ctx)
     except ProtocoloInvalido as e:

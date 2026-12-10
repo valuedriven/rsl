@@ -95,7 +95,7 @@ class Busca:
         Lido das fontes na primeira consulta e guardado. Base cuja fonte não se lê não entra:
         o comando que a usar já falha ao lê-la."""
         if self._bases_recorte_local is None:
-            from ..fonte import le_fonte                            # noqa: PLC0415
+            from ..adaptadores import le_fonte                            # noqa: PLC0415
             siglas = set()
             for base in self.d["bases"]:
                 try:

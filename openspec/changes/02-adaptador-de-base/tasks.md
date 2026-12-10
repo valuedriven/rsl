@@ -7,13 +7,13 @@
 
 ## 2. Pacote de adaptadores
 
-- [ ] 2.1 `src/rsl/adaptadores/` com `pasta`, `capacidades`, `composicao`, `derivado`,
+- [x] 2.1 `src/rsl/adaptadores/` com `pasta`, `capacidades`, `composicao`, `derivado`,
       `procedimento`, `inicio` e `leitores` (decisão 1); `fonte.py`, `procedimentos.py`,
       `derivado.py` e `busca/leitores.py` retirados sem reexportação; `valida_esquema` em
       `gramatica.py` e `idiomas_do_termo` importado de `geracao.py` (decisão 5); imports
       tardios por ciclo `derivado` ↔ `procedimentos` desfeitos; `__main__` apontando os
       `cmd_*` para o pacote
-- [ ] 2.2 Alvos das demonstrações `_desligada` (procedimentos, lote, busca) apontando para os
+- [x] 2.2 Alvos das demonstrações `_desligada` (procedimentos, lote, busca) apontando para os
       módulos novos; autoteste aprovado sem afrouxar nenhuma demonstração
 
 ## 3. Interface por sigla

@@ -445,7 +445,7 @@ def _parser():
     p = novo("base", "iniciar", "cria a pasta de uma base já registrada no protocolo, com "
              "adaptador.toml, sondagens.toml e estrategia.toml, o derivável preenchido e os "
              "campos não deriváveis marcados PENDENTE; não cria o procedimento.md e não "
-             "sobrescreve pasta existente", "procedimentos", "cmd_iniciar")
+             "sobrescreve pasta existente", "adaptadores", "cmd_iniciar")
     p.add_argument("sigla", metavar="BASE")
     grupo("sondagem", "sondagem de sintaxe: roteiro, registro, folha de sessão e lote")
     p = novo("sondagem", "executar", "sem --retorno, imprime o roteiro completo da sondagem "
@@ -511,7 +511,7 @@ def _parser():
              "--gravar, nada é gravado. O "
              "procedimento (`procedimento.md` da pasta da base, `[execucao] buscas`) é "
              "saída: editam-se adaptador.toml, sondagens.toml e estrategia.toml, nunca o "
-             "procedimento", "procedimentos", "cmd_gerar")
+             "procedimento", "adaptadores", "cmd_gerar")
     p.add_argument("sigla", metavar="BASE", nargs="?", default=None,
                    help="sigla da base; sem ela, todas as bases")
     p.add_argument("--gravar", action="store_true",

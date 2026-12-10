@@ -31,7 +31,7 @@ from ..config import Configuracao
 from ..contexto import Contexto
 from ..erros import DadosInvalidos, ErroRSL
 from ..memo import Memo, le_toml
-from ..procedimentos import composicao_da_base
+from ..adaptadores import composicao_da_base
 from ..saida import Saida
 from .busca import _em_cache, _ris, _ris_sim, _roda_analise
 from . import dado_protocolo as DP, resultado

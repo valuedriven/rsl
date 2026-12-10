@@ -20,7 +20,7 @@ import sys
 from .. import gramatica as G
 from ..erros import DadosInvalidos
 from ..memo import digest
-from ..procedimentos import composicao_da_base
+from ..adaptadores import composicao_da_base
 from . import Busca
 from .copias import bibliotecas_conferidas, relata_status
 from .recuperacao import avalia_recuperacao, recupera_sementes

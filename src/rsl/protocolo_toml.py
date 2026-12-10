@@ -16,7 +16,7 @@ import urllib.parse
 from . import gramatica as G
 from . import leitura as L
 from .erros import ProtocoloInvalido
-from .fonte import valida_esquema
+from .gramatica import valida_esquema
 from .markdown import normaliza
 from .memo import le_toml
 

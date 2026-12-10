@@ -39,10 +39,9 @@ from . import gramatica as G
 from .config import RAIZ, relativo
 from .erros import (BlocoInvalido, DadosInvalidos, ErroRSL, ProtocoloInvalido, Recusas,
                     Reprovado, Uso)
-from .fonte import (le_bloco, le_fonte, le_relacao, ordem_das_sondagens,
-                    relacao_verificada, selo_de)
+from .adaptadores import (Composicao, le_bloco, le_fonte, le_relacao,
+                          ordem_das_sondagens, relacao_verificada, selo_de)
 from .geracao import grava_atomico
-from .procedimentos import Composicao
 from .saida import Saida
 
 
@@ -85,7 +84,7 @@ def sha256(caminho):
 def descreve_exportacao(cfg, arquivo):
     """O campo `exportacao` do resultado: nome relativo a `[temporarios] pasta`, SHA-256 e
     contagens calculadas pelo leitor das análises."""
-    from .busca.leitores import le_arquivo                          # noqa: PLC0415
+    from .adaptadores import le_arquivo                          # noqa: PLC0415
     arq, temporarios = exportacao_nos_temporarios(cfg, arquivo)
     if not arq.is_file():
         raise DadosInvalidos(f"--exportacao {arquivo!r} não existe")
@@ -452,7 +451,7 @@ def recusa_folha_existente(destino, substituir):
 def folha(ctx, sigla, sds=(), substituir=False, saida=print):
     """Grava a folha de sessão da base em `[saidas] folha_sondagens`: as sondagens pedidas,
     ou, sem elas, as sem resultado registrado, na ordem da §7. Não toca a pasta da base."""
-    from .procedimentos import sondagens_que_bloqueiam              # noqa: PLC0415
+    from .adaptadores import sondagens_que_bloqueiam              # noqa: PLC0415
     d = ctx.protocolo()
     _base(d, sigla)
     cfg = ctx.config
@@ -620,7 +619,7 @@ def sonda(ctx, sigla, sd=None, retornos=(), leitura=None, data_hora=None, eviden
     if not retornos:
         recusa_registro_sem_retorno(leitura, data_hora, submetidos, observacao, mensagens,
                                     exportacao, conferido)
-        from .procedimentos import imprime_sondagem                 # noqa: PLC0415
+        from .adaptadores import imprime_sondagem                 # noqa: PLC0415
         return imprime_sondagem(ctx, sigla, sd, saida=saida)
     return registra(ctx, sigla, sd, retornos, leitura, data_hora, evidencias, submetidos,
                     observacao or "", saida=saida, mensagens=mensagens,

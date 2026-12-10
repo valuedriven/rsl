@@ -134,7 +134,7 @@ def _check_coerencia_expressoes(ctx):
 
 
 def _check_procedimento(ctx):
-    from ..procedimentos import problemas_igualdade                # noqa: PLC0415
+    from ..adaptadores import problemas_igualdade                # noqa: PLC0415
     d = ctx.protocolo()
     return [f"{sigla}: {texto}" for sigla, texto in problemas_igualdade(ctx, d)]
 
@@ -254,7 +254,7 @@ def _medida_calibracao(ctx):
 
 def _medida_cobertura_campo(ctx):
     from ..cobertura import cobertura_por_faceta
-    from ..derivado import base_derivada
+    from ..adaptadores import base_derivada
     from ..flexao import le_excecoes
     d = ctx.protocolo()
     excecoes = le_excecoes(ctx)
@@ -294,7 +294,7 @@ def _medida_controle_terminologico(ctx):
 
 
 def _medida_sintaxe(ctx):
-    from ..fonte import le_fonte
+    from ..adaptadores import le_fonte
     d = ctx.protocolo()
     total = feitos = 0
     detalhes = []

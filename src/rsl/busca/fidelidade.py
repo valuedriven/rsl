@@ -12,7 +12,7 @@ from . import Busca
 from .composicao import satisfaz_em
 from .copias import relata_status
 from .derivacao import carrega_facetas, facetas_atingidas
-from .leitores import le_arquivo
+from ..adaptadores import le_arquivo
 from ..dados import CMD_IMPORTAR
 from .registro import (carrega_consultas, chave_dedup, coleta, consultas_do_corpus,
                        exige_vigentes, identifica, recorta_local, selecao_do_corpus)

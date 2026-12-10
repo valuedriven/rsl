@@ -30,7 +30,7 @@ from ..busca.composicao import grupos_em_facetas, prova_da_composicao, satisfaz_
 from ..busca.derivacao import (carrega_facetas, derivar, facetas_atingidas, padrao,
                                texto_do, vocabulario_da_base)
 from ..busca.fidelidade import fidelidade
-from ..busca.leitores import (SEPARADOR_VALORES, TIPOS_RIS, le_arquivo, le_ris,
+from ..adaptadores.leitores import (SEPARADOR_VALORES, TIPOS_RIS, le_arquivo, le_ris,
                               le_wos_txt, ris_de)
 from ..busca.registro import OBTER_DO_ZOTERO, chave_dedup, identificador_execucao
 from ..busca.sensibilidade import sensibilidade
@@ -44,7 +44,8 @@ from ..leitura import papeis
 from ..markdown import normaliza
 from ..memo import Memo
 from ..saida import Saida
-from ..procedimentos import composicao_da_base, idiomas_do_termo
+from ..adaptadores import composicao_da_base
+from ..geracao import idiomas_do_termo
 from . import copia_da_entidade, temporarios_em
 from .fontes import com_fonte, fonte_de
 from ..integracoes.zotero.copia import CMD_COPIAR as Z_CMD

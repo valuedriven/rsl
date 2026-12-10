@@ -1,4 +1,4 @@
-"""Leitura da fonte do procedimento de busca de cada base.
+"""Leitura e validação da pasta da base: os três arquivos TOML editáveis.
 
 A fonte é a pasta da base (`[execucao] buscas`): três arquivos TOML de esquema fechado que
 se editam — `adaptador.toml` (o que a base faz), `sondagens.toml` (os roteiros e, no bloco
@@ -21,11 +21,14 @@ import json
 import re
 import tomllib
 
-from . import doi as _doi
-from . import gramatica as G
-from .erros import BlocoInvalido, ProtocoloInvalido
-from .markdown import normaliza_termo
-from .memo import le_toml
+from .. import doi as _doi
+from .. import gramatica as G
+from ..erros import BlocoInvalido, ProtocoloInvalido
+from ..gramatica import valida_esquema
+from ..markdown import normaliza_termo
+from ..memo import le_toml
+from .capacidades import (_forma_do_texto, _plural, _teto, _valida_adaptador,
+                          _valida_variantes, capacidades_calculadas, linhas_da_prosa)
 
 _PENDENTE = re.compile(rf"\b{G.PENDENTE}\b")
 # Semente citada na prosa: pelo marcador `{semente:DOI}`, nunca por `SEn` por extenso.
@@ -164,94 +167,8 @@ def pendentes(dado):
     return saida
 
 
-def linhas_da_prosa(texto):
-    """As linhas de um campo de `[prosa]`, numeradas a partir de 1 na primeira linha do
-    texto: a quebra que abre a string literal de várias linhas não conta."""
-    return texto.splitlines()
 
 
-# ------------------------------------------------------------------- esquema fechado
-def _valida_tabela(decl, valor, onde, doc):
-    """Confere um item de tabela contra a declaração: campos desconhecidos, obrigatórios,
-    tipos e domínios, e recursivamente as subtabelas."""
-    if not isinstance(valor, dict):
-        raise ProtocoloInvalido(decl, f"{onde}: não é tabela", doc)
-    conhecidos = {c.chave for c in decl.campos} | {s.local for s in decl.subtabelas}
-    desconhecidos = sorted(set(valor) - conhecidos)
-    # O item que a mensagem nomeia: o primeiro campo de identificação que o item traz.
-    quem = next((f" ({valor[k]})" for k in G.CAMPOS_DE_IDENTIFICACAO
-                 if isinstance(valor.get(k), str) and valor[k]), "")
-    onde_item = f"{onde}{quem}"
-    calculados = [x for x in desconhecidos if x in decl.calculados]
-    if calculados:
-        raise ProtocoloInvalido(decl, f"{onde_item}: campo calculado `{calculados[0]}` — "
-                                      f"{decl.calculados[calculados[0]]}; retirá-lo", doc)
-    retirados = [x for x in desconhecidos if x in decl.retirados]
-    if retirados:
-        raise ProtocoloInvalido(decl, f"{onde_item}: campo retirado `{retirados[0]}` — "
-                                      f"{decl.retirados[retirados[0]]}; retirá-lo", doc)
-    if desconhecidos:
-        raise ProtocoloInvalido(decl, f"{onde_item}: campo desconhecido {desconhecidos} "
-                                      f"(admitidos: {sorted(conhecidos)})", doc)
-    for c in decl.campos:
-        if c.chave not in valor:
-            if c.exigido:
-                raise ProtocoloInvalido(c, f"{onde_item}: falta o campo obrigatório "
-                                           f"`{c.chave}`", doc)
-            continue
-        v = valor[c.chave]
-        if not c.aceita(v):
-            raise ProtocoloInvalido(c, f"{onde_item}: `{c.chave}` não é {c.tipo_valor} "
-                                       f"({v!r})", doc)
-        if c.dominio and isinstance(v, str) and c.tipo_valor == "texto" \
-                and v not in c.dominio:
-            raise ProtocoloInvalido(c, f"{onde_item}: `{c.chave}` = {v!r} fora do domínio; "
-                                       f"admitidos: {list(c.dominio)}", doc)
-        if c.dominio and c.tipo_valor == "lista de textos":
-            fora = [x for x in v if x not in c.dominio]
-            if fora:
-                raise ProtocoloInvalido(c, f"{onde_item}: `{c.chave}` com {fora} fora do "
-                                           f"domínio; admitidos: {list(c.dominio)}", doc)
-    for s in decl.subtabelas:
-        _valida_presenca(s, valor.get(s.local), f"{onde}.{s.local}" if onde else s.local,
-                         doc)
-
-
-def _valida_presenca(decl, valor, onde, doc):
-    """Tabela única ou lista de tabelas: presença, quantidade mínima e cada item."""
-    if valor is None:
-        if decl.exigido:
-            raise ProtocoloInvalido(decl, f"falta {decl.rotulo}", doc)
-        return
-    if decl.multipla:
-        if not isinstance(valor, list) or not all(isinstance(x, dict) for x in valor):
-            raise ProtocoloInvalido(decl, f"{onde}: não é lista de tabelas "
-                                          f"({decl.rotulo})", doc)
-        if len(valor) < decl.minimo:
-            raise ProtocoloInvalido(decl, f"{onde}: {len(valor)} item(ns); exige ao menos "
-                                          f"{decl.minimo}", doc)
-        for i, item in enumerate(valor, 1):
-            _valida_tabela(decl, item, f"{onde}[{i}]", doc)
-    else:
-        _valida_tabela(decl, valor, onde, doc)
-
-
-def valida_esquema(dado, doc, raiz=G.T_RAIZ):
-    """O esquema fechado de um arquivo TOML: raiz, tabelas e campos."""
-    tabelas = [t for t in G.ELEMENTOS if isinstance(t, G.TabelaFonte)
-               and t.documento == raiz.documento and t.pai is None and t is not raiz]
-    conhecidos = {c.chave for c in raiz.campos} | {t.chave for t in tabelas}
-    desconhecidos = sorted(set(dado) - conhecidos)
-    if desconhecidos:
-        raise ProtocoloInvalido(raiz, f"chave desconhecida {desconhecidos} (admitidas: "
-                                      f"{sorted(conhecidos)})", doc)
-    _valida_tabela(raiz, {k: v for k, v in dado.items() if k in
-                          {c.chave for c in raiz.campos}}, "", doc)
-    for t in tabelas:
-        _valida_presenca(t, dado.get(t.chave), t.chave, doc)
-
-
-# ------------------------------------------------------------------ validações da fonte
 def _verificacao(item, nome, tabela, sondagens, doc):
     """Situação de um elemento ou regra: com `sondagem`, a sondagem existe e o lista, e a
     situação não se declara (é calculada); sem ela, a situação se declara, sem `medicao`,
@@ -399,6 +316,8 @@ def _leitura_inconclusiva(sd, s, doc):
                                                     f"(estado \"nao_verificado\")", doc)
 
 
+
+
 _TOKEN_RELACAO = re.compile(r"\s*(?:(R\d+)|(\d+)|([<>=!]+)|(\S))")
 
 
@@ -516,6 +435,7 @@ def transformacao_com_expressao(c, onde, doc):
                                     f"`expressao`", doc)
 
 
+
 def _valida_consultas_de_sondagem(sondagens, d, por_faceta, prox, doc):
     """A camada da consulta de sondagem que depende só da fonte e do protocolo: `texto` ou
     `expressao`, exclusivos (ou só `sementes = true`); transformações só com `expressao` e
@@ -601,55 +521,6 @@ def _valida_consultas_de_sondagem(sondagens, d, por_faceta, prox, doc):
                                             f"({sorted(por_faceta)})", doc)
 
 
-def _valida_adaptador(dado, nomes, doc):
-    """Capacidades de `[adaptador]`: cada uma aponta um elemento existente de `[[sintaxe]]`
-    ou de `[[regras_de_montagem]]` (o esquema fechado já exigiu `elemento` e recusou
-    `estado` declarado)."""
-    for cap, item in (dado.get("adaptador") or {}).items():
-        if cap not in G.CAPACIDADES:
-            continue                    # o esquema fechado já reprovou
-        elemento_existente(cap, item["elemento"], nomes, doc)
-
-
-def elemento_existente(cap, elemento, nomes, doc):
-    """O elemento que sustenta a capacidade existe. Nomeada para que o autoteste a desligue."""
-    if elemento not in nomes:
-        raise ProtocoloInvalido(G.T_ADAPTADOR_CAPACIDADES[cap],
-                                f"{cap!r}: `elemento` {elemento!r} não existe em [[sintaxe]] "
-                                f"nem em [[regras_de_montagem]]", doc)
-
-
-def capacidades_calculadas(dado, situacao, sondagem_de):
-    """{capacidade: {estado, elemento, situacao, sondagem}}: o estado de cada capacidade,
-    calculado da situação do elemento que a sustenta."""
-    saida = {}
-    for cap, item in (dado.get("adaptador") or {}).items():
-        el = item["elemento"]
-        sit = situacao[el]
-        saida[cap] = {"estado": G.ESTADO_DA_SITUACAO[sit], "elemento": el, "situacao": sit,
-                      "sondagem": sondagem_de.get(el)}
-    return saida
-
-
-def _forma_do_texto(texto, onde, doc):
-    """Título de qualquer nível e a linha `- Execução:` reprovam, fora de bloco de código
-    cercado, nomeando o lugar e a linha: os títulos do procedimento são gerados."""
-    cercado = False
-    for n, linha in enumerate(linhas_da_prosa(texto), 1):
-        if linha.strip().startswith("```"):
-            cercado = not cercado
-            continue
-        if cercado:
-            continue
-        if re.match(r"^#{1,6}\s", linha):
-            raise ProtocoloInvalido(G.FR_PROSA, f"{onde}, linha {n}: título "
-                                                f"{linha.strip()[:60]!r} quebraria o "
-                                                f"esqueleto: o título é gerado", doc)
-        if linha.strip().startswith(G.LINHA_EXECUCAO):
-            raise ProtocoloInvalido(G.FR_PROSA, f"{onde}, linha {n}: a linha "
-                                                f"`{G.LINHA_EXECUCAO}` só vem da fonte "
-                                                f"(`[execucao] forma`)", doc)
-
 
 def semente_na_prosa(texto, sementes, sigla, onde, doc):
     """A prosa cita semente só pelo marcador `{semente:DOI}`: o DOI, normalizado, tem de ser
@@ -712,76 +583,6 @@ def _valida_prosa(prosa, sementes, sigla, doc):
         semente_na_prosa(texto, sementes, sigla, onde, doc)
     return prosa
 
-
-def _valida_variantes(variantes, escada, sintaxe, doc):
-    """Cada variante: título único, degrau da escada do protocolo e da classe (só nas classes
-    que o exigem), disparo da classe, categoria do degrau sustentada na base e forma sem
-    título. O tipo e o domínio dos campos já vêm do esquema."""
-    T = G.T_VARIANTES
-    degraus = {x["degrau"]: x for x in (escada or [])}
-    sustentadas = {s["categoria"] for s in sintaxe if s["situacao"] != "inexistente"}
-    titulos = []
-    for v in variantes:
-        onde = f"variante {v['titulo']!r}"
-        if v["titulo"] in titulos:
-            raise ProtocoloInvalido(T, f"{onde}: `titulo` repetido", doc)
-        titulos.append(v["titulo"])
-        classe, degrau = v["classe"], v.get("degrau")
-        admitidos = G.DISPAROS_DA_CLASSE[classe]
-        if v["disparo"] not in admitidos:
-            raise ProtocoloInvalido(T, f"{onde}: `disparo` {v['disparo']!r} incoerente com a "
-                                       f"classe {classe!r}; admitidos: {list(admitidos)}", doc)
-        if classe not in G.CLASSES_COM_DEGRAU:
-            if degrau is not None:
-                raise ProtocoloInvalido(T, f"{onde}: `degrau` proibido na classe {classe!r}",
-                                        doc)
-        else:
-            da_classe = [k for k, x in degraus.items() if x["classe"] == classe]
-            if degrau is None:
-                raise ProtocoloInvalido(T, f"{onde}: falta o `degrau`, exigido na classe "
-                                           f"{classe!r}; admitidos: {da_classe}", doc)
-            if escada is None:
-                raise ProtocoloInvalido(T, f"{onde}: `degrau` {degrau!r} sem escada: "
-                                           f"`[protocolo] revocacao` não traz a "
-                                           f"'{G.T_R_ESCADA.exibicao}'", doc)
-            if degrau not in da_classe:
-                raise ProtocoloInvalido(T, f"{onde}: `degrau` {degrau!r} fora da escada da "
-                                           f"classe {classe!r}; admitidos: {da_classe}", doc)
-            categoria = degraus[degrau]["categoria"]
-            if categoria not in sustentadas:
-                raise ProtocoloInvalido(T, f"{onde}: degrau {degrau!r} exige a categoria "
-                                           f"{categoria!r}, sem elemento em [[sintaxe]] com "
-                                           f"situação diferente de `inexistente`", doc)
-        _forma_do_texto(v["forma"], f"{onde}, `forma`", doc)
-    return variantes
-
-
-def _plural(cobertura, idiomas_base, doc):
-    """{idioma: valor} do plural, único ou por idioma."""
-    plural = cobertura["plural"]
-    dominio = G.D_PLURAL_F.dominio
-    if isinstance(plural, str):
-        if plural not in dominio:
-            raise ProtocoloInvalido(G.D_PLURAL_F, f"plural {plural!r} fora do domínio; "
-                                                  f"admitidos: {list(dominio)}", doc)
-        return {i: plural for i in idiomas_base}
-    fora = {k: v for k, v in plural.items() if v not in dominio}
-    if fora:
-        raise ProtocoloInvalido(G.D_PLURAL_F, f"plural {fora} fora do domínio; admitidos: "
-                                              f"{list(dominio)}", doc)
-    faltam = [i for i in idiomas_base if i not in plural]
-    if faltam:
-        raise ProtocoloInvalido(G.D_PLURAL_F, f"plural sem valor para {faltam}", doc)
-    return {i: plural[i] for i in idiomas_base}
-
-
-def _teto(valor, doc):
-    if valor == G.TETO_NENHUM:
-        return None
-    if isinstance(valor, int) and valor > 0:
-        return valor
-    raise ProtocoloInvalido(G.D_TETO_F, f"teto {valor!r} não é inteiro positivo de "
-                                        f"caracteres nem {G.TETO_NENHUM!r}", doc)
 
 
 def _categorias_minimas(sintaxe, doc):
@@ -942,10 +743,11 @@ def le_fonte(ctx, d, sigla, sem_pendente=True):
                                 documento(sigla, f"{pasta}/{G.arquivo(papel)}")) from None
 
 
+
 def _quadro_da_base(d, dado):
     """{faceta: termos do quadro normalizados, com as formas de número}, nos idiomas que a base
     declara para a faceta."""
-    from .leitura import LINHAS                                     # noqa: PLC0415
+    from ..leitura import LINHAS                                     # noqa: PLC0415
     saida = {}
     for f in d["tabelas"]:
         conj = set()
@@ -962,8 +764,8 @@ def _valida_formas_e_listas(ctx, d, dado, facetas, doc):
     termo de `[[radical]]`, `[[subconjuntos]]` e `[[reducao]]` é termo do quadro da faceta, nos
     idiomas que a base declara, forma de número de um deles ou forma da base declarada.
     Devolve {(faceta, forma normalizada): tabela} das formas da base."""
-    from .flexao import Indecidivel, formas, le_excecoes            # noqa: PLC0415
-    from .leitura import LINHAS                                     # noqa: PLC0415
+    from ..flexao import Indecidivel, formas, le_excecoes            # noqa: PLC0415
+    from ..leitura import LINHAS                                     # noqa: PLC0415
     exc = le_excecoes(ctx)
     quadro = _quadro_da_base(d, dado)
     com_numero = {}

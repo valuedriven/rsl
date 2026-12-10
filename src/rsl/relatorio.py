@@ -6,7 +6,7 @@ from . import config as _config
 from .integracoes.zotero.copia import origem_das_sementes
 from .config import rotulo
 from .erros import ProtocoloInvalido
-from .derivado import forma_execucao
+from .adaptadores import forma_execucao
 from .leitura import endereco, referencia
 from .saida import Saida
 

@@ -20,13 +20,18 @@ from ..dados import (problemas_citacoes_execucoes,
                      problemas_citacoes_sondagens, problemas_sondagens_registradas)
 from ..erros import ErroRSL
 from ..flexao import Indecidivel, le_excecoes, orfas, plural_por_regra
-from ..fonte import le_fonte
-from ..procedimentos import (Composicao, _ensaio_derivacoes, _ensaio_flexoes, gera,
-                             gera_base, imprime_sondagem, inicia, problemas_igualdade)
+from ..adaptadores import (Composicao, _ensaio_derivacoes, _ensaio_flexoes, composicao_da_base,
+                           gera, gera_base, imprime_sondagem, inicia, le_fonte,
+                           problemas_igualdade, roteiro, roteiro_da_sondagem,
+                           texto_procedimento, variantes_previstas)
 from ..saida import Saida
 from .. import dados as DA
-from .. import fonte as F
-from .. import procedimentos as PR
+from ..adaptadores import pasta as F
+from ..adaptadores import capacidades as CA
+from ..adaptadores import composicao as CO
+from ..adaptadores import composicao as PC
+from ..adaptadores import inicio as IN
+from ..adaptadores import procedimento as PR
 from .. import sondagens as SO
 from ..sondagens import registra
 from .fontes import (base_com, com_arquivos, com_fonte, divide, fonte_de,
@@ -139,7 +144,10 @@ def fonte(ctx, g):
         if desliga is None:
             return
         funcao, substituta = desliga if isinstance(desliga, tuple) else (desliga, _nada)
-        cod2, texto2 = _desligada(F, funcao, substituta, lambda: le_fonte(cx, d, alvo))
+        # `elemento_existente` e `_forma_do_texto` são chamados de dentro de `capacidades`;
+        # as demais validações, de dentro de `pasta`.
+        modulo = CA if funcao in ("elemento_existente", "_forma_do_texto") else F
+        cod2, texto2 = _desligada(modulo, funcao, substituta, lambda: le_fonte(cx, d, alvo))
         g.testa(f"com `{funcao}` desligada, o caso falharia: {nome} [{alvo}]",
                 not reprova(cod2, texto2), f"{cod2} — {texto2[-160:]}")
 
@@ -436,14 +444,14 @@ def fonte(ctx, g):
     # Contraprova sem gravar: com a recusa desligada, a leitura do protocolo segue até a
     # gravação, que a substituta de `cria_pasta_atomica` intercepta.
     gravou = []
-    original = PR.cria_pasta_atomica
-    PR.cria_pasta_atomica = lambda pasta_, textos_: gravou.append(pasta_)
+    original = IN.cria_pasta_atomica
+    IN.cria_pasta_atomica = lambda pasta_, textos_: gravou.append(pasta_)
     try:
-        cod, texto = _desligada(PR, "_base_no_protocolo", _nada,
+        cod, texto = _desligada(IN, "_base_no_protocolo", _nada,
                                 lambda: inicia(ctx, "base-inexistente-autoteste",
                                                saida=lambda *_: None))
     finally:
-        PR.cria_pasta_atomica = original
+        IN.cria_pasta_atomica = original
     g.testa("com `_base_no_protocolo` desligada, o caso falharia: `iniciar` de base fora do "
             "protocolo", cod != U, f"{cod} — {texto[-120:]}")
     with tempfile.TemporaryDirectory() as tmp:
@@ -484,12 +492,12 @@ def fonte(ctx, g):
                 cod3 == U and "já existe" in texto3 and f"{tmp}/{alvo}" in texto3,
                 texto3[-120:])
         gravou = []
-        PR.cria_pasta_atomica = lambda pasta_, textos_: gravou.append(pasta_)
+        IN.cria_pasta_atomica = lambda pasta_, textos_: gravou.append(pasta_)
         try:
-            cod4, texto4 = _desligada(PR, "_fonte_inexistente", _nada,
+            cod4, texto4 = _desligada(IN, "_fonte_inexistente", _nada,
                                       lambda: inicia(cx, alvo, saida=lambda *_: None))
         finally:
-            PR.cria_pasta_atomica = original
+            IN.cria_pasta_atomica = original
         g.testa(f"com `_fonte_inexistente` desligada, o caso falharia: `iniciar` "
                 f"sobrescreveria a pasta existente [{alvo}]", cod4 != U and bool(gravou),
                 f"{cod4} {gravou}")
@@ -813,7 +821,7 @@ def geracao(ctx, g):
                 cod == P and "'frase'" in texto and "[composicao] aspas" in texto
                 and (item_f.get("sondagem") or "sem sondagem") in texto
                 and "Nada foi gravado" in texto, f"{cod.name} {texto[-200:]}")
-        cod2, texto2 = _desligada(PR, "_exige_capacidade", _nada,
+        cod2, texto2 = _desligada(CO, "_exige_capacidade", _nada,
                                   lambda: gera_base(cx_q, d, base_q))
         g.testa(f"com o bloqueio desligado, o caso das aspas sem lastro falharia [{base_q}]",
                 cod2 == Saida.OK, f"{cod2} {texto2[-120:]}")
@@ -1756,8 +1764,6 @@ def _tokens(texto):
 def referencias(ctx, g):
     """Consulta por referência (`expressao`): a recusa na leitura da fonte, a resolução na
     composição e o texto resolvido no registro. As bases vêm da estrutura das fontes."""
-    from .. import fonte as FO
-    from .. import procedimentos as PR
     from .. import sondagens as SO
     d = ctx.protocolo()
 
@@ -1779,7 +1785,7 @@ def referencias(ctx, g):
 
     def compoe(sigla, dado, classe=None):
         cx = com_fonte(ctx, sigla, dado)
-        return lambda: (classe or PR.Composicao)(cx, d, le_fonte(cx, d, sigla))
+        return lambda: (classe or PC.Composicao)(cx, d, le_fonte(cx, d, sigla))
 
     def reprova(nome, funcao, trechos, sigla):
         cod, texto = _codigo(funcao)
@@ -1866,13 +1872,13 @@ def referencias(ctx, g):
         cod, texto = _codigo(le(*b3))
         g.testa(f"consulta literal comum não reprova [{s3}]", cod == Saida.OK, texto[-120:])
         # Conferência de marcas desligada: a consulta em prosa passaria (o caso falharia).
-        original = FO.marcas_de_referencia
-        FO.marcas_de_referencia = lambda *a: []
+        original = F.marcas_de_referencia
+        F.marcas_de_referencia = lambda *a: []
         try:
             cod, _ = _codigo(le(*prosa(f"o bloco de {d['executada']} no "
                                        f"{G.LOCUCAO_REFERENCIA}")))
         finally:
-            FO.marcas_de_referencia = original
+            F.marcas_de_referencia = original
         g.testa(f"com a conferência de marcas desligada, a consulta em prosa passa (o caso "
                 f"falharia) [{s3}]", cod == Saida.OK, cod.name)
 
@@ -1899,7 +1905,7 @@ def referencias(ctx, g):
     # Strings alteradas: o bloco da sondagem acompanha a composição, sem edição da fonte.
     marca = "zzstringalterada"
 
-    class Alterada(PR.Composicao):
+    class Alterada(PC.Composicao):
         def _parte(self, fid, campo_q):
             p = super()._parte(fid, campo_q)
             return dict(p, termos=list(p["termos"]) + [marca])
@@ -1975,7 +1981,7 @@ def referencias(ctx, g):
                 controle != teste and teste.count(op) == 1
                 and teste.replace(op, " AND ") == controle, f"{controle[:80]}")
 
-        class SemEfeito(PR.Composicao):
+        class SemEfeito(PC.Composicao):
             def _ancoras(self, partes, sem_proximidade=False, distancia=None):
                 return super()._ancoras(partes, False, distancia)
         reprova("com a composição que ignora `sem_proximidade`, a transformação sem efeito",
@@ -1986,7 +1992,7 @@ def referencias(ctx, g):
             x["cobertura"]["teto"] = max(len(c["texto"]) for e in comp5.expressoes.values()
                                          for c in e["consultas"])
 
-        class Alonga(PR.Composicao):
+        class Alonga(PC.Composicao):
             # Só a consulta `sem_proximidade` se alonga: o caso mede a dela.
             def _transformada(self, ident, onde, sem_prox, *a):
                 t = super()._transformada(ident, onde, sem_prox, *a)
@@ -2009,7 +2015,7 @@ def referencias(ctx, g):
 
         def confere_metades(classe=None):
             comp6 = compoe(*b6, classe=classe)()
-            termos = [PR.literal(t, comp6.aspas) for t in comp6.strings[fid]["termos"]]
+            termos = [PC.literal(t, comp6.aspas) for t in comp6.strings[fid]["termos"]]
             inteira = comp6.expressoes[e6]["consultas"][0]["texto"]
             da = [[t for t in _tokens(comp6.sondagens[sd6][partes[n]]["texto"]) if t in termos]
                   for n in sorted(partes)]
@@ -2019,7 +2025,7 @@ def referencias(ctx, g):
         g.testa(f"`metade`: a união das partes é a string da faceta {fid}, em ordem [{s6}]",
                 confere_metades())
 
-        class SemMetade(PR.Composicao):
+        class SemMetade(PC.Composicao):
             def _transformada(self, ident, onde, sem_prox, metade, *resto):
                 return super()._transformada(ident, onde, sem_prox, None, *resto)
         g.testa(f"com a `metade` desligada, a conferência das partes falha [{s6}]",
@@ -2044,7 +2050,7 @@ def referencias(ctx, g):
                     op7, f" {p7['operador']}/{c7['distancia']} ")
                 and f"distância {c7['distancia']}" in r7["origem"], r7["origem"])
 
-        class SemDistancia(PR.Composicao):
+        class SemDistancia(PC.Composicao):
             def _ancoras(self, partes, sem_proximidade=False, distancia=None):
                 return super()._ancoras(partes, sem_proximidade, None)
         reprova("com a composição que ignora `distancia`, a transformação sem efeito",
@@ -2099,7 +2105,7 @@ def referencias(ctx, g):
             comp = compoe(*b9, classe=classe)()
             r = comp.sondagens[sd9][k9]
             ancora = comp.fonte["composicao"][d["facetas"][0]["id"]]
-            grupo9 = PR.grupo(termos9, ancora["campo"], ancora["forma"], comp.aspas)
+            grupo9 = PC.grupo(termos9, ancora["campo"], ancora["forma"], comp.aspas)
             filtros = [x for x in comp.clausulas if x in r["texto"]]
             pos_f = min((r["texto"].index(x) for x in filtros), default=len(r["texto"]))
             return (f" AND {grupo9}" in r["texto"]
@@ -2110,7 +2116,7 @@ def referencias(ctx, g):
         g.testa(f"`restricao`: grupo no campo das âncoras, antes dos filtros, marcado fora do "
                 f"protocolo [{s9}]", ok9, r9["origem"])
 
-        class SemRestricao(PR.Composicao):
+        class SemRestricao(PC.Composicao):
             def _texto(self, ancoras, outros, sem_proximidade=False, distancia=None,
                        restricao=None, sementes=None):
                 return super()._texto(ancoras, outros, sem_proximidade, distancia, None,
@@ -2118,7 +2124,7 @@ def referencias(ctx, g):
         g.testa(f"com a `restricao` desligada, a conferência do grupo falha [{s9}]",
                 not confere_restricao(SemRestricao)[0])
 
-        class SemMarca(PR.Composicao):
+        class SemMarca(PC.Composicao):
             def resolve(self, sd_, k_, c):
                 r = super().resolve(sd_, k_, c)
                 return dict(r, origem=(r["origem"] or "").replace(G.MARCA_FORA_DO_PROTOCOLO,
@@ -2178,7 +2184,7 @@ def referencias(ctx, g):
         g.testa(f"registro grava o texto resolvido de {alvo}, não a referência [{sigla}]",
                 texto_reg == bloco, f"{(texto_reg or '')[:80]!r}")
 
-        class Referencia(PR.Composicao):
+        class Referencia(PC.Composicao):
             def resolve(self, sd_, k_, c):
                 r = super().resolve(sd_, k_, c)
                 return dict(r, texto=c.get("expressao") or r["texto"])
@@ -2198,15 +2204,13 @@ def restricao_as_sementes(ctx, g):
     arquivo de sementes alterado, o texto resolvido no registro e cada recusa dos
     requisitos "Restrição às sementes sem lastro reprova" e "Forma da consulta com sementes
     reprova". Cada caso se prova com a composição ou a recusa desligada."""
-    from .. import fonte as FO
-    from .. import procedimentos as PR
     from .. import sondagens as SO
     d = ctx.protocolo()
 
     def compoe(sigla, dado, protocolo=None, classe=None):
         protocolo = d if protocolo is None else protocolo
         cx = com_fonte(ctx, sigla, dado)
-        return (classe or PR.Composicao)(cx, protocolo, le_fonte(cx, protocolo, sigla),
+        return (classe or PC.Composicao)(cx, protocolo, le_fonte(cx, protocolo, sigla),
                                          lastro=False)
 
     def leitura(sigla, dado, protocolo=None):
@@ -2241,7 +2245,7 @@ def restricao_as_sementes(ctx, g):
     c0 = dado0["sondagens"][i0]["consultas"][k0]
     modelo = dado0["composicao"]["doi"]
     esperadas = [s for s in d["sementes"] if sigla in s["bases"]]
-    grupo0, incluidas0, sem_doi0 = PR.grupo_de_dois(modelo, esperadas)
+    grupo0, incluidas0, sem_doi0 = PC.grupo_de_dois(modelo, esperadas)
     if not incluidas0:
         g.falha("mutação não aplicada: nenhuma semente esperada na base tem DOI")
         return
@@ -2266,7 +2270,7 @@ def restricao_as_sementes(ctx, g):
             and "restrição às sementes" in (r1["origem"] or "")
             and all(s["id"] in r1["origem"] for s in incluidas0), r1["origem"])
 
-    class SemGrupo(PR.Composicao):
+    class SemGrupo(PC.Composicao):
         def _texto(self, ancoras, outros, sem_proximidade=False, distancia=None,
                    restricao=None, sementes=None):
             return super()._texto(ancoras, outros, sem_proximidade, distancia, restricao,
@@ -2306,7 +2310,7 @@ def restricao_as_sementes(ctx, g):
                and F._doi.normaliza(s["doi"]) not in citados)
     doi_antigo = str(sem["doi"]).strip()
     sem.pop("doi", None)
-    grupo3, _, sem3 = PR.grupo_de_dois(
+    grupo3, _, sem3 = PC.grupo_de_dois(
         modelo, [s for s in d3["sementes"] if sigla in s["bases"]])
 
     def confere_sem_doi(classe=None):
@@ -2318,7 +2322,7 @@ def restricao_as_sementes(ctx, g):
             confere_sem_doi() and [s["id"] for s in sem3] == [sem["id"]],
             "grupo ou origem sem a marca")
 
-    class IncluiSemDoi(PR.Composicao):
+    class IncluiSemDoi(PC.Composicao):
         def _grupo_das_sementes(self, sd_, k_):
             texto, incl, fora = super()._grupo_das_sementes(sd_, k_)
             if fora:
@@ -2341,7 +2345,7 @@ def restricao_as_sementes(ctx, g):
             novo["doi"] in r4["texto"] and novo["id"] in (r4["origem"] or ""),
             (r4["origem"] or "")[-100:])
 
-    class CongeladaSeeds(PR.Composicao):
+    class CongeladaSeeds(PC.Composicao):
         def _grupo_das_sementes(self, sd_, k_):
             return grupo0, incluidas0, sem_doi0
     r4c = compoe(sigla, dado1, d4, CongeladaSeeds).sondagens[sd0][k0]
@@ -2354,7 +2358,7 @@ def restricao_as_sementes(ctx, g):
     g.testa(f"registro grava o texto resolvido com o grupo das sementes [{sigla}]",
             texto_reg == r1["texto"], f"{(texto_reg or '')[-100:]!r}")
 
-    class SemResolucao(PR.Composicao):
+    class SemResolucao(PC.Composicao):
         def resolve(self, sd_, k_, c):
             r = super().resolve(sd_, k_, c)
             return dict(r, texto="grupo das sementes") if (sd_ == sd0
@@ -2380,7 +2384,7 @@ def restricao_as_sementes(ctx, g):
         g.testa(f"reprovou (PROTOCOLO_ILEGIVEL): {nome} [{sigla}]",
                 cod == P and not faltam,
                 f"{cod.name}, faltou {faltam} — {texto[-140:]}")
-        cod_d, _ = _desligada(FO, desliga, _nada, le_mutado(c_nova))
+        cod_d, _ = _desligada(F, desliga, _nada, le_mutado(c_nova))
         g.testa(f"com `{desliga}` desligada, o caso falharia: {nome} [{sigla}]",
                 cod_d == Saida.OK, cod_d.name)
 
@@ -2417,7 +2421,7 @@ def restricao_as_sementes(ctx, g):
                                  (xn["sondagens"][0]["id"], "sementes", "doi")),
                 f"{cod.name} {texto[-140:]}")
 
-        class IgnoraSemModelo(PR.Composicao):
+        class IgnoraSemModelo(PC.Composicao):
             def _grupo_das_sementes(self, sd_, k_):
                 return "(DOI(autoteste))", [], []
         cod_d, _ = _codigo(lambda: compoe(sn, xn, classe=IgnoraSemModelo))
@@ -2439,11 +2443,11 @@ def restricao_as_sementes(ctx, g):
             cod == P and sd0 in texto and "nenhuma semente" in texto,
             f"{cod.name} {texto[-140:]}")
 
-    class SemRecusaVazia(PR.Composicao):
+    class SemRecusaVazia(PC.Composicao):
         def _grupo_das_sementes(self, sd_, k_):
             esperadas_ = [s for s in self.d.get("sementes", [])
                           if self.fonte["sigla"] in s["bases"]]
-            return PR.grupo_de_dois(self.fonte.get("doi"), esperadas_)
+            return PC.grupo_de_dois(self.fonte.get("doi"), esperadas_)
     cod_d, _ = _codigo(lambda: compoe(sigla, dado5, d5, SemRecusaVazia))
     g.testa(f"com a recusa do grupo vazio desligada, o caso falharia [{sigla}]",
             cod_d != P, cod_d.name)

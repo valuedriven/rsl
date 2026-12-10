@@ -1,15 +1,17 @@
 """O derivado de cada base: a estrutura que as conferências e a busca leem.
 
-O derivado vem da fonte do procedimento de busca (`fonte.py`) e da composição dos blocos
-(`procedimentos.py`), e nunca do markdown gerado, que se confere só por igualdade. O campo e
+O derivado vem da fonte do procedimento de busca (`pasta.py`) e da composição dos blocos
+(`composicao.py`), e nunca do markdown gerado, que se confere só por igualdade. O campo e
 o filtro de cada bloco vêm de `[composicao]` e de `[[criterios]]`: nada aqui reconhece campo
 nem filtro pelo texto.
 """
 
-from . import gramatica as G
-from .erros import ProtocoloInvalido
-from .fonte import le_fonte
-from .memo import digest
+from .. import gramatica as G
+from ..erros import ProtocoloInvalido
+from ..memo import digest
+from .composicao import Composicao
+from .pasta import le_fonte
+
 
 MODOS_EXECUCAO = G.FORMAS_EXECUCAO
 MODO_CURADA = "curada"
@@ -74,7 +76,6 @@ def base_derivada(ctx, d, sigla, flexao=True, composicao=None, memo=None):
 
 
 def _constroi_base(ctx, d, sigla, flexao, composicao):
-    from .procedimentos import Composicao                           # noqa: PLC0415
     b = base_de(d, sigla)
     fonte = le_fonte(ctx, d, sigla)
     comp = (composicao or Composicao)(ctx, d, fonte, flexao=flexao)

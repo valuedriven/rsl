@@ -990,7 +990,7 @@ def orientacao(ctx, g):
 
     # Ponta a ponta: o termo da STR retirado da lista de uma base chega a `problemas_bases`
     # com o tipo "fora da lista" e a sigla, e a orientação nomeia a estratégia da base.
-    from ..derivado import base_derivada                           # noqa: PLC0415
+    from ..adaptadores import base_derivada                           # noqa: PLC0415
     from ..flexao import le_excecoes                               # noqa: PLC0415
     from ..cobertura import cobertura_base                         # noqa: PLC0415
     d = ctx.protocolo()
