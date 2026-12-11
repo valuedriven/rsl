@@ -401,8 +401,10 @@ def _protocolo_em_outra_copia(ctx, g):
     from ..contexto import Contexto                                 # noqa: PLC0415
     cfg = ctx.config
     chave = "expressoes"
-    # A cópia fica na pasta do protocolo (a pasta é fechada) e sai ao fim, ocorra o que ocorrer.
-    copia = C.RAIZ / cfg.valor("protocolo.pasta") / "expressoes_copia_autoteste.toml"
+    # A cópia fica num diretório temporário, fora das pastas das entidades, que outros grupos
+    # leem ao mesmo tempo; o diretório sai ao fim, ocorra o que ocorrer.
+    tmp = tempfile.TemporaryDirectory(prefix="rsl-copia-")
+    copia = pathlib.Path(tmp.name) / "expressoes_copia_autoteste.toml"
     marca = "# marca do autoteste: arquivo do protocolo em outra cópia\n"
     try:
         copia.write_text(marca + cfg.arquivos_do_protocolo()[chave].read_text(encoding="utf-8"),
@@ -423,4 +425,4 @@ def _protocolo_em_outra_copia(ctx, g):
                 "outra cópia", f"{chave} {C.relativo(copia)}" in texto,
                 f"{[l for l in texto.splitlines() if 'protocolo:' in l][:1]}")
     finally:
-        copia.unlink(missing_ok=True)
+        tmp.cleanup()

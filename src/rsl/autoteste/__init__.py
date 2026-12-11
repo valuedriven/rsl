@@ -353,7 +353,18 @@ def grupos():
          registros.casos),
         ("direção das dependências: `termos` não importa `coerencia`", "validacao",
          direcao.casos),
-        ("gramática do protocolo", "gramatica", gramatica.casos),
+        ("gramática do protocolo: registro de consultas", "gramatica",
+         gramatica.casos_consultas),
+        *((f"gramática do protocolo: TOML da estratégia, parte {k + 1}", "gramatica", f)
+          for k, f in enumerate(gramatica.casos_toml_estrategia)),
+        ("gramática do protocolo: TOML dos termos", "gramatica", gramatica.casos_toml_termos),
+        ("gramática do protocolo: TOML das sondagens", "gramatica",
+         gramatica.casos_toml_sondagens),
+        ("gramática do protocolo: avaliação", "gramatica", gramatica.casos_avaliacao),
+        ("gramática do protocolo: corpus", "gramatica", gramatica.casos_corpus),
+        ("gramática do protocolo: demais elementos", "gramatica", gramatica.casos_genericos),
+        ("gramática do protocolo: contrato de `gramatica mostrar`", "gramatica",
+         gramatica.casos_contrato),
         ("arquivos do protocolo: elementos e conferências", "arquivos-do-protocolo",
          arquivos_protocolo.casos),
         ("gravadores sobre os arquivos do protocolo", "arquivos-do-protocolo",
@@ -580,7 +591,12 @@ def _executa(ctx, a=None):
 
 
 # Nomes dos grupos que custam mais (medidos com `--tempo`), iniciados antes dos demais.
-CAROS = ("gramática do protocolo", "linha esperada pelo aceite do ReT", "configuração",
+CAROS = ("gramática do protocolo: registro de consultas",
+         *(f"gramática do protocolo: TOML da estratégia, parte {k + 1}" for k in range(4)),
+         "gramática do protocolo: TOML dos termos", "gramática do protocolo: TOML das sondagens",
+         "gramática do protocolo: avaliação",
+         "gramática do protocolo: corpus", "gramática do protocolo: demais elementos",
+         "gramática do protocolo: contrato de `gramatica mostrar`", "linha esperada pelo aceite do ReT", "configuração",
          "arquivo de sementes", "indicadores da busca", "panorama e degradação",
          "sondagens por base", "defeitos injetados no protocolo")
 
