@@ -1,6 +1,7 @@
 # Tasks
 
-Pré-condição: a 06 arquivada no `main`.
+Pré-condição: a 06 arquivada no `main`. Ordem recomendada: depois de 07 e 08, antes da 10;
+não é pré-condição.
 
 ## 1. Preparação
 

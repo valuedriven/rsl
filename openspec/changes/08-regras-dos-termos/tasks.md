@@ -1,6 +1,7 @@
 # Tasks
 
-Pré-condição: a 06 arquivada no `main`. Não se toca `gestao/decisoes_metodologicas.md`.
+Pré-condição: a 06 arquivada no `main`. Ordem recomendada: 07 e 08 (em paralelo), depois 09,
+depois 10. Não se toca `gestao/decisoes_metodologicas.md`.
 
 ## 1. Preparação
 
@@ -12,6 +13,10 @@ Pré-condição: a 06 arquivada no `main`. Não se toca `gestao/decisoes_metodol
       - Guardar em `tmp/` as saídas de referência, sem `--gravar` e com os nomes vigentes
         depois da 06, da conferência do protocolo, da conferência dos termos, da validação
         dos termos e da padronização dos termos.
+      - Depois de cada `git merge main` na branch, tirar de novo as saídas de referência no
+        `main` (mesmos comandos, mesma cópia) antes de qualquer comparação: mudança de
+        comportamento que entrou no `main` não é da 08 e não se compara com a referência
+        antiga. Nunca afrouxar a comparação.
 
 ## 2. Regras do QT no pacote `termos`
 

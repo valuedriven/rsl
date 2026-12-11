@@ -1,6 +1,7 @@
 # Tasks
 
-Pré-condição: a 06 arquivada no `main`; 07, 08 e 09 em qualquer ordem.
+Pré-condição: a 06 arquivada no `main`. Ordem recomendada: depois de 07, 08 e 09; não é
+pré-condição.
 
 ## 1. Preparação e deltas
 

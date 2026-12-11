@@ -2,7 +2,7 @@
 
 ## Context
 
-Estado no `main` em 2026-12-11, com a 06 em verificação na branch dela:
+Estado no `main` em 2026-12-11, com a 06 arquivada:
 
 - `config.py` mantém a tabela de chaves retiradas e o mapa das seções que mudaram de lugar,
   aplicados antes do esquema; o esquema de cada seção já recusa chave desconhecida, e a raiz
