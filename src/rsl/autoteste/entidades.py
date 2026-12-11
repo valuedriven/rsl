@@ -14,6 +14,7 @@ from .. import coerencia as CO
 from .. import config as C
 from ..saida import Saida
 from ..arquivos import grava_varios
+from ..termos import consistencia as CN
 from ..termos import registro as R
 from .fontes import com_fonte, fonte_de
 
@@ -120,7 +121,7 @@ def dessincronia(ctx, g):
     nome = lidas[0]["termo_informado"]
 
     def problemas(tabelas):
-        return CO.problemas_sincronia(d, tabelas)
+        return CN.problemas_sincronia(d, tabelas)
     g.testa("dessincronia: os dois arquivos com uma tabela por termo do quadro não reprovam",
             problemas(lidas) == [], f"{problemas(lidas)[:1]}")
     so_consultas = [({**t, "_em": {"consultas"}} if R.chave_de(t) == chave else t)
@@ -168,7 +169,7 @@ def equivale(ctx, g):
         for t in tabelas:
             if R.chave(t["faceta"], t["idioma"], t["termo_informado"]) == R.chave(f["id"], idioma, a):
                 t["equivale"] = [citado]
-        return CO.problemas_equivale(d, tabelas)
+        return CN.problemas_equivale(d, tabelas)
     g.testa("equivale: o termo do quadro, da mesma faceta e de outro idioma, não reprova",
             com(f"{b} ({j})") == [], f"{com(f'{b} ({j})')}")
     achado = com(f"{b} ({i})")

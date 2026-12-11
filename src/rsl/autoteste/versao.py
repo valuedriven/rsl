@@ -17,7 +17,7 @@ from ..dominio.controle_terminologico import (D_MODO, LINHAS, LINHAS_CT, MODO_MA
                                               R_RELACIONADOS, SEM_EQUIVALENTE,
                                               lingua_nativa)
 from ..dominio.questoes import I_FCT
-from ..coerencia import relatos_estruturais
+from ..termos.consistencia import relatos_estruturais
 from ..geracao import diferencas, esperada
 from ..markdown import normaliza_termo
 from ..erros import Uso

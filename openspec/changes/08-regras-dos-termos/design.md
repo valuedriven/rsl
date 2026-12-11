@@ -40,9 +40,9 @@ nenhuma regra. Este inventário deve ser refeito na tarefa 1.1.
 ## Objetivos
 
 - O pacote `termos` é o dono das regras de consistência do QT.
-- `coerencia.py` não importa `termos`.
-- `termos/*` não importa `coerencia`.
-- Nenhum import tardio sobra para contornar esse ciclo.
+- `termos/*` nunca importa `coerencia`. A direção `coerencia` para `termos` é permitida, com
+  import no topo do módulo.
+- Nenhum import tardio sobra para contornar o ciclo.
 
 Fora dos objetivos: mudar qualquer regra ou mensagem; mudar quem chama a conferência dos
 termos, que a 06 define.
@@ -58,9 +58,14 @@ termos, que a 06 define.
    e `termos` passam a importá-lo dali, sem reexportação.
 3. **Sem reexportação em `coerencia`.** Os consumidores (`avaliacao/registro`, a conferência
    dos termos e a do protocolo, depois da 06) passam a chamar o novo módulo diretamente.
-4. **Conferência por construção.** O autoteste passa a reprovar import de `rsl.termos` em
-   `coerencia` e import de `rsl.coerencia` em `rsl.termos`. Isso se demonstra com um módulo
-   sintético para cada direção.
+4. **Conferência por construção, em direção única.** Decisão do pesquisador ao executar a
+   change (2026-12-11): `coerencia` importa `termos.consistencia` (e `termos.registro` e
+   `termos.decisao`, se precisar) no topo do módulo, sem import tardio; `termos/*` nunca
+   importa `coerencia`. O ciclo some; só a direção `termos` para `coerencia` se proíbe. O
+   autoteste passa a reprovar import de `rsl.coerencia` em `rsl.termos`, o que se demonstra
+   com um módulo sintético que o contenha. Por isso `problemas_sincronia` e
+   `problemas_classificacao`, que usam `termos.registro` e `termos.decisao`, ficam do lado
+   de `termos`, em `consistencia`.
 
 ## Riscos / Trade-offs
 

@@ -14,7 +14,8 @@ from . import adaptadores as A
 from . import sondagens as SD
 from . import config as _config
 from .config import relativo
-from .coerencia import Problema, Resultado, imprime_problemas, problemas_bases
+from .achados import Problema, Resultado
+from .coerencia import imprime_problemas, problemas_bases
 from .erros import ProtocoloInvalido
 from .adaptadores import da_base, linhas_da_prosa
 from .markdown import normaliza
