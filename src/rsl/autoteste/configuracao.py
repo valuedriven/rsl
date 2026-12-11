@@ -311,6 +311,7 @@ def casos(ctx, g):
             f"{outra.buscas()}")
     _documentos_ausentes(ctx, g)
     _protocolo_em_outra_copia(ctx, g)
+    _gravacao_no_contexto(ctx, g)
 
 
 def _documentos_ausentes(ctx, g):
@@ -426,3 +427,121 @@ def _protocolo_em_outra_copia(ctx, g):
                 f"{[l for l in texto.splitlines() if 'protocolo:' in l][:1]}")
     finally:
         tmp.cleanup()
+
+
+def _gravacao_no_contexto(ctx, g):
+    """`Contexto.grava`/`grava_varios` com o destino em memória (design da change 12, D4):
+    conferem a base lida da leitura, recusam com `FonteMudou` o arquivo editado — sem contar
+    diferença só de quebra de linha —, preservam o CRLF, gravam vários tudo ou nada e fazem a
+    execução reler o que ela mesma gravou; alvo nunca lido é `RuntimeError` (D2). A
+    demonstração troca por `False` a comparação em `Contexto.grava` (a recusa nunca dispara)
+    e o caso da recusa deixa de reprovar."""
+    from ..contexto import Contexto                                  # noqa: PLC0415
+    from ..erros import FonteMudou                                   # noqa: PLC0415
+    cfg = ctx.config
+    sigla = ctx.protocolo()["bases"][0]["sigla"]
+    chave = "expressoes"
+    alvo = ("protocolo", chave)
+    relativo = cfg.relativo(cfg.caminho(f"protocolo.{chave}"))
+    # Lê primeiro os alvos que os casos vão gravar: o destino em memória parte deles.
+    ctx.arquivos_do_protocolo[chave]
+    ctx.texto_validacao
+    fonte = ctx.fonte_bruta(sigla, cfg.busca(sigla))
+    base = ctx._lidos[alvo]
+    papel_fonte = next(p for p, v in fonte["arquivos"].items() if isinstance(v, str))
+    alvo_fonte = ("fonte", sigla, papel_fonte)
+
+    m = ctx.com_destino_em_memoria()
+    novo = base + "\n# autoteste: gravação simples no contexto\n"
+    m.grava(alvo, novo)
+    g.testa("gravação simples no destino em memória grava e atualiza a base lida",
+            m._destino[alvo] == novo and m._lidos[alvo] == novo,
+            f"{str(m._destino.get(alvo))[-40:]!r}")
+
+    m2 = ctx.com_destino_em_memoria()
+    editado = "# editado pelo pesquisador durante a execução\n"
+    m2._destino[alvo] = editado
+    recusou = None
+    try:
+        m2.grava(alvo, "nada é gravado")
+    except FonteMudou as e:
+        recusou = str(e)
+    g.testa("recusa com edição simulada: FonteMudou nomeia o arquivo relativo e não grava",
+            recusou is not None and relativo in recusou and m2._destino[alvo] == editado,
+            f"{recusou!r}")
+
+    m3 = ctx.com_destino_em_memoria()
+    novo3 = base + "\n# autoteste: CRLF preservado\n"
+    m3.grava(alvo, novo3)
+    m3._destino[alvo] = m3._destino[alvo].replace("\n", "\r\n")   # só a quebra de linha muda
+    m3.grava(alvo, novo3)
+    g.testa("diferença só de quebra de linha não recusa, e o CRLF do arquivo é preservado",
+            m3._destino[alvo] == novo3.replace("\n", "\r\n"),
+            f"{str(m3._destino.get(alvo))[-40:]!r}")
+
+    m4 = ctx.com_destino_em_memoria()
+    m4.grava(alvo, novo3)
+    m4.grava(alvo, novo3 + "# autoteste: segunda gravação\n")
+    g.testa("segunda gravação do mesmo alvo aceita: a execução relê o que ela mesma gravou",
+            m4._destino[alvo] == novo3 + "# autoteste: segunda gravação\n"
+            and m4._lidos[alvo] == novo3 + "# autoteste: segunda gravação\n",
+            f"{str(m4._destino.get(alvo))[-40:]!r}")
+
+    m5 = ctx.com_destino_em_memoria()
+    termos_editados = "# termos editados pelo pesquisador\n"
+    m5._destino["termos"] = termos_editados
+    recusou_varios = None
+    try:
+        m5.grava_varios({"termos": "novo termos", "consultas": "novo consultas"})
+    except FonteMudou as e:
+        recusou_varios = str(e)
+    g.testa("grava_varios tudo ou nada: um alvo editado recusa e nenhum dos dois é gravado",
+            recusou_varios is not None and m5._destino["termos"] == termos_editados
+            and m5._destino["consultas"] == ctx._lidos["consultas"]
+            and m5._lidos["consultas"] == ctx._lidos["consultas"],
+            f"{recusou_varios!r}")
+    m6 = ctx.com_destino_em_memoria()
+    m6.grava_varios({"termos": "termos novos", "consultas": "consultas novas"})
+    g.testa("grava_varios grava os dois alvos quando nenhum mudou",
+            m6._destino["termos"] == "termos novos"
+            and m6._destino["consultas"] == "consultas novas",
+            f"{m6._destino['termos']!r} {m6._destino['consultas']!r}")
+
+    m7 = ctx.com_destino_em_memoria()
+    nao_lido = None
+    try:
+        m7.grava(("fonte", "sigla_autoteste_inexistente", "adaptador"), "x")
+    except RuntimeError as e:
+        nao_lido = str(e)
+    g.testa("gravar alvo nunca lido é RuntimeError (D2, garantia por construção)",
+            nao_lido is not None and "sigla_autoteste_inexistente" in nao_lido,
+            f"{nao_lido!r}")
+
+    mf = ctx.com_destino_em_memoria()
+    novo_f = fonte["arquivos"][papel_fonte] + "\n# autoteste: fonte por sigla e papel\n"
+    mf.grava(alvo_fonte, novo_f)
+    g.testa("fonte de base gravada por sigla e papel, com destino em memória",
+            mf._destino[alvo_fonte] == novo_f and mf._lidos[alvo_fonte] == novo_f,
+            f"{str(mf._destino.get(alvo_fonte))[-40:]!r}")
+
+    # Demonstração (por construção): a recusa só existe porque `grava` confere o destino.
+    # Com a comparação em `Contexto.grava` trocada por `False` — a recusa nunca dispara — o
+    # caso da recusa reprova; a troca é desfeita em seguida.
+    md = ctx.com_destino_em_memoria()
+    md._destino[alvo] = editado
+    original = Contexto._mesmo_texto
+    Contexto._mesmo_texto = staticmethod(lambda lido, corrente: True)
+    aceitou = False
+    try:
+        md.grava(alvo, "nada é gravado")
+        aceitou = True
+    except FonteMudou:
+        pass
+    finally:
+        # O acesso pela classe devolve a função, não o descritor `staticmethod`; sem o
+        # envoltório, a classe ficaria com a comparação como método comum e toda `grava`
+        # seguinte passaria a receber o contexto como argumento.
+        Contexto._mesmo_texto = staticmethod(original)
+    g.testa("com a comparação em `Contexto.grava` trocada por `False` (a recusa nunca "
+            "dispara), o caso da recusa reprova", aceitou,
+            "ainda recusou sem a conferência")

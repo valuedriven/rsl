@@ -11,9 +11,9 @@ nomes: 15 → 12 → 13 → 14).
 
 ## 2. Escrita no `Contexto`, com dois adapters
 
-- [ ] 2.1 `src/rsl/erros.py`: acrescentar `FonteMudou(Reprovado)`, com o caminho relativo do
+- [x] 2.1 `src/rsl/erros.py`: acrescentar `FonteMudou(Reprovado)`, com o caminho relativo do
       arquivo na mensagem. Pronto quando `python3 -c "from rsl.erros import FonteMudou"` roda.
-- [ ] 2.2 `src/rsl/contexto.py`:
+- [x] 2.2 `src/rsl/contexto.py`:
       - guardar o texto de cada alvo na primeira leitura, inclusive em `fonte_bruta`, por
         sigla e papel (design D2);
       - acrescentar `grava(alvo, texto)` e `grava_varios({alvo: texto})` com os alvos de D1;
@@ -23,7 +23,7 @@ nomes: 15 → 12 → 13 → 14).
       - gravar alvo não lido levanta `RuntimeError`.
 
       Pronto quando `--grupo configuracao` e `--grupo dados` aprovam.
-- [ ] 2.3 Novo caso de autoteste em `src/rsl/autoteste/configuracao.py`, registrado em
+- [x] 2.3 Novo caso de autoteste em `src/rsl/autoteste/configuracao.py`, registrado em
       `autoteste/__init__.py` com a chave `configuracao`. Os casos, sobre
       `com_destino_em_memoria`:
       - gravação simples;
@@ -35,7 +35,7 @@ nomes: 15 → 12 → 13 → 14).
 
       Demonstrar que o caso da recusa reprova quando a comparação em `Contexto.grava` é
       trocada por `False`, e desfazer a troca. Pronto quando `--grupo configuracao` aprova.
-- [ ] 2.4 Rodar o autoteste completo e commitar o bloco.
+- [x] 2.4 Rodar o autoteste completo e commitar o bloco.
 
 ## 3. Gravadores do protocolo pelo `Contexto`
 
