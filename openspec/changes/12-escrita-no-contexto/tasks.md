@@ -54,7 +54,7 @@ nomes: 15 → 12 → 13 → 14).
       depois da leitura" passa a usar a edição simulada no destino em memória, sem substituir
       `GE.mudou_desde_a_leitura`. Demonstrar que ele reprova sem a conferência. Pronto quando
       `--grupo arquivos-do-protocolo` aprova.
-- [ ] 3.4 Rodar o autoteste completo e commitar o bloco.
+- [x] 3.4 Rodar o autoteste completo e commitar o bloco.
 
 ## 4. Termos, sondagens e registro das execuções pelo `Contexto`
 
