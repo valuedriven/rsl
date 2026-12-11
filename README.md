@@ -212,7 +212,7 @@ A configuração reprova a chave fora da pasta da sua entidade, a pasta versiona
 temporários, listada no `.gitignore` ou sobreposta a outra, e o cache ou a saída fora dos
 temporários. `projeto validar --configuracao` reprova arquivo ou pasta, dentro da pasta de uma entidade, que não
 seja o de uma chave dela; `projeto validar --configuracao` reprova o caminho escrito fora do `config.toml`,
-inclusive com marcador (`<base>`, `{base}`, `*`) e o de pasta de seção retirada.
+inclusive com marcador (`<base>`, `{base}`, `*`).
 
 **Protocolo** (`[protocolo] pasta`): o que se decide antes de executar.
 
@@ -256,7 +256,7 @@ e regenera-se, nunca o gerado.
 | Chave | O que contém | Quem escreve |
 | --- | --- | --- |
 | `[execucao] buscas` | pasta de cada base (o padrão traz `{sigla}`), fechada, com quatro arquivos de nome fixo e, depois da primeira execução importada, `execucoes.toml`; esquema em `projeto mostrar --gramatica` | ver os arquivos abaixo; base nova começa por `buscas iniciar`, que cria os três editáveis |
-| `adaptador.toml`, na pasta da base | o que a base faz: sintaxe, regras de montagem, capacidades do adaptador e `[[formas_da_base]]` (forma que só esta base usa, fora do quadro, com faceta e motivo); situação e estado são calculados, não se escrevem | pesquisador e agente, a pedido; `termos migrar --gravar` acrescenta formas da base com motivo a preencher |
+| `adaptador.toml`, na pasta da base | o que a base faz: sintaxe, regras de montagem, capacidades do adaptador e `[[formas_da_base]]` (forma que só esta base usa, fora do quadro, com faceta e motivo); situação e estado são calculados, não se escrevem | pesquisador e agente, a pedido |
 | `sondagens.toml`, na pasta da base | roteiros das sondagens (`[[sondagens]]`) e, no bloco delimitado do fim, os resultados registrados, com selo | roteiro: pesquisador e agente, a pedido; bloco de resultados: só `buscas sondar` |
 | `estrategia.toml`, na pasta da base | o que se decide fazer na base: critérios, cobertura (`plural`, `teto`, classes de derivação), consultas, execução, variantes previstas (`[[variantes]]`, por classe e degrau da escada do protocolo) e ressalvas; os termos de `[[radical]]`, `[[subconjuntos]]` e `[[reducao]]` são termos do quadro da faceta ou formas da base declaradas | pesquisador e agente, a pedido; `buscas gerar --gravar` sincroniza essas listas com o quadro e a STR, só nos trechos afetados |
 | `procedimento.md`, na pasta da base | procedimento de busca da base, em sete seções; saída de geração, não se edita à mão | `buscas gerar --gravar` |

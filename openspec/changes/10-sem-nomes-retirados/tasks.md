@@ -54,7 +54,7 @@ pré-condição.
 
 ## 5. Documentos
 
-- [ ] 5.1 Conferir com `grep` skills, guia de execução, README, `OPENCODE.md` e comentários do
+- [x] 5.1 Conferir com `grep` skills, guia de execução, README, `OPENCODE.md` e comentários do
       `config.toml` que citem recusa de item retirado, nome antigo, `termos migrar` ou leitura
       de formato anterior, e ajustá-los. Rodar
       `protocolo validar` e commitar o bloco.
