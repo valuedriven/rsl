@@ -1,0 +1,20 @@
+# Gerenciamento do ambiente via uv (https://docs.astral.sh/uv/).
+#
+# O projeto roda em Python 3.11+ com apenas a biblioteca padrão (spec
+# `leitura-do-protocolo`, requisito "Somente biblioteca padrão"); por isso não há
+# dependências externas: `tomllib` é stdlib do 3.11, e a configuração se lê sem
+# pacote instalado. O uv cuida do intérprete: com `requires-python` acima, `uv sync`
+# e `uv run` usam um Python 3.11+ (o do sistema ou um baixado pelo próprio uv).
+
+[project]
+name = "rsl"
+version = "0.1.0"
+description = "Ferramenta de apoio à revisão sistemática RSL-01"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
+
+[tool.uv]
+# O projeto não é um pacote instalável (roda por PYTHONPATH=src); o uv apenas cria
+# o ambiente virtual com o intérprete adequado.
+package = false
