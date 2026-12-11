@@ -32,8 +32,9 @@ valor em uso de cada parâmetro e a
 sua origem, em `python3 -m rsl projeto mostrar --configuracao`. O que cada subcomando faz e aceita está na sua ajuda (`-h`) e,
 como contrato, em `openspec/specs/`; a ordem de uso, no guia de procedimentos (`[protocolo] guia`).
 
-A bateria de provas é `python3 -m rsl projeto validar --autoteste`: por padrão ela lista só as falhas,
-os casos não executados e o resumo por grupo; `--detalhado` lista também cada caso aprovado,
+A bateria de provas é `python3 -m rsl projeto validar --autoteste`: por padrão ela traz uma linha por grupo, com o
+resultado, as falhas sob o grupo e a conclusão; `--verbose` lista as falhas, os casos não executados
+e o resumo por grupo, com a contagem; `--detalhado` implica `--verbose` e lista também cada caso aprovado,
 `--grupo CHAVE` roda só uma área de desenvolvimento e, sem falha, termina PARCIAL, e `--tempo`
 relata o custo de cada grupo e o total. Cada grupo roda num processo próprio, até um por
 núcleo ao mesmo tempo, e o relato sai na ordem dos grupos.

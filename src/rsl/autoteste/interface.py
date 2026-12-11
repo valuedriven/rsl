@@ -17,7 +17,7 @@ from .. import __main__ as M
 from .. import interface as I
 from .. import tabela_de_comandos as T
 from ..saida import Saida
-from . import Grupo, conclusao, relatorio, seleciona
+from . import Grupo, conclusao, executa_grupos, relatorio, seleciona
 
 
 def _desligada(*_):
@@ -170,8 +170,9 @@ def casos(_ctx, g):
 
     # Opções de leitura do autoteste: chave de área, escopo reduzido e relato.
     ajuda = _acao(topo, "projeto", "validar").format_help()
-    g.testa("ajuda do autoteste mostra --detalhado, --grupo e --tempo, e a regra do PARCIAL",
-            all(x in ajuda for x in ("--detalhado", "--grupo", "--tempo"))
+    g.testa("ajuda do autoteste mostra --verbose, --detalhado, --grupo e --tempo, e a regra do "
+            "PARCIAL",
+            all(x in ajuda for x in ("--verbose", "--detalhado", "--grupo", "--tempo"))
             and "PARCIAL" in ajuda, ajuda[-600:])
 
     lista = [("grupo a", "area", None), ("grupo b", "outra", None)]
@@ -217,6 +218,51 @@ def casos(_ctx, g):
     g.testa("--detalhado lista o aprovado; a saída padrão não",
             "[ok] aprovado silencioso" in texto_detalhado and "[ok]" not in texto_padrao,
             f"detalhado={texto_detalhado!r} padrão={texto_padrao!r}")
+    # Modo padrão enxuto, `--verbose` e `--detalhado` (relato por grupo).
+    def relata(*grupos, **opcoes):
+        saida = io.StringIO()
+        with contextlib.redirect_stdout(saida):
+            relatorio(list(grupos), **opcoes)
+        return saida.getvalue()
+
+    ruim = Grupo("grupo ruim", "outra")
+    with contextlib.redirect_stdout(io.StringIO()):
+        ruim.falha("caso que falhou")
+        ruim.nao_executa("sem dado", quantos=2)
+    padrao_f = relata(f, ruim)
+    verboso = relata(f, ruim, verbose=True)
+    g.testa("modo padrão: uma linha por grupo, com nome e resultado, sem contagem, sem "
+            "aprovado e sem caso não executado",
+            "grupo a" in padrao_f and "OK" in padrao_f and "grupo ruim" in padrao_f
+            and "executado(s)" not in padrao_f and "Resumo por grupo" not in padrao_f
+            and "aprovado silencioso" not in padrao_f and "NÃO executado" not in padrao_f,
+            padrao_f)
+    linhas = padrao_f.splitlines()
+    k = next((i for i, x in enumerate(linhas) if "grupo ruim" in x), -1)
+    g.testa("modo padrão: a falha aparece sob o grupo dela, e só sob ele",
+            k >= 0 and "caso que falhou" in "\n".join(linhas[k + 1:k + 2])
+            and "caso que falhou" not in "\n".join(linhas[:k]), padrao_f)
+    g.testa("--verbose: resumo com a contagem de cada grupo e os não executados, sem aprovado",
+            "Resumo por grupo" in verboso and "executado(s)" in verboso
+            and "2 NÃO executado(s)" in verboso and "aprovado silencioso" not in verboso,
+            verboso)
+    g.testa("--detalhado implica --verbose: resumo com contagem e o aprovado listado",
+            "Resumo por grupo" in texto_detalhado and "executado(s)" in texto_detalhado
+            and relata(f, detalhado=True) == relata(f, verbose=True, detalhado=True)
+            and "[ok] aprovado silencioso" in relata(f, verbose=True, detalhado=True),
+            texto_detalhado)
+    # Saída de ponta a ponta de `executa_grupos`: a saída do grupo só vai à tela com verbose.
+    def com_ruido(_c, grp):
+        print("ruído do grupo")
+        grp.testa("caso", True)
+
+    for verb in (False, True):
+        saida = io.StringIO()
+        with contextlib.redirect_stdout(saida):
+            executa_grupos(None, [("ruidoso", "x", com_ruido)], verb)
+        g.testa(f"saída do grupo {'aparece' if verb else 'não aparece'} "
+                f"{'com' if verb else 'sem'} --verbose",
+                ("ruído do grupo" in saida.getvalue()) == verb, saida.getvalue())
     f.segundos = 1.25
     saida = io.StringIO()
     with contextlib.redirect_stdout(saida):

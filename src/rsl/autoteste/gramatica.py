@@ -299,26 +299,47 @@ def _casos_consultas(ctx, g, e):
              executa, Saida.DADOS, (getattr(e, "chave", None) or "termos",))
 
 
-def casos(ctx, g):
+def _por_ramo(ctx, g, ramo):
+    """Os casos dos elementos exigidos cujo ramo (consultas, TOML, avaliação, corpus,
+    genérico) é `ramo`; a soma dos ramos é o laço único anterior."""
     d = ctx.protocolo()
-    elementos = exigidos()
-    g.testa("o protocolo configurado são os oito arquivos TOML (equivalente: "
-            "`arquivos-do-protocolo`)",
-            all(ctx.arquivos_do_protocolo.get(c) for c in CHAVES_PROTOCOLO),
-            "falta um dos oito arquivos")
-    for e in elementos:
+    fatia = None
+    if ramo.startswith("toml-estrategia-"):          # a estratégia, em fatias de elementos
+        ramo, fatia = "toml-estrategia", int(ramo.rsplit("-", 1)[1])
+    n_estrategia = -1
+    for e in exigidos():
         if e.documento == PROTOCOLO or e.documento in DOC.values():
             continue                    # Markdown sem caso; os oito arquivos, em `arquivos_protocolo`
         if e.documento == TE.C:
+            r = "consultas"
+        elif e.documento == A.F:
+            r = "toml-estrategia"
+        elif e.documento == TE.X:
+            r = "toml-termos"
+        elif e.documento == A.R:
+            r = "toml-sondagens"
+        elif e.documento == AVALIACAO:
+            r = "avaliacao"
+        elif e.documento == INSTANTANEO:
+            r = "corpus"
+        else:
+            r = "generico"
+        if r == "toml-estrategia":
+            n_estrategia += 1
+            if fatia is not None and n_estrategia % FATIAS_DA_ESTRATEGIA != fatia:
+                continue
+        if r != ramo:
+            continue
+        if r == "consultas":
             _casos_consultas(ctx, g, e)
             continue
-        if e.documento in (A.F, TE.X, A.R):
+        if r.startswith("toml"):
             _casos_toml(ctx, g, d, e)
             continue
-        if e.documento == AVALIACAO:
+        if r == "avaliacao":
             _casos_avaliacao(ctx, g, e)
             continue
-        if e.documento == INSTANTANEO:
+        if r == "corpus":
             _casos_corpus(ctx, g, e)
             continue
         gerador = ESPECIFICOS.get(e) or GENERICOS.get(type(e))
@@ -332,6 +353,50 @@ def casos(ctx, g):
         mutante, nomeado = gerador(e, original, d)
         g.espera(f"{e.rotulo} retirado ou deformado", mutante, original, executa,
                  Saida.PROTOCOLO_ILEGIVEL, (nomeado.rotulo,))
+
+
+def casos_consultas(ctx, g):
+    _por_ramo(ctx, g, "consultas")
+
+
+FATIAS_DA_ESTRATEGIA = 4
+
+
+def _fatia_da_estrategia(k):
+    def casos(ctx, g):
+        _por_ramo(ctx, g, f"toml-estrategia-{k}")
+    return casos
+
+
+casos_toml_estrategia = tuple(_fatia_da_estrategia(k) for k in range(FATIAS_DA_ESTRATEGIA))
+
+
+def casos_toml_termos(ctx, g):
+    _por_ramo(ctx, g, "toml-termos")
+
+
+def casos_toml_sondagens(ctx, g):
+    _por_ramo(ctx, g, "toml-sondagens")
+
+
+def casos_avaliacao(ctx, g):
+    _por_ramo(ctx, g, "avaliacao")
+
+
+def casos_corpus(ctx, g):
+    _por_ramo(ctx, g, "corpus")
+
+
+def casos_genericos(ctx, g):
+    _por_ramo(ctx, g, "generico")
+
+
+def casos_contrato(ctx, g):
+    elementos = exigidos()
+    g.testa("o protocolo configurado são os oito arquivos TOML (equivalente: "
+            "`arquivos-do-protocolo`)",
+            all(ctx.arquivos_do_protocolo.get(c) for c in CHAVES_PROTOCOLO),
+            "falta um dos oito arquivos")
     # O contrato exibe o que o leitor exige, nos grupos dos arquivos TOML: a tabela de
     # parâmetros, opcional, com as cinco chaves e a forma do valor de cada uma; a orientação e a
     # escada, com os domínios; e o campo de cada trecho que remete aos parâmetros pelo nome. A
