@@ -17,38 +17,23 @@ geradas ou redigidas.
 - **WHEN** a configuração do projeto é lida
 - **THEN** `configuracao mostrar` exibe cada chave das cinco seções com o caminho resolvido
 
-### Requirement: Chaves retiradas pela organização por entidade
-As seções `[documentos]`, `[documentos.protocolo]`, `[dados]` e `[analise]` e as chaves
-`[dados] reservados` e `[protocolo] busca` MUST reprovar com CONFIGURACAO. A mensagem de cada
-uma SHALL nomear a chave nova que a substitui, ou dizer que foi retirada.
-
-#### Scenario: Protocolo na seção antiga
-- **WHEN** o `config.toml` traz `[documentos.protocolo] busca`
-- **THEN** qualquer subcomando que lê a configuração sai com CONFIGURACAO, nomeando as chaves
-  dos arquivos do protocolo de busca
-
-#### Scenario: Histórico como reservado
-- **WHEN** o `config.toml` traz `[dados] reservados`
-- **THEN** qualquer subcomando que lê a configuração sai com CONFIGURACAO, dizendo que a chave
-  foi retirada e que as decisões e as pendências não têm arquivo
-
 ## ADDED Requirements
 
 ### Requirement: Sem arquivo de decisões nem de pendências
 `[gestao]` MUST NOT ter chave de histórico de decisões nem de registro de pendências. As chaves
-`[gestao] decisoes` e `[gestao] pendencias` MUST reprovar com CONFIGURACAO, dizendo que foram
-retiradas e que o registro das decisões é o histórico do controle de versão. Nenhum subcomando
+`[gestao] decisoes` e `[gestao] pendencias` MUST reprovar com CONFIGURACAO como chave
+desconhecida em `[gestao]`. Nenhum subcomando
 SHALL ler ou gravar arquivo de decisões ou de pendências registradas.
 
 #### Scenario: Chave do histórico presente
 - **WHEN** o `config.toml` traz `[gestao] decisoes`
-- **THEN** qualquer subcomando que lê a configuração sai com CONFIGURACAO, nomeando a chave e
-  dizendo que foi retirada
+- **THEN** qualquer subcomando que lê a configuração sai com CONFIGURACAO, nomeando a chave
+  como desconhecida em `[gestao]`
 
 #### Scenario: Chave das pendências presente
 - **WHEN** o `config.toml` traz `[gestao] pendencias`
-- **THEN** qualquer subcomando que lê a configuração sai com CONFIGURACAO, nomeando a chave e
-  dizendo que foi retirada
+- **THEN** qualquer subcomando que lê a configuração sai com CONFIGURACAO, nomeando a chave
+  como desconhecida em `[gestao]`
 
 #### Scenario: Arquivo antigo na pasta da gestão
 - **WHEN** existe `decisoes_metodologicas.md` ou `pendencias.json` sob `[gestao] pasta`

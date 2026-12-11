@@ -9,7 +9,7 @@ o registro manual de pendências sai.
 ## What Changes
 
 - **BREAKING** Saem `[gestao] decisoes` e `[gestao] pendencias` e os seus arquivos; a chave
-  presente reprova com CONFIGURACAO.
+  presente reprova com CONFIGURACAO, como qualquer chave fora do esquema.
 - `projeto mostrar` deixa de exibir pendências registradas (`PDnn`).
 - Decisão e emenda se registram na mensagem do commit; skills e documentos deixam de citar
   os dois arquivos.
@@ -19,7 +19,6 @@ o registro manual de pendências sai.
 - `pendencias mostrar` e as pendências calculadas dos dados.
 - Mover as pastas das entidades para `docs/` (edição direta, depois da 06).
 - Migrar entradas do histórico ou pendências abertas.
-- `openspec/changes/archive/`.
 
 ## Capabilities
 

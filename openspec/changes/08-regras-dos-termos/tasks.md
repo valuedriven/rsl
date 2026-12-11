@@ -1,7 +1,6 @@
 # Tasks
 
-Pré-condição: a 06 arquivada no `main`. Não se tocam `openspec/changes/archive/` nem
-`gestao/decisoes_metodologicas.md`.
+Pré-condição: a 06 arquivada no `main`. Não se toca `gestao/decisoes_metodologicas.md`.
 
 ## 1. Preparação
 

@@ -5,7 +5,7 @@
 Ver `proposal.md` — Why. Estado no `main` em 2026-12-10:
 
 - `config.py` declara `decisoes` e `pendencias` em `[gestao]`; a mensagem de retirada de
-  `[dados] reservados` remete às duas chaves.
+  `[dados] reservados` remete às duas chaves e fica como está até a 10.
 - Só o panorama lê o registro de pendências (`avaliacao/estado.py`); o próximo passo usa as
   registradas como "pendências abertas". Nenhum subcomando lê o histórico.
 - O arquivo de pendências tem 8 entradas abertas (`PDnn`), citadas em skills e documentos.
@@ -16,17 +16,19 @@ Ver `proposal.md` — Why. Estado no `main` em 2026-12-10:
 
 ## Goals / Non-Goals
 
-**Goals:** nenhum arquivo, chave ou instrução de registro paralelo ao git; reprovação ruidosa
-da chave antiga; pendências dos artefatos intactas.
+**Goals:** nenhum arquivo, chave ou instrução de registro paralelo ao git; a chave antiga
+reprova como desconhecida; pendências dos artefatos intactas.
 
 **Non-Goals:** migrar o conteúdo dos dois arquivos; mudar `pendencias mostrar`.
 
 ## Decisions
 
-1. **Retirada pela tabela de chaves retiradas.** As duas chaves entram na lista de retiradas
-   da configuração, com mensagem que remete ao histórico do controle de versão, e a de
-   `[dados] reservados` deixa de nomeá-las. Garantia por construção: a chave antiga não passa
-   despercebida, e a conferência de caminho literal passa a cobrir o caminho antigo.
+1. **Saída do esquema, sem tabela de retiradas.** As duas chaves saem do esquema de
+   `[gestao]` e não entram na tabela de chaves retiradas: vale o estado atual, e o histórico
+   fica no git (change `10-sem-nomes-retirados`). Garantia por construção: o esquema fechado
+   já recusa chave desconhecida em `[gestao]` com CONFIGURACAO, de modo que a chave antiga não
+   passa despercebida. A mensagem de `[dados] reservados` e o requisito "Chaves retiradas
+   pela organização por entidade" não se tocam aqui: a 10 remove os dois.
 2. **Panorama com uma lista só.** Sai a leitura do arquivo; o próximo passo usa as
    pendências dos artefatos onde usava as registradas. O campo `pendencias_registradas` sai
    do JSON.
@@ -44,4 +46,5 @@ da chave antiga; pendências dos artefatos intactas.
 - Pendência aberta excluída deixa de aparecer em qualquer relato; o pesquisador aceitou
   esse efeito (decisão 4).
 - Consulta ao histórico passa a exigir `git log`; entradas antigas continuam no histórico do
-  git e nas changes arquivadas.
+  git.
+- A mensagem da chave antiga não aponta o substituto: só diz que a chave é desconhecida.

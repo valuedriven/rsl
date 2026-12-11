@@ -1,6 +1,6 @@
 # Tasks
 
-Pré-condição: a 06 arquivada no `main`. Não se toca `openspec/changes/archive/`.
+Pré-condição: a 06 arquivada no `main`.
 
 ## 1. Preparação
 
@@ -11,9 +11,10 @@ Pré-condição: a 06 arquivada no `main`. Não se toca `openspec/changes/archiv
 
 ## 2. Configuração e panorama
 
-- [ ] 2.1 Retirar `[gestao] decisoes` e `[gestao] pendencias` da configuração, com mensagem
-      de retirada (decisão 1), e ajustar a de `[dados] reservados`. Acrescentar ao autoteste
-      da configuração os casos das duas chaves e demonstrar que reprovam.
+- [ ] 2.1 Tirar `[gestao] decisoes` e `[gestao] pendencias` do esquema da configuração, sem
+      entrada na tabela de chaves retiradas e sem mexer na mensagem de `[dados] reservados`
+      (decisão 1). Acrescentar ao autoteste da configuração os casos das duas chaves
+      e demonstrar que reprovam como chave desconhecida em `[gestao]`.
 - [ ] 2.2 Tirar do panorama a leitura e a exibição das pendências registradas, no texto e no
       `--json`, e passar o próximo passo às pendências dos artefatos (decisão 2). Ajustar o
       autoteste do panorama e da atualização; demonstrar que o caso novo reprova se a seção
