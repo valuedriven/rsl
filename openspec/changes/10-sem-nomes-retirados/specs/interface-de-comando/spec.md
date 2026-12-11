@@ -43,3 +43,7 @@
 ### Requirement: Prova da recusa dos nomes retirados
 **Reason**: vale o estado atual; o histórico do item retirado fica no git.
 **Migration**: nenhuma; o autoteste prova a lista fechada de comandos, não a recusa de cada nome retirado.
+
+### Requirement: Migração lê os arquivos anteriores por argumento
+**Reason**: vale o estado atual; o histórico fica no git.
+**Migration**: nenhuma; `termos migrar` sai (a migração já foi feita), e o nome termina com USO pela recusa do parser.

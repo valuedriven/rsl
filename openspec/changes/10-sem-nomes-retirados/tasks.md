@@ -40,8 +40,20 @@ Pré-condição: a 06 arquivada no `main`; 07, 08 e 09 em qualquer ordem.
 - [ ] 3.3 Ajustar o autoteste (decisão 5), rodar o autoteste, `dados validar` e
       `documentos validar`, e commitar o bloco.
 
-## 4. Documentos
+## 4. Migração e formato anterior
 
-- [ ] 4.1 Conferir com `grep` skills, guia de execução, README, `OPENCODE.md` e comentários do
-      `config.toml` que citem recusa de item retirado ou nome antigo, e ajustá-los. Rodar
+- [ ] 4.1 Conferir nos dados do projeto, sem gravar (`termos validar`, `dados validar` e leitura
+      dos arquivos de `[execucao] consultas`, `[execucao] sensibilidade` e dos
+      `execucoes.toml`), que nenhuma tabela, entrada ou execução cai numa tolerância da
+      decisão 7. Se cair, parar e relatar.
+- [ ] 4.2 Tirar `termos migrar`, o código e o autoteste da migração (decisão 6) e as
+      leituras de formato anterior (decisão 7). Demonstrar no autoteste que o formato antigo
+      reprova pela regra vigente de cada arquivo. Rodar o autoteste, `dados validar` e
+      `documentos validar`, e commitar o bloco.
+
+## 5. Documentos
+
+- [ ] 5.1 Conferir com `grep` skills, guia de execução, README, `OPENCODE.md` e comentários do
+      `config.toml` que citem recusa de item retirado, nome antigo, `termos migrar` ou leitura
+      de formato anterior, e ajustá-los. Rodar
       `documentos validar` e commitar o bloco.

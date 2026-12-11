@@ -29,12 +29,11 @@ Estado no `main` em 2026-12-11, com a 06 em verificação na branch dela:
 
 ## Goals / Non-Goals
 
-**Goals:** nenhum item retirado nomeado em spec, código ou autoteste; todo item fora do
-esquema continua reprovando, pela recusa genérica.
+**Goals:** nenhum item retirado nomeado em spec, código ou autoteste; nenhuma migração nem
+leitura de formato anterior; todo item fora do esquema continua reprovando, pela recusa
+genérica.
 
-**Non-Goals:** `termos migrar` e as leituras de formato anterior; "Saídas preservadas" de
-`derivacao-das-expressoes`; a pasta `openspec/changes/archive/`; a inconsistência de
-"Convenção de nomes" (`busca`, `triagem`), que a 06 resolve.
+**Non-Goals:** mudar regra vigente; só sai o que trata de item, formato ou estado anterior.
 
 ## Decisions
 
@@ -92,18 +91,49 @@ esquema continua reprovando, pela recusa genérica.
      proibidos passa a esquema fechado, decisão 2) e "Consulta registrada sem escape"
      (`[execucao] registro`).
    - `validacao-terminologica` "Registro por termo em TOML": campos retirados, nome antigo e
-     novo juntos e formato anterior; o cenário genérico de campo desconhecido fica.
+     novo juntos, layout anterior migrado e formato anterior; o cenário genérico de campo
+     desconhecido fica. "Origem exigida com consulta": a tabela anterior lida como
+     automática e o cenário "Layout anterior" (decisão 7).
+   - `analise-da-sensibilidade` "Arquivo de sensibilidade versionado em analise/": cenário
+     "Arquivo anterior à classificação por faceta" (decisão 7).
+   - `gestao-dos-termos` "Autoteste prova a gestão dos termos": o caso da migração
+     (decisão 6).
+   - `interface-de-comando` "Lista fechada de ações": o verbo `migrar`, se nenhum outro
+     comando o usar; "Configuração dos registros da validação" e "Chave de flexões fora de
+     documentos" (se ainda existir): as menções a `termos migrar` (decisão 6).
 
    Requisito criado ou reescrito por change arquivada antes da apply com cláusula de item
    retirado entra na mesma regra.
 5. **Autoteste.** Sai todo caso de recusa específica e de "recusa desligada" de item
    retirado. Onde a decisão 1 ou 2 fecha um esquema que estava aberto, entra um caso da
    recusa genérica, com demonstração de que reprova quando o fechamento é desligado.
+6. **Sem migração dos termos.** Decisão do pesquisador, em 2026-12-11: `termos migrar` sai,
+   com o código, o autoteste, o verbo `migrar` da lista fechada de ações (se nenhum outro
+   comando o usar) e os requisitos. A migração foi feita, e os arquivos de destino existem
+   desde 2026-12-09, de modo que o comando só recusaria. A leitura do registro de consultas
+   deixa de sugerir `termos migrar`.
+7. **Sem leitura de formato anterior.** Decisão do pesquisador, em 2026-12-11: sai toda
+   tolerância que aceita formato antigo e o converte na leitura — tabela de consulta sem
+   `origem_da_consulta` lida como automática, amostra de sensibilidade sem `facetas`,
+   reconsulta da tabela anterior ao casamento pela forma base, estado `nao executado` lido
+   como `vencido` — e o que a 1.2 achar da mesma natureza. O formato antigo passa a reprovar
+   pela regra vigente do arquivo. Antes de remover, a apply confere nos dados do projeto
+   que nada cai na tolerância (em 2026-12-11, nada caía: 217 tabelas de consulta, 219
+   entradas de sensibilidade, nenhum `nao executado`); se algo cair, para e relata.
+8. **"Saídas preservadas" sai inteiro.** Decisão do pesquisador, em 2026-12-11 (alternativa
+   a): o requisito compara com o estado anterior a uma change passada, sem como ser
+   verificado. As exceções que ele lista não migram para outro requisito.
 
 ## Risks / Trade-offs
 
 - Configuração ou arquivo antigo reprova sem dizer o que substituiu o item; quem precisar
   consulta `git log`.
+- Comportamento vigente descrito só nas exceções de "Saídas preservadas" (forma estrita de
+  `facetas_exigidas`, semente recuperada pelo DOI, prefixo como indício, sigla do protocolo)
+  perde o contrato se não houver outro requisito que o diga; o pesquisador aceitou o risco
+  (decisão 8).
+- Arquivo em formato antigo que reapareça (cópia de backup, restauração) reprova em vez de
+  ser lido.
 - Fechar o esquema da execução pode reprovar `execucoes.toml` hoje aceitos com campo extra:
   a apply roda `dados validar` no projeto antes e depois e relata cada reprovação nova, sem
   editar o dado por conta própria.
