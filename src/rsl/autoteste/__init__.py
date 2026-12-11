@@ -43,7 +43,8 @@ class Grupo:
     """Contagem e relato dos casos de um grupo.
 
     `ok` não imprime: o aprovado fica guardado e o relator só o mostra com `--detalhado`.
-    `falha` e `nao_executa` imprimem sempre."""
+    `falha` e `nao_executa` imprimem na saída do grupo, que só vai à tela com `--verbose`;
+    o texto de cada falha fica também guardado, para o relato padrão trazê-lo sob o grupo."""
 
     def __init__(self, nome, chave=None):
         self.nome = nome
@@ -54,6 +55,7 @@ class Grupo:
         self.blocos_pulados = 0
         self.motivos = []
         self.aprovados = []
+        self.textos_falha = []
         self.segundos = 0.0
 
     def ok(self, texto):
@@ -63,6 +65,7 @@ class Grupo:
     def falha(self, texto):
         self.n += 1
         self.falhas += 1
+        self.textos_falha.append(texto)
         print(f"  [FALHA] {texto}")
 
     def testa(self, nome, condicao, detalhe=""):
@@ -468,13 +471,33 @@ def seleciona(lista, chave=None):
     return escolhidos, len(lista) - len(escolhidos)
 
 
-def relatorio(feitos, *, detalhado=False, tempo=False, escopo=None, fora=0, decorrido=None):
-    """Resumo por grupo, com a contagem e a chave de área de cada um; os aprovados só com
-    `detalhado`, o tempo de cada grupo e o total só com `tempo`. `escopo` e `fora` anunciam
-    o recorte de `--grupo`."""
+def _situacao(g):
+    """Resultado de um grupo numa palavra: FALHA, PARCIAL (casos não executados) ou OK."""
+    return "FALHA" if g.falhas else ("PARCIAL" if g.pulou else "OK")
+
+
+def relatorio(feitos, *, verbose=False, detalhado=False, tempo=False, escopo=None, fora=0,
+              decorrido=None):
+    """Relato por grupo. Por padrão, uma linha por grupo, com a chave de área, o nome e o
+    resultado, e os casos que falharam sob o grupo dele, sem contagem. Com `verbose`, o
+    resumo com a contagem e a chave de área de cada grupo; os aprovados só com `detalhado`,
+    que implica `verbose`. O tempo de cada grupo e o total só com `tempo`. `escopo` e `fora`
+    anunciam o recorte de `--grupo`."""
+    verbose = verbose or detalhado
     if fora:
         print(f"\nEscopo reduzido: {fora} grupo(s) ficaram fora de --grupo {escopo!r}; o "
               f"resultado sem falha termina PARCIAL.")
+    if not verbose:
+        print()
+        for g in feitos:
+            linha = f"  [{g.chave}] {g.nome:<42} {_situacao(g)}"
+            if tempo:
+                linha += f" {g.segundos:7.1f}s"
+            print(linha)
+            for texto in g.textos_falha:
+                print("      [FALHA] " + texto.replace("\n", "\n      "))
+        _tempo_total(feitos, tempo, decorrido)
+        return
     print("\nResumo por grupo:")
     for g in feitos:
         if detalhado:
@@ -488,6 +511,10 @@ def relatorio(feitos, *, detalhado=False, tempo=False, escopo=None, fora=0, deco
         if tempo:
             linha += f" {g.segundos:7.1f}s"
         print(linha)
+    _tempo_total(feitos, tempo, decorrido)
+
+
+def _tempo_total(feitos, tempo, decorrido):
     if tempo:
         soma = sum(g.segundos for g in feitos)
         if decorrido is None:
@@ -510,6 +537,7 @@ def _executa(ctx, a=None):
     if not ctx.copia:
         ctx = ctx._copia(copia=True)
     detalhado = bool(getattr(a, "detalhado", False))
+    verbose = bool(getattr(a, "verbose", False)) or detalhado
     tempo = bool(getattr(a, "tempo", False))
     escopo = getattr(a, "grupo", None)
     selecionados, fora = seleciona(grupos(), escopo)
@@ -525,9 +553,10 @@ def _executa(ctx, a=None):
     ctx = ctx.com_validacao(registro_coerente(ctx.protocolo(), atuais=ctx.texto_validacao,
                                               caminhos=ctx.caminhos_termos))
     ctx, sinteticas = lastro_sintetico(ctx)
-    print("Base do autoteste: o documento corrente com registro da validação sintético, "
-          "coerente com o quadro; o registro real é conferido por `documentos validar`.")
-    if sinteticas:
+    if verbose:
+        print("Base do autoteste: o documento corrente com registro da validação sintético, "
+              "coerente com o quadro; o registro real é conferido por `documentos validar`.")
+    if verbose and sinteticas:
         print("Lastro sintético, em memória, nas bases bloqueadas por capacidade sem lastro: "
               + "; ".join(f"{s} ({', '.join(sds)})" for s, sds in sinteticas.items())
               + ". O bloqueio real é conferido por `documentos validar`.")
@@ -538,11 +567,12 @@ def _executa(ctx, a=None):
         print("O documento corrente já está reprovado; o autoteste não teria o que provar.")
         return Saida.REPROVADO
     z = ctx.protocolo()["zotero"]
-    print(f"Cópia da coleção do Zotero: versão {z['versao']}, lida em {z['lida_em']}.")
+    if verbose:
+        print(f"Cópia da coleção do Zotero: versão {z['versao']}, lida em {z['lida_em']}.")
     inicio = time.perf_counter()
-    feitos = executa_grupos(ctx, selecionados)
+    feitos = executa_grupos(ctx, selecionados, verbose)
     decorrido = time.perf_counter() - inicio
-    relatorio(feitos, detalhado=detalhado, tempo=tempo, escopo=escopo, fora=fora,
+    relatorio(feitos, verbose=verbose, detalhado=detalhado, tempo=tempo, escopo=escopo, fora=fora,
               decorrido=decorrido)
     codigo, texto = conclusao(feitos, fora)
     print(f"\n{texto}")
@@ -576,18 +606,20 @@ def _roda_grupo(ctx, nome, chave, funcao):
     return g, saida.getvalue(), erro
 
 
-def _registra(g, saida, erro):
-    """Imprime a saída do grupo e conta a exceção não tratada como falha, com o traceback:
-    o grupo que não terminou não aprova nada do que deixou de executar."""
-    print(saida, end="")
+def _registra(g, saida, erro, verbose=True):
+    """Imprime a saída do grupo, só com `verbose`, e conta a exceção não tratada como falha,
+    com o traceback: o grupo que não terminou não aprova nada do que deixou de executar."""
+    if verbose:
+        print(saida, end="")
     if erro is not None:
-        g.falha(f"exceção não tratada no grupo; os casos seguintes não rodaram:\n{erro}")
+        with contextlib.redirect_stdout(sys.stdout if verbose else io.StringIO()):
+            g.falha(f"exceção não tratada no grupo; os casos seguintes não rodaram:\n{erro}")
     return g
 
 
-def executa_grupos(ctx, selecionados):
+def executa_grupos(ctx, selecionados, verbose=True):
     """Executa os grupos e devolve a lista de `Grupo`, na ordem de `selecionados`, imprimindo
-    a saída de cada um nessa mesma ordem.
+    a saída de cada um nessa mesma ordem, só com `verbose`.
 
     Cada grupo roda num processo próprio, criado por `os.fork` a partir do estado já
     preparado (contexto, registro sintético, portão de coerência), com até `processos()`
@@ -596,7 +628,7 @@ def executa_grupos(ctx, selecionados):
     mesmo isolamento de saída."""
     n = processos()
     if n <= 1 or len(selecionados) <= 1:
-        return [_registra(*_roda_grupo(ctx, *s)) for s in selecionados]
+        return [_registra(*_roda_grupo(ctx, *s), verbose) for s in selecionados]
     import pickle                                                    # noqa: PLC0415
     import tempfile                                                  # noqa: PLC0415
     resultados, feitos, rodando = {}, [], {}
@@ -634,7 +666,7 @@ def executa_grupos(ctx, selecionados):
                                      f"o processo do grupo terminou sem resultado "
                                      f"(estado {estado}).")
                 while len(feitos) in resultados:
-                    feitos.append(_registra(*resultados.pop(len(feitos))))
+                    feitos.append(_registra(*resultados.pop(len(feitos)), verbose))
                     sys.stdout.flush()
         finally:
             for pid in rodando:
@@ -754,7 +786,7 @@ def execucao_isolada(ctx, g):
              ("altera", "x", altera), ("lê", "x", le)]
     saida = io.StringIO()
     with contextlib.redirect_stdout(saida):
-        feitos = executa_grupos(ctx, lista)
+        feitos = executa_grupos(ctx, lista, True)
     texto = saida.getvalue()
     g.testa("o relato sai na ordem da lista, não na de término",
             [f.nome for f in feitos] == [n for n, _, _ in lista]

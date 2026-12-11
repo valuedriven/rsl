@@ -11,22 +11,22 @@ Sem pré-condição sobre as changes 07 a 10. Linha de base medida em 2026-12-11
 
 ## 2. Saída padrão enxuta e `--verbose`
 
-- [ ] 2.1 `src/rsl/tabela_de_comandos.py`: opção `verbose`, restrita a `autoteste` como
+- [x] 2.1 `src/rsl/tabela_de_comandos.py`: opção `verbose`, restrita a `autoteste` como
       `detalhado`, com ajuda. `src/rsl/autoteste/__init__.py`: `relatorio` com o modo
       padrão (uma linha por grupo, nome e resultado, falhas sob o grupo) e o modo
       `--verbose` (o relatório de hoje); `_executa` e `_registra` só repassam a saída de
       cada grupo (cabeçalho `==`, mensagens de contexto) com `--verbose`; `--detalhado`
       liga `--verbose`. A conclusão, a mensagem do escopo reduzido e o código de saída não
       mudam. Pronto: os cenários do delta valem; `--grupo interface` aprovado.
-- [ ] 2.2 `src/rsl/autoteste/interface.py`, casos do relatório (perto da linha 219):
+- [x] 2.2 `src/rsl/autoteste/interface.py`, casos do relatório (perto da linha 219):
       acrescentar casos para o modo padrão (sem contagem, sem aprovado, com a falha sob o
       grupo), para `--verbose` e para `--detalhado` implicar `--verbose`. Demonstrar que cada
       caso novo reprova quando o modo padrão volta a imprimir a contagem. `--grupo
       interface` aprovado.
-- [ ] 2.3 Trocar `--detalhado` por `--verbose` onde a documentação manda ler as falhas
+- [x] 2.3 Trocar `--detalhado` por `--verbose` onde a documentação manda ler as falhas
       (`README.md`, seção do autoteste; `OPENCODE.md`; `.claude/agents/`). Grep
       `autoteste` em `README.md`, `OPENCODE.md`, `.agents/skills/` e `.claude/agents/`.
-- [ ] 2.4 Rodar o autoteste e commitar o bloco.
+- [x] 2.4 Rodar o autoteste e commitar o bloco.
 
 ## 3. Grupo `gramatica` repartido
 

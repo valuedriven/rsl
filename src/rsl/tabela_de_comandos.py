@@ -57,6 +57,7 @@ DECLARACOES = {
         "--rebaixar", acao="store_true",
         ajuda="baixa de novo as cópias de execução que o comando usa"),
     "detalhado": Declaracao("--detalhado", acao="store_true", ajuda=""),
+    "verbose": Declaracao("--verbose", acao="store_true", ajuda=""),
     "mapa": Declaracao("--mapa", acao="store_true", ajuda=""),
     "etapas": Declaracao("--etapas", acao="store_true", ajuda=""),
     "fluxo": Declaracao("--fluxo", acao="store_true", ajuda=""),
@@ -340,9 +341,12 @@ COMANDOS = (
                    ajuda="estado de cada aresta do grafo e semântica da rubrica"),
                 op("autoteste", atributo=True,
                    ajuda="injeta defeitos em cópias e exige que cada conferência os reprove "
-                         "com o código esperado; por padrão, lista só as falhas, os casos não "
-                         "executados e o resumo por grupo"),
-                op("detalhado", "com --autoteste, lista também cada caso aprovado"),
+                         "com o código esperado; por padrão, traz uma linha por grupo, com o "
+                         "resultado, as falhas sob o grupo e a conclusão"),
+                op("verbose", "com --autoteste, lista as falhas, os casos não executados e o "
+                   "resumo por grupo, com a contagem de cada um"),
+                op("detalhado", "com --autoteste, implica --verbose e lista também cada caso "
+                   "aprovado"),
                 op("grupo", "com --autoteste, executa só os grupos da chave de área CHAVE; "
                    "sem falha, termina PARCIAL informando quantos grupos ficaram fora; chave "
                    "inexistente termina USO"),
@@ -351,6 +355,7 @@ COMANDOS = (
             exclusivos=(("configuracao", "dependencias", "autoteste"),),
             requer_atributo=True,
             restritas=(("detalhado", frozenset({"autoteste"})),
+                       ("verbose", frozenset({"autoteste"})),
                        ("grupo", frozenset({"autoteste"})),
                        ("tempo", frozenset({"autoteste"})))),
     Comando("projeto", "gerar",
