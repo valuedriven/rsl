@@ -46,7 +46,7 @@ depois 10. Não se toca `gestao/decisoes_metodologicas.md`.
 
 ## 3. Dono dos resultados das sondagens
 
-- [ ] 3.1 Levar `problemas_sondagens_registradas` para `sondagens`, ao lado da gravação e
+- [x] 3.1 Levar `problemas_sondagens_registradas` para `sondagens`, ao lado da gravação e
       da recusa, sem mudar nenhuma regra nem mensagem. Verificar com o autoteste aprovado e
       com as saídas de referência da 1.1 sem diferença.
 

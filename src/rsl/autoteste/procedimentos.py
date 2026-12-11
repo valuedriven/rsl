@@ -22,7 +22,7 @@ from ..dominio.sementes import I_SE
 from .. import adaptadores as A
 from ..config import RAIZ as C_RAIZ, Configuracao
 from ..dados import (problemas_citacoes_execucoes,
-                     problemas_citacoes_sondagens, problemas_sondagens_registradas)
+                     problemas_citacoes_sondagens)
 from ..erros import ErroRSL
 from ..dominio.termos import Indecidivel, le_excecoes, orfas, plural_por_regra
 from ..adaptadores import (da_base, _ensaio_derivacoes, _ensaio_flexoes, gera, gera_base,
@@ -37,7 +37,7 @@ from ..adaptadores import composicao as PC
 from ..adaptadores import inicio as IN
 from ..adaptadores import procedimento as PR
 from .. import sondagens as SO
-from ..sondagens import registra
+from ..sondagens import registra, problemas_sondagens_registradas
 from .fontes import (base_com, com_arquivos, com_fonte, divide, fonte_de,
                      registro_com_sondagem, resultado_sintetico, selado)
 
@@ -1274,12 +1274,12 @@ def sondagens(ctx, g):
         g.testa("exportação alterada: a conferência reprova, nomeando o resultado e o arquivo",
                 len(alterada) == 1 and raiz1 in alterada[0] and exp.name in alterada[0],
                 f"{alterada}")
-        original = DA.exportacao_divergente
-        DA.exportacao_divergente = lambda *a: None
+        original = SO.exportacao_divergente
+        SO.exportacao_divergente = lambda *a: None
         try:
             desligada_ = [x for x in problemas_sondagens_registradas(cx, dx) if sha in x]
         finally:
-            DA.exportacao_divergente = original
+            SO.exportacao_divergente = original
         g.testa("com a conferência do hash desligada, a exportação alterada passa (o caso "
                 "falharia)", not desligada_, f"{desligada_[:1]}")
         exp.unlink()
@@ -1340,7 +1340,7 @@ def sondagens(ctx, g):
     confere("campo retirado `evidencia`, nomeando o resultado e o campo",
             lambda lista: lista[-1].update(evidencia=["data/evidencia/sondagens/x.md"]),
             "campo retirado `evidencia`")
-    desligada("recusa de campo fora do esquema", DA, "campos_fora_do_esquema",
+    desligada("recusa de campo fora do esquema", SO, "campos_fora_do_esquema",
               lambda *a: [], retirado, "fora do esquema")
     confere("leitura que não é inteiro",
             lambda lista: lista[-1].update(leitura="um"), "leitura 'um'")
@@ -1349,7 +1349,7 @@ def sondagens(ctx, g):
     confere("`leitura_origem` fora do domínio",
             lambda lista: lista[-1].update(leitura_origem="presumida"),
             "`leitura_origem` = 'presumida' fora do domínio")
-    desligada("recusa de `leitura_origem` fora do domínio", DA, "origem_fora_do_dominio",
+    desligada("recusa de `leitura_origem` fora do domínio", SO, "origem_fora_do_dominio",
               lambda *a: None, lambda lista: lista[-1].update(leitura_origem="presumida"),
               "`leitura_origem`")
     for origem in (A.LEITURA_CALCULADA, A.LEITURA_DECLARADA):
