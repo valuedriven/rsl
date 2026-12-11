@@ -5,7 +5,7 @@ Sem pré-condição sobre as changes 07 a 10. Linha de base medida em 2026-12-11
 
 ## 1. Preparação
 
-- [ ] 1.1 Branch `11-autoteste-enxuto` e worktree `../rsl-autoteste`, a partir do `main`
+- [x] 1.1 Branch `11-autoteste-enxuto` e worktree `../rsl-autoteste`, a partir do `main`
       (`OPENCODE.md`, "Git das changes"). Rodar `projeto validar --autoteste --tempo` e
       guardar o decorrido e o tempo de `gramatica` como linha de base.
 
