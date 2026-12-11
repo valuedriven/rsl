@@ -25,7 +25,7 @@ depois 10. Não se toca `gestao/decisoes_metodologicas.md`.
 
 ## 2. Dono do registro das execuções
 
-- [ ] 2.1 Fazer de `busca/registro` o dono do `execucoes.toml` (decisões 1, 3 e 4):
+- [x] 2.1 Fazer de `busca/registro` o dono do `execucoes.toml` (decisões 1, 3 e 4):
       - absorver `busca/registro_toml`, o vocabulário de `dados.py` e `problemas_registro`;
       - fazer o caminho do registro, o do cache e o predicado da vazia passarem a ser
         chamados ali;
@@ -36,7 +36,7 @@ depois 10. Não se toca `gestao/decisoes_metodologicas.md`.
 
       Verificar com o autoteste aprovado e com as saídas de referência da 1.1 sem diferença
       (`diff`).
-- [ ] 2.2 Ler o registro pelo `Contexto` (decisão 2): o dono lê a partir de `fonte_bruta`,
+- [x] 2.2 Ler o registro pelo `Contexto` (decisão 2): o dono lê a partir de `fonte_bruta`,
       e `arquivos_das_bases` deixa de ler o disco. Verificar:
       - com o autoteste aprovado;
       - com um caso novo, em que um registro posto com `com_fontes` é lido sem nenhum arquivo

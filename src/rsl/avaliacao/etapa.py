@@ -73,7 +73,7 @@ def evidencia(ctx, d=None):
 
     bases = (d or {}).get("bases", [])
     from ..busca.registro import arquivos_das_bases                  # noqa: PLC0415
-    arquivos, _ = arquivos_das_bases(cfg, bases)
+    arquivos, _ = arquivos_das_bases(ctx, bases)
     execucoes = sum(len((v or {}).get("execucoes") or [])
                     for v in arquivos.values() if isinstance(v, dict))
     raiz = cfg.raiz_das_buscas()

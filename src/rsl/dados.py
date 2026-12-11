@@ -9,15 +9,12 @@ Arquivo ausente ou ilegível sai com o código DADOS; conteúdo incoerente com o
 com REPROVADO; procedimento de busca fora da gramática, com PROTOCOLO_ILEGIVEL, só na sua base.
 """
 
-import json
-import pathlib
-
 from .dominio.sementes import C_ALINHAMENTO, C_VERIFICACAO
 from . import adaptadores as A
 from . import config as _config
 from .config import relativo
 from .coerencia import Problema, Resultado, imprime_problemas, problemas_bases
-from .erros import DadosInvalidos, ProtocoloInvalido
+from .erros import ProtocoloInvalido
 from .adaptadores import da_base, linhas_da_prosa
 from .markdown import normaliza
 from .saida import Saida, imprime_json
@@ -26,180 +23,6 @@ CMD_PENDENCIAS = "python3 -m rsl projeto mostrar --pendencias"
 CMD_IMPORTAR = "python3 -m rsl buscas importar"
 CMD_VALIDAR = "python3 -m rsl termos validar --gravar"
 CMD_BUSCAR = "python3 -m rsl termos buscar --gravar"
-STATUS_EXECUCAO = ("valida", "divergente_justificada")
-ESTADOS_EXECUCAO = ("ativa", "vencido", "expurgada")
-
-
-def le_json(caminho):
-    """Carrega um JSON alimentado. Devolve (dado, erro); erro None quando legível."""
-    caminho = pathlib.Path(caminho)
-    if not caminho.exists():
-        return None, f"{relativo(caminho)} ausente"
-    try:
-        return json.loads(caminho.read_text(encoding="utf-8")), None
-    except json.JSONDecodeError as e:
-        return None, f"{relativo(caminho)} ilegível: {e}"
-
-
-def le_registro(caminho):
-    """O registro das execuções (TOML). Devolve (dado, erro); erro None quando legível."""
-    from .busca.registro_toml import le                             # noqa: PLC0415
-    return le(caminho)
-
-
-def exige_json(caminho):
-    """O JSON alimentado, ou DadosInvalidos nomeando o arquivo."""
-    dado, erro = le_json(caminho)
-    if erro:
-        raise DadosInvalidos(erro)
-    return dado
-
-
-Obrigatorios = ("id", "identificador", "expressao", "texto", "filtros", "data_hora",
-                "retorno", "registros_lidos", "colecao_zotero", "duplicatas_removidas",
-                "estado")
-RETIRADOS = ("forma", "mede", "origem", "arquivo", "vinculo", "edicao", "observacao")
-# Esquema fechado de cada `execucoes.toml`: qualquer outra chave reprova.
-CHAVES_DO_ARQUIVO = frozenset(("execucoes",))
-
-
-def problemas_registro(ctx, arquivos, bases):
-    """Confere o registro das execuções: campos de D2, cache e coleção de cada execução.
-
-    `arquivos` é {BDn: dado lido do `execucoes.toml` da base, ou None}; `bases`, a tabela de
-    bases do protocolo. A base sem arquivo não reprova e não entra na conferência de versão."""
-    from .busca.registro import exportacao, falta_exportacao        # noqa: PLC0415
-    nome = A.arquivo("execucoes")
-    problemas = []
-    agregado = {"bases": {}}
-    for b in bases:
-        bd, sigla = b["id"], b["sigla"]
-        onde = relativo(ctx.config.raiz / ctx.config.arquivo_da_base(sigla, "execucoes"))
-        base = arquivos.get(bd)
-        if base is None:
-            continue
-        if not isinstance(base, dict):
-            problemas.append(f"{onde}: o registro não é um objeto TOML")
-            continue
-        alheias = sorted(set(base) - CHAVES_DO_ARQUIVO)
-        if alheias:
-            problemas.append(f"{onde}: traz chave fora do esquema {alheias}; o {nome} tem só "
-                             f"{sorted(CHAVES_DO_ARQUIVO)}")
-        execucoes = base.get("execucoes")
-        if not isinstance(execucoes, list):
-            problemas.append(f"{onde}: sem a lista `execucoes`")
-            continue
-        agregado["bases"][bd] = {"base": sigla, "execucoes": execucoes}
-        ids = [e.get("id") for e in execucoes if isinstance(e, dict)]
-        repetidos = sorted({x for x in ids if ids.count(x) > 1})
-        if repetidos:
-            problemas.append(f"{onde}: {bd} com execuções repetidas {repetidos}")
-        for e in execucoes:
-            if not isinstance(e, dict):
-                problemas.append(f"{onde}: {bd} com execução que não é objeto")
-                continue
-            faltam = [c for c in Obrigatorios if c not in e]
-            if faltam:
-                problemas.append(f"{onde}: {bd}/{e.get('id')} sem {faltam}")
-                continue
-            if A.e_id_de_sondagem(e.get("id")):
-                problemas.append(f"{onde}: {bd}/{e.get('id')}: id na forma reservada aos "
-                                 f"resultados de sondagem ({A.FORMA_ID_RES_SONDAGEM})")
-            retirados = [c for c in RETIRADOS if c in e]
-            if retirados:
-                problemas.append(f"{onde}: {bd}/{e.get('id')} traz campo retirado "
-                                 f"{retirados}")
-            if not isinstance(e.get("filtros"), dict):
-                problemas.append(f"{onde}: {bd}/{e.get('id')} sem `filtros` declarados")
-            if not isinstance(e.get("retorno"), int) or isinstance(e.get("retorno"), bool):
-                problemas.append(f"{onde}: {bd}/{e.get('id')} com `retorno` que não é inteiro")
-            # A execução de retorno zero é a única sem exportação e sem coleção no Zotero;
-            # fora dela, `colecao_zotero` vazio e cache ausente reprovam.
-            lidos = e.get("registros_lidos")
-            vazia = isinstance(lidos, int) and not isinstance(lidos, bool) and lidos == 0
-            if not isinstance(lidos, int) or isinstance(lidos, bool):
-                problemas.append(f"{onde}: {bd}/{e.get('id')} com `registros_lidos` que não "
-                                 f"é inteiro")
-            if not isinstance(e.get("duplicatas_removidas"), int) \
-                    or isinstance(e.get("duplicatas_removidas"), bool):
-                problemas.append(f"{onde}: {bd}/{e.get('id')} com `duplicatas_removidas` que "
-                                 f"não é inteiro")
-            if not isinstance(e.get("duplicatas"), list):
-                problemas.append(f"{onde}: {bd}/{e.get('id')} sem a lista `duplicatas`")
-            if not str(e.get("texto") or "").strip():
-                problemas.append(f"{onde}: {bd}/{e.get('id')} sem `texto`")
-            if not str(e.get("colecao_zotero") or "").strip() and not vazia:
-                problemas.append(f"{onde}: {bd}/{e.get('id')} sem `colecao_zotero`")
-            if not str(e.get("identificador") or "").strip():
-                problemas.append(f"{onde}: {bd}/{e.get('id')} sem `identificador`")
-            elif not vazia and not (caminho := exportacao(
-                    ctx.config, {**e, "base": sigla})).exists():
-                problemas.append(f"{onde}: " + falta_exportacao(
-                    caminho, f"{bd}/{e.get('id')} — reobter com  python3 -m rsl buscas obter "
-                             f"--base {sigla} --expressao {e.get('expressao')}"))
-            status = e.get("status")
-            if status and status not in STATUS_EXECUCAO:
-                problemas.append(f"{onde}: {bd}/{e.get('id')} com status {status!r} "
-                                 f"desconhecido")
-            estado = e.get("estado")
-            if estado not in ESTADOS_EXECUCAO:
-                problemas.append(f"{onde}: {bd}/{e.get('id')} com estado {estado!r} fora de "
-                                 f"{list(ESTADOS_EXECUCAO)}")
-    sigla_de = {b["id"]: b["sigla"] for b in bases}
-    problemas += _problemas_versao_ativa(agregado, sigla_de, nome)
-    return problemas
-
-
-def _problemas_versao_ativa(dado, sigla_de, nome):
-    """Confere o `estado` gravado contra a versão ativa calculada.
-
-    O grupo de maior `data_hora` de cada par tem de estar `ativa`; as anteriores, `vencido`
-    ou `expurgada`; e nenhuma `expurgada` pode ser mais recente que o grupo ativo. O estado
-    ausente já reprova como campo obrigatório e não entra na coerência, para não repetir o
-    mesmo defeito."""
-    from types import SimpleNamespace                                # noqa: PLC0415
-    from .busca.registro import consultas_todas, instante, versao_ativa  # noqa: PLC0415
-    try:
-        todas = consultas_todas(SimpleNamespace(sigla_de_bd=sigla_de), dado)
-        ativas, vencidas, expurgadas, sem_ativa = versao_ativa(todas)
-    except DadosInvalidos as e:
-        return [f"{nome}: {e}"]
-    problemas = []
-
-    def divergencia(c, calculado):
-        return (f"{nome}: {c['execucao']} ({c['base']} {c['expressao']}): estado gravado "
-                f"{c['estado']!r}, calculado {calculado!r}")
-
-    for c in ativas:
-        if c["estado"] is not None and c["estado"] != "ativa":
-            problemas.append(divergencia(c, "ativa"))
-    for c in vencidas:
-        if c["estado"] is not None and c["estado"] not in ("vencido", "expurgada"):
-            problemas.append(divergencia(c, "vencido"))
-    for par, execucoes in sem_ativa.items():
-        nomes = ", ".join(f"{c['execucao']} (status {c.get('status')!r})"
-                          for c in execucoes)
-        problemas.append(f"{nome}: {par[0]} {par[1]} sem versão ativa: a execução mais "
-                         f"recente tem status inválido ({nomes})")
-    grupos = {}
-    for c in ativas:
-        grupos.setdefault((c["base"], c["expressao"]), []).append(c)
-    for c in expurgadas:
-        grupo = grupos.get((c["base"], c["expressao"]))
-        if not grupo:
-            continue
-        try:
-            quando, maior = instante(c), max(instante(x) for x in grupo)
-        except DadosInvalidos as e:
-            problemas.append(f"{nome}: {e}")
-            continue
-        if quando > maior:
-            problemas.append(
-                f"{nome}: {c['execucao']} ({c['base']} {c['expressao']}): execução expurgada "
-                f"em {c.get('data_hora')}, mais recente que o grupo ativo "
-                f"({', '.join(x['execucao'] for x in grupo)}); o expurgo só vale para a versão "
-                f"vencida")
-    return problemas
 
 
 def _ids(arquivo, chave):
@@ -488,7 +311,7 @@ def _arquivos_dos_registros(ctx, d):
 
     A base sem arquivo entra com None e não reprova; arquivo ilegível sai como DADOS."""
     from .busca.registro import arquivos_das_bases                     # noqa: PLC0415
-    arquivos, erros = arquivos_das_bases(ctx.config, d["bases"])
+    arquivos, erros = arquivos_das_bases(ctx, d["bases"])
     return arquivos, [Problema(x, Saida.DADOS) for x in erros.values()]
 
 
@@ -521,7 +344,7 @@ def problemas_das_buscas(ctx, d):
     """Conferências da operação da busca para `buscas validar [--base B]`: registro das
     execuções, citações de execução e de sondagem sem lastro e resultados registrados das
     sondagens. Recebe o documento já restrito à base quando o comando traz `--base`."""
-    from .busca.registro import agrega_registro                       # noqa: PLC0415
+    from .busca.registro import agrega_registro, problemas_registro   # noqa: PLC0415
     problemas = Resultado()
     arquivos, erros = _arquivos_dos_registros(ctx, d)
     problemas += erros
@@ -541,7 +364,7 @@ def problemas_das_buscas(ctx, d):
 
 def conferir_dados(ctx):
     """Confere os arquivos alimentados contra o documento. Devolve (Resultado, avisos)."""
-    from .busca.registro import agrega_registro                       # noqa: PLC0415
+    from .busca.registro import agrega_registro, problemas_registro   # noqa: PLC0415
     d = ctx.protocolo()
     problemas, avisos = Resultado(), []
 
@@ -653,9 +476,8 @@ def pendencias_artefatos(ctx):
     validacao_ = ctx.config.caminho("execucao.consultas")
     termos_ = ctx.config.caminho("protocolo.termos")
 
-    algum = any((ctx.config.raiz / ctx.config.arquivo_da_base(b["sigla"], "execucoes")).exists()
-                for b in d["bases"])
     arquivos, erros = _arquivos_dos_registros(ctx, d)
+    algum = any(v is not None for v in arquivos.values()) or bool(erros)
     for erro in erros:
         linhas.append(str(erro))
     if not algum:
@@ -667,7 +489,7 @@ def pendencias_artefatos(ctx):
     linhas += pendencias_metadados(ctx, d)
 
     if algum:
-        from .busca.registro import agrega_registro                    # noqa: PLC0415
+        from .busca.registro import STATUS_VALIDOS, agrega_registro, vazia  # noqa: PLC0415
         bases = agrega_registro(arquivos, d["bases"]).get("bases") or {}
         com_arquivo = 0
         for bd in [b["id"] for b in d["bases"]]:
@@ -676,15 +498,13 @@ def pendencias_artefatos(ctx):
             for e in base.get("execucoes") or []:
                 if not isinstance(e, dict):
                     continue
-                lidos = e.get("registros_lidos")
-                vazia = isinstance(lidos, int) and not isinstance(lidos, bool) and lidos == 0
                 if e.get("identificador"):
                     com_arquivo += 1
-                    if e.get("status") not in STATUS_EXECUCAO:
+                    if e.get("status") not in STATUS_VALIDOS:
                         linhas.append(
                             f"[{bd} {e.get('id')}] execução registrada com status "
                             f"{e.get('status')!r} — reconferir ou reimportar")
-                    if not e.get("colecao_zotero") and not vazia:
+                    if not e.get("colecao_zotero") and not vazia(e):
                         linhas.append(
                             f"[{bd} {e.get('id')}] execução sem `colecao_zotero` — "
                             f"reimportar com {CMD_IMPORTAR}")

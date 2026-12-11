@@ -121,10 +121,10 @@ def execucoes(ctx, d=None):
         d = ctx.protocolo()
     from ..busca import Busca                                      # noqa: PLC0415
     from ..busca.registro import (agrega_registro, arquivos_das_bases,  # noqa: PLC0415
-                                  consultas_todas, versao_ativa)
+                                  caminho_do_cache, consultas_todas, versao_ativa)
     raiz = cfg.raiz_das_buscas()
     pasta = cfg.relativo(cfg.raiz / (raiz or cfg.valor("execucao.pasta")))
-    arquivos, erros = arquivos_das_bases(cfg, d["bases"])
+    arquivos, erros = arquivos_das_bases(ctx, d["bases"])
     if erros:
         return {"estado": f"ilegível ({next(iter(erros.values()))})", "caminho": pasta,
                 "itens": [], "por_base": {}}
@@ -143,7 +143,7 @@ def execucoes(ctx, d=None):
             if (sigla, e.get("id") or "?") not in ativas_ids:
                 continue
             ident = str(e.get("identificador") or "")
-            cache = cfg.caminho("temporarios.execucoes") / sigla / f"{ident}.ris"
+            cache = caminho_do_cache(cfg, sigla, ident)
             item = {"base": sigla, "id": e.get("id"), "expressao": e.get("expressao"),
                     "data_hora": e.get("data_hora") or e.get("data") or "",
                     "retorno": e.get("retorno"), "registros_lidos": e.get("registros_lidos"),

@@ -17,7 +17,6 @@ import urllib.parse
 
 from ..dominio.controle_terminologico import MARCADOR_DOI
 from .. import adaptadores as A
-from ..busca.registro_toml import escreve as escreve_registro
 from ..integracoes.memoria import EspiaoZotero
 from ..integracoes.zotero import cliente as ZC, copia as ZP
 from ..busca import Busca
@@ -33,12 +32,12 @@ from ..busca.derivacao import (carrega_facetas, derivar, facetas_atingidas, padr
 from ..busca.fidelidade import fidelidade
 from ..adaptadores.leitores import (SEPARADOR_VALORES, TIPOS_RIS, le_arquivo, le_ris,
                               le_wos_txt, ris_de)
-from ..busca.registro import OBTER_DO_ZOTERO, chave_dedup, identificador_execucao
+from ..busca.registro import (OBTER_DO_ZOTERO, chave_dedup, escreve_toml as escreve_registro,
+                              identificador_execucao, problemas_registro)
 from ..busca.sensibilidade import sensibilidade
 from ..busca.simulacao import diagnostica, simula_base, valida_termos
 from ..busca.simulacao import candidatos as candidatos_da_amostra
 from ..config import Configuracao, DadoDeEnsaio, relativo
-from ..dados import problemas_registro
 from ..erros import DadosInvalidos, ErroRSL, FonteExterna, Uso
 from ..dominio.termos import formas_de_numero
 from ..markdown import normaliza
@@ -2224,7 +2223,6 @@ def exportacao_do_cache(ctx, g):
     `[temporarios] execucoes`, pelo ponto único de resolução. Cache vazio é DADOS, nomeando a
     execução e a obtenção do Zotero, sem pedido ao Zotero; com o arquivo no cache, a mesma
     derivação passa (controle)."""
-    from ..dados import problemas_registro                         # noqa: PLC0415
     b, sigla, motivos = _base_que_compoe(ctx)
     if sigla is None:
         g.nao_executa("nenhuma base com composição legível — " + "; ".join(motivos),
@@ -3043,18 +3041,18 @@ def versoes_das_execucoes(ctx, g):
         entrada_do_registro("EX1", "2026-01-01T10:00", "vencido"),
         entrada_do_registro("EX2", "2026-01-04T10:00", "ativa")]}}}
     g.testa("coerência: estado gravado igual ao calculado não reprova",
-            DADOS._problemas_versao_ativa(coerente, {"BD1": "wos"}, "registro") == [],
-            str(DADOS._problemas_versao_ativa(coerente, {"BD1": "wos"}, "registro")))
+            R._problemas_versao_ativa(coerente, {"BD1": "wos"}, "registro") == [],
+            str(R._problemas_versao_ativa(coerente, {"BD1": "wos"}, "registro")))
     atrasado = copy.deepcopy(coerente)
     atrasado["bases"]["BD1"]["execucoes"][1]["estado"] = "vencido"
-    probs = DADOS._problemas_versao_ativa(atrasado, {"BD1": "wos"}, "registro")
+    probs = R._problemas_versao_ativa(atrasado, {"BD1": "wos"}, "registro")
     g.testa("coerência: ativa gravada como vencida reprova, nomeando execução, gravado e "
             "calculado",
             any("EX2" in x and "'vencido'" in x and "'ativa'" in x for x in probs),
             str(probs))
     avancada = copy.deepcopy(coerente)
     avancada["bases"]["BD1"]["execucoes"][0]["estado"] = "ativa"
-    probs = DADOS._problemas_versao_ativa(avancada, {"BD1": "wos"}, "registro")
+    probs = R._problemas_versao_ativa(avancada, {"BD1": "wos"}, "registro")
     g.testa("coerência: anterior gravada como ativa reprova, nomeando os dois valores",
             any("EX1" in x and "'ativa'" in x and "'vencido'" in x for x in probs),
             str(probs))
@@ -3062,7 +3060,7 @@ def versoes_das_execucoes(ctx, g):
     recente["bases"]["BD1"]["execucoes"].append(
         entrada_do_registro("EX3", "2026-01-05T10:00", "expurgada",
                             colecao="COLX"))
-    probs = DADOS._problemas_versao_ativa(recente, {"BD1": "wos"}, "registro")
+    probs = R._problemas_versao_ativa(recente, {"BD1": "wos"}, "registro")
     g.testa("coerência: expurgada mais recente que o grupo ativo reprova, nomeando a "
             "execução e o grupo",
             any("EX3" in x and "expurgada" in x and "mais recente" in x for x in probs),
@@ -3070,7 +3068,7 @@ def versoes_das_execucoes(ctx, g):
     invalido = copy.deepcopy(coerente)
     invalido["bases"]["BD1"]["execucoes"].append(
         entrada_do_registro("EX4", "2026-01-05T10:00", "ativa", status="falhou"))
-    probs = DADOS._problemas_versao_ativa(invalido, {"BD1": "wos"}, "registro")
+    probs = R._problemas_versao_ativa(invalido, {"BD1": "wos"}, "registro")
     g.testa("coerência: par sem versão ativa por status inválido reprova",
             any("sem versão ativa" in x and "EX4" in x for x in probs), str(probs))
 
@@ -4145,7 +4143,7 @@ def registro_em_toml(_ctx, g):
     `'''` preservada, a gravação que troca só o bloco da entrada, a entrada nova ao fim e a
     retirada do bloco."""
     from .. import arquivos as A                                     # noqa: PLC0415
-    from ..busca import registro_toml as RT                          # noqa: PLC0415
+    from ..busca import registro as RT                          # noqa: PLC0415
 
     def entrada(ident, texto):
         return {"id": ident, "identificador": f"id{ident}", "duplicatas": [],
@@ -4159,7 +4157,7 @@ def registro_em_toml(_ctx, g):
         return any(consulta in linha and "\\" not in linha for linha in arquivo.splitlines())
 
     def execucoes(arq):
-        return RT.le(arq)[0]["execucoes"]
+        return A.le_toml(arq.read_text(encoding="utf-8"))["execucoes"]
 
     aspas = 'TS=(("ontologia" OR "ontologias"))'
     triplas = "TI=(x'''y) AND \"z\""
@@ -4167,7 +4165,7 @@ def registro_em_toml(_ctx, g):
     with tempfile.TemporaryDirectory() as pasta:
         arq = pathlib.Path(pasta) / "execucoes.toml"
         lista = [entrada("EX1", aspas), entrada("EX2", "A")]
-        RT.escreve(arq, lista)
+        RT.escreve_toml(arq, lista)
         texto = arq.read_text(encoding="utf-8")
         g.testa("consulta com aspas: a linha traz `\"ontologia\"` sem barra invertida e a "
                 "leitura devolve o texto submetido",
@@ -4177,7 +4175,7 @@ def registro_em_toml(_ctx, g):
                 not sem_escape(f"texto = {A.texto(aspas)}", aspas))
 
         lista[1]["texto"] = triplas
-        RT.grava(arq, lista)
+        RT.grava_toml(arq, lista)
         g.testa("consulta com `'''`: a gravação a preserva e a leitura devolve o texto",
                 execucoes(arq)[1]["texto"] == triplas)
 
@@ -4185,27 +4183,27 @@ def registro_em_toml(_ctx, g):
         arq.write_text(comentario + arq.read_text(encoding="utf-8"), encoding="utf-8")
         texto = arq.read_text(encoding="utf-8")
         lista.append(entrada("EX3", aspas + " AND PY=2020"))
-        RT.grava(arq, lista)
+        RT.grava_toml(arq, lista)
         depois = arq.read_text(encoding="utf-8")
         g.testa("entrada nova ao fim: o texto anterior fica igual byte a byte, comentário "
                 "incluído",
                 depois.startswith(texto) and comentario in depois
-                and RT.le(arq)[0] == {"execucoes": lista}, depois[:300])
+                and A.le_toml(arq.read_text(encoding="utf-8")) == {"execucoes": lista}, depois[:300])
         lista[0]["estado"] = "vencido"
         antes = depois
-        RT.grava(arq, lista)
+        RT.grava_toml(arq, lista)
         depois = arq.read_text(encoding="utf-8")
         mudadas = [n for n, (a, b) in enumerate(zip(antes.splitlines(), depois.splitlines()))
                    if a != b]
         g.testa("entrada alterada: só a linha do campo mudado difere",
                 len(antes.splitlines()) == len(depois.splitlines()) and len(mudadas) == 1
                 and 'estado = "vencido"' in depois.splitlines()[mudadas[0]]
-                and RT.le(arq)[0] == {"execucoes": lista}, f"{mudadas}")
+                and A.le_toml(arq.read_text(encoding="utf-8")) == {"execucoes": lista}, f"{mudadas}")
 
         # Consulta que termina em aspa simples: ainda literal, sem escape.
         fim_aspa = 'TI=("x" OR \'y\')\''
         lista[1]["texto"] = fim_aspa
-        RT.grava(arq, lista)
+        RT.grava_toml(arq, lista)
         g.testa("consulta que termina em aspa simples: sem escape, e a leitura a devolve",
                 sem_escape(arq.read_text(encoding="utf-8"), fim_aspa)
                 and execucoes(arq)[1]["texto"] == fim_aspa)
@@ -4213,20 +4211,20 @@ def registro_em_toml(_ctx, g):
         # Entrada retirada: só o bloco dela sai.
         antes = arq.read_text(encoding="utf-8")
         retirada = lista.pop()
-        RT.grava(arq, lista)
+        RT.grava_toml(arq, lista)
         depois = arq.read_text(encoding="utf-8")
         ini = antes.index('id = "EX3"')
         ini = antes.rindex("[[execucoes]]", 0, ini)
         g.testa("entrada retirada: só o bloco dela sai, e o resto fica byte a byte",
-                depois == antes[:ini] and RT.le(arq)[0] == {"execucoes": lista},
+                depois == antes[:ini] and A.le_toml(arq.read_text(encoding="utf-8")) == {"execucoes": lista},
                 f"{retirada['id']}")
 
         # Arquivo vazio: a primeira entrada entra, e a leitura a devolve.
         vazio = pathlib.Path(pasta) / "vazio.toml"
         vazio.write_text("", encoding="utf-8")
-        RT.grava(vazio, [entrada("EX1", aspas)])
+        RT.grava_toml(vazio, [entrada("EX1", aspas)])
         g.testa("arquivo vazio: a primeira entrada entra e a leitura a devolve",
-                RT.le(vazio)[0] == {"execucoes": [entrada("EX1", aspas)]},
+                A.le_toml(vazio.read_text(encoding="utf-8")) == {"execucoes": [entrada("EX1", aspas)]},
                 vazio.read_text(encoding="utf-8")[:200])
 
         # Com a troca por bloco desligada, o comentário do pesquisador se perderia.
@@ -4234,12 +4232,47 @@ def registro_em_toml(_ctx, g):
         RT._por_bloco = lambda *_a: None
         try:
             lista[1]["estado"] = "vencido"
-            RT.grava(arq, lista)
+            RT.grava_toml(arq, lista)
         finally:
             RT._por_bloco = guardada
         g.testa("com a troca por bloco desligada, o comentário se perderia (os casos de "
                 "preservação falhariam)",
                 comentario.strip() not in arq.read_text(encoding="utf-8"))
+
+    registro_pelo_contexto(_ctx, g, entrada)
+
+
+def registro_pelo_contexto(ctx, g, entrada):
+    """O dono lê o registro pelo `Contexto`: o `execucoes.toml` posto com `com_fontes` é lido
+    sem nenhum arquivo no disco, e sem ele a mesma pasta vazia não tem registro."""
+    from ..busca import registro as R                                # noqa: PLC0415
+    bases = ctx.protocolo()["bases"]
+    sigla = bases[0]["sigla"]
+    with tempfile.TemporaryDirectory() as tmp:
+        pasta = pathlib.Path(tmp) / "buscas"
+        cx = ctx.com_config(Configuracao(
+            ctx.config.com("execucao.buscas", str(pasta / "{sigla}")), ctx.config.arquivo))
+        texto = R.texto_do_registro([entrada("EX1", "consulta do contexto")])
+        com = cx.com_fontes({sigla: {"arquivos": {"execucoes": texto}, "estranhos": []}})
+        sem_arquivo = not any(pasta.rglob("*")) if pasta.exists() else True
+        lido, erros = R.arquivos_das_bases(com, bases)
+        vazio, _ = R.arquivos_das_bases(cx, bases)
+        g.testa("registro posto com `com_fontes` é lido sem nenhum arquivo no disco",
+                sem_arquivo and not erros
+                and [e["id"] for e in lido[bases[0]["id"]]["execucoes"]] == ["EX1"],
+                f"{sem_arquivo} {erros} {lido}")
+        g.testa("sem o registro posto, a mesma pasta vazia não tem registro (o caso anterior "
+                "distingue a leitura do `Contexto` da do disco)",
+                all(v is None for v in vazio.values()), str(vazio))
+        agregado = R.le_registro_agregado(com, bases)
+        g.testa("o registro agregado vem da cópia em memória",
+                list(agregado["bases"]) == [bases[0]["id"]], str(agregado))
+        ruim = cx.com_fontes({sigla: {"arquivos": {"execucoes": "execucoes = ["},
+                                      "estranhos": []}})
+        _, erros = R.arquivos_das_bases(ruim, bases)
+        g.testa("registro ilegível na cópia reprova com o caminho relativo",
+                bases[0]["id"] in erros and "execucoes.toml ilegível" in erros[bases[0]["id"]],
+                str(erros))
 
 
 def registro_por_base(ctx, g):

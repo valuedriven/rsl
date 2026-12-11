@@ -23,7 +23,7 @@ from ..erros import DadosInvalidos, Uso
 from ..saida import Saida
 from ..adaptadores import arquivo as nome_do_arquivo
 from . import Busca
-from .registro import (STATUS_VALIDOS, consultas_todas, exige_ativa, le_registro,
+from .registro import (EXPURGADA, STATUS_VALIDOS, consultas_todas, exige_ativa, le_registro,
                        versao_ativa, vazia)
 
 
@@ -74,7 +74,7 @@ def _alvos(a):
 
 
 def _motivo_exclusao(c):
-    if c.get("estado") == "expurgada":
+    if c.get("estado") == EXPURGADA:
         return "expurgada"
     if c.get("status") not in STATUS_VALIDOS:
         return f"status {c.get('status')}"

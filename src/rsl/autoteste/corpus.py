@@ -19,7 +19,7 @@ from .. import dados as DA
 from ..arquivos import grava
 from ..auditoria_corpus import contagem as CT
 from ..auditoria_corpus import esquema as EC
-from ..busca.registro_toml import escreve as escreve_registro
+from ..busca.registro import escreve_toml as escreve_registro
 from ..erros import ErroRSL
 from ..integracoes.memoria import (CHAVE_SINTETICA, ServidorVersoes,
                                    credenciais_sinteticas)

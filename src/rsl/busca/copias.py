@@ -20,10 +20,7 @@ import pathlib
 from ..arquivos import temporaria
 from ..integracoes.zotero import biblioteca as ZB, copia as ZP
 from ..erros import DadosInvalidos
-
-
-def _vazia(c):
-    return int(c.get("registros_lidos") or 0) == 0
+from .registro import vazia
 
 
 def _agora():
@@ -226,7 +223,7 @@ def confere_execucoes(b, consultas, force=False):
     cliente = None
     grupos, baixar = {}, []
     for c in consultas:
-        if _vazia(c) or not c.get("colecao_zotero"):
+        if vazia(c) or not c.get("colecao_zotero"):
             continue
         caminho = str(c["exportacao"])
         if caminho in feitas:

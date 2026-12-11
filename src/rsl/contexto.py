@@ -128,10 +128,19 @@ class Contexto:
         """A pasta de uma base, sem validar: {"arquivos": {papel: texto, dict já lido ou None
         quando o arquivo não existe}, "estranhos": [caminhos de arquivo ou subpasta fora dos
         nomes fixos]}, a da cópia em memória ou a do disco; None se a pasta não existe. Os
-        papéis são os arquivos editáveis da gramática e o registro das execuções."""
-        if sigla in self._fontes:
-            return self._fontes[sigla]
+        papéis são os arquivos editáveis da gramática e o registro das execuções.
+
+        Na cópia em memória, `execucoes` com valor (texto, dict já lido, ou None para o arquivo
+        ausente) é o registro da cópia. Cópia que nem traz a chave não fala do registro: o dele
+        é o do disco, de modo que o autoteste que só troca a gramática não precisa repeti-lo."""
         caminho = self.config.raiz / pasta
+        if sigla in self._fontes:
+            bruta = self._fontes[sigla]
+            if "execucoes" in bruta["arquivos"]:
+                return bruta
+            arq = caminho / A.arquivo("execucoes")
+            texto = arq.read_text(encoding="utf-8") if arq.is_file() else None
+            return {**bruta, "arquivos": {**bruta["arquivos"], "execucoes": texto}}
         if not caminho.is_dir():
             return None
         arquivos = {}
