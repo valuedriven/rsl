@@ -5,7 +5,7 @@ depois 10. Não se toca `gestao/decisoes_metodologicas.md`.
 
 ## 1. Preparação
 
-- [ ] 1.1 Branch `08-regras-dos-termos` e worktree `../rsl-termos`, criados a partir do
+- [x] 1.1 Branch `08-regras-dos-termos` e worktree `../rsl-termos`, criados a partir do
       `main` (`OPENCODE.md`, "Git das changes").
       - Refazer o inventário do Contexto do design no código que a 06 deixou, com `grep` dos
         imports entre `coerencia` e `termos` e das trocas do autoteste.

@@ -16,6 +16,15 @@ nenhuma regra. Este inventário deve ser refeito na tarefa 1.1.
   `termos/padronizacao.py` importam de `coerencia` também dentro de funções.
 - **Tipos:** `Problema` e `Relato` estão em `achados.py`, e `Resultado` está em
   `coerencia.py`. `termos/validacao.py` importa `Resultado` de `coerencia`.
+- **Inventário refeito na 1.1 (2026-12-11, no `main` depois da 07):** o do Contexto continua
+  valendo. Imports tardios de `coerencia` em `termos`: `quadro` (`mesma_forma`,
+  `grupos_duplicata`), `padronizacao` (`grupos_forma_entre_idiomas`) e `validacao`
+  (`Problema`, `Resultado`, `problemas_classificacao`, `problemas_duplicata`,
+  `divergencias_estritas`, `validacao_completa`, `relatos_classificacao`, `mesma_forma`).
+  De `termos` em `coerencia`: `decisao`, `quadro` e `registro`. Consumidores de fora:
+  `dados` (`Problema`, `Resultado`), `avaliacao/registro` e `avaliacao/comandos`. Trocas do
+  autoteste em `autoteste/validacao.py` sobre regras do QT: `validacao_completa`,
+  `mesma_forma`, `grupos_duplicata`, `grafia_entre_idiomas` e `normaliza_termo`.
 - **Autoteste:** troca regras de `coerencia` pelo nome (as docstrings dizem "Nomeada para que
   o autoteste a troque") e lê privados de `termos/validacao` e de `termos/registro`.
 - **As normalizações de termo não são cópias umas das outras.** Na revisão de arquitetura de
