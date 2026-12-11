@@ -102,6 +102,46 @@ genérica.
      comando o usar; "Configuração dos registros da validação" e "Chave de flexões fora de
      documentos" (se ainda existir): as menções a `termos migrar` (decisão 6).
 
+   Ajuste, por decisão do pesquisador ao executar o bloco 1 (2026-12-11): o requisito cujo
+   cenário, no `main`, tem título com item retirado ou com "retirado", "retirada", "antigo" ou
+   "anterior" não sai por MODIFIED, que obrigaria a manter o cenário de título retirado. Sai por
+   REMOVED, com o título do `main`, e volta por ADDED, com título de requisito novo, o texto
+   vigente sem a frase do item retirado e as recusas reescritas como casos da recusa genérica,
+   com título limpo. Seguem por MODIFIED, com título igual, só os requisitos cujos cenários já
+   têm título limpo ("Arquivo mínimo de sementes fora do esquema reprova", "Autoteste prova a
+   reprovação do esquema mínimo", "Lista fechada de ações" e "Autoteste prova a gestão dos
+   termos"). Título antigo → título novo, por spec:
+
+   - `arquivos-do-protocolo`: "Protocolo de busca em arquivos por entidade" → "Protocolo de busca lido dos arquivos por entidade"
+   - `acesso-ao-zotero`: "Biblioteca e coleção das buscas na configuração" → "Biblioteca e coleção das buscas lidas da configuração"
+   - `analise-da-sensibilidade`: "Entrada da análise" → "Entrada da análise de sensibilidade"
+   - `analise-da-sensibilidade`: "Arquivo de sensibilidade versionado em analise/" → "Arquivo de sensibilidade em analise/ sob versionamento"
+   - `cobertura-por-base`: "Vocabulário vigente é a string do protocolo" → "Vocabulário da cobertura é a string do protocolo"
+   - `derivacao-das-expressoes`: "Arquivos de entrada e de saída lidos da configuração" → "Arquivos de entrada e de saída da derivação lidos da configuração"
+   - `catalogo-de-apoio`: "Itens aninhados sob rótulo" → "Itens aninhados sob rótulo da gramática"
+   - `fonte-do-procedimento`: "Fonte localizada pela sigla" → "Fonte localizada pela sigla da base"
+   - `fonte-do-procedimento`: "Fragmentos de prosa com nome fixo" → "Fragmentos de prosa com nome do conjunto"
+   - `fonte-do-procedimento`: "DOI da fonte casado com o arquivo de sementes" → "DOI da fonte casado com as sementes"
+   - `organizacao-por-entidades`: "Caminho escrito só na configuração" → "Caminho de artefato escrito só na configuração"
+   - `gramatica-do-protocolo`: "Tabela de parâmetros de qualidade no contrato" → "Tabela de parâmetros de qualidade no contrato da gramática"
+   - `relatorio-de-indicadores`: "Volume da filtragem" → "Volume da filtragem do protocolo"
+   - `leitura-do-protocolo`: "Resultado parcial do autoteste declarado" → "Autoteste parcial declarado como parcial"
+   - `leitura-do-protocolo`: "Parâmetros estruturais só do protocolo" → "Parâmetros estruturais lidos só do protocolo"
+   - `leitura-do-protocolo`: "Autoteste prova as reprovações do controle terminológico" → "Autoteste prova a reprovação do controle terminológico"
+   - `leitura-do-protocolo`: "Sem mínimo de termos por STR" → "Sem mínimo de termos na STR"
+   - `interface-de-comando`: "Ponto de entrada único" → "Ponto de entrada único dos comandos"
+   - `interface-de-comando`: "Configuração dos registros da validação" → "Configuração dos registros de validação"
+   - `interface-de-comando`: "Nome de comando gravado em arquivo" → "Nome de comando escrito em arquivo"
+   - `sondagens-por-base`: "Sondagem declarada como roteiro executável" → "Sondagem declarada em roteiro executável"
+   - `sondagens-por-base`: "Registro recusado sem lastro" → "Registro de sondagem recusado sem lastro"
+   - `sondagens-por-base`: "Resultado registrado conferido" → "Resultado de sondagem registrado e conferido"
+   - `sondagens-por-base`: "Autoteste prova o roteiro e o registro" → "Autoteste prova o roteiro e o registro da sondagem"
+   - `sondagens-por-base`: "Resultado de sondagem em arquivo próprio" → "Resultado de sondagem em arquivo da base"
+   - `registro-das-execucoes`: "Registro das execuções em arquivo próprio" → "Registro das execuções em arquivo da base"
+   - `registro-das-execucoes`: "Consulta registrada sem escape" → "Consulta registrada em forma literal"
+   - `validacao-terminologica`: "Registro por termo em TOML" → "Registro por termo em arquivo TOML"
+   - `validacao-terminologica`: "Origem exigida com consulta" → "Origem exigida com a consulta"
+
    Requisito criado ou reescrito por change arquivada antes da apply com cláusula de item
    retirado entra na mesma regra.
 5. **Autoteste.** Sai todo caso de recusa específica e de "recusa desligada" de item
@@ -123,6 +163,12 @@ genérica.
 8. **"Saídas preservadas" sai inteiro.** Decisão do pesquisador, em 2026-12-11 (alternativa
    a): o requisito compara com o estado anterior a uma change passada, sem como ser
    verificado. As exceções que ele lista não migram para outro requisito.
+9. **Citação de `autoteste executar` na spec principal.** Decisão do pesquisador, ao executar
+   o bloco 1: a spec principal `interface-de-comando` cita a ação retirada `autoteste executar`
+   no requisito "Ações retiradas pela organização por entidade". Esse requisito é inteiro de
+   item retirado e sai pela delta REMOVED (decisão 1); com ele sai a citação. Se alguma
+   delta MODIFIED mantiver requisito que cite o nome, usa o vigente
+   (`projeto validar --autoteste`) ou deixa o item, sem citação de change passada.
 
 ## Risks / Trade-offs
 
@@ -135,7 +181,7 @@ genérica.
 - Arquivo em formato antigo que reapareça (cópia de backup, restauração) reprova em vez de
   ser lido.
 - Fechar o esquema da execução pode reprovar `execucoes.toml` hoje aceitos com campo extra:
-  a apply roda `dados validar` no projeto antes e depois e relata cada reprovação nova, sem
+  a apply roda `corpus validar` no projeto antes e depois e relata cada reprovação nova, sem
   editar o dado por conta própria.
 - A lista da decisão 4 vem de um inventário de 2026-12-11; a tarefa 1 refaz o inventário no
   `main` do início da apply, por `grep`, antes de gerar as deltas.
