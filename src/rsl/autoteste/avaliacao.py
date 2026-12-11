@@ -854,7 +854,7 @@ def panorama(ctx, g):
             and "autoteste" in texto and "conferências reprovadas" in texto
             and "origem:" in texto, f"{texto[-300:]!r}")
 
-    # S3: a lista de pendências declara a origem; as registradas saíram (change 09).
+    # A lista de pendências declara a origem; não há pendências registradas.
     g.testa("pendências dos artefatos têm origem",
             bool(s["pendencias_artefatos"].get("origem")),
             f"{s['pendencias_artefatos'].get('origem')}")
@@ -865,7 +865,7 @@ def panorama(ctx, g):
             and not hasattr(S, "pendencias_registradas"),
             f"{sorted(k for k in s if 'registr' in k)}")
 
-    # S4: a apuração do estado é declarada no componente, não pelo id.
+    # A apuração do estado é declarada no componente, não pelo id.
     c = {"id": "QUALQUER", "nome": "x", "fonte": "artefato",
          "chave": "gestao.avaliacao", "estado": "metricas"}
     g.testa("estado do componente é declarado, não hardcoded",

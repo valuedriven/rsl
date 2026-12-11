@@ -475,7 +475,7 @@ def prepara(b, base, expressao, arquivo, retorno, data_hora=None, justificar="",
     da base, texto e identificador. Nada grava e não acessa o Zotero.
 
     Sem ARQUIVO, só aceita a execução de retorno zero: valem regs vazios, `registros_lidos`
-    zero e o texto no lugar das chaves do identificador (design, decisões 2 e 4). A guarda de
+    zero e o texto no lugar das chaves do identificador. A guarda de
     defasagem e a exigência de texto continuam valendo."""
     id_expr = b.exige_expressao(expressao)
     bd, nome = b.exige_bd(base)
@@ -540,7 +540,7 @@ def importa_preparada(b, p):
 
     A execução de retorno zero não acessa o Zotero, não cria coleção e não grava cache: a
     entrada sai com `colecao_zotero` vazio, e o cliente só é construído nas execuções com
-    registros (design, decisão 5)."""
+    registros."""
     bd, nome, id_expr, ident = p["bd"], p["nome"], p["id_expr"], p["identificador"]
     dado = _registro_ou_novo(b)
     item = dado.setdefault("bases", {}).setdefault(bd, {"base": nome, "execucoes": []})

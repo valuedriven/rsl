@@ -8,7 +8,7 @@ tabela "Strings de busca por faceta" do protocolo é saída de geração, regrav
 `termos validar --gravar` (o `expressoes gerar --gravar` continua como reparo manual) e conferida
 por `protocolo validar`.
 
-Subsunção (D2): `a` subsume `b` quando as palavras de `a` aparecem, contíguas e na mesma
+Subsunção: `a` subsume `b` quando as palavras de `a` aparecem, contíguas e na mesma
 ordem, em `b`, com a mesma grafia — acento e hífen inclusive, sem flexão. A regra é
 conservadora porque o tratamento de diacrítico e de hífen pelas bases não está medido:
 deixar de retirar custa comprimento; retirar demais custa recall.

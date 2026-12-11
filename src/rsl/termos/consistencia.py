@@ -2,8 +2,8 @@
 `equivale`, classificação (a linha de cada termo contra a recomendação e o aceite do ReT),
 repetição, duplicata, comparação entre idiomas e relatos estruturais.
 
-É o dono dessas regras: `coerencia` as chama daqui, e `termos/*` nunca importa `coerencia`
-(decisão 4 da change `08-regras-dos-termos`). A comparação de forma é a de `normaliza_termo`
+É o dono dessas regras: `coerencia` as chama daqui, e `termos/*` nunca importa `coerencia`.
+A comparação de forma é a de `normaliza_termo`
 dentro do idioma e a de `grafia_entre_idiomas` entre idiomas.
 """
 

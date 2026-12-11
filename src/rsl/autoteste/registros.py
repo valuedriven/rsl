@@ -43,7 +43,7 @@ def _le_registros_lidos(no):
 
 
 def violacoes(fonte, caminho):
-    """As proibições da decisão 5 que o texto do módulo `caminho` (relativo ao pacote) faz,
+    """As proibições do cabeçalho deste módulo que o texto do módulo `caminho` (relativo ao pacote) faz,
     ordenadas. O dono e `autoteste/` não têm proibição."""
     if caminho == DONO or caminho.startswith("autoteste/"):
         return []

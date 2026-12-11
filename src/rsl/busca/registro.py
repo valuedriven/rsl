@@ -74,7 +74,7 @@ def exige_exportacao(c):
 
 
 def vazia(c):
-    """A execução de retorno zero: sem exportação e sem coleção no Zotero (design, decisão 1).
+    """A execução de retorno zero: sem exportação e sem coleção no Zotero.
 
     É o único predicado do caso vazio: `registros_lidos` inteiro e zero. O valor que não é
     inteiro não é vazia: a conferência (`problemas_registro`) o reprova antes de qualquer
@@ -88,7 +88,7 @@ def registros_da_consulta(c, memo=None):
 
     A execução de retorno zero tem zero registros e não toca o disco; as demais leem o cache
     da exportação, ou DADOS quando ele falta. Assim nenhum leitor novo pode esquecer o caso
-    vazio (design, decisão 3). Com `memo`, a leitura fica cacheada por caminho, tamanho e
+    vazio. Com `memo`, a leitura fica cacheada por caminho, tamanho e
     mtime dentro do cálculo."""
     if vazia(c):
         return []
@@ -129,7 +129,7 @@ def _consulta(b, bd, nome, e):
 
 def consultas_todas(b, dado):
     """Todas as execuções do registro, com a base canonicalizada e sem resolver a
-    exportação. A versão ativa é calculada a partir daqui (design, decisão 3)."""
+    exportação. A versão ativa é calculada a partir daqui."""
     consultas = []
     for bd, base in (dado.get("bases") or {}).items():
         if not isinstance(base, dict):
@@ -148,7 +148,7 @@ def versao_ativa(consultas):
     A versão ativa é o grupo de execuções do par com o maior `data_hora`, empates
     incluídos; as anteriores ficam `vencidas`. A execução `expurgada` não concorre. Se o
     grupo de maior `data_hora` tiver status inválido, o par fica sem versão ativa — a
-    anterior não é reativada (design, decisão 4) —, e o par e as execuções do grupo voltam
+    anterior não é reativada —, e o par e as execuções do grupo voltam
     em `sem_ativa`."""
     grupos, expurgadas = {}, []
     for c in consultas:
@@ -187,8 +187,8 @@ def exige_ativa(sem_ativa):
 def consultas_do_registro(b, dado):
     """A versão ativa de cada par, com a exportação resolvida no cache.
 
-    O cálculo é do registro e não do campo `estado` (design, decisão 3). A leitura de um
-    par sem versão ativa reprova com DADOS (decisão 4)."""
+    O cálculo é do registro e não do campo `estado`. A leitura de um par sem versão
+    ativa reprova com DADOS."""
     todas = consultas_todas(b, dado)
     ativas, _, _, sem_ativa = versao_ativa(todas)
     exige_ativa(sem_ativa)
@@ -503,7 +503,7 @@ TAMANHO_IDENTIFICADOR = 12
 
 
 def identificador_execucao(sigla, expressao, data_hora, registros, texto=None):
-    """O identificador de uma execução, calculado (D4): os primeiros hexadecimais do SHA-256
+    """O identificador de uma execução, calculado: os primeiros hexadecimais do SHA-256
     da sigla da base, do identificador da expressão, da data e hora da execução e da lista
     ordenada das chaves de deduplicação dos registros, com as repetições. Indiferente à ordem
     dos registros; diferente com um registro a mais ou com outra data e hora.
@@ -511,7 +511,7 @@ def identificador_execucao(sigla, expressao, data_hora, registros, texto=None):
     Na execução de retorno zero não há chaves: o texto submetido entra no lugar da lista, para
     duas consultas vazias da mesma expressão, na mesma base e na mesma data e hora, com textos
     diferentes, receberem identificadores distintos. Com registros, `texto` não é lido e o
-    cálculo é o de sempre (design, decisão 4)."""
+    cálculo é o de sempre."""
     chaves = (sorted(chave_dedup(r) for r in registros) if registros
               else str(texto or ""))
     objeto = json.dumps([sigla, expressao, data_hora, chaves],
@@ -753,7 +753,7 @@ CHAVES_DO_ARQUIVO = frozenset(("execucoes",))
 
 
 def problemas_registro(ctx, arquivos, bases):
-    """Confere o registro das execuções: campos de D2, cache e coleção de cada execução.
+    """Confere o registro das execuções: campos, cache e coleção de cada execução.
 
     `arquivos` é {BDn: dado lido do `execucoes.toml` da base, ou None}; `bases`, a tabela de
     bases do protocolo. A base sem arquivo não reprova e não entra na conferência de versão."""

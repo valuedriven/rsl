@@ -68,7 +68,7 @@ def bibliotecas_conferidas(ctx):
     """{biblioteca: {versao, conferida_em}} da cópia de versão mais alta conferida.
 
     Alimenta o relatório de indicadores: cada biblioteca lida é nomeada com a versão
-    conferida e a hora da conferência (D7)."""
+    conferida e a hora da conferência."""
     res = {}
     for item in _status(ctx):
         bib = item.get("biblioteca")

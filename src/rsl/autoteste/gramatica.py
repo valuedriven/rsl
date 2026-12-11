@@ -400,7 +400,7 @@ def casos_contrato(ctx, g):
     # O contrato exibe o que o leitor exige, nos grupos dos arquivos TOML: a tabela de
     # parâmetros, opcional, com as cinco chaves e a forma do valor de cada uma; a orientação e a
     # escada, com os domínios; e o campo de cada trecho que remete aos parâmetros pelo nome. A
-    # forma Markdown anterior à decomposição não é contrato (design, decisão 5).
+    # forma Markdown anterior à decomposição não é contrato.
     contrato = CT.contrato()
     g.testa("gramatica mostrar traz a tabela de parâmetros, opcional, com as cinco chaves "
             "e a forma do valor",

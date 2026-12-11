@@ -1,6 +1,6 @@
 """Autoteste da geração das STRs: a STR editada à mão reprova, o termo em duas facetas
 reprova e impede a gravação, a gravação regenera a STR sem tocar o resto do arquivo, a
-gravação interrompida deixa o arquivo intacto, e a regra da subsunção (D2) e a unicidade
+gravação interrompida deixa o arquivo intacto, e a regra da subsunção e a unicidade
 entre idiomas valem sobre os pares dos cenários da spec.
 
 As cópias se geram da estrutura lida — "a primeira faceta", "a última faceta", "o primeiro
@@ -174,7 +174,7 @@ def casos(ctx, g):
             f"exceção {'propagada' if erro else 'AUSENTE'}, arquivo "
             f"{'intacto' if intacto else 'ALTERADO'}, temporários {restos}")
 
-    # Regra da subsunção (D2), sobre os pares dos cenários da spec: o que deve subsumir e o
+    # Regra da subsunção, sobre os pares dos cenários da spec: o que deve subsumir e o
     # que não deve. Uma regra afrouxada (sem acento, hífen como separador, com flexão)
     # reprova os pares negativos; uma regra que deixa de subsumir reprova os positivos.
     for a, b, esperado, motivo in PARES_SUBSUNCAO:

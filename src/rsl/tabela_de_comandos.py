@@ -5,9 +5,8 @@ função que executa cada subcomando. O ponto de entrada monta o argparse a part
 catálogo e a atualização das dependências a leem sem importar o ponto de entrada.
 
 As opções são declaradas no registro `DECLARACOES`, pelo nome e por uma chave de uso, e os
-comandos as citam pela chave (`op("gravar", ...)`). Formas diferentes da mesma opção — que a
-change `06-comandos-por-entidade` vai unificar na D4 — são chaves diferentes, e por isso a
-conferência de construção reprova uma declaração nova que divirja sem estar na dívida
+comandos as citam pela chave (`op("gravar", ...)`). Formas diferentes da mesma opção são
+chaves diferentes, e por isso a conferência de construção reprova uma declaração nova que divirja sem estar na dívida
 declarada em `DIVERGENCIAS_CONHECIDAS`.
 """
 
@@ -143,13 +142,13 @@ FORMAS_POR_NOME = {
 # As demais aparecem uma vez só; a conferência de construção reprova a repetição.
 FORMAS_DECLARADAS = frozenset(k for chaves in FORMAS_POR_NOME.values() for k in chaves)
 
-# Dívida transitória da D4 até a tarefa 2.2 ligar a conferência de forma: nomes que a tabela
-# ainda declara com mais de uma forma sem `FORMAS_POR_NOME`.
+# Dívida declarada: nomes que a tabela ainda declara com mais de uma forma sem
+# `FORMAS_POR_NOME`. Vazia, toda divergência nova reprova.
 DIVERGENCIAS_CONHECIDAS = frozenset()
 
-# Dívida da task 2.3: comandos que gravam em fonte do projeto ou no Zotero sem `--gravar`.
-# Enquanto estiverem aqui, a conferência de construção os aprova; a lista se esvazia em 2.3,
-# e aí o caso passa a reprovar.
+# Dívida declarada: comandos que gravam em fonte do projeto ou no Zotero sem `--gravar`.
+# Enquanto estiverem aqui, a conferência de construção os aprova; o comando que sai da lista
+# passa a reprovar.
 ESCRITA_SEM_GRAVAR = frozenset({("buscas", "sondar"), ("buscas", "importar"),
                                 ("buscas", "iniciar")})
 
@@ -256,7 +255,7 @@ def _expressao_controle():
     return C.EXPRESSAO_CONTROLE
 
 
-# Hierarquia revisão → entidade → componente da `organizacao-por-entidades`. A raiz da
+# Hierarquia revisão → entidade → componente. A raiz da
 # revisão é `projeto`; depois vêm as entidades versionadas. A seção da ajuda do topo é a
 # entidade do componente, na ordem desta tupla.
 ENTIDADES = (("projeto", "Projeto"), ("protocolo", "Protocolo"),

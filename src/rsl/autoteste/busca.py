@@ -2345,7 +2345,7 @@ def leitor_ris(ctx, g):
 
 
 def identificador(ctx, g):
-    """Identificador da execução (D4): indiferente à ordem dos registros, diferente com um
+    """Identificador da execução: indiferente à ordem dos registros, diferente com um
     registro a mais e com outra data e hora; 12 hexadecimais."""
     regs = le_ris(_ris([(f"Registro sintetico {k}", 2020, f"10.0000/autoteste.id.{k}")
                         for k in range(5)]))

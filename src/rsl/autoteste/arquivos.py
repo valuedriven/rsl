@@ -51,7 +51,7 @@ def _modo_de_abertura(no, posicao):
 
 
 def violacoes(fonte, caminho):
-    """As proibições da decisão 6 que o texto do módulo `caminho` (relativo ao pacote) faz,
+    """As proibições do cabeçalho deste módulo que o texto do módulo `caminho` (relativo ao pacote) faz,
     ordenadas. `arquivos/` e `autoteste/` não têm proibição; o import de `RAIZ` é permitido
     em `config.py`."""
     partes = tuple(pathlib.PurePosixPath(caminho).with_suffix("").parts)

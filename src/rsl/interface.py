@@ -12,7 +12,7 @@ componente em exatamente uma seção da ajuda do topo. As listas são as da spec
 
 from . import tabela_de_comandos as T
 
-# Lista fechada de componentes e ações da interface, da delta `06-comandos-por-entidade`.
+# Lista fechada de componentes e ações da interface.
 COMPONENTES = frozenset({
     "projeto", "protocolo", "termos", "expressoes", "sementes", "buscas", "indicadores",
     "corpus",

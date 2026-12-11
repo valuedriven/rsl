@@ -1,4 +1,4 @@
-"""Autoteste da garantia por construção do domínio do protocolo (decisão 6 do design).
+"""Autoteste da garantia por construção do domínio do protocolo.
 
 Duas conferências. A primeira percorre `src/rsl/dominio/` e reprova o módulo que importa uma
 camada de cima (`adaptadores`, `busca`, `termos`, `avaliacao`, `contexto`, `contrato`,

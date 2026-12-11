@@ -787,7 +787,7 @@ def casos(ctx, g):
             and "## União" in texto and "## Não medido" in texto,
             texto[:120])
 
-    # D7: o relatório nomeia a versão conferida e a hora da conferência de cada biblioteca.
+    # O relatório nomeia a versão conferida e a hora da conferência de cada biblioteca.
     anterior_status = getattr(b.ctx, "_copias_status", None)
     setattr(b.ctx, "_copias_status", [
         {"biblioteca": "groups/AUTOTESTE", "versao": 4321,
@@ -796,7 +796,7 @@ def casos(ctx, g):
     linha_zotero = ("- Zotero groups/AUTOTESTE: versão 4321, conferida em "
                     "2026-01-02T03:04:05-03:00")
     g.testa("relatório nomeia a versão conferida e a hora da conferência de cada biblioteca "
-            "do Zotero (D7)", linha_zotero in texto_d7, texto_d7[:300])
+            "do Zotero", linha_zotero in texto_d7, texto_d7[:300])
     original_bib = I.bibliotecas_conferidas
     I.bibliotecas_conferidas = lambda _ctx: {}
     try:
@@ -810,7 +810,7 @@ def casos(ctx, g):
     else:
         setattr(b.ctx, "_copias_status", anterior_status)
 
-    # Mesmo valor nos dois relatórios (task 2.2): o dossiê consome os mesmos registros.
+    # Mesmo valor nos dois relatórios: o dossiê consome os mesmos registros.
     from ..avaliacao import registro as R
     uniao = next((r for r in registros if r["indicador"] == "recuperacao_sementes"
                   and r["base"] is None), None)

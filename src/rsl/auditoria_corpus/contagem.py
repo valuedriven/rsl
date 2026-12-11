@@ -2,9 +2,9 @@
 posteriores pelo mapeamento das coleções e etiquetas do Zotero.
 
 A identificação e as duplicatas vêm do registro, não do Zotero: depois da deduplicação a
-coleção de uma execução tem menos itens que os lidos (design, decisão 6). Cada etapa é o
+coleção de uma execução tem menos itens que os lidos. Cada etapa é o
 conjunto dos itens que chegaram a ela, e cada exclusão é a diferença para o conjunto da
-etapa seguinte (design, decisão 7). O instantâneo das chaves permite repetir as contagens
+etapa seguinte. O instantâneo das chaves permite repetir as contagens
 sem o Zotero. Divergência entre etapas ou entre a triagem e a identificação depurada
 reprova, sem corrigir conjunto algum.
 """

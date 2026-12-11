@@ -104,7 +104,7 @@ def le_arquivo(caminho, rotulo=None):
 
 def texto_do_instantaneo(data_hora, mapeamento, conjuntos):
     """O TOML do instantâneo: a data e hora e, por etapa mapeada, a origem e as chaves
-    ordenadas. Não guarda contagem (design, decisão 6)."""
+    ordenadas. Não guarda contagem."""
     dado = {"data_hora": data_hora}
     for etapa in ETAPAS:
         if etapa not in mapeamento:

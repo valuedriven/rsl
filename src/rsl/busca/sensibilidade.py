@@ -329,8 +329,7 @@ def texto_sensibilidade(base, amostra, fora=(), *, link):
     """Texto TOML determinístico: cabeçalho fixo e, por tabela, os campos na ordem de
     `CAMPOS`. O `resumo` da amostra é o `link` recebido, em toda entrada; em
     `[[fora_da_amostra]]` não se escreve. `facetas` sai uma por linha, como chave pontuada. O
-    `link` é obrigatório: sem ele, a gravação produziria `resumo = ""`, o estado que a change
-    `resumo-da-sensibilidade-como-link` elimina."""
+    `link` é obrigatório: sem ele, a gravação produziria `resumo = ""`, estado que não se admite."""
     partes = [CABECALHO.format(base=base, expressao_controle=C.EXPRESSAO_CONTROLE)]
     for tabela, itens in (("amostra", amostra), ("fora_da_amostra", fora)):
         for item in itens:
