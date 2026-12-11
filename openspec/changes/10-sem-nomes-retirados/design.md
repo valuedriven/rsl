@@ -44,7 +44,8 @@ genérica.
    construção: o item antigo não passa em silêncio, só perde a mensagem que aponta o
    substituto.
 2. **Execução com esquema fechado.** Cada execução do `execucoes.toml` passa a ter conjunto
-   fechado de campos (os exigidos e os opcionais declarados); campo fora dele reprova com
+   fechado de campos (os exigidos, entre eles `duplicatas`, e os opcionais `status` e
+   `justificativa_divergencia`); campo fora dele reprova com
    DADOS, nomeando a execução e o campo. Substitui a lista de campos retirados.
 3. **Regra de lugar vigente fica.** Campo que reprova porque o dado mora hoje em outro
    artefato — campos de decisão nos quadros (o quadro é só da forma) e campos do script nos
@@ -169,6 +170,15 @@ genérica.
    item retirado e sai pela delta REMOVED (decisão 1); com ele sai a citação. Se alguma
    delta MODIFIED mantiver requisito que cite o nome, usa o vigente
    (`projeto validar --autoteste`) ou deixa o item, sem citação de change passada.
+10. **Ajustes da verificação.** Decisões do pesquisador, ao executar a verificação:
+   - `duplicatas` continua obrigatório no registro das execuções, como antes da change; só
+     `status` e `justificativa_divergencia` são opcionais no esquema fechado (decisão 2).
+   - As opções sem comando vigente que as specs ainda citavam (`--conferir`, `--mostrar`,
+     `--autoteste` solto) trocam-se pelos comandos vigentes (`protocolo validar`,
+     `projeto mostrar --configuracao`, `projeto validar --autoteste`) por deltas próprias;
+     com isso a remoção da correspondência com os nomes das specs fica verdadeira.
+   - O requisito sobre arquivo de decisões e de pendências sai por REMOVED+ADDED, com título
+     novo e só a regra genérica, sem nomear as chaves de `[gestao]` que saíram.
 
 ## Risks / Trade-offs
 

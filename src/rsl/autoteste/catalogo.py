@@ -158,8 +158,8 @@ def _casos_forma(g, e, g0, t):
     for nome, linha, trecho in (
             ("rótulo de duas palavras fora da lista", f"  - Script auxiliar: `{folha}`",
              f"passo '{com.nome}': subitem 'Script auxiliar' fora da gramática"),
-            ("rótulo retirado `Skill principal:`", f"  - Skill principal: `{skill}`",
-             f"passo '{com.nome}': subitem 'Skill principal' fora da gramática"),
+            ("rótulo `Etiqueta:` fora da gramática", f"  - Etiqueta: `{skill}`",
+             f"passo '{com.nome}': subitem 'Etiqueta' fora da gramática"),
             ("rótulo `Skill (principal):` fora da forma", f"  - Skill (principal): `{skill}`",
              f"passo '{com.nome}': subitem 'Skill (principal)' fora da gramática"),
             ("rótulo em três espaços (`   - Scripts:`)", "   - Scripts:",
@@ -168,14 +168,13 @@ def _casos_forma(g, e, g0, t):
         m = dataclasses.replace(e, guia=_apos_linha(t, com.linha, linha))
         g.espera(nome, m, e, le, D, trecho)
 
-    # rótulo `Fonte:` do guia anterior (renomeado `Documento:`): DADOS; com a regra desligada
-    # (o rótulo de volta à lista), é aceito
-    m = dataclasses.replace(e, guia=_apos_linha(t, com.linha, "  - Fonte: `docs/plano.md`"))
-    g.espera("rótulo `Fonte:` do guia anterior", m, e, le, D,
-             f"passo '{com.nome}': subitem 'Fonte' fora da gramática")
-    cod, _ = _desligado(C, "ROTULOS_GUIA", C.ROTULOS_GUIA + ("Fonte",), lambda: le(m))
-    g.testa("com a regra desligada (`Fonte` na lista de rótulos), o caso falha: rótulo "
-            "`Fonte:` do guia anterior", cod == OK, f"código {cod.name}")
+    # rótulo fora da gramática: DADOS; com a regra desligada (o rótulo na lista), é aceito
+    m = dataclasses.replace(e, guia=_apos_linha(t, com.linha, "  - Anotacao: `docs/plano.md`"))
+    g.espera("rótulo `Anotacao:` fora da gramática", m, e, le, D,
+             f"passo '{com.nome}': subitem 'Anotacao' fora da gramática")
+    cod, _ = _desligado(C, "ROTULOS_GUIA", C.ROTULOS_GUIA + ("Anotacao",), lambda: le(m))
+    g.testa("com a regra desligada (`Anotacao` na lista de rótulos), o caso falha: rótulo "
+            "`Anotacao:` fora da gramática", cod == OK, f"código {cod.name}")
 
     # citação no item de script
     m = dataclasses.replace(e, guia=_apos_linha(

@@ -174,6 +174,30 @@ reprovar com DADOS.
 - **WHEN** um `sondagens.toml` traz marcador diferente do vigente
 - **THEN** `buscas sondar` sai com DADOS, sem ler nem gravar resultados
 
+### Requirement: Manifesto de execuções e nova baixa
+`--lote MANIFESTO` SHALL ler um arquivo TOML com as entradas do registro individual, conferir
+todas antes de gravar e, havendo recusa, MUST NOT gravar nenhuma, listando todas e terminando
+com o código mais grave. `--rebaixar` SHALL baixar de novo as cópias de execução que o
+comando usa. Opção que o comando não declara MUST terminar com USO.
+
+#### Scenario: Opção desconhecida na nova baixa
+- **WHEN** se executa `python3 -m rsl indicadores medir --recuperacao --opcao-alheia`
+- **THEN** a saída tem o código USO, nomeando a opção como desconhecida
+
+### Requirement: Leitura do instantâneo por cópia
+`--copia` SHALL ler o instantâneo da fonte externa que o comando usa, em vez da fonte viva,
+sem acesso à rede; a ajuda de cada comando SHALL nomear a chave do `config.toml` do
+instantâneo que ele lê. Opção que o comando não declara MUST terminar com USO.
+
+#### Scenario: Contagens sem o Zotero
+- **WHEN** se executa `python3 -m rsl corpus contar --copia`
+- **THEN** as contagens vêm do registro das execuções e de `[execucao] instantaneo_prisma`,
+  e o Zotero não é acessado
+
+#### Scenario: Opção desconhecida na leitura do instantâneo
+- **WHEN** se executa `python3 -m rsl corpus contar --opcao-alheia`
+- **THEN** a saída tem o código USO, nomeando a opção como desconhecida
+
 ## MODIFIED Requirements
 
 ### Requirement: Lista fechada de ações
@@ -273,3 +297,11 @@ Verbo novo exige incluí-lo nesta lista e na tabela de comandos.
 ### Requirement: Migração lê os arquivos anteriores por argumento
 **Reason**: vale o estado atual; o histórico fica no git.
 **Migration**: nenhuma; `termos migrar` sai (a migração já foi feita), e o nome termina com USO pela recusa do parser.
+
+### Requirement: Manifesto e nova baixa
+**Reason**: o requisito tem cenário de título com item retirado; vale o estado atual, e o histórico fica no git.
+**Migration**: o requisito volta como «Manifesto de execuções e nova baixa», com o texto vigente e a opção desconhecida como caso da recusa genérica.
+
+### Requirement: Leitura do instantâneo com --copia
+**Reason**: o requisito tem cenário de título com item retirado; vale o estado atual, e o histórico fica no git.
+**Migration**: o requisito volta como «Leitura do instantâneo por cópia», com o texto vigente e a opção desconhecida como caso da recusa genérica.

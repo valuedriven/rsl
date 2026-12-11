@@ -3,7 +3,8 @@
 ### Requirement: Registro das execuções em arquivo da base
 Cada execução SHALL ter uma tabela em `[[execucoes]]` do `execucoes.toml` da pasta da sua
 base (`[execucao] buscas`). A entrada SHALL conter `id`, `identificador`, `expressao`,
-`texto`, `filtros`, `data_hora`, `retorno`, `registros_lidos`, `colecao_zotero`, `duplicatas_removidas` e `estado`, e, opcionais, `duplicatas`, `status` e `justificativa_divergencia`.
+`texto`, `filtros`, `data_hora`, `retorno`, `registros_lidos`, `colecao_zotero`, `duplicatas_removidas`, `duplicatas` (lista) e `estado`, e, opcionais, `status` e
+`justificativa_divergencia`.
 `estado` SHALL ser `ativa`, `vencido` ou `expurgada`. `colecao_zotero` SHALL ser não vazio,
 salvo na execução com `registros_lidos` zero, em que SHALL ser vazio; na execução
 `expurgada`, SHALL manter a chave que a coleção tinha antes do expurgo. O conjunto de campos da entrada é fechado: campo fora dele MUST reprovar com DADOS, nomeando a base, a execução e o campo. A base sem
@@ -20,6 +21,10 @@ execução registrada SHALL não ter `execucoes.toml`, e a ausência não reprov
 
 #### Scenario: Campo obrigatório ausente
 - **WHEN** a entrada de uma execução não traz `filtros`
+- **THEN** `buscas validar` reprova o registro, nomeando a base, a execução e o campo
+
+#### Scenario: Lista de duplicatas ausente
+- **WHEN** a entrada de uma execução não traz `duplicatas`
 - **THEN** `buscas validar` reprova o registro, nomeando a base, a execução e o campo
 
 #### Scenario: Estado ausente

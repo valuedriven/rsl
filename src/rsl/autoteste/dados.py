@@ -294,8 +294,10 @@ def casos(ctx, g):
          lambda: _com_fechamento_desligado(
              registro_aceita(execucao_extra(None, 1, arquivo="data/execucoes/x.ris"),
                              "fora do conjunto"))),
-        ("execução sem os campos opcionais é aceita",
-         lambda: registro_aceita(execucao_sem("duplicatas"), "fora do conjunto")()),
+        ("execução sem `status` nem `justificativa_divergencia` é aceita",
+         lambda: registro_aceita(execucao_sem("status"), "sem [")()),
+        ("execução sem a lista `duplicatas` reprova, nomeando o campo",
+         lambda: registro_reprova(execucao_sem("duplicatas"), "sem ['duplicatas']")()),
         (f"citação do registro sem identificador de execução ({alvo[0]})",
          lambda: so_a_base(alvo[0], f"Verificado por medição — `{caminho_reg}` "
                                     f"({bd_de[alvo[0]]})")()),

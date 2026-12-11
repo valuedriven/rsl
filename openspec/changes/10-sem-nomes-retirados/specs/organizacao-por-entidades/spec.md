@@ -49,6 +49,22 @@ reprovar.
 - **WHEN** a reprovação de caminho literal é desligada no autoteste
 - **THEN** os casos da skill com caminho literal e do caminho com marcador falham
 
+### Requirement: Sem arquivo de decisões nem de pendências registradas
+Nenhum subcomando SHALL ler ou gravar arquivo de decisões ou de pendências registradas; o
+histórico das decisões e as pendências ficam no controle de versão, na mensagem do commit. A
+chave de configuração que apontasse tal arquivo MUST reprovar com CONFIGURACAO, como chave
+desconhecida da seção.
+
+#### Scenario: Chave de arquivo de decisões ou de pendências
+- **WHEN** o `config.toml` traz, na seção de gestão, chave que aponta arquivo de decisões ou de
+  pendências
+- **THEN** qualquer subcomando que lê a configuração sai com CONFIGURACAO, nomeando a chave
+  como desconhecida da seção
+
+#### Scenario: Arquivo de decisões ou de pendências na pasta da gestão
+- **WHEN** existe, sob a pasta da gestão, arquivo de decisões ou de pendências
+- **THEN** `dados validar` reprova, nomeando o arquivo e a seção, porque nenhuma chave o declara
+
 ## REMOVED Requirements
 
 ### Requirement: Caminho escrito só na configuração
@@ -62,3 +78,7 @@ reprovar.
 ### Requirement: Registro central das execuções retirado
 **Reason**: vale o estado atual; o histórico do item retirado fica no git.
 **Migration**: nenhuma; o registro das execuções fica nas pastas das bases (`registro-das-execucoes`), `[execucao] registro` reprova como chave desconhecida, e um arquivo deixado sob `[execucao] pasta` reprova `dados validar` como arquivo fora das chaves.
+
+### Requirement: Sem arquivo de decisões nem de pendências
+**Reason**: o requisito tem cenário de título com item retirado; vale o estado atual, e o histórico fica no git.
+**Migration**: o requisito volta como «Sem arquivo de decisões nem de pendências registradas», só com a regra genérica.

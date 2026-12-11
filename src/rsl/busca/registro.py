@@ -738,9 +738,9 @@ def escreve_toml(caminho, execucoes):
 # ------------------------------------------------------------------ conferência
 Obrigatorios = ("id", "identificador", "expressao", "texto", "filtros", "data_hora",
                 "retorno", "registros_lidos", "colecao_zotero", "duplicatas_removidas",
-                "estado")
+                "duplicatas", "estado")
 # Campos opcionais da execução; com os obrigatórios, formam o conjunto fechado de campos.
-OPCIONAIS = ("duplicatas", "status", "justificativa_divergencia")
+OPCIONAIS = ("status", "justificativa_divergencia")
 
 
 def campos_fora_do_conjunto(e):
@@ -811,8 +811,8 @@ def problemas_registro(ctx, arquivos, bases):
                     or isinstance(e.get("duplicatas_removidas"), bool):
                 problemas.append(f"{onde}: {bd}/{e.get('id')} com `duplicatas_removidas` que "
                                  f"não é inteiro")
-            if "duplicatas" in e and not isinstance(e["duplicatas"], list):
-                problemas.append(f"{onde}: {bd}/{e.get('id')} com `duplicatas` que não é lista")
+            if not isinstance(e.get("duplicatas"), list):
+                problemas.append(f"{onde}: {bd}/{e.get('id')} sem a lista `duplicatas`")
             if not str(e.get("texto") or "").strip():
                 problemas.append(f"{onde}: {bd}/{e.get('id')} sem `texto`")
             if not str(e.get("colecao_zotero") or "").strip() and not vazia(e):
