@@ -1,13 +1,13 @@
 # Tasks
 
-Sem pré-condição. É a primeira de três changes em sequência (12 → 13 → 14). As changes 13 e 14
-partem do `main` com esta já arquivada.
+Executada depois da change 15 (`15-conferencia-sem-exigir-cache`), já arquivada no `main` desta
+linha; vem antes das changes 13 e 14, que partem do `main` com esta já arquivada (sequência por
+nomes: 15 → 12 → 13 → 14).
 
 ## 1. Preparação
 
-- [ ] 1.1 Criar a branch `12-escrita-no-contexto` e o worktree `../rsl-escrita` a partir do
-      `main` (`OPENCODE.md`, "Git das changes"). Rodar o autoteste completo e anotar o
-      resultado como linha de base.
+- [x] 1.1 Branch e worktree existentes desta linha; `git merge main` aplicado (a 15
+      incorporada) e autoteste completo como linha de base: 2666 casos OK, exit 0.
 
 ## 2. Escrita no `Contexto`, com dois adapters
 
