@@ -14,11 +14,11 @@ nomes: 15 → 12 → 13 → 14). Sem pré-condição.
 
 ## 2. Conferência sem exigir o cache
 
-- [ ] 2.1 `src/rsl/busca/registro.py`, `problemas_registro`: retirar a exigência de
+- [x] 2.1 `src/rsl/busca/registro.py`, `problemas_registro`: retirar a exigência de
       `exportacao(...).exists()` (linhas ~822–826) e o trecho do comentário que a anuncia
       (~804–805). `identificador` e `colecao_zotero` continuam obrigatórios para a execução não
       vazia (design D1). Pronto quando `--grupo dados` aprova.
-- [ ] 2.2 Ajustar os casos do autoteste que esperavam a conferência reprovar por cache ausente
+- [x] 2.2 Ajustar os casos do autoteste que esperavam a conferência reprovar por cache ausente
       (design D3):
       - `src/rsl/autoteste/dados.py` (~277–278): "exportação ausente do cache" vira aceita;
       - `src/rsl/autoteste/busca.py`, `exportacao_do_cache` (~2269–2278): `dados validar` não
@@ -27,7 +27,7 @@ nomes: 15 → 12 → 13 → 14). Sem pré-condição.
 
       Demonstrar que os dois casos reprovam quando a exigência é reintroduzida em
       `problemas_registro`, e desfazer. Pronto quando `--grupo dados` e `--grupo busca` aprovam.
-- [ ] 2.3 Rodar o autoteste completo e commitar o bloco.
+- [x] 2.3 Rodar o autoteste completo e commitar o bloco.
 
 ## 3. Índice das specs
 

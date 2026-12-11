@@ -2224,9 +2224,10 @@ def _sem_zotero(chamadas, *buscas):
 
 def exportacao_do_cache(ctx, g):
     """Execução registrada com `identificador`: a exportação é lida do cache em
-    `[temporarios] execucoes`, pelo ponto único de resolução. Cache vazio é DADOS, nomeando a
-    execução e a obtenção do Zotero, sem pedido ao Zotero; com o arquivo no cache, a mesma
-    derivação passa (controle)."""
+    `[temporarios] execucoes`, pelo ponto único de resolução. Cache vazio: a leitura sai DADOS,
+    nomeando a execução e a obtenção do Zotero, sem pedido ao Zotero, e a conferência
+    (`dados validar`) não reprova por cache ausente; com o arquivo no cache, a mesma derivação
+    passa (controle)."""
     b, sigla, motivos = _base_que_compoe(ctx)
     if sigla is None:
         g.nao_executa("nenhuma base com composição legível — " + "; ".join(motivos),
@@ -2273,8 +2274,9 @@ def exportacao_do_cache(ctx, g):
         g.testa("cache vazio: `sensibilidade medir` sai com DADOS e indica a obtenção",
                 cod_s == Saida.DADOS and OBTER_DO_ZOTERO in erro_s,
                 f"{cod_s.name} {erro_s[:160]}")
-        g.testa("cache vazio: `dados validar` relata a execução e a obtenção do Zotero",
-                any(f"{bd}/EX1" in x and OBTER_DO_ZOTERO in x for x in problemas),
+        g.testa("cache vazio: `dados validar` não reprova por cache ausente (a conferência não "
+                "exige o cache; a leitura recupera)",
+                not any(f"{bd}/EX1" in x and OBTER_DO_ZOTERO in x for x in problemas),
                 f"{problemas[:1]}")
         g.testa("cache vazio: nenhum pedido ao Zotero nem cliente construído",
                 not chamadas, f"{chamadas[:2]}")
