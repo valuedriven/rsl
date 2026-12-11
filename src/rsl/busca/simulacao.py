@@ -4,7 +4,7 @@ Lê a amostra classificada da expressão de controle de sensibilidade e as expor
 executada e da expressão de controle. A perda é a expressão de controle menos a executada, chaveada como na sensibilidade.
 O casamento local, com o vocabulário da base, diz quais facetas reconhece em cada registro
 da amostra; as palavras-chave dos elegíveis, menos as que o vocabulário já reconhece, são os
-candidatos (`sensibilidade diagnosticar`), e `sensibilidade simular --termo` simula
+candidatos (`indicadores diagnosticar --sensibilidade`), e `indicadores simular --sensibilidade --termo` simula
 a executada ampliada sobre a perda. O alcance de um
 candidato ou de um termo simulado se mede com as suas formas de número, pela mesma flexão
 que dá as formas do vocabulário da base: a string emendada as traria.
@@ -48,7 +48,7 @@ def le_amostra(b, sigla):
     rel = b.config.execucao("sensibilidade", base=sigla)
     if not rel.exists():
         raise DadosInvalidos(f"{relativo(rel)} não existe (`[execucao] sensibilidade`): rode "
-                             f"`python3 -m rsl sensibilidade medir {sigla}` e "
+                             f"`python3 -m rsl indicadores medir --sensibilidade {sigla}` e "
                              f"classifique a amostra nele")
     amostra = le_arquivo_sensibilidade(rel, b)["amostra"]
     if not amostra:
@@ -355,7 +355,7 @@ def relata_limites(amostra):
           "mostra as que casaram em algum registro. A forma que a regra não decide (ex.: "
           "-um, -s) fica de fora até haver exceção, e as duas palavras-chave continuam "
           "candidatas separadas (`curriculum` e `curricula`).")
-    print("  A medida da aproximação é `python3 -m rsl fidelidade medir`.")
+    print("  A medida da aproximação é `python3 -m rsl indicadores medir --fidelidade`.")
 
 
 def _prepara(b, base, termos=()):
@@ -378,7 +378,7 @@ def _decisao():
 
 
 def diagnostica(b, base):
-    """`sensibilidade diagnosticar`: facetas reconhecidas, termos candidatos (gravados em
+    """`indicadores diagnosticar --sensibilidade`: facetas reconhecidas, termos candidatos (gravados em
     `[saidas] candidatos`) e palavras-chave excluídas."""
     sigla, _, amostra, _, perda, pares = _prepara(b, base)
     contagem, divergencias = facetas_reconhecidas(b, sigla, pares)
@@ -407,13 +407,13 @@ def diagnostica(b, base):
     return Saida.OK
 
 
-SEM_TERMO = ("`sensibilidade simular` exige ao menos um `--termo FCTn TERMO`; a análise da "
+SEM_TERMO = ("`indicadores simular --sensibilidade` exige ao menos um `--termo FCTn TERMO`; a análise da "
              "perda (facetas reconhecidas e termos candidatos) é de `python3 -m rsl "
-             "sensibilidade diagnosticar BASE`")
+             "indicadores diagnosticar --sensibilidade --base BASE`")
 
 
 def simula_base(b, base, termos):
-    """`sensibilidade simular`: só a executada ampliada pelos termos, sem gravar."""
+    """`indicadores simular --sensibilidade`: só a executada ampliada pelos termos, sem gravar."""
     if not termos:
         raise Uso(SEM_TERMO)
     _, termos, amostra, executada, perda, pares = _prepara(b, base, termos)
@@ -424,7 +424,7 @@ def simula_base(b, base, termos):
 
 
 def cmd_diagnosticar(ctx, a):
-    b = Busca(ctx, conferir=True, force=getattr(a, "force", False))
+    b = Busca(ctx, conferir=True, force=getattr(a, "rebaixar", False))
     codigo = diagnostica(b, a.base)
     relata_status(ctx)
     return codigo
@@ -434,7 +434,7 @@ def cmd_simular(ctx, a):
     # Sem termo, USO antes de qualquer leitura: nem a conferência das cópias roda.
     if not getattr(a, "termo", None):
         raise Uso(SEM_TERMO)
-    b = Busca(ctx, conferir=True, force=getattr(a, "force", False))
+    b = Busca(ctx, conferir=True, force=getattr(a, "rebaixar", False))
     codigo = simula_base(b, a.base, a.termo)
     relata_status(ctx)
     return codigo

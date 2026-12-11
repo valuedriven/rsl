@@ -1,6 +1,6 @@
 # Strings de busca — Scopus
 
-<!-- Gerado por `python3 -m rsl base gerar scopus --gravar` a partir da pasta da base (`[execucao] buscas`: adaptador.toml, sondagens.toml e estrategia.toml), do protocolo e do arquivo de sementes. Não editar: a edição à mão reprova em `documentos validar`. -->
+<!-- Gerado por `python3 -m rsl buscas gerar --base scopus --gravar` a partir da pasta da base (`[execucao] buscas`: adaptador.toml, sondagens.toml e estrategia.toml), do protocolo e do arquivo de sementes. Não editar: a edição à mão reprova em `buscas validar`. -->
 
 ## 1. Estado de verificação da sintaxe e capacidades
 
@@ -21,7 +21,7 @@
 | Curinga `*` dentro de `""` | truncamento | Verificado por medição (BD2/sd8-2026-11-25); afirmado sem fonte na skill `auditoria-das-strings` até 2026-11-23: a frase aproximada admite truncamento; conferir também na documentação oficial | — | SD8 |
 | Curinga `*` dentro de `{}` | truncamento | Verificado por medição (BD2/sd9-2026-11-25); afirmado sem fonte na skill `auditoria-das-strings` até 2026-11-23: a frase exata não admite truncamento; conferir também na documentação oficial | — | SD9 |
 | Limite de operadores por consulta | limite_consulta | Verificado por medição (BD2/sd4-2026-12-03); não documentado; a consulta de EB4, com 104 operadores, é aceita; o limite não foi medido | — | SD4 |
-| Comprimento máximo da consulta | limite_consulta | Verificado por medição (BD2/sd4-2026-12-03); a consulta de EB4, com 2.655 caracteres, é aceita; o máximo não foi medido; a maior consulta executável é medida por `python3 -m rsl documentos validar`, no relato do teto de caracteres | — | SD4 |
+| Comprimento máximo da consulta | limite_consulta | Verificado por medição (BD2/sd4-2026-12-03); a consulta de EB4, com 2.655 caracteres, é aceita; o máximo não foi medido; a maior consulta executável é medida por `python3 -m rsl buscas validar`, no relato do teto de caracteres | — | SD4 |
 | Lematização do plural entre `""`, em inglês | lematizacao | Verificado por medição (BD2/sd3-2026-11-25); as aspas casam singular e plural; medido só em `"conceptual model"` | — | SD3 |
 | Lematização do plural entre `""`, em português | lematizacao | Verificado por medição (BD2/sd11-2026-11-25); as aspas não casam o plural; plural explícito necessário; medido só em `"modelo conceitual"` | — | SD11 |
 | Lematização do plural entre `""`, em espanhol | lematizacao | Verificado por medição (BD2/sd12-2026-11-25); as aspas não casam o plural; plural explícito necessário; medido só em `"modelo conceptual"` | — | SD12 |
@@ -68,7 +68,7 @@ Todas as facetas vão entre parênteses explícitos; nenhuma expressão depende 
 
 ### Declaração de cobertura
 
-Declarada em `estrategia.toml` da pasta da base (`[execucao] buscas`), `[cobertura]`; conferida por `python3 -m rsl documentos validar`.
+Declarada em `estrategia.toml` da pasta da base (`[execucao] buscas`), `[cobertura]`; conferida por `python3 -m rsl buscas validar`.
 
 | Parâmetro | Valor |
 | :--- | :--- |
@@ -160,7 +160,7 @@ TITLE-ABS-KEY(("vocabulário controlado" OR "vocabulários controlados" OR "esqu
 
 ## 5. Conjunto-semente e procedimento de recuperação das sementes
 
-Esperadas nesta base, conforme o protocolo. Estado de conferência e indexação declarada (`bases`) no arquivo de sementes (`[protocolo] sementes`); recuperação medida por `python3 -m rsl recuperacao medir`.
+Esperadas nesta base, conforme o protocolo. Estado de conferência e indexação declarada (`bases`) no arquivo de sementes (`[protocolo] sementes`); recuperação medida por `python3 -m rsl indicadores medir --recuperacao`.
 
 | # | Estudo | DOI ou identificador | Observação |
 | :---: | :--- | :--- | :--- |
@@ -173,12 +173,12 @@ Esperadas nesta base, conforme o protocolo. Estado de conferência e indexação
 | SE13 | Hickey & Riddle (2024) | `10.1080/13603116.2023.2259906` | — |
 | SE14 | Tondeur et al. (2024) | `10.1007/s10758-024-09784-9` | — |
 
-**Procedimento.** *Etapa 1:* buscar o título entre aspas, sem recorte temporal e sem as expressões; semente não indexada sai do denominador e se registra no campo `bases` do arquivo de sementes. *Etapa 2:* `recuperacao medir` procura a semente na exportação de EB4 pelo DOI e pelo título, sem reexecutar a busca.
+**Procedimento.** *Etapa 1:* buscar o título entre aspas, sem recorte temporal e sem as expressões; semente não indexada sai do denominador e se registra no campo `bases` do arquivo de sementes. *Etapa 2:* `indicadores medir --recuperacao` procura a semente na exportação de EB4 pelo DOI e pelo título, sem reexecutar a busca.
 
-**Limiar de recuperação das sementes** (`limiar_recuperacao_sementes`, `python3 -m rsl configuracao mostrar`), sobre a união das bases. A recuperação por base indica qual base e qual faceta falharam.
+**Limiar de recuperação das sementes** (`limiar_recuperacao_sementes`, `python3 -m rsl projeto mostrar --configuracao`), sobre a união das bases. A recuperação por base indica qual base e qual faceta falharam.
 
 **Anatomia da perda.** A causa da perda não se atribui a olho:
-`python3 -m rsl recuperacao diagnosticar <sigla>` monta, da composição desta base, as
+`python3 -m rsl indicadores diagnosticar --recuperacao --base <sigla>` monta, da composição desta base, as
 consultas por nível com os DOIs das sementes não recuperadas, lê da execução registrada os
 níveis que já a têm e atribui a causa pelo primeiro nível em que o DOI desaparece — não
 indexada, filtro, âncoras, proximidade ou faceta não âncora. O comando exige que a fonte
@@ -191,8 +191,8 @@ no navegador do pesquisador, uma consulta por vez, e o resultado se registra com
 ## 6. Instruções de execução, exportação, registro, variantes e ressalvas
 
 - Execução: única
-- **Fidelidade:** divergência acima de `divergencia_fidelidade` (`python3 -m rsl configuracao mostrar`) entre EB2/EB3 executadas e derivadas reprova a derivação.
-- **Sensibilidade:** fração elegível de `EB5 \ EB4` abaixo do limite inferior da faixa `sensibilidade` (`python3 -m rsl configuracao mostrar`) mantém EB4; acima do superior, leva à reconsideração, com emenda.
+- **Fidelidade:** divergência acima de `divergencia_fidelidade` (`python3 -m rsl projeto mostrar --configuracao`) entre EB2/EB3 executadas e derivadas reprova a derivação.
+- **Sensibilidade:** fração elegível de `EB5 \ EB4` abaixo do limite inferior da faixa `sensibilidade` (`python3 -m rsl projeto mostrar --configuracao`) mantém EB4; acima do superior, leva à reconsideração, com emenda.
 - **Retorno zero:** EB4 = 0 ou EB5 = 0 é defeito de execução até prova em contrário; contagem derivada próxima de zero exige execução direta antes do relato.
 
 ### Como executar
@@ -202,8 +202,8 @@ no navegador do pesquisador, uma consulta por vez, e o resultado se registra com
 3. Submeter sempre a partir de arquivo, nunca recuperando o texto da interface.
 4. Exportar em RIS, com todos os campos.
 5. Conferir o retorno da exportação contra o da tela e o recorte temporal dentro do arquivo.
-6. Importar EB4 e EB5: `python3 -m rsl execucoes importar scopus EB4 <arquivo> --retorno <n> --filtro <CAMPO>=<VALOR>`, com um `--filtro` por filtro aplicado, e o mesmo com `EB5`; rodar `expressoes derivar` e `sensibilidade medir`.
-7. Medir a recuperação das sementes (seção 5). Semente esperada não recuperada: diagnosticar a causa com `python3 -m rsl recuperacao diagnosticar scopus`.
+6. Importar EB4 e EB5: `python3 -m rsl buscas importar --base scopus --expressao EB4 --arquivo <arquivo> --retorno <n> --filtro <CAMPO>=<VALOR>`, com um `--filtro` por filtro aplicado, e o mesmo com `EB5`; rodar `expressoes contar` e `indicadores medir --sensibilidade`.
+7. Medir a recuperação das sementes (seção 5). Semente esperada não recuperada: diagnosticar a causa com `python3 -m rsl indicadores diagnosticar --recuperacao --base scopus`.
 8. Na primeira execução, conferir se o retorno de EB4 tem a mesma ordem de grandeza do da Web of Science; discrepância indica problema de agrupamento.
 
 ### Variantes previstas
@@ -223,14 +223,14 @@ Partir o grupo 🟨 das âncoras em duas metades — educação formal; tecnolog
 
 ##### R2 (Relaxar ou retirar a proximidade entre as âncoras): Forma ampla, sem proximidade
 
-- **Disparo:** a anatomia da perda (`python3 -m rsl recuperacao diagnosticar`) atribui a perda de sementes ao que este degrau ajusta, com a recuperação abaixo de `limiar_recuperacao_sementes` (`python3 -m rsl configuracao mostrar`). Na Scopus, também a recusa de `W/5` entre grupos deste tamanho.
+- **Disparo:** a anatomia da perda (`python3 -m rsl indicadores diagnosticar --recuperacao`) atribui a perda de sementes ao que este degrau ajusta, com a recuperação abaixo de `limiar_recuperacao_sementes` (`python3 -m rsl projeto mostrar --configuracao`). Na Scopus, também a recusa de `W/5` entre grupos deste tamanho.
 - **Regra:** medir o degrau contra o conjunto-semente; degrau com recuperação das sementes abaixo de `limiar_recuperacao_sementes` é reprovado; a adoção exige emenda ao protocolo.
 
 Trocar a proximidade entre as duas âncoras por `AND` entre os grupos, nas cinco expressões.
 
 ##### R4 (Truncamento no radical): Truncamento
 
-- **Disparo:** recuperação das sementes da união abaixo de `limiar_recuperacao_sementes` (`python3 -m rsl configuracao mostrar`), com o volume da filtragem dentro de `capacidade_filtragem`.
+- **Disparo:** recuperação das sementes da união abaixo de `limiar_recuperacao_sementes` (`python3 -m rsl projeto mostrar --configuracao`), com o volume da filtragem dentro de `capacidade_filtragem`.
 - **Regra:** medir o degrau contra o conjunto-semente; degrau com recuperação das sementes abaixo de `limiar_recuperacao_sementes` é reprovado; a adoção exige emenda ao protocolo.
 
 Não usar curinga na forma vigente. Testar a consulta abaixo.
@@ -243,7 +243,7 @@ TITLE-ABS-KEY(ontolog* W/5 educat*)
 
 ##### P3 (Restringir por categoria ou área, com *backward search* compensatório): Restrição por `SUBJAREA`
 
-- **Disparo:** volume da filtragem acima de `capacidade_filtragem` (`python3 -m rsl configuracao mostrar`; indicador `volume_filtragem` de `python3 -m rsl indicadores gerar`), com a recuperação das sementes da união aprovada.
+- **Disparo:** volume da filtragem acima de `capacidade_filtragem` (`python3 -m rsl projeto mostrar --configuracao`; indicador `volume_filtragem` de `python3 -m rsl indicadores gerar`), com a recuperação das sementes da união aprovada.
 - **Regra:** medir o degrau contra o conjunto-semente; degrau com recuperação das sementes abaixo de `limiar_recuperacao_sementes` é reprovado; a adoção exige emenda ao protocolo.
 
 Restringir por `SUBJAREA`, com os códigos conferidos na documentação.
@@ -267,7 +267,7 @@ EB4 sem a cláusula `DOCTYPE`; reportar a diferença de retorno.
 
 ### Sondagens a executar
 
-Uma consulta por vez, sem nova tentativa automática; parar diante de captcha, aviso de atividade atípica ou bloqueio, e registrar com `python3 -m rsl sondagem executar scopus SDn --retorno …`.
+Uma consulta por vez, sem nova tentativa automática; parar diante de captcha, aviso de atividade atípica ou bloqueio, e registrar com `python3 -m rsl buscas sondar --base scopus --sondagem SDn --retorno …`.
 
 #### SD14 — medir quantas sementes esperadas na Scopus cada distância de EB4 recupera, com a consulta restrita às sementes, contra o controle só com as sementes
 
@@ -320,7 +320,7 @@ TITLE-ABS-KEY(("vocabulário controlado" OR "vocabulários controlados" OR "esqu
 
 ### Sondagens registradas
 
-Uma linha por sondagem com resultado registrado vigente, no bloco de resultados de `sondagens.toml` da pasta da base (`[execucao] buscas`). O roteiro completo de uma delas, para refazê-la, sai impresso, sem gravar, por `python3 -m rsl sondagem executar scopus SDn`.
+Uma linha por sondagem com resultado registrado vigente, no bloco de resultados de `sondagens.toml` da pasta da base (`[execucao] buscas`). O roteiro completo de uma delas, para refazê-la, sai impresso, sem gravar, por `python3 -m rsl buscas sondar --base scopus --sondagem SDn`.
 
 | Sondagem | Objetivo | Leitura | Conclusão | Estado | Citação |
 | :--- | :--- | :--- | :--- | :--- | :--- |

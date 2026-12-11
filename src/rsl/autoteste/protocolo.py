@@ -38,6 +38,40 @@ def _numero(ident, prefixo):
     return int(ident[len(prefixo):])
 
 
+def validacao_por_componente(ctx, g):
+    """`protocolo validar` e `--criterios` acusam o critério sem justificativa; `--sementes`
+    não executa a conferência de critérios."""
+    import contextlib
+    import io
+    from types import SimpleNamespace
+
+    from ..coerencia import cmd_validar_protocolo
+
+    D = dados(ctx)
+    ultimo = D["criterios"]["criterios"][-1]["id"]
+
+    def sem_justificativa(m):
+        criterio(m, ultimo)["justificativa"] = ""
+
+    mutante = muta(D, sem_justificativa)
+
+    def roda(**atributo):
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            codigo = cmd_validar_protocolo(com_dados(ctx, mutante), SimpleNamespace(**atributo))
+        return codigo, buf.getvalue()
+
+    codigo, texto = roda()
+    g.testa("`protocolo validar` reprova o critério sem justificativa",
+            codigo == R and "sem justificativa" in texto, f"{codigo.name} {texto[-120:]}")
+    codigo, texto = roda(criterios=True)
+    g.testa("`protocolo validar --criterios` reprova o critério sem justificativa",
+            codigo == R and "sem justificativa" in texto, f"{codigo.name} {texto[-120:]}")
+    codigo, texto = roda(sementes_atributo=True)
+    g.testa("`protocolo validar --sementes` não acusa o critério",
+            codigo != R and "sem justificativa" not in texto, f"{codigo.name} {texto[-120:]}")
+
+
 def _recorte(ctx, D):
     """O critério que declara o recorte temporal (dimensão do recorte, ação Incluir), ou None."""
     dim = ctx.config.valor("conferencia.dimensao_recorte")

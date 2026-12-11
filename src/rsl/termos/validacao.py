@@ -34,7 +34,7 @@ As fases:
    termos recomendados; a lista inteira fica no registro.
 
 Sem `--gravar` (ou com `--listar`), nenhuma requisição é feita e nada é gravado. O código de
-saída segue `documentos validar`: o da fase 1; padronização e outros idiomas nunca o mudam.
+saída segue `protocolo validar --termos`: o da fase 1; padronização e outros idiomas nunca o mudam.
 
 CONGELAMENTO: termo com `consultado_em` não é consultado de novo, com ou sem aceite. Para
 reconsultar, o pesquisador apaga os campos do script da tabela. O termo interrompido por
@@ -63,7 +63,7 @@ from ..dominio.controle_terminologico import (LINHAS, LINHAS_CT, R_DESCRITORES, 
 from ..config import relativo
 from ..erros import FonteExterna, ProtocoloInvalido, Uso
 from ..markdown import normaliza_termo
-from ..saida import Saida
+from ..saida import Saida, imprime_json
 from . import idiomas
 from . import manifesto as M
 from . import padronizacao as P
@@ -136,7 +136,7 @@ def consulta_pendentes(d, tabelas, rede, grava, emite=print, parada=True,
 
 # --------------------------------------------------------------- fase 1: consistência
 def consistencia(ctx, d):
-    """Problemas da fase 1: as regras de `documentos validar` sobre o quadro e o registro
+    """Problemas da fase 1: as regras de `protocolo validar --termos` sobre o quadro e o registro
     (`coerencia.problemas_classificacao`) e a atribuição única do quadro."""
     from ..coerencia import Problema, Resultado, problemas_classificacao  # noqa: PLC0415
     from ..geracao import problemas_atribuicao                      # noqa: PLC0415
@@ -241,7 +241,7 @@ def etapa1_bloqueia(ctx, d, tabelas=None):
 CMD_SINCRONIZA = "python3 -m rsl termos validar --gravar"
 CMD_BUSCA = "python3 -m rsl termos buscar --gravar"
 CMD_SUGERE = "python3 -m rsl termos sugerir"
-CMD_STR = "python3 -m rsl strings gerar"
+CMD_STR = "python3 -m rsl expressoes gerar"
 CMD_PADRONIZA = "termos padronizar --gravar"   # como a padronização o escreve
 
 
@@ -462,7 +462,7 @@ class Arvore:
 def secao_strs(d, emite=print, regravadas=None):
     """A seção das STRs, depois dos blocos: a diferença entre a STR do protocolo e a gerada
     do quadro, por faceta. É só relato — não cria `Problema`, não muda o código de saída e
-    não grava; recomenda `strings gerar` para o detalhe, e a correção normal é o `--gravar`
+    não grava; recomenda `expressoes gerar` para o detalhe, e a correção normal é o `--gravar`
     deste comando. `regravadas`: quantas STRs o `--gravar` regravou nesta execução."""
     from ..geracao import descreve, diferencas                     # noqa: PLC0415
     difs = diferencas(d)
@@ -480,14 +480,14 @@ def secao_strs(d, emite=print, regravadas=None):
 
 
 def _sugestao_do_problema(texto):
-    """O comando que corrige a reprovação de `documentos validar`: a padronização para
+    """O comando que corrige a reprovação de `protocolo validar`: a padronização para
     repetição, duplicata e forma base/caixa; o quadro para a atribuição única; o quadro ou o
     registro, por decisão do ReT, para a classificação."""
     if "repetido na linha" in texto or "duplicata no QT" in texto:
         return "corrigir com `termos padronizar --gravar`"
     if "consta do quadro de" in texto:
         return "editar o quadro (atribuição única)"
-    return "corrigir no quadro ou no registro (decisão do ReT; detalhe em `documentos validar`)"
+    return "corrigir no quadro ou no registro (decisão do ReT; detalhe em `protocolo validar`)"
 
 
 def _fases12(ctx, d, tabelas, arv):
@@ -506,7 +506,7 @@ def _fases12(ctx, d, tabelas, arv):
         if _sem_sincronia(texto):
             continue
         fid, termo, idioma = _localiza(d, texto)
-        arv.poe(fid, termo, idioma, f"reprova (`documentos validar`): {texto} — "
+        arv.poe(fid, termo, idioma, f"reprova (`protocolo validar --termos`): {texto} — "
                                     f"{_sugestao_do_problema(texto)}")
     try:
         lidas = R.le(ctx.texto_validacao, ctx.caminhos_termos)
@@ -552,7 +552,7 @@ def _fases12(ctx, d, tabelas, arv):
         texto = (f"célula vazia, com termo em {nativa} — incluir a versão ou, por decisão do "
                  f"ReT, pôr o marcador `{SEM_EQUIVALENTE}` ou `-` (sem equivalente); a etapa 2 "
                  f"(`{CMD_BUSCA}`) pula os termos nativos da linha enquanto ela estiver vazia; "
-                 f"versão por `versoes validar`, candidatos por `{CMD_SUGERE}`")
+                 f"versão por `termos validar --versao`, candidatos por `{CMD_SUGERE}`")
         arv.poe(f["id"], no_da_linha(f, c, nativa), i, texto)
         for x in sug:
             arv.poe(f["id"], no_da_linha(f, c, nativa), i, x)
@@ -691,7 +691,7 @@ def listagem(ctx, d, tabelas, emite=print, gravou=False, fase3=None, aplicadas=N
 
 def secao_classificacao(ctx, d, emite=print, relata=None):
     """Relato da classificação, depois dos blocos de verificação: as mesmas divergências que
-    `documentos validar` relata (`relatos_classificacao`), sem reprovar e sem gravar. Sempre
+    `protocolo validar --termos` relata (`relatos_classificacao`), sem reprovar e sem gravar. Sempre
     aparece; a vazia traz "— sem ocorrências". Não altera o "Nada pendente" dos blocos."""
     from ..achados import imprime_orientacao                        # noqa: PLC0415
     from ..coerencia import relatos_classificacao                   # noqa: PLC0415
@@ -861,23 +861,23 @@ def linha_sugerida(campos):
 
 
 def argumentos_da_versao(d, a):
-    """(faceta, idioma, termos) de `versoes validar`; Uso no argumento fora da forma."""
+    """(faceta, idioma, termos) de `termos validar --versao`; Uso no argumento fora da forma."""
     fid, idioma = a.faceta, a.idioma
-    termos = [x.strip() for x in a.termo]
+    termos = [x.strip() for x in (a.termo or [])]
     if not termos:
-        raise Uso("`versoes validar FACETA IDIOMA TERMO...`: ao menos um termo é exigido")
+        raise Uso("`termos validar --versao FACETA IDIOMA TERMO...`: ao menos um termo é exigido")
     ids = [f["id"] for f in d["tabelas"]]
     if fid not in ids:
-        raise Uso(f"`versoes validar`: faceta {fid!r} fora da tabela de facetas {ids}")
+        raise Uso(f"`termos validar --versao`: faceta {fid!r} fora da tabela de facetas {ids}")
     nativa = lingua_nativa(d["idiomas"])
     if idioma not in d["idiomas"]:
-        raise Uso(f"`versoes validar`: idioma {idioma!r} fora do cabeçalho do quadro "
+        raise Uso(f"`termos validar --versao`: idioma {idioma!r} fora do cabeçalho do quadro "
                   f"{list(d['idiomas'])}")
     if idioma == nativa:
-        raise Uso(f"`versoes validar`: {idioma!r} é a língua nativa; a versão é para os "
+        raise Uso(f"`termos validar --versao`: {idioma!r} é a língua nativa; a versão é para os "
                   f"demais idiomas {[i for i in d['idiomas'] if i != nativa]}")
     if not all(termos):
-        raise Uso("`versoes validar`: termo vazio")
+        raise Uso("`termos validar --versao`: termo vazio")
     return fid, idioma, termos
 
 
@@ -1061,6 +1061,15 @@ def cmd_validar(ctx, a, emite=print):
     ou sem `--gravar`; sem `--gravar`, nada é gravado. Com `--gravar`, a sincronização sem
     busca (`sincroniza_sem_busca`), que inclui o candidato mais próximo que não recrie
     duplicata e retira as duplicatas."""
+    if getattr(a, "json", False):
+        linhas = []
+        codigo = _validar(ctx, a, emite=linhas.append)
+        imprime_json({"saida": linhas, "codigo": int(codigo)})
+        return codigo
+    return _validar(ctx, a, emite=emite)
+
+
+def _validar(ctx, a, emite=print):
     gravar = getattr(a, "gravar", False)
     if gravar and getattr(a, "listar", False):
         raise Uso("`--gravar` não se combina com `--listar`")
@@ -1120,7 +1129,7 @@ def cmd_sugerir(ctx, a, emite=print):
 
 
 def cmd_versoes(ctx, a, emite=print):
-    """`versoes validar FACETA IDIOMA TERMO...`: conferência efêmera da versão de um termo
+    """`termos validar --versao FACETA IDIOMA TERMO...`: conferência efêmera da versão de um termo
     nativo nos instrumentos `Automático` da faceta no idioma. Não grava."""
     d = ctx.protocolo()
     fid, idioma, termos = argumentos_da_versao(d, a)

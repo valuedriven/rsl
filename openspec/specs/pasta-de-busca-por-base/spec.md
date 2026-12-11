@@ -39,7 +39,7 @@ nomeando o arquivo; a falta de `execucoes.toml` MUST NOT reprovar.
   bases não são afetadas
 
 #### Scenario: Nomes na gramática
-- **WHEN** se executa `gramatica mostrar`
+- **WHEN** se executa `projeto mostrar --gramatica`
 - **THEN** o contrato nomeia os cinco arquivos da pasta da base e a natureza de cada um
 
 ### Requirement: Natureza de cada arquivo
@@ -50,7 +50,7 @@ registradas. Tabela no arquivo errado MUST reprovar a base com PROTOCOLO_ILEGIVE
 tabela e o arquivo onde ela pertence.
 
 #### Scenario: Distribuição das tabelas
-- **WHEN** se executa `gramatica mostrar`
+- **WHEN** se executa `projeto mostrar --gramatica`
 - **THEN** `adaptador.toml` traz `[[sintaxe]]`, `[[regras_de_montagem]]`, `[adaptador]` e
   `[prosa] notas_sintaxe`; `sondagens.toml` traz `[[sondagens]]` e o bloco de resultados;
   `estrategia.toml` traz `[[criterios]]`, `[cobertura]`, `[[reducao]]`, `[composicao]`,
@@ -63,18 +63,18 @@ tabela e o arquivo onde ela pertence.
 - **THEN** a leitura da WoS reprova, nomeando `[[criterios]]` e `estrategia.toml`
 
 ### Requirement: Pasta da base fechada
-`documentos validar` MUST reprovar a base cuja pasta contém arquivo ou subpasta diferente
+`buscas validar` MUST reprovar a base cuja pasta contém arquivo ou subpasta diferente
 dos arquivos de nome fixo, nomeando o caminho. Nenhum subcomando SHALL gravar na pasta da base
 arquivo que não seja um deles.
 
 #### Scenario: Cópia esquecida na pasta
 - **WHEN** existe o `estrategia_antiga.toml` da pasta `wos` de `[execucao] buscas`
-- **THEN** `documentos validar` reprova a WoS, nomeando o arquivo
+- **THEN** `buscas validar` reprova a WoS, nomeando o arquivo
 
 #### Scenario: Pasta de tipo ao lado das pastas de base
 - **WHEN** existe o `adaptador_wos.toml` da pasta `adaptadores` de `[execucao] buscas`, e `adaptadores` não é sigla da
   tabela de bases
-- **THEN** `documentos validar` reprova, nomeando a pasta que não corresponde a base do
+- **THEN** `projeto validar --configuracao` reprova, nomeando a pasta que não corresponde a base do
   protocolo
 
 #### Scenario: Conferência desligada
@@ -82,13 +82,13 @@ arquivo que não seja um deles.
 - **THEN** o caso da cópia esquecida falha
 
 ### Requirement: Início da pasta de uma base nova
-`python3 -m rsl base iniciar <base>` SHALL criar, de forma atômica, a pasta da base
+`python3 -m rsl buscas iniciar --base <base>` SHALL criar, de forma atômica, a pasta da base
 com os três arquivos editáveis. O derivável do protocolo, do quadro e do arquivo de sementes
 vem preenchido; o que exige apuração ou decisão vem `PENDENTE`. O comando MUST NOT criar
 `procedimento.md`.
 
 #### Scenario: O que vem em cada arquivo
-- **WHEN** se executa `base iniciar lisa` para base registrada no protocolo
+- **WHEN** se executa `buscas iniciar --base lisa` para base registrada no protocolo
 - **THEN** `adaptador.toml` traz um elemento de `[[sintaxe]]` por categoria mínima, com
   `sondagem = "PENDENTE"`, e as capacidades de `[adaptador]` com o elemento `PENDENTE`;
   `sondagens.toml` vem sem sondagem e sem bloco de resultados;
@@ -97,11 +97,11 @@ vem preenchido; o que exige apuração ou decisão vem `PENDENTE`. O comando MUS
   `lisa` em `bases`
 
 #### Scenario: Pasta já existente
-- **WHEN** se executa `base iniciar wos` e a pasta `wos` de `[execucao] buscas` existe
+- **WHEN** se executa `buscas iniciar --base wos` e a pasta `wos` de `[execucao] buscas` existe
 - **THEN** o comando nada grava, sai com USO e nomeia a pasta existente
 
 #### Scenario: Base fora do protocolo
-- **WHEN** se executa `base iniciar lisa` e o protocolo não tem a sigla `lisa`
+- **WHEN** se executa `buscas iniciar --base lisa` e o protocolo não tem a sigla `lisa`
 - **THEN** o comando nada grava, sai com USO e diz que a base precisa primeiro ser
   registrada no protocolo
 
@@ -111,7 +111,7 @@ pasta ausente, o arquivo editável ausente, a tabela no arquivo errado, a pasta 
 início da pasta, e cada caso MUST falhar com a validação correspondente desligada.
 
 #### Scenario: Casos cobertos
-- **WHEN** se executa `autoteste executar`
+- **WHEN** se executa `projeto validar --autoteste`
 - **THEN** há caso para cada validação desta capacidade, e todos passam
 
 #### Scenario: Validação de arquivo errado desligada

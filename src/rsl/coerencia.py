@@ -23,13 +23,13 @@ from . import achados as A
 from .achados import Problema, Relato
 from .cobertura import (cobertura_por_faceta, listas_a_mao, cobertura_base, maior_consulta,
                         subsumidos_na_base)
-from .erros import DadosInvalidos, ProtocoloInvalido
+from .erros import DadosInvalidos, ProtocoloInvalido, Uso
 from .adaptadores import da_base
 from .dominio.termos import le_excecoes, orfas, relatos_de_contagem
 from .geracao import candidatos, problemas_atribuicao, problemas_str
 from .dominio.sementes import confere_referencia_curta, referencia_curta_sugerida
 from .markdown import normaliza, normaliza_termo
-from .saida import Saida, mais_grave
+from .saida import Saida, imprime_json, mais_grave
 
 
 class Resultado(list):
@@ -561,79 +561,79 @@ def fora_da_pasta(ctx, d):
     return saida
 
 
+def problemas_pasta_de_cada_base(ctx, d):
+    """A pasta de cada base fechada, como problemas: o estranho reprova só a base."""
+    nomes = ", ".join(AD.NOMES_DA_PASTA)
+    return [Problema(f"{sigla}: {caminho} na pasta da base, que é fechada: "
+                     f"só {nomes}; retirar ou mover o arquivo", sigla=sigla)
+            for sigla, caminho in fora_da_pasta(ctx, d) if sigla is not None]
+
+
+def problemas_pasta_das_bases(ctx, d):
+    """A pasta das bases só com pastas de base, como problemas: o estranho reprova o projeto."""
+    return [Problema(f"{caminho} na pasta das bases "
+                     f"({ctx.config.raiz_das_buscas()}/), que só tem uma pasta por sigla da "
+                     f"tabela de bases; não corresponde a base do protocolo")
+            for sigla, caminho in fora_da_pasta(ctx, d) if sigla is None]
+
+
 def problemas_pastas(ctx, d):
     """A pasta de cada base fechada, e a pasta das bases só com pastas de base, como
     problemas: o da base reprova só a base; o da pasta das bases, o projeto."""
-    nomes = ", ".join(AD.NOMES_DA_PASTA)
-    saida = []
-    for sigla, caminho in fora_da_pasta(ctx, d):
-        if sigla:
-            saida.append(Problema(f"{sigla}: {caminho} na pasta da base, que é fechada: só "
-                                  f"{nomes}; retirar ou mover o arquivo"))
-        else:
-            saida.append(Problema(f"{caminho} na pasta das bases "
-                                  f"({ctx.config.raiz_das_buscas()}/), que só tem uma pasta "
-                                  f"por sigla da tabela de bases; não corresponde a base do "
-                                  f"protocolo"))
-    return saida
+    return problemas_pasta_de_cada_base(ctx, d) + problemas_pasta_das_bases(ctx, d)
 
 
-def conferir(ctx):
-    """Problemas encontrados (Resultado). ProtocoloInvalido sobe: é outro código."""
-    d = ctx.protocolo()
-    problemas = []
-
-    # Célula vazia é admitida: sem decisão de validação, as linhas de descritores e de
-    # sinônimos ou relacionados ficam vazias, e essa é a classificação correta. A repetição
-    # na célula e entre linhas é conferida em `problemas_classificacao`.
-    # A string só pode usar termo das linhas do QT da própria faceta que compõem a STR — as
-    # três do quadro. É a remissão que impede string e vocabulário de divergirem em silêncio.
-    # Não há mínimo de termos por string (retirado em 2026-11-24).
+def _problemas_expressoes(d):
+    """Termo da STR fora do QT da faceta e forma da STR divergente da geração, atribuição e
+    relações entre as expressões."""
     rotulos = (", ".join(repr(r.texto) for r in LINHAS_CT[:-1]) +
                f" e {LINHAS_CT[-1].texto!r}")
     quadro = {f["id"]: {normaliza_termo(x) for x in candidatos(f, d["idiomas"])}
               for f in d["tabelas"]}
+    problemas = []
     for n, s in d["strings"].items():
         for termo in s["termos"]:
             if normaliza_termo(termo) not in quadro[n]:
                 problemas.append(f"faceta {n}: termo {termo!r} da string não consta das "
                                  f"linhas {rotulos} do QT da faceta")
-
-    # A STR é saída de geração a partir do quadro: a editada à mão, ou a que ficou para trás
-    # de uma alteração do quadro, reprova mesmo sem que ninguém rode o gerador. E o quadro
-    # com termo em duas facetas faria as STRs geradas se implicarem.
     problemas += problemas_str(d)
     problemas += problemas_atribuicao(d)
-
     problemas += coerencia_expressoes(d)
+    return [Problema(x) for x in problemas]
 
-    # Justificativa é afirmação de decisão: célula vazia, só com espaço ou com traço não a
-    # contém. A conferência garante que existe; não avalia o conteúdo.
+
+def _problemas_criterios(d):
+    """Justificativa vazia e dimensão de critério não declarada."""
+    problemas = []
     coluna = COLUNA_JUSTIFICATIVA
     for c in d["criterios"]:
         if not c["justificativa"].strip(" \t-–—"):
             problemas.append(f"critério {c['id']} sem justificativa (coluna "
                              f"'{coluna}' vazia)")
-
     dimensoes = {c["dimensao"] for c in d["criterios"]}
     for esperada in d["parametros"]["dimensoes_criterio"]["valor"]:
         if esperada not in dimensoes:
             problemas.append(f"critério de {esperada!r} não declarado (dimensões do "
                              f"protocolo: {sorted(dimensoes)})")
-    if not 0 < d["limiar"] <= 1:
-        problemas.append(f"limiar de recuperação das sementes incoerente: "
-                         f"{d['limiar']:.0%}")
+    return [Problema(x) for x in problemas]
 
+
+def _problemas_fontes(d):
+    """Ordem de execução contra a numeração das bases."""
     if d["fontes"]["ordem_execucao"] != [b["nome"] for b in d["fontes"]["bases"]]:
-        problemas.append(f"ordem de execução {d['fontes']['ordem_execucao']} difere da "
-                         f"numeração das bases")
+        return [Problema(f"ordem de execução {d['fontes']['ordem_execucao']} difere da "
+                         f"numeração das bases")]
+    return []
 
-    if not d["questoes"]["questao_principal"]:
-        problemas.append("questão geral vazia")
 
-    # Base e procedimento de busca de cada semente são lidas e conferidas pelo leitor (sigla
-    # da tabela de bases, procedimento de busca existente); a distribuição é calculada da
-    # tabela, sem prosa a conferir.
+def _problemas_questoes(d):
+    """Questão geral vazia."""
+    return [] if d["questoes"]["questao_principal"] else [Problema("questão geral vazia")]
+
+
+def _problemas_sementes(d):
+    """Título de semente ilegível e referência curta contra o item do Zotero."""
+    problemas = []
     for e in d["sementes"]:
         if not e["titulo"] or len(e["titulo"]) < 12:
             problemas.append(f"semente {e['id']}: título não legível ({e['titulo']!r})")
@@ -643,8 +643,26 @@ def conferir(ctx):
                              f"{e['referencia_curta']!r} não confere com o item do Zotero — "
                              f"{motivo}; forma sugerida: "
                              f"{referencia_curta_sugerida(e['zotero'])!r}")
+    return [Problema(x) for x in problemas]
 
-    resultado = Resultado(Problema(p) for p in problemas)
+
+def _problemas_limiar(d):
+    """Limiar de recuperação das sementes fora de (0, 1]."""
+    if not 0 < d["limiar"] <= 1:
+        return [Problema(f"limiar de recuperação das sementes incoerente: {d['limiar']:.0%}")]
+    return []
+
+
+def conferir(ctx):
+    """Problemas encontrados (Resultado). ProtocoloInvalido sobe: é outro código."""
+    d = ctx.protocolo()
+    resultado = Resultado()
+    resultado += _problemas_expressoes(d)
+    resultado += _problemas_criterios(d)
+    resultado += _problemas_fontes(d)
+    resultado += _problemas_questoes(d)
+    resultado += _problemas_sementes(d)
+    resultado += _problemas_limiar(d)
     resultado += problemas_documentos(ctx.config)
     resultado += problemas_protocolo_legivel(ctx)
     resultado += problemas_caminho_literal(ctx.config, d)
@@ -658,6 +676,7 @@ def conferir(ctx):
     from .avaliacao.rubrica import problemas as problemas_rubrica   # noqa: PLC0415
     resultado += [Problema(p) for p in problemas_rubrica(ctx, d)]
     return resultado
+
 
 
 def relatos_classificacao(ctx, d):
@@ -774,12 +793,22 @@ def relatos_estruturais(d):
     return [Relato(x, A.ESTRUTURA) for x in saida]
 
 
-def relatos(ctx, d, estrutural=True):
-    """Achados que não reprovam: divergências editoriais da classificação, contagem e
-    formas entre idiomas do QT, subsumidos usados nos blocos da base, a maior consulta da
-    base sem teto de caracteres, exceções de flexão órfãs e sondagens sem elemento.
-    `estrutural=False` desliga só a conferência entre idiomas, para o autoteste provar que
-    o caso falharia sem ela."""
+def _derivadas(ctx, d):
+    """{sigla: derivado} das bases legíveis; a ilegível fica de fora (já reprova)."""
+    derivadas = {}
+    for b in d["bases"]:
+        try:
+            derivadas[b["sigla"]] = da_base(ctx, d, b["sigla"]).derivado
+        except Exception:                                           # noqa: BLE001
+            continue
+    return derivadas
+
+
+def relatos_protocolo(ctx, d, estrutural=True):
+    """Achados do protocolo que não reprovam: divergências editoriais da classificação,
+    contagem e formas entre idiomas do QT, exceções de flexão órfãs e contagens redundantes.
+    `estrutural=False` desliga só a conferência entre idiomas, para o autoteste provar que o
+    caso falharia sem ela."""
     saida = relatos_classificacao(ctx, d)
     if estrutural:
         saida += relatos_estruturais(d)
@@ -787,12 +816,7 @@ def relatos(ctx, d, estrutural=True):
         excecoes = le_excecoes(ctx)
     except ProtocoloInvalido:
         excecoes = {}
-    derivadas = {}
-    for b in d["bases"]:
-        try:
-            derivadas[b["sigla"]] = da_base(ctx, d, b["sigla"]).derivado
-        except Exception:                                           # noqa: BLE001
-            continue                      # já reprovada em problemas_bases
+    derivadas = _derivadas(ctx, d)
     a_mao = {t for base in derivadas.values() for _, _, termos in listas_a_mao(base)
              for t in termos}
     for termo, idioma in orfas(excecoes, d, a_mao):
@@ -805,6 +829,18 @@ def relatos(ctx, d, estrutural=True):
                 texto, A.CONTAGEM_REDUNDANTE if tipo == "redundante" else A.PALAVRA_CANDIDATA))
     except ProtocoloInvalido:
         pass                              # já reprovado: o arquivo de termos é ilegível
+    return saida
+
+
+def relatos_bases(ctx, d):
+    """Achados de cada base que não reprovam: subsumidos usados nos blocos, a maior consulta
+    da base sem teto de caracteres, a cobertura por faceta e as sondagens sem elemento."""
+    try:
+        excecoes = le_excecoes(ctx)
+    except ProtocoloInvalido:
+        excecoes = {}
+    derivadas = _derivadas(ctx, d)
+    saida = []
     for b in d["bases"]:
         sigla = b["sigla"]
         base = derivadas.get(sigla)
@@ -827,13 +863,16 @@ def relatos(ctx, d, estrutural=True):
                 f"{c['esperados']} termos, {c['por_radical']} por radical, "
                 f"{c['declarados']} declarados, {c['descobertos']} descobertos; "
                 f"classes: {classes} (medida, não recall)", A.COBERTURA, sigla))
-        listados = {e for s in base["fonte"]["sondagens"].values() for e in s["elementos"]}
         for sd, s in sorted(base["fonte"]["sondagens"].items()):
             if not s["elementos"]:
                 saida.append(Relato(f"{sigla}: sondagem {sd} sem elemento",
                                     A.SONDAGEM_SEM_ELEMENTO, sigla))
-        del listados
     return saida
+
+
+def relatos(ctx, d, estrutural=True):
+    """Todos os achados que não reprovam: os do protocolo e os de cada base."""
+    return relatos_protocolo(ctx, d, estrutural) + relatos_bases(ctx, d)
 
 
 def imprime_relatos(ctx):
@@ -866,3 +905,118 @@ def cmd_conferir(ctx, a=None):
     print("Documento na forma esperada.\n")
     print(relatorio(ctx, ctx.protocolo()))
     return Saida.OK
+
+
+# ------------------------------------------------------------------ comandos repartidos
+ATRIBUTOS_PROTOCOLO = ("termos_atributo", "expressoes_atributo", "criterios", "fontes",
+                       "questoes", "sementes_atributo")
+
+
+def _atributo(a, nomes):
+    """A chave do atributo escolhido, ou None."""
+    return next((n for n in nomes if a is not None and getattr(a, n, False)), None)
+
+
+def _json_problemas(resultado, relatos_=(), codigo=None):
+    """Imprime problemas, relatos e código como um documento JSON."""
+    codigo = resultado.codigo if codigo is None else codigo
+    imprime_json({"problemas": [str(p) for p in resultado],
+                  "relatos": [str(r) for r in relatos_],
+                  "codigo": int(codigo)})
+
+
+def _imprime_relatos(relatos_):
+    if not relatos_:
+        return
+    print("RELATOS (não reprovam):")
+    for x in relatos_:
+        print("  -", x)
+    print()
+
+
+def cmd_validar_protocolo(ctx, a=None):
+    """`protocolo validar [--termos|--expressoes|--criterios|--fontes|--questoes|
+    --sementes]`: sem atributo, todas as conferências do protocolo e o relatório descritivo;
+    com o atributo, só as do componente."""
+    from .relatorio import relatorio                                # noqa: PLC0415
+    d = ctx.protocolo()
+    atributo = _atributo(a, ATRIBUTOS_PROTOCOLO)
+    resultado, relatos_ = Resultado(), []
+    if atributo in (None, "expressoes_atributo"):
+        resultado += _problemas_expressoes(d)
+    if atributo in (None, "termos_atributo"):
+        resultado += problemas_classificacao(ctx, d)
+        relatos_ += relatos_protocolo(ctx, d)
+    if atributo in (None, "criterios"):
+        resultado += _problemas_criterios(d)
+    if atributo in (None, "fontes"):
+        resultado += _problemas_fontes(d)
+    if atributo in (None, "questoes"):
+        resultado += _problemas_questoes(d)
+    if atributo in (None, "sementes_atributo"):
+        resultado += _problemas_sementes(d)
+    if atributo is None:
+        resultado += problemas_protocolo_legivel(ctx)
+    if getattr(a, "json", False):
+        _json_problemas(resultado, relatos_)
+        return resultado.codigo
+    _imprime_relatos(relatos_)
+    if resultado:
+        imprime_problemas(resultado, ctx.config)
+        return resultado.codigo
+    if atributo is None:
+        print("Documento na forma esperada.\n")
+        print(relatorio(ctx, d))
+    else:
+        print("Componente do protocolo na forma esperada.")
+    return Saida.OK
+
+
+def _so_a_base(d, base):
+    """O documento restrito à base `base`; USO quando ela não consta da tabela."""
+    if base is None:
+        return d
+    siglas = [b["sigla"] for b in d["bases"]]
+    if base not in siglas:
+        raise Uso(f"base {base!r} não consta da tabela de bases do protocolo ({siglas})")
+    d2 = dict(d)
+    d2["bases"] = [b for b in d["bases"] if b["sigla"] == base]
+    return d2
+
+
+def cmd_validar_buscas(ctx, a=None):
+    """`buscas validar [--base B]`: a operação da busca — fonte e procedimento de cada base,
+    pasta fechada, registro das execuções, citações sem lastro e resultados registrados das
+    sondagens, com os relatos das bases. Com `--base`, só a base."""
+    from .dados import problemas_das_buscas                       # noqa: PLC0415
+    d = _so_a_base(ctx.protocolo(), getattr(a, "base", None))
+    resultado = Resultado()
+    resultado += problemas_bases(ctx, d, igualdade=True)
+    resultado += problemas_pasta_de_cada_base(ctx, d)
+    resultado += problemas_das_buscas(ctx, d)
+    relatos_ = relatos_bases(ctx, d)
+    if getattr(a, "json", False):
+        _json_problemas(resultado, relatos_)
+        return resultado.codigo
+    _imprime_relatos(relatos_)
+    if resultado:
+        imprime_problemas(resultado, ctx.config)
+        return resultado.codigo
+    print("Operação da busca na forma esperada.")
+    return Saida.OK
+
+
+def problemas_de_configuracao(ctx):
+    """`projeto validar --configuracao`: a correspondência entre o `config.toml` e os arquivos
+    versionados — chave com arquivo ausente, caminho literal, pasta de entidade fechada, pasta
+    das bases só com pastas de base — e o limiar da recuperação das sementes."""
+    from .dados import problemas_pasta_fechada                     # noqa: PLC0415
+    d = ctx.protocolo()
+    cfg = ctx.config
+    resultado = Resultado()
+    resultado += problemas_documentos(cfg)
+    resultado += problemas_caminho_literal(cfg, d)
+    resultado += problemas_pasta_fechada(cfg, [b["sigla"] for b in d["bases"]])
+    resultado += problemas_pasta_das_bases(ctx, d)
+    resultado += _problemas_limiar(d)
+    return resultado

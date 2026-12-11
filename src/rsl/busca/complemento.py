@@ -204,7 +204,7 @@ def _plano(ctx, itens, pedidos):
 
 
 def complementar(ctx, a, pausa=FM.PAUSA):
-    """`registros complementar`: o plano e, com `--gravar`, a gravação do complemento."""
+    """`corpus complementar`: o plano e, com `--gravar`, a gravação do complemento."""
     tipo, _ = _alvos(a)
     b = None
     if tipo == "base":
@@ -236,7 +236,7 @@ def complementar(ctx, a, pausa=FM.PAUSA):
     alvo = _ponto_de_restauracao(ctx, marca, biblioteca, itens)
     print(f"Ponto de restauração: {relativo(alvo)}")
     SS.aplica(cliente, biblioteca, None, acoes,
-             refazer="Rodar  registros complementar  e refazer o plano")
+             refazer="Rodar  corpus complementar  e refazer o plano")
     return Saida.OK
 
 

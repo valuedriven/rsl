@@ -82,7 +82,8 @@ def consultas_da_recuperacao(b):
             f"nenhuma execução de {b.executada} (a executada) registrada em "
             f"`{nome_do_arquivo('execucoes')}` das pastas das bases: a recuperação que decide "
             f"a passagem é a da executada.\n"
-            f"  {CMD_IMPORTAR} <base> {b.executada} <arquivo> --retorno <n>")
+            f"  {CMD_IMPORTAR} --base <base> --expressao {b.executada} --arquivo <arquivo> "
+            f"--retorno <n> --data-hora <data-hora>")
     return executada, controle
 
 
@@ -222,12 +223,12 @@ def recuperacao(b):
     print("\n  ATENÇÃO: a razão acima é sobre as sementes informadas. A indexação declarada de")
     print("  cada semente é o campo `bases` do arquivo de sementes; semente ausente por não ser")
     print("  indexada não conta contra a string. Cada ausência acima exige diagnóstico")
-    print("  (`recuperacao diagnosticar <base>`): qual termo a teria alcançado?")
+    print("  (`indicadores diagnosticar --recuperacao <base>`): qual termo a teria alcançado?")
     return Saida.OK
 
 
 def cmd_recuperacao(ctx, a=None):
-    b = Busca(ctx, conferir=True, force=getattr(a, "force", False) if a else False)
+    b = Busca(ctx, conferir=True, force=getattr(a, "rebaixar", False) if a else False)
     codigo = recuperacao(b)
     relata_status(ctx)
     return codigo

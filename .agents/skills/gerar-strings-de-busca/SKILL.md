@@ -7,7 +7,7 @@ description: "Julga as strings de busca por faceta pelos onze critérios (subsun
 
 ## Quando usar
 
-Subordinada ao controle terminológico: ao julgar a seção das STRs de `termos validar` e o detalhe de `strings gerar`, e ao ajustar o quadro para que as strings rendam — por pedido de "otimizar as strings", "melhorar a recuperação", "ajustar os descritores" ou por diagnóstico de volume excessivo ou de sementes perdidas. Os mesmos critérios, em ordem direta, servem a construir o controle terminológico de um protocolo novo.
+Subordinada ao controle terminológico: ao julgar a seção das STRs de `termos validar` e o detalhe de `expressoes gerar`, e ao ajustar o quadro para que as strings rendam — por pedido de "otimizar as strings", "melhorar a recuperação", "ajustar os descritores" ou por diagnóstico de volume excessivo ou de sementes perdidas. Os mesmos critérios, em ordem direta, servem a construir o controle terminológico de um protocolo novo.
 
 A skill não tem passo próprio e não grava: a STR do protocolo é regenerada por `termos validar --gravar`, no passo de `estabelecer-controle-terminologico`. A auditoria das strings do protocolo inteiro é de `revisar-projeto`, seção 8. Não serve a busca pontual na literatura nem a revisão de texto do protocolo.
 
@@ -36,14 +36,14 @@ skill:
 - `python3 -m rsl termos validar` relata, depois dos blocos, na seção das STRs, a diferença
   por faceta entre a STR do protocolo e a gerada do quadro — termos a acrescentar, a retirar,
   subsumidos e duplicidades; é só relato, não reprova nem grava;
-- `python3 -m rsl strings gerar` detalha a mesma diferença, termo a termo, com o motivo de
+- `python3 -m rsl expressoes gerar` detalha a mesma diferença, termo a termo, com o motivo de
   cada retirada, e recusa termo em duas facetas;
-- `python3 -m rsl documentos validar` relata a coerência entre protocolo e procedimentos de
+- `python3 -m rsl protocolo validar` relata a coerência entre protocolo e procedimentos de
   busca, incluindo a consulta acima do teto de caracteres da base e o termo numa só forma de
   número.
 
 O que se rodam são comandos; o que esta skill ensina é julgar a saída: a diferença que a
-seção das STRs e o `strings gerar` mostram é redundância a retirar ou termo que o quadro não
+seção das STRs e o `expressoes gerar` mostram é redundância a retirar ou termo que o quadro não
 tinha? O teto estourado pede divisão da consulta ou revisão da faceta? A leitura não pega
 isso a olho — um protocolo real tinha 75 termos redundantes em 356 e 22 termos em duas
 facetas ao mesmo tempo, nenhum deles visível.

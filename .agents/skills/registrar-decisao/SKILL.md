@@ -30,7 +30,7 @@ de busca, emenda do protocolo. Decisão de instrumento, de ferramenta ou de reda
 curadoria e manutenção de artefato e correção de defeito **não se registram**: o
 artefato corrigido e o controle de versão bastam. Também não se registram o resultado de
 sondagem que não muda expressão — vai ao bloco de resultados do `sondagens.toml` da base,
-por `sondagem executar` —,
+por `buscas sondar` —,
 a constatação de estado ("as decisões já estão aplicadas", "nada falta") e o encerramento de
 pendência que não decide nada de arquitetura. Teste: se a entrada só relata o que se mediu
 ou constatou, não é decisão.
@@ -57,13 +57,13 @@ artefato; quem precisa dele o recalcula. O que mais o registro não guarda está
 execução ou métrica), consultar antes:
 
 ```bash
-python3 -m rsl dependencias mostrar <componente>
+python3 -m rsl projeto mostrar --dependencias <componente>
 ```
 
 A entrada do histórico cita os componentes dependentes e a ação de cada aresta — regenerar,
 remedir ou revisar —, sem transcrever contagem. Aresta `manual` entra como revisão manual, e
 não como verificação automática. O estado corrente das arestas, antes e depois da emenda, é
-de `python3 -m rsl dependencias validar`.
+de `python3 -m rsl projeto validar --dependencias`.
 
 ## 3. Onde vive cada coisa
 

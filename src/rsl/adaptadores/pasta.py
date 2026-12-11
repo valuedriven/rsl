@@ -7,7 +7,7 @@ cada tabela no arquivo que a gramática declara, com a prosa na tabela `[prosa]`
 A leitura une os três num só dicionário (`fonte["dado"]`), com os campos calculados: a
 situação e a citação de todo elemento e regra que aponta sondagem, calculadas do resultado
 registrado, e o estado de cada capacidade, calculado do elemento que a sustenta. Nada disso
-se transcreve. O procedimento de busca é saída de `base gerar` e não se lê.
+se transcreve. O procedimento de busca é saída de `buscas gerar` e não se lê.
 
 A validação reprova a base com PROTOCOLO_ILEGIVEL, nomeando a base, a tabela e o campo, ou o
 campo de `[prosa]` e a linha dentro dele; as demais bases não são afetadas. A marca PENDENTE reprova antes de
@@ -117,7 +117,7 @@ def le_bloco(texto, doc):
 
 def resultado_admitido(r, sondagens):
     """O resultado sustenta o cálculo da situação: selo que confere, `id` na forma, sondagem
-    do roteiro e leitura declarada. O que não sustenta é relatado por `dados validar`, e o
+    do roteiro e leitura declarada. O que não sustenta é relatado por `buscas validar`, e o
     elemento fica sem resultado (`nao_verificado`)."""
     if not isinstance(r, dict) or r.get("selo") != selo_de(r):
         return False
@@ -130,7 +130,7 @@ def resultado_admitido(r, sondagens):
 
 def resultados_vigentes(resultados, sondagens):
     """{SDn: resultado} dos resultados admitidos; sondagem com mais de um resultado não
-    entra (a repetição reprova em `dados validar`)."""
+    entra (a repetição reprova em `buscas validar`)."""
     vezes = collections.Counter(r.get("sondagem") for r in resultados if isinstance(r, dict))
     return {r["sondagem"]: r for r in resultados
             if resultado_admitido(r, sondagens) and vezes[r["sondagem"]] == 1}

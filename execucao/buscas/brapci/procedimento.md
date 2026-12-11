@@ -1,6 +1,6 @@
 # Strings de busca — BRAPCI
 
-<!-- Gerado por `python3 -m rsl base gerar brapci --gravar` a partir da pasta da base (`[execucao] buscas`: adaptador.toml, sondagens.toml e estrategia.toml), do protocolo e do arquivo de sementes. Não editar: a edição à mão reprova em `documentos validar`. -->
+<!-- Gerado por `python3 -m rsl buscas gerar --base brapci --gravar` a partir da pasta da base (`[execucao] buscas`: adaptador.toml, sondagens.toml e estrategia.toml), do protocolo e do arquivo de sementes. Não editar: a edição à mão reprova em `buscas validar`. -->
 
 ## 1. Estado de verificação da sintaxe e capacidades
 
@@ -10,7 +10,7 @@
 | `AND`, `OR` e parênteses | operadores | Verificado por medição (BD4/sd1-2026-12-02) | — | SD1 |
 | Truncamento `*` | truncamento | **Não verificado** | — | sem sondagem: não se usa |
 | Lematização | lematizacao | Verificado por medição (BD4/sd3-2026-12-02); flexões explícitas nas strings | — | SD3 |
-| Comprimento máximo da consulta | limite_consulta | Verificado por medição (BD4/sd4-2026-12-02); a maior consulta executável é medida por `python3 -m rsl documentos validar`, no relato do teto de caracteres | — | SD4 |
+| Comprimento máximo da consulta | limite_consulta | Verificado por medição (BD4/sd4-2026-12-02); a maior consulta executável é medida por `python3 -m rsl buscas validar`, no relato do teto de caracteres | — | SD4 |
 | Proximidade | proximidade | **Não verificado** | — | sem sondagem: nenhuma consulta usa proximidade |
 | Exportação — formatos e lote | exportacao | Verificado por medição (BD4/sd8-2026-12-02) | — | SD8 |
 | Local de pesquisa | campos | Verificado por medição (BD4/sd5-2026-12-02) | — | SD5 |
@@ -69,7 +69,7 @@ Sintaxe não documentada em fonte alguma.
 
 ### Declaração de cobertura
 
-Declarada em `estrategia.toml` da pasta da base (`[execucao] buscas`), `[cobertura]`; conferida por `python3 -m rsl documentos validar`.
+Declarada em `estrategia.toml` da pasta da base (`[execucao] buscas`), `[cobertura]`; conferida por `python3 -m rsl buscas validar`.
 
 | Parâmetro | Valor |
 | :--- | :--- |
@@ -161,7 +161,7 @@ EB5 = #1 AND #2                    (expressão de controle de sensibilidade)
 
 ## 5. Conjunto-semente e procedimento de recuperação das sementes
 
-Esperadas nesta base, conforme o protocolo. Estado de conferência e indexação declarada (`bases`) no arquivo de sementes (`[protocolo] sementes`); recuperação medida por `python3 -m rsl recuperacao medir`.
+Esperadas nesta base, conforme o protocolo. Estado de conferência e indexação declarada (`bases`) no arquivo de sementes (`[protocolo] sementes`); recuperação medida por `python3 -m rsl indicadores medir --recuperacao`.
 
 | # | Estudo | DOI ou identificador | Observação |
 | :---: | :--- | :--- | :--- |
@@ -169,9 +169,9 @@ Esperadas nesta base, conforme o protocolo. Estado de conferência e indexação
 | SE4 | Sousa & Duque (2018) | `10.5433/1981-8920.2018v23n1p271` | **caso-teste de cobertura de campo**: o artefato está fora do título |
 | SE15 | Lopes & Lima (2021) | `10.9771/rpa.v14i1.35952` | — |
 
-**Procedimento.** *Etapa 1:* buscar o título entre aspas, sem recorte temporal e sem as expressões; semente não indexada sai do denominador e se registra no campo `bases` do arquivo de sementes. *Etapa 2:* `recuperacao medir` procura a semente na exportação de EB4 pelo DOI e pelo título, sem reexecutar a busca.
+**Procedimento.** *Etapa 1:* buscar o título entre aspas, sem recorte temporal e sem as expressões; semente não indexada sai do denominador e se registra no campo `bases` do arquivo de sementes. *Etapa 2:* `indicadores medir --recuperacao` procura a semente na exportação de EB4 pelo DOI e pelo título, sem reexecutar a busca.
 
-**Limiar de recuperação das sementes** (`limiar_recuperacao_sementes`, `python3 -m rsl configuracao mostrar`), sobre a união das bases. A recuperação por base indica qual base e qual faceta falharam.
+**Limiar de recuperação das sementes** (`limiar_recuperacao_sementes`, `python3 -m rsl projeto mostrar --configuracao`), sobre a união das bases. A recuperação por base indica qual base e qual faceta falharam.
 
 **Se a SE4 não aparecer.** Consultar `Duque` em *Local de pesquisa* = **Autor**, abrir o registro e ler resumo e palavras-chave.
 
@@ -182,7 +182,7 @@ Esperadas nesta base, conforme o protocolo. Estado de conferência e indexação
 | a consulta por `Duque` devolve zero | opção *Autor* inoperante ou registro não indexado: registrar antes de usar o campo no *backward search* |
 
 **Anatomia da perda.** A causa da perda não se atribui a olho:
-`python3 -m rsl recuperacao diagnosticar <sigla>` monta, da composição desta base, as
+`python3 -m rsl indicadores diagnosticar --recuperacao --base <sigla>` monta, da composição desta base, as
 consultas por nível com os DOIs das sementes não recuperadas, lê da execução registrada os
 níveis que já a têm e atribui a causa pelo primeiro nível em que o DOI desaparece — não
 indexada, filtro, âncoras, proximidade ou faceta não âncora. O comando exige que a fonte
@@ -193,8 +193,8 @@ declare `[composicao] doi`; sem a declaração, recusa e nomeia o campo.
 ## 6. Instruções de execução, exportação, registro, variantes e ressalvas
 
 - Execução: única
-- **Fidelidade:** divergência acima de `divergencia_fidelidade` (`python3 -m rsl configuracao mostrar`) entre EB2/EB3 executadas e derivadas reprova a derivação.
-- **Sensibilidade:** fração elegível de `EB5 \ EB4` abaixo do limite inferior da faixa `sensibilidade` (`python3 -m rsl configuracao mostrar`) mantém EB4; acima do superior, leva à reconsideração, com emenda.
+- **Fidelidade:** divergência acima de `divergencia_fidelidade` (`python3 -m rsl projeto mostrar --configuracao`) entre EB2/EB3 executadas e derivadas reprova a derivação.
+- **Sensibilidade:** fração elegível de `EB5 \ EB4` abaixo do limite inferior da faixa `sensibilidade` (`python3 -m rsl projeto mostrar --configuracao`) mantém EB4; acima do superior, leva à reconsideração, com emenda.
 - **Retorno zero:** EB4 = 0 ou EB5 = 0 é defeito de execução até prova em contrário; contagem derivada próxima de zero exige execução direta antes do relato.
 
 **Forma de execução.** Submeter o bloco de EB4 da seção 4 como está, sem definir conjunto.
@@ -208,8 +208,8 @@ declare `[composicao] doi`; sem a declaração, recusa e nomeia o campo.
 3. Executar o bloco de EB4 como está. Retorno de exatamente 1.000: partir, conforme as variantes.
 4. Executar EB5 uma única vez, na mesma data.
 5. Exportar em RIS ou BibTeX; sem exportação, registrar os metadados no Zotero e anotar a entrada manual como risco de transcrição.
-6. Importar: `python3 -m rsl execucoes importar brapci EB4 <arquivo> --retorno <n> --filtro <CAMPO>=<VALOR>`, com um `--filtro` por filtro aplicado, e o mesmo com `EB5`, com a justificativa do teto de 1.000 quando for o caso; rodar `expressoes derivar` e `sensibilidade medir`.
-7. Medir a recuperação das sementes (seção 5). Semente não recuperada: `python3 -m rsl recuperacao diagnosticar brapci`, que exige `[composicao] doi` na fonte.
+6. Importar: `python3 -m rsl buscas importar --base brapci --expressao EB4 --arquivo <arquivo> --retorno <n> --filtro <CAMPO>=<VALOR>`, com um `--filtro` por filtro aplicado, e o mesmo com `EB5`, com a justificativa do teto de 1.000 quando for o caso; rodar `expressoes contar` e `indicadores medir --sensibilidade`.
+7. Medir a recuperação das sementes (seção 5). Semente não recuperada: `python3 -m rsl indicadores diagnosticar --recuperacao --base brapci`, que exige `[composicao] doi` na fonte.
 
 ### Variantes previstas
 
@@ -231,7 +231,7 @@ Em ordem: (1) executar os blocos literais de EB2 e de EB3; (2) partir a faceta �
 - **Disparo:** medição prevista no procedimento. Medir o custo da âncora 🟨 nesta base.
 - **Regra:** executada fora do corpus, nunca como forma de execução.
 
-A string da faceta 🟦 sozinha, com o filtro de ano, uma única vez. Amostrar e classificar à mão os registros da faceta 🟦 fora de EB5; fração elegível acima do limite superior da faixa `sensibilidade` (`python3 -m rsl configuracao mostrar`) leva a emenda.
+A string da faceta 🟦 sozinha, com o filtro de ano, uma única vez. Amostrar e classificar à mão os registros da faceta 🟦 fora de EB5; fração elegível acima do limite superior da faixa `sensibilidade` (`python3 -m rsl projeto mostrar --configuracao`) leva a emenda.
 
 ##### Partição por *Título*
 
@@ -252,7 +252,7 @@ Repetir em *Título* para estimar o ruído do excedente.
 
 ### Sondagens registradas
 
-Uma linha por sondagem com resultado registrado vigente, no bloco de resultados de `sondagens.toml` da pasta da base (`[execucao] buscas`). O roteiro completo de uma delas, para refazê-la, sai impresso, sem gravar, por `python3 -m rsl sondagem executar brapci SDn`.
+Uma linha por sondagem com resultado registrado vigente, no bloco de resultados de `sondagens.toml` da pasta da base (`[execucao] buscas`). O roteiro completo de uma delas, para refazê-la, sai impresso, sem gravar, por `python3 -m rsl buscas sondar --base brapci --sondagem SDn`.
 
 | Sondagem | Objetivo | Leitura | Conclusão | Estado | Citação |
 | :--- | :--- | :--- | :--- | :--- | :--- |

@@ -1,5 +1,5 @@
-"""Exibição: o resumo do que foi lido (`configuracao mostrar`) e o contrato da gramática
-(`gramatica mostrar`)."""
+"""Exibição: o resumo do que foi lido (`projeto mostrar --configuracao`) e o contrato da gramática
+(`projeto mostrar --gramatica`)."""
 
 from . import config as _config
 from . import contrato as CT
@@ -11,7 +11,7 @@ from .config import rotulo
 from .erros import ProtocoloInvalido
 from .adaptadores import da_base
 from .dominio.sementes import referencia
-from .saida import Saida
+from .saida import Saida, imprime_json
 
 
 def composicao_legivel(grupos):
@@ -138,10 +138,21 @@ def relatorio(ctx, d):
 
 
 def cmd_mostrar(ctx, a=None):
-    print(relatorio(ctx, ctx.protocolo()))
+    d = ctx.protocolo()
+    if getattr(a, "json", False):
+        imprime_json({"caminhos_do_protocolo": ctx.caminhos_do_protocolo,
+                      "configuracao": ctx.config.dado,
+                      "protocolo": d,
+                      "codigo": int(Saida.OK)})
+        return Saida.OK
+    print(relatorio(ctx, d))
     return Saida.OK
 
 
 def cmd_gramatica(ctx=None, a=None):
-    print(CT.contrato())
+    texto = CT.contrato()
+    if getattr(a, "json", False):
+        imprime_json({"gramatica": texto, "codigo": int(Saida.OK)})
+        return Saida.OK
+    print(texto)
     return Saida.OK

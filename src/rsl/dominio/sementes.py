@@ -43,7 +43,7 @@ C_DOI = _campo("doi", "texto", "liga a semente ao item da cópia da coleção do
 C_REFERENCIA_CURTA = _campo(
     "referencia_curta", "texto",
     "identificação legível, `<sobrenome do primeiro autor> <ano>: <início do título>`, conferida "
-    "contra o item do Zotero por `documentos validar`; ausente reprova a leitura")
+    "contra o item do Zotero por `protocolo validar --sementes`; ausente reprova a leitura")
 # Aferição.
 C_BASES = _campo("bases", "lista de textos",
                  "siglas das bases que indexam a semente (indexação, não recuperação); "

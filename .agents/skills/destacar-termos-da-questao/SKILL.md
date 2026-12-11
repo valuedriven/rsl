@@ -31,7 +31,7 @@ de exclusão.
 Cada faceta é uma tabela `[[quadros]]` em `[protocolo] controle_terminologico`, com o campo `faceta`
 e as três linhas "Termo livre", "Descritores correspondentes" e "Termos sinônimos ou
 relacionados" (`livre` · `descritores` · `relacionados`), cada uma com uma lista por idioma, `pt`, `en`, `es`. A forma exata
-está em `python3 -m rsl gramatica mostrar`.
+está em `python3 -m rsl projeto mostrar --gramatica`.
 
 A linha **não é distância conceitual nem grau de confiança**: é a **proveniência do termo**,
 declarada pelo pesquisador e, onde há validação, pela recomendação do script e pelo aceite
@@ -61,15 +61,15 @@ nem grava o quadro.
 consultado, o que só tem a recomendação da máquina (`recomendacao`) e todo termo enquanto o
 registro da validação não existe. Linhas de descritores e de sinônimos vazias significam "não
 validado", não "inexistente". Mover um termo para "Descritores" sem `ok` + `descritor`
-reprova em `documentos validar`; mover para "Termo livre" ou para "Termos sinônimos ou
+reprova em `protocolo validar --termos`; mover para "Termo livre" ou para "Termos sinônimos ou
 relacionados" é posição editorial, e a divergência é relatada. O mesmo termo não fica em
 duas linhas do mesmo QT e idioma, nem repetido na mesma célula.
 
 **As três linhas do quadro são vocabulário de busca, e a STR da faceta é a união delas**:
 "Termo livre", "Descritores correspondentes" e "Termos sinônimos ou relacionados", nos
 idiomas do protocolo, na ordem do quadro. Acrescentar termo em qualquer das três linhas muda
-a STR da faceta; `documentos validar` reprova a STR que não a reflita, e `termos validar
---gravar` a regrava (o detalhe termo a termo é de `strings gerar`). A STR é transformação
+a STR da faceta; `protocolo validar --expressoes` reprova a STR que não a reflita, e `termos validar
+--gravar` a regrava (o detalhe termo a termo é de `expressoes gerar`). A STR é transformação
 básica do quadro para validação visual, não string
 executável. Não há mínimo de termos por STR: o tamanho resulta do quadro. Se um corte por
 teto de caracteres voltar a ser necessário, decide-se sob este critério, por change.
@@ -115,13 +115,13 @@ Tratar ampliação como desdobramento é alterar o recorte sem registrar.
 
 ## 5. Depois de alterar
 
-A ordem é a do README (Precedência): **quadro → `termos validar --gravar` (STR gravada; `strings gerar` detalha) → procedimentos de busca → `documentos validar`**.
+A ordem é a do README (Precedência): **quadro → `termos validar --gravar` (STR gravada; `expressoes gerar` detalha) → procedimentos de busca → `protocolo validar`**.
 Altera-se o quadro, nunca a STR: a tabela de strings do protocolo é saída de geração.
 
 1. Alterar o quadro terminológico do protocolo, sem pôr o mesmo termo em duas facetas.
 2. Rodar `python3 -m rsl termos validar` e ler a seção das STRs: termos a acrescentar, a
-   retirar e subsumidos; `strings gerar` detalha cada um, com o termo que o subsume. Depois,
-   `termos validar --gravar`. A guarda é automática: `documentos validar` reprova a STR
+   retirar e subsumidos; `expressoes gerar` detalha cada um, com o termo que o subsume. Depois,
+   `termos validar --gravar`. A guarda é automática: `protocolo validar --expressoes` reprova a STR
    diferente da gerada e o termo do quadro em duas facetas, e a gravação é recusada nesse
    caso. A regra de subsunção é a grafia exata, acento e hífen inclusive; o que ela não retira
    é decisão de forma da base.
@@ -132,8 +132,8 @@ Altera-se o quadro, nunca a STR: a tabela de strings do protocolo é saída de g
    - com `plural: explícito`, trazer as duas formas de número; com `pela lematização`, só a
      forma do quadro.
 4. Com `teto de caracteres` numérico, particionar sem retirar termo a consulta que passar
-   do teto. `documentos validar` mede cada consulta e reprova a base que passar.
-5. Rodar `documentos validar` e ler também os relatos, que não reprovam: subsumidos por base, a maior
+   do teto. `buscas validar` mede cada consulta e reprova a base que passar.
+5. Rodar `buscas validar` e ler também os relatos, que não reprovam: subsumidos por base, a maior
    consulta da base sem teto e termos numa só forma de número em procedimento de busca de plural explícito.
 
 Depois, `elaborar-expressoes-de-busca` para recompor, e `registrar-decisao` para o histórico.

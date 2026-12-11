@@ -1,6 +1,6 @@
 # Strings de busca — Web of Science (Core Collection)
 
-<!-- Gerado por `python3 -m rsl base gerar wos --gravar` a partir da pasta da base (`[execucao] buscas`: adaptador.toml, sondagens.toml e estrategia.toml), do protocolo e do arquivo de sementes. Não editar: a edição à mão reprova em `documentos validar`. -->
+<!-- Gerado por `python3 -m rsl buscas gerar --base wos --gravar` a partir da pasta da base (`[execucao] buscas`: adaptador.toml, sondagens.toml e estrategia.toml), do protocolo e do arquivo de sementes. Não editar: a edição à mão reprova em `buscas validar`. -->
 
 ## 1. Estado de verificação da sintaxe e capacidades
 
@@ -20,7 +20,7 @@
 | Valores exatos admitidos em `DT=` e `LA=` | filtros | Verificado por medição (BD1/sd4-2026-11-25) | — | SD4 |
 | `NEAR/x` entre grupos entre parênteses | proximidade | Verificado por medição (BD1/sd2-2026-11-25) | — | SD2 |
 | Distância padrão de `NEAR` sem número | proximidade | Verificado por medição (BD1/sd2-2026-11-25) | — | SD2 |
-| Comprimento máximo da consulta | limite_consulta | Verificado por medição (BD1/sd5-2026-12-03); a maior consulta executável é medida por `python3 -m rsl documentos validar`, no relato do teto de caracteres | — | SD5 |
+| Comprimento máximo da consulta | limite_consulta | Verificado por medição (BD1/sd5-2026-12-03); a maior consulta executável é medida por `python3 -m rsl buscas validar`, no relato do teto de caracteres | — | SD5 |
 | Tratamento de diacríticos | idioma_indexacao | Verificado por medição (BD1/sd6-2026-11-25); medido só com `educação` (til e cedilha); acento agudo e `ñ` sem sondagem | — | SD6 |
 | Teto de retorno exibido | limite_retorno | Verificado por medição (BD1/sd7-2026-11-25); a navegação só chega ao registro 100000 | — | SD7 |
 | Teto de exportação por lote | limite_exportacao | Verificado por medição (BD1/sd8-2026-11-25); 1000 registros por lote | — | SD8 |
@@ -29,7 +29,7 @@
 | Lematização | lematizacao | Verificado por medição (BD1/sd3-2026-11-25); medida só em inglês, com `ontology`/`ontologies`; português e espanhol sem sondagem, sem efeito na busca: todo termo vai entre aspas, que desligam a lematização (SD3), e o plural é explícito | — | SD3 |
 | Vocabulário controlado de assunto | vocabulario_controlado | **Não verificado** | — | sem sondagem: verificação documental: a Core Collection não foi conferida quanto a tesauro de assunto; nenhuma expressão depende dele |
 | Exportação em RIS com todos os campos | exportacao | Verificado por medição (BD1/sd8-2026-11-25) | — | SD8 |
-| Agrupamento de vários `DO=` por `OR` | campos | **Não verificado** | — | sem sondagem: medido no nível 1 de `recuperacao diagnosticar wos`: se voltarem menos DOIs que os submetidos, submeter cada DOI ausente sozinho; DOI que volta sozinho e não no grupo indica falha do agrupamento — parar e não registrar |
+| Agrupamento de vários `DO=` por `OR` | campos | **Não verificado** | — | sem sondagem: medido no nível 1 de `indicadores diagnosticar --recuperacao --base wos`: se voltarem menos DOIs que os submetidos, submeter cada DOI ausente sozinho; DOI que volta sozinho e não no grupo indica falha do agrupamento — parar e não registrar |
 
 As expressões usam `TS=`, `PY=`, `DT=` e `NEAR/5`. Valor de `DT=` recusado pela interface sai da consulta e vai ao refinamento, com a troca anotada no registro.
 
@@ -67,7 +67,7 @@ As expressões usam `TS=`, `PY=`, `DT=` e `NEAR/5`. Valor de `DT=` recusado pela
 
 ### Declaração de cobertura
 
-Declarada em `estrategia.toml` da pasta da base (`[execucao] buscas`), `[cobertura]`; conferida por `python3 -m rsl documentos validar`.
+Declarada em `estrategia.toml` da pasta da base (`[execucao] buscas`), `[cobertura]`; conferida por `python3 -m rsl buscas validar`.
 
 | Parâmetro | Valor |
 | :--- | :--- |
@@ -159,7 +159,7 @@ TS=(("vocabulário controlado" OR "vocabulários controlados" OR "esquema de cla
 
 ## 5. Conjunto-semente e procedimento de recuperação das sementes
 
-Esperadas nesta base, conforme o protocolo. Estado de conferência e indexação declarada (`bases`) no arquivo de sementes (`[protocolo] sementes`); recuperação medida por `python3 -m rsl recuperacao medir`.
+Esperadas nesta base, conforme o protocolo. Estado de conferência e indexação declarada (`bases`) no arquivo de sementes (`[protocolo] sementes`); recuperação medida por `python3 -m rsl indicadores medir --recuperacao`.
 
 | # | Estudo | DOI ou identificador | Observação |
 | :---: | :--- | :--- | :--- |
@@ -174,14 +174,14 @@ Esperadas nesta base, conforme o protocolo. Estado de conferência e indexação
 | SE13 | Hickey & Riddle (2024) | `10.1080/13603116.2023.2259906` | — |
 | SE14 | Tondeur et al. (2024) | `10.1007/s10758-024-09784-9` | — |
 
-**Procedimento.** *Etapa 1:* buscar o título entre aspas, sem recorte temporal e sem as expressões; semente não indexada sai do denominador e se registra no campo `bases` do arquivo de sementes. *Etapa 2:* `recuperacao medir` procura a semente na exportação de EB4 pelo DOI e pelo título, sem reexecutar a busca.
+**Procedimento.** *Etapa 1:* buscar o título entre aspas, sem recorte temporal e sem as expressões; semente não indexada sai do denominador e se registra no campo `bases` do arquivo de sementes. *Etapa 2:* `indicadores medir --recuperacao` procura a semente na exportação de EB4 pelo DOI e pelo título, sem reexecutar a busca.
 
-**Limiar de recuperação das sementes** (`limiar_recuperacao_sementes`, `python3 -m rsl configuracao mostrar`), sobre a união das bases. A recuperação por base indica qual base e qual faceta falharam.
+**Limiar de recuperação das sementes** (`limiar_recuperacao_sementes`, `python3 -m rsl projeto mostrar --configuracao`), sobre a união das bases. A recuperação por base indica qual base e qual faceta falharam.
 
 **SE8.** O domínio está fora do título; anotar no registro se EB4 a recupera.
 
 **Anatomia da perda.** A causa da perda não se atribui a olho:
-`python3 -m rsl recuperacao diagnosticar <sigla>` monta, da composição desta base, as
+`python3 -m rsl indicadores diagnosticar --recuperacao --base <sigla>` monta, da composição desta base, as
 consultas por nível com os DOIs das sementes não recuperadas, lê da execução registrada os
 níveis que já a têm e atribui a causa pelo primeiro nível em que o DOI desaparece — não
 indexada, filtro, âncoras, proximidade ou faceta não âncora. O comando exige que a fonte
@@ -192,8 +192,8 @@ declare `[composicao] doi`; sem a declaração, recusa e nomeia o campo.
 ## 6. Instruções de execução, exportação, registro, variantes e ressalvas
 
 - Execução: única
-- **Fidelidade:** divergência acima de `divergencia_fidelidade` (`python3 -m rsl configuracao mostrar`) entre EB2/EB3 executadas e derivadas reprova a derivação.
-- **Sensibilidade:** fração elegível de `EB5 \ EB4` abaixo do limite inferior da faixa `sensibilidade` (`python3 -m rsl configuracao mostrar`) mantém EB4; acima do superior, leva à reconsideração, com emenda.
+- **Fidelidade:** divergência acima de `divergencia_fidelidade` (`python3 -m rsl projeto mostrar --configuracao`) entre EB2/EB3 executadas e derivadas reprova a derivação.
+- **Sensibilidade:** fração elegível de `EB5 \ EB4` abaixo do limite inferior da faixa `sensibilidade` (`python3 -m rsl projeto mostrar --configuracao`) mantém EB4; acima do superior, leva à reconsideração, com emenda.
 - **Retorno zero:** EB4 = 0 ou EB5 = 0 é defeito de execução até prova em contrário; contagem derivada próxima de zero exige execução direta antes do relato.
 
 ### Como executar
@@ -202,8 +202,8 @@ declare `[composicao] doi`; sem a declaração, recusa e nomeia o campo.
 2. Submeter o bloco de EB4 da seção 4 como está, sem definir conjunto e sem montar arquivo. Na primeira execução, conferir se a interface aceita a consulta inteira; recusa por extensão leva à variante "Partição por recusa da proximidade ou do comprimento", registrada como adaptação.
 3. Exportar em RIS, com todos os campos, em lotes dentro do limite da base.
 4. Conferir o retorno da exportação contra o da tela.
-5. Importar EB4 e EB5: `python3 -m rsl execucoes importar wos EB4 <arquivo> --retorno <n> --filtro <CAMPO>=<VALOR>`, com um `--filtro` por filtro aplicado, e o mesmo com `EB5`; rodar `expressoes derivar` e `sensibilidade medir`.
-6. Medir a recuperação das sementes (seção 5). Semente não recuperada: `python3 -m rsl recuperacao diagnosticar wos`, que exige `[composicao] doi` na fonte.
+5. Importar EB4 e EB5: `python3 -m rsl buscas importar --base wos --expressao EB4 --arquivo <arquivo> --retorno <n> --filtro <CAMPO>=<VALOR>`, com um `--filtro` por filtro aplicado, e o mesmo com `EB5`; rodar `expressoes contar` e `indicadores medir --sensibilidade`.
+6. Medir a recuperação das sementes (seção 5). Semente não recuperada: `python3 -m rsl indicadores diagnosticar --recuperacao --base wos`, que exige `[composicao] doi` na fonte.
 
 ### Variantes previstas
 
@@ -241,7 +241,7 @@ Tirar o valor da cláusula, aplicar o limite por refinamento de idioma, anotar a
 
 ##### R4 (Truncamento no radical): Truncamento
 
-- **Disparo:** recuperação das sementes da união abaixo de `limiar_recuperacao_sementes` (`python3 -m rsl configuracao mostrar`), com o volume da filtragem dentro de `capacidade_filtragem`.
+- **Disparo:** recuperação das sementes da união abaixo de `limiar_recuperacao_sementes` (`python3 -m rsl projeto mostrar --configuracao`), com o volume da filtragem dentro de `capacidade_filtragem`.
 - **Regra:** medir o degrau contra o conjunto-semente; degrau com recuperação das sementes abaixo de `limiar_recuperacao_sementes` é reprovado; a adoção exige emenda ao protocolo.
 
 Não usar curinga na forma vigente. Testar `ontolog*`, `educat*`, `contextualiz*`.
@@ -250,14 +250,14 @@ Não usar curinga na forma vigente. Testar `ontolog*`, `educat*`, `contextualiz*
 
 ##### P1 (Reduzir a distância da proximidade): Redução da distância entre as âncoras
 
-- **Disparo:** volume da filtragem acima de `capacidade_filtragem` (`python3 -m rsl configuracao mostrar`; indicador `volume_filtragem` de `python3 -m rsl indicadores gerar`), com a recuperação das sementes da união aprovada.
+- **Disparo:** volume da filtragem acima de `capacidade_filtragem` (`python3 -m rsl projeto mostrar --configuracao`; indicador `volume_filtragem` de `python3 -m rsl indicadores gerar`), com a recuperação das sementes da união aprovada.
 - **Regra:** medir o degrau contra o conjunto-semente; degrau com recuperação das sementes abaixo de `limiar_recuperacao_sementes` é reprovado; a adoção exige emenda ao protocolo.
 
 Reduzir a distância de `NEAR/5` entre as âncoras. Não acrescentar facetas a EB4 para reduzir o retorno.
 
 ##### P2 (Restringir o campo de uma faceta âncora): Faceta 🟨 em `AK=` ou `TI=`
 
-- **Disparo:** volume da filtragem acima de `capacidade_filtragem` (`python3 -m rsl configuracao mostrar`; indicador `volume_filtragem` de `python3 -m rsl indicadores gerar`), com a recuperação das sementes da união aprovada.
+- **Disparo:** volume da filtragem acima de `capacidade_filtragem` (`python3 -m rsl projeto mostrar --configuracao`; indicador `volume_filtragem` de `python3 -m rsl indicadores gerar`), com a recuperação das sementes da união aprovada.
 - **Regra:** medir o degrau contra o conjunto-semente; degrau com recuperação das sementes abaixo de `limiar_recuperacao_sementes` é reprovado; a adoção exige emenda ao protocolo.
 
 Passar a faceta 🟨 para `AK=` ou `TI=`, mantendo a 🟦 em `TS=`:
@@ -268,7 +268,7 @@ TS=(<faceta 1>) AND AK=(<faceta 2>) AND PY=(2017-2026)
 
 ##### P3 (Restringir por categoria ou área, com *backward search* compensatório): Refinamento por categoria
 
-- **Disparo:** volume da filtragem acima de `capacidade_filtragem` (`python3 -m rsl configuracao mostrar`; indicador `volume_filtragem` de `python3 -m rsl indicadores gerar`), com a recuperação das sementes da união aprovada.
+- **Disparo:** volume da filtragem acima de `capacidade_filtragem` (`python3 -m rsl projeto mostrar --configuracao`; indicador `volume_filtragem` de `python3 -m rsl indicadores gerar`), com a recuperação das sementes da união aprovada.
 - **Regra:** medir o degrau contra o conjunto-semente; degrau com recuperação das sementes abaixo de `limiar_recuperacao_sementes` é reprovado; a adoção exige emenda ao protocolo.
 
 Refinar por categoria, conferindo os rótulos na interface; declarar a restrição no relatório e compensá-la por *backward search* de uma geração:
@@ -290,7 +290,7 @@ AND WC=("Education & Educational Research" OR "Education, Scientific Disciplines
 
 ### Sondagens a executar
 
-Uma consulta por vez, sem nova tentativa automática; parar diante de captcha, aviso de atividade atípica ou bloqueio, e registrar com `python3 -m rsl sondagem executar wos SDn --retorno …`.
+Uma consulta por vez, sem nova tentativa automática; parar diante de captcha, aviso de atividade atípica ou bloqueio, e registrar com `python3 -m rsl buscas sondar --base wos --sondagem SDn --retorno …`.
 
 #### SD11 — medir quantas sementes esperadas na WoS cada distância de EB4 recupera, com a consulta restrita às sementes, contra o controle só com as sementes
 
@@ -343,7 +343,7 @@ TS=(("vocabulário controlado" OR "vocabulários controlados" OR "esquema de cla
 
 ### Sondagens registradas
 
-Uma linha por sondagem com resultado registrado vigente, no bloco de resultados de `sondagens.toml` da pasta da base (`[execucao] buscas`). O roteiro completo de uma delas, para refazê-la, sai impresso, sem gravar, por `python3 -m rsl sondagem executar wos SDn`.
+Uma linha por sondagem com resultado registrado vigente, no bloco de resultados de `sondagens.toml` da pasta da base (`[execucao] buscas`). O roteiro completo de uma delas, para refazê-la, sai impresso, sem gravar, por `python3 -m rsl buscas sondar --base wos --sondagem SDn`.
 
 | Sondagem | Objetivo | Leitura | Conclusão | Estado | Citação |
 | :--- | :--- | :--- | :--- | :--- | :--- |

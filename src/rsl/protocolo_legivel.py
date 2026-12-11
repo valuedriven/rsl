@@ -1,7 +1,7 @@
 """Protocolo de busca legível: o Markdown montado dos oito arquivos TOML de `[protocolo]`.
 
 `protocolo gerar` é a única via de escrita de `[relato] protocolo`. O documento é saída:
-nenhum subcomando lê valor dele, e `documentos validar` reprova o que difere da geração a
+nenhum subcomando lê valor dele, e `protocolo validar` reprova o que difere da geração a
 partir dos arquivos correntes. Ordem e títulos vêm de `dominio.SECOES_LEGIVEIS`; o nome de
 cada tabela é o da gramática (decisão 1 da change `decomposicao-do-protocolo`). O documento
 nomeia chaves, nunca caminhos configurados.

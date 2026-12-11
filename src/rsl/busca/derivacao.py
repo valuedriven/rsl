@@ -309,12 +309,12 @@ def derivar(b, saidas=None):
               "de fidelidade tende a reprovar.")
     print("\nAs contagens das expressões não executadas são DERIVADAS. Declará-las como tal "
           "nas contagens da busca e no relatório, "
-          "e só aceitá-las após o teste de fidelidade (python3 -m rsl fidelidade medir).")
+          "e só aceitá-las após o teste de fidelidade (python3 -m rsl indicadores medir --fidelidade).")
     return Saida.OK
 
 
 def _cmd(ctx, a, saidas):
-    b = Busca(ctx, conferir=True, force=getattr(a, "force", False) if a else False)
+    b = Busca(ctx, conferir=True, force=getattr(a, "rebaixar", False) if a else False)
     codigo = derivar(b, saidas)
     relata_status(ctx)
     return codigo

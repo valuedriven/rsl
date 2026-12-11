@@ -5,7 +5,7 @@ Executa-se nas bases a expressão que o protocolo declara executada, uma vez por
 controle, uma única vez, para medir o custo em recall da executada. As demais expressões que a
 composição prova contidas na executada são calculadas aqui, sobre a exportação dela. A
 composição, a executada, a expressão de controle, o recorte e os limiares vêm do protocolo
-(`configuracao mostrar` exibe os valores em uso).
+(`projeto mostrar --configuracao` exibe os valores em uso).
 
 Corpus: a derivação, o conjunto derivado da fidelidade e a recuperação das sementes leem só
 as execuções
@@ -25,7 +25,7 @@ o teste de fidelidade. As contagens que produz são DERIVADAS e devem ser declar
 nas contagens da busca e no relatório.
 
 Entradas (caminhos do config.toml): o protocolo; o registro das execuções (`[execucao]
-registro`), escrito por `execucoes importar`; o cache da exportação de cada execução
+registro`), escrito por `buscas importar`; o cache da exportação de cada execução
 (`[temporarios] execucoes`); o arquivo de sementes (`[protocolo] sementes`); a cópia da coleção
 do Zotero (`[temporarios] zotero`).
 
@@ -34,7 +34,7 @@ fidelidade por expressão, visão de leitura da sensibilidade por base e perda c
 base. O juízo da sensibilidade (`elegivel`, `facetas`, `nota`) fica em `[execucao]
 sensibilidade`, versionado.
 
-Deduplicação: `registros deduplicar` move as repetições das coleções de execução para a
+Deduplicação: `corpus deduplicar` move as repetições das coleções de execução para a
 subcoleção `duplicatas` do Zotero, por DOI ou título normalizado, e grava a contagem em
 `duplicatas_removidas`. As análises continuam marcando `duplicata_de` na primeira ocorrência
 do corpus; nada é apagado do acervo.

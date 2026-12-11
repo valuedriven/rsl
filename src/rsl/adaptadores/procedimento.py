@@ -1,8 +1,8 @@
 """Geração do procedimento de busca de cada base, inteiro.
 
 O procedimento (`procedimento.md` da pasta da base, `[execucao] buscas`) é saída:
-`base gerar` mostra a diferença e, com `--gravar`, substitui o arquivo de forma
-atômica; `documentos validar`
+`buscas gerar` mostra a diferença e, com `--gravar`, substitui o arquivo de forma
+atômica; `buscas validar`
 reprova o arquivo que difere do que se geraria. O esqueleto e o texto fixo são forma e vêm
 da gramática; o que difere de base para base vem da fonte.
 """
@@ -131,7 +131,7 @@ def roteiro_da_sondagem(fonte, comp, sd, com_resultado=False):
     sondagem com resultado registrado vem marcada "(registrada)". O texto de cada consulta
     vem da composição: o literal, ou a consulta da expressão referida, com a origem e o
     número de caracteres na linha que precede o bloco. `com_resultado` acrescenta o
-    resultado registrado vigente (só no roteiro impresso por `sondagem executar`)."""
+    resultado registrado vigente (só no roteiro impresso por `buscas sondar`)."""
     s = fonte["sondagens"][sd]
     situacao = _situacoes(fonte)
     L = [f"#### {sd} — {s['objetivo']}", ""]
@@ -188,7 +188,7 @@ def roteiro(fonte, comp):
     """Linhas da §7: o roteiro completo só das sondagens sem resultado registrado vigente
     que não bloqueiam a base, na ordem de `depende_de` e do id; e a tabela das registradas,
     uma linha por sondagem. A que sustenta capacidade usada sem lastro não entra: a base
-    reprova na geração, e o roteiro dela sai por `sondagem executar` ou pela folha de sessão."""
+    reprova na geração, e o roteiro dela sai por `buscas sondar` ou pela folha de sessão."""
     sondagens = fonte["sondagens"]
     if not sondagens:
         return [A.TEXTO_FIXO["s7_nenhuma"].format(sondagens=fonte["arquivos"]["sondagens"]),
@@ -432,7 +432,7 @@ def problemas_igualdade(ctx, d):
         except (ProtocoloInvalido, Reprovado):
             continue
         atual = ctx.procedimento(sigla, b["procedimento"])
-        correcao = f"`python3 -m rsl base gerar {sigla} --gravar`"
+        correcao = f"`python3 -m rsl buscas gerar --base {sigla} --gravar`"
         if atual is None:
             saida.append((sigla, f"procedimento de busca {b['procedimento']} não existe; gerar com "
                                  f"{correcao}"))
@@ -561,7 +561,7 @@ def imprime_sondagem(ctx, sigla, sd, saida=print):
 def cmd_gerar(ctx, a):
     d = ctx.protocolo()
     todas = [b["sigla"] for b in d["bases"]]
-    if a.sigla and a.sigla not in todas:
-        raise Uso(f"base {a.sigla!r} não consta da tabela de bases do protocolo ({todas})")
-    return gera(ctx, [a.sigla] if a.sigla else None, gravar=a.gravar)
+    if a.base and a.base not in todas:
+        raise Uso(f"base {a.base!r} não consta da tabela de bases do protocolo ({todas})")
+    return gera(ctx, [a.base] if a.base else None, gravar=a.gravar)
 

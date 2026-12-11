@@ -936,8 +936,8 @@ def orientacao(ctx, g):
     esperados = {A.CLASSIFICACAO: ("termos validar --gravar",),
                  A.FLEXAO_ORFA: ("[protocolo] termos",),
                  A.FORA_DA_LISTA: ("buscas/eric/estrategia.toml", "[[reducao]]",
-                                   "base gerar eric --gravar"),
-                 A.PROCEDIMENTO_DIFERENTE: ("base gerar eric --gravar",),
+                                   "buscas gerar --base eric --gravar"),
+                 A.PROCEDIMENTO_DIFERENTE: ("buscas gerar --base eric --gravar",),
                  A.PROTOCOLO_LEGIVEL_DEFASADO: ("protocolo gerar --gravar", "[protocolo]"),
                  A.SONDAGEM_SEM_ELEMENTO: ("buscas/eric/sondagens.toml", "`elementos`")}
     for tipo, trechos in esperados.items():
@@ -1033,7 +1033,7 @@ def orientacao(ctx, g):
         g.testa(f"termo {retirado!r} retirado da lista de {sigla}: o problema chega com o "
                 f"tipo fora da lista e a orientação nomeia buscas/{sigla}/estrategia.toml",
                 bool(alvo) and f"buscas/{sigla}/estrategia.toml" in texto
-                and f"base gerar {sigla} --gravar" in texto, f"{probs[:2]}")
+                and f"buscas gerar --base {sigla} --gravar" in texto, f"{probs[:2]}")
 
 
 def relato_da_classificacao(ctx, g):
@@ -2348,9 +2348,9 @@ def edicao(ctx, g):
         g.testa("seção das STRs sem diferença: diz que as STRs do protocolo são as geradas "
                 "do quadro",
                 "nenhuma diferença" in out_limpo, out_limpo[-200:])
-        g.testa("seção das STRs: a STR editada à mão é relatada, com `strings gerar` para o "
+        g.testa("seção das STRs: a STR editada à mão é relatada, com `expressoes gerar` para o "
                 "detalhe, sem mudar o código de saída",
-                inventado in out_e and "strings gerar" in out_e and cod_e == cod_limpo,
+                inventado in out_e and "expressoes gerar" in out_e and cod_e == cod_limpo,
                 f"{cod_e.name} {out_e[-300:]}")
         original_secao = V.secao_strs
         V.secao_strs = lambda *a, **k: None

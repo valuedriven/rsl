@@ -806,8 +806,8 @@ def texto_relatorio(b, registros):
 
 
 def cmd_indicadores(ctx, a=None):
-    b = Busca(ctx, conferir=True, force=getattr(a, "force", False) if a else False)
-    sigla = getattr(a, "sigla", None) if a is not None else None
+    b = Busca(ctx, conferir=True, force=getattr(a, "rebaixar", False) if a else False)
+    sigla = getattr(a, "base", None) if a is not None else None
     if sigla:
         _, sigla = b.exige_bd(sigla)
     registros = calcula(b, sigla)
@@ -824,3 +824,26 @@ def cmd_indicadores(ctx, a=None):
         print(texto)
         print(f"Relatório gravado em {caminho}.")
     return 0
+
+
+def cmd_medir(ctx, a=None):
+    """`indicadores medir`: com `--recuperacao`, `--fidelidade` ou `--sensibilidade`, o
+    indicador do atributo escolhido."""
+    if getattr(a, "recuperacao", False):
+        from .recuperacao import cmd_recuperacao                      # noqa: PLC0415
+        return cmd_recuperacao(ctx, a)
+    if getattr(a, "fidelidade", False):
+        from .fidelidade import cmd_fidelidade                         # noqa: PLC0415
+        return cmd_fidelidade(ctx, a)
+    from .sensibilidade import cmd_sensibilidade                       # noqa: PLC0415
+    return cmd_sensibilidade(ctx, a)
+
+
+def cmd_diagnosticar(ctx, a=None):
+    """`indicadores diagnosticar`: com `--recuperacao`, a anatomia da perda; com
+    `--sensibilidade`, a análise da amostra classificada."""
+    if getattr(a, "recuperacao", False):
+        from .anatomia import cmd_diagnosticar as diagnostica_perda  # noqa: PLC0415
+        return diagnostica_perda(ctx, a)
+    from .simulacao import cmd_diagnosticar as diagnostica_amostra  # noqa: PLC0415
+    return diagnostica_amostra(ctx, a)

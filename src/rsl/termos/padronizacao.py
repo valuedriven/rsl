@@ -16,7 +16,7 @@ Por QT e idioma, sobre todas as linhas do quadro:
   a fase sem as exceções do arquivo de flexões (`validacao._excecoes`), que servem só à
   geração das expressões por base: o termo no plural é apontado mesmo com exceção declarada.
   O plural não se escreve no quadro: é derivado por base, na composição de cada base
-  (adaptador e procedimento), e conferido por `documentos validar`.
+  (adaptador e procedimento), e conferido por `protocolo validar`.
 
 A fase também lista a forma igual entre idiomas em linhas diferentes (conferência lexical de
 `coerencia.grupos_forma_entre_idiomas`). A proposta de termo com `recusa_padronizacao` no

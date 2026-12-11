@@ -1,4 +1,4 @@
-"""`base iniciar`: a pasta de uma base nova, com os três arquivos editáveis."""
+"""`buscas iniciar`: a pasta de uma base nova, com os três arquivos editáveis."""
 
 from ..dominio.revocacao import CATEGORIAS
 from . import esquema as A
@@ -64,20 +64,25 @@ def cria_pasta_atomica(pasta, textos):
     grava_pasta(pasta, textos)
 
 
-def inicia(ctx, sigla, saida=print):
+def inicia(ctx, sigla, gravar=True, saida=print):
     d = ctx.protocolo()
     _base_no_protocolo(d, sigla)
     pasta = ctx.config.raiz / ctx.config.busca(sigla)
     _fonte_inexistente(ctx, sigla, pasta)
+    arquivos = ", ".join(A.arquivo(p) for p in A.ARQUIVOS_EDITAVEIS)
+    if not gravar:
+        saida(f"Sem --gravar: seria criada a pasta da base {ctx.config.busca(sigla)}/, com "
+              f"{arquivos}; nada foi criado.")
+        return Saida.OK
     cria_pasta_atomica(pasta, {A.arquivo(papel): texto
                                for papel, texto in textos_inicio(d, sigla).items()})
     saida(f"Criada a pasta da base {ctx.config.busca(sigla)}/, com "
-          f"{', '.join(A.arquivo(p) for p in A.ARQUIVOS_EDITAVEIS)}; o "
-          f"{A.arquivo('procedimento')} sai de `python3 -m rsl base gerar {sigla} "
+          f"{arquivos}; o "
+          f"{A.arquivo('procedimento')} sai de `python3 -m rsl buscas gerar --base {sigla} "
           f"--gravar`. Os campos {A.PENDENTE} são a lista de trabalho; a base fica reprovada "
-          f"até não restar nenhum (`python3 -m rsl documentos validar`).")
+          f"até não restar nenhum (`python3 -m rsl buscas validar --base {sigla}`).")
     return Saida.OK
 
 
 def cmd_iniciar(ctx, a):
-    return inicia(ctx, a.sigla)
+    return inicia(ctx, a.base, gravar=a.gravar)

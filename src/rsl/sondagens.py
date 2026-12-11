@@ -1,6 +1,6 @@
 """Roteiro e registro do resultado de uma sondagem do roteiro de uma base.
 
-`sondagem executar <sigla> <SDn>`, sem `--retorno`, imprime o roteiro completo da sondagem,
+`buscas sondar --base <sigla> --sondagem <SDn>`, sem `--retorno`, imprime o roteiro completo da sondagem,
 com o resultado vigente, e nada grava; opção de registro sem `--retorno` sai com USO, para
 que um registro incompleto nunca vire impressão silenciosa. Com `--retorno`, grava o
 resultado no bloco de resultados do `sondagens.toml` da pasta da base, delimitado pelos
@@ -35,7 +35,7 @@ import pathlib
 import re
 
 from . import adaptadores as A
-from .arquivos import TOMLDecodeError, grava as grava_arquivo, le_toml
+from .arquivos import TOMLDecodeError, caminho_do_manifesto, grava as grava_arquivo, le_toml
 from .config import relativo
 from .erros import (BlocoInvalido, DadosInvalidos, ErroRSL, ProtocoloInvalido, Recusas,
                     Reprovado, Uso)
@@ -357,12 +357,13 @@ def relata(ctx, d, sigla, gravados, saida=print):
             saida("Estado calculado das capacidades que esses elementos sustentam:")
             for c, x in caps.items():
                 saida(f"  - {c}: {x['estado']}")
-    saida(f"O procedimento traz o resultado na §7: gerar com `python3 -m rsl base gerar "
-          f"{sigla} --gravar`.")
+    saida(f"O procedimento traz o resultado na §7: gerar com `python3 -m rsl buscas gerar "
+          f"--base {sigla} --gravar`.")
 
 
 def registra(ctx, sigla, sd, retornos, leitura, data_hora, evidencias=(), submetidos=(),
-             observacao="", saida=print, mensagens=(), exportacao=None, conferido=False):
+             observacao="", saida=print, mensagens=(), exportacao=None, conferido=False,
+             gravar=True):
     d = ctx.protocolo()
     _base(d, sigla)
     if not data_hora:
@@ -375,13 +376,17 @@ def registra(ctx, sigla, sd, retornos, leitura, data_hora, evidencias=(), submet
     # desbloqueia.
     p = prepara(ctx, d, fonte, comp, sigla, sd, retornos, leitura, data_hora, submetidos,
                 observacao, mensagens, exportacao, conferido)
+    if not gravar:
+        saida(f"Sem --gravar: a sondagem {sd} de {sigla} seria registrada com a leitura "
+              f"{p['leitura']} ({p['leitura_origem']}); nada foi gravado.")
+        return Saida.OK
     relata(ctx, d, sigla, grava(ctx.config, fonte, [p]), saida=saida)
     return Saida.OK
 
 
 def recusa_registro_sem_retorno(leitura=None, data_hora=None, submetidos=(), observacao=None,
                                 mensagens=(), exportacao=None, conferido=False):
-    """Sem `--retorno`, `sondagem executar` só imprime o roteiro: opção própria do registro sai
+    """Sem `--retorno`, `buscas sondar` só imprime o roteiro: opção própria do registro sai
     com USO, nomeando cada uma, e nada se grava. Nomeada para que o autoteste a desligue e
     prove que o caso falharia."""
     dadas = [nome for nome, valor in (
@@ -391,7 +396,7 @@ def recusa_registro_sem_retorno(leitura=None, data_hora=None, submetidos=(), obs
         ("--exportacao", exportacao is not None), ("--observacao", observacao is not None))
         if valor]
     if dadas:
-        raise Uso(f"{', '.join(dadas)} sem --retorno: sem --retorno, `sondagem executar` só "
+        raise Uso(f"{', '.join(dadas)} sem --retorno: sem --retorno, `buscas sondar` só "
                   f"imprime o roteiro; para registrar, passe --retorno uma vez por consulta "
                   f"declarada. Nada foi gravado")
 
@@ -408,10 +413,10 @@ def _comentario(texto, recuo="# "):
 def texto_da_folha(fonte, comp, sigla, sds, cfg):
     """A folha de sessão (TOML) das sondagens `sds`, na ordem dada: por sondagem, o texto de
     cada consulta, as leituras com `relacao` e `conferir`, e os campos a preencher."""
-    lote = ("python3 -m rsl sondagem executar "
-            f"{sigla} --lote {cfg.relativo(cfg.saida('folha_sondagens', base=sigla))}")
+    lote = ("python3 -m rsl buscas sondar "
+            f"--base {sigla} --lote {cfg.relativo(cfg.saida('folha_sondagens', base=sigla))}")
     L = [f"# Folha de sessão das sondagens de {sigla} ({fonte['bd']}), gravada por",
-         f"# `python3 -m rsl sondagem executar {sigla} --folha`. Preencher durante a sessão e",
+         f"# `python3 -m rsl buscas sondar --base {sigla} --folha`. Preencher durante a sessão e",
          f"# registrar ao fim com `{lote}`.",
          "# Sondagem sem `retorno` é ignorada. `consultas` é o texto a submeter: o registro grava",
          "# esse texto; o efetivamente submetido, quando difere, vai em `submetido` ({ 1 = \"…\" }).",
@@ -477,7 +482,7 @@ def folha(ctx, sigla, sds=(), substituir=False, saida=print):
     destino.parent.mkdir(parents=True, exist_ok=True)
     grava_arquivo(destino, texto)
     saida(f"Folha de sessão gravada em {cfg.relativo(destino)}: {', '.join(escolhidas)}.")
-    saida(f"Registrar ao fim da sessão com `python3 -m rsl sondagem executar {sigla} --lote "
+    saida(f"Registrar ao fim da sessão com `python3 -m rsl buscas sondar --base {sigla} --lote "
           f"{cfg.relativo(destino)}`.")
     return Saida.OK
 
@@ -521,14 +526,13 @@ def _argumentos_do_item(item):
                 conferido=_do_item(item, "conferido", bool, False))
 
 
-def lote(ctx, sigla, arquivo, saida=print):
+def lote(ctx, sigla, arquivo, saida=print, gravar=True):
     """Registra as sondagens preenchidas da folha pelas regras do registro individual. Uma
     recusa impede todas: lista as recusas e sai com a mais grave. Sem recusa, uma só escrita
-    atômica do bloco."""
+    atômica do bloco. Sem `--gravar`, confere e mostra o plano, sem gravar."""
     d = ctx.protocolo()
     _base(d, sigla)
-    arq = pathlib.Path(arquivo)
-    arq = arq if arq.is_absolute() else ctx.config.raiz / arq
+    arq = caminho_do_manifesto(ctx.config.raiz, arquivo)
     try:
         folha_ = le_toml(arq.read_text(encoding="utf-8"))
     except FileNotFoundError:
@@ -565,6 +569,13 @@ def lote(ctx, sigla, arquivo, saida=print):
     if not preparados:
         saida(f"Nenhuma sondagem preenchida em {arquivo}; nada foi gravado.")
         return Saida.OK
+    if not gravar:
+        saida(f"Sem --gravar: {len(preparados)} sondagem(ns) seriam registradas em {arquivo}; "
+              f"nada foi gravado:")
+        for p in preparados:
+            saida(f"  {p['sondagem']}: leitura {p['leitura']} ({p['leitura_origem']}), "
+                  f"{p['quando'].isoformat(timespec='minutes')}")
+        return Saida.OK
     relata(ctx, d, sigla, grava(ctx.config, fonte, preparados), saida=saida)
     return Saida.OK
 
@@ -587,8 +598,8 @@ def recusa_lote_com_individual(sd=None, retornos=(), leitura=None, data_hora=Non
 
 def sonda(ctx, sigla, sd=None, retornos=(), leitura=None, data_hora=None, evidencias=(),
           submetidos=(), observacao=None, mensagens=(), exportacao=None, saida=print,
-          conferido=False, folha_=None, lote_=None, substituir=False):
-    """`sondagem executar`: com `--lote`, o registro da folha; com `--folha`, a folha de sessão;
+          conferido=False, folha_=None, lote_=None, substituir=False, gravar=True):
+    """`buscas sondar`: com `--lote`, o registro da folha; com `--folha`, a folha de sessão;
     sem `retornos`, o roteiro com o resultado vigente, sem gravar; com eles, o registro.
     `folha_` é a lista de SDn de `--folha` (vazia: as sem resultado), ou None."""
     d = ctx.protocolo()
@@ -599,7 +610,7 @@ def sonda(ctx, sigla, sd=None, retornos=(), leitura=None, data_hora=None, eviden
                                    mensagens, exportacao, conferido, folha_ is not None)
         if substituir:
             raise Uso("--substituir só com --folha")
-        return lote(ctx, sigla, lote_, saida=saida)
+        return lote(ctx, sigla, lote_, saida=saida, gravar=gravar)
     if folha_ is not None:
         extras = ([sd] if sd else []) + list(folha_)
         if retornos:
@@ -610,7 +621,8 @@ def sonda(ctx, sigla, sd=None, retornos=(), leitura=None, data_hora=None, eviden
     if substituir:
         raise Uso("--substituir só com --folha")
     if sd is None:
-        raise Uso("falta SDn: `sondagem executar <sigla> <SDn>` imprime o roteiro ou registra; "
+        raise Uso("falta SDn: `buscas sondar --base <sigla> --sondagem <SDn>` imprime o roteiro ou "
+                  "registra; "
                   "sem SDn, passe --folha (folha de sessão) ou --lote <arquivo> (registro da "
                   "folha)")
     if not retornos:
@@ -620,10 +632,10 @@ def sonda(ctx, sigla, sd=None, retornos=(), leitura=None, data_hora=None, eviden
         return imprime_sondagem(ctx, sigla, sd, saida=saida)
     return registra(ctx, sigla, sd, retornos, leitura, data_hora, evidencias, submetidos,
                     observacao or "", saida=saida, mensagens=mensagens,
-                    exportacao=exportacao, conferido=conferido)
+                    exportacao=exportacao, conferido=conferido, gravar=gravar)
 
 
 def cmd_executar(ctx, a):
-    return sonda(ctx, a.sigla, a.sondagem, a.retorno, a.leitura, a.data_hora, a.evidencia,
+    return sonda(ctx, a.base, a.sondagem, a.retorno, a.leitura, a.data_hora, a.evidencia,
                  a.submetido, a.observacao, a.mensagem, a.exportacao, conferido=a.conferido,
-                 folha_=a.folha, lote_=a.lote, substituir=a.substituir)
+                 folha_=a.folha, lote_=a.lote, substituir=a.substituir, gravar=a.gravar)

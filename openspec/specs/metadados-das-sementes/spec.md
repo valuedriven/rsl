@@ -64,7 +64,7 @@ SHALL imprimir a origem e a data e hora da leitura: a coleção viva, com via, c
 ou o instantâneo, com via e data e hora da cópia.
 
 #### Scenario: Sem rede
-- **WHEN** se executa `documentos validar --copia` sem acesso à rede e com o instantâneo
+- **WHEN** se executa `protocolo validar --sementes --copia` sem acesso à rede e com o instantâneo
   presente
 - **THEN** o comando termina normalmente e informa a via e a data e hora da cópia usada
 
@@ -76,11 +76,11 @@ ou o instantâneo, com via e data e hora da cópia.
 
 #### Scenario: Recuperação com cópia renovada
 - **WHEN** o título de uma semente mudou no Zotero e o instantâneo é regravado por `sementes
-  sincronizar --gravar` antes de `recuperacao medir --copia`
+  sincronizar --gravar` antes de `indicadores medir --recuperacao --copia`
 - **THEN** a medição usa o título atual do instantâneo
 
 #### Scenario: Leitura viva padrão
-- **WHEN** o Zotero responde e se executa `documentos validar` sem `--copia`
+- **WHEN** o Zotero responde e se executa `protocolo validar --sementes` sem `--copia`
 - **THEN** as sementes são lidas da coleção viva, e nenhum arquivo de `[temporarios] zotero` é
   criado ou alterado
 
@@ -186,7 +186,7 @@ limite da OpenAlex.
 - **THEN** nenhuma consulta ao Crossref é feita nessa execução
 
 ### Requirement: Pendência de dados das sementes calculada das fontes
-`pendencias mostrar` SHALL relatar, por semente e sem reprovar, calculando das respostas
+`projeto mostrar --pendencias` SHALL relatar, por semente e sem reprovar, calculando das respostas
 gravadas no cache, dos marcadores de 404 e da cópia: "sem resposta da OpenAlex (não
 consultada ou interrompida)", "sem registro na OpenAlex" e "resumo ausente em todas as
 fontes", esta com a indicação de que o pesquisador preenche o resumo no Zotero. As pendências
@@ -195,16 +195,16 @@ alguma semente; sem nenhum, só valem as calculadas da cópia.
 
 #### Scenario: Consulta interrompida
 - **WHEN** a consulta à OpenAlex foi interrompida antes do DOI de uma semente
-- **THEN** `pendencias mostrar` relata a semente como sem resposta da OpenAlex, e não como sem registro nem como sem resumo
+- **THEN** `projeto mostrar --pendencias` relata a semente como sem resposta da OpenAlex, e não como sem registro nem como sem resumo
 
 #### Scenario: Último recurso
 - **WHEN** nem a OpenAlex, nem o Crossref, nem o item do Zotero trazem resumo para uma semente
-- **THEN** `pendencias mostrar` relata "resumo ausente em todas as fontes", indicando o preenchimento no Zotero pelo pesquisador
+- **THEN** `projeto mostrar --pendencias` relata "resumo ausente em todas as fontes", indicando o preenchimento no Zotero pelo pesquisador
 
 #### Scenario: Cache das respostas ausente
 - **WHEN** o cache de `[temporarios] metadados` não tem resultado da OpenAlex de semente nenhuma e o
   item do Zotero de uma semente tem resumo
-- **THEN** `pendencias mostrar` não relata pendência da OpenAlex para semente nenhuma, nem
+- **THEN** `projeto mostrar --pendencias` não relata pendência da OpenAlex para semente nenhuma, nem
   pendência de resumo para essa semente
 
 ### Requirement: Complemento sem respostas no cache
@@ -283,7 +283,7 @@ tentativa. Ao terminar, a etapa SHALL regravar a cópia da coleção.
   palavras-chave em branco
 
 ### Requirement: Ensaio seco por campo
-`cobertura ensaiar` SHALL procurar os termos de cada faceta no título, nas palavras-chave e
+`termos ensaiar` SHALL procurar os termos de cada faceta no título, nas palavras-chave e
 no resumo de cada semente, por frase inteira e sem distinguir acento nem caixa, e imprimir
 cada termo encontrado com o campo onde apareceu. O comando MUST NOT gravar arquivo.
 
@@ -292,11 +292,11 @@ cada termo encontrado com o campo onde apareceu. O comando MUST NOT gravar arqui
 - **THEN** o ensaio imprime `ontology` na FCT1 dessa semente com a marca do resumo
 
 #### Scenario: Nada gravado
-- **WHEN** se executa `cobertura ensaiar`
+- **WHEN** se executa `termos ensaiar`
 - **THEN** nenhum arquivo do projeto é criado ou alterado
 
 ### Requirement: Composição da executada e da expressão de controle no ensaio
-`cobertura ensaiar` SHALL relatar, para a expressão executada e para a expressão de controle, cada uma com a
+`termos ensaiar` SHALL relatar, para a expressão executada e para a expressão de controle, cada uma com a
 composição de facetas declarada no protocolo, quantas sementes a satisfazem só pelo título e
 quantas pelos três campos juntos, com a lista das que não a satisfazem. O relato SHALL dizer
 que é dry run sobre a cópia do Zotero, que as palavras-chave vêm da OpenAlex, e não da base,
@@ -318,7 +318,7 @@ e que a composição ignora a proximidade e os campos que cada base indexa.
   da executada sem termo na semente
 
 ### Requirement: Campo ausente não é termo ausente
-Quando a cópia não traz resumo ou palavras-chave de uma semente, `cobertura ensaiar` SHALL
+Quando a cópia não traz resumo ou palavras-chave de uma semente, `termos ensaiar` SHALL
 marcar o campo como ausente para essa semente, separado do resultado sem termo.
 
 #### Scenario: Semente sem resumo
@@ -326,7 +326,7 @@ marcar o campo como ausente para essa semente, separado do resultado sem termo.
 - **THEN** o ensaio marca "resumo ausente" para a semente, e a falta de termo no resumo não se apresenta como resultado
 
 ### Requirement: Faceta alinhada sem termo
-`cobertura ensaiar` SHALL listar, para cada semente, as facetas presentes em
+`termos ensaiar` SHALL listar, para cada semente, as facetas presentes em
 `alinhamento_facetas` sem nenhum termo da faceta em campo algum, como indício de lacuna de
 vocabulário.
 
@@ -335,7 +335,7 @@ vocabulário.
 - **THEN** o ensaio lista a FCT3 dessa semente como faceta alinhada sem termo
 
 ### Requirement: Cobertura lexical em dry run pelas facetas âncora
-`cobertura ensaiar` SHALL imprimir, sob o rótulo "cobertura lexical (dry run)", para cada faceta âncora e para a conjunção de todas as
+`termos ensaiar` SHALL imprimir, sob o rótulo "cobertura lexical (dry run)", para cada faceta âncora e para a conjunção de todas as
 âncoras, o número e a proporção de sementes com ao menos um termo da STR de cada faceta
 exigida no título, nas palavras-chave ou no resumo, sobre todas as sementes, e a mesma conta
 restrita ao título.
@@ -361,7 +361,7 @@ restrita ao título.
 #### Scenario: Distinção da aderência
 - **WHEN** o ensaio imprime a cobertura lexical
 - **THEN** toda linha da medida traz a marca "dry run", e o relato diz que ela é calculada
-  sobre a cópia do Zotero, que não é a recuperação das sementes de `recuperacao medir`,
+  sobre a cópia do Zotero, que não é a recuperação das sementes de `indicadores medir --recuperacao`,
   calculada nas exportações das bases, e que não se compara ao limiar de recuperação das
   sementes
 

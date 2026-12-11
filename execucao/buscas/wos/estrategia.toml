@@ -1,6 +1,6 @@
 # estrategia.toml de Web of Science (BD1) — o que se decide fazer na base: critérios, cobertura, composição, execução, sementes, ressalvas e prosa de execução.
 # Um dos três arquivos editáveis da pasta da base; `procedimento.md` é gerado deles por
-# `python3 -m rsl base gerar wos --gravar`. Esquema: `python3 -m rsl gramatica mostrar`.
+# `python3 -m rsl buscas gerar --base wos --gravar`. Esquema: `python3 -m rsl projeto mostrar --gramatica`.
 
 ressalvas = [
   "Todos os termos são **termos livres**; não apresentá-los como descritores autorizados.",
@@ -137,14 +137,14 @@ como_executar = '''
 2. Submeter o bloco de EB4 da seção 4 como está, sem definir conjunto e sem montar arquivo. Na primeira execução, conferir se a interface aceita a consulta inteira; recusa por extensão leva à variante "Partição por recusa da proximidade ou do comprimento", registrada como adaptação.
 3. Exportar em RIS, com todos os campos, em lotes dentro do limite da base.
 4. Conferir o retorno da exportação contra o da tela.
-5. Importar EB4 e EB5: `python3 -m rsl execucoes importar wos EB4 <arquivo> --retorno <n> --filtro <CAMPO>=<VALOR>`, com um `--filtro` por filtro aplicado, e o mesmo com `EB5`; rodar `expressoes derivar` e `sensibilidade medir`.
-6. Medir a recuperação das sementes (seção 5). Semente não recuperada: `python3 -m rsl recuperacao diagnosticar wos`, que exige `[composicao] doi` na fonte.
+5. Importar EB4 e EB5: `python3 -m rsl buscas importar --base wos --expressao EB4 --arquivo <arquivo> --retorno <n> --filtro <CAMPO>=<VALOR>`, com um `--filtro` por filtro aplicado, e o mesmo com `EB5`; rodar `expressoes contar` e `indicadores medir --sensibilidade`.
+6. Medir a recuperação das sementes (seção 5). Semente não recuperada: `python3 -m rsl indicadores diagnosticar --recuperacao --base wos`, que exige `[composicao] doi` na fonte.
 '''
 notas_sementes = '''
 **{semente:10.5771/9783956507762-484}.** O domínio está fora do título; anotar no registro se EB4 a recupera.
 
 **Anatomia da perda.** A causa da perda não se atribui a olho:
-`python3 -m rsl recuperacao diagnosticar <sigla>` monta, da composição desta base, as
+`python3 -m rsl indicadores diagnosticar --recuperacao --base <sigla>` monta, da composição desta base, as
 consultas por nível com os DOIs das sementes não recuperadas, lê da execução registrada os
 níveis que já a têm e atribui a causa pelo primeiro nível em que o DOI desaparece — não
 indexada, filtro, âncoras, proximidade ou faceta não âncora. O comando exige que a fonte

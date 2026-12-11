@@ -37,7 +37,7 @@ nem o Crossref. Sem `BASE`, cobre todas as
 bases e a união. O detalhe de cada indicador continua nos comandos abaixo.
 
 ```
-python3 -m rsl recuperacao medir
+python3 -m rsl indicadores medir --recuperacao
 ```
 
 Lê o conjunto-semente e, dos `execucoes.toml` das pastas das bases, as execuções da expressão
@@ -72,13 +72,13 @@ muda o denominador; recall de antes e de depois só se comparam com o registro d
 em `[gestao] decisoes` (ver `definir-conjunto-semente`, §4). A entrada externa é a coleção do
 Zotero, cuja cópia é conferida antes do cálculo: a importação leva cada exportação à coleção
 da execução no Zotero, o cache fica em `[temporarios] execucoes` e a execução se registra com
-`execucoes importar` antes do teste; sinopse em `[protocolo] guia`, M3/E2, e caminhos no
+`buscas importar` antes do teste; sinopse em `[protocolo] guia`, M3/E2, e caminhos no
 `README.md`, seção Mapa.
 
 Antes de executar a busca, o **ensaio seco** antecipa o que cada semente entrega às facetas:
 
 ```
-python3 -m rsl cobertura ensaiar
+python3 -m rsl termos ensaiar
 ```
 
 Imprime, por semente e faceta, os termos encontrados e o campo onde apareceram (T título,
@@ -87,7 +87,7 @@ expressão de controle só pelo título e pelos três campos, com as que não a 
 cópia e a faceta alinhada sem termo. Não grava nada. É ensaio, não medição: as palavras-chave
 vêm da OpenAlex, e não da base, e a base pode indexar outros campos. Campo ausente não é
 termo ausente. Quem mede é
-`recuperacao medir`; quem explica cada perda é a anatomia (§3).
+`indicadores medir --recuperacao`; quem explica cada perda é a anatomia (§3).
 
 Imprime também a **cobertura lexical das sementes pelas facetas âncora**, sempre sob a marca
 "cobertura lexical (dry run)": para cada faceta
@@ -96,7 +96,7 @@ um termo da STR de cada faceta exigida nos três campos e só no título, sobre 
 sementes, com a lista das que falham e a marca de alinhamento em `alinhamento_facetas`. Não
 confundir com a recuperação das sementes: a cobertura lexical é indício de vocabulário no
 título, nas palavras-chave e no resumo, calculado sobre as sementes lidas do Zotero, **não é o recall**
-de `recuperacao medir`, calculado nas exportações das bases, e **não se compara ao limiar**
+de `indicadores medir --recuperacao`, calculado nas exportações das bases, e **não se compara ao limiar**
 de recuperação das sementes.
 
 ### 2. Limiar e consequência
@@ -129,7 +129,7 @@ correr todas é adivinhação, e já se adivinhou errado neste projeto.
 A ordem importa: cada consulta acrescenta uma restrição à anterior, e a primeira que
 devolver zero nomeia a causa.
 
-`recuperacao diagnosticar <base>` monta as consultas; com os retornos informados, grava
+`indicadores diagnosticar --recuperacao --base <base>` monta as consultas; com os retornos informados, grava
 `[saidas] anatomia` e `[saidas] anatomia_consultas`, saídas regeneráveis em `tmp/` (dentro
 de `[temporarios] pasta`), fora do controle de versão. Nenhuma saída de análise se grava em
 `[execucao] pasta`.
@@ -202,7 +202,7 @@ O teste afere se o cálculo reproduz a base.
 Procedimento: executar EB2 e EB3 **directamente** na base (estado 2 de execução, o
 experimental), e comparar, **base a base**, com o conjunto derivado localmente das
 exportações da executada da mesma base. A comparação é de conjuntos (registros), não só
-de contagens. A expressão de controle de EB5 se mede à parte, por `sensibilidade medir`, e não se
+de contagens. A expressão de controle de EB5 se mede à parte, por `indicadores medir --sensibilidade`, e não se
 confunde com fidelidade.
 
 A amostra da expressão de controle se classifica no próprio arquivo de sensibilidade,
@@ -212,14 +212,14 @@ casamento local reconhece no título, nas palavras-chave e no resumo, por faceta
 termos, troque a lista por `true` ou `false` em cada faceta (uma por linha:
 `facetas.FCT1 = true`), completando as ausentes, e escreva `elegivel` (vazio, `yes` ou `no`);
 `nota` é opcional. A sugestão não fecha a classificação: faceta com lista de termos ainda
-conta como não classificada. `sensibilidade diagnosticar` e `sensibilidade simular` leem o arquivo dele. O `resumo` de cada
+conta como não classificada. `indicadores diagnosticar --sensibilidade` e `indicadores simular --sensibilidade` leem o arquivo dele. O `resumo` de cada
 entrada é o link
 para a visão de leitura (`[saidas] leitura_sensibilidade`), não o texto, e permanece
 depois da classificação; a visão é que traz o resumo, regenerável e fora do versionamento. A
 chave se calcula do DOI ou do título; `doi` e `titulo` são calculados e não se editam, porque
 a chave muda com eles. A classificação por
 faceta dá a lacuna de representação (todas as âncoras `true` e nenhuma não âncora `false`) e
-a contagem de `true` por faceta, exibidas por `sensibilidade medir` e por `indicadores
+a contagem de `true` por faceta, exibidas por `indicadores medir --sensibilidade` e por `indicadores
 gerar` com numerador e denominador, sem limiar. A ordem das entradas é só **ordem de
 leitura** (semelhança com as sementes), não uma proposta de classificação, e não muda quais
 registros estão na amostra. A visão de leitura, com título, ano, DOI, palavras-chave, resumo e
@@ -233,15 +233,15 @@ demais saídas das conferências (fidelidade, candidatos, registros, contagens, 
 filtragem, anatomia) são regeneráveis: ficam em `[saidas] pasta`, dentro de
 `[temporarios] pasta` (`tmp/`), e não se versionam nem se editam.
 
-`sensibilidade medir`, `fidelidade medir`, `sensibilidade diagnosticar` e
-`sensibilidade simular` recusam com
+`indicadores medir --sensibilidade`, `indicadores medir --fidelidade`, `indicadores diagnosticar --sensibilidade` e
+`indicadores simular --sensibilidade` recusam com
 REPROVADO a execução cujo texto registrado não é o vigente da expressão (ou não tem texto),
 antes de gravar; a correção é reexecutar a busca pelo procedimento vigente e importar o
 resultado.
 
 **Limiar: a divergência simétrica máxima `divergencia_fidelidade`** — o valor que o
 protocolo declara, ou, na falta dele, o padrão do `config.toml`; o valor em uso e a sua
-origem se leem em `configuracao mostrar`, e nunca se fixam aqui. A derivação é
+origem se leem em `projeto mostrar --configuracao`, e nunca se fixam aqui. A derivação é
 determinística: toda divergência, mesmo abaixo do limiar, denuncia diferença entre o que
 a base entende e o que o derivador aplica, e se examina registro a registro na saída
 `[saidas] fidelidade` antes de aceitar as contagens derivadas.

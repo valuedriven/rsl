@@ -227,6 +227,11 @@ descartada porque detecta o defeito em vez de impedi-lo (AGENTS.md §8).
 - `--lote MANIFESTO`: um arquivo TOML com as entradas do registro individual, todas
   conferidas antes de gravar; uma recusa impede todas. A folha preenchida da sondagem é um
   manifesto.
+  *Pendência (decisão do pesquisador, antes de 2.2):* as duas leituras do manifesto
+  resolvem caminho relativo de forma diferente: `sondagens.lote` contra `config.raiz`, e
+  `busca/execucao.le_manifesto` contra o diretório corrente, que é a mesma opção com dois
+  significados. É preciso escolher uma base de resolução para as duas leituras e decidir se a
+  leitura do manifesto passa a ter um só dono.
 - `--rebaixar` substitui `--force`.
 - `--copia` significa "lê o instantâneo da fonte externa que o comando usa, sem acesso à
   rede". Absorve `--instantaneo` de `corpus contar`, que lê `[execucao] instantaneo_prisma`

@@ -281,8 +281,8 @@ cair no instantâneo. Todo subcomando que lê exportações de execução SHALL,
 conferir com o Zotero cada cópia de execução de que precisa, pelo marcador gravado com a
 cópia. A cópia de execução SHALL ser baixada de novo quando não existir, não tiver marcador,
 tiver sido lida por outra via ou o Zotero indicar mudança desde a versão do marcador. Com
-`--force`, as cópias de execução SHALL ser baixadas de novo, sem conferência; `--force` MUST
-NOT baixar nem regravar o instantâneo das sementes. A execução de retorno zero, que não tem
+`--rebaixar`, as cópias de execução SHALL ser baixadas de novo, sem conferência;
+`--rebaixar` MUST NOT baixar nem regravar o instantâneo das sementes. A execução de retorno zero, que não tem
 coleção no Zotero nem exportação, MUST NOT ser conferida: vale como zero registros.
 `projeto mostrar` e `projeto avaliar` MUST NOT conferir as cópias de execução nem acessar o
 Zotero para conferi-las: leem as cópias existentes, e as sementes seguem a regra acima. A
@@ -291,7 +291,7 @@ da leitura, ou instantâneo, com via e data e hora — e, por cópia de execuç�
 reaproveitada ou baixada e por quê.
 
 #### Scenario: Leitura viva padrão
-- **WHEN** se executa `dados validar` sem `--copia` e o Zotero responde
+- **WHEN** se executa `protocolo validar --sementes` sem `--copia` e o Zotero responde
 - **THEN** as sementes são lidas da coleção viva, e nenhum arquivo de `[temporarios] zotero` é
   criado ou alterado
 
@@ -300,13 +300,13 @@ reaproveitada ou baixada e por quê.
 - **THEN** o comando lê a coleção viva, calcula e termina sem criar `[temporarios] zotero`
 
 #### Scenario: Instantâneo com --copia
-- **WHEN** se executa `documentos validar --copia` com o instantâneo presente e o Zotero
+- **WHEN** se executa `protocolo validar --sementes --copia` com o instantâneo presente e o Zotero
   desligado
 - **THEN** o comando lê o instantâneo, sem acesso à rede, e informa a via e a data e hora da
   cópia
 
 #### Scenario: Instantâneo ausente com --copia
-- **WHEN** se executa `dados validar --copia` sem o arquivo de `[temporarios] zotero`
+- **WHEN** se executa `protocolo validar --sementes --copia` sem o arquivo de `[temporarios] zotero`
 - **THEN** o subcomando sai com DADOS, nomeando `sementes sincronizar --gravar`, e nenhum
   cálculo é feito
 
@@ -318,11 +318,11 @@ reaproveitada ou baixada e por quê.
 
 #### Scenario: Cache ausente
 - **WHEN** uma execução registrada tem coleção no Zotero e nenhuma cópia dela está no disco
-- **THEN** `expressoes derivar` baixa a cópia do Zotero, grava o marcador e calcula
+- **THEN** `expressoes contar` baixa a cópia do Zotero, grava o marcador e calcula
 
 #### Scenario: Execução registrada só com arquivo
 - **WHEN** uma execução registrada tem `registros_lidos` zero e não tem coleção no Zotero
-- **THEN** `expressoes derivar`, `sensibilidade medir` e `dados validar` a leem como zero
+- **THEN** `expressoes contar`, `indicadores medir --sensibilidade` e `buscas validar` a leem como zero
   registros, sem conferir cópia nem acessar o Zotero
 
 #### Scenario: Dossiê sem rede
@@ -342,7 +342,7 @@ reaproveitada ou baixada e por quê.
   motivo
 
 #### Scenario: Força
-- **WHEN** se executa `indicadores gerar --force`
+- **WHEN** se executa `indicadores gerar --rebaixar`
 - **THEN** todas as cópias de execução são baixadas de novo, mesmo sem mudança no Zotero, e o
   instantâneo das sementes não é baixado nem regravado
 
@@ -379,14 +379,14 @@ Mudança só em itens fora da coleção MUST NOT forçar novo download.
 - **THEN** a cópia e o marcador anteriores ficam intactos e o subcomando sai sem calcular
 
 ### Requirement: Movimentação da coleção vencida
-`execucoes importar` e `execucoes versoes --gravar` SHALL mover para `obsoletas` a coleção de
+`buscas importar` e `buscas versionar --gravar` SHALL mover para `obsoletas` a coleção de
 cada execução que passou a `vencido`, criando `obsoletas` quando não existir. A movimentação
 SHALL trocar só a coleção-mãe: nome e itens MUST NOT mudar. Coleção que já está em `obsoletas`
 MUST NOT ser movida de novo, e coleção de execução `ativa` encontrada ali SHALL ser devolvida à
 subcoleção da base.
 
 #### Scenario: Coleção vencida movida
-- **WHEN** `execucoes importar` registra a versão ativa de um par que já tinha execução
+- **WHEN** `buscas importar` registra a versão ativa de um par que já tinha execução
 - **THEN** a coleção da execução anterior passa a ficar em `obsoletas`, e a coleção nova fica
   na subcoleção da base
 
@@ -400,28 +400,27 @@ subcoleção da base.
 
 #### Scenario: Ativa encontrada em obsoletas
 - **WHEN** a coleção de uma execução `ativa` está em `obsoletas`
-- **THEN** `execucoes versoes --gravar` a devolve à subcoleção da base
+- **THEN** `buscas versionar --gravar` a devolve à subcoleção da base
 
 ### Requirement: Falha da movimentação
 Cada pedido de movimentação SHALL ser único, com `If-Unmodified-Since-Version`, e erro da fonte
 MUST interromper sem nova tentativa. Se a movimentação falhar depois de o registro gravar a nova
 versão, a execução permanece `vencido`, o subcomando sai com FONTE_EXTERNA, nomeia a coleção e
-remete a `execucoes versoes --gravar`, sem desfazer o registro.
+remete a `buscas versionar --gravar`, sem desfazer o registro.
 
 #### Scenario: Falha depois do registro
 - **WHEN** o registro já tem a nova versão e o Zotero recusa a movimentação
-- **THEN** o subcomando sai com FONTE_EXTERNA, nomeia a coleção e remete a `execucoes versoes
-  --gravar`, sem desfazer o registro
+- **THEN** o subcomando sai com FONTE_EXTERNA, nomeia a coleção e remete a `buscas versionar --gravar`, sem desfazer o registro
 
 ### Requirement: Escopo do expurgo
-`execucoes expurgar [BASE] [EXPRESSAO]` SHALL operar só sobre execuções `vencido` do escopo.
+`buscas expurgar [--base BASE] [--expressao EXPRESSAO]` SHALL operar só sobre execuções `vencido` do escopo.
 Sem `--gravar`, MUST só relatar o plano, com as contagens de coleções, itens a apagar e itens
 mantidos, e MUST NOT escrever no Zotero nem no registro. Com `--gravar`, SHALL apagar os itens e
 as coleções e gravar `estado` `expurgada`, mantendo `colecao_zotero` e o cache. Execução
 `expurgada` MUST NOT ser expurgada de novo.
 
 #### Scenario: Plano sem gravação
-- **WHEN** se executa `execucoes expurgar` sem `--gravar`
+- **WHEN** se executa `buscas expurgar` sem `--gravar`
 - **THEN** a saída lista as coleções vencidas, os itens a apagar e os itens mantidos, com o
   motivo, e nada é escrito no Zotero nem no registro
 
@@ -434,7 +433,7 @@ as coleções e gravar `estado` `expurgada`, mantendo `colecao_zotero` e o cache
 - **THEN** a execução fica `expurgada` no registro, com `colecao_zotero` e cache preservados
 
 #### Scenario: Expurgo repetido
-- **WHEN** se repete `execucoes expurgar --gravar` sobre execução `expurgada`
+- **WHEN** se repete `buscas expurgar --gravar` sobre execução `expurgada`
 - **THEN** o comando não tenta apagar de novo, e a saída é OK
 
 ### Requirement: Regra de segurança dos itens

@@ -1,6 +1,6 @@
 """Registro de uma execução no registro das execuções, com a conferência do retorno
 declarado pela base contra o arquivo exportado, a importação para a coleção do Zotero e o
-cache da exportação. `execucoes obter` recompõe o cache a partir da coleção viva e dos itens que
+cache da exportação. `buscas obter` recompõe o cache a partir da coleção viva e dos itens que
 a deduplicação moveu."""
 
 import datetime
@@ -8,7 +8,7 @@ import json
 import pathlib
 
 from ..integracoes.zotero import biblioteca as ZB
-from ..arquivos import TOMLDecodeError, le_toml
+from ..arquivos import TOMLDecodeError, caminho_do_manifesto, le_toml
 from ..erros import DadosInvalidos, ErroRSL, FonteExterna, Recusas, Reprovado, Uso
 from ..adaptadores import da_base
 from ..adaptadores import arquivo as nome_do_arquivo
@@ -301,7 +301,7 @@ def _move_vencidas(b, dado, cliente, escopo):
             except FonteExterna as e:
                 raise FonteExterna(
                     f"{e} — o registro já tem a versão; conclua a movimentação com  "
-                    f"python3 -m rsl execucoes versoes --gravar") from None
+                    f"python3 -m rsl buscas versionar --gravar") from None
             print(f"  coleção da execução vencida movida para {NOME_OBSOLETAS}: "
                   f"{c.get('execucao')} ({chave})")
         elif any(k == chave for k, _ in filhas_obsoletas):
@@ -318,7 +318,7 @@ def _move_vencidas(b, dado, cliente, escopo):
             except FonteExterna as e:
                 raise FonteExterna(
                     f"{e} — o registro já tem a versão; conclua a movimentação com  "
-                    f"python3 -m rsl execucoes versoes --gravar") from None
+                    f"python3 -m rsl buscas versionar --gravar") from None
             print(f"  coleção da execução ativa devolvida à base: {c.get('execucao')} "
                   f"({chave})")
         elif not any(k == chave for k, _ in filhas):
@@ -559,7 +559,7 @@ def importa_preparada(b, p):
         raise DadosInvalidos(
             f"{bd}/{achado.get('id')} já passou pela deduplicação "
             f"({achado['duplicatas_removidas']} removida(s)); repetir a importação reimportaria a "
-            f"duplicata. Use `execucoes obter` para recompor o cache")
+            f"duplicata. Use `buscas obter` para recompor o cache")
 
     cliente = None
     if p["lidos"] == 0:
@@ -678,9 +678,8 @@ def _rotulo(i, e):
     return f"execucoes[{i}]"
 
 
-def le_manifesto(manifesto):
-    arq = pathlib.Path(manifesto)
-    arq = arq if arq.is_absolute() else pathlib.Path.cwd() / arq
+def le_manifesto(raiz, manifesto):
+    arq = caminho_do_manifesto(raiz, manifesto)
     try:
         dado = le_toml(arq.read_text(encoding="utf-8"))
     except FileNotFoundError:
@@ -695,11 +694,12 @@ def le_manifesto(manifesto):
     return entradas
 
 
-def importar_lote(b, manifesto):
+def importar_lote(b, manifesto, gravar=True):
     """Importa as execuções do manifesto, uma por vez, na ordem. Confere todas antes de
     acessar o Zotero (uma recusa impede todas); pula a já registrada; para, sem nova
-    tentativa, na primeira falha de fonte externa, listando as que faltam."""
-    entradas = le_manifesto(manifesto)
+    tentativa, na primeira falha de fonte externa, listando as que faltam. Sem `--gravar`,
+    confere e mostra o plano, sem acessar o Zotero."""
+    entradas = le_manifesto(b.config.raiz, manifesto)
     preparadas, recusas = [], []
     for i, e in enumerate(entradas, 1):
         try:
@@ -709,6 +709,13 @@ def importar_lote(b, manifesto):
     if recusas:
         raise Recusas(f"{len(recusas)} entrada(s) recusada(s) em {manifesto}; nenhuma foi "
                       f"importada, e o Zotero não foi acessado:", recusas)
+    if not gravar:
+        print(f"Sem --gravar: {len(preparadas)} execução(ões) do manifesto seriam importadas "
+              f"e registradas; o Zotero não foi acessado:")
+        for rotulo, p in preparadas:
+            print(f"  {rotulo}: {p['nome']} {p['id_expr']} — retorno {p['retorno']}, "
+                  f"{p['lidos']} registro(s), {p['status']}; {p['identificador']}")
+        return Saida.OK
     importadas, puladas = [], []
     for j, (rotulo, p) in enumerate(preparadas):
         ja = registrada(b, p)
@@ -751,6 +758,9 @@ def recusa_lote_com_individual(a):
         raise Uso("falta --retorno, o número que a base exibiu. Nada foi registrado.")
     if a.lote is None:
         exige_arquivo_ou_retorno_zero(a.arquivo, a.retorno)
+    if a.lote is None and not a.data_hora:
+        raise Uso("falta --data-hora, a data e a hora da consulta (ISO 8601). Nada foi "
+                  "registrado.")
 
 
 def _execucoes(b, sigla, expressao):
@@ -780,7 +790,7 @@ def obter(b, base, expressao, execucao=None):
     ident = str(c.get("identificador") or "").strip()
     if not ident:
         raise DadosInvalidos(f"{c.get('execucao')} sem identificador: reimporte a execução "
-                             f"com  python3 -m rsl execucoes importar")
+                             f"com  python3 -m rsl buscas importar")
     if vazia(c):
         print(f"{c.get('execucao')}: execução de retorno zero, sem exportação a reobter; "
               f"o Zotero não foi acessado.")
@@ -796,10 +806,20 @@ def obter(b, base, expressao, execucao=None):
 
 def cmd_importar(ctx, a):
     recusa_lote_com_individual(a)
+    b = Busca(ctx)
     if a.lote is not None:
-        return importar_lote(Busca(ctx), a.lote)
-    return registrar(Busca(ctx), a.base, a.expressao, a.arquivo, a.retorno, a.data_hora,
-                     a.justificar, a.filtro, a.texto, sem_filtro=a.sem_filtro)
+        return importar_lote(b, a.lote, gravar=a.gravar)
+    p = prepara(b, a.base, a.expressao, a.arquivo, a.retorno, a.data_hora, a.justificar,
+                a.filtro, a.texto, sem_filtro=a.sem_filtro)
+    if not a.gravar:
+        print("Sem --gravar: a execução seria importada e registrada; o Zotero não foi "
+              "acessado:")
+        print(f"  {p['nome']} {p['id_expr']} — retorno {p['retorno']}, {p['lidos']} "
+              f"registro(s), {p['status']}; {p['identificador']}")
+        return Saida.OK
+    importa_preparada(b, p)
+    print("  A data oficial de execução continua sendo a do cronograma.")
+    return Saida.OK
 
 
 def cmd_obter(ctx, a):

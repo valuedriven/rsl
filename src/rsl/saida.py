@@ -1,6 +1,9 @@
 """Códigos de saída, iguais em todos os subcomandos, e a regra de gravidade."""
 
+import contextlib
 import enum
+import json
+import sys
 
 
 class Saida(enum.IntEnum):
@@ -47,3 +50,35 @@ def linha_final(codigo):
     """Última linha de toda saída diferente de OK: o nome do código."""
     codigo = Saida(codigo)
     return f"Código de saída: {codigo.value} {codigo.name}"
+
+
+_DESTINOS_JSON = []
+
+
+@contextlib.contextmanager
+def em_json():
+    """Reserva o stdout real para o documento JSON e desvia o resto para o stderr.
+
+    O handler escreve o documento por `imprime_json`; qualquer saída incidental de uma
+    função interna continua legível no stderr, sem corromper o objeto legível por máquina.
+    A pilha de destinos mantém correta uma chamada aninhada — o autoteste executa comandos
+    com `--json` dentro do próprio autoteste — devolvendo o destino anterior no fim.
+    """
+    _DESTINOS_JSON.append(sys.stdout)
+    try:
+        with contextlib.redirect_stdout(sys.stderr):
+            yield
+    finally:
+        _DESTINOS_JSON.pop()
+
+
+def imprime_json(dado):
+    """Imprime `dado` como um documento JSON no destino reservado por `em_json`.
+
+    Fora de `em_json`, ou quando o stdout corrente foi redirecionado depois dele (um teste
+    que captura a saída do handler), o destino é o stdout corrente: só o redirecionamento do
+    próprio `em_json` (stdout no stderr) faz valer o destino reservado.
+    """
+    destino = (_DESTINOS_JSON[-1] if _DESTINOS_JSON and sys.stdout is sys.stderr
+               else sys.stdout)
+    print(json.dumps(dado, ensure_ascii=False, indent=2, default=str), file=destino)

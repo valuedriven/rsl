@@ -30,7 +30,7 @@ class ProtocoloInvalido(ErroRSL):
     """O protocolo ou um procedimento de busca não tem a forma que o leitor sabe interpretar.
 
     `elemento` é a declaração da gramática violada (ver `dominio/esquema.py`); a mensagem leva
-    o documento e o nome do elemento, com o mesmo nome que `rsl gramatica mostrar` exibe.
+    o documento e o nome do elemento, com o mesmo nome que `rsl projeto mostrar --gramatica` exibe.
     """
 
     codigo = Saida.PROTOCOLO_ILEGIVEL

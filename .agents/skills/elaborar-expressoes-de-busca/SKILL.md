@@ -43,7 +43,7 @@ São três estados, e o quadro terminológico do protocolo (`[protocolo] control
    quanto a restrição de EB4 custa em alcance. A fração elegível da perda decide.
 4. **Pertinência calculada localmente** — a expressão não vai à base; a contagem sai
    da aplicação dos seus termos aos registros já exportados, por
-   `expressoes derivar` (`src/rsl/busca/`).
+   `expressoes contar` (`src/rsl/busca/`).
 
 ### Por que só EB4 vai à base
 
@@ -64,13 +64,13 @@ exigir, já na 1ª filtragem, pelo menos uma das duas dimensões.
 traz a sintaxe de base alguma. O que difere de uma base para outra é parâmetro: apurado e
 registrado em `[[sintaxe]]` da fonte (`sondar-base`) e, quando governa a
 composição, declarado em `[cobertura]` e `[composicao]`, de onde o gerador compõe os blocos
-e `documentos validar` os confere.
+e `protocolo validar --expressoes` os confere.
 
 | Parâmetro | Onde se declara | Como governa a composição |
 | --- | --- | --- |
 | **derivações** | `[cobertura] derivacoes`: `morfologia`, `radical`, `singular`, `padrao` | o engine deriva singular e variantes de padrão sem conhecer base; o adaptador inclui só as classes declaradas. Classe não declarada não entra, e a conferência nomeia a classe. O pesquisador não declara padrão nem variante termo a termo |
 | **plural** | `[cobertura] plural`, valor único ou por idioma: `explícito` ou `pela lematização` | `explícito`: o adaptador acrescenta as formas de número por regra e pela contagem declarada no arquivo de termos (`[protocolo] termos`), no termo ou na palavra principal da locução (`adaptar-base`, seção "Flexão de número por base"). `pela lematização`: só a forma do quadro, e só com a lematização medida e citada naquele idioma |
-| **teto de caracteres** | `[cobertura] teto`: número inteiro ou `nenhum`, em caracteres do bloco tal como se cola na interface | com número, o gerador parte a expressão sem retirar termo, mantendo as âncoras íntegras, e `documentos validar` reprova a consulta que passe dele; com `[execucao] forma = "unica"`, partição necessária reprova. Com `nenhum`, `documentos validar` relata a maior consulta |
+| **teto de caracteres** | `[cobertura] teto`: número inteiro ou `nenhum`, em caracteres do bloco tal como se cola na interface | com número, o gerador parte a expressão sem retirar termo, mantendo as âncoras íntegras, e `buscas validar` reprova a consulta que passe dele; com `[execucao] forma = "unica"`, partição necessária reprova. Com `nenhum`, `buscas validar` relata a maior consulta |
 | **truncamento** | `[[sintaxe]]` | curinga que a base não aceita, ou que devolve zero, não se usa: a forma vai por extenso |
 | **proximidade** | `[composicao] proximidade`; a discussão, em `[prosa] estrategia_de_proximidade` | operador, distância e grupos de cada lado medidos antes de usar. Vale para todas as expressões ou para nenhuma |
 | **campo** | `[[composicao.facetas]]` e `[[consultas_de_campo]]` | declarado por faceta, nunca lido do texto do bloco |
@@ -163,7 +163,7 @@ Três regras que saíram de defeito real:
   mesma cláusula.
 - **Partição por teto tem de ser exata**: âncoras idênticas em todas as partes, termos
   temáticos disjuntos, união igual à expressão original. O gerador parte assim e recusa a
-  partição que não preserve a união; `documentos validar` mede o comprimento de cada parte
+  partição que não preserve a união; `buscas validar` mede o comprimento de cada parte
   e confere os termos contra o esperado, recalculado sem o gerador.
 
 ## Depois de compor

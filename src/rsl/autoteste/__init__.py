@@ -254,6 +254,8 @@ def grupos():
                    versao, zotero)
     return [
         ("defeitos injetados no protocolo", "protocolo", protocolo.mutacoes),
+        ("validação por componente do protocolo", "protocolo",
+         protocolo.validacao_por_componente),
         ("precedência", "protocolo", protocolo.precedencia),
         ("formas antigas do protocolo recusadas", "protocolo", protocolo.formas_antigas),
         ("configuração", "configuracao", configuracao.casos),
@@ -362,6 +364,7 @@ def grupos():
         ("panorama: resumo e falhas", "atualizacao", atualizacao.panorama_resumo_falhas),
         ("catálogo de apoio", "catalogo", catalogo.casos),
         ("nomes antigos recusados", "nomes-antigos", nomes_antigos.casos),
+        ("mensagem da recusa de uso", "nomes-antigos", nomes_antigos.mensagens_de_uso),
         ("nome do papel declarado uma vez", "nomes-antigos", nomes_antigos.papel_sem_literal),
         ("garantia por construção da interface de comando", "interface", interface.casos),
         ("acesso à rede só em `integracoes/`", "interface", rede.casos),
@@ -427,10 +430,24 @@ def cmd_autoteste(ctx, a=None):
     # Os cenários não acessam a rede: cópias de contexto criadas sem opção explícita leem o
     # instantâneo em memória do arquivo, como antes da leitura viva. A leitura viva é provada
     # pelos cenários que passam `copia=False` e o cliente simulado.
-    padrao, integracoes = Contexto.copia_padrao, Contexto.integracoes_padrao
+    padrao = Contexto.copia_padrao
+    # O valor bruto da classe: lido pelo atributo, o `staticmethod` já viria como função e,
+    # restaurado sem o descritor, seria ligado ao contexto na chamada seguinte.
+    integracoes = Contexto.__dict__.get("integracoes_padrao")
     Contexto.copia_padrao = True
     Contexto.integracoes_padrao = staticmethod(integracoes_do_autoteste)
     try:
+        if getattr(a, "json", False):
+            import contextlib                                                # noqa: PLC0415
+            import io                                                        # noqa: PLC0415
+            from ..saida import imprime_json                                 # noqa: PLC0415
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                codigo = _executa(ctx, a)
+            # Fora do redirecionamento: o stdout corrente é o do `em_json` (o stderr), e o
+            # documento vai ao destino reservado.
+            imprime_json({"saida": buf.getvalue().splitlines(), "codigo": int(codigo)})
+            return codigo
         return _executa(ctx, a)
     finally:
         Contexto.copia_padrao = padrao

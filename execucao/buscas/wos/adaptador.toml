@@ -1,6 +1,6 @@
 # adaptador.toml de Web of Science (BD1) — o que a base faz: sintaxe, regras de montagem, capacidades e notas de sintaxe.
 # Um dos três arquivos editáveis da pasta da base; `procedimento.md` é gerado deles por
-# `python3 -m rsl base gerar wos --gravar`. Esquema: `python3 -m rsl gramatica mostrar`.
+# `python3 -m rsl buscas gerar --base wos --gravar`. Esquema: `python3 -m rsl projeto mostrar --gramatica`.
 
 # ------------------------------------------------------------------ §1 sintaxe
 [[sintaxe]]
@@ -88,7 +88,7 @@ sondagem = "SD2"
 elemento = "Comprimento máximo da consulta"
 categoria = "limite_consulta"
 sondagem = "SD5"
-nota = "a maior consulta executável é medida por `python3 -m rsl documentos validar`, no relato do teto de caracteres"
+nota = "a maior consulta executável é medida por `python3 -m rsl buscas validar`, no relato do teto de caracteres"
 
 [[sintaxe]]
 elemento = "Tratamento de diacríticos"
@@ -139,7 +139,7 @@ sondagem = "SD8"
 elemento = "Agrupamento de vários `DO=` por `OR`"
 categoria = "campos"
 situacao = "nao_verificado"
-sem_sondagem = "medido no nível 1 de `recuperacao diagnosticar wos`: se voltarem menos DOIs que os submetidos, submeter cada DOI ausente sozinho; DOI que volta sozinho e não no grupo indica falha do agrupamento — parar e não registrar"
+sem_sondagem = "medido no nível 1 de `indicadores diagnosticar --recuperacao --base wos`: se voltarem menos DOIs que os submetidos, submeter cada DOI ausente sozinho; DOI que volta sozinho e não no grupo indica falha do agrupamento — parar e não registrar"
 
 # ------------------------------------------------------------------ capacidades do adaptador
 [adaptador.campo]

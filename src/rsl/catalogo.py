@@ -3,10 +3,10 @@ comando, e confere a integridade das citações.
 
 A fonte é o guia de procedimentos, localizado por `[protocolo] guia`. O fim do guia traz um
 bloco gerado entre marcadores, com a contagem de passos e os índices por skill e por comando;
-`catalogo gerar --gravar` regrava só esse bloco, e `catalogo gerar` reprova quando ele está
+`projeto gerar --catalogo --gravar` regrava só esse bloco, e `projeto gerar --catalogo` reprova quando ele está
 defasado. Não existe segundo arquivo de mapeamento.
 
-Gramática de leitura do guia (a forma do guia é contrato, exibida por `gramatica mostrar`):
+Gramática de leitura do guia (a forma do guia é contrato, exibida por `projeto mostrar --gramatica`):
 
 - `## M<n> — <título>` abre um módulo; outro título `## ` encerra a leitura dos passos;
 - `### E<n> — <título>` abre uma etapa; `#### ` abre um trecho de prosa e tabela da etapa,
@@ -51,7 +51,7 @@ from .saida import Saida
 
 SKILLS = ".agents/skills"
 LOCK = "skills-lock.json"
-COMANDO = "python3 -m rsl catalogo gerar --gravar"
+COMANDO = "python3 -m rsl projeto gerar --catalogo --gravar"
 
 # O RS Banyan tem 63 passos (plano §1.4). É o modelo, não parâmetro do projeto.
 MODELO = 63
@@ -66,7 +66,7 @@ ROTULOS_GUIA = ("Documento", "Documentos", "Script", "Scripts", "Skill", "Skills
 # O plural tem o mesmo significado do singular: o leitor normaliza antes de classificar.
 SINGULAR_GUIA = {"Documentos": "Documento", "Scripts": "Script", "Skills": "Skill"}
 MARCA_ADAPTACAO = "(adaptação do projeto)"
-BLOCO_INICIO = "<!-- catalogo: gerado por catalogo gerar --gravar; não editar -->"
+BLOCO_INICIO = "<!-- catalogo: gerado por projeto gerar --catalogo --gravar; não editar -->"
 BLOCO_FIM = "<!-- catalogo: fim -->"
 
 _FONTE = "documento e seção onde a decisão está; prevalece sobre o guia"
@@ -212,7 +212,7 @@ def _terceiros(raiz):
 def carrega(cfg=None, raiz=None):
     """As entradas do projeto, lidas do disco. O guia é o de `[protocolo] guia` de `cfg`
     (a configuração do projeto, sem `cfg`)."""
-    from .__main__ import _parser                                   # noqa: PLC0415
+    from . import tabela_de_comandos as T                            # noqa: PLC0415
     cfg = cfg or _config.carrega()
     raiz = raiz or cfg.raiz
     guia = cfg.caminho("protocolo.guia")
@@ -231,7 +231,7 @@ def carrega(cfg=None, raiz=None):
                 continue
             f = d / "SKILL.md"
             skills[d.name] = f.read_text(encoding="utf-8") if f.is_file() else ""
-    ap, _ = _parser()
+    ap, _ = T.parser()
     grupos, comandos = arvore(ap)
     return Entradas(
         guia=guia.read_text(encoding="utf-8"), skills=skills, grupos=grupos,

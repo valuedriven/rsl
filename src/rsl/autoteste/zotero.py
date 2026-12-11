@@ -156,10 +156,10 @@ def _movimentacao_e_expurgo(ctx, g):
             cx, types.SimpleNamespace(base=None, expressao=None, gravar=True)))
         estado = _execucoes_da_base(bx, bx.sigla_de_bd[bd])[0]["estado"]
         g.testa("movimentação: falha no Zotero depois do registro sai com FONTE_EXTERNA, "
-                "nomeia a coleção e remete a `execucoes versoes --gravar`, sem desfazer o "
+                "nomeia a coleção e remete a `buscas versionar --gravar`, sem desfazer o "
                 "registro",
                 cod == Saida.FONTE_EXTERNA and venc in (msgs[0] if msgs else "")
-                and "execucoes versoes --gravar" in (msgs[0] if msgs else "")
+                and "buscas versionar --gravar" in (msgs[0] if msgs else "")
                 and estado == "vencido", f"{cod.name} {msgs[:1]} {estado}")
 
     with tempfile.TemporaryDirectory() as tmp:

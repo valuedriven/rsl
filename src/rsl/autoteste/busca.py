@@ -586,11 +586,11 @@ def corpus(ctx, g):
             relato_reg.getvalue()[-300:])
     g.testa("fidelidade sem a executada registrada sai com DADOS e nomeia o registro",
             cod_sem_executada == Saida.DADOS and b.executada in erro_sem_executada
-            and "execucoes importar" in erro_sem_executada,
+            and "buscas importar" in erro_sem_executada,
             f"{cod_sem_executada.name} {erro_sem_executada[:120]}")
     g.testa("fidelidade sem execução direta registrada sai com DADOS e nomeia o registro",
             cod_sem_direta == Saida.DADOS and conf in erro_sem_direta
-            and "execucoes importar" in erro_sem_direta,
+            and "buscas importar" in erro_sem_direta,
             f"{cod_sem_direta.name} {erro_sem_direta[:120]}")
     if outra is None:
         g.nao_executa("fidelidade por base: nenhuma segunda base com registro que "
@@ -1577,8 +1577,8 @@ def sensibilidade_analise(ctx, g):
         g.testa("contraprova: o diagnóstico grava `[saidas] candidatos`",
                 cod_d == Saida.OK and cand_f.exists(), cod_d.name)
         cod_v, _, erro_v = _roda_analise(lambda: simula_base(bx, sigla, []))
-        g.testa("simulação sem termo: USO, remetendo a `sensibilidade diagnosticar`",
-                cod_v == Saida.USO and "sensibilidade diagnosticar" in erro_v,
+        g.testa("simulação sem termo: USO, remetendo a `indicadores diagnosticar --sensibilidade`",
+                cod_v == Saida.USO and "indicadores diagnosticar --sensibilidade" in erro_v,
                 f"{cod_v.name} {erro_v[:120]}")
         g.testa("simulação conta só a perda, com as formas de número do termo: 2/2 "
                 "elegíveis, 1/1 não elegível, +4, total 8",
@@ -3406,9 +3406,9 @@ def registro_e_dedup(ctx, g):
                 and len(_execucoes_gravadas(b5, bd)) == 1, f"{cod.name} {erro[:120]}")
         from ..__main__ import _parser                            # noqa: PLC0415
         _, grupos_ = _parser()
-        sub_ = next(x for x in grupos_["execucoes"]._actions if x.choices)
+        sub_ = next(x for x in grupos_["buscas"]._actions if x.choices)
         ajuda = " ".join(sub_.choices["importar"].format_help().split())
-        g.testa("a ajuda de `execucoes importar` mostra `--sem-filtro` e a exclusão de "
+        g.testa("a ajuda de `buscas importar` mostra `--sem-filtro` e a exclusão de "
                 "`--filtro`", "--sem-filtro" in ajuda and "filtros" in ajuda
                 and "Exclui --filtro" in ajuda, ajuda[:300])
 
@@ -3678,7 +3678,7 @@ def defasagem_na_importacao(ctx, g):
         cod, out, erro = importa(bx, fake)
         g.testa("procedimento da própria base defasado: REPROVADO, nomeia a base e a correção",
                 cod == Saida.REPROVADO and sigla in erro
-                and f"base gerar {sigla} --gravar" in erro and not fake.pedidos
+                and f"buscas gerar --base {sigla} --gravar" in erro and not fake.pedidos
                 and not _execucoes_gravadas(bx, bd), f"{cod.name} {erro[:160]}")
         cod, _ = sem_guarda(lambda: registra(bx, fake))
         g.testa("procedimento da própria base defasado: com a guarda desligada, a importação "
@@ -3771,7 +3771,7 @@ def importacao_sem_registros(ctx, g):
                         justificar="")
             base.update(k)
             return argparse.Namespace(**base)
-        individual = ns(base=sigla, expressao=b.executada, retorno=3)
+        individual = ns(base=sigla, expressao=b.executada, retorno=3, data_hora=quando)
         cod, _, erro = _roda_analise(lambda: E.recusa_lote_com_individual(individual))
         g.testa("sem ARQUIVO e retorno positivo: USO, nomeando ARQUIVO",
                 cod == Saida.USO and "ARQUIVO" in erro, f"{cod.name} {erro[:120]}")

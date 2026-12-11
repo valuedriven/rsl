@@ -33,7 +33,7 @@ def mede_divergencia(b, base, expr, caminho=None, saida=print):
     if ident == b.controle:
         raise Uso(f"{b.controle} é a {C.EXPRESSAO_CONTROLE} de sensibilidade, não expressão de conferência: o "
                   f"conjunto dela é superconjunto de {b.executada} e não se deriva da "
-                  f"exportação da executada. Use  python3 -m rsl sensibilidade medir <base>.")
+                  f"exportação da executada. Use  python3 -m rsl indicadores medir --sensibilidade <base>.")
     if ident == b.executada:
         raise Uso(f"{b.executada} é a executada: o conjunto derivado é ela mesma. Confira "
                   f"uma expressão derivável.")
@@ -45,8 +45,8 @@ def mede_divergencia(b, base, expr, caminho=None, saida=print):
         if not regs:
             raise DadosInvalidos(
                 f"{sigla} ({bd}) sem execução direta de {ident} registrada. Registre-a "
-                f"ou informe o arquivo:\n  {CMD_IMPORTAR} {sigla} {ident} <arquivo> "
-                f"--retorno <n>")
+                f"ou informe o arquivo:\n  {CMD_IMPORTAR} --base {sigla} --expressao {ident} "
+                f"--arquivo <arquivo> --retorno <n> --data-hora <data-hora>")
         datas = [c.get("data_hora") for c in validas
                  if c.get("base") == sigla and c.get("expressao") == ident
                  and c.get("data_hora")]
@@ -69,7 +69,7 @@ def mede_divergencia(b, base, expr, caminho=None, saida=print):
 
     if saida is print:
         # O relato das execuções lidas e deixadas de fora é parte da saída de
-        # `fidelidade medir`; o dossiê e o panorama passam uma saída silenciosa.
+        # `indicadores medir --fidelidade`; o dossiê e o panorama passam uma saída silenciosa.
         lidas = [c for c in consultas_do_corpus(b) if c.get("base") == sigla]
     else:
         lidas_corpus, _ = selecao_do_corpus(b, validas)
@@ -78,7 +78,8 @@ def mede_divergencia(b, base, expr, caminho=None, saida=print):
         raise DadosInvalidos(
             f"{sigla} ({bd}) sem execução de {b.executada} (a executada) registrada: o "
             f"conjunto derivado vem só da executada da mesma base.\n"
-            f"  {CMD_IMPORTAR} {sigla} {b.executada} <arquivo> --retorno <n>")
+            f"  {CMD_IMPORTAR} --base {sigla} --expressao {b.executada} --arquivo <arquivo> "
+            f"--retorno <n> --data-hora <data-hora>")
     if not data:
         datas = [c.get("data_hora") for c in lidas if c.get("data_hora")]
         data = max(datas) if datas else ""
@@ -150,7 +151,7 @@ def fidelidade(b, base, expr, caminho=None):
 
 
 def cmd_fidelidade(ctx, a):
-    b = Busca(ctx, conferir=True, force=getattr(a, "force", False))
+    b = Busca(ctx, conferir=True, force=getattr(a, "rebaixar", False))
     codigo = fidelidade(b, a.base, a.expressao, a.arquivo)
     relata_status(ctx)
     return codigo

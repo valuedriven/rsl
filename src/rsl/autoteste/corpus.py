@@ -41,7 +41,7 @@ def _roda(funcao):
 
 
 def _args(**extra):
-    base = {"json": False, "gravar": False, "instantaneo": False}
+    base = {"json": False, "gravar": False, "copia": False}
     base.update(extra)
     return types.SimpleNamespace(**base)
 
@@ -186,7 +186,7 @@ def _triagem_e_texto(ctx, g):
 
 
 def _gravacao_e_instantaneo(ctx, g):
-    """`--gravar` grava origem e chaves ordenadas, sem contagem; `--instantaneo` repete as
+    """`--gravar` grava origem e chaves ordenadas, sem contagem; `--copia` repete as
     contagens sem o Zotero e com o mesmo resultado."""
     with tempfile.TemporaryDirectory() as tmp:
         cx = _cenario(ctx, pathlib.Path(tmp) / "cenario")
@@ -218,28 +218,28 @@ def _gravacao_e_instantaneo(ctx, g):
         vazio = _servidor(ctx, {}, [])
         cx_i = _com_cliente(cx, vazio)
         cod_i, saida_i, erro_i = _roda(lambda: CT.cmd_contar(
-            cx_i, _args(instantaneo=True, json=True)))
+            cx_i, _args(copia=True, json=True)))
         contagens_i, _ = _contagens_do_json(saida_i)
-        g.testa("`--instantaneo` repete as contagens sem o Zotero e com o mesmo resultado",
+        g.testa("`--copia` repete as contagens sem o Zotero e com o mesmo resultado",
                 cod_i == Saida.OK and contagens_i == contagens and vazio.pedidos == [],
                 f"{cod_i.name} {erro_i[:120]} {contagens_i} {len(vazio.pedidos)}")
         # Com a cópia desligada, o cliente vivo receberia o pedido das sementes se o comando
-        # ainda as carregasse; `--instantaneo` não pode tocar o Zotero nem nesse modo.
+        # ainda as carregasse; `--copia` não pode tocar o Zotero nem nesse modo.
         vivo_i = _servidor(ctx, {}, [])
         cx_vi = _com_cliente(cx._copia(copia=False, zotero=None), vivo_i)
         cod_vi, saida_vi, erro_vi = _roda(lambda: CT.cmd_contar(
-            cx_vi, _args(instantaneo=True, json=True)))
+            cx_vi, _args(copia=True, json=True)))
         contagens_vi, _ = _contagens_do_json(saida_vi)
-        g.testa("`--instantaneo` não acessa o Zotero nem com a leitura viva habilitada",
+        g.testa("`--copia` não acessa o Zotero nem com a leitura viva habilitada",
                 cod_vi == Saida.OK and contagens_vi == contagens and vivo_i.pedidos == [],
                 f"{cod_vi.name} {erro_vi[:120]} {len(vivo_i.pedidos)} pedido(s)")
         caminho.unlink()
-        cod, _, erro = _roda(lambda: CT.cmd_contar(cx_i, _args(instantaneo=True)))
-        g.testa("`--instantaneo` sem o arquivo do instantâneo sai com USO, nomeando-o",
+        cod, _, erro = _roda(lambda: CT.cmd_contar(cx_i, _args(copia=True)))
+        g.testa("`--copia` sem o arquivo do instantâneo sai com USO, nomeando-o",
                 cod == Saida.USO and "instantaneo_prisma" in erro, f"{cod.name} {erro[:120]}")
         cod, _, erro = _roda(lambda: CT.cmd_contar(
-            cx_i, _args(gravar=True, instantaneo=True)))
-        g.testa("`--gravar` com `--instantaneo` sai com USO (as duas leituras se excluem)",
+            cx_i, _args(gravar=True, copia=True)))
+        g.testa("`--gravar` com `--copia` sai com USO (as duas leituras se excluem)",
                 cod == Saida.USO, f"{cod.name} {erro[:120]}")
         return cx, itens, cols
 
@@ -378,13 +378,13 @@ def _instantaneo_divergente(ctx, g):
         original = CT._confere_instantaneo
         try:
             CT._confere_instantaneo = lambda mapeamento, etapas, onde: None
-            cod, _, erro = _roda(lambda: CT.cmd_contar(cx, _args(instantaneo=True)))
+            cod, _, erro = _roda(lambda: CT.cmd_contar(cx, _args(copia=True)))
         finally:
             CT._confere_instantaneo = original
         g.testa("com a conferência do instantâneo desligada, a etapa mapeada ausente do "
                 "instantâneo passa (o caso falharia)", cod == Saida.OK,
                 f"{cod.name} {erro[:120]}")
-        cod, _, erro = _roda(lambda: CT.cmd_contar(cx, _args(instantaneo=True)))
+        cod, _, erro = _roda(lambda: CT.cmd_contar(cx, _args(copia=True)))
         g.testa("etapa mapeada e ausente do instantâneo: sai REPROVADO, nomeando a etapa",
                 cod == Saida.REPROVADO and EC.TEXTO in erro, f"{cod.name} {erro[:160]}")
         # `incluidos` passa de etiqueta (mapeamento) a coleção (instantâneo antigo).
@@ -396,7 +396,7 @@ def _instantaneo_divergente(ctx, g):
                  '[triagem_titulo_resumo]\ncolecao = "TRI00001"\n'
                  f'chaves = {json.dumps([f"AUTO{i:04d}" for i in range(120)])}\n'
                  '[incluidos]\ncolecao = "OUTRA0001"\nchaves = []\n')
-        cod, _, erro = _roda(lambda: CT.cmd_contar(cx, _args(instantaneo=True)))
+        cod, _, erro = _roda(lambda: CT.cmd_contar(cx, _args(copia=True)))
         g.testa("mapeamento mudado depois do instantâneo: `incluidos` passa de etiqueta a "
                 "coleção, e a leitura sai REPROVADO, nomeando a etapa",
                 cod == Saida.REPROVADO and EC.INCLUIDOS in erro, f"{cod.name} {erro[:160]}")

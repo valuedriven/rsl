@@ -24,11 +24,11 @@ PROTOCOLO_ILEGIVEL.
 - **THEN** a leitura da WoS reprova com PROTOCOLO_ILEGIVEL, nomeando `composicao` e `doi`
 
 #### Scenario: Campo na gramática
-- **WHEN** se executa `gramatica mostrar`
+- **WHEN** se executa `projeto mostrar --gramatica`
 - **THEN** `[composicao]` traz o campo `doi`, opcional, com a exigência do marcador
 
 ### Requirement: Sementes diagnosticadas
-`recuperacao diagnosticar <base>` SHALL diagnosticar as sementes que o arquivo de sementes
+`indicadores diagnosticar --recuperacao --base <base>` SHALL diagnosticar as sementes que o arquivo de sementes
 espera na base, que têm DOI e que a recuperação das sementes não conta como recuperadas na base (casamento
 exato por título nos registros da executada). As esperadas sem DOI SHALL ser listadas como
 não diagnosticáveis por DOI, com o identificador.
@@ -103,7 +103,7 @@ o texto de cada nível a submeter, os níveis lidos de execução registrada e o
 para registrar o resultado. Nesse modo, MUST NOT gravar.
 
 #### Scenario: Roteiro da Scopus
-- **WHEN** se executa `recuperacao diagnosticar scopus`
+- **WHEN** se executa `indicadores diagnosticar --recuperacao --base scopus`
 - **THEN** o terminal traz o texto dos níveis 1 a 3, a indicação de que os níveis 4 e 5 vêm
   de BD2/EX4 e BD2/EX1, e o exemplo da chamada com `--retorno`, `--exportacao` e
   `--data-hora`; nenhum arquivo é gravado
