@@ -5,7 +5,7 @@ nomes: 15 → 12 → 13 → 14). Sem pré-condição.
 
 ## 1. Preparação
 
-- [ ] 1.1 Criar a branch `15-conferencia-sem-exigir-cache` e o worktree `../rsl-cache` a partir
+- [x] 1.1 Criar a branch `15-conferencia-sem-exigir-cache` e o worktree `../rsl-cache` a partir
       do `main` (`OPENCODE.md`, "Git das changes"), trazendo de `main` o cache de `tmp/`
       (gitignored), como o worktree da change 12 o fez, para a linha de base valer. Rodar o
       autoteste completo e anotar como linha de base: a única falha esperada é `[dados]
