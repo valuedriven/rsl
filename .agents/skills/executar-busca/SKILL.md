@@ -23,7 +23,7 @@ da base (`[execucao] buscas`, `procedimento.md` da pasta da base (`[execucao] bu
 execução, exportação e registro, na §6. **Nunca ditar uma expressão de memória nem
 reescrevê-la na conversa.** Se o procedimento de busca estiver defasado, corrigir a fonte (os
 arquivos editáveis da pasta da base) e regenerar; só a mudança que altere a recuperação é
-emenda e vai ao histórico. Base cujo procedimento não se gera por capacidade sem lastro não
+emenda e vai à mensagem do commit. Base cujo procedimento não se gera por capacidade sem lastro não
 se executa até a sondagem que a sustenta ter resultado.
 
 Só **EB4** é busca definitiva nas bases. EB1 tem a pertinência calculada localmente sobre os

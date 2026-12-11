@@ -235,7 +235,7 @@ def dossie(ctx, rubrica, ligada=True):
         "nao_medido": sem, "nao_aplicavel": nao_apl, "manual": manual,
         "mede": "consistência verificável e estado; não mede qualidade científica",
         "nao_mede": list(S.NAO_MEDE),
-        "prioridade": "proposta; a promoção a PDnn é decisão do pesquisador",
+        "prioridade": "proposta; o tratamento do achado é decisão do pesquisador",
     }
 
 
@@ -293,7 +293,7 @@ def _imprime_dossie(d, detalhado=False, secao=None):
                 if c["impacto"]:
                     print(f"          impacto: {', '.join(c['impacto'])}")
     _imprime_metricas(d)
-    print("\nACHADOS PROPOSTOS (a prioridade é sugestão; a promoção a PDnn é decisão do "
+    print("\nACHADOS PROPOSTOS (a prioridade é sugestão; o tratamento do achado é decisão do "
           "pesquisador):")
     if not d["achados"]:
         print("  nenhum achado reprovado")
@@ -824,14 +824,6 @@ def _imprime_pendencias_e_passo(s):
         print(f"  - {x}")
     if not s["pendencias_artefatos"].get("itens"):
         print(f"  {s['pendencias_artefatos'].get('estado')}")
-    origem_reg = (s["pendencias_registradas"].get("origem")
-                  or s["pendencias_registradas"].get("arquivo")
-                  or "`[gestao] pendencias`")
-    print(f"\nPENDÊNCIAS REGISTRADAS (origem: {origem_reg}):")
-    for x in s["pendencias_registradas"].get("itens", []):
-        print(f"  - {x['id']} [{x['categoria']}] {str(x['descricao'])[:130]}")
-    if not s["pendencias_registradas"].get("itens"):
-        print(f"  {s['pendencias_registradas'].get('estado')}")
     pp = s["proximo_passo"]
     print("\nPRÓXIMO PASSO (proposta, não decisão):")
     if pp.get("sugestao"):

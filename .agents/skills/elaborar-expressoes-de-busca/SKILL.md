@@ -176,5 +176,4 @@ execução; os resultados das sondagens, no bloco de resultados do `sondagens.to
 estiver defasado, corrigir a fonte e regenerar.
 
 Alteração de expressão é emenda **de busca**: exige reexecução e nova medição da recuperação
-das sementes. `executar-busca` para executar, `registrar-decisao` para o histórico
-(`[gestao] decisoes`).
+das sementes. `executar-busca` para executar, `registrar-decisao` para o registro na mensagem do commit.

@@ -269,16 +269,13 @@ def panorama_resumo_falhas(ctx, g):
                       {"id": "conferencia_ok_autoteste", "estado": "ok", "problemas": []}]
     s["pendencias_artefatos"] = {"itens": ["pendência de artefato (autoteste)"],
                                  "origem": "pendencias mostrar"}
-    s["pendencias_registradas"] = {"itens": [{"id": "PD999", "categoria": "autoteste",
-                                              "descricao": "pendência registrada"}],
-                                   "arquivo": "data/pendencias.json"}
     s["proximo_passo"] = {"sugestao": "passo sintético", "texto": "do autoteste"}
 
     def texto(funcao):
         return _quieto(funcao)[1]
     obrigatorios = ("recuperacao_sementes", "conferencia_a_autoteste",
                     "conferencia_b_autoteste",
-                    "pendência de artefato (autoteste)", "PD999", "passo sintético")
+                    "pendência de artefato (autoteste)", "passo sintético")
     falhas = texto(lambda: C._imprime_falhas(s))
     faltam = [x for x in obrigatorios if x not in falhas]
     g.testa("--falhas mostra a métrica defasada, as duas conferências reprovadas, as "
@@ -296,6 +293,11 @@ def panorama_resumo_falhas(ctx, g):
         sem = texto(lambda: C._imprime_falhas(s))
     g.testa("sem distinguir a saída regenerável, o caso falharia (ela seria listada)",
             "fidelidade_autoteste" in sem)
+
+    g.testa("o painel não tem seção de pendências registradas",
+            "REGISTRADAS" not in texto(lambda: C._imprime_falhas(s))
+            and "REGISTRADAS" not in texto(lambda: C._imprime_panorama(s)),
+            "seção de registradas voltou")
 
     resumo = texto(lambda: C._imprime_panorama(s, resumo=True))
     linha = next((x for x in resumo.splitlines() if "saidas.fidelidade" in x), "")

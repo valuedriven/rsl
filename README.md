@@ -249,8 +249,6 @@ e regenera-se, nunca o gerado.
 | Chave | O que contém | Quem escreve |
 | --- | --- | --- |
 | `[gestao.plano]` (`introducao`, `escopo`, `cronograma`, `recursos`, `custos`, `qualidade`, `riscos`, `uso_ia`) | plano, um arquivo por seção de primeiro nível: contexto, objetivos e base metodológica na introdução, e as demais seções com os títulos e a numeração do modelo | pesquisador |
-| `[gestao] decisoes` | registro das decisões arquiteturais, inclusive emendas | pesquisador; agente, a pedido |
-| `[gestao] pendencias` | ações ainda a executar, `PDnn` | pesquisador; agente, a pedido |
 | `[gestao] avaliacao` | rubrica e grafo do projeto; o componente de artefato cita a `chave`; esquema em `projeto mostrar --gramatica` | pesquisador; nenhum subcomando grava |
 
 **Execução** (`[execucao] pasta`): o que se registra ao executar e o juízo sobre os resultados.
@@ -298,12 +296,11 @@ strings, expressões, critérios e fontes são lidos do protocolo a cada execuç
 cada base, da pasta da base. Os demais instrumentos do RS Banyan e o portfólio não integram
 este repositório.
 
-### Três registros, três finalidades
+### Registros e finalidades
 
 | Registro | Guarda | Não guarda |
 | --- | --- | --- |
-| `[gestao] decisoes` | só **decisões arquiteturais** da revisão — questão, escopo, critérios, método, estratégia de busca e emendas do protocolo —, em entrada curta: data, decisão, alcance e fundamento | decisão de instrumento, de ferramenta ou de redação; curadoria e manutenção de artefatos; correção de defeito; ação por fazer; resultado de consulta ou de sondagem, ainda que confirme ou derrube uma regra do procedimento de busca, quando nenhuma expressão muda; constatação de estado — que decisões anteriores já estão aplicadas, que uma etapa terminou, que nada falta —; encerramento de pendência sem decisão arquitetural nova; contagem — de termos, de sementes, de caracteres, de casos — e resultado de conferência ou de autoteste |
-| `[gestao] pendencias` | **ações ainda a executar**, e só elas, com `id`, `origem`, o que bloqueia, ação sugerida e responsável | ação concluída ou descartada; decisão; resultado de consulta |
+| mensagem do commit | **decisões arquiteturais** da revisão — questão, escopo, critérios, método, estratégia de busca e emendas do protocolo —, com a decisão, o alcance, o fundamento e o impacto; a data e o autor vêm do git | decisão de instrumento, de ferramenta ou de redação; curadoria e manutenção de artefatos; correção de defeito; resultado de consulta ou de sondagem, quando nenhuma expressão muda; constatação de estado; contagem e resultado de conferência ou de autoteste |
 | `execucoes.toml` das pastas das bases | **resultados da execução das consultas** nas bases: identificador, expressão, texto, filtros, data e hora, retorno, registros lidos, coleção e `estado` de cada execução | decisão; ação por fazer |
 | bloco de resultados do `sondagens.toml` da pasta da base | **resultados das sondagens de sintaxe** — `[[resultados]]`, com selo, por `buscas sondar`: consultas, retornos, mensagem da interface, data e hora, leitura, observação e, quando há, a exportação (nome, SHA-256 e contagens); o resultado registrado é a evidência da sondagem | decisão; ação por fazer; edição à mão (o selo a reprova) |
 
@@ -314,25 +311,15 @@ O Zotero é a fonte; clone novo refaz o instantâneo e as respostas com
 `sementes sincronizar --gravar`, e as análises imprimem a origem: a versão e a data e hora da
 coleção viva, ou a data e hora do instantâneo com `--copia`. Do
 conjunto-semente, só o juízo do pesquisador (`[protocolo] sementes`) é versionado. Nenhum dos
-três registros os transcreve.
+registros os transcreve.
 
 - **Nenhum artefato guarda registro histórico** em cabeçalho ou comentário (quem aprovou,
   quando, o que se retirou): o artefato traz só o conteúdo vigente.
-- Pendência resolvida ou descartada **sai** de `[gestao] pendencias`; não se arquiva. O que
-  a encerrou vai ao seu registro antes da exclusão: a decisão arquitetural, inclusive a de
-  descartar, ao histórico, que cita o `id`; o resultado de consulta, ao registro das
-  execuções, e o de sondagem, ao bloco de resultados do `sondagens.toml` da base, por
-  `buscas sondar`. Encerramento que não decide nada de
-  arquitetura — a sondagem respondeu, a constatação foi feita, a ação foi executada — **não
-  gera entrada no histórico**: a exclusão da pendência e o controle de versão bastam. O `id` de
-  pendência excluída não se reutiliza.
-- A pendência remete à sua `origem` (fonte do procedimento de busca, protocolo, plano, comando) em vez de copiar o
-  conteúdo dela.
-- O histórico **não transcreve contagem**. Número se calcula do artefato quando se precisa
+- A mensagem do commit **não transcreve contagem**. Número se calcula do artefato quando se precisa
   dele (`projeto mostrar --configuracao`, `protocolo validar`, `projeto validar --autoteste`), e o transcrito diverge na alteração seguinte. A
-  entrada nomeia o que mudou — os termos, as sementes, os critérios — e o valor de
+  mensagem nomeia o que mudou — os termos, as sementes, os critérios — e o valor de
   parâmetro decidido (limiar, teto, recorte), não o tamanho do que mudou. O resultado das
-  conferências vai ao relato da change ou da tarefa, não ao histórico.
+  conferências vai ao relato da change ou da tarefa, não à mensagem.
 
 ## Precedência
 
@@ -345,7 +332,7 @@ três registros os transcreve.
 - O **grafo** de `[gestao] avaliacao` é o modelo legível por
   máquina do que cada componente arrasta; esta prosa continua normativa. Antes de registrar
   uma emenda que altere componente do grafo, `projeto mostrar --dependencias --componente COMPONENTE` lista os
-  dependentes e a ação exigida (regenerar, remedir, revisar), e a entrada do histórico cita
+  dependentes e a ação exigida (regenerar, remedir, revisar), e a mensagem do commit cita
   os componentes e as ações, sem transcrever contagem. O risco de divergência entre a prosa
   e o grafo permanece, e fica declarado: a conferência cobre as arestas de construção, não
   a prosa.
@@ -355,9 +342,8 @@ três registros os transcreve.
 - Sobre o `config.toml`, o protocolo prevalece em todo parâmetro que declara; o padrão vale
   só quando o protocolo não o declara, e trecho presente e ilegível reprova, sem cair no
   padrão. Os parâmetros estruturais só existem no protocolo e no arquivo de sementes.
-- O **histórico** é o único lugar das decisões; `[gestao] pendencias`, das ações por
-  fazer; os `execucoes.toml` das pastas das bases, dos resultados das consultas nas bases; o bloco de
-  resultados do `sondagens.toml` de cada pasta de base, dos resultados das sondagens.
+- O **histórico do git** (mensagens dos commits) é o único lugar das decisões; os `execucoes.toml` das pastas das bases são o lugar dos resultados das consultas nas bases; o bloco de
+  resultados do `sondagens.toml` de cada pasta de base, o dos resultados das sondagens.
 - A data **oficial** de execução consta **exclusivamente do cronograma**, que não integra
   este repositório; o `execucoes.toml` de cada base registra data e hora operacionais, como
   rastro técnico.
@@ -380,7 +366,7 @@ três registros os transcreve.
 - **O identificador é a chave.** Tudo se identifica pelo código do protocolo — questões,
   facetas, strings, expressões, critérios, bases e sementes —, e não por posição.
 - Referências normalizadas pela **ABNT NBR 6023**, cada uma com o seu estado de conferência.
-- Datas de execução no **cronograma**; decisões em `[gestao] decisoes`.
+- Datas de execução no **cronograma**; decisões na mensagem do commit.
 - Nomeação dos arquivos de estudo: `Ano_DuasPrimeirasPalavras_TIPO_UltimoSobrenomeAutor`,
   com sufixo `_FICHA` para fichamentos.
 - Arquivos gravados pelos subcomandos: `snake_case`, em português e sem acento, com o

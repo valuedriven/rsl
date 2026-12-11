@@ -149,17 +149,17 @@ e MUST NOT inventar arestas.
   arestas inventadas
 
 ### Requirement: Impacto declarado no registro de decisão
-Toda emenda que altere componente do grafo SHALL declarar, antes de ser registrada no
-histórico, os dependentes impactados lidos de `projeto mostrar --dependencias`, com as ações exigidas. O
+Toda emenda que altere componente do grafo SHALL declarar, na mensagem do commit que a
+registra, os dependentes impactados lidos de `dependencias mostrar`, com as ações exigidas. O
 registro MUST citar os componentes e as ações, sem transcrever contagem.
 
 #### Scenario: Emenda com impacto
 - **WHEN** uma emenda altera `QT3`
-- **THEN** a entrada do histórico nomeia `STR3` e os procedimentos, e as ações de cada aresta
+- **THEN** a mensagem do commit nomeia `STR3` e os procedimentos, e as ações de cada aresta
 
 #### Scenario: Emenda de aresta manual
 - **WHEN** a aresta impactada é `manual`
-- **THEN** a entrada declara a revisão manual, e não uma verificação automática
+- **THEN** a mensagem do commit declara a revisão manual, e não uma verificação automática
 
 ### Requirement: Comando de regeneração declarado na aresta
 Aresta `construcao` com ação `regenerar` SHALL poder declarar `comando`, o subcomando do `rsl`

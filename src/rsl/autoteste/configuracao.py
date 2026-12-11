@@ -107,6 +107,16 @@ def casos(ctx, g):
               ("chave desconhecida", f"`[{entidade}]`"))
         testa(f"`pasta` de `[{entidade}]` ausente", valida(cfg.sem(f"{entidade}.pasta")),
               f"{entidade}.pasta")
+    # O histórico e as pendências registradas saíram (change 09): as duas chaves reprovam como
+    # qualquer chave desconhecida, sem entrada de retirada; com elas de volta ao esquema, o
+    # caso falharia.
+    for chave in ("decisoes", "pendencias"):
+        testa(f"chave `[gestao] {chave}` reprova como chave desconhecida",
+              valida(cfg.com(f"gestao.{chave}", f"gestao/{chave}.json")),
+              ("chave desconhecida", "`[gestao]`", chave))
+        g.testa(f"`[gestao] {chave}` fora do esquema e sem entrada de retirada",
+                chave not in C.ESQUEMA["gestao"] and f"gestao.{chave}" not in C.RETIRADAS,
+                f"{C.ESQUEMA['gestao']}")
     testa("padrão da pasta da base ausente",
           valida(cfg.sem("execucao.buscas")), "execucao.buscas")
     testa("saída do relatório de indicadores ausente",

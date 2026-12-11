@@ -35,7 +35,7 @@ ESQUEMA = {
     "protocolo": ("pasta", "questoes", "controle_terminologico", "expressoes", "criterios",
                   "revocacao", "fontes", "procedimentos", "instrumentos", "analise", "geral",
                   "guia", "sementes", "glossario", "termos"),
-    "gestao": ("pasta", "decisoes", "pendencias", "avaliacao",
+    "gestao": ("pasta", "avaliacao",
                {"plano": ("introducao", "escopo", "cronograma", "recursos", "custos",
                           "qualidade", "riscos", "uso_ia")}),
     "execucao": ("pasta", "buscas", "consultas", "sensibilidade", "mapeamento_zotero",

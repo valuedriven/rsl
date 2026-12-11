@@ -10,7 +10,7 @@ teste de qualidade é um só: dois revisores que nunca conversaram chegam à mes
 decisão lendo o critério.
 
 Esta skill diz como elaborar, conferir e aplicar critérios. Os critérios do projeto, a
-regra de inclusão vigente, o documento que é a fonte deles e o lugar do histórico estão
+regra de inclusão vigente, o documento que é a fonte deles e o lugar do registro das decisões estão
 no `README.md` e nos documentos que ele indexa. Ler de lá; não presumir.
 
 ## 1. A regra de inclusão é única e vive numa fonte
@@ -85,7 +85,7 @@ por emenda, se se repetir.
 - **revisão autônoma** — problema que fica para outra revisão do projeto, com critério
   de exclusão próprio;
 - **fora do escopo do projeto** — problema que saiu do projeto de pesquisa; suprime-se
-  do quadro e do contra-escopo, e o caso vai para o histórico.
+  do quadro e do contra-escopo, e o caso vai à mensagem do commit.
 
 Conferir que nenhum problema seja ao mesmo tempo objeto desta revisão e objeto de
 critério de exclusão, e que cada revisão autônoma tenha o seu critério.
@@ -104,14 +104,14 @@ projeto, e assim relatado no fluxo PRISMA.
 
 Alteração de critério é **emenda de elegibilidade** — altera o que entra sem alterar
 a busca. Se alterar os termos, é emenda **de busca**, e então exige reexecução e nova
-medição da recuperação das sementes. Registrar o alcance no histórico: `registrar-decisao`. Conferir, na
+medição da recuperação das sementes. Declarar o alcance na mensagem do commit: `registrar-decisao`. Conferir, na
 mesma alteração, as remissões ao critério nos demais documentos (§3).
 
 ## 8. Critério por base
 
 Na fonte do procedimento de busca de cada base, `[[criterios]]` cobre **todos** os critérios
 do protocolo, inclusive os que a base não aplica (um ou mais IDs por entrada). Para cada um, um destino e o *como*; a razão, quando
-houver, vai ao histórico, não à fonte:
+houver, vai à mensagem do commit, não à fonte:
 
 | Destino | Quando | Exemplo de razão |
 | --- | --- | --- |
@@ -131,6 +131,6 @@ Três regras:
 - **Critério de domínio vai por âncora**, não por filtro de categoria; categoria de assunto
   é degrau de precisão da escada de ajuste do protocolo, disparado só por volume, declarado
   no relatório.
-- **Dispensar um critério ou movê-lo para a interface é decisão registrada** no histórico,
+- **Dispensar um critério ou movê-lo para a interface é decisão registrada** na mensagem do commit,
   com o que se perde; na fonte fica só o destino e o *como*. O filtro de ano confere-se
   no retorno (`elaborar-expressoes-de-busca`).

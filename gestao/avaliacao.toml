@@ -670,7 +670,7 @@ peso = 1
 
 [[secoes.criterios]]
 id = "C04"
-nome = "As emendas que atingem o grafo foram registradas com o impacto"
+nome = "As emendas que atingem o grafo declaram o impacto na mensagem do commit"
 componente = "PROC"
 tipo = "manual"
 verificacao = "decisao_emenda"
@@ -692,7 +692,7 @@ etapa = "M4/E2"
 
 [[secoes.criterios]]
 id = "R02"
-nome = "As decisões pendentes foram registradas ou encerradas"
+nome = "Os achados abertos foram tratados ou encerrados"
 componente = "PROC"
 tipo = "manual"
 verificacao = "decisao_emenda"

@@ -79,7 +79,7 @@ Quem o abre para executar não deve ter de separar a instrução do racional.
 
 - **Só a decisão final.** Nada de histórico: sem datas de decisão, sem "vigente desde", sem
   "retirado em", sem forma anterior, sem retornos vencidos, sem numeração explicada por
-  consulta removida. O histórico vai a `[gestao] decisoes`; o estado da execução, ao
+  consulta removida. O histórico vai à mensagem do commit; o estado da execução, ao
   registro de execução.
 - **Sem informação de exclusão.** Termo retirado por emenda **não se lista** na fonte: o
   vigente é a string (STR) do protocolo, e o termo que só consta do quadro terminológico não
@@ -87,7 +87,7 @@ Quem o abre para executar não deve ter de separar a instrução do racional.
   só existe quando a **própria base** deixa fora da string um termo vigente, uma linha por
   termo, motivo curto.
 - **Sem justificativa.** Regra, disparo, forma e limiar — não o porquê. O racional de uma
-  decisão está no protocolo ou no histórico; o procedimento não o repete. Uma frase de contexto só
+  decisão está no protocolo ou no `git log`; o procedimento não o repete. Uma frase de contexto só
   entra quando sem ela a instrução seria executada errado.
 - **Número em prosa não entra** em `[prosa]` se o gerador o calcula (quantos termos,
   quantas consultas, comprimento de cada consulta): a cópia defasa.
@@ -116,7 +116,7 @@ a importação dos retornos, de `executar-busca`.
   medição da recuperação das sementes: é emenda de busca;
 - **só a declaração** → conferir; não há execução a repetir, mas há decisão a registrar.
 
-No primeiro caso, registrar a emenda no histórico (`[gestao] decisoes`). Divergência fechada em silêncio volta na execução
+No primeiro caso, registrar a emenda na mensagem do commit. Divergência fechada em silêncio volta na execução
 seguinte.
 
 **Base nova é decisão de escopo** — fontes de informação são do protocolo, e o pesquisador
@@ -136,7 +136,7 @@ desde a última leitura, e essa edição é o ponto de partida:
    sementes (`[protocolo] sementes`). **É a fonte do vocabulário**; nada dele se reescreve
    de memória.
 3. O protocolo de informações gerais: recorte e objeto, para os critérios de domínio.
-4. O histórico: decisões já tomadas sobre esta base — reduções, variantes adotadas, defeitos
+4. O `git log`: decisões já tomadas sobre esta base — reduções, variantes adotadas, defeitos
    que já ocorreram.
 5. Os resultados registrados das sondagens da base, no bloco de resultados do
    `sondagens.toml`, e o registro das execuções dela: estado da interface, retornos.
@@ -212,7 +212,7 @@ escrita para uma base só.
   que substitui a STR de uma faceta vai a `[[radical]]`.
 - **Toda linha da redução tem motivo verdadeiro e curto** — "redução desta base" basta;
   motivo que ainda não é decisão se escreve com a palavra "pendente", que o relato de
-  pendências lê. O argumento da redução vai ao histórico.
+  pendências lê. O argumento da redução vai à mensagem do commit.
 
 **Capacidades do adaptador.** `[adaptador]`, no `adaptador.toml`, declara o que a base usa,
 cada capacidade com o elemento que a sustenta: `campo`, `frase`, `truncamento`, `numero`,
@@ -376,7 +376,7 @@ sua origem (regra, termo ou palavra). Conferir:
   não se flexionam de novo;
 - termos que deixaram de aparecer: a geração não pode perder termo da string.
 
-As formas acrescentadas mudam a busca. Elas entram no registro de decisões, para que o
+As formas acrescentadas mudam a busca. Elas se declaram na mensagem do commit que as introduz (skill `registrar-decisao`), para que o
 efeito delas apareça na recuperação das sementes da execução seguinte.
 
 ## Forma: o que a gramática exige
@@ -422,12 +422,12 @@ provar com o autoteste, não algo a contornar no procedimento.
      registro de execução, e não só a `[execucao]`;
    - que cada critério tem destino, que cada elemento de sintaxe usado nas expressões tem
      estado e fonte, e que as variantes têm disparo.
-4. Registrar no histórico o que mudou e por quê (`registrar-decisao`). Mudança que altere a
-   recuperação torna vencidos os retornos anteriores daquela base: isso se registra no
-   histórico e no registro de execução, **não na fonte**, que passa a declarar só a forma
+4. Registrar na mensagem do commit o que mudou e por quê (`registrar-decisao`). Mudança que altere a
+   recuperação torna vencidos os retornos anteriores daquela base: isso se registra na
+   mensagem do commit e no registro de execução, **não na fonte**, que passa a declarar só a forma
    nova.
 5. Reler a fonte, `[prosa]` inclusive, procurando o que não é operacional — data, "antes", "passou a", "retirado
-   em", justificativa, estado — e levar ao histórico o que ainda não estiver lá.
+   em", justificativa, estado — e levar à mensagem do commit o que ainda não estiver lá.
 
 ## Ao entregar
 

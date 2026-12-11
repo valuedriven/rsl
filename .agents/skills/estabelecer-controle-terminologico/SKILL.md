@@ -394,5 +394,5 @@ Termo que passe a descritor muda o que se pode **afirmar**, não necessariamente
 busca recupera. Se a forma autorizada diferir da usada e for incorporada ao quadro, a
 alteração é **de busca**: regenerar as STRs (`termos validar --gravar`) e julgar a STR pelos
 onze critérios (`gerar-strings-de-busca`, subordinada a esta skill), depois reexecutar e
-refazer a medição da recuperação das sementes. Registrar o alcance no histórico (`[gestao] decisoes`) —
+refazer a medição da recuperação das sementes. Declarar o alcance na mensagem do commit —
 `registrar-decisao`.
