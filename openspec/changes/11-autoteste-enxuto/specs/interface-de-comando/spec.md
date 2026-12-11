@@ -16,7 +16,7 @@ listar também cada caso aprovado.
 - **WHEN** se executa `python3 -m rsl projeto validar --autoteste` sem `--verbose` e sem
   `--detalhado`
 - **THEN** a saída traz uma linha por grupo, com o nome e o resultado, e a conclusão, sem
-  caso aprovado, sem caso não executado e sem contagem
+  caso aprovado, sem caso não executado e sem contagem por grupo
 - **AND** um caso que falhou aparece sob o grupo dele
 
 #### Scenario: Saída verbosa
