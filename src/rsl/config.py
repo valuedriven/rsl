@@ -54,10 +54,9 @@ ESQUEMA = {
 # finais da revisão, geradas a partir das demais (o protocolo de busca legível).
 ENTIDADES = ("protocolo", "gestao", "execucao", "relato")
 # Chaves do protocolo de busca: um arquivo TOML por entidade da revisão, na ordem do protocolo
-# legível. A chave antiga `[protocolo] busca` (um só Markdown) reprova nomeando estas.
+# legível.
 CHAVES_DO_PROTOCOLO = ("questoes", "controle_terminologico", "expressoes", "criterios",
                        "revocacao", "fontes", "procedimentos", "instrumentos")
-_OITO_CHAVES = ", ".join(f"`[protocolo] {c}`" for c in CHAVES_DO_PROTOCOLO)
 # Campos que o complemento preenche, de fonte externa, quando estão vazios no item.
 CAMPOS_METADADOS = ("resumo", "palavras_chave", "idioma")
 CAMPOS_METADADOS_PADRAO = ("resumo", "palavras_chave")
@@ -67,140 +66,6 @@ CAMPOS_METADADOS_PADRAO = ("resumo", "palavras_chave")
 OPCIONAIS = set()
 # Vias de acesso ao Zotero: a máquina do pesquisador ou a API web.
 ACESSOS = ("local", "web")
-# Chaves retiradas: a presença de qualquer uma reprova com mensagem própria, para que não
-# haja segunda fonte que divirja em silêncio. Cada motivo termina com a correção: retirar
-# a chave, ou renomeá-la quando o valor continua sob outro nome. As chaves específicas vêm
-# antes das seções inteiras, para a mensagem nomear a chave nova.
-_RETIRAR = "; retirá-la"
-_ESTRUTURAL = "o valor vem do protocolo (parâmetro estrutural, sem padrão)" + _RETIRAR
-_PASTA_DA_BASE = ("o procedimento de busca e a sua fonte passaram à pasta de cada base, "
-                  "localizada por `[execucao] buscas` (padrão com {sigla}), com "
-                  "`adaptador.toml`, `sondagens.toml`, `estrategia.toml` e "
-                  "`procedimento.md`" + _RETIRAR)
-_TERMOS = ("o registro da validação terminológica e as exceções de flexão passaram ao arquivo "
-           "de termos (`[protocolo] termos`, do pesquisador) e ao registro de consultas "
-           "(`[execucao] consultas`, do script); `termos migrar --de-validacao <arquivo> "
-           "--de-flexoes <arquivo>` converte os arquivos anteriores" + _RETIRAR)
-_REGISTRO_NA_PASTA = (
-    "o registro das execuções passou ao `execucoes.toml` da pasta de cada base "
-    "(`[execucao] buscas`, padrão com {sigla}); migrar o registro central com "
-    "`scripts/migra_registro_por_base.py`, da change `05-auditoria-do-corpus`" + _RETIRAR)
-
-
-def _passou(nova, complemento=""):
-    """Motivo de chave que passou a outra: nomeia a chave nova e pede o renome."""
-    return f"passou a `{nova}`{complemento}; movê-la, mantendo o valor"
-
-
-# (chave antiga, chave nova na forma do arquivo) das seções retiradas pela organização por
-# entidade. A mensagem de cada uma nomeia a chave nova.
-MUDOU = {
-    "documentos.protocolo.analise": "[protocolo] analise",
-    "documentos.informacoes_gerais": "[protocolo] geral",
-    "documentos.guia": "[protocolo] guia",
-    "documentos.sementes": "[protocolo] sementes",
-    "documentos.avaliacao": "[gestao] avaliacao",
-    "documentos.buscas": "[execucao] buscas",
-    "dados.temporarios": "[temporarios] pasta",
-    "dados.execucoes": "[temporarios] execucoes",
-    "dados.zotero": "[temporarios] zotero",
-    "dados.metadados": "[temporarios] metadados",
-    "dados.restauracao": "[temporarios] restauracao",
-    "analise.sensibilidade": "[execucao] sensibilidade",
-    "saidas.sensibilidade": "[execucao] sensibilidade",
-}
-_PLANO = ("o plano se divide em um arquivo por seção de primeiro nível, localizado pelas "
-          "chaves de `[gestao.plano]` (`introducao`, `escopo`, `cronograma`, `recursos`, "
-          "`custos`, `qualidade`, `riscos`, `uso_ia`)" + _RETIRAR)
-RETIRADAS = {
-    "protocolo.busca": f"o protocolo de busca se decompõe em um arquivo TOML por entidade: "
-                       f"{_OITO_CHAVES}" + _RETIRAR,
-    "documentos.protocolo.busca": f"o protocolo de busca se decompõe em um arquivo TOML por "
-                                  f"entidade: {_OITO_CHAVES}" + _RETIRAR,
-    "padroes.composicao": _ESTRUTURAL, "cores": _ESTRUTURAL, "fichas": _ESTRUTURAL,
-    "instrumentos": _ESTRUTURAL, "idiomas": _ESTRUTURAL,
-    "padroes.ancoras": "as âncoras vêm da coluna 'Âncora obrigatória' da tabela de facetas "
-                       "do protocolo (parâmetro estrutural, sem padrão)" + _RETIRAR,
-    "expressoes": f"executada e {C.EXPRESSAO_CONTROLE} são identificadas pela composição das expressões "
-                  "do protocolo; o cabeçalho da tabela é forma e vem da gramática "
-                  "(`python3 -m rsl projeto mostrar --gramatica`)" + _RETIRAR,
-    "padroes.limiar_aderencia": "renomeada para `limiar_recuperacao_sementes`; renomeá-la, "
-                                "mantendo o valor",
-    "padroes.capacidade_triagem": "renomeada para `capacidade_filtragem`; renomeá-la, "
-                                  "mantendo o valor",
-    "saidas.ordem_triagem": "renomeada para `ordem_filtragem`; renomeá-la, mantendo o valor",
-    "padroes.executada": "a executada é identificada pela composição (a única expressão "
-                         "com grupo OR)" + _RETIRAR,
-    "padroes.sonda": f"a {C.EXPRESSAO_CONTROLE} é identificada pela composição (a única expressão formada "
-                     "só pelas âncoras)" + _RETIRAR,
-    "conferencia.minimo_termos_string": "o mínimo de termos por string foi retirado, e o "
-                                        "tamanho da STR resulta do controle terminológico "
-                                        "(decisão de 2026-11-24)" + _RETIRAR,
-    "documentos.protocolo_analise": _passou("[protocolo] analise"),
-    "documentos.flexoes": _TERMOS,
-    "dados.flexoes": _TERMOS,
-    "dados.validacao": _TERMOS,
-    "documentos.ficha": "o procedimento de busca de cada base passou a `procedimento.md` da "
-                        "pasta da base, localizada por `[execucao] buscas` (padrão com "
-                        "{sigla})" + _RETIRAR,
-    "documentos.procedimento": _PASTA_DA_BASE,
-    "documentos.procedimento_fonte": _PASTA_DA_BASE,
-    "dados.registro": _REGISTRO_NA_PASTA,
-    "execucao.registro": _REGISTRO_NA_PASTA,
-    "dados.sondagens": "o resultado de sondagem fica no bloco de resultados do "
-                       "`sondagens.toml` da pasta da base (`[execucao] buscas`), gravado "
-                       "por `buscas sondar`; não há arquivo de sondagens na pasta de "
-                       "execução" + _RETIRAR,
-    "zotero.biblioteca": "renomeada para `[zotero] seeds_library`; renomeá-la, mantendo o "
-                         "valor",
-    "zotero.colecao": "renomeada para `[zotero] seeds_collection`; renomeá-la, mantendo o "
-                      "valor",
-    "zotero.library": "renomeada para `[zotero] search_library`; renomeá-la, mantendo o valor",
-    "dados.evidencia": "a pasta de evidência foi retirada: a resposta bruta da consulta aos "
-                       "termos não é versionada (o registro de `[execucao] consultas` guarda "
-                       "instrumento, termo encontrado e data), e a evidência da sondagem é o "
-                       "próprio resultado registrado (no `sondagens.toml` da pasta da base), "
-                       "sem arquivo de evidência versionado; a exportação usada numa sondagem "
-                       "fica em `[temporarios] pasta`" + _RETIRAR,
-    "dados.consulta_terminologica": "o resultado técnico foi absorvido pelo registro de "
-                                    "`[execucao] consultas`, uma tabela por termo do quadro, "
-                                    "e a resposta bruta não é versionada" + _RETIRAR,
-    "saidas.aderencia": "a planilha de aderência foi retirada: a indexação declarada é o "
-                        "campo `bases` do arquivo de sementes, a recuperação se calcula com "
-                        "`indicadores medir --recuperacao` e o ensaio seco é `termos ensaiar`" + _RETIRAR,
-    # Primeiro a chave, depois a seção: o caso mais provável é o config.toml antigo, com a
-    # lista de colunas; a mensagem nomeia as duas chaves que substituem o formato antigo.
-    "planilha.campos_validacao": "a lista de colunas do formato antigo foi retirada: o "
-                                 "registro da validação, com recomendação e aceite do "
-                                 "ReT, fica em `[execucao] consultas` e `[protocolo] termos` "
-                                 "(TOML)" + _RETIRAR,
-    "planilha": "a seção `[planilha]` foi retirada: o registro da validação, com "
-                "recomendação e aceite do ReT, fica em `[execucao] consultas` e "
-                "`[protocolo] termos` (TOML)" + _RETIRAR,
-    "documentos.plano": _PLANO,
-    "dados.pasta": "cada entidade tem a sua pasta fechada: `[protocolo] pasta`, "
-                   "`[gestao] pasta` e `[execucao] pasta`; a pasta de temporários é "
-                   "`[temporarios] pasta`" + _RETIRAR,
-    "dados.reservados": "o histórico de decisões e as pendências ganharam chave própria, "
-                        "`[gestao] decisoes` e `[gestao] pendencias`; não há arquivo "
-                        "reservado" + _RETIRAR,
-    "analise.pasta": "o arquivo de sensibilidade por base passou a `[execucao] sensibilidade`, "
-                     "na pasta de `[execucao] pasta`" + _RETIRAR,
-}
-for _antiga, _nova in MUDOU.items():
-    RETIRADAS.setdefault(_antiga, _passou(_nova))
-# Seções inteiras, depois das chaves: a de chave que já foi tratada nomeia a nova.
-RETIRADAS.update({
-    "documentos.protocolo": "o protocolo de busca se decompõe nas chaves de `[protocolo]` "
-                            f"({_OITO_CHAVES}) e o de análise fica em `[protocolo] analise`"
-                            + _RETIRAR,
-    "documentos": "a seção `[documentos]` foi retirada: os documentos ficam em `[protocolo]`, "
-                  "`[gestao]`, `[gestao.plano]` e `[execucao]`" + _RETIRAR,
-    "dados": "a seção `[dados]` foi retirada: os registros ficam em `[execucao]` e os "
-             "temporários em `[temporarios]`" + _RETIRAR,
-    "analise": "a seção `[analise]` foi retirada: a sensibilidade por base fica em "
-               "`[execucao] sensibilidade`" + _RETIRAR,
-})
 # Marcadores que cada padrão de caminho tem de conter. A fidelidade é por base e por
 # expressão: sem a base no nome, a conferência de uma base sobrescreveria a de outra.
 MARCADORES = {"execucao.buscas": "{sigla}",
@@ -275,15 +140,6 @@ def caminho_padrao():
     """O config.toml em uso: o de `RSL_CONFIG`, se definido; senão, o da raiz."""
     outro = os.environ.get(VARIAVEL)
     return pathlib.Path(outro) if outro else RAIZ / NOME
-
-
-def _tem(dado, chave):
-    atual = dado
-    for parte in chave.split("."):
-        if not isinstance(atual, dict) or parte not in atual:
-            return False
-        atual = atual[parte]
-    return True
 
 
 _BIBLIOTECA = re.compile(r"(groups|users)/\d+")
@@ -459,14 +315,6 @@ def valida(dado, nome=NOME, gitignore=None, dentro=True):
     """Confere o esquema; levanta ConfiguracaoInvalida no primeiro defeito. Devolve o dado.
     `gitignore` substitui o `.gitignore` da raiz (autoteste). `dentro=False` pula só a conferência
     de chave dentro da pasta da entidade (o construtor a usa para `DadoDeEnsaio`)."""
-    if isinstance(dado.get("protocolo"), str):
-        raise ConfiguracaoInvalida(
-            f"{nome}: a chave `protocolo` não pertence mais à configuração — o protocolo "
-            f"de busca se decompõe em {_OITO_CHAVES}; criar a seção `[protocolo]` com elas")
-    for chave, motivo in RETIRADAS.items():
-        if _tem(dado, chave):
-            raise ConfiguracaoInvalida(
-                f"{nome}: a chave `{chave}` não pertence mais à configuração — {motivo}")
     for secao, chaves in ESQUEMA.items():
         if secao:
             _secao(dado.get(secao), chaves, secao, nome)

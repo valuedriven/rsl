@@ -17,7 +17,7 @@ sondagem por referência, restrição às sementes, flexão dos termos,
 composição da derivação, recuperação das sementes sobre o conjunto, pré-filtro do
 casamento por termo, casamento local pelos termos da base,
 corpus da derivação, anatomia da perda, análise da sensibilidade, geração das strings, gramática do protocolo, arquivos do protocolo,
-catálogo de apoio, nomes antigos recusados e contagem dos casos não executados.
+catálogo de apoio e contagem dos casos não executados.
 
 Sem os arquivos alimentados, os casos que dependem deles não rodam: o resultado é PARCIAL,
 nunca OK.
@@ -367,7 +367,6 @@ def grupos():
         ("panorama e degradação", "avaliacao", avaliacao.panorama),
         ("panorama: resumo e falhas", "atualizacao", atualizacao.panorama_resumo_falhas),
         ("catálogo de apoio", "catalogo", catalogo.casos),
-        ("nomes antigos recusados", "nomes-antigos", nomes_antigos.casos),
         ("mensagem da recusa de uso", "nomes-antigos", nomes_antigos.mensagens_de_uso),
         ("nome do papel declarado uma vez", "nomes-antigos", nomes_antigos.papel_sem_literal),
         ("garantia por construção da interface de comando", "interface", interface.casos),

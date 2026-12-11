@@ -19,11 +19,11 @@ pré-condição.
 
 ## 2. Configuração e coerência
 
-- [ ] 2.1 Tirar de `config.py` a tabela de chaves retiradas, o mapa das seções que mudaram e
+- [x] 2.1 Tirar de `config.py` a tabela de chaves retiradas, o mapa das seções que mudaram e
       o caso da chave `protocolo` em texto; tirar da conferência de caminho literal os padrões
       de seção retirada (decisão 1). Demonstrar no autoteste que uma chave antiga de cada
       nível (raiz, seção, chave) reprova com CONFIGURACAO como desconhecida.
-- [ ] 2.2 Tirar o autoteste dos nomes antigos de comando e os casos de recusa desligada de
+- [x] 2.2 Tirar o autoteste dos nomes antigos de comando e os casos de recusa desligada de
       configuração. Rodar o autoteste e commitar o bloco.
 
 ## 3. Esquemas e registros

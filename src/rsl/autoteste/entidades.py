@@ -23,7 +23,7 @@ from .fontes import com_fonte, fonte_de
 def caminho_literal(ctx, g):
     """O caminho resolvido de uma chave, escrito em arquivo versionado, reprova nomeando
     arquivo, linha e chave; o mesmo com marcador (`<base>`, `{base}`, `*`) reprova pela chave;
-    o caminho de chave de seção retirada reprova pela chave que a substituiu; a chave citada, o
+    a chave citada, o
     `config.toml` e as changes ficam fora, e caminho fora das pastas, caminho sem chave ou
     endereço não reprovam.
     O caminho do caso não é o do projeto: a chave é apontada para um nome de ensaio."""
@@ -36,8 +36,6 @@ def caminho_literal(ctx, g):
     perda = f"{cfg.valor('saidas.pasta')}/{cfg.valor('saidas.perda')}".replace("{base}",
                                                                               "<base>")
     formas = [perda.replace("<base>", forma) for forma in ("<base>", "{base}", "*")]
-    retirada = "analise.sensibilidade".replace(".", "/")
-    amostra = f"{retirada}_<base>.toml"
     endereco = "https://exemplo.org/" + cfg.valor("relato.protocolo")
     with tempfile.TemporaryDirectory() as tmp:
         raiz = pathlib.Path(tmp)
@@ -47,16 +45,13 @@ def caminho_literal(ctx, g):
         (raiz / "b.md").write_text("ver `[protocolo] guia` para o guia\n", encoding="utf-8")
         (raiz / "m.md").write_text(
             "\n".join(f"a perda em `{forma}`" for forma in formas) + "\n", encoding="utf-8")
-        (raiz / "r.md").write_text(
-            f"a amostra em `{amostra}`\n"
-            f"e a antiga em `{retirada}.toml`\n", encoding="utf-8")
         (raiz / "n.md").write_text(
             f"código em `src/rsl/busca/`, protocolo em `{endereco}` e arquivo sem chave em "
             f"`{cfg.valor('temporarios.pasta')}/sem_chave.csv`\n", encoding="utf-8")
         (raiz / cfg.nome).write_text(f"guia = {ensaio}\n", encoding="utf-8")
         (raiz / "openspec" / "changes").mkdir(parents=True)
         (raiz / "openspec" / "changes" / "c.md").write_text(f"{ensaio}\n", encoding="utf-8")
-        arquivos = ["a.md", "b.md", "m.md", "r.md", "n.md", cfg.nome,
+        arquivos = ["a.md", "b.md", "m.md", "n.md", cfg.nome,
                     "openspec/changes/c.md"]
         achados = CO.problemas_caminho_literal(cfg, d, arquivos=arquivos)
         desligada = CO.problemas_caminho_literal(cfg, d, ligada=False, arquivos=arquivos)
@@ -68,18 +63,14 @@ def caminho_literal(ctx, g):
             "`*`), nomeando a chave da saída",
             all(any(f"m.md:{n}:" in t and "`[saidas] perda`" in t for t in textos)
                 for n in (1, 2, 3)), f"{textos}")
-    g.testa("caminho literal: o caminho de chave de seção retirada reprova com e sem marcador, "
-            "nomeando a chave que a substituiu",
-            all(any(f"r.md:{n}:" in t and "`[execucao] sensibilidade`" in t for t in textos)
-                for n in (1, 2)), f"{textos}")
     g.testa("caminho literal: a chave citada, o `config.toml` e as changes não reprovam",
             all(t.split(":")[0] not in ("b.md", cfg.nome, "openspec/changes/c.md")
                 for t in textos), f"{textos}")
     g.testa("caminho literal: caminho fora das pastas de seção, caminho sem chave e endereço "
             "com esquema não reprovam", not any(t.startswith("n.md:") for t in textos),
             f"{textos}")
-    g.testa("caminho literal: com a conferência desligada, o caminho literal, o do marcador e "
-            "o da pasta retirada passariam (os casos falhariam)", desligada == [],
+    g.testa("caminho literal: com a conferência desligada, o caminho literal e o do "
+            "marcador passariam (os casos falhariam)", desligada == [],
             f"{desligada}")
     # Chave nova: o conjunto deriva do esquema, então acrescentar a chave à cópia basta para a
     # conferência reprovar o caminho dela, sem que a conferência seja alterada.
