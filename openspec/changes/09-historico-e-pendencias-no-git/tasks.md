@@ -5,8 +5,8 @@ não é pré-condição.
 
 ## 1. Preparação
 
-- [ ] 1.1 Branch `09-historico-e-pendencias-no-git` e worktree `../rsl-historico`, a partir do
-      `main` (`OPENCODE.md`, "Git das changes"). Aprovar o `autoteste executar` como linha de
+- [x] 1.1 Branch `09-historico-e-pendencias-no-git` e worktree `../rsl-historico`, a partir do
+      `main` (`OPENCODE.md`, "Git das changes"). Aprovar o `projeto validar --autoteste` como linha de
       base e refazer, com `grep`, o inventário do Contexto do design no código que a 06
       deixou.
 
