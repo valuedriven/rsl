@@ -25,6 +25,7 @@ from ..termos import esquema as TE
 from ..erros import FonteExterna
 from ..markdown import normaliza
 from ..saida import Saida
+from ..termos import consistencia as CN
 from ..termos import registro as R
 from ..termos.planejamento import automaticos, manuais
 from ..integracoes import tematres as TM
@@ -633,19 +634,17 @@ def classificacao(ctx, g):
             and any("validação incompleta" in x and repr(termo) in x
                     and "não há `aceite_ReT = true` + `descritor`" in x
                     for x in relatos(ctx_i, ctx_i.protocolo())), f"{cod.name} {msgs[:2]}")
-    from ..coerencia import validacao_completa                      # noqa: PLC0415
+    from ..termos.consistencia import validacao_completa            # noqa: PLC0415
     g.testa("validação completa só com aceite em todo termo do quadro",
             validacao_completa(d, base) and not validacao_completa(d, None)
             and not validacao_completa(d, [x for x in base if R.chave_de(x) !=
                                            R.chave_de(ident)] + [ident]))
     original = validacao_completa
-    import importlib                                                # noqa: PLC0415
-    co = importlib.import_module("rsl.coerencia")
-    co.validacao_completa = lambda dd, tt: True
+    CN.validacao_completa = lambda dd, tt: True
     try:
         cod_d, msgs_d = resultado(lambda: com()(movido))
     finally:
-        co.validacao_completa = original
+        CN.validacao_completa = original
     g.testa("com a condição de validação completa desligada, o termo sem aceite reprova "
             "(o caso da validação incompleta falharia)",
             any("não há `aceite_ReT = true` + `descritor`" in m for m in msgs_d), f"{msgs_d[:1]}")
@@ -730,12 +729,12 @@ def classificacao(ctx, g):
                 and termo not in plano.linhas[fid][idioma][rel]
                 and any("retirar" in x and "duplicata de" in x for x in plano.aplicaveis),
                 f"{plano.linhas[fid][outro][desc]} / {plano.linhas[fid][idioma][rel]}")
-        original_prio = Q.PRIORIDADE_LINHA
-        Q.PRIORIDADE_LINHA = {k: -v for k, v in original_prio.items()}
+        original_prio = CN.PRIORIDADE_LINHA
+        CN.PRIORIDADE_LINHA = {k: -v for k, v in original_prio.items()}
         try:
             invertida = Q._retiradas(fd, d_dup["idiomas"])
         finally:
-            Q.PRIORIDADE_LINHA = original_prio
+            CN.PRIORIDADE_LINHA = original_prio
         g.testa("precedência desligada: com a linha invertida, a ocorrência nativa de "
                 "'Termos sinônimos ou relacionados' sobreviveria (o caso falharia)",
                 any(s[2] == termo and s[0] == idioma and s[1] == rel
@@ -753,12 +752,12 @@ def classificacao(ctx, g):
                 "que só difere no acento não é retirada",
                 not any(x[2] in (acentuada, sem_acento) for par in ret for x in par),
                 f"{ret}")
-        original_mf = CO.mesma_forma
-        CO.mesma_forma = lambda a, ia, b, ib: CO.normaliza(a) == CO.normaliza(b)
+        original_mf = CN.mesma_forma
+        CN.mesma_forma = lambda a, ia, b, ib: normaliza(a) == normaliza(b)
         try:
             sem_acento_ret = Q._retiradas(fd, d_dup["idiomas"])
         finally:
-            CO.mesma_forma = original_mf
+            CN.mesma_forma = original_mf
         g.testa("acento ignorado: com a comparação sem acento entre idiomas, a grafia que "
                 "só difere no acento seria retirada (o caso falharia)",
                 any(x[2] in (acentuada, sem_acento) for par in sem_acento_ret for x in par),
@@ -786,7 +785,7 @@ def classificacao(ctx, g):
                 and (cad_pt, idioma, livre) not in removidas_cad
                 and sum(r[2] in (cad_pt, cad_es) for _, r in ret_cad) == 1,
                 f"{ret_cad}")
-        probs_cad = [str(x) for x in CO.problemas_duplicata(d_cad) if "corrente" in str(x)]
+        probs_cad = [str(x) for x in CN.problemas_duplicata(d_cad) if "corrente" in str(x)]
         g.testa("duplicata: na cadeia, a detecção relata a intermediária só com a ponta da "
                 "mesma forma, sem arrastar a forma distinta da outra ponta",
                 len(probs_cad) == 1 and probs_cad[0].count(repr(cad_pt)) == 1,
@@ -805,7 +804,7 @@ def classificacao(ctx, g):
 
             for a in range(n_):
                 for b in range(a + 1, n_):
-                    if CO.mesma_forma(ocorrencias_[a][2], ocorrencias_[a][0],
+                    if CN.mesma_forma(ocorrencias_[a][2], ocorrencias_[a][0],
                                       ocorrencias_[b][2], ocorrencias_[b][0]):
                         ra, rb = raiz(a), raiz(b)
                         if ra != rb:
@@ -823,12 +822,12 @@ def classificacao(ctx, g):
                               [ocorrencias_[k] for k in idxs if k != sob]))
             return saida
 
-        original_grupos = CO.grupos_duplicata
-        CO.grupos_duplicata = _uniao
+        original_grupos = CN.grupos_duplicata
+        CN.grupos_duplicata = _uniao
         try:
             ret_uniao = Q._retiradas(fc, d_cad["idiomas"])
         finally:
-            CO.grupos_duplicata = original_grupos
+            CN.grupos_duplicata = original_grupos
         g.testa("cadeia desligada: com o agrupamento por união, a intermediária arrastaria a "
                 "forma distinta da outra ponta (o caso falharia)",
                 sum(r[2] in (cad_pt, cad_es) for _, r in ret_uniao) == 2,
@@ -880,7 +879,6 @@ def estruturais(ctx, g):
     # Pareamento entre idiomas, sobre cópias do quadro em memória: a mesma grafia em
     # linhas diferentes é relatada; a grafia que só difere no acento (taxonomia pt,
     # taxonomía es) é outra forma e não é relatada.
-    from .. import coerencia as CO                                  # noqa: PLC0415
     nativa, outra = d["idiomas"][0], d["idiomas"][-1]
     livre, rel = R_LIVRE.interno, R_RELACIONADOS.interno
 
@@ -890,22 +888,22 @@ def estruturais(ctx, g):
         fc["linhas"][nativa][livre] = fc["linhas"][nativa][livre] + [forma_nativa]
         fc["linhas"][outra][rel] = fc["linhas"][outra][rel] + [forma_outra]
         return dc
-    iguais = CO.formas_entre_idiomas(com_par("forma do autoteste", "forma do autoteste"))
+    iguais = CN.formas_entre_idiomas(com_par("forma do autoteste", "forma do autoteste"))
     g.testa("conferência entre idiomas: a mesma grafia em linhas diferentes é relatada, com "
             "a grafia e a linha de cada idioma",
             any("'forma do autoteste'" in x and R_LIVRE.texto in x
                 and R_RELACIONADOS.texto in x for x in iguais), f"{iguais}")
-    acentos = CO.formas_entre_idiomas(com_par("taxonomia do autoteste",
+    acentos = CN.formas_entre_idiomas(com_par("taxonomia do autoteste",
                                               "taxonomía do autoteste"))
     g.testa("conferência entre idiomas: a grafia que só difere no acento é outra forma, e "
             "não é relatada",
             not any("autoteste" in x for x in acentos), f"{acentos}")
-    original = CO.grafia_entre_idiomas
-    CO.grafia_entre_idiomas = normaliza
+    original = CN.grafia_entre_idiomas
+    CN.grafia_entre_idiomas = normaliza
     try:
-        sem = CO.formas_entre_idiomas(com_par("taxonomia do autoteste", "taxonomía do autoteste"))
+        sem = CN.formas_entre_idiomas(com_par("taxonomia do autoteste", "taxonomía do autoteste"))
     finally:
-        CO.grafia_entre_idiomas = original
+        CN.grafia_entre_idiomas = original
     g.testa("comparando sem os acentos, a grafia com acento diferente seria relatada (o caso "
             "falharia)", any("autoteste" in x for x in sem), f"{sem}")
     juntos = [x for x in linhas if "fatores de rendimento escolar" in x
@@ -1097,7 +1095,7 @@ def relato_da_classificacao(ctx, g):
     def sem_a_regra(ctx_, d_):
         D.aceitos_sem_recomendacao = lambda tabelas: set()
         try:
-            return CO.relatos_classificacao(ctx_, d_)
+            return CN.relatos_classificacao(ctx_, d_)
         finally:
             D.aceitos_sem_recomendacao = original
     g.testa("um dos comandos com regra diferente diverge do outro, e a comparação o acusa "
@@ -1989,14 +1987,13 @@ def comando(ctx, g):
 
     # Duplicata: `termos buscar --gravar` é travado sem requisição; `termos validar --gravar`
     # retira a duplicata mesmo com a etapa 1 reprovada só por ela, e revalida.
-    from .. import coerencia as CO                                  # noqa: PLC0415
     outro = next((i for i in d["idiomas"] if i != idioma), None)
     if outro:
         texto_dup = DP.edita_celula(DP.dados(ctx), f["id"], livre, outro,
                                     lambda c: c + [termo])
         d_dup = DP.com_dados(ctx, texto_dup).protocolo()
         probs = V.consistencia_do_quadro(d_dup)
-        if not any(CO.MARCA_DUPLICATA in str(x) for x in probs):
+        if not any(CN.MARCA_DUPLICATA in str(x) for x in probs):
             g.falha("duplicata: a cópia do protocolo não criou a duplicata")
         else:
             with tempfile.TemporaryDirectory() as tmp:
@@ -2747,7 +2744,6 @@ def padronizacao_aplicada(ctx, g):
     # O termo com hífen é um termo único (decisão de 2026-12-07): nem repete a grafia com
     # espaço nem as palavras que o compõem; `termos padronizar` não retira nenhum deles, e a
     # diferença de hífen fica no Bloco 1 como proposta.
-    from .. import coerencia as CO                                  # noqa: PLC0415
     from ..markdown import normaliza as normaliza_geral             # noqa: PLC0415
 
     def quadro_h(termos):
@@ -2760,19 +2756,19 @@ def padronizacao_aplicada(ctx, g):
         dh = quadro_h(["ensino-aprendizagem", "ensino aprendizagem", "didática"])
         dp_ = quadro_h(["ensino-aprendizagem", "ensino", "aprendizagem"])
         ph, pp = P.plano(dh, [], {}), P.plano(dp_, [], {})
-        return (not CO.problemas_repeticao(dh) and not ph.aplicaveis
-                and not CO.problemas_repeticao(dp_) and not pp.aplicaveis
+        return (not CN.problemas_repeticao(dh) and not ph.aplicaveis
+                and not CN.problemas_repeticao(dp_) and not pp.aplicaveis
                 and not P.propostas(dp_, {})
                 and any("hífen" in x for x in P.propostas(dh, {})))
     g.testa("termo com hífen é termo único: `ensino-aprendizagem` não repete `ensino "
             "aprendizagem` nem `ensino` e `aprendizagem`; nada é retirado, e o hífen fica como "
             "proposta no Bloco 1", avalia_h())
-    original_nt = CO.normaliza_termo
-    CO.normaliza_termo = normaliza_geral
+    original_nt = CN.normaliza_termo
+    CN.normaliza_termo = normaliza_geral
     try:
         sem_regra = avalia_h()
     finally:
-        CO.normaliza_termo = original_nt
+        CN.normaliza_termo = original_nt
     g.testa("hífen tratado como espaço: a grafia com espaço seria repetição e retirada (o caso "
             "falharia)", not sem_regra)
 

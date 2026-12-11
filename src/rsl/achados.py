@@ -4,7 +4,7 @@ ao fim de cada bloco; o tipo fora da tabela e fora de `SEM_ACAO` é recusado na 
 achado, de modo que um tipo novo não nasce sem decisão sobre a sua orientação.
 """
 
-from .saida import Saida
+from .saida import Saida, mais_grave
 
 CLASSIFICACAO = "classificacao"
 FLEXAO_ORFA = "flexao_orfa"
@@ -98,6 +98,14 @@ class Problema(Achado):
         obj = super().__new__(cls, texto, tipo, sigla)
         obj.codigo = Saida(codigo)
         return obj
+
+
+class Resultado(list):
+    """Lista de problemas; vazia = documento coerente. `codigo`: o mais grave."""
+
+    @property
+    def codigo(self):
+        return mais_grave(*(p.codigo for p in self)) if self else Saida.OK
 
 
 def orientacao(achados, tabela=None, cfg=None):

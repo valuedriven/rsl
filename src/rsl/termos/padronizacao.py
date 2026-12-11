@@ -19,7 +19,7 @@ Por QT e idioma, sobre todas as linhas do quadro:
   (adaptador e procedimento), e conferido por `protocolo validar`.
 
 A fase também lista a forma igual entre idiomas em linhas diferentes (conferência lexical de
-`coerencia.grupos_forma_entre_idiomas`). A proposta de termo com `recusa_padronizacao` no
+`consistencia.grupos_forma_entre_idiomas`). A proposta de termo com `recusa_padronizacao` no
 registro não é listada nem aplicada, e entra na contagem do resumo. Tudo é proposta: nada
 reprova e nada é gravado.
 
@@ -33,6 +33,7 @@ import itertools
 from dataclasses import dataclass, field
 
 from ..dominio.controle_terminologico import LINHAS_CT, R_DESCRITORES
+from . import consistencia as C
 from . import esquema as TE
 from ..dominio.termos import PARADAS, Indecidivel, formas
 from ..markdown import normaliza_termo
@@ -189,7 +190,6 @@ def _recusado(chaves, fid, idioma, termo):
 # ------------------------------------------------------------------------------- fase
 def _achados(d, excecoes, chaves):
     """[(achado, recusado)] das propostas, contando as suprimidas pela recusa."""
-    from ..coerencia import grupos_forma_entre_idiomas                 # noqa: PLC0415
     saida = []
 
     def acha(f, idioma, termo, texto):
@@ -230,7 +230,7 @@ def _achados(d, excecoes, chaves):
                                    f"próprio); corrigir com `termos padronizar --gravar`, ou "
                                    f"recusar a padronização no registro")
     cts = {f["ct"]: f for f in d["tabelas"]}
-    for f, forma, ocorrencias in grupos_forma_entre_idiomas(d):
+    for f, forma, ocorrencias in C.grupos_forma_entre_idiomas(d):
         recusado = any(_recusado(chaves, f["id"], i, termo) for i, _, termo in ocorrencias)
         detalhe = "; ".join(ocorrencias_texto(i, c, termo) for i, c, termo in ocorrencias)
         saida.append(({"fid": f["id"], "ct": f["ct"], "idioma": None, "termo": None,

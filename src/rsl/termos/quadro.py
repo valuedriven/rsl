@@ -39,16 +39,11 @@ import copy
 from dataclasses import dataclass, field
 
 from .. import arquivos as A
-from ..dominio.controle_terminologico import (LINHAS, R_DESCRITORES, R_LIVRE,
-                                              R_RELACIONADOS, lingua_nativa)
+from ..dominio.controle_terminologico import LINHAS, R_DESCRITORES, lingua_nativa
 from ..markdown import normaliza_termo
+from . import consistencia as C
 from . import registro as R
 from .decisao import ROTULO, linha_da_tabela
-
-PRIORIDADE_LINHA = {R_DESCRITORES.interno: 0,
-                    R_RELACIONADOS.interno: 1,
-                    R_LIVRE.interno: 2}
-
 
 @dataclass
 class Plano:
@@ -81,28 +76,26 @@ def ja_no_mesmo_ct(ja, f):
 
 def duplicata(d, fid, idioma, termo):
     """A forma `termo`, no `idioma`, já consta de outra célula do QT `fid`: regra de
-    `coerencia.mesma_forma` (normaliza_termoção dentro do idioma, acento preservado entre idiomas).
+    `consistencia.mesma_forma` (normaliza_termoção dentro do idioma, acento preservado entre idiomas).
     Nomeada para que o autoteste a troque e prove que o caso falharia sem ela."""
-    from ..coerencia import mesma_forma                            # noqa: PLC0415
     f = next((x for x in d["tabelas"] if x["id"] == fid), None)
     if f is None:
         return False
-    return any(mesma_forma(termo, idioma, x, i)
+    return any(C.mesma_forma(termo, idioma, x, i)
                for i in d["idiomas"] for c in LINHAS for x in f["linhas"][i][c])
 
 
 def _retiradas(f, idiomas):
     """[(sobrevivente, retirada)] das duplicatas do QT `f`, cada ocorrência como
-    (idioma, linha, termo). O agrupamento é `coerencia.grupos_duplicata` (par a par): o
-    sobrevivente é o da precedência `PRIORIDADE_LINHA`, e, dentro da linha, o idioma nativo
-    antes dos demais; no empate, a primeira ocorrência. Uma ocorrência intermediária não une
+    (idioma, linha, termo). O agrupamento é `consistencia.grupos_duplicata` (par a par): o
+    sobrevivente é o da precedência `consistencia.PRIORIDADE_LINHA`, e, dentro da linha, o
+    idioma nativo antes dos demais; no empate, a primeira ocorrência. Uma ocorrência intermediária não une
     duas formas distintas que só ela liga."""
-    from ..coerencia import grupos_duplicata                    # noqa: PLC0415
     nativa = lingua_nativa(idiomas)
     ocorrencias = [(i, c, termo) for i in idiomas for c in LINHAS
                    for termo in f["linhas"][i][c]]
     return [(sobrevive, retirada)
-            for sobrevive, retiradas in grupos_duplicata(ocorrencias, PRIORIDADE_LINHA, nativa)
+            for sobrevive, retiradas in C.grupos_duplicata(ocorrencias, C.PRIORIDADE_LINHA, nativa)
             for retirada in retiradas]
 
 

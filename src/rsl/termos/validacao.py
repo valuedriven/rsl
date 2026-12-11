@@ -60,10 +60,12 @@ import datetime
 from ..dominio.controle_terminologico import (LINHAS, LINHAS_CT, R_DESCRITORES, R_LIVRE,
                                               R_RELACIONADOS, SEM_EQUIVALENTE,
                                               lingua_nativa)
+from ..achados import Problema, Resultado
 from ..config import relativo
 from ..erros import FonteExterna, ProtocoloInvalido, Uso
 from ..markdown import normaliza_termo
 from ..saida import Saida, imprime_json
+from . import consistencia as C
 from . import idiomas
 from . import manifesto as M
 from . import padronizacao as P
@@ -137,10 +139,9 @@ def consulta_pendentes(d, tabelas, rede, grava, emite=print, parada=True,
 # --------------------------------------------------------------- fase 1: consistência
 def consistencia(ctx, d):
     """Problemas da fase 1: as regras de `protocolo validar --termos` sobre o quadro e o registro
-    (`coerencia.problemas_classificacao`) e a atribuição única do quadro."""
-    from ..coerencia import Problema, Resultado, problemas_classificacao  # noqa: PLC0415
+    (`consistencia.problemas_classificacao`) e a atribuição única do quadro."""
     from ..geracao import problemas_atribuicao                      # noqa: PLC0415
-    return Resultado(list(problemas_classificacao(ctx, d)) +
+    return Resultado(list(C.problemas_classificacao(ctx, d)) +
                      [Problema(x) for x in problemas_atribuicao(d)])
 
 
@@ -179,10 +180,8 @@ def consistencia_do_quadro(d):
     `termos validar --gravar` exige sem duplicata. A trava da etapa 2 é mais ampla
     (`pendencias12`): além desta, a célula pendente de idioma, a proposta de padronização sem
     recusa e a dessincronia do registro."""
-    from ..coerencia import (Problema, Resultado, problemas_duplicata,  # noqa: PLC0415
-                             problemas_repeticao)
     from ..geracao import problemas_atribuicao                      # noqa: PLC0415
-    return Resultado(list(problemas_repeticao(d)) + list(problemas_duplicata(d)) +
+    return Resultado(list(C.problemas_repeticao(d)) + list(C.problemas_duplicata(d)) +
                      [Problema(x) for x in problemas_atribuicao(d)])
 
 
@@ -584,7 +583,6 @@ def listagem(ctx, d, tabelas, emite=print, gravou=False, fase3=None, aplicadas=N
     gravação do protocolo ou None). `travado`: o `termos buscar --gravar` parou na etapa 1.
     `fase3`: [(faceta, nó, idioma, texto)] dos candidatos em outros idiomas da execução.
     `regravadas`: com `--gravar`, quantas STRs foram regravadas."""
-    from ..coerencia import divergencias_estritas, validacao_completa  # noqa: PLC0415
     caminho = relativo(ctx.config.caminho("execucao.consultas"))
     aguardando = pendentes(d, tabelas)
     sem_aceite = [t for t in tabelas if R.consultado(t) and not R.decidido(t)
@@ -673,8 +671,8 @@ def listagem(ctx, d, tabelas, emite=print, gravou=False, fase3=None, aplicadas=N
         arv.poe(None, None, None,
                 "etapa 2 não executada: o `--gravar` aguarda a decisão do ReT sobre as "
                 "pendências da etapa 1. Nenhuma requisição foi feita, e nada foi gravado")
-    if not validacao_completa(d, tabelas):
-        n = len(divergencias_estritas(d, tabelas))
+    if not C.validacao_completa(d, tabelas):
+        n = len(C.divergencias_estritas(d, tabelas))
         if n:
             arv.poe(None, None, None,
                     f"{n} divergência(s) da linha \"Descritores correspondentes\" só "
@@ -691,11 +689,10 @@ def listagem(ctx, d, tabelas, emite=print, gravou=False, fase3=None, aplicadas=N
 
 def secao_classificacao(ctx, d, emite=print, relata=None):
     """Relato da classificação, depois dos blocos de verificação: as mesmas divergências que
-    `protocolo validar --termos` relata (`relatos_classificacao`), sem reprovar e sem gravar. Sempre
+    `protocolo validar --termos` relata (`consistencia.relatos_classificacao`), sem reprovar e sem gravar. Sempre
     aparece; a vazia traz "— sem ocorrências". Não altera o "Nada pendente" dos blocos."""
     from ..achados import imprime_orientacao                        # noqa: PLC0415
-    from ..coerencia import relatos_classificacao                   # noqa: PLC0415
-    relatos = (relata or relatos_classificacao)(ctx, d)
+    relatos = (relata or C.relatos_classificacao)(ctx, d)
     emite("RELATO DA CLASSIFICAÇÃO (não reprova):" + ("" if relatos else " — sem ocorrências"))
     for x in relatos:
         emite(f"  - {x}")
@@ -1033,7 +1030,6 @@ def _inclusoes(d, coletados):
     """[(faceta, idioma, linha, forma)] dos candidatos mais próximos que não recriam
     duplicata, uma inclusão por célula pendente. Sem candidato seguro, a célula continua
     pendente."""
-    from ..coerencia import mesma_forma                               # noqa: PLC0415
     from .padronizacao import caixa_baixa as _baixa                  # noqa: PLC0415
     por_celula = {}
     for x in coletados:
@@ -1047,7 +1043,7 @@ def _inclusoes(d, coletados):
             forma = _baixa(x["cand"]["rotulo"])
             if Q.duplicata(d, fid, i, forma):
                 continue
-            if any(mesma_forma(forma, i, t, j) for j, t in adicionados):
+            if any(C.mesma_forma(forma, i, t, j) for j, t in adicionados):
                 continue
             adicionados.append((i, forma))
             saida.append((fid, i, c, forma))
