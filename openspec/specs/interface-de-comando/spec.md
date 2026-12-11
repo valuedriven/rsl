@@ -1020,7 +1020,7 @@ conter nome de comando; o marcador de início dos resultados registrados no `son
 reprovar com DADOS.
 
 #### Scenario: Aresta com comando retirado
-- **WHEN** uma aresta de regeneração de `gestao/avaliacao.toml` traz `comando = "base gerar"`
+- **WHEN** uma aresta de regeneração de `[gestao] avaliacao` traz `comando = "base gerar"`
 - **THEN** a leitura do grafo reprova, nomeando a aresta e o comando
 
 #### Scenario: Marcador antigo das sondagens
