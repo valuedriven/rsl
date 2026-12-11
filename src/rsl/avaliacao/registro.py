@@ -329,7 +329,7 @@ def _medida_coerencia_expressoes(ctx):
 
 def _medida_contagens(ctx):
     from ..busca import Busca
-    from ..busca.registro import carrega_consultas
+    from ..busca.registro import caminho_do_registro, carrega_consultas
     b = Busca(ctx)
     _, validas = carrega_consultas(b, exigir=False)
     por_base = {}
@@ -353,9 +353,8 @@ def _medida_contagens(ctx):
                     + "; ".join(f"{s} {e} ({m})" for s, e, m in defasadas))
     return Medida(valor=por_base, limiar=None,
                   origem="registro das execuções (o `execucoes.toml` de cada pasta de base)",
-                  data=max((_data_de_arquivo(
-                      ctx.config.raiz / ctx.config.arquivo_da_base(x["sigla"], "execucoes"))
-                      for x in b.d["bases"]), default=""),
+                  data=max((_data_de_arquivo(caminho_do_registro(ctx.config, x["sigla"]))
+                            for x in b.d["bases"]), default=""),
                   estado="defasado" if defasadas else "medido", detalhe=detalhe)
 
 

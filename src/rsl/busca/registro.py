@@ -1,21 +1,38 @@
-"""Consultas registradas: leitura do registro de execuções, coleta das exportações,
-deduplicação e recorte temporal."""
+"""O registro das execuções (`execucoes.toml` da pasta de cada base) e as consultas dele.
+
+Este módulo é o dono do registro: lê (pelo `Contexto`), grava, confere e define o vocabulário
+(status e estado da execução), os predicados (execução vazia, versão ativa) e os caminhos (o
+do registro e o do cache da exportação). Nenhum outro módulo os remonta. Também reúne a coleta
+das exportações, a deduplicação e o recorte temporal.
+
+O arquivo de uma base tem a raiz `[[execucoes]]`: a pasta identifica a base, e o arquivo não
+repete o nível `bases.BDn` nem o campo `base`. A consulta (`texto`) vai em string literal,
+sem escape, e a gravação troca só o trecho que mudou: o resto do arquivo fica igual byte a
+byte. Só a reordenação de entradas já gravadas grava o documento inteiro na forma do
+escritor; em qualquer caso o texto gravado é relido e conferido contra o dado antes de ir ao
+arquivo.
+"""
 
 import datetime
 import hashlib
 import json
+import pathlib
 import re
 
+from .. import arquivos as A
+from .. import adaptadores as AD
 from ..dominio.expressoes import PAPEL_CONTROLE
 from ..config import relativo
 from ..dados import CMD_IMPORTAR
 from ..erros import DadosInvalidos, Reprovado
 from ..markdown import normaliza
 from ..adaptadores import arquivo as nome_do_arquivo, le_exportacao
-from .registro_toml import grava as grava_toml, le as le_toml
 
+# Vocabulário da execução: o status e o estado gravados. O nome por extenso fica aqui e nos
+# textos de mensagem; o resto do código usa estas constantes.
 STATUS_VALIDOS = ("valida", "divergente_justificada")
-ESTADOS = ("ativa", "vencido", "expurgada")
+ATIVA, VENCIDO, EXPURGADA = "ativa", "vencido", "expurgada"
+ESTADOS = (ATIVA, VENCIDO, EXPURGADA)
 
 
 # Indicação de quem obtém a exportação do cache.
@@ -32,7 +49,13 @@ def exportacao(cfg, c):
     if not ident:
         raise DadosInvalidos(f"execução {c.get('id') or '?'} sem identificador: reimporte-a "
                              f"com  {CMD_IMPORTAR}")
-    return cfg.caminho("temporarios.execucoes") / str(c.get("base") or "") / f"{ident}.ris"
+    return caminho_do_cache(cfg, c.get("base"), ident)
+
+
+def caminho_do_cache(cfg, sigla, identificador):
+    """O cache da exportação de uma execução: `<[temporarios] execucoes>/<sigla>/<identificador>.ris`.
+    O único ponto que monta esse caminho."""
+    return cfg.caminho("temporarios.execucoes") / str(sigla or "") / f"{identificador}.ris"
 
 
 def falta_exportacao(caminho, execucao):
@@ -53,9 +76,11 @@ def exige_exportacao(c):
 def vazia(c):
     """A execução de retorno zero: sem exportação e sem coleção no Zotero (design, decisão 1).
 
-    É o único predicado do caso vazio: `registros_lidos` zero. Nenhuma marca nova entra no
-    registro das execuções."""
-    return int(c.get("registros_lidos") or 0) == 0
+    É o único predicado do caso vazio: `registros_lidos` inteiro e zero. O valor que não é
+    inteiro não é vazia: a conferência (`problemas_registro`) o reprova antes de qualquer
+    leitor depender dele. Nenhuma marca nova entra no registro das execuções."""
+    lidos = c.get("registros_lidos")
+    return isinstance(lidos, int) and not isinstance(lidos, bool) and lidos == 0
 
 
 def registros_da_consulta(c, memo=None):
@@ -77,7 +102,7 @@ def estado_gravado(e):
     transição (design, decisão 6)."""
     estado = normaliza(e.get("estado"))
     if estado == "nao executado":
-        return "vencido"
+        return VENCIDO
     return estado or None
 
 
@@ -133,7 +158,7 @@ def versao_ativa(consultas):
     em `sem_ativa`."""
     grupos, expurgadas = {}, []
     for c in consultas:
-        if c.get("estado") == "expurgada":
+        if c.get("estado") == EXPURGADA:
             expurgadas.append(c)
             continue
         grupos.setdefault((c.get("base"), c.get("expressao")), []).append(c)
@@ -196,46 +221,60 @@ def recalcula_par(dado, bd, expressao):
     consultas = [_consulta(None, bd, nome, e) for e in entradas]
     ativas, vencidas, _, _ = versao_ativa(consultas)
     for c in ativas:
-        por_execucao[c["execucao"]]["estado"] = "ativa"
+        por_execucao[c["execucao"]]["estado"] = ATIVA
     for c in vencidas:
-        por_execucao[c["execucao"]]["estado"] = "vencido"
+        por_execucao[c["execucao"]]["estado"] = VENCIDO
     return ([por_execucao[c["execucao"]] for c in ativas],
             [por_execucao[c["execucao"]] for c in vencidas])
 
 
-def caminho_do_registro(b, sigla):
-    """O `execucoes.toml` da pasta da base `sigla`."""
-    return b.config.raiz / b.config.arquivo_da_base(sigla, "execucoes")
+def caminho_do_registro(config, sigla):
+    """O `execucoes.toml` da pasta da base `sigla`, absoluto. O único ponto que monta esse
+    caminho."""
+    return config.raiz / config.arquivo_da_base(sigla, "execucoes")
 
 
 def registros_por_base(b):
     """[(bd, sigla, caminho)] das bases do protocolo."""
-    return [(x["id"], x["sigla"], caminho_do_registro(b, x["sigla"]))
+    return [(x["id"], x["sigla"], caminho_do_registro(b.config, x["sigla"]))
             for x in b.d["bases"]]
 
 
 def existe_registro(b):
-    """Alguma base do protocolo tem `execucoes.toml`."""
-    return any(caminho.exists() for _, _, caminho in registros_por_base(b))
+    """Alguma base do protocolo tem `execucoes.toml` (no `Contexto`: o da cópia em memória
+    ou o do disco). Arquivo ilegível conta como existente: a leitura o reprova."""
+    arquivos, erros = arquivos_das_bases(b.ctx, b.d["bases"])
+    return bool(erros) or any(v is not None for v in arquivos.values())
 
 
-def arquivos_das_bases(config, bases):
+def le_texto(texto, caminho):
+    """(dado, erro): o registro lido do texto, ou já lido (dict); erro None quando legível. O
+    erro é a mensagem do leitor TOML, com o caminho relativo."""
+    if not isinstance(texto, str):
+        return texto, None
+    try:
+        return A.le_toml(texto), None
+    except A.TOMLDecodeError as e:
+        return None, f"{relativo(caminho)} ilegível: {e}"
+
+
+def arquivos_das_bases(ctx, bases):
     """({BDn: dado lido do `execucoes.toml` da base ou None}, {BDn: erro de leitura}).
 
+    A leitura é a do `Contexto` (`fonte_bruta`): o texto da cópia em memória, ou o do disco.
     A base sem arquivo entra com None e não reprova: o arquivo nasce na primeira execução
     importada. O erro é a mensagem do leitor TOML, com o caminho relativo."""
     arquivos, erros = {}, {}
     for x in bases:
-        caminho = config.raiz / config.arquivo_da_base(x["sigla"], "execucoes")
-        if not caminho.exists():
+        bruta = ctx.fonte_bruta(x["sigla"], ctx.config.fonte(x["sigla"]))
+        conteudo = ((bruta or {}).get("arquivos") or {}).get("execucoes")
+        if conteudo is None:
             arquivos[x["id"]] = None
             continue
-        lido, erro = le_toml(caminho)
+        lido, erro = le_texto(conteudo, caminho_do_registro(ctx.config, x["sigla"]))
+        arquivos[x["id"]] = None if erro else lido
         if erro:
-            arquivos[x["id"]] = None
             erros[x["id"]] = erro
-        else:
-            arquivos[x["id"]] = lido
     return arquivos, erros
 
 
@@ -253,33 +292,29 @@ def agrega_registro(arquivos, bases):
     return dado
 
 
-def le_registro_agregado(config, bases):
+def le_registro_agregado(ctx, bases):
     """A leitura agregada dos `execucoes.toml` das bases: a mesma estrutura em memória que o
     registro central dava, `{"bases": {BDn: {"base": sigla, "execucoes": [...]}}}`. A base
     sem arquivo não entra; a ausência não reprova. Arquivo ilegível ou sem a lista
     `execucoes` é DadosInvalidos."""
-    from ..config import relativo                                     # noqa: PLC0415
-    arquivos, erros = arquivos_das_bases(config, bases)
+    arquivos, erros = arquivos_das_bases(ctx, bases)
     if erros:
         raise DadosInvalidos(next(iter(erros.values())))
     for x in bases:
         lido = arquivos.get(x["id"])
         if lido is None:
             continue
+        onde = relativo(caminho_do_registro(ctx.config, x["sigla"]))
         if not isinstance(lido, dict):
-            raise DadosInvalidos(
-                f"{relativo(config.raiz / config.arquivo_da_base(x['sigla'], 'execucoes'))}: "
-                f"o registro não é um objeto TOML")
+            raise DadosInvalidos(f"{onde}: o registro não é um objeto TOML")
         if not isinstance(lido.get("execucoes"), list):
-            raise DadosInvalidos(
-                f"{relativo(config.raiz / config.arquivo_da_base(x['sigla'], 'execucoes'))}: "
-                f"sem a lista `execucoes`")
+            raise DadosInvalidos(f"{onde}: sem a lista `execucoes`")
     return agrega_registro(arquivos, bases)
 
 
 def le_registro(b):
     """O registro agregado das execuções, ou DadosInvalidos quando nenhuma base tem arquivo."""
-    dado = le_registro_agregado(b.config, b.d["bases"])
+    dado = le_registro_agregado(b.ctx, b.d["bases"])
     if not dado["bases"]:
         pastas = ", ".join(b.config.relativo(b.config.raiz / b.config.busca(x["sigla"]))
                            for x in b.d["bases"])
@@ -303,7 +338,7 @@ def grava_registro(b, dado, sigla=None):
         base = (dado.get("bases") or {}).get(x["id"])
         if base is None:
             continue
-        caminho = caminho_do_registro(b, x["sigla"])
+        caminho = caminho_do_registro(b.config, x["sigla"])
         execucoes = base.get("execucoes") or []
         if not execucoes and not caminho.exists():
             continue
@@ -573,3 +608,279 @@ def aplica_recorte(b, regs):
         print("  prosseguir, e não apenas registrar.")
     print("  Registrar os três números nas contagens da busca.")
     return dentro + sem_ano, fora
+
+
+# ----------------------------------------------------------- gravação do TOML
+def _com_literais(execucoes):
+    """Cópia das execuções com o `texto` de cada uma marcado para string literal."""
+    return [{k: (A.Literal(v) if k == "texto" and isinstance(v, str) else v)
+             for k, v in e.items()} for e in execucoes]
+
+
+def texto_do_registro(execucoes):
+    """O registro de uma base como texto TOML, na raiz `[[execucoes]]`."""
+    return A.documento({"execucoes": _com_literais(execucoes)})
+
+
+def _fim_do_bloco(cabecalhos, i, texto):
+    """Início do primeiro cabeçalho depois do `i`-ésimo que não é filho dele (ou o fim)."""
+    caminho = cabecalhos[i][0]
+    for outro, ini in cabecalhos[i + 1:]:
+        if outro[:len(caminho)] != caminho:
+            return ini
+    return len(texto)
+
+
+def _bloco(entrada):
+    return A.tabela("execucoes", entrada, multipla=True)
+
+
+def _linha_do_valor(texto, ini, fim):
+    """(início, fim) da linha inteira do valor em [ini, fim), quebra incluída."""
+    comeco = texto.rfind("\n", 0, ini) + 1
+    termino = texto.find("\n", fim)
+    return comeco, len(texto) if termino < 0 else termino + 1
+
+
+def _chaves(execucoes):
+    """Os `id` das entradas, se únicos e presentes em todas; senão, None."""
+    ids = [e.get("id") if isinstance(e, dict) else None for e in execucoes]
+    return ids if None not in ids and len(set(ids)) == len(ids) else None
+
+
+def _por_bloco(antigo, novo):
+    """O texto antigo com só os trechos que mudaram trocados: bloco de entrada alterada,
+    entrada retirada e entradas novas ao fim do arquivo. None se a mudança reordena entradas
+    já gravadas (nenhum comando faz isso): aí se grava o documento inteiro."""
+    velho = A.le_toml(antigo).get("execucoes") or []
+    heads = A.cabecalhos(antigo)
+    indices = {c: n for n, (c, _) in enumerate(heads)}
+    valores = A.localiza(antigo)
+    trocas = []                                  # (início, fim, texto novo)
+
+    def bloco_de(caminho):
+        n = indices[caminho]
+        return heads[n][1], _fim_do_bloco(heads, n, antigo)
+
+    ids_v, ids_n = _chaves(velho), _chaves(novo)
+    if ids_v is None or ids_n is None:
+        return None
+    ficam = [i for i in ids_n if i in ids_v]
+    if ficam != [i for i in ids_v if i in ids_n] or \
+            ids_n[:len(ficam)] != ficam:     # reordenação, ou nova no meio
+        return None
+    pos_v = {i: k for k, i in enumerate(ids_v)}
+    for i in ids_v:
+        if i not in ids_n:
+            trocas.append((*bloco_de(("execucoes", pos_v[i])), ""))
+    for e in novo[:len(ficam)]:
+        k = pos_v[e["id"]]
+        if e != velho[k]:
+            ini, fim = bloco_de(("execucoes", k))
+            branco = "\n" if antigo[ini:fim].endswith("\n\n") else ""
+            trocas.append((ini, fim, _bloco(e) + branco))
+    acrescentar = [_bloco(e) for e in novo[len(ficam):]]
+    if acrescentar:
+        if velho:
+            pos = bloco_de(("execucoes", len(velho) - 1))[1]
+        else:
+            # O arquivo sem entrada traz `execucoes = []`: a linha sai, e as tabelas entram
+            # no fim do arquivo.
+            if ("execucoes",) in valores:
+                trocas.append((*_linha_do_valor(antigo, *valores[("execucoes",)]), ""))
+            pos = len(antigo)
+        trocas.append(_insercao(antigo, pos, acrescentar))
+    texto = antigo
+    # De trás para frente, para que a posição de um trecho não mude a dos anteriores; no
+    # mesmo ponto, a inserção (fim == início) entra depois da troca que começa ali.
+    for ini, fim, novo_texto in sorted(trocas, key=lambda x: (x[0], x[1]), reverse=True):
+        texto = texto[:ini] + novo_texto + texto[fim:]
+    return texto
+
+
+def _insercao(texto, pos, blocos):
+    """A inserção dos blocos em `pos`, separados por uma linha em branco do que vem antes e
+    do que vem depois."""
+    if pos >= len(texto):
+        if not texto:
+            return (pos, pos, "\n".join(blocos))
+        return (pos, pos, ("\n" if texto.endswith("\n") else "\n\n") + "\n".join(blocos))
+    return (pos, pos, "\n".join(blocos) + "\n")
+
+
+def grava_toml(caminho, execucoes):
+    """Grava o registro de uma base. Arquivo existente: só os trechos que mudaram. A
+    releitura do texto precisa devolver `execucoes`; senão, DadosInvalidos e nada é
+    gravado."""
+    caminho = pathlib.Path(caminho)
+    novo = _com_literais(execucoes)
+    esperado = {"execucoes": execucoes}
+    texto = None
+    if caminho.exists():
+        antigo = caminho.read_text(encoding="utf-8")
+        try:
+            texto = _por_bloco(antigo, novo)
+        except (A.EdicaoImpossivel, A.TOMLDecodeError, KeyError):
+            texto = None
+        if texto is not None and not A.confere(texto, esperado):
+            texto = None
+    if texto is None:
+        texto = A.documento({"execucoes": novo})
+    if not A.confere(texto, esperado):
+        raise DadosInvalidos(f"{caminho.name}: o texto TOML gravado não devolve o registro; "
+                             f"nada foi gravado")
+    caminho.parent.mkdir(parents=True, exist_ok=True)
+    A.grava(caminho, texto)
+
+
+def escreve_toml(caminho, execucoes):
+    """Grava o registro de uma base inteiro, sem a troca por bloco (arquivo novo ou de
+    ensaio)."""
+    caminho = pathlib.Path(caminho)
+    caminho.parent.mkdir(parents=True, exist_ok=True)
+    A.grava(caminho, texto_do_registro(execucoes), encoding="utf-8")
+
+
+# ------------------------------------------------------------------ conferência
+Obrigatorios = ("id", "identificador", "expressao", "texto", "filtros", "data_hora",
+                "retorno", "registros_lidos", "colecao_zotero", "duplicatas_removidas",
+                "estado")
+RETIRADOS = ("forma", "mede", "origem", "arquivo", "vinculo", "edicao", "observacao")
+# Esquema fechado de cada `execucoes.toml`: qualquer outra chave reprova.
+CHAVES_DO_ARQUIVO = frozenset(("execucoes",))
+
+
+def problemas_registro(ctx, arquivos, bases):
+    """Confere o registro das execuções: campos de D2, cache e coleção de cada execução.
+
+    `arquivos` é {BDn: dado lido do `execucoes.toml` da base, ou None}; `bases`, a tabela de
+    bases do protocolo. A base sem arquivo não reprova e não entra na conferência de versão."""
+    nome = nome_do_arquivo("execucoes")
+    problemas = []
+    agregado = {"bases": {}}
+    for b in bases:
+        bd, sigla = b["id"], b["sigla"]
+        onde = relativo(caminho_do_registro(ctx.config, sigla))
+        base = arquivos.get(bd)
+        if base is None:
+            continue
+        if not isinstance(base, dict):
+            problemas.append(f"{onde}: o registro não é um objeto TOML")
+            continue
+        alheias = sorted(set(base) - CHAVES_DO_ARQUIVO)
+        if alheias:
+            problemas.append(f"{onde}: traz chave fora do esquema {alheias}; o {nome} tem só "
+                             f"{sorted(CHAVES_DO_ARQUIVO)}")
+        execucoes = base.get("execucoes")
+        if not isinstance(execucoes, list):
+            problemas.append(f"{onde}: sem a lista `execucoes`")
+            continue
+        agregado["bases"][bd] = {"base": sigla, "execucoes": execucoes}
+        ids = [e.get("id") for e in execucoes if isinstance(e, dict)]
+        repetidos = sorted({x for x in ids if ids.count(x) > 1})
+        if repetidos:
+            problemas.append(f"{onde}: {bd} com execuções repetidas {repetidos}")
+        for e in execucoes:
+            if not isinstance(e, dict):
+                problemas.append(f"{onde}: {bd} com execução que não é objeto")
+                continue
+            faltam = [c for c in Obrigatorios if c not in e]
+            if faltam:
+                problemas.append(f"{onde}: {bd}/{e.get('id')} sem {faltam}")
+                continue
+            if AD.e_id_de_sondagem(e.get("id")):
+                problemas.append(f"{onde}: {bd}/{e.get('id')}: id na forma reservada aos "
+                                 f"resultados de sondagem ({AD.FORMA_ID_RES_SONDAGEM})")
+            retirados = [c for c in RETIRADOS if c in e]
+            if retirados:
+                problemas.append(f"{onde}: {bd}/{e.get('id')} traz campo retirado "
+                                 f"{retirados}")
+            if not isinstance(e.get("filtros"), dict):
+                problemas.append(f"{onde}: {bd}/{e.get('id')} sem `filtros` declarados")
+            if not isinstance(e.get("retorno"), int) or isinstance(e.get("retorno"), bool):
+                problemas.append(f"{onde}: {bd}/{e.get('id')} com `retorno` que não é inteiro")
+            # A execução de retorno zero é a única sem exportação e sem coleção no Zotero;
+            # fora dela, `colecao_zotero` vazio e cache ausente reprovam.
+            lidos = e.get("registros_lidos")
+            if not isinstance(lidos, int) or isinstance(lidos, bool):
+                problemas.append(f"{onde}: {bd}/{e.get('id')} com `registros_lidos` que não "
+                                 f"é inteiro")
+            if not isinstance(e.get("duplicatas_removidas"), int) \
+                    or isinstance(e.get("duplicatas_removidas"), bool):
+                problemas.append(f"{onde}: {bd}/{e.get('id')} com `duplicatas_removidas` que "
+                                 f"não é inteiro")
+            if not isinstance(e.get("duplicatas"), list):
+                problemas.append(f"{onde}: {bd}/{e.get('id')} sem a lista `duplicatas`")
+            if not str(e.get("texto") or "").strip():
+                problemas.append(f"{onde}: {bd}/{e.get('id')} sem `texto`")
+            if not str(e.get("colecao_zotero") or "").strip() and not vazia(e):
+                problemas.append(f"{onde}: {bd}/{e.get('id')} sem `colecao_zotero`")
+            if not str(e.get("identificador") or "").strip():
+                problemas.append(f"{onde}: {bd}/{e.get('id')} sem `identificador`")
+            elif not vazia(e) and not (caminho := exportacao(
+                    ctx.config, {**e, "base": sigla})).exists():
+                problemas.append(f"{onde}: " + falta_exportacao(
+                    caminho, f"{bd}/{e.get('id')} — reobter com  python3 -m rsl buscas obter "
+                             f"--base {sigla} --expressao {e.get('expressao')}"))
+            status = e.get("status")
+            if status and status not in STATUS_VALIDOS:
+                problemas.append(f"{onde}: {bd}/{e.get('id')} com status {status!r} "
+                                 f"desconhecido")
+            estado = e.get("estado")
+            if estado not in ESTADOS:
+                problemas.append(f"{onde}: {bd}/{e.get('id')} com estado {estado!r} fora de "
+                                 f"{list(ESTADOS)}")
+    sigla_de = {b["id"]: b["sigla"] for b in bases}
+    problemas += _problemas_versao_ativa(agregado, sigla_de, nome)
+    return problemas
+
+
+def _problemas_versao_ativa(dado, sigla_de, nome):
+    """Confere o `estado` gravado contra a versão ativa calculada.
+
+    O grupo de maior `data_hora` de cada par tem de estar `ativa`; as anteriores, `vencido`
+    ou `expurgada`; e nenhuma `expurgada` pode ser mais recente que o grupo ativo. O estado
+    ausente já reprova como campo obrigatório e não entra na coerência, para não repetir o
+    mesmo defeito."""
+    from types import SimpleNamespace                                # noqa: PLC0415
+    try:
+        todas = consultas_todas(SimpleNamespace(sigla_de_bd=sigla_de), dado)
+        ativas, vencidas, expurgadas, sem_ativa = versao_ativa(todas)
+    except DadosInvalidos as e:
+        return [f"{nome}: {e}"]
+    problemas = []
+
+    def divergencia(c, calculado):
+        return (f"{nome}: {c['execucao']} ({c['base']} {c['expressao']}): estado gravado "
+                f"{c['estado']!r}, calculado {calculado!r}")
+
+    for c in ativas:
+        if c["estado"] is not None and c["estado"] != ATIVA:
+            problemas.append(divergencia(c, ATIVA))
+    for c in vencidas:
+        if c["estado"] is not None and c["estado"] not in (VENCIDO, EXPURGADA):
+            problemas.append(divergencia(c, VENCIDO))
+    for par, execucoes in sem_ativa.items():
+        nomes = ", ".join(f"{c['execucao']} (status {c.get('status')!r})"
+                          for c in execucoes)
+        problemas.append(f"{nome}: {par[0]} {par[1]} sem versão ativa: a execução mais "
+                         f"recente tem status inválido ({nomes})")
+    grupos = {}
+    for c in ativas:
+        grupos.setdefault((c["base"], c["expressao"]), []).append(c)
+    for c in expurgadas:
+        grupo = grupos.get((c["base"], c["expressao"]))
+        if not grupo:
+            continue
+        try:
+            quando, maior = instante(c), max(instante(x) for x in grupo)
+        except DadosInvalidos as e:
+            problemas.append(f"{nome}: {e}")
+            continue
+        if quando > maior:
+            problemas.append(
+                f"{nome}: {c['execucao']} ({c['base']} {c['expressao']}): execução expurgada "
+                f"em {c.get('data_hora')}, mais recente que o grupo ativo "
+                f"({', '.join(x['execucao'] for x in grupo)}); o expurgo só vale para a versão "
+                f"vencida")
+    return problemas

@@ -17,9 +17,9 @@ from . import Busca
 from .copias import baixa_execucao
 from .importacao import importa
 from ..adaptadores import le_exportacao
-from .registro import (caminho_do_registro, consultas_todas, existe_registro, exige_ativa,
-                       grava_registro, le_registro, identificador_execucao, recalcula_par,
-                       versao_ativa, vazia)
+from .registro import (EXPURGADA, caminho_do_cache, caminho_do_registro, consultas_todas,
+                       existe_registro, exige_ativa, grava_registro, le_registro,
+                       identificador_execucao, recalcula_par, versao_ativa, vazia)
 
 
 def _filtros(pares, sem_filtro=False):
@@ -78,11 +78,7 @@ def _grava_registro(b, dado, sigla=None):
 
 def _onde(b, sigla):
     """O `execucoes.toml` da base, para as mensagens."""
-    return b.config.relativo(caminho_do_registro(b, sigla))
-
-
-def _cache(b, sigla, identificador):
-    return b.config.caminho("temporarios.execucoes") / sigla / f"{identificador}.ris"
+    return b.config.relativo(caminho_do_registro(b.config, sigla))
 
 
 NOME_OBSOLETAS = "obsoletas"
@@ -156,7 +152,7 @@ def _plano_do_expurgo(b, dado, cliente, vencidas, biblioteca, busca):
         for e in base.get("execucoes") or []:
             if not isinstance(e, dict) or (bd, e.get("id")) in vencidas_ids:
                 continue
-            if e.get("estado") == "expurgada":
+            if e.get("estado") == EXPURGADA:
                 continue
             for d in e.get("duplicatas") or []:
                 if isinstance(d, dict) and d.get("item"):
@@ -254,7 +250,7 @@ def cmd_expurgar(ctx, a):
         if e is None:
             raise DadosInvalidos(f"execução {c.get('execucao')} desapareceu do registro "
                                  f"durante o expurgo")
-        e["estado"] = "expurgada"
+        e["estado"] = EXPURGADA
         _grava_registro(b, dado, c.get("base"))
         print(f"  expurgada: {c.get('execucao')} ({c.get('base')} {c.get('expressao')})")
     print(f"\nExpurgo gravado: {len(colecoes)} coleção(ões), {len(apagar)} item(ns) "
@@ -395,7 +391,7 @@ def cmd_versoes(ctx, a):
         for c in ve:
             print(_linha_da_execucao(c, "vencida"))
         for c in ex:
-            print(_linha_da_execucao(c, "expurgada"))
+            print(_linha_da_execucao(c, EXPURGADA))
         for c in at:
             if c.get("estado") != "ativa":
                 divergencias.append((c, "ativa"))
@@ -403,8 +399,8 @@ def cmd_versoes(ctx, a):
             if c.get("estado") != "vencido":
                 divergencias.append((c, "vencido"))
         for c in ex:
-            if c.get("estado") != "expurgada":
-                divergencias.append((c, "expurgada"))
+            if c.get("estado") != EXPURGADA:
+                divergencias.append((c, EXPURGADA))
         for par, invalidas in sem.items():
             nomes = ", ".join(f"{x.get('execucao')} (status {x.get('status')!r})"
                               for x in invalidas)
@@ -574,7 +570,7 @@ def importa_preparada(b, p):
         # O cache é a cópia baixada da coleção no Zotero, não a exportação da base: os
         # campos ficam como o Zotero os guarda, e a conferência seguinte tem marcador.
         c = {"id": ident, "base": nome, "identificador": ident,
-             "exportacao": _cache(b, nome, ident), "colecao_zotero": colecao,
+             "exportacao": caminho_do_cache(b.config, nome, ident), "colecao_zotero": colecao,
              "registros_lidos": p["lidos"], "duplicatas": []}
         baixa_execucao(b, c, cliente)
 
@@ -797,9 +793,9 @@ def obter(b, base, expressao, execucao=None):
         return Saida.OK
 
     cliente = b.ctx.integracoes.zotero()
-    consulta = {**c, "base": sigla, "exportacao": _cache(b, sigla, ident)}
+    consulta = {**c, "base": sigla, "exportacao": caminho_do_cache(b.config, sigla, ident)}
     n, _ = baixa_execucao(b, consulta, cliente)
-    print(f"Cache recomposto: {b.config.relativo(_cache(b, sigla, ident))} — {n} registros "
+    print(f"Cache recomposto: {b.config.relativo(caminho_do_cache(b.config, sigla, ident))} — {n} registros "
           f"({len(c.get('duplicatas') or [])} movido(s) pela deduplicação).")
     return Saida.OK
 

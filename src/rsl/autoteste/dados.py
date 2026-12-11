@@ -13,8 +13,8 @@ import tempfile
 
 from ..dominio.fontes import I_BD
 from ..config import Configuracao
-from ..dados import (CMD_IMPORTAR, cmd_pendencias, problemas_citacoes_execucoes,
-                     problemas_registro)
+from ..busca.registro import problemas_registro
+from ..dados import CMD_IMPORTAR, cmd_pendencias, problemas_citacoes_execucoes
 from .fontes import com_fonte, fonte_de
 
 
@@ -159,7 +159,7 @@ def casos(ctx, g):
     siglas = [b["sigla"] for b in bases]
     bd_de = dict(zip(siglas, bds))
     caminho_reg = A.arquivo("execucoes")
-    arquivos, erros = arquivos_das_bases(cfg, bases)
+    arquivos, erros = arquivos_das_bases(ctx, bases)
     if not any(dado is not None for dado in arquivos.values()):
         arquivos = _registro_central_em_memoria(cfg, bases) or arquivos
     com_arquivo = [bd for bd, dado in arquivos.items() if dado is not None]

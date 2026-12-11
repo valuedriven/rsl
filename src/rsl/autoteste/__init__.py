@@ -250,7 +250,7 @@ def grupos():
                    dados, derivado, dominio_do_protocolo, entidades, geracao, gramatica,
                    indicadores, interface, lote,
                    nomes_antigos, procedimentos, protocolo, protocolo_legivel, sementes, sincronizacao,
-                   rede, validacao,
+                   rede, registros, validacao,
                    versao, zotero)
     return [
         ("defeitos injetados no protocolo", "protocolo", protocolo.mutacoes),
@@ -346,6 +346,8 @@ def grupos():
          busca.dedup_e_obtencao_sem_registros),
         ("importação recusa STR e procedimento defasados", "busca",
          busca.defasagem_na_importacao),
+        ("dono do registro das execuções: caminhos e predicado da vazia", "busca",
+         registros.casos),
         ("gramática do protocolo", "gramatica", gramatica.casos),
         ("arquivos do protocolo: elementos e conferências", "arquivos-do-protocolo",
          arquivos_protocolo.casos),

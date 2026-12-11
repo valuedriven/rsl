@@ -128,6 +128,114 @@ _ESCAPES = {'"': '\\"', "\\": "\\\\", "\b": "\\b", "\t": "\\t", "\n": "\\n", "\f
 ORDEM = [c.chave for c in A.T_RES_SONDAGEM.campos]
 
 
+def campos_fora_do_esquema(resultado):
+    """Chaves do resultado de sondagem que a gramática não declara (inclusive `resultado` e
+    `estado`, que vêm do roteiro, e `evidencia`, retirado porque o resultado é a evidência).
+    Nomeada para que o autoteste a desligue e prove que o caso falharia."""
+    return sorted(set(resultado) - {c.chave for c in A.T_RES_SONDAGEM.campos})
+
+
+def origem_fora_do_dominio(resultado):
+    """O valor de `leitura_origem`, quando presente e fora de {calculada, declarada}; senão
+    None. Nomeada para que o autoteste a desligue e prove que o caso falharia."""
+    if "leitura_origem" not in resultado:
+        return None
+    o = resultado["leitura_origem"]
+    return None if o in (A.LEITURA_CALCULADA, A.LEITURA_DECLARADA) else o
+
+
+def exportacao_divergente(cfg, resultado):
+    """(arquivo, sha256 do arquivo) quando a exportação nomeada no resultado existe em
+    `[temporarios] pasta` e o SHA-256 dela difere do registrado; None quando confere ou
+    quando o arquivo não existe (num clone, a ausência é o estado esperado). Nomeada para que
+    o autoteste a desligue e prove que o caso falharia."""
+    exp = resultado.get("exportacao")
+    if not isinstance(exp, dict) or not isinstance(exp.get("arquivo"), str):
+        return None
+    arq = cfg.caminho("temporarios.pasta") / exp["arquivo"]
+    if not arq.is_file():
+        return None
+    atual = sha256(arq)
+    return None if atual == exp.get("sha256") else (arq, atual)
+
+
+def problemas_sondagens_registradas(ctx, d):
+    """Problemas dos resultados do bloco de resultados do `sondagens.toml` de cada base:
+    campo exigido ausente, campo fora do esquema, `id` fora da forma ou repetido, sondagem
+    repetida ou inexistente no roteiro, leitura não inteira ou fora das declaradas, selo
+    ausente ou divergente e exportação alterada. Lê só a pasta da base e a exportação em
+    `[temporarios] pasta`: o registro das execuções não entra. A situação dos elementos é
+    calculada na leitura: não há resultado a levar à fonte."""
+    problemas = []
+    exigidos = [c.chave for c in A.T_RES_SONDAGEM.campos if c.exigido]
+    for b in d["bases"]:
+        sigla = b["sigla"]
+        try:
+            fonte = da_base(ctx, d, sigla).fonte
+        except ProtocoloInvalido:
+            continue                      # a base já reprova pela leitura
+        arquivo = fonte["arquivos"]["sondagens"]
+        vistos = set()
+        sondagens_vistas = set()
+        for r in fonte["resultados_registrados"]:
+            if not isinstance(r, dict):
+                problemas.append(f"{sigla}: {arquivo}: resultado de sondagem que não é "
+                                 f"tabela")
+                continue
+            rid = r.get("id")
+            faltam = [c for c in exigidos if c not in r]
+            if faltam:
+                problemas.append(f"{sigla}: {arquivo}: resultado {rid!r} sem {faltam}")
+                continue
+            alheios = campos_fora_do_esquema(r)
+            for campo in (x for x in alheios if x in A.T_RES_SONDAGEM.retirados):
+                problemas.append(f"{sigla}: {arquivo}: resultado {rid!r} com o campo retirado "
+                                 f"`{campo}` — {A.T_RES_SONDAGEM.retirados[campo]}")
+            alheios = [x for x in alheios if x not in A.T_RES_SONDAGEM.retirados]
+            if alheios:
+                problemas.append(f"{sigla}: {arquivo}: resultado {rid!r} com campo fora do "
+                                 f"esquema {alheios}; o resultado de sondagem tem só "
+                                 f"{[c.chave for c in A.T_RES_SONDAGEM.campos]}")
+            if selo_divergente(r):
+                problemas.append(f"{sigla}: {arquivo}: resultado {rid!r} com selo ausente ou "
+                                 f"divergente — editado à mão; o resultado se refaz por "
+                                 f"`python3 -m rsl buscas sondar`, e não à mão")
+            if "exportacao" in r and not isinstance(r["exportacao"], dict):
+                problemas.append(f"{sigla}: {arquivo}: resultado {rid!r}: `exportacao` não é "
+                                 f"tabela")
+            elif (div := exportacao_divergente(ctx.config, r)):
+                problemas.append(f"{sigla}: {arquivo}: resultado {rid!r}: a exportação "
+                                 f"{ctx.config.relativo(div[0])} tem SHA-256 {div[1][:12]}…, diferente "
+                                 f"do registrado ({str(r['exportacao'].get('sha256'))[:12]}…): "
+                                 f"o arquivo mudou depois do registro")
+            if (o := origem_fora_do_dominio(r)) is not None:
+                problemas.append(f"{sigla}: {arquivo}: resultado {rid!r}: `leitura_origem` = "
+                                 f"{o!r} fora do domínio "
+                                 f"{[A.LEITURA_CALCULADA, A.LEITURA_DECLARADA]}")
+            if not A.e_id_de_sondagem(rid):
+                problemas.append(f"{sigla}: {arquivo}: resultado {rid!r} fora da forma de "
+                                 f"resultado de sondagem ({A.FORMA_ID_RES_SONDAGEM})")
+            if rid in vistos:
+                problemas.append(f"{sigla}: {arquivo}: resultado {rid!r} repetido")
+            vistos.add(rid)
+            if r["sondagem"] in sondagens_vistas:
+                problemas.append(f"{sigla}: {arquivo}: sondagem {r['sondagem']!r} repetida — "
+                                 f"um resultado por sondagem")
+            sondagens_vistas.add(r["sondagem"])
+            sd = fonte["sondagens"].get(r["sondagem"])
+            if sd is None:
+                problemas.append(f"{sigla}: {arquivo}: resultado {rid!r} da sondagem "
+                                 f"{r['sondagem']!r}, que não existe no roteiro")
+                continue
+            k = r["leitura"]
+            if not isinstance(k, int) or isinstance(k, bool) \
+                    or not 1 <= k <= len(sd["leituras"]):
+                problemas.append(f"{sigla}: {arquivo}: resultado {rid!r}: leitura {k!r} não é "
+                                 f"nenhuma das {len(sd['leituras'])} declaradas em "
+                                 f"{r['sondagem']}")
+    return problemas
+
+
 def _valor(v):
     """Um valor do resultado em TOML: texto, inteiro, tabela embutida ou lista."""
     if isinstance(v, bool):

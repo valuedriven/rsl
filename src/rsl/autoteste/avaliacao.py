@@ -13,7 +13,7 @@ from ..avaliacao import comandos as C
 from ..avaliacao import etapa as E
 from ..avaliacao import estado as S
 from ..avaliacao import registro as R
-from ..busca.registro_toml import escreve as escreve_registro
+from ..busca.registro import escreve_toml as escreve_registro
 from ..avaliacao import rubrica as RUB
 from ..config import Configuracao
 from ..contexto import Contexto

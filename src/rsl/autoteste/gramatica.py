@@ -21,7 +21,7 @@ from ..dominio.revocacao import T_R_DIMENSOES, T_R_ESCADA
 from ..dominio.sementes import TT_SEMENTES
 from ..avaliacao import esquema as AE
 from ..coerencia import conferir
-from ..dados import problemas_sondagens_registradas
+from ..sondagens import problemas_sondagens_registradas
 from ..saida import Saida
 from ..termos import esquema as TE
 from ..adaptadores import selo_de
