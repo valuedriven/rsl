@@ -12,15 +12,15 @@ não é pré-condição.
 
 ## 2. Configuração e panorama
 
-- [ ] 2.1 Tirar `[gestao] decisoes` e `[gestao] pendencias` do esquema da configuração, sem
+- [x] 2.1 Tirar `[gestao] decisoes` e `[gestao] pendencias` do esquema da configuração, sem
       entrada na tabela de chaves retiradas e sem mexer na mensagem de `[dados] reservados`
       (decisão 1). Acrescentar ao autoteste da configuração os casos das duas chaves
       e demonstrar que reprovam como chave desconhecida em `[gestao]`.
-- [ ] 2.2 Tirar do panorama a leitura e a exibição das pendências registradas, no texto e no
+- [x] 2.2 Tirar do panorama a leitura e a exibição das pendências registradas, no texto e no
       `--json`, e passar o próximo passo às pendências dos artefatos (decisão 2). Ajustar o
       autoteste do panorama e da atualização; demonstrar que o caso novo reprova se a seção
       de registradas voltar.
-- [ ] 2.3 Rodar o autoteste e commitar o bloco.
+- [x] 2.3 Rodar o autoteste e commitar o bloco.
 
 ## 3. Arquivos, skills e documentos
 

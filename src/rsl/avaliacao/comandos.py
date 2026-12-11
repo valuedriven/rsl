@@ -824,14 +824,6 @@ def _imprime_pendencias_e_passo(s):
         print(f"  - {x}")
     if not s["pendencias_artefatos"].get("itens"):
         print(f"  {s['pendencias_artefatos'].get('estado')}")
-    origem_reg = (s["pendencias_registradas"].get("origem")
-                  or s["pendencias_registradas"].get("arquivo")
-                  or "`[gestao] pendencias`")
-    print(f"\nPENDÊNCIAS REGISTRADAS (origem: {origem_reg}):")
-    for x in s["pendencias_registradas"].get("itens", []):
-        print(f"  - {x['id']} [{x['categoria']}] {str(x['descricao'])[:130]}")
-    if not s["pendencias_registradas"].get("itens"):
-        print(f"  {s['pendencias_registradas'].get('estado')}")
     pp = s["proximo_passo"]
     print("\nPRÓXIMO PASSO (proposta, não decisão):")
     if pp.get("sugestao"):

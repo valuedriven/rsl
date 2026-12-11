@@ -179,24 +179,6 @@ def metricas(ctx):
     return saida
 
 
-def pendencias_registradas(ctx):
-    cfg = ctx.config
-    caminho = cfg.caminho("gestao.pendencias")
-    dado, erro = _le_json(caminho)
-    if erro:
-        return {"arquivo": cfg.relativo(caminho), "itens": [], "estado": erro,
-                "origem": cfg.relativo(caminho)}
-    itens = []
-    for p in (dado or {}).get("pendencias", []):
-        if not isinstance(p, dict):
-            continue
-        itens.append({"id": p.get("id"), "categoria": p.get("categoria"),
-                      "descricao": p.get("descricao"), "origem": p.get("origem"),
-                      "bloqueia": p.get("bloqueia")})
-    return {"arquivo": cfg.relativo(caminho), "itens": itens, "estado": "presente",
-            "origem": cfg.relativo(caminho)}
-
-
 def pendencias_artefatos(ctx):
     from ..dados import pendencias_artefatos as _p                    # noqa: PLC0415
     try:
@@ -350,17 +332,16 @@ def proximo_passo(et, evid, conflito, pendencias, mets):
                     "texto": "Recuperação das sementes abaixo do limiar: revisar a "
                              "expressão e remedir."}
         if abertas:
-            ids = ", ".join(str(x.get("id")) for x in abertas if x.get("id"))
-            return {"sugestao": "revisar as pendências abertas",
+            return {"sugestao": "revisar as pendências dos artefatos",
                     "texto": "A recuperação das sementes está medida, mas há pendências "
-                             f"abertas{f' ({ids})' if ids else ''}. Revise antes de seguir "
+                             f"dos artefatos ({len(abertas)}). Revise antes de seguir "
                              "para M3/E3."}
         return {"sugestao": "seguir para M3/E3",
                 "texto": "A busca está medida; a seleção (M3/E3) não é representada neste "
                          "repositório: registrar no IO 2."}
     if abertas:
-        return {"sugestao": "revisar as pendências registradas",
-                "texto": "Há pendências registradas; a promoção e a decisão são do "
+        return {"sugestao": "revisar as pendências dos artefatos",
+                "texto": "Há pendências dos artefatos; a promoção e a decisão são do "
                          "pesquisador."}
     return {"sugestao": "consultar o guia",
             "texto": f"Etapa {et} ({E.nome(et)}): consultar o passo correspondente do guia."}
@@ -388,13 +369,12 @@ def coletar(ctx, ligada=True):
                                  + ", ".join(faltando[:5]))
     mets = metricas(ctx)
     pend_art = pendencias_artefatos(ctx)
-    pend_reg = pendencias_registradas(ctx)
     checagens = _checagens(ctx)
     codigo = Saida.OK
     for c in checagens:
         if c["estado"] == "reprovado":
             codigo = mais_grave(codigo, Saida.REPROVADO)
-    passo = proximo_passo(et, evid, conflito, pend_reg, mets)
+    passo = proximo_passo(et, evid, conflito, pend_art, mets)
     passo["conferencias_reprovadas"] = [c["id"] for c in checagens
                                         if c["estado"] == "reprovado"]
     return {
@@ -406,7 +386,6 @@ def coletar(ctx, ligada=True):
         "execucoes": execs,
         "metricas": mets,
         "pendencias_artefatos": pend_art,
-        "pendencias_registradas": pend_reg,
         "proximo_passo": passo,
         "mapa": mapa(ctx, d, art=art, execs=execs, mets=mets, checagens=checagens),
         "checagens": checagens,

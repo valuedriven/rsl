@@ -358,11 +358,11 @@ def indice(ctx, g):
             bool(achados) and achados[0]["status"] == "medido", f"{achados[:1]}")
 
     # M3/E2 com recuperação das sementes medida e pendência aberta não manda seguir direto.
-    p = S.proximo_passo("M3/E2", [], None, {"itens": [{"id": "PD10"}]},
+    p = S.proximo_passo("M3/E2", [], None, {"itens": ["pendência de artefato (autoteste)"]},
                         [{"id": "recuperacao_sementes", "estado": "medido", "valor": 1.0,
                           "limiar": 0.8}])
     g.testa("M3/E2 com pendência aberta propõe revisar as pendências",
-            p["sugestao"] == "revisar as pendências abertas" and "PD10" in p["texto"],
+            p["sugestao"] == "revisar as pendências dos artefatos" and "(1)" in p["texto"],
             f"{p}")
 
 
@@ -779,7 +779,7 @@ def panorama(ctx, g):
             not chamadas["rede"] and not chamadas["subprocesso"], f"{chamadas}")
     g.testa("panorama tem etapa, artefatos, execuções, métricas e pendências",
             all(k in s for k in ("etapa", "artefatos", "execucoes", "metricas",
-                                 "pendencias_artefatos", "pendencias_registradas",
+                                 "pendencias_artefatos",
                                  "proximo_passo")), f"{sorted(s)}")
     g.testa("panorama emite JSON legível",
             isinstance(json.dumps(s, ensure_ascii=False, default=str), str))
@@ -867,12 +867,16 @@ def panorama(ctx, g):
             and "autoteste" in texto and "conferências reprovadas" in texto
             and "origem:" in texto, f"{texto[-300:]!r}")
 
-    # S3: as duas listas de pendências declaram a origem.
-    g.testa("pendências dos artefatos e registradas têm origem",
-            bool(s["pendencias_artefatos"].get("origem"))
-            and bool(s["pendencias_registradas"].get("origem")),
-            f"{s['pendencias_artefatos'].get('origem')} / "
-            f"{s['pendencias_registradas'].get('origem')}")
+    # S3: a lista de pendências declara a origem; as registradas saíram (change 09).
+    g.testa("pendências dos artefatos têm origem",
+            bool(s["pendencias_artefatos"].get("origem")),
+            f"{s['pendencias_artefatos'].get('origem')}")
+    import json  # noqa: PLC0415
+    g.testa("o panorama não traz pendências registradas, no estado nem no JSON",
+            "pendencias_registradas" not in s
+            and "pendencias_registradas" not in json.dumps(s, default=str)
+            and not hasattr(S, "pendencias_registradas"),
+            f"{sorted(k for k in s if 'registr' in k)}")
 
     # S4: a apuração do estado é declarada no componente, não pelo id.
     c = {"id": "QUALQUER", "nome": "x", "fonte": "artefato",

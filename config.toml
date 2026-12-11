@@ -141,10 +141,6 @@ termos = "protocolo/termos.toml"
 # Como a revisão se conduz: o plano, o histórico de decisões, as pendências e a avaliação.
 # Pasta versionada e fechada, como a do protocolo.
 pasta = "gestao"
-# Histórico de decisões (Markdown, editado pelo pesquisador e pelo agente).
-decisoes = "gestao/decisoes_metodologicas.md"
-# Pendências (JSON, editado pelo agente e conferido por `projeto mostrar --pendencias`).
-pendencias = "gestao/pendencias.json"
 # Rubrica e grafo do projeto (TOML: versão, faixas, componentes, arestas e seções com
 # critérios), editado pelo pesquisador. Nenhum subcomando o grava. Alimenta
 # `projeto avaliar`, `projeto mostrar --dependencias`, `projeto validar --dependencias` e a view `--mapa` do panorama.
