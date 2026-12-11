@@ -304,7 +304,7 @@ TITLE-ABS-KEY(("vocabulário controlado" OR "vocabulários controlados" OR "esqu
 **Passos.**
 
 1. submeter as quatro consultas na mesma sessão, uma por vez, na ordem, e anotar o retorno exibido de cada uma
-2. submeter o controle primeiro e conferir se o retorno é igual ao número de sementes listadas na consulta; se for menor, o agrupamento de DOIs por `OR` falhou (PD40): parar e levar ao pesquisador
+2. submeter o controle primeiro e conferir se o retorno é igual ao número de sementes listadas na consulta; se for menor, o agrupamento de DOIs por `OR` falhou: parar e levar ao pesquisador
 3. não exportar: a sondagem mede volume
 
 **Observar.**

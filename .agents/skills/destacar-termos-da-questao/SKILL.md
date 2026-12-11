@@ -93,7 +93,7 @@ A distinção mais importante desta skill.
 | --- | --- | --- |
 | O que é | variante de forma do mesmo conceito — plural, grafia, ordem das palavras | conceito que o vocabulário não cobria |
 | Reversível | sim | não |
-| Exige emenda no histórico (`[gestao] decisoes`) | não | **sim** |
+| Exige emenda declarada na mensagem do commit | não | **sim** |
 | Exige nova medição da recuperação das sementes | não | **sim** |
 
 Tratar ampliação como desdobramento é alterar o recorte sem registrar.
@@ -136,4 +136,4 @@ Altera-se o quadro, nunca a STR: a tabela de strings do protocolo é saída de g
 5. Rodar `buscas validar` e ler também os relatos, que não reprovam: subsumidos por base, a maior
    consulta da base sem teto e termos numa só forma de número em procedimento de busca de plural explícito.
 
-Depois, `elaborar-expressoes-de-busca` para recompor, e `registrar-decisao` para o histórico.
+Depois, `elaborar-expressoes-de-busca` para recompor, e `registrar-decisao` para o registro na mensagem do commit.

@@ -23,7 +23,7 @@ Antes de qualquer etapa, e ao retomá-la, a primeira leitura do estado é
 métricas, pendências e próximo passo, num comando só, sem gravar. A consistência pela rubrica
 e o grafo da cascata são de `projeto avaliar`, `projeto validar --dependencias`
 e `projeto mostrar --dependencias`; o grafo é `[gestao] avaliacao`.
-Promover um achado a `PDnn` e registrar emenda continuam sendo decisão do pesquisador
+Tratar um achado e registrar emenda continuam sendo decisão do pesquisador
 (`registrar-decisao`).
 
 ---
@@ -382,9 +382,8 @@ quando executar e o que relatam.
 | `projeto mostrar --pendencias` | ao revisar o estado do projeto | pendências encontradas nos artefatos, sem escrever |
 | `projeto gerar --catalogo` | após alterar este guia, uma skill ou um comando; `--gravar` regrava o bloco gerado do guia | citações de skill e de comando, cobertura de apoio, contagem de passos e bloco gerado defasado |
 
-Promover um achado de `projeto mostrar --pendencias` a pendência registrada em `[gestao] pendencias` é
-decisão do pesquisador. Decisão que altere questão, facetas, critérios ou busca é emenda:
-altera-se a fonte e registra-se em `[gestao] decisoes` (skill `registrar-decisao`).
+Decisão que altere questão, facetas, critérios ou busca é emenda: altera-se a fonte e
+registra-se na mensagem do commit (skill `registrar-decisao`).
 
 ## Catálogo de apoio
 

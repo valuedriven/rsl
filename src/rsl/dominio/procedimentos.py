@@ -17,8 +17,8 @@ T_P_PROCEDIMENTOS = TabelaFonte("procedimentos.procedimentos", DOC["procedimento
 CampoFonte(T_P_PROCEDIMENTOS, "id", "texto", descricao=I_PROC.forma())
 CampoFonte(T_P_PROCEDIMENTOS, "etapa", "texto")
 CampoFonte(T_P_PROCEDIMENTOS, "acao", "texto", descricao=PROSA)
-# A alocação de pessoas não é do protocolo: fica no plano (arquivo de tarefas a criar;
-# pendência PD47), por decisão do pesquisador (2026-12-09).
+# A alocação de pessoas não é do protocolo: fica no plano (arquivo de tarefas a criar),
+# por decisão do pesquisador (2026-12-09).
 T_P_PROCEDIMENTOS.retirados["responsavel"] = ("a alocação de pessoas fica no plano "
                                               "(`[gestao.plano]`), e não no protocolo")
 CampoFonte(T_P_PROCEDIMENTOS, "registro", "lista de textos",

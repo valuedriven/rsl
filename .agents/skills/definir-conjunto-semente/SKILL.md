@@ -110,7 +110,7 @@ desconhecido reprova):
   pendência específica dela. Não guarda dado bibliográfico, que fica no Zotero (o que o tipo
   do item não comporta vai ao campo *Extra*, como `publisher: …`), nem o conteúdo do estudo,
   que vai ao alinhamento, nem registro de conferência ou de decisão, que vão a `verificacao`
-  e ao histórico.
+  e à mensagem do commit.
 
 A autoria com quatro ou mais autores se exibe como "primeiro autor et al.".
 
@@ -129,9 +129,8 @@ trabalho:
    (`[temporarios] metadados`, na pasta de temporários), nomeadas pelo DOI e lidas só para os DOIs
    do arquivo de sementes: a da retirada não entra em cálculo nenhum, a das renumeradas não
    muda, e o cache não se confere — pode ficar ou ser apagado com a pasta de temporários;
-3. **`[gestao] pendencias`**: atualizar as menções aos `id` renumerados;
-4. **`[gestao] decisoes`**: registrar a retirada — data, `id`, referência, motivo — e a
-   **correspondência entre `id` antigo e novo**. As entradas anteriores não se reescrevem:
+3. **mensagem do commit**: registrar a retirada — `id`, referência, motivo — e a
+   **correspondência entre `id` antigo e novo**. As mensagens anteriores não se reescrevem:
    citam o `id` vigente na data, e a correspondência permite lê-las. Sem esse registro, o
    recall de antes e o de depois não se comparam, porque o denominador mudou. Nenhuma
    verificação automática o exige: a semente retirada não deixa marca para conferir;

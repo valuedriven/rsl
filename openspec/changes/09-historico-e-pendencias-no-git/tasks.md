@@ -24,10 +24,10 @@ não é pré-condição.
 
 ## 3. Arquivos, skills e documentos
 
-- [ ] 3.1 Remover as chaves do `config.toml` e os dois arquivos da pasta da gestão, com as
+- [x] 3.1 Remover as chaves do `config.toml` e os dois arquivos da pasta da gestão, com as
       pendências abertas, sem migrá-las (decisão 4).
-- [ ] 3.2 Reescrever `registrar-decisao` para o registro na mensagem do commit (decisão 3) e
+- [x] 3.2 Reescrever `registrar-decisao` para o registro na mensagem do commit (decisão 3) e
       retirar das demais skills, do README, do `OPENCODE.md` (handoff), dos documentos da
       gestão e do protocolo e da rubrica (decisão 5) as menções ao histórico, ao arquivo de
       pendências e aos `PDnn`. Conferir com `grep` e com `documentos validar`.
-- [ ] 3.3 Rodar o autoteste, `documentos validar` e `dados validar`, e commitar o bloco.
+- [x] 3.3 Rodar o autoteste, `documentos validar` e `dados validar`, e commitar o bloco.

@@ -44,9 +44,9 @@ de qualidade científica, e o dossiê não substitui este parecer. Levantar o qu
 
 - changes abertas, com as tarefas concluídas e as pendentes;
 - arquivos modificados sem commit;
-- pendências registradas e o estado de cada uma.
+- pendências calculadas dos artefatos (`projeto mostrar --pendencias`) e o estado de cada uma.
 
-Não inferir estado de memória: ler os artefatos — `[gestao] pendencias`, `[gestao] decisoes`,
+Não inferir estado de memória: ler os artefatos, `git log`,
 a lista de changes e o estado do repositório. Pendência que descreve estado já mudado é
 achado, não contexto.
 
@@ -85,7 +85,7 @@ prova, e isso se declara.
 Toda afirmação de "verificado" ou "medido" tem de apontar para evidência que existe. Conferir
 contra o artefato citado — arquivo, linha, execução, contagem.
 
-- Pendências e histórico têm de descrever o estado corrente.
+- As pendências calculadas têm de descrever o estado corrente.
 - Toda decisão quantitativa tem de ter números registrados; número não registrado se declara
   não registrado, nunca se reconstrói de memória.
 - Falha de acesso ou de registro não é ausência de informação: fica pendência registrada.
@@ -145,8 +145,8 @@ denuncia senão a conferência.
 1. Percorrer as correspondências da tabela e apontar, para cada uma, o documento que é
    fonte.
 2. Medir a divergência corrente, com número.
-3. Se a conferência motivar decisão arquitetural, registrá-la no histórico
-   (`[gestao] decisoes`, skill `registrar-decisao`).
+3. Se a conferência motivar decisão arquitetural, registrá-la na mensagem do commit
+   (skill `registrar-decisao`).
 
 ## 5. Facetas e strings
 

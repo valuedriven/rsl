@@ -96,7 +96,7 @@ handoff é um bloco de no máximo 15 linhas, montado a partir de `projeto mostra
 ```text
 ETAPA: M3/E2 — Localização dos estudos
 ÚLTIMA EXECUÇÃO: <comando> em <data> — <resultado em uma linha>
-PENDÊNCIAS ABERTAS: PD31, PD40 — <quantas>, detalhe em `projeto mostrar`
+PENDÊNCIAS ABERTAS: <quantas>, detalhe em `projeto mostrar --pendencias`
 PRÓXIMO PASSO: <um comando, sem explicação repetida>
 ```
 

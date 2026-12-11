@@ -396,7 +396,7 @@ id = "SD11"
 elementos = []
 objetivo = "medir quantas sementes esperadas na WoS cada distância de EB4 recupera, com a consulta restrita às sementes, contra o controle só com as sementes"
 pre_requisitos = ["busca avançada aberta no navegador do pesquisador, com o acesso institucional dele", "procedimento regenerado com as strings vigentes"]
-passos = ["submeter as quatro consultas na mesma sessão, uma por vez, na ordem, e anotar o retorno exibido de cada uma", "submeter o controle primeiro e conferir se o retorno é igual ao número de sementes listadas na consulta; se for menor, o agrupamento de DOIs por `OR` falhou (PD40): parar e levar ao pesquisador", "não exportar: a sondagem mede volume"]
+passos = ["submeter as quatro consultas na mesma sessão, uma por vez, na ordem, e anotar o retorno exibido de cada uma", "submeter o controle primeiro e conferir se o retorno é igual ao número de sementes listadas na consulta; se for menor, o agrupamento de DOIs por `OR` falhou: parar e levar ao pesquisador", "não exportar: a sondagem mede volume"]
 observar = ["retorno exibido de cada consulta", "mensagem de erro ou de recusa, se houver", "no controle, se o retorno é igual ao número de sementes do grupo; abaixo dele, o recall não se calcula"]
 
 [[sondagens.consultas]]

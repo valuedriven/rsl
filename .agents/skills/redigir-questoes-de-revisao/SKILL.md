@@ -92,4 +92,4 @@ Alterar questão secundária sem revisitar o objetivo correspondente é a diverg
 a conferência tem de apanhar.
 
 Alteração de questão ou de objetivo é **emenda de escopo**, não de redação: registrar
-no histórico (`[gestao] decisoes`) com esse alcance. Ver `registrar-decisao`.
+na mensagem do commit com esse alcance. Ver `registrar-decisao`.

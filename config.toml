@@ -138,7 +138,7 @@ glossario = "protocolo/glossario.toml"
 termos = "protocolo/termos.toml"
 
 [gestao]
-# Como a revisão se conduz: o plano, o histórico de decisões, as pendências e a avaliação.
+# Como a revisão se conduz: o plano e a avaliação.
 # Pasta versionada e fechada, como a do protocolo.
 pasta = "gestao"
 # Rubrica e grafo do projeto (TOML: versão, faixas, componentes, arestas e seções com
