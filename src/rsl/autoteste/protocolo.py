@@ -4,12 +4,9 @@ Toda cópia defeituosa é gerada do dado lido dos arquivos do protocolo (`dado_p
 última faceta", "a primeira base", "a expressão executada". Nada aqui depende de
 identificador, sigla, termo ou valor do protocolo vigente.
 
-Os casos da forma Markdown do protocolo de busca (título `### QTn (FCTn)`, cabeçalho de tabela,
-rótulo de linha do quadro, separador de termos, nível e ordem de subseção, colunas em outra
-ordem, forma antiga `### CTn` e coluna `Execução`) saíram com os requisitos REMOVED de
-`leitura-do-protocolo`: o equivalente é o esquema de cada arquivo, provado por elemento e por
-conferência em `arquivos_protocolo` (tabela e campo exigido retirados, campo fora do esquema,
-quadro ausente, repetido ou de faceta inexistente, idioma divergente entre as linhas).
+O esquema de cada arquivo do protocolo é provado por elemento e por conferência em
+`arquivos_protocolo` (tabela e campo exigido retirados, campo fora do esquema, quadro ausente,
+repetido ou de faceta inexistente, idioma divergente entre as linhas).
 """
 
 import contextlib

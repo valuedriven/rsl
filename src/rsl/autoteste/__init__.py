@@ -235,7 +235,8 @@ def registro_coerente(d, extras=(), atuais=None, caminhos=None):
             t["recusa_padronizacao"] = "autoteste: proposta do quadro corrente"
     for t in tabelas:
         r = rec.get(linha_de.get(R.chave_de(t)))
-        t.update({"consultado_em": "2026-01-01T00:00:00-03:00", "aceite_ReT": True,
+        t.update({"consultado_em": "2026-01-01T00:00:00-03:00",
+                  "origem_da_consulta": R.ORIGEM_AUTOMATICA, "aceite_ReT": True,
                   "termos_localizados": [R.sugerido(t["termo_informado"], "autoteste")] if r
                   else [R.SEM_SUGESTOES]})
         if r:
@@ -266,7 +267,6 @@ def grupos():
          entidades.formas_da_base),
         ("sincronia das listas da estratégia", "protocolo", entidades.sincronia_das_listas),
         ("gravação dos dois arquivos de termos", "validacao", entidades.gravacao_dos_termos),
-        ("migração dos arquivos anteriores", "validacao", entidades.migracao),
         ("arquivo de sementes", "sementes", sementes.casos),
         ("junção com a cópia do Zotero", "sementes", sementes.juncao),
         ("regra do et al.", "sementes", sementes.et_al),

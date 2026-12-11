@@ -214,7 +214,11 @@ def le_arquivo_sensibilidade(rel, b=None):
                                      f"{vistas[chave]})")
             vistas[chave] = onde
             confere_elegivel(item, onde)
-            facetas = item.get("facetas", {})
+            if "facetas" not in item:
+                raise DadosInvalidos(
+                    f"{onde} (chave {chave!r}): falta `facetas` (tabela; `facetas = {{}}` "
+                    f"enquanto a entrada não tem classificação)")
+            facetas = item["facetas"]
             confere_facetas(item, facetas, chave, onde, validas)
             confere_composicao(b, item, facetas, chave, onde)
             ano = item.get("ano", "")

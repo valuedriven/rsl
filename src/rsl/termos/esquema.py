@@ -34,7 +34,7 @@ CampoFonte(T_CONSULTAS, "consultado_em", "texto", OPCIONAL,
 CampoFonte(T_CONSULTAS, "origem_da_consulta", "texto", OPCIONAL,
            dominio=("automática", "manual"),
            descricao="`manual` só no termo interrompido por fonte externa; exige "
-                     "`consultado_em`")
+                     "`consultado_em`, e `consultado_em` a exige")
 CampoFonte(T_CONSULTAS, "termos_localizados", "lista de textos", OPCIONAL,
            descricao="termos devolvidos, cada um com o instrumento entre parênteses; sem "
                      "nada devolvido, `[\"sem sugestões\"]`")

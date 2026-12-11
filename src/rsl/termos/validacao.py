@@ -323,19 +323,6 @@ def _variante(d, t, excecoes):
     return next((x for x in f["termos"][t["idioma"]] if normaliza_termo(x) == base), None)
 
 
-def variante_registrada(t, excecoes):
-    """O termo recomendado (rótulo, sem o instrumento) que é variante de número do termo, na
-    tabela consultada sem recomendação, ou None: a consulta foi feita antes do casamento pela
-    forma base e não reconheceu o descritor no plural."""
-    from .consulta import variante_de_numero                        # noqa: PLC0415
-    if not R.consultado(t) or t.get("recomendacao") or R.sem_sugestoes(t):
-        return None
-    mesmo = variante_de_numero(t["idioma"], excecoes)
-    return next((R.rotulo(x) for x in t.get("termos_localizados") or []
-                 if normaliza_termo(R.rotulo(x)) != normaliza_termo(t["termo_informado"])
-                 and mesmo(R.rotulo(x), t["termo_informado"])), None)
-
-
 def _sem_sincronia(texto):
     return texto.startswith("registro da validação dessincronizado")
 
@@ -535,16 +522,6 @@ def _fases12(ctx, d, tabelas, arv):
                     f"tabela sem termo no quadro{nota} — sugestão: "
                     f"`{CMD_SINCRONIZA}` a retira, sem busca")
 
-    arv.fase = "1.3"
-    for t in tabelas:
-        var = variante_registrada(t, excecoes)
-        if var:
-            arv.poe(t["faceta"], t["termo_informado"], t["idioma"],
-                    f"consulta anterior ao casamento pela forma base: o instrumento registra "
-                    f"{var!r}, variante de número de {t['termo_informado']!r}, e a consulta não o "
-                    f"reconheceu, de modo que o termo ficou sem recomendação — sugestão: "
-                    f"reconsultar (apagar `consultado_em`, `recomendacao` e "
-                    f"`termos_localizados` da tabela) e rodar `{CMD_BUSCA}`")
     arv.fase = "1.2"
     for f, c, i in celulas:
         sug = sugestoes_do_registro(d, lidas, f, i)

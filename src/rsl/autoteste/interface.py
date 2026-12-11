@@ -107,18 +107,10 @@ def _grava_sem_gravar():
     return dict(T.COMPONENTES), tuple(comandos), "`termos padronizar`"
 
 
-def _oculta():
-    d = T.Declaracao("--oculta", oculta=True)
-    return _com_opcao("buscas sondar", T.Opcao(d))
-
-
 def casos(_ctx, g):
     problemas = I.confere()
     g.testa("a tabela real segue as listas fechadas de componentes, ações e placeholders",
             not problemas, "; ".join(problemas))
-
-    # Opção oculta da ajuda não é conferida: `--evidencia` não declara placeholder.
-    g.testa("opção oculta da ajuda não é conferida", not I.confere(*_oculta()), "")
 
     for rotulo, injeta in (("componente fora da lista", _componente_fora),
                            ("ação fora da lista (`conferir`)", _verbo),

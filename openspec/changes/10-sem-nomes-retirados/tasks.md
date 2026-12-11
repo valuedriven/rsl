@@ -43,11 +43,11 @@ pré-condição.
 
 ## 4. Migração e formato anterior
 
-- [ ] 4.1 Conferir nos dados do projeto, sem gravar (`termos validar`, `corpus validar` e leitura
+- [x] 4.1 Conferir nos dados do projeto, sem gravar (`termos validar`, `corpus validar` e leitura
       dos arquivos de `[execucao] consultas`, `[execucao] sensibilidade` e dos
       `execucoes.toml`), que nenhuma tabela, entrada ou execução cai numa tolerância da
       decisão 7. Se cair, parar e relatar.
-- [ ] 4.2 Tirar `termos migrar`, o código e o autoteste da migração (decisão 6) e as
+- [x] 4.2 Tirar `termos migrar`, o código e o autoteste da migração (decisão 6) e as
       leituras de formato anterior (decisão 7). Demonstrar no autoteste que o formato antigo
       reprova pela regra vigente de cada arquivo. Rodar o autoteste, `corpus validar` e
       `protocolo validar`, e commitar o bloco.

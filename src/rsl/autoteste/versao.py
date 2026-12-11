@@ -948,11 +948,6 @@ def relatorio(ctx, g):
     tab = {"faceta": "FCT1", "idioma": "pt", "termo_informado": "tesauro", "consultado_em": "x",
            "termos_localizados": ["tesauros (tbci)", "tesauros facetados (tbci)"],
            "aceite_ReT": True}
-    g.testa("consulta anterior ao casamento pela forma base: a tabela sem recomendação com "
-            "o plural do termo é apontada para reconsulta",
-            V.variante_registrada(tab, {}) == "tesauros"
-            and V.variante_registrada({**tab, "recomendacao": R.REC_DESCRITOR}, {}) is None,
-            f"{V.variante_registrada(tab, {})}")
     adotavel = {**tab, "recomendacao": R.REC_DESCRITOR, "termos_localizados": ["tesauros (tbci)"]}
     g.testa("termo recomendado na forma base: o descritor no plural dá `termo_recomendado` "
             "no singular, e nada é adotado",

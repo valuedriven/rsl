@@ -90,7 +90,7 @@ def pasta_fechada(ctx, g):
             copia_da_entidade(dado, entidade, pasta)
             cx = Configuracao(dado, cfg.arquivo)
             # A cópia parte só com o que é de chave: o que o projeto corrente tem fora delas
-            # (o registro central enquanto a migração não acontece) é conferido por
+            # (um registro central, por exemplo) é conferido por
             # `dados validar`, e o caso dedicado o injeta de novo mais abaixo.
             _so_as_chaves(cx, entidade, siglas)
 
@@ -139,25 +139,6 @@ def pasta_fechada(ctx, g):
                     f"{probs[:1]}")
 
 
-def _registro_central_em_memoria(cfg, bases):
-    """Ponte só do ensaio: o registro central anterior, enquanto a migração da change não
-    acontece, na forma que a leitura por base devolve. Nenhuma leitura de produção passa por
-    aqui; os `execucoes.toml` migrados têm precedência."""
-    from ..arquivos import le_toml                                  # noqa: PLC0415
-    for caminho in sorted((cfg.raiz / cfg.valor("execucao.pasta")).rglob("*.toml")):
-        try:
-            dado = le_toml(caminho.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            continue
-        if not isinstance(dado.get("bases"), dict):
-            continue
-        return {b["id"]: ({"execucoes": (dado["bases"].get(b["id"]) or {})["execucoes"]}
-                          if (dado["bases"].get(b["id"]) or {}).get("execucoes") is not None
-                          else None)
-                for b in bases}
-    return None
-
-
 def casos(ctx, g):
     registro_ausente(ctx, g)
     pasta_fechada(ctx, g)
@@ -171,8 +152,6 @@ def casos(ctx, g):
     bd_de = dict(zip(siglas, bds))
     caminho_reg = A.arquivo("execucoes")
     arquivos, erros = arquivos_das_bases(ctx, bases)
-    if not any(dado is not None for dado in arquivos.values()):
-        arquivos = _registro_central_em_memoria(cfg, bases) or arquivos
     com_arquivo = [bd for bd, dado in arquivos.items() if dado is not None]
 
     def registro_reprova(transforma, trecho=None):

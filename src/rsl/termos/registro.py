@@ -26,7 +26,7 @@ só tem o texto das tabelas acrescentadas ou retiradas alterado, preservando o r
 byte. A conferência do que está em disco é `diferenca`.
 
 Campo de decisão no registro de consultas, campo desconhecido, identificação ausente, chave
-repetida, valor fora do domínio e o formato anterior (`[[decisoes]]`) reprovam a leitura do
+repetida, valor fora do domínio e consulta sem origem reprovam a leitura do
 registro de consultas com DADOS, nomeando a tabela. O arquivo de termos reprova com
 PROTOCOLO_ILEGIVEL (`dominio.termos.le_termos_texto`).
 
@@ -114,8 +114,7 @@ def consultado(tabela):
 
 
 def origem(tabela):
-    """A origem da consulta: `"automática"` (também quando o campo falta no registro
-    anterior), `"manual"`, ou "" no termo ainda não consultado."""
+    """A origem da consulta: `"automática"`, `"manual"`, ou "" no termo ainda não consultado."""
     return (tabela.get("origem_da_consulta") or "").strip().casefold()
 
 
@@ -164,10 +163,6 @@ def _le_consultas(texto, caminho):
         dado = le_toml(texto)
     except TOMLDecodeError as e:
         raise DadosInvalidos(f"{caminho}: registro de consultas ilegível ({e})") from None
-    if "decisoes" in dado:
-        raise DadosInvalidos(f"{caminho}: tabelas `[[decisoes]]` do formato anterior; o "
-                             f"registro passou a ser por termo, em `[[termos]]` (uma tabela "
-                             f"por termo do quadro)")
     desconhecidas = sorted(set(dado) - {"termos"})
     if desconhecidas:
         raise DadosInvalidos(f"{caminho}: chave desconhecida {desconhecidas}; o único vetor "
@@ -221,7 +216,9 @@ def _le_consultas(texto, caminho):
                 f"{onde}: `origem_da_consulta` sem `consultado_em`; a origem só existe em "
                 f"termo consultado — para reconsultar, apague também a origem")
         if consultado(item) and not item.get("origem_da_consulta"):
-            item["origem_da_consulta"] = ORIGEM_AUTOMATICA
+            raise DadosInvalidos(
+                f"{onde}: `consultado_em` sem `origem_da_consulta`; a consulta registra a "
+                f"origem (`automática` ou `manual`)")
         saida.append(item)
     return saida
 

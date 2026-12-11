@@ -96,14 +96,8 @@ def registros_da_consulta(c, memo=None):
 
 
 def estado_gravado(e):
-    """O `estado` da execução normalizado; ausente é None.
-
-    `nao executado`, ausente do contrato e dos dados, lê-se como `vencido` durante a
-    transição (design, decisão 6)."""
-    estado = normaliza(e.get("estado"))
-    if estado == "nao executado":
-        return VENCIDO
-    return estado or None
+    """O `estado` da execução normalizado; ausente é None."""
+    return normaliza(e.get("estado")) or None
 
 
 def _consulta(b, bd, nome, e):
