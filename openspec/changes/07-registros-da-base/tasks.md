@@ -52,10 +52,10 @@ depois 10. Não se toca `gestao/decisoes_metodologicas.md`.
 
 ## 4. Conferência por construção e autoteste
 
-- [ ] 4.1 Implementar a conferência da decisão 5 no autoteste. Demonstrar que ela reprova com
+- [x] 4.1 Implementar a conferência da decisão 5 no autoteste. Demonstrar que ela reprova com
       um módulo sintético para cada proibição (caminho do registro, caminho do cache,
       predicado da vazia).
-- [ ] 4.2 Fazer os casos de regra de `autoteste/busca.py`, `corpus.py` e `zotero.py`
+- [x] 4.2 Fazer os casos de regra de `autoteste/busca.py`, `corpus.py` e `zotero.py`
       montarem o registro com `com_fontes` (decisão 6), e retirar `_caminho_do_registro` e
       `_execucoes_da_base`. Verificar com o autoteste aprovado e com o mesmo número de casos
       que na 1.1, ou mais.

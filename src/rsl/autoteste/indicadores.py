@@ -32,8 +32,8 @@ from ..arquivos import le_toml
 from ..memo import Memo
 from ..adaptadores import da_base
 from ..saida import Saida
-from .busca import _cenario_com_cache_real, _com_registro, _em_cache, \
-    _registro_nas_pastas, _ris, _ris_sim, _roda_analise
+from .busca import _cenario_com_cache_real, _em_cache, _ris, _ris_sim, _roda_analise
+from .fontes import com_registro
 from . import dado_protocolo as DP, resultado
 
 
@@ -177,11 +177,11 @@ def _sintetico(ctx, g):
              "colecao_zotero": "AUTOCOL3", "duplicatas_removidas": 0,
              "status": "valida", "arquivo": str(pasta / "eb2.ris")},
         ]}}}
-        cfg = _registro_nas_pastas(ctx, _em_cache(ctx, registro, pasta), registro)
+        cfg = _em_cache(ctx, registro, pasta)
         rel = cfg.execucao("sensibilidade", base=sigla)
         rel.parent.mkdir(parents=True, exist_ok=True)
         rel.write_text(S.texto_sensibilidade(sigla, amostra, link=f"leitura_sensibilidade_{sigla.lower()}.md"), encoding="utf-8")
-        cx = ctx.com_config(cfg)
+        cx = com_registro(ctx.com_config(cfg), registro)
         base = Busca(cx)
         regs = I.calcula(base)
 
@@ -190,7 +190,9 @@ def _sintetico(ctx, g):
         from ..busca.registro import carrega_consultas             # noqa: PLC0415
         caminhos = [str(c["exportacao"]) for c in carrega_consultas(base)[1]]
         chamadas_copia = []
-        cx_copia = Contexto(cfg, copia=True).com_integracoes(**sem_rede(chamadas_copia.append))
+        cx_copia = com_registro(
+            Contexto(cfg, copia=True).com_integracoes(**sem_rede(chamadas_copia.append)),
+            registro)
         cx_copia._copias_conferidas = set(caminhos)
         regs_copia = I.calcula(Busca(cx_copia, conferir=True))
 
@@ -377,8 +379,7 @@ def _sintetico(ctx, g):
         # Defasagem: o texto registrado da EB4 deixa de ser o vigente.
         defasado = copy.deepcopy(registro)
         defasado["bases"][bd]["execucoes"][0]["texto"] = "texto que não é o vigente"
-        cfg_d = _com_registro(ctx, cx.config, defasado, pasta, "registro_defasado")
-        cx_d = cx.com_config(cfg_d)
+        cx_d = com_registro(cx, defasado)
         regs_d = I.calcula(Busca(cx_d))
         g.testa("sintético: texto diferente do vigente marca os seis indicadores como "
                 "defasados",
@@ -511,8 +512,7 @@ def _sintetico(ctx, g):
             ident = execucao["identificador"]
             (cfg.caminho("temporarios.execucoes") / sigla / f"{ident}.ris").write_text(
                 "", encoding="utf-8")
-            cfg_v = _com_registro(ctx, cx.config, copia, pasta, nome_arquivo)
-            regs_v = I.calcula(Busca(cx.com_config(cfg_v)), apenas=indicadores)
+            regs_v = I.calcula(Busca(com_registro(cx, copia)), apenas=indicadores)
             g.testa(f"sintético: {rotulo} vazia sai não medido, não como 0,0%",
                     bool(regs_v) and all(r["estado"] == "nao_medido"
                                          and r["valor"] is None and r["motivo"]
@@ -525,8 +525,7 @@ def _sintetico(ctx, g):
         # Só a expressão de controle registrada: a união da recuperação das sementes não tem dado, e não é 0,0%.
         so_controle = copy.deepcopy(registro)
         so_controle["bases"][bd]["execucoes"] = [so_controle["bases"][bd]["execucoes"][1]]
-        cfg_s = _com_registro(ctx, cx.config, so_controle, pasta, "registro_so_controle")
-        regs_s = I.calcula(Busca(cx.com_config(cfg_s)), apenas=["recuperacao_sementes"])
+        regs_s = I.calcula(Busca(com_registro(cx, so_controle)), apenas=["recuperacao_sementes"])
         uniao_s = next((r for r in regs_s if r["base"] is None), None)
         g.testa("sintético: união sem execução da executada sai não medido",
                 uniao_s is not None and uniao_s["estado"] == "nao_medido"

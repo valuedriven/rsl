@@ -44,8 +44,9 @@ from ..config import RAIZ, Configuracao, relativo
 from ..erros import FonteExterna
 from ..saida import Saida
 from . import copia_da_entidade, resultado, temporarios_em
-from .busca import (_caminho_do_registro, _com_registro, _execucoes_da_base,
-                    _registro_nas_pastas)
+from ..busca.registro import caminho_do_registro
+from .busca import _registro_nas_pastas
+from .fontes import com_registro, execucoes_gravadas
 
 
 # ------------------------------------------------------------------- servidor simulado
@@ -154,7 +155,7 @@ def _movimentacao_e_expurgo(ctx, g):
         srv.recusa_patch = True
         cod, msgs, saida = _calado(lambda: E.cmd_versoes(
             cx, types.SimpleNamespace(base=None, expressao=None, gravar=True)))
-        estado = _execucoes_da_base(bx, bx.sigla_de_bd[bd])[0]["estado"]
+        estado = execucoes_gravadas(bx, bx.sigla_de_bd[bd])[0]["estado"]
         g.testa("movimentação: falha no Zotero depois do registro sai com FONTE_EXTERNA, "
                 "nomeia a coleção e remete a `buscas versionar --gravar`, sem desfazer o "
                 "registro",
@@ -178,7 +179,7 @@ def _movimentacao_e_expurgo(ctx, g):
         cli = ZC.Cliente("web", CHAVE_SINTETICA, srv)
         cx, bx = _contexto_das_versoes(ctx, pathlib.Path(tmp) / "expurgo",
                                        registro(duplicatas=[{"item": "DUPLIST1"}]))
-        arquivo_do_registro = _caminho_do_registro(bx, bx.sigla_de_bd[bd])
+        arquivo_do_registro = caminho_do_registro(bx.config, bx.sigla_de_bd[bd])
         antes = arquivo_do_registro.read_bytes()
         cx = cx.com_integracoes(zotero=cli)
         cod, msgs, saida = _calado(lambda: E.cmd_expurgar(
@@ -194,7 +195,7 @@ def _movimentacao_e_expurgo(ctx, g):
                 f"{cod.name} {msgs[:1]} {saida[-300:]}")
         cod, msgs, saida = _calado(lambda: E.cmd_expurgar(
             cx, types.SimpleNamespace(base=None, expressao=None, gravar=True)))
-        ex = _execucoes_da_base(bx, bx.sigla_de_bd[bd])
+        ex = execucoes_gravadas(bx, bx.sigla_de_bd[bd])
         vencida = next(x for x in ex if x["id"] == "EXV")
         pedidos = [(m, u, q) for m, u, _c, q in srv.pedidos]
         del_items = [p for p in pedidos if p[0] == "DELETE" and "/items" in p[1]]
@@ -268,7 +269,7 @@ def _movimentacao_e_expurgo(ctx, g):
         cx = cx.com_integracoes(zotero=cli)
         cod, msgs, saida = _calado(lambda: E.cmd_expurgar(
             cx, types.SimpleNamespace(base=None, expressao=None, gravar=True)))
-        estado = _execucoes_da_base(bx, bx.sigla_de_bd[bd])[0]["estado"]
+        estado = execucoes_gravadas(bx, bx.sigla_de_bd[bd])[0]["estado"]
         g.testa("expurgo: versão da biblioteca alterada entre lotes interrompe com "
                 "FONTE_EXTERNA, nomeia o lote não executado e não repete",
                 cod == Saida.FONTE_EXTERNA and "lote 2" in (msgs[0] if msgs else "")
@@ -1236,8 +1237,7 @@ def _complementar_busca(cx, g, biblioteca, colecao, sementes):
             and srv3.itens[itens[1]["key"]]["data"]["abstractNote"] == "", f"{saida[:200]!r}")
 
     # Alvo por base: as execuções válidas da EB4 da WoS; a vencida aparece como excluída.
-    pasta_reg = cx.config.caminho("temporarios.pasta")
-    cfg_base = _com_registro(cx, cx.config, {"bases": {"BD1": {"base": "wos", "execucoes": [
+    cx_base = com_registro(cx, {"bases": {"BD1": {"base": "wos", "execucoes": [
         {"id": "EB4EX1", "expressao": "EB4", "texto": "T", "filtros": {},
          "data_hora": "2026-01-01T00:00", "retorno": len(itens),
          "registros_lidos": len(itens), "colecao_zotero": colecao,
@@ -1245,9 +1245,7 @@ def _complementar_busca(cx, g, biblioteca, colecao, sementes):
         {"id": "EB4EX2", "expressao": "EB4", "texto": "T", "filtros": {},
          "data_hora": "2026-01-01T00:01", "retorno": 1, "registros_lidos": 1,
          "colecao_zotero": colecao, "duplicatas_removidas": 0, "duplicatas": [],
-         "status": "valida", "estado": "vencido"}]}}},
-        pasta_reg, "registro_complemento")
-    cx_base = cx.com_config(cfg_base)
+         "status": "valida", "estado": "vencido"}]}}})
     srv_base = Servidor(biblioteca, colecao, copy.deepcopy(itens))
     cli_base = ZC.Cliente("web", CHAVE_SINTETICA, srv_base)
     cod, msgs, saida = _calado(lambda: C.complementar(

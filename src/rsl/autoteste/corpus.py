@@ -19,7 +19,6 @@ from .. import dados as DA
 from ..arquivos import grava
 from ..auditoria_corpus import contagem as CT
 from ..auditoria_corpus import esquema as EC
-from ..busca.registro import escreve_toml as escreve_registro
 from ..erros import ErroRSL
 from ..integracoes.memoria import (CHAVE_SINTETICA, ServidorVersoes,
                                    credenciais_sinteticas)
@@ -27,6 +26,7 @@ from ..integracoes.zotero import cliente as ZC
 from ..saida import Saida
 from .busca import entrada_do_registro
 from .dados import _so_as_chaves
+from .fontes import com_registro
 
 
 def _roda(funcao):
@@ -57,15 +57,12 @@ def _cenario(ctx, pasta):
     return cx
 
 
-def _grava_registro(cx, por_sigla):
-    """Grava o `execucoes.toml` de cada base; a base sem entrada fica sem arquivo."""
-    for x in cx.protocolo()["bases"]:
-        caminho = cx.config.raiz / cx.config.arquivo_da_base(x["sigla"], "execucoes")
-        execucoes = por_sigla.get(x["sigla"]) or []
-        if not execucoes:
-            caminho.unlink(missing_ok=True)
-            continue
-        escreve_registro(caminho, execucoes)
+def _com_execucoes(cx, por_sigla):
+    """O contexto com o `execucoes.toml` de cada base em memória; a base sem entrada fica sem
+    arquivo."""
+    return com_registro(cx, {"bases": {
+        x["id"]: {"base": x["sigla"], "execucoes": por_sigla.get(x["sigla"]) or []}
+        for x in cx.protocolo()["bases"]}})
 
 
 def _execucao(ident, lidos, quando="2026-01-01T10:00", **extra):
@@ -117,7 +114,7 @@ def _identificacao(ctx, g):
     with tempfile.TemporaryDirectory() as tmp:
         cx = _cenario(ctx, pathlib.Path(tmp) / "cenario")
         siglas = [b["sigla"] for b in ctx.protocolo()["bases"]]
-        _grava_registro(cx, {siglas[0]: [_execucao("EX1", 100)],
+        cx = _com_execucoes(cx, {siglas[0]: [_execucao("EX1", 100)],
                              siglas[1]: [_execucao("EX1", 150,
                                                    duplicatas_removidas=30)]})
         srv = _servidor(ctx, {}, [])
@@ -152,7 +149,7 @@ def _triagem_e_texto(ctx, g):
     with tempfile.TemporaryDirectory() as tmp:
         cx = _cenario(ctx, pathlib.Path(tmp) / "cenario")
         siglas = [b["sigla"] for b in ctx.protocolo()["bases"]]
-        _grava_registro(cx, {siglas[0]: [_execucao("EX1", 100)],
+        cx = _com_execucoes(cx, {siglas[0]: [_execucao("EX1", 100)],
                              siglas[1]: [_execucao("EX1", 100,
                                                    duplicatas_removidas=80)]})
         itens = [_item(f"AUTO{i:04d}", f"Estudo {i}", [ "TRI00001" ],
@@ -191,7 +188,7 @@ def _gravacao_e_instantaneo(ctx, g):
     with tempfile.TemporaryDirectory() as tmp:
         cx = _cenario(ctx, pathlib.Path(tmp) / "cenario")
         siglas = [b["sigla"] for b in ctx.protocolo()["bases"]]
-        _grava_registro(cx, {siglas[0]: [_execucao("EX1", 100)],
+        cx = _com_execucoes(cx, {siglas[0]: [_execucao("EX1", 100)],
                              siglas[1]: [_execucao("EX1", 100,
                                                    duplicatas_removidas=80)]})
         itens = [_item(f"AUTO{i:04d}", f"Estudo {i}", ["TRI00001"],
@@ -250,7 +247,7 @@ def _divergencias(ctx, g):
     with tempfile.TemporaryDirectory() as tmp:
         cx = _cenario(ctx, pathlib.Path(tmp) / "cenario")
         siglas = [b["sigla"] for b in ctx.protocolo()["bases"]]
-        _grava_registro(cx, {siglas[0]: [_execucao("EX1", 100)],
+        cx = _com_execucoes(cx, {siglas[0]: [_execucao("EX1", 100)],
                              siglas[1]: [_execucao("EX1", 100,
                                                    duplicatas_removidas=80)]})
         # `incluidos` com um item que não está em `texto_completo` (nem na triagem).
@@ -292,7 +289,7 @@ def _divergencias(ctx, g):
     with tempfile.TemporaryDirectory() as tmp:
         cx = _cenario(ctx, pathlib.Path(tmp) / "cenario")
         siglas = [b["sigla"] for b in ctx.protocolo()["bases"]]
-        _grava_registro(cx, {siglas[0]: [_execucao("EX1", 250)],
+        cx = _com_execucoes(cx, {siglas[0]: [_execucao("EX1", 250)],
                              siglas[1]: [_execucao("EX1", 250,
                                                    duplicatas_removidas=80)]})
         itens = [_item(f"AUTO{i:04d}", f"Estudo {i}", ["TRI00001"]) for i in range(410)]
@@ -321,7 +318,7 @@ def _colecao_ausente_e_etapa_vazia(ctx, g):
     with tempfile.TemporaryDirectory() as tmp:
         cx = _cenario(ctx, pathlib.Path(tmp) / "cenario")
         siglas = [b["sigla"] for b in ctx.protocolo()["bases"]]
-        _grava_registro(cx, {siglas[0]: [_execucao("EX1", 120)]})
+        cx = _com_execucoes(cx, {siglas[0]: [_execucao("EX1", 120)]})
         _escreve(cx, "mapeamento_zotero",
                  _texto_do_mapeamento([(EC.TEXTO, "colecao", "FANT0001")]))
         itens = [_item(f"AUTO{i:04d}", f"Estudo {i}", []) for i in range(3)]
@@ -344,7 +341,7 @@ def _colecao_ausente_e_etapa_vazia(ctx, g):
     with tempfile.TemporaryDirectory() as tmp:
         cx = _cenario(ctx, pathlib.Path(tmp) / "cenario")
         siglas = [b["sigla"] for b in ctx.protocolo()["bases"]]
-        _grava_registro(cx, {siglas[0]: [_execucao("EX1", 120)]})
+        cx = _com_execucoes(cx, {siglas[0]: [_execucao("EX1", 120)]})
         itens = [_item(f"AUTO{i:04d}", f"Estudo {i}", ["TRI00001"],
                        ["avaliado"] if i < 30 else []) for i in range(120)]
         _escreve(cx, "mapeamento_zotero",
@@ -367,7 +364,7 @@ def _instantaneo_divergente(ctx, g):
     with tempfile.TemporaryDirectory() as tmp:
         cx = _cenario(ctx, pathlib.Path(tmp) / "cenario")
         siglas = [b["sigla"] for b in ctx.protocolo()["bases"]]
-        _grava_registro(cx, {siglas[0]: [_execucao("EX1", 120)]})
+        cx = _com_execucoes(cx, {siglas[0]: [_execucao("EX1", 120)]})
         _escreve(cx, "mapeamento_zotero",
                  _texto_do_mapeamento([(EC.TRIAGEM, "colecao", "TRI00001"),
                                        (EC.TEXTO, "etiqueta", "avaliado")]))
@@ -409,7 +406,7 @@ def _dados_validar(ctx, g):
     with tempfile.TemporaryDirectory() as tmp:
         cx = _cenario(ctx, pathlib.Path(tmp) / "cenario")
         siglas = [b["sigla"] for b in ctx.protocolo()["bases"]]
-        _grava_registro(cx, {siglas[0]: [_execucao("EX1", 10)]})
+        cx = _com_execucoes(cx, {siglas[0]: [_execucao("EX1", 10)]})
         base = DA.problemas_do_corpus(cx)
         g.testa("mapeamento e instantâneo ausentes: `dados validar` não reprova",
                 base == [], f"{base[:1]}")

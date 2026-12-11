@@ -66,6 +66,33 @@ def com_fonte(ctx, sigla, dado, estranhos=()):
                                    "estranhos": list(estranhos)}})
 
 
+def com_registro(ctx, registro):
+    """Contexto com o `execucoes.toml` de cada base em memória, a partir do registro agregado
+    de ensaio `{"bases": {BDn: {"base": sigla, "execucoes": [...]}}}`: a base sem execução fica
+    sem arquivo. O resto da pasta (gramática, procedimento) é o que o `ctx` já tem. Aplicar
+    depois de `com_fonte`/`com_config`, que substituem a pasta da base."""
+    fontes = {}
+    for x in ctx.protocolo()["bases"]:
+        bruta = ctx.fonte_bruta(x["sigla"], ctx.config.fonte(x["sigla"]))
+        if bruta is None:
+            continue
+        execucoes = ((registro.get("bases") or {}).get(x["id"]) or {}).get("execucoes") or []
+        lido = {"execucoes": copy.deepcopy(execucoes)} if execucoes else None
+        fontes[x["sigla"]] = {**bruta, "arquivos": {**bruta["arquivos"], "execucoes": lido}}
+    return ctx.com_fontes(fontes)
+
+
+def execucoes_gravadas(bx, sigla):
+    """As execuções que o `execucoes.toml` da base `sigla` tem no disco (a configuração de
+    `bx`), pela leitura do dono do registro; [] quando o arquivo não existe. Para os casos que
+    provam a gravação."""
+    from ..busca.registro import le_registro_agregado             # noqa: PLC0415
+    from ..contexto import Contexto                                # noqa: PLC0415
+    bases = [x for x in bx.d["bases"] if x["sigla"] == sigla]
+    lido = le_registro_agregado(Contexto(bx.config), bases)["bases"]
+    return (lido.get(bases[0]["id"]) or {}).get("execucoes") or []
+
+
 def com_arquivos(ctx, sigla, arquivos, estranhos=()):
     """Contexto com a pasta de `sigla` dada arquivo a arquivo ({papel: texto ou dict; None é
     arquivo ausente})."""
