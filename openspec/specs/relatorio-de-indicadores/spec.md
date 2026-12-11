@@ -255,23 +255,6 @@ desligada.
 - **WHEN** a marca `defasado` é desligada
 - **THEN** o caso das strings que mudaram depois da execução falha
 
-### Requirement: Volume da filtragem
-O relatório SHALL trazer, na seção da união, o indicador `volume_filtragem`: os registros
-únicos da executada na união, após a primeira passagem de deduplicação, contra a capacidade
-de filtragem (`capacidade_filtragem`), na forma dos demais indicadores. A capacidade SHALL
-sair com a origem, `protocolo` ou `padrão (config.toml)`. Execução defasada SHALL marcar o
-indicador `defasado`. O parâmetro com o nome antigo `capacidade_triagem` MUST reprovar: na
-tabela de parâmetros do protocolo, com PROTOCOLO_ILEGIVEL; no `config.toml`, com
-CONFIGURACAO; em ambos, com mensagem que nomeie `capacidade_filtragem`.
-
-#### Scenario: Capacidade pelo padrão
-- **WHEN** o protocolo não traz `capacidade_filtragem` e o `config.toml` traz 2000
-- **THEN** o indicador compara com 2000, com a origem `padrão (config.toml)`
-
-#### Scenario: Nome antigo no protocolo
-- **WHEN** a tabela "Parâmetros de qualidade da busca" traz `capacidade_triagem`
-- **THEN** a leitura reprova com PROTOCOLO_ILEGIVEL, nomeando `capacidade_filtragem`
-
 ### Requirement: Leitura da regra pelo volume
 A leitura do `volume_filtragem` SHALL repetir a regra de decisão da escada para o volume e a
 recuperação das sementes da união: volume acima da capacidade indica a escada de precisão;
@@ -289,3 +272,19 @@ reprovados, conflito a decidir pelo pesquisador. O cálculo MUST NOT gravar arqu
   do limiar
 - **THEN** a leitura diz que a regra indica conflito a decidir pelo pesquisador, e nenhum
   arquivo além do relatório é gravado
+
+### Requirement: Volume da filtragem do protocolo
+O relatório SHALL trazer, na seção da união, o indicador `volume_filtragem`: os registros
+únicos da executada na união, após a primeira passagem de deduplicação, contra a capacidade
+de filtragem (`capacidade_filtragem`), na forma dos demais indicadores. A capacidade SHALL
+sair com a origem, `protocolo` ou `padrão (config.toml)`. Execução defasada SHALL marcar o
+indicador `defasado`.
+
+#### Scenario: Capacidade pelo padrão
+- **WHEN** o protocolo não traz `capacidade_filtragem` e o `config.toml` traz 2000
+- **THEN** o indicador compara com 2000, com a origem `padrão (config.toml)`
+
+#### Scenario: Parâmetro desconhecido na tabela de qualidade
+- **WHEN** a tabela "Parâmetros de qualidade da busca" traz `parametro_inexistente`
+- **THEN** a leitura reprova com PROTOCOLO_ILEGIVEL como parâmetro desconhecido, e a lista
+  dos admitidos nomeia `capacidade_filtragem`

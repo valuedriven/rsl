@@ -63,19 +63,31 @@ SHALL gravar sob a pasta de uma seção versionada arquivo que não seja o de um
 - **WHEN** a reprovação de arquivo fora das chaves é desligada no autoteste
 - **THEN** o caso do arquivo de apoio na execução falha
 
-### Requirement: Caminho escrito só na configuração
+### Requirement: Plano em um arquivo por seção
+O plano SHALL ser o conjunto dos arquivos das chaves de `[gestao.plano]`, um por seção de
+primeiro nível, com os títulos inalterados. Os subcomandos que conferem a presença ou listam o
+plano SHALL tratar cada chave de `[gestao.plano]`, e a chave ausente reprova como documento
+ausente.
+
+#### Scenario: Seção ausente
+- **WHEN** `[gestao.plano] riscos` aponta arquivo que não existe
+- **THEN** `projeto validar --configuracao` reprova, nomeando `[gestao.plano] riscos` e o caminho
+
+#### Scenario: Panorama do plano
+- **WHEN** se executa `projeto mostrar`
+- **THEN** a etapa M1 lista cada arquivo de `[gestao.plano]` com a sua presença
+
+### Requirement: Caminho de artefato escrito só na configuração
 `projeto validar --configuracao` MUST reprovar todo arquivo versionado, exceto o `config.toml`, o
 `.gitignore` e as changes do OpenSpec, ativas ou arquivadas, que contenha:
 
 - literalmente o caminho resolvido de uma chave de caminho do `config.toml`, com `{sigla}` e
   `{base}` expandidos para as bases do protocolo; ou
 - o mesmo caminho com marcador no lugar de um segmento ou de parte dele (`<base>`, `{base}`,
-  `*`); ou
-- o caminho de uma chave de seção retirada, que a configuração já recusa, com ou sem marcador.
+  `*`).
 
-A reprovação SHALL nomear o arquivo, a linha e a chave a citar em lugar do caminho, ou, para
-caminho de seção retirada, a chave que a substituiu. O conjunto conferido SHALL derivar da
-configuração e da lista de seções retiradas que a configuração já recusa, sem lista própria.
+A reprovação SHALL nomear o arquivo, a linha e a chave a citar em lugar do caminho. O conjunto conferido SHALL derivar da
+configuração, sem lista própria.
 Endereço com esquema (`https://`) e caminho que não seja o de uma chave conferida MUST NOT
 reprovar.
 
@@ -87,9 +99,9 @@ reprovar.
 - **WHEN** uma skill cita o caminho de `[saidas] perda` com um marcador (`<base>`, `{base}` ou `*`)
 - **THEN** `projeto validar --configuracao` reprova, nomeando a skill, a linha e `[saidas] perda`
 
-#### Scenario: Caminho de pasta retirada
-- **WHEN** um arquivo do protocolo cita o caminho antigo da chave de `[execucao] sensibilidade`,
-  da seção retirada `[analise]`, com ou sem marcador
+#### Scenario: Caminho de chave de execução com marcador
+- **WHEN** um arquivo do protocolo cita o caminho da chave de `[execucao] sensibilidade`, com
+  ou sem marcador
 - **THEN** `projeto validar --configuracao` reprova, nomeando o arquivo, a linha e
   `[execucao] sensibilidade`
 
@@ -112,71 +124,20 @@ reprovar.
 
 #### Scenario: Conferência desligada
 - **WHEN** a reprovação de caminho literal é desligada no autoteste
-- **THEN** os casos da skill com caminho literal, do caminho com marcador e do caminho de
-  pasta retirada falham
+- **THEN** os casos da skill com caminho literal e do caminho com marcador falham
 
-### Requirement: Chaves retiradas pela organização por entidade
-As seções `[documentos]`, `[documentos.protocolo]`, `[dados]` e `[analise]` e as chaves
-`[dados] reservados` e `[protocolo] busca` MUST reprovar com CONFIGURACAO. A mensagem de cada
-uma SHALL nomear a chave nova que a substitui, ou dizer que foi retirada.
+### Requirement: Sem arquivo de decisões nem de pendências registradas
+Nenhum subcomando SHALL ler ou gravar arquivo de decisões ou de pendências registradas; o
+histórico das decisões e as pendências ficam no controle de versão, na mensagem do commit. A
+chave de configuração que apontasse tal arquivo MUST reprovar com CONFIGURACAO, como chave
+desconhecida da seção.
 
-#### Scenario: Protocolo na seção antiga
-- **WHEN** o `config.toml` traz `[documentos.protocolo] busca`
-- **THEN** qualquer subcomando que lê a configuração sai com CONFIGURACAO, nomeando as chaves
-  dos arquivos do protocolo de busca
-
-#### Scenario: Histórico como reservado
-- **WHEN** o `config.toml` traz `[dados] reservados`
-- **THEN** qualquer subcomando que lê a configuração sai com CONFIGURACAO, nomeando
-  `[gestao] decisoes` e `[gestao] pendencias`
-
-### Requirement: Plano em um arquivo por seção
-O plano SHALL ser o conjunto dos arquivos das chaves de `[gestao.plano]`, um por seção de
-primeiro nível, com os títulos inalterados. Os subcomandos que conferem a presença ou listam o
-plano SHALL tratar cada chave de `[gestao.plano]`, e a chave ausente reprova como documento
-ausente.
-
-#### Scenario: Seção ausente
-- **WHEN** `[gestao.plano] riscos` aponta arquivo que não existe
-- **THEN** `projeto validar --configuracao` reprova, nomeando `[gestao.plano] riscos` e o caminho
-
-#### Scenario: Panorama do plano
-- **WHEN** se executa `projeto mostrar`
-- **THEN** a etapa M1 lista cada arquivo de `[gestao.plano]` com a sua presença
-
-### Requirement: Registro central das execuções retirado
-O registro das execuções SHALL ficar só nas pastas das bases. `[execucao] registro` na
-configuração MUST reprovar com CONFIGURACAO, nomeando o `execucoes.toml` da pasta da base, e
-um registro central deixado sob `[execucao] pasta` MUST reprovar `projeto validar --configuracao` como arquivo
-fora das chaves.
-
-#### Scenario: Chave antiga
-- **WHEN** o `config.toml` traz `[execucao] registro`
-- **THEN** qualquer subcomando que lê a configuração sai com CONFIGURACAO, nomeando o
-  `execucoes.toml` da pasta da base
-
-#### Scenario: Registro central esquecido
-- **WHEN** o `registro_coleta.toml` continua na pasta `auditoria_corpus` de `[execucao] pasta`
-  e a configuração não tem chave para ele
-- **THEN** `projeto validar --configuracao` reprova, nomeando o arquivo e `[execucao]`
-
-### Requirement: Sem arquivo de decisões nem de pendências
-`[gestao]` MUST NOT ter chave de histórico de decisões nem de registro de pendências. As chaves
-`[gestao] decisoes` e `[gestao] pendencias` MUST reprovar com CONFIGURACAO como chave
-desconhecida em `[gestao]`. Nenhum subcomando
-SHALL ler ou gravar arquivo de decisões ou de pendências registradas.
-
-#### Scenario: Chave do histórico presente
-- **WHEN** o `config.toml` traz `[gestao] decisoes`
+#### Scenario: Chave de arquivo de decisões ou de pendências
+- **WHEN** o `config.toml` traz, na seção de gestão, chave que aponta arquivo de decisões ou de
+  pendências
 - **THEN** qualquer subcomando que lê a configuração sai com CONFIGURACAO, nomeando a chave
-  como desconhecida em `[gestao]`
+  como desconhecida da seção
 
-#### Scenario: Chave das pendências presente
-- **WHEN** o `config.toml` traz `[gestao] pendencias`
-- **THEN** qualquer subcomando que lê a configuração sai com CONFIGURACAO, nomeando a chave
-  como desconhecida em `[gestao]`
-
-#### Scenario: Arquivo antigo na pasta da gestão
-- **WHEN** existe `decisoes_metodologicas.md` ou `pendencias.json` sob `[gestao] pasta`
-- **THEN** `dados validar` reprova, nomeando o arquivo e `[gestao]`, porque nenhuma chave o
-  declara
+#### Scenario: Arquivo de decisões ou de pendências na pasta da gestão
+- **WHEN** existe, sob a pasta da gestão, arquivo de decisões ou de pendências
+- **THEN** `dados validar` reprova, nomeando o arquivo e a seção, porque nenhuma chave o declara

@@ -235,23 +235,6 @@ estado do componente; sem ele, a apuração é a presença do artefato. A aresta
 - **WHEN** uma aresta não declara `acao`
 - **THEN** a leitura termina com PROTOCOLO_ILEGIVEL, nomeando o campo
 
-### Requirement: Tabela de parâmetros de qualidade no contrato
-A gramática SHALL declarar a tabela "Parâmetros de qualidade da busca": o título, as colunas
-`Parâmetro`, `Valor` e `Uso`, as chaves admitidas (`limiar_recuperacao_sementes`, `sensibilidade`,
-`divergencia_fidelidade`, `fracao_cega`, `capacidade_filtragem`) e a forma do valor de cada uma
-(percentual; para a faixa, dois percentuais; para `capacidade_filtragem`, inteiro positivo de
-registros). `projeto mostrar --gramatica` SHALL exibi-la no grupo do protocolo, como opcional.
-
-#### Scenario: Tabela no contrato
-- **WHEN** se executa `rsl projeto mostrar --gramatica`
-- **THEN** o grupo do protocolo traz a tabela, as cinco chaves e a forma do valor de cada
-  uma, marcada como opcional
-
-#### Scenario: Chave antiga do limiar
-- **WHEN** a tabela do protocolo traz a linha `limiar_aderencia`
-- **THEN** a leitura reprova com PROTOCOLO_ILEGIVEL como parâmetro desconhecido, e a lista
-  dos admitidos nomeia `limiar_recuperacao_sementes`
-
 ### Requirement: Trechos que remetem à tabela no contrato
 A gramática SHALL declarar os trechos do protocolo que remetem à tabela "Parâmetros de
 qualidade da busca" sem percentual: a regra de ajuste do conjunto-semente, a coluna "Uso dos
@@ -289,3 +272,20 @@ sem repetir o valor. `projeto mostrar --gramatica` SHALL exibi-las.
 - **WHEN** se executa `rsl projeto mostrar --gramatica`
 - **THEN** o grupo do protocolo traz a tabela "Escada de ajuste", os domínios de `Classe` e de
   `Categoria de sintaxe` e o trecho da regra de decisão
+
+### Requirement: Tabela de parâmetros de qualidade no contrato da gramática
+A gramática SHALL declarar a tabela "Parâmetros de qualidade da busca": o título, as colunas
+`Parâmetro`, `Valor` e `Uso`, as chaves admitidas (`limiar_recuperacao_sementes`, `sensibilidade`,
+`divergencia_fidelidade`, `fracao_cega`, `capacidade_filtragem`) e a forma do valor de cada uma
+(percentual; para a faixa, dois percentuais; para `capacidade_filtragem`, inteiro positivo de
+registros). `projeto mostrar --gramatica` SHALL exibi-la no grupo do protocolo, como opcional.
+
+#### Scenario: Tabela no contrato
+- **WHEN** se executa `rsl projeto mostrar --gramatica`
+- **THEN** o grupo do protocolo traz a tabela, as cinco chaves e a forma do valor de cada
+  uma, marcada como opcional
+
+#### Scenario: Parâmetro desconhecido na tabela do protocolo
+- **WHEN** a tabela do protocolo traz a linha `parametro_inexistente`
+- **THEN** a leitura reprova com PROTOCOLO_ILEGIVEL como parâmetro desconhecido, e a lista
+  dos admitidos nomeia `limiar_recuperacao_sementes`

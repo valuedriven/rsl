@@ -8,27 +8,6 @@ ser saída de geração, e nenhum valor de base fica no código.
 
 ## Requirements
 
-### Requirement: Fonte localizada pela sigla
-A fonte do procedimento de cada base SHALL ser o conjunto dos três arquivos editáveis da
-pasta da base (`pasta-de-busca-por-base`): `adaptador.toml`, `sondagens.toml` e
-`estrategia.toml`, localizados pela sigla no padrão `[execucao] buscas` do `config.toml`. A
-prosa da fonte fica nos próprios arquivos, na tabela `[prosa]` de cada um. Arquivo
-inexistente MUST reprovar com PROTOCOLO_ILEGIVEL, nomeando a base e o caminho procurado.
-
-#### Scenario: Fonte ausente
-- **WHEN** a tabela de bases do protocolo traz `eric` e não existe
-  o `adaptador.toml` da pasta `eric` de `[execucao] buscas`
-- **THEN** a leitura reprova com PROTOCOLO_ILEGIVEL, nomeando BD3, `eric` e o caminho
-
-#### Scenario: Padrão sem a sigla
-- **WHEN** `[execucao] buscas` não contém `{sigla}`
-- **THEN** o comando termina com CONFIGURACAO, nomeando a chave
-
-#### Scenario: Pasta antiga deixada para trás
-- **WHEN** existem a pasta `wos` de `[execucao] buscas` e o arquivo `docs/procedimentos/wos.toml`
-- **THEN** a leitura da WoS usa só a pasta, e a configuração não tem chave que aponte o
-  arquivo antigo
-
 ### Requirement: Esquema do arquivo de dados
 Cada arquivo da fonte SHALL seguir o esquema que a gramática declara para ele, com as tabelas
 e os campos de cada uma, e com o tipo, a exigência e o domínio de cada campo. Os casos abaixo
@@ -112,28 +91,6 @@ procedimento gerado o apresenta como aplicado localmente.
 - **WHEN** a fonte de uma base declara o critério de idioma com `destino = "local"`
 - **THEN** a leitura da base reprova, nomeando o critério e dizendo que `local` vale só para
   o critério de intervalo temporal
-
-### Requirement: Fragmentos de prosa com nome fixo
-A tabela `[prosa]` da fonte SHALL admitir só os campos de texto que a gramática declara,
-cada um em markdown, em texto de várias linhas:
-- `notas_sintaxe`;
-- `estrategia_de_proximidade`;
-- `como_executar`, obrigatório;
-- `notas_execucao`;
-- `notas_sementes`.
-
-Campo de nome desconhecido em `[prosa]`, ou a falta de `como_executar`, MUST reprovar a base
-com PROTOCOLO_ILEGIVEL, nomeando o campo e os nomes admitidos. O campo `variantes` SHALL
-reprovar como retirado, dizendo que as variantes se declaram em `[[variantes]]`.
-
-#### Scenario: Fragmento com nome errado
-- **WHEN** a fonte da BRAPCI traz `[prosa] variante`
-- **THEN** a leitura da BRAPCI reprova, nomeando o campo e os nomes admitidos
-
-#### Scenario: Variantes em prosa
-- **WHEN** a fonte da WoS ainda traz `[prosa] variantes`
-- **THEN** a leitura da WoS reprova, dizendo que o campo foi retirado e que as variantes vão
-  a `[[variantes]]`
 
 ### Requirement: Fragmento não quebra o esqueleto
 Os casos abaixo MUST reprovar a base com PROTOCOLO_ILEGIVEL, nomeando o campo de `[prosa]` ou
@@ -279,20 +236,6 @@ vigente.
 - **THEN** o procedimento regenerado da WoS mostra a observação na linha da SE8, e nenhuma
   outra linha a mostra
 
-### Requirement: DOI da fonte casado com o arquivo de sementes
-O `doi` de cada `[[sementes]]` da fonte SHALL casar, em caixa baixa e sem prefixo de URL, com
-uma semente cuja lista `bases` contém a sigla da base. Tabela com `id`, DOI ausente do arquivo
-de sementes, DOI de semente sem a base e DOI repetido na fonte MUST reprovar a base com
-PROTOCOLO_ILEGIVEL, nomeando o DOI.
-
-#### Scenario: Semente retirada
-- **WHEN** a fonte da ERIC traz a observação de um DOI que saiu do arquivo de sementes
-- **THEN** a leitura da ERIC reprova, nomeando o DOI
-
-#### Scenario: Tabela pelo id
-- **WHEN** um `[[sementes]]` da fonte traz `id`
-- **THEN** a leitura da base reprova, dizendo que a semente se cita pelo `doi`
-
 ### Requirement: Semente citada pelo DOI na prosa
 A prosa da fonte SHALL citar semente por `{semente:DOI}`, que a geração troca pelo `id`
 vigente. Marcador com DOI fora do arquivo de sementes, ou de semente sem a base em `bases`,
@@ -317,3 +260,59 @@ ausente) e exigir PROTOCOLO_ILEGIVEL.
 #### Scenario: Defeito injetado
 - **WHEN** o autoteste injeta `SE3` em `notas_sementes` de uma cópia da fonte
 - **THEN** a leitura da cópia reprova com PROTOCOLO_ILEGIVEL
+
+### Requirement: Fonte localizada pela sigla da base
+A fonte do procedimento de cada base SHALL ser o conjunto dos três arquivos editáveis da
+pasta da base (`pasta-de-busca-por-base`): `adaptador.toml`, `sondagens.toml` e
+`estrategia.toml`, localizados pela sigla no padrão `[execucao] buscas` do `config.toml`. A
+prosa da fonte fica nos próprios arquivos, na tabela `[prosa]` de cada um. Arquivo
+inexistente MUST reprovar com PROTOCOLO_ILEGIVEL, nomeando a base e o caminho procurado.
+
+#### Scenario: Fonte ausente
+- **WHEN** a tabela de bases do protocolo traz `eric` e não existe
+  o `adaptador.toml` da pasta `eric` de `[execucao] buscas`
+- **THEN** a leitura reprova com PROTOCOLO_ILEGIVEL, nomeando BD3, `eric` e o caminho
+
+#### Scenario: Padrão sem a sigla
+- **WHEN** `[execucao] buscas` não contém `{sigla}`
+- **THEN** o comando termina com CONFIGURACAO, nomeando a chave
+
+#### Scenario: Arquivo avulso fora da pasta da base
+- **WHEN** existem a pasta `wos` de `[execucao] buscas` e um arquivo avulso com o nome da base
+  fora dela
+- **THEN** a leitura da WoS usa só a pasta, e a configuração não tem chave que aponte o
+  arquivo avulso
+
+### Requirement: Fragmentos de prosa com nome do conjunto
+A tabela `[prosa]` da fonte SHALL admitir só os campos de texto que a gramática declara,
+cada um em markdown, em texto de várias linhas:
+- `notas_sintaxe`;
+- `estrategia_de_proximidade`;
+- `como_executar`, obrigatório;
+- `notas_execucao`;
+- `notas_sementes`.
+
+Campo de nome desconhecido em `[prosa]`, ou a falta de `como_executar`, MUST reprovar a base
+com PROTOCOLO_ILEGIVEL, nomeando o campo e os nomes admitidos.
+
+#### Scenario: Fragmento com nome errado
+- **WHEN** a fonte da BRAPCI traz `[prosa] variante`
+- **THEN** a leitura da BRAPCI reprova, nomeando o campo e os nomes admitidos
+
+#### Scenario: Campo de prosa fora do conjunto
+- **WHEN** a fonte da WoS traz, em `[prosa]`, campo fora do conjunto
+- **THEN** a leitura da WoS reprova o campo como desconhecido, nomeando a base e o campo
+
+### Requirement: DOI da fonte casado com as sementes
+O `doi` de cada `[[sementes]]` da fonte SHALL casar, em caixa baixa e sem prefixo de URL, com
+uma semente cuja lista `bases` contém a sigla da base. DOI ausente do arquivo
+de sementes, DOI de semente sem a base e DOI repetido na fonte MUST reprovar a base com
+PROTOCOLO_ILEGIVEL, nomeando o DOI.
+
+#### Scenario: DOI fora do arquivo de sementes
+- **WHEN** a fonte da ERIC traz a observação de um DOI que saiu do arquivo de sementes
+- **THEN** a leitura da ERIC reprova, nomeando o DOI
+
+#### Scenario: Campo de semente fora do conjunto
+- **WHEN** um `[[sementes]]` da fonte traz campo fora do conjunto
+- **THEN** a leitura da base reprova o campo como desconhecido, nomeando a base e o campo

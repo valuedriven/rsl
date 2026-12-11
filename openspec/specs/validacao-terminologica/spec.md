@@ -623,60 +623,6 @@ pendência em bloco algum, SHALL dizer também "Nada pendente".
 - **WHEN** o Bloco 1.3 traz a proposta de forma base de `ontologias`
 - **THEN** a ocorrência indica `termos padronizar --gravar` e a recusa no registro
 
-### Requirement: Registro por termo em TOML
-O registro de consultas SHALL ser um único TOML, no caminho de `[execucao] consultas`, com uma
-tabela `[[termos]]` por termo do quadro, identificada por `faceta`, `idioma` e
-`termo_informado`. Os campos SHALL ser só os do script, nesta ordem: `consultado_em`,
-`origem_da_consulta`, `termos_localizados`, `termo_recomendado` e `recomendacao`.
-`origem_da_consulta` SHALL ser escrito pelo script (`"automática"`) ou pelo pesquisador
-(`"manual"`, só no termo interrompido, que é o único caso em que o pesquisador escreve neste
-registro). Os campos de decisão do pesquisador (`recusa_padronizacao`, `termo_adotado` e
-`aceite_ReT`) SHALL ficar no arquivo de termos (`gestao-dos-termos`). Onde outro requisito
-desta capacidade cita esses campos "no registro", eles são lidos do arquivo de termos.
-`aceite_ReT` SHALL ser booleano ou ausente, e a ausência significa sem decisão. Campo de
-decisão no registro de consultas, campo desconhecido, campo retirado (`instrumento`,
-`termo_encontrado`, `encontrados`), identificação ausente ou chave repetida MUST reprovar,
-nomeando a tabela.
-
-#### Scenario: Termo com descritor
-- **WHEN** `teaching methods` (FCT3, en) foi consultado e a UNESCO o devolveu como preferido
-- **THEN** a tabela do registro de consultas traz `termos_localizados = ["Teaching methods
-  (unesco)"]`, `recomendacao = "descritor"`, `termo_recomendado = "Teaching methods"`,
-  `consultado_em` e `origem_da_consulta = "automática"`, e o arquivo de termos traz a tabela
-  do termo sem `aceite_ReT`
-
-#### Scenario: Termo aguardando consulta
-- **WHEN** um termo do quadro ainda não foi consultado
-- **THEN** a tabela existe só com `faceta`, `idioma` e `termo_informado`, e a ausência de
-  `consultado_em` significa "aguardando consulta"
-
-#### Scenario: Mesma forma em dois idiomas
-- **WHEN** `ontologia` consta da FCT1 em `pt` e em `es`
-- **THEN** há duas tabelas, uma por idioma, e nenhuma reprova por chave repetida
-
-#### Scenario: Layout anterior migrado
-- **WHEN** uma tabela traz `termo`, `termos_recomendados` e `parecer_ReT = "ok"`
-- **THEN** a leitura do registro de consultas reprova, nomeando `termos migrar`, e a migração
-  os aceita como `termo_informado`, `termos_localizados` e `aceite_ReT = true`, este no
-  arquivo de termos
-
-#### Scenario: Nome antigo e nome novo juntos
-- **WHEN** a mesma tabela traz `termo` e `termo_informado`
-- **THEN** a leitura reprova, nomeando a tabela e os dois nomes
-
-#### Scenario: Decisão no registro de consultas
-- **WHEN** uma tabela do registro de consultas traz `aceite_ReT`
-- **THEN** a leitura reprova, nomeando a tabela e dizendo que o campo fica no arquivo de
-  termos
-
-#### Scenario: Campo desconhecido
-- **WHEN** uma tabela traz `decisao_ReT`
-- **THEN** a leitura reprova, nomeando a tabela e o campo
-
-#### Scenario: Formato anterior
-- **WHEN** o arquivo traz tabelas `[[decisoes]]`
-- **THEN** a leitura reprova, dizendo que o registro passou a ser por termo em `[[termos]]`
-
 ### Requirement: Consulta manual do termo interrompido
 O pesquisador MAY preencher à mão, na tabela do termo interrompido por fonte externa, os campos
 do script (`consultado_em`, `termos_localizados`, `termo_recomendado` e `recomendacao`) com o
@@ -721,24 +667,6 @@ tabela e o valor.
 - **WHEN** uma tabela traz `origem_da_consulta` com valor diferente de `"automática"`,
   `"manual"` e vazio
 - **THEN** a leitura reprova com DADOS, nomeando a tabela e o valor
-
-### Requirement: Origem exigida com consulta
-A presença de `origem_da_consulta` sem `consultado_em` MUST reprovar com DADOS, nomeando a
-tabela. Tabela anterior com `consultado_em` e sem o campo SHALL ser lida como automática e
-preservada, e a sincronização SHALL preservar o campo.
-
-#### Scenario: Origem sem consulta
-- **WHEN** uma tabela traz `origem_da_consulta` e não traz `consultado_em`
-- **THEN** a leitura reprova com DADOS, nomeando a tabela
-
-#### Scenario: Layout anterior
-- **WHEN** uma tabela traz `consultado_em` e não traz `origem_da_consulta`
-- **THEN** a leitura a trata como consulta automática, e a sincronização preserva os demais
-  campos
-
-#### Scenario: Sincronização
-- **WHEN** o registro é sincronizado com o quadro
-- **THEN** `origem_da_consulta` da tabela que permanece é preservada
 
 ### Requirement: Termos localizados com o instrumento
 `termos_localizados` SHALL ser uma lista de termos, cada um com o instrumento que o devolveu
@@ -1327,16 +1255,6 @@ registrado SHALL ser o do instrumento, e o plural MUST NOT ser adotado no quadro
 - **WHEN** o instrumento tem `tesauro` e `tesauros` como rótulos preferidos
 - **THEN** o termo recomendado é `tesauro`
 
-### Requirement: Reconsulta da tabela anterior ao casamento pela forma base
-A tabela consultada sem recomendação, cujo termo recomendado é variante de número do termo,
-SHALL ser apontada na listagem para reconsulta, que é ato do pesquisador.
-
-#### Scenario: Consulta anterior à regra
-- **WHEN** `tesauro` foi consultado antes da regra, sem recomendação, com `tesauros (tbci)`
-  entre os termos localizados
-- **THEN** a listagem aponta, no bloco 1, a reconsulta (apagar os campos do script e rodar
-  `termos buscar --gravar`)
-
 ### Requirement: Termo adotado que já consta do mesmo QT
 A substituição do termo pelo termo adotado, e a adoção do termo recomendado, MUST NOT ser
 propostas nem aplicadas quando o termo adotado já consta do mesmo QT, no mesmo idioma. O termo
@@ -1677,3 +1595,71 @@ para o mesmo quadro e registro, falhando se um deles divergir.
 - **WHEN** o autoteste troca a regra de um dos dois comandos para relatar o aceito sem
   recomendação
 - **THEN** o autoteste falha
+
+### Requirement: Registro por termo em arquivo TOML
+O registro de consultas SHALL ser um único TOML, no caminho de `[execucao] consultas`, com uma
+tabela `[[termos]]` por termo do quadro, identificada por `faceta`, `idioma` e
+`termo_informado`. Os campos SHALL ser só os do script, nesta ordem: `consultado_em`,
+`origem_da_consulta`, `termos_localizados`, `termo_recomendado` e `recomendacao`.
+`origem_da_consulta` SHALL ser escrito pelo script (`"automática"`) ou pelo pesquisador
+(`"manual"`, só no termo interrompido, que é o único caso em que o pesquisador escreve neste
+registro). Os campos de decisão do pesquisador (`recusa_padronizacao`, `termo_adotado` e
+`aceite_ReT`) SHALL ficar no arquivo de termos (`gestao-dos-termos`). Onde outro requisito
+desta capacidade cita esses campos "no registro", eles são lidos do arquivo de termos.
+`aceite_ReT` SHALL ser booleano ou ausente, e a ausência significa sem decisão. Campo de
+decisão no registro de consultas, campo desconhecido, identificação ausente ou chave repetida MUST reprovar,
+nomeando a tabela.
+
+#### Scenario: Termo com descritor
+- **WHEN** `teaching methods` (FCT3, en) foi consultado e a UNESCO o devolveu como preferido
+- **THEN** a tabela do registro de consultas traz `termos_localizados = ["Teaching methods
+  (unesco)"]`, `recomendacao = "descritor"`, `termo_recomendado = "Teaching methods"`,
+  `consultado_em` e `origem_da_consulta = "automática"`, e o arquivo de termos traz a tabela
+  do termo sem `aceite_ReT`
+
+#### Scenario: Termo aguardando consulta
+- **WHEN** um termo do quadro ainda não foi consultado
+- **THEN** a tabela existe só com `faceta`, `idioma` e `termo_informado`, e a ausência de
+  `consultado_em` significa "aguardando consulta"
+
+#### Scenario: Mesma forma em dois idiomas
+- **WHEN** `ontologia` consta da FCT1 em `pt` e em `es`
+- **THEN** há duas tabelas, uma por idioma, e nenhuma reprova por chave repetida
+
+#### Scenario: Campo fora do conjunto no registro de consultas
+- **WHEN** uma tabela do registro de consultas traz campo fora do conjunto
+- **THEN** a leitura do registro de consultas reprova, nomeando a tabela e o campo
+  desconhecido
+
+#### Scenario: Campo desconhecido ao lado do campo declarado
+- **WHEN** a mesma tabela traz `termo_informado` e campo fora do conjunto
+- **THEN** a leitura reprova, nomeando a tabela e o campo desconhecido
+
+#### Scenario: Decisão no registro de consultas
+- **WHEN** uma tabela do registro de consultas traz `aceite_ReT`
+- **THEN** a leitura reprova, nomeando a tabela e dizendo que o campo fica no arquivo de
+  termos
+
+#### Scenario: Campo desconhecido
+- **WHEN** uma tabela traz `decisao_ReT`
+- **THEN** a leitura reprova, nomeando a tabela e o campo
+
+#### Scenario: Tabela fora do esquema do registro
+- **WHEN** o arquivo traz tabelas `[[inexistente]]`
+- **THEN** a leitura reprova, dizendo que o registro é por termo em `[[termos]]`
+
+### Requirement: Origem exigida com a consulta
+A presença de `origem_da_consulta` sem `consultado_em` MUST reprovar com DADOS, nomeando a
+tabela. `consultado_em` sem `origem_da_consulta` MUST reprovar do mesmo modo. A sincronização SHALL preservar o campo.
+
+#### Scenario: Origem sem consulta
+- **WHEN** uma tabela traz `origem_da_consulta` e não traz `consultado_em`
+- **THEN** a leitura reprova com DADOS, nomeando a tabela
+
+#### Scenario: Consulta sem origem
+- **WHEN** uma tabela traz `consultado_em` e não traz `origem_da_consulta`
+- **THEN** a leitura reprova com DADOS, nomeando a tabela
+
+#### Scenario: Sincronização
+- **WHEN** o registro é sincronizado com o quadro
+- **THEN** `origem_da_consulta` da tabela que permanece é preservada
