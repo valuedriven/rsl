@@ -23,8 +23,14 @@ Sem os arquivos alimentados, os casos que dependem deles não rodam: o resultado
 nunca OK.
 """
 
+import contextlib
+import io
+import os
 import pathlib
+import signal
+import sys
 import time
+import traceback
 
 from ..coerencia import conferir
 from ..config import DENTRO_DE_TEMPORARIOS
@@ -368,6 +374,7 @@ def grupos():
         ("garantia por construção do domínio do protocolo", "interface",
          dominio_do_protocolo.casos),
         ("contagem dos casos não executados", "contagem", contagem),
+        ("execução dos grupos em processos isolados", "contagem", execucao_isolada),
     ]
 
 
@@ -458,7 +465,7 @@ def seleciona(lista, chave=None):
     return escolhidos, len(lista) - len(escolhidos)
 
 
-def relatorio(feitos, *, detalhado=False, tempo=False, escopo=None, fora=0):
+def relatorio(feitos, *, detalhado=False, tempo=False, escopo=None, fora=0, decorrido=None):
     """Resumo por grupo, com a contagem e a chave de área de cada um; os aprovados só com
     `detalhado`, o tempo de cada grupo e o total só com `tempo`. `escopo` e `fora` anunciam
     o recorte de `--grupo`."""
@@ -479,7 +486,12 @@ def relatorio(feitos, *, detalhado=False, tempo=False, escopo=None, fora=0):
             linha += f" {g.segundos:7.1f}s"
         print(linha)
     if tempo:
-        print(f"  Tempo total: {sum(g.segundos for g in feitos):.1f}s")
+        soma = sum(g.segundos for g in feitos)
+        if decorrido is None:
+            print(f"  Tempo total: {soma:.1f}s")
+        else:
+            print(f"  Tempo total: {decorrido:.1f}s decorridos; soma dos grupos: {soma:.1f}s, "
+                  f"em até {processos()} processo(s) simultâneo(s)")
 
 
 def _executa(ctx, a=None):
@@ -524,18 +536,111 @@ def _executa(ctx, a=None):
         return Saida.REPROVADO
     z = ctx.protocolo()["zotero"]
     print(f"Cópia da coleção do Zotero: versão {z['versao']}, lida em {z['lida_em']}.")
-    feitos = []
-    for nome, chave, funcao in selecionados:
-        print(f"\n== [{chave}] {nome}")
-        g = Grupo(nome, chave)
-        inicio = time.perf_counter()
-        funcao(ctx, g)
-        g.segundos = time.perf_counter() - inicio
-        feitos.append(g)
-    relatorio(feitos, detalhado=detalhado, tempo=tempo, escopo=escopo, fora=fora)
+    inicio = time.perf_counter()
+    feitos = executa_grupos(ctx, selecionados)
+    decorrido = time.perf_counter() - inicio
+    relatorio(feitos, detalhado=detalhado, tempo=tempo, escopo=escopo, fora=fora,
+              decorrido=decorrido)
     codigo, texto = conclusao(feitos, fora)
     print(f"\n{texto}")
     return codigo
+
+
+# Nomes dos grupos que custam mais (medidos com `--tempo`), iniciados antes dos demais.
+CAROS = ("gramática do protocolo", "linha esperada pelo aceite do ReT", "configuração",
+         "arquivo de sementes", "indicadores da busca", "panorama e degradação",
+         "sondagens por base", "defeitos injetados no protocolo")
+
+
+def processos():
+    """Quantos grupos rodam ao mesmo tempo: um por núcleo, onde há `os.fork`; senão, um."""
+    return (os.cpu_count() or 1) if hasattr(os, "fork") else 1
+
+
+def _roda_grupo(ctx, nome, chave, funcao):
+    """(grupo, saída impressa, traceback ou None) de um grupo, com a saída capturada."""
+    g = Grupo(nome, chave)
+    saida = io.StringIO()
+    erro = None
+    with contextlib.redirect_stdout(saida):
+        print(f"\n== [{chave}] {nome}")
+        inicio = time.perf_counter()
+        try:
+            funcao(ctx, g)
+        except Exception:                                   # noqa: BLE001
+            erro = traceback.format_exc()
+        g.segundos = time.perf_counter() - inicio
+    return g, saida.getvalue(), erro
+
+
+def _registra(g, saida, erro):
+    """Imprime a saída do grupo e conta a exceção não tratada como falha, com o traceback:
+    o grupo que não terminou não aprova nada do que deixou de executar."""
+    print(saida, end="")
+    if erro is not None:
+        g.falha(f"exceção não tratada no grupo; os casos seguintes não rodaram:\n{erro}")
+    return g
+
+
+def executa_grupos(ctx, selecionados):
+    """Executa os grupos e devolve a lista de `Grupo`, na ordem de `selecionados`, imprimindo
+    a saída de cada um nessa mesma ordem.
+
+    Cada grupo roda num processo próprio, criado por `os.fork` a partir do estado já
+    preparado (contexto, registro sintético, portão de coerência), com até `processos()`
+    simultâneos: nenhum grupo vê o que outro alterou em memória, e a ordem de execução não
+    muda o resultado. Sem `os.fork`, ou com um só núcleo, os grupos rodam em sequência, no
+    mesmo isolamento de saída."""
+    n = processos()
+    if n <= 1 or len(selecionados) <= 1:
+        return [_registra(*_roda_grupo(ctx, *s)) for s in selecionados]
+    import pickle                                                    # noqa: PLC0415
+    import tempfile                                                  # noqa: PLC0415
+    resultados, feitos, rodando = {}, [], {}
+    # Os grupos mais caros entram primeiro, para não ficarem sozinhos no fim; a ordem de
+    # início só muda o tempo decorrido, nunca o resultado nem a ordem do relato.
+    fila = sorted(enumerate(selecionados), key=lambda x: x[1][0] not in CAROS)
+    sys.stdout.flush()
+    sys.stderr.flush()
+    with tempfile.TemporaryDirectory(prefix="rsl-autoteste-") as tmp:
+        pasta = pathlib.Path(tmp)
+        try:
+            while fila or rodando:
+                while fila and len(rodando) < n:
+                    i, (nome, chave, funcao) = fila.pop(0)
+                    pid = os.fork()
+                    if pid == 0:                                         # processo filho
+                        codigo = 0
+                        try:
+                            dado = _roda_grupo(ctx, nome, chave, funcao)
+                            (pasta / f"{i}.pkl").write_bytes(pickle.dumps(dado))
+                        except BaseException:                    # noqa: BLE001
+                            codigo = 1
+                        finally:
+                            os._exit(codigo)
+                    rodando[pid] = (i, nome, chave)
+                pid, estado = os.wait()
+                if pid not in rodando:
+                    continue
+                i, nome, chave = rodando.pop(pid)
+                arq = pasta / f"{i}.pkl"
+                if arq.exists():
+                    resultados[i] = pickle.loads(arq.read_bytes())
+                else:
+                    resultados[i] = (Grupo(nome, chave), f"\n== [{chave}] {nome}\n",
+                                     f"o processo do grupo terminou sem resultado "
+                                     f"(estado {estado}).")
+                while len(feitos) in resultados:
+                    feitos.append(_registra(*resultados.pop(len(feitos))))
+                    sys.stdout.flush()
+        finally:
+            for pid in rodando:
+                try:
+                    os.kill(pid, signal.SIGTERM)
+                    os.waitpid(pid, 0)
+                except OSError:
+                    pass
+    return feitos
 
 
 def conclusao(feitos, fora=0):
@@ -615,3 +720,54 @@ def contagem(ctx, g):
             recusada = True
         g.testa(f"forma antiga recusada: {nome}", recusada and not f.pulou,
                 f"aceita: {f.nao_executados} contado(s), {f.blocos_pulados} bloco(s)")
+
+
+_COMPARTILHADO = []
+
+
+def execucao_isolada(ctx, g):
+    """Contrato do executor dos grupos, com grupos fictícios: o relato sai na ordem da lista,
+    qualquer que seja a ordem de término; a exceção não tratada conta como falha, com o
+    traceback; o que um grupo altera em memória não chega a outro."""
+    def lento(_c, f):
+        time.sleep(0.3)
+        f.ok("lento")
+
+    def rapido(_c, f):
+        f.ok("rápido")
+
+    def quebra(_c, f):
+        f.ok("antes da exceção")
+        raise ValueError("defeito injetado")
+
+    def altera(_c, f):
+        _COMPARTILHADO.append("alterado")
+        f.ok("alterou")
+
+    def le(_c, f):
+        f.testa("vazio", not _COMPARTILHADO)
+
+    lista = [("lento", "x", lento), ("rápido", "x", rapido), ("quebra", "x", quebra),
+             ("altera", "x", altera), ("lê", "x", le)]
+    saida = io.StringIO()
+    with contextlib.redirect_stdout(saida):
+        feitos = executa_grupos(ctx, lista)
+    texto = saida.getvalue()
+    g.testa("o relato sai na ordem da lista, não na de término",
+            [f.nome for f in feitos] == [n for n, _, _ in lista]
+            and texto.index("== [x] lento") < texto.index("== [x] rápido"),
+            f"{[f.nome for f in feitos]}")
+    q = feitos[2]
+    g.testa("exceção não tratada no grupo conta como falha, com o traceback",
+            q.falhas == 1 and q.n == 2 and "ValueError: defeito injetado" in texto,
+            f"falhas={q.falhas} n={q.n}")
+    cod, _ = conclusao(feitos)
+    g.testa("a exceção leva o autoteste a REPROVADO", cod == Saida.REPROVADO, cod.name)
+    cod, _ = conclusao([f for f in feitos if f.nome != "quebra"])
+    g.testa("contraprova: sem o grupo que quebra, OK", cod == Saida.OK, cod.name)
+    if processos() > 1:
+        g.testa("o que um grupo altera em memória não chega a outro",
+                feitos[4].falhas == 0 and not _COMPARTILHADO, f"{_COMPARTILHADO}")
+    else:
+        g.nao_executa("um só processo: os grupos rodam em sequência, sem isolamento de "
+                      "memória", quantos=1)

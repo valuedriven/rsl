@@ -19,6 +19,7 @@ import types
 
 from .. import contrato as CT
 from ..dominio import esquema as DE
+from .sintaxe import nos
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 CAMADAS_DE_CIMA = ("adaptadores", "busca", "termos", "avaliacao", "contexto", "contrato",
@@ -46,7 +47,7 @@ def violacoes(fonte, partes):
     (`import rsl.adaptadores...`), o relativo (`from ..adaptadores import x`) e o nome
     trazido do pacote (`from .. import adaptadores`)."""
     achados = set()
-    for no in ast.walk(ast.parse(fonte)):
+    for no in nos(fonte):
         for alvo in _alvos(no, partes):
             if len(alvo) > 1 and alvo[0] == "rsl" and alvo[1] in CAMADAS_DE_CIMA:
                 achados.add(".".join(alvo))

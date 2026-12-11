@@ -13,6 +13,8 @@ permitidos (o controle).
 import ast
 import pathlib
 
+from .sintaxe import nos
+
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 
 # Pastas que podem gravar e ler TOML; `autoteste/` fica de fora por causa das demonstrações
@@ -29,7 +31,7 @@ def _importados(fonte, partes):
     """[(caminho, nomes)] dos imports do texto, com os relativos resolvidos pelas `partes` do
     módulo que importa (o nome do módulo incluído). `nomes` é None em `import a.b`."""
     saida = []
-    for no in ast.walk(ast.parse(fonte)):
+    for no in nos(fonte):
         if isinstance(no, ast.Import):
             saida += [(tuple(a.name.split(".")), None) for a in no.names]
         elif isinstance(no, ast.ImportFrom):
@@ -67,7 +69,7 @@ def violacoes(fonte, caminho):
         if partes != ("config",) and caminho_imp and caminho_imp[-1] == "config" \
                 and "RAIZ" in (nomes or ()):
             achados.add("RAIZ")
-    for no in ast.walk(ast.parse(fonte)):
+    for no in nos(fonte):
         if isinstance(no, ast.Attribute):
             if isinstance(no.value, ast.Name) and no.value.id == "os" \
                     and no.attr in OS_DE_GRAVACAO:
