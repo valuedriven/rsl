@@ -43,6 +43,21 @@
     },
     "general": {
       "model": "opencode-go/deepseek-v4.1-flash"
+    },
+    // Execução autônoma das changes (OPENCODE.md): um executor novo por bloco do tasks.md e
+    // um verificador por change. O prompt é o mesmo arquivo do Claude Code; o cabeçalho
+    // YAML dele entra como texto e não muda nada aqui. O modelo de cada fase é este campo.
+    "executor-de-bloco": {
+      "description": "Implementa um bloco do tasks.md de uma change no worktree dela e devolve relatório curto.",
+      "mode": "subagent",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "system": "{file:./.claude/agents/executor-de-bloco.md}"
+    },
+    "verificador-de-change": {
+      "description": "Verifica, sem alterar nada, a implementação de uma change no worktree dela e devolve os achados.",
+      "mode": "subagent",
+      "model": "opencode-go/deepseek-v4.1-flash",
+      "system": "{file:./.claude/agents/verificador-de-change.md}"
     }
   },
 

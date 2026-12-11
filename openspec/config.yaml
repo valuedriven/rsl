@@ -17,13 +17,16 @@ rules:
   design:
     - Criar design.md só com mudança arquitetural, nova dependência ou decisão técnica ambígua.
   tasks:
-    - Agrupar tarefas pequenas em blocos lógicos; evitar microtarefas.
+    - "Cada bloco (## N.) é a unidade de execução: um subagente novo o implementa e ele termina com a tarefa \"rodar o autoteste e commitar o bloco\". Bloco com no máximo ~30 passos de agente; acima disso, dividir."
+    - "Cada tarefa nomeia os arquivos e as funções a tocar, o grupo do autoteste que a cobre (--grupo CHAVE) e o critério de pronto, para o executor ir direto ao código."
+    - Tarefa que exija --gravar no projeto real, escrita no Zotero ou consulta a fonte externa fica num bloco próprio, marcado como passo do pesquisador.
 
 operations:
   apply:
     guidance:
       - Não rodar openspec status para acompanhar o progresso; ler o tasks.md da change.
-      - Rodar o autoteste uma vez por bloco de tarefas, não a cada tarefa.
+      - Durante o bloco, rodar só o grupo do autoteste que cobre a mudança (--grupo CHAVE); o autoteste completo roda uma vez, no fim do bloco, antes do commit.
+      - Execução autônoma (vários blocos ou changes em sequência): OPENCODE.md, "Execução autônoma das changes".
       - Trabalhar no worktree da change (branch com o nome dela) e commitar ali ao fim de cada bloco com o autoteste aprovado, sem pedir; nunca commitar no main. A verificação roda nesse mesmo worktree e branch, sem implementar tarefas. Regras em OPENCODE.md, "Git das changes".
   archive:
     guidance:

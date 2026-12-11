@@ -48,9 +48,49 @@ qualquer agente, também para o Claude Code.
   a recusa indica que o merge não entrou, e aí se para e relata, sem trocar por `-D`. O
   arquivamento só termina com a branch e o worktree removidos.
 
+## Execução autônoma das changes
+
+Acionada quando o pesquisador pede para executar as changes (no Claude Code,
+`/executar-changes`), com nomes ou sem eles. Sem nomes, valem as pastas de
+`openspec/changes/` com prefixo numérico, em ordem crescente. A sessão que recebe o pedido
+é o **orquestrador**: não lê nem edita código; lê os títulos do `tasks.md`, os relatórios dos
+subagentes e saídas filtradas. O contexto de cada bloco nasce e morre num subagente novo, e
+é isso que substitui a sessão por etapa.
+
+**Antes de começar**, para cada change: pasta commitada no `main`, `openspec validate <change>`
+aprovado e `main` sem alteração pendente. Falhou alguma: não começa e relata.
+
+**Por change**, em sequência:
+
+1. **Preparar.** Branch e worktree conforme "Git das changes"; o bloco de preparação do
+   `tasks.md` é do orquestrador, que o marca e commita.
+2. **Blocos.** Para cada `## N.` com caixa aberta, delegar ao subagente `executor-de-bloco`
+   (change, caminho absoluto do worktree, número do bloco). Com o relatório CONCLUÍDO, o
+   orquestrador confere (`git -C <worktree> status --short`, caixas marcadas), roda o
+   autoteste completo uma vez e, aprovado, marca a tarefa de commit do bloco e commita na
+   branch. Autoteste reprovado: um executor novo recebe o bloco com a falha; na segunda
+   reprovação, parar.
+3. **Verificar**, só em change com delta de spec: subagente `verificador-de-change`. Achado
+   MECÂNICO vira bloco de correção para um executor novo, com nova verificação depois; uma
+   rodada só. Achado DECISÃO para.
+4. **Arquivar** conforme "Git das changes", com o merge no `main` e a exclusão da branch e
+   do worktree. Só então a próxima change começa, a partir do `main` atualizado.
+
+**Parar e relatar**, sem passar à change seguinte: BLOQUEIO de executor, achado DECISÃO,
+segunda reprovação do mesmo bloco, conflito de merge, `main` sujo, recusa do `branch -d`, ou
+tarefa que exija `--gravar` no projeto real, escrita no Zotero ou consulta a fonte externa.
+A parada preserva a branch e o worktree no estado em que estão, e o relato diz change,
+bloco, motivo e as alternativas para o pesquisador decidir.
+
+**Relato final**, uma linha por change: arquivada, ou onde parou e por quê.
+
+O modelo de cada fase está na definição do subagente: no Claude Code, `model:` do arquivo em
+`.claude/agents/`; no OpenCode, `model` do agente no `opencode.jsonc`.
+
 ## Sessões e handoff
 
-Uma sessão por etapa: proposta, apply, verificação, arquivamento, execução da busca. O
+Uma sessão por etapa: proposta, apply, verificação, arquivamento, execução da busca. Na
+execução autônoma, os subagentes fazem esse corte sozinhos, bloco a bloco. O
 handoff é um bloco de no máximo 15 linhas, montado a partir de `projeto mostrar`:
 
 ```text
@@ -72,6 +112,8 @@ demanda é feita **delegando**:
 | decisão ou recomendação metodológica, interpretação, desenho de change, revisão crítica | sessão principal |
 | varredura ampla de arquivos ou specs que só precisa devolver a conclusão | subagente `explore` |
 | implementação de tarefas já especificadas em `tasks.md`, edição mecânica em lote | subagente `general` |
+| um bloco do `tasks.md` na execução autônoma das changes | subagente `executor-de-bloco` |
+| verificação da change na execução autônoma | subagente `verificador-de-change`, que só relata |
 
 O subagente recebe a tarefa delimitada e devolve só o resultado; o que ele afirma, a sessão
 principal confere antes de relatar como verificado. Decisão científica nunca se delega.
