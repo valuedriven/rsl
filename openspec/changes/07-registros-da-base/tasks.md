@@ -62,7 +62,7 @@ depois 10. Não se toca `gestao/decisoes_metodologicas.md`.
 
 ## 5. Encerramento
 
-- [ ] 5.1 Conferir que as saídas de referência da 1.1 continuam idênticas, inclusive as da
+- [x] 5.1 Conferir que as saídas de referência da 1.1 continuam idênticas, inclusive as da
       cópia com registro malformado, e que a geração das bases com `--copia --gravar`, no
       worktree, não muda nada no `git diff`.
 
