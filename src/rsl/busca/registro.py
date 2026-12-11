@@ -753,7 +753,7 @@ CHAVES_DO_ARQUIVO = frozenset(("execucoes",))
 
 
 def problemas_registro(ctx, arquivos, bases):
-    """Confere o registro das execuções: campos, cache e coleção de cada execução.
+    """Confere o registro das execuções: campos e coleção de cada execução.
 
     `arquivos` é {BDn: dado lido do `execucoes.toml` da base, ou None}; `bases`, a tabela de
     bases do protocolo. A base sem arquivo não reprova e não entra na conferência de versão."""
@@ -802,7 +802,7 @@ def problemas_registro(ctx, arquivos, bases):
             if not isinstance(e.get("retorno"), int) or isinstance(e.get("retorno"), bool):
                 problemas.append(f"{onde}: {bd}/{e.get('id')} com `retorno` que não é inteiro")
             # A execução de retorno zero é a única sem exportação e sem coleção no Zotero;
-            # fora dela, `colecao_zotero` vazio e cache ausente reprovam.
+            # fora dela, `colecao_zotero` vazio reprova.
             lidos = e.get("registros_lidos")
             if not isinstance(lidos, int) or isinstance(lidos, bool):
                 problemas.append(f"{onde}: {bd}/{e.get('id')} com `registros_lidos` que não "
@@ -819,11 +819,6 @@ def problemas_registro(ctx, arquivos, bases):
                 problemas.append(f"{onde}: {bd}/{e.get('id')} sem `colecao_zotero`")
             if not str(e.get("identificador") or "").strip():
                 problemas.append(f"{onde}: {bd}/{e.get('id')} sem `identificador`")
-            elif not vazia(e) and not (caminho := exportacao(
-                    ctx.config, {**e, "base": sigla})).exists():
-                problemas.append(f"{onde}: " + falta_exportacao(
-                    caminho, f"{bd}/{e.get('id')} — reobter com  python3 -m rsl buscas obter "
-                             f"--base {sigla} --expressao {e.get('expressao')}"))
             status = e.get("status")
             if status and status not in STATUS_VALIDOS:
                 problemas.append(f"{onde}: {bd}/{e.get('id')} com status {status!r} "

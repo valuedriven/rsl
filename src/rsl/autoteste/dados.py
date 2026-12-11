@@ -274,8 +274,9 @@ def casos(ctx, g):
         ("base sem arquivo não reprova (o arquivo nasce na primeira importação)",
          (lambda: not [x for x in problemas_registro(
              ctx, {**arquivos, bd: None}, bases) if x not in base_pr])()),
-        ("execução com identificador e exportação ausente do cache de `[temporarios] execucoes`",
-         lambda: registro_reprova(execucao_extra(None, 1))()),
+        ("execução com identificador e exportação ausente do cache é aceita: a conferência não "
+         "exige o cache (a leitura recupera)",
+         lambda: registro_aceita(execucao_extra(None, 1))()),
         ("execução sem `filtros`",
          lambda: registro_reprova(execucao_sem("filtros"))()),
         ("execução com `registros_lidos` que não é inteiro",
