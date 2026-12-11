@@ -847,7 +847,8 @@ COMANDOS = (
             grava=True),
     Comando("corpus", "validar",
             "confere o mapeamento das etapas e o instantâneo das chaves do corpus "
-            "(`execucao/auditoria_corpus`); os dois arquivos podem faltar",
+            "(`[execucao] mapeamento_zotero` e `[execucao] instantaneo_prisma`); os dois arquivos "
+            "podem faltar",
             "dados", "cmd_validar_corpus",
             opcoes=(op("json", "emite os problemas em JSON"),)),
 )

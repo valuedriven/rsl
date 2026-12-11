@@ -89,80 +89,80 @@ espera_nova_tentativa = 5.0
 # validar` reprova todo arquivo ou pasta nela que não seja o de uma chave desta seção. Nenhum
 # subcomando grava nela arquivo de apoio, transcrição, leitura ou saída. Caminhos relativos à
 # raiz do projeto; toda chave fica dentro de `pasta`.
-pasta = "protocolo"
+pasta = "docs/protocolo"
 # Protocolo de busca: um arquivo TOML por entidade da revisão, que todo subcomando lê. O
 # protocolo não sobrescreve estes parâmetros: são eles que localizam o protocolo. Arquivo
 # ausente reprova já na leitura da configuração, e não só em `projeto validar --configuracao`. A forma de
 # cada arquivo é a gramática, em `python3 -m rsl projeto mostrar --gramatica`. A versão legível do
 # conjunto é a saída `[relato] protocolo`, gerada por `protocolo gerar --gravar`.
 # Questão geral e específicas (com o parágrafo PCC) e facetas.
-questoes = "protocolo/questoes.toml"
+questoes = "docs/protocolo/questoes.toml"
 # Quadro terminológico por faceta e idioma e instrumentos de controle terminológico. As
 # decisões do pesquisador sobre cada termo ficam em `termos`.
-controle_terminologico = "protocolo/controle_terminologico.toml"
+controle_terminologico = "docs/protocolo/controle_terminologico.toml"
 # Strings por faceta, expressões de busca, notas operacionais e parâmetros de qualidade.
-expressoes = "protocolo/expressoes_busca.toml"
+expressoes = "docs/protocolo/expressoes_busca.toml"
 # Critérios de elegibilidade.
-criterios = "protocolo/criterios_elegibilidade.toml"
+criterios = "docs/protocolo/criterios_elegibilidade.toml"
 # Objetivos da pesquisa, nível de revocação e escada de ajuste.
-revocacao = "protocolo/niveis_revocacao.toml"
+revocacao = "docs/protocolo/niveis_revocacao.toml"
 # Bases de dados, acervos e regras do conjunto-semente.
-fontes = "protocolo/fontes_informacao.toml"
+fontes = "docs/protocolo/fontes_informacao.toml"
 # Procedimentos P1..Pn.
-procedimentos = "protocolo/procedimentos.toml"
+procedimentos = "docs/protocolo/procedimentos.toml"
 # Instrumentos, ferramentas e extração dos dados.
-instrumentos = "protocolo/instrumentos_ferramentas.toml"
+instrumentos = "docs/protocolo/instrumentos_ferramentas.toml"
 # Protocolo de análise (M4/E1): parâmetros de análise dos artefatos, síntese dos resultados,
 # busca retrospectiva e rastreabilidade. É o documento que a skill
 # `analisar-conteudo-dos-estudos` aplica; o panorama o lista entre os artefatos.
-analise = "protocolo/analise.md"
+analise = "docs/protocolo/analise.md"
 # Informações gerais do protocolo; a estratégia de pesquisa é o protocolo de busca.
-geral = "protocolo/geral.md"
+geral = "docs/protocolo/geral.md"
 # Guia de procedimentos: a fonte do catálogo de apoio, cujo bloco gerado fica no fim do
 # próprio guia; lido por `projeto gerar --catalogo`.
-guia = "protocolo/guia_execucao.md"
+guia = "docs/protocolo/guia_execucao.md"
 # Arquivo do conjunto-semente (TOML, uma tabela [[sementes]] por estudo, com o controle e o
 # juízo do pesquisador: DOI, referência curta, bases, alinhamento das facetas, verificação e
 # nota), editado pelo pesquisador. Os dados bibliográficos, o resumo e as palavras-chave
 # ficam no Zotero ([zotero]) e chegam pela cópia ([temporarios] zotero), ligados pelo DOI.
 # Esquema em `python3 -m rsl projeto mostrar --gramatica`.
-sementes = "protocolo/conjunto_semente.toml"
+sementes = "docs/protocolo/conjunto_semente.toml"
 # Glossário das métricas da busca (TOML). Nenhum subcomando o lê; documenta o que cada
 # métrica mede e como se calcula.
-glossario = "protocolo/glossario.toml"
+glossario = "docs/protocolo/glossario.toml"
 # Arquivo de termos (TOML, editado pelo pesquisador): uma tabela [[termos]] por termo do
 # quadro, com a decisão sobre o termo (recusa de padronização, aceite do ReT, termo adotado,
 # equivalência) e a contagem (irregular, não contável, vetada, com a origem), e tabelas
 # [[palavras]] com a contagem da palavra principal de uma locução. Sincronizado com o quadro
 # por `termos validar --gravar`. Esquema em `python3 -m rsl projeto mostrar --gramatica`.
-termos = "protocolo/termos.toml"
+termos = "docs/protocolo/termos.toml"
 
 [gestao]
 # Como a revisão se conduz: o plano e a avaliação.
 # Pasta versionada e fechada, como a do protocolo.
-pasta = "gestao"
+pasta = "docs/gestao"
 # Rubrica e grafo do projeto (TOML: versão, faixas, componentes, arestas e seções com
 # critérios), editado pelo pesquisador. Nenhum subcomando o grava. Alimenta
 # `projeto avaliar`, `projeto mostrar --dependencias`, `projeto validar --dependencias` e a view `--mapa` do panorama.
 # Esquema em `python3 -m rsl projeto mostrar --gramatica`.
-avaliacao = "gestao/avaliacao.toml"
+avaliacao = "docs/gestao/avaliacao.toml"
 
 [gestao.plano]
 # Plano da revisão, um arquivo por seção de primeiro nível, com o título e a numeração do
 # modelo. Nenhum subcomando os localiza por caminho fixo, e `projeto validar --configuracao` reprova a
 # chave que aponta arquivo ausente.
-introducao = "gestao/introducao.md"
-escopo = "gestao/escopo.md"
-cronograma = "gestao/cronograma.md"
-recursos = "gestao/recursos.md"
-custos = "gestao/custos.md"
-qualidade = "gestao/qualidade.md"
-riscos = "gestao/riscos.md"
-uso_ia = "gestao/uso_ia.md"
+introducao = "docs/gestao/introducao.md"
+escopo = "docs/gestao/escopo.md"
+cronograma = "docs/gestao/cronograma.md"
+recursos = "docs/gestao/recursos.md"
+custos = "docs/gestao/custos.md"
+qualidade = "docs/gestao/qualidade.md"
+riscos = "docs/gestao/riscos.md"
+uso_ia = "docs/gestao/uso_ia.md"
 
 [execucao]
 # O que a revisão produziu ao executar. Pasta versionada e fechada, como as demais.
-pasta = "execucao"
+pasta = "docs/execucao"
 # Pasta de cada base, localizada pela sigla da tabela "Bases de dados" do protocolo; tem de
 # conter {sigla}. A pasta é fechada, com arquivos de nome fixo: `adaptador.toml` (o que a
 # base faz), `sondagens.toml` (roteiros e, no bloco do fim, os resultados registrados por
@@ -170,12 +170,12 @@ pasta = "execucao"
 # `procedimento.md`, SAÍDA de `python3 -m rsl buscas gerar --base <sigla> --gravar`, que não se edita,
 # e, depois da primeira execução importada, `execucoes.toml`, escrito só por `execucoes
 # importar`. Esquema em `python3 -m rsl projeto mostrar --gramatica`.
-buscas = "execucao/buscas/{sigla}"
+buscas = "docs/execucao/buscas/{sigla}"
 # Registro de consultas terminológicas (TOML, escrito só por `termos validar --gravar`): uma
 # tabela [[termos]] por termo do quadro, com os campos do script (instrumento consultado,
 # termo encontrado, data, recomendação). O que o pesquisador decide sobre o termo fica no
 # arquivo de termos (`[protocolo] termos`).
-consultas = "execucao/consultas_terminologicas.toml"
+consultas = "docs/execucao/consultas_terminologicas.toml"
 # Amostra da expressão de controle de sensibilidade, por base (TOML): uma tabela `[[amostra]]`
 # por registro da amostra, com DOI, ano, título, palavras-chave e resumo (calculados) e
 # `facetas`, `nota` e `elegivel` (do pesquisador). A chave se calcula na leitura, do DOI ou do
@@ -189,27 +189,27 @@ consultas = "execucao/consultas_terminologicas.toml"
 # `facetas` com a lista dos termos que o casamento local reconhece no título, nas
 # palavras-chave e no resumo, por faceta; as demais ficam ausentes, e a sugestão não fecha a
 # classificação. Cada faceta é gravada em sua própria linha.
-sensibilidade = "execucao/analises/sensibilidade_{base}.toml"
+sensibilidade = "docs/execucao/analises/sensibilidade_{base}.toml"
 # Mapeamento das etapas posteriores à identificação no Zotero (TOML, editado pelo
 # pesquisador): uma tabela por etapa entre `triagem_titulo_resumo`, `texto_completo` e
 # `incluidos`, com `colecao` ou `etiqueta`. O arquivo pode faltar: sem etapa mapeada,
 # `corpus contar` relata só a identificação, sem acessar o Zotero. Esquema em
 # `python3 -m rsl projeto mostrar --gramatica`.
-mapeamento_zotero = "execucao/auditoria_corpus/mapeamento_zotero.toml"
+mapeamento_zotero = "docs/execucao/auditoria_corpus/mapeamento_zotero.toml"
 # Instantâneo das chaves por etapa (TOML, escrito só por `corpus contar --gravar`): a origem
 # e as chaves ordenadas de cada etapa mapeada, com a data e hora. Permite repetir as
 # contagens sem o Zotero (`corpus contar --instantaneo`); não guarda contagem.
-instantaneo_prisma = "execucao/auditoria_corpus/instantaneo_prisma.toml"
+instantaneo_prisma = "docs/execucao/auditoria_corpus/instantaneo_prisma.toml"
 
 [relato]
 # As saídas finais da revisão, geradas a partir das demais entidades. Pasta versionada e
 # fechada, como as demais; nenhum subcomando grava nela arquivo que não seja o de uma chave
 # desta seção.
-pasta = "docs"
+pasta = "docs/relato"
 # Protocolo de busca legível (Markdown): SAÍDA de `python3 -m rsl protocolo gerar --gravar`,
 # montada só dos arquivos de `[protocolo]`. Não se edita; `protocolo validar` reprova o
 # defasado.
-protocolo = "docs/protocolo_busca.md"
+protocolo = "docs/relato/protocolo_busca.md"
 
 [temporarios]
 # Pasta dos temporários: o que se obtém do Zotero para leitura local e as saídas
