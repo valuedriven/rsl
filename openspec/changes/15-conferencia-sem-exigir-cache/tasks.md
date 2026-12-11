@@ -31,10 +31,10 @@ nomes: 15 → 12 → 13 → 14). Sem pré-condição.
 
 ## 3. Índice das specs
 
-- [ ] 3.1 `openspec/specs/INDEX.md`: atualizar a linha de `registro-das-execucoes` com as
+- [x] 3.1 `openspec/specs/INDEX.md`: atualizar a linha de `registro-das-execucoes` com as
       contagens medidas no arquivo da spec depois da sincronização. Pronto quando
       `openspec validate 15-conferencia-sem-exigir-cache --strict` aprova.
-- [ ] 3.2 Commitar o bloco.
+- [x] 3.2 Commitar o bloco.
 
 ## Workflow follow-up
 

@@ -35,12 +35,12 @@ medidos nos arquivos em 2026-12-11 (KB = 1.000 bytes); a autoridade é sempre a 
 | `panorama-do-projeto` | Visão geral do estado do projeto num comando único e somente leitura. | 9 | 32 | 11,7 |
 | `pasta-de-busca-por-base` | Uma pasta por base, com um arquivo por natureza de conteúdo e um só autor para cada. | 6 | 15 | 6,4 |
 | `protocolo-legivel` | Gerar dos arquivos do protocolo um documento Markdown legível, que não é fonte de nenhum valor. | 3 | 5 | 2,3 |
-| `registro-das-execucoes` | Registrar cada execução com o mínimo do PRISMA-S e o vínculo à coleção do Zotero. | 19 | 61 | 23,7 |
+| `registro-das-execucoes` | Registrar cada execução com o mínimo do PRISMA-S e o vínculo à coleção do Zotero. | 20 | 63 | 24,7 |
 | `relatorio-de-indicadores` | Reunir num relatório regenerável os indicadores da busca, por base e na união, com o conjunto medido, o numerador, o denominador, o limiar e a origem. | 18 | 33 | 15,9 |
 | `sondagens-por-base` | Descrever, por base, cada teste de sintaxe e recurso como roteiro executável, ligado ao elemento verificado e ao resultado registrado. | 34 | 97 | 42,4 |
 | `validacao-terminologica` | `termos validar` confere o quadro e aplica as decisões do ReT com `--gravar`; `termos buscar` consulta os instrumentos e grava o resultado. | 72 | 235 | 93,1 |
 
-**Total:** 32 capacidades, 519 requisitos, 1.522 cenários, 597,2 KB.
+**Total:** 32 capacidades, 520 requisitos, 1.524 cenários, 598,1 KB.
 
 Ao criar ou remover capacidade, atualizar a linha correspondente — nenhuma conferência do
 projeto mede a defasagem deste índice, ao contrário do bloco do guia.
