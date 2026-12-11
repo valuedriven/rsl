@@ -5,3 +5,4 @@ __pycache__/
 *.ris
 .env
 tmp/
+openspec/changes/archive/
