@@ -132,6 +132,7 @@ genérica.
    - `leitura-do-protocolo`: "Sem mínimo de termos por STR" → "Sem mínimo de termos na STR"
    - `interface-de-comando`: "Ponto de entrada único" → "Ponto de entrada único dos comandos"
    - `interface-de-comando`: "Configuração dos registros da validação" → "Configuração dos registros de validação"
+   - `geracao-dos-procedimentos`: "Composição dos blocos a partir da STR" → "Composição dos blocos de string por faceta"
    - `interface-de-comando`: "Nome de comando gravado em arquivo" → "Nome de comando escrito em arquivo"
    - `sondagens-por-base`: "Sondagem declarada como roteiro executável" → "Sondagem declarada em roteiro executável"
    - `sondagens-por-base`: "Registro recusado sem lastro" → "Registro de sondagem recusado sem lastro"
@@ -179,6 +180,13 @@ genérica.
      com isso a remoção da correspondência com os nomes das specs fica verdadeira.
    - O requisito sobre arquivo de decisões e de pendências sai por REMOVED+ADDED, com título
      novo e só a regra genérica, sem nomear as chaves de `[gestao]` que saíram.
+   - `leitura_origem` é opcional no resultado de sondagem gravado (resultado sem ele continua
+     aceito e os selados não mudam); o registro novo MUST gravá-lo. Exceção da decisão 7: a
+     tolerância fica, e o requisito «Forma do resultado registrado» a diz sem citar formato
+     anterior (delta MODIFIED).
+   - O cenário «Procedimento gerado sem camadas» sai pelo mapeamento da decisão 4:
+     `geracao-dos-procedimentos`: "Composição dos blocos a partir da STR" → "Composição dos
+     blocos de string por faceta" (REMOVED+ADDED, sem o cenário).
 
 ## Risks / Trade-offs
 

@@ -171,3 +171,33 @@ guardar resultado de sondagem.
 ### Requirement: Resultado de sondagem em arquivo próprio
 **Reason**: o requisito tem cenário de título com item retirado; vale o estado atual, e o histórico fica no git.
 **Migration**: o requisito volta como «Resultado de sondagem em arquivo da base», com o texto vigente e as recusas como casos da recusa genérica.
+
+## MODIFIED Requirements
+
+### Requirement: Forma do resultado registrado
+O resultado gravado SHALL ter `id` (`sd<n>-<data>`), `sondagem`, `data_hora`, `consultas`
+(texto submetido, retorno e, quando houver, mensagem da interface de cada uma), `leitura` (o
+número da leitura observada), `leitura_origem` (`calculada` ou `declarada`), `observacao` e
+`selo`, e, quando houver exportação,
+`exportacao`. `leitura_origem` é opcional no resultado gravado; o registro novo MUST gravá-lo. O resultado e o estado da leitura SHALL ser lidos do roteiro no momento do
+cálculo, e não copiados para o resultado. O texto submetido de uma consulta por referência
+SHALL ser o literal resolvido no momento do registro, salvo `--submetido`. Ao terminar, o
+comando SHALL exibir a citação `BDn/<id>` e, por elemento da sondagem e por capacidade que
+ele sustenta, a situação e o estado calculados. O comando MUST NOT alterar o roteiro, o
+`adaptador.toml` nem o `estrategia.toml`.
+
+#### Scenario: Sondagem já feita registrada depois
+- **WHEN** se executa `buscas sondar --base eric --sondagem SD3 --retorno 0 --retorno 214 --leitura 2 --data-hora 2026-11-12T15:40`
+- **THEN** o bloco da ERIC ganha o resultado `sd3-2026-11-12`, com as duas consultas, os
+  retornos, a leitura `2` e o selo. A saída mostra `BD3/sd3-2026-11-12` e os elementos de SD3
+  com a situação da leitura 2
+
+#### Scenario: Registro de consulta por referência
+- **WHEN** se registra a SD5 da WoS, cuja consulta declara `expressao = "EB4"`
+- **THEN** o texto gravado da consulta é o literal de EB4 naquele momento, não a referência
+
+#### Scenario: Leitura lida da fonte
+- **WHEN** o resultado `sd3-2026-11-12` aponta a leitura 2 e a leitura 2 do roteiro da ERIC
+  passa a ter outro `estado`
+- **THEN** a situação calculada dos elementos acompanha o `estado` novo, sem alteração do
+  resultado nem do selo

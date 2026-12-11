@@ -16,7 +16,7 @@ execução registrada SHALL não ter `execucoes.toml`, e a ausência não reprov
   `[[execucoes]]` com os campos exigidos, e `estado` igual a `ativa`
 
 #### Scenario: Campo fora do conjunto
-- **WHEN** a entrada de uma execução traz `origem`
+- **WHEN** a entrada de uma execução traz `campo_alheio`
 - **THEN** `buscas validar` reprova o registro, nomeando a base, a execução e o campo
 
 #### Scenario: Campo obrigatório ausente
