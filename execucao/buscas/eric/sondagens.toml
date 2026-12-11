@@ -970,7 +970,7 @@ resultado = "controle zero, mensagem de erro, filtro não localizado, ou retorno
 conclusao = "não se distingue o efeito do filtro; levar ao pesquisador"
 estado = "nao_verificado"
 
-# >>> resultados registrados; não editar
+# >>> resultados registrados — gerado; não editar
 [[resultados]]
 id = "sd1-2026-11-26"
 sondagem = "SD1"

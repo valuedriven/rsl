@@ -73,7 +73,7 @@ duas entradas e as coleções.
 - **THEN** a conferência não os reprova como duplicata
 
 ### Requirement: Duplicatas preservadas no expurgo das versões vencidas
-A subcoleção `duplicatas` MUST NOT ser movida para `obsoletas` nem apagada por `execucoes
+A subcoleção `duplicatas` MUST NOT ser movida para `obsoletas` nem apagada por `buscas
 expurgar`. O item que ela guarda MUST ser preservado, ainda que também pertença a coleção de
 execução vencida, porque a reobtenção da versão ativa depende dele.
 

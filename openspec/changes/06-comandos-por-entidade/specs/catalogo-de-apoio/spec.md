@@ -105,8 +105,9 @@ prefixo `python3 -m rsl`; os demais trechos em crase do item são texto e MUST N
 como citação. Item de script sem trecho em crase é texto livre. A citação SHALL conter só o
 caminho do comando e as opções `--longas` que distinguem o uso no passo. Placeholder,
 posicional, valor de opção, colchete ou reticência na citação MUST reprovar com REPROVADO,
-nomeando o passo, o comando e o token, sem interromper as demais conferências. `gramatica
-mostrar` SHALL declarar esta regra e a da linha única na descrição dos rótulos de script.
+nomeando o passo, o comando e o token, sem interromper as demais conferências. `projeto
+mostrar --gramatica` SHALL declarar esta regra e a da linha única na descrição dos rótulos de
+script.
 
 #### Scenario: Citação com placeholder
 - **WHEN** um item de `Scripts:` cita `buscas sondar --base BASE --sondagem SDn`

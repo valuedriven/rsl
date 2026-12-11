@@ -63,7 +63,7 @@ from ..dominio.controle_terminologico import (LINHAS, LINHAS_CT, R_DESCRITORES, 
 from ..config import relativo
 from ..erros import FonteExterna, ProtocoloInvalido, Uso
 from ..markdown import normaliza_termo
-from ..saida import Saida
+from ..saida import Saida, imprime_json
 from . import idiomas
 from . import manifesto as M
 from . import padronizacao as P
@@ -1061,6 +1061,15 @@ def cmd_validar(ctx, a, emite=print):
     ou sem `--gravar`; sem `--gravar`, nada é gravado. Com `--gravar`, a sincronização sem
     busca (`sincroniza_sem_busca`), que inclui o candidato mais próximo que não recrie
     duplicata e retira as duplicatas."""
+    if getattr(a, "json", False):
+        linhas = []
+        codigo = _validar(ctx, a, emite=linhas.append)
+        imprime_json({"saida": linhas, "codigo": int(codigo)})
+        return codigo
+    return _validar(ctx, a, emite=emite)
+
+
+def _validar(ctx, a, emite=print):
     gravar = getattr(a, "gravar", False)
     if gravar and getattr(a, "listar", False):
         raise Uso("`--gravar` não se combina com `--listar`")

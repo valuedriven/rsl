@@ -438,7 +438,7 @@ resultado = "controle zero, mensagem de recusa, ou retornos fora da relação da
 conclusao = "inconclusiva: levar ao pesquisador"
 estado = "nao_verificado"
 
-# >>> resultados registrados; não editar
+# >>> resultados registrados — gerado; não editar
 [[resultados]]
 id = "sd1-2026-11-25"
 sondagem = "SD1"

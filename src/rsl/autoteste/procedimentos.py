@@ -458,6 +458,11 @@ def fonte(ctx, g):
     with tempfile.TemporaryDirectory() as tmp:
         cx = _com_config(ctx, **{"execucao.buscas": f"{tmp}/{{sigla}}"})
         criada = pathlib.Path(tmp) / alvo
+        cod_plano, texto_plano = _codigo(lambda: inicia(cx, alvo, gravar=False))
+        g.testa(f"`buscas iniciar --base {alvo}` sem --gravar mostra o plano e não cria a "
+                f"pasta [{alvo}]",
+                cod_plano == Saida.OK and not criada.exists()
+                and "nada foi criado" in texto_plano, f"{cod_plano.name} {texto_plano[-120:]}")
         cod, texto = _codigo(lambda: inicia(cx, alvo))
         nomes = sorted(x.name for x in criada.iterdir()) if criada.is_dir() else []
         cod2, texto2 = _codigo(lambda: le_fonte(cx, d, alvo))
@@ -1236,6 +1241,13 @@ def sondagens(ctx, g):
         reg.write_text(original_texto.replace(A.BLOCO_RESULTADOS_FIM, "") if resultados0
                        else sem_bloco + A.BLOCO_RESULTADOS_INICIO + "\n", encoding="utf-8")
         tenta("bloco de resultados sem o marcador de fim", DADOS, "marcador de fim")
+        # O marcador antigo, que citava comando, não é reconhecido: só o novo delimita o bloco.
+        antigo = "# >>> resultados registrados; não editar"
+        texto_antigo = original_texto.replace(A.BLOCO_RESULTADOS_INICIO, antigo)
+        if texto_antigo == original_texto:
+            texto_antigo = sem_bloco + antigo + "\n" + A.BLOCO_RESULTADOS_FIM + "\n"
+        reg.write_text(texto_antigo, encoding="utf-8")
+        tenta("bloco com o marcador antigo", DADOS, "marcador de início")
 
         # Exportação: hash e contagens calculados do arquivo; a conferência compara o SHA-256
         # só com o arquivo presente.

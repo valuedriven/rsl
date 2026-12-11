@@ -12,8 +12,8 @@ cair no instantâneo. Todo subcomando que lê exportações de execução SHALL,
 conferir com o Zotero cada cópia de execução de que precisa, pelo marcador gravado com a
 cópia. A cópia de execução SHALL ser baixada de novo quando não existir, não tiver marcador,
 tiver sido lida por outra via ou o Zotero indicar mudança desde a versão do marcador. Com
-`--force`, as cópias de execução SHALL ser baixadas de novo, sem conferência; `--force` MUST
-NOT baixar nem regravar o instantâneo das sementes. A execução de retorno zero, que não tem
+`--rebaixar`, as cópias de execução SHALL ser baixadas de novo, sem conferência;
+`--rebaixar` MUST NOT baixar nem regravar o instantâneo das sementes. A execução de retorno zero, que não tem
 coleção no Zotero nem exportação, MUST NOT ser conferida: vale como zero registros.
 `projeto mostrar` e `projeto avaliar` MUST NOT conferir as cópias de execução nem acessar o
 Zotero para conferi-las: leem as cópias existentes, e as sementes seguem a regra acima. A
@@ -73,7 +73,7 @@ reaproveitada ou baixada e por quê.
   motivo
 
 #### Scenario: Força
-- **WHEN** se executa `indicadores gerar --force`
+- **WHEN** se executa `indicadores gerar --rebaixar`
 - **THEN** todas as cópias de execução são baixadas de novo, mesmo sem mudança no Zotero, e o
   instantâneo das sementes não é baixado nem regravado
 

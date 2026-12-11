@@ -197,7 +197,7 @@ O download da cópia de uma execução SHALL ler a coleção da execução em RI
 configurada, e recompô-la com os itens que a deduplicação moveu, buscados pela chave
 registrada em `duplicatas`. A cópia MUST ter `registros_lidos` registros. Item movido ausente
 da biblioteca, ou contagem diferente, MUST sair com DADOS, sem sobrescrever o cache anterior
-e sem calcular. `buscas obter` faz esse download sob pedido, sempre, como `--force` de uma
+e sem calcular. `buscas obter` faz esse download sob pedido, sempre, como `--rebaixar` de uma
 execução.
 
 #### Scenario: Reobtenção antes da deduplicação

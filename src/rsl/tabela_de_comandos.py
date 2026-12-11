@@ -947,6 +947,21 @@ def valida_atributos(a, comando=None):
     return None
 
 
+# Nome da opção que substitui o primeiro argumento posicional de cada comando, na ordem em
+# que os antigos posicionais apareciam. É só a dica da mensagem de USO.
+DICAS_DE_POSICIONAL = (
+    "--base", "--expressao", "--arquivo", "--sondagem", "--faceta", "--idioma", "--termo",
+    "--componente", "--execucao", "--colecao", "--item", "--biblioteca", "--campos",
+    "--data-hora", "--retorno",
+)
+
+
+def _dica_do_posicional(comando):
+    """A opção que a mensagem nomeia para um argumento posicional recusado, ou None."""
+    nomes = {o.nome for o in comando.opcoes}
+    return next((n for n in DICAS_DE_POSICIONAL if n in nomes), None)
+
+
 def _posicional(p, x):
     kw = {"help": x.ajuda}
     if x.nargs is not None:
@@ -1011,6 +1026,12 @@ def monta(parser_cls, descricao, epilog, epilog_comando, componentes=COMPONENTES
         mensagem = valida_atributos(ns)
         if mensagem:
             ap.error(mensagem)
+        c = getattr(ns, "_comando", None)
+        soltos = [x for x in extras if not x.startswith("-")]
+        dica = _dica_do_posicional(c) if c is not None and soltos else None
+        if dica:
+            ap.error(f"argumento posicional {soltos[0]!r} não é aceito; indique o valor "
+                     f"com `{dica}`")
         return ns, extras
 
     ap.parse_known_args = parse_known_args

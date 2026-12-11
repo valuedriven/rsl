@@ -128,3 +128,20 @@ procedimento.
 #### Scenario: Sem diferença
 - **WHEN** o procedimento gravado é igual ao gerado
 - **THEN** o ensaio diz que não há diferença, e nada é gravado
+
+### Requirement: Disparo e regra de cada variante
+Cada variante SHALL trazer o disparo, com o parâmetro citado pelo nome e pelo comando que
+exibe o valor, sem transcrever o valor, e o texto fixo da classe: contingência, registro como
+adaptação e união por deduplicação; revocação e precisão, medição contra o conjunto-semente,
+reprovação abaixo do limiar e adoção por emenda; medição, execução fora do corpus. O degrau do
+operador `NOT` SHALL exigir, além disso, listar e inspecionar os registros que a negação
+retira, antes da adoção.
+
+#### Scenario: Disparo por volume
+- **WHEN** a Scopus declara uma variante de precisão com `disparo = "volume"`
+- **THEN** o texto do disparo cita `capacidade_filtragem` e `python3 -m rsl projeto mostrar
+  --configuracao`, e não traz o número
+
+#### Scenario: Negação
+- **WHEN** a ERIC declara uma variante no degrau da escada cujo ajuste é o operador `NOT`
+- **THEN** a variante gerada traz a exigência de listar e inspecionar os registros retirados

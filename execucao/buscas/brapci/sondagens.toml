@@ -347,7 +347,7 @@ resultado = "não há exportação, ou ela falha"
 conclusao = "sem exportação utilizável; registrar no Zotero e levar ao pesquisador"
 estado = "nao_verificado"
 
-# >>> resultados registrados; não editar
+# >>> resultados registrados — gerado; não editar
 [[resultados]]
 id = "sd1-2026-12-02"
 sondagem = "SD1"

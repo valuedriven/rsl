@@ -78,7 +78,7 @@ ARQUIVO_DA_TABELA = {
 # Bloco de resultados registrados no fim do `sondagens.toml`: só `buscas sondar` o grava (o
 # marcador não cita comando), e o trecho anterior ao marcador de início (o roteiro) se
 # preserva byte a byte.
-BLOCO_RESULTADOS_INICIO = "# >>> resultados registrados; não editar"
+BLOCO_RESULTADOS_INICIO = "# >>> resultados registrados — gerado; não editar"
 BLOCO_RESULTADOS_FIM = "# <<< fim dos resultados registrados"
 TABELA_RESULTADOS = "resultados"
 

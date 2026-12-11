@@ -88,7 +88,7 @@ tem termo em mais de uma faceta. Nesses casos, SHALL sair com o código da repro
 tocar no arquivo.
 
 #### Scenario: Atribuição única violada
-- **WHEN** `learning environment` consta dos quadros de FCT2 e FCT4 e se executa `strings
+- **WHEN** `learning environment` consta dos quadros de FCT2 e FCT4 e se executa `expressoes
   gerar --gravar`
 - **THEN** a saída nomeia o termo e as duas facetas, o código é REPROVADO, e o protocolo não
   muda

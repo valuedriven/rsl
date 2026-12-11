@@ -7,11 +7,10 @@ o mesmo grafo e o mesmo registro.
 
 import contextlib
 import copy
-import json
 import sys
 
 from ..erros import Reprovado, Uso
-from ..saida import Saida, mais_grave
+from ..saida import Saida, imprime_json, mais_grave
 from . import etapa as E
 from . import estado as S
 from . import registro as R
@@ -19,7 +18,7 @@ from . import rubrica as RUB
 
 
 def _json(dado):
-    print(json.dumps(dado, ensure_ascii=False, indent=2, default=str))
+    imprime_json(dado)
 
 
 def _pct(valor):

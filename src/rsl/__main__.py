@@ -7,10 +7,11 @@ levantam uma exceção tipada (`erros.py`), que é convertida aqui no código co
 """
 
 import argparse
-import json
+import contextlib
 import sys
 
 from . import erros
+from . import saida as S
 from . import tabela_de_comandos as T
 from .dominio.esquema import AVALIACAO, CHAVES_PROTOCOLO, DOC, SEMENTES
 from .saida import Saida, linha_final, tabela
@@ -28,10 +29,17 @@ objeto legível por máquina.
 # Seções da ajuda do topo: cada componente na entidade dele (ver `tabela_de_comandos`).
 
 
+# Opções retiradas pela organização por entidade e a sucessora que a mensagem nomeia.
+OPCOES_RETIRADAS = (("--force", "--rebaixar"), ("--instantaneo", "--copia"))
+
+
 class _Parser(argparse.ArgumentParser):
     """Erro de argumento sai com USO, e a última linha nomeia o código."""
 
     def error(self, message):
+        for antiga, nova in OPCOES_RETIRADAS:
+            if antiga in message and nova not in message:
+                message += f"; use {nova}"
         self.print_usage(sys.stdout)
         print(f"{self.prog}: erro: {message}")
         print(linha_final(Saida.USO))
@@ -87,21 +95,28 @@ def main(argv=None):
         return int(Saida.USO)
     from .contexto import Contexto                                  # noqa: PLC0415
     ctx = None
+    comando = getattr(a, "_comando", None)
     como_json = bool(getattr(a, "json", False))
-    try:
-        if executa.contexto:
-            ctx = Contexto.carrega(
-                copia=bool(getattr(a, "copia", False)),
-                saida=(lambda linha: print(linha, file=sys.stderr)) if como_json else print)
-        codigo = Saida(executa(ctx, a))
-    except erros.ErroRSL as e:
-        mensagem = _mensagem(e, ctx)
-        if como_json:
-            print(json.dumps({"erro": mensagem, "codigo": int(e.codigo)},
-                             ensure_ascii=False, indent=2))
-        else:
-            print(mensagem)
-        codigo = e.codigo
+    # `mostrar` e `validar` têm o stdout inteiro reservado ao objeto JSON: a saída incidental
+    # de uma função interna vai para o stderr, e o handler entrega o documento por
+    # `saida.imprime_json`.
+    json_do_comando = bool(como_json and comando is not None
+                           and comando.verbo in ("mostrar", "validar"))
+    with (S.em_json() if json_do_comando else contextlib.nullcontext()):
+        try:
+            if executa.contexto:
+                ctx = Contexto.carrega(
+                    copia=bool(getattr(a, "copia", False)),
+                    saida=(lambda linha: print(linha, file=sys.stderr))
+                    if como_json else print)
+            codigo = Saida(executa(ctx, a))
+        except erros.ErroRSL as e:
+            mensagem = _mensagem(e, ctx)
+            if como_json:
+                S.imprime_json({"erro": mensagem, "codigo": int(e.codigo)})
+            else:
+                print(mensagem)
+            codigo = e.codigo
     _fecha(codigo, como_json)
     return int(codigo)
 

@@ -42,3 +42,19 @@ aceito por `corpus validar`.
 #### Scenario: Divergência impede a gravação
 - **WHEN** há incluído fora do texto completo e se executa `corpus contar --gravar`
 - **THEN** o comando sai com REPROVADO, e o arquivo do instantâneo não muda
+
+### Requirement: Contagem pelo instantâneo
+`corpus contar --copia` SHALL calcular as contagens do registro das execuções e do
+instantâneo gravado, MUST NOT acessar o Zotero e SHALL dar as mesmas contagens que a leitura
+do Zotero deu na gravação. Etapa mapeada e ausente do instantâneo, ou origem do instantâneo
+diferente da do mapeamento, MUST sair com REPROVADO, nomeando a etapa. Sem o arquivo do
+instantâneo, o comando sai com USO.
+
+#### Scenario: Repetição sem o Zotero
+- **WHEN** se executa `corpus contar --gravar` e depois `corpus contar --copia` sem
+  mudar o registro
+- **THEN** as contagens das duas execuções são iguais, e a segunda não acessa o Zotero
+
+#### Scenario: Mapeamento mudado depois do instantâneo
+- **WHEN** `incluidos` passa de uma etiqueta a uma coleção depois da gravação
+- **THEN** `corpus contar --copia` sai com REPROVADO, nomeando `incluidos`

@@ -562,6 +562,48 @@ def cli_json(ctx, g):
             puro and (codigo == 0 or "Código de saída" in erro.getvalue()),
             f"codigo={codigo} out={saida.getvalue()[:80]!r} err={erro.getvalue()!r}")
 
+    # Todo `mostrar` e `validar`: o stdout inteiro é um documento JSON, e o código de saída é
+    # o mesmo da forma textual.
+    comandos = (
+        ("projeto", "mostrar"),
+        ("projeto", "mostrar", "--configuracao"),
+        ("projeto", "mostrar", "--gramatica"),
+        ("projeto", "mostrar", "--pendencias"),
+        ("projeto", "validar", "--configuracao"),
+        ("projeto", "validar", "--dependencias"),
+        ("projeto", "validar", "--autoteste", "--grupo", "nomes-antigos"),
+        ("protocolo", "validar"),
+        ("termos", "validar"),
+        ("buscas", "validar"),
+        ("corpus", "validar"),
+    )
+
+    def roda(argv):
+        saida, erro = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(saida), contextlib.redirect_stderr(erro):
+            cod = main(list(argv))
+        return cod, saida.getvalue(), erro.getvalue()
+
+    for argv in comandos:
+        cod_texto, _, _ = roda(argv)
+        cod_json, out, err = roda(list(argv) + ["--json"])
+        try:
+            json.loads(out)
+            puro = True
+        except json.JSONDecodeError:
+            puro = False
+        g.testa(f"`{' '.join(argv)} --json` mantém stdout em JSON puro, com o mesmo código",
+                puro and cod_json == cod_texto, f"{cod_json} != {cod_texto} {out[:80]!r} {err[:80]!r}")
+
+    saida, erro = io.StringIO(), io.StringIO()
+    with contextlib.redirect_stdout(saida), contextlib.redirect_stderr(erro):
+        try:
+            cod = main(["projeto", "mostrar", "--configuracao", "--pendencias"])
+        except SystemExit as x:
+            cod = x.code
+    g.testa("`projeto mostrar --configuracao --pendencias`: USO pelo atributo em conflito",
+            cod == int(Saida.USO), f"código {cod}")
+
     from types import SimpleNamespace                             # noqa: PLC0415
     r = _rubrica(_dado(ctx))
     secao = next(s for s in r.secoes if any(c.tipo == "medida" for c in s.criterios))

@@ -29,7 +29,7 @@ from .dominio.termos import le_excecoes, orfas, relatos_de_contagem
 from .geracao import candidatos, problemas_atribuicao, problemas_str
 from .dominio.sementes import confere_referencia_curta, referencia_curta_sugerida
 from .markdown import normaliza, normaliza_termo
-from .saida import Saida, mais_grave
+from .saida import Saida, imprime_json, mais_grave
 
 
 class Resultado(list):
@@ -919,11 +919,10 @@ def _atributo(a, nomes):
 
 def _json_problemas(resultado, relatos_=(), codigo=None):
     """Imprime problemas, relatos e código como um documento JSON."""
-    import json                                                    # noqa: PLC0415
     codigo = resultado.codigo if codigo is None else codigo
-    print(json.dumps({"problemas": [str(p) for p in resultado],
-                      "relatos": [str(r) for r in relatos_],
-                      "codigo": int(codigo)}, ensure_ascii=False, indent=2))
+    imprime_json({"problemas": [str(p) for p in resultado],
+                  "relatos": [str(r) for r in relatos_],
+                  "codigo": int(codigo)})
 
 
 def _imprime_relatos(relatos_):

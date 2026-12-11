@@ -200,6 +200,33 @@ def casos(_ctx, g):
         g.testa(f"contraprova: `{canonico}` é aceito", cod is None, f"código {cod}")
 
 
+def mensagens_de_uso(_ctx, g):
+    """A recusa nomeia a forma nova: a opção retirada traz a sucessora, e o argumento
+    posicional traz a opção nomeada que o substitui."""
+    ap, _ = M._parser()
+
+    def roda(argv):
+        saida, erro = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(saida), contextlib.redirect_stderr(erro):
+            try:
+                ap.parse_args(argv)
+            except SystemExit as x:
+                return x.code, saida.getvalue() + erro.getvalue()
+        return None, saida.getvalue() + erro.getvalue()
+
+    for argv, sucessora in ((("indicadores", "gerar", "--force"), "--rebaixar"),
+                            (("indicadores", "medir", "--recuperacao", "--force"),
+                             "--rebaixar"),
+                            (("corpus", "contar", "--instantaneo"), "--copia")):
+        cod, texto = roda(argv)
+        g.testa(f"`{' '.join(argv)}`: USO, e a mensagem indica `{sucessora}`",
+                cod == int(Saida.USO) and sucessora in texto, f"{cod} {texto[-160:]!r}")
+
+    cod, texto = roda(("buscas", "iniciar", "wos"))
+    g.testa("`buscas iniciar wos`: USO, e a mensagem indica `--base`",
+            cod == int(Saida.USO) and "--base" in texto, f"{cod} {texto[-160:]!r}")
+
+
 def literais_do_nome(fonte, nome):
     """[linha] dos literais de texto de `fonte` (código Python) que contêm `nome`, sem
     distinção de caixa. Docstring e comentário não são saída e ficam de fora."""
