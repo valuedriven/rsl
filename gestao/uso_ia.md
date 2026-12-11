@@ -35,7 +35,7 @@
 
 ## 8.3 Forma de registro — exigência de rastreabilidade
 
-| Todo uso de IA fica registrado no histórico do repositório do projeto (git), e não em artefato próprio: o commit que incorpora um resultado produzido ou conferido com assistência de IA declara a ferramenta, o modelo, a finalidade e a conferência humana; a alteração de comportamento passa pela change do OpenSpec, que guarda proposta, desenho e tarefas. O uso fora do repositório (Claude.ai, ChatGPT, Gemini) registra-se no commit que incorpora o seu resultado. O registro de decisões (`[gestao] decisoes`) recebe só a decisão sobre a política de uso de IA, não cada uso. |
+| Todo uso de IA fica registrado no histórico do repositório do projeto (git), e não em artefato próprio: o commit que incorpora um resultado produzido ou conferido com assistência de IA declara a ferramenta, o modelo, a finalidade e a conferência humana; a alteração de comportamento passa pela change do OpenSpec, que guarda proposta, desenho e tarefas. O uso fora do repositório (Claude.ai, ChatGPT, Gemini) registra-se no commit que incorpora o seu resultado. A decisão sobre a política de uso de IA, e não cada uso, registra-se na mensagem do commit que a introduz (skill `registrar-decisao`). |
 | :---- |
 
 | Regras de operação. (1) O registro é feito no momento da incorporação, não reconstituído depois. (2) Os registros específicos — o da validação terminológica e o das execuções das buscas — não duplicam ferramenta e versão: a versão é a do commit. (3) A declaração de uso de IA na seção de métodos do relatório é redigida a partir do histórico do repositório. |

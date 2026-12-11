@@ -376,7 +376,7 @@ sua origem (regra, termo ou palavra). Conferir:
   não se flexionam de novo;
 - termos que deixaram de aparecer: a geração não pode perder termo da string.
 
-As formas acrescentadas mudam a busca. Elas entram no registro de decisões, para que o
+As formas acrescentadas mudam a busca. Elas se declaram na mensagem do commit que as introduz (skill `registrar-decisao`), para que o
 efeito delas apareça na recuperação das sementes da execução seguinte.
 
 ## Forma: o que a gramática exige
