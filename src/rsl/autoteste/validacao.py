@@ -1207,7 +1207,7 @@ def relato_da_classificacao(ctx, g):
 
 # ------------------------------------------------ registro por termo, sincronia, congelamento
 def registros(ctx, g):
-    """Forma do registro (ida e volta, campo desconhecido, chave repetida, formato anterior,
+    """Forma do registro (ida e volta, campo desconhecido, chave repetida,
     domínios), sincronia com o quadro, a reprovação do registro dessincronizado em
     `documentos validar`, e o congelamento."""
     from ..coerencia import conferir                               # noqa: PLC0415

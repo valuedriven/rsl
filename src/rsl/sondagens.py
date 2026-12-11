@@ -406,7 +406,7 @@ def grava(cfg, fonte, preparados):
     for p in preparados:
         sd, quando = p["sondagem"], p["quando"]
         # Um resultado por sondagem: a refeita substitui a anterior. Mesma data mantém o id
-        # do vigente (inclusive o migrado com sufixo, que a fonte pode citar).
+        # do vigente (inclusive o id com sufixo aceito, que a fonte pode citar).
         rid = id_do_registro(lista, sd, quando)
         lista = [r for r in lista if r.get("sondagem") != sd]
         resultado = {"id": rid, "sondagem": sd,

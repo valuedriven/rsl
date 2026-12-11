@@ -184,6 +184,10 @@ genérica.
      aceito e os selados não mudam); o registro novo MUST gravá-lo. Exceção da decisão 7: a
      tolerância fica, e o requisito «Forma do resultado registrado» a diz sem citar formato
      anterior (delta MODIFIED).
+   - Os dois ids de resultado de sondagem com sufixo (`IDS_COM_SUFIXO_ACEITOS`) continuam
+     aceitos, enumerados e congelados; dados não mudam. Exceção da decisão 7, como
+     `leitura_origem`: só a constante, o comentário e a mensagem de forma deixam de dizer
+     «migrados».
    - O cenário «Procedimento gerado sem camadas» sai pelo mapeamento da decisão 4:
      `geracao-dos-procedimentos`: "Composição dos blocos a partir da STR" → "Composição dos
      blocos de string por faceta" (REMOVED+ADDED, sem o cenário).

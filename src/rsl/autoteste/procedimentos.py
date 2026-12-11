@@ -1165,15 +1165,15 @@ def sondagens(ctx, g):
         ids = [x["id"] for x in le()]
         g.testa("sondagem refeita em outro dia substitui a anterior, com id novo",
                 ids == [raiz2], f"{ids}")
-        # Id migrado com sufixo: refeita na mesma data, o resultado mantém o id que a fonte
+        # Id com sufixo aceito: refeita na mesma data, o resultado mantém o id que a fonte
         # cita; em outra data, ganha o id novo.
-        migrado = sorted(A.IDS_MIGRADOS_COM_SUFIXO)[0]
-        r_ = selado(dict(le()[0], id=migrado, data_hora=quando))
+        sufixado_ac = sorted(A.IDS_COM_SUFIXO_ACEITOS)[0]
+        r_ = selado(dict(le()[0], id=sufixado_ac, data_hora=quando))
         reg.write_text(SO.texto_com_bloco(sem_bloco, [r_], "autoteste"), encoding="utf-8")
         _codigo(lambda: registra(cx, alvo, sd["id"], [1] * n, 1, quando))
         ids = [x["id"] for x in le()]
-        g.testa("refeita na mesma data mantém o id do resultado vigente, inclusive o migrado "
-                "com sufixo", ids == [migrado], f"{ids}")
+        g.testa("refeita na mesma data mantém o id do resultado vigente, inclusive o id com sufixo "
+                "com sufixo", ids == [sufixado_ac], f"{ids}")
         original = SO.id_do_registro
         SO.id_do_registro = lambda lista, sd_, q: f"{sd_.lower()}-{q.date().isoformat()}"
         try:
@@ -1181,7 +1181,7 @@ def sondagens(ctx, g):
         finally:
             SO.id_do_registro = original
         ids = [x["id"] for x in le()]
-        g.testa("sem a manutenção do id, o migrado com sufixo seria trocado (o caso falharia)",
+        g.testa("sem a manutenção do id, o id com sufixo aceito seria trocado (o caso falharia)",
                 ids == [raiz1], f"{ids}")
 
         # Roteiro preservado byte a byte: o registro sobre o arquivo corrente, com os
@@ -1374,10 +1374,10 @@ def sondagens(ctx, g):
     desligada("forma do id", A, "e_id_de_sondagem", lambda *a: True,
               lambda lista: lista[-1].update(id="EX9"), "fora da forma")
     sufixado = f"{dado_r[T][-1]['id'].split('-')[0]}-2026-01-01-7"
-    confere("id com sufixo fora dos migrados",
+    confere("id com sufixo fora dos aceitos",
             lambda lista: lista[-1].update(id=sufixado), "fora da forma")
-    nao_aceitos = [i for i in sorted(A.IDS_MIGRADOS_COM_SUFIXO) if not A.e_id_de_sondagem(i)]
-    g.testa("os ids migrados com sufixo têm a forma de resultado de sondagem",
+    nao_aceitos = [i for i in sorted(A.IDS_COM_SUFIXO_ACEITOS) if not A.e_id_de_sondagem(i)]
+    g.testa("os ids com sufixo aceitos têm a forma de resultado de sondagem",
             not nao_aceitos, f"{nao_aceitos}")
 
     # Bloco fora da forma na leitura: [[resultados]] antes do marcador reprova com DADOS.

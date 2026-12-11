@@ -723,24 +723,23 @@ NATUREZA_INICIO = {"adaptador": "Sintaxe e capacidades", "sondagens": "Sondagens
 
 # ======================================================= resultado de sondagem registrado
 R = SONDAGEM
-# Forma do `id` de resultado de sondagem: `sd<n>-<data>`. O sufixo `-<k>` só existe nos
-# migrados do arquivo misto, enumerados e congelados: `buscas sondar` não o gera, e
-# nenhum se acrescenta. Roteia a citação `BDn/<id>`: nessa forma, resolve só no bloco de
+# Forma do `id` de resultado de sondagem: `sd<n>-<data>`. O sufixo `-<k>` só é aceito em
+# dois ids enumerados e congelados: `buscas sondar` não o gera, e nenhum se acrescenta. Roteia a citação `BDn/<id>`: nessa forma, resolve só no bloco de
 # resultados do `sondagens.toml` da base; fora dela, só no registro das execuções, cujo `id`
 # não pode tê-la.
 ID_RES_SONDAGEM = re.compile(r"sd\d+-\d{4}-\d{2}-\d{2}")
-IDS_MIGRADOS_COM_SUFIXO = frozenset({"sd1-2026-11-25-2", "sd8-2026-11-26-2"})
+IDS_COM_SUFIXO_ACEITOS = frozenset({"sd1-2026-11-25-2", "sd8-2026-11-26-2"})
 
 
 def e_id_de_sondagem(ident):
     """O `id` tem a forma de resultado de sondagem (citação que resolve no bloco de
-    resultados): `sd<n>-<data>`, ou um dos migrados com sufixo."""
+    resultados): `sd<n>-<data>`, ou um dos dois ids com sufixo aceitos."""
     return isinstance(ident, str) and (ID_RES_SONDAGEM.fullmatch(ident) is not None
-                                       or ident in IDS_MIGRADOS_COM_SUFIXO)
+                                       or ident in IDS_COM_SUFIXO_ACEITOS)
 
 
 FORMA_ID_RES_SONDAGEM = (f"`sd<n>-<data>` ({ID_RES_SONDAGEM.pattern}); com sufixo, só os "
-                         f"migrados {sorted(IDS_MIGRADOS_COM_SUFIXO)}")
+                         f"ids aceitos {sorted(IDS_COM_SUFIXO_ACEITOS)}")
 
 M_BLOCO_INICIO = Marcador("bloco_resultados_inicio", R, None, BLOCO_RESULTADOS_INICIO,
                           rf"^{re.escape(BLOCO_RESULTADOS_INICIO)}$", exigencia=OPCIONAL,

@@ -27,7 +27,8 @@ do pesquisador (2026-12-11): vale o estado atual; o histórico fica no git.
   `arquivos-do-protocolo`, `acesso-ao-zotero`, `analise-da-sensibilidade`,
   `cobertura-por-base`, `derivacao-das-expressoes`, `fonte-do-procedimento`,
   `leitura-do-protocolo`, `gramatica-do-protocolo`, `relatorio-de-indicadores`,
-  `sondagens-por-base`, `registro-das-execucoes`, `validacao-terminologica`: sem item
+  `sondagens-por-base`, `registro-das-execucoes`, `validacao-terminologica`,
+  `geracao-dos-procedimentos`: sem item
   retirado.
 
 ## Impact
