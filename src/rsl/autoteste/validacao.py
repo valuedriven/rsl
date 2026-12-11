@@ -2425,17 +2425,13 @@ def edicao(ctx, g):
             ctx_m, _ = _ctx_temp(ctx, tmp, ctx.texto_validacao, texto_protocolo=editado)
             proto = DP.caminhos(ctx_m.config)["expressoes"]
             proto.write_text(alterado, encoding="utf-8")
-            original_open = getattr(V, "open", None)
-            chave_de = {str(p): c for c, p in DP.caminhos(ctx_m.config).items()}
-            V.open = lambda caminho, modo="r", *a, **k: io.StringIO(
-                ctx_m.arquivos_do_protocolo[chave_de[str(caminho)]])
+            from ..contexto import Contexto                             # noqa: PLC0415
+            original_confere = Contexto._mesmo_texto
+            Contexto._mesmo_texto = staticmethod(lambda lido, corrente: True)
             try:
                 _quieto(lambda: V.cmd_validar(ctx_m.com_integracoes(tematres=Tematres(rede_falsa()[0])), gravar))
             finally:
-                if original_open is None:
-                    del V.open
-                else:
-                    V.open = original_open
+                Contexto._mesmo_texto = staticmethod(original_confere)
             g.testa("sem a conferência do protocolo alterado, a STR seria gravada (o caso "
                     "falharia)",
                     DP.em_disco(ctx_m.config)["expressoes"] == limpo["expressoes"])

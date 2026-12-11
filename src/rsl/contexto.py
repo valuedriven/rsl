@@ -343,7 +343,8 @@ class Contexto:
             return self._destino.get(alvo)
         caminho = self._resolve(alvo)
         try:
-            return caminho.read_text(encoding="utf-8", newline="")
+            with open(caminho, encoding="utf-8", newline="") as fh:
+                return fh.read()
         except FileNotFoundError:
             return None
         except (OSError, UnicodeDecodeError) as e:

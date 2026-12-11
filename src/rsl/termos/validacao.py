@@ -52,7 +52,7 @@ diferente da do quadro, sempre sem sobrescrever o que o pesquisador preencheu. P
 do pesquisador (2026-12-01), o `--gravar` aplica ao quadro as consequências desses atos
 (substituir pelo termo adotado, mover para a linha esperada) e regenera as STRs; a ação que
 repetiria termo do quadro, e a linha do termo com `aceite_ReT = false`, ficam para decidir à mão.
-O protocolo é relido antes de gravar: se mudou durante a execução, nada é gravado nele.
+O protocolo é conferido antes de gravar, contra o que a execução leu (`Contexto.grava_varios`): se mudou durante a execução, nada é gravado nele.
 """
 
 import datetime
@@ -62,7 +62,7 @@ from ..dominio.controle_terminologico import (LINHAS, LINHAS_CT, R_DESCRITORES, 
                                               lingua_nativa)
 from ..achados import Problema, Resultado
 from ..config import relativo
-from ..erros import FonteExterna, ProtocoloInvalido, Uso
+from ..erros import FonteExterna, FonteMudou, ProtocoloInvalido, Uso
 from ..markdown import normaliza_termo
 from ..saida import Saida, imprime_json
 from . import consistencia as C
@@ -719,25 +719,19 @@ def edita_protocolo(ctx, d, tabelas, emite=print, incluir=()):
 
 
 def _grava_arquivos(ctx, novos):
-    """Grava os arquivos de `[protocolo]` de `novos` ({chave: texto}) que mudaram, cada um de
-    forma atômica. Antes de gravar qualquer um, relê todos do disco, sem tradução de quebra
-    de linha: o arquivo que não é mais o lido por `ctx` recusa a gravação inteira. Devolve o
-    motivo da recusa, ou None."""
-    from .. import geracao                                           # noqa: PLC0415
-    from ..arquivos import grava                                     # noqa: PLC0415
-    caminhos = ctx.config.arquivos_do_protocolo()
-    lidos = {}
-    for chave, texto in novos.items():
-        if texto == ctx.arquivos_do_protocolo[chave]:
-            continue
-        with open(caminhos[chave], encoding="utf-8", newline="") as fh:
-            lidos[chave] = fh.read()
-        if geracao.mudou_desde_a_leitura(lidos[chave], ctx.arquivos_do_protocolo[chave]):
-            return ("o protocolo mudou durante a execução; nada foi gravado nele. Rodar "
-                    "`--gravar` de novo.")
-    for chave, bruto in lidos.items():
-        texto = novos[chave]
-        grava(caminhos[chave], texto.replace("\n", "\r\n") if "\r\n" in bruto else texto)
+    """Grava os arquivos de `[protocolo]` de `novos` ({chave: texto}) que mudaram, pelo
+    `Contexto` (design D3): `ctx.grava_varios` confere cada um contra o que a execução leu
+    antes de gravar qualquer um — o arquivo que mudou depois da leitura recusa a gravação
+    inteira, tudo ou nada. Devolve o motivo da recusa, ou None."""
+    mudaram = {("protocolo", chave): texto for chave, texto in novos.items()
+               if texto != ctx.arquivos_do_protocolo[chave]}
+    if not mudaram:
+        return None
+    try:
+        ctx.grava_varios(mudaram)
+    except FonteMudou:
+        return ("o protocolo mudou durante a execução; nada foi gravado nele. Rodar "
+                "`--gravar` de novo.")
     return None
 
 

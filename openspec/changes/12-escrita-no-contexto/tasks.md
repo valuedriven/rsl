@@ -39,7 +39,7 @@ nomes: 15 → 12 → 13 → 14).
 
 ## 3. Gravadores do protocolo pelo `Contexto`
 
-- [ ] 3.1 `src/rsl/geracao.py`, `gera`:
+- [x] 3.1 `src/rsl/geracao.py`, `gera`:
       - trocar a releitura, `mudou_desde_a_leitura` e `A.grava` por
         `ctx.grava(("protocolo", "expressoes"), novo)`;
       - capturar `FonteMudou` com a mensagem atual;
@@ -47,10 +47,10 @@ nomes: 15 → 12 → 13 → 14).
 
       Ajustar `autoteste/geracao.py` (~40, ~295) para usar `com_destino_em_memoria` em vez de
       `caminho=`. Pronto quando `--grupo geracao` aprova.
-- [ ] 3.2 `src/rsl/termos/validacao.py`, `_grava_arquivos` (~721): trocar por
+- [x] 3.2 `src/rsl/termos/validacao.py`, `_grava_arquivos` (~721): trocar por
       `ctx.grava_varios`, mantendo a mensagem de recusa e sem importar `geracao`. Pronto
       quando `--grupo validacao` aprova.
-- [ ] 3.3 `src/rsl/autoteste/gravadores_protocolo.py` (~150–162): o caso "arquivo alterado
+- [x] 3.3 `src/rsl/autoteste/gravadores_protocolo.py` (~150–162): o caso "arquivo alterado
       depois da leitura" passa a usar a edição simulada no destino em memória, sem substituir
       `GE.mudou_desde_a_leitura`. Demonstrar que ele reprova sem a conferência. Pronto quando
       `--grupo arquivos-do-protocolo` aprova.

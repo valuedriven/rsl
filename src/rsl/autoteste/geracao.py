@@ -1,19 +1,17 @@
 """Autoteste da geração das STRs: a STR editada à mão reprova, o termo em duas facetas
 reprova e impede a gravação, a gravação regenera a STR sem tocar o resto do arquivo, a
-gravação interrompida deixa o arquivo intacto, e a regra da subsunção e a unicidade
+gravação interrompida deixa o estado anterior intacto, e a regra da subsunção e a unicidade
 entre idiomas valem sobre os pares dos cenários da spec.
 
 As cópias se geram da estrutura lida — "a primeira faceta", "a última faceta", "o primeiro
-termo do núcleo", "um subsumido do quadro" —, e a gravação só acontece em arquivo
-temporário, nunca no protocolo configurado.
+termo do núcleo", "um subsumido do quadro" —, e a gravação só acontece com o destino em
+memória (`com_destino_em_memoria`), nunca no protocolo configurado.
 """
 
 import copy
-import os
 import tempfile
 import tomllib
 
-from .. import arquivos
 from .. import geracao
 from ..dominio.controle_terminologico import (LINHAS, R_DESCRITORES, R_LIVRE,
                                               R_RELACIONADOS, instrumentos_do_termo)
@@ -29,21 +27,15 @@ INVENTADO = "termo inventado na string"
 
 
 def _grava_em_copia(ctx, textos):
-    """Executa `strings gerar --gravar` sobre uma cópia temporária do arquivo de
-    `[protocolo] expressoes` de `textos` (os textos dos arquivos do protocolo).
+    """Executa `strings gerar --gravar` sobre os textos de `textos` (os textos dos arquivos
+    do protocolo) com o destino em memória (design D4): a conferência e a gravação do
+    `Contexto` agem sobre o dict iniciado com os textos lidos, e o arquivo do projeto nunca
+    é tocado.
 
-    Devolve (código, texto do arquivo depois). O arquivo temporário é removido."""
-    fd, caminho = tempfile.mkstemp(prefix="rsl_autoteste_", suffix=".toml")
-    try:
-        with os.fdopen(fd, "w", encoding="utf-8", newline="") as fh:
-            fh.write(textos["expressoes"])
-        cod = gera(DP.com_dados(ctx, textos), gravar=True, caminho=caminho,
-                   saida=lambda *_: None)
-        with open(caminho, encoding="utf-8", newline="") as fh:
-            return Saida(cod), fh.read()
-    finally:
-        if os.path.exists(caminho):
-            os.unlink(caminho)
+    Devolve (código, texto do arquivo depois)."""
+    mem = DP.com_dados(ctx, textos).com_destino_em_memoria()
+    cod = gera(mem, gravar=True, saida=lambda *_: None)
+    return Saida(cod), mem._destino[("protocolo", "expressoes")]
 
 
 def casos(ctx, g):
@@ -166,13 +158,13 @@ def casos(ctx, g):
             f"{cod_s.name}/{Saida(cod_v).name}; texto "
             f"{'igual' if texto_s == texto_v else 'diferente'}")
 
-    # Gravação interrompida: a renomeação final falha, e o arquivo anterior fica intacto,
-    # sem temporário deixado na pasta.
-    intacto, restos, erro = _grava_interrompida(ctx, defasada)
-    g.testa("gravação interrompida deixa o protocolo anterior intacto",
-            erro and intacto and not restos,
-            f"exceção {'propagada' if erro else 'AUSENTE'}, arquivo "
-            f"{'intacto' if intacto else 'ALTERADO'}, temporários {restos}")
+    # Gravação interrompida: a escrita do alvo falha no meio, e o destino fica exatamente
+    # como estava.
+    intacto, erro = _grava_interrompida(ctx, defasada)
+    g.testa("gravação interrompida deixa o destino anterior intacto",
+            erro and intacto,
+            f"exceção {'propagada' if erro else 'AUSENTE'}, destino "
+            f"{'intacto' if intacto else 'ALTERADO'}")
 
     # Regra da subsunção, sobre os pares dos cenários da spec: o que deve subsumir e o
     # que não deve. Uma regra afrouxada (sem acento, hífen como separador, com flexão)
@@ -275,32 +267,28 @@ PARES_SUBSUNCAO = (
 
 
 def _grava_interrompida(ctx, textos):
-    """`strings gerar --gravar` numa cópia do arquivo de `[protocolo] expressoes`, com a
-    renomeação final forçada a falhar.
+    """`strings gerar --gravar` sobre o destino em memória, com a escrita do alvo forçada a
+    falhar no meio: a `Contexto.grava` em memória grava o alvo num dict, e a falha antes da
+    atribuição deixa o destino exatamente como estava (a atomicidade de arquivo em disco é do
+    adapter, provada em `entidades`).
 
-    Devolve (arquivo intacto, temporários restantes na pasta, exceção propagada)."""
-    pasta = tempfile.mkdtemp(prefix="rsl_autoteste_")
-    nome = "expressoes.toml"
-    caminho = os.path.join(pasta, nome)
-    texto = textos["expressoes"]
-    with open(caminho, "w", encoding="utf-8", newline="") as fh:
-        fh.write(texto)
-    original, erro = arquivos.os.replace, False
+    Devolve (destino intacto, exceção propagada)."""
+    from ..contexto import Contexto                                  # noqa: PLC0415
+    mem = DP.com_dados(ctx, textos).com_destino_em_memoria()
+    alvo = ("protocolo", "expressoes")
+    antes = mem._destino[alvo]
 
-    def falha(*_):
-        raise OSError("renomeação interrompida (autoteste)")
+    def falha(self, *_):
+        raise OSError("gravação interrompida (autoteste)")
 
-    arquivos.os.replace = falha
+    original = Contexto._grava_um
+    Contexto._grava_um = falha
+    erro = False
     try:
-        gera(DP.com_dados(ctx, textos), gravar=True, caminho=caminho, saida=lambda *_: None)
-    except OSError:
-        erro = True
+        try:
+            gera(mem, gravar=True, saida=lambda *_: None)
+        except OSError:
+            erro = True
     finally:
-        arquivos.os.replace = original
-    with open(caminho, encoding="utf-8", newline="") as fh:
-        intacto = fh.read() == texto
-    restos = sorted(n for n in os.listdir(pasta) if n != nome)
-    for n in os.listdir(pasta):
-        os.unlink(os.path.join(pasta, n))
-    os.rmdir(pasta)
-    return intacto, restos, erro
+        Contexto._grava_um = original
+    return mem._destino[alvo] == antes, erro
