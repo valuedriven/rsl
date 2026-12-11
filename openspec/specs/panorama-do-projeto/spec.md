@@ -11,7 +11,7 @@ conferências.
 ### Requirement: Visão geral em comando único
 `projeto mostrar` SHALL imprimir, numa só execução, o estado do projeto: etapa corrente com
 a evidência, artefatos presentes e ausentes, execuções registradas, métricas medidas e não
-medidas, pendências dos artefatos e pendências registradas, e o próximo passo proposto. As
+medidas, pendências dos artefatos e o próximo passo proposto. As
 execuções contadas, listadas e exportadas em qualquer view SHALL ser só as da versão ativa de
 cada par base e expressão; execuções vencidas e expurgadas MUST NOT ser contadas como execução
 registrada. O comando MUST NOT exigir que o pesquisador execute outra conferência antes; MUST
@@ -136,24 +136,10 @@ estrutura legível por máquina.
 - **WHEN** se executa `projeto mostrar --json`
 - **THEN** a saída traz etapa, artefatos, execuções, métricas, pendências e próximo passo em JSON
 
-### Requirement: Pendências dos artefatos e pendências registradas
-O panorama SHALL distinguir as pendências dos artefatos, derivadas por `projeto mostrar --pendencias`,
-das pendências registradas no arquivo de `[gestao] pendencias`, e MUST NOT gravar nenhuma das duas.
-Cada lista MUST ser apresentada com a sua origem; as registradas MUST ser identificadas pelo
-`PDnn`.
-
-#### Scenario: Duas listas
-- **WHEN** há pendências de artefato e pendências registradas
-- **THEN** a saída mostra as duas listas separadas, com os `PDnn` das registradas
-
-#### Scenario: Backlog intacto
-- **WHEN** o panorama é executado
-- **THEN** o arquivo de `[gestao] pendencias` permanece inalterado
-
 ### Requirement: Próximo passo proposto
-O panorama SHALL propor o próximo passo a partir da etapa inferida e das pendências abertas, e
-MUST declarar que a proposta é sugestão, não decisão. Quando a etapa for indeterminada, o
-comando MUST listar as alternativas e não escolher.
+O panorama SHALL propor o próximo passo a partir da etapa inferida e das pendências dos
+artefatos, e MUST declarar que a proposta é sugestão, não decisão. Quando a etapa for
+indeterminada, o comando MUST listar as alternativas e não escolher.
 
 #### Scenario: Proposta com etapa
 - **WHEN** a etapa é M3/E2 e há pendência de recuperação das sementes
@@ -214,3 +200,17 @@ coleção viva sem criar o instantâneo.
 #### Scenario: Leitura viva padrão no autoteste
 - **WHEN** o autoteste executa o panorama sem `--copia`, com o cliente do Zotero simulado
 - **THEN** o panorama lê a coleção viva, relata a origem e não cria o instantâneo
+
+### Requirement: Só pendências dos artefatos
+O panorama SHALL mostrar as pendências dos artefatos, derivadas por `pendencias mostrar`, com
+a origem, e MUST NOT ler arquivo de pendências registradas nem exibir identificador `PDnn`,
+inclusive em `--json`.
+
+#### Scenario: Lista única
+- **WHEN** se executa `projeto mostrar` com pendências de artefato
+- **THEN** a saída mostra uma só lista de pendências, com a origem `pendencias mostrar`, sem
+  seção de pendências registradas
+
+#### Scenario: JSON sem registradas
+- **WHEN** se executa `projeto mostrar --json`
+- **THEN** o JSON traz as pendências dos artefatos e nenhum campo de pendências registradas

@@ -15,13 +15,13 @@ CONFIGURACAO, nomeando a chave e a pasta. `[relato]` guarda as saídas finais da
 geradas ou redigidas.
 
 #### Scenario: Chave fora da pasta da entidade
-- **WHEN** `[gestao] pasta = "gestao"` e `[gestao] decisoes` aponta um arquivo em `protocolo/`
+- **WHEN** `[gestao] pasta = "gestao"` e `[gestao] avaliacao` aponta um arquivo em `protocolo/`
 - **THEN** qualquer subcomando que lê a configuração sai com CONFIGURACAO, nomeando
-  `[gestao] decisoes` e `[gestao] pasta`
+  `[gestao] avaliacao` e `[gestao] pasta`
 
 #### Scenario: Configuração do projeto
 - **WHEN** a configuração do projeto é lida
-- **THEN** `projeto mostrar --configuracao` exibe cada chave das cinco seções com o caminho resolvido
+- **THEN** `configuracao mostrar` exibe cada chave das cinco seções com o caminho resolvido
 
 ### Requirement: Pastas das entidades versionadas
 `[protocolo] pasta`, `[gestao] pasta`, `[execucao] pasta` e `[relato] pasta` MUST NOT ficar
@@ -159,3 +159,24 @@ fora das chaves.
 - **WHEN** o `registro_coleta.toml` continua na pasta `auditoria_corpus` de `[execucao] pasta`
   e a configuração não tem chave para ele
 - **THEN** `projeto validar --configuracao` reprova, nomeando o arquivo e `[execucao]`
+
+### Requirement: Sem arquivo de decisões nem de pendências
+`[gestao]` MUST NOT ter chave de histórico de decisões nem de registro de pendências. As chaves
+`[gestao] decisoes` e `[gestao] pendencias` MUST reprovar com CONFIGURACAO como chave
+desconhecida em `[gestao]`. Nenhum subcomando
+SHALL ler ou gravar arquivo de decisões ou de pendências registradas.
+
+#### Scenario: Chave do histórico presente
+- **WHEN** o `config.toml` traz `[gestao] decisoes`
+- **THEN** qualquer subcomando que lê a configuração sai com CONFIGURACAO, nomeando a chave
+  como desconhecida em `[gestao]`
+
+#### Scenario: Chave das pendências presente
+- **WHEN** o `config.toml` traz `[gestao] pendencias`
+- **THEN** qualquer subcomando que lê a configuração sai com CONFIGURACAO, nomeando a chave
+  como desconhecida em `[gestao]`
+
+#### Scenario: Arquivo antigo na pasta da gestão
+- **WHEN** existe `decisoes_metodologicas.md` ou `pendencias.json` sob `[gestao] pasta`
+- **THEN** `dados validar` reprova, nomeando o arquivo e `[gestao]`, porque nenhuma chave o
+  declara
