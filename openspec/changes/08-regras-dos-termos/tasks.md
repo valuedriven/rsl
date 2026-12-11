@@ -32,7 +32,7 @@ depois 10. Não se toca `gestao/decisoes_metodologicas.md`.
 
 ## 3. Conferência por construção
 
-- [ ] 3.1 Implementar a conferência da decisão 4 no autoteste. Ela proíbe só a direção
+- [x] 3.1 Implementar a conferência da decisão 4 no autoteste. Ela proíbe só a direção
       `termos` para `coerencia`. Demonstrar que reprova com um módulo sintético em `termos`
       que importa `coerencia`, e que não reprova `coerencia` importando `termos`. Verificar com o autoteste aprovado e
       com as saídas de referência da 1.1 idênticas.
