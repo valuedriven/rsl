@@ -11,15 +11,15 @@ origem, sem decidir no lugar do pesquisador.
 ## Requirements
 
 ### Requirement: Comando do relatório
-`python3 -m rsl indicadores gerar [<base>] [--force] [--copia]` SHALL, por padrão, ler as
-sementes da coleção viva do Zotero, pela via de `[zotero] acesso`, e, com `--copia`, ler o
-instantâneo de `[temporarios] zotero`, sem acesso à rede. O comando SHALL conferir com o Zotero
-as cópias das execuções que lê, baixando só as desatualizadas, ou todas com `--force`; a
-conferência MUST NOT alcançar o instantâneo das sementes, que `--force` não baixa nem regrava.
-Em seguida SHALL calcular os indicadores, imprimi-los e gravar o relatório em
-`[saidas] indicadores`, de forma atômica. Sem sigla, cobre todas as bases da tabela do
-protocolo e a união. Com sigla, só a base. O comando MUST NOT acessar fonte externa além do
-Zotero. Ele lê também:
+`python3 -m rsl indicadores gerar [--base BASE] [--rebaixar] [--copia]` SHALL, por padrão,
+ler as sementes da coleção viva do Zotero, pela via de `[zotero] acesso`, e, com `--copia`,
+ler o instantâneo de `[temporarios] zotero`, sem acesso à rede. O comando SHALL conferir com o
+Zotero as cópias das execuções que lê, baixando só as desatualizadas, ou todas com
+`--rebaixar`; a conferência MUST NOT alcançar o instantâneo das sementes, que `--rebaixar` não
+baixa nem regrava. Em seguida SHALL calcular os indicadores, imprimi-los e gravar o relatório
+em `[saidas] indicadores`, de forma atômica. Sem `--base`, cobre todas as bases da tabela do
+protocolo e a união. Com `--base`, só a base. O comando MUST NOT acessar fonte externa além
+do Zotero. Ele lê também:
 - os `execucoes.toml` das pastas das bases (`[execucao] buscas`);
 - o arquivo de sementes;
 - a amostra classificada.

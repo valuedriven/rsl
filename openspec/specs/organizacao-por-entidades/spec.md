@@ -21,7 +21,7 @@ geradas ou redigidas.
 
 #### Scenario: Configuração do projeto
 - **WHEN** a configuração do projeto é lida
-- **THEN** `configuracao mostrar` exibe cada chave das cinco seções com o caminho resolvido
+- **THEN** `projeto mostrar --configuracao` exibe cada chave das cinco seções com o caminho resolvido
 
 ### Requirement: Pastas das entidades versionadas
 `[protocolo] pasta`, `[gestao] pasta`, `[execucao] pasta` e `[relato] pasta` MUST NOT ficar
@@ -38,22 +38,22 @@ sobrepor umas às outras; a violação reprova com CONFIGURACAO, nomeando a chav
 - **THEN** a configuração reprova com CONFIGURACAO, nomeando as duas chaves
 
 ### Requirement: Pastas das entidades fechadas
-`dados validar` MUST reprovar todo arquivo ou pasta sob a pasta de uma seção versionada que
+`projeto validar --configuracao` MUST reprovar todo arquivo ou pasta sob a pasta de uma seção versionada que
 não seja o caminho de uma chave dessa seção, inclusive o resolvido por `{sigla}` para as bases
 do protocolo e por `{base}`. A reprovação SHALL nomear o caminho e a seção. Nenhum subcomando
 SHALL gravar sob a pasta de uma seção versionada arquivo que não seja o de uma chave.
 
 #### Scenario: Arquivo de apoio na execução
 - **WHEN** existe um arquivo `leitura_sensibilidade_wos.md` sob `[execucao] pasta`
-- **THEN** `dados validar` reprova, nomeando o arquivo e `[execucao]`
+- **THEN** `projeto validar --configuracao` reprova, nomeando o arquivo e `[execucao]`
 
 #### Scenario: Pasta de base fora do protocolo
 - **WHEN** existe a pasta de busca de uma sigla que a tabela de bases do protocolo não declara
-- **THEN** `dados validar` reprova, nomeando a pasta
+- **THEN** `projeto validar --configuracao` reprova, nomeando a pasta
 
 #### Scenario: Rascunho no relato
 - **WHEN** existe um arquivo `rascunho.md` sob `[relato] pasta` sem chave
-- **THEN** `dados validar` reprova, nomeando o arquivo e `[relato]`
+- **THEN** `projeto validar --configuracao` reprova, nomeando o arquivo e `[relato]`
 
 #### Scenario: Só arquivos das chaves
 - **WHEN** as pastas versionadas contêm só os arquivos das chaves
@@ -64,7 +64,7 @@ SHALL gravar sob a pasta de uma seção versionada arquivo que não seja o de um
 - **THEN** o caso do arquivo de apoio na execução falha
 
 ### Requirement: Caminho escrito só na configuração
-`documentos validar` MUST reprovar todo arquivo versionado, exceto o `config.toml`, o
+`projeto validar --configuracao` MUST reprovar todo arquivo versionado, exceto o `config.toml`, o
 `.gitignore` e as changes do OpenSpec, ativas ou arquivadas, que contenha:
 
 - literalmente o caminho resolvido de uma chave de caminho do `config.toml`, com `{sigla}` e
@@ -81,16 +81,16 @@ reprovar.
 
 #### Scenario: Skill com caminho literal
 - **WHEN** uma skill cita o caminho resolvido de `[protocolo] guia`
-- **THEN** `documentos validar` reprova, nomeando a skill, a linha e `[protocolo] guia`
+- **THEN** `projeto validar --configuracao` reprova, nomeando a skill, a linha e `[protocolo] guia`
 
 #### Scenario: Caminho com marcador
 - **WHEN** uma skill cita o caminho de `[saidas] perda` com um marcador (`<base>`, `{base}` ou `*`)
-- **THEN** `documentos validar` reprova, nomeando a skill, a linha e `[saidas] perda`
+- **THEN** `projeto validar --configuracao` reprova, nomeando a skill, a linha e `[saidas] perda`
 
 #### Scenario: Caminho de pasta retirada
 - **WHEN** um arquivo do protocolo cita o caminho antigo da chave de `[execucao] sensibilidade`,
   da seção retirada `[analise]`, com ou sem marcador
-- **THEN** `documentos validar` reprova, nomeando o arquivo, a linha e
+- **THEN** `projeto validar --configuracao` reprova, nomeando o arquivo, a linha e
   `[execucao] sensibilidade`
 
 #### Scenario: Caminho que não é de artefato
@@ -107,7 +107,7 @@ reprovar.
 - **THEN** a reprovação ocorre sem que a conferência seja alterada
 
 #### Scenario: Procedimento gerado
-- **WHEN** se executa `base gerar <sigla> --gravar`
+- **WHEN** se executa `buscas gerar --base <sigla> --gravar`
 - **THEN** o procedimento gravado não contém caminho configurado, e sim a chave
 
 #### Scenario: Conferência desligada
@@ -138,7 +138,7 @@ ausente.
 
 #### Scenario: Seção ausente
 - **WHEN** `[gestao.plano] riscos` aponta arquivo que não existe
-- **THEN** `documentos validar` reprova, nomeando `[gestao.plano] riscos` e o caminho
+- **THEN** `projeto validar --configuracao` reprova, nomeando `[gestao.plano] riscos` e o caminho
 
 #### Scenario: Panorama do plano
 - **WHEN** se executa `projeto mostrar`
@@ -147,7 +147,7 @@ ausente.
 ### Requirement: Registro central das execuções retirado
 O registro das execuções SHALL ficar só nas pastas das bases. `[execucao] registro` na
 configuração MUST reprovar com CONFIGURACAO, nomeando o `execucoes.toml` da pasta da base, e
-um registro central deixado sob `[execucao] pasta` MUST reprovar `dados validar` como arquivo
+um registro central deixado sob `[execucao] pasta` MUST reprovar `projeto validar --configuracao` como arquivo
 fora das chaves.
 
 #### Scenario: Chave antiga
@@ -158,4 +158,4 @@ fora das chaves.
 #### Scenario: Registro central esquecido
 - **WHEN** o `registro_coleta.toml` continua na pasta `auditoria_corpus` de `[execucao] pasta`
   e a configuração não tem chave para ele
-- **THEN** `dados validar` reprova, nomeando o arquivo e `[execucao]`
+- **THEN** `projeto validar --configuracao` reprova, nomeando o arquivo e `[execucao]`

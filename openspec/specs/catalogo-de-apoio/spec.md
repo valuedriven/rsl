@@ -30,15 +30,15 @@ do subitem e do item MUST terminar com DADOS, nomeando a linha. Os rótulos `Fon
 
 #### Scenario: Indentação fora do nível
 - **WHEN** um passo traz `   - Scripts:`, com três espaços
-- **THEN** `catalogo gerar` termina com DADOS, nomeando a linha
+- **THEN** `projeto gerar --catalogo` termina com DADOS, nomeando a linha
 
 #### Scenario: Rótulo retirado
 - **WHEN** um passo traz `  - Skill principal: \`avaliar-busca\``
-- **THEN** `catalogo gerar` termina com DADOS, nomeando o passo e o rótulo fora da gramática
+- **THEN** `projeto gerar --catalogo` termina com DADOS, nomeando o passo e o rótulo fora da gramática
 
 #### Scenario: Rótulo Fonte retirado
 - **WHEN** um passo traz `  - Fonte: \`[gestao.plano] introducao\` §1.1`
-- **THEN** `catalogo gerar` termina com DADOS, nomeando o passo e o rótulo fora da gramática
+- **THEN** `projeto gerar --catalogo` termina com DADOS, nomeando o passo e o rótulo fora da gramática
 
 ### Requirement: Subpasso sem rótulo
 Linha no nível do subitem que não começa por rótulo SHALL ser um subpasso do passo. Começa por
@@ -60,7 +60,7 @@ passo e no `--json`; MUST NOT contar na contagem de passos.
 
 #### Scenario: Rótulo de duas palavras fora da lista
 - **WHEN** um passo traz `  - Script auxiliar: \`termos validar\``
-- **THEN** `catalogo gerar` termina com DADOS, nomeando o passo e o rótulo fora da gramática
+- **THEN** `projeto gerar --catalogo` termina com DADOS, nomeando o passo e o rótulo fora da gramática
 
 ### Requirement: Catálogo derivado do guia
 O sistema SHALL ler o guia de procedimentos, localizado por `[protocolo] guia`, e produzir
@@ -70,7 +70,7 @@ ausente ou ilegível MUST terminar com o código DADOS. A leitura dos passos MUS
 bloco gerado do guia.
 
 #### Scenario: Passo com skill e script
-- **WHEN** um passo cita `redigir-questoes-de-revisao` e `execucoes importar`
+- **WHEN** um passo cita `redigir-questoes-de-revisao` e `buscas importar`
 - **THEN** o catálogo mostra o passo nas visões por passo, por skill e por script
 
 #### Scenario: Passo sem apoio
@@ -82,7 +82,7 @@ bloco gerado do guia.
 - **THEN** o comando termina com DADOS, nomeando o arquivo
 
 #### Scenario: Citação no bloco gerado não conta
-- **WHEN** o bloco gerado cita `execucoes importar` no índice por comando
+- **WHEN** o bloco gerado cita `buscas importar` no índice por comando
 - **THEN** a leitura dos passos não conta essa citação, e a citação do comando vem só dos
   passos e da tabela de conferências transversais
 
@@ -151,13 +151,13 @@ reprovar com REPROVADO o item com continuação, nomeando o passo e o comando, s
 as demais conferências. Os demais rótulos continuam admitindo continuação.
 
 #### Scenario: Script em uma linha
-- **WHEN** um passo traz `  - Scripts:` seguido de `    - \`sondagem executar --folha\` — grava a folha de sessão`
+- **WHEN** um passo traz `  - Scripts:` seguido de `    - \`buscas sondar --base wos --folha\` — grava a folha de sessão`
 - **THEN** a conferência aceita o item
 
 #### Scenario: Script com continuação
 - **WHEN** a linha seguinte a um item de script é uma continuação indentada que não começa
   por `-`
-- **THEN** `catalogo gerar` termina com REPROVADO, nomeando o passo e o comando do item
+- **THEN** `projeto gerar --catalogo` termina com REPROVADO, nomeando o passo e o comando do item
 
 #### Scenario: Ordem com continuação
 - **WHEN** um subitem `Ordem:` continua na linha seguinte
@@ -169,19 +169,20 @@ prefixo `python3 -m rsl`; os demais trechos em crase do item são texto e MUST N
 como citação. Item de script sem trecho em crase é texto livre. A citação SHALL conter só o
 caminho do comando e as opções `--longas` que distinguem o uso no passo. Placeholder,
 posicional, valor de opção, colchete ou reticência na citação MUST reprovar com REPROVADO,
-nomeando o passo, o comando e o token, sem interromper as demais conferências. `gramatica
-mostrar` SHALL declarar esta regra e a da linha única na descrição dos rótulos de script.
+nomeando o passo, o comando e o token, sem interromper as demais conferências. `projeto
+mostrar --gramatica` SHALL declarar esta regra e a da linha única na descrição dos rótulos de
+script.
 
 #### Scenario: Citação com placeholder
-- **WHEN** um item de `Scripts:` cita `sondagem executar BASE SDn`
-- **THEN** `catalogo gerar` termina com REPROVADO, nomeando o passo, o comando e `BASE`
+- **WHEN** um item de `Scripts:` cita `buscas sondar --base BASE --sondagem SDn`
+- **THEN** `projeto gerar --catalogo` termina com REPROVADO, nomeando o passo, o comando e `BASE`
 
 #### Scenario: Citação com valor de opção
-- **WHEN** um item de `Script:` cita `python3 -m rsl execucoes importar --retorno RETORNO`
-- **THEN** `catalogo gerar` termina com REPROVADO, nomeando o passo, o comando e `RETORNO`
+- **WHEN** um item de `Script:` cita `python3 -m rsl buscas importar --retorno RETORNO`
+- **THEN** `projeto gerar --catalogo` termina com REPROVADO, nomeando o passo, o comando e `RETORNO`
 
 #### Scenario: Gramática exibida
-- **WHEN** se executa `python3 -m rsl gramatica mostrar`
+- **WHEN** se executa `python3 -m rsl projeto mostrar --gramatica`
 - **THEN** a descrição de `Script` e de `Scripts` diz que cada item tem uma linha, que o
   primeiro trecho em crase é o comando e que a citação traz só o caminho e as opções que
   distinguem o uso
@@ -209,16 +210,16 @@ sinopse". Caminho ou opção inexistente MUST reprovar.
 - **THEN** a conferência reprova, nomeando a opção
 
 #### Scenario: Placeholder não é comando
-- **WHEN** a citação é `base gerar --gravar BASE`
+- **WHEN** a citação é `buscas gerar --gravar --base BASE`
 - **THEN** `BASE` não é tratado como comando nem como opção, e a conferência reprova
   nomeando `BASE` como token fora da citação
 
 #### Scenario: Comando não citado
-- **WHEN** `pendencias mostrar` existe no parser e não é citado nem declarado transversal
+- **WHEN** `projeto mostrar --pendencias` existe no parser e não é citado nem declarado transversal
 - **THEN** a conferência reprova, nomeando o comando não integrado
 
 #### Scenario: Transversal citado em passo
-- **WHEN** `autoteste executar` está na tabela de conferências transversais e é citado num
+- **WHEN** `projeto validar --autoteste` está na tabela de conferências transversais e é citado num
   item de script de um passo
 - **THEN** a conferência aceita
 
@@ -245,7 +246,7 @@ reprovar.
 - **THEN** a conferência reprova, nomeando o passo
 
 ### Requirement: Catálogo gravado e atualizado
-`catalogo gerar --gravar` SHALL gravar, de forma atômica, o bloco gerado do guia, delimitado
+`projeto gerar --catalogo --gravar` SHALL gravar, de forma atômica, o bloco gerado do guia, delimitado
 pelos dois marcadores, com a contagem de passos e os índices por skill e por comando. O texto
 do guia fora do bloco MUST ficar idêntico byte a byte. A visão por passo, a cobertura por
 etapa e os passos sem skill nem comando SHALL sair só na saída impressa e no `--json`. Sem
@@ -254,45 +255,45 @@ conferência falhar ou se o bloco gravado estiver defasado. `--json` SHALL emiti
 legível por máquina.
 
 #### Scenario: Gravação
-- **WHEN** se executa `python3 -m rsl catalogo gerar --gravar`
+- **WHEN** se executa `python3 -m rsl projeto gerar --catalogo --gravar`
 - **THEN** o bloco é gravado, o texto autoral do guia não muda e a conferência seguinte sai
   OK
 
 #### Scenario: Catálogo defasado
 - **WHEN** o guia muda num passo e o bloco não é regravado
-- **THEN** `catalogo gerar` sem `--gravar` reprova, nomeando o guia e o bloco defasado
+- **THEN** `projeto gerar --catalogo` sem `--gravar` reprova, nomeando o guia e o bloco defasado
 
 #### Scenario: Bloco editado à mão
 - **WHEN** uma linha do índice por skill é alterada à mão
-- **THEN** `catalogo gerar` sem `--gravar` reprova, nomeando o bloco defasado
+- **THEN** `projeto gerar --catalogo` sem `--gravar` reprova, nomeando o bloco defasado
 
 #### Scenario: Falha sem gravação parcial
 - **WHEN** uma conferência reprova durante `--gravar`
 - **THEN** o guia anterior permanece intacto
 
 #### Scenario: Visão por passo fora do arquivo
-- **WHEN** se executa `python3 -m rsl catalogo gerar --gravar`
+- **WHEN** se executa `python3 -m rsl projeto gerar --catalogo --gravar`
 - **THEN** o guia não traz a visão por passo nem a cobertura por etapa, e ambas estão na
   saída impressa
 
 #### Scenario: Saída JSON
-- **WHEN** se executa `python3 -m rsl catalogo gerar --json`
+- **WHEN** se executa `python3 -m rsl projeto gerar --catalogo --json`
 - **THEN** a saída contém os passos, as skills e os comandos em estrutura legível por máquina
 
 ### Requirement: Bloco gerado delimitado no guia
 O bloco gerado SHALL ficar no fim do guia, entre um marcador de início e um de fim, e o
-marcador de início SHALL dizer que o bloco é gerado por `catalogo gerar --gravar` e não se
+marcador de início SHALL dizer que o bloco é gerado por `projeto gerar --catalogo --gravar` e não se
 edita. Marcador ausente, repetido ou fora de ordem MUST terminar com DADOS, nomeando o
 marcador, sem gravar. O autoteste SHALL provar a recusa, e o caso MUST falhar com a
 conferência desligada.
 
 #### Scenario: Marcador de fim ausente
 - **WHEN** o guia tem o marcador de início e não tem o de fim
-- **THEN** `catalogo gerar --gravar` termina com DADOS, nomeando o marcador de fim, e o guia
+- **THEN** `projeto gerar --catalogo --gravar` termina com DADOS, nomeando o marcador de fim, e o guia
   não muda
 
 #### Scenario: Primeira gravação
-- **WHEN** o guia não tem nenhum dos dois marcadores e se executa `catalogo gerar --gravar`
+- **WHEN** o guia não tem nenhum dos dois marcadores e se executa `projeto gerar --catalogo --gravar`
 - **THEN** o bloco é acrescentado no fim do guia, com os dois marcadores
 
 #### Scenario: Recusa desligada
@@ -319,9 +320,9 @@ depois da remoção dos aliases, o catálogo não guarda lista de nomes antigos 
 skill ou de chave de configuração.
 
 #### Scenario: Catálogo gravado
-- **WHEN** se executa `python3 -m rsl catalogo gerar --gravar`
+- **WHEN** se executa `python3 -m rsl projeto gerar --catalogo --gravar`
 - **THEN** o bloco gerado do guia não tem a seção "Correspondência de nomes"
 
 #### Scenario: Saída JSON
-- **WHEN** se executa `python3 -m rsl catalogo gerar --json`
+- **WHEN** se executa `python3 -m rsl projeto gerar --catalogo --json`
 - **THEN** a saída não tem o campo `correspondencia`

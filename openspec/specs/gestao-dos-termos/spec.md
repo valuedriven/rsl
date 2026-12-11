@@ -14,7 +14,7 @@ admitir `nao_contavel`, `irregular` e `vetada`; `irregular` e `vetada` exigem `f
 `nao_contavel` não as admite. Toda `contagem` SHALL ter `origem`. Campo desconhecido,
 identificação ausente, chave repetida ou `contagem` incoerente com `formas` MUST reprovar com
 PROTOCOLO_ILEGIVEL, nomeando a tabela e o campo. O esquema SHALL constar de
-`gramatica mostrar`.
+`projeto mostrar --gramatica`.
 
 #### Scenario: Termo com decisão e contagem
 - **WHEN** `pedagogical content knowledge` (FCT2, en) tem `aceite_ReT = true`,
@@ -60,7 +60,7 @@ dá as suas formas à palavra flexionada, e o resto da locução segue a regra. 
 - **THEN** a flexão de `multilingual thesaurus` produz `multilingual thesauri`
 
 ### Requirement: Exceção redundante e palavra candidata relatadas
-`documentos validar` e `termos validar` SHALL relatar, sem reprovar, a contagem de
+`protocolo validar --termos` e `termos validar` SHALL relatar, sem reprovar, a contagem de
 `[[termos]]` igual à que o termo herdaria de `[[palavras]]`, como redundante. Devem também
 relatar, como candidata, a palavra principal sem tabela em `[[palavras]]` cujas locuções do
 quadro, duas ou mais, declaram todas a mesma `contagem` por termo. O relato SHALL nomear a
@@ -83,7 +83,7 @@ corrente. `termos validar --gravar` SHALL criá-la vazia para o termo novo e ret
 que saiu do quadro, com os seus campos e sem histórico. Deve preservar byte a byte as tabelas
 que permanecem, os comentários e `[[palavras]]`. `[[palavras]]` não é sincronizada. A
 sincronização SHALL ser feita na mesma gravação do registro de consultas, de modo atômico
-para os dois arquivos. `documentos validar` MUST reprovar o arquivo de termos dessincronizado,
+para os dois arquivos. `protocolo validar --termos` MUST reprovar o arquivo de termos dessincronizado,
 nomeando os termos que faltam e os que sobram, e orientar `termos validar --gravar`.
 
 #### Scenario: Termo retirado do quadro
@@ -98,25 +98,25 @@ nomeando os termos que faltam e os que sobram, e orientar `termos validar --grav
 
 #### Scenario: Dessincronizado
 - **WHEN** o quadro foi editado e o arquivo de termos não foi regravado
-- **THEN** `documentos validar` reprova, nomeando cada termo que falta e cada tabela que
+- **THEN** `protocolo validar --termos` reprova, nomeando cada termo que falta e cada tabela que
   sobra
 
 ### Requirement: Equivalência entre idiomas conferida
 `equivale` SHALL ser uma lista de termos do quadro da mesma faceta, cada um na forma
 `"<termo> (<idioma>)"`, em idioma diferente do da tabela. Termo citado ausente do quadro,
-de outra faceta ou no mesmo idioma MUST reprovar em `documentos validar`, nomeando a tabela e
+de outra faceta ou no mesmo idioma MUST reprovar em `protocolo validar --termos`, nomeando a tabela e
 o termo citado. A equivalência é declaração do pesquisador: não precisa ser recíproca, e a
 falta dela não reprova.
 
 #### Scenario: Equivalente declarado
 - **WHEN** `pedagogical content knowledge` (FCT2, en) declara
   `equivale = ["conhecimento pedagógico do conteúdo (pt)"]`, que não está no quadro
-- **THEN** `documentos validar` reprova, nomeando a tabela e o termo citado
+- **THEN** `protocolo validar --termos` reprova, nomeando a tabela e o termo citado
 
 ### Requirement: Listas da estratégia citam termos do quadro
 Os termos das listas da `estrategia.toml` (forma radical, subconjunto, forma curada,
 `[[reducao]]`) SHALL ser termos do quadro da faceta da lista ou formas da base declaradas no
-`adaptador.toml`. `base gerar [<base>]` SHALL sincronizar essas listas com o quadro e com a
+`adaptador.toml`. `buscas gerar [--base <base>]` SHALL sincronizar essas listas com o quadro e com a
 STR, nos idiomas que a base declara para a faceta:
 - retirar de toda lista o termo que não está na STR, não é subsumido por termo dela e não é
   forma da base;
@@ -158,7 +158,7 @@ bases não reprovam por isso.
 
 #### Scenario: Seleção defasada
 - **WHEN** a STR1 ganhou um termo que a forma curada da base não traz, não alcança e não reduz
-- **THEN** `base gerar <base> --gravar` reprova, nomeando a seleção e o termo, e não grava
+- **THEN** `buscas gerar --base <base> --gravar` reprova, nomeando a seleção e o termo, e não grava
   nada da base
 
 ### Requirement: Formas da base no adaptador

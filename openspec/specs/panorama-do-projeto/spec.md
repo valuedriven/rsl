@@ -137,7 +137,7 @@ estrutura legível por máquina.
 - **THEN** a saída traz etapa, artefatos, execuções, métricas, pendências e próximo passo em JSON
 
 ### Requirement: Pendências dos artefatos e pendências registradas
-O panorama SHALL distinguir as pendências dos artefatos, derivadas por `pendencias mostrar`,
+O panorama SHALL distinguir as pendências dos artefatos, derivadas por `projeto mostrar --pendencias`,
 das pendências registradas no arquivo de `[gestao] pendencias`, e MUST NOT gravar nenhuma das duas.
 Cada lista MUST ser apresentada com a sua origem; as registradas MUST ser identificadas pelo
 `PDnn`.

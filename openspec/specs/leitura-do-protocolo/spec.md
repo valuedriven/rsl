@@ -38,7 +38,7 @@ como se fossem do código.
 - **WHEN** o protocolo ganha uma semente nova, troca a sigla de uma base de forma coerente
   com os procedimentos de busca, ou `config.toml` altera `padroes.sensibilidade` dentro do
   válido
-- **THEN** `documentos validar` passa, e `autoteste executar` executa os mesmos grupos de casos, sem caso
+- **THEN** `protocolo validar` passa, e `projeto validar --autoteste` executa os mesmos grupos de casos, sem caso
   "mutação não aplicada"
 
 ### Requirement: Protocolo sobrescreve o padrão da configuração
@@ -98,7 +98,7 @@ parâmetros MUST NOT ser sobrescritos pelo protocolo. O caminho do próprio `con
 
 #### Scenario: Outro arquivo de protocolo
 - **WHEN** `config.toml` aponta `[protocolo] expressoes` para outro arquivo
-- **THEN** todos os subcomandos leem as expressões desse arquivo, e `configuracao mostrar`
+- **THEN** todos os subcomandos leem as expressões desse arquivo, e `projeto mostrar --configuracao`
   exibe o caminho em uso
 
 #### Scenario: Protocolo inexistente
@@ -140,7 +140,7 @@ busca" e, no padrão, na leitura de `config.toml`, não na coerência do protoco
 - **WHEN** o QT3 deixou de ter `practice` e a STR3 do protocolo ainda o contém, ou o QT3
   ganhou um termo que a STR não tem
 - **THEN** `--conferir` reprova, nomeando a faceta, os termos a mais e a menos,
-  `termos validar --gravar` como correção normal e `strings gerar` para o detalhe
+  `termos validar --gravar` como correção normal e `expressoes gerar` para o detalhe
 
 #### Scenario: Subsumido presente na STR
 - **WHEN** a STR1 contém `"ontology"` e `"domain ontology"`
@@ -166,7 +166,7 @@ busca" e, no padrão, na leitura de `config.toml`, não na coerência do protoco
   campo `bases` do arquivo e exibida
 
 ### Requirement: Autoteste prova que cada conferência reprova
-`autoteste executar` SHALL injetar, numa cópia em memória, ao menos um defeito por:
+`projeto validar --autoteste` SHALL injetar, numa cópia em memória, ao menos um defeito por:
 
 - conferência de coerência;
 - regra de precedência;
@@ -179,7 +179,7 @@ detectado com outro código, MUST fazer o autoteste falhar.
 
 #### Scenario: Conferência que não reprova
 - **WHEN** um defeito injetado não é detectado pela conferência correspondente
-- **THEN** `autoteste executar` falha, nomeando o defeito
+- **THEN** `projeto validar --autoteste` falha, nomeando o defeito
 
 #### Scenario: Parâmetro estrutural ausente
 - **WHEN** o autoteste retira de uma cópia do protocolo a coluna `Sigla` da tabela de bases
@@ -188,7 +188,7 @@ detectado com outro código, MUST fazer o autoteste falhar.
 
 #### Scenario: Código trocado
 - **WHEN** um defeito de forma é reprovado com REPROVADO em vez de PROTOCOLO_ILEGIVEL
-- **THEN** `autoteste executar` falha, nomeando o defeito e os dois códigos
+- **THEN** `projeto validar --autoteste` falha, nomeando o defeito e os dois códigos
 
 ### Requirement: Somente biblioteca padrão
 Os scripts SHALL executar só com a biblioteca padrão do Python 3.11 ou superior; a
@@ -248,7 +248,7 @@ antecipado SHALL ser relatado como bloco inteiro, de tamanho não contado, e MUS
 número escrito à mão.
 
 #### Scenario: Arquivos alimentados ausentes
-- **WHEN** `autoteste executar` termina sem falha e com casos não executados
+- **WHEN** `projeto validar --autoteste` termina sem falha e com casos não executados
 - **THEN** a última mensagem diz que o autoteste é parcial, quantos casos não rodaram e por
   quê, e o código de saída é PARCIAL
 
@@ -294,8 +294,7 @@ e identificador MUST ser únicos. A pasta de cada base SHALL ser localizada pela
 padrão `[execucao] buscas` do `config.toml` (`pasta-de-busca-por-base`). Pasta ou arquivo
 editável inexistente MUST reprovar, nomeando a base e o caminho. O procedimento de busca
 gerado SHALL ser gravado como `procedimento.md` na pasta da base. A ausência do procedimento
-gerado MUST reprovar `documentos validar` só naquela base, com `base gerar <base>
---gravar` como correção, e MUST NOT impedir a leitura da fonte.
+gerado MUST reprovar `buscas validar` só naquela base, com `buscas gerar --base <base> --gravar` como correção, e MUST NOT impedir a leitura da fonte.
 
 #### Scenario: Procedimento de busca da sigla não existe
 - **WHEN** `[execucao] buscas` contém `{sigla}` e não existe a pasta `eric` de `[execucao] buscas`
@@ -303,8 +302,7 @@ gerado MUST reprovar `documentos validar` só naquela base, com `base gerar <bas
 
 #### Scenario: Procedimento ainda não gerado
 - **WHEN** a fonte da ERIC existe e o `procedimento.md` da pasta `eric` de `[execucao] buscas` não existe
-- **THEN** `documentos validar` reprova só a ERIC, indicando `base gerar eric
-  --gravar`
+- **THEN** `buscas validar` reprova só a ERIC, indicando `buscas gerar --base eric --gravar`
 
 #### Scenario: Padrão sem a sigla
 - **WHEN** `[execucao] buscas` não contém `{sigla}`
@@ -355,7 +353,7 @@ arquivo. Hífen dentro do nome pertence ao nome.
 
 #### Scenario: Protocolo atual
 - **WHEN** o arquivo marca FCT1 e FCT2 como âncora e FCT3 e FCT4 como não âncora
-- **THEN** as âncoras lidas são FCT1 e FCT2, e `configuracao mostrar` as exibe com origem no protocolo
+- **THEN** as âncoras lidas são FCT1 e FCT2, e `projeto mostrar --configuracao` as exibe com origem no protocolo
 
 #### Scenario: Nome com hífen
 - **WHEN** o nome de FCT3 é "Práticas do processo de ensino-aprendizagem"
@@ -382,7 +380,7 @@ O leitor SHALL identificar a executada e a expressão de controle a partir da co
 - a expressão de controle é a única expressão cujos grupos são exatamente as STR das facetas-âncora.
 
 Nenhum candidato, ou mais de um, MUST reprovar com PROTOCOLO_ILEGIVEL, nomeando a tabela
-de expressões e os candidatos. `configuracao mostrar` SHALL exibir a executada e a expressão de controle com origem
+de expressões e os candidatos. `projeto mostrar --configuracao` SHALL exibir a executada e a expressão de controle com origem
 "protocolo (composição)".
 
 #### Scenario: Protocolo atual
@@ -399,7 +397,7 @@ de expressões e os candidatos. `configuracao mostrar` SHALL exibir a executada 
 - **THEN** a leitura reprova, nomeando EB5 e EB6 como candidatas a expressão de controle
 
 ### Requirement: Referência exibida a partir dos campos
-`configuracao mostrar` SHALL exibir cada semente como referência legível, montada dos campos na ordem
+`projeto mostrar --configuracao` SHALL exibir cada semente como referência legível, montada dos campos na ordem
 autores, ano, título, veículo, volume, número, páginas e DOI, omitindo o campo vazio. A
 referência exibida MUST NOT ser gravada em arquivo nem no protocolo.
 
@@ -470,7 +468,7 @@ relatado. Planilha ausente MUST NOT reprovar o termo em "Termo livre".
 
 #### Scenario: Planilha ausente com todos os termos livres
 - **WHEN** a planilha de validação não existe e todo termo está em "Termo livre"
-- **THEN** `--conferir` não reprova pela classificação, e `pendencias mostrar` relata a
+- **THEN** `--conferir` não reprova pela classificação, e `projeto mostrar --pendencias` relata a
   validação pendente
 
 #### Scenario: Descritor decidido e ainda em termo livre
@@ -499,7 +497,7 @@ relatado. Planilha ausente MUST NOT reprovar o termo em "Termo livre".
 - **THEN** `--conferir` termina com DADOS, e a planilha não é tratada como ausente
 
 ### Requirement: Conferência estrutural entre idiomas do quadro
-`documentos validar` SHALL relatar, sem reprovar, por faceta e idioma, a contagem de termos
+`protocolo validar --termos` SHALL relatar, sem reprovar, por faceta e idioma, a contagem de termos
 em cada linha, de células vazias e de células com o marcador "sem equivalente". A mesma forma
 em idiomas diferentes do mesmo QT SHALL ser tratada como duplicata pelo requisito "Termo em
 uma única linha do QT", e não por este relato. A conferência é lexical: MUST NOT parear
@@ -532,7 +530,7 @@ formas diferentes que designem o mesmo conceito, e a saída MUST declarar esse l
 - **THEN** o relatório a conta como célula sem equivalente, e não como vazia nem como termo
 
 ### Requirement: Autoteste prova as reprovações do controle terminológico
-`autoteste executar` SHALL injetar, numa cópia em memória, cada defeito de forma e de
+`projeto validar --autoteste` SHALL injetar, numa cópia em memória, cada defeito de forma e de
 coerência do controle terminológico: título fora da forma, número divergente, duas facetas,
 forma antiga, primeira célula do cabeçalho fora da forma, rótulo desconhecido, termo em duas
 linhas, termo repetido entre idiomas, termo fora da linha esperada com e sem planilha, termo
@@ -542,22 +540,22 @@ outro código, MUST fazer o autoteste falhar.
 #### Scenario: Conferência cruzada que não reprova
 - **WHEN** o autoteste move, numa cópia, um termo sem decisão para "Descritores
   correspondentes" e `--conferir` não reprova
-- **THEN** `autoteste executar` falha, nomeando o defeito
+- **THEN** `projeto validar --autoteste` falha, nomeando o defeito
 
 #### Scenario: Duplicata entre idiomas não reprovada
 - **WHEN** o autoteste põe a mesma forma em dois idiomas do mesmo QT numa cópia e `--conferir`
   não reprova
-- **THEN** `autoteste executar` falha, nomeando o defeito
+- **THEN** `projeto validar --autoteste` falha, nomeando o defeito
 
 #### Scenario: Forma antiga ignorada
 - **WHEN** o autoteste troca, numa cópia, um título QT pelo cabeçalho antigo e a leitura não
   sai com PROTOCOLO_ILEGIVEL
-- **THEN** `autoteste executar` falha, nomeando o defeito e o código obtido
+- **THEN** `projeto validar --autoteste` falha, nomeando o defeito e o código obtido
 
 #### Scenario: Sinônimo ausente da STR
 - **WHEN** o autoteste retira da cópia da STR1 um termo que está na linha "Termos sinônimos
-  ou relacionados" do QT1 e `documentos validar` não reprova
-- **THEN** `autoteste executar` falha, nomeando o defeito
+  ou relacionados" do QT1 e `protocolo validar --expressoes` não reprova
+- **THEN** `projeto validar --autoteste` falha, nomeando o defeito
 
 ### Requirement: Sem mínimo de termos por STR
 `--conferir` MUST NOT reprovar uma STR pelo número de termos: o tamanho da STR resulta do
@@ -583,7 +581,7 @@ sementes MUST NOT guardá-los.
 #### Scenario: Arquivo atual
 - **WHEN** o arquivo de sementes tem as sementes de SE1 a SE19 com os campos do esquema
   mínimo, e a leitura das sementes tem um item para cada DOI
-- **THEN** a leitura aprova, e a distribuição por base exibida por `configuracao mostrar` é
+- **THEN** a leitura aprova, e a distribuição por base exibida por `projeto mostrar --configuracao` é
   calculada do campo `bases`
 
 #### Scenario: Título vindo do Zotero
@@ -607,11 +605,11 @@ leitura.
 
 #### Scenario: Verificação pendente
 - **WHEN** uma semente traz `verificacao = false` ou não traz o campo
-- **THEN** a leitura aprova, e `pendencias mostrar` relata a verificação pendente
+- **THEN** a leitura aprova, e `projeto mostrar --pendencias` relata a verificação pendente
 
 #### Scenario: Verificação conferida
 - **WHEN** uma semente traz `verificacao = true` sem `nota`
-- **THEN** `pendencias mostrar` não relata verificação pendente para ela
+- **THEN** `projeto mostrar --pendencias` não relata verificação pendente para ela
 
 ### Requirement: Arquivo mínimo de sementes fora do esquema reprova
 Arquivo de sementes ausente MUST terminar com CONFIGURACAO, nomeando a chave e o caminho.
@@ -655,7 +653,7 @@ repetido; base fora da tabela de bases, com outra grafia ou repetida; chave de
   semente é presumida
 
 ### Requirement: Pendência de semente relatada, sem reprovar
-`pendencias mostrar` SHALL relatar, nomeando a semente, sem reprovar a leitura:
+`projeto mostrar --pendencias` SHALL relatar, nomeando a semente, sem reprovar a leitura:
 
 - `alinhamento_facetas` vazio ou ausente;
 - alinhamento sem nenhuma faceta marcada `Sim` em "Âncora obrigatória", enquanto o
@@ -665,25 +663,25 @@ repetido; base fora da tabela de bases, com outra grafia ou repetida; chave de
 
 #### Scenario: Alinhamento a informar
 - **WHEN** a semente SE3 não traz `alinhamento_facetas`
-- **THEN** a leitura aprova, e `pendencias mostrar` relata SE3 com alinhamento a informar
+- **THEN** a leitura aprova, e `projeto mostrar --pendencias` relata SE3 com alinhamento a informar
 
 #### Scenario: Validação sem âncora
 - **WHEN** a semente SE5 traz `alinhamento_facetas = { FCT3 = "metodologia da problematização" }`,
   e FCT1 e FCT2 são as âncoras
-- **THEN** a leitura aprova, e `pendencias mostrar` relata SE5 sem faceta âncora
+- **THEN** a leitura aprova, e `projeto mostrar --pendencias` relata SE5 sem faceta âncora
 
 #### Scenario: Validação sem alinhamento
 - **WHEN** a semente SE3 não traz `alinhamento_facetas`
-- **THEN** `pendencias mostrar` relata SE3 com alinhamento a informar, e não relata SE3 sem
+- **THEN** `projeto mostrar --pendencias` relata SE3 com alinhamento a informar, e não relata SE3 sem
   faceta âncora
 
 #### Scenario: Resumo ausente
 - **WHEN** o item do Zotero da semente SE5 não tem resumo no item lido das sementes
-- **THEN** a leitura aprova, e `pendencias mostrar` relata SE5 com resumo ausente
+- **THEN** a leitura aprova, e `projeto mostrar --pendencias` relata SE5 com resumo ausente
 
 #### Scenario: Sem cache das respostas
 - **WHEN** o cache das respostas da OpenAlex não existe
-- **THEN** a leitura aprova, e `pendencias mostrar` não relata semente sem registro na OpenAlex
+- **THEN** a leitura aprova, e `projeto mostrar --pendencias` não relata semente sem registro na OpenAlex
 
 ### Requirement: Autoteste prova a reprovação do esquema mínimo
 O autoteste SHALL injetar numa cópia do arquivo de sementes, a partir das sementes lidas,
@@ -724,7 +722,7 @@ está no arquivo de sementes SHALL ser relatado, sem reprovar.
 
 #### Scenario: Item a mais na coleção
 - **WHEN** a leitura traz o item de DOI `10.5220/0012471400003645`, que nenhuma semente cita
-- **THEN** a leitura aprova, e `pendencias mostrar` relata o item como fora do arquivo de
+- **THEN** a leitura aprova, e `projeto mostrar --pendencias` relata o item como fora do arquivo de
   sementes
 
 #### Scenario: DOI com caixa ou prefixo diferente
@@ -734,28 +732,28 @@ está no arquivo de sementes SHALL ser relatado, sem reprovar.
 ### Requirement: Referência curta conferida contra o Zotero
 `referencia_curta` SHALL ter a forma `<sobrenome> <ano>: <início do título>`, conferida
 contra o item lido das sementes: o ano igual ao do item, o resto sem acento, caixa nem
-pontuação. `documentos validar` MUST reprovar a que não confere, nomeando a semente e a forma
+pontuação. `protocolo validar --sementes` MUST reprovar a que não confere, nomeando a semente e a forma
 sugerida; a leitura MUST NOT reprovar por isso.
 
 #### Scenario: Sobrenome trocado
 - **WHEN** o sobrenome da referência curta não é o do primeiro autor do item
-- **THEN** `documentos validar` reprova, nomeando a semente e a forma sugerida
+- **THEN** `protocolo validar --sementes` reprova, nomeando a semente e a forma sugerida
 
 #### Scenario: Ano trocado
 - **WHEN** o ano da referência curta não é o do item
-- **THEN** `documentos validar` reprova, nomeando a semente e a forma sugerida
+- **THEN** `protocolo validar --sementes` reprova, nomeando a semente e a forma sugerida
 
 #### Scenario: Reticências finais
 - **WHEN** a referência curta termina em `…` depois das primeiras palavras do título do item
-- **THEN** `documentos validar` aprova
+- **THEN** `protocolo validar --sementes` aprova
 
 #### Scenario: Referência curta conferida
 - **WHEN** a semente traz `referencia_curta = "Alvarenga 2023: Objetos de aprendizagem organizados…"` e o item do Zotero tem Alvarenga como primeiro autor, ano 2023 e título que começa por essas palavras
-- **THEN** `documentos validar` aprova
+- **THEN** `protocolo validar --sementes` aprova
 
 #### Scenario: Título corrigido no Zotero
 - **WHEN** o título do item mudou no Zotero e a referência curta não começa mais pelas mesmas palavras
-- **THEN** `documentos validar` reprova, nomeando a semente e a forma sugerida, e `recuperacao medir` continua funcionando
+- **THEN** `protocolo validar --sementes` reprova, nomeando a semente e a forma sugerida, e `indicadores medir --recuperacao` continua funcionando
 
 #### Scenario: Referência curta ausente
 - **WHEN** a semente não traz `referencia_curta`
@@ -811,7 +809,7 @@ o QT, a linha e o idioma.
   admitido, e o traço não é lido como termo
 
 #### Scenario: Gramática exibe o marcador
-- **WHEN** se executa `python3 -m rsl gramatica mostrar`
+- **WHEN** se executa `python3 -m rsl projeto mostrar --gramatica`
 - **THEN** o contrato do protocolo mostra o marcador, com as duas grafias, e onde ele é
   admitido
 
@@ -826,7 +824,7 @@ PROTOCOLO_ILEGIVEL, sem cair no padrão.
 #### Scenario: Faixa declarada no protocolo
 - **WHEN** a tabela declara a faixa de sensibilidade de 5% a 15% e o `config.toml` traz
   `[0.02, 0.09]`
-- **THEN** a faixa em uso é 5% a 15%, e `configuracao mostrar` exibe a origem `protocolo`
+- **THEN** a faixa em uso é 5% a 15%, e `projeto mostrar --configuracao` exibe a origem `protocolo`
 
 #### Scenario: Parâmetro sem linha
 - **WHEN** a tabela não declara a divergência máxima da fidelidade
@@ -844,11 +842,11 @@ PROTOCOLO_ILEGIVEL, sem cair no padrão.
 
 #### Scenario: Capacidade declarada
 - **WHEN** a tabela traz `capacidade_filtragem` com o valor `2000`
-- **THEN** `configuracao mostrar` exibe a capacidade 2000, com origem `protocolo`
+- **THEN** `projeto mostrar --configuracao` exibe a capacidade 2000, com origem `protocolo`
 
 #### Scenario: Capacidade sem linha
 - **WHEN** a tabela não traz `capacidade_filtragem`
-- **THEN** o leitor usa `padroes.capacidade_filtragem`, e `configuracao mostrar` exibe a origem
+- **THEN** o leitor usa `padroes.capacidade_filtragem`, e `projeto mostrar --configuracao` exibe a origem
   `padrão (config.toml)`
 
 #### Scenario: Capacidade não inteira
@@ -915,7 +913,7 @@ a tabela ou a regra. A escada lida SHALL ser a única fonte dos degraus que as v
 - **THEN** a leitura reprova, nomeando a regra e o parâmetro que falta
 
 ### Requirement: Orientação ao fim de cada bloco da conferência
-A saída de `documentos validar` SHALL terminar cada bloco (RELATOS e PROBLEMAS) com uma
+A saída de `protocolo validar` SHALL terminar cada bloco (RELATOS e PROBLEMAS) com uma
 orientação de procedimento. Para cada tipo de achado presente no bloco, a orientação SHALL
 dizer o arquivo a ajustar e o comando a executar em seguida, uma vez por tipo e não por
 ocorrência, na ordem em que os tipos aparecem no bloco. O achado que não tem ação, por ser só
@@ -928,8 +926,8 @@ Ao menos estes tipos SHALL ter orientação:
 - exceção de flexão órfã: retirar a entrada de `[protocolo] termos` ou devolver o termo a uma
   STR ou lista de base;
 - termo da STR fora da lista escrita à mão de uma base: o `estrategia.toml` da pasta da base (`[execucao] buscas`)
-  (incluir na lista ou declarar em `[[reducao]]`), e `base gerar <sigla> --gravar`;
-- procedimento diferente da geração: a fonte da base e `base gerar <sigla> --gravar`.
+  (incluir na lista ou declarar em `[[reducao]]`), e `buscas gerar --base <sigla> --gravar`;
+- procedimento diferente da geração: a fonte da base e `buscas gerar --base <sigla> --gravar`.
 
 #### Scenario: Orientação de órfãs
 - **WHEN** o bloco RELATOS traz três exceções de flexão órfãs
@@ -938,7 +936,7 @@ Ao menos estes tipos SHALL ter orientação:
 #### Scenario: Orientação de termo fora da lista
 - **WHEN** o bloco PROBLEMAS traz `eric: FCT2: 'language instruction' …`
 - **THEN** o bloco termina com a orientação que nomeia o `estrategia.toml` da pasta `eric` de `[execucao] buscas`, as duas
-  saídas e `base gerar eric --gravar`
+  saídas e `buscas gerar --base eric --gravar`
 
 #### Scenario: Medida sem orientação
 - **WHEN** o bloco RELATOS traz só a cobertura por faceta e a contagem por idioma

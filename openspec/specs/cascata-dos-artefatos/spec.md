@@ -14,7 +14,7 @@ ação. O grafo MUST ser acíclico.
 
 #### Scenario: Grafo válido
 - **WHEN** o arquivo declara `FCT3` para `QT3` e `QT3` para `STR3`
-- **THEN** `dependencias mostrar` percorre a cadeia e lista os dependentes
+- **THEN** `projeto mostrar --dependencias` percorre a cadeia e lista os dependentes
 
 #### Scenario: Ciclo
 - **WHEN** o grafo declara `A` para `B` e `B` para `A`
@@ -34,7 +34,7 @@ artefatos do projeto.
 
 #### Scenario: Componente de código
 - **WHEN** o arquivo declara o engine de derivação e o adaptador por base como componentes de código
-- **THEN** `dependencias mostrar ENG` lista os procedimentos que dependem dele, com a ação de cada aresta
+- **THEN** `projeto mostrar --dependencias --componente ENG` lista os procedimentos que dependem dele, com a ação de cada aresta
 
 #### Scenario: Componente inexistente
 - **WHEN** uma aresta cita `FCT9`, que não existe no protocolo nem no vocabulário declarado
@@ -53,17 +53,17 @@ artefatos do projeto.
 Aresta `construcao` SHALL nomear a verificação que reprova a saída defasada da fonte. Se a
 verificação não existir, ou não reprovar o defeito injetado, o grafo MUST reprovar; a aresta
 não pode prometer garantia que o projeto não tem. A aresta que passa pelo engine e pelo
-adaptador é provada pelo autoteste do engine/adaptador e por `documentos validar`, que
+adaptador é provada pelo autoteste do engine/adaptador e por `buscas validar`, que
 reprova o procedimento defasado.
 
 #### Scenario: Aresta imposta
-- **WHEN** a aresta `QT3` para `STR3` nomeia `documentos validar`
+- **WHEN** a aresta `QT3` para `STR3` nomeia `protocolo validar --expressoes`
 - **THEN** o autoteste confirma que `STR3` defasada reprova
 
 #### Scenario: Aresta do engine
-- **WHEN** a aresta `ENG` para `PROC` nomeia `documentos validar`
+- **WHEN** a aresta `ENG` para `PROC` nomeia `buscas validar`
 - **THEN** o autoteste confirma que o procedimento gerado de uma STR defasada reprova, e
-  `autoteste executar` prova o engine
+  `projeto validar --autoteste` prova o engine
 
 #### Scenario: Aresta sem verificação
 - **WHEN** a aresta de construção nomeia verificação que não reprova o defeito
@@ -74,12 +74,12 @@ reprova o procedimento defasado.
 - **THEN** ela nomeia a métrica e a origem do limiar
 
 ### Requirement: Impacto prospectivo
-`dependencias mostrar COMPONENTE` SHALL imprimir o fecho transitivo dos dependentes, em ordem
+`projeto mostrar --dependencias --componente COMPONENTE` SHALL imprimir o fecho transitivo dos dependentes, em ordem
 topológica, com o tipo de cada aresta e a ação exigida: regenerar, remedir ou revisar.
 Componente fora do grafo MUST terminar com USO, listando os componentes conhecidos.
 
 #### Scenario: Impacto de um termo
-- **WHEN** se executa `dependencias mostrar QT3`
+- **WHEN** se executa `projeto mostrar --dependencias --componente QT3`
 - **THEN** a saída lista `STR3`, as expressões que a usam e os procedimentos, com a ação de
   cada aresta
 
@@ -88,11 +88,11 @@ Componente fora do grafo MUST terminar com USO, listando os componentes conhecid
 - **THEN** a fonte aparece antes do dependente na saída
 
 #### Scenario: Componente desconhecido
-- **WHEN** se executa `dependencias mostrar FCT9`
+- **WHEN** se executa `projeto mostrar --dependencias --componente FCT9`
 - **THEN** a saída tem o código USO e lista os componentes conhecidos
 
 ### Requirement: Estado retrospectivo
-`dependencias validar` SHALL percorrer as arestas e relatar o estado corrente: `construcao` pelo
+`projeto validar --dependencias` SHALL percorrer as arestas e relatar o estado corrente: `construcao` pelo
 resultado da verificação, `conferencia` pela última medição contra o limiar, `manual` como
 não detectável automaticamente e componente de código como provado pelo autoteste, não
 executado por padrão. Aresta `manual` MUST NOT ser apresentada como verificada. Uma
@@ -150,7 +150,7 @@ e MUST NOT inventar arestas.
 
 ### Requirement: Impacto declarado no registro de decisão
 Toda emenda que altere componente do grafo SHALL declarar, antes de ser registrada no
-histórico, os dependentes impactados lidos de `dependencias mostrar`, com as ações exigidas. O
+histórico, os dependentes impactados lidos de `projeto mostrar --dependencias`, com as ações exigidas. O
 registro MUST citar os componentes e as ações, sem transcrever contagem.
 
 #### Scenario: Emenda com impacto
@@ -171,16 +171,16 @@ grafo com PROTOCOLO_ILEGIVEL, nomeando a aresta e o comando. Aresta sem `comando
 válida e é regenerada à mão.
 
 #### Scenario: Comando fora do conjunto
-- **WHEN** a aresta `ADP → PROC` declara `comando = "execucoes importar"`
+- **WHEN** a aresta `ADP → PROC` declara `comando = "buscas importar"`
 - **THEN** a leitura do grafo reprova com PROTOCOLO_ILEGIVEL, nomeando a aresta e o comando
 
 #### Scenario: Comando em aresta que não regenera
-- **WHEN** a aresta `EXEC → MET`, de ação `remedir`, declara `comando = "base gerar"`
+- **WHEN** a aresta `EXEC → MET`, de ação `remedir`, declara `comando = "buscas gerar"`
 - **THEN** a leitura do grafo reprova com PROTOCOLO_ILEGIVEL, nomeando a aresta e o comando
 
 ### Requirement: Atualização das saídas defasadas
-`dependencias atualizar` SHALL listar, em ordem topológica, as arestas `construcao` com ação
-`regenerar` relatadas como defasadas por `dependencias validar`, com o comando declarado de cada
+`projeto atualizar` SHALL listar, em ordem topológica, as arestas `construcao` com ação
+`regenerar` relatadas como defasadas por `projeto validar --dependencias`, com o comando declarado de cada
 uma ou a marca `regenerar à mão`, e MUST NOT gravar nada. Com `--gravar`, SHALL executar o
 comando de cada aresta, na ordem, com `--gravar`, e conferir de novo a verificação da aresta
 depois dele. O comando SHALL parar, com o código do comando executado ou com REPROVADO, no
@@ -191,18 +191,18 @@ se ela continua defasada ou se o código vem de parte do comando alheia a ela. O
 arestas dependentes com essas ações, como pendentes de quem as executa.
 
 #### Scenario: Ensaio
-- **WHEN** a `STR2` está defasada e se executa `dependencias atualizar`
+- **WHEN** a `STR2` está defasada e se executa `projeto atualizar`
 - **THEN** a saída lista as arestas defasadas a partir de `QT2 → STR2`, com o comando de cada
   uma, e nenhum arquivo muda
 
 #### Scenario: Regeneração em cadeia
-- **WHEN** a `STR2` está defasada e se executa `dependencias atualizar --gravar`
+- **WHEN** a `STR2` está defasada e se executa `projeto atualizar --gravar`
 - **THEN** os comandos das arestas defasadas são executados na ordem do grafo, cada aresta é
   conferida depois do seu comando, a saída lista `EXEC → MET` como `remedir`, pendente, e o
   comando termina com OK
 
 #### Scenario: Parada na fonte reprovada
-- **WHEN** a pasta da ERIC está ilegível e se executa `dependencias atualizar --gravar`
+- **WHEN** a pasta da ERIC está ilegível e se executa `projeto atualizar --gravar`
 - **THEN** o comando para na primeira aresta cujo comando não termina com OK, nomeia a aresta e
   a reprovação, e não executa as arestas seguintes
 

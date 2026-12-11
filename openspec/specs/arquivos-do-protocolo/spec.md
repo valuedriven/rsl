@@ -15,7 +15,7 @@ substituem.
 
 #### Scenario: Protocolo do projeto
 - **WHEN** a configuração aponta os oito arquivos e eles estão na forma da gramática
-- **THEN** `configuracao mostrar` exibe os mesmos parâmetros, com os mesmos valores, que o
+- **THEN** `projeto mostrar --configuracao` exibe os mesmos parâmetros, com os mesmos valores, que o
   protocolo de busca em Markdown produzia antes da decomposição
 
 #### Scenario: Chave antiga

@@ -191,7 +191,7 @@ manifesto.
 - **THEN** nenhuma requisição é feita e nenhum manifesto é gravado
 
 #### Scenario: Outro comando que consulta
-- **WHEN** `termos validar --gravar` ou `versoes validar` falha por fonte externa
+- **WHEN** `termos validar --gravar` ou `termos validar --versao` falha por fonte externa
 - **THEN** nenhum manifesto de consulta manual é gravado
 
 ### Requirement: Conteúdo do manifesto
@@ -277,7 +277,7 @@ diferente de `["sem sugestões"]`, e `recomendacao` vazia). O termo só com suge
 como sem aceite: o aceite dele é opcional, `true` adota a sugestão, e `false` ou a ausência
 mantêm o termo. Com a validação completa, termo em "Descritores correspondentes" sem linha
 esperada `descritores`, e termo com linha esperada `descritores` fora dela, MUST reprovar em
-`documentos validar`. Com a validação incompleta, essa divergência SHALL ser relatada, com o
+`protocolo validar --termos`. Com a validação incompleta, essa divergência SHALL ser relatada, com o
 número de termos sem aceite. Fora disso, a divergência SHALL ser relatada, e não reprovada.
 Termo com `aceite_ReT = true` e sem recomendação, e termo só com sugestões, qualquer que seja o
 aceite, em "Termo livre" ou em "Termos sinônimos ou relacionados", MUST NOT ser relatados: a
@@ -289,12 +289,12 @@ posição é do ReT.
 
 #### Scenario: Descritor aceito fora da linha
 - **WHEN** o mesmo termo está em "Termo livre" no quadro e todo termo do quadro tem aceite
-- **THEN** `documentos validar` reprova, nomeando o termo e a linha esperada
+- **THEN** `protocolo validar --termos` reprova, nomeando o termo e a linha esperada
 
 #### Scenario: Validação incompleta
 - **WHEN** algum termo do quadro ainda não tem aceite, e um termo está em "Descritores
   correspondentes" sem `aceite_ReT = true` + `descritor`
-- **THEN** `documentos validar` não reprova por isso; relata a divergência como validação
+- **THEN** `protocolo validar --termos` não reprova por isso; relata a divergência como validação
   incompleta, e `termos validar` a lista na fase 1 como relatada
 
 #### Scenario: Equivalente sem descritor
@@ -305,12 +305,12 @@ posição é do ReT.
 #### Scenario: Aceito sem recomendação
 - **WHEN** `modelo conceitual` (FCT1, pt) tem `aceite_ReT = true`, sem recomendação, e está
   em "Termos sinônimos ou relacionados"
-- **THEN** nem `documentos validar` nem `termos validar` relatam o termo
+- **THEN** nem `protocolo validar --termos` nem `termos validar` relatam o termo
 
 #### Scenario: Sugestão recusada
 - **WHEN** `contexto educacional` (FCT4, pt) só tem sugestões, `aceite_ReT = false`, e está
   em "Termos sinônimos ou relacionados"
-- **THEN** nem `documentos validar` nem `termos validar` relatam o termo, e nada é adotado
+- **THEN** nem `protocolo validar --termos` nem `termos validar` relatam o termo, e nada é adotado
 
 #### Scenario: Sugestão sem aceite não deixa a validação incompleta
 - **WHEN** o único termo do quadro sem aceite só tem sugestões
@@ -576,7 +576,7 @@ se trava toda a busca ou pula o termo, e o vazio SHALL trazer "— sem ocorrênc
 ocorrência do Bloco 1 SHALL nomear o que a corrige: `termos
 padronizar --gravar` para repetição, duplicata, forma base e caixa; a edição do quadro pelo
 ReT ou a recusa no registro para hífen e forma igual entre idiomas; a versão ou o marcador,
-com `termos sugerir` e `versoes validar`, para a célula pendente; a edição do quadro pelo ReT
+com `termos sugerir` e `termos validar --versao`, para a célula pendente; a edição do quadro pelo ReT
 ou a recusa para o plural de forma base indecidível; e a edição do quadro para a atribuição
 única. A ocorrência
 que não se localiza num QT SHALL ficar no nível geral. De cada termo, SHALL mostrar só o
@@ -771,7 +771,7 @@ revalidar os termos já registrados e preservando os campos das chaves que perma
 gravação, de modo atômico, SHALL sincronizar o arquivo de termos (`gestao-dos-termos`). As
 células pendentes de idioma são consultadas pelo requisito "Sugestão dos instrumentos para
 célula pendente". `termos buscar --gravar` SHALL gravar o registro sincronizado depois da
-consulta. `documentos validar` e a fase de consistência MUST reprovar o registro
+consulta. `protocolo validar --termos` e a fase de consistência MUST reprovar o registro
 dessincronizado, nomeando os termos que faltam e os que sobram, e a listagem SHALL recomendar
 `termos validar --gravar` para a sincronização e `termos buscar --gravar` para a busca
 efetiva. A tabela sem termo no quadro que é variante de caixa ou de número de um termo do
@@ -789,7 +789,7 @@ quadro SHALL ser relatada como tal.
 
 #### Scenario: Registro dessincronizado
 - **WHEN** o quadro foi editado e o registro não foi regravado
-- **THEN** `documentos validar` reprova, nomeando cada termo ausente do registro e cada
+- **THEN** `protocolo validar --termos` reprova, nomeando cada termo ausente do registro e cada
   tabela sem termo no quadro, e `termos validar` lista a mesma divergência sob o termo, com a
   sugestão dos dois comandos
 
@@ -867,12 +867,12 @@ detectar SHALL ser declarado como limite na ajuda do comando.
 `recomendacao` SHALL admitir só `descritor`, `sinônimo` ou vazio, e é preenchida pelo script.
 `aceite_ReT` SHALL ser `true`, `false` ou vazio (`""`), e o vazio ou a ausência significam sem
 decisão; é preenchido pelo pesquisador. Outro valor de `aceite_ReT`, ou `recomendacao` fora do
-domínio, MUST reprovar em `termos validar` e em `documentos validar`, nomeando o termo e o
+domínio, MUST reprovar em `termos validar` e em `protocolo validar --termos`, nomeando o termo e o
 valor. O script MUST NOT recomendar termo livre.
 
 #### Scenario: Parecer fora do domínio
 - **WHEN** a tabela de `ontology` traz `aceite_ReT = "aceito"`
-- **THEN** `documentos validar` reprova, nomeando o termo e os valores `true`, `false` e vazio
+- **THEN** `protocolo validar --termos` reprova, nomeando o termo e os valores `true`, `false` e vazio
 
 #### Scenario: Recomendação termo livre
 - **WHEN** a tabela traz `recomendacao = "termo livre"`
@@ -1060,7 +1060,7 @@ nova consulta. As STRs SHALL ser regeneradas na mesma gravação, e só os valor
 #### Scenario: Mudança de linha
 - **WHEN** `teaching` está em "Termo livre" com `aceite_ReT = true` + `descritor`
 - **THEN** o `--gravar` o leva para o fim da lista `en` de `descritores` de FCT2, a STR2 é
-  regenerada, e `documentos validar` deixa de reprovar o termo
+  regenerada, e `protocolo validar --termos` deixa de reprovar o termo
 
 #### Scenario: Substituição com transferência
 - **WHEN** `vocabulário controlado` tem `aceite_ReT = true` e `termo_adotado =
@@ -1145,7 +1145,7 @@ com `--gravar`.
 ### Requirement: Quadro na forma sem flexão
 O quadro SHALL priorizar a forma sem flexão. O plural MUST NOT ser exigido no quadro: é
 derivado por base, na composição de cada base, e a sincronia dos
-procedimentos com o quadro é conferida por `documentos validar`, e não por `termos validar`.
+procedimentos com o quadro é conferida por `buscas validar`, e não por `termos validar`.
 A substituição do termo do quadro por um termo adotado que é só o plural dele MUST NOT ser
 aplicada; a listagem SHALL relatá-la como dispensada.
 
@@ -1156,7 +1156,7 @@ aplicada; a listagem SHALL relatá-la como dispensada.
 
 #### Scenario: Procedimento defasado
 - **WHEN** o procedimento de uma base difere da geração
-- **THEN** a defasagem é relatada por `documentos validar`, e a listagem de `termos validar`
+- **THEN** a defasagem é relatada por `buscas validar`, e a listagem de `termos validar`
   não a traz
 
 #### Scenario: Termo adotado no plural
@@ -1204,7 +1204,7 @@ A conferência é por célula e MUST NOT parear termos; a listagem SHALL declara
   termo
 
 ### Requirement: Conferência efêmera da versão
-`versoes validar FACETA IDIOMA TERMO...` SHALL consultar cada candidato nos
+`termos validar --versao --faceta FACETA --idioma IDIOMA --termo TERMO...` SHALL consultar cada candidato nos
 instrumentos `Automático` da faceta que cobrem o idioma, com a precedência, a pré-checagem e a
 interrupção por fonte externa da busca, e imprimir por candidato o instrumento, o termo
 encontrado e a linha sugerida. MUST NOT gravar o registro nem o protocolo, e MUST NOT
@@ -1243,29 +1243,29 @@ depender da etapa 1.
 - **THEN** a execução termina com FONTE_EXTERNA, sem nova tentativa e sem gravar
 
 ### Requirement: Argumentos da conferência da versão
-`versoes validar` SHALL exigir faceta da tabela de facetas, idioma do cabeçalho diferente do
+`termos validar --versao` SHALL exigir faceta da tabela de facetas, idioma do cabeçalho diferente do
 nativo e ao menos um termo, e MUST NOT aceitar `--gravar` nem `--listar`.
-Argumento fora disso MUST terminar com USO, sem requisição. A ajuda de `versoes validar`
+Argumento fora disso MUST terminar com USO, sem requisição. A ajuda de `termos validar --versao`
 SHALL mostrar os argumentos e dizer que o comando não grava.
 
 #### Scenario: Idioma nativo
-- **WHEN** se executa `versoes validar FCT3 pt "prática docente"`
+- **WHEN** se executa `termos validar --versao --faceta FCT3 --idioma pt --termo "prática docente"`
 - **THEN** a saída tem o código USO, e nenhuma requisição é feita
 
 #### Scenario: Combinado com gravar
-- **WHEN** se executa `versoes validar --gravar FCT3 en "teaching methods"`
+- **WHEN** se executa `termos validar --versao --gravar --faceta FCT3 --idioma en --termo "teaching methods"`
 - **THEN** a saída tem o código USO, e nada é consultado nem gravado
 
 #### Scenario: Ajuda
-- **WHEN** se executa `versoes validar -h`
+- **WHEN** se executa `termos validar -h`
 - **THEN** a ajuda mostra `FACETA IDIOMA TERMO...` e diz que nada é gravado
 
 ### Requirement: Termo livre sem recomendação
 Nenhuma saída de `termos validar`, de `termos buscar`, de `termos sugerir` nem de
-`versoes validar` MUST sugerir "Termo livre" como linha de um termo em qualquer idioma.
+`termos validar --versao` MUST sugerir "Termo livre" como linha de um termo em qualquer idioma.
 
 #### Scenario: Candidato sem autoridade
-- **WHEN** `versoes validar` confere um candidato que nenhum instrumento casa
+- **WHEN** `termos validar --versao` confere um candidato que nenhum instrumento casa
 - **THEN** a saída não sugere linha alguma, nem "Termo livre"
 
 ### Requirement: Autoteste da trava e da versão
@@ -1275,7 +1275,7 @@ O autoteste SHALL verificar, sobre quadros e respostas em memória:
 - que o marcador libera a célula;
 - que a reprovação da consistência do quadro e a dessincronia do registro travam toda a etapa
   2, que a padronização sem recusa pula só o termo, e que a divergência só relatada não trava;
-- que `versoes validar` não grava, não sugere "Termo livre" e não sugere linha por prefixo.
+- que `termos validar --versao` não grava, não sugere "Termo livre" e não sugere linha por prefixo.
 
 Cada regra MUST ter um caso que falha quando ela é desligada.
 
@@ -1284,11 +1284,11 @@ Cada regra MUST ter um caso que falha quando ela é desligada.
 - **THEN** o autoteste falha, nomeando o caso
 
 #### Scenario: Versão gravada
-- **WHEN** `versoes validar` altera o registro ou o protocolo
+- **WHEN** `termos validar --versao` altera o registro ou o protocolo
 - **THEN** o autoteste falha, nomeando o caso
 
 #### Scenario: Linha por prefixo
-- **WHEN** `versoes validar` sugere linha para candidato só com sugestões por prefixo
+- **WHEN** `termos validar --versao` sugere linha para candidato só com sugestões por prefixo
 - **THEN** o autoteste falha, nomeando o caso
 
 ### Requirement: Autoteste da listagem por termo e da busca separada
@@ -1357,12 +1357,12 @@ substituição SHALL ficar a decidir à mão (atribuição única).
 `termos validar` SHALL exibir, depois dos blocos de pendência, uma seção por faceta com a
 diferença entre a STR do protocolo e a STR gerada do quadro: termos a acrescentar, a retirar,
 subsumidos e duplicidades. A seção é relato: MUST NOT alterar o código de saída, MUST NOT
-gravar e SHALL recomendar `strings gerar` para o detalhe.
+gravar e SHALL recomendar `expressoes gerar` para o detalhe.
 
 #### Scenario: Diferença relatada sem reprovar
 - **WHEN** o QT3 deixou de ter `practice` e a STR3 do protocolo ainda o contém, sem outra
   pendência nos blocos
-- **THEN** a seção mostra a STR3 com o termo a retirar, recomenda `strings gerar` e o código
+- **THEN** a seção mostra a STR3 com o termo a retirar, recomenda `expressoes gerar` e o código
   de saída é o dos blocos, sem reprovação por essa diferença
 
 #### Scenario: Seção não grava
@@ -1385,7 +1385,7 @@ com o protocolo alterado durante a execução, MUST NOT gravar.
 - **WHEN** a STR3 do protocolo traz um termo que não está no quadro, e o quadro não tem ação a
   aplicar
 - **THEN** `termos validar --gravar` regrava só as células de STR divergentes, relata a
-  regravação, deixa o quadro idêntico e `documentos validar` deixa de reprovar a STR3
+  regravação, deixa o quadro idêntico e `protocolo validar --expressoes` deixa de reprovar a STR3
 
 #### Scenario: Ação no quadro também regenera
 - **WHEN** o `--gravar` move um termo para a linha esperada e a STR da faceta muda
@@ -1404,13 +1404,13 @@ com o protocolo alterado durante a execução, MUST NOT gravar.
 ### Requirement: Autoteste da seção e da regeneração das STRs
 O autoteste SHALL provar, em cópia, que a STR divergente aparece na seção sem mudar o código
 de saída; que `termos validar --gravar` a regenera sem ação no quadro; que a atribuição única
-violada e a mudança do protocolo durante a execução impedem a gravação; e que `documentos validar` deixa de reprovar depois da regeneração.
+violada e a mudança do protocolo durante a execução impedem a gravação; e que `protocolo validar --expressoes` deixa de reprovar depois da regeneração.
 
 #### Scenario: STR divergente sem ação no quadro
 - **WHEN** o autoteste edita uma STR numa cópia e executa `termos validar` e `termos validar
   --gravar`
 - **THEN** a listagem relata a diferença sem reprovar, o `--gravar` corrige a STR, e
-  `documentos validar` passa a aceitar a cópia
+  `protocolo validar --expressoes` passa a aceitar a cópia
 
 #### Scenario: Trava da atribuição única
 - **WHEN** o autoteste injeta o mesmo termo em duas facetas e executa `termos validar
@@ -1478,7 +1478,7 @@ conserva a forma do instrumento.
 A mesma forma MUST NOT constar mais de uma vez do mesmo QT. A comparação SHALL usar a forma
 normalizada, sem acento, quando as ocorrências estão no mesmo idioma, e SHALL preservar o
 acento quando estão em idiomas diferentes: a grafia que só difere no acento é outra forma. A
-duplicata MUST reprovar na etapa 1 e em `documentos validar`, nomeando o QT, a forma e as
+duplicata MUST reprovar na etapa 1 e em `protocolo validar --termos`, nomeando o QT, a forma e as
 células. A célula esvaziada pela retirada SHALL seguir a regra de completude de idiomas.
 
 #### Scenario: Mesma forma em dois idiomas
@@ -1652,7 +1652,7 @@ exceção declarada no arquivo de flexões é apontado. Cada regra MUST ter um c
 
 ### Requirement: Classificação relatada igualmente pelos dois comandos
 `termos validar` SHALL trazer, depois dos blocos de verificação, uma seção de relato da
-classificação, com as mesmas divergências que `documentos validar` relata pela regra "Linha
+classificação, com as mesmas divergências que `protocolo validar --termos` relata pela regra "Linha
 do termo resulta da decisão do ReT", na mesma redação, sem reprovar e sem gravar. A seção
 SHALL aparecer sempre, e a vazia SHALL trazer "— sem ocorrências". A seção MUST NOT alterar o
 "Nada pendente" dos blocos de verificação. Ela SHALL terminar com a orientação: editar a linha
@@ -1661,7 +1661,7 @@ do termo no quadro do protocolo ou registrar a decisão do ReT no registro, e de
 
 #### Scenario: Mesma divergência nos dois comandos
 - **WHEN** `contexto de aprendizaje` tem `true` + `sinônimo` e está em "Termo livre"
-- **THEN** `termos validar` e `documentos validar` relatam a mesma linha, e nenhum dos dois
+- **THEN** `termos validar` e `protocolo validar --termos` relatam a mesma linha, e nenhum dos dois
   reprova por ela
 
 #### Scenario: Seção vazia

@@ -6,7 +6,7 @@ TBD - created by archiving change metadados-dos-estudos-pelo-zotero. Update Purp
 ## Requirements
 
 ### Requirement: Alvo do complemento
-`registros complementar` SHALL aceitar exatamente um destes alvos:
+`corpus complementar` SHALL aceitar exatamente um destes alvos:
 - `<base> [<expressao>] [--execucao <id>]`: os itens das coleções das execuções válidas da
   base;
 - `--colecao <chave>`: os itens de topo de uma coleção do Zotero;
@@ -16,20 +16,20 @@ TBD - created by archiving change metadados-dos-estudos-pelo-zotero. Update Purp
 mais de um, MUST sair com USO.
 
 #### Scenario: Execuções de uma base
-- **WHEN** se executa `registros complementar wos EB4`
+- **WHEN** se executa `corpus complementar --base wos --expressao EB4`
 - **THEN** o plano cobre os itens das coleções das execuções válidas da EB4 da WoS, e as
   execuções vencidas aparecem como excluídas
 
 #### Scenario: Coleção do Zotero
-- **WHEN** se executa `registros complementar --colecao ABCD1234`
+- **WHEN** se executa `corpus complementar --colecao ABCD1234`
 - **THEN** o plano cobre os itens de topo dessa coleção na biblioteca das buscas
 
 #### Scenario: Item de outra biblioteca
-- **WHEN** se executa `registros complementar --item WXYZ9876 --biblioteca groups/5969244`
+- **WHEN** se executa `corpus complementar --item WXYZ9876 --biblioteca groups/5969244`
 - **THEN** o plano cobre só esse item, lido nessa biblioteca
 
 #### Scenario: Dois alvos
-- **WHEN** se executa `registros complementar wos --item WXYZ9876`
+- **WHEN** se executa `corpus complementar --base wos --item WXYZ9876`
 - **THEN** a saída termina com USO e nada é lido
 
 #### Scenario: Execução inexistente
@@ -43,12 +43,12 @@ fora desse conjunto MUST sair com USO, se vier da opção, ou com CONFIGURACAO, 
 configuração. Campo não pedido MUST NOT ser consultado nem gravado.
 
 #### Scenario: Só palavras-chave
-- **WHEN** se executa `registros complementar wos --campos palavras_chave --gravar`
+- **WHEN** se executa `corpus complementar --base wos --campos palavras_chave --gravar`
 - **THEN** só as palavras-chave são gravadas; o resumo e o idioma ficam como estavam, mesmo
   vazios
 
 #### Scenario: Campo desconhecido
-- **WHEN** se executa `registros complementar wos --campos autores`
+- **WHEN** se executa `corpus complementar --base wos --campos autores`
 - **THEN** a saída termina com USO, nomeia `autores` e lista os campos aceitos
 
 ### Requirement: Fonte externa só para campo vazio
@@ -85,7 +85,7 @@ de versão SHALL interromper o comando sem nova tentativa e sem outra fonte, nom
 já foi gravado. A consulta MUST NOT enviar identificação pessoal do pesquisador.
 
 #### Scenario: Plano sem gravar
-- **WHEN** se executa `registros complementar wos EB4` sem `--gravar`
+- **WHEN** se executa `corpus complementar --base wos --expressao EB4` sem `--gravar`
 - **THEN** a saída mostra o plano, nenhum pedido vai à OpenAlex nem ao Crossref, e nada é
   gravado no Zotero
 

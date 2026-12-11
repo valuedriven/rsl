@@ -29,19 +29,19 @@ repetir o literal.
 - **THEN** ele aparece só na declaração da gramática
 
 #### Scenario: Título do controle terminológico no contrato
-- **WHEN** se executa `rsl gramatica mostrar`
+- **WHEN** se executa `rsl projeto mostrar --gramatica`
 - **THEN** a saída traz o grupo de `[protocolo] controle_terminologico`, com `[[quadros]]`,
   `faceta`, as três linhas (`livre`, `descritores`, `relacionados`) como listas por idioma e a
   tabela dos instrumentos; e não traz a forma `### QTn (FCTn)` nem campo de decisão sobre termo
 
 #### Scenario: Coluna do modo de execução no contrato
-- **WHEN** se executa `rsl gramatica mostrar`
+- **WHEN** se executa `rsl projeto mostrar --gramatica`
 - **THEN** o grupo de `[protocolo] expressoes` traz as expressões com `id`, `composicao`,
   `finalidade`, `modo_execucao` e `uso_resultados`, as notas operacionais como prosa opcional e
   os parâmetros de qualidade
 
 ### Requirement: Contrato exibido a partir do leitor
-`python3 -m rsl gramatica mostrar` SHALL exibir o contrato completo a partir dessas
+`python3 -m rsl projeto mostrar --gramatica` SHALL exibir o contrato completo a partir dessas
 declarações. O contrato vem agrupado por documento:
 - um grupo por arquivo do protocolo de busca, nomeado pela chave de `[protocolo]`;
 - pasta da base, com um grupo por arquivo editável — `adaptador.toml`, `sondagens.toml`
@@ -63,21 +63,21 @@ ao subcomando.
 
 #### Scenario: Elemento novo na gramática
 - **WHEN** uma change acrescenta à gramática a exigência de um campo
-- **THEN** `rsl gramatica mostrar` passa a exibi-lo, sem edição de outro arquivo
+- **THEN** `rsl projeto mostrar --gramatica` passa a exibi-lo, sem edição de outro arquivo
 
 #### Scenario: Conteúdo do contrato
-- **WHEN** se executa `rsl gramatica mostrar`
+- **WHEN** se executa `rsl projeto mostrar --gramatica`
 - **THEN** a saída traz um grupo para cada uma das oito chaves do protocolo de busca, com a
   tabela de bases e os seus campos exigidos e as formas de identificador, cada um com o seu
   nível de exigência
 
 #### Scenario: Arquivo de sementes no contrato
-- **WHEN** se executa `rsl gramatica mostrar`
+- **WHEN** se executa `rsl projeto mostrar --gramatica`
 - **THEN** a saída traz o grupo do arquivo de sementes, com a tabela `[[sementes]]` e os
   campos `id` e `bases`, cada um com tipo e exigência
 
 #### Scenario: Fonte do procedimento no contrato
-- **WHEN** se executa `rsl gramatica mostrar`
+- **WHEN** se executa `rsl projeto mostrar --gramatica`
 - **THEN** a saída traz o grupo do `adaptador.toml`, com `[[sintaxe]]`, `situacao` e os seus
   valores declaráveis, `sondagem` e a situação e a citação calculadas, `[adaptador]` com o
   estado calculado e `[[formas_da_base]]`; o grupo do `sondagens.toml`, com `[[sondagens]]`,
@@ -85,30 +85,30 @@ ao subcomando.
   campos admitidos de `[prosa]`
 
 #### Scenario: Arquivo de termos no contrato
-- **WHEN** se executa `rsl gramatica mostrar`
+- **WHEN** se executa `rsl projeto mostrar --gramatica`
 - **THEN** a saída traz o grupo do arquivo de termos, com `[[termos]]` e `[[palavras]]`, o
   domínio de `contagem` e a exigência de `origem`, e o grupo do registro de consultas, só com
   os campos do script; e não traz grupo do arquivo de exceções de flexão
 
 #### Scenario: Procedimento gerado fora do contrato
-- **WHEN** se executa `rsl gramatica mostrar`
+- **WHEN** se executa `rsl projeto mostrar --gramatica`
 - **THEN** não há grupo de forma do markdown do procedimento de busca nem do protocolo legível,
-  e a saída diz que são gerados por `base gerar` e `protocolo gerar`
+  e a saída diz que são gerados por `buscas gerar` e `protocolo gerar`
 
 #### Scenario: Resultado de sondagem no contrato
-- **WHEN** se executa `rsl gramatica mostrar`
+- **WHEN** se executa `rsl projeto mostrar --gramatica`
 - **THEN** o grupo do `sondagens.toml` traz os marcadores do bloco de resultados e
   `[[resultados]]`, com `leitura` do tipo inteiro, a forma do `id` (`sd<n>-<data>`) e
   `selo`, e não traz os campos `resultado` e `estado`, que vêm do roteiro
 
 ### Requirement: Contrato do guia de procedimentos na gramática
-`gramatica mostrar` SHALL exibir, num grupo próprio, o contrato de forma do guia de
+`projeto mostrar --gramatica` SHALL exibir, num grupo próprio, o contrato de forma do guia de
 procedimentos que o catálogo lê: título de módulo, de etapa e de passo, os rótulos dos
 subitens, o item aninhado sob rótulo, a marca de adaptação e os marcadores do bloco gerado.
 O guia MUST NOT repetir esse contrato em prosa: remete ao subcomando.
 
 #### Scenario: Grupo do guia
-- **WHEN** se executa `rsl gramatica mostrar`
+- **WHEN** se executa `rsl projeto mostrar --gramatica`
 - **THEN** a saída traz o grupo do guia, com `## M<n> — `, `### E<n> — `, os rótulos
   `Documento`, `Documentos`, `Script`, `Scripts`, `Skill`, `Skills`, `Apoio` e `Ordem`, o
   item aninhado `    - <item>` e os dois marcadores do bloco gerado, e não traz os rótulos
@@ -116,7 +116,7 @@ O guia MUST NOT repetir esse contrato em prosa: remete ao subcomando.
 
 #### Scenario: Rótulo novo no leitor
 - **WHEN** uma change acrescenta um rótulo de subitem ao leitor do guia
-- **THEN** `rsl gramatica mostrar` passa a exibi-lo, sem edição do guia
+- **THEN** `rsl projeto mostrar --gramatica` passa a exibi-lo, sem edição do guia
 
 ### Requirement: Gramática descreve a forma, não o conteúdo
 A gramática SHALL declarar só a forma: nomes de seção, colunas, rótulos, marcadores e
@@ -131,12 +131,12 @@ limiares, idiomas e composição.
 ### Requirement: Violação da gramática nomeia o elemento
 A leitura que encontra o documento fora da gramática SHALL reprovar com o código
 PROTOCOLO_ILEGIVEL. A mensagem MUST nomear o documento, a seção e o elemento do contrato
-que faltou ou veio fora da forma, com o mesmo nome que `rsl gramatica mostrar` exibe.
+que faltou ou veio fora da forma, com o mesmo nome que `rsl projeto mostrar --gramatica` exibe.
 
 #### Scenario: Coluna ausente
 - **WHEN** a tabela de bases não tem a coluna `Sigla`
 - **THEN** a leitura reprova com PROTOCOLO_ILEGIVEL, nomeando a tabela e a coluna como
-  `rsl gramatica mostrar` as exibe
+  `rsl projeto mostrar --gramatica` as exibe
 
 ### Requirement: Autoteste cobre a gramática
 O autoteste SHALL, para cada elemento exigido da gramática, retirar ou deformar esse
@@ -157,14 +157,14 @@ campo desconhecido. Os campos declarados SHALL ser os do esquema estruturado: `i
 
 #### Scenario: Campo novo no esquema
 - **WHEN** uma change acrescenta um campo obrigatório ao esquema
-- **THEN** `rsl gramatica mostrar` o exibe, e o autoteste passa a gerar o caso de campo ausente
+- **THEN** `rsl projeto mostrar --gramatica` o exibe, e o autoteste passa a gerar o caso de campo ausente
 
 #### Scenario: Caminho fora da gramática
 - **WHEN** se procura nas declarações da gramática o caminho configurado em `[protocolo] sementes`
 - **THEN** não há ocorrência, porque o caminho vem do `config.toml`
 
 #### Scenario: Esquema estruturado exibido
-- **WHEN** se executa `rsl gramatica mostrar`
+- **WHEN** se executa `rsl projeto mostrar --gramatica`
 - **THEN** o grupo do arquivo de sementes traz os 14 campos do esquema estruturado, cada
   um com tipo e exigência, o `id` com a exigência de sequência a partir de SE1, e não
   traz `semente`
@@ -179,27 +179,27 @@ e valor fora do domínio.
 
 #### Scenario: Campo novo na fonte
 - **WHEN** uma change acrescenta um campo obrigatório a `[[sondagens]]`
-- **THEN** `rsl gramatica mostrar` o exibe, e o autoteste passa a gerar o caso de campo
+- **THEN** `rsl projeto mostrar --gramatica` o exibe, e o autoteste passa a gerar o caso de campo
   ausente
 
 #### Scenario: Campo novo no resultado de sondagem
 - **WHEN** uma change acrescenta um campo obrigatório ao resultado de sondagem
-- **THEN** `rsl gramatica mostrar` o exibe no grupo do arquivo de sondagens, e o
+- **THEN** `rsl projeto mostrar --gramatica` o exibe no grupo do arquivo de sondagens, e o
   autoteste passa a gerar o caso de campo ausente desse arquivo
 
 #### Scenario: Campo novo no arquivo de termos
 - **WHEN** uma change acrescenta um campo a `[[termos]]`
-- **THEN** `rsl gramatica mostrar` o exibe, e o autoteste passa a gerar o caso de valor fora
+- **THEN** `rsl projeto mostrar --gramatica` o exibe, e o autoteste passa a gerar o caso de valor fora
   do domínio
 
 ### Requirement: Esquema do arquivo de avaliação na gramática
-A gramática SHALL declarar, num grupo próprio de `gramatica mostrar`, o esquema do arquivo
+A gramática SHALL declarar, num grupo próprio de `projeto mostrar --gramatica`, o esquema do arquivo
 de avaliação: `versao`, `[faixas]`, `[[componentes]]`, `[[arestas]]`, `[[secoes]]` e
 `[[secoes.criterios]]`, com campo, tipo e exigência. O leitor MUST usar essa declaração, e o
 autoteste MUST gerar os casos de campo ausente e desconhecido.
 
 #### Scenario: Grupo no contrato
-- **WHEN** se executa `rsl gramatica mostrar`
+- **WHEN** se executa `rsl projeto mostrar --gramatica`
 - **THEN** a saída traz o grupo do arquivo de avaliação, com as tabelas `[[componentes]]`,
   `[[arestas]]`, `[[secoes]]` e `[[secoes.criterios]]`, cada campo com tipo e exigência,
   inclusive `fonte` do componente
@@ -240,10 +240,10 @@ A gramática SHALL declarar a tabela "Parâmetros de qualidade da busca": o tít
 `Parâmetro`, `Valor` e `Uso`, as chaves admitidas (`limiar_recuperacao_sementes`, `sensibilidade`,
 `divergencia_fidelidade`, `fracao_cega`, `capacidade_filtragem`) e a forma do valor de cada uma
 (percentual; para a faixa, dois percentuais; para `capacidade_filtragem`, inteiro positivo de
-registros). `gramatica mostrar` SHALL exibi-la no grupo do protocolo, como opcional.
+registros). `projeto mostrar --gramatica` SHALL exibi-la no grupo do protocolo, como opcional.
 
 #### Scenario: Tabela no contrato
-- **WHEN** se executa `rsl gramatica mostrar`
+- **WHEN** se executa `rsl projeto mostrar --gramatica`
 - **THEN** o grupo do protocolo traz a tabela, as cinco chaves e a forma do valor de cada
   uma, marcada como opcional
 
@@ -258,7 +258,7 @@ qualidade da busca" sem percentual: a regra de ajuste do conjunto-semente, a col
 resultados" da EB4 e da EB5 e a nota operacional da EB4.
 
 #### Scenario: Trechos no contrato
-- **WHEN** se executa `rsl gramatica mostrar`
+- **WHEN** se executa `rsl projeto mostrar --gramatica`
 - **THEN** o grupo do protocolo lista os quatro trechos e diz que neles percentual reprova
 
 ### Requirement: Subseção da orientação da busca no contrato
@@ -266,10 +266,10 @@ A gramática SHALL declarar, como opcional, a subseção de nível 4 "Objetivos 
 nível de revocação", filha de "Fontes de informação" e anterior a "Bases de dados", com a
 tabela das dimensões (`Dimensão`, `Situação do projeto`, `Orientação`, `Onde se materializa`;
 dimensões `A` a `E`; `Orientação` em `Revocação`, `Precisão` ou `Equilíbrio`) e a frase
-"Orientação geral: <texto>.". `gramatica mostrar` SHALL exibi-las com os domínios.
+"Orientação geral: <texto>.". `projeto mostrar --gramatica` SHALL exibi-las com os domínios.
 
 #### Scenario: Subseção no contrato
-- **WHEN** se executa `rsl gramatica mostrar`
+- **WHEN** se executa `rsl projeto mostrar --gramatica`
 - **THEN** o grupo do protocolo traz a subseção, com o caminho "Fontes de informação ›
   Objetivos da pesquisa e nível de revocação", as duas tabelas com os seus domínios e a
   frase da orientação geral
@@ -283,9 +283,9 @@ A gramática SHALL declarar, dentro da subseção, a tabela "Escada de ajuste" (
 `Classe`, `Ajuste`, `Categoria de sintaxe`, `Efeito esperado`), com `Degrau` na forma `Rn`
 (`revocação`) ou `Pn` (`precisão`), em ordem crescente do custo esperado, e `Categoria de
 sintaxe` no domínio de `[[sintaxe]]`; e a regra de decisão, que cita os parâmetros pelo nome
-sem repetir o valor. `gramatica mostrar` SHALL exibi-las.
+sem repetir o valor. `projeto mostrar --gramatica` SHALL exibi-las.
 
 #### Scenario: Escada no contrato
-- **WHEN** se executa `rsl gramatica mostrar`
+- **WHEN** se executa `rsl projeto mostrar --gramatica`
 - **THEN** o grupo do protocolo traz a tabela "Escada de ajuste", os domínios de `Classe` e de
   `Categoria de sintaxe` e o trecho da regra de decisão
