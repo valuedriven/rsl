@@ -5,7 +5,7 @@ depois 10. Não se toca `gestao/decisoes_metodologicas.md`.
 
 ## 1. Preparação
 
-- [ ] 1.1 Branch `07-registros-da-base` e worktree `../rsl-registros`, criados a partir do
+- [x] 1.1 Branch `07-registros-da-base` e worktree `../rsl-registros`, criados a partir do
       `main` (`OPENCODE.md`, "Git das changes").
       - Refazer o inventário do Contexto do design no código que a 06 deixou, com `grep` por
         `arquivo_da_base`, `temporarios.execucoes`, `registros_lidos`, `"expurgada"` e pelos
