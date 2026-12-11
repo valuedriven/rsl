@@ -1,7 +1,10 @@
 # complemento-dos-registros Specification
 
 ## Purpose
-TBD - created by archiving change metadados-dos-estudos-pelo-zotero. Update Purpose after archive.
+Completar, nos itens do Zotero, o resumo, as palavras-chave e o idioma que estiverem vazios,
+a partir de fontes externas abertas consultadas pelo DOI, sem sobrescrever o que o item já
+tem e com a fonte e a data registradas no próprio item, para que os registros cheguem à
+triagem com os campos que ela lê e com a origem de cada valor rastreável.
 
 ## Requirements
 

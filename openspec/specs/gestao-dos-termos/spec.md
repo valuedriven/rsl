@@ -1,7 +1,11 @@
 # gestao-dos-termos Specification
 
 ## Purpose
-TBD - created by archiving change organizacao-por-entidades. Update Purpose after archive.
+Manter, num arquivo de termos escrito pelo pesquisador e sincronizado com o quadro
+terminológico, o que cada termo precisa além do quadro — contagem e formas de flexão,
+padronização, equivalência entre idiomas — e conferir que as listas da estratégia de cada
+base citam só termos do quadro ou formas da base declaradas, para que as expressões de
+busca derivem do vocabulário controlado e não de listas escritas à parte.
 
 ## Requirements
 

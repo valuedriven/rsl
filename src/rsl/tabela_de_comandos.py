@@ -149,8 +149,7 @@ DIVERGENCIAS_CONHECIDAS = frozenset()
 # Dívida declarada: comandos que gravam em fonte do projeto ou no Zotero sem `--gravar`.
 # Enquanto estiverem aqui, a conferência de construção os aprova; o comando que sai da lista
 # passa a reprovar.
-ESCRITA_SEM_GRAVAR = frozenset({("buscas", "sondar"), ("buscas", "importar"),
-                                ("buscas", "iniciar")})
+ESCRITA_SEM_GRAVAR = frozenset()
 
 
 
