@@ -95,7 +95,7 @@ def _avalia_criterio(ctx, rubrica, c, d, etapa_atual, cache=None):
         return RUB.MANUAL, f"pergunta ao revisor — skill `{v.skill}`", None
     if v.executa is None or v.prova_autoteste:
         return (RUB.SEM_DADO,
-                "prova no autoteste, não executada nesta chamada; rode `autoteste executar`",
+                "prova no autoteste, não executada nesta chamada; rode `projeto validar --autoteste`",
                 None)
     if v.tipo == "check":
         if cache is not None:
@@ -669,7 +669,7 @@ def executa_comando(comando, ctx):
 
 def atualiza(ctx, gravar=False, executor=executa_comando, recarrega=None, saida=print,
              validada=None):
-    """`dependencias atualizar`: sem `gravar`, lista as arestas regeneráveis defasadas, em ordem
+    """`projeto atualizar`: sem `gravar`, lista as arestas regeneráveis defasadas, em ordem
     topológica, com o comando de cada uma; com `gravar`, executa o comando de cada uma, na
     ordem, e confere a aresta depois dele, parando na primeira falha. Não executa ação
     `remedir` nem `revisar`: lista as dependentes com essas ações como pendentes.
@@ -805,7 +805,7 @@ def _imprime_panorama(s, resumo=False):
     if not s.get("checagens"):
         print("  —")
     print("  autoteste: não executado nesta chamada; "
-          "`python3 -m rsl autoteste executar` prova o engine e o adaptador.")
+          "`python3 -m rsl projeto validar --autoteste` prova o engine e o adaptador.")
     _imprime_pendencias_e_passo(s)
     print("\nO QUE NÃO MEDE:")
     for x in s["nao_mede"]:
@@ -819,7 +819,7 @@ def _imprime_panorama(s, resumo=False):
 
 def _imprime_pendencias_e_passo(s):
     origem_art = (s["pendencias_artefatos"].get("origem")
-                  or "pendencias mostrar")
+                  or "projeto mostrar --pendencias")
     print(f"\nPENDÊNCIAS DOS ARTEFATOS (origem: {origem_art}):")
     for x in s["pendencias_artefatos"].get("itens", []):
         print(f"  - {x}")
@@ -962,3 +962,45 @@ def cmd_panorama(ctx, a=None, estado=None):
         return Saida(s["codigo"])
     _imprime_panorama(s, resumo=getattr(a, "resumo", False))
     return Saida(s["codigo"])
+
+
+def cmd_mostrar(ctx, a=None):
+    """`projeto mostrar`: sem atributo, o panorama do projeto; com o atributo, a configuração,
+    a gramática, as pendências ou o impacto de um componente no grafo."""
+    if getattr(a, "configuracao", False):
+        from ..relatorio import cmd_mostrar as mostra_configuracao      # noqa: PLC0415
+        return mostra_configuracao(ctx, a)
+    if getattr(a, "gramatica", False):
+        from ..relatorio import cmd_gramatica                          # noqa: PLC0415
+        return cmd_gramatica(ctx, a)
+    if getattr(a, "pendencias", False):
+        from ..dados import cmd_pendencias                             # noqa: PLC0415
+        return cmd_pendencias(ctx, a)
+    if getattr(a, "dependencias", False):
+        if not getattr(a, "componente", None):
+            raise Uso("`projeto mostrar --dependencias` exige --componente (id do componente "
+                      "no grafo, ex.: QT3, STR3, ENG)")
+        return cmd_impacto(ctx, a)
+    return cmd_panorama(ctx, a)
+
+
+def cmd_validar(ctx, a=None):
+    """`projeto validar`: com --configuracao, a correspondência entre o `config.toml` e os
+    arquivos; com --dependencias, a semântica da rubrica e o estado das arestas; com
+    --autoteste, a prova por defeito injetado."""
+    if getattr(a, "autoteste", False):
+        from ..autoteste import cmd_autoteste                          # noqa: PLC0415
+        return cmd_autoteste(ctx, a)
+    if getattr(a, "dependencias", False):
+        return cmd_cascata(ctx, a)
+    from ..coerencia import imprime_problemas, problemas_de_configuracao  # noqa: PLC0415
+    problemas = problemas_de_configuracao(ctx)
+    if getattr(a, "json", False):
+        _json({"problemas": [str(p) for p in problemas],
+               "codigo": int(problemas.codigo)})
+        return problemas.codigo
+    if problemas:
+        imprime_problemas(problemas, ctx.config)
+        return problemas.codigo
+    print("Configuração e arquivos na forma esperada.")
+    return Saida.OK

@@ -46,7 +46,7 @@ S_NOTAS = Secao("notas", P, "Notas operacionais", 3, exigencia=OPCIONAL, pai=S_E
                           "humano")
 
 # Parâmetros de qualidade da busca: a tabela é a fonte dos limiares; sem ela, valem os
-# padrões de `[padroes]`. As chaves são as do config.toml, para que `configuracao mostrar`
+# padrões de `[padroes]`. As chaves são as do config.toml, para que `projeto mostrar --configuracao`
 # ligue o valor do protocolo ao padrão sem tabela de correspondência.
 S_PARAMETROS = Secao("parametros_qualidade", P, "Parâmetros de qualidade da busca", 3,
                      exigencia=OPCIONAL, pai=S_EXPRESSOES,

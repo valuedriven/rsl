@@ -83,17 +83,17 @@ Semente nova, em ordem:
    autor em nome único, sem sobrenome separado. O que divergir se acerta no Zotero, seguido
    de `sementes sincronizar --gravar`; só então `verificacao = true` no arquivo de sementes.
 
-A tabela da semente segue o esquema fechado de `python3 -m rsl gramatica mostrar` (campo
+A tabela da semente segue o esquema fechado de `python3 -m rsl projeto mostrar --gramatica` (campo
 desconhecido reprova):
 
 - **`doi`**, obrigatório, só `10.x/…`, sem `DOI:` nem URL, sem repetição;
 - **`referencia_curta`**, obrigatória: `<sobrenome do primeiro autor> <ano>: <início do
-  título>`. Serve para ler o arquivo e é conferida contra o item: `documentos validar`
+  título>`. Serve para ler o arquivo e é conferida contra o item: `protocolo validar --sementes`
   reprova a que não confere e mostra a forma sugerida;
 - **`bases` é indexação, não recuperação**: as siglas das bases que indexam a semente, da
   tabela de bases do protocolo. Semente que a base não indexa sai do denominador daquela
   base. O que a busca recuperou é resultado, calculado das exportações por
-  `recuperacao medir` (§7), e não se transcreve;
+  `indicadores medir --recuperacao` (§7), e não se transcreve;
 - **`alinhamento_facetas` é juízo do pesquisador**: para cada `FCTn` que o estudo trata, uma
   frase curta com o motivo, julgada a partir do **resumo ou do texto completo** e **nunca do
   ensaio seco** (§6). A frase descreve o conceito e **não repete o termo** que o ensaio
@@ -138,7 +138,7 @@ trabalho:
 5. **a fonte cita a semente pelo DOI, não pelo `id`**: a renumeração não toca a fonte. Fonte
    que ainda cita o DOI retirado — na tabela `[[sementes]]` ou no marcador
    `{semente:DOI}` da prosa — reprova a leitura, nomeando o DOI; retirar a citação. Por fim,
-   `python3 -m rsl base gerar --gravar`, sem base, regenera os procedimentos com os `id`
+   `python3 -m rsl buscas gerar --gravar`, sem base, regenera os procedimentos com os `id`
    novos; conferir que nenhuma observação ou marcador foi para a linha de outro estudo.
 
 Tirar o item da coleção do Zotero vem depois da retirada do arquivo:
@@ -167,7 +167,7 @@ acionado por nenhuma das sementes — o ensaio nada diz sobre ele, e tratar o si
 como aprovação é erro.
 
 ```
-python3 -m rsl cobertura ensaiar
+python3 -m rsl termos ensaiar
 ```
 
 O comando lê as sementes do arquivo de sementes e o título, as palavras-chave e o resumo de
@@ -183,7 +183,7 @@ Imprime também a **cobertura lexical das sementes pelas facetas âncora**, semp
 âncora sozinha e para a conjunção de todas, o número e a proporção de sementes com ao menos
 um termo da STR de cada faceta exigida nos três campos e só no título, sobre todas as
 sementes, com a lista das que falham e a marca de alinhamento em `alinhamento_facetas`. É
-indício de vocabulário, **não a recuperação das sementes** de `recuperacao medir`, e não se
+indício de vocabulário, **não a recuperação das sementes** de `indicadores medir --recuperacao`, e não se
 compara ao limiar de recuperação das sementes.
 
 ## 7. O procedimento: indexação e recuperação
@@ -194,12 +194,12 @@ Duas etapas, e a ordem importa:
   expressões da revisão. Semente que a base não indexa **sai do denominador daquela
   base** e se registra no campo `bases` do arquivo de sementes, como cobertura, não como
   falha da busca.
-- **Etapa 2 — recuperação.** `python3 -m rsl recuperacao medir` procura a semente na
+- **Etapa 2 — recuperação.** `python3 -m rsl indicadores medir --recuperacao` procura a semente na
   exportação da executada, pelo DOI e pelo título, **sem reexecutar a busca**, e diz por
   qual dos dois a encontrou. Prefixo de título sem o DOI é indício e se confere à mão.
 
 Semente com conferência pendente — `verificacao = false` ou ausente — aparece em
-`pendencias mostrar`. O teste pode ser executado; o que falta é registro, não dado de busca,
+`projeto mostrar --pendencias`. O teste pode ser executado; o que falta é registro, não dado de busca,
 e a pendência se reporta em vez de se esconder.
 
 **Conjunto único.** Todo o conjunto-semente é de validação: não há sementes de
@@ -228,5 +228,5 @@ e `id` de semente escrito por extenso na prosa reprovam a leitura. O **estado** 
 das sementes não entra: está no registro de execução.
 
 Alterar o arquivo de sementes depois de gerado o procedimento defasa a lista de sementes de
-cada base: rodar `python3 -m rsl base gerar --gravar` antes de
-`python3 -m rsl documentos validar`.
+cada base: rodar `python3 -m rsl buscas gerar --gravar` antes de
+`python3 -m rsl protocolo validar`.

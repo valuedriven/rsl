@@ -43,9 +43,9 @@ def mensagem_sem_lastro(faltas, sigla):
     partes = []
     for nome, estado, uso, elemento, sondagem in faltas:
         apoio = (f"sustentada por {elemento!r}, cuja sondagem {sondagem} não tem resultado "
-                 f"de medição — roteiro em `python3 -m rsl sondagem executar {sigla} "
-                 f"{sondagem}`; registrar com `python3 -m rsl sondagem executar {sigla} "
-                 f"{sondagem} --retorno …`"
+                 f"de medição — roteiro em `python3 -m rsl buscas sondar --base {sigla} "
+                 f"--sondagem {sondagem}`; registrar com `python3 -m rsl buscas sondar "
+                 f"--base {sigla} --sondagem {sondagem} --retorno …`"
                  if sondagem else
                  f"sustentada por {elemento!r}, sem sondagem" if elemento else
                  "não declarada no `[adaptador]`")

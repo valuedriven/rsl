@@ -11,7 +11,7 @@ e em toda contagem do relato.
 
 ## 1. A passagem por identificador é do script
 
-`registros deduplicar` lê as coleções de execução do corpus no Zotero — o mesmo corpus da
+`corpus deduplicar` lê as coleções de execução do corpus no Zotero — o mesmo corpus da
 derivação: só as execuções da expressão executada, com status válido; a expressão de controle e as execuções
 diretas de conferência ficam de fora, não são tocadas e não entram na contagem —, na ordem
 do corpus (bases na ordem da tabela do protocolo; execuções na ordem do registro), e agrupa
@@ -39,7 +39,7 @@ homónimos do mesmo autor.
 
 ## 3. Conferência obrigatória
 
-Depois de `registros deduplicar --gravar`, a conferência relê as coleções de execução e
+Depois de `corpus deduplicar --gravar`, a conferência relê as coleções de execução e
 **reprova** se duas entradas ainda tiverem a mesma chave. Pares de mesmo título com DOIs
 diferentes não reprovam: são relatados para decisão. Nenhum par se funde por classificação
 automática sozinha.
@@ -65,7 +65,7 @@ A recuperação das sementes mede-se sobre a **união** das bases, que só exist
 Por execução, o registro guarda `registros_lidos` (o retorno da base, antes da
 deduplicação), `duplicatas_removidas` e a lista de itens movidos com o item mantido. O
 total de registros únicos é `soma(registros_lidos) - soma(duplicatas_removidas)`, e é esse
-o número que segue para a 1ª filtragem. `registros derivar` grava a marca `duplicata_de`
+o número que segue para a 1ª filtragem. `corpus derivar` grava a marca `duplicata_de`
 nas saídas, para a conferência e a ordem de leitura.
 
 Tudo isso alimenta o fluxograma PRISMA. Número se calcula do registro e das coleções,

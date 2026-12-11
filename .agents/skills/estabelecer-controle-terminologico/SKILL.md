@@ -20,11 +20,11 @@ controlados.
 
 | Etapa | Fase | O que faz | Grava? |
 | --- | --- | --- | --- |
-| 1 | Consistência | as regras de `documentos validar` sobre o quadro e o registro: repetição, duplicata no QT, linha esperada, domínios, sincronia, atribuição única | não |
+| 1 | Consistência | as regras de `protocolo validar --termos` sobre o quadro e o registro: repetição, duplicata no QT, linha esperada, domínios, sincronia, atribuição única | não |
 | 1 | Padronização | recomenda a forma base de todo termo flexionado e a caixa baixa de todo termo com inicial maiúscula (fora de sigla), propõe uma forma para as que só diferem por hífen, lista a forma igual entre idiomas em linhas diferentes e aponta o plural de forma base indecidível, com os candidatos; a proposta de termo com `recusa_padronizacao` sai da listagem e entra na contagem do resumo | não; só proposta |
 | 1 | Aplicação da padronização (`termos padronizar --gravar`) | sem rede, retira a repetição e a duplicata pela precedência publicada e troca o termo pela forma base e pela caixa baixa; não troca termo com recusa nem para forma já no mesmo QT e idioma (fica a decidir à mão); não aplica hífen, forma entre idiomas, célula pendente nem atribuição única; edita o quadro, regenera as STRs e sincroniza o registro (a troca só de caixa conserva a tabela; a de número põe a forma base aguardando consulta), sem adotar nem gravar aceite | só com `--gravar` |
 | 1 | Completude de idiomas | célula vazia de idioma que não é o nativo, numa linha cuja célula nativa tem termo, é pendência; vale para as três linhas, inclusive "Termo livre" | não |
-| 1 | STRs (relato) | depois dos blocos, a diferença por faceta entre a STR do protocolo e a gerada do quadro: termos a acrescentar, a retirar, subsumidos e duplicidades; é só relato, recomenda `strings gerar` para o detalhe e não muda o código de saída | não; só relato |
+| 1 | STRs (relato) | depois dos blocos, a diferença por faceta entre a STR do protocolo e a gerada do quadro: termos a acrescentar, a retirar, subsumidos e duplicidades; é só relato, recomenda `expressoes gerar` para o detalhe e não muda o código de saída | não; só relato |
 | 1 | Sincronização (`termos validar --gravar`) | consulta só as células pendentes de idioma e inclui o candidato mais próximo que não recrie duplicata; grava o registro sincronizado com o quadro (o termo novo entra aguardando consulta; a tabela órfã sai), recalcula `termo_recomendado`, adota com `aceite_ReT = true`, retira as duplicatas pela precedência publicada, aplica ao quadro a substituição pelo termo adotado (em caixa baixa) e a mudança para a linha esperada, e regenera as STRs divergentes mesmo sem ação sobre o quadro | só com `--gravar` |
 | 2 | Busca (`termos buscar --gravar`) | consulta os termos aguardando consulta nos instrumentos `Automático`, sob a trava por subbloco (pulando os termos das ocorrências dos Blocos 1.2 a 1.4), e grava só o registro; não edita o protocolo nem imprime a listagem (para ela e para aplicar as ações: `termos validar` e `termos validar --gravar`) | só com `--gravar` |
 | 2 | Outros idiomas | para cada termo consultado na execução com recomendação, e para o termo livre nativo (sinônimos nas demais línguas), candidatos nos demais idiomas, com identificador, tipo de relação, grupo sugerido e a forma em caixa baixa | não; só impressos |
@@ -47,7 +47,7 @@ controlados.
 - **O que corrige cada ocorrência do Bloco 1.** Repetição, duplicata, forma base e caixa:
   `termos padronizar --gravar`, ou a recusa no registro. Hífen e forma igual entre idiomas: a
   edição do quadro pelo ReT, ou a recusa. Célula pendente: a versão ou o marcador, com
-  `termos sugerir` e `versoes validar`. Plural de forma base indecidível: a edição do quadro
+  `termos sugerir` e `termos validar --versao`. Plural de forma base indecidível: a edição do quadro
   pelo ReT, ou a recusa. Atribuição única: a edição do quadro.
 - **O quadro prioriza a caixa baixa.** A padronização recomenda a caixa baixa de todo termo
   com inicial maiúscula (conferir nome próprio), e a adoção e a substituição escrevem em
@@ -97,7 +97,7 @@ controlados.
   termos localizados de cada termo está no registro; a listagem mostra só o primeiro.
 - `termos sugerir`: candidatos dos instrumentos para as células pendentes. **Não
   grava nada** e não depende da etapa 1.
-- `versoes validar FACETA IDIOMA TERMO...`: conferência efêmera dos candidatos a
+- `termos validar --versao --faceta F --idioma I --termo T...`: conferência efêmera dos candidatos a
   versão (seção 2.1). **Não grava nada**, não depende da etapa 1 e não aceita `--gravar`
   nem `--listar`.
 - **Sugestões só de fonte verificável.** A célula pendente recebe a sugestão do registro (a
@@ -105,7 +105,7 @@ controlados.
   Nenhuma sugestão do script é inventada; a do agente (seção 2.1) é inferência e se declara
   assim.
 
-O código de saída da listagem é o da consistência, como em `documentos validar`. A
+O código de saída da listagem é o da consistência, como em `protocolo validar`. A
 padronização e os outros idiomas nunca o mudam; a proposta de padronização sem recusa faz o
 `termos buscar --gravar` pular o termo, e só a consistência estrutural e a dessincronia o
 travam por inteiro, com REPROVADO.
@@ -128,7 +128,7 @@ travam por inteiro, com REPROVADO.
    com a etapa 1 reprovada só por ela.
 4. **Completar o quadro (etapa 1).** Para cada célula pendente, ler as sugestões da
    listagem e do `termos sugerir`; o agente propõe a versão (seção 2.1) e confere os
-   candidatos com `versoes validar`. O ReT decide: inclui a versão, ou põe
+   candidatos com `termos validar --versao`. O ReT decide: inclui a versão, ou põe
    o marcador `—` (ou `-`) quando não há equivalente. O agente edita o quadro só com autorização
    expressa do pesquisador, e cada alteração do quadro é emenda registrada pela skill
    `registrar-decisao`.
@@ -149,7 +149,7 @@ travam por inteiro, com REPROVADO.
    para a linha esperada, e regenera as STRs divergentes, mesmo sem ação no quadro. O
    protocolo é relido antes de gravar: editado durante a execução, não é gravado. **Cada
    aplicação é emenda de busca** (quadro → STR → expressões → procedimentos → execução →
-   recuperação das sementes): conferir com `dependencias mostrar` e registrar pela skill `registrar-decisao`.
+   recuperação das sementes): conferir com `projeto mostrar --dependencias` e registrar pela skill `registrar-decisao`.
 7. **Listar** de novo e conferir que nada reprova.
 
 ### 2.1 A versão nos demais idiomas
@@ -161,11 +161,11 @@ conceito, e por isso a proposta é do agente. A conferência pela forma é do sc
 - **Partir do conceito definido no protocolo, e não da palavra.** Ler a questão, a faceta e
   as observações do QT, e perguntar que termo a literatura da outra língua usa para esse
   conceito. Percorrer termo a termo: a célula preenchida não garante a versão de cada termo.
-- **Propor na forma base**, sem flexão; `versoes validar` recomenda a forma base do candidato
+- **Propor na forma base**, sem flexão; `termos validar --versao` recomenda a forma base do candidato
   flexionado.
 - **Declarar o grau de equivalência** de cada proposta: exata, parcial (mais ampla, mais
   estreita ou com outro recorte, dizendo qual) ou sem equivalente.
-- **Conferir com `versoes validar`.** Ele consulta os candidatos nos instrumentos `Automático` da
+- **Conferir com `termos validar --versao`.** Ele consulta os candidatos nos instrumentos `Automático` da
   faceta no idioma-alvo, com as regras da busca (ordem da tabela, parada no primeiro
   descritor, pré-checagem, interrupção por fonte externa), e imprime o instrumento, o termo
   encontrado e a linha sugerida: descritor sugere "Descritores correspondentes", e entrada
@@ -173,7 +173,7 @@ conceito, e por isso a proposta é do agente. A conferência pela forma é do sc
   linha: as sugestões por prefixo são só informação, e a ausência é da consulta, não do
   conceito. Sem instrumento `Automático` no idioma, a validação é manual.
 - **Nunca propor termo para "Termo livre".** É linha de inteira responsabilidade do ReT, em
-  qualquer idioma, e nem a skill nem `versoes validar` a sugerem.
+  qualquer idioma, e nem a skill nem `termos validar --versao` a sugerem.
 - **O marcador `—` (ou `-`) só com autorização do ReT.** Ele declara que não há equivalente; não é
   termo, não entra na STR, no registro nem na padronização. O agente não o põe para "liberar"
   a trava.
@@ -214,7 +214,7 @@ tabela `[[termos]]` por termo do quadro**, identificada por `faceta`, `idioma` e
 palavra principal → regra do idioma. A contagem do termo vai na tabela `[[termos]]` dele; a da
 palavra principal de uma locução (em `en`, a última palavra; em `pt` e `es`, a primeira), numa
 tabela `[[palavras]]` (`idioma`, `palavra`, `contagem`, `formas`, `origem`), que vale para toda
-locução com aquela palavra. `documentos validar` relata, sem reprovar, a contagem por termo
+locução com aquela palavra. `protocolo validar --termos` relata, sem reprovar, a contagem por termo
 igual à da palavra (redundante) e a palavra candidata (várias locuções com a mesma palavra e a
 mesma contagem por termo). A flexão que nenhuma das três decide reprova a base. A forma que só
 uma base usa, fora do quadro, não é contagem: declara-se no `adaptador.toml` da base, em
@@ -223,7 +223,7 @@ uma base usa, fora do quadro, não é contagem: declara-se no `adaptador.toml` d
 - **Sincronizados com o quadro por construção.** O `--gravar` grava os dois arquivos a partir
   do quadro, tudo ou nada: termo novo ganha tabela aguardando consulta; tabela de termo
   retirado sai, com a decisão que tivesse, sem histórico. Arquivo em disco dessincronizado
-  reprova em `documentos validar` e na fase 1, nomeando os termos ausentes e excedentes e o
+  reprova em `protocolo validar --termos` e na fase 1, nomeando os termos ausentes e excedentes e o
   arquivo.
 - **Tabela só com a identificação é termo aguardando consulta.**
 - **Congelamento.** Termo com `consultado_em` não é consultado de novo, com ou sem parecer.
@@ -246,7 +246,7 @@ uma base usa, fora do quadro, não é contagem: declara-se no `adaptador.toml` d
 
 - **Os instrumentos de cada faceta são os que o protocolo declara** na tabela da seção
   "Instrumentos para controle terminológico" (coluna `FCTs`), com sigla, modo, caminho e
-  idiomas na mesma linha (forma em `python3 -m rsl gramatica mostrar`). Cada termo é
+  idiomas na mesma linha (forma em `python3 -m rsl projeto mostrar --gramatica`). Cada termo é
   planejado para cada instrumento da sua faceta que cubra o seu idioma. O que não está na
   tabela não é instrumento.
 - **`Caminho` é o endereço do serviço consultado.** Admite o marcador `{idioma}`, trocado
@@ -255,7 +255,7 @@ uma base usa, fora do quadro, não é contagem: declara-se no `adaptador.toml` d
   (`services.php`), no endereço resolvido, qualquer que seja a sigla.
 - **Instrumento `Manual`** gera pendência de validação manual, mostrada na listagem (para o
   termo ainda sem aceite) e em
-  `pendencias mostrar`; não é consultado. O pesquisador pode preencher à mão os campos do
+  `projeto mostrar --pendencias`; não é consultado. O pesquisador pode preencher à mão os campos do
   script com o resultado da consulta manual. Pendente não é "não encontrado".
 - **Precedência.** Os instrumentos `Automático` do termo são consultados **na ordem da
   tabela**, e a busca **para no primeiro que devolve o termo como descritor** (casamento
@@ -323,9 +323,9 @@ proveniência, e a divergência é **relatada**, não reprovada.
 O termo com `aceite_ReT = true` e **sem recomendação** não é relatado: o aceite do ReT decide
 a posição, e não há o que resolver. `termos validar` traz, depois dos blocos, a seção
 "RELATO DA CLASSIFICAÇÃO (não reprova)", sempre presente ("— sem ocorrências" quando vazia),
-com as mesmas divergências de `documentos validar`, e termina com a orientação: editar a
+com as mesmas divergências de `protocolo validar`, e termina com a orientação: editar a
 linha do termo no quadro ou registrar a decisão do ReT, e rodar `termos validar --gravar`.
-Cada bloco de relatos e de problemas de `documentos validar` também termina com orientação
+Cada bloco de relatos e de problemas de `protocolo validar` também termina com orientação
 (arquivo e comando), uma por tipo de achado; a medida não ganha orientação.
 
 - **USE/UP é o mesmo conceito com outro rótulo**; recomenda "Termos sinônimos ou
@@ -385,7 +385,7 @@ não resolveu, página que não abriu: o termo fica aguardando consulta. O contr
   número. A regra não reconhece palavra estrangeira nem nome próprio, e a heurística de caixa
   não reconhece nome próprio: o ReT os protege com `recusa_padronizacao`.
 
-Estado corrente: ler em `termos validar` e em `python3 -m rsl pendencias mostrar`; não
+Estado corrente: ler em `termos validar` e em `python3 -m rsl projeto mostrar --pendencias`; não
 presumir que a validação foi executada.
 
 ## 7. Ao concluir

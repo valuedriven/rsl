@@ -453,7 +453,7 @@ def sincronizar(ctx, gravar=False, caminho=None, pausa=None):
 
 
 def cmd_sincronizar(ctx, a):
-    sincronizar(ctx, gravar=a.gravar, caminho=a.sementes)
+    sincronizar(ctx, gravar=a.gravar, caminho=a.arquivo)
     return Saida.OK
 
 
@@ -496,7 +496,7 @@ def tem_resultado(ctx, fonte, sementes):
 
 
 def pendencias(ctx, d):
-    """Linhas de `pendencias mostrar`, calculadas das respostas, dos marcadores e da cópia.
+    """Linhas de `projeto mostrar --pendencias`, calculadas das respostas, dos marcadores e da cópia.
     Sem resultado da OpenAlex de semente nenhuma, o cache é tratado como ausente, e não como
     consulta interrompida para todas: nenhuma pendência que dependa dela se relata, e só o
     resumo ausente no item, calculado da cópia. A semente cujo item já tem todos os campos

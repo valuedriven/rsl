@@ -60,20 +60,20 @@ não entram no índice e não se apresentam como verificadas por código.
 Executar, **só em leitura**, as conferências e os autotestes que `[protocolo] guia`
 declara (seção Conferências transversais). A skill não fixa comandos: eles estão no guia e
 mudam com o projeto. Para o estado das arestas e o impacto de uma emenda que se esteja
-julgando, usar `python3 -m rsl dependencias validar` e
-`python3 -m rsl dependencias mostrar <componente>`; o mesmo grafo de
+julgando, usar `python3 -m rsl projeto validar --dependencias` e
+`python3 -m rsl projeto mostrar --dependencias <componente>`; o mesmo grafo de
 `[gestao] avaliacao` alimenta a view `projeto mostrar --mapa`. Na cascata e no mapa, a reprovação
 marca só a aresta cujo componente ela nomeia; as demais arestas da mesma verificação saem
 `ok na aresta`, com remissão, e a reprovação que não nomeia componente sai como `reprovado,
 não localizado` — achado a localizar, nunca aresta aprovada.
 
 Saída defasada por fonte alterada se regenera, não se corrige à mão: `python3 -m rsl
-dependencias atualizar` lista, na ordem do grafo, as arestas regeneráveis defasadas e o comando de
+projeto atualizar` lista, na ordem do grafo, as arestas regeneráveis defasadas e o comando de
 cada uma, sem gravar. O `--gravar` regenera e confere aresta a aresta, parando na primeira
 falha; a aresta que continua defasada depois do comando aponta defeito da fonte, que é
 achado. Comando que regrava parte e falha em outra (uma base bloqueada) termina com o código
 dela: a saída diz se a aresta continua defasada ou se o código vem de parte alheia a ela. As ações `remedir` e `revisar` que ficam pendentes ao fim não são executadas pelo
-comando: entram no parecer. Na revisão, rodar `dependencias atualizar --gravar` só com o acordo
+comando: entram no parecer. Na revisão, rodar `projeto atualizar --gravar` só com o acordo
 do pesquisador, porque grava.
 
 Relatar quantos casos rodaram, quantos **não** rodaram e por quê. Caso não executado não é
@@ -99,8 +99,8 @@ contra o artefato citado — arquivo, linha, execução, contagem.
 | questão secundária | objetivo específico | conferência manual: o objetivo nomeia o tema da questão, conferido contra o protocolo (`[protocolo] questoes`) |
 | objeto | questão principal | conferência manual: as mesmas operações nomeadas |
 | regra de inclusão | elegibilidade e 1ª filtragem | fonte única documental: a regra no protocolo e no critério da 1ª filtragem; o plano remete. Conferência manual |
-| quadro terminológico | strings | construção: a seção das STRs de `termos validar` relata a diferença e `termos validar --gravar` regrava as STRs do quadro; `strings gerar` detalha, e `documentos validar` reprova STR divergente da gerada e termo em duas facetas |
-| facetas | expressões de busca | construção: `base gerar` compõe os blocos das STRs, e `documentos validar` reprova composição que cite string inexistente ou omita âncora |
+| quadro terminológico | strings | construção: a seção das STRs de `termos validar` relata a diferença e `termos validar --gravar` regrava as STRs do quadro; `expressoes gerar` detalha, e `protocolo validar --expressoes` reprova STR divergente da gerada e termo em duas facetas |
+| facetas | expressões de busca | construção: `buscas gerar` compõe os blocos das STRs, e `protocolo validar --expressoes` reprova composição que cite string inexistente ou omita âncora |
 | seção do plano (`[gestao.plano]`) | remissão de outro instrumento | citação por chave; conferência manual ao alterar a seção |
 | contra-escopo | critérios de exclusão | conferência manual: cada revisão autônoma com o seu critério |
 
@@ -173,7 +173,7 @@ tem justificativa, e a nomenclatura é a mesma entre os instrumentos.
 ## 8. Auditoria geral das strings
 
 Quando o pedido é auditar ou otimizar as strings do protocolo inteiro. Os critérios e o
-julgamento da seção das STRs de `termos validar` e do detalhe de `strings gerar` são de
+julgamento da seção das STRs de `termos validar` e do detalhe de `expressoes gerar` são de
 `gerar-strings-de-busca`; aqui, o percurso da auditoria e o que ela entrega.
 
 ### Extrair a arquitetura antes de olhar os termos
@@ -200,7 +200,7 @@ Listar as pendências de verificação na execução, com o que fazer em cada re
 
 1. Protocolo revisado, **no mesmo layout do original** — mesmos títulos de seção, mesma ordem, mesmo formato de tabela. Conferir por comparação automática dos títulos, não a olho.
 2. Tabela de emendas com razão, efeito esperado e risco.
-3. Saída de `termos validar` (com a seção das STRs; `strings gerar` para o detalhe) e de `documentos validar`, antes e depois.
+3. Saída de `termos validar` (com a seção das STRs; `expressoes gerar` para o detalhe) e de `protocolo validar`, antes e depois.
 4. Lista de pendências de verificação na execução.
 
 Perguntar antes de produzir só se a arquitetura do protocolo for ambígua quanto a **qual expressão é executada em base**, porque disso depende todo o resto. As demais dúvidas resolvem-se propondo com a justificativa à vista e marcando o ponto para decisão.

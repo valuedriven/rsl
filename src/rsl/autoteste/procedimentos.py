@@ -887,7 +887,7 @@ def geracao(ctx, g):
         arq.write_text(editado, encoding="utf-8")
         pi = [x for s_, x in problemas_igualdade(cx, dx) if s_ == disco]
         g.testa(f"termo acrescentado à mão reprova na igualdade [{disco}]",
-                bool(pi) and f"base gerar {disco} --gravar" in pi[0], f"{pi[:1]}")
+                bool(pi) and f"buscas gerar --base {disco} --gravar" in pi[0], f"{pi[:1]}")
         prosa = esperado.replace(A.ESQUELETO["s5"], A.ESQUELETO["s5"] + " (editada)", 1)
         arq.write_text(prosa, encoding="utf-8")
         g.testa(f"prosa editada no procedimento reprova [{disco}]",
@@ -1025,7 +1025,7 @@ def variantes_geradas(ctx, g):
             L[:200])
     cap = str(d["capacidade_filtragem"]["valor"])
     g.testa("§6: disparo por volume cita `capacidade_filtragem` e o comando, sem o número",
-            "`capacidade_filtragem`" in L and "configuracao mostrar" in L and cap not in L, cap)
+            "`capacidade_filtragem`" in L and "projeto mostrar --configuracao" in L and cap not in L, cap)
     g.testa("§6: abre com a orientação geral do protocolo",
             d["orientacao"]["geral"] in L.split("#### ")[0], L[:200])
     neg = next((x for x in pre if A.NEGACAO.search(x["ajuste"])), None)

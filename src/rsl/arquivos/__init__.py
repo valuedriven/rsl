@@ -22,6 +22,14 @@ from .toml_texto import Literal, documento, literal, tabela, texto, valor
 TOMLDecodeError = tomllib.TOMLDecodeError
 
 
+def caminho_do_manifesto(raiz, arquivo):
+    """O caminho do manifesto: absoluto como veio; relativo resolvido contra a raiz do
+    projeto, nas duas leituras de manifesto (`buscas importar --lote` e `buscas sondar
+    --lote`)."""
+    caminho = pathlib.Path(arquivo)
+    return caminho if caminho.is_absolute() else pathlib.Path(raiz) / caminho
+
+
 def _modo_novo():
     """O modo que `open(..., "w")` daria ao arquivo novo (0666 menos a umask)."""
     mascara = os.umask(0)

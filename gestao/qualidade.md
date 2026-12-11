@@ -23,9 +23,9 @@
 
 | Medida | O que afere | Limiar | Consequência de não atingir |
 | :---- | :---- | :---- | :---- |
-| Recuperação das sementes | Recall das expressões de busca, sobre a união das bases | `limiar_recuperacao_sementes` (`config.toml`; o valor em uso sai em `python3 -m rsl configuracao mostrar`) | Revisão da estratégia de busca antes da busca definitiva, com registro de emenda ao protocolo |
+| Recuperação das sementes | Recall das expressões de busca, sobre a união das bases | `limiar_recuperacao_sementes` (`config.toml`; o valor em uso sai em `python3 -m rsl projeto mostrar --configuracao`) | Revisão da estratégia de busca antes da busca definitiva, com registro de emenda ao protocolo |
 | Índice kappa entre os dois revisores humanos | Concordância da decisão de triagem, sempre antes do desbloqueio do modo cego | Calculado nas TRÊS filtragens; nunca com a IA | Divergência vai a discussão e, remanescendo, ao VT, com a decisão registrada |
-| Teste de fidelidade da derivação das expressões | Se a contagem calculada localmente coincide com a execução direta na base | Divergência até `divergencia_fidelidade` (`config.toml`; o valor em uso sai em `python3 -m rsl configuracao mostrar`) | A derivação local é abandonada e as expressões passam a ser executadas uma a uma |
+| Teste de fidelidade da derivação das expressões | Se a contagem calculada localmente coincide com a execução direta na base | Divergência até `divergencia_fidelidade` (`config.toml`; o valor em uso sai em `python3 -m rsl projeto mostrar --configuracao`) | A derivação local é abandonada e as expressões passam a ser executadas uma a uma |
 | Conferência de coerência entre as expressões de busca | Se as relações de continência declaradas no protocolo (`[protocolo] expressoes`) se verificam no retorno de cada base | Relações do protocolo | Reexecução na base e registro do defeito. NECESSÁRIA E NÃO SUFICIENTE |
 | Rastreabilidade entre quadro terminológico e strings | Se todo termo usado em string tem contrapartida no quadro da sua faceta | Zero termos sem contrapartida | A conferência do procedimento de busca é RECUSADA pela guarda, e não há saída a conferir |
 | Dupla passagem de deduplicação | Duplicatas remanescentes após DOI e título, e depois por semelhança semântica | Par duvidoso NÃO é fundido | O par permanece como dois registros e a decisão é registrada |

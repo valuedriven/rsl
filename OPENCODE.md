@@ -15,7 +15,7 @@ raciocínio se o modelo aceitar variante — conferir em `/models` antes de usar
 
 - **Abre change** só a mudança de comportamento dos scripts: requisito novo, alterado ou
   retirado de uma spec.
-- **Edita direto**, seguido de `autoteste executar`, o que não muda comportamento: renomear,
+- **Edita direto**, seguido de `projeto validar --autoteste`, o que não muda comportamento: renomear,
   mover caminho, corrigir redação, documentação, skill, configuração do agente. O commit
   isolado é o registro.
 - Agrupar mudanças pequenas numa change só; verificação formal apenas em change com delta de

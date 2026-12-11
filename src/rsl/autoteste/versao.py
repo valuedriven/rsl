@@ -515,9 +515,12 @@ def versao(ctx, g):
     cand = "candidato do autoteste"
 
     def ns(valores, gravar=False, listar=False):
-        """A linha de comando de `versoes validar`, com a opção que o parser recusa."""
-        return (["versoes", "validar"] + (["--gravar"] if gravar else [])
-                + (["--listar"] if listar else []) + list(valores))
+        """A linha de comando de `termos validar --versao`, com a opção que o parser recusa."""
+        fid, idioma, *termos = valores
+        argv = (["termos", "validar", "--versao", "--faceta", fid, "--idioma", idioma]
+                + (["--termo", *termos] if termos else [])
+                + (["--gravar"] if gravar else []) + (["--listar"] if listar else []))
+        return argv
 
     def roda(valores, respostas=None, falhas=None, ctx_base=None, a=None):
         """(código, saída, requisições, arquivos idênticos)."""

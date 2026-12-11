@@ -22,8 +22,8 @@ from .adaptadores import da_base, linhas_da_prosa
 from .markdown import normaliza
 from .saida import Saida
 
-CMD_PENDENCIAS = "python3 -m rsl pendencias mostrar"
-CMD_IMPORTAR = "python3 -m rsl execucoes importar"
+CMD_PENDENCIAS = "python3 -m rsl projeto mostrar --pendencias"
+CMD_IMPORTAR = "python3 -m rsl buscas importar"
 CMD_VALIDAR = "python3 -m rsl termos validar --gravar"
 CMD_BUSCAR = "python3 -m rsl termos buscar --gravar"
 STATUS_EXECUCAO = ("valida", "divergente_justificada")
@@ -135,8 +135,8 @@ def problemas_registro(ctx, arquivos, bases):
             elif not vazia and not (caminho := exportacao(
                     ctx.config, {**e, "base": sigla})).exists():
                 problemas.append(f"{onde}: " + falta_exportacao(
-                    caminho, f"{bd}/{e.get('id')} — reobter com  python3 -m rsl execucoes "
-                             f"obter {sigla} {e.get('expressao')}"))
+                    caminho, f"{bd}/{e.get('id')} — reobter com  python3 -m rsl buscas obter "
+                             f"--base {sigla} --expressao {e.get('expressao')}"))
             status = e.get("status")
             if status and status not in STATUS_EXECUCAO:
                 problemas.append(f"{onde}: {bd}/{e.get('id')} com status {status!r} "
@@ -376,7 +376,7 @@ def problemas_sondagens_registradas(ctx, d):
             if selo_divergente(r):
                 problemas.append(f"{sigla}: {arquivo}: resultado {rid!r} com selo ausente ou "
                                  f"divergente — editado à mão; o resultado se refaz por "
-                                 f"`python3 -m rsl sondagem executar`, e não à mão")
+                                 f"`python3 -m rsl buscas sondar`, e não à mão")
             if "exportacao" in r and not isinstance(r["exportacao"], dict):
                 problemas.append(f"{sigla}: {arquivo}: resultado {rid!r}: `exportacao` não é "
                                  f"tabela")
@@ -517,6 +517,28 @@ def problemas_do_corpus(ctx):
     return problemas
 
 
+def problemas_das_buscas(ctx, d):
+    """Conferências da operação da busca para `buscas validar [--base B]`: registro das
+    execuções, citações de execução e de sondagem sem lastro e resultados registrados das
+    sondagens. Recebe o documento já restrito à base quando o comando traz `--base`."""
+    from .busca.registro import agrega_registro                       # noqa: PLC0415
+    problemas = Resultado()
+    arquivos, erros = _arquivos_dos_registros(ctx, d)
+    problemas += erros
+    problemas += [Problema(x) for x in problemas_registro(ctx, arquivos, d["bases"])]
+    registro = agrega_registro(arquivos, d["bases"])
+    # Cada arquivo confere as suas citações, sem ler o do outro; a fonte ilegível sairia nas
+    # duas, e se relata uma vez.
+    vistos = set(problemas)
+    for p in (problemas_citacoes_execucoes(ctx, d, registro)
+              + problemas_citacoes_sondagens(ctx, d)):
+        if p not in vistos:
+            vistos.add(p)
+            problemas.append(p)
+    problemas += [Problema(x) for x in problemas_sondagens_registradas(ctx, d)]
+    return problemas
+
+
 def conferir_dados(ctx):
     """Confere os arquivos alimentados contra o documento. Devolve (Resultado, avisos)."""
     from .busca.registro import agrega_registro                       # noqa: PLC0415
@@ -556,6 +578,22 @@ def cmd_conferir_dados(ctx, a=None):
     from .integracoes.zotero.copia import origem_das_sementes                            # noqa: PLC0415
     print(f"Arquivos alimentados de {pasta}/ na forma esperada (sementes: "
           f"{origem_das_sementes(z)}).")
+    return Saida.OK
+
+
+def cmd_validar_corpus(ctx, a=None):
+    """`corpus validar`: o mapeamento das etapas e o instantâneo das chaves."""
+    import json                                                       # noqa: PLC0415
+    problemas = Resultado(problemas_do_corpus(ctx))
+    if getattr(a, "json", False):
+        print(json.dumps({"problemas": [str(p) for p in problemas],
+                          "relatos": [], "codigo": int(problemas.codigo)},
+                         ensure_ascii=False, indent=2))
+        return problemas.codigo
+    if problemas:
+        imprime_problemas(problemas, ctx.config)
+        return problemas.codigo
+    print("Arquivos do corpus na forma esperada.")
     return Saida.OK
 
 
@@ -605,7 +643,7 @@ def pendencias_sementes(d):
 def pendencias_artefatos(ctx):
     """As pendências dos artefatos, derivadas do protocolo e dos registros, sem escrever.
 
-    Devolve `(linhas, d)`. É a mesma leitura de `pendencias mostrar`; o panorama a reusa
+    Devolve `(linhas, d)`. É a mesma leitura de `projeto mostrar --pendencias`; o panorama a reusa
     para não manter uma segunda descrição das pendências.
     """
     from .termos import registro as R                              # noqa: PLC0415

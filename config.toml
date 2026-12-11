@@ -13,7 +13,7 @@
 # execução de cada base vem da fonte do procedimento de busca. A FORMA exigida do
 # protocolo, da fonte dos procedimentos de busca, do arquivo de sementes, do arquivo de
 # termos, do registro de consultas e do arquivo de avaliação (seções, colunas, rótulos,
-# tabelas, campos) é a gramática do leitor, exibida por `python3 -m rsl gramatica mostrar`, e
+# tabelas, campos) é a gramática do leitor, exibida por `python3 -m rsl projeto mostrar --gramatica`, e
 # também não entra aqui. As chaves antigas (as seções `[documentos]`, `[dados]` e `[analise]`
 # e `protocolo` na raiz, entre outras) e qualquer chave fora do esquema reprovam a
 # configuração, nomeando a chave nova.
@@ -22,7 +22,7 @@
 # `[gestao.plano]`) e `[execucao]` são versionadas, cada uma com `pasta` fechada e toda chave
 # dentro dela; `[temporarios]` e `[saidas]` ficam fora do controle de versão. O caminho de um
 # artefato se escreve só aqui: os demais arquivos citam a chave, entre crases
-# (`[protocolo] guia`), e `documentos validar` reprova o caminho literal.
+# (`[protocolo] guia`), e `projeto validar --configuracao` reprova o caminho literal.
 #
 # Este arquivo é editado pelo pesquisador; nenhum subcomando o grava.
 
@@ -92,8 +92,8 @@ espera_nova_tentativa = 5.0
 pasta = "protocolo"
 # Protocolo de busca: um arquivo TOML por entidade da revisão, que todo subcomando lê. O
 # protocolo não sobrescreve estes parâmetros: são eles que localizam o protocolo. Arquivo
-# ausente reprova já na leitura da configuração, e não só em `documentos validar`. A forma de
-# cada arquivo é a gramática, em `python3 -m rsl gramatica mostrar`. A versão legível do
+# ausente reprova já na leitura da configuração, e não só em `projeto validar --configuracao`. A forma de
+# cada arquivo é a gramática, em `python3 -m rsl projeto mostrar --gramatica`. A versão legível do
 # conjunto é a saída `[relato] protocolo`, gerada por `protocolo gerar --gravar`.
 # Questão geral e específicas (com o parágrafo PCC) e facetas.
 questoes = "protocolo/questoes.toml"
@@ -119,13 +119,13 @@ analise = "protocolo/analise.md"
 # Informações gerais do protocolo; a estratégia de pesquisa é o protocolo de busca.
 geral = "protocolo/geral.md"
 # Guia de procedimentos: a fonte do catálogo de apoio, cujo bloco gerado fica no fim do
-# próprio guia; lido por `catalogo gerar`.
+# próprio guia; lido por `projeto gerar --catalogo`.
 guia = "protocolo/guia_execucao.md"
 # Arquivo do conjunto-semente (TOML, uma tabela [[sementes]] por estudo, com o controle e o
 # juízo do pesquisador: DOI, referência curta, bases, alinhamento das facetas, verificação e
 # nota), editado pelo pesquisador. Os dados bibliográficos, o resumo e as palavras-chave
 # ficam no Zotero ([zotero]) e chegam pela cópia ([temporarios] zotero), ligados pelo DOI.
-# Esquema em `python3 -m rsl gramatica mostrar`.
+# Esquema em `python3 -m rsl projeto mostrar --gramatica`.
 sementes = "protocolo/conjunto_semente.toml"
 # Glossário das métricas da busca (TOML). Nenhum subcomando o lê; documenta o que cada
 # métrica mede e como se calcula.
@@ -134,7 +134,7 @@ glossario = "protocolo/glossario.toml"
 # quadro, com a decisão sobre o termo (recusa de padronização, aceite do ReT, termo adotado,
 # equivalência) e a contagem (irregular, não contável, vetada, com a origem), e tabelas
 # [[palavras]] com a contagem da palavra principal de uma locução. Sincronizado com o quadro
-# por `termos validar --gravar`. Esquema em `python3 -m rsl gramatica mostrar`.
+# por `termos validar --gravar`. Esquema em `python3 -m rsl projeto mostrar --gramatica`.
 termos = "protocolo/termos.toml"
 
 [gestao]
@@ -143,17 +143,17 @@ termos = "protocolo/termos.toml"
 pasta = "gestao"
 # Histórico de decisões (Markdown, editado pelo pesquisador e pelo agente).
 decisoes = "gestao/decisoes_metodologicas.md"
-# Pendências (JSON, editado pelo agente e conferido por `pendencias mostrar`).
+# Pendências (JSON, editado pelo agente e conferido por `projeto mostrar --pendencias`).
 pendencias = "gestao/pendencias.json"
 # Rubrica e grafo do projeto (TOML: versão, faixas, componentes, arestas e seções com
 # critérios), editado pelo pesquisador. Nenhum subcomando o grava. Alimenta
-# `projeto avaliar`, `dependencias mostrar`, `dependencias validar` e a view `--mapa` do panorama.
-# Esquema em `python3 -m rsl gramatica mostrar`.
+# `projeto avaliar`, `projeto mostrar --dependencias`, `projeto validar --dependencias` e a view `--mapa` do panorama.
+# Esquema em `python3 -m rsl projeto mostrar --gramatica`.
 avaliacao = "gestao/avaliacao.toml"
 
 [gestao.plano]
 # Plano da revisão, um arquivo por seção de primeiro nível, com o título e a numeração do
-# modelo. Nenhum subcomando os localiza por caminho fixo, e `documentos validar` reprova a
+# modelo. Nenhum subcomando os localiza por caminho fixo, e `projeto validar --configuracao` reprova a
 # chave que aponta arquivo ausente.
 introducao = "gestao/introducao.md"
 escopo = "gestao/escopo.md"
@@ -170,10 +170,10 @@ pasta = "execucao"
 # Pasta de cada base, localizada pela sigla da tabela "Bases de dados" do protocolo; tem de
 # conter {sigla}. A pasta é fechada, com arquivos de nome fixo: `adaptador.toml` (o que a
 # base faz), `sondagens.toml` (roteiros e, no bloco do fim, os resultados registrados por
-# `sondagem executar`) e `estrategia.toml` (o que se decide fazer na base), que se editam,
-# `procedimento.md`, SAÍDA de `python3 -m rsl base gerar <sigla> --gravar`, que não se edita,
+# `buscas sondar`) e `estrategia.toml` (o que se decide fazer na base), que se editam,
+# `procedimento.md`, SAÍDA de `python3 -m rsl buscas gerar --base <sigla> --gravar`, que não se edita,
 # e, depois da primeira execução importada, `execucoes.toml`, escrito só por `execucoes
-# importar`. Esquema em `python3 -m rsl gramatica mostrar`.
+# importar`. Esquema em `python3 -m rsl projeto mostrar --gramatica`.
 buscas = "execucao/buscas/{sigla}"
 # Registro de consultas terminológicas (TOML, escrito só por `termos validar --gravar`): uma
 # tabela [[termos]] por termo do quadro, com os campos do script (instrumento consultado,
@@ -183,12 +183,12 @@ consultas = "execucao/consultas_terminologicas.toml"
 # Amostra da expressão de controle de sensibilidade, por base (TOML): uma tabela `[[amostra]]`
 # por registro da amostra, com DOI, ano, título, palavras-chave e resumo (calculados) e
 # `facetas`, `nota` e `elegivel` (do pesquisador). A chave se calcula na leitura, do DOI ou do
-# título. A parte calculada é gravada por `sensibilidade medir`, que preserva a classificação
+# título. A parte calculada é gravada por `indicadores medir --sensibilidade`, que preserva a classificação
 # já feita e guarda em `[[fora_da_amostra]]` a de chave que deixou a amostra sem deixar a
 # perda; `elegivel` aceita vazio, `yes` ou `no`, e `facetas` é uma tabela por faceta do
 # protocolo: booleano é a classificação do pesquisador e lista de termos é a sugestão do
-# casamento local, ainda por revisar; ambos são lidos por `sensibilidade diagnosticar` e
-# `sensibilidade simular`. O `resumo` é o link para `[saidas] leitura_sensibilidade` e fica em
+# casamento local, ainda por revisar; ambos são lidos por `indicadores diagnosticar --sensibilidade` e
+# `indicadores simular --sensibilidade`. O `resumo` é o link para `[saidas] leitura_sensibilidade` e fica em
 # toda entrada da amostra, inclusive classificada. A entrada sem classificação recebe
 # `facetas` com a lista dos termos que o casamento local reconhece no título, nas
 # palavras-chave e no resumo, por faceta; as demais ficam ausentes, e a sugestão não fecha a
@@ -198,7 +198,7 @@ sensibilidade = "execucao/analises/sensibilidade_{base}.toml"
 # pesquisador): uma tabela por etapa entre `triagem_titulo_resumo`, `texto_completo` e
 # `incluidos`, com `colecao` ou `etiqueta`. O arquivo pode faltar: sem etapa mapeada,
 # `corpus contar` relata só a identificação, sem acessar o Zotero. Esquema em
-# `python3 -m rsl gramatica mostrar`.
+# `python3 -m rsl projeto mostrar --gramatica`.
 mapeamento_zotero = "execucao/auditoria_corpus/mapeamento_zotero.toml"
 # Instantâneo das chaves por etapa (TOML, escrito só por `corpus contar --gravar`): a origem
 # e as chaves ordenadas de cada etapa mapeada, com a data e hora. Permite repetir as
@@ -211,7 +211,7 @@ instantaneo_prisma = "execucao/auditoria_corpus/instantaneo_prisma.toml"
 # desta seção.
 pasta = "docs"
 # Protocolo de busca legível (Markdown): SAÍDA de `python3 -m rsl protocolo gerar --gravar`,
-# montada só dos arquivos de `[protocolo]`. Não se edita; `documentos validar` reprova o
+# montada só dos arquivos de `[protocolo]`. Não se edita; `protocolo validar` reprova o
 # defasado.
 protocolo = "docs/protocolo_busca.md"
 
@@ -223,7 +223,7 @@ pasta = "tmp"
 # Cache das execuções, por base (<execucoes>/<sigla>/<identificador>.ris): a cópia baixada da
 # coleção da execução no Zotero, com o marcador <identificador>.versao.json ao lado. Conferida
 # em dois níveis antes da leitura e baixada de novo quando a coleção muda ou com `--force`.
-# `execucoes importar` grava a cópia baixada; `execucoes obter` a recompõe. Tem de ficar dentro de
+# `buscas importar` grava a cópia baixada; `buscas obter` a recompõe. Tem de ficar dentro de
 # `pasta`, ou a configuração reprova. A execução de retorno zero não tem cópia: vale como zero
 # registros, sem baixar.
 execucoes = "tmp/execucoes"
@@ -235,12 +235,12 @@ execucoes = "tmp/execucoes"
 zotero = "tmp/zotero_sementes.json"
 # Cache das respostas brutas da OpenAlex e do Crossref às consultas pelo DOI
 # (<metadados>/openalex/ e <metadados>/crossref/, um arquivo por DOI normalizado), gravado por
-# `sementes sincronizar --gravar` e `registros complementar --gravar`, e lido por `sementes
-# sincronizar` e `registros complementar`. Tem de ficar dentro de `pasta`, ou a configuração
+# `sementes sincronizar --gravar` e `corpus complementar --gravar`, e lido por `sementes
+# sincronizar` e `corpus complementar`. Tem de ficar dentro de `pasta`, ou a configuração
 # reprova; ausente, `sementes sincronizar --gravar` o refaz.
 metadados = "tmp/metadados"
 # Pontos de restauração: o alvo corrente, guardado por `sementes sincronizar --gravar` e por
-# `registros complementar --gravar` antes da primeira escrita no Zotero. Tem de ficar dentro de
+# `corpus complementar --gravar` antes da primeira escrita no Zotero. Tem de ficar dentro de
 # `pasta`, ou a configuração reprova.
 restauracao = "tmp/restauracao"
 
@@ -267,8 +267,8 @@ perda = "perda_{base}.csv"
 # Relatório dos indicadores de qualidade da busca (Markdown): uma seção por base, a união e
 # o que não foi medido, com numerador, denominador, limiar e origem. Regenerável, sem rede.
 indicadores = "indicadores_busca.md"
-# Folha de sessão das sondagens, por base (TOML): gravada por `sondagem executar <sigla> --folha`,
-# preenchida pelo pesquisador durante a sessão e registrada por `sondagem executar <sigla> --lote`.
+# Folha de sessão das sondagens, por base (TOML): gravada por `buscas sondar --base <sigla> --folha`,
+# preenchida pelo pesquisador durante a sessão e registrada por `buscas sondar --base <sigla> --lote`.
 # É entrada em preparo, não registro: o registro é só o bloco de resultados do
 # `sondagens.toml`. Não se sobrescreve sem `--substituir`.
 folha_sondagens = "folha_sondagens_{base}.toml"
@@ -301,7 +301,7 @@ search_library = "groups/6781444"
 search_collection = "GSHTCVXN"
 
 [metadados]
-# Campos que o complemento de `registros complementar` e de `sementes sincronizar --gravar`
+# Campos que o complemento de `corpus complementar` e de `sementes sincronizar --gravar`
 # preenche, e só quando estão vazios no item: `resumo` (OpenAlex e, na falta, Crossref),
 # `palavras_chave` (OpenAlex, só em item sem nenhuma etiqueta) e `idioma` (OpenAlex). Campo
 # fora desta lista não é consultado nem gravado. Cada campo gravado deixa uma linha de

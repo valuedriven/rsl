@@ -287,7 +287,7 @@ def le_termos_texto(texto, doc):
     """O arquivo de termos lido e conferido: `(termos, palavras)`, listas de tabelas na
     ordem do arquivo; ([], []) para texto vazio ou ausente. PROTOCOLO_ILEGIVEL para TOML
     inválido, campo fora do esquema, chave repetida ou contagem incoerente com `formas` ou sem
-    `origem`, nomeando a tabela e o campo. O esquema está em `gramatica mostrar`."""
+    `origem`, nomeando a tabela e o campo. O esquema está em `projeto mostrar --gramatica`."""
     if not (texto or "").strip():
         return [], []
     try:

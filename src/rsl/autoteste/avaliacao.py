@@ -641,7 +641,8 @@ def cli_json(ctx, g):
 
     saida = io.StringIO()
     with contextlib.redirect_stdout(saida):
-        codigo = main(["dependencias", "mostrar", "FCT9", "--copia"])
+        codigo = main(["projeto", "mostrar", "--dependencias", "--componente", "FCT9",
+                       "--copia"])
     g.testa("componente desconhecido termina com USO",
             codigo == 2 and "USO" in saida.getvalue(), f"codigo={codigo}")
 

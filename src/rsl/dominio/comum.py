@@ -13,7 +13,7 @@ EXPRESSAO_CONTROLE = "expressão de controle"
 
 # ------------------------------------------------------------------------- DOI
 # Um só lugar para a normalização: a junção do arquivo de sementes com a cópia da coleção do
-# Zotero, a recuperação pelo DOI em `recuperacao medir`, a anatomia da perda e o nome das
+# Zotero, a recuperação pelo DOI em `indicadores medir --recuperacao`, a anatomia da perda e o nome das
 # respostas brutas da OpenAlex comparam o DOI da mesma forma.
 _PREFIXO_DOI = re.compile(r"^(?:https?://(?:dx\.)?doi\.org/|doi:\s*)", re.IGNORECASE)
 
@@ -39,7 +39,7 @@ def origem_padrao(cfg):
 def _parametro(ctx, params, nome, valor_protocolo, chave_padrao):
     """O do protocolo, se declarado (não None); senão, o padrão do config.toml.
 
-    `params` acumula valor e origem, que `configuracao mostrar` exibe. Trecho do protocolo
+    `params` acumula valor e origem, que `projeto mostrar --configuracao` exibe. Trecho do protocolo
     presente e ilegível não chega aqui: o leitor levanta ProtocoloInvalido antes.
     """
     if valor_protocolo is not None:

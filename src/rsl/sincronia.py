@@ -1,4 +1,4 @@
-"""Sincronia das listas da `estrategia.toml` com o quadro e com a STR (`base gerar`).
+"""Sincronia das listas da `estrategia.toml` com o quadro e com a STR (`buscas gerar`).
 
 Os termos das listas escritas à mão (`[[radical]]`, `[[subconjuntos]]`, `[[reducao]]`) são
 termos do quadro da faceta ou formas da base declaradas no `adaptador.toml`. O termo que

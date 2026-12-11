@@ -68,13 +68,13 @@ def _verbo():
 
 def _placeholder():
     d = T.Declaracao("--outra", metavar="SIGLA")
-    return (*_com_opcao("base gerar", T.Opcao(d)), "(SIGLA)")
+    return (*_com_opcao("buscas gerar", T.Opcao(d)), "(SIGLA)")
 
 
 def _sem_placeholder():
     d = T.Declaracao("--data-registro")
-    return (*_com_opcao("execucoes obter", T.Opcao(d)),
-            "`execucoes obter` `--data-registro`")
+    return (*_com_opcao("buscas obter", T.Opcao(d)),
+            "`buscas obter` `--data-registro`")
 
 
 def _atributo_sem_exclusividade():
@@ -89,9 +89,9 @@ def _opcao_duas_declaracoes():
     d2 = T.Declaracao("--rotulo", metavar="ARQUIVO")
     comandos = []
     for c in T.COMANDOS:
-        if c.caminho == "execucoes importar":
+        if c.caminho == "buscas importar":
             c = dataclasses.replace(c, opcoes=c.opcoes + (T.Opcao(d1),))
-        if c.caminho == "sondagem executar":
+        if c.caminho == "buscas sondar":
             c = dataclasses.replace(c, opcoes=c.opcoes + (T.Opcao(d2),))
         comandos.append(c)
     return dict(T.COMPONENTES), tuple(comandos), "`--rotulo`"
@@ -109,7 +109,7 @@ def _grava_sem_gravar():
 
 def _oculta():
     d = T.Declaracao("--oculta", oculta=True)
-    return _com_opcao("sondagem executar", T.Opcao(d))
+    return _com_opcao("buscas sondar", T.Opcao(d))
 
 
 def casos(_ctx, g):
@@ -163,21 +163,21 @@ def casos(_ctx, g):
     ajuda = ap.format_help()
     g.testa("a ajuda do topo mostra as seções, com os componentes agrupados pela entidade",
             all(t in ajuda for t, _ in T.secoes())
-            and "Execução: dados, recuperacao" in ajuda, ajuda[-600:])
+            and "Execução: buscas, indicadores, corpus" in ajuda, ajuda[-600:])
     ap_s, _ = _sem_acao()
     achados = I.confere_secoes(ap_s, T.secoes())
     g.testa("componente fora das seções: reprova, nomeando `orfao`",
             any("`orfao`" in x for x in achados), "; ".join(achados) or "nada acusado")
     g.testa("componente fora das seções: com a conferência desligada, o caso falharia",
             not any("`orfao`" in x for x in _desligada(ap_s)), "")
-    repetida = T.secoes() + (("Repetida", ("base",)),)
+    repetida = T.secoes() + (("Repetida", ("buscas",)),)
     achados = I.confere_secoes(ap, repetida)
-    g.testa("componente em duas seções: reprova, nomeando `base`",
-            any("`base`" in x and "mais de uma" in x for x in achados),
+    g.testa("componente em duas seções: reprova, nomeando `buscas`",
+            any("`buscas`" in x and "mais de uma" in x for x in achados),
             "; ".join(achados) or "nada acusado")
 
     # Opções de leitura do autoteste: chave de área, escopo reduzido e relato.
-    ajuda = _acao(topo, "autoteste", "executar").format_help()
+    ajuda = _acao(topo, "projeto", "validar").format_help()
     g.testa("ajuda do autoteste mostra --detalhado, --grupo e --tempo, e a regra do PARCIAL",
             all(x in ajuda for x in ("--detalhado", "--grupo", "--tempo"))
             and "PARCIAL" in ajuda, ajuda[-600:])

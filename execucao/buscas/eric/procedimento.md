@@ -1,6 +1,6 @@
 # Strings de busca — ERIC
 
-<!-- Gerado por `python3 -m rsl base gerar eric --gravar` a partir da pasta da base (`[execucao] buscas`: adaptador.toml, sondagens.toml e estrategia.toml), do protocolo e do arquivo de sementes. Não editar: a edição à mão reprova em `documentos validar`. -->
+<!-- Gerado por `python3 -m rsl buscas gerar --base eric --gravar` a partir da pasta da base (`[execucao] buscas`: adaptador.toml, sondagens.toml e estrategia.toml), do protocolo e do arquivo de sementes. Não editar: a edição à mão reprova em `buscas validar`. -->
 
 ## 1. Estado de verificação da sintaxe e capacidades
 
@@ -76,7 +76,7 @@
 
 ### Declaração de cobertura
 
-Declarada em `estrategia.toml` da pasta da base (`[execucao] buscas`), `[cobertura]`; conferida por `python3 -m rsl documentos validar`.
+Declarada em `estrategia.toml` da pasta da base (`[execucao] buscas`), `[cobertura]`; conferida por `python3 -m rsl buscas validar`.
 
 | Parâmetro | Valor |
 | :--- | :--- |
@@ -268,7 +268,7 @@ EB5 = #1 AND #2                    (expressão de controle de sensibilidade)
 
 ## 5. Conjunto-semente e procedimento de recuperação das sementes
 
-Esperadas nesta base, conforme o protocolo. Estado de conferência e indexação declarada (`bases`) no arquivo de sementes (`[protocolo] sementes`); recuperação medida por `python3 -m rsl recuperacao medir`.
+Esperadas nesta base, conforme o protocolo. Estado de conferência e indexação declarada (`bases`) no arquivo de sementes (`[protocolo] sementes`); recuperação medida por `python3 -m rsl indicadores medir --recuperacao`.
 
 | # | Estudo | DOI ou identificador | Observação |
 | :---: | :--- | :--- | :--- |
@@ -278,17 +278,17 @@ Esperadas nesta base, conforme o protocolo. Estado de conferência e indexação
 | SE12 | King, Poekert & Pierre (2023) | `10.1080/19415257.2023.2248478` | — |
 | SE13 | Hickey & Riddle (2024) | `10.1080/13603116.2023.2259906` | — |
 
-**Procedimento.** *Etapa 1:* buscar o título entre aspas, sem recorte temporal e sem as expressões; semente não indexada sai do denominador e se registra no campo `bases` do arquivo de sementes. *Etapa 2:* `recuperacao medir` procura a semente na exportação de EB4 pelo DOI e pelo título, sem reexecutar a busca.
+**Procedimento.** *Etapa 1:* buscar o título entre aspas, sem recorte temporal e sem as expressões; semente não indexada sai do denominador e se registra no campo `bases` do arquivo de sementes. *Etapa 2:* `indicadores medir --recuperacao` procura a semente na exportação de EB4 pelo DOI e pelo título, sem reexecutar a busca.
 
-**Limiar de recuperação das sementes** (`limiar_recuperacao_sementes`, `python3 -m rsl configuracao mostrar`), sobre a união das bases. A recuperação por base indica qual base e qual faceta falharam.
+**Limiar de recuperação das sementes** (`limiar_recuperacao_sementes`, `python3 -m rsl projeto mostrar --configuracao`), sobre a união das bases. A recuperação por base indica qual base e qual faceta falharam.
 
 ---
 
 ## 6. Instruções de execução, exportação, registro, variantes e ressalvas
 
 - Execução: particionada
-- **Fidelidade:** divergência acima de `divergencia_fidelidade` (`python3 -m rsl configuracao mostrar`) entre EB2/EB3 executadas e derivadas reprova a derivação.
-- **Sensibilidade:** fração elegível de `EB5 \ EB4` abaixo do limite inferior da faixa `sensibilidade` (`python3 -m rsl configuracao mostrar`) mantém EB4; acima do superior, leva à reconsideração, com emenda.
+- **Fidelidade:** divergência acima de `divergencia_fidelidade` (`python3 -m rsl projeto mostrar --configuracao`) entre EB2/EB3 executadas e derivadas reprova a derivação.
+- **Sensibilidade:** fração elegível de `EB5 \ EB4` abaixo do limite inferior da faixa `sensibilidade` (`python3 -m rsl projeto mostrar --configuracao`) mantém EB4; acima do superior, leva à reconsideração, com emenda.
 - **Retorno zero:** EB4 = 0 ou EB5 = 0 é defeito de execução até prova em contrário; contagem derivada próxima de zero exige execução direta antes do relato.
 
 Toda expressão é executada como duas consultas de campo único — `STR1` no título e `STR1b` no resumo —, ambas com a faceta 🟨 como grupo externo, unidas por deduplicação. Cada consulta fica dentro do teto de caracteres da declaração de cobertura; acima dele, a expressão se parte mantendo o grupo 🟦 íntegro, sem retirar termo, e as partes se unem por deduplicação.
@@ -297,9 +297,9 @@ Toda expressão é executada como duas consultas de campo único — `STR1` no t
 
 1. Executar as consultas de EB4, na ordem em que aparecem acima, e exportar cada uma em arquivo próprio, `eric_<consulta>.ris` (`eric_4a1.ris`, …), em `tmp/`, fora do controle de versão: o registro importa o arquivo para a coleção da execução no Zotero. A exportação aceita até 200 registros por lote (BD3/sd15-2026-11-26): consulta com retorno acima disso exige mais de uma exportação.
 2. Não aplicar filtro de data na consulta nem na página, e anotar o retorno sem filtro: o recorte de CE1/CE2 é aplicado localmente, pelo ano do registro exportado.
-3. Importar as execuções, uma por arquivo: `python3 -m rsl execucoes importar eric EB4 <arquivo> --retorno <n> --sem-filtro` (a ERIC se executa sem filtro); rodar `expressoes derivar`. O retorno da base é a união deduplicada, nunca a soma: o número que vai às contagens da busca é o dos únicos, com o bruto ao lado.
+3. Importar as execuções, uma por arquivo: `python3 -m rsl buscas importar --base eric --expressao EB4 --arquivo <arquivo> --retorno <n> --sem-filtro` (a ERIC se executa sem filtro); rodar `expressoes contar`. O retorno da base é a união deduplicada, nunca a soma: o número que vai às contagens da busca é o dos únicos, com o bruto ao lado.
 4. Executar EB5 (5a e 5b) uma única vez e registrar com `EB5`.
-5. Medir a recuperação das sementes (seção 5). Abaixo do limiar de recuperação das sementes (`limiar_recuperacao_sementes`, `python3 -m rsl configuracao mostrar`), subir a escada de revocação das variantes previstas (seção 6).
+5. Medir a recuperação das sementes (seção 5). Abaixo do limiar de recuperação das sementes (`limiar_recuperacao_sementes`, `python3 -m rsl projeto mostrar --configuracao`), subir a escada de revocação das variantes previstas (seção 6).
 
 ### Variantes previstas
 
@@ -309,7 +309,7 @@ Orientação geral do protocolo: Revocação. Ordem pela escada de ajuste e regr
 
 ##### R1 (Descritores do vocabulário controlado em disjunção com os termos livres): Descritores de artefato
 
-- **Disparo:** a anatomia da perda (`python3 -m rsl recuperacao diagnosticar`) atribui a perda de sementes ao que este degrau ajusta, com a recuperação abaixo de `limiar_recuperacao_sementes` (`python3 -m rsl configuracao mostrar`). Na ERIC, o estudo que trata do artefato sem o nomear no título nem no resumo.
+- **Disparo:** a anatomia da perda (`python3 -m rsl indicadores diagnosticar --recuperacao`) atribui a perda de sementes ao que este degrau ajusta, com a recuperação abaixo de `limiar_recuperacao_sementes` (`python3 -m rsl projeto mostrar --configuracao`). Na ERIC, o estudo que trata do artefato sem o nomear no título nem no resumo.
 - **Regra:** medir o degrau contra o conjunto-semente; degrau com recuperação das sementes abaixo de `limiar_recuperacao_sementes` é reprovado; a adoção exige emenda ao protocolo.
 
 A consulta abaixo. Antes do uso, sondar cada descritor nas formas `descriptor:` e `descriptorx:` e registrar os retornos.
@@ -320,7 +320,7 @@ A consulta abaixo. Antes do uso, sondar cada descritor nas formas `descriptor:` 
 
 ##### R3 (Ampliar o campo: título → título, resumo e palavras-chave → todos os campos): Consultas curtas, sem agrupamento
 
-- **Disparo:** recuperação das sementes da união abaixo de `limiar_recuperacao_sementes` (`python3 -m rsl configuracao mostrar`), com o volume da filtragem dentro de `capacidade_filtragem`. Na ERIC, a recuperação reprovada na busca por campo.
+- **Disparo:** recuperação das sementes da união abaixo de `limiar_recuperacao_sementes` (`python3 -m rsl projeto mostrar --configuracao`), com o volume da filtragem dentro de `capacidade_filtragem`. Na ERIC, a recuperação reprovada na busca por campo.
 - **Regra:** medir o degrau contra o conjunto-semente; degrau com recuperação das sementes abaixo de `limiar_recuperacao_sementes` é reprovado; a adoção exige emenda ao protocolo.
 
 Executar todas as consultas abaixo, sem filtro de data, exportar e deduplicar em conjunto; o recorte de CE1/CE2 se aplica localmente, pelo ano do registro exportado. Não reproduzem EB4; a adoção exige também a recomposição de FCT1 AND FCT2 AND (FCT3 OR FCT4) com `AND` entre um termo de cada faceta.
@@ -345,7 +345,7 @@ Executar todas as consultas abaixo, sem filtro de data, exportar e deduplicar em
 
 ##### R3 (Ampliar o campo: título → título, resumo e palavras-chave → todos os campos): Termos de `STR1` levados do título ao resumo
 
-- **Disparo:** a anatomia da perda (`python3 -m rsl recuperacao diagnosticar`) atribui a perda de sementes ao que este degrau ajusta, com a recuperação abaixo de `limiar_recuperacao_sementes` (`python3 -m rsl configuracao mostrar`).
+- **Disparo:** a anatomia da perda (`python3 -m rsl indicadores diagnosticar --recuperacao`) atribui a perda de sementes ao que este degrau ajusta, com a recuperação abaixo de `limiar_recuperacao_sementes` (`python3 -m rsl projeto mostrar --configuracao`).
 - **Regra:** medir o degrau contra o conjunto-semente; degrau com recuperação das sementes abaixo de `limiar_recuperacao_sementes` é reprovado; a adoção exige emenda ao protocolo.
 
 Levar ao resumo termos de `STR1` hoje restritos ao título.
@@ -354,7 +354,7 @@ Levar ao resumo termos de `STR1` hoje restritos ao título.
 
 ##### P2 (Restringir o campo de uma faceta âncora): Refinamento por cruzamento título × resumo
 
-- **Disparo:** volume da filtragem acima de `capacidade_filtragem` (`python3 -m rsl configuracao mostrar`; indicador `volume_filtragem` de `python3 -m rsl indicadores gerar`), com a recuperação das sementes da união aprovada. Na ERIC, o volume se lê no retorno da 4a.
+- **Disparo:** volume da filtragem acima de `capacidade_filtragem` (`python3 -m rsl projeto mostrar --configuracao`; indicador `volume_filtragem` de `python3 -m rsl indicadores gerar`), com a recuperação das sementes da união aprovada. Na ERIC, o volume se lê no retorno da 4a.
 - **Regra:** medir o degrau contra o conjunto-semente; degrau com recuperação das sementes abaixo de `limiar_recuperacao_sementes` é reprovado; a adoção exige emenda ao protocolo.
 
 Substituir a 4a pelas consultas abaixo, executando cada uma sem filtro de data; registrar o retorno. O recorte de CE1/CE2 se aplica localmente, pelo ano do registro exportado.
@@ -373,7 +373,7 @@ Substituir a 4a pelas consultas abaixo, executando cada uma sem filtro de data; 
 
 ##### P4 (Negar o ruído com `NOT`): Negação do ruído por descritor
 
-- **Disparo:** volume da filtragem acima de `capacidade_filtragem` (`python3 -m rsl configuracao mostrar`; indicador `volume_filtragem` de `python3 -m rsl indicadores gerar`), com a recuperação das sementes da união aprovada. Na ERIC, o volume trazido pela ampliação de `STR1` ao resumo.
+- **Disparo:** volume da filtragem acima de `capacidade_filtragem` (`python3 -m rsl projeto mostrar --configuracao`; indicador `volume_filtragem` de `python3 -m rsl indicadores gerar`), com a recuperação das sementes da união aprovada. Na ERIC, o volume trazido pela ampliação de `STR1` ao resumo.
 - **Regra:** medir o degrau contra o conjunto-semente; degrau com recuperação das sementes abaixo de `limiar_recuperacao_sementes` é reprovado; a adoção exige emenda ao protocolo.
 - **Inspeção:** antes da adoção, listar e inspecionar os registros que a negação retira.
 
@@ -391,7 +391,7 @@ Substituir a 4a pelas consultas abaixo, executando cada uma sem filtro de data; 
 
 ### Sondagens registradas
 
-Uma linha por sondagem com resultado registrado vigente, no bloco de resultados de `sondagens.toml` da pasta da base (`[execucao] buscas`). O roteiro completo de uma delas, para refazê-la, sai impresso, sem gravar, por `python3 -m rsl sondagem executar eric SDn`.
+Uma linha por sondagem com resultado registrado vigente, no bloco de resultados de `sondagens.toml` da pasta da base (`[execucao] buscas`). O roteiro completo de uma delas, para refazê-la, sai impresso, sem gravar, por `python3 -m rsl buscas sondar --base eric --sondagem SDn`.
 
 | Sondagem | Objetivo | Leitura | Conclusão | Estado | Citação |
 | :--- | :--- | :--- | :--- | :--- | :--- |

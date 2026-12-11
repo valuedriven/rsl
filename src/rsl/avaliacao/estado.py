@@ -202,10 +202,10 @@ def pendencias_artefatos(ctx):
     try:
         linhas, _ = _p(ctx)
         return {"estado": "presente", "itens": linhas,
-                "origem": "pendencias mostrar", "arquivo": ""}
+                "origem": "projeto mostrar --pendencias", "arquivo": ""}
     except (DadosInvalidos, ConfiguracaoInvalida, ProtocoloInvalido, OSError) as e:
         return {"estado": "ilegível", "itens": [], "detalhe": str(e),
-                "origem": "pendencias mostrar", "arquivo": ""}
+                "origem": "projeto mostrar --pendencias", "arquivo": ""}
 
 
 def _estado_componente(c, art, execs, mets, defasados=(), sem_dado=()):
@@ -341,12 +341,12 @@ def proximo_passo(et, evid, conflito, pendencias, mets):
                              "registrada não traz o texto vigente da expressão. Reexecute a "
                              "busca antes de medir."}
         if rec.get("estado") not in ("medido",):
-            return {"sugestao": "recuperacao medir",
+            return {"sugestao": "indicadores medir --recuperacao",
                     "texto": "Refazer a recuperação das sementes: a métrica não está "
                              "medida."}
         if rec.get("limiar") is not None and rec.get("valor") is not None \
                 and rec["valor"] < rec["limiar"]:
-            return {"sugestao": "recuperacao medir",
+            return {"sugestao": "indicadores medir --recuperacao",
                     "texto": "Recuperação das sementes abaixo do limiar: revisar a "
                              "expressão e remedir."}
         if abertas:

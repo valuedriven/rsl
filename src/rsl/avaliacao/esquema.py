@@ -72,7 +72,7 @@ COMANDOS_DE_REGENERACAO = _T.regeneracao()
 C_COMANDO_ARESTA = CampoFonte(
     T_ARESTAS, "comando", "texto", OPCIONAL,
     descricao=f"só em aresta `construcao` com ação `regenerar`: o subcomando do rsl que "
-              f"regenera o destino a partir da fonte, executado por `dependencias atualizar "
+              f"regenera o destino a partir da fonte, executado por `projeto atualizar "
               f"--gravar` com `--gravar`; um de {{{', '.join(COMANDOS_DE_REGENERACAO)}}}. Fora "
               f"do conjunto, ou em outra aresta, reprova o grafo com PROTOCOLO_ILEGIVEL, "
               f"nomeando a aresta e o comando; sem ele, a aresta se regenera à mão")

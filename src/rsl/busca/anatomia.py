@@ -200,7 +200,7 @@ def roteiro(b, sigla, fonte, niveis, lidos, teto, sementes, sem_doi, motivos=Non
     submetidos = [n for n in niveis if not lidos.get(n["nivel"])]
     if submetidos:
         print("\n  Para registrar o resultado:")
-        partes = ["python3 -m rsl recuperacao diagnosticar " + sigla]
+        partes = ["python3 -m rsl indicadores diagnosticar --recuperacao " + sigla]
         for n in submetidos:
             partes.append(f"    --retorno {n['nivel']} <retorno do nível {n['nivel']}> --exportacao "
                           f"{n['nivel']} <arquivo do nível {n['nivel']}>")
@@ -444,7 +444,7 @@ def diagnosticar(b, base, retornos=(), exportacoes=(), data_hora=None, sementes=
 
 
 def cmd_diagnosticar(ctx, a):
-    b = Busca(ctx, conferir=True, force=getattr(a, "force", False))
+    b = Busca(ctx, conferir=True, force=getattr(a, "rebaixar", False))
     codigo = diagnosticar(b, a.base, a.retorno or (), a.exportacao or (), a.data_hora)
     relata_status(ctx)
     return codigo

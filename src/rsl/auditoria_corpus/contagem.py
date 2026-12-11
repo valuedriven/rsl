@@ -67,7 +67,7 @@ def _instantaneo(ctx, mapeamento):
     if erro:
         raise DadosInvalidos(erro)
     if dado is None:
-        raise Uso(f"{onde} ausente: `corpus contar --instantaneo` lê o instantâneo gravado "
+        raise Uso(f"{onde} ausente: `corpus contar --copia` lê o instantâneo gravado "
                   f"por `corpus contar --gravar`")
     _, etapas = E.le_instantaneo(dado)
     _confere_instantaneo(mapeamento, etapas, onde)
@@ -238,12 +238,12 @@ def _imprime_identificacao(ident):
 
 def cmd_contar(ctx, a=None):
     """`corpus contar`: identificação pelo registro e etapas pelo Zotero (ou pelo
-    instantâneo, com `--instantaneo`). Divergência sai REPROVADO, sem gravar."""
+    instantâneo, com `--copia`). Divergência sai REPROVADO, sem gravar."""
     como_json = bool(getattr(a, "json", False))
     gravar = bool(getattr(a, "gravar", False))
-    do_instantaneo = bool(getattr(a, "instantaneo", False))
+    do_instantaneo = bool(getattr(a, "copia", False))
     if gravar and do_instantaneo:
-        raise Uso("`--gravar` lê o Zotero e grava o instantâneo; `--instantaneo` lê o "
+        raise Uso("`--gravar` lê o Zotero e grava o instantâneo; `--copia` lê o "
                   "instantâneo e não acessa o Zotero — as duas opções se excluem")
     b = Busca(ctx, com_zotero=False)
     ident = _identificacao(b)

@@ -1,5 +1,5 @@
-"""Exibição: o resumo do que foi lido (`configuracao mostrar`) e o contrato da gramática
-(`gramatica mostrar`)."""
+"""Exibição: o resumo do que foi lido (`projeto mostrar --configuracao`) e o contrato da gramática
+(`projeto mostrar --gramatica`)."""
 
 from . import config as _config
 from . import contrato as CT

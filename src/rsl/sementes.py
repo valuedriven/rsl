@@ -1,4 +1,4 @@
-"""Cobertura lexical em dry run (`cobertura ensaiar`): o que o título, as palavras-chave e o
+"""Cobertura lexical em dry run (`termos ensaiar`): o que o título, as palavras-chave e o
 resumo de cada semente entregam às facetas.
 
 O ensaio só imprime: não grava arquivo. Para cada semente e faceta, imprime os termos da STR
@@ -14,12 +14,12 @@ Imprime também a **cobertura lexical das sementes pelas facetas âncora**, semp
 "dry run": cada âncora sozinha e a conjunção de todas, com o número e a proporção de sementes
 com ao menos um termo da STR de cada faceta exigida nos três campos e só no título, sobre
 todas as sementes. A medida é indício calculado sobre as sementes lidas do Zotero, não a
-recuperação das sementes de `recuperacao medir`, calculada nas exportações das bases, e não
+recuperação das sementes de `indicadores medir --recuperacao`, calculada nas exportações das bases, e não
 se compara ao limiar de recuperação das sementes.
 
 É ensaio, não execução: as palavras-chave são as atribuídas pela OpenAlex, e não as do autor
-nem as da base, e a base pode indexar outros campos. Quem mede é `recuperacao medir`; quem
-explica uma perda é `recuperacao diagnosticar`. O ensaio não é declaração de faceta: o
+nem as da base, e a base pode indexar outros campos. Quem mede é `indicadores medir --recuperacao`; quem
+explica uma perda é `indicadores diagnosticar --recuperacao`. O ensaio não é declaração de faceta: o
 alinhamento é juízo do pesquisador e não se copia do ensaio.
 """
 
@@ -149,7 +149,7 @@ def cobertura(d, ens):
     n = len(ens)
     L = [f"{MARCA_DRY_RUN} — sementes pelas facetas âncora (termo da STR no título, nas "
          "palavras-chave ou no resumo; é indício calculado sobre as sementes, não a "
-         "recuperação das sementes de `recuperacao medir`, e não se compara ao limiar de "
+         "recuperação das sementes de `indicadores medir --recuperacao`, e não se compara ao limiar de "
          "recuperação das sementes):"]
     for rotulo, grupos, facetas in composicoes_ancora(d):
         tres = [e for e, pf in ens if satisfaz(pf, grupos, False)]
@@ -213,7 +213,7 @@ def relata(d):
           "não do autor nem da base, e a base pode indexar outros campos. A composição "
           "ignora a proximidade e os campos que cada base indexa. A cobertura lexical "
           "(dry run) é calculada sobre as sementes do Zotero; não é a recuperação das sementes "
-          "de `recuperacao medir`, calculada nas exportações das bases, e não se compara ao "
+          "de `indicadores medir --recuperacao`, calculada nas exportações das bases, e não se compara ao "
           "limiar de recuperação das sementes."]
     return L
 

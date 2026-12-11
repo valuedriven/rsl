@@ -19,7 +19,7 @@ ESTADOS = ("ativa", "vencido", "expurgada")
 
 
 # Indicação de quem obtém a exportação do cache.
-OBTER_DO_ZOTERO = "reobter com  python3 -m rsl execucoes obter <base> <expressao>"
+OBTER_DO_ZOTERO = "reobter com  python3 -m rsl buscas obter --base <base> --expressao <expressao>"
 
 
 def exportacao(cfg, c):
@@ -324,7 +324,8 @@ def carrega_consultas(b, exigir=True):
             f"nenhuma execução com exportação registrada em `{nome_do_arquivo('execucoes')}` "
             f"das pastas das bases ({_descreve_registro(b)}).\n"
             f"  Registre a execução primeiro:\n"
-            f"  {CMD_IMPORTAR} <base> <expressao> <arquivo> --retorno <n>")
+            f"  {CMD_IMPORTAR} --base <base> --expressao <expressao> --arquivo <arquivo> "
+            f"--retorno <n> --data-hora <data-hora>")
     return dado, validas
 
 
@@ -350,7 +351,8 @@ def exige_vigentes(b, sigla, expressoes, validas):
     linhas += [f"  - {s} {e} {x} ({identificador_de.get(x, '')}): {m}"
                for s, e, x, m in achados]
     linhas.append(f"Reexecute pelo procedimento vigente ({b.config.procedimento(sigla)}) e "
-                  f"importe: {CMD_IMPORTAR} {sigla} <expressão> <arquivo> --retorno <n>")
+                  f"importe: {CMD_IMPORTAR} --base {sigla} --expressao <expressão> --arquivo <arquivo> "
+                  f"--retorno <n> --data-hora <data-hora>")
     raise Reprovado("\n".join(linhas))
 
 
@@ -390,7 +392,8 @@ def consultas_do_corpus(b):
         raise DadosInvalidos(
             f"nenhuma execução de {b.executada} (a executada) registrada em "
             f"`{nome_do_arquivo('execucoes')}` das pastas das bases: o corpus é só a "
-            f"executada.\n  {CMD_IMPORTAR} <base> {b.executada} <arquivo> --retorno <n>")
+            f"executada.\n  {CMD_IMPORTAR} --base <base> --expressao {b.executada} --arquivo "
+            f"<arquivo> --retorno <n> --data-hora <data-hora>")
     return lidas
 
 
@@ -399,7 +402,7 @@ MOTIVO_ANTERIOR = "anterior à execução mais recente"
 
 def instante(c):
     """A data e hora da execução como instante; a sem fuso recebe o fuso local, como
-    `execucoes importar` grava. Vazia ou ilegível é DADOS, nomeando a execução: ordenar por
+    `buscas importar` grava. Vazia ou ilegível é DADOS, nomeando a execução: ordenar por
     texto ou supor a ordem esconderia uma execução trocada."""
     texto = str(c.get("data_hora") or "").strip()
     try:

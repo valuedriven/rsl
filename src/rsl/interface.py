@@ -12,20 +12,17 @@ componente em exatamente uma seção da ajuda do topo. As listas são as da spec
 
 from . import tabela_de_comandos as T
 
-# Lista fechada de componentes da interface correntes, ainda com os nomes anteriores à
-# change `06-comandos-por-entidade`; a tarefa 2.1 a substitui pela lista da delta.
+# Lista fechada de componentes e ações da interface, da delta `06-comandos-por-entidade`.
 COMPONENTES = frozenset({
-    "documentos", "protocolo", "gramatica", "dados", "projeto", "pendencias", "dependencias",
-    "autoteste", "configuracao", "termos", "versoes", "strings", "catalogo", "sementes",
-    "cobertura", "recuperacao", "fidelidade", "sensibilidade", "indicadores", "base",
-    "sondagem", "execucoes", "registros", "expressoes", "filtragem", "corpus",
+    "projeto", "protocolo", "termos", "expressoes", "sementes", "buscas", "indicadores",
+    "corpus",
 })
 
 VERBOS = frozenset({
     "mostrar", "validar", "avaliar", "medir", "ensaiar", "diagnosticar", "simular", "gerar",
-    "derivar", "contar", "iniciar", "sondar", "importar", "obter", "sincronizar", "buscar",
-    "sugerir", "padronizar", "deduplicar", "complementar", "atualizar", "executar", "versoes",
-    "expurgar", "migrar",
+    "derivar", "contar", "filtrar", "iniciar", "sondar", "importar", "obter", "versionar",
+    "expurgar", "sincronizar", "buscar", "sugerir", "padronizar", "migrar", "deduplicar",
+    "complementar", "atualizar",
 })
 
 PLACEHOLDERS = frozenset({
@@ -76,11 +73,11 @@ def confere(componentes=None, comandos=None, componentes_permitidos=COMPONENTES,
         atributos = [o for o in c.opcoes if o.atributo]
         if len(atributos) > 1:
             for o in atributos:
-                if not any(o.nome in g for g in grupos):
+                if not any(o.chave in g for g in grupos):
                     problemas.append(f"atributo sem exclusividade: `{comando}` `{o.nome}`")
         for o in c.opcoes:
             d = o.declaracao
-            usos.setdefault(d.nome, []).append((d.assinatura, comando))
+            usos.setdefault(d.nome, []).append((d.assinatura, o.chave, comando))
             if d.oculta:
                 continue
             if _recebe_valor(d) and d.metavar is None:
@@ -97,13 +94,20 @@ def confere(componentes=None, comandos=None, componentes_permitidos=COMPONENTES,
     problemas += [f"componente sem ação: `{n}`" for n in sorted(nomes - vistos)]
     for nome, lista in sorted(usos.items()):
         formas = []
-        for a, _ in lista:
+        for a, _, _ in lista:
             if a not in formas:
                 formas.append(a)
-        if len(formas) > 1 and nome not in divergencias:
-            a1, c1 = lista[0]
-            _, c2 = next((a, c) for a, c in lista[1:] if a != a1)
-            problemas.append(f"mesma opção com duas declarações: `{nome}` em `{c1}` e `{c2}`")
+        if len(formas) < 2:
+            continue
+        chaves = {k for _, k, _ in lista}
+        familia = T.FORMAS_POR_NOME.get(nome, ())
+        a1, k1, c1 = lista[0]
+        a2, k2, c2 = next((a, k, c) for a, k, c in lista[1:] if a != a1)
+        if nome in divergencias:
+            continue
+        if chaves <= set(familia):
+            continue
+        problemas.append(f"mesma opção com duas declarações: `{nome}` em `{c1}` e `{c2}`")
     return problemas
 
 

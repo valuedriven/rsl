@@ -21,7 +21,7 @@ sintaxe de uma com o vocabulário suposto de outra.
 
 A cadeia é **QT → STR visual → engine → adaptador → STR por base → procedimento**. O QT é a
 fonte; a STR visual é a leitura básica do quadro, relatada pela seção das STRs de `termos
-validar` e detalhada por `strings gerar`; o engine
+validar` e detalhada por `expressoes gerar`; o engine
 deriva singular e variantes de padrão sem conhecer base; o adaptador escolhe as classes de
 derivação e aplica as capacidades declaradas em `[adaptador]`; a STR por base é o que entra
 no procedimento. O engine e a STR visual não contêm campo, filtro nem sigla de base.
@@ -39,7 +39,7 @@ da pasta que `[execucao] buscas` aponta, um por natureza, cada tabela no seu:
 - `adaptador.toml`, o que a base faz: `[[sintaxe]]`, `[[regras_de_montagem]]`, as
   **capacidades do adaptador** (`[adaptador]`) e `[prosa] notas_sintaxe`;
 - `sondagens.toml`, o roteiro das sondagens (`[[sondagens]]`); o bloco de resultados, no fim,
-  grava-o só `sondagem executar` (`sondar-base`);
+  grava-o só `buscas sondar` (`sondar-base`);
 - `estrategia.toml`, o que se decide fazer na base: critérios, declaração de cobertura,
   redução, composição, consultas de campo, subconjuntos, forma radical, curadas, execução,
   sementes, ressalvas e a `[prosa]` restante (`como_executar`, obrigatório; `variantes`,
@@ -54,7 +54,7 @@ tabela, `SEn` escrito por extenso na prosa e DOI fora do arquivo ou de semente s
 `bases` reprovam a leitura. Renumerar o arquivo de sementes não toca a fonte.
 
 O esquema, os domínios, os campos admitidos de `[prosa]` e o que reprova cada um estão em
-`python3 -m rsl gramatica mostrar`; não se repetem aqui. Os blocos de termos (strings e expressões)
+`python3 -m rsl projeto mostrar --gramatica`; não se repetem aqui. Os blocos de termos (strings e expressões)
 **não se escrevem**: o adaptador os compõe da string genérica do engine, com a flexão de número
 (seção "Flexão de número por base") e a forma declarada na fonte. Cada capacidade de `[adaptador]`
 aponta o `elemento` de `[[sintaxe]]` que a sustenta; o estado **não se escreve**: é calculado
@@ -66,10 +66,10 @@ não declarada não se aplica.
 O passo pressupõe as **fontes registradas no protocolo** (§Fontes de informação) e o
 **conjunto-semente definido** (`definir-conjunto-semente`): o procedimento lê as bases do
 protocolo e as sementes atribuídas a cada base. A ordem é sempre: STRs gravadas
-(`termos validar --gravar`; o detalhe é de `strings gerar`) → fonte → `base gerar`
+(`termos validar --gravar`; o detalhe é de `expressoes gerar`) → fonte → `buscas gerar`
 (ensaio, revisado) →
-`base gerar --gravar` → `documentos validar`. Alterar as sementes depois de gerado o
-procedimento exige regenerá-lo (`base gerar --gravar`). O procedimento editado à mão
+`buscas gerar --gravar` → `buscas validar`. Alterar as sementes depois de gerado o
+procedimento exige regenerá-lo (`buscas gerar --gravar`). O procedimento editado à mão
 reprova na conferência por igualdade; a correção é na fonte.
 
 ## O procedimento de busca é operacional
@@ -104,7 +104,7 @@ a importação dos retornos, de `executar-busca`.
 
 | Operação | Disparo | O que muda no procedimento |
 | --- | --- | --- |
-| **Procedimento novo** | base nova nas fontes do protocolo | tudo; exige a base já registrada no protocolo; começa por `python3 -m rsl base iniciar <sigla>`, e a lista de marcas `PENDENTE` da fonte criada é a lista de trabalho |
+| **Procedimento novo** | base nova nas fontes do protocolo | tudo; exige a base já registrada no protocolo; começa por `python3 -m rsl buscas iniciar <sigla>`, e a lista de marcas `PENDENTE` da fonte criada é a lista de trabalho |
 | **Propagação de emenda** | mudou vocabulário, expressão, critério ou recorte no protocolo | as seções afetadas; mudança que altere a recuperação é emenda de busca |
 | **Sintaxe nova** | documentação consultada ou sondagem registrada | `[[sintaxe]]` e o que dela depende |
 | **Auditoria** | pedido de revisão ou divergência encontrada | nada, até o pesquisador decidir; relatar |
@@ -129,7 +129,7 @@ Na ordem, e sempre a **versão corrente** — o procedimento pode ter sido edita
 desde a última leitura, e essa edição é o ponto de partida:
 
 1. `README.md` — mapa, nomes de arquivo e precedência; `[protocolo] guia` — comandos;
-   `python3 -m rsl configuracao mostrar` — limiares em uso e a origem de cada um.
+   `python3 -m rsl projeto mostrar --configuracao` — limiares em uso e a origem de cada um.
 2. O protocolo de estratégia: questão, facetas e âncoras, controle terminológico por linha e
    idioma, strings, expressões (a executada e a expressão de controle, identificadas pela composição) e as
    suas notas, critérios de elegibilidade e fontes; o conjunto-semente vem do arquivo de
@@ -187,7 +187,7 @@ número de um deles), ou formas da base declaradas; outro termo reprova a base, 
 termo. A **forma da base** é a que só esta base usa e o quadro não tem (`learner` na ERIC):
 declara-se no `adaptador.toml`, em `[[formas_da_base]]` (`faceta`, `forma`, `motivo`), entra
 nas listas como está, sem flexão, e reprova se já estiver no quadro (aí cita-se o termo do
-quadro). Motivo `PENDENTE` reprova até ser escrito. `base gerar` sincroniza as listas com o
+quadro). Motivo `PENDENTE` reprova até ser escrito. `buscas gerar` sincroniza as listas com o
 quadro e a STR: retira o termo que deixou de ser do quadro, ou da STR, e não é forma da base, e
 acrescenta à `[[radical]]` o termo da STR que ela não traz nem alcança; nunca acrescenta termo
 a subconjunto nem a forma curada. A sincronia aparece no ensaio e, com `--gravar`, reescreve só
@@ -222,7 +222,7 @@ aplica, e elemento inexistente reprova. Enquanto a capacidade não está medida 
 documentada, a estratégia não a usa — na ERIC, `vocabulario_controlado` fica sem lastro e
 todos os termos continuam livres; a base bloqueada se desbloqueia registrando a sondagem que
 sustenta a capacidade. Enquanto ela não tem resultado, a geração reprova e o procedimento não
-se produz; o roteiro dela sai por `sondagem executar <sigla> SDn` ou pela folha de sessão.
+se produz; o roteiro dela sai por `buscas sondar --base <sigla> --sondagem SDn` ou pela folha de sessão.
 
 **Composição.** `[composicao]` declara as aspas (em todo termo ou só na locução), a
 proximidade entre as âncoras e se a disjunção de grupos vai na mesma consulta ou em
@@ -294,7 +294,7 @@ por idioma: `explícito` — o adaptador acrescenta a forma de número por regra
 declarada no arquivo de termos (`[protocolo] termos`), e exige a capacidade `numero` medida ou documentada no `adaptador.toml` — ou `pela
 lematização`, que exige o elemento de `lematizacao` medido, isto é, com resultado registrado
 de leitura de medição (a situação e a citação são calculadas), para aquele idioma; sem isso,
-`documentos validar` reprova a base. A flexão de número é a classe
+`buscas validar` reprova a base. A flexão de número é a classe
 `morfologia` de `[cobertura] derivacoes`, aplicada pelo adaptador; o engine não a produz, e o
 pesquisador não declara a forma termo a termo. O singular e as variantes de padrão são classes
 distintas (`singular` e `padrao`), derivadas antes do adaptador.
@@ -326,7 +326,7 @@ porque vale para todas as bases: no termo, com `contagem`, `formas` e `origem` n
 (`educação` não contável decide `educação básica`, `educação superior` e as demais). A
 precedência é termo → palavra → regra; o ensaio mostra a origem de cada forma (`termo`,
 `palavra <p>` ou `regra`). Contagem por termo igual à da palavra é redundante, e várias
-locuções com a mesma palavra e a mesma contagem pedem a palavra: `documentos validar` relata
+locuções com a mesma palavra e a mesma contagem pedem a palavra: `protocolo validar --termos` relata
 os dois casos, sem reprovar.
 
 Três contagens:
@@ -382,7 +382,7 @@ efeito delas apareça na recuperação das sementes da execução seguinte.
 ## Forma: o que a gramática exige
 
 O esquema da fonte, os domínios, os campos admitidos de `[prosa]` e o esqueleto do procedimento
-gerado estão em `python3 -m rsl gramatica mostrar`, e o leitor reprova o que sair deles.
+gerado estão em `python3 -m rsl projeto mostrar --gramatica`, e o leitor reprova o que sair deles.
 Antes de escrever uma fonte, ler ali o que se exige; não copiar a forma de outra fonte como
 se fosse o contrato.
 
@@ -444,4 +444,4 @@ cobertura de campo: `avaliar-busca`. Sementes: `definir-conjunto-semente`. Crit�
 `definir-criterios-de-elegibilidade`.
 Emenda: `registrar-decisao`. Nomes de arquivo deste projeto estão
 no `README.md` (Mapa); comandos, em `[protocolo] guia`; bases, no protocolo; limiares em
-uso, em `python3 -m rsl configuracao mostrar`. Não se repetem aqui.
+uso, em `python3 -m rsl projeto mostrar --configuracao`. Não se repetem aqui.

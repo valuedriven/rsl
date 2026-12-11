@@ -449,21 +449,21 @@ MEDIDAS = {
 
 # Comando que executa cada verificação, para o achado nomear a evidência que o sustenta.
 COMANDOS = {
-    "documento_coerente": "documentos validar",
-    "dados_coerentes": "dados validar",
-    "estrutura_str": "documentos validar",
-    "coerencia_expressoes": "documentos validar",
-    "procedimento_igual_geracao": "documentos validar",
-    "engine_autoteste": "autoteste executar",
-    "recuperacao_sementes": "recuperacao medir",
-    "fidelidade": "fidelidade medir",
-    "sensibilidade": "sensibilidade medir",
+    "documento_coerente": "protocolo validar",
+    "dados_coerentes": "corpus validar",
+    "estrutura_str": "protocolo validar",
+    "coerencia_expressoes": "protocolo validar",
+    "procedimento_igual_geracao": "buscas validar",
+    "engine_autoteste": "projeto validar",
+    "recuperacao_sementes": "indicadores medir",
+    "fidelidade": "indicadores medir",
+    "sensibilidade": "indicadores medir",
     "calibracao": "indicadores gerar",
-    "cobertura_campo": "documentos validar",
+    "cobertura_campo": "buscas validar",
     "controle_terminologico": "termos validar",
-    "sintaxe_medida": "sondagem executar",
-    "coerencia_expressoes_estado": "documentos validar",
-    "contagens_busca": "expressoes derivar",
+    "sintaxe_medida": "buscas sondar",
+    "coerencia_expressoes_estado": "protocolo validar",
+    "contagens_busca": "expressoes contar",
 }
 
 

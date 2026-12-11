@@ -129,36 +129,36 @@ def atribuicao(ctx, g):
 def comando_da_aresta(ctx, g):
     dado = tomllib.loads(ctx.texto_avaliacao)
     alvo = next(a for a in dado["arestas"] if a["de"] == "ADP" and a["para"] == "PROC")
-    alvo["comando"] = "execucoes importar"
+    alvo["comando"] = "buscas importar"
     cod, texto = _quieto(lambda: RUB.le_dado(dado))
     g.testa("comando fora do conjunto reprova o grafo com PROTOCOLO_ILEGIVEL, nomeando a "
             "aresta e o comando",
-            cod == P and "ADP → PROC" in texto and "execucoes importar" in texto,
+            cod == P and "ADP → PROC" in texto and "buscas importar" in texto,
             f"{cod} {texto[-160:]}")
     with _trocada(RUB, "comando_fora", lambda a: None):
         cod2, _ = _quieto(lambda: RUB.le_dado(dado))
     g.testa("com a recusa do comando desligada, o caso falharia", cod2 != P, f"{cod2}")
     alvo.pop("comando")
     manual = next(a for a in dado["arestas"] if a["tipo"] == "manual")
-    manual["comando"] = "strings gerar"
+    manual["comando"] = "expressoes gerar"
     cod, texto = _quieto(lambda: RUB.le_dado(dado))
     g.testa("comando em aresta manual reprova com PROTOCOLO_ILEGIVEL",
             cod == P and f"{manual['de']} → {manual['para']}" in texto, f"{cod} {texto[-120:]}")
     manual.pop("comando")
     remedir = next(a for a in dado["arestas"] if a["de"] == "EXEC" and a["para"] == "MET")
-    remedir["comando"] = "base gerar"
+    remedir["comando"] = "buscas gerar"
     cod, texto = _quieto(lambda: RUB.le_dado(dado))
     g.testa("comando em aresta `remedir` (EXEC → MET) reprova com PROTOCOLO_ILEGIVEL, "
             "nomeando a aresta e o comando",
-            cod == P and "EXEC → MET" in texto and "base gerar" in texto,
+            cod == P and "EXEC → MET" in texto and "buscas gerar" in texto,
             f"{cod} {texto[-160:]}")
     remedir.pop("comando")
     cod, texto = _quieto(lambda: RUB.le_dado(dado))
     g.testa("o grafo corrente, com os comandos declarados, é lido",
             not isinstance(cod, Saida) or cod != P, texto[-120:])
     g.testa("a gramática declara o conjunto fechado dos comandos",
-            set(AE.COMANDOS_DE_REGENERACAO) == {"strings gerar", "base gerar",
-                                                "catalogo gerar"})
+            set(AE.COMANDOS_DE_REGENERACAO) == {"expressoes gerar", "buscas gerar",
+                                                "projeto gerar"})
 
 
 def atualizar(ctx, g):
@@ -189,13 +189,13 @@ def atualizar(ctx, g):
                                           recarrega=lambda: estado["ctx"]))
 
     cod, out = roda(False)
-    g.testa(f"ensaio: lista QT{n} → STR{n} com `strings gerar`, e nenhum comando é "
+    g.testa(f"ensaio: lista QT{n} → STR{n} com `expressoes gerar`, e nenhum comando é "
             f"executado", cod == Saida.OK and f"QT{n} → STR{n}" in out
-            and "strings gerar" in out and not executados and "nada foi gravado" in out,
+            and "expressoes gerar" in out and not executados and "nada foi gravado" in out,
             f"{cod} {executados} {out[-200:]}")
     cod, out = roda(True)
-    g.testa("regeneração em cadeia: executa `strings gerar` uma vez, confere a aresta e "
-            "termina com OK", cod == Saida.OK and executados == ["strings gerar"]
+    g.testa("regeneração em cadeia: executa `expressoes gerar` uma vez, confere a aresta e "
+            "termina com OK", cod == Saida.OK and executados == ["expressoes gerar"]
             and f"QT{n} → STR{n}" in out and "PARADA" not in out,
             f"{cod} {executados} {out[-300:]}")
     g.testa("regeneração em cadeia: lista `EXEC → MET` como `remedir`, pendente, e não o "

@@ -89,7 +89,7 @@ def contrato():
                   "grupo: não é fonte configurável, e o leitor dela foi retirado quando a "
                   "migração para os arquivos TOML terminou.")
     linhas.append(f"O {PROCEDIMENTO} de cada base ({E.arquivo('procedimento')}, na pasta da "
-                  f"base) não tem grupo: é saída de `python3 -m rsl base gerar`, "
+                  f"base) não tem grupo: é saída de `python3 -m rsl buscas gerar`, "
                   f"gerado da fonte, do protocolo e do arquivo de sementes; edita-se a fonte. "
                   f"Categorias mínimas de [[sintaxe]]: {', '.join(E.CATEGORIAS)}.")
     linhas.append("Níveis: exigido — ausente ou fora da forma, PROTOCOLO_ILEGIVEL; opcional — "

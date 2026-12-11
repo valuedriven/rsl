@@ -5,8 +5,8 @@ correspondentes" e "Termos sinônimos ou relacionados" do QT dessa faceta, nos i
 cabeçalho, menos os subsumidos por outro termo da mesma STR. A STR é transformação básica do
 quadro para validação visual, e não string executável (LINHAS_CT). O quadro é a fonte; a
 tabela "Strings de busca por faceta" do protocolo é saída de geração, regravada por
-`termos validar --gravar` (o `strings gerar --gravar` continua como reparo manual) e conferida
-por `documentos validar`.
+`termos validar --gravar` (o `expressoes gerar --gravar` continua como reparo manual) e conferida
+por `protocolo validar`.
 
 Subsunção (D2): `a` subsume `b` quando as palavras de `a` aparecem, contíguas e na mesma
 ordem, em `b`, com a mesma grafia — acento e hífen inclusive, sem flexão. A regra é
@@ -114,7 +114,7 @@ def diferencas(d):
 
 
 def duplicidade(termo, vezes):
-    """A mensagem única da duplicidade, usada pela geração e por `documentos validar`."""
+    """A mensagem única da duplicidade, usada pela geração e por `protocolo validar`."""
     return f"{termo!r} em DUPLICIDADE: {vezes} ocorrências na STR; a STR gerada o traz uma vez"
 
 
@@ -162,14 +162,14 @@ def problemas_atribuicao(d):
 
 
 def problemas_str(d):
-    """Problemas de STR divergente da esperada, para `documentos validar`."""
+    """Problemas de STR divergente da esperada, para `protocolo validar`."""
     saida = []
     for fid, dif in sorted(diferencas(d).items()):
         sid = d["strings"][fid]["id"]
         if dif["ordem"]:
             saida.append(f"{sid}: mesmos termos da STR gerada, em ordem diferente da do "
                          f"quadro; corrigir com `termos validar --gravar` (detalhe em "
-                         f"`strings gerar`)")
+                         f"`expressoes gerar`)")
             continue
         partes = [duplicidade(t, n) for t, n in dif["duplicados"].items()]
         if dif["retirar"]:
@@ -184,7 +184,7 @@ def problemas_str(d):
             partes.append(f"a menos: {', '.join(repr(t) for t in dif['acrescentar'])}")
         saida.append(f"{sid}: difere da STR gerada do quadro de {fid} — "
                      f"{'; '.join(partes)}; corrigir com `termos validar --gravar` "
-                     f"(detalhe em `strings gerar`)")
+                     f"(detalhe em `expressoes gerar`)")
     return saida
 
 

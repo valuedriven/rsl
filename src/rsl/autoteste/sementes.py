@@ -327,7 +327,7 @@ def ensaio(ctx, g):
             varias[-1][0] == conj and varias[-1][1] == [[ids[0]], [ids[1]]], f"{varias[-1]}")
     g.testa("cobertura lexical distingue-se da recuperação das sementes e não se compara ao "
             "limiar",
-            "não a recuperação das sementes de `recuperacao medir`" in texto
+            "não a recuperação das sementes de `indicadores medir --recuperacao`" in texto
             and "não se compara ao limiar" in texto, texto[-700:])
 
     def retrato():
@@ -337,16 +337,16 @@ def ensaio(ctx, g):
     antes = retrato()
     with contextlib.redirect_stdout(io.StringIO()):
         cod, msgs = resultado(lambda: S.cmd_ensaiar(ctx))
-    g.testa("`cobertura ensaiar` não cria nem altera arquivo do projeto",
+    g.testa("`termos ensaiar` não cria nem altera arquivo do projeto",
             cod == Saida.OK and retrato() == antes, f"{cod.name} {msgs[:1]}")
 
     from ..__main__ import _parser                                  # noqa: PLC0415
     _, grupos_ = _parser()
-    sub_ = next(x for x in grupos_["cobertura"]._actions if x.choices)
+    sub_ = next(x for x in grupos_["termos"]._actions if x.choices)
     ajuda = " ".join(sub_.choices["ensaiar"].format_help().split())
-    g.testa("a ajuda de `cobertura ensaiar` nomeia a cobertura lexical e a distinção",
+    g.testa("a ajuda de `termos ensaiar` nomeia a cobertura lexical e a distinção",
             "cobertura lexical" in ajuda and "recuperação das sementes" in ajuda
-            and "`recuperacao medir`" in ajuda and "não grava arquivo" in ajuda,
+            and "`indicadores medir --recuperacao`" in ajuda and "não grava arquivo" in ajuda,
             ajuda[:300])
 
 

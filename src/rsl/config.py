@@ -123,7 +123,7 @@ RETIRADAS = {
                        "do protocolo (parâmetro estrutural, sem padrão)" + _RETIRAR,
     "expressoes": f"executada e {C.EXPRESSAO_CONTROLE} são identificadas pela composição das expressões "
                   "do protocolo; o cabeçalho da tabela é forma e vem da gramática "
-                  "(`python3 -m rsl gramatica mostrar`)" + _RETIRAR,
+                  "(`python3 -m rsl projeto mostrar --gramatica`)" + _RETIRAR,
     "padroes.limiar_aderencia": "renomeada para `limiar_recuperacao_sementes`; renomeá-la, "
                                 "mantendo o valor",
     "padroes.capacidade_triagem": "renomeada para `capacidade_filtragem`; renomeá-la, "
@@ -149,7 +149,7 @@ RETIRADAS = {
     "execucao.registro": _REGISTRO_NA_PASTA,
     "dados.sondagens": "o resultado de sondagem fica no bloco de resultados do "
                        "`sondagens.toml` da pasta da base (`[execucao] buscas`), gravado "
-                       "por `sondagem executar`; não há arquivo de sondagens na pasta de "
+                       "por `buscas sondar`; não há arquivo de sondagens na pasta de "
                        "execução" + _RETIRAR,
     "zotero.biblioteca": "renomeada para `[zotero] seeds_library`; renomeá-la, mantendo o "
                          "valor",
@@ -167,7 +167,7 @@ RETIRADAS = {
                                     "e a resposta bruta não é versionada" + _RETIRAR,
     "saidas.aderencia": "a planilha de aderência foi retirada: a indexação declarada é o "
                         "campo `bases` do arquivo de sementes, a recuperação se calcula com "
-                        "`recuperacao medir` e o ensaio seco é `cobertura ensaiar`" + _RETIRAR,
+                        "`indicadores medir --recuperacao` e o ensaio seco é `termos ensaiar`" + _RETIRAR,
     # Primeiro a chave, depois a seção: o caso mais provável é o config.toml antigo, com a
     # lista de colunas; a mensagem nomeia as duas chaves que substituem o formato antigo.
     "planilha.campos_validacao": "a lista de colunas do formato antigo foi retirada: o "
@@ -217,7 +217,7 @@ MARCADORES = {"execucao.buscas": "{sigla}",
 # Os arquivos do protocolo de busca: todo subcomando depende deles, e por isso a carga os
 # confere, um a um, nomeando a chave e o caminho.
 ARQUIVOS_DO_PROTOCOLO = tuple(f"protocolo.{c}" for c in CHAVES_DO_PROTOCOLO)
-# Documentos cuja ausência a carga recusa; os demais, `documentos validar` reprova.
+# Documentos cuja ausência a carga recusa; os demais, `projeto validar --configuracao` reprova.
 NA_CARGA = ARQUIVOS_DO_PROTOCOLO
 
 
@@ -250,7 +250,7 @@ def documentos():
     """Chaves de documento: as folhas de `[protocolo]`, `[gestao]` e `[gestao.plano]`, sem a
     `pasta` de cada entidade nem os padrões com marcador, que não são um arquivo. Cada uma
     tem a ausência conferida na carga
-    (`NA_CARGA`) ou em `documentos validar`, e em nenhum outro lugar."""
+    (`NA_CARGA`) ou em `projeto validar --configuracao`, e em nenhum outro lugar."""
     return [c for secao in ("protocolo", "gestao") for c in folhas(secao)
             if c not in MARCADORES and not c.endswith(".pasta")]
 
@@ -264,7 +264,7 @@ def rotulo(chave):
 
 def ausente(cfg, chave):
     """Mensagem do documento da chave que aponta arquivo ou pasta ausente, nomeando a chave e
-    o caminho; None quando existe. A mesma forma na carga e em `documentos validar`."""
+    o caminho; None quando existe. A mesma forma na carga e em `projeto validar --configuracao`."""
     if cfg.caminho(chave).exists():
         return None
     return (f"`{rotulo(chave)}` aponta {cfg.valor(chave)!r}, que não existe; corrigir o "
@@ -596,7 +596,7 @@ class Configuracao:
         return f"{self.busca(sigla)}/{arquivo(papel)}"
 
     def procedimento(self, sigla):
-        """O procedimento de busca de uma base (saída de `base gerar`): o
+        """O procedimento de busca de uma base (saída de `buscas gerar`): o
         `procedimento.md` da pasta da base, relativo à raiz."""
         return self.arquivo_da_base(sigla, "procedimento")
 

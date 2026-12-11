@@ -2,7 +2,7 @@
 
 Cada base tem a sua pasta (`[execucao] buscas`, padrão com `{sigla}`), fechada, com arquivos
 de nome fixo: três TOML de esquema fechado, que se editam e formam a fonte do procedimento de
-busca, cada um com uma natureza; o procedimento, SAÍDA de `base gerar`, sem gramática de
+busca, cada um com uma natureza; o procedimento, SAÍDA de `buscas gerar`, sem gramática de
 leitura; e, depois da primeira execução importada, o `execucoes.toml`, escrito só pelo fluxo
 de execução. O `sondagens.toml` guarda o roteiro editado e, no bloco do fim, os resultados
 registrados. Nenhum valor de base entra aqui: só a forma.
@@ -25,7 +25,7 @@ from ..dominio.revocacao import CATEGORIAS
 # ======================================================== fonte do procedimento de busca
 # Cada base tem a sua pasta (`[execucao] buscas`, padrão com `{sigla}`), fechada, com
 # arquivos de nome fixo: três TOML de esquema fechado, que se editam e formam a fonte do
-# procedimento de busca, cada um com uma natureza; o procedimento, SAÍDA de `base gerar`,
+# procedimento de busca, cada um com uma natureza; o procedimento, SAÍDA de `buscas gerar`,
 # sem gramática de leitura; e, depois da primeira execução importada, o `execucoes.toml`,
 # escrito só pelo fluxo de execução. A prosa fica na tabela `[prosa]` de cada arquivo.
 # Nenhum valor de base entra aqui: só a forma.
@@ -39,7 +39,7 @@ ARQUIVOS_DA_PASTA = {
                                     "montagem, capacidades e as notas de sintaxe"),
     "sondagens": ("sondagens.toml", "os roteiros das sondagens (editados) e, no bloco "
                                     "delimitado do fim, os resultados registrados (gravados "
-                                    "só por `sondagem executar`)"),
+                                    "só por `buscas sondar`)"),
     "estrategia": ("estrategia.toml", "o que se decide fazer na base: critérios, cobertura, "
                                       "redução, composição, consultas de campo, "
                                       "subconjuntos, radical, curadas, execução, sementes, "
@@ -75,10 +75,10 @@ ARQUIVO_DA_TABELA = {
     "curadas": "estrategia", "sementes": "estrategia", "variantes": "estrategia",
     "execucoes": "execucoes",
 }
-# Bloco de resultados registrados no fim do `sondagens.toml`: só `sondagem executar` o
-# grava, e o trecho anterior ao marcador de início (o roteiro) se preserva byte a byte.
-BLOCO_RESULTADOS_INICIO = ("# >>> resultados registrados — gravado por `sondagem "
-                           "executar`; não editar")
+# Bloco de resultados registrados no fim do `sondagens.toml`: só `buscas sondar` o grava (o
+# marcador não cita comando), e o trecho anterior ao marcador de início (o roteiro) se
+# preserva byte a byte.
+BLOCO_RESULTADOS_INICIO = "# >>> resultados registrados; não editar"
 BLOCO_RESULTADOS_FIM = "# <<< fim dos resultados registrados"
 TABELA_RESULTADOS = "resultados"
 
@@ -372,7 +372,7 @@ CampoFonte(T_SONDAGENS, "passos", "lista de textos")
 CampoFonte(T_SONDAGENS, "observar", "lista de textos")
 T_SONDAGENS.retirados["evidencia"] = (
     "o roteiro não pede evidência a guardar em arquivo: o que se registra é o resultado, por "
-    "`sondagem executar`, e o que observar (mensagem visível, exportação) vai em `observar`")
+    "`buscas sondar`, e o que observar (mensagem visível, exportação) vai em `observar`")
 CampoFonte(T_SONDAGENS, "depende_de", "lista de textos", OPCIONAL)
 T_SOND_CONSULTAS = TabelaFonte("fonte.sondagens.consultas", F, "sondagens.consultas",
                                multipla=True, pai=T_SONDAGENS,
@@ -458,7 +458,7 @@ CampoFonte(T_SOND_LEITURAS, "relacao", "texto", OPCIONAL,
                      "ordem) e inteiros não negativos, com os operadores "
                      f"{{{', '.join(OPERADORES_RELACAO)}}}, encadeadas e separadas por "
                      "vírgula (ex.: \"0 < R2 < R1 <= R3, 0 < R4 <= R3\"); com ela em toda "
-                     "leitura não inconclusiva, `sondagem executar` calcula a leitura. Proibida na "
+                     "leitura não inconclusiva, `buscas sondar` calcula a leitura. Proibida na "
                      "leitura inconclusiva; consulta inexistente, operador fora do conjunto ou "
                      "texto ilegível reprova a base")
 CampoFonte(T_SOND_LEITURAS, "conferir", "texto", OPCIONAL,
@@ -537,7 +537,7 @@ FR_PASTA_FECHADA = FrasePadrao(
     r".*", exigencia=OPCIONAL,
     descricao="arquivo ou subpasta estranha na pasta da base reprova a base, e entrada da "
               "pasta das bases que não é sigla do protocolo reprova, nomeando o caminho "
-              "(documentos validar)")
+              "(buscas validar)")
 F_CITACAO = FrasePadrao(
     "fonte.citacao_execucao", F, None,
     "BDn/<id>  (no texto, `(BDn/<id>)`) em toda menção ao registro das execuções ou ao "
@@ -546,7 +546,7 @@ F_CITACAO = FrasePadrao(
     descricao="menção ao arquivo sem a citação, ou citação com BDn de outra base ou com id "
               "ausente do seu arquivo, reprova a base: id na forma de resultado de sondagem "
               f"resolve só no bloco de resultados do {arquivo('sondagens')} da base, e outro, "
-              "só em `execucoes` do registro das execuções (python3 -m rsl dados validar)")
+              "só em `execucoes` do registro das execuções (python3 -m rsl buscas validar)")
 
 # Esqueleto e texto fixo do procedimento gerado (saída; não tem leitura).
 ESQUELETO = {
@@ -584,14 +584,14 @@ ESQUELETO = {
 # pelo nome e o comando que exibe o valor; regra fixa de cada classe.
 CLASSE_TEXTO = {"contingencia": "Contingência", "revocacao": "Revocação",
                 "precisao": "Precisão", "medicao": "Medição"}
-_MOSTRAR = "`python3 -m rsl configuracao mostrar`"
+_MOSTRAR = "`python3 -m rsl projeto mostrar --configuracao`"
 DISPARO_TEXTO = {
     "recusa_interface": "a interface recusa a consulta.",
     "teto_retorno": "o retorno excede o teto de exibição ou de exportação da base (§1).",
     "recuperacao_sementes": f"recuperação das sementes da união abaixo de "
                             f"`limiar_recuperacao_sementes` ({_MOSTRAR}), com o volume da "
                             f"filtragem dentro de `capacidade_filtragem`.",
-    "anatomia_da_perda": f"a anatomia da perda (`python3 -m rsl recuperacao diagnosticar`) "
+    "anatomia_da_perda": f"a anatomia da perda (`python3 -m rsl indicadores diagnosticar --recuperacao`) "
                          f"atribui a perda de sementes ao que este degrau ajusta, com a "
                          f"recuperação abaixo de `limiar_recuperacao_sementes` ({_MOSTRAR}).",
     "volume": f"volume da filtragem acima de `capacidade_filtragem` ({_MOSTRAR}; indicador "
@@ -615,30 +615,30 @@ NEGACAO = re.compile(r"\bNOT\b")
 # As sete seções de nível 2 do procedimento, na ordem.
 SECOES_DO_PROCEDIMENTO = tuple(ESQUELETO[f"s{n}"] for n in range(1, 8))
 TEXTO_FIXO = {
-    "aviso": "<!-- Gerado por `python3 -m rsl base gerar {sigla} --gravar` a partir "
+    "aviso": "<!-- Gerado por `python3 -m rsl buscas gerar --base {sigla} --gravar` a partir "
              "da pasta da base (`[execucao] buscas`: adaptador.toml, sondagens.toml e "
              "estrategia.toml), do protocolo "
-             "e do arquivo de sementes. Não editar: a edição à mão reprova em `documentos "
+             "e do arquivo de sementes. Não editar: a edição à mão reprova em `buscas "
              "validar`. -->",
     "s3_intro": "`STRn` é o identificador do protocolo e `#n` o número da string na "
                 "composição. Mapa das facetas: {mapa}.",
     "s3_declaracao": "Declarada em `estrategia.toml` da pasta da base (`[execucao] buscas`), `[cobertura]`; conferida por `python3 -m "
-                     "rsl documentos validar`.",
+                     "rsl buscas validar`.",
     "s3_reducao": "**Redução desta base.**",
     "s7_registradas": "Uma linha por sondagem com resultado registrado vigente, no bloco de "
                       "resultados de `sondagens.toml` da pasta da base (`[execucao] buscas`). O roteiro completo de uma delas, para "
-                      "refazê-la, sai impresso, sem gravar, por `python3 -m rsl sondagem executar "
-                      "{sigla} SDn`.",
+                      "refazê-la, sai impresso, sem gravar, por `python3 -m rsl buscas sondar "
+                      "--base {sigla} --sondagem SDn`.",
     "s7_seguranca": "Uma consulta por vez, sem nova tentativa automática; parar diante de "
                     "captcha, aviso de atividade atípica ou bloqueio, e registrar com "
-                    "`python3 -m rsl sondagem executar {sigla} SDn --retorno …`.",
+                    "`python3 -m rsl buscas sondar --base {sigla} --sondagem SDn --retorno …`.",
     "s7_nenhuma": "Nenhuma sondagem declarada em `sondagens.toml` da pasta da base (`[execucao] buscas`).",
     "fidelidade": "- **Fidelidade:** divergência acima de `divergencia_fidelidade` "
-                  "(`python3 -m rsl configuracao mostrar`) entre {expressoes} executadas e "
+                  "(`python3 -m rsl projeto mostrar --configuracao`) entre {expressoes} executadas e "
                   "derivadas reprova a derivação.",
     "sensibilidade": "- **Sensibilidade:** fração elegível de `{controle} \\ {executada}` abaixo "
                      "do limite inferior da faixa `sensibilidade` (`python3 -m rsl "
-                     "configuracao mostrar`) mantém {executada}; acima do superior, leva à "
+                     "projeto mostrar --configuracao`) mantém {executada}; acima do superior, leva à "
                      "reconsideração, com emenda.",
     "retorno_zero": "- **Retorno zero:** {executada} = 0 ou {controle} = 0 é defeito de "
                     "execução até prova em contrário; contagem derivada próxima de zero "
@@ -646,11 +646,11 @@ TEXTO_FIXO = {
     "s5_intro": "Esperadas nesta base, conforme o protocolo. Estado de conferência e "
                 "indexação declarada (`bases`) no arquivo de sementes "
                 "(`[protocolo] sementes`); recuperação medida por "
-                "`python3 -m rsl recuperacao medir`.",
+                "`python3 -m rsl indicadores medir --recuperacao`.",
     "s5_procedimento": "**Procedimento.** *Etapa 1:* buscar o título entre aspas, sem "
                        "recorte temporal e sem as expressões; semente não indexada sai do "
                        "denominador e se registra no campo `bases` do arquivo de sementes. "
-                       "*Etapa 2:* `recuperacao medir` procura a semente na exportação de "
+                       "*Etapa 2:* `indicadores medir --recuperacao` procura a semente na exportação de "
                        "{executada} pelo DOI e pelo título, sem reexecutar a busca.",
     "s6_orientacao": "Orientação geral do protocolo: {geral}. Ordem pela escada de ajuste e "
                      "regra de decisão do protocolo (\"{subsecao}\"); a ordem de declaração "
@@ -661,7 +661,7 @@ TEXTO_FIXO = {
     "s6_negacao": "- **Inspeção:** antes da adoção, listar e inspecionar os registros que a "
                   "negação retira.",
     "s5_limiar": "**Limiar de recuperação das sementes** "
-                 "(`limiar_recuperacao_sementes`, `python3 -m rsl configuracao mostrar`), "
+                 "(`limiar_recuperacao_sementes`, `python3 -m rsl projeto mostrar --configuracao`), "
                  "sobre a união das bases. A recuperação por base indica qual base e qual "
                  "faceta falharam.",
 }
@@ -677,11 +677,11 @@ ESTATUTO_FRASE = {PAPEL_EXECUTADA: "Executada e exportada nesta base.",
                   "derivada": "Derivada localmente — não executar."}
 ESTATUTO_PAPEL = {PAPEL_EXECUTADA: "(executada)", PAPEL_CONTROLE: f"({EXPRESSAO_CONTROLE} de sensibilidade)"}
 
-# Modelos textuais de `base iniciar`, um por arquivo editável da pasta: a biblioteca
+# Modelos textuais de `buscas iniciar`, um por arquivo editável da pasta: a biblioteca
 # padrão lê TOML e não o escreve. `{...}` é preenchido com o derivável; o resto vem com a marca
 # PENDENTE.
 _CABECALHO_INICIO = '''# {natureza} de {nome} ({bd}): `{arquivo}` da pasta da base, criado por
-# `python3 -m rsl base iniciar {sigla}`. Esquema: `python3 -m rsl gramatica mostrar`.
+# `python3 -m rsl buscas iniciar --base {sigla}`. Esquema: `python3 -m rsl projeto mostrar --gramatica`.
 # Toda marca "{pendente}" é trabalho a fazer: a base fica reprovada até não restar nenhuma.
 '''
 MODELOS_INICIO = {
@@ -693,7 +693,7 @@ MODELOS_INICIO = {
 {capacidades}''',
     "sondagens": _CABECALHO_INICIO + '''
 # Roteiro das sondagens: uma tabela [[sondagens]] por sondagem, com consultas e leituras. Os
-# resultados registrados vêm, no fim, no bloco gravado só por `sondagem executar`.
+# resultados registrados vêm, no fim, no bloco gravado só por `buscas sondar`.
 ''',
     "estrategia": _CABECALHO_INICIO + '''
 ressalvas = []
@@ -722,7 +722,7 @@ como_executar = "{pendente}"
 # Variantes previstas (opcional): uma tabela [[variantes]] por variante, com `titulo`,
 # `classe` (contingencia, revocacao, precisao, medicao), `degrau` da escada do protocolo (só
 # em revocacao e precisao), `disparo` da classe, `nota_disparo` e `forma`, sem título. A §6
-# as ordena pela escada; `python3 -m rsl gramatica mostrar` dá o contrato.
+# as ordena pela escada; `python3 -m rsl projeto mostrar --gramatica` dá o contrato.
 ''',
 }
 NATUREZA_INICIO = {"adaptador": "Sintaxe e capacidades", "sondagens": "Sondagens",
@@ -733,7 +733,7 @@ NATUREZA_INICIO = {"adaptador": "Sintaxe e capacidades", "sondagens": "Sondagens
 # ======================================================= resultado de sondagem registrado
 R = SONDAGEM
 # Forma do `id` de resultado de sondagem: `sd<n>-<data>`. O sufixo `-<k>` só existe nos
-# migrados do arquivo misto, enumerados e congelados: `sondagem executar` não o gera, e
+# migrados do arquivo misto, enumerados e congelados: `buscas sondar` não o gera, e
 # nenhum se acrescenta. Roteia a citação `BDn/<id>`: nessa forma, resolve só no bloco de
 # resultados do `sondagens.toml` da base; fora dela, só no registro das execuções, cujo `id`
 # não pode tê-la.
@@ -762,7 +762,7 @@ M_BLOCO_FIM = Marcador("bloco_resultados_fim", R, None, BLOCO_RESULTADOS_FIM,
 T_RES_SONDAGEM = TabelaFonte(f"{arquivo('sondagens')}.resultados", R, TABELA_RESULTADOS,
                              multipla=True, minimo=0,
                              descricao="só entre os marcadores do bloco, gravado por "
-                                       "`sondagem executar`; fora do bloco reprova com "
+                                       "`buscas sondar`; fora do bloco reprova com "
                                        "DADOS; uma por sondagem, e a repetida reprova")
 CampoFonte(T_RES_SONDAGEM, "id", "texto",
            descricao=f"forma {FORMA_ID_RES_SONDAGEM}; fora dela reprova, e a citação nessa "
@@ -780,18 +780,18 @@ LEITURA_CALCULADA, LEITURA_DECLARADA = "calculada", "declarada"
 CampoFonte(T_RES_SONDAGEM, "leitura_origem", "texto", OPCIONAL,
            dominio=(LEITURA_CALCULADA, LEITURA_DECLARADA),
            descricao="se a leitura foi calculada pela `relacao` das leituras do roteiro ou "
-                     "declarada por `--leitura`; gravada por `sondagem executar` e coberta pelo "
+                     "declarada por `--leitura`; gravada por `buscas sondar` e coberta pelo "
                      "selo; ausente só nos resultados registrados antes do campo")
 CampoFonte(T_RES_SONDAGEM, "exportacao", "tabela", OPCIONAL,
            descricao="exportação usada na sondagem, em `[temporarios] pasta`, fora do "
                      "controle de versão: {arquivo, sha256, registros, com_titulo, com_resumo, "
-                     "com_palavras_chave, com_doi}, calculados por `sondagem executar "
+                     "com_palavras_chave, com_doi}, calculados por `buscas sondar "
                      "--exportacao`; com o arquivo presente e SHA-256 diferente, reprova")
 T_RES_SONDAGEM.retirados["evidencia"] = (
     "o resultado registrado é a evidência da sondagem, sem arquivo de transcrição; a "
     "exportação, se houver, vai em `exportacao`")
 CampoFonte(T_RES_SONDAGEM, "observacao", "texto",
-           descricao="gravada por `sondagem executar`, vazia quando não há observação")
+           descricao="gravada por `buscas sondar`, vazia quando não há observação")
 CampoFonte(T_RES_SONDAGEM, "selo", "texto",
            descricao="SHA-256 da serialização canônica (JSON com chaves ordenadas, sem "
                      "espaços, UTF-8) dos demais campos, calculado por `sondagem "

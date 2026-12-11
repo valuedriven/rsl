@@ -27,12 +27,12 @@ Nos documentos, os comandos aparecem como `python3 -m rsl …`, com `src/` no ca
 importação. A configuração é `config.toml`, na raiz; a variável de ambiente `RSL_CONFIG`
 aponta outro arquivo, para ensaio e autoteste. O que cada chave significa está nos
 comentários do próprio `config.toml`; a forma que o leitor exige do protocolo, dos procedimentos de busca e
-do arquivo de sementes, do guia de procedimentos, em `python3 -m rsl gramatica mostrar`; o
+do arquivo de sementes, do guia de procedimentos, em `python3 -m rsl projeto mostrar --gramatica`; o
 valor em uso de cada parâmetro e a
-sua origem, em `python3 -m rsl configuracao mostrar`. O que cada subcomando faz e aceita está na sua ajuda (`-h`) e,
+sua origem, em `python3 -m rsl projeto mostrar --configuracao`. O que cada subcomando faz e aceita está na sua ajuda (`-h`) e,
 como contrato, em `openspec/specs/`; a ordem de uso, no guia de procedimentos (`[protocolo] guia`).
 
-A bateria de provas é `python3 -m rsl autoteste executar`: por padrão ela lista só as falhas,
+A bateria de provas é `python3 -m rsl projeto validar --autoteste`: por padrão ela lista só as falhas,
 os casos não executados e o resumo por grupo; `--detalhado` lista também cada caso aprovado,
 `--grupo CHAVE` roda só uma área de desenvolvimento e, sem falha, termina PARCIAL, e `--tempo`
 relata o custo de cada grupo e o total.
@@ -97,10 +97,10 @@ versões da coleção. Só o que mudou é baixado, e o marcador `<arquivo>.versa
 biblioteca, coleção, via, versão de cada item e a data da leitura e da verificação; uma mudança
 em outra coleção reaproveita a cópia sem baixar. Os subcomandos de análise que usam cópias de
 execução aceitam `--force`, que as baixa de novo mesmo com elas atualizadas; `--force` não
-baixa nem regrava o instantâneo das sementes. `execucoes importar` grava a cópia baixada da coleção com
-marcador, em vez da exportação da base, e `execucoes obter` recompõe o cache pela mesma via.
+baixa nem regrava o instantâneo das sementes. `buscas importar` grava a cópia baixada da coleção com
+marcador, em vez da exportação da base, e `buscas obter` recompõe o cache pela mesma via.
 
-`registros complementar` preenche no item do Zotero os campos vazios de resumo, palavras-chave e
+`corpus complementar` preenche no item do Zotero os campos vazios de resumo, palavras-chave e
 idioma (lista de `[metadados] campos` ou de `--campos`), com fonte externa só para o campo
 vazio: OpenAlex para os três, e Crossref para o resumo que continuar vazio. Cada campo
 gravado deixa no `Extra` a linha `rsl-complemento: <campo> <fonte> <AAAA-MM-DD>`. O alvo é
@@ -116,16 +116,16 @@ concorre como as demais, e a leitura confere o `estado` gravado com o cálculo. 
 no grupo mais recente deixa o par **sem versão ativa**: nenhuma execução anterior é reativada
 e as leituras reprovam até a correção do status.
 
-`execucoes versoes [BASE] [EXPRESSAO] [--gravar]` mostra o plano por par e as divergências
+`buscas versionar [--base B] [--expressao E] [--gravar]` mostra o plano por par e as divergências
 entre o `estado` gravado e o calculado. Com `--gravar`, materializa o estado, recusa o par sem
 versão ativa (REPROVADO, nada gravado) e move a coleção vencida para a subcoleção `obsoletas`
 da coleção das buscas, criada quando falta; a coleção da ativa encontrada em `obsoletas` volta
-à subcoleção da base. `execucoes importar` grava `estado` `ativa` e aplica a mesma
+à subcoleção da base. `buscas importar` grava `estado` `ativa` e aplica a mesma
 movimentação.
 
-A migração do registro anterior a esta regra é `execucoes versoes` (plano), conferência do
-plano pelo pesquisador e `execucoes versoes --gravar`; a leitura de `nao executado` vale
-`vencido`. `execucoes expurgar [BASE] [EXPRESSAO] [--gravar]` apaga itens e coleções das
+A migração do registro anterior a esta regra é `buscas versionar` (plano), conferência do
+plano pelo pesquisador e `buscas versionar --gravar`; a leitura de `nao executado` vale
+`vencido`. `buscas expurgar [--base B] [--expressao E] [--gravar]` apaga itens e coleções das
 versões vencidas: o item só sai quando todas as suas coleções estão no expurgo, e não está em
 `duplicatas` de execução preservada nem na coleção de sementes. Os itens vão em lotes de até
 50, antes das coleções, com a versão da biblioteca conferida a cada lote; a execução passa a
@@ -201,16 +201,16 @@ DADOS, FONTE_EXTERNA, REPROVADO, PARCIAL.
 ## Mapa
 
 O caminho de cada artefato se escreve só no `config.toml`; aqui, como em todo documento, cita-se a
-chave (`configuracao mostrar` imprime o caminho de cada uma). Os artefatos se organizam em três
+chave (`projeto mostrar --configuracao` imprime o caminho de cada uma). Os artefatos se organizam em três
 entidades versionadas, cada uma com a sua pasta fechada (`pasta`), e numa pasta de temporários
 fora do controle de versão. Artefato marcado *sob demanda* é criado quando o primeiro arquivo
 chega. A chave de documento que aponta arquivo ausente reprova: os arquivos do protocolo de busca já na
-leitura da configuração (CONFIGURACAO), os demais em `documentos validar`.
+leitura da configuração (CONFIGURACAO), os demais em `projeto validar --configuracao`.
 
 A configuração reprova a chave fora da pasta da sua entidade, a pasta versionada dentro dos
 temporários, listada no `.gitignore` ou sobreposta a outra, e o cache ou a saída fora dos
-temporários. `dados validar` reprova arquivo ou pasta, dentro da pasta de uma entidade, que não
-seja o de uma chave dela; `documentos validar` reprova o caminho escrito fora do `config.toml`,
+temporários. `projeto validar --configuracao` reprova arquivo ou pasta, dentro da pasta de uma entidade, que não
+seja o de uma chave dela; `projeto validar --configuracao` reprova o caminho escrito fora do `config.toml`,
 inclusive com marcador (`<base>`, `{base}`, `*`) e o de pasta de seção retirada.
 
 **Protocolo** (`[protocolo] pasta`): o que se decide antes de executar.
@@ -219,7 +219,7 @@ inclusive com marcador (`<base>`, `{base}`, `*`) e o de pasta de seção retirad
 | --- | --- | --- |
 | `[protocolo] questoes` | questão de revisão geral e específicas (com o parágrafo PCC) e facetas | pesquisador |
 | `[protocolo] controle_terminologico` | quadro terminológico por faceta e idioma (linhas `livre`, `descritores`, `relacionados`) e instrumentos de controle terminológico; as decisões sobre cada termo ficam em `[protocolo] termos` | pesquisador; `termos validar --gravar` e `termos padronizar --gravar`, a partir das consultas |
-| `[protocolo] expressoes` | strings de busca por faceta, expressões, notas operacionais e parâmetros de qualidade da busca; fonte única dos parâmetros que declara | pesquisador; `strings gerar --gravar`, a partir do quadro terminológico |
+| `[protocolo] expressoes` | strings de busca por faceta, expressões, notas operacionais e parâmetros de qualidade da busca; fonte única dos parâmetros que declara | pesquisador; `expressoes gerar --gravar`, a partir do quadro terminológico |
 | `[protocolo] criterios` | critérios de elegibilidade | pesquisador |
 | `[protocolo] revocacao` | objetivos da pesquisa, nível de revocação e escada de ajuste | pesquisador |
 | `[protocolo] fontes` | bases de dados (ordem e via de acesso), acervos especiais e pessoais e regras do conjunto-semente | pesquisador |
@@ -227,20 +227,20 @@ inclusive com marcador (`<base>`, `{base}`, `*`) e o de pasta de seção retirad
 | `[protocolo] instrumentos` | instrumentos, ferramentas e extração dos dados | pesquisador |
 | `[protocolo] analise` | protocolo de análise: parâmetros de análise dos artefatos (cobertura conceitual, granularidade, formalização, avaliação, limitações), síntese dos resultados, busca retrospectiva e rastreabilidade; fonte da análise de conteúdo (M4/E1) | pesquisador; a skill `analisar-conteudo-dos-estudos` aplica |
 | `[protocolo] geral` | informações gerais: tópicos preliminares, delimitação do assunto e objeto | pesquisador |
-| `[protocolo] guia` | guia de procedimentos: módulos, etapas e passos, com fonte, script, skill e apoio; fonte do catálogo de apoio, que fica no bloco gerado no fim do arquivo | pesquisador e agente, a pedido; o bloco gerado, `catalogo gerar --gravar` |
+| `[protocolo] guia` | guia de procedimentos: módulos, etapas e passos, com fonte, script, skill e apoio; fonte do catálogo de apoio, que fica no bloco gerado no fim do arquivo | pesquisador e agente, a pedido; o bloco gerado, `projeto gerar --catalogo --gravar` |
 | `[protocolo] sementes` | conjunto-semente, uma tabela `[[sementes]]` por estudo, com o controle e o juízo do pesquisador; os dados de cada semente ficam no Zotero, ligados pelo DOI | pesquisador; nenhum subcomando grava |
 | `[protocolo] glossario` | glossário das métricas da busca: pergunta, conjunto, numerador, denominador, cálculo, parâmetro e consequência de cada uma, e os procedimentos que as alimentam; sem valor medido nem valor de limiar | pesquisador e agente, a pedido; nenhum subcomando lê nem grava |
 | `[protocolo] termos` | arquivo de termos: uma tabela `[[termos]]` por termo do quadro, com a decisão do pesquisador (`recusa_padronizacao`, `termo_adotado`, `aceite_ReT`, `equivale`, `nota_escopo`) e a contagem de número (`contagem`, `formas`, `origem`); e tabelas `[[palavras]]` com a contagem da palavra principal de uma locução (em `en`, a última palavra; em `pt` e `es`, a primeira) | pesquisador e agente, a pedido; `termos validar --gravar` só acrescenta a tabela do termo novo e retira a do termo que saiu do quadro, sem reescrever o resto |
 
 A contagem de número se decide no termo, na palavra principal ou pela regra do idioma, nessa
-precedência; o ensaio de `base gerar` mostra a origem de cada forma. Contagem por termo igual à
+precedência; o ensaio de `buscas gerar` mostra a origem de cada forma. Contagem por termo igual à
 da sua palavra é redundante, e várias locuções com a mesma palavra e a mesma contagem são
-palavra candidata: as duas se relatam em `documentos validar`, sem reprovar. `aceite_ReT` do
+palavra candidata: as duas se relatam em `protocolo validar --termos`, sem reprovar. `aceite_ReT` do
 termo consultado sem sugestões vale como aceito e não se grava.
 
 **Relato** (`[relato] pasta`): as saídas finais da revisão, geradas, versionadas e não editadas à mão.
 `[relato] protocolo` é o protocolo de busca legível, montado por `protocolo gerar --gravar` só a partir
-dos arquivos TOML de `[protocolo]`; `documentos validar` reprova o gerado defasado. Corrige-se o TOML
+dos arquivos TOML de `[protocolo]`; `protocolo validar` reprova o gerado defasado. Corrige-se o TOML
 e regenera-se, nunca o gerado.
 
 **Gestão** (`[gestao] pasta`): o plano e o acompanhamento da revisão.
@@ -250,20 +250,20 @@ e regenera-se, nunca o gerado.
 | `[gestao.plano]` (`introducao`, `escopo`, `cronograma`, `recursos`, `custos`, `qualidade`, `riscos`, `uso_ia`) | plano, um arquivo por seção de primeiro nível: contexto, objetivos e base metodológica na introdução, e as demais seções com os títulos e a numeração do modelo | pesquisador |
 | `[gestao] decisoes` | registro das decisões arquiteturais, inclusive emendas | pesquisador; agente, a pedido |
 | `[gestao] pendencias` | ações ainda a executar, `PDnn` | pesquisador; agente, a pedido |
-| `[gestao] avaliacao` | rubrica e grafo do projeto; o componente de artefato cita a `chave`; esquema em `gramatica mostrar` | pesquisador; nenhum subcomando grava |
+| `[gestao] avaliacao` | rubrica e grafo do projeto; o componente de artefato cita a `chave`; esquema em `projeto mostrar --gramatica` | pesquisador; nenhum subcomando grava |
 
 **Execução** (`[execucao] pasta`): o que se registra ao executar e o juízo sobre os resultados.
 
 | Chave | O que contém | Quem escreve |
 | --- | --- | --- |
-| `[execucao] buscas` | pasta de cada base (o padrão traz `{sigla}`), fechada, com quatro arquivos de nome fixo e, depois da primeira execução importada, `execucoes.toml`; esquema em `gramatica mostrar` | ver os arquivos abaixo; base nova começa por `base iniciar`, que cria os três editáveis |
+| `[execucao] buscas` | pasta de cada base (o padrão traz `{sigla}`), fechada, com quatro arquivos de nome fixo e, depois da primeira execução importada, `execucoes.toml`; esquema em `projeto mostrar --gramatica` | ver os arquivos abaixo; base nova começa por `buscas iniciar`, que cria os três editáveis |
 | `adaptador.toml`, na pasta da base | o que a base faz: sintaxe, regras de montagem, capacidades do adaptador e `[[formas_da_base]]` (forma que só esta base usa, fora do quadro, com faceta e motivo); situação e estado são calculados, não se escrevem | pesquisador e agente, a pedido; `termos migrar --gravar` acrescenta formas da base com motivo a preencher |
-| `sondagens.toml`, na pasta da base | roteiros das sondagens (`[[sondagens]]`) e, no bloco delimitado do fim, os resultados registrados, com selo | roteiro: pesquisador e agente, a pedido; bloco de resultados: só `sondagem executar` |
-| `estrategia.toml`, na pasta da base | o que se decide fazer na base: critérios, cobertura (`plural`, `teto`, classes de derivação), consultas, execução, variantes previstas (`[[variantes]]`, por classe e degrau da escada do protocolo) e ressalvas; os termos de `[[radical]]`, `[[subconjuntos]]` e `[[reducao]]` são termos do quadro da faceta ou formas da base declaradas | pesquisador e agente, a pedido; `base gerar --gravar` sincroniza essas listas com o quadro e a STR, só nos trechos afetados |
-| `procedimento.md`, na pasta da base | procedimento de busca da base, em sete seções; saída de geração, não se edita à mão | `base gerar --gravar` |
-| `execucoes.toml`, na pasta da base — *sob demanda* | execuções da base, em TOML (`[[execucoes]]`, com a consulta em string literal, sem escape): por execução, identificador, expressão, texto completo, filtros, data e hora, retorno, registros lidos, coleção do Zotero e `estado` (`ativa`, `vencido` ou `expurgada`); ausente enquanto a base não tem execução | `execucoes importar`, `execucoes versoes --gravar`, `execucoes expurgar --gravar` e `registros deduplicar --gravar`; o registro central antigo se migra com `scripts/migra_registro_por_base.py` |
+| `sondagens.toml`, na pasta da base | roteiros das sondagens (`[[sondagens]]`) e, no bloco delimitado do fim, os resultados registrados, com selo | roteiro: pesquisador e agente, a pedido; bloco de resultados: só `buscas sondar` |
+| `estrategia.toml`, na pasta da base | o que se decide fazer na base: critérios, cobertura (`plural`, `teto`, classes de derivação), consultas, execução, variantes previstas (`[[variantes]]`, por classe e degrau da escada do protocolo) e ressalvas; os termos de `[[radical]]`, `[[subconjuntos]]` e `[[reducao]]` são termos do quadro da faceta ou formas da base declaradas | pesquisador e agente, a pedido; `buscas gerar --gravar` sincroniza essas listas com o quadro e a STR, só nos trechos afetados |
+| `procedimento.md`, na pasta da base | procedimento de busca da base, em sete seções; saída de geração, não se edita à mão | `buscas gerar --gravar` |
+| `execucoes.toml`, na pasta da base — *sob demanda* | execuções da base, em TOML (`[[execucoes]]`, com a consulta em string literal, sem escape): por execução, identificador, expressão, texto completo, filtros, data e hora, retorno, registros lidos, coleção do Zotero e `estado` (`ativa`, `vencido` ou `expurgada`); ausente enquanto a base não tem execução | `buscas importar`, `buscas versionar --gravar`, `buscas expurgar --gravar` e `corpus deduplicar --gravar`; o registro central antigo se migra com `scripts/migra_registro_por_base.py` |
 | `[execucao] consultas` — *sob demanda* | registro de consultas aos tesauros: uma tabela `[[termos]]` por termo do quadro, só com a identificação e os campos do script (data, origem, termos localizados, recomendação, termo recomendado) | `termos validar --gravar`, `termos padronizar --gravar` e `termos buscar --gravar`; no termo interrompido por fonte externa, o pesquisador, com `origem_da_consulta = "manual"` |
-| `[execucao] sensibilidade` — *sob demanda* | amostra da expressão de controle a classificar, uma por base (`[[amostra]]`, com `doi`, `ano`, `titulo`, `palavras_chave` e o nome do arquivo da visão de leitura em `resumo`, calculados; `facetas` com a lista dos termos reconhecidos no casamento local, uma faceta por linha; `elegivel` — vazio, `yes` ou `no` — e `nota` do pesquisador); a regravação preserva o que já está preenchido | `sensibilidade medir`; pesquisador classifica |
+| `[execucao] sensibilidade` — *sob demanda* | amostra da expressão de controle a classificar, uma por base (`[[amostra]]`, com `doi`, `ano`, `titulo`, `palavras_chave` e o nome do arquivo da visão de leitura em `resumo`, calculados; `facetas` com a lista dos termos reconhecidos no casamento local, uma faceta por linha; `elegivel` — vazio, `yes` ou `no` — e `nota` do pesquisador); a regravação preserva o que já está preenchido | `indicadores medir --sensibilidade`; pesquisador classifica |
 | `[execucao] mapeamento_zotero` — *sob demanda* | etapas posteriores à identificação, no Zotero (TOML): por etapa entre `triagem_titulo_resumo`, `texto_completo` e `incluidos`, uma coleção ou uma etiqueta; o arquivo pode faltar, e sem etapa mapeada `corpus contar` relata só a identificação | pesquisador |
 | `[execucao] instantaneo_prisma` — *sob demanda* | instantâneo das chaves por etapa (TOML): a origem e as chaves ordenadas de cada etapa mapeada, com a data e hora; permite repetir as contagens sem o Zotero e não guarda contagem | `corpus contar --gravar` |
 
@@ -273,20 +273,20 @@ das fontes externas e o que se regenera. Num clone, ausentes.
 | Chave | Natureza | O que contém | Quem escreve |
 | --- | --- | --- | --- |
 | `[temporarios] pasta` | saída e cache | também o manifesto da consulta manual dos termos (`consulta_manual_termos_<AAAAMMDD-HHMMSS>.md`: a requisição interrompida e as restantes, com termo, faceta, idioma, instrumento, tarefa e URL; passivo) e as exportações usadas nas sondagens (`sondagens/<sigla>/`, identificadas pelo SHA-256 no resultado registrado) | `termos buscar --gravar`, só na falha de fonte externa; pesquisador, ao exportar |
-| `[temporarios] execucoes` | cache | cópia de cada execução baixada da coleção do Zotero, por base e identificador, com o marcador `.versao.json` ao lado; conferida em dois níveis e recomposta por `execucoes obter` | `execucoes importar`; `execucoes obter` |
+| `[temporarios] execucoes` | cache | cópia de cada execução baixada da coleção do Zotero, por base e identificador, com o marcador `.versao.json` ao lado; conferida em dois níveis e recomposta por `buscas obter` | `buscas importar`; `buscas obter` |
 | `[temporarios] zotero` | cache | instantâneo da coleção de sementes, lido só com `--copia` e sem conferência de versão, com marcador `.versao.json` ao lado | `sementes sincronizar --gravar` |
-| `[temporarios] metadados` | cache | respostas brutas da OpenAlex e do Crossref por semente, nomeadas pelo DOI | `sementes sincronizar`; `registros complementar` |
-| `[temporarios] restauracao` | cache | pontos de restauração do alvo, gravados antes da primeira escrita de `sementes sincronizar --gravar` e de `registros complementar --gravar` | os mesmos |
-| `[saidas] registros` | saída | registros com pertinência e marcas, inclusive a marca `duplicata_de` da primeira passagem | `registros derivar` |
-| `[saidas] contagens` | saída | contagens por base e expressão | `expressoes derivar` |
-| `[saidas] ordem_filtragem` | saída | ordem da 1ª filtragem | `filtragem derivar` |
-| `[saidas] fidelidade` | saída | divergências entre derivação e execução direta, por base e expressão | `fidelidade medir` |
+| `[temporarios] metadados` | cache | respostas brutas da OpenAlex e do Crossref por semente, nomeadas pelo DOI | `sementes sincronizar`; `corpus complementar` |
+| `[temporarios] restauracao` | cache | pontos de restauração do alvo, gravados antes da primeira escrita de `sementes sincronizar --gravar` e de `corpus complementar --gravar` | os mesmos |
+| `[saidas] registros` | saída | registros com pertinência e marcas, inclusive a marca `duplicata_de` da primeira passagem | `corpus derivar` |
+| `[saidas] contagens` | saída | contagens por base e expressão | `expressoes contar` |
+| `[saidas] ordem_filtragem` | saída | ordem da 1ª filtragem | `corpus filtrar` |
+| `[saidas] fidelidade` | saída | divergências entre derivação e execução direta, por base e expressão | `indicadores medir --fidelidade` |
 | `[saidas] indicadores` | saída | relatório dos indicadores de qualidade da busca, por base e na união | `indicadores gerar` |
-| `[saidas] candidatos` | saída | termos candidatos da amostra classificada, com elegíveis, não elegíveis e acréscimo | `sensibilidade diagnosticar` |
-| `[saidas] leitura_sensibilidade` | saída | visão de leitura da amostra: título, ano, DOI, palavras-chave, resumo e semelhança com as sementes, na ordem de leitura; o resumo não vai ao arquivo versionado | `sensibilidade medir` |
-| `[saidas] perda` | saída | todos os registros da perda, com chave, ano, título e DOI, na ordem do título | `sensibilidade medir` |
-| `[saidas] folha_sondagens` | entrada em preparo | folha de sessão das sondagens, preenchida pelo pesquisador durante a sessão e registrada ao fim; não é registro e não se sobrescreve sem `--substituir` | `sondagem executar <sigla> --folha`; pesquisador preenche; `--lote` lê |
-| `[saidas] anatomia`, `[saidas] anatomia_consultas` | saída | anatomia da perda: causa por semente e consultas por nível | `recuperacao diagnosticar`, com os retornos |
+| `[saidas] candidatos` | saída | termos candidatos da amostra classificada, com elegíveis, não elegíveis e acréscimo | `indicadores diagnosticar --sensibilidade` |
+| `[saidas] leitura_sensibilidade` | saída | visão de leitura da amostra: título, ano, DOI, palavras-chave, resumo e semelhança com as sementes, na ordem de leitura; o resumo não vai ao arquivo versionado | `indicadores medir --sensibilidade` |
+| `[saidas] perda` | saída | todos os registros da perda, com chave, ano, título e DOI, na ordem do título | `indicadores medir --sensibilidade` |
+| `[saidas] folha_sondagens` | entrada em preparo | folha de sessão das sondagens, preenchida pelo pesquisador durante a sessão e registrada ao fim; não é registro e não se sobrescreve sem `--substituir` | `buscas sondar --base <sigla> --folha`; pesquisador preenche; `--lote` lê |
+| `[saidas] anatomia`, `[saidas] anatomia_consultas` | saída | anatomia da perda: causa por semente e consultas por nível | `indicadores diagnosticar --recuperacao`, com os retornos |
 
 Fora das entidades: `config.toml` (configuração dos scripts; pesquisador, nenhum subcomando
 grava), `src/rsl/` (pacote de execução), `openspec/specs/` (requisitos dos scripts),
@@ -304,7 +304,7 @@ este repositório.
 | `[gestao] decisoes` | só **decisões arquiteturais** da revisão — questão, escopo, critérios, método, estratégia de busca e emendas do protocolo —, em entrada curta: data, decisão, alcance e fundamento | decisão de instrumento, de ferramenta ou de redação; curadoria e manutenção de artefatos; correção de defeito; ação por fazer; resultado de consulta ou de sondagem, ainda que confirme ou derrube uma regra do procedimento de busca, quando nenhuma expressão muda; constatação de estado — que decisões anteriores já estão aplicadas, que uma etapa terminou, que nada falta —; encerramento de pendência sem decisão arquitetural nova; contagem — de termos, de sementes, de caracteres, de casos — e resultado de conferência ou de autoteste |
 | `[gestao] pendencias` | **ações ainda a executar**, e só elas, com `id`, `origem`, o que bloqueia, ação sugerida e responsável | ação concluída ou descartada; decisão; resultado de consulta |
 | `execucoes.toml` das pastas das bases | **resultados da execução das consultas** nas bases: identificador, expressão, texto, filtros, data e hora, retorno, registros lidos, coleção e `estado` de cada execução | decisão; ação por fazer |
-| bloco de resultados do `sondagens.toml` da pasta da base | **resultados das sondagens de sintaxe** — `[[resultados]]`, com selo, por `sondagem executar`: consultas, retornos, mensagem da interface, data e hora, leitura, observação e, quando há, a exportação (nome, SHA-256 e contagens); o resultado registrado é a evidência da sondagem | decisão; ação por fazer; edição à mão (o selo a reprova) |
+| bloco de resultados do `sondagens.toml` da pasta da base | **resultados das sondagens de sintaxe** — `[[resultados]]`, com selo, por `buscas sondar`: consultas, retornos, mensagem da interface, data e hora, leitura, observação e, quando há, a exportação (nome, SHA-256 e contagens); o resultado registrado é a evidência da sondagem | decisão; ação por fazer; edição à mão (o selo a reprova) |
 
 O instantâneo da coleção do Zotero (`[temporarios] zotero`) e as respostas da OpenAlex e do Crossref
 (`[temporarios] metadados`) não são registro de decisão nem de execução das buscas: são cache de
@@ -321,14 +321,14 @@ três registros os transcreve.
   a encerrou vai ao seu registro antes da exclusão: a decisão arquitetural, inclusive a de
   descartar, ao histórico, que cita o `id`; o resultado de consulta, ao registro das
   execuções, e o de sondagem, ao bloco de resultados do `sondagens.toml` da base, por
-  `sondagem executar`. Encerramento que não decide nada de
+  `buscas sondar`. Encerramento que não decide nada de
   arquitetura — a sondagem respondeu, a constatação foi feita, a ação foi executada — **não
   gera entrada no histórico**: a exclusão da pendência e o controle de versão bastam. O `id` de
   pendência excluída não se reutiliza.
 - A pendência remete à sua `origem` (fonte do procedimento de busca, protocolo, plano, comando) em vez de copiar o
   conteúdo dela.
 - O histórico **não transcreve contagem**. Número se calcula do artefato quando se precisa
-  dele (`configuracao mostrar`, `documentos validar`, `autoteste executar`), e o transcrito diverge na alteração seguinte. A
+  dele (`projeto mostrar --configuracao`, `protocolo validar`, `projeto validar --autoteste`), e o transcrito diverge na alteração seguinte. A
   entrada nomeia o que mudou — os termos, as sementes, os critérios — e o valor de
   parâmetro decidido (limiar, teto, recorte), não o tamanho do que mudou. O resultado das
   conferências vai ao relato da change ou da tarefa, não ao histórico.
@@ -343,7 +343,7 @@ três registros os transcreve.
   código.
 - O **grafo** de `[gestao] avaliacao` é o modelo legível por
   máquina do que cada componente arrasta; esta prosa continua normativa. Antes de registrar
-  uma emenda que altere componente do grafo, `dependencias mostrar COMPONENTE` lista os
+  uma emenda que altere componente do grafo, `projeto mostrar --dependencias --componente COMPONENTE` lista os
   dependentes e a ação exigida (regenerar, remedir, revisar), e a entrada do histórico cita
   os componentes e as ações, sem transcrever contagem. O risco de divergência entre a prosa
   e o grafo permanece, e fica declarado: a conferência cobre as arestas de construção, não
@@ -369,8 +369,8 @@ três registros os transcreve.
   instantâneo da coleção de sementes — não se editam à mão: altera-se a fonte (quadro
   terminológico, pasta da base, guia, Zotero) e regenera-se, na ordem que
   o guia de procedimentos (`[protocolo] guia`) dá para cada passo. Saída editada à mão ou defasada da fonte
-  reprova em `documentos validar` ou `catalogo gerar`.
-- O resultado de uma sondagem se registra só por `sondagem executar --retorno`; a situação dos
+  reprova em `protocolo validar`, `buscas validar` ou `projeto gerar --catalogo`.
+- O resultado de uma sondagem se registra só por `buscas sondar --retorno`; a situação dos
   elementos e o estado das capacidades são calculados dele.
 
 ## Convenções

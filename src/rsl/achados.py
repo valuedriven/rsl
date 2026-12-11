@@ -29,8 +29,8 @@ CMD = "python3 -m rsl"
 
 
 def _gerar(siglas):
-    return " e ".join(f"`{CMD} base gerar {s} --gravar`" for s in siglas) \
-        or f"`{CMD} base gerar <sigla> --gravar`"
+    return " e ".join(f"`{CMD} buscas gerar --base {s} --gravar`" for s in siglas) \
+        or f"`{CMD} buscas gerar --base <sigla> --gravar`"
 
 
 def _arquivo(cfg, siglas, nome):
@@ -64,7 +64,7 @@ ORIENTACAO = {
     SONDAGEM_SEM_ELEMENTO: lambda s, cfg: (
         f"sondagem sem elemento: em {_arquivo(cfg, s, 'sondagens.toml')}, listar em `elementos` os "
         f"elementos de `[[sintaxe]]` ou as regras de montagem que a sondagem apura (skill "
-        f"`sondar-base`); depois `{CMD} documentos validar`"),
+        f"`sondar-base`); depois `{CMD} buscas validar`"),
 }
 
 TIPOS = frozenset(ORIENTACAO) | SEM_ACAO

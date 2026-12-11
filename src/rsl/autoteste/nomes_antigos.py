@@ -27,13 +27,13 @@ from ..saida import Saida
 
 # {nome antigo: canônico}, como na change que os renomeou ou absorveu.
 NOMES_ANTIGOS = {
-    "conferir": "documentos validar",
-    "conferir-dados": "dados validar",
-    "gramatica": "gramatica mostrar",
-    "mostrar": "configuracao mostrar",
-    "sementes planilha": "cobertura ensaiar",
-    "aderencia planilhar": "cobertura ensaiar",
-    "busca aderencia": "recuperacao medir",
+    "conferir": "protocolo validar",
+    "conferir-dados": "corpus validar",
+    "gramatica": "projeto mostrar --gramatica",
+    "mostrar": "projeto mostrar --configuracao",
+    "sementes planilha": "termos ensaiar",
+    "aderencia planilhar": "termos ensaiar",
+    "busca aderencia": "indicadores medir --recuperacao",
     "termos controle": "termos validar",
     # Absorvidos por `termos validar` (change controle-terminologico-em-comando-unico).
     "termos sondar": "termos validar",
@@ -44,51 +44,88 @@ NOMES_ANTIGOS = {
     "sementes copiar": "sementes sincronizar",
     "sementes metadados": "sementes sincronizar",
     "sementes completar": "sementes sincronizar",
-    "busca fidelidade": "fidelidade medir",
-    "busca sensibilidade": "sensibilidade medir",
+    "busca fidelidade": "indicadores medir --fidelidade",
+    "busca sensibilidade": "indicadores medir --sensibilidade",
 }
 
 # Tabela de renomeação da change padronizar-comandos (D4): {nome antigo: canônico}. O nome
 # antigo de ação em opção é o grupo, a ação e a opção.
 PADRONIZADOS = {
-    "documentos conferir": "documentos validar",
-    "documentos gramatica": "gramatica mostrar",
-    "dados conferir": "dados validar",
+    "documentos conferir": "protocolo validar",
+    "documentos gramatica": "projeto mostrar --gramatica",
+    "dados conferir": "corpus validar",
     "projeto panorama": "projeto mostrar",
-    "projeto pendencias": "pendencias mostrar",
-    "projeto impacto": "dependencias mostrar",
-    "projeto cascata": "dependencias validar",
-    "projeto atualizar": "dependencias atualizar",
-    "projeto autoteste": "autoteste executar",
+    "projeto pendencias": "projeto mostrar --pendencias",
+    "projeto impacto": "projeto mostrar --dependencias",
+    "projeto cascata": "projeto validar --dependencias",
+    "projeto autoteste": "projeto validar --autoteste",
     "termos buscar --sugerir": "termos sugerir",
-    "termos buscar --versao": "versoes validar",
-    "busca importar": "execucoes importar",
-    "busca obter": "execucoes obter",
-    "busca deduplicar": "registros deduplicar",
-    "busca complementar": "registros complementar",
-    "busca derivar": "expressoes derivar",
+    "termos buscar --versao": "termos validar --versao",
+    "busca importar": "buscas importar",
+    "busca obter": "buscas obter",
+    "busca deduplicar": "corpus deduplicar",
+    "busca complementar": "corpus complementar",
+    "busca derivar": "expressoes contar",
     "busca indicadores": "indicadores gerar",
-    "conferencia fidelidade": "fidelidade medir",
-    "conferencia sensibilidade": "sensibilidade medir",
-    "conferencia simular": "sensibilidade diagnosticar",
-    "conferencia simular --termo": "sensibilidade simular",
+    "conferencia fidelidade": "indicadores medir --fidelidade",
+    "conferencia sensibilidade": "indicadores medir --sensibilidade",
+    "conferencia simular": "indicadores diagnosticar --sensibilidade",
+    "conferencia simular --termo": "indicadores simular --sensibilidade",
 }
 
 # Comandos da busca renomeados recusados (change superficie-da-busca) e grupo `aderencia`
 # dividido (change sondagem-restrita-as-sementes).
 BUSCA_RENOMEADOS = {
-    "procedimentos iniciar": "base iniciar",
-    "procedimentos gerar": "base gerar",
-    "sondagens registrar": "sondagem executar",
-    "busca sondar": "sondagem executar",
-    "busca registrar": "execucoes importar",
-    "aderencia ensaiar": "cobertura ensaiar",
-    "aderencia medir": "recuperacao medir",
-    "aderencia diagnosticar": "recuperacao diagnosticar",
+    "procedimentos iniciar": "buscas iniciar",
+    "procedimentos gerar": "buscas gerar",
+    "sondagens registrar": "buscas sondar",
+    "busca sondar": "buscas sondar",
+    "busca registrar": "buscas importar",
+    "aderencia ensaiar": "termos ensaiar",
+    "aderencia medir": "indicadores medir --recuperacao",
+    "aderencia diagnosticar": "indicadores diagnosticar --recuperacao",
     # Grupos renomeados pela change refatoracao-terminologica.
-    "busca iniciar": "base iniciar",
-    "busca gerar": "base gerar",
-    "triagem derivar": "filtragem derivar",
+    "busca iniciar": "buscas iniciar",
+    "busca gerar": "buscas gerar",
+    "triagem derivar": "corpus filtrar",
+}
+
+# Componentes e verbos retirados pela change 06-comandos-por-entidade, uma amostra de cada
+# grupo: cada nome sai com USO, e o canônico da tabela é aceito.
+RETIRADOS = {
+    "configuracao mostrar": "projeto mostrar --configuracao",
+    "gramatica mostrar": "projeto mostrar --gramatica",
+    "pendencias mostrar": "projeto mostrar --pendencias",
+    "dependencias mostrar": "projeto mostrar --dependencias",
+    "dependencias validar": "projeto validar --dependencias",
+    "dependencias atualizar": "projeto atualizar",
+    "autoteste executar": "projeto validar --autoteste",
+    "catalogo gerar": "projeto gerar --catalogo",
+    "documentos validar": "protocolo validar",
+    "dados validar": "corpus validar",
+    "versoes validar": "termos validar --versao",
+    "cobertura ensaiar": "termos ensaiar",
+    "strings gerar": "expressoes gerar",
+    "execucoes importar": "buscas importar",
+    "execucoes obter": "buscas obter",
+    "execucoes expurgar": "buscas expurgar",
+    "execucoes versoes": "buscas versionar",
+    "base iniciar": "buscas iniciar",
+    "base gerar": "buscas gerar",
+    "sondagem executar": "buscas sondar",
+    "recuperacao medir": "indicadores medir --recuperacao",
+    "recuperacao diagnosticar": "indicadores diagnosticar --recuperacao",
+    "fidelidade medir": "indicadores medir --fidelidade",
+    "sensibilidade medir": "indicadores medir --sensibilidade",
+    "sensibilidade diagnosticar": "indicadores diagnosticar --sensibilidade",
+    "sensibilidade simular": "indicadores simular --sensibilidade",
+    "registros deduplicar": "corpus deduplicar",
+    "registros complementar": "corpus complementar",
+    "registros derivar": "corpus derivar",
+    "filtragem derivar": "corpus filtrar",
+    "expressoes derivar": "expressoes contar",
+    "corpus contar --instantaneo": "corpus contar",
+    "indicadores gerar --force": "indicadores gerar",
 }
 
 
@@ -147,7 +184,7 @@ def _reintroduz(caminho):
 
 def casos(_ctx, g):
     ap, _ = M._parser()
-    for antigo, canonico in sorted({**BUSCA_RENOMEADOS, **PADRONIZADOS}.items()):
+    for antigo, canonico in sorted({**BUSCA_RENOMEADOS, **PADRONIZADOS, **RETIRADOS}.items()):
         cod = _codigo(ap, antigo.split())
         g.testa(f"comando renomeado: `{antigo}` sai com USO",
                 cod == int(Saida.USO), f"código {cod}")
