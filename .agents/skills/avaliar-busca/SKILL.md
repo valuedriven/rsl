@@ -10,8 +10,7 @@ importadas (`executar-busca`). São dois blocos, cada um com número, limiar e c
 declarada: a **recuperação das sementes**, portão do Módulo 3, e as **conferências da busca**
 (calibração, coerência, fidelidade, sensibilidade e fração cega). O comando
 `indicadores gerar` calcula e grava o relatório único; `recuperacao` e `conferencia` são os
-instrumentos de detalhe dos mesmos cálculos. O grupo `aderencia` deu lugar a `recuperacao`;
-o nome antigo sai com USO.
+instrumentos de detalhe dos mesmos cálculos.
 
 > **Conferir é necessário e não é suficiente.** A conferência de coerência reprovou
 > uma base ruidosamente e **aprovou outra em silêncio sob o mesmo defeito**, porque

@@ -120,7 +120,7 @@ for _linha in LINHAS_CT:
 # A decisão do pesquisador sobre o termo não fica no quadro: fica em `[protocolo] termos`.
 for _campo_retirado in ("aceite", "aceite_ReT", "recusa_padronizacao", "termo_adotado",
                         "equivale", "nota_escopo", "contagem", "formas", "origem"):
-    T_CT_QUADROS.retirados[_campo_retirado] = (
+    T_CT_QUADROS.de_outro_lugar[_campo_retirado] = (
         "a decisão sobre o termo fica em `[protocolo] termos`, e não no quadro")
 T_CT_INSTRUMENTOS = TabelaFonte(
     "controle_terminologico.instrumentos", DOC["controle_terminologico"], "instrumentos",

@@ -248,8 +248,6 @@ for _cap in CAPACIDADES:
                    "calculado da situação do elemento: medicao → medido; oficial ou "
                    "secundaria → documentado; nao_verificado e inexistente, iguais; o "
                    "adaptador aplica só medido ou documentado; declarar reprova")
-    _t.retirados["citacao"] = ("a evidência da capacidade é o elemento que a sustenta, cuja "
-                               "citação é calculada do resultado registrado")
     T_ADAPTADOR_CAPACIDADES[_cap] = _t
 
 T_REDUCAO = TabelaFonte("fonte.reducao", F, "reducao", multipla=True, exigencia=OPCIONAL,
@@ -356,8 +354,6 @@ T_SEMENTES_F = TabelaFonte("fonte.sementes", F, "sementes", multipla=True,
                                      "arquivo de sementes ou de semente sem a base reprova")
 CampoFonte(T_SEMENTES_F, "doi", "texto")
 CampoFonte(T_SEMENTES_F, "observacao", "texto")
-T_SEMENTES_F.retirados["id"] = ("a semente se cita pelo `doi`, que não muda quando o `id` "
-                                "é renumerado")
 
 T_SONDAGENS = TabelaFonte("fonte.sondagens", F, "sondagens", multipla=True,
                           exigencia=OPCIONAL, minimo=0,
@@ -370,9 +366,6 @@ CampoFonte(T_SONDAGENS, "objetivo", "texto")
 CampoFonte(T_SONDAGENS, "pre_requisitos", "lista de textos")
 CampoFonte(T_SONDAGENS, "passos", "lista de textos")
 CampoFonte(T_SONDAGENS, "observar", "lista de textos")
-T_SONDAGENS.retirados["evidencia"] = (
-    "o roteiro não pede evidência a guardar em arquivo: o que se registra é o resultado, por "
-    "`buscas sondar`, e o que observar (mensagem visível, exportação) vai em `observar`")
 CampoFonte(T_SONDAGENS, "depende_de", "lista de textos", OPCIONAL)
 T_SOND_CONSULTAS = TabelaFonte("fonte.sondagens.consultas", F, "sondagens.consultas",
                                multipla=True, pai=T_SONDAGENS,
@@ -488,8 +481,6 @@ for _nome, _posicao in _PROSA.items():
     CampoFonte(T_PROSA, _nome, "texto",
                EXIGIDO if _nome == PROSA_OBRIGATORIA else OPCIONAL,
                descricao=f"markdown de várias linhas; {_posicao}")
-T_PROSA.retirados["variantes"] = ("as variantes se declaram em `[[variantes]]`, com classe, "
-                                  "degrau, disparo e forma")
 FR_PROSA = FrasePadrao(
     "fonte.prosa.forma", F, None,
     "markdown sem título de nenhum nível, em `[prosa]` e na `forma` de `[[variantes]]`; sem a "
@@ -732,24 +723,23 @@ NATUREZA_INICIO = {"adaptador": "Sintaxe e capacidades", "sondagens": "Sondagens
 
 # ======================================================= resultado de sondagem registrado
 R = SONDAGEM
-# Forma do `id` de resultado de sondagem: `sd<n>-<data>`. O sufixo `-<k>` só existe nos
-# migrados do arquivo misto, enumerados e congelados: `buscas sondar` não o gera, e
-# nenhum se acrescenta. Roteia a citação `BDn/<id>`: nessa forma, resolve só no bloco de
+# Forma do `id` de resultado de sondagem: `sd<n>-<data>`. O sufixo `-<k>` só é aceito em
+# dois ids enumerados e congelados: `buscas sondar` não o gera, e nenhum se acrescenta. Roteia a citação `BDn/<id>`: nessa forma, resolve só no bloco de
 # resultados do `sondagens.toml` da base; fora dela, só no registro das execuções, cujo `id`
 # não pode tê-la.
 ID_RES_SONDAGEM = re.compile(r"sd\d+-\d{4}-\d{2}-\d{2}")
-IDS_MIGRADOS_COM_SUFIXO = frozenset({"sd1-2026-11-25-2", "sd8-2026-11-26-2"})
+IDS_COM_SUFIXO_ACEITOS = frozenset({"sd1-2026-11-25-2", "sd8-2026-11-26-2"})
 
 
 def e_id_de_sondagem(ident):
     """O `id` tem a forma de resultado de sondagem (citação que resolve no bloco de
-    resultados): `sd<n>-<data>`, ou um dos migrados com sufixo."""
+    resultados): `sd<n>-<data>`, ou um dos dois ids com sufixo aceitos."""
     return isinstance(ident, str) and (ID_RES_SONDAGEM.fullmatch(ident) is not None
-                                       or ident in IDS_MIGRADOS_COM_SUFIXO)
+                                       or ident in IDS_COM_SUFIXO_ACEITOS)
 
 
 FORMA_ID_RES_SONDAGEM = (f"`sd<n>-<data>` ({ID_RES_SONDAGEM.pattern}); com sufixo, só os "
-                         f"migrados {sorted(IDS_MIGRADOS_COM_SUFIXO)}")
+                         f"ids aceitos {sorted(IDS_COM_SUFIXO_ACEITOS)}")
 
 M_BLOCO_INICIO = Marcador("bloco_resultados_inicio", R, None, BLOCO_RESULTADOS_INICIO,
                           rf"^{re.escape(BLOCO_RESULTADOS_INICIO)}$", exigencia=OPCIONAL,
@@ -787,9 +777,6 @@ CampoFonte(T_RES_SONDAGEM, "exportacao", "tabela", OPCIONAL,
                      "controle de versão: {arquivo, sha256, registros, com_titulo, com_resumo, "
                      "com_palavras_chave, com_doi}, calculados por `buscas sondar "
                      "--exportacao`; com o arquivo presente e SHA-256 diferente, reprova")
-T_RES_SONDAGEM.retirados["evidencia"] = (
-    "o resultado registrado é a evidência da sondagem, sem arquivo de transcrição; a "
-    "exportação, se houver, vai em `exportacao`")
 CampoFonte(T_RES_SONDAGEM, "observacao", "texto",
            descricao="gravada por `buscas sondar`, vazia quando não há observação")
 CampoFonte(T_RES_SONDAGEM, "selo", "texto",

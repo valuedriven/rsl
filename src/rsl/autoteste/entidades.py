@@ -23,7 +23,7 @@ from .fontes import com_fonte, fonte_de
 def caminho_literal(ctx, g):
     """O caminho resolvido de uma chave, escrito em arquivo versionado, reprova nomeando
     arquivo, linha e chave; o mesmo com marcador (`<base>`, `{base}`, `*`) reprova pela chave;
-    o caminho de chave de seção retirada reprova pela chave que a substituiu; a chave citada, o
+    a chave citada, o
     `config.toml` e as changes ficam fora, e caminho fora das pastas, caminho sem chave ou
     endereço não reprovam.
     O caminho do caso não é o do projeto: a chave é apontada para um nome de ensaio."""
@@ -36,8 +36,6 @@ def caminho_literal(ctx, g):
     perda = f"{cfg.valor('saidas.pasta')}/{cfg.valor('saidas.perda')}".replace("{base}",
                                                                               "<base>")
     formas = [perda.replace("<base>", forma) for forma in ("<base>", "{base}", "*")]
-    retirada = "analise.sensibilidade".replace(".", "/")
-    amostra = f"{retirada}_<base>.toml"
     endereco = "https://exemplo.org/" + cfg.valor("relato.protocolo")
     with tempfile.TemporaryDirectory() as tmp:
         raiz = pathlib.Path(tmp)
@@ -47,16 +45,13 @@ def caminho_literal(ctx, g):
         (raiz / "b.md").write_text("ver `[protocolo] guia` para o guia\n", encoding="utf-8")
         (raiz / "m.md").write_text(
             "\n".join(f"a perda em `{forma}`" for forma in formas) + "\n", encoding="utf-8")
-        (raiz / "r.md").write_text(
-            f"a amostra em `{amostra}`\n"
-            f"e a antiga em `{retirada}.toml`\n", encoding="utf-8")
         (raiz / "n.md").write_text(
             f"código em `src/rsl/busca/`, protocolo em `{endereco}` e arquivo sem chave em "
             f"`{cfg.valor('temporarios.pasta')}/sem_chave.csv`\n", encoding="utf-8")
         (raiz / cfg.nome).write_text(f"guia = {ensaio}\n", encoding="utf-8")
         (raiz / "openspec" / "changes").mkdir(parents=True)
         (raiz / "openspec" / "changes" / "c.md").write_text(f"{ensaio}\n", encoding="utf-8")
-        arquivos = ["a.md", "b.md", "m.md", "r.md", "n.md", cfg.nome,
+        arquivos = ["a.md", "b.md", "m.md", "n.md", cfg.nome,
                     "openspec/changes/c.md"]
         achados = CO.problemas_caminho_literal(cfg, d, arquivos=arquivos)
         desligada = CO.problemas_caminho_literal(cfg, d, ligada=False, arquivos=arquivos)
@@ -68,18 +63,14 @@ def caminho_literal(ctx, g):
             "`*`), nomeando a chave da saída",
             all(any(f"m.md:{n}:" in t and "`[saidas] perda`" in t for t in textos)
                 for n in (1, 2, 3)), f"{textos}")
-    g.testa("caminho literal: o caminho de chave de seção retirada reprova com e sem marcador, "
-            "nomeando a chave que a substituiu",
-            all(any(f"r.md:{n}:" in t and "`[execucao] sensibilidade`" in t for t in textos)
-                for n in (1, 2)), f"{textos}")
     g.testa("caminho literal: a chave citada, o `config.toml` e as changes não reprovam",
             all(t.split(":")[0] not in ("b.md", cfg.nome, "openspec/changes/c.md")
                 for t in textos), f"{textos}")
     g.testa("caminho literal: caminho fora das pastas de seção, caminho sem chave e endereço "
             "com esquema não reprovam", not any(t.startswith("n.md:") for t in textos),
             f"{textos}")
-    g.testa("caminho literal: com a conferência desligada, o caminho literal, o do marcador e "
-            "o da pasta retirada passariam (os casos falhariam)", desligada == [],
+    g.testa("caminho literal: com a conferência desligada, o caminho literal e o do "
+            "marcador passariam (os casos falhariam)", desligada == [],
             f"{desligada}")
     # Chave nova: o conjunto deriva do esquema, então acrescentar a chave à cópia basta para a
     # conferência reprovar o caminho dela, sem que a conferência seja alterada.
@@ -374,91 +365,3 @@ def gravacao_dos_termos(ctx, g):
             pass
         g.testa("sem o tudo ou nada, a falha na segunda gravação deixaria o primeiro arquivo "
                 "alterado (o caso falharia)", a.read_text(encoding="utf-8") == "a novo\n")
-
-
-# --------------------------------------------------------------------- `termos migrar`
-def migracao(ctx, g):
-    """`termos migrar`: a divisão dos campos do registro anterior entre os dois arquivos, a
-    contagem das exceções de termo do quadro, a listagem do que não migra, a recusa quando o
-    destino existe e a gravação tudo ou nada. O ensaio não grava. Os arquivos anteriores ficam
-    em diretório temporário, com termos que não são os do projeto onde cabe."""
-    import types                                                    # noqa: PLC0415
-    from ..termos import migracao as M                              # noqa: PLC0415
-    from .validacao import _ctx_temp, textos_de                     # noqa: PLC0415
-    d = ctx.protocolo()
-    fid, idioma, termo = next(R.termos_do_quadro(d))
-    saiu, fora_flexao = "termo que saiu do quadro (autoteste)", "termo-fora-do-quadro"
-    with tempfile.TemporaryDirectory() as tmp:
-        raiz = pathlib.Path(tmp)
-        anterior = raiz / "validacao_anterior.toml"
-        anterior.write_text(
-            f'[[termos]]\nfaceta = "{fid}"\nidioma = "{idioma}"\ntermo = "{termo}"\n'
-            f'consultado_em = "2026-01-01T00:00:00-03:00"\n'
-            f'termos_recomendados = ["{termo} (autoteste)"]\nparecer_ReT = "ok"\n'
-            f'termo_adotado = "{termo} adotado"\nrecusa_padronizacao = "motivo do ReT"\n\n'
-            f'[[termos]]\nfaceta = "{fid}"\nidioma = "{idioma}"\ntermo = "{saiu}"\n'
-            f'consultado_em = "2026-01-01T00:00:00-03:00"\n', encoding="utf-8")
-        flexoes = raiz / "flexoes_anterior.toml"
-        flexoes.write_text(
-            f'[[excecoes]]\ntermo = "{termo}"\nidioma = "{idioma}"\ntipo = "nao_contavel"\n'
-            f'origem = "autoteste"\n\n[[excecoes]]\ntermo = "{fora_flexao}"\nidioma = "en"\n'
-            f'tipo = "nao_contavel"\norigem = "autoteste"\n', encoding="utf-8")
-        ctx_t, caminhos = _ctx_temp(ctx, raiz / "projeto", None)
-        for c in caminhos:
-            c.unlink(missing_ok=True)
-
-        def roda(gravar, cx=ctx_t):
-            a = types.SimpleNamespace(de_validacao=str(anterior), de_flexoes=str(flexoes),
-                                      gravar=gravar)
-            saida = []
-            M.cmd_migrar(cx, a, emite=saida.append)
-            return saida
-        # Ensaio: nada se grava; o que não migra é listado.
-        saida = roda(False)
-        texto = "\n".join(str(x) for x in saida)
-        g.testa("migração em ensaio: nada é gravado, e o que não migra é listado",
-                not any(c.exists() for c in caminhos)
-                and "Ensaio: nada gravado" in texto
-                and "NÃO MIGRADA: tabela do registro anterior sem termo no quadro" in texto
-                and saiu in texto
-                and "NÃO MIGRADA: exceção de flexão de termo fora do quadro" in texto
-                and fora_flexao in texto, texto[:300])
-        # Gravação: os campos se dividem entre os dois arquivos.
-        roda(True)
-        lidas = R.le(textos_de(caminhos), caminhos)
-        alvo = next((t for t in lidas if R.chave_de(t) == R.chave(fid, idioma, termo)), {})
-        consultas = (caminhos.consultas.read_text(encoding="utf-8")
-                     if caminhos.consultas.exists() else "")
-        termos = (caminhos.termos.read_text(encoding="utf-8")
-                  if caminhos.termos.exists() else "")
-        g.testa("migração: os campos do script vão ao registro de consultas, e a decisão e a "
-                "contagem, ao arquivo de termos, sem perder valor",
-                alvo.get("aceite_ReT") is True and alvo.get("termo_adotado") == f"{termo} adotado"
-                and alvo.get("recusa_padronizacao") == "motivo do ReT"
-                and alvo.get("contagem") == "nao_contavel" and alvo.get("origem") == "autoteste"
-                and alvo.get("termos_localizados") == [f"{termo} (autoteste)"]
-                and "aceite_ReT" not in consultas and "consultado_em" not in termos,
-                f"{alvo}")
-        g.testa("migração: a tabela sem termo no quadro e a exceção de termo fora do quadro "
-                "não são migradas",
-                saiu not in consultas + termos and fora_flexao not in consultas + termos)
-        g.testa("migração: os arquivos anteriores ficam no lugar",
-                anterior.exists() and flexoes.exists())
-        # O destino existe: recusa, sem alterar nada.
-        antes = [c.read_bytes() for c in caminhos]
-        saida = roda(True)
-        texto = "\n".join(str(x) for x in saida)
-        g.testa("migração com o destino já existente: recusa, e os dois arquivos ficam como "
-                "estão",
-                "REPROVADO" in texto and "o destino já existe" in texto
-                and [c.read_bytes() for c in caminhos] == antes, texto[:200])
-        existe = pathlib.Path.exists
-        pathlib.Path.exists = lambda self, **k: False if self in tuple(caminhos) \
-            else existe(self, **k)
-        try:
-            sem_recusa = "\n".join(str(x) for x in roda(False))
-        finally:
-            pathlib.Path.exists = existe
-        g.testa("sem a recusa do destino existente, a migração seguiria (o caso falharia)",
-                "o destino já existe" not in sem_recusa and "MIGRAÇÃO" in sem_recusa,
-                sem_recusa[:200])

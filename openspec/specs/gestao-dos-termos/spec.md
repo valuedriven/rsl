@@ -177,39 +177,11 @@ no quadro da faceta MUST reprovar a base, mandando citar o termo do quadro. Term
 - **WHEN** a forma radical da ERIC traz `learners`, e o `adaptador.toml` não a declara
 - **THEN** a conferência da ERIC reprova, nomeando a forma e as duas saídas
 
-### Requirement: Migração única dos arquivos de termos
-`termos migrar --de-validacao <caminho> --de-flexoes <caminho>` SHALL converter o registro da
-validação e o arquivo de exceções anteriores: os campos do script vão para o registro de
-consultas, e os do pesquisador e as exceções, para `[[termos]]` do arquivo de termos. A
-conversão SHALL preservar todo valor. Exceção de termo fora do quadro SHALL ser listada e não
-migrada. A migração SHALL também mover as formas fora do quadro das listas da `estrategia.toml`
-para `[[formas_da_base]]` do `adaptador.toml`, com o motivo extraído do rótulo da lista ou
-marcado PENDENTE. Sem `--gravar`, SHALL só exibir a conversão; com `--gravar`, gravar os
-arquivos novos de modo atômico. A migração MUST ser recusada quando um arquivo de destino já
-existe, e MUST NOT apagar os arquivos anteriores. Ao fim, SHALL listar as palavras candidatas
-(requisito "Exceção redundante e palavra candidata relatadas").
-
-#### Scenario: Migração completa
-- **WHEN** se executa `termos migrar --de-validacao <registro anterior>
-  --de-flexoes <exceções anteriores> --gravar`
-- **THEN** o arquivo de termos e o registro de consultas são criados; cada aceite, termo
-  adotado, recusa e exceção do quadro está no arquivo de termos; cada campo do script está no
-  registro de consultas; e os arquivos anteriores continuam no lugar
-
-#### Scenario: Exceção fora do quadro
-- **WHEN** o arquivo de exceções declara `practice`, en, que não está no quadro
-- **THEN** a migração lista a exceção como não migrada
-
-#### Scenario: Destino existente
-- **WHEN** o arquivo de termos já existe
-- **THEN** a migração reprova sem gravar nada, nomeando o arquivo
-
 ### Requirement: Autoteste prova a gestão dos termos
 O autoteste SHALL provar: a leitura e a reprovação do esquema; a precedência termo, palavra e
 regra, nos três idiomas; a sincronização com o quadro, com a preservação byte a byte; a
 sincronia das listas, com acréscimo só à forma radical; a reprovação da seleção defasada, da
-forma solta e da equivalência inválida; e a migração sem perda de valor, conferida campo a
-campo contra os arquivos anteriores.
+forma solta e da equivalência inválida.
 
 #### Scenario: Conferência desligada
 - **WHEN** o autoteste desliga a conferência da forma solta

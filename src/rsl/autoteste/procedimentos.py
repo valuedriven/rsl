@@ -156,11 +156,11 @@ def fonte(ctx, g):
         g.testa(f"com `{funcao}` desligada, o caso falharia: {nome} [{alvo}]",
                 not reprova(cod2, texto2), f"{cod2} — {texto2[-160:]}")
 
-    # O corte por camada foi retirado: a fonte que ainda o declara reprova como campo
-    # desconhecido, pela regra geral do esquema, e não é lida em silêncio.
-    caso("campo `camadas` na [cobertura], retirado do esquema",
-         lambda x: x["cobertura"].__setitem__("camadas", "todas"),
-         trechos=("campo desconhecido", "'camadas'"), desliga="valida_esquema")
+    # Campo fora do esquema da [cobertura]: reprova como campo desconhecido, pela regra geral
+    # do esquema, e não é lido em silêncio.
+    caso("campo fora do esquema na [cobertura]",
+         lambda x: x["cobertura"].__setitem__("campo_alheio", "x"),
+         trechos=("campo desconhecido", "'campo_alheio'"), desliga="valida_esquema")
 
     # Adaptador: capacidade desconhecida, elemento inexistente, estado transcrito.
     elemento0 = dado0["sintaxe"][0]["elemento"]
@@ -356,8 +356,6 @@ def fonte(ctx, g):
          trechos=(f"[{prosa}].{obrig}", "linha 1"), desliga=("_valida_prosa", lambda prosa, doc: prosa))
     caso("título de nível 6 em `[prosa]`", na_prosa(obrig, "Texto.\n###### Passo\n"),
          trechos=(f"[{prosa}].{obrig}", "linha 2"), desliga=("_valida_prosa", lambda prosa, doc: prosa))
-    caso("campo `variantes` em `[prosa]`, retirado", na_prosa("variantes", "Texto.\n"),
-         trechos=("campo retirado `variantes`", "[[variantes]]"), desliga="valida_esquema")
     _variantes_da_fonte(ctx, g, d, alvo, dado0, caso)
     caso("linha `- Execução:` em campo de `[prosa]`",
          na_prosa(obrig, f"{A.LINHA_EXECUCAO} única\n"),
@@ -578,9 +576,9 @@ def citacao_por_doi(ctx, g):
                 f"{esperado[:100]}")
 
     # Defeitos da citação: tabela pelo `id` e DOIs que não resolvem na base.
-    caso("tabela [[sementes]] pelo `id`",
-         lambda x: x["sementes"][0].__setitem__("id", antigo),
-         trechos=("campo retirado `id`", "se cita pelo `doi`"), desliga="valida_esquema")
+    caso("campo fora do esquema em [[sementes]]",
+         lambda x: x["sementes"][0].__setitem__("campo_alheio", "x"),
+         trechos=("campo desconhecido", "campo_alheio"), desliga="valida_esquema")
     caso("DOI ausente do arquivo de sementes",
          lambda x: x["sementes"][0].__setitem__("doi", "10.9999/autoteste.nao.existe"),
          trechos=("10.9999/autoteste.nao.existe", "não está no arquivo de sementes"),
@@ -1058,15 +1056,15 @@ def sondagens(ctx, g):
     sd = dado["sondagens"][0]
     n = len(sd["consultas"])
     T = A.TABELA_RESULTADOS
-    # Campo retirado `evidencia` no roteiro: reprova pela regra de campo desconhecido, com a
-    # mensagem do campo retirado, nomeando a sondagem.
-    com_ev = copy.deepcopy(dado)
-    com_ev["sondagens"][0]["evidencia"] = ["captura da tela de cada consulta"]
-    cod, texto = _codigo(lambda: le_fonte(com_fonte(ctx, alvo, com_ev), d, alvo))
-    g.testa(f"campo retirado `evidencia` no roteiro reprova com PROTOCOLO_ILEGIVEL, nomeando "
+    # Campo fora do esquema no roteiro: reprova pela regra de campo desconhecido, nomeando a
+    # sondagem.
+    com_alheio = copy.deepcopy(dado)
+    com_alheio["sondagens"][0]["campo_alheio"] = ["x"]
+    cod, texto = _codigo(lambda: le_fonte(com_fonte(ctx, alvo, com_alheio), d, alvo))
+    g.testa(f"campo fora do esquema no roteiro reprova com PROTOCOLO_ILEGIVEL, nomeando "
             f"{sd['id']} e o campo [{alvo}]",
-            cod == P and "campo retirado `evidencia`" in texto and f"({sd['id']})" in texto,
-            f"{cod.name} {texto[-160:]}")
+            cod == P and "campo desconhecido" in texto and "campo_alheio" in texto
+            and f"({sd['id']})" in texto, f"{cod.name} {texto[-160:]}")
     import hashlib                                                   # noqa: PLC0415
     from . import temporarios_em                                     # noqa: PLC0415
     bd = next(b["id"] for b in d["bases"] if b["sigla"] == alvo)
@@ -1084,33 +1082,19 @@ def sondagens(ctx, g):
         quando = "2026-01-01T10:00"
 
         def tenta(nome, codigo, trecho=None, **k):
-            arg = dict(retornos=[1] * n, leitura=1, data_hora=quando, evidencias=[],
+            arg = dict(retornos=[1] * n, leitura=1, data_hora=quando,
                        mensagens=[], exportacao=None)
             arg.update(k)
             antes = reg.read_text(encoding="utf-8")
             cod, texto = _codigo(lambda: registra(
                 cx, alvo, sd["id"], arg["retornos"], arg["leitura"], arg["data_hora"],
-                arg["evidencias"], mensagens=arg["mensagens"], exportacao=arg["exportacao"]))
+                mensagens=arg["mensagens"], exportacao=arg["exportacao"]))
             g.testa(f"registro recusado ({codigo.name}): {nome}", cod == codigo
                     and reg.read_text(encoding="utf-8") == antes
                     and (trecho is None or trecho in texto), f"{cod.name} {texto[-160:]}")
             reg.write_text(antes, encoding="utf-8")
             return cod
 
-        tenta("com a opção retirada `--evidencia`", U, "o resultado registrado",
-              evidencias=["data/evidencia/sondagens/x.md"])
-        # Recusa desligada: o registro com `--evidencia` passaria (o caso falharia).
-        original = SO.recusa_evidencia
-        SO.recusa_evidencia = lambda *a: None
-        try:
-            cod, texto = _codigo(lambda: registra(cx, alvo, sd["id"], [1] * n, 1, quando,
-                                                  ["x.md"]))
-        finally:
-            SO.recusa_evidencia = original
-        g.testa("com a recusa de `--evidencia` desligada, o registro com ela passa (o caso "
-                "falharia)", cod == Saida.OK and reg.read_text(encoding="utf-8") != sem_bloco,
-                f"{cod.name} {texto[-120:]}")
-        reg.write_text(sem_bloco, encoding="utf-8")
         tenta("sem data e hora", U, data_hora=None)
         tenta("retornos em número diferente das consultas", U, retornos=[1] * (n + 1))
         tenta("leitura inexistente", U, leitura=len(sd["leituras"]) + 1)
@@ -1164,8 +1148,8 @@ def sondagens(ctx, g):
                 == "No results matched your query."
                 and all("mensagem" not in c for c in cons[:n - 1])
                 and {"texto", "retorno"} <= set(cons[n - 1]), f"{cons}")
-        g.testa("o resultado registrado traz o selo, e não o campo retirado `evidencia`",
-                "evidencia" not in r[0] and r[0].get("selo") == F.selo_de(r[0]),
+        g.testa("o resultado registrado traz o selo",
+                r[0].get("selo") == F.selo_de(r[0]),
                 f"{sorted(r[0])}")
         g.testa("a saída mostra a citação e a situação calculada, sem \"mudança a aplicar\"",
                 f"{bd}/{raiz1}" in saida_r and "Situação calculada" in saida_r
@@ -1181,15 +1165,15 @@ def sondagens(ctx, g):
         ids = [x["id"] for x in le()]
         g.testa("sondagem refeita em outro dia substitui a anterior, com id novo",
                 ids == [raiz2], f"{ids}")
-        # Id migrado com sufixo: refeita na mesma data, o resultado mantém o id que a fonte
+        # Id com sufixo aceito: refeita na mesma data, o resultado mantém o id que a fonte
         # cita; em outra data, ganha o id novo.
-        migrado = sorted(A.IDS_MIGRADOS_COM_SUFIXO)[0]
-        r_ = selado(dict(le()[0], id=migrado, data_hora=quando))
+        sufixado_ac = sorted(A.IDS_COM_SUFIXO_ACEITOS)[0]
+        r_ = selado(dict(le()[0], id=sufixado_ac, data_hora=quando))
         reg.write_text(SO.texto_com_bloco(sem_bloco, [r_], "autoteste"), encoding="utf-8")
         _codigo(lambda: registra(cx, alvo, sd["id"], [1] * n, 1, quando))
         ids = [x["id"] for x in le()]
-        g.testa("refeita na mesma data mantém o id do resultado vigente, inclusive o migrado "
-                "com sufixo", ids == [migrado], f"{ids}")
+        g.testa("refeita na mesma data mantém o id do resultado vigente, inclusive o id com sufixo "
+                "com sufixo", ids == [sufixado_ac], f"{ids}")
         original = SO.id_do_registro
         SO.id_do_registro = lambda lista, sd_, q: f"{sd_.lower()}-{q.date().isoformat()}"
         try:
@@ -1197,7 +1181,7 @@ def sondagens(ctx, g):
         finally:
             SO.id_do_registro = original
         ids = [x["id"] for x in le()]
-        g.testa("sem a manutenção do id, o migrado com sufixo seria trocado (o caso falharia)",
+        g.testa("sem a manutenção do id, o id com sufixo aceito seria trocado (o caso falharia)",
                 ids == [raiz1], f"{ids}")
 
         # Roteiro preservado byte a byte: o registro sobre o arquivo corrente, com os
@@ -1241,13 +1225,6 @@ def sondagens(ctx, g):
         reg.write_text(original_texto.replace(A.BLOCO_RESULTADOS_FIM, "") if resultados0
                        else sem_bloco + A.BLOCO_RESULTADOS_INICIO + "\n", encoding="utf-8")
         tenta("bloco de resultados sem o marcador de fim", DADOS, "marcador de fim")
-        # O marcador antigo, que citava comando, não é reconhecido: só o novo delimita o bloco.
-        antigo = "# >>> resultados registrados; não editar"
-        texto_antigo = original_texto.replace(A.BLOCO_RESULTADOS_INICIO, antigo)
-        if texto_antigo == original_texto:
-            texto_antigo = sem_bloco + antigo + "\n" + A.BLOCO_RESULTADOS_FIM + "\n"
-        reg.write_text(texto_antigo, encoding="utf-8")
-        tenta("bloco com o marcador antigo", DADOS, "marcador de início")
 
         # Exportação: hash e contagens calculados do arquivo; a conferência compara o SHA-256
         # só com o arquivo presente.
@@ -1337,9 +1314,8 @@ def sondagens(ctx, g):
     def retirado(lista):
         lista[-1]["estado"] = A.SITUACAO_MEDICAO
     confere("campo `estado`, que vem do roteiro", retirado, "fora do esquema")
-    confere("campo retirado `evidencia`, nomeando o resultado e o campo",
-            lambda lista: lista[-1].update(evidencia=["data/evidencia/sondagens/x.md"]),
-            "campo retirado `evidencia`")
+    confere("campo `campo_alheio`, nomeando o resultado e o campo",
+            lambda lista: lista[-1].update(campo_alheio=["x"]), "campo_alheio")
     desligada("recusa de campo fora do esquema", SO, "campos_fora_do_esquema",
               lambda *a: [], retirado, "fora do esquema")
     confere("leitura que não é inteiro",
@@ -1398,10 +1374,10 @@ def sondagens(ctx, g):
     desligada("forma do id", A, "e_id_de_sondagem", lambda *a: True,
               lambda lista: lista[-1].update(id="EX9"), "fora da forma")
     sufixado = f"{dado_r[T][-1]['id'].split('-')[0]}-2026-01-01-7"
-    confere("id com sufixo fora dos migrados",
+    confere("id com sufixo fora dos aceitos",
             lambda lista: lista[-1].update(id=sufixado), "fora da forma")
-    nao_aceitos = [i for i in sorted(A.IDS_MIGRADOS_COM_SUFIXO) if not A.e_id_de_sondagem(i)]
-    g.testa("os ids migrados com sufixo têm a forma de resultado de sondagem",
+    nao_aceitos = [i for i in sorted(A.IDS_COM_SUFIXO_ACEITOS) if not A.e_id_de_sondagem(i)]
+    g.testa("os ids com sufixo aceitos têm a forma de resultado de sondagem",
             not nao_aceitos, f"{nao_aceitos}")
 
     # Bloco fora da forma na leitura: [[resultados]] antes do marcador reprova com DADOS.

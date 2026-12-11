@@ -7,39 +7,6 @@ integridade das citações e declara a cobertura de apoio de cada passo.
 
 ## Requirements
 
-### Requirement: Itens aninhados sob rótulo
-Os subitens de um passo SHALL usar um dos rótulos `Documento`, `Documentos`, `Script`,
-`Scripts`, `Skill`, `Skills`, `Apoio` e `Ordem`, com o mesmo significado no singular e no
-plural. Cada linha aninhada sob o rótulo que começa por `- ` SHALL ser um item dele, assim
-como o valor na linha do rótulo. Item aninhado sem rótulo acima e indentação fora dos níveis
-do subitem e do item MUST terminar com DADOS, nomeando a linha. Os rótulos `Fonte` e
-`Fontes` estão fora da gramática.
-
-#### Scenario: Skills aninhadas
-- **WHEN** um passo traz `  - Skills:` seguido de `    - \`validar-protocolo\`` e
-  `    - \`registrar-decisao\``
-- **THEN** o catálogo mostra as duas skills citadas nesse passo
-
-#### Scenario: Fonte com texto livre aninhado
-- **WHEN** um passo traz `  - Documentos:` com um item aninhado sem crase
-- **THEN** a leitura aceita o item, e ele entra nos documentos do passo
-
-#### Scenario: Singular com itens aninhados
-- **WHEN** um passo traz `  - Documento:` vazio, seguido de dois itens aninhados
-- **THEN** a leitura aceita os dois itens como documentos do passo
-
-#### Scenario: Indentação fora do nível
-- **WHEN** um passo traz `   - Scripts:`, com três espaços
-- **THEN** `projeto gerar --catalogo` termina com DADOS, nomeando a linha
-
-#### Scenario: Rótulo retirado
-- **WHEN** um passo traz `  - Skill principal: \`avaliar-busca\``
-- **THEN** `projeto gerar --catalogo` termina com DADOS, nomeando o passo e o rótulo fora da gramática
-
-#### Scenario: Rótulo Fonte retirado
-- **WHEN** um passo traz `  - Fonte: \`[gestao.plano] introducao\` §1.1`
-- **THEN** `projeto gerar --catalogo` termina com DADOS, nomeando o passo e o rótulo fora da gramática
-
 ### Requirement: Subpasso sem rótulo
 Linha no nível do subitem que não começa por rótulo SHALL ser um subpasso do passo. Começa por
 rótulo a linha cujo texto antes do primeiro `:` tem no máximo duas palavras e nenhuma crase;
@@ -313,16 +280,36 @@ código esperado quando ela está ligada.
 - **WHEN** o autoteste injeta um passo extra sem marca de adaptação
 - **THEN** o caso reprova com REPROVADO; com a conferência desligada, o caso falha
 
-### Requirement: Catálogo sem correspondência de nomes
-O catálogo MUST NOT trazer tabela de correspondência entre nomes antigos e canônicos, nem no
-bloco gravado nem na saída `--json`. A conferência MUST NOT ter regra de nome antigo:
-depois da remoção dos aliases, o catálogo não guarda lista de nomes antigos de comando, de
-skill ou de chave de configuração.
+### Requirement: Itens aninhados sob rótulo da gramática
+Os subitens de um passo SHALL usar um dos rótulos `Documento`, `Documentos`, `Script`,
+`Scripts`, `Skill`, `Skills`, `Apoio` e `Ordem`, com o mesmo significado no singular e no
+plural. Cada linha aninhada sob o rótulo que começa por `- ` SHALL ser um item dele, assim
+como o valor na linha do rótulo. Item aninhado sem rótulo acima e indentação fora dos níveis
+do subitem e do item MUST terminar com DADOS, nomeando a linha.
 
-#### Scenario: Catálogo gravado
-- **WHEN** se executa `python3 -m rsl projeto gerar --catalogo --gravar`
-- **THEN** o bloco gerado do guia não tem a seção "Correspondência de nomes"
+#### Scenario: Skills aninhadas
+- **WHEN** um passo traz `  - Skills:` seguido de `    - \`validar-protocolo\`` e
+  `    - \`registrar-decisao\``
+- **THEN** o catálogo mostra as duas skills citadas nesse passo
 
-#### Scenario: Saída JSON
-- **WHEN** se executa `python3 -m rsl projeto gerar --catalogo --json`
-- **THEN** a saída não tem o campo `correspondencia`
+#### Scenario: Fonte com texto livre aninhado
+- **WHEN** um passo traz `  - Documentos:` com um item aninhado sem crase
+- **THEN** a leitura aceita o item, e ele entra nos documentos do passo
+
+#### Scenario: Singular com itens aninhados
+- **WHEN** um passo traz `  - Documento:` vazio, seguido de dois itens aninhados
+- **THEN** a leitura aceita os dois itens como documentos do passo
+
+#### Scenario: Indentação fora do nível
+- **WHEN** um passo traz `   - Scripts:`, com três espaços
+- **THEN** `projeto gerar --catalogo` termina com DADOS, nomeando a linha
+
+#### Scenario: Rótulo fora da gramática do passo
+- **WHEN** um passo traz item aninhado com rótulo que a gramática não declara, como
+  `  - Rótulo desconhecido: \`avaliar-busca\``
+- **THEN** `projeto gerar --catalogo` termina com DADOS, nomeando o passo e o rótulo fora da gramática
+
+#### Scenario: Rótulo de referência fora da gramática do passo
+- **WHEN** um passo traz item aninhado com rótulo que a gramática não declara e valor em forma
+  de referência, como `  - Origem: \`[gestao.plano] introducao\` §1.1`
+- **THEN** `projeto gerar --catalogo` termina com DADOS, nomeando o passo e o rótulo fora da gramática

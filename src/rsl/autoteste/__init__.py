@@ -17,7 +17,7 @@ sondagem por referência, restrição às sementes, flexão dos termos,
 composição da derivação, recuperação das sementes sobre o conjunto, pré-filtro do
 casamento por termo, casamento local pelos termos da base,
 corpus da derivação, anatomia da perda, análise da sensibilidade, geração das strings, gramática do protocolo, arquivos do protocolo,
-catálogo de apoio, nomes antigos recusados e contagem dos casos não executados.
+catálogo de apoio e contagem dos casos não executados.
 
 Sem os arquivos alimentados, os casos que dependem deles não rodam: o resultado é PARCIAL,
 nunca OK.
@@ -235,7 +235,8 @@ def registro_coerente(d, extras=(), atuais=None, caminhos=None):
             t["recusa_padronizacao"] = "autoteste: proposta do quadro corrente"
     for t in tabelas:
         r = rec.get(linha_de.get(R.chave_de(t)))
-        t.update({"consultado_em": "2026-01-01T00:00:00-03:00", "aceite_ReT": True,
+        t.update({"consultado_em": "2026-01-01T00:00:00-03:00",
+                  "origem_da_consulta": R.ORIGEM_AUTOMATICA, "aceite_ReT": True,
                   "termos_localizados": [R.sugerido(t["termo_informado"], "autoteste")] if r
                   else [R.SEM_SUGESTOES]})
         if r:
@@ -257,7 +258,7 @@ def grupos():
         ("validação por componente do protocolo", "protocolo",
          protocolo.validacao_por_componente),
         ("precedência", "protocolo", protocolo.precedencia),
-        ("formas antigas do protocolo recusadas", "protocolo", protocolo.formas_antigas),
+        ("parâmetro fora do domínio recusado", "protocolo", protocolo.parametro_fora_do_dominio),
         ("configuração", "configuracao", configuracao.casos),
         ("caminho literal fora do config.toml", "configuracao", entidades.caminho_literal),
         ("dessincronia dos dois arquivos de termos", "validacao", entidades.dessincronia),
@@ -266,7 +267,6 @@ def grupos():
          entidades.formas_da_base),
         ("sincronia das listas da estratégia", "protocolo", entidades.sincronia_das_listas),
         ("gravação dos dois arquivos de termos", "validacao", entidades.gravacao_dos_termos),
-        ("migração dos arquivos anteriores", "validacao", entidades.migracao),
         ("arquivo de sementes", "sementes", sementes.casos),
         ("junção com a cópia do Zotero", "sementes", sementes.juncao),
         ("regra do et al.", "sementes", sementes.et_al),
@@ -367,7 +367,6 @@ def grupos():
         ("panorama e degradação", "avaliacao", avaliacao.panorama),
         ("panorama: resumo e falhas", "atualizacao", atualizacao.panorama_resumo_falhas),
         ("catálogo de apoio", "catalogo", catalogo.casos),
-        ("nomes antigos recusados", "nomes-antigos", nomes_antigos.casos),
         ("mensagem da recusa de uso", "nomes-antigos", nomes_antigos.mensagens_de_uso),
         ("nome do papel declarado uma vez", "nomes-antigos", nomes_antigos.papel_sem_literal),
         ("garantia por construção da interface de comando", "interface", interface.casos),

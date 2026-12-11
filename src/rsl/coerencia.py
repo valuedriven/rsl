@@ -167,7 +167,7 @@ def _ancora_de_caminho(valor):
 
 
 def _padroes_configurados(cfg, d):
-    """[(regex, chave na forma do arquivo, False, âncora)] de cada chave de caminho do
+    """[(regex, chave na forma do arquivo, âncora)] de cada chave de caminho do
     `config.toml`, com o marcador aceito na citação, derivado do esquema, sem lista própria."""
     marcas = _marcas(d)
     saida = []
@@ -180,26 +180,8 @@ def _padroes_configurados(cfg, d):
                 continue
             if chave.startswith("saidas."):
                 valor = f"{cfg.valor('saidas.pasta')}/{valor}"
-            saida.append((_padrao_de_caminho(valor, marcas), _config.rotulo(chave), False,
+            saida.append((_padrao_de_caminho(valor, marcas), _config.rotulo(chave),
                           _ancora_de_caminho(valor)))
-    return saida
-
-
-def _padroes_retirados(d):
-    """[(regex, chave que substituiu a retirada, True, âncora)] dos caminhos das seções
-    retiradas que a configuração já recusa: a chave antiga (`MUDOU`, pontos por barras)
-    seguida da base, na forma do marcador ou expandida, e da extensão do arquivo. Sem lista
-    própria: só as seções fora do esquema, e só as chaves com substituta nomeada."""
-    marcas = _marcas(d)
-    formas = _formas_do_marcador("base", marcas)
-    saida = []
-    for antiga, nova in _config.MUDOU.items():
-        if antiga.split(".", 1)[0] in _config.ESQUEMA:
-            continue
-        prefixo = re.escape(antiga.replace(".", "/"))
-        padrao = (r"(?<![\w/.-])" + prefixo + rf"(?:[_-]{formas})?\.[A-Za-z0-9]+"
-                  r"(?![\w.-])")
-        saida.append((padrao, nova, True, antiga.replace(".", "/")))
     return saida
 
 
@@ -253,24 +235,23 @@ def _presentes(texto, padroes):
         _OCORRE.clear()
     ocorre = _OCORRE.setdefault(texto, {})
     presentes = []
-    for padrao, rotulo, retirado, ancora in padroes:
+    for padrao, rotulo, ancora in padroes:
         if ancora not in ocorre:
             ocorre[ancora] = ancora in texto
         if ocorre[ancora]:
-            presentes.append((padrao, rotulo, retirado))
+            presentes.append((padrao, rotulo))
     return presentes
 
 
 def problemas_caminho_literal(cfg, d=None, ligada=True, arquivos=None):
     """Arquivo versionado que contém o caminho resolvido de uma chave de caminho do
     `config.toml`, ou o mesmo caminho com marcador (`<base>`, `{base}`, `*`), nomeando
-    arquivo, linha e a chave a citar em lugar do caminho. Caminho de seção retirada reprova
-    nomeando a chave que a substituiu. O caminho se escreve só no `config.toml`; os demais
+    arquivo, linha e a chave a citar em lugar do caminho. O caminho se escreve só no `config.toml`; os demais
     arquivos citam a chave. `arquivos` substitui a lista do git (autoteste). `ligada=False`
     desliga a regra (para o autoteste provar que o caso falha sem ela)."""
     if not ligada:
         return []
-    padroes = _padroes_configurados(cfg, d) + _padroes_retirados(d)
+    padroes = _padroes_configurados(cfg, d)
     if not padroes:
         return []
     saida = []
@@ -287,8 +268,8 @@ def problemas_caminho_literal(cfg, d=None, ligada=True, arquivos=None):
         if not presentes:
             continue
         for n, linha in enumerate(texto.splitlines(), 1):
-            achados = [(m.start(), m.end(), m.group(0), rotulo, retirado)
-                       for padrao, rotulo, retirado in presentes
+            achados = [(m.start(), m.end(), m.group(0), rotulo)
+                       for padrao, rotulo in presentes
                        for m in re.finditer(padrao, linha)]
             # O mais longo primeiro: o caminho de um arquivo prevalece sobre o da pasta que o
             # contém, e cada ocorrência se relata uma vez.
@@ -298,11 +279,10 @@ def problemas_caminho_literal(cfg, d=None, ligada=True, arquivos=None):
                 if any(inicio < f and fim > i for i, f in escolhidos):
                     continue
                 escolhidos.append((inicio, fim))
-                _, _, texto_caminho, rotulo, retirado = achado
-                origem = ("de seção retirada; citar a chave" if retirado
-                          else f"escrito fora do {cfg.nome}; citar a chave")
+                _, _, texto_caminho, rotulo = achado
                 saida.append(Problema(
-                    f"{rel}:{n}: caminho {texto_caminho!r} {origem} `{rotulo}`"))
+                    f"{rel}:{n}: caminho {texto_caminho!r} escrito fora do {cfg.nome}; "
+                    f"citar a chave `{rotulo}`"))
     return saida
 
 

@@ -214,7 +214,11 @@ def le_arquivo_sensibilidade(rel, b=None):
                                      f"{vistas[chave]})")
             vistas[chave] = onde
             confere_elegivel(item, onde)
-            facetas = item.get("facetas", {})
+            if "facetas" not in item:
+                raise DadosInvalidos(
+                    f"{onde} (chave {chave!r}): falta `facetas` (tabela; `facetas = {{}}` "
+                    f"enquanto a entrada não tem classificação)")
+            facetas = item["facetas"]
             confere_facetas(item, facetas, chave, onde, validas)
             confere_composicao(b, item, facetas, chave, onde)
             ano = item.get("ano", "")
@@ -242,17 +246,6 @@ def classificacao_anterior(rel, b=None):
     dado = le_arquivo_sensibilidade(rel, b)
     return ({x["chave"]: x for x in dado["amostra"]},
             {x["chave"]: x for x in dado["fora_da_amostra"]})
-
-
-def recusa_csv_antigo(rel):
-    """Arquivo no formato antigo, sem o TOML, é DADOS: converter antes de regravar, para a
-    classificação não se perder em silêncio."""
-    antigo = pathlib.Path(rel).with_suffix(".csv")
-    if not pathlib.Path(rel).exists() and antigo.exists():
-        raise DadosInvalidos(
-            f"{relativo(antigo)} é do formato antigo (CSV) e {pathlib.Path(rel).name} ainda "
-            f"não existe: converter a classificação para o TOML antes de regravar; nada foi "
-            f"gravado")
 
 
 def relata_descartadas(anterior, chaves_perda, onde):
@@ -616,7 +609,6 @@ def sensibilidade(b, base=None):
         # O juízo do pesquisador só se grava em `[execucao] sensibilidade`, versionada: é o único caminho
         # que o código conhece para a sensibilidade.
         rel = b.config.execucao("sensibilidade", base=sigla)
-        recusa_csv_antigo(rel)
         anterior_amostra, anterior_fora = classificacao_anterior(rel, b)
         relata_descartadas({**anterior_fora, **anterior_amostra},
                            {chave_dedup(r) for r in perdidos}, relativo(rel))

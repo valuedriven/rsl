@@ -29,40 +29,19 @@ def casos(ctx, g):
     testa("chave exigida ausente",
           valida(cfg.sem("padroes.limiar_recuperacao_sementes")),
           "padroes.limiar_recuperacao_sementes")
-    # Chave antiga do parâmetro: reprova e remete ao nome novo.
-    testa("chave antiga `padroes.limiar_aderencia` na configuração",
+    # Item antigo de cada nível reprova como desconhecido, sem recusa própria: a raiz, a seção e
+    # a chave fora do esquema. Com a chave de volta ao esquema, o caso falharia.
+    testa("seção da raiz fora do esquema (`documentos`)",
+          valida(cfg.com("documentos", {"guia": "x.md"})), ("chave ou seção desconhecida",
+                                                           "documentos"))
+    testa("seção fora do esquema (`protocolo` como texto na raiz)",
+          valida(cfg.com("protocolo", cfg.valor("protocolo.analise"))), "protocolo")
+    testa("chave fora do esquema de `[padroes]`",
           valida(cfg.com("padroes.limiar_aderencia", 0.8)),
-          ("padroes.limiar_aderencia", "limiar_recuperacao_sementes"))
-    # Chaves renomeadas pela change refatoracao-terminologica: reprovam nomeando a nova; com a
-    # recusa desligada (a chave fora de `RETIRADAS`), a mensagem deixa de nomeá-la.
-    for chave, valor, nova in (("padroes.capacidade_triagem", 2000, "capacidade_filtragem"),
-                               ("saidas.ordem_triagem", "ordem_triagem.csv",
-                                "ordem_filtragem")):
-        dado = cfg.com(chave, valor)
-        espera = (chave, nova)
-        testa(f"chave antiga `{chave}` na configuração", valida(dado), espera)
-        guardada = C.RETIRADAS
-        C.RETIRADAS = {k: v for k, v in guardada.items() if k != chave}
-        try:
-            _cod, msgs = resultado(valida(dado))
-        finally:
-            C.RETIRADAS = guardada
-        g.testa(f"com a recusa desligada, o caso falha: chave antiga `{chave}`",
-                not all(x in " ".join(msgs) for x in espera), f"{msgs[:1]}")
-    # Decomposição do protocolo de busca: a chave única `[protocolo] busca` reprova nomeando as
-    # oito que a substituem; com a recusa desligada, o caso deixa de nomeá-las.
-    oito = [f"[protocolo] {c}" for c in C.CHAVES_DO_PROTOCOLO]
-    dado = cfg.com("protocolo.busca", cfg.valor("protocolo.analise"))
-    testa("chave antiga `[protocolo] busca` nomeia as oito chaves novas", valida(dado),
-          ("protocolo.busca", *oito))
-    guardada = C.RETIRADAS
-    C.RETIRADAS = {k: v for k, v in guardada.items() if k != "protocolo.busca"}
-    try:
-        _cod, msgs = resultado(valida(dado))
-    finally:
-        C.RETIRADAS = guardada
-    g.testa("com a recusa desligada, o caso falha: chave antiga `[protocolo] busca`",
-            not all(x in " ".join(msgs) for x in ("protocolo.busca", *oito)), f"{msgs[:1]}")
+          ("chave desconhecida", "`[padroes]`", "limiar_aderencia"))
+    testa("chave fora do esquema de `[execucao]`",
+          valida(cfg.com("execucao.registro", "execucao/registro.toml")),
+          ("chave desconhecida", "`[execucao]`", "registro"))
     for chave in C.CHAVES_DO_PROTOCOLO:
         testa(f"chave `[protocolo] {chave}` ausente", valida(cfg.sem(f"protocolo.{chave}")),
               f"protocolo.{chave}")
@@ -70,35 +49,10 @@ def casos(ctx, g):
     testa("`[relato] protocolo` fora da pasta do relato",
           valida(cfg.com("relato.protocolo", cfg.valor("protocolo.geral"))),
           ("[relato] protocolo", "[relato] pasta"))
-    # Registro das execuções central: a chave retirada reprova nomeando o `execucoes.toml` da
-    # pasta da base e o script de migração; com a recusa desligada, deixa de nomeá-los.
-    dado = cfg.com("execucao.registro", "execucao/auditoria_corpus/registro_coleta.toml")
-    testa("chave `[execucao] registro` retirada", valida(dado),
-          ("execucao.registro", "execucoes.toml", "migra_registro_por_base.py"))
-    guardada = C.RETIRADAS
-    C.RETIRADAS = {k: v for k, v in guardada.items() if k != "execucao.registro"}
-    try:
-        _cod, msgs = resultado(valida(dado))
-    finally:
-        C.RETIRADAS = guardada
-    g.testa("com a recusa desligada, o caso falha: chave `[execucao] registro`",
-            not all(x in " ".join(msgs)
-                    for x in ("execucao.registro", "execucoes.toml")), f"{msgs[:1]}")
     testa("registro de consultas ausente", valida(cfg.sem("execucao.consultas")),
           "execucao.consultas")
     testa("arquivo de termos ausente", valida(cfg.sem("protocolo.termos")),
           "protocolo.termos")
-    # O resultado técnico foi absorvido pelo registro único: a chave reprova e nomeia a que o
-    # substitui. A chave e a seção do formato mais antigo também nomeiam `[execucao] consultas`.
-    testa("chave `[dados] consulta_terminologica` retirada",
-          valida(cfg.com("dados.consulta_terminologica", "data/consultas_terminologicas.json")),
-          ("dados.consulta_terminologica", "absorvido", "[execucao] consultas"))
-    testa("chave `planilha.campos_validacao` retirada",
-          valida(cfg.com("planilha", {"campos_validacao": ["status_proposto"]})),
-          "[execucao] consultas")
-    testa("seção `[planilha]` retirada",
-          valida(cfg.com("planilha", {"outra_chave": "x"})),
-          "[execucao] consultas")
     # A validação desce à seção de cada entidade: a seção ausente e a chave fora dela reprovam.
     for entidade in C.ENTIDADES:
         testa(f"seção `[{entidade}]` ausente", valida(cfg.sem(entidade)), f"`[{entidade}]`")
@@ -107,15 +61,14 @@ def casos(ctx, g):
               ("chave desconhecida", f"`[{entidade}]`"))
         testa(f"`pasta` de `[{entidade}]` ausente", valida(cfg.sem(f"{entidade}.pasta")),
               f"{entidade}.pasta")
-    # O histórico e as pendências registradas saíram (change 09): as duas chaves reprovam como
-    # qualquer chave desconhecida, sem entrada de retirada; com elas de volta ao esquema, o
-    # caso falharia.
+    # O histórico e as pendências registradas não têm chave: reprovam como qualquer chave
+    # desconhecida; com elas de volta ao esquema, o caso falharia.
     for chave in ("decisoes", "pendencias"):
         testa(f"chave `[gestao] {chave}` reprova como chave desconhecida",
               valida(cfg.com(f"gestao.{chave}", f"gestao/{chave}.json")),
               ("chave desconhecida", "`[gestao]`", chave))
-        g.testa(f"`[gestao] {chave}` fora do esquema e sem entrada de retirada",
-                chave not in C.ESQUEMA["gestao"] and f"gestao.{chave}" not in C.RETIRADAS,
+        g.testa(f"`[gestao] {chave}` fora do esquema",
+                chave not in C.ESQUEMA["gestao"],
                 f"{C.ESQUEMA['gestao']}")
     testa("padrão da pasta da base ausente",
           valida(cfg.sem("execucao.buscas")), "execucao.buscas")
@@ -124,48 +77,6 @@ def casos(ctx, g):
     testa("padrão da pasta da base sem o marcador da sigla",
           valida(cfg.com("execucao.buscas", "buscas")),
           ("execucao.buscas", C.MARCADORES["execucao.buscas"]))
-    # Chaves retiradas pela pasta por base e pela subseção dos protocolos: reprovam e remetem a
-    # `[execucao] buscas`, ao `sondagens.toml` da pasta da base ou à chave nova de
-    # `[protocolo]`. Com a recusa desligada (a chave fora de RETIRADAS), ainda
-    # reprovaria como chave desconhecida, mas sem remeter ao lugar novo: o caso falharia.
-    retiradas_pasta = [
-        ("documentos.protocolo_analise", cfg.valor("protocolo.analise"),
-         ("`documentos.protocolo_analise`", "`[protocolo] analise`")),
-        ("documentos.procedimento", "procedimentos_busca_{sigla}.md",
-         ("documentos.procedimento", "[execucao] buscas")),
-        ("documentos.procedimento_fonte", "procedimentos/{sigla}.toml",
-         ("documentos.procedimento_fonte", "[execucao] buscas")),
-        ("dados.sondagens", "sondagens.json",
-         ("dados.sondagens", "sondagens.toml")),
-        ("dados.flexoes", "flexoes.toml", ("dados.flexoes", "[protocolo] termos")),
-        ("dados.validacao", "validacao.toml", ("dados.validacao", "[execucao] consultas")),
-        ("dados.pasta", "data", ("dados.pasta", "[execucao] pasta")),
-        ("analise.pasta", "analise", ("analise.pasta", "[execucao] sensibilidade")),
-    ]
-    # `protocolo` na raiz, como texto (a forma anterior), é a seção de hoje escrita errada: a
-    # mensagem é própria, e não vem de `RETIRADAS`.
-    testa("`protocolo` na raiz como texto remete às chaves de `[protocolo]`",
-          valida(cfg.com("protocolo", cfg.valor("protocolo.analise"))),
-          ("`protocolo`", *oito))
-    for chave, valor, trechos in retiradas_pasta:
-        mutante = cfg.com(chave, valor)
-        testa(f"chave retirada `{chave}`, que remete ao lugar novo", valida(mutante), trechos)
-        guardadas = dict(C.RETIRADAS)       # restaurar o dicionário inteiro preserva a ordem
-        C.RETIRADAS.pop(chave)
-        try:
-            cod, msgs = resultado(valida(mutante))
-        finally:
-            C.RETIRADAS.clear()
-            C.RETIRADAS.update(guardadas)
-        g.testa(f"com a recusa de `{chave}` desligada, o caso falharia (não remete ao lugar "
-                f"novo)", not all(x in " ".join(msgs) for x in trechos), f"{msgs[:1]}")
-    # Chave antiga `[documentos] ficha`: reprova e remete à pasta da base.
-    antiga = cfg.com("documentos.ficha", "procedimentos_busca_{sigla}.md")
-    testa("chave antiga `[documentos] ficha`", valida(antiga), "`[execucao] buscas`")
-    # Chave movida de seção: a antiga reprova e nomeia a nova seção.
-    movida = cfg.com("documentos.flexoes", cfg.valor("protocolo.termos"))
-    testa("chave antiga `[documentos] flexoes` no lugar de `[protocolo] termos`", valida(movida),
-          ("`documentos.flexoes`", "`[protocolo] termos`"))
     for chave in ("gestao.plano.escopo", "protocolo.geral",
                   "protocolo.analise", "protocolo.guia"):
         testa(f"documento do projeto sem chave ({chave})", valida(cfg.sem(chave)), chave)
@@ -175,17 +86,6 @@ def casos(ctx, g):
               valida(cfg.com("saidas.fidelidade", sem_marca)), marca)
     testa(f"[fichas.{sigla}] na configuração",
           valida(cfg.com("fichas", {sigla: {"execucao": "unica"}})), "`fichas`")
-    # Toda chave retirada, de volta à configuração, é segunda fonte: reprova.
-    for chave in (c for c in C.RETIRADAS if c != "fichas"):
-        testa(f"chave retirada `{chave}` na configuração",
-              valida(cfg.com(chave, ["valor do autoteste"])), f"`{chave}`")
-    # Caso nomeado, e não só o laço acima: o laço percorre RETIRADAS e deixaria de ver a chave
-    # que voltasse ao esquema saindo de RETIRADAS.
-    testa("mínimo de termos por string, retirado, na configuração",
-          valida(cfg.com("conferencia.minimo_termos_string", 20)), "minimo_termos_string")
-    testa("chave da planilha de aderência, retirada, na configuração",
-          valida(cfg.com("saidas.aderencia", "semente_aderencia.csv")),
-          "a planilha de aderência foi retirada")
     testa("biblioteca das sementes fora da forma groups/<id> ou users/<id>",
           valida(cfg.com("zotero.seeds_library", "fatores")), "zotero.seeds_library")
     testa("chave fora do esquema", valida(cfg.com("padroes.chave_inventada", 1)),
@@ -361,19 +261,6 @@ def casos(ctx, g):
                 "execução, entidade nos temporários, no .gitignore, sobreposta e chave fora "
                 "dela) passam (os casos falhariam)",
                 desligadas == [Saida.OK] * 5, f"{[c.name for c in desligadas]}")
-    sens_antiga = cfg.com("saidas.sensibilidade", "sensibilidade_{base}.csv")
-    testa("chave retirada `[saidas] sensibilidade`, com a nova nomeada e a extensão `.toml`",
-          valida(sens_antiga), ("`[execucao] sensibilidade`", ".toml"))
-    retiradas = dict(C.RETIRADAS)
-    C.RETIRADAS.pop("saidas.sensibilidade")
-    try:
-        cod, msgs = resultado(valida(sens_antiga))
-    finally:
-        C.RETIRADAS.clear()
-        C.RETIRADAS.update(retiradas)
-    g.testa("sem a recusa da chave retirada, `[saidas] sensibilidade` não nomearia "
-            "`[execucao] sensibilidade` (o caso falharia)",
-            "`[execucao] sensibilidade`" not in " ".join(msgs), f"{cod.name} {msgs[:1]}")
     g.testa("`[execucao] sensibilidade` resolve para o arquivo da base, na pasta da execução",
             C.relativo(cfg.execucao("sensibilidade", base=sigla))
             == cfg.valor("execucao.sensibilidade").format(base=sigla.lower())
@@ -388,13 +275,9 @@ def casos(ctx, g):
             == f"{cfg.valor('saidas.pasta')}/"
                f"{cfg.valor('saidas.perda').format(base=sigla.lower())}",
             C.relativo(cfg.saida("perda", base=sigla)))
-    testa("chave retirada `[dados] evidencia`, dizendo onde fica cada evidência",
-          valida(cfg.com("dados.evidencia", "evidencia")),
-          ("`dados.evidencia`", "resposta bruta da consulta aos termos não é versionada",
-           "resultado registrado", "`[temporarios] pasta`"))
-    testa("chave retirada `[dados] reservados`, que remete às chaves próprias",
-          valida(cfg.com("dados.reservados", ["x"])),
-          ("`dados.reservados`", "`[gestao] decisoes`", "`[gestao] pendencias`"))
+    testa("seção `[dados]` fora do esquema reprova como desconhecida",
+          valida(cfg.com("dados", {"evidencia": "evidencia"})),
+          ("chave ou seção desconhecida", "dados"))
 
     # As quatro chaves são obrigatórias: ausente, a carga reprova nomeando a chave, e não há
     # padrão de uma biblioteca para a outra.

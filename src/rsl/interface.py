@@ -5,7 +5,7 @@ Reprova componente fora da lista fechada, componente sem ação, ação fora da 
 verbos, placeholder fora da lista fechada de placeholders, opção que recebe valor sem
 placeholder declarado (o nome gerado do destino, como `DATA_HORA` sem declaração, não conta
 como declarado), atributo sem exclusividade, mesma opção declarada com duas formas e comando
-que grava sem `--gravar`. Opção oculta da ajuda não é conferida. `confere_secoes` exige cada
+que grava sem `--gravar`. `confere_secoes` exige cada
 componente em exatamente uma seção da ajuda do topo. As listas são as da spec
 `interface-de-comando`: verbo, placeholder ou componente novo exige incluí-lo nelas e aqui.
 """
@@ -21,7 +21,7 @@ COMPONENTES = frozenset({
 VERBOS = frozenset({
     "mostrar", "validar", "avaliar", "medir", "ensaiar", "diagnosticar", "simular", "gerar",
     "derivar", "contar", "filtrar", "iniciar", "sondar", "importar", "obter", "versionar",
-    "expurgar", "sincronizar", "buscar", "sugerir", "padronizar", "migrar", "deduplicar",
+    "expurgar", "sincronizar", "buscar", "sugerir", "padronizar", "deduplicar",
     "complementar", "atualizar",
 })
 
@@ -78,8 +78,6 @@ def confere(componentes=None, comandos=None, componentes_permitidos=COMPONENTES,
         for o in c.opcoes:
             d = o.declaracao
             usos.setdefault(d.nome, []).append((d.assinatura, o.chave, comando))
-            if d.oculta:
-                continue
             if _recebe_valor(d) and d.metavar is None:
                 problemas.append(f"opção sem placeholder declarado: `{comando}` "
                                  f"`{o.nome}`")

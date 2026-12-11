@@ -13,9 +13,20 @@ import tempfile
 
 from ..dominio.fontes import I_BD
 from ..config import Configuracao
+from ..busca import registro as BR
 from ..busca.registro import problemas_registro
 from ..dados import CMD_IMPORTAR, cmd_pendencias, problemas_citacoes_execucoes
 from .fontes import com_fonte, fonte_de
+
+
+def _com_fechamento_desligado(caso):
+    """Roda `caso` com o fechamento do conjunto de campos da execução desligado."""
+    original = BR.campos_fora_do_conjunto
+    BR.campos_fora_do_conjunto = lambda e: []
+    try:
+        return caso()
+    finally:
+        BR.campos_fora_do_conjunto = original
 
 
 def registro_ausente(ctx, g):
@@ -79,7 +90,7 @@ def pasta_fechada(ctx, g):
             copia_da_entidade(dado, entidade, pasta)
             cx = Configuracao(dado, cfg.arquivo)
             # A cópia parte só com o que é de chave: o que o projeto corrente tem fora delas
-            # (o registro central enquanto a migração não acontece) é conferido por
+            # (um registro central, por exemplo) é conferido por
             # `dados validar`, e o caso dedicado o injeta de novo mais abaixo.
             _so_as_chaves(cx, entidade, siglas)
 
@@ -128,25 +139,6 @@ def pasta_fechada(ctx, g):
                     f"{probs[:1]}")
 
 
-def _registro_central_em_memoria(cfg, bases):
-    """Ponte só do ensaio: o registro central anterior, enquanto a migração da change não
-    acontece, na forma que a leitura por base devolve. Nenhuma leitura de produção passa por
-    aqui; os `execucoes.toml` migrados têm precedência."""
-    from ..arquivos import le_toml                                  # noqa: PLC0415
-    for caminho in sorted((cfg.raiz / cfg.valor("execucao.pasta")).rglob("*.toml")):
-        try:
-            dado = le_toml(caminho.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            continue
-        if not isinstance(dado.get("bases"), dict):
-            continue
-        return {b["id"]: ({"execucoes": (dado["bases"].get(b["id"]) or {})["execucoes"]}
-                          if (dado["bases"].get(b["id"]) or {}).get("execucoes") is not None
-                          else None)
-                for b in bases}
-    return None
-
-
 def casos(ctx, g):
     registro_ausente(ctx, g)
     pasta_fechada(ctx, g)
@@ -160,8 +152,6 @@ def casos(ctx, g):
     bd_de = dict(zip(siglas, bds))
     caminho_reg = A.arquivo("execucoes")
     arquivos, erros = arquivos_das_bases(ctx, bases)
-    if not any(dado is not None for dado in arquivos.values()):
-        arquivos = _registro_central_em_memoria(cfg, bases) or arquivos
     com_arquivo = [bd for bd, dado in arquivos.items() if dado is not None]
 
     def registro_reprova(transforma, trecho=None):
@@ -297,8 +287,17 @@ def casos(ctx, g):
                                    "sem `colecao_zotero`")()),
         ("execução de retorno zero com `colecao_zotero` vazio é aceita",
          lambda: registro_aceita(execucao_extra(None, 0, colecao_zotero=""))()),
-        ("execução com campo retirado `arquivo`",
-         lambda: registro_reprova(execucao_extra(None, 1, arquivo="data/execucoes/x.ris"))()),
+        ("execução com campo fora do conjunto (`campo_alheio`), nomeando o campo",
+         lambda: registro_reprova(execucao_extra(None, 1, campo_alheio="x"),
+                                  "fora do conjunto ['campo_alheio']")()),
+        ("execução com campo fora do conjunto passa com o fechamento desligado (o caso falharia)",
+         lambda: _com_fechamento_desligado(
+             registro_aceita(execucao_extra(None, 1, campo_alheio="x"),
+                             "fora do conjunto"))),
+        ("execução sem `status` nem `justificativa_divergencia` é aceita",
+         lambda: registro_aceita(execucao_sem("status"), "sem [")()),
+        ("execução sem a lista `duplicatas` reprova, nomeando o campo",
+         lambda: registro_reprova(execucao_sem("duplicatas"), "sem ['duplicatas']")()),
         (f"citação do registro sem identificador de execução ({alvo[0]})",
          lambda: so_a_base(alvo[0], f"Verificado por medição — `{caminho_reg}` "
                                     f"({bd_de[alvo[0]]})")()),

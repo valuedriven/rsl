@@ -190,8 +190,7 @@ tabela `[[termos]]` por termo do quadro**, identificada por `faceta`, `idioma` e
 `termo_informado` (na grafia do quadro). A mesma forma em dois idiomas são duas tabelas.
 
 - **Registro de consultas** (`[execucao] consultas`): só a identificação e os campos que o
-  script escreve. Campo de decisão nele reprova, e o layout anterior (arquivo único, com
-  `termo`, `termos_recomendados` ou `parecer_ReT`) não se lê mais: passa-se pelo `termos migrar`.
+  script escreve. Campo de decisão nele reprova.
 - **Arquivo de termos** (`[protocolo] termos`): a decisão do pesquisador e a contagem de
   número. `termos validar --gravar` só acrescenta a tabela do termo novo e retira a do termo que
   saiu do quadro; o resto do arquivo, comentários inclusive, não se reescreve.
@@ -238,8 +237,7 @@ uma base usa, fora do quadro, não é contagem: declara-se no `adaptador.toml` d
 - **A evidência vale até o parecer.** A resposta bruta da consulta não é versionada; o
   registro guarda instrumento, termo encontrado e data. Reconferir a evidência é
   reconsultar o termo.
-- Campo desconhecido, chave repetida, valor fora do domínio e o formato anterior
-  (`[[decisoes]]`) reprovam a leitura com DADOS. A regravação normaliza o arquivo e
+- Campo desconhecido, chave repetida e valor fora do domínio reprovam a leitura com DADOS. A regravação normaliza o arquivo e
   descarta comentários escritos à mão.
 
 ## 4. Os instrumentos e a busca

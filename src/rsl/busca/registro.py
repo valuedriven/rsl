@@ -96,14 +96,8 @@ def registros_da_consulta(c, memo=None):
 
 
 def estado_gravado(e):
-    """O `estado` da execução normalizado; ausente é None.
-
-    `nao executado`, ausente do contrato e dos dados, lê-se como `vencido` durante a
-    transição (design, decisão 6)."""
-    estado = normaliza(e.get("estado"))
-    if estado == "nao executado":
-        return VENCIDO
-    return estado or None
+    """O `estado` da execução normalizado; ausente é None."""
+    return normaliza(e.get("estado")) or None
 
 
 def _consulta(b, bd, nome, e):
@@ -744,8 +738,16 @@ def escreve_toml(caminho, execucoes):
 # ------------------------------------------------------------------ conferência
 Obrigatorios = ("id", "identificador", "expressao", "texto", "filtros", "data_hora",
                 "retorno", "registros_lidos", "colecao_zotero", "duplicatas_removidas",
-                "estado")
-RETIRADOS = ("forma", "mede", "origem", "arquivo", "vinculo", "edicao", "observacao")
+                "duplicatas", "estado")
+# Campos opcionais da execução; com os obrigatórios, formam o conjunto fechado de campos.
+OPCIONAIS = ("status", "justificativa_divergencia")
+
+
+def campos_fora_do_conjunto(e):
+    """Os campos da execução que não são obrigatórios nem opcionais (esquema fechado)."""
+    return [c for c in e if c not in Obrigatorios and c not in OPCIONAIS]
+
+
 # Esquema fechado de cada `execucoes.toml`: qualquer outra chave reprova.
 CHAVES_DO_ARQUIVO = frozenset(("execucoes",))
 
@@ -791,10 +793,10 @@ def problemas_registro(ctx, arquivos, bases):
             if AD.e_id_de_sondagem(e.get("id")):
                 problemas.append(f"{onde}: {bd}/{e.get('id')}: id na forma reservada aos "
                                  f"resultados de sondagem ({AD.FORMA_ID_RES_SONDAGEM})")
-            retirados = [c for c in RETIRADOS if c in e]
-            if retirados:
-                problemas.append(f"{onde}: {bd}/{e.get('id')} traz campo retirado "
-                                 f"{retirados}")
+            fora = campos_fora_do_conjunto(e)
+            if fora:
+                problemas.append(f"{onde}: {bd}/{e.get('id')} traz campo fora do conjunto "
+                                 f"{fora}")
             if not isinstance(e.get("filtros"), dict):
                 problemas.append(f"{onde}: {bd}/{e.get('id')} sem `filtros` declarados")
             if not isinstance(e.get("retorno"), int) or isinstance(e.get("retorno"), bool):

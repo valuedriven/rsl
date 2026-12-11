@@ -31,14 +31,13 @@ class Declaracao:
     padrao: object = NAO_DECLARADO
     escolhas: tuple = ()
     ajuda: str = ""
-    oculta: bool = False
     grava: bool = False
 
     @property
     def assinatura(self):
         """O que tem de ser idêntico em todo uso da opção (a ajuda pode variar por comando)."""
         return (self.metavar, self.nargs, self.tipo, self.acao, self.padrao, self.escolhas,
-                self.oculta, self.grava)
+                self.grava)
 
 
 # Registro único: chave de uso → declaração. Uma opção tem uma declaração só, salvo as formas
@@ -111,8 +110,6 @@ DECLARACOES = {
     "observacao": Declaracao("--observacao", metavar="TEXTO", padrao=None, ajuda=""),
     "de-validacao": Declaracao("--de-validacao", metavar="ARQUIVO", obrigatoria=True, ajuda=""),
     "de-flexoes": Declaracao("--de-flexoes", metavar="ARQUIVO", obrigatoria=True, ajuda=""),
-    "evidencia": Declaracao(
-        "--evidencia", acao="append", padrao=[], oculta=True, ajuda=""),
     # Atributos: opção sem valor que escolhe outro objeto dentro do componente.
     "configuracao": Declaracao("--configuracao", acao="store_true", ajuda=""),
     "gramatica": Declaracao("--gramatica", acao="store_true", ajuda=""),
@@ -473,23 +470,6 @@ COMANDOS = (
             opcoes=(op("gravar", "edita o quadro, regenera as STRs divergentes e sincroniza o "
                        "registro; sem ela, nada é gravado e nenhuma requisição é feita"),),
             grava=True),
-    Comando("termos", "migrar",
-            "conversão única dos arquivos anteriores (registro da "
-            "validação e arquivo de exceções de flexão) para o registro de consultas "
-            "(`[execucao] consultas`) e o arquivo de termos (`[protocolo] termos`): os campos "
-            "do script vão ao registro de consultas; os do pesquisador e as exceções, ao "
-            "arquivo de termos; a forma fora do quadro das listas da `estrategia.toml` vai a "
-            "`[[formas_da_base]]` do `adaptador.toml`. Preserva todo valor; lista a exceção "
-            "de termo fora do quadro e não a migra; recusa se o destino já existe e nunca "
-            "apaga os arquivos anteriores. Sem --gravar, só exibe. Ao fim, lista as palavras "
-            "candidatas. Nenhuma requisição é feita",
-            "termos.migracao", "cmd_migrar",
-            opcoes=(
-                op("de-validacao", "registro da validação anterior (TOML)"),
-                op("de-flexoes", "arquivo de exceções de flexão anterior (TOML)"),
-                op("gravar", "grava os arquivos novos, tudo ou nada; sem ela, só exibe a conversão"),
-            ),
-            grava=True),
     Comando("termos", "buscar",
             "etapa 2 do controle terminológico: busca de descritor e "
             "sinônimo nos instrumentos Automático (na ordem da tabela, parando no primeiro "
@@ -624,7 +604,6 @@ COMANDOS = (
                    "sondagem sem retorno é ignorada e listada"),
                 op("data-hora", "data e hora da sondagem, ISO 8601; obrigatória no registro, sem "
                    "padrão: o registro costuma ser posterior à sondagem"),
-                op("evidencia"),
                 op("mensagem", "mensagem exibida pela interface na consulta CONSULTA (número da "
                    "consulta; ex.: \"No results matched your query.\"); repetível"),
                 op("exportacao_consulta", "exportação ARQUIVO usada na consulta CONSULTA, dentro "
@@ -892,8 +871,7 @@ def executa(modulo, funcao, contexto=True):
 
 def _argumentos(p, o):
     """kwargs de `add_argument` da opção `o`."""
-    kw = {"help": argparse.SUPPRESS if o.declaracao.oculta else
-          _texto(o.ajuda if o.ajuda is not None else o.declaracao.ajuda)}
+    kw = {"help": _texto(o.ajuda if o.ajuda is not None else o.declaracao.ajuda)}
     if o.declaracao.acao != "store":
         kw["action"] = o.declaracao.acao
     if o.declaracao.tipo is not None:

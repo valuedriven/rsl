@@ -306,8 +306,8 @@ def _casos(dados):
     def p_lista_vazia(d):
         d["procedimentos"][0]["registro"] = []
 
-    def p_responsavel(d):
-        d["procedimentos"][0]["responsavel"] = "Equipe"
+    def p_campo_alheio(d):
+        d["procedimentos"][0]["campo_alheio"] = "x"
 
     def p_lacuna(d):
         d["procedimentos"].pop(0)
@@ -419,8 +419,8 @@ def _casos(dados):
               _sem_o_elemento(DE._campo(T_P_PROCEDIMENTOS, "ferramenta"))),
         _caso("lista de registro vazia em vez de `A definir`", p, p_lista_vazia, ("lista vazia",),
               _sem_o_elemento(DE._campo(T_P_PROCEDIMENTOS, "registro"))),
-        _caso("responsável no procedimento, que é do plano", p, p_responsavel,
-              ("responsavel", "plano"), nada(DE, "valida_esquema")),
+        _caso("campo fora do esquema no procedimento", p, p_campo_alheio,
+              ("campo desconhecido", "campo_alheio"), nada(DE, "valida_esquema")),
         _caso("procedimentos com lacuna na numeração", p, p_lacuna, ("numeração",),
               nada(DC, "numeracao")),
         _caso("instrumento fora da forma In", i, i_fora_da_forma, (I_INSTR.rotulo,),

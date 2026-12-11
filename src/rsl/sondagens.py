@@ -18,9 +18,7 @@ depois de feita, e a data presumida seria falsa. O resultado registrado é a evi
 sondagem: consultas, retornos, mensagem da interface (`--mensagem CONSULTA TEXTO`), data e hora,
 leitura e observação, sem arquivo de transcrição. A exportação usada na sondagem, quando há,
 fica em `[temporarios] pasta`, fora do controle de versão: `--exportacao ARQUIVO` grava o
-nome, o SHA-256 e as contagens calculadas do arquivo pelo leitor das análises. A opção
-retirada `--evidencia` é recusada, para que um roteiro antigo não pareça ter registrado
-evidência.
+nome, o SHA-256 e as contagens calculadas do arquivo pelo leitor das análises.
 
 O texto submetido de cada consulta é o literal resolvido pela composição corrente da base
 (`Composicao.sondagens`): o `texto` declarado, ou, na consulta por referência (`expressao`),
@@ -49,17 +47,6 @@ def _data(texto):
         return datetime.datetime.fromisoformat(texto)
     except (TypeError, ValueError):
         raise Uso(f"--data-hora {texto!r} não é ISO 8601 (AAAA-MM-DDTHH:MM)") from None
-
-
-def recusa_evidencia(evidencias):
-    """Recusa a opção retirada `--evidencia`: o resultado registrado é a evidência. Nomeada
-    para que o autoteste a desligue e prove que o caso falharia."""
-    if evidencias:
-        raise Uso("--evidencia foi retirada: o resultado registrado (consultas, retornos, "
-                  "mensagem, data e hora, leitura e observação) é a evidência da sondagem, "
-                  "sem arquivo de transcrição; a mensagem da interface vai em --mensagem "
-                  "CONSULTA TEXTO, e a exportação, se houver, vai em --exportacao, dentro de "
-                  "`[temporarios] pasta`")
 
 
 def exportacao_nos_temporarios(cfg, arquivo):
@@ -130,7 +117,7 @@ ORDEM = [c.chave for c in A.T_RES_SONDAGEM.campos]
 
 def campos_fora_do_esquema(resultado):
     """Chaves do resultado de sondagem que a gramática não declara (inclusive `resultado` e
-    `estado`, que vêm do roteiro, e `evidencia`, retirado porque o resultado é a evidência).
+    `estado`, que vêm do roteiro).
     Nomeada para que o autoteste a desligue e prove que o caso falharia."""
     return sorted(set(resultado) - {c.chave for c in A.T_RES_SONDAGEM.campos})
 
@@ -188,10 +175,6 @@ def problemas_sondagens_registradas(ctx, d):
                 problemas.append(f"{sigla}: {arquivo}: resultado {rid!r} sem {faltam}")
                 continue
             alheios = campos_fora_do_esquema(r)
-            for campo in (x for x in alheios if x in A.T_RES_SONDAGEM.retirados):
-                problemas.append(f"{sigla}: {arquivo}: resultado {rid!r} com o campo retirado "
-                                 f"`{campo}` — {A.T_RES_SONDAGEM.retirados[campo]}")
-            alheios = [x for x in alheios if x not in A.T_RES_SONDAGEM.retirados]
             if alheios:
                 problemas.append(f"{sigla}: {arquivo}: resultado {rid!r} com campo fora do "
                                  f"esquema {alheios}; o resultado de sondagem tem só "
@@ -423,7 +406,7 @@ def grava(cfg, fonte, preparados):
     for p in preparados:
         sd, quando = p["sondagem"], p["quando"]
         # Um resultado por sondagem: a refeita substitui a anterior. Mesma data mantém o id
-        # do vigente (inclusive o migrado com sufixo, que a fonte pode citar).
+        # do vigente (inclusive o id com sufixo aceito, que a fonte pode citar).
         rid = id_do_registro(lista, sd, quando)
         lista = [r for r in lista if r.get("sondagem") != sd]
         resultado = {"id": rid, "sondagem": sd,
@@ -469,7 +452,7 @@ def relata(ctx, d, sigla, gravados, saida=print):
           f"--base {sigla} --gravar`.")
 
 
-def registra(ctx, sigla, sd, retornos, leitura, data_hora, evidencias=(), submetidos=(),
+def registra(ctx, sigla, sd, retornos, leitura, data_hora, submetidos=(),
              observacao="", saida=print, mensagens=(), exportacao=None, conferido=False,
              gravar=True):
     d = ctx.protocolo()
@@ -477,7 +460,6 @@ def registra(ctx, sigla, sd, retornos, leitura, data_hora, evidencias=(), submet
     if not data_hora:
         raise Uso("falta --data-hora: obrigatório, sem padrão, porque o registro costuma ser "
                   "posterior à sondagem")
-    recusa_evidencia(evidencias)
     base = da_base(ctx, d, sigla, lastro=False)
     fonte, comp = base.fonte, base.comp
     # A base bloqueada por capacidade sem lastro também registra: o registro é o que a
@@ -704,7 +686,7 @@ def recusa_lote_com_individual(sd=None, retornos=(), leitura=None, data_hora=Non
                   f"seus campos. Nada foi gravado")
 
 
-def sonda(ctx, sigla, sd=None, retornos=(), leitura=None, data_hora=None, evidencias=(),
+def sonda(ctx, sigla, sd=None, retornos=(), leitura=None, data_hora=None,
           submetidos=(), observacao=None, mensagens=(), exportacao=None, saida=print,
           conferido=False, folha_=None, lote_=None, substituir=False, gravar=True):
     """`buscas sondar`: com `--lote`, o registro da folha; com `--folha`, a folha de sessão;
@@ -712,7 +694,6 @@ def sonda(ctx, sigla, sd=None, retornos=(), leitura=None, data_hora=None, eviden
     `folha_` é a lista de SDn de `--folha` (vazia: as sem resultado), ou None."""
     d = ctx.protocolo()
     _base(d, sigla)
-    recusa_evidencia(evidencias)
     if lote_ is not None:
         recusa_lote_com_individual(sd, retornos, leitura, data_hora, submetidos, observacao,
                                    mensagens, exportacao, conferido, folha_ is not None)
@@ -738,12 +719,12 @@ def sonda(ctx, sigla, sd=None, retornos=(), leitura=None, data_hora=None, eviden
                                     exportacao, conferido)
         from .adaptadores import imprime_sondagem                 # noqa: PLC0415
         return imprime_sondagem(ctx, sigla, sd, saida=saida)
-    return registra(ctx, sigla, sd, retornos, leitura, data_hora, evidencias, submetidos,
+    return registra(ctx, sigla, sd, retornos, leitura, data_hora, submetidos,
                     observacao or "", saida=saida, mensagens=mensagens,
                     exportacao=exportacao, conferido=conferido, gravar=gravar)
 
 
 def cmd_executar(ctx, a):
-    return sonda(ctx, a.base, a.sondagem, a.retorno, a.leitura, a.data_hora, a.evidencia,
+    return sonda(ctx, a.base, a.sondagem, a.retorno, a.leitura, a.data_hora,
                  a.submetido, a.observacao, a.mensagem, a.exportacao, conferido=a.conferido,
                  folha_=a.folha, lote_=a.lote, substituir=a.substituir, gravar=a.gravar)

@@ -15,7 +15,7 @@ from .controle_terminologico import (MARCADORES_SEM_EQUIVALENTE,  # noqa: F401
                                      T_CT_RAIZ, LINHAS_CT, LINHAS, S_INSTRUMENTOS,
                                      S_CONTROLE)
 from .criterios import T_C_CRITERIOS, T_C_RAIZ
-from .expressoes import (PARAMETRO_RENOMEADO, T_E_EXPRESSOES, T_E_NOTAS,  # noqa: F401
+from .expressoes import (T_E_EXPRESSOES, T_E_NOTAS,  # noqa: F401
                          T_E_PARAMETROS, T_E_RAIZ, T_E_STRINGS, TRECHO_NOTA_EB4,
                          TRECHO_USO_EB4, TRECHO_USO_EB5)
 from .fontes import (S_ACERVOS, S_FONTES, S_SEMENTES,  # noqa: F401
@@ -93,17 +93,6 @@ def trechos():
 
 
 # ------------------------------------------------------------------------ leitura
-def _parametro_renomeado(dado):
-    """Parâmetro de qualidade com o nome antigo reprova nomeando o novo, antes do esquema, que
-    o recusaria só como fora do domínio."""
-    from . import expressoes as EX                                   # noqa: PLC0415
-    for item in dado.get("parametros", []) if isinstance(dado, dict) else []:
-        chave = item.get("parametro") if isinstance(item, dict) else None
-        if chave in EX.PARAMETRO_RENOMEADO:
-            DE._recusa("expressoes", EX.D_PARAMETRO, f"parâmetro {chave!r} renomeado para "
-                       f"`{EX.PARAMETRO_RENOMEADO[chave]}`")
-
-
 def le_arquivo(chave, texto):
     """O dado do arquivo `[protocolo] <chave>`, no esquema da gramática (ProtocoloInvalido se
     o TOML não lê, ou se há tabela ou campo desconhecido, campo exigido ausente ou de tipo
@@ -113,8 +102,6 @@ def le_arquivo(chave, texto):
         dado = le_toml(texto)
     except TOMLDecodeError as e:
         DE._recusa(chave, raiz, f"TOML ilegível: {e}")
-    if chave == "expressoes":
-        _parametro_renomeado(dado)
     DE.valida_esquema(dado, DE.DOC[chave], raiz)
     return dado
 

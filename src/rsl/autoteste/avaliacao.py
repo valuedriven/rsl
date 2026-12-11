@@ -173,31 +173,18 @@ def casos(ctx, g):
     on, off = componente_proc()
     g.testa("componente de artefato sem `chave` reprova",
             _problema(on, "PROC", "sem `chave`") and not off, f"on={on[:1]} off={off[:1]}")
-    # O campo `caminho`, da forma anterior, é recusado nomeando a `chave`; sem a recusa a
-    # leitura passaria.
+    # Campo fora do esquema no componente: reprova pela regra geral de campo desconhecido.
     m = _mutado(ctx)
     for c in m["componentes"]:
         if c["id"] == "PROC":
-            c["caminho"] = "qualquer/caminho_de_ensaio.md"
+            c["campo_alheio"] = "x"
     try:
         valida_esquema(m, AVALIACAO, AE.T_RAIZ_AVAL)
         recusa = ""
     except ProtocoloInvalido as e:
         recusa = str(e)
-    g.testa("componente com `caminho` (forma anterior) reprova, mandando declarar a `chave`",
-            "campo retirado `caminho`" in recusa and "chave" in recusa, recusa[:160])
-    retirados = dict(AE.T_COMPONENTES.retirados)
-    AE.T_COMPONENTES.retirados.pop("caminho")
-    try:
-        valida_esquema(m, AVALIACAO, AE.T_RAIZ_AVAL)
-        sem_recusa = ""
-    except ProtocoloInvalido as e:
-        sem_recusa = str(e)
-    finally:
-        AE.T_COMPONENTES.retirados.update(retirados)
-    g.testa("sem a recusa nomeada do campo `caminho`, a mensagem não mandaria declarar a "
-            "`chave` (o caso falharia)",
-            sem_recusa and "campo retirado `caminho`" not in sem_recusa, sem_recusa[:160])
+    g.testa("componente com campo fora do esquema reprova como campo desconhecido, nomeando "
+            "o campo", "campo desconhecido" in recusa and "campo_alheio" in recusa, recusa[:160])
     cfg0 = ctx.config
     dado_a = cfg0.com("execucao.consultas", "execucao/nao_existe_autoteste.toml")
     ctx_a = ctx.com_config(Configuracao(dado_a, cfg0.arquivo))

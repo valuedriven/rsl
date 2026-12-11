@@ -1896,25 +1896,27 @@ def sensibilidade_analise(ctx, g):
                 "falharia)", passou, "a leitura reprovou mesmo sem a conferência")
         rel.write_bytes(classificado)
 
-        # Arquivo anterior à classificação por faceta: lido como não classificado e
-        # regravado com as facetas sugeridas, mantendo `elegivel` e `nota`.
+        # Entrada sem `facetas`: DADOS, pela regra vigente do arquivo (o campo é exigido,
+        # `facetas = {}` enquanto não há classificação). Com o campo posto, o mesmo arquivo
+        # é lido: o único defeito é a ausência.
         sem_facetas = "\n".join(
             linha for linha in classificado.decode("utf-8").splitlines()
             if not (linha.startswith("facetas = ") or linha.startswith("facetas.")))
         rel.write_text(sem_facetas, encoding="utf-8")
-        lido_sem = S.le_arquivo_sensibilidade(rel, b)
-        g.testa("arquivo sem `facetas` é lido como não classificado por faceta",
-                all(x["facetas"] == {} for x in lido_sem["amostra"]),
-                str(lido_sem["amostra"][:1]))
-        anterior_por_chave = {chave_da_entrada(x): x
-                              for x in S.le_arquivo_sensibilidade(rel, b)["amostra"]}
-        cod, _, erro = _roda_analise(lambda: sensibilidade(bx, sigla))
-        regravado = le(rel)
-        g.testa("a regravação acrescenta `facetas = {}` e mantém `elegivel` e `nota`",
-                cod == Saida.OK and all(x["facetas"] == {} for x in regravado["amostra"])
-                and all(x["elegivel"] == anterior_por_chave[chave_da_entrada(x)]["elegivel"]
-                        and x["nota"] == anterior_por_chave[chave_da_entrada(x)]["nota"]
-                        for x in regravado["amostra"]), f"{cod.name} {erro[:120]}")
+        try:
+            S.le_arquivo_sensibilidade(rel, b)
+            msg_sem = ""
+        except DadosInvalidos as e:
+            msg_sem = str(e)
+        g.testa("entrada sem `facetas`: a leitura reprova com DADOS, nomeando a chave e o campo",
+                "falta `facetas`" in msg_sem and "chave" in msg_sem, msg_sem[:160])
+        rel.write_text(sem_facetas.replace("[[amostra]]\n", "[[amostra]]\nfacetas = {}\n"),
+                       encoding="utf-8")
+        lido_com = S.le_arquivo_sensibilidade(rel, b)
+        g.testa("posto `facetas = {}` em cada entrada, o mesmo arquivo é lido (o caso falha "
+                "sem o campo exigido)",
+                bool(lido_com["amostra"]) and all(x["facetas"] == {} for x in lido_com["amostra"]),
+                str(lido_com["amostra"][:1]))
         rel.write_bytes(classificado)
 
         # Elegibilidade incoerente com a composição da executada: DADOS, nomeando a chave,
@@ -2883,13 +2885,10 @@ def _cenario_de_registro(ctx, pasta):
 
 def _registro_do_projeto(ctx, cfg):
     """Materializa nas pastas da cópia o registro do projeto: copia os `execucoes.toml` de
-    cada base e, enquanto existir o registro central anterior, o reconhece pela raiz `bases`,
-    que o leitor das bases não conhece. Ponte só do ensaio: nenhuma leitura de produção passa
-    por aqui."""
+    cada base."""
     bases = ctx.protocolo()["bases"]
     if any((caminho_do_registro(cfg, x["sigla"])).exists() for x in bases):
         return
-    copiou = False
     for x in bases:
         fonte = ctx.config.raiz / ctx.config.arquivo_da_base(x["sigla"], "execucoes")
         if not fonte.exists():
@@ -2897,24 +2896,6 @@ def _registro_do_projeto(ctx, cfg):
         destino = caminho_do_registro(cfg, x["sigla"])
         destino.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy(fonte, destino)
-        copiou = True
-    if copiou:
-        return
-    from ..arquivos import le_toml                                     # noqa: PLC0415
-    for caminho in sorted((cfg.raiz / cfg.valor("execucao.pasta")).rglob("*.toml")):
-        try:
-            dado = le_toml(caminho.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            continue
-        if not isinstance(dado.get("bases"), dict):
-            continue
-        for x in bases:
-            base = dado["bases"].get(x["id"]) or {}
-            execucoes = base.get("execucoes") or []
-            if execucoes:
-                escreve_registro(caminho_do_registro(cfg, x["sigla"]),
-                                 execucoes)
-        return
 
 
 def _cenario_com_cache_real(ctx, pasta):
