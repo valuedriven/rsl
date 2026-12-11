@@ -25,10 +25,9 @@ tabela por termo do quadro. O registro de consultas se regrava inteiro; o arquiv
 só tem o texto das tabelas acrescentadas ou retiradas alterado, preservando o resto byte a
 byte. A conferência do que está em disco é `diferenca`.
 
-Campo de decisão no registro de consultas, campo desconhecido ou retirado, nome do layout
-anterior, identificação ausente, chave repetida, valor fora do domínio e o formato anterior
-(`[[decisoes]]`) reprovam a leitura do registro de consultas com DADOS, nomeando a tabela; o
-layout anterior se converte por `termos migrar`. O arquivo de termos reprova com
+Campo de decisão no registro de consultas, campo desconhecido, identificação ausente, chave
+repetida, valor fora do domínio e o formato anterior (`[[decisoes]]`) reprovam a leitura do
+registro de consultas com DADOS, nomeando a tabela. O arquivo de termos reprova com
 PROTOCOLO_ILEGIVEL (`dominio.termos.le_termos_texto`).
 
 Este módulo não decide nem consulta: valida a forma, lê, sincroniza e escreve.
@@ -68,17 +67,6 @@ class Caminhos(NamedTuple):
     termos: pathlib.Path
 
 
-# Layout anterior: o nome antigo é aceito e convertido; antigo e novo na mesma tabela
-# reprovam, em vez de escolher um deles.
-ANTIGOS = {"termo": "termo_informado",
-           "termos_recomendados": "termos_localizados",
-           "parecer_ReT": "aceite_ReT"}
-NOVOS = tuple(ANTIGOS.values())
-# Campos renomeados em versão anterior do layout: o nome antigo reprova, nomeando o novo.
-RENOMEADOS = {"termo_ajustado": "termo_adotado",
-              "termos_sugeridos": "termos_localizados"}
-# Campos do formato anterior, absorvidos por `termos_localizados`.
-RETIRADOS = ("instrumento", "termo_encontrado", "encontrados")
 SEM_SUGESTOES = "sem sugestões"
 
 REC_DESCRITOR, REC_SINONIMO = "descritor", "sinônimo"
@@ -192,11 +180,6 @@ def _le_consultas(texto, caminho):
         onde = f"{caminho}: termos[{n}]"
         if not isinstance(t, dict):
             raise DadosInvalidos(f"{onde}: não é tabela")
-        antigos = [c for c in ANTIGOS if c in t]
-        if antigos:
-            raise DadosInvalidos(
-                f"{onde}: campo do layout anterior {antigos}; o registro de consultas só traz "
-                f"campos do script, e o layout anterior se converte por `termos migrar`")
         for campo in CAMPOS_ID:
             if campo not in t or not isinstance(t[campo], str) or not t[campo].strip():
                 raise DadosInvalidos(f"{onde}: falta a identificação `{campo}`")
@@ -207,15 +190,6 @@ def _le_consultas(texto, caminho):
             raise DadosInvalidos(f"{onde}: campo de decisão `{decisao[0]}` no registro de "
                                  f"consultas; fica no arquivo de termos (`[protocolo] "
                                  f"termos`)")
-        retirados = [c for c in RETIRADOS if c in t]
-        if retirados:
-            raise DadosInvalidos(f"{onde}: campo retirado {retirados}; as respostas passaram ao "
-                                 f"campo único `termos_localizados`, cada termo com o "
-                                 f"instrumento entre parênteses")
-        for antigo, novo in RENOMEADOS.items():
-            if antigo in t:
-                raise DadosInvalidos(f"{onde}: campo renomeado `{antigo}`; o nome passou a "
-                                     f"`{novo}`")
         fora = sorted(set(t) - set(CAMPOS_ID + CAMPOS_SCRIPT))
         if fora:
             raise DadosInvalidos(f"{onde}: campo desconhecido {fora} (admitidos: "

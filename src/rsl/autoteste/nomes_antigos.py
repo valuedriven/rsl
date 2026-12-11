@@ -14,8 +14,8 @@ from ..saida import Saida
 
 
 def mensagens_de_uso(_ctx, g):
-    """A recusa nomeia a forma nova: a opção retirada traz a sucessora, e o argumento
-    posicional traz a opção nomeada que o substitui."""
+    """A opção fora da lista termina com USO pela recusa do parser; o argumento posicional
+    traz a opção nomeada que o substitui."""
     ap, _ = M._parser()
 
     def roda(argv):
@@ -27,13 +27,11 @@ def mensagens_de_uso(_ctx, g):
                 return x.code, saida.getvalue() + erro.getvalue()
         return None, saida.getvalue() + erro.getvalue()
 
-    for argv, sucessora in ((("indicadores", "gerar", "--force"), "--rebaixar"),
-                            (("indicadores", "medir", "--recuperacao", "--force"),
-                             "--rebaixar"),
-                            (("corpus", "contar", "--instantaneo"), "--copia")):
+    for argv in (("indicadores", "gerar", "--opcao-alheia"),
+                 ("corpus", "contar", "--opcao-alheia")):
         cod, texto = roda(argv)
-        g.testa(f"`{' '.join(argv)}`: USO, e a mensagem indica `{sucessora}`",
-                cod == int(Saida.USO) and sucessora in texto, f"{cod} {texto[-160:]!r}")
+        g.testa(f"`{' '.join(argv)}`: USO, nomeando a opção",
+                cod == int(Saida.USO) and "--opcao-alheia" in texto, f"{cod} {texto[-160:]!r}")
 
     cod, texto = roda(("buscas", "iniciar", "wos"))
     g.testa("`buscas iniciar wos`: USO, e a mensagem indica `--base`",

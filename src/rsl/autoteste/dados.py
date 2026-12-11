@@ -13,9 +13,20 @@ import tempfile
 
 from ..dominio.fontes import I_BD
 from ..config import Configuracao
+from ..busca import registro as BR
 from ..busca.registro import problemas_registro
 from ..dados import CMD_IMPORTAR, cmd_pendencias, problemas_citacoes_execucoes
 from .fontes import com_fonte, fonte_de
+
+
+def _com_fechamento_desligado(caso):
+    """Roda `caso` com o fechamento do conjunto de campos da execução desligado."""
+    original = BR.campos_fora_do_conjunto
+    BR.campos_fora_do_conjunto = lambda e: []
+    try:
+        return caso()
+    finally:
+        BR.campos_fora_do_conjunto = original
 
 
 def registro_ausente(ctx, g):
@@ -297,8 +308,15 @@ def casos(ctx, g):
                                    "sem `colecao_zotero`")()),
         ("execução de retorno zero com `colecao_zotero` vazio é aceita",
          lambda: registro_aceita(execucao_extra(None, 0, colecao_zotero=""))()),
-        ("execução com campo retirado `arquivo`",
-         lambda: registro_reprova(execucao_extra(None, 1, arquivo="data/execucoes/x.ris"))()),
+        ("execução com campo fora do conjunto (`arquivo`), nomeando o campo",
+         lambda: registro_reprova(execucao_extra(None, 1, arquivo="data/execucoes/x.ris"),
+                                  "fora do conjunto ['arquivo']")()),
+        ("execução com campo fora do conjunto passa com o fechamento desligado (o caso falharia)",
+         lambda: _com_fechamento_desligado(
+             registro_aceita(execucao_extra(None, 1, arquivo="data/execucoes/x.ris"),
+                             "fora do conjunto"))),
+        ("execução sem os campos opcionais é aceita",
+         lambda: registro_aceita(execucao_sem("duplicatas"), "fora do conjunto")()),
         (f"citação do registro sem identificador de execução ({alvo[0]})",
          lambda: so_a_base(alvo[0], f"Verificado por medição — `{caminho_reg}` "
                                     f"({bd_de[alvo[0]]})")()),

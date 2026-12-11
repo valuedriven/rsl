@@ -333,9 +333,9 @@ class TabelaFonte(Elemento):
         self.minimo = minimo
         self.campos = []
         self.subtabelas = []
-        # Campos retirados do esquema: {chave: motivo}. A presença reprova como campo
-        # desconhecido, com a mensagem que diz que o campo foi retirado e por quê.
-        self.retirados = {}
+        # Campos que o dado tem hoje em outro artefato: {chave: onde ficam}. A presença
+        # reprova como campo desconhecido, com a mensagem que aponta a regra vigente.
+        self.de_outro_lugar = {}
         # Campos calculados na leitura: {chave: como se calcula}. Declarar reprova.
         self.calculados = {}
         if pai is not None:
@@ -468,10 +468,12 @@ def _valida_tabela(decl, valor, onde, doc):
     if calculados:
         raise ProtocoloInvalido(decl, f"{onde_item}: campo calculado `{calculados[0]}` — "
                                       f"{decl.calculados[calculados[0]]}; retirá-lo", doc)
-    retirados = [x for x in desconhecidos if x in decl.retirados]
-    if retirados:
-        raise ProtocoloInvalido(decl, f"{onde_item}: campo retirado `{retirados[0]}` — "
-                                      f"{decl.retirados[retirados[0]]}; retirá-lo", doc)
+    de_outro_lugar = [x for x in desconhecidos if x in decl.de_outro_lugar]
+    if de_outro_lugar:
+        raise ProtocoloInvalido(decl, f"{onde_item}: campo de outro lugar "
+                                      f"`{de_outro_lugar[0]}` — "
+                                      f"{decl.de_outro_lugar[de_outro_lugar[0]]}; "
+                                      f"retirá-lo daqui", doc)
     if desconhecidos:
         raise ProtocoloInvalido(decl, f"{onde_item}: campo desconhecido {desconhecidos} "
                                       f"(admitidos: {sorted(conhecidos)})", doc)

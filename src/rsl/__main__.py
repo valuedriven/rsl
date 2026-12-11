@@ -29,17 +29,10 @@ objeto legível por máquina.
 # Seções da ajuda do topo: cada componente na entidade dele (ver `tabela_de_comandos`).
 
 
-# Opções retiradas pela organização por entidade e a sucessora que a mensagem nomeia.
-OPCOES_RETIRADAS = (("--force", "--rebaixar"), ("--instantaneo", "--copia"))
-
-
 class _Parser(argparse.ArgumentParser):
     """Erro de argumento sai com USO, e a última linha nomeia o código."""
 
     def error(self, message):
-        for antiga, nova in OPCOES_RETIRADAS:
-            if antiga in message and nova not in message:
-                message += f"; use {nova}"
         self.print_usage(sys.stdout)
         print(f"{self.prog}: erro: {message}")
         print(linha_final(Saida.USO))

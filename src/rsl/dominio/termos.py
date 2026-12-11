@@ -62,7 +62,7 @@ CampoFonte(T_TERMOS, "nota_escopo", "texto", OPCIONAL,
 _MOTIVO_DO_SCRIPT = ("campo do script, do registro de consultas (`[execucao] consultas`)")
 for _c in ("consultado_em", "origem_da_consulta", "termos_localizados", "termo_recomendado",
            "recomendacao"):
-    T_TERMOS.retirados[_c] = _MOTIVO_DO_SCRIPT
+    T_TERMOS.de_outro_lugar[_c] = _MOTIVO_DO_SCRIPT
 T_PALAVRAS = TabelaFonte("termos.palavras", X, "palavras", multipla=True, exigencia=OPCIONAL,
                          minimo=0,
                          descricao="contagem da palavra principal de uma locução (a última em "

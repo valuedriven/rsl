@@ -24,8 +24,8 @@ T_CONSULTAS = TabelaFonte("consultas.termos", C, "termos", multipla=True,
                           exigencia=OPCIONAL, minimo=0,
                           descricao="uma tabela por termo do quadro, só com campos do "
                                     "script; campo de decisão (`aceite_ReT`, `termo_adotado`, "
-                                    "`recusa_padronizacao`), campo desconhecido, campo "
-                                    "retirado ou chave repetida reprova")
+                                    "`recusa_padronizacao`), campo desconhecido "
+                                    "ou chave repetida reprova")
 CampoFonte(T_CONSULTAS, "faceta", "texto", descricao="faceta do quadro (FCTn)")
 CampoFonte(T_CONSULTAS, "idioma", "texto", descricao="idioma do quadro")
 CampoFonte(T_CONSULTAS, "termo_informado", "texto", descricao="o termo, na grafia do quadro")
@@ -47,8 +47,5 @@ for _c, _m in (("aceite_ReT", "decisão do pesquisador, do arquivo de termos "
                ("termo_adotado", "decisão do pesquisador, do arquivo de termos "
                                  "(`[protocolo] termos`)"),
                ("recusa_padronizacao", "decisão do pesquisador, do arquivo de termos "
-                                       "(`[protocolo] termos`)"),
-               ("instrumento", "as respostas passaram ao campo `termos_localizados`"),
-               ("termo_encontrado", "as respostas passaram ao campo `termos_localizados`"),
-               ("encontrados", "as respostas passaram ao campo `termos_localizados`")):
-    T_CONSULTAS.retirados[_c] = _m
+                                       "(`[protocolo] termos`)")):
+    T_CONSULTAS.de_outro_lugar[_c] = _m

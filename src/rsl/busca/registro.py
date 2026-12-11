@@ -745,7 +745,15 @@ def escreve_toml(caminho, execucoes):
 Obrigatorios = ("id", "identificador", "expressao", "texto", "filtros", "data_hora",
                 "retorno", "registros_lidos", "colecao_zotero", "duplicatas_removidas",
                 "estado")
-RETIRADOS = ("forma", "mede", "origem", "arquivo", "vinculo", "edicao", "observacao")
+# Campos opcionais da execução; com os obrigatórios, formam o conjunto fechado de campos.
+OPCIONAIS = ("duplicatas", "status", "justificativa_divergencia")
+
+
+def campos_fora_do_conjunto(e):
+    """Os campos da execução que não são obrigatórios nem opcionais (esquema fechado)."""
+    return [c for c in e if c not in Obrigatorios and c not in OPCIONAIS]
+
+
 # Esquema fechado de cada `execucoes.toml`: qualquer outra chave reprova.
 CHAVES_DO_ARQUIVO = frozenset(("execucoes",))
 
@@ -791,10 +799,10 @@ def problemas_registro(ctx, arquivos, bases):
             if AD.e_id_de_sondagem(e.get("id")):
                 problemas.append(f"{onde}: {bd}/{e.get('id')}: id na forma reservada aos "
                                  f"resultados de sondagem ({AD.FORMA_ID_RES_SONDAGEM})")
-            retirados = [c for c in RETIRADOS if c in e]
-            if retirados:
-                problemas.append(f"{onde}: {bd}/{e.get('id')} traz campo retirado "
-                                 f"{retirados}")
+            fora = campos_fora_do_conjunto(e)
+            if fora:
+                problemas.append(f"{onde}: {bd}/{e.get('id')} traz campo fora do conjunto "
+                                 f"{fora}")
             if not isinstance(e.get("filtros"), dict):
                 problemas.append(f"{onde}: {bd}/{e.get('id')} sem `filtros` declarados")
             if not isinstance(e.get("retorno"), int) or isinstance(e.get("retorno"), bool):
@@ -809,8 +817,8 @@ def problemas_registro(ctx, arquivos, bases):
                     or isinstance(e.get("duplicatas_removidas"), bool):
                 problemas.append(f"{onde}: {bd}/{e.get('id')} com `duplicatas_removidas` que "
                                  f"não é inteiro")
-            if not isinstance(e.get("duplicatas"), list):
-                problemas.append(f"{onde}: {bd}/{e.get('id')} sem a lista `duplicatas`")
+            if "duplicatas" in e and not isinstance(e["duplicatas"], list):
+                problemas.append(f"{onde}: {bd}/{e.get('id')} com `duplicatas` que não é lista")
             if not str(e.get("texto") or "").strip():
                 problemas.append(f"{onde}: {bd}/{e.get('id')} sem `texto`")
             if not str(e.get("colecao_zotero") or "").strip() and not vazia(e):

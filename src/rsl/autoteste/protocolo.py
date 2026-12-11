@@ -15,7 +15,7 @@ quadro ausente, repetido ou de faceta inexistente, idioma divergente entre as li
 import contextlib
 import re
 
-from ..dominio import LOCAL_DOS_TRECHOS, expressoes as DX
+from ..dominio import LOCAL_DOS_TRECHOS, esquema as DE, expressoes as DX
 from ..dominio.controle_terminologico import LINHAS_CT, R_LIVRE
 from ..dominio.criterios import ACAO_INCLUIR, ACAO_NAO_APLICAVEL, F_RECORTE, I_CE
 from ..dominio.expressoes import I_EB, I_STR, PARAMETROS_QUALIDADE, TRECHO_NOTA_EB4
@@ -549,8 +549,8 @@ def estrutural(ctx, g):
 
 @contextlib.contextmanager
 def _gramatica_antiga(trocas):
-    """A gramática com o nome antigo de volta: `{(objeto, atributo): valor}`. É a recusa
-    desligada, que prova que o caso reprova pelo nome e não por outra causa."""
+    """A gramática com a troca aplicada: `{(objeto, atributo): valor}`. É a conferência
+    desligada, que prova que o caso reprova pela regra e não por outra causa."""
     guardados = {(o, a): getattr(o, a) for (o, a) in trocas}
     for (o, a), v in trocas.items():
         setattr(o, a, v)
@@ -561,27 +561,26 @@ def _gramatica_antiga(trocas):
             setattr(o, a, v)
 
 
-def formas_antigas(ctx, g):
-    """Nome renomeado pela change `refatoracao-terminologica`: o parâmetro `capacidade_triagem`
-    reprova com PROTOCOLO_ILEGIVEL, nomeando o nome novo. Com a recusa desligada (o nome antigo
-    fora da tabela de renomeados), o caso deixa de reprovar pelo nome novo. As formas antigas do
-    Markdown (`### CTn`, coluna `Execução`) saíram com a forma Markdown do protocolo."""
+def parametro_fora_do_dominio(ctx, g):
+    """Parâmetro de qualidade com nome fora do domínio reprova com PROTOCOLO_ILEGIVEL,
+    nomeando o nome e os admitidos. Com a conferência do esquema desligada, o caso deixa de
+    reprovar."""
     D = dados(ctx)
     le = le_dados(ctx)
-    nova, velha = "capacidade_filtragem", "capacidade_triagem"
+    alheio = "parametro_alheio"
 
     def renomeia(m):
-        x = parametro(m, nova)
+        x = parametro(m, "capacidade_filtragem")
         if x is None:
             return False
-        x["parametro"] = velha
+        x["parametro"] = alheio
     mutante = muta(D, renomeia)
-    nome = "parâmetro `capacidade_triagem` na tabela de parâmetros"
-    trechos = (velha, f"renomeado para `{nova}`")
+    nome = "parâmetro de nome alheio na tabela de parâmetros"
+    trechos = (alheio, "fora do domínio")
     g.espera(nome, mutante, D, le, P, trechos)
     if mutante is not None:
-        with _gramatica_antiga({(DX, "PARAMETRO_RENOMEADO"): {}}):
+        with _gramatica_antiga({(DE, "valida_esquema"): lambda *a, **k: None}):
             cod, msgs = resultado(lambda: le(mutante))
-        g.testa(f"com a recusa desligada, o caso falha: {nome}",
+        g.testa(f"com o esquema desligado, o caso falha: {nome}",
                 cod == Saida.OK or not all(x in " ".join(msgs) for x in trechos),
                 f"{cod.name} {msgs[:1]}")

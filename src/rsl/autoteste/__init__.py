@@ -257,7 +257,7 @@ def grupos():
         ("validação por componente do protocolo", "protocolo",
          protocolo.validacao_por_componente),
         ("precedência", "protocolo", protocolo.precedencia),
-        ("formas antigas do protocolo recusadas", "protocolo", protocolo.formas_antigas),
+        ("parâmetro fora do domínio recusado", "protocolo", protocolo.parametro_fora_do_dominio),
         ("configuração", "configuracao", configuracao.casos),
         ("caminho literal fora do config.toml", "configuracao", entidades.caminho_literal),
         ("dessincronia dos dois arquivos de termos", "validacao", entidades.dessincronia),

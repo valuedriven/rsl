@@ -43,8 +43,6 @@ CampoFonte(T_COMPONENTES, "modulo", "texto", OPCIONAL,
 CampoFonte(T_COMPONENTES, "chave", "texto", OPCIONAL,
            descricao="chave de caminho do `config.toml`, como `execucao.buscas`; exigida "
                      "com `fonte = \"artefato\"`; o caminho se escreve só no `config.toml`")
-T_COMPONENTES.retirados["caminho"] = ("o caminho do artefato se escreve só no `config.toml`; "
-                                      "o componente declara `chave`")
 D_ESTADO_COMPONENTE = CampoFonte(
     T_COMPONENTES, "estado", "texto", OPCIONAL,
     dominio=("presenca", "procedimento", "execucao", "metricas"),

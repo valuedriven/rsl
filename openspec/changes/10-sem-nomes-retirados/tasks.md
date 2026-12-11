@@ -28,17 +28,17 @@ pré-condição.
 
 ## 3. Esquemas e registros
 
-- [ ] 3.1 Onde o `execucoes.toml` é conferido, fechar o esquema de cada execução e tirar a
+- [x] 3.1 Onde o `execucoes.toml` é conferido, fechar o esquema de cada execução e tirar a
       lista de campos retirados (decisão 2). Demonstrar que campo fora do conjunto reprova com DADOS e
       que o caso falha com o fechamento desligado. Rodar `corpus validar` no projeto e relatar
       cada reprovação nova, sem editar dado.
-- [ ] 3.2 Tirar os `retirados` dos esquemas, salvo as regras de lugar vigente (decisão 3),
+- [x] 3.2 Tirar os `retirados` dos esquemas, salvo as regras de lugar vigente (decisão 3),
       e renomear o mecanismo; tirar `--evidencia`, o parâmetro renomeado do protocolo, os
       nomes antigos e renomeados onde o registro de consultas dos termos é lido, a recusa do CSV antigo
       de sensibilidade e a nota do leitor retirado em `gramatica mostrar`. Antes de cada
       retirada, conferir que a recusa genérica cobre o item; onde não cobrir, fechar o esquema
       primeiro (decisão 1).
-- [ ] 3.3 Ajustar o autoteste (decisão 5), rodar o autoteste, `corpus validar` e
+- [x] 3.3 Ajustar o autoteste (decisão 5), rodar o autoteste, `corpus validar` e
       `protocolo validar`, e commitar o bloco.
 
 ## 4. Migração e formato anterior

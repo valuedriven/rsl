@@ -1359,10 +1359,6 @@ def registros(ctx, g):
             consultada[-120:])
     so_id = ('[[termos]]\nfaceta = "FCT1"\nidioma = "pt"\n'
              'termo_informado = "ontologia"\n')
-    antigo = ('[[termos]]\nfaceta = "FCT1"\nidioma = "pt"\ntermo = "Ontologia"\n'
-              f'consultado_em = "{DATA}"\n'
-              'termos_recomendados = ["Ontologia (tbci)"]\n'
-              'parecer_ReT = "ok"\ntermo_adotado = "Ontologia formal"\n')
     defeitos = [
         ("campo desconhecido `decisao_ReT`", so_id + 'decisao_ReT = "descritor"\n',
          ("campo desconhecido", "decisao_ReT", "termos[1]", "'ontologia'")),
@@ -1387,19 +1383,10 @@ def registros(ctx, g):
          so_id + 'termo_adotado = "x"\n', ("campo de decisão", "termo_adotado")),
         ("campo de decisão `recusa_padronizacao` no registro de consultas",
          so_id + 'recusa_padronizacao = "x"\n', ("campo de decisão", "recusa_padronizacao")),
-        ("layout anterior (`termo`, `termos_recomendados`, `parecer_ReT`)", antigo,
-         ("campo do layout anterior", "termos migrar")),
         ("`termos_localizados` que não é lista", so_id + 'termos_localizados = "x"\n',
          ("`termos_localizados` não é lista",)),
-        ("campo renomeado `termo_ajustado`", so_id + 'termo_ajustado = "x"\n',
-         ("campo renomeado", "termo_ajustado", "termo_adotado")),
-        ("campo renomeado `termos_sugeridos`", so_id + 'termos_sugeridos = ["x"]\n',
-         ("campo renomeado", "termos_sugeridos", "termos_localizados")),
-        ("campos retirados `instrumento`, `termo_encontrado` e `encontrados`",
-         so_id + 'instrumento = "tbci"\ntermo_encontrado = "x"\nencontrados = []\n',
-         ("campo retirado", "instrumento", "termos_localizados")),
-        ("nome antigo e nome novo na mesma tabela", so_id + 'termo = "ontologia"\n',
-         ("campo do layout anterior", "'termo'", "termos migrar")),
+        ("campo fora do esquema", so_id + 'campo_alheio = "x"\n',
+         ("campo desconhecido", "campo_alheio")),
     ]
     for rotulo, texto, trechos in defeitos:
         cod, msgs = resultado(lambda texto=texto: R.le(R.Textos(texto, None), "registro"))

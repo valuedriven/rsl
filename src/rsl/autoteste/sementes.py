@@ -102,22 +102,21 @@ def casos(ctx, g):
          ("fora da numeração", f"{itens[meio + 1][c_id]} onde se esperava {itens[meio][c_id]}")),
         ("campo `semente` do esquema intermediário", com(-1, semente="Autor (2000). Título."), P,
          (f"semente {ultimo}", "campo desconhecido", "semente")),
-        ("campo retirado `escopo`", com(-1, escopo=""), P,
+        ("campo fora do esquema `escopo`", com(-1, escopo=""), P,
          (f"semente {ultimo}", "campo desconhecido", "escopo")),
         # Verificação binária: o texto livre antigo reprova, em vez de valer como estado.
         ("verificação como texto", com(-1, **{C_VERIFICACAO.chave: "CONFIRMADA"}), P,
          (f"semente {ultimo}", f"'{C_VERIFICACAO.chave}' não é booleano")),
     ]
-    # Campos retirados do esquema (conjunto único de validação; conferência sem dado):
-    # um arquivo antigo reprova alto, em vez de perder o campo em silêncio.
-    # Os campos bibliográficos, `facetas` e `veiculo_conferido` saíram na fase 2: os dados
-    # vêm do Zotero, e o campo de volta seria segunda fonte que diverge em silêncio.
+    # Campos fora do esquema (conjunto único de validação; conferência sem dado): reprovam
+    # alto, em vez de perder o campo em silêncio. Os dados bibliográficos vêm do Zotero, e o
+    # campo no arquivo seria segunda fonte que diverge em silêncio.
     for retirado, valor in ([(c, "x") for c in BIBLIOGRAFICOS if c != "ano"]
                             + [("ano", 2000), ("facetas", ids_facetas[:1]),
                                ("veiculo_conferido", "sim"),
                                ("papel", "validação"), ("tipo", ""), ("alinhamento", ""),
                                ("eric", ""), ("observacoes", "")]):
-        casos_.append((f"campo retirado `{retirado}`", com(-1, **{retirado: valor}), P,
+        casos_.append((f"campo fora do esquema `{retirado}`", com(-1, **{retirado: valor}), P,
                        (f"semente {ultimo}", "campo desconhecido", retirado)))
     for nome, mutante, codigo, trecho in casos_:
         g.espera(nome, mutante, texto, executa, codigo, trecho)

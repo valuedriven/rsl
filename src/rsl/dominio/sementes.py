@@ -63,7 +63,7 @@ C_VERIFICACAO = _campo("verificacao", "booleano",
 # pendência específica dela); não guarda dado bibliográfico, que fica no Zotero, nem o
 # conteúdo do estudo, que vai ao alinhamento, nem registro de conferência ou de decisão.
 C_NOTA = _campo("nota", "texto", _OPC, DE.OPCIONAL)
-# Campos bibliográficos retirados (fase 2): lidos do item do Zotero.
+# Campos bibliográficos: lidos do item do Zotero, nunca do arquivo.
 BIBLIOGRAFICOS = ("autores", "ano", "titulo", "veiculo", "volume", "numero", "paginas")
 
 I_SE = Identificador("se", A, None, "SE", descricao="id fora da sequência reprova")
@@ -98,7 +98,7 @@ def sementes(texto, siglas, facetas_, locais):
     """Sementes do arquivo de sementes (TOML), campo a campo, no esquema mínimo.
 
     O esquema é o da gramática (`TT_SEMENTES` e os seus campos): campo exigido ausente,
-    campo de outro tipo ou campo desconhecido — inclusive os bibliográficos retirados —
+    campo de outro tipo ou campo desconhecido — inclusive os bibliográficos —
     reprova, nomeando a semente e o campo. Cada base citada tem de ser sigla da tabela de
     bases, e cada faceta do alinhamento, `FCTn` da tabela de facetas; o `id`, em sequência a
     partir de SE1; o DOI, na forma e sem repetição. Os dados bibliográficos vêm depois, da

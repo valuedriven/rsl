@@ -111,8 +111,6 @@ DECLARACOES = {
     "observacao": Declaracao("--observacao", metavar="TEXTO", padrao=None, ajuda=""),
     "de-validacao": Declaracao("--de-validacao", metavar="ARQUIVO", obrigatoria=True, ajuda=""),
     "de-flexoes": Declaracao("--de-flexoes", metavar="ARQUIVO", obrigatoria=True, ajuda=""),
-    "evidencia": Declaracao(
-        "--evidencia", acao="append", padrao=[], oculta=True, ajuda=""),
     # Atributos: opção sem valor que escolhe outro objeto dentro do componente.
     "configuracao": Declaracao("--configuracao", acao="store_true", ajuda=""),
     "gramatica": Declaracao("--gramatica", acao="store_true", ajuda=""),
@@ -624,7 +622,6 @@ COMANDOS = (
                    "sondagem sem retorno é ignorada e listada"),
                 op("data-hora", "data e hora da sondagem, ISO 8601; obrigatória no registro, sem "
                    "padrão: o registro costuma ser posterior à sondagem"),
-                op("evidencia"),
                 op("mensagem", "mensagem exibida pela interface na consulta CONSULTA (número da "
                    "consulta; ex.: \"No results matched your query.\"); repetível"),
                 op("exportacao_consulta", "exportação ARQUIVO usada na consulta CONSULTA, dentro "

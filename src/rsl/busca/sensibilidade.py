@@ -244,17 +244,6 @@ def classificacao_anterior(rel, b=None):
             {x["chave"]: x for x in dado["fora_da_amostra"]})
 
 
-def recusa_csv_antigo(rel):
-    """Arquivo no formato antigo, sem o TOML, é DADOS: converter antes de regravar, para a
-    classificação não se perder em silêncio."""
-    antigo = pathlib.Path(rel).with_suffix(".csv")
-    if not pathlib.Path(rel).exists() and antigo.exists():
-        raise DadosInvalidos(
-            f"{relativo(antigo)} é do formato antigo (CSV) e {pathlib.Path(rel).name} ainda "
-            f"não existe: converter a classificação para o TOML antes de regravar; nada foi "
-            f"gravado")
-
-
 def relata_descartadas(anterior, chaves_perda, onde):
     """Relata, antes da regravação, as chaves classificadas que saíram da perda, com a
     classificação: o arquivo regravado não as traz, e o valor anterior fica só no histórico
@@ -616,7 +605,6 @@ def sensibilidade(b, base=None):
         # O juízo do pesquisador só se grava em `[execucao] sensibilidade`, versionada: é o único caminho
         # que o código conhece para a sensibilidade.
         rel = b.config.execucao("sensibilidade", base=sigla)
-        recusa_csv_antigo(rel)
         anterior_amostra, anterior_fora = classificacao_anterior(rel, b)
         relata_descartadas({**anterior_fora, **anterior_amostra},
                            {chave_dedup(r) for r in perdidos}, relativo(rel))

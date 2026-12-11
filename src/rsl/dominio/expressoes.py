@@ -80,8 +80,6 @@ TRECHO_NOTA_EB4 = TrechoRegra(
     descricao="a nota remete à tabela de parâmetros; percentual nela reprova")
 
 # Parâmetros que a regra de decisão cita pelo nome: sem o nome, a regra não remete à tabela.
-# Nome antigo recusado → nome vigente: o leitor reprova nomeando o novo, sem alias.
-PARAMETRO_RENOMEADO = {"capacidade_triagem": "capacidade_filtragem"}
 
 # ---- [protocolo] expressoes
 T_E_RAIZ = TabelaFonte("expressoes.raiz", DOC["expressoes"], "",
