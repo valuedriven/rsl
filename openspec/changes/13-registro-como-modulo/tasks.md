@@ -32,12 +32,19 @@ esperadas.
 
 ## 3. Chamadores da busca
 
+- [ ] 3.0 Reescrita adiantada da 5.1 (decisão do pesquisador em 2026-12-11, após BLOQUEIO do
+      bloco 3): os casos que misturam caminho migrado e legado no mesmo `b` — `registro_por_base`
+      (~4314), `registro_e_dedup` (~3196), o stub `plano_de_duplicatas` (~3138) e
+      `_cenario_de_registro` — passam a montar o registro por `com_fontes` e
+      `com_destino_em_memoria`, sem monkeypatch do registro. Pronto quando `--grupo busca`
+      aprova; a 3.2 depende disto.
 - [ ] 3.1 `src/rsl/busca/execucao.py`:
       - `importa_preparada` (~536) passa a usar `b.registro.por_identificador`, `registra`,
         `recalcula` e `salva`;
       - `registrada` (~526) passa a usar `por_identificador`;
       - o expurgo (~250) e o versionamento (~433) passam a usar `marca`, `recalcula` e `salva`;
-      - removidos `_registro_ou_novo`, `_grava_registro` e `_entrada_do_registro`.
+      - removidos `_registro_ou_novo`, `_grava_registro` e `_entrada_do_registro` — os dois
+        últimos só depois que a 3.2 deixa de importá-los (`deduplicacao.py` L27/L166).
 
       Pronto quando `--grupo busca` aprova.
 - [ ] 3.2 `src/rsl/busca/deduplicacao.py` (`aplica` ~140, `_execucao` ~133, leitura ~218):
@@ -61,7 +68,9 @@ esperadas.
       - retirar os monkeypatches de `R.grava_toml` e `R.bases_a_gravar` (~4273–4323);
       - trocar `_registro_nas_pastas`, `_cenario_de_registro` e `_registro_do_projeto`
         (~2855–2890) por contextos com `com_fontes` e `com_destino_em_memoria`, onde o caso
-        não prova a gravação em disco.
+        não prova a gravação em disco. A reescrita dos casos que misturam migrado e legado
+        no mesmo `b` (`registro_por_base`, `registro_e_dedup`, stub `plano_de_duplicatas`)
+        foi adiantada para a 3.0; aqui restam os pontos ainda não cobertos por ela.
 
       Fazer o mesmo nos pontos que indexam o dict em `autoteste/indicadores.py`, `dados.py` e
       `fontes.py`. Pronto quando os grupos `busca`, `indicadores` e `dados` aprovam com a
